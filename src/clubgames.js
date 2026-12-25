@@ -4,15 +4,18 @@ import { hit as skill } from './skills.js';
 import * as THREE from 'three';
 import { bakeFlat } from './partMesh.js';
 import * as world from './world.js';
-import { CLUB, SKEET, EYE, GONG_UP, LONG_SHOTS, ENDS, POP_TIME, ROUNDS, CLASSES, BUTT, POP_R, ringScore, plateScore, throwClay, clayAt, shell, stepSkeet, setUpSteel, setUpTrap, fieldClay } from './clubs.js';
+import { CLUB, SKEET, EYE, GONG_UP, LONG_SHOTS, ENDS, POP_TIME, ROUNDS, CLASSES, BUTT, POP_R, ringScore, plateScore, throwClay, clayAt, shell, stepSkeet, setUpTrap, fieldClay } from './clubs.js';
 import { CULL } from './farland.js';
+import { BRASS, inSight } from './brass.js';
+import { createBrass } from './brassMesh.js';
+import { MAP_ID } from './maps.js';
 import { SLINGS, RIFLES, SHOTGUNS, locker, longGuns, inUse, trigger, drift, shotSound, isGun, isArrow, reloads } from './gear.js';
 import { launch, step, sightIn, holdover, passBy, CLAY, patternAt } from './throws.js';
 import * as US from './units.js';
 
 const canvasTexture = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
 
-export function createClubGames({ scene, camera, state, save, earn, toast, sound, panel, bar, fill, windAt, steadiness, slingsOwned, slingId, sling, pickSling, mouse, did, end, bow, touching, standAt }) {
+export function createClubGames({ scene, camera, state, save, earn, toast, sound, panel, bar, fill, windAt, steadiness, slingsOwned, slingId, sling, pickSling, mouse, did, end, bow, touching, standAt, night, things, dared, warping, warpSwitch, landed }) {
   const ground = (x, z) => world.height(x, z, false),   // what the shops and mats are built on (floors.js)
      flat = color => new THREE.MeshLambertMaterial({ color, flatShading: true });
   const props = new THREE.Group();
@@ -81,22 +84,22 @@ export function createClubGames({ scene, camera, state, save, earn, toast, sound
   const gongs = [], butts = [], pops = [];
   const hide = p => p.shapes.forEach(q => { q.visible = false; });   // down, a pop-up shows only its stem
   const bright = color => new THREE.MeshBasicMaterial({ color, fog: false });   // seen through a scope from 300 m
-  // A plate hung on a pipe frame, a board with its distance by it. The posts are baked with the club's props, or go in `parent` for your own.
-  function hang(g, a, parent = props) {
-    const s = Math.sin(a), c = Math.cos(a), gy = ground(g.x, g.z), w = g.r + 0.22, frame = new THREE.Group(), to = parent === props ? scene : parent;
-    for (const u of [-w, w]) box(0.05, GONG_UP + g.r + 0.2, 0.05, 0x4b4f55, g.x - c * u, gy + (GONG_UP + g.r + 0.2) / 2, g.z + s * u, a, parent);
-    box(w * 2 + 0.1, 0.05, 0.05, 0x4b4f55, g.x, g.y + g.r + 0.2, g.z, a, parent);
+  // A plate hung on a pipe frame, a board with its distance by it. The posts are baked with the club's props.
+  function hang(g, a) {
+    const s = Math.sin(a), c = Math.cos(a), gy = ground(g.x, g.z), w = g.r + 0.22, frame = new THREE.Group();
+    for (const u of [-w, w]) box(0.05, GONG_UP + g.r + 0.2, 0.05, 0x4b4f55, g.x - c * u, gy + (GONG_UP + g.r + 0.2) / 2, g.z + s * u, a);
+    box(w * 2 + 0.1, 0.05, 0.05, 0x4b4f55, g.x, g.y + g.r + 0.2, g.z, a);
     frame.position.set(g.x, g.y + g.r + 0.2, g.z); frame.rotation.y = a;          // it swings from the bar
     const plate = new THREE.Mesh(new THREE.CylinderGeometry(g.r, g.r, 0.02, 20), bright(0xff8a1f)); plate.rotation.x = Math.PI / 2; plate.position.y = -g.r - 0.2;
     const spot = new THREE.Mesh(new THREE.CylinderGeometry(g.r * 0.35, g.r * 0.35, 0.022, 14), bright(0xffffff)); spot.position.copy(plate.position); spot.rotation.x = Math.PI / 2;
-    frame.add(plate, spot); to.add(frame);
+    frame.add(plate, spot); scene.add(frame);
     const big = Math.max(0.5, g.dist * 0.0045), b = board(big, big * 0.5, g.x - c * (w + big * 0.7), gy + big * 0.35 + 0.1, g.z + s * (w + big * 0.7), a + Math.PI, (q, W, H) => { q.fillStyle = '#f5f0e6'; q.fillRect(0, 0, W, H); words(q, `${US.yd(g.dist)}`, W / 2, H / 2, H * 0.8, '#1c1c1c', W); }, 160);
-    b.material.fog = false; to.add(b);
+    b.material.fog = false;
     return { ...g, frame, plate, swing: 0, v: 0 };
   }
-  // Your own steel, set up where you stand, and the little trap that throws your clays.
-  const own = [], ownG = new THREE.Group(), trap = new THREE.Group();
-  scene.add(ownG, trap); trap.visible = false;
+  // The brass out in the country, and the little trap that throws your clays.
+  const brass = createBrass({ scene, camera, night }), trap = new THREE.Group();
+  scene.add(trap); trap.visible = false;
   box(0.5, 0.12, 0.7, 0x3c4246, 0, 0.08, 0, 0, trap); box(0.16, 0.3, 0.3, 0xf97316, 0, 0.28, -0.1, 0, trap); box(0.07, 0.03, 0.6, 0xb9bcc0, 0.1, 0.44, 0.1, 0.5, trap);
   if (CLUB.long) {
     const L = CLUB.long, s = Math.sin(L.facing), c = Math.cos(L.facing), [x, z] = L.mat, y = ground(x, z);
@@ -255,33 +258,36 @@ export function createClubGames({ scene, camera, state, save, earn, toast, sound
     bar.style.display = kind === 'archery' || kind === 'pops' ? 'block' : 'none';
     mouse.take();
   }
-  // Your own rifle or shotgun where you stand at (x, z), looking along yaw. cans: any put down on foot, [{ x, y, z, dist, r, can }],
-  // which knock(can, shot) sends flying. Nothing is paid and it goes on until you lower it.
-  function startField(kind, { x, z, yaw, cans = [], knock }) {
-    const steel = kind === 'steel', at = steel ? setUpSteel(x, z, yaw) : setUpTrap(x, z, yaw);
-    G = { kind, field: true, facing: at?.facing ?? yaw, pos: [x, z], yaw: at?.facing ?? yaw, pitch: 0.1, shots: [], draw: 0, full: 0, armed: false, cocked: true, cockT: 0, t: Math.random() * 9, still: 0, was: true, wasB: true, wasZ: true, kick: 0, sayT: 0, score: 0, wait: 0, over: false, zoom: 0, holds: [], wind: windAt(x, z) };
+  // Your own rifle or shotgun where you stand at (x, z), up along the way you were looking: nothing is set up and nothing turns you. What
+  // there is to hit is what is really out there: the brass (brass.js), the club's steel, and things(), what activities.js has standing about.
+  // Nothing is paid and it goes on until you lower it. A shotgun's clays come off a trap you put down with L2.
+  function startField(kind, { x, z, yaw, pitch }) {
+    G = { kind, field: true, facing: yaw, pos: [x, z], yaw, pitch, shots: [], draw: 0, full: 0, armed: false, cocked: true, cockT: 0, t: Math.random() * 9, still: 0, was: true, wasB: true, wasZ: true, wasW: true, kick: 0, sayT: 0, score: 0, wait: 0, over: false, zoom: 0, holds: [], wind: windAt(x, z), seen: [], lookT: 0 };
     standAt(x, z, G.yaw);
-    if (steel) {
-      at.gongs.filter(g => g.dist < CULL.reach * 0.94).forEach(g => own.push(hang(g, at.facing, ownG)));
-      Object.assign(G, { left: Infinity, hit: {}, seen: [...own, ...cans], knock, rung: 0 });
-      const o = G.seen[0];
-      if (o) Object.assign(G, face(x, z, o.x, o.y, o.z)); else G.pitch = 0;
-      toast(own.length ? `Steel set up at ${own.map(g => US.yd(g.dist)).join(', ')} yards.` : 'No clear line for steel plates here: try somewhere more open.', 4);
-      useRifle();
-    } else {
-      trap.visible = true; trap.position.set(at.x, at.y, at.z); trap.rotation.y = at.facing;
-      Object.assign(G, { trap: at, clays: [], results: [], gun: SHOTGUNS[inUse(guns(), locker(state).shotgun)], shells: 2, gap: 0, run: 0 });
-      hold(G.gun, 'shotgun');
-    }
+    if (kind === 'steel') { Object.assign(G, { left: Infinity, rung: 0 }); useRifle(); }
+    else { Object.assign(G, { trap: null, clays: [], results: [], gun: SHOTGUNS[inUse(guns(), locker(state).shotgun)], shells: 2, gap: 0, run: 0 }); hold(G.gun, 'shotgun'); }
     glassEl.style.display = 'block'; drawn = ''; bar.style.display = 'none';
     mouse.take();
   }
+  // Everything standing that a shot can ring or knock over: [{ x, y, z, r, name, hit(shot) }]. hit does it and returns what to say.
+  const rungHere = () => ((best().brass ??= {})[MAP_ID] ??= []);
+  function targets() {
+    const hard = (s, r) => Math.min(1.5, Math.hypot(s.vx, s.vz) / 300 + 0.25) * (0.32 / r), at = (p, s) => { const [x, z] = s.from ?? G.pos; return Math.hypot(p.x - x, p.z - z); };
+    const heard = (p, s) => { const d = at(p, s), B = best(); sound.gong(d / 343); did('shooting'); if (s.g?.round) skill('long'); if (d > (B.farthest ?? 0)) B.farthest = Math.round(d); return d; };
+    return [...BRASS.map(b => ({ x: b.x, y: b.y, z: b.z, r: b.r, name: 'brass', hit(s) {
+      const d = heard(b, s), got = rungHere(), first = !got.includes(b.i);
+      brass.ring(b, hard(s, b.r));
+      if (first) { got.push(b.i); save(); }
+      return `Rang the brass at ${US.yd(d)} yards!${first ? ` ${got.length} of ${BRASS.length} on this island` : ''}`;
+    } })), ...gongs.map(g => ({ x: g.x, y: g.y, z: g.z, r: g.r, name: 'plate', hit(s) { g.v = 2.2 * hard(s, g.r); return `Hit the plate at ${US.yd(heard(g, s))} yards!`; } })), ...things()];
+  }
+  const FIELD_MARKS = [50, 100, 150, 200, 250, 300, 400].map(y => y * 0.9144);   // round yards: nothing out there has its distance on a board
   const holdsFor = (g, zero, list) => list.filter(d => d !== zero).map(d => [d, holdover(g, zero, d)]);
   function useRifle(next = false) {
     const L = locker(state), list = rifles();
     if (next) L.rifle = list[(list.indexOf(inUse(list, L.rifle)) + 1) % list.length];
     G.id = inUse(list, L.rifle); G.gun = { ...RIFLES[G.id], type: 'rifle' };
-    G.holds = holdsFor(G.gun, G.gun.zero, G.seen.filter(g => !g.can).map(g => g.dist)); G.cocked = true; G.cockT = 0; hold(G.gun, 'rifle'); drawn = '';
+    G.holds = holdsFor(G.gun, G.gun.zero, G.field ? FIELD_MARKS : G.seen.map(g => g.dist)); G.cocked = true; G.cockT = 0; hold(G.gun, 'rifle'); drawn = '';
   }
   function useBow(id) { G.id = id; G.gun = SLINGS[id]; G.zero = 18; G.holds = holdsFor(G.gun, 18, [30, 45]); hands.clear(); drawn = ''; }
   function useSling() {
@@ -293,8 +299,7 @@ export function createClubGames({ scene, camera, state, save, earn, toast, sound
     const field = G.field;
     if (field) standAt(...G.pos, G.yaw);         // back walking the way you were looking
     G = null;
-    trap.visible = false; own.length = 0;
-    ownG.traverse(m => { m.geometry?.dispose(); m.material?.map?.dispose(); m.material?.dispose(); }); ownG.clear();
+    trap.visible = false;
     hands.visible = bow.group.visible = tracer.visible = false;
     glassEl.style.display = shout.style.display = bar.style.display = 'none';
     arrows.forEach(a => { a.visible = false; }); clays.forEach(c => { c.visible = false; }); bits.count = 0; bitList.length = 0;
@@ -336,28 +341,38 @@ export function createClubGames({ scene, camera, state, save, earn, toast, sound
   }
 
   // ---- Every frame ----
+  // Whatever you are at, riding included: plates rung go on swinging, and the brass glints.
+  function tick(dt) {
+    dt = Math.min(dt, 0.05);
+    for (const g of gongs) if (g.v || Math.abs(g.swing) > 0.001) { g.v += (-g.swing * 22 - g.v * 1.1) * dt; g.swing += g.v * dt; g.frame.rotation.x = g.swing; if (Math.abs(g.v) + Math.abs(g.swing) < 0.004) g.v = g.swing = 0; }
+    brass.frame(dt);
+  }
   function frame(realDt, aim) {
     if (!G) return;
     const dt = Math.min(realDt, 0.05), kind = G.kind;
     G.t += dt;
     if ((G.sayT -= realDt) <= 0) shout.style.display = 'none';
     bitFrame(dt);
-    for (const g of own.length ? own : gongs) if (g.v || Math.abs(g.swing) > 0.001) { g.v += (-g.swing * 22 - g.v * 1.1) * dt; g.swing += g.v * dt; g.frame.rotation.x = g.swing; if (Math.abs(g.v) + Math.abs(g.swing) < 0.004) g.v = g.swing = 0; }
 
     // Aim: slower through a scope, quicker for clays; the mouse the same.
-    const scoped = kind === 'long' || kind === 'steel', clay = kind === 'skeet' || kind === 'clays', fovWant = scoped ? [7, 3.6][G.zoom] : clay ? 58 : 42 - 14 * (G.drawn ?? 0);
-    const rate = clay ? 1.55 : 0.35 * (scoped ? camera.fov / 14 : 1.4), m = mouse.move(), px = 0.0011 * Math.min(1.6, camera.fov / 30);
+    const scoped = kind === 'long' || kind === 'steel', clay = kind === 'skeet' || kind === 'clays', glasses = G.field ? [18, 7, 3.6] : [7, 3.6], fovWant = scoped ? glasses[G.zoom] : clay ? 58 : 42 - 14 * (G.drawn ?? 0);
+    const rate = clay ? 1.55 : 0.35 * (scoped ? camera.fov / 14 * (G.field ? 1.5 : 1) : 1.4), m = mouse.move(), px = 0.0011 * Math.min(1.6, camera.fov / 30);
     G.yaw -= aim.x * rate * dt + m[0] * px;
-    G.pitch = Math.max(G.field ? -0.6 : -0.3, Math.min(clay ? 1.25 : G.field ? 0.6 : 0.35, G.pitch + aim.y * rate * 0.75 * dt - m[1] * px));
+    G.pitch = Math.max(G.field ? -1.1 : -0.3, Math.min(clay ? 1.25 : G.field ? 1 : 0.35, G.pitch + aim.y * rate * 0.75 * dt - m[1] * px));
     G.still = Math.hypot(aim.x, aim.y) > 0.05 || Math.hypot(...m) > 1.5 ? 0 : G.still + dt;
     const frame = scoped ? Math.min(1, innerWidth / innerHeight) : 0; if (frame !== camera.frame) { camera.frame = frame; camera.updateProjectionMatrix(); }   // the scope's circle on a tall screen (upright.js)
     if (Math.abs(camera.fov - fovWant) > 0.03) { camera.fov += (fovWant - camera.fov) * Math.min(1, dt * 9); camera.updateProjectionMatrix(); }
     const pull = !!(aim.held || aim.r2 || mouse.held() || (!clay && (aim.ry || 0) > 0.5)), press = pull && !G.was, loose = !pull && G.was;
     const swap = aim.b && !G.wasB, zoom = aim.style && !G.wasZ;
     G.was = pull; G.wasB = aim.b; G.wasZ = aim.style;
+    if (G.field) {
+      const w = !!(aim.r1 || aim.put);
+      if (w && !G.wasW && scoped) warpSwitch();
+      G.wasW = w; G.facing = G.yaw;
+    }
 
     let words = '';
-    if (clay) words = skeetFrame(dt, press, swap);
+    if (clay) words = skeetFrame(dt, press, swap, zoom);
     else {
       const live = G.shots.some(s => !s.done), type = G.gun.type;
       if (swap && !live && !G.armed && !(G.cockT > 0)) {
@@ -365,7 +380,7 @@ export function createClubGames({ scene, camera, state, save, earn, toast, sound
         if (kind === 'archery' && bows().length > 1) { const l = bows(); useBow(l[(l.indexOf(G.id) + 1) % l.length]); pickSling(G.id); say(G.gun.name, '#facc15'); }
         if (kind === 'pops' && slingsOwned().length > 1) { const l = slingsOwned(); pickSling(l[(l.indexOf(G.id) + 1) % l.length]); useSling(); say(G.gun.name, '#facc15'); }
       }
-      if (zoom && scoped) G.zoom = 1 - G.zoom;
+      if (zoom && scoped) G.zoom = (G.zoom + 1) % glasses.length;
       const ready = G.left > 0 && !G.over && (!live || kind === 'pops') && !(G.ready > 0);
       const { fire, drawn: d } = trigger(G.gun, G, { pull, press, loose, ready }, dt, sound);
       G.drawn = d;
@@ -374,12 +389,14 @@ export function createClubGames({ scene, camera, state, save, earn, toast, sound
       const yaw = G.yaw + amp * (Math.sin(G.t * 1.7) * 0.7 + Math.sin(G.t * 2.9 + 1.3) * 0.3), pitch = G.pitch + amp * (Math.sin(G.t * 1.3 + 0.7) * 0.7 + Math.sin(G.t * 3.3) * 0.3);
       if (fire != null) shoot(yaw, pitch, fire);
       flight(dt);
+      const there = G.shots.find(s => s.warp && s.done);
+      if (there) { const yaw = G.yaw; G.shots = []; landed(there, yaw, G.pitch); return; }   // you are where it struck, on foot
       look(yaw, pitch);
       overlay(scoped ? 'scope' : 'pins', `${camera.fov.toFixed(1)}|${G.id}`);
       hands.visible = !scoped && type !== 'bow' && type !== 'sling';
       bow.group.visible = type === 'bow'; if (type === 'bow') bow.set(camera, d, !G.shots.some(s => !s.done) && G.left > 0);
       fill.style.width = `${d * 100}%`;
-      words = kind === 'long' ? longWords(dt, live) : kind === 'steel' ? steelWords() : kind === 'archery' ? archeryWords(dt, live) : popFrame(dt, live);
+      words = kind === 'long' ? longWords(dt, live) : kind === 'steel' ? steelWords(dt) : kind === 'archery' ? archeryWords(dt, live) : popFrame(dt, live);
     }
     G && (panel.textContent = words);
   }
@@ -396,7 +413,8 @@ export function createClubGames({ scene, camera, state, save, earn, toast, sound
     if (g.type === 'rifle') { sound.rifle(g.kick ?? 1); G.cocked = false; G.cockT = g.bolt; G.kick = 0.0035 * (g.kick ?? 1); if (g.action === 'lever') sound.lever(); else if (g.action !== 'semi') sound.bolt(g.bolt * 0.35); }
     else { shotSound(g, sound); if (g.type !== 'sling' && g.type !== 'bow') { G.cocked = false; if (reloads(g)) G.cockT = g.cock; } }
     const s = launch('stone', x, world.height(x, z) + EYE, z, yaw + r * Math.cos(a), sightIn(pitch + r * Math.sin(a), g, g.zero ?? G.zero), power, g, { wind: G.wind });
-    G.shots.push(Object.assign(s, { drawn: power, near: null }));
+    G.shots.push(Object.assign(s, { drawn: power, near: null, from: [x, z], warp: !!G.field && warping() }));
+    if (G.field) G.seen = targets();
   }
   // Shots in the air, stepped finely enough that a bullet can't jump a trunk or a plate.
   function flight(dt) {
@@ -408,6 +426,11 @@ export function createClubGames({ scene, camera, state, save, earn, toast, sound
         const a = [s.x, s.y, s.z];
         step(s, dt / n, world);
         const b = [s.x, s.y, s.z];
+        if (G.field) {
+          if (s.warp && s.hitTree) { s.done = 'tree'; break; }
+          const said = dared(s, a, b);
+          if (said) { s.done = 'hit'; say(said, '#4ade80', 2.5); break; }
+        }
         const list = scope ? G.seen : G.kind === 'archery' ? butts : pops.filter(p => p.up > 0.6);
         for (const o of list) {
           const c = [o.x, o.y, o.z], dist = passBy(a, b, c);
@@ -433,25 +456,37 @@ export function createClubGames({ scene, camera, state, save, earn, toast, sound
   }
   function missed(s) {
     if (G.kind === 'pops') { G.streak = 0; return; }
-    if (G.field && !G.seen.length) return;
+    if (G.field && (s.warp || !s.near || s.near[0] > 6)) return;   // shot at nothing in particular
     if (!s.near || s.near[0] > 6) { say(s.drawn < 0.95 ? 'Short: draw it all the way back' : 'Way off', '#fca5a5'); return; }
     const [, o, up, side] = s.near, parts = [Math.abs(up) > 0.04 && `${US.gap(up)} ${up > 0 ? 'high' : 'low'}`, Math.abs(side) > 0.04 && `${US.gap(side)} ${side > 0 ? 'right' : 'left'}`].filter(Boolean);
-    say(`Missed the ${US.yd(o.dist)} yd ${o.can ? 'can' : G.kind === 'archery' ? 'butt' : 'plate'}: ${parts.join(', ') || 'just off the edge'}`, '#fca5a5', 3.5);
+    say(`Missed the ${US.yd(o.dist ?? Math.hypot(o.x - G.pos[0], o.z - G.pos[1]))} yd ${o.name ? o.name : G.kind === 'archery' ? 'butt' : 'plate'}: ${parts.join(', ') || 'just off the edge'}`, '#fca5a5', 3.5);
   }
   const windWords = () => { const w = G.wind, a = G.facing, v = Math.hypot(...w), side = -w[0] * Math.cos(a) + w[1] * Math.sin(a); return v < 0.4 ? 'no wind' : `wind ${US.mph(v)} mph${Math.abs(side) > 0.3 ? `, pushing ${side > 0 ? 'right' : 'left'} ${US.mph(Math.abs(side))}` : ''}`; };
   const change = (n, thing) => n > 1 ? ` · ${touching() ? 'Change' : '△ or 2'}: ${thing}` : '';
 
   // The long range: ten rounds, a plate worth its distance, half when hit again. The ring comes back at the speed of sound.
   function ring(o, s) {
-    if (o.can) { G.seen.splice(G.seen.indexOf(o), 1); G.knock(o.can, s); did('shooting'); say(`The can at ${US.yd(o.dist)} yards!`, '#4ade80', 2); return; }
-    G.rung++; skill('long');
+    if (G.field) { G.rung++; s.said = o.hit(s, 1 / 6); say(s.said, '#4ade80', 2.5); return; }
+    skill('long');
     const again = G.hit[o.dist], pts = plateScore(o.dist, again);
     G.hit[o.dist] = (again ?? 0) + 1; G.score += pts; o.v = 2.2 * Math.min(1.5, Math.hypot(s.vx, s.vz) / 300) * (0.32 / o.r);
     sound.gong(o.dist / 343); did('shooting');
     const far = best(); if (o.dist > (far.farthest ?? 0)) { far.farthest = o.dist; }
-    say(`Hit at ${US.yd(o.dist)} yards!${G.field ? '' : ` +${pts}`}`, '#4ade80', 2.5);
+    say(`Hit at ${US.yd(o.dist)} yards! +${pts}`, '#4ade80', 2.5);
   }
-  const steelWords = () => `${G.gun.name}, ${G.gun.round}, on at ${US.yd(G.gun.zero)} yd${G.cockT > 0 && G.gun.action !== 'semi' ? ` · ${{ lever: 'working the lever', single: 'loading' }[G.gun.action] ?? 'working the bolt'}` : ''} · ${windWords()}\n${own.length ? `Steel: ${own.map(g => `${US.yd(g.dist)}${G.hit[g.dist] ? ' ●' : ' ○'}`).join('  ')} · ${G.rung} rung` : 'No steel out here'}${change(rifles().length, 'the other rifle')}`;
+  // What the crosshair is near and how far off it is, looked up a few times a second.
+  function ahead(dt) {
+    if ((G.lookT -= dt) > 0) return G.ahead;
+    G.lookT = 0.15;
+    const [x, z] = G.pos, ey = world.height(x, z) + EYE, wide = camera.fov * Math.PI / 180 * 0.3;
+    let by = null, off = wide;
+    for (const o of targets()) {
+      const d = Math.hypot(o.x - x, o.z - z), turn = Math.atan2(o.x - x, o.z - z) - G.yaw, a = Math.hypot(Math.atan2(Math.sin(turn), Math.cos(turn)), Math.atan2(o.y - ey, d) - G.pitch);
+      if (a < off && d > 2 && d < CULL.reach * 0.94 && inSight(x, z, o)) { off = a; by = { name: o.name, d }; }
+    }
+    return G.ahead = by;
+  }
+  const steelWords = dt => { const o = ahead(dt); return `${G.gun.name}, ${G.gun.round}, on at ${US.yd(G.gun.zero)} yd${G.cockT > 0 && G.gun.action !== 'semi' ? ` · ${{ lever: 'working the lever', single: 'loading' }[G.gun.action] ?? 'working the bolt'}` : ''} · ${windWords()}\n${warping() ? '🌀 Teleport: you go where it hits · ' : ''}${o ? `${o.name[0].toUpperCase()}${o.name.slice(1)}, ${US.yd(o.d)} yd` : `Brass rung here ${rungHere().length} of ${BRASS.length}`}${change(rifles().length, 'the other rifle')}`; };
   function longWords(dt, live) {
     if (!G.over && !live && G.left <= 0) { G.over = true; G.wait = 0; }
     if (G.over && (G.wait += dt) > 1.6) {
@@ -511,27 +546,34 @@ export function createClubGames({ scene, camera, state, save, earn, toast, sound
     return `Pop-ups · ${Math.max(0, Math.ceil(G.clock))} s · ${G.score} points${G.ready > 0 ? ' · get ready' : ''}\n${G.gun.name}${G.gun.type === 'lever' ? (G.cocked ? ' · cocked' : ' · work the lever') : G.gun.type === 'crossbow' ? (G.cocked ? ' · spanned' : ' · span it') : ''} · orange 10, bottle 25, blue is a friend${change(slingsOwned().length, 'another')}`;
   }
   // Skeet: press to pull, swing past the clay, press to shoot. A pattern has a width and takes a moment to get there, so shoot in front.
-  function skeetFrame(dt, press, swap) {
+  function skeetFrame(dt, press, swap, call) {
     const open = G.kind === 'clays';
     if (swap && guns().length > 1 && !G.clays.length) { const l = guns(), L = locker(state); L.shotgun = l[(l.findIndex(k => SHOTGUNS[k] === G.gun) + 1) % l.length]; G.gun = SHOTGUNS[L.shotgun]; hold(G.gun, 'shotgun'); say(G.gun.name, '#facc15'); }
     const [n, order] = open ? [0, 'H'] : G.order[G.turn] ?? G.order.at(-1), over = !open && G.turn >= G.order.length;
     if (G.gap > 0) G.gap -= dt;
     const flying = G.clays.some(c => !c.out), sway = 0.0025 * steadiness(), yaw = G.yaw + Math.sin(G.t * 1.6) * sway, pitch = G.pitch + Math.sin(G.t * 1.1 + 1) * sway;
-    if (press && !over) {
-      if (!G.clays.length) {
+    if (open && !G.clays.length && G.shells < 2 && !(G.gap > 0)) G.shells = 2;       // loaded again, with nothing in the air
+    if (open && call && !G.clays.length && !G.trap) {     // the trap goes down out in front of you, only when you ask for it
+      const at = setUpTrap(...G.pos, G.yaw);
+      if (!at || Math.cos(at.facing - G.yaw) < 0.5) say('No open sky that way for clays', '#fca5a5', 2);
+      else { G.trap = at; trap.visible = true; trap.position.set(at.x, at.y, at.z); trap.rotation.y = at.facing; }
+    }
+    if (open ? (call && G.trap && !G.clays.length) || press : press && !over) {
+      if (!G.clays.length && (!open || call)) {
         // Anywhere: one at a time, any way within 20 degrees of straight out, now and then a pair, one to each side.
         const w = (Math.random() - 0.5) * 0.7, up = () => 3.6 + Math.random() * 2.4;
         G.clays = open ? Math.random() < 0.2 ? [fieldClay(G.trap, -0.2 - Math.random() * 0.15, up(), 0.12), fieldClay(G.trap, 0.2 + Math.random() * 0.15, up(), 0.12)] : [fieldClay(G.trap, w, up(), 0.12)] : [...order].map(h => throwClay(h, 0.12));
         if (open) G.shells = 2;
         sound.trap();
       }
-      else if (flying && G.shells > 0 && !(G.gap > 0)) {
+      else if (press && (flying || open) && G.shells > 0 && !(G.gap > 0)) {
         G.shells--; G.gap = G.gun.second; G.kick = 0.03; sound.shotgun(); if (G.gun.kind === 'pump') sound.bolt(0.12);
-        G.shots.push(shell(...G.pos, yaw, pitch));
+        G.shots.push(Object.assign(shell(...G.pos, yaw, pitch), { calm: !flying }));
+        if (open) { peppered(yaw, pitch); if (!G.shells) G.gap = Math.max(G.gap, 0.8); }
       }
     }
     for (const [kind, s, c, off, along] of stepSkeet(G.clays, G.shots, G.gun, dt)) {
-      if (kind === 'miss') { behind(s); continue; }
+      if (kind === 'miss') { if (!s.calm) behind(s); continue; }
       G.score++; did('shooting'); skill('skeet'); sound.clay(along / 343);
       burst(...clayAt(c), c.ux * CLAY.speed, 0, c.uz * CLAY.speed); say(off < 0.2 ? 'Smoked it!' : 'Dead!', '#4ade80', 1.2);
     }
@@ -553,10 +595,18 @@ export function createClubGames({ scene, camera, state, save, earn, toast, sound
     hands.visible = true;
     const per = innerHeight / 2 / Math.tan(camera.getEffectiveFOV() * Math.PI / 360);
     overlay('bead', (patternAt(G.gun, 20) / 20 * per).toFixed(0));       // the ring is the pattern at 20 m
-    if (open) return `Clays · ${G.score} of ${G.results.length} broken · ${G.run} in a row, best ${best().run ?? 0}${G.results.length ? '\n' : ''}${G.results.slice(-20).map(h => h ? '●' : '✕').join('')}\n${G.gun.name}${G.clays.length ? '' : ` · ${touching() ? 'Fire' : 'press'} to pull`}${change(guns().length, 'the other gun')}`;
-    const call = { H: 'high house', L: 'low house', HL: 'pair, high first', LH: 'pair, low first' }[order];
+    if (open) return `${G.results.length ? `Clays · ${G.score} of ${G.results.length} broken · ${G.run} in a row, best ${best().run ?? 0}\n` : ''}${G.results.slice(-20).map(h => h ? '●' : '✕').join('')}\n${G.gun.name}${change(guns().length, 'the other gun')}`;
+    const pairs = { H: 'high house', L: 'low house', HL: 'pair, high first', LH: 'pair, low first' }[order];
     const row = [...Array(G.round)].map((_, i) => i < G.results.length ? (G.results[i] ? '●' : '✕') : '○').join('');
-    return `Skeet · station ${n}: ${call} · ${G.score}/${G.results.length}\n${row}\n${G.gun.name}${G.clays.length ? '' : ` · ${touching() ? 'Fire' : 'press'} to pull`}${change(guns().length, 'the other gun')}`;
+    return `Skeet · station ${n}: ${pairs} · ${G.score}/${G.results.length}\n${row}\n${G.gun.name}${G.clays.length ? '' : ` · ${touching() ? 'Fire' : 'press'} to pull`}${change(guns().length, 'the other gun')}`;
+  }
+  // What a load of shot does to anything standing within 45 m: hit if the pattern covers its middle and nothing is between.
+  function peppered(yaw, pitch) {
+    const [x, z] = G.pos, ey = world.height(x, z) + EYE, c = Math.cos(pitch), u = [Math.sin(yaw) * c, Math.sin(pitch), Math.cos(yaw) * c], s = { vx: u[0] * 330, vy: u[1] * 330, vz: u[2] * 330, from: G.pos };
+    for (const o of targets()) {
+      const v = [o.x - x, o.y - ey, o.z - z], d = v[0] * u[0] + v[1] * u[1] + v[2] * u[2];
+      if (d > 1 && d < 45 && Math.hypot(v[0] - u[0] * d, v[1] - u[1] * d, v[2] - u[2] * d) < Math.max(o.r, patternAt(G.gun, d) * 0.8) && inSight(x, z, o)) say(o.hit(s, 1 / 6), '#4ade80', 2);
+    }
   }
   function behind(s) {
     if (!s.near) { say('Nowhere near', '#fca5a5', 1.5); return; }
@@ -567,7 +617,7 @@ export function createClubGames({ scene, camera, state, save, earn, toast, sound
   const near2 = (p, P, r) => Math.hypot(p[0] - P.x, p[1] - P.z) < r;
   const scoreLine = () => { const B = best(); return [Object.keys(B.long).length && `long range ${Object.entries(B.long).map(([k, v]) => `${v} (${RIFLES[k]?.name})`).join(', ')}`, B.archery && `archery ${B.archery}`, B.pops && `pop-ups ${B.pops}`, ...Object.entries(B.skeet).map(([n, v]) => `skeet ${v}/${n}`)].filter(Boolean).join(' · '); };
   return {
-    start, startField, stop, frame, best, canTrap: (x, z, yaw) => !!setUpTrap(x, z, yaw), field: () => !!G?.field, scoreLine,
+    start, startField, stop, frame, tick, targets, best, field: () => !!G?.field, scoreLine,
     playing: () => G?.kind ?? null, now: () => G,
     // The place of the club's at P: 'disc', 'shop', 'long', 'near', 'skeet', or null.
     at(P) {
@@ -580,9 +630,9 @@ export function createClubGames({ scene, camera, state, save, earn, toast, sound
     },
     help(pad, touch) {
       const fire = pad ? '✕ or R2' : touch ? 'Fire' : 'Space or a mouse button', own = !!G?.field && !touch, aimed = own ? (pad ? 'Right stick aims' : 'The mouse aims') : pad ? 'Left stick aims' : touch ? 'The stick or a finger on the view aims' : 'The mouse or A D W S aim', out = pad ? '◯' : touch ? 'Menu' : 'Esc';
-      const how = { long: `${fire} shoots · hold still and it steadies · the marks are the farther plates · ${own ? (pad ? 'L2' : 'right click') : pad ? '□' : touch ? 'Zoom' : 'R'} zooms`,
+      const how = { long: `${fire} shoots · hold still and it steadies · ${own ? 'the marks are for farther off, in yards' : 'the marks are the farther plates'} · ${own ? (pad ? 'L2' : 'right click') : pad ? '□' : touch ? 'Zoom' : 'R'} zooms${own ? ` · ${pad ? 'R1' : 'X'}: teleport shots` : ''}`,
         archery: `hold ${fire} to draw, let go to loose · green dot at ${US.yd(18)} yards, the marks at ${US.yd(30)} and ${US.yd(45)}`, pops: `shoot what pops up, not the blue · dot at ${US.yd(15)} yards`,
-        skeet: `${fire} calls the clay, again shoots · swing through it and shoot in front` }[{ steel: 'long', clays: 'skeet' }[G?.kind] ?? G?.kind];
+        skeet: G?.field ? `${fire} shoots · ${touch ? 'Zoom' : pad ? 'L2' : 'right click'} throws a clay: swing through it and shoot in front` : `${fire} calls the clay, again shoots · swing through it and shoot in front` }[{ steel: 'long', clays: 'skeet' }[G?.kind] ?? G?.kind];
       return `${aimed} · ${how} · ${out} ${G?.field ? `puts it down${own ? ', and so does walking off' : ''}` : 'gives up'}`;
     },
     marks(full) {

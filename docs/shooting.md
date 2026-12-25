@@ -29,9 +29,9 @@ Slingshots, BB guns, clubs, skeet, archery, paintball, disc shops, the lone hole
   in `SLINGS`, so they work at the ranges, on foot and in the bag too). Rifles and shotguns (`RIFLES`, `SHOTGUNS`; owned ones in
   `state.gear.locker`): a CZ 457 .22, a Tikka T3x .308, a Remington 870, a Browning Citori, sold only there; the club lends the CZ and the 870 on its
   own ranges. Bought, they travel with you (Finn, the same day: "absolutely have the rifles travel with you too"), packed as `longguns` (about 3 kg
-  each), on the hotbar, in the bag and on the Carried tab. On foot, any map: a rifle raised sets up to five steel plates 40 to 220 m out, the clearest way near
-  where you look (since 2026-12-24 L2 takes it out as R2 does, the right stick or the mouse aims, L2 or the right button zooms, and pushing the left stick puts it away and walks on) (`setUpSteel` shoots each with both rifles first; never toward a building or a person), and any cans you put down count too; a
-  shotgun sets down a small trap (`setUpTrap`) that throws a clay per press, now and then a pair. No end, no pay; best run in `state.club.run`.
+  each), on the hotbar, in the bag and on the Carried tab. On foot, any map: how they come up and what they hit is in the
+  2026-12-25 entry at the end (until then a raised rifle set up steel plates of its own and turned you to them; `setUpSteel` is gone). A shotgun's small trap (`setUpTrap`)
+  throws a clay per press of L2, now and then a pair. No end, no pay; best run in `state.club.run`.
   Four games, all first person: the long range (10 rounds through a scope at steel 50 to 300 m; marks for each plate, wind that drifts the
   round, the ring heard at the speed of sound; plates past the view distance are left out and it says so), archery (9 arrows, butts at 18, 30
   and 45 m, ten rings), pop-ups (45 s with whatever sling, BB gun or bow you carry; blue is a friend) and skeet (12 clays or the real 25
@@ -63,3 +63,13 @@ Slingshots, BB guns, clubs, skeet, archery, paintball, disc shops, the lone hole
   in paintball `quiet`, so a near miss scares nobody). `RIFLES` (`action`): Henry Golden Boy, Ruger 10/22, Shiloh Sharps. `SHOTGUNS`: Stoeger Coach Gun, Benelli M2. A new type needs `trigger`,
   `slingNote` (gear.js), `shootHelp` and `buildGun` (activities.js), `hold` (clubgames.js), `gunShape` (paintgame.js) and `paintGun`. All are `shop: true` or outside SLINGS, so nothing in the woods
   moved. Speeds are printed ones or guesses (the gear.js notes say). Not felt by Finn: prices, how each shoots, the bigger courses' pace.
+- Brass out in the country, and teleport shots (Finn, 2026-12-25: "also maybe teleport with guns. and when you hit r2 with the sniper it points you straight at a target-- I don't like the target range automatically popping up either.
+  if you see a brass target in the distance you should be able to shoot at it"). A rifle or shotgun now comes up looking where you were looking (`takeAim` in activities.js; a view tipped at the dirt just ahead comes up level), and
+  nothing is set up. R2 fires, the marks in the scope are for 50 to 400 yards whatever is out there, and what is under the crosshair is named with its distance. Clays off a trap come only when asked for: L2, the right button or Zoom with a shotgun up.
+  Brass plates hang from pipe stands on every island (`src/brass.js`, 11 to 30 a map, stored spots found by `tools/brassspots.mjs`), each in sight of a trail 55 m or more off, and glint in the distance (`src/brassMesh.js`, three draw calls for all of them, only those within sight; a plate more than 40 m off is turned square to you, since one seen edge on was a line two pixels wide).
+  Anything that shoots rings them, from anywhere: rifles, BB guns, slings, bows, the shotgun close by. Each first ring is counted ("1 of 23 on this island") in `state.club.brass`, by its place in the list: add to the end of `SPOTS`, never take one out.
+  No caps for it. The targets at the ranges and the woods stands, and cans, can be shot from outside too; what is knocked over there rights itself after 25 s. The ranges and games at the club are as they were, and the second story has no brass (`layBrass`).
+  Teleport shots are the disc's teleport with a gun (`gear.warpShot`, off until switched on): R1 or X while aiming, or the tile in the bag. You land where the shot stops, by the same rules as the disc (`arrive` is shared: nearest clear spot, not off the map, not past the leash).
+  A shotgun doesn't. In story mode `hasTeleport` holds it back as it does the disc.
+  `layBrass` runs just before `clearSights`, in main.js and check.mjs, with no dice; it takes out bushes and low plants round a plate and on its line from the trail, no trees. The search runs at high tide with the broken bridges still down, so check.mjs, which mends them, is what tells you one stands in the way. check.mjs rings every plate from its trail with every rifle.
+  Guesses, not felt or heard by Finn: how many there are and how big, how strong the glint is, no caps, teleport off by default.

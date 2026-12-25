@@ -17,8 +17,8 @@ import { CAMPSITES } from './camp.js';
 import { PEOPLE } from './people.js';
 import { RAIL } from './railway.js';
 import { MOTELS } from './motels.js';
-import { clayPath, CLAY, patternAt, launch, step, sightIn, holdover, passBy } from './throws.js';
-import { PELLETS, RIFLES } from './gear.js';
+import { clayPath, CLAY, patternAt } from './throws.js';
+import { PELLETS } from './gear.js';
 
 const NAMES = {   // [disc shop, shooting shop]
   fells: ['Sheepfold Disc Supply', 'Spot Pond Rod & Gun'], paradise: ['Hyzer Heaven Discs', 'Old Baldy Gun & Bow'],
@@ -289,40 +289,11 @@ export function clubGround() {
 
 // ---- Your own rifle or shotgun, anywhere (Finn, 2026-12-21: "absolutely have the rifles travel with you too") ----
 // Never towards anyone: how near a line from (x, z), `d` metres along a, comes to a building, a shopkeeper, a dominoes player or a hangout.
-const towards = (x, z, a, d) => {
+export const towards = (x, z, a, d) => {
   const s = Math.sin(a), c = Math.cos(a), near = (px, pz, r) => { const u = Math.max(0, Math.min(d, (px - x) * s + (pz - z) * c)); return Math.hypot(x + s * u - px, z + c * u - pz) < r; };
   return world.BUILDINGS.some(b => near(b.x, b.z, Math.hypot(b.w, b.d) / 2 + 2)) || [...world.WORKSHOPS.map(w => w.keeper).filter(Boolean), ...[...TABLES, ...HUBS, ...PEOPLE].map(o => [o.x, o.z])].some(([px, pz]) => near(px, pz, 6));
 };
 const swing = k => (k % 2 ? -1 : 1) * Math.ceil(k / 2) * Math.PI / 18;      // straight ahead first, then out either way
-// Steel plates to shoot from (x, z), looking along heading: { facing, gongs } like CLUB.long's, the way with the most of them in plain
-// sight and hit by both rifles aimed with their marks (no trunk or bank in the way); no gongs where the trees close in all round.
-const STEEL = [40, 70, 110, 160, 220], marks = new Map();
-const mark = (g, d) => { const k = `${g.name}|${d}`; if (!marks.has(k)) marks.set(k, holdover(g, g.zero, d)); return marks.get(k); };
-export function setUpSteel(x, z, heading) {
-  const ey = world.height(x, z) + EYE;
-  let best = { facing: heading, gongs: [], score: 0 };
-  for (let k = 0; k < 36; k++) {
-    const a = heading + swing(k), s = Math.sin(a), c = Math.cos(a), gongs = [];
-    if (best.score >= STEEL.length - Math.abs(swing(k)) * 0.8) break;      // the rest are farther round and can't do better
-    if (towards(x, z, a, 260)) continue;
-    for (const d of STEEL) for (const u of [1, -1]) {
-      const side = u * (gongs.length % 2 ? -1 : 1) * (0.8 + d * 0.015), gx = x + s * d + c * side, gz = z + c * d - s * side;
-      if (Math.max(Math.abs(gx), Math.abs(gz)) > world.HALF - 8 || world.surfaceAt(gx, gz) === 'water' || world.blocked(gx, gz)) continue;
-      const gy = world.height(gx, gz) + GONG_UP, up = Math.atan2(gy - ey, Math.hypot(d, side)), r = d < 60 ? 0.13 : d < 100 ? 0.18 : d < 150 ? 0.25 : 0.32;
-      const n = Math.ceil(d / 4);
-      let seen = Math.abs(up) < 0.3;
-      for (let i = 1; i < n && seen; i++) { const t = i / n; seen = world.height(x + (gx - x) * t, z + (gz - z) * t) < ey + (gy - ey) * t - 0.2 * Math.min(1, 4 * t); }
-      if (!seen || !Object.values(RIFLES).every(g => { const p = launch('stone', x, ey, z, Math.atan2(gx - x, gz - z), sightIn(up + mark(g, d), g, g.zero), 1, g);
-        for (let i = 0; i < 900 && !p.done; i++) { const q = [p.x, p.y, p.z]; step(p, 0.4 / Math.hypot(p.vx, p.vy, p.vz), world); if (passBy(q, [p.x, p.y, p.z], [gx, gy, gz]) < r * 0.7) return true; }
-        return false; })) continue;
-      gongs.push({ x: gx, y: gy, z: gz, dist: d, r });
-      break;
-    }
-    const score = gongs.length - Math.abs(swing(k)) * 0.8;
-    if (gongs.length && score > best.score) best = { facing: a, gongs, score };
-  }
-  return best;
-}
 // A clay trap set down in front of you, throwing away from you: { x, z, y, facing }, the way with the most open sky, or null.
 export function setUpTrap(x, z, heading) {
   let best = null;
