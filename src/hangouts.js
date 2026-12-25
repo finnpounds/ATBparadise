@@ -158,10 +158,14 @@ export function createHangouts(riders, rand = Math.random) {
   const members = h => riders.riders.filter(r => r.at?.hub === h.id && !r.at.leaving);
   const big = h => h.kind === 'party' || h.kind === 'meet';     // everyone comes, and stays till it ends
   const free = r => !r.at && !r.broken && !r.group && !r.goal && !r.race && !r.quest;
+  // Where people stand at h and at any other hub in the same yard, for bikes to be kept off (a party's and a meet's own only while it is on), and their fires.
+  const keep = h => HUBS.filter(o => o === h || (!big(o) && Math.hypot(o.x - h.x, o.z - h.z) < 25)).flatMap(o => [...o.stands, ...(o.fire ? [o.fire] : [])]);
   // A stand and a bike spot not taken at hub h.
   function room(h) {
-    const used = members(h), standing = new Set(used.map(r => r.at.standI)), parked = new Set(used.map(r => r.at.bikeI));
-    const si = h.stands.findIndex((s, i) => !standing.has(i)), bi = h.bikes.findIndex((b, i) => !parked.has(i));
+    // By where people and bikes are, not only this hub's own: the bar's patio, fire pit and parties share a yard and its bike spots.
+    const out = riders.riders.filter(r => r.at && Math.hypot(r.at.bike[0] - h.x, r.at.bike[1] - h.z) < 60);
+    const si = h.stands.findIndex((s, i) => !out.some(r => !r.at.leaving && ((r.at.hub === h.id && r.at.standI === i) || (r.at.stand && Math.hypot(r.at.stand[0] - s[0], r.at.stand[1] - s[1]) < 0.6))));
+    const bi = h.bikes.findIndex((b, i) => !out.some(r => (r.at.hub === h.id && !r.at.leaving && r.at.bikeI === i) || Math.hypot(r.at.bike[0] - b[0], r.at.bike[1] - b[1]) < 1));
     return si < 0 ? null : { si, bi };
   }
   // Put r at hub h at once (out of sight: they were already there when you came by).
@@ -169,7 +173,7 @@ export function createHangouts(riders, rand = Math.random) {
     const spot = room(h);
     if (!spot) return false;
     const s = h.stands[spot.si], b = h.bikes[spot.bi] ?? [s[0] + 2.5, s[1] + 2.5, 0];
-    riders.settle(r, { hub: h.id, standI: spot.si, bikeI: spot.bi, stand: [s[0], s[1]], facing: s[2], bike: [b[0], b[1]], heading: b[2],
+    riders.settle(r, { hub: h.id, standI: spot.si, bikeI: spot.bi, stand: [s[0], s[1]], facing: s[2], bike: [b[0], b[1]], heading: b[2], keep: keep(h),
       lie: !h.show && (spot.bi * 7 + r.name.length) % 3 === 0, dance: !!h.dance && spot.si < h.dance });
     r.at.stay = then;
     return true;
@@ -208,8 +212,8 @@ export function createHangouts(riders, rand = Math.random) {
     if (party || MEET.on) fill(hour, party, player);           // a party or a meet fills up from out of sight too
     for (const h of HUBS) {
       const here = members(h), want = wanted(h, hour, party);
-      // Too many: the one who has been longest goes (by party's end, all of them, a few at a time).
-      if (here.length > want) {
+      // Too many: the one who has been longest goes (by party's end, all of them, one every few seconds, so they aren't all at the gate at once).
+      if (here.length > want && rand() < 0.4) {
         const r = here.sort((a, b) => a.at.stay - b.at.stay)[0];
         r.at.stay = 0;
       }
