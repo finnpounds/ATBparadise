@@ -136,7 +136,7 @@ Handling, power, brakes, skids, berms as ridden, rocks, logs, wind, carrying, th
   on pavement and rock it just slides. Dirt from 30 km/h: 8.9 m seated (10), 12.9 standing (14.9), 7.9 weight back, a skid turn 5.8.
   Off a trail under the trees (`world.woodsAt`, grass there) the floor drags by speed (`FLOOR`, times `T.soft`²) and rattles
   (`b.chatter`), with a little less grip: stock 19 km/h flat out (open grass 27), thin hard tyres 15.5; `b.offTrail`. main.js draws the
-  first metre beside a dirt, rock or mud trail as a darker trodden lip (`trailGap`, `TRODDEN`; near tiles, looks only). The group ride
+  ground just beside a trail as a darker trodden lip (since 2026-12-25 in groundlook.js's shader, see "Crisp ground" in scenery.md; looks only). The group ride
   climbs at `1 - 3.2 x grade` of its pace (13 km/h up 10%, was 10). Not felt by Finn.
   Then, the same night (Finn: "25 miles an hour" on the flat, "up to 30 if you like really sprint ... rare", "max 40 miles an hour down
   hills", "fast through the woods is like 18 to 22"): `POWER` 5.8. Stock bike: seated flat out 40 km/h on the road (25 mph), 37 on dirt,
