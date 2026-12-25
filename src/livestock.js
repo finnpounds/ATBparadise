@@ -74,7 +74,7 @@ export function horse([, coat, second, look], k, seed) {
 }
 
 // A sheep (Highland Isle): about 0.7 m at the shoulder, a fat fleece on thin dark legs, a dark face, curled horns on some.
-function sheep([, fleece, face, look], k, seed) {
+export function sheep([, fleece, face, look], k, seed) {
   const body = new THREE.Group(), head = new THREE.Group(), w = 0.52 + dice(seed, 1) * 0.08;
   box(body, fleece, w, 0.5, 0.92, 0, 0.62, 0);
   box(body, fleece, w - 0.08, 0.12, 0.8, 0, 0.9, -0.02);                               // the fleece's top, rounder

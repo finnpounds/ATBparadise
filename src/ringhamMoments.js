@@ -107,7 +107,7 @@ export const MOMENTS = {
     // She gives it a push, as anyone would; and there is a noise.
     yield* S.fade(1, 0.4); E.shut = true; D.near(false); S.wide(true); const you = D.folk(K.from.you(), pole.x - 0.95, pole.z + 0.75, 2.4, { rest: 0 }); you.see(face); rosa.want.x = pole.x + 0.62; rosa.want.z = pole.z + 0.25; rosa.want.face = -1.9; rosa.see(face); rosa.g.userData.life.placed = false;
     S.par(S.shot([V(pole.x + 0.4, y + 1.45, pole.z + 3.7), face, 40], [V(pole.x + 0.2, y + 1.4, pole.z + 3.2), face], 11)); yield* S.fade(0, 0.5);
-    for (let t = 0, hit = 0; t < 1.5;) { t += yield; const k = Math.max(0, Math.sin(t * 6)); rosa.want.hands = [[0.12, 1.15, 0.42 + 0.08 * k], [-0.12, 1.15, 0.42 + 0.08 * k]]; if (k > 0.9 && t > hit) { hit = t + 0.8; sound.clank(); } }
+    for (let t = 0, hit = 0; t < 1.5;) { t += yield; const k = Math.max(0, Math.sin(t * 6)); rosa.want.hands = [[-0.12, 1.15, 0.42 + 0.08 * k], [0.12, 1.15, 0.42 + 0.08 * k]]; if (k > 0.9 && t > hit) { hit = t + 0.8; sound.clank(); } }
     rosa.want.hands = null; yield* S.line('“It holds.”', 1.8); yield* S.wait(0.5); squeak(sound); you.see(null); rosa.see(V(pole.x, y + 1.5, pole.z + 6)); yield* S.wait(0.9); yield* S.line('“Did you hear that?”', 1.9); yield* S.wait(0.4); squeak(sound); yield* S.line('“There. I’m going to be here all morning.”', 2.8);
     yield* S.wait(0.4);
   } },
@@ -121,7 +121,7 @@ export const MOMENTS = {
     // On the rack, sideways, as people used to.
     const hold = V(0, 0, 0), h2 = V(0, 0, 0); let on = true;
     S.par((function* () { for (;;) { if (on) { const h = b.heading, s = Math.sin(h), k = Math.cos(h), x = b.x - s * 0.62, z = b.z - k * 0.62; Object.assign(priya.want, { x: x + k * 0.04, z: z - s * 0.04, face: h + PI / 2, sit: 1, seat: 0.45 }); priya.y = b.y + 0.34; seat.position.set(x, b.y + 0.76, z); seat.rotation.y = h; } yield; } })());
-    S.par((function* () { for (;;) { yield; priya.want.hands = [[0.11, on ? 0.92 : 0.95, 0.34], [-0.11, on ? 0.92 : 0.95, 0.34]]; priya.hand(0, hold); priya.hand(1, h2); pages.position.copy(hold).add(h2).multiplyScalar(0.5).y += 0.03; pages.rotation.set(0, priya.g.rotation.y, 0); priya.see(pages.position); } })());
+    S.par((function* () { for (;;) { yield; priya.want.hands = [[-0.11, on ? 0.92 : 0.95, 0.34], [0.11, on ? 0.92 : 0.95, 0.34]]; priya.hand(0, hold); priya.hand(1, h2); pages.position.copy(hold).add(h2).multiplyScalar(0.5).y += 0.03; pages.rotation.set(0, priya.g.rotation.y, 0); priya.see(pages.position); } })());
     let n = 0, lost = 0, waits = 0; S.par(S.fade(0, 0.7)); S.say('“Not too fast. I can only see it when there’s a lamp.”', 3.4);
     yield* D.rideTo({ way, name: 'The last lamp', within: 3.5, change: i => { if (Math.hypot(b.vx, b.vz) > 5.6) { i.pedal = 0; i.stand = 0; } }, during: dt => {
       lost -= dt; waits -= dt; if (n >= L.length) return; const q = pts[n];
@@ -176,7 +176,7 @@ export const MOMENTS = {
     const { S, V, sound, input, height } = D, c = world.CROSSINGS.find(q => q.name === BRIDGE), ux = Math.sin(c.heading), uz = Math.cos(c.heading), on = (u, v = 0, up = 0) => V(c.a[0] + ux * u - uz * v, world.deckAt(c, u) + 0.035 + up, c.a[1] + uz * u + ux * v), U = 6.2;
     const lip = on(-0.7), walt = K.who('Walt', lip.x, lip.z, c.heading, { rest: 0 }), pole = rod(), string = line(), nails = [0, 1, 2].map(() => nail()), ham = hammer(); walt.y = height(lip.x, lip.z); for (const o of [pole, string.root, ham, ...nails]) S.add(o); ham.visible = false; nails.forEach(o => { o.visible = false; });
     const p = on(U), E = D.eyes({ x: p.x, z: p.z, face: c.heading + PI, h: 0, pitch: -0.3, turn: [0.6, 0.5], fov: 56 }); E.at.y = p.y + 0.95; const arm = K.hand(), el = () => E.p(0.36, -0.44, 0.04), hold = V(0, 0, 0), tip = V(0, 0, 0); K.eyes(E, 0.5); walt.see(E.at);
-    let cast = 0; S.par((function* () { for (;;) { yield; walt.want.hands = [[0.1, 1.06 + 0.12 * cast, 0.3], [-0.1, 1.12 + 0.2 * cast, 0.34 - 0.2 * cast]]; walt.hand(1, hold); pole.position.copy(hold); const f = walt.g.rotation.y, a = 0.75 - 1.15 * cast; pole.lookAt(hold.x + Math.sin(f) * Math.cos(a), hold.y + Math.sin(a), hold.z + Math.cos(f) * Math.cos(a)); tip.set(0, 0, 2.3); pole.updateMatrixWorld(true); pole.localToWorld(tip); } })());
+    let cast = 0; S.par((function* () { for (;;) { yield; walt.want.hands = [[-0.1, 1.06 + 0.12 * cast, 0.3], [0.1, 1.12 + 0.2 * cast, 0.34 - 0.2 * cast]]; walt.hand(1, hold); pole.position.copy(hold); const f = walt.g.rotation.y, a = 0.75 - 1.15 * cast; pole.lookAt(hold.x + Math.sin(f) * Math.cos(a), hold.y + Math.sin(a), hold.z + Math.cos(f) * Math.cos(a)); tip.set(0, 0, 2.3); pole.updateMatrixWorld(true); pole.localToWorld(tip); } })());
     yield* S.fade(0, 0.5); yield* S.wait(0.5); yield* S.line('“How is it?”', 1.5); yield* S.press('“Three nails short.”'); yield* S.line('“I’ve nails. I’m not bringing them out there.”', 2.8); yield* S.line('“Hold your hand out.”', 1.8);
     const SAY = ['“That’s the first bite I’ve had since Tuesday.”', '“You can play it a bit, if you like. I don’t mind.”', '“That’s the last. I’ll want the hook back.”'], spot = i => on(U - 0.86, [-0.42, 0.02, 0.46][i], 0);
     for (let i = 0; i < 3; i++) {

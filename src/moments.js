@@ -14,6 +14,8 @@ import { CLOTH, SKIN } from './apparel.js';
 export const MOMENTS = {
   tutorial: { load: () => import('./ringhamMoments.js'), has: ['shed', 'stand', 'lamps', 'signs', 'bridge', 'lift', 'phone', 'signal'] },
   wheelhouse: { load: () => import('./wrenchbergMoments.js'), has: ['gondola', 'spring', 'mill', 'meadow', 'canal', 'swing', 'works', 'farm', 'metro', 'north', 'lantern', 'maple', 'sides', 'summit', 'light'] },
+  highland: { load: () => import('./lochringMoments.js'), has: ['wheel', 'stove', 'stone', 'bus'] },
+  bridges: { load: () => import('./oldchainstayMoments.js'), has: ['walk', 'roof', 'reel', 'line'] },
 };
 
 // from: what main.js lends: lend() the world as the stage wants it, show and hide (as cutscene.js), keeper() a figure of Hal, you() your clothes, bike() your bike as
@@ -58,7 +60,7 @@ export function createMoments(from) {
 // What the scenes have besides D (outdoors.js) and handy's (owners/scene.js).
 function helpers(D, K, from) {
   const { S, input, sound, V } = D;
-  const looks = id => PEOPLE.find(p => p.id === id || p.name === id) ?? anglers().find(a => a.name === id) ?? CHAPTER?.moves?.find(m => m.who === id)?.new;
+  const looks = id => PEOPLE.find(p => p.id === id || p.name === id) ?? anglers().find(a => a.name === id) ?? CHAPTER?.moves?.find(m => m.who === id)?.new ?? CHAPTER?.cast?.find(c => c.id === id);
   const me = from.you(), top = CLOTH[me.kit?.over !== 'none' && me.kit?.layer !== 'waist' && CLOTH[me.kit?.over] ? me.kit.over : me.kit?.top], long = (top?.sleeve ?? 0) > 0.6, hand = K.hand;
   return Object.assign(K, {
     hand: () => hand({ skin: SKIN[me.look?.skin] ?? SKIN[2], sleeve: top?.color, bare: !long }),   // your own: in your sleeve, if it comes down that far
