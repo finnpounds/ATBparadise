@@ -131,7 +131,8 @@ export const PRIZES = {
     cork: ['stem', 'cinelli-1a-drilled', 1], red: ['levers', 'campagnolo-super-record-levers', 1], eight: ['saddle', 'selle-san-marco-regal', 1], lunch: ['frontMech', 'campagnolo-record-4-hole-fd', 1],
     thirteen: ['bell', 'spurcycle-bell', 1], medal: ['cranks', 'campagnolo-super-record-drilled-cranks', 1], guests: ['tyres', 'vittoria-terreno-dry', 1], coffee: ['rearMech', 'campagnolo-super-record-drilled-rd', 1],
     radio: ['light', 'lupine-betty-r', 1], first: ['bars', 'rivendell-billie', 1], horn: ['bell', 'knog-oi', 1], vote: ['saddle', 'brooks-team-pro', 1],
-    fourclock: ['cargo', 'sackville-saddlesack', 1], badge: ['brakes', 'paul-klamper', 1], reply: ['headset', 'velo-orange-grand-cru-threaded', 1], law: ['pedals', 'dmr-v8', 1] },
+    fourclock: ['cargo', 'sackville-saddlesack', 1], badge: ['brakes', 'paul-klamper', 1], reply: ['headset', 'velo-orange-grand-cru-threaded', 1], law: ['pedals', 'dmr-v8', 1],
+    wren: ['bell', 'crane-suzu-riten', 1] },
 };
 // A tool of the trade that comes with one, on top (the others are handed over in thetech.js): the bike shop's thanks for the pedals.
 const TOOL = { 2: { pedals: 'truing' } };

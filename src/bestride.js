@@ -3,7 +3,8 @@
 // it. It is a group ride (groupride.js rides it), from the co-op, with a picnic half way. The town used to have it every year; it left when the
 // clock said, and the clock stopped. Each island you finish sends somebody to the next one, so it is worth coming home from each of them, and it
 // is the thread between them. For both kinds of game: the repairs (clock mended, then an island of chapter four), or Hal's story (done, then a
-// page of stamps on any other island). Nothing here says where Wren is, on purpose: that is Finn's to pick (docs/story.md). There is one cup over.
+// page of stamps on any other island). There is one cup over, always.
+// With Wren found (wren.js) it is called once more; she doesn't come, and somebody has drunk from that cup.
 // All the words are Claude's, not judged by Finn. Rules and words only; no rendering.
 import { MAP_ID, MAPS } from './maps.js';
 import { quest } from './pay.js';
@@ -26,10 +27,12 @@ export const guests = s => sent(s).map(id => ({ ...FROM[id], from: MAPS[id].name
 // Has this game got to the end of The Big Ring's story? `end` is what the caller knows: the repairs' chapter over, or Hal's list done.
 const told = s => HERE && (mended(s) ? has(s, 'clock') && (s.chapter ?? 0) >= 4 : s.story?.id === '#done');
 export const ride = s => ({ ...RIDE, len: RIDE.len + 100 * ((s.bestDay?.rides ?? 0) % 3) });   // 1.6 to 2.4 miles round, so it isn't the same way every time
-export const due = s => told(s) && 1 + sent(s).length > (s.bestDay?.n ?? 0);
+const size = s => 1 + sent(s).length + (s.wren ? 1 : 0);
+export const due = s => told(s) && size(s) > (s.bestDay?.n ?? 0);
 // How it is called: the first time, and with somebody new.
 export function call(s) {
   const n = sent(s).length, last = guests(s).at(-1);
+  if (s.wren && due(s)) return { head: 'It’s on again', text: 'There’s a card up at the co-op. BEST DAY EVER RIDE. LEAVES WHEN YOU DO. Hal didn’t write it. Dana didn’t write it. They’re both in the yard, looking at the handwriting, and then at you.' };
   if (s.bestDay?.n) return { head: 'It’s on again', text: `There’s a card up at the co-op. BEST DAY EVER RIDE, AGAIN. ${last ? `Somebody’s come all the way from ${last.from} for it, and they’ve brought something.` : ''} They’re waiting for you. They say they aren’t.` };
   return { head: 'The Best Day Ever ride', text: (mended(s)
     ? 'There’s a card up at the co-op, and it’s an old one. BEST DAY EVER RIDE. EVERY YEAR. LEAVES AT NOON. It hasn’t left since the clock stopped: nobody could say when noon was. They’re all in the yard, looking at the clock, and then at you.'
@@ -55,10 +58,10 @@ export function saidOnTheWay(s, n = 4) {
   const own = SAID.filter(([ok]) => ok(s)), k = s.bestDay?.rides ?? 0, turn = own.map((_, i) => own[(i + k * 3) % own.length]);
   return turn.slice(0, n).map(q => q[1]);
 }
-export const stopWords = s => { const g = guests(s); return `There’s a cloth down, and coffee${g.length ? `, and ${g.map(q => q.name).join(', ').replace(/, ([^,]*)$/, ' and $1')} already on it` : ''}. Somebody’s put the cups out. There’s one over. Nobody puts it back.`; };
+export const stopWords = s => { const g = guests(s); return `There’s a cloth down, and coffee${g.length ? `, and ${g.map(q => q.name).join(', ').replace(/, ([^,]*)$/, ' and $1')} already on it` : ''}. Somebody’s put the cups out. ${s.wren ? 'There’s one over. It’s got a ring of tea in it, still warm.' : 'There’s one over. Nobody puts it back.'}`; };
 // Home again: pays, notes how big it was, and gives the photograph.
 export function done(s) {
-  const first = !s.bestDay?.n, fresh = due(s), n = 1 + sent(s).length, people = RIDE.riders + guests(s).length + 1;
+  const first = !s.bestDay?.n, fresh = due(s), n = size(s), people = RIDE.riders + guests(s).length + 1;
   s.bestDay = { n: Math.max(n, s.bestDay?.n ?? 0), rides: (s.bestDay?.rides ?? 0) + 1 };
   return { pay: quest(first ? 25 : fresh ? 15 : 5), fresh, head: first ? 'The Best Day Ever, this year’s' : 'The Best Day Ever, again',
     text: n > Object.keys(FROM).length ? 'Nobody goes home. They go once more round the square, and then once more, from every island there is a train to, not going home. It’s been the best one. It’s always been the best one. That’s how it works.'

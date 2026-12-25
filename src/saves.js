@@ -30,7 +30,7 @@ export const RIDER = ['build', 'owned', 'true', 'kits', 'free', 'caps', 'setting
   'myFrames',   // frames built for you at a framebuilder (framebuild.js)
   'lent',   // a kept bike out on loan (quests.js)
   'loot', 'myBars',   // how far a story game's good parts have come (loot.js), and bars you bent yourself (ownbars.js)
-  'chapter', 'trade', 'late',   // the story's chapter you are up to, once the first is done, the repair tech's tools, and the fourth's islands told (repairs.js, workorder.js, longway.js)
+  'chapter', 'trade', 'late', 'lastIsle', 'wren',   // the story's chapter you are up to, once the first is done, the repair tech's tools, the fourth's islands told, the last of them, and Wren found (repairs.js, workorder.js, longway.js, wren.js)
   'heliCall',   // a story game: some island's helicopter is mended, so it comes when called on any (helicall.js)
   'pass', 'isles',   // the islands open to you in a story game, and the rail pass off the starting island (isles.js)
   'load', 'pack',   // what rides on the bike and where it is packed (packing.js)

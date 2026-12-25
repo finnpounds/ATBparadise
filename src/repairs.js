@@ -34,12 +34,14 @@ import { sunHour } from './climate.js';
 import { pick } from './smalltalk.js';
 import { prize } from './loot.js';
 import { quest } from './pay.js';
+import * as wren from './wren.js';
 
 export const PLACES = world.REPAIRS ?? null;
 export const CHAPTERS = [FIRST_DAY, THE_TECH, THE_CLOCK, LOCH_RING, OLD_CHAINSTAY, MONTE_CASSETTA, TALLSTEM];
 export const CHAPTER = CHAPTERS.find(c => c.map === MAP_ID && c.orders.length) ?? null;
 // The islands the story is on now (map ids) besides this one: the stations put their lines first. A chapter can have several (longway.js), in
 // any order; one that is told is in s.late.
+export const lookFor = s => on(s) ? wren.elsewhere(s) : null;   // and, all of them told, the one Wren is on
 export const headedFor = s => CHAPTERS.filter(c => c.n === s.chapter && c.map !== MAP_ID && !s.late?.[c.map]).map(c => c.map);
 const ORDERS = CHAPTER?.orders ?? [];
 
@@ -127,7 +129,7 @@ function step(s, at) {
   if (!w.met) return { ...C.meet, key: 'meet' };
   const o = !closing(s) && lead(s);
   if (o) { const p = partOf(s, o.id); return { key: o.id, who: o.who ?? C.who, chapter: `Work order: ${o.name}`, goal: o.goal(s, p, at), say: o.say, where: () => o.where(s, p, at) }; }
-  const e = C.after[w.end];
+  const e = C.after[w.end] ?? (wren.here(s) && !wren.found(s) ? wren.STEP : null);      // the last island of all has one more: Wren
   return e ? { ...e, key: e.id } : null;
 }
 export function current(s, at) {
@@ -170,6 +172,7 @@ function check(s, ev, at) {
 // has changed), 'reveal' { x, z, r }, 'tip' { x, z, who, title }, 'mend' { crossing }, 'ring', 'train', 'scene' { id } (scenes.js).
 export function tick(s, at, pad, touch) {
   const ev = [], w = s.work;
+  wren.keep(s);
   if (!w.met) {
     const k = CHAPTER.meet.where();
     if (Math.hypot(k.x - at.x, k.z - at.z) < 4.5) {
@@ -198,7 +201,18 @@ export function tick(s, at, pad, touch) {
     e.then?.(s, ev);
     w.end++;
   }
+  if (sitting !== null && performance.now() - sitting > 1100) {                 // sat down by Wren, all the way
+    sitting = null;
+    if (wren.here(s) && !wren.found(s)) { w.said = 'over'; w.card = 'due'; wren.meet(s, ev); return ev; }
+  }
+  if (w.card === 'due' && Math.hypot(wren.SPOT.x - at.x, wren.SPOT.z - at.z) > 120) { w.card = 'read'; ev.push({ kind: 'say', ...wren.LAST }); }
   const q = step(s, at), key = q?.key ?? 'over';
+  if (key === 'wren' && w.said !== key) {
+    const { say, ...of } = wren.letter(w.said === 'over' ? null : CHAPTER.last);
+    w.said = key;
+    ev.push({ kind: 'say', ...of, text: say });
+    return ev;
+  }
   if (w.said !== key && !(key === 'over' && CHAPTER.train?.stops && !w.train)) {   // the last words wait for the train, where it stops
     w.said = key;
     const p = q && CHAPTER.n && ORDERS.some(o => o.id === key) && partOf(s, key);
@@ -383,7 +397,9 @@ function pointer(s, who) {
 // Small things to do that nobody asks for (a chapter's `small`), there in every game on its island. smalls(): each with its place, for
 // repairMesh.js too; worked out on first asking, once the benches, bridges and level ground are laid.
 let SMALL = null;
-export const smalls = () => SMALL ??= (CHAPTER?.small ?? []).map(q => ({ ...q, at: q.where() })).filter(q => q.at);
+const BY_WREN = { id: 'wrenchat', label: 'talk to Wren', r: 1.7, ok: s => on(s) && wren.here(s), where: () => wren.HERS,
+  do: s => wren.found(s) ? ['Wren', wren.words(s)] : ['Wren', '“That one’s yours,” she says. She means the chair.'] };
+export const smalls = () => SMALL ??= [...(CHAPTER?.small ?? []), ...(CHAPTER?.n === 4 ? [BY_WREN] : [])].map(q => ({ ...q, at: q.where() })).filter(q => q.at);
 export function smallAt(s, x, z) {
   const k = s.day?.k ?? 0;
   return smalls().find(q => Math.hypot(q.at.x - x, q.at.z - z) < (q.r ?? 2) && (!q.ok || q.ok(s, id => fixed(s, id))) && !(q.daily && s.small?.[q.id]?.[1] === k)) ?? null;
@@ -411,7 +427,12 @@ function stepDone(s, m) {
   return q.say ? [...ev, { kind: 'say', who: q.who ?? called(folk(m)) ?? m.who, chapter: '', goal: q.head ?? m.ask.goal, text: typeof q.say === 'function' ? q.say(s) : q.say, now: true }] : ev;
 }
 // Sat down somewhere nice at (x, z): the step of a side quest that asks no more than that.
+let sitting = null;                                     // when you sat down in the chair by Wren (wren.js)
 export function sat(s, x, z) {
+  if (on(s) && wren.here(s) && Math.hypot(wren.YOURS.x - x, wren.YOURS.z - z) < 0.5) {
+    if (wren.found(s)) return [{ kind: 'say', who: '', chapter: '', goal: '', text: wren.words(s), now: true }];
+    sitting = performance.now();
+  }
   for (const m of on(s) ? MOVES : []) { const q = askStep(s, m), t = q?.sit && q.where(s); if (t && Math.hypot(t.x - x, t.z - z) < 4) return stepDone(s, m); }
   return [];
 }

@@ -7561,6 +7561,7 @@ if (MAP_ID === 'fourwinds') {
   // The ride: called once at the end of either story, and once more for each island finished after; not before, and never in a game with neither.
   const mended = { work: { on: true, done: C.orders.map(q => q.id) }, chapter: 4 }, town = { story: { id: '#done' } }, seen = [];
   for (const g of [{}, { ...mended, chapter: 3 }, { story: { id: 'end' } }]) expect(!B.due(g), 'the Best Day Ever ride is called before the story is over');
+  { const g = { ...mended, wren: true, late: { highland: true, bridges: true, strade: true, redwood: true }, bestDay: { n: 5, rides: 5 } }, words = [B.due(g), B.call(g).text, B.stopWords(g)]; B.done(g); expect(words[0] && /handwriting/.test(words[1]) && /warm/.test(words[2]) && !B.due(g), 'the ride is not called once more with Wren found'); }
   for (const g of [mended, town]) {
     for (let k = 0; k <= 4; k++) {
       expect(B.due(g) && G.gathering(g)?.ride.id === 'best' && B.call(g).text && B.saidOnTheWay(g).length >= 3, `the ride is not called after ${k} islands`);
@@ -7664,6 +7665,31 @@ if ((await import('./src/repairs.js')).CHAPTER?.n === 4) {
     expect(!dist.length, `standing in each other: ${dist.join(', ')}`);
     const all = ends.filter(e => typeof e === 'object');
     console.log(`The Long Way Round, here: ${orders.length} work orders played through in ${runs.length} orders, ${all[0]?.caps} caps; star to star ${all.map(e => e.km.toFixed(1))} km in a straight line; ${asked.join(', ')} moved and what they ask can be done; ${messy.length} bits of rubbish in ${tidied} spots; they keep ${kept} places between them by the hour and weather; ${C.small.length} small things to do.`);
+  }
+  // Wren (wren.js): fishing on whichever of the four is told last, and nowhere before; found by sitting down in the second chair; one letter more, once.
+  reset();
+  {
+    const W = await import('./src/wren.js'), { SCENES, clear } = await import('./src/scenes.js'), { openWater } = await import('./src/fishing.js'), others = ['highland', 'bridges', 'strade', 'redwood'].filter(id => id !== MAP_ID), late = ids => Object.fromEntries(ids.map(id => [id, true]));
+    expect(ends.every(e => typeof e === 'string' || !W.here(e) && R.current(e, away) === null), 'Wren is here before the other islands are told');
+    expect(!W.here({ late: late([MAP_ID, ...others]) }) && W.elsewhere({ late: late([MAP_ID, ...others]) }) === others.at(-1) && W.elsewhere({ late: late(others) }) === null, 'Wren is not on the island told last');
+    for (const q of [W.HERS, W.YOURS, W.SPOT]) expect(!wet(q) && !far(q), `Wren's place is in the wet or a wall, or far from a path: ${q.x.toFixed(0)}, ${q.z.toFixed(0)}`);
+    expect(openWater(W.SPOT, W.SPOT.yaw, 30) > 9, `Wren has ${openWater(W.SPOT, W.SPOT.yaw, 30)} m of water to fish in`);
+    const sit = async s => { R.sat(s, W.YOURS.x, W.YOURS.z); await new Promise(r => setTimeout(r, 1150)); return tick2(s, W.YOURS); }, tick2 = (s, at) => S.tick(s, { ...at }, { km: 0 }, {}, true, false);
+    for (const old of [false, true]) {                   // told just now; and a game that had told all four before she was there
+      const s = fresh({ late: late(others) });
+      R.begin(s); Object.assign(s.work, { met: true, letter: true, done: orders.map(o => o.id), end: C.after.length, said: old ? 'over' : null }); s.late[MAP_ID] = true;
+      const told = tick2(s, away).filter(e => e.kind === 'say' && /two chairs/.test(e.text)), g = R.current(s, away);
+      expect(told.length === 1 && told[0].text.includes(C.last.say.slice(0, 40)) === !old && g?.id === 'wren' && g.target === W.YOURS && !tick2(s, away).some(e => e.kind === 'say'), 'the way to Wren is not told, once');
+      s.late = late(['strade', 'bridges', 'redwood', 'highland']);         // a save back from the cloud has its keys sorted
+      expect(s.lastIsle === MAP_ID && W.here(s), 'Wren moves when a save has been to the cloud and back');
+      const got = await sit(s), kinds = got.map(e => e.kind).join(' ');
+      expect(s.wren && /quiet scene done say say find/.test(kinds) && s.owned.bell?.['crane-suzu-riten'] > 0 && R.current(s, away) === null, `sitting down by Wren gives: ${kinds}`);
+      const last = tick2(s, away).filter(e => e.kind === 'say');
+      expect(last.length === 1 && last[0].text === W.LAST.text && !tick2(s, away).some(e => e.kind === 'say') && !(await sit(s)).some(e => e.kind === 'scene') && R.sat(s, W.YOURS.x, W.YOURS.z)[0]?.text, 'Hal’s last letter does not come once, or she is found twice');
+    }
+    const show = {}, mix = (a, b = a, k) => a.map((v, i) => v + (b[i] - v) * k);
+    SCENES.wren({ show }).shots.forEach((q, n) => { for (let k = 0; k <= 1; k += 0.1) { q.frame(k * q.s); const at = mix(q.from, q.to, k); expect(at[1] - height(at[0], at[2]) > 0.4 && !blocked(at[0], at[2]) && clear(at, q.look, q.near), `Wren's scene, shot ${n + 1}: the camera is in something, or something is in its way, at ${at.map(v => v.toFixed(1))}`); } });
+    console.log(`Wren: by the water at ${W.SPOT.x}, ${W.SPOT.z}, once the other three are told; found, and one letter after.`);
   }
   reset();
 }
