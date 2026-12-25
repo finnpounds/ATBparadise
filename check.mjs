@@ -6469,8 +6469,8 @@ if (!process.env.MAP) {
     }
   }
   if (worst > 0.9) bad.add(`a wrist bent ${Math.round(worst * 57.3)} degrees sideways`);
-  console.log(bad.size ? `\nFAILED, his hands: ${[...bad].join('; ')}` : `\nHis hands: ${holds} holds, the wrist never over ${Math.round(worst * 57.3)} degrees to the side`);
-  failed ||= bad.size > 0;
+  expect(!bad.size, `his hands: ${[...bad].join('; ')}`);
+  console.log(`\nHis hands: ${holds} holds, the wrist never over ${Math.round(worst * 57.3)} degrees to the side`);
 }
 
 // Your hands on what you aim (aimhands.js), here since it needs three: nothing jumps through the draw, the reload, the lever and the
