@@ -17,7 +17,7 @@ export const SIZES = {
     floors: [{ x: 0, z: 4.75, w: 6, d: 1.7, y: 1.2 }, ...[1, 2, 3, 4, 5, 6].map(k => ({ x: 0, z: 5.6 + (k - 0.5) * 0.36, w: 6, d: 0.36, y: 1.2 - k * 0.171, steps: true }))] },
   pharmacy: { w: 10, d: 9, h: 8, reach: 6.4, floors: [{ x: 4.1, z: 3.6, w: 2, d: 2, y: 0.14, steps: true }] },
   station: { w: 26, d: 8, h: 5.5, reach: 4.5, solids: [{ x: 0, z: 0, w: 19.2, d: 4.8, h: 5 }],
-    floors: [{ x: 0, z: -0.25, w: 26, d: 9.3, y: 0.35 }, { x: 0, z: 0, w: 26.4, d: 8.4, y: STAIR.top, high: true },
+    floors: [{ x: 0, z: -0.25, w: 26, d: 9.3, y: 0.35, open: true }, { x: 0, z: 0, w: 26.4, d: 8.4, y: STAIR.top, high: true },
       ...Array.from({ length: STAIR.n }, (_, k) => ({ x: STAIR.x, z: STAIR.z0 - (k + 0.5) * STAIR.run, w: STAIR.w, d: STAIR.run, y: STAIR.top * (k + 1) / STAIR.n, steps: true, high: k > 7 }))],
     stair: STAIR, track: { x0: -19, x1: 11, z: -6.5 } },                        // where the rails leave (x0) and the middle of the track
   townhall: { w: 15, d: 11, h: 15, reach: 7.2, solids: [{ x: 0, z: -1.1, w: 15, d: 8.8, h: 10 }, ...[-4.7, -1.75, 1.75, 4.7].map(x => ({ x, z: 5.05, w: 0.5, d: 0.5, h: 4.4 }))],
