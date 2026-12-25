@@ -290,6 +290,9 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `old/` | The first, invented map. Not used. |
 | `src/bling.js` | The iced-out things' diamond and gold materials (frame, grill, Rolex, socks) and the glints on them. Looks only. |
 | `src/fog.js` | Fog of war on the full map: 40 m squares cleared as you come near (`state.seen`, the map's save). |
+| `src/bestride.js` | The Best Day Ever ride, how The Big Ring's story ends: when it is called, who the other islands send, what is said, what it pays. Rules and words; groupride.js and main.js run it, repairMesh.js draws the picnic. |
+| `src/workfeel.js` | What a stroke of a story repair is worth: the gold for a hammer, the pull and let go for a wrench. No drawing; activities.js draws the bar. |
+| `tools/ordertime.mjs` | How long a story chapter takes along the objective line, a leg at a time, with the rides back marked. `MAP=wheelhouse node tools/ordertime.mjs`. |
 | `src/groupride.js` | Group rides: when one gathers at the co-op and what it pays. No rendering; riders.js finds the route and rides it, main.js runs it. |
 | `src/saves.js` | The save's two parts (`RIDER` lists the fields that travel with the rider; the rest is each map's own), and saves written to and read from a file. No rendering. |
 | `src/share.js` | A build as a link (`#bike=`) and as a picture card. |
