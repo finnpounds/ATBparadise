@@ -69,42 +69,51 @@ varying vec3 vEven;
 flat varying float vFacet;
 float wlEven, wlStone, wlUnder;
 vec3 wlBlock;
-// How much of a layer shows: all inside its edge, none outside, over a pixel or so.
-float wlIn( float d ) { float w = max( fwidth( d ) * 0.75, 0.02 ); return smoothstep( - w, w, d ); }
+// How much of a layer shows: all inside its edge, none outside, over a pixel or so (w).
+#define WL_IN( d, w ) smoothstep( - ( w ), w, d )
 #define WL_D( L ) ( ( L.a - 0.5 ) * ${SPAN.toFixed(1)} )
 #define WL_C( L ) ( L.rgb * L.rgb )`)
       .replace('#include <color_fragment>', `{
-  vec2 q = vWorldLight.xz;
-  float off = distance( vWorldLight, cameraPosition ), near = 1.0 - smoothstep( 60.0, 150.0, off );
-  // An edge wanders: a hand's breadth on dirt, less on gravel, next to nothing on a road.
-  float wob = sin( q.x * 1.9 + 1.7 * sin( q.y * 0.9 ) ) + 0.8 * sin( q.y * 2.6 + 1.3 * sin( q.x * 1.4 ) ) + 0.45 * sin( ( q.x - q.y ) * 5.1 );
-  float facet = 1.0 + 0.1 * ( vFacet - 0.5 ) * near;
-  vec3 c = vColor.rgb * facet;
-  float dMeadow = WL_D( vLMeadow ) + 0.16 * wob, dBare = WL_D( vLBare ) + 0.1 * wob, dLedge = WL_D( vLLedge );
-  // Bare rock breaks along its joints: beds a foot or two thick, each broken in blocks of its own lengths, and its edge goes by them.
-  if ( dLedge > -0.8 ) {
-    vec3 p = vWorldLight + 0.5 * sin( vWorldLight.yzx * 0.43 + 1.3 );
-    float deep = dot( p, vec3( 0.13, 1.1, 0.21 ) ), bed = floor( deep ), own = fract( sin( bed * 91.7 ) * 4375.85 );
-    vec2 b = floor( vec2( dot( p.xz, vec2( 0.38, 0.17 ) ), dot( p.xz, vec2( -0.2, 0.47 ) ) ) * ( 0.75 + 0.5 * own ) + 17.0 * own );
-    wlBlock = fract( sin( vec3( dot( b, vec2( 127.1, 311.7 ) ) + bed * 74.7, dot( b, vec2( 269.5, 183.3 ) ) + bed * 46.1, dot( b, vec2( 113.5, 271.9 ) ) + bed * 124.6 ) ) * 43758.5453 );
-    wlUnder = 1.0 - smoothstep( 0.0, 0.16, deep - bed );   // the dark under each bed's lip
-    dLedge += 0.7 * ( wlBlock.z - 0.6 );
+  // Frame rate is crucial, and this fills half the screen: what is well inside a layer skips all that lies under it, and only what
+  // is near an edge works out how the edge goes.
+  vec3 over = vec3( WL_D( vLTrail ), WL_D( vLGravel ), WL_D( vLRoad ) ), under = vec3( WL_D( vLMeadow ), WL_D( vLBare ), WL_D( vLLedge ) );
+  vec3 wOver = max( fwidth( over ) * 0.8, 0.02 ), wUnder = max( fwidth( under ) * 0.8, 0.02 ), inside = over - wOver;
+  vec3 c = WL_C( vLRoad );
+  wlEven = 1.0; wlStone = 0.0;
+  if ( inside.z < 0.05 ) {
+    vec2 q = vWorldLight.xz;
+    float off = distance( vWorldLight, cameraPosition ), wob = 0.0;
+    vec3 lip = abs( over ) - wOver, rim = abs( under ) - wUnder;
+    // An edge wanders: a hand's breadth on dirt, less on gravel, next to nothing on a road.
+    if ( off < 120.0 && min( min( min( lip.x, lip.y ), lip.z ), min( rim.x, rim.y ) ) < 0.4 ) wob = sin( q.x * 1.9 + 1.7 * sin( q.y * 0.9 ) ) + 0.8 * sin( q.y * 2.6 + 1.3 * sin( q.x * 1.4 ) );
+    over += wob * vec3( 0.06, 0.035, 0.01 );
+    vec3 on = WL_IN( over, wOver );
+    if ( max( inside.x, inside.y ) < 0.15 ) {
+      float facet = 1.0 + 0.1 * ( vFacet - 0.5 ) * ( 1.0 - smoothstep( 60.0, 150.0, off ) );
+      c = mix( vColor.rgb, WL_C( vLMeadow ), WL_IN( under.x + 0.18 * wob, wUnder.x ) );
+      c = mix( c, WL_C( vLBare ), WL_IN( under.y + 0.11 * wob, wUnder.y ) ) * facet;
+      // Bare rock breaks along its joints: beds two or three feet thick, each broken in blocks of its own lengths, and its edge goes by them.
+      if ( under.z > -0.4 - wUnder.z ) {
+        vec3 p = vWorldLight + 0.5 * sin( vWorldLight.yzx * 0.43 + 1.3 );
+        float deep = dot( p, vec3( 0.13, 1.1, 0.21 ) ), bed = floor( deep ), own = fract( sin( bed * 91.7 ) * 4375.85 );
+        vec2 b = floor( vec2( dot( p.xz, vec2( 0.38, 0.17 ) ), dot( p.xz, vec2( -0.2, 0.47 ) ) ) * ( 0.75 + 0.5 * own ) + 17.0 * own );
+        wlBlock = fract( sin( vec3( dot( b, vec2( 127.1, 311.7 ) ) + bed * 74.7, dot( b, vec2( 269.5, 183.3 ) ) + bed * 46.1, dot( b, vec2( 113.5, 271.9 ) ) + bed * 124.6 ) ) * 43758.5453 );
+        wlUnder = 1.0 - smoothstep( 0.0, 0.16, deep - bed );   // the dark under each bed's lip
+        wlStone = WL_IN( under.z + 0.7 * ( wlBlock.z - 0.6 ), wUnder.z );
+        c = mix( c, WL_C( vLLedge ), wlStone );
+      }
+    }
+    // Beside a trail the ground is trodden dark, and its own rim is a little darker than its middle; a road sits in cut earth.
+    vec3 worn = smoothstep( vec3( -0.45, -0.4, -0.35 ), vec3( 0.0 ), over );
+    c *= 1.0 - 0.3 * worn.x;
+    c = mix( c, WL_C( vLTrail ) * ( 1.04 - 0.16 * smoothstep( -0.6, 0.0, - over.x ) ), on.x );
+    c *= 1.0 - 0.28 * worn.y;
+    c = mix( c, WL_C( vLGravel ) * ( 1.03 - 0.12 * smoothstep( -0.5, 0.0, - over.y ) ), on.y );
+    c *= 1.0 - 0.3 * worn.z;
+    c = mix( c, WL_C( vLRoad ), on.z );
+    wlStone *= 1.0 - max( on.x, max( on.y, on.z ) );
+    wlEven = max( on.z, 0.6 * max( on.x, on.y ) );
   }
-  float dTrail = WL_D( vLTrail ) + 0.055 * wob, dGravel = WL_D( vLGravel ) + 0.03 * wob, dRoad = WL_D( vLRoad ) + 0.008 * wob;
-  c = mix( c, WL_C( vLMeadow ) * facet, wlIn( dMeadow ) );
-  c = mix( c, WL_C( vLBare ) * facet, wlIn( dBare ) );
-  float ledge = wlIn( dLedge );
-  c = mix( c, WL_C( vLLedge ), ledge );
-  // Beside a trail the ground is trodden dark, and its own rim is a little darker than its middle; a road sits in cut earth.
-  c *= 1.0 - 0.3 * smoothstep( -0.45, 0.0, dTrail );
-  c = mix( c, WL_C( vLTrail ) * ( 1.04 - 0.16 * smoothstep( -0.6, 0.0, - dTrail ) ), wlIn( dTrail ) );
-  c *= 1.0 - 0.28 * smoothstep( -0.4, 0.0, dGravel );
-  c = mix( c, WL_C( vLGravel ) * ( 1.03 - 0.12 * smoothstep( -0.5, 0.0, - dGravel ) ), wlIn( dGravel ) );
-  c *= 1.0 - 0.3 * smoothstep( -0.35, 0.0, dRoad );
-  c = mix( c, WL_C( vLRoad ), wlIn( dRoad ) );
-  float path = max( wlIn( dTrail ), max( wlIn( dGravel ), wlIn( dRoad ) ) );
-  wlStone = ledge * ( 1.0 - path );
-  wlEven = max( wlIn( dRoad ), 0.6 * max( wlIn( dTrail ), wlIn( dGravel ) ) );
   diffuseColor.rgb *= c;
 }
 #ifdef WL_GROUND
