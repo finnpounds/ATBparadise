@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { PEOPLE } from './people.js';
 import { anglers } from './fishing.js';
 import { CHAPTER } from './repairs.js';
+import { locals } from './locals.js';
 import { CLOTH, SKIN } from './apparel.js';
 
 // Which there are, by island and order: the file is only fetched when the island has some.
@@ -16,6 +17,8 @@ export const MOMENTS = {
   wheelhouse: { load: () => import('./wrenchbergMoments.js'), has: ['gondola', 'spring', 'mill', 'meadow', 'canal', 'swing', 'works', 'farm', 'metro', 'north', 'lantern', 'maple', 'sides', 'summit', 'light'] },
   highland: { load: () => import('./lochringMoments.js'), has: ['wheel', 'stove', 'stone', 'bus'] },
   bridges: { load: () => import('./oldchainstayMoments.js'), has: ['walk', 'roof', 'reel', 'line'] },
+  redwood: { load: () => import('./tallstemMoments.js'), has: ['radio', 'first', 'horn', 'vote'] },
+  strade: { load: () => import('./montecassettaMoments.js'), has: ['cork', 'red', 'eight', 'lunch'] },
 };
 
 // from: what main.js lends: lend() the world as the stage wants it, show and hide (as cutscene.js), keeper() a figure of Hal, you() your clothes, bike() your bike as
@@ -60,14 +63,14 @@ export function createMoments(from) {
 // What the scenes have besides D (outdoors.js) and handy's (owners/scene.js).
 function helpers(D, K, from) {
   const { S, input, sound, V } = D;
-  const looks = id => PEOPLE.find(p => p.id === id || p.name === id) ?? anglers().find(a => a.name === id) ?? CHAPTER?.moves?.find(m => m.who === id)?.new ?? CHAPTER?.cast?.find(c => c.id === id);
+  const looks = id => PEOPLE.find(p => p.id === id || p.name === id) ?? anglers().find(a => a.name === id) ?? CHAPTER?.moves?.find(m => m.who === id)?.new ?? CHAPTER?.cast?.find(c => c.id === id) ?? locals().filter(a => a.who === id).map(a => ({ name: a.who, look: a.look }))[0];
   const me = from.you(), top = CLOTH[me.kit?.over !== 'none' && me.kit?.layer !== 'waist' && CLOTH[me.kit?.over] ? me.kit.over : me.kit?.top], long = (top?.sleeve ?? 0) > 0.6, hand = K.hand;
   return Object.assign(K, {
     hand: () => hand({ skin: SKIN[me.look?.skin] ?? SKIN[2], sleeve: top?.color, bare: !long }),   // your own: in your sleeve, if it comes down that far
     from, show: from.show, fixed: from.fixed, done: from.done, note: from.note,
-    // Somebody of the island's, as they look there, and the game's own figure of them put away meanwhile.
+    // Somebody of the island's, as they look there (`as`: the look of somebody the island has no figure of), and the game's own figure of them put away meanwhile.
     here: [],
-    who(id, x, z, face, more) { const p = id === 'Hal' ? null : looks(id), name = p?.name ?? id; if (!K.here.includes(name)) K.here.push(name); from.hide(K.here); const F = D.folk(p ? p.look : from.keeper(), x, z, face, more); F.name = name; return F; },
+    who(id, x, z, face, more) { const p = id === 'Hal' ? null : looks(id), name = p?.name ?? id; if (!K.here.includes(name)) K.here.push(name); from.hide(K.here); const F = D.folk(p?.look ?? more?.as ?? from.keeper(), x, z, face, more); F.name = name; return F; },
     // The hour, by the sun: 6 at sunrise, 18 at sunset, whatever the month. Put back when the scene ends.
     sun: h => D.host.clock(from.clockFor(h)),
     // Things to say or do, one of which you pick: up and down and a press. Gives which.

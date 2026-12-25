@@ -6,7 +6,7 @@ import { inRing } from './lochring.js';
 import { seen } from './longway.js';
 import { sheep } from './livestock.js';
 import { BREEDS } from './herds.js';
-import { set, out, carried } from './momentStage.js';
+import { set, out, carried, above } from './momentStage.js';
 import { CUPS } from './cups.js';
 import { cup, line, board, motes, puffs, mallard, sketch, charcoal } from './momentThings.js';
 import { bus as aBus } from './second/props.js';
@@ -39,8 +39,7 @@ export const MOMENTS = {
   stove: { name: 'The Bothy Stove', *run(D, K) {
     const { S, V, sound, input, height } = D, b = world.BOTHIES.find(o => o.n === 'Corrie Bothy'), h = world.BUILDINGS[b.house], top = V(h.x, height(h.x, h.z) + h.h + 1.5, h.z), gate = { x: b.door[0] - 9, z: b.door[1] - 6 }, q = set(D, K, gate, { r0: 0, r1: 4, yaw: -1.83, room: 0.6 }); K.show.smoke = false; K.sun(18.4); D.sky('clear', { wind: 1 });
     // Down there: over whatever hides the ground that way, a little above it.
-    const D0 = 170, from = height(q.x, q.z) + 1.6, up = da => { let m = -1; for (let r = 5; r <= D0; r += 5) { const x = q.x + Math.sin(q.yaw + da) * r, z = q.z + Math.cos(q.yaw + da) * r; m = Math.max(m, (height(x, z) + (world.blocked(x, z, 0, undefined, 1) ? 9 : 0) - from) / r); } return m; }; let da = 0, low = up(0); for (const o of [0.08, -0.08, 0.16, -0.16, 0.24, -0.24, 0.32, -0.32]) if (up(o) < low - 0.03) { da = o; low = up(o); }
-    const far = V(q.x + Math.sin(q.yaw + da) * D0, Math.max(height(q.x + Math.sin(q.yaw + da) * D0, q.z + Math.cos(q.yaw + da) * D0) + 5, from + D0 * (low + 0.06)), q.z + Math.cos(q.yaw + da) * D0);
+    const D0 = 170, far = [0, 0.08, -0.08, 0.16, -0.16, 0.24, -0.24, 0.32, -0.32].map(a => above(D, q, a, D0, 0.06)).reduce((a, c) => c.y < a.y - 5 ? c : a);
     const ours = puffs(8), theirs = puffs(8, 0xf1efe8), P = [], T = []; S.add(ours.root); S.add(theirs.root); for (const [set0, list, wide, rise] of [[ours, P, 1.5, 1.5], [theirs, T, D0 * 0.055, D0 * 0.026]]) S.par((function* () { for (;;) { const dt = yield; for (let i = 0; i < 8; i++) { const o = list[i]; if (!o) { set0.set(i, top, 0); continue; } o.t += dt; const k = o.t / 7; set0.set(i, V(o.x + k * wide * 0.8, o.y + o.t * rise * (1 - 0.35 * k), o.z), Math.min(1, o.t * 4) * Math.max(0, 1 - k) * 0.9, wide * o.big * (0.6 + 1.5 * k)); } while (list[0]?.t > 7) list.shift(); } })());
     const puff = (list, at, big = 1) => { if (list.length > 7) list.shift(); list.push({ x: at.x, y: at.y, z: at.z, t: 0, big }); };
     const hamish = q.who('hamish', 1.5, 0.5, 0, { rest: 3 }), iain = q.who('iain', 2.4, 0.9, -0.1, { rest: 2 }); hamish.see(far); iain.see(far); S.wide(true); S.par(S.fade(0, 0.6)); S.par(q.shot(q.cam(-0.6, 1.9, -4.2, q.v(1.6, 1.4, 0.7)), q.v(2.4, 1.35, 5), 50, 8)); yield* S.wait(1.4);

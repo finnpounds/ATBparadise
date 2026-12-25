@@ -22,6 +22,7 @@ const personLook = ({ kit, look }) => [CLOTH[kit.top]?.pattern ? 0x777777 : CLOT
   SKIN[look.skin], HAIR_COLOR[look.hairColor], kit.head !== 'none' ? CLOTH[kit.head]?.color ?? null : null];
 import { startCrash, stepCrash, joint, bikeFrame, getUp, CRASH } from './ragdoll.js';
 import { createMinimap, LIFT_COLOR } from './minimap.js';
+import { freshQuiet, stepQuiet } from './quiet.js';
 import { createBigMap } from './bigmap.js';
 import { createSettings } from './settings.js';
 import { PARTS, SLOTS, PRESETS, WIDE, title, frontOf } from './catalogue.js';
@@ -40,6 +41,7 @@ import { tick as storyTick, current as storyNow, learning, skipLessons, record, 
 import { answers } from './lessons.js';
 import { picture, want as wantPictures, drawSome } from './thumbs.js';
 import { strengthOf } from './strength.js';
+import { createFeelCard } from './feelcard.js';
 import { worth, sell as sellBike, hang, binned, whole, framePile } from './garage.js';
 import { tuneFor } from './tune.js';
 import { createWorkshop } from './workshop.js';
@@ -1584,7 +1586,7 @@ const talkers = new Map(), talks = name => (talkers.get(name) ?? 0) > performanc
 function talked(name, text) { const said = /“(.+)”/s.exec(text)?.[1]; if (name && said) talkers.set(name, performance.now() + Math.max(1300, Math.min(6500, said.length * 62))); }
 // The locals (locals.js): each stands by the trail in their part of the map, some beside a board with their collection on it, and
 // what they send you to find lies hidden in the woods. Built as you come near, one thing a frame.
-const localMade = new Map();
+const localMade = new Map(); let sceneNames = null;      // sceneNames: who is in the scene that is on (hideFolk)
 function buildLocal(px, pz) {
   let built = false;
   const show = (key, x, z, reach, make) => {
@@ -1594,9 +1596,9 @@ function buildLocal(px, pz) {
       built = true;
       g = make();
       g.position.set(x, world.height(x, z), z);
-      scene.add(g); localMade.set(key, g);
+      scene.add(g); localMade.set(key, g); g.userData.away = !!sceneNames?.includes(g.userData.who?.name);
     }
-    if (g) g.visible = far < reach + 40;
+    if (g) g.visible = far < reach + 40 && !g.userData.away;
     return far;
   };
   if (TOWNS.length) {                                     // Matt at his sewing table, outside his shop (bespoke.js)
@@ -2911,6 +2913,7 @@ if (!state.seen) {
   for (const i of state.found) if (world.STASHES[i]) fog.reveal(world.STASHES[i].x, world.STASHES[i].z);
   for (const i of state.summits) if (world.SUMMITS[i]) fog.reveal(world.SUMMITS[i].x, world.SUMMITS[i].z);
 }
+const quiet = freshQuiet();                            // the minimap's, while you roll
 const minimap = createMinimap(), bigmap = createBigMap(minimap.map, mapClick, () => state.settings, { list: () => missions(), pick: pickMission, tracked: () => state.tracked, book: () => jobs.open() }, () => fog.canvas());
 // The minimap and the full map follow the season (seasons.js): the grass as the ground has it, snow over the land
 // (packed on trails, slush on roads), the ponds iced over, the woods' dots brown once the leaves are down.
@@ -3000,7 +3003,8 @@ function rideSkills(dt, v) {
   if (v > 4 && bike.grounded && !bike.skid && world.bermLift(bike.x, bike.z) > 0.08) { W.turn += by; W.bank += dt; }
   else if (W.bank && (W.off = (W.off ?? 0) + dt) > 0.5) { if (Math.abs(W.turn) > 0.9) skills.hit('berm'); W.turn = W.bank = W.off = 0; }
 }
-const settings = createSettings({ bike, sound, triggers, actions: {
+const feelCard = createFeelCard({ state, save, pad: () => padSeen });   // tuning the feel as you ride
+const settings = createSettings({ bike, sound, triggers, feelCard, actions: {
   map: () => bigmap.open(here()), parts: () => openParts(), unstick, free: on => workshop.setFree(on),
   onFoot: () => activities.onFoot(), bike: () => activities.backToBike(), friends: () => party.open(), phone: () => phone(), daybook: () => dayPage.open(),
   mainMenu: () => { party.leave(); save(); toMenu(); },
@@ -3906,6 +3910,7 @@ function hideFolk(names) {
   for (const o of sceneHid) o.visible = true;
   sceneHid = names ? [...(names.includes('Hal') ? [yards[0]?.keeper] : []), ...folks.map(f => f?.who).filter(w => w && names.includes(w.name)).map(w => w.me), ...anglerMesh.filter(m => names.includes(m?.userData.who?.name))].filter(o => o?.visible) : [];
   for (const o of sceneHid) o.visible = false;
+  sceneNames = names; for (const g of localMade.values()) if (g.userData.away = !!names?.includes(g.userData.who?.name)) g.visible = false;   // the locals are shown again every frame
 }
 // What the clock says when the sun is where it is at `hour` (6 at sunrise, 18 at sunset), this month.
 const clockFor = hour => Array.from({ length: 240 }, (_, i) => i / 10).reduce((a, c) => Math.abs(sunHour(c, state.year) - hour) < Math.abs(sunHour(a, state.year) - hour) ? c : a);
@@ -4893,11 +4898,16 @@ function readPad() {
   if (r3 && bigmap.isOpen()) { bigmap.close(); jobs.open(); return null; }   // from the map to the mission book
   const l3 = hit(10), drag = l3 && !bigmap.isOpen() && !settings.isOpen() ? 'hand' : 0;   // L3, riding: whatever is in hand (a drag, a sip, a bite), as in the games
   const sx = pad.axes[0] || 0, sy = pad.axes[1] || 0;
-  const up = hit(12), down = hit(13), left = hit(14), right = hit(15), l1 = hit(4), r1 = hit(5), circle = hit(1);
+  let up = hit(12), down = hit(13), left = hit(14), right = hit(15);
+  const l1 = hit(4), r1 = hit(5), circle = hit(1);
   const nav = { up: repeat('up', B(12) > 0.5 || sy < -0.6), down: repeat('down', B(13) > 0.5 || sy > 0.6),
     left: repeat('left', B(14) > 0.5 || sx < -0.6), right: repeat('right', B(15) > 0.5 || sx > 0.6),
     cross: hit(0), circle, square: hit(2), triangle: hit(3), l1, r1, l2: hit(6), r2: hit(7), r3, l3, undo: padUndo };
   padUndo = false;
+  if (feelCard.live() && !busy && !settings.isOpen()) {   // the feel card has the d-pad while it shows: no front gears, no action button
+    feelCard.press({ up: repeat('feelUp', B(12) > 0.5), down: repeat('feelDown', B(13) > 0.5), left: repeat('feelLeft', B(14) > 0.5), right: repeat('feelRight', B(15) > 0.5) });
+    up = down = left = right = false;
+  }
   // Triangle: going, a foot down at once. Stopped or slow, a tap is the action button and held (0.25 s) it walks the bike.
   // A tap never gives up a race: that stays on the d-pad. In a lift's station it is the lift, a sprint running or not.
   const tri = B(3) > 0.5, triNow = performance.now();
@@ -6302,6 +6312,7 @@ renderer.setAnimationLoop(now => {
   if (drawn < 3 && ++drawn === 3) loaded();
   const dt = Math.max(0.001, Math.min((now - last) / 1000, 0.05));   // never zero or negative: the first frame's clock can read earlier than the page's start, and the physics divides by dt
   seeing.took(now - last);
+  feelCard.tick();
   last = now;
   if (second?.frame(dt)) { dominoStreet?.away(); return; }                      // the story's own frame; in the parts where the game is yours it only watches
   if (moments?.frame(dt)) return;                     // a scene you play has the whole frame
@@ -6478,6 +6489,7 @@ renderer.setAnimationLoop(now => {
   shelter += (shelterGoal - shelter) * Math.min(1, dt * 1.5);
   bike.wind = windAt(state.wind, bike.x, bike.z, shelter);
   bike.lungs = 1 - (state.lungs || 0);                // cigarettes take some of the sprint reserve
+  feelCard.riding(); bike.feel = feelCard.feel();     // how it corners, tuned on the feel card
   bike.strength = strengthOf(state.settings);         // the Rider strength settings: your own legs, nobody else's
   if (fixingNow) for (const k in input) input[k] = 0;
   if (school?.holding() && !(input.pedal > 0)) input.front = input.rear = Math.max(input.front || 0, input.rear || 0, 0.7);   // stood listening, a hand on each lever: the hill doesn't take you off
@@ -6742,9 +6754,9 @@ renderer.setAnimationLoop(now => {
   camSlope = firstFrame ? bike.pitch : camSlope + (bike.pitch - camSlope) * (1 - Math.exp(-6 * dt));
   // Speed, as seen (Finn, 2026-12-25: "still feels a little slow"): from about 9 mph up to 29 the camera comes down and in behind the bike while the
   // view opens out, so the ground goes by faster. No shake in it. The Speed camera setting turns it off.
-  const fast = state.settings.speedCam === false ? 0 : smooth(4, 13, going);
+  const feel = feelCard.feel(), fast = state.settings.speedCam === false ? 0 : smooth(4 / feel.soon, 13 / feel.soon, going);
   camRush = firstFrame ? fast : camRush + (fast - camRush) * (1 - Math.exp(-2.5 * dt));
-  const down = Math.max(0, -camSlope), back = 5.6 + going * 0.03 - 1.5 * camRush, cx = Math.sin(camYaw), cz = Math.cos(camYaw);
+  const down = Math.max(0, -camSlope), back = 5.6 + going * 0.03 - 1.5 * feel.near * camRush, cx = Math.sin(camYaw), cz = Math.cos(camYaw);
   const fp = firstPerson(), ground = bike.y - (bike.perch || 0);   // the camera keeps level over rocks and logs, so the bike is seen to bounce
   setHead(!fp);
   if (fp) {
@@ -6759,7 +6771,7 @@ renderer.setAnimationLoop(now => {
     camera.rotateZ(-bike.lean * 0.35 * Math.min(1, going / 4));
     if (bike.flipOver) camera.rotateX(bike.flipOver);        // over with the bike in a flip
   } else {
-    camGoal.set(bike.x - cx * back, ground + 2.8 - 0.75 * camRush + down * 5 - camTilt * 2, bike.z - cz * back);
+    camGoal.set(bike.x - cx * back, ground + 2.8 - 0.75 * feel.near * camRush + down * 5 - camTilt * 2, bike.z - cz * back);
     camera.position.lerp(camGoal, firstFrame ? 1 : 1 - Math.exp(-5 * dt));
     camera.position.y = Math.max(camera.position.y, world.height(camera.position.x, camera.position.z) + 1);
   }
@@ -6800,7 +6812,7 @@ renderer.setAnimationLoop(now => {
   seasonNow(dt);
 
   const speed = Math.hypot(bike.vx, bike.vz), T = bike.tune;
-  camera.fov += ((fp ? FP.fov : 58) + 6 * Math.min(1, speed / 13) + (fp ? 6 : 12) * camRush - camera.fov) * Math.min(1, dt * 3);   // the view widens a little with speed (wider from the eyes)
+  camera.fov += ((fp ? FP.fov : 58) + 6 * Math.min(1, speed / 13) + (fp ? 6 : 12) * feel.wide * camRush - camera.fov) * Math.min(1, dt * 3);   // the view widens a little with speed (wider from the eyes)
   camera.updateProjectionMatrix();
   if (bike.wheelie > 0.15) { wheelieRun += speed * dt; if (!bike.manual) pedalledUp = true; }
   else {
@@ -6861,6 +6873,6 @@ renderer.setAnimationLoop(now => {
     state.waypoint && `waypoint ${US.far(Math.hypot(state.waypoint.x - bike.x, state.waypoint.z - bike.z))}`,
     state.boost > 0 && `coffee ${clock(state.boost).slice(0, -2)}`, state.rested > 0 && `rested ${clock(state.rested).slice(0, -2)}`, state.buzz > 0 && `buzzed ${clock(state.buzz).slice(0, -2)}`, state.steady > 0 && `steady ${clock(state.steady).slice(0, -2)}`, state.high > 0 && `high ${clock(state.high).slice(0, -2)}`, state.fed > 0 && `fed ${clock(state.fed).slice(0, -2)}`, state.parcels.length && `${state.parcels.length} parcel${state.parcels.length > 1 ? 's' : ''}`,
     state.trouble && `⚠ ${troubleName(state.trouble)}`, `caps ${state.caps}`, `kits ${state.kits}`, at >= 0 && world.WORKSHOPS[at].name].filter(Boolean).join(' · ');
-  minimap.draw(bike, marks, [sprint && { pts: sprint.s.pts.slice(sprint.k), color: '#38bdf8' }, activities.route(), errand()].filter(Boolean), bike.wind);   // the race being ridden, lit up
+  minimap.draw(bike, marks, [sprint && { pts: sprint.s.pts.slice(sprint.k), color: '#38bdf8' }, activities.route(), errand()].filter(Boolean), bike.wind, stepQuiet(quiet, speed, bike.walking, dt));   // the race being ridden, lit up
   renderer.render(scene, school?.eye(camera) ?? camera);
 });

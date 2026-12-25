@@ -4,6 +4,7 @@ import { RAIL } from './railway.js';
 import { ZONE, LEVELS, chillAt, levelAt } from './zones.js';
 import { METRO } from './metro.js';
 import * as US from './units.js';
+import { showing } from './quiet.js';
 
 const SIZE = 170, RANGE = 140;   // CSS pixels across; metres from the centre to the rim
 const css = hex => '#' + hex.toString(16).padStart(6, '0');
@@ -82,7 +83,8 @@ export function createMinimap() {
 
   // routes: lines to light up, such as the sprint being ridden: [{ pts: [x, z, x, z, ...], color }].
   // wind: [x, z] m/s at the bike, drawn as a white arrow below the bike, pointing the way the air is going.
-  const draw = (bike, marks, routes = [], wind = null) => {
+  // quiet: 0 to 1, how far the marks that aren't close have faded, as you roll (quiet.js).
+  const draw = (bike, marks, routes = [], wind = null, quiet = 0) => {
     ctx.setTransform(1, 0, 0, 1, px / 2, px / 2);
     ctx.fillStyle = '#35573a';                       // beyond the edge of the world
     ctx.fillRect(-px / 2, -px / 2, px, px);
@@ -105,6 +107,9 @@ export function createMinimap() {
       const far = Math.hypot(dx, dz);
       if (m.guide && far > RANGE * 0.92) { dx *= RANGE * 0.92 / far; dz *= RANGE * 0.92 / far; }
       else if (far > (m.near ?? RANGE * 1.5)) continue;   // out past the corners; or shown only once it is close (side missions)
+      const seen = showing(m, far, quiet);
+      if (seen < 0.02) continue;
+      ctx.globalAlpha = seen;
       if (m.shape) {                                 // an objective or a tip: its own shape, kept upright
         ctx.save();
         ctx.translate(dx, dz);
@@ -125,7 +130,7 @@ export function createMinimap() {
         ctx.restore();
       }
     }
-    ctx.restore();
+    ctx.restore();                                   // and the marks' fading with it
 
     // The compass: N, E, S and W just inside the rim, turning with the map but kept upright. North is red.
     const turn = bike.heading - Math.PI, rim = px / 2 - 11 * k;

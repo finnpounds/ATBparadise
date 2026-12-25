@@ -8,6 +8,8 @@ export const CUPS = {
   lantern: { who: 'ambrose', color: 0x7a4f8f, rim: 0xe9d8a6 }, maple: { who: 'fitz', color: 0xb8442f, band: 0xf2c531 }, sides: { who: 'kip', color: 0xd97a1e }, summit: { who: 'anselm', color: 0x4a6a5a, rim: 0xe8e4d8 }, light: { who: 'bram', color: 0x24405a, band: 0xe9ecec },
   wheel: { who: 'iain', color: 0x2c4a6b, rim: 0xc9b48a }, stove: { who: 'hamish', color: 0x3d5a40, band: 0xb5532a }, stone: { who: 'ines', color: 0x8a8d92, rim: 0x26262a }, bus: { who: 'gus', color: 0x2f6f9a, band: 0xf2c531 },
   walk: { who: 'opal', color: 0x4b3a86, rim: 0xe0b878 }, roof: { who: 'everett', color: 0x9b3b2c, rim: 0x5a4a40 }, reel: { who: 'rosa', color: 0x17171a, band: 0xf0ead8 }, line: { who: 'priya', color: 0xf4efe0, band: 0x1d1f21 },
+  radio: { who: 'odile', color: 0x55604a, rim: 0xc23a2c }, first: { who: 'Loretta', color: 0x3f7a4e, rim: 0xc9a24a }, horn: { who: 'Lupe', color: 0xc23a2c, band: 0xf0e6cc }, vote: { who: 'Juniper', color: 0xf0d060, band: 0xc8372d },
+  cork: { who: 'ugo', color: 0xc49a6a, rim: 0x3a2a1c }, red: { who: 'Donatella', color: 0x7a1730, rim: 0xd5dade }, eight: { who: 'Franca', color: 0xe58fa6, rim: 0xf0e6cc }, lunch: { who: 'Amedeo', color: 0x4d6b2c, band: 0xf6f3ea },
 };
 const JAR = { who: 'Hal', color: 0xcfe0da, tall: true };   // Hal's, if you took the only cup (state.work.cup)
 export const EXTRA = { color: 0xf1ead8, band: 0xe2b93b };   // the one over: cream, with a yellow stripe

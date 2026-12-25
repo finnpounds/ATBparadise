@@ -189,3 +189,32 @@ export function shade(w, h, px = 512, py = 264) {
   return { root, q: c.getContext('2d'), px, py, show() { map.needsUpdate = true; } };
 }
 export const pie = (c = 0x4b3a86) => solid([[C(0.13, 0.13, 0.012, 20), 0xf4f1e6, 0, 0.006, 0], [B(0.13, 0.045, 0.17), c, 0, 0.034, 0, 0, 0.3, 0], [B(0.136, 0.012, 0.176), 0xe0b878, 0, 0.062, 0, 0, 0.3, 0]]);
+// ---- For Tallstem and Monte Cassetta ----
+// The coast's radio, on its table: a dial, a mesh to hear through, a lamp that is red while you are talking. key(on).
+export function wireless() {
+  const lamp = new THREE.Mesh(ball(0.014, 10, 8), new THREE.MeshBasicMaterial({ color: 0x60ff90 })), root = new THREE.Group(); lamp.position.set(0.17, 0.2, 0.125);
+  root.add(solid([[B(0.46, 0.27, 0.22), 0x55604a, 0, 0.135, 0], [B(0.4, 0.21, 0.01), 0x3a4334, 0, 0.135, 0.111], [C(0.07, 0.07, 0.012, 20).rotateX(PI / 2), 0xe9e0c4, -0.08, 0.15, 0.114], [B(0.004, 0.06, 0.004), 0xb8442f, -0.07, 0.17, 0.122, 0, 0, -0.4], ...[0.05, 0.075, 0.1, 0.125].map(y => [B(0.1, 0.008, 0.006), 0x1d211a, 0.13, y, 0.118]), [C(0.004, 0.006, 0.9, 6), IRON, -0.19, 0.7, -0.07]]), lamp);
+  return { root, key(on) { lamp.material.color.setHex(on ? 0xff5030 : 0x60ff90); } };
+}
+// A big brown bottle: fill(k).
+export function bottle(color = 0x9a5a22) {
+  const root = new THREE.Group(), glassy = new THREE.MeshLambertMaterial({ color, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false }), wet = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 1, 18).translate(0, 0.5, 0), new THREE.MeshLambertMaterial({ color: 0x5a3210, transparent: true, opacity: 0.8 }));
+  const wall = new THREE.Mesh(new THREE.LatheGeometry([[0.001, 0.002], [0.042, 0.002], [0.043, 0.15], [0.038, 0.175], [0.017, 0.205], [0.0145, 0.255], [0.0175, 0.257], [0.0175, 0.27]].map(p => new THREE.Vector2(...p)), 20), glassy); wet.position.y = 0.005; root.add(wet, wall);
+  return { root, fill(k) { wet.visible = k > 0.01; wet.scale.y = Math.max(0.001, 0.165 * k); } };
+}
+// A doorpost people have been measured against, w by h meters, standing: q the front's canvas, mark(height above its foot, name, how far across it is written).
+export function post(w = 0.34, h = 1.6, px = 340, py = 1600) {
+  const c = document.createElement('canvas'); c.width = px; c.height = py; const q = c.getContext('2d'), map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
+  q.fillStyle = '#c9a878'; q.fillRect(0, 0, px, py); for (let i = 0; i < 60; i++) { q.strokeStyle = `rgba(110,74,40,${0.06 + 0.12 * ((i * 37 % 10) / 10)})`; q.lineWidth = 1 + i % 3; const x = i * 71 % px; q.beginPath(); q.moveTo(x, 0); q.bezierCurveTo(x + 14 * Math.sin(i), py * 0.3, x - 12 * Math.cos(i), py * 0.7, x + 6, py); q.stroke(); }
+  const root = new THREE.Group(), front = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshLambertMaterial({ map })); front.position.set(0, h / 2, 0.041); root.add(front, solid([[B(w, h, 0.08), 0xa9804f, 0, h / 2, 0], [B(w + 0.1, 0.05, 0.12), 0x8a643a, 0, h + 0.02, 0]]));
+  return { root, w, h, mark(up, words, { x = 0.1, ink = '#4a3426', size = 44, slope = 0, bare = false } = {}) { const y = py - up / h * py; q.strokeStyle = q.fillStyle = ink; q.lineWidth = 5; q.lineCap = 'round'; if (!bare) { q.beginPath(); q.moveTo(px * x, y); q.lineTo(px * (x + 0.34), y + slope); q.stroke(); } q.font = `italic ${size}px Georgia, serif`; q.fillText(words, px * (x + 0.38), y + size * 0.3); map.needsUpdate = true; } };
+}
+export const coin = () => solid([[C(0.013, 0.013, 0.0028, 16), 0xd9b04a, 0, 0, 0]]);
+export const salt = () => solid([[C(0.03, 0.034, 0.075, 14), 0xf4f1e6, 0, 0.0375, 0], [C(0.022, 0.03, 0.02, 14), 0xaeb4b8, 0, 0.085, 0]]);
+export const oil = () => solid([[C(0.034, 0.036, 0.17, 14), 0x5a7a2c, 0, 0.085, 0], [C(0.013, 0.03, 0.05, 12), 0x5a7a2c, 0, 0.195, 0], [C(0.013, 0.013, 0.05, 10), 0x4a6424, 0, 0.24, 0], [C(0.012, 0.012, 0.02, 10), 0xc49a6a, 0, 0.27, 0], [B(0.05, 0.07, 0.002), 0xf4ecd6, 0, 0.09, 0.0365]]);
+export const pigeon = () => solid([[ball(0.075, 12, 8).scale(0.8, 0.75, 1.4), 0x8a93a0, 0, 0.09, 0], [ball(0.036, 10, 8), 0x5d6a78, 0, 0.165, 0.085], [B(0.05, 0.012, 0.09), 0x6b7480, 0, 0.09, -0.13], [B(0.012, 0.01, 0.025), 0x2c3034, 0, 0.162, 0.125], ...[-1, 1].map(s => [B(0.008, 0.04, 0.008), 0xc8573a, s * 0.025, 0.02, 0])]);
+// A bell rope, with its red and white woolly grip where your hands go: set(from, to), to being the end that hangs down.
+export function bellrope() {
+  const root = new THREE.Group(), r = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1, 8), new THREE.MeshLambertMaterial({ color: 0xd9c7a0 })), wool = solid([0xb8372b, 0xf0e6cc, 0xb8372b, 0xf0e6cc, 0xb8372b].map((c, i) => [C(0.026 - (i % 4 ? 0 : 0.006), 0.026 - (i % 4 ? 0 : 0.006), 0.1, 12), c, 0, 0.16 + i * 0.1, 0])), up = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
+  root.add(r, wool); return { root, set(from, to) { up.subVectors(from, to); const d = up.length(); up.normalize(); r.scale.y = d; r.position.copy(to).addScaledVector(up, d / 2); r.quaternion.setFromUnitVectors(Y, up); wool.position.copy(to); wool.quaternion.copy(r.quaternion); } };
+}

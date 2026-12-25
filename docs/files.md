@@ -34,6 +34,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/townMesh.js` | A town's street as drawn: shop fronts, signs, awnings and clock on buildings with a `front`, and pairs of street lamps (`places.lamps`) with lights strung between, lit from dusk. Looks only. |
 | `src/physics.js` | The bike: a point that follows the ground. Gears, brakes, wheelies, hops, skids, walking. No rendering. |
 | `src/strength.js` | The Rider strength settings: the dials (`DIALS`), what they come to (`strengthOf`), and what they do to the bike you ride, measured (`measure`). No rendering. |
+| `src/feel.js`, `src/feelcard.js` | The feel card: the dials for corners, berms and the speed camera, what they come to and the line that says them (no rendering); and the card itself, worked with the d-pad while riding. |
 | `src/tyrespring.js` | The bike as drawn, bouncing on its tyres: each wheel a spring that rolls over what is under it (`stepTyres`, called by main.js after `stepBike`). Leaves `b.bob`, `b.nod`, `b.perch` for bikeMesh.js and the camera. Looks only, no rendering. |
 | `src/catalogue.js` | Real frames and parts, by slot, and the compatibility rules (`why`, `gearing`). Its header says which facts were checked against a source and which fields say how a part looks. |
 | `src/framebuild.js` | Frame building at the framebuilder: the widest tyre it takes (`TIRES`, eight sizes), the choices, the price, `makeFrame`; built frames go into `PARTS.frame` through `addFrames` (catalogue.js) and live in `state.myFrames`. No rendering. |
@@ -204,6 +205,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/wrenchbergMoments.js` | Wrenchberg's fifteen moments. Only fetched on that island. |
 | `src/momentStage.js` | What scenes from Wrenchberg on share: `set`, which finds clear ground for a scene, the way from your eyes to a shot, a thing kept in a hand. |
 | `src/lochringMoments.js`, `src/oldchainstayMoments.js` | Loch Ring's four moments and Old Chainstay's four. Each only fetched on its island. |
+| `src/tallstemMoments.js`, `src/montecassettaMoments.js` | Tallstem's four moments and Monte Cassetta's four. Each only fetched on its island. |
 | `src/cups.js` | The cups people leave in your shed, one a repair and always one over: whose is which and what stands on the shelf. No rendering; repairMesh.js draws them. |
 | `src/farcups.js`, `src/farcupsMesh.js` | What the paraglider and the kayak are for in a story game: Wren's cups on kites and floats, where on each island, what is under each, who has the wing yet (`hasWing`) (farcups.js, no rendering); the kites, floats and cups (farcupsMesh.js). |
 | `tools/cups.mjs` | Finds where a far cup can hang or float on an island and prints its line for farcups.js. |
@@ -299,6 +301,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/pay.js` | What the quests pay: `QUEST` (5), the one number everything the mission book lists is multiplied by, and `quest(caps)`, `paid(list)`. |
 | `src/jobs.js`, `src/jobbook.js` | The mission book. jobs.js, no rendering: its tabs (`TABS`, by mission group), what a mission's page says (`entry`) and what is done, read off the save (`finished`). jobbook.js draws it: the list, the page, the pencil map, and the order book of the story's repairs. |
 | `src/minimap.js`, `src/bigmap.js`, `src/sound.js`, `src/game.js`, `src/settings.js` | Minimap; full map with waypoints and fast travel; sound; saved progress; settings screen. |
+| `src/quiet.js` | Which marks the minimap shows while you roll. Rules only; minimap.js draws by it. |
 | `src/soundwake.js` | The page's one audio context, shared by all that sounds: started by a key or a click, started again if the browser stops it, and the line that asks for a key when only a controller is in use. |
 | `src/soundkit.js` | Sounds made from scratch as plain numbers (no Web Audio, so node renders them too): crunch banks per surface (many tiny impacts ringing at a stone's pitch), skids (stick-slip), brake pads on a rim or rotor, landings, rim and pedal strikes, rock knocks, hop pops. sound.js makes them a few a frame after start(). `node tools/soundkit_check.mjs dir` writes each to a WAV. |
 | `src/tyres.js` | Tyres rolling, from field recordings (`sounds/roll_*.mp3`) played in random overlapping pieces, never looped; and the real cracks cut out of them (`pops`). It plays the chain (`sounds/chain_*.mp3`) the same way. sound.js's `ROLL` says which recording, speed, brightness and loudness each surface gets. |

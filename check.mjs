@@ -194,6 +194,11 @@ expect(STASHES.length >= 60 * SNUG, `only ${STASHES.length} stashes could be pla
   for (const s of STASHES) if (!s.spot) farthest = Math.max(farthest, Math.min(...trailPts.map(([x, z]) => Math.hypot(x - s.x, z - s.z))));
   console.log(`Stashes: the farthest scattered one is ${farthest.toFixed(0)} m from a trail; the minimap shows them within ${STASH_SEEN} m.`);
   expect(farthest < STASH_SEEN, 'a stash is out of minimap range of every trail');
+  // While you roll the minimap shows only what is close (quiet.js), so that has to take in every stash you pass; what you are heading for stays; and all of it is back when you stop, not at each slow moment.
+  const Q = await import('./src/quiet.js'), q = Q.freshQuiet(), ride = (v, s, afoot = false) => { for (let i = 0; i < s * 60; i++) Q.stepQuiet(q, v, afoot, 1 / 60); return q.k; };
+  expect(farthest < Q.NEAR, 'rolling past on the trail, a stash would not show on the quiet minimap');
+  expect(ride(1.5, 3) === 0 && ride(5, 2) === 1 && ride(1.3, 5) === 1 && ride(0, 0.3) === 1 && ride(0, 2) === 0 && ride(5, 2) === 1 && ride(1.5, 2, true) === 0, 'the minimap goes quiet, or comes back, at the wrong time');
+  expect(Q.showing({}, 100, 1) === 0 && Q.showing({}, 100, 0) === 1 && Q.showing({}, 30, 1) === 1 && Q.showing({ guide: true }, 900, 1) === 1 && Q.showing({ keep: true }, 100, 1) === 1, 'the quiet minimap hides the wrong marks');
 }
 // Fresh drops (Finn, 2026-12-20: "duplicate parts ... some kind of like randomized rotation for where stuff drops"): a pool
 // of spots on open ground near the trails, clear of the stashes; DROPS lie out at once, one moves every EVERY / DROPS m
@@ -534,6 +539,11 @@ if (world.LIFTS.length) {
     console.log(`In a berm at 29 km/h the stick moves the bike ${(up(high) - up(low)).toFixed(1)} m up and down the bank, held on ${Math.round(100 * Math.min(kept(low), kept(high)))}% of them; leaving one, 0.6 s after the stick moves it has turned ${tight.toFixed(0)} degrees tighter or ${away.toFixed(0)} away`);
     expect(up(high) - up(low) > 0.8 && Math.min(kept(low), kept(high)) > 0.8, 'a berm does not let the bike be steered up and down it, or does not hold it');
     expect(tight > 20 && away > 15, 'leaving a berm the bike does not go where it is steered');
+    // The feel card's berm dials (feel.js), at both ends: how far the stick moves you up and down, and how low a firmer hold keeps a bike with nothing on the stick.
+    const { feelOf } = await import('./src/feel.js'), felt = feel => ({ stepBike, createBike: (...a) => Object.assign(createBike(...a), { feel: feelOf({ feel }) }) }), at = (feel, stick) => up(lineBerms(world, felt(feel), 8, stick));
+    const roams = [0, 1.6].map(roam => at({ roam }, -0.5) - at({ roam }, 1)), holds = [0.5, 1.6].map(hold => at({ hold }, 0));
+    console.log(`  feel card: up and down the berm ${roams[0].toFixed(1)} m at its least, ${roams[1].toFixed(1)} at its most; with nothing on the stick the least hold lets the bike ${holds[0].toFixed(1)} m up the bank, the most ${holds[1].toFixed(1)}`);
+    expect(roams[0] < up(high) - up(low) && roams[1] > up(high) - up(low) && holds[1] < holds[0], 'a berm dial on the feel card does not do what it says');
   }
   // Linked banks (Finn, 2026-12-24, of the desert: "super like swoopy ... with the banking mechanics just absolutely perfectly dialed"): whole lines from end to end, no
   // brakes, eyes on the line or the stick right over in every bend: nobody comes off, stops, crashes or hits a thing, and the speed carries.
@@ -2127,6 +2137,25 @@ console.log('\nHandling:');
       console.log(`  rider strength, as it came, everything up, everything down: flat ${[base, measure(own(all), T), weak].map(m => (m.flat * 3.6).toFixed(0)).join(', ')} km/h, up 10% ${[base, measure(own(all), T), weak].map(m => (m.hill * 3.6).toFixed(0)).join(', ')}; the legs burn after ${base.lasts.toFixed(0)} s of sprint, back in ${base.back.toFixed(0)}`);
       console.log(`    easy pedalling ${e0[0].toFixed(1)}, ${e10[0].toFixed(1)} up 10%; with half as much power again ${p0[0].toFixed(1)}, ${p10[0].toFixed(1)}; with all the climbing ${k10[0].toFixed(1)}; a hop twice as high lands at ${strongLand[0].toFixed(1)} m/s (${stockLand[0].toFixed(1)} as it came); pumped 8 s: ${[pLess, pSame, pMore].map(v => v.toFixed(0)).join(', ')} m`);
       expect(strongLand[0] < 4.5 && !strongLand[1] && Math.abs(strongLand[2]) < 0.05 && weak.flat > 4 && weak.hill > 1.5 && sb.vz > 2 && sb.shifts - shiftsWere < 4, 'the strongest and the weakest rider should still ride, land a hop and hold a gear');
+    }
+    // The feel card (feel.js): with every dial at 100% the ride is the very same, to the last digit; each corner dial does what it says; the maps' own rider hears nothing of it; a silly save is brought into range.
+    {
+      const { FEELS, PLAIN, feelOf, feelLine } = await import('./src/feel.js'), { AS_IT_FEELS, LAID_WITH } = await import('./src/physics.js');
+      const T = (await import('./src/tune.js')).tuneFor((await import('./src/catalogue.js')).STOCK), one = (id, v) => feelOf({ feel: { [id]: v } }), hundred = feelOf({ feel: Object.fromEntries(FEELS.map(f => [f[0], 1])) });
+      const ride = (feel, rider) => {                    // up to 20 mph, then the stick right over for a second
+        const w = flat('dirt'), b = createBike(0, 0, 0, w, T); if (feel) b.feel = feel; if (rider) b.strength = rider;
+        let up = 0, leant = null; while (b.vz < 8.94 && up < 40) { stepBike(b, { pedal: 1, brake: 0, steer: 0 }, DT, w); up += DT; }
+        for (let i = 0; i < 60; i++) { stepBike(b, { pedal: 1, brake: 0, steer: 1 }, DT, w); if (leant === null && Math.abs(b.lean) > 0.4) leant = i * DT; }
+        return { up, leant, turned: Math.abs(b.heading), end: [b.x, b.z, b.lean, b.heading, b.vx, b.vz].join(), crashed: b.looped > 0 };
+      };
+      const base = ride(), [e0, e2] = [ride(one('exit', 0)), ride(one('exit', 2))], [g0, g2] = [ride(one('grip', 0.6)), ride(one('grip', 1.6))], [t0, t2] = [ride(one('tip', 0.5)), ride(one('tip', 2))];
+      expect(ride(hundred).end === base.end && feelOf({}) === PLAIN && Object.keys(AS_IT_FEELS).every(k => PLAIN[k] === AS_IT_FEELS[k]), 'the feel dials at 100% should ride exactly as with none set');
+      expect(ride(one('grip', 1.6), LAID_WITH).end === ride(null, LAID_WITH).end, 'the feel dials should not touch the rider the maps were laid out with');
+      expect(e0.up > base.up * 1.4 && e2.up < base.up * 0.9 && g0.turned < base.turned * 0.75 && g2.turned > base.turned * 1.25 && t0.leant > base.leant * 1.4 && t2.leant < base.leant * 0.75, 'a corner dial on the feel card does not do what it says');
+      expect(![e0, e2, g0, g2, t0, t2].some(r => r.crashed), 'a corner dial turned all the way crashes a plain turn');
+      const wild = feelOf({ feel: { exit: 99, hold: -4, roam: 'x', near: NaN } });
+      expect(wild.exit === 2 && wild.hold === 0.5 && wild.roam === 1 && wild.near === 1 && /Berm hold 120%/.test(feelLine({ feel: { hold: 1.2, tip: 1 } })) && !/Lean/.test(feelLine({ feel: { hold: 1.2, tip: 1 } })), 'feel dials out of range should be brought back, and the line should name only what was changed');
+      console.log(`  feel card, all the way down, as it came, all the way up: 20 mph in ${[e0, base, e2].map(r => r.up.toFixed(1)).join(', ')} s; a second of full stick turns ${[g0, base, g2].map(r => (r.turned * 57.3).toFixed(0)).join(', ')} degrees; leant over in ${[t0, base, t2].map(r => r.leant.toFixed(2)).join(', ')} s`);
     }
     // The heavier the going the harder the legs dig (heavyLegs), and the automatic picks a gear up a wall and stays in it. The bigger and
     // softer the tyre, the less a rock costs, and the more the bike bounces (tyrespring.js), and it always settles.
