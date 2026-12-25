@@ -1854,7 +1854,7 @@ if (!process.env.MAP) {
     'Juggle bird': 'tggs n', 'Double flip juggle spike': 'tHg B', 'Juggle swap lighthouse': 'tggg n', 'Double swap lighthouse': 'tH n', 'Triple swap lighthouse': 'tK n', 'Double swap airplane': 'tH F',
     'Inward kenflip big cup': 'If n', 'Inward kenflip spike': 'If B', 'Inward whirlwind': 't B|If B', 'Inward swap lighthouse': 'tIg n', 'Inward swap lunar': 'tIg L', 'Inward juggle spike': 'tIgg B',
     'Regular-inward juggle spike': 'tgIg B', 'Juggle sara base cup': 'tgg n', 'Inward stilt': 't B|s n', 'Single tap jumping stick': 't F|ft n', 'Double tap jumping stick': 't F|ftt n',
-    'Triple tap jumping stick': 't F|fttt n', 'Single tap lighthouse flip': 't n|ft n', 'Single tap lighthouse': 'tt n', 'Double swap spike': 'tH B', 'Inward swap spike': 'tIg B', 'Juggle lighthouse': 'tgg n',
+    'Triple tap jumping stick': 't F|fttt n', '6 tap jumping stick': 't F|ftttttt n', '6 tap juggle lighthouse': 'tttttttgg n', 'Single tap lighthouse flip': 't n|ft n', 'Single tap lighthouse': 'tt n', 'Double swap spike': 'tH B', 'Inward swap spike': 'tIg B', 'Juggle lighthouse': 'tgg n',
     'Juggle lunar': 'tgg L', 'Inward juggle airplane': 'tIgg F', 'Inward 1 turn lighthouse': 'If n', 'Lunar inward flip': 't L|If n', 'Lighthouse inward flip': 't n|If n',
     'Earth turn': 't B|t B', Whirlwind: 't B|f B', 'Triple kenflip big cup': 'fff n', Bird: 's n', 'Bird, in': 't R|t B', 'Bird flip': 't R|t R', Handlestall: 't F|s n', Nightingale: 't L|s n',
     'Over the valley': 't R|t RB', 'Kenflip bird': 'fs n', 'Toss lunar': 't n|g L', 'Swap stilt': 'tgs L', 'Around Bird': 't n|t R|t L|t R|t F|t R', 'Around Lunar': 't n|g L|g L|g L|g F|g L',
@@ -6534,6 +6534,37 @@ if (!process.env.MAP) {
   if (worst > 0.9) bad.add(`a wrist bent ${Math.round(worst * 57.3)} degrees sideways`);
   expect(!bad.size, `his hands: ${[...bad].join('; ')}`);
   console.log(`\nHis hands: ${holds} holds, the wrist never over ${Math.round(worst * 57.3)} degrees to the side`);
+}
+// The kendama in the hand: every change of the wrist goes one way round whichever way you face (a half turn left to a slerp does not), without a jump, and base
+// cup is palm up (Finn, 2026-12-25: "it's penguin base cup, not real base cup").
+if (!process.env.MAP) {
+  const T = await import('three'), { turned, kenPose, poseKen } = await import('./src/kenMesh.js'), KD = await import('./src/kendama.js'), ways = [], jumps = [], q = new T.Quaternion();
+  for (const a in KD.POSES) for (const b in KD.POSES) if (a < b && KD.POSES[a].grip === KD.POSES[b].grip) {
+    const seen = [];
+    for (let i = 0; i < 24; i++) {
+      const f = i * Math.PI / 12, back = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), -f);
+      let last = null;
+      for (let n = 0; n <= 40; n++) { turned(a, b, n / 40, f, q); if (last && last.angleTo(q) > 0.35) jumps.push(`${a} to ${b}`); last = q.clone(); if (n === 20) seen.push(back.clone().multiply(q)); }
+    }
+    if (seen.some(s => s.angleTo(seen[0]) > 0.01)) ways.push(`${a} to ${b}`);
+  }
+  const k = KD.createKendama({ rand: () => 0.5 }), S = kenPose(), at = new T.Vector3(); let K;
+  for (let i = 0; i < 180; i++) { k.step(1 / 60, { x: 0, y: 1, toss: i === 60, flip: false, alt: false }); K = poseKen(k, S, at, 0.7, 1 / 60); }
+  // The hand gives with a catch, the same at any frame rate, and never jumps, in a long moshikame too.
+  const { kenEvent, GIVE } = await import('./src/kenMesh.js'), gives = [30, 60, 120].map(fps => {
+    const g = KD.createKendama({ rand: () => 0.5 }), G = kenPose(); let low = 0, last = null, fast = 0;
+    for (let i = 0; i < fps * 6; i++) {
+      for (const e of g.step(1 / fps, { x: 0, y: g.state === 'on_big' ? 1 : 0, toss: i > fps && g.phase === 'rest', flip: false, alt: false })) kenEvent(e, g, G);
+      const P = poseKen(g, G, at, 0, 1 / fps), y = P.H.y - P.H0.y; if (last !== null) fast = Math.max(fast, Math.abs(y - last) * fps); last = y; low = Math.min(low, y);
+    }
+    return { low, fast };
+  });
+  console.log(`  a catch: the hand sinks ${gives.map(g => (g.low * -39.37).toFixed(1)).join(', ')} in at 30, 60 and 120 frames a second, ${Math.max(...gives.map(g => g.fast)).toFixed(1)} m/s at most`);
+  expect(gives.every(g => g.low < -0.03 && g.low > -GIVE.most && g.fast < 2), 'kendama: the hand does not give with a catch, or jumps');
+  const spike = new T.Vector3(0, 1, 0).applyQuaternion(K.kenQ), big = new T.Vector3(-1, 0, 0).applyQuaternion(K.kenQ).dot(K.R);
+  console.log(`  the wrist: ${ways.length} changes go either way round, ${jumps.length} jump; base cup has its spike ${spike.y < -0.99 ? 'down' : 'up'}, the big cup ${big > 0.9 ? 'on the thumb side' : 'elsewhere'}, the palm ${K.palm.y.y < 0 ? 'up' : 'down'}`);
+  expect(!ways.length && !jumps.length, `kendama: the ken goes round as you happen to face, or jumps: ${[...ways, ...new Set(jumps)]}`);
+  expect(k.state === 'on_base' && spike.y < -0.99 && big > 0.9 && K.palm.y.y < 0 && K.palm.x.dot(K.R) > 0.5, 'kendama: a base cup is not held palm up with the spike down');
 }
 
 // Your hands on what you aim (aimhands.js), here since it needs three: nothing jumps through the draw, the reload, the lever and the

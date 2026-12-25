@@ -358,6 +358,7 @@ export function createArm(parent, { s = -1, skin = SKIN, sleeve = SLEEVE, cast =
       hand.userData.thumb.rotation.set(lerp(0.3, clamp(0.55 + r * 23, 0.6, 1.35), clamp(curl / 0.5)), -0.2, 0);   // round the near side of it, across from the fingers
       arm.bones(at, elbow);
     },
+    hold(o, elbow) { root.visible = true; arm.over = false; layHand(hand, o); arm.bones(o.at, elbow); },   // as somebody else has worked it out: { at, x, y, z, curl }
     point(at, elbow) { arm.set(at, elbow, 0.75, 1); const f = hand.userData; f.near.rotation.x = 0.35; f.far.rotation.x = 0.5; f.thumb.rotation.set(0.6, -0.2, 0); },
     hide() { root.visible = false; arm.over = false; },
   };
@@ -379,7 +380,7 @@ export function createDama(scene, { sound, colour = 0xc23a3a, arm, hand, rand, m
     side.copy(K.hf(at, [1, 0, 0])).sub(at).normalize();
     const over = p => p.clone().addScaledVector(side, -2 * ((p.x - at.x) * side.x + (p.y - at.y) * side.y + (p.z - at.z) * side.z)), way = v => v.clone().addScaledVector(side, -2 * v.dot(side));
     const turn = q => new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(way(V(1, 0, 0).applyQuaternion(q)), way(V(0, 1, 0).applyQuaternion(q)), way(V(0, 0, -1).applyQuaternion(q))));
-    return { ...K, fist: over(K.fist), kenAt: over(K.kenAt), tamaAt: over(K.tamaAt), tie: over(K.tie), H: over(K.H), H0: over(K.H0), U: way(K.U), kenQ: turn(K.kenQ), tamaQ: turn(K.tamaQ) };
+    return { ...K, fist: over(K.fist), palm: { ...K.palm, x: way(K.palm.x), y: way(K.palm.y), z: way(K.palm.z), at: over(K.palm.at) }, kenAt: over(K.kenAt), tamaAt: over(K.tamaAt), tie: over(K.tie), H: over(K.H), H0: over(K.H0), U: way(K.U), kenQ: turn(K.kenQ), tamaQ: turn(K.tamaQ) };
   };
   const D = {
     k: KD.createKendama(rand ? { rand } : {}), S, m, K: null,
@@ -395,8 +396,7 @@ export function createDama(scene, { sound, colour = 0xc23a3a, arm, hand, rand, m
       const K0 = poseKen(k, S, at, f, dt, { x: i.x, ...(hand ? { hand: held } : {}) }), K = D.K = lefty ? mirror(K0, at) : K0, q = lefty ? K.kenQ : S.q;
       m.ken.position.copy(K.kenAt); m.ken.quaternion.copy(K.kenQ); m.tama.position.copy(K.tamaAt); m.tama.quaternion.copy(K.tamaQ);
       hangString(m.string, m.rope, K.tie, K.tamaAt, dt, S);
-      const left = lefty ? -1 : 1, elbow = K.hf(K.fist, [0.25 * left, -0.17, -0.25]), from = K.hf(K.fist, [0.3 * left, -0.05, -0.3]);   // from: the way the knuckles point, the forearm's line in kendama.js: level, or the back of his hand turns under
-      if (arm) arm.grip(K.fist, elbow, K.tamaHeld ? K.U : UP.clone().applyQuaternion(q), K.tamaHeld ? 0.029 : 0.013, undefined, 0, from);
+      if (arm) arm.hold(K.palm, K.hf(K.palm.at, [lefty ? -0.25 : 0.25, -0.17, -0.25]));   // turned as the game turns it (kenMesh.js): round the handle by its axis alone it was a penguin's grip on a base cup, and jumped to the other side of it on the way
       const judge = K.flying ? k.judge() : null;
       ring.visible = K.flying && k.timeLeft() < 0.6;
       if (ring.visible) { ring.position.copy(K.tamaHeld ? K.hf(K.H, [0, 0.03, 0]) : K.kenAt.clone().add(V(...KD.POSES[k.pose].local).applyQuaternion(q))); ring.material.color.set(judge.ok ? 0x4ade80 : 0xf59e0b); ring.scale.setScalar(judge.ok ? 1.25 : 1); }
@@ -404,7 +404,7 @@ export function createDama(scene, { sound, colour = 0xc23a3a, arm, hand, rand, m
       S.camUp += (up - S.camUp) * Math.min(1, 6 * dt); S.shake = Math.max(0, S.shake - dt);
       return events;
     },
-    eyes(at) { const { hf, H0 } = D.K; return [hf(at, [0, 1.62, 0]), hf(H0, [lefty ? 0.04 : -0.04, 0.1 + S.camUp, 0.05])]; },
+    eyes(at) { const { hf, H0 } = D.K; return [hf(at, [0, 1.62 + S.eye, 0]), hf(H0, [lefty ? 0.04 : -0.04, 0.1 + S.camUp + S.eye, 0.05])]; },
     view(stage, at, fov = 55) { const [e, a] = D.eyes(at), s = S.shake > 0 ? 0.012 : 0; e.x += (Math.random() - 0.5) * s; e.y += (Math.random() - 0.5) * s; stage.look(e, a, fov); ring.quaternion.copy(stage.camera.quaternion); },
     drop() { m.g.removeFromParent(); ring.removeFromParent(); arm?.hide(); },
   };

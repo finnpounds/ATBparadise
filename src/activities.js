@@ -38,7 +38,7 @@ import { FIELDS, MODES as PAINT_MODES } from './paintball.js';
 import { ROSTER } from './riders.js';
 import { JOBS, TOOLS } from './trailwork.js';
 import { resolve, bagRoom } from './catalogue.js';
-import { dressRider, bone, bone2, joint, setHand } from './riderMesh.js';
+import { dressRider, bone, bone2, joint, makeHand, setHand } from './riderMesh.js';
 import { makeHeld, makeLighter, layHand, openAs, propMesh, dressProp } from './handheld.js';
 import { createSmoke } from './smoke.js';
 import { SMOKE_TRICKS, createPicker, trickOf, tricksDone } from './smoketricks.js';
@@ -315,7 +315,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
   const dust = [...Array(10)].map(() => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.006, 5, 4), new THREE.MeshBasicMaterial({ color: 0xe9dcc0, transparent: true })); m.visible = false; m.userData.v = new THREE.Vector3(); return m; });
   const rope = newRope();
   // Your right hand and forearm, seen from your own eyes while you play.
-  const fist = put(new THREE.SphereGeometry(0.03, 10, 8).scale(1.1, 1.25, 1), 0xd9a47a, 0, 0, 0);
+  const skinMat = new THREE.MeshLambertMaterial({ color: 0xd9a47a }), fist = makeHand(1, skinMat, skinMat);
   const forearm = put(new THREE.CylinderGeometry(0.026, 0.034, 1, 8), 0x2f6fa8, 0, 0, 0);
   kd.add(kenG, tamaG, stringLine, ring, fist, forearm, ...dust);
   kd.visible = false;
@@ -3302,7 +3302,6 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
 
   // ---- Kendama: the rules are in kendama.js; this draws them, reads the buttons and keeps the score. ----
   let kdm = null;
-  const KQ = new THREE.Quaternion();
   // At the bench by the water, or anywhere you get off the bike (at: { x, z, facing }): you carry one.
   function startKendama(at = KENDAMA, filmed = null) {
     const { x, z, facing } = at;
@@ -3391,13 +3390,12 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     me.position.y = ground(me.position.x, me.position.z);
     me.rotation.y = f;
     tamaBall.material.color.setHex(tamaColour(state));
-    const K = poseKen(k, mode, me.position, f, dt, { x: aim.x }), { R, U, hf, H0, H, st, flying, tamaHeld, kenAt, tamaAt, tie, fist: fistAt } = K;
+    const K = poseKen(k, mode, me.position, f, dt, { x: aim.x }), { R, U, hf, H0, H, st, flying, tamaHeld, kenAt, tamaAt, tie } = K;
     kenG.position.copy(kenAt); kenG.quaternion.copy(K.kenQ);
     tamaG.position.copy(tamaAt); tamaG.quaternion.copy(K.tamaQ);
     // Your fist, and the forearm back to the elbow, out of sight.
-    fist.position.copy(fistAt);
-    fist.quaternion.copy(tamaHeld ? KQ.identity() : mode.q);
-    const elbow = hf(fistAt, [0.2, -0.24, -0.3]), arm2 = fistAt.clone().sub(elbow);
+    layHand(fist, K.palm);
+    const wrist = K.palm.at.clone().addScaledVector(K.palm.z, -0.055), elbow = hf(wrist, [0.2, -0.24, -0.3]), arm2 = wrist.clone().sub(elbow);
     forearm.position.copy(elbow).addScaledVector(arm2, 0.5);
     forearm.scale.set(1, arm2.length(), 1);
     forearm.quaternion.setFromUnitVectors(U, arm2.normalize());
@@ -3427,7 +3425,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     // Your eyes, looking down at your hand, and up a little after what flies.
     const up = flying ? Math.max(0, (tamaHeld ? k.y : k.y + mode.dy) - 0.08) * 0.85 : 0;
     mode.camUp += (up - mode.camUp) * Math.min(1, 6 * dt);
-    const eye = hf(me.position, [0, 1.62, 0]), focus = hf(H0, [-0.04 - 0.05 * mode.withYou, 0.1 + mode.camUp + 0.09 * mode.withYou, 0.05]);   // in a circle, up a little to have them in view
+    const eye = hf(me.position, [0, 1.62 + mode.eye, 0]), focus = hf(H0, [-0.04 - 0.05 * mode.withYou, 0.1 + mode.camUp + mode.eye + 0.09 * mode.withYou, 0.05]);   // in a circle, up a little to have them in view
     if (mode.shake > 0) { mode.shake -= dt; eye.addScaledVector(R, (Math.random() - 0.5) * 0.012).addScaledVector(U, (Math.random() - 0.5) * 0.012); }
     if (mode.watch) { const c = hf(me.position, [0.75, 1.62, 1.75]); follow(c.x, c.y, c.z, hf(H0, [0, 0.1 + mode.camUp, 0]), dt); }   // a friend's go, from beside them
     else follow(eye.x, eye.y, eye.z, focus, dt);
