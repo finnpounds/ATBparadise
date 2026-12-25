@@ -158,7 +158,7 @@ Frames, wheels, drivetrain, brakes, cables, stems, tyres, colours, framebuilding
   'full' (the Crumbworks Chunk, from photos): every line in housing from the bars to the brake or derailleur, under the down tube and a
   chain stay in brazed tube guides, the front brake down the back of the fork blade; ferrules only at the ends. A frame's odd shape
   (step-through top tube, extra stays, swept fork, badge) is in partMesh.js's FRAMELOOK, drawn by bikeMesh.js.
-  Runs on the frame (Finn, 2026-12-22: "making sure that it takes the right path. And doesn't have any crazy sharp bends"; the bar end he likes, leave it): `flow` bends
+  Runs on the frame (Finn, 2026-12-22: "making sure that it takes the right path. And doesn't have any crazy sharp bends"; the bar end he likes, leave it; since 2026-12-25 `clear` also keeps it out of the bar itself, `barTube`, which on swept bars it ran through: within about 3 mm of clear, right by the lever, on the most swept): `flow` bends
   housing through stations that each have a direction, `loop` is the rear derailleur's (out behind the dropout, round and forward into the barrel, from a stop
   a hand from the axle). Rear brake housing passes the left of the seat tube and turns down behind it once; a top-pull front derailleur's stop is on the back of the seat
   tube; a rear disc's line goes down the down tube and along the left chain stay, up into the caliper from in front (`below` in `discCaliper`, which says where its line goes in). `lay()`

@@ -53,7 +53,8 @@ the fish, and the cats that come with it; a ring, down to the church; up the ais
 - Dez's pronouns are never said, in the game or here.
 - What Dez carries is what the ride is about. Envelope: a gust turns the bike a little, nothing is lost by it. Cake: how hard it is thrown sideways or braked adds up (`slop`), and the cake arrives straight, leaning or lying down, each with lines of its own. All three are a good ending.
 - The Simplex breaks at the foot of the hill: from there one gear (40x14) and the story helps the legs along, so nobody has to walk. The V-GT is off a tandem and hangs from the axle on a claw, as nothing was drilled for one.
-- The bars come off the driver's mother's Raleigh three-speed: `raleigh-north-road` with its grips and levers, new parts (docs/parts.md).
+- The bars come off the driver's mother's Raleigh three-speed: `raleigh-north-road` with its grips and levers, new parts (docs/parts.md). The brake cables come off with the old bars and go on with the new
+  (Finn, 2026-12-25: "The cabling looks weird when he puts on the new bars": the old ones' cables had been left hanging in the air). `hung(g)` in `dez.js` is their housing; `bent` bends it with the bars.
 - The church and the cellar are sets, high over the town (`deztown.js`). Up the aisle the story moves the bike: the floor is not the land's.
 - The jam: `cars()` is one mesh for the whole avenue; `hit(b)` pushes the bike off whichever it is into. The way winds, and the cars are set down either side of it, so there is always a gap; touch one and you are eased back to it. What stopped them is the cats, waiting for Tuesday's fish.
 - It ends as "one bicycle", for October and November, to Mr. Ferrante, whose sister on Fells Island is having a yard sale.

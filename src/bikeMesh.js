@@ -632,12 +632,15 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
   const barMetal = bars.color != null && !iced ? mat(bars.color) : metal;      // carbon, bamboo, black
   const leverAt = {}, shifterAt = {}, onTube = [null, null];   // onTube: where a hand goes to shift on the down tube, right and left       // (down tube shifters: with the gear cables)
   // where each cable leaves the bars, by side, for the cables below
+  const barTube = [];   // the bar itself as short straight pieces, for the cables to lie beside; not a drop bar's whose cables run under the tape
   const leverTurn = (parts.fit.lever ?? 0) * Math.PI / 180;   // the fit's lever angle: positive tips the blades down
   for (const s of [-1, 1]) {
     const line = L.bar.line.map(p => clamp.clone().add(v(s * p[0], p[1], p[2])));
     // One bent tube: as fat as the stem's clamp through the middle, tapering to 22.2 mm where the levers and grips go.
     const bent = rounded(line, L.bar.cut ?? 0.035), whole = bent.getLength(), fat = Math.max(0.0127, (bars.clamp ?? 25.4) / 2000);
-    curved(cockpit, barMetal, fat, bent, lite ? 24 : 44, t => 0.0111 + (fat - 0.0111) * (1 - Math.min(1, Math.max(0, (t * whole - (drop ? 0.022 : 0.045)) / (drop ? 0.03 : 0.045)))));
+    const thick = t => 0.0111 + (fat - 0.0111) * (1 - Math.min(1, Math.max(0, (t * whole - (drop ? 0.022 : 0.045)) / (drop ? 0.03 : 0.045))));
+    curved(cockpit, barMetal, fat, bent, lite ? 24 : 44, thick);
+    if (!drop || parts.levers.top) for (let i = 0; i < 24; i++) barTube.push({ a: bent.getPointAt(i / 24), b: bent.getPointAt((i + 1) / 24), r: thick(i / 24) });
     for (const ex of L.bar.extra ?? []) {     // a Jones or Moloko's crossbar stub and loops (geometry.js)
       const pts = ex.map(p => clamp.clone().add(v(s * p[0], p[1], p[2])));
       const curve = new THREE.CatmullRomCurve3(pts);
@@ -1230,11 +1233,11 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
     const legs = [];                 // the rotor-side fork leg, as short straight pieces too, for a front disc's line
     for (let i = 0, a = blade.getPoint(0); i < 24; i++) { const b = blade.getPoint((i + 1) / 24), t = i / 24; legs.push({ a, b, r: t < 0.45 ? 0.0135 : 0.0135 - 0.0055 * (t - 0.45) / 0.55 }); a = b; }
     const clear = run => {
-      const ends = [run.pts[0], run.pts.at(-1)];
+      const by = run.fork ? legs : run.g.parent === bike ? solid : barTube, ends = by === barTube ? [] : [run.pts[0], run.pts.at(-1)];
       for (let i = 2; i < run.pts.length - 2; i++) {
         const p = run.pts[i];
         if (ends.some(e => e.distanceTo(p) < 0.012)) continue;            // by its stop, which sits on the tube
-        for (const { a, b, r } of run.fork ? legs : solid) {
+        for (const { a, b, r } of by) {
           line.set(a, b).closestPointToPoint(p, true, on);
           const d = on.distanceTo(p), gap = r + run.r + 0.0006;
           if (d < gap && d > 1e-5) p.addScaledVector(on.sub(p).negate().divideScalar(d), gap - d);
@@ -1267,7 +1270,7 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
         }
         for (const run of runs) {
           const p = run.pts, n = p.length - 2;
-          if (run.g.parent !== bike && !run.fork) { for (let i = 2; i < n; i++) p[i].lerp(p[i - 1].clone().add(p[i + 1]).multiplyScalar(0.5), 0.3); continue; }
+          if (run.g.parent !== bike && !run.fork) { for (let i = 2; i < n; i++) p[i].lerp(p[i - 1].clone().add(p[i + 1]).multiplyScalar(0.5), 0.3); clear(run); continue; }
           // On the frame, as springy housing does: it evens its bend out along its length and keeps the way it leaves its stops.
           for (let e = 0; e < 4; e++) for (let i = 2; i < n; i++)
             p[i].addScaledVector(tmp.copy(p[i - 1]).add(p[i + 1]).multiplyScalar(4).sub(p[i - 2]).sub(p[i + 2]).addScaledVector(p[i], -6), 1 / 8);
