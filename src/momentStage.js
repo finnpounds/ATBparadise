@@ -8,10 +8,10 @@ const PI = Math.PI;
 export const spotOf = (id, D) => { const s = CHAPTER.moves.find(m => m.order === id)?.spot?.(D.state); return s && { x: s[0], z: s[1] }; };
 export const wet = (x, z) => ['water', 'ice'].includes(world.surfaceAt(x, z));
 
-// A stage set down round a place: (a, b) are meters to the left and ahead of somebody stood at it looking `yaw`. With no yaw given, it looks whichever way there is most to see.
-export function set(D, K, near, { r0 = 1.5, r1 = 30, yaw = null, room = 2.4, ok } = {}) {
+// A stage set down round a place: (a, b) are meters to the left and ahead of somebody stood at it looking `yaw`. With no yaw given, it looks whichever way there is most to see; `exact`: right there, wherever that is.
+export function set(D, K, near, { r0 = 1.5, r1 = 30, yaw = null, room = 2.4, ok, exact } = {}) {
   const { S, V, height } = D, free = (x, z, r) => { for (let i = 0; i < 8; i++) if (world.blocked(x + Math.sin(i * 0.785) * r, z + Math.cos(i * 0.785) * r)) return false; return true; };
-  const p = clear(near.x, near.z, r0, r1, (x, z) => free(x, z, room) && offDeck(x, z) && (!ok || ok(x, z))) ?? clear(near.x, near.z, 0, r1 + 8) ?? near, y0 = height(p.x, p.z);
+  const p = exact ? { ...near } : clear(near.x, near.z, r0, r1, (x, z) => free(x, z, room) && offDeck(x, z) && (!ok || ok(x, z))) ?? clear(near.x, near.z, 0, r1 + 8) ?? near, y0 = height(p.x, p.z);
   // How far down the land goes that way, and nothing in the way of seeing it.
   const see = a => { let s = 0; for (const r of [12, 25, 45, 80, 130]) { const x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r, h = height(x, z); s += Math.max(-20, Math.min(30, y0 - h)) * (r < 60 ? 1.5 : 1) + (wet(x, z) ? 6 : 0); } for (let r = 3; r < 34; r += 1.5) if (world.blocked(p.x + Math.sin(a) * r, p.z + Math.cos(a) * r, 0, undefined, 1)) s -= 26 * (1 - r / 40); return s; };
   if (yaw == null) { yaw = 0; let best = -Infinity; for (let i = 0; i < 32; i++) { const a = i / 32 * PI * 2, s = see(a); if (s > best) { best = s; yaw = a; } } }
@@ -45,3 +45,13 @@ export function above(D, q, a, r, up = 0.03) {
 export const out = function* (D, E, arm) { yield* D.S.fade(1, 0.4); if (E) E.shut = true; arm?.hide(); D.near(false); D.S.wide(true); };
 // Somebody with something in their right hand: carried(F, o, [x, y, z]) keeps it there; off() lets go.
 export const carried = (D, F, o, at = [-0.08, 0.98, 0.38], drop = 0.03) => { const v = D.V(0, 0, 0); let on = true; D.S.add(o); D.S.par((function* () { while (on) { F.want.hands = [null, at]; F.hand(1, v); o.position.copy(v).y -= drop; o.rotation.y = F.g.rotation.y; yield; } })()); return { off() { on = false; F.want.hands = null; }, at }; };
+// Black gone, and the first shot of a scene: from where, to what, how wide, how long.
+export const opening = (D, q, from, to, fov = 50, secs = 9) => { D.S.wide(true); D.S.par(D.S.fade(0, 0.6)); D.S.par(q.shot(from, to, fov, secs)); };
+// Into your own eyes at (a, b) of q, a hand and its elbow; it is still black after. slow: how quick you look about; 0 and only the scene turns them.
+export const into = function* (D, K, q, a, b, face, more, slow = 0.6) {
+  yield* D.S.fade(1, 0.35); D.S.wide(false); const E = q.eyes(a, b, face, more), arm = K.hand(), el = () => E.p(0.42, -0.5, 0.02);
+  if (slow) K.eyes(E, slow); else D.S.par((function* () { while (!E.shut) { yield; if (!E.shut) E.see(); } })());
+  return { E, arm, el };
+};
+// Which way you push, -1 to 1 each way: the stick or the keys, or a finger drawn over the picture.
+export function push(D, dt) { const { input, drag, clamp } = D; if (input.using !== 'touch') return { x: input.stick.x, y: input.stick.y }; const o = { x: clamp(drag.x / (dt * 420), -1, 1), y: clamp(-drag.y / (dt * 420), -1, 1) }; drag.x = drag.y = 0; return o; }

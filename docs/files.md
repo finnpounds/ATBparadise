@@ -207,6 +207,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/momentStage.js` | What scenes from Wrenchberg on share: `set`, which finds clear ground for a scene, the way from your eyes to a shot, a thing kept in a hand. |
 | `src/lochringMoments.js`, `src/oldchainstayMoments.js` | Loch Ring's four moments and Old Chainstay's four. Each only fetched on its island. |
 | `src/tallstemMoments.js`, `src/montecassettaMoments.js` | Tallstem's four moments and Monte Cassetta's four. Each only fetched on its island. |
+| `src/bigringMoments.js`, `src/bigringMoments2.js` | The Big Ring's fifteen moments: the north and the east, and the rest, which the first hands on. Only fetched there. |
 | `src/cups.js` | The cups people leave in your shed, one a repair and always one over: whose is which and what stands on the shelf. No rendering; repairMesh.js draws them. |
 | `src/farcups.js`, `src/farcupsMesh.js` | What the paraglider and the kayak are for in a story game: Wren's cups on kites and floats, where on each island, what is under each, who has the wing yet (`hasWing`) (farcups.js, no rendering); the kites, floats and cups (farcupsMesh.js). |
 | `tools/cups.mjs` | Finds where a far cup can hang or float on an island and prints its line for farcups.js. |
