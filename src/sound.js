@@ -71,7 +71,7 @@ export function createSound() {
   let ended = false;
   const asleep = () => ctx.state !== 'running' && !(ctx instanceof OfflineAudioContext);
   const todo = [];                    // soundkit renders still to make, one a frame, so starting the sound never stalls a frame
-  let skidLoose, skidHard, padRim, padDisc, buffet, rotor, rotorGain, wasGrounded = true, wasWet = 0;
+  let grindRasp, grindRing, skidLoose, skidHard, padRim, padDisc, buffet, rotor, rotorGain, wasGrounded = true, wasWet = 0;
   let roller, chainRun, freehub;      // the tyres on the ground, the chain going round (tyres.js), and the wheel clicking round without it (freehub.js)
   let volume = 0.6, partyAt = 0, partyStep = 0, partyBus = null, partyEcho = null, partyOn = false, hullBed, hullAt = 0, rotorBed = null;
 
@@ -562,6 +562,19 @@ export function createSound() {
         if (snowNext < now) snowNext = now + rnd(0, 0.02);
         for (; snowNext < ahead; snowNext += rnd(0.4, 1.6) / (1.6 * speed * Math.min(1, b.snow))) crunchAt(snowNext, 'snow', 0.03 * rnd(0.4, 1) * Math.min(1, 0.4 + speed / 8) * Math.min(1, b.snow * 1.5), 0.08, grit);
       }
+      // Sliding along something (grind.js): a rasp of alloy on wood or stone, or on steel a brighter scrape with a ring in it. It thins out as
+      // the slide slows. By numbers only: nobody has heard it yet.
+      const on = b.grind;
+      if (on && !grindRasp) { grindRasp = bed(hiss, 'bandpass', 900, 0.8); grindRing = bed(hiss, 'bandpass', 2600, 14); }
+      if (grindRasp) {
+        const steel = on && (on.g.kind === 'rail' || on.g.kind === 'ledge'), k = on ? Math.min(1, speed / 7) * (on.across ? 1.25 : 1) : 0;
+        grindRasp.gain.gain.setTargetAtTime(k * (steel ? 0.055 : 0.08), now, 0.025);
+        grindRing.gain.gain.setTargetAtTime(steel ? k * 0.16 : 0, now, 0.025);
+        if (on) {
+          grindRasp.filter.frequency.setTargetAtTime((steel ? 1900 : on.g.kind === 'wall' ? 1300 : 620) + speed * 45, now, 0.05);
+          grindRing.filter.frequency.setTargetAtTime(2350 + speed * 60 + drift * 90, now, 0.05);
+        }
+      }
       // A hop or a launch: the tyres unload with a soft pop as the bike leaves the ground.
       if (wasGrounded && !b.grounded && b.vy > 1.2 && has('hop')) play(pick('hop'), now, { rate: rnd(0.9, 1.1), vol: 0.06 + 0.04 * Math.min(1, b.vy / 4), wet: 0.08 });
       wasGrounded = b.grounded;
@@ -754,7 +767,7 @@ export function createSound() {
     // The world round you (ambient, above) goes on by itself.
     quiet() {
       if (!ctx) return;
-      const beds = [tyre, wind, skid, scrub, buffet, skidLoose, skidHard, padRim, padDisc].filter(Boolean).map(l => l.gain);
+      const beds = [tyre, wind, skid, scrub, buffet, skidLoose, skidHard, padRim, padDisc, grindRasp, grindRing].filter(Boolean).map(l => l.gain);
       for (const g of [...beds, squealGain, humGain, rotorGain]) g.gain.setTargetAtTime(0, ctx.currentTime, 0.08);
       roller.quiet();
       chainRun.quiet();
@@ -767,6 +780,14 @@ export function createSound() {
       if (!ctx) return;
       if (has('rimStrike')) { play(pick('rimStrike'), ctx.currentTime, { rate: rnd(0.95, 1.05), vol: 0.3, wet: 0.15 }); slap(ctx.currentTime + 0.01, 0.8); }
       else this.bonk();
+    },
+    // Coming down on something to grind: the pedal's clack, and a steel rail rings after it.
+    grindOn(kind) {
+      if (!ctx) return;
+      const steel = kind === 'rail' || kind === 'ledge';
+      if (has('pedalStrike')) play(pick('pedalStrike'), ctx.currentTime, { rate: steel ? rnd(1.05, 1.2) : rnd(0.7, 0.85), vol: 0.16, wet: 0.1 });
+      if (steel) for (const [f, v] of [[640, 0.03], [1730, 0.02], [3380, 0.01]]) blip({ type: 'sine', freq: f * rnd(0.97, 1.03), len: kind === 'rail' ? 0.45 : 0.15, vol: v, wet: 0.2 });
+      else if (has('knock')) play(pick('knock'), ctx.currentTime, { rate: kind === 'wall' ? 1.2 : 0.8, vol: 0.2, wet: 0.1 });
     },
     // A pedal clipping the ground in a corner: alloy scraping stone.
     pedalStrike() {

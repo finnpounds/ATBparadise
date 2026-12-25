@@ -4709,7 +4709,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
   }
   // Opened off a jump on the bike (main.js doAction): false, with nothing done, when there is too little air under it.
   function paraRiding() {
-    if (mode || run || bike.grounded) return false;
+    if (mode || run || bike.grounded || bike.grind) return false;
     const v = speed(), from = { x: bike.x, y: bike.y, z: bike.z, heading: v > 1 ? Math.atan2(bike.vx, bike.vz) : bike.heading, air: true, v, vy: bike.vy };
     if (!paraglide.say(from).ok) return false;
     footCam = from.heading; footPitch = 0;
