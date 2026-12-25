@@ -68,6 +68,12 @@ export function holes() {
   }
   return made = out;
 }
+// The stand and the rope, for the ground there and the water's level.
+const REACH = 4.2;
+export function standAndRope(ground, wy) {
+  const deck = Math.max(ground + 0.25, wy + 1.75), hand = deck + HANDS, top = hand + 4.4;
+  return { y: deck, top, L: Math.hypot(REACH, top - hand), th0: Math.atan2(REACH, top - hand) };
+}
 // Is there room for one where the water's edge is by (mx, mz), the water off toward (dx, dz)?
 function tryHole(mx, mz, dx, dz, wy, busy, near, easy) {
   if (Math.max(Math.abs(mx), Math.abs(mz)) > world.HALF - 30 || near(busy, mx, mz, 14)) return null;
@@ -98,9 +104,8 @@ function tryHole(mx, mz, dx, dz, wy, busy, near, easy) {
   if (world.BUILDINGS.some(b => Math.abs(b.x - x) < b.w / 2 + 10 && Math.abs(b.z - z) < b.d / 2 + 10)) return null;
   // The limb's end: 4.2 m out from where you stand. You swing off a plank stand by the trunk (deck), high enough over the water
   // that your feet only skim it at the bottom of the swing: on a high bank the stand is just a step.
-  const reach = 4.2, deck = Math.max(y + 0.25, wy + 1.75), [ax, az] = at(-1.1 + reach), hand = deck + HANDS, top = hand + 4.4;
-  const L = Math.hypot(reach, top - hand);
-  return { x, z, y: deck, ground: y, yaw: Math.atan2(dx, dz), trunk, anchor: [ax, top, az], L, th0: Math.atan2(reach, top - hand), score: 1 / (1 + Math.max(0, gap - 12) / 25) };
+  const [ax, az] = at(-1.1 + REACH), hung = standAndRope(y, wy);
+  return { x, z, ground: y, yaw: Math.atan2(dx, dz), trunk, anchor: [ax, hung.top, az], ...hung, score: 1 / (1 + Math.max(0, gap - 12) / 25) };
 }
 // The hole whose rope is in reach of (x, z), or null.
 export const holeAt = (x, z, r = 2.4) => holes().find(h => Math.hypot(h.x - x, h.z - z) < r) ?? null;

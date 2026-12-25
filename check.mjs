@@ -6162,6 +6162,26 @@ if (MAP_ID === 'fourwinds') {
   if (lines.length) console.log(`\nCarved lines: ${lines.map(l => `${l.name} ${l.pts.length * 2} m`).join(', ')}; ${banks.length} banks; at 5 to 11 m/s at most ${Math.max(...rode.map(r => r.worst)).toFixed(1)} m off the line, ${Math.max(...rode.map(r => r.air)).toFixed(2)} s in the air`);
 }
 
+// Water lies in its banks (sinkwater.js; Finn, 2026-12-25: "Ponds also seem to like float out of the water. Same with rivers"): it goes down, never up,
+// moves nothing, leaves every trail's own ground, and hardly any bank is left under the surface but at a fall's lip.
+{
+  world.layTowers();                                     // (as main.js does just before)
+  const S = await import('./src/sinkwater.js'), Bo = await import('./src/boats.js'), Sw = await import('./src/swim.js'), { falls } = await import('./src/falls.js');
+  const still = () => world.WATERS.filter(w => !w.tidal), under = list => S.banks(list).filter(h => h < 0).length / Math.max(1, S.banks(list).length);
+  const all = () => JSON.stringify([world.STASHES, world.CAPS, world.PLATES, world.SIGHTS, world.ROCKS, world.LOGS, world.BUILDINGS, world.TREES.length, PATHS.map(p => p.pts), Bo.launches().map(l => [l.x, l.z]), Sw.holes().map(h => [h.x, h.z])]);
+  const tread = () => PATHS.flatMap(p => p.pts.filter((_, i) => i % 6 === 0).map((x, i) => [x, p.pts[i * 6 + 1]])).filter(([x, z]) => surfaceAt(x, z) !== 'water').map(q => height(...q));
+  const had = all(), trod = tread(), levels = world.WATERS.map(w => w.y), F = falls().map(f => [f.x, f.z]), before = under(still()), t0 = performance.now(), sunk = S.sinkWaters(), ms = performance.now() - t0, after = under(still());
+  expect(all() === had && S.sinkWaters() === sunk, 'sinking the water moved something');
+  expect(sunk.every((d, i) => d >= 0 && d <= 1.2 + 1e-6 && Math.abs(levels[i] - d - world.WATERS[i].y) < 1e-9), 'a water rose, or went down too far');
+  const now = tread(), worst = Math.max(...trod.map((h, i) => Math.abs(h - now[i])));
+  expect(worst < 0.05, `the banks changed a trail's own ground by ${worst.toFixed(2)} m`);
+  expect(falls().length >= F.length && F.every(([x, z]) => falls().some(f => Math.hypot(f.x - x, f.z - z) < 1)), `${F.length} waterfalls, ${falls().length} once the water had sunk`);
+  expect(after < 0.12 && after <= before, `${(after * 100).toFixed(0)}% of the banks are still under the water beside them`);
+  for (const l of Bo.launches()) expect(world.WATERS.some(w => w.y === l.y), `the launch on ${l.name} is not at the water's level`);
+  for (const h of Sw.holes()) expect(world.WATERS.some(w => w.y === h.wy) && h.y >= h.wy + 1.7, `${h.name} is not hung for the water's level`);
+  console.log(`Water in its banks: ${sunk.filter(d => d > 0).length} of ${sunk.length} waters went down, at most ${Math.max(0, ...sunk).toFixed(2)} m; ${(before * 100).toFixed(0)}% of the banks were under the surface beside them, ${(after * 100).toFixed(0)}% are now; ${ms.toFixed(0)} ms.`);
+}
+
 // Nothing grows through what is built (clearance.js; Finn, 2026-12-22: "some trees are growing through buildings and stations"): once it has been
 // over the map no tree's trunk or crown reaches into a building, station, viaduct, bridge, sight or gate, but one a race plate is nailed to;
 // nothing else is gone or moved, and only a handful of trees are.

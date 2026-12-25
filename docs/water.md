@@ -95,3 +95,13 @@ Fishing, canoes, the Oru, sailboats, rope swings, pond life, the shop dog, ambie
   Ambient sound: leaves, pines, lapping, brook, surf, rain (there was none), rain on water, crickets, katydids and peepers are loops made in
   soundkit.js, mixed by where the camera is and going on in every mode (off the bike the world used to fall silent). About 0.05 ms a frame for
   the animals. Seen headless; not heard, felt or run on a real GPU by anyone yet.
+- Water in its banks (`src/sinkwater.js`; Finn, 2026-12-25: "Ponds also seem to like float out of the water. Same with rivers. Just like sink them
+  a little bit"). The land is a coarse grid, so the bed cut for a stream pulls its banks down with it, and the water was left standing over the ground
+  beside it: 0.75 m the length of the Ironwood River, 0.6 m on Wrenchberg's Town River. `sinkWaters()` runs late in main.js, once all that keeps off
+  the water is placed and before layCozy, whose sauna dock is laid to the lake: waters of one name go down together until 19 of 20 spots on the bank
+  stand 15 cm over the surface, at most 1.2 m and never so far that the usual bank is over 0.6 m. Tidal water stays, a stream stays over what it
+  runs into, and a waterfall stays one. `w.y` itself changes, so the sheet, bed, ice, boats and fish agree; anything new that keeps a water's level
+  from before then must be put right there, as the launches, rope swings, footbridges and falls are.
+  Where a pond's low side still hung over (Mill Pond, Starling Pond) the ground is raised to a low bank (`world.raiseBanks`, up to 1.5 m, by whole
+  metres, added last in `height`), clear of trails, bridges, buildings and finds. Left as they are: a waterfall's sides at its lip, and ground more
+  than about 2 m under the water (the outlet of Maple Lake). check.mjs, "Water in its banks". The numbers were picked by eye from pictures; not yet seen by Finn.
