@@ -2,6 +2,9 @@
 
 Draw calls, triangles, what was measured, what to do with new props.
 
+- The crisp ground costs next to nothing (2026-12-25, `src/groundlook.js`; what it is: "Crisp ground" in scenery.md). Its first shader worked out every layer for every dot and cost 1.6 to 2.6 ms a picture. Now what is well
+  inside a layer skips all that lies under it, and only what is near an edge works out the edge. Finn's M3, on battery, 2560 x 1600, a street on Loch Ring, the same page with the material swapped, old ground / first / now:
+  ahead 9.4 / 11.0 / 8.9 ms, straight down 6.5 / 9.2 / 7.3, across the street 6.2 / 8.1 / 6.3. Not timed deep in the woods or on a phone. Making a near tile takes as long as before (about 45 ms headless, spread over frames).
 - The maps' icons are copied, not written (2026-12-25, Finn: "sound glitch is still present, heavy lag"; `drawIcon` in minimap.js). The minimap wrote each mark's emoji again every frame, and Safari unpacks an emoji's picture (a PNG)
   every time it is written: on Finn's M3, riding, that was 40% of each frame's script and about a quarter of the page's whole time (samples of the live page). Each icon is now drawn once on a small canvas and copied. Chrome keeps them,
   so none of this ever showed in a test there. Marks out past the minimap's corners were drawn too, 75 icons a time in The Big Ring's town; now they are passed over. Never `fillText` an emoji in something drawn every frame; letters are cheap.

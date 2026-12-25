@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import * as world from './world.js';
 import { bikeDetail, CROWD } from './coarse.js';
 import { createReach, VIEWS, UNIT, BASE } from './reach.js';
+import { createGaps, groundMaterial, layersFor } from './groundlook.js';
 import { rockShape, reflections, plainer, coarseIndex, MIRROR } from './looks.js';
 import { foundAt, papers } from './provenance.js';
 import { createBike, stepBike, RESERVE, cruisePedal } from './physics.js';
@@ -700,7 +701,7 @@ const box = (w, h, d, color, x, y, z) => {
 // edge, so where a coarse tile meets a fine one there is ground, not sky, in the crack.
 applyTrailWork(state);   // the save's trail work into the world (trailwork.js), before any ground is drawn
 const TILE = 100, FINE = 200, tiles = new Map();
-const groundMat = Object.assign(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), { defines: { WL_GROUND: '' } });
+const groundMat = Object.assign(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), { defines: { WL_GROUND: '' } }), nearGround = groundMaterial();
 // How open a spot is to the sky, 0 to 1, from the crowns over it. The sun's shadows only reach a little way round you; this goes in the
 // ground's colours (their fourth channel, sky.js WL_GROUND), so woods are shady at any distance and it costs nothing a frame.
 const CROWN = [2.6, 3.6, 2.6, 0, 1.3];   // how far out a tree's shade goes, by its kind, a tree of size 1
@@ -743,30 +744,11 @@ function groundLook(look) {
 groundLook(look);
 seasonals.push(groundLook);
 
-// How far (x, z) is from the edge of the nearest road or gravel road (negative on it; Infinity when none is within a few metres).
-// Their segments are kept by 8 m square, so a look-up reads nine squares.
-const DITCH = new THREE.Color(0x4f3d2b), TRODDEN = new THREE.Color(0x30251a);
-const gapTo = kinds => {
-  const B = 8, squares = new Map(), at = (i, j) => i * 8192 + j;
-  for (const p of world.PATHS) if (kinds.includes(p.surface)) for (let i = 0; i + 3 < p.pts.length; i += 2) {
-    const key = at(Math.floor((p.pts[i] + p.pts[i + 2]) / 2 / B), Math.floor((p.pts[i + 1] + p.pts[i + 3]) / 2 / B));
-    if (!squares.has(key)) squares.set(key, []);
-    squares.get(key).push([p.pts[i], p.pts[i + 1], p.pts[i + 2], p.pts[i + 3], p.wide?.[i / 2] ?? p.half, p.wide?.[i / 2 + 1] ?? p.half]);
-  }
-  return (x, z) => {
-    let best = Infinity;
-    const bi = Math.floor(x / B), bj = Math.floor(z / B);
-    for (let j = bj - 1; j <= bj + 1; j++) for (let i = bi - 1; i <= bi + 1; i++) for (const [ax, az, bx, bz, h0, h1] of squares.get(at(i, j)) || []) {
-      const dx = bx - ax, dz = bz - az, u = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
-      best = Math.min(best, Math.hypot(x - ax - dx * u, z - az - dz * u) - h0 - (h1 - h0) * u);
-    }
-    return best;
-  };
-};
-const roadGap = gapTo(['road', 'gravel']);
-// A trail's edge (Finn, 2026-12-21: "the trails just like have like nicer, kind of clearer boundaries"): the grass or leaf litter
-// in the first metre beside a dirt or rock trail is drawn as a darker, trodden lip, the line real singletrack wears at its sides.
-const trailGap = gapTo(['dirt', 'rock', 'mud']);
+// How far (x, z) is from the edge of the nearest road or gravel road, and of the nearest trail (groundlook.js).
+const DITCH = new THREE.Color(0x4f3d2b);
+const gapsAt = createGaps(world.PATHS), GAPS = {};
+const roadGap = (x, z) => { gapsAt(x, z, GAPS); return Math.min(GAPS.road, GAPS.gravel); };
+const trailGap = (x, z) => { gapsAt(x, z, GAPS); return Math.min(GAPS.trail, GAPS.rock); };
 // Rock in layers (biomes.js `strata`): `tone` is what shows at a spot, and slickrock wears it faintly. A line carved in it (world.js carveRock)
 // is worn pale down its middle, and its banks are striped along the bend, so you read the next one as you come to it.
 const layer = [0, 0, 0], tone = new THREE.Color(), toneUp = new THREE.Color(), WORN = new THREE.Color(0xe3b08a);
@@ -805,7 +787,8 @@ function landTint(x, z, y, out) {
 const PAVING = 0xb9b2a0;               // a square's stone (world.js PLAZAS)
 // A step at a time (a row of its corners, its plants, its flowers), so a tile can be made over a few frames (workOn, below).
 function* tileSteps(tx, tz, cell) {
-  const skirt = cell > 1 ? cell : 0, n = TILE / cell + (skirt ? 2 : 0), size = TILE + 2 * skirt;
+  if (cell === 1) return yield* nearSteps(tx, tz);
+  const skirt = cell, n = TILE / cell + 2, size = TILE + 2 * skirt;
   const geo = new THREE.PlaneGeometry(size, size, n, n).rotateX(-Math.PI / 2).translate(tx + TILE / 2, 0, tz + TILE / 2);
   geo.deleteAttribute('uv');
   const pos = geo.attributes.position, colors = new Float32Array(pos.count * 4), d = cell / 4;
@@ -841,21 +824,8 @@ function* tileSteps(tx, tz, cell) {
       sum.add(cellColor);
     }
     if (bio?.slick && !drift && world.surfaceAt(x, z) === 'rock') { sum.multiplyScalar(0.25); sandstone(x, z, pos.getY(i) + (edge ? 6 : 0), trailGap(x, z), sum, much).multiplyScalar(4); }   // bare sandstone, in its beds (slickrock.js)
-    // A road's edge (Finn, 2026-12-20: "all of the roads are like right at the exact same height as the surrounding stuff ... a
-    // clear edge to it could be kind of cool"): on near tiles the grass within a metre and a half of a road or a gravel road's
-    // edge is drawn as a shallow ditch of dark cut earth. Looks only: the bike rides world.height, 20 cm over the ditch's bottom.
-    const gap = cell === 1 && !edge ? roadGap(x, z) : Infinity, verge = gap > 0.3 && gap < 1.7 && world.surfaceAt(x, z) === 'grass';
-    // In winter the plow has filled the ditch: a low bank of thrown-up snow along every road (plows.js), looks only as well.
-    const bank = verge ? Math.min(1, drift) : 0;
-    if (verge) pos.setY(i, pos.getY(i) - 0.27 * world.VERGE + 0.5 * bank);
     sum.multiplyScalar(0.25);
     if (bio?.strata && drift < 0.5 && world.surfaceAt(x, z) === 'rock') slickrock(bio, much, x, pos.getY(i), z, sum);
-    if (verge) sum.lerp(DITCH, world.VERGE).lerp(SNOW, bank);                        // cut earth
-    else if (cell === 1 && !edge && world.surfaceAt(x, z) === 'grass') {
-      const t = trailGap(x, z), cut = drift > 0 && t > 0.2 && t < 1.4 && keptAt(x, z, 1) === 'trail' ? drift : 0;
-      if (cut) pos.setY(i, pos.getY(i) + 0.16 * cut);   // the snow the groomer has thrown to the side, looks only
-      if (t > -0.2 && t < 1) sum.lerp(TRODDEN, 0.7 * Math.min(1, (1 - t) / 0.7) * (1 - 0.8 * cut));
-    }
     sum.multiplyScalar(0.85 + 0.3 * speckle(x, z)).toArray(colors, i * 4);
     colors[i * 4 + 3] = openness(x, z, L.leaves);
   }
@@ -872,17 +842,140 @@ function* tileSteps(tx, tz, cell) {
     sum.fromArray(colors, i * 4).lerp(slick ? bioGround.setHex(0x9c5f48) : own ? bioGround.setHex(own.hex) : LEDGE, Math.min(slick ? 0.45 : 1, (steep - bare) * 6)).toArray(colors, i * 4);
   }
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 4));
-  if (cell === 1) plainer(geo, coarseIndex(n));   // for a pond's reflection
   const tile = new THREE.Mesh(geo, groundMat);
   tile.receiveShadow = true;
   tile.layers.enable(MIRROR);   // seen in a pond's reflection (looks.js); its plants are not
   tile.cell = cell;
   tile.look = lookKey;
+  scene.add(tile);
+  return tile;
+}
+// A near tile: 1 m squares, its colours in layers with sharp edges between them (groundlook.js).
+const pick = new THREE.Color(), hue = new THREE.Color(), stony = new THREE.Color();
+const LOOSE = new Set(['sand', 'wetsand', 'water', 'ice']);
+// Does surface s at a point with gaps g lie there by itself (a beach, a car park, slickrock), or is it the path's own?
+const lies = (s, g) => s !== 'grass' && (s === 'road' ? g.road : s === 'gravel' ? g.gravel : s === 'dirt' || s === 'mud' ? g.trail : 9) >= 1.5;
+// A path over a beach or slickrock was laid with a strip of grass down each side (world.js): what lies past the strip is drawn there.
+const besideAt = (x, z, name) => {
+  for (const r of [2, 3.5]) for (let a = 0; a < 8; a++) {
+    const px = x + r * Math.cos(a * 0.785), pz = z + r * Math.sin(a * 0.785), s = world.surfaceAt(px, pz);
+    if (s !== 'sand' && s !== 'gravel' && s !== 'rock' && s !== name) continue;
+    const g = gapsAt(px, pz);
+    if (lies(s, g) && (s !== 'rock' || g.rock > 0.5)) return s;
+  }
+  return null;
+};
+function* nearSteps(tx, tz) {
+  const n = TILE, row = n + 1, W = n + 5, count = row * row, at = (i, j) => (j + 2) * W + i + 2;   // points, and two more all round to look over the edge
+  const geo = new THREE.PlaneGeometry(TILE, TILE, n, n).rotateX(-Math.PI / 2).translate(tx + TILE / 2, 0, tz + TILE / 2);
+  geo.deleteAttribute('uv');
+  const pos = geo.attributes.position, normal = geo.attributes.normal, colors = new Float32Array(count * 4), layers = layersFor(count);
+  // What lies at each point: its height, its surface, how far it is from each kind of path; then how much of each thing lies round about it.
+  const high = new Float32Array(W * W), what = new Array(W * W), gaps = new Array(W * W), open = new Uint8Array(W * W), bare = new Uint8Array(W * W), steep = new Float32Array(W * W);
+  for (let j = -2; j <= n + 2; j++) {
+    for (let i = -2; i <= n + 2; i++) {
+      const x = tx + i, z = tz + j, k = at(i, j);
+      high[k] = world.height(x, z, false);   // the ground, under any bridge deck
+      if (Math.min(i, j) < -1 || Math.max(i, j) > n + 1) continue;
+      const on = world.surfaceAt(x, z), name = world.TIDE && on === 'water' ? 'wetsand' : on, g = gaps[k] = gapsAt(x, z);   // the tide leaves the sea floor bare
+      what[k] = name;
+      const rim = !lies(name, g) && Math.min(g.road, g.gravel, g.trail), past = rim > -1.2 && rim < 3 ? besideAt(x, z, name) : null;
+      if (past) what[k] = past;
+      if (LOOSE.has(name)) g.trail = Math.max(g.trail, 0.6);                                                 // a trail over sand is sand
+      if (name === 'water' || name === 'ice') { g.gravel = Math.max(g.gravel, 0.6); g.road = Math.max(g.road, 0.6); }
+      if (name === 'road' && world.PLAZAS.length && world.pavedAt(x, z)) { what[k] = 'paving'; g.road = g.gravel = g.trail = 9; }
+      open[k] = world.openAt(x, z) ? 1 : 0;
+      // Bare ground: rock, sand, a square's stone, a yard: whatever is neither growing nor the path that is drawn by its distance.
+      bare[k] = past || lies(what[k], g) ? 1 : 0;
+    }
+    if (j % 2) yield;
+  }
+  const own = HOME?.ledge ?? world.LEDGE;
+  for (let j = -1; j <= n + 1; j++) for (let i = -1; i <= n + 1; i++) {
+    const k = at(i, j);
+    // The rim of a path over rock laid in grass is drawn by its distance too. (Where all is rock there is no rim.)
+    if (what[k] === 'rock' && gaps[k].rock <= 0) for (const o of [-W - 1, -W, -W + 1, -1, 1, W - 1, W, W + 1]) if (what[k + o] === 'grass') bare[k] = 0;
+    steep[k] = Math.max(Math.abs(high[k + 1] - high[k - 1]), Math.abs(high[k + W] - high[k - W])) / 2;
+  }
   yield;
-  const plants = cell === 1 && (yield* plantsFor(tx, tz, TILE, look));   // ferns, shrubs, flowers, cacti, toadstools: on near tiles only, as the season has them
+  const round = (f, k) => (4 * f[k] + 2 * (f[k - 1] + f[k + 1] + f[k - W] + f[k + W]) + f[k - W - 1] + f[k - W + 1] + f[k + W - 1] + f[k + W + 1]) / 16;
+  for (let j = 0; j <= n; j++) {
+    yield;
+    for (let i = 0; i <= n; i++) {
+      const x = tx + i, z = tz + j, k = at(i, j), v = j * row + i, y = high[k], g = gaps[k], name = what[k], L = look.at(x, z);
+      const [bio, much] = groundAt(x, z, y), tone = 0.95 + 0.1 * speckle(x, z);
+      const drift = Math.max(0, Math.min(1, Math.max(L.snow, world.capAt(x, z)) * 1.6 - 0.6 * speckle(x * 0.21, z * 0.19)));   // patchy as it comes and goes
+      const kept = drift > 0 ? KEPT_ON[keptAt(x, z)] : null;
+      // A surface's colour here, as the country and the season have it.
+      const dye = (kind, out) => {
+        if (kind === 'paving') return out.setHex(PAVING).lerp(SLUSH, drift * 0.2);
+        out.copy(palette[kind]);
+        if (bio && bio[kind] != null) out.lerp(bioGround.setHex(bio[kind]), much);   // a biome's own sand, lava or cinder (Volcano Isle)
+        if ((kind === 'dirt' || kind === 'mud') && L.mud > 0) out.multiplyScalar(1 - 0.25 * L.mud);
+        if (drift > 0) { const [white, m] = (kind === 'gravel' || kind === 'dirt' || kind === 'mud' || kind === 'rock') && kept || SNOW_ON[kind]; out.lerp(white, drift * m); }
+        return out;
+      };
+      // The woods' floor under everything: leaf litter with patches of moss; and the meadow over it where the sky is open.
+      // A biome's own ground (biomes.js) comes in toward its middle. Dormant grass still shows a little.
+      const m = much * (0.9 - 0.25 * (1 - L.leaves));
+      sum.copy(speckle(x * 0.31, z * 0.27) > 0.82 ? MOSS : L.litter); hue.copy(L.grass);
+      if (bio?.floor != null) sum.lerp(bioFloor.setHex(bio.floor), m * 0.9);
+      if (bio?.grass != null) hue.lerp(bioGrass.setHex(bio.grass), m);
+      if (drift > 0) { sum.lerp(SNOW, drift); hue.lerp(SNOW, drift); }
+      // A road's edge (Finn, 2026-12-20: "a clear edge to it could be kind of cool"): beside a road or a gravel road the grass dips
+      // into a shallow ditch. Looks only: the bike rides world.height, 20 cm over its bottom. In winter the plow has filled it: a low
+      // bank of thrown-up snow (plows.js), and beside a groomed trail the snow the groomer has thrown to the side.
+      const gap = Math.min(g.road, g.gravel), dip = name === 'grass' && gap > 0.2 && gap < 2 ? Math.min(1, (gap - 0.2) / 0.6, (2 - gap) / 0.7) : 0;
+      let up = y;
+      if (dip) up += dip * (0.5 * Math.min(1, drift) - 0.27 * world.VERGE);
+      if (dip) { const cut = 0.55 * dip * world.VERGE; sum.lerp(DITCH, cut * (1 - drift)); hue.lerp(DITCH, cut * (1 - drift)); }
+      else if (drift > 0 && name === 'grass' && g.trail > 0.2 && g.trail < 1.4 && keptAt(x, z, 1) === 'trail') up += 0.16 * drift;
+      pos.setY(v, up);
+      sum.multiplyScalar(tone).toArray(colors, v * 4);
+      colors[v * 4 + 3] = openness(x, z, L.leaves);
+      layers.set('meadow', v, hue.multiplyScalar(tone), 4 * round(open, k) - 2);
+      // Bare ground, its colour carried a point past its edge so that the edge has it on both sides.
+      let much4 = 4 * round(bare, k) - 2;
+      if (g.rock < 2) much4 = Math.max(much4, -g.rock);
+      if (much4 > -2) {
+        let kind = bare[k] ? name : null;
+        for (let b = -1; !kind && b <= 1; b++) for (let a = -1; !kind && a <= 1; a++) if (bare[k + b * W + a]) kind = what[k + b * W + a];
+        dye(kind ??= 'rock', pick);
+        if (kind === 'rock' && bio?.slick && !drift) sandstone(x, z, y, Math.min(g.trail, g.rock), pick, much);   // bare sandstone, in its beds (slickrock.js)
+        if (kind === 'rock' && bio?.strata && drift < 0.5) slickrock(bio, much, x, y, z, pick);
+        layers.set('bare', v, pick.multiplyScalar(tone), much4);
+      } else layers.set('bare', v, sum, -2);
+      // Where the ground is steep, bare rock shows through: the Fells is all ledges. (Not on a bike park's berms: they are dirt.)
+      const from = own ? own.from + (own.to - own.from) * speckle(x * 0.13, z * 0.13) : bio?.strata ? 0.38 : 0.44, sheer = round(steep, k);
+      let inside = Math.max(-2, Math.min(2, (sheer - from) * 12));
+      if (inside > -2 && world.BERMS.length && world.bermLift(x, z) > 0.05) inside = -2;
+      if (inside > -2) {
+        if (!own && bio?.strata) stony.copy(strataTone(bio, x, y, z, 3));
+        else if (bio?.slick) stony.copy(much4 > 0 ? pick : hue).lerp(bioGround.setHex(0x9c5f48), 0.45);   // (sandstone shows its beds on a cliff too)
+        else stony.copy(own ? bioGround.setHex(own.hex) : LEDGE);
+      } else stony.copy(sum);
+      layers.set('ledge', v, stony, inside);
+      layers.set('trail', v, g.trail < 3 ? dye(name === 'mud' ? 'mud' : 'dirt', pick).multiplyScalar(tone) : sum, -g.trail);
+      layers.set('gravel', v, g.gravel < 3 ? dye('gravel', pick).multiplyScalar(tone) : sum, -g.gravel);
+      layers.set('road', v, g.road < 3 ? dye('road', pick) : sum, -g.road);
+      // The way the land leans, smoothed: roads and trails are lit by it, so they aren't quilted (everything else is lit by its flat faces).
+      const nx = high[k - 1] - high[k + 1], nz = high[k - W] - high[k + W], long = Math.hypot(nx, 2, nz);
+      normal.setXYZ(v, nx / long, 2 / long, nz / long);
+    }
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 4));
+  layers.onto(geo);
+  plainer(geo, coarseIndex(n));   // for a pond's reflection
+  const tile = new THREE.Mesh(geo, nearGround);
+  tile.receiveShadow = true;
+  tile.layers.enable(MIRROR);   // seen in a pond's reflection (looks.js); its plants are not
+  tile.cell = 1;
+  tile.look = lookKey;
+  yield;
+  const plants = (yield* plantsFor(tx, tz, TILE, look));   // ferns, shrubs, flowers, cacti, toadstools: on near tiles only, as the season has them
   if (plants) tile.add(plants);
   yield;
-  const flowers = cell === 1 && flowersFor(tx, tz, TILE, look.at(tx + TILE / 2, tz + TILE / 2), biomeAt);   // and the season's wildflowers, by the country they grow in (flowers.js)
+  const flowers = flowersFor(tx, tz, TILE, look.at(tx + TILE / 2, tz + TILE / 2), biomeAt);   // and the season's wildflowers, by the country they grow in (flowers.js)
   if (flowers) tile.add(flowers);
   scene.add(tile);
   return tile;
@@ -913,8 +1006,10 @@ function scanTiles(x, z, up, R) {
     const [tx, tz] = key.split(',').map(Number);
     if (offTile(tx, tz, x, z) > R + 100) { dropTile(tile); tiles.delete(key); }
   }
-  for (let tz = Math.max(-world.HALF, Math.floor((z - R) / TILE) * TILE); tz <= z + R && tz < world.HALF; tz += TILE) {
-    for (let tx = Math.max(-world.HALF, Math.floor((x - R) / TILE) * TILE); tx <= x + R && tx < world.HALF; tx += TILE) {
+  // (Whole hundreds always. Counted from the map's edge, on maps 50 m off a hundred, they shifted half a tile as the edge came in range,
+  // and coarse ground lay over the near ground.)
+  for (let tz = Math.floor(Math.max(-world.HALF, z - R) / TILE) * TILE; tz <= z + R && tz < world.HALF; tz += TILE) {
+    for (let tx = Math.floor(Math.max(-world.HALF, x - R) / TILE) * TILE; tx <= x + R && tx < world.HALF; tx += TILE) {
       const off = offTile(tx, tz, x, z);
       if (off > R) continue;
       const key = `${tx},${tz}`, old = tiles.get(key), have = old?.cell, far = Math.hypot(tx + TILE / 2 - x, tz + TILE / 2 - z, up);

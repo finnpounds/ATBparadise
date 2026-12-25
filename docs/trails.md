@@ -35,7 +35,7 @@ Benching, width and corners, bike parks, pump tracks, flow zones, sprints, trail
   anything on the other four maps. Late lifts' ends are fixed coordinates on paths, so after any Four Winds rebuild check them.
 - Road edges (Finn, 2026-12-20: "all of the roads are like right at the exact same height as the surrounding stuff ... a clear edge to it
   could be kind of cool"): on every map, on near ground tiles (1 m cells), the grass within 0.3 to 1.7 m of a road or gravel road's edge is
-  drawn 20 cm lower and as dark cut earth, a shallow ditch either side (`roadGap`, `DITCH` in main.js's `tileSteps`). Looks only: the bike
+  drawn 20 cm lower and as dark cut earth, a shallow ditch either side (`DITCH` in main.js's `nearSteps`). Looks only: the bike
   rides `world.height`. It reads clearly across open grass and faintly on the woods' brown floor. Far tiles (4 m cells) have none.
 - Timed as you ride (Finn, 2026-12-25, "all. great calls", to the offer of "sprints that don't grab you ... I'd time you quietly instead, and every named trail
   would remember your fastest and cleanest runs"; `src/runs.js`). Riding through a green gate starts nothing you see or hear. The run is timed all the same: at the
