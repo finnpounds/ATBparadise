@@ -118,6 +118,6 @@ Eight steps: finding it, rubbing the black off, building it up, the bridge rail,
 - Building it is the game's own parts screen, opened by the story (`host.parts`), with every part to be had for that while. The frame and its green stay whatever is picked. What was built is the note `built`; what you scratched is the note `mine`.
 - What Jo asks (`ASKS`) goes by the marks there are. She is the one in the cape. The words in the bridge are chapter one's, from the other side: **change one and change both** (`rain` in `jo.js`, `bridge` in `you.js`).
 - It is June out of the end of that bridge from the moment the kid rides in, and nobody remarks on it.
-- Under the cranks: A at x -34 to -26, T -24 to -13, L -11 to -2.5, the foot in the middle, D 2.5 to 12.5, J 16 to 30 (mm). Two cable guides cross it at z 12 and -12.
+- Under the cranks: A at x -34 to -26, T -24 to -13, L -11 to -2.5, the foot inside the corner of the L, D 2.5 to 12.5, J 16 to 30 (mm). Two cable guides cross it at z 12 and -12.
 
 Neither has been judged by Finn. A bot has played both from start to end; a real controller, a phone and the sound have not been tried.

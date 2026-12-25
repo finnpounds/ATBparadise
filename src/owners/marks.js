@@ -15,13 +15,13 @@ const MARKS = {
   // Under the cranks: everybody's own letter, scratched with whatever there was.
   J: [{ side: 'under', w: 1.7, color: METAL, pts: [[17, 9], [30, 9]] }, { side: 'under', w: 1.7, color: METAL, pts: [[25, 9], [25, -4], [23, -8], [19, -8.5], [16, -4]] }],
   D: [{ side: 'under', w: 1.7, color: METAL, pts: [[2.5, 9], [2.5, -9]] }, { side: 'under', w: 1.7, color: METAL, pts: [[2.5, 9], [8.5, 8], [12.5, 3], [12.5, -3], [8.5, -8], [2.5, -9]] }],
-  L: [{ side: 'under', w: 1.7, color: METAL, pts: [[-11, 9], [-11, -8.5], [-2.5, -8.5]] }],
+  L: [{ side: 'under', w: 1.7, color: METAL, pts: [[-11, 9], [-11, -6.8], [-2.5, -6.8]] }],
   // Len: a drip off the brush, the summer the house was painted.
   drip: [{ side: 1, w: 8, color: YELLOW, pts: [[0.0125, 0.15], [0.004, 0.151]] }, { side: 1, w: 5.5, color: YELLOW, pts: [[0.005, 0.151], [-0.008, 0.152]] }, { side: 1, w: 7.5, color: YELLOW, pts: [[-0.007, 0.152], [-0.0115, 0.152]] }],
   T: [{ side: 'under', w: 1.7, color: METAL, pts: [[-24, 9], [-13, 9]] }, { side: 'under', w: 1.7, color: METAL, pts: [[-18.5, 9], [-18, -9]] }],
   A: [{ side: 'under', w: 1.7, color: METAL, pts: [[-34, -10], [-30, 9], [-26, -10]] }, { side: 'under', w: 1.7, color: METAL, pts: [[-32.5, -3], [-27.5, -3]] }],
   // The robin's: a foot, where one of her young held on. It has no letters.
-  foot: [[0, 0, -2.4, 6], [0, 0, 0, 8], [0, 0, 2.4, 6], [0, 0, 0, -6]].map(([x, z, u, v]) => ({ side: 'under', w: 1, color: METAL, pts: [[x, z], [u, v]] })),
+  foot: [[-4, 1.5, -6.4, 6.5], [-4, 1.5, -4, 8], [-4, 1.5, -1.6, 6.5], [-4, 1.5, -4, -3.8]].map(([x, z, u, v]) => ({ side: 'under', w: 1, color: METAL, pts: [[x, z], [u, v]] })),
 };
 export const ORDER = ['rail', 'J', 'D', 'drip', 'L', 'T', 'A', 'foot'];
 // What comes to mind when a mark is rubbed clean in chapter seven: the words that were said when it was made, or about then.

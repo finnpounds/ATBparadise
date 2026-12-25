@@ -8,8 +8,8 @@ export const OWNERS = [
   { id: 'tess', name: 'Chapter 4: Tess, 1999', kind: 'world', load: () => import('./tess.js') },
   { id: 'arlo', name: 'Chapter 5: Arlo, 2007', kind: 'world', load: () => import('./arlo.js') },
   { id: 'hills', name: 'Chapter 5: Arlo, 2007', kind: 'world', load: () => import('./hills.js') },
-  { id: 'robin', name: 'Chapter 6', kind: 'world', load: () => import('./robin.js'), soon: true },
-  { id: 'you', name: 'Chapter 7', kind: 'world', load: () => import('./you.js'), soon: true },
+  { id: 'robin', name: 'Chapter 6: 2015', kind: 'world', load: () => import('./robin.js') },
+  { id: 'you', name: 'Chapter 7: 2026', kind: 'world', load: () => import('./you.js') },
 ];
 // Every step, with a name for the ones that can be watched again, and which notes are left where (as src/second/seen.js has them for the other story).
 export const OWNERS_STEPS = {
