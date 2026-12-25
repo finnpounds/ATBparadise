@@ -549,6 +549,7 @@ export const PARTS = {
     { id: 'simworks-fun-3', late: true, brand: 'SimWorks', name: 'Fun 3', type: 'sweep', width: 750, rise: 20, sweep: 35, back: 125, stem: 80 },
     { id: 'crust-jungle-runner', late: true, brand: 'Crust', name: 'Jungle Runner', type: 'sweep', width: 800, rise: 0, sweep: 45, back: 155, stem: 80 },
     { id: 'raleigh-alloy-drop', late: true, brand: 'Raleigh', name: 'alloy drop bar', year: 1974, type: 'drop', width: 400, flare: 0, stem: 90, reach: 90, drop: 145 },   // sizes guessed
+    { id: 'raleigh-north-road', late: true, brand: 'Raleigh', name: 'North Road bar, steel, off a Sports', year: 1969, type: 'sweep', width: 500, rise: 55, sweep: 76, back: 165, stem: 90, color: 0xc4c8cf },   // off a three-speed; sizes guessed
     // The same flat bar with the ends sawn off, 14 inches across, as fixed gears had them about 2007: what is left is all grip and one lever. (A guess at a common cut, nobody's product.)
     { id: 'answer-hyperlite-cut', late: true, brand: 'Answer', name: 'Hyperlite, sawn to 14 inches', year: 2007, type: 'sweep', width: 380, rise: 0, sweep: 5, back: 9, stem: 120 },
   ],
@@ -570,6 +571,7 @@ export const PARTS = {
     { id: 'odi-ruffian-blue', brand: 'ODI', name: 'Ruffian, blue', color: 0x2f5fb0 },
     { id: 'velo-orange-cloth-green', brand: 'Velo Orange', name: 'Cloth tape, green', color: 0x3f6b4f },
     { id: 'raleigh-tape-black', late: true, brand: 'Raleigh', name: 'Plastic bar tape, black', color: 0x232326 },
+    { id: 'raleigh-sports-grips', late: true, brand: 'Raleigh', name: 'Sports grips, white gone cream', color: 0xe4dcc4 },
   ],
 
   // size is [width, length] of the platform in metres.
@@ -944,6 +946,7 @@ export const PARTS = {
     { id: 'dia-compe-ss7', late: true, brand: 'Dia-Compe', name: 'SS-7 brake levers', type: 'mtb', bar: 'flat', pull: 'short', color: 0xc4c8cf },
     // top: the cable comes out of the top of the lever and loops over the bar, as they all did till the mid 80s (looks only).
     { id: 'weinmann-road-levers', late: true, brand: 'Weinmann', name: 'road levers', year: 1974, type: 'road', top: true, bar: 'drop', pull: 'short', color: 0xc4c8cf },
+    { id: 'raleigh-sports-levers', late: true, brand: 'Raleigh', name: 'Sports brake levers, steel', year: 1969, type: 'mtb', bar: 'flat', pull: 'short', color: 0xc4c8cf },
   ],
 
   // w is the width in metres; comfort is a game score out of 10.

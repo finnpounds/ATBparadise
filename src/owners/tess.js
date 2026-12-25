@@ -19,9 +19,9 @@ const MAYA = wear({ head: 'trucker', top: 'tee-faded-black', bottoms: 'g-shorts-
 const DOUG = wear({ head: 'pro-tec', over: 'hoodie-orange', top: 'tee-sky', bottoms: 'cargo', socks: 'crew-white', shoes: 'chucks-black' }, { skin: 1, hair: 'shaggy', hairColor: 'red', height: 147 });
 const XT = { drivetrain: 'shimano-xt-m739', brakes: 'shimano-xt-m739-v', levers: 'shimano-xtr-m950-levers', bars: 'answer-hyperlite', grips: 'oury-black', saddle: 'selle-italia-flite', cargo: 'none', paint: 'factory' };
 const RIDES = { kev: { ...XT, frame: 'gt-zaskar-93', tyres: 'panaracer-fire-xc', pedals: 'time-atac' }, maya: { ...XT, frame: 'bridgestone-mb0-91', tyres: 'panaracer-smoke', brakes: 'shimano-xt-m732-canti', levers: 'shimano-xt-m732-levers', pedals: 'suntour-xc-ii' }, doug: { ...XT, frame: 'trek-830-antelope-93', tyres: 'panaracer-dart', brakes: 'shimano-xt-m732-canti', levers: 'shimano-xt-m732-levers', pedals: 'suntour-xc-ii' } };
-const SEPT = 6.4, OCT = 7.3, NOV = 8.4, WAS = marksOf('J'), NOW = marksOf('T');
+const SEPT = 6.4, OCT = 7.3, NOV = 8.4, WAS = marksOf('L'), NOW = marksOf('T');
 export const rider = { who: TESS, bike: BIKES.tess, mark: g => mark(g, WAS) };
-export const start = D => D.P.gate;
+export const start = D => D.P.yard;
 
 export function steps(D) {
   const { S, P, V, lerp, ease, clamp, height, input, sound, b, clock, off, scene } = D, K = scenes(D, { who: TESS, bikes: BIKES, month: SEPT }), { lean, along, eyes, quiet } = K;
@@ -137,7 +137,7 @@ export function steps(D) {
   // ---- The hose, and what is under the mud. ----
   function* mud() {
     K.set('tess', WAS, 16.6, { sky: 'fair', wind: 2, at: OCT + 0.6 }); let strips = null; D.dress(BIKES.tess, { who: BARE, mark: g => { mark(g, WAS); strips = mark(g, ['T']); } }); for (const m of strips) m.visible = false;
-    const p = P.gate, g = lean(off(p, 1.7, 0), p.face - Math.PI / 2, -0.03), M = coat(g, { full: (z, y) => 1.25 - y * 0.72 + 0.4 * Math.sin(z * 17 + y * 9) * Math.sin(y * 21 - z * 5) }), stand = S.add(solid([[B(0.36, 0.42, 0.3), 0x7a5a38, 0, 0.21, 0]])); stand.position.copy(off(p, 2.3, -0.55)); stand.visible = false;
+    const p = P.yard, g = lean(off(p, 1.7, 0), p.face - Math.PI / 2, -0.03), M = coat(g, { full: (z, y) => 1.25 - y * 0.72 + 0.4 * Math.sin(z * 17 + y * 9) * Math.sin(y * 21 - z * 5) }), stand = S.add(solid([[B(0.36, 0.42, 0.3), 0x7a5a38, 0, 0.21, 0]])); stand.position.copy(off(p, 2.3, -0.55)); stand.visible = false;
     const E = D.eyes({ ...p, h: 1.5, pitch: -0.42, turn: [0.62, 0.42], fov: 58, speed: 1.15 }), arm = K.hand(0x8a2f2a), noz = S.add(F.nozzle()); eyes(E, 1);
     const len = D.folk(LEN, off(p, 2.6, 1.7).x, off(p, 2.6, 1.7).z, p.face + Math.PI - 0.5, { rest: 1 }); len.see(E.at); S.dark = 1; S.wide(false);
     let on = false, hiss = 0, t = 0, got = M.much(); const from = got, hitAt = V(0, 0, 0), J = F.jet(); S.add(J.root); let done = 0;
@@ -182,7 +182,7 @@ export function steps(D) {
     const c = cut.position; S.look(V(c.x + 0.5, c.y + 0.32, c.z + 0.85), V(c.x, c.y + 0.02, c.z), 34); yield* S.wait(1.4); yield* S.line('No.', 1); yield* S.line('No, no, no, no.', 2); yield* S.wait(0.6); yield* S.fade(1, 0.8); out.leave();
     // They look. All of them do.
     const pole = (x, z, face) => { const o = new THREE.Group(), sheet = F.poster(); sheet.position.set(0, 1.45, 0.125); sheet.rotation.z = 0.03; o.add(solid([[C(0.11, 0.12, 5, 10), 0x6d5a45, 0, 2.5, 0]]), sheet); o.position.copy(at(x, z)); o.rotation.y = face; S.add(o); return o; };
-    const q = off(P.gate, 6.5, 7), post2 = pole(q.x, q.z, 0.35), f = V(Math.sin(0.35), 0, Math.cos(0.35)), kp = post2.position.clone().addScaledVector(f, 0.75).add(V(0.62, 0, -0.2)); const k = D.folk(KEV, kp.x, kp.z, D.toward(kp.x, kp.z, post2.position.x, post2.position.z)); k.want.look = [post2.position.x, post2.position.y + 1.45, post2.position.z]; const eye = post2.position.clone().addScaledVector(f, 1.25).add(V(-0.16, 1.5, 0));
+    const q = off(P.yard, 6.5, 7), post2 = pole(q.x, q.z, 0.35), f = V(Math.sin(0.35), 0, Math.cos(0.35)), kp = post2.position.clone().addScaledVector(f, 0.75).add(V(0.62, 0, -0.2)); const k = D.folk(KEV, kp.x, kp.z, D.toward(kp.x, kp.z, post2.position.x, post2.position.z)); k.want.look = [post2.position.x, post2.position.y + 1.45, post2.position.z]; const eye = post2.position.clone().addScaledVector(f, 1.25).add(V(-0.16, 1.5, 0));
     S.look(eye, post2.position.clone().addScaledVector(f, 0.12).add(V(0.05, 1.45, 0)), 38); yield* S.fade(0, 0.8); yield* S.wait(3.6); yield* S.line('Everybody’s looking.', 1.8); yield* S.line('Everybody.', 1.4); yield* S.fade(1, 0.8); k.leave();
     // The first log, with nobody on it.
     const way2 = K.straight(P.log.route, P.log.logs), w = K.where(way2, ...P.log.logs[0]); D.b.x = w.x; D.b.z = w.z; D.host.updateTiles?.(w.x, w.z); clock(16.9); const a0 = beside(w, 1.0, 7), b0 = beside(w, 0, 0); S.look(at(a0[0], a0[1], 1.0), at(b0[0], b0[1], 0.4), 42); yield* S.fade(0, 1.4); yield* S.wait(3.4); yield* S.fade(1, 1.6);

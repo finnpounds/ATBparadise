@@ -2,7 +2,7 @@
 // paint from outside, and a thin strip where they land. Every owner's stay on for the ones after (marksOf). Looks only.
 import * as THREE from 'three';
 
-const METAL = 0xc9c3b2, PRIMER = 0x8a7d6c, V = (x, y, z) => new THREE.Vector3(x, y, z);
+const METAL = 0xc9c3b2, PRIMER = 0x8a7d6c, YELLOW = 0xe8c65a, V = (x, y, z) => new THREE.Vector3(x, y, z);
 // side: 1 its left, -1 its right, and the points are [y, z] on the bike (up from the ground, ahead of its middle);
 // 'under' is the shell under the cranks, and the points are [x, z] from the middle of it, in mm. w: width in mm.
 const MARKS = {
@@ -14,12 +14,16 @@ const MARKS = {
   ],
   // Under the cranks: everybody's own letter, scratched with whatever there was.
   J: [{ side: 'under', w: 1.7, color: METAL, pts: [[17, 9], [30, 9]] }, { side: 'under', w: 1.7, color: METAL, pts: [[25, 9], [25, -4], [23, -8], [19, -8.5], [16, -4]] }],
+  D: [{ side: 'under', w: 1.7, color: METAL, pts: [[2.5, 9], [2.5, -9]] }, { side: 'under', w: 1.7, color: METAL, pts: [[2.5, 9], [8.5, 8], [12.5, 3], [12.5, -3], [8.5, -8], [2.5, -9]] }],
+  L: [{ side: 'under', w: 1.7, color: METAL, pts: [[-11, 9], [-11, -8.5], [-2.5, -8.5]] }],
+  // Len: a drip off the brush, the summer the house was painted.
+  drip: [{ side: 1, w: 8, color: YELLOW, pts: [[0.0125, 0.15], [0.004, 0.151]] }, { side: 1, w: 5.5, color: YELLOW, pts: [[0.005, 0.151], [-0.008, 0.152]] }, { side: 1, w: 7.5, color: YELLOW, pts: [[-0.007, 0.152], [-0.0115, 0.152]] }],
   T: [{ side: 'under', w: 1.7, color: METAL, pts: [[-24, 9], [-13, 9]] }, { side: 'under', w: 1.7, color: METAL, pts: [[-18.5, 9], [-18, -9]] }],
   A: [{ side: 'under', w: 1.7, color: METAL, pts: [[-34, -10], [-30, 9], [-26, -10]] }, { side: 'under', w: 1.7, color: METAL, pts: [[-32.5, -3], [-27.5, -3]] }],
   // The robin's: a foot, where one of her young held on. It has no letters.
   foot: [[-3, 12, -9, 19], [-3, 12, -3, 23], [-3, 12, 3, 19], [-3, 12, -3, 5]].map(([x, z, u, v]) => ({ side: 'under', w: 1.3, color: METAL, pts: [[x, z], [u, v]] })),
 };
-export const ORDER = ['rail', 'J', 'T', 'A', 'foot'];
+export const ORDER = ['rail', 'J', 'D', 'drip', 'L', 'T', 'A', 'foot'];
 export const marksOf = last => ORDER.slice(0, ORDER.indexOf(last) + 1);
 
 // The ones that were there before Arlo's black paint: it ran into them, and they show as grooves. His own A is after it, and bright.
