@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { TOWN } from './cast.js';
 import { layHand } from '../handheld.js';
-import { createArm, laptop, steam, solid, theCat, B, C } from './props.js';
+import { createArm, laptop, steam, solid, theCat, dice, B, C } from './props.js';
 import { says } from './statues.js';
 import { CROWD, SILL, warm } from './ch10.js';
 import { STORM, howl, lightsOut } from './storm.js';
@@ -18,6 +18,19 @@ export function openHand(arm, side, at, elbow, z, back, curl = 0.12, thumb = 0.2
   arm.root.visible = true; layHand(arm.hand, { at, x, y, z, curl, thumb }); arm.bones(at, elbow);
 }
 
+
+// The print his right hand leaves on the window (ch10ride.js), where the frost took it: pale, the glass clear about it. As seen from the street the thumb is on the left; from his
+// desk it is on the right. inside: seen from in there. Its middle is the palm's, y up the way the fingers point; .material.opacity is how much of it there is.
+export function handprint(inside = false) {
+  const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'), pad = (px, py, rx, ry, a = 0, o = 1) => { const n = 5; for (let i = 0; i < n; i++) { x.globalAlpha = o * 0.3; x.beginPath(); x.ellipse(px, py, rx * (1.12 - 0.09 * i), ry * (1.1 - 0.07 * i), a, 0, 7); x.fill(); } };
+  x.fillStyle = '#eef5ff'; const p = dice(41);
+  // Four fingers, three pads each; the thumb, two; the ball of it, the heel, and the row under the fingers.
+  for (const [bx, by, a, len] of [[96, 128, -0.2, 86], [120, 120, -0.05, 98], [145, 123, 0.09, 92], [168, 134, 0.26, 72]]) for (const [k, w, h] of [[0.2, 11.5, 19], [0.57, 11, 17.5], [0.94, 11.5, 17]]) pad(bx + Math.sin(a) * len * k, by - Math.cos(a) * len * k, w, h * len / 92, a);
+  pad(78, 176, 12, 19, -0.75); pad(52, 148, 11.5, 17, -0.6); pad(104, 188, 21, 32, -0.35); pad(155, 192, 17, 33, 0.2); for (const [q, w] of [[98, 147], [121, 141], [145, 143], [166, 152]]) pad(q, w, 13, 11);
+  // Broken up, as skin leaves it.
+  x.globalCompositeOperation = 'destination-out'; x.globalAlpha = 0.5; for (let i = 0; i < 420; i++) x.fillRect(p() * 256, p() * 256, 1 + p() * 2.5, 1 + p() * 2.5); x.lineWidth = 2; for (const [a, b, d, e, f, g] of [[88, 170, 118, 158, 128, 222], [94, 160, 130, 172, 176, 160]]) { x.beginPath(); x.moveTo(a, b); x.quadraticCurveTo(d, e, f, g); x.stroke(); }
+  const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; const m = new THREE.Mesh(new THREE.PlaneGeometry(0.215, 0.215), new THREE.MeshBasicMaterial({ map, transparent: true, opacity: 0.6, depthWrite: false, fog: false })); if (inside) m.scale.x = -1; m.material.side = THREE.DoubleSide; m.renderOrder = 3; return m;
+}
 
 // Fresh snow over the whole street by his house, road and all, the plow not yet been: it fills the ruts and rounds off the banks. .userData.top(x, z): how high it lies there.
 export function blanket(D, { x0 = -30, x1 = 160, z0 = -66, z1 = -25.7, step = 0.95, deep = DEEP } = {}) {
@@ -66,10 +79,13 @@ export function after(D) {
       const box = S.add(solid([[B(0.056, 0.017, 0.036), 0xd8b23c, 0, 0.0085, 0], [B(0.0565, 0.012, 0.0365), 0xb23a2e, 0, 0.0085, 0], [B(0.04, 0.001, 0.02), 0xf1e8d2, 0, 0.0175, 0]])); box.position.set(-1.27, top, -1.47); box.rotation.y = 0.4;
       let t = 0; S.par((function* () { for (;;) { const dt = yield; t += dt; cat.step(dt, 0, t); cat.q.lie = 1; wind(dt, 0.12, 2.2); cast.set(V(-0.62, top + 0.055, -1.43), V(-0.5, top + 0.05, -1.13), 0.3, 1); } })());
       arm.set(V(-1.2, top + 0.04, -1.42), V(-1.26, top + 0.05, -1.1), 0.35, 1);
+      const print = S.add(handprint(true)); print.position.set(-1.1, 1.27, -2.052); print.rotation.z = -0.12;
       // Sideways, a hand's width off the keys; then up.
       const e0 = V(-0.84, top + 0.085, -1.4), a0 = V(-0.98, top + 0.05, -1.75), e1 = V(-0.9, 1.24, -1.0), a1 = V(-0.94, 0.9, -1.75), up = k => { const s = smooth(k); S.look(e0.clone().lerp(e1, s).add(V(0, 0.05 * Math.sin(Math.PI * s), 0)), a0.clone().lerp(a1, s), lerp(62, 48, s)); S.camera.rotateZ(1.32 * (1 - s)); };
       up(0); yield* S.fade(0, 0.05); yield* S.wait(2.4);
-      for (let k = 0; k < 1;) { k = Math.min(1, k + (yield) / 2.6); up(k); } yield* S.wait(1.2);
+      for (let k = 0; k < 1;) { k = Math.min(1, k + (yield) / 2.6); up(k); } yield* S.wait(0.9);
+      // Up from the keys, and it is on the glass, from outside, where he put it. He looks, and that is all.
+      yield* S.shot([e1, a1, 48], [e1, V(-1.06, 1.25, -2.05), 40], 1.7); yield* S.wait(2.1); yield* S.shot([e1, V(-1.06, 1.25, -2.05), 40], [e1, a1, 48], 1.3); yield* S.wait(0.3);
       const key = V(0, 0, 0), tap = function* (i) { l.root.localToWorld(key.copy(l.keys[i])); const from = V(-1.2, top + 0.04, -1.42), to = V(key.x - 0.01, key.y + 0.035, key.z + 0.062); for (let k = 0; k < 1;) { k = Math.min(1, k + (yield) * 3); const p = from.clone().lerp(to, smooth(k)); p.y += 0.04 * Math.sin(Math.PI * k); arm.point(p, V(p.x - 0.13, top + 0.07, p.z + 0.28)); } sound.click(); yield* S.wait(0.12); };
       yield* S.press('Press a key'); yield* tap(18); yield* S.wait(1.3);
       yield* S.press('Press a key'); yield* tap(18); yield* S.wait(0.16); sound.click(); yield* S.wait(0.2); sound.click(); yield* S.wait(1.7);
@@ -95,7 +111,7 @@ export function after(D) {
 
   // ---- Out for a smoke. ----
   function* smoke() {
-    S.dark = 1; host.clock(3.4); street(false);
+    S.dark = 1; host.clock(3.4); street(false); { const print = S.add(handprint()); print.position.copy(out(-0.3, 1.5, 2.345)); print.rotation.set(0, Math.PI, 0.12); print.material.opacity = 0.4; }
     const at = out(3.55, 0, 5.1), E = D.eyes({ x: at.x, z: at.z, face: 2.75, pitch: -0.12, h: 1.72, turn: [1.7, 0.75], speed: 0.9, fov: 56 }); b.x = at.x; b.z = at.z;
     const arm = createArm(D.scene, { s: 1 }), cast = createArm(D.scene, { s: -1, cast: true }); S.add(arm.root); S.add(cast.root); for (const a of [arm, cast]) a.root.traverse(o => { o.frustumCulled = false; });
     const lam = c => new THREE.MeshLambertMaterial({ color: c }), cig = new THREE.Group(), paper = new THREE.Mesh(C(0.0038, 0.0038, 1, 8).translate(0, 0.5, 0), lam(0xf6f2ea)), butt = new THREE.Mesh(C(0.0039, 0.0039, 0.022, 8).translate(0, -0.011, 0), lam(0xc98f4e)), ember = new THREE.Mesh(C(0.0036, 0.004, 0.006, 8), new THREE.MeshBasicMaterial({ color: 0xff6a2a, toneMapped: false, fog: false })); cig.add(paper, butt, ember); S.add(cig);
