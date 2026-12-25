@@ -168,7 +168,7 @@ import * as skills from './skills.js';
 import { createSchool } from './school.js';
 import { createTreeView } from './treeview.js';
 import { layCozy } from './cozyPlots.js';
-import { clearThings, plateUp } from './clearance.js';
+import { clearThings, plateAt } from './clearance.js';
 import { layForage, EDIBLE, PATCHES } from './forage.js';
 import { layBogs } from './bogland.js';
 import { createBogs } from './bogs.js';
@@ -1723,7 +1723,7 @@ const plates = world.PLATES.map((p, i) => {
   x.fillStyle = ['#c23a3a', '#2a5bd8', '#2e9e5b'][i % 3]; x.fillRect(0, 0, 128, 18);
   x.fillStyle = '#1c1c1e'; x.font = 'bold 56px sans-serif'; x.textAlign = 'center'; x.fillText(p.n, 64, 76);
   const m = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.26), new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(c) }));
-  m.position.set(p.x, world.height(p.x, p.z) + plateUp(p), p.z);
+  const [up, out] = plateAt(p), px = p.x + Math.sin(p.facing) * out, pz = p.z + Math.cos(p.facing) * out; m.position.set(px, world.height(px, pz) + up, pz);
   m.rotation.set(0, p.facing, 0.08);
   m.visible = !state.plates.includes(i);
   scene.add(m);

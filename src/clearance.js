@@ -258,12 +258,13 @@ export function treeIn(t, list, slack = -GAP) {
   const { P, y, w, h } = sizeOf(t);
   return list.find(b => { const r = reachIn(P, (b.y0 - y + 0.15) / h, (b.y1 - y + 0.15) / h); return r >= 0 && away(b, x, z) < r * w - slack; });
 }
-// How high a race plate is nailed up its tree, over the ground: where a rider looks, or lower where that tree's leaves come down over it.
-export function plateUp(p) {
-  const t = holds(p); if (!t) return 1.5;
-  const { P, w, h } = sizeOf(t), d = Math.hypot(p.x - t[0], p.z - t[1]);
-  for (let up = 1.5; up > 0.5; up -= 0.1) if (reachIn(P, (up - 0.15) / h, (up + 0.2) / h) * w < d + 0.12) return up;
-  return 1.5;
+// Where a race plate hangs on its tree, as [how high, how far out from its own place]: where a rider looks, or lower where that tree's leaves come down over it, or
+// out at the tips of the branches where they come down to the ground (a spruce).
+export function plateAt(p) {
+  const t = holds(p); if (!t) return [1.5, 0];
+  const { P, w, h } = sizeOf(t), fx = Math.sin(p.facing), fz = Math.cos(p.facing);
+  for (let out = 0; out < 3; out += 0.1) { const d = Math.hypot(p.x + fx * out - t[0], p.z + fz * out - t[1]); for (let up = 1.5; up > 0.5; up -= 0.1) if (reachIn(P, (up - 0.15) / h, (up + 0.2) / h) * w < d + 0.12) return [up, out]; }
+  return [1.5, 0];
 }
 // The tree a plate is nailed to: the nearest. Only that one is kept for it, another whose leaves come down over the plate is not.
 const holds = p => world.TREES.reduce((m, t) => { const d = Math.hypot(p.x - t[0], p.z - t[1]); return d < m[0] ? [d, t] : m; }, [1.5, null])[1];
