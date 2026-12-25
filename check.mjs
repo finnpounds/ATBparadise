@@ -6833,8 +6833,8 @@ if (!process.env.MAP) {
     const pair = T ? T.at.filter(r => r?.at?.picnic?.down && seat(r) < 0.05).length : 0, talked = said.length;
     if (T) for (let k = 0; k < 400 && !own; k++) { const a = k * 2.4, x = T.P.x + Math.sin(a) * (6 + k * 0.4), z = T.P.z + Math.cos(a) * (6 + k * 0.4); if (!Q.layOut(x, z, 0)) own = Q.mine(); }
     if (own) { at.x = own.P.x; at.z = own.P.z; Q.sitDown(Q.near(at.x, at.z)); run(3600); }
-    const guests = own ? own.at.filter(r => r?.at?.picnic?.down) : []; Q.getUp(); Q.pack(); run(900);
-    expect(T && pair === 2 && talked >= 1 && guests.length >= 1 && guests.every(r => !r.at) && WORDS.every(w => w.length > 1), `picnics: ${tries} tries for a place, ${pair} of 2 sat, ${talked} lines, ${guests.length} came to yours, ${guests.filter(r => r.at).length} never left`);
+    const guests = own ? own.at.filter(r => r?.at?.picnic?.down) : []; Q.getUp(); Q.pack(); const off = () => guests.every(r => !r.at?.picnic); for (let k = 0; k < 40 && !off(); k++) run(90);   // up and away within a minute; by then one may be at something else
+    expect(T && pair === 2 && talked >= 1 && guests.length >= 1 && off() && WORDS.every(w => w.length > 1), `picnics: ${tries} tries for a place, ${pair} of 2 sat, ${talked} lines, ${guests.length} came to yours, ${guests.filter(r => r.at?.picnic).length} never left`);
   }
   let bones = 0, bad = 0;
   me.traverse(o => o.isSkinnedMesh && o.skeleton.boneMatrices.forEach(v => { bones++; if (!Number.isFinite(v)) bad++; }));
