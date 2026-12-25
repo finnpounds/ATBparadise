@@ -34,7 +34,8 @@ function course(name, line) {
   return { name, pts, at, length, loop, gated: gate?.name ?? null, box: [x0 - WIDE, x1 + WIDE, z0 - WIDE, z1 + WIDE] };
 }
 // How far along a course (x, z) is and how far from it: [s, d], looking only between `from` and `to` metres along (past the ends of a loop they go round).
-// expect: where you should be by now. Where a trail doubles back beside itself (Red Leaf), of two legs as near it is the one you were riding.
+// expect: [s, ux, uz], where you should be by now and the way you are going. Where a trail doubles back beside itself (Red Leaf's hairpins), it is
+// the leg you were riding, and the one that goes your way.
 export function along(c, x, z, from = 0, to = c.length, expect = null) {
   let best = [0, Infinity], least = Infinity;
   const look = (lo, hi) => {
@@ -44,9 +45,10 @@ export function along(c, x, z, from = 0, to = c.length, expect = null) {
       if (!l2) continue;
       const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2)), d = Math.hypot(x - ax - dx * t, z - az - dz * t);
       const s = c.at[i] + t * Math.sqrt(l2);
-      let far = expect === null ? 0 : Math.abs(s - expect);
+      let far = expect === null ? 0 : Math.abs(s - expect[0]);
       if (c.loop) far = Math.min(far, Math.abs(c.length - far));
-      if (d + far * 0.1 < least) { least = d + far * 0.1; best = [s, d]; }
+      const score = d + far * 0.1 + (expect === null ? 0 : 3 * Math.max(0, -(dx * expect[1] + dz * expect[2]) / Math.sqrt(l2)));
+      if (score < least) { least = score; best = [s, d]; }
     }
   };
   look(from, to);
@@ -143,15 +145,16 @@ export function stepSprint(r, bike, input, dt) {
   if (r.off > 4 && r.s.lap) return 'left';
   return (r.s.lap ? r.k >= end && gap(r.k) < 9 : r.away && gap(end) < 9) ? 'done' : '';
 }
-// The start line you are stood at, near enough to be asked if you want to race it: { s, past } (past: over the line already), or null.
-export function gateHere(bike) {
+// The start lines you are stood at, near enough to be asked if you want to race: [{ s, past }] (past: over the line already). Two can share a spot.
+export function gatesHere(bike) {
+  const out = [];
   for (const s of SEGMENTS) {
     const [x, z, x2, z2] = s.pts, dx = bike.x - x, dz = bike.z - z;
     if (Math.abs(dx) > 16 || Math.abs(dz) > 16) continue;
     const len = Math.hypot(x2 - x, z2 - z) || 1, u = (dx * (x2 - x) + dz * (z2 - z)) / len, v = (dx * (z2 - z) - dz * (x2 - x)) / len;
-    if (u > -14 && u < 3 && Math.abs(v) < 5) return { s, past: u >= 0 };
+    if (u > -14 && u < 3 && Math.abs(v) < 5) out.push({ s, past: u >= 0 });
   }
-  return null;
+  return out;
 }
 
 // ---- The watch that is always going ----
@@ -190,7 +193,7 @@ export function createWatch({ mark = () => {} } = {}) {
         r.t += dt;
         r.ridden += v * dt;
         watch(r.f, bike, input, dt);
-        const on = c.loop ? Math.sign(r.gone) : r.dir === 'a' ? 1 : -1, [s, d] = along(c, bike.x, bike.z, r.s - 25, r.s + 25, r.s + on * v * dt);
+        const on = c.loop ? Math.sign(r.gone) : r.dir === 'a' ? 1 : -1, [s, d] = along(c, bike.x, bike.z, r.s - 25, r.s + 25, [r.s + on * v * dt, on * bike.vx / (v || 1), on * bike.vz / (v || 1)]);
         r.off = d > OFF ? r.off + dt : 0;
         if (d <= OFF) {
           let by = s - r.s;

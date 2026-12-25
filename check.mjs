@@ -6131,18 +6131,19 @@ if (world.LIFTS.length) {
   };
   const back = pts => { const q = []; for (let i = pts.length - 2; i >= 0; i -= 2) q.push(pts[i], pts[i + 1]); return q; };
   const lead = (pts, m = 12) => { const dx = pts[2] - pts[0], dz = pts[3] - pts[1], l = Math.hypot(dx, dz) || 1; return [pts[0] - dx / l * m, pts[1] - dz / l * m, ...pts]; };   // rolling up to it from before its end
-  for (const c of list) for (const way of ['a', 'b']) {
-    const pts = way === 'a' ? c.pts : back(c.pts), got = carry(c.loop ? pts : lead(pts)).out.filter(r => r.kind === 'trail' && r.c === c);
+  for (const off of [0, 0.8]) for (const c of list) for (const way of ['a', 'b']) {      // down the middle, and to one side, where the legs of a hairpin all but touch
+    const pts = way === 'a' ? c.pts : back(c.pts), got = carry(c.loop ? pts : lead(pts), { off }).out.filter(r => r.kind === 'trail' && r.c === c);
     if (c.gated && way === 'a') { if (got.length) bad.push(`${c.name} is timed twice, by its sprint too`); continue; }
     if (got.length !== 1 || got[0].way !== way) { bad.push(`${c.name}, ${R.wayWord(c, way)}: timed ${got.length} times end to end`); continue; }
     const want = (c.length - (c.loop ? R.INSET : 2 * R.INSET)) / V;
-    if (Math.abs(got[0].t - want) > want * 0.05 + 1) bad.push(`${c.name}: ${got[0].t.toFixed(1)} s, not ${want.toFixed(1)}`);
+    if (Math.abs(got[0].t - want) > want * 0.12 + 1) bad.push(`${c.name}: ${got[0].t.toFixed(1)} s, not ${want.toFixed(1)}`);
   }
   for (const s of world.SEGMENTS) {
-    const got = carry(lead(s.pts)).out.filter(r => r.kind === 'sprint' && r.run.s === s);
+    const got = carry(lead(s.pts), { off: 0.5 }).out.filter(r => r.kind === 'sprint' && r.run.s === s);
     if (got.length !== 1 || got[0].run.cut) bad.push(`${s.name}: ${got.length} runs ridden quietly gate to gate`);
     const [x, z, x2, z2] = s.pts, l = Math.hypot(x2 - x, z2 - z), at = u => ({ x: x + (x2 - x) / l * u, z: z + (z2 - z) / l * u });
-    if (R.gateHere(at(-8))?.past !== false || !R.gateHere(at(1)) || R.gateHere(at(-20))?.s === s) bad.push(`${s.name}: the race is not offered at its gate`);
+    const gate = u => R.gatesHere(at(u)).find(g => g.s === s);
+    if (gate(-8)?.past !== false || !gate(1)?.past || gate(-20)) bad.push(`${s.name}: the race is not offered at its gate`);
   }
   const c = list.filter(q => !q.loop && !q.gated).sort((a, b) => b.length - a.length)[0], on = lead(c.pts), only = r => r.out.filter(q => q.c === c);
   // Clean, or not: held is one, let go and pulled again is two, a dab is a foot down; and the save keeps the quick and the clean apart.

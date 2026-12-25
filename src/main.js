@@ -63,7 +63,7 @@ import * as venues from './venues.js';
 import { createActivities } from './activities.js';
 import { RESTED_POWER, CAMPSITES } from './camp.js';
 import { createGhost, recordRun, keepGhost } from './ghost.js';
-import { createWatch, startSprint, stepSprint, gateHere, remember, records, wayOf, wayWord, faultWords } from './runs.js';
+import { createWatch, startSprint, stepSprint, gatesHere, remember, records, wayOf, wayWord, faultWords } from './runs.js';
 import { createCritters } from './critters.js';
 import { createChickens } from './chickens.js';
 import { createSongbirds } from './songbirds.js';
@@ -6143,8 +6143,7 @@ function offersHere() {
   if (racing) return first ?? { list: all.slice(0, 1), ask: false };
   const dash = v < 6 && dares.dashAt(bike.x, bike.z);
   if (dash) add(`race to ${dash.to.n.replace(/^The /, 'the ')}`, () => { dares.start(dash); sound.go(); toast(`${dash.title}: go! ${asks(dash)}.`, 4); }, { note: state.dares?.[dash.id] ? `${asks(dash)} · your best ${state.dares[dash.id]} s` : asks(dash), direct: true });
-  const gate = slow && gateHere(bike);
-  if (gate && gate.s !== lined) add(`race the ${gate.s.name.replace(/^The /, '')}`, () => lineUp(gate), { note: parLine(gate.s) });
+  if (slow) for (const gate of gatesHere(bike)) if (gate.s !== lined) add(`race the ${gate.s.name.replace(/^The /, '')}`, () => lineUp(gate), { note: parLine(gate.s) });
   railbiking?.offers(add, slow);
   const job = trailJob();
   if (job) add(JOBS[job.kind].verb, () => workHere(job), { card: true });
@@ -6618,8 +6617,8 @@ renderer.setAnimationLoop(now => {
   if (!sprint) {
     // Through the gate, between its posts and going the sprint's way: riding about near one, or back out through it, starts
     // nothing (Finn, 2026-12-22: "keep getting Alm Road Sprint when I'm near the gondola"). A jump of over 3 m is no ride.
-    const s = !dares.run() && !alleycat && !meetups.racing() && Math.hypot(bike.vx, bike.vz) > 1 && Math.hypot(bike.x - gateWas.x, bike.z - gateWas.z) < 3 && world.SEGMENTS.find(s => world.crossesStart(s, gateWas, bike));
-    if (s && meantTo(s)) startRace(s);
+    const s = !dares.run() && !alleycat && !meetups.racing() && Math.hypot(bike.vx, bike.vz) > 1 && Math.hypot(bike.x - gateWas.x, bike.z - gateWas.z) < 3 && world.SEGMENTS.find(s => world.crossesStart(s, gateWas, bike) && meantTo(s));
+    if (s) startRace(s);
   } else {
     const run = sprint;
     recordRun(run, bike, dt, world);
