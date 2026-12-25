@@ -25,8 +25,9 @@ const RANK = Object.fromEntries(KINDS.map(([k], i) => [k, i]));
 // map is the minimap's picture of the world (one pixel per metre). onClick is called with the
 // { x, z } clicked. Returns { isOpen, open, close, draw(bike, marks, waypoint, summary, cursor) }: cursor,
 // when a controller is in use, is { x, z, label }, label saying what Cross would do there.
+// ridden(name) adds your times on a trail to its name.
 // quests: { list() -> [{ id, group, title, note, at }], pick(mission), tracked() -> id }, the Missions tab (main.js missions()).
-export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: () => [], pick() {}, tracked: () => null }, veil = null) {
+export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: () => [], pick() {}, tracked: () => null }, veil = null, ridden = () => '') {
   const el = document.getElementById('bigmap');
   el.innerHTML = '<div class="row"><canvas></canvas><div class="side"><nav><button data-tab="missions">Missions</button><button data-tab="key">Key</button></nav><ul class="quests"></ul><ul class="key"></ul></div></div><p></p><nav class="legend"></nav>';
   const keyEl = el.querySelector('.key'), questEl = el.querySelector('.quests'), sideEl = el.querySelector('.side'), hidden = () => new Set(prefs().mapHide ?? []);
@@ -57,7 +58,7 @@ export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: 
   const canvas = el.querySelector('canvas'), caption = el.querySelector('p'), help = el.querySelector('.legend'), ctx = canvas.getContext('2d');
   let open = false, size = 0, hover = '', barWas = '';
   // A trail's name as its sign has it: its grade mark first, its length after (world.trailInfo).
-  const signed = name => { const t = name && world.trailInfo(name); return t ? `${t.mark} ${name}, ${US.far(t.length)}${t.jumps ? `, ${t.jumps} jumps` : ''}${careWord(t) && `, ${careWord(t)}`}` : name; };
+  const signed = name => { const t = name && world.trailInfo(name); return t ? `${t.mark} ${name}, ${US.far(t.length)}${t.jumps ? `, ${t.jumps} jumps` : ''}${careWord(t) && `, ${careWord(t)}`}${ridden(name)}` : name; };
   // What is in view: its middle in world metres, and the zoom (1 is the whole world, up to 8 times closer).
   const view = { x: 0, z: 0, zoom: 1 }, MOST = 8;
   let seen = view;                                    // the bike, as last drawn: + and - zoom about it

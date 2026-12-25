@@ -41,6 +41,7 @@ import { roomOf } from './unlimited.js';
 import { packed, bagsOn, nextPlace, packAt, placeName, summary, dropOff, loadWords, onYou, otherSide } from './packing.js';
 import { outlook as forecast } from './outlook.js';
 import { DARES, PAY, SIDE_PAY } from './dares.js';
+import { courses, records, faultWords } from './runs.js';
 import { WORKSHOPS, STASHES, PLATES, PLATE_SET, GRAILS, LITTER, LITTER_EVERY, LITTER_SET, rarity, RARITY, SIGHTS, LIFTS, GLIDERS } from './world.js';
 import { summary as daySummary, trophies, trophyList, DAILY, STEPS as DAY_STEPS, ACTS, CLIFFORD } from './awards.js';
 import { DISCS, SLINGS, RIFLES, SHOTGUNS, locker, inUse, rifleNote, shotgunNote, sellsGear, slingIcon, slingNote, DISC_GROUPS, ARM_GROUPS, grouped, bySpeed } from './gear.js';
@@ -682,6 +683,12 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
           rollers: `Straights flagged for three rollers to pump. Dig them with the ${TOOLS.mcleod.name}; ${JOBS.rollers.pay} caps each`,
           bridge: `Broken bridges over the gullies, boarded off at both ends. A ${TOOLS.hammer.name} mends them; ${JOBS.bridge.pay} caps each`,
           draw: `Bridges that open for the boats, stuck up or down. A ${TOOLS.wrench.name} frees their gears; ${JOBS.draw.pay} caps each` }[k], done === of)).join('')
+      + (() => {                              // this map's trails, end to end, and how fast and how clean (runs.js)
+        const list = courses(), done = list.map(c => [c, records(state, c.name)]).filter(([, r]) => r.length);
+        return head(`Trail times · ${done.length}/${list.length} trails ridden end to end`)
+          + li('How it works', 'Ride a named trail from one end to the other and you are timed, each way on its own. It keeps your fastest and your cleanest: the fewest pulls on the brakes and feet down', done.length === list.length)
+          + done.map(([c, rs]) => li(c.name, rs.map(r => `${r.word[0].toUpperCase()}${r.word.slice(1)}: ${clock(r.t)}${r.c ? `. Cleanest: ${faultWords(r.c)}, ${clock(r.c[2])}` : ''}`).join(' · '), rs.some(r => r.c && !r.c[0] && !r.c[1]))).join('');
+      })()
       + head('Tricks')
       + li(`Trick list · ${RIDE_TRICKS.filter(t => state.trickList?.[t[0]]).length}/${RIDE_TRICKS.length}`, `Each one's first time pays ${TRICK_FIRST} caps more. Longest line (tricks strung together with no foot down): ${state.trickLine || 0}`, RIDE_TRICKS.every(t => state.trickList?.[t[0]]))
       + RIDE_TRICKS.map(t => li(t[1] + (state.trickList?.[t[0]] ? ` · ${state.trickList[t[0]]}` : ''), t[2], !!state.trickList?.[t[0]])).join('')

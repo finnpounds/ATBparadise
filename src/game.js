@@ -32,6 +32,7 @@ const fresh = () => ({
   caps: 0,         // bottle caps: picked up on the trails, won on sprints, spent on tune-up kits
   capsGot: [],     // caps already picked up, by index
   best: {},        // best time for each sprint, in seconds, by name
+  runs: {},        // each named trail's and sprint's records, by name and way along it (runs.js remember)
   golds: [],       // sprints finished inside the par time
   summits: [],     // summits reached, by index
   plates: [],      // race plates taken off the trees, by index (world.PLATES)

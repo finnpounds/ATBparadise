@@ -6,7 +6,7 @@ Chairlifts, gondolas, T-bars, bike lifts: stations, lines, riding one.
   gondola"). On four maps 19 sprints started in or by a lift's station, some on the deck itself. `world.sprintsOffLifts()` (main.js calls it after
   `fitLifts`; check.mjs too) moves such a start down its own trail to 16 m clear (`OFF_LIFT`) of every station and load line, its par worked out again (an
   old best stands, from the longer course). A sprint starts only as the bike crosses its start line between the posts, going the sprint's way
-  (`crossesStart`; it was anywhere within 5 m). In a station the lift is first in `offersHere()` and Triangle takes it even with a sprint running; fishing
+  (`crossesStart`; it was anywhere within 5 m). In a station the lift is first in `offersHere()` and Triangle takes it even with a sprint running (since 2026-12-25 one runs only if asked for: trails.md, "Timed as you ride"); fishing
   and the like aren't offered there. On foot the lift comes before cats, the dog and the turtle. Checked headless; not felt by Finn.
 - More lifts and their stations (same day: "more chairlifts for hills, maybe chairlifts, gondolas, etc.. there should be little
   loading/unloading stations for the gondolas"). Eleven more, `late: true` in the generators, from a path at the foot of a big climb to

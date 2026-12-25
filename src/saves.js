@@ -101,7 +101,7 @@ const union2 = lists => [...new Set(lists.flatMap(l => l ?? []))];
 // since it would point at something else now. The story and side quests stay where they were and count from now; parts, caps
 // and everything the rider has done are the rider's, and are not touched.
 const PLACED = ['found', 'seen', 'capsGot', 'summits', 'plates', 'litter', 'revealed', 'trail', 'weedPicked', 'picked', 'core', 'brewedAt', 'drops', 'sights', 'dares', 'glides',
-  'best', 'golds', 'ghosts', 'waypoint', 'tracked', 'tips', 'anglerTips', 'quests', 'wild', 'groupRiding', 'parcels', 'gear'];
+  'best', 'golds', 'ghosts', 'runs', 'waypoint', 'tracked', 'tips', 'anglerTips', 'quests', 'wild', 'groupRiding', 'parcels', 'gear'];
 function relaid(map, land) {
   const kept = Object.fromEntries(Object.entries(map).filter(([k]) => !PLACED.includes(k)));
   if (kept.story) kept.story = { ...kept.story, base: {} };

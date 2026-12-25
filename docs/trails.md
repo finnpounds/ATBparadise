@@ -37,6 +37,18 @@ Benching, width and corners, bike parks, pump tracks, flow zones, sprints, trail
   could be kind of cool"): on every map, on near ground tiles (1 m cells), the grass within 0.3 to 1.7 m of a road or gravel road's edge is
   drawn 20 cm lower and as dark cut earth, a shallow ditch either side (`roadGap`, `DITCH` in main.js's `tileSteps`). Looks only: the bike
   rides `world.height`. It reads clearly across open grass and faintly on the woods' brown floor. Far tiles (4 m cells) have none.
+- Timed as you ride (Finn, 2026-12-25, "all. great calls", to the offer of "sprints that don't grab you ... I'd time you quietly instead, and every named trail
+  would remember your fastest and cleanest runs"; `src/runs.js`). Riding through a green gate starts nothing you see or hear. The run is timed all the same: at the
+  red gate its time shows on the trail sign for six seconds, and best, par's gold, ghost, caps, awards and story steps count as they did. **A race** (go, clock,
+  ghost, red gate as the objective) starts at the gate only if you meant it (`meantTo` in main.js): you picked Race on the action button (offered stopped within 14 m
+  before the line or 3 m past), your star or a waypoint is on that gate, the map took you there, or you are following somebody's ask to ride a sprint.
+  **Every named trail but roads** (80 m or longer, by its longest piece) is timed end to end, each way on its own, between lines 10 m in from its ends; a loop is a
+  lap from wherever you came onto it. A run is let go if you get off, stand 20 s, are 12 m off the trail for 5 s, cut between its bends, or are put somewhere else.
+  A trail that its sprint runs the whole of (85%) goes by the sprint's time that way. **Fastest and cleanest** are kept apart: cleanest is fewest pulls on the brakes
+  plus feet down (a dab, a walk, a crash), then the quicker; a cut sprint is never the cleanest. Kept in `state.runs`, a map each. Shown on the trail's sign as you
+  roll onto it, on the full map's caption, and under Trail times in the records. Trail runs pay nothing. While racing anything, or in the second story, runs are
+  kept and not said. How far a sprint has got is now measured in metres, not by its points' number, which had called clean runs of two of Loch Ring's sprints cut.
+  Guesses, not felt by Finn: every distance and time above, and a brush of a lever under 15% not counting as braking.
 - Sprints are won at the gate (Finn, 2026-12-21: "you should be able to just ride straight up the mountain and like not do the
   switchbacks and not have it take you out of the race ... the objective is get through the gate, not stay on the course"; it was
   2026-12-20's "cushy tolerance for the corners" before): a sprint ends only at its red gate (within 9 m, once you have been 20 m from
@@ -44,7 +56,7 @@ Benching, width and corners, bike parks, pump tracks, flow zones, sprints, trail
   left of it within 45 m. A shortcut still sets a time and a best, but par's gold needs the course: a run that got along it more than an
   eighth of its length (60 m at least) farther than you rode is "cutting the course" and gets no under par (straight lines beat most
   pars: Westgratweg's 651 m are 98 m as the crow flies). A lap (the pump track) keeps the point-by-point rule and 45 m off for four
-  seconds still ends it. In main.js; pars are unchanged.
+  seconds still ends it. In runs.js (`stepSprint`); pars are unchanged.
 - Bike parks (Finn, 2026-12-19: "like Whistler Mountain Bike Park with some big berms and jumps"): each made-up map's lift hill has
   lift-served trails laid last in its generator with `park: 'jump'|'flow'|'berms'` (Paradise: Huckleberry, Roller Derby; Ridge and Gap:
   Freight Train, plus berms on the Lift Line; Covered Bridge: Barn Burner, Covered Wagon). `tools/bikepark.mjs` swings hairpins out wide,
