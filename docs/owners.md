@@ -116,10 +116,18 @@ Eight steps: finding it, rubbing the black off, building it up, the bridge rail,
 
 - You are who you are in Explore, on what you ride there. That save is only ever read. You never speak: what you say is picked from three (`pick`), and what is right is what happened in the chapters before.
 - The tree keeps the front wheel. So the bike is built with one wheel more than it was found with.
-- The black is a mask painted by the rag (`black` in `you.js`): it goes over whatever the frame is made of, green under it, marks and all. A mark rubbed clean says its line from `SAID` in `marks.js`; a new mark needs one.
+- The black is a mask painted by the rag (`black` in `you.js`): it goes over whatever the frame is made of, green under it, marks and all. A mark rubbed clean tells its line of `TOLD` in `marks.js` (below); a new mark needs one.
 - Building it is the game's own parts screen, opened by the story (`host.parts`), with every part to be had for that while. The frame and its green stay whatever is picked. What was built is the note `built`; what you scratched is the note `mine`.
 - What Jo asks (`ASKS`) goes by the marks there are. She is the one in the cape. The words in the bridge are chapter one's, from the other side: **change one and change both** (`rain` in `jo.js`, `bridge` in `you.js`).
-- It is June out of the end of that bridge from the moment the kid rides in, and nobody remarks on it.
+- It is June out of the end of that bridge from the moment the kid rides in, until the kid has gone. Finn, 2026-12-25, of the whole scene: "ah the end with the hooded guy is awesome"; but asked whether it was clear that the hooded one is Jo
+  at 68 and the kid is Jo in 1974: "no, make it clearer". So it says so now: "Jo, 68" in the corner as she rides off on it, "Jo, 16, June 1974" when the kid has come in, "I'm Jo, by the way." "So am I." (in chapter one too), and a last look at her with the
+  hood down by the same bike: "Go on, Jo." The rest is as Finn liked it. The new words are Claude's, not yet seen by Finn.
+- **The marks tell you what you tell her** (Finn, 2026-12-25: "in the end of the story how does the person know all this?", then "marks maybe"). `TOLD` in `marks.js`: each one lights up as it is rubbed clean, with who and when and what they did, and what
+  was said. Whatever `ASKS` asks has to be told there. She asks how you know, too. The letters under the cranks used to say nothing: a comment had swallowed the line that made them.
+- What you build gets a shifter if it has a derailleur and none (`geared` in `you.js`). The bike is found with one gear, so a derailleur put on it hung there with no cable or housing (Finn, 2026-12-25: "shift housing doesn't appear on the bike"). It is done when the
+  bike is drawn, so a save from before is put right too. That this is what Finn had is read off a photograph, not off the save.
+- The shops' yards and your own shed are the game's, and it puts them up while you build. `yardsOut` in `main.js` hides them whenever a scene of Seven Owners has the picture: the Bike Barn's sale bike stood in front of the lens in `jo` (Finn: "other bike in the way").
+  Starting at a step does not show this: play on from `build`.
 - Under the cranks: A at x -34 to -26, T -24 to -13, L -11 to -2.5, the foot inside the corner of the L, D 2.5 to 12.5, J 16 to 30 (mm). Two cable guides cross it at z 12 and -12.
 
-Neither has been judged by Finn. A bot has played both from start to end; a real controller, a phone and the sound have not been tried.
+Finn played the whole story on 2026-12-25; what Finn said of seven is above, and of six nothing yet. A phone has not been tried, and the sound has not been checked by ear from here.
