@@ -14,6 +14,7 @@ import { buildBike, poseBike, fuse } from './bikeMesh.js';
 import { PRESETS } from './catalogue.js';
 import { START as ANYONE } from './apparel.js';
 import { LEANS, inRing } from './lochring.js';
+import { paradiseKey } from './paradisekeyMesh.js';
 
 const WOOD = 0xb08a57, POST = 0x6a5038, IRON = 0x2c3034, WATER = 0x7fa9b8, STONE = 0x86837b;
 const water = (g, w, h, d, x, y, z, rx = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ color: WATER, transparent: true, opacity: 0.75 })); m.position.set(x, y, z); m.rotation.x = rx; g.add(m); };
@@ -420,5 +421,5 @@ function tallstem({ scene, state, show = {} }) {
   };
 }
 
-const ISLANDS = { highland: lochRing, bridges: oldChainstay, strade: monteCassetta, redwood: tallstem, fattire: pinchFlats, ridgegap: clearanceville };
+const ISLANDS = { highland: lochRing, bridges: oldChainstay, strade: monteCassetta, redwood: tallstem, fattire: pinchFlats, ridgegap: clearanceville, paradise: paradiseKey };
 export const createLongway = o => ISLANDS[CHAPTER.map]?.(o) ?? null;

@@ -139,6 +139,9 @@ export const PRIZES = {
     shoes: ['pedals', 'crank-brothers-mallet-e', 1], mango: ['saddle', 'brooks-c15', 1], overdue: ['cargo', 'nitto-campee-32f', 1], cadence: ['bell', 'crane-suzu-riten-gold', 1],
     loom: ['saddle', 'brooks-flyer', 1], sap: ['tyres', 'vee-bulldozer', 1], robot: ['bars', 'jones-h-bar', 1], lodgers: ['rack', 'tumbleweed-t-rack', 1],
     blanket: ['grips', 'newbaums-yellow', 1], oneup: ['pedals', 'race-face-chester', 1], countdown: ['bell', 'mirrycle-incredibell', 1], census: ['headlamp', 'petzl-tikka', 1],
+    // Paradise Valley (paradisekey.js)
+    freezer: ['hubs', 'white-industries-mi5', 1], neon: ['bars', 'crust-rons-ortho', 1], scope: ['cranks', 'ta-cyclotouriste-cranks', 1], frogs: ['tyres', 'rene-herse-rat-trap-pass', 1],
+    cone: ['skewers', 'hope-qr-skewers', 1], cardhome: ['brakes', 'paul-touring-canti', 1], dishes: ['stem', 'thomson-elite-x4', 1], hush: ['cargo', 'swift-sidekick', 1],
   },
 };
 // A tool of the trade that comes with one, on top (the others are handed over in thetech.js): the bike shop's thanks for the pedals.

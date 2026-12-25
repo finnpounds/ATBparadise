@@ -29,6 +29,7 @@ import { MONTE_CASSETTA } from './montecassetta.js';
 import { TALLSTEM } from './tallstem.js';
 import { PINCH_FLATS } from './pinchflats.js';
 import { CLEARANCEVILLE } from './clearanceville.js';
+import { PARADISE_KEY } from './paradisekey.js';
 import { locals } from './locals.js';
 import { PEOPLE } from './people.js';
 import { anglers } from './fishing.js';
@@ -41,7 +42,7 @@ import { TURNED } from './longway.js';
 import { SMALL as TABLE_SMALL } from './keys.js';
 
 export const PLACES = world.REPAIRS ?? null;
-export const CHAPTERS = [FIRST_DAY, THE_TECH, THE_CLOCK, LOCH_RING, OLD_CHAINSTAY, MONTE_CASSETTA, TALLSTEM, PINCH_FLATS, CLEARANCEVILLE];
+export const CHAPTERS = [FIRST_DAY, THE_TECH, THE_CLOCK, LOCH_RING, OLD_CHAINSTAY, MONTE_CASSETTA, TALLSTEM, PINCH_FLATS, CLEARANCEVILLE, PARADISE_KEY];
 export const CHAPTER = CHAPTERS.find(c => c.map === MAP_ID && c.orders.length) ?? null;
 // The islands the story is on now (map ids) besides this one: the stations put their lines first. A chapter can have several (longway.js), in
 // any order; one that is told is in s.late. s.chapter goes 1, 2, 2.5 (the first fork: two islands, either first), 3, 4: `at` is where on it a chapter begins, if not
