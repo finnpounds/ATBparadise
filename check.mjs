@@ -7542,6 +7542,19 @@ if (world.REPAIRS || ['wheelhouse', 'fourwinds'].includes(MAP_ID)) {
   console.log(`Cutscenes: ${long.join(' s, ')} s`);
 }
 
+// A phone held upright (upright.js; Finn, 2026-12-25): sees more across than its shape alone gives, never less up and down, never past 100° unless asked for; and a wide screen is left alone. Nothing holds the screen sideways.
+{
+  const { zoomFor } = await import('./src/upright.js'), { readFileSync } = await import('node:fs');
+  for (const fov of [7, 30, 58, 90, 104]) {
+    expect(zoomFor(fov, 1) === 1 && zoomFor(fov, 16 / 9) === 1, `a wide screen's view is changed at ${fov}°`);
+    let was = 1;
+    for (const shape of [0.9, 0.75, 0.6, 0.46]) {
+      const k = zoomFor(fov, shape), up = 2 * Math.atan(Math.tan(fov * Math.PI / 360) / k) * 180 / Math.PI;
+      expect(k <= was + 1e-9 && up >= fov - 1e-9 && up <= Math.max(100, fov) + 1e-6, `an upright view of ${fov}° at ${shape} comes to ${up}°`); was = k;
+    }
+  }
+  expect(JSON.parse(readFileSync('src/manifest.webmanifest')).orientation === 'any' && !/lock\?*\.?\(/.test(readFileSync('src/screen.js', 'utf8')), 'the screen is held one way');
+}
 // Everything the game says is imperial (Finn, 2026-12-22: "All units imperial"), through units.js; bike parts keep the sizes they are sold in (mm, a frame's cm). Lines a player could read are looked at, comments left out.
 if (MAP_ID === 'fourwinds') {
   const { readdirSync, readFileSync } = await import('node:fs'), at = [];

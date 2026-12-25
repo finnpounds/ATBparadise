@@ -221,7 +221,7 @@ export function createClubGames({ scene, camera, state, save, earn, toast, sound
   }
   // The holdover marks under the middle, each with its distance, where there is room for it.
   function marks(g, x, y, color, r) {
-    const per = innerHeight / 2 / Math.tan(camera.fov * Math.PI / 360);
+    const per = innerHeight / 2 / Math.tan(camera.getEffectiveFOV() * Math.PI / 360);
     let at = 9;
     g.font = '700 12px system-ui, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
     for (const [dist, up] of G.holds) {
@@ -304,7 +304,7 @@ export function createClubGames({ scene, camera, state, save, earn, toast, sound
     glassEl.style.display = shout.style.display = bar.style.display = 'none';
     arrows.forEach(a => { a.visible = false; }); clays.forEach(c => { c.visible = false; }); bits.count = 0; bitList.length = 0;
     for (const p of pops) { p.up = 0; p.want = 0; p.hinge.rotation.x = Math.PI / 2; hide(p); }
-    camera.fov = 58; camera.updateProjectionMatrix();
+    camera.fov = 58; camera.frame = 0; camera.updateProjectionMatrix();
     if (!field) mouse.free();                    // on foot the mouse goes on looking round
   }
   // A game over: its caps (first time, a better best) and what it says.
@@ -360,6 +360,7 @@ export function createClubGames({ scene, camera, state, save, earn, toast, sound
     G.yaw -= aim.x * rate * dt + m[0] * px;
     G.pitch = Math.max(G.field ? -1.1 : -0.3, Math.min(clay ? 1.25 : G.field ? 1 : 0.35, G.pitch + aim.y * rate * 0.75 * dt - m[1] * px));
     G.still = Math.hypot(aim.x, aim.y) > 0.05 || Math.hypot(...m) > 1.5 ? 0 : G.still + dt;
+    const frame = scoped ? Math.min(1, innerWidth / innerHeight) : 0; if (frame !== camera.frame) { camera.frame = frame; camera.updateProjectionMatrix(); }   // the scope's circle on a tall screen (upright.js)
     if (Math.abs(camera.fov - fovWant) > 0.03) { camera.fov += (fovWant - camera.fov) * Math.min(1, dt * 9); camera.updateProjectionMatrix(); }
     const pull = !!(aim.held || aim.r2 || mouse.held() || (!clay && (aim.ry || 0) > 0.5)), press = pull && !G.was, loose = !pull && G.was;
     const swap = aim.b && !G.wasB, zoom = aim.style && !G.wasZ;
@@ -592,7 +593,7 @@ export function createClubGames({ scene, camera, state, save, earn, toast, sound
     }
     look(yaw, pitch);
     hands.visible = true;
-    const per = innerHeight / 2 / Math.tan(camera.fov * Math.PI / 360);
+    const per = innerHeight / 2 / Math.tan(camera.getEffectiveFOV() * Math.PI / 360);
     overlay('bead', (patternAt(G.gun, 20) / 20 * per).toFixed(0));       // the ring is the pattern at 20 m
     if (open) return `${G.results.length ? `Clays · ${G.score} of ${G.results.length} broken · ${G.run} in a row, best ${best().run ?? 0}\n` : ''}${G.results.slice(-20).map(h => h ? '●' : '✕').join('')}\n${G.gun.name}${change(guns().length, 'the other gun')}`;
     const pairs = { H: 'high house', L: 'low house', HL: 'pair, high first', LH: 'pair, low first' }[order];

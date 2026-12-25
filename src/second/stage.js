@@ -24,6 +24,8 @@ const CSS = `
 #second .count s{opacity:.55}
 body.second #hud,body.second #info,body.second #legs,body.second #power,body.second #shift,body.second #goal,body.second #prompt,body.second #found,body.second #toast,body.second #minimap,body.second #trailsign,body.second #dare,body.second #credit,body.second #hotbar{display:none!important}
 @media (max-height:480px){#second .hint{bottom:3vh}#second .say{bottom:14vh}}
+@media (max-width:600px) and (orientation:portrait){#second .hint,#second .top{width:max-content;max-width:92vw;box-sizing:border-box;white-space:normal}#second .say{width:max-content;max-width:90vw;font-size:clamp(17px,2.4vh,21px)}#second .title{left:5vw;right:5vw;font-size:clamp(34px,11vw,48px)}
+body:has(#touch.on:not([style*="display: none"])) #second .say{bottom:258px}body:has(#touch.on:not([style*="display: none"])) #second .hint{bottom:208px}}
 body:not(.second) #second .say{bottom:max(29vh,205px);font-family:system-ui,sans-serif;font-weight:600}`;   // out in the game: its own letters, clear of its prompt
 
 export const ease = k => k < 0 ? 0 : k > 1 ? 1 : k * k * (3 - 2 * k);
