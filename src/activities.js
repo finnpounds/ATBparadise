@@ -6336,6 +6336,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     playWith,                      // play a game against another rider (riders.js): playWith(rider, 'disc' | 'golf' | 'range' | 'kendama', done(result))
     rival: () => versus,
     hole: () => (mode?.kind === 'disc' || mode?.kind === 'golf') ? mode.hole : -1,   // the hole being played, for a rider playing along
+    fishAt(x, z) { const f = fishing.offer(x, z); if (f) startFishing(f.spot); return !!f; },   // straight to it, from the bank by here (the story's Captain)
     toWork: startWork,             // straight to it, with no card (a work order's job, repairs.js): toWork({ at, stand, J }, { progress, finished })
     work: offerWork,               // trail work here (main.js finds the job): offerWork(job, has the tool, { progress, finished })
     // The games and places here for the action button (main.js offersHere): [{ label, note, go, card }]. The spots answer at up to
