@@ -207,7 +207,7 @@ export function createTouch() {
     });
   };
   return {
-    layout,
+    layout, root,      // root: these buttons, where the world and one of the second story's rooms each have some
     get active() { return root.classList.contains('on'); },
     padUsed() { if (!padSeen || root.classList.contains('on')) pad(); },   // main.js: a controller button pressed
     // A smooth steer from the stick, or null when it isn't being used (the keys' steer then stands).

@@ -105,6 +105,7 @@ Controller, keyboard, touch and phone; the action button; rumble and triggers; g
   from the middle (`left: 50%`) needs `width: max-content` and a `max-width`, or it is half a phone wide. Checked in headless Chromium at 390 × 664 and
   390 × 780, touch and a made-up pad; sideways and on a desk every box is where it was. Guesses: how much wider the view is (`HOW`, `MOST`), and all of the feel. Not tried
   on a real iPhone. A home-screen app put there before this may need adding again to turn. Photo mode's hints on touch still name keys.
+  Found on the way: a room of the second story opened from the world (chapter 12's) had the riding buttons lying over it on touch, both ways up; it hid and took away the world's buttons for its own (`touch.root` in second/props.js).
 - A phone on its side with a controller (Finn, 2026-12-21: "just the phone with the DualShock 5, that's kind of fun. So make it,
   like, good to play full screen sideways"). The parts screen's backdrop is where you paused, blurred (`pausedStill` in main.js: the
   frame drawn once more and copied out small; at home it is still the garage), the panel a frosted pane and the tiles solid cards. Tile
