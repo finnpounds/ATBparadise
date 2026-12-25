@@ -5,6 +5,7 @@
 // raises and lowers the aim, and holding Space or Cross draws up the power, which rises to full and
 // falls back, so let go near the top. Esc or Circle gives up and gets back on the bike.
 import { ROUND, clean, seeded, judgeLine } from './friendgames.js';
+import { tallPhone } from './upright.js';
 import * as THREE from 'three';
 import { bakeFlat } from './partMesh.js';
 import * as world from './world.js';
@@ -927,6 +928,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
       auto: `hold ${fire} to keep firing`, crossbow: `${fire} spans it, again looses`, blow: `hold ${fire} for a deep breath, let go to blow` }[type];
     return `${pad ? 'Left stick aim' : touch ? 'The stick or a finger on the view aims' : 'A D W S or the mouse aim'} · ${how} · dot on the nearest target, the matching mark on a farther one${swap ? ` · ${pad ? '△' : touch ? 'Change' : '2'} changes ${type === 'sling' ? 'slingshot' : type === 'bow' ? 'bow' : 'gun'}` : ''} · ${pad ? '◯' : touch ? 'Menu' : 'Esc'} gives up`;
   };
+  bar.id = 'offpower'; cue.id = 'offcue'; help.id = 'offhelp';   // these too: a phone held upright moves them (index.html)
   panel.id = 'offpanel';   // touch.js moves it clear of its top row of buttons
   document.body.append(panel, bar, cross, help);
 
@@ -1439,6 +1441,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
   const card = document.createElement('div');
   Object.assign(card.style, { position: 'fixed', left: '50%', top: '96px', transform: 'translateX(-50%)', padding: '10px 14px', borderRadius: '10px',
     background: 'rgba(30,30,32,.92)', color: '#fff', font: '600 14px system-ui, sans-serif', display: 'none' });
+  pad.id = 'throwpad'; card.id = 'scorecard';
   document.body.append(pad, dragSvg, card, crosshair);
   // Between holes it stays up till you stand at the next tee. A round's last card (`cardLast`) goes by itself after a few seconds, over
   // whatever you do next; any other goes as the game is left, however it is left (getOn), and all of them as another begins (getOff).
@@ -2294,7 +2297,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     glided(realDt);
     const fov = mode.slow > 0 ? 16 : !isGun(g) ? 42 - 14 * drawn : type === 'pistol' ? 36 : 30;   // narrower than riding, to see the cans; closer still at full draw, or down a rifle's sights
     if (Math.abs(camera.fov - fov) > 0.05) { camera.fov += (fov - camera.fov) * Math.min(1, realDt * 8); camera.updateProjectionMatrix(); }
-    const perRad = innerHeight / 2 / Math.tan(camera.fov * Math.PI / 360);   // screen pixels per radian, near the middle
+    const perRad = innerHeight / 2 / Math.tan(camera.getEffectiveFOV() * Math.PI / 360);   // screen pixels per radian, near the middle
     let lastLabel = -99;                         // a flat-shooting gun bunches the marks: a label only where there is room for it
     ticks.forEach((t, k) => {
       const y = 22 + Math.tan(holds[k]) * perRad - 1;
@@ -4478,6 +4481,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
   Object.assign(dotEl.style, { position: 'fixed', left: '50%', top: '50%', width: '6px', height: '6px', margin: '-3px 0 0 -3px', borderRadius: '50%', display: 'none',
     background: '#fff', boxShadow: '0 0 0 1.5px rgba(0,0,0,.55)', zIndex: 20, pointerEvents: 'none' });
   hotEl.className = chipEl.className = dotEl.className = help.className = 'foot-ui';   // index.html hides them under a screen
+  hotEl.id = 'holdbar'; chipEl.id = 'offchip';
   document.body.append(hotEl, chipEl, dotEl);
   let hotHtml = '', hotWheel = 0, hotTap = null, chipText = '';
   addEventListener('wheel', e => { if (hotUp()) hotWheel += Math.sign(e.deltaY); }, { passive: true });
@@ -4536,7 +4540,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
   }
   function chip(text, dot, mid = dot) {              // mid: under the middle of the view, not down over the hotbar
     if (text !== chipText) { chipText = text; chipEl.innerHTML = text; chipEl.style.display = text ? 'block' : 'none'; }
-    const d = dot ? 'block' : 'none', at = mid ? 'calc(50% + 34px)' : 'auto', low = mid ? 'auto' : help.style.display === 'none' ? '92px' : '150px';
+    const d = dot ? 'block' : 'none', at = mid ? 'calc(50% + 34px)' : 'auto', low = mid ? 'auto' : tallPhone() ? (fingers() ? '212px' : '114px') : help.style.display === 'none' ? '92px' : '150px';
     if (dotEl.style.display !== d) dotEl.style.display = d;
     // In first person right under the dot; in third you stand there, so down over the hotbar.
     if (chipEl.style.top !== at) chipEl.style.top = at;
@@ -5621,6 +5625,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
   const menuEl = document.createElement('div');
   Object.assign(menuEl.style, { position: 'fixed', left: '50%', top: '50%', transform: 'translate(-50%, -50%)', padding: '16px 22px', borderRadius: '14px',
     background: 'rgba(30,30,32,.97)', color: '#fff', font: '600 16px system-ui, sans-serif', display: 'none', minWidth: '320px', maxWidth: 'min(560px, 86vw)', maxHeight: '82vh', overflowY: 'auto', border: '2px solid #facc15', zIndex: 6 });   // over the found card (5): this one waits for an answer
+  menuEl.id = 'startcard';
   document.body.append(menuEl);
   // A row can be tapped or clicked too (on a phone there is no 2 or 3 to press): a press let go where it began, so a drag
   // still scrolls a long list. `tapped` is the option's number, or 'back'; menuFrame takes it.
@@ -5653,9 +5658,9 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     const alt = mode.options.findIndex(o => o.alt);
     const glyph = i => list && i === alt && !tap ? (aim.pad ? '△' : '2') : list ? (i === mode.sel ? '▶' : '') : (aim.pad ? ['✕', '△', '□'] : tap ? ['Tap', 'Tap', 'Tap'] : ['Space or 1', '2', '3'])[i];
     const html = `<div style="font-size:20px;margin-bottom:10px">${mode.title}</div>`
-      + mode.options.map((o, i) => `<div data-i="${i}" ${list && i === mode.sel ? 'data-sel ' : ''}style="cursor:pointer;margin:6px 0;padding:2px 6px;border-radius:8px;${list && i === mode.sel ? 'background:rgba(250,204,21,.16)' : ''}"><b style="display:inline-block;min-width:${list ? 28 : 96}px;color:#facc15">${glyph(i)}</b>${o.label}<div style="font:500 13px system-ui;opacity:.75;margin-left:${list ? 32 : 100}px">${o.note || ''}</div></div>`).join('')
+      + mode.options.map((o, i) => `<div data-i="${i}" ${list && i === mode.sel ? 'data-sel ' : ''}style="cursor:pointer;margin:6px 0;padding:2px 6px;border-radius:8px;${list && i === mode.sel ? 'background:rgba(250,204,21,.16)' : ''}"><b style="display:inline-block;min-width:${list ? 28 : tallPhone() ? 52 : 96}px;color:#facc15">${glyph(i)}</b>${o.label}<div style="font:500 13px system-ui;opacity:.75;margin-left:${list ? 32 : 100}px">${o.note || ''}</div></div>`).join('')
       + (list ? `<div style="margin-top:10px;opacity:.8">${aim.pad ? 'D-pad or stick up and down, ✕ picks' : tap ? 'Tap one (drag to scroll)' : 'W S or the arrows, Space picks'}</div>` : '')
-      + `<div data-back style="cursor:pointer;margin-top:${list ? 4 : 10}px;opacity:.8"><b style="display:inline-block;min-width:${list ? 28 : 96}px">${tap ? 'Tap' : back}</b>${mode.back ?? 'Not now'}</div>`;
+      + `<div data-back style="cursor:pointer;margin-top:${list ? 4 : 10}px;opacity:.8"><b style="display:inline-block;min-width:${list ? 28 : tallPhone() ? 52 : 96}px">${tap ? 'Tap' : back}</b>${mode.back ?? 'Not now'}</div>`;
     if (html !== mode.html) menuEl.innerHTML = mode.html = html;   // written only when it changes: every frame was a layout every frame, and no row lived long enough to click
     // A long list (the corner store) scrolls: to the highlight when it moves, and with the right stick (or the mouse wheel) any time.
     if (list && mode.shown !== mode.sel) { mode.shown = mode.sel; menuEl.querySelector('[data-sel]')?.scrollIntoView({ block: 'nearest' }); }

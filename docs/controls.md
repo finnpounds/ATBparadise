@@ -92,13 +92,26 @@ Controller, keyboard, touch and phone; the action button; rumble and triggers; g
   other hints still name keys. A phone on its side (under 480 px tall): the yellow
   card is narrower and higher. The buttons are hidden under the parts screen (Ride it closes it), the stick and grid under the map, and
   all of the top row but Menu under the pause card, and the stick and grid under the pause and settings cards too. On foot a finger dragged across the view looks round (and aims a slingshot): activities.js feeds it to the mouse look, and `body.touching` has `touch-action: none` (lists scroll all the same, being scrollers of their own); the on-foot and sitting hints name the on-screen buttons (a third entry in `CONTROLS`, `fingers()`; the grid on foot is Sit, Can, Use, Run, Hop). A start card's rows can be tapped or clicked (`tapped` in activities.js; on touch they say Tap, since there is no 2 or 3), the card is written only when its words change and lies over the found card; in a game off the bike the objective line is hidden on touch (`body.in-game`). The bag's tiles can be tapped or clicked too: once picks a tile, again uses it (`bagTap`), and Close, top right, shuts it (on a phone the bag lies over the Bag button). In a game off the bike the grid is that game's own buttons (`GAMES` in touch.js, `touch.layout(activities.game())` from main.js: disc golf Tilt ◀ ▶, Fore / back, Disc, Throw; mini golf Fine, Look, Guide, Behind, Hit; kendama Grip, Kenflip, Toss; the range Change, Fire; Sip and Drag, which are V and N; also dominoes, trail work, a break and camp; on foot Sip, Drag, Bite, Sit, Can, Use, Run, Hop, with the top row kept), the top row is only Menu, the games' hints name those buttons (`CONTROLS[kind][2]`) and go after twelve seconds, a disc's pull-back and mini golf's look-round follow their own finger (the other thumb may be on the stick), and a tap never locks the mouse. Headless touch only. The parts screen on a phone on its side (`max-height: 480px` in index.html): no rig row, the tabs in one row that scrolls sideways, smaller ride numbers, Play build beside Ride it.
+- A phone held upright (Finn, 2026-12-25: "make it so you don't have to play landscape on the phone. vertical works a little better honestly"). Upright
+  and sideways are both whole ways to play: the "Turn your phone sideways" screen is gone, and neither full screen (`src/screen.js`) nor the home-screen
+  app (`manifest.webmanifest`) holds the screen one way. **The view** (`src/upright.js`): `camera.fov` is up and down, so upright you looked down a slot
+  about 31° wide; `tallView(camera)` widens it by the camera's `zoom` whenever the screen is taller than wide (about 46° across and 80° up and down, riding, on a screen twice as tall as wide).
+  `camera.fov` stays what the game set, so to turn an angle into pixels use `camera.getEffectiveFOV()`, never `camera.fov`. Looking through something
+  (viewfinder, binoculars, a rifle's scope) sets `camera.frame`, its share of the screen's height, and is as strong as sideways. Any new camera that
+  fills the screen wants `tallView` round it. **The layout** (`max-width: 600px` and `orientation: portrait`: the end of the styles in index.html, the end of touch.js's,
+  one line in second/stage.js; `tallPhone()` for code): the little map top right with the objective, cards and a game's line beside it, prompts under
+  it; the stick and buttons side by side along the bottom with words and hints over them; the hotbar the width of the screen; the missions and key
+  under the big map; the bike over the parts list with its numbers as chips; a legend scrolls with its way out always in view. Anything new hung
+  from the middle (`left: 50%`) needs `width: max-content` and a `max-width`, or it is half a phone wide. Checked in headless Chromium at 390 × 664 and
+  390 × 780, touch and a made-up pad; sideways and on a desk every box is where it was. Guesses: how much wider the view is (`HOW`, `MOST`), and all of the feel. Not tried
+  on a real iPhone. A home-screen app put there before this may need adding again to turn. Photo mode's hints on touch still name keys.
 - A phone on its side with a controller (Finn, 2026-12-21: "just the phone with the DualShock 5, that's kind of fun. So make it,
   like, good to play full screen sideways"). The parts screen's backdrop is where you paused, blurred (`pausedStill` in main.js: the
   frame drawn once more and copied out small; at home it is still the garage), the panel a frosted pane and the tiles solid cards. Tile
   pictures are drawn by the game's own renderer in a corner of its canvas and copied out (`useRenderer` in thumbs.js): a second WebGL
   context is too many for an iPhone. Under 480 px tall and sideways (`max-height: 480px` and `orientation: landscape` in index.html)
   the parts list sits beside the bike with the tabs and button bar in one scrolling line each, the ride numbers are chips under the
-  bike's name, and the pause card's buttons are in two columns; upright, a phone is asked to turn sideways (`#turn`). Full screen:
+  bike's name, and the pause card's buttons are in two columns. Full screen:
   `src/screen.js` (an iPhone's Safari can't, so Add to Home Screen, which keeps a save of its own). The menu froze on Finn's iPhone:
   `inView` in pad.js used to start a held d-pad's next move from the row in the middle whenever the highlight was half out of a small
   list, which it always is while the list is still gliding to the last move, so the highlight went back and forth; it now does that

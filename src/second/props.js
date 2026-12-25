@@ -14,6 +14,7 @@ import { awake } from '../soundwake.js';
 import { createTouch } from '../touch.js';
 import { createInput } from './input.js';
 import { createStage } from './stage.js';
+import { tallView } from '../upright.js';
 
 export const CAT = 'ginger';                 // his cat's coat (creature.js)
 export const SKIN = 0xe0b090, SLEEVE = 0x8a3b32;
@@ -416,7 +417,7 @@ export function openSet({ settings = {}, leave, sky = 0x000000, fov = 50, shadow
   const canvas = document.createElement('canvas');
   canvas.id = 'secondset'; canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:55;display:block;touch-action:none';
   document.body.append(canvas);
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true }), scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(fov, 1, 0.03, 400);
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true }), scene = new THREE.Scene(), camera = tallView(new THREE.PerspectiveCamera(fov, 1, 0.03, 400));
   renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = exposure;
   renderer.shadowMap.enabled = shadows; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   scene.background = new THREE.Color(sky);

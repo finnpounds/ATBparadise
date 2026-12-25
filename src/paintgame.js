@@ -417,7 +417,7 @@ export function createPaintGame({ scene, camera, state, toast, sound, panel, sli
     words(dt, M, me, g, zoomed);
   }
   function words(dt, M, me, g, zoomed) {
-    const spread = (g.scatter + me.bloom + Math.hypot(me.vx, me.vz) * 0.0011) * M.loose(me), px = Math.max(4, Math.min(60, spread / Math.tan(camera.fov * Math.PI / 360) * innerHeight / 2)), gap = `${px + (g.kind === 'draw' ? (1 - me.draw) * 14 : 0)}`;
+    const spread = (g.scatter + me.bloom + Math.hypot(me.vx, me.vz) * 0.0011) * M.loose(me), px = Math.max(4, Math.min(60, spread / Math.tan(camera.getEffectiveFOV() * Math.PI / 360) * innerHeight / 2)), gap = `${px + (g.kind === 'draw' ? (1 - me.draw) * 14 : 0)}`;
     cross.style.display = me.out > 0 ? 'none' : 'block';
     [[+gap, -1], [-1, +gap], [-gap - 8, -1], [-1, -gap - 8]].forEach(([x, y], i) => { ticks[i].style.transform = `translate(${x}px,${y}px)`; });
     G.hit = Math.max(0, G.hit - dt * 2.6); hitEl.style.opacity = G.hit; hitEl.style.color = css(me.color);
