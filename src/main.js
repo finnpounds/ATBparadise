@@ -50,6 +50,7 @@ import { stockUp } from './unlimited.js';
 import { wear, knock, wearOff, trickPay, COFFEE_LASTS, tradeIn } from './economy.js';
 import * as drops from './drops.js';
 import { FED_POWER, SMOKES } from './snacks.js';
+import { clearSights } from './sightlines.js';
 import { MAP_ID, MAPS, OPEN, SAVE_TAG, TEST, CAME_FROM, mapKey, chooseMap, SECOND, AGAIN } from './maps.js';
 import { choose } from './cloud.js';
 import { seen as storySeen } from './second/save.js';
@@ -242,7 +243,7 @@ layFloors();             // and now that nothing more is to be placed, what is b
 layBogs();               // the cranberry beds, on ground nothing else wanted (bogland.js)
 layForage();             // and what there is to pick by the trails, on ground that is still open (forage.js)
 layRing();               // the fairy ring's own ground (fairyring.js)
-if (SECOND) (await import('./second/sights.js')).clearSights(world, MAP_ID);   // nothing in front of the story's cameras (second/sights.js)
+clearSights(MAP_ID, SECOND);   // and whatever still grows in front of a cutscene comes out (sightlines.js)
 
 const bareAt = (x, z) => world.height(x, z, false);   // the ground under any floor: what a platform, a porch or a dock is drawn from
 

@@ -8,7 +8,7 @@ import { statue, put } from './statues.js';
 import { CROWD, along, campfire, warm } from './ch10.js';
 import { STORM, snowfall, howl, lightsOut } from './storm.js';
 import { lostGlove } from './glove.js';
-import { after, openHand } from './ch10after.js';
+import { after, openHand, handprint } from './ch10after.js';
 import { note } from './save.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => v < a ? a : v > b ? b : v, smooth = k => k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k);
@@ -154,6 +154,8 @@ export function rideHome(D, { way: line }) {
     let on = 0; const palm = at(-0.3, 1.5, 2.36), low = at(-0.05, 0.9, 2.85);
     const reach = k => { const s = smooth(k), p = low.clone().lerp(palm, s); openHand(mine, -1, p, p.clone().add(dir(0.17, -0.27, 0.22)), dir(-0.12, 1, -0.05).normalize(), dir(0.06, 0.05, 1).normalize(), lerp(0.4, 0.04, s), 0.1); };
     yield* S.hold('Put a hand on the glass', 1.1, k => { on = k; reach(k); }); on = 1; reach(1); sound.tone({ type: 'sine', freq: 240, to: 150, len: 0.09, vol: 0.05 });
+    // Where it was, it leaves its print (handprint): there while his hand is off it, and there when he wakes.
+    const print = S.add(handprint()); print.position.copy(at(-0.3, 1.5, 2.347)); print.rotation.set(0, Math.PI, 0.12); S.par((function* () { for (;;) { print.material.opacity = 0.6 * smooth((1 - on) / 0.3); yield; } })()); print.material.opacity = 0;
     for (; lift < 1;) lift = Math.min(1, lift + (yield) * 1.5);
     yield* S.wait(0.8); for (; on > 0.55;) { const dt = yield; on -= dt * 1.1; reach(on); lift = smooth((on - 0.55) / 0.45); }
     yield* S.wait(0.7); for (; on < 1;) { const dt = yield; on = Math.min(1, on + dt * 1.3); reach(on); lift = smooth((on - 0.55) / 0.45); }
