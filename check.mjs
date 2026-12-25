@@ -7220,6 +7220,11 @@ if (MAP_ID === 'tutorial') {
   const { ROSTER } = await import('./src/riders.js'), C = R.CHAPTER, orders = C?.orders.filter(o => !o.extra) ?? [], here = PEOPLE.length;
   const fresh = () => ({ learn: S.LESSONS.length, odo: 0, caps: 3, kits: 0, build: normalise(STOCK), owned: Object.fromEntries(Object.keys(SLOTS).map(k => [k, { [STOCKED[k]]: 1 }])), jobsDone: [], known: [0], found: [], summits: [], plates: [], book: [], best: {}, golds: [], garage: [], sold: {}, bought: [], tricks: 0 });
   expect(orders.length === 8 && !!R.PLACES, `the first chapter has ${orders.length} work orders`);
+  // A scene for each (moments.js, which needs a browser: read as text), and a cup on the shelf for each and one over, whatever order they were done in.
+  { const { readFileSync } = await import('node:fs'), src = f => readFileSync(new URL(`./src/${f}`, import.meta.url), 'utf8'), { CUPS, shelf, EXTRA } = await import('./src/cups.js');
+    const has = src('moments.js').match(/tutorial: .*has: \[([^\]]*)/)[1].match(/\w+/g), written = [...src('ringhamMoments.js').split('export const MOMENTS')[1].matchAll(/^  (\w+): \{/gm)].map(m => m[1]), ids = orders.map(o => o.id);
+    expect(ids.every(id => has.includes(id) && written.includes(id) && CUPS[id]) && has.length === 8 && written.length === 8, `the first chapter's scenes: ${has} asked for, ${written} written`);
+    expect(!shelf([], false).length && ids.every((id, n) => { const c = shelf(ids.slice(0, n + 1), n % 2 > 0); return c.length === n + 2 && c[0] === EXTRA; }), 'the shed has one cup over'); }
   for (const [why, old] of [['a story begun', { story: { id: 'cat' } }], ['a rail pass', { pass: true }], ['400 m ridden', { odo: 400 }]]) {
     const s = { ...fresh(), ...old };
     expect(!R.begin(s) && s.work === undefined && orders.every(o => R.fixed(s, o.id)), `a save with ${why} is put on the first chapter`);
