@@ -105,7 +105,7 @@ export function createCozy(d) {
   }
 
   // ---- Every frame, near them or not ----
-  let ringAt = 0, ringing = false, hinted = false, wild = null, letGo = 6;
+  let ringAt = 0, ringing = false, tries = 0, hinted = false, wild = null, letGo = 6;
   const pileList = () => { if (S.piles?.day !== S.day) S.piles = { day: S.day, done: [] }; return S.piles; };
   let fallen = null;
   function kicks(dt) {                                   // through a pile: on the bike, or on your feet
@@ -154,8 +154,9 @@ export function createCozy(d) {
   function phone(dt) {
     const g = up.phone; if (!g || r?.kind === 'phone') return;
     const wrongDay = !!window.day?.forecast, due = allowed.phone && S.rung !== S.day && (force.phone ?? (wrongDay || rings(S.day))), f = near(PHONE, 60) ? Math.hypot(PHONE.x - you().x, PHONE.z - you().z) : 99;
-    if (!ringing && due && f < 38) { ringing = true; ringAt = 0; } if (ringing && (!due || f > 58)) ringing = false;
-    if (ringing && (ringAt -= dt) < 0) { ringAt = 3; S2.ring(clamp(1.15 - f / 48) ** 1.6); g.shook = 1.2; }
+    // Eight tries, six seconds apart, and it gives up till you have been away and come back (Finn, 2026-12-25: "all the phone booths ring too much").
+    if (f > 58) tries = 0; if (!ringing && due && f < 38 && !tries) { ringing = true; ringAt = 0; } if (ringing && (!due || f > 58)) ringing = false;
+    if (ringing && (ringAt -= dt) < 0) { if (++tries > 8) { ringing = false; return g.hook(); } ringAt = 6; S2.ring(clamp(1.15 - f / 48) ** 1.6); g.shook = 1.2; }
     g.shook = Math.max(0, (g.shook ?? 0) - dt); g.hook(g.shook ? Math.sin(t * 90) * Math.min(1, g.shook) : 0);
   }
 
