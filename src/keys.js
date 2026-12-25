@@ -14,7 +14,7 @@ export const CHAIRS = {
   volcano: { what: 'a bar stool' }, driftless: { what: 'a milking stool' }, fattire: { what: 'a deckchair with runners' },
   ridgegap: { what: 'one chair off a chairlift' }, paradise: { what: 'a rocking chair' }, fellsisland: { what: 'a lookout’s stool, with glass feet' },
 };
-export const SHARE = { map: MAP_ID, n: 4, at: 3, outer: true, name: 'The Seven Keys' };   // spread into an island's chapter
+export const SHARE = { n: 4, at: 3, outer: true, name: 'The Seven Keys' };   // spread into an island's chapter, with its own `map`
 
 // The last step of an island: the door opens. `text` is what is behind it, up to the chair, which goes home by itself.
 export const door = (head, text) => (s, ev) => {
