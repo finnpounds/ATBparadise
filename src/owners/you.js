@@ -118,7 +118,7 @@ export function steps(D) {
     const un = { uInv: { value: new THREE.Matrix4() }, uMask: { value: map }, uShell: { value: -0.05 }, uAll: { value: 0 }, uBB: { value: new THREE.Vector2(U.L.bb[2], U.L.bb[1]) } }, dirty = new Map(), after = new Set([...(strips.A ?? []), ...(strips.foot ?? [])]), grooves = new Set(Object.values(strips).flat()), painted = [];
     const black = (m, shade) => {
       const key = m.uuid + shade; if (dirty.has(key)) return dirty.get(key); const c = m.clone(); dirty.set(key, c);
-      c.onBeforeCompile = s => { Object.assign(s.uniforms, un, { uBlack: { value: new THREE.Color(shade) } });
+      c.onBeforeCompile = (s, r) => { THREE.Material.prototype.onBeforeCompile.call(c, s, r); Object.assign(s.uniforms, un, { uBlack: { value: new THREE.Color(shade) } });
         s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform mat4 uInv; varying vec3 vB;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvB = (uInv * modelMatrix * vec4(transformed, 1.0)).xyz;');
         s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uMask; uniform float uShell, uAll; uniform vec2 uBB; uniform vec3 uBlack; varying vec3 vB; float clean;')
           .replace('#include <color_fragment>', `#include <color_fragment>\nfloat grit = 0.5 + 0.25 * sin(vB.z * 410.0 + 3.0 * sin(vB.y * 230.0)) + 0.25 * sin(vB.y * 530.0 + vB.x * 300.0); clean = smoothstep(0.25, 0.6, texture2D(uMask, vec2((vB.z - ${Z0.toFixed(2)}) / ${WIDE.toFixed(1)}, vB.y / ${WIDE.toFixed(1)})).r + 0.22 * (grit - 0.5));
