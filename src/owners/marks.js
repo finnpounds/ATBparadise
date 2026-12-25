@@ -15,11 +15,11 @@ const MARKS = {
   // Under the cranks: everybody's own letter, scratched with whatever there was.
   J: [{ side: 'under', w: 1.7, color: METAL, pts: [[17, 9], [30, 9]] }, { side: 'under', w: 1.7, color: METAL, pts: [[25, 9], [25, -4], [23, -8], [19, -8.5], [16, -4]] }],
   // The robin's: a foot, where one of her young held on. It has no letters.
-  foot: [[-7, 0, -12, 6], [-7, 0, -7, 8], [-7, 0, -2, 6], [-7, 0, -7, -6]].map(([x, z, u, v]) => ({ side: 'under', w: 1.3, color: METAL, pts: [[x, z], [u, v]] })),
+  foot: [[0, 0, -2.4, 6], [0, 0, 0, 8], [0, 0, 2.4, 6], [0, 0, 0, -6]].map(([x, z, u, v]) => ({ side: 'under', w: 1, color: METAL, pts: [[x, z], [u, v]] })),
 };
 export const ORDER = ['rail', 'J', 'foot'];
 // What comes to mind when a mark is rubbed clean in chapter seven: the words that were said when it was made, or about then.
-export const SAID = { rail: 'It’s got a scratch already.', J: 'Worth it.', T: 'Nobody’s ever going to see that.', A: 'It’s supposed to be pretty.' };
+export const SAID = { rail: 'It’s got a scratch already.', J: 'Worth it.', D: 'D. Pleased to meet you.', L: 'Len? It’s nearly midnight.', drip: 'There. That’s the last of the yellow.', T: 'Nobody’s ever going to see that.', A: 'It’s supposed to be pretty.' };
 export const marksOf = last => ORDER.slice(0, ORDER.indexOf(last) + 1);
 
 // g: a bike as buildBike gives it, before it is fused. ids: which marks, or one that is nobody's yet, written out as the ones above are. Returns the strips in the order they are scratched, for whoever is scratching them.
