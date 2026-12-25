@@ -110,7 +110,7 @@
   body.touching #dare { top: max(146px, var(--cards, 0px) + 50px); }   /* under the buttons, the prompt and the objective */
   body.in-workshop #sipmeter { left: var(--bikeside, 28px); right: auto !important; bottom: 70px !important; }   /* what is left of a can or a smoke, by the list and off the numbers */
   @media (max-height: 480px) { body.in-workshop #sipmeter { bottom: 46px !important; } }
-  body.in-workshop #dare, body.hanging-out #dare, body:has(#bigmap:not([hidden])) #dare { display: none; }
+  body.in-workshop #dare, body.in-workshop #trailsign, body.hanging-out #dare, body:has(#bigmap:not([hidden])) #dare { display: none; }
   body.watching :is(#goal, #found, #toast, #dare, #trailsign, #minimap, #touch, #info, #prompt, .foot-ui) { visibility: hidden; }   /* a cutscene (cutscene.js) */
   #scene { position: fixed; inset: 0; z-index: 45; pointer-events: none; color: #fff; font: 600 15px/1.35 "Avenir Next", "Helvetica Neue", Arial, sans-serif; overflow: hidden; }
   #scene[hidden] { display: none; }

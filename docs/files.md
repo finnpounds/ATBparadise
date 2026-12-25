@@ -108,7 +108,8 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/bigsky.js` | The big nights: how they are earned, which evening gets one, how much of it there is now. No rendering. |
 | `src/skytalk.js` | What people say the day after a big night, who slept through it, and where two of them stand outside the co-op. No rendering. |
 | `src/wind.js` | The breeze over the map: strength and direction that wander, gusts rolling downwind, shelter in the woods and hollows (`exposure`), `windAt`. No rendering; main.js sets `b.wind`. |
-| `src/ghost.js` | Records each sprint run and replays the best one as a see-through bike. |
+| `src/runs.js` | Timed runs: sprints gate to gate, every named trail end to end, how clean each was, and the records kept of them (`state.runs`). No rendering; main.js decides what is a race and shows the rest on the trail sign. |
+| `src/ghost.js` | Records each sprint run (raced or timed as you ride) and replays the best one as a see-through bike in a race. |
 | `src/birds.js`, `src/songbirds.js` | Songbirds. birds.js, no rendering: 17 real New England birds (where each lives, which months, how it looks, its song in words, field marks), habitat at a spot, perches on the real limbs main.js draws, the dozen birds round the eye (perched, hopping, flying off, gulls and ravens wheeling), the life list (`state.birds`). songbirds.js draws them (nine instanced meshes for all) and runs them: songs through sound.js `song`, heard close by while stopped puts a bird on the list, binoculars and photos (photo.js) by sight. |
 | `src/critters.js` | Geese grazing by the water (they honk and fly off when ridden at; a cap per flock each restock) and squirrels dashing across woodland trails. Looks only. |
 | `src/herds.js`, `src/livestock.js` | Horses and cows: where the herds graze and which breeds (searched for on every made-up map, no rendering), and the animals drawn and moved. Looks only. |

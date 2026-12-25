@@ -51,7 +51,7 @@ export const BOUGHS = [
       how: () => 'Line it up early, keep a steady walking-and-a-bit pace, and touch the steering as little as you can',
       ask: 'It’s eighteen inches wide. You ride a line narrower than that all day long and never notice.', keep: 'Look at the far end. Look at the edge and you go off the edge. That works for most things, honestly.' },
     { id: 'sprint', name: 'Beat a sprint', at: 'sprint', show: 'ride', task: [1, 'Get round a sprint under par'], enough: 5,
-      how: () => 'Through the green gate, stay on the trail, and through the red one before par',
+      how: () => 'Stop at the green gate to race it, stay on the trail, and be through the red one before par',
       ask: 'Par on this one is mine. I wasn’t even trying. I was a little bit trying.', keep: 'Save your legs for the hard part. Most people go flat out off the line and have nothing left at the hill, which is where the time is.' } ] },
   { id: 'bikes', name: 'Bikes', who: 'dana', skills: [
     { id: 'air', name: 'Tire pressure', at: 'yard', show: 'tell', task: [1, 'Change your tire pressure and ride on it'], enough: 5, job: 'school-air', had: ['school-air'],

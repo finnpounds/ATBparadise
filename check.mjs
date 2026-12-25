@@ -6159,6 +6159,64 @@ if (world.LIFTS.length) {
   if (moved.length) console.log(`  sprint starts moved out of lift stations: ${moved.map(m => `${m.name} ${m.cut.toFixed(0)} m`).join(', ')}`);
 }
 
+{   // Timed as you ride (runs.js; Finn, 2026-12-25, "all. great calls"): every named trail, each way, and every sprint, with nothing asked and nothing started by
+    // hanging about at a gate. A bike is carried along each line at 6 m/s; the fastest and the cleanest are kept apart.
+  const R = await import('./src/runs.js'), list = R.courses(), bad = [], dt = 1 / 30, V = 6;
+  // Carries a bike along pts, metre by metre, the levers as input(metres so far) says; what the watch gave back.
+  const carry = (pts, { watch = R.createWatch(), input = () => ({}), off = 0, stop = Infinity, more = {} } = {}) => {
+    const out = [], b = { x: pts[0], z: pts[1], vx: 0, vz: 0, heading: 0, ...more };
+    let far = 0;
+    for (let i = 0; i < pts.length - 2 && far < stop; i += 2) {
+      const dx = pts[i + 2] - pts[i], dz = pts[i + 3] - pts[i + 1], l = Math.hypot(dx, dz), n = Math.max(1, Math.round(l / (V * dt)));
+      if (!l) continue;
+      for (let k = 1; k <= n && far < stop; k++) {
+        Object.assign(b, { x: pts[i] + dx * k / n - dz / l * off, z: pts[i + 1] + dz * k / n + dx / l * off, vx: dx / l * V, vz: dz / l * V, heading: Math.atan2(dx, dz) });
+        far += l / n;
+        out.push(...watch.frame(b, input(far), dt));
+      }
+    }
+    return { out, b, watch, far };
+  };
+  const back = pts => { const q = []; for (let i = pts.length - 2; i >= 0; i -= 2) q.push(pts[i], pts[i + 1]); return q; };
+  const lead = (pts, m = 12) => { const dx = pts[2] - pts[0], dz = pts[3] - pts[1], l = Math.hypot(dx, dz) || 1; return [pts[0] - dx / l * m, pts[1] - dz / l * m, ...pts]; };   // rolling up to it from before its end
+  for (const off of [0, 0.8]) for (const c of list) for (const way of ['a', 'b']) {      // down the middle, and to one side, where the legs of a hairpin all but touch
+    const pts = way === 'a' ? c.pts : back(c.pts), got = carry(c.loop ? pts : lead(pts), { off }).out.filter(r => r.kind === 'trail' && r.c === c);
+    if (c.gated && way === 'a') { if (got.length) bad.push(`${c.name} is timed twice, by its sprint too`); continue; }
+    if (got.length !== 1 || got[0].way !== way) { bad.push(`${c.name}, ${R.wayWord(c, way)}: timed ${got.length} times end to end`); continue; }
+    const want = (c.length - (c.loop ? R.INSET : 2 * R.INSET)) / V;
+    if (Math.abs(got[0].t - want) > want * 0.12 + 1) bad.push(`${c.name}: ${got[0].t.toFixed(1)} s, not ${want.toFixed(1)}`);
+  }
+  for (const s of world.SEGMENTS) {
+    const got = carry(lead(s.pts), { off: 0.5 }).out.filter(r => r.kind === 'sprint' && r.run.s === s);
+    if (got.length !== 1 || got[0].run.cut) bad.push(`${s.name}: ${got.length} runs ridden quietly gate to gate`);
+    const [x, z, x2, z2] = s.pts, l = Math.hypot(x2 - x, z2 - z), at = u => ({ x: x + (x2 - x) / l * u, z: z + (z2 - z) / l * u });
+    const gate = u => R.gatesHere(at(u)).find(g => g.s === s);
+    if (gate(-8)?.past !== false || !gate(1)?.past || gate(-20)) bad.push(`${s.name}: the race is not offered at its gate`);
+  }
+  const c = list.filter(q => !q.loop && !q.gated).sort((a, b) => b.length - a.length)[0], on = lead(c.pts), only = r => r.out.filter(q => q.c === c);
+  // Clean, or not: held is one, let go and pulled again is two, a dab is a foot down; and the save keeps the quick and the clean apart.
+  const f = r => [only(r)[0]?.f.brakes, only(r)[0]?.f.feet].join();
+  if (f(carry(on)) !== '0,0' || f(carry(on, { input: m => ({ rear: m > 40 && m < 60 ? 0.6 : 0 }) })) !== '1,0' || f(carry(on, { input: m => ({ front: m > 40 && m < 50 || m > 60 && m < 70 ? 1 : 0.05 }) })) !== '2,0' || f(carry(on, { more: { dab: true } })) !== '0,1') bad.push('pulls on the brakes or feet down are miscounted');
+  const save = {}, q = (t, brakes, feet = 0) => R.remember(save, c.name, 'a', t, { brakes, feet });
+  const one = q(60, 3), two = q(50, 5), three = q(70, 0), four = q(65, 0), five = q(80, 1), kept = save.runs[c.name].a;
+  if (!one.first || !two.fastest || two.cleanest || three.fastest || !three.cleanest || !three.perfect || !four.cleanest || five.cleanest || kept.t !== 50 || kept.c.join() !== '0,0,65') bad.push('the fastest and the cleanest are not kept apart');
+  // No run of it: joined part way, left for the woods, put down somewhere else, stood about on, or got off.
+  if (only(carry(c.pts.slice(2 * Math.ceil(c.at.findIndex(a => a > 40))))).length) bad.push('a trail joined part way was timed');
+  if (only(carry(on, { off: 14 })).length) bad.push('a trail was timed from the woods beside it');
+  const half = () => carry(on, { stop: c.length / 2 }), rest = from => [from.x, from.z, ...c.pts.slice(2 * c.at.findIndex(a => a > R.along(c, from.x, from.z)[0]))];
+  const whole = half();
+  if (only(carry(rest(whole.b), { watch: whole.watch })).length !== 1) bad.push('the second half of a run did not finish it');
+  for (const [how, meddle] of [['got off the bike', w => w.watch.drop()], ['stood a while', w => { for (let t = 0; t < 21; t += dt) w.watch.frame({ ...w.b, vx: 0, vz: 0 }, {}, dt); }], ['went by lift', w => w.watch.frame({ ...w.b, x: w.b.x + 40 }, {}, dt)]]) {
+    const w = half(); meddle(w); if (only(carry(rest(w.b), { watch: w.watch })).length) bad.push(`a run went on after you ${how}`);
+  }
+  const w = R.createWatch(), t0 = performance.now(); let n = 0;
+  for (let i = 0; i < c.pts.length - 2; i += 2) for (let k = 0; k < 4; k++, n++) w.frame({ x: c.pts[i], z: c.pts[i + 1], vx: 3, vz: 0 }, {}, dt);
+  const cost = (performance.now() - t0) / n;
+  expect(!bad.length, `timed runs: ${bad.slice(0, 6).join('; ')}`);
+  expect(cost < 0.2, `timed runs: ${cost.toFixed(3)} ms a frame`);
+  console.log(`  timed as you ride: ${list.length} trails of ${Math.round(Math.min(...list.map(q => q.length)))} to ${Math.round(c.length)} m each way, ${list.filter(q => q.loop).length} of them loops, ${list.filter(q => q.gated).length} by their own sprint one way; ${cost.toFixed(3)} ms a frame`);
+}
+
 {   // The rail bike and the echo (railbike.js): the cart is ridden on your own gears, stays where it is left, and a bell in the quarry comes back twice; on a map that has the
     // railway, the rails lie on the ground or over it, the trestle keeps its legs out of the stream and nothing stands on the line.
   const { createRail, createEcho, lineOf, facesOf, layRailbike } = await import('./src/railbike.js'), bad = [], D = world.RAILBIKE;
