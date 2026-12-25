@@ -10,6 +10,7 @@ import { PARTS, STOCK, colourway, baseOf } from './catalogue.js';
 import { createBike, stepBike, LAID_WITH } from './physics.js';
 import { stage } from './loading.js';
 import { KINDS, BUILT, floorsAt, stopAt, solidAt } from './towers.js';
+import { side as grindSide } from './grind.js';
 import { ease as easeLine, radii, crossing, graded } from './trailshape.js';
 await stage(0.02, 'Fetching the map');
 const { default: MAP } = await import(MAPS[MAP_ID].file);
@@ -496,7 +497,7 @@ function lumps(x, z) {
 
 // A few dirt jumps on the trails. roller = bump height at distance² from its top.
 export const roller = d2 => 1.2 * Math.exp(-d2 / 6);
-const ROLLERS = [];
+export const ROLLERS = [];
 (() => {
   const trails = PATHS.filter(p => p.surface === 'dirt' && p.pts.length > 40);
   for (let i = 0; i < 12; i++) {
@@ -1016,6 +1017,10 @@ export const deckAt = (br, u) => br.ya + (br.yb - br.ya) * u / br.len - br.sag *
 // 0.5 m wide and up to 0.9 m up. The deck is H above the line joining the ground at the tops of its ramps.
 // Their own dice, so nothing else on the map moves.
 export const SKINNIES = [];
+// What there is to grind (grindspots.js fills it, last of all; grind.js says what one is), and the one a bike has just come off, which doesn't stop it.
+export const GRINDS = [];
+let past = null;
+export const letPast = g => { past = g; };
 
 // The skinny at (x, z), if any, within `margin` metres of its edges, with the deck height there: { skinny, u, v, y }.
 export function onSkinny(x, z, margin = 0) {
@@ -1243,7 +1248,7 @@ export function bikeBlocked(x, z, up = 0, y, climbing = false) {
       if (d < r && d > 0 && (log ? LOG_HOP : tall) > up) return [dx / d, dz / d, r - d];
     }
   }
-  return blocked(x, z, Infinity, y);                   // buildings, bridge walls and the side of a skinny
+  return (y !== undefined && GRINDS.length ? grindSide(past ? GRINDS.filter(g => g !== past) : GRINDS, x, z, y) : null) || blocked(x, z, Infinity, y);   // a rail's side; buildings, bridge walls and the side of a skinny
 }
 // A rock under the wheels (one small enough to roll, or to climb): [its height, how far it lifts the bike here]. The wheel (0.33 m) rounds its
 // shape off, so the bike rises onto it over a hand's breadth before the rock itself.
@@ -1337,6 +1342,7 @@ export function blocked(x, z, up = 0, y, body = BIKE) {
   // A lift station's hut, roof posts and walls, and the lifts' towers (layLifts): boxes turned with their line.
   for (let i = 0; i < SOLIDS.length; i++) {
     const o = SOLIDS[i], dx = x - o.x, dz = z - o.z;
+    if (past?.boxes?.has(o)) continue;
     if (dx > o.r || -dx > o.r || dz > o.r || -dz > o.r || up > o.low && up < Infinity) continue;
     const u = dx * o.ux + dz * o.uz, v = dx * o.uz - dz * o.ux, pu = o.hd + body - Math.abs(u), pv = o.hw + body - Math.abs(v);
     if (pu > 0 && pv > 0) {
@@ -1370,7 +1376,7 @@ export function blocked(x, z, up = 0, y, body = BIKE) {
   }
   // A covered bridge's walls, 0.2 m thick, the length of the bridge: pushed back the way you came.
   const on = BRIDGES.length && onBridge(x, z, 0.2 + body);
-  if (on && !(on.bridge.high && y < on.y - BELOW) && Math.abs(on.v) > on.bridge.w / 2 - body) {
+  if (on && on.bridge !== past?.bridge && !(on.bridge.high && y < on.y - BELOW) && Math.abs(on.v) > on.bridge.w / 2 - body) {
     const { heading } = on.bridge, side = Math.sign(on.v) || 1, inner = Math.abs(on.v) < on.bridge.w / 2 + 0.1;
     const nx = Math.cos(heading) * side * (inner ? -1 : 1), nz = -Math.sin(heading) * side * (inner ? -1 : 1);
     return [nx, nz, inner ? Math.abs(on.v) - (on.bridge.w / 2 - body) : on.bridge.w / 2 + 0.2 + body - Math.abs(on.v)];
@@ -3008,6 +3014,7 @@ export function ownSolids(b, x, z, a, list) {
   if (b) BOXED.add(b);
   for (const o of list) addSolid(x + o.x * c + o.z * s, z - o.x * s + o.z * c, s, c, o.w / 2, o.d / 2, o.low);
 }
+export const solidsBy = (x, z, r) => SOLIDS.filter(o => Math.abs((x - o.x) * o.ux + (z - o.z) * o.uz) < o.hd + r && Math.abs((x - o.x) * o.uz - (z - o.z) * o.ux) < o.hw + r);   // the ones within r of a place (grindspots.js)
 export function dropSolid(x, z) { const i = SOLIDS.findIndex(o => o.x === x && o.z === z); if (i >= 0) SOLIDS.splice(i, 1); }   // one taken away again (liftlines.js: a lift's tower)
 // A tree felled with the axe (activities.js): out of TREES and the collision buckets until the next load (the woods grow back).
 export const fellTree = t => dropTrees((x, z) => x === t[0] && z === t[1]);

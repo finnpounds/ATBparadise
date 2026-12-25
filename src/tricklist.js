@@ -38,6 +38,12 @@ export const TRICKS = [
   ['skinny', 'Skinny', 'Ride a ladder bridge end to end', 'Skinny'],
   ['logride', 'Log ride', 'Ride a log skinny end to end', 'Log ride'],
   ['backwards', 'Backwards', 'On a fixed gear, pedal backwards 30 ft', 'Backwards'],
+  ['grind', 'Pedal grind', 'Hop onto a rail, log, ledge, wall or bridge rail, going its way', 'Pedal grind'],
+  ['slide', 'Chainring slide', 'Land on it whipped across: steer in the air as you hop on', 'Chainring slide'],
+  ['longgrind', 'Long grind', 'Slide 50 ft without coming off', 'Long grind'],
+  ['fakiegrind', 'Fakie grind', 'Get on it backwards, out of a 180 or rolling fakie', 'Fakie grind'],
+  ['railstall', 'Rail stall', 'Hold both brakes on a rail till you stop, and balance', 'Rail stall'],
+  ['ringstall', 'Chainring stall', 'The same out of a chainring slide', 'Chainring stall'],
 ];
 
 // Which trick a payout's words name (the longest start that fits, so "Fakie turnout!" is not "Fakie!").
