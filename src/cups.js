@@ -13,6 +13,8 @@ export const CUPS = {
   tea: { who: 'noriko', color: 0x6f8f4a, rim: 0x2c3a20 }, mesa: { who: 'Cruz', color: 0xc8683a, band: 0x5fa8a0 }, trestle: { who: 'theo', color: 0xa9714a, rim: 0x3a2a1c }, pump: { who: 'arlo', color: 0xe3c87a, band: 0xb8372b }, point: { who: 'Marnie', color: 0xf3f0e4, band: 0xb4372f },
   bay: { who: 'noor', color: 0x2f5d4a, band: 0xd0305a }, ferry: { who: 'ines', color: 0xe07a5a, rim: 0x2f6f73 }, board: { who: 'pete', color: 0x24453a, band: 0xf4efdc }, gnome: { who: 'Professor Lim', color: 0x6a4a3a, rim: 0xc9a24a }, clock: { who: 'rosa', color: 0x1d2a44, rim: 0xe2c25a },
   cork: { who: 'ugo', color: 0xc49a6a, rim: 0x3a2a1c }, red: { who: 'Donatella', color: 0x7a1730, rim: 0xd5dade }, eight: { who: 'Franca', color: 0xe58fa6, rim: 0xf0e6cc }, lunch: { who: 'Amedeo', color: 0x4d6b2c, band: 0xf6f3ea },
+  jukebox: { who: 'Duke', color: 0xe9c46a, rim: 0xc2321a }, grip: { who: 'Ignacio', color: 0x8f979d, band: 0x26262a }, cinder: { who: 'Keoni', color: 0xe0762a }, bells: { who: 'Pilar', color: 0xf4f6f6, rim: 0x5b9a8a },
+  moo: { who: 'Solveig', color: 0xf4f1ea, band: 0x1c1c1c }, gust: { who: 'Birdie', color: 0xc8372d, rim: 0xaeb4b8 }, curds: { who: 'Delmar', color: 0xf0c050 }, bishop: { who: 'Verlyn', color: 0x3f6f3a, rim: 0xe9c53a },
 };
 const JAR = { who: 'Hal', color: 0xcfe0da, tall: true };   // Hal's, if you took the only cup (state.work.cup)
 export const EXTRA = { color: 0xf1ead8, band: 0xe2b93b };   // the one over: cream, with a yellow stripe

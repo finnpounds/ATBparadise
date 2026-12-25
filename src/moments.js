@@ -20,6 +20,8 @@ export const MOMENTS = {
   redwood: { load: () => import('./tallstemMoments.js'), has: ['radio', 'first', 'horn', 'vote'] },
   fourwinds: { load: () => import('./bigringMoments.js'), has: ['rack', 'middle', 'lake', 'rope', 'tunnel', 'tea', 'mesa', 'trestle', 'pump', 'light', 'bay', 'ferry', 'board', 'gnome', 'clock'] },
   strade: { load: () => import('./montecassettaMoments.js'), has: ['cork', 'red', 'eight', 'lunch'] },
+  volcano: { load: () => import('./brazepeakMoments.js'), has: ['jukebox', 'grip', 'cinder', 'bells'] },
+  driftless: { load: () => import('./spindlecreekMoments.js'), has: ['moo', 'gust', 'curds', 'bishop'] },
 };
 
 // from: what main.js lends: lend() the world as the stage wants it, show and hide (as cutscene.js), keeper() a figure of Hal, you() your clothes, bike() your bike as

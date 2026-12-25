@@ -135,6 +135,10 @@ export const PRIZES = {
     wren: ['bell', 'crane-suzu-riten', 1] },
   // The outer islands (keys.js), a line an island: its four repairs and what the four people ask.
   5: {
+    jukebox: ['light', 'sinewave-beacon-2-gold', 1], grip: ['stem', 'syncros-hammerhead', 1], cinder: ['hubs', 'hope-pro-4-orange', 1], bells: ['headset', 'chris-king-nothreadset-matte-turquoise', 1],
+    bside: ['bars', 'fairweather-b923-bullmoose', 1], pocketstone: ['skewers', 'ringle-twister-gold', 1], underground: ['tyres', 'ultradynamico-cava-race', 1], inthewhite: ['pedals', 'yoshimura-chilao-ice', 1],
+    moo: ['bars', 'sklar-pbj', 1], gust: ['brakes', 'suntour-xc-pro-canti', 1], curds: ['cranks', 'rivendell-silver1-double', 1], bishop: ['rearMech', 'paul-melvin', 1],
+    porridge: ['tyres', 'rene-herse-barlow-pass', 1], hats: ['cargo', 'tumbleweed-t-rack-silver', 1], hummer: ['hubs', 'phil-wood-track-green', 1], sermon: ['levers', 'paul-love-lever-black', 1],
   },
 };
 // A tool of the trade that comes with one, on top (the others are handed over in thetech.js): the bike shop's thanks for the pedals.
