@@ -36,6 +36,11 @@ export function set(D, K, near, { r0 = 1.5, r1 = 30, yaw = null, room = 2.4, ok 
     *shot(from, to, fov = 44, secs = 6, k = 0.16) { yield* S.shot([from, to, fov], [from.clone().lerp(to, k), to], secs); } };
   return Q;
 }
+// A point r meters off, a from the way q looks, just above whatever stands or rises between here and there.
+export function above(D, q, a, r, up = 0.03) {
+  const w = q.yaw + a, from = q.y + 1.6; let m = -1; for (let s = 6; s <= r; s += 6) { const x = q.x + Math.sin(w) * s, z = q.z + Math.cos(w) * s; m = Math.max(m, (D.height(x, z) + (world.blocked(x, z, 0, undefined, 1) ? 9 : 0) - from) / s); }
+  return D.V(q.x + Math.sin(w) * r, Math.max(D.height(q.x + Math.sin(w) * r, q.z + Math.cos(w) * r) + 4, from + r * (m + up)), q.z + Math.cos(w) * r);
+}
 // From your eyes to the same place seen from outside it: black between.
 export const out = function* (D, E, arm) { yield* D.S.fade(1, 0.4); if (E) E.shut = true; arm?.hide(); D.near(false); D.S.wide(true); };
 // Somebody with something in their right hand: carried(F, o, [x, y, z]) keeps it there; off() lets go.
