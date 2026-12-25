@@ -6214,17 +6214,23 @@ if (MAP_ID === 'fourwinds') {
 
 // Nothing grows through what is built (clearance.js; Finn, 2026-12-22: "some trees are growing through buildings and stations"): once it has been
 // over the map no tree's trunk or crown reaches into a building, station, viaduct, bridge, sight or gate, but one a race plate is nailed to;
-// nothing else is gone or moved, and only a handful of trees are.
+// nothing else is gone or moved, and only a handful of trees are. Since 2026-12-25 (Finn: "a light or something being covered by a tree") also the street lights and
+// their wires, lanterns, walls and rails, street furniture, chairlift lines, the rail bike's line, waterfalls, finds, race plates and boulders.
 {
-  const { built, clearThings, grownIn, treeIn } = await import('./src/clearance.js'), { locals } = await import('./src/locals.js');
+  const { built, clearThings, grownIn, treeIn, plateUp } = await import('./src/clearance.js'), { locals } = await import('./src/locals.js');
   const all = () => JSON.stringify([world.STASHES, world.CAPS, world.PLATES, world.SIGHTS, world.ROCKS, world.LOGS, world.BUILDINGS, locals().map(a => [a.x, a.z])]);
   const plated = () => world.PLATES.filter(p => world.TREES.some(t => Math.hypot(t[0] - p.x, t[1] - p.z) < 1.5)).length;
   world.layTowers(); layCozy();
   (await import('./src/treespot.js')).layTree();
-  const had = all(), n = world.TREES.length, nailed = plated(), t0 = performance.now(), gone = clearThings(), ms = performance.now() - t0, left = grownIn();
+  const had = all(), n = world.TREES.length, nailed = plated(), t0 = performance.now(), gone = clearThings(paintLairs), ms = performance.now() - t0, left = grownIn();
   expect(all() === had && plated() === nailed, 'clearing the trees off what is built took or moved something else');
   expect(!left.length, `${left.length} trees grow through something: ${left.slice(0, 5).map(([t, b]) => `a ${b.k} at ${t[0].toFixed(0)}, ${t[1].toFixed(0)}`).join('; ')}`);
-  expect(n - world.TREES.length < Math.max(40, n * 0.006), `${n - world.TREES.length} of ${n} trees taken off what is built`);
+  expect(n - world.TREES.length < Math.max(40, n * 0.01), `${n - world.TREES.length} of ${n} trees taken off what is built`);
+  const by = (x, z, r) => world.TREES.some(t => Math.hypot(t[0] - x, t[1] - z) < r);
+  for (const [k, x, z] of world.PIECES) if (k === 'lamppost') expect(!by(x, z, 0.8), `a tree stands in the street light at ${x}, ${z}`);
+  for (const s of world.STASHES) expect(!by(s.x, s.z, 0.8), `a tree stands in the stash at ${s.x}, ${s.z}`);
+  for (const p of world.PLATES) { const up = plateUp(p); expect(up > 0.5 && up <= 1.5, `a race plate hangs ${up} m up`); }
+  { const R = await import('./src/railbike.js'), D = world.RAILBIKE; if (D) { const line = R.lineOf(D.line); for (const o of world.SIGHTS) if (!o.on) { const { d } = line.near(o.x, o.z), y = height(o.x, o.z); expect(d > 3.4 && (d > 6 || [[1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2]].every(([i, j]) => Math.abs(height(o.x + i, o.z + j) - y) < 0.5)), `${o.name} stands on the rail bike's line, or on the edge of a drop`); } } }
   if (MAP_ID === 'homespoke') { const W = await import('./src/homeWeather.js'); for (let s = 0; s < W.RUN_LONG; s += 2) { const p = W.runAt(s); expect(!world.TREES.some(([x, z]) => Math.hypot(p.x - x, p.z - z) < W.RUN_HALF), `a tree in the sled run, ${s} m down`); } }
   // The rule itself: a big broadleaf 3 m from a wall reaches over it (trees are narrower in some country), one 9 m off does not, and a house in the way of nothing but its trunk is hit too.
   const flat = { k: 'wall', x: 0, z: 0, s: 0, c: 1, hw: 2, hd: 2, y0: height(5, 0) - 1, y1: height(5, 0) + 14 };
