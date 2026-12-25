@@ -68,7 +68,7 @@ export function booth() {
   const h = g.handset = handset(); h.position.set(-0.105, 1.38, -0.27); g.add(h); return g;
 }
 export const handset = () => solid([[C(0.014, 0.014, 0.2, 10), 0x1a1b1d, 0, 0, 0], [C(0.03, 0.026, 0.035, 12).rotateX(PI / 2), 0x1a1b1d, 0, 0.1, 0.014], [C(0.03, 0.026, 0.035, 12).rotateX(PI / 2), 0x1a1b1d, 0, -0.1, 0.014]]);
-export function ring(s) { for (let i = 0; i < 22; i++) { s.tone({ type: 'triangle', freq: 1420, to: 1400, at: i * 0.045, len: 0.05, vol: 0.05 }); s.tone({ type: 'sine', freq: 1130, to: 1120, at: 0.02 + i * 0.045, len: 0.05, vol: 0.045 }); } }
+export function ring(s, v = 1) { for (let i = 0; i < 22; i++) { s.tone({ type: 'triangle', freq: 1420, to: 1400, at: i * 0.045, len: 0.05, vol: 0.05 * v }); s.tone({ type: 'sine', freq: 1130, to: 1120, at: 0.02 + i * 0.045, len: 0.05, vol: 0.045 * v }); } }
 
 // ---- What is carried ----
 // The bag every messenger had: canvas, a strap across. For a rider's back (his own group, before it is fused) or a person's.

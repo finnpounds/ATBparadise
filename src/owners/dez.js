@@ -27,6 +27,7 @@ const NORA = wear({ top: 'flannel-green', bottoms: 'work-pants', shoes: 'boots',
 const FERRANTE = wear({ head: 'mill-cap', top: 'tee-cream', over: 'cardigan', bottoms: 'work-pants', shoes: 'boston-clogs' }, { skin: 1, hair: 'short', hairColor: 'grey', beard: 'moustache', height: 167 });
 const DRIVER = wear({ top: 'rugby', bottoms: 'jeans-rolled', shoes: 'boots' }, { skin: 1, hair: 'shaggy', hairColor: 'brown', height: 177 });
 
+const QUIET = 20, AGAIN = 5;         // seconds: between two phones on a ride; between two rings of one nobody has picked up
 const TOWN = 7.5, NOVEMBER = 8.05;   // the last week of October, and the Tuesday after it
 export const rider = { who: DEZ, bike: BIKES.shop, mark: g => mark(g, marksOf('J')) };
 export const start = D => D.P.gate;
@@ -37,8 +38,8 @@ export function steps(D) {
   // The bike as it is that day. rest: what to do to it as drawn. The bag is on Dez's back, whatever is in it.
   const set = (bike, last, hour, more = {}, rest = null) => { K.set({ bike, who: DEZ, last, month: TOWN, hour, more: carry(rest), ...more }); b.cog = 2; b.ring = 0; };
   const hide = names => g => { for (const n of names) g.userData.slots[n]?.forEach(o => { o.visible = false; }); };
-  // Every phone in town. They ring while Dez goes by, and stop.
-  const phones = () => { const all = [[P.booth.x, P.booth.z, 0], ...P.phones].map(([x, z, f]) => { const g = S.add(T.booth()); g.position.set(x, height(x, z), z); g.rotation.y = f; return { x, z, g, t: 0 }; }); return { all, step(dt) { for (const p of all) { p.t -= dt; if (p.t < 0 && Math.hypot(p.x - b.x, p.z - b.z) < 20) { p.t = 2.4; T.ring(sound); } p.g.handset.rotation.z = p.t > 1.4 ? 0.09 * Math.sin(p.t * 70) : 0; } } }; };
+  // Every phone in town. Each rings once as Dez goes by, softer from across the street, and never two within QUIET seconds (Finn, 2026-12-25: "all the phone booths ring too much").
+  const phones = () => { const all = [[P.booth.x, P.booth.z, 0], ...P.phones].map(([x, z, f]) => { const g = S.add(T.booth()); g.position.set(x, height(x, z), z); g.rotation.y = f; return { x, z, g, t: 0, rung: false }; }); let still = 0; return { all, step(dt) { still -= dt; for (const p of all) { p.t -= dt; const f = Math.hypot(p.x - b.x, p.z - b.z); if (!p.rung && still < 0 && f < 15) { p.rung = true; p.t = 1; still = QUIET; T.ring(sound, clamp(1.1 - f / 25, 0.3, 0.8)); } p.g.handset.rotation.z = p.t > 0 ? 0.09 * Math.sin(p.t * 70) : 0; } } }; };
   // In the black before a job: it rings, Dez picks it up, and there is the next thing.
   function* call(...words) { S.dark = 1; T.ring(sound); yield* S.wait(1.5); sound.click(); yield* S.wait(0.25); for (const w of words) yield* S.line(w); sound.clank(); yield* S.wait(0.3); }
   const face = (F, G) => { F.want.face = D.toward(F.want.x, F.want.z, G.want.x, G.want.z); F.see(G.g.position.clone().setY(G.want.y + 1.4)); };
@@ -52,7 +53,7 @@ export function steps(D) {
     const roll = S.add(solid([[C(0.045, 0.045, 0.03, 12), 0xc98f4a, 0, 0, 0]])); dez.want.hands = [null, [-0.07, 1.36, 0.2]]; dez.tick = () => { dez.hand(1, roll.position); roll.position.y += 0.04; roll.rotation.x = 1.2; };
     S.dark = 1; S.wide(true); S.par(S.fade(0, 1.4)); S.title('October 1983'); const y = height(p.x, p.z); dez.want.look = [p.x - 6, y + 1.5, p.z + 12];
     yield* S.shot([V(p.x - 8.5, y + 1.5, p.z + 9.5), V(p.x - 0.5, y + 1.3, p.z + 0.5), 40], [V(p.x - 4.6, y + 1.35, p.z + 6.6), V(p.x - 0.2, y + 1.2, p.z + 0.6), 40], 5); S.title('');
-    let on = true; S.par((function* () { while (on) { T.ring(sound); for (let t = 0; t < 2.6 && on;) { t += yield; g.handset.rotation.z = t < 1 ? 0.09 * Math.sin(t * 70) : 0; } } })());
+    let on = true; S.par((function* () { while (on) { T.ring(sound); for (let t = 0; t < AGAIN && on;) { t += yield; g.handset.rotation.z = t < 1 ? 0.09 * Math.sin(t * 70) : 0; } } })());
     yield* S.wait(0.9); dez.see(V(p.x, y + 1.4, p.z)); dez.want.face = D.toward(dez.want.x, dez.want.z, p.x, p.z); yield* S.wait(1); yield* S.fade(1, 0.35); S.wide(false); dez.leave(); roll.visible = false;
     const q = off(p, 0.36), E = D.eyes({ x: q.x, z: q.z, face: PI, h: 1.56, pitch: -0.2, turn: [0.7, 0.4], fov: 60 }), arm = hand(SLEEVE); eyes(E); yield* S.fade(0, 0.4); yield* S.press('Pick up'); on = false;
     const h = g.handset, w = S.add(T.handset()), from = h.getWorldPosition(V(0, 0, 0)), ear = () => E.p(0.2, -0.08, 0.25); h.visible = false; w.position.copy(from); sound.click(); let up = 0, talk = true;
@@ -261,7 +262,7 @@ export function steps(D) {
     F.see(D.bare.position.clone().setY(y + 0.7)); yield* K.turn(E, V(at.x, y + 0.75, at.z), 0.9); yield* S.wait(0.6); yield* S.line('My sister on Fells Island’s having a yard sale.', 2.7); yield* S.wait(1.2); yield* S.fade(1, 0.7);
     // Off up the avenue on foot. Somewhere along it a phone rings.
     E.shut = true; arm.hide(); yield; D.near(false); E.see = () => {}; D.clock(16.55); const box = town.all.find(q => q.x === 150), dez = D.folk(DEZ, 135.5, -6.4, PI / 2), bag = T.bag(); dez.g.add(bag); bag.position.set(0, 1.15, -0.2); S.wide(true); S.par(dez.walk(148.4, -6.9, 1.5));
-    S.par(S.shot([V(143, y + 1.5, 2.2), V(142.4, y + 1.2, -8), 50], [V(146.5, y + 1.5, 0.4), V(148.2, y + 1.25, -9), 44], 8.5)); S.par(S.fade(0, 1.2)); yield* S.wait(4.6); let ringing = true; S.par((function* () { while (ringing) { T.ring(sound); yield* S.wait(2.5); } })()); yield* S.wait(4); dez.see(V(box.x, y + 1.4, box.z)); yield* S.wait(0.7); yield* dez.walk(149.7, -9.3, 1.3);
+    S.par(S.shot([V(143, y + 1.5, 2.2), V(142.4, y + 1.2, -8), 50], [V(146.5, y + 1.5, 0.4), V(148.2, y + 1.25, -9), 44], 8.5)); S.par(S.fade(0, 1.2)); yield* S.wait(4.6); let ringing = true; S.par((function* () { while (ringing) { T.ring(sound); yield* S.wait(AGAIN); } })()); yield* S.wait(4); dez.see(V(box.x, y + 1.4, box.z)); yield* S.wait(0.7); yield* dez.walk(149.7, -9.3, 1.3);
     ringing = false; dez.want.face = PI; const h = S.add(T.handset()); box.g.handset.visible = false; dez.want.hands = [[-0.13, 1.5, 0.08], null]; dez.tick = () => { dez.hand(0, h.position); }; sound.click();
     S.look(V(152.4, y + 1.55, -7), V(149.9, y + 1.3, -9.7), 42); yield* S.wait(0.9); yield* S.line('Where are you?', 1.7); yield* S.wait(0.9); yield* S.line('Walking.', 1.7); yield* S.wait(1.6); yield* S.fade(1, 1.8);
   }
