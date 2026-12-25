@@ -2,7 +2,7 @@
 // you find it, undo what the tree has not kept, rub the black off it and build it up as you like. Then somebody stops to look at it.
 // You never speak: what you say is what you pick. Everything in it is Claude's (docs/owners.md).
 import * as THREE from 'three';
-import { normalise, STOCK } from '../catalogue.js';
+import { normalise, options, frontOf, PARTS, STOCK } from '../catalogue.js';
 import { START, START_LOOK, SKIN } from '../apparel.js';
 import { buildBike, fuse } from '../bikeMesh.js';
 import { fine } from '../partMesh.js';
@@ -11,7 +11,7 @@ import { riderKey } from '../saves.js';
 import { note, noted } from '../second/save.js';
 import { createArm, sandwich, solid, sign, B, C } from '../second/props.js';
 import { BIKES, NEW } from './bike.js';
-import { mark, blacked, oneBrake, ORDER, SAID } from './marks.js';
+import { mark, blacked, oneBrake, ORDER, TOLD } from './marks.js';
 import { orchard } from './orchard.js';
 import { nest, robin } from './robinMesh.js';
 import { JO, STRANGER } from './jo.js';
@@ -25,7 +25,16 @@ const yours = (() => {
 const GREEN = { ...NEW, paint: 'factory' }, ALL = [...ORDER], OCTOBER = 9.6;
 // As it goes on the stand: what Arlo left on it, a front wheel to match, and the green.
 const FOUND = normalise({ ...BIKES.arlo, paint: 'factory' });
-const built = () => normalise({ ...(noted('built') ?? FOUND), frame: GREEN.frame, paint: 'factory' });
+const built = () => geared(normalise({ ...(noted('built') ?? FOUND), frame: GREEN.frame, paint: 'factory' }));
+// It was found with one gear and nothing to shift with. A derailleur put on it and no shifter would hang there with no cable or housing, so it gets one that goes with it: the maker's
+// own if the bars take it, or else one that shifts by friction, which pulls any of them.
+const geared = b => {
+  const part = (of, id = b[of]) => PARTS[of].find(q => q.id === id), rd = part('rearMech');
+  if (b.shifters !== 'none' || rd.id === 'none' || rd.kind === 'tensioner') return b;
+  const n = part('cassette').cogs.length, good = p => (p.pull && p.pull === rd.pull && p.speeds === n ? 5 : p.friction && !p.speeds ? 3 : p.pull && p.pull === rd.pull ? 2 : 0);
+  const [s] = options('shifters', b).filter(p => p.id !== 'none').sort((p, q) => good(q) - good(p));
+  return s ? normalise({ ...b, shifters: s.id, frontShifter: b.frontMech === 'none' ? 'none' : frontOf(s.id) }) : b;
+};
 export const rider = { who: yours.who, bike: yours.bike, mark: null };
 export const start = D => D.P.tree;
 
@@ -35,6 +44,11 @@ export function steps(D) {
   const day = (hour, sky = 'fair', wind = 4) => { D.host.month(OCTOBER); clock(hour); D.sky(sky, { wind }); };
   const mine = () => noted('mine') ? [noted('mine').map(pts => ({ side: 'under', w: 1.5, color: 0xc9c3b2, pts }))] : [];
   const yoursNow = (who = yours.who, own = false) => D.dress(built(), { who, mark: g => mark(g, own ? [...ALL, ...mine()] : ALL) });
+  // Who and when, in the corner of the picture. Call what it gives back to take it away.
+  const corner = (who, what = '') => {
+    const card = document.createElement('div'); card.style.cssText = 'position:absolute;left:6vw;top:13vh;max-width:min(30em,46vw);text-align:left;opacity:0;transition:opacity .4s;text-shadow:0 1px 4px #000c,0 0 18px #0009'; S.root.append(card); S.later(() => card.remove());
+    card.innerHTML = `<div style="font-size:clamp(22px,4.6vh,48px);font-weight:700">${who}</div><div style="font-size:clamp(15px,2.5vh,26px);line-height:1.35">${what}</div>`; card.offsetWidth; card.style.opacity = 1; return () => { card.style.opacity = 0; };
+  };
   // The bike with nobody on it: where its middle stands, which way it points, how far over (+ to its left).
   const lean = (p, heading, roll, up = 0) => { D.show('stand'); b.x = p.x; b.z = p.z; b.heading = heading; b.vx = b.vz = 0; b.y = height(p.x, p.z); D.pose(false, 0.02); const g = D.bare; g.rotation.order = 'YXZ'; g.position.set(p.x, height(p.x, p.z) + up, p.z); g.rotation.set(0, heading, roll); g.updateMatrixWorld(true); return g; };
   // Stood on its saddle and bars.
@@ -133,6 +147,13 @@ clean = max(clean, uAll); clean = mix(smoothstep(-0.006, 0.006, uShell - vB.x + 
     g.rotation.order = 'YXZ'; const pose = (roll = 0) => { const c = V(0, U.L.bb[1], 0).applyEuler(new THREE.Euler(0, p.face, roll, 'YXZ')); g.rotation.set(0, p.face, roll); g.position.set(p.x - c.x, y + U.L.bb[1] - c.y, p.z - c.z); g.updateMatrixWorld(true); un.uInv.value.copy(g.matrixWorld).invert(); }; S.add(g); pose(); b.x = p.x; b.z = p.z; D.near(true);
     const eye = V(p.x - 0.05, y + 0.66, p.z - 1.62), to = V(p.x - 0.05, y + 0.55, p.z), wide = [eye.clone().add(V(0.5, 0.35, -0.9)), to, 46]; S.dark = 1; S.look(...wide); yield* S.fade(0, 1); yield* S.wait(0.8); yield* S.press('Take a rag'); yield* S.shot(wide, [eye, to, 46], 1.6);
     // The rag goes where the stick or the finger does, over the paint.
+    // What a mark tells (TOLD in marks.js): lit, with who it was and what they did beside it, and what was said.
+    let telling = false;
+    const tell = function* (id) {
+      while (telling) yield; telling = true; const [who, what, said] = TOLD[id], lit = strips[id].map(o => [o.material, o.material.color.getHex()]); lit.forEach(([m]) => m.color.set(0xffc24a));
+      const card = corner(who, what); if (id === 'foot') sound.song('robin', 0.1, 6);
+      if (said) S.say(said, 3); yield* S.wait(3.4); card(); lit.forEach(([m, c]) => m.color.setHex(c)); yield* S.wait(0.4); telling = false;
+    };
     const rag = S.add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.066, 2), new THREE.MeshLambertMaterial({ color: 0xd8d2c0, flatShading: true }))), rp = rag.geometry.attributes.position; for (let i = 0; i < rp.count; i++) { const k = 0.8 + 0.35 * Math.abs(Math.sin(rp.getX(i) * 190 + rp.getY(i) * 150 + rp.getZ(i) * 170)); rp.setXYZ(i, rp.getX(i) * k * 1.15, rp.getY(i) * k * 0.9, rp.getZ(i) * k * 0.3); } rag.geometry.computeVertexNormals();
     const arm = hand(), soot = new THREE.Color(0x3a3733), linen = new THREE.Color(0xd8d2c0), r = { z: 0.05, y: U.L.cluster[1] + 0.05, vz: 0, vy: 0 }; let done = 0, rubbed = 0, hiss = 0; const seen = new Set();
     const brush = (z, yy) => {
@@ -149,19 +170,20 @@ clean = max(clean, uAll); clean = mix(smoothstep(-0.006, 0.006, uShell - vB.x + 
       const go = Math.hypot(dz, dy), z0 = r.z, y0 = r.y; r.z = clamp(r.z + dz, -0.62, 0.62); r.y = clamp(r.y + dy, 0.2, 1.02); for (let n = Math.ceil(go / 0.012), i = 1; i <= n; i++) brush(lerp(z0, r.z, i / n), lerp(y0, r.y, i / n));
       rubbed += go; if ((hiss -= go) < 0 && go > 0) { hiss = 0.09; sound.tone({ type: 'sawtooth', freq: 900 + 500 * rand(), to: 700, len: 0.09, vol: 0.012, noise: 1 }); }
       show(); done = todo.reduce((q, i) => q + (cells[i] > 0.6), 0) / todo.length; S.fill(done / 0.9);
-      for (const q of spots) if (!seen.has(q.id) && cells[Math.floor(q.p.y / CELL) * MANY + Math.floor((q.p.z - Z0) / CELL)] > 0.6) { seen.add(q.id); if (SAID[q.id]) S.say(SAID[q.id], 3.2); }
+      for (const q of spots) if (!seen.has(q.id) && cells[Math.floor(q.p.y / CELL) * MANY + Math.floor((q.p.z - Z0) / CELL)] > 0.6) { seen.add(q.id); S.par(tell(q.id)); }
     }
     S.hint(); yield* move(1.2, k => { un.uAll.value = k; arm.grip(rag.position.clone(), rag.position.clone().add(V(-0.26, -0.36, -0.42)), V(1, -0.15, 0), 0.03, 0.5); }); arm.hide(); rag.visible = false; S.wide(true);
-    yield* S.shot([eye, to, 46], [eye.clone().add(V(0.35, 0.1, -0.35)), to, 46], 3.2); for (const q of spots) if (!seen.has(q.id) && SAID[q.id]) yield* S.line(SAID[q.id], 2.4);
+    yield* S.shot([eye, to, 46], [eye.clone().add(V(0.35, 0.1, -0.35)), to, 46], 3.2); for (const q of spots) if (!seen.has(q.id)) yield* tell(q.id); while (telling) yield;
     // Over, to where nobody looks.
     S.wide(false); yield* S.press('Turn it over'); const from = [eye.clone().add(V(0.35, 0.1, -0.35)), to, 46], bbz = U.L.bb[2];
     const shell = () => g.localToWorld(V(0, U.L.bb[1] - 0.02, bbz)); yield* move(1.5, k => { pose(1.75 * k); const c = shell(); S.look(from[0].clone().lerp(V(c.x, c.y + 0.1, c.z - 0.46), k), from[1].clone().lerp(c, k), lerp(46, 40, k)); });
-    const c = shell(); rag.visible = true; rag.scale.setScalar(0.62); const letters = under.map(id => ({ id, x: middle2(strips[id], g).x })).sort((q, w) => q.x - w.x), heard = new Set();
+    const c = shell(); rag.visible = true; rag.scale.setScalar(0.62); const letters = under.map(id => ({ id, x: middle2(strips[id], g).x })).sort((q, w) => q.x - w.x);
     const wipe = k => { const at = lerp(-0.045, 0.045, k), q = g.localToWorld(V(at + 0.022, U.L.bb[1] - 0.034, bbz + 0.012 * Math.sin(k * 40))); un.uShell.value = at; rag.position.copy(q); arm.grip(q.clone(), q.clone().add(V(-0.24, -0.26, -0.3)), V(1, -0.2, 0), 0.02, 0.6); }; wipe(0);
     yield* S.hold('Rub the last of it', 3.4, k => { wipe(k); if ((hiss -= 0.02) < 0) { hiss = 0.12; sound.tone({ type: 'sawtooth', freq: 1200, to: 800, len: 0.08, vol: 0.01, noise: 1 }); } });
     un.uShell.value = 0.2; yield* move(0.5, k => { const q = rag.position; q.y -= 0.02 * k; arm.grip(q.clone(), q.clone().add(V(-0.24, -0.26, -0.3)), V(1, -0.2, 0), 0.02, 0.6); }); arm.hide(); rag.visible = false;
-    const a = [V(c.x, c.y + 0.1, c.z - 0.46), c, 40], z = [V(c.x, c.y + 0.03, c.z - 0.17), c, 40]; S.par((function* () { for (let t = 0; ;) { const k = smooth(t / 5); S.look(a[0].clone().lerp(z[0], k), c, 40); D.camera.rotateZ(PI / 2 * smooth(t / 2.2)); t += yield; } })());   // your head goes over, and they are letters yield* S.wait(1); for (const id of ORDER) if (letters.some(q => q.id === id) && !heard.has(id)) { heard.add(id); if (SAID[id]) { yield* S.line(SAID[id], 2.2); yield* S.wait(0.4); } }
-    if (under.includes('foot')) sound.song('robin', 0.1, 6); yield* S.wait(3.2); yield* S.fade(1, 1); quiet();
+    const a = [V(c.x, c.y + 0.1, c.z - 0.46), c, 40], z = [V(c.x, c.y + 0.03, c.z - 0.17), c, 40]; S.par((function* () { for (let t = 0; ;) { const k = smooth(t / 5); S.look(a[0].clone().lerp(z[0], k), c, 40); D.camera.rotateZ(PI / 2 * smooth(t / 2.2)); t += yield; } })());   // your head goes over, and they are letters
+    yield* S.wait(1.6); for (const id of ORDER) if (letters.some(q => q.id === id)) yield* tell(id);   // one at a time, each lit while it tells
+    yield* S.wait(1.2); yield* S.fade(1, 1); quiet();
   }
   const middle2 = (list, g) => { const c = V(0, 0, 0); list.forEach(s => c.add(g.worldToLocal(s.getWorldPosition(V(0, 0, 0))))); return c.divideScalar(list.length || 1); };
 
@@ -212,13 +234,15 @@ clean = max(clean, uAll); clean = mix(smoothstep(-0.006, 0.006, uShell - vB.x + 
       for (; rest.length;) { const [words, right, then] = rest.splice(0, 3); yield* pick(words, right); her.want.hands = null; her.see(E.at); yield* S.wait(0.5); for (const l of then) { yield* S.line(l); yield* S.wait(0.25); } }
       yield* S.wait(0.4);
     }
+    // How you know: the marks told you (stand). Any of the three will do.
+    her.want.hands = null; her.see(E.at); yield* S.line('How do you know all that?', 2.4); yield* pick(['It’s all on the bike', 'I cleaned it, and I looked', 'It told me'], null); yield* S.wait(0.5); her.see(c); yield* S.line('Nobody ever looks under there.', 2.4); yield* S.wait(0.6);
     // The first one.
     her.see(c); point(c); yield* S.wait(1.4); yield* S.line('You haven’t said who J is.', 2.4); yield* pick(['You are', 'You are', 'You are'], null); her.want.hands = null; her.see(E.at); yield* S.wait(2.6);
     yield* S.line('Forty-seven years.', 2.2); yield* S.wait(1); yield* S.line('I wondered, you know. Not every day.', 2.8); yield* S.wait(0.8); her.see(part[0]); yield* S.line('That’s a fine green.', 2); yield* S.wait(1.6); her.see(E.at);
     yield* S.line('Could I borrow it? There’s somewhere I have to be.', 3); yield* S.press('Of course'); yield* S.wait(0.4); yield* S.line('It’ll rain, I think.', 1.9);
     yield* S.fade(1, 0.6); her.leave(); E.shut = true; D.near(false); S.wide(true); yoursNow(STRANGER); const w = off(p, 0); D.place(p.x + 2, -60, -PI / 2); D.show('ride'); Object.assign(b, { vx: -3.2, vz: 0 }); void w;
-    S.look(V(p.x + 5, height(p.x, -60) + 1.5, -63.5), V(b.x, b.y + 0.9, b.z), 44); S.par(S.fade(0, 0.6)); for (let t = 0; t < 5.5;) { const dt = yield; t += dt; D.ride(dt, { change: i => { Object.assign(i, { pedal: 0.55, steer: 0, front: 0, rear: 0, hop: 0, stand: 0, lean: 0, back: 0, shift: 0, shiftFront: 0 }); b.heading = -PI / 2; } }); S.look(V(p.x + 5, height(p.x, -60) + 1.5, -63.5), V(b.x, b.y + 0.9, b.z), 44); }
-    yield* S.fade(1, 1); D.hush(); quiet();
+    S.look(V(p.x + 5, height(p.x, -60) + 1.5, -63.5), V(b.x, b.y + 0.9, b.z), 44); const old = corner('Jo, 68', 'October 2026'); S.par(S.fade(0, 0.6)); for (let t = 0; t < 5.5;) { const dt = yield; t += dt; D.ride(dt, { change: i => { Object.assign(i, { pedal: 0.55, steer: 0, front: 0, rear: 0, hop: 0, stand: 0, lean: 0, back: 0, shift: 0, shiftFront: 0 }); b.heading = -PI / 2; } }); S.look(V(p.x + 5, height(p.x, -60) + 1.5, -63.5), V(b.x, b.y + 0.9, b.z), 44); }
+    old(); yield* S.fade(1, 1); D.hush(); quiet();
   }
 
   // ---- Notch Bridge, the dark end of it. The words are chapter one's, and this time you have the others (jo.js, rain). ----
@@ -233,8 +257,8 @@ clean = max(clean, uAll); clean = mix(smoothstep(-0.006, 0.006, uShell - vB.x + 
     const rimOf = e => { hood.position.copy(e.p(0, 0.02, 0.3)); hood.quaternion.copy(D.camera.quaternion); }, rim = up => { hood.position.copy(E.p(0, 0.02 + 0.5 * (1 - up), 0.3)); hood.quaternion.copy(D.camera.quaternion); }; yield* move(1.6, k => { E.yaw = y0 + D.wrap(f - y0) * k; E.pitch = lerp(E.pitch, -0.04, k); E.at.y = lerp(h0, my.y + 1.17, k); E.see(); rim(k); });
     const F = D.eyes({ x: my.x, z: my.z, face: f, h: 1.17, pitch: -0.02, turn: [0.9, 0.35], fov: 54 }); eyes(F, 0.5); S.par((function* () { while (!F.shut) { yield; if (!F.shut) rimOf(F); } })()); yield* S.wait(2.4);
     // In out of it, on a new green bike.
-    const inn = off(p, -15, -1.5), kid = D.cyclist(JO, BIKES.jo); { const end = off(p, 0.6, -1.7); kid.go([[inn.x, inn.z], [end.x, end.z]], { v: 4.2 }); kid.v = 4; } yield* S.until(() => kid.stopped, 9); yield* S.wait(0.5); yield* S.fade(1, 0.35); D.host.month(5.3);   // it is June out there now, and nobody says so
-    kid.g.visible = false; const new1 = S.add(fine(true, () => buildBike(BIKES.jo, { rider: false }))); mark(new1, ['rail']); fuse(new1); new1.position.copy(hers); new1.rotation.order = 'YXZ'; new1.rotation.set(0, p.face, -0.12); const girl = D.folk(JO, stop.x, stop.z, D.toward(stop.x, stop.z, my.x, my.z), { rest: 2 }); girl.see(F.at); yield* S.fade(0, 0.5); yield* S.wait(1.4);
+    const inn = off(p, -15, -1.5), kid = D.cyclist(JO, BIKES.jo); { const end = off(p, 0.6, -1.7); kid.go([[inn.x, inn.z], [end.x, end.z]], { v: 4.2 }); kid.v = 4; } yield* S.until(() => kid.stopped, 9); yield* S.wait(0.5); yield* S.fade(1, 0.35); D.host.month(5.3); const young = corner('Jo, 16', 'June 1974');   // it is June out there now, and the kid is who she was (Finn: "no, make it clearer")
+    kid.g.visible = false; const new1 = S.add(fine(true, () => buildBike(BIKES.jo, { rider: false }))); mark(new1, ['rail']); fuse(new1); new1.position.copy(hers); new1.rotation.order = 'YXZ'; new1.rotation.set(0, p.face, -0.12); const girl = D.folk(JO, stop.x, stop.z, D.toward(stop.x, stop.z, my.x, my.z), { rest: 2 }); girl.see(F.at); yield* S.fade(0, 0.5); yield* S.wait(3); young(); yield* S.wait(0.5);
     yield* S.press('“Plenty of dry in here.”'); yield* S.line('Plenty of dry in here.', 2); yield* S.wait(0.6); yield* S.line('I’m not stopping. I’m only waiting.', 2.3); yield* S.press('“That’s what I said.”'); yield* S.line('That’s what I said.', 1.8); yield* S.wait(2.4);
     girl.want.hands = [[0.12, 1.05, 0.34], null]; const half = S.add(new THREE.Group()), bread = sandwich().halves[0]; half.add(bread); bread.position.set(0, 0, 0); new THREE.Box3().setFromObject(bread).getCenter(bread.position).multiplyScalar(-1); const from = V(0, 0, 0); let given = false; S.par((function* () { while (!given) { girl.hand(0, from); from.y += 0.03; half.position.copy(from); half.rotation.y = girl.want.face; yield; } })()); yield* girl.walk(kidAt.x, kidAt.z, 1.35); yield* S.wait(0.5);
     yield* S.press('Take it'); given = true; yield* move(0.6, k => { arm.grip(F.p(0.3, -0.6, 0.3).lerp(from.clone().addScaledVector(F.r, 0.05), k), F.p(0.42, -0.5, 0.05), F.r.clone().multiplyScalar(-1).addScaledVector(F.f, 0.5), 0.012, 0.7); }); girl.want.hands = null; girl.want.rest = 0; let eat = 0; const keep = S.par((function* () { for (let t = 0; !eat;) { t += yield; half.position.lerpVectors(from, F.p(0.06, -0.15, 0.44), smooth(t / 0.7)); half.rotation.y = F.yaw + 0.5; arm.grip(half.position.clone().addScaledVector(F.r, 0.05), F.p(0.42, -0.5, 0.05), F.r.clone().multiplyScalar(-1).addScaledVector(F.f, 0.5), 0.012, 0.7); } })()); yield* S.wait(1);
@@ -243,9 +267,12 @@ clean = max(clean, uAll); clean = mix(smoothstep(-0.006, 0.006, uShell - vB.x + 
     rim2(); function rim2() { S.par((function* () { for (;;) { yield; hood.position.copy(G.p(0, 0.02, 0.3)); hood.quaternion.copy(D.camera.quaternion); } })()); }
     yield* turnTo(ty, -0.2, 0.9); yield* S.press('“That’s a fine green.”'); yield* S.line('That’s a fine green.', 1.8); yield* S.line('It’s got a scratch already.', 2); yield* S.press('“Good.”'); yield* S.line('Good. Now you can stop waiting for it.', 2.6); yield* S.wait(1);
     const back = D.toward(my.x, my.z, kidAt.x, kidAt.z); girl.see(sp.clone().add(V(0, 0.7, 0))); yield* turnTo(back, 0.06, 0.8); yield* S.wait(0.9); yield* S.line('What happened to yours?', 2); yield* turnTo(D.toward(my.x, my.z, sp.x, sp.z), -0.2, 1.2); yield* S.wait(2.4); girl.see(G.at); yield* turnTo(back, 0.06, 0.9);
-    yield* S.press('“How long have you got?”'); yield* S.line('How long have you got?', 2.2); yield* S.wait(1); D.sky('broken', { wind: 5, ease: true }); yield* S.wait(2.4); yield* S.line('It’s letting up.', 1.6); yield* S.line('It does that. Go on. You’ll want the light for the hill.', 3.2); yield* S.wait(0.4);
+    yield* S.press('“How long have you got?”'); yield* S.line('How long have you got?', 2.2); yield* S.wait(1); D.sky('broken', { wind: 5, ease: true }); yield* S.wait(2.4); yield* S.line('It’s letting up.', 1.6); yield* S.line('I’m Jo, by the way.', 1.9); yield* S.press('“So am I.”'); yield* S.line('So am I.', 2); yield* S.wait(1.4); yield* S.line('It does that. Go on. You’ll want the light for the hill.', 3.2); yield* S.wait(0.4);
     // On she goes, by the far end. She has it all to come.
-    yield* S.fade(1, 0.5); girl.leave(); new1.visible = false; kid.g.visible = true; const out = off(p, 16, -1), a = off(p, 1.2, -2); kid.go([[a.x, a.z], [out.x, out.z]], { v: 3.6 }); G.yaw = back; G.see(); S.par(S.fade(0, 0.6)); S.par((function* () { for (;;) { const dt = yield, q = D.toward(my.x, my.z, kid.x, kid.z); G.yaw += D.wrap(q - G.yaw) * (1 - Math.exp(-dt * 4)); G.pitch += (-0.06 - G.pitch) * (1 - Math.exp(-dt * 3)); G.see(); } })()); yield* S.until(() => kid.s > kid.len * 0.86, 9); yield* S.wait(0.8); yield* S.fade(1, 1.4); quiet();
+    yield* S.fade(1, 0.5); girl.leave(); new1.visible = false; kid.g.visible = true; const out = off(p, 16, -1), a = off(p, 1.2, -2); kid.go([[a.x, a.z], [out.x, out.z]], { v: 3.6 }); G.yaw = back; G.see(); S.par(S.fade(0, 0.6)); S.par((function* () { for (;;) { const dt = yield, q = D.toward(my.x, my.z, kid.x, kid.z); if (G.shut) return; G.yaw += D.wrap(q - G.yaw) * (1 - Math.exp(-dt * 4)); G.pitch += (-0.06 - G.pitch) * (1 - Math.exp(-dt * 3)); G.see(); } })()); yield* S.until(() => kid.s > kid.len * 0.86, 9); yield* S.wait(0.8); yield* S.fade(1, 0.9);
+    // And there she is, hood down, by the same bike, and it is October again.
+    G.shut = true; hood.visible = kid.g.visible = sheet.visible = crate.visible = false; D.host.month(OCTOBER); D.show('stand'); const o = off(p, 5.5, 1.1), eye = off(p, 8.9, -0.9), self = D.folk(STRANGER, o.x, o.z, D.toward(o.x, o.z, out.x, out.z), { rest: 0 }); self.see(V(out.x, out.y + 1.4, out.z));
+    S.look(V(eye.x, o.y + 1.35, eye.z), V(o.x, o.y + 1.0, o.z), 46); yield* S.fade(0, 0.9); yield* S.wait(1.4); yield* S.line('Go on, Jo.', 2.2); yield* S.wait(1.6); yield* S.fade(1, 1.4); self.leave(); quiet();
   }
 
   // ---- She brings it back. The last mark is yours. ----

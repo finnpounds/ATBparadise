@@ -166,7 +166,7 @@ export function steps(D) {
     yield* S.press('Look at the other bike'); const f0 = E.yaw, f1 = D.toward(E.at.x, E.at.z, sp.x, sp.z); for (let t = 0; t < 0.9;) { t += yield; E.yaw = lerp(f0, f1, smooth(t / 0.9)); }
     yield* S.line('What happened to yours?', 2); yield* S.wait(1.8); for (let t = 0; t < 0.8;) { t += yield; E.yaw = lerp(f1, f0, smooth(t / 0.8)); } yield* S.line('How long have you got?', 2.2); yield* S.wait(0.8);
     // And it stops, the way it does in June.
-    D.sky('broken', { wind: 5, ease: true }); yield* S.wait(2.6); yield* S.line('It’s letting up.', 1.6); yield* S.line('It does that. Go on. You’ll want the light for the hill.', 3.2); yield* S.wait(0.6);
+    D.sky('broken', { wind: 5, ease: true }); yield* S.wait(2.6); yield* S.line('It’s letting up.', 1.6); yield* S.line('I’m Jo, by the way.', 1.9); yield* S.line('So am I.', 2); yield* S.wait(1); yield* S.line('It does that. Go on. You’ll want the light for the hill.', 3.2); yield* S.wait(0.6);
     yield* S.press('Go'); yield* S.fade(1, 1); quiet();
   }
 
