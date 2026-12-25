@@ -3,7 +3,7 @@
 How sounds are made, how loud, Finn's verdicts.
 
 - One audio context, kept awake (Finn, 2026-12-24: "When I play on my MacBook, the music and sound effects keep stopping"; `src/soundwake.js`). Safari keeps an audio context silent until a key, a click or a touch has reached it, and a controller's buttons are none of these.
-  Each small scene of Second Best Day Ever made a context of its own (and never closed it), so a scene begun on the DualSense was silent until a key happened to be pressed: Safari's log on Finn's Mac has 24 contexts in one afternoon, 11 of them never allowed to play at all, and one held back for 15 minutes.
+  Each small scene of Second Best Day Ever made a context of its own (and never closed it), so a scene begun on the DualSense was silent until a key happened to be pressed: Safari's log on Finn's Mac has 23 contexts in one afternoon, 11 of them never allowed to play at all, and one held back for 15 minutes.
   Now every `createSound` and the camera's shutter share one, so one key press lasts until the page is loaded again. The story loads the page again between some parts, and there Safari wants a key again: with a controller connected and no sound after about 3 s, a line at the top asks for one and goes when it plays
   (Safari's Settings for This Website, Auto-Play, Allow All Auto-Play should make even that needless; not tried). Stopped from outside (sleep, another app), it is started again within a second. While it is held back no sound is made, or they would all go off at once when it starts.
   A set's sound is taken down with `end()`; the world's is hushed while a scene in his room is on. Never write `new AudioContext` anywhere else (check.mjs looks). Tested in Chromium made to follow Safari's rule, not in Safari itself.
