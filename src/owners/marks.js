@@ -24,8 +24,18 @@ const MARKS = {
   foot: [[-4, 1.5, -6.4, 6.5], [-4, 1.5, -4, 8], [-4, 1.5, -1.6, 6.5], [-4, 1.5, -4, -3.8]].map(([x, z, u, v]) => ({ side: 'under', w: 1, color: METAL, pts: [[x, z], [u, v]] })),
 };
 export const ORDER = ['rail', 'J', 'D', 'drip', 'L', 'T', 'A', 'foot'];
-// What comes to mind when a mark is rubbed clean in chapter seven: the words that were said when it was made, or about then.
-export const SAID = { rail: 'It’s got a scratch already.', J: 'Worth it.', D: 'D. Pleased to meet you.', L: 'Len? It’s nearly midnight.', drip: 'There. That’s the last of the yellow.', T: 'Nobody’s ever going to see that.', A: 'It’s supposed to be pretty.' };
+// What each mark tells you when it is rubbed clean in chapter seven: who and when, what they did with it, and the words that were said when it was made, or about then (or null).
+// It is how you come to know what you tell the one who asks (ASKS in you.js), so whatever is asked there has to be told here. Change the words as you like.
+export const TOLD = {
+  rail: ['June 1974', 'It slid down the rail of a covered bridge, on its first day.', 'It’s got a scratch already.'],
+  drip: ['1991', 'Len was painting the house. He was going to ride it soon.', 'There. That’s the last of the yellow.'],
+  J: ['J, 1974', 'Jo. They went off the end of a dock together. There’s sand in it still.', 'Worth it.'],
+  D: ['D, 1983', 'Dez. A birthday cake went right across town on it.', 'D. Pleased to meet you.'],
+  L: ['L, 1996', 'Len. Eleven years on a hook, and then once round the block.', 'Len? It’s nearly midnight.'],
+  T: ['T, 1999', 'Tess. She gave it knobby tires and took it in the woods.', 'Nobody’s ever going to see that.'],
+  A: ['A, 2007', 'Arlo. Eighty dollars, no questions, and a can of black.', 'It’s supposed to be pretty.'],
+  foot: ['2015', 'Not a letter. A robin was born here.', null],
+};
 export const marksOf = last => ORDER.slice(0, ORDER.indexOf(last) + 1);
 
 // Arlo kept one brake, the front.

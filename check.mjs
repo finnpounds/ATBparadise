@@ -7941,6 +7941,9 @@ if (MAP_ID === 'homespoke') {   // the cat's rounds: every stop got to, by a way
   const s = save(), at = [];
   S.reset(); S.tick(s, 0.5); S.begin(s, 'log'); S.hit('log'); S.tick(s, 0.5);
   expect(S.learning(s)?.step === 'go', 'a lesson went by before it was given');
+  S.letGo(s); expect(S.learning(s)?.id === 'log', 'a lesson just taken is let go');
+  const trailing = { skills: { ...S.tree(save()), on: { id: 'keep', step: 'go', got: 0, from: ['fattire', 0, 0] } } };
+  S.letGo(trailing); expect(!S.learning(trailing), 'a lesson that came along from another island is still on');
   S.watch(s); S.handOver(s); S.hit('log'); at.push(...S.tick(s, 0.5)); S.hit('log'); at.push(...S.tick(s, 0.5));
   expect(at.map(e => e.kind).join() === 'step,learnt' && s.caps === S.PAY && S.looks(s, S.SKILL.log) === 2 && !S.learning(s), `a lesson went ${at.map(e => e.kind)} for ${s.caps} caps`);
   S.begin(s, 'log'); S.watch(s); S.handOver(s); S.hit('log', 2); S.tick(s, 0.5);
