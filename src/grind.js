@@ -19,7 +19,7 @@ const SIT = 0.2;                                // m the tyres hang below the to
 const ALONG = 0.8;                              // how nearly its way you have to be going (a cosine: 37 degrees)
 const SLOW = 1.1;                               // m/s: slower than this it stops, and a foot goes down beside it
 // How it drags, m/s² for each g: steel hardly at all, stone a good deal. All guesses.
-export const DRAG = { rail: 0.03, handrail: 0.04, log: 0.06, ledge: 0.06, wall: 0.11 };
+export const DRAG = { rail: 0.03, handrail: 0.04, log: 0.06, ledge: 0.06, wall: 0.11, railway: 0.003 };
 const ACROSS = 1.2, WHIPPED = 0.55;             // rad: how far across the bike goes in a chainring slide, and how whipped it has to land for one
 const OUT = 0.65, OUT_FOR = 0.14;               // the stick this far over, for so long, steps off
 const COUNTS = 2, LONG = 50 / 3.28084;          // m slid before it is a trick; and 50 ft is a long one

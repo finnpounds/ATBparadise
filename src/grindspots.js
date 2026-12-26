@@ -5,6 +5,7 @@
 // Some come in lines, one after another with room for a couple of pedal strokes between. No rendering: grindMesh.js draws the new ones.
 import * as world from './world.js';
 import { ready, at } from './grind.js';
+import { viaductRails } from './viaduct.js';
 
 // How long each is, how high its top, how much of its middle is solid (half), and how it is chosen: every fourth rail is a long one.
 const KINDS = { rail: { len: 7, h: 0.42, w: 0.03 }, log: { len: 8, h: 0.44, w: 0.1 }, ledge: { len: 5, h: 0.4, w: 0.18 }, long: { len: 14, h: 0.45, w: 0.03 } };
@@ -33,6 +34,7 @@ function there() {
     pts.forEach((p, i) => { if (i && i < pts.length - 1) p[1] = (ys[i - 1] + ys[i] * 2 + ys[i + 1]) / 4; });
     if (pts.length > 3) out.push({ kind: 'wall', w: 0.24, pts });
   }
+  out.push(...viaductRails());                              // a railway's own rails, a kilometre of them (viaduct.js)
   if (world.PARKS) out.push(...world.PARKS.grinds);        // a skatepark's ledges and rails (parks.js)
   for (const g of out) { ready(g); if (!g.bridge) g.boxes = new Set(g.pts.flatMap((p, i) => { const q = g.pts[i + 1] ?? p; return world.solidsBy((p[0] + q[0]) / 2, (p[2] + q[2]) / 2, 0.3); })); }
   return out;

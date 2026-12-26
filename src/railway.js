@@ -15,6 +15,7 @@
 // RAIL: { hub: { x, z, y, name }, lines: [{ halt, i (its index in world.LOOP), name, rack, grade, len, pts: [{ s, x, z, y, g
 // (the ground), c (y - g), kind: 'via' | 'tun' | 'low' }], piers: [{ x, z, g, y }], portals: [{ s, x, z, y, out }], heading }] }.
 import * as world from './world.js';
+import { layViaduct } from './viaduct.js';
 
 export const STEP = 4;                     // metres between the profile's samples
 export const PLATFORM = 34;                // metres of level platform at each end
@@ -69,6 +70,7 @@ const pathGap = (x, z) => { const [d, p] = world.nearestPath(x, z); return p ? d
 let laid = false;
 // station: venues.js STATION (the town's), whose platform the hub stands over. clear: take the trees out (the browser).
 export function layRail(station, clear = false) {
+  layViaduct(clear);                       // a map with a railway on arches of its own (viaduct.js) has it from here on
   if (laid) return RAIL;
   laid = true;
   if (!station || !world.LOOP.length) return RAIL;

@@ -81,7 +81,7 @@ function layCourse(cx, cz, radius, taken, wide = 0) {
   return holes;
 }
 // Every course: { name, holes, par }. The first is the one by town, named as before.
-export const COURSES = [{ name: '', holes: layCourse(...(world.COURSE_NEAR ?? [SPAWN.x, SPAWN.z, 900]), []) }];
+export const COURSES = [{ name: '', holes: world.COURSE_HOLES ? world.COURSE_HOLES.map(([tee, basket]) => hole(tee, basket)) : layCourse(...(world.COURSE_NEAR ?? [SPAWN.x, SPAWN.z, 900]), []) }];
 for (const { name, at, r } of world.COURSE_SPOTS) {
   const holes = layCourse(at[0], at[1], r, COURSES.flatMap(c => c.holes.flatMap(h => [h.tee, h.basket])), 4);
   if (holes.length >= 3) COURSES.push({ name, holes });
@@ -109,12 +109,13 @@ const LAYOUTS = [
 export const TARGETS = { can: { hit: 0.11, up: 0.06 }, tin: { hit: 0.13, up: 0.055 }, plate: { hit: 0.18, up: 0.16 } };
 const POST = 1.05;
 export const RANGE = (() => {
+  const near = world.RANGE_NEAR ?? [SPAWN.x, SPAWN.z];
   const trails = PATHS.filter(p => p.surface === 'dirt' || p.surface === 'gravel');
   for (const layout of LAYOUTS) {
     let best = null;
     for (const p of trails) for (let i = 0; i < p.pts.length - 2; i += 6) {
-      const [x, z] = [p.pts[i], p.pts[i + 1]], far = Math.hypot(x - SPAWN.x, z - SPAWN.z);
-      if (far < 120 || far > 1000) continue;
+      const [x, z] = [p.pts[i], p.pts[i + 1]], far = Math.hypot(x - near[0], z - near[1]);
+      if (far < (world.RANGE_NEAR ? 0 : 120) || far > 1000) continue;
       const dx = p.pts[i + 2] - x, dz = p.pts[i + 3] - z, len = Math.hypot(dx, dz) || 1;
       for (const side of [1, -1]) {
         const ox = side * dz / len, oz = -side * dx / len;           // straight out from the trail
@@ -453,13 +454,18 @@ export const WILD_RANGES = [];
     [[10, 1, 'can'], [14, -1.1, 'can'], [20, 0.6, 'plate']],
     [[10, -0.6, 'tin'], [18, 1, 'can'], [26, -1, 'plate']],
   ];
-  for (const [, p, i] of beside) {
+  // Where a map says it wants its stands (world.STANDS_NEAR), the spots within 40 m of one come first, and may be nearer to a course.
+  const wanted = ([, p, i]) => world.STANDS_NEAR.some(w => Math.hypot(w[0] - p.pts[i], w[1] - p.pts[i + 1]) < 40);
+  const shoot = world.STANDS_NEAR.length ? [...beside.filter(wanted), ...beside.filter(b => !wanted(b))] : beside;
+  const near = ([x, z]) => used.every(u => Math.hypot(u[0] - x, u[1] - z) > 35) && spots.every(s => Math.hypot(s[0] - x, s[1] - z) > 90);
+  for (const b of shoot) {
+    const [, p, i] = b, ok = wanted(b) ? near : apart;
     if (WILD_RANGES.length >= many(5)) break;
     const layout = STANDS[WILD_RANGES.length % STANDS.length];
     for (const s of [1, -1]) {
       const { at: mat, ox, oz } = side(p, i, s, 3);
       const cans2 = layout.map(([out, across]) => [mat[0] + ox * out + oz * across, mat[1] + oz * out - ox * across]);
-      if (!clear(...mat) || !apart(mat) || woods(...mat) < 3) continue;
+      if (!clear(...mat) || !ok(mat) || (ok === apart && woods(...mat) < 3)) continue;
       if (cans2.some(t => !clear(...t) || !flyable(mat, t) || !sight(mat, t) || Math.abs(height(...t) - height(...mat)) > 3)) continue;
       const kind = layout.map(l => l[2]), post = cans2.map(t => height(...t) + POST);
       // ...and a stone really gets there: a trunk beside the line, clear of `sight`, can still be in the way of the stone's arc
