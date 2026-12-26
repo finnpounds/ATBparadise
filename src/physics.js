@@ -233,9 +233,9 @@ export function cruisePedal(b, dt, pace = CRUISE) {
 }
 
 // Clipping a tree: slower than CLIP_V (m/s) it is only a bump; SQUARE is how square a hit stops being a clip (0.8: the bike's
-// middle headed within the middle three fifths of what it can touch); the share of the speed a brush gives back; how much of the way past the bars are turned. All guesses.
+// middle headed within the middle three fifths of what it can touch); CLIP_KEEP the share of the speed a brush gives back. All guesses.
 export const CLIP_V = 3, SQUARE = 0.8;
-const CLIP_KEEP = 0.9, CLIP_TURN = 0.6;
+const CLIP_KEEP = 0.9;
 export function stepBike(b, input, dt, world) {
   const laid = b.strength === LAID_WITH, F = laid ? LAID : LIVELY, K = laid ? LAID_FEEL : b.feel;
   if (b.grind) return slide(b, input, dt, world, HOP * Math.sqrt(b.strength.hop));   // sliding along a rail (grind.js), which is not riding
@@ -1037,12 +1037,12 @@ export function stepBike(b, input, dt, world) {
     b.vx -= into * nx; b.vz -= into * nz;
     b.hit = -into; b.hitN = [nx, nz]; b.square = v0 > 0.1 ? -into / v0 : 0;
     // Clipping a trunk or a boulder at speed (Finn, 2026-12-26: "if you like just clip a tree a little bit, it should be fine"): a shoulder off it.
-    // The bike is turned past it and keeps nearly all of its speed for a brush, less the squarer it was, and at SQUARE no more than it ever did.
+    // The bike is
+    // pushed past it, still pointing where the rider had it, and keeps nearly all of its speed for a brush, less the squarer it was, and at SQUARE no more than it ever did.
     const along = Math.hypot(b.vx, b.vz);
     if (F.play && round && !walking && v0 > CLIP_V && b.square > 0 && b.square < SQUARE) {
-      const k = 1 + (v0 / along - 1) * CLIP_KEEP * (1 - b.square / SQUARE), was = Math.atan2(b.vx + into * nx, b.vz + into * nz), now = Math.atan2(b.vx, b.vz);
+      const k = 1 + (v0 / along - 1) * CLIP_KEEP * (1 - b.square / SQUARE);
       b.vx *= k; b.vz *= k;
-      b.heading += Math.atan2(Math.sin(now - was), Math.cos(now - was)) * (b.grounded ? CLIP_TURN : 1);
       b.clip = Math.max(b.clip || 0, -into);           // for the sound and the rumble (riding.js)
     }
     // Off the ground with the hop held (or just pressed), the wheels push off a trunk or a wall: out and up again. Once a jump.

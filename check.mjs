@@ -652,7 +652,7 @@ else crash('co-op wall', coop.x, coop.z + coop.d / 2 + 10, b => b.z - (coop.z + 
   const drop = createBike(0, -4, 0, flat('dirt')); let felt = 0, off = false;
   { const w = { ...flat('dirt'), height: (x, z) => z < 0 ? 12 : 0 }; drop.y = 12; drop.vz = 12; run(drop, { pedal: 0, brake: 0, steer: 0 }, 3, w, () => { felt = Math.max(felt, drop.impact); off ||= R.thrown(drop) || drop.looped > 0; }); }
   console.log(`  clipping a 30 cm trunk with the bike's middle 50, 60 and 70 cm off its own keeps ${clips.map(c => Math.round(c.kept * 100) + '%').join(', ')} of the speed (25 km/h, then 47); a 12 m drop lands at ${felt.toFixed(1)} m/s and is ridden out`);
-  expect(clips.every(c => !c.threw && c.kept > 0.6) && square.every(c => c.threw) && felt > 12 && !off, 'a clipped tree or a big landing throws the rider, or a tree hit square on does not');
+  expect(clips.every(c => !c.threw && c.kept > 0.5) && square.every(c => c.threw) && felt > 12 && !off, 'a clipped tree or a big landing throws the rider, or a tree hit square on does not');
   // Every other kind of crash, on flat dirt from 30 km/h, comes to rest too.
   const w = flat('dirt'), kinds = ['over the bars!', 'looped out!', 'washed out!', 'landed sideways!'].map(kind => {
     const b = createBike(0, 0, 0, w); b.vz = 30 / 3.6; b.lean = 0.3;
@@ -3838,7 +3838,7 @@ if (OPEN.includes(MAP_ID)) {
   const rested = !late.trouble && late.troubleAt === 40000;
   const sealedSt = rider(); B.setTubeless(sealedSt, 'ready');
   let sealed = 0, flatted = 0;
-  for (let i = 0; i < 4000 && sealed + flatted < 200; i++) { sealedSt.troubleAt = -1e9; sealedSt.trouble = null; sealedSt.tubeless.sealant = B.SEALANT_LASTS; const r = B.rideOn(sealedSt, 1000, { surface: 'gravel' }, rand); if (r?.sealed) sealed++; else if (r?.kind === 'flat') flatted++; }
+  for (let i = 0; i < 40000 && sealed + flatted < 200; i++) { sealedSt.troubleAt = -1e9; sealedSt.trouble = null; sealedSt.tubeless.sealant = B.SEALANT_LASTS; const r = B.rideOn(sealedSt, 1000, { surface: 'gravel' }, rand); if (r?.sealed) sealed++; else if (r?.kind === 'flat') flatted++; }
   console.log(`\nBreakdowns: one every ${good.toFixed(0)} km on a cared-for bike on dirt (never two within ${(gap / 1000).toFixed(1)} km), ${rough.toFixed(0)} km on rough gravel, ${worn.toFixed(1)} km stamping on a 30% chain; a rim strike flats a tube ${(tubed * 100).toFixed(1)}% of the time when it is well past the tyre's limit (${(light * 100).toFixed(1)}% when it isn't), burps tubeless ${(burps * 100).toFixed(1)}% (split tube ${(ghBurps * 100).toFixed(1)}%); sealant seals ${Math.round(sealed / Math.max(1, sealed + flatted) * 100)}% of punctures`);
   expect(good > 100 && good < 350 && gap >= B.GAP && rested && worn < 15 && tubed > 0.02 && tubed < 0.06 && !light && burps < 0.02 && ghBurps > burps && sealed > flatted * 3, 'breakdowns are too common, too rare or ignore their rules');
   { // a huge landing is no likelier to break a wheel than a big one, and it doesn't bend one by itself

@@ -17,7 +17,7 @@ Manuals, whips, spins, fakie, stalls, flips, learning tricks, ragdoll crashes.
 - Sending it is forgiven (Finn, 2026-12-26: "ragdoll impact should not be as strict if you're jumping down hills quickly ... if you like just clip a tree a little bit,
   it should be fine ... narrowing the hit boxes for the trees just a touch ... fall damage is 0, and then like sometimes ever so often you like break a rim or whatever, or ... a flat, but not super frequently").
   No landing throws the rider any more, however hard. A trunk is 13 cm narrower each side to a ridden bike (`TRUNK_ROOM` in world.js; `blocked`, which places things, is as it was). A trunk or boulder
-  hit at over 3 m/s and less than `SQUARE` (0.8) head on is a clip (physics.js): the bike is turned past it and keeps most of its speed, with a thump (riding.js), in every story and with the
+  hit at over 3 m/s and less than `SQUARE` (0.8) head on is a clip (physics.js): the bike is pushed past it, bars still where the rider had them (turned, it wedged along a bridge wall), and keeps most of its speed, with a thump (riding.js), in every story and with the
   ragdoll setting off too. A crash takes 7 m/s into the thing and square on (`thrown` in ragdoll.js; it was 5 m/s at any angle, which at speed was nearly any touch). Landing sideways, half a flip,
   washing out and over the bars still crash. A big landing breaks a spoke at most one time in 25 (`SPOKES`, breakdowns.js; it was one in six at 10 m/s) and knocks the wheels out of true no more than an
   8 m/s one does (`KNOCK_MOST`, economy.js); flats and the 8 km between breakdowns are as they were. "Break a rim" is that broken spoke and the bent wheel: there is no cracked rim. All numbers are guesses, not felt by Finn yet.
