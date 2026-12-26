@@ -41,8 +41,8 @@ export function above(D, q, a, r, up = 0.03) {
   const w = q.yaw + a, from = q.y + 1.6; let m = -1; for (let s = 6; s <= r; s += 6) { const x = q.x + Math.sin(w) * s, z = q.z + Math.cos(w) * s; m = Math.max(m, (D.height(x, z) + (world.blocked(x, z, 0, undefined, 1) ? 9 : 0) - from) / s); }
   return D.V(q.x + Math.sin(w) * r, Math.max(D.height(q.x + Math.sin(w) * r, q.z + Math.cos(w) * r) + 4, from + r * (m + up)), q.z + Math.cos(w) * r);
 }
-// From your eyes to the same place seen from outside it: black between.
-export const out = function* (D, E, arm) { yield* D.S.fade(1, 0.4); if (E) E.shut = true; arm?.hide(); D.near(false); D.S.wide(true); };
+// From your eyes to the same place seen from outside it: black between. Your hand goes for good: whatever was moving it has one more turn yet, and would show it again.
+export const out = function* (D, E, arm) { yield* D.S.fade(1, 0.4); if (E) E.shut = true; arm?.hide(); arm?.root.removeFromParent(); D.near(false); D.S.wide(true); };
 // Somebody with something in their right hand: carried(F, o, [x, y, z]) keeps it there; off() lets go.
 export const carried = (D, F, o, at = [-0.08, 0.98, 0.38], drop = 0.03) => { const v = D.V(0, 0, 0); let on = true; D.S.add(o); D.S.par((function* () { while (on) { F.want.hands = [null, at]; F.hand(1, v); o.position.copy(v).y -= drop; o.rotation.y = F.g.rotation.y; yield; } })()); return { off() { on = false; F.want.hands = null; }, at }; };
 // Black gone, and the first shot of a scene: from where, to what, how wide, how long.

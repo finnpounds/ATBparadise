@@ -21,10 +21,12 @@ export const door = (head, text) => (s, ev) => {
   s.late = { ...s.late, [MAP_ID]: true };
   ev.push({ kind: 'clunk' }, { kind: 'paper', head: 'A brown paper tag, off a key', goal: head, text });
 };
+export const due = s => !s.supper && sat(s).length === Object.keys(CHAIRS).length;   // everybody's chair is home, and nobody has sat in them yet: supper (tableMoment.js)
 export const sat = s => Object.keys(CHAIRS).filter(id => s.late?.[id]);        // the islands whose chair is at the table, always in this order
 
 // Hal's letter about them: once, the first time a line runs to one of the islands that has a chapter (`open`: which those are). For a game past all that already, it is on the next load.
 export function found(s, open) {
+  if (s.keys === true && MAP_ID === 'tutorial' && due(s)) { s.keys = 'asked'; return { who: 'A letter from Hal', head: 'Supper', text: ASK }; }
   if (s.keys || !(s.chapter >= 3) || !open.length) return null;
   s.keys = true;
   return { who: 'A letter from Hal', head: 'Seven keys', text: `“Dear ${s.chapter >= 4 ? 'Chief' : 'Tech'}. There's a drawer under the drawer. I've sat at that desk for thirty years. It had a ring in it with seven keys on, and a paper tag on every one. Six of them have the name of an island. I've put them in your bag. I don't know what they open. It can't be much, they're very small. No hurry. Hal.”` };
@@ -32,11 +34,22 @@ export function found(s, open) {
 
 // Where the table stands: in the yard, off the paths, in front of the shed. Little Ringham only.
 export const TABLE = MAP_ID !== 'tutorial' ? null : near('longtable', () => { const G = world.GARAGE; return { x: G.x + G.face[0] * 9 - 6, z: G.z + G.face[1] * 9 }; }, 0, 16, (x, z) => world.nearestPath(x, z)[0] > 3.4 && !world.blocked(x, z, 2.4));
+// And one more, when all six are there: found when you are next home.
+const ASK = `“Dear Chief. I counted the chairs, and then I wrote to some people. They've all said yes, and what can they bring. I've bought candles. It's at the table in your yard, whenever you like. We've not started. Hal.”`;
+export const supper = s => !due(s) ? null : { at: MAP_ID === 'tutorial' ? { x: TABLE().x, z: TABLE().z } : null, goal: 'Sit down to supper, at the table in the yard', say: ASK };
+const AFTER = [
+  () => 'The candles are where they were. The key isn’t. There’s one plate out, and it’s been washed.',
+  () => 'Seven chairs, and two crates. You count again. It’s still one more.',
+  () => 'Somebody has been sitting on EGGS. It’s warm.',
+  () => 'There’s a biscuit on the plate at the end. You leave it. Later there isn’t.',
+];
 const WORDS = [
   n => `${['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'][n]} ${n === 1 ? 'chair' : 'chairs'}, and one more. You count again. It’s still one more.`,
   () => 'Somebody has wiped the table. There’s a ring on it, still wet, from a cup.',
   () => 'You sit in each of them, to be fair. They’re all better than you’d think.',
   () => 'Hal has been by. There’s a coaster. It has the Authority’s stamp on it.',
 ];
-export const SMALL = MAP_ID !== 'tutorial' ? [] : [{ id: 'longtable', label: 'count the chairs', r: 2.6, ok: s => sat(s).length > 0, where: () => { const q = TABLE(); return { x: q.x, z: q.z }; }, say: (n, s) => ['The table in the yard', WORDS[n % WORDS.length](sat(s).length)] }];
+export const SMALL = MAP_ID !== 'tutorial' ? [] : [
+  { id: 'supper', label: 'sit down to supper', r: 4, ok: due, scene: 'table', where: () => { const q = TABLE(); return { x: q.x, z: q.z }; }, do: s => { s.supper = true; return ['', '']; } },
+  { id: 'longtable', label: 'count the chairs', r: 2.6, ok: s => sat(s).length > 0, where: () => { const q = TABLE(); return { x: q.x, z: q.z }; }, say: (n, s) => ['The table in the yard', s.supper ? AFTER[n % AFTER.length]() : WORDS[n % WORDS.length](sat(s).length)] }];
 export const HOME = MAPS.tutorial.name;

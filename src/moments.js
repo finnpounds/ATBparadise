@@ -13,7 +13,7 @@ import { CLOTH, SKIN } from './apparel.js';
 
 // Which there are, by island and order: the file is only fetched when the island has some.
 export const MOMENTS = {
-  tutorial: { load: () => import('./ringhamMoments.js'), has: ['shed', 'stand', 'lamps', 'signs', 'bridge', 'lift', 'phone', 'signal'] },
+  tutorial: { load: () => import('./ringhamMoments.js'), has: ['shed', 'stand', 'lamps', 'signs', 'bridge', 'lift', 'phone', 'signal'], also: () => import('./tableMoment.js') },   // also: a scene that is no repair's (keys.js)
   wheelhouse: { load: () => import('./wrenchbergMoments.js'), has: ['gondola', 'spring', 'mill', 'meadow', 'canal', 'swing', 'works', 'farm', 'metro', 'north', 'lantern', 'maple', 'sides', 'summit', 'light'] },
   highland: { load: () => import('./lochringMoments.js'), has: ['wheel', 'stove', 'stone', 'bus'] },
   bridges: { load: () => import('./oldchainstayMoments.js'), has: ['walk', 'roof', 'reel', 'line'] },
@@ -22,7 +22,10 @@ export const MOMENTS = {
   fattire: { load: () => import('./pinchflatsMoments.js'), has: ['gauge', 'thaw', 'tubby', 'drip'] },
   ridgegap: { load: () => import('./clearancevilleMoments.js'), has: ['loom', 'sap', 'robot', 'lodgers'] },
   paradise: { load: () => import('./paradisekeyMoments.js'), has: ['freezer', 'neon', 'scope', 'frogs'] },
+  fellsisland: { load: () => import('./fellskeyMoments.js'), has: ['bees', 'cairn', 'maps', 'mooring'] },
   strade: { load: () => import('./montecassettaMoments.js'), has: ['cork', 'red', 'eight', 'lunch'] },
+  volcano: { load: () => import('./brazepeakMoments.js'), has: ['jukebox', 'grip', 'cinder', 'bells'] },
+  driftless: { load: () => import('./spindlecreekMoments.js'), has: ['moo', 'gust', 'curds', 'bishop'] },
 };
 
 // from: what main.js lends: lend() the world as the stage wants it, show and hide (as cutscene.js), keeper() a figure of Hal, you() your clothes, bike() your bike as
@@ -32,7 +35,7 @@ export function createMoments(from) {
   let kit = null, waiting = null, now = null;
   Object.assign(black.style, { position: 'fixed', inset: 0, background: '#000', opacity: 0, pointerEvents: 'none', zIndex: 61, display: 'none' });
   document.body.append(black);
-  const fetch = () => kit ??= here && Promise.all([here.load(), import('./second/outdoors.js'), import('./owners/scene.js')]).then(([all, stage, scene]) => { kit = { all: all.MOMENTS, playWorld: stage.playWorld, handy: scene.handy }; }).catch(e => { console.error('moments', e); kit = null; waiting?.then?.(); waiting = null; });
+  const fetch = () => kit ??= here && Promise.all([here.load(), import('./second/outdoors.js'), import('./owners/scene.js'), here.also?.()]).then(([all, stage, scene, also]) => { kit = { all: { ...all.MOMENTS, ...also?.MOMENTS }, playWorld: stage.playWorld, handy: scene.handy }; }).catch(e => { console.error('moments', e); kit = null; waiting?.then?.(); waiting = null; });
   if (here) setTimeout(fetch, 6000);                    // on the quiet, well before the first is wanted
 
   async function begin({ id, then }) {
@@ -70,7 +73,7 @@ function helpers(D, K, from) {
   const looks = id => PEOPLE.find(p => p.id === id || p.name === id) ?? anglers().find(a => a.name === id) ?? CHAPTER?.moves?.find(m => m.who === id)?.new ?? CHAPTER?.cast?.find(c => c.id === id) ?? locals().filter(a => a.who === id).map(a => ({ name: a.who, look: a.look }))[0];
   const me = from.you(), top = CLOTH[me.kit?.over !== 'none' && me.kit?.layer !== 'waist' && CLOTH[me.kit?.over] ? me.kit.over : me.kit?.top], long = (top?.sleeve ?? 0) > 0.6, hand = K.hand;
   return Object.assign(K, {
-    hand: () => hand({ skin: SKIN[me.look?.skin] ?? SKIN[2], sleeve: top?.color, bare: !long }),   // your own: in your sleeve, if it comes down that far
+    hand: more => hand({ skin: SKIN[me.look?.skin] ?? SKIN[2], sleeve: top?.color, bare: !long, ...more }),   // your own: in your sleeve, if it comes down that far ({ s: 1 }: the left)
     from, show: from.show, fixed: from.fixed, done: from.done, note: from.note,
     // Somebody of the island's, as they look there (`as`: the look of somebody the island has no figure of), and the game's own figure of them put away meanwhile.
     here: [],
