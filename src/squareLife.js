@@ -1,6 +1,6 @@
 // What goes on in Harvard Square besides students walking about (Finn, 2026-12-26: "just go absolutely crazy and make it awesome"): a trio playing in the Pit, eights
 // rowing on the river, wild turkeys who think they own the Yard (Cambridge really has them), two people with a flying disc, a tour at the statue,
-// chess at the tables by the bank, and the church's bell striking the hours. Looks and sound only:
+// chess at the tables by the bank, the church's bell striking the hours; in winter skaters on the river and snowmen in the Yard. Looks and sound only:
 // nothing here is solid and nothing of it is saved. Everybody is made when you first come near. students.off (main.js) hides all of it for a scene.
 import * as THREE from 'three';
 import { person, live, act } from './peopleMesh.js';
@@ -15,6 +15,7 @@ const FOLK = {
   band: [{ kit: kit('flannel-red', null, 'jeans-rolled', 'docs', 'beret'), look: look(3, 'curly', 'black', 176, 'stubble') }, { kit: kit('breton', 'cardigan', 'cords', 'boston-clogs'), look: look(1, 'bun', 'red', 168) }, { kit: kit('tee-faded-black', null, 'work-pants', 'chucks-red', 'beanie'), look: look(5, 'short', 'black', 181, 'full') }],
   disc: [{ kit: kit('tee-cream', null, 'sweatpants', 'samba'), look: look(4, 'ponytail', 'black', 171) }, { kit: kit('rugby', null, 'dickies-khaki', 'vans-old-skool', 'cap-red'), look: look(0, 'shaggy', 'blond', 183) }],
   chess: [{ kit: kit('thermal', 'chore-coat', 'cords', 'bean-boots', 'beret', null, 'wire-specs'), look: look(1, 'short', 'grey', 172, 'full') }, { kit: kit('tee-cream', 'hoodie-orange', 'jeans-rolled', 'chucks-red'), look: look(5, 'curly', 'black', 164) }, { kit: kit('breton', null, 'work-pants', 'docs', 'beanie'), look: look(2, 'long', 'black', 169) }, { kit: kit('argyle-sweater', null, 'dickies-khaki', 'samba', 'none', null, 'wire-specs'), look: look(4, 'short', 'grey', 180, 'stubble') }, { kit: kit('flannel-green', null, 'jeans-rolled', 'vans-old-skool', 'cap-red', 'daypack'), look: look(0, 'shaggy', 'brown', 178) }],
+  skate: [['nuptse', 'jeans-rolled', 'pom-beanie'], ['chore-coat', 'cords', 'beanie'], ['hoodie-orange', 'sweatpants', 'none'], ['cardigan', 'dickies-khaki', 'beret'], ['nuptse', 'work-pants', 'beanie'], ['varsity', 'jeans-rolled', 'pom-beanie']].map((w, i) => ({ kit: kit('thermal', w[0], w[1], 'docs', w[2], i % 2 ? 'scarf' : null), look: look((i * 5 + 2) % 6, ['long', 'short', 'curly', 'bun', 'shaggy', 'ponytail'][i], ['black', 'brown', 'red', 'black', 'blond', 'brown'][i], 160 + (i * 7) % 26) })),
   tour: [{ kit: kit('tee-heather', 'varsity', 'jeans-rolled', 'samba', 'none', 'scarf'), look: look(2, 'long', 'brown', 170) }, ...[['flannel-green', 'nuptse', 'jeans-rolled', 'bean-boots', 'pom-beanie'], ['thermal', 'chore-coat', 'cords', 'docs', 'none'], ['pocket-tee-navy', 'hoodie-orange', 'dickies-khaki', 'vans-old-skool', 'cap-red'], ['argyle-sweater', null, 'work-pants', 'boston-clogs', 'beret']].map((w, i) => ({ kit: kit(w[0], w[1], w[2], w[3], w[4], i % 2 ? 'daypack' : null, i === 1 ? 'wire-specs' : 'none'), look: look((i * 2 + 1) % 6, ['short', 'long', 'curly', 'shaggy'][i], ['brown', 'black', 'blond', 'black'][i], 158 + i * 8) }))],
 };
 
@@ -155,6 +156,21 @@ export function createSquareLife({ scene, world, sound }) {
     const q = games[0], x = q.x + Math.cos(q.a) * 1.5, z = q.z - Math.sin(q.a) * 1.5; live(chess.me[4], dt, { x, y: ground(x, z), z, face: q.a - PI / 2, rest: 1, look: [q.x, ground(q.x, q.z) + 0.8, q.z] });
   }
 
+  // ---- When the river is frozen: six people skating round and round off the lawn at the bend, one of them backwards, and some not very well ----
+  const ICE = { x: 0, z: 500, a: 21, b: 6.5 }, skaters = cast(FOLK.skate, ICE.x, ICE.z), laps = FOLK.skate.map((_, i) => ({ t: i * 1.05, v: 2.6 + (i * 1.7) % 2.1, r: 0.55 + (i % 3) * 0.2, f: 0, slip: 0 }));
+  function skating(dt, px, pz, can) {
+    if (!skaters.ready(px, pz, can)) return;
+    const y = Math.max(wy ?? 0, ground(ICE.x, ICE.z)) + 0.02;
+    skaters.me.forEach((p, i) => {
+      const L = laps[i], a = ICE.a * L.r, b = ICE.b * L.r, dx = -Math.sin(L.t) * a, dz = Math.cos(L.t) * b, D = Math.hypot(dx, dz) || 1; L.f += dt * 0.75; L.t += dt * L.v * (0.85 + 0.15 * Math.sin(L.f * 2 * PI)) / D;
+      const wave = Math.sin(L.f * PI), wild = i === 2 ? 1 : 0, go = Math.atan2(dx, dz), x = ICE.x + Math.cos(L.t) * a, z = ICE.z + Math.sin(L.t) * b;   // from foot to foot, the shoulders with it
+      live(p, dt, { x: x + Math.cos(go) * wave * 0.14, y, z: z - Math.sin(go) * wave * 0.14, face: go + wave * 0.22 + (i === 3 ? PI : 0), glide: true, rest: 0, look: null, hands: wild ? [[-0.62, 1.2 + 0.25 * Math.sin(L.f * 9), 0.15], [0.62, 1.2 - 0.25 * Math.sin(L.f * 9), 0.15]] : [[-0.3 - 0.08 * wave, 0.95, 0.16 + 0.2 * wave], [0.3 - 0.08 * wave, 0.95, 0.16 - 0.2 * wave]] });
+    });
+  }
+  // Snowmen, while snow lies: one with a mortarboard, one half his size, one in the Pit's best seat with a coffee.
+  const ball = (r, y) => [new THREE.IcosahedronGeometry(r, 1), 0xf4f7fa, 0, y, 0], man = k => [ball(0.46 * k, 0.4 * k), ball(0.33 * k, 1.0 * k), ball(0.23 * k, 1.46 * k), [new THREE.ConeGeometry(0.035 * k, 0.22 * k, 6).rotateX(PI / 2), 0xe07a2c, 0, 1.46 * k, 0.3 * k], ...[-1, 1].flatMap(e => [[B(0.035 * k, 0.035 * k, 0.03 * k), 0x1c1c1e, e * 0.08 * k, 1.54 * k, 0.21 * k], [B(0.55 * k, 0.03 * k, 0.03 * k), 0x5a4030, e * 0.52 * k, 1.12 * k, 0, 0, 0, e * 0.5]]), ...[0.9, 1.05].map(y => [B(0.04 * k, 0.04 * k, 0.03 * k), 0x1c1c1e, 0, y * k, 0.33 * k])];
+  const snowmen = [[118, -92, 0.4, [...man(1), [B(0.44, 0.03, 0.44), 0x1c1c22, 0, 1.72, 0, 0, 0.4, 0], [C(0.17, 0.17, 0.1, 10), 0x1c1c22, 0, 1.66, 0], [B(0.02, 0.2, 0.02), 0xc79a3c, 0.2, 1.62, 0.12], [B(0.5, 0.09, 0.5), 0x8f2433, 0, 1.24, 0, 0, 0.2, 0]]], [119.3, -92.5, 0.1, man(0.55)], [PIT.x + 3.6, PIT.z - 3.4, -0.8, [...man(0.8), [C(0.05, 0.035, 0.12, 8), 0xf1ead8, 0.62, 1.12, 0]]]].map(([x, z, yaw, bits]) => { const m = solid(bits); m.position.set(x, ground(x, z) - 0.03, z); m.rotation.y = yaw; m.visible = false; scene.add(m); return m; });
+
   // ---- The bell of the white church strikes the hours, from eight in the morning to ten at night ----
   let struck = null, left = 0, soon = 0;
   function strike(dt, px, pz, hour) {
@@ -164,11 +180,13 @@ export function createSquareLife({ scene, world, sound }) {
   }
 
   return {
-    // hour, 0 to 24; fair: dry and no snow lying; ice: the river is frozen. yaw: which way the camera looks. hide: a scene wants the place to itself.
-    frame(dt, { x, z, v, hour, fair, ice, yaw, hide }) {
+    // hour, 0 to 24; fair: dry and no snow lying; ice: the river is frozen; snow: how deep it lies, 0 to 1. yaw: which way the camera looks. hide: a scene wants the place to itself.
+    frame(dt, { x, z, v, hour, fair, ice, snow, yaw, hide }) {
+      for (const m of snowmen) m.visible = !hide && snow > 0.4 && Math.hypot(m.position.x - x, m.position.z - z) < 160;
+      skating(dt, x, z, !hide && ice && hour > 8 && hour < 21.5);
       const day = hour > 7 && hour < 19.5;
       trio(dt, x, z, !hide && fair && hour > 10.5 && hour < 23.5, yaw); rows(dt, x, z, !hide && !ice && hour > 5.5 && hour < 20); strut(dt, x, z, v, !hide && hour > 6 && hour < 20); throwing(dt, x, z, !hide && fair && day); guide(dt, x, z, !hide && hour > 9 && hour < 18); plays(dt, x, z, !hide && fair && hour > 9 && hour < 21); if (!hide) strike(dt, x, z, hour);
     },
-    band, eights, turkeys, flock, tour, pair, field, chess,
+    band, eights, turkeys, flock, tour, pair, field, chess, skaters, snowmen,
   };
 }
