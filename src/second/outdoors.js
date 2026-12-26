@@ -109,14 +109,16 @@ export async function playWorld(host, guest = null) {
   // ---- The bike ----
   const cat = theCat(); scene.add(cat.root);
   D.cat = { ...cat, root: cat.root, q: cat.q, on: 'basket', busy: false };
-  let shown = 'none', yaw = 0, camSet = false, wasG = true, airT = 0, shifts = 0, done = 0, missed = 0, near0 = camera.near;
-  const tmp = V(0, 0, 0);
+  let shown = 'none', yaw = 0, camSet = false, wasG = true, airT = 0, shifts = 0, done = 0, missed = 0, hopKept = 0, near0 = camera.near;
+  const CALM = [0, 0], tmp = V(0, 0, 0);
   // 'ride' (him on it), 'stand' (parked, nobody on it) or 'none'.
   D.show = how => { shown = how; if (how !== 'none') made(); if (m) { m.visible = how === 'ride'; bare.visible = how === 'stand'; } b.onStand = how === 'stand'; };
   D.pose = (pedalling, dt) => { const g = shown === 'ride' ? m : bare; if (shown !== 'none') poseBike(g, b, pedalling, dt); };
   D.place = (x, z, heading) => { putBike(x, z, heading); camSet = false; yaw = 0; b.onStand = false; Object.assign(b, { looped: false, crashed: false, lean: 0, steer: 0, cruise: undefined }); wasG = true; airT = 0; updateTiles(x, z); D.pose(false, 0.02); };
   D.park = (p, ahead = -2, left = 2, turn = 0.5) => { const q = D.off(p, ahead, left); D.place(q.x, q.z, p.face + turn); D.show('stand'); D.pose(false, 0.02); };
-  D.chase = (dt, far = 5.4, up = 2.35) => {
+  // Behind him: Explore's own camera, with the settings it has there. With far and up it is a scene's picture of a ride instead, that near and that high.
+  D.chase = (dt, far = null, up = 2.35) => {
+    if (far === null) { near(false); if (camSet) camera.position.copy(cam); host.riding.camera(dt, { pad: input.pad, lookX: input.look.x, lookY: input.look.y }, !camSet); cam.copy(camera.position); aim.set(b.x, b.y + 1.05, b.z); camSet = true; return; }
     const v = Math.hypot(b.vx, b.vz), h = v > 0.8 ? Math.atan2(b.vx, b.vz) : b.heading;
     yaw += input.look.x * -2.4 * dt; if (!input.look.x && v > 1) yaw *= Math.exp(-dt * 1.6);
     const a = h + yaw, x = b.x - Math.sin(a) * far, z = b.z - Math.cos(a) * far, y = Math.max(b.y + up, height(x, z) + 1.1), q = camSet ? 1 - Math.exp(-dt * 5) : 1, w = camSet ? 1 - Math.exp(-dt * 9) : 1;
@@ -127,13 +129,21 @@ export async function playWorld(host, guest = null) {
   D.ride = (dt, { still = false, change = null } = {}) => {
     const i = input.ride(b, dt); i.walk = 0;
     if (still) Object.assign(i, { pedal: 0, front: 0.4, rear: 0.4, steer: 0, hop: 0, hopHeld: 0, stand: 0, lean: 0, back: 0 });
+    // Explore's riding, all of it (Finn, 2026-12-26: "the riding doesn't feel exactly the same"): your legs, your corners, what is under the wheels, a hop asked for just before landing.
+    // Only the wind is left out: a scene has it for its trees.
+    host.riding.before(); b.wind = CALM; const v0 = Math.hypot(b.vx, b.vz), ground0 = !!b.grind;
+    if (i.hop && !b.grounded) hopKept = S.time; else if (hopKept && b.grounded) { if (S.time - hopKept < 0.12) i.hop = 1; hopKept = 0; }
     change?.(i);
     for (let left = dt; left > 1e-5;) { const h = Math.min(left, 1 / 60); stepBike(b, i, h, world); i.hop = 0; i.shift = i.shiftFront = 0; left -= h; }
-    stepTyres(b, dt, world); D.pose(i.pedal > 0, dt); sound.update(b, i, tune, dt);
+    if (b.hopping || b.bonk) hopKept = 0;
+    if (b.bonk) { sound.bonk(); host.riding.rumble(input.pad, 0.6, 0.5, 110); b.bonk = 0; }
+    if (!b.pedalling) i.pedal = 0;
+    b.pull = [Math.max(i.rear || 0, i.brake || 0), Math.max(i.front || 0, i.brake || 0)]; host.riding.jolts(input.pad, v0, ground0);
+    stepTyres(b, dt, world); D.pose(i.pedal > 0.1 || b.cranksTurning, dt); sound.update(b, i, tune, dt);
     if (b.shifts !== shifts) { shifts = b.shifts; sound.shift(b.shiftedFront, 1 - (tune.shiftTime - 0.06) / 0.5, !b.auto, b.shiftedUp); }
     if (b.missed !== missed) { missed = b.missed; sound.deadClick(); }
     if (b.shiftsDone !== done) { done = b.shiftsDone; sound.shiftLand(b.shiftedFront, b.shiftedUp); }
-    if (b.grounded && !wasG && airT > 0.15) { const hard = Math.min(1, b.impact / 7); sound.land(hard); input.rumble(hard, hard * 0.6, 130); }
+    if (b.grounded && !wasG && airT > 0.15) { const hard = Math.min(1, b.impact / 7); sound.land(hard); host.riding.rumble(input.pad, hard, hard * (0.7 - 0.4 * tune.give), 120 + 60 * tune.give); host.riding.land(hard); }
     airT = b.grounded ? 0 : airT + dt; wasG = b.grounded;
     return i;
   };
@@ -248,11 +258,22 @@ export async function playWorld(host, guest = null) {
         C.x = lerp(a[0], c[0], k); C.z = lerp(a[1], c[1], k);
         const to = Math.hypot(far[0] - C.x, far[1] - C.z) > 0.3 ? Math.atan2(far[0] - C.x, far[1] - C.z) : C.heading, off = wrap(to - C.heading), was = C.heading;
         C.heading = dt > 0.0011 ? C.heading + clamp(off, -2.6 * dt, 2.6 * dt) : to;
-        const rate = wrap(C.heading - was) / Math.max(dt, 1e-3), f = [Math.sin(C.heading) * 0.5, Math.cos(C.heading) * 0.5], y = height(C.x, C.z);
+        C.lay(dt, was, want > C.v - 0.4);
+      },
+      // Drawn where x, z, heading and v say, for a scene that steers him itself (line: null, then to()). was: the heading before. lift: off the ground, in a hop.
+      lay(dt, was, pushing, lift = 0) {
+        const rate = wrap(C.heading - was) / Math.max(dt, 1e-3), f = [Math.sin(C.heading) * 0.5, Math.cos(C.heading) * 0.5], y = height(C.x, C.z) + lift;
         pose.lean += (clamp(-rate * C.v / 9.81, -0.35, 0.35) - pose.lean) * Math.min(1, dt * 5); pose.steer += (clamp(rate / Math.max(1.5, C.v) * 1.05, -0.6, 0.6) - pose.steer) * Math.min(1, dt * 5);
         Object.assign(pose, { x: C.x, y, z: C.z, heading: C.heading, pitch: Math.atan2(height(C.x + f[0], C.z + f[1]) - height(C.x - f[0], C.z - f[1]), 1), vx: Math.sin(C.heading) * C.v, vz: Math.cos(C.heading) * C.v, foot: C.v < 0.25 ? 1 : 0, crank: (pose.crank + C.v * dt * 1.35) % (Math.PI * 2) });
-        poseBike(g, pose, C.v > 0.4 && want > C.v - 0.4, dt);
+        poseBike(g, pose, C.v > 0.4 && pushing, dt);
         if (u.rearWheel && !u.spun) for (const w of [u.rearWheel, u.frontWheel]) if (w && C.v) w.rotation.x += C.v * dt / 0.34;
+      },
+      // Toward x, z at up to v, turning no quicker than a bike does.
+      to(dt, x, z, v, lift = 0) {
+        const dx = x - C.x, dz = z - C.z, d = Math.hypot(dx, dz), was = C.heading, s = Math.min(d, C.v * dt); C.line = null;
+        C.v += clamp(Math.min(v, d * 2.2) - C.v, -9 * dt, 5 * dt); if (d > 0.02) { C.x += dx / d * s; C.z += dz / d * s; }
+        if (d > 0.3) C.heading += clamp(wrap(Math.atan2(dx, dz) - C.heading) * Math.min(1, dt * 6), -3.2 * dt, 3.2 * dt);
+        C.lay(dt, was, d > 0.6, lift);
       } };
     S.par((function* () { for (;;) C.step(yield); })());
     return C;
@@ -301,9 +322,11 @@ export async function playWorld(host, guest = null) {
     const W = state.weather, wet = ['rain', 'shower', 'storm', 'snow', 'drizzle', 'sunshower', 'thunder'].includes(kind); skyIs = kind;
     host.flakes(kind === 'snow' ? true : wet ? false : null);
     Object.assign(W, { raining: wet, kind: wet ? { shower: 'passing', storm: 'steady', snow: 'shower', drizzle: 'drizzle', sunshower: 'sun', thunder: 'thunder' }[kind] ?? 'shower' : null, next: kind ? 1e9 : 600, plan: [] }, guest ? { next: 600 } : {}, wet ? {} : { sky: kind ?? 'fair', see: 0.9 });
-    if (!ease) host.freshSky();
+    if (!ease) { host.freshSky(); host.freshFall(); }
     if (wind !== undefined || from !== undefined) { const A = state.wind ??= freshWind(), v = (wind ?? A.speed * 2.237) / 2.237, gust = wet ? 1.5 : 0; A.goal = Math.max(-gust, v - gust); A.goalFrom = from ?? A.from; A.next = 1e9; if (!ease) { A.speed = v; A.from = A.goalFrom; } } else if (!kind && state.wind) state.wind.next = 0;
   };
+  // A room put up over the land: no rain or snow in it till the step ends. What it takes: dryIn in main.js.
+  D.dry = room => { host.dry(room); S.later(() => host.dry(null)); };
   // sunset(name): this one and no other, evening or morning, until it is changed: 'plain' (an average one), 'gold', 'ember' (red), 'rose' (pink), 'slit' (with sky 'grey': dark cloud
   // and a clear strip under it that the sun drops into), 'storm'. sunset() lets the clouds decide again.
   D.sunset = (name = null) => { host.sunset(name); host.freshSky(); };
