@@ -10,7 +10,7 @@
 - **Houses.** Footprints with painted windows: the material paints them, no geometry. `manner` says what each is. Kinds: 1 wooden, 2 brick, 3 shops with rooms over, 4 concrete, 5 tall windows, 6 a shopfront alone. One mesh for each 130 m square of houses, of ground, of street paint and of fences.
   `CITY.fronts` parts every long wall that looks on a street into shops 7 to 11 m wide. The game's own shops are real doors in real buildings (`own: 'city'` on a BUILDINGS box, `door` and `face` given), so the plain building drawing skips them.
 - **Liberties.** Fences in the middle of the Yard are left out, the kiosk has a copper roof, the houses in the blocks of shops have a colour each, and the shops' names are jokes.
-- **Night.** `pools` paints lamplight and shop light on one picture of the city, which the ground and the feet of the walls look up; nothing is lit by real lights.
+- **Night.** `pools` paints lamplight and shop light on one picture of the city, which the ground and the feet of the walls look up; nothing is lit by real lights. Since 2026-12-26 each lit shop and ground-floor window also lays its own shape on the ground (`src/windowlight.js`, islands.md); if a window's size or dice change in `houseMaterial`, change them where `panes` are gathered in `buildSquare` too. `shopLit` says which shops are lit.
 - **For the student's story.** `places.study`: places `{ x, z, face }` and ways `{ route }`, from `tools/harvard_places.mjs`. After the map changes run `tools/harvard_ways.mjs`, then the generator again.
 - Not yet judged by Finn: everything. Claude's guesses: house heights are the City's, but storeys, window sizes, kerb height, the Pit's depth and the steps' slope are not measured.
 
