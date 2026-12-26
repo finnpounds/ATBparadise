@@ -85,7 +85,26 @@ Kingpin Pass and Easy Street: one paved hill and one flat street, three boards w
   `?board&demo` to watch the computer ride.
 - Frame time on Finn's M3, 2026-12-26, on battery, 2048x1536, frames stepped by hand in the Claude app's browser: 3.4 ms at the top, 3.7 on the way to
   Righty at 34 mph, 2.7 by the harbour; 200 to 370 draw calls, 70,000 to 172,000 triangles. The bike game's islands are 9 to 13 ms.
+- **Boards on open ground, and in the game (2026-12-26).** Asked for by the coordinator while Finn looked at the stances; Finn's own words for it are
+  "maybe another map with skateparks and hills", "being able to ollie and stuff would be super chill" and "rails should work for everything".
+  - `boardground.js` `makeGround(world)` gives board.js a hill with `free: true`: no road, only `world.height`. The pull is the ground's true slope,
+    and how hard the ground pushes back (`load`) goes up in the bottom of a transition and down over a crest, which is all a bowl needs: let go from
+    3 ft up one wall of a half pipe the board comes 31 inches up the other. Wheels leave the ground where it falls away faster than they can follow
+    (a lip, a drop, a coping) and come down by the same hardness rule as an ollie, measured square to the slope, so a landing on a bank is soft.
+    A step steeper than about 65 degrees in the next 4 cm is a kerb: it stops a slow board and throws a fast one. Off the pavement at speed you fall.
+  - Rails are the game's own (`world.GRINDS`, through railslide.js). An ollie that comes down within 2.5 ft of one is on it, with no steering asked.
+    Board along the rail is a 50-50, turned more than about 37 degrees in the air it is a boardslide; ✕ or an ollie pops off.
+  - `skating.js` puts it in the main game the way ski.js puts skis there. On an island with skateparks (`world.PARKS`: Dropout), stopped on pavement,
+    the action button offers the board you last rode; the menu there has all three. Left stick leans, right stick slides and (back, then forward)
+    ollies, R2 tucks, L2 drags a foot, ✕ pushes. The same button gets you off. Which board, and counts of tricks, slides and grinds, are `skate` in the rider's save.
+  - Guesses, none felt: the 2.5 ft rail catch, the kerb steepness, how much ground must fall away before the wheels leave it (more at speed, or a
+    50 mph road with a kink in it throws you), the slam at 5.6 m/s square to the ground. Rolling straight off a coping at more than about 9 mph
+    is a slam about one time in five; a real skater drops in or ollies in.
+  - Not built: pumping (a bowl only ever gives back what you rolled in with, less the wheels' drag), coming back into a ramp from above the coping
+    (you land on the deck), manuals, the tops of ledges as ground, friends seeing your board, awards for board tricks, the frame cost on Finn's Mac.
+  - Checked: `tools/boardcheck.mjs` (half pipe, lip, kerb, bank, grass, rail both ways) and `check.mjs` on any map with parks (a board holds the
+    first paved road for half a minute with its wheels down; a park board ollies on to at least 70% of the parks' rails and ledges: 15 of 15 on Dropout).
 - Not felt by Finn, so open: every number above; whether stick-right is the right way round for a slide; whether easing home is too strict or too kind;
   the poses, though they are now set against video; sound. The steeper hill and grippier wheels have not been ridden by him yet.
-- Later ideas: grinds on the game's rails, manuals, nollies, bowls and ramps; more hills; racing a ghost of your best run; rain; cones
+- Later ideas: pumping, manuals, nollies, airs that come back in; more hills; racing a ghost of your best run; rain; cones
   to slalom; standies judged by angle and length; other riders; wearing wheels down to cores; shops and boards as things you own.
