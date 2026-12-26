@@ -13,7 +13,7 @@ export const WATER_PLACES = { homespoke: {
   tothree: { route: [[-61, -169.4], [-80, -170], [-96, -170.5], [-112, -171], [-126, -171.2], [-136, -170.8], [-141, -166.5], [-143, -158], [-144.7, -151], [-146.6, -141]] },
   dee: { x: -148.8, z: -135.5, face: 2.9 },
   // All the way down: the holes on it, each with how the world is past it. The last is Walt's.
-  down: { route: [...HILL.slice(0, 15), [-128, -192.3], [-130.1, -186], [-131.6, -181], [-133.2, -177], [-136, -172.8], [-140.8, -166.6], ...HILL.slice(17, 37)] },   // a little wide of the gondola's walls
+  down: { route: [...HILL.slice(0, 13), [-109, -224], ...HILL.slice(13, 15), [-128, -192.3], [-130.1, -186], [-131.6, -181], [-133.2, -177], [-136, -172.8], [-140.8, -166.6], ...HILL.slice(17, 37)] },   // a little wide of the gondola's walls
   holes: [hole(-135.7, -271.5, -1.46, 1.8, 2.2), hole(-137, -236.1, 1.6, 1.8, 2.2), hole(-147.3, -137.5, -0.18, 1.9, 2.6), hole(-149.8, -84, 0.03, 1.9, 2.6)],
   spare: hole(-91, -5.3, 1.72, 1.9, 2.8),   // only there for somebody who missed one, so that the street is always reached from the far side
 } };
