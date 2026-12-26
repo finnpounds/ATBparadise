@@ -632,6 +632,7 @@ function skyNow(dt, going) {
   }
   for (const o of bikeMesh.userData.headLenses ?? []) o.material.color.setHex(wornOn ? worn.tint : 0xdfe3e8);
   for (const t of townLights) t.light(night, state.clock);
+  window.parks?.see(camera);
   nightNow = night;
   piles?.frame((x, z) => look.at(x, z).snow, camera.position);
   houses?.frame(night, (x, z) => look.at(x, z).snow, camera.position);
@@ -812,7 +813,7 @@ function* tileSteps(tx, tz, cell) {
     // ice is flat and goes on past the edge, the skirt lies out flat over the next tile's ice instead.
     if (edge && world.isFrozen() && world.surfaceAt(x, z) === 'ice' && world.surfaceAt(Math.min(tx + TILE, Math.max(tx, x)), Math.min(tz + TILE, Math.max(tz, z))) === 'ice') edge = false;
     else if (edge) { x = Math.min(tx + TILE, Math.max(tx, x)); z = Math.min(tz + TILE, Math.max(tz, z)); pos.setX(i, x); pos.setZ(i, z); }
-    pos.setY(i, world.height(x, z, false) - (edge ? 6 : 0) - (world.CITY ? world.CITY.sunk(x, z) * 2 : 0));   // the ground, under any bridge deck
+    pos.setY(i, world.height(x, z, false) - (edge ? 6 : 0) - (world.CITY ? world.CITY.sunk(x, z) * 2 : 0) - (world.PARKS ? world.PARKS.sunk(x, z, cell) : 0));   // the ground, under any bridge deck
     // Average the four surface cells around each corner so path edges blend instead of zigzagging.
     // Plain ground is green only in meadows; in the woods it is leaf litter with patches of moss.
     sum.setRGB(0, 0, 0);
@@ -943,6 +944,7 @@ function* nearSteps(tx, tz) {
       if (dip && !combed) up += dip * (0.5 * Math.min(1, drift) - 0.27 * world.VERGE);
       if (dip) { const cut = 0.55 * dip * world.VERGE; sum.lerp(DITCH, cut * (1 - drift)); hue.lerp(DITCH, cut * (1 - drift)); }
       else if (drift > 0 && !combed && name === 'grass' && g.trail > 0.2 && g.trail < 1.4 && keptAt(x, z, 1) === 'trail') up += 0.16 * drift;
+      if (world.PARKS) up -= world.PARKS.sunk(x, z, 1);                  // and under a skatepark's (parkMesh.js)
       if (world.CITY) up -= world.CITY.sunk(x, z);                       // under a city's own sheet (squareMesh.js)
       pos.setY(v, up);
       sum.multiplyScalar(tone).toArray(colors, v * 4);
@@ -1411,6 +1413,12 @@ if (houses) { scene.add(houses.group); window.houses = houses; }
 if (world.CITY) {
   const city = (await import('./squareMesh.js')).buildSquare({ ...world, mirror: MIRROR });
   scene.add(city.group); townLights.push(city); city.dress(look); seasonals.push(city.dress); window.city = city;
+}
+
+// Skateparks, a ditch and paved downhill roads (Dropout; parks.js, parkMesh.js).
+if (world.PARKS) {
+  const parks = window.parks = (await import('./parkMesh.js')).buildParks({ world, mirror: MIRROR });
+  scene.add(parks.group); townLights.push(parks); seasonals.push(parks.dress);
 }
 
 // Outside each workshop: the shopkeeper, a bike up in the repair stand and one leaning on the wall.

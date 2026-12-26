@@ -28,6 +28,24 @@ export const CLIMATES = {
       { t: 10.4, snow: 0, frozen: 0, mud: 0.05, leaves: 0.4,  turn: 0,    fresh: 1,   fall: 0,    showers: 0.4 },
       { t: 12,   snow: 0, frozen: 0, mud: 0.05, leaves: 0.7,  turn: 0,    fresh: 1,   fall: 0,    showers: 0.4 },
     ] },
+  // Dropout, the skate island: golden hills and dry roads nine months of the year, and then a real ski winter (Finn, 2026-12-26: "it becomes winter and the
+  // trails look perfect"): deep snow from early December to the end of February, mostly under a blue sky, and gone in a fortnight. A Californian coast with a Tahoe winter.
+  dropout: { name: 'a golden coast with a ski winter', lat: 39.1, aurora: null, bloom: -0.7, brief: true, turning: 'The hills have gone from gold to rust.',
+    odds: { clear: 0.42, fair: 0.38, high: 0.1, grey: 0.06, fog: 0.04 },
+    water: [9, 11, 14, 17, 20, 20, 18, 14, 9, 4, 3, 4],
+    keys: [
+      { t: 0,    snow: 0,    frozen: 0, mud: 0.25, leaves: 0.3,  turn: 0,   fresh: 1,   fall: 0,    showers: 0.8 },
+      { t: 0.8,  snow: 0,    frozen: 0, mud: 0.1,  leaves: 0.9,  turn: 0,   fresh: 1,   fall: 0,    showers: 0.6 },
+      { t: 2,    snow: 0,    frozen: 0, mud: 0,    leaves: 1,    turn: 0,   fresh: 0.4, fall: 0,    showers: 0.3 },
+      { t: 6,    snow: 0,    frozen: 0, mud: 0,    leaves: 1,    turn: 0.1, fresh: 0,   fall: 0.05, showers: 0.2 },
+      { t: 7.2,  snow: 0,    frozen: 0, mud: 0,    leaves: 1,    turn: 0.8, fresh: 0,   fall: 0.5,  showers: 0.4 },
+      { t: 8.3,  snow: 0,    frozen: 0, mud: 0.05, leaves: 0.4,  turn: 1,   fresh: 0,   fall: 0.6,  showers: 0.6 },
+      { t: 8.7,  snow: 0.85, frozen: 0, mud: 0,    leaves: 0.05, turn: 1,   fresh: 0,   fall: 0,    showers: 1.1 },
+      { t: 9.2,  snow: 1,    frozen: 1, mud: 0,    leaves: 0,    turn: 1,   fresh: 0,   fall: 0,    showers: 1 },
+      { t: 11.2, snow: 1,    frozen: 1, mud: 0,    leaves: 0,    turn: 1,   fresh: 0,   fall: 0,    showers: 0.9 },
+      { t: 11.6, snow: 0.5,  frozen: 0, mud: 0.2,  leaves: 0,    turn: 0,   fresh: 0.6, fall: 0,    showers: 0.8 },
+      { t: 12,   snow: 0,    frozen: 0, mud: 0.25, leaves: 0.3,  turn: 0,   fresh: 1,   fall: 0,    showers: 0.8 },
+    ] },
   // Wisconsin's coulees: colder and snowier, three winter months where New England has two, the maples over by early November.
   driftless: { name: 'the upper Midwest', lat: 43.6, aurora: [7.6, 8.4, 11.8, 12],
     water: [2, 7, 14, 20, 24, 23, 18, 11, 5, 1, 1, 1],

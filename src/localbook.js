@@ -687,12 +687,62 @@ export const LOCALS = {
       ],
       bye: `Then we won't tell it. The Port. This stamp was meant for somebody in Ohio, but it suits you.` },
   ],
+  dropout: [
+    { id: 'mainstreet', name: 'Main Street', who: 'Lorraine', at: 'store',
+      hi: `They built us a town square, with steps and everything, and nobody has ever sat on it. They keep going along the edges of it. I've stopped minding. Would you like to see round?`,
+      leads: [
+        L('Sit down in the Plaza', `Start with the Plaza, across the road. Sit on something. Somebody should.`, `The Plaza. You sit on a ledge. It's very smooth. You slide off it. Oh, that's what they mean.`, 'at:-112,100,14'),
+        L('Ask after a bottom bracket at Second Bottom Bracket', `You'll have wax on you now, it won't come out. Next, Second Bottom Bracket. They had a first one. Ask about it gently.`, `Second Bottom Bracket. They show you where the first one was. Then they show you what they keep in the back.`, 'shop:Second Bottom Bracket', { back: 'cranks' }),
+        L('Look for the end of the road at the Underpass', `Poor thing. Last, they were going to build us a motorway. Go and see how far they got.`, `The Underpass. They got as far as the sofa.`, 'at:84,300,16'),
+      ],
+      bye: `It's a good sofa, though. There, Main Street, stamped. Mind the edges, everybody else has.` },
+    { id: 'strand', name: 'The Strand', who: 'Desmond', at: 'shop:Beach Kiosk',
+      hi: `Shut your eyes. Hear that? Half of that's the sea. The other half's urethane. I can't tell which is which any more. It's very restful.`,
+      leads: [
+        L('Look into the bowls at the Shorebreak', `Go and look in the Shorebreak. It's like the sea, but it holds still for you.`, `The Shorebreak. There's an eye painted at the bottom. It has seen a lot of elbows.`, 'at:-606,90,30'),
+        L('Follow the Ditch down to the beach', `It winks, if you wait. Next, the Ditch. They built it for the rain. The rain's never been asked if it minds sharing.`, `The Ditch, where it comes out on the sand. No water. Four sets of wheel marks and a paper boat, waiting.`, 'at:-690,18,14'),
+        L('See if the anchor at the harbor has moved', `It'll get its rain. Last, down the end, the Harbor Anchor. Somebody grinded it. I want to know if it moved.`, `The Harbor Anchor. It hasn't moved. But it's been thinking about it.`, 'sight:Harbor Anchor'),
+      ],
+      bye: `That's all any of us are doing. The Strand. There's sand in the ink. There's sand in everything.` },
+    { id: 'kingpin', name: 'Kingpin', who: 'Marisol', at: 'shop:Halfway Hut',
+      hi: `Halfway. That's the name, and it's also how far you've got. People go up slow and come down fast and tell me about it in the middle. Go on, go up.`,
+      leads: [
+        L('Sit on the Kingpin Bench', `There's a bench right at the top. Everybody sits on it for just a minute. Some of them have been up there since spring.`, `The Kingpin Bench. You can see the whole road from here. It looks a lot like string somebody dropped.`, 'sight:Kingpin Bench'),
+        L('Get a score at the Judges’ Table', `And you came back down! Next, the Judges' Table, just over there. Walk past it like you meant to.`, `The Judges' Table. Nobody's there. You get a seven.`, 'sight:Judges’ Table'),
+        L('Find the Woodshed', `Everybody gets a seven. I've been here nine years, I'm on a seven. Last: there's a shed in the woods with no roof, no walls and no wood in it. Go and listen.`, `The Woodshed. It's a ramp. It makes a noise like a very big, very happy door.`, 'at:-128,-500,14'),
+      ],
+      bye: `They built it from the shed. That's why there's no shed. Kingpin, stamped. Halfway, really, but we round up.` },
+    { id: 'nose', name: 'Nose Hill', who: 'Clement', at: 'at:-410,-552,8',
+      hi: `Shh. I'm letting the hill finish. It goes down for ages, and nobody ever waits till it's done.`,
+      leads: [
+        L('Count the bites on the Nose Hill Cairn', `While it's going, there's a cairn by the top. Every stone's got a bite out of it. Find me the one that hasn't.`, `The Nose Hill Cairn. Bite, bite, bite, bite. That last one might be an actual bite.`, 'sight:Nose Hill Cairn'),
+        L('Find a trophy somewhere near the cairn', `That was me, I was hungry. Next one. I won something in 1988 and put it down up there, so I'd have my hands free.`, `One trophy, in the grass. It says SECOND. There's a snail in it. The snail looks pleased.`, 'sight:Nose Hill Cairn', { hide: 'trophy' }),
+        L('See the Spillway from the bottom', `He can have it, he trained harder. Last, the Spillway. It's a hill as well, but somebody finished it.`, `The Spillway. Very wide, very smooth, very quiet. You say "hm". It says "hm", a little later.`, 'at:-116,-318,14'),
+      ],
+      bye: `It always gets the last word. There, the hill's done. Did you hear it? Nose Hill. Hold still, I only have the one stamp.` },
+    { id: 'culdesacs', name: 'The Cul-de-Sacs', who: 'Winifred', at: 'shop:Cul-de-Sac Garage Sale',
+      hi: `Everything's for sale but the garage. You've come about the pools. No? Nobody ever has. It's extraordinary how many people come not about the pools.`,
+      leads: [
+        L('Look over a fence at the Kidney', `I'll just say this, then. There's a blue one behind a fence off Kidney Court, and the plank's loose, and I never told you.`, `The Kidney. No water, two deckchairs, and somebody's swept it. Very carefully. Recently.`, 'at:500,322,12'),
+        L('Ask the Garage Sale what is in the back', `I like a clean pool. Now, come back here a minute. There's things I don't put on the table.`, `The Cul-de-Sac Garage Sale. Out the back it's all handlebars, and none of them agree.`, 'shop:Cul-de-Sac Garage Sale', { back: 'bars' }),
+        L('Check whether the Motel still has a vacancy', `They've been like that since they got here. Last, the motel pool, by the road. The sign said NO DIVING. Go and see what it says now.`, `The Motel. It says DIVING.`, 'at:318,222,12'),
+      ],
+      bye: `Somebody has my good paint. The Cul-de-Sacs, there you are. You were never here, and you're always welcome.` },
+    { id: 'longsole', name: 'The Downs', who: 'Thaddeus', at: 'at:-250,592,8',
+      hi: `This is the slow hill. Somebody has to have one. You're not late for anything up here, I've checked.`,
+      leads: [
+        L('Find the Lost Deck', `There's a longboard over there as long as a bus. A friend made it out of a tree. It took him all summer. Then he tried to lift it.`, `The Lost Deck. It isn't lost at all. It's just never been anywhere.`, 'sight:The Lost Deck'),
+        L('Ride a bit of Carve Lane without hurrying', `That's what I told him. Next, Carve Lane. It's a mile an hour better if you don't pedal.`, `Carve Lane. You go left for a while. Then you go right for a while. You could do this for years. People have.`, 'trail:Carve Lane'),
+        L('Wait your turn at the Lineup', `I have. Last one's a way off: seven stones out at Wheelbite Point, waiting their turn. Go and wait with them.`, `The Lineup. You wait. It's lovely. Nobody goes.`, 'sight:The Lineup'),
+      ],
+      bye: `Somebody will go when they're ready. The Downs. I'll do your stamp nice and slowly.` },
+  ],
 };
 // The passport: the page for the starting island has one stamp, given with the rail pass.
 export const START_ISLE = 'tutorial';
 // The ink each page is stamped in.
 export const INK = { fourwinds: '#2f5d8a', fells: '#3f6b3a', paradise: '#b4541c', ridgegap: '#7a3b2e', bridges: '#a32626', tutorial: '#1f8a70', driftless: '#8a6a12',
-  fellsisland: '#2d6a6a', highland: '#6b3f8a', redwood: '#8a3a22', volcano: '#c2321a', strade: '#5b6b1f', fattire: '#1f7fa3', wheelhouse: '#3f7d78', homespoke: '#2f4a6b', harvard: '#8c1c2c' };
+  fellsisland: '#2d6a6a', highland: '#6b3f8a', redwood: '#8a3a22', volcano: '#c2321a', strade: '#5b6b1f', fattire: '#1f7fa3', wheelhouse: '#3f7d78', homespoke: '#2f4a6b', harvard: '#8c1c2c', dropout: '#c2562a' };
 // The parts a specialist has, of all the parts there are: [slot, part].
 export const inBack = (id, PARTS) => { const B = BACKROOMS[id]; return B.slots.flatMap(slot => PARTS[slot].filter(p => p.id !== 'none' && !p.bling && !p.custom && (B.colours || !p.base) && B.fits(p, slot)).map(p => [slot, p])); };
 
