@@ -19,7 +19,7 @@ export const ALL_SHOES = Object.values(PLACES).reduce((n, l) => n + l.length, 0)
 export function createHorseback({ scene, world, camera, bike, state, sound, livestock, activities, who, rumble, toast, earn, save, found = () => {}, setFov }) {
   const rider = createRiderOn({ scene, who }), noise = createHorseSound(sound), tally = () => state.horse ??= { rides: 0, far: 0, flips: 0, wall: 0, shoes: {}, hoists: {} };
   const places = createHorsePlaces({ scene, world, has: (k, c) => !!state.horse?.[k]?.[c.id] }), dust = createDust(scene);
-  let h = null, beast = null, left = null, mount = 1, yaw = 0, pitch = -0.12, idle = 9, at = { x: 0, y: 0, z: 0, far: 6 }, fresh = true, locked = false, told = 0, rose = 0, feet = [0, 0, 0, 0], quiet = 0, mx = 0, my = 0, noLift = null;
+  let h = null, beast = null, left = null, mount = 1, yaw = 0, pitch = -0.12, idle = 9, at = { x: 0, y: 0, z: 0, far: 6 }, fresh = true, locked = false, told = 0, rose = 0, feet = [0, 0, 0, 0], quiet = 0, mx = 0, my = 0, noLift = null, last = null;
   addEventListener('mousemove', e => { if (h && document.pointerLockElement && Math.abs(e.movementX) + Math.abs(e.movementY) < 200) { mx += e.movementX; my += e.movementY; } });
   addEventListener('mousedown', e => { if (h && !document.pointerLockElement && !document.body.classList.contains('touching') && !e.target.closest?.('button, input, select, #settings, #workshop, #bigmap, #startcard')) document.body.requestPointerLock?.(); });
   const finger = { id: null, x: 0, y: 0 };                // on a phone a finger dragged over the view looks round, as on foot
@@ -49,7 +49,7 @@ export function createHorseback({ scene, world, camera, bike, state, sound, live
     // Down beside it, on foot; or (away) taken somewhere else: back on the bike, and the horse goes home.
     stop(away = false) {
       if (!h) return; const [x, z] = besideHorse(h, world), was = h; noise.slide(null, 0); rider.off(); world.feetAt(was.y); setFov(58); h = null;
-      livestock.leave(beast, was, away); activities.fromHorse(left, away ? null : { x, z, y: was.y, yaw: Math.atan2(was.x - x, was.z - z), cam: yaw }); beast = null; if (!away) save();
+      last = null; livestock.leave(beast, was, away); activities.fromHorse(left, away ? null : { x, z, y: was.y, yaw: Math.atan2(was.x - x, was.z - z), cam: yaw }); beast = null; if (!away) save();
     },
     canStop: () => h && h.grounded && !h.water && h.speed < 3.2,
     put(x, z, heading) { if (!h) return; world.feetAt(null); Object.assign(h, newHorse(x, z, heading, world), { top: h.top }); fresh = true; yaw = heading; write(); },
@@ -83,8 +83,10 @@ export function createHorseback({ scene, world, camera, bike, state, sound, live
       if (bike.x !== h.x || bike.z !== h.z || bike.y !== h.y) write();
       return { tricks };
     },
+    // For the friends you ride with, as numbers (livestock.js), or null.
+    sent: () => h && last && livestock.pack(beast, h, last),
     draw(dt, firstPerson) {
-      const w = h.wall, s = { gait: w ? 'gallop' : h.rail ? 'stand' : h.gait, stride: h.stride, speed: h.speed, air: !h.grounded && !w && !h.rail, rail: !!h.rail, rise: h.vy, tuck: h.flipT > 0.05, mount, nod: 0 };
+      const w = h.wall, s = last = { gait: w ? 'gallop' : h.rail ? 'stand' : h.gait, stride: h.stride, speed: h.speed, air: !h.grounded && !w && !h.rail, rail: !!h.rail, rise: h.vy, tuck: h.flipT > 0.05, mount, nod: 0 };
       poseHorse(beast.a, s, dt); placeHorse(beast.a, h, dt); beast.a.root.visible = true; rider.pose(s, dt, { firstPerson }); rider.group.visible = true;
       dust.frame(dt);
     },
