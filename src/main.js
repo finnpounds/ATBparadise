@@ -501,7 +501,7 @@ function skyNow(dt, going) {
       if (sunUp < -5) goal[7] *= smooth(-14, -6, sunUp);
       for (let i = 0; i < 9; i++) skyGoal[i] += (goal[i] - skyGoal[i]) * k;
     }
-    for (let i = 0; i < 9; i++) skyLook[i] = skyFresh ? skyGoal[i] : skyLook[i] + (skyGoal[i] - skyLook[i]) * Math.min(1, dt / 45);
+    for (let i = 0; i < 9; i++) skyLook[i] = skyFresh ? skyGoal[i] : skyLook[i] + (skyGoal[i] - skyLook[i]) * Math.min(1, dt / (skyIn ?? 45));
     skyFresh = false;
   }
   // The sea of cloud: its top a third to a bit over half of the way up the island, lower as it thins. Under the top the fog closes in.
@@ -4876,7 +4876,7 @@ function weatherNow(dt) {
 // rain it never went past you) and go round again in a 40 m box about it; they blow with the wind, and a drop's streak
 // leans the way it moves past you: with the wind, and back toward you as you ride into it.
 const fallAt = new THREE.Vector3(), fallVel = new THREE.Vector3(), wrap = (v, half) => v - Math.floor((v + half) / (2 * half)) * 2 * half;
-let fallFresh = false;
+let fallFresh = false, skyIn = null;   // skyIn: how many seconds a scene's weather comes over in, in place of its own time
 // Indoors, for a story's room: nothing falls inside this box, though it goes on outside its door (Finn, 2026-12-26: "It's raining inside"). x, z: its door or middle; face: out of it;
 // w: half its width; front and back: how far it goes from there; top: its roof. null: no room.
 function dryIn(room) {
@@ -4888,8 +4888,8 @@ function dryIn(room) {
 }
 function fallNow(dt) {
   if (fallFresh) falling = rainHeavy(state.weather);   // a scene in other weather: what the last one had does not go on falling for half a minute
-  falling += (rainHeavy(state.weather) - falling) * Math.min(1, dt / 8);
-  { const W = state.weather, v = W.raining ? Math.max(rainHeavy(W), W.kind === 'drizzle' ? 0.6 : 0) * rainVeil(W) : 0; shower = fallFresh ? v : shower + (v - shower) * Math.min(1, dt / 8); fallFresh = false; }
+  falling += (rainHeavy(state.weather) - falling) * Math.min(1, dt / (skyIn ?? 8));
+  { const W = state.weather, v = W.raining ? Math.max(rainHeavy(W), W.kind === 'drizzle' ? 0.6 : 0) * rainVeil(W) : 0; shower = fallFresh ? v : shower + (v - shower) * Math.min(1, dt / (skyIn ?? 8)); fallFresh = false; }
   tint(bikeMesh.userData.dyed ?? [], state.dirt || 0, year.snowing ? 0 : falling);   // mud and rain on the clothes
   rain.visible = falling > 0.02 && !year.snowing;
   snowfall.visible = falling > 0.02 && year.snowing;
@@ -6703,7 +6703,7 @@ function lendStage() {
     me: () => { const w = activities.standing(); return w ? { ...w, y: activities.walker()?.position.y ?? world.height(w.x, w.z) } : bike; }, month: m => { state.year = m; state.settings.seasons = 'still'; },
     // The game's own bike and finds, there or not. on: a build to be riding, or the one you have.
     game(on, build = null) { put(on); yardsOut(on); if (on) { camera.fov = FOV0; camera.updateProjectionMatrix(); if (build) state.build = build; bike.onStand = false; refit(); firstFrame = true; hands.cruise = false; } else { for (let i = 0; i < 4 && activities.busy(); i++) if (!activities.onFoot() || !activities.bring()) activities.quit(); bikeMesh.removeFromParent(); } },   // whatever he was in the middle of (a camp, a round) is packed up, or the next scene starts there
-    dark: () => 1 - daylight().day, lifts: () => moveChairs(performance.now()), clock: h => { sceneClock = h; skyFresh = true; }, tide: k => { sceneTide = k; }, fire: f => { secondFire = f; }, sun: f => { sunWrong = f; skyFresh = true; }, flakes: k => { snowFalls = k; }, sunset: k => { sunsetIs = k; }, freshSky: () => { skyFresh = true; }, freshFall: () => { fallFresh = true; }, dry: dryIn, workDone: job => { finishJob(state, job); trailWork.finished(job); }, parts: () => openParts(undefined, true), building: () => workshop.isOpen(), see: k => seeing.wish(k), near: close => { const n = close ? 0.03 : NEAR0; if (camera.near !== n) { camera.near = n; camera.updateProjectionMatrix(); } },
+    dark: () => 1 - daylight().day, lifts: () => moveChairs(performance.now()), clock: h => { sceneClock = h; skyFresh = true; }, tide: k => { sceneTide = k; }, fire: f => { secondFire = f; }, sun: f => { sunWrong = f; skyFresh = true; }, flakes: k => { snowFalls = k; }, sunset: k => { sunsetIs = k; }, freshSky: () => { skyFresh = true; }, freshFall: () => { fallFresh = true; }, skyIn: s => { skyIn = s; }, bow: k => { skyThings.bowUp = k; }, dry: dryIn, workDone: job => { finishJob(state, job); trailWork.finished(job); }, parts: () => openParts(undefined, true), building: () => workshop.isOpen(), see: k => seeing.wish(k), near: close => { const n = close ? 0.03 : NEAR0; if (camera.near !== n) { camera.near = n; camera.updateProjectionMatrix(); } },
     // Riding as it is in Explore: step moves the bike (riding.js), heard is its sounds, view the camera behind it or in the eyes of the rider on mesh. fresh: straight behind it.
     riding: { step: yourRide, heard: riding.heard, turning: riding.turning, placed: riding.placed, hands, rumble, head: setHead, first: firstPerson, tune: tuneNow,
       view(dt, pad, mesh, fresh, who) { if (fresh) { riding.placed(); camera.fov = FOV0; } rideView(dt, pad, mesh, fresh, null, who); firstFrame = false; } },
