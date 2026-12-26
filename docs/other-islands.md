@@ -182,3 +182,13 @@ How each map but Four Winds and Homespoke was made and what is on it. What any n
   front window; deep down only layer `BELOW` is drawn (about 45 draw calls), so no hillside shows through. A stopped machine (`machines.js`): chairs run down and hang still and can't be got on,
   sails stand, a station is shuttered and dark. Finn likes depots, a joke of his that is never explained: Loose Screw Depot is the hardware store. Not built: the story there.
   After a rebuild: clubspots, paintspots, golfpar, and read its leads in localbook.js. Nothing on the other maps moved (hashed). Seen headless; not ridden by Finn.
+
+## Real houses on every island
+
+Finn, 2026-12-25, of the Seven Owners islands: "the houses are a little blocky"; then, of what was open: "do it all". Taking that to mean the houses on the other islands too is Claude's reading.
+
+- `src/dressed.js` does it, looks only, by the rules in [owners](owners.md), "The houses". Homespoke and Square Taper have buildings of their own and are left out. Nothing placed moved: `world.js` and `venues.js` are untouched.
+- An island has a way of building: `skinOf` gives plaster or stone on Monte Cassetta (`TUSCAN`: tiled roofs, shutters, arched doors, farms with a lattice of brick) and whitewash, stone and slate on Loch Ring (`SCOTS`). Everywhere else is boards.
+- `ONE` lists by building number what there is one of: the water tower, the fire tower's legs and cab (its stairs, gallery and windows are the `walltower` sight's, so the two must agree), the distillery and its kiln, the cathedral, the town halls. Building numbers are the map's, so a rebuilt land must be checked against it.
+- `plain` is walls and a roof with no front: for what draws its own (inns in `motelMesh.js`, the club's shops in `clubgames.js`, town shops in `townMesh.js`). A new thing that draws a front on a building must be told to `fronted`, or the house has two doors.
+- Which doors face where is the map's (`world.facing`): on Little Ringham the co-op looks away from the square, as it always did.
