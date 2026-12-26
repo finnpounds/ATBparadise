@@ -3,6 +3,7 @@
 (the lawns and the brick between things as what is left when the rest is taken away), and each house's roof worked out from its footprint, since the City's
 layer has no roof shapes: how far in and how high its slopes run. Quick (some seconds), needs shapely."""
 import json, os
+from shapely import set_precision
 from shapely.geometry import Point, Polygon
 from shapely.ops import unary_union
 
@@ -21,8 +22,11 @@ def out(g, least=0.6, tol=0.05):
     o = []
     for p in getattr(g, 'geoms', [g]):
         if p.geom_type != 'Polygon' or p.area < least: continue
-        p = p.simplify(tol)
-        if p.geom_type == 'Polygon' and not p.is_empty: o.append([flat(p.exterior)] + [flat(h) for h in p.interiors if Polygon(h).area > 0.5])
+        # On the grid it is written on, and whole there: a ring that touched itself once rounded was drawn as a tangle, or not at all.
+        q = set_precision(p.simplify(tol).buffer(0), 0.1)
+        for p in getattr(q, 'geoms', [q]):
+            if p.geom_type != 'Polygon' or p.area < least: continue
+            o.append([flat(p.exterior)] + [flat(h) for h in p.interiors if Polygon(h).area > 0.5])
     return o
 
 
@@ -35,7 +39,7 @@ for k, src in [('brick', ['brick', 'isle']), ('concrete', ['concrete']), ('path'
     if k == 'brick': g = g.union(CORE.intersection(left).difference(unary_union([whole(s) for s in ('concrete', 'tar', 'paths', 'drives')])))
     layers[k] = g
     left = left.difference(g)
-houses = unary_union([Polygon(ring(b['p'])).buffer(0) for b in C['buildings'] if b['t'] != 'OVHD-WALKWAY'])
+houses = unary_union([Polygon(ring(b['p']), [ring(h) for h in b.get('holes') or []]).buffer(0) for b in C['buildings'] if b['t'] != 'OVHD-WALKWAY'])
 layers['lawn'] = left.difference(houses.buffer(-0.3))
 ground = {k: out(g.buffer(0.01).buffer(-0.01) if k != 'road' else g) for k, g in layers.items()}
 

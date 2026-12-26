@@ -6330,6 +6330,10 @@ if (MAP_ID === 'harvard') {
 
 // The students about the Square (students.js): there to be seen, walking, never in a wall, and out of the way of a bike.
 if (world.CITY) {
+  // What stands along the kerbs keeps out of the student's story's ways and off the streets, and can't be ridden through.
+  const things = world.CITY.C.things, { THINGS } = await import('./src/city.js'), ways = Object.values(JSON.parse((await import('node:fs')).readFileSync(new URL('./tools/harvard_study.json', import.meta.url)))).flatMap(s => s.route ?? [[s.x, s.z]]);
+  for (const [kind, x, z] of things) { expect(THINGS[kind] && world.CITY.blocked(x + 0.01, z, 0.3), `the ${kind} at ${x}, ${z} is not solid`); expect(world.CITY.kindAt(x, z) !== 2, `the ${kind} at ${x}, ${z} stands in the street`); expect(ways.every(([a, b]) => Math.hypot(a - x, b - z) > THINGS[kind][0] / 2 + 1.5), `the ${kind} at ${x}, ${z} is in a way of the story`); }
+  expect(things.length > 50, `${things.length} things along the kerbs`);
   const { createStudents, MANY, WALK } = await import('./src/students.js'); let seed = 5; const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647, said = [];
   for (const [x, z] of [[0, 14], [100, -100], [-60, 100], [215, -60]]) {
     const S = createStudents({ CITY: world.CITY, blocked: world.blocked, rand }), you = { x, z, vx: 0, vz: 0 }; let walls = 0, went = 0;
@@ -8238,8 +8242,8 @@ if (!process.env.MAP) {
   console.log(`Small places: the swing leaps ${far.toFixed(1)} m, ${spots.length} bells ring both ways${row ? '' : ' (none on this map)'}`);
 }
 if (world.BUILDINGS.some(b => b.own === 'library')) {   // the tiny radio and the outdoor movie: every song fits its bars, nothing said that must not be, a film for any day, and room for it behind the Rialto
-  const { SONGS, FILM, read } = await import('./src/radiomusic.js'), R = await import('./src/radio.js'), F = await import('./src/filmnight.js'), { today } = await import('./src/awards.js'), bad = [];
-  for (const s of [...SONGS, FILM]) { const r = read(s); if (r.beats !== r.tuneBeats) bad.push(`${s.name}: the tune is ${r.tuneBeats} beats of ${r.beats}`); }
+  const { SONGS, FILM, BUSK, read } = await import('./src/radiomusic.js'), R = await import('./src/radio.js'), F = await import('./src/filmnight.js'), { today } = await import('./src/awards.js'), bad = [];
+  for (const s of [...SONGS, FILM, ...BUSK]) { const r = read(s); if (r.beats !== r.tuneBeats) bad.push(`${s.name}: the tune is ${r.tuneBeats} beats of ${r.beats}`); }
   const never = /\b(casts?|corner|wrists?|gloves?|librarians?|hospitals?|statues?|real life|the game|players?|you fell|he|she)\b/i;   // the host names nobody and knows nothing of the other world
   for (const l of [...R.everyLine(), ...Object.values(F.DEEDS).flatMap(d => d[1]), ...F.SHORTS.flatMap(s => s.scenes.map(q => q[1] ?? ''))]) { if (never.test(l)) bad.push(`"${l}" says ${never.exec(l)[0]}`); if (/ \d|—/.test(l)) bad.push(`"${l}" is not as it is spoken`); }
   // Two hours beside a set: what was done is told once and soon, and they are never at it for long.
