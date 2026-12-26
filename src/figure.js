@@ -99,7 +99,7 @@ export function sleeve(r, t0, t1, k, { hem = false, cap = false } = {}) {
 // at the waist and down the middle, all of it below the seat. So the halves never part, and nothing is pinched, however far the leg goes.
 export const LEVELS = 8, FEMUR = 0.44, HIP_X = 0.09;
 // Down from the hips (metres at 178 cm): half the width there, how deep in front and behind, and how much of the turn the side has.
-const PELVIS = [[0.1, 0.139, 0.103, 0.104, 0], [0.05, 0.146, 0.107, 0.11, 0.06], [0.01, 0.154, 0.11, 0.115, 0.25], [-0.035, 0.161, 0.109, 0.116, 0.5], [-0.075, 0.165, 0.099, 0.104, 0.72]];
+const PELVIS = [[0.1, 0.124, 0.088, 0.09, 0], [0.05, 0.136, 0.099, 0.1, 0.06], [0.01, 0.15, 0.109, 0.112, 0.25], [-0.035, 0.161, 0.109, 0.116, 0.5], [-0.075, 0.165, 0.099, 0.104, 0.72]];
 const ROUND = 8, UNDER = 3, CROTCH = -0.094;                 // corners from the front round the outside to the back, and from the back under to the front
 // One leg's skin; s: 1 the left. r(t): how thick it is, t from the hip (0) to the knee (1); from t0 (0: with its half of the seat) to t1. ease: how far off the
 // body the cloth is at the seat. The middle of it is the hip joint. Returns the shape and each corner's level.
