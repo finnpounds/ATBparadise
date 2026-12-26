@@ -64,3 +64,34 @@ export function lawnChair(web = 0x2f7f86, other = 0xf0ead8) {
 // Its handle's end at the origin.
 export const umbrella = (color = 0x27303c) => solid([[C(0.008, 0.008, 1.0, 6), 0x3a3028, 0, 0.45, 0], [new THREE.ConeGeometry(0.74, 0.25, 10, 1, true), color, 0, 0.95, 0], [new THREE.ConeGeometry(0.73, 0.24, 10, 1, true).scale(-1, 1, 1), 0x1b222b, 0, 0.945, 0], [C(0.006, 0.01, 0.07, 6), 0x3a3028, 0, 1.11, 0]]);
 export const headlamp = () => solid([[C(0.112, 0.112, 0.024, 18, 1).scale(1, 1, 1.12), 0x2a2c30, 0, 0, 0], [B(0.055, 0.042, 0.035), 0x3a3d42, 0, 0, 0.13], [C(0.015, 0.015, 0.008, 12).rotateX(PI / 2), 0xfff3cf, 0, 0, 0.15]]);
+// Any other work order: the lines on it, and who asked.
+export function order(rows, by = 'new hire', { hole = '' } = {}) {
+  const c = paper(0.15, 0.105, { px: 760, bg: '#f3dfa0', ink: '#24355e', basic: true });
+  c.draw([['WORK ORDER', 44, 78, 42, { font: TYPE, weight: 700, ink: '#20242a' }], ['HOLE', 44, 160, 32, { font: TYPE, ink: '#20242a' }], [hole, 190, 168, 60, { font: HAND }], ...rows.map((w, i) => [w, 44, 262 + i * 76, 62, { font: HAND }]), ['REQUESTED BY', 44, 480, 32, { font: TYPE, ink: '#20242a' }], [by, 350, 488, 60, { font: HAND }]]);
+  c.material.side = THREE.DoubleSide; return c;
+}
+// A tin bucket, standing at the origin. fill(k): how much water is in it; its handle up.
+export function bucket(color = 0x9fb0b6) {
+  const g = new THREE.Group(); g.add(solid([[new THREE.CylinderGeometry(0.15, 0.115, 0.27, 16, 1, true), color, 0, 0.135, 0], [new THREE.CylinderGeometry(0.143, 0.108, 0.265, 16, 1, true).scale(-1, 1, 1), 0x6f7d83, 0, 0.137, 0], [C(0.115, 0.115, 0.01, 16), 0x6f7d83, 0, 0.006, 0], [new THREE.TorusGeometry(0.15, 0.006, 5, 20).rotateX(PI / 2), 0xc3cdd1, 0, 0.27, 0], [new THREE.TorusGeometry(0.15, 0.005, 5, 14, PI), 0x4c5559, 0, 0.27, 0], [C(0.013, 0.013, 0.09, 8).rotateZ(PI / 2), 0xb98a55, 0, 0.42, 0]]));
+  const w = new THREE.Mesh(new THREE.CircleGeometry(1, 18).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: 0x8fb0c4 })); g.add(w); g.water = w; g.fill = k => { w.visible = k > 0.02; w.position.y = 0.02 + 0.225 * k; w.scale.setScalar(0.11 + 0.034 * k); }; g.fill(0); return g;
+}
+// Where somebody has dug: bare earth, r across, a low lip of what came out.
+export function pit(a, b = a, seed = 3) {
+  const d = dice(seed), L = [], root = new THREE.Group(); root.floor = solid([[C(1, 1, 0.012, 22).scale(a, 1, b), 0x3a2c20, 0, 0.004, 0]]); root.add(root.floor); for (let i = 0; i < 46; i++) { const t = i / 46 * PI * 2 + d() * 0.2, r = 1.0 + d() * 0.16, s = 0.03 + d() * 0.05; L.push([new THREE.IcosahedronGeometry(s, 0), [0x54402d, 0x43321f, 0x6a5a48][i % 3], Math.cos(t) * a * r, 0.005, Math.sin(t) * b * r, d() * 3, d() * 3]); } root.add(solid(L)); return root;
+}
+// What has grown round a hole that has been there half a year: tufts, and a few small flowers. a, b: the hole's; on: laid on the land by the scene.
+export function verge(a, b, { n = 60, seed = 5, color = [0x5f8a3a, 0x6f9c42, 0x4f7a34], flower = 0xf0c93a, gap = 0.1 } = {}) {
+  const d = dice(seed), L = []; for (let i = 0; i < n; i++) { const t = d() * PI * 2, r = 1.04 + gap + d() * 0.34, x = Math.cos(t) * a * r, z = Math.sin(t) * b * r, h = 0.09 + d() * 0.16; for (let q = 0; q < 3; q++) L.push([new THREE.ConeGeometry(0.012 + d() * 0.008, h * (0.7 + d() * 0.5), 3), color[(i + q) % 3], x + (d() - 0.5) * 0.07, h * 0.42, z + (d() - 0.5) * 0.07, (d() - 0.5) * 0.6, d() * 3, (d() - 0.5) * 0.6]); if (flower && i % 7 === 0) L.push([C(0.003, 0.003, h, 4), 0x5f8a3a, x, h / 2, z], [new THREE.IcosahedronGeometry(0.02, 0), flower, x, h + 0.01, z]); } return solid(L);
+}
+export const bowl = (color = 0x3f6f8a) => { const g = solid([[new THREE.CylinderGeometry(0.085, 0.045, 0.06, 16, 1, true), color, 0, 0.032, 0], [new THREE.CylinderGeometry(0.081, 0.042, 0.056, 16, 1, true).scale(-1, 1, 1), 0xf2ead6, 0, 0.034, 0], [C(0.045, 0.045, 0.006, 14), color, 0, 0.003, 0], [C(0.075, 0.075, 0.004, 16), 0xb5622e, 0, 0.046, 0]]); return g; };
+export const crate = () => solid([[B(0.5, 0.03, 0.36), 0x9a7448, 0, 0.36, 0], ...[-1, 1].flatMap(s => [[B(0.5, 0.09, 0.02), 0x8a6640, 0, 0.29, s * 0.17], [B(0.5, 0.09, 0.02), 0x8a6640, 0, 0.12, s * 0.17], [B(0.02, 0.09, 0.32), 0x7d5b38, s * 0.24, 0.29, 0], [B(0.02, 0.09, 0.32), 0x7d5b38, s * 0.24, 0.12, 0]]), ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, z]) => [B(0.035, 0.35, 0.035), 0x7d5b38, x * 0.225, 0.175, z * 0.155])]);
+export const pot = () => solid([[C(0.14, 0.13, 0.15, 18), 0xb8372b, 0, 0.075, 0], [C(0.145, 0.145, 0.014, 18), 0xd0473a, 0, 0.155, 0], [C(0.018, 0.022, 0.03, 8), 0x26262a, 0, 0.175, 0], ...[-1, 1].map(s => [B(0.05, 0.018, 0.07), 0xb8372b, s * 0.155, 0.12, 0])]);
+export const jar = (color = 0xb5622e) => solid([[C(0.05, 0.05, 0.13, 14), color, 0, 0.065, 0], [C(0.046, 0.05, 0.015, 14), 0xdfe6e4, 0, 0.137, 0], [C(0.043, 0.043, 0.022, 14), 0xb9bdc0, 0, 0.155, 0]]);
+export const stone = () => solid([[new THREE.IcosahedronGeometry(0.042, 1).scale(1, 0.3, 0.85), 0x6f7a80, 0, 0, 0]]);
+// The water opened where something touched it: a round of the other side's sky and leaves, which closes again.
+export function opened(r = 0.8, { sky = ['#9cc8e6', '#cfe6ee'], leaf = ['#7fae45', '#5f9438', '#a4c65a'] } = {}) {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), d = dice(7), q = x.createLinearGradient(0, 0, 0, 128); q.addColorStop(0, sky[0]); q.addColorStop(1, sky[1]); x.fillStyle = q; x.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 46; i++) { const a = d() * PI * 2, e = 34 + d() * 32; x.fillStyle = leaf[i % leaf.length]; x.beginPath(); x.arc(64 + Math.cos(a) * e, 64 + Math.sin(a) * e, 6 + d() * 9, 0, 7); x.fill(); }
+  const g = x.createRadialGradient(64, 64, 44, 64, 64, 64); g.addColorStop(0, '#000'); g.addColorStop(1, '#0000'); x.globalCompositeOperation = 'destination-in'; x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return new THREE.Mesh(new THREE.CircleGeometry(r, 26).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, fog: false }));   // no fog: the land's other colors are put on with it (sky.js wlOther)
+}

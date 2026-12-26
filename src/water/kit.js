@@ -1,6 +1,7 @@
 // What every chapter of Standing Water stands on (docs/water-story.md): two sides, and holes full of water that each show you the other.
-//   here    the town you were hired by: the month the scene says, rain, everything the right way round
-//   there   the water's side, half a year behind: the leaves turned, dry and sunny, the picture the other way round (signs, chain and all)
+//   here    the town you were hired by: the month the scene says, everything the right way round
+//   there   the water's side, half a year behind: the same land recolored for that season, another sky and hour, the picture the other way round (signs, chain and all)
+// A chapter says what each of its sides is like (SIDES has chapter one's); chapter six has a third.
 // Nothing is built twice. The far side is the same land with its colors turned (sky.js wlOther), another sky, and the canvas flipped; a hole shows whichever side you are not on
 // (looks.js BELOW). So going through one costs no more than a changed number, and can be done at any speed.
 import { handy } from '../owners/scene.js';
@@ -12,6 +13,7 @@ import { normalise } from '../catalogue.js';
 import { buildFor } from '../completes.js';
 import { pin, BONE } from '../second/statues.js';
 import { nameTag } from '../study/things.js';
+import { lantern } from '../second/ch7kit.js';
 import * as T from './things.js';
 
 const { THREE } = T, PI = Math.PI;
@@ -25,19 +27,24 @@ export const WALT = wear({ head: 'mill-cap', top: 'fair-isle', over: 'detroit-ja
 export const BEA = wear({ top: 'thermal', over: 'chore-coat', bottoms: 'jeans-rolled', shoes: 'boots', carry: 'scarf' }, { skin: 4, hair: 'bun', hairColor: 'white', height: 160 });
 export const BIKE = normalise({ ...buildFor('antelope') });
 
-// The sky a hole has on each side: r, g, b as light, and how much of it.
-const SKY = { there: [0.12, 0.3, 0.72, 0.92], here: [0.36, 0.4, 0.44, 0.85] };
+// What a side is like. look: sky.js wlOther (0 as the month is, 1 October, 2 winter, 3 November or March, 4 a dry August, 5 spring). sky, wind (mph), hour (null: the scene's), wet: how wet the ground is.
+// air: the sky as seen in a hole from the other side, r, g, b as light and how much of it; leaf: the crowns there. flip: the other way round. leads: where its holes go.
+export const SIDES = {
+  here: { look: 0, sky: 'rain', wind: 7, hour: null, wet: 1, air: [0.36, 0.4, 0.44, 0.85], leaf: null, flip: false, leads: 'there' },
+  there: { look: 1, sky: 'clear', wind: 3, hour: null, wet: 0.15, air: [0.12, 0.3, 0.72, 0.92], leaf: [0.62, 0.3, 0.05], flip: true, leads: 'here' },
+};
+export const LEAF = { snow: [0.7, 0.78, 0.9], brown: [0.3, 0.24, 0.17], gold: [0.62, 0.3, 0.05], dry: [0.42, 0.38, 0.12] };
 
-export function water(D, { month = 1.9 } = {}) {
+export function water(D, { month = 1.9, sides = {} } = {}) {
   const { S, V, lerp, clamp, ease, height, b, sound, input, state, rand } = D, K = handy(D), canvas = S.renderer.domElement, PW = D.host.pools, U = PW.water.uniforms, W = state.weather;
   state.settings.reflections = true;   // the story is in them, whatever the picture setting says
-  const both = [];
+  const both = [], SIDE = Object.fromEntries([...new Set([...Object.keys(SIDES), ...Object.keys(sides)])].map(k => [k, { ...SIDES[k], ...sides[k] }]));
   const Q = {
-    ...K, there: false, holes: [],
+    ...K, lane: K.side, there: false, at: 'here', SIDE, holes: [],
     // The scene: the hour, which side it is on. Everything is put right again when the step ends.
-    set({ hour = 15, side = 'here', as = YOU, more = null } = {}) {
-      b.auto = true; D.dress(BIKE, { who: as, mark: g => { tools(g); more?.(g); } }); D.host.month(month); D.clock(hour); Q.hour = hour; both.length = 0; Q.holes = []; Q.side(side === 'there', true);
-      S.later(() => { LIGHT.wlOther.value = 0; BELOW.shows = null; U.beyond.value.set(0, 0, 0, 0); U.beyondGold.value = 0; canvas.style.transform = ''; input.mirror = false; });
+    set({ hour = 15, side = 'here', as = YOU, more = null, month: m = month, tools: kit = true } = {}) {
+      b.auto = true; D.dress(BIKE, { who: as, mark: g => { if (kit) tools(g); more?.(g); } }); D.host.month(m); Q.hour = hour; both.length = 0; Q.holes = []; Q.side(side);
+      S.later(() => { LIGHT.wlOther.value = 0; BELOW.shows = null; U.beyond.value.set(0, 0, 0, 0); U.beyondGold.value = 0; LIGHT.wlFireHue.value.set(1, 0.4, 0.12); canvas.style.transform = ''; input.mirror = false; });
       S.par((function* () { for (;;) { yield; full(); } })()); full();
     },
     // Houses, fences and the like round a hole: in its picture too, as long as the scene lasts. (In the game itself a puddle leaves them out.)
@@ -46,13 +53,14 @@ export function water(D, { month = 1.9 } = {}) {
       for (const o of S.scene.children) if (o.isGroup && ['windows', 'floors', 'solids', 'snow'].some(k => k in o.userData) && !mine.has(o) && !o.layers.isEnabled(MIRROR) && o.layers.isEnabled(0) && Math.hypot(o.position.x - p.x, o.position.z - p.z) < r) o.traverse(m => { if (!m.layers.isEnabled(MIRROR)) { m.layers.enable(MIRROR); got.push(m); } });
       S.later(() => got.forEach(m => m.layers.disable(MIRROR)));
     },
-    side(there) {
-      Q.there = there; LIGHT.wlOther.value = there ? 1 : 0; BELOW.shows = there ? 0 : 1; U.beyond.value.set(...SKY[there ? 'here' : 'there']); U.beyondGold.value = there ? 0 : 1;
-      canvas.style.transform = there ? 'scaleX(-1)' : ''; input.mirror = there; D.drag.x = 0;
-      D.sky(there ? 'clear' : 'rain', { wind: there ? 3 : 7 }); W.wet = there ? 0.15 : 1; for (const f of both) f();
+    side(to) {
+      const at = Q.at = typeof to === 'string' ? to : to ? 'there' : 'here', w = SIDE[at], o = SIDE[w.leads]; Q.there = w.flip;
+      LIGHT.wlOther.value = w.look; BELOW.shows = o.look; U.beyond.value.set(...o.air); U.beyondGold.value = o.leaf ? 1 : 0; if (o.leaf) U.beyondLeaf.value.set(...o.leaf);
+      canvas.style.transform = w.flip ? 'scaleX(-1)' : ''; input.mirror = w.flip; D.drag.x = 0;
+      D.clock(w.hour ?? Q.hour); D.sky(w.sky, { wind: w.wind }); W.wet = w.wet; if (w.sunset !== undefined) D.sunset(w.sunset); for (const f of both) f();
     },
-    // Somebody or something that is only on one side, or on both: seen by the eye on its own side, and by the water from the other.
-    on(o, { here = false, there = false }) { const g = o.g ?? o, f = () => { const now = Q.there ? there : here, below = Q.there ? here : there; g.traverse(m => { m.layers.set(0); if (!now) m.layers.disable(0); if (below) m.layers.enable(MIRROR); }); }; both.push(f); f(); return o; },
+    // Somebody or something that is only on some sides: seen by the eye on its own, and by the water from the side whose holes lead there.
+    on(o, sides) { const g = o.g ?? o, f = () => { const now = sides[Q.at], below = sides[SIDE[Q.at].leads]; g.traverse(m => { m.layers.set(0); if (!now) m.layers.disable(0); if (below) m.layers.enable(MIRROR); }); }; both.push(f); f(); return o; },
     // A hole full of water. p: places.js. size(k): how much of it is left.
     hole(p) {
       const s = Math.sin(p.heading), c = Math.cos(p.heading), pos = [], rim = [], wood = [], idx = [], N = 24, rings = [0.35, 0.7, 1], y = height(p.x, p.z) + 0.02;
@@ -61,14 +69,46 @@ export function water(D, { month = 1.9 } = {}) {
       for (let i = 0; i < N; i++) { const j = (i + 1) % N; idx.push(0, 1 + j, 1 + i); for (let r = 0; r < rings.length - 1; r++) { const a = 1 + r * N; idx.push(a + i, a + j, a + N + j, a + i, a + N + j, a + N + i); } }
       const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('rim', new THREE.Float32BufferAttribute(rim, 1)); geo.setAttribute('wood', new THREE.Float32BufferAttribute(wood, 1)); geo.setIndex(idx); geo.computeVertexNormals();
       const m = S.add(new THREE.Mesh(geo, PW.water)), pd = { ...p, y }, off = lendPuddle(pd); m.position.set(p.x, y, p.z); m.receiveShadow = true; PW.list.push(pd);
-      const H = { m, pd, was: true, over: false, size(k) { m.visible = k > 0.02; m.scale.set(k, 1, k); pd.a = Math.max(0.01, p.a * k); pd.b = Math.max(0.01, p.b * k); if (k <= 0.02) H.dry(); }, dry() { if (H.over) return; H.over = true; off(); const i = PW.list.indexOf(pd); if (i >= 0) PW.list.splice(i, 1); Q.holes = Q.holes.filter(h => h !== H); m.visible = false; } };
+      const H = { m, pd, was: true, small: p.small, over: false, size(k) { m.visible = k > 0.02; m.scale.set(k, 1, k); pd.a = Math.max(0.01, p.a * k); pd.b = Math.max(0.01, p.b * k); if (k <= 0.02) H.dry(); }, dry() { if (H.over) return; H.over = true; off(); const i = PW.list.indexOf(pd); if (i >= 0) PW.list.splice(i, 1); Q.holes = Q.holes.filter(h => h !== H); m.visible = false; } };
       S.later(() => { H.dry(); geo.dispose(); }); Q.holes.push(H); return H;
     },
     // Riding through one, near enough its middle and not at a crawl: over to the other side. Gives back the hole. For a ride's during().
     through() {
       const v = Math.hypot(b.vx, b.vz); let got = null;
-      for (const H of Q.holes) { const { x, z, heading, a, b: w } = H.pd, dx = b.x - x, dz = b.z - z, s = Math.sin(heading), c = Math.cos(heading), r = Math.hypot((dx * s + dz * c) / a, (dx * c - dz * s) / w); if (r > 1.5) H.was = false; else if (r < 0.8 && !H.was && v > 2) { H.was = true; got = H; } }
-      if (got) { Q.wash(clamp(v / 8, 0.5, 1)); Q.side(!Q.there); input.rumble(0.6, 0.9, 160); } return got;
+      for (const H of Q.holes) { const { x, z, heading, a, b: w } = H.pd, dx = b.x - x, dz = b.z - z, s = Math.sin(heading), c = Math.cos(heading), r = Math.hypot((dx * s + dz * c) / a, (dx * c - dz * s) / w); if (r > 1.5) H.was = false; else if (r < 0.8 && !H.was && !H.small && v > 2) { H.was = true; got = H; } }
+      if (got) { Q.wash(clamp(v / 8, 0.5, 1)); Q.side(SIDE[Q.at].leads); input.rumble(0.6, 0.9, 160); } return got;
+    },
+    // A ride that ends in one: along the way and through H at speed. Ridden round, and it is ridden again from a little way back. after: how far on it rolls, in seconds, once through.
+    *into({ way, H, name, lesson = null, during = null, words = 'In it. Not round it.', after = 0.6, back = 34, set: put = true, change = null }) {
+      let over = false, missed = false, first = true; const { x, z } = H.pd, n = way.reduce((q, a, i) => Math.hypot(a[0] - x, a[1] - z) < Math.hypot(way[q][0] - x, way[q][1] - z) ? i : q, 0), [px, pz] = way[Math.max(0, n - 3)], [qx, qz] = way[Math.min(way.length - 1, n + 1)], l = Math.hypot(qx - px, qz - pz), s = (qx - px) / l, c = (qz - pz) / l;
+      let k0 = 0; while (k0 < n && (n - k0) * 2 > back) k0++;
+      for (;;) {
+        missed = false; yield* D.rideTo({ way: first ? way : way.slice(k0), name, within: 0.5, stop: false, set: first ? put : true, change, lesson: first ? lesson : null, until: () => over || missed, during: (dt, i, k) => {
+          during?.(dt, i, (first ? k : k + k0) / way.length); const was = Q.at, G = Q.through(); if (G === H) { over = true; return; } if (G) { void was; }
+          const dx = b.x - x, dz = b.z - z; if (!over && dx * s + dz * c > 4.5 && Math.hypot(dx, dz) < 16) missed = true; } });
+        if (over) break; first = false; yield* S.fade(1, 0.35); if (words) yield* Q.gail(words); H.was = false; S.par(S.fade(0, 0.5));
+      }
+      for (let t = 0; t < after;) { const dt = yield; t += dt; D.ride(dt); D.chase(dt); }
+    },
+    // The two chairs by the second hole. first, second: which sides each is on; who sits is the scene's.
+    chairs(first = { here: true, there: true }, second = { there: true }) {
+      const p = D.P.walt, a = D.off(p, 0, 0.42), c = D.off(p, 0, -0.42), put = (o, q, web, other) => { const m = S.add(T.lawnChair(web, other)); m.position.copy(q); m.rotation.y = p.face; return Q.on(m, o); };
+      return { p, a, c, one: put(first, a), two: put(second, c, 0xc9603f), sat: { sit: 1, seat: 0.42, feet: [0, 0.42] } };
+    },
+    // Somebody on the rack behind you, their hands at your sides. lean: how they sit. Call what it gives once the bike has moved, each frame.
+    aboard(F, { back = 0.6, seat = 0.84, hands = [[-0.17, 1.12, 0.4], [0.17, 1.12, 0.4]] } = {}) {
+      Object.assign(F.want, { sit: 1, seat, feet: [0.34, 0.2], hands }); const p = V(0, 0, 0), lay = () => { const g = D.m; if (!g) return; g.updateMatrixWorld(); g.localToWorld(p.set(0, 0, -back)); F.g.position.copy(p); F.g.quaternion.copy(g.quaternion); F.g.updateMatrixWorld(true); };
+      const was = F.tick; F.tick = () => { F.want.x = b.x; F.want.z = b.z; lay(); }; S.later(() => { F.tick = was; }); return lay;
+    },
+    // A light somewhere: a lantern (amber), or a day coming up out of a hole. at(v): where, each frame; k(): how bright.
+    light(at, k = () => 1, hue = [1, 0.4, 0.12]) { const p = V(0, 0, 0); LIGHT.wlFireHue.value.set(...hue); let on = true; S.par((function* () { while (on) { yield; at(p); D.host.fire([p.x, p.y, p.z, k()]); } D.host.fire(null); })()); return { off() { on = false; D.host.fire(null); }, hue: (...h) => LIGHT.wlFireHue.value.set(...h) }; },
+    lantern(k = 1) { const L = lantern(); L.lit(k); S.add(L.root); return L; },
+    // Rain coming up: what falls into a hole on its far side comes out of it on this one, and drops back round it.
+    uprain(p, n = 150, tall = 2.6) {
+      const g = S.add(new THREE.InstancedMesh(new THREE.OctahedronGeometry(1, 0), new THREE.MeshBasicMaterial({ color: 0xcfe0e8, transparent: true, opacity: 0.75, depthWrite: false }), n)), m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), up = V(0, 1, 0), d = V(0, 0, 0), y = height(p.x, p.z); g.frustumCulled = false; let k = 0;
+      const one = o => { const a = rand() * PI * 2, r = Math.sqrt(rand()) * Math.min(p.a, p.b) * 0.85, v = Math.sqrt(2 * 9.8 * tall * (0.35 + 0.65 * rand())); o.p.set(p.x + Math.cos(a) * r, y, p.z + Math.sin(a) * r); o.v.set(Math.cos(a) * r * 0.5, v, Math.sin(a) * r * 0.5); o.r = 0.004 + 0.006 * rand(); return o; }, L = Array.from({ length: n }, () => ({ ...one({ p: V(0, 0, 0), v: V(0, 0, 0) }), wait: rand() * 1.5 }));
+      S.par((function* () { for (;;) { const dt = yield; L.forEach((o, i) => { if (o.wait > 0) o.wait -= dt; else { o.v.y -= 9.8 * dt; o.p.addScaledVector(o.v, dt); if (o.p.y < y - 0.05) { one(o); o.wait = rand() * 0.25; } } const on = o.wait > 0 ? 0 : o.r * k; m.compose(o.p, q.setFromUnitVectors(up, d.copy(o.v).normalize()), s.set(on, on * (2 + Math.abs(o.v.y) * 0.9), on)); g.setMatrixAt(i, m); }); g.instanceMatrix.needsUpdate = true; } })());
+      return v => { k = v; };
     },
     // A sheet of water over everything for a moment, and what runs down after it.
     wash(k = 1, secs = 0.55) {
@@ -108,6 +148,7 @@ export function water(D, { month = 1.9 } = {}) {
     head: F => V(F.want.x, (F.y ?? height(F.want.x, F.want.z)) + (F.want.sit ? 1.2 : 1.5), F.want.z),
     tag(F, words) { return pin(F, BONE.chest, nameTag(words), [-0.07, 0.36, 0.2], [-0.08, 0, 0]); },
   };
+  S.water = Q;   // for the bots that play it
   const full = () => { W.puddles = b.puddles = 1; b.wet = W.wet; };
   const hiss = () => { sound.tone({ type: 'sawtooth', freq: 2600, to: 2300, len: 0.09, vol: 0.02, noise: 1 }); sound.tone({ type: 'square', freq: 1180, len: 0.03, vol: 0.006, at: 0.09 }); };
   // Shovel and tamper, strapped along the frame.
