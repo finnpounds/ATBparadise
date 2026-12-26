@@ -192,6 +192,7 @@ async function nobody(how) {
 
     // ---- And between them, the whole place to himself ----
     const SPOTS = [['lamp', V(LAMP.x - 1.6, 0, LAMP.z - 0.3), mendLamp, 'Fix the lamp'], ['door', V(DOOR.x, 0, DOOR.z - 1.6), mendDoor, 'Fix the door'], ['bench', V(BENCH.x, 0, BENCH.z + 0.6), mendBench, 'Fix the bench']];
+    const PARK = { lamp: [LAMP.x + 2.4, LAMP.z + 2.8, 1.9], door: [DOOR.x - 2.8, DOOR.z - 0.6, 1.2], bench: [BENCH.x - 2.4, BENCH.z + 0.3, 0.5] };
     R.put(GATE.x + 1, GATE.z - 4.4, -PI / 2); G.may = true; G.ride(); G.frame(0.016); L.controls(null);
     S.dark = 1; S.wide(true); const st = [V(GATE.x + 7.2, 1.0, GATE.z - 8), V(GATE.x + 0.4, 2.6, GATE.z + 4), 54]; S.look(...st); S.par(S.fade(0, 0.5));
     yield* S.shot(st, [V(GATE.x + 9.5, 1.9, GATE.z - 9.4), V(GATE.x - 1, 2.4, GATE.z + 3), 56], 3.2); S.wide(false);
@@ -212,13 +213,15 @@ async function nobody(how) {
       // Got there, on the bike or on foot: it rolls to a stop, he's off it, and the job begins. Nothing to find and nothing to press.
       if (d < (G.on ? 4.2 : 1.9)) {
         L.tell(''); arrow.over(null); arrow.lead(null);
-        if (G.on) { for (let q = 0; q < 1.4 && (q < 0.2 || R.speed() > 0.4);) { const e = yield; q += e; R.frame(e, true); R.chase(e); } G.walk(); }
+        if (G.on) { for (let q = 0; q < 1.4 && (q < 0.2 || R.speed() > 0.4);) { const e = yield; q += e; R.frame(e, true); R.chase(e); }
+          // The bike leans out of the way of the work, wherever he came to a stop: it was in the doorway.
+          yield* S.fade(1, 0.15); R.put(...PARK[goal[0] ?? 'bench']); G.walk(); S.par(S.fade(0, 0.25)); }
         if (all) { yield* sit(); break; }
         yield* goal[2]();
         // And on the bike again, pointed at the next one, unless he is as good as there.
         const next = SPOTS.filter(s => !done[s[0]]).reduce((q, w) => !q || G.at().distanceTo(w[1]) < G.at().distanceTo(q[1]) ? w : q, null)?.[1] ?? V(BENCH.x, 0, BENCH.z);
-        // Set down past the thing just mended, wherever the bike was left.
-        if (Math.hypot(next.x - W.x, next.z - W.z) > 6) { yield* S.fade(1, 0.2); const aim = next.z > 55 ? GAP : next; const from = goal[0] === 'lamp' ? LAMP : goal[0] === 'door' ? DOOR : BENCH, ux = aim.x - from.x, uz = aim.z - from.z, l = Math.hypot(ux, uz) || 1; G.ride([from.x + ux / l * 2.8, from.z + uz / l * 2.8, Math.atan2(ux, uz)]); G.frame(0.016); S.par(S.fade(0, 0.3)); }
+        // Set down past the thing just mended, wherever the bike was left, and far enough past it that it isn't in the picture.
+        if (Math.hypot(next.x - W.x, next.z - W.z) > 6) { yield* S.fade(1, 0.2); const aim = next.z > 55 ? GAP : next; const from = goal[0] === 'lamp' ? LAMP : goal[0] === 'door' ? DOOR : BENCH, ux = aim.x - from.x, uz = aim.z - from.z, l = Math.hypot(ux, uz) || 1, m = Math.min(7.5, l / 3); G.ride([from.x + ux / l * m, from.z + uz / l * m, Math.atan2(ux, uz)]); G.frame(0.016); S.par(S.fade(0, 0.3)); }
         L.fresh(); rode = 0; continue;
       }
       if (G.on) L.tell(rode < 16 || idle > 4 ? S.btn('pedal', 'Ride to the arrow') : '');
