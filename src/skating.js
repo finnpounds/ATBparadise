@@ -121,6 +121,7 @@ export function createSkating({ scene, world, bike, bikeMesh, state, who, rumble
       write();
       return { tricks: b.fall ? [] : tricks, kick: kick * 0.2, down: !!b.fall };
     },
+    posed: () => out,                       // the last pose drawn (hands, feet, head), for tests
     draw(dt, firstPerson = false) {
       out = poseAll(rider, board, b, ground, dt);
       const F = out.frame, W = WHEELS[b.wheels], v = speed(b);

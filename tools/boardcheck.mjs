@@ -20,16 +20,16 @@ export function checkBoard(say = () => {}) {
   const top = (g, tuck) => { const h = straight(g), b = newBoard(h, 20, 5); for (let t = 0; t < 150 && !b.fall; t += DT) step(b, { ...NONE, tuck }, DT, h); return b.fall ? NaN : speed(b) * MPH; };
   const tops = [5, 8, 10, 12].map(g => [g, top(g, 1), top(g, 0)]);
   say('Top speed: ' + tops.map(([g, a, c]) => `${g}% ${a.toFixed(0)} mph tucked, ${c.toFixed(0)} stood up`).join('; '));
-  want(tops[1][1] > 40 && tops[1][1] < 48, `a tuck on 8% tops out at ${tops[1][1].toFixed(1)} mph, not 40 to 48`);
+  want(tops[1][1] > 46 && tops[1][1] < 54, `a tuck on 8% tops out at ${tops[1][1].toFixed(1)} mph, not 46 to 54`);
   want(tops[1][2] < 0.7 * tops[1][1], 'standing up is not much of an air brake');
 
-  // The lean stick asks for a sideways push, the same at any speed.
+  // The lean stick asks for a sideways push, a little less of one from the same stick as it gets fast.
   const flat = straight(0);
   const carve = (wheels, v, lean) => { const b = newBoard(flat, 20, v, { wheels }); let g = 0; for (let t = 0; t < 0.8 && !b.fall; t += DT) { step(b, { ...NONE, lean, tuck: 1 }, DT, flat); g = Math.hypot(b.ax, b.az) / 9.81; } return g; };
   for (const w of ['freeride', 'race']) {
     const slow = carve(w, 8, 0.8), fast = carve(w, 20, 0.8);
     say(`${WHEELS[w].name} wheels carve at ${slow.toFixed(2)} g with the stick four fifths over at 18 mph, ${fast.toFixed(2)} g at 45 mph; they hold ${WHEELS[w].grip} g`);
-    want(Math.abs(slow - fast) < 0.08, `${w}: the same stick is ${slow.toFixed(2)} g slow and ${fast.toFixed(2)} g fast`);
+    want(fast < slow - 0.04 && fast > slow - 0.16, `${w}: the same stick is ${slow.toFixed(2)} g slow and ${fast.toFixed(2)} g fast (a little calmer fast, not much)`);
     want(slow > 0.7 * WHEELS[w].grip && slow < WHEELS[w].grip, `${w}: four fifths of the stick is not near the wheels' grip`);
   }
 
@@ -64,10 +64,11 @@ export function checkBoard(say = () => {}) {
 
   // Speed wobbles: from a cause, the same every time, and a tuck is the cure.
   const steep = straight(16);
-  const wob = tuckAt => { const b = newBoard(steep, 20, 8); let most = 0, at = null, cured = null; for (let t = 0; t < 60 && !b.fall; t += DT) { const tuck = at !== null && tuckAt ? 1 : 0; step(b, { ...NONE, tuck }, DT, steep); if (b.shake > 0.3 && at === null) at = speed(b) * MPH; if (at !== null && tuckAt && b.shake < 0.1 && cured === null) cured = t; most = Math.max(most, b.shake); if (cured !== null) break; } return { fall: b.fall?.kind, at, most, cured, v: speed(b) * MPH, x: b.x }; };
+  const wob = (tuckAt, board = 'park') => { const b = newBoard(steep, 20, 5, { board }); let most = 0, at = null, cured = null; for (let t = 0; t < 60 && !b.fall; t += DT) { const tuck = at !== null && tuckAt ? 1 : 0; step(b, { ...NONE, tuck }, DT, steep); if (b.shake > 0.3 && at === null) at = speed(b) * MPH; if (at !== null && tuckAt && b.shake < 0.1 && cured === null) cured = t; most = Math.max(most, b.shake); if (cured !== null) break; } return { fall: b.fall?.kind, at, most, cured, v: speed(b) * MPH, x: b.x }; };
   const w1 = wob(false), w2 = wob(false), w3 = wob(true);
-  say(`Stood up on 16%: the wobbles show at ${w1.at?.toFixed(0)} mph and ${w1.fall === 'wobble' ? `have you off at ${w1.v.toFixed(0)}` : 'never throw you'}; tucking when they show ${w3.fall ? 'does not save it' : 'calms them'}`);
-  want(w1.fall === 'wobble' && w1.at > 30 && w1.at < 42, 'standing up down a 16% hill does not end in speed wobbles from about 35 mph');
+  say(`The park board stood up on 16%: the wobbles show at ${w1.at?.toFixed(0)} mph and ${w1.fall === 'wobble' ? `have you off at ${w1.v.toFixed(0)}` : 'never throw you'}; tucking when they show ${w3.fall ? 'does not save it' : 'calms them'}`);
+  want(w1.fall === 'wobble' && w1.at > 22 && w1.at < 32, `the park board stood up down a 16% hill does not end in speed wobbles from about 27 mph (${w1.at})`);
+  { const d = wob(false, 'downhill'); say(`The downhill board stood up on 16% for a minute: ${(d.v).toFixed(0)} mph, the most shake ${d.most.toFixed(2)} of 1`); want(!d.fall && d.most < 0.2, `the downhill board shakes stood up on 16% (${d.most.toFixed(2)})`); }
   want(w1.x === w2.x && w1.v === w2.v, 'the same ride does not wobble the same twice'); want(!w3.fall && w3.cured !== null, 'a tuck does not calm the wobbles');
   { const b = newBoard(straight(12), 20, 5); for (let t = 0; t < 120 && !b.fall; t += DT) step(b, { ...NONE, tuck: 1 }, DT, straight(12)); want(!b.fall, 'a tuck wobbles on 12%'); }
 
@@ -75,7 +76,7 @@ export function checkBoard(say = () => {}) {
   { const b = newBoard(flat, 20, 7); let far = 0; for (let t = 0; t < 20 && speed(b) > 0.3; t += DT) { step(b, { ...NONE, brake: 1 }, DT, flat); far += speed(b) * DT; }
     const p = newBoard(flat, 20, 0); for (let t = 0; t < 12; t += DT) step(p, { ...NONE, push: true }, DT, flat);
     say(`A foot down stops you from 16 mph in ${Math.round(far * FT)} ft; pushing on the flat gets to ${(speed(p) * MPH).toFixed(0)} mph`);
-    want(far * FT > 20 && far * FT < 60, 'the foot brake'); want(speed(p) * MPH > 10 && speed(p) * MPH < 16, 'pushing'); }
+    want(far * FT > 20 && far * FT < 60, 'the foot brake'); want(speed(p) * MPH > 12 && speed(p) * MPH < 18, 'pushing'); }
 
   // The other boards, on Easy Street: what pops, how high, what a flip needs, and what an edge does to wheels that did not clear it.
   const street = makeStreet(), AIR = { ...NONE, crouch: 0, pop: false, flick: 0, scoop: 0 };
@@ -103,8 +104,8 @@ export function checkBoard(say = () => {}) {
   want(trip.falls[0] === 'kerb' && !up.falls.length && up.lands.length === 2 && !big.falls.length && low.falls[0] === 'kerb', 'the ledge and the box do not sort ollies by height');
   const shakes = {};
   for (const board of ['downhill', 'cruiser', 'park']) { const h = straight(16), b = newBoard(h, 20, 3, { board }); let seen = null; for (let t = 0; t < 40 && !b.fall && seen === null; t += DT) { step(b, AIR, DT, h); if (b.shake > 0.3) seen = speed(b) * MPH; } shakes[board] = seen ?? (b.fall ? speed(b) * MPH : NaN); }
-  say(`Stood up on 16%, the wobbles show at ${shakes.park.toFixed(0)} mph on the park board, ${shakes.cruiser.toFixed(0)} on the cruiser, ${shakes.downhill.toFixed(0)} on the downhill board`);
-  want(shakes.park < shakes.cruiser - 3 && shakes.cruiser < shakes.downhill - 4, `wobbles by board: ${JSON.stringify(shakes)}`);
+  say(`Stood up on 16%, the wobbles show at ${shakes.park.toFixed(0)} mph on the park board, ${shakes.cruiser.toFixed(0)} on the cruiser, and never on the downhill board`);
+  want(shakes.park < shakes.cruiser - 3 && Number.isNaN(shakes.downhill), `wobbles by board: ${JSON.stringify(shakes)}`);
 
   // A computer rider down the whole hill, on each set of wheels: clean, in about two and a half minutes, low forties at the fastest.
   for (const w of ['freeride', 'race']) {
