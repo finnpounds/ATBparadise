@@ -816,6 +816,37 @@ export function makeHand(k, palmMat, fingerMat) {
   hand.matrixAutoUpdate = false;
   return hand;
 }
+// The same hand for your own eyes, where it fills a quarter of the screen: a palm that narrows to the wrist, round fingers with their joints and tips, and a
+// thumb with a ball to it. Turned and curled just as makeHand's is (the same userData), so whatever lays one lays the other. 1360 triangles, so nobody seen from outside has it.
+// A tube through rings [z, half its width, half its thickness, x, y], closed at both ends.
+function rings(list, n = 8) {
+  const pos = [], idx = [];
+  for (const [z, w, h, x = 0, y = 0] of list) for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * 2 * Math.PI, c = Math.cos(a), s = Math.sin(a); pos.push(x + w * Math.sign(c) * Math.abs(c) ** 0.8, y + h * Math.sign(s) * Math.abs(s) ** 0.8, z); }
+  for (let r = 0; r + 1 < list.length; r++) for (let i = 0; i < n; i++) { const a = r * n + i, b = r * n + (i + 1) % n; idx.push(a, b, a + n, b, b + n, a + n); }
+  for (const [r, turn] of [[0, 1], [list.length - 1, 0]]) { const c = pos.length / 3, [z, , , x = 0, y = 0] = list[r]; pos.push(x, y, z); for (let i = 0; i < n; i++) { const a = r * n + i, b = r * n + (i + 1) % n; idx.push(...(turn ? [c, b, a] : [c, a, b])); } }
+  return { pos, idx };
+}
+function together(parts, k) {
+  const pos = [], idx = [], geo = new THREE.BufferGeometry();
+  for (const p of parts) { const at = pos.length / 3; for (const q of p.pos) pos.push(q * k); for (const i of p.idx) idx.push(i + at); }
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals(); return geo;
+}
+export function makeOwnHand(k, palmMat, fingerMat) {
+  const hand = new THREE.Group(), near = new THREE.Group(), far = new THREE.Group(), thumb = new THREE.Group(), put = (g, parts, m) => g.add(new THREE.Mesh(together(parts, k), m));
+  near.position.set(0, 0, 0.043 * k); far.position.set(0, 0, 0.038 * k); thumb.position.set(0.032 * k, 0, -0.018 * k);
+  put(hand, [rings([[-0.066, 0.02, 0.015], [-0.058, 0.0245, 0.018], [-0.04, 0.027, 0.0185], [-0.012, 0.0335, 0.0165], [0.018, 0.0375, 0.0145], [0.038, 0.0375, 0.0125], [0.047, 0.0355, 0.009], [0.051, 0.032, 0.004]], 12),
+    rings([[-0.048, 0.006, 0.006, 0.02, -0.006], [-0.036, 0.0135, 0.0115, 0.022, -0.007], [-0.014, 0.0145, 0.0125, 0.027, -0.006], [0.004, 0.009, 0.009, 0.029, -0.004], [0.011, 0.003, 0.003, 0.029, -0.003]])], palmMat);   // the ball of the thumb
+  // [across, thick, how far its last two bones reach, up at the knuckle]: first finger to little finger.
+  const F = [[0.0278, 0.0094, 0.0385, 0], [0.0093, 0.0099, 0.043, 0.0012], [-0.0093, 0.0095, 0.04, 0.0006], [-0.027, 0.0084, 0.031, -0.0012]];
+  const end = (x, r, z0, z1, y0, y1) => [[z0, r * 0.45, r * 0.45, x, y0], [z0 + r * 0.45, r * 0.9, r * 0.88, x, y0], [z0 + r, r, r, x, y0], ...(z1 === undefined ? [] : [[z1 - r, r, r, x, y1], [z1 - r * 0.45, r * 0.9, r * 0.88, x, y1], [z1, r * 0.45, r * 0.45, x, y1]])];
+  put(near, F.map(([x, r, , y]) => rings([[-0.016, r * 0.8, r * 0.7, x * 0.97, y - 0.002], [-0.004, r * 1.04, r * 1.06, x, y + 0.0008], [0.008, r * 0.98, r, x, y * 0.7], [0.024, r * 0.95, r * 0.95, x, 0], [0.034, r, r, x, 0], [0.041, r * 0.9, r * 0.88, x, 0], [0.0455, r * 0.45, r * 0.45, x, 0]])), fingerMat);
+  // The last two bones as one, a little bent, thinner to the tip.
+  put(far, F.map(([x, r, l]) => rings([...end(x, r * 0.98, -r * 0.8).map(q => [...q.slice(0, 4), 0]), [l * 0.42, r * 0.88, r * 0.87, x, -0.0002], [l * 0.55, r * 0.9, r * 0.9, x, -0.0008], [l * 0.8, r * 0.82, r * 0.78, x, -0.0036], [l * 0.95, r * 0.68, r * 0.6, x, -0.0056], [l * 1.02, r * 0.3, r * 0.26, x, -0.0066]])), fingerMat);
+  put(thumb, [rings([[-0.014, 0.008, 0.008], [-0.006, 0.0112, 0.0112], [0.01, 0.0108, 0.0106], [0.024, 0.0096, 0.0094, 0.0005], [0.032, 0.0104, 0.01, 0.0012], [0.044, 0.0098, 0.0088, 0.0004], [0.054, 0.0078, 0.0066, -0.0014], [0.06, 0.0034, 0.0028, -0.0026]])], fingerMat);
+  near.add(far); hand.add(near, thumb);
+  hand.userData = { near, far, thumb }; hand.matrixAutoUpdate = false;
+  return hand;
+}
 // Sets L's hand at `at` on the end of the forearm from `elbow`. s: 1 the left hand, -1 the right. curl: 0 open to 1 a fist.
 // flat: 0 the back of the hand faces out (an arm hanging), 1 it faces up (hands ahead of you).
 const hx = new THREE.Vector3(), hy = new THREE.Vector3(), hz = new THREE.Vector3();

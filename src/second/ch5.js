@@ -162,7 +162,7 @@ export function steps(D) {
     yield* S.until(() => day.hour > 20.1, 9); fast = 0.3;
     for (let i = 0; i < 5; i++) { outposts(1, i); sound.tone({ type: 'sine', freq: 392 * [1, 1.125, 1.25, 1.5, 1.667][i], len: 1.6, vol: 0.02, wet: 0.6 }); yield* S.wait([4, 1.6, 1.6, 3, 0][i]); }
     yield* S.until(() => pan > 17, 9); yield* S.wait(1.4);
-    yield* S.fade(1, 0.5); S.look([T.x + 0.5, y + 1.5, T.z - 4.6], [T.x - 6, y - 1, T.z + 40], 48); yield* S.fade(0, 0.5);
+    yield* S.fade(1, 0.5); S.look([T.x + 0.4, y + 1.4, T.z - 3.5], [T.x - 6, y - 1, T.z + 40], 56); yield* S.fade(0, 0.5);   // this side of the hut's lamp post, which only stands there once the hut is lit
     yield* S.wait(0.7); outposts(1, 5); sound.tone({ type: 'sine', freq: 784, len: 1.6, vol: 0.02, wet: 0.6 });
     yield* S.wait(1); murph.see([T.x, y + 0.8, T.z]); yield* S.wait(0.9); yield* S.line('So this is what we did today.', 2.4); yield* S.wait(1.4); murph.see(way);
     yield* S.wait(1.6); k = 0; yield* S.fade(1, 1.8); S.wide(false);

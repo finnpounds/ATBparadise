@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import * as F from './fishing.js';
 import { CLOTH, SKIN } from './apparel.js';
-import { makeHand, bone2, joint } from './riderMesh.js';
+import { makeOwnHand, bone2, joint } from './riderMesh.js';
 import { layHand } from './handheld.js';
 
 const PAINT = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
@@ -242,7 +242,7 @@ export function makeArms(state) {
     if (sleeve > 0) { piece(cloth, 0, sleeve, 0.007 * fat + (coat ? 0.006 : 0)); piece(hem, sleeve - 0.025, sleeve + 0.002, 0.0085 * fat + (coat ? 0.006 : 0)); }
     if (glove) piece(gloves, 0.93, 1, 0.006);
     const elbow = new THREE.Mesh(ball(0.0395 + (sleeve > 0.5 ? 0.007 * fat + (coat ? 0.006 : 0) : 0), 12, 8), sleeve > 0.5 ? cloth : skin), wrist = new THREE.Mesh(ball(0.0285 + (glove ? 0.005 : 0), 10, 7), gloves);
-    const fist = makeHand(1, gloves, glove?.kind === 'fingerless' ? skin : gloves);
+    const fist = makeOwnHand(1, gloves, glove?.kind === 'fingerless' ? skin : gloves);
     group.add(elbow, wrist, fist);
     return { s, list, elbow, wrist, fist, shoulder: new THREE.Vector3(s * 0.19, -0.27, 0.02), hint: new THREE.Vector3(s * 0.55, -0.8, -0.25) };
   });

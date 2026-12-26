@@ -38,7 +38,7 @@ import { FIELDS, MODES as PAINT_MODES } from './paintball.js';
 import { ROSTER } from './riders.js';
 import { JOBS, TOOLS } from './trailwork.js';
 import { resolve, bagRoom } from './catalogue.js';
-import { dressRider, bone, bone2, joint, makeHand, setHand } from './riderMesh.js';
+import { dressRider, bone, bone2, joint, makeOwnHand, setHand } from './riderMesh.js';
 import { makeHeld, makeLighter, layHand, openAs, propMesh, dressProp } from './handheld.js';
 import { createSmoke } from './smoke.js';
 import { SMOKE_TRICKS, createPicker, trickOf, tricksDone } from './smoketricks.js';
@@ -313,7 +313,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
   // Wood dust thrown up by a catch.
   const dust = [...Array(10)].map(() => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.006, 5, 4), new THREE.MeshBasicMaterial({ color: 0xe9dcc0, transparent: true })); m.visible = false; m.userData.v = new THREE.Vector3(); return m; });
   // Your right hand and forearm, seen from your own eyes while you play.
-  const skinMat = new THREE.MeshLambertMaterial({ color: 0xd9a47a }), fist = makeHand(1, skinMat, skinMat);
+  const skinMat = new THREE.MeshLambertMaterial({ color: 0xd9a47a }), fist = makeOwnHand(1, skinMat, skinMat);
   const forearm = put(new THREE.CylinderGeometry(0.026, 0.034, 1, 8), 0x2f6fa8, 0, 0, 0);
   kd.add(kenG, tamaG, stringLine, ring, fist, forearm, ...dust);
   kd.visible = false;

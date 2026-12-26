@@ -4,7 +4,7 @@
 // y 0 and facing +z unless it says so. Nothing here loads the world.
 import * as THREE from 'three';
 import { bakeFlat } from '../partMesh.js';
-import { makeHand } from '../riderMesh.js';
+import { makeOwnHand } from '../riderMesh.js';
 import { layHand } from '../handheld.js';
 import { kenModel, kenPose, kenEvent, poseKen, hangString } from '../kenMesh.js';
 import { catProp } from '../creature.js';
@@ -309,10 +309,12 @@ export function plasterHand({ words } = {}) {
 }
 export const plasterSleeve = () => wound([[0, 0.057, 0.057], [0.5, 0.053, 0.053], [1, 0.046, 0.044]], 9, { slant: 0.03 }).rotateX(-Math.PI / 2);   // from the elbow's end, along +y, one unit long
 export function createArm(parent, { s = -1, skin = SKIN, sleeve = SLEEVE, cast = false, bare = false } = {}) {
-  const skinM = lam(skin), plaster = lam(0xf6f3ea), cloth = lam(sleeve), root = new THREE.Group(), hand = makeHand(1, skinM, skinM), d = V(0, 0, 0);
+  const skinM = lam(skin), plaster = lam(0xf6f3ea), cloth = lam(sleeve), root = new THREE.Group(), hand = makeOwnHand(1, skinM, skinM), d = V(0, 0, 0);
   hand.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
   const wrist = tube(0.026, 0.031, skinM), fore = tube(cast ? 0.041 : 0.036, cast ? 0.052 : 0.049, cast ? plaster : bare ? skinM : cloth, 16), cuff = tube(cast ? 0.06 : 0.0385, cast ? 0.062 : 0.04, cloth, 14);
-  root.add(hand, wrist, fore, cuff);
+  // On past the elbow, so that no picture has the cut end of a sleeve in it.
+  const upper = tube(0.049, 0.054, bare ? skinM : cloth, 16); upper.visible = !cast;
+  root.add(hand, wrist, fore, cuff, upper);
   if (cast) { for (const o of [...hand.children]) o.visible = false; hand.add(plasterHand()); fore.geometry = plasterSleeve(); wrist.visible = false; }
   parent.add(root);
   const lay = (m, from, to) => { d.copy(to).sub(from); m.scale.set(1, Math.max(0.01, d.length()), 1); m.position.copy(from); m.quaternion.setFromUnitVectors(UP, d.normalize()); };
@@ -323,7 +325,7 @@ export function createArm(parent, { s = -1, skin = SKIN, sleeve = SLEEVE, cast =
       lay(wrist, end.clone().addScaledVector(way, -0.03), heel.addScaledVector(z, 0.012));
       lay(fore, elbow, end);
       if (cast) { lay(cuff, elbow.clone().lerp(end, -0.4), elbow.clone().lerp(end, 0.1)); }
-      else { cuff.visible = !bare; lay(cuff, elbow.clone().lerp(end, 0.93), end); }
+      else { cuff.visible = !bare; lay(cuff, elbow.clone().lerp(end, 0.93), end); lay(upper, elbow.clone().addScaledVector(way, -0.32), elbow.clone().addScaledVector(way, 0.004)); }
     },
     set(at, elbow, curl = 0.3, flat = 1) {
       root.visible = true; arm.over = false;
