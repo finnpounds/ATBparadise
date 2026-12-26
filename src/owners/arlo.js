@@ -6,6 +6,7 @@ import * as US from '../units.js';
 import { kit, BIKES } from './bike.js';
 import { mark, marksOf, blacked, GROOVE } from './marks.js';
 import { scenes } from './scenes.js';
+import { handy } from './scene.js';
 import { coat } from './coat.js';
 import * as T from './things.js';
 import * as F from './tessThings.js';
@@ -49,14 +50,14 @@ export function steps(D) {
   // ---- What comes off. The frame hangs by two cords from an awning. ----
   const OUT = [['Pull the wheels', ['rims', 'tyres', 'spokes', 'hubs', 'skewers', 'cassette']], ['Pull the cranks', ['cranks', 'pedals', 'chain', 'frontMech']], ['Pull the brakes', ['brakes', 'levers', 'brakeHousing']], ['Pull the bars', ['bars', 'stem', 'grips', 'shifters', 'frontShifter', 'shiftHousing']], ['Pull the saddle', ['saddle']], ['Pull the derailleur', ['rearMech']]];
   const HANG = 0.42;
-  // The old bike hung up, as many of its parts gone as `gone` says: { g, strips, pull(i) }: the part's own groups, each on a pivot at its middle.
+  // The old bike hung up, as many of its parts gone as `gone` says: { g, strips, pull(i), mid(i) }: the part's own groups, each on a pivot at its middle; where that part is.
   const hung = (gone = 0) => {
     const p = P.gate, g = fine(true, () => buildBike(BIKES.tess, { rider: false })), strips = mark(g, OLD), q = off(p, 1.95, 0); g.position.copy(q).add(V(0, HANG, 0)); g.rotation.y = -Math.PI / 2; S.add(g); g.updateMatrixWorld(true);
-    const u = g.userData, box = new THREE.Box3(), pull = i => { const all = OUT[i][1].flatMap(s => u.slots[s] ?? []), sets = i ? [all] : [0, 1].map(k => all.filter(o => (g.worldToLocal(o.getWorldPosition(V(0, 0, 0))).z > 0) === !k)); return sets.map(l => { box.makeEmpty(); for (const o of l) box.expandByObject(o); const o = new THREE.Group(); box.getCenter(o.position); scene.add(o); S.add(o); o.updateMatrixWorld(true); for (const q of l) o.attach(q); return o; }); };
+    const u = g.userData, box = new THREE.Box3(), pull = i => { const all = OUT[i][1].flatMap(s => u.slots[s] ?? []), sets = i ? [all] : [0, 1].map(k => all.filter(o => (g.worldToLocal(o.getWorldPosition(V(0, 0, 0))).z > 0) === !k)); return sets.map(l => { box.makeEmpty(); for (const o of l) box.expandByObject(o); const o = new THREE.Group(); box.getCenter(o.position); scene.add(o); S.add(o); o.updateMatrixWorld(true); for (const q of l) o.attach(q); return o; }); }, mid = i => { box.makeEmpty(); for (const s of OUT[i][1]) for (const o of u.slots[s] ?? []) if (i || g.worldToLocal(o.getWorldPosition(V(0, 0, 0))).z < 0) box.expandByObject(o); return box.getCenter(V(0, 0, 0)); };
     for (const y of ['kick']) if (u[y]?.isObject3D) u[y].visible = false;
     const cord = z => { const top = g.localToWorld(V(0, 2.28, z)), low = g.localToWorld(V(0, 0.79, z)), m = solid([[C(0.004, 0.004, top.y - low.y, 5), 0xd8cfb8, 0, 0, 0]]); m.position.copy(top).lerp(low, 0.5); S.add(m); }; cord(0.22); cord(-0.14);
     const flat = S.add(A.flat()); flat.position.copy(off(p, 1.95, 0, 0.012)); for (let i = 0; i < gone; i++) for (const o of pull(i)) S.drop(o);
-    return { g, strips, pull };
+    return { g, strips, pull, mid };
   };
   function* strip() {
     K.set('tess', OLD, 22.1, { sky: 'clear', wind: 2 }); D.show('none'); const p = P.gate, H = hung(), E = D.eyes({ ...p, h: 1.55, pitch: -0.2, turn: [0.7, 0.45], fov: 58 }), arm = K.hand(), bx = S.add(A.box()), mina = D.folk(MINA, off(p, 2.1, -1.55).x, off(p, 2.1, -1.55).z, -0.6, { rest: 1 }); bx.position.copy(off(p, 1.35, 1.25)); bx.rotation.y = 0.2; street(p); eyes(E); mina.see(H.g.localToWorld(V(0, 0.7, 0)));
@@ -64,12 +65,15 @@ export function steps(D) {
     // Off it, over his shoulder, and into the box or against the wall.
     const toss = function* (o, to, spin, secs = 0.75, lay = null) { const a = o.position.clone(), q0 = o.quaternion.clone(), q1 = lay ?? q0; for (let t = 0; t < secs;) { t += yield; const k = Math.min(1, t / secs); o.position.lerpVectors(a, to, k); o.position.y += Math.sin(k * Math.PI) * 0.45; o.quaternion.copy(q0).slerp(q1, k); if (!lay) { o.rotation.x += spin * k; o.rotation.z += spin * 0.6 * k; } } sound.land(0.25); sound.tone({ type: 'triangle', freq: 900 + 500 * Math.random(), to: 400, len: 0.07, vol: 0.05 }); };
     const says = [['That’s a wheel.', 'I’m getting different wheels.'], ['You’ll want two of those.', 'Two of what?', 'Never mind.'], ['Tell me you’re keeping a brake.', 'One.', 'Which one?', '…The front?'], null, null];
-    for (let i = 0; i < 5; i++) {
-      yield* S.press(OUT[i][0]); const l = H.pull(i); sound.click(); const near1 = l[0].position; for (let t = 0; t < 0.22;) { t += yield; const k = ease(t / 0.2); arm.grip(E.p(0.3, -0.45, 0.4).lerp(near1, k), E.p(0.42, -0.5, 0.04), V(1, 0, 0), 0.02, 0.5); } arm.hide();
+    // Whichever he likes next, and she goes on talking meanwhile.
+    const left = [0, 1, 2, 3, 4], where = left.map(H.mid); let talk = { done: true };
+    for (let n = 0; left.length; n++) {
+      const i = left.splice(yield* handy(D).choose(E, arm, left.map(j => ({ at: where[j], words: OUT[j][0] }))), 1)[0], l = H.pull(i); sound.click(); const near1 = l[0].position; for (let t = 0; t < 0.22;) { t += yield; const k = ease(t / 0.2); arm.grip(E.p(0.3, -0.45, 0.4).lerp(near1, k), E.p(0.42, -0.5, 0.04), V(1, 0, 0), 0.02, 0.5); } arm.hide();
       if (!i) { S.par(toss(l[0], off(p, 2.55, 1.75, 0.34), 0, 0.8, new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0.1, 0.0)).multiply(l[0].quaternion))); yield* S.wait(0.2); yield* toss(l[1], off(p, 2.45, 2.0, 0.34), 0, 0.8); }
-      else yield* toss(l[0], bx.position.clone().add(V(-0.1 + 0.06 * i, 0.12 + 0.05 * i, 0.03 * (i % 2))), 3 + i);
-      if (says[i]) for (const w of says[i]) yield* S.line(w, 0.75 + w.length * 0.042);
+      else yield* toss(l[0], bx.position.clone().add(V(-0.1 + 0.06 * i, 0.12 + 0.05 * n, 0.03 * (i % 2))), 3 + i);
+      if (says[i]) { yield* S.join(talk); talk = S.par((function* () { for (const w of says[i]) yield* S.line(w, 0.75 + w.length * 0.042); })()); }
     }
+    E.still = false; yield* S.join(talk); yield* S.wait(0.3);
     // The one thing she wants.
     yield* S.press(OUT[5][0]); const [mech] = H.pull(5); sound.click(); const palm = V(0, 0, 0); for (let t = 0; t < 0.7;) { t += yield; const k = ease(t / 0.6); mech.position.lerp(E.p(0.1, -0.1, 0.5), Math.min(1, k * 0.35)); arm.grip(mech.position, E.p(0.42, -0.5, 0.04), V(0, 1, 0), 0.02, 0.6); }
     mina.see(mech.position); yield* S.line('Wait. That’s a SunTour.', 1.7); yield* S.line('It’s a gear thing.', 1.4); yield* S.line('It’s THE gear thing. That’s from about 1974.', 2.5); yield* S.press('Toss it to her'); arm.hide(); mina.do('take', off(p, 1.45, -1.3, 1.25).toArray()); const a = mech.position.clone(); for (let t = 0; t < 0.62;) { t += yield; const k = Math.min(1, t / 0.6); mina.hand(0, palm); mech.position.lerpVectors(a, palm, k); mech.position.y += Math.sin(k * Math.PI) * 0.3; mech.rotation.x += 0.1; } sound.click();
@@ -170,11 +174,17 @@ export function steps(D) {
     set(2.5, { night: true, wind: 1 }); const p = P.lake, g = lean(off(p, 1.0, 0.45), p.face, 0.03), E = D.eyes({ ...p, h: 1.5, pitch: -0.08, turn: [0.5, 0.3], fov: 54 }), arm = K.hand(), L = K.torch(LED), far = S.add(F.far(0xffc873, 4.6)), path = S.add(F.far(0xffc873, 1.4)), glow = S.add(F.far(0xe8f0ff, 0.22)), a = at(P.across.x, P.across.z, 1.5); L.on(g); L.k = 0; let cover = 0, theirs = 0, mine = 1;
     far.position.copy(a); { const x = lerp(a.x, p.x, 0.3), z = lerp(a.z, p.z, 0.3), w = D.world.WATERS[D.world.waterAt(x, z)]; path.position.set(x, (w?.y ?? a.y - 1.5) + 0.1, z); path.scale.set(1, 2.6, 1); } eyes(E, 0.35);
     const lens = V(0, 0, 0), palm = V(0, 0, 0); S.par((function* () { for (;;) { yield; g.userData.beam.getWorldPosition(lens); glow.position.copy(lens).addScaledVector(E.f, 0.03); L.k = mine * (1 - cover); glow.lit(L.k * 0.9); far.lit(theirs); path.lit(theirs * 0.45); } })());
-    const reach = k => { palm.copy(lens).addScaledVector(E.f, 0.05); arm.set(palm.lerp(E.p(0.34, -0.5, 0.35), 1 - ease(clamp(k, 0, 1))), E.p(0.42, -0.5, 0.12), 0.18, 0.1); }, hide = function* (dur) { for (let t = 0; t < 0.16;) { t += yield; reach(t / 0.16); } cover = 1; yield* S.wait(dur); cover = 0; for (let t = 0; t < 0.16;) { t += yield; reach(1 - t / 0.16); } }, wink = function* (n, dur, gap = 0.5) { for (let i = 0; i < n; i++) { theirs = 0; yield* S.wait(dur); theirs = 1; yield* S.wait(gap); } };
+    const reach = k => { palm.copy(lens).addScaledVector(E.f, 0.05); arm.set(palm.lerp(E.p(0.34, -0.5, 0.35), 1 - ease(clamp(k, 0, 1))), E.p(0.42, -0.5, 0.12), 0.18, 0.1); };
+    // His hand is over it for as long as the button is down. What he sends, [dark, light] seconds each: until he has left it alone a while.
+    let free = false, over = 0; S.par((function* () { for (;;) { const dt = yield, on = free && input.held, was = over; over = clamp(over + (on ? dt : -dt) / 0.13, 0, 1); cover = over > 0.85 ? 1 : 0; if (over) reach(over); else if (was) arm.hide(); } })());
+    const send = function* (words, { most = 8, rest = 1.5, give = Infinity } = {}) { const said = []; let dark = 0, lit = 0, t = 0; free = true; if (words) S.hint(S.btn('go', words)); while (said.length < most || dark) { const dt = yield; t += dt; if (cover) { if (!dark) { if (said.length) said.at(-1)[1] = lit; S.hint(); } dark += dt; lit = 0; } else { if (dark) { said.push([clamp(dark, 0.15, 1.4), 0.4]); dark = 0; } lit += dt; if (!input.held && (said.length ? lit > rest : t > give)) break; } } S.hint(); free = false; return said; };
+    const wink = function* (n, dur, gap = 0.5) { for (let i = 0; i < n; i++) { theirs = 0; yield* S.wait(dur); theirs = 1; yield* S.wait(gap); } };
     S.dark = 1; yield* S.fade(0, 1.2); yield* S.wait(2.2);
     // There is a light there, all at once, a yellow one, as they were. It goes the way hers went: once, twice, and the third time it waits for him to ask.
-    theirs = 0.6; yield* S.wait(0.09); theirs = 0; yield* S.wait(0.9); theirs = 1; yield* S.wait(3.4); yield* wink(1, 0.75, 1.3); yield* S.press('Cover the light'); yield* hide(0.6); arm.hide(); yield* S.wait(1.7); yield* wink(2, 0.42, 0.42); yield* S.wait(1); yield* S.press('Cover it twice'); yield* hide(0.3); yield* S.wait(0.2); yield* hide(0.3); arm.hide(); yield* S.wait(1.8);
-    yield* S.press('Three'); for (let i = 0; i < 3; i++) { yield* hide(0.24); yield* S.wait(0.14); } arm.hide(); yield* S.wait(1.4); yield* wink(3, 0.36, 0.36); yield* S.wait(2.4); theirs = 0; yield* S.wait(2.6); yield* S.press('Turn it off'); for (let t = 0; t < 0.4;) { t += yield; arm.grip(E.p(0.34, -0.5, 0.35).lerp(lens, ease(t / 0.35)), E.p(0.42, -0.5, 0.1), V(1, 0, 0), 0.02, 0.6); } sound.click(); mine = 0; arm.hide(); yield* S.wait(2); yield* S.line('Arlo! They’ve got pancakes!', 1.9); yield* S.wait(0.7); yield* S.line('Coming.', 1.3); yield* S.fade(1, 1.2); E.shut = true; quiet();
+    theirs = 0.6; yield* S.wait(0.09); theirs = 0; yield* S.wait(0.9); theirs = 1; yield* S.wait(3.4); yield* wink(1, 0.75, 1.3); yield* send('Hold your hand over the light'); yield* wink(2, 0.42, 0.42); yield* S.wait(0.6); yield* send('Answer it');
+    // Now it only waits; and whatever he sends, it sends back, as long as he sent it. When he has nothing more to say, it goes out.
+    yield* S.wait(1.6); for (let n = 0; n < 4; n++) { const said = yield* send(n ? '' : 'Your turn', { give: n ? 4.5 : 20 }); if (!said.length) break; for (const [dark, lit] of said) { theirs = 0; yield* S.wait(dark); theirs = 1; yield* S.wait(clamp(lit, 0.12, 1.2)); } }
+    yield* S.wait(1.2); theirs = 0; yield* S.wait(2.6); yield* S.press('Turn it off'); for (let t = 0; t < 0.4;) { t += yield; arm.grip(E.p(0.34, -0.5, 0.35).lerp(lens, ease(t / 0.35)), E.p(0.42, -0.5, 0.1), V(1, 0, 0), 0.02, 0.6); } sound.click(); mine = 0; arm.hide(); yield* S.wait(2); yield* S.line('Arlo! They’ve got pancakes!', 1.9); yield* S.wait(0.7); yield* S.line('Coming.', 1.3); yield* S.fade(1, 1.2); E.shut = true; quiet();
   }
 
   // ---- The first light, the bike on its back, and four people he never met. ----

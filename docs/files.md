@@ -162,7 +162,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/owners/tess.js`, `src/owners/tessShed.js`, `src/owners/tessThings.js` | Chapter four: Tess, 1999: its scenes out of doors; the two in Len's garage; its props (nail, hose, van, poster, the far light). |
 | `src/owners/arlo.js`, `src/owners/hills.js`, `src/owners/arloThings.js` | Chapter five: Arlo, 2007: the night in Wrenchberg with the alleycat; the morning after on Old Chainstay; its props (spray can, traffic light, race card, lanterns). |
 | `src/owners/scenes.js`, `src/owners/coat.js` | What chapters four and five share: setting a scene, somebody's eyes and hand, a bike leaned or turned over, a lamp on the bars; and a coat of mud or paint over a bike, dabbed on and off. |
-| `src/owners/scene.js` | What the scenes from chapter two on share: the bike leaned, hung or upside down, eyes and a hand, things put down, taken and passed. |
+| `src/owners/scene.js` | What the scenes from chapter two on share: the bike leaned, hung or upside down, eyes and a hand, things put down, taken and passed, one picked out of several. |
 | `src/owners/dez.js`, `src/owners/deztown.js` | Chapter two: Dez, 1983; and its cars, phone booths, church, cellar and everything carried. |
 | `src/owners/len.js`, `src/owners/garage.js` | Chapter three: Len, 1986 to 1997; and his garage, year by year. |
 | `src/owners/robin.js`, `src/owners/robinMesh.js`, `src/owners/orchard.js` | Chapter six: a robin, 2015; how she, her nest and her young are drawn; the apple tree the bike is left against, by year and month. |

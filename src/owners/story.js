@@ -24,4 +24,4 @@ export const OWNERS_STEPS = {
   robin: [['tree', 'April'], ['grass', 'Dry grass'], ['tape', 'Something yellow'], ['mud', 'The river'], ['storm', 'Three'], ['worm', 'Hungry'], ['fledge', 'One, two'], ['river', 'Four'], ['empty', 'October']],
   you: [['find', 'Free'], ['stand', 'Under the black'], ['build', 'Whatever you like'], ['lean', 'The rail'], ['jo', 'She turns it over'], ['bridge', 'Plenty of dry in here'], ['sign', 'The seventh'], ['home', 'The long way home']],
 };
-export const OWNERS_WRITES = { built: [['you', 'build']], mine: [['you', 'sign']] };
+export const OWNERS_WRITES = { packed: [['jo', 'pack']], built: [['you', 'build']], mine: [['you', 'sign']] };

@@ -14,7 +14,7 @@ You need a fourth class. The one that is left is Independent Study 0, instructor
 4. November, `nov.js`: "Carry something bigger than you." A cello, up the hill in the wind. The way plays the Bach: as fast as you ride, and it stops when you do (`bach.js`, from memory of a piece long out of copyright).
 5. December, `dec.js`: "Do it in the dark." The way under the Yard, by a lamp that goes when the wheels go, to turn the heat on. Midnight before the exams, when everybody screams, and Noor, who has saved her voice since September.
 6. January, `jan.js`: "Stay where you are." Everybody has gone. One other track in the snow; grilled cheese; Staff is no more staff than you are.
-7. April, `april.js`: "Teach it." Professor Lind wrote three volumes on why a bicycle stays up. You hold the saddle, and then you don't.
+7. April, `april.js`: "Teach it." Professor Lind wrote three volumes on why a bicycle stays up. You hold the saddle, and then you don't. Then `round` (2026-12-26): nobody has told him how to stop, so you chase him through the Yard and past the chess to the Pit, and the bowl stops him, in front of the band.
 8. May, `final.js`: "Go to the end of the road." With her, from three in the morning. The book in the box, the first time her name is seen, the Registrar's window at four minutes past, folding chairs, the name tag. Then September again: "It just says Staff." "That's me."
 
 ## Rules for its words
@@ -28,7 +28,7 @@ You need a fourth class. The one that is left is Independent Study 0, instructor
 
 ## How it is told
 
-- `STORY_ID === 'study'`; saves, keys and scenes follow from it. `STUDY_ON` in `src/maps.js` puts it on the menu, `STUDY_MAP` is the island. A test tab: `?test&study=1`, or `?test&study=dec.tunnel`.
+- `STORY_ID === 'study'`; saves, keys and scenes follow from it. `STUDY_ON` in `src/maps.js` puts it on the menu (since 2026-12-26, once `sept.first` and `race.row` were timed on Finn's Mac at 2048x1536: 8 to 10 ms a frame, 95th percentile 13; no other scene has been timed), `STUDY_MAP` is the island. A test tab: `?test&study=1`, or `?test&study=dec.tunnel`.
 - `story.js` lists chapters and steps, `places.js` where they happen. The island's own tool writes its places to `MAP.places.study`; Four Winds stands in for any it lacks, so a scene can be tried there.
 - `kit.js` (`study(D, { month, wear })`) is what every chapter sets a scene with: the season, the cellar with Staff in it, a card held up to be read, a crowd that is crossing, the Dean. `things.js` has the props, `cast.js` the people and the three bikes. The one you pick is kept as the note `bike`, a number: don't reorder `PICKS`.
 - Rooms (the cellar, the hall, the corridors) are built 150 to 190 m over their own doors, as in the other two.
@@ -36,6 +36,8 @@ You need a fourth class. The one that is left is Independent Study 0, instructor
 - The clock in the last ride goes by how far you have come, not by the second: it is always four minutes past when you get there.
 - The heap in the cellar is 22 bikes drawn from four shapes, every corner rounded to half an inch (`whole` in things.js): 2.7 million triangles a frame before, 0.9 now, and you can't tell. Look at that number before adding to the room.
 - The city's streets are longer than some scenes want: `places.js` cuts them (`last`, `past`) and says where. The river ends short of a bridge whose wall stands across the path.
+- Finn, 2026-12-26: "improve all stories further". What the Square does by itself (`squareLife.js`: the band, chess, the tour) is stepped by the game's own frame, which a told scene never reaches, so a scene that wants it says `set({ town: true })`, or `town: 11` for what goes on at that hour. September opens on the band (one black breath first, over the slowest frames), April ends on it; the first ride and the last rush have it round them. Its flock of turkeys stays out: here there is one, the Dean.
+- In `round` the professor keeps about 9 m ahead whatever you do, 3 to 8 m/s. In the Pit he is a bead on a wire: gravity down the bowl's own slope at 0.62, and drag, both guesses set by eye.
 - check.mjs holds the tables against the chapters and rides along the ways of its island.
 
 Not judged by Finn: any of it. Looked at headless only: how it feels on a controller, how it sounds (the cello above all) and whether the jokes land are open. Nobody has played it on a phone.

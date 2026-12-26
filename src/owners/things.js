@@ -33,6 +33,7 @@ export function yardSale() {
 export const bedroll = () => solid([[C(0.075, 0.075, 0.36, 14).rotateZ(PI / 2), 0x9c5a2c, 0, 0.075, 0], [C(0.0768, 0.0768, 0.022, 14).rotateZ(PI / 2), 0xe8dcc0, -0.1, 0.075, 0], [C(0.0768, 0.0768, 0.022, 14).rotateZ(PI / 2), 0xe8dcc0, 0.1, 0.075, 0]]);
 export const book = (color = 0x26456e, w = 0.17, h = 0.075, d = 0.24) => solid([[B(w, h, d), color, 0, h / 2, 0], [B(w * 0.97, h * 0.78, d * 0.97), 0xf2ead6, 0.006, h / 2, 0], [B(0.003, h * 0.3, d * 0.6), 0xd9b04a, -w / 2 - 0.001, h * 0.6, 0]]);
 export const chart = () => solid([[B(0.1, 0.012, 0.22), 0xe9dfc2, 0, 0.006, 0], [B(0.1005, 0.003, 0.05), 0x5f8f6a, 0, 0.0115, 0.06], [B(0.03, 0.0032, 0.221), 0x6d9cc4, 0.02, 0.0114, 0]]);
+export const beans = () => solid([[C(0.037, 0.037, 0.112, 16), 0xb9bdc0, 0, 0.056, 0], [C(0.0378, 0.0378, 0.09, 16), 0xb0402c, 0, 0.056, 0], [C(0.0382, 0.0382, 0.026, 16), 0xf2e6c8, 0, 0.06, 0]]);
 // A trophy with a man bowling on it, more or less.
 export const trophy = () => solid([[B(0.11, 0.05, 0.11), 0x5a3a22, 0, 0.025, 0], [C(0.012, 0.03, 0.1, 10), 0xd9b04a, 0, 0.1, 0], [C(0.055, 0.02, 0.07, 14), 0xe3bd58, 0, 0.18, 0], [B(0.018, 0.07, 0.02), 0xe3bd58, 0, 0.25, 0], [new THREE.SphereGeometry(0.016, 8, 6), 0xe3bd58, 0, 0.3, 0], [new THREE.SphereGeometry(0.014, 8, 6), 0xe3bd58, 0.035, 0.24, 0.01]]);
 export function frog() {

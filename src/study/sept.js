@@ -19,10 +19,12 @@ export function steps(D) {
 
   // ---- Out of the ground, with a trunk. ----
   function* arrive() {
-    const you = set({ hour: 9.3 }), p = P.kiosk, y = height(p.x, p.z); quiet(); b.x = p.x; b.z = p.z;
+    const you = set({ hour: 9.3, town: 11 }), p = P.kiosk, y = height(p.x, p.z); quiet(); b.x = p.x; b.z = p.z;
     const Y = D.folk(you, off(p, 5).x, off(p, 5).z, p.face, { rest: 1 }), box = S.add(T.trunk()), q = off(p, 5.1, 0.85); box.position.copy(q); box.rotation.y = p.face + 0.3;
     const lane = (a, l0, l1) => { const u = off(p, a, l0), v = off(p, a, l1); return [[u.x, u.z], [v.x, v.z]]; }, crowd = K.crowd([lane(8.2, 9, -9), lane(3, -8, 9), lane(10, -9, 9)], 9); void crowd;
     Y.want.look = [off(p, 20, 6).x, y + 6, off(p, 20, 6).z];
+    // First what you hear on the stairs. (Black a moment longer than it needs: the first frames of a game are its slowest.)
+    { const q = P.pit, by = (a, l, up) => { const o = off(q, a, l); return V(o.x, height(q.x, q.z) + up, o.z); }; S.wide(true); S.dark = 1; yield* S.wait(0.7); S.par(S.fade(0, 1.4)); yield* S.shot([by(5.6, 2.2, 1.0), by(-0.6, 0, 1.15), 44], [by(7.6, 3.4, 2.4), by(-1.6, 0.4, 1.5), 48], 5); }
     yield* K.open('September', p, [15.5, 5, 2.4], [10.4, 2.6, 1.7], 6, { up: 1.5 });
     // Somebody with a list.
     const noor = D.folk(NOOR, off(p, 11, -3).x, off(p, 11, -3).z, 0); S.par((function* () { const to = off(p, 6.4, -0.1); yield* noor.walk(to.x, to.z, 1.7); face(noor, Y); face(Y, noor); })());
@@ -87,7 +89,7 @@ export function steps(D) {
 
   // ---- Across the Yard, when everybody else is crossing it. ----
   function* first() {
-    const you = set({ hour: 17.6, wind: 3 }); void you; D.sunset('gold'); const way = D.spread(P.cross.route), n = way.length, at = k => way[clamp(Math.round(n * k), 1, n - 2)], over = k => { const [x, z] = at(k), i = clamp(Math.round(n * k), 1, n - 2), f = D.toward(...way[i - 1], ...way[i + 1]) + 0.5 * Math.sin(k * 37), l = 13; return [[x + Math.cos(f) * l, z - Math.sin(f) * l], [x - Math.cos(f) * l, z + Math.sin(f) * l]]; };
+    const you = set({ hour: 17.6, wind: 3, town: true }); void you; D.sunset('gold'); const way = D.spread(P.cross.route), n = way.length, at = k => way[clamp(Math.round(n * k), 1, n - 2)], over = k => { const [x, z] = at(k), i = clamp(Math.round(n * k), 1, n - 2), f = D.toward(...way[i - 1], ...way[i + 1]) + 0.5 * Math.sin(k * 37), l = 13; return [[x + Math.cos(f) * l, z - Math.sin(f) * l], [x - Math.cos(f) * l, z + Math.sin(f) * l]]; };
     K.crowd([0.24, 0.36, 0.47, 0.58, 0.7].map(over), 15); S.dark = 1; S.par(S.fade(0, 0.9)); S.title('Independent Study'); S.par((function* () { yield* S.wait(4); S.title(''); })());
     const [dx, dz] = at(0.5), dean = K.dean(dx + 7, dz + 5, 0); dean.q.fan = 1; let on = false, t = 0, next = 0; const talk = along([[0.12, 'It goes!'], [0.3, 'Excuse me. Sorry. New.'], [0.42, 'Why’s everybody going the other way?'], [0.9, 'Is that a turkey?']]);
     yield* D.rideTo({ way, name: 'Home: the dorm', lesson: { after: 5, words: () => S.btn('pedal', 'Pedal') + ' ' + S.btn('stick', 'Steer'), done: (i, dt) => (t += Math.hypot(b.vx, b.vz) > 2.5 ? dt : 0) > 2 },
