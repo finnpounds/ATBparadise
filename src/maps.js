@@ -57,7 +57,9 @@ export const SECOND_ON = SECOND_OUT;
 export const OWNERS_ON = true, OWNERS_MAPS = { jo: 'bridges', dez: 'fourwinds', len: 'fellsisland', tess: 'fellsisland', arlo: 'wheelhouse', hills: 'bridges', robin: 'bridges', you: 'bridges' };
 // Independent Study (src/study/, docs/study.md) is the third told so: all of it is on the Harvard Square island. A test tab asks for it with &study (?test&study=list.window). On the menu: STUDY_ON.
 export const STUDY_ON = true, STUDY_MAP = 'harvard' in MAPS ? 'harvard' : 'fourwinds';
-const query = new URLSearchParams(search), TOLD = ['owners', 'study'];                 // the stories beside the second one, by the word that asks for them
+// Standing Water (src/water/, docs/water-story.md) is the fourth: on Homespoke. &water (?test&water=holes.walt). On the menu: WATER_ON.
+export const WATER_ON = true;
+const query = new URLSearchParams(search), TOLD = ['owners', 'study', 'water'];                 // the stories beside the second one, by the word that asks for them
 export let STORY_ID = TOLD.find(id => query.has(id)) || (!query.has('second') && !TEST && TOLD.find(id => tab?.getItem(SECOND_KEY) === id)) || 'second';
 export const SECOND = page && (query.has('second') || TOLD.some(id => query.has(id)) || (!TEST && !!tab?.getItem(SECOND_KEY)));
 export function playSecond(on) { if (on) tab?.setItem(SECOND_KEY, STORY_ID === 'second' ? '1' : STORY_ID); else tab?.removeItem(SECOND_KEY); }
