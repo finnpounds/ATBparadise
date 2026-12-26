@@ -9,7 +9,7 @@ import * as T from './things.js';
 
 const ROOM = 150;   // how far over the land a room is built, in meters: out of the way of everything
 export function study(D, { month, wear = 'fall', lit = true }) {
-  const { S, P, V, lerp, clamp, ease, height, b, off, sound, wrap, rand } = D, K = handy(D);
+  const { S, P, V, lerp, clamp, ease, height, b, off, sound, wrap, rand } = D, K = handy(D); if (window.students) window.students.off = true;   // who crosses the Yard in a scene is the scene's own
   const Q = {
     ...K, mine: () => bikeOf(noted('bike') ?? 0, lit),
     // You and the bike by now, the hour, the sky. Every step stands on its own.
