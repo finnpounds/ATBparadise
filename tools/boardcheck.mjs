@@ -4,6 +4,8 @@
 import { fileURLToPath } from 'node:url';
 import { makeHill, makeStreet, tightest, START } from '../src/boardhill.js';
 import { newBoard, step, speed, angle, switched, autopilot, WHEELS } from '../src/board.js';
+import { makeGround, boardAt } from '../src/boardground.js';
+import { ready } from '../src/grind.js';
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), D = Math.PI / 180, MPH = 2.236936, FT = 3.28084, DT = 1 / 60, NONE = { lean: 0, tuck: 0, slide: 0, brake: 0, push: false };
 
@@ -111,6 +113,37 @@ export function checkBoard(say = () => {}) {
     say(`A careful computer rider on ${WHEELS[w].name.toLowerCase()} wheels: ${b.done === null ? 'never got down' : `${Math.floor(b.done / 60)}:${(b.done % 60).toFixed(1).padStart(4, '0')}`}, ${(b.top * MPH).toFixed(0)} mph at the fastest, ${b.slides} slides (the longest ${Math.round(b.longest)} ft)${falls.length ? ', down: ' + falls.join(', ') : ', never down'}`);
     want(b.done !== null && b.done > 110 && b.done < 190 && !falls.length, `the computer rider on ${w} wheels: ${b.done?.toFixed(0)} s, ${falls.join(', ') || 'no falls'}`);
     want(b.top * MPH > 44 && b.top * MPH < 60, `the hill's top speed is ${(b.top * MPH).toFixed(0)} mph`);
+  }
+
+  // ---- Open ground (boardground.js): the same boards on land that is not one road. A half pipe 2.4 m in radius with a 3 m flat and walls that end at 60 degrees. ----
+  {
+    const R = 2.4, edge = R * Math.sin(Math.PI / 3), wall = R - R * Math.cos(Math.PI / 3);
+    const pipe = x => { const d = Math.abs(x) - 1.5; return d <= 0 ? 0 : d >= edge ? wall : R - Math.sqrt(R * R - d * d); };
+    const land = (height, more = {}) => makeGround({ height, surfaceAt: () => 'road', GRINDS: [], HALF: 1e5, ...more });
+    const roll = (g, b, secs, input = NONE) => { const seen = { right: 0, left: 0, air: 0, ev: [] }; for (let t = 0; t < secs; t += DT) { step(b, typeof input === 'function' ? input(t, b) : input, DT, g); if (b.x > 0) seen.right = Math.max(seen.right, b.alt); else if (t > 0.5) seen.left = Math.max(seen.left, b.alt); if (b.air) seen.air += DT; for (const e of b.events) seen.ev.push(e); } return seen; };
+    const hp = land(x => pipe(x));
+    // let go from a metre up one wall: nearly as high up the other, and a little less back again
+    let x0 = -1.5 - edge; { let lo = x0, hi = -1.5; for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; pipe(m) > 1 ? lo = m : hi = m; } x0 = lo; }
+    const drop = roll(hp, boardAt(hp, x0, 0, Math.PI / 2, 0, { board: 'park' }), 6);
+    say(`A half pipe, let go from 1 m up one wall on the park board: ${drop.right.toFixed(2)} m up the other, ${drop.left.toFixed(2)} m back again, never off the ground`);
+    want(drop.right > 0.68 && drop.right < 0.95 && drop.left > 0.45 && drop.left < drop.right && drop.air === 0, `a half pipe from 1 m: ${drop.right.toFixed(2)} m up the far wall, ${drop.left.toFixed(2)} back, ${drop.air.toFixed(2)} s in the air`);
+    // at it fast from the flat: out over the lip, about as high as the speed it had left there
+    const fast = roll(hp, boardAt(hp, 0, 0, Math.PI / 2, 7, { board: 'park' }), 3), landed = fast.ev.find(e => e.land);
+    say(`Into the wall at 16 mph: ${(fast.right - wall).toFixed(2)} m over the lip, ${fast.air.toFixed(2)} s in the air (with nothing lost it would be ${(49 / 19.62 - wall).toFixed(2)} m)`);
+    want(fast.right - wall > 0.6 && fast.right - wall < 1.25 && landed && !fast.ev.some(e => e.fall), `over the lip at 16 mph: ${(fast.right - wall).toFixed(2)} m up, ${fast.ev.some(e => e.fall) ? 'and down' : 'landed'}`);
+    // a step up is a kerb, a bank is not; a board on grass stops dead
+    const kerb = roll(land(x => x > 6 ? 0.12 : 0), boardAt(land(() => 0), 0, 0, Math.PI / 2, 5, { board: 'park' }), 2), bank = roll(land(x => Math.max(0, Math.min(1.2, (x - 6) * 0.7))), boardAt(land(() => 0), 0, 0, Math.PI / 2, 6, { board: 'park' }), 1.6);
+    want(kerb.ev.some(e => e.fall === 'kerb'), 'a 12 cm kerb taken at 11 mph does not stop the board');
+    want(!bank.ev.some(e => e.fall) && bank.right > 1.1, `a bank of 35 degrees throws you (${bank.ev.map(e => Object.keys(e)[0]).join(' ')})`);
+    const lawn = makeGround({ height: () => 0, surfaceAt: x => x > 5 ? 'grass' : 'road', GRINDS: [], HALF: 1e5 }), mown = roll(lawn, boardAt(lawn, 0, 0, Math.PI / 2, 6, { board: 'cruiser' }), 2);
+    want(mown.ev.some(e => e.fall === 'grass'), 'a board rolls on over grass');
+    // the game's rails (railslide.js): an ollie beside one and it takes you, along it or square to it as the board lies; it ends, or you pop off
+    const rails = land(() => 0, { GRINDS: [ready({ kind: 'rail', solid: true, w: 0.03, pts: [[8, 0.4, 0.4], [16, 0.4, 0.4]] })] });
+    const grind = spin => { const b = boardAt(rails, 0, 0, Math.PI / 2, 5.5, { board: 'park' }); let popped = false; const seen = roll(rails, b, 4, (t, b) => { const pop = !popped && b.x > 6.6; if (pop) popped = true; return { ...NONE, crouch: b.x > 4 && !popped ? 1 : 0, pop, lean: b.air && !b.rail ? spin : 0 }; }); return seen.ev.find(e => e.railEnd)?.railEnd; };
+    const along = grind(0), square = grind(1);
+    say(`A rail 16 inches up, 26 ft long: an ollie on to it slides ${along ? (along.run * FT).toFixed(0) : 0} ft along it; turned in the air, ${square?.across ? `${(square.run * FT).toFixed(0)} ft square to it` : 'not square'}`);
+    want(along && !along.across && along.run > 5, `an ollie beside a rail: ${along ? `${along.run.toFixed(1)} m` : 'not on it'}`);
+    want(square && square.across && square.run > 4, `turned a quarter in the air on to a rail: ${square ? `${square.across ? 'square' : 'along'}, ${square.run.toFixed(1)} m` : 'not on it'}`);
   }
   return bad;
 }
