@@ -12,7 +12,7 @@ const DOGS = {
   fells: ['Moxie', 0x2a2422, 0xc98a4a, 0xb91c1c], paradise: ['Waffles', 0xc99a5b, 0xefe0c4, 0x1d4ed8], ridgegap: ['Shim', 0x6e4b32, 0xe9dcc6, 0xd97706], bridges: ['Clover', 0xf1ece2, 0x8a5a36, 0x15803d],
   fourwinds: ['Ziggy', 0x4a4d55, 0xf1ece2, 0xf2c531], tutorial: ['Biscuit', 0xd8a860, 0xf6ead2, 0x0f766e], driftless: ['Lefse', 0xe6d3a8, 0xfaf4e4, 0xb91c1c], fellsisland: ['Bosun', 0x1f1d1f, 0xf1ece2, 0x1d4ed8],
   highland: ['Morag', 0x1f1d1f, 0xf6f3ec, 0x7e22ce], redwood: ['Burl', 0x7a3f24, 0xd9b48a, 0x15803d], volcano: ['Cinder', 0x3a3532, 0x8f8780, 0xea580c], strade: ['Birillo', 0xb06a34, 0xf6ead2, 0x65a30d], fattire: ['Tubby', 0xf1ece2, 0xd9b48a, 0x2aa198],
-  wheelhouse: ['Gasket', 0x5a5f66, 0xf1ece2, 0xf2b134], homespoke: ['Toast', 0xa8693a, 0xf3e2c2, 0x2f5d7a],
+  wheelhouse: ['Gasket', 0x5a5f66, 0xf1ece2, 0xf2b134], homespoke: ['Toast', 0xa8693a, 0xf3e2c2, 0x2f5d7a], harvard: ['Ibid', 0x6b4a34, 0xf1ece2, 0x8c1c2c],
 };
 export const DOG = { name: (DOGS[MAP_ID] ?? DOGS.fells)[0], comes: 1800, time: 420, top: 8.2 };   // how far (m) and how long (s) it comes along; its best run, m/s
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), lerp = (a, b, k) => a + (b - a) * k;

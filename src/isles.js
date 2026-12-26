@@ -26,6 +26,8 @@ export const ISLES = {
   fattire: { by: 'ferry', at: 'the south-east', port: 'Pine Beach Pier', via: 'launch' },   // shares Pine Beach's launch with Volcano Isle
   // The second story's island. Where it lies is where it always lay for that story's horizon (farland.js place), so its skies are as they were.
   homespoke: { by: 'train', at: 'the far south-east', over: 'the causeway', port: 'Hoodoo Halt' },
+  // The student's island. No two islands may share a place, or each stands in the middle of the other's sea (farland.js).
+  harvard: { by: 'train', at: 'the far south', over: 'the causeway', port: 'Hoodoo Halt' },
 };
 const isle = id => ISLES[id] ?? { by: 'ferry', at: 'the sea' };
 // One way out per side of Four Winds (Finn, 2026-12-21: "a way to get to each of the other islands off of the ... north, south,
@@ -82,6 +84,7 @@ export const OPENS = {
   fellsisland: { chapter: 3, order: 'ferry', when: `Opens when the Driftwood Ferry runs again on ${MAPS.fourwinds.name}` },
   // No chapter and no repairs there: the line comes back with the board that lists it, and nobody says why.
   homespoke: { chapter: 3, order: 'board', when: `Opens when the departures board on ${MAPS.fourwinds.name} says something other than SOON` },
+  harvard: { chapter: 3, order: 'trestle', when: `Opens when the Hoodoo Line runs all the way over again on ${MAPS.fourwinds.name}` },   // none there either
   highland: { chapter: 2.5, when: AFTER }, bridges: { chapter: 2.5, when: AFTER }, strade: { chapter: 4, when: CLOCK }, redwood: { chapter: 4, when: CLOCK },
 };
 const chapterOf = s => Math.max(1, s.chapter || 1);

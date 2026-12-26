@@ -53,6 +53,7 @@ export function place(ref, from = { x: 0, z: 0 }) {
   if (kind === 'bothy') { const b = by(world.BOTHIES, 'n'); return b ? { x: b.x, z: b.z, r: 10, name } : null; }
   if (kind === 'bridge') { return world.BRIDGES.filter(b => b.name === name).map(b => ({ x: (b.a[0] + b.b[0]) / 2, z: (b.a[1] + b.b[1]) / 2, r: 9, name })).sort((a, b) => Math.hypot(a.x - from.x, a.z - from.z) - Math.hypot(b.x - from.x, b.z - from.z))[0] ?? null; }
   if (kind === 'course') { const c = by(COURSES); return c ? { ...V(c.holes[0].tee), r: 10, name } : null; }
+  if (kind === 'at') { const [x, z, r] = name.split(',').map(Number); return { x, z, r, name: '' }; }   // a spot with no name of its own: at:x,z,r
   if (kind === 'store') return world.STORE ? { x: world.STORE.x, z: world.STORE.z, r: 10, name: world.STORE.name } : null;
   return null;
 }
