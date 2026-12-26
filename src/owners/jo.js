@@ -5,6 +5,8 @@ import * as THREE from 'three';
 import { kit, BIKES } from './bike.js';
 import { mark } from './marks.js';
 import { createArm, sandwich, solid, sign, B, C } from '../second/props.js';
+import { handy } from './scene.js';
+import { note, noted } from '../second/save.js';
 import * as T from './things.js';
 
 const wear = (k, l) => ({ kit: kit(k), look: { skin: 1, hair: 'long', hairColor: 'brown', beard: 'none', height: 168, ...l } });
@@ -38,7 +40,7 @@ export function steps(D) {
     const at = to.clone().add(V(0, up, 0)); for (let t = 0; t < 0.4;) { t += yield; const k = smooth(t / 0.4); arm.grip(at.clone().lerp(E.p(0.34, -0.72, 0.3), k), E.p(0.44, -0.7, 0.02), V(0, 1, 0), r + 0.01, 0.4); }
     arm.hide(); o.position.copy(to);
   };
-  const eyes = (E, slow = 0.6) => S.par((function* () { while (!E.shut) { E.aim(yield, slow); if (!E.shut) E.see(); } })());   // until E.shut
+  const eyes = (E, slow = 0.6) => S.par((function* () { while (!E.shut) { const dt = yield; if (!E.still) E.aim(dt, slow); if (!E.shut) E.see(); } })());   // until E.shut
   const quiet = () => { D.show('none'); D.near(false); };
   // Words now and then along a way, each once: [how far along (0 to 1), words].
   const along = list => { let n = 0; return k => { if (n < list.length && k >= list[n][0]) S.say(list[n++][1]); }; };
@@ -104,7 +106,7 @@ export function steps(D) {
     // Propped on the wagon behind it, bag toward her left hand.
     const w = S.add(T.wagon()), wp = off(p, 2.15, -0.35); w.position.copy(wp); w.rotation.y = p.face - Math.PI / 2 + 0.25;
     const ted = D.folk(TEDDY, off(p, 1.95, -1.35).x, off(p, 1.95, -1.35).z, p.face + Math.PI + 0.35), E = D.eyes({ ...p, face: p.face - 0.2, h: 1.46, pitch: -0.3, turn: [0.9, 0.5] }), arm = hand(); eyes(E); ted.see(E.at);
-    const bag = g.localToWorld(V(0, 0.86, -0.42)), rest = [[T.bedroll, 0], [T.jam, 1], [T.book, 2], [T.chart, 3], [T.trophy, 4]].map(([f, i]) => { const o = S.add(f()); o.position.copy(wp).add(V(0.12 * (i % 2 ? 1 : -1), 0.26, -0.3 + 0.15 * i)); return o; }), frog = S.add(T.frog()); frog.visible = false;
+    const bag = g.localToWorld(V(0, 0.86, -0.42)), rest = [[T.bedroll, 0], [T.jam, 1], [T.book, 2], [T.chart, 3], [T.trophy, 4], [T.beans, 5]].map(([f, i]) => { const o = S.add(f()); o.position.copy(wp).add(V(0.12 * (i % 2 ? 1 : -1), 0.26, -0.3 + 0.13 * i)); return o; }), frog = S.add(T.frog()); frog.visible = false;
     const tote = V(0, 0, 0), grab = o => { o.visible = true; ted.want.hands = [[0.1, 1.06, 0.42], [-0.1, 1.06, 0.42]]; ted.tick = () => { ted.hand(0, tote); const q = ted.g.localToWorld(V(0, 0, 0.44)); o.position.set(q.x, tote.y + 0.02, q.z); o.rotation.y = ted.want.face; }; };
     const drop = o => { ted.tick = null; ted.want.hands = null; o.visible = false; };
     // Out of his hands, across, into the bag.
@@ -116,9 +118,10 @@ export function steps(D) {
     S.dark = 1; yield* S.fade(0, 0.8); yield* S.line('I brought everything on the list.', 2.2); yield* S.line('And some other things.', 1.7);
     grab(rest[0]); yield* S.wait(0.5); yield* S.press('Sleeping bag'); yield* stow(rest[0], { up: 0.075, r: 0.07 });
     grab(rest[1]); yield* S.line('Grandma sent more jam.', 1.8); yield* S.press('Jam'); yield* stow(rest[1]);
-    grab(rest[2]); yield* S.line('Dictionary.', 1.3); yield* S.press('No'); yield* stow(rest[2], { keep: false, r: 0.05 });
     grab(rest[3]); yield* S.line('Map. I drew the lake on it for you.', 2.2); yield* S.press('Map'); yield* stow(rest[3], { up: 0.01, r: 0.03 });
-    grab(rest[4]); yield* S.line('Dad’s bowling trophy.', 1.7); yield* S.press('Teddy'); yield* stow(rest[4], { keep: false, up: 0.1, r: 0.03 });
+    // There is room for one of the other things. Whichever it is, she has it with her at the lake (camp).
+    yield* S.line('There’s room for one more thing.', 1.9); [rest[4], rest[2], rest[5]].forEach((o, i) => { o.position.copy(off(p, 1.38, -0.82 - 0.24 * i)); o.rotation.y = p.face + Math.PI + 0.3 * (i - 1); o.visible = true; }); ted.see(rest[2].position); const SPARE = [['book', rest[2], 'The dictionary', 'It’s got all the words.', 0.05, 0.05], ['trophy', rest[4], 'Dad’s bowling trophy', 'Don’t tell Dad.', 0.1, 0.03], ['beans', rest[5], 'Beans', 'They’re beans.', 0.06, 0.036]];
+    const [id, o, , why, up, r] = SPARE[yield* handy(D).choose(E, arm, SPARE.map(([, q, words, , h]) => ({ at: q.position.clone().add(V(0, h, 0)), words })), { start: 1 })]; note('packed', id); E.still = false; ted.see(E.at); S.par(S.line(why, 1.7)); yield* stow(o, { up, r }); yield* S.wait(0.8);
     grab(frog); sound.frog('green', 0, 1); yield* S.wait(0.7); yield* S.line('He wants to see the lake.', 2); yield* S.press('Put him back'); drop(frog); ted.want.face -= 0.9; ted.see(null); yield* S.wait(0.8); yield* S.line('Okay.', 1.1);
     ted.want.face += 0.9; ted.see(E.at); yield* S.wait(0.6); yield* S.line('Race you to the last mailbox. I’m not allowed past it.', 3); yield* S.fade(1, 0.6); quiet();
   }
@@ -198,7 +201,10 @@ export function steps(D) {
       const k = got(); if ((hiss -= dt) < 0 && on) { hiss = 0.09; sound.tone({ type: 'sawtooth', freq: 1900 + 900 * Math.random(), to: 1500, len: 0.13, vol: 0.011 * (1.05 - 0.86 * k) * (warm ? 0.7 : 1), noise: 1 }); }
       if (k > 0.05) { song = song < 0 ? 0 : song + dt / BEAT; while (note < SONG.length && SONG[note][0] <= song) { const q = SONG[note++][1]; sound.tone({ type: 'triangle', freq: q, to: q, len: 0.75, vol: 0.05 * k }); sound.tone({ type: 'sine', freq: q / 2, to: q / 2, len: 0.9, vol: 0.03 * k }); } if (song > 33) { song = 0; note = 0; } } } })());
     clock(hour); S.dark = 1; on = 1; S.par(S.fade(0, 1.6)); S.par((function* () { while (hour < 20.1) { hour += (yield) * 0.022; clock(hour); } })());
-    yield* S.wait(2.4); yield* S.line('Forty-one miles.', 1.7); yield* S.wait(1); E.yaw = D.toward(p.x, p.z, rp.x, rp.z); E.pitch = -0.42;
+    yield* S.wait(2.4); yield* S.line('Forty-one miles.', 1.7); yield* S.wait(0.6);
+    // What she picked off the wagon.
+    { const [o, ...said] = { book: [T.book(), '“Loon. A diving bird. Also, a fool.”', 'That’s both of us.'], trophy: [T.trophy(), '“Second place, 1961.”', 'He told us first.'], beans: [T.beans(), 'Beans.', 'And no opener. Thank you, Teddy.'] }[noted('packed')] ?? []; if (o) { S.add(o); o.position.copy(off(p, 0.66, 0.46, 0.02)); o.rotation.y = p.face + Math.PI + 0.35; const y = E.yaw, q = E.pitch, f = E.fov, to = o.position.clone().add(V(0, 0.08, 0)), y1 = D.toward(p.x, p.z, to.x, to.z), p1 = Math.atan2(to.y - E.at.y, Math.hypot(to.x - p.x, to.z - p.z)), turn = function* (a, b1, c, d, e, g) { for (let k = 0; k < 1;) { k = Math.min(1, k + (yield) * 1.3); E.yaw = lerp(a, a + D.wrap(b1 - a), smooth(k)); E.pitch = lerp(c, d, smooth(k)); E.fov = lerp(e, g, smooth(k)); } }; yield* turn(y, y1, q, p1, f, 40); for (const w of said) { yield* S.line(w, 1 + w.length * 0.045); yield* S.wait(0.3); } yield* turn(y1, y, p1, q, 40, f); } }
+    E.yaw = D.toward(p.x, p.z, rp.x, rp.z); E.pitch = -0.42;
     S.hint(S.btn('stick', 'Turn the dial')); let best = 0, dull = 0;
     while (locked < 0.9) { const dt = yield; dial = clamp(dial + clamp(input.stick.x + input.look.x + D.drag.x * 0.05, -1, 1) * dt * 0.16 * (1 - 0.72 * got()), 0, 1); dull += dt; if (dull > 25) dial = lerp(dial, 0.71, dt * 0.5); const k = got(); locked = k > 0.45 ? locked + dt : Math.max(0, locked - dt); best = Math.max(best, k); E.yaw = D.toward(p.x, p.z, rp.x, rp.z); E.pitch = -0.42; E.fov = lerp(E.fov, 38, Math.min(1, dt * 2)); const kn = rad.localToWorld(rad.knob.clone()); arm.grip(kn.add(V(0, 0.006, 0)), E.p(0.42, -0.42, 0.02), E.f.clone().multiplyScalar(-1).addScaledVector(E.r, 0.5), 0.012, 0.78, (dial - 0.5) * 1.1); }
     S.hint(); warm = 1; arm.hide(); yield* S.wait(0.6); for (let k = 0; k < 1;) { k = Math.min(1, k + (yield) * 0.5); E.pitch = lerp(-0.42, 0.06, smooth(k)); E.fov = lerp(38, 60, smooth(k)); dial = lerp(dial, 0.71, k); }

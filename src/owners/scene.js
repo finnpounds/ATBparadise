@@ -5,7 +5,7 @@ import { mark, marksOf } from './marks.js';
 import { BIKES } from './bike.js';
 
 export function handy(D) {
-  const { S, V, b, height, lerp, clamp, ease } = D, auto = b.auto;
+  const { S, V, b, height, lerp, clamp, ease, input, sound } = D, auto = b.auto;
   const K = {
     // The bike as it is by then, with every mark up to `last`; the hour, the month, the sky. more(g): the bike as drawn, for anything else done to it.
     set({ bike, who, last = null, month, hour, sky = 'fair', wind = 4, more = null }) { b.auto = auto; D.dress(BIKES[bike] ?? bike, { who, mark: g => { if (last) mark(g, marksOf(last)); more?.(g); } }); D.host.month(month); D.clock(hour); D.sky(sky, { wind }); },
@@ -15,7 +15,7 @@ export function handy(D) {
     upside(p, heading) { K.lean(p, heading); const g = D.bare, L = g.userData.L; g.rotation.set(0, heading, Math.PI); g.position.set(p.x, p.y + 0.955, p.z); g.updateMatrixWorld(true); return g; },
     hand(more = {}) { const a = createArm(D.scene, { s: -1, ...more }); S.add(a.root); a.root.traverse(o => { o.frustumCulled = false; }); a.hide(); return a; },
     // Eyes that look about till E.shut.
-    eyes(E, slow = 0.6) { E.slow = slow; return S.par((function* () { while (!E.shut) { E.aim(yield, E.slow); if (!E.shut) E.see(); } })()); },
+    eyes(E, slow = 0.6) { E.slow = slow; return S.par((function* () { while (!E.shut) { const dt = yield; if (!E.still) E.aim(dt, E.slow); if (!E.shut) E.see(); } })()); },
     quiet() { D.show('none'); D.near(false); },
     // Turned to look at a point, over so many seconds.
     *turn(E, to, secs = 0.8, fov = E.fov) { const y0 = E.yaw, p0 = E.pitch, f0 = E.fov, dx = to.x - E.at.x, dz = to.z - E.at.z, y1 = y0 + D.wrap(Math.atan2(dx, dz) - y0), p1 = Math.atan2(to.y - E.at.y, Math.hypot(dx, dz)), was = E.slow; E.slow = 0; E.face?.(y1, p1); for (let t = 0; t < secs;) { t += yield; const k = ease(t / secs); E.yaw = lerp(y0, y1, k); E.pitch = lerp(p0, p1, k); E.fov = lerp(f0, fov, k); } E.slow = was; },
@@ -37,6 +37,21 @@ export function handy(D) {
     *away(arm, E, at, axis = V(0, 1, 0), r = 0.03) { for (let t = 0; t < 0.35;) { t += yield; arm.grip(at.clone().lerp(E.p(0.34, -0.72, 0.3), ease(t / 0.35)), E.p(0.44, -0.7, 0.02), axis, r + 0.01, 0.4); } arm.hide(); },
     // A thing passed from one person's hand to another's (F, or a point), and held there.
     *pass(o, from, to, { secs = 0.7, turn = 0 } = {}) { const a = V(0, 0, 0), c = V(0, 0, 0), get = (w, v) => w.hand ? w.hand(0, v) : v.copy(w); for (let t = 0; t < secs;) { t += yield; const k = ease(t / secs); o.position.lerpVectors(get(from, a), get(to, c), k); o.rotation.y += turn * Math.min(1, t); } },
+    // One of several things: left and right goes from one to the next, a press takes it. list: [{ at, words }]. The eyes follow, the hand goes
+    // toward it, and the hint says what would happen. Gives back its place in the list. The eyes are left where they are: set E.still false after.
+    *choose(E, arm, list, { near = 0.85, follow = 0.45, start = 0 } = {}) {
+      const side = p => p.at.clone().sub(E.at).dot(E.r), row = list.map((_, i) => i).sort((i, j) => side(list[i]) - side(list[j])), y0 = E.yaw, p0 = E.pitch, hand = E.p(0.34, -0.7, 0.3), way = V(0, 0, 0);
+      let at = row.indexOf(start), was = 1, hinted = '', slid = 0; E.still = true; D.drag.x = 0;
+      for (;;) {
+        const dt = yield, x = Math.abs(input.stick.x) > 0.5 ? input.stick.x : input.look.x, go = Math.abs(x) > 0.5 ? Math.sign(x) : 0; slid += input.using === 'touch' ? D.drag.x : 0; D.drag.x = 0;
+        const step = Math.abs(slid) > 46 ? -Math.sign(slid) : go !== was ? go : 0; was = go;
+        if (step) { slid = 0; const to = clamp(at + step, 0, row.length - 1); if (to !== at) { at = to; sound.tone({ type: 'triangle', freq: 2300, to: 1600, len: 0.03, vol: 0.015 }); } }
+        const o = list[row[at]], words = `${list.length > 1 ? `<b>${input.using === 'touch' ? 'Swipe' : input.word('stick')}</b>Choose &nbsp; ` : ''}${S.btn('go', o.words)}`; if (words !== hinted) S.hint(hinted = words);
+        way.subVectors(o.at, E.at); const k = 1 - Math.exp(-dt * 7), y1 = y0 + D.wrap(Math.atan2(way.x, way.z) - y0) * follow, p1 = lerp(p0, Math.atan2(way.y, Math.hypot(way.x, way.z)), follow);
+        E.yaw = lerp(E.yaw, y1, k); E.pitch = lerp(E.pitch, p1, k); hand.lerp(E.p(0.34, -0.7, 0.3).lerp(o.at, near), k); arm.grip(hand, E.p(0.42, -0.5, 0.05), V(0, 1, 0), 0.045, 0.45);
+        if (input.press && Math.abs(slid) < 14) { S.hint(); sound.click(); return row[at]; }
+      }
+    },
     // Words now and then along a way, each once: [how far along (0 to 1), words].
     along(list) { let n = 0; return k => { if (n < list.length && k >= list[n][0]) S.say(list[n++][1]); }; },
     // A line of points a little to the right of the way's middle.
