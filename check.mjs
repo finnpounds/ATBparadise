@@ -7095,6 +7095,24 @@ if (!process.env.MAP) {
   console.log(`Cable housing: ${runs} runs on ${rigs.length} bikes, the tightest bend ${(tight[0] * 1000).toFixed(0)} mm (${tight[1]}), at most ${(deep[0] * 1000).toFixed(1)} mm into a tube; ${forks} front disc lines down the fork leg, at most ${(away[0] * 1000).toFixed(1)} mm off it`);
 }
 
+// Nobody comes apart (Finn, 2026-12-25: "joints come disconnected"): in every top, coat and pair of trousers there is a ball in each shoulder, elbow, hip
+// and knee nearly as thick as the limb is there, and the body reaches out over the shoulder's. The same on every map.
+if (!process.env.MAP) {
+  await drawn();
+  const { dressRider } = await import('./src/riderMesh.js'), { CLOTHES } = await import('./src/apparel.js'), THREE = await import('three'), bad = [];
+  const thick = (m, end = 0) => { const P = m.geometry.attributes.position; let most = 0; for (let i = 0; i < P.count; i++) if (!end || Math.abs(P.getY(i) - end) < 0.01) most = Math.max(most, Math.hypot(P.getX(i), P.getZ(i))); return most; }, worn = CLOTHES.filter(c => ['top', 'over', 'bottoms'].includes(c.slot));
+  for (const c of worn) {
+    const g = new THREE.Group(), r = dressRider(g, { hip: [0, 0.94, 0], shoulder: [0.19, 1.42, 0] }, { kit: { [c.slot]: c.id } }, null, 1);
+    let side = 0; for (const o of r.body.children) if (o.isMesh) { o.updateMatrix(); const b = new THREE.Box3().setFromBufferAttribute(o.geometry.attributes.position).applyMatrix4(o.matrix); if (b.max.y > 1.38 && b.max.y < 1.6) side = Math.max(side, b.max.x); }
+    if (side < 0.19) bad.push(`${c.id}: the body stops at ${side.toFixed(3)} m, short of the shoulder`);
+    for (const L of r.limbs) for (const [name, list, ball] of [['shoulder', L.arm, null], ['hip', L.thigh, null], ['elbow', L.arm, L.elbow], ['knee', L.thigh, L.knee]]) {
+      const b = ball ?? list.find(m => m.userData.ball), near = list.filter(m => !m.userData.ball && (ball ? Math.abs(m.userData.t[1] - (name === 'elbow' ? 0.5 : 1)) < 0.01 : m.userData.t[0] < 0.05));
+      if (!b || !near.length || thick(b) < 0.9 * Math.min(...near.map(m => thick(m, ball ? 0.5 : -0.5)))) bad.push(`${c.id}: ${name}`);
+    }
+  }
+  console.log(`Joints: ${worn.length} tops, coats and trousers, every joint closed.`);
+  expect(!bad.length, `joints left open: ${bad.slice(0, 6).join('; ')}`);
+}
 // People you meet (Finn, 2026-12-22: "solid animations"): a rider's last metres to a hangout, off the bike, back on and away, with no
 // jumps; and the figure they are drawn as poses with real numbers through every gesture. The same on every map.
 if (!process.env.MAP) {

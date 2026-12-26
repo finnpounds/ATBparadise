@@ -781,7 +781,7 @@ export function dressRider(bike, L, who, pedal, k) {
     else if (sleeve > 0.9 && top.trim && !top.art && top.kind !== 'shell' && top.kind !== 'pile') armPiece(topTrim, t => shirt(t) + 0.0015, sleeve - 0.04, sleeve);
     if (covered) {                                       // the coat's sleeve, over all that
       const to = coatTo, m = coat.kind === 'varsity' ? overT : overM, r = coat.kind === 'cape' ? t => armAt(t) + 0.02 + 0.05 * t : coat.kind === 'puffer' ? t => sheath(t) + 0.008 * Math.abs(Math.sin(Math.PI * t / 0.125)) : sheath;
-      socket(L.arm, coat.kind === 'puffer' ? overT : m, r(0), DROP);   // a puffer's yoke goes on over the shoulder
+      socket(L.arm, coat.kind === 'puffer' ? overT : m, r(DROP), DROP);   // a puffer's yoke goes on over the shoulder
       armPiece(m, r, DROP, to, { hem: true, cap: true, folds: 0.005 });
       if (coat.trim && coat.kind !== 'cape' && coat.kind !== 'puffer') armPiece(overT, t => r(t) + 0.002, to - 0.05, to, { hem: true });
       if (coat.kind === 'fringe') armPiece(overT, t => r(t) + 0.005, 0.62, 0.66, { cap: true });
