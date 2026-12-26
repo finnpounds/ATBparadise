@@ -1315,7 +1315,7 @@ const piles = PILES.length ? (await import('./piles.js')).buildPiles(PILES) : nu
 if (piles) scene.add(piles.group);
 if (ourTown) { for (const g of ourTown.groups) scene.add(g); window.ownTown = ourTown; if (!SECOND) for (const h of ourTown.houses.values()) h.g.userData.open?.(1); }   // (its outposts start shut, for the second story to open one by one; for whoever only visits somebody is home)
 // The plain buildings of some islands are real houses, in the same boxes (dressed.js).
-const dressedAs = ['bridges', 'fellsisland', 'wheelhouse', 'fourwinds'].includes(MAP_ID) ? await import('./dressed.js') : null;
+const dressedAs = !['homespoke', 'harvard', 'fells'].includes(MAP_ID) ? await import('./dressed.js') : null;
 const houses = dressedAs?.buildDressed({ height: bareAt, mirror: MIRROR }) ?? null;
 if (houses) { scene.add(houses.group); window.houses = houses; }
 // Buildings: a box with a pyramid roof. Workshops fly an orange flag.
@@ -4087,7 +4087,7 @@ const students = window.students = world.CITY ? createStudents({ CITY: world.CIT
 function walkStudents(px, pz) {
   if (!students) return;
   const L = lookHere, fair = !state.weather.raining && !(L.snow > 0.1), you = { x: px, z: pz, vx: activities.standing() ? 0 : bike.vx, vz: activities.standing() ? 0 : bike.vz };
-  squareLife.frame(standDt, { x: px, z: pz, v: Math.hypot(you.vx, you.vz), hour: hourNow(), fair, ice: frozenNow(L), yaw: activities.standing() ? activities.camYaw() : camYaw, hide: !!students.off });   // the band, the rowers, the turkeys
+  squareLife.frame(standDt, { x: px, z: pz, v: Math.hypot(you.vx, you.vz), hour: hourNow(), fair, ice: frozenNow(L), snow: L.snow, yaw: activities.standing() ? activities.camYaw() : camYaw, hide: !!students.off });   // the band, the rowers, the turkeys
   let made = false;
   for (const s of students.step(standDt, you, hourNow(), fair)) {
     const here = s.placed && !students.off; let me = studentMesh[s.i];
