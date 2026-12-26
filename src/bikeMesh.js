@@ -150,8 +150,12 @@ export function disposeBike(bike) {
 // build: one part id per slot. Returns a group; userData.slots lists the groups that make up each
 // slot, so the workshop can fly a part off and on.
 // who is the rider's { kit, look } (apparel.js); without it the rider wears the starting kit.
-export const buildBike = (build, how = {}) => fine(!how.lite, () => drawBike(build, how));
-function drawBike(build, { rider = true, who = null, lite = false } = {}) {
+export const buildBike = (build, how = {}) => fine(!how.lite, () => { const g = drawBike(build, how); for (;;) { const s = g.next(); if (s.done) return s.value; } });
+// The same bike a piece at a time (a generator that returns it), for one made while you ride: whole, each held up a frame by 30 to 70 ms on an M3.
+export function* bikeInSteps(build, how = {}) {
+  for (const g = drawBike(build, how); ;) { const s = fine(!how.lite, () => g.next()); if (s.done) return s.value; yield; }
+}
+function* drawBike(build, { rider = true, who = null, lite = false } = {}) {
   const rk = riderScale(who?.look?.height), parts = resolve(build), L = layout(parts, rk);
   const { frame: f, tyres, bars, drivetrain: dt, brakes, saddle } = parts;
   const mats = {};
@@ -255,6 +259,7 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
   const ttCurve = look.hump ? new THREE.QuadraticBezierCurve3(ttEnd, ttEnd.clone().lerp(cluster, 0.5).add(v(0, look.hump * 2, 0)), cluster) : stepAt && new THREE.QuadraticBezierCurve3(ttEnd, swoop ? v(0, stepAt.y - 0.004, stepAt.z + (ttEnd.z - stepAt.z) * 0.42) : sag, stepAt);
   const twin = look.twin && [along(headTop, headBot, look.twin[0]), along(bb, cluster, look.twin[1])], TWIN_R = 0.0127 * k;   // a second top tube, sloping back under the first
   const onTop = t => ttCurve ? ttCurve.getPointAt(1 - t) : along(cluster, ttEnd, t);   // a point on the top tube, from the seat tube (0) to the head tube
+  yield;
   // Decals: the maker down the down tube, the model along the top tube, on the factory paint (a repaint goes over them)
   // unless the paint job puts them back; retro ones are outlined in the second colour; your own words go down the down tube.
   const decals = job.decals === 'maker' ? (factory && !iced ? 'names' : 'none') : job.decals;
@@ -307,6 +312,7 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
       at += mm / 1000;
     }
   }
+  yield;
   // Each stay is one bent tube, thin at the dropout: the chain stay is fullest past the tyre, by the bottom bracket, and squeezed
   // flat sideways between the tyre and the chainrings (squeeze).
   const stay = (on, rAt, from, squash) => {      // from: where along it the tube starts, past the dropout's tongue; squash: a chain stay's side
@@ -378,6 +384,7 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
     const at = onTop(t);
     boss(at, v(0, look.step ? 1 : -1, 0), 0.015 * k);     // a step-through's bottle stands on top of it
   }
+  yield;
   // Joints, in the paint (or bare alloy lugs).
   const jm = iced ? gold : job.accent !== 'none' ? gloss(paintOf(job.accent)) : look.lug != null ? mat(look.lug) : null, dir = (a, b) => b.clone().sub(a).normalize();
   const edge = look.edge != null ? mat(look.edge) : null;
@@ -476,6 +483,7 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); geo.setIndex(idx);
     shape(fr, geo, second, v(0, 0, 0));
   }
+  yield;
   // Fork: a flat crown on lugged and fillet frames, a unicrown on welded ones (the blades themselves curving in
   // and up to meet under the headset); blades that run straight down
   // the steering axis and bend forward to the dropouts (the rake).
@@ -541,6 +549,7 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
     b.scale.set(1, 1, 1.35);
   }
 
+  yield;
   // Wheels: tyre (with knobs if it has them), rim, spokes and hub. Each spins about its axle.
   // Disc brakes: a rotor on each hub (the build's rotors, or a plain 160 if it has none) and a caliper behind
   // the fork leg and on the seat stay.
@@ -617,6 +626,7 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
     return spin;
   };
   const rearWheel = wheel(bike, rear), frontWheel = wheel(fg, relF(front));
+  yield;
   // Skewers (their own slot): through each hub, the quick release's lever lying up the fork blade and along the chain stay.
   if (parts.skewers) {
     fit('skewers', fg, skewer(parts.skewers, mat, { half: sp.blade + 0.002, dir: v(0, 1, -0.45) }), relF(front));
@@ -699,6 +709,7 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
     }
   }
 
+  yield;
   // The light: on the bar beside the stem, or a dynamo lamp on the fork crown with its bottle dynamo
   // against the tyre. No battery is drawn on the frame (Finn). Headlamps go on the rider (below).
   const light = parts.light;
@@ -759,6 +770,7 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
   seat.rotation.x = tilt;
   seat.position.add(clampAt.clone().sub(clampAt.clone().applyEuler(seat.rotation)));
 
+  yield;
   // Drivetrain: cranks and rings (turn with the pedals), cogs (turn with the wheel), derailleurs and
   // chain. Each is its own slot, so each flies on and off by itself.
   const crank = new THREE.Group();
@@ -767,6 +779,7 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
   // On a spindle long enough for these rings to pass the chain stay (crankOut in geometry.js).
   const rings = [...dt.rings].sort((a, b) => b - a), wide = sp.wide + crankOut(f, csLen, rings);
   fit('cranks', crank, crankset(parts.cranks, mat, { crank: CRANK, armX: ARM_X, wide, bolts: parts.ringBolts, caps: parts.crankCaps }));
+  yield;
   const ringX = i => -RING_X - wide - (rings.length - 1 - i) * RING_STEP;
   // The pedals screw into the arms' outer faces: a collar for the spanner against the arm, then the axle on into the pedal.
   const eye = ARM_X + wide + eyeFace(parts.cranks), pedalX = eye + pedalOut(parts.pedals), pedals = [-1, 1].map(s => {            // s = -1 is the right side; its crank starts pointing down
@@ -776,6 +789,7 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
     return fit('pedals', crank, pedal(parts.pedals, mat, s), v(s * pedalX, s * CRANK, 0));
   });
   fit('cassette', rearWheel, cassette(parts.cassette, mat), v(-sp.wide, 0, 0));
+  yield;
   // The chain runs on the big ring and the smallest cog, each where it really is along the axle, so the chain line angles
   // across between them as a real one does; it wraps each wheel it meets (chainLoop).
   const smallest = Math.min(...(parts.cassette.cogs ?? dt.cogs)), small = smallest * TOOTH, kx = cogX(parts.cassette, smallest) - sp.wide;
@@ -796,6 +810,7 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
     for (const q of ['anchor', 'barrel']) rdOut[q]?.add(upper);
     chainLoop(links, chain, [ringW, cogW, { at: upper, r: JOCKEY, turn: -1 }, { at: lower, r: JOCKEY, turn: 1 }], !lite);
   } else chainLoop(links, chain, [ringW, cogW], !lite);
+  yield;
   bake(links);
   let fdAnchor = null;                     // the front derailleur's cable bolt, for the cables below
   if (parts.frontMech.id !== 'none') {
@@ -806,6 +821,7 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
     fdAnchor = at.clone().add(fdOut.anchor);
   }
 
+  yield;
   // Brakes: a pair of arms on posts brazed to the fork blades and the seat stays. Blade and stay both run straight out from
   // their axle, so a post on one, a pad's reach (PAD_UP) short of the rim's braking track, puts the pad square on the track.
   // Each brake is turned to stand along the blade or the stay; the front faces forward off the front of the blades, the rear
@@ -867,6 +883,7 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
   }
   const onBrake = (c, q, x, y) => c.clone().add(v(q === qr ? -x : x, y, 0).applyQuaternion(q));   // a point on a brake, in its group (the rear is mirrored)
 
+  yield;
   // Cables, routed the way real frames route them. Housing runs from each lever and shifter to a stop
   // brazed on the frame; bare wire runs between stops (through guides on long tubes); a last loop of
   // housing reaches the brake or derailleur. Every end of housing wears a ferrule. Where the gear cables
@@ -1372,6 +1389,7 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
   if (layer?.at === 'bars') rolledUp(steer, CLOTH[layer.id], clamp.clone().add(v(0, -0.05, typeOf('barroll') ? 0.21 : 0.1)));
 
   // Rider (riderMesh.js): torso, head and hat move as one when standing; arms and legs are re-aimed every frame.
+  yield;
   let limbs = null, body = null, dyed = [];
   const u = {};
   if (rider) {
@@ -1392,6 +1410,7 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
   [...pedals, ...kick].forEach(p => { p.userData.keep = true; });
   for (const list of Object.values(slots)) list.forEach(g => bake(g));
   // The iced-out frame and fork glisten; so do the grill, the Rolex and the diamond socks (riderMesh.js).
+  yield;
   if (iced) slots.frame.forEach(g => glitter(g, 2600, 0.045));
 
   let beam = null;
@@ -1418,7 +1437,8 @@ function drawBike(build, { rider = true, who = null, lite = false } = {}) {
 // or show and hide is whatever userData can reach, so those stay their own; userData.slots is no use after this.
 // Call it on a bike just built, before it is posed.
 // one: another rider's bike, all of it as nearly one mesh (onemesh.js).
-export function fuse(bike, one = false) {
+export const fuse = (bike, one = false) => { const g = fuseInSteps(bike, one); for (;;) { const s = g.next(); if (s.done) return s.value; } };
+export function* fuseInSteps(bike, one = false) {
   const movers = new Set(), seen = new Set();
   const mark = v => {
     if (!v || typeof v !== 'object' || seen.has(v)) return;
@@ -1432,7 +1452,8 @@ export function fuse(bike, one = false) {
   const was = new Map([...movers].map(o => [o, o.userData.keep]));
   for (const o of movers) o.userData.keep = true;
   bake(bike, true);
-  for (const o of movers) if (!o.isMesh && o.children.length) { o.userData.keep = false; bake(o, true); o.userData.keep = true; }
+  for (const o of movers) if (!o.isMesh && o.children.length) { yield; o.userData.keep = false; bake(o, true); o.userData.keep = true; }
+  yield;
   for (const [o, keep] of was) o.userData.keep = keep;
   return one && oneMesh(bike, movers) || lighten(bike);
 }

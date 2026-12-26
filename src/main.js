@@ -8,7 +8,7 @@ import { foundAt, papers } from './provenance.js';
 import { createBike, RESERVE } from './physics.js';
 import { createRiding, FP } from './riding.js';
 import { createRideHands, createRumble } from './ridehands.js';
-import { buildBike, seenByYou, poseBike, disposeBike, buildRagdoll, poseRagdoll, packLoad, fuse } from './bikeMesh.js';
+import { buildBike, seenByYou, poseBike, disposeBike, buildRagdoll, poseRagdoll, packLoad, fuse, bikeInSteps, fuseInSteps } from './bikeMesh.js';
 import { lamp, still, bakeFlat } from './partMesh.js';
 import { coveredBridge } from './coveredMesh.js';
 import { buildTown } from './townMesh.js';
@@ -3416,13 +3416,42 @@ function stepRiders(dt) {
   riderEvents(riders.step(dt, { x: bike.x, z: bike.z, v: Math.hypot(bike.vx, bike.vz), heading: bike.heading }));
   drawRiders(dt);
 }
+// Another rider's whole bike and body, drawn while you ride. In one go it held a frame up by 60 to 70 ms on an M3 (2026-12-26), so it is made
+// one at a time, for BUILD_MS a frame, and what stood for them till then stays up meanwhile. Within 50 ft of you it is made at once.
+const BUILD_MS = 3;
+let underway = null;                                      // { i, down, asked, steps }
+function* riderSteps(i, down) {
+  const r = riders.riders[i], g = new THREE.Group(), bike = yield* bikeInSteps(PRESETS[r.rig], { rider: !down, who: someone(i + 1), lite: true });   // dressed from the same racks as you (apparel.js)
+  yield;
+  const ride = down ? still(bike, true) : yield* fuseInSteps(bike, true);   // left standing, nothing on it moves
+  ride.matrixAutoUpdate = true;
+  g.add(ride);
+  let me = null;
+  if (down) {
+    yield;
+    me = person(someone(i + 1));       // standing by it in the same clothes (peopleMesh.js)
+    g.add(me);
+    ride.rotation.order = 'YXZ';
+  }
+  return { g, ride, me, down, pose: { wheelie: 0, nose: 0, stand: 0, grounded: true, walking: false, skid: false, backing: false, drift: 0, table: 0 } };
+}
+function makeRider(i, down, now, atOnce) {              // null until it is ready, undefined when it is somebody else's turn
+  if (underway && (underway.i !== i || underway.down !== down)) { if (!atOnce && now - underway.asked < 200) return; underway = null; }   // somebody else's, unless they have gone
+  underway ??= { i, down, steps: riderSteps(i, down) };
+  underway.asked = now;
+  const till = performance.now() + BUILD_MS;
+  let s; do s = underway.steps.next(); while (!s.done && (atOnce || performance.now() < till));
+  if (!s.done) return null;
+  underway = null;
+  return s.value;
+}
 function drawRiders(dt) {
   const now = performance.now(), you = activities.standing() ?? bike;
   activities.circle.fresh(dt);
   activities.film.world(dt, riders.riders, you, r => activities.talking(r) || !!activities.holding(r) || activities.circle.has(r));   // two of them filming each other on the kendama
   // Someone at a hangout saying something: the ones round them look at them, and some nod or laugh once it's said.
   const speaker = riders.riders.find(r => r.at?.hub && talks(r.name)) ?? null;
-  let built = false;                                    // one whole bike and rider is made a frame (each is tens of ms): the rest keep their simple shape a frame longer
+  let built = false;                                    // one whole bike and rider is worked on a frame: the rest keep their simple shape a little longer
   riders.riders.forEach((r, i) => {
     // What they have going (sesh.js): at a hangout, often a beer or a smoke of their own; hanging out with you, activities.js says.
     if (!r.at && r.sesh) r.sesh = null;
@@ -3436,7 +3465,11 @@ function drawRiders(dt) {
     const far = Math.hypot(r.x - you.x, r.z - you.z), down = r.broken ? 'down' : r.at && !r.at.roll ? 'at' : '';
     // At a hub and over 40 m off: the two simple meshes, and the whole bike and body let go.
     // (A plain true or false: three draws a thing whose `visible` is undefined, and theirs stayed at the hub when they rode off.)
-    const hubFar = !!r.at?.hub && !r.at.roll && (Math.hypot(r.at.walk[0] - you.x, r.at.walk[1] - you.z) > (riderMeshes[i] ? 45 : 40) || (built && !riderMeshes[i])) && far < 260;
+    const had = riderMeshes[i], hub = !!r.at?.hub && !r.at.roll;
+    const near = hub ? Math.hypot(r.at.walk[0] - you.x, r.at.walk[1] - you.z) <= (had ? 45 : 40) : far <= (down ? 200 : had ? 75 : 60);
+    let made = null;
+    if (near && had?.down !== down && !built) { made = makeRider(i, down, now, far < 15); built = made !== undefined; }
+    const hubFar = hub && (!near || (!had && !made)) && far < 260;
     if (hubSimples[i]) hubSimples[i].ride.visible = hubSimples[i].me.visible = hubFar;
     if (hubFar) {
       const h = hubSimples[i] ?? (hubSimples[i] = simpleHub(i, r));
@@ -3447,7 +3480,7 @@ function drawRiders(dt) {
       return;
     }
     // The simple shape, riding past about 70 m (back to the whole bike inside 60 m), out to 220 m.
-    const simple = !down && (far > (riderMeshes[i] ? 75 : 60) || (built && !riderMeshes[i])) && far < 220;
+    const simple = !down && (!near || (!had && !made)) && far < 220;
     if (simple) {
       const mesh = simples[i] ?? (simples[i] = simpleRider(i, r));
       if (!mesh.parent) scene.add(mesh);
@@ -3456,23 +3489,14 @@ function drawRiders(dt) {
       mesh.rotation.set(-r.pitch, r.heading, r.lean);
     } else if (simples[i]) simples[i].visible = false;
     const m = riderMeshes[i];
+    if (near && m && m.down !== down && !made) return;    // getting on or off: as they were till it is ready
     if (m && (far > 260 || simple || m.down !== down)) { scene.remove(m.g); m.g.traverse(o => o.geometry?.dispose()); riderMeshes[i] = null; }
     if (far > 200 || simple) return;
     let d = riderMeshes[i];
     if (!d) {
-      if (built) return;
-      built = true;
-      const g = new THREE.Group(), ride = (down ? still : fuse)(buildBike(PRESETS[r.rig], { rider: !down, who: someone(i + 1), lite: true }), true);   // dressed from the same racks as you (apparel.js); left standing, nothing on it moves
-      ride.matrixAutoUpdate = true;
-      g.add(ride);
-      let me = null;
-      if (down) {
-        me = person(someone(i + 1));     // standing by it in the same clothes (peopleMesh.js)
-        g.add(me);
-        ride.rotation.order = 'YXZ';
-      }
-      scene.add(g);
-      d = riderMeshes[i] = { g, ride, me, down, pose: { wheelie: 0, nose: 0, stand: 0, grounded: true, walking: false, skid: false, backing: false, drift: 0, table: 0 } };
+      if (!made) return;
+      scene.add(made.g);
+      d = riderMeshes[i] = made;
     }
     if (down === 'at') {                                // off the bike at a venue: it stands where they left it, they walk about
       const a = r.at;
