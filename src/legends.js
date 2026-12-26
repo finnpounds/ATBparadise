@@ -69,6 +69,10 @@ export const LEGENDS = [
     rumour: 'On the south hill a white stag walks between the lamps. Some say the lamps came second.', say: 'Moss on one antler and a bell he never rings. He looks at the bike first, then at you.' },
   { id: 'fuse', map: 'wheelhouse', kind: 'bigcat', name: 'Fuse', what: 'the transit hall cat', want: 'town', h: 1.25, aura: 0xffc46b, coat: 'grey',
     rumour: 'Every machine in town has been switched off by the same cat, sitting on it.', say: 'As big as a gearbox and about as warm. Fuse has inspected your work and will allow it.' },
+  { id: 'later', map: 'homespoke', kind: 'owl', name: 'Later', what: 'a snowy owl', want: 'woods', h: 1.5, aura: 0xf2dcae,
+    rumour: 'There is an owl in the woods called Later. People say goodbye to her by name.', say: 'She looks at you, and then all the way round at what is behind her, and then at you again. You are still the more interesting one, just.' },
+  { id: 'dorothy', map: 'homespoke', kind: 'moose', name: 'Dorothy', what: 'a moose', want: 'shore', h: 2.5, aura: 0xffd9a0,
+    rumour: 'Dorothy stands in the water most evenings. She was asked to move once, and thought about it for a year.', say: 'Up to her knees, with a lily on one antler. She has the face of somebody trying to remember a word.' },
 ];
 export const LEGEND = Object.fromEntries(LEGENDS.map(l => [l.id, l]));
 export const HERE = LEGENDS.filter(l => l.map === MAP_ID);
