@@ -19,7 +19,7 @@ export const STUDY_STEPS = {
   nov: [['room', 'Something bigger than you'], ['hill', 'The prelude'], ['hall', 'The back row']],
   dec: [['card', 'In the dark'], ['tunnel', 'Under the Yard'], ['valve', 'The heat'], ['scream', 'Midnight']],
   jan: [['alone', 'Nobody'], ['track', 'Somebody'], ['cheese', 'Incomplete']],
-  april: [['ask', 'Three volumes'], ['hold', 'Holding on'], ['let', 'Letting go']],
+  april: [['ask', 'Three volumes'], ['hold', 'Holding on'], ['let', 'Letting go'], ['round', 'Volume four']],
   final: [['three', 'Three in the morning'], ['wild', 'The road'], ['end', 'The end of the road'], ['rush', 'Four minutes past ten'], ['chairs', 'Folding chairs'], ['staff', 'September']],
 };
 export const STUDY_WRITES = { bike: [['sept', 'stairs']] };

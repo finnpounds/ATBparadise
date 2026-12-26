@@ -19,10 +19,12 @@ export function steps(D) {
 
   // ---- Out of the ground, with a trunk. ----
   function* arrive() {
-    const you = set({ hour: 9.3 }), p = P.kiosk, y = height(p.x, p.z); quiet(); b.x = p.x; b.z = p.z;
+    const you = set({ hour: 9.3, town: 11 }), p = P.kiosk, y = height(p.x, p.z); quiet(); b.x = p.x; b.z = p.z;
     const Y = D.folk(you, off(p, 5).x, off(p, 5).z, p.face, { rest: 1 }), box = S.add(T.trunk()), q = off(p, 5.1, 0.85); box.position.copy(q); box.rotation.y = p.face + 0.3;
     const lane = (a, l0, l1) => { const u = off(p, a, l0), v = off(p, a, l1); return [[u.x, u.z], [v.x, v.z]]; }, crowd = K.crowd([lane(8.2, 9, -9), lane(3, -8, 9), lane(10, -9, 9)], 9); void crowd;
     Y.want.look = [off(p, 20, 6).x, y + 6, off(p, 20, 6).z];
+    // First what you hear on the stairs. (Black a moment longer than it needs: the first frames of a game are its slowest.)
+    { const q = P.pit, by = (a, l, up) => { const o = off(q, a, l); return V(o.x, height(q.x, q.z) + up, o.z); }; S.wide(true); S.dark = 1; yield* S.wait(0.7); S.par(S.fade(0, 1.4)); yield* S.shot([by(5.6, 2.2, 1.0), by(-0.6, 0, 1.15), 44], [by(7.6, 3.4, 2.4), by(-1.6, 0.4, 1.5), 48], 5); }
     yield* K.open('September', p, [15.5, 5, 2.4], [10.4, 2.6, 1.7], 6, { up: 1.5 });
     // Somebody with a list.
     const noor = D.folk(NOOR, off(p, 11, -3).x, off(p, 11, -3).z, 0); S.par((function* () { const to = off(p, 6.4, -0.1); yield* noor.walk(to.x, to.z, 1.7); face(noor, Y); face(Y, noor); })());
