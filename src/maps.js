@@ -27,8 +27,8 @@ export const MAPS = {
   wheelhouse: { name: 'Wrenchberg', file: './wheelhouse.js', blurb: 'The bike town: a little downtown built round cycling on the shore of a big lake, flat flowing trails right round it, a small hill on an island with four ways down, seven lakes, ten waterfalls, and hills to the north and south with lifts that fork halfway up.' },
   // The second story's island, and since 2026-12-25 one to visit like the rest (Finn: "you can visit all the islands that you find in the small stories in the big Explore story").
   homespoke: { name: 'Homespoke', file: './homespoke.js', blurb: 'A small mountain town by a lake, all in one day\'s ride: Spoke Street, the hill over it, three lifts to the top, big trees, red slabs and a field for the evening.' },
-  // alone: not to be visited yet. No menu, station, map list or passport has it (it isn't in OPEN); it opens by its address, or by code (chooseMap).
-  harvard: { name: 'Square Taper', alone: true, file: './harvard.js', blurb: 'The real Harvard Square at its real size, brick by brick from the city\'s own map, on an island where the streets run out into hills, woods and river fields.' },
+  // Independent Study's island (docs/square-taper.md), to visit like the rest since 2026-12-26.
+  harvard: { name: 'Square Taper', file: './harvard.js', blurb: 'The real Harvard Square at its real size, brick by brick from the city\'s own map, on an island where the streets run out into hills, woods and river fields.' },
 };
 export const OPEN = Object.keys(MAPS).filter(id => !MAPS[id].retired && !MAPS[id].alone);
 

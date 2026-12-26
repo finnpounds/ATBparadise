@@ -128,7 +128,7 @@ const ORDERS = !HERE ? [] : [
       fit('the other stone', 'hang the clock’s weight', foot('Mesa Chair'), 'The south face is running', `It loses. Not much, it just isn't in a hurry. “It's had lunch,” says the Professor's note.`)],
     page: `Counterweight. Cruz asked if he could ride it down. I said no. I asked if I could ride it down. I also said no.`,
     theory: `WHERE DID THE WEIGHT GO. Two tonnes of stone doesn't wander off. Unless it was never stone. Unless it HATCHED. Also, the cats.` }),
-  south({ id: 'trestle', name: 'The Hoodoo Line’s trestle', from: 1, pay: 6, on: 'The Hoodoo Line: all the way over',
+  south({ id: 'trestle', name: 'The Hoodoo Line’s trestle', from: 1, pay: 6, on: `The Hoodoo Line: all the way over, and on to ${MAPS.harvard.name}`,
     say: `Trestle, south. One span. Mind the edge.`,
     list: [
       { goal: 'Look up at the trestle, where it crosses the Arroyo', where: PIER, r: 6, label: 'look up', head: 'One span short', say: `The rails go all the way over. The part you'd stand on doesn't. You can see a nice bit of sky through it, just the size of a train.` },

@@ -13,7 +13,7 @@
 //   back: at is a workshop, whose back room (BACKROOMS) is open to you from then on
 //   act:  something to do there instead of a place to reach (an id of awards.js ACTS), `n` times
 // Refs: shop:, sight:, table:, trail: (its middle), camp:n, fire: (a hangout by name), summit:n, canoe:, bothy:, launch:, lift: (its
-// top), bridge:, angler:n, course:, local: (another area's local), store, bar, dominoes.
+// top), bridge:, angler:n, course:, local: (another area's local), store, bar, dominoes, at:x,z,r (a spot with no name in the world's lists).
 //
 // People's names must not clash with the riders', the people by the sprints or the porches' (check.mjs looks).
 
@@ -637,12 +637,62 @@ export const LOCALS = {
       ],
       bye: `Of course it is, it never goes anywhere, it only says it will. The Slabs. The stamp's a bit sandy. So's the lemonade.` },
   ],
+  harvard: [
+    { id: 'square', name: 'The Square', who: 'Bartholomew', at: 'store',
+      hi: `New here? Everyone is. I've been new here for thirty-one years. Let me send you round the Square. It isn't one, by the way. We've stopped bringing it up.`,
+      leads: [
+        L('Go down in the Pit', `There's a hole by the kiosk. They call it the Pit. Lovely acoustics, no ambition. Go down in it and look up.`, `The Pit. The whole town goes by, up there, from the knees down.`, 'at:7,18.5,6'),
+        L('Breathe in at Leavitt & Peirce', `Did you see my knees? Good, aren't they. Next, the tobacconist on Mass Ave, the green one. Stand at the door and breathe in. That part's free.`, `Leavitt & Peirce. It smells of a long time ago. You breathe in about four caps' worth.`, 'at:114,72,8'),
+        L('Watch the chess, and don\'t help', `You smell distinguished. Last thing: the chess tables, down by the bank. Go and watch. Don't help.`, `The chess tables. You don't help. It takes everything you have.`, 'at:23,43,7'),
+      ],
+      bye: `I helped once. In 1994. They still bring it up. The Square: there's your stamp. It's square, which makes one of us.` },
+    { id: 'yard', name: 'The Yard', who: 'Constance', at: 'at:138,-103,8',
+      hi: `Have you met the statue, through there? The sign on it says three things and they're all wrong. He's very popular. Have you got a minute? I've lost some things in the Yard. Not all at once.`,
+      leads: [
+        L('Look for an idea on the library steps', `The library steps, first. I went up them in October with an idea, and I came down without it.`, `The library steps. No idea. Quite a lot of pigeons, thinking.`, 'at:216,-41,9'),
+        L('Ask after a saddle at Crimson & Chrome', `Then a pigeon has it, and good luck to them. Next, Crimson & Chrome. I left a saddle there to be broken in. Say it's for me.`, `Crimson & Chrome. It's broken in. It's been here so long it has opinions. They show you the shelf where it learned them.`, 'shop:Crimson & Chrome', { back: 'leather' }),
+        L('Find an afternoon on the Quad Path', `It always had opinions. It wanted to be a sofa. Last one: I lost a whole afternoon on the Quad Path. See if it's still there.`, `The Quad Path. One afternoon, hardly used. You use it.`, 'trail:Quad Path'),
+      ],
+      bye: `Well, somebody ought to. That's everything, then, but the idea, and I think now it may have been about pigeons. The Yard, stamped.` },
+    { id: 'river', name: 'The River', who: 'Eustace', at: 'shop:Boathouse Shed',
+      hi: `I steer the boat. The boat's out. They left without me, and they're much faster, and nobody's told them to turn round.`,
+      leads: [
+        L('See if the Crew Anchor is holding', `While we wait, there's an anchor along the bank. It's ours. Go and see if it's holding.`, `The Crew Anchor. It's holding. It isn't tied to anything, but it's holding.`, 'sight:Crew Anchor'),
+        L('Look for the boat from the footbridge', `It's a very loyal anchor. Now the footbridge, downstream. Stand in the middle and tell me if you see them.`, `The footbridge. No boat. One duck, going very hard, with nobody shouting at it.`, 'at:111,514,10'),
+        L('Pay your respects to the Allston Rat', `A duck doesn't need telling. Last, over the river, the Allston Rat. Pay your respects. He's seen off more landlords than anybody.`, `The Allston Rat. You nod. You're fairly sure it was you who nodded.`, 'sight:The Allston Rat'),
+      ],
+      bye: `He'll have nodded first. He has manners. The River: that's you stamped. If you see eight people going backwards, tell them left.` },
+    { id: 'observatory', name: 'Observatory Hill', who: 'Cordelia', at: 'shop:Observatory Hut',
+      hi: `Is it dark out? I never look up to check, I do the paperwork. There's some things want looking at. Nearer things. Would you?`,
+      leads: [
+        L('Count Halley’s Cairn', `The cairn, up there. It gets a stone each time the comet's back. Count them for me. It won't take long.`, `Halley’s Cairn. You count it twice, to be polite.`, 'sight:Halley’s Cairn'),
+        L('Find the rocket near the cairn', `It's back in 2061. I've got the stone ready, it's in my other coat. Now, the students built a rocket. It went up. It'll have come down somewhere near that cairn.`, `One rocket, in the leaves, a little bent. There's a mouse living in it. It has a very good view of some leaves.`, 'sight:Halley’s Cairn', { hide: 'rocket' }),
+        L('Look at the sky from the Fresh Pond Bench', `Then it's crewed. I'll have to change the form. Last, the bench at Fresh Pond. Best place on the island for the sky. Look down.`, `The Fresh Pond Bench. There's the sky, all of it, with a swimmer going across.`, 'sight:Fresh Pond Bench'),
+      ],
+      bye: `I'll put the swimmer down as a comet. There's no box for swimmers. Observatory Hill: it's a bit smudged. That's the Milky Way.` },
+    { id: 'shadyhill', name: 'Shady Hill', who: 'Ambrose', at: 'shop:Norton’s Lean-to',
+      hi: `One moment. I'm writing my thesis. It's about why it isn't finished. It's going so well that I can't see an end to it.`,
+      leads: [
+        L('Tell the Thesis Committee it\'s Tuesday', `You could do me a kindness. My committee's up in the woods, seven of them, in a ring. Tell them Tuesday.`, `The Thesis Committee. You tell them Tuesday. They have heard about Tuesday.`, 'sight:The Thesis Committee'),
+        L('Check on the Footnote Table', `Did they say anything? No? Oh, that's them pleased. Next, there's a table I mention twice. See that it's there once.`, `The Footnote Table. It's there once. Somebody has carved SEE ABOVE on it. You look up. Trees.`, 'sight:Footnote Table'),
+        L('Remind the Lost Axe', `Trees! I'll put that in. Last, the Lost Axe, out to the east. It's overdue at the library. Don't bring it back, just mention it.`, `The Lost Axe. You mention it. It takes it very well.`, 'sight:The Lost Axe'),
+      ],
+      bye: `I'll thank you in the front. You'll be the longest chapter. Shady Hill, there. Is it Tuesday? Don't tell me.` },
+    { id: 'port', name: 'The Port', who: 'Perpetua', at: 'shop:Port Kiosk',
+      hi: `Mind the gulls, they're on their break. This is where things arrive. Mostly they've got the wrong address. I'm three things short, if you're going that way. Any way.`,
+      leads: [
+        L('Look for a parcel on Dana Hill', `There was a parcel for a Dana Hill. I sent it to Dana Hill. I've been lying awake. Go and look.`, `Dana Hill. The parcel's here, and it's been signed for. The hill has lovely handwriting.`, 'trail:Dana Hill'),
+        L('Ask about the crate at Lug Nuts & Bolts', `I knew it. Next, Lug Nuts & Bolts got a crate with no name on it, and they've been too shy to open it. Say I said they could.`, `Lug Nuts & Bolts. They open the crate. Everything in it is purple. Nobody speaks for a while.`, 'shop:Lug Nuts & Bolts', { back: 'purple' }),
+        L('Find a flamingo near the Last Bench', `Purple. Well, it's theirs now. Last one, a flamingo, plastic, going to Florida. I think it got off early. Try out by the Last Bench.`, `One flamingo, in the trees, looking at the water. It thinks it made it.`, 'sight:The Last Bench', { hide: 'flamingo' }),
+      ],
+      bye: `Then we won't tell it. The Port. This stamp was meant for somebody in Ohio, but it suits you.` },
+  ],
 };
 // The passport: the page for the starting island has one stamp, given with the rail pass.
 export const START_ISLE = 'tutorial';
 // The ink each page is stamped in.
 export const INK = { fourwinds: '#2f5d8a', fells: '#3f6b3a', paradise: '#b4541c', ridgegap: '#7a3b2e', bridges: '#a32626', tutorial: '#1f8a70', driftless: '#8a6a12',
-  fellsisland: '#2d6a6a', highland: '#6b3f8a', redwood: '#8a3a22', volcano: '#c2321a', strade: '#5b6b1f', fattire: '#1f7fa3', wheelhouse: '#3f7d78', homespoke: '#2f4a6b' };
+  fellsisland: '#2d6a6a', highland: '#6b3f8a', redwood: '#8a3a22', volcano: '#c2321a', strade: '#5b6b1f', fattire: '#1f7fa3', wheelhouse: '#3f7d78', homespoke: '#2f4a6b', harvard: '#8c1c2c' };
 // The parts a specialist has, of all the parts there are: [slot, part].
 export const inBack = (id, PARTS) => { const B = BACKROOMS[id]; return B.slots.flatMap(slot => PARTS[slot].filter(p => p.id !== 'none' && !p.bling && !p.custom && (B.colours || !p.base) && B.fits(p, slot)).map(p => [slot, p])); };
 

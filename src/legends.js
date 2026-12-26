@@ -73,6 +73,10 @@ export const LEGENDS = [
     rumour: 'There is an owl in the woods called Later. People say goodbye to her by name.', say: 'She looks at you, and then all the way round at what is behind her, and then at you again. You are still the more interesting one, just.' },
   { id: 'dorothy', map: 'homespoke', kind: 'moose', name: 'Dorothy', what: 'a moose', want: 'shore', h: 2.5, aura: 0xffd9a0,
     rumour: 'Dorothy stands in the water most evenings. She was asked to move once, and thought about it for a year.', say: 'Up to her knees, with a lily on one antler. She has the face of somebody trying to remember a word.' },
+  { id: 'proctor', map: 'harvard', kind: 'heron', name: 'The Proctor', what: 'a great grey heron', want: 'shore', h: 1.5, aura: 0xbfd6ff,
+    rumour: 'Something tall stands by the water and watches people. Nobody has ever been seen to cheat near it.', say: 'Quite still, one eye on you. You have the feeling there are five minutes left.' },
+  { id: 'footnote', map: 'harvard', kind: 'tinycat', name: 'Footnote', what: 'a very small cat', want: 'town', h: 0.3, aura: 0xffd27a, coat: 'tuxedo',
+    rumour: 'There is a cat in the Square so small that it is mostly found at the bottom of things.', say: 'Easily missed. She explains nearly everything, but not to you.' },
 ];
 export const LEGEND = Object.fromEntries(LEGENDS.map(l => [l.id, l]));
 export const HERE = LEGENDS.filter(l => l.map === MAP_ID);

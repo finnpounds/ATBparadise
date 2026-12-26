@@ -3,7 +3,7 @@
 - **Square Taper (id `harvard`, 2026-12-25).** Finn: "go full speed on building the rough rideable version of the square, but it honestly doesn't have to be that rough. Like, it could just be awesome. Or you could take inspiration from the square and put nature outside of it, like in these other maps, but think about making it fun and detailed."
   Then: "feel free to take a few strategic liberties reducing complexity, make it the style of my games already, not the full stunning detail", and "use open campridge as source data, don't just copy it in. keep stylistic charm the same". And: "Seasons would also work beautifully."
   So the streets, footprints, trees, lamps and river are where they really are, at real size, and everything is drawn as the rest of the game is. Outside the city is made-up country: the Charles, Observatory Hill and Shady Hill with a chairlift each, Fresh Pond, a bay to the east.
-  In no menu yet (`alone` in MAPS): open it with `?test&map=harvard`. The name and all names on it are Claude's.
+  Anybody can visit it since 2026-12-26 (below); open it with `?test&map=harvard`. The name and all names on it are Claude's.
 - **Where the shapes come from.** The City of Cambridge's GIS open data, gathered by Open Cambridge: `tools/harvard_city.py` cuts it to the Square, `tools/harvard_ground.py` parts the ground into six kinds that never overlap. The credit on screen says so and must stay. Not used: Open Cambridge's own roof meshes and any photograph.
 - **The ground (city.js, squareMesh.js).** The city's own sheet lies over the land, which is let down under it (`CITY.sunk`). `CITY.lie` is what the city adds to the land's height: streets 12 cm down with the kerb let down at crossings and drives, the Pit (a bowl by the kiosk), and `STEPS` (the library's and the church's), which are ridden as ramps.
   Lawns count as road until the very end of loading, so that no dice put anything on them; `openLawns()` then makes them grass. main.js and check.mjs both call it, last.
@@ -35,3 +35,12 @@ Finn: "harvard square is looking solid! keep going", then "lets go. just go abso
   houses' mesh, so they cost no draw call. They keep 1.7 m from every place and way of the student's story and leave room to walk behind; check.mjs holds that.
 - **Front doors** with steps, and porches on wooden houses (`doors` in squareMesh.js). **Courtyards** have their lawns: the ground tool counted a house's courtyard as house before.
 - **Frame times on Finn's M3**, the build before this section, 2048x1536: 11.6 to 12.0 ms by day in the Pit, on Mass Ave, in the Yard and by the river, 10.5 to 11.6 at night, 8 to 11 in snow. The Big Ring's town, warmed up: 11 to 13. The student story's September ride 8 to 8.5, its October river 8.5 to 10.
+
+## To visit from Explore (2026-12-26)
+
+- **Square Taper is on the departures board** (Finn, 2026-12-25: "Maybe that you can visit all the islands that you find in the small stories in the big Explore story"). Open from the start in Explore; in the long story it opens when the Hoodoo Line's trestle is mended on The Big Ring (`trestle` in `OPENS`), as the train goes that way. By train, from the town's station or
+  Hoodoo Halt, to the depot east of the city. No chapter or repairs, so it is never Wren's last island.
+- **For a visitor:** six locals (The Square, The Yard, The River, Observatory Hill, Shady Hill, The Port), two legends (The Proctor, a heron; Footnote, a small cat), a tee and a thinking cap, Ibid the shop dog, two kites and two floats of Wren's. A lead can name a bare spot now, `at:x,z,r`, since the Pit and the library steps are in none of the world's lists.
+- **Must not be broken:** Independent Study keeps its own saves; no train leaves in it, the locals are not in it, and none of them says anything of what happens in it. Its places did not move (hashed on all 16 maps).
+- **On the horizon** it lies off the far south (`at` in isles.js). It had the same place as Homespoke before, by default, which put Homespoke in the middle of its map, under the ground. No two islands may share one.
+- When it opens, the locals, the legends and every word are Claude's; Finn has not judged them.
