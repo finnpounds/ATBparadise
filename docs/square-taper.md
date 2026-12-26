@@ -30,7 +30,7 @@
 Finn: "harvard square is looking solid! keep going", then "lets go. just go absolutely crazy and make it awesome".
 
 - **Who is about (squareLife.js).** A trio in the Pit (guitar, double bass, cajon) plays `BUSK` in radiomusic.js, "Red Line Rag" and "Last Train to Alewife", in dry weather by day and evening; two eights row the `rowing` way; seven wild turkeys run from the bike, now and then at it; two people throw a disc on
-  the lawn north of the Yard; a tour stands at the statue. Nothing of it is solid or saved, and `students.off` hides it with the students. Tunes, titles, hours and numbers are Claude's, and nobody has heard the tunes yet.
+  the lawn north of the Yard; a tour stands at the statue; four people play chess at the tables while a fifth looks on; the white church strikes the hours from 8 AM to 10 PM (`townBell`). Nothing of it is solid or saved, and `students.off` hides it with the students. Tunes, titles, hours and numbers are Claude's, and nobody has heard the tunes yet.
 - **Along the kerbs.** `C.things` and `C.banners`, placed by tools/build_harvard.mjs with a dice of their own: racks of bikes, benches, paper boxes, hydrants, mailboxes, bins, a banner on every third lamp by a street. Sizes are in `THINGS` (city.js), which makes them solid; `furniture` in squareMesh.js draws them in the
   houses' mesh, so they cost no draw call. They keep 1.7 m from every place and way of the student's story and leave room to walk behind; check.mjs holds that.
 - **Front doors** with steps, and porches on wooden houses (`doors` in squareMesh.js). **Courtyards** have their lawns: the ground tool counted a house's courtyard as house before.

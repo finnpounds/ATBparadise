@@ -1,10 +1,11 @@
 // What goes on in Harvard Square besides students walking about (Finn, 2026-12-26: "just go absolutely crazy and make it awesome"): a trio playing in the Pit, eights
-// rowing on the river, wild turkeys who think they own the Yard (Cambridge really has them), two people with a flying disc, a tour at the statue. Looks and sound only:
+// rowing on the river, wild turkeys who think they own the Yard (Cambridge really has them), two people with a flying disc, a tour at the statue,
+// chess at the tables by the bank, and the church's bell striking the hours. Looks and sound only:
 // nothing here is solid and nothing of it is saved. Everybody is made when you first come near. students.off (main.js) hides all of it for a scene.
 import * as THREE from 'three';
 import { person, live, act } from './peopleMesh.js';
 import { solid, B, C } from './second/solid.js';
-import { PIT, LAWN, BRICK, CONCRETE, PATH, ROAD } from './city.js';
+import { PIT, LAWN, BRICK, CONCRETE, PATH, ROAD, CHESS, STEPS } from './city.js';
 import { SR } from './radiomusic.js';
 
 const PI = Math.PI, NEAR = 75, V = (x, y, z) => new THREE.Vector3(x, y, z), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -13,6 +14,7 @@ const look = (skin, hair, hairColor, height, beard = 'none') => ({ skin, hair, h
 const FOLK = {
   band: [{ kit: kit('flannel-red', null, 'jeans-rolled', 'docs', 'beret'), look: look(3, 'curly', 'black', 176, 'stubble') }, { kit: kit('breton', 'cardigan', 'cords', 'boston-clogs'), look: look(1, 'bun', 'red', 168) }, { kit: kit('tee-faded-black', null, 'work-pants', 'chucks-red', 'beanie'), look: look(5, 'short', 'black', 181, 'full') }],
   disc: [{ kit: kit('tee-cream', null, 'sweatpants', 'samba'), look: look(4, 'ponytail', 'black', 171) }, { kit: kit('rugby', null, 'dickies-khaki', 'vans-old-skool', 'cap-red'), look: look(0, 'shaggy', 'blond', 183) }],
+  chess: [{ kit: kit('thermal', 'chore-coat', 'cords', 'bean-boots', 'beret', null, 'wire-specs'), look: look(1, 'short', 'grey', 172, 'full') }, { kit: kit('tee-cream', 'hoodie-orange', 'jeans-rolled', 'chucks-red'), look: look(5, 'curly', 'black', 164) }, { kit: kit('breton', null, 'work-pants', 'docs', 'beanie'), look: look(2, 'long', 'black', 169) }, { kit: kit('argyle-sweater', null, 'dickies-khaki', 'samba', 'none', null, 'wire-specs'), look: look(4, 'short', 'grey', 180, 'stubble') }, { kit: kit('flannel-green', null, 'jeans-rolled', 'vans-old-skool', 'cap-red', 'daypack'), look: look(0, 'shaggy', 'brown', 178) }],
   tour: [{ kit: kit('tee-heather', 'varsity', 'jeans-rolled', 'samba', 'none', 'scarf'), look: look(2, 'long', 'brown', 170) }, ...[['flannel-green', 'nuptse', 'jeans-rolled', 'bean-boots', 'pom-beanie'], ['thermal', 'chore-coat', 'cords', 'docs', 'none'], ['pocket-tee-navy', 'hoodie-orange', 'dickies-khaki', 'vans-old-skool', 'cap-red'], ['argyle-sweater', null, 'work-pants', 'boston-clogs', 'beret']].map((w, i) => ({ kit: kit(w[0], w[1], w[2], w[3], w[4], i % 2 ? 'daypack' : null, i === 1 ? 'wire-specs' : 'none'), look: look((i * 2 + 1) % 6, ['short', 'long', 'curly', 'shaggy'][i], ['brown', 'black', 'blond', 'black'][i], 158 + i * 8) }))],
 };
 
@@ -140,12 +142,33 @@ export function createSquareLife({ scene, world, sound }) {
     tour.me.forEach((p, i) => { const [x, z] = i ? at(-1.8 + i * 0.95, -0.7 + 0.5 * Math.abs(i - 2.5)) : g, to = i ? g : at(0, -0.6); live(p, dt, { x, y: ground(x, z), z, face: Math.atan2(to[0] - x, to[1] - z), look: i ? (told + i * 5) % 11 < 3 ? [142.3, ground(x, z) + 3.4, -101.8] : [g[0], ground(...g) + 1.5, g[1]] : null, talk: !i && laugh < 14 }); });
   }
 
+  // ---- Chess at two of the tables: one thinks while the other waits; a hand goes out, moves, and it is the other's turn. Somebody always stands and knows better. ----
+  const games = [CHESS[0], CHESS[2]].map(([x, z, a], g) => ({ x, z, a, t: g * 3, turn: 0, wait: 5 + g * 3 })), chess = cast(FOLK.chess, CHESS[1][0], CHESS[1][1]);
+  function plays(dt, px, pz, can) {
+    if (!chess.ready(px, pz, can)) return;
+    games.forEach((q, g) => {
+      const s = Math.sin(q.a), c = Math.cos(q.a), y = ground(q.x, q.z), board = [q.x, y + 0.75, q.z]; q.t += dt;
+      if (q.t > q.wait + 1.4) { q.t = 0; q.turn = 1 - q.turn; q.wait = 3 + Math.random() * 9; if (Math.random() < 0.3) act(chess.me[g * 2 + q.turn], Math.random() < 0.5 ? 'nod' : 'laugh'); }
+      const reach = Math.sin(PI * Math.max(0, Math.min(1, (q.t - q.wait) / 1.4)));
+      for (const i of [0, 1]) { const e = i ? -1 : 1, mine = q.turn === i, u = mine ? reach : 0; live(chess.me[g * 2 + i], dt, { x: q.x + s * e * 0.88, y, z: q.z + c * e * 0.88, face: q.a + (i ? 0 : PI), sit: 1, seat: 0.44, look: board, hands: [[-0.12 + 0.1 * u, 0.86 + 0.08 * u, 0.34 + 0.3 * u], [0.1, mine ? 1.08 : 0.84, mine ? 0.2 : 0.36]] }); }
+    });
+    const q = games[0], x = q.x + Math.cos(q.a) * 1.5, z = q.z - Math.sin(q.a) * 1.5; live(chess.me[4], dt, { x, y: ground(x, z), z, face: q.a - PI / 2, rest: 1, look: [q.x, ground(q.x, q.z) + 0.8, q.z] });
+  }
+
+  // ---- The bell of the white church strikes the hours, from eight in the morning to ten at night ----
+  let struck = null, left = 0, soon = 0;
+  function strike(dt, px, pz, hour) {
+    const h = Math.floor(hour); if (struck !== null && h === (struck + 1) % 24 && h >= 8 && h <= 22) { left = h % 12 || 12; soon = 0; } struck = h;
+    if (!left || (soon -= dt) > 0) return; left--; soon = 2.1;
+    const d = Math.hypot(px - STEPS[1].x, pz - STEPS[1].z); if (d < 700) sound.townBell(0, d);
+  }
+
   return {
     // hour, 0 to 24; fair: dry and no snow lying; ice: the river is frozen. yaw: which way the camera looks. hide: a scene wants the place to itself.
     frame(dt, { x, z, v, hour, fair, ice, yaw, hide }) {
       const day = hour > 7 && hour < 19.5;
-      trio(dt, x, z, !hide && fair && hour > 10.5 && hour < 23.5, yaw); rows(dt, x, z, !hide && !ice && hour > 5.5 && hour < 20); strut(dt, x, z, v, !hide && hour > 6 && hour < 20); throwing(dt, x, z, !hide && fair && day); guide(dt, x, z, !hide && hour > 9 && hour < 18);
+      trio(dt, x, z, !hide && fair && hour > 10.5 && hour < 23.5, yaw); rows(dt, x, z, !hide && !ice && hour > 5.5 && hour < 20); strut(dt, x, z, v, !hide && hour > 6 && hour < 20); throwing(dt, x, z, !hide && fair && day); guide(dt, x, z, !hide && hour > 9 && hour < 18); plays(dt, x, z, !hide && fair && hour > 9 && hour < 21); if (!hide) strike(dt, x, z, hour);
     },
-    band, eights, turkeys, flock, tour, pair, field,
+    band, eights, turkeys, flock, tour, pair, field, chess,
   };
 }
