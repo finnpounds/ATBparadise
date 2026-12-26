@@ -749,7 +749,7 @@ void main() {
 	float rays = 0.25 + 0.75 * r * r;
 	float swell = 0.3 + 0.7 * smoothstep( -0.4, 0.7, sin( a * 2.6 + time * 0.07 + band * 1.9 ) );
 	float fade = smoothstep( 0.0, 0.05, v ) * pow( 1.0 - v, 1.4 ) * smoothstep( 0.0, 0.25, 1.0 - abs( a + 1.5708 ) / 1.3 );
-	fade *= mix( 1.0, smoothstep( 0.05, 0.75, 1.15 - 0.2 * band - abs( a - 0.25 * ( band - 1.0 ) + 1.5708 ) ), min( 1.0, tall ) );   // on a big night no curtain ends in a straight edge
+	fade *= smoothstep( 0.05, 0.75, 1.15 - 0.2 * band - abs( a - 0.25 * ( band - 1.0 ) + 1.5708 ) );   // no curtain ends in a straight edge
 	// Green low down going violet higher up, with drifting patches where the whole curtain blushes purple (Finn, 2026-12-20:
 	// "add some little hues of purple"), and a pink-purple fringe along the lower edge.
 	float blush = smoothstep( 0.05, 0.75, sin( a * 4.3 - time * 0.09 + band * 2.7 ) * 0.5 + 0.5 * sin( a * 9.1 + time * 0.05 ) );

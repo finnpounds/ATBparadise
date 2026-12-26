@@ -27,6 +27,7 @@ const SECOND = [
 // The stories told this way, and the one being told (maps.js STORY_ID, which the menu may change: tellStory).
 const TOLD = { second: { title: 'Second Best Day Ever', parts: SECOND }, owners: { title: 'Seven Owners', parts: OWNERS }, study: { title: 'Independent Study', parts: STUDY }, water: { title: 'Standing Water', parts: WATER } };
 export const story = (id = STORY_ID) => TOLD[id].parts, title = (id = STORY_ID) => TOLD[id].title;
+export const told = id => TOLD[id]?.parts ?? null;             // for the suitcase (suitcase.js): a story there is, or null
 export const STORY = SECOND;
 // Whether part `now` comes after part `id`.
 export const past = (id, now) => story().findIndex(p => p.id === now) > story().findIndex(p => p.id === id);

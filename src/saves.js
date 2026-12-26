@@ -26,6 +26,7 @@ export const RIDER = ['build', 'owned', 'true', 'kits', 'free', 'caps', 'setting
   'skills',   // the skill tree (skills.js)
   'trickList', 'trickLine',   // the trick list and the longest line (tricklist.js)
   'ruler',   // the maps the mysterious ruler was found on (world.RULER, activities.js)
+  'suitcase',   // what fell off the 4:10, and which of it has been taken back (suitcase.js)
   'radio',   // the tiny radio: whether one is on your bars, and which of its lines you have heard (radio.js)
   'myFrames',   // frames built for you at a framebuilder (framebuild.js)
   'horse',   // horses ridden, how far, flips, the golden horseshoes found and the hoists set going (horseback.js; both by island)

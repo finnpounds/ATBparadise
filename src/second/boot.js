@@ -1,10 +1,10 @@
 // The story Second Best Day Ever, from the start of the page (cloudboot.js): which part is next, and playing the ones that need no world
 // (story.js, kind 'set'), each on a canvas of its own that is gone again before anything else starts. For a part out in the world this
 // returns, main.js loads as ever, and outdoors.js runs it. Each part is only fetched when it is played.
-import { TEST, SAVE_TAG, SLOT, slotTag, AGAIN, STORY_ID } from '../maps.js';
+import { TEST, SAVE_TAG, SLOT, slotTag, AGAIN, VISIT, STORY_ID } from '../maps.js';
 import { clearSave, riderKey } from '../saves.js';
 import { sayAt } from '../subtitles.js';
-import { load, keep, finish, more, leave, goBack } from './save.js';
+import { load, keep, finish, more, leave, goBack, goingHome } from './save.js';
 import { story, title, partOf, after } from './story.js';
 
 export { leave };
@@ -16,10 +16,12 @@ export function settingsOf() {
 export async function boot() {
   const loading = document.getElementById('loading'), ask = TEST ? new URLSearchParams(location.search).get(STORY_ID) : null;   // ?test&second=desk starts there
   if (ask && ask !== '1' && !load().part) keep(...ask.split('.'));
+  if (VISIT && !AGAIN && partOf(load().part)?.name !== partOf(VISIT.part).name) keep(VISIT.part);        // one chapter, from the suitcase
   const settings = settingsOf(); sayAt(settings);
   for (let part = load().part === 'end' ? null : partOf(load().part) ?? more() ?? story()[0]; part; part = after(part.id)) {   // 'end': outdoors.js has just finished the last there is
     if (load().part === 'over') keep(part.id);
     if (load().part !== part.id) keep(part.id);
+    if (goingHome()) await new Promise(() => {});
     if (part.kind === 'world') return outside(loading, part);
     if (loading) loading.style.display = 'none';
     await part.play({ settings, leave, from: load().step, each: id => keep(part.id, id) });
@@ -27,6 +29,7 @@ export async function boot() {
     if (loading) loading.style.display = '';
   }
   if (load().part !== 'end') finish();
+  if (goingHome()) await new Promise(() => {});
   if (loading) loading.style.display = 'none';
   if (load().last !== { owners: 'you', study: 'final', water: 'eight' }[STORY_ID]) await card();   // Seven Owners, Independent Study and Standing Water are whole, and have had their last picture
   keep('over');   // once chapter twelve is in, this is where riding on for the fun of it begins, in place of the menu
