@@ -16,7 +16,7 @@ import { dressRider } from './riderMesh.js';
 import { makeHeld } from './handheld.js';
 import { riderScale } from './apparel.js';
 import { gait } from './footwork.js';
-import { hipLevels, LEVELS, HIP_X } from './figure.js';
+import { hipLevels, LEVELS, HIP_X, FEMUR, mitre, boneTurn, FLIP } from './figure.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0);
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -25,12 +25,14 @@ const ease = (dt, rate) => 1 - Math.exp(-dt * rate), smooth = t => t * t * (3 - 
 const HIP = 0.94, SHOULDER = HIP + 0.48, UPPER = 0.31, FORE = 0.34, THIGH = 0.44, SHIN = 0.47, NECK = SHOULDER + 0.03;
 // The bones. Limbs come in pairs, the right (-x) first.
 const HIPS = 0, CHEST = 1, HEAD = 2, LIMB = 3, PER = 9, THIGH_B = 0, SHIN_B = 1, FOOT_B = 2, UPPER_B = 3, FORE_B = 4, HAND_B = 5, NEAR_B = 6, FAR_B = 7, THUMB_B = 8, LEVEL_B = LIMB + 2 * PER - 1;
-export const BONES = LIMB + 2 * PER + 2 * (LEVELS - 1);   // the last ones: how far each part of the shorts goes round with the thigh (figure.js trouser); level 0 is the hips
+const JOINT_B = LEVEL_B + 1 + 2 * (LEVELS - 1);             // then the rings at each knee and elbow (figure.js mitre)
+export const BONES = JOINT_B + 4;                           // LEVEL_B: how far each part of the shorts goes round with the thigh (figure.js trouser); level 0 is the hips
 
 // ---- One material, one picture: white in the first cell, then each print as it is first worn ----
-const CELL = 64, COLS = 128, ROWS = 8;
+const CELL = 64, COLS = 128, ROWS = 32;
 let sheet = null;
 const cells = new Map();
+let words = 0;
 function cloth() {
   if (sheet) return sheet;
   const canvas = document.createElement('canvas');
@@ -41,17 +43,19 @@ function cloth() {
   map.colorSpace = THREE.SRGBColorSpace; map.generateMipmaps = false; map.minFilter = THREE.LinearFilter;
   return (sheet = { g, map, mat: new THREE.MeshLambertMaterial({ vertexColors: true, map }) });
 }
-function cellOf(m) {
+// under: the colour of the cloth, for words on a shirt.
+function cellOf(m, under = null) {
   if (!m.map) return 0;
-  const { g, map } = cloth(), pic = m.map.image, key = pic;
-  if (!cells.has(key)) {
+  const { g, map } = cloth(), pic = m.map.image, key = under ? pic.id ||= `words${++words}` : pic, id = under ? key + under.getHexString() : key;
+  if (!cells.has(id)) {
     const n = cells.size + 1;
     if (n >= ROWS) return 0;                                  // more prints than room: plain cloth
-    cells.set(key, n);
-    for (let i = 0, w = COLS / m.map.repeat.x; i < m.map.repeat.x; i++) g.drawImage(pic, i * w, n * CELL, w, CELL);
+    cells.set(id, n);
+    if (under) { g.fillStyle = `#${under.getHexString()}`; g.fillRect(0, n * CELL, COLS, CELL); }
+    for (let i = 0, w = COLS / m.map.repeat.x; i < m.map.repeat.x; i++) { g.save(); if (i % 2) { g.translate((i + 1) * w, 0); g.scale(-1, 1); } g.drawImage(pic, i % 2 ? 0 : i * w, n * CELL, w, CELL); g.restore(); }   // every other one turned round, as on the bike
     map.needsUpdate = true;
   }
-  return cells.get(key);
+  return cells.get(id);
 }
 
 // ---- Building one ----
@@ -84,24 +88,25 @@ export function person(who, { extra = null, rest = null } = {}) {
   const at = { [HIPS]: V(0, HIP * k, 0), [CHEST]: V(0, HIP * k, 0), [HEAD]: V(0, NECK * k, 0) };
   const under = (mesh, bone, m = mesh.matrixWorld) => take(mesh, bone, new THREE.Matrix4().makeTranslation(-at[bone].x, -at[bone].y, -at[bone].z).multiply(m));
   r.body.traverse(o => {
-    if (!o.isMesh || o.userData.decal) return;                 // the words on a shirt need their own picture: left off here
+    if (!o.isMesh) return;
     let head = false;
     for (let q = o; q && q !== r.body; q = q.parent) if (r.hide.includes(q)) head = true;
-    under(o, head ? HEAD : o.material === botM || o.material === botTrim ? HIPS : CHEST);
+    under(o, head ? HEAD : (o.material === botM || o.material === botTrim) && !o.userData.chest ? HIPS : CHEST);
   });
   extra?.((mesh, bone) => { mesh.updateMatrix(); under(mesh, bone, mesh.matrix); });
   // The limbs: each piece along its bone (+y from the joint nearer the body).
-  const along = (mesh, bone, len, t0, t1) => { if (mesh.userData.ball) return take(mesh, bone, new THREE.Matrix4().makeTranslation(0, t0 * len, 0)); const s = mesh.scale; take(mesh, bone, new THREE.Matrix4().compose(V(0, (t0 + t1) / 2 * len, 0), new THREE.Quaternion(), V(s.x, Math.max(1e-4, (t1 - t0) * len), s.z))); };
+  const along = (mesh, bone, len, t0, t1, joint) => {
+    const W = mesh.userData.weld; if (W) bone = W.level.map(n => n ? joint : bone); const s = mesh.scale; take(mesh, bone, new THREE.Matrix4().compose(V(0, (t0 + t1) / 2 * len, 0), new THREE.Quaternion(), V(s.x, Math.max(1e-4, (t1 - t0) * len), s.z)));
+  };
   r.limbs.forEach((L, i) => {
     const b = LIMB + i * PER;
     for (const m of L.thigh) {
       const B = m.userData.bend;
-      if (B) take(m, B.level.map(n => n ? LEVEL_B + i * (LEVELS - 1) + n : HIPS), new THREE.Matrix4().makeTranslation((i ? 1 : -1) * HIP_X * k, 0, 0)); else along(m, b + THIGH_B, THIGH * k, ...m.userData.t);
+      if (B) take(m, B.level.map(n => n === LEVELS ? JOINT_B + i : n ? LEVEL_B + i * (LEVELS - 1) + n : HIPS), new THREE.Matrix4().makeTranslation((i ? 1 : -1) * HIP_X * k, 0, 0)); else along(m, b + THIGH_B, THIGH * k, ...m.userData.t, JOINT_B + i);
     }
-    for (const m of L.shin) along(m, b + SHIN_B, SHIN * k, ...m.userData.t);
-    for (const m of L.arm) { const [a, z] = m.userData.t, up = z <= 0.5 + 1e-9; if (up || m.userData.ball) along(m, b + UPPER_B, UPPER * k, a * 2, z * 2); else along(m, b + FORE_B, FORE * k, a * 2 - 1, z * 2 - 1); }
+    for (const m of L.shin) along(m, b + SHIN_B, SHIN * k, ...m.userData.t, JOINT_B + i);
+    for (const m of L.arm) { const [a, z] = m.userData.t, up = z <= 0.5 + 1e-9; if (up) along(m, b + UPPER_B, UPPER * k, a * 2, z * 2, JOINT_B + 2 + i); else along(m, b + FORE_B, FORE * k, a * 2 - 1, z * 2 - 1, JOINT_B + 2 + i); }
     if (w.cast && !i) for (const [r0, r1, bone, y, len] of [[0.05, 0.043, FORE_B, 0.17, 0.3], [0.041, 0.043, HAND_B, 0, 0.075]]) { const m = new THREE.Mesh(new THREE.CylinderGeometry(r1 * k, r0 * k, len * k, 12).translate(0, y * k, 0), new THREE.MeshLambertMaterial({ color: 0xf1eee6 })); take(m, b + bone, bone === HAND_B ? new THREE.Matrix4().makeRotationX(Math.PI / 2) : new THREE.Matrix4()); }   // who.cast: the right arm in plaster
-    take(L.knee, b + SHIN_B, new THREE.Matrix4().makeScale(...L.knee.scale)); take(L.elbow, b + FORE_B, new THREE.Matrix4().makeScale(...L.elbow.scale));
     L.shoe.position.set(0, 0, 0); L.shoe.updateMatrixWorld(true);
     L.shoe.traverse(o => { if (o.isMesh) take(o, b + FOOT_B, o.matrixWorld.clone()); });
     // The hand: the palm and its fingers, the left one the right one's mirror.
@@ -114,12 +119,16 @@ export function person(who, { extra = null, rest = null } = {}) {
   const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), col = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), bone = new Uint8Array(nv * 4), weight = new Uint8Array(nv * 4), index = new Uint16Array(ni), q = V(0, 0, 0);
   let v0 = 0, i0 = 0;
   for (const { mesh, bone: b, m, mirror } of parts) {
-    const G = mesh.geometry, P = G.attributes.position, N = G.attributes.normal, U = G.attributes.uv, c = mesh.material.color, cell = cellOf(mesh.material), n = P.count, x = mirror ? -1 : 1;
+    const G = mesh.geometry, P = G.attributes.position, N = G.attributes.normal, U = G.attributes.uv, c = mesh.material.color, cell = cellOf(mesh.material, mesh.userData.decal), n = P.count, x = mirror ? -1 : 1, W = mesh.userData.weld ?? mesh.userData.bend;
     N3.getNormalMatrix(m);
     for (let j = 0; j < n; j++) {
       const v = v0 + j;
       q.fromBufferAttribute(P, j).applyMatrix4(m); pos[v * 3] = q.x * x; pos[v * 3 + 1] = q.y; pos[v * 3 + 2] = q.z;
       q.fromBufferAttribute(N, j).applyMatrix3(N3).normalize(); nor[v * 3] = q.x * x; nor[v * 3 + 1] = q.y; nor[v * 3 + 2] = q.z;
+      if (W && b[j] >= JOINT_B) {                                // a knee's or an elbow's ring: in the joint's own space
+        const o = v * 3, hip = !!mesh.userData.bend; pos.set(W.rest.subarray(j * 3, j * 3 + 3), o); nor.set(W.was.subarray(j * 3, j * 3 + 3), o);
+        if (hip) { pos[o + 1] = -(pos[o + 1] + FEMUR * k); pos[o + 2] *= -1; nor[o + 1] *= -1; nor[o + 2] *= -1; }
+      }
       col[v * 3] = c.r; col[v * 3 + 1] = c.g; col[v * 3 + 2] = c.b;
       const a = cell && U ? 0.01 + 0.98 * clamp(U.getX(j), 0, 1) : 0.5, d = cell && U ? 0.02 + 0.96 * clamp(U.getY(j), 0, 1) : 0.5;
       uv[v * 2] = a; uv[v * 2 + 1] = 1 - (cell + 1 - d) / ROWS;
@@ -248,7 +257,18 @@ function bend(a, b, l1, l2, tx, ty, tz) {
   if (a3.lengthSq() < 1e-8) a3.set(0, 0, 1);
   return mid.copy(a).addScaledVector(dir, at).addScaledVector(a3.normalize(), out);
 }
-// The bones of the shorts, once the hips' and the thighs' are set.
+// The bones of the shorts, once the hips' and the thighs' are set, and the rings of the knees and elbows.
+// q: how the upper bone is turned, where something says. The lower one goes on from it without a twist.
+const W1 = new THREE.Quaternion(), W2 = new THREE.Quaternion(), C1 = V(0, 0, 0), C2 = V(0, 0, 0), C3 = V(0, 0, 0);
+function close(mats, upper, lower, joint, q = null) {
+  const low = mats[lower];
+  C1.setFromMatrixColumn(upper, 1); C2.setFromMatrixColumn(low, 1);
+  if (C1.lengthSq() < 0.5 || C2.lengthSq() < 0.5) { mats[joint].copy(low); return; }                       // an arm put out of sight
+  q ??= boneTurn(W1, C1);
+  mitre(mats[joint], C3.setFromMatrixPosition(low), q, C1, C2);
+  upper.compose(C3.setFromMatrixPosition(upper), q, ONE);
+  low.compose(C3.setFromMatrixPosition(low), W2.setFromUnitVectors(C1, C2).multiply(q), ONE);
+}
 const LV = Array.from({ length: LEVELS }, () => new THREE.Matrix4()), HQ = new THREE.Quaternion(), HW = V(0, 0, 0), NIL = V(0, 0, 0);
 export function bendHips(mats, k) {
   HQ.setFromRotationMatrix(mats[HIPS]);
@@ -257,6 +277,8 @@ export function bendHips(mats, k) {
     hipLevels(LV, HQ, NIL, HW.setFromMatrixColumn(thigh, 1).normalize());
     HW.setFromMatrixPosition(thigh);
     for (let n = 1; n < LEVELS; n++) { const e = LV[n].elements; mats[LEVEL_B + i * (LEVELS - 1) + n].copy(LV[n]).setPosition(HW.x - e[0] * x, HW.y - e[1] * x, HW.z - e[2] * x); }
+    close(mats, thigh, LIMB + i * PER + SHIN_B, JOINT_B + i, W1.setFromRotationMatrix(LV[LEVELS - 1]).multiply(FLIP));
+    close(mats, mats[LIMB + i * PER + UPPER_B], LIMB + i * PER + FORE_B, JOINT_B + 2 + i);
   }
 }
 function solve(me, dt, want) {
