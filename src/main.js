@@ -2903,9 +2903,9 @@ function placeStoryPin(now) {
   storyPin.visible = !!g && (d > 25 || close && d > 2.2);   // from high over it, it still shows
   if (!storyPin.visible) return;
   if (close) {                                       // close to, a small one stays over the thing itself: a breaker box, a sign in the grass, a plank
-    const [x, z] = g.mark ?? [g.x, g.z];
+    const [x, z, up = 0] = g.mark ?? [g.x, g.z];
     storyPin.scale.setScalar(0.4);
-    storyPin.position.set(x, Math.max(world.height(x, z), y - 1) + 2.75 + Math.sin(now / 400) * 0.1, z);
+    storyPin.position.set(x, Math.max(world.height(x, z), y - 1) + 2.75 + up + Math.sin(now / 400) * 0.1, z);
     storyPin.rotation.y = now / 900;
     return;
   }

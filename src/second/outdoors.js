@@ -204,14 +204,18 @@ export async function playWorld(host, guest = null) {
 
   // ---- His own eyes: standing (or sat) somewhere, looking about with the stick, the keys, the right stick or a finger. ----
   D.eyes = ({ x, z, face, h = 1.62, pitch = 0, fov = 58, turn = [0.9, 0.5], speed = 1.5 }) => {
+    let ry = 0, rp = 0;                                     // how far past the edge a turn to somewhere new may still be, on its way in
     const E = { at: ground(x, z, h), yaw: face, pitch, fov, sway: 0, kick: 0, r: V(0, 0, 0), u: V(0, 0, 0), f: V(0, 0, 0),
       aim(dt, slow = 1) {
         const k = E.fov / 58, sx = input.stick.x + input.look.x, sy = input.stick.y - input.look.y;
         E.yaw -= clamp(sx, -1, 1) * speed * k * slow * dt; E.pitch += clamp(sy, -1, 1) * speed * 0.75 * k * slow * dt;
         if (input.using === 'touch') { E.yaw += drag.x * 0.0042 * k; E.pitch -= drag.y * 0.0042 * k; }
         drag.x = drag.y = 0;
-        E.yaw = face + clamp(wrap(E.yaw - face), -turn[0], turn[0]); E.pitch = clamp(E.pitch, pitch - turn[1], pitch + turn[1]);
+        const Y = Math.max(turn[0], ry), P = Math.max(turn[1], rp), dy = clamp(wrap(E.yaw - face), -Y, Y), dp = clamp(E.pitch - pitch, -P, P);
+        E.yaw = face + dy; E.pitch = pitch + dp; ry = Math.min(ry, Math.abs(dy)); rp = Math.min(rp, Math.abs(dp));
       },
+      // From here on it is there he looks about, not where he began. Nothing jumps: he may come to it from wherever he was looking.
+      face(y, p) { face = y; pitch = p; ry = Math.abs(wrap(E.yaw - y)); rp = Math.abs(E.pitch - p); },
       see() {
         const p = E.pitch + E.kick; E.f.set(Math.sin(E.yaw) * Math.cos(p), Math.sin(p), Math.cos(E.yaw) * Math.cos(p)); E.r.set(-Math.cos(E.yaw), 0, Math.sin(E.yaw)); E.u.crossVectors(E.r, E.f);
         near(true); S.look(E.at, tmp.copy(E.at).add(E.f), E.fov);

@@ -6,20 +6,21 @@
 import * as world from './world.js';
 import { MAP_ID, MAPS } from './maps.js';
 import { J, handOver, hasTrade } from './workorder.js';
-import { near, sight, seen, beside, who, stand, close, visit, day, evening, early, wet, lender, back, has, told, find, pick, postcard, giveBoat, FORK } from './longway.js';
+import { near, pin, sight, seen, beside, who, stand, close, visit, day, evening, early, wet, lender, back, has, told, find, pick, postcard, giveBoat, FORK } from './longway.js';
 
 const HERE = MAP_ID === 'bridges', CHAIN = MAPS.bridges.name;
 const RUFUS = 'palisades', DOLLY = 'westbranch';          // the locals' ids (localbook.js)
 const kit = lender('Opal', 'opal');
 
 const bridge = n => world.BRIDGES.find(b => b.name === n), HART = 'Hartwell Bridge', WEST = 'West Branch Bridge';
-const doors = n => { const at = [0, 1].map(k => near(`${n}${k}`, () => { const b = bridge(n), [x, z] = k ? b.b : b.a, f = k ? 3 : -3; return { x: x + Math.sin(b.heading) * f, z: z + Math.cos(b.heading) * f }; }, 0, 12)); return () => at.map(f => f()); };
+// Either door of a covered bridge; the pin is over the board above it.
+const doors = n => { const at = [0, 1].map(k => pin(near(`${n}${k}`, () => { const b = bridge(n), [x, z] = k ? b.b : b.a, f = k ? 3 : -3; return { x: x + Math.sin(b.heading) * f, z: z + Math.cos(b.heading) * f }; }, 0, 12), () => [...bridge(n)[k ? 'b' : 'a'], 1.3])); return () => at.map(f => f()); };
 const middle = n => () => { const b = bridge(n); return { x: (b.a[0] + b.b[0]) / 2, z: (b.a[1] + b.b[1]) / 2 }; };
 const HARTWELL = doors(HART), WESTBRANCH = doors(WEST);
 // Her counter is beside the road just over Hartwell Bridge, and he is by his tractor.
 const OPAL = near('opal', () => ({ x: bridge(HART).b[0], z: bridge(HART).b[1] }), 12, 34, (x, z) => x > bridge(HART).b[0] + 7 && z > bridge(HART).b[1] + 5), EVERETT = near('everett', () => seen('Everett’s Tractor'), 3.5, 16);
 const TRACTOR = sight('Everett’s Tractor', 5, 16), FRONT = () => { const q = seen('Moonlight Drive-In'); return { x: q.x + Math.sin(q.a) * 11, z: q.z + Math.cos(q.a) * 11 }; }, SCREEN = near('booth', FRONT, 0, 12), LIBRARY = sight('South Road Library', 1.5, 12), HAROLD = sight('Harold the Moose', 2.5, 14);
-const porch = n => near(`porch:${n}`, () => world.DOMINO_SPOTS.find(d => d.rival === n) ?? { x: 0, z: 0 }, 2, 14), MARGE = porch('Marge'), JUNE = porch('June');
+const porch = n => near(`porch:${n}`, () => world.DOMINO_SPOTS.find(d => d.rival === n) ?? { x: 0, z: 0 }, 2, 14), PORCH = porch('Marge'), PHONE = near('margephone', PORCH, 1.5, 12), MARGE = pin(PORCH, () => [PHONE().x, PHONE().z]), JUNE = porch('June');
 const COUNTER = near('counter', OPAL, 2.5, 9);
 
 const ORDERS = !HERE ? [] : [
@@ -110,7 +111,7 @@ const SMALL = !HERE ? [] : [
     say: n => ['A standing order', pick(['ONE SLICE. EVERY WEEK. FOR WHOEVER’S PASSING. WREN. It’s paid up for a while. Opal won’t say how long. She says “a while”.', 'There’s a tick for every week. Somebody’s passed every single one.', 'Next to one of the ticks it says “a dog”. It still counts.', 'This week’s has your name on it. It’s spelled nearly right.'], n)] },
   { id: 'mirror', label: 'say hello to the bridge', r: 3, daily: true, ok: s => !!s.work, where: stand(near('mirror', () => { const b = bridge('Mirror Brook Bridge'); return { x: b.a[0], z: b.a[1] }; }, 2, 14)),
     say: n => ['Mirror Brook Bridge', pick(['“Hello.” “Hello,” it says, in your voice, but as if it had been asked first.', 'You say hello. It says “...and three eggs.” That’s somebody else’s. It’ll have got mixed up.', '“Hello,” it says, before you’ve said it. You say it anyway, so it’s not left with one over.', 'It’s quiet. Then, a long way off, a bicycle bell. You haven’t got one like that.'], n)] },
-  { id: 'phone', label: 'answer the phone', r: 2, daily: true, ok: s => has(s, 'line'), where: stand(near('margephone', () => MARGE(), 1.5, 12)),
+  { id: 'phone', label: 'answer the phone', r: 2, daily: true, ok: s => has(s, 'line'), where: stand(PHONE),
     say: n => ['Marge’s telephone', pick(['“Double six,” says Earl. You say you’re not Marge. “Don’t tell her I said that,” says Earl.', 'It’s nobody. It’s just the wire, humming. It sounds pleased.', '“Is it my go?” says Earl. You look at the table. You say you think it might be.', 'It’s Marge. She’s in the kitchen. She wanted to see if it worked in that direction.'], n)] },
 ];
 

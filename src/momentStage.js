@@ -8,6 +8,9 @@ const PI = Math.PI;
 export const spotOf = (id, D) => { const s = CHAPTER.moves.find(m => m.order === id)?.spot?.(D.state); return s && { x: s[0], z: s[1] }; };
 export const wet = (x, z) => ['water', 'ice'].includes(world.surfaceAt(x, z));
 
+// What grows low enough to fill the picture, near `to`: bushes, and firs with their branches down. [x, z, how far off it a camera wants to be].
+const TALL = new Set([2, 3, 4, 8, 9, 10]);   // flora.js ROLES: laurel, witch hazel, swamp shrub, scrub oak, bush, undergrowth
+const greens = (to, r) => [[world.BUSHES, 1.1, () => true], [world.PLANTS, 1.1, t => TALL.has(t[3])], [world.TREES, 1.7, t => !t[3]]].flatMap(([list, w, ok]) => list.filter(t => Math.abs(t[0] - to.x) < r && Math.abs(t[1] - to.z) < r && ok(t)).map(t => [t[0], t[1], w * (t[2] || 1)]));
 // A stage set down round a place: (a, b) are meters to the left and ahead of somebody stood at it looking `yaw`. With no yaw given, it looks whichever way there is most to see; `exact`: right there, wherever that is.
 export function set(D, K, near, { r0 = 1.5, r1 = 30, yaw = null, room = 2.4, ok, exact } = {}) {
   const { S, V, height } = D, free = (x, z, r) => { for (let i = 0; i < 8; i++) if (world.blocked(x + Math.sin(i * 0.785) * r, z + Math.cos(i * 0.785) * r)) return false; return true; };
@@ -27,8 +30,8 @@ export function set(D, K, near, { r0 = 1.5, r1 = 30, yaw = null, room = 2.4, ok,
     eyes: (a, b, face, more) => D.eyes({ ...at(a, b), face: yaw + face, ...more }),
     // A place for the camera about there, with nothing in the way of `to` and out of the ground.
     cam(a, up, b, to) {
-      const w = v(a, up, b), dx = w.x - to.x, dz = w.z - to.z, d = Math.hypot(dx, dz), a0 = Math.atan2(dx, dz); let best = null;
-      for (const off of [0, 0.25, -0.25, 0.5, -0.5, 0.8, -0.8, 1.15, -1.15, 1.6, -1.6, 2.2, -2.2]) { let bad = 0; const X = r => to.x + Math.sin(a0 + off) * r, Z = r => to.z + Math.cos(a0 + off) * r; for (let r = 1.2; r <= d + 0.6; r += 0.5) if (world.blocked(X(r), Z(r), 0, undefined, 0.75)) bad++; if (!best || bad < best.bad) best = { bad, x: X(d), z: Z(d) }; if (!bad) break; }
+      const w = v(a, up, b), dx = w.x - to.x, dz = w.z - to.z, d = Math.hypot(dx, dz), a0 = Math.atan2(dx, dz), low = greens(to, d + 3); let best = null;
+      for (const off of [0, 0.25, -0.25, 0.5, -0.5, 0.8, -0.8, 1.15, -1.15, 1.6, -1.6, 2.2, -2.2]) { let bad = 0; const X = r => to.x + Math.sin(a0 + off) * r, Z = r => to.z + Math.cos(a0 + off) * r; for (let r = 1.2; r <= d + 0.6; r += 0.5) { if (world.blocked(X(r), Z(r), 0, undefined, 0.75)) bad++; else if (r > 0.45 * d && low.some(g => Math.hypot(g[0] - X(r), g[1] - Z(r)) < g[2])) bad += 0.5; } if (!best || bad < best.bad) best = { bad, x: X(d), z: Z(d) }; if (!bad) break; }
       let y = Math.max(w.y, height(best.x, best.z) + 0.6); for (let k = 0.2; k < 1; k += 0.1) { const h = height(to.x + (best.x - to.x) * k, to.z + (best.z - to.z) * k) + 0.35, line = to.y + (y - to.y) * k; if (h > line) y += (h - line) / k; }
       return V(best.x, y, best.z);
     },
@@ -46,7 +49,7 @@ export const out = function* (D, E, arm) { yield* D.S.fade(1, 0.4); if (E) E.shu
 // Somebody with something in their right hand: carried(F, o, [x, y, z]) keeps it there; off() lets go.
 export const carried = (D, F, o, at = [-0.08, 0.98, 0.38], drop = 0.03) => { const v = D.V(0, 0, 0); let on = true; D.S.add(o); D.S.par((function* () { while (on) { F.want.hands = [null, at]; F.hand(1, v); o.position.copy(v).y -= drop; o.rotation.y = F.g.rotation.y; yield; } })()); return { off() { on = false; F.want.hands = null; }, at }; };
 // Black gone, and the first shot of a scene: from where, to what, how wide, how long.
-export const opening = (D, q, from, to, fov = 50, secs = 9) => { D.S.wide(true); D.S.par(D.S.fade(0, 0.6)); D.S.par(q.shot(from, to, fov, secs)); };
+export const opening = (D, q, from, to, fov = 50, secs = 9, ...push) => { D.S.wide(true); D.S.par(D.S.fade(0, 0.6)); D.S.par(q.shot(from, to, fov, secs, ...push)); };
 // Into your own eyes at (a, b) of q, a hand and its elbow; it is still black after. slow: how quick you look about; 0 and only the scene turns them.
 export const into = function* (D, K, q, a, b, face, more, slow = 0.6) {
   yield* D.S.fade(1, 0.35); D.S.wide(false); const E = q.eyes(a, b, face, more), arm = K.hand(), el = () => E.p(0.42, -0.5, 0.02);

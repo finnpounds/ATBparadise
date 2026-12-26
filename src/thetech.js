@@ -28,7 +28,7 @@ const by = (x, z, r0 = 0, r1 = 14, ok) => clear(x, z, r0, r1, ok) ?? { x, z, sta
 const near = (k, f, r0, r1, ok) => once(k, () => { const q = f(); return by(q.x, q.z, r0, r1, ok); });
 const lift = name => world.LIFTS.find(l => l.name === name);
 // A machine's own place to work on it (machines.js), or else the ground by it.
-const part = (id, k, f) => { const other = once(`${id}:${k}`, f); return () => { const q = machine(id)?.spots?.[k]; return q ? { x: q.at[0], z: q.at[1], stand: [...q.at, Math.atan2(q.x - q.at[0], q.z - q.at[1])] } : other(); }; };
+const part = (id, k, f) => { const other = once(`${id}:${k}`, f); return () => { const q = machine(id)?.spots?.[k]; return q ? { x: q.at[0], z: q.at[1], mark: [q.x, q.z], stand: [...q.at, Math.atan2(q.x - q.at[0], q.z - q.at[1])] } : other(); }; };
 const idOf = name => name.toLowerCase().replace(/ /g, '-');
 const foot = (name, k = 'breaker') => part(idOf(name), k, () => { const l = lift(name); return by(l.from[0], l.from[1], 0, 16); });
 const top = name => part(idOf(name), 'top', () => { const l = lift(name); return by(l.to[0], l.to[1], 0, 16); });
@@ -128,7 +128,7 @@ const ORDERS = !HERE ? [] : [
     say: `The Meadow Chair goes up to the south junction, where two more lifts start. I say start. There's a tower on it that's come loose, and before that there's no power, and before that it was fine.`,
     list: [
       { goal: 'Splice the Meadow Chair’s cable', where: foot('Meadow Chair'), r: 6, need: 'cable', skip: s => has(s, 'mill'), label: 'splice the cable', job: J(9, 'Splicing the cable'), head: 'Power', say: `A lamp comes on in the hut, over a calendar with one day ringed. The day has gone. It says “peaches”.` },
-      { goal: s => has(s, 'mill') ? 'Tighten the loose tower (Greta’s line has the power on already)' : 'Tighten the loose tower', where: under('Meadow Chair'), r: 6, need: 'spanners', label: 'tighten the tower', job: J(10, 'Tightening the tower'), then: (s, p) => { p.runs = ['Meadow Chair']; }, head: 'It’s stopped humming', say: `Six bolts, and a seventh in your pocket that you're fairly sure was there this morning. The chairs begin to come by, one at a time, to see who it is.` },
+      { goal: s => has(s, 'mill') ? 'Tighten the loose tower (Greta’s line has the power on already)' : 'Tighten the loose tower', where: under('Meadow Chair'), r: 6, need: 'spanners', label: 'tighten the tower', kit: 'bolts', job: J(10, 'Tightening the tower'), then: (s, p) => { p.runs = ['Meadow Chair']; }, head: 'It’s stopped humming', say: `Six bolts, and a seventh in your pocket that you're fairly sure was there this morning. The chairs begin to come by, one at a time, to see who it is.` },
       { goal: 'Ride the Meadow Chair up', where: top('Meadow Chair'), near: 20 }],
     page: `Tower four. Good view from tower four. There is a peach tree up here nobody planted.`,
     theory: `One tower, humming a tune. I wrote the tune down. Play it backwards and it's STILL a tune. Coincidence? She used to hum it. She hummed it first!` }),
@@ -179,7 +179,7 @@ const ORDERS = !HERE ? [] : [
     say: `The Lantern Chair runs, but only at night, and only when nobody's looking. I've not seen it. That's rather the point.`,
     list: [
       { goal: 'Ask at the Lantern Hut', where: LANTERN_HUT, r: 6, label: 'ask about the Lantern Chair', who: 'The Lantern Hut', head: 'It’s shy', say: `“It's on a light switch. Like the lamps are. It goes when it's dark. I'd have it go when it's light as well, but the switch is up under the line, and it's a lovely evening walk, so I've always gone and then forgotten.”` },
-      { goal: 'Find the light switch, under the Lantern Chair', where: under('Lantern Chair'), r: 6, label: 'clean the light switch', job: J(6, 'Cleaning the glass', 'hand'), then: (s, p) => { p.runs = ['Lantern Chair']; }, head: 'Good morning', say: `There was a paper lantern over it, faded to nothing. Underneath, in pencil: “sorry. it looked cold.”` },
+      { goal: 'Find the light switch, under the Lantern Chair', where: under('Lantern Chair'), r: 6, label: 'clean the light switch', kit: 'eye', job: J(6, 'Cleaning the glass', 'hand'), then: (s, p) => { p.runs = ['Lantern Chair']; }, head: 'Good morning', say: `There was a paper lantern over it, faded to nothing. Underneath, in pencil: “sorry. it looked cold.”` },
       { goal: 'Ride the Lantern Chair up', where: top('Lantern Chair'), near: 20 }],
     page: `Runs at night. Went up at night. Left it like that.`,
     theory: `It runs with nobody ON it. In the DARK. Who's it for? I sat under it till two. An owl got on.` }),
@@ -187,7 +187,7 @@ const ORDERS = !HERE ? [] : [
     say: `The Maple Chair is full of leaves. You'd think that would sort itself out in spring. It's had several.`,
     list: [
       { goal: 'Clear the leaves out of the Maple Chair’s motor', where: foot('Maple Chair'), r: 6, label: 'clear out the leaves', job: J(8, 'Clearing the leaves', 'hand'), head: 'All the way down', say: `Red, then brown, then a red you've not seen before, then a sandwich box. The name on the lid is “Wren”. It's clean.` },
-      { goal: 'Straighten the guide wheel, up the line', where: under('Maple Chair'), r: 6, need: 'press', label: 'press the wheel straight', job: J(8, 'Straightening the wheel'), then: (s, p, ev) => { p.runs = ['Maple Chair']; ev.push({ kind: 'clunk' }); } },
+      { goal: 'Straighten the guide wheel, up the line', where: under('Maple Chair'), r: 6, need: 'press', label: 'press the wheel straight', kit: 'wheel', job: J(8, 'Straightening the wheel'), then: (s, p, ev) => { p.runs = ['Maple Chair']; ev.push({ kind: 'clunk' }); } },
       { goal: 'Ride the Maple Chair up', where: top('Maple Chair'), near: 20 }],
     page: `Leaves. Leaves. Lay down in the leaves.`,
     theory: `Those trees go red. ALL of them. At the SAME TIME. Every year. And nobody's told them to? She said, “Aren't they good.” Good at WHAT?` }),
