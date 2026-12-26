@@ -21,6 +21,7 @@ import { FIELDS } from './paintball.js';
 import { DRAWS, VESSELS, along } from './drawbridges.js';
 import { METRO, ENTRANCE } from './metro.js';
 import { MACHINES } from './machines.js';
+import { BREAKER, WHEEL } from './firstday.js';
 import { COZY } from './cozyPlots.js';
 import { PLOTS, LAID } from './homePlots.js';
 import { runAt, RUN_LONG } from './homeWeather.js';
@@ -222,6 +223,7 @@ export function built() {
   for (const b of world.BOTHIES) stand('bothy', b.x, b.z, 0, 1.5, 1.5, 2);
   for (const h of HUBS) for (const [x, z, a] of h.logs ?? []) stand('fire', x, z, a, 1.1, 0.35, 0.7);
   for (const m of MACHINES) for (const p of Object.values(m.spots)) stand('machine', p.x, p.z, p.yaw, 0.7, 0.5, 2.2);
+  for (const q of [BREAKER, WHEEL].filter(Boolean)) stand('lift works', q.x, q.z, q.yaw, 1.2, 1.1, 2.3);   // the little lift's breaker and its wheel, and room to stand at them
   for (const m of world.MAILBOXES) stand('mailbox', m.x, m.z, m.yaw, 0.45, 0.45, 1.6);
   for (const s of world.STASHES) stand('stash', s.x, s.z, 0, 0.4, 0.4, 2.9);      // and the marker turning over it
   for (const p of world.PLATES) { const y = height(p.x, p.z); add('plate', p.x, p.z, p.facing, 0.25, 0.25, y + 0.7, y + 1.8); }

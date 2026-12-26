@@ -10,7 +10,7 @@ import { person, live } from './peopleMesh.js';
 import { STATION } from './venues.js';
 import { spread } from './bestride.js';
 import { CHAPTER, fixed, on, orderBook, partOf, murph, leavings, rubbish, props, smalls, kits } from './repairs.js';
-import { westBench, DEPOT } from './firstday.js';
+import { westBench, DEPOT, BREAKER, WHEEL } from './firstday.js';
 import { TRAIN } from './scenes.js';
 import { shelf } from './cups.js';
 import { createLongway } from './longwayMesh.js';
@@ -179,12 +179,12 @@ export function createRepairMesh({ scene, state, litterMesh }) {
   // The shed's door: shut under two boards, or open against the wall. `yaw` is the way out of it.
   const door = (g, x, z, ry) => { const d = new THREE.Group(); for (let i = 0; i < 5; i++) box(d, 0.2, 2.05, 0.05, i % 2 ? 0x3f7358 : 0x376650, -0.4 + i * 0.205, 1.06, 0); for (const y of [0.4, 1.7]) box(d, 1.02, 0.12, 0.03, 0x2b503f, 0, y, 0.04); box(d, 0.05, 0.12, 0.08, 0xc9a24a, 0.4, 1.05, 0.05); d.position.set(x, 0, z); d.rotation.y = ry; g.add(d); };
   const frame = g => { for (const s of [-1, 1]) box(g, 0.12, 2.25, 0.14, CREAM, s * 0.6, 1.12, 0); box(g, 1.32, 0.14, 0.14, CREAM, 0, 2.2, 0); };
-  const hole = R.shed && put(R.shed, group(frame, g => { box(g, 1.05, 2.1, 0.04, 0x241d17, 0, 1.06, 0); }));
+  const hole = R.shed && put(R.shed, group(frame, g => { box(g, 1.09, 2.13, 0.04, 0x241d17, 0, 1.065, 0.045); box(g, 1.0, 0.03, 0.01, 0x5a4632, 0, 0.62, 0.068); box(g, 1.0, 0.03, 0.01, 0x5a4632, 0, 1.45, 0.068); for (const [x, y, w, h, c] of [[-0.3, 0.74, 0.22, 0.2, 0x4a3a2a], [0.12, 0.72, 0.3, 0.16, 0x3a4a44], [0.3, 1.53, 0.16, 0.14, 0x55402c], [-0.18, 1.56, 0.12, 0.2, 0x33403e]]) box(g, w, h, 0.01, c, x, y, 0.07); }));   // the dark inside, two shelves at the back of it: in front of the garage's own doors, which are blue
   const boards = R.shed && put(R.shed, group(g => { box(g, 1.5, 0.16, 0.03, WOOD, 0, 1.35, 0.13, 0, 0, 0.16); box(g, 1.5, 0.16, 0.03, WOOD, 0, 0.7, 0.13, 0, 0, -0.12); }));
   const leaf = R.shed && group(g => door(g, 0.51, 0, 0));      // hung on its left edge: shut, or right back against the wall
   if (leaf) { leaf.position.set(-0.51, 0, 0.05); hole.add(leaf); }
-  const shed = R.shed && ((ok, k = +ok) => { boards.visible = !ok; leaf.rotation.y = -(Math.PI - 0.1) * k; leaf.position.z = 0.05 + 0.05 * k; });
-  if (R.shed) { const w = words(DEPOT.shed, 1.7, 0.26); w.position.set(R.shed.x + Math.sin(R.shed.yaw) * 0.09, world.height(R.shed.x, R.shed.z) + 2.48, R.shed.z + Math.cos(R.shed.yaw) * 0.09); w.rotation.y = R.shed.yaw; scene.add(w); }
+  const shed = R.shed && ((ok, k = +ok) => { boards.visible = !ok; leaf.rotation.y = -(Math.PI - 0.1) * k; leaf.position.z = 0.1 + 0.03 * k; });
+  if (R.shed) { const w = words(DEPOT.shed, 1.7, 0.26); w.position.set(R.shed.x + Math.sin(R.shed.yaw) * 0.09, world.height(R.shed.x, R.shed.z) + 2.82, R.shed.z + Math.cos(R.shed.yaw) * 0.09); w.rotation.y = R.shed.yaw; scene.add(w); }
 
   // The order wall: a board beside the door with a card an order, each stamped green once it is done.
   const wall = R.shed && put(R.shed, group(g => { box(g, 1.5, 0.84, 0.03, 0xa87b4f, 2.35, 1.56, 0.06); }, g => { for (let i = 0; i < 8; i++) box(g, 0.27, 0.32, 0.01, 0xf6f1e2, 1.83 + (i % 4) * 0.345, 1.75 - (i >> 2) * 0.385, 0.082, 0, 0, (i * 7 % 5 - 2) * 0.03); }));
@@ -245,6 +245,43 @@ export function createRepairMesh({ scene, state, litterMesh }) {
   const signal = R.signal && put(R.signal, group(g => { rod(g, 0.07, 3.6, CREAM, 0, 1.8, 0); rod(g, 0.09, 0.5, IRON, 0, 0.25, 0); box(g, 0.34, 0.7, 0.16, IRON, 0, 3.35, 0.08); box(g, 0.42, 0.05, 0.24, IRON, 0, 3.74, 0.12); for (const s of [-1, 1]) rod(g, 0.012, 2.7, IRON, s * 0.13, 1.55, -0.16, 0, 0, 5); for (let i = 0; i < 8; i++) box(g, 0.26, 0.015, 0.015, IRON, 0, 0.4 + i * 0.33, -0.16); }));
   const eye = signal && new THREE.Mesh(new THREE.CircleGeometry(0.11, 18), new THREE.MeshBasicMaterial({ color: 0xff3322 })), shine = signal && glow(0xff3322, 1.1);
   if (signal) { eye.position.set(0, 3.4, 0.175); shine.position.set(0, 3.4, 0.24); signal.add(eye, shine); world.addSolid(R.signal.x, R.signal.z, 1, 0, 0.1, 0.1); }
+
+  // The little lift's breaker: a yellow box on two posts with a red lever as long as your arm, a lamp on top that is red until the lift runs,
+  // and a board beside it. The lever thrown before the chain is on goes up, and drops back. And the wheel at the top that the chain comes off.
+  const breaker = BREAKER && put(BREAKER, group(g => {
+    for (const x of [-0.42, 0.42]) box(g, 0.09, 1.9, 0.09, IRON, x, 0.95, -0.1);
+    box(g, 1.02, 1.05, 0.3, 0xf2c531, 0, 1.2, 0); box(g, 1.1, 0.06, 0.38, IRON, 0, 1.76, 0); box(g, 0.26, 0.84, 0.02, 0x15191b, 0, 1.2, 0.155);
+    for (let i = 0; i < 6; i++) box(g, 0.09, 0.13, 0.01, IRON, -0.42 + i * 0.17, 0.74, 0.156, 0, 0, -0.5);
+    rod(g, 0.05, 0.5, IRON, -0.3, 0.4, -0.1); rod(g, 0.07, 0.08, IRON, 0, 1.83, 0);
+  }));
+  const lever = breaker && group(g => { box(g, 0.07, 0.46, 0.06, 0xb9bec4, 0, 0.23, 0); rod(g, 0.055, 0.3, 0xd0342a, 0, 0.47, 0.02, 0, Math.PI / 2, 12); rod(g, 0.07, 0.1, IRON, 0, 0, 0, Math.PI / 2, 0, 12); });
+  const alarm = breaker && new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 8), new THREE.MeshBasicMaterial({ color: 0xff3322 })), flare = breaker && glow(0xff3322, 1.3), notice = breaker && new THREE.Group();
+  let thrown = null, threw = -9, swing = 0;                  // the lift's step as last seen, when the lever was thrown, and how far up it is
+  if (breaker) {
+    const say = (text, w, h, x, y, z, back, ink, to = breaker) => { const m = words(text, w, h, back, ink); m.position.set(x, y, z); to.add(m); };
+    say('LIFT BREAKER', 1.3, 0.26, 0, 2.2, 0.02, '#c8342a', '#fff8e6'); say('ON', 0.2, 0.11, 0.3, 1.52, 0.157, '#f2c531', '#15191b'); say('OFF', 0.22, 0.11, 0.3, 0.92, 0.157, '#f2c531', '#15191b');
+    breaker.add(group(g => { for (const x of [-0.5, 0.5]) box(g, 0.05, 0.75, 0.05, IRON, x, 2.05, -0.03); box(g, 1.34, 0.3, 0.02, IRON, 0, 2.2, 0); }));
+    lever.position.set(0, 1.2, 0.2); alarm.position.set(0, 1.95, 0.05); flare.position.set(0, 1.95, 0.14); breaker.add(lever, alarm, flare);
+    notice.add(group(g => { for (const x of [-0.4, 0.4]) box(g, 0.06, 1.0, 0.06, WOOD, x, 0.48, -0.03, -0.14); })); say('LIFT NOT RUNNING', 1.0, 0.36, 0, 0.78, 0.04, '#f0e6cc', '#8c3b2e', notice); notice.children.at(-1).rotation.x = -0.14;
+    notice.position.set(1.35, 0, 0.35); notice.rotation.y = 0.25; breaker.add(notice);
+    world.addSolid(BREAKER.x, BREAKER.z, Math.cos(BREAKER.yaw), Math.sin(BREAKER.yaw), 0.5, 0.15);
+  }
+  const link = (g, x, y, a) => box(g, 0.1, 0.05, 0.06, 0x2a2e31, x, y, 0.13, 0, 0, a);
+  const gears = g => {
+    for (const x of [-0.75, 0.75]) box(g, 0.12, 1.75, 0.12, GREEN, x, 0.87, -0.12); box(g, 1.62, 0.12, 0.14, GREEN, 0, 1.72, -0.12); box(g, 1.62, 0.12, 0.3, IRON, 0, 0.06, -0.08);
+    tooth(g, 0.5, 0xe0a83a, -0.2, 1.05, 0.05, 16); tooth(g, 0.17, 0xb9bec4, 0.52, 0.5, 0.05, 8);
+    box(g, 1.4, 0.05, 0.05, GREEN, 0, 1.05, -0.12); box(g, 0.05, 0.9, 0.05, GREEN, 0.52, 0.5, -0.12);
+  };
+  const wheel = WHEEL && two(WHEEL, group(gears, g => {      // the chain off: over the edge of the big wheel, down in a heap
+    for (let i = 0; i < 9; i++) link(g, -0.62 - Math.sin(i * 1.9) * 0.012, 1.32 - i * 0.105, Math.PI / 2 + (i % 2 ? 0.12 : -0.12));
+    for (let i = 0; i < 22; i++) box(g, 0.1, 0.05, 0.06, 0x2a2e31, -0.55 + Math.sin(i * 2.4) * (0.1 + i * 0.011), 0.15 + (i % 3) * 0.035, 0.28 + Math.cos(i * 2.4) * (0.06 + i * 0.008), 0, i * 1.3, 0);
+  }), group(gears, g => {                                    // and on: round the big one, down to the small one and back
+    const A = [-0.2, 1.05, 0.555], B = [0.52, 0.5, 0.22], dx = B[0] - A[0], dy = B[1] - A[1], d = Math.hypot(dx, dy), th = Math.atan2(dy, dx), o = Math.acos((A[2] - B[2]) / d), P = (c, a) => [c[0] + Math.cos(a) * c[2], c[1] + Math.sin(a) * c[2]];
+    for (let a = th + o; a <= th - o + Math.PI * 2 + 0.01; a += 0.19) link(g, ...P(A, a), a + Math.PI / 2);
+    for (let a = th - o; a <= th + o + 0.01; a += 0.42) link(g, ...P(B, a), a + Math.PI / 2);
+    for (const k of [1, -1]) { const [x, y] = P(A, th + o * k), [u, v] = P(B, th + o * k), n = 5; for (let i = 1; i < n; i++) link(g, x + (u - x) * i / n, y + (v - y) * i / n, Math.atan2(v - y, u - x)); }
+  }));
+  if (wheel) world.addSolid(WHEEL.x, WHEEL.z, Math.cos(WHEEL.yaw), Math.sin(WHEEL.yaw), 0.8, 0.15);
 
   // The pump room (`room` of a chapter): a stone front let into a bank with turf over it, a small door, a pipe out of the wall and
   // off underground, and steam from the vent, since the kettle in there is always on.
@@ -343,6 +380,7 @@ export function createRepairMesh({ scene, state, litterMesh }) {
     if (rack) cupsOut(show.cups ?? (on(state) ? state.work.done : []), state.cups);
     if (wall) { const book = orderBook(state); wall.visible = book.length > 0 && ok('shed'); stamps.forEach((m, i) => { m.visible = !!book[i]?.done; }); }
     stand?.(ok('stand') || !!p('stand').up);
+    wheel?.(ok('lift') || (p('lift').step ?? 0) >= 2);
     signs.forEach((f, i) => f(ok('signs') || (p('signs').had ?? []).includes(i)));
     planks.forEach((g, i) => { g.visible = !ok('bridge') && !(p('bridge').got ?? []).includes(i); });
     if (handset) { handset.visible = ok('phone'); wire.visible = !handset.visible; }
@@ -380,6 +418,17 @@ export function createRepairMesh({ scene, state, litterMesh }) {
       });
       steam.forEach((p, i) => { const k = (t * 0.22 + i / 4) % 1; p.position.set(-1.05 + Math.sin(t * 0.7 + i * 2) * 0.1 * k + k * 0.25, 3.15 + k * 1.5, -0.9); p.scale.setScalar(0.3 + k * 0.8); p.material.opacity = 0.5 * Math.min(1, k * 5) * (1 - k) * (1 - 0.6 * dark); });
       if (shine) shine.material.opacity = 0.45 + 0.5 * dark;
+      if (breaker) {
+        const step = !on(state) || fixed(state, 'lift') ? 3 : partOf(state, 'lift').step ?? 0, runs = step === 3;
+        if (thrown === 0 && step === 1) threw = t;
+        thrown = step;
+        const up = runs || t - threw < 1.5;
+        swing += ((up ? 1 : 0) - swing) * 0.22;
+        lever.rotation.x = Math.PI * 0.86 * (1 - swing) + 0.12;    // up at ON, over toward you, down at OFF
+        const c = up ? 0x39e07a : 0xff3322;
+        alarm.material.color.setHex(c); flare.material.color.setHex(c); flare.material.opacity = runs ? 0.35 : 0.45 + 0.35 * Math.sin(t * 4);
+        notice.visible = !runs;
+      }
       planks.forEach((g, i) => { if (g.visible) { g.position.y = g.userData.y + Math.sin(t * 1.1 + i * 2) * 0.025; g.rotation.z = Math.sin(t * 0.8 + i) * 0.03; } });
       const carry = on(state) && !fixed(state, 'bridge') && partOf(state, 'bridge').carry != null && walker;
       carried.visible = !!carry;

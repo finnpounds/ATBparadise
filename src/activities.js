@@ -4583,7 +4583,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     if (myShotgun()) out.push({ id: 'shotgun', icon: '🟠', name: myShotgun().name });
     out.push({ id: 'kendama', icon: '🪀', name: 'Kendama' });
     if (state.tools?.axe) out.push({ id: 'axe', icon: '🪓', name: 'Axe' });
-    if (takeCamera) out.push({ id: 'camera', icon: '📷', name: 'Camera' }, { id: 'glass', icon: '🔭', name: 'Binoculars' });
+    if (takeCamera) out.push({ id: 'camera', icon: '📷', name: 'Camera' }, { id: 'glass', icon: '🔭', name: 'Binoculars', short: 'Glasses' });
     if (state.fishing?.rods?.length) out.push({ id: 'rod', icon: '🎣', name: 'Fishing rod' });
     out.push({ id: 'phone', icon: '📱', name: 'Phone' });
     for (const w of HANDS) if (have(w)) out.push({ id: w, icon: ICON[w], name: HAND[w]() });   // last, so nothing before them changed its number
@@ -4627,7 +4627,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
   }
   function chip(text, dot, mid = dot) {              // mid: under the middle of the view, not down over the hotbar
     if (text !== chipText) { chipText = text; chipEl.innerHTML = text; chipEl.style.display = text ? 'block' : 'none'; }
-    const d = dot ? 'block' : 'none', at = mid ? 'calc(50% + 34px)' : 'auto', low = mid ? 'auto' : tallPhone() ? (fingers() ? '212px' : '114px') : help.style.display === 'none' ? '92px' : '150px';
+    const d = dot ? 'block' : 'none', at = mid ? 'calc(50% + 34px)' : 'auto', low = mid ? 'auto' : tallPhone() ? (fingers() ? '212px' : '114px') : help.style.display === 'none' ? '92px' : `${Math.round(innerHeight - help.getBoundingClientRect().top) + 6}px`;   // over the help, however many lines it runs to
     if (dotEl.style.display !== d) dotEl.style.display = d;
     // In first person right under the dot; in third you stand there, so down over the hotbar.
     if (chipEl.style.top !== at) chipEl.style.top = at;
@@ -6589,7 +6589,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
         words += aim.pad ? ` · L3 ${handNow() === 'smoke' ? 'drag' : handNow() === 'snack' ? 'bite' : 'sip'} (held: more)${HANDS.filter(going).length > 1 ? ' · d-pad ↑ ↓: the other one' : ''}` : fingers() ? `${have('beer') ? ' · Sip' : ''}${have('smoke') ? ' · Drag' : ''}${have('snack') ? ' · Bite' : ''} (held for more)` : `${HANDS.some(have) ? ' · held, a sip or drag goes on' : ''}${have('beer') ? ' · V sip' : ''}${have('smoke') ? ' · N drag' : ''}${have('snack') ? ' · Y bite' : ''}${have('coffee') ? ' · T coffee' : ''}`;
       if (help.textContent !== words) help.textContent = words;   // written only when it changes: a new text node every frame is a layout every frame
       // On a touch screen the buttons say what they do and the line lies across a small view: it goes after twelve seconds of a game. The kendama's goes on any: it lies over the hand that catches the tama.
-      if (helpOf !== mode.kind) { if (mode.kind === 'foot') state.settings.footTold = (state.settings.footTold || 0) + 1; helpOf = mode.kind; helpAge = 0; } else helpAge += dt;   // on foot, only for a few seconds, the first few times
+      if (helpOf !== mode.kind) { if (mode.kind === 'foot' && helpOf !== 'work') state.settings.footTold = (state.settings.footTold || 0) + 1; helpAge = mode.kind === 'foot' && helpOf === 'work' ? 99 : 0; helpOf = mode.kind; } else helpAge += dt;   // on foot, only for a few seconds, the first few times
       help.style.display = help.textContent && !(mode.kind === 'foot' && (mode.bag || mode.hangout || mode.para || mode.play)) && !((fingers() && !aim.pad || mode.kind === 'paint' || mode.kind === 'kendama' || mode.kind === 'foot' || gunClub.field()) && helpAge > (mode.kind === 'foot' ? ((state.settings.footTold || 0) > 5 ? 0 : 9) : 12)) ? 'block' : 'none';   // the open bag has its own keys
       turnMills(dt);
       if (mode.kind !== 'golf') { golfClock += dt; golfLooks.frame(golfClock, dt, camera.position); }

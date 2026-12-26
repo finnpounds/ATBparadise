@@ -2746,7 +2746,8 @@ function rideLift({ i, j, stop, way }) {
 
 // The story's next place (Finn, 2026-12-19: "for story objectives, like a little map marker that you go towards"): a gold
 // map pin floating over it, bobbing and turning, drawn through the fog and kept a readable size however far off it is.
-// It goes once you are within 25 m (the goal line top right counts the last metres).
+// Within 25 m it goes (the goal line counts the last metres), but in a story game a small one stays over the thing itself (Finn, 2026-12-26: the lift's
+// breaker "should be more obvious").
 const storyPin = new THREE.Group();
 {
   const gold = new THREE.MeshBasicMaterial({ color: 0xfacc15, fog: false, depthTest: false, transparent: true }), dark = new THREE.MeshBasicMaterial({ color: 0x7c5a05, fog: false, depthTest: false, transparent: true });
@@ -2895,9 +2896,17 @@ function moveOn() {
   else { missionsAt = -1; save(); lesson({ chapter: 'How to', goal: 'That is every one of them', text: 'The whole trick list, with the harder ones, is in the Book tab on the parts screen.' }); }
 }
 function placeStoryPin(now) {
-  const H = here(), g = !alleycat && followed()?.target, y = g && world.height(g.x, g.z);
-  storyPin.visible = !!g && Math.hypot(g.x - H.x, y - (H.y ?? y), g.z - H.z) > 25;   // from high over it, it still shows
+  const H = here(), g = !alleycat && followed()?.target, y = g && world.height(g.x, g.z), d = g ? Math.hypot(g.x - H.x, y - (H.y ?? y), g.z - H.z) : 0;
+  const close = !!g && d <= 25 && repairs.on(state) && activities.game() !== 'work';
+  storyPin.visible = !!g && (d > 25 || close && d > 2.2);   // from high over it, it still shows
   if (!storyPin.visible) return;
+  if (close) {                                       // close to, a small one stays over the thing itself: a breaker box, a sign in the grass, a plank
+    const [x, z] = g.mark ?? [g.x, g.z];
+    storyPin.scale.setScalar(0.4);
+    storyPin.position.set(x, Math.max(world.height(x, z), y - 1) + 2.75 + Math.sin(now / 400) * 0.1, z);
+    storyPin.rotation.y = now / 900;
+    return;
+  }
   // Grows with its distance from the camera (up as well as along), so it stays about the same size on screen however far off.
   const size = Math.max(1, Math.hypot(g.x - camera.position.x, y - camera.position.y, g.z - camera.position.z) / 25);
   storyPin.scale.setScalar(size);
@@ -3267,7 +3276,7 @@ const legends = createLegends({ scene, world, bike, places: LAIRS, light: () => 
 window.legends = legends;
 // Songbirds round the eye (birds.js, songbirds.js): they sing, flush from the bike, and go on the life list seen or heard.
 const songbirds = createSongbirds({ scene, world, state, sound, camera, bike, earn: (...a) => earn(...a), mapId: MAP_ID,
-  still: () => !SECOND && !learning(state) && !cutscene.on() && (!!activities.walker() || photo.busy() || Math.hypot(bike.vx, bike.vz) < 0.8) });   // no bird names over the first lessons or a cutscene
+  still: () => !SECOND && !learning(state) && !cutscene.on() && !moments?.on() && !speech && !speaking && !lines.length && (!!activities.walker() || photo.busy() || Math.hypot(bike.vx, bike.vz) < 0.8) });   // no bird names over the first lessons, a scene, or somebody talking
 const birdFrame = (dt, walker) => songbirds.frame(dt, { dark: 1 - daylight().day, walker });
 // The basket's seat on the bike as drawn now (for a cat to ride in), or null with no basket.
 let seatOf = null, seatObj = null;
@@ -3985,6 +3994,7 @@ function storyEvents(list) {
     else if (e.kind === 'notice') toast(e.text, 6);
     else if (e.kind === 'find') found(e.name, e.note);
     else if (e.kind === 'refit') refit();
+    else if (e.kind === 'parts') setTimeout(() => { if (!workshop.isOpen()) openParts('bike'); });      // after this frame's button is let be
     else if (e.kind === 'reveal') fog.reveal(e.x, e.z, e.r);
     else if (e.kind === 'tip') {                          // the nearest stash not found or told of yet
       const known = new Set([...state.found, ...state.revealed]), i = world.STASHES.map((s, k) => [Math.hypot(s.x - e.x, s.z - e.z), k]).filter(q => !known.has(q[1])).sort((a, b) => a[0] - b[0])[0]?.[1];
@@ -4168,6 +4178,8 @@ function footHud(dt, now) {
   { const o = footWas ?? w, k = dt > 0 && Math.hypot(w.x - o.x, w.z - o.z) < 1 ? 1 / dt : 0; ridesFrame(dt, { x: w.x, z: w.z, vx: (w.x - o.x) * k, vz: (w.z - o.z) * k }, false); footWas = { x: w.x, z: w.z }; }
   bobMarkers(now);
   goalFrame(now);
+  // Your caps and the time go on: they stood still at what they were when you got off (seen 2026-12-26).
+  info.textContent = `${dateName(state.year)}${state.settings.daynight ? ` ${timeOfDay()}` : ''} · caps ${state.caps} · kits ${state.kits}`;
 }
 function footWorld(dt, now) {
   const w = activities.standing();
@@ -4367,7 +4379,7 @@ function placeOnFoot(x, z) {
   const w = talkTo(x, z);
   if (benchAt(w)) return put(world.WORKSHOPS[w].name, 'talks to Dana', () => activities.menu(world.WORKSHOPS[w].name, [
     { label: state.trouble ? `Get the ${troubleName(state.trouble)} sorted` : 'The shop', note: 'Parts, whole bikes and everything else', go: () => openParts('shop') }, { ...BENCH_ROW, go: danasBench }]));
-  if (w >= 0) return put(world.WORKSHOPS[w].name, state.trouble ? `gets the ${troubleName(state.trouble)} sorted` : 'talks to the shopkeeper', () => openParts('shop'));
+  if (w >= 0) return put(world.WORKSHOPS[w].name, state.trouble ? `gets the ${troubleName(state.trouble)} sorted` : `talks to ${keeperName(w)}`, () => openParts('shop'));
   const folk = nearFolk(x, z);
   if (folk) return put(folk.name, `talks to ${folk.name}`, () => talk(folk));
   const o = stranger();
@@ -6396,6 +6408,7 @@ function homeFrame(dt, pad, now) {
   renderer.render(scene, camera);
 }
 
+const keeperName = w => repairs.on(state) && repairs.CHAPTER.counters?.[w] || 'the shopkeeper';   // a story game knows them by name
 // The action button (Enter, or d-pad left/right): talk to the shopkeeper, ride the chairlift up,
 // give up the race being ridden, or open the start card for the minigame here.
 const crewHere = () => !sprint && Math.hypot(bike.vx, bike.vz) < 1.5 && meetups.here(bike.x, bike.z);   // the dig crew, with their beers out
@@ -6512,7 +6525,7 @@ function offersHere() {
   if (sprint && lines.length) return { list: all, ask: all.length > 1 };
   if (sprint && order) return { list: all, ask: false };   // a sprint set off on the way to it (the lift's top to Lookout Hut) doesn't hide it
   if (slow && out && murphHere(bike.x, bike.z)) add('hear what Murph has to say', hearMurph);
-  if (talkTo() >= 0) add(state.trouble ? `get the ${troubleName(state.trouble)} sorted` : 'talk to the shopkeeper', () => openParts('shop'), { note: world.WORKSHOPS[talkTo()].name, direct: true });
+  if (talkTo() >= 0) add(state.trouble ? `get the ${troubleName(state.trouble)} sorted` : `talk to ${keeperName(talkTo())}`, () => openParts('shop'), { note: world.WORKSHOPS[talkTo()].name, direct: true });
   if (benchAt(talkTo())) add(BENCH_ROW.label, danasBench, { note: BENCH_ROW.note, card: true });
   if (alleycat) add('give up the alleycat', () => { toast('Alleycat: given up.'); alleycat = null; });
   if (meetups.racing()) add('give up the alleycat', () => meetups.giveUp());
@@ -6804,6 +6817,7 @@ renderer.setAnimationLoop(now => {
   document.body.classList.toggle('hanging-out', activities.hanging());   // by a fire with people the objective can wait
   document.body.classList.toggle('talk-card', offBike && activities.talkingTo());   // what they say goes beside the card
   document.body.classList.toggle('on-foot', offBike && activities.onFoot());
+  document.body.classList.toggle('off-bike', !!offBike);
   document.body.classList.toggle('in-game', offBike && !activities.onFoot());   // touch.js: on a phone a game's own lines want the objective line's room
   hud.style.visibility = legsEl.style.visibility = powerEl.style.visibility = shiftEl.style.visibility = offBike ? 'hidden' : '';
   if (offBike) {                                      // off the bike: the bike waits, and the keys aim

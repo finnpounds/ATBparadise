@@ -247,7 +247,7 @@ const ISLAND_SIDE = !isle ? [] : [
 export const SIDE = paid(ISLAND_SIDE);
 // In a game on the first chapter (firstday.js) the work orders are the story, and what the older one led you through comes as side quests.
 const ASKED = repairs.ASKS.map(q => q.count ? { ...q, count: act(q.count === true ? 'sprint' : q.count) } : q);
-const ORDER_SIDE = paid(MAP_ID !== FIRST_DAY.map ? ASKED : [...Object.entries(FIRST_DAY.sides).map(([id, after]) => ({ ...ISLAND_STORY.find(q => q.id === id), after })).filter(q => q.id), ...ISLAND_SIDE, ...ASKED]);
+const ORDER_SIDE = paid(MAP_ID !== FIRST_DAY.map ? ASKED : [...Object.entries(FIRST_DAY.sides).map(([id, after]) => ({ ...ISLAND_STORY.find(q => q.id === id), after })).filter(q => q.id), ...ISLAND_SIDE, ...ASKED].map(q => FIRST_DAY.sideSays[q.id] ? { ...q, say: FIRST_DAY.sideSays[q.id] } : q));
 // What is learnt at Dana's bench (lessons.js) counts as side quests: a job there is open once you pick it, never by itself.
 const TAUGHT = !isle || !shop ? [] : paid(BENCH).map(l => ({ ...l, who: 'Dana', goal: l.goal ?? l.name, where: () => l.home ? { x: GARAGE.x, z: GARAGE.z } : null }));
 export const SIDES = [...SIDE, ...TAUGHT];
@@ -411,7 +411,7 @@ export function tick(s, at, ride, ev = {}, pad = false, touch = false) {
 // ---- Side quests ----
 // state.side: { on: { id: the tally when it opened }, done: [ids] }. One opens at most every SIDE_GAP ticks (tick() runs about
 // three times a second) and never on a tick the story speaks, so each is said on its own.
-const SIDE_GAP = 40, ORDER_GAP = 110;   // slower on the work orders, which are the reason you are here
+const SIDE_GAP = 40, ORDER_GAP = 240, HUSH = 60;   // slower on the work orders, which are the reason you are here, and never on the heels of what somebody has just said about one
 let sideWait = 8;
 const passed = (s, st, id) => repairs.on(s) ? repairs.passed(s, id) : (s.side?.done ?? []).includes(id) || (STORY.findIndex(q => q.id === id) >= 0 && STORY.findIndex(q => q.id === id) < st.step);
 // The open ones that are done by now: paid, and what they come to said.
@@ -436,6 +436,7 @@ function sideTick(s, st, spoke, pad, touch) {
   if (!list.length) return out;
   sidesDone(s, out);
   const sd = s.side;
+  if (spoke && !st) sideWait = Math.max(sideWait, HUSH);
   if (--sideWait > 0 || spoke) return out;
   const next = list.find(q => !sd.on[q.id] && !sd.done.includes(q.id) && q.after && passed(s, st, q.after));
   if (next) {
