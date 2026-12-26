@@ -7,7 +7,7 @@ import { layout, TOP_STACK, CROWN, REAR_GAP, STAY_R, spread, stayLine, stayOut, 
 import { dressRider, bone, bone2, joint as bend, clothMaterial } from './riderMesh.js';
 import { makeSide, layHand, propMesh, dressProp } from './handheld.js';
 import { iceMaterial, goldMaterial, glitter } from './bling.js';
-import { riderScale, wearing, CLOTH, SKIN, HAIR_COLOR, START, START_LOOK } from './apparel.js';
+import { riderScale, CLOTH } from './apparel.js';
 import { wallOf, stripeLine, crankset, pedal, eyeFace, pedalOut, cassette, rearMech, frontMech, chainRun, chainLoop, cogX, lever, roadLever, shifter, grip, brakeSet, PAD_UP, CANTI_WIDE, CENTER_YOKE, CENTER_TIP, saddle as saddleMesh, seatpostHead, hub as hubMesh, stem as stemMesh, quillAdapter, headset as headsetMesh, tread, orient, bake, TOOTH, tyreLabels, rotor as rotorMesh, discCaliper, ROTOR_X, frameLook, joint, dropout, lamp, bottleDynamo, seatCollar, skewer, bell as bellMesh, tailLight, wireTail, housingMat, housingTube, fine, isFine, creased, rounded } from './partMesh.js';
 import { frontRack, basket, rearRack, pannier, seatPack, barRoll, frameBag, saddleBag, wedge, stemBag, tankBag } from './cargoMesh.js';
 import { oneMesh } from './onemesh.js';
@@ -1821,72 +1821,45 @@ function carryPose(bike, b, u, L, joints, dt) {
   });
 }
 
-// The rider thrown off in a crash (ragdoll.js): the same shapes and colours as the rider on the bike,
-// each placed every frame from the crash's points. The bike itself is moved with bikeFrame().
+// The rider thrown off in a crash (ragdoll.js): the same figure in the same clothes as on the bike (riderMesh.js), stood up
+// straight and then placed every frame from the crash's points. The bike itself is moved with bikeFrame().
 export function buildRagdoll(who = null) {
-  const g = new THREE.Group(), mats = {};
-  const mat = color => mats[color] ??= new THREE.MeshLambertMaterial({ color });
-  // Dressed as on the bike, in plain colours: the top, the bottoms (to the knee, or the ankle), sleeves, gloves, hat and shoes.
-  const look = { ...START_LOOK, ...who?.look }, on = wearing({ ...START, ...who?.kit }), it = slot => on[slot] !== 'none' ? CLOTH[on[slot]] : null;
-  const top = it('top'), bot = it('bottoms'), skin = mat(SKIN[look.skin] ?? SKIN[2]), cloth = c => c.pattern ? clothMaterial(c) : mat(c.color), o = v(0, 0, 0);
-  const shirt = cloth(top), shorts = cloth(bot), sleeve = top.sleeve ?? 0.3, long = (bot.len ?? 0.6) > 1, knee = (bot.len ?? 0.6) >= 1;
-  const hatItem = it('head'), green = hatItem ? mat(hatItem.color) : mat(HAIR_COLOR[look.hairColor] ?? HAIR_COLOR.brown), hands = it('hands') ? mat(it('hands').color) : skin;
-  const limb = (m, r) => tube(g, m, r, o, v(0, 1, 0));
-  const torso = new THREE.Group();                   // shoulders, hips, head and cap turn with the chest
-  g.add(torso);
-  const parts = {
-    torso, chest: tube(torso, shirt, 0.125, v(0, 0, 0), v(0, 1, 0)),
-    shoulders: ball(torso, shirt, 0.125, o), hips: ball(torso, shorts, 0.13, o),
-    neck: limb(skin, 0.045), head: ball(g, skin, 0.105, o),
-    cap: shape(g, new THREE.SphereGeometry(0.112, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), green, o),
-    peak: shape(g, new THREE.BoxGeometry(0.13, 0.012, 0.09), green, o),
-    sides: [0, 1].map(() => ({
-      upper: limb(sleeve > 0.2 ? shirt : skin, 0.04), fore: limb(sleeve > 0.6 ? shirt : skin, 0.038), hand: ball(g, hands, 0.045, o),
-      thigh: limb(shorts, 0.068), shin: limb(long ? shorts : skin, 0.045), knee: ball(g, knee ? shorts : skin, 0.05, o),
-      shoe: shape(g, new THREE.BoxGeometry(0.095, 0.06, 0.26), mat(CLOTH[on.shoes].color), o),
-    })),
-  };
-  if (!hatItem && look.hair === 'bald') parts.cap.visible = false;
-  if (!hatItem || !['cycling', 'flipped', 'fivepanel', 'trucker'].includes(hatItem.kind)) parts.peak.visible = false;
-  parts.shoulders.scale.set(1.35, 0.8, 1);
-  parts.hips.scale.set(1.15, 0.9, 1);
-  g.userData = parts;
+  const g = new THREE.Group(), k = riderScale(who?.look?.height), high = 0.48 * k;
+  const r = dressRider(g, { hip: [0, 0, 0], shoulder: [0.19 * k, high, 0] }, who, null, k);
+  // The head turns by itself, about the foot of the neck.
+  const head = new THREE.Group(), [, headM] = r.hide;
+  head.position.set(0, high, 0);
+  for (const m of r.hide) { m.position.y -= high; head.add(m); }
+  r.body.add(head);
+  for (const L of r.limbs) L.grip.visible = false;
+  g.traverse(o => { if (o.isMesh) o.frustumCulled = false; });
+  g.userData = { ...r, k, high, head, nod: headM.position.clone().normalize() };
   return g;
 }
 
 // at(name) gives a joint's world position as [x, y, z].
 export function poseRagdoll(g, at) {
   const P = g.userData, p = name => V(at(name));
-  const pelvis = p('pelvis'), neck = p('neck'), head = p('head');
+  const pelvis = p('pelvis'), neck = p('neck');
   // The chest's axes: up the spine, across the shoulders (to the left), and forward out of the chest.
   const up = neck.clone().sub(pelvis).normalize();
   const left = p('shoulderL').sub(p('shoulderR'));
   left.addScaledVector(up, -left.dot(up)).normalize();
   const fwd = left.clone().cross(up);
-  P.torso.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(left, up, fwd));
-  P.torso.position.copy(pelvis);
-  const local = w => w.clone().sub(pelvis).applyQuaternion(P.torso.quaternion.clone().invert());
-  setTube(P.chest, local(pelvis.clone().addScaledVector(up, 0.01)), local(neck.clone().addScaledVector(up, -0.03)));
-  P.shoulders.position.copy(local(neck.clone().addScaledVector(up, -0.03)));
-  P.hips.position.set(0, 0, 0);
-  setTube(P.neck, neck, head);
-  P.head.position.copy(head);
-  const headUp = head.clone().sub(neck).normalize();
-  const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(left, headUp, left.clone().cross(headUp)));
-  P.cap.position.copy(head).addScaledVector(headUp, 0.012);
-  P.cap.quaternion.copy(q).multiply(new THREE.Quaternion().setFromAxisAngle(v(1, 0, 0), -0.25));
-  P.peak.position.copy(head).add(v(0, 0.03, 0.12).applyQuaternion(q));
-  P.peak.quaternion.copy(q);
-  ['L', 'R'].forEach((k, i) => {
-    const s = P.sides[i], sh = p('shoulder' + k), el = p('elbow' + k), hand = p('hand' + k), hip = p('hip' + k), knee = p('knee' + k), foot = p('foot' + k);
-    setTube(s.upper, sh, el); setTube(s.fore, el, hand); s.hand.position.copy(hand);
-    setTube(s.thigh, hip, knee); setTube(s.shin, knee, foot); s.knee.position.copy(knee);
+  P.body.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(left, up, fwd));
+  P.body.position.copy(neck).addScaledVector(up, -P.high);
+  P.head.quaternion.setFromUnitVectors(P.nod, p('head').sub(neck).normalize().applyQuaternion(P.body.quaternion.clone().invert()));
+  ['R', 'L'].forEach((k, i) => {
+    const s = P.limbs[i], sh = p('shoulder' + k), el = p('elbow' + k), hand = p('hand' + k), hip = p('hip' + k), knee = p('knee' + k), foot = p('foot' + k);
+    bone2(s.arm, sh, el, hand); s.elbow.position.copy(el); s.hand.position.copy(hand);
+    s.hand.quaternion.setFromUnitVectors(v(0, 0, 1), hand.clone().sub(el).normalize());
+    bone(s.thigh, hip, knee); bone(s.shin, knee, foot); s.knee.position.copy(knee);
     // The shoe points the way the knee does, square to the shin.
     const shin = knee.clone().sub(foot).normalize(), toe = knee.clone().sub(hip);
     toe.addScaledVector(shin, -toe.dot(shin));
     if (toe.lengthSq() < 1e-6) toe.copy(fwd);
     toe.normalize();
     s.shoe.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(shin.clone().cross(toe), shin, toe));
-    s.shoe.position.copy(foot).addScaledVector(toe, 0.04).addScaledVector(shin, -0.02);
+    s.shoe.position.copy(foot).addScaledVector(toe, 0.04).addScaledVector(shin, -0.05);
   });
 }
