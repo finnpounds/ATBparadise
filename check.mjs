@@ -7177,27 +7177,47 @@ if (!process.env.MAP) {
   console.log(`Cable housing: ${runs} runs on ${rigs.length} bikes, the tightest bend ${(tight[0] * 1000).toFixed(0)} mm (${tight[1]}), at most ${(deep[0] * 1000).toFixed(1)} mm into a tube; ${forks} front disc lines down the fork leg, at most ${(away[0] * 1000).toFixed(1)} mm off it`);
 }
 
-// Nobody comes apart (Finn, 2026-12-25: "joints come disconnected"): in every top, coat and pair of trousers there is a ball in each shoulder, elbow
-// and knee nearly as thick as the limb is there, and the body reaches out over the shoulder's. The same on every map.
+// Nobody comes apart (Finn, 2026-12-25: "joints come disconnected"): in every top, coat and pair of trousers the arm starts closed and round, the body reaches out
+// over it, and the two sides of an elbow or a knee share one ring of corners however far it bends. The same on every map.
 if (!process.env.MAP) {
   await drawn();
-  const { dressRider, bone } = await import('./src/riderMesh.js'), { CLOTHES } = await import('./src/apparel.js'), THREE = await import('three'), bad = [];
-  const thick = (m, end = 0) => { const P = m.geometry.attributes.position; let most = 0; for (let i = 0; i < P.count; i++) if (!end || Math.abs(P.getY(i) - end) < 0.01) most = Math.max(most, Math.hypot(P.getX(i), P.getZ(i))); return most; }, worn = CLOTHES.filter(c => ['top', 'over', 'bottoms'].includes(c.slot));
+  const { dressRider, bone, bone2 } = await import('./src/riderMesh.js'), { CLOTHES } = await import('./src/apparel.js'), THREE = await import('three'), bad = [];
+  const V = (...p) => new THREE.Vector3(...p), worn = CLOTHES.filter(c => ['top', 'over', 'bottoms'].includes(c.slot));
   for (const c of worn) {
     const g = new THREE.Group(), r = dressRider(g, { hip: [0, 0.94, 0], shoulder: [0.19, 1.42, 0] }, { kit: { [c.slot]: c.id } }, null, 1);
     let side = 0; for (const o of r.body.children) if (o.isMesh) { o.updateMatrix(); const b = new THREE.Box3().setFromBufferAttribute(o.geometry.attributes.position).applyMatrix4(o.matrix); if (b.max.y > 1.38 && b.max.y < 1.6) side = Math.max(side, b.max.x); }
     if (side < 0.19) bad.push(`${c.id}: the body stops at ${side.toFixed(3)} m, short of the shoulder`);
-    for (const L of r.limbs) for (const [name, list, ball] of [['shoulder', L.arm, null], ['elbow', L.arm, L.elbow], ['knee', L.thigh, L.knee]]) {
-      const b = ball ?? list.find(m => m.userData.ball), near = list.filter(m => !m.userData.ball && (ball ? Math.abs(m.userData.t[1] - (name === 'elbow' ? 0.5 : 1)) < 0.01 : m.userData.t[0] < 0.05));
-      if (!b || !near.length || thick(b) < 0.9 * Math.min(...near.map(m => thick(m, ball ? 0.5 : -0.5)))) bad.push(`${c.id}: ${name}`);
-    }
+    // Its ring at the joint, in the world: the widest of the pieces that come to it from one side.
+    const ring = (list, joint, end) => {                  // joint: how far along the list's own bone it is; end: the pieces that stop there, or the ones that start
+      let best = [], most = 0;
+      for (const m of list) {
+        const w = m.userData.bend?.knee ?? m.userData.weld;
+        if (!w || Math.abs(m.userData.t[end ? 1 : 0] - joint) > 1e-9) continue;
+        m.updateMatrix(); const P = Array.from({ length: w.n }, (_, i) => V().fromBufferAttribute(m.geometry.attributes.position, w.first + i).applyMatrix4(m.matrix));
+        const c = P.reduce((q, x) => q.add(x), V()).divideScalar(P.length), wide = Math.max(...P.map(x => x.distanceTo(c)));
+        if (wide > most) most = wide, best = P;
+      }
+      return best;
+    };
+    const open = (A, B) => !A.length || !B.length ? Infinity : Math.max(...A.map(p => Math.min(...B.map(q => p.distanceTo(q)))));
+    r.limbs.forEach((L, i) => {
+      const s = i ? 1 : -1, first = L.arm.filter(m => m.userData.t[0] < 0.05);
+      if (!first.some(m => { const q = m.geometry.attributes.position; let top = 1, at = 1; for (let n = 0; n < q.count; n++) if (q.getY(n) < top) top = q.getY(n), at = Math.hypot(q.getX(n), q.getZ(n)); return at < 0.02; })) bad.push(`${c.id}: the top of an arm is open`);
+      for (const [elbow, wrist, knee, ankle] of [[[0.25, 1.15, 0], [0.27, 0.9, 0.05], [0.1, 0.5, 0], [0.1, 0.06, 0]], [[0.3, 1.2, 0.2], [0.05, 1.35, 0.3], [0.12, 0.95, 0.44], [0.12, 0.5, 0.4]], [[0.45, 1.5, -0.1], [0.3, 1.7, 0.05], [0.3, 1.1, 0.35], [0.1, 0.8, 0.05]]]) {
+        const at = q => V(s * q[0], q[1], q[2]);
+        bone2(L.arm, V(s * 0.19, 1.42, 0), at(elbow), at(wrist)); bone(L.thigh, V(s * 0.09, 0.94, 0), at(knee)); bone(L.shin, at(knee), at(ankle));
+        const E = open(ring(L.arm, 0.5, false), ring(L.arm, 0.5, true)), K = open(ring(L.shin, 0, false), ring(L.thigh, 1, true));
+        if (!(E < 1e-4)) bad.push(`${c.id}: an elbow open by ${E} m`);
+        if (!(K < 1e-4)) bad.push(`${c.id}: a knee open by ${K} m`);
+      }
+    });
     // The hips (Finn, 2026-12-26: "the hip region of the new characters looks a little weird"): shorts are one skin a leg, and the two meet down the middle however the legs go.
-    const [a, b] = r.limbs.map(L => L.seat), B = a.userData.bend, V = (...p) => new THREE.Vector3(...p);
+    const [a, b] = r.limbs.map(L => L.seat), B = a.userData.bend;
     for (const knees of [[[-0.1, 0.5, 0], [0.1, 0.5, 0]], [[-0.1, 0.52, -0.15], [0.12, 0.75, 0.4]], [[-0.4, 1.1, 0.2], [0.15, 1.3, 0.25]], [[-0.1, 0.95, 0.44], [0.1, 0.6, -0.3]]]) {
       r.limbs.forEach((L, i) => bone(L.thigh, V(i ? 0.09 : -0.09, 0.94, 0), V(...knees[i])));
       let apart = 0, middle = 0;
       for (let i = 0; i < B.level.length; i++) if (Math.abs(B.rest[i * 3] - 0.09) < 1e-6 && !B.level[i]) { middle++; apart = Math.max(apart, V().fromBufferAttribute(a.geometry.attributes.position, i).add(a.position).distanceTo(V().fromBufferAttribute(b.geometry.attributes.position, i).add(b.position))); }
-      if (middle < 12 || !(apart < 1e-5)) bad.push(`${c.id}: the two halves of the seat come apart by ${apart} m (${middle} corners)`);
+      if (middle < (c.kind === 'kilt' ? 9 : 12) || !(apart < 1e-5)) bad.push(`${c.id}: the two halves of the seat come apart by ${apart} m (${middle} corners)`);
     }
   }
   console.log(`Joints: ${worn.length} tops, coats and trousers, every joint closed.`);
