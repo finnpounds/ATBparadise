@@ -13,6 +13,7 @@ import { createLastSky } from './lastsky.js';
 import { road } from './ch11.js';
 import { openHand } from './ch10after.js';
 import { note, noted } from './save.js';
+import { VISIT } from '../maps.js';
 import { ending } from './ch12end.js';
 
 const APRIL = 1.6, V = (x, y, z) => new THREE.Vector3(x, y, z), smooth = k => k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k);
@@ -250,7 +251,7 @@ export function steps(D) {
     const body = n.body ?? g, at = body.worldToLocal(g.localToWorld(V(0, n.L.shoulder[1], n.L.shoulder[2]))); o.add(solid(out)); o.position.copy(at).add(V(0, -0.01, 0.13)); o.rotation.x = 0.6; return S.add(o, body);
   }
 
-  // ---- After that it's yours, all of it. ----
-  function* open() { note('over', true); apples(); yield* D.free(function* () { for (;;) yield; }, { hour: 9.5, month: APRIL, daynight: true, extras: 'all' }); }
+  // ---- After that it's yours, all of it. Not on a visit from the suitcase (maps.js VISIT): there it is over, and the 4:10 takes you home. ----
+  function* open() { note('over', true); if (VISIT) return; apples(); yield* D.free(function* () { for (;;) yield; }, { hour: 9.5, month: APRIL, daynight: true, extras: 'all' }); }
   return [{ id: 'hand', run: hand }, { id: 'street', run: street }, { id: 'lake', run: lake }, { id: 'disc', run: disc }, { id: 'sky', run: sky }, { id: 'corner', run: corner }, { id: 'end', run: end }, ...ending(D, april), { id: 'open', run: open }];
 }

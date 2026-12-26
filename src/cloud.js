@@ -19,7 +19,7 @@
 // The start screen (Finn, 2026-12-21: "one save for everyone just with their Gmail account"): until a browser has signed in
 // or picked Play as guest, the game opens on a card with both (welcome()). Start a new game (settings, and that card's
 // choices) downloads this browser's progress as a file first, then clears it (newGame()).
-import { exportSaves, exportAll, readAll, importAll, played, clearSave, riderKey } from './saves.js';
+import { exportSaves, exportAll, readAll, importAll, played, clearSave, clearVisits, riderKey } from './saves.js';
 import { SAVE_TAG, TEST, SLOTS, slotTag, mapKey } from './maps.js';
 
 const API = 'https://icmfbewyruajaujpacqy.supabase.co';
@@ -251,7 +251,7 @@ function downloadRow(row) {
 export function newGame(suffix = SAVE_TAG) {
   if (played(localStorage, suffix)) download(suffix);
   const mine = JSON.parse(localStorage.getItem(riderKey(suffix)) || localStorage.getItem(riderKey(SAVE_TAG)) || 'null');
-  clearSave(localStorage, suffix);
+  clearSave(localStorage, suffix); clearVisits(localStorage, suffix);
   if (mine?.settings) localStorage.setItem(riderKey(suffix), JSON.stringify({ settings: mine.settings, ...(mine.saveName && suffix === SAVE_TAG ? { saveName: mine.saveName } : {}) }));
   if (TEST) return;
   localStorage.setItem(mapKey(suffix), 'tutorial'); sessionStorage.removeItem('altbike.back'); sessionStorage.removeItem('altbike.train');

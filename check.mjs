@@ -5869,6 +5869,7 @@ let paintHerds, paintLairs;
     expect(F, 'paintball: the field no longer fits its stored spot: run tools/paintspots.mjs');
     if (F) {
       paintField(B, F, ROSTER);
+      expect(B.FIELDS.every(q => { const p = B.spotOf(q); return [p.x, p.z, p.heading].every(Number.isFinite); }), 'paintball: the full map would put you down at a field facing nowhere');
       // Walk over everything lying about without touching it: no faster, no steadier. Then take it.
       const ground = B.groundOf(F), rand = dice(11), M = B.createMatch({ riders: ROSTER.slice(0, 5), ground, rand }), me = M.players[0], quick = M.quick(me), loose = M.loose(me); let got = 0;
       while (M.count > 0) M.frame(1 / 60);
@@ -8789,6 +8790,10 @@ if (!process.env.MAP) { // The suitcase (docs/four-ten.md): every thing with a s
     if (!row().yours || row().part) bad.push(`${t.id} is not yours once its story is over`);
   }
   if (!s.suitcase.song) bad.push('the song did not come home'); if (C.SONG.some(([b], i) => i && b <= C.SONG[i - 1][0])) bad.push('the song is out of order');
+  const { clearVisits } = await import('./src/saves.js'), M = await import('./src/maps.js'), box = {}, storage = { getItem: k => box[k] ?? null, setItem: (k, v) => { box[k] = v; }, removeItem: k => { delete box[k]; } };
+  const keys = n => M.TOLD_IDS.flatMap(id => [`altbike.${id}~${M.caseOf(n)}`, `altbike.rider~${id}~${M.caseOf(n)}`]), of = n => keys(n).filter(k => box[k]).length;   // each of your own saves has its own place in the stories, and a save thrown away takes only its own
+  for (const n of M.SLOTS) for (const k of keys(n)) box[k] = '{"part":"x"}'; box['altbike.rider~2'] = box['altbike.owners'] = '{"part":"x"}'; clearVisits(storage, M.slotTag(2));
+  if (C.THINGS.some(t => t.story && !M.TOLD_IDS.includes(t.story)) || of(1) !== 10 || of(2) || of(3) !== 10 || !box['altbike.rider~2'] || !box['altbike.owners']) bad.push('the three saves do not keep their visits apart');
   if (bad.length) fail.push(`The suitcase: ${bad.slice(0, 6).join('; ')}`);
   console.log(`\nThe suitcase: ${C.THINGS.length} things, ${chapters} chapters to be had from it`);
 }

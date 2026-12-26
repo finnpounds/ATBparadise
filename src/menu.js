@@ -4,7 +4,7 @@
 // Main menu on the pause menu comes back to it. A save is what saves.js keeps under one ending (maps.js slotTag); a pick that isn't
 // what this page loaded for starts the page again, which costs nothing yet. Test tabs have one save and no menu.
 import { MAPS, MAP_ID, TEST, SLOT, SLOTS, slotTag, mapOf, useSlot, SECOND, STORY_ID, STORY_SLOT, SECOND_ON, OWNERS_ON, STUDY_ON, WATER_ON, TRAIN_ON, tellStory } from './maps.js';
-import { played, clearSave, riderKey, loadSaves, splitState } from './saves.js';
+import { played, clearSave, clearVisits, riderKey, loadSaves, splitState } from './saves.js';
 import { choose, download, newGame } from './cloud.js';
 import * as US from './units.js';
 
@@ -150,7 +150,7 @@ async function saves(now) {
     }
     if (what === 2 && await choose(`Delete ${nameOf(n)}?`, about(n), [['Keep it'], ['Delete it', 'Import save, in Settings, brings the file back']], '', { back: 0 }) === 1) {
       download(slotTag(n));
-      clearSave(localStorage, slotTag(n));
+      clearSave(localStorage, slotTag(n)); clearVisits(localStorage, slotTag(n));
     }
     if (!SLOTS.some(has)) return null;
   }
