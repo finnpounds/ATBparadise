@@ -6371,6 +6371,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
       meDo.full = right === 'coffee' ? state.cup : null;
       poseMe();
       if (!p.sit && !lifted.k) meDo.sitK = undefined;
+      return me.position;
     },
     liftSmoke: () => lifted.t != null ? meSmoke : null,   // where a smoke's lit end is on a lift, for rideSmoke
     // Games with the friends on your ride (party.js, friendgames.js).

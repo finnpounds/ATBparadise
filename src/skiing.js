@@ -1,0 +1,114 @@
+// Skiing in the game: the rules (ski.js), the looks (skiMesh.js), the runs (pistes.js) and the sound (skisound.js) put to work. main.js gives it a frame of its own
+// (skiFrame) while you are on skis, and goes on with the world round you; the bike stays with the lift crew and comes back when the skis are off.
+//
+// `bike` is where you are to the rest of the game (the map, the riders, what is picked up), so each frame the skier is written onto it: the bike itself is not
+// stepped and none of its own wear, breakdowns, sprints or records run.
+import { newSkier, stepSki, snowUnder, startRun } from './ski.js';
+import { createSkiMesh, createSkiSnow, createSkiRuns } from './skiMesh.js';
+import { createSkiSound } from './skisound.js';
+import { pistes, pisteAt } from './pistes.js';
+import * as US from './units.js';
+
+const LEAST = 0.25;                                     // of a season's snow, for the skis to be out
+const MARK = { green: 'a green', blue: 'a blue', black: 'a black diamond' };
+
+export function createSkiing({ scene, world, bike, bikeMesh, state, sound, who, rumble, toast, year, save, did = () => {} }) {
+  const mesh = createSkiMesh({ scene, who, world }), snow = createSkiSnow({ scene, world }), runs = createSkiRuns({ scene, world }), noise = createSkiSound(sound);
+  let s = null, list = null, run = null, still = 0, lean = 0, onRun = '', aboard = false;
+  const all = () => list ??= pistes(world);
+
+  // The skier, as the rest of the game sees the bike.
+  function write() {
+    Object.assign(bike, { x: s.x, y: s.y, z: s.z, vx: s.vx, vy: s.vy, vz: s.vz, heading: s.heading, grounded: s.grounded, lean: s.lean, pitch: s.pitch, steer: s.lean * 0.35, impact: 0, hit: 0, chatter: s.grounded && !s.groomed ? 1.5 : 0,
+      wheelie: 0, wheelieRate: 0, nose: 0, noseRate: 0, looped: 0, skid: false, slide: 0, drift: 0, fakie: false, flip: 0, flipOver: 0, flipDir: 0, stall: '', grind: null, walking: false, carry: false, backing: false, stand: 0, foot: 0, leanRate: 0, steerIn: 0,
+      hopping: false, hopped: false, trick: '', perch: 0, pump: 0, table: 0, surface: s.surface, pedalling: false, crash: '', past: null });
+    if (Array.isArray(bike.combo)) bike.combo = [];
+  }
+  const settle = () => { s.still = true; s.vx = s.vz = s.vy = 0; };
+
+  // A run is over: stopped, or on the lift. What it was, if it was one.
+  function finish() {
+    const r = run; run = null; if (s) s.run = null; if (!r) return;
+    const K = state.ski ??= { runs: 0, fell: 0, top: 0, best: {} };
+    K.fell += r.fell;
+    if (r.fell < 15) return;
+    K.runs++; const top = r.top > K.top; K.top = Math.max(K.top, r.top);
+    const named = [...r.on].filter(([, [from, to, p]]) => from < p.len * 0.2 && to > p.len * 0.82).map(([n]) => n)[0];
+    const was = named && K.best[named]; if (named) K.best[named] = Math.round(Math.min(was ?? Infinity, r.t) * 10) / 10;
+    toast(`${named ?? 'A run'}: ${US.feet(r.fell)} down${r.turns ? `, ${r.turns} turn${r.turns > 1 ? 's' : ''}` : ''}, ${US.mph(r.top)} mph at the fastest${top && K.runs > 1 ? ', your best yet' : ''}${named ? `, in ${Math.floor(r.t / 60)}:${String(Math.floor(r.t % 60)).padStart(2, '0')}${was && r.t < was ? ', your quickest down it' : ''}` : ''}.`, 6);
+    did('ski', r.fell, named); save();
+  }
+
+  const S = {
+    on: () => !!s, skier: () => s, runs: all,
+    // Is there snow enough about here, and is there anything for skis to do on this island?
+    season: (x, z) => Math.max(year().snow ?? 0, world.capAt?.(x, z) ?? 0) >= LEAST && all().length > 0,
+    start(x = bike.x, z = bike.z, heading = bike.heading) {
+      s = newSkier(x, z, heading, world); settle(); run = null; still = 0; onRun = ''; aboard = false;
+      bikeMesh().visible = false; runs.show(true, all); mesh.whole(); snow.lift(); write();
+      S.pose(0.02);
+    },
+    // Skis off: the bike again, where you are.
+    stop() {
+      if (!s) return; finish();
+      write(); Object.assign(bike, { vx: 0, vy: 0, vz: 0, lean: 0, pitch: 0, steer: 0, grounded: true, y: world.height(s.x, s.z), chatter: 0 });
+      s = null; mesh.hide(); snow.clear(); runs.show(false); bikeMesh().visible = true;
+    },
+    // Taken somewhere: set down there, still on skis.
+    put(x, z, heading) { if (!s) return; run = null; const at = newSkier(x, z, heading, world); Object.assign(s, at); settle(); snow.lift(); write(); },
+    pose: (dt, more) => mesh.pose(s, dt, more), eyes: mesh.eyes, sound: noise,
+
+    // One frame of it. input: ski.js's. Returns { tricks: [[caps, name], ...], turned }.
+    frame(dt, input, pad) {
+      bikeMesh().visible = false; runs.frame(s.x, s.z);
+      const surface = world.surfaceAt(s.x, s.z), here = pisteAt(s.x, s.z, all()), y = year(), depth = Math.max(y.snow ?? 0, world.capAt?.(s.x, s.z) ?? 0);
+      snowUnder(s, { depth, kept: here && surface !== 'road' ? 'trail' : bike.kept, lies: bike.snow, powder: state.weather.powder || 0 }, surface);
+      if (surface === 'water') s.snow = 0;
+      const events = stepSki(s, input, dt, world), tricks = [], v = Math.hypot(s.vx, s.vz);
+      if (!run && v > 2 && !(s.down > 0)) { run = startRun(s); run.on = new Map(); still = 0; }
+      if (run && here) {                                  // which run, and how much of it
+        const n = here.p.name, o = run.on.get(n); if (o) { o[0] = Math.min(o[0], here.s); o[1] = Math.max(o[1], here.s); } else run.on.set(n, [here.s, here.s, here.p]);
+        if (n !== onRun && v > 2) { onRun = n; if (here.s < here.p.len * 0.35) toast(`${n}: ${MARK[here.p.mark]}, ${US.feet(here.p.drop)} down.`, 4); }
+      }
+      still = v < 0.6 && s.grounded ? still + dt : 0; if (still > 1.3 && run) finish();
+      let kick = 0;
+      for (const e of events) {
+        if (e.kind === 'turn') { mesh.turned(Math.sign(s.lean) * (s.back ? -1 : 1) || 1); noise.turn(e.kick); noise.pole(); if (e.kick > 0.25) rumble(pad, 0.15 + 0.35 * e.kick, 0.2, 60); }
+        if (e.kind === 'pop') { noise.pop(e.hard); rumble(pad, 0.2, 0.4 * e.hard, 60); snow.burst(s, 0.05); }
+        if (e.kind === 'land') { noise.land(e.hard, s.deep > 0.3); rumble(pad, Math.min(1, e.hard * 1.2), 0.3 + 0.4 * e.hard, 120); kick = Math.max(kick, 0.24 * e.hard); snow.burst(s, 0.15 + e.hard); snow.lift();
+          if (e.air >= 0.9 && !(s.down > 0)) tricks.push([1, `Big air, ${e.air.toFixed(1)} s!`]); }
+        if (e.kind === 'trick') tricks.push([e.caps, e.name]);
+        if (e.kind === 'rail') { sound.grindOn(e.kind2); rumble(pad, 0.5, 0.6, 90); kick = 0.05; snow.lift(); }
+        if (e.kind === 'swap') { noise.pole(); rumble(pad, 0.2, 0.4, 50); }
+        if (e.kind === 'bump') { sound.bonk(); rumble(pad, 0.4 + 0.4 * e.hard, 0.3, 90); snow.burst(s, 0.1); }
+        if (e.kind === 'fall') { noise.fall(); if (e.why === 'hit') sound.bonk(); rumble(pad, 1, 0.8, 260); snow.burst(s, 1); kick = 0.2; }
+      }
+      // What the edges say to the hands: a fine buzz while they are dragged, a low hum while they cut.
+      if (s.grounded && v > 3 && (lean -= dt) <= 0) { lean = 0.13; const m = s.skid > 0.35 ? [0.25 * s.skid, 0.2 + 0.3 * s.skid] : s.carve * Math.abs(s.lean) > 0.35 ? [0.12, 0.05] : null; if (m) rumble(pad, m[0], m[1], 90); }
+      if (s.rail && (lean -= dt) <= 0) { lean = 0.12; rumble(pad, 0.1, 0.35, 80); }
+      noise.update(s); write();
+      return { tricks: s.down > 0 ? [] : tricks, kick, down: s.down > 0 };
+    },
+    draw(dt, firstPerson) { const feet = mesh.pose(s, dt, { firstPerson }); snow.frame(dt, s, feet); },
+    snowOnly(dt) { snow.frame(dt, null, null); },
+    words() {                                             // for the line of numbers: what you are on, and what you are doing
+      const on = s.rail ? s.rail.g.kind : s.surface === 'ice' ? 'ice' : s.snow < 0.3 ? 'bare ground' : s.groomed ? (s.deep > 0.12 ? 'groomed, fresh snow' : 'groomed') : 'powder';
+      const doing = s.down > 0 ? ({ hit: 'down!', 'caught an edge': 'caught an edge!', 'under-rotated': 'not quite round!', landing: 'too big!' })[s.why] ?? 'down!' : s.rail ? `${s.rail.across ? 'slide' : '50-50'} ${US.feet(s.rail.run)}`
+        : !s.grounded ? (Math.abs(s.flipped) > 1 ? 'upside down' : s.grab ? s.grab.toLowerCase() : Math.abs(s.spun) > 1 ? `${Math.round(Math.abs(s.spun) * 57.3 / 90) * 90}` : 'air') : s.swing && Math.abs(s.swing) > 0.7 ? 'hockey stop' : s.tuck > 0.5 ? 'tuck' : s.skate > 0.5 ? 'skating' : s.wedge > 0.4 ? 'snowplow' : s.back ? 'switch' : s.carve > 0.6 && Math.abs(s.lean) > 0.35 ? 'carving' : '';
+      return [on, onRun && pisteAt(s.x, s.z, all()) ? onRun : '', doing].filter(Boolean).join(' · ');
+    },
+    // ---- On a lift (lifts.js) ----
+    boards() { finish(); aboard = true; },
+    // Stood on skis at (bike.x, bike.z), rolling at the bike's speed: on the load line, behind a T-bar, off at the top.
+    stand(b) { if (!s) return; Object.assign(s, { x: b.x, y: b.y, z: b.z, vx: b.vx, vy: 0, vz: b.vz, heading: b.heading, grounded: true, lean: 0, swing: 0, spun: 0, flipped: 0, back: false, rail: null, down: 0, crouch: 0.3, tuck: 0, skate: 0, wedge: 0, hard: 0, pitch: Math.atan(world.height(b.x + Math.sin(b.heading), b.z + Math.cos(b.heading)) - world.height(b.x, b.z)), roll: 0 }); mesh.whole(); mesh.pose(s, 0.016); },
+    // Sat on a chair, or stood in a cabin: the person is activities.js's, at `at` (their feet); the skis go on their feet, or in the rack outside.
+    seated(p, at, rack = null) {
+      if (!s) return;
+      const f = [Math.sin(p.yaw), Math.cos(p.yaw)], r = [-f[1], f[0]], bob = 0.05 * Math.sin(performance.now() / 700);
+      mesh.only([1, -1].map(q => rack ? { p: [rack[0] + r[0] * q * 0.07, rack[1], rack[2] + r[1] * q * 0.07], yaw: p.yaw, pitch: -Math.PI / 2 + 0.03 } : p.sit ? { p: [at.x + f[0] * 0.44 + r[0] * q * 0.11, at.y - 0.03, at.z + f[1] * 0.44 + r[1] * q * 0.11], yaw: p.yaw - q * 0.05, pitch: -0.1 + bob * (q > 0 ? 1 : -0.7) } : { p: [at.x + r[0] * q * 0.12, at.y, at.z + r[1] * q * 0.12], yaw: p.yaw, pitch: 0 }), !!rack);
+    },
+    leaves() { if (!s) return; aboard = false; mesh.whole(); const v = Math.max(2.4, Math.hypot(bike.vx, bike.vz)); S.put(bike.x, bike.z, bike.heading); s.still = false; s.vx = Math.sin(s.heading) * v; s.vz = Math.cos(s.heading) * v; write(); },
+    aboard: () => aboard,
+  };
+  return S;
+}
