@@ -443,6 +443,7 @@ function frame(dt, pad, i, ui) {
   }
 
   const v = speed(b), out = poseAll(rider, board, b, hill, dt), F = out.frame, W = WHEELS[b.wheels];
+  window.boarding.feet = out.feet.map(p => { const d = p.clone().sub(F.o); return [d.dot(F.f), d.dot(F.l), d.dot(F.u)]; });   // for tests: each foot along, across and over the deck
   // What the wheels leave on the road, and how hard they are being dragged.
   let drag = 0, slip = 0;
   const marks = [];
