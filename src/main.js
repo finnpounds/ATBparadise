@@ -1311,7 +1311,7 @@ const piles = PILES.length ? (await import('./piles.js')).buildPiles(PILES) : nu
 if (piles) scene.add(piles.group);
 if (ourTown) { for (const g of ourTown.groups) scene.add(g); window.ownTown = ourTown; if (!SECOND) for (const h of ourTown.houses.values()) h.g.userData.open?.(1); }   // (its outposts start shut, for the second story to open one by one; for whoever only visits somebody is home)
 // The plain buildings of some islands are real houses, in the same boxes (dressed.js).
-const dressedAs = ['bridges', 'fellsisland', 'wheelhouse', 'fourwinds'].includes(MAP_ID) ? await import('./dressed.js') : null;
+const dressedAs = !['homespoke', 'harvard', 'fells'].includes(MAP_ID) ? await import('./dressed.js') : null;
 const houses = dressedAs?.buildDressed({ height: bareAt, mirror: MIRROR }) ?? null;
 if (houses) { scene.add(houses.group); window.houses = houses; }
 // Buildings: a box with a pyramid roof. Workshops fly an orange flag.
