@@ -79,6 +79,7 @@ This file is loaded into every session, so it holds only what every change needs
 | [skill-tree](docs/skill-tree.md) | The apple tree in the yard: its 64 skills, lessons, teachers, where each is taught. |
 | [story](docs/story.md) | Chapters, cutscenes, loot, what opens when, Dana's bench. |
 | [moments](docs/moments.md) | Scenes you play in the repairs' story when something is mended, the cups in the shed, how to write one. |
+| [rides](docs/rides.md) | Steps in the repairs' story that are done by riding: chasing, following, carrying level. |
 | [keys](docs/keys.md) | The Seven Keys: the outer islands' chapters in the repairs' story, and how to add one. |
 | [second](docs/second.md) | Second Best Day Ever, the other story: how its chapters are built, added to and tested. |
 | [second-played](docs/second-played.md) | What Finn found playing it, and what was changed: marked ways, holds, the wishes, the typed sky, the ending. |
