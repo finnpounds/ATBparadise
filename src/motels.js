@@ -35,6 +35,7 @@ const NAMES = {
   volcano: ['The Port Ember Hotel', 'The Lava Lodge', 'Cinder Cone Motel', 'The Steam Vent Inn'],
   strade: ['Albergo del Corso', 'Pensione Girasole', 'Locanda dei Cipressi', 'Agriturismo Vento'],
   wheelhouse: ['The Sprocket House', { n: 'The Fern Bank Motel', at: [520, -170] }, { n: 'Last Stop Motor Lodge', at: [640, 60] }, { n: 'Lantern Motor Inn', at: [40, 420] }],
+  dropout: ['The Half Cab Hotel', { n: 'The Dry Pool Motel', at: [330, 230] }, { n: 'Longsole Motor Lodge', at: [-60, 420] }],
   homespoke: ['The Homespoke Inn', { n: 'Second Sleep Motel', at: [330, 330] }, { n: 'Birch Motor Lodge', at: [600, 300] }],
   fattire: ['The Flotsam Hotel', { n: 'The Snowed Inn', at: [330, -440] }, { n: 'Low Tide Motel', at: [330, 805] }, { n: 'The Coconut Lodge', at: [-470, 260] }],
 };
@@ -43,6 +44,7 @@ const PAINT = {
   fourwinds: [[0x9c4a3a, 0x3f3b38], [0xe9dcc3, 0x3f7d78]], driftless: [[0xb5553f, 0x4a4038], [0xe7ddc6, 0x9b2d2d]], highland: [[0xf0ede4, 0x4b5058], [0xeeeae0, 0x4b5058]],
   redwood: [[0x7a4a32, 0x2f4a3a], [0x8b5a3c, 0x2f4a3a]], volcano: [[0xf1e4c8, 0xa8432f], [0xdfe9e2, 0x2f7d80]], strade: [[0xe3b778, 0xb5633f], [0xdfa86a, 0xb5633f]], fattire: [[0xf4a6a0, 0x2f7d80], [0xf7e3a1, 0x2aa198]],
   wheelhouse: [[0xb5533c, 0x3f4a44], [0xcfe0dc, 0x9c4a34]],
+  dropout: [[0xf0c890, 0x2f7d80], [0xf4a6a0, 0x3f6fc0]],
   homespoke: [[0x9c5a44, 0x3f4a44], [0xe8dcc4, 0xa8542f]],
   tutorial: [[0xf2efe6, 0x2f5d8a], [0xf2efe6, 0x2f5d8a]],
 };

@@ -3,7 +3,7 @@ import { layCozy } from './src/cozyPlots.js';
 import * as world from './src/world.js';
 import { createBike, stepBike, NEUTRAL, cruisePedal, WHIP_AIR } from './src/physics.js';
 import { MAPS, OPEN, MAP_ID } from './src/maps.js';
-const SMALL = MAPS[MAP_ID].alone || ['homespoke', 'harvard'].includes(MAP_ID);   // an island made for a small story: fewer puddles and inns than one made for Explore, its station further out, canoes of its own
+const SMALL = MAPS[MAP_ID].alone || ['homespoke', 'harvard', 'dropout'].includes(MAP_ID);   // an island made for a small story: fewer puddles and inns than one made for Explore, its station further out, canoes of its own
 import { layUndergrowth } from './src/flora.js';
 import { slamBerms, lightBerms, calmBerms, skidBerms, lineBerms, leaveBerms, flow } from './tools/slam.mjs';
 import * as U from './src/unlimited.js';
@@ -1015,6 +1015,23 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
   console.log(`Riding with friends: ${N.pack(b).length} numbers a state, ${JSON.stringify(N.pack(b)).length} bytes; up to ${N.MAX} riders`);
   expect(close && N.fromLink('#ride=' + code) === code && !N.fromLink('#ride=hello') && first?.slot === 'pedals' && !second && !g.list().length,
     'riding with friends: a state should come back the same, a room code from its link, a dropped part go to one rider only');
+}
+{ // What friends see you do (showing.js, Finn 2026-12-26): a thing's looks go over the wire and back; what is named and seen is sent, and nothing
+  // else; what has come is drawn part way between; and what isn't what it says it is goes no further.
+  const W = await import('./src/showing.js'), THREE = await import('./vendor/three.module.js');
+  const scene = new THREE.Scene(), hold = new THREE.Group(), box = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.2, 0.3), new THREE.MeshLambertMaterial({ color: 0xcc3311 }));
+  hold.position.set(10, 2, -5); hold.scale.x = -1; box.position.x = 1; hold.add(box); scene.add(hold);
+  const hid = new THREE.Mesh(box.geometry, box.material); hid.visible = false; scene.add(W.shown(hid), new THREE.Mesh(box.geometry, box.material));
+  W.shown(box); const never = W.shown(new THREE.Mesh(box.geometry, box.material), { when: () => false }); scene.add(never); scene.updateMatrixWorld(true);
+  const S = W.createShowing(scene), body = { eyes: true, at: [10, 0, -5], yaw: 0, pitch: 0 }, look = t => JSON.parse(JSON.stringify(S.look(t, { body, bike: Object.assign(new THREE.Group(), { visible: false }) })));
+  const one = look(1000), bits = S.next(9), far = W.createProps(new THREE.Scene()); for (const p of bits) far.piece('a', p);
+  const g = far.shapes.get(one.t?.[0][1]), B = g && new THREE.Box3().setFromBufferAttribute(g.attributes.position), c = g && new THREE.Color().fromBufferAttribute(g.attributes.color, 0);
+  hold.position.x = 11; scene.updateMatrixWorld(true); const two = look(1100), T = W.createTrack(); T.push(one, 0); T.push(two, 100);
+  const mid = T.at(50 + W.BEHIND), bytes = JSON.stringify(two).length;
+  console.log(`What friends see you do: a box is ${bits.reduce((n, p) => n + p.d.length, 0)} characters once, then ${bytes} bytes a message, ${W.HZ} a second`);
+  expect(one.t?.length === 1 && one.k === 0 && W.sane(one) && Math.abs(B.max.z - 0.15) < 0.001 && Math.abs(c.r - box.material.color.r) < 0.02 && !S.next(9).length, 'a thing in your hands should be sent once, and what is hidden or not named not at all');
+  expect(Math.abs(mid.t[0][2] / 1000 - (one.t[0][2] + two.t[0][2]) / 2000) < 0.01 && T.at(5000) === null, 'half way between two messages it should be half way, and gone when nothing more comes');
+  expect(![null, {}, { m: 1, b: [1] }, { m: 1, t: [[1, 2]] }, { m: 1, t: 'x' }, { m: 1, l: [[1, 2, null, 4, 5, 6, 7, 8]] }, { m: 'x' }].some(W.sane) && far.piece('a', { k: 'bad', i: 0, n: 1, d: '@@' }) === undefined && !far.shapes.has('bad'), 'a message that is not one was taken');
 }
 { // Games with the friends on the ride (friendgames.js, Finn 2026-12-21: "play the games with friends"): the referee played through
   // each game, and a kendama go watched from another device lands just what the player's did.
@@ -4940,7 +4957,7 @@ if (OPEN.includes(MAP_ID)) {
   s.chapter = 3; I.openIsles(s, 'fourwinds', true, []);
   expect(I.openIsles(s, 'fourwinds', true, ['tunnel']).join() === 'volcano,fattire' && I.openIsles(s, 'fourwinds', true, ['tunnel']).length === 0 && I.isOpen(s, 'volcano', true), 'the Shiosai Line opens its islands once, and for good');
   s.chapter = 4;
-  expect(I.openIsles(s, 'fourwinds', true, ['tunnel']).length === 2 && OPEN.filter(id => !I.isOpen(s, id, true)).join() === 'ridgegap,driftless,fellsisland,homespoke,harvard', 'chapter four opens its last two');
+  expect(I.openIsles(s, 'fourwinds', true, ['tunnel']).length === 2 && OPEN.filter(id => !I.isOpen(s, id, true)).join() === 'ridgegap,driftless,fellsisland,homespoke,harvard,dropout', 'chapter four opens its last two');
   for (const n of [1, 2, 2.5, 3, 4]) { const lines = I.shutLines({ chapter: n }, OPEN.filter(id => !I.isOpen({ chapter: n }, id, true))); expect(lines.length && lines.every(q => q.label && q.note && !/undefined/.test(q.label + q.note)), `what is shut in chapter ${n}`); }
   // One way out per side (Finn, 2026-12-21): the way home lands you where you left Four Winds from, the far station by default.
   const home = (from, back) => I.readTicket(I.ticket(from, 'fourwinds', null, back));
@@ -6625,6 +6642,44 @@ function inFloor(g, x, z) { const dx = x - g.x, dz = z - g.z; return g.r ? Math.
   }
   expect(laid.length >= 5 * SNUG, `only ${laid.length} rails, logs and ledges`);
   console.log(`\nTo grind: ${['rail', 'log', 'ledge', 'handrail', 'wall'].map(k => `${count(k)} ${k}`).join(', ')}, laid in ${ms.toFixed(0)} ms; hopped onto at 6 m/s, ${(runs.reduce((a, r) => a + r, 0) / (runs.length || 1) * 100).toFixed(0)}% of each slid; from the side: ${Object.entries(rode).map(([k, [a, n]]) => `${k} ${a} of ${n}`).join(', ') || 'none there'}. On the flat a rail takes ${(DRAG.rail * 9.8).toFixed(2)} m/s²: ${straight.most.toFixed(0)} m from 6 m/s.`);
+}
+
+// Skateparks, a ditch, paved downhills and ski runs (Dropout; parks.js, tools/build_dropout.mjs): you ride onto a park from the grass anywhere without a kerb,
+// through and out of everything in it, the roads are as steep as they were meant to be and no steeper, and the ski runs are open from top to bottom.
+if (world.PARKS) {
+  const { stepBike, createBike } = await import('./src/physics.js'), { PARKS } = world;
+  let kerb = 0, where = '', rides = 0, stuck = [], fastest = 0;
+  for (const p of PARKS.parks) {
+    for (const [along, half, across] of [[p.w, p.d / 2, 0], [p.d, p.w / 2, 1]]) for (let t = -along / 2 + 3; t <= along / 2 - 3; t += 1) for (const e of [-1, 1]) {
+      const at = o => { const q = across ? [e * (half + o), t] : [t, e * (half + o)]; return height(...PARKS.world(p, ...q)); };
+      for (let o = -0.4; o < 0.3; o += 0.2) { const step = Math.abs(at(o + 0.2) - at(o)); if (step > kerb) { kerb = step; where = `${p.n} ${across ? 'side' : 'end'} ${t.toFixed(0)}`; } }
+    }
+    // Rolled in from each side at 7 m/s and pedalled across, straight: still going, or out again, ten seconds on.
+    for (const yaw of [0, 1, 2, 3]) for (const lane of [-0.25, 0, 0.25]) {
+      const R = (yaw % 2 ? p.w : p.d) / 2 + 4, a = p.yaw + yaw * Math.PI / 2, side = lane * (yaw % 2 ? p.d : p.w), x = p.x - Math.sin(a) * R + Math.cos(a) * side, z = p.z - Math.cos(a) * R - Math.sin(a) * side;
+      if (blocked(x, z)) continue;
+      const b = createBike(x, z, a, world); b.vx = Math.sin(a) * 7; b.vz = Math.cos(a) * 7;
+      let far = 0, still = 0, worst = 0;
+      for (let t = 0; t < 10; t += DT) { const ox = b.x, oz = b.z; stepBike(b, { pedal: 1, brake: 0, steer: 0 }, DT, world); far += Math.hypot(b.x - ox, b.z - oz); fastest = Math.max(fastest, Math.hypot(b.vx, b.vz)); }
+      rides++; if (far < 14 && !(isFinite(far) && blocked(b.x + Math.sin(a) * 1.2, b.z + Math.cos(a) * 1.2, 0.3))) stuck.push(`${p.n} ${yaw}/${lane} (${far.toFixed(0)} m)`);
+      expect(isFinite(b.x + b.y + b.z) && b.y > height(b.x, b.z) - 0.6, `${p.n}: a bike ridden across it falls through`);
+    }
+  }
+  const roads = PARKS.ways.filter(w => w.kind === 'road').map(w => { let top = 0, lie = 0; for (let i = 5; i < w.P.length; i++) top = Math.max(top, (w.P[i - 5][2] - w.P[i][2]) / (w.S[i] - w.S[i - 5])); for (const q of w.P) lie = Math.max(lie, Math.abs(height(q[0], q[1], false) - q[2])); return { n: w.n, top, lie, mean: (w.P[0][2] - w.P.at(-1)[2]) / w.S.at(-1), long: w.S.at(-1) }; });
+  const runs = world.PISTES.map(({ n, w, pts }) => {
+    const P = []; for (let i = 0; i < pts.length; i += 2) P.push([pts[i], pts[i + 1]]);
+    let steep = 0, long = 0, trees = [...world.TREES, ...world.ROCKS].filter(t => P.some(q => Math.hypot(q[0] - t[0], q[1] - t[1]) < w - 2)).length, road = 0, up = 0;
+    for (let i = 1; i < P.length; i++) { const L = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); long += L; if (surfaceAt(...P[i]) === 'road') road++; }
+    for (let i = 5; i < P.length; i++) { let L = 0; for (let k = i - 4; k <= i; k++) L += Math.hypot(P[k][0] - P[k - 1][0], P[k][1] - P[k - 1][1]); const g = (world.landUnder(...P[i - 5]) - world.landUnder(...P[i])) / L; steep = Math.max(steep, g); up = Math.max(up, -g); }
+    return { n, long, drop: height(...P[0]) - height(...P.at(-1)), steep, trees, road, up };
+  });
+  console.log(`\nSkateparks: ${PARKS.parks.length}, ${PARKS.grinds.length} edges and rails to grind; the worst step at an edge ${(kerb * 100).toFixed(0)} cm in 20 (${where}); ${rides} rides across, ${fastest.toFixed(0)} m/s at most, stopped: ${stuck.join(', ') || 'none'}`);
+  for (const r of roads) console.log(`  ${r.n}: ${r.long.toFixed(0)} m at ${(r.mean * 100).toFixed(0)}%, ${(r.top * 100).toFixed(0)}% at the steepest; the ground is within ${(r.lie * 100).toFixed(0)} cm of the road as drawn`);
+  for (const r of runs) console.log(`  ski run ${r.n}: ${r.long.toFixed(0)} m, down ${r.drop.toFixed(0)} m, ${(r.steep * 100).toFixed(0)}% at the steepest, climbs ${(r.up * 100).toFixed(0)}% at most, ${r.trees} trees or rocks in it, ${r.road} points on a road`);
+  expect(kerb < 0.16, `a skatepark has a step ${(kerb * 100).toFixed(0)} cm high at its edge: ${where}`);
+  expect(stuck.length <= rides * 0.1, `bikes stop in the skateparks: ${stuck.join(', ')}`);
+  expect(roads.every(r => r.top < 0.2 && r.lie < 0.3), 'a paved downhill is too steep, or the ground is not where its road is drawn');
+  expect(runs.length >= 4 && runs.every(r => r.steep < 0.52 && !r.trees && !r.road && r.up < 0.1), 'a ski run is too steep, climbs, or has trees or a road in it');
 }
 
 // Skiing (ski.js, pistes.js, railslide.js; Finn, 2026-12-26: "it becomes winter and the trails look perfect ... rails should work for everything"): cutting the runs
@@ -8579,21 +8634,24 @@ if (!process.env.MAP) { // The saves of Second Best Day Ever, and its scenes wat
   if (!process.env.MAP || far) console.log(`\nIndependent Study: ${STUDY.length} chapters, ${Object.values(STUDY_STEPS).flat().length} steps${far ? `, ${(far / 1000).toFixed(1)} km of ways` : ''}`);
 }
 { // Standing Water (docs/water-story.md): its table holds what its chapters have; on Homespoke its ways can be ridden and its holes lie where they are met.
-  const { WATER, WATER_STEPS } = await import('./src/water/story.js'), { WATER_PLACES } = await import('./src/water/places.js'), { readFileSync } = await import('fs'), W = await import('./src/world.js'), bad = [], here = WATER_PLACES[MAP_ID]; let far = 0, ways = 0;
+  const { WATER, WATER_STEPS } = await import('./src/water/story.js'), { WATER_PLACES } = await import('./src/water/places.js'), { readFileSync } = await import('fs'), W = await import('./src/world.js'), bad = [], here = WATER_PLACES[MAP_ID], sawn = []; let far = 0, ways = 0;
   if (!process.env.MAP) for (const p of WATER) {
     const has = [...readFileSync(`src/water/${p.id}.js`, 'utf8').matchAll(/\{ id: '(\w+)', run\b/g)].map(m => m[1]), said = (WATER_STEPS[p.id] ?? []).map(q => q[0]);
     if (!has.length || has.join() !== said.join()) bad.push(`${p.id}: steps ${has.join()} against ${said.join()} in story.js`);
   }
   if (here) {
-    for (const [name, p] of Object.entries(here)) if (p.route) { ways++; p.route.forEach(([x, z], i) => { if (W.surfaceAt(x, z) === 'water') bad.push(`${name} goes into the water at ${x}, ${z}`); if (!i) return; const [u, v] = p.route[i - 1], d = Math.hypot(x - u, z - v); far += d; if (d > 60) bad.push(`${name} jumps ${d.toFixed(0)} m`); if (Math.abs(W.height(x, z) - W.height(u, v)) > 0.3 * d + 0.3) bad.push(`${name} is a wall at ${x}, ${z}`); for (let k = 0; k < d; k += 0.4) if (W.bikeBlocked(u + (x - u) * k / d, v + (z - v) * k / d, 0)) { bad.push(`${name} goes through something near ${x}, ${z}`); break; } }); }
+    for (const [name, p] of Object.entries(here)) if (p.route) { ways++; W.setFrozen(name === 'ice'); for (const d of name === 'dusk' ? W.DEADFALL : []) if (!d.cleared && p.route.some(q => Math.hypot(q[0] - d.x, q[1] - d.z) < 5)) { d.cleared = true; sawn.push(d); } p.route.forEach(([x, z], i) => { if (W.surfaceAt(x, z) === 'water') bad.push(`${name} goes into the water at ${x}, ${z}`); if (!i) return; const [u, v] = p.route[i - 1], d = Math.hypot(x - u, z - v); far += d; if (d > 60) bad.push(`${name} jumps ${d.toFixed(0)} m`); if (Math.abs(W.height(x, z) - W.height(u, v)) > 0.3 * d + 0.3) bad.push(`${name} is a wall at ${x}, ${z}`); for (let k = 0; k < d; k += 0.4) if (W.bikeBlocked(u + (x - u) * k / d, v + (z - v) * k / d, 0)) { bad.push(`${name} goes through something near ${x}, ${z}`); break; } }); }
+    W.setFrozen(false); for (const d of sawn) d.cleared = false;   // `ice` crosses the lake in January, and `dusk` has its fallen tree sawn out (soup.js)
     // Every hole on the way down lies across it: a rider on the line goes through its middle. Going through turns the year over, so an odd number of them with Walt's.
-    const line = here.down.route, off = h => { let m = 1e9; for (let i = 1; i < line.length; i++) { const [a, c] = line[i - 1], [e, g] = line[i], l = (e - a) ** 2 + (g - c) ** 2, k = Math.max(0, Math.min(1, ((h.x - a) * (e - a) + (h.z - c) * (g - c)) / l)); m = Math.min(m, Math.hypot(a + (e - a) * k - h.x, c + (g - c) * k - h.z)); } return m; };
+    const line = here.down.route, near = (r, h) => { let m = 1e9; for (let i = 1; i < r.length; i++) { const [a, c] = r[i - 1], [e, g] = r[i], l = (e - a) ** 2 + (g - c) ** 2, k = Math.max(0, Math.min(1, ((h.x - a) * (e - a) + (h.z - c) * (g - c)) / l)); m = Math.min(m, Math.hypot(a + (e - a) * k - h.x, c + (g - c) * k - h.z)); } return m; }, off = h => near(line, h);
     for (const h of [...here.holes, here.two, here.spare]) if (off(h) > 1) bad.push(`the hole at ${h.x}, ${h.z} is ${off(h).toFixed(1)} m off the way down`);
+    // The later chapters' holes, each on the way that goes through it.
+    for (const [way, h] of [['sunrise', 'four'], ['aboard', 'pond'], ['shoreway', 'five'], ['ice', 'under'], ['twiceOut', 'two'], ['twiceBack', 'two'], ['last', 'eight'], ['last', 'one']]) { const d = near(here[way].route, here[h]); if (d > 1.6) bad.push(`${h} is ${d.toFixed(1)} m off ${way}`); }
     if (here.holes.length % 2) bad.push('the way down ends on the wrong side');
     const p = here.one, was = W.puddleAt(p.x, p.z), take = W.lendPuddle(p), full = W.puddleAt(p.x, p.z); take(); if (!(full > 0.8) || W.puddleAt(p.x, p.z) !== was) bad.push('a lent puddle does not come and go');
   }
   if (bad.length) fail.push(`Standing Water: ${bad.slice(0, 6).join('; ')}`);
-  if (!process.env.MAP || here) console.log(`\nStanding Water: ${WATER.length} chapter, ${Object.values(WATER_STEPS).flat().length} steps${here ? `; ${ways} ways, ${(far / 1000).toFixed(1)} km` : ''}`);
+  if (!process.env.MAP || here) console.log(`\nStanding Water: ${WATER.length} chapters, ${Object.values(WATER_STEPS).flat().length} steps${here ? `; ${ways} ways, ${(far / 1000).toFixed(1)} km` : ''}`);
 }
 console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, +(process.env.FAILS || 12)).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);
 // Run on its own, the check covers every map there is to ride: Four Winds here, then each other in a fresh process (the second story's own island too).

@@ -2,6 +2,7 @@
 // helipad in town with its helicopter, and the flight itself, with the bike slung under the keel. main.js runs a frame of
 // it instead of riding while you are in the air, and gives it the bike, so the bike is where you are (the ground, the sky
 // and the map follow it). Frame rate: a ramp is one baked mesh and a wing, shown within 500 m; the flight is one group.
+import { shown, shownBody } from './showing.js';
 import { hit as skill } from './skills.js';
 import * as THREE from '../vendor/three.module.js';
 import { heliPad } from './floors.js';
@@ -154,7 +155,7 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     const s = Math.sin(l.out), c = Math.cos(l.out), ground = d => world.height(l.x + s * (d - FROM), l.z + c * (d - FROM));
     const w = who?.() ?? look();
     wing = gliderMesh(SAILS[l.i % SAILS.length]); pilot = createPilot(w, look()); lines = [lineMesh(), lineMesh()];
-    scene.add(wing, pilot.group, ...lines);
+    scene.add(shown(wing), pilot.group, ...lines.map(l => shown(l))); shown(pilot.sip.held.mesh);
     sites[l.i].wing.visible = false;                                    // the one that stood there is the one you have
     run = { l, s, c, ground, plan: planRun(ground, pilot.k), t: 0, n: 0 };
     setRider(false); seatBike();
@@ -194,7 +195,7 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     fold.from = { at: m.position.clone().sub(Q.set(x, y + STANDS, z)), q: m.quaternion.clone() };
     if (fold.from.at.length() > 6) fold.from = null;                      // left behind somewhere: it is just there on its lines
     wing = gliderMesh(SAILS[6]); pilot = createPilot(who?.() ?? look(), look()); lines = [lineMesh(), lineMesh()];
-    scene.add(wing, pilot.group, ...lines);
+    scene.add(shown(wing), pilot.group, ...lines.map(l => shown(l))); shown(pilot.sip.held.mesh);
     setRider(false); seatBike();
     f = createFall({ x, y: y + STANDS - 1.2, z, heading, vx: vx + s * 2.6, vy: vy + 1.9, vz: vz + c * 2.6 }, wind);
     f.name = name;
@@ -493,7 +494,7 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     if (homing) homing.exit = null;                                     // turned round on its way home
     else { homing = call.setOff(parked ?? padSpot, spot); if (homing.onGround) spin = parked ? spin : 0.1; else spin = 1; parked = null; }
     homing.to = 'you';
-    if (!hm) { hm = heliMesh(); scene.add(hm.body); }
+    if (!hm) { hm = heliMesh(); scene.add(shown(hm.body)); shown(hm.rotor); shown(hm.tail); }
     if (fresh) kitty.called(hm.body);
     if (hm.pilot) hm.pilot.visible = false;
     if (padBody) padBody.visible = false;
@@ -515,10 +516,11 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
   // parked there (a 🚁 on the maps) to fly again, and is flown back to the pad once you are 700 m from it. ----
   let hf = null, hm = null, parked = null, homing = null, spin = 0, spinAng = 0;
   const heliSeat = new THREE.Matrix4(), kitty = createHeliCat({ sound });
+  shownBody(() => pilot?.me);
   function heliStart() {
     const from = parked ?? padSpot;
     if (!from || homing) return;
-    if (!hm) { hm = heliMesh(); scene.add(hm.body); }
+    if (!hm) { hm = heliMesh(); scene.add(shown(hm.body)); shown(hm.rotor); shown(hm.tail); }
     hm.pilot?.removeFromParent(); hm.pilot = heliPilot(look()); hm.body.add(hm.pilot);
     hm.body.visible = true;
     if (padBody) padBody.visible = !!parked;                           // taken off the pad

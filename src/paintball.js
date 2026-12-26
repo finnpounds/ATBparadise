@@ -84,11 +84,11 @@ export const COURSES = {
 
 // ---- Where it is ----
 const NAMES = { fells: 'Sheepfold Splat', paradise: 'Paradise Paintball', ridgegap: 'Mill Yard Paintball', bridges: 'Back Forty Paintball', fourwinds: 'Four Winds Paintball',
-  driftless: 'Uff Da Paintball', fellsisland: 'Harbour Splat', highland: 'Heather & Splatter', redwood: 'Tanbark Paintball', volcano: 'Lava Splat', strade: 'Splat Bianche', fattire: 'Low Tide Splat', wheelhouse: 'Wrenchberg Splat', homespoke: 'Quiet Road Paintball', harvard: 'Color Theory Paintball' };
+  driftless: 'Uff Da Paintball', fellsisland: 'Harbour Splat', highland: 'Heather & Splatter', redwood: 'Tanbark Paintball', volcano: 'Lava Splat', strade: 'Splat Bianche', fattire: 'Low Tide Splat', wheelhouse: 'Wrenchberg Splat', homespoke: 'Quiet Road Paintball', harvard: 'Color Theory Paintball', dropout: 'Wet Paint Paintball' };
 // Where the search below put it on each map (`node tools/paintspots.mjs` prints these): [x, z, turn].
 export const SPOTS = {
   fells: [-716, 873, 1.0472], paradise: [-42, 349, 1.5708], ridgegap: [382, -464, 1.5708], bridges: [-740, -50, 1.5708], fourwinds: [-307, 1383, 1.0472], driftless: [-840, -223, 1.0472],
-  fellsisland: [45, -669, 1.5708], highland: [-202, -622, 0], redwood: [319, 370, 0], volcano: [-680, -15, 2.0944], strade: [437, -97, 2.0944], fattire: [-620, -443, 2.618], harvard: [-124, -767, 2.618], homespoke: [346, 375, 1.5708], wheelhouse: [761, 67, 0.5236],
+  fellsisland: [45, -669, 1.5708], highland: [-202, -622, 0], redwood: [319, 370, 0], volcano: [-680, -15, 2.0944], strade: [437, -97, 2.0944], fattire: [-620, -443, 2.618], harvard: [-124, -767, 2.618], homespoke: [346, 375, 1.5708], wheelhouse: [761, 67, 0.5236], dropout: [-466, 90, 2.0944],
 };
 // And the bigger ones, laid last of all, each at the first of its spots that fits. A map with no level room for one goes without.
 export const BIG_SPOTS = {
@@ -104,6 +104,7 @@ export const BIG_SPOTS = {
   volcano: { town: [-542, 499, 1.0472], fort: [-754, -79, 0] },
   strade: { town: [131, 101, 2.618], fort: [227, -87, 2.618] },
   fattire: { town: [-587, -488, 1.0472], fort: [-278, 446, 2.0944] },
+  dropout: { town: [-505, 32, 2.0944], fort: [-445, -48, 2.618] },
   harvard: { town: [225, -788, 1.0472], fort: [43, -781, 2.0944] }, homespoke: { town: [593, 216, 2.0944], fort: [659, 189, 0] },
   wheelhouse: { town: [712, 18, 2.0944], fort: [640, -3, 1.0472] },
 };
