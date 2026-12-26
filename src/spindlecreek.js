@@ -53,7 +53,7 @@ const ORDERS = !HERE ? [] : [
 
 // ---- Who moves, and who the chapter brings ----
 const CAST = !HERE ? [] : [
-  { id: 'signe', name: 'Signe', look: [0x5a7a9a, 0x3a3f46, 0xf0c8a4, 0xe6e4de, 0xc8372d], home: near('alma', () => seen('Bessie'), 6, 24, apart(() => who(SOLVEIG), 6)), about: 'I do the board, and I do the coffee. You’ll have some. No? You’ll have a little.',
+  { id: 'signe', name: 'Signe', look: [0x5a7a9a, 0x3a3f50, 0xf0c8a4, 0xe6e4de, 0xc8372d], home: near('alma', () => seen('Bessie'), 6, 24, apart(() => who(SOLVEIG), 6)), about: 'I do the board, and I do the coffee. You’ll have some. No? You’ll have a little.',
     line: s => has(s, 'moo') ? pick(['That’s three. Or it’s two, and she’s pleased about something.', 'You could stay for a bite. It’s only a little lunch. It’s eleven dishes.', 'Well, it could be worse. That’s what we say here when it’s lovely.'], s.work?.done.length ?? 0) : pick(['It’s about ten to. I couldn’t say what.', 'I’d ask you to lunch, but I don’t know if you’ve missed it.'], s.work?.done.length ?? 0) },
 ];
 export const HATS = near('hats', () => seen('Bluff Top Cairn'), 2, 14);
