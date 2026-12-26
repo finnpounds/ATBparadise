@@ -5,7 +5,7 @@
 import { MAP_ID, MAPS } from './maps.js';
 import { J, handOver, hasTrade } from './workorder.js';
 import * as world from './world.js';
-import { near, beside, who, stand, close, visit, day, evening, early, wet, lender, back, has, told, find, pick } from './longway.js';
+import { near, pin, beside, who, stand, close, visit, day, evening, early, wet, lender, back, has, told, find, pick } from './longway.js';
 import { SHARE, door } from './keys.js';
 
 const HERE = MAP_ID === 'ridgegap', CLEAR = MAPS.ridgegap.name;
@@ -17,7 +17,7 @@ const off = (f, r) => (x, z) => { const q = f(); return Math.hypot(q.x - x, q.z 
 // Where things stand (clearancevilleMesh.js draws them there): the loom against the mill's front, the bow in the sap line above the shack, the robot and the rocket the island has always had, the
 // dam on the corner of the ponds the path goes by, the little room behind the bottom of the Hogback Double.
 export const LOOM = { x: 26, z: -75.2 }, ROBOT = { x: 336.2, z: 331.9, turn: 0.78 }, ROCKET = { x: 16.4, z: 207.2 }, DAM = { x: -382, z: 431.4, yaw: 0.6 }, ENGINE = { x: -249, z: -236 };
-export const MILL = place('mill', 26, -78.4, 0, 5), BOW = place('bow', -54, 152, 0, 8), SHACK = near('sugar', () => shop('Sugar Shack'), 4.5, 16), PAN = place('pan', -44, 121, 0, 9);
+export const MILL = place('mill', 26, -78.4, 0, 5), BOW = place('bow', -54, 152, 0, 8), SHACK = near('sugar', () => shop('Sugar Shack'), 4.5, 16), PAN = pin(place('pan', -44, 121, 0, 9), () => { const q = place('pan', -44, 121, 0, 9)(); return [q.x + 0.4, q.z - 1.9, 0.2]; });
 const BOT = near('bot', () => ROBOT, 1.6, 8), NOSE = near('nose', () => ROCKET, 1.8, 10), BANK = place('bank', -380, 437, 0, 8), LEAN = near('leanto', () => shop('Beaver Lodge Lean-to'), 4.5, 16), DOOR = place('enginedoor', -249, -232.6, 0, 5);
 
 const ORDERS = !HERE ? [] : [

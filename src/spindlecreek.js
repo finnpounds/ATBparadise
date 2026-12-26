@@ -5,7 +5,7 @@
 // Merritt fishes, Delmar's curds squeak. The two mounds are real people's and old, and nothing here is about them.
 import { MAP_ID, MAPS } from './maps.js';
 import { J } from './workorder.js';
-import { near, sight, seen, beside, who, stand, close, visit, day, evening, early, wet, lender, back, has, find, pick } from './longway.js';
+import { near, pin, sight, seen, beside, who, stand, close, visit, day, evening, early, wet, lender, back, has, find, pick } from './longway.js';
 import { SHARE, door } from './keys.js';
 import { poured } from './rides.js';
 
@@ -15,7 +15,7 @@ const kit = lender('Signe', 'signe');
 
 const apart = (f, r) => (x, z) => Math.hypot(x - f().x, z - f().z) > r;
 const COW = near('undercow', () => seen('Bessie'), 4, 16, apart(() => who(SOLVEIG), 3)), WINDMILL = sight('Hegg Windmill', 3, 14), BISHOP = sight('The Corn Bishop', 2, 12), CAIRN = sight('Bluff Top Cairn', 2, 14), TUNNEL = sight('Tunnel No. 3', 0, 20);
-export const VAT = near('vat', () => who(DELMAR), 4, 20);
+export const VAT = pin(near('vat', () => who(DELMAR), 4, 20), () => { const v = near('vat', () => who(DELMAR), 4, 20)(), d = who(DELMAR), l = Math.hypot(d.x - v.x, d.z - v.z) || 1; return [v.x - (d.x - v.x) / l * 1.7, v.z - (d.z - v.z) / l * 1.7, 0.2]; });   // the pin over the vat itself (spindlecreekMesh.js)
 export const CELLAR = near('rootcellar', () => who(SOLVEIG).leads.at(-1).spot, 1, 14);      // the fire by the Root Cellar, where the nisse lives now
 
 const ORDERS = !HERE ? [] : [
@@ -58,6 +58,7 @@ const CAST = !HERE ? [] : [
   { id: 'signe', name: 'Signe', look: [0x5a7a9a, 0x3a3f50, 0xf0c8a4, 0xe6e4de, 0xc8372d], home: near('alma', () => seen('Bessie'), 6, 24, apart(() => who(SOLVEIG), 6)), about: 'I do the board, and I do the coffee. You’ll have some. No? You’ll have a little.',
     line: s => has(s, 'moo') ? pick(['That’s three. Or it’s two, and she’s pleased about something.', 'You could stay for a bite. It’s only a little lunch. It’s eleven dishes.', 'Well, it could be worse. That’s what we say here when it’s lovely.'], s.work?.done.length ?? 0) : pick(['It’s about ten to. I couldn’t say what.', 'I’d ask you to lunch, but I don’t know if you’ve missed it.'], s.work?.done.length ?? 0) },
 ];
+export const PIES = near('pietable', () => seen('Bessie'), 5, 20, apart(() => CAST[0].home(), 4));
 export const HATS = near('hats', () => seen('Bluff Top Cairn'), 2, 14);
 const BENCH = near('gusmoo', () => seen('Bessie'), 6, 28, (x, z) => apart(() => who(SOLVEIG), 5)(x, z) && apart(() => CAST[0].home(), 4)(x, z)), RINDS = near('rosacurds', () => who(DELMAR), 5, 26, (x, z) => apart(VAT, 5)(x, z));
 const MOVES = !HERE ? [] : [
@@ -122,7 +123,7 @@ export const SPINDLE_CREEK = {
     then: door('Under the cow', `UNDER THE COW, it says, and there is one, and it's a door the size of a bread bin, in the block she stands on. You have to lie down. It's dry in there, and it smells of hay. There's a very small lantern on a nail. There's a very small pair of boots, side by side. And there's a milking stool, with three legs, worn to a shine, and that one's your size. Solveig has a look over your shoulder. She doesn't say anything about the boots. “That was the first Bessie's,” she says. “The real one's.” She gives it a wipe with her apron. It goes on the next boat, to your yard.`) }],
   last: { who: 'A letter from Hal', chapter: CREEK, goal: 'About a stool', say: `“Dear Chief. The stool's come. It has three legs, and it doesn't wobble, and the table has four, and it does. I've been thinking about that all week. There was a pat of butter on the seat, in a leaf. I've had it on my toast. I hope that was right. Hal.”` },
   stops: !HERE ? [] : [
-    { order: 'moo', n: 'The pie table at Norskedal', gives: 'pie', where: near('pietable', () => seen('Bessie'), 5, 20, apart(() => CAST[0].home(), 4)) },
+    { order: 'moo', n: 'The pie table at Norskedal', gives: 'pie', where: PIES },
     { order: 'curds', n: 'The curd bucket at Coon Prairie', gives: 'cheese', where: near('curdbucket', () => VAT(), 2.4, 14) },
   ],
 };

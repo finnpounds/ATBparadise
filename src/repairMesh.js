@@ -110,6 +110,9 @@ const KITS = {
     rod(g, 0.03, 0.3, IRON, 0.62, 0.72, 0, 0, Math.PI / 2); box(g, 0.05, 0.4, 0.05, IRON, 0.76, 0.86, 0, 0, 0, 0.3);
     if (open) { for (const [x, z, r] of [[0, 0.1, 0.42], [-0.3, 0.3, 0.26], [0.35, 0.24, 0.22]]) { const m = rod(g, r, 0.3, 0xe0cda0, x, 0.1, z, 0, 0, 9); m?.scale?.set(1, 0.7, 1); } toolbox(g, 0.95, 0.35, 0.5); }
   },
+  coil: (g, open) => {               // a long wet rope, laid down in rings; gone once it is on your shoulder
+    if (!open) return; for (let i = 0; i < 5; i++) rod(g, 0.46 - i * 0.012, 0.045, i % 2 ? 0xbf9a5e : 0xd3b176, (i % 2) * 0.02, 0.03 + i * 0.045, 0, 0, 0, 18); rod(g, 0.24, 0.012, 0x4a3b28, 0, 0.236, 0, 0, 0, 18); rod(g, 0.022, 1.1, 0xd3b176, 0.75, 0.03, 0.42, Math.PI / 2, 1.0);
+  },
   lamps: (g, open) => {              // a crate of tunnel lamps; mended, it is only the crate
     box(g, 0.9, 0.05, 0.5, WOOD, 0, 0.05, 0); for (const z of [-0.24, 0.24]) for (const y of [0.16, 0.34]) box(g, 0.9, 0.13, 0.03, WOOD, 0, y, z); for (const x of [-0.44, 0.44]) for (const y of [0.16, 0.34]) box(g, 0.03, 0.13, 0.5, WOOD, x, y, 0);
     if (open) for (const x of [-0.28, 0, 0.28]) { rod(g, 0.09, 0.06, IRON, x, 0.38, 0); rod(g, 0.07, 0.18, 0xffdf8a, x, 0.5, 0); rod(g, 0.09, 0.05, IRON, x, 0.61, 0); }

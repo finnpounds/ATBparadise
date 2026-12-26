@@ -5,7 +5,7 @@
 import * as world from './world.js';
 import { MAP_ID, MAPS } from './maps.js';
 import { J, handOver, hasTrade } from './workorder.js';
-import { near, spot, seen, sight, beside, who, stand, close, visit, day, evening, early, wet, lender, back, has, told, find, pick } from './longway.js';
+import { near, pin, spot, seen, sight, beside, who, stand, close, visit, day, evening, early, wet, lender, back, has, told, find, pick } from './longway.js';
 import { SHARE, door } from './keys.js';
 
 const HERE = MAP_ID === 'fattire', PINCH = MAPS.fattire.name;
@@ -13,8 +13,8 @@ const MARISOL = 'flotsam', THORVALD = 'icecap', ZURI = 'dunes', HOLLIS = 'meltwa
 const kit = lender('Terry', 'terry');
 
 const lift = () => world.LIFTS.find(l => l.name === 'Glacier Chair') ?? { from: [0, 0], to: [0, 0] };
-export const POST = spot(-38, 462, 0, 6), LIP = spot(60, -232, 0, 10), HUT = near('hut', () => ({ x: -284, z: -40 }), 0, 14);   // pinchflatsMesh.js stands the post, the ice and the hut by these
-const BOTTOM = near('bottom', () => ({ x: lift().from[0], z: lift().from[1] }), 4, 18), TOP = near('top', () => ({ x: lift().to[0], z: lift().to[1] }), 4, 18);
+export const POST = spot(-38, 462, 0, 6), LIP = pin(spot(60, -232, 0, 10), () => { const l = spot(60, -232, 0, 10)(); return [l.x - Math.sin(0.5) * 2.3, l.z - Math.cos(0.5) * 2.3, 0.6]; }), HUT = near('hut', () => ({ x: -284, z: -40 }), 0, 14);   // pinchflatsMesh.js stands the post, the ice and the hut by these
+const BOTTOM = near('bottom', () => ({ x: lift().from[0], z: lift().from[1] }), 4, 18), TOP = pin(near('top', () => ({ x: lift().to[0], z: lift().to[1] }), 4, 18), () => [...lift().to.slice(0, 2), 2.6]);
 const SHIP = sight('The Wreck of the Tubby Ann', 5, 22), BENCH = sight('Snowline Bench', 2, 12), SNOWMAN = sight('The Snowman of Windward Key', 2, 12), ARCH = sight('Moraine Arch', 0, 10), HONEY = sight('Mango Blossom Honey', 2, 12);
 const TABLE = sight('Meltwater Table', 3, 14), ANCHOR = near('terry', () => seen('The Flotsam Anchor'), 5, 18, HERE ? (x, z) => Math.hypot(who(MARISOL).x - x, who(MARISOL).z - z) > 3 : null);
 
