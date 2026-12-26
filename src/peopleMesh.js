@@ -1,7 +1,7 @@
 // Looks only: everyone who stands about (riders off their bikes, the locals, people who want a bike, anglers, shopkeepers, friends
 // off theirs), drawn and moved. Finn, 2026-12-22: "interacting with other people in the world is getting pretty good ... making that
 // just like really good with like solid animations". They are dressed as the riders are (riderMesh.js dressRider) and drawn as one
-// skinned mesh each: one draw call, 21 bones, every piece stiff on its bone, the bones set by hand (solve) and not by three's own
+// skinned mesh each: one draw call, 35 bones, every piece stiff on its bone, the bones set by hand (solve) and not by three's own
 // walk over a skeleton. One material and one small picture of all the cloth prints serve everybody.
 //
 //   const me = person(who)        who: { kit, look } (apparel.js), or five colours [shirt, legs, skin, hair, cap] (dressed from a few plain clothes)
@@ -16,6 +16,7 @@ import { dressRider } from './riderMesh.js';
 import { makeHeld } from './handheld.js';
 import { riderScale } from './apparel.js';
 import { gait } from './footwork.js';
+import { hipLevels, LEVELS, HIP_X } from './figure.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0);
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -23,7 +24,8 @@ const ease = (dt, rate) => 1 - Math.exp(-dt * rate), smooth = t => t * t * (3 - 
 // The figure's measures at 178 cm, as you are on foot (activities.js poseMe).
 const HIP = 0.94, SHOULDER = HIP + 0.48, UPPER = 0.31, FORE = 0.34, THIGH = 0.44, SHIN = 0.47, NECK = SHOULDER + 0.03;
 // The bones. Limbs come in pairs, the right (-x) first.
-const HIPS = 0, CHEST = 1, HEAD = 2, LIMB = 3, PER = 9, THIGH_B = 0, SHIN_B = 1, FOOT_B = 2, UPPER_B = 3, FORE_B = 4, HAND_B = 5, NEAR_B = 6, FAR_B = 7, THUMB_B = 8, BONES = LIMB + 2 * PER;
+const HIPS = 0, CHEST = 1, HEAD = 2, LIMB = 3, PER = 9, THIGH_B = 0, SHIN_B = 1, FOOT_B = 2, UPPER_B = 3, FORE_B = 4, HAND_B = 5, NEAR_B = 6, FAR_B = 7, THUMB_B = 8, LEVEL_B = LIMB + 2 * PER - 1;
+export const BONES = LIMB + 2 * PER + 2 * (LEVELS - 1);   // the last ones: how far each part of the shorts goes round with the thigh (figure.js trouser); level 0 is the hips
 
 // ---- One material, one picture: white in the first cell, then each print as it is first worn ----
 const CELL = 64, COLS = 128, ROWS = 8;
@@ -92,7 +94,10 @@ export function person(who, { extra = null, rest = null } = {}) {
   const along = (mesh, bone, len, t0, t1) => { if (mesh.userData.ball) return take(mesh, bone, new THREE.Matrix4().makeTranslation(0, t0 * len, 0)); const s = mesh.scale; take(mesh, bone, new THREE.Matrix4().compose(V(0, (t0 + t1) / 2 * len, 0), new THREE.Quaternion(), V(s.x, Math.max(1e-4, (t1 - t0) * len), s.z))); };
   r.limbs.forEach((L, i) => {
     const b = LIMB + i * PER;
-    for (const m of L.thigh) along(m, b + THIGH_B, THIGH * k, ...m.userData.t);
+    for (const m of L.thigh) {
+      const B = m.userData.bend;
+      if (B) take(m, B.level.map(n => n ? LEVEL_B + i * (LEVELS - 1) + n : HIPS), new THREE.Matrix4().makeTranslation((i ? 1 : -1) * HIP_X * k, 0, 0)); else along(m, b + THIGH_B, THIGH * k, ...m.userData.t);
+    }
     for (const m of L.shin) along(m, b + SHIN_B, SHIN * k, ...m.userData.t);
     for (const m of L.arm) { const [a, z] = m.userData.t, up = z <= 0.5 + 1e-9; if (up || m.userData.ball) along(m, b + UPPER_B, UPPER * k, a * 2, z * 2); else along(m, b + FORE_B, FORE * k, a * 2 - 1, z * 2 - 1); }
     if (w.cast && !i) for (const [r0, r1, bone, y, len] of [[0.05, 0.043, FORE_B, 0.17, 0.3], [0.041, 0.043, HAND_B, 0, 0.075]]) { const m = new THREE.Mesh(new THREE.CylinderGeometry(r1 * k, r0 * k, len * k, 12).translate(0, y * k, 0), new THREE.MeshLambertMaterial({ color: 0xf1eee6 })); take(m, b + bone, bone === HAND_B ? new THREE.Matrix4().makeRotationX(Math.PI / 2) : new THREE.Matrix4()); }   // who.cast: the right arm in plaster
@@ -118,7 +123,7 @@ export function person(who, { extra = null, rest = null } = {}) {
       col[v * 3] = c.r; col[v * 3 + 1] = c.g; col[v * 3 + 2] = c.b;
       const a = cell && U ? 0.01 + 0.98 * clamp(U.getX(j), 0, 1) : 0.5, d = cell && U ? 0.02 + 0.96 * clamp(U.getY(j), 0, 1) : 0.5;
       uv[v * 2] = a; uv[v * 2 + 1] = 1 - (cell + 1 - d) / ROWS;
-      bone[v * 4] = b; weight[v * 4] = 255;
+      bone[v * 4] = b[j] ?? b; weight[v * 4] = 255;
     }
     const I = G.index, count = I ? I.count : n, turn = (m.determinant() < 0) !== mirror;
     for (let j = 0; j < count; j++) { const e = j % 3, s = turn && e ? j + (e === 1 ? 1 : -1) : j; index[i0 + j] = v0 + (I ? I.getX(s) : s); }
@@ -243,6 +248,17 @@ function bend(a, b, l1, l2, tx, ty, tz) {
   if (a3.lengthSq() < 1e-8) a3.set(0, 0, 1);
   return mid.copy(a).addScaledVector(dir, at).addScaledVector(a3.normalize(), out);
 }
+// The bones of the shorts, once the hips' and the thighs' are set.
+const LV = Array.from({ length: LEVELS }, () => new THREE.Matrix4()), HQ = new THREE.Quaternion(), HW = V(0, 0, 0), NIL = V(0, 0, 0);
+export function bendHips(mats, k) {
+  HQ.setFromRotationMatrix(mats[HIPS]);
+  for (let i = 0; i < 2; i++) {
+    const x = (i ? 1 : -1) * HIP_X * k, thigh = mats[LIMB + i * PER + THIGH_B];
+    hipLevels(LV, HQ, NIL, HW.setFromMatrixColumn(thigh, 1).normalize());
+    HW.setFromMatrixPosition(thigh);
+    for (let n = 1; n < LEVELS; n++) { const e = LV[n].elements; mats[LEVEL_B + i * (LEVELS - 1) + n].copy(LV[n]).setPosition(HW.x - e[0] * x, HW.y - e[1] * x, HW.z - e[2] * x); }
+  }
+}
 function solve(me, dt, want) {
   const S = me.userData.life, rig = me.userData.held, k = S.k, t = S.t, G = gait(S.speed), go = S.go, D = S.dance, sq = S.squat, sit = S.sit > 0.004 ? S.sit : 0, SIT = S.sits, still = (1 - go) * (1 - D) * (1 - sq) * (1 - sit);
   const gest = S.gest, g = gest?.name, gt = gest ? gest.t : 0, on = gest ? smooth(clamp(Math.min(gt / 0.3, (gest.lasts - gt) / 0.35), 0, 1)) : 0;
@@ -348,6 +364,7 @@ function solve(me, dt, want) {
     M4.compose(a4.set(0, 0, 0.038 * k), Q.setFromEuler(E.set(0.15 + 1.5 * c, 0, 0)), ONE); mats[b + FAR_B].multiplyMatrices(mats[b + NEAR_B], M4);
     M4.compose(a4.set(m * 0.032 * k, 0, -0.018 * k), Q.setFromEuler(E.set(0.25 + 0.5 * thumb, m * (0.55 - 0.85 * thumb), 0)), ONE); mats[b + THUMB_B].multiplyMatrices(mats[b + HAND_B], M4);
   }
+  bendHips(mats, k);
   const out = me.skeleton.boneMatrices;
   for (let i = 0; i < BONES; i++) mats[i].toArray(out, i * 16);
   me.skeleton.boneTexture.needsUpdate = true;

@@ -3,7 +3,7 @@
 // round the bar. flying.js flies it.
 import * as THREE from '../vendor/three.module.js';
 import { bakeFlat } from './partMesh.js';
-import { person } from './peopleMesh.js';
+import { person, bendHips, BONES } from './peopleMesh.js';
 import { joint } from './riderMesh.js';
 import { makeSipArm } from './handheld.js';
 import { BODY } from './pilotpose.js';
@@ -105,7 +105,7 @@ function harness(add) {
 export function createPilot(who, colours = [0x3c4246, 0, 0xe0b090]) {
   const g = new THREE.Group(), me = person(who, { extra: harness }), S = me.userData.life, k = S.k;
   me.frustumCulled = false; g.add(me);
-  const mats = Array.from({ length: LIMB + 2 * PER }, () => new THREE.Matrix4()), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), e = new THREE.Euler(), m4 = new THREE.Matrix4(), t1 = V(), t2 = V();
+  const mats = Array.from({ length: BONES }, () => new THREE.Matrix4()), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), e = new THREE.Euler(), m4 = new THREE.Matrix4(), t1 = V(), t2 = V();
   const sip = makeSipArm(g, { s: 1, k, sleeve: colours[0], skin: colours[2] }), strapMat = new THREE.MeshLambertMaterial({ color: 0x1a1a1a });
   const straps = [0, 1].map(() => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.022, 1, 0.022), strapMat); g.add(m); return m; });
   const bone = (i, from, to) => mats[i].compose(from, q.setFromUnitVectors(UP, t1.copy(to).sub(from).normalize()), ONE);
@@ -163,6 +163,7 @@ export function createPilot(who, colours = [0x3c4246, 0, 0xe0b090]) {
     const L = LIMB + PER;
     sip.step(item, dt, { shoulder: seen.shoulders[1], rest: seen.hands[1], pocket: V(0.11, 0.27 * k, 0.15).applyMatrix4(mats[CHEST]), mouth: seen.mouth, lift: item?.lift ?? 0, away: [0.3, 0.5, 1] });
     if (sip.up) for (let n = 3; n < PER; n++) mats[L + n].copy(NONE);
+    bendHips(mats, k);
     mats.forEach((m, i) => m.toArray(me.skeleton.boneMatrices, i * 16));
     me.skeleton.boneTexture.needsUpdate = true;
     // The harness's lines, up to where it hangs.

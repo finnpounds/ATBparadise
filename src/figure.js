@@ -4,8 +4,8 @@
 // Finn, 2026-12-25: "The shoulders look weird and joints come disconnected and the outfits look weird ... one small upgrade ... Don't go all
 // the way to realism. Preserve the kind of low poly aesthetic".
 //
-// How the joints stay closed: a limb's pieces are stiff, as they always were, but each joint (shoulder, elbow, hip, knee) has a ball as thick
-// as the limb is there, so the outline runs on through it at any angle, and the torso is wide enough to have the shoulder's ball sunk in its side.
+// How the joints stay closed: a limb's pieces are stiff, as they always were, but each joint (shoulder, elbow, knee) has a ball as thick
+// as the limb is there, and shorts bend at the hip, so the outline runs on through it at any angle, and the torso is wide enough to have the shoulder's ball sunk in its side.
 // Finn picked the plainest of three levels of detail (2026-12-26): the shape and the joints, no nose, ears or folds.
 import * as THREE from 'three';
 
@@ -38,7 +38,6 @@ function surface(rows, closed = true, flip = false) {
 // ---- The torso ----
 // Along the spine from the hips (0) to the neck, in metres at 178 cm: half its width, half its depth, how far forward its middle is.
 const TORSO = [[-0.03, 0.153, 0.119, 0], [0.05, 0.148, 0.114, 0], [0.15, 0.137, 0.103, 0.004], [0.26, 0.149, 0.111, 0.008], [0.35, 0.166, 0.117, 0.01], [0.41, 0.184, 0.111, 0.005], [0.455, 0.2, 0.094, -0.003], [0.488, 0.202, 0.076, -0.008], [0.507, 0.186, 0.066, -0.011], [0.53, 0.134, 0.064, -0.012], [0.549, 0.084, 0.061, -0.011], [0.566, 0.056, 0.054, -0.008]];
-const SEAT = [[-0.105, 0.03, 0.04, -0.012], [-0.088, 0.066, 0.072, -0.012], [-0.05, 0.106, 0.095, -0.011], [0, 0.142, 0.11, -0.006], [0.075, 0.143, 0.108, 0]];
 const FLAT = 2 / 2.35;   // how square a slice of the body is: 1 an oval
 const pow = (x, p) => Math.sign(x) * Math.abs(x) ** p;
 
@@ -72,11 +71,7 @@ export function torso(frame, k) {
   const strap = (through, wide, out = 0.006) => surface(through.map(([x, t, way]) => [x - wide / 2, x + wide / 2].map(q => list(way ? on(q, t, typeof out === 'function' ? out(t) : out, way) : frame(q * k, (ridge(q) + (typeof out === 'function' ? out(t) : out)) * k, -0.011 * k)))), false, through[0][2] !== 1);
   // Over the shoulder from [x, t0] in front to [x1, t1] behind: a strap's points for `strap`.
   const over = (x, t0, t1, x1 = x, wide = 0.05) => { const top = ridge(Math.abs(x) + wide / 2) - 0.004, P = []; for (let i = 0; i <= 5; i++) P.push([x, lerp(t0, top, i / 5), 1]); P.push([x, top, 0]); for (let i = 5; i >= 0; i--) P.push([lerp(x1, x, i / 5), lerp(t1, top, i / 5), -1]); return P; };
-  return { at, on, wrap, patch, strap, over, seat: (out = 0, t1 = 0.075) => {
-    const g = wrap(-0.095, t1, out, { hem: false, table: SEAT, rows: 5 }), N = g.attributes.normal, up = frame(0, 1, 0).sub(frame(0, 0, 0)).normalize(), q = new THREE.Vector3();
-    for (let i = 0; i < N.count; i++) { q.fromBufferAttribute(N, i); q.addScaledVector(up, -q.dot(up)).normalize(); N.setXYZ(i, q.x, q.y, q.z); }   // shaded as upright as the thighs beside it, or it looks like a nappy
-    return g;
-  } };
+  return { at, on, wrap, patch, strap, over };
 }
 
 // ---- Arms and legs ----
@@ -96,6 +91,59 @@ export function sleeve(r, t0, t1, k, { hem = false, cap = false } = {}) {
   if (cap) rings[2] = rings[1];                          // the cut ends are sharp edges
   if (hem) rings[rings.length - 3] = rings[rings.length - 4];
   return surface(rings);
+}
+// ---- The hips ----
+// Shorts and trousers bend at the hip as cloth does (Finn, 2026-12-26: "the hip region of the new characters looks a little weird": it was a bowl with two
+// stiff tubes stuck in it). Each leg is one skin from the waist to its hem and has half of the seat; the two halves meet down the middle, front, back and
+// under. Standing up straight it is drawn once; to bend, every corner turns about the hip joint by its own share of the thigh's turn, `level` of LEVELS: none
+// at the waist and down the middle, all of it below the seat. So the halves never part, and nothing is pinched, however far the leg goes.
+export const LEVELS = 8, FEMUR = 0.44, HIP_X = 0.09;
+// Down from the hips (metres at 178 cm): half the width there, how deep in front and behind, and how much of the turn the side has.
+const PELVIS = [[0.1, 0.139, 0.103, 0.104, 0], [0.05, 0.146, 0.107, 0.11, 0.06], [0.01, 0.154, 0.11, 0.115, 0.25], [-0.035, 0.161, 0.109, 0.116, 0.5], [-0.075, 0.165, 0.099, 0.104, 0.72]];
+const ROUND = 8, UNDER = 3, CROTCH = -0.094;                 // corners from the front round the outside to the back, and from the back under to the front
+// One leg's skin; s: 1 the left. r(t): how thick it is, t from the hip (0) to the knee (1); from t0 (0: with its half of the seat) to t1. ease: how far off the
+// body the cloth is at the seat. The middle of it is the hip joint. Returns the shape and each corner's level.
+export function trouser(s, r, t0, t1, k, { ease = 0.006, hem = false } = {}) {
+  const n = ROUND + UNDER, rows = [], share = [], ts = [];
+  if (!t0) for (const [y, w, f, b, turn] of PELVIS) {
+    const low = y === PELVIS.at(-1)[0];
+    rows.push(Array.from({ length: n + 1 }, (_, j) => {
+      if (j > ROUND && j < n) { const f1 = (j - ROUND) / UNDER, z = lerp(-(b + ease), f + ease, f1); return [0, low ? y + (CROTCH - y) * Math.sin(Math.PI * f1) : y, z * (low ? 0.92 : 1)]; }   // down the middle
+      const a = (j === n ? 0 : j) / ROUND * Math.PI, c = Math.cos(a);
+      return [Math.sin(a) ** FLAT * (w + ease), y, pow(c, FLAT) * ((c > 0 ? f : b) + ease)];
+    }));
+    share.push(j => j >= ROUND ? 0 : turn * Math.sin(j / ROUND * Math.PI) ** 0.6);
+  }
+  if (!t0) ts.push(0.3, 0.44); else ts.push(t0);
+  const from = ts.at(-1), more = Math.max(1, Math.ceil((t1 - from) * 5));
+  for (let i = 1; i <= more; i++) ts.push(lerp(from, t1, i / more));
+  const ring = (t, R) => Array.from({ length: n + 1 }, (_, j) => { const a = (j / n * 2 - 0.25) * Math.PI; return [HIP_X + Math.sin(a) * R, -t * FEMUR, Math.cos(a) * R]; });
+  for (const t of ts) { rows.push(ring(t, r(t))); share.push(j => t < 0.31 && !t0 ? (j > ROUND && j < n ? 0.75 : 0.9) : 1); }
+  if (hem) { const R = r(t1); rows.push(rows.at(-1), ring(t1, R - 0.005), ring(t1 - 0.045, R * 0.72)); for (let i = 0; i < 3; i++) share.push(() => 1); }
+  const seat = t0 ? 0 : PELVIS.length, pos = [], uv = [], idx = [], level = [];
+  rows.forEach((row, i) => row.forEach(([x, y, z], j) => { pos.push(s * (x - HIP_X) * k, y * k, z * k); uv.push(j / n, 1 - i / (rows.length - 1)); level.push(Math.round(share[i](j) * (LEVELS - 1))); }));
+  const strip = (i, to) => { if (rows[i] !== rows[i + 1]) for (let j = 0; j < to; j++) { const a = (i + 1) * (n + 1) + j, b = a - n - 1; if (s > 0) idx.push(a, a + 1, b, a + 1, b + 1, b); else idx.push(a, b, a + 1, a + 1, b, b + 1); } };
+  for (let i = Math.max(0, seat - 1); i < rows.length - 1; i++) strip(i, n);
+  const legs = idx.length;                                 // what is left when the body is out of sight, in first person on the bike
+  for (let i = 0; i < seat - 1; i++) strip(i, ROUND);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+  g.computeVertexNormals();
+  const N = g.attributes.normal, put = (i, x, y, z) => { const l = Math.hypot(x, y, z) || 1; N.setXYZ(i, x / l, y / l, z / l); };
+  rows.forEach((_, i) => {
+    const a = i * (n + 1), b = a + n;
+    if (i < seat) for (const j of [a, a + ROUND]) put(j, 0, N.getY(j), N.getZ(j));      // the two halves shade as one across the middle
+    const x = i < seat ? 0 : N.getX(a) + N.getX(b), y = N.getY(a) + (i < seat ? 0 : N.getY(b)), z = N.getZ(a) + (i < seat ? 0 : N.getZ(b));
+    for (const j of [a, b]) put(j, x, y, z);
+  });
+  return { geometry: g, level, legs };
+}
+// Where each level is, for a thigh along `way` (one long): out[n] turns a corner of trouser()'s about the hip joint. q0: how the hips are turned; off: from the
+// joint to where the body has it; long: how far the thigh is stretched.
+const DOWN = new THREE.Vector3(), Q1 = new THREE.Quaternion(), QN = new THREE.Quaternion(), AT = new THREE.Vector3(), SIZE = new THREE.Vector3();
+export function hipLevels(out, q0, off, way, long = 1) {
+  Q1.setFromUnitVectors(DOWN.set(0, -1, 0).applyQuaternion(q0), way).multiply(q0);
+  for (let i = 0; i < LEVELS; i++) { const f = i / (LEVELS - 1); out[i].compose(AT.copy(off).multiplyScalar(1 - f), QN.slerpQuaternions(q0, Q1, f), SIZE.set(1, lerp(1, long, f), 1)); }
 }
 // The ball in a joint.
 export const knuckle = r => new THREE.SphereGeometry(r * 0.985, 10, 6);
