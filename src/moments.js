@@ -22,6 +22,7 @@ export const MOMENTS = {
   fattire: { load: () => import('./pinchflatsMoments.js'), has: ['gauge', 'thaw', 'tubby', 'drip'] },
   ridgegap: { load: () => import('./clearancevilleMoments.js'), has: ['loom', 'sap', 'robot', 'lodgers'] },
   paradise: { load: () => import('./paradisekeyMoments.js'), has: ['freezer', 'neon', 'scope', 'frogs'] },
+  fellsisland: { load: () => import('./fellskeyMoments.js'), has: ['bees', 'cairn', 'maps', 'mooring'] },
   strade: { load: () => import('./montecassettaMoments.js'), has: ['cork', 'red', 'eight', 'lunch'] },
 };
 
