@@ -1044,6 +1044,8 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
   console.log(`What friends see you do: a box is ${bits.reduce((n, p) => n + p.d.length, 0)} characters once, then ${bytes} bytes a message, ${W.HZ} a second`);
   expect(one.t?.length === 1 && one.k === 0 && W.sane(one) && Math.abs(B.max.z - 0.15) < 0.001 && Math.abs(c.r - box.material.color.r) < 0.02 && !S.next(9).length, 'a thing in your hands should be sent once, and what is hidden or not named not at all');
   expect(Math.abs(mid.t[0][2] / 1000 - (one.t[0][2] + two.t[0][2]) / 2000) < 0.01 && T.at(5000) === null, 'half way between two messages it should be half way, and gone when nothing more comes');
+  { const ride = (x, turn, more = {}) => ({ m: x, o: [0, 1, x * 10, 0, 0, turn, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, x, 7000, 3, 8], ...more }), T = W.createTrack(); T.push(ride(0, 3100), 0); T.push(ride(100, -3100), 100); const o = T.at(50 + W.BEHIND).o;
+    expect(W.sane(ride(0, 0)) && !W.sane({ m: 1, o: [1, 2] }) && o[2] === 500 && Math.abs(Math.abs(o[5]) - 3142) < 3 && o[18] === 3, `a friend's horse, half way: ${o}`); }
   expect(![null, {}, { m: 1, b: [1] }, { m: 1, t: [[1, 2]] }, { m: 1, t: 'x' }, { m: 1, l: [[1, 2, null, 4, 5, 6, 7, 8]] }, { m: 'x' }].some(W.sane) && far.piece('a', { k: 'bad', i: 0, n: 1, d: '@@' }) === undefined && !far.shapes.has('bad'), 'a message that is not one was taken');
 }
 { // Games with the friends on the ride (friendgames.js, Finn 2026-12-21: "play the games with friends"): the referee played through
@@ -1954,11 +1956,15 @@ if (!process.env.MAP) {
   // The right stick flicked, inward tapped first, and the button that puts it down.
   const play1 = (state, frames) => { const k = K.createKendama({ rand }), h = K.newHands(), out = [], s = K.STATES[state]; Object.assign(k, { state, y: s.pose ? K.POSES[s.pose].at[1] : s.spot ? K.KEN_SPOTS[s.spot].at : K.HANG[s.grip], swing: 0 });
     for (const [i, t] of [[{}, 0.3], ...frames, [{}, 1.6]]) for (let u = 0; u < t; u += DT) out.push(...k.step(DT, K.hands(h, { x: 0, y: 0, ...i }, k, DT)).map(e => e.name ?? e.state).filter(Boolean)); return out[0]; };
-  const does = [play1('on_big', [[{ ry: 1 }, 0.15]]), play1('on_big', [[{ ry: -1 }, 0.15]]), play1('lunar_st', [[{ rx: -1 }, 0.15]]), play1('lunar_st', [[{ rx: 1 }, 0.15]]), play1('on_big', [[{ inward: true }, 0.1], [{}, 0.3], [{ style: true }, 0.1]]),
+  const crouch = [{ ry: 1 }, 0.08], flick = (rx = 0, t = 0.06) => [{ ry: -0.9, rx }, t], still = [{}, 0.05];
+  const stick = [[crouch, flick()], [crouch, flick(0.7)], [crouch, flick(-0.7)], [crouch, flick(), still, crouch, flick()], [crouch, flick(), still, crouch, flick(0.7)], [crouch, flick(), still, crouch, flick(-0.7)], [crouch, flick(), still, crouch, flick(0, 0.8)], [crouch, flick(0.7), still, crouch, flick()], [crouch], [flick()]].map(f => play1('on_big', f) ?? 'nothing').join(', ');
+  console.log(`  the right stick, pulled back and flicked up: ${stick}`);
+  expect(stick === 'Big cup, Kenflip big cup, Inward kenflip big cup, Juggle big cup, Double flip juggle big cup, Inward juggle big cup, Swap lighthouse, Kenflip juggle big cup, nothing, nothing', 'kendama: the right stick does not throw what it says');
+  const does = [ play1('lunar_st', [[{ rx: -1 }, 0.15]]), play1('lunar_st', [[{ rx: 1 }, 0.15]]), play1('on_big', [[{ inward: true }, 0.1], [{}, 0.3], [{ style: true }, 0.1]]),
     play1('on_big', [[{ inward: true }, 0.1], [{}, 1.5], [{ style: true }, 0.1]]), play1('on_big', [[{ l2: true }, 0.1]]), play1('ken_grip', [[{ l2: true }, 0.1]]), play1('on_big', [[{ rx: 1 }, 0.15]])].map(x => x ?? 'nothing').join(', ');
   console.log(`  by a person's hands: ${people.map((p, i) => `${(p.all * 100).toFixed(0)}% tossing with ${['✕', 'R2'][i]} (hardest: ${p.low.join(', ') || 'none under 75%'})`).join('; ')}; flicks, inward and L2: ${does}`);
   expect(people.every(p => p.all > 0.95 && p.low.length < 6), 'kendama: the tricks ask for faster or neater thumbs than people have');
-  expect(does === 'Kenflip big cup, Inward kenflip big cup, Lunar barrel, Lunar tre flip, Inward kenflip big cup, Kenflip big cup, ken_grip, sara_grip, nothing', 'kendama: the right stick, a tap of inward or L2 does not do what it says');
+  expect(does === 'Lunar barrel, Lunar tre flip, Inward kenflip big cup, Kenflip big cup, ken_grip, sara_grip, nothing', 'kendama: the right stick, a tap of inward or L2 does not do what it says');
   // The lines nobody calls out, by the same player.
   const LINE = { europe: ['ken', 't n|t B|t L|t B|t F|t B'], usa: ['ken', 't n|t B|t B|t L|t B|t B|t F|t B|t B'], around_whirlwind: ['ken', 't n|t B|f B|t L|t B|ff B|t F|t B|fff B'], around_lbird: ['ken', 't n|t RB|t L|t RB|t F|t RB'],
     around_handlestall: ['ken', 't n|t RF|t L|t RF|t F|t RF'], around_lighthouse: ['ken', 't n|g n|g L|g n|g F|g n'], around_airplane: ['ken', 't n|g F|g L|g F|g F|g F'], around_inward: ['ken', 't n|g B|g L|g B|g F|g B'],
@@ -6701,6 +6707,38 @@ if (world.PARKS) {
   expect(roads.every(r => r.top < 0.2 && r.lie < 0.3), 'a paved downhill is too steep, or the ground is not where its road is drawn');
   expect(runs.length >= 4 && runs.every(r => r.steep < 0.52 && !r.trees && !r.road && r.up < 0.1), 'a ski run is too steep, climbs, or has trees or a road in it');
 }
+// Skateboards on an island's own ground (boardground.js, skating.js): down its first paved hill by the middle of the road with the wheels on it all the
+// way, and an ollie on to each rail and ledge of its parks, which are the game's own rails.
+if (world.PARKS) {
+  const { makeGround, boardAt } = await import('./src/boardground.js'), { step, speed } = await import('./src/board.js'), { at: railAt } = await import('./src/grind.js');
+  const g = makeGround(world), w = world.PARKS.ways.find(w => w.kind === 'road'), NONE = { lean: 0, tuck: 0, slide: 0, brake: 0 };
+  if (w) {
+    const b = boardAt(g, w.P[3][0], w.P[3][1], Math.atan2(w.P[4][0] - w.P[3][0], w.P[4][1] - w.P[3][1]), 3, { board: 'downhill' }), wrong = [];
+    let i0 = 3, top = 0;
+    for (let t = 0; t < 30; t += 1 / 60) {
+      let best = 1e9; for (let k = Math.max(0, i0 - 2); k < Math.min(w.P.length, i0 + 30); k++) { const d = Math.hypot(w.P[k][0] - b.x, w.P[k][1] - b.z); if (d < best) { best = d; i0 = k; } }
+      const v = speed(b), look = Math.min(w.P.length - 1, i0 + 3 + Math.round(v * 0.5)), want = Math.atan2(w.P[look][0] - b.x, w.P[look][1] - b.z), err = Math.atan2(Math.sin(want - b.chi), Math.cos(want - b.chi));
+      step(b, { ...NONE, lean: Math.max(-1, Math.min(1, err * 2.2)), tuck: v < 16 ? 1 : 0, brake: v > 18 ? 1 : 0 }, 1 / 60, g); top = Math.max(top, speed(b));
+      for (const e of b.events) if (e.fall || e.land) wrong.push(e.fall ?? 'left the ground');
+    }
+    expect(!wrong.length && i0 > 60 && top > 12, `a longboard down ${w.n} for half a minute: ${wrong.join(', ') || 'stayed on'}, ${Math.round(w.S[i0])} m down it, ${(top * 2.237).toFixed(0)} mph at the fastest`);
+    console.log(`  a longboard rides ${w.n} on the island's own ground: ${Math.round(w.S[i0])} m in half a minute, ${(top * 2.237).toFixed(0)} mph at the fastest, wheels down all the way`);
+  }
+  const rails = world.GRINDS.filter(r => r.park && world.PARKS.parks.some(p => p.n === r.park)); let slid = 0; const not = [];
+  for (const r of rails) {
+    let did = false;
+    for (const end of [0, 1]) {
+      const [x0, , z0, ax, az] = railAt(r, end ? r.len - 0.3 : 0.3), ux = end ? -ax : ax, uz = end ? -az : az, sx = x0 - ux * 7 - uz * 0.5, sz = z0 - uz * 7 + ux * 0.5;
+      if (world.surfaceAt(sx, sz) !== 'road') continue;
+      const b = boardAt(g, sx, sz, Math.atan2(ux, uz), 5.5, { board: 'park' }); let popped = false;
+      for (let t = 0; t < 2.5 && !did; t += 1 / 60) { const d = (x0 - b.x) * ux + (z0 - b.z) * uz, pop = !popped && d < 1.6; if (pop) popped = true; step(b, { ...NONE, crouch: d < 3.5 && !popped ? 1 : 0, pop }, 1 / 60, g); if (b.rail && b.rail.run > 1) did = true; }
+      if (did) break;
+    }
+    did ? slid++ : not.push(`${r.park}'s ${r.kind}`);
+  }
+  expect(slid >= rails.length * 0.7, `a park board gets on to ${slid} of the parks' ${rails.length} rails and ledges with an ollie from the flat beside them (not ${not.join(', ')})`);
+  console.log(`  a park board ollies on to ${slid} of the parks' ${rails.length} rails and ledges from the flat beside them${not.length ? ` (the rest start up steps or over a bowl: ${not.join(', ')})` : ''}`);
+}
 
 // Skiing (ski.js, pistes.js, railslide.js; Finn, 2026-12-26: "it becomes winter and the trails look perfect ... rails should work for everything"): cutting the runs
 // moves nothing, and takes only trees and shrubs; on made-up hills a carve holds its line, the shape of the turns is what keeps the speed down, a hockey stop stops, and pops, spins, flips
@@ -6715,7 +6753,15 @@ if (world.PARKS) {
   const fast = speed(go(slope(0.3), 5, 12, () => ({})).s), turns = speed(go(slope(0.3), 5, 24, t => ({ steer: Math.sign(Math.sin(t * 1.75)) })).s), tucked = speed(go(slope(0.3), 5, 12, () => ({ tuck: 1 })).s);
   expect(turns < fast * 0.65 && tucked > fast * 1.1, `on a 30% hill: ${fast.toFixed(1)} m/s straight, ${turns.toFixed(1)} linking turns, ${tucked.toFixed(1)} tucked`);
   { const { s } = go(slope(0.3), 12, 5, () => ({ brake: 1 })); expect(speed(s) < 0.6 && s.z < 28, `a hockey stop from 27 mph on 30%: ${s.z.toFixed(1)} m, still at ${speed(s).toFixed(1)}`); }
-  { const { s } = go(hill(() => 0), 0, 10, () => ({ tuck: 1 })); expect(speed(s) > 4 && speed(s) < 8, `skating on the flat: ${speed(s).toFixed(1)} m/s`); }
+  const flat = hill(() => 0), skated = T => speed(go(flat, 0, T, () => ({ tuck: 1 })).s); expect(skated(4) > 5.5 && skated(12) > 8 && skated(12) < 11, `skating on the flat: ${skated(4).toFixed(1)} m/s after 4 s, ${skated(12).toFixed(1)} after 12`);
+  // Butters: held and steered it goes round, let go of it comes down forward or switch, never over, and barely slower; popped, it goes on in the air; the stick drawn back is the tail, but not in a turn.
+  for (const press of [1, -1]) for (const T of [0.3, 0.55, 0.8, 1.1, 1.6]) { const { s, ev, has } = go(slope(0.2), 8, 5, t => (t < T ? { press, steer: 1 } : {})), name = ev.find(e => e.kind === 'trick')?.name ?? ''; expect(!has('fall') && !s.press && !s.spun && (T < 0.5 || /butter \d{3}/.test(name)) && speed(s) > 7, `a butter ${press} held ${T} s: ${name || 'nothing'}, ${speed(s).toFixed(1)} m/s`); }
+  { const { ev } = go(slope(0.2), 9, 4, t => (t < 0.6 ? { press: 1, steer: 1, hop: t > 0.2 } : { steer: t < 0.9 ? 1 : 0 })), name = ev.find(e => e.kind === 'trick')?.name ?? ''; expect(/Nose butter/.test(name) && ev.some(e => e.kind === 'pop'), `popped out of a butter: ${name}`); }
+  { const drawn = go(flat, 9, 1, () => ({ pitch: 1 })), turning = go(flat, 9, 1, () => ({ pitch: 1, steer: 0.8 })), flat2 = go(flat, 9, 1, () => ({})); expect(drawn.s.press?.end === -1 && !turning.has('press') && !flat2.has('press'), 'the stick drawn back is not the tail, or is in a turn'); }
+  // Trees: clipped at speed you go on past; square on you are down. And no landing puts you down on your own feet.
+  for (const [off, down] of [[0.45, false], [0.35, false], [0, true]]) { const R = 0.55, { s, has } = go(hill(() => 0, (x, z) => { const dx = x - off, dz = z - 12, d = Math.hypot(dx, dz); return d < R ? [dx / (d || 1), dz / (d || 1), R - d] : null; }), 12, 2, () => ({})); expect(has('fall') === down && (down || speed(s) > (off > 0.4 ? 6.5 : 3.5)), `a tree met ${off} m off the middle: ${has('fall') ? 'down' : 'up'}, ${speed(s).toFixed(1)} m/s after`); }
+  { const { s, has } = go(hill((x, z) => (z < 20 ? 12 : 0)), 12, 5, () => ({})); expect(has('land') && !has('fall') && speed(s) > 4, `off a 40 ft drop to the flat: ${has('fall') ? 'down' : 'up'}, ${speed(s).toFixed(1)} m/s`); }
+  { const { s } = go(flat, 0, 2, () => ({ back: 1 })); expect(s.z < -1.2 && s.z > -2.5, `shuffled back ${s.z.toFixed(2)} m`); }
   { const lip = hill((x, z) => -0.25 * z + (z > 40 && z < 46 ? 1.5 * ((z - 40) / 6) ** 2 : 0)), jump = air => go(lip, 13, 6, (t, s) => ({ hop: s.z > 38 && s.z < 45.3, ...(s.grounded ? {} : air(s)) }));
     const plain = jump(() => ({})), spun = jump(s => ({ steer: s.left > 0.5 ? 1 : 0 })), stuck = jump(s => (s.air > 0.1 ? { hop: true, pitch: 1 } : { hop: false }));
     expect(plain.has('pop') && plain.has('land') && !plain.has('fall'), 'a plain jump off a kicker did not land'); expect(spun.ev.some(e => e.kind === 'trick' && /\d{3}/.test(e.name)) && !spun.has('fall'), `a spin off a kicker: ${spun.ev.map(e => e.name ?? e.why ?? e.kind).join(', ')}`); expect(stuck.has('trick') || stuck.has('fall'), 'a flip held all the way round is neither landed nor fallen'); }
@@ -6723,11 +6769,11 @@ if (world.PARKS) {
   // Every run, ridden down the middle in easy turns by somebody who looks about 10 m ahead and brakes over 27 mph.
   const bad = [], times = [];
   for (const p of runs) {
-    const a = spotOn(p, 14), s = newSkier(a.x, a.z, Math.atan2(a.ux, a.uz), world); let hits = 0, falls = 0, t = 0, on = null, most = 0;
+    const a = spotOn(p, 14), s = newSkier(a.x, a.z, Math.atan2(a.ux, a.uz), world); let hits = 0, falls = 0, t = 0, on = null, most = 0, knock = -9;
     for (; t < 240; t += DT) {
       on = pisteAt(s.x, s.z, [p], 30); if (!on || on.s > p.len - 14) break;
       const v = speed(s), q = spotOn(p, on.s + 6 + v * 0.8), side = Math.min(q.l, q.r) * 0.45 * Math.sin(on.s / 9), dx = q.x - q.uz * side - s.x, dz = q.z + q.ux * side - s.z, turn = Math.atan2(Math.sin(Math.atan2(dx, dz) - s.heading), Math.cos(Math.atan2(dx, dz) - s.heading));
-      for (const e of stepSki(s, { steer: Math.max(-1, Math.min(1, -turn * 2.2)), tuck: v < 4 ? 1 : 0, brake: v > 12 ? 0.6 : 0 }, DT, world)) { if (e.kind === 'bump') hits++; if (e.kind === 'fall') falls++; }
+      for (const e of stepSki(s, { steer: Math.max(-1, Math.min(1, -turn * 2.2)), tuck: v < 4 ? 1 : 0, brake: v > 12 ? 0.6 : 0 }, DT, world)) if ((e.kind === 'bump' || e.kind === 'fall') && on.s > knock + 8) { knock = on.s; e.kind === 'bump' ? hits++ : falls++; }   // getting going again beside what you hit is not another
       most = Math.max(most, v);
     }
     times.push(t); if (!on || on.s <= p.len - 14 || hits + falls > 2) bad.push(`${p.name}: ${on ? on.s.toFixed(0) : 'off it, not'} of ${p.len.toFixed(0)} m, ${hits} bumps, ${falls} falls`);
@@ -7105,6 +7151,25 @@ if (!process.env.MAP) {
   });
   console.log(`  frame to frame, the hand / a part (m/s) / the ken's turning (degrees): ${jerks.map(j => `${j.name} ${j.most.hand.toFixed(1)} / ${j.most.part.toFixed(1)} / ${j.most.turn.toFixed(0)}`).join('; ')}`);
   expect(jerks.every(j => j.names.length === 1 && /juggle|swap/i.test(j.names[0]) && j.most.hand < 3 && j.most.part < 3 && j.most.turn < 25), 'kendama: the hand, the ken or the tama jumps in a juggle or a swap');
+  // A juggle as Finn's clips have it (2026-12-26: "the juggles looked kind of crazy": the ken went up through the tama, and the tama was thrown back without ever being in the hand). Metres between the two while they
+  // change places, under nothing being one inside the other; seconds the tama lies in the hand; how far the hand sinks before it throws; how long the ken is up.
+  const { KEN, SARADO, TAMA } = await import('./src/kenShape.js'), loose = new T.Vector3();
+  const between = p => { loose.copy(p.tamaAt).sub(p.kenAt).applyQuaternion(p.kenQ.clone().invert()); const near = (prof, along, off) => Math.min(...prof.map(([r, h]) => Math.hypot(Math.max(0, off - r), along - h))) - TAMA; return Math.min(near(KEN, loose.y, Math.hypot(loose.x, loose.z)), near(SARADO, loose.x, Math.hypot(loose.y - KD.TIE, loose.z))); };
+  const real = [['juggle', 'tgg', 0, 1], ['to small cup', 'tgg', -1, 1], ['inward', 'tgg', 0, -1], ['double', 'tgfg', 0, 1], ['from a lighthouse', 'tgg', 0, 1, 'lh_st']].flatMap(([name, keys, x, dir, from = 'on_big']) => [30, 60, 144].map(fps => {
+    const g = KD.createKendama({ rand: () => 0.5 }), G = kenPose(), o = { name, fps, clear: 9, held: 0, dip: 0, up: 0, lands: '' }, tama = from !== 'on_big'; let on = null, t = 0, n = 0, thrown = 0, taken = null;
+    Object.assign(g, { state: from, dest: from, y: tama ? KD.KEN_SPOTS.lighthouse.at : KD.POSES.big.at[1], swing: 0 });
+    for (; t < 3; t += 1 / fps) {
+      const due = t > 0.5 && n < keys.length && t - 0.5 >= n * 0.1, b = due ? keys[n++] : null;
+      for (const e of g.step(1 / fps, { x: t < 0.5 ? 0 : x, y: 0, toss: b === 't', flip: b === 'f', alt: b === 'g', inward: dir < 0 && t > 0.5 })) { kenEvent(e, g, G); if (e.type === 'swap') { if (e.to === 'tama') { thrown = t; on = 'tama'; } else if (on) { o.up = t + g.other.left - thrown; on = null; } } if (e.type === 'land' || e.type === 'miss') o.lands = e.name ?? e.why; }
+      const P = poseKen(g, G, at, 0.7, 1 / fps);
+      if (g.next || g.other || g.tight) o.clear = Math.min(o.clear, taken === null && g.hands.length === 0 && t < 0.6 ? 9 : between(P));
+      if (on && !g.other) { o.held += 1 / fps; o.dip = Math.min(o.dip, P.H.y - P.H0.y); }
+      taken = g.other;
+    }
+    return o;
+  }));
+  console.log(`  a juggle: ${real.filter(o => o.fps === 60 && o.up).map(o => `${o.name}: ${(o.clear * 39.37).toFixed(1)} in between them at the closest, the tama ${(o.held * 1000).toFixed(0)} ms in the hand, which sinks ${(-o.dip * 39.37).toFixed(1)} in, the ken up ${(o.up * 1000).toFixed(0)} ms`).join('; ')}`);
+  expect(real.every(o => /juggle/i.test(o.lands) && o.clear > 0 && (o.name === 'from a lighthouse' || (o.held > 0.14 && o.held < 0.45 && o.dip < -0.03 && o.dip > -0.16 && o.up > 0.3 && o.up < 0.56))), `kendama: in a juggle the ken and the tama go through each other, or the tama is not caught and thrown: ${JSON.stringify(real.filter(o => !(o.clear > 0)).map(o => [o.name, o.fps, +o.clear.toFixed(3), o.lands]))}`);
   const spike = new T.Vector3(0, 1, 0).applyQuaternion(K.kenQ), big = new T.Vector3(-1, 0, 0).applyQuaternion(K.kenQ).dot(K.R);
   console.log(`  the wrist: ${ways.length} changes go either way round, ${jumps.length} jump; base cup has its spike ${spike.y < -0.99 ? 'down' : 'up'}, the big cup ${big > 0.9 ? 'on the thumb side' : 'elsewhere'}, the palm ${K.palm.y.y < 0 ? 'up' : 'down'}`);
   expect(!ways.length && !jumps.length, `kendama: the ken goes round as you happen to face, or jumps: ${[...ways, ...new Set(jumps)]}`);
@@ -8725,6 +8790,22 @@ if (!process.env.MAP) { // The 8:15 (docs/train.md): its table holds what its ch
   { const o = ride([], r => ({ jump: r.on ? r.s > 50 && r.s < 60 : r.off > 0.25 && r.off < 0.4 })); if (!o.n('flip') || !o.seen.some(e => e.kind === 'land' && e.flips)) bad.push('he cannot go over in the air'); }
   if (bad.length) fail.push(`The 8:15: ${bad.slice(0, 6).join('; ')}`);
   console.log(`\nThe 8:15: ${TRAIN.length} chapters, ${Object.values(TRAIN_STEPS).flat().length} steps`);
+}
+// Nothing below a deck is in the way on top of it (Finn's bridge on Homespoke, 2026-12-26: a river's boulders stopped the bike, measured as if they stood on the boards):
+// every bridge there is by now, over its whole width but for the bike's own room by the walls. A rock up through the boards is seen, and still counts.
+{
+  const bad = [];
+  for (const br of world.BRIDGES) {
+    const sx = Math.sin(br.heading), cz = Math.cos(br.heading), m = Math.max(0, br.w / 2 - world.BIKE - 0.01); let caught = '';
+    for (let u = 0.3; u < br.len - 0.3 && !caught; u += 0.25) for (const v of [-m, 0, m]) {
+      const x = br.a[0] + sx * u + cz * v, z = br.a[1] + cz * u - sx * v, y = height(x, z);
+      if (y < height(x, z, false) + 0.3 || world.ROCKS.some(r => Math.hypot(r[0] - x, r[1] - z) < r[2] + 0.6 && height(r[0], r[1], false) + r[3] > y)) continue;
+      if (world.bikeBlocked(x, z, 0, y) || world.rockUnder(x, z)[1] > 0 || world.walkBlocked(x, z, y) || world.standOn(x, z, y) > y + 0.01) { caught = `${br.name ?? 'a bridge'} at ${u.toFixed(1)} m`; break; }
+    }
+    if (caught) bad.push(caught);
+  }
+  console.log(`\nDecks: ${world.BRIDGES.length} bridges, ${bad.length} with something under them that is in the way on top`);
+  expect(!bad.length, `something below the deck is in the way on it: ${bad.join('; ')}`);
 }
 console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, +(process.env.FAILS || 12)).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);
 // Run on its own, the check covers every map there is to ride: Four Winds here, then each other in a fresh process (the second story's own island too).

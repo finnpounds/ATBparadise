@@ -22,6 +22,7 @@
 //   tama lands. A miss or a catch always leaves the ken square. A kenflip off the spike back onto it is a whirlwind.
 // - Stuntplane grip, after tama grip: the tama held from above. The toss button brings the ken straight up and the hole is pressed onto
 //   its spike; again, and it is all let go and caught by the ken.
+// - How a change of hands goes, since 2026-12-26 (ask, change, below): it is asked for, and done when the hand is there for it.
 // - The grip button in the air changes hands (Finn, 2026-12-23: "hit triangle, and that would be like just a single swap. And if
 //   you hold triangle, it's a multi-turn swap. And then if you hit triangle again from there, that's like a juggle"). The same
 //   everywhere, whichever part is in the hand and wherever it was thrown from: what you hold goes up, you catch the other, and the ken
@@ -70,8 +71,11 @@ const READY = 0.75;                               // how far round the ken has t
 export const TEMPO = {
   flip: [0, 0.19, 0.14, 0.115],                   // seconds a turn of the ken in a single, double and triple kenflip: the more, the faster
   swap: 0.15,                                     // seconds a turn of the ken needs in a double or triple swap; a single one's fills its flight
-  back: 0.10,                                     // seconds from throwing the tama back up to having the ken again, in a juggle: 0.05 to 0.12 in the clips
-  spin: 0.11,                                     // but never faster than this a turn
+  lead: 0.07,                                     // a change of hands: what you hold is let go of this long before the other part is in the hand (the clips: 0.03 to 0.12)
+  back: 0.08,                                     // and the tama is thrown back up this long before the ken is caught (the same)
+  juggle: [0, 0.36, 0.42, 0.47],                  // seconds the ken is out of the hand in a juggle of one, two and three turns (0.32 to 0.39, 0.32 to 0.40, 0.45)
+  toTama: 0.44, toLunar: 0.60, more: 0.06,        // seconds of a swap to a lighthouse, to a lunar or a stilt (0.43, and 0.56 to 0.64), and for each turn more
+  thrown: 0.48,                                   // seconds the tama is up after it is thrown back (0.44 to 0.68)
   wrists: { 'big base': 0.12, 'base big': 0.12, 'big small': 0.14, 'small base': 0.21, 'base small': 0.21, 'small big': 0.22 },   // seconds from one cup to another, where the clips say; TURN for the rest
   early: 0.25,                                    // turns still to go when the hand has the ken again, after a flip or a swap: the wrist does the rest
   wrist: 0.10,                                    // seconds the wrist takes over that
@@ -90,7 +94,6 @@ const GAP = 0.15;                                 // seconds from one change of 
 const CHAIN = 8;                                  // moves that can be waiting their turn
 const LEAST = 0.6;                                // turns: a single swap turns the ken at least this far round to where it is going
 const LIFT = 0.16, HIGH = 0.34;                   // how far above where it sits a toss, or a high toss, sends it
-const SWAP_UP = 0.12, SWAP_LUNAR = 0.28;          // how far above where it lands a swap sends the ken: 0.46 s to a lighthouse, 0.6 to a lunar or a stilt (Finn's clips: 0.43, and 0.56 to 0.64)
 const HANG_TOP = 0.28, HANG_HIGH = 0.40;          // how high a toss from hanging goes, in the hand's frame
 
 // The ken's poses: where its own axes point in the hand's frame [R, U, F], where the tama sits in that cup or on
@@ -385,26 +388,36 @@ export const CALLS = [
 // What activities.js reads off the controller, keys and screen, made into step()'s input, kept from frame to frame in h (newHands()).
 // aim: { x, y, held (toss), style (kenflip), b (grip), inward, stall } as they always were, and
 //   r2: tosses too, so the thumb can stay on the kenflip and grip buttons all through a juggle; l2, put: down;
-//   rx, ry: the right stick, flicked, turns the ken: down as a kenflip does (the spike comes over toward you), up inward; on a stall left is a barrel roll, right a tre flip;
+//   rx, ry: the right stick is the hand (Finn, 2026-12-26: "Skate 3 for kendama"): pulled back it sinks, flicked up from there it throws, as the park board pops (boarding.js).
+//     With a part sitting: straight up a toss, off to the right a kenflip, to the left an inward one. With one in the air: a juggle, off to the right a double, to the left an inward one;
+//     held up there and not let go, you keep what you catch, and it is a swap. The other stick is the wrist, as ever: where it all lands.
+//     On a stall, pushed straight to a side: left a barrel roll, right a tre flip.
 //   keys: [J, K, L]: grip, kenflip and stall for the right hand, the left being on W A S D.
 // The inward button may be let go before the flip or swap it is for: a tap of it lasts ARMED seconds, or until it is used.
-const FLICK = 0.75, BACK = 0.4, ARMED = 1.2;      // guesses: how far the right stick goes to count, and how far back before the next
-export const newHands = () => ({ flick: null, side: 0, armed: 0, wasIn: false, using: false, wasGo: false });
+const PULLED = 0.6, FLICKED = 0.5, SIDE = 0.4, BACK = 0.4, IN_TIME = 0.3, ARMED = 1.2;   // guesses: how far back the right stick is a pull, how far up a flick and how far off to the side counts, how near home is let go, and seconds from the one to the other
+export const newHands = () => ({ side: 0, sided: false, pulled: false, since: 9, up: false, send: [], keep: false, in: false, armed: 0, wasIn: false, using: false, wasGo: false });
 export function hands(h, aim, k, dt) {
-  const rx = aim.rx || 0, ry = aim.ry || 0, out = Math.hypot(rx, ry), [j, kk, l] = aim.keys ?? [];
-  if (h.flick && out < BACK) { h.flick = null; h.side = 0; }
-  else if (!h.flick && out > FLICK) {
-    h.flick = Math.abs(ry) >= Math.abs(rx) ? (ry > 0 ? 'down' : 'up') : 'side';
-    const s = STATES[k.state];
-    if (h.flick === 'side' && k.phase === 'rest' && s.spot && s.grip === 'tama') h.side = Math.sign(rx);
-  }
-  const flip = !!aim.style || !!kk || h.flick === 'down' || h.flick === 'up' || h.side !== 0, alt = !!aim.b || !!j, go = flip || alt;
+  const rx = aim.rx || 0, ry = aim.ry || 0, out = Math.hypot(rx, ry), [j, kk, l] = aim.keys ?? [], s = STATES[k.state];
+  if (out < BACK) { h.sided = false; h.side = 0; h.up = false; }
+  if (ry > PULLED) { h.pulled = true; h.since = 0; h.up = false; } else h.since += dt;
+  if (h.pulled && h.since > IN_TIME) h.pulled = false;
+  if (h.pulled && ry < -FLICKED) {
+    const way = Math.abs(rx) > SIDE ? Math.sign(rx) : 0;
+    h.pulled = false; h.up = h.sided = true; h.in = way < 0;
+    // Each is a button pressed and let go, a frame each. The second change of hands of a juggle waits to see whether the stick is let go.
+    if (k.phase === 'rest') h.send.push(way ? 'flip' : 'toss', null);
+    else if (!h.send.length && !h.keep) { h.send.push('alt', null); if (way > 0) h.send.push('flip', null); h.keep = true; }
+  } else if (!h.pulled && !h.sided && Math.abs(rx) > 0.75 && Math.abs(rx) > Math.abs(ry)) { h.sided = true; if (k.phase === 'rest' && s.spot && s.grip === 'tama') h.side = Math.sign(rx); }
+  // Let go: thrown back too. Still held up when that throw is due: kept.
+  if (h.keep && !h.send.length) { if (!h.up) { h.send.push('alt', null); h.keep = false; } else if (k.phase !== 'fly') h.keep = false; }
+  const now = h.send.length ? h.send.shift() : null;
+  const flip = !!aim.style || !!kk || now === 'flip' || h.side !== 0, alt = !!aim.b || !!j || now === 'alt', go = flip || alt;
   if (aim.inward && !h.wasIn) h.armed = ARMED; else if (!aim.inward) h.armed = Math.max(0, h.armed - dt);
   h.wasIn = !!aim.inward;
   if (go && !h.wasGo) h.using = h.armed > 0 || !!aim.inward;
   else if (!go) { if (h.using) h.armed = 0; h.using = false; }
   h.wasGo = go;
-  return { x: h.side || aim.x, y: h.side ? 0 : aim.y, toss: !!aim.held || !!aim.r2, flip, alt, inward: !!aim.inward || h.using || h.flick === 'up', stall: !!aim.stall || !!l, down: !!aim.l2 || !!aim.put };
+  return { x: h.side || aim.x, y: h.side ? 0 : aim.y, toss: !!aim.held || !!aim.r2 || now === 'toss', flip, alt, inward: !!aim.inward || h.using || (h.in && !!now), stall: !!aim.stall || !!l, down: !!aim.l2 || !!aim.put };
 }
 
 // Seconds a kenflip needs for the turns it has left, when `n` were asked for.
@@ -432,6 +445,10 @@ export function createKendama({ rand = Math.random } = {}) {
     altT: 0, altArmed: false, altUsed: false,     // the grip button: how long it has been held, and what a release would do
     line: [], names: [], landed: [], mosh: 0, wasToss: true, wasFlip: true, wasAlt: true, wasStall: true, wasDown: true, call: null,
     rate: 0,                                      // how fast the ken comes round to the hand in a juggle, turns a second
+    next: null,                                   // a change of hands asked for, till what you hold is thrown: { dir, turns, atRest }
+    other: null,                                  // the part on its way into the hand just after that: { what, y, vy, left: seconds }
+    tight: false,                                 // thrown to be caught again: a juggle, known before the ken left
+    stallToo: false,                              // the stall button pressed while a change of hands was still to come
     locked: false,                                // a stuntplane let go of: ken and tama fly as one
     altHeld: false,                               // the grip button still down from the swap in the air
   };
@@ -442,6 +459,16 @@ export function createKendama({ rand = Math.random } = {}) {
   k.contact = () => held() === 'ken' ? POSES[k.pose].at[1] : KEN_SPOTS[STATES[k.dest].spot].at;
   // Seconds until the flying part comes down to where it is caught.
   k.timeLeft = () => (k.vy + Math.sqrt(Math.max(0, k.vy * k.vy + 2 * G * (k.y - k.contact())))) / G;
+  // A change of hands meets it in the hand, not on the cup or the held tama. The ken is let go of and caught standing spike up (sara grip: spike down, by the sarado).
+  const homePose = () => k.home === 'sara' ? 'sbase' : 'spike';
+  const level = what => what === 'tama' ? 0 : -POSES[homePose()].hold[1] * POSES[homePose()].y[1];
+  const handLevel = () => level(held() === 'ken' ? 'tama' : 'ken');
+  k.handIn = () => (k.vy + Math.sqrt(Math.max(0, k.vy * k.vy + 2 * G * (k.y - handLevel())))) / G;
+  k.due = () => k.next ? k.handIn() : k.timeLeft();
+  // Seconds till what you hold is thrown, for a change of hands that is coming.
+  k.throwIn = () => k.handIn() - (held() === 'ken' ? TEMPO.lead : TEMPO.back);
+  // How fast it will be thrown (m/s): the hand is going that fast as it lets go.
+  k.throwAt = () => held() === 'ken' ? (k.todo[0]?.do === 'swap' ? G * TEMPO.juggle[k.next?.turns ?? 1] / 2 : 0.1 / TEMPO.toTama + G * TEMPO.toTama / 2) : 0.08 / TEMPO.thrown + G * TEMPO.thrown / 2;
   // What would happen if it landed now: { ok, why }.
   k.judge = () => {
     if (held() === 'tama') {
@@ -474,7 +501,7 @@ export function createKendama({ rand = Math.random } = {}) {
   function clearFlight() {
     k.flip = 0; k.asked = 0; k.flips = 0; k.dir = 1; k.hands = []; k.altHeld = false;
     k.base = 0; k.turnBy = 0; k.turned = 0; k.turns = 0; k.trick = 'flip'; k.spun = 0; k.spinTo = 0; k.queued = -1;
-    k.taps = 0; k.tapped = 0; k.way = 1; k.stall = false; k.stay = null; k.did = []; k.todo = []; k.locked = false;
+    k.taps = 0; k.tapped = 0; k.way = 1; k.stall = false; k.stay = null; k.did = []; k.todo = []; k.locked = false; k.next = k.other = null; k.tight = k.stallToo = false;
   }
   // The cup or stall the wrist brings up: the stick's, or with the stall button that position's stall.
   function wantPose(input, own) {
@@ -586,7 +613,7 @@ export function createKendama({ rand = Math.random } = {}) {
     if (STATES[to].balance) { k.steady = 0; k.lean = 3 * off + (rand() - 0.5) * 0.08; k.leanV = (rand() - 0.5) * 1.2; k.pending = out; }
     else ev.push(...out);
     if (m.id === 'moshikame' || m.id === 'moshikame_back') { if (id === m.id) { k.mosh++; ev.push({ type: 'mosh', n: k.mosh }); } else k.mosh = 0; } else k.mosh = 0;
-    k.flips = 0; k.hands = []; k.altHeld = false; k.turns = 0; k.spun = 0; k.spinTo = 0; k.taps = 0; k.tapped = 0; k.stall = false; k.stay = null; k.did = []; k.todo = []; k.locked = false;
+    k.flips = 0; k.hands = []; k.altHeld = false; k.turns = 0; k.spun = 0; k.spinTo = 0; k.taps = 0; k.tapped = 0; k.stall = false; k.stay = null; k.did = []; k.todo = []; k.locked = false; k.next = k.other = null; k.tight = k.stallToo = false;
   }
   // Sends the flying part up. high: the kenflip button (a kenflip in ken or sara grip, a turn of the ken in tama grip).
   // stall: the stall button sent it, to the stall of where it is or where the stick points, or back from there.
@@ -640,44 +667,59 @@ export function createKendama({ rand = Math.random } = {}) {
     ev.push({ type: 'pop', from: k.from, high: false, locked: k.locked });
   }
   // The turns from one tip of the ken round to another, the way it is turning: a whole turn, near enough.
-  const round = (from, to, dir) => { const part = ((dir * (to - from)) % 1 + 1) % 1; return part < LEAST ? part + 1 : part; };
-  // The grip button in the air, or tapped on a cup or stall: what's in the hand goes up, you catch the other part, and the ken turns once
-  // on the way from however it was tipped. Ken to tama, it comes down on the tama by the stick, as a toss in tama grip does. Tama to ken, the
-  // tama comes down on whatever the wrist brings up. The hand moves to the part it catches (kenMesh.js eases it). A second change is a juggle.
-  function swapHands(ev, input, atRest) {
-    const was = k.state, wasY = k.y, toTama = held() === 'ken', dir = input.inward ? -1 : 1;
-    const tip = toTama ? POSES[k.pose].tip - k.dir * k.flip : atRest ? KEN_SPOTS[STATES[was].spot].hole : k.tilt;
-    if (atRest) { k.from = was; clearFlight(); k.home = grip() === 'sara' ? 'sara' : 'ken'; }
-    k.dir = dir;
-    k.hands.push({ atRest, turns: 1, dir, to: toTama ? 'tama' : 'ken' }); k.did.push(k.hands.at(-1));
-    k.flip = 0; k.asked = 0; k.spin = 0; k.queued = -1;
-    k.turned = 0; k.turns = 0; k.trick = 'flip'; k.spun = 0; k.spinTo = 0; k.taps = 0; k.tapped = 0; k.way = 1;
-    k.stall = !!input.stall && k.home !== 'sara'; k.stay = null;
-    let apex;
+  const round = (from, to, dir, least = LEAST) => { const part = ((dir * (to - from)) % 1 + 1) % 1; return part < least ? part + 1 : part; };
+  // A change of hands (Finn, 2026-12-26: "the juggles looked kind of crazy"; then "good animations for juggling and kenflips and swaps ... it all kind of builds on the same stuff").
+  // Asked for, it is not done at once: the hand has to be there. As in Finn's clips, the ken is stood spike up while the hand dips, let go of just before the
+  // tama is down (TEMPO.lead), and the tama caught in the hand beside it. A juggle throws the tama back up just before the ken is down (TEMPO.back), and catches the ken by the handle.
+  // Tapped on a cup or a stall, what sits there is popped up first. The ken comes down on the tama by the stick, as a toss in tama grip does, or the tama on whatever the wrist brings up.
+  function ask(input, atRest) {
+    k.next = { dir: input.inward ? -1 : 1, turns: 1, atRest };
+    // Asked for just after a high throw (to a lunar): it does not go so high after all, or a juggle to small cup would be up there for ever.
+    if (held() === 'tama' && k.hands.length && !k.tapped && k.t < 0.25 && k.t + k.handIn() > 0.46 + TEMPO.more * k.turns) { const T = 0.46 + TEMPO.more * k.turns - k.t; k.vy = (level('ken') - k.y) / T + G * T / 2; }
+    if (held() === 'ken') { if (k.spin) { k.spin = 0; k.tilt = k.tilt0 = 0; } return; }
+    // The ken now has to come round standing up for the hand: on the way it is turning, half a turn or more from here.
+    const now = k.base + k.turned, tip = POSES[homePose()].tip, by = round(now, tip, k.dir, k.hands.length && !k.tapped ? 0.1 : 0.45);
+    k.turnBy = k.turned + k.dir * by;
+  }
+  function change(ev, input) {
+    const { dir, turns, atRest } = k.next, was = k.state, toTama = held() === 'ken', left = Math.max(0, k.handIn()), y = k.y, vy = k.vy;
+    const late = Math.min(0.03, Math.max(0, -k.throwIn()));   // it was due part of a frame ago
+    k.next = null;
+    k.other = { what: toTama ? 'tama' : 'ken', y, vy, left };
+    k.hands.push({ atRest, turns, dir, to: toTama ? 'tama' : 'ken' }); k.did.push(k.hands.at(-1));
+    k.stall = (!!input.stall || k.stallToo) && k.home !== 'sara'; k.stay = null; k.queued = -1; k.spin = 0;
+    const tip = toTama ? POSES[k.poseT < 0.5 ? k.prev : k.pose].tip - k.dir * k.flip : 0;
+    const rest = toTama ? 0 : Math.max(0, k.dir * (k.turnBy - k.turned) + (k.trick === 'flip' ? k.spinTo - k.spun : 0));
+    k.asked = 0; k.flip = 0; k.turned = 0; k.trick = 'flip'; k.spun = 0; k.taps = 0; k.tapped = 0; k.way = 1; k.hit = 0;
+    k.tilt0 = (rand() - 0.5) * 0.03;
+    let T;
     if (toTama) {
+      k.dir = dir;
       k.state = 'tama_grip';
       k.dest = tamaDest(input, false);
+      k.tight = k.todo[0]?.do === 'swap';
       const s = KEN_SPOTS[STATES[k.dest].spot];
-      k.y = -Math.max(0.04, wasY); apex = s.at + (/lunar|inward|stilt/.test(STATES[k.dest].spot) ? SWAP_LUNAR : SWAP_UP);   // the ken starts where it was, below the tama now in hand
-      k.base = tip; k.turnBy = dir * round(tip, s.hole, dir);
+      k.y = level('ken'); k.base = tip; k.turns = k.spinTo = turns - 1;
+      if (k.tight) { T = TEMPO.juggle[turns]; k.turnBy = dir * round(tip, POSES[homePose()].tip, dir); k.vy = G * T / 2; k.tilt0 = 0; }
+      else { T = (/lunar|inward|stilt/.test(STATES[k.dest].spot) ? TEMPO.toLunar : TEMPO.toTama) + TEMPO.more * (turns - 1); k.turnBy = dir * round(tip, s.hole, dir); k.vy = (s.at - k.y) / T + G * T / 2; }
     } else {
-      k.state = HANGING[k.home];
-      k.prev = k.pose = wantPose(input, input); k.poseT = 1;
-      k.y = -Math.max(0.06, wasY); apex = 0.27;
-      k.base = 0; k.turnBy = 0;
-      k.flip = round(tip, POSES[k.pose].tip, dir);
-      k.rate = Math.min(1 / TEMPO.spin, (k.flip - TEMPO.early) / TEMPO.back);
+      k.state = HANGING[k.home]; k.prev = k.pose = homePose(); k.poseT = 1; k.tight = false;
+      k.base = 0; k.turnBy = 0; k.turns = k.spinTo = 0;
+      k.flip = rest; k.rate = rest / Math.max(0.03, left);
+      T = TEMPO.thrown; k.y = 0; k.vy = POSES[wantPose(input, input)].at[1] / T + G * T / 2;
     }
-    k.tilt0 = (rand() - 0.5) * 0.03; k.tilt = k.base + k.tilt0;
-    k.vy = Math.sqrt(2 * G * Math.max(0.02, apex - k.y));
-    k.up = k.vy / G;
+    k.tilt = k.base + k.tilt0; k.up = k.vy / G;
+    k.y += k.vy * late; k.vy -= G * late;
     k.phase = 'fly'; k.t = 0;
-    ev.push({ type: 'swap', to: toTama ? 'tama' : 'ken', from: was, held: wasY, atRest, n: k.hands.length, inward: dir < 0 });
+    ev.push({ type: 'swap', to: toTama ? 'tama' : 'ken', from: was, atRest, n: k.hands.length, inward: dir < 0 });
   }
   // Another turn of the ken in this swap: the grip button held, or the kenflip button. It is thrown higher to make room, with some to spare for a third.
+  const turning = () => k.next && (held() === 'ken' || !k.hands.length) ? k.next : k.hands.at(-1);   // the change of hands the ken is turning for
   function swapTurn(ev) {
-    const h = k.hands.at(-1), left = (held() === 'tama' ? k.spinTo - k.spun + Math.abs(k.turnBy - k.turned) : k.flip) + (h.turns < MAX_FLIPS - 1 ? 2 : 1);
-    if (h.turns >= MAX_FLIPS || !roomFor(left * TEMPO.swap + 0.08, 0)) return;
+    if (k.next && held() === 'ken') { if (k.next.turns < MAX_FLIPS) ev.push({ type: 'turn', n: ++k.next.turns }); return; }   // not thrown yet: it is thrown that much higher
+    const h = turning(), left = (held() === 'tama' ? k.spinTo - k.spun + Math.abs(k.turnBy - k.turned) : k.flip) + (h.turns < MAX_FLIPS - 1 ? 2 : 1);
+    const juggle = held() === 'tama' && (k.next || k.tight);      // caught in the hand, not balanced: no time to spare, or it goes out of sight
+    if (h.turns >= MAX_FLIPS || !roomFor(juggle ? (left - (h.turns < MAX_FLIPS - 1 ? 1 : 0)) * TEMPO.swap : left * TEMPO.swap + 0.08, juggle ? 0.05 : 0)) return;
     h.turns++;
     if (held() === 'tama') { k.turns++; k.spinTo++; } else k.flip += 1;
     ev.push({ type: 'turn', n: h.turns });
@@ -733,10 +775,10 @@ export function createKendama({ rand = Math.random } = {}) {
   }
   // Whether the flight has `need` seconds left in it (give or take): still rising, it is sent up enough to have them.
   function roomFor(need, give) {
-    if (k.timeLeft() > need - give) return true;
+    if (k.due() > need - give) return true;
     if (k.vy <= 0) return false;
     const T = need + 0.05;
-    k.vy = (k.contact() - k.y) / T + G * T / 2;
+    k.vy = ((k.next ? handLevel() : k.contact()) - k.y) / T + G * T / 2;
     if (k.spin) { k.spin = (1 - k.tilt) / T; k.tilt0 = k.tilt - k.spin * k.t; }   // and the tama's own turn still comes round with the catch
     return true;
   }
@@ -744,6 +786,7 @@ export function createKendama({ rand = Math.random } = {}) {
   function fly(ev, input, dt) {
     k.vy -= G * dt; k.y += k.vy * dt;
     k.tilt = k.spin ? k.tilt0 + k.spin * k.t : k.base + k.tilt0 * (1 + 1.5 * k.t) + (held() === 'tama' ? k.turned + (k.trick === 'flip' ? k.dir * k.spun : 0) : 0);
+    if (k.next) { if (k.vy < 0 && k.throwIn() <= 0 && !k.other) change(ev, input); return; }
     const c = k.contact();
     if (k.vy < 0 && k.y < c) {
       if (k.taps) { if (held() === 'tama') tapOff(ev); else { tapped(); k.tilt0 *= 0.5; knock(ev); } return; }
@@ -765,7 +808,8 @@ export function createKendama({ rand = Math.random } = {}) {
     const g = grip(), want = wantPose(input, own);
     k.aim = held() === 'ken' ? want : g === 'stunt' ? 'stunt' : hanging() ? STATES[tamaDest(input, false)].spot : null;
     // The wrist: turns the ken whenever the tama is not sitting on it.
-    if (held() === 'ken' && !k.locked && (hanging() || k.phase === 'fly')) setPose(want);
+    if (k.other) { k.other.vy -= G * dt; k.other.y += k.other.vy * dt; k.other.left -= dt; if (k.other.left <= 0) k.other = null; }
+    if (held() === 'ken' && !k.locked && (hanging() || k.phase === 'fly') && k.other?.what !== 'ken') setPose(k.next ? homePose() : want);   // stood up to be thrown
     k.poseT = Math.min(1, k.poseT + dt / (TEMPO.wrists[`${k.prev} ${k.pose}`] ?? TURN));
 
     // The hanging part swings, and settles.
@@ -812,7 +856,7 @@ export function createKendama({ rand = Math.random } = {}) {
           ev.push({ type: 'reset', state: k.state });
           return ev;
         }
-        if (altUp && k.altArmed && !k.altUsed) { k.altUsed = true; if (g === 'stunt') toss(ev, input); else swapHands(ev, input, true); return ev; }
+        if (altUp && k.altArmed && !k.altUsed) { k.altUsed = true; if (g === 'stunt') toss(ev, input); else { toss(ev, { ...input, inward: false }, false); ask(input, true); } return ev; }
         if (input.alt) return ev;                  // waiting to see whether it's a tap or a hold
       }
       if (pressT || pressF || pressS || k.queued >= 0) toss(ev, input, pressF || (!pressT && !pressS && k.queued === 1), pressS || (!pressT && !pressF && k.queued === 2));
@@ -823,20 +867,23 @@ export function createKendama({ rand = Math.random } = {}) {
     if (plain) { if ((pressT || pressF) && left < BUFFER) k.queued = pressF ? 1 : 0; fly(ev, input, dt); return ev; }
     // The grip button: change hands. Kept down, more turns.
     // What is still going has to come round first: a kenflip, a tap, the change before.
-    const waiting = k.todo.length > 0, room = k.todo.length < CHAIN;
-    if (alt && (left > LATE || waiting) && room) { k.altUsed = true; k.todo.push({ do: 'swap', inward: input.inward }); }
-    if (waiting && room) { if (pressT) k.todo.push({ do: 'tap' }); if (pressF) k.todo.push({ do: 'flip', inward: input.inward }); }
-    const next = k.todo[0], caught = k.flip <= TEMPO.early, ready = !k.taps && (left < 0.13 || ((!k.asked || caught) && (!(k.hands.length || k.tapped) || k.t >= GAP)));
+    const waiting = k.todo.length > 0, room = k.todo.length < CHAIN, mine = held() === 'ken', later = waiting || !!k.next || (mine && !!k.other);
+    if (alt && (left > LATE || later) && room) { k.altUsed = true; k.todo.push({ do: 'swap', inward: input.inward }); }
+    if (later && room) {
+      if (pressT) k.todo.push({ do: 'tap' });
+      if (pressF && k.next && !waiting) { if (mine && input.inward) k.next.dir = -1; swapTurn(ev); }
+      else if (pressF) k.todo.push({ do: 'flip', inward: input.inward });
+    }
+    const next = k.next || k.other ? null : k.todo[0], caught = k.flip <= TEMPO.early, ready = !k.taps && (left < 0.13 || ((!k.asked || caught) && (!k.tapped || k.t >= GAP)));
     if (next?.do === 'swap' && ready) {
       k.todo.shift();
       if (caught) { const rest = k.flip; flipDone(); k.flip = rest; }   // the hand has it: the flip counts, and it goes on from however it is turned
-      swapHands(ev, { ...input, inward: next.inward }, false); k.altHeld = !!input.alt && !k.todo.some(a => a.do === 'swap');
-      return ev;
+      ask({ ...input, inward: next.inward }, false); k.altHeld = !!input.alt && !k.todo.some(a => a.do === 'swap');
     }
-    const doTap = next?.do === 'tap' || (pressT && !waiting), doFlip = next?.do === 'flip' || (pressF && !waiting);
+    const doTap = next?.do === 'tap' || (pressT && !later), doFlip = next?.do === 'flip' || (pressF && !later);
     if (next && next.do !== 'swap') k.todo.shift();
-    if (k.altHeld && k.altT >= HOLD_TURN * k.hands.at(-1).turns) swapTurn(ev);
-    if (pressS) { if (left >= BUFFER) restall(); else k.queued = 2; }
+    if (k.altHeld && k.altT >= HOLD_TURN * turning().turns) swapTurn(ev);
+    if (pressS) { if (later) k.stallToo = !k.stallToo; else if (left >= BUFFER) restall(); else k.queued = 2; }
     const more = doFlip && left >= BUFFER, away = next?.do === 'flip' ? next.inward : input.inward;
     if (more && k.hands.length && held() === 'tama') swapTurn(ev);
     else if (more && away && k.hands.length && !k.flip) k.dir = -1;
@@ -855,17 +902,17 @@ export function createKendama({ rand = Math.random } = {}) {
       else if (doFlip && left < BUFFER) k.queued = 1;
       if (doTap) askTap();
       // Just after a swap the stick can still say where the ken goes (let go, it goes where it was going).
-      if (k.hands.length && k.t < 0.2 && !k.taps && !k.tapped && stickWay(input) !== 'centre') {
+      if (k.hands.length && k.t < 0.2 && !k.next && !k.tight && !k.taps && !k.tapped && stickWay(input) !== 'centre') {
         const to = tamaDest(input, false);
         if (to !== k.dest) { k.dest = to; k.turnBy = k.dir * round(k.base, KEN_SPOTS[STATES[to].spot].hole, k.dir); }
       }
       // Both the tip over and the whole turns are spread over the flight, done just before it lands.
-      const go = (done, all) => { const rem = all - done; return done + Math.sign(rem) * Math.min(Math.abs(rem), Math.max(k.tapped ? 0 : Math.abs(all) / Math.max(0.05, 1.7 * k.up), Math.abs(rem) / Math.max(0.05, k.timeLeft() - 0.06)) * dt); };
+      const go = (done, all) => { const rem = all - done; return done + Math.sign(rem) * Math.min(Math.abs(rem), Math.max(k.tapped || k.next || k.tight ? 0 : Math.abs(all) / Math.max(0.05, 1.7 * k.up), Math.abs(rem) / Math.max(0.02, k.next || k.tight ? k.handIn() : k.timeLeft() - 0.06)) * dt); };
       k.turned = go(k.turned, k.turnBy); k.spun = go(k.spun, k.spinTo);
     }
     if (k.flip > 0) {
       // Spinning free, and then in the hand again with the wrist bringing it square. In a swap it is hurried to be caught before the tama is down.
-      const free = k.flip - TEMPO.early, rate = free <= 0 ? TEMPO.early / TEMPO.wrist : k.hands.length ? Math.max(k.rate, 1 / TEMPO.swap, free / Math.max(0.05, k.timeLeft() - TEMPO.wrist)) : 1 / TEMPO.flip[k.asked || 1];
+      const free = k.flip - TEMPO.early, rate = k.other ? k.rate : free <= 0 ? TEMPO.early / TEMPO.wrist : k.hands.length ? Math.max(k.rate, 1 / TEMPO.swap, free / Math.max(0.05, k.timeLeft() - TEMPO.wrist)) : 1 / TEMPO.flip[k.asked || 1];
       k.flip -= Math.min(k.flip, dt * rate);
       if (k.flip < 1e-9) flipDone();
     }

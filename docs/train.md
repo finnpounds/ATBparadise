@@ -20,7 +20,7 @@ Six, April to April. One idea each, and one thing to do that is in no other.
 
 1. `ontime.js`, On time (April). The cap, the first ride to Shiosai, the tunnel, 8:17.
 2. `obstruction.js`, Obstruction (May). Tickets to punch, then the Hoodoo line with everything on it: a cow, a painter, 65 ft of track that is missing beside a hoarding ("Ride the wall").
-3. `quiet.js`, The quiet car (August, night). A sleeping passenger behind you. Loud landings wake them; the ride goes on whatever you do.
+3. `quiet.js`, The quiet car (a spring night). A sleeping passenger behind you. Loud landings wake them; the ride goes on whatever you do.
 4. `turn.js`, His turn (July). He rides, in the cheese cart, and you have the brake.
 5. `snow.js`, Snow on the line (January). Bread for Resi. Where the rails stop there are skis, and rails that he finds for himself.
 6. `instead.js`, The replacement (April). The company has bought a train. **This is the ending: don't tell it in a message to Finn.** An empty train leaves at 8:15 exactly, and everybody goes on waiting. On your day off he knocks at your gate. You ride in over the fences and roofs of Hollis, and get there at 8:21; they look at the clock, and at him, and nobody says a word but "Morning". Then a foal comes in behind him with 8:16 on its plate. The note `whistle` is left in `late`.

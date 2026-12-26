@@ -2,6 +2,7 @@
 // (legendMesh.js), in the breed's own colours and with no glow, put together as one skin on its bones, so a horse is one draw call. How it goes: each foot is set down and
 // carried back under it as fast as the ground goes by, in the order that gait has, and the legs are bent to reach (walk in four beats, trot in pairs, canter in three,
 // gallop in four). The orders are a real horse's; how high, how far and how the rider sits are guesses from looking at stills.
+import { shown, shownBody } from './showing.js';
 import * as THREE from 'three';
 import { horse, coatOf, shaper } from './legendMesh.js';
 import { HORSES } from './herds.js';
@@ -126,7 +127,8 @@ export function createRiderOn({ scene, who, behind = 0 }) {     // behind: m bac
   rug.receiveShadow = true; scene.add(group); group.visible = false;
   const S = shaper(), blue = 0x3f7fa6; for (const [z, y, w, h] of [[0.31, -0.2, 0.079, 0.105], [0.07, -0.035, 0.112, 0.152]]) S.tube([[0, y, z - 0.012, w, h], [0, y - 0.004, z + 0.012, w, h]], blue, 12);
   for (const s of [-1, 1]) S.rod([[s * 0.1, -0.07, 0.07], [s * 0.095, -0.14, 0.2], [s * 0.078, -0.22, 0.31]], 0.012, 0.012, blue, 5);
-  const halter = S.mesh(cloth), reins = [0, 1].map(() => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 1, 5).translate(0, 0.5, 0), rope); group.add(m); return m; });
+  const halter = S.mesh(cloth), reins = [0, 1].map(() => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 1, 5).translate(0, 0.5, 0), rope); group.add(shown(m)); return m; });
+  shown(rug); shown(halter); shownBody(() => on && body);      // for the friends you ride with; the horse itself goes as numbers (livestock.js `sent`), since they have the same one
   const L = { fold: 0.1, stand: 0, t: 0 }, m4 = new THREE.Matrix4(), dn = V();
   const dress = () => { const w = who(), k = JSON.stringify(w ?? null); if (body && k === key) return; if (body) group.remove(body); key = k; body = buildRagdoll(w); body.traverse(o => { if (o.isMesh) o.castShadow = true; }); group.add(body); };
   return {

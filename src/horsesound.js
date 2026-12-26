@@ -1,5 +1,6 @@
 // A horse, as heard: a hoofbeat for every foot that comes down, by what it comes down on (a thud on grass, a crunch on gravel, a clop on boards and road, a splash), a snort, the blanket's
 // creak on a landing, and the bell on the Bell Tower. All made here: no samples. Only measured, never heard.
+import { fed } from './soundwake.js';
 export function createHorseSound(sound) {
   let ac = null, out = null, noise = null, meter = null, scrape = null;
   function start() {
@@ -28,11 +29,11 @@ export function createHorseSound(sound) {
     land(on, hard) { hoof(on, 0.8 + hard); if (!ac) return; tone(80, 38, 0.3 + 0.4 * hard, 0.18); hoof(on, 0.5 + 0.6 * hard); burst('bandpass', 700, 1.5, 0.05 + 0.08 * hard, 0.12, 0.03); },
     jump() { if (start()) { burst('lowpass', 420, 0.8, 0.2, 0.12); burst('bandpass', 620, 0.8, 0.1, 0.2, 0.02); } },
     flip() { if (start()) for (let i = 0; i < 3; i++) burst('bandpass', 500 + 260 * i, 1.1, 0.12, 0.16, i * 0.07); },
-    // Shod feet along a rail (kind) at v m/s, for as long as it is called with one: steel rings high, wood and stone rasp lower.
+    // Shod feet along a rail (kind) at v m/s, for as long as it is called with one (`fed`: a menu or a scene that stops the calls stops it too): steel rings high, wood and stone rasp lower.
     slide(kind, v) {
       if (!kind && !scrape || !start()) return;
       if (scrape?.ac !== ac) { const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noise; s.loop = true; f.type = 'bandpass'; f.Q.value = 3; g.gain.value = 0; s.connect(f); f.connect(g); g.connect(out); s.start(); scrape = { ac, f, g }; }
-      scrape.g.gain.setTargetAtTime(kind ? 0.16 * Math.min(1, v / 8) : 0, ac.currentTime, 0.03); if (kind) scrape.f.frequency.setTargetAtTime(kind === 'log' ? 700 : kind === 'wall' || kind === 'ledge' ? 1300 : 2300 + 60 * v, ac.currentTime, 0.05);
+      fed(scrape.g.gain, kind ? 0.16 * Math.min(1, v / 8) : 0, ac.currentTime, 0.03, 0.25); if (kind) scrape.f.frequency.setTargetAtTime(kind === 'log' ? 700 : kind === 'wall' || kind === 'ledge' ? 1300 : 2300 + 60 * v, ac.currentTime, 0.05);
     },
     snort() { if (start()) for (let i = 0; i < 9; i++) burst('bandpass', 520 - 22 * i, 1.4, 0.16 * (1 - i / 11), 0.045, 0.034 * i); },
     bell() { if (start()) for (const [r, a, s] of [[0.5, 0.2, 5], [1, 0.26, 3.6], [1.19, 0.17, 2.6], [1.5, 0.1, 2], [2, 0.16, 1.7], [2.74, 0.08, 0.9], [3.76, 0.05, 0.5]]) tone(392 * r, 391.4 * r, a, s); },

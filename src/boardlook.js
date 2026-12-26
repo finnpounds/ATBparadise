@@ -173,7 +173,7 @@ export function poseAll(rider, board, b, hill, dt) {
   for (const k of ['pelvis', 'neck', 'handF', 'handB', 'footF', 'footB']) { J[k] = toWorld(pose[k]); if (pose[k][2] > 0.2) J[k].addScaledVector(F.l, tilt * pose[k][2] * K); }
   if (look.down > 0.01) {
     // Down: sat on the road, sliding on shorts and gloves, feet first the way it is going.
-    const cx = Math.sin(b.chi), cz = Math.cos(b.chi), base = V(b.x, b.y + DECK, b.z).addScaledVector(V(cz, 0, -cx), 0.5 * goofy);
+    const cx = Math.sin(b.chi), cz = Math.cos(b.chi), base = V(b.x, b.y + (hill.free ? b.alt : 0) + DECK, b.z).addScaledVector(V(cz, 0, -cx), 0.5 * goofy);
     const hand = (b.goofy ? -1 : 1) * (look.sw ? -1 : 1), D = k => base.clone().add(V(cx * POSE.down[k][0] + cz * POSE.down[k][1] * hand, POSE.down[k][2], cz * POSE.down[k][0] - cx * POSE.down[k][1] * hand).multiplyScalar(K));
     for (const k of Object.keys(J)) J[k].lerp(D(k), look.down);
   }
@@ -199,7 +199,7 @@ export function poseAll(rider, board, b, hill, dt) {
     return [j.x, j.y, j.z];
   };
   poseRagdoll(rider, at);
-  return { frame: F, hands: [J.handF, J.handB], feet: [J.footF, J.footB], gloveDown: look.slide * b.glove, wheel: W };
+  return { frame: F, hands: [J.handF, J.handB], feet: [J.footF, J.footB], head: J.head ?? J.neck, gloveDown: look.slide * b.glove, wheel: W };
 }
 
 // ---- Thane lines ----

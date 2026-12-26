@@ -35,6 +35,9 @@ export function createSkiSound(sound) {
       set(beds.wind, 0.08 * sp * sp * (on ? 1 : 1.35), 420 + 800 * sp);
     },
     turn(kick) { burst(1900, 1, 0.03 + 0.05 * kick, 0.12); },
+    stride(hard) { burst(1500, 0.7, 0.05 * hard, 0.22); },
+    bite(hard) { burst(3000, 1.2, 0.02 + 0.05 * hard, 0.09); },
+    bottom(hard) { burst(260, 0.7, 0.05 + 0.08 * hard, 0.28, 'lowpass'); },
     pole() { burst(2600, 3, 0.025, 0.05); },
     pop(hard) { burst(500, 0.8, 0.05 + 0.05 * hard, 0.12, 'lowpass'); },
     land(hard, soft) { burst(soft ? 170 : 240, 0.8, 0.14 + 0.28 * hard, 0.2, 'lowpass'); burst(soft ? 700 : 1500, 0.6, 0.05 + 0.09 * hard, 0.24); },
