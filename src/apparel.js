@@ -280,7 +280,7 @@ export const CLOTHES = [
 
     // Only on one island: its shop tee, and a thing or two you can't get anywhere else.
     ...[['tutorial', 0x2f6b78, 0xf4e6c0], ['wheelhouse', 0xc8502e, 0xf8ecd0], ['fourwinds', 0x24365c, 0xf0c25a], ['highland', 0x5a3f6b, 0xd8e0c0], ['strade', 0xf0ead8, 0xa8442a], ['redwood', 0x5a2f24, 0xe8d8b0], ['bridges', 0x8a2f2a, 0xf4ecd8],
-      ['ridgegap', 0x5f6a72, 0xf0e0b0], ['volcano', 0x1c1c1e, 0xf0622a], ['fattire', 0x2ab0b8, 0xfff0b0], ['driftless', 0x3f7a4a, 0xf4ecc8], ['fellsisland', 0x3a4a3a, 0xf0f0e4], ['paradise', 0xe09a3a, 0x3a2a4a], ['homespoke', 0x2f4a5a, 0xf2c879], ['harvard', 0x7a1f2b, 0xf3ead2], ['dropout', 0x1f1f24, 0xf2b63c]]
+      ['ridgegap', 0x5f6a72, 0xf0e0b0], ['volcano', 0x1c1c1e, 0xf0622a], ['fattire', 0x2ab0b8, 0xfff0b0], ['driftless', 0x3f7a4a, 0xf4ecc8], ['fellsisland', 0x3a4a3a, 0xf0f0e4], ['paradise', 0xe09a3a, 0x3a2a4a], ['homespoke', 0x2f4a5a, 0xf2c879], ['harvard', 0x7a1f2b, 0xf3ead2], ['dropout', 0x1f1f24, 0xf2b63c], ['highflange', 0x2f6b5a, 0xf6e2b0]]
       .map(([isle, color, trim]) => c('top', 'isle-' + isle, MAPS[isle].name, 'shop tee', 'words', color, { trim, says: lines(MAPS[isle].name), sleeve: 0.32, price: 6, isle })),
     c('top', 'depot-shirt', 'The depot', 'Hardware depot work shirt, "Finch"', 'shirt', 0x7a8a96, { trim: 0xc23b2b, patch: true, sleeve: 0.36, price: 6, isle: 'tutorial' }),
     c('head', 'transit-cap', 'Transit Authority', "Conductor's cap", 'conductor', 0x24365c, { trim: 0xd4a62a, price: 7, isle: 'wheelhouse' }),
@@ -297,6 +297,7 @@ export const CLOTHES = [
     c('head', 'seventh-hat', 'Spoke Street', 'Knitted hat, made for a very small statue', 'beanie', 0xc8452e, { price: 5, isle: 'homespoke' }),
     c('head', 'thinking-cap', 'Square Taper', 'Thinking cap, tweed, one previous thinker', 'flatcap', 0x7a5a48, { price: 5, isle: 'harvard' }),
     c('head', 'wax-beanie', 'Kingpin', 'Beanie, waxed by accident', 'beanie', 0x2f9c95, { price: 5, isle: 'dropout' }),
+    c('head', 'porter-cap', 'Axle Station', "Porter's cap, lost property, never claimed", 'conductor', 0x3f5a4a, { trim: 0xd4a62a, price: 6, isle: 'highflange' }),
     c('carry', 'lei', 'Port Ember', 'Flower lei', 'lei', 0xf06a8a, { trim: 0xfff0a0, price: 3, isle: 'volcano' }),
     c('bottoms', 'lava-shorts', 'Port Ember', 'Lava flow board shorts', 'baggies', 0xffffff, { pattern: 'flame', len: 0.8, price: 6, isle: 'volcano' }),
     c('head', 'shark-hat', 'Flotsam', 'Hat being eaten by a shark', 'shark', 0x7a8ea0, { trim: 0xf4f4f0, price: 6, isle: 'fattire' }),

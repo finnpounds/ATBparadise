@@ -46,6 +46,23 @@ export const CLIMATES = {
       { t: 11.6, snow: 0.5,  frozen: 0, mud: 0.2,  leaves: 0,    turn: 0,   fresh: 0.6, fall: 0,    showers: 0.8 },
       { t: 12,   snow: 0,    frozen: 0, mud: 0.25, leaves: 0.3,  turn: 0,   fresh: 1,   fall: 0,    showers: 0.8 },
     ] },
+  // High Flange: every season at its best, since the island is for doing everything on. A deep snowy winter for the runs, a long green summer, and an autumn that takes its time.
+  highflange: { name: 'a round island with four good seasons', lat: 43.9, aurora: [8.8, 9.6, 11, 12], brief: true, turning: 'The maples round the square have started.',
+    odds: { clear: 0.4, fair: 0.4, high: 0.1, grey: 0.06, fog: 0.04 },
+    water: [5, 8, 13, 18, 22, 22, 18, 13, 8, 3, 2, 3],
+    keys: [
+      { t: 0,    snow: 0.3,  frozen: 0, mud: 0.25, leaves: 0,    turn: 0,    fresh: 1,   fall: 0,    showers: 0.9 },
+      { t: 0.6,  snow: 0,    frozen: 0, mud: 0.35, leaves: 0.1,  turn: 0,    fresh: 1,   fall: 0,    showers: 1 },
+      { t: 1.6,  snow: 0,    frozen: 0, mud: 0.1,  leaves: 0.9,  turn: 0,    fresh: 1,   fall: 0,    showers: 0.8 },
+      { t: 2.8,  snow: 0,    frozen: 0, mud: 0,    leaves: 1,    turn: 0,    fresh: 0.2, fall: 0,    showers: 0.6 },
+      { t: 6,    snow: 0,    frozen: 0, mud: 0,    leaves: 1,    turn: 0.15, fresh: 0,   fall: 0.1,  showers: 0.5 },
+      { t: 7,    snow: 0,    frozen: 0, mud: 0,    leaves: 1,    turn: 1,    fresh: 0,   fall: 0.6,  showers: 0.5 },
+      { t: 8.1,  snow: 0,    frozen: 0, mud: 0.05, leaves: 0.45, turn: 1,    fresh: 0,   fall: 1,    showers: 0.7 },
+      { t: 8.7,  snow: 0.4,  frozen: 0, mud: 0.05, leaves: 0.05, turn: 1,    fresh: 0,   fall: 0.1,  showers: 1 },
+      { t: 9.1,  snow: 1,    frozen: 1, mud: 0,    leaves: 0,    turn: 1,    fresh: 0,   fall: 0,    showers: 1.1 },
+      { t: 11.4, snow: 1,    frozen: 1, mud: 0,    leaves: 0,    turn: 1,    fresh: 0,   fall: 0,    showers: 1 },
+      { t: 12,   snow: 0.3,  frozen: 0, mud: 0.25, leaves: 0,    turn: 0,    fresh: 1,   fall: 0,    showers: 0.9 },
+    ] },
   // Wisconsin's coulees: colder and snowier, three winter months where New England has two, the maples over by early November.
   driftless: { name: 'the upper Midwest', lat: 43.6, aurora: [7.6, 8.4, 11.8, 12],
     water: [2, 7, 14, 20, 24, 23, 18, 11, 5, 1, 1, 1],

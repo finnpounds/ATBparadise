@@ -2676,14 +2676,17 @@ function crewFrame(dt, now) {
     scene.add(bakeFlat(g));   // planks, posts and ramps: one mesh a skinny
   }
 }
+const viaduct = world.VIADUCT ? await import('./viaductMesh.js') : null;   // High Flange's railway on arches, and the one train on it
+if (viaduct) scene.add(viaduct.buildViaduct());
 scene.add(buildGrinds(world.GRINDS, (x, z) => world.height(x, z, false)));   // the rails, logs and ledges to grind (grindspots.js): one mesh each
 const sparks = createSparks(scene);
 let skinnyRun = null;   // the skinny being ridden, and how much of its deck
 const chairAt = new THREE.Object3D();
 // Every frame: the trains along their lines (trains.js) and each lift's chairs, cabins or boat.
-let movedAt = 0;
+let movedAt = 0, fourTen = null;
 const moveChairs = now => {
   trains.step(now); metro.step(now, nightNow);
+  if (viaduct && now > movedAt) (fourTen ??= window.fourTen = viaduct.createFourTen(scene, sound)).frame(Math.min(0.1, (now - movedAt) / 1000), state.clock, activities.standing() ?? bike);
   machineThings.frame(Math.min(0.1, (now - movedAt) / 1000), camera.position, nightNow, state.wind ? blowing(state.wind) : undefined);
   movedAt = now;
   for (const l of lifts) moveLift(l, now);
@@ -3427,8 +3430,10 @@ function smokeNow(dt) {
 const tmpLight = new THREE.Color();
 // The riders go on (riders.js), riding or off the bike: the ones by you keep having theirs and the rest ride on.
 function stepRiders(dt) {
+  const was = world.VIADUCT ? world.feetAt(null) : null;   // with you up on the railway, the riders on the lanes under it stay on them
   riderEvents(riders.step(dt, { x: bike.x, z: bike.z, v: Math.hypot(bike.vx, bike.vz), heading: bike.heading }));
   drawRiders(dt);
+  if (world.VIADUCT) world.feetAt(was);
 }
 // Another rider's whole bike and body, drawn while you ride. In one go it held a frame up by 60 to 70 ms on an M3 (2026-12-26), so it is made
 // one at a time, for BUILD_MS a frame, and what stood for them till then stays up meanwhile. Within 50 ft of you it is made at once.
@@ -6655,7 +6660,7 @@ if (!SECOND && repairs.on(state)) moments = window.moments = createMoments({ map
 cupsHome();
 let drawn = 0;   // frames drawn: the loading screen goes once the second is on screen
 renderer.setAnimationLoop(now => {
-  world.feetAt(activities.walker()?.position.y ?? bike.y);   // up on a bridge over a gap, or down in the gully under it
+  { const up = activities.walker()?.position ?? bike; world.feetAt(up.y, up.x, up.z); }   // up on a bridge over a gap, or down in the gully under it
   sharpen();
   bikeDetail(state.settings.bikeDetail);
   if (drawn < 3 && ++drawn === 3) loaded();

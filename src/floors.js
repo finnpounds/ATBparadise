@@ -16,6 +16,7 @@ import { PEOPLE } from './people.js';
 import { OWN_SIZES, PIECE_SIZES } from './ownSizes.js';
 import { COZY } from './cozyPlots.js';
 import { PLOTS, plotAt } from './homePlots.js';
+import { viaductFloors, WALL } from './viaduct.js';
 
 const under = (x, z) => world.height(x, z, false);
 // `v` along the way `a` faces and `u` to its right, from (x, z).
@@ -39,7 +40,7 @@ const SIGHTS = {
   kegs: [[0, -0.2, 4.2, 2, 0.325]],
 };
 
-const STONE = new Set(['station', 'halt', 'helipad', 'motel', 'tee', 'flats', 'hall', 'church', 'shingle', 'tramshed', 'boules']);   // the ones a foot doesn't sound like boards on
+const STONE = new Set(['viaduct', 'station', 'halt', 'helipad', 'motel', 'tee', 'flats', 'hall', 'church', 'shingle', 'tramshed', 'boules']);   // the ones a foot doesn't sound like boards on
 
 export function layFloors() {
   if (world.FLOORS.length) return world.FLOORS;
@@ -75,6 +76,7 @@ export function layFloors() {
     }
   }
 
+  for (const f of viaductFloors()) add('viaduct', f.x, f.z, f.a, f.across, f.along, f.y, { fall: f.fall, over: true, rim: WALL });   // a railway's deck, high over everything (viaduct.js)
   for (const f of COZY.floors) add('cozy', f.x, f.z, f.a, f.w, f.d, f.y);        // the sauna's deck, steps and dock (cozyPlots.js)
 
   // The town's station, in 2 m lengths, and the Loop Line's halts.
