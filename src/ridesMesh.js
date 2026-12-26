@@ -25,7 +25,8 @@ const GOES = {
   bees() {
     const n = 46, m = new THREE.InstancedMesh(new THREE.BoxGeometry(0.055, 0.055, 0.09), plain(0xe0a020), n), w = new THREE.InstancedMesh(new THREE.BoxGeometry(0.13, 0.006, 0.045), plain(0xf2f2ee, { transparent: true, opacity: 0.6 }), n), q = new THREE.Matrix4();
     m.frustumCulled = w.frustumCulled = false;
-    return { g: both(m, w), fly: 1.9, each(t) { for (let i = 0; i < n; i++) { const a = t * (1.6 + (i % 5) * 0.35) + i * 2.4, r = 0.22 + (i % 9) * 0.085; q.makeRotationY(-a); q.setPosition(Math.cos(a) * r, Math.sin(t * 2.3 + i * 1.7) * 0.45, Math.sin(a) * r); m.setMatrixAt(i, q); w.setMatrixAt(i, q); } m.instanceMatrix.needsUpdate = w.instanceMatrix.needsUpdate = true; } };
+    return { g: both(m, w), fly: 1.9, each(t) { for (let i = 0; i < n; i++) { const a = t * (1.6 + (i % 5) * 0.35) + i * 2.4, r = 0.22 + (i % 9) * 0.085; q.makeRotationY(-a); q.setPosition(Math.cos(a) * r, Math.sin(t * 2.3 + i * 1.7) * 0.45, Math.sin(a) * r); m.setMatrixAt(i, q); w.setMatrixAt(i, q); }
+      m.instanceMatrix.needsUpdate = w.instanceMatrix.needsUpdate = true; } };
   },
   // Water going down a pipe that lies on the ground: the pipe a little way round it, and the lump in it.
   gulp() { const g = solid([[C(0.075, 0.075, 3.4, 10).rotateX(PI / 2), 0x6b4a38, 0, 0.1, 0], [ball(0.17, 14, 10).scale(1, 0.8, 1.7), 0x7d5842, 0, 0.12, 0], [C(0.085, 0.085, 0.06, 10).rotateX(PI / 2), 0x8f979d, 0, 0.1, 1.2], [C(0.085, 0.085, 0.06, 10).rotateX(PI / 2), 0x8f979d, 0, 0.1, -1.2]]); return { g, shake: 0.03 }; },
