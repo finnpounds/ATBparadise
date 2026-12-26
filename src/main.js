@@ -5,8 +5,9 @@ import { createReach, VIEWS, UNIT, BASE } from './reach.js';
 import { createGaps, groundMaterial, layersFor } from './groundlook.js';
 import { rockShape, reflections, plainer, coarseIndex, MIRROR } from './looks.js';
 import { foundAt, papers } from './provenance.js';
-import { createBike, stepBike, RESERVE, cruisePedal } from './physics.js';
-import { stepTyres } from './tyrespring.js';
+import { createBike, RESERVE } from './physics.js';
+import { createRiding, FP } from './riding.js';
+import { createRideHands, createRumble } from './ridehands.js';
 import { buildBike, seenByYou, poseBike, disposeBike, buildRagdoll, poseRagdoll, packLoad, fuse } from './bikeMesh.js';
 import { lamp, still, bakeFlat } from './partMesh.js';
 import { coveredBridge } from './coveredMesh.js';
@@ -289,10 +290,6 @@ scene.updateMatrixWorld = function (force) { for (const c of this.children) if (
 scene.background = new THREE.Color(SKY);
 // How far you can see, from the settings screen and what the game can manage just now (reach.js): the fog, the far end of the
 // camera, the trees and the ground all scale with it.
-// How hard the chase camera swings back behind the bike (the Camera follow setting; Finn, 2026-12-20: "right now it's like a
-// little strong. Maybe it should modulate with how fast you're going"): a rate per second at speed, and how much of it is left
-// at a standstill (it grows to the whole rate by 8 m/s, about 29 km/h). Firm is the old pull, the same at every speed.
-const FOLLOW = { loose: [1.6, 0.35], soft: [2.4, 0.4], firm: [3.5, 1] };
 const seeing = window.seeing = createReach(VIEWS[state.settings.view] ?? VIEWS.normal);
 let groundTo = Infinity;               // how far off the nearest ground not made yet is (updateTiles)
 const view = () => seeing.at(groundTo);
@@ -3102,10 +3099,10 @@ function setRider(on) {
   poseBike(bikeMesh, bike, false, 0.02);
 }
 // First person, on the bike and off it (a setting): the rider's own head is not drawn.
+const riding = createRiding({ bike, camera, world, sound, settings: () => state.settings, feel: () => feelCard.feel(), rumble: (...a) => rumble(...a) });   // the same riding everywhere (riding.js)
 const firstPerson = () => rideFirst(state.settings);   // off the bike, activities.js asks views.js for itself
-const FP = { pitch: -0.5, fov: 90 };     // the first-person gaze below level (rad) and the view's height (degrees)
 window.fp = FP;                           // for poking at from the browser console
-const setHead = on => seenByYou(bikeMesh, !on, state);
+const setHead = (on, mesh = bikeMesh, who = state) => seenByYou(mesh, !on, who);   // mesh and who: another bike of yours, in a story
 function park(x, z) {
   for (let r = 0; world.blocked(x, z) && r < 8; r += 1) x += 1;
   Object.assign(bike, { x, z, y: world.height(x, z), vx: 0, vz: 0, vy: 0, wheelie: 0 });
@@ -3186,13 +3183,13 @@ const smallPlay = ourTown && world.PIECES.some(p => SMALL[p[0]]) ? (await import
 if (smallPlay) { activities.setSmall(smallPlay); window.smallPlay = smallPlay; }
 // Boats (boating.js, boats.js): the canoes by the water, the Oru carried on the bike, the sailboats; afloat, a frame of its own.
 const boating = createBoating({ scene, camera, bike, state, sound, toast: (...a) => toast(...a), setRider, bikeMesh: () => bikeMesh, poseBike: (m, b) => poseBike(m, b, false, 0.02),
-  look: () => personLook(state), firstPerson: () => footFirst(state.settings), save: () => save(), landed: () => { firstFrame = true; cruise = false; } });   // ashore, the pedals don't go on by themselves
+  look: () => personLook(state), firstPerson: () => footFirst(state.settings), save: () => save(), landed: () => { firstFrame = true; hands.cruise = false; } });   // ashore, the pedals don't go on by themselves
 window.boating = boating;
 const railbiking = world.RAILBIKE ? (await import('./railbiking.js')).createRailbiking({ scene, camera, world, bike, state, sound, toast: (...a) => toast(...a), bikeMesh: () => bikeMesh, you: () => activities.walker() }) : null;   // the rail bike and the echo, on a map that has them
 // Homespoke's weather adventures (homeDays.js): the low tide road, the frozen lake, the snow day. A scene of theirs has a frame of its own (homeFrame).
 if (homeRules) {
   homeDays = (await import('./homeDays.js')).createHomeDays({ scene, camera, bike, world, state, sound, who, setRider, bikeMesh: () => bikeMesh, poseBike: (m, b) => poseBike(m, b, false, 0.02), toast: (...a) => toast(...a), speak: (...a) => speak(...a),
-    menu: (...a) => activities.menu(...a), hour: () => tideHour ?? state.clock, hourTo: h => { tideHour = h; if (state.settings.daynight) { state.clock = h; skyFresh = true; } }, ownTown: () => ourTown, water: () => skyThings.puddle, sky: skyThings, save: () => save(), ended: () => { firstFrame = true; cruise = false; } });
+    menu: (...a) => activities.menu(...a), hour: () => tideHour ?? state.clock, hourTo: h => { tideHour = h; if (state.settings.daynight) { state.clock = h; skyFresh = true; } }, ownTown: () => ourTown, water: () => skyThings.puddle, sky: skyThings, save: () => save(), ended: () => { firstFrame = true; hands.cruise = false; } });
   window.homeWeather = homeDays; window.dispatchEvent(new Event('extras'));      // the story holds them still, or lets them go (second/outdoors.js)
 }
 // Hang gliders on the tops and the helicopter in town (flying.js, flight.js); in the air, a frame of its own.
@@ -4128,7 +4125,7 @@ const students = window.students = world.CITY ? createStudents({ CITY: world.CIT
 function walkStudents(px, pz) {
   if (!students) return;
   const L = lookHere, fair = !state.weather.raining && !(L.snow > 0.1), you = { x: px, z: pz, vx: activities.standing() ? 0 : bike.vx, vz: activities.standing() ? 0 : bike.vz };
-  squareLife.frame(standDt, { x: px, z: pz, v: Math.hypot(you.vx, you.vz), hour: hourNow(), fair, ice: frozenNow(L), snow: L.snow, yaw: activities.standing() ? activities.camYaw() : camYaw, hide: !!students.off });   // the band, the rowers, the turkeys
+  squareLife.frame(standDt, { x: px, z: pz, v: Math.hypot(you.vx, you.vz), hour: hourNow(), fair, ice: frozenNow(L), snow: L.snow, yaw: activities.standing() ? activities.camYaw() : riding.yaw, hide: !!students.off });   // the band, the rowers, the turkeys
   let made = false;
   for (const s of students.step(standDt, you, hourNow(), fair)) {
     const here = s.placed && !students.off; let me = studentMesh[s.i];
@@ -4723,7 +4720,6 @@ function helpMenu(r) {
     save();
   } })).concat(theirBike(r)));
 }
-let shelterAt = [Infinity, 0], shelterGoal = 1, shelter = 1;   // how much of the open-ground wind reaches the bike (wind.js exposure)
 // The weather and the wind go on whether you ride or not (on foot too, Finn 2026-12-20: the rain froze in mid-air while walking).
 let skyAsk = 0;
 // What the season and the weather have put under the wheels: wet, snow, puddles or ice. The stories' own rides ask for it too (lendStage).
@@ -4888,9 +4884,8 @@ function skidMark(x, z) {
 // names the buttons its way on screen).
 const padWas = [], padRepeat = {};
 let viewSince = 0, viewDone = false, padUndo = false;   // padUndo: the touchpad or Create held, pressed in the parts screen
-let triWas = false, triAt = 0, triSlow = false, crossAt = 0, crossWas = false, crossKept = false, cruise = false;   // the Triangle tap, and easy pedalling
-let legDownAt = 0, legUpWas = false, legHop = false;   // legs on the right stick: when it was last down, and a hop flicked from there
-let hopKept = 0, slideBuzz = 0, frontEdge = 0, edgeBuzz = 0;                          // a hop asked for just before landing; the slide rumble's clock
+let triWas = false, triAt = 0, triSlow = false;   // the Triangle tap
+const hands = createRideHands(() => state.settings);   // what the riding itself reads off the keys, the controller and the glass (ridehands.js)
 // A controller that drops out (Finn, 2026-12-21: on an iPad over USB-C the DualSense "seems to be disconnecting ... and
 // like freezing"). The pad used last is kept by its id, so a second entry for the same controller (wired and Bluetooth
 // both listed while it hops over) or a slot that moved doesn't swap it for another. Gone for a third of a second, every
@@ -4900,8 +4895,8 @@ let hopKept = 0, slideBuzz = 0, frontEdge = 0, edgeBuzz = 0;                    
 let padId = null, padLost = 0, padGone = false;
 function padRelease() {
   padWas.length = 0; for (const k in padRepeat) delete padRepeat[k];
-  triWas = false; triSlow = false; crossWas = false; crossAt = 0; cruise = false;
-  viewSince = 0; viewDone = false; legUpWas = false; legHop = false; hopKept = 0;
+  triWas = false; triSlow = false; hands.letGo(); riding.letGo();
+  viewSince = 0; viewDone = false;
 }
 addEventListener('visibilitychange', () => { if (document.hidden) padRelease(); });
 function pickPad() {
@@ -4931,13 +4926,11 @@ function readPad() {
   if (cutscene.on()) {                   // any button skips a cutscene, and is not a press of anything after it
     let any = false;
     for (let i = 0; i < pad.buttons.length; i++) if (hit(i)) any = true;
-    triWas = B(3) > 0.5; triSlow = false; triAt = 0; crossWas = B(0) > 0.5; viewSince = 0; viewDone = B(8) > 0.5;
+    triWas = B(3) > 0.5; triSlow = false; triAt = 0; hands.crossed(B(0) > 0.5); viewSince = 0; viewDone = B(8) > 0.5;
     if (any) cutscene.skip();
     return null;                         // as if there were none: the frame a scene is skipped in goes on to ride
   }
-  // Dead middle, gentle near it: both are settings (Stick dead zone, Stick response; 12% and 1.6 as they came).
-  const dead = Math.max(0.02, Math.min(0.4, state.settings.stickDead ?? 0.12)), bend = Math.max(1, Math.min(3, state.settings.stickCurve ?? 1.6));
-  const curve = v => Math.abs(v) < dead ? 0 : Math.sign(v) * ((Math.abs(v) - dead) / (1 - dead)) ** bend;
+  const curve = hands.curve;
   const repeat = (key, down) => {        // true on the press, then after 0.4 s every 0.09 s while held, quickening to 0.035 s
     const now = performance.now(), next = padRepeat[key];
     if (!down) { delete padRepeat[key]; delete padRepeat[key + 'Since']; return false; }
@@ -4979,7 +4972,7 @@ function readPad() {
   if (activities.busy() && !busy && !settings.isOpen()) {      // off the bike: Circle or Options quits a game; nothing else here applies
     // Back on the bike: this frame rides with no controller input. (Returning the aim here used to hand
     // the riding code a pad with no steer, which made the bike's position NaN: it vanished.)
-    triWas = B(3) > 0.5; triSlow = false; cruise = false;   // a Triangle held in a game is not a tap on the bike afterwards
+    triWas = B(3) > 0.5; triSlow = false; hands.cruise = false;   // a Triangle held in a game is not a tap on the bike afterwards
     if (hit(9) && activities.onFoot()) { settings.open(); return null; }   // on foot, Options is the settings (Back to the bike is there)
     if (footNow) screenButtons();                       // and Create and the touchpad open the parts and the map, as they do riding
     if (busyScreen()) return null;
@@ -5020,62 +5013,14 @@ function readPad() {
     nav.left = nav.right = false;                       // the press did that: it is not also a move in the screen it opened,
     padRepeat.left = padRepeat.right = Infinity;        // nor, held, a run of them (a slow first frame can outlast the repeat delay)
   }
-  // Left stick: forward pedals, back leans back (wheelie) or, stopped, backs the bike up. A stick
-  // moves in a circle, so pushed diagonally it reads only 0.7 each way: stretch that out to a square,
-  // so steering hard does not let off the pedals. How far forward is how hard the legs push (Finn, 2026-12-20: "pushing the
-  // stick forward should modulate how much power is applied"): none in the first 15%, all of it at the rim. Cross held is full power.
-  const rx = sx, ry = sy, big = Math.max(Math.abs(rx), Math.abs(ry));
-  const stretch = big > 0.05 ? Math.hypot(rx, ry) / big : 1, ax = Math.max(-1, Math.min(1, rx * stretch)), ay = Math.max(-1, Math.min(1, ry * stretch));
-  // Settings: swapped brake levers (front on the right, as bikes are set up outside North America), and easy pedalling:
-  // Cross tapped twice within 0.3 s keeps the pedals turning until a brake is touched at all (or a walk), or Cross is
-  // pressed once more (Finn, 2026-12-21: "pressing X again cancels it"): held, that press pedals as Cross always does, and
-  // let go, the legs stop. Landing a 180 ends it too (Finn, 2026-12-22): the legs do nothing rolling backwards, and must not
-  // start again by themselves, driving the bike back the way it came, once it stops or swings round.
-  const swap = state.settings.swapBrakes, front = B(swap ? 7 : 6), rear = B(swap ? 6 : 7), cross = B(0) > 0.5;
-  if (cross && !crossWas) {
-    const t = performance.now();
-    if (cruise) { cruise = false; crossAt = 0; }
-    else if (state.settings.easyPedal !== false && !busy && !settings.isOpen() && t - crossAt < 300) cruise = true;
-    else crossAt = t;
-  }
-  crossWas = cross;
-  if (!cross || activities.busy()) crossKept = cross;       // still held from a job's last stroke or a card: not the pedals till it is let go
-  if (cruise && (bike.fakie || state.settings.easyPedal === false || front > 0.04 || rear > 0.04 || walk || busy || settings.isOpen())) cruise = false;
-  // Afloat it keeps the Oru paddling, flat out (Finn, 2026-12-23), until the stick is pulled back too; in no other boat.
-  if (cruise && boating.on() && (boating.kind() !== 'oru' || boating.sailing() || ay > 0.4)) cruise = false;
-  // Legs on the right stick (a setting, off by default): while the bike is rolling or in the air, the stick down is the legs
-  // pushed (Square held), let up is the legs sucked up (Square let go), and flicked from down to up within 0.22 s it is a hop
-  // (Circle pressed, and held for as long as the stick stays up). Left and right still swing the camera; its tilt waits
-  // until the bike is stopped. It only feeds the inputs the buttons feed, so every move works from either.
-  let legStand = 0, legPress = 0, legs = false;
-  if (state.settings.legStick && !busy && !settings.isOpen() && !bike.walking && (!bike.grounded || Math.hypot(bike.vx, bike.vz) > 1.5)) {
-    const ly = pad.axes[3] || 0, t = performance.now(), upNow = ly < -0.45;
-    legs = true;
-    if (ly > 0.45) { legStand = 1; legDownAt = t; }
-    if (upNow && !legUpWas && t - legDownAt < 220) { legPress = 1; legHop = true; }
-    if (!upNow) legHop = false;
-    legUpWas = upNow;
-  } else { legUpWas = legHop = false; legDownAt = 0; }
-  return { cruise, pedal: Math.max(crossKept ? 0 : B(0), Math.min(1, (-ay - 0.15) / 0.8)), back: Math.max(0, (ay - 0.4) / 0.6), front, rear, steer: curve(ax), lean: curve(ay), hop: circle || legPress ? 1 : 0, hopHeld: B(1) > 0.5 || legHop ? 1 : 0,
-    stand: B(2) > 0.5 || legStand ? 1 : 0, walk, shift: r1 - l1, shiftFront: up - down, nav,
-    move: [curve(ax) + B(15) - B(14), curve(ay) + B(13) - B(12)],   // the map cursor: left stick or d-pad
-    lookX: curve(pad.axes[2] || 0), lookY: legs ? 0 : curve(pad.axes[3] || 0), drag, l3Held: B(10) > 0.5, squareHeld: B(2) > 0.5, pad };
+  const ride = hands.pad(pad, bike, { hop: circle, shift: r1 - l1, shiftFront: up - down, walk, busy: busy || settings.isOpen(), off: activities.busy() });
+  // Afloat easy pedalling keeps the Oru paddling, flat out (Finn, 2026-12-23), until the stick is pulled back too; in no other boat.
+  if (ride.cruise && boating.on() && (boating.kind() !== 'oru' || boating.sailing() || ride.back > 0)) ride.cruise = hands.cruise = false;
+  return { ...ride, nav,
+    move: [ride.steer + B(15) - B(14), ride.lean + B(13) - B(12)],   // the map cursor: left stick or d-pad
+    drag, l3Held: B(10) > 0.5, squareHeld: B(2) > 0.5, pad };
 }
-// Rumble, kept gentle on the controller's link: one effect at a time and no closer than 0.12 s apart (the slide and the
-// trail's chatter used to ask up to 14 a second), a faint buzz dropped on Apple's browsers (each effect there starts
-// a haptics player over the wire), and given up for the visit if the pad refuses three in a row.
-const APPLE = /iPad|iPhone|Macintosh/.test(navigator.userAgent) && 'ontouchend' in document;
-let rumbleUntil = 0, rumbleFails = 0;
-function rumble(pad, strong, weak, ms) {
-  const act = pad?.vibrationActuator, now = performance.now();
-  if (!state.settings.rumble || !act?.playEffect || rumbleFails >= 3 || now < rumbleUntil) return;
-  if (APPLE && Math.max(strong, weak) < 0.3) return;
-  rumbleUntil = now + Math.max(120, ms);
-  try {
-    act.playEffect('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: weak })
-      ?.then?.(r => { if (r !== 'preempted') rumbleFails = 0; }, () => { rumbleFails++; });
-  } catch { rumbleFails++; }
-}
+const rumble = createRumble(() => state.settings);
 
 const promptEl = document.getElementById('prompt');
 const legsEl = document.getElementById('legs'), legsFill = legsEl.querySelector('i'), legsGone = legsEl.querySelector('s');
@@ -5744,14 +5689,7 @@ function unstick() {
   stuckFor = 0;
   toast(`Back on ${world.trailAt(r.x, r.z, 30) || 'the nearest path'}.`);
 }
-// A steering key held eases the steer in over a quarter of a second, so a tap is a small correction and
-// a hold builds to full lock, like a stick pushed over; let go and it comes back twice as fast.
-let keySteered = 0;
-const keySteer = (want, dt) => {
-  const rate = Math.abs(want) > Math.abs(keySteered) && Math.sign(want) !== -Math.sign(keySteered) ? 4 : 8;
-  keySteered += Math.max(-rate * dt, Math.min(rate * dt, want - keySteered));
-  return keySteered;
-};
+const keySteer = hands.keySteer;
 let catRounds = null;    // the cat on its rounds (catwalk.js), on Homespoke
 let second = null;       // the story Second Best Day Ever, while it plays its day outside in this world (second/day.js)
 const NEAR0 = camera.near, FOV0 = camera.fov;
@@ -5861,7 +5799,7 @@ function listen() {
     for (const k in wet) wet[k] = Math.max(wet[k], loud * here[k]);
   }
   Object.assign(heard, { woods: under / 8 * far, pine: near.length ? near.filter(n => world.TREES[n][3] === 0).length / near.length : 0,
-    still: wet.still * far, stream: Math.max(wet.stream, roarAt(x, z)) * far, sea: wet.sea * far, side: all ? side / all : 0, wind: Math.hypot(...windAt(state.wind ?? freshWind(), x, z, shelter)) });
+    still: wet.still * far, stream: Math.max(wet.stream, roarAt(x, z)) * far, sea: wet.sea * far, side: all ? side / all : 0, wind: Math.hypot(...windAt(state.wind ?? freshWind(), x, z, riding.shelter)) });
 }
 function hearWorld(dt) {
   if ((sinceEnv += dt) > 0.5) { sinceEnv = 0; listen(); sound.setEnv(surroundings()); }
@@ -5921,7 +5859,7 @@ function crashFrame(dt, pad) {
   if (!ragdoll) { ragdoll = buildRagdoll(who()); scene.add(ragdoll); }
   ragdoll.visible = true;
   poseRagdoll(ragdoll, n => joint(crash, n));
-  const [px, py, pz] = joint(crash, 'pelvis'), cx = Math.sin(camYaw), cz = Math.cos(camYaw);
+  const [px, py, pz] = joint(crash, 'pelvis'), cx = Math.sin(riding.yaw), cz = Math.cos(riding.yaw);
   camGoal.set(px - cx * 5, py + 2.6, pz - cz * 5);
   camera.position.lerp(camGoal, 1 - Math.exp(-3 * dt));
   camera.position.y = Math.max(camera.position.y, world.height(camera.position.x, camera.position.z) + 1);
@@ -5941,8 +5879,8 @@ function crashFrame(dt, pad) {
   renderer.render(scene, camera);
 }
 const PAID_ROLL = 30 / US.FT;             // a skid, or pedalling backwards on a fixed gear, pays a cap for each of these
-let last = performance.now(), firstFrame = true, wheelieRun = 0, skidRun = 0, backRun = 0, heardShifts = 0, slow = 0, trail = '', airTime = 0;
-let sinceTune = 0, sinceSave = 0, camKick = 0, camSlope = 0, camRush = 0, heardLanded = 0, heardMissed = 0, camYaw = world.SPAWN.heading, camSwing = 0, camTilt = 0;
+let last = performance.now(), firstFrame = true, wheelieRun = 0, skidRun = 0, backRun = 0, slow = 0, trail = '';
+let sinceTune = 0, sinceSave = 0;
 let footCamera = null;   // the way the camera looked on foot, for the first frame back on the bike
 let screenWas = false;   // the parts, the map or the settings were up last frame
 let mapCursor = null, stuckFor = 0, missionStick = 0;   // missionStick: the right stick's repeat through the map's missions; where the controller points on the full map; seconds spent trying to move and not moving
@@ -6437,96 +6375,32 @@ function offerWords() {
 await stage(0.9, 'First light');
 // ---- How it rides for you, wherever you ride it: the game's own frame (below), and the rides in the stories (second/outdoors.js, through lendStage), which had
 // none of this until 2026-12-26 and so rode like somebody else's bike. What makes your riding yours goes in here, not in the frame. ----
-function yourRiding() {
-  bike.feel = feelCard.feel();                        // how it corners, tuned on the feel card
-  bike.strength = strengthOf(state.settings);         // the Rider strength settings: your own legs, nobody else's
+// Your riding, one frame of it, wherever you ride: in Explore's own frame below, and in the rides the stories lend from it (lendStage). All of what it feels
+// like is in riding.js; here is only what this world puts under the wheels and in the air.
+let inTheSaddle = false;                              // ridden since the last frame: the brake levers are to be felt
+function yourRide(input, dt, pad, drive = null) {
+  underWheels(bike);
+  state.wind ??= freshWind();
+  riding.blow(dt, state.wind);
+  const was = riding.step(input, dt, { pad, drive });
+  sparks(bike, dt);
+  if (bike.skid) skidMark(bike.x - Math.sin(bike.heading) * 0.46, bike.z - Math.cos(bike.heading) * 0.46); else markFrom = null;
+  inTheSaddle = true;
+  return was;
 }
-// What is knocked into on the way: heard, felt in the hands, and in the view.
-function jolts(pad, speedBefore, wasGrinding) {
-  if (speedBefore - Math.hypot(bike.vx, bike.vz) > 2.5 && !bike.impact) { sound.bonk(); rumble(pad, 0.8, 0.4, 140); }   // rode into something
-  if (bike.grind && !wasGrinding) {                   // down onto a rail, a log, a ledge or a wall (grind.js)
-    sound.grindOn(bike.grind.g.kind); rumble(pad, 0.5, 0.6, 90); camKick = Math.max(camKick, 0.05);
-  }
-  if (bike.rockHit) {                                 // a rock or root under the wheels: a knock through the bars
-    const give = bike.tune.give;                      // a fat soft tyre takes the edge off: a dull thump, not a crack
-    camKick = Math.max(camKick, bike.rockHit * (0.18 - 0.11 * give));
-    sound.rock(bike.rockHit, give);
-    rumble(pad, Math.min(1, bike.rockHit * 3), Math.min(1, bike.rockHit * (5 - 3.5 * give)), 70 + 60 * give);
-    bike.rockHit = 0;
-  }
-  if (bike.pedalStrike > 0.38) { sound.pedalStrike(); rumble(pad, 0.5, 0.3, 80); }   // a pedal clipped the ground in a corner
+// The view of it: from behind, or from your own eyes with First person on.
+function rideView(dt, pad, mesh, fresh, from = null, who = state) {
+  const fp = firstPerson();
+  setHead(!fp, mesh, who);
+  riding.chase(dt, { pad: pad?.pad, lookX: pad?.lookX || 0, lookY: pad?.lookY || 0, eyes: fp ? mesh : null, fresh, from });
 }
-// The camera behind the bike, and the rumble of the ground. pad: { pad, lookX, lookY }. fp: from the rider's eyes instead.
-function chaseBike(dt, pad, fp) {
-  // Chase camera. It follows where the bike is going rather than where it points, looks a little
-  // into each corner, climbs and looks down the hill on descents, and never goes underground.
-  // The right stick swings and tilts it; it settles back behind the bike when let go.
-  const going = Math.hypot(bike.vx, bike.vz);
-  const travel = going > 2 ? Math.atan2(bike.vx, bike.vz) : bike.heading;
-  camSwing += ((pad?.lookX || 0) * 2.6 - camSwing) * Math.min(1, dt * 6);
-  camTilt += ((pad?.lookY || 0) - camTilt) * Math.min(1, dt * 6);
-  if (footCamera) { camYaw = footCamera.yaw; if (firstFrame) { firstFrame = false; } footCamera = null; }   // just back on: the chase camera starts where the one on foot was, and swings round behind
-  let turn = travel - bike.steer * 0.5 - camSwing - camYaw;
-  turn = Math.atan2(Math.sin(turn), Math.cos(turn));          // the short way round
-  const [pull, still] = FOLLOW[state.settings.follow] ?? FOLLOW.soft, rate = pull * (still + (1 - still) * Math.min(1, going / 8));
-  camYaw = firstFrame ? bike.heading : camYaw + turn * (1 - Math.exp(-rate * dt));
-  // The view goes by the slope of the hill, not each lump in it: the bike tips over every one, and a gaze that copied it nodded all the
-  // way down a rough descent (Finn, 2026-12-22: "a little too much camera shake going down bumpy terrain"). Eased over about a sixth of a second.
-  camSlope = firstFrame ? bike.pitch : camSlope + (bike.pitch - camSlope) * (1 - Math.exp(-6 * dt));
-  // Speed, as seen (Finn, 2026-12-25: "still feels a little slow"): from about 9 mph up to 29 the camera comes down and in behind the bike while the
-  // view opens out, so the ground goes by faster. No shake in it. The Speed camera setting turns it off.
-  const feel = feelCard.feel(), fast = state.settings.speedCam === false ? 0 : smooth(4 / feel.soon, 13 / feel.soon, going);
-  camRush = firstFrame ? fast : camRush + (fast - camRush) * (1 - Math.exp(-2.5 * dt));
-  const down = Math.max(0, -camSlope), back = 5.6 + going * 0.03 - 1.5 * feel.near * camRush, cx = Math.sin(camYaw), cz = Math.cos(camYaw);
-  const ground = bike.y - (bike.perch || 0);   // the camera keeps level over rocks and logs, so the bike is seen to bounce
-  setHead(!fp);
-  if (fp) {
-    // First person (a setting): from the rider's eyes, which ride on the body as it moves on the bike. The
-    // gaze is the chase camera's (where the bike is going, a little into the corner, the right stick looks
-    // round), tipped with the slope, a little down the trail, and rolled with part of the lean.
-    bikeMesh.updateMatrixWorld(true);
-    bikeMesh.userData.eye.getWorldPosition(camera.position);
-    // The right stick back looks well up into the sky (to about 45 degrees; it used to stop near level), forward looks down.
-    const pitch = Math.max(-0.5, Math.min(0.9, camSlope * 0.8 + FP.pitch + camTilt * (camTilt > 0 ? 1.3 : 0.6))), d = Math.cos(pitch);
-    camera.lookAt(camera.position.x + cx * d, camera.position.y + Math.sin(pitch), camera.position.z + cz * d);
-    camera.rotateZ(-bike.lean * 0.35 * Math.min(1, going / 4));
-    if (bike.flipOver) camera.rotateX(bike.flipOver);        // over with the bike in a flip
-  } else {
-    camGoal.set(bike.x - cx * back, ground + 2.8 - 0.75 * feel.near * camRush + down * 5 - camTilt * 2, bike.z - cz * back);
-    camera.position.lerp(camGoal, firstFrame ? 1 : 1 - Math.exp(-5 * dt));
-    camera.position.y = Math.max(camera.position.y, world.height(camera.position.x, camera.position.z) + 1);
-  }
-  camera.position.y -= fp ? camKick : camKick * 60 * dt;   // a landing knocks the camera down for a moment (the chase camera's adds up frame by frame: the same drop at any frame rate)
-  const lean = fp ? 0 : camRush * bike.lean * 0.12;      // and tips a few degrees into a fast turn (below, once it is aimed)
-  // Chatter: rough ground shakes the view a little (less standing, or on soft fat tyres), and the pad buzzes.
-  const shake = Math.min(1, bike.chatter / 8) * Math.min(1, going / 6);
-  if (shake > 0.05) {
-    camera.position.y += (Math.random() - 0.5) * 0.03 * shake;
-    camera.position.x += (Math.random() - 0.5) * 0.015 * shake;
-    if (Math.random() < dt * 6) rumble(pad?.pad, 0, 0.25 * shake, 60);
-  }
-  // A tyre letting go is felt: a light buzz while the back wheel is locked and sliding, and a rumble that builds as the
-  // bike slides sideways toward a washout (b.slide runs up to 0.45 s), so the hands know before the eyes do.
-  const sliding = bike.grounded && !bike.walking ? Math.min(1, (bike.slide || 0) / 0.45) : 0, loose = Math.max(sliding, bike.grounded && bike.skid ? 0.3 : 0, bike.grind ? 0.25 : 0);
-  // The front tyre at its limit (Finn picked it, 2026-12-21): the front brake asking for all the grip there is, or the back
-  // wheel coming up. The front lever pulses: through the adaptive trigger with Brake lever feel on (the triggers' frame,
-  // above), and on pads whose triggers have motors of their own (Xbox, in Chrome and Edge) as a trigger rumble.
-  frontEdge = bike.grounded && !bike.walking && Math.hypot(bike.vx, bike.vz) > 1.5 ? Math.max(bike.frontEdge || 0, bike.nose > 0.05 ? 1 : 0) : 0;
-  if (frontEdge > 0.6 && (edgeBuzz -= dt) <= 0 && state.settings.rumble) {
-    edgeBuzz = 0.09;
-    const act = pad?.pad?.vibrationActuator, m = 0.3 + 0.5 * frontEdge;
-    if (act?.effects?.includes('trigger-rumble')) try {
-      act.playEffect('trigger-rumble', { duration: 60, strongMagnitude: 0, weakMagnitude: 0, leftTrigger: state.settings.swapBrakes ? 0 : m, rightTrigger: state.settings.swapBrakes ? m : 0 })?.catch?.(() => {});
-    } catch {}
-  }
-  if (loose > 0.05 && (slideBuzz -= dt) <= 0) { slideBuzz = 0.07; rumble(pad?.pad, sliding * 0.7, 0.15 + loose * 0.35, 90); }
-  camKick *= Math.exp(-9 * dt);
-  // The right stick back drops the camera and tips the gaze up into the sky, to about 27 degrees (it used to stay level, so the
-  // moon, 24 degrees up, sat at the view's top edge behind roofs and clouds; Finn, 2026-12-20).
-  if (!fp) camera.lookAt(bike.x + cx * (2 + down * 6), ground + 1.1 - down * 2.5 + Math.max(0, camTilt) * 4, bike.z + cz * (2 + down * 6));
-  if (lean) camera.rotateZ(-lean);
-  camera.fov += ((fp ? FP.fov : 58) + 6 * Math.min(1, going / 13) + (fp ? 6 : 12) * feel.wide * camRush - camera.fov) * Math.min(1, dt * 3);   // the view widens a little with speed (wider from the eyes)
-  camera.updateProjectionMatrix();
+// Brake levers you can feel (the DualSense's triggers, a setting): only while riding a bike with brakes. A locked back wheel buzzes its lever, and the
+// front lever does as its tyre reaches its limit.
+function levers(on) {
+  if (!triggers.connected()) return;
+  on = on && state.settings.leverFeel && !bike.tune?.brakeless;
+  const rearT = on ? (bike.skid && bike.grounded && Math.hypot(bike.vx, bike.vz) > 1 ? 'buzz' : 'lever') : 'off', frontT = on ? (riding.frontEdge > 0.6 ? 'buzz' : 'lever') : 'off';
+  state.settings.swapBrakes ? triggers.frame(frontT, rearT) : triggers.frame(rearT, frontT);
 }
 // What of this world is lent to whoever directs a scene on the stories' stage (second/outdoors.js): the second story, and the repairs' own scenes (moments.js).
 function lendStage() {
@@ -6538,11 +6412,11 @@ function lendStage() {
   return { put, pools: { list: poolList, water: skyThings.puddle }, scene, camera, renderer, seeing, sound, touch, state, world, bike, putBike, updateTiles, trailFx, save, speak, refit, activities,
     me: () => { const w = activities.standing(); return w ? { ...w, y: activities.walker()?.position.y ?? world.height(w.x, w.z) } : bike; }, month: m => { state.year = m; state.settings.seasons = 'still'; },
     // The game's own bike and finds, there or not. on: a build to be riding, or the one you have.
-    game(on, build = null) { put(on); yardsOut(on); if (on) { camera.fov = FOV0; camera.updateProjectionMatrix(); if (build) state.build = build; bike.onStand = false; refit(); firstFrame = true; cruise = false; } else { for (let i = 0; i < 4 && activities.busy(); i++) if (!activities.onFoot() || !activities.bring()) activities.quit(); bikeMesh.removeFromParent(); } },   // whatever he was in the middle of (a camp, a round) is packed up, or the next scene starts there
+    game(on, build = null) { put(on); yardsOut(on); if (on) { camera.fov = FOV0; camera.updateProjectionMatrix(); if (build) state.build = build; bike.onStand = false; refit(); firstFrame = true; hands.cruise = false; } else { for (let i = 0; i < 4 && activities.busy(); i++) if (!activities.onFoot() || !activities.bring()) activities.quit(); bikeMesh.removeFromParent(); } },   // whatever he was in the middle of (a camp, a round) is packed up, or the next scene starts there
     dark: () => 1 - daylight().day, lifts: () => moveChairs(performance.now()), clock: h => { sceneClock = h; skyFresh = true; }, tide: k => { sceneTide = k; }, fire: f => { secondFire = f; }, sun: f => { sunWrong = f; skyFresh = true; }, flakes: k => { snowFalls = k; }, sunset: k => { sunsetIs = k; }, freshSky: () => { skyFresh = true; }, freshFall: () => { fallFresh = true; }, dry: dryIn, workDone: job => { finishJob(state, job); trailWork.finished(job); }, parts: () => openParts(undefined, true), building: () => workshop.isOpen(), see: k => seeing.wish(k), near: close => { const n = close ? 0.03 : NEAR0; if (camera.near !== n) { camera.near = n; camera.updateProjectionMatrix(); } },
-    // Riding as it is in Explore. before: ahead of the physics; jolts and land: after it; camera: anew starts it right behind the bike.
-    riding: { before: () => { yourRiding(); underWheels(bike); }, jolts, rumble, land: hard => { camKick = hard * (0.22 - 0.08 * bike.tune.give); },
-      camera(dt, pad, anew) { if (anew) { firstFrame = true; camSwing = camTilt = camKick = 0; camera.fov = FOV0; } chaseBike(dt, pad, false); firstFrame = false; } },
+    // Riding as it is in Explore: step moves the bike (riding.js), heard is its sounds, view the camera behind it or in the eyes of the rider on mesh. fresh: straight behind it.
+    riding: { step: yourRide, heard: riding.heard, turning: riding.turning, placed: riding.placed, hands, rumble, head: setHead, first: firstPerson, tune: tuneNow,
+      view(dt, pad, mesh, fresh, who) { if (fresh) { riding.placed(); camera.fov = FOV0; } rideView(dt, pad, mesh, fresh, null, who); firstFrame = false; } },
     air: (dt, going) => { hearWorld(dt); fallNow(dt); trailFx.frame(dt, going ? undefined : camera.position); skyNow(dt, going); seasonNow(dt); } };
 }
 // The story Second Best Day Ever plays its day outside in this world: it has every frame from here on (second/day.js).
@@ -6570,15 +6444,12 @@ renderer.setAnimationLoop(now => {
   seeing.took(now - last);
   feelCard.tick();
   last = now;
-  if (second?.frame(dt)) { dominoStreet?.away(); return; }                      // the story's own frame; in the parts where the game is yours it only watches
-  if (moments?.frame(dt)) return;                     // a scene you play has the whole frame
+  inTheSaddle = false;
+  if (second?.frame(dt)) { levers(inTheSaddle); dominoStreet?.away(); return; }        // the story's own frame; in the parts where the game is yours it only watches
+  if (moments?.frame(dt)) return levers(inTheSaddle);        // a scene you play has the whole frame
   if (now > toastUntil) toastEl.classList.remove('show');
   const pad = readPad();                              // read every frame, so its buttons work in the menus too
-  if (triggers.connected()) {            // brake levers you can feel: only while riding a bike with brakes; a locked back wheel buzzes its lever
-    const riding = state.settings.leverFeel && !photo.busy() && !activities.busy() && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen() && !bike.tune?.brakeless;
-    const rearT = riding ? (bike.skid && bike.grounded && Math.hypot(bike.vx, bike.vz) > 1 ? 'buzz' : 'lever') : 'off', frontT = riding ? (frontEdge > 0.6 ? 'buzz' : 'lever') : 'off';   // and the front lever as its tyre reaches its limit
-    state.settings.swapBrakes ? triggers.frame(frontT, rearT) : triggers.frame(rearT, frontT);
-  }
+  levers(!photo.busy() && !activities.busy() && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen());
   padSeen = !!pad; padNow = pad?.pad;
   stockUp(state);                                     // unlimited inventory: nothing carried runs out
   party.frame(dt, now);                               // friends riding with you: sent, drawn, even while paused
@@ -6700,40 +6571,9 @@ renderer.setAnimationLoop(now => {
   if (flying.on()) return flyFrame(dt, pad, now);
   if (homeDays?.on()) return homeFrame(dt, pad, now);
   if (boating.on()) return boatFrame(dt, pad, now);
-  const input = {
-    pedal: held('KeyW', 'ArrowUp'),
-    brake: held('KeyS', 'ArrowDown'),
-    steer: keySteer(held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft'), dt),
-    front: Math.max(held('KeyC'), touch.brakes().front), rear: Math.max(held('KeyX'), touch.brakes().rear),          // each brake on its own; X pulled hard is the skid
-    stand: held('ShiftLeft', 'ShiftRight'), lean: held('KeyZ'), walk: held('KeyF'), hopHeld: held('Space'), ...tap,
-    over: held('KeyW', 'ArrowUp') && !held('KeyZ'),                   // in the air, the hop held: a front flip (physics.js)
-  };
-  tap.hop = tap.shift = tap.shiftFront = tap.drag = 0;
-  if (touch.steer() != null) input.steer = touch.steer();           // the on-screen stick steers smoothly, not as a key
-  if (touch.pedal() != null) input.pedal = Math.max(input.pedal, touch.pedal());
   const fixingNow = now < fixingUntil;                // hands busy by the trail: the bike waits
-  if (pad && !fixingNow) {                            // whichever of keyboard and controller asks for more wins
-    for (const k of ['pedal', 'front', 'rear', 'stand', 'walk']) input[k] = Math.max(input[k], pad[k]);
-    if (pad.cruise) input.pedal = Math.max(input.pedal, cruisePedal(bike, dt));   // easy pedalling holds an easy pace (physics.js)
-    else bike.cruise = undefined;
-    input.back = pad.back;
-    input.steer = input.steer || pad.steer;
-    input.lean = input.lean || pad.lean;
-    input.hop = input.hop || pad.hop;
-    input.hopHeld = input.hopHeld || pad.hopHeld;
-    input.shift = input.shift || pad.shift;
-    input.shiftFront = input.shiftFront || pad.shiftFront;
-    input.drag = input.drag || pad.drag;
-  }
-  // A hop asked for in the last 0.12 s of a flight is kept and goes as the wheels touch down (it used to be lost, so
-  // hopping again off a landing took a press timed to the frame).
-  if (input.hop && !bike.grounded) hopKept = now;
-  else if (hopKept) {
-    if (now - hopKept > 120) hopKept = 0;
-    else if (bike.grounded) { input.hop = 1; hopKept = 0; }
-  }
-  const wasGrinding = !!bike.grind;
-  const wasGrounded = bike.grounded, speedBefore = Math.hypot(bike.vx, bike.vz), v0 = [bike.vx, bike.vy, bike.vz], loopedBefore = bike.looped;
+  const input = hands.ride(bike, dt, { held, tap, touch, pad: fixingNow ? null : pad });
+  tap.hop = tap.shift = tap.shiftFront = tap.drag = 0;
   // Weather (weather.js): passing showers, showers and steady rain, with dry spells of 4 to 22 minutes between,
   // planned a few spells ahead so the workshops can forecast it. Rain soaks the trails in a minute and a half;
   // they take five minutes to dry. ?rain starts a spell at once (for testing).
@@ -6741,24 +6581,20 @@ renderer.setAnimationLoop(now => {
   // lies it falls as snow, which leaves fresh powder (deeper, slower going) that packs down over ten minutes
   // instead of wetting the trails; and in mud season the trails are never dry.
   weatherNow(dt);
-  if (!(Math.hypot(bike.x - shelterAt[0], bike.z - shelterAt[1]) < 2)) { shelterAt = [bike.x, bike.z]; shelterGoal = exposure(world, bike.x, bike.z); }
-  shelter += (shelterGoal - shelter) * Math.min(1, dt * 1.5);
-  bike.wind = windAt(state.wind, bike.x, bike.z, shelter);
   bike.lungs = 1 - (state.lungs || 0);                // cigarettes take some of the sprint reserve
-  feelCard.riding(); yourRiding();
+  feelCard.riding();
   if (fixingNow) for (const k in input) input[k] = 0;
   if (school?.holding() && !(input.pedal > 0)) input.front = input.rear = Math.max(input.front || 0, input.rear || 0, 0.7);   // stood listening, a hand on each lever: the hill doesn't take you off
   const [fromX, fromZ] = [bike.x, bike.z];
   const railed = !!railbiking?.on();
-  if (railed) railbiking.ride(input, dt); else stepBike(bike, input, dt, world);
+  const { grounded: wasGrounded, speed: speedBefore, v: v0, looped: loopedBefore } = yourRide(input, dt, pad?.pad, railed ? () => railbiking.ride(input, dt) : null);
   // A covered bridge the story has not made its peace with hands you back out of the end you came in at (repairs.js sentBack).
   const handed = sprint || alleycat || activities.racing() || meetups.racing() ? null : repairs.sentBack(state, fromX, fromZ, bike);
   if (handed) {
     Object.assign(bike, { x: fromX, z: fromZ, vx: -bike.vx, vz: -bike.vz, heading: bike.heading + Math.PI });
-    camYaw += Math.PI;
+    riding.yaw += Math.PI;
     toast(handed, 6);
   }
-  stepTyres(bike, dt, world);                         // the bike as drawn, bouncing on its tyres (tyrespring.js)
   // A skinny ridden from one end to the other without coming off pays like a trick.
   {
     const on = bike.grounded && world.SKINNIES.length ? world.onSkinny(bike.x, bike.z) : null;
@@ -6778,10 +6614,7 @@ renderer.setAnimationLoop(now => {
     done.push(...[...(bike.combo ?? []), bike.trick].map(t => [caps(t), name(t)]));
     bike.trick = ''; bike.combo = [];
   }
-  if (bike.grounded && !wasGrounded && airTime >= 0.9) done.push([1, `Big air, ${airTime.toFixed(1)} s!`]);
-  if (bike.bonk) { sound.bonk(); rumble(pad?.pad, 0.6, 0.5, 110); hopKept = 0; bike.bonk = 0; }   // pushed off a trunk
-  if (bike.hopping) hopKept = 0;                      // a hop just off a lip went: it isn't kept for the landing too
-  if (!bike.pedalling) input.pedal = 0;               // a locked rear wheel stops the legs: the animation and sound follow
+  if (bike.grounded && !wasGrounded && riding.air >= 0.9) done.push([1, `Big air, ${riding.air.toFixed(1)} s!`]);
   // Ragdoll crashes (a setting, off unless chosen): a tree, rock or wall hit hard, a landing far too hard,
   // or any crash the physics names, and the rider is thrown off. Off, the ride goes on as it always has.
   if (state.settings.ragdoll) {
@@ -6795,10 +6628,7 @@ renderer.setAnimationLoop(now => {
       if (kind === 'hit') toast(`Crashed at ${US.mph(speedBefore)} mph!`, 3);
     }
   }
-  jolts(pad?.pad, speedBefore, wasGrinding);
-  sparks(bike, dt);
-  bike.pull = [Math.max(input.rear || 0, input.brake || 0), Math.max(input.front || 0, input.brake || 0)];   // the hands on the levers (looks only)
-  const turning = input.pedal > 0.1 || bike.cranksTurning;   // a fixed gear's cranks go round coasting too
+  const turning = riding.turning(input);
   // Smoking while riding (Finn, 2026-12-19): N or L3 lights one and takes a drag; it rides in the left hand on the
   // bar and burns down. activities.js keeps the count, the meter and the smoke; bikeMesh brings the hand up.
   // Held (N V Y T, or L3), the sip or drag goes on until let go.
@@ -6828,16 +6658,9 @@ renderer.setAnimationLoop(now => {
   if ((sinceSave += dt) > 10) { sinceSave = 0; save(); }
 
   // Sound: the beds follow the bike; shifts and landings are one-off noises.
-  sound.update(railed ? Object.create(bike, { grounded: { value: false } }) : bike, input, bike.tune, dt);   // on the cart the tyres are off the ground
-  if (bike.shifts !== heardShifts) { heardShifts = bike.shifts; sound.shift(bike.shiftedFront, 1 - (bike.tune.shiftTime - 0.06) / 0.5, !bike.auto, bike.shiftedUp); }
-  if (bike.missed !== heardMissed) { heardMissed = bike.missed; sound.deadClick(); }
-  if (bike.shiftsDone !== heardLanded) { heardLanded = bike.shiftsDone; sound.shiftLand(bike.shiftedFront, bike.shiftedUp); }   // the chain lands when the cranks have brought it round
-  if (bike.grounded && !wasGrounded && airTime > 0.15) {   // a real landing, not a wheel skipping over a lump
-    const hard = Math.min(1, bike.impact / 7);
-    sound.land(hard);
-    rumble(pad?.pad, hard, hard * (0.7 - 0.4 * bike.tune.give), 120 + 60 * bike.tune.give);
-    camKick = hard * (0.22 - 0.08 * bike.tune.give);
-    if (bike.rimStrike) { sound.rimStrike(); toast('Rim strike! Too soft for that landing.'); }   // the tyre bottomed out
+  const down = riding.heard(input, dt, { pad: pad?.pad, rails: railed });
+  if (down) {
+    if (bike.rimStrike) toast('Rim strike! Too soft for that landing.');
     const before = state.true ?? 1;              // a hard landing (or a rim strike) can knock the wheels out of true
     if (knock(state, bike.impact + (bike.rimStrike ? 2 : 0), bike.tune.wheel) && before >= 0.85 && state.true < 0.85) {
       toast('That landing bent a wheel: it rubs the brakes now. Any workshop can true it.');
@@ -6845,11 +6668,10 @@ renderer.setAnimationLoop(now => {
     }
     if (landed(state, { impact: bike.impact, rimStrike: bike.rimStrike, rimHit: bike.tune.rimHit, strength: bike.tune.wheel })) broke();
     dares.jump(...takeoff, bike.x, bike.z);
-    record(state, 'air', airTime);
+    record(state, 'air', down.air);
   }
   if (done.length) tricks(done);                      // all that was done in one jump, together
   if (bike.grounded || bike.grind) { takeoff[0] = bike.x; takeoff[1] = bike.z; }   // sliding along a rail is not air
-  airTime = bike.grounded || bike.grind ? 0 : airTime + dt;
 
   critters.frame(dt, now);
   chickens.frame(dt, now); livestock.frame(dt, now); legends.frame(dt, now);
@@ -6955,9 +6777,8 @@ renderer.setAnimationLoop(now => {
 
   gateWas.x = bike.x; gateWas.z = bike.z;
 
-  chaseBike(dt, pad, firstPerson());
-  const fx = Math.sin(bike.heading), fz = Math.cos(bike.heading), going = Math.hypot(bike.vx, bike.vz);
-  if (bike.skid) skidMark(bike.x - fx * 0.46, bike.z - fz * 0.46); else markFrom = null;
+  rideView(dt, pad, bikeMesh, firstFrame, footCamera?.yaw); footCamera = null;
+  const going = Math.hypot(bike.vx, bike.vz);
   firstFrame = false;
 
   fallNow(dt);
@@ -6994,7 +6815,7 @@ renderer.setAnimationLoop(now => {
     if (backRun >= PAID_ROLL) trick(Math.min(3, Math.floor(backRun / PAID_ROLL)), `Backwards, ${US.feet(backRun)}!`);
     backRun = 0;
   }
-  const doing = bike.looped ? bike.crash : bike.grind ? `${bike.grind.back || bike.fakie ? 'fakie grind' : bike.grind.kind.toLowerCase()} ${US.feet(bike.grind.run)}` : airTime > 0.15 ? (bike.twirl ? bike.twirl === 'bar' ? 'barspin!' : 'tailwhip!' : bike.pose ? bike.pose.toLowerCase() : bike.flipDir ? bike.flipDir > 0 ? 'backflip!' : 'front flip!' : Math.abs(bike.table) > 0.5 ? 'tabletop!' : Math.abs(bike.drift) > 0.4 ? 'whip!' : 'air!') : wheelieRun ? `${pedalledUp ? 'wheelie' : 'manual'} ${US.feet(wheelieRun)}`
+  const doing = bike.looped ? bike.crash : bike.grind ? `${bike.grind.back || bike.fakie ? 'fakie grind' : bike.grind.kind.toLowerCase()} ${US.feet(bike.grind.run)}` : riding.air > 0.15 ? (bike.twirl ? bike.twirl === 'bar' ? 'barspin!' : 'tailwhip!' : bike.pose ? bike.pose.toLowerCase() : bike.flipDir ? bike.flipDir > 0 ? 'backflip!' : 'front flip!' : Math.abs(bike.table) > 0.5 ? 'tabletop!' : Math.abs(bike.drift) > 0.4 ? 'whip!' : 'air!') : wheelieRun ? `${pedalledUp ? 'wheelie' : 'manual'} ${US.feet(wheelieRun)}`
     : bike.dropped ? 'dropped the chain!' : bike.skidWait ? 'pedals coming level…' : bike.nose > 0.1 ? (bike.pivoted > 0.3 ? 'nose-pivot' : 'stoppie') : bike.stall ? bike.stall.replace('!', '').toLowerCase() : bike.fakie ? 'fakie' : bike.dab ? 'foot down!' : bike.spunOut ? 'spun out!' : bike.pedalStrike > 0.2 ? 'pedal strike!' : bike.pedalling && bike.reserve < 25 ? 'legs burning'
     : bike.walking ? (bike.carry ? 'bike on the shoulder' : `walking (${pad ? '□' : 'Shift'}: shoulder the bike)`) : bike.backing ? 'backing up' : backRun > 0.5 ? `backwards ${US.feet(backRun)}` : bike.skid ? (skidRun >= 3 ? `skid ${US.feet(skidRun)}` : 'skid') : bike.stand ? 'standing' : '';
   // The legs: the sprint reserve as a bar over the speed. It empties standing up and sprinting, and fills riding easy;

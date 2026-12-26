@@ -87,6 +87,7 @@ This file is loaded into every session, so it holds only what every change needs
 | [study](docs/study.md) | Independent Study, the Harvard student's year: its chapters, rules for its words, how it is told. |
 | [water-story](docs/water-story.md) | Standing Water, the story in the reflections: its rules, how the other side of a puddle is made, chapter one. |
 | [saves-friends](docs/saves-friends.md) | Cloud saves, the main menu and three saves, rides and games with friends. |
+| [longboard](docs/longboard.md) | Downhill longboarding on a page of its own (`?board`): the board's physics, slides, the hill. |
 
 ## Where things are
 
@@ -104,6 +105,7 @@ A map's own file (`src/paradise.js` and the rest) is written by its `tools/build
 - Heavy loops in world.js and venues.js belong inside a function (docs/four-winds.md says why: loading is far slower otherwise).
 - Anything built that people or bikes stand on needs a line in `floors.js`; anything built near trees needs its box in `clearance.js`.
 - A new field in the save that goes with the rider, not the map, goes in `RIDER` in `src/saves.js`.
+- How riding feels is changed in `physics.js`, `riding.js`, `ridehands.js` (and `feel.js`, `strength.js`), never in `main.js` or a story: Explore and all the stories then ride the same (docs/riding.md, "One riding").
 - Explore stays as it is: whatever the story breaks, locks or holds back applies in story games only.
 - Shown names of islands come from `MAPS[id].name`. For anything that lists or counts maps use `OPEN`, not `MAPS`.
 - Everything shown or said is imperial, through `src/units.js`; the code and these notes are metric. Bike part sizes stay as sold (31.8 mm, 700c).

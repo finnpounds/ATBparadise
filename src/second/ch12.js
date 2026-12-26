@@ -195,7 +195,7 @@ export function steps(D) {
     const n = pts.reduce((a, q, i) => { const d = Math.hypot(q[0] - p.x, q[1] - p.z); return d < a[0] ? [d, i] : a; }, [Infinity, 0])[1], back = pts[Math.max(0, n - 6)], up = rest[Math.max(0, rest.length - 8)], dir = Math.hypot(back[0] - up[0], back[1] - up[1]) < 14 ? 1 : -1, on = []; for (let i = n + dir; on.length < 22 && pts[i]; i += dir) on.push(pts[i]);
     const way = D.spread([...rest, ...on]); D.way = way; D.buttons('ride'); let k = 0, t = 0, best = 0;
     for (;;) {
-      const dt = yield; t += dt; D.ride(dt); D.chase(dt, 5, 2.2); let near = Infinity, i0 = 0; way.forEach((q, i) => { const d = Math.hypot(q[0] - b.x, q[1] - b.z); if (d < near) { near = d; i0 = i; } }); k = i0; best = Math.max(best, k);
+      const dt = yield; t += dt; D.ride(dt); D.chase(dt); let near = Infinity, i0 = 0; way.forEach((q, i) => { const d = Math.hypot(q[0] - b.x, q[1] - b.z); if (d < near) { near = d; i0 = i; } }); k = i0; best = Math.max(best, k);
       if (near > 30 || D.world.surfaceAt(b.x, b.z) === 'water') { yield* S.cut(() => { const a = way[2], z = way[6]; D.place(a[0], a[1], toward(a[0], a[1], z[0], z[1])); D.show('ride'); }); continue; }
       if (k > way.length - 8) break;
     }

@@ -1,7 +1,7 @@
 // The bike on its tyres (Finn, 2026-12-22: "make tires more kind of fun and bouncy and chill and tire-like with the logs and bumps
 // and rocks"). physics.js rides the bike as one point stuck to the ground; here the drawn bike stands on two springs, its tyres, each
 // meeting the ground, roots, rocks and logs where that wheel is. So the front wheel rolls up a log and then the back one does, a tyre
-// squashes and pushes back, and a landing sinks in and rebounds. No rendering: main.js calls stepTyres after stepBike and
+// squashes and pushes back, and a landing sinks in and rebounds. No rendering: riding.js calls stepTyres after stepBike and
 // bikeMesh.js draws what it leaves on the bike: b.bob (m, up from b.y), b.nod (rad, on top of b.pitch) and b.squashF, b.squashR
 // (m each tyre is squashed past its rest). b.perch is how much of b.y is a rock or log rather than the land (m), eased when it
 // takes off or lands, so the camera can ride along level while the bike bounces. Looks only: nothing in physics.js reads them.

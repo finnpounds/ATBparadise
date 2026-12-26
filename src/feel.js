@@ -1,6 +1,6 @@
 // How the bike feels in corners and at speed (Finn, 2026-12-25, of sliders to tune it while riding: "great calls"): the dials on the feel card
 // (feelcard.js), what they come to, and the line that says how they are set. Each is a share of the standard feel (AS_IT_FEELS in physics.js for
-// the riding, the numbers in main.js's chase camera for the rest), so with every one at 100% nothing differs. main.js sets them on your bike
+// the riding, the numbers in riding.js's chase camera for the rest), so with every one at 100% nothing differs. riding.js sets them on your bike
 // alone, as it does the rider's strength (strength.js). No rendering.
 import { AS_IT_FEELS } from './physics.js';
 

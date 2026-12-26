@@ -34,8 +34,9 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/townMesh.js` | A town's street as drawn: shop fronts, signs, awnings and clock on buildings with a `front`, and pairs of street lamps (`places.lamps`) with lights strung between, lit from dusk. Looks only. |
 | `src/physics.js` | The bike: a point that follows the ground. Gears, brakes, wheelies, hops, skids, walking. No rendering. |
 | `src/strength.js` | The Rider strength settings: the dials (`DIALS`), what they come to (`strengthOf`), and what they do to the bike you ride, measured (`measure`). No rendering. |
+| `src/riding.js`, `src/ridehands.js` | Riding, one frame of it, the same in Explore and in every story (docs/riding.md, "One riding"): the step, its sounds and knocks, the camera; and what the keys, the controller and the glass ask of the bike. No rendering. |
 | `src/feel.js`, `src/feelcard.js` | The feel card: the dials for corners, berms and the speed camera, what they come to and the line that says them (no rendering); and the card itself, worked with the d-pad while riding. |
-| `src/tyrespring.js` | The bike as drawn, bouncing on its tyres: each wheel a spring that rolls over what is under it (`stepTyres`, called by main.js after `stepBike`). Leaves `b.bob`, `b.nod`, `b.perch` for bikeMesh.js and the camera. Looks only, no rendering. |
+| `src/tyrespring.js` | The bike as drawn, bouncing on its tyres: each wheel a spring that rolls over what is under it (`stepTyres`, called by riding.js after `stepBike`). Leaves `b.bob`, `b.nod`, `b.perch` for bikeMesh.js and the camera. Looks only, no rendering. |
 | `src/catalogue.js` | Real frames and parts, by slot, and the compatibility rules (`why`, `gearing`). Its header says which facts were checked against a source and which fields say how a part looks. |
 | `src/framebuild.js` | Frame building at the framebuilder: the widest tyre it takes (`TIRES`, eight sizes), the choices, the price, `makeFrame`; built frames go into `PARTS.frame` through `addFrames` (catalogue.js) and live in `state.myFrames`. No rendering. |
 | `src/geometry.js`, `src/tune.js` | Where things sit on a given build; how a build rides, and its measured stats. |
@@ -387,3 +388,6 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/homeStage.js` | Small scenes with you off the bike, written as generators: cast, camera, fades, a lamp that lights people, the bike put back at the end. |
 | `src/homeDays.js`, `src/homeTide.js`, `src/homeLake.js`, `src/homeSnow.js` | The adventures as you see them, loaded on Homespoke only (`window.homeWeather`): the one that runs the others; the tide road, boat and Ida's table; the frozen lake; the snow day. |
 | `src/homePools.js` | The slickrock pools: the water, and the stars seen in it. How full they are is `poolsNow` in homeWeather.js; where and how deep you are in one is `poolAt` in world.js. |
+| `src/board.js`, `src/boardhill.js` | The longboard: a deck on two trucks, its wheels, slides, wobbles and falls, and a computer rider; the paved hill it rides, as stretches of length, turn and grade. No rendering, nothing of the bike's. |
+| `src/boarding.js`, `src/boardlook.js`, `src/boardsound.js` | The longboard's own page (`?board`): scene, controls, menu and feel dials; the board, the rider's stances and the thane lines; its sounds. |
+| `tools/boardcheck.mjs` | Rides the longboard for check.mjs: top speeds, each kind of slide, wobbles, a whole run on both sets of wheels. |

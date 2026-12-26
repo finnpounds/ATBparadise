@@ -134,6 +134,7 @@ export function seenByYou(bike, on, who) {
   const u = bike.userData;
   for (const m of [...(u.hide || []), ...(u.torso || [])]) m.visible = !on;
   for (const l of u.limbs || []) {
+    l.seat.geometry.setDrawRange(0, on ? l.seat.userData.bend.legs : Infinity);   // the legs' half of the shorts stays
     if (!!l.own === on) continue;
     if (on) {
       const w = worn(who); l.own = makeArmParts(bike, { ...w.arm, shadow: true }); l.own.size = l.hand.scale.clone();
@@ -1877,7 +1878,7 @@ export function poseRagdoll(g, at) {
   left.addScaledVector(up, -left.dot(up)).normalize();
   const fwd = left.clone().cross(up);
   P.body.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(left, up, fwd));
-  P.body.position.copy(neck).addScaledVector(up, -P.high);
+  P.body.position.copy(neck).addScaledVector(up, -P.high); P.body.updateMatrix();
   P.head.quaternion.setFromUnitVectors(P.nod, p('head').sub(neck).normalize().applyQuaternion(P.body.quaternion.clone().invert()));
   ['R', 'L'].forEach((k, i) => {
     const s = P.limbs[i], sh = p('shoulder' + k), el = p('elbow' + k), hand = p('hand' + k), hip = p('hip' + k), knee = p('knee' + k), foot = p('foot' + k);
