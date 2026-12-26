@@ -21,7 +21,8 @@ export function landAt(world, x, z) {
     return Math.abs(h - y) < 0.6 + 1.2 * Math.hypot(px - x, pz - z) && (wet || world.surfaceAt(px, pz) !== 'water') && !world.walkBlocked(px, pz, h);
   };
   if (ok(x, z)) return { x, z };
-  for (let r = 0.4; r <= FAR; r += 0.4) for (let k = 0, n = Math.ceil(8 + r * 3); k < n; k++) {
+  const reach = world.CITY?.kindAt(x, z) === 7 ? 80 : FAR;       // come down on the roof of a house in a city: the street beside it
+  for (let r = 0.4; r <= reach; r += 0.4) for (let k = 0, n = Math.ceil(8 + r * 3); k < n; k++) {
     const a = k / n * Math.PI * 2, px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r;
     if (ok(px, pz)) return { x: px, z: pz };
   }

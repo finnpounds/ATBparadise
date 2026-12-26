@@ -11,7 +11,7 @@ import { front, works } from './machines.js';
 import { PARTS, SLOTS, colourway, title, resolve, bagRoom, placeOf } from './catalogue.js';
 import { price, dice, restock, TRUE_PRICE, MAP_PRICE, BEANS_PRICE, BEANS_POTS, BEERS_IN } from './economy.js';
 import { TOOLS } from './trailwork.js';
-import { BEERS, SNACKS, COFFEES, STORE, STRAINS, EIGHTH, addBeer, addTo, addWeed, pantry } from './snacks.js';
+import { BEERS, SNACKS, COFFEES, STORE, TOBACCO_ROLLS, STRAINS, EIGHTH, addBeer, addTo, addWeed, pantry } from './snacks.js';
 import { CAMERAS, camerasOf, BINOCULARS, glassesOf } from './gear.js';
 import { cut } from './loot.js';
 import { SHELTERS, BAG, CHAIRS, camp, kitSize } from './camp.js';
@@ -166,12 +166,21 @@ export const COUNTRY = {
   'Mango Stand': { say: 'They fall off the tree. We just help', stock: () => [...['mango', 'fishtaco'].map(id => eat(id)), cup('coconut')] },
   'The Dry Towel': { say: 'Shorts. It is a shorts kind of island', stock: s => cloth(s, 'The Dry Towel', 7, c => c.slot === 'bottoms') },
 };
+// Square Taper: in the real houses of the Square (`city` on a building).
+export const SQUARE = {
+  // Finn, 2026-12-25: "Levitt and Pierce needs to be in the correct spot in the map, and you have to be able to buy tobacco there. call it gold shag." It has sold tobacco
+  // and chess sets across from the Yard since the 1880s. The pouch goes in the same pantry as the corner store's.
+  'Leavitt & Peirce': { say: 'Tobacco and chess sets, across from the Yard since the 1880s', stock: s => [
+    { name: 'Pouch of Gold Shag', note: `The house tobacco · about ${TOBACCO_ROLLS} rolled, or half of a spliff each`, price: 6, give: q => { const p = pantry(q); p.tobacco = (p.tobacco || 0) + TOBACCO_ROLLS; p.shag = true; } },
+    ...['papers', 'papers.mid', 'papers.king', 'tips', 'grinder', 'pipe'].map(off).filter(o => !o.once?.(s))] },
+};
 export const BIG_RING = { ...HOLLIS, ...COUNTRY };
-const TOWN = { wheelhouse: SHOPS, fourwinds: BIG_RING }[MAP_ID] ?? null;     // this island's
+const TOWN = { wheelhouse: SHOPS, fourwinds: BIG_RING, harvard: SQUARE }[MAP_ID] ?? null;     // this island's
 export const DOORS = [];       // { sign, x, z (where you stand), b (the building), shop }
 export function layMainStreet() {
   DOORS.length = 0;
   for (const b of TOWN ? world.BUILDINGS : []) if (TOWN[b.front?.sign]) { const [x, z] = front(b, 1.2); DOORS.push({ sign: b.front.sign, x, z, b, shop: TOWN[b.front.sign] }); }
+  for (const b of TOWN ? world.BUILDINGS : []) if (b.city && TOWN[b.sign]) DOORS.push({ sign: b.sign, x: b.door[0] + b.face[0] * 1.2, z: b.door[1] + b.face[1] * 1.2, b, shop: TOWN[b.sign] });
   return DOORS;
 }
 export const doorAt = (x, z, r = 3) => DOORS.find(d => Math.hypot(d.x - x, d.z - z) < r) ?? null;

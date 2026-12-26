@@ -30,6 +30,7 @@ import { buildItem, buildStand, CLAMP } from './itemMesh.js';
 import { profile, having, sip, level, bond, mate, handRound, ask as askFor, word, FRIEND, levelName } from './sesh.js';
 import { person, keeper as buildKeeper, live, act, letGo as putAway, doing, smokeAt } from './peopleMesh.js';
 import { PEOPLE, TALK, BAG, BAG_PAY, offer } from './people.js';
+import { createStudents } from './students.js';
 import * as tours from './tours.js';
 import { locals, nearLocal, stamped, want, next as nextLocal, talk as talkLocal, tick as localTick, pages as passportPages, total as passportTotal, passStamp } from './locals.js';
 import { START_ISLE } from './localbook.js';
@@ -61,7 +62,7 @@ import { seen as storySeen } from './second/save.js';
 import { pickScene } from './second/pick.js';
 import { keyFor } from './saves.js';
 import { STATION, TRACK, PLATFORM, BOARD } from './venues.js';
-import { found as keysFound } from './keys.js';
+import { found as keysFound, supper } from './keys.js';
 import { departures, ticket, readTicket, grantPass, mayLeave, clockOn, PASS_NEEDED, isOpen, openIsles, shutLines, openedWords } from './isles.js';
 import * as venues from './venues.js';
 import { createActivities } from './activities.js';
@@ -803,7 +804,7 @@ function* tileSteps(tx, tz, cell) {
     // ice is flat and goes on past the edge, the skirt lies out flat over the next tile's ice instead.
     if (edge && world.isFrozen() && world.surfaceAt(x, z) === 'ice' && world.surfaceAt(Math.min(tx + TILE, Math.max(tx, x)), Math.min(tz + TILE, Math.max(tz, z))) === 'ice') edge = false;
     else if (edge) { x = Math.min(tx + TILE, Math.max(tx, x)); z = Math.min(tz + TILE, Math.max(tz, z)); pos.setX(i, x); pos.setZ(i, z); }
-    pos.setY(i, world.height(x, z, false) - (edge ? 6 : 0) - (world.CITY ? world.CITY.sunk(x, z) : 0));   // the ground, under any bridge deck
+    pos.setY(i, world.height(x, z, false) - (edge ? 6 : 0) - (world.CITY ? world.CITY.sunk(x, z) * 2 : 0));   // the ground, under any bridge deck
     // Average the four surface cells around each corner so path edges blend instead of zigzagging.
     // Plain ground is green only in meadows; in the woods it is leaf litter with patches of moss.
     sum.setRGB(0, 0, 0);
@@ -1308,7 +1309,7 @@ const ourKinds = world.PIECES.length || world.BUILDINGS.some(b => b.own) ? await
 const ourTown = ourKinds?.buildOwn({ mirror: MIRROR }) ?? null;
 const piles = PILES.length ? (await import('./piles.js')).buildPiles(PILES) : null;   // Redrock's boulders
 if (piles) scene.add(piles.group);
-if (ourTown) { for (const g of ourTown.groups) scene.add(g); window.ownTown = ourTown; }
+if (ourTown) { for (const g of ourTown.groups) scene.add(g); window.ownTown = ourTown; if (!SECOND) for (const h of ourTown.houses.values()) h.g.userData.open?.(1); }   // (its outposts start shut, for the second story to open one by one; for whoever only visits somebody is home)
 // The plain buildings of some islands are real houses, in the same boxes (dressed.js).
 const dressedAs = ['bridges', 'fellsisland', 'wheelhouse', 'fourwinds'].includes(MAP_ID) ? await import('./dressed.js') : null;
 const houses = dressedAs?.buildDressed({ height: bareAt, mirror: MIRROR }) ?? null;
@@ -1320,7 +1321,7 @@ if (houses) { scene.add(houses.group); window.houses = houses; }
   // the lot, where a town in view was a hundred and more, and as many again for its shadows.
   const walls = new THREE.Group(), tops = new THREE.Group();
   for (const b of world.BUILDINGS) {
-    if (b.city) continue;                                    // a shop in a real house of a city's (squareMesh.js)
+    if (b.city || b.own === 'observatory') continue;                                    // a shop in a real house of a city's (squareMesh.js)
     if (b.own && ourKinds?.has(b.own)) continue;             // one of our own draws itself (ownBuildings.js)
     if (dressedAs?.dressed(b)) continue;                     // or is dressed as a real house (dressed.js)
     const y = world.height(b.x, b.z);
@@ -1747,6 +1748,7 @@ function rideVan(v) {
 // A small thing nobody asks for (repairs.js smalls), on foot.
 function smallThing(q) {
   const [head, text] = repairs.doSmall(state, q);
+  if (q.scene) { save(); return moments?.play(q.scene, sceneOver); }   // the evening at the table (keys.js)
   if (q.ring) sound.bell(q.ring);
   if (q.sound) sound[q.sound]?.();
   answer('', head, text, 7, { x: q.at.x, z: q.at.z }, false, { spoken: true });   // read as speech is: big, along the bottom
@@ -2818,8 +2820,10 @@ function onward() {
   if (bestRide.due(state) && !gang?.riding) { const W = world.WORKSHOPS[0]; return { goal: `Join the ${bestRide.RIDE.name}, at ${W.name}`, progress: '', target: { x: W.door[0] + W.face[0] * 9, z: W.door[1] + W.face[1] * 9 }, who: '', chapter: 'Everybody’s in the yard', say: bestRide.call(state).text }; }
   const wren = STATION && repairs.lookFor(state);
   if (wren) return { goal: `Back to ${MAPS[wren].name}, from ${STATION.name}`, progress: '', target: { x: STATION.x, z: STATION.z }, who: '', chapter: 'All four postcards', say: PICTURE(wren) };
+  const table = repairs.on(state) && supper(state);
+  if (table?.at) return { goal: table.goal, progress: '', target: table.at, who: '', chapter: 'Six chairs', say: table.say };
   const ids = repairs.on(state) && STATION ? repairs.headedFor(state) : [], name = ids.map(q => MAPS[q].name), to = state.chapter === 3 || ids.length > 2 ? name[0] : name.join(' or ');   // a fork names both
-  return ids.length ? { goal: `On to ${to}, from ${STATION.name}`, progress: '', target: { x: STATION.x, z: STATION.z }, who: '', chapter: 'The next chapter', say: `${name[0]} has the next work orders.${ids.length === 2 && to !== name[0] ? ` So has ${name[1]}. Either first.` : ids.length > 1 ? ' So have the other islands. Any of them, any order.' : ''} It goes when you do.` } : null;
+  return ids.length ? { goal: `On to ${to}, from ${STATION.name}`, progress: '', target: { x: STATION.x, z: STATION.z }, who: '', chapter: 'The next chapter', say: `${name[0]} has the next work orders.${ids.length === 2 && to !== name[0] ? ` So has ${name[1]}. Either first.` : ids.length > 1 ? ' So have the other islands. Any of them, any order.' : ''} It goes when you do.` } : table && STATION ? { goal: `Home to ${MAPS.tutorial.name}, from ${STATION.name}`, progress: '', target: { x: STATION.x, z: STATION.z }, who: '', chapter: 'Six chairs', say: 'That’s all six. They’ll be in the yard by now.' } : null;
 }
 function followed() {
   if (sprint) { const p = sprint.s.pts; return { goal: `Finish the ${sprint.s.name.replace(/^The /, '')}`, progress: '', target: { x: p[p.length - 2], z: p[p.length - 1] }, race: true }; }
@@ -4068,6 +4072,22 @@ function buildNear(px, pz) {
     if (far < 160 && folks[k]) standing(folks[k].who, px, pz);
   });
   buildLocal(px, pz);
+  walkStudents(px, pz);
+}
+// The students about Harvard Square (students.js has where they are): made one a frame as they are first wanted, and drawn from then on wherever they turn up.
+// `students.off` hides them, for a scene that wants the place to itself.
+const students = window.students = world.CITY ? createStudents({ CITY: world.CITY, blocked: world.blocked }) : null, studentMesh = [];
+function walkStudents(px, pz) {
+  if (!students) return;
+  const L = lookHere, fair = !state.weather.raining && !(L.snow > 0.1), you = { x: px, z: pz, vx: activities.standing() ? 0 : bike.vx, vz: activities.standing() ? 0 : bike.vz };
+  let made = false;
+  for (const s of students.step(standDt, you, hourNow(), fair)) {
+    const here = s.placed && !students.off; let me = studentMesh[s.i];
+    if (!me && here && !made) { made = true; me = studentMesh[s.i] = person(s.wears); scene.add(me); }
+    if (!me) continue;
+    me.visible = here; me.castShadow = s.off < 26;
+    if (here) live(me, standDt, { x: s.x, y: world.height(s.x, s.z), z: s.z, face: s.face, look: s.near ? [px, eyeY(px, pz), pz] : null, talk: s.talk, sit: s.sit });
+  }
 }
 function collect(px, pz, v, marks = []) {
   world.STASHES.forEach((s, i) => {

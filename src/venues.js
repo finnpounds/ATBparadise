@@ -352,7 +352,8 @@ export const CATS = [];
     if (b.h <= 3.2 && b.w * b.d < 30) return;         // not the little sheds and cabins out by the trails (a workshop is 6 x 5)
     const out = [];
     for (const [sx, sz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (const t of [-0.4, 0, 0.4]) {
-      const x = b.x + sx * (b.w / 2 + 1.6) + (sz ? t * b.w : 0), z = b.z + sz * (b.d / 2 + 1.6) + (sx ? t * b.d : 0);
+      let x = b.x + sx * (b.w / 2 + 1.6) + (sz ? t * b.w : 0), z = b.z + sz * (b.d / 2 + 1.6) + (sx ? t * b.d : 0);
+      if (b.city) { const u = sx * 4.4 + t * 5, v = 1.3 + Math.abs(sz) * 0.9; x = b.door[0] + b.face[0] * v - b.face[1] * u; z = b.door[1] + b.face[1] * v + b.face[0] * u; }   // in a real house of a city's: before its door
       if (surfaceAt(x, z) === 'water' || blocked(x, z, 0) || yards.some(p => Math.hypot(p[0] - x, p[1] - z) < 3.5)
         || TABLES.some(t => Math.hypot(t.x - x, t.z - z) < 4)) continue;
       out.push([x, z]);

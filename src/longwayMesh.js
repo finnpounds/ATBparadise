@@ -14,6 +14,8 @@ import { buildBike, poseBike, fuse } from './bikeMesh.js';
 import { PRESETS } from './catalogue.js';
 import { START as ANYONE } from './apparel.js';
 import { LEANS, inRing } from './lochring.js';
+import { brazePeak } from './brazepeakMesh.js';
+import { spindleCreek } from './spindlecreekMesh.js';
 import { paradiseKey } from './paradisekeyMesh.js';
 import { fellsKey } from './fellskeyMesh.js';
 
@@ -422,5 +424,5 @@ function tallstem({ scene, state, show = {} }) {
   };
 }
 
-const ISLANDS = { highland: lochRing, bridges: oldChainstay, strade: monteCassetta, redwood: tallstem, fattire: pinchFlats, ridgegap: clearanceville, paradise: paradiseKey, fellsisland: fellsKey };
+const ISLANDS = { highland: lochRing, bridges: oldChainstay, strade: monteCassetta, redwood: tallstem, volcano: brazePeak, driftless: spindleCreek, fattire: pinchFlats, ridgegap: clearanceville, paradise: paradiseKey, fellsisland: fellsKey };
 export const createLongway = o => ISLANDS[CHAPTER.map]?.(o) ?? null;

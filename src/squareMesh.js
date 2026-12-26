@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { PIT, KERB, cityRing } from './city.js';
 import { landmarks } from './squareLandmarks.js';
 import { shopfronts } from './squareShops.js';
+import { CULL } from './farland.js';
 
 const CHUNK = 130, CELL = 8;                              // CELL: how finely the sheet follows the land, metres
 const C3 = new THREE.Color(), hash = n => { const s = Math.sin(n * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };
@@ -38,7 +39,7 @@ function bin(extra = {}) {
     put('position', pos, 3); put('normal', nor, 3); put('color', col, 3); for (const k in more) put(k, more[k], extra[k]);
     const m = new THREE.Mesh(g, mat); m.matrixAutoUpdate = false; m.receiveShadow = true; return m;
   };
-  return { tri, quad, box, mesh, get size() { return pos.length / 9; } };
+  return { tri, quad, box, mesh, pos, nor, col, more, get size() { return pos.length / 9; } };
 }
 // A ring with its holes as triangles, each [[x, z], [x, z], [x, z]], wound to face up.
 export function triangles(rings) {
@@ -87,14 +88,14 @@ const groundMaterial = () => patched(new THREE.MeshLambertMaterial({ vertexColor
   'totalEmissiveRadiance += (diffuseColor.rgb + .02) * vec3(1., .72, .42) * texture2D(sqPools, (vAt - sqBox.xy) / sqBox.zw).r * smoothstep(.2, .75, sqNight) * .75;']);
 // The houses. wall: metres along the wall and up it, how long it is, how high; how: metres from floor to floor, what kind of house, its dice, the shade of its shopfront.
 // Kinds: 0 plain (no windows), 1 a house, 2 a brick college hall, 3 shops with rooms over them, 4 concrete and glass, 5 a hall with tall windows.
-const houseMaterial = () => patched(new THREE.MeshLambertMaterial({ vertexColors: true }), 'sqHouse', ['attribute vec4 wall, how; varying vec4 vWall; flat varying vec4 vHow; varying float vUp; varying vec2 vAt; varying float vLow;', 'vLow = 1. - smoothstep(22., 27., position.y); vWall = wall; vHow = how; vUp = normal.y; vAt = position.xz + normal.xz * 1.5;'], [SOFT + 'varying vec4 vWall; flat varying vec4 vHow; varying float vUp; varying vec2 vAt; varying float vLow; vec3 sqGlow = vec3(0.);', `
+const houseMaterial = far => patched(new THREE.MeshLambertMaterial({ vertexColors: true }), far ? 'sqFar' : 'sqHouse', ['attribute vec4 wall, how; varying vec4 vWall; flat varying vec4 vHow; varying float vUp; varying vec2 vAt; varying float vLow;', 'vLow = 1. - smoothstep(22., 27., position.y); vWall = wall; vHow = how; vUp = normal.y; vAt = position.xz + normal.xz * 1.5;' + (far ? 'transformed.y -= 45. * (1. - smoothstep(.85, .98, distance(position.xz, cameraPosition.xz) / wlFar.z));' : '')], [SOFT + 'varying vec4 vWall; flat varying vec4 vHow; varying float vUp; varying vec2 vAt; varying float vLow; vec3 sqGlow = vec3(0.);', `
   if (vHow.y > .5) {
     float u = vWall.x, v = vWall.y, W = vWall.z, H = vWall.w, sh = vHow.x, kd = vHow.y, seed = vHow.z, au = max(fwidth(u) * .6, .002), av = max(fwidth(v) * .6, .002);
     vec3 trim = kd > 3.5 && kd < 4.5 ? vec3(.62, .60, .55) : vec3(.88, .85, .77), glass = vec3(.13, .19, .23);
     float shop = kd > 2.5 && kd < 3.5 ? 1. : 0., first = shop > .5 ? 4.3 : kd > 4.5 ? 1.2 : .9, bay = kd > 3.5 && kd < 4.5 ? 2.2 : kd > 4.5 ? 4.2 : kd < 1.5 ? 2.9 : 2.7;
-    float n = max(1., floor(W / bay)), cw = W / n, k = floor(u / cw), x = (u / cw - k - .5) * cw, f = floor((v - first) / sh), y = v - first - f * sh;
+    float n = max(1., floor(W / bay + .003)), cw = W / n, k = floor(u / cw), x = (u / cw - k - .5) * cw, f = floor((v - first) / sh), y = v - first - f * sh;
     float hw = kd > 4.5 ? .95 : kd > 3.5 ? cw * .5 - .14 : kd < 1.5 ? .5 : .56, y0 = kd > 3.5 && kd < 4.5 ? .5 : .55, y1 = kd > 4.5 ? sh - 1.1 : kd > 3.5 ? sh - .45 : y0 + 1.75;
-    float there = step(kd, 5.5) * step(0., f) * step(first + f * sh + y1 + .5, H) * step(1.7, W), dice = sqH(vec2(k + seed * 31., f + seed * 17.));
+    float there = step(kd, 5.5) * step(0., f) * step(first + f * sh + y1 + .487, H) * step(1.7, W), dice = sqH(vec2(k + seed * 31., f + seed * 17.));
     float wide = sqIn(x, -hw - .13, hw + .13, au) * sqIn(y, y0 - .2, y1 + .22, av) * there, win = sqIn(x, -hw, hw, au) * sqIn(y, y0, y1, av) * there;
     float bars = max(sqIn(x, -.035, .035, au), sqIn(y, (y0 + y1) * .5 - .04, (y0 + y1) * .5 + .04, av)) * step(kd, 3.5);
     float sheen = .75 + .5 * sqH(vec2(k, f) + seed) + .35 * smoothstep(-.1, .1, (x / hw) + (y - y1) * .9 + .6);
@@ -201,9 +202,21 @@ export function buildSquare({ CITY, height, CROSSINGS, deckAt, BUILDINGS, mirror
   for (const [x, z] of C.lamps) { const y = high(x, z) - 0.05, to = of(x, z).house; to.box(x, y, z, 0.26, 0.5, 0.26, 0, 0x26282b); to.box(x, y + 0.5, z, 0.11, 3.1, 0.11, 0.78, 0x26282b); to.box(x, y + 3.6, z, 0.36, 0.5, 0.36, 0, 0xf4e6c0, null, [1.1, 0, 0, 0]); to.box(x, y + 4.1, z, 0.46, 0.14, 0.46, 0, 0x26282b); }
   pools(CITY);
   const signs = shopfronts({ CITY, high, of, BUILDINGS });
-  landmarks({ C, CITY, high, of, CROSSINGS, deckAt, BUILDINGS, land });
+  landmarks({ C, CITY, high, of, CROSSINGS, deckAt, BUILDINGS, land: (x, z) => height(x, z, false) });
   const mats = { ground: groundMaterial(), paint: Object.assign(new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })), house: houseMaterial(), fence: fenceMaterial() };
   for (const c of chunks.values()) for (const k in mats) { const m = c[k].mesh(mats[k]); if (!m) continue; m.castShadow = k === 'house'; if (k !== 'paint') m.layers.enable(mirror); group.add(m); }
   group.add(signs.mesh);
-  return { group, light(night) { U.sqNight.value = night; signs.light(night); }, dress(look) { const L = look.at(0, 0); U.sqGrass.value.copy(L.grass).lerp(C3.setHex(TONE.lawn), 0.35); U.sqSnow.value = L.snow; } };
+  // The town from afar: the big faces of the same houses again (a square of FACE metres and up), in blocks, which come up where the near ones stop being drawn, as the
+  // far land does (farland.js), so the Square is there from the hills. A block is not drawn at all while all of it is near, or while the haze has closed in.
+  const BLOCK = 390, FACE = 5, blocks = new Map(), away = [], stuff = houseMaterial(true);
+  for (const { house: { pos, nor, col, more } } of chunks.values()) for (let t = 0; t < pos.length; t += 9) {
+    const [ax, ay, az, bx, by, bz, cx, cy, cz] = pos.slice(t, t + 9), ux = bx - ax, uy = by - ay, uz = bz - az, vx = cx - ax, vy = cy - ay, vz = cz - az;
+    if (Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) < FACE * 2) continue;
+    const k = Math.floor(ax / BLOCK) + ',' + Math.floor(az / BLOCK); let b = blocks.get(k); if (!b) blocks.set(k, b = bin({ wall: 4, how: 4 }));
+    for (let i = t; i < t + 9; i++) { b.pos.push(pos[i]); b.nor.push(nor[i]); b.col.push(col[i]); }
+    for (let i = t / 3 * 4; i < t / 3 * 4 + 12; i++) { b.more.wall.push(more.wall[i]); b.more.how.push(more.how[i]); }
+  }
+  for (const b of blocks.values()) { const m = b.mesh(stuff); m.receiveShadow = false; m.userData.far = true; m.visible = false; m.geometry.computeBoundingSphere(); group.add(m); away.push(m); }
+  const seenAfar = () => { for (const m of away) { const s = m.geometry.boundingSphere, e = CULL.eye; m.visible = CULL.far > 0 && !!e && Math.hypot(s.center.x - e.x, s.center.z - e.z) + s.radius > CULL.reach * 0.85; } };
+  return { group, away, light(night) { U.sqNight.value = night; signs.light(night); seenAfar(); }, dress(look) { const L = look.at(0, 0); U.sqGrass.value.copy(L.grass).lerp(C3.setHex(TONE.lawn), 0.35); U.sqSnow.value = L.snow; } };
 }

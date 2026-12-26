@@ -6,11 +6,23 @@ Read as: the six islands with nothing to mend on them get a chapter each. **That
 - **What it is** (`src/keys.js`). Braze Peak, Spindle Creek, Pinch Flats, Clearanceville, Paradise Valley and Fells Island open one by one as The Big Ring's repairs get their boats and trains going (`OPENS` in isles.js). The first time you get off at one its chapter begins: four repairs in any order, a scene to play and a cup for each
   (docs/moments.md), four people who move and ask something, and a last step. They can be done during The Big Ring or any time after. None is needed to find Wren, and the objective line only names them once the chapters before are told (`rank` in repairs.js).
 - **The thread.** Hal finds seven keys in the drawer under the drawer, six with an island's name on the tag (`found`, once, `state.keys`). The last step on an island is the door its key fits. Behind it is somewhere to sit (`CHAIRS`), and that comes home to a table in the yard on Little Ringham (`src/keysMesh.js`): a gap for each still to come,
-  and one chair over, cream with a yellow stripe, as the cup is. Not said anywhere, and must not be: whose that one is, who had the doors, and what the seventh key is for.
+  and one chair over, cream with a yellow stripe, as the cup is. Not said anywhere, and must not be: whose that one is, who had the doors, and what the seventh key is for. Once all six are home there is supper at it (below).
 - **A chapter is `n: 4` with `outer: true`** (`SHARE`), so what runs and checks the long way round's islands runs these: `state.late[map]` when told, one paper at the end (`door` in place of `postcard`). What gives and takes is in `PRIZES[5]`. Ids of repairs and of what people ask must differ from every other island's, and so must a cup's.
 - **How to add one.** `src/<island>.js`, written as lochring.js is, with `...SHARE` and `door(...)` in `after`; its line in `CHAPTERS` (repairs.js); what stands broken and mended in `src/<island>Mesh.js`, a function taken into `ISLANDS` (longwayMesh.js); `src/<island>Moments.js` and its line in moments.js; four cups; eight lines in `PRIZES[5]`; a row in docs/files.md
   and an entry here. Then `ALONE=1 MAP=<id> node check.mjs`, and every scene played through and looked at. The people who live there talk as they do in localbook.js. A chapter's own people (`cast`) must not have the name of a rider, a visitor or a local.
 - **Tone.** As the rest: dry, short, nobody nags, thanks anybody or explains anything odd. Murph has a wrong theory for each repair, always ending on the cats. Each scene has one thing to do with your hands that no other has (docs/moments.md lists what has been used), holds under 4 seconds, nothing to fail, and a last shot that is of the place.
+
+## Supper at the table (2026-12-25)
+
+`src/tableMoment.js`, begun from `src/keys.js`. **Everything in it is Claude's**, played by a bot and looked at in stills; Finn has not seen it.
+
+- **When.** Once all six chairs are home (`due`). A letter from Hal, once, when you are next on Little Ringham (`state.keys` goes from `true` to `'asked'`); the goal line says so on any island with nothing else of the story left. You walk to the table and sit down: no hour to keep, no deadline. It pays nothing. `state.supper` (the rider's) is set before it starts.
+- **What happens.** Dusk. You go round with a lit taper, your other hand to the side the wind is on, and for every candle you light somebody comes in out of the dusk and sits down to it: Clem, Terry, Hattie, Signe, Duke, Dorothea, one from each island and nobody in their own chair. Hal has two crates. A dish goes round and there is one left, whatever you do.
+  The seventh key goes down the table. Then the last candle is lit, and there is a bell out on the road.
+- **Nothing can be got wrong.** Blown out, the taper is lit again off the last candle. A wick doesn't take in a gust with no hand to it, so shielding it is quicker, not needed.
+- **Not said, and must not be:** whose the chair over is, who lit the last candle, who rang, and what the seventh key is for.
+- **Afterwards** the candles stay on the table and are lit at night, with one plate at the end (`createTable`'s `evening`), and counting the chairs says other things.
+- **A scene that is no repair's** is on an island's line in moments.js as `also`: played by name, with no order and no cup. Looks are given in the file, because a chapter's own people are only made on their island: if somebody's look changes there, change it here.
 
 ## Pinch Flats (2026-12-25)
 
@@ -21,6 +33,25 @@ Read as: the six islands with nothing to mend on them get a chapter each. **That
 - **Who goes where.** Pete to Middle Key without his shoes (the Snowman of Windward Key has them on), Rosa to the Snowline Bench to sell ices off its cold end, Priya to the ship's library (one book due in 1927), Mo to Meltwater to hold the paper.
 - **The door.** A striped bathing hut that has come down inside the glacier and out by the Blue Room: a towel, a coconut with a straw, the deckchair with runners, and two lines up the ice. You can see its stripes in the ice from the start. Nobody says whose it was.
 - **The sea in a scene.** `D.host.tide(0 to 1)` puts the tide where a scene wants it (`sceneTide` in main.js); `null` gives it back to the clock, and moments.js does that at the end of every scene. No word about the tide is shown meanwhile.
+
+## Braze Peak (2026-12-25)
+
+`src/brazepeak.js`, map id `volcano`. **Everything in it is Claude's**, played by a bot and looked at in stills; Finn has not seen it. Duke has the list, on the back of a coaster at the Lava Lounge.
+
+- **The repairs.** The jukebox that has been stuck on one song's first half since 1980 (`jukebox`; everybody at the bar has had half a sentence in their mouth since), the ninth stem on Ignacio's board (`grip`; the Ember Chair stands until then), the pump at Red Cone, by which everything has gone orange (`cinder`), the warm loop's bell post, for whoever is in the steam (`bells`).
+- **Who goes where.** Pete to the bar, Arlo to the Cauldron, Theo to the cinder field, Mo into the white, with a bike that has gone that color too.
+- **The door.** Behind the bar, a small one.
+- **Not said, and must not be:** who has the other light on the far rim, which way the ship on the rug is really going, and who is still in the white when everybody has been counted.
+
+## Spindle Creek (2026-12-25)
+
+`src/spindlecreek.js`, map id `driftless`. **Everything in it is Claude's**, played by a bot and looked at in stills; Finn has not seen it. Signe has the board, by Bessie in Norskedal, and there is coffee first.
+
+- **The repairs.** The third Bessie, a fibreglass cow who mooed the hours and has stopped (`moo`), the Hegg Windmill, tied down by a kite Birdie let go of when she was nine (`gust`; water comes out of it afterwards), Delmar's curds, which don't squeak because his brother no longer rides the bike that stirs the vat (`curds`), and the Corn Bishop, who has gone thin, so that
+  seven crows sit with their backs to him (`bishop`; then they are on his arms). Bessie's block was drawn across her with two feet hanging over; it lies along her now.
+- **Who goes where.** Gus to the cow, Ines to the windmill, Rosa to the cheese, Priya to the oats. What they ask leaves something on the island: rows of hats below the Bluff Top Cairn, a light by the barn, porridge at the Root Cellar.
+- **The door.** Under the cow. A milking stool with three legs, and a very small pair of boots.
+- **Not said, and must not be:** whose the boots are, who sorts the hats, who flies the green kite, who sends the tune back, and that Verlyn ever says anything but “Yep”. The two effigy mounds are real people's and old: nothing here is about them.
 
 ## Clearanceville (2026-12-25)
 

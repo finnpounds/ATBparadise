@@ -280,7 +280,7 @@ export const CLOTHES = [
 
     // Only on one island: its shop tee, and a thing or two you can't get anywhere else.
     ...[['tutorial', 0x2f6b78, 0xf4e6c0], ['wheelhouse', 0xc8502e, 0xf8ecd0], ['fourwinds', 0x24365c, 0xf0c25a], ['highland', 0x5a3f6b, 0xd8e0c0], ['strade', 0xf0ead8, 0xa8442a], ['redwood', 0x5a2f24, 0xe8d8b0], ['bridges', 0x8a2f2a, 0xf4ecd8],
-      ['ridgegap', 0x5f6a72, 0xf0e0b0], ['volcano', 0x1c1c1e, 0xf0622a], ['fattire', 0x2ab0b8, 0xfff0b0], ['driftless', 0x3f7a4a, 0xf4ecc8], ['fellsisland', 0x3a4a3a, 0xf0f0e4], ['paradise', 0xe09a3a, 0x3a2a4a]]
+      ['ridgegap', 0x5f6a72, 0xf0e0b0], ['volcano', 0x1c1c1e, 0xf0622a], ['fattire', 0x2ab0b8, 0xfff0b0], ['driftless', 0x3f7a4a, 0xf4ecc8], ['fellsisland', 0x3a4a3a, 0xf0f0e4], ['paradise', 0xe09a3a, 0x3a2a4a], ['homespoke', 0x2f4a5a, 0xf2c879]]
       .map(([isle, color, trim]) => c('top', 'isle-' + isle, MAPS[isle].name, 'shop tee', 'words', color, { trim, says: lines(MAPS[isle].name), sleeve: 0.32, price: 6, isle })),
     c('top', 'depot-shirt', 'The depot', 'Hardware depot work shirt, "Finch"', 'shirt', 0x7a8a96, { trim: 0xc23b2b, patch: true, sleeve: 0.36, price: 6, isle: 'tutorial' }),
     c('head', 'transit-cap', 'Transit Authority', "Conductor's cap", 'conductor', 0x24365c, { trim: 0xd4a62a, price: 7, isle: 'wheelhouse' }),
@@ -294,6 +294,7 @@ export const CLOTHES = [
     c('head', 'slug-hat', 'Tanbark', 'Banana slug hat', 'slug', 0xf0c81f, { trim: 0x6b5a1a, price: 6, isle: 'redwood' }),
     c('head', 'moose-hat', 'Hartwell', 'Moose antler hat', 'antlers', 0x6b4a32, { trim: 0xc9a878, price: 6, isle: 'bridges' }),
     c('head', 'mill-cap', 'Gap Mills', 'Tweed mill cap', 'flatcap', 0x6e6552, { price: 6, isle: 'ridgegap' }),
+    c('head', 'seventh-hat', 'Spoke Street', 'Knitted hat, made for a very small statue', 'beanie', 0xc8452e, { price: 5, isle: 'homespoke' }),
     c('carry', 'lei', 'Port Ember', 'Flower lei', 'lei', 0xf06a8a, { trim: 0xfff0a0, price: 3, isle: 'volcano' }),
     c('bottoms', 'lava-shorts', 'Port Ember', 'Lava flow board shorts', 'baggies', 0xffffff, { pattern: 'flame', len: 0.8, price: 6, isle: 'volcano' }),
     c('head', 'shark-hat', 'Flotsam', 'Hat being eaten by a shark', 'shark', 0x7a8ea0, { trim: 0xf4f4f0, price: 6, isle: 'fattire' }),
@@ -436,6 +437,7 @@ const REMARKS = {
   bathrobe: ["You're in a bathrobe. You know that? Good.", 'Long morning?'], 'hero-cape': ['The cape is working for you.', 'No capes, they said. They were wrong.'],
   'watermelon-hat': ['You have half a watermelon on your head.'], 'wizard-hat': ['A wizard. We never get wizards.', 'Do the weather next.'], viking: ['Hail.', 'They never had horns, you know. Looks great, though.'],
   propeller: ['Does it help on the climbs?', 'Give it a spin. Go on.'], 'cheese-hat': ['Is that a wedge of cheese?', 'Norskedal, right? I know that cheese.'], 'slug-hat': ['There is a slug on your head. Oh, it IS the hat.'],
+  'seventh-hat': ['There are six of them up the hill in the same hat.', 'It was a size too big for him, so now it fits you.'],
   'moose-hat': ['Mind the doorway with those antlers.'], 'shark-hat': ["Don't move. Shark."], 'chef-hat': ["What's cooking?", 'So you are doing the pancakes?'], 'party-hat': ['Whose birthday is it?', 'Happy birthday, or whatever it is!'],
   crown: ['Your majesty.'], groucho: ["I almost didn't recognise you. Almost."], kilt: ['A kilt on a bike. Brave, and breezy.'], 'tuxedo-tee': ['Very formal.', "You didn't have to dress up."],
   'xmas-sweater': ["It's always Christmas somewhere."], boa: ['The boa. Yes.'], 'cow-pants': ['The cows are going to have questions.'], 'leopard-lycra': ['Bold shorts.', 'Those are some shorts.'], 'leopard-coat': ['Look at that coat!'],
