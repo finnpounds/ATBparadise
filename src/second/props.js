@@ -7,7 +7,7 @@ import { bakeFlat } from '../partMesh.js';
 import { makeOwnHand } from '../riderMesh.js';
 import { layHand } from '../handheld.js';
 import { makeArmParts, bend, eyes, FORE, UPPER, PAST, REACH, MOST } from '../ownarm.js';
-import { kenModel, kenPose, kenEvent, poseKen, hangString } from '../kenMesh.js';
+import { kenModel, kenPose, kenEvent, poseKen, hangString, springTo } from '../kenMesh.js';
 import { catProp } from '../creature.js';
 import * as KD from '../kendama.js';
 import { createSound } from '../sound.js';
@@ -380,7 +380,7 @@ export function createArm(parent, { s = -1, skin = SKIN, sleeve = SLEEVE, cast =
 // kenMesh.js is the right one). step(dt, input, at, facing) moves it a frame and returns what happened, sounds made; view(S, at, facing) is
 // his eyes on it. ----
 export function createDama(scene, { sound, colour = 0xc23a3a, arm, hand, rand, model = null } = {}) {
-  const m = model ?? kenModel(colour), S = { ...kenPose(), pause: 0, shake: 0, camUp: 0 }, ring = new THREE.Mesh(new THREE.TorusGeometry(0.034, 0.0022, 6, 28), new THREE.MeshBasicMaterial({ transparent: true, depthTest: false }));
+  const m = model ?? kenModel(colour), S = { ...kenPose(), pause: 0, shake: 0, camUp: 0, camUpV: 0 }, ring = new THREE.Mesh(new THREE.TorusGeometry(0.034, 0.0022, 6, 28), new THREE.MeshBasicMaterial({ transparent: true, depthTest: false }));
   m.g.traverse(o => { o.frustumCulled = false; });
   ring.renderOrder = 5; ring.visible = false; scene.add(m.g, ring);
   // The left hand holds it as the right one does seen in a mirror (Finn, 2026-12-24: the hand was "like flipped over in a weird way"): it is posed for the
@@ -409,9 +409,9 @@ export function createDama(scene, { sound, colour = 0xc23a3a, arm, hand, rand, m
       if (arm) arm.hold(K.palm, K.hf(K.palm.at, [lefty ? -0.25 : 0.25, -0.17, -0.25]));   // turned as the game turns it (kenMesh.js): round the handle by its axis alone it was a penguin's grip on a base cup, and jumped to the other side of it on the way
       const judge = K.flying ? k.judge() : null;
       ring.visible = K.flying && k.timeLeft() < 0.6;
-      if (ring.visible) { ring.position.copy(K.tamaHeld ? K.hf(K.H, [0, 0.03, 0]) : K.kenAt.clone().add(V(...KD.POSES[k.pose].local).applyQuaternion(q))); ring.material.color.set(judge.ok ? 0x4ade80 : 0xf59e0b); ring.scale.setScalar(judge.ok ? 1.25 : 1); }
-      const up = K.flying ? Math.max(0, (K.tamaHeld ? k.y : k.y + S.dy) - 0.08) * 0.85 : 0;
-      S.camUp += (up - S.camUp) * Math.min(1, 6 * dt); S.shake = Math.max(0, S.shake - dt);
+      if (ring.visible) { ring.position.copy(K.tamaHeld ? K.hf(K.tamaAt, [0, 0.03, 0]) : K.kenAt.clone().add(V(...KD.POSES[k.pose].local).applyQuaternion(q))); ring.material.color.set(judge.ok ? 0x4ade80 : 0xf59e0b); ring.scale.setScalar(judge.ok ? 1.25 : 1); }
+      const up = K.flying ? Math.max(0, Math.max(K.tamaAt.y, K.kenAt.y) - K.H0.y - 0.08) * 0.85 : 0;   // as activities.js has it
+      [S.camUp, S.camUpV] = springTo(S.camUp, S.camUpV, up, 9, dt); S.shake = Math.max(0, S.shake - dt);
       return events;
     },
     eyes(at) { const { hf, H0 } = D.K; return [hf(at, [0, 1.62 + S.eye, 0]), hf(H0, [lefty ? 0.04 : -0.04, 0.1 + S.camUp + S.eye, 0.05])]; },

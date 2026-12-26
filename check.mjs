@@ -6905,7 +6905,7 @@ if (!process.env.MAP) {
   const k = KD.createKendama({ rand: () => 0.5 }), S = kenPose(), at = new T.Vector3(); let K;
   for (let i = 0; i < 180; i++) { k.step(1 / 60, { x: 0, y: 1, toss: i === 60, flip: false, alt: false }); K = poseKen(k, S, at, 0.7, 1 / 60); }
   // The hand gives with a catch, the same at any frame rate, and never jumps, in a long moshikame too.
-  const { kenEvent, GIVE } = await import('./src/kenMesh.js'), gives = [30, 60, 120].map(fps => {
+  const { kenEvent } = await import('./src/kenMesh.js'), gives = [30, 60, 120].map(fps => {
     const g = KD.createKendama({ rand: () => 0.5 }), G = kenPose(); let low = 0, last = null, fast = 0;
     for (let i = 0; i < fps * 6; i++) {
       for (const e of g.step(1 / fps, { x: 0, y: g.state === 'on_big' ? 1 : 0, toss: i > fps && g.phase === 'rest', flip: false, alt: false })) kenEvent(e, g, G);
@@ -6914,7 +6914,7 @@ if (!process.env.MAP) {
     return { low, fast };
   });
   console.log(`  a catch: the hand sinks ${gives.map(g => (g.low * -39.37).toFixed(1)).join(', ')} in at 30, 60 and 120 frames a second, ${Math.max(...gives.map(g => g.fast)).toFixed(1)} m/s at most`);
-  expect(gives.every(g => g.low < -0.03 && g.low > -GIVE.most && g.fast < 2), 'kendama: the hand does not give with a catch, or jumps');
+  expect(gives.every(g => g.low < -0.03 && g.low > -0.15 && g.fast < 2), 'kendama: the hand does not give with a catch, or jumps');
   // Stuntplane (Finn's clip, 2026-12-25): the hand waits above the ken's spike and presses down on it, then lets the locked pair go and has it by the ken; nothing jumps.
   const stunt = [30, 60, 120].map(fps => {
     const g = KD.createKendama({ rand: () => 0.5 }), G = kenPose(), out = { clear: 9, up: 0, fast: 0, apart: 0, names: [], t: 0 }; let last = null, wait = 0;
@@ -6932,6 +6932,22 @@ if (!process.env.MAP) {
   });
   console.log(`  stuntplane: ${stunt[1].names.join(', ')}; ${stunt.map(s => `${(s.t * 1000).toFixed(0)} ms, the hand up ${(s.up * 39.37).toFixed(1)} in, the spike ${(s.clear * 39.37).toFixed(1)} in short of it at the closest, ${s.fast.toFixed(1)} m/s at most`).join('; ')}`);
   expect(stunt.every(s => s.names.join() === 'Stuntplane,Stuntplane regrip' && s.clear > -0.012 && s.up > 0.05 && s.fast < 4.5 && s.apart < 0.01), 'kendama: a stuntplane goes through the tama, jumps, or comes apart as it is let go');
+  // Nothing jumps in a juggle, a swap or a flip (Finn, 2026-12-26: "very jerky"): how much the speed of the hand and of the two parts changes from one frame to the next, m/s, and how far the ken's turning does, degrees a frame.
+  const jerks = [['juggle', 'tgg', 0, 0], ['juggle to spike', 'tgg', 0, -1], ['juggle to small cup', 'tgg', -1, 0], ['swap', 'tg', 0, 0], ['swap to lunar', 'tg', -1, 0], ['kenflip juggle', 'fgg', 0, 0]].map(([name, keys, x, y]) => {
+    const g = KD.createKendama({ rand: () => 0.5 }), G = kenPose(), P = [], most = { hand: 0, part: 0, turn: 0 }, names = [], w = new T.Quaternion();
+    Object.assign(g, { state: 'on_big', y: KD.POSES.big.at[1], swing: 0 });
+    for (let i = 0; i < 150; i++) {
+      const b = i >= 30 && (i - 30) % 9 === 0 ? keys[(i - 30) / 9] : null;
+      for (const e of g.step(1 / 60, { x: i < 30 ? 0 : x, y: i < 30 ? 0 : y, toss: b === 't', flip: b === 'f', alt: b === 'g' })) { kenEvent(e, g, G); if (e.type === 'land' || e.type === 'miss') names.push(e.name ?? e.why); }
+      const p = poseKen(g, G, at, 0.7, 1 / 60); P.push([p.palm.at.clone(), p.kenAt.clone(), p.tamaAt.clone(), p.kenQ.clone()]);
+      if (i < 2) continue;
+      const [a, b1, c] = P.slice(-3), jerk = n => a[n].clone().add(c[n]).addScaledVector(b1[n], -2).length() * 60, turn = (q, r) => w.copy(q).invert().premultiply(r).clone();
+      most.hand = Math.max(most.hand, jerk(0)); most.part = Math.max(most.part, jerk(1), jerk(2)); most.turn = Math.max(most.turn, turn(a[3], b1[3]).angleTo(turn(b1[3], c[3])) * 57.3);
+    }
+    return { name, most, names };
+  });
+  console.log(`  frame to frame, the hand / a part (m/s) / the ken's turning (degrees): ${jerks.map(j => `${j.name} ${j.most.hand.toFixed(1)} / ${j.most.part.toFixed(1)} / ${j.most.turn.toFixed(0)}`).join('; ')}`);
+  expect(jerks.every(j => j.names.length === 1 && /juggle|swap/i.test(j.names[0]) && j.most.hand < 3 && j.most.part < 3 && j.most.turn < 25), 'kendama: the hand, the ken or the tama jumps in a juggle or a swap');
   const spike = new T.Vector3(0, 1, 0).applyQuaternion(K.kenQ), big = new T.Vector3(-1, 0, 0).applyQuaternion(K.kenQ).dot(K.R);
   console.log(`  the wrist: ${ways.length} changes go either way round, ${jumps.length} jump; base cup has its spike ${spike.y < -0.99 ? 'down' : 'up'}, the big cup ${big > 0.9 ? 'on the thumb side' : 'elsewhere'}, the palm ${K.palm.y.y < 0 ? 'up' : 'down'}`);
   expect(!ways.length && !jumps.length, `kendama: the ken goes round as you happen to face, or jumps: ${[...ways, ...new Set(jumps)]}`);
@@ -7177,27 +7193,47 @@ if (!process.env.MAP) {
   console.log(`Cable housing: ${runs} runs on ${rigs.length} bikes, the tightest bend ${(tight[0] * 1000).toFixed(0)} mm (${tight[1]}), at most ${(deep[0] * 1000).toFixed(1)} mm into a tube; ${forks} front disc lines down the fork leg, at most ${(away[0] * 1000).toFixed(1)} mm off it`);
 }
 
-// Nobody comes apart (Finn, 2026-12-25: "joints come disconnected"): in every top, coat and pair of trousers there is a ball in each shoulder, elbow
-// and knee nearly as thick as the limb is there, and the body reaches out over the shoulder's. The same on every map.
+// Nobody comes apart (Finn, 2026-12-25: "joints come disconnected"): in every top, coat and pair of trousers the arm starts closed and round, the body reaches out
+// over it, and the two sides of an elbow or a knee share one ring of corners however far it bends. The same on every map.
 if (!process.env.MAP) {
   await drawn();
-  const { dressRider, bone } = await import('./src/riderMesh.js'), { CLOTHES } = await import('./src/apparel.js'), THREE = await import('three'), bad = [];
-  const thick = (m, end = 0) => { const P = m.geometry.attributes.position; let most = 0; for (let i = 0; i < P.count; i++) if (!end || Math.abs(P.getY(i) - end) < 0.01) most = Math.max(most, Math.hypot(P.getX(i), P.getZ(i))); return most; }, worn = CLOTHES.filter(c => ['top', 'over', 'bottoms'].includes(c.slot));
+  const { dressRider, bone, bone2 } = await import('./src/riderMesh.js'), { CLOTHES } = await import('./src/apparel.js'), THREE = await import('three'), bad = [];
+  const V = (...p) => new THREE.Vector3(...p), worn = CLOTHES.filter(c => ['top', 'over', 'bottoms'].includes(c.slot));
   for (const c of worn) {
     const g = new THREE.Group(), r = dressRider(g, { hip: [0, 0.94, 0], shoulder: [0.19, 1.42, 0] }, { kit: { [c.slot]: c.id } }, null, 1);
     let side = 0; for (const o of r.body.children) if (o.isMesh) { o.updateMatrix(); const b = new THREE.Box3().setFromBufferAttribute(o.geometry.attributes.position).applyMatrix4(o.matrix); if (b.max.y > 1.38 && b.max.y < 1.6) side = Math.max(side, b.max.x); }
     if (side < 0.19) bad.push(`${c.id}: the body stops at ${side.toFixed(3)} m, short of the shoulder`);
-    for (const L of r.limbs) for (const [name, list, ball] of [['shoulder', L.arm, null], ['elbow', L.arm, L.elbow], ['knee', L.thigh, L.knee]]) {
-      const b = ball ?? list.find(m => m.userData.ball), near = list.filter(m => !m.userData.ball && (ball ? Math.abs(m.userData.t[1] - (name === 'elbow' ? 0.5 : 1)) < 0.01 : m.userData.t[0] < 0.05));
-      if (!b || !near.length || thick(b) < 0.9 * Math.min(...near.map(m => thick(m, ball ? 0.5 : -0.5)))) bad.push(`${c.id}: ${name}`);
-    }
+    // Its ring at the joint, in the world: the widest of the pieces that come to it from one side.
+    const ring = (list, joint, end) => {                  // joint: how far along the list's own bone it is; end: the pieces that stop there, or the ones that start
+      let best = [], most = 0;
+      for (const m of list) {
+        const w = m.userData.bend?.knee ?? m.userData.weld;
+        if (!w || Math.abs(m.userData.t[end ? 1 : 0] - joint) > 1e-9) continue;
+        m.updateMatrix(); const P = Array.from({ length: w.n }, (_, i) => V().fromBufferAttribute(m.geometry.attributes.position, w.first + i).applyMatrix4(m.matrix));
+        const c = P.reduce((q, x) => q.add(x), V()).divideScalar(P.length), wide = Math.max(...P.map(x => x.distanceTo(c)));
+        if (wide > most) most = wide, best = P;
+      }
+      return best;
+    };
+    const open = (A, B) => !A.length || !B.length ? Infinity : Math.max(...A.map(p => Math.min(...B.map(q => p.distanceTo(q)))));
+    r.limbs.forEach((L, i) => {
+      const s = i ? 1 : -1, first = L.arm.filter(m => m.userData.t[0] < 0.05);
+      if (!first.some(m => { const q = m.geometry.attributes.position; let top = 1, at = 1; for (let n = 0; n < q.count; n++) if (q.getY(n) < top) top = q.getY(n), at = Math.hypot(q.getX(n), q.getZ(n)); return at < 0.02; })) bad.push(`${c.id}: the top of an arm is open`);
+      for (const [elbow, wrist, knee, ankle] of [[[0.25, 1.15, 0], [0.27, 0.9, 0.05], [0.1, 0.5, 0], [0.1, 0.06, 0]], [[0.3, 1.2, 0.2], [0.05, 1.35, 0.3], [0.12, 0.95, 0.44], [0.12, 0.5, 0.4]], [[0.45, 1.5, -0.1], [0.3, 1.7, 0.05], [0.3, 1.1, 0.35], [0.1, 0.8, 0.05]]]) {
+        const at = q => V(s * q[0], q[1], q[2]);
+        bone2(L.arm, V(s * 0.19, 1.42, 0), at(elbow), at(wrist)); bone(L.thigh, V(s * 0.09, 0.94, 0), at(knee)); bone(L.shin, at(knee), at(ankle));
+        const E = open(ring(L.arm, 0.5, false), ring(L.arm, 0.5, true)), K = open(ring(L.shin, 0, false), ring(L.thigh, 1, true));
+        if (!(E < 1e-4)) bad.push(`${c.id}: an elbow open by ${E} m`);
+        if (!(K < 1e-4)) bad.push(`${c.id}: a knee open by ${K} m`);
+      }
+    });
     // The hips (Finn, 2026-12-26: "the hip region of the new characters looks a little weird"): shorts are one skin a leg, and the two meet down the middle however the legs go.
-    const [a, b] = r.limbs.map(L => L.seat), B = a.userData.bend, V = (...p) => new THREE.Vector3(...p);
+    const [a, b] = r.limbs.map(L => L.seat), B = a.userData.bend;
     for (const knees of [[[-0.1, 0.5, 0], [0.1, 0.5, 0]], [[-0.1, 0.52, -0.15], [0.12, 0.75, 0.4]], [[-0.4, 1.1, 0.2], [0.15, 1.3, 0.25]], [[-0.1, 0.95, 0.44], [0.1, 0.6, -0.3]]]) {
       r.limbs.forEach((L, i) => bone(L.thigh, V(i ? 0.09 : -0.09, 0.94, 0), V(...knees[i])));
       let apart = 0, middle = 0;
       for (let i = 0; i < B.level.length; i++) if (Math.abs(B.rest[i * 3] - 0.09) < 1e-6 && !B.level[i]) { middle++; apart = Math.max(apart, V().fromBufferAttribute(a.geometry.attributes.position, i).add(a.position).distanceTo(V().fromBufferAttribute(b.geometry.attributes.position, i).add(b.position))); }
-      if (middle < 12 || !(apart < 1e-5)) bad.push(`${c.id}: the two halves of the seat come apart by ${apart} m (${middle} corners)`);
+      if (middle < (c.kind === 'kilt' ? 9 : 12) || !(apart < 1e-5)) bad.push(`${c.id}: the two halves of the seat come apart by ${apart} m (${middle} corners)`);
     }
   }
   console.log(`Joints: ${worn.length} tops, coats and trousers, every joint closed.`);

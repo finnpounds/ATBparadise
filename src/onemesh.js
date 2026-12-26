@@ -23,7 +23,7 @@ const shineOf = m => {
 };
 const shine = { value: Array.from({ length: MAX }, () => new THREE.Vector2(0, 1)) };
 
-// Every corner belongs to one thing only (a triangle's three may belong to different ones, as shorts at the hip do), so one matrix does (three's own way reads four). A limb is a bone stretched along
+// Every corner belongs to one thing only (a triangle's three may belong to different ones, as at a hip or an elbow), so one matrix does (three's own way reads four). A limb is a bone stretched along
 // itself, and what faces out of it has to be turned the other way about, hence the division.
 const skin = shader => {
   shader.vertexShader = shader.vertexShader
@@ -69,7 +69,8 @@ export function oneMesh(bike, movers) {
     let k = o;
     while (k !== bike && !movers.has(k)) k = k.parent;
     const know = q => { if (!number.has(q)) { number.set(q, things.length); things.push(q); } };
-    if (o.userData.bend && movers.has(o)) o.userData.bend.levels.forEach(know); else know(k);   // shorts: a corner goes with its own level (riderMesh.js bends)
+    const soft = o.userData.bend ?? o.userData.weld;
+    if (soft && movers.has(o)) soft.levels.forEach(know); else know(k);   // shorts, elbows and knees: a corner goes with its own level (riderMesh.js bends, weld)
     return k;
   });
   if (things.length > 256) return null;
@@ -78,7 +79,7 @@ export function oneMesh(bike, movers) {
   const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3), of = new Uint8Array(n * 4);
   const box = new THREE.Box3(), at = new THREE.Vector3();
   list.forEach((o, j) => {
-    const G = o.geometry, bend = movers.has(o) && o.userData.bend, P = bend ? bend.rest : G.attributes.position.array, N = bend ? bend.was : G.attributes.normal.array, C = o.material.vertexColors && G.attributes.color?.array, I = G.index?.array, c = o.material.color, s = shineOf(o.material), b = number.get(whose[j]);
+    const G = o.geometry, bend = movers.has(o) && (o.userData.bend ?? o.userData.weld), P = bend ? bend.rest : G.attributes.position.array, N = bend ? bend.was : G.attributes.normal.array, C = o.material.vertexColors && G.attributes.color?.array, I = G.index?.array, c = o.material.color, s = shineOf(o.material), b = number.get(whose[j]);
     const flip = o.matrixWorld.determinant() < 0 !== bike.matrixWorld.determinant() < 0;
     const e = (bend ? rel.identity() : rel.copy(whose[j].matrixWorld).invert().multiply(o.matrixWorld)).elements, q = nm.getNormalMatrix(rel).elements;
     for (let i = 0, w = runs[j].start; i < runs[j].count; i++, w++) {

@@ -26,7 +26,7 @@ import * as KD from './kendama.js';
 import { createFilmGame } from './filmgame.js';
 import { createCircling } from './circling.js';
 import { VIDEO, videosOf, videoOf, theirVideo } from './filming.js';
-import { kenModel, paintTama, kenPose, kenEvent, poseKen, hangString } from './kenMesh.js';
+import { kenModel, paintTama, kenPose, kenEvent, poseKen, hangString, springTo } from './kenMesh.js';
 import { PARTS } from './catalogue.js';
 import { createFishing } from './angling.js';
 import { createParaglide } from './paraglide.js';
@@ -3376,7 +3376,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     state.kendamaBest ??= { line: 0, mosh: 0 };
     kdm = window.kendama = KD.createKendama();   // window: for poking at from the browser console
     round.o = null; if (versus?.kind === 'hang') versus.pending = null;   // whatever was being held out to you, they put away
-    getOff('kendama', { ...kenPose(), said: '', saidT: 0, pause: 0, shake: 0, pop: '', popT: 0, camUp: 0, facing, filmed });
+    getOff('kendama', { ...kenPose(), said: '', saidT: 0, pause: 0, shake: 0, pop: '', popT: 0, camUp: 0, camUpV: 0, facing, filmed });
     stand(x, z, facing);
     me.visible = false; dressArm();                // first person: just your hand and arm
     kd.visible = true;
@@ -3478,7 +3478,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     const judge = flying ? k.judge() : null;
     ring.visible = flying && k.timeLeft() < 0.6;
     if (ring.visible) {
-      ring.position.copy(st.grip === 'stunt' ? tamaAt : tamaHeld ? hf(H, [0, 0.03, 0]) : kenAt.clone().add(new THREE.Vector3(...KD.POSES[k.pose].local).applyQuaternion(mode.q)));
+      ring.position.copy(st.grip === 'stunt' ? tamaAt : tamaHeld ? hf(tamaAt, [0, 0.03, 0]) : kenAt.clone().add(new THREE.Vector3(...KD.POSES[k.pose].local).applyQuaternion(mode.q)));
       ring.quaternion.copy(camera.quaternion);
       ring.material.color.set(judge.ok ? 0x4ade80 : 0xf59e0b);
       ring.material.opacity = 0.9;
@@ -3493,9 +3493,9 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
       if (d.userData.life <= 0) d.visible = false;
     }
 
-    // Your eyes, looking down at your hand, and up a little after what flies.
-    const up = flying ? Math.max(0, (tamaHeld ? k.y : k.y + mode.dy) - 0.08) * 0.85 : 0;
-    mode.camUp += (up - mode.camUp) * Math.min(1, 6 * dt);
+    // Your eyes, looking down at your hand, and up a little after what flies: the higher of the two as drawn, so a change of hands never moves the picture.
+    const up = flying ? Math.max(0, Math.max(tamaAt.y, kenAt.y) - H0.y - 0.08) * 0.85 : 0;
+    [mode.camUp, mode.camUpV] = springTo(mode.camUp, mode.camUpV, up, 9, dt);
     const eye = hf(me.position, [0, 1.62 + mode.eye, 0]), focus = hf(H0, [-0.04 - 0.05 * mode.withYou, 0.1 + mode.camUp + mode.eye + 0.09 * mode.withYou, 0.05]);   // in a circle, up a little to have them in view
     if (mode.shake > 0) { mode.shake -= dt; eye.addScaledVector(R, (Math.random() - 0.5) * 0.012).addScaledVector(U, (Math.random() - 0.5) * 0.012); }
     if (mode.watch) { const c = hf(me.position, [0.75, 1.62, 1.75]); follow(c.x, c.y, c.z, hf(H0, [0, 0.1 + mode.camUp, 0]), dt); }   // a friend's go, from beside them
