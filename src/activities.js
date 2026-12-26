@@ -6588,9 +6588,9 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
       if (words && SIDE_GAMES.includes(mode.kind) && HANDS.some(have))
         words += aim.pad ? ` · L3 ${handNow() === 'smoke' ? 'drag' : handNow() === 'snack' ? 'bite' : 'sip'} (held: more)${HANDS.filter(going).length > 1 ? ' · d-pad ↑ ↓: the other one' : ''}` : fingers() ? `${have('beer') ? ' · Sip' : ''}${have('smoke') ? ' · Drag' : ''}${have('snack') ? ' · Bite' : ''} (held for more)` : `${HANDS.some(have) ? ' · held, a sip or drag goes on' : ''}${have('beer') ? ' · V sip' : ''}${have('smoke') ? ' · N drag' : ''}${have('snack') ? ' · Y bite' : ''}${have('coffee') ? ' · T coffee' : ''}`;
       if (help.textContent !== words) help.textContent = words;   // written only when it changes: a new text node every frame is a layout every frame
-      // On a touch screen the buttons say what they do and the line lies across a small view: it goes after twelve seconds of a game.
+      // On a touch screen the buttons say what they do and the line lies across a small view: it goes after twelve seconds of a game. The kendama's goes on any: it lies over the hand that catches the tama.
       if (helpOf !== mode.kind) { if (mode.kind === 'foot') state.settings.footTold = (state.settings.footTold || 0) + 1; helpOf = mode.kind; helpAge = 0; } else helpAge += dt;   // on foot, only for a few seconds, the first few times
-      help.style.display = help.textContent && !(mode.kind === 'foot' && (mode.bag || mode.hangout || mode.para || mode.play)) && !((fingers() && !aim.pad || mode.kind === 'paint' || mode.kind === 'foot' || gunClub.field()) && helpAge > (mode.kind === 'foot' ? ((state.settings.footTold || 0) > 5 ? 0 : 9) : 12)) ? 'block' : 'none';   // the open bag has its own keys
+      help.style.display = help.textContent && !(mode.kind === 'foot' && (mode.bag || mode.hangout || mode.para || mode.play)) && !((fingers() && !aim.pad || mode.kind === 'paint' || mode.kind === 'kendama' || mode.kind === 'foot' || gunClub.field()) && helpAge > (mode.kind === 'foot' ? ((state.settings.footTold || 0) > 5 ? 0 : 9) : 12)) ? 'block' : 'none';   // the open bag has its own keys
       turnMills(dt);
       if (mode.kind !== 'golf') { golfClock += dt; golfLooks.frame(golfClock, dt, camera.position); }
       if (mode.kind !== 'foot') footUI(false);
