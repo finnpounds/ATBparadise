@@ -52,8 +52,8 @@ export const SECOND_ON = SECOND_OUT;
 // Seven Owners (src/owners/, docs/owners.md) is told by the same machinery, so SECOND is true in it too: STORY_ID says which of them it is. Its keys are its own.
 // Each of its parts is on an island of its own: OWNERS_MAPS, by the part's id. A test tab asks for it with &owners (?test&owners=jo.shop). On the menu since chapter one was whole: OWNERS_ON.
 export const OWNERS_ON = true, OWNERS_MAPS = { jo: 'bridges', dez: 'fourwinds', len: 'fellsisland', tess: 'fellsisland', arlo: 'wheelhouse', hills: 'bridges', robin: 'bridges', you: 'bridges' };
-// Independent Study (src/study/, docs/study.md) is the third told so: all of it is on the Harvard Square island. A test tab asks for it with &study (?test&study=list.window). On the menu once STUDY_ON.
-export const STUDY_ON = false, STUDY_MAP = 'harvard' in MAPS ? 'harvard' : 'fourwinds';
+// Independent Study (src/study/, docs/study.md) is the third told so: all of it is on the Harvard Square island. A test tab asks for it with &study (?test&study=list.window). It is on the menu.
+export const STUDY_ON = true, STUDY_MAP = 'harvard' in MAPS ? 'harvard' : 'fourwinds';
 const query = new URLSearchParams(search), TOLD = ['owners', 'study'];                 // the stories beside the second one, by the word that asks for them
 export let STORY_ID = TOLD.find(id => query.has(id)) || (!query.has('second') && !TEST && TOLD.find(id => tab?.getItem(SECOND_KEY) === id)) || 'second';
 export const SECOND = page && (query.has('second') || TOLD.some(id => query.has(id)) || (!TEST && !!tab?.getItem(SECOND_KEY)));

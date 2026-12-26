@@ -16,6 +16,8 @@ const last = (p, m) => { let i = p.route.length - 1; for (let d = 0; i > 0 && d 
 const out = (p, m) => ({ ...p, x: p.x + Math.sin(p.face) * m, z: p.z + Math.cos(p.face) * m });   // the dorm has a fence before it: its scenes are this side of that
 // A way that turns into a side path and comes straight back out of it goes past instead.
 const past = p => { const r = [...p.route]; for (let i = 0; i < r.length; i++) for (let j = Math.min(r.length - 1, i + 16); j > i + 1; j--) if (Math.hypot(r[j][0] - r[i][0], r[j][1] - r[i][1]) < 5) { r.splice(i + 1, j - i - 1); break; } return { ...p, route: r }; };
-const own = STUDY && { ...STUDY, green: { x: 12, z: -214, face: 4.71 }, dorm: out(STUDY.dorm, 2.6), fetch: last(STUDY.fetch, 480), hallstreet: last(STUDY.hallstreet, 480), home: last(STUDY.home, 230), track: last(STUDY.track, 270), rush: past(STUDY.rush), cross: past(STUDY.cross), longway: past(STUDY.longway), river: last({ ...STUDY.river, route: [...STUDY.river.route].reverse() }, 385) };
+// A way drawn too near the end of a fence or a trunk leans away from it: what stands at x, z, and how far to go round it.
+const round = (p, x, z, dx, dz) => ({ ...p, route: p.route.map(([a, b]) => { const k = Math.max(0, 1 - Math.hypot(a - x, b - z) / 9); return [a + dx * k, b + dz * k]; }) });
+const own = STUDY && { ...STUDY, green: { x: 12, z: -214, face: 4.71 }, dorm: out(STUDY.dorm, 2.6), fetch: round(last(STUDY.fetch, 480), 110, 472, 3.2, 1.6), hallstreet: last(STUDY.hallstreet, 480), home: last(STUDY.home, 230), track: last(STUDY.track, 270), rush: past(STUDY.rush), cross: past(STUDY.cross), longway: round(past(STUDY.longway), -38, -796, 1.8, 1.8), river: last({ ...STUDY.river, route: [...STUDY.river.route].reverse() }, 385) };
 export const STUDY_PLACES = { [MAP_ID]: { ...STANDIN, ...own } };
 for (const p of Object.values(STUDY_PLACES)) p.gate = p.kiosk;

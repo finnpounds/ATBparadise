@@ -175,7 +175,7 @@ export async function playWorld(host, guest = null) {
     if (clear) way = D.clear(way);
     const [ex, ez] = way[way.length - 1], start = (n = 0) => { const p = way[n], q = way[Math.min(n + 3, way.length - 1)]; D.place(p[0], p[1], D.toward(p[0], p[1], q[0], q[1])); D.show('ride'); };
     D.way = way; if (set) start(); else D.show('ride'); D.buttons('ride'); D.cat.on = 'basket';
-    let k = 0, t = 0, taught = !lesson; const guide = D.guide(way, name, marks);
+    let k = 0, t = 0, taught = !lesson, jam = 0; const guide = D.guide(way, name, marks);
     for (;;) {
       const dt = yield; t += dt;
       const i = D.ride(dt, { change }); D.chase(dt);
@@ -186,7 +186,8 @@ export async function playWorld(host, guest = null) {
       guide.step(k);
       if (!taught && t > (lesson.after ?? 1)) { S.hint(lesson.words()); if (lesson.done(i, dt, b)) { taught = true; S.hint(); } }
       during?.(dt, i, k); if (until?.()) break;
-      if (world.surfaceAt(b.x, b.z) === 'water' || near1 > 60) { k = clamp(k - 14, 0, way.length - 5); yield* S.cut(() => start(k)); continue; }   // a little way back, not all of it
+      jam = i?.pedal > 0.5 && Math.hypot(b.vx, b.vz) < 0.4 ? jam + dt : 0;   // pushing at the pedals and going nowhere: in among the trees, most likely
+      if (world.surfaceAt(b.x, b.z) === 'water' || near1 > 60 || jam > 4) { jam = 0; k = clamp(k - 14, 0, way.length - 5); yield* S.cut(() => start(k)); continue; }   // a little way back, not all of it
       if (d < within || k >= way.length - 1 && d < within * 1.6) break;
     }
     S.hint(); guide.off();
