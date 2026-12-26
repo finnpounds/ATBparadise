@@ -87,6 +87,7 @@ This file is loaded into every session, so it holds only what every change needs
 | [study](docs/study.md) | Independent Study, the Harvard student's year: its chapters, rules for its words, how it is told. |
 | [water-story](docs/water-story.md) | Standing Water, the story in the reflections: its rules, how the other side of a puddle is made, chapter one. |
 | [saves-friends](docs/saves-friends.md) | Cloud saves, the main menu and three saves, rides and games with friends. |
+| [longboard](docs/longboard.md) | Downhill longboarding on a page of its own (`?board`): the board's physics, slides, the hill. |
 
 ## Where things are
 
