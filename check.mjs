@@ -6728,7 +6728,7 @@ if (world.PARKS) {
 // Riding a horse (horse.js, horsecourse.js; Finn, 2026-12-26: "you can jump and wall run and like flip", "use them to like get up to some like crazy thing"): the gaits, a jump, a flip, a wall
 // run and a log hopped do as they say; laying the places moves nothing; each place is ridden to its top by a horse, and can't be walked up; and its hoist takes a bike up, and the ramp down.
 {
-  const { newHorse, stepHorse, PACE } = await import('./src/horse.js'), { layHorsePlaces, stepLift, onLift } = await import('./src/horsecourse.js'), { climb } = await import('./tools/horseclimb.mjs'), { HERDS } = await import('./src/herds.js');
+  const { newHorse, stepHorse, PACE } = await import('./src/horse.js'), { layHorsePlaces, stepLift, onLift } = await import('./src/horsecourse.js'), { climb } = await import('./tools/horseclimb.mjs');
   const flat = (extra = {}) => ({ height: () => 0, onFloor: () => null, feetAt: () => null, surfaceAt: () => 'grass', blocked: () => null, HALF: 1e5, inTowerSolid: () => false, SOLIDS: [], LOGS: [], ...extra });
   const go = (w, T, inp) => { const h = newHorse(0, 0, 0, w, 0), ev = []; let top = 0; for (let t = 0; t < T; t += DT) { ev.push(...stepHorse(h, { dx: 0, dz: 1, m: 1, run: true, jump: false, ...inp(t, h) }, DT, w).map(e => ({ ...e }))); top = Math.max(top, h.y); } return { h, ev, top, has: k => ev.some(e => e.kind === k) }; };
   { const w = flat(), run = go(w, 5, () => ({})), walk = go(w, 5, () => ({ m: 0.3, run: false })), stop = go(w, 8, t => ({ m: t < 4 ? 1 : 0 }));
@@ -6740,7 +6740,7 @@ if (world.PARKS) {
   const bad = [], times = [];
   for (const c of laid) {
     const r = climb(c, world, { dt: DT }); times.push(r.t); if (!r.ok) bad.push(`${c.name} at ${c.x.toFixed(0)}, ${c.z.toFixed(0)}: ${r.why} at deck ${r.deck}`);
-    const near = Math.min(...HERDS.filter(h => h.kind === 'horse').map(h => Math.hypot(h.x - c.x, h.z - c.z))); if (near > 260) bad.push(`${c.name} is ${near.toFixed(0)} m from the nearest horses`);
+    const near = Math.min(...paintHerds.filter(h => h.kind === 'horse').map(h => Math.hypot(h.x - c.x, h.z - c.z))); if (near > 260) bad.push(`${c.name} is ${near.toFixed(0)} m from the nearest horses`);
     if (!c.lift) continue;
     // A bike stood on the platform is taken to the top, rolls off it, and rides the ramp to the ground.
     const start = c.lift.y, [lx, lz] = c.F(c.K.lift.at[0], c.K.lift.at[1]); let t = 0, y = start; expect(onLift(c, lx, lz, start), `nobody can stand on the platform of ${c.name}`);

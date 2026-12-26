@@ -7,7 +7,7 @@
 // The gaits' speeds are a real horse's (walk 4 mph, trot 8 to 9, canter 16, gallop 27); every other number here is a guess, to be put right by feel.
 export const PACE = { walk: 1.9, trot: 3.9, canter: 7.2, gallop: 12 };
 export const JUMP = { up: 13, down: 19, first: 8.7, flip: 7.4, hop: 5.4, late: 0.14, early: 0.16, spin: 0.62 };   // m/s² going up and coming down; m/s off the ground, for the flip, and over a log; s of grace; s a flip takes
-export const WALL = { least: 3.4, speed: 8, lift: 2.6, light: 2.6, heavy: 11, easy: 0.95, most: 1.9, off: 6.2, up: 8 };    // m/s to catch one, along it, up as it is caught; its gravity while it is easy and after; s; m/s away from it and up, jumping off
+export const WALL = { least: 3.4, speed: 8, lift: 2.6, light: 2.6, heavy: 11, easy: 0.95, most: 1.9, off: 6.2, up: 8, reach: 1.5, draw: 4.5 };    // m/s to catch one, along it, up as it is caught; its gravity while it is easy and after; s; m/s away from it and up, jumping off; m from it that it is drawn over, and at what m/s
 export const BODY = 0.5;
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), H = 1 / 120, LEDGE = 0.45;
 
@@ -86,6 +86,7 @@ function one(h, want, dt, world) {
     if (h.jumps === 1 && !h.held && h.vy > JUMP.first * 0.42 && !h.hopped) h.vy = JUMP.first * 0.42;    // let go early it is a small one
     h.vy = Math.max(-26, h.vy - (h.vy > 0 ? JUMP.up : JUMP.down) * dt); h.y += h.vy * dt;
   }
+  if (!h.grounded && h.jumps && want.m > 0.08) reach(h, dt, world);
   move(h, want, dt, world);
   if (h.wall) return;
   const g = ground(h, world), gone = Math.hypot(h.vx, h.vz) * dt;
@@ -106,9 +107,16 @@ function pace(h, dt) {
 }
 
 // Whether what stands at (x, z) with this normal is a wall, flat for a horse's length along the way it goes, and not a trunk or a post.
-function flat(h, world, hit, tx, tz) {
+function flat(h, world, hit, tx, tz, body = BODY) {
   const [nx, nz] = hit;
-  return [0.7, 1.4].every(k => { const q = inWay(h, world, h.x + tx * k - nx * 0.2, h.z + tz * k - nz * 0.2); return q && q[0] * nx + q[1] * nz > 0.97; });
+  return [0.7, 1.4].every(k => { const q = inWay(h, world, h.x + tx * k - nx * 0.2, h.z + tz * k - nz * 0.2, h.y, body); return q && q[0] * nx + q[1] * nz > 0.97; });
+}
+// Jumped along a wall and leaning a little its way, it goes over to it by itself, from WALL.reach away.
+function reach(h, dt, world) {
+  const hit = inWay(h, world, h.x, h.z, h.y, BODY + WALL.reach); if (!hit) return;
+  const [nx, nz] = hit, into = -(h.vx * nx + h.vz * nz), v = Math.hypot(h.vx, h.vz), tx = h.vx + nx * into, tz = h.vz + nz * into, t = Math.hypot(tx, tz);
+  if (v < WALL.least || into < 0.05 * v || into > WALL.draw || t < 0.42 * v || h.wasWall && h.wasWall[0] * nx + h.wasWall[1] * nz > 0.9 || !flat(h, world, hit, tx / t, tz / t, BODY + WALL.reach)) return;
+  const more = Math.min(WALL.draw - into, 40 * dt); h.vx -= nx * more; h.vz -= nz * more;
 }
 function move(h, want, dt, world) {
   const x0 = h.x, z0 = h.z;

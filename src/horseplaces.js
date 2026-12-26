@@ -13,4 +13,5 @@ export const PLACES = {
   wheelhouse: [{ kind: 'hoist', x: -173, z: 425, a: 4.712, mirror: true }],
   homespoke: [{ kind: 'stacks', x: 401, z: 301, a: 2.356, mirror: true }],
   harvard: [{ kind: 'tower', x: 489, z: 229, a: 2.749, mirror: false }, { kind: 'hoist', x: -601, z: 531, a: 4.712, mirror: false }],
+  dropout: [{ kind: 'hoist', x: -20, z: 201, a: 0, mirror: true }],
 };
