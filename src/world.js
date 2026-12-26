@@ -55,6 +55,16 @@ for (let pass = 0; pass < 2; pass++) {
   }
 }
 })();
+// Where a map levels a pad for each building of its own (`places.pads`), the pad stays level: the hill behind a house by a road would tip it otherwise.
+if (MAP.places?.pads) (() => {
+  for (const b of [...MAP.places.buildings, ...MAP.places.sheds.map(q => q[7] && { x: q[1], z: q[2], ...q[7] }).filter(Boolean)]) {
+    const hx = b.w / 2 + 2, hz = b.d / 2 + 2, at = v => Math.round((v + MAP.size / 2) / CELL);
+    for (let j = at(b.z - hz - 6); j <= at(b.z + hz + 6); j++) for (let i = at(b.x - hx - 6); i <= at(b.x + hx + 6); i++) {
+      const out = Math.hypot(Math.max(0, Math.abs(i * CELL - MAP.size / 2 - b.x) - hx), Math.max(0, Math.abs(j * CELL - MAP.size / 2 - b.z) - hz)), t = Math.max(0, 1 - out / 6), k = j * COLS + i;
+      SMOOTH[k] += (DEM[k] - SMOOTH[k]) * t * t * (3 - 2 * t);
+    }
+  }
+})();
 // The real ground again with only its sharpest edges softened (each 2 m cell averaged with its
 // neighbours). Trails use this instead of the raw lidar, so a ledge is still a ledge but not a kerb.
 const MID = new Float32Array(DEM.length);
@@ -408,7 +418,7 @@ const outOfTown = MAP.places ? BUILDINGS.slice(0, TOWN_BUILDINGS).filter(b => !b
 const SITES = [[...TOWN, PLACES.townFlat ?? 32, ground(...TOWN)], ...outOfTown.map(b => [b.x, b.z, Math.hypot(b.w, b.d) / 2 + 2, ground(b.x, b.z)]),
   ...BUILDINGS.slice(TOWN_BUILDINGS).filter(b => !b.own).map(b => [b.x, b.z, 7, ground(b.x, b.z)])];
 stamp(keepClear, ...TOWN, (PLACES.townFlat ?? 32) + 4, 3);
-BUILDINGS.forEach(b => stamp(keepClear, b.x, b.z, Math.hypot(b.w, b.d) / 2 + 3, 1, true));
+BUILDINGS.forEach(b => stamp(keepClear, b.x, b.z, Math.hypot(b.w, b.d) / 2 + 3, 1, !PLACES.pads));   // (over gardens and open ground too, where the houses came after them)
 if (REPAIRS) for (const o of Object.values(REPAIRS).flat()) stamp(keepClear, o.x, o.z, 4, 3);
 export const QUIET = PLACES.quiet ?? [];
 export const MOWN = PLACES.mown ?? [];                   // where the meadow grass is kept short: [x, z, how far]
@@ -470,7 +480,7 @@ rough = new Uint8Array(RN * RN);
 (() => {
 for (let j = 0; j < RN; j++) for (let i = 0; i < RN; i++) {
   const x = i * 2 + 1 - HALF, z = j * 2 + 1 - HALF, g = grid[cell(x, z)];
-  rough[j * RN + i] = g >= WATER0 || sitesAt(x, z).some(([sx, sz, flat]) => Math.hypot(x - sx, z - sz) < flat + 8) ? 0
+  rough[j * RN + i] = g >= WATER0 || sitesAt(x, z).some(([sx, sz, flat]) => Math.hypot(x - sx, z - sz) < flat + 8) || (PLACES.pads && BUILDINGS.some(b => Math.abs(x - b.x) < b.w / 2 + 4 && Math.abs(z - b.z) < b.d / 2 + 4)) ? 0
     : [keepClear[cell(x, z)] >= 2 ? 90 : 255, 0, 65, 150, 110, 0, 255, 0, 90, 0][g];   // bare rock keeps every edge
 }
 })();
@@ -3880,7 +3890,7 @@ export function openTrails(keep = [], still = []) {
   const lay = new Map();
   for (const o of MAP.open) { const as = { parking: 'road', plaza: 'road', slickrock: 'rock', marsh: 'mud', beach: 'gravel', sand: 'sand' }[o.t]; if (as) fill(o.p, c => { if (left[c]) lay.set(c, NAMES.indexOf(as)); }); }
   for (const c of swept) { if (left[c] === 3) grid[c] = lay.get(c) ?? 0; if (keepClear[c] === 1) keepClear[c] = 0; }
-  BUILDINGS.forEach(b => stamp(keepClear, b.x, b.z, Math.hypot(b.w, b.d) / 2 + 3, 1, true));
+  BUILDINGS.forEach(b => stamp(keepClear, b.x, b.z, Math.hypot(b.w, b.d) / 2 + 3, 1, !PLACES.pads));   // (over gardens and open ground too, where the houses came after them)
   for (const late of [false, true]) for (const surface of ['rock', 'dirt', 'gravel', 'road']) for (const p of PATHS) if (p.surface === surface && !p.late === !late) {
     const value = NAMES.indexOf(surface);
     strip(p.pts, i => wideAt(p, i), (x, z, r) => {
@@ -3923,6 +3933,7 @@ export function openTrails(keep = [], still = []) {
   };
   const sweep = (list, inTheWay) => { const gone = []; let k = 0; for (const o of list) if (inTheWay(o)) gone.push(o); else list[k++] = o; list.length = k; return gone; };
   dropTrees((x, z) => from(x, z)[0] < 1 && !PLATES.some(t => Math.abs(t.x - x) < 1.5 && Math.abs(t.z - z) < 1.5));
+  if (PLACES.pads) dropTrees((x, z) => surfaceAt(x, z) === 'road');   // (a road there is painted a little wider at the end than the woods were kept off it)
   sweep(BUSHES, o => from(o[0], o[1])[0] < 0.6);
   sweep(PLANTS, o => from(o[0], o[1])[0] < 0.6 || ['road', 'gravel', 'dirt'].includes(surfaceAt(o[0], o[1])));
   const rocksGone = sweep(ROCKS, o => { const [gap, off, had] = from(o[0], o[1]); return gap < o[2] && (off || had > 0.1); });

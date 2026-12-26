@@ -65,9 +65,9 @@ const TOWN_Y = 12;
 const SQ = {
   town: [-160, 145, 150, 96, TOWN_Y],
   g0: [-206, 34, 15, 13, 12.4], bench: [56, -560, 26, 15, 88],
-  king: [512, -634, 20, 13, 178], nose: [-402, -566, 18, 14, 131],
-  t0: [428, 62, 13, 12, null], d0: [-236, 372, 14, 12, 13], downs: [-262, 585, 18, 14, 57],
-  stn: [214, 160, 16, 18, 13], heli: [-388, 216, 12, 12, null], harb: [-560, 560, 15, 13, 4.4], inn: [318, 120, 14, 12, null], bar: [-332, 271, 13, 12, 11.4],
+  king: [517, -634, 30, 15, 178], nose: [-402, -566, 18, 14, 131],
+  t0: [428, 62, 17, 16, null], d0: [-236, 372, 14, 12, 13], downs: [-262, 585, 18, 14, 57],
+  stn: [214, 160, 16, 18, 13], heli: [-212, 194, 12, 12, null], harb: [-560, 560, 15, 13, 4.4], inn: [318, 120, 18, 16, null], bar: [-332, 271, 13, 12, 11.4],
 };
 for (const P of PARKS) SQ['park ' + P.n] = [P.x, P.z, (Math.abs(Math.cos(P.yaw)) * P.w + Math.abs(Math.sin(P.yaw)) * P.d) / 2 + 3, (Math.abs(Math.sin(P.yaw)) * P.w + Math.abs(Math.cos(P.yaw)) * P.d) / 2 + 3, P.y ?? null];
 const e = (k, u, v) => [SQ[k][0] + SQ[k][2] * u, SQ[k][1] + SQ[k][3] * v];
@@ -75,7 +75,7 @@ const LIFTS = [
   { n: 'The Elevator', kind: 'gondola', from: [-204, 30], to: [40, -552], top: 'Halfway' },
   { n: 'Kingpin Chair', from: [72, -564], to: [500, -634], top: 'Kingpin' },
   { n: 'Nose Chair', from: [40, -568], to: [-388, -564], top: 'Nose Hill' },
-  { n: 'Tail Chair', from: [430, 58], to: [520, -626], top: 'Kingpin' },
+  { n: 'Tail Chair', from: [430, 58], to: [534, -632], top: 'Kingpin' },
   { n: 'Longsole Chair', from: [-236, 376], to: [-262, 573], top: 'the Longsole Downs' },
 ];
 
@@ -87,9 +87,9 @@ const SPEC = [
   { n: 'Kingpin Pass', k: 'road', w: 4, run: 1, fixed: PASS },
   { n: 'Ocean Avenue', k: 'road', w: 3, g: 0.05, v: ['Kingpin Pass', [-490, 70], [-518, 108], [-536, 170], [-530, 260], [-530, 360], [-546, 450], e('harb', 0, -0.4)] },
   { n: 'Main Street', k: 'road', w: 3.4, g: 0.05, v: ['Ocean Avenue', [-528, 132], [-440, 141], [-370, 145], [-300, 145], [-160, 145], [-30, 145], [60, 147], [130, 151], [196, 156]] },
-  { n: 'Tailslide', k: 'road', w: 3.6, run: 1, y: [131, 8.6], v: [e('nose', -0.6, 0), [-466, -604], [-550, -606], [-622, -560], [-632, -500], [-580, -466], [-500, -478], [-440, -466], [-420, -424], [-456, -386], [-530, -384], [-608, -366], [-648, -306], [-630, -230], [-580, -170], [-556, -90], [-548, 0], [-534, 70], 'Ocean Avenue', [-518, 108]] },
-  { n: 'Heelside', k: 'road', w: 3.6, run: 1, y: [178, 13], v: [e('king', 0.6, 0.2), [566, -636], [632, -640], [694, -596], [716, -530], [690, -470], [624, -450], [574, -416], [572, -360], [622, -324], [690, -306], [726, -254], [712, -190], [650, -164], [584, -146], [558, -92], [586, -36], [650, -8], [690, 44], [672, 110], [606, 140], [530, 130], [456, 148], [380, 170], [300, 166], [250, 158], e('stn', -0.2, -0.2)] },
-  { n: 'Carve Lane', k: 'road', w: 3.4, run: 1, flat: 105, y: [57, 12], v: [e('downs', 0.6, 0), [-186, 604], [-104, 604], [-40, 560], [-52, 500], [-118, 480], [-150, 436], [-110, 398], [-52, 376], [-34, 330], [-40, 270], [-40, 210], 'Main Street', [-40, 145]] },
+  { n: 'Tailslide', k: 'road', w: 3.6, run: 1, flat: 60, y: [131, 8.6], v: [e('nose', -0.6, 0), [-466, -604], [-544, -604], [-602, -562], [-610, -506], [-570, -468], [-520, -472], [-478, -462], [-460, -424], [-492, -388], [-546, -382], [-600, -366], [-634, -306], [-622, -230], [-580, -170], [-556, -90], [-548, 0], [-534, 70], 'Ocean Avenue', [-518, 108]] },
+  { n: 'Heelside', k: 'road', w: 3.6, run: 1, flat: 330, y: [178, 13], v: [e('king', 0.6, 0.2), [566, -636], [632, -640], [694, -596], [716, -530], [690, -470], [624, -450], [574, -416], [572, -360], [622, -324], [690, -306], [726, -254], [712, -190], [650, -164], [584, -146], [558, -92], [586, -36], [650, -8], [690, 44], [672, 110], [606, 140], [530, 130], [456, 148], [380, 170], [300, 166], [250, 158], e('stn', -0.2, -0.2)] },
+  { n: 'Carve Lane', k: 'road', w: 3.4, run: 1, flat: 190, y: [57, 12], v: [e('downs', 0.6, 0), [-186, 604], [-104, 604], [-40, 560], [-52, 500], [-118, 480], [-150, 436], [-110, 398], [-52, 376], [-34, 330], [-40, 270], [-40, 210], 'Main Street', [-40, 145]] },
   // town
   { n: 'The Strand', k: 'road', w: 2.4, g: 0.13, v: ['Tailslide', [-630, -230], [-676, -190], [-690, -120], [-684, -30], [-686, 60], [-690, 150], [-684, 240], [-664, 330], [-640, 420], [-610, 500], e('harb', -0.4, 0)] },
   { n: 'North Street', k: 'road', w: 2.8, g: 0.05, v: ['Main Street', [-20, 145], [-22, 80], [-60, 58], [-130, 57], [-200, 57], [-270, 62], [-302, 90], 'Main Street', [-304, 145]] },
@@ -107,18 +107,25 @@ const SPEC = [
   { n: 'Pond Road', k: 'gravel', w: 1.8, g: 0.06, sway: 1, v: ['Ocean Avenue', [-530, 260], [-490, 256], [-430, 252], [-368, 278], [-300, 340], e('d0', -0.4, 0), e('d0', 0.8, 0.2), [-190, 378], [-160, 340], [-110, 310], 'Carve Lane', [-38, 285]] },
   { n: 'South Shore', k: 'gravel', w: 1.8, g: 0.06, sway: 1, v: ['Carve Lane', [-34, 330], [10, 350], [60, 420], [80, 520], 'The Long Push', [110, 660]] },
   // ways down on dirt
-  { n: 'Griptape', k: 'dirt', w: 2, g: 0.2, park: 'flow', v: [e('king', -0.8, 0.2), [450, -650], [404, -664], [360, -640], [344, -600], [366, -560], [340, -526], [290, -520], [262, -552], [272, -600], [244, -636], [196, -636], [170, -604], [180, -560], [150, -530], [112, -540], e('bench', 0.8, 0)] },
-  { n: 'Bearing Down', k: 'dirt', w: 2, g: 0.14, park: 'jump', v: [e('bench', -0.7, 0.4), [10, -530], [-30, -530], [-56, -500], [-40, -466], [-60, -434], [-110, -436], [-136, -466], [-180, -460], [-196, -420], [-170, -386], [-116, -380], [-90, -350], [-112, -318], [-160, -316], [-190, -290], [-172, -262], 'Channel Road', [-190, -232]] },
+  { n: 'Griptape', k: 'dirt', w: 2, g: 0.2, park: 'flow', v: [[496, -631], [450, -650], [404, -664], [360, -640], [344, -600], [366, -560], [340, -526], [290, -520], [262, -552], [272, -600], [244, -636], [196, -636], [170, -604], [180, -560], [150, -530], [112, -540], e('bench', 0.8, 0)] },
+  { n: 'Bearing Down', k: 'dirt', w: 2, g: 0.14, park: 'jump', v: [[21, -546], [10, -530], [-30, -530], [-56, -500], [-40, -466], [-60, -434], [-110, -436], [-136, -466], [-180, -460], [-196, -420], [-170, -386], [-116, -380], [-90, -350], [-112, -318], [-160, -316], [-190, -290], [-172, -262], 'Channel Road', [-190, -232]] },
   { n: 'Noseblunt', k: 'dirt', w: 2, g: 0.22, park: 'jump', v: [e('nose', 0.6, 0.3), [-360, -540], [-318, -532], [-300, -500], [-330, -474], [-376, -476], [-396, -448], [-366, -424], [-312, -430], [-284, -404], [-300, -372], [-350, -364], [-368, -332], [-336, -304], [-286, -308], [-268, -280], [-290, -246], 'Channel Road', [-320, -194]] },
   { n: 'Pivot Cup', k: 'dirt', w: 1.7, g: 0.12, sway: 1, roll: 1, v: ['Tailslide', [-608, -366], [-560, -330], [-500, -320], [-450, -290], [-430, -240], 'Channel Road', [-450, -186], [-440, -130], [-410, -84], 'Kingpin Pass', [-375, -69]] },
-  { n: 'Tailbone', k: 'dirt', w: 2, g: 0.22, park: 'flow', v: [e('king', 0.5, 0.8), [536, -596], [528, -560], [534, -522], [506, -490], [472, -470], [468, -434], [500, -408], [534, -390], [530, -350], [500, -334], [468, -322], [468, -284], [500, -266], [530, -246], [524, -206], [490, -192], [446, -184], [444, -142], [480, -128], [508, -108], [496, -70], [462, -62], [430, -50], [424, -10], e('t0', 0.2, -0.4)] },
+  { n: 'Tailbone', k: 'dirt', w: 2, g: 0.22, park: 'flow', v: [[518, -624], [536, -596], [528, -560], [534, -522], [506, -490], [472, -470], [468, -434], [500, -408], [534, -390], [530, -350], [500, -334], [468, -322], [468, -284], [500, -266], [530, -246], [524, -206], [490, -192], [446, -184], [444, -142], [480, -128], [508, -108], [496, -70], [462, -62], [430, -50], [424, -10], e('t0', 0.2, -0.4)] },
   { n: 'Cast Shadow', k: 'dirt', w: 1.6, g: 0.14, sway: 1, roll: 1, v: [e('bench', -0.8, -0.4), [-30, -600], [-100, -620], [-160, -600], [-230, -640], [-280, -690], 'The Long Push', [-360, -738]] },
   { n: 'Riser', k: 'dirt', w: 2, g: 0.15, park: 'flow', v: [e('downs', -0.6, -0.4), [-306, 556], [-340, 540], [-338, 512], [-300, 504], [-266, 508], [-244, 488], [-262, 464], [-310, 466], [-332, 440], [-308, 418], [-268, 424], [-250, 402], e('d0', 0, 0.4)] },
   { n: 'Hanger', k: 'dirt', w: 1.6, g: 0.11, sway: 1, roll: 1, v: [e('downs', -0.8, 0.3), [-330, 596], [-390, 570], [-440, 510], [-480, 430], [-500, 370], 'Ocean Avenue', [-530, 360]] },
   { n: 'Speedwobble', k: 'dirt', w: 1.6, g: 0.07, sway: 1, roll: 1, v: ['Pond Road', [-480, 256], ...[190, 150, 110, 70, 30].map(a => lk('Speedwobble Pond', a, 13)), 'Pond Road', [-350, 295]] },
   { n: 'Wheelbite', k: 'dirt', w: 1.6, g: 0.1, sway: 1, roll: 1, v: ['The Long Push', [270, 640], [310, 580], [380, 540], [440, 580], [480, 520], [470, 450], [430, 400], 'Shallow End', [420, 346]] },
   { n: 'Backyard Line', k: 'dirt', w: 1.6, g: 0.1, sway: 1, roll: 1, v: ['Kidney Court', [560, 310], [590, 360], [560, 410], [590, 440], 'The Long Push', [610, 460]] },
+  // across country, up and down and round, with straights to dig jumps in
+  { n: 'Flatground', k: 'dirt', w: 1.8, g: 0.13, v: ['Channel Road', [-40, -276], [-20, -226], [30, -190], [39, -170], [48, -150], [57, -130], [30, -84], 'Kingpin Pass', [24, -22]] },
+  { n: 'Slow Roll', k: 'dirt', w: 1.8, g: 0.17, v: [e('downs', 0.2, 0.9), [-216, 640], [-130, 646], [-60, 672], 'The Long Push', [0, 700]] },
   { n: 'Gumnut', k: 'dirt', w: 1.6, g: 0.1, sway: 1, roll: 1, v: ['Main Street', [60, 147], [80, 200], [140, 230], [180, 290], [150, 360], [180, 440], [250, 470], [300, 520], 'Wheelbite', [310, 580]] },
+  { n: 'Hubba', k: 'dirt', w: 1.8, g: 0.1, v: ['South Shore', [60, 420], [78, 424], [96, 428], [114, 432], [132, 436], [152, 416], 'Gumnut', [150, 360]] },
+  { n: 'Half Cab', k: 'dirt', w: 1.8, g: 0.1, v: ['Wheelbite', [458, 563], [500, 528], [503, 508], [506, 488], [509, 468], 'Backyard Line', [560, 410]] },
+  { n: 'Roast Beef', k: 'dirt', w: 1.6, g: 0.11, roll: 1, v: ['Backyard Line', [590, 440], [640, 400], [690, 420], [740, 350], 'The Long Push', [721, 306]] },
+  { n: 'Lien', k: 'dirt', w: 1.8, g: 0.13, v: ['Hanger', [-450, 500], [-480, 560], [-440, 621], [-412, 632], [-384, 643], [-356, 654], [-328, 665], [-300, 676], [-230, 700], 'The Long Push', [-180, 740]] },
 ];
 const TURNR = { road: 12, gravel: 10, dirt: 7.5, rock: 9 };
 
@@ -127,6 +134,10 @@ const H = new Float32Array(N * N), X = i => i * CELL - HALF;
 for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
   const x = X(i), z = X(j), [d, l] = which(x, z);
   let h = base(x, z);
+  { // the valley between two legs of the pass, rounded where their two banks meet
+    const w = ss((230 - Math.hypot((x - 270), (z + 175) * 1.3)) / 90);
+    if (w > 0) { let q = h; for (const R of [12, 24, 36]) for (let k = 0; k < 10; k++) q += base(x + R * Math.cos(k * 0.6283 + R), z + R * Math.sin(k * 0.6283 + R)); h = mix(h, q / 31, w); }
+  }
   if (h > 0) h = d < 1 ? bedAt(l, d) : mix(l.y + 0.5, h, ss((d - 1) * Math.min(l.rx, l.rz) / (l.near ?? 48)));
   H[j * N + i] = h;
 }
@@ -313,7 +324,7 @@ for (const [a, p] of PATHS.entries()) for (const q of PATHS.slice(a + 1)) for (l
 // A downhill road's own profile: off the level at the top over 30 m, one steady fall with long easy waves in it so that it is felt to steepen and ease,
 // and flat again well before the end.
 for (const p of PATHS) if (p.run && !p.fixed) {
-  const s = cum(p.line), L = s.at(-1), [a, b] = p.y, top = 30, out = 90, g = u => ss(u / top) * ss((L - (p.flat ?? 14) - u) / out) * (1 + 0.2 * Math.sin(u / 47 + p.n.length));
+  const s = cum(p.line), L = s.at(-1), [a, b] = p.y, top = 30, out = 90, g = u => ss(u / top) * ss((L - (p.flat ?? 14) - u) / out) * (1 + 0.3 * Math.sin(u / 47 + p.n.length));
   let sum = 0; const f = s.map((u, i) => (i && (sum += (g(u) + g(s[i - 1])) / 2 * (u - s[i - 1])), sum));
   p.yy = f.map(v => a + (b - a) * v / sum); p.s = s;
 }
@@ -323,7 +334,7 @@ for (const p of PATHS) if (p.run && !p.fixed) {
 // with the longboard map. rails should work for everything") and grass to ride the rest of the year. Each runs down through the middle of a trail's bends, which cross
 // it at its own height, and has one profile: a gentle roll off the lift, a steady fall (`pitch`: from and to, metres along, and how much steeper there), and an easy run out.
 const PISTES = [
-  { n: 'Stalefish', w: 13, y: [177.6, 88.4], tables: [0.42, 0.56, 0.7], v: [[484, -626], [446, -612], [400, -602], [340, -600], [272, -600], [190, -602], [126, -594], [92, -573]] },
+  { n: 'Stalefish', w: 13, y: [177.6, 88.4], tables: [0.22, 0.42, 0.645], v: [[484, -626], [446, -612], [400, -602], [340, -600], [272, -600], [190, -602], [126, -594], [92, -573]] },
   { n: 'Backside', w: 13, y: [177.6, 21.5], pitch: [150, 205, 1.75], v: [[515, -618], [508, -560], [502, -490], [500, -408], [500, -334], [500, -266], [492, -200], [482, -128], [462, -62], [446, 0], [436, 44]] },
   { n: 'Nose Dive', w: 12, y: [130.6, 23], v: [[-392, -550], [-368, -510], [-346, -470], [-338, -424], [-332, -368], [-326, -306], [-318, -250]] },
   { n: 'Cruiser', w: 12, y: [56.6, 13.4], waves: true, v: [[-266, 570], [-280, 536], [-290, 505], [-290, 465], [-280, 421], [-256, 390]] },
@@ -468,12 +479,12 @@ const BUILDINGS = [
   own('shopwood', -188, north, S1, { sign: 'The Flat Spot', color: 0xe0a04a, seed: 8 }),
   own('shopbrick', -152, south, N1, { sign: 'Second Bottom Bracket', color: 0xb0583c, seed: 5 }),
   { x: -254, z: 131.5, w: 8, d: 8, h: 4, color: 0x4f8a8c, roof: 'gable', front: { house: 1 } },
-  own('shopwood', -112, south, N1, { sign: 'Kick Push Market', color: 0xe8d9a8, seed: 17 }),
+  own('shopwood', -111.5, south, N1, { sign: 'Kick Push Market', color: 0xe8d9a8, seed: 17 }),
   own('shopwood', -200, north, S1, { sign: 'Post Office', color: 0xe8e2d0, seed: 30 }),
   // the rest of Main Street
-  own('shopwood', -138, south, N1, { sign: 'Grip & Bear It Skates', color: 0xd9604c, seed: 41 }),
-  own('shopbrick', -125, south, N1, { sign: 'Slappy’s Records', seed: 53 }), own('shopbrick', -99, south, N1, { sign: 'Tres Flip Tacos', color: 0xe8b64a, seed: 47 }), own('shopwood', -86, south, N1, { sign: 'Stale Fish & Chips', color: 0x5f9fb0, seed: 21 }),
-  own('shopbrick', -72, south, N1, { sign: 'Wash & Slide Laundry', seed: 14 }), own('shopwood', -60, south, N1, { sign: 'Switch Stance Shoes', color: 0xb36aa8, seed: 61 }),
+  own('shopwood', -139, south, N1, { sign: 'Grip & Bear It Skates', color: 0xd9604c, seed: 41 }),
+  own('shopbrick', -126, south, N1, { sign: 'Slappy’s Records', seed: 53 }), own('shopbrick', -97, south, N1, { sign: 'Tres Flip Tacos', color: 0xe8b64a, seed: 47 }), own('shopwood', -84, south, N1, { sign: 'Stale Fish & Chips', color: 0x5f9fb0, seed: 21 }),
+  own('shopbrick', -71, south, N1, { sign: 'Wash & Slide Laundry', seed: 14 }), own('shopwood', -58.5, south, N1, { sign: 'Switch Stance Shoes', color: 0xb36aa8, seed: 61 }),
   own('shopbrick', -166, south, N1, { sign: 'Bail Money Pawn', seed: 59 }), own('shopwood', -179, south, N1, { sign: 'Frontside Florist', color: 0x8fb06a, seed: 25 }), own('shopbrick', -192, south, N1, { sign: 'Fakie Arcade', seed: 33 }), own('shopwood', -205, south, N1, { sign: 'Late Shuvit Diner', color: 0xe07a5a, seed: 37 }),
   own('shopbrick', -213, north, S1, { sign: 'Nollie Hardware', seed: 43 }), own('shopwood', -226, north, S1, { sign: 'Pizza by the Vert', color: 0xd8503a, seed: 29 }), own('shopbrick', -240, north, S1, { sign: 'The Impossible Bookshop', seed: 71 }),
 ];
@@ -482,7 +493,7 @@ const HOUSE = ['cottage', 'cape', 'saltbox', 'cottage', 'foursquare', 'cape', 'd
 const parkOut = (x, z) => Math.min(...LAID.parks.map(p => LAID.slabGap(p, ...LAID.local(p, x, z))));
 const free = b => {
   for (let u = -1; u <= 1; u += 0.5) for (let v = -1; v <= 1; v += 0.5) { const x = b.x + u * (b.w / 2 + 1), z = b.z + v * (b.d / 2 + 1); if (offPath(x, z) < 3 || parkOut(x, z) < 3 || LAID.on(x, z, 3) || lakeD(x, z) < 1.2) return false; }
-  const ys = [-1, 1].flatMap(u => [-1, 1].map(v => at(H, b.x + u * b.w / 2, b.z + v * b.d / 2))); if (Math.max(...ys) - Math.min(...ys) > 3) return false;
+  const ys = [-1, 1].flatMap(u => [-1, 1].map(v => at(H, b.x + u * b.w / 2, b.z + v * b.d / 2))); if (Math.max(...ys) - Math.min(...ys) > 2.4) return false;
   return !BUILDINGS.some(o => Math.abs(o.x - b.x) < (o.w + b.w) / 2 + 4 && Math.abs(o.z - b.z) < (o.d + b.d) / 2 + 4) && LIFTS.every(l => [l.from, l.to].every(q => Math.hypot(q[0] - b.x, q[1] - b.z) > 26)) && Object.entries(SQ).every(([k, q]) => k === 'town' || k.startsWith('park') || Math.hypot(q[0] - b.x, q[1] - b.z) > 22);
 };
 let homes = 0;
@@ -490,27 +501,38 @@ const street = (n, from, to, step, sides = [1, -1]) => {
   const p = path(n), S = cum(p.line);
   for (const side of sides) for (let s = from + (side < 0 ? step / 2 : 0); s < Math.min(to, S.at(-1) - 6); s += step) {
     const i = S.findIndex(v => v >= s); if (i < 1) continue;
-    const a = p.line[i - 1], b = p.line[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = -(b[1] - a[1]) / L * side, nz = (b[0] - a[0]) / L * side, kind = HOUSE[(homes * 5 + 2) % HOUSE.length], off = p.w + 5.5 + OWN_SIZES[kind].d / 2;
+    const a = p.line[i - 1], b = p.line[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = -(b[1] - a[1]) / L * side, nz = (b[0] - a[0]) / L * side, kind = HOUSE[(homes * 5 + 2) % HOUSE.length], off = p.w + 6.3 + OWN_SIZES[kind].d / 2;
     const q = own(kind, b[0] + nx * off, b[1] + nz * off, Math.abs(nx) > Math.abs(nz) ? [-Math.sign(nx), 0] : [0, -Math.sign(nz)], { color: PAINT[(homes * 3) % PAINT.length], seed: 11 + homes * 7 });
-    if (free(q)) { BUILDINGS.push(q); homes++; }
+    if (free(q) && Math.abs(at(H, q.x, q.z) - at(H, b[0], b[1])) < 1.1) { BUILDINGS.push(q); homes++; }
   }
 };
-street('South Street', 40, 330, 17); street('North Street', 150, 420, 18, [1]); street('Kidney Court', 24, 470, 23); street('Shallow End', 20, 440, 25); street('Heelside', 1420, 1700, 26); street('Bar Lane', 10, 60, 16);
-const hut = own('lifthut', 66, -574, S1, { color: 0x4f7d86 });
+street('South Street', 40, 330, 17); street('North Street', 150, 420, 18, [1]); street('Kidney Court', 24, 470, 36); street('Shallow End', 20, 440, 38); street('Heelside', 1420, 1700, 40); street('Bar Lane', 10, 60, 16);
+// Workshops out of town, each on the clear, level place nearest to where it is wanted.
+const sited = (x, z, make) => { let best = null; for (let r = 0; r < 60; r += 3) for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8, q = make(x + Math.cos(a) * r, z + Math.sin(a) * r); if (!free(q)) continue; const g = Math.hypot(at(H, q.x + 4, q.z) - at(H, q.x - 4, q.z), at(H, q.x, q.z + 4) - at(H, q.x, q.z - 4)), v = r + 14 * g; if (!best || v < best[0]) best = [v, q]; } BUILDINGS.push(best[1]); return best[1]; };
+const hut = sited(66, -574, (x, z) => own('lifthut', x, z, S1, { color: 0x4f7d86 })), kiosk = sited(-670, 190, (x, z) => own('shopwood', x, z, W1, { sign: 'Beach Kiosk', color: 0x5f9fb0, seed: 77 })), garage = sited(470, 212, (x, z) => own('shopwood', x, z, S1, { sign: 'Garage Sale', color: 0xe0b080, seed: 83 }));
+const sheds = [hut, kiosk, garage].map(b => { BUILDINGS.splice(BUILDINGS.indexOf(b), 1); const { x, z, ...rest } = b; return { x, z, own: rest }; });
 console.log(BUILDINGS.length, 'buildings,', homes, 'of them houses');
 // Every building stands on a level pad, its own height, easing back into the land over 5 m but never under a road.
-for (const b of [...BUILDINGS, hut]) {
-  const hx = b.w / 2 + 2.5, hz = b.d / 2 + 2.5, y = Math.round((at(H, b.x, b.z) - lo) * 10), out = 5;
+const pads = new Map();                                                   // [how level, height x how level, most level] by cell: between two houses the ground runs from one's pad to the other's
+for (const b of [...BUILDINGS, hut, kiosk, garage]) {
+  const hx = b.w / 2 + 2.6, hz = b.d / 2 + 2.6, y = Math.round((at(H, b.x, b.z) - lo) * 10), out = 5;
   for (let j = Math.ceil((b.z - hz - out + HALF) / 2); j <= (b.z + hz + out + HALF) / 2; j++) for (let i = Math.ceil((b.x - hx - out + HALF) / 2); i <= (b.x + hx + out + HALF) / 2; i++) {
-    const x = i * 2 - HALF, z = j * 2 - HALF, d = Math.hypot(Math.max(0, Math.abs(x - b.x) - hx), Math.max(0, Math.abs(z - b.z) - hz)), k = (1 - ss(d / out)) * ss((offPath(x, z) - 0.8) / 2.5);
-    dm[j * n + i] = Math.round(dm[j * n + i] * (1 - k) + y * k);
+    const x = i * 2 - HALF, z = j * 2 - HALF, d = Math.hypot(Math.max(0, Math.abs(x - b.x) - hx), Math.max(0, Math.abs(z - b.z) - hz)), w = d ? (1 - ss(d / out)) ** 2 : 1e4, o = pads.get(j * n + i) ?? [0, 0, 0];
+    pads.set(j * n + i, [o[0] + w, o[1] + w * y, Math.max(o[2], d ? 1 - ss(d / out) : 1)]);
   }
 }
-// ---------- the way down: berms, tables and rollers ----------
+for (const [k, [w, y, level]] of pads) if (w > 0) { const m = level * ss((offPath((k % n) * 2 - HALF, Math.floor(k / n) * 2 - HALF) - 0.3) / 1.6); dm[k] = Math.round(dm[k] * (1 - m) + y / w * m); }
+// Two gullies for the bridges of src/crossings.js to go over: [x, z, heading of the bridge, half as long as the gully is wide, half its length, metres deep].
+for (const [gx, gz, a, across, along, deep] of [[18.6, -212.2, Math.atan2(21.1, 31.6), 15, 26, 5], [-46, -558, Math.PI / 4, 15, 24, 5.5]]) for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+  const dx = i * 2 - HALF - gx, dz = j * 2 - HALF - gz; if (Math.hypot(dx, dz) > along + across) continue;
+  const u = dx * Math.sin(a) + dz * Math.cos(a), v = dx * Math.cos(a) - dz * Math.sin(a), q = (1 - ss(Math.abs(u) / across)) * (1 - ss(Math.abs(v) / along) ** 2) * ss((offPath(gx + dx, gz + dz) - 1) / 7);
+  dm[j * n + i] -= Math.round(deep * 10 * q);
+}
+// ---------- the way down: berms, tables and rollers (one of Noseblunt's stands where the hill drops away too late to give any air: left out) ----------
 const berms = [], jumps = [];
 for (const [i, p] of PATHS.entries()) if (p.park) {
   const P = bikePark(p.line, p.park, { hAt: (x, z) => at(H, x, z), wetAt, rand: dice(700 + i) });
-  berms.push(...P.berms); jumps.push(...P.jumps.map(([x, z, ...r]) => [r1(x), r1(z), ...r.map(v => (typeof v === 'number' ? r3(v) : v))]));
+  berms.push(...P.berms); jumps.push(...P.jumps.filter(j => !(p.n === 'Noseblunt' && Math.hypot(j[0] + 301, j[1] + 226) < 4)).map(([x, z, ...r]) => [r1(x), r1(z), ...r.map(v => (typeof v === 'number' ? r3(v) : v))]));
   console.log(p.n, P.berms.length, 'berms', P.jumps.length, 'jumps');
 }
 jumps.push(...tables);
@@ -524,18 +546,21 @@ const open = [
   { t: 'meadow', n: 'the Underpass', p: blob(84, 300, 90, 60, 2) }, { t: 'meadow', n: 'the Strand', p: blob(-600, 160, 86, 200, 1) }, { t: 'sparse', n: 'the flats', p: blob(-420, 60, 140, 200, 3) }, { t: 'sparse', n: 'the town', p: blob(-160, 145, 240, 170, 1) },
 ];
 // Planted: palms by the beach, down the Strand and along Main Street; cypresses where the wind comes over the points.
-const trees = [], put = (x, z, size, kind) => { if (offPath(x, z) > 1.6 && parkOut(x, z) > 1.5 && !LAID.on(x, z, 1.5) && lakeD(x, z) > 1.1 && at(H, x, z) > 1.4 && !BUILDINGS.some(b => Math.abs(b.x - x) < b.w / 2 + 3 && Math.abs(b.z - z) < b.d / 2 + 3) && trees.every(t => Math.hypot(t[0] - x, t[1] - z) > 3)) trees.push([r1(x), r1(z), r2(size), kind]); };
+const inPoly = (x, z, p) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > z) !== (p[j][1] > z) && x < (p[j][0] - p[i][0]) * (z - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) c = !c; return c; };
+const onBeach = (x, z) => x < -650 && x > -765 && z > -175 && z < 445 && inPoly(x, z, open.find(o => o.t === 'beach').p);
+const trees = [], put = (x, z, size, kind) => { if (![[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3]].some(([u, v]) => onBeach(x + u, z + v)) && offPath(x, z) > 3 && parkOut(x, z) > 1.5 && !LAID.on(x, z, 1.5) && lakeD(x, z) > 1.1 && at(H, x, z) > 1.4 && ![...BUILDINGS, hut, kiosk, garage].some(b => Math.abs(b.x - x) < b.w / 2 + 3 && Math.abs(b.z - z) < b.d / 2 + 3) && trees.every(t => Math.hypot(t[0] - x, t[1] - z) > 3)) trees.push([r1(x), r1(z), r2(size), kind]); };
 const lined = (n, step, off, from = 8, to = 1e9) => { const p = path(n), S = cum(p.line); for (let s = from; s < Math.min(to, S.at(-1) - 8); s += step) { const i = S.findIndex(v => v >= s), a = p.line[i - 1], b = p.line[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]); for (const k of [-1, 1]) put(b[0] - (b[1] - a[1]) / L * (p.w + off) * k, b[1] + (b[0] - a[0]) / L * (p.w + off) * k, 0.95 + 0.35 * hash(i, k + 5), 2); } };
-lined('The Strand', 19, 2.4, 60); lined('Ocean Avenue', 24, 2.6); lined('Main Street', 22, 2.2, 12, 230);
+lined('The Strand', 19, 3.4, 60); lined('Ocean Avenue', 24, 3.4); lined('Main Street', 22, 3.2, 12, 230);
 for (const p of parks) if (['bowl', 'pump'].includes(p.kind) && p.x < -500) for (let k = 0; k < 22; k++) { const a = k / 22 * 6.283, u = Math.cos(a), v = Math.sin(a), m = Math.max(Math.abs(u) / (p.w / 2 + 4), Math.abs(v) / (p.d / 2 + 4)); put(p.x + u / m, p.z + v / m, 1 + 0.4 * hash(k, 3), 2); }
-for (let k = 0; k < 40; k++) put(-712 + 22 * hash(k, 21), -150 + 560 * hash(k, 22), 0.9 + 0.5 * hash(k, 23), 2);
+for (let k = 0; k < 40; k++) put(-698 + 40 * hash(k, 21), -150 + 560 * hash(k, 22), 0.9 + 0.5 * hash(k, 23), 2);
 const sq = k => [SQ[k][0], SQ[k][1]], coop = BUILDINGS[0];
+const lineup = (() => { let b = [1e9]; for (const p of PATHS) for (const q of p.line) { const d = Math.hypot(q[0] - 420, q[1] - 690); if (d < b[0]) b = [d, q]; } const [d, q] = b, k = Math.min(1, 12 / d); console.log('the Lineup is', Math.round(d), 'm from a path'); return [r1(q[0] + (420 - q[0]) * k), r1(q[1] + (690 - q[1]) * k)]; })();
 const places = {
-  town: [-160, 145], townFlat: 24, snug: 0.8, mud: 0.004, lowLifts: true, parks: raised(-lo), pistes: PISTES.map(p => ({ n: p.n, w: p.w, pts: f(p.line) })), buildings: BUILDINGS,
+  town: [-160, 145], townFlat: 24, snug: 0.65, mud: 0.025, pads: true, lowLifts: true, parks: raised(-lo), pistes: PISTES.map(p => ({ n: p.n, w: p.w, pts: f(p.line) })), buildings: BUILDINGS,
   coop: { name: 'Dropout Bike Co-op', x: coop.x, z: r1(coop.z + 6.6), door: [coop.x, r1(coop.z + 4.5)], face: S1, sells: ['frame', 'drivetrain', 'brakes', 'tyres'], coffee: true, maps: true },
-  shopName: 'Second Bottom Bracket', framebuilder: 'Slack Angle Frames', framesNear: [-270, 130], bar: 'The Loose Truck', barNear: sq('bar'), innNear: sq('inn'), golfNear: [-380, 110],
+  shopName: 'Second Bottom Bracket', framebuilder: 'Slack Angle Frames', framesNear: [-36, 118], bar: 'The Loose Truck', barNear: sq('bar'), innNear: sq('inn'), golfNear: [-380, 110],
   store: 'Kick Push Market', storeAt: 4, post: 'Dropout Post Office', postAt: 5,
-  sheds: [['Halfway Hut', hut.x, hut.z, false, ['tyres', 'brakes'], true, false], ['Beach Kiosk', -642, 190, false, ['bars', 'grips'], false, true], ['Cul-de-Sac Garage Sale', 470, 200, false, ['hubs', 'drivetrain'], false, true], ['Sprinkler Shed', 250, 470, true, ['frame', 'saddle']]],
+  sheds: [['Halfway Hut', hut.x, hut.z, false, ['tyres', 'brakes'], true, false, sheds[0].own], ['Beach Kiosk', kiosk.x, kiosk.z, false, ['bars', 'grips'], false, true, sheds[1].own], ['Cul-de-Sac Garage Sale', garage.x, garage.z, false, ['hubs', 'drivetrain'], false, true, sheds[2].own], ['Sprinkler Shed', 250, 470, true, ['frame', 'saddle']]],
   spawn: { x: -176, z: 143, heading: Math.PI / 2 },
   station: { name: 'Dropout Station', x: SQ.stn[0], z: SQ.stn[1], facing: -Math.PI / 2, depot: true },
   lifts: LIFTS.map(l => ({ name: l.n, from: l.from, to: l.to, top: l.top, ...(l.kind && { kind: l.kind }) })),
@@ -548,7 +573,7 @@ const places = {
     ['cairn', 'Nose Hill Cairn', -424, -578, 0, 'Every stone has a wheel bite in it.'],
     ['table', 'Judges’ Table', 78, -528, 0, 'Everybody gets a seven.', { low: 1 }],
     ['anchor', 'Harbor Anchor', -574, 552, 0, 'Waxed. Somebody has grinded an anchor.', { low: 1 }],
-    ['stones', 'The Lineup', 420, 690, 0, 'Seven stones waiting their turn. Nobody snakes.'],
+    ['stones', 'The Lineup', ...lineup, 0, 'Seven stones waiting their turn. Nobody snakes.'],
     ['carving', 'The Lost Deck', -300, 610, 0, 'A longboard carved out of a cypress, by someone with a chainsaw and a lot of feelings.', { low: 1 }],
   ].map(([k, nm, x, z, a, say, more]) => ({ k, n: nm, x, z, a: r2(a), say, ...more })),
   lamps: Array.from({ length: 9 }, (_, i) => [-250 + i * 24, MAIN - 5.4, -250 + i * 24, MAIN + 5.4]),

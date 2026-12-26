@@ -110,7 +110,7 @@ const ORDERS = !HERE ? [] : [
       { goal: 'Light the lamps, from Shiosai Halt', where: halt('Shiosai Halt'), r: 6, need: 'torch', label: 'go in and light the lamps', kit: 'lamps', job: J(12, 'Lighting the lamps', 'hand'), then: runs('Shiosai Line'), head: 'There’s always one more', say: `You put them so there's always one you can't quite see yet. Then you walk back out by their light, which takes longer than walking in. The driver has his hat on. “I might go slowly, though,” he says.` }],
     page: `Lamps out. Rode through in the dark. Came out at the sea. It’s better that way round, once.`,
     theory: `DARK ON PURPOSE. Why keep a tunnel dark? So nobody counts the DOORS. Also, the cats.` }),
-  east({ id: 'tea', name: 'The Kasumi Chair', from: 3, pay: 5, on: 'The Kasumi Chair: up to the tea',
+  east({ id: 'tea', name: 'The Kasumi Chair', from: 3, pay: 5, on: `The Kasumi Chair: up to the tea. The spare chairs go to ${MAPS.dropout.name}`,
     say: `Chair, Kasumi. Tea is waiting.`,
     list: [
       { goal: 'Look at the Kasumi Chair, from the bottom', where: foot('Kasumi Chair'), r: 6, label: 'look at the wheel', head: 'Tea', say: `It isn't broken. It's full. Somebody dried tea in the big wheel, because it was warm and went round, and it's been steeping since the last rain. It smells wonderful. It isn't going anywhere.` },
