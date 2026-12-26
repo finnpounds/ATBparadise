@@ -4,13 +4,14 @@
 const D = Math.PI / 180, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
 // Kingpin Pass. [metres, degrees turned (+ left), grade in % (+ downhill), its name when it is worth a sign]
+// Steeper since 2026-12-26 (Finn, after riding it: "hills steeper"): every grade up by a third, the line seen from above as it was.
 // Made to hold what a freeride road holds: an opening pitch to tuck, sweepers that are flat out or nearly, four hairpins that are not, an S, a fast right to finish.
 export const COURSE = [
-  [46, 0, 2], [70, 0, 8], [96, 34, 9, 'First Sweeper'], [84, -52, 10], [120, 0, 11, 'The Pour'],
-  [40, 176, 7, 'Lefty'], [112, 0, 10], [38, -174, 7, 'Righty'], [64, 0, 9],
-  [56, 58, 9, 'The Esses'], [56, -62, 9], [150, 0, 12, 'Long Drop'],
-  [104, -78, 9, 'Big Right'], [96, 0, 9], [42, 178, 6, 'Glove Corner'], [124, 0, 10], [38, -168, 6, 'Last Hairpin'],
-  [76, 0, 9], [110, 44, 10], [110, -56, 10], [170, 0, 8, 'Runout Straight'], [70, 88, 5, 'Harbor Bend'], [70, 0, 4], [80, 0, 1], [110, 0, -3],
+  [46, 0, 3], [70, 0, 11], [96, 34, 12, 'First Sweeper'], [84, -52, 13], [120, 0, 15, 'The Pour'],
+  [40, 176, 9, 'Lefty'], [112, 0, 13], [38, -174, 9, 'Righty'], [64, 0, 12],
+  [56, 58, 12, 'The Esses'], [56, -62, 12], [150, 0, 16, 'Long Drop'],
+  [104, -78, 12, 'Big Right'], [96, 0, 12], [42, 178, 8, 'Glove Corner'], [124, 0, 13], [38, -168, 8, 'Last Hairpin'],
+  [76, 0, 12], [110, 44, 13], [110, -56, 13], [170, 0, 10, 'Runout Straight'], [70, 88, 6, 'Harbor Bend'], [70, 0, 4], [80, 0, 1], [110, 0, -3],
 ];
 export const HALF = 3.5, STEP = 2;      // half the road's width (a 23 ft two-lane road); metres between its samples
 export const SHOULDER = 0.5;            // paved past the white line, each side
