@@ -105,7 +105,7 @@ export function steps(D) {
     set('jo', ['rail'], 11.3); const p = P.pack, bike = off(p, 1.3, 0.1), g = lean(bike, p.face - Math.PI / 2, 0.02);
     // Propped on the wagon behind it, bag toward her left hand.
     const w = S.add(T.wagon()), wp = off(p, 2.15, -0.35); w.position.copy(wp); w.rotation.y = p.face - Math.PI / 2 + 0.25;
-    const ted = D.folk(TEDDY, off(p, 1.95, -1.35).x, off(p, 1.95, -1.35).z, p.face + Math.PI + 0.35), E = D.eyes({ ...p, face: p.face - 0.2, h: 1.46, pitch: -0.3, turn: [0.9, 0.5] }), arm = hand(); eyes(E); ted.see(E.at);
+    const ted = D.folk(TEDDY, off(p, 1.4, -1.15).x, off(p, 1.4, -1.15).z, p.face + Math.PI + 0.65), E = D.eyes({ ...p, face: p.face - 0.2, h: 1.46, pitch: -0.3, turn: [0.9, 0.5] }), arm = hand(); eyes(E); ted.see(E.at);
     const bag = g.localToWorld(V(0, 0.86, -0.42)), rest = [[T.bedroll, 0], [T.jam, 1], [T.book, 2], [T.chart, 3], [T.trophy, 4], [T.beans, 5]].map(([f, i]) => { const o = S.add(f()); o.position.copy(wp).add(V(0.12 * (i % 2 ? 1 : -1), 0.26, -0.3 + 0.13 * i)); return o; }), frog = S.add(T.frog()); frog.visible = false;
     const tote = V(0, 0, 0), grab = o => { o.visible = true; ted.want.hands = [[0.1, 1.06, 0.42], [-0.1, 1.06, 0.42]]; ted.tick = () => { ted.hand(0, tote); const q = ted.g.localToWorld(V(0, 0, 0.44)); o.position.set(q.x, tote.y + 0.02, q.z); o.rotation.y = ted.want.face; }; };
     const drop = o => { ted.tick = null; ted.want.hands = null; o.visible = false; };

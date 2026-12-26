@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { bakeFlat } from '../partMesh.js';
 import { makeOwnHand } from '../riderMesh.js';
 import { layHand } from '../handheld.js';
+import { makeArmParts, bend, eyes, FORE, UPPER, PAST, REACH, MOST } from '../ownarm.js';
 import { kenModel, kenPose, kenEvent, poseKen, hangString } from '../kenMesh.js';
 import { catProp } from '../creature.js';
 import * as KD from '../kendama.js';
@@ -308,35 +309,50 @@ export function plasterHand({ words } = {}) {
   g.add(scrawl(words)); return g;
 }
 export const plasterSleeve = () => wound([[0, 0.057, 0.057], [0.5, 0.053, 0.053], [1, 0.046, 0.044]], 9, { slant: 0.03 }).rotateX(-Math.PI / 2);   // from the elbow's end, along +y, one unit long
-export function createArm(parent, { s = -1, skin = SKIN, sleeve = SLEEVE, cast = false, bare = false } = {}) {
-  const skinM = lam(skin), plaster = lam(0xf6f3ea), cloth = lam(sleeve), root = new THREE.Group(), hand = makeOwnHand(1, skinM, skinM), d = V(0, 0, 0);
+// The arm itself is ownarm.js's, bones of one length from a shoulder beside his eyes. The `elbow` every pose is given is which way the elbow goes from that shoulder.
+// bare: no sleeves, or with `tee`, a colour, short ones.
+export function createArm(parent, { s = -1, skin = SKIN, sleeve = SLEEVE, cast = false, bare = false, tee = 0, other = false } = {}) {
+  const skinM = lam(skin), cloth = lam(tee || sleeve), root = new THREE.Group(), hand = makeOwnHand(1, skinM, skinM);
   hand.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
-  const wrist = tube(0.026, 0.031, skinM), fore = tube(cast ? 0.041 : 0.036, cast ? 0.052 : 0.049, cast ? plaster : bare ? skinM : cloth, 16), cuff = tube(cast ? 0.06 : 0.0385, cast ? 0.062 : 0.04, cloth, 14);
-  // On past the elbow, so that no picture has the cut end of a sleeve in it.
-  const upper = tube(0.049, 0.054, bare ? skinM : cloth, 16); upper.visible = !cast;
-  root.add(hand, wrist, fore, cuff, upper);
-  if (cast) { for (const o of [...hand.children]) o.visible = false; hand.add(plasterHand()); fore.geometry = plasterSleeve(); wrist.visible = false; }
+  root.add(hand);
+  if (cast) { for (const o of [...hand.children]) o.visible = false; hand.add(plasterHand()); }
+  const parts = makeArmParts(root, { skin: skinM, cloth, sleeve: bare ? tee && 0.24 : 1, plaster: cast ? { geometry: plasterSleeve().scale(1, FORE + 0.01, 1), material: lam(0xf6f3ea) } : null, shadow: true });
   parent.add(root);
-  const lay = (m, from, to) => { d.copy(to).sub(from); m.scale.set(1, Math.max(0.01, d.length()), 1); m.position.copy(from); m.quaternion.setFromUnitVectors(UP, d.normalize()); };
+  const p = V(0, 0, 0), q = V(0, 0, 0), S = V(0, 0, 0), from = V(0, 0, 0), pole = V(0, 0, 0), away = V(0, 0, 0), inv = new THREE.Matrix4(); let far = 0;
+  // Where the elbow is for the heel of the hand there, hint being which way it goes. Leaves the end the upper arm is drawn from in `from`.
+  const solve = (heel, hint, still) => {
+    root.updateWorldMatrix(true, false); const M = root.matrixWorld;
+    // Not your own (`other`), or nobody's eyes at all: straight along to the hand.
+    if (eyes.on && !other) { eyes.shoulder(s, S); inv.copy(M).invert(); S.applyMatrix4(inv); }
+    away.set(0, 0, 0); far = 0;
+    if (!eyes.on || other) { const el = heel.clone().addScaledVector(pole.copy(heel).sub(hint).normalize(), -FORE); from.copy(el).addScaledVector(pole, other ? -0.1 : -UPPER); return el; }
+    // Your own, and further than a step and a lean (the picture is still on its way there): the hand is not there yet either, it waits down by your side.
+    const long = S.distanceTo(heel), over = long - REACH - MOST;
+    if (over > 0) { far = Math.min(1, over / 0.35); away.copy(S).sub(heel).multiplyScalar((long - REACH - MOST * (1 - far)) / long); away.y -= 0.5 * far; heel.add(away); }
+    eyes.ask(q.copy(heel).applyMatrix4(M), p.copy(S).applyMatrix4(M), still);
+    from.copy(eyes.lean).add(p).addScaledVector(eyes.r, -s * PAST[0]).addScaledVector(eyes.f, PAST[2]); from.y += PAST[1]; from.applyMatrix4(inv);
+    S.applyMatrix4(M).add(eyes.lean).applyMatrix4(inv);
+    pole.copy(hint).sub(S); pole.y -= 0.25; return bend(S, heel, pole);
+  };
   const arm = {
     root, hand,
-    bones(at, elbow) {
-      const z = V(0, 0, 0).setFromMatrixColumn(hand.matrix, 2), heel = at.clone().addScaledVector(z, cast ? -0.055 : -0.05), way = heel.clone().sub(elbow).normalize(), end = heel.clone().addScaledVector(way, cast ? 0.01 : -0.036);
-      lay(wrist, end.clone().addScaledVector(way, -0.03), heel.addScaledVector(z, 0.012));
-      lay(fore, elbow, end);
-      if (cast) { lay(cuff, elbow.clone().lerp(end, -0.4), elbow.clone().lerp(end, 0.1)); }
-      else { cuff.visible = !bare; lay(cuff, elbow.clone().lerp(end, 0.93), end); lay(upper, elbow.clone().addScaledVector(way, -0.32), elbow.clone().addScaledVector(way, 0.004)); }
+    bones(at, elbow, still) {
+      const heel = at.clone().addScaledVector(p.setFromMatrixColumn(hand.matrix, 2), cast ? -0.055 : -0.052), el = solve(heel, elbow, still);
+      if (far) hand.matrix.setPosition(p.setFromMatrixPosition(hand.matrix).add(away));
+      parts.lay(from, el, heel, q.setFromMatrixColumn(hand.matrix, 0)); arm.at = { shoulder: S.clone(), elbow: el, heel };   // for check.mjs
     },
     set(at, elbow, curl = 0.3, flat = 1) {
       root.visible = true; arm.over = false;
-      const z = at.clone().sub(elbow).normalize(), out = UP.clone().cross(z).multiplyScalar(s);
+      // The way you'd point it is half the arm's and half the wrist's.
+      const z = at.clone().sub(solve(at.clone(), elbow)).normalize().multiplyScalar(0.4).addScaledVector(p.copy(at).sub(elbow).normalize(), 0.6).normalize(), out = UP.clone().cross(z).multiplyScalar(s);
       if (out.lengthSq() < 1e-3) out.copy(arm.out ?? V(s, 0, 0)); else arm.out = out.normalize().clone();
       const y = out.multiplyScalar(1 - flat).addScaledVector(UP, flat); y.addScaledVector(z, -z.dot(y)).normalize();
       layHand(hand, { at, x: y.clone().cross(z).multiplyScalar(-s), y, z, curl }); arm.bones(at, elbow);
     },
-    grip(on, elbow, axis, r = 0.013, curl = clamp(0.95 - r * 9, 0.42, 0.9), turn = 0, from = elbow) {
+    grip(on, elbow, axis, r = 0.013, curl = clamp(0.95 - r * 9, 0.42, 0.9), turn = 0, along = null) {
       root.visible = true;
-      const x = axis.clone().normalize(), z = on.clone().sub(from); z.addScaledVector(x, -z.dot(x));
+      const hint = elbow; elbow = solve(on.clone().addScaledVector(p.copy(on).sub(elbow).normalize(), -0.07), hint);
+      const x = axis.clone().normalize(), z = on.clone().sub(along ?? elbow); z.addScaledVector(x, -z.dot(x));
       if (z.lengthSq() < 4e-4 && arm.z) z.copy(arm.z).addScaledVector(x, -arm.z.dot(x));
       z.normalize(); arm.z = z.clone();
       if (turn) z.applyAxisAngle(x, turn);
@@ -350,9 +366,9 @@ export function createArm(parent, { s = -1, skin = SKIN, sleeve = SLEEVE, cast =
       const at = on.clone().addScaledVector(y, r + 0.0135).addScaledVector(z, -0.03);
       layHand(hand, { at, x, y, z, curl });
       hand.userData.thumb.rotation.set(lerp(0.3, clamp(0.55 + r * 23, 0.6, 1.35), clamp(curl / 0.5)), -0.2, 0);   // round the near side of it, across from the fingers
-      arm.bones(at, elbow);
+      arm.bones(at, hint);
     },
-    hold(o, elbow) { root.visible = true; arm.over = false; layHand(hand, o); arm.bones(o.at, elbow); },   // as somebody else has worked it out: { at, x, y, z, curl }
+    hold(o, elbow) { root.visible = true; arm.over = false; layHand(hand, o); arm.bones(o.at, elbow, true); },   // as somebody else has worked it out: { at, x, y, z, curl }
     point(at, elbow) { arm.set(at, elbow, 0.75, 1); const f = hand.userData; f.near.rotation.x = 0.35; f.far.rotation.x = 0.5; f.thumb.rotation.set(0.6, -0.2, 0); },
     hide() { root.visible = false; arm.over = false; },
   };

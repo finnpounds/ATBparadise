@@ -43,6 +43,7 @@ import { makeHeld, makeLighter, layHand, openAs, propMesh, dressProp } from './h
 import { createSmoke } from './smoke.js';
 import { SMOKE_TRICKS, createPicker, trickOf, tricksDone } from './smoketricks.js';
 import { createWalker, stepWalker, gait, behind, drift as lookDrift } from './footwork.js';
+import { makeArmParts, worn, bend, SHOULDER, PAST } from './ownarm.js';
 import { aimGrip, makeAimHands, raise, kick, flick, atRest, sway } from './aimhands.js';
 import { idle, stance, inAir, swing as swingOff, stoop, STOOP, STOOPED, thrower, throwing, working, kneel, KNEEL, catching, lying, CHEW, biting, chewing, FLING, flinging, CALL, calling } from './bodywork.js';
 import { footFirst } from './views.js';
@@ -312,10 +313,10 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
   ring.renderOrder = 5;
   // Wood dust thrown up by a catch.
   const dust = [...Array(10)].map(() => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.006, 5, 4), new THREE.MeshBasicMaterial({ color: 0xe9dcc0, transparent: true })); m.visible = false; m.userData.v = new THREE.Vector3(); return m; });
-  // Your right hand and forearm, seen from your own eyes while you play.
-  const skinMat = new THREE.MeshLambertMaterial({ color: 0xd9a47a }), fist = makeOwnHand(1, skinMat, skinMat);
-  const forearm = put(new THREE.CylinderGeometry(0.026, 0.034, 1, 8), 0x2f6fa8, 0, 0, 0);
-  kd.add(kenG, tamaG, stringLine, ring, fist, forearm, ...dust);
+  // Your right hand and arm (ownarm.js), in your own sleeve, seen from your own eyes while you play.
+  let fist = null, forearm = null, sleeved = '';
+  const dressArm = () => { const w = worn(state); if (w.key === sleeved) return; sleeved = w.key; if (fist) { fist.removeFromParent(); fist.traverse(o => o.geometry?.dispose()); forearm.dispose(); } fist = makeOwnHand(1, ...w.hand); kd.add(fist); forearm = makeArmParts(kd, { ...w.arm, shadow: true }); };
+  kd.add(kenG, tamaG, stringLine, ring, ...dust);
   kd.visible = false;
   scene.add(kd);
   me.visible = false;
@@ -697,7 +698,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
       // Arms: the left one hangs from `arm` (the games swing it). idle is where the hand is with nothing to drink, smoke or eat in it;
       // hold, where it carries one between sips.
       const shoulder = on(s * 0.19 * k, (HIP + 0.48) * k, 0), H = s > 0 ? heldL : heldR, what = s > 0 ? o.left : o.what;
-      if (s > 0) { arm.position.copy(shoulder); arm.updateMatrix(); }
+      L.from = shoulder; if (s > 0) { arm.position.copy(shoulder); arm.updateMatrix(); }
       const lap = () => knee.clone().add(V(s * 0.01, 0.07, -0.05));
       let hand = dancing && s < 0 ? on(-0.3 * k, (1.42 + 0.12 * Math.sin(Math.PI * 2 * beatNow + 1)) * k, 0.2 * k) : s < 0 || (mode?.kind === 'foot' && !dancing) ? armAt(s, shoulder) : V(0, -0.6 * k, 0.02).applyMatrix4(arm.matrix);
       if (o.wing) hand = brakeHand(s, k, on); else if (wet || rope) hand.lerp(waterHand(s, k, on), rope ? 1 : wet);
@@ -803,6 +804,21 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     // In first person your own head is not drawn (the eye is in it); the rest of you is.
     const own = !(fp() && mode?.kind !== 'camp');
     for (const m of d.hide) m.visible = own;
+    d.limbs.forEach((L, i) => ownLimb(L, i ? 1 : -1, !own, d));
+  }
+  // And your arms and hands are the ones you see from there (ownarm.js), laid where the figure's have just gone.
+  function ownLimb(L, s, on, d) {
+    if (!!L.own !== on) {
+      if (on) { const w = worn(state); L.own = makeArmParts(d.group, w.arm); L.own.hand = makeOwnHand(d.k, ...w.hand); d.group.add(L.own.hand); L.own.all.concat(L.own.hand.children).forEach(m => { m.frustumCulled = false; }); }
+      else { L.own.dispose(); L.own.hand.removeFromParent(); L.own.hand.traverse(o => o.geometry?.dispose()); L.own = null; }
+      for (const m of [...L.arm, L.elbow]) m.visible = !on;
+      L.fist.traverse(o => { if (o.isMesh) o.visible = !on; });
+    }
+    if (!on) return;
+    const h = L.own.hand, X = V(0, 0, 0).setFromMatrixColumn(L.fist.matrix, 0), Z = V(0, 0, 0).setFromMatrixColumn(L.fist.matrix, 2);
+    h.matrix.copy(L.fist.matrix); h.matrixWorldNeedsUpdate = true; h.visible = L.fist.visible;
+    for (const f of ['near', 'far', 'thumb']) h.userData[f].rotation.copy(L.fist.userData[f].rotation);
+    L.own.lay(L.from, L.elbow.position, V(0, 0, 0).setFromMatrixPosition(h.matrix).addScaledVector(Z, -0.052 * d.k), X);
   }
 
   // Where the figure is drawn while it comes over from where it stood (fromHere): walked across if it is more than a step.
@@ -3362,7 +3378,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     round.o = null; if (versus?.kind === 'hang') versus.pending = null;   // whatever was being held out to you, they put away
     getOff('kendama', { ...kenPose(), said: '', saidT: 0, pause: 0, shake: 0, pop: '', popT: 0, camUp: 0, facing, filmed });
     stand(x, z, facing);
-    me.visible = false;                            // first person: just your hand and forearm
+    me.visible = false; dressArm();                // first person: just your hand and arm
     kd.visible = true;
     cue.style.display = 'block';
     camera.fov = 55; camera.updateProjectionMatrix();
@@ -3450,12 +3466,10 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     const K = poseKen(k, mode, me.position, f, dt, { x: aim.x }), { R, U, hf, H0, H, st, flying, tamaHeld, kenAt, tamaAt, tie } = K;
     kenG.position.copy(kenAt); kenG.quaternion.copy(K.kenQ);
     tamaG.position.copy(tamaAt); tamaG.quaternion.copy(K.tamaQ);
-    // Your fist, and the forearm back to the elbow, out of sight.
+    // Your fist, and the arm back to your shoulder.
     layHand(fist, K.palm);
-    const wrist = K.palm.at.clone().addScaledVector(K.palm.z, -0.055), elbow = hf(wrist, [0.2, -0.24, -0.3]), arm2 = wrist.clone().sub(elbow);
-    forearm.position.copy(elbow).addScaledVector(arm2, 0.5);
-    forearm.scale.set(1, arm2.length(), 1);
-    forearm.quaternion.setFromUnitVectors(U, arm2.normalize());
+    const mine = hf(me.position, [0, 1.62 + mode.eye, 0]), heel = K.palm.at.clone().addScaledVector(K.palm.z, -0.052), shoulder = hf(mine, [SHOULDER[0], SHOULDER[1], SHOULDER[2]]), pole = hf(heel, [0.2, -0.24, -0.3]).sub(shoulder);
+    forearm.lay(hf(mine, [SHOULDER[0] + PAST[0], SHOULDER[1] + PAST[1], SHOULDER[2] + PAST[2]]), bend(shoulder, heel, pole), heel, K.palm.x);
 
     hangString(stringLine, rope, tie, tamaAt, dt, mode, K);
     if (mode.filmed) film.rollYou(K, dt, k, events);

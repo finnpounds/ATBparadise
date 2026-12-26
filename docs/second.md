@@ -174,9 +174,21 @@ It was: a flat hand was turned by the world's x axis, so facing the other way tu
 - A grip never bends the wrist sideways past `BEND` (0.42): beyond that the stick lies slanted in the palm, up to `SLANT` (0.7). If the thumb would be round underneath, the hand takes it the other way round, and which way `axis` points no longer matters much. Give it the middle of the thing and an elbow where an elbow could be: most of what still looked odd was an elbow.
 - The forearm ends at the heel of the hand. The thumb closes round the near side, by `r`.
 - A controller: `holdController`, his left thumb on the stick, the right handle on the plaster. A phone lies in his palm: `inPalm` in `ch12.js`. Something carried by a strap on top: `over: true` in `ch6things.js`, the arm comes from above.
-- The hand itself is `makeOwnHand` in `riderMesh.js` (2026-12-26): a rounded palm, the ball of the thumb and jointed round fingers, 1,360 triangles, for hands seen from his own eyes only (these scenes, aiming, the rod, the kendama). People seen from outside keep the plain `makeHand`; both have the same parts, so `setHand` moves either. The arm goes on a foot past the elbow (`upper` in `createArm`), so no picture has the cut end of a sleeve in it.
+- The hand itself is `makeOwnHand` in `riderMesh.js` (2026-12-26): a rounded palm, the ball of the thumb and jointed round fingers, 1,360 triangles, for hands seen from his own eyes only (these scenes, aiming, the rod, the kendama). People seen from outside keep the plain `makeHand`; both have the same parts, so `setHand` moves either. The arm behind it is the next section's.
 - `check.mjs` ("His hands in the scenes") holds things every way round, facing every way, both hands, and fails if one is inside out, bent or off its arm.
 - `BEND`, `SLANT`, the thumb and the elbows are by eye. Every pick-up was looked at in stills of the scenes played headless; the movement between them has not been judged by Finn.
+
+## Your own arms (Finn, 2026-12-26)
+
+Finn, of September's tire pump in Independent Study: "pump on the ground, 2 arms pumping. Make the arms actually look like legitimate first-person point of view, no floating arms, no nonsense. And then that's actually kind of something I want to fix across the game ... look at this long tube arm". Then: "The oiling the chain too."
+It was: the forearm was one cylinder from the hand to wherever the scene said the elbow was, however far that was.
+
+- `src/ownarm.js` is every arm seen from its owner's eyes, in all four stories and in Explore (aiming, the rod, the kendama, what you hold on foot, your arms on the bars). An upper arm of 0.3 m and a forearm of 0.265 m that never stretch, one skin round the bend of the elbow, a sleeve with a hem, from a shoulder beside and behind the eyes.
+- What a scene gives as the elbow is only a hint of which way it bends. `createArm` finds the shoulder from the last `S.look`.
+- A hand further off than an easy reach (0.47 m from the shoulder) is leaned after: the picture itself moves, up to 0.75 m (`MOST`), and back when the hand is done (`eyes.step`, in stage.js's `frame`). A hand moving about by less than 7 cm does not take the head along, and a kendama does not at all. Scenes need do nothing; one that sets the camera by itself, without `S.look`, gets no lean.
+- Further than that the hand is not drawn out there by itself: it waits down by your side till the picture has got there (the cast on the desk, as the shot comes across the room). So put what is handed over within about 1.3 m of the eyes. Teddy stands nearer in `pack` for that.
+- `other: true` is for an arm that is not yours, seen from outside: the cast on him at the desk (`plastered` in bikeMesh.js hides the figure's own forearm). Both scenes that use it, the window in 10 and the sunset in 9, had stopped with an error at that line until 2026-12-26.
+- check.mjs measures the bones, the shoulder and the lean, near and far. Lengths, how far you lean and how fast are guesses, seen in stills only: the leaning has not been felt by Finn.
 
 ## Wandering off
 

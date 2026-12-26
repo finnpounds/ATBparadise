@@ -22,7 +22,7 @@ export function study(D, { month, wear = 'fall', lit = true }) {
     // Not its turkeys: in this story there is one, and it is the Dean.
     life: (dt, hour = 12, hide = false) => { const L = window.squareLife; if (!L) return; L.frame(dt, { x: b.x, z: b.z, v: Math.hypot(b.vx, b.vz), hour, fair: true, ice: false, yaw: b.heading, hide }); for (const t of L.turkeys) t.g.visible = false; },
     quiet() { Q.life(0, 12, true); K.quiet(); },
-    hand: (as = wear) => { const a = createArm(D.scene, { s: -1, ...SLEEVES[as] }); S.add(a.root); a.root.traverse(o => { o.frustumCulled = false; }); a.hide(); return a; },
+    hand: (as = wear, s = -1) => { const a = createArm(D.scene, { s, ...SLEEVES[as] }); S.add(a.root); a.root.traverse(o => { o.frustumCulled = false; }); a.hide(); return a; },
     *lines(...all) { for (const l of all) typeof l === 'number' ? yield* S.wait(l) : yield* S.line(l); },
     face(F, p) { const q = p.want ? F2(p) : p; F.want.face = D.toward(F.want.x, F.want.z, q.x, q.z); F.see(q); },
     // Staff, name tag and all.
