@@ -10,7 +10,9 @@
     counts only once it is let go. First or third person by the setting for the bike.
   - **How it goes** (`horse.js`). Walk 4 mph, trot 9, canter 16, gallop 27, a few percent more or less from horse to horse. A jump held is about 9 ft high, tapped 3; pressed again in the air it is a flip (forward, back or a barrel roll, by the stick) and about 16 ft
     in all. A horse clears a log in its way by itself. Jumped along a flat wall, leaning a little its way, it is drawn over from up to 5 ft (`WALL.reach`) and runs along it for up to 1.9 s; a jump off it kicks away. Any wall will do, a barn's or a bridge's. It never falls or throws you.
-    A flip or a wall run landed pays a cap, like the bike's tricks.
+    A flip, a wall run or a rail slid, landed, pays a cap, like the bike's tricks.
+  - **Rails (2026-12-26).** Finn: "you should be able to grind rails on the horse somehow". Every rail, log, ledge and hand rail the bike and the skis slide (`world.GRINDS`, `railslide.js`). Come down on one going roughly its way and it slides to the end, all four feet in a line, with sparks off
+    steel. Steered to with the stick it catches from about 6 ft to the side (`RAIL.reach`, wider than on skis: a horse is harder to aim). ✕ jumps off, to the side the stick is over to. Tried at a canter from both ends of every rail in check.mjs.
 - **The places only a horse gets up** (`horsecourse.js`, `horseplaces.js`): 20 on 14 islands, each within about 430 ft of a field of horses; none on Starling Island or Driftless, which have no horses. A golden horseshoe stands on top of each and pays once (`quest(4)`, 20 caps).
   - **The Old Hoist**: three decks, two wall runs and a flip. On top is a lever. Thrown once, on the horse or on foot, the hoist runs for good and takes you and your bike up; a long ramp is the way down. Stood on before that, it says where its lever is. No lift that was there before is
     locked: Explore stays as it is.

@@ -6245,6 +6245,7 @@ function horseFrame(dt, pad, now) {
   const got = horseback.frame(dt, { x, z, run: gallop || B(7) > 0.3 || held('ShiftLeft', 'ShiftRight'), jump: B(0) > 0.5 || held('Space'),
     lookX: (g ? C(g.axes[2] || 0) : 0) + held('KeyL') - held('KeyJ'), lookY: (g ? -C(g.axes[3] || 0) : 0) + held('KeyI') - held('KeyK') });
   if (got.tricks.length) tricks(got.tricks);
+  sparks({ grind: horseback.horse().rail }, dt);      // iron shoes on steel
   const { marks, speed } = roundYou(dt, pad, now), eyes = firstPerson();
   horseback.draw(dt, eyes); horseback.view(dt, eyes); firstFrame = false;
   hud.textContent = `${US.mph(speed)} mph · ${horseback.name()} · ${horseback.doing()}`;

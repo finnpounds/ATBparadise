@@ -54,7 +54,7 @@ export function buildHorse(breed, seed = 0, k = 1) {
     const y = l.knee.position.y, z = l.knee.position.z, low = -(l.hip.position.y + y) + 0.01, fz = l.front ? 0.055 : 0.1;
     Object.assign(l, { u: Math.hypot(y, z), ua: Math.atan2(z, y), l: Math.hypot(low, fz), la: Math.atan2(fz, low), restZ: z + fz, left: i % 2 === 1, at: [0, 0], was: null });
   });
-  a.mix = { stand: 1, walk: 0, trot: 0, canter: 0, gallop: 0 }; a.air = 0; a.tuck = 0; a.t = seed; a.hoof = hoof;
+  a.mix = { stand: 1, walk: 0, trot: 0, canter: 0, gallop: 0 }; a.air = 0; a.tuck = 0; a.rail = 0; a.t = seed; a.hoof = hoof;
   return a;
 }
 
@@ -81,6 +81,7 @@ function bend(l, z, y) {                                          // the foot to
 export function poseHorse(a, s, dt) {
   a.t += dt; const soft = r => 1 - Math.exp(-r * dt), t = a.t; let bob = 0, rock = 0, nodding = 0;
   a.air += ((s.air ? 1 : 0) - a.air) * soft(s.air ? 16 : 22); a.tuck += ((s.tuck ? 1 : 0) - a.tuck) * soft(14);
+  a.rail += ((s.rail ? 1 : 0) - a.rail) * soft(16);
   for (const k in a.mix) a.mix[k] += ((s.gait === k ? 1 : 0) - a.mix[k]) * soft(9);
   const sum = Object.values(a.mix).reduce((n, v) => n + v, 0), feet = a.legs.map(() => [0, 0]);
   for (const k in GAITS) {
@@ -91,10 +92,12 @@ export function poseHorse(a, s, dt) {
   const rise = clamp((s.rise ?? 0) / 8, -1, 1), up = Math.max(0, rise), dn = Math.max(0, -rise);
   a.legs.forEach((l, i) => {
     const o = l.left ? 0.06 : -0.06, fly = l.front ? [mix(0.12, 0.5, dn) + 0.1 * up + o, mix(0.52, 0.16, dn)] : [mix(-0.12, -0.62, up) + 0.4 * dn + o, mix(0.3, 0.22, up)], ball = l.front ? [0.1 + o, 0.62] : [0.28 + o, 0.55];
-    const z = mix(mix(feet[i][0], fly[0], a.air), ball[0], a.tuck), y = mix(mix(feet[i][1], fly[1], a.air), ball[1], a.tuck); bend(l, z, y - bob * (1 - a.air));
+    const line = l.front ? [0.3 + (l.left ? 0.2 : -0.06), 0.2] : [0.06 + (l.left ? -0.06 : 0.2), 0.2];           // on a rail: low, one foot before the other, all in a line
+    const z = mix(mix(mix(feet[i][0], fly[0], a.air), ball[0], a.tuck), line[0], a.rail), y = mix(mix(mix(feet[i][1], fly[1], a.air), ball[1], a.tuck), line[1], a.rail); bend(l, z, y - bob * (1 - a.air));
+    l.hip.rotation.z = -a.rail * l.hip.position.x * 1.1;
   });
   const nod = s.nod ?? 0, breathe = 1 + 0.01 * Math.sin(t * 1.7), go = a.mix.canter + a.mix.gallop;
-  a.inner.position.y = bob * (1 - a.air); a.tip.rotation.x = -rock * (1 - a.air); a.body.scale.set(breathe, breathe, 1);
+  a.inner.position.y = bob * (1 - a.air) - 0.2 * a.rail; a.tip.rotation.x = -rock * (1 - a.air); a.tip.rotation.z = 0.07 * a.rail * Math.sin(t * 5.3); a.body.scale.set(breathe, breathe, 1);
   const stretch = 0.12 * a.mix.canter + 0.34 * a.mix.gallop;
   a.neck.rotation.set(mix(a.up[0] + stretch, 1.62, nod) + nodding * (1 - a.air) + 0.1 * a.air * dn - 0.12 * a.air * up + 0.3 * a.tuck, (s.look ?? 0) * 0.55, 0);
   a.head.rotation.set(a.up[1] - stretch * 0.75 + 0.1 * nod - nodding * 0.5 + 0.3 * a.tuck, (s.look ?? 0) * 0.45, 0);
@@ -160,7 +163,7 @@ export function createRiderOn({ scene, who }) {
 const q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), mid = V(0, 1.15, 0), basis = new THREE.Matrix4(), fw = V(), upw = V(), sidew = V();
 export function placeHorse(a, h, dt) {
   const soft = r => 1 - Math.exp(-r * dt), w = h.wall; a.onWall = (a.onWall ?? 0) + ((w ? 1 : 0) - (a.onWall ?? 0)) * soft(w ? 18 : 12); if (w) a.wall = [w.nx, w.nz];
-  a.nose = (a.nose ?? 0) + ((h.grounded ? h.pitch : w ? 0 : clamp(h.vy * 0.045, -0.42, 0.4)) - (a.nose ?? 0)) * soft(9);
+  a.nose = (a.nose ?? 0) + ((h.grounded || h.rail ? h.pitch : w ? 0 : clamp(h.vy * 0.045, -0.42, 0.4)) - (a.nose ?? 0)) * soft(9);
   fw.set(Math.sin(h.heading), 0, Math.cos(h.heading)); upw.copy(UP);
   if (a.onWall > 0.01) { upw.set(a.wall[0], 0, a.wall[1]).multiplyScalar(Math.sin(1.12 * a.onWall)).addScaledVector(UP, Math.cos(1.12 * a.onWall)); }
   fw.addScaledVector(upw, -fw.dot(upw)).normalize(); sidew.copy(upw).cross(fw); basis.makeBasis(sidew, upw, fw); q0.setFromRotationMatrix(basis);
