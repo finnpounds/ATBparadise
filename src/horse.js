@@ -31,7 +31,7 @@ export function stepHorse(h, want, dt, world) {
 }
 const say = (h, kind, more) => h.events.push({ kind, ...more });
 const ground = (h, world, x = h.x, z = h.z) => {               // what is under it: a deck well over its knees is something it runs into, not onto
-  world.feetAt?.(h.y);
+  world.feetAt?.(h.y, h.x, h.z);
   const g = world.height(x, z);
   if (g <= h.y + LEDGE || !world.onFloor?.(x, z, 0.45)) return g;
   return Math.min(g, world.height(x, z, false));

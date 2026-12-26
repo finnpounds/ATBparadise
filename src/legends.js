@@ -81,6 +81,10 @@ export const LEGENDS = [
     rumour: 'Pebble is about this big. She has stopped more skaters than the hospital has seen.', say: 'She sits exactly where the wheels go. You stop at once. Everybody does.' },
   { id: 'switch', map: 'dropout', kind: 'elk', name: 'Switch', what: 'a great golden elk', want: 'high', h: 2.3, aura: 0xffc46b,
     rumour: 'There is an elk up on the hills who only ever walks backwards. You see where it has been, mostly.', say: 'It looks at you over its shoulder, and goes backwards over the ridge with great style. Nobody claps. You nearly do.' },
+  { id: 'ditto', map: 'highflange', kind: 'tinycat', name: 'Ditto', what: 'a very small cat', want: 'town', h: 0.3, aura: 0xffd27a, coat: 'ginger',
+    rumour: 'A cat about this big rides the gondola up every morning. Nobody has ever seen her ride it down.', say: 'She looks at your bike, and then at the hill, and then at you. She has a point.' },
+  { id: 'overture', map: 'highflange', kind: 'whitestag', name: 'Overture', what: 'a white stag', want: 'open', h: 2.0, aura: 0xffd98a,
+    rumour: 'When the last train goes over the arches, something white runs along underneath. It wins.', say: 'He stands in the long grass with the sun going down in his antlers, as if it were his idea.' },
 ];
 export const LEGEND = Object.fromEntries(LEGENDS.map(l => [l.id, l]));
 export const HERE = LEGENDS.filter(l => l.map === MAP_ID);

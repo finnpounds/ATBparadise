@@ -205,7 +205,8 @@ export const iced = i => frozen === true || frozen !== false && frozen[i];   // 
 // ground is its boards. With nothing said the deck is there, and surfaceAt gives the ground beneath.
 let feet = null, FLOOR_AT = null;   // FLOOR_AT: the floors by square (setFloors)
 const BELOW = 2.2;
-export const feetAt = y => { const was = feet; feet = y; return was; };
+let feetX = null, feetZ = 0;                               // and where, when that is told: a floor high over everything (`over`: the railway on High Flange) is only there near whoever is up on it
+export const feetAt = (y, x, z) => { const was = feet; feet = y; if (x !== undefined) { feetX = x; feetZ = z; } return was; };
 export const waterAt = (x, z) => { const g = inside(x, z) ? grid[cell(x, z)] : 0; return g >= WATER0 ? g - WATER0 : -1; };   // which of WATERS lies here, or -1
 // The gaps where a drawbridge is up (drawbridges.js): water, whatever is laid on the span; br.water says which of WATERS.
 let gaps = [];
@@ -386,6 +387,10 @@ export const SPAWN = PLACES.spawn;
 export const LEFT_BARE = [...(MAP.places?.quiet ?? []), ...(MAP.places?.bare ?? []), ...(MAP.places?.mown ?? [])];   // [x, z, r]: where a map wants the ground left as it is (flora.js, forage.js)
 export const GARDENS = MAP.places?.desert ?? null;   // where a map's desert plants stand: { x, z, r, k } (flora.js)
 export const STUDY = MAP.places?.study ?? null;   // where Independent Study happens, on the island that has it: { name: { x, z, face } or { route } } (src/study/places.js)
+// What a map has thought out for itself instead of leaving it to a search (High Flange, docs/high-flange.md): its disc golf holes [[tee, basket], ...],
+// where it wants its shooting stands and its range, its railway on arches (viaduct.js), and the ground and views kept clear for cutscenes (sightlines.js).
+export const COURSE_HOLES = MAP.places?.holes ?? null, STANDS_NEAR = MAP.places?.standsNear ?? [], RANGE_NEAR = MAP.places?.rangeNear ?? null;
+export const VIADUCT = MAP.places?.viaduct ?? null, STAGES = MAP.places?.stages ?? [];
 export const BOGS = [...(MAP.places?.bogs ?? [])];   // cranberry beds: { n, x, z, w, d, a } (bogs.js)
 // How a small map carries less (Starling Island; Finn, 2026-12-21: "it's fine if that island is nice and small"). `snug` in a map's
 // places is its size next to the 2 km maps the counts below were set for, 0 to 1. Things to find and to do are then fewer (`many`)
@@ -913,21 +918,21 @@ function offFloor(f, x, z) {
   return Math.hypot(Math.max(0, Math.abs(dx * f.c - dz * f.s) - f.hw), Math.max(0, Math.abs(dx * f.s + dz * f.c) - f.hd));
 }
 const floorTop = (f, x, z) => f.fall ? f.y - f.fall * Math.max(-f.hd, Math.min(f.hd, (x - f.x) * f.s + (z - f.z) * f.c)) : f.y;
-const beneath = top => feet !== null && feet < top - BELOW;
+const beneath = (top, f) => feet === null ? !!f.over : feet < top - BELOW || f.over && feetX !== null && Math.abs(f.x - feetX) + Math.abs(f.z - feetZ) > 24;
 function floorOver(list, x, z, ground) {
   let y = ground;
   for (const f of list) {
     const out = offFloor(f, x, z);
     if (out >= RIM) continue;
     const top = floorTop(f, x, z), rise = top - ground;
-    if (rise <= 0 || beneath(top) || out && rise > KERB) continue;
+    if (rise <= 0 || beneath(top, f) || out && rise > KERB) continue;
     y = Math.max(y, ground + rise * (1 - out / RIM));
   }
   return y;
 }
 // The floor at (x, z), or null.
 export function onFloor(x, z, margin = 0) {
-  for (const f of FLOOR_AT?.get(floorKey(x, z)) ?? NONE) if (offFloor(f, x, z) <= margin && !beneath(floorTop(f, x, z))) return f;
+  for (const f of FLOOR_AT?.get(floorKey(x, z)) ?? NONE) if (offFloor(f, x, z) <= margin && !beneath(floorTop(f, x, z), f)) return f;
   return null;
 }
 // Boards, or a lift station's floor: nothing grows there (meadow.js, flowers.js, plants.js).
@@ -1397,6 +1402,10 @@ export function blocked(x, z, up = 0, y, body = BIKE) {
   // The side of a floor higher than a step, to anyone down beside it: out the nearest way.
   if (y !== undefined && FLOOR_AT) for (const f of FLOOR_AT.get(floorKey(x, z)) ?? NONE) {
     const top = floorTop(f, x, z), high = top - y;
+    if (f.over && f.rim && high < 0.3 && -high < f.rim - 0.1) {          // up on it, against the low wall along its side
+      const dx = x - f.x, dz = z - f.z, v = dx * f.c - dz * f.s, deep = Math.abs(v) + body - f.hw, side = Math.sign(v);
+      if (Math.abs(dx * f.s + dz * f.c) <= f.hd && deep > 0 && deep < body + 0.3) return [-f.c * side, f.s * side, deep];
+    }
     if (high <= KERB || high > BELOW || offFloor(f, x, z) >= 0.15) continue;
     const dx = x - f.x, dz = z - f.z;
     if (f.r) { const d = Math.hypot(dx, dz) || 1; return [dx / d, dz / d, f.r + 0.16 - d]; }

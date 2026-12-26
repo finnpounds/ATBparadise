@@ -30,6 +30,7 @@ export const MAPS = {
   // Independent Study's island (docs/square-taper.md), to visit like the rest since 2026-12-26.
   harvard: { name: 'Square Taper', file: './harvard.js', blurb: 'The real Harvard Square at its real size, brick by brick from the city\'s own map, on an island where the streets run out into hills, woods and river fields.' },
   dropout: { name: 'Dropout', file: './dropout.js', blurb: 'Golden hills, a beach town and a lot of smooth concrete: a mile and a third of paved mountain road, skateparks, a ditch to the sea, pools with no water in them, and ski runs when it snows.' },
+  highflange: { name: 'High Flange', file: './highflange.js', blurb: 'A round town with its lanes like spokes, under a railway on arches. One hill for the skis, the bike and the longboard, a gravel loop with nine holes of disc golf strung along it, and wherever something ends, something else begins.' },
 };
 export const OPEN = Object.keys(MAPS).filter(id => !MAPS[id].retired && !MAPS[id].alone);
 

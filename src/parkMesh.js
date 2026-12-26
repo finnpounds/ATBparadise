@@ -186,7 +186,7 @@ export function buildParks({ world, mirror }) {
         const long = s.pts.length > 2 ? s.pts : Array.from({ length: 4 }, (_, i) => s.pts[0].map((a, k) => a + (s.pts[1][k] - a) * (0.04 + i * 0.307))); for (const [u, v, h] of long) pipe([W(u, v, Y(u, v)), W(u, v, Y(u, v) + h)], 0.026, TONE.steel);
       }
     }
-    DRESS[p.kind]?.({ p, box, pipe, stick, Y, W, things, lamps, glow, flat, world, group, add });
+    DRESS[p.dress ?? p.kind]?.({ p, box, pipe, stick, Y, W, things, lamps, glow, flat, world, group, add });
     if (tag.n) { const m = meshOf(tag, M.tags); m.renderOrder = 1; add(m, p.x, p.z, R, 300); }
     bakeFlat(things); things.traverse(o => { if (o.isMesh) { o.receiveShadow = true; o.castShadow = true; if (!glow.includes(o)) o.material = lampLit(o.material.clone(), lit); } }); add(things, p.x, p.z, R, 420);
   }
@@ -280,6 +280,18 @@ const DRESS = {
     for (const u of [-34, -26, 28, 36]) { box(u, -25, 2.2, 0.6, 2.2, 0, 0xc4bca8); box(u, -25, 1.9, 0.05, 1.9, 0, 0x5a4636, o.p.y + 1.58); }        // planters
     bench(o, -30, -21, 0); bench(o, 30, -21, 0); board(o, -28.4, -20.4, 0.4, 0xe8543f); board(o, 10, 12.4, 1.2, 0x2f9c95); box(-20.2, 5.3, 0.3, 0.42, 0.4, 0.2, 0x3f6fc0); box(-19.8, 5.6, 0.12, 0.2, 0.2, 0.2, 0x23262b);
     stick(35.2, 8, 7, 1.7, Math.PI / 2, 4); stick(-35.6, 18, 5.4, 1.5, -Math.PI / 2, 14); mast(o, -40.5, -12, 0.8, 6); mast(o, 40.5, -12, -0.8, 6); mast(o, -14, 27.4, Math.PI, 7); mast(o, 18, -26.6, 0, 7);
+  },
+  // High Flange's two. The quay: benches and tubs along the back of it, its middle and its sea side left bare for the scene played there (docs/high-flange.md).
+  quay(o) {
+    const { box, stick } = o;
+    for (const u of [-40, -18, 18, 40]) { box(u, -20.6, 2.2, 0.6, 2.2, 0, 0xc4bca8); box(u, -20.6, 1.9, 0.05, 1.9, 0, 0x5a4636, o.p.y + 0.58); for (const [a, c] of [[-0.5, 0xe8705c], [0.1, 0xf2c14e], [0.6, 0x7fae5a]]) box(u + a, -20.6 + a * 0.6, 0.5, 0.5, 0.5, a, c, o.p.y + 0.85); }
+    bench(o, -29, -20.4, 0); bench(o, 29, -20.4, 0); board(o, -27.4, -19.4, 0.4, 0xe8543f); bin(o, -46, -19, 0x2f7d5a); bin(o, 46, -19, 0x2f7d5a);
+    stick(47.2, 4, 6, 1, Math.PI / 2, 4); for (const u of [-49, 49]) mast(o, u, -20, u < 0 ? 0.8 : -0.8, 6);
+  },
+  arches(o) {
+    const { box } = o;
+    bench(o, 9, -8.8, 0); board(o, 10.6, -8.2, 0.7, 0xf2b63c); bin(o, -9.6, -8.8, 0xb23a2c); cone(o, 13, 8.6); cone(o, -13.4, 8.2, true); can(box, 12.4, -8.6, 4); box(-12.2, -8.7, 0.9, 0.55, 0.6, 0.3, 0xe0a030);
+    sign(o, 20.6, 9, Math.PI, '#2f7d5a', [['MIND', 54], ['THE', 48], ['4:10', 58]]); mast(o, -20.6, 8.6, 2.2, 5);
   },
   bowl(o) {
     const { p, box, stick, pipe, W, Y } = o;

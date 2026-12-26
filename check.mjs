@@ -3,7 +3,7 @@ import { layCozy } from './src/cozyPlots.js';
 import * as world from './src/world.js';
 import { createBike, stepBike, NEUTRAL, cruisePedal, WHIP_AIR } from './src/physics.js';
 import { MAPS, OPEN, MAP_ID } from './src/maps.js';
-const SMALL = MAPS[MAP_ID].alone || ['homespoke', 'harvard', 'dropout'].includes(MAP_ID);   // an island made for a small story: fewer puddles and inns than one made for Explore, its station further out, canoes of its own
+const SMALL = MAPS[MAP_ID].alone || ['homespoke', 'harvard', 'dropout', 'highflange'].includes(MAP_ID);   // an island made for a small story: fewer puddles and inns than one made for Explore, its station further out, canoes of its own
 import { layUndergrowth } from './src/flora.js';
 import { slamBerms, lightBerms, calmBerms, skidBerms, lineBerms, leaveBerms, flow } from './tools/slam.mjs';
 import * as U from './src/unlimited.js';
@@ -403,7 +403,7 @@ for (const { name, a: fa, b: fb } of world.FERRIES) {
   expect(surfaceAt((fa[0] + fb[0]) / 2, (fa[1] + fb[1]) / 2) === 'water', `${name} does not cross water`);
   console.log(`Ferry: ${name}, ${Math.hypot(fb[0] - fa[0], fb[1] - fa[1]).toFixed(0)} m across the water`);
 }
-expect(CAPS.length > 200 * SNUG && SEGMENTS.length >= 6 && SUMMITS.length >= 4 * SNUG, 'too few caps, sprints or summits');
+expect(CAPS.length > (MAP_ID === 'highflange' ? 130 : 200) * SNUG && SEGMENTS.length >= 6 && SUMMITS.length >= 4 * SNUG, 'too few caps, sprints or summits');
 // Riding out of a reservoir: the bank is a sudden step up, and must not launch the bike.
 {
   const w0 = WATERS[0];
@@ -4984,7 +4984,7 @@ if (OPEN.includes(MAP_ID)) {
   s.chapter = 3; I.openIsles(s, 'fourwinds', true, []);
   expect(I.openIsles(s, 'fourwinds', true, ['tunnel']).join() === 'volcano,fattire' && I.openIsles(s, 'fourwinds', true, ['tunnel']).length === 0 && I.isOpen(s, 'volcano', true), 'the Shiosai Line opens its islands once, and for good');
   s.chapter = 4;
-  expect(I.openIsles(s, 'fourwinds', true, ['tunnel']).length === 2 && OPEN.filter(id => !I.isOpen(s, id, true)).join() === 'ridgegap,driftless,fellsisland,homespoke,harvard,dropout', 'chapter four opens its last two');
+  expect(I.openIsles(s, 'fourwinds', true, ['tunnel']).length === 2 && OPEN.filter(id => !I.isOpen(s, id, true)).join() === 'ridgegap,driftless,fellsisland,homespoke,harvard,dropout,highflange', 'chapter four opens its last two');
   for (const n of [1, 2, 2.5, 3, 4]) { const lines = I.shutLines({ chapter: n }, OPEN.filter(id => !I.isOpen({ chapter: n }, id, true))); expect(lines.length && lines.every(q => q.label && q.note && !/undefined/.test(q.label + q.note)), `what is shut in chapter ${n}`); }
   // One way out per side (Finn, 2026-12-21): the way home lands you where you left Four Winds from, the far station by default.
   const home = (from, back) => I.readTicket(I.ticket(from, 'fourwinds', null, back));
@@ -6576,8 +6576,9 @@ if (MAP_ID === 'fourwinds') {
   }
   expect(count('porch') === 2 * world.BUILDINGS.filter(b => b.porch).length && count('ramp') === world.GLIDERS.length && count('helipad') === (world.HELIPAD ? 1 : 0) + world.FAR.filter(h => h.kind !== 'dock').length
     && count('lift') === world.LIFTS.filter(l => world.liftKind(l) !== 'cable').reduce((n, l) => n + (l.stops?.length ?? 0), 0) && (!STATION || STATION.depot || count('station') > 4), 'a porch, ramp, pad, lift station or platform has no floor');
-  const top = f => Math.max(...floors.filter(g => Math.hypot(...[g.x - f.x, g.z - f.z]) < 14 && world.onFloor(f.x, f.z) && inFloor(g, f.x, f.z)).map(g => g.y)), tried = {};
+  const top = f => Math.max(...floors.filter(g => !g.over && Math.hypot(...[g.x - f.x, g.z - f.z]) < 14 && world.onFloor(f.x, f.z) && inFloor(g, f.x, f.z)).map(g => g.y)), tried = {};
   for (const f of floors) {
+    if (f.over) continue;                            // a railway's deck, high over everything: it has a check of its own, below
     const y = height(f.x, f.z), ground = height(f.x, f.z, false);
     if (!world.onDeck(f.x, f.z) && y > Math.max(ground, top(f)) + 0.12 || y < f.y - 0.02 && !world.BRIDGES.some(b => Math.hypot(b.a[0] - f.x, b.a[1] - f.z) < b.len)) bad.off.push(`${at(f)} ${(y - f.y).toFixed(2)}`);
     if (y - ground > 3) { const was = world.feetAt(ground); if (height(f.x, f.z) > Math.max(ground, ...floors.filter(g => g.y < ground + 3 && inFloor(g, f.x, f.z)).map(g => g.y)) + 0.05) bad.off.push(`${at(f)}: lifted from under it`); world.feetAt(was); }
@@ -6606,6 +6607,35 @@ if (MAP_ID === 'fourwinds') {
   expect(!bad.off.length, `not stood on top of: ${bad.off.slice(0, 6).join('; ')}`); expect(!bad.ride.length, `ridden badly over: ${bad.ride.slice(0, 6).join('; ')}`);
   expect(!bad.foot.length, `walked into, not onto: ${bad.foot.slice(0, 6).join('; ')}`); expect(!bad.trail.length, `in a trail's way: ${bad.trail.slice(0, 6).join('; ')}`);
   console.log(`\nFloors to stand on: ${Object.keys(tried).map(k => `${count(k)} ${k}`).join(', ')}, laid in ${ms.toFixed(0)} ms.`);
+}
+
+// High Flange's railway on its arches (viaduct.js): over every way and roof with room under it, no pier in anything; to whoever is under it, it isn't there, up on it, it is what you
+// ride on; and hopped onto at the top, its rail carries you the whole of it.
+if (world.VIADUCT) {
+  const { VIA, alongVia, alongside, GAUGE, SINK } = await import('./src/viaduct.js'), { layGrinds } = await import('./src/grindspots.js'), { bigKeep } = await import('./src/golfkeep.js'); layGrinds(bigKeep(paintHerds, paintLairs));
+  let room = Infinity, over = '', lifted = 0;
+  for (const p of PATHS) for (let i = 0; i < p.pts.length; i += 2) { const q = alongside(p.pts[i], p.pts[i + 1], p.half + 3); if (!q || q.s < 60 || q.s > VIA.len - 60) continue; const y = alongVia(q.s)[2] - SINK - 0.75 - height(p.pts[i], p.pts[i + 1]); if (y < room) { room = y; over = p.name; } }
+  for (let s = 40; s < VIA.len - 40; s += 9) { const [x, z, y] = alongVia(s), g = height(x, z, false), was = world.feetAt(g, x, z); if (Math.abs(height(x, z) - g) > 0.6) lifted++; world.feetAt(y, x, z); if (Math.abs(height(x, z) - y + SINK) > 0.03) lifted++; world.feetAt(null); if (height(x, z) > g + 0.6) lifted++; world.feetAt(was); }
+  const shut = VIA.piers.filter(p => { const [d, q] = world.nearestPath(p.x, p.z); return d - q.half < 1.2 || world.surfaceAt(p.x, p.z) === 'water'; }), roofs = world.BUILDINGS.filter(b => { const q = alongside(b.x, b.z, 3 + Math.hypot(b.w, b.d) / 2); return q && alongVia(q.s)[2] - 2 < height(b.x, b.z, false) + (b.h || 5) + 1; });
+  expect(room > 3, `only ${room.toFixed(1)} m under the railway over ${over}`); expect(!lifted, `the railway's deck is there from below, or not from above, at ${lifted} places`);
+  expect(!shut.length && !roofs.length, `the railway stands in a way (${shut.length} piers) or on a roof (${roofs.length})`);
+  const [x, z, , ux, uz] = alongVia(4), b = createBike(x - uz * GAUGE, z + ux * GAUGE, Math.atan2(ux, uz), world); b.y = alongVia(4)[2] - SINK; b.vx = ux * 6; b.vz = uz * 6;
+  let far = 0, slow = 99, fast = 0, t = 0;
+  for (; t < 240 && !(far && !b.grind); t += DT) { world.feetAt(b.y, b.x, b.z); stepBike(b, { pedal: 0, brake: 0, steer: 0, hop: t >= 0.5 && t < 0.5 + DT ? 1 : 0, hopHeld: b.vy > 0 ? 1 : 0 }, DT, world); if (b.grind) { far = b.grind.run; slow = Math.min(slow, b.grind.v); fast = Math.max(fast, b.grind.v); } }
+  world.feetAt(null);
+  expect(far > VIA.len - 30 && !b.crashed, `the railway's rail let go after ${far.toFixed(0)} of ${VIA.len.toFixed(0)} m`);
+  console.log(`\nThe railway: ${VIA.len.toFixed(0)} m on ${VIA.piers.length} piers, at least ${room.toFixed(1)} m of room under it (${over}); its rail slid end to end in ${t.toFixed(0)} s, ${(slow * 2.237).toFixed(0)} to ${(fast * 2.237).toFixed(0)} mph.`);
+}
+// Ground and views kept for cutscenes (places.stages, sightlines.js; Finn, 2026-12-26: "make sure nothing overlaps for cutscenes"): after everything is laid, nothing stands on one or in front of it.
+if (world.STAGES.length) {
+  const { stageOf } = await import('./src/sightlines.js'), V = await import('./src/venues.js'), { MOTELS } = await import('./src/motels.js'), { FIELDS } = await import('./src/paintball.js'), { CAMPSITES } = await import('./src/camp.js'), { CLUB } = await import('./src/clubs.js'), bad = [];
+  const look = (what, x, z, pad = 0) => { const s = Number.isFinite(x + z) && stageOf(x, z, pad); if (s) bad.push(`${what} at ${x.toFixed(0)}, ${z.toFixed(0)} is in ${s.n}`); };
+  for (const t of world.TREES) look('a tree', t[0], t[1], 1); for (const b of world.BUILDINGS) look('a building', b.x, b.z, Math.min(b.w, b.d) / 2); for (const r of world.ROCKS) if (r[3] > 1.2 || (r[2] > 0.6 && world.STAGES.some(s => Math.hypot(r[0] - s.x, r[1] - s.z) < s.r))) look('a rock', r[0], r[1]);   // a view goes over a low one
+  for (const l of world.LOGS) if (world.STAGES.some(s => Math.hypot(l[0] - s.x, l[1] - s.z) < s.r + 2)) look('a log', l[0], l[1]); for (const j of world.JUMPS) look('a jump', j[0], j[1], j[3] / 2); for (const c of V.COURSES) for (const h of c.holes) { look('a tee', ...h.tee, 1); look('a basket', ...h.basket, 1); }
+  for (const R of [V.RANGE, ...V.WILD_RANGES].filter(Boolean)) for (const c of R.cans) look('a target', c[0], c[2]); for (const m of MOTELS) look('an inn', m.x, m.z, 9); for (const f of FIELDS) look('a paintball field', f.x, f.z, 16); for (const c of CAMPSITES) look('a campsite', c.x, c.z, 4);
+  for (const l of world.LIFTS) for (const e of [l.from, l.to]) { const s = stageOf(e[0], e[1], 5); if (s && Math.hypot(e[0] - s.x, e[1] - s.z) < 60) look('a lift station', e[0], e[1], 5); } for (const g of world.GRINDS) if (g.laid) look(`a ${g.kind}`, ...[0, 2].map(k => g.pts[0][k])); if (CLUB.shop) look('the club', CLUB.shop.x ?? CLUB.shop.box.x, CLUB.shop.z ?? CLUB.shop.box.z, 6);
+  expect(!bad.length, `${bad.length} things stand where a cutscene plays: ${bad.slice(0, 8).join('; ')}`);
+  console.log(`Cutscenes: ${world.STAGES.length} places kept clear, with the view from each (${world.STAGES.map(s => s.n).join(', ')}).`);
 }
 function inFloor(g, x, z) { const dx = x - g.x, dz = z - g.z; return g.r ? Math.hypot(dx, dz) <= g.r : Math.abs(dx * g.c - dz * g.s) <= g.hw && Math.abs(dx * g.s + dz * g.c) <= g.hd; }
 
@@ -6706,7 +6736,7 @@ if (world.PARKS) {
   expect(kerb < 0.16, `a skatepark has a step ${(kerb * 100).toFixed(0)} cm high at its edge: ${where}`);
   expect(stuck.length <= rides * 0.1, `bikes stop in the skateparks: ${stuck.join(', ')}`);
   expect(roads.every(r => r.top < 0.2 && r.lie < 0.3), 'a paved downhill is too steep, or the ground is not where its road is drawn');
-  expect(runs.length >= 4 && runs.every(r => r.steep < 0.52 && !r.trees && !r.road && r.up < 0.1), 'a ski run is too steep, climbs, or has trees or a road in it');
+  expect(runs.length >= (world.VIADUCT ? 3 : 4) && runs.every(r => r.steep < 0.52 && !r.trees && r.road <= (world.VIADUCT ? 3 : 0) && r.up < 0.1), 'a ski run is too steep, climbs, or has trees or a road in it');
 }
 // Skateboards on an island's own ground (boardground.js, skating.js): down its first paved hill by the middle of the road with the wheels on it all the
 // way, and an ollie on to each rail and ledge of its parks, which are the game's own rails.
