@@ -155,7 +155,7 @@ export function openShape(data) {
 // The same numbers for the figure you walk about as (activities.js) and for one of peopleMesh.js: where it stands, then in its own space the chest, the
 // hips' and the head's turn, and for each limb, the right first, the knee, the foot, the elbow and the hand, and how shut that is.
 const LIMBS = [22, 43], QUATS = [3, 10, 14, 18, ...LIMBS.flatMap(i => [i + 6, i + 16])];     // where each limb starts, and where the turns are
-export const BODY = 64;
+export const BODY = 64, RIDE = 20;            // and how many numbers a horse is (livestock.js `pack`)
 function straight(m, q) {                                    // a hand's turn; the left one's axes are the right's mirrored
   M2.copy(m); if (M2.determinant() < 0) { const e = M2.elements; e[0] *= -1; e[1] *= -1; e[2] *= -1; }
   return q.setFromRotationMatrix(M2);
@@ -277,7 +277,7 @@ function lineOf(o, K, g) {
 const nums = (a, n) => Array.isArray(a) && (n == null || a.length === n) && a.length < 80 && a.every(Number.isFinite);
 // Whether a message is what it says it is.
 export function sane(p) {
-  return !!p && typeof p === 'object' && Number.isFinite(p.m) && (p.b === undefined || nums(p.b, BODY)) && (p.e === undefined || nums(p.e, 6))
+  return !!p && typeof p === 'object' && Number.isFinite(p.m) && (p.b === undefined || nums(p.b, BODY)) && (p.o === undefined || nums(p.o, RIDE)) && (p.e === undefined || nums(p.e, 6))
     && (p.h === undefined || Array.isArray(p.h) && p.h.length === 2 && p.h.every(h => h === 0 || nums(h, 8))) && (!p.k || nums(p.k, 7)) && (p.s === undefined || nums(p.s, 3))
     && (p.t === undefined || Array.isArray(p.t) && p.t.length <= MOST && p.t.every(r => Array.isArray(r) && (r.length === 9 || r.length === 12) && typeof r[1] === 'string' && r.every((v, i) => i === 1 || Number.isFinite(v))))
     && (p.l === undefined || Array.isArray(p.l) && p.l.length <= 8 && p.l.every(r => nums(r) && r.length >= 8 && r.length % 3 === 2));
@@ -315,7 +315,9 @@ export function createTrack() {
       const rows = (k, i, qs) => now1[k]?.map(r => { const same = o => o[0] === r[0] && o[1] === r[1] && o.length === r.length, x = a[k]?.find(same), y = b[k]?.find(same); return x && y && near(x, y, i, 12) ? blend(x, y, u, qs) : r; });
       const e = part('e', 4);
       if (e && e !== now1.e) { const d = (b.e[3] - a.e[3]) / 1000; e[3] = a.e[3] + Math.atan2(Math.sin(d), Math.cos(d)) * 1000 * u; }
-      return { ...now1, b: part('b', 4, QUATS), e, k: part('k', 6, [3]), s: part('s', 4), t: rows('t', 2, [5]), l: rows('l', 2),
+      // The horse: where it is and how it leans part way, turns the short way round; which one, its gait and the like as the nearer one has them.
+      let o = now1.o; if (a.o && b.o && a.o[0] === b.o[0] && a.o[1] === b.o[1] && near(a.o, b.o, 2, 6)) { o = [...o]; for (const i of [2, 3, 4, 6, 7, 14, 15, 16, 17]) o[i] = a.o[i] + (b.o[i] - a.o[i]) * u; for (const i of [5, 8]) { const d = (b.o[i] - a.o[i]) / 1000; o[i] = a.o[i] + Math.atan2(Math.sin(d), Math.cos(d)) * 1000 * u; } }
+      return { ...now1, ...(o && { o }), b: part('b', 4, QUATS), e, k: part('k', 6, [3]), s: part('s', 4), t: rows('t', 2, [5]), l: rows('l', 2),
         h: now1.h && [0, 1].map(i => a.h?.[i] && b.h?.[i] ? blend(a.h[i], b.h[i], u, [3]) : now1.h[i]) };
     },
   };
