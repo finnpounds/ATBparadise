@@ -5,7 +5,7 @@
 //   Q.spot(T, s, u, up)                a place by the rails: s along, u to the right of the middle, up over them. Q.lay, Q.body, Q.look put a thing, a person, your eyes there
 import { handy } from '../owners/scene.js';
 import { kit as dressed } from '../owners/bike.js';
-import { boxes, lineBoxes } from '../trains.js';
+import { boxes, lineBoxes, trainMesh } from '../trains.js';
 import { RAIL } from '../railway.js';
 import { buildHorse, poseHorse, placeHorse, createRiderOn } from '../horseMesh.js';
 import { createHorseSound } from '../horsesound.js';
@@ -64,7 +64,7 @@ export function rails(D, base = {}) {
     horse({ T: t0, s = 10, lane = -1, breed = 'bay', k = 1, who = null, along = null, v = 0, plate = true, seed = 0 } = {}) {
       const a = buildHorse(breed, seed, k), R = who ? createRiderOn({ scene: S.scene, who: () => who }) : null, R2 = along ? createRiderOn({ scene: S.scene, who: () => along, behind: 0.46 }) : null, r = newRun({ s, v, lane }); S.add(a.root); if (R) R.up(a); if (R2) R2.up(a);
       const H = { a, R, r, T: t0, items: [], stride: 0, push: 0, pushT: 0, nod: 0, look: 0, clack: 0, spark: 1, brake: 0, free: null, bags: 0, wave: 0, on: true, still: false, cam0: null, sleep: 1, R2, up: 0, plate: null };
-      if (plate) { const p = H.plate = T_.plate(); p.position.set(0, 1.12, 0.9); p.rotation.x = -0.22; a.body.add(p); }
+      if (plate) { const p = H.plate = T_.plate(plate === true ? '8:15' : plate); p.position.set(0, 1.12, 0.9); p.rotation.x = -0.22; a.body.add(p); }
       // Where he is and how, from the run; or somewhere of a scene's own (H.free: { x, y, z, heading, pitch, gait, v }).
       H.pose = dt => {
         if (!H.on) return;
@@ -108,6 +108,9 @@ export function rails(D, base = {}) {
     snow(l, { from = 0, to = Infinity } = {}) { const out = [], c = 0xf4f8fc; for (let k = 1; k < l.pts.length; k++) { const p = l.pts[k - 1], q = l.pts[k]; if (q.s <= from || p.s >= to) continue; const step = q.s - p.s, x = (p.x + q.x) / 2, z = (p.z + q.z) / 2, y = (p.y + q.y) / 2, tilt = Math.atan2(q.y - p.y, step), len = Math.hypot(step, q.y - p.y) + 0.1; for (const [v, w, up, h] of [[0, 1.26, -0.05, 0.14], [-1.28, 0.98, -0.02, 0.16], [1.28, 0.98, -0.02, 0.16], [-1.86, 0.2, 0.36, 0.1], [1.86, 0.2, 0.36, 0.1]]) out.push([w, h, len, c, x + l.uz * v, y + up, z - l.ux * v, l.heading, tilt]); } const m = S.add(new THREE.Mesh(boxes(out), new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }))); m.receiveShadow = true; m.matrixAutoUpdate = false; m.updateMatrix(); return m; },
     // Snow thrown up: puff(p, n, how fast).
     puffs(most = 160) { const m = S.add(new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.07, 0), new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x8899aa, emissiveIntensity: 0.25 }), most)), L = [], o = new THREE.Object3D(); m.frustumCulled = false; m.count = 0; S.par((function* () { for (;;) { const dt = yield; for (let i = L.length - 1; i >= 0; i--) { const q = L[i]; if ((q.t -= dt) <= 0) { L[i] = L.at(-1); L.pop(); continue; } q.v.y -= 7 * dt; q.v.multiplyScalar(1 - 1.2 * dt); q.p.addScaledVector(q.v, dt); } L.forEach((q, i) => { o.position.copy(q.p); o.scale.setScalar(q.k * Math.min(1, q.t * 3)); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.count = L.length; m.instanceMatrix.needsUpdate = true; } })()); return (p, n = 12, v = 2.4, wide = 0.6) => { for (let i = 0; i < n && L.length < most; i++) L.push({ p: V(p.x + (rand() - 0.5) * wide, p.y + 0.1 * rand(), p.z + (rand() - 0.5) * wide), v: V((rand() - 0.5) * v, v * (0.4 + 0.9 * rand()), (rand() - 0.5) * v), t: 0.35 + 0.5 * rand(), k: 0.6 + 1.6 * rand() }); }; },
+    // The island's own train, as the company has it. Long boxes in one mesh, as the railway's are: ways([[w, h, long, color, x, y, z, heading, pitch]]).
+    train(rack = false) { return S.add(trainMesh(rack)); },
+    ways(list) { const m = S.add(new THREE.Mesh(boxes(list), new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }))); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; m.updateMatrix(); S.later(() => { m.geometry.dispose(); m.material.dispose(); }); return m; },
     // Something in his way, or held out to him: shown, and in the list. what: { s, lane, tall, long, o: the thing, u, up, turn, ... } (line.js says what each is).
     item(H, i) { if (i.o && !i.laid) Q.lay(i.o, H.T, i.s, i.u ?? (i.lane ?? 0) * RAILS, i.up ?? 0, i.turn ?? 0); H.items.push(i); H.items.sort((p, q) => p.s - q.s); return i; },
     // A sack on a crane over one rail, taken as he goes by.
@@ -125,7 +128,7 @@ export function rails(D, base = {}) {
         // One small thing at a time to try, and gone once it is done.
         while (learn.length && (ev.some(e => learn[0].on.includes(e.kind)) || (learn[0].till ?? Infinity) < r.s)) { learn.shift(); told = ''; S.hint(); }
         if (learn.length && r.s > (learn[0].from ?? 0)) { const w = `${learn[0].words}${input.using}`; if (told !== w) { told = w; S.hint(learn[0].do === 'swap' ? S.btn('stick', learn[0].words) : S.btn('go', learn[0].words)); } }
-        if (name) { const w = `<span class="go">${name}<i>${US.far(Math.max(0, on - r.s))}</i></span>`; if (Q.top !== w) { Q.top = w; S.top(w); } }
+        if (name) { const w = `<span class="go">${typeof name === 'function' ? name(r.s) : name}<i>${US.far(Math.max(0, on - r.s))}</i></span>`; if (Q.top !== w) { Q.top = w; S.top(w); } }
         during?.(dt, r.s, ev); if (end?.(r.s)) break; if (left < 0.12 || !stop && left <= 0) break; dead = r.v < 0.3 ? dead + dt : 0; if (dead > 3) break;
       }
       if (stop) { r.v = 0; } H.brake = 0; S.hint(); S.top(); Q.top = ''; D.buttons(null); noise.slide(null); if (stop) noise.snort();

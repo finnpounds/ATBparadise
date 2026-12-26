@@ -22,7 +22,7 @@
     be climbed, something new stands in it: run the tool again.
   - They are laid last (`layHorsePlaces`, main.js and check.mjs), no dice; only trees, bushes and plants in their way go. Their tops are floors (`floors.js`); a solid may now have a `top` (`world.addSolid`), over which nothing is stopped, so you can stand on what blocks you below.
   - `state.horse` (rider's save): `rides`, `far`, `flips`, `wall`, `shoes` and `hoists` by the place's id. The id holds the island, the kind and x: moving a place loses its horseshoe.
-- **How it is drawn and heard.** `horseMesh.js`: one skinned mesh a horse, one draw call, its legs put where the gait's footfalls say. The herds use the same, so nothing changes as you get on. A place is about three draw calls. `horsesound.js` makes hoofbeats foot by foot from noise and tones, by
+- **How it is drawn and heard.** `horseMesh.js`: one skinned mesh a horse, one draw call, its legs put where the gait's footfalls say. `createRiderOn` is somebody sitting behind you (The 8:15, train.md). The herds use the same, so nothing changes as you get on. A place is about three draw calls. `horsesound.js` makes hoofbeats foot by foot from noise and tones, by
   ground, with snorts, landings and the bell: only measured, never listened to.
 - **While you ride, `bike` is where you are** to the rest of the game, as on skis (`horseback.js` `write`), and the real one's place comes back when you get down.
 - **Not built:** friends in a shared game see you on your bike, not the horse. No jumping course against the clock, no feeding or brushing, no horses in the other stories.

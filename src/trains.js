@@ -120,7 +120,7 @@ function hubBoxes() {
 // A train: two cars along +z (a rack railway's one car), the floor at y 0, from z -L/2 to L/2.
 // `open` is the one you ride: its windows are down, with a floor and benches inside, so you are seen in it (SEAT is yours).
 const FLOOR = 1.05, SEAT = { x: -0.88, train: -4.7, rack: 0.6 };
-function trainMesh(rack, open = false) {
+export function trainMesh(rack, open = false) {
   const out = [], car = (z0, len) => {
     if (open) {
       const body = rack ? GREEN : RED;
