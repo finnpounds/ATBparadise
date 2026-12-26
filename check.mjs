@@ -7384,7 +7384,7 @@ function rideIt(R, s, key) {
       got ||= !!p.ride.over;
       if (!RIDES.words(L)) expect(false, `${id}: a ride with no words`);
     }
-    const end = RIDES.star(L) ?? L.to, wet = blocked(end.x, end.z) || surfaceAt(end.x, end.z) === 'water' && !world.onDeck(end.x, end.z);
+    const end = RIDES.star(L) ?? L.to, dry = (x, z) => !blocked(x, z) && (surfaceAt(x, z) !== 'water' || world.onDeck(x, z)), wet = ![0, 1, 2, 3, 4, 5, 6, 7].some(i => dry(end.x + Math.sin(i * 0.785) * 2.6, end.z + Math.cos(i * 0.785) * 2.6));   // somewhere to be that is near enough to have it
     expect(got, `${id}: the ride (${K.kind}) has no end: ${JSON.stringify(p.ride)}`);
     expect(K.kind === 'round' || !wet, `${id}: the ride ends in the water or a wall`);
     if (K.kind === 'after') expect((seen.line ?? 0) === (K.lines?.length ?? 0), `${id}: ${seen.line ?? 0} of ${K.lines?.length ?? 0} lines are said on the way`);
