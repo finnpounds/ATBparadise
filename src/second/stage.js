@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { choose } from '../cloud.js';
 import { eyes } from '../ownarm.js';
-import { AGAIN } from '../maps.js';
+import { AGAIN, VISIT } from '../maps.js';
 import { fitTo } from '../subtitles.js';
 import { seen } from './save.js';
 import { title } from './story.js';
@@ -177,7 +177,7 @@ export function createStage({ renderer, scene, camera, sound, input, onMenu, gue
         paused = false; return;
       }
       for (let at = 0; ;) {
-        const old = seen(), rows = [['Carry on'], ['Skip this part'], ...(old.length ? [['Watch a scene again', 'Any you have seen. You come back to the start of this part']] : []), ['Main menu', 'The story remembers where you are']];
+        const old = seen(), rows = [['Carry on'], ['Skip this part'], ...(old.length ? [['Watch a scene again', 'Any you have seen. You come back to the start of this part']] : []), VISIT ? ['Home on the 4:10', 'It goes on from here next time'] : ['Main menu', 'The story remembers where you are']];
         const pick = await choose(title(), '', rows, '', { back: 0, start: at });
         if (pick === rows.length - 1) return onMenu();
         if (pick === 2) { at = 2; await pickScene('story'); continue; }

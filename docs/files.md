@@ -218,6 +218,8 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/moments.js`, `src/momentThings.js` | Moments, the scenes you play when something is mended in the repairs' story (docs/moments.md): moments.js which island has which, starting and ending one, helpers for writing them; momentThings.js small things to hold in them. |
 | `src/momentBits.js`, `src/second/solid.js` | The few things of theirs that an island also has out in Explore (puffs of smoke, the mallard), and what they are put together with: apart, so a mesh file that is always loaded does not bring the other stories along. |
 | `src/tableMoment.js` | Supper at the table in the yard on Little Ringham, once all six chairs of the Seven Keys are home (docs/keys.md): the only scene that is no repair's. |
+| `src/suitcase.js` | The suitcase that falls off the 4:10 (docs/four-ten.md): the nine things in it, which told story each belongs to, the next chapter, what comes home. No drawing. |
+| `src/caseMoment.js`, `src/caseThings.js` | The evening it falls, the chase and the opening, as a scene you play; the case, its tags and the nine things as they look. |
 | `src/ringhamMoments.js` | Little Ringham's eight moments. Only fetched on that island. |
 | `src/wrenchbergMoments.js` | Wrenchberg's fifteen moments. Only fetched on that island. |
 | `src/momentStage.js` | What scenes from Wrenchberg on share: `set`, which finds clear ground for a scene, the way from your eyes to a shot, a thing kept in a hand. |

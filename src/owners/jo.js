@@ -8,6 +8,7 @@ import { createArm, sandwich, solid, sign, B, C } from '../second/props.js';
 import { handy } from './scene.js';
 import { note, noted } from '../second/save.js';
 import * as T from './things.js';
+import { SONG, BEAT } from '../suitcase.js';
 
 const wear = (k, l) => ({ kit: kit(k), look: { skin: 1, hair: 'long', hairColor: 'brown', beard: 'none', height: 168, ...l } });
 export const JO = wear({ top: 'ringer-red', bottoms: 'jorts-short', socks: 'tube-red', shoes: 'chucks-red' });
@@ -193,7 +194,7 @@ export function steps(D) {
     const n = 90, pos = new Float32Array(n * 3), col = new Float32Array(n * 3), fly = Array.from({ length: n }, (_, i) => { const a = i * 2.4, r = 3 + (i * 7.3) % 17, q = off(p, 4 + r * Math.cos(a) * 0.9, r * Math.sin(a)); return { x: q.x, y: q.y + 0.3 + (i * 0.37) % 1.7, z: q.z, a: i * 1.7, w: 2.2 + (i * 0.61) % 2.6 }; }), geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
     const flies = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.13, map: T.dot(), vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); flies.frustumCulled = false; S.add(flies);
     // The song: Claude's own, eight slow bars, far off and never quite clear.
-    const SONG = [[0, 392], [1, 440], [2, 523], [3.5, 494], [4, 440], [6, 392], [7, 330], [8, 349], [9, 392], [10, 440], [11.5, 392], [12, 330], [14, 294], [15, 330], [16, 392], [17, 440], [18, 523], [19.5, 587], [20, 659], [22, 587], [23, 523], [24, 494], [25, 440], [26, 392], [27.5, 440], [28, 392], [30, 262]], BEAT = 0.62;
+    // (SONG and BEAT are in suitcase.js: it comes home with you)
     let song = -1, note = 0, hiss = 0; const got = () => Math.max(0, 1 - Math.abs(dial - 0.71) / 0.08);
     S.par((function* () { for (;;) { const dt = yield; t += dt; E.aim(dt, warm ? 0.6 : 0); E.see();
       for (let i = 0; i < n; i++) { const f = fly[i], u = Math.max(0, Math.sin(t * 6.28 / f.w + f.a)) ** 8 * on; pos.set([f.x + 0.5 * Math.sin(t * 0.31 + f.a), f.y + 0.25 * Math.sin(t * 0.43 + f.a * 2), f.z + 0.5 * Math.cos(t * 0.27 + f.a)], i * 3); col.set([0.95 * u, 1 * u, 0.32 * u], i * 3); } geo.attributes.position.needsUpdate = geo.attributes.color.needsUpdate = true;

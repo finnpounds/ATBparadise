@@ -3,18 +3,19 @@
 // under the same ending (maps.js storyTag), so no save of Explore's is touched. The first has the keys it had when there was only one.
 // A scene watched again (Finn, the same day: "a cutscene replay feature in settings for ones you've seen") is played in a fourth, `again`: a copy
 // of the save it is from, as things stood then, thrown away as the scene ends (goBack). So nothing done in one can reach the story.
-import { TEST, SLOTS, AGAIN, STORY_SLOT, storyKey, storyTag, playSecond, useStory, playAgain, MAPS } from '../maps.js';
+import { TEST, SLOTS, AGAIN, STORY_SLOT, STORY_NOW, VISIT, keepVisit, storyKey, storyTag, playSecond, useStory, playAgain, MAPS } from '../maps.js';
 import { keyFor, riderKey, clearSave } from '../saves.js';
-import { partOf, after } from './story.js';
+import { story, partOf, after } from './story.js';
 import { furthest, scenes, at, notesAt } from './seen.js';
 
-const NOW = AGAIN ? 'again' : STORY_SLOT, key = storyKey;   // which of the two stories: maps.js STORY_ID
+const NOW = STORY_NOW, key = storyKey;   // which of the two stories: maps.js STORY_ID
 export const load = (n = NOW) => { try { return JSON.parse(localStorage.getItem(key(n))) ?? {}; } catch { return {}; } };
 const store = (s, n = NOW) => { try { localStorage.setItem(key(n), JSON.stringify(s)); } catch { /* a full or private browser: it just starts over */ } };
 const far = s => at(furthest(s)) ?? s.far;                 // past the end of it all there is no step: `last` says so
 
 export function keep(part, step) {
   if (AGAIN && (part !== AGAIN.part || (step !== undefined && step !== AGAIN.step))) return void goBack();   // the scene is over
+  if (VISIT && !AGAIN && partOf(part)?.name !== partOf(VISIT.part).name) return void goHome(true);           // the chapter you came for is
   const s = load(), now = { ...s, part, step };
   store({ ...now, far: far({ ...now, far: far(s) }) });
 }
@@ -23,7 +24,7 @@ export const note = (what, value = true) => { const s = load(); store({ ...s, no
 export const noted = what => load().notes?.[what];
 export const forget = (n = NOW) => localStorage.removeItem(key(n));
 // The end of what there is so far. `last` is the part it ended with, so that whoever comes back once there is more goes on from there.
-export const finish = () => { if (AGAIN) return void goBack(); const s = load(); store({ ...s, part: 'end', step: undefined, last: s.part }); };
+export const finish = () => { if (AGAIN) return void goBack(); if (VISIT) return void goHome(true); const s = load(); store({ ...s, part: 'end', step: undefined, last: s.part }); };
 export const more = (n = NOW) => { const s = load(n); return s.part === 'over' ? after(s.last ?? 'hill') : null; };   // the first version out ended with chapter two and didn't say so
 // What the menu calls where you are; null before it is begun and once it is over.
 export const reached = (n = NOW) => { const s = load(n), m = more(n); if (m) return m.name; return partOf(s.part) && !(s.part === 'morning' && !s.step) ? partOf(s.part).name : null; };
@@ -76,11 +77,26 @@ export function goBack() {
   location.reload();
   return new Promise(() => {});
 }
+// Home from a visit (maps.js VISIT) to your own game, where you left it. done: the chapter was played to its end; if not, it goes on from the same step next time.
+// The game finds what to say about it in `altbike.home` (suitcase.js).
+export function goHome(done) {
+  if (going) return new Promise(() => {});
+  going = true;
+  document.body.append(Object.assign(document.createElement('div'), { style: 'position:fixed;inset:0;z-index:99;background:#000' }));
+  const name = partOf(VISIT.part).name;
+  if (done) { const s = load(); store({ ...s, part: undefined, step: undefined }); }
+  sessionStorage.setItem('altbike.home' + (TEST && '?test'), JSON.stringify({ story: VISIT.story, thing: VISIT.thing, done: done ? story().filter(p => p.name === name).map(p => p.id) : null, over: done && !after(story().findLast(p => p.name === name).id) }));
+  keepVisit(null); playSecond(false);
+  setTimeout(() => { if (TEST) location.search = VISIT.from; else location.reload(); }, 60);   // after whoever called has done with the page
+  return new Promise(() => {});
+}
+export const goingHome = () => going;
 function clearAgain() { forget('again'); clearSave(localStorage, storyTag('again')); }
 if (!AGAIN) clearAgain();                            // the game saves once more as the page goes, so the next page sweeps up as well
 
 // Out of the story, to the main menu; or out of a scene being watched again.
 export function leave() {
   if (AGAIN) return goBack();
+  if (VISIT) return goHome(false);
   playSecond(false); sessionStorage.removeItem('altbike.menu'); if (TEST) forget(); location.reload();
 }

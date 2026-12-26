@@ -8762,6 +8762,29 @@ if (!process.env.MAP) { // The saves of Second Best Day Ever, and its scenes wat
   if (bad.length) fail.push(`The second story's saves: ${bad.slice(0, 6).join('; ')}`);
   console.log(`\nThe second story: ${Object.values(STEPS).flat().filter(q => q[1]).length} scenes to watch again, of ${Object.values(STEPS).flat().length} steps`);
 }
+if (!process.env.MAP) { // The suitcase (docs/four-ten.md): every thing with a story takes you through its chapters in order and says when it is back; one without stays shut; and what there is to hold up has a model.
+  const C = await import('./src/suitcase.js'), { told } = await import('./src/second/story.js'), { RIDER } = await import('./src/saves.js'), { readFileSync } = await import('fs'), bad = []; let chapters = 0;
+  const s = {}, models = readFileSync('src/caseThings.js', 'utf8').split('MAKE = {')[1] ?? '';
+  if (!RIDER.includes('suitcase')) bad.push('it stays behind when you change islands');
+  if (C.has(s)) bad.push('you have it before it falls'); C.pickUp(s); if (!C.has(s)) bad.push('it is not picked up');
+  if (new Set(C.THINGS.map(t => t.id)).size !== C.THINGS.length) bad.push('two things of one id');
+  for (const t of C.THINGS) {
+    if (!new RegExp(`^  ${t.id}:`, 'm').test(models)) bad.push(`nothing to see for ${t.id}`);
+    const parts = t.story ? told(t.story) : null, row = () => C.inside(s, told).find(r => r.id === t.id);
+    if (!parts) { if (row().part) bad.push(`${t.id} goes nowhere`); continue; }
+    const names = [...new Set(parts.filter(p => !p.soon).map(p => p.name))], left = C.cameHome(s, { story: t.story, thing: t.id, done: null });
+    if (!left || row().part !== parts[0].id) bad.push(`${t.id}: early off the train should leave it as it was`);
+    for (const [i, name] of names.entries()) {   // as goHome in second/save.js reports it
+      const p = parts.find(q => q.id === row().part); if (p?.name !== name) { bad.push(`${t.id}: ${p?.name ?? 'nothing'} where ${name} is next`); break; }
+      if (!C.cameHome(s, { story: t.story, thing: t.id, done: parts.filter(q => q.name === name).map(q => q.id), over: i === names.length - 1 })?.text) bad.push(`${t.id}: nothing said after ${name}`);
+      chapters++;
+    }
+    if (!row().yours || row().part) bad.push(`${t.id} is not yours once its story is over`);
+  }
+  if (!s.suitcase.song) bad.push('the song did not come home'); if (C.SONG.some(([b], i) => i && b <= C.SONG[i - 1][0])) bad.push('the song is out of order');
+  if (bad.length) fail.push(`The suitcase: ${bad.slice(0, 6).join('; ')}`);
+  console.log(`\nThe suitcase: ${C.THINGS.length} things, ${chapters} chapters to be had from it`);
+}
 { // Seven Owners (docs/owners.md): its tables hold what its chapters have; its bikes are built of what they say; and on each island a chapter is on, its ways can be ridden.
   const { OWNERS, OWNERS_STEPS, OWNERS_WRITES } = await import('./src/owners/story.js'), { OWNERS_PLACES } = await import('./src/owners/places.js'), { NEW, BIKES } = await import('./src/owners/bike.js');
   const { OWNERS_MAPS } = await import('./src/maps.js'), { readFileSync } = await import('fs'), W = await import('./src/world.js'), bad = []; let ways = 0, far = 0;
