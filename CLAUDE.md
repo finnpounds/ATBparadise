@@ -49,6 +49,7 @@ This file is loaded into every session, so it holds only what every change needs
 | [islands](docs/islands.md) | What a new map needs; how Homespoke was made and what is on it. |
 | [other-islands](docs/other-islands.md) | The same for every other map but Four Winds. |
 | [square-taper](docs/square-taper.md) | The island with the real Harvard Square on it: where its shapes come from, how the city is drawn and ridden, places for the student's story. |
+| [dropout](docs/dropout.md) | The skate island: its skateparks, ditch, paved downhills and ski runs, and how exact shapes are laid on the land. |
 | [homespoke-desert](docs/homespoke-desert.md) | The Slabs on Homespoke: its lines of linked banks, dry lake, mesa, rain hollows, piles and ridges. |
 | [four-winds](docs/four-winds.md) | The flagship map: its country, railway, station yards, towns, sights, what fills it, dares. |
 | [trails](docs/trails.md) | Benching, width and corners, bike parks, pump tracks, flow zones, sprints, trail work, bridges, platforms, trees near buildings. |

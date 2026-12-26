@@ -8,7 +8,7 @@
 import { writeFileSync } from 'fs';
 import { bikePark, dice } from './bikepark.mjs';
 import { PARKS, DITCH, SPILLWAY } from './dropout_parks.mjs';
-import { makeHill, COURSE } from '../src/boardhill.js';
+import { makeHill } from '../src/boardhill.js';
 import { createParks } from '../src/parks.js';
 import { OWN_SIZES } from '../src/ownSizes.js';
 const NAME = 'Dropout';
@@ -22,7 +22,7 @@ const smax = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; retu
 // The main road is the longboard's own hill, Kingpin Pass (src/boardhill.js), turned and set down whole: its bends and grades are what its slides are tuned on,
 // so it is never bent to suit the island; the island is laid round it. From Kingpin's top to the west end of Main Street.
 const TOP = [505, -625], TURN = -0.4807;
-const PASS_ALL = makeHill(process.env.STEEP ? COURSE.map(([l, t, g, m]) => [l, t, g * process.env.STEEP, m]) : undefined).P.map(p => [TOP[0] + p.x * Math.cos(TURN) + p.z * Math.sin(TURN), TOP[1] - p.x * Math.sin(TURN) + p.z * Math.cos(TURN), p.y, p.bank]), PASS = PASS_ALL.filter((_, i, l) => i % 2 === 0 || i === l.length - 1).map(p => p.slice(0, 3));
+const PASS_ALL = makeHill().P.map(p => [TOP[0] + p.x * Math.cos(TURN) + p.z * Math.sin(TURN), TOP[1] - p.x * Math.sin(TURN) + p.z * Math.cos(TURN), p.y, p.bank]), PASS = PASS_ALL.filter((_, i, l) => i % 2 === 0 || i === l.length - 1).map(p => p.slice(0, 3));
 const KING = Math.round(PASS[0][2]);                            // how high Kingpin stands: the pass's own top
 // How high the pass is by a spot (nearer counts for far more), and how far off it is.
 const byPass = (x, z) => { let s = 0, w = 0, m = 1e9; for (let i = 0; i < PASS.length; i += 3) { const p = PASS[i], q = (p[0] - x) ** 2 + (p[1] - z) ** 2, a = 1 / (q * q + 40); s += a * p[2]; w += a; if (q < m) m = q; } return [s / w, Math.sqrt(m)]; };
