@@ -76,6 +76,10 @@ export const SPOTS = {
     { name: 'Flatground Hanging Bridge', style: 'cable', a: [8, -228], b: [29.1, -196.4], to: [[-23.3, -231.4, 8], [25.7, -192.9, 1.5]] },
     { name: 'Halfway Rope Bridge', style: 'rope', a: [-58, -570], b: [-34, -546], to: [[-84.8, -617.8, 8], [-11.6, -530.9, 8]], broken: true },
   ],
+  highflange: [
+    { name: 'Tarn Bow Bridge', style: 'bow', a: [-212.9, -349.4], b: [-187.1, -338.6], to: [[-215.3, -358.5, 3.8], [-181.7, -330.3, 4]] }, 
+    { name: 'Paddock Trestle', style: 'trestle', a: [-492.9, 74.6], b: [-467.1, 85.4], to: [[-493.3, 60.9, 5.5], [-460.1, 88.2, 3]], broken: true }, 
+  ],
 };
 export function layCrossings(broke) {
   falls();                       // found (and kept) before a deck hangs over one
