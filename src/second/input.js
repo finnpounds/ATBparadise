@@ -5,7 +5,7 @@ import { cruisePedal } from '../physics.js';
 
 export function createInput({ settings = {}, touch = null } = {}) {
   const keys = {}, was = {}, now = {}, tapped = {};
-  let pad = null, using = navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches ? 'touch' : 'keys', finger = 0, fingerHit = false, cruise = false, crossAt = -1e9, keyLean = 0;
+  let pad = null, using = navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches ? 'touch' : 'keys', finger = 0, fingerHit = false, cruise = false, crossAt = -1e9, keyLean = 0, legDownAt = 0, legUpWas = false, legHop = false;
   const on = (t, f, o) => { addEventListener(t, f, o); return () => removeEventListener(t, f, o); };
   const off = [
     on('keydown', e => { if (!e.repeat) { keys[e.code] = 1; tapped[e.code] = 1; if (e.isTrusted) using = 'keys'; } if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) e.preventDefault(); }),
@@ -24,7 +24,7 @@ export function createInput({ settings = {}, touch = null } = {}) {
   const curve = v => Math.abs(v) < dead ? 0 : Math.sign(v) * ((Math.abs(v) - dead) / (1 - dead)) ** bend;
   const I = {
     press: 0, held: 0, stick: { x: 0, y: 0 }, look: { x: 0, y: 0 }, pause: 0, any: 0,
-    get using() { return using; },
+    get using() { return using; }, get pad() { return pad; },
     poll(playing = false) {                 // playing: the on-screen buttons are up, so a finger on the screen is not a press
       pad = [...(navigator.getGamepads?.() ?? [])].find(p => p?.connected && p.buttons.length > 9) ?? null;
       for (let i = 0; i < 18; i++) { was[i] = now[i]; now[i] = B(i) > 0.5; }
@@ -52,15 +52,25 @@ export function createInput({ settings = {}, touch = null } = {}) {
       if (cross) { if (cruise) { cruise = false; crossAt = -1e9; } else if (settings.easyPedal !== false && t - crossAt < 300) cruise = true; else crossAt = t; }
       if (cruise && (bike.fakie || front > 0.04 || rear > 0.04 || now[3])) cruise = false;
       const side = k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft');
-      keyLean += Math.max(-dt * 4, Math.min(dt * 4, side - keyLean));      // a held key eases the bars over in a quarter of a second
-      if (!side && Math.abs(keyLean) < 0.05) keyLean = 0;
+      const quick = Math.abs(side) > Math.abs(keyLean) && Math.sign(side) !== -Math.sign(keyLean) ? 4 : 8;   // a held key eases the bars over in a quarter of a second, and let go it is twice as quick back (main.js keySteer)
+      keyLean += Math.max(-quick * dt, Math.min(quick * dt, side - keyLean));
+      if (hit(11) || key('KeyG')) bike.auto = true;                          // the gears back to automatic
+      // Legs on the right stick, for who has it set so: down is the legs pushed, up from down within 0.22 s a hop.
+      let legStand = 0, legPress = 0;
+      if (settings.legStick && pad && (!bike.grounded || Math.hypot(bike.vx, bike.vz) > 1.5)) {
+        const ly = pad.axes[3] || 0, up = ly < -0.45;
+        if (ly > 0.45) { legStand = 1; legDownAt = t; }
+        if (up && !legUpWas && t - legDownAt < 220) { legPress = 1; legHop = true; }
+        if (!up) legHop = false;
+        legUpWas = up; I.look.y = 0;
+      } else { legUpWas = legHop = false; legDownAt = 0; }
       const brakes = touch?.brakes?.() ?? { front: 0, rear: 0 }, hopKey = key('Space');
       if (!cruise) bike.cruise = undefined;
       return {
         pedal: Math.max(k('KeyW', 'ArrowUp'), B(0), Math.min(1, Math.max(0, (-ay - 0.15) / 0.8)), touch?.pedal() ?? 0, cruise ? cruisePedal(bike, dt) : 0),
         brake: k('KeyS', 'ArrowDown'), front: Math.max(k('KeyC'), front, brakes.front), rear: Math.max(k('KeyX'), rear, brakes.rear),
         steer: keyLean || touch?.steer() || curve(ax), lean: k('KeyZ') || curve(ay), back: Math.max(0, (ay - 0.4) / 0.6),
-        stand: k('ShiftLeft', 'ShiftRight') || +now[2], hop: hopKey || hit(1), hopHeld: k('Space') || +now[1], walk: k('KeyF') || +now[3],
+        stand: k('ShiftLeft', 'ShiftRight') || +now[2] || legStand, hop: hopKey || hit(1) || legPress, hopHeld: k('Space') || +now[1] || +legHop, walk: k('KeyF') || +now[3],
         shift: key('KeyE') - key('KeyQ') || hit(5) - hit(4), shiftFront: key('Digit2') - key('Digit1') || hit(12) - hit(13), over: k('KeyW', 'ArrowUp') && !k('KeyZ'),
       };
     },

@@ -13,6 +13,7 @@ export const TALLS = { 1987: 95, 1988: 102, 1989: 109, 1990: 115, 1991: 121, 199
 export function garage(D, { x, z, face = 0, year = 1986, light = 1 }) {
   const { S } = D, y = D.height(x, z), root = S.add(new THREE.Group()), out = year >= 1991 ? 0xe0c87a : 0xe9e4d6, stud = 0xb58a5a, board = 0xc49c6c, dark = 0x7b5836, trim = 0xf4f0e4;
   root.position.set(x, y + FLOOR, z); root.rotation.y = face;
+  D.dry({ x, z, face, w: W / 2, front: 0, back: DEEP, top: y + FLOOR + H + 0.6 });
   const k = [], w = W / 2, side = (W - DOOR) / 2, peak = 1.15;
   k.push([B(W + 0.1, 0.5, DEEP + 0.1), 0x9b978d, 0, -0.25, -DEEP / 2], [B(DOOR, 0.3, RAMP + 0.05), 0x9b978d, 0, -0.302, RAMP / 2 + 0.02, Math.atan2(FLOOR, RAMP)], [B(0.012, 0.004, 3.4), 0x77736a, 0.5, 0.002, -2.7, 0, 0.35], [C(0.19, 0.19, 0.004, 14), 0x87837a, -0.3, 0.002, -3.6]);
   // Walls: siding outside, boards and studs inside.
