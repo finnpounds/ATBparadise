@@ -6,10 +6,10 @@ import { createRideHands, createRumble } from '../ridehands.js';
 // hands and rumble: the game's own, where a story is told in its world.
 export function createInput({ settings = {}, touch = null, hands = createRideHands(() => settings), rumble = createRumble(() => settings) } = {}) {
   const keys = {}, was = {}, now = {}, tapped = {};
-  let pad = null, using = navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches ? 'touch' : 'keys', finger = 0, fingerHit = false;
+  let pad = null, using = navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches ? 'touch' : 'keys', finger = 0, fingerHit = false, keyed = false;
   const on = (t, f, o) => { addEventListener(t, f, o); return () => removeEventListener(t, f, o); };
   const off = [
-    on('keydown', e => { if (!e.repeat) { keys[e.code] = 1; tapped[e.code] = 1; if (e.isTrusted) using = 'keys'; } if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) e.preventDefault(); }),
+    on('keydown', e => { if (!e.repeat) { keys[e.code] = 1; tapped[e.code] = 1; if (e.isTrusted) { using = 'keys'; keyed = true; } } if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) e.preventDefault(); }),
     on('keyup', e => { keys[e.code] = 0; }),
     on('blur', () => { for (const k in keys) keys[k] = 0; }),
     on('pointerdown', e => {
@@ -28,6 +28,7 @@ export function createInput({ settings = {}, touch = null, hands = createRideHan
     get using() { return using; }, get pad() { return pad; },
     poll(playing = false) {                 // playing: the on-screen buttons are up, so a finger on the screen is not a press
       pad = [...(navigator.getGamepads?.() ?? [])].find(p => p?.connected && p.buttons.length > 9) ?? null;
+      if (pad && using === 'keys' && !keyed) { using = 'pad'; touch?.padUsed(); }   // a controller plugged in is what the game's own words go by (readPad), till a key says otherwise
       for (let i = 0; i < 18; i++) { was[i] = now[i]; now[i] = B(i) > 0.5; }
       if (pad && (Object.keys(now).some(i => now[i]) || Math.hypot(pad.axes[0], pad.axes[1]) > 0.5)) { using = 'pad'; touch?.padUsed(); }
       const f = !playing && using === 'touch';

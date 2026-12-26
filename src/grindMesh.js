@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { bakeFlat } from './partMesh.js';
 import { at } from './grind.js';
 
-const COLOR = { steel: 0xb9402e, post: 0x4b4f52, log: 0xd8bd8c, end: 0xc09a62, cradle: 0x6a4d31, stone: 0x9b968a, edge: 0x5d6266 };
+const COLOR = { steel: 0xb9402e, post: 0x4b4f52, log: 0xd8bd8c, end: 0xc09a62, cradle: 0x6a4d31, stone: 0x9b968a, edge: 0x5d6266, park: 0xf07a1a, box: 0x2f6fd0 };
 
 // height(x, z): the ground they stand on.
 export function buildGrinds(list, height) {
@@ -18,7 +18,8 @@ export function buildGrinds(list, height) {
     const add = (to, geo, color, px, py, pz) => { const m = new THREE.Mesh(geo, mat(color)); m.position.set(px, py, pz); to.add(m); return m; };
     const down = (s, r, color, top) => { const p = at(g, s), low = height(p[0], p[2]) - 0.25, h = p[1] - top - low; return add(o, new THREE.CylinderGeometry(r, r, h, 6), color, p[0] - x, low + h / 2 - y, p[2] - z); };
     if (g.kind === 'rail') {
-      add(lie, new THREE.CylinderGeometry(0.035, 0.035, long, 8).rotateX(Math.PI / 2), COLOR.steel, 0, -0.035, 0);
+      const r = g.snow ? 0.05 : 0.035;                        // a park's on the snow is a fatter pipe, in its own paint
+      add(lie, new THREE.CylinderGeometry(r, r, long, 8).rotateX(Math.PI / 2), g.snow ? COLOR.park : COLOR.steel, 0, -r, 0);
       const n = Math.max(2, Math.round(g.len / 2.4) + 1);
       for (let i = 0; i < n; i++) down(0.12 + (g.len - 0.24) * i / (n - 1), 0.026, i % (n - 1) ? COLOR.post : COLOR.steel, 0.03);
     } else if (g.kind === 'log') {
@@ -29,7 +30,7 @@ export function buildGrinds(list, height) {
         add(o, new THREE.BoxGeometry(0.5, h, 0.22), COLOR.cradle, p[0] - x, low + h / 2 - y, p[2] - z).rotation.y = Math.atan2(ux, uz);
       }
     } else {
-      add(lie, new THREE.BoxGeometry(g.w * 2 - 0.02, 0.66, long), COLOR.stone, 0, -0.35, 0);
+      add(lie, new THREE.BoxGeometry(g.w * 2 - 0.02, 0.66, long), g.snow ? COLOR.box : COLOR.stone, 0, -0.35, 0);
       for (const s of [-1, 1]) add(lie, new THREE.BoxGeometry(0.05, 0.05, long + 0.01), COLOR.edge, s * (g.w - 0.025), -0.025, 0);
     }
     o.add(lie);
