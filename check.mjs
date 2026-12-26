@@ -6616,7 +6616,7 @@ if (world.VIADUCT) {
   expect(!shut.length && !roofs.length, `the railway stands in a way (${shut.length} piers) or on a roof (${roofs.length})`);
   const [x, z, , ux, uz] = alongVia(4), b = createBike(x - uz * GAUGE, z + ux * GAUGE, Math.atan2(ux, uz), world); b.y = alongVia(4)[2] - SINK; b.vx = ux * 6; b.vz = uz * 6;
   let far = 0, slow = 99, fast = 0, t = 0;
-  for (; t < 240 && !(far && !b.grind); t += DT) { world.feetAt(b.y, b.x, b.z); stepBike(b, { ...NEUTRAL, hop: t >= 0.5 && t < 0.5 + DT ? 1 : 0, hopHeld: b.vy > 0 ? 1 : 0 }, DT, world); if (b.grind) { far = b.grind.run; slow = Math.min(slow, b.grind.v); fast = Math.max(fast, b.grind.v); } }
+  for (; t < 240 && !(far && !b.grind); t += DT) { world.feetAt(b.y, b.x, b.z); stepBike(b, { pedal: 0, brake: 0, steer: 0, hop: t >= 0.5 && t < 0.5 + DT ? 1 : 0, hopHeld: b.vy > 0 ? 1 : 0 }, DT, world); if (b.grind) { far = b.grind.run; slow = Math.min(slow, b.grind.v); fast = Math.max(fast, b.grind.v); } }
   world.feetAt(null);
   expect(far > VIA.len - 30 && !b.crashed, `the railway's rail let go after ${far.toFixed(0)} of ${VIA.len.toFixed(0)} m`);
   console.log(`\nThe railway: ${VIA.len.toFixed(0)} m on ${VIA.piers.length} piers, at least ${room.toFixed(1)} m of room under it (${over}); its rail slid end to end in ${t.toFixed(0)} s, ${(slow * 2.237).toFixed(0)} to ${(fast * 2.237).toFixed(0)} mph.`);
@@ -6625,7 +6625,7 @@ if (world.VIADUCT) {
 if (world.STAGES.length) {
   const { stageOf } = await import('./src/sightlines.js'), V = await import('./src/venues.js'), { MOTELS } = await import('./src/motels.js'), { FIELDS } = await import('./src/paintball.js'), { CAMPSITES } = await import('./src/camp.js'), { CLUB } = await import('./src/clubs.js'), bad = [];
   const look = (what, x, z, pad = 0) => { const s = Number.isFinite(x + z) && stageOf(x, z, pad); if (s) bad.push(`${what} at ${x.toFixed(0)}, ${z.toFixed(0)} is in ${s.n}`); };
-  for (const t of world.TREES) look('a tree', t[0], t[1], 1); for (const b of world.BUILDINGS) look('a building', b.x, b.z, Math.min(b.w, b.d) / 2); for (const r of world.ROCKS) if (r[2] > 0.6) look('a rock', r[0], r[1]);
+  for (const t of world.TREES) look('a tree', t[0], t[1], 1); for (const b of world.BUILDINGS) look('a building', b.x, b.z, Math.min(b.w, b.d) / 2); for (const r of world.ROCKS) if (r[3] > 1.2 || (r[2] > 0.6 && world.STAGES.some(s => Math.hypot(r[0] - s.x, r[1] - s.z) < s.r))) look('a rock', r[0], r[1]);   // a view goes over a low one
   for (const l of world.LOGS) if (world.STAGES.some(s => Math.hypot(l[0] - s.x, l[1] - s.z) < s.r + 2)) look('a log', l[0], l[1]); for (const j of world.JUMPS) look('a jump', j[0], j[1], j[3] / 2); for (const c of V.COURSES) for (const h of c.holes) { look('a tee', ...h.tee, 1); look('a basket', ...h.basket, 1); }
   for (const R of [V.RANGE, ...V.WILD_RANGES].filter(Boolean)) for (const c of R.cans) look('a target', c[0], c[2]); for (const m of MOTELS) look('an inn', m.x, m.z, 9); for (const f of FIELDS) look('a paintball field', f.x, f.z, 16); for (const c of CAMPSITES) look('a campsite', c.x, c.z, 4);
   for (const l of world.LIFTS) for (const e of [l.from, l.to]) { const s = stageOf(e[0], e[1], 5); if (s && Math.hypot(e[0] - s.x, e[1] - s.z) < 60) look('a lift station', e[0], e[1], 5); } for (const g of world.GRINDS) if (g.laid) look(`a ${g.kind}`, ...[0, 2].map(k => g.pts[0][k])); if (CLUB.shop) look('the club', CLUB.shop.x ?? CLUB.shop.box.x, CLUB.shop.z ?? CLUB.shop.box.z, 6);
