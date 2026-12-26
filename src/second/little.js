@@ -14,6 +14,9 @@ import { B, solid, openSet, theCat, meow } from './props.js';
 
 export const V = (x, y, z) => new THREE.Vector3(x, y, z), lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), wrapA = a => Math.atan2(Math.sin(a), Math.cos(a));
 
+// What he is up to, as it stands along the top of the screen.
+export const goalHtml = (words, done, of) => words ? `<span style="display:inline-block;font-size:1.3em;font-weight:700;background:#14161acc;border-radius:10px;padding:.3em .9em">${words}${of ? ` &nbsp;<span style="color:#ffe27a">${done} of ${of}</span>` : ''}</span>` : '';
+
 // Sets, one after another: [{ ids, play(from) }]. Starts at the one that has the step `from`; black behind them while the next is built.
 export async function inTurn(how, list) {
   const black = document.createElement('div'); black.style.cssText = 'position:fixed;inset:0;z-index:54;background:#000'; document.body.append(black);
@@ -44,6 +47,9 @@ export function openLittle({ settings = {}, leave, sky = 0x8ec5ff, fov = 58, nea
   let last = null;
   L.tell = html => { if (html !== last) { last = html; S.hint(html); } };
   L.fresh = () => { last = null; };
+  // What he is up to, in a few words along the top for as long as it takes (Finn, 2026-12-26: "the mission objectives are not railroaded enough"). done, of: how many of how many.
+  let aim = null;
+  L.goal = (words, done, of) => { const t = goalHtml(words, done, of); if (t !== aim) { aim = t; S.top(t); } };
   return L;
 }
 
@@ -53,6 +59,15 @@ export function arrowOver(L) {
   const m = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 0.5, bevelEnabled: false }).translate(0, 0, -0.25), [new THREE.MeshBasicMaterial({ color: 0xffd91a, fog: false }), new THREE.MeshBasicMaterial({ color: 0xd9a900, fog: false })]);
   const A = { m, at: V(0, 0, 0), over(p, up = 3, size = 1) { m.visible = !!p; if (p) A.at.copy(p).y += up; m.scale.setScalar(size); } };
   L.scene.add(m); m.visible = false;
+  // And a line of flat ones along the ground, from his feet to where it points. lead(from, height): each frame; lead(null): away.
+  const c = new THREE.Shape([[0, 0.55], [0.5, 0], [0.5, -0.34], [0, 0.2], [-0.5, -0.34], [-0.5, 0]].map(p => new THREE.Vector2(...p))), MOST = 14, GAP = 2.4, o = new THREE.Object3D(), up = V(0, 0, 0);
+  const way = new THREE.InstancedMesh(new THREE.ShapeGeometry(c).rotateX(-Math.PI / 2).rotateY(Math.PI), new THREE.MeshBasicMaterial({ color: 0xffd91a, fog: false, side: THREE.DoubleSide }), MOST); way.frustumCulled = false; way.visible = false; L.scene.add(way);
+  A.lead = (from, height) => {
+    const dx = from ? A.at.x - from.x : 0, dz = from ? A.at.z - from.z : 0, d = Math.hypot(dx, dz); way.visible = !!from && m.visible && d > 3.4; if (!way.visible) return;
+    const ux = dx / d, uz = dz / d, slip = L.t * 1.6 % GAP; let n = 0;
+    for (let q = 1.6 + slip; q < d - 0.9 && n < MOST; q += GAP) { const x = from.x + ux * q, z = from.z + uz * q, e = 0.4; o.position.set(x, height(x, z) + 0.07, z); up.set(x + ux, height(x + ux * e, z + uz * e) + 0.07 + (height(x + ux * e, z + uz * e) - height(x, z)) * (1 / e - 1), z + uz); o.lookAt(up); o.scale.setScalar(Math.min(1, (q - 1.6) / 1.2 + 0.05, (d - 0.9 - q) / 0.8 + 0.05)); o.updateMatrix(); way.setMatrixAt(n++, o.matrix); }
+    way.count = n; way.instanceMatrix.needsUpdate = true;
+  };
   L.ticks.push(() => { m.position.copy(A.at); m.position.y += 0.35 * Math.sin(L.t * 2.4) * m.scale.x; m.rotation.y = L.t * 1.3; });
   return A;
 }

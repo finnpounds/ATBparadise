@@ -113,16 +113,18 @@ export function steps(D) {
   }
 
   // ---- The ride up. Nothing plays until he is nearly there. ----
-  const climb = () => ({ from: height(P.square.x, P.square.z), to: height(P.top.x, P.top.z) });
+  // The last quarter mile of Summit Road and no more (Finn, 2026-12-26: the early missions "more straightforward"): the whole climb from town was over a mile, most of it with nothing to do.
+  const UP = 210, climb = () => { const way = D.clear(D.wayTo({ ...P.top, from: P.landing })).slice(-UP), [x, z] = way[0]; return { way, from: height(x, z), to: height(P.top.x, P.top.z) }; };
   function* top() {
-    D.sky('fair', { wind: 6 }); D.host.month(JULY); D.place(P.view5.x, P.view5.z, P.view5.face); D.cat.on = 'away'; S.dark = 1;
-    const T = P.top, c = climb(), hut = window.ownTown?.of('tophut')[0]?.g.userData; hut?.open(1);
+    D.sky('fair', { wind: 6 }); D.host.month(JULY); D.cat.on = 'away'; S.dark = 1;
+    const T = P.top, c = climb(), way = c.way, by = (i, side) => { const p = way[i], q = way[i + 2], d = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return [p[0] - (q[1] - p[1]) / d * side, p[1] + (q[0] - p[0]) / d * side]; }, hut = window.ownTown?.of('tophut')[0]?.g.userData; hut?.open(1);
+    D.place(...way[2], D.toward(...way[2], ...way[6]));
     yield* D.free(function* () {
-      D.goal('The top', T);
+      D.goal('Ride to the top', T); D.guide(way, ''); S.top();   // the chalk; the words are the game's own line
       // Out looking, all the way up. They can't get over it, each in their own way, and you can ride straight by.
       const seen = [], look = (who, x, z, face, lines, more) => { const F = D.folk(who, x, z, face, more); let n = 0; D.offer(() => F.want, 'say hi', () => { S.par(D.talk(F, lines[n++ % lines.length])); }, 3.6); seen.push(F); return F; };
-      look(LOCALS[0], P.view5.x + 6.5, P.view5.z - 3, 2.9, [['It goes all the way back.']], { rest: 2 });
-      look(LOCALS[2], P.view5.x - 7.5, P.view5.z - 1, -2.9, [['Mine follows me.'], ['Don’t step on it.']], { look: [P.view5.x - 8, 0, P.view5.z - 2] });
+      look(LOCALS[0], ...by(14, 3.6), 2.9, [['It goes all the way back.']], { rest: 2 });
+      look(LOCALS[2], ...by(52, -3.6), -2.9, [['Mine follows me.'], ['Don’t step on it.']], { look: [by(52, -4.4)[0], height(...by(52, -4.4)), by(52, -4.4)[1]] });
       const L = P.lifthill, bev = look(MADE.bev, -33.5, -385.2, 0.5, [['You’ll want to breathe for a bit.', 'There’s coffee. It’s been on since before there was a morning.'], ['The lifts go up as well, you know.', 'Everybody rides past them today.']], { rest: 1 });
       look(LOCALS[7], -48.5, -383, 0.1, [['I live here.', 'I had no idea.']], { sit: 1, seat: 0.05, feet: [-0.2, 0.5] });
       const otto = look(MADE.otto, 47.4, -619.4, -1.2, [['Nearly ready.'], ['It wants one more thing.', 'I’ll know when I see it.']], { rest: 1 });
@@ -168,14 +170,17 @@ export function steps(D) {
     yield* S.wait(1.6); k = 0; yield* S.fade(1, 1.8); S.wide(false);
   }
 
-  // ---- And then it's all his, for as long as he likes. ----
+  // ---- And then it's all his: back down, or for as long as he likes. ----
   function* yours() {
-    D.sky('fair'); D.host.month(JULY); POSTS.forEach((_, i) => outposts(1, i)); S.dark = 1; const T = P.top; D.place(T.x + 3.4, T.z - 1.6, 0.3); lampsOut();
+    D.sky('fair'); D.host.month(JULY); POSTS.forEach((_, i) => outposts(1, i)); S.dark = 1; const way = climb().way.reverse(); D.place(...way[2], D.toward(...way[2], ...way[6])); lampsOut();
     yield* D.free(function* () {
       D.state.clock = 9.4; clock(null);                                           // the day goes by itself now
       S.par((function* () { yield* S.wait(150); D.sky(); })());                   // clear enough to see all of it, and then the sky does as it likes
-      D.goal('Go anywhere. Home, whenever you like', P.gate);
-      yield* D.taken(P.gate, 'put the controller down', 5);
+      // Down the way he came up, chalked, and that is the end of the day. Or anywhere else: at the gate, or on foot wherever he is, he can stop as well.
+      const [ex, ez] = way[way.length - 1]; let over = false; const end = () => { over = true; };
+      D.goal('Ride back down', { x: ex, z: ez }); D.guide(way, ''); S.top(); D.offer(P.gate, 'put the controller down', end, 5); D.last = { words: 'put the controller down', go: end };
+      S.par((function* () { yield* D.reach({ x: ex, z: ez }, 9); end(); })());
+      while (!over) yield;
     }, { hour: 9.4, month: JULY, daynight: true });
   }
 

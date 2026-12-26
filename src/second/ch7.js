@@ -120,7 +120,7 @@ export function steps(D) {
         take('flowers', 'pick some flowers', patch, () => { for (const b of blooms.slice(0, 5)) b.visible = false; sound.tone({ type: 'triangle', freq: 260, len: 0.08, vol: 0.05, noise: 1 }); })];
       const F = ['kenlord9000', 'hedge', 'quiet_please'].map((k, i) => { const w = PLAYERS[k], o = off(p, 1.4 + 0.5 * (i % 2), 2.6 - i * 1.5), f = D.folk(i ? plain(w) : w, o.x, o.z, p.face); f.tag(w.name); f.want.rest = 0; f.see([p.x + sx * 40, p.y ?? o.y + 1, p.z + sc * 40]); return f; });
       const bikes = F.map((f, i) => { const o = off(p, -1.4, 3.6 - i * 1.5); return { o, g: parked(D, CITY[i], o.x, o.z, p.face + 0.6) }; });
-      G.main('The pond, same time. Bring something', p);
+      G.main('Get a loaf from Pell, to bring', A.mill);   // one thing to go for (Finn, 2026-12-26); the flowers and the lantern will do as well, for whoever finds them
       yield* S.until(() => got || Math.hypot(D.me().x - p.x, D.me().z - p.z) < 17);
       if (!got) { G.main('Something. Anything', patch); yield* S.until(() => got); }
       G.main('The pond, same time', p); yield* D.reach(p, 11);
