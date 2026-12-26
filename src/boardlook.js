@@ -72,10 +72,10 @@ export const WHEEL_COLOR = { freeride: 0xf2e8d0, race: 0xe2553a, cruiser: 0xe9a2
 const S = (pelvis, neck, turn, handF, handB, footF, footB, kF, kB) => ({ pelvis, neck, turn: [turn, 0, 0], handF, handB, footF, footB, kF, kB });
 const ROAD = -DECK + 0.02;
 const POSE = {
-  stand: S([0, 0, 0.84], [0.03, 0.05, 1.3], 0.25, [0.22, 0.17, 0.84], [-0.2, 0.19, 0.84], [0.25, 0.02, 0], [-0.25, 0, 0], [0.4, 1, 0.1], [-0.4, 1, 0.1]),      // easy, arms hanging, a little forward at the shoulders
+  stand: S([0, 0, 0.84], [0.03, 0.05, 1.3], 0.25, [0.22, 0.17, 0.84], [-0.2, 0.19, 0.84], [0.25, 0.02, 0], [-0.25, 0, 0], [0.55, 1, 0.1], [0.05, 1, 0.1]),      // easy, arms hanging, a little forward at the shoulders
   crouch: S([-0.03, 0.02, 0.5], [0.1, 0.06, 0.93], 0.3, [0.3, 0.2, 0.62], [-0.3, 0.18, 0.6], [0.25, 0.02, 0], [-0.25, 0, 0], [0.5, 1, 0.2], [-0.5, 1, 0.2]),
   ollie: S([0, 0.02, 0.6], [0.07, 0.05, 1.05], 0.22, [0.44, 0.2, 1.18], [-0.44, 0.16, 1.12], [0.25, 0.02, 0.02], [-0.25, 0, 0.02], [0.6, 1, 0.2], [-0.6, 1, 0.2]),
-  air: S([0, 0, 0.9], [0, 0.02, 1.38], 0.4, [0.2, 0.62, 1.24], [-0.14, -0.6, 1.24], [0.25, 0.02, 0], [-0.25, 0, 0], [0.4, 1, 0.1], [-0.4, 1, 0.1]),
+  air: S([0, 0, 0.9], [0, 0.02, 1.38], 0.4, [0.2, 0.62, 1.24], [-0.14, -0.6, 1.24], [0.25, 0.02, 0], [-0.25, 0, 0], [0.55, 1, 0.1], [0.05, 1, 0.1]),
   tuck: S([-0.17, 0, 0.55], [0.27, 0.02, 0.7], 0.92, [-0.3, 0.1, 0.63], [-0.32, -0.08, 0.63], [0.27, 0, 0], [-0.22, 0.03, 0.085], [1, 0.25, 0.3], [1, 0.5, -0.5]),   // the back foot is up on its toes behind the front one
   heelUp: S([0, -0.38, 0.72], [0.01, -0.6, 1.12], 0.1, [0.4, -0.1, 1.08], [-0.36, -0.86, 1.58], [0.26, 0, 0], [-0.26, 0, 0], [0.45, 1, 0.5], [-0.45, 1, 0.5]),   // a plank leant back up the hill, legs near straight, back arm thrown up, front arm out where it is going
   toeUp: S([0, 0.28, 0.75], [0.04, 0.6, 1.1], -0.1, [0.26, 0.7, 0.72], [-0.2, 0.74, 0.7], [0.26, 0, 0], [-0.26, 0, 0], [0.4, 1, -0.5], [-0.4, 1, -0.5]),          // leant over the toes, legs near straight, head leading, arms hanging low
@@ -85,6 +85,7 @@ const POSE = {
   down: S([0, 0, ROAD + 0.12], [-0.33, 0, ROAD + 0.46], 1, [-0.4, 0.3, ROAD], [-0.4, -0.3, ROAD], [0.78, 0.14, ROAD + 0.04], [0.74, -0.16, ROAD + 0.04], [0, 0, 1], [0, 0, 1]),
 };
 const KEYS = Object.keys(POSE.stand);
+const HOME = (f, kind) => [f[0] * -LOOKS[kind].feet[1] / 0.25, f[1], f[2]];      // where the back foot stands on this board's deck
 const mix = (a, b, t) => { if (t <= 0) return a; if (t >= 1) return b; const o = {}; for (const k of KEYS) o[k] = [a[k][0] + (b[k][0] - a[k][0]) * t, a[k][1] + (b[k][1] - a[k][1]) * t, a[k][2] + (b[k][2] - a[k][2]) * t]; return o; };
 
 // The middle joint of a limb of two bones a and b long, bent toward `pole`.
@@ -102,7 +103,7 @@ export function buildRider(who) {
   // Slide gloves: a puck on each palm.
   const puck = new THREE.MeshLambertMaterial({ color: 0xf4f1e6 });
   g.userData.pucks = g.userData.limbs.map(L => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.02, 10), puck); m.rotation.x = Math.PI / 2; m.position.z = 0.03; L.hand.add(m); return m; });
-  g.userData.look = { slide: 0, heel: 1, down: 0, sw: 0, push: 0, air: 0, crouch: 0, up: 0 };
+  g.userData.look = { slide: 0, heel: 1, down: 0, sw: 0, push: 0, air: 0, crouch: 0, up: 0, tilt: 0, pf: null, pt: 0, chain: false };
   return g;
 }
 
@@ -148,14 +149,24 @@ export function poseAll(rider, board, b, hill, dt) {
   // The stance, mixed from the ones above.
   let pose = mix(mix(POSE.stand, POSE.air, look.air), POSE.tuck, b.tuck);
   if (b.foot > 0.02) pose = mix(pose, POSE.foot, b.foot);
-  if (b.pushT > 0) {                                                       // a push: the back foot goes down ahead and sweeps back
-    const ph = 1 - b.pushT / 0.62, on = ph < 0.55, push = mix(pose, POSE.foot, Math.min(1, Math.sin(ph * Math.PI) * 1.4));
-    push.footB = [on ? 0.22 - ph * 1.1 : -0.38 + (ph - 0.55) * 0.5, 0.26, on ? ROAD : ROAD + 0.16 * Math.sin((ph - 0.55) / 0.45 * Math.PI)];
-    pose = push;
+  // A push. The back foot steps off the deck to the road beside the front one, sweeps back, and swings up and round: back on to the deck where it
+  // stands, or straight on to the next push if the button is still down. (Finn, 2026-12-26: "the foot position after pushing is still broken": the
+  // sweep used to end beside the board at road height, and the foot was on the deck the next frame, a foot to the side, with no step between.)
+  let pushFoot = null;
+  if (b.pushT > 0) {
+    const ph = 1 - b.pushT / 0.62, home = HOME(pose.footB, b.kind), plant = [0.24, 0.25, ROAD], end = [-0.40, 0.25, ROAD], go = (a, c, t, lift) => [a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t, a[2] + (c[2] - a[2]) * t + lift * Math.sin(Math.PI * t)];
+    if (ph < 0.2) pushFoot = go(look.chain ? plant : home, plant, smooth(0, 0.2, ph), 0.05);
+    else if (ph < 0.58) { look.chain = false; pushFoot = go(plant, end, (ph - 0.2) / 0.38, 0); }
+    else { look.chain = !!b.pushAgain; pushFoot = go(end, look.chain ? plant : home, smooth(0.58, 1, ph), 0.15); }   // (chain: this push runs on into another)
+    pose = mix(pose, POSE.foot, look.chain ? 1 : smooth(0, 1, Math.min(ph / 0.2, (1 - ph) / 0.25)));
   }
   if (look.crouch > 0.01) pose = mix(pose, POSE.crouch, look.crouch);
   if (look.up > 0.01) { pose = mix(pose, POSE.ollie, look.up); if (b.flipDir || b.shoveDir) { const lift = 0.16 * Math.sin(Math.PI * Math.max(b.flip, b.shove)); pose = { ...pose, footF: [pose.footF[0], pose.footF[1], pose.footF[2] + lift], footB: [pose.footB[0], pose.footB[1], pose.footB[2] + lift] }; } }
-  { const ft = LOOKS[b.kind].feet; pose = { ...pose, footF: [pose.footF[0] * ft[0] / 0.25, pose.footF[1], pose.footF[2]], footB: b.pushT > 0 ? pose.footB : [pose.footB[0] * -ft[1] / 0.25, pose.footB[1], pose.footB[2]] }; }
+  { const ft = LOOKS[b.kind].feet; pose = { ...pose, footF: [pose.footF[0] * ft[0] / 0.25, pose.footF[1], pose.footF[2]], footB: pushFoot ?? HOME(pose.footB, b.kind) }; }
+  // Whatever the push left the foot doing, it is brought to where it stands over a sixth of a second, never in one frame.
+  if (!pushFoot) look.chain = false;
+  if (pushFoot) { look.pf = pushFoot; look.pt = 0; }
+  else if (look.pf) { look.pt += dt; const t = smooth(0, 0.16, look.pt), h = pose.footB; if (t >= 1 || b.fall) look.pf = null; else pose = { ...pose, footB: [look.pf[0] + (h[0] - look.pf[0]) * t, look.pf[1] + (h[1] - look.pf[1]) * t, look.pf[2] + (h[2] - look.pf[2]) * t + 0.06 * Math.sin(Math.PI * t)] }; }
   if (look.sw) { const m = {}; for (const k of KEYS) m[k] = [-pose[k][0], pose[k][1], pose[k][2]]; pose = { ...m, handF: m.handB, handB: m.handF, footF: m.footB, footB: m.footF, kF: m.kB, kB: m.kF, turn: pose.turn }; }
   if (look.slide > 0.01) {
     const g = b.glove, sl = mix(mix(POSE.toeUp, POSE.heelUp, look.heel), mix(POSE.toeGlove, POSE.heelGlove, look.heel), g);
@@ -168,7 +179,10 @@ export function poseAll(rider, board, b, hill, dt) {
   const goofy = b.goofy ? 1 : -1;                                          // toes are to the right of the nose, for a regular rider
   const toWorld = a => F.o.clone().addScaledVector(F.f, a[0] * K).addScaledVector(F.l, a[1] * K * goofy).addScaledVector(a[2] > 0.2 ? F.up : F.u, a[2] * K);
   // Lean in against the push of a carve: the body goes over as far as the push asks, the feet stay on the deck.
-  const tilt = (1 - look.slide) * clamp(sideG, -0.9, 0.9) * 0.75;
+  // Stood up there is more of you above the deck, and the same angle carried your head twice as far to the side as in a tuck (Finn, 2026-12-26:
+  // "the character leans too much out of tuck"). Stood up it is now a little over half the tuck's angle, and it comes on over a fifth of a second.
+  ease('tilt', clamp(sideG, -0.9, 0.9) * (0.4 + 0.35 * b.tuck), 6);
+  const tilt = (1 - look.slide) * look.tilt;
   const J = {};
   for (const k of ['pelvis', 'neck', 'handF', 'handB', 'footF', 'footB']) { J[k] = toWorld(pose[k]); if (pose[k][2] > 0.2) J[k].addScaledVector(F.l, tilt * pose[k][2] * K); }
   if (look.down > 0.01) {
