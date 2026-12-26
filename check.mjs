@@ -8386,7 +8386,7 @@ if (!process.env.MAP) { // The saves of Second Best Day Ever, and its scenes wat
     for (const [, k] of src.matchAll(/\bnote\('([\w-]+)'/g)) if (!STUDY_WRITES[k]) bad.push(`the note ${k} is not in STUDY_WRITES`);
   }
   if (MAP_ID === STUDY_MAP) for (const [name, p] of Object.entries(STUDY_PLACES[MAP_ID])) {
-    if (p && MAP_ID !== 'fourwinds' && !W.STUDY?.[name] && !['gate', 'green'].includes(name)) bad.push(`${name} has no place on its island`);
+    if (p && MAP_ID !== 'fourwinds' && !W.STUDY?.[name] && !['gate', 'green', 'round', 'pit'].includes(name)) bad.push(`${name} has no place on its island`);
     if (!p) continue;   // rowing: found from the river's own bank
     if (!p.route) { if (W.surfaceAt(p.x, p.z) === 'water') bad.push(`${name} is in the water`); continue; }
     p.route.forEach(([x, z], i) => { if (W.surfaceAt(x, z) === 'water') bad.push(`${name} goes into the water at ${x}, ${z}`); if (!i) return; const [u, v] = p.route[i - 1], d = Math.hypot(x - u, z - v), up = Math.abs(W.height(x, z) - W.height(u, v)); far += d; if (d > 60) bad.push(`${name} jumps ${d.toFixed(0)} m`); if (up > 0.3 * d + 0.3) bad.push(`${name} is a wall at ${x}, ${z}`); for (let k = 0; k < d; k += 0.4) { const a = u + (x - u) * k / d, c = v + (z - v) * k / d; if (W.bikeBlocked(a, c, 0)) { bad.push(`${name} goes through something at ${a.toFixed(0)}, ${c.toFixed(0)}`); break; } } });

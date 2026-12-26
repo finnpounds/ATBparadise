@@ -2,7 +2,8 @@
 // saddle, and then you don't. Words: Claude's (docs/study.md).
 import * as T from './things.js';
 import { study } from './kit.js';
-import { YOU, LIND, LOANER } from './cast.js';
+import { YOU, LIND, LOANER, passer } from './cast.js';
+import { poseBike } from '../bikeMesh.js';
 
 const PI = Math.PI;
 export const rider = { who: YOU.fall, mark: null };
@@ -54,5 +55,42 @@ export function steps(D) {
     const st = place(p, 15, 5), who = K.staff(place(p, 17, 11).x, place(p, 17, 11).z, 0); yield* who.walk(st.x, st.z, 1.5); on = false; yield* S.fade(1, 0.35); Y.want.x = place(p, 13.9, 4.8).x; Y.want.z = place(p, 13.9, 4.8).z; let w2 = true; S.par((function* () { while (w2) { yield; for (const F of [Y, who]) { F.see(V(C.x, y + 1.4, C.z)); F.want.face = D.toward(F.want.x, F.want.z, C.x, C.z); } } })()); S.look(place(p, 13.6, 8.4).setY(y + 1.7), place(p, 14.4, 1).setY(y + 1.1), 46); yield* S.fade(0, 0.5); yield* lines(0.8, 'When do I tell him how to stop?', 0.9, 'Let him have a minute.'); yield* S.wait(2.4); yield* S.fade(1, 1.4); quiet();
   }
 
-  return [{ id: 'ask', run: ask }, { id: 'hold', run: hold }, { id: 'let', run: let_ }];
+  // ---- He was given his minute. Through the Square, with a man who has not been told how to stop, till the ground does it for him. ----
+  function* round() {
+    set({ hour: 18.4, sky: 'fair', wind: 3, town: true }); D.sunset('rose'); const way = D.spread(P.round.route), n = way.length, C = D.cyclist(LIND, LOANER);
+    // He goes a little ahead of you, whatever you do: faster if you come up with him, and never slow enough to get off.
+    C.go(P.round.route, { v: 4.2 }); C.s = 11; C.step(0.001); C.v = 3;
+    const over = k => { const i = clamp(Math.round(n * k), 1, n - 2), [x, z] = way[i], f = D.toward(...way[i - 1], ...way[i + 1]) + 0.3 * Math.sin(k * 31), l = 9; return [[x + Math.cos(f) * l, z - Math.sin(f) * l], [x - Math.cos(f) * l, z + Math.sin(f) * l]]; }, folk = K.crowd([0.3, 0.47, 0.62].map(over), 9, { first: 44 }).all, leapt = new Set();
+    const [dx, dz] = way[Math.round(n * 0.4)], dean = K.dean(dx + 6, dz + 3, 0); dean.q.fan = 1; let after = false, gob = 0, shown = false, done = false, ding = 3;
+    const talk = K.along([[0.02, 'It goes forward!'], [0.07, 'That’s most of what it does!'], [0.14, 'There is weather on my face!'], [0.21, 'How does one stop?'], [0.26, 'With the brakes!'], [0.31, 'I wrote a chapter on those!'], [0.36, 'What’s it say?'], [0.41, 'It says, see volume four!'], [0.47, 'Is there a volume four?'], [0.53, 'I am having it now!'], [0.6, 'Mind out! He’s a professor!'], [0.66, 'Good evening! Good evening!'], [0.74, 'Doesn’t he look well.'], [0.86, 'Bishop to E5!'], [0.9, 'He’s right, you know.']]);
+    S.dark = 1; S.par(S.fade(0, 0.8)); sound.townBell(0, 200);
+    yield* D.rideTo({ way, name: 'Wherever he’s going', within: 4, lesson: { after: 1.2, words: () => S.btn('pedal', 'Stay with him'), done: (i, dt) => Math.hypot(b.vx, b.vz) > 3.5 }, until: () => done,
+      during: (dt, i, k) => {
+        K.most(6, dt); /* k is what you steer for, ten meters on */ const his = C.s * 0.8, lead = his - Math.max(0, k / (n - 1) * C.len * 0.8 - 10); talk(Math.max(k / n, 0)); C.top = clamp(5.6 - (lead - 9) * 0.4, 3, 8); if (his > C.len * 0.8 - 5) C.hold = true;
+        // Nobody is where he is when he gets there.
+        for (const F of folk) { const x = F.want.x - C.x, z = F.want.z - C.z, d = Math.hypot(x, z) || 1; if (d < 2.4) { const s = Math.min(1, (2.4 - d)) * 5 * dt; F.want.x += x / d * s; F.want.z += z / d * s; if (!leapt.has(F)) { leapt.add(F); F.do(leapt.size % 3 ? 'cheer' : 'shrug'); F.see(V(C.x, height(C.x, C.z) + 1.5, C.z)); } } }
+        if ((ding -= dt) < 0) { ding = 5 + 4 * Math.random(); for (let j = 0; j < 2; j++) sound.tone({ type: 'sine', freq: 1980, to: 1970, at: j * 0.16, len: 0.22, vol: 0.035, wet: 0.2 }); }
+        if (!after && his / (C.len * 0.8) > 0.4) { after = true; gob = 0; dean.q.fan = 0; } if (after) { dean.after(dt, C, 2.6, 6.4); if ((gob -= dt) < 0) { gob = 6; dean.say(0.06); } }
+        // At the end of it you show him how it's done, and he watches how it's done, going past.
+        if (!shown && k / n > 0.94) { shown = true; S.hint(S.btn('brakes', 'Show him how to stop')); } if (shown && i && Math.max(i.front, i.rear) > 0.3) done = true;
+      } });
+    S.par(S.line('Like that!', 1.1)); yield* S.wait(1.1); S.par(S.line('Oh, I see!', 1.2)); yield* S.wait(1.3); yield* S.fade(1, 0.35);
+
+    // The Pit: a bowl with a band in the bottom of it. Down one side, up the other, and down that.
+    const p = P.pit, c = Math.cos(p.face), s1 = Math.sin(p.face), at = (u, v, up = 0) => { const x = p.x + u * c + v * s1, z = p.z - u * s1 + v * c; return V(x, height(x, z) + up, z); }, V0 = 2.75, H = p.face + PI / 2;
+    for (const F of folk) F.leave(); dean.put(at(-7.4, 6.2).x, at(-7.4, 6.2).z, H); after = false;
+    b.x = at(0, 8).x; b.z = at(0, 8).z; b.vx = b.vz = 0; D.show('none'); K.lean(at(4.7, 8.9), p.face + PI / 2, 0.02); const Y = D.folk(YOU.fall, at(2.6, 8.3).x, at(2.6, 8.3).z, p.face + PI), who = K.staff(at(3.7, 8.4).x, at(3.7, 8.4).z, p.face + PI, { over: 'transit-coat', apron: false, rest: 1 });
+    const round = [[-5.6, -6.6], [-3.9, -7.6], [4.6, -7.2], [6.4, -5.4], [7.8, 3.6]].map(([u, v], j) => { const q = at(u, v); return D.folk(passer(60 + j), q.x, q.z, D.toward(q.x, q.z, p.x, p.z), { rest: j % 4 }); });
+    C.line = null; let u = -9.6, v = 3.6, on = true, tm = 0, foot = 0; const tilt = q => (at(q + 0.45, V0).y - at(q - 0.45, V0).y) / 0.9, swing = [];
+    S.par((function* () { for (;;) { const dt = yield; tm += dt; if (on) { v += (-9.81 * 0.62 * tilt(u) - 0.17 * v - 0.12 * Math.sign(v)) * dt; const was = u; u = clamp(u + v * dt, -9.8, 8.2); if (Math.abs(v) < 0.2 && Math.abs(tilt(u)) < 0.04 && tm > 4) { on = false; v = 0; } if (was * u < 0) swing.push(tm); } foot += ((on ? 0 : 1) - foot) * Math.min(1, dt * 5); const q = at(u, V0), wob = on ? 0.05 * Math.sin(tm * 5.1) * Math.min(1, Math.abs(v)) : 0;
+      C.x = q.x; C.z = q.z; Object.assign(C.pose, { x: q.x, y: q.y, z: q.z, heading: H + wob, pitch: Math.atan(tilt(u)), lean: wob * 0.8, steer: -wob * 2, vx: Math.sin(H) * v, vz: Math.cos(H) * v, foot, crank: (C.pose.crank + Math.max(0, v) * dt * 0.8) % (PI * 2) }); poseBike(C.g, C.pose, false, dt);
+      const w = V(C.x, q.y + 1.4, C.z); for (const F of [Y, who, ...round]) F.see(w); } })());
+    S.wide(true); S.look(at(-3.2, 11.4, 2.5), at(0.2, 0.6, 0.75), 50); S.par(S.fade(0, 0.3)); yield* S.wait(1.1); yield* S.line('No!', 1); round[1].do('laugh'); yield* S.wait(1.1); yield* S.line('And back!', 1.1); Y.do('laugh'); yield* S.wait(1.2); yield* S.line('And forth!', 1.1); yield* S.wait(0.9);
+    yield* S.line('It’s a pendulum! I know about these!', 2.2); for (let k = 0; k < 12 && on;) k += yield; on = false; v = 0; yield* S.wait(0.6); for (const F of round) F.do('cheer'); Y.do('cheer'); yield* lines('I have stopped.', 0.5);
+    S.look(at(u - 2.4, V0 - 2.9, 1.5), at(2.4, 7.6, 1.25), 44); yield* lines('Everybody does, at the bottom.', 0.9);
+    S.look(at(u + 2.1, V0 + 3.2, 1.6), at(u, V0 - 0.2, 1.1), 42); yield* lines('I believe I’ll keep this bicycle.', 0.6); S.look(at(0.9, 5.2, 1.5), at(3.3, 8.4, 1.25), 40); yield* lines('It’s been yours since 1986.', 0.9); face(Y, who); yield* lines('Did I teach it?', 0.6); who.see(K.head(Y)); yield* lines('What did you do?', 'I held on. Then I didn’t.', 0.9); who.do('nod'); yield* lines('That’s the whole of it.'); yield* S.wait(1);
+    S.look(at(-3.2, 11.4, 2.5), at(0.2, 0.6, 0.75), 50); yield* S.wait(0.8); yield* lines('How does one start?'); yield* S.wait(1.5); yield* S.fade(1, 1.4); D.sunset(null); quiet();
+  }
+
+  return [{ id: 'ask', run: ask }, { id: 'hold', run: hold }, { id: 'let', run: let_ }, { id: 'round', run: round }];
 }
