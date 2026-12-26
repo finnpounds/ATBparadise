@@ -28,6 +28,7 @@ export const RIDER = ['build', 'owned', 'true', 'kits', 'free', 'caps', 'setting
   'ruler',   // the maps the mysterious ruler was found on (world.RULER, activities.js)
   'radio',   // the tiny radio: whether one is on your bars, and which of its lines you have heard (radio.js)
   'myFrames',   // frames built for you at a framebuilder (framebuild.js)
+  'ski',   // days on skis: runs, feet down, the fastest, the best time down each run (skiing.js)
   'lent',   // a kept bike out on loan (quests.js)
   'loot', 'myBars',   // how far a story game's good parts have come (loot.js), and bars you bent yourself (ownbars.js)
   'chapter', 'trade', 'late', 'lastIsle', 'wren', 'wing', 'farCups', 'cups', 'keys', 'supper',   // the story's chapter you are up to, once the first is done, the repair tech's tools, the fourth's islands told, the last of them, and Wren found (repairs.js, workorder.js, longway.js, wren.js), and whether Hal has written about the seven keys (keys.js)

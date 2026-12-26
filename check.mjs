@@ -6627,6 +6627,48 @@ function inFloor(g, x, z) { const dx = x - g.x, dz = z - g.z; return g.r ? Math.
   console.log(`\nTo grind: ${['rail', 'log', 'ledge', 'handrail', 'wall'].map(k => `${count(k)} ${k}`).join(', ')}, laid in ${ms.toFixed(0)} ms; hopped onto at 6 m/s, ${(runs.reduce((a, r) => a + r, 0) / (runs.length || 1) * 100).toFixed(0)}% of each slid; from the side: ${Object.entries(rode).map(([k, [a, n]]) => `${k} ${a} of ${n}`).join(', ') || 'none there'}. On the flat a rail takes ${(DRAG.rail * 9.8).toFixed(2)} m/s²: ${straight.most.toFixed(0)} m from 6 m/s.`);
 }
 
+// Skiing (ski.js, pistes.js, railslide.js; Finn, 2026-12-26: "it becomes winter and the trails look perfect ... rails should work for everything"): cutting the runs
+// moves nothing but trees; on made-up hills a carve holds its line, the shape of the turns is what keeps the speed down, a hockey stop stops, and pops, spins, flips
+// and falls do as they say; every run on the map can be skied from top to bottom; and every rail the bike has is slid on skis.
+{
+  const { newSkier, stepSki } = await import('./src/ski.js'), { cutRuns, pistes, pisteAt, spotOn } = await import('./src/pistes.js'), { at: spot } = await import('./src/grind.js');
+  const all = () => JSON.stringify([world.STASHES, world.CAPS, world.PLATES, world.SIGHTS, world.ROCKS, world.LOGS, world.BUILDINGS, world.BUSHES.length, PATHS.map(p => p.pts), world.PLANTS.length]), had = all(), stood = TREES.length, t0 = performance.now(), cut = cutRuns(world), runs = pistes(world), ms = performance.now() - t0;
+  expect(all() === had && cut === stood - TREES.length && cut < stood * 0.03, `cutting the ski runs moved something, or felled too much: ${cut} of ${stood}`);
+  const hill = (f, blockedAt = () => null) => ({ height: f, surfaceAt: () => 'dirt', blocked: blockedAt, HALF: 1e5, GRINDS: [] }), slope = p => hill((x, z) => -p * z), speed = s => Math.hypot(s.vx, s.vz);
+  const go = (w, v, T, inp) => { const s = newSkier(0, 0, 0, w), ev = []; s.vz = v; s.still = false; for (let t = 0; t < T; t += DT) ev.push(...stepSki(s, inp(t, s) ?? {}, DT, w).map(e => ({ ...e }))); return { s, ev, has: k => ev.some(e => e.kind === k) }; };
+  { const { s } = go(hill(() => 0), 10, 1.5, () => ({ steer: 0.5 })), R = 10 / Math.abs(s.heading / 1.5); expect(s.heading < -0.5 && R > 9 && R < 30 && s.skid < 0.25, `half the stick at 22 mph: a carve of ${R.toFixed(1)} m, skid ${s.skid.toFixed(2)}`); }
+  const fast = speed(go(slope(0.3), 5, 12, () => ({})).s), turns = speed(go(slope(0.3), 5, 24, t => ({ steer: Math.sign(Math.sin(t * 1.75)) })).s), tucked = speed(go(slope(0.3), 5, 12, () => ({ tuck: 1 })).s);
+  expect(turns < fast * 0.65 && tucked > fast * 1.1, `on a 30% hill: ${fast.toFixed(1)} m/s straight, ${turns.toFixed(1)} linking turns, ${tucked.toFixed(1)} tucked`);
+  { const { s } = go(slope(0.3), 12, 5, () => ({ brake: 1 })); expect(speed(s) < 0.6 && s.z < 28, `a hockey stop from 27 mph on 30%: ${s.z.toFixed(1)} m, still at ${speed(s).toFixed(1)}`); }
+  { const { s } = go(hill(() => 0), 0, 10, () => ({ tuck: 1 })); expect(speed(s) > 4 && speed(s) < 8, `skating on the flat: ${speed(s).toFixed(1)} m/s`); }
+  { const lip = hill((x, z) => -0.25 * z + (z > 40 && z < 46 ? 1.5 * ((z - 40) / 6) ** 2 : 0)), jump = air => go(lip, 13, 6, (t, s) => ({ hop: s.z > 38 && s.z < 45.3, ...(s.grounded ? {} : air(s)) }));
+    const plain = jump(() => ({})), spun = jump(s => ({ steer: s.left > 0.5 ? 1 : 0 })), stuck = jump(s => (s.air > 0.1 ? { hop: true, pitch: 1 } : { hop: false }));
+    expect(plain.has('pop') && plain.has('land') && !plain.has('fall'), 'a plain jump off a kicker did not land'); expect(spun.ev.some(e => e.kind === 'trick' && /\d{3}/.test(e.name)) && !spun.has('fall'), `a spin off a kicker: ${spun.ev.map(e => e.name ?? e.why ?? e.kind).join(', ')}`); expect(stuck.has('trick') || stuck.has('fall'), 'a flip held all the way round is neither landed nor fallen'); }
+  // Every run, ridden down the middle in easy turns by somebody who looks about 10 m ahead and brakes over 27 mph.
+  const bad = [], times = [];
+  for (const p of runs) {
+    const a = spotOn(p, 14), s = newSkier(a.x, a.z, Math.atan2(a.ux, a.uz), world); let hits = 0, falls = 0, t = 0, on = null, most = 0;
+    for (; t < 240; t += DT) {
+      on = pisteAt(s.x, s.z, [p], 30); if (!on || on.s > p.len - 14) break;
+      const v = speed(s), q = spotOn(p, on.s + 6 + v * 0.8), side = Math.min(q.l, q.r) * 0.45 * Math.sin(on.s / 9), dx = q.x - q.uz * side - s.x, dz = q.z + q.ux * side - s.z, turn = Math.atan2(Math.sin(Math.atan2(dx, dz) - s.heading), Math.cos(Math.atan2(dx, dz) - s.heading));
+      for (const e of stepSki(s, { steer: Math.max(-1, Math.min(1, -turn * 2.2)), tuck: v < 4 ? 1 : 0, brake: v > 12 ? 0.6 : 0 }, DT, world)) { if (e.kind === 'bump') hits++; if (e.kind === 'fall') falls++; }
+      most = Math.max(most, v);
+    }
+    times.push(t); if (!on || on.s <= p.len - 14 || hits + falls > 2) bad.push(`${p.name}: ${on ? on.s.toFixed(0) : 'off it, not'} of ${p.len.toFixed(0)} m, ${hits} bumps, ${falls} falls`);
+    const pinch = Math.min(...p.wide.slice(4, -4).map(w => w[0] + w[1])); if (pinch < 4.5) bad.push(`${p.name} is only ${pinch.toFixed(1)} m wide somewhere: run tools/skiruns.mjs again`);
+  }
+  expect(!bad.length, `ski runs: ${bad.slice(0, 6).join('; ')}`);
+  // The rails that were laid, from both ends, hopped onto from the snow.
+  const slid = [], poor = [];
+  for (const g of world.GRINDS.filter(g => g.laid)) for (const way of [1, -1]) {
+    const [x, , z, ux, uz] = spot(g, way > 0 ? 0 : g.len), dx = ux * way, dz = uz * way, s = newSkier(x - dx * 8, z - dz * 8, Math.atan2(dx, dz), world); s.vx = dx * 7; s.vz = dz * 7; s.still = false; let run = 0, end = '';
+    for (let t = 0; t < 6; t += DT) { const u = (s.x - x) * dx + (s.z - z) * dz; for (const e of stepSki(s, { hop: u < -1.9 }, DT, world)) if (e.kind === 'fall' || e.kind === 'bump') end = e.why ?? e.kind; if (s.rail) run = s.rail.run; if (u > g.len || end) break; }
+    slid.push(run / g.len); if (run < g.len - 4 || end) poor.push(`${g.kind} by ${g.trail} way ${way}: ${run.toFixed(1)} of ${g.len.toFixed(1)} m ${end}`);
+  }
+  expect(poor.length <= slid.length * 0.1, `rails that skis don't slide: ${poor.length} of ${slid.length}: ${poor.slice(0, 8).join('; ')}`);
+  console.log(`\nSkiing: ${runs.length} runs (${['green', 'blue', 'black'].map(m => `${runs.filter(p => p.mark === m).length} ${m}`).join(', ')}), ${cut} trees cut for them, in ${ms.toFixed(0)} ms${runs.length ? `; ridden down in ${Math.min(...times).toFixed(0)} to ${Math.max(...times).toFixed(0)} s` : ''}; ${(slid.reduce((a, r) => a + r, 0) / (slid.length || 1) * 100).toFixed(0)}% of each rail slid; on a 30% hill ${(fast * 2.237).toFixed(0)} mph straight, ${(turns * 2.237).toFixed(0)} in turns, ${(tucked * 2.237).toFixed(0)} tucked.`);
+}
+
 // How the body goes on foot (bodywork.js): nothing jumps from one frame to the next, the legs reach where the feet are put, and getting
 // on or off, bending down and standing about all end where the next thing starts.
 {

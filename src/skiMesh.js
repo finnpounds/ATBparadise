@@ -1,0 +1,301 @@
+// Skiing, as drawn: the skier (you, in your own clothes, put together as the thrown rider is, bikeMesh.js buildRagdoll), skis that bend, boots and poles, the snow
+// they throw, the tracks they leave, and the runs' corduroy and bamboo. What the body does comes from ski.js's numbers every frame; nothing here changes how it
+// skis. All the poses are guesses from how people stand on skis, looked at in stills and not yet by Finn.
+import { spotOn } from './pistes.js';
+import * as THREE from 'three';
+import { buildRagdoll, poseRagdoll } from './bikeMesh.js';
+import { SKI } from './ski.js';
+
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x)), mix = (a, b, t) => a + (b - a) * t;
+const ease = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, UP = V(0, 1, 0);
+const THIGH = 0.44, SHIN = 0.47, UPPER = 0.31, FORE = 0.34, SPINE = 0.48;   // m, as the thrown rider's
+const ANKLE = 0.145;                                                        // the ankle over the snow: ski, plate and boot sole
+
+// A ski: a strip of cross sections, wide at the tip and tail and narrow under the boot, tip turned up. `bend` presses its middle down (or its ends up).
+const CUTS = [[-0.5, 0.03, 0.05], [-0.46, 0.055, 0.008], [-0.3, 0.05, 0], [0, 0.044, 0], [0.25, 0.05, 0], [0.38, 0.06, 0.004], [0.44, 0.058, 0.03], [0.485, 0.04, 0.085], [0.5, 0.015, 0.105]];
+function skiGeometry(top, tipColor) {
+  const pos = [], col = [], c = new THREE.Color(), quad = (a, b, d, e, hex) => { c.set(hex); for (const p of [a, b, d, a, d, e]) { pos.push(...p); col.push(c.r, c.g, c.b); } };
+  for (let i = 1; i < CUTS.length; i++) {
+    const [z0, w0, y0] = CUTS[i - 1], [z1, w1, y1] = CUTS[i], a = z0 * SKI.length, b = z1 * SKI.length, t = 0.018, shade = i > 5 || i < 2 ? tipColor : top;
+    quad([-w0, y0 + t, a], [-w1, y1 + t, b], [w1, y1 + t, b], [w0, y0 + t, a], shade);
+    quad([-w0, y0, a], [w0, y0, a], [w1, y1, b], [-w1, y1, b], 0x22262b);
+    quad([w0, y0, a], [w0, y0 + t, a], [w1, y1 + t, b], [w1, y1, b], 0xb9bec4);
+    quad([-w0, y0 + t, a], [-w0, y0, a], [-w1, y1, b], [-w1, y1 + t, b], 0xb9bec4);
+  }
+  const box = (w, h, l, x, y, z, hex) => { const g = new THREE.BoxGeometry(w, h, l).toNonIndexed(), p = g.attributes.position; c.set(hex); for (let i = 0; i < p.count; i++) { pos.push(p.getX(i) + x, p.getY(i) + y, p.getZ(i) + z); col.push(c.r, c.g, c.b); } };
+  box(0.075, 0.03, 0.34, 0, 0.035, -0.02, 0x2b2f35); box(0.07, 0.05, 0.06, 0, 0.055, 0.15, 0x2b2f35); box(0.075, 0.07, 0.07, 0, 0.06, -0.19, 0x2b2f35);   // the plate, the toe and the heel
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
+  return g;
+}
+// A boot: the shell round the foot and the cuff up the shin, which leans with it.
+function bootParts(color, trim, mat) {
+  const paint = (g, hex) => { const c = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
+  const shell = new THREE.Mesh(paint(new THREE.BoxGeometry(0.105, 0.1, 0.31), color), mat), cuff = new THREE.Mesh(paint(new THREE.CylinderGeometry(0.075, 0.062, 0.24, 7), color), mat), top = new THREE.Mesh(paint(new THREE.CylinderGeometry(0.079, 0.079, 0.035, 7), trim), mat);
+  cuff.add(top); top.position.y = 0.115;
+  return { shell, cuff };
+}
+const PAIRS = [[0xd8452e, 0xf4efe4], [0x2f6fb0, 0xf2c744], [0xf2c744, 0x23272c], [0x3b7d58, 0xf4efe4]];
+
+// Two bones from a to c that together may not reach: [the joint between, where the end comes to].
+function joint2(a, c, l1, l2, toward) {
+  const d = c.clone().sub(a), most = (l1 + l2) * 0.995; let l = d.length();
+  if (l > most) { d.multiplyScalar(most / l); l = most; }
+  const least = Math.abs(l1 - l2) + 0.02; if (l < least) { d.multiplyScalar(least / Math.max(1e-4, l)); l = least; }
+  const u = d.clone().normalize(), along = (l1 * l1 - l2 * l2 + l * l) / (2 * l), out = Math.sqrt(Math.max(0, l1 * l1 - along * along));
+  const side = toward.clone().addScaledVector(u, -toward.dot(u)); if (side.lengthSq() < 1e-6) side.set(0, 0, 1); side.normalize();
+  return [a.clone().addScaledVector(u, along).addScaledVector(side, out), a.clone().add(d)];
+}
+
+export function createSkiMesh({ scene, who, world }) {
+  const group = new THREE.Group(), mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }); scene.add(group); group.visible = false;
+  let body = null, bodyKey = '';
+  const [topColor, tipColor] = PAIRS[0], geo = skiGeometry(topColor, tipColor), skis = [0, 1].map(() => { const m = new THREE.Mesh(geo, mat); m.castShadow = true; group.add(m); return m; });
+  const boots = [0, 1].map(() => { const b = bootParts(0x23272c, topColor, mat); for (const m of [b.shell, b.cuff]) { m.castShadow = true; group.add(m); } return b; });
+  const poles = [0, 1].map(() => {
+    const g = new THREE.Group(), shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.0085, 0.006, 1.16, 6).translate(0, -0.5, 0), new THREE.MeshLambertMaterial({ color: 0xcfd4d9 }));
+    const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.015, 0.13, 6), new THREE.MeshLambertMaterial({ color: 0x23272c })), basket = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.008, 8).translate(0, -1.0, 0), new THREE.MeshLambertMaterial({ color: topColor }));
+    g.add(shaft, grip, basket); shaft.castShadow = true; group.add(g); return g;
+  });
+  const dress = () => { const w = who(), key = JSON.stringify(w ?? null); if (body && key === bodyKey) return; if (body) { group.remove(body); } bodyKey = key; body = buildRagdoll(w); body.traverse(o => { if (o.isMesh) o.castShadow = true; }); group.add(body); };
+
+  // What the drawing remembers, to move smoothly between one state and another.
+  const L = { n: V(0, 1, 0), crouch: 0.3, air: 0, grab: 0, rail: 0, down: 0, plant: 0, plantSide: 1, chest: 0, chestSet: false, tuck: 0, t: 0, lastDown: 0 };
+  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), eye = V(), at = {};
+  const eyes = { updateMatrixWorld() {}, userData: { eye: { getWorldPosition: v => v.copy(eye) } } };
+
+  // s: ski.js's skier. hide: drawn from the skier's own eyes. seat: { x, y, z, yaw } sat on a chair instead, the feet hanging.
+  function pose(s, dt, { firstPerson = false } = {}) {
+    dress(); group.visible = true; L.t += dt;
+    const k = body.userData.k, soft = r => 1 - Math.exp(-r * dt);
+    const h = s.heading, T = V(Math.sin(h), 0, Math.cos(h)), Rr = V(-T.z, 0, T.x);                      // the way it goes, and the right of that
+    const grounded = s.grounded || s.rail, air = grounded ? 0 : 1; L.air += (air - L.air) * soft(9); L.rail += ((s.rail ? 1 : 0) - L.rail) * soft(12); L.grab += ((s.grab ? 1 : 0) - L.grab) * soft(11);
+    L.crouch += (s.crouch - L.crouch) * soft(22); L.tuck += (s.tuck - L.tuck) * soft(8);
+    // The ground's own up, eased, so the body rides over lumps; in the air it follows the arc a little.
+    const goal = s.rail ? V(0, 1, 0).addScaledVector(T, -Math.tan(s.pitch)).normalize() : grounded ? V(0, 1, 0).addScaledVector(T, -Math.tan(s.pitch)).addScaledVector(Rr, -Math.tan(s.roll)).normalize()
+      : V(0, 1, 0).addScaledVector(T, clamp(-s.vy / Math.max(6, Math.hypot(s.vx, s.vz)), -0.5, 0.6) * 0.75).normalize();
+    L.n.lerp(goal, soft(grounded ? 26 : 5)).normalize();
+    const yaw = h + (s.back ? Math.PI : 0) - s.swing - s.spun, face = V(Math.sin(yaw), 0, Math.cos(yaw));
+    // A flip turns all of it over about the skis' own cross axis, round the middle of the body.
+    const n = L.n.clone(), F = face.clone().addScaledVector(n, -face.dot(n)).normalize(), R = F.clone().cross(n).normalize();   // F on, n up, R to the right
+    const base = V(s.x, s.y, s.z), leg = (THIGH + SHIN) * k;
+    let crouch = clamp(L.crouch * 0.8 + 0.18 * s.hard, 0, 1); crouch = mix(crouch, 0.42 + 0.2 * Math.abs(s.flip) / 6, L.air * (1 - 0.5 * L.grab)); crouch = mix(crouch, 0.92, L.grab); crouch = mix(crouch, 0.42, L.rail); crouch = Math.max(crouch, 0.72 * L.tuck);
+    const lean = s.lean * (s.back ? -1 : 1);                                                               // to the skier's own right
+    const B = n.clone().lerp(UP, 0.55).normalize(), lateral = Rr.clone().multiplyScalar(Math.sin(s.lean)); B.multiplyScalar(Math.cos(s.lean)).add(lateral).normalize();
+    // Thrown across to stop or slide, the body leans back up the way it came from.
+    const against = clamp(Math.abs(s.swing) / 1.3, 0, 1) * (grounded && !s.rail ? 1 : 0); B.addScaledVector(T, -0.34 * against * clamp(Math.hypot(s.vx, s.vz) / 9, 0, 1)).normalize();
+    // Skating: the weight goes from foot to foot, each ski in turn pushed out to the side and lifted back in.
+    const beat = Math.sin(s.stride * Math.PI), sk = s.skate, wide = 0.125 + 0.07 * Math.min(1, Math.abs(s.lean) * 1.6) + 0.16 * s.wedge + 0.03 * L.air + 0.05 * against;
+    const feet = [], ends = [];
+    for (const i of [0, 1]) {                                                                              // 0 right, 1 left
+      const q = i ? -1 : 1, inner = clamp(q * lean / 0.9, -1, 1), push = sk * Math.max(0, -q * beat), out = q * (wide + 0.16 * push), on = 0.09 * Math.max(0, inner) - 0.04 * L.air * q * Math.sign(s.spin || 0) - 0.22 * push;
+      const turn = q * (0.3 * sk - 0.3 * s.wedge) - (s.grab === 'Japan grab' || s.grab === 'Mute grab' ? q * 0.16 * L.grab : 0);
+      const f = F.clone().applyAxisAngle(n, -turn), p = base.clone().addScaledVector(R, out).addScaledVector(F, on).addScaledVector(n, 0.13 * push * Math.abs(beat));
+      if (grounded && !s.rail) { const y = world.height(p.x, p.z) + 0.012; p.y = Math.max(p.y, y); if (push < 0.05) p.y = mix(p.y, y, 0.85); }   // each foot on its own ground
+      if (s.rail) p.y = s.y + 0.02;
+      const roll = (grounded && !s.rail ? lean * 0.92 - q * 0.3 * s.wedge : 0), up = n.clone().applyAxisAngle(f, roll);
+      feet.push({ p, f, up, q });
+    }
+    // The hips: over the feet along the lean, back a little as the knees bend.
+    const mid = feet[0].p.clone().add(feet[1].p).multiplyScalar(0.5), high = ANKLE + leg * (0.95 - 0.5 * crouch);
+    const pelvis = mid.clone().addScaledVector(B, high).addScaledVector(F, -0.05 - 0.17 * crouch).addScaledVector(R, -0.12 * sk * beat);
+    // The chest: quieter than the legs, more upright, folded forward; it looks down the hill while the skis work under it.
+    const chestGoal = s.rail ? -0.55 * s.swing : 0.62 * s.swing * (grounded ? 1 : 0) - (grounded ? 0 : clamp(s.spin * 0.09, -0.5, 0.5)); L.chest += (chestGoal - L.chest) * soft(10);
+    const cf = F.clone().applyAxisAngle(n, L.chest * (s.rail ? -1 : 1) + 0.2 * lean * (grounded ? 1 : 0)), cr = cf.clone().cross(n).normalize();
+    const fold = 0.42 + 0.32 * crouch + 0.62 * L.tuck + 0.45 * L.grab - 0.12 * s.wedge + 0.1 * sk;
+    const spine = B.clone().lerp(UP, grounded ? 0.45 : 0).normalize().addScaledVector(cf, Math.tan(Math.min(1.15, fold))).normalize();
+    const neck = pelvis.clone().addScaledVector(spine, SPINE * k), chestUp = spine.clone();
+    const side = cr.clone().addScaledVector(chestUp, -cr.dot(chestUp)).normalize();                         // to the right, square to the spine
+    const look = T.clone().multiplyScalar(s.back && !air ? -0.2 : 1).addScaledVector(cf, 0.8).addScaledVector(UP, -0.12).normalize();
+    const head = neck.clone().addScaledVector(chestUp.clone().lerp(UP, 0.65).normalize(), 0.2 * k).addScaledVector(look, 0.05);
+    // The hands.
+    L.plant = Math.max(0, L.plant - dt * 2.6);
+    const hands = [0, 1].map(i => {
+      const q = i ? -1 : 1, sh = neck.clone().addScaledVector(side, 0.19 * k * q).addScaledVector(chestUp, -0.06 * k);
+      const rest = sh.clone().addScaledVector(cf, 0.4).addScaledVector(side, 0.2 * q).addScaledVector(UP, -0.27);
+      const tucked = neck.clone().addScaledVector(cf, 0.42).addScaledVector(side, 0.07 * q).addScaledVector(UP, -0.12);
+      const flown = sh.clone().addScaledVector(side, 0.42 * q).addScaledVector(cf, 0.24).addScaledVector(UP, 0.02 + 0.16 * Math.sin(L.t * 5 + i));
+      const strode = sh.clone().addScaledVector(cf, 0.2 + 0.32 * beat).addScaledVector(side, 0.16 * q).addScaledVector(UP, -0.3 - 0.16 * Math.max(0, -beat));   // both poles together, a push each stride
+      const p = rest.lerp(strode, sk).lerp(tucked, L.tuck).lerp(flown, Math.max(L.air * 0.9, L.rail * 0.85, 0));
+      if (q === L.plantSide && L.plant > 0 && grounded) p.addScaledVector(cf, 0.2 * Math.sin(Math.PI * L.plant)).addScaledVector(UP, -0.1 * Math.sin(Math.PI * L.plant));
+      return { p, sh, q };
+    });
+    if (L.grab > 0.02 && s.grab || L.grabWas && L.grab > 0.05) {
+      const g = s.grab || L.grabWas; L.grabWas = g;
+      const [hand, ski, z, x] = { 'Safety grab': [0, 0, -0.05, 0.07], 'Mute grab': [0, 1, 0.3, -0.06], 'Japan grab': [0, 1, -0.12, -0.08], 'Tail grab': [0, 0, -0.72, 0.03], 'Nose grab': [1, 1, 0.66, -0.03] }[g] ?? [0, 0, 0, 0];
+      const f = feet[ski], to = f.p.clone().addScaledVector(f.f, z * SKI.length * 0.56).addScaledVector(R, x); hands[hand].p.lerp(to, ease(L.grab));
+    }
+    const P = at;
+    P.pelvis = pelvis; P.neck = neck; P.head = head;
+    feet.forEach((f, i) => {
+      const K = i ? 'L' : 'R', hip = pelvis.clone().addScaledVector(side, 0.095 * k * f.q).addScaledVector(chestUp, -0.02), foot = f.p.clone().addScaledVector(f.up, ANKLE).addScaledVector(f.f, -0.06);
+      const [knee, end] = joint2(hip, foot, THIGH * k, SHIN * k, f.f.clone().addScaledVector(R, 0.35 * lean).addScaledVector(f.up, 0.15));
+      P['hip' + K] = hip; P['knee' + K] = knee; P['foot' + K] = end;
+    });
+    hands.forEach((a, i) => { const K = i ? 'L' : 'R', [el, end] = joint2(a.sh, a.p, UPPER * k, FORE * k, UP.clone().multiplyScalar(-0.8).addScaledVector(side, 0.55 * a.q).addScaledVector(cf, -0.45)); P['shoulder' + K] = a.sh; P['elbow' + K] = el; P['hand' + K] = end; });
+
+    // Over in a flip: all of it turned about the middle of the body.
+    if (Math.abs(s.flipped) > 0.001) {
+      const o = base.clone().addScaledVector(n, 0.75), turn = p => p.sub(o).applyAxisAngle(R, s.flipped).add(o);
+      for (const j of Object.values(P)) turn(j); for (const f of feet) { turn(f.p); f.f.applyAxisAngle(R, s.flipped); f.up.applyAxisAngle(R, s.flipped); }
+    }
+    // Down: on a side in the snow, the skis across each other, then up on them again.
+    L.down += ((s.down > 0 ? 1 : 0) - L.down) * soft(s.down > 0 ? 14 : 30);
+    if (s.down > 0) {
+      const t = 1 - s.down / s.downFor, lie = t < 0.62 ? ease(t / 0.1) : 1 - ease((t - 0.62) / 0.38), back = T.clone().multiplyScalar(-1), tum = 1 - ease(t / 0.45);
+      const g = (x, z, y) => { const p = V(s.x, 0, s.z).addScaledVector(back, x).addScaledVector(Rr, z); p.y = Math.max(s.y - 0.3, world.height(p.x, p.z)) + y; return p; }, w = 0.12 * Math.sin(L.t * 17) * tum;
+      const lying = { pelvis: g(0, 0, 0.17), neck: g(0.42, 0.1, 0.24 + w), head: g(0.6, 0.14, 0.3 + w), shoulderR: g(0.4, 0.27, 0.16), shoulderL: g(0.44, -0.08, 0.34), elbowR: g(0.55, 0.45, 0.12), elbowL: g(0.36, -0.28, 0.42 + w), handR: g(0.82, 0.55, 0.07), handL: g(0.2, -0.45, 0.25 - w), hipR: g(-0.03, 0.09, 0.14), hipL: g(-0.02, -0.08, 0.24), kneeR: g(-0.32, 0.3, 0.22), kneeL: g(-0.35, -0.1, 0.42 + w), footR: g(-0.68, 0.12, 0.16), footL: g(-0.7, -0.24, 0.2) };
+      for (const j in lying) P[j].lerp(lying[j], lie);
+      feet.forEach((f, i) => { const K = i ? 'L' : 'R'; f.f.lerp(Rr.clone().multiplyScalar(i ? 0.8 : 1).addScaledVector(T, i ? 0.7 : -0.25).addScaledVector(UP, i ? 0.3 + w : 0.05), lie).normalize(); f.up.lerp(UP.clone().addScaledVector(T, -0.5), lie).normalize(); if (lie > 0.02) f.p.copy(P['foot' + K]).addScaledVector(f.up, -ANKLE * 0.9); });
+         }
+    // Bones keep their length whatever was asked of them.
+    place(feet, k);
+    poseRagdoll(body, j => { const p = P[j]; return [p.x, p.y, p.z]; });
+    body.userData.head.visible = !firstPerson;
+    eye.copy(head).addScaledVector(look, 0.09).addScaledVector(UP, 0.05);
+    hands.forEach((a, i) => {                                                                               // the poles, from the hands: back and down, under the arms in a tuck, planted at a turn
+      const K = i ? 'L' : 'R', hand = P['hand' + K], g = poles[i], plant = a.q === L.plantSide && grounded ? Math.sin(Math.PI * L.plant) : 0;
+      const d = UP.clone().multiplyScalar(-1).addScaledVector(cf, mix(-0.75, 0.25, plant) - 0.5 * sk * Math.max(0, -beat)).addScaledVector(side, 0.22 * a.q); d.normalize().lerp(cf.clone().multiplyScalar(-1).addScaledVector(UP, 0.05).addScaledVector(side, 0.08 * a.q), Math.max(L.tuck, 0.0)); d.lerp(cf.clone().multiplyScalar(-0.7).addScaledVector(UP, -0.35).addScaledVector(side, 0.7 * a.q), Math.max(L.air, L.rail) * 0.8).normalize();
+      if (s.flipped) d.applyAxisAngle(R, s.flipped);
+      g.position.copy(hand); g.quaternion.setFromUnitVectors(V(0, -1, 0), d);
+      if (grounded || s.down > 0) { const end = hand.clone().addScaledVector(d, 1.05), y = world.height(end.x, end.z) - 0.03; if (end.y < y) { const d2 = end.setY(y).sub(hand).normalize(); g.quaternion.setFromUnitVectors(V(0, -1, 0), d2); } }
+    });
+    L.feet = feet;
+    return feet;
+  }
+  // The skis and boots under the feet.
+  function place(feet) {
+    feet.forEach((f, i) => {
+      const x = f.up.clone().cross(f.f).normalize(), up = f.f.clone().cross(x).normalize();
+      M.makeBasis(x, up, f.f); skis[i].quaternion.setFromRotationMatrix(M); skis[i].position.copy(f.p);
+      const b = boots[i]; b.shell.quaternion.copy(skis[i].quaternion); b.shell.position.copy(f.p).addScaledVector(up, 0.1).addScaledVector(f.f, -0.02);
+      const K = i ? 'L' : 'R', foot = at['foot' + K], knee = at['knee' + K], shin = knee.clone().sub(foot).normalize();
+      b.cuff.quaternion.setFromUnitVectors(UP, shin); b.cuff.position.copy(foot).addScaledVector(shin, 0.12);
+    });
+  }
+  // Skis on the feet of somebody drawn elsewhere (sat on a chairlift: activities.js liftSeat). footing: [{ p: [x, y, z], yaw, pitch }] right and left.
+  function only(footing, bare = false) {
+    dress(); group.visible = true; body.visible = false; for (const p of poles) p.visible = false;
+    footing.forEach((o, i) => {
+      Q.setFromEuler(new THREE.Euler(o.pitch || 0, o.yaw, 0, 'YXZ')); skis[i].quaternion.copy(Q); skis[i].position.set(...o.p);
+      const up = UP.clone().applyQuaternion(Q), b = boots[i]; b.shell.quaternion.copy(Q); b.shell.position.set(...o.p).addScaledVector(up, 0.1); b.cuff.quaternion.copy(Q); b.cuff.position.set(...o.p).addScaledVector(up, 0.26); b.shell.visible = b.cuff.visible = !bare;
+    });
+  }
+  return { group, eyes, pose, only,
+    whole() { if (body) body.visible = true; for (const p of poles) p.visible = true; for (const b of boots) b.shell.visible = b.cuff.visible = true; },
+    hide() { group.visible = false; },
+    turned(side) { L.plant = 1; L.plantSide = side; },
+    feet: () => L.feet, joints: at };
+}
+
+// ---- The snow thrown up, and the tracks ----
+export function createSkiSnow({ scene, world }) {
+  const BITS = 520, PUFFS = 90, TRACKS = 2600, m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = V(), sc = V();
+  const inst = (geo, mat, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.count = 0; scene.add(m); return m; };
+  const bitMesh = inst(new THREE.IcosahedronGeometry(0.045, 0), new THREE.MeshLambertMaterial({ color: 0xf6f9fc, flatShading: true, emissive: 0x39424c }), BITS);
+  const puffMesh = inst(new THREE.IcosahedronGeometry(0.3, 1), new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.2, depthWrite: false, emissive: 0x39424c }), PUFFS);
+  const bits = [], puffs = [];
+  const at = new Float32Array(TRACKS * 18), geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(at, 3).setUsage(THREE.DynamicDrawUsage));
+  const tracks = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0x7d93ab, transparent: true, opacity: 0.34, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); tracks.frustumCulled = false; scene.add(tracks);
+  let next = 0, owed = 0, puffOwed = 0; const last = [null, null];
+  const h = world.height;
+  function mark(i, x, z, wx, wz) {                                         // from where this ski was to where it is, as wide as it is set across the way it goes
+    const a = last[i]; if (!a) { last[i] = [x, z, wx, wz]; return; }
+    const l = Math.hypot(x - a[0], z - a[1]); if (l < 0.22) return;
+    if (l < 2.5) {
+      const c = (px, pz) => [px, h(px, pz) + 0.035, pz], A = c(a[0] - a[2], a[1] - a[3]), B = c(a[0] + a[2], a[1] + a[3]), C = c(x + wx, z + wz), D = c(x - wx, z - wz);
+      at.set([...A, ...B, ...C, ...A, ...C, ...D], next * 18); geo.attributes.position.addUpdateRange?.(next * 18, 18); next = (next + 1) % TRACKS; geo.attributes.position.needsUpdate = true;
+    }
+    last[i] = [x, z, wx, wz];
+  }
+  const fling = (x, y, z, vx, vy, vz, size) => { if (bits.length < BITS) bits.push({ x, y, z, vx, vy, vz, size, life: 0.5 + Math.random() * 0.7, spin: Math.random() * 6 }); };
+  const puff = (x, y, z, vx, vy, vz, size) => { if (puffs.length < PUFFS) puffs.push({ x, y, z, vx, vy, vz, size, t: 0, long: 0.55 + Math.random() * 0.6 }); };
+  return {
+    // A lot at once: a landing, a fall, a stop against something.
+    burst(s, hard) { const n = Math.round(24 + 90 * hard); for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, o = 0.8 + Math.random() * 3 * (0.4 + hard); fling(s.x + Math.sin(a) * 0.4, s.y + 0.05, s.z + Math.cos(a) * 0.4, s.vx * 0.5 + Math.sin(a) * o, 0.8 + Math.random() * 3.2 * (0.35 + hard), s.vz * 0.5 + Math.cos(a) * o, 0.6 + Math.random()); if (i % 5 === 0) puff(s.x + Math.sin(a) * 0.5, s.y + 0.2, s.z + Math.cos(a) * 0.5, s.vx * 0.4 + Math.sin(a) * o * 0.4, 0.6 + Math.random(), s.vz * 0.4 + Math.cos(a) * o * 0.4, 0.7 + hard); } },
+    lift() { last[0] = last[1] = null; },
+    frame(dt, s, feet) {
+      const v = s ? Math.hypot(s.vx, s.vz) : 0;
+      if (s && feet && s.grounded && !s.rail && s.snow > 0.25 && !world.onDeck(s.x, s.z) && !(s.down > 0) && s.surface !== 'water') {
+        const across = Math.abs(Math.sin(s.swing)), rx = -Math.cos(s.heading), rz = Math.sin(s.heading), wide = Math.max(0.035 + 0.05 * s.deep, across * SKI.length * 0.42);
+        feet.forEach((f, i) => { if (s.skate > 0.3 && f.p.y - h(f.p.x, f.p.z) > 0.05) { last[i] = null; return; } mark(i, f.p.x, f.p.z, rx * wide, rz * wide); });
+        // Thrown to the outside: off the edges in a turn, a sheet of it off skis dragged sideways, and in soft snow a cloud all along.
+        const side = -Math.sign(Math.abs(s.swing) > 0.25 ? s.swing : s.lean || 1), drag = Math.min(1, across + 0.5 * s.skid), press = s.carve * Math.abs(s.lean);
+        owed += dt * Math.min(520, v * (26 * drag + 9 * press + 10 * s.deep)) * (v > 2 ? 1 : 0);
+        for (; owed >= 1; owed--) {
+          const f = feet[Math.random() < 0.65 ? (side > 0 ? 0 : 1) : (side > 0 ? 1 : 0)], u = (Math.random() - 0.5) * SKI.length, o = side * (0.6 + Math.random() * 2.6) * (0.3 + drag + press), on = 0.35 + 0.5 * Math.random();
+          fling(f.p.x + f.f.x * u, f.p.y + 0.04, f.p.z + f.f.z * u, s.vx * on + rx * o, 0.5 + Math.random() * (1.2 + 3.2 * drag + 1.6 * press), s.vz * on + rz * o, 0.5 + Math.random() * 0.9);
+        }
+        puffOwed += dt * v * (0.55 * drag + 0.18 * press + 0.75 * s.deep) * (v > 3 ? 1 : 0);
+        for (; puffOwed >= 1; puffOwed--) { const f = feet[Math.random() < 0.5 ? 0 : 1], o = side * Math.random() * 1.8 * (drag + press); puff(f.p.x - f.f.x * 0.5, f.p.y + 0.12, f.p.z - f.f.z * 0.5, s.vx * 0.45 + rx * o, 0.4 + Math.random() * (0.8 + 1.4 * drag), s.vz * 0.45 + rz * o, 0.45 + 0.5 * Math.random() + 0.5 * drag); }
+      } else last[0] = last[1] = null;
+      let n = 0;
+      for (const b of bits) { b.life -= dt; if (b.life <= 0) continue; b.vy -= 9.8 * dt; b.vx *= 1 - 1.6 * dt; b.vz *= 1 - 1.6 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; const y = b.vy < 0 ? h(b.x, b.z) : -1e9; if (b.y < y) continue; b.spin += 7 * dt; const k = b.size * Math.min(1, b.life * 3); bitMesh.setMatrixAt(n, m4.compose(p.set(b.x, b.y, b.z), q.setFromEuler(e.set(b.spin, b.spin * 0.6, 0)), sc.set(k, k, k))); bits[n++] = b; }
+      bits.length = bitMesh.count = n; bitMesh.visible = n > 0; if (n) bitMesh.instanceMatrix.needsUpdate = true;
+      n = 0;
+      for (const b of puffs) { b.t += dt; if (b.t >= b.long) continue; const d = 1 - 2.2 * dt; b.vx *= d; b.vy *= d; b.vz *= d; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; const t = b.t / b.long, k = b.size * (0.5 + 1.8 * t) * Math.min(1, (1 - t) * 2.2); puffMesh.setMatrixAt(n, m4.compose(p.set(b.x, b.y, b.z), q.identity(), sc.set(k, k * 0.8, k))); puffs[n++] = b; }
+      puffs.length = puffMesh.count = n; puffMesh.visible = n > 0; if (n) puffMesh.instanceMatrix.needsUpdate = true;
+      tracks.visible = true;
+    },
+    clear() { at.fill(0); geo.attributes.position.needsUpdate = true; bits.length = puffs.length = 0; bitMesh.visible = puffMesh.visible = tracks.visible = false; last[0] = last[1] = null; },
+  };
+}
+
+// ---- The runs ----
+// Combed snow down each one within reach, laid over the ground a piece at a time, and bamboo down both sides, with a disc in the run's own colour (America's: green,
+// blue, black; orange tape on the bamboo so that a black one shows). Only there while you are on skis.
+const DISC = { green: 0x2f9e55, blue: 0x2f6fd0, black: 0x1c1f24 }, PIECE = 36, SEEN = 190;
+export function createSkiRuns({ scene, world }) {
+  const group = new THREE.Group(); scene.add(group); group.visible = false;
+  const c = document.createElement('canvas'); c.width = 64; c.height = 4; const g = c.getContext('2d');
+  for (let x = 0; x < 64; x++) { const k = 0.5 + 0.5 * Math.sin(x / 64 * Math.PI * 2 * 8), v = Math.round(214 + 41 * k); g.fillStyle = `rgb(${v - 8},${v - 2},${Math.min(255, v + 4)})`; g.fillRect(x, 0, 1, 4); }
+  const tex = new THREE.CanvasTexture(c); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.anisotropy = 8; tex.colorSpace = THREE.SRGBColorSpace;
+  const mat = new THREE.MeshLambertMaterial({ map: tex, transparent: true, opacity: 0.95, vertexColors: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
+  const pieces = [];
+  const stick = new THREE.CylinderGeometry(0.018, 0.022, 1.7, 5).translate(0, 0.75, 0), sticks = [], discs = {};
+  const spot = (p, s) => { const q = spotOn(p, s); return [q.x, q.z, q.ux, q.uz, q.l, q.r]; };
+  // One piece of combed snow, on the very points the near ground is drawn by (a metre apart, cut across the same corner: main.js nearSteps), so the two never cross.
+  // Every point knows how far down the run it is and how far to the side (the combing runs along it); it fades out at the edges and by the lifts' stations.
+  function make(p, from, to) {
+    const near = []; for (let i = 1; i < p.pts.length; i++) if (p.s[i] > from - 8 && p.s[i - 1] < to + 8) near.push(i);
+    const xs = near.flatMap(i => [p.pts[i - 1][0], p.pts[i][0]]), zs = near.flatMap(i => [p.pts[i - 1][1], p.pts[i][1]]), m = p.half + 1, x0 = Math.floor(Math.min(...xs) - m), z0 = Math.floor(Math.min(...zs) - m), nx = Math.ceil(Math.max(...xs) + m) - x0, nz = Math.ceil(Math.max(...zs) + m) - z0;
+    const pos = [], uv = [], col = [], idx = [], id = new Int32Array((nx + 1) * (nz + 1)).fill(-1), down = [];
+    for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
+      const x = x0 + i, z = z0 + j; let d = m * m, s = 0, v = 0, k = 0, t = 0;
+      for (const q of near) { const a = p.pts[q - 1], b = p.pts[q], ux = b[0] - a[0], uz = b[1] - a[1], l = ux * ux + uz * uz || 1, u = Math.max(0, Math.min(1, ((x - a[0]) * ux + (z - a[1]) * uz) / l)), ex = x - a[0] - ux * u, ez = z - a[1] - uz * u, e = ex * ex + ez * ez;
+        if (e < d) { d = e; k = q; t = u; s = p.s[q - 1] + (p.s[q] - p.s[q - 1]) * u; v = Math.sqrt(e) * (ez * ux - ex * uz > 0 ? 1 : -1); } }
+      if (!k) continue;
+      const side = v > 0 ? 1 : 0, wide = p.wide[k - 1][side] + (p.wide[k][side] - p.wide[k - 1][side]) * t, name = world.surfaceAt(x, z);
+      const a = name === 'road' || name === 'water' || name === 'ice' ? 0 : Math.max(0, Math.min(1, (wide - Math.abs(v)) / 1.4 + 0.3, (s - 9) / 8, (p.len - s - 9) / 8));
+      id[j * (nx + 1) + i] = pos.length / 3; pos.push(x, world.height(x, z, false) + 0.015, z); uv.push(v / 1.3, s / 1.3); col.push(1, 1, 1, a); down.push(s);
+    }
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+      const k = j * (nx + 1) + i, a = id[k], b = id[k + nx + 1], c = id[k + nx + 2], d = id[k + 1]; if (a < 0 || b < 0 || c < 0 || d < 0 || down[a] < from || down[a] >= to) continue;
+      if (col[a * 4 + 3] + col[b * 4 + 3] + col[c * 4 + 3] + col[d * 4 + 3] > 0) idx.push(a, b, d, b, c, d);
+    }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 4)); geo.setIndex(idx); geo.computeVertexNormals(); geo.computeBoundingSphere();
+    const mesh = new THREE.Mesh(geo, mat); mesh.receiveShadow = true; mesh.renderOrder = -1; group.add(mesh); return mesh;
+  }
+  let made = null;
+  function lay(list) {
+    made = list;
+    const spots = { green: [], blue: [], black: [] };
+    for (const p of list) {
+      for (let s = 0; s < p.len; s += PIECE) { const to = Math.min(p.len, s + PIECE), [x, z] = spot(p, (s + to) / 2); pieces.push({ p, s, to, x, z, mesh: null }); }
+      for (let s = 6; s < p.len - 4; s += 24) for (const side of [-1, 1]) { const [x, z, ux, uz, l, r] = spot(p, s), v = side * ((side < 0 ? l : r) + 0.4), X = x - uz * v, Z = z + ux * v; if (!world.blocked(X, Z, 0.2, undefined, 0.3) && world.surfaceAt(X, Z) !== 'road') spots[p.mark].push([X, world.height(X, Z), Z, Math.atan2(ux, uz)]); }
+    }
+    const all = Object.values(spots).flat(), m4 = new THREE.Matrix4(), inst = (geo, color, at, up) => { if (!at.length) return; const m = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ color }), at.length); at.forEach(([x, y, z, a], i) => m.setMatrixAt(i, m4.makeRotationY(a).setPosition(x, y + up, z))); m.computeBoundingSphere(); m.castShadow = false; group.add(m); return m; };
+    sticks.push(inst(stick, 0xc9a45c, all, 0), inst(new THREE.CylinderGeometry(0.03, 0.03, 0.14, 5), 0xe8742c, all, 1.18));
+    for (const k in spots) discs[k] = inst(new THREE.CylinderGeometry(0.17, 0.17, 0.02, 12).rotateX(Math.PI / 2), DISC[k], spots[k], 1.45);
+  }
+  return {
+    show(on, list) { group.visible = on; if (on && !made) lay(list()); },
+    // One piece of snow made a frame, the nearest first; the far ones let go.
+    frame(x, z) {
+      if (!group.visible) return;
+      let best = null, most = SEEN;
+      for (const q of pieces) { const d = Math.hypot(q.x - x, q.z - z); if (q.mesh) { q.mesh.visible = d < SEEN; if (d > SEEN * 2) { group.remove(q.mesh); q.mesh.geometry.dispose(); q.mesh = null; } } else if (d < most) { most = d; best = q; } }
+      if (best) best.mesh = make(best.p, best.s, best.to);
+    },
+  };
+}

@@ -383,6 +383,7 @@ export const many = n => Math.max(1, Math.round(n * SNUG));
 export const DOMINO_SPOTS = PLACES.dominoes || [], COURSE_SPOTS = PLACES.courses || [];
 export const PIECES = PLACES.pieces || [];          // what stands about a town of our own (ownBuildings.js): [kind, x, z, the way it looks, how it is made]
 export const LAMPS = PLACES.lamps || [];            // pairs of street lamps, [x, z, x2, z2] (townMesh.js draws them; looks only)
+export const PISTES = PLACES.pistes ?? null;            // a map's own ski runs (pistes.js), or none: then those tools/skiruns.mjs found beside its lifts
 export const RAILBIKE = PLACES.railbike ? { ...PLACES.railbike, line: PLACES.railbike.line.map(([x, z, y]) => [x, z, y * STEEPER]), floor: PLACES.railbike.floor * STEEPER } : null;     // an old railway with a cart you bolt your bike to, and the quarry it ends in (railbike.js)
 export const STATION_SPOT = PLACES.station || null;   // a map's own train stop ({ name, x, z, facing, depot }); without one venues.js finds a place
 export const LOW_LIFTS = !!PLACES.lowLifts;        // a map whose lifts are short ones, for getting about (Wrenchberg)

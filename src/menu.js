@@ -51,9 +51,11 @@ async function front() {
       ['Explore', `Carry on with ${nameOf(now)}: ${about(now)}`],
       ['Saves', 'Play another, start a new one, rename or delete'],
       ...(SECOND_ON ? [['Stories', TALES.map(t => t[1]).join(', ').replace(/, (?=[^,]*$)/, TALES.length > 2 ? ', and ' : ' and ')]] : []),
-      ['Kingpin Pass', 'Downhill longboarding, a first try: one hill, slides, two sets of wheels']], '', { head });
+      ['Kingpin Pass', 'Downhill longboarding, a first try: one hill, slides, two sets of wheels'],
+      ['Ski Four Winds', 'A winter day on skis: every lift running, a groomed run beside each']], '', { head });
     if (pick === 0) return now;
     if (pick === (SECOND_ON ? 3 : 2)) { location.search = '?board'; await new Promise(() => {}); }   // boarding.js, a page to itself (index.html)
+    if (pick === (SECOND_ON ? 4 : 3)) { location.search = '?ski'; await new Promise(() => {}); }   // Explore on a save of its own, held in winter, on skis (main.js)
     if (pick === 2) { await stories(); continue; }
     const slot = await saves(now);
     if (slot) return slot;

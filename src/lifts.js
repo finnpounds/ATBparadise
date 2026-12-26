@@ -158,7 +158,9 @@ function drawCable(scene, l) {
 }
 
 // ---- Riding one ----
-export function createLiftRide({ scene, camera, bike, state, sound, toast, setRider, bikeMesh, poseBike, seat, save, done = () => {} }) {
+export function createLiftRide({ scene, camera, bike, state, sound, toast, setRider, bikeMesh, poseBike, seat: sit, save, done = () => {}, skis = () => null }) {
+  // skis(): on skis, their keeper (skiing.js) instead of the bike: it stands and sits you, and there is no bike to hang.
+  const seat = p => { const at = sit(p); if (p && at) skis()?.seated(p, at, p.rack); };
   let r = null, camYaw = 0, camPitch = 0.28, dist = 7.5, drag = null;
   const cue = document.createElement('div');
   cue.className = 'lowcue'; cue.style.cssText = 'position:fixed;left:50%;bottom:22px;transform:translateX(-50%);color:#fff;font:600 14px system-ui;text-shadow:0 1px 3px #000;text-align:center;display:none;pointer-events:none;white-space:pre-line;z-index:5';
@@ -182,6 +184,7 @@ export function createLiftRide({ scene, camera, bike, state, sound, toast, setRi
   const off = (l, x, z, u, v) => [x + l.ux * u + l.uz * v, z + l.uz * u - l.ux * v];
   // The bike hung nose up, by its front wheel, from the point (hx, hy, hz), turned to `heading`; `tilt` 0 upright to 1 hung.
   function hangBike(hx, hy, hz, heading, tilt, sway = 0) {
+    if (skis()) { Object.assign(bike, { x: hx, z: hz, y: world.height(hx, hz), heading, vx: 0, vz: 0, vy: 0 }); return; }
     const m = bikeMesh(), L = m.userData.L, sh = Math.sin(heading), ch = Math.cos(heading);
     // On the ground (tilt 0) the front axle stands under the hook; hung (1) the front axle is just under it, the bike nose up.
     const gx = hx - sh * L.front[2], gz = hz - ch * L.front[2], gy = world.height(hx, hz);
@@ -226,11 +229,11 @@ export function createLiftRide({ scene, camera, bike, state, sound, toast, setRi
     const { up, to, exit: e } = r, rolling = k === 'tbar' ? 3 : k === 'cable' ? 2.5 : 0;
     Object.assign(bike, { x: e.x, z: e.z, y: world.height(e.x, e.z), heading: e.heading, vx: Math.sin(e.heading) * rolling, vz: Math.cos(e.heading) * rolling, vy: 0, lean: 0, pitch: 0, wheelie: 0, steer: 0, grounded: true, walking: false });
     cue.style.display = 'none';
-    const name = l.name;
+    const name = l.name, skied = !!skis();
     r = null;
     done();
     did('lift', 1, name);                           // awards.js
-    if (!quiet) toast(k === 'gondola' ? `Rode the ${name} ${to}, the bike on the cabin's rack.` : k === 'tbar' ? `${up ? 'Pulled' : 'Let'} ${to} on the ${name}. Let go and roll on.`
+    if (!quiet) toast(k === 'gondola' ? `Rode the ${name} ${to}${skied ? '' : ", the bike on the cabin's rack"}.` : k === 'tbar' ? `${up ? 'Pulled' : 'Let'} ${to} on the ${name}. Let go and roll on.`
       : k === 'cable' ? `The ${name} ${up ? 'pushed you up' : 'eased you down'} the hill.` : `Rode the ${name} ${to}.`, 4);
     save();
   }
@@ -343,7 +346,7 @@ export function createLiftRide({ scene, camera, bike, state, sound, toast, setRi
   // 2026-12-21: "the chairs also fit a little low").
   function seatOnChair(c, h) { seat({ x: c[0] - Math.cos(h) * 0.32 - Math.sin(h) * 0.05, y: c[1] - 1.94 - 0.46 + 0.07, z: c[2] + Math.sin(h) * 0.32 - Math.cos(h) * 0.05, yaw: h, sit: true }); }
   // Stood in the cabin, at its open window.
-  const inCabin = (c, h) => seat({ x: c[0], y: c[1] - 3.68, z: c[2], yaw: h });
+  const inCabin = (c, h) => seat({ x: c[0], y: c[1] - 3.68, z: c[2], yaw: h, rack: [c[0] + Math.cos(h) * 1.2 - Math.sin(h) * 0.5, c[1] - 2.75, c[2] - Math.sin(h) * 1.2 - Math.cos(h) * 0.5] });
   // The bike on the hook behind the chair's right half (t 0 stood beside it, 1 hung).
   function hookBike(c, h, t = 1) {
     const v = 0.32 + 1.1 * (1 - ease(t * 2)), hx = c[0] + Math.cos(h) * v - Math.sin(h) * 0.82, hz = c[2] - Math.sin(h) * v - Math.cos(h) * 0.82;   // stood out of the chair's way, then in under its hook
