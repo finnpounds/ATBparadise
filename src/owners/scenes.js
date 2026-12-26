@@ -17,7 +17,7 @@ export function scenes(D, { who, bikes, month }) {
     // Somebody else's, dropped where they got off it. flat: on its side, else leaned.
     left(parts, x, z, heading, roll = 1.36) { const g = fuse(buildBike(parts, { lite: true, rider: false }), true); g.rotation.order = 'YXZ'; const e = 0.5, s = Math.sin(heading), c = Math.cos(heading); g.position.set(x, height(x, z) + (Math.abs(roll) > 1 ? 0.06 : 0), z); g.rotation.set(-Math.atan2(height(x + s * e, z + c * e) - height(x - s * e, z - c * e), 2 * e), heading, roll); return S.add(g); },
     hand(sleeve) { const a = createArm(scene, sleeve ? { s: -1, sleeve } : { s: -1, bare: true }); S.add(a.root); a.root.traverse(o => { o.frustumCulled = false; }); a.hide(); return a; },
-    eyes: (E, slow = 0.6) => S.par((function* () { while (!E.shut) { const dt = yield; if (E.shut) return; E.aim(dt, slow); E.see(); } })()),   // until E.shut
+    eyes: (E, slow = 0.6) => S.par((function* () { while (!E.shut) { const dt = yield; if (E.shut) return; if (!E.still) E.aim(dt, slow); E.see(); } })()),   // until E.shut
     quiet() { D.show('none'); D.near(false); },
     // Words now and then along a way, each once: [how far along (0 to 1), words].
     along: list => { let n = 0; return k => { if (n < list.length && k >= list[n][0]) S.say(list[n++][1]); }; },
