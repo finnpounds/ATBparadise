@@ -147,3 +147,7 @@ Sky, clouds, far views, water, trees, plants, view distance, the headlamp.
   Fixed with it: tiles were counted from the map's edge, so on a map whose half is not whole hundreds (Paradise Valley and Ridge and Gap: 750 m) they shifted by half a tile as the edge came in range, and coarse
   ground lay over roads and trails. `scanTiles` counts in whole hundreds now.
   Looks only: `world.height` and `surfaceAt` are untouched. All the numbers in the shader were picked by eye on stills of all 14 maps; Finn has not ridden it yet.
+- Coloured dots in the glows (Finn, 2026-12-26: "a bunch of little kind of bokeh RGB reflective dots in any kind of strong light source", with a photo of a lamp in the snow): Safari, not the game's light. How a
+  nudged pixel loses its red, green or blue is told at the top of `src/unspeckle.js`, which sends every canvas round it, in Safari only. In the photo most dots lack just one colour, which is that fault's mark; played
+  through in a headless Chrome made to upload as Safari does, a lamp glow in the snow came out with the same dots, and without them with the fix. Not run in a real Safari from here, and what it costs there for the
+  canvases painted again as they play (the outdoor movie, a phone) is not measured. A new page with a WebGL renderer of its own must import `unspeckle.js` first. For a new soft glow, a `DataTexture` is safe anywhere.

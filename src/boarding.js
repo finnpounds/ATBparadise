@@ -2,6 +2,7 @@
 // myself to this"): the hill drawn, the controller and keys read, the camera, the numbers on screen, the menu and its feel dials. The page opens straight
 // into it with ?board in the address (index.html), with none of the islands loaded. board.js is how it rides, boardhill.js the road, boardlook.js the
 // rider and board, boardsound.js what you hear. A prototype: one hill, two sets of wheels, no shop, no story. docs/longboard.md.
+import './unspeckle.js';
 import * as THREE from 'three';
 import { makeHill, makeStreet, makeLand, HALF, SHOULDER, START } from './boardhill.js';
 import { newBoard, step, speed, angle, switched, heelside, autopilot, WHEELS, FEEL, BOARD, BOARDS } from './board.js';

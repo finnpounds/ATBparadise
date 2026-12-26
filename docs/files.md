@@ -422,3 +422,4 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/boarding.js`, `src/boardlook.js`, `src/boardsound.js` | The longboard's own page (`?board`): scene, controls, menu and feel dials; the board, the rider's stances and the thane lines; its sounds. |
 | `src/boardground.js`, `src/skating.js` | The boards off their own page: any island's land as ground a board rides (slopes, transitions, lips, kerbs, the game's rails); getting on one in the main game where there are skateparks, its controls and trick names. |
 | `tools/boardcheck.mjs` | Rides the longboard for check.mjs: top speeds, each kind of slide, wobbles, a whole run on both sets of wheels. |
+| `src/unspeckle.js` | Keeps Safari's privacy noise from putting coloured dots in the glows: each canvas goes to WebGL by way of getImageData there. First import of `main.js` and `boarding.js`. |

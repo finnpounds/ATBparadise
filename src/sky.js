@@ -990,6 +990,7 @@ void main() {
     // wind: m/s over open ground, blowing: [x, z] the way it blows (wind.js).
     water, puddle,
     seaTop: null,              // the height of a sea of cloud's top, metres, for a map or a morning with one of its own (main.js skyNow)
+    bowUp: 1,                  // how many times as strong as it should be a rainbow is, for a scene that is about one
     // For testing from the console (window.sky): 'aurora' makes tonight a strong one, 'bow' a rainbow now, 'strike' a
     // bolt 900 m off, 'meteor' a shooting star now (on a clear night).
     wonder(kind) {
@@ -1170,7 +1171,7 @@ void main() {
       bowLeft = Math.max(0, bowLeft - dt);
       bowOn += ((bowLeft > 0 && day > 0.6 && sunDir.y > 0.03 ? 1 : 0) - bowOn) * Math.min(1, dt / (bowLeft > 0 ? 6 : 20));
       const sunUp = Math.min(Math.asin(Math.max(-1, Math.min(1, sunDir.y))), 0.42), flat = Math.hypot(sunDir.x, sunDir.z) || 1;
-      LIGHT.wlBow.value.set(-sunDir.x / flat * Math.cos(sunUp), -Math.sin(sunUp), -sunDir.z / flat * Math.cos(sunUp), 0.2 * bowOn * Math.min(1, light.r));
+      LIGHT.wlBow.value.set(-sunDir.x / flat * Math.cos(sunUp), -Math.sin(sunUp), -sunDir.z / flat * Math.cos(sunUp), 0.2 * bowOn * this.bowUp * Math.min(1, light.r));
 
       // A storm on the horizon, on its way, gone by, or (a summer's big night) flickering away without a sound
       const quiet = kind === 'summer' ? grand : 0, S = domeU.storm.value;

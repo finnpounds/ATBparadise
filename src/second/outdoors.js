@@ -317,13 +317,13 @@ export async function playWorld(host, guest = null) {
 
   // ---- The weather, which is what the story is about (docs/second.md, "Seasons and weather"). ----
   // sky(kind): 'clear', 'fair', 'high' (thin cloud), 'grey', 'fog', 'broken' (sun and shade), 'mackerel', 'towers', 'rain', 'shower', 'storm', 'drizzle', 'sunshower', 'thunder' or 'snow', whatever the month, until it is changed; sky() gives it back to the
-  // game. wind in mph (0: dead still), from a compass heading in radians as wind.js has it. ease: seconds to come over, in place of all at once.
+  // game. wind in mph (0: dead still), from a compass heading in radians as wind.js has it. ease: true comes over in the weather's own time, a number in about so many seconds, in place of all at once.
   let skyIs = null;
   D.sky = (kind = null, { wind, from, ease = false } = {}) => {
     const W = state.weather, wet = ['rain', 'shower', 'storm', 'snow', 'drizzle', 'sunshower', 'thunder'].includes(kind); skyIs = kind;
     host.flakes(kind === 'snow' ? true : wet ? false : null);
     Object.assign(W, { raining: wet, kind: wet ? { shower: 'passing', storm: 'steady', snow: 'shower', drizzle: 'drizzle', sunshower: 'sun', thunder: 'thunder' }[kind] ?? 'shower' : null, next: kind ? 1e9 : 600, plan: [] }, guest ? { next: 600 } : {}, wet ? {} : { sky: kind ?? 'fair', see: 0.9 });
-    if (!ease) { host.freshSky(); host.freshFall(); }
+    if (!ease) { host.freshSky(); host.freshFall(); } else if (typeof ease === 'number') { host.skyIn(ease); S.later(() => host.skyIn(null)); }
     if (wind !== undefined || from !== undefined) { const A = state.wind ??= freshWind(), v = (wind ?? A.speed * 2.237) / 2.237, gust = wet ? 1.5 : 0; A.goal = Math.max(-gust, v - gust); A.goalFrom = from ?? A.from; A.next = 1e9; if (!ease) { A.speed = v; A.from = A.goalFrom; } } else if (!kind && state.wind) state.wind.next = 0;
   };
   // A room put up over the land: no rain or snow in it till the step ends. What it takes: dryIn in main.js.
