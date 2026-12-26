@@ -33,7 +33,7 @@ export function steps(D) {
   // ---- The road. ----
   function* leg({ hour, k0, k1, most, name, talk, sky = 'clear', night = 0, sun = null }) {
     set({ hour, sky, wind: 1 }); if (sun) D.sunset(sun); const way = D.clear(stretch(k0, k1, most)), her = beside(way), said = along(talk), mine = night && beam(), two = night && beam(); S.dark = 1; S.par(S.fade(0, 1));
-    yield* D.rideTo({ way, clear: false, name, stop: false, during: (dt, i, k) => { K.most(6.6, dt); her.step(dt); said(k / way.length); if (night) { mine(b.x, b.y, b.z, b.heading, night); two(her.C.x, her.C.g.position.y, her.C.z, her.C.heading, night * 0.8); } } }); S.par(S.fade(1, 0.8)); for (let q = 0; q < 0.8;) { const dt = yield; q += dt; D.ride(dt); D.chase(dt); her.step(dt); } S.dark = 1; D.hush(); quiet();
+    yield* D.rideTo({ way, clear: false, name, stop: false, during: (dt, i, k) => { her.step(dt); said(k / way.length); if (night) { mine(b.x, b.y, b.z, b.heading, night); two(her.C.x, her.C.g.position.y, her.C.z, her.C.heading, night * 0.8); } } }); S.par(S.fade(1, 0.8)); for (let q = 0; q < 0.8;) { const dt = yield; q += dt; D.ride(dt); D.chase(dt); her.step(dt); } S.dark = 1; D.hush(); quiet();
   }
   function* wild() {
     yield* leg({ hour: 3.4, k0: 0.04, k1: 0.4, most: 620, name: 'The end of the road', night: 1, talk: [[0.04, 'Is that yours?'], [0.09, 'It’s the only one nobody’s ever borrowed.'], [0.24, 'I got as far as this, once.'], [0.32, 'What happened?'], [0.37, 'I heard somebody walking a bicycle.'], [0.55, 'What does it sound like?'], [0.62, 'Tick. Tick. Tick.'], [0.8, 'That’s you.'], [0.86, 'So it is.']] });

@@ -29,9 +29,9 @@ Gail, on the radio, always answers as if nothing were strange. Nothing can be fa
 
 ## What it costs
 
-Finn's M3 on battery, 2048x1536, 2026-12-26: Spoke Street in the rain 15.8 ms a frame, at Walt's puddle 15.6, October 14.2 (13.7 with the gold switched off). Longest frame 21 ms. Not measured plugged in.
-Ordinary Homespoke in the dry, same evening, same spots: Spoke Street 11.9, Walt's 11.5, the gondola road 13.5. So October adds under 1 ms and April's street about 4. The street draws as much as the ordinary one (707 calls against 647, 1.36 M triangles against 1.33) with no puddle in the picture,
-so it is probably the rain (the drops, the wet ground, the gray sky) and not the water's other side; ordinary Homespoke in the rain has not been timed. Walt's picture in the puddle costs 59 calls and 0.33 M triangles.
+Finn's M3 on battery, 2048x1536, 2026-12-26, the story and ordinary Homespoke open side by side and timed in turns at the same spots: Spoke Street 16.7 ms a frame in the story, 18.9 in the ordinary game; at Walt's puddle 16.7 against 18.1.
+So the puddles add nothing that shows. Rain or none, and the puddle's picture on or off, made no difference either. The gold of October costs about half a millisecond.
+The Mac's own speed on battery drifts (the same ordinary street was 11.9 ms half an hour before), so only what is timed in turns can be compared. Not measured plugged in.
 While a chapter's file is on its way the picture is black now, in every story (outdoors.js); a bare street could show for a moment.
 
 ## Not known
