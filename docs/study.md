@@ -1,0 +1,41 @@
+# Independent Study: a year at Harvard, a season to a chapter
+
+The fourth story, beside [Second Best Day Ever](story.md) and [Seven Owners](owners.md), told by the same machinery ([second.md](second.md) says how a chapter is built; all of it holds here).
+Finn, 2026-12-25: "you could be a Harvard student who gets a bike, and there could be a plot line with that. We could do another story, something like that." Then: "Seasons would also work beautifully."
+What is Finn's: a Harvard student who gets a bike, and the seasons. **The title, the people, the places, the words and the ending are Claude's.** Finn has not played it.
+
+## What happens (this gives the ending away)
+
+You need a fourth class. The one that is left is Independent Study 0, instructor Staff. Staff is a person, in a cellar beside the library, under a pile of bikes. Every chapter is a problem set, one line on an index card, and each asks for another kind of riding.
+
+1. September, `sept.js`: "Make it go." The Registrar's window (10:00 to 10:04), the cellar, one bike of three, its tires and chain; across the Yard at the hour everybody changes class; the Dean, a wild turkey.
+2. October, `oct.js`: "Get lost." Out until the line at the top of the screen gives up too; a tour group more lost than you, led home at walking pace.
+3. Race day, `race.js`: "Keep up with something faster than you." The third seat overslept: six foot eight, on the back. Then the river path level with the eight, who row when you pedal.
+4. November, `nov.js`: "Carry something bigger than you." A cello, up the hill in the wind. The way plays the Bach: as fast as you ride, and it stops when you do (`bach.js`, from memory of a piece long out of copyright).
+5. December, `dec.js`: "Do it in the dark." The way under the Yard, by a lamp that goes when the wheels go, to turn the heat on. Midnight before the exams, when everybody screams, and Noor, who has saved her voice since September.
+6. January, `jan.js`: "Stay where you are." Everybody has gone. One other track in the snow; grilled cheese; Staff is no more staff than you are.
+7. April, `april.js`: "Teach it." Professor Lind wrote three volumes on why a bicycle stays up. You hold the saddle, and then you don't.
+8. May, `final.js`: "Go to the end of the road." With her, from three in the morning. The book in the box, the first time her name is seen, the Registrar's window at four minutes past, folding chairs, the name tag. Then September again: "It just says Staff." "That's me."
+
+## Rules for its words
+
+- Nothing can be failed, and nobody ever says what the grade is. No scene explains a joke or the ending.
+- "Staff" is all anybody calls her until the book in chapter 8. Her slip in January has a grease spot where the name is.
+- January's track goes past a tree with a wheel to each side of it. **Nobody remarks on it.** (It is an old Charles Addams joke, as an aside, in our own words and drawing.)
+- Your door says TBA, because your papers came late. It is what you sign.
+- The statue "of three lies" and the scream before exams are real customs; every person is invented. No crest, no motto, no real person's name.
+- Noor whispers until December. Her lines before it are small ones.
+
+## How it is told
+
+- `STORY_ID === 'study'`; saves, keys and scenes follow from it. `STUDY_ON` in `src/maps.js` puts it on the menu, `STUDY_MAP` is the island. A test tab: `?test&study=1`, or `?test&study=dec.tunnel`.
+- `story.js` lists chapters and steps, `places.js` where they happen. The island's own tool writes its places to `MAP.places.study`; Four Winds stands in for any it lacks, so a scene can be tried there.
+- `kit.js` (`study(D, { month, wear })`) is what every chapter sets a scene with: the season, the cellar with Staff in it, a card held up to be read, a crowd that is crossing, the Dean. `things.js` has the props, `cast.js` the people and the three bikes. The one you pick is kept as the note `bike`, a number: don't reorder `PICKS`.
+- Rooms (the cellar, the hall, the corridors) are built 150 to 190 m over their own doors, as in the other two.
+- The corridors in December are not ridden on the game's physics: the pedals, steering and brakes are yours, the movement is the scene's own. The same goes for running beside the professor.
+- The clock in the last ride goes by how far you have come, not by the second: it is always four minutes past when you get there.
+- The heap in the cellar is 22 bikes drawn from four shapes, every corner rounded to half an inch (`whole` in things.js): 2.7 million triangles a frame before, 0.9 now, and you can't tell. Look at that number before adding to the room.
+- The city's streets are longer than some scenes want: `places.js` cuts them (`last`, `past`) and says where. The river ends short of a bridge whose wall stands across the path.
+- check.mjs holds the tables against the chapters and rides along the ways of its island.
+
+Not judged by Finn: any of it. Looked at headless only: how it feels on a controller, how it sounds (the cello above all) and whether the jokes land are open. Nobody has played it on a phone.

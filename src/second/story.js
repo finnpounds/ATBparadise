@@ -5,6 +5,7 @@
 // ids are in people's saves: add parts, never rename one. A part on its way in has soon: true; the story stops before the first of those.
 import { STORY_ID } from '../maps.js';
 import { OWNERS } from '../owners/story.js';
+import { STUDY } from '../study/story.js';
 
 const SECOND = [
   { id: 'morning', name: 'Chapter 1: The day', kind: 'set', play: async how => (await import('./room.js')).playRoom('morning', how) },
@@ -22,8 +23,8 @@ const SECOND = [
   { id: 'nottoday', name: 'Chapter 11: Not today', kind: 'world', load: () => import('./ch11.js') },
   { id: 'best', name: 'Chapter 12: Best day ever', kind: 'world', load: () => import('./ch12.js') },
 ];
-// The two stories told this way, and the one being told (maps.js STORY_ID, which the menu may change: tellStory).
-const TOLD = { second: { title: 'Second Best Day Ever', parts: SECOND }, owners: { title: 'Seven Owners', parts: OWNERS } };
+// The stories told this way, and the one being told (maps.js STORY_ID, which the menu may change: tellStory).
+const TOLD = { second: { title: 'Second Best Day Ever', parts: SECOND }, owners: { title: 'Seven Owners', parts: OWNERS }, study: { title: 'Independent Study', parts: STUDY } };
 export const story = (id = STORY_ID) => TOLD[id].parts, title = (id = STORY_ID) => TOLD[id].title;
 export const STORY = SECOND;
 // Whether part `now` comes after part `id`.

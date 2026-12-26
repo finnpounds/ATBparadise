@@ -3,7 +3,7 @@
 // before any island is made (cloudboot.js), once a visit: a reload, a crossing, a friend's ride or a shared bike goes straight on.
 // Main menu on the pause menu comes back to it. A save is what saves.js keeps under one ending (maps.js slotTag); a pick that isn't
 // what this page loaded for starts the page again, which costs nothing yet. Test tabs have one save and no menu.
-import { MAPS, MAP_ID, TEST, SLOT, SLOTS, slotTag, mapOf, useSlot, SECOND, STORY_ID, STORY_SLOT, SECOND_ON, OWNERS_ON, tellStory } from './maps.js';
+import { MAPS, MAP_ID, TEST, SLOT, SLOTS, slotTag, mapOf, useSlot, SECOND, STORY_ID, STORY_SLOT, SECOND_ON, OWNERS_ON, STUDY_ON, tellStory } from './maps.js';
 import { played, clearSave, riderKey, loadSaves, splitState } from './saves.js';
 import { choose, download, newGame } from './cloud.js';
 import * as US from './units.js';
@@ -50,7 +50,7 @@ async function front() {
     const pick = await choose('', '', [
       ['Explore', `Carry on with ${nameOf(now)}: ${about(now)}`],
       ['Saves', 'Play another, start a new one, rename or delete'],
-      ...(SECOND_ON ? [['Stories', OWNERS_ON ? 'Second Best Day Ever, and Seven Owners' : 'Second Best Day Ever']] : [])], '', { head });
+      ...(SECOND_ON ? [['Stories', TALES.map(t => t[1]).join(', ').replace(/, (?=[^,]*$)/, TALES.length > 2 ? ', and ' : ' and ')]] : [])], '', { head });
     if (pick === 0) return now;
     if (pick === 2) { await stories(); continue; }
     const slot = await saves(now);
@@ -60,15 +60,18 @@ async function front() {
 
 // The stories. Picking one starts the page again as that story (maps.js SECOND); Main menu, on its pause card, comes back here. It has three
 // saves too (second/save.js): starting again, or going back to a chapter, takes an empty one if there is one, so where you were is kept.
+const TALES = [['second', 'Second Best Day Ever', 'Twelve chapters, one winter', 'Twelve chapters, one winter.'],
+  ...(OWNERS_ON ? [['owners', 'Seven Owners', 'Seven chapters, one bike, from 1974 to now', 'One bike, from 1974 to now, and everybody who had it.']] : []),
+  ...(STUDY_ON ? [['study', 'Independent Study', 'Eight problem sets, one bike, September to May', 'You need one more class, and there is only one left.']] : [])];
 async function stories() {
-  for (let at = STORY_ID === 'owners' ? 1 : 0; ;) {
-    if (OWNERS_ON) {
-      at = await choose('Stories', '', [['Second Best Day Ever', 'Twelve chapters, one winter'], ['Seven Owners', 'Seven chapters, one bike, from 1974 to now'], ['Back']], '', { start: at, back: 2 });
-      if (at === 2) return;
-      tellStory(['second', 'owners'][at]);
+  for (let at = Math.max(0, TALES.findIndex(t => t[0] === STORY_ID)); ;) {
+    if (TALES.length > 1) {
+      at = await choose('Stories', '', [...TALES.map(t => [t[1], t[2]]), ['Back']], '', { start: at, back: TALES.length });
+      if (at === TALES.length) return;
+      tellStory(TALES[at][0]);
     }
-    await tale(STORY_ID === 'owners' ? 'One bike, from 1974 to now, and everybody who had it. A controller is best.' : 'Twelve chapters, one winter. A controller is best.');
-    if (!OWNERS_ON) return;
+    await tale(`${TALES[at][3]} A controller is best.`);
+    if (TALES.length < 2) return;
   }
 }
 async function tale(about) {

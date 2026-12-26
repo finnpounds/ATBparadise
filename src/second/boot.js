@@ -27,7 +27,7 @@ export async function boot() {
   }
   if (load().part !== 'end') finish();
   if (loading) loading.style.display = 'none';
-  if (STORY_ID !== 'owners' || load().last !== 'you') await card();   // Seven Owners is whole, and has had its last picture
+  if (load().last !== { owners: 'you', study: 'final' }[STORY_ID]) await card();   // Seven Owners and Independent Study are whole, and have had their last picture
   keep('over');   // once chapter twelve is in, this is where riding on for the fun of it begins, in place of the menu
   leave();
   await new Promise(() => {});
