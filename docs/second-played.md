@@ -74,3 +74,14 @@ Finn, 2026-12-26: "If there's any opportunities to just do that throughout the r
 - **No season cards in a story** (`seasonNow` in `main.js`): "Snow is lying in the woods" came up over the last build of Seven Owners.
 - Never tell the player nothing: a prompt that has been learnt and gone comes back if the bike stands still (the tunnel in study's December, after 2.5 s).
 - Test: the film kit is in the project's folder, `explore-story/harness/stories/`. A bot that steers must turn its stick over while `input.mirror` is on, or it rides into the woods in every reflection.
+
+### The parts not filmed the first time (2026-12-26, evening)
+
+- **A told story comes before a tee.** On foot, "Put the controller down" was hidden by "Play disc golf" after the round with Murph, so △ began a new round, over and over. What a told story offers where you stand now beats a venue there (`told` in `activities.js`), as it already did on the bike.
+- **An arm at rest leads his eyes** (`ownarm.js`): `H.castRest` left running after the cast was off the desk pulled his head down 2 ft, and the kendama he hangs back on its hook was out of the picture (`falls` in `ch7.js`). Stop it when the arm goes. The same goes for `S.look`: use it only for his own eyes. A picture painted on the laptop sets the camera by hand (`year` in `ch9.js`).
+- Two things you only watched are yours to press in `trash` ("Open the gate", "Put it in"), and one at the picnic ("Nod"). The clock in `link` skips a little more: about 4 s less waiting.
+- **The beer on the porch** (`ask` in `ch9.js`): his eyes come up with the can, so you see him blow the snow off it; and he no longer walks back in through the shut door.
+- **Ida's camera** is offered from 12 m, not 4.5: a step back to frame it lost the button to the boat.
+- **Falling snow is round** (`flake` in `main.js`): a bare point is a white square up close. A new `Points` needs a `map`.
+- **A trail's sign sits over what the button does** (`#trailsign` in `index.html`), not under it.
+- The hand on his windowsill in winter is the lost glove (`glove.js`), Finn's own Easter egg. Leave it.

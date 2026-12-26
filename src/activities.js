@@ -5062,7 +5062,8 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     // A shop, a lift, the station and the like (main.js's placeOnFoot, `place`) come before the bike leant by them.
     const free = !high && (!versus || versus.hub); // with someone at a hangout, everything else there is still open to you
     // Right up to a small thing (the telescope, a depot's crate, Dot's crossword), it comes before the shop, the game or the person by it.
-    const small = smallFirst(state, p.x, p.z), ven = free && !small && venueAt(p), spot = free && (ven ? { ...ven, place: true } : atStore(p.x, p.z, 3.2) && !small ? null : nearby?.(p.x, p.z)), pal = spot && (spot.place || !near) ? spot : null;
+    const small = smallFirst(state, p.x, p.z), told = free && window.day?.offered?.(p.x, p.z).length ? nearby?.(p.x, p.z) : null;   // what a told story wants of you here comes first, at a tee or a range as well (on the bike it does: offersHere)
+    const ven = free && !small && !told && venueAt(p), spot = free && (told ? told : ven ? { ...ven, place: true } : atStore(p.x, p.z, 3.2) && !small ? null : nearby?.(p.x, p.z)), pal = spot && (spot.place || !near) ? spot : null;
     // Your shed yard, walked into (2026-12-19): up to the workbench, the stand or the crates, △ works on your bikes; up to the
     // couch, the drum or the cooler, it sits you down by the fire.
     const S = fixed(state, 'shed') && world.GARAGE?.shed, shed = !near && !pal && S && [['work', S.bench], ['work', S.stand], ['work', S.crates], ['work', S.frames], ['couch', S.couch], ['couch', S.drum], ['couch', S.cooler]]
