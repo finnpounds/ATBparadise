@@ -1,5 +1,6 @@
 // The shooting club's and the disc shop's places drawn (clubs.js says where), and the club's games: the long range, archery, pop-up targets
 // and skeet, in first person. activities.js starts and ends them, and hands in what it shares with the slingshot range.
+import { shown, handMark } from './showing.js';
 import { hit as skill } from './skills.js';
 import * as THREE from 'three';
 import { bakeFlat } from './partMesh.js';
@@ -152,7 +153,7 @@ export function createClubGames({ scene, camera, state, save, earn, toast, sound
   if (props.children.length) { const baked = bakeFlat(props); baked.castShadow = baked.receiveShadow = true; scene.add(baked); }
 
   // ---- In your hands: a bow, a rifle, a shotgun, built when a game starts and carried before the camera. ----
-  const hands = new THREE.Group(); hands.visible = false; scene.add(hands);
+  const hands = new THREE.Group(); hands.visible = false; scene.add(shown(hands));
   const steel = flat(0x24262a), wood = flat(0x7a4d26), black = flat(0x161616);
   const piece = (w, h, d, m, x, y, z, parent = hands) => { const q = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); q.position.set(x, y, z); parent.add(q); return q; };
   let slide = null;
@@ -160,7 +161,7 @@ export function createClubGames({ scene, camera, state, save, earn, toast, sound
     hands.clear(); slide = null;
     const X = 0.06, Y = -0.1, tube = (r, len, x, y, z, m = steel) => { const q = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 10), m); q.rotation.x = Math.PI / 2; q.position.set(x, y, z); hands.add(q); return q; };
     if (what === 'shotgun') {
-      if (g.kind === 'pump') { tube(0.011, 0.75, X, Y, -0.85); tube(0.012, 0.5, X, Y - 0.026, -0.72); slide = tube(0.019, 0.17, X, Y - 0.026, -0.68, wood); }
+      if (g.kind === 'pump') { tube(0.011, 0.75, X, Y, -0.85); tube(0.012, 0.5, X, Y - 0.026, -0.72); slide = shown(tube(0.019, 0.17, X, Y - 0.026, -0.68, wood)); }
       else if (g.kind === 'semi-auto') { tube(0.011, 0.75, X, Y, -0.85); piece(0.036, 0.04, 0.3, black, X, Y - 0.024, -0.66); }
       else { const side = g.kind === 'side-by-side' ? 0.012 : 0, len = side ? 0.55 : 0.75; for (const s of [-1, 1]) tube(0.011, len, X + s * side, Y - 0.008 + (side ? 0 : s * 0.012), -0.475 - len / 2); piece(0.036, 0.03, 0.22, wood, X, Y - 0.04, -0.62); }
       piece(0.034, 0.055, 0.2, g.kind === 'pump' || g.kind === 'semi-auto' ? steel : flat(0xb9bcc0), X, Y - 0.015, -0.4);
@@ -180,8 +181,8 @@ export function createClubGames({ scene, camera, state, save, earn, toast, sound
     }
   }
   // Arrows: the one in flight, and those standing in the target or the ground.
-  const arrows = [...Array(ENDS + 2)].map(() => { const a = buildArrow(); a.visible = false; scene.add(a); return a; });
-  const tracer = new THREE.Mesh(new THREE.SphereGeometry(0.03, 6, 4), bright(0xfff2b0)); tracer.visible = false; scene.add(tracer);
+  const arrows = [...Array(ENDS + 2)].map(() => { const a = buildArrow(); a.visible = false; scene.add(shown(a)); return a; });
+  const tracer = new THREE.Mesh(new THREE.SphereGeometry(0.03, 6, 4), bright(0xfff2b0)); tracer.visible = false; scene.add(shown(tracer));
 
   // ---- The overlay: a scope's picture, a bead or sight pins, drawn on a canvas over the view. ----
   const glassEl = document.createElement('canvas');
@@ -317,7 +318,7 @@ export function createClubGames({ scene, camera, state, save, earn, toast, sound
 
   // ---- Clays ----
   const clayGeo = new THREE.CylinderGeometry(0.075, 0.1, 0.05, 14);   // near twice the size of a real one, to be seen at 30 m on a screen
-  const clays = [0, 1].map(() => { const m = new THREE.Mesh(clayGeo, bright(0xff6a13)); m.visible = false; scene.add(m); return m; });
+  const clays = [0, 1].map(() => { const m = new THREE.Mesh(clayGeo, bright(0xff6a13)); m.visible = false; scene.add(shown(m)); return m; });
   const BITS = 40, bits = new THREE.InstancedMesh(new THREE.TetrahedronGeometry(0.045), bright(0xff6a13), BITS), bitList = [];
   bits.count = 0; bits.frustumCulled = false; scene.add(bits);
   const one = new THREE.Object3D();
@@ -393,6 +394,7 @@ export function createClubGames({ scene, camera, state, save, earn, toast, sound
       if (there) { const yaw = G.yaw; G.shots = []; landed(there, yaw, G.pitch); return; }   // you are where it struck, on foot
       look(yaw, pitch);
       overlay(scoped ? 'scope' : 'pins', `${camera.fov.toFixed(1)}|${G.id}`);
+      hands.userData.mine = scoped;                        // through the scope you don't see it; your friends do
       hands.visible = !scoped && type !== 'bow' && type !== 'sling';
       bow.group.visible = type === 'bow'; if (type === 'bow') bow.set(camera, d, !G.shots.some(s => !s.done) && G.left > 0);
       fill.style.width = `${d * 100}%`;
@@ -648,12 +650,12 @@ export function createClubGames({ scene, camera, state, save, earn, toast, sound
 // A bow held out before the camera, for the club and the range alike: set(camera, drawn 0..1, is an arrow on the string).
 export function buildBow() {
   const group = new THREE.Group(), limb = new THREE.MeshLambertMaterial({ color: 0x6b3f22, flatShading: true }), grip = new THREE.MeshLambertMaterial({ color: 0x2a1c12, flatShading: true });
-  group.visible = false;
+  group.visible = false; group.userData.nudge = 0.55; shown(group);
   const X = 0.07, Z = -1.15, add = (w, h, d, m, y, z, rx = 0) => { const q = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); q.position.set(X, y, z); q.rotation.x = rx; group.add(q); };
   add(0.022, 0.16, 0.03, grip, -0.03, Z);
   for (const s of [1, -1]) { add(0.02, 0.2, 0.024, limb, -0.03 + s * 0.17, Z + 0.012, s * 0.15); add(0.024, 0.24, 0.012, limb, -0.03 + s * 0.37, Z + 0.065, s * 0.32); add(0.02, 0.1, 0.01, limb, -0.03 + s * 0.52, Z + 0.08, -s * 0.25); }
   const geo = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)), string = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0xe9e4d8 }));
-  string.frustumCulled = false;
+  string.frustumCulled = false; shown(string, { line: true });
   const nocked = buildArrow(); group.add(string, nocked);
   return { group, set(camera, drawn, arrow) {
     group.position.copy(camera.position); group.quaternion.copy(camera.quaternion); group.rotateZ(-0.22);   // canted, as a recurve is held

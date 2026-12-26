@@ -9,6 +9,7 @@
 // Circle / Esc reels in, and from the bank packs up.
 // Fish you can see (Finn, 2026-12-20): a school cruises in front of you (fishing.js createSchool). Bring the right lure,
 // fished right, across in front of one and it follows and takes; with polarized glasses on (apparel.js) you can watch.
+import { shown } from './showing.js';
 import * as THREE from 'three';
 import { hit as skill } from './skills.js';
 import * as world from './world.js';
@@ -101,7 +102,7 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
   const lineGeo = new THREE.BufferGeometry(), GUIDES = 9, SPAN = 46, LINE_N = GUIDES + SPAN;   // off the reel, up through the guides, then out from the tip
   lineGeo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(LINE_N * 3), 3));
   const lineMat = new THREE.LineBasicMaterial({ color: 0xe8f0e0, transparent: true, opacity: 0.85 });
-  const line = new THREE.Line(lineGeo, lineMat); line.frustumCulled = false; line.visible = false; scene.add(line);
+  const line = new THREE.Line(lineGeo, lineMat); line.frustumCulled = false; line.visible = false; scene.add(shown(line, { line: true }));
   const rings = Array.from({ length: 14 }, () => {
     const r = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false }));
     r.visible = false; r.userData = { t: 1, grow: 1 }; scene.add(r); return r;
@@ -116,7 +117,7 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
   { const slush = new THREE.Mesh(new THREE.CircleGeometry(0.32, 16).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0xf2f6f8 }));
     const dark = new THREE.Mesh(new THREE.CircleGeometry(0.11, 14).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x1b2a30 }));
     slush.position.y = 0.008; dark.position.y = 0.014; hole.add(slush, dark); }
-  hole.visible = false; scene.add(hole);
+  hole.visible = false; scene.add(shown(hole));
   const tipUp = new THREE.Group(), flag = new THREE.Group();
   { const wood = new THREE.MeshLambertMaterial({ color: 0x8a6a3a });
     tipUp.add(new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.02, 0.03), wood), new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.02, 0.6), wood));
@@ -125,7 +126,7 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
     const cloth = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, 0.004), new THREE.MeshLambertMaterial({ color: 0xff6a00 }));
     cloth.position.set(0.06, 0.41, 0);
     flag.add(staff, cloth); tipUp.add(flag); }
-  tipUp.visible = false; scene.add(tipUp);
+  tipUp.visible = false; scene.add(shown(tipUp)); shown(flag);
   const holes = [];             // holes drilled this time out, so going back to one needs no drilling
 
   // The cover in front of you, the bugs of a hatch over the water, and a fish swimming off after it is let go.
@@ -174,13 +175,13 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
   function wear() {                                // put the rod in hand and the lure on the line
     const fs = fishing();
     if (rod?.id !== fs.rod) {                      // another rod comes up into your hands
-      dropRod(); rod = rodMesh(fs.rod); rod.id = fs.rod; body.add(rod.root); P.rise = 1;
+      dropRod(); rod = rodMesh(fs.rod); rod.id = fs.rod; body.add(shown(rod.root)); rod.joints.forEach(j => shown(j)); if (rod.crank) shown(rod.crank.group); P.rise = 1;
     }
     if (!F.fits(fs.rod, fs.lure) || !(fs.lures[fs.lure] > 0)) fs.lure = luresFor(fs.rod)[0] ?? null;
     if (lureId !== fs.lure || !lure) {
       dropLure();
       lure = fs.lure ? lureMesh(fs.lure) : null; lureId = fs.lure;
-      if (lure) { lure.visible = false; scene.add(lure); }
+      if (lure) { lure.visible = false; scene.add(shown(lure)); }
     }
     lineMat.color.setHex(F.RODS[fs.rod].kind === 'fly' ? 0xd8e86a : 0xe8f0e0);
   }
@@ -725,7 +726,7 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
   // The auger: its point on the ice, going down as you turn it; lifted out and away to your right once you are through.
   function moveAuger(dt, aim) {
     if (P.aug <= 0) { if (auger) auger.visible = false; return; }
-    if (!auger) { auger = augerMesh(); scene.add(auger); }
+    if (!auger) { auger = augerMesh(); scene.add(shown(auger)); }
     P.augSpin += ((m.phase === 'drill' && aim.held ? 9 : 0) - P.augSpin) * Math.min(1, dt * 8);
     const gone = m.phase === 'drill' ? 0 : 1 - smooth(P.aug), r = rightOf(m.look);
     auger.visible = true; auger.rotation.y -= P.augSpin * dt;
@@ -736,7 +737,7 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
   function showFish() {                              // the one on the line, made once
     if (fishShown?.userData.fish === m.fish) return;
     if (fishShown) bin(fishShown);
-    fishShown = fishMesh(m.fish.id, m.fish.inches); fishShown.userData.fish = m.fish; fishShown.visible = false; scene.add(fishShown);
+    fishShown = fishMesh(m.fish.id, m.fish.inches); fishShown.userData.fish = m.fish; fishShown.visible = false; scene.add(shown(fishShown));
   }
   const farOff = d => 1 + Math.max(0, Math.min(1.6, (d - 3) * 0.14));          // a little big, farther off, to be seen
   function riseFish(dt) {                            // its back rolls over the fly and goes down

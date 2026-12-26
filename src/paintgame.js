@@ -1,5 +1,6 @@
 // Paintball drawn and run (paintball.js has the rules): the course, the riders in their vests and masks, the paint that stays where it
 // lands, and you in first person with whatever you own. activities.js starts and ends it and hands in what it shares with the other games.
+import { shown, grown, handMark } from './showing.js';
 import * as THREE from 'three';
 import { bake, bakeFlat } from './partMesh.js';
 import * as world from './world.js';
@@ -216,17 +217,19 @@ export function createPaintGame({ scene, camera, state, toast, sound, panel, sli
     if (it !== 'beer') { const at = V(0, hip + 0.65, 0.3).applyAxisAngle(up, p.yaw).add(b.g.position); puffs.follow(b, { tip: at, mouth: at, dir: V(Math.sin(p.yaw), 0.1, Math.cos(p.yaw)), lift: p.sip > 0.3 ? 1 : 0 }, dt); }
   }
   let bots = [];
+  const mineAir = [];
   const clearBots = () => { for (const b of bots) { b.g.traverse(m => { if (m.geometry !== blob) m.geometry?.dispose(); [].concat(m.material ?? []).forEach(q => q.dispose()); }); b.g.removeFromParent(); } bots = []; };
 
   // ---- In your hands ----
-  const view = new THREE.Group(), gunG = new THREE.Group(), sideHand = new THREE.Group(); view.visible = false; view.scale.setScalar(0.5); scene.add(view); view.add(gunG, sideHand);   // drawn half size, half as far: never through a wall
+  const view = new THREE.Group(), gunG = new THREE.Group(), sideHand = new THREE.Group(); view.visible = false; view.scale.setScalar(0.5); scene.add(grown(view, 2)); view.add(shown(gunG), sideHand);   // drawn half size, half as far: never through a wall
   sideHand.rotation.y = Math.PI;   // ahead is +z in it, as for anyone's hands (handheld.js)
   const mine = makeSipArm(sideHand, { s: 1, sleeve: 0x3c4246, skin: 0x23262a });
   function take(g, color) {
     gunG.traverse(m => { m.geometry?.dispose(); [].concat(m.material ?? []).forEach(q => q.dispose()); }); gunG.clear();
     const q = new THREE.Group(); gunShape(q, g.look, color); q.rotation.y = Math.PI; gunG.add(q);   // the camera looks along -z
     round(q, 0.045, 0x23262a, 0, -0.05, 0); stick(q, V(0, -0.06, -0.02), V(-0.06, -0.3, -0.35), 0.04, 0x3c4246);
-    if (!['pistol', 'revolver', 'sling', 'bow', 'blowgun'].includes(g.look)) round(q, 0.045, 0x23262a, 0, -0.03, 0.26);
+    handMark(gunG, -1, 0, -0.05, 0);
+    if (!['pistol', 'revolver', 'sling', 'bow', 'blowgun'].includes(g.look)) handMark(gunG, 1, 0, -0.05, -0.26, true), round(q, 0.045, 0x23262a, 0, -0.03, 0.26);
     bake(q, true);
   }
 
@@ -277,7 +280,7 @@ export function createPaintGame({ scene, camera, state, toast, sound, panel, sli
     if (G.spare) { state.cig = 0; unspare(); }        // the found one stubbed out, your own back in your hand
     for (const k in itemG) itemG[k].forEach(g => { g.visible = false; });
     G = null; clearBots();
-    document.body.classList.remove('painting'); hud.style.display = 'none'; view.visible = false; balls.count = drops.count = 0; wet.length = 0;
+    document.body.classList.remove('painting'); hud.style.display = 'none'; view.visible = false; mineAir.forEach(o => o.removeFromParent()); balls.count = drops.count = 0; wet.length = 0;
     camera.fov = 58; camera.updateProjectionMatrix(); nearPlane(0.1);
     mouse.free();
   }
@@ -402,6 +405,9 @@ export function createPaintGame({ scene, camera, state, toast, sound, panel, sli
     sideHand.updateMatrixWorld(true);
     G.tip = mine.up && mine.held.smoking && mine.held.k > 0.9 ? sideHand.localToWorld(mine.held.tip()) : null;
     bots.forEach((b, i) => pose(b, M.players[i + 1], dt, G.t));
+    // Yours, for the friends on your ride (showing.js): a few by themselves, drawn for them and not for you.
+    M.balls.filter(b => b.p === me).slice(0, 8).forEach((b, i) => { const o = mineAir[i] ??= shown(Object.assign(new THREE.Mesh(balls.geometry, new THREE.MeshBasicMaterial()), { visible: false, userData: { mine: true } })); if (!o.parent) scene.add(o); o.position.set(b.x, b.y, b.z); o.scale.setScalar(0.06); o.material.color.setHex(me.color); });
+    mineAir.forEach((o, i) => { if (i >= M.balls.filter(b => b.p === me).length) o.removeFromParent(); });
     // Paint in the air: a streak the way it goes.
     let n = 0;
     for (const b of M.balls) if (n < BALLS && !(b.p === me && Math.hypot(b.x - me.x, b.z - me.z) < 2)) { const v = Math.hypot(b.vx, b.vy, b.vz); one.position.set(b.x, b.y, b.z); one.quaternion.setFromUnitVectors(up, dir.set(b.vx, b.vy, b.vz).divideScalar(v)); const r = b.big ? 0.09 : b.arrow ? 0.03 : 0.045; one.scale.set(r, r, b.big ? 0.11 : b.arrow ? 0.4 : 0.2); one.updateMatrix(); balls.setMatrixAt(n, one.matrix); balls.setColorAt(n++, tint.setHex(b.p.color)); }

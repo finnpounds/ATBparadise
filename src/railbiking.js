@@ -1,5 +1,6 @@
 // The rail bike and the echo, in the game: the rules (railbike.js) and the looks (railbikeMesh.js) put to work, their sounds, and what the action button offers. Loaded by
 // main.js only on a map with a railway of the kind (world.RAILBIKE). Aboard, the riding frame goes on as it does anywhere, with `ride` in place of stepBike.
+import { shown } from './showing.js';
 import { createRail, createEcho } from './railbike.js';
 import { buildCart, buildTrack, buildQuarry, AXLES } from './railbikeMesh.js';
 import { PARTS } from './catalogue.js';
@@ -9,7 +10,7 @@ const CART_BELL = 1870, QUARRY_BELL = 830;       // Hz: the brass bell on the ca
 export function createRailbiking({ scene, camera, world, bike, state, sound, toast, bikeMesh, you }) {
   const data = world.RAILBIKE, rail = createRail(data), echo = createEcho(data.canyon), { cart } = rail;
   const look = buildCart(), track = buildTrack(rail, world), quarry = buildQuarry(data.canyon, data.floor, world);
-  scene.add(look.group, track.group, quarry.group);
+  scene.add(shown(look.group, { riding: true, when: () => rail.on() }), track.group, quarry.group);
   let day = Math.floor(Math.random() * 1000), clock = state.clock, hold = 0, night = 0, struck = -9, now = 0;
   const pitchOf = () => { const b = PARTS.bell.find(p => p.id === state.build.bell); return b && b.id !== 'none' ? b.pitch : 0; };
 
