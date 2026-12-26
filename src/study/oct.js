@@ -18,13 +18,13 @@ export function steps(D) {
   // ---- The second card. ----
   function* card() {
     set({ hour: 13 }); D.clock(19.2); const R = K.cellar(), who = R.staff(0.75, -1.75, PI, { hands: [[-0.16, 1.02, 0.36], [0.12, 1.02, 0.38]] }), g = R.bike(-0.35, 0.05, PI / 2 + 0.2, 0.02), E = R.eyes(1.2, 1.25, PI + 0.2, { pitch: -0.16, turn: [1.4, 0.55] }), arm = hand(); void g;
-    S.title('October'); S.dark = 1; yield* S.fade(0, 1); yield* S.wait(1.6); S.title(''); yield* lines('It went.', 'Where?', 'Home. And then class. And home.', 0.3); who.want.hands = null; who.want.face = 0.25; who.see(E.at); yield* lines('So it knows the way now.', 'I suppose.', 'That won’t do.'); who.do('give'); yield* S.wait(0.5);
-    yield* K.problem(E, arm, 2, 'Get lost.'); yield* lines('How do I do it?', 'Most people do it by knowing where they’re going.', 0.5, 'What if I can’t find my way back?', 0.5, 'Then you’ll have done it.'); yield* S.fade(1, 0.8); quiet();
+    S.title('October'); S.dark = 1; yield* S.fade(0, 1); yield* S.wait(1.6); S.title(''); yield* lines('It went. Home, and class, and home.'); who.want.hands = null; who.want.face = 0.25; who.see(E.at); yield* lines('So it knows the way. That won’t do.'); who.do('give'); yield* S.wait(0.5);
+    yield* K.problem(E, arm, 2, 'Get lost.'); yield* lines('What if I can’t find my way back?', 0.3, 'Then you’ll have done it.'); yield* S.fade(1, 0.8); quiet();
   }
 
   // ---- Out past the last thing with a name. ----
   function* out() {
-    set({ hour: 14.6, sky: 'high', wind: 6 }); const all = D.spread(P.longway.route), way = K.part(all, 0.3, 0.3 + Math.min(0.32, 1150 / (all.length * 2))), talk = along([[0.05, 'I know where I am.'], [0.24, 'That’s the way I came. So that’s where I’m from.'], [0.42, 'I know where I am. It’s behind me.'], [0.6, 'I know where I was.'], [0.76, 'I’ve seen that tree.'], [0.84, 'I’ve seen a tree.']]); let t = 0, said = false, hush = 0;
+    set({ hour: 14.6, sky: 'high', wind: 6 }); const all = D.spread(P.longway.route), way = K.part(all, 0.3, 0.3 + Math.min(0.32, 1150 / (all.length * 2))), talk = along([[0.05, 'I know where I am.'], [0.4, 'I know where I was.'], [0.76, 'I’ve seen that tree.'], [0.84, 'I’ve seen a tree.']]); let t = 0, said = false, hush = 0;
     S.dark = 1; S.par(S.fade(0, 0.8));
     // The line at the top knows as much as you do: it gives up by and by.
     const names = ['The Square, back that way', 'Somewhere near the Square', 'Somewhere', '?']; yield* D.rideTo({ way, name: names[0], during: (dt, i, k) => { t += dt; talk(k / way.length); const go = S.el.top.querySelector('.go'), n = Math.min(3, Math.floor(k / way.length * 4.6)); if (go && go.childNodes[1] && go.childNodes[1].nodeValue !== names[n]) go.childNodes[1].nodeValue = names[n]; const far = go?.querySelector('i'); if (far) far.style.display = n > 1 ? 'none' : ''; if ((hush -= dt) < 0) { hush = 1.6 + 2 * Math.random(); sound.footstep('leaves'); } } }); void said;
@@ -43,8 +43,8 @@ export function steps(D) {
     // Three of them have not got off, and the others' bikes lie about.
     NINE.slice(5, 8).forEach((w, j) => { const a = off(p, 4.6 + 0.3 * j, [-2.6, -0.6, 2.7][j]), c = off(p, 3.6, [-2.6, -0.6, 2.7][j]), C = D.cyclist(w, CITY[j % 3]); C.go([[a.x, a.z], [c.x, c.z]], { v: 0 }); C.hold = true; }); for (const [n, r, l] of [[0, 2.2, -3.1], [1, 3.4, 3.7], [2, 1.7, 3.3]]) { const q = off(p, r, l); laid(n, q.x, q.z, p.face + 1.1 + n); }
     for (const F of [guide, ...crew]) F.see(E.at); S.dark = 1; yield* S.fade(0, 0.7);
-    yield* lines(0.4, 'Do you know where the statue is?', 0.3, 'You asked me that in September.'); crew[0].do('laugh'); yield* lines('And here we still are!', 0.3, 'Since September?', 'We went the pretty way.'); crew[1].do('nod'); yield* lines('It was very pretty.', 0.3, 'I’m lost too.', 'Oh, wonderful. Which way did you come?'); yield* S.press('Point back the way you came'); const arm = hand(); let k = 0; S.par((function* () { for (;;) { k = Math.min(1, k + (yield) * 2.4); arm.point(E.p(0.24, -0.5 + 0.36 * ease(k), 0.5), E.p(0.44, -0.55, 0.05)); } })()); for (const F of crew) F.want.look = undefined; yield* S.wait(0.9);
-    yield* lines('That way.', 'You’re sure?', 'It’s the only way I know.', 0.4); for (const F of [guide, ...crew]) F.see(E.at); crew[3].do('cheer'); yield* lines('Everybody! This is our new guide!', 0.4, 'Do you do the walking tour or the bicycle one?', 'I’ve never done either.', 'The bicycle one, then! After me!'); for (const F of [guide, ...crew]) { F.want.look = undefined; F.want.face = p.face + (F.want.x * 7.3 % 1) * 5; } yield* lines('Wait. Not all at—'); yield* S.fade(1, 0.5); arm.hide(); quiet();
+    yield* lines(0.3, 'Do you know where the statue is?', 'You asked me that in September.'); crew[0].do('laugh'); yield* lines('We went the pretty way.'); crew[1].do('nod'); yield* lines('I’m lost too.', 'Wonderful! Which way did you come?'); yield* S.press('Point back the way you came'); const arm = hand(); let k = 0; S.par((function* () { for (;;) { k = Math.min(1, k + (yield) * 2.4); arm.point(E.p(0.24, -0.5 + 0.36 * ease(k), 0.5), E.p(0.44, -0.55, 0.05)); } })()); for (const F of crew) F.want.look = undefined; yield* S.wait(0.9);
+    yield* lines('That way. It’s the only one I know.'); for (const F of [guide, ...crew]) F.see(E.at); crew[3].do('cheer'); yield* lines('Everybody! This is our new guide!'); for (const F of [guide, ...crew]) { F.want.look = undefined; F.want.face = p.face + (F.want.x * 7.3 % 1) * 5; } yield* lines('Wait. Not all at—'); yield* S.fade(1, 0.5); arm.hide(); quiet();
   }
 
   // ---- Home, with nine people who all heard "that way" and each took it to mean something else. You round them up, and once they are with you they do whatever you
@@ -62,7 +62,7 @@ export function steps(D) {
     const trail = [], hops = [], f0 = D.toward(...way[0], ...way[3]); for (let j = 60; j > 0; j--) trail.push([way[0][0] - Math.sin(f0) * j * 0.4, way[0][1] - Math.cos(f0) * j * 0.4]);
     // Four about you where you can see them, the rest behind the camera: nobody rides through it.
     const spot = c => c < 4 ? [[0.7, -2], [1.4, 2.1], [2.6, -3.2], [3.1, 3.3]][c] : [8 + 1.7 * (c - 4), 0.8 * (c % 2 ? 1 : -1)];
-    let got = 0, hopped = 0, up = false, t = 0; const talk = along([[0.14, 'On your left: a tree.'], [0.17, 'It’s the one I know.'], [0.3, 'And what’s that building?'], [0.33, 'Full.'], [0.47, 'Do people ride bicycles here?'], [0.5, 'They do now.'], [0.64, 'It’s so good to have a local.'], [0.9, 'Oh! Oh, is that him?']]);
+    let got = 0, hopped = 0, up = false, t = 0; const talk = along([[0.14, 'On your left: a tree.'], [0.17, 'It’s the one I know.'], [0.3, 'And what’s that building?'], [0.33, 'Full.'], [0.9, 'Oh! Is that him?']]);
     const herd = (dt, k) => {
       const l = trail.at(-1), v = Math.hypot(b.vx, b.vz), me = len[clamp(k, 0, n - 1)] - 9, lift = b.grounded ? 0 : Math.max(0, b.y - height(b.x, b.z)); t += dt; if (Math.hypot(l[0] - b.x, l[1] - b.z) > 0.4) trail.push([b.x, b.z]); hops.push([t, lift]); if (hops.length > 400) hops.shift();
       if (lift > 0.12 && !up) { up = true; if (got && ++hopped < 4) S.par((function* () { yield* S.wait(0.5); S.say(['Is that the custom?', 'Again!', 'Whee!'][hopped - 1], 1.4); })()); } if (b.grounded) up = false;
@@ -85,17 +85,17 @@ export function steps(D) {
     // The statue, and everybody in front of it.
     const p = P.statue, y = height(p.x, p.z), you = off(p, 7.2, -2.6), crew = [GUIDE, ...NINE.slice(0, 8)].map((w, j) => { const a = off(p, 4.6 + 0.9 * (j >> 2) + 0.2 * (j % 3), (j % 4 - 1.4) * 1.15 + 0.4 * (j >> 2)), F = D.folk(w, a.x, a.z, p.face + PI); F.see(off(p, 0, 0, 3)); return F; }), Y = D.folk(YOU.fall, you.x, you.z, p.face + PI); Y.see(off(p, 0, 0, 3)); K.lean(off(p, 7.6, -3.6), p.face + 1.2, 0.03);
     [[0, 6.4, 3.6], [1, 7.6, 4.3], [2, 5.4, 4.6], [0, 8.6, 3.2]].forEach(([j, a, l], i) => { const q = off(p, a, l); laid(j, q.x, q.z, p.face + 0.7 * i); });
-    S.wide(true); S.dark = 1; S.par(S.fade(0, 0.6)); yield* S.shot([off(p, 13, 5.2, 1.7), off(p, 2, 0, 1.8), 44], [off(p, 11, 3, 1.6), off(p, 2, 0, 2), 42], 2.6); yield* lines('So that’s him.', 'It says he founded it.', 'He didn’t.', 'It says 1638.', 'It isn’t that, either.', 0.3, 'But that is what he looked like?', 0.5, 'No. They just asked somebody to sit down.', 0.5, 'It’s very good, though.', 'Would you take our picture?');
+    S.wide(true); S.dark = 1; S.par(S.fade(0, 0.6)); yield* S.shot([off(p, 13, 5.2, 1.7), off(p, 2, 0, 1.8), 44], [off(p, 11, 3, 1.6), off(p, 2, 0, 2), 42], 2.6); yield* lines('He founded it in 1638!', 'He didn’t. And it wasn’t.', 'But that’s what he looked like?', 'No. They asked somebody to sit down.', 0.4, 'Would you take our picture?');
     // Their picture, and yours to take.
     yield* S.fade(1, 0.3); Y.g.visible = false; S.wide(false); crew.forEach((F, j) => { const tall = j % 2, a = off(p, 4.3 - 0.9 * tall, (j - 4) * 0.62); F.want.x = a.x; F.want.z = a.z; F.want.face = p.face - (j - 4) * 0.05; });
     const E = D.eyes({ ...off(p, 9.4, 0.2), face: p.face + PI, h: 1.55, pitch: 0.06, turn: [0.35, 0.25], fov: 46 }); K.eyes(E); for (const F of crew) F.see(E.at); yield* S.fade(0, 0.4); const snap = function* () { sound.click(); yield* S.fade(1, 0.05); yield* S.wait(0.09); yield* S.fade(0, 0.22); };
-    yield* S.press('Take their picture'); crew.forEach((F, j) => F.do(j % 3 ? 'cheer' : 'wave')); yield* S.wait(0.35); yield* snap(); yield* lines('One more. He blinked.', 'He’s a statue.', 'He’s very natural.'); yield* S.press('Take one more'); for (const F of crew) F.do('cheer'); yield* S.wait(0.35); yield* snap();
-    yield* lines(0.2, 'We’d never have found it without somebody lost.', 0.3, 'Where are you off to now?', 'The river. We hear there’s a river.'); yield* S.wait(0.3); yield* S.fade(1, 0.8); quiet();
+    yield* S.press('Take their picture'); crew.forEach((F, j) => F.do(j % 3 ? 'cheer' : 'wave')); yield* S.wait(0.35); yield* snap(); yield* lines('One more. He blinked.'); yield* S.press('Take one more'); for (const F of crew) F.do('cheer'); yield* S.wait(0.35); yield* snap();
+    yield* lines(0.2, 'Where to now?', 'The river. We hear there’s a river.'); yield* S.wait(0.3); yield* S.fade(1, 0.8); quiet();
   }
 
   // ---- What it is marked on. ----
   function* back() {
-    set({ hour: 18.4 }); D.clock(19.2); const R = K.cellar(), who = R.staff(0.6, -1.35, 0.25, { rest: 1 }), g = R.bike(-0.45, -0.1, PI / 2 + 0.2, 0.02), E = R.eyes(1.15, 0.95, PI + 0.22, { pitch: -0.1, turn: [1.4, 0.55] }); void g; who.see(E.at); S.dark = 1; yield* S.fade(0, 0.8); yield* lines(0.4, 'You’re back.', 'Did I fail?', 'What did you bring?', 0.5, 'Nine people.'); who.do('nod'); yield* S.wait(1.2); yield* lines('That’s an A.', 0.5, 'Does everybody bring people?', 'One year it was a canoe.'); yield* S.wait(0.8); yield* S.fade(1, 0.9); quiet();
+    set({ hour: 18.4 }); D.clock(19.2); const R = K.cellar(), who = R.staff(0.6, -1.35, 0.25, { rest: 1 }), g = R.bike(-0.45, -0.1, PI / 2 + 0.2, 0.02), E = R.eyes(1.15, 0.95, PI + 0.22, { pitch: -0.1, turn: [1.4, 0.55] }); void g; who.see(E.at); S.dark = 1; yield* S.fade(0, 0.8); yield* lines(0.3, 'You’re back. What did you bring?', 0.3, 'Nine people.'); who.do('nod'); yield* S.wait(1.2); yield* lines('That’s an A.', 0.3, 'One year it was a canoe.'); yield* S.wait(0.8); yield* S.fade(1, 0.9); quiet();
   }
 
   return [{ id: 'card', run: card }, { id: 'out', run: out }, { id: 'tour', run: tour }, { id: 'home', run: home }, { id: 'back', run: back }];

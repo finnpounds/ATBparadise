@@ -26,7 +26,7 @@ A step is a generator: `const dt = yield` waits a frame. Each step sets its own 
 
 ## The stage, S
 
-`S.wait(secs)`, `S.until(f, most)`, `S.par(gen)` (beside the step), `S.add(object)` and `S.later(f)` (both cleared up as the step ends), `S.shot([from, to, fov], [from, to, fov], secs)`, `S.look`, `S.fade(to, secs)`, `S.cut(change)`, `S.wide(true)`, `S.say(words)`, `yield* S.line(words)`, `yield* S.press('Pour')`, `yield* S.hold('Hold to pour', secs, each)`. `S.press` and `S.hold` are for held scenes.
+`S.line(words)` (up for 1.3 s and 0.048 a letter; since 2026-12-26, Finn: "make it run a little quicker", it was 1.6 and 0.055; and a press goes on to the next line, unless a button is asked for something else or you are on the bike; every told story), `S.wait(secs)`, `S.until(f, most)`, `S.par(gen)` (beside the step), `S.add(object)` and `S.later(f)` (both cleared up as the step ends), `S.shot([from, to, fov], [from, to, fov], secs)`, `S.look`, `S.fade(to, secs)`, `S.cut(change)`, `S.wide(true)`, `S.say(words)`, `yield* S.line(words)`, `yield* S.press('Pour')`, `yield* S.hold('Hold to pour', secs, each)`. `S.press` and `S.hold` are for held scenes.
 
 A black that lifts (`S.dark` from 1) waits by itself till all there is to see is ready (readying.js; docs/speed.md): put what a scene needs in the world before `S.fade(0)`, not after.
 

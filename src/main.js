@@ -128,7 +128,7 @@ import { runFor, plan } from './partsrun.js';
 import { housingSet } from './shopkeep.js';
 import { on as breakdownsOn, rideOn, landed, troubled, tubeless, fixes, fix, troubleName, TROUBLE, helps, help, NEEDS, kitOf } from './breakdowns.js';
 import { createPicnics } from './picnics.js';
-import { parts, heard as wordsIn, pieces, readFor } from './subtitles.js';
+import { parts, heard as wordsIn, pieces, readFor, fitTo, sayAt } from './subtitles.js';
 import { createRiders, replan, VENUES, groupRoute, ROSTER } from './riders.js';
 import { bikeBox } from './elbows.js';
 import { fromHash, decode, nameOf } from './share.js';
@@ -177,6 +177,8 @@ import { thermalSun } from './flight.js';
 import { drawLift, createLiftRide, LIFT_SPEED } from './lifts.js';
 import { fitLifts } from './liftlines.js';
 import { createSkiing } from './skiing.js';
+import { createHorseback } from './horseback.js';
+import { layHorsePlaces, COURSES as HORSE_PLACES } from './horsecourse.js';
 import { cutRuns, onRun } from './pistes.js';
 import { layMetro, METRO, stationAt, legs as metroLegs } from './metro.js';
 import { createMetro } from './metroMesh.js';
@@ -273,6 +275,7 @@ layBrass();              // the brass targets hung out in the country, at their 
 clearSights(MAP_ID, SECOND);   // and whatever still grows in front of a cutscene comes out (sightlines.js)
 layGrinds(bigKeep(HERDS, LAIRS));   // and last of all the rails, logs and ledges to grind, on ground nothing has wanted (grindspots.js)
 if (!SECOND) cutRuns(world);   // and the ski runs' swaths through the woods beside the lifts are cut, after everything that looks for open ground has found its own (pistes.js)
+if (!SECOND) layHorsePlaces(world);   // then the places only a horse gets up, beside the fields the horses graze in (horsecourse.js)
 world.openLawns();       // and a city's lawns, paved till now so that nothing was put on them, are grass (city.js)
 
 const bareAt = (x, z) => world.height(x, z, false);   // the ground under any floor: what a platform, a porch or a dock is drawn from
@@ -2859,6 +2862,7 @@ function followed() {
 function stepOff() {
   if (railbiking?.on()) { railbiking.choices().find(o => /off/.test(o.label))?.go(); return false; }
   if (skiing.on()) { skisOff(); return false; }
+  if (horseback.on()) { getDown(); return false; }
   const rolling = !activities.busy() && Math.hypot(bike.vx, bike.vz) > 2, off = activities.hopOff();
   if (off && rolling) (state.knows ??= {}).stepoff = 1;
   return off;
@@ -3039,6 +3043,7 @@ function rideSkills(dt, v) {
   else if (W.bank && (W.off = (W.off ?? 0) + dt) > 0.5) { if (Math.abs(W.turn) > 0.9) skills.hit('berm'); W.turn = W.bank = W.off = 0; }
 }
 const feelCard = createFeelCard({ state, save, pad: () => padSeen });   // tuning the feel as you ride
+sayAt(state.settings);
 const settings = createSettings({ bike, sound, triggers, feelCard, actions: {
   map: () => bigmap.open(here()), parts: () => openParts(), unstick, free: on => workshop.setFree(on),
   onFoot: () => activities.onFoot(), bike: () => activities.backToBike(), friends: () => party.open(), phone: () => phone(), daybook: () => dayPage.open(),
@@ -3235,13 +3240,17 @@ window.trains = trains;
 // Riding with friends (party.js, net.js): up to four, from a link.
 const party = createParty({ scene, bike, state, world, take, save, toast: (...a) => toast(...a), found: (...a) => found(...a), menu: (...a) => activities.menu(...a), standing: () => activities.shownAt(), activities, sound, ridden: () => ridden && !crash && !skiing.on(), mesh: () => bikeMesh,
   // Free to be brought to a game together: riding or walking about, not on the way somewhere or in the middle of something.
-  free: () => activities.ready() && !activities.racing() && !sprint && !alleycat && !meetups.racing() && !crash && !photo.busy() && !skiing.on() && !liftRide.on() && !trains.on() && !metro.on() && !flying.on() && !boating.on() && !cozy?.on() && !homeDays?.on() });
+  free: () => activities.ready() && !activities.racing() && !sprint && !alleycat && !meetups.racing() && !crash && !photo.busy() && !skiing.on() && !horseback.on() && !liftRide.on() && !trains.on() && !metro.on() && !flying.on() && !boating.on() && !cozy?.on() && !homeDays?.on() });
 const ghost = createGhost(scene, world, state);
 const watch = createWatch({ mark: (run, b, dt) => recordRun(run, b, dt, world) });   // times the sprints and the trails as you ride by (runs.js)
 const critters = createCritters({ scene, world, bike, state, earn: (...a) => earn(...a), sound });
 const chickens = createChickens({ scene, world, bike });   // hens by the houses that keep them (a building's `hens`)
 const livestock = createLivestock({ scene, world, bike, herds: HERDS });
 window.livestock = livestock;   // horses and cows out on the open grass (herds.js)
+// Riding one of the horses (horseback.js): got on from the bike or on foot, with a frame of its own (horseFrame); the bike lies where you left it.
+const horseback = createHorseback({ scene, world, camera, bike, state, sound, livestock, activities, who: () => who(), rumble: (...a) => rumble(padNow, ...a), toast: (...a) => toast(...a), earn: (...a) => earn(...a), save: () => save(),
+  setFov: (to, k = 1) => { if (Math.abs(camera.fov - to) > 0.02) { camera.fov += (to - camera.fov) * Math.min(1, k); camera.updateProjectionMatrix(); } } });
+window.horseback = horseback;
 const legends = createLegends({ scene, world, bike, places: LAIRS, light: () => daylight().day }), legendPics = legendWall(scene, world, state);   // the legendary animals, and their pictures up on the garage
 window.legends = legends;
 // Songbirds round the eye (birds.js, songbirds.js): they sing, flush from the bike, and go on the life list seen or heard.
@@ -3996,7 +4005,7 @@ function trainDue(dt) {
 // waits its turn. A good moment for one: riding or standing about, wheels on the ground, nothing else going on.
 let moments = null;                    // the scenes you play when something is mended (moments.js)
 const cupsHome = () => { if (moments && MAP_ID !== 'tutorial') bringCups(state, moments.has, MAP_ID); };   // whoever you had tea with elsewhere: their cup is in the shed when you are next home
-const sceneFree = () => (activities.standing() ? activities.onFoot() : !activities.busy() && bike.grounded) && !sprint && !crash && !skiing.on() && !liftRide.on() && !trains.on() && !metro.on() && !flying.on() && !boating.on() && !cozy?.on() && !homeDays?.on() && !photo.busy();
+const sceneFree = () => (activities.standing() ? activities.onFoot() : !activities.busy() && bike.grounded) && !sprint && !crash && !skiing.on() && !horseback.on() && !liftRide.on() && !trains.on() && !metro.on() && !flying.on() && !boating.on() && !cozy?.on() && !homeDays?.on() && !photo.busy();
 const sceneHolds = () => cutscene.on() || cutscene.due() || !!moments?.due(), toldAfter = [];
 const afterScene = f => { if (sceneHolds()) toldAfter.push(f); else f(); };
 function sceneOver() { for (const f of toldAfter.splice(0)) f(); nextLine(); }
@@ -4113,7 +4122,7 @@ function footWorld(dt, now) {
   const w = activities.standing();
   if (!w) return animals.ride();
   critters.frame(dt, now);
-  chickens.frame(dt, now); livestock.frame(dt, now); legends.frame(dt, now, { x: w.x, z: w.z });
+  chickens.frame(dt, now); livestock.frame(dt, now, w); legends.frame(dt, now, { x: w.x, z: w.z });
   birdFrame(dt, activities.walker());
   animals.frame(dt, now); catRounds?.frame(dt);
   groupFrame(dt);
@@ -4319,6 +4328,9 @@ function placeOnFoot(x, z) {
   const qh = questHere(x, z);
   if (qh && qh.ride) return carried("Kai's hill climb", qh.label, qh.go);
   if (qh) return put('A favour', qh.label, qh.go);
+  const y = activities.walker()?.position.y, up = SECOND ? null : horseback.reach(x, y ?? 0, z), nag = horseHere(x, z, y);
+  if (up) return put(up.name, up.say, up.go);
+  if (nag) return put(nag.name, `rides ${nag.name}, the ${nag.breed}`, () => rideHorse(nag));
   const crew = meetups.here(x, z);
   if (crew) return put(crew.name, crew.label, crew.go);
   const lines = liftsNear(x, z), [line] = lines;
@@ -5209,18 +5221,14 @@ function sayPiece() {
   subEl.innerHTML = '<div><small></small><p></p></div>';   // made afresh, so each piece comes up softly (index.html)
   subEl.querySelector('small').textContent = name;
   subEl.querySelector('p').textContent = words;
-  subEl.style.setProperty('--say', state.settings.saySize ?? 1);
   fitSay();
   subEl.classList.add('show');
 }
 // The backing as wide as the words, not as the most they could be; again when the room for them changes (a card up beside them, a phone turned).
 let sayRoom = 0;
 function fitSay() {
-  const box = subEl.firstChild, run = document.createRange();
-  box.style.width = '';
   sayRoom = subEl.clientWidth;
-  run.selectNodeContents(subEl.querySelector('p'));
-  box.style.width = `${Math.ceil(Math.max(120, ...[...run.getClientRects()].map(r => r.width))) + 44}px`;
+  fitTo(subEl.firstChild, subEl.firstChild);
 }
 function hush() { speech = null; subEl.classList.remove('show', 'more'); }
 function nextSaid() {
@@ -5348,7 +5356,7 @@ const dominoStreet = DOMINOES ? (await import('./dominoStreetMesh.js')).createDo
 if (dominoStreet) { window.dominoStreet = dominoStreet; dispatchEvent(new Event('extras')); const flew = dares.flew; dares.flew = (d, a, b, ...r) => { dominoStreet.flew(a, b); return flew(d, a, b, ...r); }; }
 window.dares = dares;
 function daresNow(dt) {
-  const w = activities.standing(), game = activities.game(), carried = homeDays?.on() || cozy?.on() || skiing.on() || liftRide.on() || flying.on() || boating.on() || trains.on() || metro.on() || !!crash, riding = !w && !activities.busy() && !carried;
+  const w = activities.standing(), game = activities.game(), carried = homeDays?.on() || cozy?.on() || skiing.on() || horseback.on() || liftRide.on() || flying.on() || boating.on() || trains.on() || metro.on() || !!crash, riding = !w && !activities.busy() && !carried;
   dares.tick(dt, w ?? bike, riding ? bike : null);
   bogs.tick((w ?? bike).x, (w ?? bike).z, dt);
   fairyRing.tick((w ?? bike).x, (w ?? bike).z, game === 'seat', dt);
@@ -5507,6 +5515,8 @@ function mapMarks(full) {
   // Lifts: the full map has the icon and the name at the bottom station and a dot at the others; their lines are drawn by drawLifts (minimap.js).
   for (const l of world.LIFTS) for (const p of [l.from, l.mid, l.to]) if (p && (full || Math.hypot(p[0] - H.x, p[1] - H.z) < 200)) marks.push({ x: p[0], z: p[1], color: LIFT_COLOR, icon: full && p !== l.from ? undefined : LIFT_ICON[world.liftKind(l)], kind: 'lifts', tag: p === l.from ? l.name : '', label: full && (p === l.to ? `${l.name}, top station: down to ${l.mid ? 'the middle station or ' : ''}the bottom` : `${l.name}${p === l.mid ? `, middle station: up to ${l.top || 'the top'} or down` : `: up to ${l.top || 'the top'}${l.mid ? ' or the middle station' : ''}`}`) });
   if (STATION) marks.push({ x: STATION.x, z: STATION.z, color: '#1f3b5a', icon: '🚂', kind: 'places', label: full && (TRAINS ? `${STATION.name}: trains and ferries to the other islands${LOOP.length ? ', and the Loop Line' : ''}` : STATION.name) });
+  if (!SECOND) for (const h of HERDS) if (h.kind === 'horse' && (full ? fog.seen(h.x, h.z) : Math.hypot(h.x - H.x, h.z - H.z) < 200)) marks.push({ x: h.x, z: h.z, color: '#7a4a24', icon: '🐴', kind: 'places', label: full && `Horses, ${h.animals.length} of them: walk up to one and ride it` });
+  for (const c of HORSE_PLACES) if (full ? fog.seen(c.x, c.z) : Math.hypot(c.x - H.x, c.z - H.z) < 250) marks.push({ x: c.x, z: c.z, color: state.horse?.shoes[c.id] ? '#d9a62e' : '#5b4630', icon: '🏇', kind: 'places', label: full && `${c.name}: ${state.horse?.shoes[c.id] ? 'you have its golden horseshoe' : 'only a horse gets up there'}` });
   for (const s of METRO.stations) if (full || Math.hypot(s.x - H.x, s.z - H.z) < 200) marks.push({ x: s.x, z: s.z, color: '#25406b', icon: '🚇', kind: 'places', label: full && `${s.name}: the metro${metro.isOpen(s.id) ? '' : ', closed for repairs'}` });
   for (const l of flying.launches()) if (full || Math.hypot(l.x - H.x, l.z - H.z) < 250) marks.push({ x: l.x, z: l.z, color: '#f08a24', icon: '🪂', kind: 'places', label: full && `${l.name}: a hang glider to fly down` });
   if (flying.parked()) marks.push({ x: flying.parked().x, z: flying.parked().z, color: '#d7263d', icon: '🚁', kind: 'places', label: full && 'The helicopter, parked where you set it down' });
@@ -5710,6 +5720,7 @@ function putBike(x0, z0, heading) {
   cozy?.abandon();
   railbiking?.abandon();
   skiing.stop();
+  horseback.stop(true);
   let x = x0, z = z0;
   for (let r = 0; world.blocked(x, z) && r < 12; r += 1.5) { x = x0 + r; z = z0 + r; }
   Object.assign(bike, { x, z, y: world.height(x, z), vx: 0, vz: 0, vy: 0, heading, steer: 0, wheelie: 0, wheelieRate: 0, grounded: true, walking: false });
@@ -5723,6 +5734,7 @@ function unstick() {
   const r = world.rescue(bike.x, bike.z);
   if (!r) return toast('There is no path to go back to.');
   if (skiing.on() && !liftRide.on()) { skiing.put(r.x, r.z, r.heading); firstFrame = true; return toast(`Back on ${world.trailAt(r.x, r.z, 30) || 'the nearest path'}.`); }
+  if (horseback.on()) { horseback.put(r.x, r.z, r.heading); return toast(`Back on ${world.trailAt(r.x, r.z, 30) || 'the nearest path'}.`); }
   putBike(r.x, r.z, r.heading);
   stuckFor = 0;
   toast(`Back on ${world.trailAt(r.x, r.z, 30) || 'the nearest path'}.`);
@@ -5762,6 +5774,8 @@ addEventListener('keydown', e => {
   if (activities.busy() && !screen && e.code !== 'Escape') return;   // off the bike, the keys only aim and throw
   if (workshop.isOpen() && ((e.code === 'KeyZ' && (e.ctrlKey || e.metaKey)) || (e.code === 'KeyU' && !e.repeat))) { e.preventDefault(); return workshop.undo(); }   // undo in the parts screen
   if (workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen() && workshop.key(e)) { e.preventDefault(); return; }   // the highlight, the tabs and the rest of its legend
+  if (horseback.on() && !screen && !['Escape', 'Enter', 'KeyE', 'KeyH', 'KeyM', 'KeyR'].includes(e.code)) { if (e.code === 'Space') e.preventDefault(); return; }   // on a horse the keys are the horse's
+  if (horseback.on() && !screen && e.code === 'KeyE' && !e.repeat) return doAction();
   if (e.code === 'KeyH' && !e.repeat && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen() && !crash) stepOff();
   if (e.code === 'KeyT' && !e.repeat && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen()) {   // T rings the bell
     ringBell();
@@ -6190,20 +6204,9 @@ function liftFrame(dt, pad, now) {
   activities.golfTick(dt);
   renderer.render(scene, camera);
 }
-// On skis: the skier in place of the bike, the world going on round you as it does on foot (footWorld).
-function skiFrame(dt, pad, now) {
-  legsEl.style.visibility = powerEl.style.visibility = shiftEl.style.visibility = 'hidden';
-  hands.cruise = false;
-  const i = hands.ride(bike, dt, { held, tap, touch, pad: pad && { ...pad, cruise: false } });
-  tap.hop = tap.shift = tap.shiftFront = tap.drag = 0;
-  bike.smoke = bike.bagCan = null;
-  weatherNow(dt);
-  state.wind ??= freshWind(); riding.blow(dt, state.wind);
-  const up = Math.max(held('KeyW', 'ArrowUp'), pad ? Math.max(0, -pad.lean) : 0), down = Math.max(held('KeyS', 'ArrowDown'), pad?.back || 0);
-  const got = skiing.frame(dt, { steer: i.steer, tuck: i.pedal, brake: Math.max(i.brake, i.front, i.rear, down), legs: i.stand, hop: i.hopHeld || i.hop, pitch: down - up, lookX: pad?.lookX || 0, lookY: -(pad?.lookY || 0) }, pad?.pad);
-  if (got.tricks.length) tricks(got.tricks);
-  riding.kick = Math.max(riding.kick, got.kick);
-  skiing.draw(dt, firstPerson());
+// What goes on round you while something else than the bike carries you (skis, a horse): people, animals, what is picked up, the prompt; and, once the camera is where it goes, the sky, the
+// maps and the picture.
+function roundYou(dt, pad, now) {
   updateTiles(bike.x, bike.z);
   critters.frame(dt, now); chickens.frame(dt, now); livestock.frame(dt, now); legends.frame(dt, now);
   birdFrame(dt, null); animals.frame(dt, now); catRounds?.frame(dt);
@@ -6220,16 +6223,56 @@ function skiFrame(dt, pad, now) {
   promptEl.textContent = offer ? `${pad ? 'Triangle' : touch.active ? 'Act' : 'Enter'}: ${offer}` : '';
   promptEl.classList.toggle('show', !!offer);
   moveChairs(now);
-  riding.chase(dt, { pad: pad?.pad, lookX: pad?.lookX || 0, lookY: pad?.lookY || 0, eyes: firstPerson() ? skiing.eyes : null, fresh: firstFrame });
-  firstFrame = false;
+  return { marks, speed };
+}
+function afterYou(dt, now, marks, speed) {
   fallNow(dt); trailFx.frame(dt, camera.position); skyNow(dt, speed); seasonNow(dt);
-  hud.textContent = `${US.mph(speed)} mph · skis · ${skiing.words()}`;
   if ((slow += dt) > 0.5) { slow = 0; trail = world.trailAt(bike.x, bike.z); }
   goalFrame(now);
   activities.golfTick(dt);
   if ((sinceSave += dt) > 10) { sinceSave = 0; save(); }
   minimap.draw(bike, marks, [], bike.wind, stepQuiet(quiet, speed, false, dt));
   renderer.render(scene, camera);
+}
+// On skis: the skier in place of the bike, the world going on round you as it does on foot (footWorld).
+function skiFrame(dt, pad, now) {
+  legsEl.style.visibility = powerEl.style.visibility = shiftEl.style.visibility = 'hidden';
+  hands.cruise = false;
+  const i = hands.ride(bike, dt, { held, tap, touch, pad: pad && { ...pad, cruise: false } });
+  tap.hop = tap.shift = tap.shiftFront = tap.drag = 0;
+  bike.smoke = bike.bagCan = null;
+  weatherNow(dt);
+  state.wind ??= freshWind(); riding.blow(dt, state.wind);
+  const up = Math.max(held('KeyW', 'ArrowUp'), pad ? Math.max(0, -pad.lean) : 0), down = Math.max(held('KeyS', 'ArrowDown'), pad?.back || 0);
+  const got = skiing.frame(dt, { steer: i.steer, tuck: i.pedal, brake: Math.max(i.brake, i.front, i.rear, down), legs: i.stand, hop: i.hopHeld || i.hop, pitch: down - up, lookX: pad?.lookX || 0, lookY: -(pad?.lookY || 0) }, pad?.pad);
+  if (got.tricks.length) tricks(got.tricks);
+  riding.kick = Math.max(riding.kick, got.kick);
+  skiing.draw(dt, firstPerson());
+  const { marks, speed } = roundYou(dt, pad, now);
+  riding.chase(dt, { pad: pad?.pad, lookX: pad?.lookX || 0, lookY: pad?.lookY || 0, eyes: firstPerson() ? skiing.eyes : null, fresh: firstFrame });
+  firstFrame = false;
+  hud.textContent = `${US.mph(speed)} mph · skis · ${skiing.words()}`;
+  afterYou(dt, now, marks, speed);
+}
+// On a horse (horseback.js): moved as you are on foot, the camera yours to turn.
+let gallop = false;
+function horseFrame(dt, pad, now) {
+  legsEl.style.visibility = powerEl.style.visibility = shiftEl.style.visibility = 'hidden';
+  hands.cruise = false; tap.hop = tap.shift = tap.shiftFront = tap.drag = 0;
+  bike.smoke = bike.bagCan = null;
+  weatherNow(dt);
+  state.wind ??= freshWind(); riding.blow(dt, state.wind);
+  const g = pad?.pad, C = hands.curve, B = i => g?.buttons[i]?.value ?? 0, [tx, tz] = touch.stick?.() ?? [0, 0];
+  let x = held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft') + (g ? C(g.axes[0] || 0) : 0), z = held('KeyW', 'ArrowUp') - held('KeyS', 'ArrowDown') - (g ? C(g.axes[1] || 0) : 0);
+  if (touch.active && (tx || tz)) { x = tx; z = tz; }
+  if (B(4) > 0.5) gallop = true; else if (Math.hypot(x, z) < 0.1) gallop = false;      // L1, until you stop, as on foot; or R2 or Shift for as long as it is held
+  const got = horseback.frame(dt, { x, z, run: gallop || B(7) > 0.3 || held('ShiftLeft', 'ShiftRight'), jump: B(0) > 0.5 || held('Space'),
+    lookX: (g ? C(g.axes[2] || 0) : 0) + held('KeyL') - held('KeyJ'), lookY: (g ? -C(g.axes[3] || 0) : 0) + held('KeyI') - held('KeyK') });
+  if (got.tricks.length) tricks(got.tricks);
+  const { marks, speed } = roundYou(dt, pad, now), eyes = firstPerson();
+  horseback.draw(dt, eyes); horseback.view(dt, eyes); firstFrame = false;
+  hud.textContent = `${US.mph(speed)} mph · ${horseback.name()} · ${horseback.doing()}`;
+  afterYou(dt, now, marks, speed);
 }
 let boatFish = false;
 function boatFrame(dt, pad, now) {
@@ -6290,6 +6333,7 @@ function doAction() {
   if (flying.on()) return flying.action();           // in the helicopter: out, if it is set down (under a glider, nothing)
   if (cozy?.on()) return cozy.action();
   if (liftRide.on()) return;                          // on a lift there is nothing to press
+  if (horseback.on()) { if (!activities.busy()) (horseReach() ?? { go: getDown }).go(); return; }
   if (skiing.on()) {
     if (activities.busy()) return;
     const list = skiOffers();
@@ -6307,6 +6351,16 @@ function doAction() {
   list[0].go();
   if (list[0].card) activities.addHop();
 }
+// A horse (horseback.js): ridden from the bike stopped by it, or from beside it on foot. On it the button does what is in reach (a lever, a bell), or gets you down.
+const horseHere = (x, z, y) => !SECOND && !learning(state) ? horseback.near(x, z, y) : null;
+const horseReach = () => horseback.canStop() ? horseback.reach(bike.x, bike.y, bike.z) : null;
+function rideHorse(c) {
+  endRace(); photo.cut(); hands.letGo(); gallop = false;
+  if (!horseback.start(c)) return;
+  const [go, run, jump, off] = touch.active ? ['The stick goes', 'Gallop gallops', 'Jump', 'Act'] : padSeen ? ['Left stick goes', 'L1 gallops', '✕', '△'] : ['W A S D go', 'Shift gallops', 'Space', 'E'];
+  if (state.horse.rides < 3) toast(`${c.name}. ${go} where you look, ${run}, ${jump} jumps, and again in the air flips. Jump along a wall to run on it. ${off} gets you down.`, 8);
+}
+function getDown() { if (horseback.canStop()) { horseback.stop(); firstFrame = true; } }
 // Skis (skiing.js): there is a rack of them at every lift, shop and at your shed while snow lies. On skis the button takes the lift, or takes them off.
 const skisHere = lines => !SECOND && (lines.some(o => !o.l.boat && o.l.kind !== 'cable') || nearGarage() || talkTo() >= 0) && skiing.season(bike.x, bike.z);
 function skisOn() {
@@ -6349,6 +6403,8 @@ function offersHere() {
   for (const o of lines) add(`${o.l.boat ? 'take' : 'ride'} the ${o.l.name} ${o.way}`, () => rideLift(o), { direct: true, where: `The ${o.l.name}`, note: lines.length > 1 ? o.note : undefined,
     row: lines.length > 1 && liftRow(o, lines), says: lines.some(q => q !== o && q.i === o.i) && `ride the ${o.l.name} to the stop you pick` });
   if (slow && out && !alleycat && !meetups.racing() && skisHere(lines)) add('put skis on', skisOn, { direct: true, where: 'The ski rack', note: 'The lift crew minds the bike' });
+  const nag = slow && out && !alleycat && !meetups.racing() && !dares.run() && horseHere(bike.x, bike.z);
+  if (nag) add(horseback.words(nag), () => rideHorse(nag), { direct: true, where: nag.name, note: 'The bike stays here' });
   const first = lines.length > 1 ? { list: all.slice(), ask: true } : null;   // more than one ride from here always asks, rolling in or racing too
   if (sprint && lines.length) return { list: all, ask: all.length > 1 };
   if (sprint && order) return { list: all, ask: false };   // a sprint set off on the way to it (the lift's top to Lookout Hut) doesn't hide it
@@ -6424,6 +6480,7 @@ function offersHere() {
 }
 // The prompt's words for it: up to two things, and hopping off, which is always there once you've stopped.
 function offerWords() {
+  if (horseback.on()) return horseReach()?.label ?? (horseback.canStop() && bike.vx ** 2 + bike.vz ** 2 < 1 ? `get down from ${horseback.name()}` : '');
   if (skiing.on()) return skiOffers().map(o => o.label).slice(0, 2).join(' · ');
   if (railbiking?.on()) return railbiking.choices().map(o => o.label).join(' · ');
   const { list, ask } = offersHere(), by = repairs.spotAt(state, bike.x, bike.z, 4), off = by?.foot ? `hop off to ${by.label}` : 'hop off';   // a plank in the shallows is got on foot
@@ -6612,6 +6669,7 @@ renderer.setAnimationLoop(now => {
   boating.world(dt, now);                             // the canoes on the banks and the sailboats going round
   flying.world(dt, now);
   cozy?.world(dt, now);
+  if (HORSE_PLACES.length) horseback.world(dt, now, here());
   activities.paraTick(dt);
   repairMesh.frame(now / 1000, 1 - daylight().day, activities.walker(), camera.position);
   if (farCups) {
@@ -6630,7 +6688,7 @@ renderer.setAnimationLoop(now => {
   if (skiing.on()) bikeMesh.visible = false;          // whatever a menu or a changed build has done
   const offBike = activities.busy();                  // off the bike the riding keys and numbers are not wanted
   if (offBike) { boating.hide(); flying.hide(); watch.drop(); }   // off the bike a run timed as you ride is over
-  touch.layout(offBike ? activities.game() : trains.on() || metro.on() || cozy?.on() ? 'rail' : flying.gliding() ? 'glide' : null);   // the on-screen grid becomes that game's own buttons
+  touch.layout(offBike ? activities.game() : trains.on() || metro.on() || cozy?.on() ? 'rail' : horseback.on() ? 'horse' : flying.gliding() ? 'glide' : null);   // the on-screen grid becomes that game's own buttons
   document.body.classList.toggle('hanging-out', activities.hanging());   // by a fire with people the objective can wait
   document.body.classList.toggle('talk-card', offBike && activities.talkingTo());   // what they say goes beside the card
   document.body.classList.toggle('on-foot', offBike && activities.onFoot());
@@ -6677,6 +6735,7 @@ renderer.setAnimationLoop(now => {
   if (homeDays?.on()) return homeFrame(dt, pad, now);
   if (boating.on()) return boatFrame(dt, pad, now);
   if (skiing.on()) return skiFrame(dt, pad, now);
+  if (horseback.on()) return horseFrame(dt, pad, now);
   const fixingNow = now < fixingUntil;                // hands busy by the trail: the bike waits
   const input = hands.ride(bike, dt, { held, tap, touch, pad: fixingNow ? null : pad });
   tap.hop = tap.shift = tap.shiftFront = tap.drag = 0;
