@@ -21,6 +21,7 @@ import { soil, CLOTH, clothName, KIT, someone, SKIN, HAIR_COLOR, riderScale, pol
 // A rider's clothes and looks as the colours the simpler figures are drawn in (paintball, boats, gliders).
 const personLook = ({ kit, look }) => [CLOTH[kit.top]?.pattern ? 0x777777 : CLOTH[kit.top]?.color ?? 0xd9603b, CLOTH[kit.bottoms]?.color ?? 0x2d3a4f,
   SKIN[look.skin], HAIR_COLOR[look.hairColor], kit.head !== 'none' ? CLOTH[kit.head]?.color ?? null : null];
+import { shownBody } from './showing.js';
 import { startCrash, stepCrash, joint, bikeFrame, getUp, CRASH } from './ragdoll.js';
 import { createMinimap, LIFT_COLOR } from './minimap.js';
 import { freshQuiet, stepQuiet } from './quiet.js';
@@ -632,6 +633,7 @@ function skyNow(dt, going) {
   }
   for (const o of bikeMesh.userData.headLenses ?? []) o.material.color.setHex(wornOn ? worn.tint : 0xdfe3e8);
   for (const t of townLights) t.light(night, state.clock);
+  window.parks?.see(camera);
   nightNow = night;
   piles?.frame((x, z) => look.at(x, z).snow, camera.position);
   houses?.frame(night, (x, z) => look.at(x, z).snow, camera.position);
@@ -812,7 +814,7 @@ function* tileSteps(tx, tz, cell) {
     // ice is flat and goes on past the edge, the skirt lies out flat over the next tile's ice instead.
     if (edge && world.isFrozen() && world.surfaceAt(x, z) === 'ice' && world.surfaceAt(Math.min(tx + TILE, Math.max(tx, x)), Math.min(tz + TILE, Math.max(tz, z))) === 'ice') edge = false;
     else if (edge) { x = Math.min(tx + TILE, Math.max(tx, x)); z = Math.min(tz + TILE, Math.max(tz, z)); pos.setX(i, x); pos.setZ(i, z); }
-    pos.setY(i, world.height(x, z, false) - (edge ? 6 : 0) - (world.CITY ? world.CITY.sunk(x, z) * 2 : 0));   // the ground, under any bridge deck
+    pos.setY(i, world.height(x, z, false) - (edge ? 6 : 0) - (world.CITY ? world.CITY.sunk(x, z) * 2 : 0) - (world.PARKS ? world.PARKS.sunk(x, z, cell) : 0));   // the ground, under any bridge deck
     // Average the four surface cells around each corner so path edges blend instead of zigzagging.
     // Plain ground is green only in meadows; in the woods it is leaf litter with patches of moss.
     sum.setRGB(0, 0, 0);
@@ -943,6 +945,7 @@ function* nearSteps(tx, tz) {
       if (dip && !combed) up += dip * (0.5 * Math.min(1, drift) - 0.27 * world.VERGE);
       if (dip) { const cut = 0.55 * dip * world.VERGE; sum.lerp(DITCH, cut * (1 - drift)); hue.lerp(DITCH, cut * (1 - drift)); }
       else if (drift > 0 && !combed && name === 'grass' && g.trail > 0.2 && g.trail < 1.4 && keptAt(x, z, 1) === 'trail') up += 0.16 * drift;
+      if (world.PARKS) up -= world.PARKS.sunk(x, z, 1);                  // and under a skatepark's (parkMesh.js)
       if (world.CITY) up -= world.CITY.sunk(x, z);                       // under a city's own sheet (squareMesh.js)
       pos.setY(v, up);
       sum.multiplyScalar(tone).toArray(colors, v * 4);
@@ -1411,6 +1414,12 @@ if (houses) { scene.add(houses.group); window.houses = houses; }
 if (world.CITY) {
   const city = (await import('./squareMesh.js')).buildSquare({ ...world, mirror: MIRROR });
   scene.add(city.group); townLights.push(city); city.dress(look); seasonals.push(city.dress); window.city = city;
+}
+
+// Skateparks, a ditch and paved downhill roads (Dropout; parks.js, parkMesh.js).
+if (world.PARKS) {
+  const parks = window.parks = (await import('./parkMesh.js')).buildParks({ world, mirror: MIRROR });
+  scene.add(parks.group); townLights.push(parks); seasonals.push(parks.dress);
 }
 
 // Outside each workshop: the shopkeeper, a bike up in the repair stand and one leaning on the wall.
@@ -3182,7 +3191,7 @@ const smallPlay = ourTown && world.PIECES.some(p => SMALL[p[0]]) ? (await import
 if (smallPlay) { activities.setSmall(smallPlay); window.smallPlay = smallPlay; }
 // Boats (boating.js, boats.js): the canoes by the water, the Oru carried on the bike, the sailboats; afloat, a frame of its own.
 const boating = createBoating({ scene, camera, bike, state, sound, toast: (...a) => toast(...a), setRider, bikeMesh: () => bikeMesh, poseBike: (m, b) => poseBike(m, b, false, 0.02),
-  look: () => personLook(state), firstPerson: () => footFirst(state.settings), save: () => save(), landed: () => { firstFrame = true; hands.cruise = false; } });   // ashore, the pedals don't go on by themselves
+  look: () => personLook(state), firstPerson: () => footFirst(state.settings), fishing: () => activities.angling(), save: () => save(), landed: () => { firstFrame = true; hands.cruise = false; } });   // ashore, the pedals don't go on by themselves
 window.boating = boating;
 const railbiking = world.RAILBIKE ? (await import('./railbiking.js')).createRailbiking({ scene, camera, world, bike, state, sound, toast: (...a) => toast(...a), bikeMesh: () => bikeMesh, you: () => activities.walker() }) : null;   // the rail bike and the echo, on a map that has them
 // Homespoke's weather adventures (homeDays.js): the low tide road, the frozen lake, the snow day. A scene of theirs has a frame of its own (homeFrame).
@@ -3224,7 +3233,7 @@ railCue.className = 'lowcue'; railCue.style.cssText = 'position:fixed;left:50%;b
 document.body.appendChild(railCue);
 window.trains = trains;
 // Riding with friends (party.js, net.js): up to four, from a link.
-const party = createParty({ scene, bike, state, world, take, save, toast: (...a) => toast(...a), found: (...a) => found(...a), menu: (...a) => activities.menu(...a), standing: () => activities.shownAt(), activities,
+const party = createParty({ scene, bike, state, world, take, save, toast: (...a) => toast(...a), found: (...a) => found(...a), menu: (...a) => activities.menu(...a), standing: () => activities.shownAt(), activities, sound, ridden: () => ridden && !crash && !skiing.on(), mesh: () => bikeMesh,
   // Free to be brought to a game together: riding or walking about, not on the way somewhere or in the middle of something.
   free: () => activities.ready() && !activities.racing() && !sprint && !alleycat && !meetups.racing() && !crash && !photo.busy() && !skiing.on() && !liftRide.on() && !trains.on() && !metro.on() && !flying.on() && !boating.on() && !cozy?.on() && !homeDays?.on() });
 const ghost = createGhost(scene, world, state);
@@ -5822,6 +5831,7 @@ if (ourTown?.of('library').length) setTimeout(() => import('./townNights.js').th
 }).catch(e => console.warn('town nights:', e)), 1500);
 
 const camGoal = new THREE.Vector3();
+shownBody(() => crash && ragdoll);
 let crash = null, crashThud = 0, ragdoll = null, upAt = -Infinity;   // a crash under way (ragdoll.js), when to thud again, the thrown rider's mesh, and when you last got up
 
 // The rider on the bike shows, or not (thrown off in a crash).

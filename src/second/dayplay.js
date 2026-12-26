@@ -357,7 +357,7 @@ export function stops(D) {
     }
     S.hint(); sound.whoosh(); me.g.visible = false; pilot.group.visible = true; let fy = height(x, z) + 1;
     const g = createGlide(x, z, height(x, z) + 1.25, p.face), land = p.land, half = D.world.HALF, seat = V(0, 0, 0), wind = [0, 0], pose = { ...b }; g.vy = Math.max(g.vy ?? 0, 0.4); g.v = Math.max(g.v, 10.5);
-    let fl = 0, said = 0, bank = 0, hum = 0, ending = false;
+    let fl = 0, said = 0, bank = 0, ending = false;
     S.hint(S.btn('stick', 'Fly')); D.show('stand');
     for (;;) {
       const dt = yield; fl += dt;
@@ -376,7 +376,7 @@ export function stops(D) {
       bank += (g.bank - bank) * Math.min(1, dt * 1.6); wing.updateMatrixWorld(true); seat.set(-0.2 * bank, -1.62, 0.02).applyMatrix4(wing.matrixWorld);
       Object.assign(pose, { heading: g.heading, lean: bank * 0.8, pitch: nose * 0.5, vx: 0, vz: 0, steer: 0, onStand: false, grounded: true }); poseBike(D.bare, pose, false, dt); D.bare.position.copy(seat); D.bare.rotation.set(-nose * 0.5, g.heading, bank * 0.9, 'YXZ');
       b.x = g.x; b.z = g.z; b.y = g.y;
-      if (fl > 6) S.hint(); if ((hum -= dt) < 0) { hum = 0.5; sound.tone({ type: 'sine', freq: 240 + g.v * 14, len: 0.9, vol: 0.02 + 0.002 * g.v, noise: 1 }); }
+      if (fl > 6) S.hint(); sound.air(g.v, g);
       // At first the camera looks back at the hill getting smaller, with somebody on it.
       const over = fl < 7 ? smooth((fl - 1) / 1.5) * (1 - smooth((fl - 5) / 2)) : 0;
       if (over > 0.5) { D.host.near(false); const h = g.heading, e = [g.x + Math.sin(h) * 6.2 + Math.cos(h) * 1.5, g.y + 1.1, g.z + Math.cos(h) * 6.2 - Math.sin(h) * 1.5]; S.look(e, [lerp(g.x, pal.want.x, 0.45), lerp(g.y + 0.6, pal.want.y + 1, 0.45), lerp(g.z, pal.want.z, 0.45)], 58); set = false; }

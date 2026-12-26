@@ -28,6 +28,7 @@ export const ISLES = {
   homespoke: { by: 'train', at: 'the far south-east', over: 'the causeway', port: 'Hoodoo Halt' },
   // The student's island. No two islands may share a place, or each stands in the middle of the other's sea (farland.js).
   harvard: { by: 'train', at: 'the far south', over: 'the causeway', port: 'Hoodoo Halt' },
+  dropout: { by: 'ferry', at: 'the north-east', port: 'Shiosai Halt' },   // the skate island, by the same harbour as Hartwell's ferry
 };
 const isle = id => ISLES[id] ?? { by: 'ferry', at: 'the sea' };
 // One way out per side of Four Winds (Finn, 2026-12-21: "a way to get to each of the other islands off of the ... north, south,
@@ -85,6 +86,7 @@ export const OPENS = {
   // No chapter and no repairs there: the line comes back with the board that lists it, and nobody says why.
   homespoke: { chapter: 3, order: 'board', when: `Opens when the departures board on ${MAPS.fourwinds.name} says something other than SOON` },
   harvard: { chapter: 3, order: 'trestle', when: `Opens when the Hoodoo Line runs all the way over again on ${MAPS.fourwinds.name}` },   // none there either
+  dropout: { chapter: 3, order: 'tea', when: `Opens when the Kasumi Chair runs again on ${MAPS.fourwinds.name}` },   // nor there: it is all chairlifts, and somebody had the spare chairs
   highland: { chapter: 2.5, when: AFTER }, bridges: { chapter: 2.5, when: AFTER }, strade: { chapter: 4, when: CLOCK }, redwood: { chapter: 4, when: CLOCK },
 };
 const chapterOf = s => Math.max(1, s.chapter || 1);

@@ -20,6 +20,7 @@
 import * as kit from './soundkit.js';
 import { context, awake, fed } from './soundwake.js';
 import { TAKES, createRoller, pops } from './tyres.js';
+import { createAir } from './airsound.js';
 import { FAMILIES, createFreehub, split } from './freehub.js';
 
 // Made-up tyre noise by surface, for when there are no recordings: [pitch of the rumble in Hz, loudness].
@@ -73,7 +74,7 @@ export function createSound() {
   const todo = [];                    // soundkit renders still to make, one a frame, so starting the sound never stalls a frame
   let grindRasp, grindRing, skidLoose, skidHard, padRim, padDisc, buffet, rotor, rotorGain, wasGrounded = true, wasWet = 0;
   let roller, chainRun, freehub;      // the tyres on the ground, the chain going round (tyres.js), and the wheel clicking round without it (freehub.js)
-  let volume = 0.6, partyAt = 0, partyStep = 0, partyBus = null, partyEcho = null, partyOn = false, hullBed, hullAt = 0, rotorBed = null;
+  let volume = 0.6, partyAt = 0, partyStep = 0, partyBus = null, partyEcho = null, partyOn = false, hullBed, hullAt = 0, rotorBed = null, wingAir = null;
 
   // How far ahead of the clock grains, slaps and hub clicks are lined up (s). A frame that takes longer than this leaves a hole in them, and in Safari
   // some take half a second (docs/sound.md). So it is short while the frames are, to follow the riding closely, and grows with the longest one lately.
@@ -983,6 +984,8 @@ export function createSound() {
       rotorBed.filter.frequency.setTargetAtTime(180 + 620 * near, t, 0.2);
       rotorBed.pan.pan.setTargetAtTime(0.6 * Math.max(-1, Math.min(1, side)), t, 0.2);
     },
+    // The air past a wing you hang from, called every frame of a flight (airsound.js): speed through the air, m/s, and how: { path, bank }, rad.
+    air(speed, how) { if (ctx) (wingAir ??= createAir(ctx, out, hiss, going)).step(speed, how); },
     dial() { [[697, 1209], [770, 1336], [852, 1336]].forEach((f, k) => f.forEach(freq => blip({ type: 'sine', at: k * 0.13, freq, len: 0.08, vol: 0.035 }))); for (const at of [0.7, 1.35]) for (const freq of [440, 480]) blip({ type: 'sine', at, freq, len: 0.4, vol: 0.02 }); },   // three keys and two rings, small, as from a phone at your ear
     plop(big = 0.5) { blip({ type: 'sine', freq: rnd(500, 700) - big * 200, to: rnd(1100, 1500), len: 0.05 + big * 0.05, vol: 0.06 + big * 0.1, wet: 0.2 }); blip({ noise: true, freq: 900, len: 0.08 + big * 0.2, vol: 0.04 + big * 0.1 }); },
     tick() { blip({ type: 'triangle', freq: 1800, to: 1200, len: 0.025, vol: 0.1 }); },

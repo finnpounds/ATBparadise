@@ -48,6 +48,7 @@ const PARS = {
   wheelhouse: [2, 3, 4, 3, 3, 3],
   homespoke: [2, 2, 3, 2, 3, 3],
   harvard: [3, 2, 3, 2, 3, 3],
+  dropout: [2, 2, 3, 2, 2, 4],
   alm: [2, 2, 2, 3, 2],
   hoodoo: [2, 2, 2, 4, 3],
   momiji: [2, 3, 3, 3, 3],
@@ -249,6 +250,14 @@ export const GOLF_COURSES = {
     { name: 'Over the Charles', lane: { pts: [[0, 0], [0, 11.2]], w: 0.8 }, climb: [[4.6, 0.8], [4.8, 0]], tee: [0, 0.7], cup: [0, 9.8], kicks: [{ u0: -0.8, u1: 0.8, v: 4.55, h: 0.05, len: 0.5 }], water: [{ u0: -0.8, v0: 4.6, u1: 0.8, v1: 5.6 }], blurb: 'Mind the rowers' },
     { name: 'Tenure Track', lane: { pts: snake(3, 1.5, 10.4, 1.25), w: 0.55 }, climb: [[2.5, 0], [9, 0.3], [12.5, 0.3], [20, 0.6], [24, 0.6], [29, 0.85]], tee: [0, 0.7], cup: [3, 10.2], blurb: 'Long, winding, and uphill the whole way' },
     { name: 'Commencement', outline: cut(1.3, 9.2), tee: [0, 0.7], cup: [-0.4, 8.2], posts: [[-0.45, 3], [0.45, 3], [0, 4.4], [-0.5, 5.8], [0.5, 5.8]].map(([u, v]) => ({ u, v, r: 0.16, look: 'barrel' })), blurb: 'Hats in the air' },
+  ] },
+  dropout: { name: 'Short Game', blurb: 'Six holes built by people who only know one shape', look: { ...GREEN, felt: 0x4f9c8c, rail: 0xc9c2b2, deck: 0x8d887c, flag: 0xe8543f }, holes: [
+    { name: 'Drop In', lane: { pts: [[0, 0], [0, 11]], w: 0.75 }, climb: [[1.2, 0.8], [4, 0]], tee: [0, 0.6], cup: [0, 10], blurb: 'Weight forward. It is only scary once' },
+    { name: 'The Halfpipe', lane: { pts: [[0, 0], [0, 11.4]], w: 0.95 }, troughs: [[1.6, 10, 0.5]], tee: [0, 0.6], cup: [-0.35, 10.6], posts: [{ u: 0, v: 5.4, r: 0.12, look: 'barrel' }], blurb: 'Wall to wall, round the trash can' },
+    { name: 'Hip', outline: rect(-0.8, 0, 0.8, 9), tee: [0, 0.7], cup: [0.2, 8], walls: gate(-0.8, 0.8, 4.4, 0, 0.34), way: [[0, 0.7], [0, 4.5], [0.2, 8]], blurb: 'Through the gap in the fence everybody uses' },
+    { name: 'Pump Track', outline: rect(-0.65, 0, 0.65, 10), tee: [0, 0.7], cup: [0, 9.1], rollers: [{ v0: 2.2, wl: 1.6, n: 3, amp: 0.065 }], blurb: 'No pedalling' },
+    { name: 'Spine Gap', lane: { pts: [[0, 0], [0, 11.2]], w: 0.8 }, climb: [[4.6, 0.8], [4.8, 0]], tee: [0, 0.7], cup: [0, 9.8], kicks: [{ u0: -0.8, u1: 0.8, v: 4.55, h: 0.05, len: 0.5 }], water: [{ u0: -0.8, v0: 4.6, u1: 0.8, v1: 5.6 }], blurb: 'Somebody filled the pool. Clear it' },
+    { name: 'Kingpin Pass', lane: { pts: snake(3, 1.5, 10.4, 1.25), w: 0.55 }, climb: [[2.5, 0.85], [9, 0.55], [12.5, 0.55], [20, 0.25], [24, 0.25], [29, 0]], tee: [0, 0.7], cup: [3, 10.2], blurb: 'Two hairpins, all downhill. Glove down' },
   ] },
   alm: { map: 'fourwinds', name: 'Alm Minigolf', at: [-42, -1036, 1.5708], near: [[-90, -900], [200, -980]], blurb: 'Five holes of mountain', look: { ...GREEN, felt: 0x5fa84d, rail: 0xc98b4b, deck: 0x6a4526, flag: 0xd62828 }, holes: [
     { name: 'Alpine Road', lane: { pts: snake(3, 1.5, 10.6, 1.25), w: 0.55 }, climb: [[2.5, 0], [9, 0.35], [12.5, 0.35], [20, 0.7], [24, 0.7], [29, 0.95]], tee: [0, 0.7], cup: [3, 10.4], pipes: [{ u: 0.3, v: 3, r: 0.12, out: [3, 6.4], yaw: 0, speed: 2.2, time: 5, lift: 0.4, look: 'chair' }], blurb: 'Hairpins up, or sneak onto the chairlift' },

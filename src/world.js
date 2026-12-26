@@ -12,6 +12,7 @@ import { stage } from './loading.js';
 import { KINDS, BUILT, floorsAt, stopAt, solidAt } from './towers.js';
 import { side as grindSide } from './grind.js';
 import { createCity, LAWN } from './city.js';
+import { createParks } from './parks.js';
 import { ease as easeLine, radii, crossing, graded } from './trailshape.js';
 await stage(0.02, 'Fetching the map');
 const { default: MAP } = await import(MAPS[MAP_ID].file);
@@ -53,6 +54,16 @@ for (let pass = 0; pass < 2; pass++) {
     }
   }
 }
+})();
+// Where a map levels a pad for each building of its own (`places.pads`), the pad stays level: the hill behind a house by a road would tip it otherwise.
+if (MAP.places?.pads) (() => {
+  for (const b of [...MAP.places.buildings, ...MAP.places.sheds.map(q => q[7] && { x: q[1], z: q[2], ...q[7] }).filter(Boolean)]) {
+    const hx = b.w / 2 + 2, hz = b.d / 2 + 2, at = v => Math.round((v + MAP.size / 2) / CELL);
+    for (let j = at(b.z - hz - 6); j <= at(b.z + hz + 6); j++) for (let i = at(b.x - hx - 6); i <= at(b.x + hx + 6); i++) {
+      const out = Math.hypot(Math.max(0, Math.abs(i * CELL - MAP.size / 2 - b.x) - hx), Math.max(0, Math.abs(j * CELL - MAP.size / 2 - b.z) - hz)), t = Math.max(0, 1 - out / 6), k = j * COLS + i;
+      SMOOTH[k] += (DEM[k] - SMOOTH[k]) * t * t * (3 - 2 * t);
+    }
+  }
 })();
 // The real ground again with only its sharpest edges softened (each 2 m cell averaged with its
 // neighbours). Trails use this instead of the raw lidar, so a ledge is still a ledge but not a kerb.
@@ -127,6 +138,9 @@ for (const o of MAP.open) {
 // openLawns() makes them grass again, once everything is placed.
 export const CITY = MAP.places?.city ? createCity(MAP.places.city) : null;
 if (CITY) CITY.cells((x, z) => { const c = cell(x, z); if (grid[c] < WATER0) { grid[c] = NAMES.indexOf('road'); keepClear[c] = 1; } });
+// Skateparks, a drainage ditch, paved downhill roads (parks.js): exact shapes over the land's own grid. Paved too, so nothing is put down in one by dice.
+export const PARKS = MAP.places?.parks ? createParks(MAP.places.parks) : null;
+if (PARKS) PARKS.cells((x, z) => { const c = cell(x, z); if (grid[c] < WATER0) { grid[c] = NAMES.indexOf('road'); keepClear[c] = 1; } });
 export function openLawns() { if (CITY) CITY.cells((x, z, kind) => { const c = cell(x, z); if (kind === LAWN && grid[c] < WATER0) grid[c] = 0; }); }
 
 // A town's paved squares (open ground of type 'plaza', each an upright box x0, z0, x1, z1): ridden like road, drawn as pale stone (main.js).
@@ -377,6 +391,7 @@ export const BOGS = [...(MAP.places?.bogs ?? [])];   // cranberry beds: { n, x, 
 // places is its size next to the 2 km maps the counts below were set for, 0 to 1. Things to find and to do are then fewer (`many`)
 // and may lie nearer each other and the town (a gap in metres x SNUG). 1, every other map, changes nothing.
 export const SNUG = PLACES.snug ?? 1;
+export const PISTES = PLACES.pistes ?? [];   // ski runs: { n, w: half as wide, pts: [x, z, x, z, ...] from the top }
 export const many = n => Math.max(1, Math.round(n * SNUG));
 // A made-up map can spread the games about: more dominoes tables ({ x, z, facing, name, rival }) and
 // more disc golf courses ({ name, at: [x, z], r }), laid out by venues.js.
@@ -404,7 +419,7 @@ const outOfTown = MAP.places ? BUILDINGS.slice(0, TOWN_BUILDINGS).filter(b => !b
 const SITES = [[...TOWN, PLACES.townFlat ?? 32, ground(...TOWN)], ...outOfTown.map(b => [b.x, b.z, Math.hypot(b.w, b.d) / 2 + 2, ground(b.x, b.z)]),
   ...BUILDINGS.slice(TOWN_BUILDINGS).filter(b => !b.own).map(b => [b.x, b.z, 7, ground(b.x, b.z)])];
 stamp(keepClear, ...TOWN, (PLACES.townFlat ?? 32) + 4, 3);
-BUILDINGS.forEach(b => stamp(keepClear, b.x, b.z, Math.hypot(b.w, b.d) / 2 + 3, 1, true));
+BUILDINGS.forEach(b => stamp(keepClear, b.x, b.z, Math.hypot(b.w, b.d) / 2 + 3, 1, !PLACES.pads));   // (over gardens and open ground too, where the houses came after them)
 if (REPAIRS) for (const o of Object.values(REPAIRS).flat()) stamp(keepClear, o.x, o.z, 4, 3);
 export const QUIET = PLACES.quiet ?? [];
 export const MOWN = PLACES.mown ?? [];                   // where the meadow grass is kept short: [x, z, how far]
@@ -466,7 +481,7 @@ rough = new Uint8Array(RN * RN);
 (() => {
 for (let j = 0; j < RN; j++) for (let i = 0; i < RN; i++) {
   const x = i * 2 + 1 - HALF, z = j * 2 + 1 - HALF, g = grid[cell(x, z)];
-  rough[j * RN + i] = g >= WATER0 || sitesAt(x, z).some(([sx, sz, flat]) => Math.hypot(x - sx, z - sz) < flat + 8) ? 0
+  rough[j * RN + i] = g >= WATER0 || sitesAt(x, z).some(([sx, sz, flat]) => Math.hypot(x - sx, z - sz) < flat + 8) || (PLACES.pads && BUILDINGS.some(b => Math.abs(x - b.x) < b.w / 2 + 4 && Math.abs(z - b.z) < b.d / 2 + 4)) ? 0
     : [keepClear[cell(x, z)] >= 2 ? 90 : 255, 0, 65, 150, 110, 0, 255, 0, 90, 0][g];   // bare rock keeps every edge
 }
 })();
@@ -965,6 +980,7 @@ export function height(x, z, deck = true, berms = true) {
   if (POOLS.length) h = hollowed(x, z, h);
   if (settled) h = approach(x, z, h);
   if (CITY) h += CITY.lie(x, z);
+  if (PARKS) h = PARKS.at(x, z, h);
   return BANKED && BANKED.has(tile(x, z)) ? h + bankLift(x, z) : h;
 }
 // Low banks of earth where water stood over the ground beside it (sinkwater.js): how much each metre's corner is raised. None until they are laid.
@@ -3025,6 +3041,7 @@ export const clearLanes = lines => clearLines(lines);   // everything growing or
 // A solid box laid late, turned with (ux, uz) along hd and across hw (railway.js: a viaduct's piers), as the lifts' towers are.
 // low: how tall it is, where a disc or a stone can go over the top of it (a wall, a rail). Nothing given: nothing goes over. A bike or a walker never does.
 export const addSolid = (x, z, ux, uz, hw, hd, low = Infinity) => SOLIDS.push({ x, z, ux, uz, hw, hd, low, r: Math.hypot(hw, hd) + BIKE + 0.1 });
+if (PARKS) for (const s of PARKS.solids) addSolid(s.x, s.z, s.ux, s.uz, s.hw, s.hd, s.low);       // a skatepark's ledges and the overpass's pillars
 for (const [x0, z0, x1, z1] of QUAYS) { const l = Math.hypot(x1 - x0, z1 - z0); addSolid((x0 + x1) / 2, (z0 + z1) / 2, (z1 - z0) / l, (x0 - x1) / l, l / 2, 0.15); }
 // Our own buildings and pieces (ownSizes.js) while things are placed are their whole box; once all is placed (floors.js) only what is solid of them stops anyone.
 export function ownSolids(b, x, z, a, list) {
@@ -3874,7 +3891,7 @@ export function openTrails(keep = [], still = []) {
   const lay = new Map();
   for (const o of MAP.open) { const as = { parking: 'road', plaza: 'road', slickrock: 'rock', marsh: 'mud', beach: 'gravel', sand: 'sand' }[o.t]; if (as) fill(o.p, c => { if (left[c]) lay.set(c, NAMES.indexOf(as)); }); }
   for (const c of swept) { if (left[c] === 3) grid[c] = lay.get(c) ?? 0; if (keepClear[c] === 1) keepClear[c] = 0; }
-  BUILDINGS.forEach(b => stamp(keepClear, b.x, b.z, Math.hypot(b.w, b.d) / 2 + 3, 1, true));
+  BUILDINGS.forEach(b => stamp(keepClear, b.x, b.z, Math.hypot(b.w, b.d) / 2 + 3, 1, !PLACES.pads));   // (over gardens and open ground too, where the houses came after them)
   for (const late of [false, true]) for (const surface of ['rock', 'dirt', 'gravel', 'road']) for (const p of PATHS) if (p.surface === surface && !p.late === !late) {
     const value = NAMES.indexOf(surface);
     strip(p.pts, i => wideAt(p, i), (x, z, r) => {
@@ -3917,6 +3934,9 @@ export function openTrails(keep = [], still = []) {
   };
   const sweep = (list, inTheWay) => { const gone = []; let k = 0; for (const o of list) if (inTheWay(o)) gone.push(o); else list[k++] = o; list.length = k; return gone; };
   dropTrees((x, z) => from(x, z)[0] < 1 && !PLATES.some(t => Math.abs(t.x - x) < 1.5 && Math.abs(t.z - z) < 1.5));
+  const onRun = (x, z, r = 0) => PISTES.some(q => { for (let i = 0; i < q.pts.length; i += 2) if (Math.hypot(q.pts[i] - x, q.pts[i + 1] - z) < q.w + r) return true; return false; });
+  if (PISTES.length) { dropTrees((x, z) => onRun(x, z)); const cleared = new Set(sweep(ROCKS, o => onRun(o[0], o[1], o[2])).map(o => `${o[0]},${o[1]}`)); for (const map of [buckets, rideBuckets, bumps]) for (const [k, list] of map) if (list.some(q => cleared.has(`${q[0]},${q[1]}`))) map.set(k, list.filter(q => !cleared.has(`${q[0]},${q[1]}`))); }
+  if (PLACES.pads) dropTrees((x, z) => surfaceAt(x, z) === 'road');   // (a road there is painted a little wider at the end than the woods were kept off it)
   sweep(BUSHES, o => from(o[0], o[1])[0] < 0.6);
   sweep(PLANTS, o => from(o[0], o[1])[0] < 0.6 || ['road', 'gravel', 'dirt'].includes(surfaceAt(o[0], o[1])));
   const rocksGone = sweep(ROCKS, o => { const [gap, off, had] = from(o[0], o[1]); return gap < o[2] && (off || had > 0.1); });
