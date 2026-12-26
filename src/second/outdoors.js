@@ -121,7 +121,7 @@ export async function playWorld(host, guest = null) {
   D.chase = (dt, far = null, up = 2.35) => {
     if (far === null) {
       const { pad, look } = input;
-      near(false); if (camSet) camera.position.copy(cam); host.riding.view(dt, { pad, lookX: look.x, lookY: look.y }, D.m, !camSet); camSet = true;
+      near(false); if (camSet) camera.position.copy(cam); host.riding.view(dt, { pad, lookX: look.x, lookY: look.y }, D.m, !camSet, who); camSet = true;
       cam.copy(camera.position); if (host.riding.first()) { eyes = m; aim.set(0, 0, -4).applyQuaternion(camera.quaternion).add(cam); eyed = true; } else aim.set(b.x, b.y + 1.05, b.z);
       return;
     }
@@ -405,7 +405,7 @@ export async function playWorld(host, guest = null) {
     if (readying.holding) return readying.frame(dt);
     if (input.press || awake()) wake();
     eyed = false; const on = S.frame(dt);
-    if (eyes && !eyed) { host.riding.head(true, eyes); eyes = null; }   // the scene has the camera again: his head is back on
+    if (eyes && !eyed) { host.riding.head(true, eyes, who); eyes = null; }   // the scene has the camera again: his head is back on
     if (on && !free) { catStep(dt); air(dt, shown === 'ride' ? Math.hypot(b.vx, b.vz) : 0); updateTiles(b.x, b.z); }
     drag.tap = 0;
     if (inside || free) return !free;

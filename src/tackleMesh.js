@@ -3,8 +3,8 @@
 // Each fish, each piece of rod and each lure is one mesh with its colours on its corners, so a rod is ten draw calls and a school one a fish.
 import * as THREE from 'three';
 import * as F from './fishing.js';
-import { CLOTH, SKIN } from './apparel.js';
-import { makeOwnHand, bone2, joint } from './riderMesh.js';
+import { makeOwnHand } from './riderMesh.js';
+import { makeArmParts, worn, bend, SHOULDER, PAST } from './ownarm.js';
 import { layHand } from './handheld.js';
 
 const PAINT = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
@@ -228,23 +228,11 @@ export function lureMesh(id) {
 
 // ---- Your own arms, from the shoulders down, in what you wear: a sleeve as long as your top's (or the layer over it), bare arm, a cuff, and
 // hands with fingers. Drawn in a space of their own whose middle is your eyes: +x your left, +y up, +z the way you face. ----
-const UPPER = 0.32, FORE = 0.3, PAST = new THREE.Vector3(0, 0.1, -0.27);
 export function makeArms(state) {
-  const kit = state.kit ?? {}, coat = kit.layer !== 'bike' && kit.layer !== 'waist' && (kit.layer ?? 'on') === 'on' && CLOTH[kit.over]?.sleeve ? CLOTH[kit.over] : null, top = coat ?? CLOTH[kit.top], glove = CLOTH[kit.hands], group = new THREE.Group();
-  const lam = color => new THREE.MeshLambertMaterial({ color }), skin = lam(SKIN[state.look?.skin ?? 2] ?? SKIN[2]), cloth = lam(top?.color ?? 0xd9603b), hem = lam(new THREE.Color(top?.trim ?? top?.color ?? 0xd9603b).multiplyScalar(top?.trim != null ? 1 : 0.8)), gloves = glove ? lam(glove.color) : skin;
-  const sleeve = Math.min(0.96, top?.sleeve ?? 0.35), fat = coat ? 1.18 : 1;
+  const w = worn(state), group = new THREE.Group();
   const arms = [-1, 1].map(s => {
-    const list = [], at = t => t < 0.5 ? 0.047 - 0.018 * t : 0.041 - 0.026 * (t - 0.5);      // how thick the arm is, shoulder to wrist
-    const piece = (m, t0, t1, extra) => {
-      for (const [a, b] of t0 < 0.5 && t1 > 0.5 ? [[t0, 0.5], [0.5, t1]] : [[t0, t1]]) { const o = new THREE.Mesh(new THREE.CylinderGeometry(at(b) + extra, at(a) + extra, 1, 12, 1, b < t1 || m === skin), m); o.userData.t = [a, b]; group.add(o); list.push(o); }
-    };
-    if (sleeve < 0.96) piece(skin, Math.max(0, sleeve - 0.05), 1, 0);
-    if (sleeve > 0) { piece(cloth, 0, sleeve, 0.007 * fat + (coat ? 0.006 : 0)); piece(hem, sleeve - 0.025, sleeve + 0.002, 0.0085 * fat + (coat ? 0.006 : 0)); }
-    if (glove) piece(gloves, 0.93, 1, 0.006);
-    const elbow = new THREE.Mesh(ball(0.0395 + (sleeve > 0.5 ? 0.007 * fat + (coat ? 0.006 : 0) : 0), 12, 8), sleeve > 0.5 ? cloth : skin), wrist = new THREE.Mesh(ball(0.0285 + (glove ? 0.005 : 0), 10, 7), gloves);
-    const fist = makeOwnHand(1, gloves, glove?.kind === 'fingerless' ? skin : gloves);
-    group.add(elbow, wrist, fist);
-    return { s, list, elbow, wrist, fist, shoulder: new THREE.Vector3(s * 0.19, -0.27, 0.02), hint: new THREE.Vector3(s * 0.55, -0.8, -0.25) };
+    const fist = makeOwnHand(1, ...w.hand); group.add(fist); const parts = makeArmParts(group, w.arm), wrist = new THREE.Object3D(); group.add(wrist);
+    return { s, parts, wrist, fist, shoulder: new THREE.Vector3(s * SHOULDER[0], SHOULDER[1], SHOULDER[2]), hint: new THREE.Vector3(s * 0.55, -0.8, -0.25) };
   });
   const X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), W = new THREE.Vector3(), S = new THREE.Vector3();
   return {
@@ -254,11 +242,9 @@ export function makeArms(state) {
     lay(i, at, q, curl, thumb, shift) {
       const a = arms[i]; Y.set(0, 1, 0).applyQuaternion(q); Z.set(0, 0, 1).applyQuaternion(q); X.crossVectors(Y, Z); if (a.s > 0) X.negate();
       layHand(a.fist, { x: X, y: Y, z: Z, at, curl, thumb });
-      W.copy(at).addScaledVector(Z, -0.062); S.copy(a.shoulder).add(shift);
-      const over = W.distanceTo(S) - (UPPER + FORE) * 0.985; if (over > 0) S.addScaledVector(X.copy(W).sub(S).normalize(), over);   // reaching, the shoulder goes with it: an arm never comes apart
-      const e = joint(S, W, UPPER, FORE, a.hint);
-      bone2(a.list, S.add(PAST), e, W);   // drawn from behind your eyes, so looking down shows no cut end
-      a.elbow.position.copy(e); a.wrist.position.copy(W);
+      W.copy(at).addScaledVector(Z, -0.052); S.copy(a.shoulder).add(shift);
+      const e = bend(S, W, a.hint);                        // reaching, the shoulder goes with it: an arm never comes apart
+      a.parts.lay(S.set(a.s * (SHOULDER[0] + PAST[0]), SHOULDER[1] + PAST[1], SHOULDER[2] + PAST[2]).add(shift), e, W, X); a.wrist.position.copy(W);
     },
     dispose() { group.removeFromParent(); group.traverse(o => o.geometry?.dispose()); },
   };

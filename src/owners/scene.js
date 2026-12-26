@@ -40,7 +40,7 @@ export function handy(D) {
     // One of several things: left and right goes from one to the next, a press takes it. list: [{ at, words }]. The eyes follow, the hand goes
     // toward it, and the hint says what would happen. Gives back its place in the list. The eyes are left where they are: set E.still false after.
     *choose(E, arm, list, { near = 0.85, follow = 0.45, start = 0 } = {}) {
-      const side = p => p.at.clone().sub(E.at).dot(E.r), row = list.map((_, i) => i).sort((i, j) => side(list[i]) - side(list[j])), y0 = E.yaw, p0 = E.pitch, hand = E.p(0.34, -0.7, 0.3), way = V(0, 0, 0);
+      const side = p => p.at.clone().sub(E.at).dot(E.r), row = list.map((_, i) => i).sort((i, j) => side(list[i]) - side(list[j])), y0 = E.yaw, p0 = E.pitch, hand = E.p(0.34, -0.7, 0.3), way = V(0, 0, 0), rest = V(0, 0, 0);
       let at = row.indexOf(start), was = 1, hinted = '', slid = 0; E.still = true; D.drag.x = 0;
       for (;;) {
         const dt = yield, x = Math.abs(input.stick.x) > 0.5 ? input.stick.x : input.look.x, go = Math.abs(x) > 0.5 ? Math.sign(x) : 0; slid += input.using === 'touch' ? D.drag.x : 0; D.drag.x = 0;
@@ -48,7 +48,7 @@ export function handy(D) {
         if (step) { slid = 0; const to = clamp(at + step, 0, row.length - 1); if (to !== at) { at = to; sound.tone({ type: 'triangle', freq: 2300, to: 1600, len: 0.03, vol: 0.015 }); } }
         const o = list[row[at]], words = `${list.length > 1 ? `<b>${input.using === 'touch' ? 'Swipe' : input.word('stick')}</b>Choose &nbsp; ` : ''}${S.btn('go', o.words)}`; if (words !== hinted) S.hint(hinted = words);
         way.subVectors(o.at, E.at); const k = 1 - Math.exp(-dt * 7), y1 = y0 + D.wrap(Math.atan2(way.x, way.z) - y0) * follow, p1 = lerp(p0, Math.atan2(way.y, Math.hypot(way.x, way.z)), follow);
-        E.yaw = lerp(E.yaw, y1, k); E.pitch = lerp(E.pitch, p1, k); hand.lerp(E.p(0.34, -0.7, 0.3).lerp(o.at, near), k); arm.grip(hand, E.p(0.42, -0.5, 0.05), V(0, 1, 0), 0.045, 0.45);
+        E.yaw = lerp(E.yaw, y1, k); E.pitch = lerp(E.pitch, p1, k); rest.copy(E.p(0.34, -0.7, 0.3)); hand.lerp(rest.lerp(o.at, Math.min(near, 0.6 / rest.distanceTo(o.at))), k); arm.grip(hand, E.p(0.42, -0.5, 0.05), V(0, 1, 0), 0.045, 0.45);
         if (input.press && Math.abs(slid) < 14) { S.hint(); sound.click(); return row[at]; }
       }
     },

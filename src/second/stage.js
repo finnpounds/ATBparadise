@@ -4,6 +4,7 @@
 // little world his computer makes (toy.js) and the day outside in the game's own world (day.js). Nothing here loads the world.
 import * as THREE from 'three';
 import { choose } from '../cloud.js';
+import { eyes } from '../ownarm.js';
 import { AGAIN } from '../maps.js';
 import { seen } from './save.js';
 import { title } from './story.js';
@@ -43,6 +44,7 @@ export function createStage({ renderer, scene, camera, sound, input, onMenu, gue
   document.body.classList.add('second');
   const el = Object.fromEntries(['title', 'black', 'top', 'say', 'hint', 'count'].map(c => [c, root.querySelector('.' + c)]));
   const at = new THREE.Vector3(), aim = new THREE.Vector3();
+  const looked = new THREE.Vector3(), leant = new THREE.Vector3();   // where look() last put the camera, and where leaning took it from there
   let side = [], props = [], dark = 0, saying = 0, sayT = 0, step = null, after = null, paused = false, skip = false, undo = [];
   const lines = [];
 
@@ -56,7 +58,7 @@ export function createStage({ renderer, scene, camera, sound, input, onMenu, gue
     look(from, to, fov = null) {
       camera.position.copy(vec(from)); aim.copy(vec(to));
       if (fov && camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
-      camera.up.set(0, 1, 0); camera.lookAt(aim);
+      camera.up.set(0, 1, 0); camera.lookAt(aim); eyes.look(camera.position, aim); looked.copy(camera.position);
     },
     *shot([from, to, fov], [from2, to2, fov2 = fov] = [from, to, fov], secs = 3, soft = true) {
       const a = vec(from).clone(), b = vec(to).clone(), c = vec(from2).clone(), d = vec(to2).clone(), f = fov ?? camera.fov, g = fov2 ?? f;
@@ -153,6 +155,8 @@ export function createStage({ renderer, scene, camera, sound, input, onMenu, gue
         side = side.filter(r => !r.done);   // one of them may have started another meanwhile
         if (step?.next(dt).done) { step = null; after?.(); }
       }
+      // Reaching for something further off than an arm, you lean (ownarm.js). Not when something else has the camera: a ride, a room of its own.
+      if (!paused) { const p = camera.position, near = q => p.distanceToSquared(q) < 1e-8; if (near(looked) || near(leant)) leant.copy(p.copy(looked).add(eyes.step(dt))); else eyes.rest(); }
       input.done();
       return !paused;
     },

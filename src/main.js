@@ -8,7 +8,7 @@ import { foundAt, papers } from './provenance.js';
 import { createBike, RESERVE } from './physics.js';
 import { createRiding, FP } from './riding.js';
 import { createRideHands, createRumble } from './ridehands.js';
-import { buildBike, poseBike, disposeBike, buildRagdoll, poseRagdoll, packLoad, fuse } from './bikeMesh.js';
+import { buildBike, seenByYou, poseBike, disposeBike, buildRagdoll, poseRagdoll, packLoad, fuse } from './bikeMesh.js';
 import { lamp, still, bakeFlat } from './partMesh.js';
 import { coveredBridge } from './coveredMesh.js';
 import { buildTown } from './townMesh.js';
@@ -3094,12 +3094,7 @@ function setRider(on) {
 const riding = createRiding({ bike, camera, world, sound, settings: () => state.settings, feel: () => feelCard.feel(), rumble: (...a) => rumble(...a) });   // the same riding everywhere (riding.js)
 const firstPerson = () => rideFirst(state.settings);   // off the bike, activities.js asks views.js for itself
 window.fp = FP;                           // for poking at from the browser console
-function setHead(on, mesh = bikeMesh) {   // first person on the bike: no head, no torso, and the arms start a third of the way down from the shoulder
-  const u = mesh.userData;
-  for (const m of [...(u.hide || []), ...(u.torso || [])]) m.visible = on;
-  for (const l of u.limbs || []) l.arm.cut = on ? 0 : ARM_CUT;
-}
-const ARM_CUT = 0.35;
+const setHead = (on, mesh = bikeMesh, who = state) => seenByYou(mesh, !on, who);   // mesh and who: another bike of yours, in a story
 function park(x, z) {
   for (let r = 0; world.blocked(x, z) && r < 8; r += 1) x += 1;
   Object.assign(bike, { x, z, y: world.height(x, z), vx: 0, vz: 0, vy: 0, wheelie: 0 });
@@ -6386,9 +6381,9 @@ function yourRide(input, dt, pad, drive = null) {
   return was;
 }
 // The view of it: from behind, or from your own eyes with First person on.
-function rideView(dt, pad, mesh, fresh, from = null) {
+function rideView(dt, pad, mesh, fresh, from = null, who = state) {
   const fp = firstPerson();
-  setHead(!fp, mesh);
+  setHead(!fp, mesh, who);
   riding.chase(dt, { pad: pad?.pad, lookX: pad?.lookX || 0, lookY: pad?.lookY || 0, eyes: fp ? mesh : null, fresh, from });
 }
 // Brake levers you can feel (the DualSense's triggers, a setting): only while riding a bike with brakes. A locked back wheel buzzes its lever, and the
@@ -6413,7 +6408,7 @@ function lendStage() {
     dark: () => 1 - daylight().day, lifts: () => moveChairs(performance.now()), clock: h => { sceneClock = h; skyFresh = true; }, tide: k => { sceneTide = k; }, fire: f => { secondFire = f; }, sun: f => { sunWrong = f; skyFresh = true; }, flakes: k => { snowFalls = k; }, sunset: k => { sunsetIs = k; }, freshSky: () => { skyFresh = true; }, freshFall: () => { fallFresh = true; }, dry: dryIn, workDone: job => { finishJob(state, job); trailWork.finished(job); }, parts: () => openParts(undefined, true), building: () => workshop.isOpen(), see: k => seeing.wish(k), near: close => { const n = close ? 0.03 : NEAR0; if (camera.near !== n) { camera.near = n; camera.updateProjectionMatrix(); } },
     // Riding as it is in Explore: step moves the bike (riding.js), heard is its sounds, view the camera behind it or in the eyes of the rider on mesh. fresh: straight behind it.
     riding: { step: yourRide, heard: riding.heard, turning: riding.turning, placed: riding.placed, hands, rumble, head: setHead, first: firstPerson, tune: tuneNow,
-      view(dt, pad, mesh, fresh) { if (fresh) { riding.placed(); camera.fov = FOV0; } rideView(dt, pad, mesh, fresh); firstFrame = false; } },
+      view(dt, pad, mesh, fresh, who) { if (fresh) { riding.placed(); camera.fov = FOV0; } rideView(dt, pad, mesh, fresh, null, who); firstFrame = false; } },
     air: (dt, going) => { hearWorld(dt); fallNow(dt); trailFx.frame(dt, going ? undefined : camera.position); skyNow(dt, going); seasonNow(dt); } };
 }
 // The story Second Best Day Ever plays its day outside in this world: it has every frame from here on (second/day.js).

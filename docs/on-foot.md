@@ -64,8 +64,10 @@ Walking, first person, using places on foot, towers, teleport disc, and the firs
   the chase camera's way 29° down (`FP` in main.js, `window.fp`), tipped with the slope and rolled with a third of the lean, 90° tall. Head
   and cap are hidden (`userData.hide`), and so is the torso (`userData.torso`: chest, hips, collar and the rest of the body group but the
   limbs; Finn, 2026-12-20: "the belly of the rider is kind of in the way ... you should just see the knees and the hands"): the bars, hands,
-  arms and the knees at the top of the stroke show at the bottom of the view, and the top third of each arm from the shoulder (`list.cut` in `bone2`, `ARM_CUT`
-  0.35 in main.js; Finn, same day: "the shoulders still look like they're a little bit in the way ... just the arms"; no extra meshes). On foot only the head is hidden.
+  arms and the knees at the top of the stroke show at the bottom of the view, and the figure's arms (`list.cut` in `bone2`: the top third,
+  since 2026-12-26 all of it, see below; Finn, same day: "the shoulders still look like they're a little bit in the way ... just the arms").
+  Your arms since 2026-12-26 (Finn: "no floating arms, no nonsense ... something I want to fix across the game"): the camera is over and behind the head, so the figure's upper arms ended in mid-air. `seenByYou` in bikeMesh.js
+  puts ownarm.js arms in their place, which go back past the elbow and out of the bottom of the picture, and a real hand (`makeOwnHand`) when one is off the bar for a wave or a sip. On foot `ownLimb` in activities.js does the same over the figure's own pose. Seen in stills only. On foot only the head is hidden.
   Each hand has two fingers on the brake lever, pulled in with that brake (`b.pull`, set by main.js: right hand rear, left front), and a
   thumb that flicks at each shift (right rear, left front); looks only, in third person too. Off the bike: disc golf from
   your eyes (watching the disc from where you threw), mini golf crouched 1.6 m behind the ball, coffee and breaks from your eyes.

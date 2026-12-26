@@ -160,3 +160,4 @@ they are, is Claude's choice; no two are the same thing to do, and none can be f
 - **Across the lake** (`lake`): the light is dark as long as you hold your hand over it. It still goes once, twice; and then whatever you send comes back, as long and as short as you sent it, up to four times. Still nobody says anything about it.
 - `choose` in `scene.js` is the picking: left and right, the hand goes to it, the hint says what it would be. `E.still = true` holds the eyes where the scene puts them.
 - Left long on purpose: the two minutes in the store window (`known`) and the evening under the apple tree (`tree`).
+- The rag in 7 (2026-12-26): you are 0.84 m from the bike with a wide view (72°), and shift along with your hand, so a real arm reaches all of it; it was 1.6 m away, with a tube for an arm. Arms: second.md, "Your own arms". Seen in stills, not felt.
