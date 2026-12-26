@@ -32,7 +32,7 @@ export function createPark(base, runs) {
     const all = runs().map(p => ({ p, ...plan(p) })), count = Math.max(1, Math.round(all.length / 5));
     // The parks: first the run you start from off the menu (the longest blue), then the ones with room for most.
     const first = [...all].sort((a, b) => (b.p.mark === 'blue') - (a.p.mark === 'blue') || b.p.len - a.p.len)[0];
-    for (const a of [first, ...all.filter(a => a !== first).sort((a, b) => b.jumps.length * 2 + b.rails.length - a.jumps.length * 2 - a.rails.length)]) if (a && parks.length < count && a.jumps.length * 2 + a.rails.length >= 8) {
+    for (const a of [first, ...all.filter(a => a !== first).sort((a, b) => b.jumps.length * 2 + b.rails.length - a.jumps.length * 2 - a.rails.length)]) if (a && parks.length < count && a.jumps.length * 2 + a.rails.length >= 5) {
       parks.push({ p: a.p, jumps: a.jumps.length, rails: a.rails.length, from: Math.min(...[...a.jumps, ...a.rails].map(f => f.s)) }); a.park = true;
     }
     for (const a of all) {
@@ -53,15 +53,18 @@ export function createPark(base, runs) {
     const y0 = base.height(x - ux * f.up, z - uz * f.up), y1 = base.height(x + ux * end, z + uz * end), fall = (y0 - y1) / long; if (fall < 0.1 || fall > 0.5) return null;
     const lip = base.height(x, z); if ((lip - y1) / end < (y0 - lip) / f.up - 0.06) return null;                       // it flattens out where you would come down
     if (!f.level) for (let u = -f.up - 6; u < 0; u += 3) if (base.height(x + ux * u, z + uz * u) - base.height(x + ux * (u + 3), z + uz * (u + 3)) < 0.27) return null;   // nor a flat to be crossed on the way up it
-    for (let u = -f.up - 1; u <= end + 1; u += 1.5) {
-      const q = spotOn(p, s + u); if (q.ux * ux + q.uz * uz < 0.93) return null;
-      for (const w of [-f.w, 0, f.w]) {
-        const X = x + ux * u - uz * w, Z = z + uz * u + ux * w, dx = X - q.x, dz = Z - q.z, off = dz * q.ux - dx * q.uz; if (off > q.r - 0.3 || off < -q.l + 0.3) return null;
-        if (['road', 'water', 'ice'].includes(base.surfaceAt(X, Z)) || base.blocked(X, Z, 0.3, undefined, f.w > 2 ? 1.6 : 0.5)) return null;     // more room by a jump: you are in the air and turning
-        if (!w && (base.trailAt(X, Z, 2) || Math.abs(base.height(X, Z) - (y0 + (y1 - y0) * (u + f.up) / long)) > 0.05 * long)) return null;
-      }
+    // The cheap questions first, all the way along it, and what stands in the way last: most places fall at the first.
+    const along = []; for (let u = -f.up - 1; u <= end + 1; u += 1.5) along.push([u, spotOn(p, s + u)]);
+    for (const [u, q] of along) {
+      if (q.ux * ux + q.uz * uz < 0.93 || Math.abs(base.height(x + ux * u, z + uz * u) - (y0 + (y1 - y0) * (u + f.up) / long)) > 0.05 * long) return null;
+      for (const w of [-f.w, f.w]) { const off = (z + uz * u + ux * w - q.z) * q.ux - (x + ux * u - uz * w - q.x) * q.uz; if (off > q.r - 0.3 || off < -q.l + 0.3) return null; }
     }
-    return f.level || flies(f, x, z, ux, uz) ? { ...f, x, z, ux, uz, s } : null;
+    if (!f.level && !flies(f, x, z, ux, uz)) return null;
+    for (const [u] of along) for (const w of [0, -f.w, f.w]) {
+      const X = x + ux * u - uz * w, Z = z + uz * u + ux * w;
+      if (['road', 'water', 'ice'].includes(base.surfaceAt(X, Z)) || !w && base.trailAt(X, Z, 2) || base.blocked(X, Z, 0.3, undefined, f.w > 2 ? 1.6 : 0.5)) return null;     // more room by a jump: you are in the air and turning
+    }
+    return { ...f, x, z, ux, uz, s };
   }
   // Thrown off it at 27 mph and at 18: is there air under you, and nothing in the way where you come down and for 50 ft after?
   function flies(f, x, z, ux, uz) {

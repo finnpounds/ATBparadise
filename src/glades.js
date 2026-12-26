@@ -26,7 +26,7 @@ export function layGlades(world, runs, others) {
       const end = i => { if (from !== null && len >= LEAST && count / len > 0.14 && (!best || len > best.len)) best = { n: run.n.replace(/ Run$/, ''), pts: line.slice(from, i), len, count }; from = null; len = count = 0; };
       line.forEach(([x, z], i) => {
         const p = line[i - 1], d = p ? Math.hypot(x - p[0], z - p[1]) : 0, fall = p && d > 0.5 ? (world.height(...p) - world.height(x, z)) / d : 0;
-        const fine = Math.abs(x) < world.HALF - 30 && Math.abs(z) < world.HALF - 30 && !['road', 'water', 'ice'].includes(world.surfaceAt(x, z)) && clear(x, z, 20) && rocks.near(x, z, 6, r => Math.hypot(r[0] - x, r[1] - z) > r[2] + 1.2) && !world.BUILDINGS.some(b => Math.abs(b.x - x) < 25 && Math.hypot(b.x - x, b.z - z) < Math.hypot(b.w, b.d) / 2 + 6);
+        const fine = Math.abs(x) < world.HALF - 30 && Math.abs(z) < world.HALF - 30 && !['road', 'water', 'ice'].includes(world.surfaceAt(x, z)) && clear(x, z, 20) && rocks.near(x, z, 6, r => Math.hypot(r[0] - x, r[1] - z) > r[2] + 1.2) && !world.BUILDINGS.some(b => Math.abs(b.x - x) < 25 && Math.hypot(b.x - x, b.z - z) < Math.hypot(b.w, b.d) / 2 + 6) && !world.solidsBy(x, z, 5).length;   // nor anything solid that has been built there
         along = fine && world.trailAt(x, z, 2.5) ? along + 1 : 0;                       // a trail may be crossed, not followed
         if (!fine || along > 3 || from !== null && (fall < 0.08 || fall > 0.75 || len > MOST)) { end(i); if (!fine || along) return; }
         if (from === null) { from = i; return; }
