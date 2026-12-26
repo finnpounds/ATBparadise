@@ -142,6 +142,9 @@ export const PRIZES = {
     // Paradise Valley (paradisekey.js)
     freezer: ['hubs', 'white-industries-mi5', 1], neon: ['bars', 'crust-rons-ortho', 1], scope: ['cranks', 'ta-cyclotouriste-cranks', 1], frogs: ['tyres', 'rene-herse-rat-trap-pass', 1],
     cone: ['skewers', 'hope-qr-skewers', 1], cardhome: ['brakes', 'paul-touring-canti', 1], dishes: ['stem', 'thomson-elite-x4', 1], hush: ['cargo', 'swift-sidekick', 1],
+    // Fells Island (fellskey.js)
+    bees: ['levers', 'paul-love-lever', 1], cairn: ['cranks', 'white-industries-mr30', 1], maps: ['tyres', 'ultradynamico-cava', 1], mooring: ['bars', 'crust-jungle-runner', 1],
+    honeyloaf: ['rearMech', 'paul-melvin', 1], sitdown: ['hubs', 'onyx-vesper', 1], teashop: ['cargo', 'tumbleweed-t-rack', 1], whereami: ['headset', 'chris-king-gripnut-1', 1],
   },
 };
 // A tool of the trade that comes with one, on top (the others are handed over in thetech.js): the bike shop's thanks for the pedals.
