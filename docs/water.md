@@ -111,3 +111,5 @@ Fishing, canoes, the Oru, sailboats, rope swings, pond life, the shop dog, ambie
   Where a pond's low side still hung over (Mill Pond, Starling Pond) the ground is raised to a low bank (`world.raiseBanks`, up to 1.5 m, by whole
   metres, added last in `height`), clear of trails, bridges, buildings and finds. Left as they are: a waterfall's sides at its lip, and ground more
   than about 2 m under the water (the outlet of Maple Lake). check.mjs, "Water in its banks". The numbers were picked by eye from pictures; not yet seen by Finn.
+- Where a canoe is put in (`launches()`), its height is that of the water under it. It was the height found from the bank, which on the Sakura River's lower launch was the top pool's, so the canoe began about 700 ft up in the air (2026-12-26). `check.mjs` compares the two on every map.
+  The bank there is about 17 ft over the water, more than a boat lands on (2.5 m), so `landing()` also lets you out at any launch within 8 m, the way you put in.

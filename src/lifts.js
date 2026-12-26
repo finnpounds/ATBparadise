@@ -322,6 +322,7 @@ export function createLiftRide({ scene, camera, bike, state, sound, toast, setRi
     const cx = focus[0] - Math.sin(camYaw) * Math.cos(camPitch) * dist, cz = focus[2] - Math.cos(camYaw) * Math.cos(camPitch) * dist;
     const cy = Math.max(focus[1] + Math.sin(camPitch) * dist, world.height(cx, cz) + 1);
     camera.position.lerp(Q.set(cx, cy, cz), 1 - Math.exp(-6 * dt));
+    camera.position.y = Math.max(camera.position.y, world.height(camera.position.x, camera.position.z) + 0.8);   // it trails behind that point, and a bank in between was over its head
     camera.lookAt(focus[0], focus[1], focus[2]);
     const pad = input.pad, left = Math.max(0, Math.round(((r.lenUp - (r.s || 0)) / (r.lenUp / r.secs)) / (1 + 2 * r.hurry)));
     cue.textContent = `${l.name} · ${r.to}${r.phase === 'up' ? ` · ${left} s` : ''}\n${pad ? 'Right stick: look round · hold ✕ to hurry · L3: a sip or a drag' : 'Drag or J L I K: look round · hold Space to hurry · V: a sip · N: a drag'}`;

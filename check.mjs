@@ -3787,6 +3787,7 @@ if (OPEN.includes(MAP_ID)) {
   const L = Bo.launches(), S = Bo.fleet();
   console.log(`  boats: ${L.length} canoe launches (${L.map(l => l.name).join(', ') || 'none'}); ${S.length} sailboats (${S.map(n => `${n.name} on ${n.body.name}`).join(', ') || 'none'})`);
   for (const l of L) {
+    { const w = Fi.pieceAt(l.put[0], l.put[1])?.y; expect(w === undefined || Math.abs(l.y - w) < 0.5, `boats: the canoe on ${l.name} is put in at ${l.y.toFixed(1)} m, over water at ${w?.toFixed(1)}`); }
     expect(!Bo.afloat(l.x, l.z) && !blocked(l.x, l.z) && Bo.room(l.put[0], l.put[1], l.put[2], Bo.BOATS.canoe.len, Bo.BOATS.canoe.beam), `boats: the launch on ${l.name} is in the water or a tree, or has no room to put in`);
     let wx = l.x, wz = l.z;                           // a boat's length out from the bank, then back to land
     for (let r = 1; r < 14 && !Bo.afloat(wx, wz); r += 0.5) { wx = l.x + Math.sin(l.yaw) * (r + 2); wz = l.z + Math.cos(l.yaw) * (r + 2); }

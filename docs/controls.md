@@ -124,3 +124,5 @@ Controller, keyboard, touch and phone; the action button; rumble and triggers; g
   and given up for the visit after three refusals. Checked with a fake pad in headless Chromium, not on an iPad.
 - Stuck (in a pond, in the trees, under a bank): R, or Options › Back to a path, puts the bike on the
   nearest dry, clear path corner (`world.rescue`). A prompt offers it after 3 s in water or going nowhere.
+- Carried by something (the bug audit, 2026-12-26): on a lift, a train, the metro, in a boat or a glider there is no bike under you to get off. △, Enter and d-pad down do nothing on a lift or a train (`doAction`), and H or the phone's "Off bike" (`stepOff`)
+  does what that ride's own action button does, or nothing. Before, Enter on a moving train put you down beside the line with the train still carrying you, and H on a chair dropped you off it. A new thing that carries you needs a place in both lines.

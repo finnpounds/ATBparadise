@@ -168,7 +168,7 @@ export function launches() {
   const leave = (best, body, name) => {
     const cx = best.x - Math.sin(best.yaw) * 1.6 + Math.sin(best.along) * 2.2, cz = best.z - Math.cos(best.yaw) * 1.6 + Math.cos(best.along) * 2.2;
     const canoe = world.blocked(cx, cz) || afloat(cx, cz) ? [best.x + Math.sin(best.along) * 2.2, best.z + Math.cos(best.along) * 2.2, best.along] : [cx, cz, best.along];
-    out.push({ x: best.x, z: best.z, yaw: best.yaw, put: best.put, y: best.wy, canoe, body, name });   // y: the water's level at this bank
+    out.push({ x: best.x, z: best.z, yaw: best.yaw, put: best.put, y: pieceAt(best.put[0], best.put[1])?.y ?? best.wy, canoe, body, name });   // y: the water where the boat goes in (the level found at the edge can be the river's top one, 700 ft up, where the edge falls between two pieces)
   };
   // First the beaches a map asks for one on (Fat Tire Island: one on every key, the way off when the tide is in): the nearest water's edge.
   for (const c of world.CANOES) {
@@ -256,7 +256,9 @@ export function landing(x, z, wy) {
     if (afloat(fx, fz) || world.blocked(fx, fz) || world.height(fx, fz) - world.height(px, pz) > 1) continue;
     return { x: fx, z: fz, heading: ang, edge: [px, pz] };
   }
-  return null;
+  // Under a steep bank with a canoe launch on it: out where you put in.
+  const l = launches().find(l => Math.abs(l.y - wy) < 1 && Math.min(Math.hypot(l.x - x, l.z - z), Math.hypot(l.put[0] - x, l.put[1] - z)) < 8);
+  return l ? { x: l.x, z: l.z, heading: l.yaw + Math.PI, edge: [x, z], left: [2 * l.x - l.canoe[0], 2 * l.z - l.canoe[1]] } : null;   // left: where the canoe is pulled up, across from the one lying there
 }
 // Where to put in from a bank spot (fishing's bankNear): the boat pointing out over the water, clear of the bank.
 export function putIn(spot, kind) {

@@ -219,7 +219,7 @@ export function createBoating({ scene, camera, bike, state, sound, toast, setRid
     const was = b;
     if (was.kind === 'canoe') {                        // the canoe is left pulled up on the bank
       const g = canoeMesh(); g.rotation.z = Math.PI;
-      const [ex, ez] = spot.edge;
+      const [ex, ez] = spot.left ?? spot.edge;
       g.position.set(ex, world.height(ex, ez) + 0.24, ez); g.rotation.y = spot.heading + Math.PI / 2;
       scene.add(g); left.push({ g, x: ex, z: ez });
       if (left.length > 3) left.shift().g.removeFromParent();
