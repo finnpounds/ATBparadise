@@ -51,3 +51,5 @@ You need a fourth class. The one that is left is Independent Study 0, instructor
 - check.mjs holds the tables against the chapters and rides along the ways of its island.
 
 Not judged by Finn: any of it. Looked at headless only: how it feels on a controller, how it sounds (the cello above all) and whether the jokes land are open. Nobody has played it on a phone.
+
+**Smoothed (2026-12-26,** Finn's words in second-played.md, "Smoothed"**).** In December's tunnel "Pedal" comes back when you stand still. The crew after the race stands clear of the bushes (`lawn` in `places.js`). Known and left: in April the camera is inside a wall for a moment if you hug it.

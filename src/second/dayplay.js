@@ -252,10 +252,10 @@ export function stops(D) {
       bend = 0;
     }
     // In it comes: held, it's wound; let go, it takes a little line back.
-    S.hint(S.btn('go', 'Hold to reel')); const fsh = fishMesh('largemouth', 14); let done = 0, click = 0; const start = spot.clone(), shore = V(me.x + Math.sin(E.yaw) * 1.9, level, me.z + Math.cos(E.yaw) * 1.9);
+    S.hint(S.btn('go', 'Hold to reel')); const fsh = fishMesh('largemouth', 14); let done = 0, click = 0; const wound = S.tapped(), start = spot.clone(), shore = V(me.x + Math.sin(E.yaw) * 1.9, level, me.z + Math.cos(E.yaw) * 1.9);
     for (let t = 0; done < 1;) {
       const dt = yield; t += dt; const pull = 0.5 + 0.5 * Math.sin(t * 2.1);
-      done = Math.max(0, done + (input.held ? 0.21 * (1.15 - 0.5 * pull) : -0.05) * dt); S.fill(done); if (input.held) { crank -= dt * 11; if ((click -= dt) < 0) { click = 0.09; sound.tick(); } }
+      const on = wound(dt); done = Math.max(0, done + (on ? 0.21 * (1.15 - 0.5 * pull) : -0.05) * dt); S.fill(done); if (on) { crank -= dt * 11; if ((click -= dt) < 0) { click = 0.09; sound.tick(); } }
       tilt = lerp(tilt, 0.75 + 0.15 * pull, dt * 4); bend = 1.1 + 0.5 * pull; slack = 0.01; E.aim(dt, 0.4);
       bob.position.lerpVectors(start, shore, done); bob.position.addScaledVector(E.r, Math.sin(t * 1.4) * 1.1 * (1 - done)).y = level - 0.08; if (Math.random() < dt * 2.2) ripple(bob.position.x, bob.position.z, 0.8); if (Math.random() < dt * 0.4) sound.splash(); hold(dt);
     }
@@ -347,9 +347,9 @@ export function stops(D) {
     carry(); view(0.016, x, height(x, z) + 1.6, z, p.face, 7.2, 1.5, 60); yield* S.fade(0, 0.6);
     pal.want.talk = true; yield* S.line('And you just run?', 1.6); pal.want.talk = false; yield* S.line('You just run.', 1.4);
     // Held, he runs; and the hill goes away from under him.
-    S.hint(S.btn('go', 'Hold to run')); let step1 = 0, ran = 0;
+    S.hint(S.btn('go', 'Hold to run')); let step1 = 0, ran = 0; const held = S.tapped();
     for (;;) {
-      const dt = yield; t += dt; v = clamp(v + (input.held ? 3.1 : -5) * dt, 0, 8.4); x += s * v * dt; z += c * v * dt; ran += v * dt; carry(); S.fill(v / 8.4);
+      const dt = yield; t += dt; v = clamp(v + (held(dt) ? 3.1 : -5) * dt, 0, 8.4); x += s * v * dt; z += c * v * dt; ran += v * dt; carry(); S.fill(v / 8.4);
       if (v > 0.5 && (step1 -= v * dt) < 0) { step1 = 1.15; sound.footstep('grass', true); }
       if (v > 2.5 && !pal.run) { pal.run = 1; pal.see(null); S.par((function* () { const goal = off(p, 13, 3.2); pal.do('wave'); S.par((function* () { yield* S.wait(1.9); pal.do('wave'); })()); yield* pal.walk(goal.x, goal.z, 4.3); pal.want.face = p.face; for (;;) { pal.do('wave'); pal.see([x, fy, z]); yield* S.wait(1.9); } })()); }
       b.x = x; b.z = z; view(dt, x, height(x, z) + 1.6, z, p.face, 7.2, 1.5, 60 + v);

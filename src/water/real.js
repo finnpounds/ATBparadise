@@ -31,7 +31,7 @@ export function steps(D) {
     yield* call('Ask Dee what it’s like', 'Dee? What’s it doing over there?', 1.8); Q.hiss(); yield* S.wait(1.4); yield* call('Ask again', 'Dee? Radio check.', 2.2); Q.hiss(); yield* S.wait(1.2); yield* gail('Who are you calling?'); yield* lines('Nights.', 1.4); yield* gail('There’s nobody on nights. She went out in January and didn’t come in.', 1.2, 'I’ve still got her down as out.', 1.6);
     // One flake, and then some.
     const F = snowfall(D.scene, { n: 260, box: [7, 4, 7], wind: 7, size: 0.075 }); let k = 0; S.later(() => F.root.removeFromParent()); S.par((function* () { for (;;) { const dt = yield; k = Math.min(0.5, k + dt * 0.07); F.step(dt, D.camera.position, k); } })()); yield* S.wait(1.6); L[0].see(V(p.x + 200, level + 20, p.z + 40)); L[2].see(V(p.x + 200, level + 20, p.z + 40)); yield* S.wait(1.6);
-    yield* lines('Gail. It’s snowing.', 0.8); yield* gail(0.4, 'Where from?', 0.7); E.still = true; yield* Q.turn(E, V(P.five.x - 60, level + 12, P.five.z - 60), 1.8, 46); yield* lines('Along the shore.', 0.9); yield* gail('Take the jacket.'); yield* gail('She hasn’t got one.', 1.1); yield* S.fade(1, 0.7);
+    yield* lines('Gail. It’s snowing.', 0.8); yield* gail(0.4, 'Where from?', 0.7); E.still = true; yield* Q.turn(E, V(P.five.x - 60, level + 12, P.five.z - 60), 1.8, 46); yield* lines('Along the shore.', 0.9); yield* gail('Take the jacket.'); yield* gail('She hasn’t got one.', 0.5); yield* S.press('Get on the bike'); yield* S.fade(1, 0.7);
   }
 
   // ---- The hole at the far end of the shore: it blows. ----

@@ -62,3 +62,15 @@ Finn: "For the menus and the story missions, there should be, besides carry on, 
 - **It is a card of its own**, not the game's settings screen: his room and the little worlds play before the game is loaded, and `settings.js` loads it. In a stretch where the game is yours, Options still opens the game's own pause menu.
 - **A change is kept** (`remember` in `src/second/prefs.js`): in your own save, the one played last, so it holds in the next chapter, the other stories and Explore. It used to be lost: each chapter outside starts with a copy of your own save's settings, so what was set in a story's settings screen went at the next one. That screen writes back now too. `YOURS` is the list of what is written back; what a story sets for itself (day and night, season, objective line, reflections) must stay off it. A test tab keeps changes only till the page loads again, since it reads the real save.
 - Not tried on a real controller, or a phone.
+
+## Smoothed, for all the separate stories (2026-12-26)
+
+Finn, 2026-12-26: "If there's any opportunities to just do that throughout the rest of the game, please do." "That" was the polish of Little Ringham. What was done is Claude's choice, not judged by Finn; each scene was played by a bot and looked at in pictures.
+
+- **Tapping counts as holding.** Every "hold" in every story goes by `S.tapped()` (`src/second/stage.js`): held, and for 0.6 s after, so somebody who taps gets there too. `S.on` says whether a hold is going on now: a scene's own sounds and shakes ask it, not `input.held`. New holds do the same.
+- **Words stay till the thing is done.** "Type" and "Read the list" at the laptop went away part of the way in, so whoever stopped short sat there with nothing on the screen (`typeLine` in `home.js`, `limit` in `ch8.js`). A bot that only tapped was stuck there for ten minutes.
+- **The last evening's ride home** keeps its arrow after the cat gets down (`corner` in `dayend.js`): the road forks just there.
+- **Where a way comes back over itself** (`D.guide`), the arrows of the way back wait till you have been past those of the way out.
+- **No season cards in a story** (`seasonNow` in `main.js`): "Snow is lying in the woods" came up over the last build of Seven Owners.
+- Never tell the player nothing: a prompt that has been learnt and gone comes back if the bike stands still (the tunnel in study's December, after 2.5 s).
+- Test: the film kit is in the project's folder, `explore-story/harness/stories/`. A bot that steers must turn its stick over while `input.mirror` is on, or it rides into the woods in every reflection.

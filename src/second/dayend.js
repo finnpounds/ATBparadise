@@ -103,17 +103,18 @@ let q0 = 0, eyesOn = false; S.par((function* () { const a0 = V(him.x, him.y + 0.
     S.par((function* () { yield* S.wait(0.5); yield* D.catTo(down[0], down[1], 0.95); const on = rest[Math.min(rest.length - 1, 22)]; yield* D.catTo(on[0], on[1], 0.95); })());
     yield* S.wait(1.6); yield* S.line('Alright.', 1.4); yield* S.wait(0.4);
     // The road tips down. He lets it run.
-    D.buttons('ride'); let k = 0, t = 0, was = 0; const end = V(p.x, height(p.x, p.z), p.z), path = [...rest, [p.x, p.z]]; D.way = path;
+    D.buttons('ride'); let k = 0, t = 0, was = 0; const end = V(p.x, height(p.x, p.z), p.z), path = [...rest, [p.x, p.z]]; D.way = path; const guide = D.guide(path, 'Home');   // the road forks just here
     for (;;) {
       const dt = yield; t += dt; const d = dist(p), v = Math.hypot(b.vx, b.vz), i = D.ride(dt, { change: q => { if (d < 26) { q.front = 0; q.rear = 0; q.brake = 0; } } }); D.chase(dt);
       while (k < path.length - 1 && Math.hypot(path[k][0] - b.x, path[k][1] - b.z) < 10) k++;
+      guide.step(k);
       // Whatever he does on the way in, he comes to it a little too hot.
       const goal = d < 60 ? 9.6 : 0; if (v > 2 && v < goal && !b.onStand) { const a = 2.4 * dt / v; b.vx *= 1 + a; b.vz *= 1 + a; }
       if (d < 9 || (k >= path.length - 1 && d > was && d < 22)) break; was = d;
       if (D.world.nearestPath(b.x, b.z)[0] > 26 || D.world.surfaceAt(b.x, b.z) === 'water') { yield* S.cut(() => { const q = path[2], z = path[6] ?? path.at(-1); D.place(q[0], q[1], D.toward(q[0], q[1], z[0], z[1])); D.show('ride'); }); k = 0; }
     }
     // In too hot: he turns it, the front tucks and slides.
-    D.buttons(null); S.top(); const out = p.out ?? off(p, 8), hc = Math.atan2(b.vx, b.vz), turn = Math.sign(wrap(hc - D.toward(b.x, b.z, out.x, out.z))) || 1, v0 = Math.max(8.5, Math.hypot(b.vx, b.vz)); b.vx = Math.sin(hc) * v0; b.vz = Math.cos(hc) * v0;
+    D.buttons(null); guide.off(); const out = p.out ?? off(p, 8), hc = Math.atan2(b.vx, b.vz), turn = Math.sign(wrap(hc - D.toward(b.x, b.z, out.x, out.z))) || 1, v0 = Math.max(8.5, Math.hypot(b.vx, b.vz)); b.vx = Math.sin(hc) * v0; b.vz = Math.cos(hc) * v0;
     let yaw = 0; input.rumble(0.8, 0.8, 420);
     for (let q = 0; q < 0.42;) { const dt = yield; q += dt; D.ride(dt, { change: i => { i.pedal = 0; i.steer = turn * 0.95; i.lean = 0; i.front = 0.2; i.rear = 1; i.hop = i.hopHeld = i.stand = 0; } }); D.chase(dt, 4.6, 1.9); }
     b.lean = turn * 0.5; const L = D.m.userData.L, crash = startCrash(b, [b.vx, 0, b.vz], L, 'washed out', { world: D.world }), doll = buildRagdoll(HIS); S.add(doll); D.show('none'); D.bare.visible = true; D.hush(); sound.tone({ type: 'triangle', freq: 130, len: 0.7, vol: 0.2, noise: 1 });

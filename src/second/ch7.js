@@ -226,7 +226,7 @@ export function steps(D) {
     for (let i = 0; i < 2; i++) { for (let t = 0; t < 0.4;) { t += yield; up = smooth(t / 0.4); } chew(); h2.scale.setScalar(i ? 0.01 : 0.62); for (let t = 0; t < 0.45;) { t += yield; up = 1 - smooth(t / 0.45); } yield* S.wait(0.25); } on = 0; bite.visible = false; arm.hide(); yield* S.wait(0.3);
     const dama = createDama(scene, { sound, arm }); S.later(() => dama.drop()); D.buttons('kendama'); D.host.near(true);
     let lands = 0, t = 0, thrown = 0; const none = { x: 0, y: 0 }, play = (dt, i) => { t += dt; for (const e of dama.step(dt, i, at, f)) { if (e.type === 'land') { lands++; input.rumble(0.2, 0.5, 60); } if (e.type === 'miss') thrown++; } dama.view(S, at, 60); };
-    S.hint(S.btn('go', 'Nobody’s looking')); while (lands + thrown < 5 && t < 60) { play(yield, input.dama()); if (lands + thrown) S.hint(); }
+    S.hint(S.btn('go', 'Nobody’s looking')); while (lands + thrown < 5 && t < 25) { play(yield, input.dama()); if (lands + thrown) S.hint(); }
     S.hint(S.btn('go', 'Bigger')); let toss = false; for (let w = 0; !toss;) { const dt = yield; w += dt; const i = input.dama(); play(dt, i); toss = dama.k.phase === 'fly' && w > 0.4; }
     // It goes up, and the ken goes out of his hand after it.
     S.hint(); D.buttons(null); for (let q = 0; q < 0.34;) { const dt = yield; q += dt; play(dt, none); }

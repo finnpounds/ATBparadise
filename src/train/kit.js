@@ -91,10 +91,10 @@ export function rails(D, base = {}) {
       };
       // Stood where he is, breathing.
       H.stand = dt => { r.v = 0; r.on = true; H.pose(dt); };
-      // The picture of the ride: behind him and over, a little to the side he isn't on, so the rail ahead is seen past him.
-      H.cam = (dt, { far = 6.4, up = 2.75, ahead = 9, fov = 60, side = 0.3, tight = null } = {}) => {
+      // The picture of the ride: behind him and over, a little to the side he isn't on, so the rail ahead is seen past him. low: how far it goes down the hill with somebody he pulls.
+      H.cam = (dt, { far = 6.4, up = 2.75, ahead = 9, fov = 60, side = 0.3, tight = null, low = 0 } = {}) => {
         const c = H.cam0 ??= { u: r.u, h: 0, far, up, yaw: 0, fov, wide: 0 }, k = q => 1 - Math.exp(-q * dt); c.u += (r.u - c.u) * k(5); c.h += (Math.max(0, r.h) - c.h) * k(r.on ? 8 : 5); c.far += (far + (r.on ? 0 : 0.5) - c.far) * k(3); c.up += (up - c.up) * k(3); c.yaw += (input.look.x * 0.9 - c.yaw) * k(4); c.fov += (fov + clamp((r.v - 10) * 0.7, 0, 7) - c.fov) * k(3);
-        const p = H.T.at(r.s, c.u, 0), most = tight ?? 99, a = p.h - c.yaw, u = clamp(-Math.sign(c.u) * side * Math.min(1, Math.abs(c.u) / 0.5), -most, most), back = H.T.at(Math.max(0, r.s - c.far * Math.cos(c.yaw))), y = Math.max(p.y, lerp(p.y, back.y, 0.8)) + c.up + 0.5 * c.h;
+        const p = H.T.at(r.s, c.u, 0), most = tight ?? 99, a = p.h - c.yaw, u = clamp(-Math.sign(c.u) * side * Math.min(1, Math.abs(c.u) / 0.5), -most, most), back = H.T.at(Math.max(0, r.s - c.far * Math.cos(c.yaw))), y = (low ? lerp(p.y, back.y, low) : Math.max(p.y, lerp(p.y, back.y, 0.8))) + c.up + 0.5 * c.h;
         const from = V(p.x - Math.sin(a) * c.far - Math.cos(p.h) * u, y, p.z - Math.cos(a) * c.far + Math.sin(p.h) * u), on = H.T.at(r.s + ahead * Math.cos(c.yaw), c.u * 0.55, 1.15 + 0.35 * c.h); S.look(from, V(on.x + Math.sin(a) * 0, on.y, on.z), c.fov);
       };
       H.at = (up = 1.5, f = 0) => { const p = H.free ? { x: H.free.x, y: H.free.y, z: H.free.z, h: H.free.heading } : H.T.at(r.s, r.u, r.h); return V(p.x + Math.sin(p.h) * f, p.y + up, p.z + Math.cos(p.h) * f); };

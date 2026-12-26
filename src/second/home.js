@@ -222,7 +222,7 @@ export function openHome({ season = 'winter', clear = false, night = false, wind
       if (shown < due && wait < 0) { const c = text[shown++]; wait = c === ' ' ? 0.05 : 0.055 + Math.random() * 0.05; key = c === ' ' ? 41 : 4 + (c.charCodeAt(0) * 7) % 34; press = 0; sound.click(); }
       l.root.localToWorld(to.copy(l.keys[Math.min(key, l.keys.length - 1)])); to.y += 0.034 + 0.02 * Math.abs(Math.cos(Math.min(1, press) * Math.PI)); to.z += 0.062; to.x -= 0.01;
       at.lerp(to, Math.min(1, dt * 24)); arm.point(at, V(at.x - 0.13, top + 0.07, at.z + 0.28));
-      if (shown > text.length * 0.6) S.hint();
+      if (due >= text.length) S.hint();   // not before: whoever stops short of it was left with no word of what to do
       l.screen.draw({ ...screen, typing: text.slice(0, shown), cursor: blink % 1 < 0.6 });
     }
     S.hint();

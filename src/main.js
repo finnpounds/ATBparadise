@@ -698,7 +698,7 @@ function seasonNow(dt) {
   if (key !== lookKey) {
     let said = news(look, seasonAt(key, CLIMATE), CLIMATE);
     if (said?.startsWith('Snow is lying') && skiing.runs().length) said += ' And the lifts have skis out.';
-    if (said && !(state.settings.daynight && (state.yearTo != null || monthNews))) toast(said, 8);
+    if (said && !SECOND && !(state.settings.daynight && (state.yearTo != null || monthNews))) toast(said, 8);
     lookKey = key; look = seasonsAt(key);
     world.setFrozen(frozenNow(look));
     waterSheets.forEach((w, i) => { w.visible = !world.iced(i); });

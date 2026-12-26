@@ -156,19 +156,23 @@ export async function playWorld(host, guest = null) {
   const CHALK = [[0, 1.15], [0.85, -0.15], [0.85, -0.85], [0, 0.45], [-0.85, -0.85], [-0.85, -0.15]], FACES = [0, 1, 3, 1, 2, 3, 0, 3, 5, 5, 3, 4];   // to its left, ahead (m); every face looks up
   D.guide = (way, name, marks = true, floor = -Infinity) => {
     const left = new Float32Array(way.length); for (let i = way.length - 2; i >= 0; i--) left[i] = left[i + 1] + Math.hypot(way[i + 1][0] - way[i][0], way[i + 1][1] - way[i][1]);
-    const at = i => way[clamp(i, 0, way.length - 1)], head = i => D.toward(...at(i - 1), ...at(i + 1)), v = [], n = [], idx = [];
+    const at = i => way[clamp(i, 0, way.length - 1)], head = i => D.toward(...at(i - 1), ...at(i + 1)), v = [], n = [], idx = [], put = [];
     for (let i = 5, last = -99; i < way.length - 3; i++) {
       const bend = Math.abs(wrap(D.toward(...at(i), ...at(i + 5)) - D.toward(...at(i - 5), ...at(i)))) > 0.3;
       if (left[Math.max(0, last)] - left[i] < (bend ? 5 : 10) && last >= 0) continue;
-      last = i; const f = head(i), sn = Math.sin(f), cs = Math.cos(f), o = v.length / 3;
+      last = i; put.push(i); const f = head(i), sn = Math.sin(f), cs = Math.cos(f), o = v.length / 3;
       for (const [l, a] of CHALK) { const x = way[i][0] + sn * a + cs * l, z = way[i][1] + cs * a - sn * l; v.push(x, Math.max(floor, height(x, z) + 0.05), z); n.push(0, 1, 0); }
       idx.push(...FACES.map(q => q + o));
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setIndex(idx);
+    // A way that comes back over itself (Standing Water, "round, and in again from the other end"): the arrows of the way back lay across those of the way out.
+    // They wait till he has been past those, and those go once he has.
+    const over = put.map(i => put.find(j => left[j] - left[i] > 20 && Math.hypot(at(j)[0] - at(i)[0], at(j)[1] - at(i)[1]) < 6) ?? -1), twice = over.some(j => j >= 0);
     const chalk = S.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0xffd84a, emissive: 0x7a6012, transparent: true, opacity: 0.9, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })));
     chalk.material.defines = { WL_PLAIN: '' }; chalk.visible = marks; S.top(`<span class="go">${arrow}${name}<i></i></span>`); const go = S.el.top.querySelector('.go'), turn = go.querySelector('.way'), far = go.querySelector('i'), flip = () => input.mirror ? -1 : 1;   // the picture may be the wrong way round (Standing Water)
     return {
       step(k) {
+        if (twice) { const from = put.findIndex(i => i >= k - 7), to = put.findIndex((i, m) => m >= from && over[m] >= k); g.setDrawRange(Math.max(0, from) * FACES.length, from < 0 ? 0 : ((to < 0 ? put.length : to) - from) * FACES.length); }
         const q = at(k + 2), to = US.far(left[k] + Math.hypot(way[k][0] - b.x, way[k][1] - b.z)), d = D.toward(b.x, b.z, q[0], q[1]), f = Math.atan2(aim.x - cam.x, aim.z - cam.z);
         turn.style.transform = `rotate(${(-wrap(d - f) * flip() * 180 / Math.PI).toFixed(0)}deg)`; if (far.textContent !== to) far.textContent = to;
       },

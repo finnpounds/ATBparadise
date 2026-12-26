@@ -40,8 +40,14 @@ export function steps(D) {
   const hide = names => g => { for (const n of names) g.userData.slots[n]?.forEach(o => { o.visible = false; }); };
   // Every phone in town. Each rings once as Dez goes by, softer from across the street, and never two within QUIET seconds (Finn, 2026-12-25: "all the phone booths ring too much").
   const phones = () => { const all = [[P.booth.x, P.booth.z, 0], ...P.phones].map(([x, z, f]) => { const g = S.add(T.booth()); g.position.set(x, height(x, z), z); g.rotation.y = f; return { x, z, g, t: 0, rung: false }; }); let still = 0; return { all, step(dt) { still -= dt; for (const p of all) { p.t -= dt; const f = Math.hypot(p.x - b.x, p.z - b.z); if (!p.rung && still < 0 && f < 15) { p.rung = true; p.t = 1; still = QUIET; T.ring(sound, clamp(1.1 - f / 25, 0.3, 0.8)); } p.g.handset.rotation.z = p.t > 0 ? 0.09 * Math.sin(p.t * 70) : 0; } } }; };
-  // In the black before a job: it rings, Dez picks it up, and there is the next thing.
-  function* call(...words) { S.dark = 1; T.ring(sound); yield* S.wait(1.5); sound.click(); yield* S.wait(0.25); for (const w of words) yield* S.line(w); sound.clank(); yield* S.wait(0.3); }
+  // Before a job: a phone somewhere in town rings, Dez picks it up, and there is the next thing. n: which of P.phones.
+  function* call(n, ...words) {
+    const [x, z, f] = P.phones[n], p = { x, z, face: f }, y = height(x, z), was = [b.x, b.z], g = S.add(T.booth()), h = S.add(T.handset()), q = off(p, 0.72), dez = D.folk(DEZ, q.x, q.z, f + PI - 0.35); g.position.set(x, y, z); g.rotation.y = f; h.visible = false; b.x = x; b.z = z;
+    dez.want.look = [x, y + 1.3, z]; dez.tick = () => { if (h.visible) { dez.hand(0, h.position); h.rotation.set(0.2, dez.want.face + PI / 2, 0); } };
+    const eye = (o, l, up, fov) => [V(off(p, o, l).x, y + up, off(p, o, l).z), V(off(p, 0.45, 0.1).x, y + 1.25, off(p, 0.45, 0.1).z), fov];
+    S.dark = 1; S.wide(true); let on = true; S.par((function* () { for (let t = 0; on; t += yield) g.handset.rotation.z = t < 1 ? 0.09 * Math.sin(t * 70) : 0; })()); T.ring(sound); S.par(S.fade(0, 0.6)); const cam = S.shot(eye(4.6, 2.7, 1.5, 40), eye(3.7, 2.2, 1.5, 38), 14); let live = !cam.next().done; S.par((function* () { while (live) { const dt = yield; if (live) live = !cam.next(dt).done; } })());
+    yield* S.wait(1.3); on = false; g.handset.visible = false; h.visible = true; dez.want.hands = [[-0.13, 1.5, 0.12], null]; sound.click(); yield* S.wait(0.35); for (const w of words) yield* S.line(w); sound.clank(); yield* S.fade(1, 0.45); live = false; S.wide(false); dez.leave(); h.visible = g.visible = false; [b.x, b.z] = was;
+  }
   const face = (F, G) => { F.want.face = D.toward(F.want.x, F.want.z, G.want.x, G.want.z); F.see(G.g.position.clone().setY(G.want.y + 1.4)); };
   const held = (F, o, y = 1.05, z = 0.36, w = 0.16) => { F.want.hands = [[w, y, z], [-w, y, z]]; F.tick = () => { const q = F.g.localToWorld(V(0, y, z)); o.position.copy(q); o.rotation.y = F.want.face; }; };
   const empty = F => { F.want.hands = null; F.tick = null; };
@@ -83,7 +89,7 @@ export function steps(D) {
   // ---- A cake, up the only hill in town. ----
   let tipped = 0;   // how it came through: 0 as it was, 1 leaning, 2 lying down
   function* cake() {
-    set('shop', 'J', 13); D.near(false); yield* call('Where are you?', 'The College.', 'There’s a cake at Burnt Caramel. It’s for a birthday. Keep it level.');
+    set('shop', 'J', 13); D.near(false); yield* call(2, 'Where are you?', 'The College.', 'There’s a cake at Burnt Caramel. It’s for a birthday. Keep it level.');
     const p = P.bakery, y = height(p.x, p.z), town = phones(); { const w = D.folk(BAKER, p.x - 0.5, p.z, PI / 2), z = D.folk(DEZ, p.x + 0.55, p.z + 0.15, -PI / 2), o = S.add(T.box()); held(w, o, 0.98, 0.36); face(w, z); face(z, w); S.wide(true); S.look(V(p.x + 1.9, y + 1.45, p.z + 2.6), V(p.x, y + 1.15, p.z), 40); yield* S.fade(0, 0.5);
       yield* S.line('She’s six. They notice everything at six.', 2.6); empty(w); w.do('give'); held(z, o, 0.98, 0.36); yield* S.wait(1); yield* S.fade(1, 0.4); S.wide(false); w.leave(); z.leave(); o.visible = false; }
     // On the bars, on a strap. It leans the way a cake would, and that is how you see what you are doing to it.
@@ -128,7 +134,7 @@ export function steps(D) {
     // On a claw that hangs from the axle: nobody drilled this frame for anything.
     yield* S.press('Hang it on the axle'); const n0 = nu.position.clone(); old.a.visible = false; for (let t = 0; t < 1;) { t += yield; const k = ease(t); nu.position.lerpVectors(n0, hub(), k); nu.position.y += 0.1 * Math.sin(k * PI); nu.rotation.set(lerp(PI / 2, PI, k), lerp(0.4, PI / 2, k), 0); arm.grip(nu.position.clone().add(V(0, 0.03, -0.01)), E.p(0.42, -0.5, 0.05), E.u, 0.016, 0.72); } sound.click(); arm.hide();
     const key = S.add(T.wrench()); let on = true, turn = 0; S.par((function* () { while (on) { yield; const o = hub(), a = 0.5 + 0.5 * Math.sin(turn), way = V(Math.sin(a), Math.cos(a), 0); key.position.copy(o).add(V(0, 0, -0.03)).addScaledVector(way, 0.08); key.rotation.set(0, 0, -a); arm.grip(o.clone().add(V(0, 0, -0.035)).addScaledVector(way, 0.14), E.p(0.44, -0.4, 0.04), way, 0.012, 0.8); } key.visible = false; arm.hide(); })());
-    let tick = 0; yield* S.hold('Do it up', 1.8, (k, dt) => { if (!input.held) return; turn += dt * 5; if ((tick -= dt) < 0) { tick = 0.42; sound.ratchet(); } }); on = false; yield* S.fade(1, 0.25);
+    let tick = 0; yield* S.hold('Do it up', 1.8, (k, dt) => { if (!S.on) return; turn += dt * 5; if ((tick -= dt) < 0) { tick = 0.42; sound.ratchet(); } }); on = false; yield* S.fade(1, 0.25);
     // The bike as it is now, and the cranks turned by hand, up through all of them.
     set('vgt', 'J', 15.4); nu.visible = false; const r = K.upside(at, PI / 2); D.near(true); b.crank = 1; yield* S.fade(0, 0.25); yield* S.press('Turn the cranks'); const pedal = V(0, 0, 0); let v = 0, n = 0; const wheel = r.userData.rearWheel;
     for (let t = 0; t < 4.6;) { const dt = yield; t += dt; v += ((t < 3.8 ? 1 : 0.1) - v) * dt * 3; b.crank += dt * 5.5 * v; if (r.userData.crank) r.userData.crank.rotation.x = b.crank; if (wheel) wheel.rotation.x += dt * 13 * v; const a = b.crank; pedal.set(-0.12, r.userData.L.bb[1] - 0.17 * Math.cos(a), r.userData.L.bb[2] - 0.17 * Math.sin(a)); if (t < 3.8) arm.grip(r.localToWorld(pedal), E.p(0.42, -0.42, 0.04), V(0, 0, 1), 0.016, 0.7); else arm.hide(); if (t > 0.9 + n * 0.55 && n < 5) { n++; sound.shift(false, 0.9, true, true); sound.shiftLand(false, true); } }
@@ -155,7 +161,7 @@ export function steps(D) {
     chef.see(V(dez.want.x, y + 1.4, dez.want.z)); dez.see(V(chef.want.x, y + 1.4, chef.want.z)); S.wide(true); S.look(V(p.x - 3.3, y + 1.55, p.z - 4.3), V(p.x + 0.1, y + 0.75, p.z - 1), 42); yield* S.fade(0, 0.6); yield* script(chef, dez, f); over = true; yield* S.fade(1, 0.7); quiet();
   }
   function* fish() {
-    set('vgt', 'J', 16.4, {}, fishBack); yield* call('Where are you?', 'On a curb.', 'It’s Tuesday. The Stopping Place wants its fish, from the boat on Coast Road.', 'I’ve got ten gears again.', 'That’s nice, dear.');
+    set('vgt', 'J', 16.4, {}, fishBack); yield* call(1, 'Where are you?', 'On a curb.', 'It’s Tuesday. The Stopping Place wants its fish, from the boat on Coast Road.', 'I’ve got ten gears again.', 'That’s nice, dear.');
     const way = D.spread(P.fish.route), town = phones(), cats = followers(way, 9); let t = 0, seen = 0, n0 = b.shifts; const talk = along([[0.13, 'Is somebody there?'], [0.4, 'No.'], [0.55, 'Shoo. All of you.'], [0.72, 'It isn’t for you.'], [0.88, 'Act natural.']]); S.par(S.fade(0, 0.7));
     yield* D.rideTo({ way, name: 'The Stopping Place', lesson: { after: 1.5, words: () => input.using === 'touch' ? 'Ten gears again. It shifts by itself' : S.btn('up', 'Ten gears again. Shift'), done: () => input.using === 'touch' ? (seen += 0.016) > 3 : b.shifts !== n0 && !b.auto }, during: (dt, i, k) => { t += dt; town.step(dt); cats.step(dt, k, t); talk(k / way.length); } });
     yield* door(cats, 17, function* (chef, dez, f) { yield* S.line('One fish.', 1.2); empty(dez); held(chef, f, 1.05, 0.34, 0.1); f.rotation.z = 0; yield* S.wait(1.1); chef.see(V(dez.want.x - 0.8, height(dez.want.x, dez.want.z) + 0.2, dez.want.z - 1)); yield* S.wait(1); yield* S.line('What are those?', 1.6); D.meow(0.06); yield* S.wait(0.6); yield* S.line('They came with it.', 1.8); yield* S.wait(1.2); });
@@ -163,7 +169,7 @@ export function steps(D) {
 
   // ---- A ring, and the bells have started. ----
   function* ring() {
-    set('vgt', 'J', 11.3); yield* call('Where are you?', 'Garden Street.', 'Good. The jeweler’s got a ring there for the church, and the church has got everything else.', 'When’s it for?', 'Listen.');
+    set('vgt', 'J', 11.3); yield* call(6, 'Where are you?', 'Garden Street.', 'Good. The jeweler’s got a ring there for the church, and the church has got everything else.', 'When’s it for?', 'Listen.');
     const way = D.spread(P.ring.route), town = phones(), talk = along([[0.06, 'I’ll wear it. I can’t lose it if I’m wearing it.'], [0.35, 'Sorry! Wedding!'], [0.7, 'Tell them to talk slower!']]); let next = 0.5; S.par(S.fade(0, 0.6));
     yield* D.rideTo({ way, name: 'The church', stop: false, within: 4, during: (dt, i, k) => { town.step(dt); talk(k / way.length); if ((next -= dt) < 0) { next = 3.4; sound.townBell(0, 30 + 160 * (1 - k / way.length)); } } });
     yield* S.fade(1, 0.35);
@@ -225,7 +231,7 @@ export function steps(D) {
     let g = lean(at(0, 0), PI / 2, 0); g.position.y = Y; g.updateMatrixWorld(true); const c = g.userData.L.clamp, head = g.localToWorld(V(0, c[1], c[2])), was = loose(BIKES.vgt, bent), now = loose(BIKES.dez); for (const o of [was, now]) { o.rotation.order = 'YXZ'; o.position.copy(g.position); o.rotation.copy(g.rotation); } now.visible = false;
     const E = D.eyes({ x: head.x - 0.12, z: p.z + 0.86, face: PI, h: 0, pitch: -0.42, turn: [0.6, 0.4], fov: 58 }), arm = hand(SLEEVE); E.at.y = Y + 1.46; eyes(E); S.dark = 1; yield* S.fade(0, 1); yield* S.wait(0.5); yield* S.line('Four dollars, a piece of cake, and now this.', 2.6);
     const spin = S.add(T.wrench(0.13)); let on = true, turn = 0, tick = 0; S.par((function* () { while (on) { yield; const a = 0.9 + 0.5 * Math.sin(turn), way = V(Math.cos(a), 0.12, Math.sin(a)); spin.position.copy(head).add(V(0, 0.03, 0)).addScaledVector(way, 0.06); spin.quaternion.setFromUnitVectors(V(0, 1, 0), way.clone().normalize()); arm.grip(head.clone().add(V(0, 0.035, 0)).addScaledVector(way, 0.12), E.p(0.42, -0.45, 0.04), way, 0.011, 0.8); } spin.visible = false; arm.hide(); })());
-    const work = (k, dt) => { if (!input.held) return; turn += dt * 6; if ((tick -= dt) < 0) { tick = 0.4; sound.ratchet(); } }; yield* S.hold('Undo the bolt', 1.4, work); on = false; sound.clank();
+    const work = (k, dt) => { if (!S.on) return; turn += dt * 6; if ((tick -= dt) < 0) { tick = 0.4; sound.ratchet(); } }; yield* S.hold('Undo the bolt', 1.4, work); on = false; sound.clank();
     const move = function* (o, from, to, secs) { const o0 = o.position.clone(); o.visible = true; for (let t = 0; t < secs;) { t += yield; const k = ease(t / secs), d = from.clone().lerp(to, k); d.y += 0.1 * Math.sin(PI * k); o.position.copy(g.position).add(d); arm.grip(head.clone().add(d).add(V(-0.02, 0.02, 0.11)), E.p(0.42, -0.5, 0.04), V(0.2, 0, 1), 0.014, 0.8); } arm.hide(); return o0; };
     yield* S.press('Lift them off'); yield* move(was, V(0, 0, 0), V(-0.9, -0.9, 0.55), 1); was.visible = false; sound.clank(); yield* S.wait(0.3);
     yield* S.press('Her mother’s'); yield* move(now, V(-0.9, -0.9, 0.55), V(0, 0, 0), 1.2); sound.click(); on = true; spin.visible = true; S.par((function* () { while (on) { yield; const a = 0.9 + 0.5 * Math.sin(turn), way = V(Math.cos(a), 0.12, Math.sin(a)); spin.position.copy(head).add(V(0, 0.03, 0)).addScaledVector(way, 0.06); spin.quaternion.setFromUnitVectors(V(0, 1, 0), way.clone().normalize()); arm.grip(head.clone().add(V(0, 0.035, 0)).addScaledVector(way, 0.12), E.p(0.42, -0.45, 0.04), way, 0.011, 0.8); } spin.visible = false; arm.hide(); })());
@@ -234,13 +240,13 @@ export function steps(D) {
     let strips = null; now.visible = false; set('dez', null, 22, { sky: 'high' }, q => { mark(q, marksOf('J')); strips = mark(q, ['D']); q.userData.letter = strips; }); D.near(true); strips = D.bare.userData.letter; for (const m of strips) m.visible = false;
     g = K.upside(at(0, 0), PI / 2); g.updateMatrixWorld(true); const bb = g.localToWorld(V(0.006, g.userData.L.bb[1] - 0.021, g.userData.L.bb[2])); E.shut = true; yield; const F = D.eyes({ x: bb.x, z: bb.z + 0.34, face: PI, h: 0, pitch: -1.02, turn: [0.15, 0.15], fov: 30 }); F.at.set(bb.x - 0.02, bb.y + 0.38, bb.z + 0.22); eyes(F, 0.4);
     yield* S.fade(0, 0.7); yield* S.wait(1.6); yield* S.line('J.', 1); yield* S.wait(0.9); yield* S.line('Who’s J?', 1.4); yield* S.wait(1);
-    const k = S.add(T.key()), tip = V(0, 0, 0); let go = 0, done = false; S.par((function* () { let t = 0; while (!done) { t += yield; strips[Math.min(strips.length - 1, Math.floor(go * strips.length))].getWorldPosition(tip); tip.x += 0.0014 * Math.sin(t * 38) * (input.held ? 1 : 0); const way = F.p(0.6, 0.3, -0.55).sub(F.at).normalize(); k.position.copy(tip).addScaledVector(way, 0.026); k.quaternion.setFromUnitVectors(V(0, 1, 0), way); arm.grip(tip.clone().addScaledVector(way, 0.05), F.p(0.42, -0.3, 0.02), way, 0.006, 0.8); } k.visible = false; arm.hide(); })());
+    const k = S.add(T.key()), tip = V(0, 0, 0); let go = 0, done = false; S.par((function* () { let t = 0; while (!done) { t += yield; strips[Math.min(strips.length - 1, Math.floor(go * strips.length))].getWorldPosition(tip); tip.x += 0.0014 * Math.sin(t * 38) * (S.on ? 1 : 0); const way = F.p(0.6, 0.3, -0.55).sub(F.at).normalize(); k.position.copy(tip).addScaledVector(way, 0.026); k.quaternion.setFromUnitVectors(V(0, 1, 0), way); arm.grip(tip.clone().addScaledVector(way, 0.05), F.p(0.42, -0.3, 0.02), way, 0.006, 0.8); } k.visible = false; arm.hide(); })());
     yield* S.hold('Door key', 2.6, q => { go = q; strips.forEach((m, i) => { m.visible = i < q * strips.length; }); if (Math.random() < 0.25) sound.tone({ type: 'sawtooth', freq: 2100 + 700 * Math.random(), to: 1500, len: 0.04, vol: 0.008, noise: 1 }); }); strips.forEach(m => { m.visible = true; }); done = true; yield* S.wait(1); yield* S.line('D. Pleased to meet you.', 2.2); yield* S.wait(0.8); yield* S.fade(1, 0.9); F.shut = true; quiet();
   }
 
   // ---- The Tuesday after. All of College Avenue has stopped. ----
   function* jam() {
-    set('dez', 'D', 10.6, { month: NOVEMBER, sky: 'high' }, fishBack); yield* call('Where are you?', 'Coming in from the boat. With the fish.', 'How’s the wrist?', 'Upright.', 'There’s some traffic, dear.');
+    set('dez', 'D', 10.6, { month: NOVEMBER, sky: 'high' }, fishBack); yield* call(4, 'Where are you?', 'Coming in from the boat. With the fish.', 'How’s the wrist?', 'Upright.', 'There’s some traffic, dear.');
     // A way that winds between them, and the cars set down on both sides of it.
     const { from, to } = P.jam, mid = x => 2 * Math.sin((from - x) * 0.06) + 0.7 * Math.sin((from - x) * 0.023 + 1), way = [], list = []; for (let x = from; x >= to; x -= 2) way.push([x, mid(x)]); let n = 0;
     for (let x = from - 12; x > to + 9; x -= 6.1) { const m = mid(x), slope = (mid(x - 1) - mid(x + 1)) / 2, turn = Math.atan2(-1, slope); for (const s of [-1, 1]) for (let j = 0; j < 3; j++) { const z = m + s * (2.15 + j * 2.3); if (Math.abs(z) > 6.2) continue; n++; list.push({ x: x + (n * 0.7 % 1 - 0.5) * 0.5, z, face: turn + (j ? 0.09 * Math.sin(n * 3.1) : 0) + (z > 0 && n % 5 === 0 ? PI : 0), kind: ['sedan', 'wagon', 'hatch', 'cab', 'sedan', 'sedan', 'van', 'wagon'][n * 5 % 8], color: T.PAINTS[n * 7 % 10], by: [0x8a5a3c, 0x2f3f5c, 0x6e2530, 0xc9b98f, 0x39503c][n % 5] }); } }
@@ -256,7 +262,7 @@ export function steps(D) {
 
   // ---- The first of November. ----
   function* rent() {
-    set('dez', 'D', 15.9, { month: NOVEMBER, sky: 'fair' }); D.sunset('gold'); S.later(() => D.sunset()); yield* call('Where are you?', 'Brattle Lane.', 'Mr. Ferrante called. He says today, or he changes the lock.', 'Tell him it’s on its way.', 'What is?', 'What it says on the slip.');
+    set('dez', 'D', 15.9, { month: NOVEMBER, sky: 'fair' }); D.sunset('gold'); S.later(() => D.sunset()); yield* call(2, 'Where are you?', 'Brattle Lane.', 'Mr. Ferrante called. He says today, or he changes the lock.', 'Tell him it’s on its way.', 'What is?', 'What it says on the slip.');
     const way = D.spread(P.rent.route), town = phones(), talk = along([[0.1, 'Ten gears.'], [0.3, 'One hill. One door. Nine cats.'], [0.55, 'You never once made me late.'], [0.72, 'That was all me.']]); S.par(S.fade(0, 0.9));
     yield* D.rideTo({ way, name: 'Home, the long way', during: (dt, i, k) => { town.step(dt); talk(k / way.length); } }); yield* S.fade(1, 0.6);
     const p = P.flats, y = height(p.x, p.z), F = D.folk(FERRANTE, p.x + 0.75, p.z - 0.7, PI), at = V(p.x - 1.9, 0, p.z - 1.75); lean(at, 0.3, 0.06); D.clock(16.3); const E = D.eyes({ x: p.x + 0.35, z: p.z - 1.75, face: 0.15, h: 1.56, pitch: -0.12, turn: [2, 0.6], fov: 54 }), arm = hand(SLEEVE); eyes(E); F.see(E.at);

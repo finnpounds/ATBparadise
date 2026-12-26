@@ -101,16 +101,21 @@ export function createStage({ renderer, scene, camera, sound, input, onMenu, gue
       S.hint();
     },
     // Held down for so long; each(k, dt) as it goes. Let go and it waits where it was, or runs back.
+    // S.on: whether it is going on just now, for what sounds and shakes with it.
     *hold(words, secs, each = () => {}, back = 0) {
       S.hint(S.btn('go', words));
       yield;
+      const held = S.tapped();
       for (let t = 0; t < secs;) {
         const dt = yield;
-        t = input.held ? t + dt : Math.max(0, t - dt * back);
+        S.on = held(dt); t = S.on ? t + dt : Math.max(0, t - dt * back);
         S.fill(t / secs); each(Math.min(1, t / secs), dt);
       }
-      S.hint();
+      S.on = false; S.hint();
     },
+    on: false,
+    // Held down, or tapped again and again: held(dt) once a frame stays true for a moment after the button is let go.
+    tapped(run = 0.6) { let left = 0; return dt => (left = input.held ? run : left - dt) > 0; },
     // ---- the black ----
     set dark(v) { dark = v; el.black.style.opacity = v; }, get dark() { return dark; },
     *fade(to, secs = 0.8) { const from = dark; for (let t = 0; t < secs;) { t += yield; S.dark = from + (to - from) * Math.min(1, t / secs); } S.dark = to; },
