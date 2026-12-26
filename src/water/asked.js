@@ -49,7 +49,7 @@ export function steps(D) {
 
   // ---- Lunch. What goes into the water on one side comes up out of it on the other. ----
   function* lunch() {
-    set({ hour: 12 }); Q.quiet(); const p = P.lunch; Q.mirrored(p, 30); hers(p.x, p.z, p.heading, 1, p.a, p.b); const y = height(p.x, p.z), face = p.heading, at = (r, f, up = 0) => { const s = Math.sin(face), c = Math.cos(face), x = p.x + s * f - c * r, z = p.z + c * f + s * r; return V(x, height(x, z) + up, z); };
+    set({ hour: 12 }); Q.quiet(); const p = P.lunch; Q.mirrored(p, 30); Q.dark(hers(p.x, p.z, p.heading, 1, p.a, p.b)); const y = height(p.x, p.z), face = p.heading, at = (r, f, up = 0) => { const s = Math.sin(face), c = Math.cos(face), x = p.x + s * f - c * r, z = p.z + c * f + s * r; return V(x, height(x, z) + up, z); };
     const q = at(0.1, 1.75), F = D.folk(DEE, q.x, q.z, face + PI, { sit: 'cross' }), hat = S.add(T.gravel(0.01, 0)); void hat; Q.on(F, { there: true }); const e = at(0, -1.75), E = D.eyes({ x: e.x, z: e.z, face, h: 1.3, pitch: -0.47, turn: [1.3, 0.8], fov: 44 }), arm = Q.hand(SLEEVE); Q.eyes(E); F.see(E.at); Q.lean(at(-2.3, 0.9), face + 1.1, 0.05);
     const mid = V(p.x, y + 0.02, p.z), fly = function* (o, a, z, up, secs) { S.add(o); for (let t = 0; t < secs;) { t += yield; const k = Math.min(1, t / secs); o.position.lerpVectors(a, z, k); o.position.y = lerp(a.y, z.y, k) + up * 4 * k * (1 - k); o.rotation.x += 0.12; o.rotation.z += 0.05; } };
     const splash = (hard = 1) => { Q.drip(p.x, p.z, hard); sound.dip(0, 1, 0.8); Q.sheet(mid, { x: 0, z: 0 }, 26, 1); };

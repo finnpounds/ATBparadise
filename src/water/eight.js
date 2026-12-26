@@ -1,5 +1,4 @@
 // Chapter 8 of Standing Water: Eight. October, which is where the holes used to go. The last one on the list goes to April. Words: Claude's (docs/water-story.md).
-import * as THREE from '../../vendor/three.module.js';
 import * as T from './things.js';
 import { water, YOU, SOMEBODY, DEE, WALT, BIKE, LEAF } from './kit.js';
 import { MIRROR } from '../looks.js';
@@ -40,15 +39,11 @@ export function steps(D) {
   }
 
   // ---- By the lean-to, in the rain. ----
-  const dark = p => {
-    const g = new THREE.RingGeometry(0, 1, 32, 6).rotateX(-PI / 2), q = g.attributes.position, c = []; for (let i = 0; i < q.count; i++) c.push(0.05, 0.06, 0.07, 0.94 * Math.min(1, (1 - Math.hypot(q.getX(i), q.getZ(i))) * 3)); g.scale(p.b, 1, p.a);
-    g.setAttribute('color', new THREE.Float32BufferAttribute(c, 4)); S.later(() => g.dispose()); return new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false }));
-  };
   function* own() {
     Object.assign(Q.SIDE.here, { sky: 'rain', wind: 2, wet: 1, leads: 'here', air: [0.42, 0.46, 0.52, 0.93], leaf: LEAF.gold, sunset: null }); set({ hour: 16.6 }); Q.quiet(); const s = P.shed, shed = S.add(T.shed()); shed.position.copy(D.ground(s.x, s.z)); shed.rotation.y = s.face; shed.updateMatrixWorld(true); const w = (x, y, z) => shed.localToWorld(V(x, y, z)), hang = (t, x, y, z = -0.52) => { S.add(t); t.position.copy(w(x, y, z)); t.rotation.y = s.face; return t; }; const list = hang(T.list(), 0.6, 1.53); list.visible = false; Q.lean(V(w(1.75, 0, 0.5).x, 0, w(1.75, 0, 0.5).z), s.face + PI / 2 + 0.2, 0.05); const p = { ...P.own }, spot = w(-0.1, 0, 2.55); p.x = spot.x; p.z = spot.z; const y = height(p.x, p.z), face = s.face, e = w(-0.06, 0, 0.75), E = D.eyes({ x: e.x, z: e.z, face: s.face + PI, h: 1.6, pitch: -0.02, turn: [1.2, 0.6], fov: 60 }), arm = Q.hand(SLEEVE); Q.eyes(E); const gq = w(-0.98, 0, -0.2), G = D.folk(DEE, gq.x, gq.z, s.face, { rest: 3 }); G.see(E.at);
     S.dark = 1; yield* S.fade(0, 1.3); yield* S.wait(1.4); yield* gail('Put the list back. Somebody’ll want it.', 0.7); yield* S.press('Hang up the list'); { const o = S.add(T.list()); list.visible = false; yield* Q.put(arm, E, o, list.position.clone(), { up: -0.1, r: 0.012, secs: 1.1, from: E.p(0.1, -0.12, 0.44) }); o.rotation.set(0, s.face, 0); S.drop(o); list.visible = true; sound.click?.(); } yield* S.wait(1.2); G.see(list.position); G.see(E.at); yield* lines('Dee: And the jacket?', 1.2, 'What would I wear in April?', 1.6);
     // The one there was no hole for.
-    const H = hole(p); H.m.position.y += 0.06; H.pd.y += 0.06; H.m.renderOrder = 1; const under = S.add(dark(p)), size = H.size; under.position.set(p.x, y + 0.075, p.z); under.rotation.y = p.heading; H.size = k => { size(k); under.scale.set(k, 1, k); }; H.size(0.03);   // on the square's paving, which is laid over the land; pale stone would drown the picture, so it is dark under the water
+    const H = hole(p); H.m.position.y += 0.06; H.pd.y += 0.06; Q.dark(H); H.size(0.03);   // on the square's paving, which is laid over the land; pale stone would drown the picture, so it is dark under the water
     S.par((function* () { for (let t = 0; t < 14;) { t += yield; H.size(Math.max(0.03, ease(t / 14))); if (D.rand() < 0.12) Q.drip(p.x + (D.rand() - 0.5) * 1.2, p.z + (D.rand() - 0.5) * 1.2, 0.35); } for (;;) { yield; if (D.rand() < 0.07) Q.drip(p.x + (D.rand() - 0.5) * 1.4, p.z + (D.rand() - 0.5) * 1.4, 0.3); } })()); yield* S.wait(1.4); G.see(V(p.x, y, p.z)); { const o = V(p.x, y, p.z), y0 = E.yaw; void o; void y0; E.still = true; yield* Q.turn(E, V(p.x, y + 0.2, p.z), 1.8, 58); } yield* S.wait(1.0); yield* lines('There’s a hole by the shed.'); yield* gail('It’s not on the list.', 1.2); yield* S.press('Look in it');
     // Whoever is looking is in it. (Seen by the water alone: these are your own eyes.)
     const u = w(-0.1, 0, 1.35), me = D.folk(YOU, u.x, u.z, s.face), tip = 0.8; me.g.traverse(m => m.layers.set(MIRROR)); me.g.rotation.order = 'YXZ';
