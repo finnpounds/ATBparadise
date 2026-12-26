@@ -23,6 +23,7 @@
 - **The stadium** (`STAND` in city.js) is a bank under concrete seats: ride up it, and down the field. Kickoff and Game Day are its trails. **The observatory** stands on its hill, where the students' hall door is. **Chess tables** by the bank.
 - **From the hills** the town is drawn once more in big plain blocks where the near one stops (`away` in squareMesh.js), and the far land lies low and treeless under it.
 - **The singletrack** bends tight for 90 m, then runs straight for 90 (`twisty` in tools/build_harvard.mjs): there were three real corners on the whole island before.
+- **Bridges and feet** (Finn, 2026-12-26, riding the race: "bridge is wrong"; "There's a floating building in the square"). `bridge()` in squareLandmarks.js had every face the wrong way round, so the deck could be seen through to the arches and the water. What floated: the City's three overhead walkways, drawn as boxes 5 m up with an end in the air (now left out, `LEFT_OUT` in city.js), and a wing of the library 0.6 m off the ground (halls by hand now stand on a stone plinth that goes 1.6 m down). Which one Finn saw is a guess. `check.mjs` measures the foot of every house all round, what is built by hand, and that both bridges have a deck facing up where they are ridden.
 - What the checks let by here only: shops in real houses stand on brick, trees stand in it, the helipad is out past the houses, and no bridge is broken.
 
 ## Life in the Square (2026-12-26)
