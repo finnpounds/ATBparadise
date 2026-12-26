@@ -128,7 +128,7 @@ import { runFor, plan } from './partsrun.js';
 import { housingSet } from './shopkeep.js';
 import { on as breakdownsOn, rideOn, landed, troubled, tubeless, fixes, fix, troubleName, TROUBLE, helps, help, NEEDS, kitOf } from './breakdowns.js';
 import { createPicnics } from './picnics.js';
-import { parts, heard as wordsIn, pieces, readFor } from './subtitles.js';
+import { parts, heard as wordsIn, pieces, readFor, fitTo, sayAt } from './subtitles.js';
 import { createRiders, replan, VENUES, groupRoute, ROSTER } from './riders.js';
 import { bikeBox } from './elbows.js';
 import { fromHash, decode, nameOf } from './share.js';
@@ -3043,6 +3043,7 @@ function rideSkills(dt, v) {
   else if (W.bank && (W.off = (W.off ?? 0) + dt) > 0.5) { if (Math.abs(W.turn) > 0.9) skills.hit('berm'); W.turn = W.bank = W.off = 0; }
 }
 const feelCard = createFeelCard({ state, save, pad: () => padSeen });   // tuning the feel as you ride
+sayAt(state.settings);
 const settings = createSettings({ bike, sound, triggers, feelCard, actions: {
   map: () => bigmap.open(here()), parts: () => openParts(), unstick, free: on => workshop.setFree(on),
   onFoot: () => activities.onFoot(), bike: () => activities.backToBike(), friends: () => party.open(), phone: () => phone(), daybook: () => dayPage.open(),
@@ -5196,18 +5197,14 @@ function sayPiece() {
   subEl.innerHTML = '<div><small></small><p></p></div>';   // made afresh, so each piece comes up softly (index.html)
   subEl.querySelector('small').textContent = name;
   subEl.querySelector('p').textContent = words;
-  subEl.style.setProperty('--say', state.settings.saySize ?? 1);
   fitSay();
   subEl.classList.add('show');
 }
 // The backing as wide as the words, not as the most they could be; again when the room for them changes (a card up beside them, a phone turned).
 let sayRoom = 0;
 function fitSay() {
-  const box = subEl.firstChild, run = document.createRange();
-  box.style.width = '';
   sayRoom = subEl.clientWidth;
-  run.selectNodeContents(subEl.querySelector('p'));
-  box.style.width = `${Math.ceil(Math.max(120, ...[...run.getClientRects()].map(r => r.width))) + 44}px`;
+  fitTo(subEl.firstChild, subEl.firstChild);
 }
 function hush() { speech = null; subEl.classList.remove('show', 'more'); }
 function nextSaid() {

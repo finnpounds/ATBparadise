@@ -26,6 +26,10 @@ You need a fourth class. The one that is left is Independent Study 0, instructor
 - The statue "of three lies" and the scream before exams are real customs; every person is invented. No crest, no motto, no real person's name.
 - Noor whispers until December. Her lines before it are small ones.
 
+- **Say it once, in as few words as it takes** (Finn, 2026-12-26: "the dialogue is just much too long ... express everything that you are trying to express in fewer words and make it run a little quicker. I think the brevity would be excellent"; and not "punchy"). Same day: 319 spoken lines in scenes
+  became 218, and the talking takes about 10 minutes where it took 17 and a half, the quicker pace counted. What went: questions there only to be answered, a joke told twice, whatever the picture already says. What stays whatever is cut: Staff, "Did it go?", the three lies on the statue, "Nearly", the radiators, "THANK YOU",
+  "I'm a senior", the tick, "Nobody ever asked". A new line has to earn its place the same way. Finn has not read the short version.
+
 ## How it is told
 
 - `STORY_ID === 'study'`; saves, keys and scenes follow from it. `STUDY_ON` in `src/maps.js` puts it on the menu (since 2026-12-26, once `sept.first` and `race.row` were timed on Finn's Mac at 2048x1536: 8 to 10 ms a frame, 95th percentile 13; no other scene has been timed), `STUDY_MAP` is the island. A test tab: `?test&study=1`, or `?test&study=dec.tunnel`.

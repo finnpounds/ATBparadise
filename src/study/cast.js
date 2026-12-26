@@ -56,8 +56,8 @@ export const STAFF_1971 = { ...wear({ top: 'flannel-green', bottoms: 'work-pants
 // ---- The three nobody came back for, as they come off the pile. Which one is yours is kept ('bike'). ----
 const lamp = b => normalise({ ...b, light: 'cateye-hl-500' }), plain = b => normalise({ ...b, cargo: 'none', bell: 'none' });
 export const PICKS = [
-  { id: 'klunker', name: 'Ross Mt. Hood, 1985', words: 'The brown one. It weighs as much as the other two.', bike: plain(buildFor('klunker')) },
-  { id: 'crisscross', name: 'Schwinn Crisscross, 1994', words: 'You sit up in that one. You can see over people.', bike: plain(buildFor('crisscross')) },
+  { id: 'klunker', name: 'Ross Mt. Hood, 1985', words: 'It weighs as much as the other two.', bike: plain(buildFor('klunker')) },
+  { id: 'crisscross', name: 'Schwinn Crisscross, 1994', words: 'You can see over people in that one.', bike: plain(buildFor('crisscross')) },
   { id: 'xo1', name: 'Bridgestone XO-1, 1992', words: 'Somebody graduated and left that. I know.', bike: plain(buildFor('xo1')) },
 ];
 // Yours; and with a lamp on it, from October on.
