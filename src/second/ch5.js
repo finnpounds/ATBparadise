@@ -179,7 +179,7 @@ export function steps(D) {
       // Down the way he came up, chalked, and that is the end of the day. Or anywhere else: at the gate, or on foot wherever he is, he can stop as well.
       const [ex, ez] = way[way.length - 1]; let over = false; const end = () => { over = true; };
       D.goal('Ride back down', { x: ex, z: ez }); D.guide(way, ''); S.top(); D.offer(P.gate, 'put the controller down', end, 5); D.last = { words: 'put the controller down', go: end };
-      S.par((function* () { yield* D.reach({ x: ex, z: ez }, 9); end(); })());
+      S.par((function* () { yield* D.reach({ x: ex, z: ez }, 16); end(); })());   // wide, for whoever came straight down the bank; the road itself keeps 28 m off until its last bend
       while (!over) yield;
     }, { hour: 9.4, month: JULY, daynight: true });
   }
