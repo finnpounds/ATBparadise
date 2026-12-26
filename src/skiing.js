@@ -7,13 +7,15 @@ import { newSkier, stepSki, snowUnder, startRun } from './ski.js';
 import { createSkiMesh, createSkiSnow, createSkiRuns } from './skiMesh.js';
 import { createSkiSound } from './skisound.js';
 import { pistes, pisteAt } from './pistes.js';
+import { powder } from './powder.js';
 import * as US from './units.js';
 
 const LEAST = 0.25;                                     // of a season's snow, for the skis to be out
 const MARK = { green: 'a green', blue: 'a blue', black: 'a black diamond' };
 
-export function createSkiing({ scene, world, bike, bikeMesh, state, sound, who, rumble, toast, year, save, did = () => {} }) {
-  const mesh = createSkiMesh({ scene, who, world }), snow = createSkiSnow({ scene, world }), runs = createSkiRuns({ scene, world }), noise = createSkiSound(sound);
+export function createSkiing({ scene, world: land, bike, bikeMesh, state, sound, who, rumble, toast, year, save, did = () => {} }) {
+  const pow = powder(land), world = pow.world;           // the land with the powder lines' snow on it: only skis know of it
+  const mesh = createSkiMesh({ scene, who, world }), snow = createSkiSnow({ scene, world }), runs = createSkiRuns({ scene, world: land, pow }), noise = createSkiSound(sound);
   let s = null, list = null, run = null, still = 0, lean = 0, onRun = '', aboard = false;
   const all = () => list ??= pistes(world);
 
@@ -24,6 +26,7 @@ export function createSkiing({ scene, world, bike, bikeMesh, state, sound, who, 
       hopping: false, hopped: false, trick: '', perch: 0, pump: 0, table: 0, surface: s.surface, pedalling: false, crash: '', past: null });
     if (Array.isArray(bike.combo)) bike.combo = [];
   }
+  const v0 = () => Math.hypot(s.vx, s.vz);
   const settle = () => { s.still = true; s.vx = s.vz = s.vy = 0; };
 
   // A run is over: stopped, or on the lift. What it was, if it was one.
@@ -43,6 +46,7 @@ export function createSkiing({ scene, world, bike, bikeMesh, state, sound, who, 
     on: () => !!s, skier: () => s, runs: all,
     // Is there snow enough about here, and is there anything for skis to do on this island?
     season: (x, z) => Math.max(year().snow ?? 0, world.capAt?.(x, z) ?? 0) >= LEAST && all().length > 0,
+    powder: () => pow.list,
     start(x = bike.x, z = bike.z, heading = bike.heading) {
       s = newSkier(x, z, heading, world); settle(); run = null; still = 0; onRun = ''; aboard = false;
       bikeMesh().visible = false; runs.show(true, all); mesh.whole(); snow.lift(); write();
@@ -63,6 +67,8 @@ export function createSkiing({ scene, world, bike, bikeMesh, state, sound, who, 
       bikeMesh().visible = false; runs.frame(s.x, s.z);
       const surface = world.surfaceAt(s.x, s.z), here = pisteAt(s.x, s.z, all()), y = year(), depth = Math.max(y.snow ?? 0, world.capAt?.(s.x, s.z) ?? 0);
       snowUnder(s, { depth, kept: here && surface !== 'road' ? 'trail' : bike.kept, lies: bike.snow, powder: state.weather.powder || 0 }, surface);
+      const line = !here && pow.on(s.x, s.z); if (line) { s.deep = Math.max(s.deep, line.k * Math.min(1, depth * 1.6)); s.snow = 1; s.groomed = false; }
+      if (line && line.p.name !== onRun && v0() > 1.5) { onRun = line.p.name; if (line.s < line.p.len * 0.4) toast(`${onRun}: deep snow and pillows, ${US.feet(line.p.drop)} down. Weight back to float, over the tips to turn quicker.`, 5); }
       if (surface === 'water') s.snow = 0;
       const events = stepSki(s, input, dt, world), tricks = [], v = Math.hypot(s.vx, s.vz);
       if (!run && v > 2 && !(s.down > 0)) { run = startRun(s); run.on = new Map(); still = 0; }
@@ -79,7 +85,7 @@ export function createSkiing({ scene, world, bike, bikeMesh, state, sound, who, 
         if (e.kind === 'bottom') { noise.bottom(e.hard); rumble(pad, 0.2 + 0.3 * e.hard, 0, 120); snow.burst(s, 0.05 * e.hard); }
         if (e.kind === 'press') { noise.pole(); rumble(pad, 0.1, 0.35, 60); }
         if (e.kind === 'pop') { noise.pop(e.hard); rumble(pad, 0.2, 0.4 * e.hard, 60); snow.burst(s, 0.05); }
-        if (e.kind === 'land') { noise.land(e.hard, s.deep > 0.3); rumble(pad, Math.min(1, e.hard * 1.2), 0.3 + 0.4 * e.hard, 120); kick = Math.max(kick, 0.24 * e.hard); snow.burst(s, 0.15 + e.hard); snow.lift();
+        if (e.kind === 'land') { noise.land(e.hard, s.deep > 0.3); rumble(pad, Math.min(1, e.hard * 1.2), 0.3 + 0.4 * e.hard, 120); kick = Math.max(kick, 0.24 * e.hard); snow.burst(s, 0.15 + e.hard + 0.5 * s.deep); snow.lift();
           if (e.air >= 0.9 && !(s.down > 0)) tricks.push([1, `Big air, ${e.air.toFixed(1)} s!`]); }
         if (e.kind === 'trick') tricks.push([e.caps, e.name]);
         if (e.kind === 'rail') { sound.grindOn(e.kind2); rumble(pad, 0.5, 0.6, 90); kick = 0.05; snow.lift(); }
@@ -96,10 +102,10 @@ export function createSkiing({ scene, world, bike, bikeMesh, state, sound, who, 
     draw(dt, firstPerson) { const feet = mesh.pose(s, dt, { firstPerson }); snow.frame(dt, s, feet); },
     snowOnly(dt) { snow.frame(dt, null, null); },
     words() {                                             // for the line of numbers: what you are on, and what you are doing
-      const on = s.rail ? s.rail.g.kind : s.surface === 'ice' ? 'ice' : s.snow < 0.3 ? 'bare ground' : s.groomed ? (s.deep > 0.12 ? 'groomed, fresh snow' : 'groomed') : 'powder';
+      const on = s.rail ? s.rail.g.kind : s.surface === 'ice' ? 'ice' : s.snow < 0.3 ? 'bare ground' : s.groomed ? (s.deep > 0.12 ? 'groomed, fresh snow' : 'groomed') : s.deep > 0.8 ? 'deep powder' : 'powder';
       const doing = s.down > 0 ? ({ hit: 'down!', 'under-rotated': 'not quite round!' })[s.why] ?? 'down!' : s.rail ? `${s.rail.across ? 'slide' : '50-50'} ${US.feet(s.rail.run)}`
         : !s.grounded ? (Math.abs(s.flipped) > 1 ? 'upside down' : s.grab ? s.grab.toLowerCase() : Math.abs(s.spun) > 1 ? `${Math.round(Math.abs(s.spun) * 57.3 / 90) * 90}` : 'air') : s.press ? `${s.press.end > 0 ? 'nose' : 'tail'} butter${Math.abs(s.spun) > 1 ? ` ${Math.round(Math.abs(s.spun) * 57.3 / 90) * 90}` : ''}` : s.swing && Math.abs(s.swing) > 0.7 ? 'hockey stop' : s.tuck > 0.5 ? 'tuck' : s.skate > 0.5 ? 'skating' : s.wedge > 0.4 ? 'snowplow' : s.back ? 'switch' : s.carve > 0.6 && Math.abs(s.lean) > 0.35 ? 'carving' : '';
-      return [on, onRun && pisteAt(s.x, s.z, all()) ? onRun : '', doing].filter(Boolean).join(' · ');
+      return [on, onRun && (pisteAt(s.x, s.z, all()) || pow.on(s.x, s.z)?.p.name === onRun) ? onRun : '', doing].filter(Boolean).join(' · ');
     },
     // ---- On a lift (lifts.js) ----
     boards() { finish(); aboard = true; },

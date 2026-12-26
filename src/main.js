@@ -6257,7 +6257,7 @@ function skiFrame(dt, pad, now) {
   state.wind ??= freshWind(); riding.blow(dt, state.wind);
   // The bike's hands, and what they do on a bike as near as skis have it: the stick back is up on the tail (a manual), or stood still a shuffle backwards; L1 and R1, or Q and E, are the tail and the nose.
   const up = Math.max(held('KeyW', 'ArrowUp'), pad ? Math.max(0, -pad.lean) : 0), down = Math.max(held('KeyS', 'ArrowDown'), pad?.back || 0), pressed = k => pad?.pad.buttons[k]?.pressed ? 1 : 0;
-  const got = skiing.frame(dt, { steer: i.steer, tuck: i.pedal, brake: Math.max(i.brake, i.front, i.rear), back: down, press: Math.max(held('KeyE'), pressed(5)) - Math.max(held('KeyQ', 'KeyZ'), pressed(4)), legs: i.stand, hop: i.hopHeld || i.hop, pitch: down - up, lookX: pad?.lookX || 0, lookY: -(pad?.lookY || 0) }, pad?.pad);
+  const got = skiing.frame(dt, { steer: i.steer, tuck: i.pedal, brake: Math.max(i.brake, i.front, i.rear), back: down, press: Math.max(held('KeyE'), pressed(5)) - Math.max(held('KeyQ', 'KeyZ'), pressed(4)), legs: i.stand, hop: i.hopHeld || i.hop, pitch: down - up, fore: pad ? -pad.lean : 0, lookX: pad?.lookX || 0, lookY: -(pad?.lookY || 0) }, pad?.pad);
   if (got.tricks.length) tricks(got.tricks);
   riding.kick = Math.max(riding.kick, got.kick);
   skiing.draw(dt, firstPerson());
