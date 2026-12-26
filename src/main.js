@@ -1,3 +1,4 @@
+import './unspeckle.js';
 import * as THREE from 'three';
 import * as world from './world.js';
 import { bikeDetail, CROWD } from './coarse.js';
