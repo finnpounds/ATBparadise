@@ -18,7 +18,7 @@ import { OWNERS_PLACES } from '../owners/places.js';
 import { STUDY_PLACES } from '../study/places.js';
 import { WATER_PLACES } from '../water/places.js';
 import { TRAIN_PLACES } from '../train/places.js';
-import { keep, load, finish } from './save.js';
+import { keep, load, finish, goingHome } from './save.js';
 import { settingsOf, leave } from './boot.js';
 import { partOf, after, past } from './story.js';
 import { TOWN, CITY, nameTag } from './cast.js';
@@ -387,8 +387,8 @@ export async function playWorld(host, guest = null) {
   if (!guest) { window.second = S; window.day = D; }
   if (!guest) (async () => {
     for (let part = partOf(load().part); ; part = after(part.id)) {
-      if (part?.kind !== 'world' || mapOfPart(part.id) !== MAP_ID) { part ? keep(part.id) : finish(); location.reload(); return; }   // his room, the little world: those play before any world is made (boot.js); or it is on another island
-      if (load().part !== part.id) keep(part.id);
+      if (part?.kind !== 'world' || mapOfPart(part.id) !== MAP_ID) { part ? keep(part.id) : finish(); if (!goingHome()) location.reload(); return; }   // his room, the little world: those play before any world is made (boot.js); or it is on another island
+      if (load().part !== part.id) keep(part.id); if (goingHome()) return;
       S.dark = 1;   // while the chapter's file comes: the street under it is not dressed yet
       const { steps, start, rider } = await part.load(); if (rider) D.dress(rider.bike, { mark: null, ...rider });
       const list = steps(D), from = load().step ?? list[0].id, s = start?.(D, from) ?? P.gate;

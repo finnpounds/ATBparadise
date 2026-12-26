@@ -100,7 +100,7 @@ export function createRiding({ bike, camera, world, sound, settings, feel, rumbl
 
     // pad: for the rumble; lookX, lookY: the stick that looks round. eyes: the bike as drawn, to see it from its rider's eyes instead. fresh: straight behind it, from
     // wherever the camera was; from: starting from this yaw.
-    chase(dt, { pad = null, lookX = 0, lookY = 0, eyes = null, fresh = false, from = null } = {}) {
+    chase(dt, { pad = null, lookX = 0, lookY = 0, eyes = null, fresh = false, from = null, clear = 1 } = {}) {   // clear: how far the camera keeps over its own ground (more on a skateboard, to see down into a bowl)
       const fp = !!eyes;
       // Chase camera. It follows where the bike is going rather than where it points, looks a little
       // into each corner, climbs and looks down the hill on descents, and never goes underground.
@@ -137,7 +137,7 @@ export function createRiding({ bike, camera, world, sound, settings, feel, rumbl
       } else {
         const to = { x: bike.x - cx * back, y: ground + 2.8 - 0.75 * F.near * rush + down * 5 - tilt * 2, z: bike.z - cz * back };
         camera.position.lerp(to, fresh ? 1 : 1 - Math.exp(-5 * dt));
-        camera.position.y = Math.max(camera.position.y, world.height(camera.position.x, camera.position.z) + 1);
+        camera.position.y = Math.max(camera.position.y, world.height(camera.position.x, camera.position.z) + clear);
       }
       camera.position.y -= fp ? R.kick : R.kick * 60 * dt;   // a landing knocks the camera down for a moment (the chase camera's adds up frame by frame: the same drop at any frame rate)
       const lean = fp ? 0 : rush * bike.lean * 0.12;      // and tips a few degrees into a fast turn (below, once it is aimed)

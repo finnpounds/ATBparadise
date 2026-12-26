@@ -13,7 +13,7 @@ import { CLOTH, SKIN } from './apparel.js';
 
 // Which there are, by island and order: the file is only fetched when the island has some.
 export const MOMENTS = {
-  tutorial: { load: () => import('./ringhamMoments.js'), has: ['shed', 'stand', 'lamps', 'signs', 'bridge', 'lift', 'phone', 'signal'], also: () => import('./tableMoment.js') },   // also: a scene that is no repair's (keys.js)
+  tutorial: { load: () => import('./ringhamMoments.js'), has: ['shed', 'stand', 'lamps', 'signs', 'bridge', 'lift', 'phone', 'signal'], also: () => Promise.all([import('./tableMoment.js'), import('./caseMoment.js')]).then(all => ({ MOMENTS: Object.assign({}, ...all.map(m => m.MOMENTS)) })) },   // also: scenes that are no repair's (keys.js, suitcase.js)
   wheelhouse: { load: () => import('./wrenchbergMoments.js'), has: ['gondola', 'spring', 'mill', 'meadow', 'canal', 'swing', 'works', 'farm', 'metro', 'north', 'lantern', 'maple', 'sides', 'summit', 'light'] },
   highland: { load: () => import('./lochringMoments.js'), has: ['wheel', 'stove', 'stone', 'bus'] },
   bridges: { load: () => import('./oldchainstayMoments.js'), has: ['walk', 'roof', 'reel', 'line'] },

@@ -131,6 +131,17 @@ export function checkBoard(say = () => {}) {
     const fast = roll(hp, boardAt(hp, 0, 0, Math.PI / 2, 7, { board: 'park' }), 3), landed = fast.ev.find(e => e.land);
     say(`Into the wall at 16 mph: ${(fast.right - wall).toFixed(2)} m over the lip, ${fast.air.toFixed(2)} s in the air (with nothing lost it would be ${(49 / 19.62 - wall).toFixed(2)} m)`);
     want(fast.right - wall > 0.6 && fast.right - wall < 1.25 && landed && !fast.ev.some(e => e.fall), `over the lip at 16 mph: ${(fast.right - wall).toFixed(2)} m up, ${fast.ev.some(e => e.fall) ? 'and down' : 'landed'}`);
+    // ...and comes down on the wall it left, not on the deck beyond it
+    const lipX = 1.5 + edge, bFast = boardAt(hp, 0, 0, Math.PI / 2, 7, { board: 'park' }); let cameIn = null; roll(hp, bFast, 3, (t, b) => { if (b.events.some(e => e.land)) cameIn = b.x; return NONE; });
+    want(cameIn !== null && cameIn < lipX && cameIn > lipX - 0.8, `an air out of the half pipe comes down ${cameIn === null ? 'nowhere' : `${(lipX - cameIn).toFixed(2)} m inside the lip`}`);
+    // pumping: low on the flat and up through the curve gains speed every pass; the other way round loses it faster than doing nothing
+    const pass = how => { const b = boardAt(hp, 0, 0, Math.PI / 2, 3.6, { board: 'park' }), mids = []; let last = 1; roll(hp, b, 12, (t, b) => { const s = Math.sign(b.x); if (s !== last && t > 0.3) { mids.push(speed(b)); last = s; } return { ...NONE, tuck: how && (how > 0) === (hp.at().c < 1) ? 1 : 0 }; }); return mids; };
+    const still = pass(0), pumped = pass(1), wrong = pass(-1);
+    say(`Pumping the half pipe from 8 mph: ${(pumped[3] * MPH).toFixed(1)} mph after four passes (${(still[2] * MPH).toFixed(1)} after three stood still)`);
+    want(pumped.length >= 4 && pumped[3] > 3.75 && pumped[3] < 5 && still[1] < 2.9 && wrong[1] < still[1], `pumping: ${pumped.slice(0, 5).map(v => v.toFixed(1))} against ${still.slice(0, 3).map(v => v.toFixed(1))} standing and ${wrong.slice(0, 3).map(v => v.toFixed(1))} the wrong way round`);
+    // a coping is rolled in over at a walk, not flown off
+    const rollIn = roll(hp, boardAt(hp, lipX + 2, 0, -Math.PI / 2, 2.5, { board: 'park' }), 1.6);
+    want(rollIn.air < 0.1 && !rollIn.ev.some(e => e.fall), `rolling in over the lip at 6 mph: ${rollIn.air.toFixed(2)} s in the air${rollIn.ev.some(e => e.fall) ? ', and down' : ''}`);
     // a step up is a kerb, a bank is not; a board on grass stops dead
     const kerb = roll(land(x => x > 6 ? 0.12 : 0), boardAt(land(() => 0), 0, 0, Math.PI / 2, 5, { board: 'park' }), 2), bank = roll(land(x => Math.max(0, Math.min(1.2, (x - 6) * 0.7))), boardAt(land(() => 0), 0, 0, Math.PI / 2, 6, { board: 'park' }), 1.6);
     want(kerb.ev.some(e => e.fall === 'kerb'), 'a 12 cm kerb taken at 11 mph does not stop the board');

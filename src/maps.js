@@ -73,16 +73,24 @@ const slotKey = () => `altbike.${STORY_ID}.slot${TEST}`, againKey = () => `altbi
 const lastStory = () => { const n = +(tab?.getItem(slotKey()) ?? local?.getItem(slotKey()) ?? 1); return SLOTS.includes(n) ? n : 1; };
 export let STORY_SLOT = lastStory();
 export const AGAIN = SECOND ? JSON.parse(tab.getItem(againKey())) : null;
-export const storyKey = n => `altbike.${STORY_ID}${TEST}` + (n === 'again' ? '~again' : slotTag(n));   // where that save of the story keeps how far it has got (second/save.js)
-export const storyTag = n => TEST + '~' + STORY_ID + (n === 'again' ? '~again' : slotTag(n));
+// A visit: a chapter of a told story played from the middle of your own game (suitcase.js), { story, part, thing, from: a test tab's address }, or null. It has a save of its own, `case`,
+// beside the three, so a story you are halfway through from the menu is left where it was; and it ends back where you stood (second/save.js goHome).
+const visitKey = `altbike.visit${TEST && '?test'}`, visiting = SECOND && JSON.parse(tab.getItem(visitKey) || 'null');
+export const VISIT = visiting?.story === STORY_ID ? visiting : null;
+export function keepVisit(v) { if (v) tab?.setItem(visitKey, JSON.stringify(v)); else tab?.removeItem(visitKey); }
+// Off on one, from your own game. A test tab says which story in its address, as ever, and comes back to the address it had.
+export function goVisit(v) { keepVisit(v); STORY_ID = v.story; if (TEST) location.search = `?test&${v.story}=1`; else { playSecond(true); location.reload(); } }
+export const STORY_NOW = AGAIN ? 'again' : VISIT ? 'case' : STORY_SLOT;      // which save of it is being played
+export const storyKey = n => `altbike.${STORY_ID}${TEST}` + (typeof n === 'string' ? '~' + n : slotTag(n));   // where that save of the story keeps how far it has got (second/save.js)
+export const storyTag = n => TEST + '~' + STORY_ID + (typeof n === 'string' ? '~' + n : slotTag(n));
 export function useStory(n) { tab?.setItem(slotKey(), n); local?.setItem(slotKey(), n); }
 export function playAgain(it) { if (it) tab?.setItem(againKey(), JSON.stringify(it)); else tab?.removeItem(againKey()); }
 // The menu, which is in no story, speaks of one at a time: which one its saves, scenes and names are of from here on.
 export function tellStory(id) { STORY_ID = id; STORY_SLOT = lastStory(); }
 // The island a part of the story is on.
 export const mapOfPart = part => STORY_ID === 'owners' ? OWNERS_MAPS[part] ?? Object.values(OWNERS_MAPS)[0] : STORY_ID === 'study' ? STUDY_MAP : STORY_ID === 'train' ? TRAIN_MAP : SECOND_MAP;
-const partNow = () => { try { return JSON.parse(local?.getItem(storyKey(AGAIN ? 'again' : STORY_SLOT)))?.part; } catch { return null; } };
-export const SAVE_TAG = SECOND ? storyTag(AGAIN ? 'again' : STORY_SLOT) : TEST || slotTag(SLOT);
+const partNow = () => { try { return JSON.parse(local?.getItem(storyKey(STORY_NOW)))?.part; } catch { return null; } };
+export const SAVE_TAG = SECOND ? storyTag(STORY_NOW) : TEST || slotTag(SLOT);
 export function useSlot(n) { tab?.setItem(SLOT_KEY, n); local?.setItem(SLOT_KEY, n); }
 
 export const mapKey = tag => 'altbike.map' + tag;
@@ -98,7 +106,7 @@ export function mapOf(tag) {
 }
 const wanted = globalThis.process?.env?.MAP || (page && (new URLSearchParams(search).get('map') || (/[?&]ski\b/.test(search) ? 'fourwinds' : null)));   // ?ski: straight onto skis, in winter (main.js)
 const asked = OPEN.includes(wanted) || MAPS[wanted]?.alone || (!page && wanted in MAPS) ? wanted : null;
-export const MAP_ID = asked ?? (SECOND ? mapOfPart(partNow() ?? query.get('owners')?.split('.')[0]) : mapOf(slotTag(SLOT)));
+export const MAP_ID = asked ?? (SECOND ? mapOfPart(VISIT && !AGAIN ? partNow() ?? VISIT.part : partNow() ?? query.get('owners')?.split('.')[0]) : mapOf(slotTag(SLOT)));
 // The retired map this save was last on, if it was: main.js says where they have come to instead.
 const last = local?.getItem(mapKey(slotTag(SLOT)));
 export const CAME_FROM = !TEST && !SECOND && MAPS[last]?.retired ? last : null;

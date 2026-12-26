@@ -220,6 +220,8 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/moments.js`, `src/momentThings.js` | Moments, the scenes you play when something is mended in the repairs' story (docs/moments.md): moments.js which island has which, starting and ending one, helpers for writing them; momentThings.js small things to hold in them. |
 | `src/momentBits.js`, `src/second/solid.js` | The few things of theirs that an island also has out in Explore (puffs of smoke, the mallard), and what they are put together with: apart, so a mesh file that is always loaded does not bring the other stories along. |
 | `src/tableMoment.js` | Supper at the table in the yard on Little Ringham, once all six chairs of the Seven Keys are home (docs/keys.md): the only scene that is no repair's. |
+| `src/suitcase.js` | The suitcase that falls off the 4:10 (docs/four-ten.md): the nine things in it, which told story each belongs to, the next chapter, what comes home. No drawing. |
+| `src/caseMoment.js`, `src/caseThings.js` | The evening it falls, the chase and the opening, as a scene you play; the case, its tags and the nine things as they look. |
 | `src/ringhamMoments.js` | Little Ringham's eight moments. Only fetched on that island. |
 | `src/wrenchbergMoments.js` | Wrenchberg's fifteen moments. Only fetched on that island. |
 | `src/momentStage.js` | What scenes from Wrenchberg on share: `set`, which finds clear ground for a scene, the way from your eyes to a shot, a thing kept in a hand. |
@@ -267,6 +269,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/skiMesh.js` | How it looks: skis, boots, poles and the body on them, spray, powder and tracks, the runs' combed snow and bamboo poles. |
 | `src/airsound.js` | The wind round a wing you hang from (hang glider, paraglider, the second story's glide), all made from noise. `sound.air`. |
 | `src/skisound.js` | Edges, skids, soft snow, a rail, wind, landings and poles, all made from noise. |
+| `src/powder.js` | Deep snow to ski: the powder lines (`LINES` in skiruns.js), the pillows on them, and `snowWorld`, the world with that snow on it, which only skis are given. |
 | `src/pistes.js`, `src/skiruns.js` | The ski runs: skiruns.js is the list (written by `tools/skiruns.mjs`, never by hand), pistes.js measures them, marks them green, blue or black, and fells the trees on them (`cutRuns`). |
 | `src/railslide.js` | Sliding along the game's one set of rails (`world.GRINDS`) on anything without wheels: skis now, a board when one wants it. The bike's own way is grind.js. |
 | `src/railbike.js`, `src/railbikeMesh.js`, `src/railbiking.js` | The rail bike and the echo (docs/railbike.md). railbike.js, no rendering: the line, the cart and riding it, getting on and off, the quarry's walls, when a bell comes back; `layRailbike` clears the way. railbikeMesh.js: the cart, track, trestle and quarry. railbiking.js: both in the game, with the sounds and what the action button offers; loaded only on a map with `places.railbike`. |

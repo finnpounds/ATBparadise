@@ -59,7 +59,8 @@ import { wear, knock, wearOff, trickPay, COFFEE_LASTS, tradeIn } from './economy
 import * as drops from './drops.js';
 import { FED_POWER, SMOKES } from './snacks.js';
 import { clearSights } from './sightlines.js';
-import { MAP_ID, MAPS, OPEN, SAVE_TAG, TEST, CAME_FROM, mapKey, chooseMap, SECOND, STORY_ID, AGAIN } from './maps.js';
+import { MAP_ID, MAPS, OPEN, SAVE_TAG, TEST, CAME_FROM, mapKey, chooseMap, SECOND, STORY_ID, AGAIN, goVisit } from './maps.js';
+import * as suitcase from './suitcase.js';
 import { choose } from './cloud.js';
 import { seen as storySeen } from './second/save.js';
 import { pickScene } from './second/pick.js';
@@ -4001,15 +4002,52 @@ let wrenSeat = null;
 // The 4:10: due the first evening the path lamps are lit, or when the signal goes green if that comes sooner. It waits until you have
 // stopped or are only rolling, and is seen once.
 function trainDue(dt) {
-  if (coach && !cutscene.on()) coach.visible = repairs.fixed(state, 'signal');      // no train comes in while the signal is red
+  if (coach && !cutscene.on() && !moments?.on()) coach.visible = repairs.fixed(state, 'signal');      // no train comes in while the signal is red
   if (!repairs.on(state) || state.work.train) return;
   if (!ghostTrain.due() && world.REPAIRS && state.settings.daynight && repairs.fixed(state, 'lamps') && state.clock > 15 && daylight().elev < 0.12) ghostTrain.call(1);
   if (!ghostTrain.due() && repairs.CHAPTER.train?.due?.(state)) ghostTrain.call(1);
   if (!ghostTrain.waiting(dt, sceneFree() && !cutscene.due() && !speaking && !speech && !lines.length && (activities.standing() || Math.hypot(bike.vx, bike.vz) < 3))) return;
   state.work.train = true; save();
   const q = repairs.CHAPTER.train ?? { who: 'Hal', goal: 'About that train', text: '“That\u2019s the 4:10. It\u2019s not ours.”' };
-  const says = () => { sceneOver(); speak(q.who, q.goal, q.text, 7); };
+  const says = () => { sceneOver(); speak(q.who, q.goal, q.text, 7); if (MAP_ID === 'tutorial') caseWait = 2.5; };
   if (party.riding()) says(); else cutscene.play('train', says);
+}
+// The suitcase off the back of it (suitcase.js, caseMoment.js): the scene follows the train on Little Ringham; a story game that is past that evening finds the case at any station.
+let caseWait = 0, casePlays = null;    // casePlays: the told stories' lists of parts, fetched the first time the case is opened
+function caseDue(dt) {
+  if (!(caseWait > 0) || suitcase.has(state) || !moments || party.riding()) return;
+  if (sceneFree() && !sceneHolds() && !speaking && !speech && !lines.length && (caseWait -= dt) <= 0) { caseWait = 0; caseFalls(); }
+}
+const caseCard = () => speak('The suitcase', 'Nine things to take back', 'The 4:10 stops for you now, at any station. Look in the case there, and pick a thing.', 9);
+function caseFalls() { suitcase.pickUp(state); save(); if (coach) coach.visible = false; moments.play('case', () => { sceneOver(); caseCard(); }); }
+// In a story game that is past Little Ringham without it, it stands on the platform of whichever island you are on.
+const caseWaits = () => !SECOND && !!STATION && inStory(state) && !suitcase.has(state) && !party.riding() && (MAP_ID === 'tutorial' ? !!state.work?.train && !(caseWait > 0) && !moments?.on() : (state.chapter ?? 1) > 1);
+let caseLying = null;
+function caseLies() {
+  const on = caseWaits();
+  if (!on) { if (caseLying?.root) caseLying.root.visible = false; return; }
+  if (!caseLying) { caseLying = {}; import('./caseThings.js').then(m => { const { root } = m.suitcase(), f = STATION.facing, x = STATION.x + Math.cos(f) * 2.6 + Math.sin(f) * 2.2, z = STATION.z - Math.sin(f) * 2.6 + Math.cos(f) * 2.2; root.position.set(x, world.height(x, z), z); root.rotation.y = f + 0.5; root.traverse(o => { o.castShadow = true; }); scene.add(root); caseLying.root = root; }); }
+  else if (caseLying.root) caseLying.root.visible = true;
+}
+async function openCase() {
+  if (!suitcase.has(state)) { if (moments && MAP_ID === 'tutorial') return caseFalls(); suitcase.pickUp(state); save(); sound.pickup(); return caseCard(); }
+  casePlays ??= await import('./second/story.js');
+  const rows = suitcase.inside(state, id => casePlays.told(id)).map(r => ({ label: r.part ? r.label : r.yours ? `✓ ${r.label}` : `🔒 ${r.label}`, note: r.note, go() { if (r.part) ride410(r); } }));
+  if (state.suitcase.song) rows.unshift({ label: songOn ? 'Turn the radio off' : 'Put Jo’s song on', note: 'It came home with you from 1974', go() { songOn = !songOn; songAt = 0; } });
+  activities.menu('The suitcase', rows);
+}
+// Off on the 4:10, into a chapter of a told story (maps.js VISIT), and back to this platform when it is over.
+function ride410(r) {
+  save(); sound.horn(0.4, 1.3);
+  const black = Object.assign(document.createElement('div'), { style: 'position:fixed;inset:0;background:#000;z-index:99;opacity:0;transition:opacity 1s' }); document.body.append(black); void black.offsetWidth; black.style.opacity = 1;
+  setTimeout(() => goVisit({ story: r.story, part: r.part, thing: r.id, from: location.search }), 1100);
+}
+let songOn = false, songAt = 0;
+function songNow(dt) {
+  if (!songOn) return;
+  const was = songAt; songAt += dt / suitcase.BEAT;
+  for (const [at, hz] of suitcase.SONG) if (at >= was && at < songAt) { sound.tone({ type: 'triangle', freq: hz, to: hz, len: 0.75, vol: 0.035 }); sound.tone({ type: 'sine', freq: hz / 2, to: hz / 2, len: 0.9, vol: 0.02 }); }
+  if (songAt > 35) songAt = 0;
 }
 // Cutscenes (cutscene.js, scenes.js; Finn, 2026-12-22: "make little cutscenes for it"). While one is on or about to be, whatever anyone has to say
 // waits its turn. A good moment for one: riding or standing about, wheels on the ground, nothing else going on.
@@ -6257,7 +6295,7 @@ function skiFrame(dt, pad, now) {
   state.wind ??= freshWind(); riding.blow(dt, state.wind);
   // The bike's hands, and what they do on a bike as near as skis have it: the stick back is up on the tail (a manual), or stood still a shuffle backwards; L1 and R1, or Q and E, are the tail and the nose.
   const up = Math.max(held('KeyW', 'ArrowUp'), pad ? Math.max(0, -pad.lean) : 0), down = Math.max(held('KeyS', 'ArrowDown'), pad?.back || 0), pressed = k => pad?.pad.buttons[k]?.pressed ? 1 : 0;
-  const got = skiing.frame(dt, { steer: i.steer, tuck: i.pedal, brake: Math.max(i.brake, i.front, i.rear), back: down, press: Math.max(held('KeyE'), pressed(5)) - Math.max(held('KeyQ', 'KeyZ'), pressed(4)), legs: i.stand, hop: i.hopHeld || i.hop, pitch: down - up, lookX: pad?.lookX || 0, lookY: -(pad?.lookY || 0) }, pad?.pad);
+  const got = skiing.frame(dt, { steer: i.steer, tuck: i.pedal, brake: Math.max(i.brake, i.front, i.rear), back: down, press: Math.max(held('KeyE'), pressed(5)) - Math.max(held('KeyQ', 'KeyZ'), pressed(4)), legs: i.stand, hop: i.hopHeld || i.hop, pitch: down - up, fore: pad ? -pad.lean : 0, lookX: pad?.lookX || 0, lookY: -(pad?.lookY || 0) }, pad?.pad);
   if (got.tricks.length) tricks(got.tricks);
   riding.kick = Math.max(riding.kick, got.kick);
   skiing.draw(dt, firstPerson());
@@ -6302,7 +6340,7 @@ function skateFrame(dt, pad, now) {
   riding.kick = Math.max(riding.kick, got.kick);
   skating.hands(pad?.pad, skating.draw(dt, firstPerson()));
   const { marks, speed } = roundYou(dt, pad, now);
-  riding.chase(dt, { pad: pad?.pad, lookX: held('KeyO') - held('KeyU'), lookY: 0, eyes: firstPerson() ? skating.eyes : null, fresh: firstFrame });
+  riding.chase(dt, { pad: pad?.pad, lookX: held('KeyO') - held('KeyU'), lookY: 0, eyes: firstPerson() ? skating.eyes : null, fresh: firstFrame, clear: 2.6 });
   firstFrame = false;
   hud.textContent = `${US.mph(speed)} mph · ${skating.words()}`;
   afterYou(dt, now, marks, speed);
@@ -6507,6 +6545,7 @@ function offersHere() {
   if (air) add(air.label, air.go, { card: air.card || /helicopter up$/.test(air.label) });
   if (out && v < 3 && metroHere()) add('take the metro', () => metroCard(metroHere()), { card: true });
   if (out && atStation()) add('take a train or ferry', trainCard, { card: true });
+  if (out && atStation() && (suitcase.has(state) || caseWaits())) add(suitcase.has(state) ? 'look in the suitcase' : 'see whose suitcase that is', openCase, { card: true, note: suitcase.has(state) ? 'The 4:10 goes wherever a tag says' : 'It’s been on the platform all evening' });
   else if (out && haltHere() >= 0) add(departures(MAP_ID, LOOP[haltHere()].name).length ? 'take a train or ferry' : 'take the train', () => loopCard(haltHere()), { card: true });
   else if (out && far >= 0) add(`take the ${FAR[far].kind === 'dock' ? farBoat(FAR[far]) : 'helicopter'} off the island`, () => farCard(far), { card: true });
   if (sprint) add('give up the race', () => { toast(`${sprint.s.name}: given up.`); endRace(); });
@@ -6583,6 +6622,13 @@ function offerWords() {
   } else if (t && STATION) {
     putBike(...STATION.arrive);
     setTimeout(() => toast(`${offBy(t.by)} from ${came} at ${STATION.name}, with the bike and everything you carry.`, 6), 300);
+  }
+  // Home on the 4:10 from a chapter of a told story (second/save.js goHome): on the platform you left from.
+  const key = 'altbike.home' + (TEST && '?test'), home = !SECOND && JSON.parse(sessionStorage.getItem(key) || 'null'), words = home && suitcase.cameHome(state, home);
+  if (!SECOND) sessionStorage.removeItem(key);
+  if (words) {
+    if (STATION) putBike(...STATION.arrive);
+    save(); setTimeout(() => { sound.horn(0.25, 1.3); speak(words.head, suitcase.thing(home.thing).name, words.text, 9); }, 1800);
   }
   grantPass(state, MAP_ID);
   if (!state.isles) {                                 // a save from before the islands opened one by one keeps everywhere it has been, and all it has mended its way to
@@ -6742,7 +6788,7 @@ renderer.setAnimationLoop(now => {
   }
   if (!wrenSeat && repairs.on(state) && wrenHere(state)) wrenSeat = activities.seat({ x: YOURS.x, z: YOURS.z, y: world.height(YOURS.x, YOURS.z) + SEAT - 0.1, a: YOURS.yaw, n: 'the chair by Wren' });   // (wren.js)
   atWork(activities.game() === 'work');
-  trainDue(dt);
+  trainDue(dt); caseDue(dt); songNow(dt); caseLies();
   cutscene.tick(dt, sceneFree());
   moments?.tick(dt, sceneFree() && !cutscene.on() && !cutscene.due());
   if (cutscene.on()) return sceneFrame(dt, now);

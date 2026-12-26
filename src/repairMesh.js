@@ -392,30 +392,32 @@ export function createRepairMesh({ scene, state, litterMesh }) {
 // and is gone by the other end. scenes.js has the camera on the platform and says how it goes (TRAIN); on The Big Ring, once you have gone
 // to meet it (theclock.js), it stops, and its last car's doors open.
 const { CARS, CAR, lead: leadAt, doors, stops } = TRAIN;
+export { CAR };
+// Its cars, first to last, each { g, mats, leaves }: its length along x, the way it goes, everything see-through as far as its mats say.
+export function ghostCars(scene, f = 0, stops = false) {
+  const cars = [];
+  for (let i = 0; i < CARS; i++) {
+    const g = new THREE.Group(), mats = [], mat = (color, basic) => { const m = basic ? new THREE.MeshBasicMaterial({ color, transparent: true }) : new THREE.MeshLambertMaterial({ color, transparent: true, flatShading: true }); mats.push(m); return m; };
+    const dark = mat(0x3b4650), roof = mat(0x20262c), pane = mat(0x26323b, true), warm = mat(0xffc873, true), iron = mat(0x15181b);
+    const b = (w, h, d, m, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); g.add(o); };
+    b(CAR - 0.6, 2.3, 2.6, dark, 0, 2.05, 0); b(CAR - 0.4, 0.22, 2.8, roof, 0, 3.3, 0); b(CAR - 1.6, 0.25, 1.9, roof, 0, 3.5, 0); b(CAR - 1, 0.3, 2.2, iron, 0, 0.75, 0);
+    for (const x of [-3.6, 3.6]) b(2.2, 0.6, 1.9, iron, x, 0.45, 0);
+    for (let k = 0; k < 6; k++) for (const s of [-1, 1]) if (!(stops && i === CARS - 1 && k === 4 && s < 0)) b(1.05, 0.8, 0.03, i === CARS - 1 && k === 5 ? warm : pane, -4.2 + k * 1.68, 2.4, s * 1.31);
+    const leaves = [];
+    if (stops && i === CARS - 1) {                       // the doors, on the platform's side, the light on behind them
+      b(1.5, 1.95, 0.02, warm, 0.84 + 1.68, 1.95, -1.315);
+      for (const s of [-1, 1]) { const o = new THREE.Mesh(new THREE.BoxGeometry(0.76, 1.97, 0.04), mat(0x4c5963)); o.userData.s = s; o.position.set(2.52 + s * 0.38, 1.95, -1.345); g.add(o); leaves.push(o); }
+    }
+    g.rotation.y = f; g.visible = false;
+    scene.add(g);
+    cars.push({ g, mats, leaves });
+  }
+  return cars;
+}
 export function createGhostTrain({ scene }) {
   let train = null, wait = 0;
   const f = STATION?.facing ?? 0, fx = Math.sin(f), fz = Math.cos(f), rx = fz, rz = -fx;
   const spot = (a, b) => [STATION.x + rx * a + fx * b, STATION.z + rz * a + fz * b];
-  function build() {
-    const cars = [];
-    for (let i = 0; i < CARS; i++) {
-      const g = new THREE.Group(), mats = [], mat = (color, basic) => { const m = basic ? new THREE.MeshBasicMaterial({ color, transparent: true }) : new THREE.MeshLambertMaterial({ color, transparent: true, flatShading: true }); mats.push(m); return m; };
-      const dark = mat(0x3b4650), roof = mat(0x20262c), pane = mat(0x26323b, true), warm = mat(0xffc873, true), iron = mat(0x15181b);
-      const b = (w, h, d, m, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); g.add(o); };
-      b(CAR - 0.6, 2.3, 2.6, dark, 0, 2.05, 0); b(CAR - 0.4, 0.22, 2.8, roof, 0, 3.3, 0); b(CAR - 1.6, 0.25, 1.9, roof, 0, 3.5, 0); b(CAR - 1, 0.3, 2.2, iron, 0, 0.75, 0);
-      for (const x of [-3.6, 3.6]) b(2.2, 0.6, 1.9, iron, x, 0.45, 0);
-      for (let k = 0; k < 6; k++) for (const s of [-1, 1]) if (!(stops && i === CARS - 1 && k === 4 && s < 0)) b(1.05, 0.8, 0.03, i === CARS - 1 && k === 5 ? warm : pane, -4.2 + k * 1.68, 2.4, s * 1.31);
-      const leaves = [];
-      if (stops && i === CARS - 1) {                       // the doors, on the platform's side, the light on behind them
-        b(1.5, 1.95, 0.02, warm, 0.84 + 1.68, 1.95, -1.315);
-        for (const s of [-1, 1]) { const o = new THREE.Mesh(new THREE.BoxGeometry(0.76, 1.97, 0.04), mat(0x4c5963)); o.userData.s = s; o.position.set(2.52 + s * 0.38, 1.95, -1.345); g.add(o); leaves.push(o); }
-      }
-      g.rotation.y = f; g.visible = false;
-      scene.add(g);
-      cars.push({ g, mats, leaves });
-    }
-    return cars;
-  }
   return {
     due: () => wait > 0,
     // In `s` seconds, when nothing else is going on.
@@ -425,7 +427,7 @@ export function createGhostTrain({ scene }) {
     frame(t) {
       if (t == null) { for (const { g } of train ?? []) g.visible = false; return; }
       const lead = leadAt(t), open = doors(t), still = stops && Math.abs(leadAt(t + 0.05) - lead) < 0.002;
-      (train ??= build()).forEach(({ g, mats, leaves }, i) => {
+      (train ??= ghostCars(scene, f, stops)).forEach(({ g, mats, leaves }, i) => {
         const a = lead - i * CAR, [x, z] = spot(a, 6.4), k = Math.max(0, Math.min(1, (34 - Math.abs(a)) / 16));
         g.visible = k > 0.01;
         g.position.set(x, world.height(...spot(Math.max(-14, Math.min(14, a)), 6.4)) + 0.1 + (still ? 0 : Math.sin(t * 9 + i) * 0.012), z);

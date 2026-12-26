@@ -85,6 +85,7 @@ This file is loaded into every session, so it holds only what every change needs
 | [moments](docs/moments.md) | Scenes you play in the repairs' story when something is mended, the cups in the shed, how to write one. |
 | [rides](docs/rides.md) | Steps in the repairs' story that are done by riding: chasing, following, carrying level. |
 | [keys](docs/keys.md) | The Seven Keys: the outer islands' chapters in the repairs' story, and how to add one. |
+| [four-ten](docs/four-ten.md) | The 4:10: the suitcase that joins the stories, and playing a chapter of a told story from your own game. |
 | [second](docs/second.md) | Second Best Day Ever, the other story: how its chapters are built, added to and tested. |
 | [second-played](docs/second-played.md) | What Finn found playing it, and what was changed: marked ways, holds, the wishes, the typed sky, the ending. |
 | [owners](docs/owners.md) | Seven Owners, the story of one bike from 1974 to now: its chapters, what they must agree on, its bike and scratches. |
