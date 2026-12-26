@@ -12,7 +12,7 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z), wrap = a => Math.atan2(Math.s
 const tint = new THREE.Color(), up = V(0, 1, 0);
 
 // ---- Shapes: one builder a part, gathered into one geometry with colours, and `flow` (0 at the root to 1 at the tip of what streams) ----
-function shaper() {
+export function shaper() {
   const P = [], C = [], F = [], I = [];
   const put = (p, colour, flow = 0) => { P.push(p.x, p.y, p.z); tint.set(typeof colour === 'function' ? colour(p.x, p.y, p.z) : colour); C.push(tint.r, tint.g, tint.b); F.push(flow); return P.length / 3 - 1; };
   const S = {
@@ -63,8 +63,8 @@ function shaper() {
 }
 
 // The coat's material: lit as anything is, with the aura round its edges and hair that streams.
-const clock = { value: 0 };
-function coatOf(aura) {
+export const clock = { value: 0 };
+export function coatOf(aura) {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), glow = { value: new THREE.Color(aura) }, strong = { value: 1 };
   m.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, LIGHT, { auraColour: glow, auraStrong: strong, auraClock: clock });
@@ -107,8 +107,8 @@ const HORSE = {
   bay: { coat: (x, y, z) => (y < 1.02 ? 0x8a4a24 : 0x743a1b), low: (x, y) => (y < 0.0 ? 0xf6f1e6 : 0x4a2512), mane: [0x1b1310, 0x2a1b14], nose: 0xe6b9ab, blaze: true, feather: 0xf8f4ea },
   belgian: { coat: (x, y, z) => (y < 1.02 ? 0xd99a58 : 0xc98443), low: (x, y) => (y < 0.0 ? 0xf6eeda : 0xd99a58), mane: [0xfff3d6, 0xf0d9a6], nose: 0xd9a892, blaze: true, feather: 0xf6ead0 },
 };
-function horse(M, look, heavy) {
-  const c = HORSE[look], w = heavy ? 1.24 : 1, a = frameOf(M, -0.62), S = shaper();
+export function horse(M, look, heavy) {              // look: one of those, or colours of its own (horseMesh.js: the herds' horses)
+  const c = HORSE[look] ?? look, w = heavy ? 1.24 : 1, a = frameOf(M, -0.62), S = shaper();
   S.tube([[0, 1.30, -0.93, .05, .08], [0, 1.31, -0.9, .14, .19], [0, 1.30, -0.8, .22, .28], [0, 1.27, -0.62, .28, .33], [0, 1.24, -0.38, .275, .315], [0, 1.2, -0.1, .28, .32], [0, 1.2, 0.2, .27, .345], [0, 1.23, 0.42, .245, .355], [0, 1.25, 0.62, .2, .30], [0, 1.24, 0.76, .14, .2], [0, 1.23, 0.82, .05, .08]].map(([x, y, z, p, q]) => [x, y, z, p * w, q * (heavy ? 1.08 : 1)]), c.coat, 16);
   a.add(a.body, S);
   a.neck = group(a.inner, 0, 1.36, 0.52); a.head = group(a.neck, 0, 0.55, 0.55);

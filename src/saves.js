@@ -28,6 +28,7 @@ export const RIDER = ['build', 'owned', 'true', 'kits', 'free', 'caps', 'setting
   'ruler',   // the maps the mysterious ruler was found on (world.RULER, activities.js)
   'radio',   // the tiny radio: whether one is on your bars, and which of its lines you have heard (radio.js)
   'myFrames',   // frames built for you at a framebuilder (framebuild.js)
+  'horse',   // horses ridden, how far, flips, the golden horseshoes found and the hoists set going (horseback.js; both by island)
   'ski',   // days on skis: runs, feet down, the fastest, the best time down each run (skiing.js)
   'lent',   // a kept bike out on loan (quests.js)
   'loot', 'myBars',   // how far a story game's good parts have come (loot.js), and bars you bent yourself (ownbars.js)

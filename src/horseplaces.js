@@ -1,0 +1,17 @@
+// Where the places only a horse gets up stand on each island (horsecourse.js): kind, x, z, the way they face, and whether mirrored. Written by tools/horsespots.mjs: change that, not this.
+export const PLACES = {
+  paradise: [{ kind: 'hoist', x: 126, z: 698, a: 5.105, mirror: false }],
+  ridgegap: [{ kind: 'stacks', x: -567, z: -57, a: 4.712, mirror: false }],
+  bridges: [{ kind: 'tower', x: -817, z: 743, a: 5.89, mirror: false }, { kind: 'hoist', x: -281, z: 573, a: 5.105, mirror: false }],
+  fourwinds: [{ kind: 'hoist', x: 314, z: 417, a: 2.356, mirror: true }, { kind: 'stacks', x: -330, z: 138, a: 0, mirror: false }, { kind: 'tower', x: -419, z: 1192, a: 0.393, mirror: false }],
+  fellsisland: [{ kind: 'tower', x: 149, z: 546, a: 2.749, mirror: false }],
+  highland: [{ kind: 'stacks', x: 253, z: -780, a: 5.498, mirror: false }],
+  redwood: [{ kind: 'tower', x: -734, z: -580, a: 0, mirror: false }],
+  volcano: [{ kind: 'hoist', x: -441, z: -680, a: 5.105, mirror: true }],
+  strade: [{ kind: 'stacks', x: -133, z: -555, a: 2.356, mirror: false }, { kind: 'tower', x: 204, z: -36, a: 2.356, mirror: false }],
+  fattire: [{ kind: 'tower', x: 410, z: 309, a: 3.927, mirror: false }, { kind: 'hoist', x: -42, z: 831, a: 4.712, mirror: true }],
+  wheelhouse: [{ kind: 'hoist', x: -173, z: 425, a: 4.712, mirror: true }],
+  homespoke: [{ kind: 'stacks', x: 401, z: 301, a: 2.356, mirror: true }],
+  harvard: [{ kind: 'tower', x: 489, z: 229, a: 2.749, mirror: false }, { kind: 'hoist', x: -601, z: 531, a: 4.712, mirror: false }],
+  dropout: [{ kind: 'hoist', x: -20, z: 201, a: 0, mirror: true }],
+};
