@@ -1,0 +1,149 @@
+// Skateboards in the game (Finn, 2026-12-26: "having a comet cruiser and being able to ollie and stuff would be super chill ... maybe another map with
+// skateparks and hills"; "a little park board and skate 3 esque controls"): the boards of the ?board page (board.js, boardlook.js, boardsound.js) put to
+// work on an island's own ground through boardground.js. main.js gives it a frame of its own (skateFrame) while you are on one, as it does skis.
+//
+// `bike` is where you are to the rest of the game, so each frame the skater is written onto it; the bike itself is not stepped and waits where you left it.
+import * as THREE from 'three';
+import { step, speed, bump, WHEELS, BOARDS, FEEL } from './board.js';
+import { makeGround, boardAt } from './boardground.js';
+import { buildBoard, buildRider, poseAll, buildLines, WHEEL_COLOR, LOOKS } from './boardlook.js';
+import { createBoardSound } from './boardsound.js';
+import * as US from './units.js';
+
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const SAID = { grass: 'Off the pavement', wobble: 'Speed wobbles', hook: 'Hooked up', slip: 'Slipped out', kerb: 'Caught an edge', flip: 'Not round yet', slam: 'Too far down' };
+export const SKATE_BOARDS = Object.keys(BOARDS);
+
+export function createSkating({ scene, world, bike, bikeMesh, state, who, rumble, toast, save, volume = () => 0.7, did = () => {} }) {
+  const ground = makeGround(world), lines = buildLines(1500), sound = createBoardSound(), tint = new THREE.Color();
+  let b = null, rider = null, board = null, acc = 0, kick = 0, safe = null, sinceSafe = 0, said = '', saidFor = 0, parked = null, out = null;
+  const eye = new THREE.Vector3(), eyes = { updateMatrixWorld() {}, userData: { eye: { getWorldPosition: v => v.copy(eye) } } };
+  const flick = { back: 0, since: 9, scoop: 0, key: false };
+
+  // The skater, as the rest of the game sees the bike.
+  function write() {
+    const v = speed(b), heading = v > 1 ? b.chi : Math.cos(b.beta || 0) < 0 ? b.h + Math.PI : b.h;
+    Object.assign(bike, { x: b.x, y: b.alt, z: b.z, vx: b.vx, vy: b.air ? b.vy : 0, vz: b.vz, heading, grounded: !b.air && !b.rail, lean: 0, pitch: 0, steer: 0, impact: 0, hit: 0, chatter: 0,
+      wheelie: 0, wheelieRate: 0, nose: 0, noseRate: 0, looped: 0, skid: false, slide: 0, drift: 0, fakie: false, flip: 0, flipOver: 0, flipDir: 0, stall: '', grind: null, walking: false, carry: false, backing: false, stand: 0, foot: 0, leanRate: 0, steerIn: 0,
+      hopping: false, hopped: false, trick: '', perch: 0, pump: 0, table: 0, surface: 'road', pedalling: false, crash: '', past: null });
+    if (Array.isArray(bike.combo)) bike.combo = [];
+  }
+  const say = (text, secs = 2.4) => { said = text; saidFor = secs; };
+
+  const S = {
+    on: () => !!b, board: () => b, ground, kinds: SKATE_BOARDS, name: k => BOARDS[k].name,
+    // Is this somewhere a board rolls? Paved, and on an island with something built to skate.
+    rolls: (x, z) => !!world.PARKS && ground.hard(x, z),
+    start(kind = state.skate?.board, x = bike.x, z = bike.z, heading = bike.heading) {
+      kind = BOARDS[kind] ? kind : 'park';
+      (state.skate ??= { board: kind, tricks: 0, slides: 0, grinds: 0, top: 0 }).board = kind;
+      parked = { x: bike.x, z: bike.z, heading: bike.heading };
+      b = boardAt(ground, x, z, heading, 0, { board: kind, wheels: BOARDS[kind].wheels[0], goofy: !!state.skate.goofy });
+      if (board) scene.remove(board); board = buildBoard(kind); scene.add(board);
+      if (!rider) rider = buildRider({ kit: { ...who().kit, head: 'pro-tec' }, look: who().look });
+      scene.add(rider); scene.add(lines.mesh); lines.clear();
+      bikeMesh().visible = false; safe = { x, z, h: heading }; acc = 0; kick = 0;
+      sound.start?.(); sound.volume(volume());
+      write(); S.draw(0.02);
+    },
+    // Off it: the bike again, where you are (the board goes under your arm and the bike is wherever you are; nobody has to walk back for it).
+    stop() {
+      if (!b) return;
+      write(); Object.assign(bike, { vx: 0, vy: 0, vz: 0, lean: 0, pitch: 0, steer: 0, grounded: true, y: world.height(b.x, b.z), heading: b.h });
+      sound.update({ v: 0, tuck: 0, slide: 0, slip: 0, race: false, glove: 0, foot: 0, wobble: 0, down: false });
+      scene.remove(rider); scene.remove(board); scene.remove(lines.mesh); rider = null;
+      b = null; bikeMesh().visible = true; save();
+    },
+    put(x, z, heading) { if (!b) return; const kind = b.kind; b = boardAt(ground, x, z, heading, 0, { board: kind, wheels: b.wheels, goofy: b.goofy }); safe = { x, z, h: heading }; lines.clear(); write(); },
+    eyes,
+
+    // What the hands ask for, from the controller as it is (the right stick is the board's: across slides, back and flicked forward pops) or the keys.
+    // pad: a Gamepad or null. held: main.js's. Returns board.js's input.
+    read(dt, pad, held, more = {}) {
+      const ax = i => pad?.axes[i] ?? 0, B = i => pad?.buttons[i]?.value ?? 0, dead = (x, d = 0.12) => Math.abs(x) < d ? 0 : Math.sign(x) * (Math.abs(x) - d) / (1 - d);
+      const ry = ax(3), rx = -ax(2), F = flick, keyK = !!held('KeyK');
+      let pop = false, fl = 0, scoop = 0;
+      if (ry > 0.45) { F.back = Math.max(F.back, ry); F.since = 0; if (Math.abs(rx) > 0.35) F.scoop = Math.sign(rx); }
+      else { F.since += dt; if (F.back && ry < -0.3 && F.since < 0.3) { pop = true; fl = Math.abs(rx) > 0.4 ? Math.sign(rx) : 0; scoop = F.scoop; } if (pop || F.since > 0.3) F.back = F.scoop = 0; }
+      const shift = held('ShiftLeft', 'ShiftRight');
+      if (F.key && !keyK) { pop = true; fl = held('KeyJ') - held('KeyL'); scoop = shift ? (fl || 1) : 0; if (scoop && fl) fl = 0; }
+      F.key = keyK;
+      const popping = ry > 0.3 || F.back > 0 || keyK || pop || b?.air || b?.rail;
+      const keySlide = (held('KeyJ') - held('KeyL')) * (shift ? 1 : 0.74), keyLean = held('KeyA', 'ArrowLeft') - held('KeyD', 'ArrowRight');
+      F.ks = (F.ks || 0) + clamp(keySlide - (F.ks || 0), -2.6 * dt, 7 * dt); F.kl = (F.kl || 0) + clamp(keyLean - (F.kl || 0), -6 * dt, 5 * dt);
+      return {
+        crouch: Math.max(clamp((ry - 0.2) / 0.7, 0, 1), keyK ? 1 : 0), pop, flick: fl, scoop,
+        lean: clamp(-dead(ax(0)) + F.kl - (more.lean || 0), -1, 1),
+        slide: popping ? 0 : clamp(-dead(ax(2), 0.14) + F.ks, -1, 1),
+        tuck: Math.max(B(7), held('KeyW', 'ArrowUp'), more.tuck || 0),
+        brake: Math.max(B(6), held('KeyS', 'ArrowDown'), more.brake || 0),
+        push: B(0) > 0.5 || !!held('Space') || !!more.push,
+      };
+    },
+
+    // One frame of it. Returns { tricks: [[caps, name], ...], kick, down }.
+    frame(dt, input, pad) {
+      bikeMesh().visible = false;
+      const tricks = [], K = state.skate;
+      acc = Math.min(acc + dt, 0.1);
+      while (acc >= 1 / 120) {
+        acc -= 1 / 120;
+        step(b, input, 1 / 120, ground, FEEL);
+        // (no height is given, so a rail's or a coping's own side does not stop a board that is rolling over it)
+        if (!b.fall && !b.rail) { const hit = world.blocked?.(b.x, b.z, b.alt - ground.height(b.x, b.z), undefined, 0.22); if (hit) bump(b, hit); }
+        for (const e of b.events) {
+          if (e.kick) sound.kick();
+          if (e.pop) { sound.kick(); kick = Math.max(kick, 0.35); }
+          if (e.push) sound.push();
+          if (e.bump) { sound.hay(); kick = Math.max(kick, 0.4); }
+          if (e.rail) { sound.hook(0.5); kick = Math.max(kick, 0.5); }
+          if (e.railEnd && e.railEnd.run > 1) { const r = e.railEnd; K.grinds++; tricks.push([1, `${r.across ? 'Boardslide' : '50-50'}, ${US.feet(r.run)}`]); did('grind', r.run); }
+          if (e.land) {
+            const l = e.land; if (l.secs < 0.12 && !l.popped) continue;
+            sound.hook(clamp(l.down / 5, 0.15, 1)); kick = Math.max(kick, clamp(l.down / 4, 0.2, 0.9));
+            if (l.popped && l.secs > 0.25) { K.tricks++; tricks.push([1, `${l.name[0].toUpperCase()}${l.name.slice(1)}${l.high > 14 ? `, ${Math.round(l.high)} in` : ''}`]); did('skate', 1, l.name); }
+            else if (l.secs > 0.7) tricks.push([1, `Air, ${l.secs.toFixed(1)} s`]);
+          }
+          if (e.hooked) {
+            const h = e.hooked; K.slides++; sound.hook(clamp(b.off / 0.4, 0, 1)); kick = Math.max(kick, clamp(b.off / 0.35, 0.2, 1));
+            if (h.feet > 8) tricks.push([1, `${h.kind === '180' ? '180 slide' : h.kind === 'check' ? 'Check' : `${h.heel ? 'Heelside' : 'Toeside'} ${h.glove ? 'glove down' : 'stand-up'}`}, ${Math.round(h.feet)} ft`]);
+          }
+          if (e.fall) { sound.fall(); kick = 1; say(SAID[e.fall] ?? 'Down', 2.2); }
+        }
+      }
+      // Into the water, or off the island: back to the last good pavement.
+      const on = world.surfaceAt(b.x, b.z);
+      if (on === 'water' || Math.abs(b.x) > world.HALF - 4 || Math.abs(b.z) > world.HALF - 4) { S.put(safe.x, safe.z, safe.h); say('Back on the pavement', 2); }
+      else if ((sinceSafe += dt) > 0.5 && !b.air && !b.fall && !b.rail && ground.hard(b.x, b.z)) { sinceSafe = 0; safe = { x: b.x, z: b.z, h: b.h }; }
+      const v = speed(b); if (!b.fall && v > (K.top || 0)) K.top = Math.round(v * 10) / 10;
+      if (saidFor > 0) saidFor -= dt;
+      kick = Math.max(0, kick - 5 * dt);
+      write();
+      return { tricks: b.fall ? [] : tricks, kick: kick * 0.2, down: !!b.fall };
+    },
+    draw(dt, firstPerson = false) {
+      out = poseAll(rider, board, b, ground, dt);
+      const F = out.frame, W = WHEELS[b.wheels], v = speed(b);
+      eye.copy(out.head).addScaledVector(F.up, 0.08); rider.visible = !firstPerson;
+      let drag = 0, slip = 0; const marks = [];
+      b.axle.forEach((A, k) => {
+        const hard = b.fall || b.rail ? 0 : clamp((A.a - W.peak * 1.15) / 0.25, 0, 1) * clamp(Math.abs(A.slip) / 3, 0, 1);
+        drag = Math.max(drag, hard); slip = Math.max(slip, Math.abs(A.slip));
+        const z = (k ? -0.5 : 0.5) * b.kit.wheelbase, L = LOOKS[b.kind];
+        for (const side of [1, -1]) { const p = F.o.clone().addScaledVector(F.f, z).addScaledVector(F.l, side * L.track).addScaledVector(F.up, -L.deck + 0.006); marks.push([p.x, p.y, p.z, b.air ? 0 : hard]); }
+      });
+      lines.lay(marks, tint.setHex(WHEEL_COLOR[b.wheels]).lerp(new THREE.Color(0xffffff), 0.35));
+      sound.volume(volume());
+      sound.update({ v: b.air ? 0 : b.rail ? v * 0.5 : v, tuck: b.tuck, slide: b.rail ? 0.6 : drag, slip: b.rail ? v : slip, race: false, glove: out.gloveDown, foot: b.foot, wobble: b.shake, down: !!b.fall });
+      return { drag, slip };
+    },
+    // What the trucks and wheels say to the hands.
+    hands(pad, feel) { const v = speed(b); rumble(pad, Math.max(kick, b.shake > 0.25 ? 0.25 + 0.6 * b.shake : 0, b.fall ? 0.35 * Math.min(1, v / 6) : 0), Math.max(feel.drag * (0.3 + 0.5 * Math.min(1, feel.slip / 10)), b.rail ? 0.35 : 0, 0.12 * b.foot * Math.min(1, v / 4), 0.5 * kick), 60); },
+    words() {
+      const doing = saidFor > 0 ? said : b.fall ? 'down!' : b.rail ? `${b.across ? 'boardslide' : '50-50'} ${US.feet(b.rail.run)}` : b.air ? 'air' : b.out ? 'slide' : b.tuck > 0.5 ? 'tuck' : b.foot > 0.3 ? 'foot down' : b.shake > 0.3 ? 'wobbles!' : '';
+      return [BOARDS[b.kind].name.toLowerCase(), doing].filter(Boolean).join(' · ');
+    },
+    still: () => !b.air && !b.rail && !b.fall && speed(b) < 2.5,
+  };
+  return S;
+}
