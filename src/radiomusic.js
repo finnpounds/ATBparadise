@@ -61,6 +61,17 @@ export const SONGS = [
       A5/2 F5/1 C5/1 | Ab5/2 F5/1 C5/1 | G5/2 E5/1 C5/1 | E5/3 -/1 | F5/1 E5/1 D5/1 A4/1 | B4/1 D5/1 G5/1 F5/1 | E5/3 D5/1 | Bb4/3 -/1 |
       A4/1 C5/1 F5/1 A5/1 | Ab5/2 F5/2 | G5/1 E5/1 C5/1 E5/1 | A4/3 -/1 | F5/1 E5/1 D5/1 A4/1 | G4/1 B4/1 D5/2 | C5/4 | -/4` },
 ];
+// What the trio in the Pit plays, on Square Taper (squareLife.js): a guitar, a bass and brushes, each tune twice round.
+export const BUSK = [
+  { id: 'pit-one', name: 'Red Line Rag', bpm: 126, bar: 4, swing: 0.15, style: 'swing', lead: 'guitar', seed: 83,
+    chords: Array(2).fill('G6|Em7|Am7|D7|G6|E7|Am7 D7|G6 | C6|Cm6|G6|E7|Am7|D7|G6 D7|G6').join('|'),
+    tune: Array(2).fill(`D5/.5 E5/.5 G5/1 E5/.5 D5/.5 B4/1 | G4/.5 A4/.5 B4/1 D5/1 -/1 | C5/.5 D5/.5 E5/1 D5/.5 C5/.5 A4/1 | F#4/.5 A4/.5 C5/1 B4/1 A4/1 | D5/.5 E5/.5 G5/1 A5/.5 G5/.5 E5/1 | G#5/1 E5/.5 D5/.5 B4/2 | C5/.5 E5/.5 A4/1 F#4/.5 A4/.5 D5/1 | G4/3 -/1 |
+      E5/1.5 G5/.5 A5/1 G5/1 | Eb5/1.5 G5/.5 A5/1 G5/1 | D5/.5 E5/.5 D5/.5 B4/.5 G4/2 | B4/.5 D5/.5 E5/1 G#5/1 -/1 | A5/1 G5/.5 E5/.5 C5/2 | F#5/1 E5/.5 C5/.5 A4/2 | B4/.5 D5/.5 G5/1 A4/.5 C5/.5 F#5/1 | G5/4`).join(' | ') },
+  { id: 'pit-two', name: 'Last Train to Alewife', bpm: 112, bar: 4, style: 'bossa', lead: 'guitar', seed: 97,
+    chords: Array(2).fill('Em7|A9|Dmaj7|Bm7|Gmaj7|A7|F#m7|Bm7 | Em7|A9|Dmaj7|Bm7|Em7|A7|D6|D6').join('|'),
+    tune: Array(2).fill(`G5/1.5 F#5/.5 E5/1 B4/1 | C#5/1.5 E5/1.5 B4/1 | A4/1.5 C#5/.5 F#5/2 | D5/3 -/1 | B4/1.5 D5/.5 G5/1 F#5/1 | E5/1.5 C#5/1.5 A4/1 | A4/.5 C#5/.5 E5/1 C#5/2 | B4/3 -/1 |
+      G5/1.5 F#5/.5 E5/1 G5/1 | B5/1.5 A5/1.5 E5/1 | F#5/1.5 E5/.5 C#5/2 | D5/1 F#5/1 B4/2 | E5/1 G5/1 F#5/.5 E5/.5 D5/1 | C#5/1.5 E5/.5 A4/2 | D5/3 A4/1 | D5/4`).join(' | ') },
+];
 // Under the picture show: a slow waltz on an upright piano that somebody has wheeled out on the grass.
 export const FILM = { id: 'the-day-we-had', name: 'The Day We Had', bpm: 108, bar: 3, style: 'waltz', lead: 'piano', seed: 71, solo: true, soft: 0.9,
   chords: 'F|C7|Dm|Bb|F|Gm7|C7|C7 | F|C7|Dm|Bb|Gm7|C7|F|F | Dm|Am|Bb|F|Gm7|D7|Gm7|C7 | F|C7|Dm|Bb|Bbm6|F|C7|F | Bb|C7|Am7|Dm|Gm7|C7|F|F | Bb|C7|Am7|Dm|Bbm6|C7|F|F',
@@ -131,7 +142,7 @@ export function play(song) {
   const low = (c, up = 0) => 36 + c.root + (c.root < 4 ? 12 : 0) + up, tones = (c, from, n) => { const out = []; for (let m = from; out.length < n; m++) if (c.of.some(t => (c.root + t) % 12 === m % 12)) out.push(m); return out; };
   const at = b => changes.findLast(c => c[0] <= b + 1e-6)[2];
   const bass = (b, m, v, d) => song.solo ? ring(x, when(b), hz(m), 0.26 * v * soft, d * beat, PIANO) : pluck(x, when(b), hz(m), 0.55 * v, d * beat, R, { bright: 0.16, fall: 1.7, body: 0.1 });
-  const touch = (b, m, v, d) => song.lead === 'piano' || song.style === 'swing' ? ring(x, when(b), hz(m), 0.12 * v * soft, d * beat, PIANO) : pluck(x, when(b), hz(m), 0.17 * v, d * beat, R, { bright: 0.35 });
+  const touch = (b, m, v, d) => song.lead === 'piano' || song.style === 'swing' && song.lead !== 'guitar' ? ring(x, when(b), hz(m), 0.12 * v * soft, d * beat, PIANO) : pluck(x, when(b), hz(m), 0.17 * v, d * beat, R, { bright: 0.35 });
   for (let b = 0; b < beats; b += song.bar) {
     const c = at(b), last = b >= beats - 2 * song.bar, n = tones(c, 52, 5);
     if (song.style === 'swing') {
@@ -167,4 +178,4 @@ function settle(x) {
   const n = Math.floor(0.6 * SR); for (let i = 0; i < n; i++) x[x.length - 1 - i] *= i / n;
   return x;
 }
-export const make = id => id === 'chime' ? chime() : play(id === FILM.id ? FILM : SONGS.find(s => s.id === id));
+export const make = id => id === 'chime' ? chime() : play(id === FILM.id ? FILM : [...SONGS, ...BUSK].find(s => s.id === id));

@@ -31,6 +31,7 @@ import { profile, having, sip, level, bond, mate, handRound, ask as askFor, word
 import { person, keeper as buildKeeper, live, act, letGo as putAway, doing, smokeAt } from './peopleMesh.js';
 import { PEOPLE, TALK, BAG, BAG_PAY, offer } from './people.js';
 import { createStudents } from './students.js';
+import { createSquareLife } from './squareLife.js';
 import * as tours from './tours.js';
 import { locals, nearLocal, stamped, want, next as nextLocal, talk as talkLocal, tick as localTick, pages as passportPages, total as passportTotal, passStamp } from './locals.js';
 import { START_ISLE } from './localbook.js';
@@ -4076,10 +4077,11 @@ function buildNear(px, pz) {
 }
 // The students about Harvard Square (students.js has where they are): made one a frame as they are first wanted, and drawn from then on wherever they turn up.
 // `students.off` hides them, for a scene that wants the place to itself.
-const students = window.students = world.CITY ? createStudents({ CITY: world.CITY, blocked: world.blocked }) : null, studentMesh = [];
+const students = window.students = world.CITY ? createStudents({ CITY: world.CITY, blocked: world.blocked }) : null, studentMesh = [], squareLife = window.squareLife = world.CITY ? createSquareLife({ scene, world, sound }) : null;
 function walkStudents(px, pz) {
   if (!students) return;
   const L = lookHere, fair = !state.weather.raining && !(L.snow > 0.1), you = { x: px, z: pz, vx: activities.standing() ? 0 : bike.vx, vz: activities.standing() ? 0 : bike.vz };
+  squareLife.frame(standDt, { x: px, z: pz, v: Math.hypot(you.vx, you.vz), hour: hourNow(), fair, ice: frozenNow(L), yaw: activities.standing() ? activities.camYaw() : camYaw, hide: !!students.off });   // the band, the rowers, the turkeys
   let made = false;
   for (const s of students.step(standDt, you, hourNow(), fair)) {
     const here = s.placed && !students.off; let me = studentMesh[s.i];

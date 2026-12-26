@@ -489,7 +489,7 @@ const isShop = ({ p, t, use, id }) => { let x = 0, z = 0; for (let i = 0; i < p.
 const byRoad = l => { let n = 0; for (let i = 0; i < l.length; i += 2) if (C.roads.some(q => ringD(Array.isArray(q[0]) ? q[0] : q, l[i], l[i + 1]) > -12)) n++; return n > l.length / 6; };
 const ints = r => r.map(v => Math.round(v * 10));             // a ring in decimetres
 const city = {
-  crop: C.crop, about: C.about, study: Object.fromEntries(['cellarwall', 'registrar'].map(k => [k, JSON.parse(readFileSync(new URL('./harvard_study.json', import.meta.url)))[k]])),
+  crop: C.crop, about: C.about, study: Object.fromEntries(['cellarwall', 'registrar', 'statue', 'rowing'].map(k => [k, JSON.parse(readFileSync(new URL('./harvard_study.json', import.meta.url)))[k]])),
   buildings: C.buildings.map(({ p, holes, eave, top, ...b }) => ({ ...b, top, p: ints(p), ...(isShop({ ...b, p }) && { shop: 1 }), ...(holes?.length && { holes: holes.map(ints) }), ...(DRAWN.roofs[b.id] ?? { h: eave }) })),
   ground: DRAWN.ground, fence: C.lines.fence.filter(l => byRoad(l) && !(ringD(SHOPS, l[0], l[1]) > 0 && Math.hypot(l[0] + 10, l[1] - 25) > 16)).map(ints), hedge: C.lines.hedge.map(ints),
   marks: Object.fromEntries(Object.entries(C.marks).map(([k, l]) => [k, l.map(ints)])),
