@@ -3266,8 +3266,8 @@ function smallLife(dt, now) {
   pondlife.frame(dt, { t: year.life, h, dark: 1 - day, rain: falling, frozen: lookHere.frozen, lamp: headlamp.visible || wornLamp.visible });
   shopDog.frame(dt, now);
 }
-const OTHER_SIDE = { fall: 1, turn: 1, leaves: 1, fresh: 0, snow: 0 };   // what comes down on the far side of a puddle (Standing Water)
-const trailFx = createTrailFx({ scene, world, bike, season: () => LIGHT.wlOther.value ? OTHER_SIDE : lookHere, cherries: world.TREES.filter(isCherry), water: skyThings.puddle });
+const OTHER_SIDE = [null, { fall: 1, turn: 1, leaves: 1, fresh: 0, snow: 0 }, { fall: 0, turn: 1, leaves: 0, fresh: 0, snow: 1 }, { fall: 0.25, turn: 1, leaves: 0.2, fresh: 0, snow: 0 }, { fall: 0, turn: 0, leaves: 1, fresh: 0, snow: 0 }, { fall: 0, turn: 0, leaves: 1, fresh: 1, snow: 0 }];   // what comes down on the far side of a puddle, by how it looks there (Standing Water, sky.js wlOther)
+const trailFx = createTrailFx({ scene, world, bike, season: () => OTHER_SIDE[Math.round(LIGHT.wlOther.value)] ?? lookHere, cherries: world.TREES.filter(isCherry), water: skyThings.puddle });
 const poolList = [
   ...world.PUDDLES.map(p => ({ ...p, y: world.height(p.x, p.z) + 0.02 })), ...(homeDays?.parts.pools.list ?? [])];
 mirrors.puddles({ material: skyThings.puddle, uniforms: skyThings.puddle.uniforms, list: poolList, bodies: () => [bikeMesh],
