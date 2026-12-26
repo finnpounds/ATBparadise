@@ -1268,6 +1268,9 @@ for (const [x, z, angle, len] of LOGS) {                // a log, to rockUnder: 
   roots.get(k).push([x - ex, z - ez, x + ex, z + ez, LOG_TALL, LOG_R]);
 }
 const TYRE = 0.22;
+// Is a rock, log or root at (sx, sz), `tall` high, all below the deck (or floor) at (x, z)? It stands on its own ground, not on the boards over it: a river's
+// boulders used to stop a bike up on the bridge. One that comes up through the deck still counts. Asked only of what is already touched.
+const below = (x, z, sx, sz, tall) => { if (!(tall < 9)) return false; const top = height(x, z); return top > height(x, z, false) + 0.01 && height(sx, sz, false) + tall <= top + 0.05; };
 export function bikeBlocked(x, z, up = 0, y, climbing = false) {
   const fallen = deadfallHit(x, z, up);
   if (fallen) return fallen;
@@ -1275,7 +1278,7 @@ export function bikeBlocked(x, z, up = 0, y, climbing = false) {
     for (const [sx, sz, radius, tall, log] of rideBuckets.get(bucket(x + bx * BUCKET, z + bz * BUCKET)) || []) {
       if (climbing && tall <= CLIMBABLE) continue;      // up on it, front wheel first
       const dx = x - sx, dz = z - sz, r = radius + (log ? 0.06 : tall < 0.5 ? TYRE : tall === Infinity ? TRUNK_ROOM : BIKE), d = Math.hypot(dx, dz);
-      if (d < r && d > 0 && (log ? LOG_HOP : tall) > up) return [dx / d, dz / d, r - d, !log && tall >= 0.5];   // true: a trunk or a boulder, which is glanced off (physics.js)
+      if (d < r && d > 0 && (log ? LOG_HOP : tall) > up && !below(x, z, sx, sz, tall)) return [dx / d, dz / d, r - d, !log && tall >= 0.5];   // true: a trunk or a boulder, which is glanced off (physics.js)
     }
   }
   return (y !== undefined && GRINDS.length ? grindSide(past ? GRINDS.filter(g => g !== past) : GRINDS, x, z, y) : null) || blocked(x, z, Infinity, y);   // a rail's side; buildings, bridge walls and the side of a skinny
@@ -1287,17 +1290,17 @@ export function rockUnder(x, z) {
   under[0] = under[1] = 0;
   for (const [sx, sz, radius, tall] of bumps.get(bucket(x, z)) || []) {
     const reach = radius + 0.25, d = Math.hypot(x - sx, z - sz);
-    if (d < reach) { const lift = tall * 1.2 * (1 - (d / reach) ** 2); if (lift > under[1]) { under[0] = tall; under[1] = lift; } }
+    if (d < reach) { const lift = tall * 1.2 * (1 - (d / reach) ** 2); if (lift > under[1] && !below(x, z, sx, sz, tall)) { under[0] = tall; under[1] = lift; } }
   }
   for (let bx = -1; bx <= 1; bx++) for (let bz = -1; bz <= 1; bz++) {
     if (bx || bz) for (const [sx, sz, radius, tall] of bumps.get(bucket(x + bx * BUCKET, z + bz * BUCKET)) || []) {
       const reach = radius + 0.25, d = Math.hypot(x - sx, z - sz);
-      if (d < reach) { const lift = tall * 1.2 * (1 - (d / reach) ** 2); if (lift > under[1]) { under[0] = tall; under[1] = lift; } }
+      if (d < reach) { const lift = tall * 1.2 * (1 - (d / reach) ** 2); if (lift > under[1] && !below(x, z, sx, sz, tall)) { under[0] = tall; under[1] = lift; } }
     }
     for (const [x1, z1, x2, z2, tall, thick] of roots.get(bucket(x + bx * BUCKET, z + bz * BUCKET)) || []) {   // a root: across, not round
       const ex = x2 - x1, ez = z2 - z1, t = Math.max(0, Math.min(1, ((x - x1) * ex + (z - z1) * ez) / (ex * ex + ez * ez)));
       const d = Math.hypot(x - x1 - ex * t, z - z1 - ez * t), reach = thick + 0.12;
-      if (d < reach) { const lift = tall * (1 - (d / reach) ** 2); if (lift > under[1]) { under[0] = tall; under[1] = lift; } }
+      if (d < reach) { const lift = tall * (1 - (d / reach) ** 2); if (lift > under[1] && !below(x, z, x1 + ex * t, z1 + ez * t, tall)) { under[0] = tall; under[1] = lift; } }
     }
   }
   return under;
@@ -1428,7 +1431,7 @@ export function walkBlocked(x, z, y, body = BODY) {
       const dx = x - sx, dz = z - sz, r = radius + body;
       if (tall <= up || dx >= r || -dx >= r || dz >= r || -dz >= r) continue;
       const d = Math.hypot(dx, dz);
-      if (d < r && d > 0 && (!best || r - d > best[2])) best = [dx / d, dz / d, r - d];
+      if (d < r && d > 0 && (!best || r - d > best[2]) && !below(x, z, sx, sz, tall)) best = [dx / d, dz / d, r - d];
     }
   }
   let wall = blocked(x, z, Infinity, y, body);        // buildings, stations, bridge walls and the side of a skinny
@@ -1450,11 +1453,12 @@ export function standOn(x, z, y, reach = STEP_UP) {
   const rock = (tall, d, r) => { const k = d / (r * 1.12); if (k < 1) { const h = low + tall * (0.3 + 0.8 * Math.sqrt(1 - k * k)); if (h > top && h <= y + reach) top = h; } };   // as main.js draws one
   for (let bx = -1; bx <= 1; bx++) for (let bz = -1; bz <= 1; bz++) {
     const k = bucket(x + bx * BUCKET, z + bz * BUCKET);
-    for (const [sx, sz, radius, tall] of bumps.get(k) || []) rock(tall, Math.hypot(x - sx, z - sz), radius);
-    for (const [sx, sz, radius, tall, log] of rideBuckets.get(k) || []) if (!log && tall > CLIMBABLE && tall < 9) rock(tall, Math.hypot(x - sx, z - sz), radius);
+    for (const [sx, sz, radius, tall] of bumps.get(k) || []) if (Math.hypot(x - sx, z - sz) < radius * 1.12 && !below(x, z, sx, sz, tall)) rock(tall, Math.hypot(x - sx, z - sz), radius);
+    for (const [sx, sz, radius, tall, log] of rideBuckets.get(k) || []) if (!log && tall > CLIMBABLE && tall < 9 && Math.hypot(x - sx, z - sz) < radius * 1.12 && !below(x, z, sx, sz, tall)) rock(tall, Math.hypot(x - sx, z - sz), radius);
     for (const [x1, z1, x2, z2, tall, thick] of roots.get(k) || []) {
       const ex = x2 - x1, ez = z2 - z1, t = Math.max(0, Math.min(1, ((x - x1) * ex + (z - z1) * ez) / (ex * ex + ez * ez)));
-      over(tall, Math.hypot(x - x1 - ex * t, z - z1 - ez * t) / Math.max(0.12, thick));
+      const k = Math.hypot(x - x1 - ex * t, z - z1 - ez * t) / Math.max(0.12, thick);
+      if (k < 1 && !below(x, z, x1 + ex * t, z1 + ez * t, tall)) over(tall, k);
     }
   }
   for (const d of DEADFALL) if (Math.abs(x - d.x) < 6 && Math.abs(z - d.z) < 6) {
