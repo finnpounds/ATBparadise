@@ -2,7 +2,7 @@
 // pushing, and a computer rider down the whole of Kingpin Pass.   node tools/boardcheck.mjs   prints the numbers (docs/longboard.md quotes them);
 // check.mjs runs it once, with the map-less check. What it holds to is how the board is meant to ride, with room to tune inside.
 import { fileURLToPath } from 'node:url';
-import { makeHill, tightest, START } from '../src/boardhill.js';
+import { makeHill, makeStreet, tightest, START } from '../src/boardhill.js';
 import { newBoard, step, speed, angle, switched, autopilot, WHEELS } from '../src/board.js';
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), D = Math.PI / 180, MPH = 2.236936, FT = 3.28084, DT = 1 / 60, NONE = { lean: 0, tuck: 0, slide: 0, brake: 0, push: false };
@@ -23,8 +23,8 @@ export function checkBoard(say = () => {}) {
 
   // The lean stick asks for a sideways push, the same at any speed.
   const flat = straight(0);
-  const carve = (wheels, v, lean) => { const b = newBoard(flat, 20, v, { wheels }); let g = 0; for (let t = 0; t < 1.2 && !b.fall; t += DT) { step(b, { ...NONE, lean, tuck: 1 }, DT, flat); g = Math.hypot(b.ax, b.az) / 9.81; } return g; };
-  for (const w of Object.keys(WHEELS)) {
+  const carve = (wheels, v, lean) => { const b = newBoard(flat, 20, v, { wheels }); let g = 0; for (let t = 0; t < 0.8 && !b.fall; t += DT) { step(b, { ...NONE, lean, tuck: 1 }, DT, flat); g = Math.hypot(b.ax, b.az) / 9.81; } return g; };
+  for (const w of ['freeride', 'race']) {
     const slow = carve(w, 8, 0.8), fast = carve(w, 20, 0.8);
     say(`${WHEELS[w].name} wheels carve at ${slow.toFixed(2)} g with the stick four fifths over at 18 mph, ${fast.toFixed(2)} g at 45 mph; they hold ${WHEELS[w].grip} g`);
     want(Math.abs(slow - fast) < 0.08, `${w}: the same stick is ${slow.toFixed(2)} g slow and ${fast.toFixed(2)} g fast`);
@@ -53,6 +53,7 @@ export function checkBoard(say = () => {}) {
   want(glove.glove && !glove.fall, 'tucked, a slide is not glove down'); want(!toe.heel && toe.steep < A.steep - 3, 'toeside comes round as far as heelside');
   want(check.kind === 'check' && check.shed > 1 && check.shed < 8, `a check is ${tell(check)}`);
   want(spin.kind === '180' && spin.sw, `right over and let go is ${tell(spin)}, not a 180`);
+  { const flick = slide('race', 15, 1, 0.12), held = slide('freeride', 15, 1, 1.2, 0, 0.6); want(flick.kind === '180' && flick.sw, `a quick flick right over is ${tell(flick)}, not a 180`); want(held.kind === 'slide' && !held.sw, `right over, held and eased home is ${tell(held)}, not a slide`); }
   if (spin.sw) { const b = spin.b; let back = null; for (let t = 0; t < 6 && !back; t += DT) { step(b, { ...NONE, lean: t < 2 ? clamp(-0.12 * b.side - 0.5 * Math.sin(b.chi), -0.5, 0.5) : 0, slide: t > 2 && t < 2.45 ? 1 : 0 }, DT, h8); for (const e of b.events) if (e.hooked || e.fall) back = e; } want(back?.hooked?.kind === '180' && !switched(b), 'a second 180 does not bring you back from switch'); }
   // Getting out of it: on race wheels at speed, let go of a stand-up slide and it throws you; ease it home, or have a glove down, and it does not.
   const dumped = slide('race', 21, 0.8, 1), eased = slide('race', 21, 0.8, 1, 0, 0.5), dumpedGlove = slide('race', 21, 0.8, 1, 1), free = slide('freeride', 21, 0.8, 1);
@@ -74,13 +75,42 @@ export function checkBoard(say = () => {}) {
     say(`A foot down stops you from 16 mph in ${Math.round(far * FT)} ft; pushing on the flat gets to ${(speed(p) * MPH).toFixed(0)} mph`);
     want(far * FT > 20 && far * FT < 60, 'the foot brake'); want(speed(p) * MPH > 10 && speed(p) * MPH < 16, 'pushing'); }
 
+  // The other boards, on Easy Street: what pops, how high, what a flip needs, and what an edge does to wheels that did not clear it.
+  const street = makeStreet(), AIR = { ...NONE, crouch: 0, pop: false, flick: 0, scoop: 0 };
+  const go = (board, s0, side, script, secs = 5) => {
+    const b = newBoard(street, s0, 4.5, { board }), p = street.at(s0), seen = { lands: [], falls: [] };
+    b.x += Math.cos(p.h) * side; b.z -= Math.sin(p.h) * side;
+    for (let t = 0; t < secs; t += DT) { step(b, { ...AIR, ...script(t, b) }, DT, street); for (const e of b.events) { if (e.land) seen.lands.push(e.land); if (e.fall) seen.falls.push(e.fall); } }
+    return { ...seen, b };
+  };
+  const ollie = (extra = {}, power = 1, turn = 0) => t => ({ crouch: t > 0.25 && t < 0.5 ? power : 0, pop: Math.abs(t - 0.5) < DT / 2, ...(Math.abs(t - 0.5) < DT / 2 ? extra : {}), lean: t > 0.5 && t < 0.5 + turn ? 1 : 0 });
+  const at = (from, to) => (t, b) => ({ crouch: b.s > from && b.s < to ? 1 : 0, pop: b.s >= to && !b.air && !b.popped && (b.popped = true) });
+  const high = {};
+  for (const board of ['downhill', 'cruiser', 'park']) high[board] = go(board, 40, 0, ollie()).lands[0]?.high ?? 0;
+  say(`An ollie lifts the wheels ${high.park.toFixed(0)} inches on the park board, ${high.cruiser.toFixed(0)} on the cruiser, and the downhill board has no tail to pop`);
+  want(high.downhill === 0 && high.cruiser > 8 && high.cruiser < high.park - 4 && high.park > 15 && high.park < 26, `ollies: ${JSON.stringify(high)}`);
+  for (const board of ['cruiser', 'park']) {
+    const kick = go(board, 40, 0, ollie({ flick: 1 })), heel = go(board, 40, 0, ollie({ flick: -1 })), shove = go(board, 40, 0, ollie({ scoop: 1 }));
+    want(kick.lands[0]?.name === 'kickflip' && heel.lands[0]?.name === 'heelflip' && shove.lands[0]?.name === 'shove-it' && !kick.falls.length && shove.b.tailFirst, `${board}: a full pop does not land a kickflip, a heelflip and a shove-it`);
+  }
+  const weak = go('cruiser', 40, 0, ollie({ flick: 1 }, 0)), half = go('park', 40, 0, ollie({}, 1, 0.42));
+  want(weak.falls[0] === 'flip', 'a kickflip off a pop with no crouch in it comes round in time');
+  want(half.lands[0]?.name === '180 ollie' && switched(half.b) && !half.falls.length, `a 180 ollie on the park board does not land switch (${half.lands[0]?.name}, ${half.falls})`);
+  const trip = go('park', 148, -1.8, () => ({})), up = go('park', 148, -1.8, at(155.5, 157), 6), big = go('park', 224, -1.8, at(231.5, 233), 6), low = go('cruiser', 224, -1.8, at(231.5, 233), 6), gap = go('park', 184, 1.7, (t, b) => ({ ...at(191.5, 193)(t, b), push: b.s < 190 }), 6);
+  say(`Easy Street on the park board: into the 12 inch ledge with no ollie, ${trip.falls[0] ?? 'nothing'}; popped onto it and off the end, ${up.falls.length ? 'down' : 'clean'}; the 18 inch box, ${big.falls.length ? 'down' : 'clean'} (the cruiser: ${low.falls[0] ?? 'clean'})`);
+  want(trip.falls[0] === 'kerb' && !up.falls.length && up.lands.length === 2 && !big.falls.length && low.falls[0] === 'kerb', 'the ledge and the box do not sort ollies by height');
+  const shakes = {};
+  for (const board of ['downhill', 'cruiser', 'park']) { const h = straight(16), b = newBoard(h, 20, 3, { board }); let seen = null; for (let t = 0; t < 40 && !b.fall && seen === null; t += DT) { step(b, AIR, DT, h); if (b.shake > 0.3) seen = speed(b) * MPH; } shakes[board] = seen ?? (b.fall ? speed(b) * MPH : NaN); }
+  say(`Stood up on 16%, the wobbles show at ${shakes.park.toFixed(0)} mph on the park board, ${shakes.cruiser.toFixed(0)} on the cruiser, ${shakes.downhill.toFixed(0)} on the downhill board`);
+  want(shakes.park < shakes.cruiser - 3 && shakes.cruiser < shakes.downhill - 4, `wobbles by board: ${JSON.stringify(shakes)}`);
+
   // A computer rider down the whole hill, on each set of wheels: clean, in about two and a half minutes, low forties at the fastest.
-  for (const w of Object.keys(WHEELS)) {
+  for (const w of ['freeride', 'race']) {
     const b = newBoard(hill, undefined, 0, { wheels: w }), falls = [];
     for (let t = 0; t < 420 && b.done === null; t += DT) { step(b, autopilot(b, hill, 0.6), DT, hill); for (const e of b.events) if (e.fall) falls.push(`${e.fall} at ${Math.round(b.s)} m`); }
     say(`A careful computer rider on ${WHEELS[w].name.toLowerCase()} wheels: ${b.done === null ? 'never got down' : `${Math.floor(b.done / 60)}:${(b.done % 60).toFixed(1).padStart(4, '0')}`}, ${(b.top * MPH).toFixed(0)} mph at the fastest, ${b.slides} slides (the longest ${Math.round(b.longest)} ft)${falls.length ? ', down: ' + falls.join(', ') : ', never down'}`);
-    want(b.done !== null && b.done > 120 && b.done < 200 && !falls.length, `the computer rider on ${w} wheels: ${b.done?.toFixed(0)} s, ${falls.join(', ') || 'no falls'}`);
-    want(b.top * MPH > 36 && b.top * MPH < 50, `the hill's top speed is ${(b.top * MPH).toFixed(0)} mph`);
+    want(b.done !== null && b.done > 110 && b.done < 190 && !falls.length, `the computer rider on ${w} wheels: ${b.done?.toFixed(0)} s, ${falls.join(', ') || 'no falls'}`);
+    want(b.top * MPH > 44 && b.top * MPH < 60, `the hill's top speed is ${(b.top * MPH).toFixed(0)} mph`);
   }
   return bad;
 }

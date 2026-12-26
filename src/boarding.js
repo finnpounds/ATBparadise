@@ -3,9 +3,10 @@
 // into it with ?board in the address (index.html), with none of the islands loaded. board.js is how it rides, boardhill.js the road, boardlook.js the
 // rider and board, boardsound.js what you hear. A prototype: one hill, two sets of wheels, no shop, no story. docs/longboard.md.
 import * as THREE from 'three';
-import { makeHill, makeLand, HALF, SHOULDER, START } from './boardhill.js';
-import { newBoard, step, speed, angle, switched, heelside, autopilot, WHEELS, FEEL, BOARD } from './board.js';
-import { buildBoard, buildRider, poseAll, buildLines, boardFrame, WHEEL_COLOR, DECK } from './boardlook.js';
+import { makeHill, makeStreet, makeLand, HALF, SHOULDER, START } from './boardhill.js';
+import { newBoard, step, speed, angle, switched, heelside, autopilot, WHEELS, FEEL, BOARD, BOARDS } from './board.js';
+import { buildBoard, buildRider, poseAll, buildLines, boardFrame, WHEEL_COLOR, LOOKS } from './boardlook.js';
+const bestKey = () => (set.place === 'street' ? 'street ' : '') + (b?.wheels ?? set.wheels);
 import { createBoardSound } from './boardsound.js';
 import { MPH, FT, MI } from './units.js';
 import { seen as padSeen } from './pad.js';
@@ -24,19 +25,20 @@ const DIALS = [
   ['quick', 'Lean quickness', 0.5, 2, 'How fast the board tips into a carve.'],
   ['loose', 'Truck stability', 0.6, 1.6, 'How fast you can go stood up before the wobbles start.'],
   ['drag', 'Air drag', 0.6, 1.5, 'Lower and the hill is faster.'],
+  ['pop', 'Ollie height', 0.6, 1.6, 'How high the tail pops you. The cruiser and the park board only.'],
 ];
 const saved = (() => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { return {}; } })();
-const set = { wheels: WHEELS[saved.wheels] ? saved.wheels : 'freeride', goofy: !!saved.goofy, feel: { ...FEEL, ...saved.feel }, best: saved.best || {}, dial: 0, volume: saved.volume ?? 0.7, rumble: saved.rumble !== false, front: saved.front >= 30 && saved.front <= 52 ? saved.front : 46, rear: saved.rear >= 20 && saved.rear <= 52 ? saved.rear : 46 };
+const set = { wheels: WHEELS[saved.wheels] ? saved.wheels : 'freeride', goofy: !!saved.goofy, feel: { ...FEEL, ...saved.feel }, best: saved.best || {}, dial: 0, volume: saved.volume ?? 0.7, rumble: saved.rumble !== false, board: BOARDS[saved.board] ? saved.board : 'downhill', place: saved.place === 'street' ? 'street' : 'hill', front: saved.front >= 30 && saved.front <= 52 ? saved.front : 46, rear: saved.rear >= 20 && saved.rear <= 52 ? saved.rear : 46 };
 const trucks = () => { BOARD.front = set.front * Math.PI / 180; BOARD.rear = set.rear * Math.PI / 180; };
 trucks();
 for (const [id, , lo, hi] of DIALS) set.feel[id] = clamp(Number(set.feel[id]) || 1, lo, hi);
-const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ wheels: set.wheels, goofy: set.goofy, feel: set.feel, best: set.best, volume: set.volume, rumble: set.rumble, front: set.front, rear: set.rear })); } catch { /* private window */ } };
-const feelLine = () => { const off = DIALS.filter(([id]) => set.feel[id] !== 1); return `My longboard feel (${WHEELS[set.wheels].name} wheels, ${set.goofy ? 'goofy' : 'regular'}, trucks ${set.front}/${set.rear}): ${off.length ? off.map(([id, name]) => `${name} ${Math.round(set.feel[id] * 100)}%`).join(', ') + '. The rest at 100%.' : 'everything at 100%, as it came.'}`; };
+const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ wheels: set.wheels, goofy: set.goofy, feel: set.feel, best: set.best, volume: set.volume, rumble: set.rumble, front: set.front, rear: set.rear, board: set.board, place: set.place })); } catch { /* private window */ } };
+const feelLine = () => { const off = DIALS.filter(([id]) => set.feel[id] !== 1); return `My longboard feel (${BOARDS[set.board].name}, ${WHEELS[b?.wheels ?? set.wheels].name} wheels, ${set.goofy ? 'goofy' : 'regular'}, trucks ${set.front}/${set.rear}): ${off.length ? off.map(([id, name]) => `${name} ${Math.round(set.feel[id] * 100)}%`).join(', ') + '. The rest at 100%.' : 'everything at 100%, as it came.'}`; };
 // The rider is the one you are in the game: clothes and looks from the save, read and never written. A skate helmet goes on whatever else.
 const who = (() => { try { const r = JSON.parse(localStorage.getItem('altbike.rider') || 'null'); return { kit: { ...r?.kit, head: 'pro-tec' }, look: r?.look }; } catch { return { kit: { head: 'pro-tec' } }; } })();
 
 // ---- The page ----
-document.title = 'AltBike · Kingpin Pass';
+document.title = set.place === 'street' ? 'AltBike · Easy Street' : 'AltBike · Kingpin Pass';
 document.body.replaceChildren();
 document.body.className = 'boarding';
 const css = document.createElement('style');
@@ -90,7 +92,8 @@ Object.assign(sun.shadow.camera, { left: -48, right: 48, top: 48, bottom: -48, n
 sun.shadow.camera.updateProjectionMatrix();
 scene.add(hemi, sun, sun.target);
 
-const hill = makeHill(), land = makeLand(hill, 5, 120);
+const cones = new Map();
+const STREET = set.place === 'street', hill = STREET ? makeStreet() : makeHill(), land = makeLand(hill, 5, 120);
 const rnd = (() => { let s = 20261226; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; })();
 const lambert = (o = {}) => new THREE.MeshLambertMaterial({ vertexColors: true, ...o });
 // Several plain shapes as one, each a colour: what a tree or a sign is made of.
@@ -207,6 +210,16 @@ const at = (x, y, z, sx = 1, sy = sx, sz = sx, ry = 0) => new THREE.Matrix4().co
     parts.push([new THREE.BoxGeometry(HALF * 2 + 2.4, 0.75, 0.08), color, at(0, 4.1, 0)]);
     const arch = new THREE.Mesh(fuse(parts), lambert()); arch.position.set(p.x, p.y - 0.1, p.z); arch.rotation.y = p.h; arch.castShadow = true; scene.add(arch);
   }
+  // What is built on the street: concrete boxes with a painted edge, and cones (each a mesh of its own, so it can go over).
+  if (hill.things) {
+    const boxes = [], coneGeo = fuse([[new THREE.ConeGeometry(0.11, 0.3, 8), 0xf0641e, at(0, 0.16, 0)], [new THREE.BoxGeometry(0.26, 0.02, 0.26), 0xf0641e, at(0, 0.01, 0)], [new THREE.CylinderGeometry(0.062, 0.078, 0.06, 8), 0xf4f1e8, at(0, 0.17, 0)]]);
+    hill.things.forEach((t, n) => {
+      if (t.cone) { const p = hill.at(t.s), m = new THREE.Mesh(coneGeo, lambert()); m.position.set(p.x + Math.cos(p.h) * t.side, p.y, p.z - Math.sin(p.h) * t.side); m.castShadow = true; scene.add(m); cones.set(n, m); return; }
+      const p = hill.at((t.s0 + t.s1) / 2), mid = (t.a + t.b) / 2, long = t.s1 - t.s0, wide = t.b - t.a;
+      const m = new THREE.Mesh(fuse([[new THREE.BoxGeometry(wide, t.h, long), 0xb9b6ae, at(0, t.h / 2, 0)], [new THREE.BoxGeometry(wide + 0.01, 0.035, 0.06), 0xe8b923, at(0, t.h - 0.016, -long / 2)], [new THREE.BoxGeometry(wide + 0.01, 0.035, 0.06), 0xe8b923, at(0, t.h - 0.016, long / 2)]]), lambert());
+      m.position.set(p.x + Math.cos(p.h) * mid, p.y - 0.01, p.z - Math.sin(p.h) * mid); m.rotation.y = p.h; m.rotation.x = Math.atan(p.g); m.castShadow = m.receiveShadow = true; scene.add(m); boxes.push(m);
+    });
+  }
   // Trees and rocks, off the road: firs and round-headed ones, in drifts.
   const firs = [], rounds = [], rocks = [];
   for (let n = 0; n < 5200; n++) {
@@ -224,7 +237,8 @@ const at = (x, y, z, sx = 1, sy = sx, sz = sx, ry = 0) => new THREE.Matrix4().co
   many(fuse([[new THREE.DodecahedronGeometry(0.8, 0), 0x9c9488]]), lambert({ flatShading: true }), rocks);
 }
 
-const board = buildBoard(), rider = buildRider(who), lines = buildLines();
+let board = buildBoard(set.board);
+const rider = buildRider(who), lines = buildLines();
 scene.add(board, rider, lines.mesh);
 // A soft dark patch under the board keeps it on the road when the sun's shadow is somewhere else.
 const sound = createBoardSound();
@@ -239,14 +253,18 @@ function sign(text, small = '', secs = 2.6) { hud.sign.innerHTML = `${text}${sma
 
 // ---- The run ----
 let gate = 0, b, ghostTop = 0, paused = false, acc = 0;
+const flickState = { back: 0, since: 9, scoop: 0, key: false };
 function restart(g = gate) {
   gate = (g + hill.gates.length) % hill.gates.length;
   const G = hill.gates[gate];
-  b = newBoard(hill, G.s, G.v, { wheels: set.wheels, goofy: set.goofy });
+  b = newBoard(hill, G.s, G.v, { wheels: set.wheels, goofy: set.goofy, board: set.board });
+  if (board.userData.kind !== set.board) { scene.remove(board); board = buildBoard(set.board); scene.add(board); }
+  for (const m of cones.values()) m.rotation.set(0, 0, 0);
   if (gate) b.clock = null;
   lines.clear(); rider.userData.look.slide = rider.userData.look.down = 0; cam.fresh = true;
-  board.userData.thane.color.setHex(WHEEL_COLOR[set.wheels]);
-  sign(G.name === 'The top' ? 'Kingpin Pass' : G.name, G.name === 'The top' ? `${((hill.finish - START) / MI).toFixed(1)} miles, ${Math.round(hill.drop * FT)} ft down. ${usingPad ? '✕' : 'Space'} to push off.` : 'A run-up, then the bend. △ or R for another go.', 3.4);
+  board.userData.thane.color.setHex(WHEEL_COLOR[b.wheels]);
+  if (STREET) sign(G.name === 'The top' ? 'Easy Street' : G.name, G.name === 'The top' ? `Things to pop onto and over. ${usingPad ? '✕' : 'Space'} to push${b.kit.pop ? `, ${usingPad ? 'right stick back, then flick it forward' : 'hold K and let go'} to ollie` : '. This board has no tail: pick the cruiser or the park board in the menu'}.` : `A push away. ${usingPad ? '△' : 'R'} for another go.`, 4.2);
+  else sign(G.name === 'The top' ? 'Kingpin Pass' : G.name, G.name === 'The top' ? `${((hill.finish - START) / MI).toFixed(1)} miles, ${Math.round(hill.drop * FT)} ft down. ${usingPad ? '✕' : 'Space'} to push off.` : 'A run-up, then the bend. △ or R for another go.', 3.4);
   window.boarding.b = b;
 }
 
@@ -275,9 +293,19 @@ function readInput(dt) {
   const wantSlide = ((k('KeyJ') || k('KeyQ') ? 1 : 0) - (k('KeyL') || k('KeyE') ? 1 : 0)) * (k('ShiftLeft') || k('ShiftRight') ? 1 : 0.74), wantLean = (k('KeyA') || k('ArrowLeft') ? 1 : 0) - (k('KeyD') || k('ArrowRight') ? 1 : 0);
   keySlide += clamp(wantSlide - keySlide, -2.6 * dt, 7 * dt); keyLean += clamp(wantLean - keyLean, -6 * dt, 5 * dt);
   if (pad && (Math.abs(pad.axes[0]) > 0.3 || B(7) > 0.3 || press.cross)) usingPad = true; else if (keys.size) usingPad = false;
+  // The right stick's other way: pulled back is a crouch, flicked forward from there is the pop. Where it was pulled back to (scoop) and where it is
+  // flicked to (flick) are what the board does in the air. Keys: K held and let go; J or L held with it flips, Shift scoops.
+  const ry = pad?.axes[3] ?? 0, rx = -(pad?.axes[2] ?? 0), S = flickState, keyK = k('KeyK');
+  let pop = false, flick = 0, scoop = 0;
+  if (ry > 0.45) { S.back = Math.max(S.back, ry); S.since = 0; if (Math.abs(rx) > 0.35) S.scoop = Math.sign(rx); }
+  else { S.since += dt; if (S.back && ry < -0.3 && S.since < 0.3) { pop = true; flick = Math.abs(rx) > 0.4 ? Math.sign(rx) : 0; scoop = S.scoop; } if (pop || S.since > 0.3) S.back = S.scoop = 0; }
+  if (S.key && !keyK) { pop = true; flick = (k('KeyJ') ? 1 : 0) - (k('KeyL') ? 1 : 0); scoop = k('ShiftLeft') || k('ShiftRight') ? (flick || 1) : 0; if (scoop && flick) flick = 0; }
+  S.key = keyK;
+  const popping = ry > 0.3 || S.back > 0 || keyK || pop || b?.air;
   const i = {
+    crouch: Math.max(clamp((ry - 0.2) / 0.7, 0, 1), keyK ? 1 : 0), pop, flick, scoop,
     lean: clamp(-dead(pad?.axes[0] ?? 0) + keyLean - touch.lean, -1, 1),
-    slide: clamp(-dead(pad?.axes[2] ?? 0, 0.14) + keySlide - touch.slide, -1, 1),
+    slide: popping ? 0 : clamp(-dead(pad?.axes[2] ?? 0, 0.14) + keySlide - touch.slide, -1, 1),
     tuck: Math.max(B(7), k('KeyW') || k('ArrowUp') ? 1 : 0, touch.tuck),
     brake: Math.max(B(6), k('KeyS') || k('ArrowDown') ? 1 : 0, touch.foot),
     push: B(0) > 0.5 || k('Space') || t('Space'),
@@ -301,7 +329,9 @@ function buildMenu() {
     { name: 'Ride', value: () => '', go: () => openMenu(false), says: 'Back to the hill.' },
     { head: 'The run' },
     { name: 'Start from', value: () => `◂ ${hill.gates[gate].name} ▸`, turn: way => { gate = (gate + way + hill.gates.length) % hill.gates.length; }, go: () => { restart(gate); openMenu(false); }, says: 'The top, or a run-up to one bend, to take it again and again. L1 and R1 do this while you ride; △ starts the same one again.' },
-    { name: 'Wheels', value: () => `◂ ${WHEELS[set.wheels].name} ▸`, turn: () => { set.wheels = set.wheels === 'freeride' ? 'race' : 'freeride'; keep(); b.wheels = set.wheels; board.userData.thane.color.setHex(WHEEL_COLOR[set.wheels]); }, says: () => WHEELS[set.wheels].says },
+    { name: 'Where', value: () => `◂ ${STREET ? 'Easy Street' : 'Kingpin Pass'} ▸`, turn: () => { set.place = STREET ? 'hill' : 'street'; keep(); location.reload(); }, says: 'Kingpin Pass is the hill. Easy Street is a gentle straight with pads, blocks and cones to ollie.' },
+    { name: 'Board', value: () => `◂ ${BOARDS[set.board].name} ▸`, turn: way => { const ids = Object.keys(BOARDS); set.board = ids[(ids.indexOf(set.board) + way + ids.length) % ids.length]; keep(); restart(gate); }, says: () => BOARDS[set.board].says },
+    { name: 'Wheels', value: () => BOARDS[set.board].wheels.length > 1 ? `◂ ${WHEELS[b.wheels].name} ▸` : WHEELS[b.wheels].name, turn: () => { if (BOARDS[set.board].wheels.length < 2) return; set.wheels = set.wheels === 'freeride' ? 'race' : 'freeride'; keep(); b.wheels = set.wheels; board.userData.thane.color.setHex(WHEEL_COLOR[set.wheels]); }, says: () => WHEELS[b.wheels].says },
     { name: 'Stance', value: () => `◂ ${set.goofy ? 'Goofy' : 'Regular'} ▸`, turn: () => { set.goofy = !set.goofy; keep(); b.goofy = set.goofy; }, says: 'Regular is left foot forward. It decides which slides are heelside.' },
     { name: 'Front truck', value: () => `◂ ${set.front}° ▸`, isSet: () => set.front !== 46, turn: way => { set.front = clamp(set.front + way * 2, 30, 52); trucks(); keep(); }, says: 'Its pivot angle. More turns more for the same tip of the deck.' },
     { name: 'Rear truck', value: () => `◂ ${set.rear}° ▸`, isSet: () => set.rear !== 46, turn: way => { set.rear = clamp(set.rear + way * 2, 20, 52); trucks(); keep(); }, says: 'Lower than the front is a split: the back follows more calmly, and the wobbles come later.' },
@@ -318,7 +348,7 @@ function buildMenu() {
 let menuNote = '';
 function drawMenu() {
   const rows = menuRows.filter(r => !r.head), on = rows[menuAt];
-  menuEl.innerHTML = `<div class="card"><h2>Kingpin Pass</h2><p>Lean with the left stick. Hold R2 to tuck. Push the right stick the way you want the nose to go to slide, hold it there, and ease it back to hook up; let it snap back and the board comes back on its own, rougher. Right over and let go for a 180. In a tuck a slide is glove down; stood up it is hands up.</p>${menuRows.map(r => r.head ? `<h3>${r.head}</h3>` : `<div class="row${r === on ? ' on' : ''}${r.isSet?.() ? ' set' : ''}" data-i="${rows.indexOf(r)}"><span>${r.name}</span><b>${r.value()}</b></div>`).join('')}<div class="says">${menuNote || (typeof on.says === 'function' ? on.says() : on.says)}</div></div>`;
+  menuEl.innerHTML = `<div class="card"><h2>${STREET ? 'Easy Street' : 'Kingpin Pass'}</h2><p>${b.kit.pop ? 'Pull the right stick back to crouch and flick it forward to ollie: flicked off to one side the board flips, pulled back to one side first it turns round under you, and the left stick spins you in the air. ' : ''}Lean with the left stick. Hold R2 to tuck. Push the right stick the way you want the nose to go to slide, hold it there, and ease it back to hook up; let it snap back and the board comes back on its own, rougher. Right over and let go for a 180. In a tuck a slide is glove down; stood up it is hands up.</p>${menuRows.map(r => r.head ? `<h3>${r.head}</h3>` : `<div class="row${r === on ? ' on' : ''}${r.isSet?.() ? ' set' : ''}" data-i="${rows.indexOf(r)}"><span>${r.name}</span><b>${r.value()}</b></div>`).join('')}<div class="says">${menuNote || (typeof on.says === 'function' ? on.says() : on.says)}</div></div>`;
   menuEl.querySelector('.row.on')?.scrollIntoView({ block: 'nearest' });
 }
 menuEl.addEventListener('click', e => { const r = e.target.closest('.row'); if (!r) { if (e.target === menuEl) openMenu(false); return; } menuAt = Number(r.dataset.i); const row = menuRows.filter(q => !q.head)[menuAt]; menuNote = ''; if (row.go) row.go(); else row.turn?.(e.clientX < r.getBoundingClientRect().right - 60 ? -1 : 1); if (paused) drawMenu(); });
@@ -387,9 +417,16 @@ function frame(dt, pad, i, ui) {
     step(b, i, 1 / 120, hill, set.feel);
     for (const e of b.events) {
       if (e.kick) sound.kick();
+      if (e.pop) { sound.kick(); kick = Math.max(kick, 0.35); }
+      if (e.cone !== undefined) { sound.push(); const m = cones.get(e.cone); if (m) { m.rotation.x = Math.PI / 2 * 0.94; m.rotation.y = b.chi; m.rotation.order = 'YXZ'; } }
+      if (e.land) {
+        const l = e.land;
+        sound.hook(clamp(l.down / 5, 0.15, 1)); kick = Math.max(kick, clamp(l.down / 4, 0.2, 0.9));
+        if (l.popped) { lastSlide = `${l.name[0].toUpperCase()}${l.name.slice(1)}<small>${Math.round(l.high)} inches up${l.drop > 0.6 ? ` · down ${(l.drop * FT).toFixed(1)} ft` : ''}</small>`; slideUntil = performance.now() + 2200; }
+      }
       if (e.push) sound.push();
       if (e.go) sound.line();
-      if (e.fall) { sound[e.fall === 'hay' ? 'hay' : 'fall'](); kick = 1; sign({ hay: 'Into the hay', grass: 'Grass', wobble: 'Speed wobbles', hook: 'Hooked up', slip: 'Slipped out' }[e.fall], { hook: 'It gripped before you were ready for it. Ease the slide stick home, or put a glove down.', wobble: 'Stood up too fast for the trucks. Tuck, or carve, before it builds.', grass: 'Wheels this small stop dead in it.', slip: 'More than the wheels would hold.' }[e.fall] || '', 2.2); }
+      if (e.fall) { sound[e.fall === 'hay' ? 'hay' : 'fall'](); kick = 1; sign({ hay: 'Into the hay', grass: 'Grass', wobble: 'Speed wobbles', hook: 'Hooked up', slip: 'Slipped out', kerb: 'Caught the edge', flip: 'Not round yet', slam: 'Too far down' }[e.fall], { hook: 'It gripped before you were ready for it. Ease the slide stick home, or put a glove down.', wobble: 'Stood up too fast for the trucks. Tuck, or carve, before it builds.', grass: 'Wheels this small stop dead in it.', slip: 'More than the wheels would hold.', kerb: 'Not enough height: the wheels met it.', flip: 'The board was still turning when you came down. Pop higher, or flick sooner.', slam: 'That is a long way down for knees.' }[e.fall] || '', 2.2); }
       if (e.hooked) {
         const h = e.hooked, name = h.kind === '180' ? `180 ${h.glove ? 'glove down' : 'slide'}` : h.kind === 'check' ? `${h.heel ? 'Heelside' : 'Toeside'} check` : `${h.heel ? 'Heelside' : 'Toeside'} ${h.glove ? 'glove down' : 'stand-up'}`;
         lastSlide = `${name}<small>${Math.round(h.feet)} ft · ${Math.round(h.steep)}° · took off ${Math.max(0, Math.round(h.shed))} mph</small>`; slideUntil = performance.now() + 2600;
@@ -397,8 +434,8 @@ function frame(dt, pad, i, ui) {
       }
       if (e.bump) sound.hay();
       if (e.finish) {
-        const best = set.best[set.wheels], isBest = gate === 0 && (!best || e.finish < best);
-        if (isBest) { set.best[set.wheels] = e.finish; keep(); }
+        const best = set.best[bestKey()], isBest = gate === 0 && (!best || e.finish < best);
+        if (isBest) { set.best[bestKey()] = e.finish; keep(); }
         sound.done();
         sign(clockText(e.finish), `${isBest ? 'Your best yet. ' : best ? `Best ${clockText(best)}. ` : ''}Top speed ${Math.round(b.top * MPH)} mph · ${b.slides} slide${b.slides === 1 ? '' : 's'}, the longest ${Math.round(b.longest)} ft${b.spins ? ` · ${b.spins} 180${b.spins > 1 ? 's' : ''}` : ''} · ${b.falls ? `down ${b.falls} time${b.falls > 1 ? 's' : ''}` : 'never down'}<br>${usingPad ? '△' : 'R'} to go again`, 12);
       }
@@ -406,17 +443,18 @@ function frame(dt, pad, i, ui) {
   }
 
   const v = speed(b), out = poseAll(rider, board, b, hill, dt), F = out.frame, W = WHEELS[b.wheels];
+  window.boarding.feet = out.feet.map(p => { const d = p.clone().sub(F.o); return [d.dot(F.f), d.dot(F.l), d.dot(F.u)]; });   // for tests: each foot along, across and over the deck
   // What the wheels leave on the road, and how hard they are being dragged.
   let drag = 0, slip = 0;
   const marks = [];
   b.axle.forEach((A, k) => {
     const hard = b.fall ? 0 : clamp((A.a - W.peak * 1.15) / 0.25, 0, 1) * clamp(Math.abs(A.slip) / 3, 0, 1);
     drag = Math.max(drag, hard); slip = Math.max(slip, Math.abs(A.slip));
-    const z = (k ? -0.5 : 0.5) * BOARD.wheelbase;
-    for (const side of [1, -1]) { const p = F.o.clone().addScaledVector(F.f, z).addScaledVector(F.l, side * 0.123).addScaledVector(F.up, -DECK + 0.006); marks.push([p.x, p.y, p.z, hard]); }
+    const z = (k ? -0.5 : 0.5) * b.kit.wheelbase, L = LOOKS[b.kind];
+    for (const side of [1, -1]) { const p = F.o.clone().addScaledVector(F.f, z).addScaledVector(F.l, side * L.track).addScaledVector(F.up, -L.deck + 0.006); marks.push([p.x, p.y, p.z, b.air ? 0 : hard]); }
   });
   lines.lay(marks, lineColor.setHex(WHEEL_COLOR[b.wheels]).lerp(new THREE.Color(0xffffff), 0.35));
-  sound.update({ v, tuck: b.tuck, slide: drag, slip, race: b.wheels === 'race', glove: out.gloveDown, foot: b.foot, wobble: b.shake, down: !!b.fall });
+  sound.update({ v: b.air ? 0 : v, tuck: b.tuck, slide: drag, slip, race: b.wheels === 'race', glove: out.gloveDown, foot: b.foot, wobble: b.shake, down: !!b.fall });
   kick = Math.max(0, kick - 5 * dt);
   rumble(pad, Math.max(kick, b.shake > 0.25 ? 0.25 + 0.6 * b.shake : 0, b.fall ? 0.35 * Math.min(1, v / 6) : 0), Math.max(drag * (0.3 + 0.5 * Math.min(1, slip / 10)), 0.12 * b.foot * Math.min(1, v / 4), 0.5 * kick));
   moveCamera(dt);
@@ -425,7 +463,7 @@ function frame(dt, pad, i, ui) {
   const now = performance.now(), a = angle(b), sliding = (b.out || b.skid) && Math.abs(a) > 0.14 && !b.fall;
   hud.speed.innerHTML = `${Math.round(v * MPH)}<small>MPH</small>`;
   const here = hill.names.filter(n => n.s <= b.s + 30).pop();
-  hud.clock.innerHTML = `${b.clock === null ? (gate ? hill.gates[gate].name : '0:00.0') : clockText(b.done ?? b.clock)}<small>${gate || !here ? `${WHEELS[b.wheels].name} wheels` : here.name}${set.best[set.wheels] && !gate ? ` · best ${clockText(set.best[set.wheels])}` : ''}</small>`;
+  hud.clock.innerHTML = `${b.clock === null ? (gate ? hill.gates[gate].name : '0:00.0') : clockText(b.done ?? b.clock)}<small>${gate || !here ? `${WHEELS[b.wheels].name} wheels` : here.name}${set.best[bestKey()] && !gate ? ` · best ${clockText(set.best[bestKey()])}` : ''}</small>`;
   if (sliding) { slideShown = `<b>${Math.round(Math.abs(a) / D)}°</b><small>${heelside(b) ? 'heelside' : 'toeside'}${b.glove > 0.5 ? ', glove down' : ', hands up'}</small>`; hud.slide.innerHTML = slideShown; hud.slide.style.opacity = 1; }
   else if (lastSlide && now < slideUntil) { hud.slide.innerHTML = lastSlide; hud.slide.style.opacity = 1; }
   else hud.slide.style.opacity = 0;
@@ -433,8 +471,8 @@ function frame(dt, pad, i, ui) {
   hud.wobble.style.opacity = b.shake > 0.3 && !b.fall ? 1 : 0;
   const [id, name] = DIALS[set.dial];
   hud.dial.innerHTML = `${name} <b>${pct(set.feel[id])}</b><br><span style="opacity:.8">${usingPad ? 'D-pad ↑ ↓ picks, ← → turns' : '- = turns it, more in the menu'}</span>`;
-  const keysText = usingPad ? 'L stick  lean      R2  tuck      L2  foot down\nR stick  slide: push it over, ease it back\n✕  push      △  again      L1 R1  another bend      Options  menu'
-    : 'A D  lean      W  tuck      S  foot down\nJ L  slide (hold; Shift for right round)      Space  push\nR  again      [ ]  another bend      Esc  menu';
+  const keysText = usingPad ? 'L stick  lean      R2  tuck      L2  foot down\nR stick  slide: push it over, ease it back\n✕  push      △  again      L1 R1  another bend      Options  menu' + (b.kit.pop ? '\nR stick back, then flick forward  ollie      flick off to a side  flip      back to a side first  shove-it      L stick in the air  spin' : '')
+    : 'A D  lean      W  tuck      S  foot down\nJ L  slide (hold; Shift for right round)      Space  push\nR  again      [ ]  another bend      Esc  menu' + (b.kit.pop ? '\nK  ollie (hold, let go)      K with J or L  flip      K with Shift  shove-it      A D in the air  spin' : '');
   if (hud.keys.textContent !== keysText) hud.keys.textContent = keysText;
   if (drawing) renderer.render(scene, camera);
 }

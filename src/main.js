@@ -4983,6 +4983,7 @@ function readPad() {
   }
   if (hit(9)) {                          // Options closes whatever is open; with nothing open, it is the settings
     if (busy || settings.isOpen()) { if (workshop.isOpen()) workshop.back(); bigmap.close(); settings.close(); }
+    else if (feelCard.live()) feelCard.open(false);
     else settings.open();
   }
   screenButtons();
@@ -5741,7 +5742,8 @@ addEventListener('keydown', e => {
   if (e.code === 'Escape' && !screen && activities.quit()) return;   // off the bike: back on it (on foot, only by the bike)
   if (e.code === 'Escape') {                          // closes whatever is open; with nothing open, it is the settings
     if (workshop.isOpen() || bigmap.isOpen() || settings.isOpen()) { if (workshop.isOpen()) workshop.back(); bigmap.close(); settings.close(); }
-    else settings.open();
+    else if (feelCard.live()) feelCard.open(false);
+    else if (!e.repeat) settings.open();
   }
   if (e.repeat) return;                               // the rest act once per press
   if (e.code === 'Space') tap.hop = 1;
