@@ -173,7 +173,7 @@ const ORDERS = !HERE ? [] : [
     theory: `CITRUS. Desmond's paid in limes. Desmond PAYS in limes. Limes in, limes out. I don't know what that is, but it's got a name and it isn't “lunch”. Also, the cats.` }),
 
   // ---- Town ----
-  town({ id: 'board', name: 'The departures board', pay: 5, on: 'The departures board: it flips',
+  town({ id: 'board', name: 'The departures board', pay: 5, on: `The departures board: it flips. The bottom line says ${MAPS.homespoke.name}`,
     say: `Board, Central. Says SOON.`,
     list: [
       { goal: 'Look at the departures board, at the station', where: STATION_AT, r: 7, label: 'look at the board', head: 'SOON', say: `North: SOON. East: SOON. South: SOON. West: SOON. It isn't wrong. There's a handle to turn the numbers over, and there aren't any numbers.` },

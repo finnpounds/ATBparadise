@@ -8,6 +8,8 @@
 // lists or counts the maps there are to ride uses OPEN, not MAPS.
 // name: what players call the island (Finn, 2026-12-22, gave them bike names), said here and nowhere else: anything that shows an island's
 // name reads MAPS[id].name, so a new name is one line. Ids and file names keep the old ones (fourwinds is The Big Ring), and so do the comments.
+// alone: a map that is a small story's only, so far. No menu, station, map list or passport has it (it isn't in OPEN); it opens by its address, or by
+// code (chooseMap). docs/islands.md has what it takes to open one to everybody.
 export const MAPS = {
   fells: { name: 'Middlesex Fells', retired: true, file: './fells.js', blurb: 'A real mile and a quarter square of the Fells: reservoirs, ledges and old carriage roads.' },
   paradise: { name: 'Paradise Valley', file: './paradise.js', land: 2, blurb: 'A made-up valley built for riding: a mountain, a mesa, a lake with an island, a jump park.' },
@@ -23,8 +25,10 @@ export const MAPS = {
   strade: { name: 'Monte Cassetta', file: './strade.js', blurb: 'Made-up Tuscan hill country on the sea: white gravel roads with race sectors, cypress lanes to the farmhouses, a hill town with espresso stops, vineyards, olive groves, sunflowers, stone bridges, travertine and a beach.' },
   fattire: { name: 'Pinch Flats', file: './fattire.js', blurb: 'A made-up snowy tropical island for plus and fat tyres: a glacier that never melts over palm forest, dune fields and a beach right round, four bridges out along the keys, sandbars you can ride when the tide is out, canoes for when it isn\'t, and shops that sell whole plus and fat bikes.' },
   wheelhouse: { name: 'Wrenchberg', file: './wheelhouse.js', blurb: 'The bike town: a little downtown built round cycling on the shore of a big lake, flat flowing trails right round it, a small hill on an island with four ways down, seven lakes, ten waterfalls, and hills to the north and south with lifts that fork halfway up.' },
-  // alone: the second story's own island. No menu, station, map list or passport has it (it isn't in OPEN); it opens by its address, or by code (chooseMap).
-  homespoke: { name: 'Homespoke', alone: true, file: './homespoke.js', blurb: 'A small mountain town by a lake, all in one day\'s ride: Spoke Street, the hill over it, three lifts to the top, big trees, red slabs, a field for the evening and one bad corner.' },
+  // The second story's island, and since 2026-12-25 one to visit like the rest (Finn: "you can visit all the islands that you find in the small stories in the big Explore story").
+  homespoke: { name: 'Homespoke', file: './homespoke.js', blurb: 'A small mountain town by a lake, all in one day\'s ride: Spoke Street, the hill over it, three lifts to the top, big trees, red slabs and a field for the evening.' },
+  // alone: not to be visited yet. No menu, station, map list or passport has it (it isn't in OPEN); it opens by its address, or by code (chooseMap).
+  harvard: { name: 'Square Taper', alone: true, file: './harvard.js', blurb: 'The real Harvard Square at its real size, brick by brick from the city\'s own map, on an island where the streets run out into hills, woods and river fields.' },
 };
 export const OPEN = Object.keys(MAPS).filter(id => !MAPS[id].retired && !MAPS[id].alone);
 

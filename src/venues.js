@@ -238,8 +238,8 @@ export const GEESE = [];
 // ---- Dominoes: a table outside the café (the town's second building), on the street side, with a chair
 // at each end along the wall. x, z is the table; facing is the way you look from your chair to the other's. ----
 export const CAFE = (() => {
-  const cafe = world.BUILDINGS[1], [fx, fz] = world.WORKSHOPS[0].face;   // the town's shops all face the street one way
-  const out = (fx ? cafe.w : cafe.d) / 2 + 2.8;
+  const cafe = world.BUILDINGS[1], [fx, fz] = cafe.city ? cafe.face : world.WORKSHOPS[0].face;   // the town's shops all face the street one way
+  const out = cafe.city ? 4.2 : (fx ? cafe.w : cafe.d) / 2 + 2.8;
   return { x: cafe.x + fx * out, z: cafe.z + fz * out, facing: Math.atan2(fz, -fx) };
 })();
 // Every dominoes table: the café's first, then any the map sets on porches round its hamlets, each with its own regular.
@@ -352,7 +352,8 @@ export const CATS = [];
     if (b.h <= 3.2 && b.w * b.d < 30) return;         // not the little sheds and cabins out by the trails (a workshop is 6 x 5)
     const out = [];
     for (const [sx, sz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (const t of [-0.4, 0, 0.4]) {
-      const x = b.x + sx * (b.w / 2 + 1.6) + (sz ? t * b.w : 0), z = b.z + sz * (b.d / 2 + 1.6) + (sx ? t * b.d : 0);
+      let x = b.x + sx * (b.w / 2 + 1.6) + (sz ? t * b.w : 0), z = b.z + sz * (b.d / 2 + 1.6) + (sx ? t * b.d : 0);
+      if (b.city) { const u = sx * 4.4 + t * 5, v = 1.3 + Math.abs(sz) * 0.9; x = b.door[0] + b.face[0] * v - b.face[1] * u; z = b.door[1] + b.face[1] * v + b.face[0] * u; }   // in a real house of a city's: before its door
       if (surfaceAt(x, z) === 'water' || blocked(x, z, 0) || yards.some(p => Math.hypot(p[0] - x, p[1] - z) < 3.5)
         || TABLES.some(t => Math.hypot(t.x - x, t.z - z) < 4)) continue;
       out.push([x, z]);

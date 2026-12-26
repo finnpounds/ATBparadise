@@ -30,6 +30,7 @@ import { buildItem, buildStand, CLAMP } from './itemMesh.js';
 import { profile, having, sip, level, bond, mate, handRound, ask as askFor, word, FRIEND, levelName } from './sesh.js';
 import { person, keeper as buildKeeper, live, act, letGo as putAway, doing, smokeAt } from './peopleMesh.js';
 import { PEOPLE, TALK, BAG, BAG_PAY, offer } from './people.js';
+import { createStudents } from './students.js';
 import * as tours from './tours.js';
 import { locals, nearLocal, stamped, want, next as nextLocal, talk as talkLocal, tick as localTick, pages as passportPages, total as passportTotal, passStamp } from './locals.js';
 import { START_ISLE } from './localbook.js';
@@ -263,12 +264,13 @@ layRing();               // the fairy ring's own ground (fairyring.js)
 layBrass();              // the brass targets hung out in the country, at their stored spots (brass.js)
 clearSights(MAP_ID, SECOND);   // and whatever still grows in front of a cutscene comes out (sightlines.js)
 layGrinds(bigKeep(HERDS, LAIRS));   // and last of all the rails, logs and ledges to grind, on ground nothing has wanted (grindspots.js)
+world.openLawns();       // and a city's lawns, paved till now so that nothing was put on them, are grass (city.js)
 
 const bareAt = (x, z) => world.height(x, z, false);   // the ground under any floor: what a platform, a porch or a dock is drawn from
 
 await stage(0.72, 'Building the town');
 
-if (!world.CREDIT.includes('OpenStreetMap')) document.getElementById('credit').textContent = '';   // only the maps made from real data owe a credit
+document.getElementById('credit').textContent = world.CITY ? 'City of Cambridge GIS · Open Cambridge' : world.CREDIT.includes('OpenStreetMap') ? document.getElementById('credit').textContent : '';   // only the maps made from real data owe a credit
 const SKY = 0xa8d4e6;
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -802,7 +804,7 @@ function* tileSteps(tx, tz, cell) {
     // ice is flat and goes on past the edge, the skirt lies out flat over the next tile's ice instead.
     if (edge && world.isFrozen() && world.surfaceAt(x, z) === 'ice' && world.surfaceAt(Math.min(tx + TILE, Math.max(tx, x)), Math.min(tz + TILE, Math.max(tz, z))) === 'ice') edge = false;
     else if (edge) { x = Math.min(tx + TILE, Math.max(tx, x)); z = Math.min(tz + TILE, Math.max(tz, z)); pos.setX(i, x); pos.setZ(i, z); }
-    pos.setY(i, world.height(x, z, false) - (edge ? 6 : 0));   // the ground, under any bridge deck
+    pos.setY(i, world.height(x, z, false) - (edge ? 6 : 0) - (world.CITY ? world.CITY.sunk(x, z) * 2 : 0));   // the ground, under any bridge deck
     // Average the four surface cells around each corner so path edges blend instead of zigzagging.
     // Plain ground is green only in meadows; in the woods it is leaf litter with patches of moss.
     sum.setRGB(0, 0, 0);
@@ -932,6 +934,7 @@ function* nearSteps(tx, tz) {
       if (dip) up += dip * (0.5 * Math.min(1, drift) - 0.27 * world.VERGE);
       if (dip) { const cut = 0.55 * dip * world.VERGE; sum.lerp(DITCH, cut * (1 - drift)); hue.lerp(DITCH, cut * (1 - drift)); }
       else if (drift > 0 && name === 'grass' && g.trail > 0.2 && g.trail < 1.4 && keptAt(x, z, 1) === 'trail') up += 0.16 * drift;
+      if (world.CITY) up -= world.CITY.sunk(x, z);                       // under a city's own sheet (squareMesh.js)
       pos.setY(v, up);
       sum.multiplyScalar(tone).toArray(colors, v * 4);
       colors[v * 4 + 3] = openness(x, z, L.leaves);
@@ -1306,7 +1309,7 @@ const ourKinds = world.PIECES.length || world.BUILDINGS.some(b => b.own) ? await
 const ourTown = ourKinds?.buildOwn({ mirror: MIRROR }) ?? null;
 const piles = PILES.length ? (await import('./piles.js')).buildPiles(PILES) : null;   // Redrock's boulders
 if (piles) scene.add(piles.group);
-if (ourTown) { for (const g of ourTown.groups) scene.add(g); window.ownTown = ourTown; }
+if (ourTown) { for (const g of ourTown.groups) scene.add(g); window.ownTown = ourTown; if (!SECOND) for (const h of ourTown.houses.values()) h.g.userData.open?.(1); }   // (its outposts start shut, for the second story to open one by one; for whoever only visits somebody is home)
 // The plain buildings of some islands are real houses, in the same boxes (dressed.js).
 const dressedAs = ['bridges', 'fellsisland', 'wheelhouse', 'fourwinds'].includes(MAP_ID) ? await import('./dressed.js') : null;
 const houses = dressedAs?.buildDressed({ height: bareAt, mirror: MIRROR }) ?? null;
@@ -1318,6 +1321,7 @@ if (houses) { scene.add(houses.group); window.houses = houses; }
   // the lot, where a town in view was a hundred and more, and as many again for its shadows.
   const walls = new THREE.Group(), tops = new THREE.Group();
   for (const b of world.BUILDINGS) {
+    if (b.city || b.own === 'observatory') continue;                                    // a shop in a real house of a city's (squareMesh.js)
     if (b.own && ourKinds?.has(b.own)) continue;             // one of our own draws itself (ownBuildings.js)
     if (dressedAs?.dressed(b)) continue;                     // or is dressed as a real house (dressed.js)
     const y = world.height(b.x, b.z);
@@ -1392,6 +1396,12 @@ if (houses) { scene.add(houses.group); window.houses = houses; }
     if (t) { const street = buildStreet({ STREET: t.street, height: bareAt }); townLights.push(street); mirrored(street.mesh); }
     if (t || world.QUAYS.length) { const h = buildHarbour(here); harbour.push(h); mirrored(h.mesh); }     // a harbour with a quay, and what stands about a square (harbourMesh.js)
   }
+}
+
+// A real city in the middle of the map (Harvard Square; city.js, squareMesh.js).
+if (world.CITY) {
+  const city = (await import('./squareMesh.js')).buildSquare({ ...world, mirror: MIRROR });
+  scene.add(city.group); townLights.push(city); city.dress(look); seasonals.push(city.dress); window.city = city;
 }
 
 // Outside each workshop: the shopkeeper, a bike up in the repair stand and one leaning on the wall.
@@ -4062,6 +4072,22 @@ function buildNear(px, pz) {
     if (far < 160 && folks[k]) standing(folks[k].who, px, pz);
   });
   buildLocal(px, pz);
+  walkStudents(px, pz);
+}
+// The students about Harvard Square (students.js has where they are): made one a frame as they are first wanted, and drawn from then on wherever they turn up.
+// `students.off` hides them, for a scene that wants the place to itself.
+const students = window.students = world.CITY ? createStudents({ CITY: world.CITY, blocked: world.blocked }) : null, studentMesh = [];
+function walkStudents(px, pz) {
+  if (!students) return;
+  const L = lookHere, fair = !state.weather.raining && !(L.snow > 0.1), you = { x: px, z: pz, vx: activities.standing() ? 0 : bike.vx, vz: activities.standing() ? 0 : bike.vz };
+  let made = false;
+  for (const s of students.step(standDt, you, hourNow(), fair)) {
+    const here = s.placed && !students.off; let me = studentMesh[s.i];
+    if (!me && here && !made) { made = true; me = studentMesh[s.i] = person(s.wears); scene.add(me); }
+    if (!me) continue;
+    me.visible = here; me.castShadow = s.off < 26;
+    if (here) live(me, standDt, { x: s.x, y: world.height(s.x, s.z), z: s.z, face: s.face, look: s.near ? [px, eyeY(px, pz), pz] : null, talk: s.talk, sit: s.sit });
+  }
 }
 function collect(px, pz, v, marks = []) {
   world.STASHES.forEach((s, i) => {
@@ -5250,7 +5276,7 @@ let awardT = 0, awardCanNow = null;
 const awardLines = dayTurnedOn ? ['Day and night are on now: the sun sets. Settings › Time and seasons turns them off'] : [];
 // The day book (daybook.js, daypage.js): today's page is gathered as you go, closed with the day, and shown in the morning.
 let pageDue = 0;
-const PAGE_CREDIT = { fells: 'Map © OpenStreetMap contributors, USGS', fellsisland: 'Map after © OpenStreetMap contributors, USGS' };
+const PAGE_CREDIT = { fells: 'Map © OpenStreetMap contributors, USGS', fellsisland: 'Map after © OpenStreetMap contributors, USGS', harvard: 'Harvard Square after City of Cambridge GIS data, Open Cambridge' };
 const pageMore = more => ({ map: MAP_ID, month: dateName(state.page?.year ?? state.year), bike: bikeName(state.build), who: id => ROSTER.find(r => r.id === id)?.name, ...more });
 const dayPage = createDayPage({ here: { id: MAP_ID, map: minimap.map }, toast: (...a) => toast(...a),
   mapName: id => MAPS[id]?.name ?? id, creditOf: id => PAGE_CREDIT[id] ?? '',

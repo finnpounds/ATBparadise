@@ -11,6 +11,7 @@ import { createBike, stepBike, LAID_WITH } from './physics.js';
 import { stage } from './loading.js';
 import { KINDS, BUILT, floorsAt, stopAt, solidAt } from './towers.js';
 import { side as grindSide } from './grind.js';
+import { createCity, LAWN } from './city.js';
 import { ease as easeLine, radii, crossing, graded } from './trailshape.js';
 await stage(0.02, 'Fetching the map');
 const { default: MAP } = await import(MAPS[MAP_ID].file);
@@ -122,6 +123,12 @@ for (const o of MAP.open) {
   }
 }
 
+// A real city in the middle (city.js; Square Taper's Harvard Square): all of it is paved while the map is laid out, so nothing is put on its lawns by dice;
+// openLawns() makes them grass again, once everything is placed.
+export const CITY = MAP.places?.city ? createCity(MAP.places.city) : null;
+if (CITY) CITY.cells((x, z) => { const c = cell(x, z); if (grid[c] < WATER0) { grid[c] = NAMES.indexOf('road'); keepClear[c] = 1; } });
+export function openLawns() { if (CITY) CITY.cells((x, z, kind) => { const c = cell(x, z); if (kind === LAWN && grid[c] < WATER0) grid[c] = 0; }); }
+
 // A town's paved squares (open ground of type 'plaza', each an upright box x0, z0, x1, z1): ridden like road, drawn as pale stone (main.js).
 export const PLAZAS = MAP.open.filter(o => o.t === 'plaza').map(o => { const x = o.p.filter((_, i) => !(i % 2)), z = o.p.filter((_, i) => i % 2); return [Math.min(...x), Math.min(...z), Math.max(...x), Math.max(...z)]; });
 // More of them laid late (towns.js): grass inside becomes paving, and anything else there stays as it is.
@@ -139,7 +146,7 @@ if (MAP.cap) for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (grid[j 
 
 // Paths: every road, fire road and trail. half = half the width in metres; pts is [x, z, x, z, ...].
 // A made-up map can mark a path groomed (c: 1): a flow trail or jump line, kept free of rocks, logs and mud.
-export const PATHS = MAP.paths.map(p => ({ name: p.n, surface: p.k, half: p.w, pts: p.p, ...(p.c && { groomed: true }) }));
+export const PATHS = MAP.paths.map(p => ({ name: p.n, surface: p.k, half: p.w, pts: p.p, ...(p.c && { groomed: true }), ...(p.s && { street: true }) }));   // street: one of a city's (city.js), whose ground is its own
 const SAND = NAMES.indexOf('sand');
 const CLEAR = { rock: 1, dirt: 1.4, gravel: 2, road: 2.5 };  // metres kept free of trees beside each kind of path
 (() => {
@@ -190,7 +197,7 @@ export const waterAt = (x, z) => { const g = inside(x, z) ? grid[cell(x, z)] : 0
 let gaps = [];
 export const setGaps = list => { gaps = list; };
 const gapAt = (x, z) => gaps.find(br => { const s = Math.sin(br.heading), c = Math.cos(br.heading), dx = x - br.a[0], dz = z - br.a[1], u = dx * s + dz * c; return u > br.hole[0] && u < br.hole[1] && Math.abs(dx * c - dz * s) < br.w / 2 + 1; });
-export const surfaceAt = (x, z) => { const up = gaps.length ? gapAt(x, z) : null; if (up) return iced(up.water) ? 'ice' : 'water'; if (feet !== null && CROSSINGS.length && onBridge(x, z)?.bridge.high) return 'dirt'; const g = inside(x, z) ? grid[cell(x, z)] : 0; return g >= WATER0 ? (FLOOR_AT && onFloor(x, z) ? 'dirt' : iced(g - WATER0) ? 'ice' : ebb && bare(WATERS[g - WATER0], x, z) ? 'wetsand' : 'water') : NAMES[g]; };
+export const surfaceAt = (x, z) => { const up = gaps.length ? gapAt(x, z) : null; if (up) return iced(up.water) ? 'ice' : 'water'; if (feet !== null && CROSSINGS.length && onBridge(x, z)?.bridge.high) return onBridge(x, z).bridge.surface ?? 'dirt'; const g = inside(x, z) ? grid[cell(x, z)] : 0; return g >= WATER0 ? (FLOOR_AT && onFloor(x, z) ? 'dirt' : iced(g - WATER0) ? 'ice' : ebb && bare(WATERS[g - WATER0], x, z) ? 'wetsand' : 'water') : NAMES[g]; };
 // The tide (Finn, 2026-12-21: "maybe even the tide that goes up and down"), on a map with one (MAP.tide, how many metres it falls).
 // The world is laid out at high water; only the game, at run time, lets it out: setTide(drop) lowers the tidal waters' own level, so
 // boats, fishing and the drawn sheet follow, and what lies higher than the water is wet sand to ride on. bedAt is the sea floor.
@@ -345,7 +352,7 @@ for (const [name, x, z, hidden, sells, coffee, maps, own] of PLACES.sheds) {
 const SHOP_NAMES = { fells: 'Fellsway Cycles', paradise: 'Valley Bicycle Shop', ridgegap: 'Main Street Cycles', bridges: 'Hartwell Cyclery', fourwinds: 'Hollis Square Cycles', tutorial: 'Harbour Street Cycles', driftless: 'Norskedal Bicycle Works', fellsisland: 'Pine Hill Cycles', highland: 'Brae Cycles', redwood: 'Tanbark Cyclery' };
 // The framebuilder's shed on each map (placed at the very end of this file).
 const FRAMEBUILDERS = { fells: 'Spot Pond Frameworks', paradise: 'Valley Brazeworks', ridgegap: 'Gap Iron Works', bridges: 'Hartwell Forge & Frame', fourwinds: 'Four Winds Frameworks', driftless: 'Coulee Frame & Weld', fellsisland: 'Quarry Frameworks', highland: 'Kilbrae Forge', redwood: 'Redwood Frame Works' };
-const streetSide = b => { const s = Math.sign(TOWN[1] - b.z) || 1; return { door: [b.x, b.z + s * b.d / 2], face: [0, s] }; };
+const streetSide = b => { if (b.door) return { door: b.door, face: b.face }; const s = Math.sign(TOWN[1] - b.z) || 1; return { door: [b.x, b.z + s * b.d / 2], face: [0, s] }; };
 (() => {
   const b = BUILDINGS[2], { door, face } = streetSide(b);
   WORKSHOPS.push({ name: PLACES.shopName ?? SHOP_NAMES[MAP_ID] ?? 'Main Street Cycles', x: door[0], z: door[1] + face[1] * 2, hidden: false, kind: 'shop',
@@ -720,6 +727,7 @@ export function benchTrails(keep = []) {
   if (benched) return;
   benchKeep = keep;
   for (const p of PATHS) {
+    if (p.street) continue;
     if (p.grade) continue;                                      // a station yard's way has a line of its own (wayGround)
     const pts = [], from = [];                                  // the line in steps of 3 m or less (the Fells' real trails have corners far apart); from: which of the path's points each is at
     for (let i = 0; i < p.pts.length; i += 2) {
@@ -955,6 +963,7 @@ export function height(x, z, deck = true, berms = true) {
   if (YARD_WAYS.length) h = wayGround(x, z, h);
   if (POOLS.length) h = hollowed(x, z, h);
   if (settled) h = approach(x, z, h);
+  if (CITY) h += CITY.lie(x, z);
   return BANKED && BANKED.has(tile(x, z)) ? h + bankLift(x, z) : h;
 }
 // Low banks of earth where water stood over the ground beside it (sinkwater.js): how much each metre's corner is raised. None until they are laid.
@@ -1049,6 +1058,7 @@ for (let i = 0; i < 105000 * AREA; i++) {
 }
 })();
 if (MAP.trees) TREES.push(...MAP.trees.filter(([x, z]) => !BUILDINGS.some(b => Math.abs(x - b.x) < b.w / 2 + 2.5 && Math.abs(z - b.z) < b.d / 2 + 2.5)));   // a made-up map can plant its own: hedgerows, giants
+if (CITY) for (let i = TREES.length; i--;) if (nearestPath(TREES[i][0], TREES[i][1], p => p.surface === 'road')[0] < 3.6) TREES.splice(i, 1);   // its streets are widened after this, over a trunk at the very edge
 export const treeRadius = size => 0.16 + 0.1 * size;   // trunk radius in metres
 
 // Undergrowth: low bushes right up to the trail edge. They are only for looks. [x, z, size]
@@ -1332,9 +1342,11 @@ export function blocked(x, z, up = 0, y, body = BIKE) {
       if (d < r && d > 0) return [dx / d, dz / d, r - d];
     }
   }
+  const wall = CITY && CITY.blocked(x, z, body);
+  if (wall) return wall;
   const houses = housesAt(x, z);
   if (houses) for (const b of houses) {
-    if (BOXED.has(b)) continue;                              // one of our own, whose walls are among SOLIDS now (openOwn)
+    if (BOXED.has(b) || b.city) continue;                              // one of our own, whose walls are among SOLIDS now (openOwn)
     const dx = x - b.x, dz = z - b.z;
     const px = b.w / 2 + body - Math.abs(dx), pz = b.d / 2 + body - Math.abs(dz);
     if (px > 0 && pz > 0) return px < pz ? [Math.sign(dx) || 1, 0, px] : [0, Math.sign(dz) || 1, pz];
@@ -3767,7 +3779,7 @@ export function openTrails(keep = [], still = []) {
     }
     return by;
   };
-  for (const p of PATHS) if (TURN[kind(p)] && !pads.has(p) && !p.grade) limits.set(p, Float32Array.from({ length: p.pts.length / 2 }, (_, i) => {
+  for (const p of PATHS) if (TURN[kind(p)] && !pads.has(p) && !p.grade && !p.street) limits.set(p, Float32Array.from({ length: p.pts.length / 2 }, (_, i) => {
     const x = p.pts[2 * i], z = p.pts[2 * i + 1];
     if (i === 0 || i === p.pts.length / 2 - 1 || !inside(x, z)) return 0;
     let room = other(p, i, 8) < 0.4 ? 0 : Math.min(SHIFT, runs.get(p)[i] / 2, (runs.get(p).at(-1) - runs.get(p)[i]) / 2);   // where treads meet they stay met
@@ -4301,7 +4313,7 @@ export function layCrossings(list, broke = null) {
   for (const o of [...(PLACES.crossings || []), ...list]) {
     const { name, style, a, b } = o, len = Math.hypot(b[0] - a[0], b[1] - a[1]), sx = (b[0] - a[0]) / len, sz = (b[1] - a[1]) / len;
     const c = { name, style, a, b, w: o.w ?? DECK[style], trail: o.trail ?? name, broken: !!o.broken || name === broke, order: name === broke, high: true, open: false, len, heading: Math.atan2(sx, sz),
-      ya: height(...a, false), yb: height(...b, false), sag: len * (SAG[style] ?? 0), x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, ways: [] };
+      ya: height(...a, false), yb: height(...b, false), sag: o.sag ?? len * (SAG[style] ?? 0), ...(o.k && { surface: o.k }), x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, ways: [] };
     join(c, o);
     if (c.broken) for (const [x, z] of [a, b]) addSolid(x, z, sx, sz, c.w / 2 + 0.3, 0.12);
     CROSSINGS.push(c);
@@ -4357,6 +4369,6 @@ export function mendCrossing(i) {
   c.open = true;
   if (c.broken) for (const lip of [c.a, c.b]) dropSolid(...lip);
   BRIDGES.push(c);
-  latePath(c.trail, deckLine(c), { bridge: true, gap: true });
+  latePath(c.trail, deckLine(c), { bridge: true, gap: true, ...(c.surface && { surface: c.surface, half: c.w / 2 - 0.6 }) });
   trailInfos.delete(c.trail);
 }

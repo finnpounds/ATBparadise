@@ -157,7 +157,7 @@ function build(c, n) {
 }
 
 export function createCrossingMesh(scene) {
-  const all = world.CROSSINGS.map((c, i) => { const m = build(c, i); m.show(c.open ? 1 : 0); scene.add(m.g); return m; });
+  const all = world.CROSSINGS.map((c, i) => { if (c.style === 'river') return { show() {}, sway: 0 }; const m = build(c, i); m.show(c.open ? 1 : 0); scene.add(m.g); return m; });
   return {
     show: (i, share) => all[i].show(share),
     // A hanging bridge near you stirs a little, more in wind and with you on it. Looks only: the deck you ride is still.

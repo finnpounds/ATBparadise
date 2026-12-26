@@ -3,6 +3,7 @@ import { layCozy } from './src/cozyPlots.js';
 import * as world from './src/world.js';
 import { createBike, stepBike, NEUTRAL, cruisePedal, WHIP_AIR } from './src/physics.js';
 import { MAPS, OPEN, MAP_ID } from './src/maps.js';
+const SMALL = MAPS[MAP_ID].alone || MAP_ID === 'homespoke';   // an island made for a small story: fewer puddles and inns than one made for Explore, its station further out, canoes of its own
 import { layUndergrowth } from './src/flora.js';
 import { slamBerms, lightBerms, calmBerms, skidBerms, lineBerms, leaveBerms, flow } from './tools/slam.mjs';
 import * as U from './src/unlimited.js';
@@ -166,16 +167,16 @@ for (const b of BUILDINGS) {
   let lo = Infinity, hi = -Infinity;
   for (let x = b.x - b.w / 2 - 1; x <= b.x + b.w / 2 + 1; x += 0.5) {
     for (let z = b.z - b.d / 2 - 1; z <= b.z + b.d / 2 + 1; z += 0.5) {
-      expect(b.wet || plain(surfaceAt(x, z)) || surfaceAt(x, z) === 'sand', `building at ${b.x.toFixed(0)}, ${b.z.toFixed(0)} touches ${surfaceAt(x, z)}`);
+      expect(b.wet || b.city || plain(surfaceAt(x, z)) || surfaceAt(x, z) === 'sand', `building at ${b.x.toFixed(0)}, ${b.z.toFixed(0)} touches ${surfaceAt(x, z)}`);
       lo = Math.min(lo, height(x, z)); hi = Math.max(hi, height(x, z));
     }
   }
   // Our own buildings (ownBuildings.js) have a stone foot down into the land, so theirs may fall a little.
-  expect(b.wet || hi - lo < (b.own ? (hi - lo < 0.9 && ['boathouse', 'bothy', 'tophut', 'landing', 'barn', 'lighthouse', 'sunshack', 'farmhouse'].includes(b.own) ? 1 : 0.5) : 0.15), `ground under building at ${b.x.toFixed(0)}, ${b.z.toFixed(0)} varies by ${(hi - lo).toFixed(2)} m`);
+  expect(b.wet || b.city || hi - lo < (b.own ? (hi - lo < 0.9 && ['boathouse', 'bothy', 'tophut', 'landing', 'barn', 'lighthouse', 'sunshack', 'farmhouse'].includes(b.own) ? 1 : 0.5) : 0.15), `ground under building at ${b.x.toFixed(0)}, ${b.z.toFixed(0)} varies by ${(hi - lo).toFixed(2)} m`);
 }
 // Trees stand on plain ground (palms on the beach too), outside buildings; workshops and stashes can be reached.
 for (const [x, z] of TREES) {
-  expect(plain(surfaceAt(x, z)) || surfaceAt(x, z) === 'sand', `tree on ${surfaceAt(x, z)} at ${x.toFixed(0)}, ${z.toFixed(0)}`);
+  expect(plain(surfaceAt(x, z)) || surfaceAt(x, z) === 'sand' || (world.CITY && ![0, 2].includes(world.CITY.kindAt(x, z))), `tree on ${surfaceAt(x, z)} at ${x.toFixed(0)}, ${z.toFixed(0)}`);
   expect(!BUILDINGS.some(b => Math.abs(x - b.x) < b.w / 2 + 1 && Math.abs(z - b.z) < b.d / 2 + 1), `tree in a building at ${x.toFixed(0)}, ${z.toFixed(0)}`);
 }
 for (const w of WORKSHOPS) expect(surfaceAt(w.x, w.z) !== 'water', `${w.name} is in the water`);
@@ -590,9 +591,9 @@ console.log(`${TREES.length} trees, ${BUILDINGS.length} buildings, ${WORKSHOPS.l
 // Collisions on the real map: ride straight at a tree and at the co-op wall at 6 m/s.
 console.log('\nCollisions at 6 m/s (22 km/h), pedalling the whole time:');
 const tree = TREES.find(([x, z]) => Math.abs(height(x, z + 10) - height(x, z)) < 2 && !TREES.some(([ox, oz]) => (ox !== x || oz !== z) && Math.abs(ox - x) < 2.5 && oz > z && oz < z + 12));   // a lone tree with a fairly level run at it
-const crash = (label, x, z, gap) => {
-  const b = createBike(x, z, Math.PI, world);
-  b.vz = -6;
+const crash = (label, x, z, gap, way = Math.PI) => {
+  const b = createBike(x, z, way, world);
+  b.vx = Math.sin(way) * 6; b.vz = Math.cos(way) * 6;
   let closest = Infinity;
   run(b, { pedal: 1, brake: 0, steer: 0 }, 4, world, () => { closest = Math.min(closest, gap(b)); });
   const stopped = kmh(b);
@@ -607,7 +608,8 @@ const crash = (label, x, z, gap) => {
 };
 crash('tree trunk', tree[0], tree[1] + 10, b => Math.hypot(b.x - tree[0], b.z - tree[1]) - treeRadius(tree[2]));
 const coop = BUILDINGS[0];
-crash('co-op wall', coop.x, coop.z + coop.d / 2 + 10, b => b.z - (coop.z + coop.d / 2));
+if (coop.city) { const [fx, fz] = coop.face, [dx, dz] = coop.door; const u = [0, 3, -3, 5, -5].find(u => [2, 3, 4, 5, 6, 7, 8, 9, 10].every(v => !world.blocked(dx + fx * v + fz * u, dz + fz * v - fx * u, 0.5))) ?? 0; crash('co-op wall', dx + fx * 10 + fz * u, dz + fz * 10 - fx * u, b => (b.x - dx) * fx + (b.z - dz) * fz, Math.atan2(-fx, -fz)); }   // the wall of a real house, straight on, past what stands by its door
+else crash('co-op wall', coop.x, coop.z + coop.d / 2 + 10, b => b.z - (coop.z + coop.d / 2));
 
 // Ragdoll crashes (a setting): physics.js says how hard the bike went into the trunk; a fast hit throws
 // the rider, who tumbles and slides to a stop on the ground, outside the trunk, every bone its own length.
@@ -2875,7 +2877,7 @@ console.log('\nPuddles (world.PUDDLES, filled by the rain):');
   const [dryK] = through(0, 25), [fullK, deepest] = through(1, 25), [slowDry] = through(0, 15), [slowFull] = through(1, 15);
   console.log(`  ${PUDDLES.length} puddles in the trails' low spots (${offTrail} off a trail); a passing shower fills them to ${(afterPassing * 100).toFixed(0)}%, a 3-minute shower to ${(afterShower * 100).toFixed(0)}%, and they dry in ${(dries / 60).toFixed(0)} minutes`);
   console.log(`  coasting through a full 4 m puddle: from 25 km/h it comes out at ${fullK.toFixed(1)} (${dryK.toFixed(1)} when dry), from 15 km/h at ${slowFull.toFixed(1)} (${slowDry.toFixed(1)})`);
-  expect(PUDDLES.length > (MAPS[MAP_ID].alone ? 25 : 40) * SNUG && offTrail === 0 && afterPassing < 0.5 && afterShower > 0.95 && dries > 600 && dryK - fullK > 2 && dryK - fullK < 9 && slowDry - slowFull > 0.5 && deepest > 0.9,
+  expect(PUDDLES.length > (SMALL ? 25 : 40) * SNUG && offTrail === 0 && afterPassing < 0.5 && afterShower > 0.95 && dries > 600 && dryK - fullK > 2 && dryK - fullK < 9 && slowDry - slowFull > 0.5 && deepest > 0.9,
     'puddles should sit on the trails, fill in the rain, dry slowly and slow a bike riding through');
   // Frozen over in deep winter (seasons.js): no drag and no splash, but braking on one is braking on ice.
   const { tuneFor: tuneIce } = await import('./src/tune.js'), { STOCK: STOCK_ICE } = await import('./src/catalogue.js');
@@ -3722,7 +3724,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
 
 // Wren's far cups (farcups.js), in a story game: a wing opened where the table says goes by each kite's with your hands off; each float is on open water a kayak can be put in on; the wing itself is
 // in the bag only once it is given, and always outside the story.
-if (OPEN.includes(MAP_ID) && MAP_ID !== 'homespoke') {
+if (OPEN.includes(MAP_ID)) {
   const Fc = await import('./src/farcups.js'), { PARA, FLIES, createGlide, stepGlide, tryPara, paraKick } = await import('./src/flight.js'), { afloat } = await import('./src/boats.js'), { bankNear } = await import('./src/fishing.js');
   const list = Fc.cups(), told = { chapter: 2.5, work: { on: true, done: [] }, caps: 0 }, away = [];
   for (const c of list.filter(q => q.kite)) {
@@ -4220,7 +4222,7 @@ if (OPEN.includes(MAP_ID) && MAP_ID !== 'homespoke') {
   const back = STATION?.arrive;
   const far = STATION ? Math.hypot(STATION.x - SPAWN.x, STATION.z - SPAWN.z) : Infinity, path = STATION ? world.nearestPath(STATION.x, STATION.z)[0] : Infinity;
   console.log(`The train: ${STATION ? `${STATION.name}, ${Math.round(far)} m from the start, ${path.toFixed(0)} m from a path` : 'no station'}.`);
-  expect(STATION && far < (MAPS[MAP_ID].alone ? 500 : 250) && path < 20 && [[STATION.x, STATION.z], back].every(([x, z]) => !blocked(x, z) && surfaceAt(x, z) !== 'water'), 'the train station is missing, far from town or a path, or where a bike cannot stand');
+  expect(STATION && far < (SMALL ? 500 : 250) && path < 20 && [[STATION.x, STATION.z], back].every(([x, z]) => !blocked(x, z) && surfaceAt(x, z) !== 'water'), 'the train station is missing, far from town or a path, or where a bike cannot stand');
 }
 
 // Trail work (Finn, 2026-12-19: "Trail work is phenomenal"): deadfall stops a bike ridden into it, but can be walked over,
@@ -4472,7 +4474,7 @@ if (OPEN.includes(MAP_ID) && MAP_ID !== 'homespoke') {
     expect(circ.y - t0.top + 120 > 40, 'circling in a thermal should climb');
     expect(thermalSun(12.5) === 1 && thermalSun(3) === 0 && thermalSun(12.5, 'rain') === 0 && thermalSun(12.5, 'grey') < 0.5, 'thermals: strongest midday under fair skies, none at night or in rain');
     const P = world.HELIPAD;
-    expect(P && world.surfaceAt(P.x, P.z) !== 'water' && !world.blocked(P.x, P.z) && Math.hypot(P.x, P.z) < 400, 'the helipad should stand on dry, clear ground by town');
+    expect(P && world.surfaceAt(P.x, P.z) !== 'water' && !world.blocked(P.x, P.z) && Math.hypot(P.x, P.z) < (world.CITY ? 600 : 400), 'the helipad should stand on dry, clear ground by town');
     // The vario: notes well apart in a thermal, and none for a swoop in still air.
     {
       const { varioDue } = await import('./src/flight.js'), notes = (input, air) => { const g = createGlide(0, 0, 900, 0), b = {}, at = []; for (let i = 0; i < 60 * 20; i++) { stepGlide(g, 1 / 60, { pitch: input(i / 60) }, [0, 0], () => 0, Infinity, air); if (varioDue(b, g, 1 / 60)) at.push(i / 60); } return at; };
@@ -4938,7 +4940,7 @@ if (OPEN.includes(MAP_ID) && MAP_ID !== 'homespoke') {
   s.chapter = 3; I.openIsles(s, 'fourwinds', true, []);
   expect(I.openIsles(s, 'fourwinds', true, ['tunnel']).join() === 'volcano,fattire' && I.openIsles(s, 'fourwinds', true, ['tunnel']).length === 0 && I.isOpen(s, 'volcano', true), 'the Shiosai Line opens its islands once, and for good');
   s.chapter = 4;
-  expect(I.openIsles(s, 'fourwinds', true, ['tunnel']).length === 2 && OPEN.filter(id => !I.isOpen(s, id, true)).join() === 'ridgegap,driftless,fellsisland', 'chapter four opens its last two');
+  expect(I.openIsles(s, 'fourwinds', true, ['tunnel']).length === 2 && OPEN.filter(id => !I.isOpen(s, id, true)).join() === 'ridgegap,driftless,fellsisland,homespoke', 'chapter four opens its last two');
   for (const n of [1, 2, 2.5, 3, 4]) { const lines = I.shutLines({ chapter: n }, OPEN.filter(id => !I.isOpen({ chapter: n }, id, true))); expect(lines.length && lines.every(q => q.label && q.note && !/undefined/.test(q.label + q.note)), `what is shut in chapter ${n}`); }
   // One way out per side (Finn, 2026-12-21): the way home lands you where you left Four Winds from, the far station by default.
   const home = (from, back) => I.readTicket(I.ticket(from, 'fourwinds', null, back));
@@ -5195,7 +5197,7 @@ if (OPEN.includes(MAP_ID) && MAP_ID !== 'homespoke') {
   expect(things.every((t, i) => Math.abs(world.height(...t) - stood[i]) < 0.05), 'a motel moved the ground under something to find');
   expect(JSON.stringify(findHerds(world, biomeAt, off)) === JSON.stringify(herds), 'a motel moved a herd');
   expect(M.filter(m => m.kind === 'inn').length === 1, 'no inn by the town');
-  expect(M.length >= (MAP_ID === 'tutorial' ? 1 : MAPS[MAP_ID].alone ? 3 : 4), `only ${M.length} places to stay`);
+  expect(M.length >= (MAP_ID === 'tutorial' ? 1 : SMALL ? 3 : 4), `only ${M.length} places to stay`);
   for (const m of M) {
     const lot = [];
     for (let v = 0.8; v <= m.lot; v += 0.9) for (let u = -m.w / 2 + 0.5; u < m.w / 2; u += 1) lot.push(m.at(u, v));
@@ -5617,7 +5619,7 @@ if (OPEN.includes(MAP_ID) && MAP_ID !== 'homespoke') {
   for (const n in WIDE) expect(sands[n][0] > sands.stock[0] + 3 && sands[n][2] > sands.stock[2] + 3, `the ${n} floats no better than the stock bike on sand or snow`);
   const fresh = r => ({ odo: r * 4000 + 1, bought: [], owned: Object.fromEntries(Object.keys(SLOTS).map(k => [k, {}])) });
   const wides = new Set(C.COMPLETES.filter(c => c.wide).map(c => c.id)), forSale = Array.from({ length: 12 }, (_, r) => WORKSHOPS.flatMap((w, i) => C.bikes(i, fresh(r))));
-  if (MAP_ID !== 'fattire') expect((!world.TIDE || MAP_ID === 'homespoke') && (!world.CANOES.length || MAPS[MAP_ID].alone) && forSale.every(l => l.every(o => !wides.has(o.id))) && world.capAt(0, 0) === 0, 'an older map has a tide, an ice cap or the island\'s wide bikes for sale');
+  if (MAP_ID !== 'fattire') expect((!world.TIDE || MAP_ID === 'homespoke') && (!world.CANOES.length || SMALL) && forSale.every(l => l.every(o => !wides.has(o.id))) && world.capAt(0, 0) === 0, 'an older map has a tide, an ice cap or the island\'s wide bikes for sale');
   else {
     expect(forSale.every(l => l.length >= 4 && l.every(o => wides.has(o.id))), 'the island should always have four wide bikes for sale');
     const wide = WORKSHOPS.flatMap((w, i) => E.shelf(i, fresh(0))).filter(o => o.slot === 'tyres').map(o => PARTS.tyres.find(p => p.id === o.id));
@@ -5981,7 +5983,7 @@ if (MAP_ID !== 'tutorial') {
   const { layCrossings } = await import('./src/crossings.js'), tw = await import('./src/trailwork.js');
   const keep = () => JSON.stringify([world.STASHES, world.CAPS, world.PLATES, world.SIGHTS, world.DROP_SPOTS, world.BUILDINGS, world.JUMPS, world.MAILBOXES]), had = keep(), t0 = performance.now(), all = layCrossings(), ms = performance.now() - t0;
   expect(keep() === had, 'the bridges over the gaps moved something');
-  expect(all.length >= 1 && (MAP_ID === 'tutorial' || all.some(c => c.broken)) && new Set(all.map(c => c.name)).size === all.length, `${all.length} bridges over gaps, ${all.filter(c => c.broken).length} broken`);
+  expect(all.length >= 1 && (MAP_ID === 'tutorial' || world.CITY || all.some(c => c.broken)) && new Set(all.map(c => c.name)).size === all.length, `${all.length} bridges over gaps, ${all.filter(c => c.broken).length} broken`);
   const st = { tools: {} }, on = (c, u, v = 0) => [c.a[0] + Math.sin(c.heading) * u + Math.cos(c.heading) * v, c.a[1] + Math.cos(c.heading) * u - Math.sin(c.heading) * v];
   // Rolled at an end from 4 m out: how far along the deck it gets (beside the deck is not on it).
   const roll = (c, dir) => { const [x, z] = on(c, dir > 0 ? -4 : c.len + 4), h = c.heading + (dir > 0 ? 0 : Math.PI), b = createBike(x, z, h, world); b.vx = Math.sin(h) * 5; b.vz = Math.cos(h) * 5; run(b, { pedal: 0.5, brake: 0, steer: 0 }, 4, world); const u = (b.x - c.a[0]) * Math.sin(c.heading) + (b.z - c.a[1]) * Math.cos(c.heading), v = (b.x - c.a[0]) * Math.cos(c.heading) - (b.z - c.a[1]) * Math.sin(c.heading); return Math.abs(v) < c.w / 2 ? u : dir > 0 ? -1 : c.len + 1; };
@@ -6304,7 +6306,7 @@ if (world.LIFTS.length) {
 
 // A town's small shops (mainstreet.js): a door to stand at for each, and something with a name and a price on every shelf, bought out and stocked again.
 async function counters() {
-  const S = await import('./src/mainstreet.js'), doors = S.layMainStreet(), shops = { wheelhouse: S.SHOPS, fourwinds: S.BIG_RING }[MAP_ID], shopper = { owned: Object.fromEntries(Object.keys(SLOTS).map(k => [k, {}])), bought: [], odo: 5000, caps: 9999, gear: { discs: [] }, found: [], revealed: [], parcels: [], look: { hair: 'short', beard: 'none', hairColor: 'brown' }, closet: [], kit: {}, build: STOCK, true: 0.8, settings: {} };
+  const S = await import('./src/mainstreet.js'), doors = S.layMainStreet(), shops = { wheelhouse: S.SHOPS, fourwinds: S.BIG_RING, harvard: S.SQUARE }[MAP_ID], shopper = { owned: Object.fromEntries(Object.keys(SLOTS).map(k => [k, {}])), bought: [], odo: 5000, caps: 9999, gear: { discs: [] }, found: [], revealed: [], parcels: [], look: { hair: 'short', beard: 'none', hairColor: 'brown' }, closet: [], kit: {}, build: STOCK, true: 0.8, settings: {} };
   let wares = 0;
   expect(doors.length === Object.keys(shops).length, `${doors.length} doors for ${Object.keys(shops).length} shops`);
   for (const d of doors) {
@@ -6316,6 +6318,27 @@ async function counters() {
     }
   }
   return { S, doors, wares };
+}
+
+// Square Taper: the tobacconist's stands at 1316 Massachusetts Avenue, across from the Yard, and sells Gold Shag (Finn, 2026-12-25).
+if (MAP_ID === 'harvard') {
+  const { doors } = await counters(), d = doors.find(q => q.sign === 'Leavitt & Peirce'), buyer = { pantry: {} };
+  expect(d && Math.hypot(d.b.door[0] - 114.1, d.b.door[1] - 72.2) < 2, "Leavitt & Peirce is not at its address");
+  d?.shop.stock(buyer).find(o => /Gold Shag/.test(o.name))?.give(buyer);
+  expect(buyer.pantry.tobacco > 0 && buyer.pantry.shag, 'no Gold Shag at Leavitt & Peirce');
+}
+
+// The students about the Square (students.js): there to be seen, walking, never in a wall, and out of the way of a bike.
+if (world.CITY) {
+  const { createStudents, MANY, WALK } = await import('./src/students.js'); let seed = 5; const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647, said = [];
+  for (const [x, z] of [[0, 14], [100, -100], [-60, 100], [215, -60]]) {
+    const S = createStudents({ CITY: world.CITY, blocked: world.blocked, rand }), you = { x, z, vx: 0, vz: 0 }; let walls = 0, went = 0;
+    for (let i = 0; i < 1800; i++) { const was = S.all.map(s => [s.x, s.z]); S.step(1 / 60, you, 12, true); S.all.forEach((s, k) => { if (!s.placed) return; if (world.CITY.blocked(s.x, s.z, 0.2)) walls++; const d = Math.hypot(s.x - was[k][0], s.z - was[k][1]); if (d < 0.2) went += d; }); }
+    const here = S.all.filter(s => s.placed).length, pace = went / 30 / WALK; said.push(here);
+    expect(here > MANY * 0.7 && !walls && pace > 0.8, `students at ${x}, ${z}: ${here} of ${MANY}, ${walls} times in a wall, ${pace.toFixed(2)} m/s`);
+    S.step(1 / 60, you, 2, true); you.x = 900; you.z = 900; S.step(1 / 60, you, 12, true); expect(!S.all.some(s => s.placed), 'students out in the country');
+  }
+  console.log(`Students on foot: ${said.join(', ')} of ${MANY} round four places.`);
 }
 
 // Hollis filled in (towns.js; Finn, 2026-12-23: "downtown Hollis ... needs to be brought up to the standard of Wrenchburg"): laid late, it moves
@@ -8092,7 +8115,7 @@ if (MAP_ID === 'homespoke') {   // the cat's rounds: every stop got to, by a way
       if (!p.run && !p.line) continue;
       const R = createRide(q.show, p, height); let o = null, t = 0, wrong = 0, into = 0;
       for (; t < 60 && !o?.done; t += 1 / 60) { o = R.step(1 / 60); const b = o.pose; if (![b.x, b.y, b.z, b.heading, b.pitch, b.lean].every(Number.isFinite)) wrong++; if (world.blocked(b.x, b.z, 0.35 + b.y - height(b.x, b.z))) into++; }
-      expect(o.done && !wrong && into < 12, `${q.name} as shown: ${o.done ? '' : 'never ends '}${wrong ? 'goes nowhere ' : ''}${into ? `through something ${into}` : ''}`);
+      expect(o.done && !wrong && into < 12, `${q.name} as shown: ${o.done ? '' : 'never ends '}${wrong ? 'goes nowhere ' : ''}${into ? `through something ${into}, near ${p.x.toFixed(0)}, ${p.z.toFixed(0)}` : ''}`);
       shown++;
     }
     const lost = none.filter(id => id.endsWith('!'));
