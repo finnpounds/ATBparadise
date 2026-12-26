@@ -18,6 +18,7 @@ import * as US from '../units.js';
 import { PLACES } from './places.js';
 import { OWNERS_PLACES } from '../owners/places.js';
 import { STUDY_PLACES } from '../study/places.js';
+import { WATER_PLACES } from '../water/places.js';
 import { keep, load, finish } from './save.js';
 import { settingsOf, leave } from './boot.js';
 import { partOf, after, past } from './story.js';
@@ -39,7 +40,7 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 // the second story's: no parts are run, no save, settings or weather is touched but by the scene itself, and D.end() takes all of it away again.
 export async function playWorld(host, guest = null) {
   const { scene, camera, renderer, sound, touch, state, world, bike: b, clock, air, updateTiles, putBike, near } = host, { height } = world;
-  const settings = settingsOf(), P = ({ owners: OWNERS_PLACES, study: STUDY_PLACES }[STORY_ID] ?? PLACES)[MAP_ID], input = createInput({ settings, touch }), rand = Math.random;
+  const settings = settingsOf(), P = ({ owners: OWNERS_PLACES, study: STUDY_PLACES, water: WATER_PLACES }[STORY_ID] ?? PLACES)[MAP_ID], input = createInput({ settings, touch }), rand = Math.random;
   const S = createStage({ renderer, scene, camera, sound, input, onMenu: leave, guest: guest?.name }), gone = new AbortController(), listen = (e, f) => addEventListener(e, f, { signal: gone.signal });
   const wear = document.createElement('style'); wear.textContent = 'body.second #touch{z-index:62} body.second #touch .top button:not(:last-child){display:none} body.touching #second .count{bottom:auto;top:16vh} #second .go{display:inline-block;background:#14161acc;border-radius:99px;padding:.45em 1em;text-shadow:none} #second .go i{font-style:normal;color:#ffe27a;margin-left:.7em} #second .way{display:inline-block;margin-right:.6em;font-size:1.25em;line-height:1;vertical-align:-.18em}'; document.head.append(wear);
   if (!guest) Object.assign(state.settings, { daynight: false });
@@ -65,7 +66,7 @@ export async function playWorld(host, guest = null) {
   // A finger dragged over the picture aims; a short tap is a tap.
   const drag = D.drag = { x: 0, y: 0, tap: 0, on: false }; let from = null;
   listen('pointerdown', e => { if (e.target.closest?.('button,#choose')) return; from = { x: e.clientX, y: e.clientY, far: 0, t: performance.now(), id: e.pointerId }; drag.on = true; });
-  listen('pointermove', e => { if (from?.id !== e.pointerId) return; const dx = e.clientX - from.x, dy = e.clientY - from.y; drag.x += dx; drag.y += dy; from.far += Math.hypot(dx, dy); from.x = e.clientX; from.y = e.clientY; });
+  listen('pointermove', e => { if (from?.id !== e.pointerId) return; const dx = e.clientX - from.x, dy = e.clientY - from.y; drag.x += input.mirror ? -dx : dx; drag.y += dy; from.far += Math.hypot(dx, dy); from.x = e.clientX; from.y = e.clientY; });
   const up = () => { if (from && from.far < 14 && performance.now() - from.t < 400) drag.tap = 1; from = null; drag.on = false; };
   listen('pointerup', up); listen('pointercancel', () => { from = null; drag.on = false; });
 
@@ -159,11 +160,11 @@ export async function playWorld(host, guest = null) {
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setIndex(idx);
     const chalk = S.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0xffd84a, emissive: 0x7a6012, transparent: true, opacity: 0.9, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })));
-    chalk.visible = marks; S.top(`<span class="go">${arrow}${name}<i></i></span>`); const go = S.el.top.querySelector('.go'), turn = go.querySelector('.way'), far = go.querySelector('i');
+    chalk.visible = marks; S.top(`<span class="go">${arrow}${name}<i></i></span>`); const go = S.el.top.querySelector('.go'), turn = go.querySelector('.way'), far = go.querySelector('i'), flip = () => input.mirror ? -1 : 1;   // the picture may be the wrong way round (Standing Water)
     return {
       step(k) {
         const q = at(k + 2), to = US.far(left[k] + Math.hypot(way[k][0] - b.x, way[k][1] - b.z)), d = D.toward(b.x, b.z, q[0], q[1]), f = Math.atan2(aim.x - cam.x, aim.z - cam.z);
-        turn.style.transform = `rotate(${(-wrap(d - f) * 180 / Math.PI).toFixed(0)}deg)`; if (far.textContent !== to) far.textContent = to;
+        turn.style.transform = `rotate(${(-wrap(d - f) * flip() * 180 / Math.PI).toFixed(0)}deg)`; if (far.textContent !== to) far.textContent = to;
       },
       off() { S.top(); chalk.removeFromParent(); g.dispose(); chalk.material.dispose(); },
     };

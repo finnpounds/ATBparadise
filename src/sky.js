@@ -34,6 +34,9 @@ export const LIGHT = {
   wlShady: { value: 1 },                             // how dark the ground under trees is: less by night and under a grey sky, or the woods go black
   wlDusk: { value: 0 },                              // how much of a sunrise's or sunset's colours are in the sky (wlHaze)
   wlSet: { value: new THREE.Vector4(40, 0.4, 0, 0) },   // a low sun: its height in degrees, and the evening's fire, hue and bank (evening.js)
+  // Standing Water (docs/water-story.md): how far the land is in the other half of the year, 0 not at all, 1 all the way: greens go to gold, tree by tree. A pond or a
+  // puddle may show the other side of it (looks.js BELOW). It is the picture's colors only, so it costs a test a pixel, and it can change from one frame to the next.
+  wlOther: { value: 0 },
   wlMirror: { value: 0 },                             // while a pond's reflection is drawn (looks.js) with no far land in it, how far it reaches; else 0
 };
 // Firelight (Finn, 2026-12-21: "make the fire ... like a light source of its own in a nice way. You can see firelight through the
@@ -158,6 +161,7 @@ mvPosition = modelViewMatrix * mvPosition;`);
 	uniform vec4 wlBow;
 	uniform vec4 wlFire[ 3 ];
 	uniform float wlMirror;
+	uniform float wlOther;
 	uniform float wlShady;
 	#if defined( WL_TREE ) && defined( LEAFY )
 		varying vec2 wlSnowy;
@@ -230,7 +234,19 @@ mvPosition = modelViewMatrix * mvPosition;`);
 	}
 #endif`;
   swap('fog_fragment', 'mix( gl_FragColor.rgb, fogColor, fogFactor );', 'mix( gl_FragColor.rgb, fogColor + wlHaze( wlD ) + wlRainbow( wlD ), fogFactor );\n\tif ( wlSea.z > 0.0 ) { vec4 wlS = wlSeaAt( wlD, wlR, fogColor + wlHaze( wlD ) ); gl_FragColor.rgb = mix( gl_FragColor.rgb, wlS.rgb, wlS.a ); }');
-  swap('fog_fragment', '#ifdef USE_FOG', '#ifdef USE_FOG\n\tvec3 wlD = vWorldLight - cameraPosition;\n\tfloat wlR = length( wlD );\n\twlD /= wlR;');
+  swap('fog_fragment', '#ifdef USE_FOG', `#ifdef USE_FOG
+	#ifndef WL_PLAIN
+	if ( wlOther > 0.0 ) {
+		vec3 wlC = gl_FragColor.rgb;
+		float wlSum = wlC.r + wlC.g + wlC.b + 0.002, wlGreen = smoothstep( 0.015, 0.14, ( wlC.g - 0.72 * wlC.r - 0.28 * wlC.b ) / wlSum ) * smoothstep( -0.06, 0.03, ( wlC.r - wlC.b ) / wlSum ),   // needles are a bluer green, and stay
+			 wlOwnHue = wlNoise( vWorldLight.xz * 0.16 ) * 0.75 + 0.25 * wlNoise( vWorldLight.xz * 0.9 );
+		float wlHigh = smoothstep( 0.6, 2.4, vWorldLight.y - cameraPosition.y + 2.4 );   // crowns turn further than the grass does
+		vec3 wlTurned = wlSum * mix( vec3( 0.47, 0.37, 0.16 ), mix( vec3( 0.62, 0.42, 0.07 ), vec3( 0.66, 0.24, 0.08 ), smoothstep( 0.35, 0.75, wlOwnHue ) ), wlHigh );
+		gl_FragColor.rgb = mix( wlC, mix( wlC, wlTurned, wlGreen ) * vec3( 1.05, 1.0, 0.92 ), wlOther );
+	}
+	#endif
+	vec3 wlD = vWorldLight - cameraPosition;\n\tfloat wlR = length( wlD );
+	wlD /= wlR;`);
   // The blue of distance on a clear day, or the haze closing in as it did before far views, whichever there is more of.
   swap('fog_fragment', 'float fogFactor = smoothstep( fogNear, fogFar, vFogDepth );', 'float fogFactor = max( smoothstep( fogNear, fogFar, vFogDepth ) * ( 1.0 - wlFar.x ), wlFar.x * ( 1.0 - exp( - wlR * wlFar.y ) ) );');
   // Neutral tone mapping takes up to 0.04 off all three channels, which leaves a dark colour with almost nothing in its weakest one:
@@ -774,7 +790,7 @@ void main() {
     polar: { value: 0 },        // polarized glasses worn (apparel.js polarOf): less glare near you, so you see into the water
   }]);
   const water = new THREE.ShaderMaterial({
-    uniforms: waterU, fog: true, transparent: true, side: THREE.DoubleSide,
+    defines: { WL_PLAIN: '' }, uniforms: waterU, fog: true, transparent: true, side: THREE.DoubleSide,
     vertexShader: `#include <common>
 #include <fog_pars_vertex>
 varying vec3 vW;
@@ -833,11 +849,11 @@ void main() {
   // Puddles (trailfx.js lays them): still little mirrors. Each shows the sky (its colours, heaps or a grey deck of cloud, the sun's or
   // moon's glint), broken up by the crowns overhead in the woods (`wood`), with the ground showing through, dark and wet, where you
   // look down into it. Rain puts rings on it. `rim` is 0 in the middle, 1 at the edge; they shrink to their middles as they dry.
-  const puddleU = { ...waterU, fill: { value: 0 }, rain: { value: 0 }, time: { value: 0 }, heapCol: cloudU.top, heapAmt: { value: 0 },
+  const puddleU = { ...waterU, fill: { value: 0 }, rain: { value: 0 }, time: { value: 0 }, heapCol: cloudU.top, heapAmt: { value: 0 }, beyond: { value: new THREE.Vector4( 0, 0, 0, 0 ) }, beyondGold: { value: 0 },   // the sky of the other side, and how much of it a puddle has; and whether its leaves have turned (Standing Water)
     deckPale: deckU.pale, deckDark: deckU.dark, deckAmt: { value: 0 }, leafCol: { value: new THREE.Color() }, crowns: { value: 1 },
     wakes: { value: Array.from({ length: 10 }, () => new THREE.Vector4(0, 0, 1, 0)) } };   // the tyres' rings (trailfx.js): x, z, age 0 to 1, strength
   const puddle = new THREE.ShaderMaterial({
-    uniforms: puddleU, fog: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true,
+    defines: { WL_PLAIN: '' }, uniforms: puddleU, fog: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true,
     polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3,
     vertexShader: `#include <common>
 #include <fog_pars_vertex>
@@ -854,7 +870,8 @@ void main() {
     fragmentShader: `#include <common>
 #include <fog_pars_fragment>
 uniform vec3 zenith, horizon, glintDir, glintCol, heapCol, deckPale, deckDark, leafCol, fire;
-uniform float ripple, fill, rain, time, heapAmt, deckAmt, crowns;
+uniform float ripple, fill, rain, time, heapAmt, deckAmt, crowns, beyondGold;
+uniform vec4 beyond;
 uniform vec2 drift;
 uniform vec4 wakes[ 10 ];
 varying float vRim, vWood;
@@ -899,11 +916,12 @@ void main() {
 	sky += fire * smoothstep( 0.04, 0.3, r.y ) * ( 0.4 + lump );
 	float g = max( dot( r, glintDir ), 0.0 );
 	sky += glintCol * wlShade() * ( 6.0 * pow( g, 600.0 ) + 0.35 * pow( g, 60.0 ) );
+	sky = mix( sky, beyond.rgb * ( 1.25 - 0.55 * smoothstep( 0.0, 0.8, r.y ) ) + 0.35 * smoothstep( 0.55, 0.8, lump ), beyond.a );
 	vec3 open = sky;
 	// Crowns overhead, 6 m up: they slide over the water as you pass, low down more of them than straight up.
 	vec2 crown = vW.xz + up * 6.0;
 	float leaf = 0.6 * wlNoise( crown * 0.45 ) + 0.4 * wlNoise( crown * 1.7 );
-	sky = mix( sky, leafCol, vWood * crowns * smoothstep( 0.62, 0.42, leaf - 0.45 * ( 1.0 - r.y ) ) );
+	sky = mix( sky, mix( leafCol, vec3( 0.62, 0.3, 0.05 ) * ( 0.25 + 3.0 * leafCol.g ), beyondGold ), vWood * crowns * smoothstep( 0.62, 0.42, leaf - 0.45 * ( 1.0 - r.y ) ) );
 	#ifdef REFLECT
 	if ( reflOn > 0.0 && distance( vW.xz, reflAt.xy ) < reflAt.z ) {   // the nearest one shows what really stands round it (looks.js)
 		vec3 rm = reflect( v, normalize( vec3( - slope.x * 0.3, 1.0, - slope.y * 0.3 ) ) );

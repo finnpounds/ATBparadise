@@ -3256,8 +3256,11 @@ function smallLife(dt, now) {
   pondlife.frame(dt, { t: year.life, h, dark: 1 - day, rain: falling, frozen: lookHere.frozen, lamp: headlamp.visible || wornLamp.visible });
   shopDog.frame(dt, now);
 }
-const trailFx = createTrailFx({ scene, world, bike, season: () => lookHere, cherries: world.TREES.filter(isCherry), water: skyThings.puddle });
-mirrors.puddles({ material: skyThings.puddle, uniforms: skyThings.puddle.uniforms, list: [...world.PUDDLES.map(p => ({ ...p, y: world.height(p.x, p.z) + 0.02 })), ...(homeDays?.parts.pools.list ?? [])], bodies: () => [bikeMesh],
+const OTHER_SIDE = { fall: 1, turn: 1, leaves: 1, fresh: 0, snow: 0 };   // what comes down on the far side of a puddle (Standing Water)
+const trailFx = createTrailFx({ scene, world, bike, season: () => LIGHT.wlOther.value ? OTHER_SIDE : lookHere, cherries: world.TREES.filter(isCherry), water: skyThings.puddle });
+const poolList = [
+  ...world.PUDDLES.map(p => ({ ...p, y: world.height(p.x, p.z) + 0.02 })), ...(homeDays?.parts.pools.list ?? [])];
+mirrors.puddles({ material: skyThings.puddle, uniforms: skyThings.puddle.uniforms, list: poolList, bodies: () => [bikeMesh],
   on: () => (bike.puddles > 0.02 || homeDays?.parts.pools.wet()) && !bike.puddleIce && state.settings.reflections !== false });   // the nearest puddle mirrors what stands round it
 
 // Other riders on the trails (riders.js), drawn within 200 m: riding, a whole bike with its rider in their colours; broken
@@ -6421,7 +6424,7 @@ function lendStage() {
   const put = out => { for (const o of loose) if (out) o.visible = were.get(o) ?? o.visible; else { were.set(o, o.visible); o.visible = false; } };
   // The shops' yards and your own are built by the game while it is yours, and would stand on in the scenes after it: Seven Owners has pictures of its own there.
   const yardsOut = out => { if (STORY_ID !== 'second') for (const g of [...yards.map(y => y?.g), shed?.g]) if (g) g.visible = out; };
-  return { put, scene, camera, renderer, seeing, sound, touch, state, world, bike, putBike, updateTiles, trailFx, save, speak, refit, activities,
+  return { put, pools: { list: poolList, water: skyThings.puddle }, scene, camera, renderer, seeing, sound, touch, state, world, bike, putBike, updateTiles, trailFx, save, speak, refit, activities,
     me: () => { const w = activities.standing(); return w ? { ...w, y: activities.walker()?.position.y ?? world.height(w.x, w.z) } : bike; }, month: m => { state.year = m; state.settings.seasons = 'still'; },
     // The game's own bike and finds, there or not. on: a build to be riding, or the one you have.
     game(on, build = null) { put(on); yardsOut(on); if (on) { camera.fov = FOV0; camera.updateProjectionMatrix(); if (build) state.build = build; bike.onStand = false; refit(); firstFrame = true; cruise = false; } else { for (let i = 0; i < 4 && activities.busy(); i++) if (!activities.onFoot() || !activities.bring()) activities.quit(); bikeMesh.removeFromParent(); } },   // whatever he was in the middle of (a camp, a round) is packed up, or the next scene starts there

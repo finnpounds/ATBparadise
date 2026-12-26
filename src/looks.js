@@ -33,6 +33,8 @@ export function rockShape() {
 // puddles"): cropped to the piece of the view it takes up, things within POOL_REACH, and you and your bike as well. The other puddles mirror the sky alone (`puddle` in sky.js).
 // What makes it beautiful is the shore's outline, its colours, the sky and the ripples, so those are kept whole, and the
 // mirror saves on what ripples hide: near ground in 2 m squares instead of 1 m, tree trunks without their end caps (`plainer`).
+// What the water shows when it isn't the land as it is (Standing Water): shows is what LIGHT.wlOther is while its picture is drawn, null for the usual.
+export const BELOW = { shows: null };
 export const MIRROR = 3;
 const NEAR = 160, REACH = 220, WOODS = 340, SCALE = 1 / 3, MARGIN = 1.1, CLEAR = new THREE.Color(), POOL = 16, POOL_REACH = 80;
 export function reflections(renderer, scene, camera, sheets, waterMat, on, farLand, lights, land, houses) {
@@ -176,6 +178,7 @@ export function reflections(renderer, scene, camera, sheets, waterMat, on, farLa
     q.set((Math.sign(clip.x) + e[8]) / e[0], (Math.sign(clip.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]);
     clip.multiplyScalar(2 / clip.dot(q));
     e[2] = clip.x; e[6] = clip.y; e[10] = clip.z + 1; e[14] = clip.w;
+    const other = LIGHT.wlOther.value; if (BELOW.shows !== null) LIGHT.wlOther.value = BELOW.shows;
     const auto = renderer.shadowMap.autoUpdate, was = renderer.getRenderTarget(), bg = s.background, alpha = renderer.getClearAlpha();
     renderer.getClearColor(CLEAR);
     renderer.shadowMap.autoUpdate = false;
@@ -184,7 +187,7 @@ export function reflections(renderer, scene, camera, sheets, waterMat, on, farLa
     // The mirror is handed only what it shows (and what holds a light), not the whole scene to look through. The slanted near
     // plane pushes the far one out, so the near land past the reach is left out here too.
     const mine = pool ? pools.bodies() : [];
-    if (pool) mirror.layers.enable(0); else mirror.layers.set(MIRROR);
+    mirror.layers.set(MIRROR); if (pool) mirror.layers.enable(0);
     const far = farLand()?.mesh, all = s.children, lit = new Set(lights.map(l => { while (l.parent && l.parent !== s) l = l.parent; return l; }));
     const cast = all.filter(o => {
       if (lit.has(o)) return true;
@@ -206,7 +209,7 @@ export function reflections(renderer, scene, camera, sheets, waterMat, on, farLa
     for (const g of light) g.index = null;
     s.children = all;
     cast.forEach((o, i) => { if (full[i]) o.geometry = full[i]; });
-    F.z = near0; LIGHT.wlMirror.value = 0;
+    F.z = near0; LIGHT.wlMirror.value = 0; LIGHT.wlOther.value = other;
     s.background = bg; renderer.setClearColor(CLEAR, alpha);
     renderer.shadowMap.autoUpdate = auto;
   }

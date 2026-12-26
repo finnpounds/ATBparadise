@@ -2213,6 +2213,11 @@ export const PUDDLES = [];
 })();
 const puddleBuckets = new Map();
 for (const pd of PUDDLES) { const k = bucket(pd.x, pd.z); if (!puddleBuckets.has(k)) puddleBuckets.set(k, []); puddleBuckets.get(k).push(pd); }
+// One more, put down after the land is made and taken up again: for a story's scene (src/water/pools.js). Not in PUDDLES, so nothing that counts them moves.
+export function lendPuddle(pd) {
+  const k = bucket(pd.x, pd.z), l = puddleBuckets.get(k) ?? []; puddleBuckets.set(k, l); l.push(pd);
+  return () => { const i = l.indexOf(pd); if (i >= 0) l.splice(i, 1); };
+}
 // How deep a full puddle is at (x, z), as a share of its deepest (1 in the middle, easing to 0 at its edge).
 export function puddleAt(x, z) {
   let most = 0;

@@ -23,6 +23,7 @@ export function createInput({ settings = {}, touch = null } = {}) {
   const dead = Math.max(0.02, Math.min(0.4, settings.stickDead ?? 0.12)), bend = Math.max(1, Math.min(3, settings.stickCurve ?? 1.6));
   const curve = v => Math.abs(v) < dead ? 0 : Math.sign(v) * ((Math.abs(v) - dead) / (1 - dead)) ** bend;
   const I = {
+    mirror: false,                          // the picture is the wrong way round (Standing Water): left and right change places, so that right is still right on the screen
     press: 0, held: 0, stick: { x: 0, y: 0 }, look: { x: 0, y: 0 }, pause: 0, any: 0,
     get using() { return using; },
     poll(playing = false) {                 // playing: the on-screen buttons are up, so a finger on the screen is not a press
@@ -36,6 +37,7 @@ export function createInput({ settings = {}, touch = null } = {}) {
       I.stick.x = curve(pad?.axes[0] ?? 0) || (B(15) > 0.5) - (B(14) > 0.5) || k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft') || touch?.steer() || 0;
       I.stick.y = -curve(pad?.axes[1] ?? 0) || (B(12) > 0.5) - (B(13) > 0.5) || k('KeyW', 'ArrowUp') - k('KeyS', 'ArrowDown') || (touch?.pedal() ?? 0);
       I.look.x = curve(pad?.axes[2] ?? 0) || k('KeyL') - k('KeyJ'); I.look.y = curve(pad?.axes[3] ?? 0) || k('KeyK') - k('KeyI');
+      if (I.mirror) { I.stick.x = -I.stick.x; I.look.x = -I.look.x; }
     },
     done() { for (const c in tapped) delete tapped[c]; fingerHit = false; },   // the end of the frame: presses are each read once
     // What a button is called on what is in the hands: k is 'go' (✕), 'alt' (△), 'flip' (□), 'hop' (◯)...
@@ -59,7 +61,7 @@ export function createInput({ settings = {}, touch = null } = {}) {
       return {
         pedal: Math.max(k('KeyW', 'ArrowUp'), B(0), Math.min(1, Math.max(0, (-ay - 0.15) / 0.8)), touch?.pedal() ?? 0, cruise ? cruisePedal(bike, dt) : 0),
         brake: k('KeyS', 'ArrowDown'), front: Math.max(k('KeyC'), front, brakes.front), rear: Math.max(k('KeyX'), rear, brakes.rear),
-        steer: keyLean || touch?.steer() || curve(ax), lean: k('KeyZ') || curve(ay), back: Math.max(0, (ay - 0.4) / 0.6),
+        steer: (keyLean || touch?.steer() || curve(ax)) * (I.mirror ? -1 : 1), lean: k('KeyZ') || curve(ay), back: Math.max(0, (ay - 0.4) / 0.6),
         stand: k('ShiftLeft', 'ShiftRight') || +now[2], hop: hopKey || hit(1), hopHeld: k('Space') || +now[1], walk: k('KeyF') || +now[3],
         shift: key('KeyE') - key('KeyQ') || hit(5) - hit(4), shiftFront: key('Digit2') - key('Digit1') || hit(12) - hit(13), over: k('KeyW', 'ArrowUp') && !k('KeyZ'),
       };
