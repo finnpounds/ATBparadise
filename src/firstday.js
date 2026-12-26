@@ -204,7 +204,7 @@ const MOVES = !R ? [] : [
     ask: { id: 'page', goal: 'Find the last page of Priya’s book', pay: 3,
       say: `I can sit out as late as I like, now there's a light to sit under. I'm two pages from the end of this, and there's only one page. The wind had it. It went off down the path from lamp to lamp, as if it was reading them.`,
       steps: [
-        { where: () => { const q = R.lamps.at(-1); return { x: q.at[0], z: q.at[1] }; }, label: 'pick up the page', prop: 'page' },
+        { where: () => { const q = R.lamps.at(-1); return { x: q.at[0], z: q.at[1] }; }, ride: { kind: 'chase', thing: 'page', pace: 3.4, from: () => { const q = R.lamps[0]; return { x: q.at[0], z: q.at[1] }; }, goal: 'Catch the last page of Priya’s book: ride right up to it' }, who: '', head: 'Got it', say: `It lets you. It turns over once in your hand, so as to be the right way up. You don't read it. You see the word “home”.` },
         back('priya', 'give Priya the page', `Don't tell me. Right. “And then they went home the long way.” Oh, that's good. I'm going to start it again.`)] } },
   { order: 'signs', who: 'mo', spot: () => { const q = R.signs[1]; return beside(q.x, q.z, 3, 14); }, line: 'Mo has chalked a start line across Signpost Trail.', leaves: 'chalk', litter: [['gel', 1.4, 0.6], ['gel', -1.7, 1.1], ['soda', 0.5, -1.2]],
     ask: { id: 'lap', goal: 'Ride a sprint for Mo, start to finish', pay: 3, count: true,

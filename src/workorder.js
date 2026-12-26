@@ -10,7 +10,9 @@
 //     have a label and a job of its own.
 //   kit: what stands open in front of you at a job with nothing of its own there to work on (repairMesh.js KITS), shut again once it is done.
 //   near: metres; the step is only to get there (the ride up).
+//   ride: work done by riding (rides.js): something to follow, catch, carry level or listen for on the way there.
 import * as world from './world.js';
+import * as rides from './rides.js';
 
 export const TRADE = {
   spanners: { name: 'A set of Authority spanners', note: 'Every size but ten, which is under something. For anything that holds a lift together.' },
@@ -43,7 +45,7 @@ export function lend(s, lender, id, ev) {
 }
 // What turns a bolt is a wrench, not a hammer (and the wrench is worked another way: activities.js workFrame).
 const TURNS = ['spanners', 'pipe', 'press', 'comealong', 'corkscrew'];
-const told = (q, s) => typeof q === 'function' ? q(s) : q;
+const told = (q, s, p) => typeof q === 'function' ? q(s, p) : q;
 const nearest = (list, at) => at ? list.reduce((a, b) => Math.hypot(b.x - at.x, b.z - at.z) < Math.hypot(a.x - at.x, a.z - at.z) ? b : a) : list[0];
 export const J = (strokes, doing, tool = 'hammer') => ({ tool, strokes, doing, pay: 0 });
 
@@ -52,29 +54,34 @@ export const steps = lender => ({ list, ...order }) => {
   const now = (s, p) => { let k = p.step ?? 0; while (k < list.length && list[k].skip?.(s)) k++; return k; };
   const wants = (s, q) => q?.need && !hasTrade(s, q.need) ? q.need : null;
   const target = (s, q, at) => q && (wants(s, q) ? lender.where(s) : q.ends ? nearest(q.ends(), at) : q.where(s));
+  const tell = (s, p, q, ev) => { q.then?.(s, p, ev); if (q.say) ev.push({ kind: 'say', who: told(q.who, s) ?? '', chapter: '', goal: told(q.head, s, p) ?? order.name, text: told(q.say, s, p) }); };
+  const live = (s, p) => { const q = list[now(s, p)]; return q?.ride && !wants(s, q) ? rides.LIVE.get(order.id) : null; };
   return {
     ...order, list,
-    goal(s, p) { const q = list[now(s, p)], t = wants(s, q); return !q ? order.name : t ? `Ask ${lender.name} for ${TRADE[t].name.replace(/^An? /, m => m.toLowerCase())}` : told(q.goal, s); },
-    where: (s, p, at) => target(s, list[now(s, p)] ?? list.at(-1), at),
+    // The ride this order is on just now, for main.js to run: from where its last step was.
+    ride(s, p) { const k = now(s, p), q = list[k]; return q?.ride && !wants(s, q) && (k || q.ride.from) ? { key: order.id, q, p, k, from: () => q.ride.from?.(s) ?? target(s, list[k - 1]), to: () => q.ride.to?.(s) ?? target(s, q) } : null; },
+    goal(s, p) { const q = list[now(s, p)], t = wants(s, q), L = live(s, p); return L ? rides.words(L) : !q ? order.name : t ? `Ask ${lender.name} for ${TRADE[t].name.replace(/^An? /, m => m.toLowerCase())}` : told(q.goal, s); },
+    where(s, p, at) { const L = live(s, p); return L && rides.whole(L.q) ? rides.star(L) : target(s, list[now(s, p)] ?? list.at(-1), at); },
+    hidden: (s, p, at) => { const L = live(s, p); return !!L && !rides.star(L, at); }, star: (s, p, at) => { const L = live(s, p); return L && rides.star(L, at); },
     spots(s, p) {
       const k = now(s, p), q = list[k], t = wants(s, q);
       if (!q) return [];
       if (t) return [{ id: `${order.id}:${t}`, ...lender.where(s), r: 4.5, label: `ask ${lender.name} for ${TRADE[t].name.replace(/^An? /, m => m.toLowerCase())}`, do: (s, p, ev) => lend(s, lender, t, ev) }];
-      if (q.near) return [];
+      if (q.near || rides.whole(q)) return [];
       const made = told(q.job, s), job = made?.tool === 'hammer' && TURNS.includes(q.need) ? { ...made, tool: 'wrench' } : made;
       return (q.ends?.() ?? [q.where(s)]).map((at, i) => ({ id: `${order.id}:${k}${i || ''}`, r: 4.5, ...at, ...(q.r && { r: q.r }), foot: q.foot, label: at.label ?? told(q.label, s), ...(job && { job: at.job ?? job, stand: at.stand }), do(s, p, ev) {
         p.step = k + 1;
-        q.then?.(s, p, ev);
-        if (q.say) ev.push({ kind: 'say', who: told(q.who, s) ?? '', chapter: '', goal: told(q.head, s) ?? order.name, text: told(q.say, s) });
+        tell(s, p, q, ev);
       } }));
     },
     kits: (s, p, over) => list.flatMap((q, k) => !q.kit ? [] : (q.ends?.() ?? [q.where(s)]).map(({ stand: [x, z, a] }, i) => ({ id: `${order.id}:${k}${i || ''}`, kind: q.kit, x: x + Math.sin(a) * 0.85, z: z + Math.cos(a) * 0.85, a: a + Math.PI, open: !over && k >= (p.step ?? 0) }))),
     frame(s, p, at, ev) {
-      const k = now(s, p), q = list[k], to = at && q?.near && !wants(s, q) && q.where(s);
+      const k = now(s, p), q = list[k];
+      if (rides.whole(q) && rides.over(q, p, k)) { p.step = k + 1; return tell(s, p, q, ev); }
+      const to = at && q?.near && !wants(s, q) && q.where(s);
       if (!to || Math.hypot(to.x - at.x, to.z - at.z) > q.near) return;
       p.step = k + 1;
-      q.then?.(s, p, ev);
-      if (q.say) ev.push({ kind: 'say', who: told(q.who, s) ?? '', chapter: '', goal: told(q.head, s) ?? order.name, text: told(q.say, s) });
+      tell(s, p, q, ev);
     },
     done: (s, p) => now(s, p) >= list.length,
   };

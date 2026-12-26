@@ -491,7 +491,7 @@ export function sideQuests(s) {
   if (!sd) return [];
   return sides(s).filter(q => sd.on[q.id] && !sd.done.includes(q.id)).map(q => {
     const c = q.count?.(s, fill(s, sd.on[q.id]));
-    return { id: `side:${q.id}`, group: 'Side quests', title: `${q.goal}${soFar(c) || ''}`, note: `${whoOf(q)} asked${q.pay ? ` · ${q.pay} caps` : ''}`, at: q.where?.(s) ?? null };
+    return { id: `side:${q.id}`, group: 'Side quests', title: `${q.now?.(s) ?? q.goal}${soFar(c) || ''}`, note: `${whoOf(q)} asked${q.pay ? ` · ${q.pay} caps` : ''}`, at: q.where?.(s) ?? null };
   });
 }
 

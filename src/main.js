@@ -88,6 +88,8 @@ import { createDog, DOG } from './dog.js';
 import { createTrailFx } from './trailfx.js';
 import { layCrossings } from './crossings.js';
 import * as repairs from './repairs.js';
+import * as rides from './rides.js';
+import { createRides } from './ridesMesh.js';
 import { reach as reachCup } from './farcups.js';
 import { createFarCups } from './farcupsMesh.js';
 import { dress, dressDrop, story as inStory, tierOf, TIERS } from './loot.js';
@@ -3869,6 +3871,37 @@ function storyFrame(dt, at) {
     const keys = !isles.length && inStory(state) && !cutscene.on() && keysFound(state, repairs.outer(state)); if (keys) { speak(keys.who, keys.head, keys.text, 14); save(); }
   }
 }
+// Work that is done by riding (rides.js): run here every frame, drawn in ridesMesh.js. onBike: you are riding, not walking.
+const rideThings = SECOND ? null : createRides({ scene, sound });
+let ridesDue = 0;
+const bars = load => {
+  const u = bikeMesh.userData, L = u.L, back = load && !firstPerson(), c = back ? L?.saddle : L?.clamp;
+  return !c || !bikeMesh.visible || !bikeMesh.parent ? null : { back, at: bikeMesh.localToWorld(new THREE.Vector3(...c).add(back ? new THREE.Vector3(0, -0.06, -0.3) : new THREE.Vector3(0, 0.05, 0.09))), yaw: bike.heading, turn: bikeMesh.quaternion };
+};
+function ridesFrame(dt, at, onBike) {
+  if (!rideThings || !repairs.on(state) || sceneHolds()) return rideThings?.hide(true);
+  if ((ridesDue -= dt) <= 0) {
+    ridesDue = 0.25;
+    const list = repairs.ridesOn(state);
+    for (const [key, L] of rides.LIVE) if (!list.some(a => a.key === key && a.q === L.q && a.p === L.p)) rides.LIVE.delete(key);
+    for (const a of list) if (!rides.LIVE.has(a.key)) { const to = a.to(), from = a.from(); if (to && from && !rides.over(a.q, a.p, a.k)) { rides.LIVE.set(a.key, rides.begin(a.q, a.p, a.k, from, to)); missionsAt = -1; } }
+  }
+  if (!rides.LIVE.size) return rideThings.frame(dt, 0, at);
+  const you = { x: at.x, z: at.z, vx: at.vx, vy: bike.vy, vz: at.vz, bike: onBike };
+  rideThings.hide(false);
+  for (const [key, L] of rides.LIVE) {
+    const ev = [];
+    rides.step(L, you, dt, ev);
+    for (const e of ev) {
+      rideThings.heard(e, L);
+      if (e.kind === 'line') answer(e.who, '', e.text, 8, { x: at.x, z: at.z }, false, { spoken: true });
+      else if (e.kind === 'look' && L.R.looks) toast(L.R.looks[Math.min(e.n, L.R.looks.length) - 1], 3.5);
+      else if (e.kind === 'over') { rumble(padNow, 0.3, 0.4, 120); sound.pickup(); storyEvents(repairs.rideOver(state, key)); sinceStory = 1; }
+      if (e.kind !== 'beat' && e.kind !== 'line') save();
+    }
+  }
+  rideThings.frame(dt, performance.now() / 1000, you, onBike ? bars : null);
+}
 // What the story and its work orders say has happened, shown.
 function storyEvents(list) {
   for (const e of list) {
@@ -4026,6 +4059,7 @@ function bobMarkers(now) {
 }
 // What walking shares with riding: the ground drawn round you, the shed, what you carry left at a workshop or home, the story and
 // the tours, the objective line and its pin (they used to wait for you to get back on).
+let footWas = null;               // where you stood the frame before, for how fast you walk
 function footHud(dt, now) {
   const w = activities.standing();
   if (!w) return;
@@ -4033,6 +4067,7 @@ function footHud(dt, now) {
   updateShed();
   leaveLoad(dt, w.x, w.z);
   storyFrame(dt, { x: w.x, z: w.z, vx: 0, vz: 0, grounded: !activities.para() });
+  { const o = footWas ?? w, k = dt > 0 && Math.hypot(w.x - o.x, w.z - o.z) < 1 ? 1 / dt : 0; ridesFrame(dt, { x: w.x, z: w.z, vx: (w.x - o.x) * k, vz: (w.z - o.z) * k }, false); footWas = { x: w.x, z: w.z }; }
   bobMarkers(now);
   goalFrame(now);
 }
@@ -6772,6 +6807,7 @@ renderer.setAnimationLoop(now => {
   }
   // The story and the challenges (story.js), a few times a second; the alleycat every frame.
   storyFrame(dt, bike);
+  ridesFrame(dt, bike, true);
   if (alleycat) {
     const was = alleycat, end = alleycatFrame(state, alleycat, bike, dt), left = was.stops.length - was.got.length;
     if (end === 'stop') { toast(`Checkpoint: ${world.WORKSHOPS[was.got.at(-1)].name}. ${left ? `${left} to go` : `Now back to ${world.WORKSHOPS[0].name}!`}`); sound.pickup(); }
