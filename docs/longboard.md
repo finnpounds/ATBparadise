@@ -113,7 +113,7 @@ Kingpin Pass and Easy Street: one paved hill and one flat street, three boards w
     - A park's concrete has 0.45 of a street's rolling drag (`SMOOTH`, guess). In the air nothing under you pulls or grips.
     - Wheels that let go by themselves (on a wall, a bad landing) are no longer named and paid as a slide: the slide stick has to have been in it (`meant`).
     - Seen in the game: rolled into Halfway Bowl at 6 mph, pumped once, 33 inches over the far deck, back in and away at 13 mph.
-    - Rough: the chase camera stays at deck height, so down in a bowl the lip hides half of you.
+    - On a board the chase camera keeps 2.6 m over its own ground (1 m on the bike, unchanged: `clear` in riding.js `chase`), so it sees over a lip into the bowl.
   - Not built: manuals, the tops of ledges as ground, friends seeing your board, awards for board tricks, the frame cost on Finn's Mac.
   - Checked: `tools/boardcheck.mjs` (half pipe, lip, kerb, bank, grass, rail both ways) and `check.mjs` on any map with parks (a board holds the
     first paved road for half a minute with its wheels down; a park board ollies on to at least 70% of the parks' rails and ledges: 15 of 15 on Dropout).

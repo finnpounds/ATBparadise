@@ -6297,7 +6297,7 @@ function skateFrame(dt, pad, now) {
   riding.kick = Math.max(riding.kick, got.kick);
   skating.hands(pad?.pad, skating.draw(dt, firstPerson()));
   const { marks, speed } = roundYou(dt, pad, now);
-  riding.chase(dt, { pad: pad?.pad, lookX: held('KeyO') - held('KeyU'), lookY: 0, eyes: firstPerson() ? skating.eyes : null, fresh: firstFrame });
+  riding.chase(dt, { pad: pad?.pad, lookX: held('KeyO') - held('KeyU'), lookY: 0, eyes: firstPerson() ? skating.eyes : null, fresh: firstFrame, clear: 2.6 });
   firstFrame = false;
   hud.textContent = `${US.mph(speed)} mph · ${skating.words()}`;
   afterYou(dt, now, marks, speed);
