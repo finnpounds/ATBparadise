@@ -234,7 +234,7 @@ function sitting({ sit, seat = 0.45, feet: [down, ahead] = [0, 0.45] }, k) {
 
 // ---- Posing: every bone's matrix, in the figure's own space (+z ahead, +x the left) ----
 const mats = Array.from({ length: BONES }, () => new THREE.Matrix4()), E = new THREE.Euler(0, 0, 0, 'YXZ'), Q = new THREE.Quaternion();
-const a1 = V(0, 0, 0), a2 = V(0, 0, 0), a3 = V(0, 0, 0), a4 = V(0, 0, 0), dir = V(0, 0, 0), mid = V(0, 0, 0), T = V(0, 0, 0), hx = V(0, 0, 0), hy = V(0, 0, 0), hz = V(0, 0, 0), lips = V(0, 0, 0), ONE = V(1, 1, 1);
+const a1 = V(0, 0, 0), a2 = V(0, 0, 0), a3 = V(0, 0, 0), a4 = V(0, 0, 0), dir = V(0, 0, 0), mid = V(0, 0, 0), T = V(0, 0, 0), hx = V(0, 0, 0), hy = V(0, 0, 0), hz = V(0, 0, 0), lips = V(0, 0, 0), ONE = V(1, 1, 1), FRONT = V(0, 0, 1);
 const set = (i, x, y, z, rx, ry, rz) => mats[i].compose(a4.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz)), ONE);
 const segment = (i, from, to) => mats[i].compose(from, Q.setFromUnitVectors(UP, dir.copy(to).sub(from).normalize()), ONE);
 // The joint of a limb of bones l1, l2 from a to b, bent toward t (as riderMesh.js joint, with nothing made); b comes in if out of reach.
@@ -338,10 +338,11 @@ function solve(me, dt, want) {
     }
     const H = S.hands[i] ??= T.clone();
     H.lerp(T, dt ? ease(dt, rate) : 1);
-    a2.copy(H);
+    const G2 = want.grips?.[i];                                   // just there, turned just so (a friend's hands, showing.js)
+    if (G2) H.copy(T.copy(G2.at)); a2.copy(H);
     // What they have going in the right hand (sesh.js: { hold, id, left }) says itself how the hand holds it and gets it to the lips (handheld.js).
     let c, thumb;
-    if (!i) rig.want(mine || !hold ? null : { what: hold, id: want.sesh.id, left: want.sesh.left }, dt, !dt || want.off != null);
+    if (!i) rig.want(mine || G2 || !hold ? null : { what: hold, id: want.sesh.id, left: want.sesh.left }, dt, !dt || want.off != null);
     if (!i && rig.what) {
       const P = rig.pose({ s, k, shoulder: a1.clone(), rest: H.clone(), pocket: V(-0.2 * k, 0.02 * k, 0.06 * k).applyMatrix4(mats[HIPS]), mouth: lips.clone(), lift: on > 0 && (g === 'offer' || g === 'give' || g === 'take') ? 0 : lift, upper: UPPER * k, fore: FORE * k, dt });
       segment(b + UPPER_B, a1, P.elbow); segment(b + FORE_B, P.elbow, P.wrist);
@@ -350,6 +351,8 @@ function solve(me, dt, want) {
     } else {
     bend(a1, a2, UPPER * k, FORE * k, ex, ey, ez);
     segment(b + UPPER_B, a1, mid); segment(b + FORE_B, mid, a2);
+    if (G2) { mats[b + HAND_B].compose(a2, G2.q ?? Q.setFromUnitVectors(FRONT, hz.copy(a2).sub(mid).normalize()), ONE); S.curl[i] = c = thumb = G2.curl; }
+    else {
     // The hand on the end of it: along the forearm, its back out (flat 0), up (1) or in front of an open palm (below 0).
     c = thumb = S.curl[i] += (curl - S.curl[i]) * (dt ? ease(dt, 10) : 1);
     const f = clamp(flat, -1, 1);
@@ -358,16 +361,48 @@ function solve(me, dt, want) {
     hx.crossVectors(hy, hz);
     mats[b + HAND_B].makeBasis(hx, hy, hz).setPosition(a2);
     }
-    // Fingers: the near joints, the far ones, the thumb (mirrored on the left hand).
-    const m = i ? -1 : 1;
-    M4.compose(a4.set(0, 0, 0.043 * k), Q.setFromEuler(E.set(0.1 + 1.25 * c, 0, 0)), ONE); mats[b + NEAR_B].multiplyMatrices(mats[b + HAND_B], M4);
-    M4.compose(a4.set(0, 0, 0.038 * k), Q.setFromEuler(E.set(0.15 + 1.5 * c, 0, 0)), ONE); mats[b + FAR_B].multiplyMatrices(mats[b + NEAR_B], M4);
-    M4.compose(a4.set(m * 0.032 * k, 0, -0.018 * k), Q.setFromEuler(E.set(0.25 + 0.5 * thumb, m * (0.55 - 0.85 * thumb), 0)), ONE); mats[b + THUMB_B].multiplyMatrices(mats[b + HAND_B], M4);
+    }
+    fingers(b, i, k, c, thumb);
   }
+  lay(me, k);
+}
+// Fingers: the near joints, the far ones, the thumb (mirrored on the left hand).
+function fingers(b, i, k, c, thumb = c) {
+  const m = i ? -1 : 1;
+  M4.compose(a4.set(0, 0, 0.043 * k), Q.setFromEuler(E.set(0.1 + 1.25 * c, 0, 0)), ONE); mats[b + NEAR_B].multiplyMatrices(mats[b + HAND_B], M4);
+  M4.compose(a4.set(0, 0, 0.038 * k), Q.setFromEuler(E.set(0.15 + 1.5 * c, 0, 0)), ONE); mats[b + FAR_B].multiplyMatrices(mats[b + NEAR_B], M4);
+  M4.compose(a4.set(m * 0.032 * k, 0, -0.018 * k), Q.setFromEuler(E.set(0.25 + 0.5 * thumb, m * (0.55 - 0.85 * thumb), 0)), ONE); mats[b + THUMB_B].multiplyMatrices(mats[b + HAND_B], M4);
+}
+function lay(me, k) {
   bendHips(mats, k);
   const out = me.skeleton.boneMatrices;
   for (let i = 0; i < BONES; i++) mats[i].toArray(out, i * 16);
   me.skeleton.boneTexture.needsUpdate = true;
+}
+// Laid just as somebody else's figure is (P: openBody in showing.js), a friend's as they move. live() takes over again from where this leaves them.
+export function posed(me, P) {
+  const S = me.userData.life, k = S.k;
+  me.position.copy(P.at); me.quaternion.copy(P.turn ?? Q.identity());
+  E.setFromQuaternion(me.quaternion); S.x = P.at.x; S.y = P.at.y; S.z = P.at.z; S.yaw = E.y; S.placed = true;
+  S.speed = S.go = S.turning = 0;
+  const chest = P.chestQ ?? HQ.identity(), hips = P.hipsQ ?? chest;
+  mats[HIPS].compose(P.chest, hips, ONE); mats[CHEST].compose(P.chest, chest, ONE);
+  a1.set(0, (NECK - HIP) * k, 0).applyMatrix4(mats[CHEST]); mats[HEAD].compose(a1, P.headQ ?? chest, ONE);
+  S.mouthAt.copy(S.mouth).applyMatrix4(mats[HEAD]);
+  P.limbs.forEach((L, i) => {
+    const s = i ? 1 : -1, b = LIMB + i * PER;
+    a1.set(s * 0.09 * k, 0, 0).applyMatrix4(mats[HIPS]);
+    segment(b + THIGH_B, a1, L.knee); segment(b + SHIN_B, L.knee, a2.copy(L.foot).add(a4.set(0, 0.05, -0.04)));
+    mats[b + FOOT_B].compose(L.foot, L.footQ ?? Q.identity(), ONE);
+    a1.set(s * 0.19 * k, (SHOULDER - HIP) * k, 0).applyMatrix4(mats[CHEST]);
+    if (!L.handQ) L.elbow.copy(bend(a1, L.hand.set(a1.x + s * 0.06 * k, a1.y - 0.6 * k, a1.z + 0.05 * k), UPPER * k, FORE * k, s * 0.6, -0.5, -0.7));     // that arm wasn't sent: it hangs
+    segment(b + UPPER_B, a1, L.elbow); segment(b + FORE_B, L.elbow, L.hand);
+    mats[b + HAND_B].compose(L.hand, L.handQ ?? Q.setFromUnitVectors(FRONT, dir), ONE);
+    (S.hands[i] ??= V(0, 0, 0)).copy(L.hand); S.curl[i] = L.curl;
+    fingers(b, i, k, L.curl);
+  });
+  me.userData.held.clear();
+  lay(me, k);
 }
 
 // Shooting a slingshot (a can match, activities.js): the fork held out at eye height in the left hand, the pouch drawn back to the cheek in

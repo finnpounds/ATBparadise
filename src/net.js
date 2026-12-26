@@ -150,6 +150,8 @@ export function host(me, on, code = roomCode()) {
       if (first) on.join(pid, msg.who); else on.who?.(pid, msg.who);
     }
     if (msg.t === 's') { on.state(pid, msg.p); toAll({ t: 's', id: pid, p: msg.p }, false, pid); }
+    if (msg.t === 'a' && p.who) { on.does?.(pid, msg.p); toAll({ t: 'a', id: pid, p: msg.p }, false, pid); }        // what they are doing, and what things look like (showing.js)
+    if (msg.t === 'h' && p.who) { on.shape?.(pid, msg.p); toAll({ t: 'h', id: pid, p: msg.p }, true, pid); }
     if (msg.t === 'drop') { const it = ground.drop(msg.item, pid); toAll({ t: 'drop', item: it }); on.drop(it); }
     if (msg.t === 'grab') grab(msg.key, pid);
     if (msg.t === 'g' && p.who) on.play?.(pid, msg.m);        // a move in a game together (friendgames.js), for the referee
@@ -172,6 +174,8 @@ export function host(me, on, code = roomCode()) {
     code, id, hosting: true,
     count: () => 1 + others().length,
     state(p) { toAll({ t: 's', id, p }, false); },
+    does(p) { toAll({ t: 'a', id, p }, false); },
+    shape(p) { toAll({ t: 'h', id, p }); },
     who(w) { Object.assign(me, w); toAll({ t: 'who', id, who: me }); },
     world(w) { world = w; toAll({ t: 'world', w }); },
     drop(item) { const it = ground.drop(item, id); toAll({ t: 'drop', item: it }); on.drop(it); },
@@ -205,6 +209,8 @@ export function join(code, me, on) {
     if (msg.t === 'welcome') { welcomed = true; clearTimeout(quiet); sig.close(); on.welcome(msg); }
     if (msg.t === 'who') { if (on.known?.(msg.id)) on.who?.(msg.id, msg.who); else on.join(msg.id, msg.who); }
     if (msg.t === 's') on.state(msg.id, msg.p);
+    if (msg.t === 'a') on.does?.(msg.id, msg.p);
+    if (msg.t === 'h') on.shape?.(msg.id, msg.p);
     if (msg.t === 'world') on.world(msg.w);
     if (msg.t === 'drop') on.drop(msg.item);
     if (msg.t === 'gone') on.gone(msg.key, msg.to);
@@ -217,6 +223,8 @@ export function join(code, me, on) {
   return {
     code, id, hosting: false,
     state(p) { l?.send({ t: 's', p }, false); },
+    does(p) { l?.send({ t: 'a', p }, false); },
+    shape(p) { l?.send({ t: 'h', p }); },
     who(w) { Object.assign(me, w); l?.send({ t: 'who', who: me }); },
     drop(item) { l?.send({ t: 'drop', item }); },
     grab(key) { l?.send({ t: 'grab', key }); },

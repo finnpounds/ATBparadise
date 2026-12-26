@@ -4,6 +4,7 @@
 // it leaves you to it: play.frame(kit, dt, aim) until it says it is over. kit is the figure on foot and its camera.
 //
 // Kept in the map's own save, state.small: { bells: best pace 0 to 1, bellsBack, swing: farthest leap (m), kite: the one left up, loops: most in a row, line, boats: [...], mill: drums heard }.
+import { shown } from './showing.js';
 import * as THREE from 'three';
 import * as world from './world.js';
 import * as US from './units.js';
@@ -71,7 +72,7 @@ export function createSmallPlay({ scene, state, sound, toast, earn, save, pieces
   // ---- kites ----
   let flown = null, idle = 0;                      // { k (kiteStep's), g, hand: the end of the line }
   const windTo = () => state.wind ? Math.atan2(...blowing(state.wind)) : 0.9, U0 = () => clamp(Math.hypot(...wind(rack.x, rack.z)), 4.5, 9);
-  const put = (id, k = kiteUp(id)) => { if (flown) scene.remove(flown.g); flown = { k, g: kiteMesh(id), hand: V(), at: V() }; scene.add(flown.g); rack.U.gone(id); return flown; };
+  const put = (id, k = kiteUp(id)) => { if (flown) scene.remove(flown.g); flown = { k, g: kiteMesh(id), hand: V(), at: V() }; scene.add(flown.g); const U = flown.g.userData; shown(U.kite); shown(U.line, { line: true }); shown(U.tail, { line: () => U.pts.filter((_, i) => i % 2 === 0) }); rack.U.gone(id); return flown; };
   const draw = dt => { const w = windTo(), q = kiteAt(flown.k, w); flown.at.set(flown.hand.x + q[0], flown.hand.y + q[1], flown.hand.z + q[2]); flown.g.userData.frame(flown.hand, flown.at, flown.k.turn, [Math.sin(w), Math.cos(w)], Math.min(dt, 0.05)); };
   const post = () => { const [x, z] = rack.out(rack.U.tieAt[0], rack.U.tieAt[2]); return V(x, rack.y + rack.U.tieAt[1], z); };
   const takeIn = () => { if (!flown) return; scene.remove(flown.g); rack.U.gone(flown.k.id, false); rack.U.tied(false); flown = null; delete S.kite; };

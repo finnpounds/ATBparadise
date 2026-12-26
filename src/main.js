@@ -3175,7 +3175,7 @@ const smallPlay = ourTown && world.PIECES.some(p => SMALL[p[0]]) ? (await import
 if (smallPlay) { activities.setSmall(smallPlay); window.smallPlay = smallPlay; }
 // Boats (boating.js, boats.js): the canoes by the water, the Oru carried on the bike, the sailboats; afloat, a frame of its own.
 const boating = createBoating({ scene, camera, bike, state, sound, toast: (...a) => toast(...a), setRider, bikeMesh: () => bikeMesh, poseBike: (m, b) => poseBike(m, b, false, 0.02),
-  look: () => personLook(state), firstPerson: () => footFirst(state.settings), save: () => save(), landed: () => { firstFrame = true; hands.cruise = false; } });   // ashore, the pedals don't go on by themselves
+  look: () => personLook(state), firstPerson: () => footFirst(state.settings), fishing: () => activities.angling(), save: () => save(), landed: () => { firstFrame = true; hands.cruise = false; } });   // ashore, the pedals don't go on by themselves
 window.boating = boating;
 const railbiking = world.RAILBIKE ? (await import('./railbiking.js')).createRailbiking({ scene, camera, world, bike, state, sound, toast: (...a) => toast(...a), bikeMesh: () => bikeMesh, you: () => activities.walker() }) : null;   // the rail bike and the echo, on a map that has them
 // Homespoke's weather adventures (homeDays.js): the low tide road, the frozen lake, the snow day. A scene of theirs has a frame of its own (homeFrame).
@@ -3214,7 +3214,7 @@ railCue.className = 'lowcue'; railCue.style.cssText = 'position:fixed;left:50%;b
 document.body.appendChild(railCue);
 window.trains = trains;
 // Riding with friends (party.js, net.js): up to four, from a link.
-const party = createParty({ scene, bike, state, world, take, save, toast: (...a) => toast(...a), found: (...a) => found(...a), menu: (...a) => activities.menu(...a), standing: () => activities.shownAt(), activities,
+const party = createParty({ scene, bike, state, world, take, save, toast: (...a) => toast(...a), found: (...a) => found(...a), menu: (...a) => activities.menu(...a), standing: () => activities.shownAt(), activities, sound, ridden: () => ridden, mesh: () => bikeMesh,
   // Free to be brought to a game together: riding or walking about, not on the way somewhere or in the middle of something.
   free: () => activities.ready() && !activities.racing() && !sprint && !alleycat && !meetups.racing() && !crash && !photo.busy() && !liftRide.on() && !trains.on() && !metro.on() && !flying.on() && !boating.on() && !cozy?.on() && !homeDays?.on() });
 const ghost = createGhost(scene, world, state);

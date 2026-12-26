@@ -11,6 +11,7 @@
 // at a few times the real speed (hold ✕ / Space to hurry it), getting off at the top. The camera circles the chair on the right
 // stick, J L I K or a mouse drag. Frame rate: a lift is one mesh for its towers and stations, one for the cables and one
 // instanced mesh for its chairs (as before); a ride adds one chair.
+import { shown } from './showing.js';
 import * as THREE from '../vendor/three.module.js';
 import * as world from './world.js';
 import { cableY, ropeOf, flat as level } from './liftlines.js';
@@ -170,6 +171,7 @@ export function createLiftRide({ scene, camera, bike, state, sound, toast, setRi
   const chair = new THREE.Mesh(boxes(CHAIR), mat), cabin = new THREE.Mesh(boxes(OPEN_CABIN), mat), bar = new THREE.Group(), pole = new THREE.Mesh(boxes([[0.06, 1, 0.06, 0x555555, 0, -0.5, 0]]), mat), tee = new THREE.Mesh(boxes([[0.9, 0.07, 0.07, 0x9aa0a6, 0, 0, 0]]), mat);
   bar.add(pole, tee); pole.castShadow = tee.castShadow = true;
   const plate = new THREE.Mesh(boxes([[0.14, 0.05, 0.3, 0xf4f1e6, 0, 0.03, 0], [0.05, 0.12, 0.05, 0x8a8f94, 0, -0.04, 0]]), mat);
+  for (const m of [chair, cabin, pole, tee, plate]) shown(m, { riding: true });
   for (const m of [chair, cabin, bar, plate]) { m.visible = false; m.castShadow = true; scene.add(m); }
   const Q = new THREE.Vector3(), E = new THREE.Euler(), A = new THREE.Vector3();
   const DOWN = new THREE.Vector3(0, -1, 0), UP = new THREE.Vector3(0, 1, 0), TURN = new THREE.Quaternion();

@@ -38,6 +38,7 @@ import { FIELDS, MODES as PAINT_MODES } from './paintball.js';
 import { ROSTER } from './riders.js';
 import { JOBS, TOOLS } from './trailwork.js';
 import { resolve, bagRoom } from './catalogue.js';
+import { shown as forFriends } from './showing.js';
 import { dressRider, bone, bone2, joint, makeOwnHand, setHand } from './riderMesh.js';
 import { makeHeld, makeLighter, layHand, openAs, propMesh, dressProp } from './handheld.js';
 import { createSmoke } from './smoke.js';
@@ -276,7 +277,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
   const held = put(new THREE.CylinderGeometry(0.11, 0.11, 0.025, 14), 0xf2c531, 0, -0.62, 0.05, arm);   // a disc (in its colour), or the slingshot's pouch
   me.add(arm);
   const grip = put(new THREE.CylinderGeometry(0.11, 0.1, 0.022, 18), 0xf2c531, 0, 0, 0, me);   // disc golf's disc, in the throwing hand (throwAt)
-  grip.visible = false;
+  grip.visible = false; forFriends(grip);
   let dressed = null;                               // { group, body, limbs, hide, mouth, k, key }
   function dressMe() {
     const pedal = resolve(state.build).pedals, key = JSON.stringify([state.kit, state.look, pedal?.name]);
@@ -303,9 +304,9 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
   put(new THREE.CylinderGeometry(0.014, 0.014, 0.12, 6), 0x1e1e1e, 0, -0.66, 0.03, putter).rotation.x = -0.437;   // the grip
   put(new THREE.BoxGeometry(0.03, 0.03, 0.1), 0x3b3f44, 0, -1.35, 0.35, putter);
   putter.visible = false;
-  arm.add(putter);
+  arm.add(forFriends(putter));
   const golfBall = put(new THREE.SphereGeometry(BALL_R, 12, 8), 0xffffff, 0, 0, 0);
-  golfBall.visible = false;
+  golfBall.visible = false; forFriends(golfBall);
   // The kendama (kenMesh.js).
   const kd = new THREE.Group(), { ken: kenG, tama: tamaG, string: stringLine, rope } = kenModel(undefined, true);
   // A ring round the cup or spike being aimed at: faint while it is picked, bright green once the tama can be met.
@@ -319,6 +320,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
   kd.add(kenG, tamaG, stringLine, ring, ...dust);
   kd.visible = false;
   scene.add(kd);
+  forFriends(kenG); forFriends(tamaG); forFriends(stringLine, { line: () => rope.map(q => q.p) });
   me.visible = false;
   scene.add(me);
 
@@ -334,7 +336,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
   const tint = (g, color) => g.userData.spin.children[0].material.color.setHex(color);
   const discMesh = discLook(0xf2c531);
   const stoneMesh = put(new THREE.IcosahedronGeometry(0.03, 0), 0x777777, 0, 0, 0);
-  discMesh.visible = stoneMesh.visible = false;
+  discMesh.visible = stoneMesh.visible = false; forFriends(discMesh, { game: false }); forFriends(stoneMesh);
   // Your discs and slingshots (gear.js): what you own and what is in your hand.
   state.gear ??= freshGear();
   const gear = state.gear, disc = () => DISCS[gear.disc] ?? DISCS.aviar;
@@ -355,12 +357,12 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
   const hotAt = new THREE.Vector3();
   let hotMug = 0;                                  // seconds yet that a mug off the stove steams in your hand
   stove.visible = false;
-  scene.add(stove);
+  scene.add(forFriends(stove));
   // A fish on a green stick, held out over a fire of your own (startCook with a fire).
   const spit = new THREE.Group();
   put(new THREE.CylinderGeometry(0.008, 0.01, 1.1, 5), 0x6b8a3a, 0, 0, -0.35, spit).rotation.x = Math.PI / 2 - 0.25;
   const spitFish = put(new THREE.SphereGeometry(1, 8, 5), 0xb8c4cc, 0, 0.06, 0.12, spit); spitFish.scale.set(0.035, 0.05, 0.16);
-  spit.visible = false; scene.add(spit);
+  spit.visible = false; scene.add(forFriends(spit));
   // Trail tools, in the hand: a folding saw (blade along the forearm's line), a McLeod (a long handle, a flat head).
   const saw = new THREE.Group(), mcleod = new THREE.Group(), hammer = new THREE.Group();   // and a hammer, for a broken bridge
   put(new THREE.CylinderGeometry(0.015, 0.018, 0.34, 6), 0x2f4f8a, 0, -0.62, 0.12, hammer).rotation.x = Math.PI / 2;
@@ -381,17 +383,18 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
   put(new THREE.BoxGeometry(0.028, 0.03, 0.08), 0x9aa0a6, 0, -0.565, 0.47, wrench);
   put(new THREE.BoxGeometry(0.028, 0.03, 0.08), 0x9aa0a6, 0, -0.665, 0.47, wrench);
   saw.visible = mcleod.visible = hammer.visible = wrench.visible = axe.visible = false;
-  arm.add(saw, mcleod, hammer, axe, wrench);
+  arm.add(...[saw, mcleod, hammer, axe, wrench].map(o => forFriends(o)));
   // Wood chips flying off the trunk at each blow of the axe.
   const chips = [...Array(6)].map(() => { const c = put(new THREE.BoxGeometry(0.05, 0.015, 0.03), 0xe8d5a8, 0, 0, 0); c.visible = false; c.castShadow = false; return c; });
   // What each hand holds to drink, smoke or eat (handheld.js, for everyone), a lighter for the other hand, and the smoke.
   const heldR = makeHeld(me), heldL = makeHeld(me), lighter = makeLighter(me), smoke = createSmoke(scene);
+  forFriends(heldR.mesh); forFriends(heldL.mesh);
   // Rolling one (rollFrame; Finn, 2026-12-20: "rolling a spliff has to be a better animation"): a paper folded along its
   // middle, what goes in it in crumbs, the tip, the grinder, a cigarette split open, the rolled one and the pipe for a bowl,
   // all in front of the chest between the hands, posed by rollPose. Sizes are real: a paper 7 cm long, stretched for the longer ones (rollLong).
-  const rollG = new THREE.Group(); rollG.visible = false; me.add(rollG);
+  const rollG = new THREE.Group(); rollG.visible = false; me.add(forFriends(rollG));
   // Your phone, its screen lit: on a call (bod.call), or out to look at (cellUI). Its back is -z, its top y.
-  const cell = new THREE.Group(); cell.visible = false; me.add(cell);
+  const cell = new THREE.Group(); cell.visible = false; me.add(forFriends(cell));
   const cellGlass = new THREE.MeshBasicMaterial({ color: 0xdfe8f2 });
   for (const [w, h, d, c, z] of [[0.07, 0.145, 0.009, 0x17191d, 0], [0.063, 0.134, 0.002, null, 0.0046]]) {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), c == null ? cellGlass : new THREE.MeshLambertMaterial({ color: c })); m.position.set(0, 0.012, z); cell.add(m);
@@ -540,7 +543,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
   }
   // The figure posed for this frame (meDo): hips and legs, the throwing arm wherever `arm` swings it, the right hand
   // with what it holds. Where its smoke comes from goes in meSmoke (world space) for the wisps.
-  let meSmoke = null;
+  let meSmoke = null, ownView = false;               // ownView: posed for your own eyes, the hands up in the view
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
   const meMouth = V(0, 0, 0), meFace = V(0, 0, 1), ease = [0, 0];   // your mouth and the way your face points, in the world; how far each hand has come from idle (right, left)
   let posedAt = 0;
@@ -583,6 +586,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     posedAt = nowAt;
     const opens = opening && opening.what === (meDo.what === 'togo' ? 'coffee' : meDo.what) && !meDo.left ? opening : null;
     const d = dressMe(), k = d.k, body = d.body, slid = slideNow(d, pdt, settle), o = slid ? { ...meDo, step: slid.step, moving: slid.moving, speed: 1.7, way: null } : meDo, G = gait(o.speed ?? 1.7), inEyes = fp() && mode?.kind === 'foot' && !o.sit && !o.swim && !o.rope && !o.wing;
+    ownView = inEyes;
     // Down onto a seat and up again (a log or bench; a camp chair or the ground when sat down on foot): eased, unless whoever sits you
     // down eases it for you (sitK: a chairlift, the paraglider).
     if (o.sit) bod.seatY = o.seatY ?? 0.46;
@@ -861,7 +865,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
   function showTool(what, L) {
     tools.visible = !!what && me.visible;
     if (!what) return;
-    if (!toolOf[what]) { const g = toolOf[what] = new THREE.Group(); makeTool[what](g); tools.add(g); }
+    if (!toolOf[what]) { const g = toolOf[what] = new THREE.Group(); makeTool[what](g); tools.add(forFriends(g)); }
     for (const [k, g] of Object.entries(toolOf)) g.visible = k === what;
     if (what === 'kendama') paintTama(toolOf.kendama.userData.tama, tamaColour(state));
     if (what === 'disc') toolOf.disc.userData.disc.material.color.setHex(warpOn() ? WARP : disc().color);
@@ -1995,12 +1999,12 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
   const pouch = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.006, 0.008), flat(0x3b2a1a));
   sightGroup.add(bands, pouch);
   sightGroup.visible = false;
-  scene.add(sightGroup);
+  scene.add(forFriends(sightGroup)); forFriends(bands, { line: true }); forFriends(pouch);
   // A BB gun in your hands instead, under the line of sight: a rifle (barrel, wooden stock, and a lever loop or a pump
   // arm under it) or a pistol held out. Built when the shooting starts, for whatever is in hand.
   const gunGroup = new THREE.Group();
   gunGroup.visible = false;
-  scene.add(gunGroup);
+  scene.add(forFriends(gunGroup));
   let gunMoving = null;           // the lever or pump arm, which moves as it is worked
   const gunMats = { steel: flat(0x2a2b2e), wood: flat(0x8a5a2b), gold: flat(0xb8893a), black: flat(0x161616) };
   const gunBox = (w, h, d, mat, x, y, z, parent = gunGroup) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); parent.add(m); return m; };
@@ -2037,17 +2041,17 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
       const pivot = new THREE.Group(); pivot.position.set(X, Y - 0.04, -0.48); gunGroup.add(pivot);
       gunBox(0.008, 0.008, 0.12, gunMats.steel, 0, -0.01, 0.06, pivot);
       gunBox(0.008, 0.035, 0.008, gunMats.steel, 0, -0.025, 0.12, pivot);
-      gunMoving = pivot;
+      gunMoving = forFriends(pivot);
     } else {                                        // the pump arm under the barrel, swinging down and back
       const pivot = new THREE.Group(); pivot.position.set(X, Y - 0.018, -1.0); gunGroup.add(pivot);
       gunBox(0.03, 0.026, 0.3, gunMats.wood, 0, -0.01, 0.17, pivot);
-      gunMoving = pivot;
+      gunMoving = forFriends(pivot);
     }
   }
   const aimHands = makeAimHands(scene);           // your own two hands on it (aimhands.js)
   // A bow instead (clubgames.js), and the arrow it looses.
   const bowView = buildBow(), arrow = buildArrow();
-  arrow.visible = false; scene.add(bowView.group, arrow);
+  arrow.visible = false; scene.add(bowView.group, forFriends(arrow));
   // A stoneTrail behind the stone in flight, so you can see where it went.
   const TRAIL = 24, trailGeo = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(TRAIL * 3), 3));
   const stoneTrail = new THREE.Line(trailGeo, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7 }));
@@ -2841,7 +2845,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
   const smokeP = [...Array(6)].map(() => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.12, 6, 4), new THREE.MeshBasicMaterial({ color: 0x9a9a9a, transparent: true, opacity: 0, depthWrite: false })); fireG.add(m); return m; });
   let fireBurn = 0;                               // how high it burns: main.js hands it to hubMesh.js, which lights the woods round it
   fireG.visible = false;
-  scene.add(fireG);
+  scene.add(forFriends(fireG)); flames.forEach(f => forFriends(f)); embers.forEach(e => forFriends(e, { when: () => false }));     // embers drift: left out of the fire's shape
   // Shelters, each built along +z with its door at +z, toward the fire.
   const ridge = (w, h, l, color, ends) => {   // an A-frame: two sloping sides, and the end triangles if it is closed
     const p = [], q = (a, b, c) => p.push(...a, ...b, ...c), W = w / 2, L = l / 2;
@@ -2862,7 +2866,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
   const bedroll = new THREE.Group();
   put(new THREE.BoxGeometry(0.6, 0.03, 1.9), 0x3b5b7a, 0, 0.015, 0, bedroll);
   { const b = put(new THREE.SphereGeometry(1, 10, 6), 0xb4532a, 0, 0.1, -0.05, bedroll); b.scale.set(0.3, 0.12, 0.9); bedroll.userData.bag = b; }
-  bedroll.visible = false; scene.add(bedroll);
+  bedroll.visible = false; scene.add(forFriends(bedroll));
   // No sleeping bag: leaves raked into a bed, a low heap of them as one mesh.
   const leafBed = (() => {
     const g = new THREE.BufferGeometry(), P = [], C = [], c = new THREE.Color(), rnd = n => { const s = Math.sin(n * 91.7 + 3.1) * 43758.5; return s - Math.floor(s); };
@@ -2875,10 +2879,10 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(P.map((_, i) => i % 3 === 1 ? 1 : 0), 3));
     const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
-    m.receiveShadow = true; m.visible = false; scene.add(m);
+    m.receiveShadow = true; m.visible = false; scene.add(forFriends(m));
     return m;
   })();
-  for (const s of Object.values(shelters)) { s.visible = false; scene.add(s); }
+  for (const s of Object.values(shelters)) { s.visible = false; scene.add(forFriends(s)); }
   // A hammock between two trunks: a strap round each at head height, the cords down to the gathered ends, and the body sagging
   // between them, widest in the middle. a and b are trees ([x, z, size]); returns where you lie, the middle of it.
   const HAMMOCK = 0x2f7d6d, STRAP = 0x1f2937, TIE = 1.75;
@@ -2910,6 +2914,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     const body = new THREE.Mesh(geo, flat(HAMMOCK)); body.material.side = THREE.DoubleSide; body.castShadow = true; g.add(body);
     g.visible = true;
     const mid = A.clone().lerp(B, 0.5); mid.y = y0 - 0.45;
+    g.position.copy(mid); for (const c of g.children) c.position.sub(mid);       // about its own middle, so it can be sent (showing.js)
     return { mid, dir, side };
   }
   // Picking the trees on foot: a strap shown round the first one tied, until the second is picked.
@@ -2919,7 +2924,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
   const sitter = new THREE.Group(), seat = logAt(sitter, 1.2, 0.16, 0, 0.16, -0.05, 0);
   const sitDown = () => { me.position.copy(sitter.position); me.rotation.y = sitter.rotation.y; me.visible = true; meDo.sit = true; held.visible = false; };
   sitter.visible = false;
-  scene.add(sitter);
+  scene.add(forFriends(sitter));
   const dusk = document.createElement('div');    // the dark of a night's sleep
   Object.assign(dusk.style, { position: 'fixed', inset: '0', background: '#000', opacity: '0', pointerEvents: 'none', display: 'none' });
   document.body.append(dusk);
@@ -3304,7 +3309,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
   }
   // The wood on its way onto the fire; it flares up as it lands.
   const tossed = { t: 9, T: 0.5, to: null, held: false, from: V(0, 0, 0), wood: logAt(scene, 0.45, 0.045, 0, 0, 0, 0) };
-  tossed.wood.visible = false;
+  tossed.wood.visible = false; forFriends(tossed.wood);
   function tossFrame(dt) {
     const S = tossed, m = S.wood;
     if (!S.to) return;
@@ -4083,7 +4088,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
       // From the hip a little wilder than down the sights, and wilder on the move (guesses).
       const r = ((g.scatter ?? 0) + (1 - q.ads) * (0.004 + amp) + 0.001 * walker.speed) * Math.sqrt(Math.random()), a = Math.random() * 6.283;
       const s = Object.assign(launch('stone', ...e, at.yaw + r * Math.cos(a), at.pitch + r * Math.sin(a), fire, g), { drawn: fire, from: [p.x, p.z], warp: shotWarp() && !shots.some(o => o.s.warp) });
-      const mesh = stonePool.pop() ?? stoneMesh.clone();
+      const mesh = stonePool.pop() ?? forFriends(stoneMesh.clone());
       if (!mesh.parent) scene.add(mesh);
       mesh.visible = false; mesh.scale.setScalar(g.type === 'sling' ? 1.6 : 0.6);
       shots.push({ s, mesh, arrow: isArrow(g), pts: [] });
@@ -4128,7 +4133,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
       cross.style.display = bar.style.display = 'none'; path.visible = false; discBar(false);
       scout = { ...o, disc: gear.disc, view: [footCam, footPitch], far: 0 };
       if (warpOn()) { commitLine(o); return true; }
-      let L = discPool.pop() ?? (loosed.length < 4 ? { mesh: discLook(color), trail: line3() } : loosed.shift());
+      let L = discPool.pop() ?? (loosed.length < 4 ? { mesh: forFriends(discLook(color)), trail: line3() } : loosed.shift());
       Object.assign(L, { d: launch('disc', ...o.at, o.yaw, o.pitch, o.power, disc(), { bank: 0, hand: 1, wind: o.wind }), from: o.from, id: gear.disc, scout, t: 2.5, over: false });
       L.d.last = FLIES;
       tint(L.mesh, color); setLine(L.trail, [o.at]);
@@ -4291,7 +4296,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     c.position.set(x, ground(x, z) + 0.065, z);
     c.castShadow = true;
     c.userData = { down: false, empty, rot: new THREE.Euler() };
-    loose.push(c); looseG.add(c);
+    loose.push(c); looseG.add(forFriends(c));
     c.visible = false;
     reachDown(() => { c.visible = true; sound.clank?.(); });
     toast(`${empty ? 'One of your empties' : 'An old tin can'} set down.${loose.length === 1 ? ` R2 or a click with a slingshot or gun in hand shoots.` : ''}`, 2.5);
@@ -5141,7 +5146,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
   const chairG = new THREE.Group();
   let chairOf = null;
   chairG.visible = false;
-  scene.add(chairG);
+  scene.add(forFriends(chairG));
   function buildChair(id) {
     chairG.clear();
     chairOf = id;
@@ -6375,8 +6380,21 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     ready: () => !fg && (!mode || mode.kind === 'foot' || mode.kind === 'menu') && !run,      // free to be brought to a game
     shownAt() {                                    // where your friends see you: walking about, or in a game with them
       if (fg && mode?.friends) return mode.kind === 'disc' ? { x: me.position.x, z: me.position.z, yaw: me.rotation.y } : fg.spot;
-      return this.standing();
+      return this.standing() ?? (this.showBody() && mode ? { x: me.position.x, z: me.position.z, yaw: me.rotation.y } : null);
     },
+    // What there is of you to see off the bike (showing.js): your figure as it is posed; or, from your own eyes, where you stand, the way you look, and
+    // whether both hands are at it (all) or only the one with something in it (walking about). Null on the bike, or asleep in the tent.
+    showBody() {
+      if (mode?.sleep || mode?.room || mode?.kind === 'menu' && !mode.foot) return null;
+      if (me.visible && dressed && !ownView) return { figure: dressed };
+      if (!mode && !afoot) return null;
+      const F = mode?.kind === 'fish' && fishing.now;       // fishing, you were never stood anywhere: in a boat, sat on its seat
+      if (F) return { eyes: true, at: [F.x, F.seat ? F.seat - 0.98 : ground(F.x, F.z), F.z], yaw: F.look, pitch: 0, all: true, seat: F.seat ? 0.26 : 0 };
+      const p = me.position, foot = mode?.kind === 'foot' || !mode, near = Math.hypot(camera.position.x - p.x, camera.position.z - p.z) < 1.6, d = camera.getWorldDirection(new THREE.Vector3());
+      return { eyes: true, at: [p.x, p.y, p.z], yaw: near && !(foot && me.visible) ? Math.atan2(d.x, d.z) : me.rotation.y, pitch: near ? Math.asin(d.y) : 0, all: !foot || !me.visible };
+    },
+    angling: () => mode?.kind === 'fish',
+    smokeEnd: () => me.visible ? meSmoke?.tip ?? null : null,
     talkingTo: () => mode?.kind === 'menu' && !!mode.who,   // the card you talk to somebody with is up
     walker: () => (afoot && me.visible ? me : null),   // you on foot, for the headlamp (main.js)
     rising: () => !!mode?.turns?.length, asleep: () => !!mode?.sleep,                    // the night running by (sleepView moves the clock itself)

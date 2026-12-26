@@ -3,6 +3,7 @@
 // you are afloat, and gives it the bike, so the bike stays where you are (the sun, the ground and the map follow it).
 // Frame rate: each boat is a handful of meshes (a hull, its seats, a paddler or a sail), the sailboats move along their
 // marks with no search, and the shore is looked for only a few times a second.
+import { shown } from './showing.js';
 import * as THREE from '../vendor/three.module.js';
 import * as world from './world.js';
 import { BOATS, ORU, stepBoat, sailing, windSide, launches, fleet, landing, putIn, putNow, afloat, hasOru } from './boats.js';
@@ -127,7 +128,7 @@ function paddleMesh(double) {
   return g;
 }
 
-export function createBoating({ scene, camera, bike, state, sound, toast, setRider, bikeMesh, poseBike, look, firstPerson, save, landed = () => {} }) {
+export function createBoating({ scene, camera, bike, state, sound, toast, setRider, bikeMesh, poseBike, look, firstPerson, save, landed = () => {}, fishing = () => false }) {
   if (state.boats) state.boats.afloat = false;      // a save made afloat: the Oru is back in its box on the bike
   // ---- The canoes on the banks: upside down on two logs, by each launch. Shown within 400 m. ----
   const racks = launches().map(l => {
@@ -200,10 +201,11 @@ export function createBoating({ scene, camera, bike, state, sound, toast, setRid
     const K = BOATS[kind], piece = pieceAt(at.x, at.z);
     b = { kind, x: at.x, z: at.z, y: piece?.y ?? at.y ?? world.height(at.x, at.z), heading: at.heading, u: 0, yawRate: 0, piece, sail: null, from };
     b.g = kind === 'oru' ? oruMesh() : canoeMesh(true);
-    scene.add(b.g);
+    scene.add(shown(b.g));
     if (kind === 'oru') boats$().afloat = true;
-    dress(); scene.add(paddler);
-    paddle?.removeFromParent(); paddle = paddleMesh(kind === 'oru'); scene.add(paddle);
+    dress(); scene.add(shown(paddler, { when: () => !fishing() })); paddler.userData.arms.forEach(a => shown(a, { when: () => !fishing() })); shown(sipArm.held.mesh);
+    for (const o of [paddler.userData.head, ...paddler.userData.body]) o.userData.mine = true;                 // hidden from your own eyes, not from your friends'
+    paddle?.removeFromParent(); paddle = paddleMesh(kind === 'oru'); scene.add(shown(paddle, { when: () => !fishing() }));
     setRider(false);
     camYaw = b.heading; bikeOff = null;
     cue.style.display = 'block';
@@ -244,6 +246,8 @@ export function createBoating({ scene, camera, bike, state, sound, toast, setRid
   }
   // Board a sailboat from your boat: your boat goes on a line behind, you take the tiller and the skipper moves up front.
   function boardSail(n) {
+    const mine = { when: () => n.player };
+    shown(n.g, mine); shown(n.g.userData.boom, mine); shown(n.g.userData.jib, mine);
     b.sail = n; n.player = true; n.u = Math.max(n.u, 0.5);
     n.g.userData.skipper.position.set(0.3, 0.2, 0.9);
     paddle.visible = false;

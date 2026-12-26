@@ -4,6 +4,7 @@
 // Clothes have their own materials, kept in `dyed` with their clean colour, so mud and rain can tint them (tint()).
 // Local axes as the bike's: +z forward, +y up, +x the rider's left.
 import * as THREE from 'three';
+import { handAt } from './showing.js';
 import { CLOTH, SKIN, HAIR_COLOR, START, START_LOOK, wearing } from './apparel.js';
 import { blingMaterial, glitter } from './bling.js';
 import { torso as torsoOf, sleeve as limbShape, knuckle, arm as armAt, thigh as thighAt, shin as shinAt, headShape, jawShape, hairShape, pebble, trouser, hipLevels, LEVELS, FEMUR, HIP_X } from './figure.js';
@@ -852,7 +853,7 @@ export function makeOwnHand(k, palmMat, fingerMat) {
   put(thumb, [rings([[-0.014, 0.008, 0.008], [-0.006, 0.0112, 0.0112], [0.01, 0.0108, 0.0106], [0.024, 0.0096, 0.0094, 0.0005], [0.032, 0.0104, 0.01, 0.0012], [0.044, 0.0098, 0.0088, 0.0004], [0.054, 0.0078, 0.0066, -0.0014], [0.06, 0.0034, 0.0028, -0.0026]])], fingerMat);
   near.add(far); hand.add(near, thumb);
   hand.userData = { near, far, thumb }; hand.matrixAutoUpdate = false;
-  return hand;
+  return handAt(hand);                                // so a friend sees where it is (showing.js)
 }
 // Sets L's hand at `at` on the end of the forearm from `elbow`. s: 1 the left hand, -1 the right. curl: 0 open to 1 a fist.
 // flat: 0 the back of the hand faces out (an arm hanging), 1 it faces up (hands ahead of you).
