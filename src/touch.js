@@ -64,7 +64,6 @@ const STYLE = `
     body.touching.in-game #toast { top: max(256px, var(--cards, 0px) + 50px); }
     body.touching #dare { top: max(230px, var(--cards, 0px) + 50px); }
     body.touching #trailsign { top: max(230px, var(--cards, 0px) + 8px); }
-    body.touching #subtitle p { font-size: calc(16.5px * var(--say, 1)); }
     body.touching #subtitle { bottom: max(212px, var(--low, 0px) + 10px); }
     body.touching #offhelp { bottom: 216px !important; } body.touching.on-foot #offhelp { bottom: 252px !important; }
     body.touching .lowcue { bottom: 212px !important; }
