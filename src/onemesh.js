@@ -23,7 +23,7 @@ const shineOf = m => {
 };
 const shine = { value: Array.from({ length: MAX }, () => new THREE.Vector2(0, 1)) };
 
-// Every corner belongs to one thing only, so one matrix does (three's own way reads four). A limb is a bone stretched along
+// Every corner belongs to one thing only (a triangle's three may belong to different ones, as shorts at the hip do), so one matrix does (three's own way reads four). A limb is a bone stretched along
 // itself, and what faces out of it has to be turned the other way about, hence the division.
 const skin = shader => {
   shader.vertexShader = shader.vertexShader
@@ -68,7 +68,8 @@ export function oneMesh(bike, movers) {
   const whose = list.map(o => {
     let k = o;
     while (k !== bike && !movers.has(k)) k = k.parent;
-    if (!number.has(k)) { number.set(k, things.length); things.push(k); }
+    const know = q => { if (!number.has(q)) { number.set(q, things.length); things.push(q); } };
+    if (o.userData.bend && movers.has(o)) o.userData.bend.levels.forEach(know); else know(k);   // shorts: a corner goes with its own level (riderMesh.js bends)
     return k;
   });
   if (things.length > 256) return null;
@@ -77,16 +78,16 @@ export function oneMesh(bike, movers) {
   const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3), of = new Uint8Array(n * 4);
   const box = new THREE.Box3(), at = new THREE.Vector3();
   list.forEach((o, j) => {
-    const G = o.geometry, P = G.attributes.position.array, N = G.attributes.normal.array, C = o.material.vertexColors && G.attributes.color?.array, I = G.index?.array, c = o.material.color, s = shineOf(o.material), b = number.get(whose[j]);
+    const G = o.geometry, bend = movers.has(o) && o.userData.bend, P = bend ? bend.rest : G.attributes.position.array, N = bend ? bend.was : G.attributes.normal.array, C = o.material.vertexColors && G.attributes.color?.array, I = G.index?.array, c = o.material.color, s = shineOf(o.material), b = number.get(whose[j]);
     const flip = o.matrixWorld.determinant() < 0 !== bike.matrixWorld.determinant() < 0;
-    const e = rel.copy(whose[j].matrixWorld).invert().multiply(o.matrixWorld).elements, q = nm.getNormalMatrix(rel).elements;
+    const e = (bend ? rel.identity() : rel.copy(whose[j].matrixWorld).invert().multiply(o.matrixWorld)).elements, q = nm.getNormalMatrix(rel).elements;
     for (let i = 0, w = runs[j].start; i < runs[j].count; i++, w++) {
       const r = i % 3, v0 = flip && r ? i + (r === 1 ? 1 : -1) : i, v = (I ? I[v0] : v0) * 3, x = P[v], y = P[v + 1], z = P[v + 2], a = N[v], d = N[v + 1], f = N[v + 2];
       pos[w * 3] = e[0] * x + e[4] * y + e[8] * z + e[12]; pos[w * 3 + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; pos[w * 3 + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
       const nx = q[0] * a + q[3] * d + q[6] * f, ny = q[1] * a + q[4] * d + q[7] * f, nz = q[2] * a + q[5] * d + q[8] * f, l = 1 / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1);
       nor[w * 3] = nx * l; nor[w * 3 + 1] = ny * l; nor[w * 3 + 2] = nz * l;
       col[w * 3] = c.r * (C ? C[v] : 1); col[w * 3 + 1] = c.g * (C ? C[v + 1] : 1); col[w * 3 + 2] = c.b * (C ? C[v + 2] : 1);
-      of[w * 4] = b; of[w * 4 + 1] = s;
+      of[w * 4] = bend ? number.get(bend.levels[bend.level[v / 3]]) : b; of[w * 4 + 1] = s;
     }
     if (!G.boundingBox) G.computeBoundingBox();
     box.union(G.boundingBox.clone().applyMatrix4(rel.copy(bike.matrixWorld).invert().multiply(o.matrixWorld)));

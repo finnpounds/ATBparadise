@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { CLOTH, SKIN, HAIR_COLOR, START, START_LOOK, wearing } from './apparel.js';
 import { blingMaterial, glitter } from './bling.js';
-import { torso as torsoOf, sleeve as limbShape, knuckle, arm as armAt, thigh as thighAt, shin as shinAt, headShape, jawShape, hairShape, pebble } from './figure.js';
+import { torso as torsoOf, sleeve as limbShape, knuckle, arm as armAt, thigh as thighAt, shin as shinAt, headShape, jawShape, hairShape, pebble, trouser, hipLevels, LEVELS, FEMUR, HIP_X } from './figure.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const v = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -518,7 +518,6 @@ export function dressRider(bike, L, who, pedal, k) {
     lay(topM, S.wrap(0.002, 0.47, t => 0.007 + 0.008 * Math.max(0, 1 - t / 0.3), { top: scoop }), true);
     for (const x of [-1, 1]) lay(topM, S.strap(S.over(x * 0.092, 0.42, 0.42, x * 0.085, 0.052), 0.052, 0.009));
   } else lay(topM, S.wrap(top.kind === 'pile' ? -0.045 : 0.002, TOP, top.kind === 'pile' ? 0.013 : loose), true);
-  lay(botM, S.seat(bottoms.kind === 'lycra' ? 0.001 : 0.004), true);
   // A place on the front (out ahead of the skin by `out`), or the back; along is in metres up the spine.
   const front = (along, out = 0, x = 0, way = 1) => S.on(x, along / k, out, way);
   const collar = (m, r = 0.056, thick = 0.01) => { const o = mesh(body, new THREE.TorusGeometry(r * k, thick * k, 6, 16), m, S.at(0.562, 0).lerp(S.at(0.562, Math.PI), 0.5)); o.quaternion.setFromUnitVectors(v(0, 0, 1), spine.clone().addScaledVector(ahead, 0.22).normalize()); return o; };
@@ -706,22 +705,30 @@ export function dressRider(bike, L, who, pedal, k) {
   const len = bottoms.len ?? 0.6, sleeve = top.sleeve ?? 0.3, hands = item('hands'), wrist = item('wrist');
   const handMat = hands ? cloth(hands) : skin, socksMat = socks ? cloth(socks) : null, socksTrim = socks ? cloth(socks, true) : null;
   // How the shorts hang: off the hip, and wider at the hem. Long ones go on down the shin.
-  const [ease, flare] = { kilt: [0.02, 0.05], baggies: [0.006, 0.026], cargo: [0.008, 0.024], lycra: [0.0015, 0.0015], gshorts: [0.008, 0.02], work: [0.008, 0.02], long: [0.007, 0.02], overalls: [0.01, 0.024] }[bottoms.kind] ?? [0.006, 0.018], cuff = Math.min(1, len);
+  const [ease, flare] = { kilt: [0.02, 0.05], baggies: [0.006, 0.026], cargo: [0.008, 0.024], lycra: [0.0045, 0.0045], gshorts: [0.008, 0.02], work: [0.008, 0.02], long: [0.007, 0.02], overalls: [0.01, 0.024] }[bottoms.kind] ?? [0.006, 0.018], cuff = Math.min(1, len);
   const leg = t => thighAt(t) + ease + (flare - ease) * (t / cuff) ** 1.5, calf = t => leg(1) + (0.056 - leg(1)) * Math.min(1, t * 1.6);
   // And a sleeve: a tee's stands off the arm, a jersey's doesn't, a long one comes in to the wrist.
   const slim = top.kind === 'jersey' ? 0.0025 : 0.006, loft = top.kind === 'pile' ? 0.007 : 0;
   const cutOf = (to, e, wide) => t => armAt(t) + e + (to < 0.9 ? wide * (t / to) ** 1.5 : 0.004 * Math.max(0, 1 - Math.abs(t - 0.5) / 0.4));
   const shirt = cutOf(sleeve, slim + loft, top.kind === 'jersey' ? 0.001 : 0.012);
   const thick = coat ? { cape: 0.02, puffer: 0.02, pile: 0.017, robe: 0.017, fleece: 0.017 }[coat.kind] ?? 0.012 : 0, sheath = coat && cutOf(coat.sleeve ?? 0, thick, coat.kind === 'cape' ? 0.02 : 0.004);
+  // Shorts and trousers (figure.js trouser): from the waist (t0 0) or partway down the thigh. `hips` is how the body is turned, and where its own hip is.
+  const bends = (list, m, s, r, t0, t1, how) => {
+    const { geometry, level, legs } = trouser(s, r, t0, t1, k, how), o = mesh(bike, geometry, m), used = [];
+    geometry.boundingSphere = new THREE.Sphere(v(0, 0, 0), 0.62 * k); geometry.boundingBox = new THREE.Box3().setFromCenterAndSize(v(0, 0, 0), v(1, 1, 1).multiplyScalar(1.1 * k));
+    for (const l of level) used[l] ??= (() => { const q = new THREE.Object3D(); q.matrixAutoUpdate = false; o.add(q); return q; })();
+    o.userData.t = [t0, t1];
+    o.userData.bend = { level, legs, levels: used, rest: geometry.attributes.position.array.slice(), was: geometry.attributes.normal.array.slice(), body, turn: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(v(1, 0, 0), spine, ahead)), hip: hip.clone().add(v(s * HIP_X * k, 0, 0)), long: FEMUR * k };
+    list.push(o); return o;
+  };
   const limbs = [-1, 1].map(s => {
     const L = { thigh: [], shin: [], arm: [] };
     // Thigh: the shorts to their hem (a frayed or turned-up hem in the trim colour), then bare leg.
-    socket(L.thigh, botM, leg(0) * 0.96, 0.05);
-    piece(L.thigh, botM, leg, 0, cuff, { hem: len < 1 || bottoms.kind === 'kilt' });
-    if (len < 1 && bottoms.trim && bottoms.kind !== 'gshorts') piece(L.thigh, botTrim, t => leg(t) + 0.002, len - 0.05, len, { hem: true });
+    L.seat = bends(L.thigh, botM, s, leg, 0, cuff, { ease: bottoms.kind === 'lycra' ? 0.001 : 0.004, hem: len < 1 || bottoms.kind === 'kilt' });
+    if (len < 1 && bottoms.trim && bottoms.kind !== 'gshorts') bends(L.thigh, botTrim, s, t => leg(t) + 0.002, len - 0.05, len, { hem: true });
     if (len < 1) piece(L.thigh, skin, thighAt, len - 0.06, 1);
     // Shin: trousers (the drive side rolled up to mid-shin), the sock from the shoe up, bare leg between.
-    if (coat?.kind === 'robe') piece(L.thigh, overM, t => Math.max(leg(t), thighAt(t) + 0.014) + 0.008 + 0.012 * t, 0, 0.6, { hem: true });   // the skirts of a long coat
+    if (coat?.kind === 'robe') bends(L.thigh, overM, s, t => Math.max(leg(t), thighAt(t) + 0.014) + 0.008 + 0.012 * t, 0, 0.6, { ease: 0.014, hem: true });   // the skirts of a long coat
     const rolled = bottoms.roll && s < 0, legTo = len > 1 ? (rolled ? 0.5 : 1) : 0;
     if (legTo) piece(L.shin, botM, calf, 0, legTo, { hem: true });
     if (rolled) piece(L.shin, botTrim, t => calf(t) + 0.004, 0.43, 0.53, { hem: true, cap: true });
@@ -873,12 +880,31 @@ function half(r, t0, t1, k, from, wide) {
 // Put a bone's pieces between a and b.
 export function bone(list, a, b) {
   for (const m of list) {
+    if (m.userData.bend) { bendHip(m, a, b); continue; }
     if (m.userData.ball) { m.position.copy(a).lerp(b, m.userData.t[0]); continue; }   // in the joint: it only goes where the joint is
     const [t0, t1] = m.userData.t, p = a.clone().lerp(b, t0), q = a.clone().lerp(b, t1), d = q.clone().sub(p);
     m.position.copy(p).addScaledVector(d, 0.5);
     m.scale.y = Math.max(1e-4, d.length());
     if (d.lengthSq() > 1e-12) m.quaternion.setFromUnitVectors(UP, d.normalize());
   }
+}
+
+// Shorts about the hip joint a, the knee at b: the body has been placed already (its matrix is up to date).
+const LV = Array.from({ length: LEVELS }, () => new THREE.Matrix4()), BQ = new THREE.Quaternion(), BO = new THREE.Vector3(), BW = new THREE.Vector3(), BS = new THREE.Vector3();
+function bendHip(m, a, b) {
+  const B = m.userData.bend, P = m.geometry.attributes.position, N = m.geometry.attributes.normal, far = Math.max(1e-6, BW.copy(b).sub(a).length());
+  B.body.matrix.decompose(BO, BQ, BS); BO.copy(B.hip).applyMatrix4(B.body.matrix).sub(a);
+  m.position.copy(a); m.quaternion.identity();
+  hipLevels(LV, BQ.multiply(B.turn), BO, BW.divideScalar(far), far / B.long);
+  B.levels.forEach((o, i) => { o.matrix.copy(LV[i]); o.matrixWorldNeedsUpdate = true; });
+  if (!P) return;                                        // drawn by onemesh.js, from the levels
+  const { rest, was, level } = B, p = P.array, n = N.array;
+  for (let i = 0, j = 0; i < level.length; i++, j += 3) {
+    const e = LV[level[i]].elements, x = rest[j], y = rest[j + 1], z = rest[j + 2], u = was[j], q = was[j + 1], w = was[j + 2];
+    p[j] = e[0] * x + e[4] * y + e[8] * z + e[12]; p[j + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; p[j + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
+    n[j] = e[0] * u + e[4] * q + e[8] * w; n[j + 1] = e[1] * u + e[5] * q + e[9] * w; n[j + 2] = e[2] * u + e[6] * q + e[10] * w;
+  }
+  P.needsUpdate = N.needsUpdate = true;
 }
 
 // Put a bone's pieces from a through the joint m to b: the first half of the bone (t up to 0.5) from a to m, the rest from m to b.

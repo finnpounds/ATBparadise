@@ -7193,19 +7193,27 @@ if (!process.env.MAP) {
   console.log(`Cable housing: ${runs} runs on ${rigs.length} bikes, the tightest bend ${(tight[0] * 1000).toFixed(0)} mm (${tight[1]}), at most ${(deep[0] * 1000).toFixed(1)} mm into a tube; ${forks} front disc lines down the fork leg, at most ${(away[0] * 1000).toFixed(1)} mm off it`);
 }
 
-// Nobody comes apart (Finn, 2026-12-25: "joints come disconnected"): in every top, coat and pair of trousers there is a ball in each shoulder, elbow, hip
+// Nobody comes apart (Finn, 2026-12-25: "joints come disconnected"): in every top, coat and pair of trousers there is a ball in each shoulder, elbow
 // and knee nearly as thick as the limb is there, and the body reaches out over the shoulder's. The same on every map.
 if (!process.env.MAP) {
   await drawn();
-  const { dressRider } = await import('./src/riderMesh.js'), { CLOTHES } = await import('./src/apparel.js'), THREE = await import('three'), bad = [];
+  const { dressRider, bone } = await import('./src/riderMesh.js'), { CLOTHES } = await import('./src/apparel.js'), THREE = await import('three'), bad = [];
   const thick = (m, end = 0) => { const P = m.geometry.attributes.position; let most = 0; for (let i = 0; i < P.count; i++) if (!end || Math.abs(P.getY(i) - end) < 0.01) most = Math.max(most, Math.hypot(P.getX(i), P.getZ(i))); return most; }, worn = CLOTHES.filter(c => ['top', 'over', 'bottoms'].includes(c.slot));
   for (const c of worn) {
     const g = new THREE.Group(), r = dressRider(g, { hip: [0, 0.94, 0], shoulder: [0.19, 1.42, 0] }, { kit: { [c.slot]: c.id } }, null, 1);
     let side = 0; for (const o of r.body.children) if (o.isMesh) { o.updateMatrix(); const b = new THREE.Box3().setFromBufferAttribute(o.geometry.attributes.position).applyMatrix4(o.matrix); if (b.max.y > 1.38 && b.max.y < 1.6) side = Math.max(side, b.max.x); }
     if (side < 0.19) bad.push(`${c.id}: the body stops at ${side.toFixed(3)} m, short of the shoulder`);
-    for (const L of r.limbs) for (const [name, list, ball] of [['shoulder', L.arm, null], ['hip', L.thigh, null], ['elbow', L.arm, L.elbow], ['knee', L.thigh, L.knee]]) {
+    for (const L of r.limbs) for (const [name, list, ball] of [['shoulder', L.arm, null], ['elbow', L.arm, L.elbow], ['knee', L.thigh, L.knee]]) {
       const b = ball ?? list.find(m => m.userData.ball), near = list.filter(m => !m.userData.ball && (ball ? Math.abs(m.userData.t[1] - (name === 'elbow' ? 0.5 : 1)) < 0.01 : m.userData.t[0] < 0.05));
       if (!b || !near.length || thick(b) < 0.9 * Math.min(...near.map(m => thick(m, ball ? 0.5 : -0.5)))) bad.push(`${c.id}: ${name}`);
+    }
+    // The hips (Finn, 2026-12-26: "the hip region of the new characters looks a little weird"): shorts are one skin a leg, and the two meet down the middle however the legs go.
+    const [a, b] = r.limbs.map(L => L.seat), B = a.userData.bend, V = (...p) => new THREE.Vector3(...p);
+    for (const knees of [[[-0.1, 0.5, 0], [0.1, 0.5, 0]], [[-0.1, 0.52, -0.15], [0.12, 0.75, 0.4]], [[-0.4, 1.1, 0.2], [0.15, 1.3, 0.25]], [[-0.1, 0.95, 0.44], [0.1, 0.6, -0.3]]]) {
+      r.limbs.forEach((L, i) => bone(L.thigh, V(i ? 0.09 : -0.09, 0.94, 0), V(...knees[i])));
+      let apart = 0, middle = 0;
+      for (let i = 0; i < B.level.length; i++) if (Math.abs(B.rest[i * 3] - 0.09) < 1e-6 && !B.level[i]) { middle++; apart = Math.max(apart, V().fromBufferAttribute(a.geometry.attributes.position, i).add(a.position).distanceTo(V().fromBufferAttribute(b.geometry.attributes.position, i).add(b.position))); }
+      if (middle < 12 || !(apart < 1e-5)) bad.push(`${c.id}: the two halves of the seat come apart by ${apart} m (${middle} corners)`);
     }
   }
   console.log(`Joints: ${worn.length} tops, coats and trousers, every joint closed.`);
@@ -8532,6 +8540,11 @@ if (!process.env.MAP) {
   if (!process.env.ALONE) for (const id of Object.keys(MAPS).filter(id => !MAPS[id].retired)) if (id !== MAP_ID) {   // ALONE: pages.yml has each map on a machine of its own
     console.log(`\n======== ${MAPS[id].name} (MAP=${id}) ========`);
     failed = spawnSync(process.execPath, [new URL(import.meta.url).pathname], { env: { ...process.env, MAP: id }, stdio: 'inherit' }).status !== 0 || failed;
+  }
+  {                           // the downhill longboard (board.js), which has a hill of its own and no map
+    const { checkBoard } = await import('./tools/boardcheck.mjs'), bad = checkBoard();
+    console.log(bad.length ? `\nFAILED, the longboard:\n  ${bad.join('\n  ')}` : '\nThe longboard rides as it is meant to (node tools/boardcheck.mjs prints its numbers)');
+    failed ||= bad.length > 0;
   }
   if (!process.env.CI) {      // the notes: CLAUDE.md short, everything in docs/ findable; never a reason not to publish the game
     const { checkNotes } = await import('./tools/notes.mjs'), bad = checkNotes();
