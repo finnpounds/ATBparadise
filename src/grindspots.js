@@ -33,6 +33,7 @@ function there() {
     pts.forEach((p, i) => { if (i && i < pts.length - 1) p[1] = (ys[i - 1] + ys[i] * 2 + ys[i + 1]) / 4; });
     if (pts.length > 3) out.push({ kind: 'wall', w: 0.24, pts });
   }
+  if (world.PARKS) out.push(...world.PARKS.grinds);        // a skatepark's ledges and rails (parks.js)
   for (const g of out) { ready(g); if (!g.bridge) g.boxes = new Set(g.pts.flatMap((p, i) => { const q = g.pts[i + 1] ?? p; return world.solidsBy((p[0] + q[0]) / 2, (p[2] + q[2]) / 2, 0.3); })); }
   return out;
 }

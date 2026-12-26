@@ -5,6 +5,7 @@
 // world(dt, now) every frame, whatever you are doing: what stands where, and only near it; on() while you are in one of them, and then frame(dt, input) has the frame:
 // input { look: [x, y], x: -1 to 1, press: ✕ just pressed, hold, leave: ◯ just pressed }; action() is △ (or Enter). open(kind, yes) shuts one or opens it: the story does
 // (src/second/outdoors.js); nothing in here needs a chapter, and no chapter needs anything in here. None of it is counted, timed or paid.
+import { shown, shownBody } from './showing.js';
 import * as THREE from 'three';
 import * as world from './world.js';
 import { KINDS, COZY, SAUNA, BALLOON, MARKET, BAR, PHONE, PILE, at, months, marketOn, balloonAt, isStorm, stepBalloon, aloft, rings, reading, hash } from './cozyPlots.js';
@@ -32,6 +33,7 @@ export function createCozy(d) {
   const eye = () => camera.position, you = () => d.activities.walker()?.position ?? bike, far = P => Math.hypot(P.x - eye().x, P.z - eye().z), near = (P, r, q = you()) => Math.hypot(P.x - q.x, P.z - q.z) < r;
   const FIRE = new THREE.Color(0.95, 0.72, 0.5);           // what lights the steam indoors
   let rising = false, shine = 0, warmth = 0, r = null, t = 0, look = { yaw: 0, pitch: 0.15, idle: 0 }, fires = [], lit = false;
+  shownBody(() => r?.me);
 
   // ---- the words along the bottom, the heat at the edges, the black between two places ----
   const el = css => { const e = document.createElement('div'); e.style.cssText = css; document.body.appendChild(e); return e; };
@@ -254,14 +256,14 @@ export function createCozy(d) {
       const N = MARKET.stool, u = 0, [x, z] = at(MARKET, u, N.v), y = MARKET.y; { const [a, b] = at(MARKET, 0.1, -5.7); fires.unshift([a, y + 2.05, b, 0.8]); } const face = MARKET.a + Math.PI; r.left ??= 9; r.up = Math.max(0, (r.up ?? 0) - dt / 1.3); turn(i, dt, -2.4, 2.4, -0.4, 0.5);
       if (i.press && r.up <= 0 && r.left > 0 && !(r.hand?.lift > 0.1)) { r.up = 1; r.left--; r.slurped = false; } const e = Math.sin(Math.PI * clamp(1 - r.up)) * (r.up > 0 ? 1 : 0); if (e > 0.8 && !r.slurped) { r.slurped = true; S2.slurp(); }
       move(r.me, dt, { x, y, z, face, look: r.up > 0 ? [x, y + 1.0, z - 0.5] : null, sit: 1, seat: N.y, feet: [0.18, 0.36], hands: [[-0.12, mix(1.04, 1.36, e), mix(0.42, 0.27, e)], [0.16, mix(1.0, 1.12, e), 0.4]] }, r.up > 0); r.at = [x, y + 1.3, z];
-      if (!r.bowl) { r.bowl = bowl(); const [bx, bz] = at(MARKET, u, MARKET.stalls[0][2] + 0.42); r.bowl.position.set(bx, y + 0.97, bz); scene.add(r.bowl); r.off = () => { drop(r0.bowl); }; const r0 = r; } r.bowl.soup.position.y = 0.03 + 0.005 * r.left; r.bowl.top.visible = r.left > 3; if (Math.random() < dt * 5 && r.left) steam.add(r.bowl.position.x + rnd(-0.06, 0.06), y + 1.1, r.bowl.position.z, 0, 0.35, 0, { r0: 0.05, r1: 0.26, len: 1.8, a: 0.17 });
+      if (!r.bowl) { r.bowl = shown(bowl()); const [bx, bz] = at(MARKET, u, MARKET.stalls[0][2] + 0.42); r.bowl.position.set(bx, y + 0.97, bz); scene.add(r.bowl); r.off = () => { drop(r0.bowl); }; const r0 = r; } r.bowl.soup.position.y = 0.03 + 0.005 * r.left; r.bowl.top.visible = r.left > 3; if (Math.random() < dt * 5 && r.left) steam.add(r.bowl.position.x + rnd(-0.06, 0.06), y + 1.1, r.bowl.position.z, 0, 0.35, 0, { r0: 0.05, r1: 0.26, len: 1.8, a: 0.17 });
       const f = face + 0.75 + look.yaw, D = 2.3; if (r.fp) pov(dt, face, look.yaw, look.pitch - 0.25); else shoot([x - Math.sin(f) * D, y + 1.75 + look.pitch * 2, z - Math.cos(f) * D], [x + Math.sin(f) * 0.9, y + 1.25, z + Math.cos(f) * 0.9], dt, { fov: 60 });
       tell(r.left ? `${K.x}: noodles · ${K.look}: look about · ${K.o}: get up` : `That was a good bowl.\n${K.a}: get up`); if (r.act || i.leave) { if (r.left <= 2) d.fed(); end({ stand: [...at(MARKET, 0.6, -2.9), MARKET.a] }); }
     },
     // ---- A lantern to let go ----
     lantern(dt, i, K) {
       const [x, z] = r.spot, y = height(x, z), h = r.phase === 'hold' ? 1.32 : 1.32 + soft(r.t / 0.6) * 0.45, me = r.me; turn(i, dt, -3, 3, -0.3, 0.9); move(me, dt, { x, y, z, face: r.face, look: r.phase === 'hold' ? [x + Math.sin(r.face), y + 1.4, z + Math.cos(r.face)] : [x, y + 2 + r.t * 2, z], hands: r.t < 1.3 || r.phase === 'hold' ? [[-0.2, h, 0.44], [0.2, h, 0.44]] : null }); r.at = [x, y + 1.5, z];
-      const k = me.userData.life.k, lx = x + Math.sin(r.face) * 0.44 * k, lz = z + Math.cos(r.face) * 0.44 * k; if (!r.paper) { const L = M.skyLanterns(1); L.add(0, 0, 0); L.step(0, 0, 0); r.paper = L.mesh; scene.add(L.mesh); const r0 = r; r.off = () => { r0.paper.removeFromParent(); r0.paper.geometry.dispose(); }; } r.paper.position.set(lx, y + h * k - 0.08, lz); fires.unshift([lx, y + h, lz, 0.8]);
+      const k = me.userData.life.k, lx = x + Math.sin(r.face) * 0.44 * k, lz = z + Math.cos(r.face) * 0.44 * k; if (!r.paper) { const L = M.skyLanterns(1); L.add(0, 0, 0); L.step(0, 0, 0); r.paper = shown(L.mesh); scene.add(L.mesh); const r0 = r; r.off = () => { r0.paper.removeFromParent(); r0.paper.geometry.dispose(); }; } r.paper.position.set(lx, y + h * k - 0.08, lz); fires.unshift([lx, y + h, lz, 0.8]);
       const f = r.face + Math.PI * 0.82 + look.yaw; if (r.phase === 'hold') { shoot([x - Math.sin(f) * 2.4, y + 1.35 + look.pitch, z - Math.cos(f) * 2.4], [x + Math.sin(r.face) * 0.2, y + 1.45, z + Math.cos(r.face) * 0.2], dt, { fov: 52 }); tell(`Warm, and it already wants to go.\n${K.x}: let go · ${K.o}: hand it back`); if (i.press) { go('gone'); r.paper.visible = false; lanterns.add(lx, y + h * k - 0.08, lz); for (let n = 0; n < 5; n++) setTimeout(() => { const [a, b] = at(MARKET, rnd(-8, 8), rnd(-2, 7)); if (up.market) lanterns.add(a, MARKET.y + 1.9, b); }, 900 + n * 1100); } else if (i.leave) end({ stand: [x, z, r.face] }); }
       else { shoot([x - Math.sin(f) * 3.2, y + 1.1, z - Math.cos(f) * 3.2], [x, y + 2.2 + Math.min(16, r.t * r.t * 0.35) + look.pitch * 4, z], dt, { fov: 60, rate: 2 }); tell(r.t < 2 ? '' : `${K.a}: stay down here with the rest of us`); if (r.act || i.leave) end({ stand: [x, z, r.face] }); }
     },
@@ -317,7 +319,7 @@ export function createCozy(d) {
   // The room under the alley, made on the way down and let go on the way out.
   function room(on) {
     const r0 = r, y = BAR.y - DOWN, g = M.roomMesh(); g.position.set(BAR.x, y, BAR.z); scene.add(g); g.updateMatrixWorld(true); const folk = barFolk(BAR.x, y, BAR.z); folk.all.forEach(p => scene.add(p));
-    const glass = new THREE.Group(), clear = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.032, 0.095, 10, 1, true).translate(0, 0.048, 0), new THREE.MeshLambertMaterial({ color: 0xcfe2de, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false })), fill = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.03, 0.06, 10).translate(0, 0.032, 0), new THREE.MeshLambertMaterial({ color: 0xc9782a })); glass.add(fill, clear); glass.fill = fill; scene.add(glass);
+    const glass = shown(new THREE.Group()), clear = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.032, 0.095, 10, 1, true).translate(0, 0.048, 0), new THREE.MeshLambertMaterial({ color: 0xcfe2de, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false })), fill = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.03, 0.06, 10).translate(0, 0.032, 0), new THREE.MeshLambertMaterial({ color: 0xc9782a })); glass.add(fill, clear); glass.fill = fill; scene.add(glass);
     folk.air = d.air; Object.assign(r, { room: g, folk, glass, fp: true }); g.tag.material.color.set(RECORDS[S.side ?? 0].colors[0]);
     r.off = () => { drop(g); drop(glass); for (const p of folk.all) { p.removeFromParent(); if (p.isSkinnedMesh) p.geometry.dispose(); } r0.under = false; };
   }

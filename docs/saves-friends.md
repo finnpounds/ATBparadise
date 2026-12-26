@@ -40,6 +40,17 @@ Cloud saves, the main menu and three saves, rides and games with friends.
   card's "Drop a part here"); the host gives it to the first to ride over it (`createGround`). The relay project sleeps when idle; a join
   wakes it and retries for about half a minute. A host on an iPhone must keep the game open; their page leaving ends the ride, and
   guests try once more ten seconds later (the host rehosts the same code after a reload or the train).
+- What friends see you do (Finn, 2026-12-26: "in the multiplayer, you can't see the other player doing anything, like playing kendama or, shooting things or any
+  of that in real time"; `src/showing.js`). Off the bike your figure goes over as it is posed, with everything you use: kendama, slingshots, bows, guns and what they
+  shoot, discs, golf, fishing, boats, flying, lifts, paintball, tools, camping, drinks, sitting down, skis and poles, and being thrown off in a ragdoll crash (`packLoose`: both are the ragdoll's figure, whose joints are read where they lie); on the bike, barspins, tailwhips, no-handers and a foot out.
+  **A new activity shows itself with one line**: `shown(mesh)` where the mesh is made (the top of showing.js has the other forms: a line, a figure of its own, a thing
+  ridden on the bike). A part that moves by itself is shown by itself; the rest of a thing is taken as stiff. No instanced or see-through parts are sent, nor anything over 24,000 corners.
+  A thing's looks are read off its mesh and sent once (`h`, on the sure channel); then only places, 20 a second (`a`, on the quick one; nothing for plain riding). A friend
+  is drawn 0.13 s behind what comes, smoothed between messages. From your own eyes there is no figure to send: they see one stand where you stand, look where you look and
+  hold its hands where yours are (`handAt`; `handMark` for a thing drawn with no hands). Old pages ignore both messages. Whatever comes is checked first (`sane`, `openShape`).
+  Measured 2026-12-26 with two headless browsers: 7 to 12 KB a second off the bike (17 by a fire), up to 3 on it in a trick, 0.02 ms a look; one draw call a thing on the friend's side; nothing when riding alone.
+  Not sent: trains from inside, sounds, the targets, cans and other players of a game (each has their own outside a game together), and a paint match's others.
+  Kendama and cans played together still go the older way, below. Not yet seen by Finn; 20 a second and 0.13 s are guesses at what looks smooth over a real connection.
 - Games with friends (Finn, 2026-12-21: "Definitely add number 3, play the games with friends"; `src/friendgames.js`). On a ride with
   friends, Play a game together (the ride card, or "Play with your friends" on a tee's, the kendama bench's or the range's own card) asks
   everyone; the action button joins, on the bike or on foot, and it starts once all have answered or after 45 s (`LOBBY`). Everyone is
