@@ -1215,6 +1215,9 @@ export const ROOTS = [];
 
 // Everything the bike can hit: [x, z, radius, height]. A log is a row of low posts.
 export const BIKE = 0.55;                              // how much room the bike needs around its centre
+// A trunk is a touch narrower to the bike than to anything else (Finn, 2026-12-26: "narrowing the hit boxes for the trees just a touch"): the
+// bars at their real half width and a hand, not BIKE's whole berth. Only for riding: what is placed round trees still goes by `blocked`.
+export const TRUNK_ROOM = 0.42;
 const solids = [...TREES.map(([x, z, size]) => [x, z, treeRadius(size), Infinity]), ...LAID,
   ...WORKSHOPS.flatMap(w => [[...w.keeper, 0.3, Infinity], [...w.stand, 0.55, Infinity]])];   // the shopkeeper and the repair stand
 for (const [x, z, angle, len] of LOGS) {
@@ -1241,7 +1244,7 @@ export const CLIMBABLE = 0.5;
 const LOG_R = 0.18, LOG_TALL = 0.34, LOG_HOP = 0.2;
 const rideBuckets = new Map(), bumps = new Map();
 for (const s of [...TREES.map(([x, z, size]) => [x, z, treeRadius(size), Infinity]), ...ROCKS.filter(r => r[3] > ROLLABLE),
-  ...WORKSHOPS.flatMap(w => [[...w.keeper, 0.3, Infinity], [...w.stand, 0.55, Infinity]]),
+  ...WORKSHOPS.flatMap(w => [[...w.keeper, 0.3 + BIKE - TRUNK_ROOM, Infinity], [...w.stand, 0.55 + BIKE - TRUNK_ROOM, Infinity]]),   // (the same berth as ever)
   ...LOGS.flatMap(([x, z, angle, len]) => { const out = []; for (let t = -len / 2; t <= len / 2; t += 0.3) out.push([x + Math.sin(angle) * t, z + Math.cos(angle) * t, LOG_R, LOG_TALL, true]); return out; })]) {
   const k = bucket(s[0], s[1]);
   if (!rideBuckets.has(k)) rideBuckets.set(k, []);
@@ -1271,8 +1274,8 @@ export function bikeBlocked(x, z, up = 0, y, climbing = false) {
   for (let bx = -1; bx <= 1; bx++) for (let bz = -1; bz <= 1; bz++) {
     for (const [sx, sz, radius, tall, log] of rideBuckets.get(bucket(x + bx * BUCKET, z + bz * BUCKET)) || []) {
       if (climbing && tall <= CLIMBABLE) continue;      // up on it, front wheel first
-      const dx = x - sx, dz = z - sz, r = radius + (log ? 0.06 : tall < 0.5 ? TYRE : BIKE), d = Math.hypot(dx, dz);
-      if (d < r && d > 0 && (log ? LOG_HOP : tall) > up) return [dx / d, dz / d, r - d];
+      const dx = x - sx, dz = z - sz, r = radius + (log ? 0.06 : tall < 0.5 ? TYRE : tall === Infinity ? TRUNK_ROOM : BIKE), d = Math.hypot(dx, dz);
+      if (d < r && d > 0 && (log ? LOG_HOP : tall) > up) return [dx / d, dz / d, r - d, !log && tall >= 0.5];   // true: a trunk or a boulder, which is glanced off (physics.js)
     }
   }
   return (y !== undefined && GRINDS.length ? grindSide(past ? GRINDS.filter(g => g !== past) : GRINDS, x, z, y) : null) || blocked(x, z, Infinity, y);   // a rail's side; buildings, bridge walls and the side of a skinny
