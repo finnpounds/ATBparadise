@@ -50,8 +50,10 @@ async function front() {
     const pick = await choose('', '', [
       ['Explore', `Carry on with ${nameOf(now)}: ${about(now)}`],
       ['Saves', 'Play another, start a new one, rename or delete'],
-      ...(SECOND_ON ? [['Stories', TALES.map(t => t[1]).join(', ').replace(/, (?=[^,]*$)/, TALES.length > 2 ? ', and ' : ' and ')]] : [])], '', { head });
+      ...(SECOND_ON ? [['Stories', TALES.map(t => t[1]).join(', ').replace(/, (?=[^,]*$)/, TALES.length > 2 ? ', and ' : ' and ')]] : []),
+      ['Kingpin Pass', 'Downhill longboarding, a first try: one hill, slides, two sets of wheels']], '', { head });
     if (pick === 0) return now;
+    if (pick === (SECOND_ON ? 3 : 2)) { location.search = '?board'; await new Promise(() => {}); }   // boarding.js, a page to itself (index.html)
     if (pick === 2) { await stories(); continue; }
     const slot = await saves(now);
     if (slot) return slot;

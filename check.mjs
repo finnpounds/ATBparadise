@@ -8525,6 +8525,11 @@ if (!process.env.MAP) {
     console.log(`\n======== ${MAPS[id].name} (MAP=${id}) ========`);
     failed = spawnSync(process.execPath, [new URL(import.meta.url).pathname], { env: { ...process.env, MAP: id }, stdio: 'inherit' }).status !== 0 || failed;
   }
+  {                           // the downhill longboard (board.js), which has a hill of its own and no map
+    const { checkBoard } = await import('./tools/boardcheck.mjs'), bad = checkBoard();
+    console.log(bad.length ? `\nFAILED, the longboard:\n  ${bad.join('\n  ')}` : '\nThe longboard rides as it is meant to (node tools/boardcheck.mjs prints its numbers)');
+    failed ||= bad.length > 0;
+  }
   if (!process.env.CI) {      // the notes: CLAUDE.md short, everything in docs/ findable; never a reason not to publish the game
     const { checkNotes } = await import('./tools/notes.mjs'), bad = checkNotes();
     console.log(bad.length ? `\nFAILED, the notes:\n  ${bad.join('\n  ')}` : '\nNotes in order');
