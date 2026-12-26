@@ -61,3 +61,6 @@ Draw calls, triangles, what was measured, what to do with new props.
   - Cats, deer and rabbits are one draw each (`skin` in creature.js; they were 7 to 20). The limbs are still there to be posed, with nothing to draw: recolor or hide the mesh, not a limb.
   - One mesh now: a dominoes table with its chairs and its regular (was 37), what stands at a target range in the woods, the seats of canoes and sailboats, covered bridges but for the roof, the helipad. The shed's string lights are one instanced mesh, and the stone feet under buildings of our own another.
 
+## Real houses on every island, 2026-12-26
+
+Finn's M3 on mains, 2048x1536, Via del Corso on Monte Cassetta in June at 2pm, drawing alone (shadows drawn anew each time), six directions, median of 38, same session. Before 6.4 to 7.5 ms (374-435 draw calls, 0.79-0.90M triangles); after 6.9 to 8.3 ms (404-467, 0.92-1.04M). About 0.6 ms more a frame. Other towns weren't timed; headless, Kilbrae's street went from 795 to 844 calls.
