@@ -638,12 +638,25 @@ else crash('co-op wall', coop.x, coop.z + coop.d / 2 + 10, b => b.z - (coop.z + 
   }
   const pelvis = R.joint(c, 'pelvis');
   console.log(`  ragdoll: into the trunk at 12 km/h ${slow.hit.toFixed(1)} m/s (no crash), at 30 km/h ${fast.hit.toFixed(1)} m/s (crash); the rider lies still after ${t.toFixed(1)} s, ${Math.hypot(pelvis[0] - tree[0], pelvis[2] - tree[1]).toFixed(1)} m from the trunk; bones stretch at most ${(worst * 100).toFixed(1)}%, ${(under * 100).toFixed(0)} cm under ground, ${(Math.max(0, inTree) * 100).toFixed(0)} cm into the trunk`);
-  expect(slow.hit < R.CRASH.hit && fast.hit > R.CRASH.hit, 'a slow bump into a tree should not be a crash and a fast one should');
+  expect(!R.thrown(slow) && R.thrown(fast), 'a slow bump into a tree should not be a crash and a fast one should');
   expect(t < 4.6 && worst < 0.06 && under < 0.03 && inTree < 0.05, 'a ragdoll crash stretched the rider, sank into the ground or the trunk, or never came to rest');
+  // A clipped tree is ridden off (Finn, 2026-12-26: "if you like just clip a tree a little bit, it should be fine"): on flat dirt at 25 and 47 km/h, the bike's middle
+  // passing at each distance from the middle of a 30 cm trunk. And no landing throws the rider, however far down it was.
+  const past = (v, off) => {
+    const r = 0.3 + world.TRUNK_ROOM, w = { ...flat('dirt'), bikeBlocked: (x, z) => { const d = Math.hypot(x, z); return d < r && d > 0 ? [x / d, z / d, r - d, true] : null; } };
+    const b = createBike(off, -4, 0, w); b.vz = v; let threw = false, kept = 0;
+    for (let t = 0; t < 2.5; t += DT) { stepBike(b, { pedal: 0, brake: 0, steer: 0 }, DT, w); threw ||= R.thrown(b); if (!kept && b.z > 1.2) kept = Math.hypot(b.vx, b.vz) / v; }
+    return { threw, kept };
+  };
+  const clips = [7, 13].flatMap(v => [0.5, 0.6, 0.7].map(off => past(v, off))), square = [0, 0.2, 0.35].map(off => past(13, off));
+  const drop = createBike(0, -4, 0, flat('dirt')); let felt = 0, off = false;
+  { const w = { ...flat('dirt'), height: (x, z) => z < 0 ? 12 : 0 }; drop.y = 12; drop.vz = 12; run(drop, { pedal: 0, brake: 0, steer: 0 }, 3, w, () => { felt = Math.max(felt, drop.impact); off ||= R.thrown(drop) || drop.looped > 0; }); }
+  console.log(`  clipping a 30 cm trunk with the bike's middle 50, 60 and 70 cm off its own keeps ${clips.map(c => Math.round(c.kept * 100) + '%').join(', ')} of the speed (25 km/h, then 47); a 12 m drop lands at ${felt.toFixed(1)} m/s and is ridden out`);
+  expect(clips.every(c => !c.threw && c.kept > 0.5) && square.every(c => c.threw) && felt > 12 && !off, 'a clipped tree or a big landing throws the rider, or a tree hit square on does not');
   // Every other kind of crash, on flat dirt from 30 km/h, comes to rest too.
-  const w = flat('dirt'), kinds = ['over the bars!', 'looped out!', 'washed out!', 'landed sideways!', 'landing'].map(kind => {
+  const w = flat('dirt'), kinds = ['over the bars!', 'looped out!', 'washed out!', 'landed sideways!'].map(kind => {
     const b = createBike(0, 0, 0, w); b.vz = 30 / 3.6; b.lean = 0.3;
-    const k = R.startCrash(b, [0, kind === 'landing' ? -10 : 0, b.vz], L, kind, { random: () => 0.3 });
+    const k = R.startCrash(b, [0, 0, b.vz], L, kind, { random: () => 0.3 });
     let s = 0, low = 0;
     for (let done = false; !done; s += DT) { done = R.stepCrash(k, DT, w); for (const pt of [...k.rider.pts, ...k.bike.pts]) low = Math.min(low, pt.p[1]); }
     return [kind, s, low, R.strain(k)];
@@ -3846,9 +3859,16 @@ if (OPEN.includes(MAP_ID)) {
   const rested = !late.trouble && late.troubleAt === 40000;
   const sealedSt = rider(); B.setTubeless(sealedSt, 'ready');
   let sealed = 0, flatted = 0;
-  for (let i = 0; i < 4000 && sealed + flatted < 200; i++) { sealedSt.troubleAt = -1e9; sealedSt.trouble = null; sealedSt.tubeless.sealant = B.SEALANT_LASTS; const r = B.rideOn(sealedSt, 1000, { surface: 'gravel' }, rand); if (r?.sealed) sealed++; else if (r?.kind === 'flat') flatted++; }
+  for (let i = 0; i < 40000 && sealed + flatted < 200; i++) { sealedSt.troubleAt = -1e9; sealedSt.trouble = null; sealedSt.tubeless.sealant = B.SEALANT_LASTS; const r = B.rideOn(sealedSt, 1000, { surface: 'gravel' }, rand); if (r?.sealed) sealed++; else if (r?.kind === 'flat') flatted++; }
   console.log(`\nBreakdowns: one every ${good.toFixed(0)} km on a cared-for bike on dirt (never two within ${(gap / 1000).toFixed(1)} km), ${rough.toFixed(0)} km on rough gravel, ${worn.toFixed(1)} km stamping on a 30% chain; a rim strike flats a tube ${(tubed * 100).toFixed(1)}% of the time when it is well past the tyre's limit (${(light * 100).toFixed(1)}% when it isn't), burps tubeless ${(burps * 100).toFixed(1)}% (split tube ${(ghBurps * 100).toFixed(1)}%); sealant seals ${Math.round(sealed / Math.max(1, sealed + flatted) * 100)}% of punctures`);
   expect(good > 100 && good < 350 && gap >= B.GAP && rested && worn < 15 && tubed > 0.02 && tubed < 0.06 && !light && burps < 0.02 && ghBurps > burps && sealed > flatted * 3, 'breakdowns are too common, too rare or ignore their rules');
+  { // a huge landing is no likelier to break a wheel than a big one, and it doesn't bend one by itself
+    const st = rider(); let gone = 0; const n = 8000;
+    for (let i = 0; i < n; i++) { st.troubleAt = -1e9; st.trouble = null; if (B.landed(st, { impact: 14, rimStrike: false, strength: 1 }, rand)) gone++; }
+    const one = { true: 1 }; (await import('./src/economy.js')).knock(one, 14, 1);
+    console.log(`  a 14 m/s landing snaps a spoke ${(gone / n * 100).toFixed(1)}% of the time and leaves a sound wheel ${Math.round(one.true * 100)}% true`);
+    expect(gone / n > 0.02 && gone / n < 0.06 && one.true > 0.93, 'big landings break wheels too often, or never');
+  }
   const fresh = rider({ odo: 2000, troubleAt: 0 }), off = rider({ settings: { breakdowns: false } }), free = rider({ free: true });
   let none = 0;
   for (const st of [fresh, off, free]) for (let i = 0; i < 200; i++) if (B.rideOn(st, 1000, { surface: 'gravel', chain: 0.1, pedal: 1, stand: 1, chatter: 9, tyres: 0.1 }, rand) || B.landed(st, { impact: 9, rimStrike: true }, rand)) none++;
@@ -6727,6 +6747,45 @@ if (world.PARKS) {
   }
   expect(poor.length <= slid.length * 0.1, `rails that skis don't slide: ${poor.length} of ${slid.length}: ${poor.slice(0, 8).join('; ')}`);
   console.log(`\nSkiing: ${runs.length} runs (${['green', 'blue', 'black'].map(m => `${runs.filter(p => p.mark === m).length} ${m}`).join(', ')}), ${cut} trees cut for them, in ${ms.toFixed(0)} ms${runs.length ? `; ridden down in ${Math.min(...times).toFixed(0)} to ${Math.max(...times).toFixed(0)} s` : ''}; ${(slid.reduce((a, r) => a + r, 0) / (slid.length || 1) * 100).toFixed(0)}% of each rail slid; on a 30% hill ${(fast * 2.237).toFixed(0)} mph straight, ${(turns * 2.237).toFixed(0)} in turns, ${(tucked * 2.237).toFixed(0)} tucked.`);
+}
+
+// Riding a horse (horse.js, horsecourse.js; Finn, 2026-12-26: "you can jump and wall run and like flip", "use them to like get up to some like crazy thing"): the gaits, a jump, a flip, a wall
+// run and a log hopped do as they say; laying the places moves nothing; each place is ridden to its top by a horse, and can't be walked up; and its hoist takes a bike up, and the ramp down.
+{
+  const { newHorse, stepHorse, PACE } = await import('./src/horse.js'), { layHorsePlaces, stepLift, onLift } = await import('./src/horsecourse.js'), { climb } = await import('./tools/horseclimb.mjs');
+  const flat = (extra = {}) => ({ height: () => 0, onFloor: () => null, feetAt: () => null, surfaceAt: () => 'grass', blocked: () => null, HALF: 1e5, inTowerSolid: () => false, SOLIDS: [], LOGS: [], ...extra });
+  const go = (w, T, inp) => { const h = newHorse(0, 0, 0, w, 0), ev = []; let top = 0; for (let t = 0; t < T; t += DT) { ev.push(...stepHorse(h, { dx: 0, dz: 1, m: 1, run: true, jump: false, ...inp(t, h) }, DT, w).map(e => ({ ...e }))); top = Math.max(top, h.y); } return { h, ev, top, has: k => ev.some(e => e.kind === k) }; };
+  { const w = flat(), run = go(w, 5, () => ({})), walk = go(w, 5, () => ({ m: 0.3, run: false })), stop = go(w, 8, t => ({ m: t < 4 ? 1 : 0 }));
+    expect(run.h.speed > PACE.gallop * 0.93 && walk.h.speed < 2.5 && walk.h.speed > 0.8 && stop.h.speed < 0.1, `a horse gallops at ${run.h.speed.toFixed(1)} m/s, walks at ${walk.h.speed.toFixed(1)}, and stopped is still doing ${stop.h.speed.toFixed(2)}`); }
+  { const w = flat(), tap = go(w, 5, t => ({ jump: t > 2 && t < 2.05 })), held = go(w, 5, t => ({ jump: t > 2 && t < 2.8 })), flip = go(w, 5, t => ({ jump: t > 2 && t < 2.3 || t > 2.5 && t < 3 }));
+    expect(tap.top > 0.5 && tap.top < held.top - 1 && held.top > 2.4 && flip.top > held.top + 1 && flip.has('flip') && flip.ev.some(e => e.kind === 'land' && e.flips === 1), `a horse's jump: ${tap.top.toFixed(2)} m tapped, ${held.top.toFixed(2)} held, ${flip.top.toFixed(2)} with a flip`); }
+  // The rails that were laid, from both ends, at a canter with a held jump 4.5 m before it (Finn, 2026-12-26: "you should be able to grind rails on the horse somehow").
+  const { at: spot } = await import('./src/grind.js'), slid = [], poor = [];
+  for (const g of world.GRINDS.filter(g => g.laid)) for (const way of [1, -1]) {
+    const [x, , z, ux, uz] = spot(g, way > 0 ? 0 : g.len), dx = ux * way, dz = uz * way, h = newHorse(x - dx * 14, z - dz * 14, Math.atan2(dx, dz), world); let run = 0;
+    for (let t = 0; t < 6; t += DT) { const u = (h.x - x) * dx + (h.z - z) * dz, ax = x + dx * (u + 6) - h.x, az = z + dz * (u + 6) - h.z, l = Math.hypot(ax, az) || 1; stepHorse(h, { dx: ax / l, dz: az / l, m: 1, run: false, jump: u > -5.5 && u < -3.5 }, DT, world); if (h.rail) run = h.rail.run; if (u > g.len + 3) break; }
+    slid.push(run / g.len); if (run < g.len * 0.4) poor.push(`${g.kind} by ${g.trail} way ${way}: ${run.toFixed(1)} of ${g.len.toFixed(1)} m`);
+  }
+  expect(poor.length <= slid.length * 0.15, `rails a horse doesn't slide: ${poor.length} of ${slid.length}: ${poor.slice(0, 8).join('; ')}`);
+  const all = () => JSON.stringify([world.STASHES, world.CAPS, world.PLATES, world.SIGHTS, world.ROCKS, world.LOGS, world.BUILDINGS, PATHS.map(p => p.pts), world.GRINDS.length]), had = all(), stood = TREES.length, t0 = performance.now(), laid = layHorsePlaces(world), ms = performance.now() - t0;
+  expect(all() === had && stood - TREES.length < stood * 0.015, `laying the horses' places moved something, or felled too much: ${stood - TREES.length} of ${stood}`);
+  const bad = [], times = [];
+  for (const c of laid) {
+    const r = climb(c, world, { dt: DT }); times.push(r.t); if (!r.ok) bad.push(`${c.name} at ${c.x.toFixed(0)}, ${c.z.toFixed(0)}: ${r.why} at deck ${r.deck}`);
+    const near = Math.min(...paintHerds.filter(h => h.kind === 'horse').map(h => Math.hypot(h.x - c.x, h.z - c.z))); if (near > 260) bad.push(`${c.name} is ${near.toFixed(0)} m from the nearest horses`);
+    if (!c.lift) continue;
+    // A bike stood on the platform is taken to the top, rolls off it, and rides the ramp to the ground.
+    const start = c.lift.y, [lx, lz] = c.F.at(c.K.lift.u, c.K.lift.v); let t = 0, y = start; expect(onLift(c, lx, lz, start), `nobody can stand on the platform of ${c.name}`);
+    for (; t < 40 && y < c.high - 0.02; t += DT) { stepLift(c, true, DT, false); world.feetAt(y + 0.4); y = height(lx, lz); }
+    if (y < c.high - 0.05) bad.push(`the hoist of ${c.name} stopped at ${y.toFixed(1)} of ${c.high.toFixed(1)} m`);
+    for (; t < 90 && c.lift.y > c.low + 0.02; t += DT) stepLift(c, false, DT, true);
+    if (c.lift.y > c.low + 0.05) bad.push(`the hoist of ${c.name} does not come down again`);
+    const [ax, az] = c.F.at(...c.K.down[0]), [bx, bz] = c.F.at(...c.K.down[1]); world.feetAt(c.high + 0.4); const b = createBike(ax, az, Math.atan2(bx - ax, bz - az), world); let off = 0, hit = 0;
+    for (let i = 0; i < 30 / DT; i++) { const d = Math.hypot(bx - b.x, bz - b.z); if (d < 3) break; const turn = Math.atan2(Math.sin(Math.atan2(bx - b.x, bz - b.z) - b.heading), Math.cos(Math.atan2(bx - b.x, bz - b.z) - b.heading)); world.feetAt(b.y); const v = Math.hypot(b.vx, b.vz); stepBike(b, { pedal: v < 5 ? 1 : 0, brake: v > 7 ? 0.6 : 0, steer: Math.max(-1, Math.min(1, -turn * 2)), lean: 0, hop: 0 }, DT, world); if (!b.grounded) off += DT; if (b.crash || b.hit > 3) hit++; }
+    if (Math.hypot(bx - b.x, bz - b.z) >= 3 || hit || off > 1.2) bad.push(`the ramp of ${c.name}: ${Math.hypot(bx - b.x, bz - b.z).toFixed(0)} m short, ${hit} knocks, ${off.toFixed(1)} s in the air`);
+  }
+  world.feetAt(null); expect(!bad.length, `horse places: ${bad.join('; ')}`);
+  console.log(`\nHorses: ${laid.length ? laid.map(c => c.name).join(', ') : 'nowhere only a horse gets up'}${laid.length ? `, laid in ${ms.toFixed(0)} ms, ${stood - TREES.length} trees cleared, ridden up in ${times.map(t => t.toFixed(0)).join(', ')} s` : ''}; rails slid ${slid.length - poor.length} of ${slid.length}.`);
 }
 
 // How the body goes on foot (bodywork.js): nothing jumps from one frame to the next, the legs reach where the feet are put, and getting
