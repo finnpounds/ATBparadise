@@ -95,7 +95,7 @@ function sheet(p, tone, world) {
   }
   // Its sides, down into the ground.
   const rim = []; for (let i = 0; i <= ni * N; i++) if (at.has(key(i, 0))) rim.push(at.get(key(i, 0)));
-  const side = ids => { for (let i = 1; i < ids.length; i++) { const [a, c] = [ids[i - 1], ids[i]], P3 = q => b.pos.slice(q * 3, q * 3 + 3), A = P3(a), B = P3(c), dx = B[0] - A[0], dz = B[2] - A[2], L = Math.hypot(dx, dz) || 1, m = b.n; for (const [q, dn] of [[A, 0], [B, 0], [B, 0.5], [A, 0.5]]) point(b, q[0], q[1] - dn, q[2], dz / L, 0, -dx / L, 0xa49e90); b.ix.push(m, m + 1, m + 2, m, m + 2, m + 3); } };
+  const side = ids => { for (let i = 1; i < ids.length; i++) { const [a, c] = [ids[i - 1], ids[i]], P3 = q => b.pos.slice(q * 3, q * 3 + 3), A = P3(a), B = P3(c), dx = B[0] - A[0], dz = B[2] - A[2], L = Math.hypot(dx, dz) || 1, m = b.n; for (const [q, dn] of [[A, 0], [B, 0], [B, 0.5], [A, 0.5]]) point(b, q[0], q[1] - dn, q[2], 0, 1, 0, 0xa49e90); b.ix.push(m, m + 1, m + 2, m, m + 2, m + 3); } };
   const line = (n, f) => { const o = []; for (let k = 0; k <= n; k++) { const id = at.get(key(...f(k))); if (id !== undefined) o.push(id); } return o; }, I = Math.ceil(p.w / FINEST), J = Math.ceil(p.d / FINEST), last = (n, m) => { let k = m * N; for (const q of at.keys()) { const v = n ? q % 65536 : Math.floor(q / 65536); if ((n ? V(v) >= D : U(v) >= W)) k = Math.min(k, v); } return k; };
   side(rim); const jj = last(true, nj), ii = last(false, ni); side(line(ni * N, k => [ni * N - k, jj])); side(line(nj * N, k => [ii, k])); side(line(nj * N, k => [0, nj * N - k]));
   return b;
@@ -114,10 +114,28 @@ function rims(s) {
   return out;
 }
 
+// The parks' lamps at night, on whatever stands in their light: worked out at each corner in the drawing itself, so they cost no lights and no more meshes.
+const MOST = 20;
+const lampLit = (m, lit) => {
+  m.onBeforeCompile = function (sh, renderer) {
+    THREE.Material.prototype.onBeforeCompile.call(this, sh, renderer);   // the island's light and mist (sky.js)
+    Object.assign(sh.uniforms, lit);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
+      uniform vec4 parkLamps[${MOST}]; uniform float parkNight; varying float vPark;`).replace('#include <project_vertex>', `#include <project_vertex>
+      vPark = 0.0;
+      if (parkNight > 0.0) { vec3 at = (modelMatrix * vec4(transformed, 1.0)).xyz, up = normalize(mat3(modelMatrix) * objectNormal);
+        for (int i = 0; i < ${MOST}; i++) { vec3 to = parkLamps[i].xyz - at; float d = length(to), r = parkLamps[i].w; if (d < r) { float k = 1.0 - d / r; vPark += k * k * (0.3 + 0.7 * max(0.0, dot(up, to / d))); } }
+        vPark = min(vPark, 0.75) * parkNight; }`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n varying float vPark;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.82, 0.55) * vPark;');
+  };
+  m.customProgramCacheKey = () => 'park';
+  return m;
+};
 export function buildParks({ world, mirror }) {
   const { PARKS } = world, group = new THREE.Group(), lamps = [], glow = [], parts = [], slab = grain('slab'), tar = grain('tar'), ply = grain('wood'), tags = graffiti();
-  const night = { value: 0 }, over = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }, mat = map => new THREE.MeshLambertMaterial({ map, vertexColors: true, ...over });
+  const night = { value: 0 }, lit = { parkLamps: { value: Array.from({ length: MOST }, () => new THREE.Vector4(0, -999, 0, 0.01)) }, parkNight: night }, over = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }, mat = map => lampLit(new THREE.MeshLambertMaterial({ map, vertexColors: true, ...over }), lit);
   const M = { slab: mat(slab), tar: mat(tar), ply: mat(ply), plain: new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }), tags: new THREE.MeshLambertMaterial({ map: tags, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }) };
+  lampLit(M.tags, lit);
   const add = (m, x, z, r, far = FAR) => { m.layers.enable(mirror); group.add(m); parts.push({ m, x, z, far: far + r }); return m; };
   const flat = c => new THREE.MeshLambertMaterial({ color: c, flatShading: true });
 
@@ -126,7 +144,7 @@ export function buildParks({ world, mirror }) {
     const base = TONE[p.kind];
     // Colour: the bowls' floors a little paler than their walls, paint on the odd bank, the pump track's edge a white line.
     const mural = p.shapes.filter(s => s.k === 'mound' && !blocky(s)).map((s, i) => [s, PAINTS[(i * 3 + p.n.length) % 8]]);
-    const tone = p.kind === 'pump' ? (u, v, y) => y > 0.02 ? TONE.pump : 0xb9ad84 : p.kind === 'pool' ? (u, v, y) => y < -0.05 ? 0xbfe0e2 : 0xd9c9ae : p.kind === 'wood' ? () => TONE.wood
+    const tone = p.kind === 'pump' ? (u, v, y) => C.setHex(0xb9ad84).lerp(new THREE.Color(TONE.pump), Math.max(0, Math.min(1, y / 0.14))).getHex() : p.kind === 'pool' ? (u, v, y) => y < -0.05 ? 0xbfe0e2 : 0xd9c9ae : p.kind === 'wood' ? () => TONE.wood
       : (u, v, y) => { if (y > 0.05) for (const [s, c] of mural) { const m = moundUp(s, u, v); if (m > 0.05 && m >= y - 0.02) return m < s.h - 0.02 && hash(Math.round(s.poly[0][0] * 7 + s.poly[0][1])) < 0.55 ? C.setHex(base).lerp(new THREE.Color(c), 0.6).getHex() : base; } return y < -0.1 ? C.setHex(base).multiplyScalar(1.05).getHex() : base; };
     add(meshOf(sheet(p, tone, world), p.kind === 'pump' ? M.tar : p.kind === 'wood' ? M.ply : M.slab), p.x, p.z, R);
 
@@ -170,7 +188,7 @@ export function buildParks({ world, mirror }) {
     }
     DRESS[p.kind]?.({ p, box, pipe, stick, Y, W, things, lamps, glow, flat, world, group, add });
     if (tag.n) { const m = meshOf(tag, M.tags); m.renderOrder = 1; add(m, p.x, p.z, R, 300); }
-    bakeFlat(things); things.traverse(o => { if (o.isMesh) { o.receiveShadow = true; o.castShadow = true; } }); add(things, p.x, p.z, R, 420);
+    bakeFlat(things); things.traverse(o => { if (o.isMesh) { o.receiveShadow = true; o.castShadow = true; if (!glow.includes(o)) o.material = lampLit(o.material.clone(), lit); } }); add(things, p.x, p.z, R, 420);
   }
 
   // The ways: ribbons across, a row of points every few metres along.
@@ -202,8 +220,9 @@ export function buildParks({ world, mirror }) {
     for (const u of j.k === 'ledge' ? [0.12, 0.88] : [0.04, 0.35, 0.65, 0.96]) for (const e of j.k === 'ledge' ? [-1, 1] : [0]) put(new THREE.BoxGeometry(0.07, 0.9, 0.07), 0x5a5f66, u, e * j.w * 0.36, -0.52, false);
     bakeFlat(g); g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); add(g, (a.x + b.x) / 2, (a.z + b.z) / 2, L / 2, 200);
   }
+  lamps.slice(0, MOST).forEach((q, i) => lit.parkLamps.value[i].set(...q));
   const eye = new THREE.Vector3();
-  return { group, parts, light(n) { const dark = n; for (const g of glow) { g.material.emissiveIntensity = dark; } }, dress() {}, see(camera) { camera.getWorldPosition(eye); for (const o of parts) o.m.visible = Math.hypot(o.x - eye.x, o.z - eye.z) < o.far; } };
+  return { group, parts, light(n) { const dark = n; night.value = n; for (const g of glow) { g.material.emissiveIntensity = dark; } }, dress() {}, see(camera) { camera.getWorldPosition(eye); for (const o of parts) o.m.visible = Math.hypot(o.x - eye.x, o.z - eye.z) < o.far; } };
 }
 
 // ---- What stands beside a downhill road: steel guard rails on the outside of the bends with hay bales before them, yellow bend signs, and the painted start and finish ----
@@ -250,14 +269,14 @@ const bench = ({ box }, u, v, yaw, color = 0x9a6a40) => { const s = Math.sin(yaw
 const sign = (o, u, v, yaw, color, words) => { const { box, Y, add, W, p } = o; box(u, v, 0.07, 2.1, 0.07, yaw, 0x8d9499); const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 256; c.height = 320; g.fillStyle = color; g.fillRect(0, 0, 256, 320); g.strokeStyle = '#fffdf4'; g.lineWidth = 8; g.strokeRect(12, 12, 232, 296); g.fillStyle = '#fffdf4'; g.textAlign = 'center'; words.forEach(([t, size], i) => { g.font = `900 ${size}px "Arial Black", Arial, sans-serif`; g.fillText(t, 128, 78 + i * 56, 216); });
   for (let i = 0; i < 3; i++) { g.fillStyle = '#' + PAINTS[(i * 3 + words.length) % 8].toString(16).padStart(6, '0'); g.save(); g.translate(50 + i * 72, 270 - 18 * (i % 2)); g.rotate(i - 0.7); g.fillRect(-20, -12, 40, 24); g.restore(); }      // stickers
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const m = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 0.9), new THREE.MeshLambertMaterial({ map: t, side: THREE.DoubleSide })), [x, y, z] = W(u, v); m.position.set(x + Math.sin(yaw + p.yaw) * 0.05, y + 1.75, z + Math.cos(yaw + p.yaw) * 0.05); m.rotation.y = yaw + p.yaw; add(m, x, z, 2, 90); };
-const mast = ({ pipe, W, box, Y, glow, flat, things }, u, v, yaw, h = 7.5) => { const y = Y(u, v); pipe([W(u, v, y), W(u, v, y + h)], 0.08, 0x7d8488); box(u, v, 1.5, 0.12, 0.12, yaw, 0x7d8488, y + h); for (const e of [-0.5, 0.5]) { const a = u + Math.cos(yaw) * e, b = v - Math.sin(yaw) * e, m = box(a + Math.sin(yaw) * 0.14, b + Math.cos(yaw) * 0.14, 0.42, 0.32, 0.16, yaw, 0xfff4d8, y + h - 0.12); m.material = new THREE.MeshLambertMaterial({ color: 0xfff4d8, emissive: 0xffe2a8, emissiveIntensity: 0, transparent: true }); glow.push(m); } };
+const mast = ({ pipe, W, box, Y, glow, lamps }, u, v, yaw, h = 7.5) => { const y = Y(u, v); lamps.push([...W(u + Math.sin(yaw) * 2.5, v + Math.cos(yaw) * 2.5, y + h), h * 5]); pipe([W(u, v, y), W(u, v, y + h)], 0.08, 0x7d8488); box(u, v, 1.5, 0.12, 0.12, yaw, 0x7d8488, y + h); for (const e of [-0.5, 0.5]) { const a = u + Math.cos(yaw) * e, b = v - Math.sin(yaw) * e, m = box(a + Math.sin(yaw) * 0.14, b + Math.cos(yaw) * 0.14, 0.42, 0.32, 0.16, yaw, 0xfff4d8, y + h - 0.12); m.material = new THREE.MeshLambertMaterial({ color: 0xfff4d8, emissive: 0xffe2a8, emissiveIntensity: 0, transparent: true }); glow.push(m); } };
 const DRESS = {
   street(o) {
     const { box, stick } = o;
     sign(o, 38.5, 24, Math.PI, '#b8322a', [['NO', 58], ['SKATE', 48], ['BOARDING', 40]]); cone(o, -16, 3); cone(o, -15, 5, true); bin(o, 39, -8, 0x3f7a5a); bin(o, -39.5, 26, 0x3f7a5a);
     for (const u of [-34, -26, 28, 36]) { box(u, -25, 2.2, 0.6, 2.2, 0, 0xc4bca8); box(u, -25, 1.9, 0.05, 1.9, 0, 0x5a4636, o.p.y + 1.58); }        // planters
     bench(o, -30, -21, 0); bench(o, 30, -21, 0); board(o, -28.4, -20.4, 0.4, 0xe8543f); board(o, 10, 12.4, 1.2, 0x2f9c95); box(-20.2, 5.3, 0.3, 0.42, 0.4, 0.2, 0x3f6fc0); box(-19.8, 5.6, 0.12, 0.2, 0.2, 0.2, 0x23262b);
-    stick(35.2, 8, 7, 1.7, Math.PI / 2, 4); stick(-35.6, 18, 5.4, 1.5, -Math.PI / 2, 14); mast(o, -40.5, -12, 0.8, 6); mast(o, 40.5, -12, -0.8, 6);
+    stick(35.2, 8, 7, 1.7, Math.PI / 2, 4); stick(-35.6, 18, 5.4, 1.5, -Math.PI / 2, 14); mast(o, -40.5, -12, 0.8, 6); mast(o, 40.5, -12, -0.8, 6); mast(o, -14, 27.4, Math.PI, 7); mast(o, 18, -26.6, 0, 7);
   },
   bowl(o) {
     const { p, box, stick, pipe, W, Y } = o;
@@ -277,6 +296,7 @@ const DRESS = {
     for (const [u, v, r] of [...p.posts, [-60, -5.2, 0.8], [-60, 5.2, 0.8], [-84, -5.2, 0.8], [-84, 5.2, 0.8], [38, -5.2, 0.8], [38, 5.2, 0.8]]) { const [x, , z] = W(u, v), g = o.world.height(x, z, false), h = p.y + d.y - 0.9 - g + 0.5, m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 12), flat(0xa8a296)); m.position.set(x, g - 0.5 + h / 2, z); things.add(m); const band = new THREE.Mesh(new THREE.CylinderGeometry(r + 0.012, r + 0.012, 1.5, 12, 1, true), flat(PAINTS[Math.round(Math.abs(u + v)) % 8])); band.position.set(x, g + 1.1, z); things.add(band); }
     for (const u of [-60, -16, 15, 38]) box(u, 0, 1.4, 0.9, d.half * 2 - 0.4, 0, 0x97927f, p.y + d.y - 1.6);
     [[-35, 6, 6, 2.6, -Math.PI / 2, 0], [-35, -6, 6, 2.6, -Math.PI / 2, 7], [35.2, 5, 7, 2.6, Math.PI / 2, 2], [35.2, -5, 6, 2.6, Math.PI / 2, 10], [-6, -15, 7, 2.4, Math.PI, 3], [12, -14.6, 6, 1.9, Math.PI, 11], [-14, 14.8, 8, 2, 0, 5], [6, 13.6, 7, 1.7, 0, 15], [24, 15.2, 6, 2.4, 0, 1], [0, 0, 4, 4, 0.3, 12], [20, 0, 3.4, 3.4, -0.5, 13], [-24, 2, 3, 3, 0.8, 8]].forEach(a => stick(...a));
+    for (const u of [-28, -8, 8, 26]) o.lamps.push([...W(u, 0, p.y + 5), 17]);
     // The sofa, the drum with a fire in it, a trolley, crates, a generator with lamps strung from pillar to pillar.
     const S = [-27.5, 16.6]; box(S[0], S[1], 2.1, 0.42, 0.85, Math.PI, 0x7c4a55); box(S[0], S[1] + 0.36, 2.1, 0.5, 0.2, Math.PI, 0x6b3f4a, p.y + 0.42); for (const e of [-1, 1]) box(S[0] + e * 1.05, S[1], 0.2, 0.62, 0.85, 0, 0x6b3f4a); box(S[0] + 2.4, S[1] - 0.2, 0.5, 0.45, 0.5, 0.4, 0x3f6fc0);
     bin(o, -24, 17, 0x6a3a26); bin(o, 33.5, -16.6, 0x3a4a6a); board(o, -26, 15.2, 0.9, 0xf2b63c); board(o, 1.5, 16.8, 1.5, 0x7bbf6a); can(box, 1, -17.2, 5); can(box, -31, 15.8, 4); can(box, 30, 16.6, 4); cone(o, 16.4, -10); cone(o, 27, 9.4, true);

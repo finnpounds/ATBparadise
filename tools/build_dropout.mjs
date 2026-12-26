@@ -8,7 +8,7 @@
 import { writeFileSync } from 'fs';
 import { bikePark, dice } from './bikepark.mjs';
 import { PARKS, DITCH, SPILLWAY } from './dropout_parks.mjs';
-import { makeHill } from '../src/boardhill.js';
+import { makeHill, COURSE } from '../src/boardhill.js';
 import { createParks } from '../src/parks.js';
 import { OWN_SIZES } from '../src/ownSizes.js';
 const NAME = 'Dropout';
@@ -22,7 +22,8 @@ const smax = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; retu
 // The main road is the longboard's own hill, Kingpin Pass (src/boardhill.js), turned and set down whole: its bends and grades are what its slides are tuned on,
 // so it is never bent to suit the island; the island is laid round it. From Kingpin's top to the west end of Main Street.
 const TOP = [505, -625], TURN = -0.4807;
-const PASS_ALL = makeHill().P.map(p => [TOP[0] + p.x * Math.cos(TURN) + p.z * Math.sin(TURN), TOP[1] - p.x * Math.sin(TURN) + p.z * Math.cos(TURN), p.y, p.bank]), PASS = PASS_ALL.filter((_, i, l) => i % 2 === 0 || i === l.length - 1).map(p => p.slice(0, 3));
+const PASS_ALL = makeHill(process.env.STEEP ? COURSE.map(([l, t, g, m]) => [l, t, g * process.env.STEEP, m]) : undefined).P.map(p => [TOP[0] + p.x * Math.cos(TURN) + p.z * Math.sin(TURN), TOP[1] - p.x * Math.sin(TURN) + p.z * Math.cos(TURN), p.y, p.bank]), PASS = PASS_ALL.filter((_, i, l) => i % 2 === 0 || i === l.length - 1).map(p => p.slice(0, 3));
+const KING = Math.round(PASS[0][2]);                            // how high Kingpin stands: the pass's own top
 // How high the pass is by a spot (nearer counts for far more), and how far off it is.
 const byPass = (x, z) => { let s = 0, w = 0, m = 1e9; for (let i = 0; i < PASS.length; i += 3) { const p = PASS[i], q = (p[0] - x) ** 2 + (p[1] - z) ** 2, a = 1 / (q * q + 40); s += a * p[2]; w += a; if (q < m) m = q; } return [s / w, Math.sqrt(m)]; };
 
@@ -37,9 +38,9 @@ function base(x, z) {
   if (inland < 0) return Math.max(-9, inland * 0.11 - 0.25);
   const n1 = noise(x / 95, z / 95), n2 = noise(x / 41 + 9, z / 41 + 5), rib = 1 + 0.09 * noise(x / 60 + 3, z / 90) + 0.05 * noise(x / 24, z / 24);
   let h = 11 + 2.2 * n1 + 1.0 * n2;
-  h = smax(h, 9 + hill(x, z, 520, -610, 350, 420, 169) * rib, 14);          // Kingpin
-  h = smax(h, 9 + hill(x, z, 60, -590, 330, 330, 82) * rib, 14);            // Halfway, the saddle between the two
-  h = smax(h, 9 + hill(x, z, -400, -560, 330, 400, 124) * rib, 14);         // Nose Hill
+  h = smax(h, 9 + hill(x, z, 520, -610, 350, 420, KING - 9) * rib, 14);          // Kingpin
+  h = smax(h, 9 + hill(x, z, 60, -590, 330, 330, 122) * rib, 14);            // Halfway, the saddle between the two
+  h = smax(h, 9 + hill(x, z, -400, -560, 330, 400, 126) * rib, 14);         // Nose Hill
   h = smax(h, 8 + hill(x, z, -262, 590, 330, 240, 50, 1) + n2, 12);         // the Longsole Downs
   h = smax(h, 9 + hill(x, z, 540, 260, 330, 330, 20, 0.9) + n2, 10);        // the Cul-de-Sacs
   h = smax(h, 8 + hill(x, z, 420, 640, 260, 170, 26, 1) + n2, 10);          // Wheelbite Point
@@ -64,8 +65,8 @@ const wetAt = (x, z) => lakeD(x, z) < 1.05;
 const TOWN_Y = 12;
 const SQ = {
   town: [-160, 145, 150, 96, TOWN_Y],
-  g0: [-206, 34, 15, 13, 12.4], bench: [56, -560, 26, 15, 88],
-  king: [517, -634, 30, 15, 178], nose: [-402, -566, 18, 14, 131],
+  g0: [-206, 34, 15, 13, 12.4], bench: [54, -559, 34, 21, 128],
+  king: [517, -634, 30, 15, KING], nose: [-402, -566, 20, 14, 133], n0: [-346, -240, 22, 22, 28],
   t0: [428, 62, 17, 16, null], d0: [-236, 372, 14, 12, 13], downs: [-262, 585, 18, 14, 57],
   stn: [214, 160, 16, 18, 13], heli: [-212, 194, 12, 12, null], harb: [-560, 560, 15, 13, 4.4], inn: [318, 120, 18, 16, null], bar: [-332, 271, 13, 12, 11.4],
 };
@@ -74,7 +75,7 @@ const e = (k, u, v) => [SQ[k][0] + SQ[k][2] * u, SQ[k][1] + SQ[k][3] * v];
 const LIFTS = [
   { n: 'The Elevator', kind: 'gondola', from: [-204, 30], to: [40, -552], top: 'Halfway' },
   { n: 'Kingpin Chair', from: [72, -564], to: [500, -634], top: 'Kingpin' },
-  { n: 'Nose Chair', from: [40, -568], to: [-388, -564], top: 'Nose Hill' },
+  { n: 'Nose Chair', from: [-350, -242], to: [-412, -562], top: 'Nose Hill' },
   { n: 'Tail Chair', from: [430, 58], to: [534, -632], top: 'Kingpin' },
   { n: 'Longsole Chair', from: [-236, 376], to: [-262, 573], top: 'the Longsole Downs' },
 ];
@@ -87,8 +88,8 @@ const SPEC = [
   { n: 'Kingpin Pass', k: 'road', w: 4, run: 1, fixed: PASS },
   { n: 'Ocean Avenue', k: 'road', w: 3, g: 0.05, v: ['Kingpin Pass', [-490, 70], [-518, 108], [-536, 170], [-530, 260], [-530, 360], [-546, 450], e('harb', 0, -0.4)] },
   { n: 'Main Street', k: 'road', w: 3.4, g: 0.05, v: ['Ocean Avenue', [-528, 132], [-440, 141], [-370, 145], [-300, 145], [-160, 145], [-30, 145], [60, 147], [130, 151], [196, 156]] },
-  { n: 'Tailslide', k: 'road', w: 3.6, run: 1, flat: 60, y: [131, 8.6], v: [e('nose', -0.6, 0), [-466, -604], [-544, -604], [-602, -562], [-610, -506], [-570, -468], [-520, -472], [-478, -462], [-460, -424], [-492, -388], [-546, -382], [-600, -366], [-634, -306], [-622, -230], [-580, -170], [-556, -90], [-548, 0], [-534, 70], 'Ocean Avenue', [-518, 108]] },
-  { n: 'Heelside', k: 'road', w: 3.6, run: 1, flat: 330, y: [178, 13], v: [e('king', 0.6, 0.2), [566, -636], [632, -640], [694, -596], [716, -530], [690, -470], [624, -450], [574, -416], [572, -360], [622, -324], [690, -306], [726, -254], [712, -190], [650, -164], [584, -146], [558, -92], [586, -36], [650, -8], [690, 44], [672, 110], [606, 140], [530, 130], [456, 148], [380, 170], [300, 166], [250, 158], e('stn', -0.2, -0.2)] },
+  { n: 'Tailslide', k: 'road', w: 3.6, run: 1, flat: 60, y: [133, 8.6], v: [e('nose', -0.6, 0), [-466, -604], [-544, -604], [-602, -562], [-610, -506], [-570, -468], [-520, -472], [-478, -462], [-460, -424], [-492, -388], [-546, -382], [-600, -366], [-634, -306], [-622, -230], [-580, -170], [-556, -90], [-548, 0], [-534, 70], 'Ocean Avenue', [-518, 108]] },
+  { n: 'Heelside', k: 'road', w: 3.6, run: 1, flat: 230, wave: 0.1, y: [KING, 13], v: [[548, -648], [570, -642], [632, -640], [694, -596], [716, -530], [690, -470], [624, -450], [574, -416], [572, -360], [622, -324], [690, -306], [726, -254], [712, -190], [650, -164], [584, -146], [558, -92], [586, -36], [650, -8], [690, 44], [672, 110], [606, 140], [530, 130], [456, 148], [380, 170], [300, 166], [250, 158], e('stn', -0.2, -0.2)] },
   { n: 'Carve Lane', k: 'road', w: 3.4, run: 1, flat: 190, y: [57, 12], v: [e('downs', 0.6, 0), [-186, 604], [-104, 604], [-40, 560], [-52, 500], [-118, 480], [-150, 436], [-110, 398], [-52, 376], [-34, 330], [-40, 270], [-40, 210], 'Main Street', [-40, 145]] },
   // town
   { n: 'The Strand', k: 'road', w: 2.4, g: 0.13, v: ['Tailslide', [-630, -230], [-676, -190], [-690, -120], [-684, -30], [-686, 60], [-690, 150], [-684, 240], [-664, 330], [-640, 420], [-610, 500], e('harb', -0.4, 0)] },
@@ -101,18 +102,18 @@ const SPEC = [
   { n: 'Dam Road', k: 'road', w: 2.4, g: 0.085, v: ['Heelside', [390, 167], [392, 120], e('t0', -0.3, 0.6)] },
   // gravel
   { n: 'The Long Push', k: 'gravel', w: 1.9, g: 0.075, sway: 1, v: ['The Strand', [-676, -190], [-712, -300], [-722, -420], [-690, -540], [-620, -660], [-500, -728], [-360, -738], [-220, -734], [-80, -764], [80, -778], [230, -786], [380, -806], [520, -824], [650, -806], [748, -716], [800, -590], [816, -430], [800, -250], [790, -90], [776, 70], [750, 220], [690, 360], [600, 470], [500, 560], [390, 620], [270, 640], [190, 620], [110, 660], [0, 700], [-120, 716], [-260, 726], [-400, 690], [-500, 620], e('harb', 0.6, 0)] },
-  { n: 'Channel Road', k: 'gravel', w: 1.8, g: 0.105, v: [lk('The Reservoir', 120, 14), [-40, -276], [-110, -262], [-190, -232], [-270, -204], [-350, -190], [-450, -186], 'Tailslide', [-590, -180]] },
+  { n: 'Channel Road', k: 'gravel', w: 1.8, g: 0.12, v: [lk('The Reservoir', 120, 14), [-40, -276], [-110, -262], [-190, -232], [-270, -204], [-350, -190], [-450, -186], 'Tailslide', [-590, -180]] },
   { n: 'Reservoir Walk', k: 'gravel', w: 1.7, g: 0.07, v: ['Channel Road', lk('The Reservoir', 120, 14), ...[80, 40, 0, -45, -90, -125].map(a => lk('The Reservoir', a, 12))] },
   { n: 'Eucalyptus Way', k: 'gravel', w: 1.8, g: 0.12, v: ['Channel Road', [-290, -198], [-300, -172], [-272, -158], 'Kingpin Pass', [-261, -135], [-250, -80], [-236, -20], 'North Street', [-240, 58]] },
   { n: 'Pond Road', k: 'gravel', w: 1.8, g: 0.06, sway: 1, v: ['Ocean Avenue', [-530, 260], [-490, 256], [-430, 252], [-368, 278], [-300, 340], e('d0', -0.4, 0), e('d0', 0.8, 0.2), [-190, 378], [-160, 340], [-110, 310], 'Carve Lane', [-38, 285]] },
   { n: 'South Shore', k: 'gravel', w: 1.8, g: 0.06, sway: 1, v: ['Carve Lane', [-34, 330], [10, 350], [60, 420], [80, 520], 'The Long Push', [110, 660]] },
   // ways down on dirt
-  { n: 'Griptape', k: 'dirt', w: 2, g: 0.2, park: 'flow', v: [[496, -631], [450, -650], [404, -664], [360, -640], [344, -600], [366, -560], [340, -526], [290, -520], [262, -552], [272, -600], [244, -636], [196, -636], [170, -604], [180, -560], [150, -530], [112, -540], e('bench', 0.8, 0)] },
-  { n: 'Bearing Down', k: 'dirt', w: 2, g: 0.14, park: 'jump', v: [[21, -546], [10, -530], [-30, -530], [-56, -500], [-40, -466], [-60, -434], [-110, -436], [-136, -466], [-180, -460], [-196, -420], [-170, -386], [-116, -380], [-90, -350], [-112, -318], [-160, -316], [-190, -290], [-172, -262], 'Channel Road', [-190, -232]] },
-  { n: 'Noseblunt', k: 'dirt', w: 2, g: 0.22, park: 'jump', v: [e('nose', 0.6, 0.3), [-360, -540], [-318, -532], [-300, -500], [-330, -474], [-376, -476], [-396, -448], [-366, -424], [-312, -430], [-284, -404], [-300, -372], [-350, -364], [-368, -332], [-336, -304], [-286, -308], [-268, -280], [-290, -246], 'Channel Road', [-320, -194]] },
+  { n: 'Griptape', k: 'dirt', w: 2, g: 0.22, park: 'flow', v: [[486, -642], [450, -652], [404, -664], [360, -640], [344, -600], [366, -560], [340, -526], [290, -520], [262, -552], [272, -600], [244, -636], [196, -636], [170, -604], [180, -560], [150, -530], [112, -540], [80, -556]] },
+  { n: 'Bearing Down', k: 'dirt', w: 2, g: 0.17, park: 'jump', v: [[21, -546], [10, -530], [-30, -530], [-56, -500], [-40, -466], [-60, -434], [-110, -436], [-136, -466], [-180, -460], [-196, -420], [-170, -386], [-116, -380], [-90, -350], [-112, -318], [-160, -316], [-190, -290], [-172, -262], 'Channel Road', [-190, -232]] },
+  { n: 'Noseblunt', k: 'dirt', w: 2, g: 0.24, park: 'jump', v: [e('nose', 0.6, 0.3), [-360, -540], [-318, -532], [-300, -500], [-330, -474], [-376, -476], [-396, -448], [-366, -424], [-312, -430], [-284, -404], [-300, -372], [-350, -364], [-368, -332], [-336, -304], [-286, -308], [-268, -280], [-290, -246], 'Channel Road', [-320, -194]] },
   { n: 'Pivot Cup', k: 'dirt', w: 1.7, g: 0.12, sway: 1, roll: 1, v: ['Tailslide', [-608, -366], [-560, -330], [-500, -320], [-450, -290], [-430, -240], 'Channel Road', [-450, -186], [-440, -130], [-410, -84], 'Kingpin Pass', [-375, -69]] },
-  { n: 'Tailbone', k: 'dirt', w: 2, g: 0.22, park: 'flow', v: [[518, -624], [536, -596], [528, -560], [534, -522], [506, -490], [472, -470], [468, -434], [500, -408], [534, -390], [530, -350], [500, -334], [468, -322], [468, -284], [500, -266], [530, -246], [524, -206], [490, -192], [446, -184], [444, -142], [480, -128], [508, -108], [496, -70], [462, -62], [430, -50], [424, -10], e('t0', 0.2, -0.4)] },
-  { n: 'Cast Shadow', k: 'dirt', w: 1.6, g: 0.14, sway: 1, roll: 1, v: [e('bench', -0.8, -0.4), [-30, -600], [-100, -620], [-160, -600], [-230, -640], [-280, -690], 'The Long Push', [-360, -738]] },
+  { n: 'Tailbone', k: 'dirt', w: 2, g: 0.24, park: 'flow', v: [[518, -624], [552, -604], [582, -584], [580, -556], [544, -544], [506, -548], [474, -532], [470, -504], [506, -494], [556, -500], [584, -482], [566, -452], [520, -452], [474, -450], [466, -422], [500, -408], [540, -394], [540, -352], [500, -338], [466, -324], [468, -286], [510, -270], [566, -262], [604, -240], [594, -208], [546, -202], [492, -200], [446, -186], [444, -144], [484, -132], [522, -112], [512, -72], [466, -62], [430, -50], [424, -10], e('t0', 0.2, -0.4)] },
+  { n: 'Cast Shadow', k: 'dirt', w: 1.6, g: 0.2, sway: 1, roll: 1, v: [[30, -568], [-30, -600], [-76, -640], [-120, -612], [-150, -580], [-196, -596], [-206, -640], [-250, -664], [-290, -640], [-322, -672], 'The Long Push', [-360, -738]] },
   { n: 'Riser', k: 'dirt', w: 2, g: 0.15, park: 'flow', v: [e('downs', -0.6, -0.4), [-306, 556], [-340, 540], [-338, 512], [-300, 504], [-266, 508], [-244, 488], [-262, 464], [-310, 466], [-332, 440], [-308, 418], [-268, 424], [-250, 402], e('d0', 0, 0.4)] },
   { n: 'Hanger', k: 'dirt', w: 1.6, g: 0.11, sway: 1, roll: 1, v: [e('downs', -0.8, 0.3), [-330, 596], [-390, 570], [-440, 510], [-480, 430], [-500, 370], 'Ocean Avenue', [-530, 360]] },
   { n: 'Speedwobble', k: 'dirt', w: 1.6, g: 0.07, sway: 1, roll: 1, v: ['Pond Road', [-480, 256], ...[190, 150, 110, 70, 30].map(a => lk('Speedwobble Pond', a, 13)), 'Pond Road', [-350, 295]] },
@@ -121,7 +122,7 @@ const SPEC = [
   // across country, up and down and round, with straights to dig jumps in
   { n: 'Flatground', k: 'dirt', w: 1.8, g: 0.13, v: ['Channel Road', [-40, -276], [-20, -226], [30, -190], [39, -170], [48, -150], [57, -130], [30, -84], 'Kingpin Pass', [24, -22]] },
   { n: 'Slow Roll', k: 'dirt', w: 1.8, g: 0.17, v: [e('downs', 0.2, 0.9), [-216, 640], [-130, 646], [-60, 672], 'The Long Push', [0, 700]] },
-  { n: 'Gumnut', k: 'dirt', w: 1.6, g: 0.1, sway: 1, roll: 1, v: ['Main Street', [60, 147], [80, 200], [140, 230], [180, 290], [150, 360], [180, 440], [250, 470], [300, 520], 'Wheelbite', [310, 580]] },
+  { n: 'Gumnut', k: 'dirt', w: 1.8, g: 0.1, v: ['Main Street', [60, 147], [80, 200], [140, 230], [180, 290], [168, 318], [156, 346], [150, 372], [168, 410], [186, 440], [250, 470], [300, 520], 'Wheelbite', [310, 580]] },
   { n: 'Hubba', k: 'dirt', w: 1.8, g: 0.1, v: ['South Shore', [60, 420], [78, 424], [96, 428], [114, 432], [132, 436], [152, 416], 'Gumnut', [150, 360]] },
   { n: 'Half Cab', k: 'dirt', w: 1.8, g: 0.1, v: ['Wheelbite', [458, 563], [500, 528], [503, 508], [506, 488], [509, 468], 'Backyard Line', [560, 410]] },
   { n: 'Roast Beef', k: 'dirt', w: 1.6, g: 0.11, roll: 1, v: ['Backyard Line', [590, 440], [640, 400], [690, 420], [740, 350], 'The Long Push', [721, 306]] },
@@ -324,8 +325,12 @@ for (const [a, p] of PATHS.entries()) for (const q of PATHS.slice(a + 1)) for (l
 // A downhill road's own profile: off the level at the top over 30 m, one steady fall with long easy waves in it so that it is felt to steepen and ease,
 // and flat again well before the end.
 for (const p of PATHS) if (p.run && !p.fixed) {
-  const s = cum(p.line), L = s.at(-1), [a, b] = p.y, top = 30, out = 90, g = u => ss(u / top) * ss((L - (p.flat ?? 14) - u) / out) * (1 + 0.3 * Math.sin(u / 47 + p.n.length));
-  let sum = 0; const f = s.map((u, i) => (i && (sum += (g(u) + g(s[i - 1])) / 2 * (u - s[i - 1])), sum));
+  const s = cum(p.line), L = s.at(-1), [a, b] = p.y, top = 30, out = 90, g = u => ss(u / top) * ss((L - (p.flat ?? 14) - u) / out) * (1 + (p.wave ?? 0.3) * Math.sin(u / 47 + p.n.length));
+  // easier through the tight bends and just before them: about two thirds of what the straights are, as the pass has it (the longboard thread's advice)
+  const way = (x, y) => Math.atan2(y[0] - x[0], y[1] - x[1]);
+  const turn = p.line.map((q, i, l) => { if (i < 2 || i > l.length - 3) return 0; const t = way(q, l[i + 2]) - way(l[i - 2], q); return Math.abs(Math.atan2(Math.sin(t), Math.cos(t))) / (s[i + 2] - s[i - 2]) * 2; });
+  const ease = s.map(u => { let w = 0, k = 0; s.forEach((v, j) => { const q = 1 - Math.abs(v - u - 8) / 34; if (q > 0) { w += q; k += q * turn[j]; } }); return 1 - 0.4 * ss((k / w - 0.012) / 0.014); });
+  let sum = 0; const f = s.map((u, i) => (i && (sum += (g(u) * ease[i] + g(s[i - 1]) * ease[i - 1]) / 2 * (u - s[i - 1])), sum));
   p.yy = f.map(v => a + (b - a) * v / sum); p.s = s;
 }
 // The ditch is laid with the roads, first of all, so that every trail that meets it comes to it at its own height: an even fall from the foot of the dam to
@@ -334,9 +339,9 @@ for (const p of PATHS) if (p.run && !p.fixed) {
 // with the longboard map. rails should work for everything") and grass to ride the rest of the year. Each runs down through the middle of a trail's bends, which cross
 // it at its own height, and has one profile: a gentle roll off the lift, a steady fall (`pitch`: from and to, metres along, and how much steeper there), and an easy run out.
 const PISTES = [
-  { n: 'Stalefish', w: 13, y: [177.6, 88.4], tables: [0.22, 0.42, 0.645], v: [[484, -626], [446, -612], [400, -602], [340, -600], [272, -600], [190, -602], [126, -594], [92, -573]] },
-  { n: 'Backside', w: 13, y: [177.6, 21.5], pitch: [150, 205, 1.75], v: [[515, -618], [508, -560], [502, -490], [500, -408], [500, -334], [500, -266], [492, -200], [482, -128], [462, -62], [446, 0], [436, 44]] },
-  { n: 'Nose Dive', w: 12, y: [130.6, 23], v: [[-392, -550], [-368, -510], [-346, -470], [-338, -424], [-332, -368], [-326, -306], [-318, -250]] },
+  { n: 'Stalefish', w: 13, y: [KING - 0.4, 128.4], tables: [0.22, 0.42, 0.645], v: [[484, -626], [446, -612], [400, -602], [340, -600], [272, -600], [190, -602], [126, -594], [92, -573]] },
+  { n: 'Backside', w: 13, y: [KING - 0.4, 21.5], pitch: [150, 205, 1.35], v: [[515, -618], [508, -560], [502, -490], [500, -408], [500, -334], [500, -266], [492, -200], [482, -128], [462, -62], [446, 0], [436, 44]] },
+  { n: 'Nose Dive', w: 12, y: [132.6, 28], v: [[-392, -550], [-352, -522], [-322, -484], [-320, -442], [-344, -406], [-354, -368], [-340, -328], [-324, -292], [-322, -254]] },
   { n: 'Cruiser', w: 12, y: [56.6, 13.4], waves: true, v: [[-266, 570], [-280, 536], [-290, 505], [-290, 465], [-280, 421], [-256, 390]] },
 ].map(p => {
   const line = resample(curveThrough(p.v), 4), s = cum(line), L = s.at(-1), g = u => 0.2 + 0.8 * ss((u - 8) / 22) * ss((L - 14 - u) / 62) * (1 + (p.pitch ? (p.pitch[2] - 1) * ss((u - p.pitch[0]) / 12) * ss((p.pitch[1] - u) / 12) : 0));
@@ -567,7 +572,7 @@ const places = {
   helipad: { name: 'Vert Pad', x: SQ.heli[0], z: SQ.heli[1] }, gliders: [{ name: 'Nose Hill Launch', x: -418, z: -546 }, { name: 'Longsole Launch', x: -282, z: 606 }],
   canoes: [{ n: 'the reservoir', ...(([x, z]) => ({ x: r1(x), z: r1(z) }))(lk('The Reservoir', 80, 3)) }],
   courseNear: [-420, -40, 130], hushed: [...parks.map(p => [r1(p.x), r1(p.z), r1(Math.hypot(p.w, p.d) / 2 + 26)]), [-160, 145, 260], [520, 230, 230]],
-  sprints: [['Griptape', 26], ['Bearing Down', 26], ['Noseblunt', 26], ['Tailbone', 26], ['Riser', 24], ['Hanger', 22], ['Wheelbite', 22], ['Gumnut', 22], ['Pivot Cup', 22], ['The Long Push', 30]],
+  sprints: [['Griptape', 26], ['Bearing Down', 26], ['Noseblunt', 26], ['Tailbone', 26], ['Riser', 24], ['Hanger', 22], ['Wheelbite', 22], ['Cast Shadow', 22], ['Pivot Cup', 22], ['The Long Push', 30]],
   sights: [
     ['bench', 'Kingpin Bench', 492, -606, Math.PI, 'A mile and a third of clean road starts at your feet. Sit down first.', { low: 1 }],
     ['cairn', 'Nose Hill Cairn', -424, -578, 0, 'Every stone has a wheel bite in it.'],

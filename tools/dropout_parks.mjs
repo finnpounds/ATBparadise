@@ -49,7 +49,7 @@ export const PARKS = [
     { k: 'roll', shut: true, half: 1.5, h: 0.55, every: 6.2, bank: 1.15, pts: ring([[-26, -10], [-12, -16], [6, -15], [22, -15], [28, -5], [20, 3], [6, 0], [-2, 6], [8, 13], [22, 12], [26, 16], [16, 18.5], [-8, 17], [-24, 14], [-28, 3]].slice(0, 9).concat([[2, 17.5], [-14, 14], [-22, 6]])) },
   ] },
   // At the top of the gondola: one deep bowl with the whole island behind it.
-  { n: 'Halfway Bowl', kind: 'bowl', x: 112, z: -506, yaw: -0.45, y: 84, w: 34, d: 28, shapes: [bowl([[-6, 0, 8.6], [6, 1, 8]], 1.5, { soft: 5, to: [8, 1, -8, 0, 2.2] })] },
+  { n: 'Halfway Bowl', kind: 'bowl', x: 112, z: -506, yaw: -0.45, y: 108, w: 34, d: 28, shapes: [bowl([[-6, 0, 8.6], [6, 1, 8]], 1.5, { soft: 5, to: [8, 1, -8, 0, 2.2] })] },
   // Empty swimming pools behind the houses in the Cul-de-Sacs. Nobody says where they are.
   ...[['The Kidney', 500, 322, 0.3, [[-2.6, 0, 3.7], [3.2, 0.9, 3], [0.6, -0.8, 2.6]], 3], ['The Left-Hand', 600, 262, 1.2, [[-3.4, -1.4, 3.3], [2.4, 0.4, 3.1], [3, 2.4, 2.6]], 2], ['The Keyhole', 424, 224, -0.4, [[-2.8, 0, 3.8], [0, 0, 5.2, 0, 2.2]], 0.8],
     ['The Peanut', 420, 384, 0.9, [[-3.5, 0, 3.4], [3.5, 0, 3.4]], 2.4], ['The Square', 610, 76, 0.1, [[-3.4, -1, 3.4, -1, 2.6], [-3.4, 1, 3.4, 1, 2.6]], 0.2], ['The Motel', 318, 222, 0, [[-5, 0, 5, 0, 3.6]], 0.5]]

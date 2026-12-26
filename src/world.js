@@ -391,6 +391,7 @@ export const BOGS = [...(MAP.places?.bogs ?? [])];   // cranberry beds: { n, x, 
 // places is its size next to the 2 km maps the counts below were set for, 0 to 1. Things to find and to do are then fewer (`many`)
 // and may lie nearer each other and the town (a gap in metres x SNUG). 1, every other map, changes nothing.
 export const SNUG = PLACES.snug ?? 1;
+export const PISTES = PLACES.pistes ?? [];   // ski runs: { n, w: half as wide, pts: [x, z, x, z, ...] from the top }
 export const many = n => Math.max(1, Math.round(n * SNUG));
 // A made-up map can spread the games about: more dominoes tables ({ x, z, facing, name, rival }) and
 // more disc golf courses ({ name, at: [x, z], r }), laid out by venues.js.
@@ -3933,6 +3934,8 @@ export function openTrails(keep = [], still = []) {
   };
   const sweep = (list, inTheWay) => { const gone = []; let k = 0; for (const o of list) if (inTheWay(o)) gone.push(o); else list[k++] = o; list.length = k; return gone; };
   dropTrees((x, z) => from(x, z)[0] < 1 && !PLATES.some(t => Math.abs(t.x - x) < 1.5 && Math.abs(t.z - z) < 1.5));
+  const onRun = (x, z, r = 0) => PISTES.some(q => { for (let i = 0; i < q.pts.length; i += 2) if (Math.hypot(q.pts[i] - x, q.pts[i + 1] - z) < q.w + r) return true; return false; });
+  if (PISTES.length) { dropTrees((x, z) => onRun(x, z)); const cleared = new Set(sweep(ROCKS, o => onRun(o[0], o[1], o[2])).map(o => `${o[0]},${o[1]}`)); for (const map of [buckets, rideBuckets, bumps]) for (const [k, list] of map) if (list.some(q => cleared.has(`${q[0]},${q[1]}`))) map.set(k, list.filter(q => !cleared.has(`${q[0]},${q[1]}`))); }
   if (PLACES.pads) dropTrees((x, z) => surfaceAt(x, z) === 'road');   // (a road there is painted a little wider at the end than the woods were kept off it)
   sweep(BUSHES, o => from(o[0], o[1])[0] < 0.6);
   sweep(PLANTS, o => from(o[0], o[1])[0] < 0.6 || ['road', 'gravel', 'dirt'].includes(surfaceAt(o[0], o[1])));

@@ -103,7 +103,8 @@ export function createParks({ parks = [], ways = [], jibs = [] }) {
     o.byTile = byTile;
     return o;
   });
-  for (const w of laid) for (const k of w.byTile.keys()) { const l = tiles.get(k); l ? l.push(w) : tiles.set(k, [w]); }
+  for (const w of [...laid].sort((a, b) => (a.kind === 'road') - (b.kind === 'road'))) for (const k of w.byTile.keys())   // a road last: where the ditch meets one, the road's own slope wins
+    { const l = tiles.get(k); l ? l.push(w) : tiles.set(k, [w]); }
   for (const p of list) { const r = Math.hypot(p.w, p.d) / 2 + EDGE; put(p, p.x - r, p.z - r, p.x + r, p.z + r); }
   const local = (p, x, z) => { const dx = x - p.x, dz = z - p.z; return [dx * p.c - dz * p.s, dx * p.s + dz * p.c]; };
   const world = (p, u, v) => [p.x + u * p.c + v * p.s, p.z - u * p.s + v * p.c];

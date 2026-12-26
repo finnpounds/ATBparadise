@@ -6627,6 +6627,44 @@ function inFloor(g, x, z) { const dx = x - g.x, dz = z - g.z; return g.r ? Math.
   console.log(`\nTo grind: ${['rail', 'log', 'ledge', 'handrail', 'wall'].map(k => `${count(k)} ${k}`).join(', ')}, laid in ${ms.toFixed(0)} ms; hopped onto at 6 m/s, ${(runs.reduce((a, r) => a + r, 0) / (runs.length || 1) * 100).toFixed(0)}% of each slid; from the side: ${Object.entries(rode).map(([k, [a, n]]) => `${k} ${a} of ${n}`).join(', ') || 'none there'}. On the flat a rail takes ${(DRAG.rail * 9.8).toFixed(2)} m/s²: ${straight.most.toFixed(0)} m from 6 m/s.`);
 }
 
+// Skateparks, a ditch, paved downhills and ski runs (Dropout; parks.js, tools/build_dropout.mjs): you ride onto a park from the grass anywhere without a kerb,
+// through and out of everything in it, the roads are as steep as they were meant to be and no steeper, and the ski runs are open from top to bottom.
+if (world.PARKS) {
+  const { stepBike, createBike } = await import('./src/physics.js'), { PARKS } = world;
+  let kerb = 0, where = '', rides = 0, stuck = [], fastest = 0;
+  for (const p of PARKS.parks) {
+    for (const [along, half, across] of [[p.w, p.d / 2, 0], [p.d, p.w / 2, 1]]) for (let t = -along / 2 + 3; t <= along / 2 - 3; t += 1) for (const e of [-1, 1]) {
+      const at = o => { const q = across ? [e * (half + o), t] : [t, e * (half + o)]; return height(...PARKS.world(p, ...q)); };
+      for (let o = -0.4; o < 0.3; o += 0.2) { const step = Math.abs(at(o + 0.2) - at(o)); if (step > kerb) { kerb = step; where = `${p.n} ${across ? 'side' : 'end'} ${t.toFixed(0)}`; } }
+    }
+    // Rolled in from each side at 7 m/s and pedalled across, straight: still going, or out again, ten seconds on.
+    for (const yaw of [0, 1, 2, 3]) for (const lane of [-0.25, 0, 0.25]) {
+      const R = (yaw % 2 ? p.w : p.d) / 2 + 4, a = p.yaw + yaw * Math.PI / 2, side = lane * (yaw % 2 ? p.d : p.w), x = p.x - Math.sin(a) * R + Math.cos(a) * side, z = p.z - Math.cos(a) * R - Math.sin(a) * side;
+      if (blocked(x, z)) continue;
+      const b = createBike(x, z, a, world); b.vx = Math.sin(a) * 7; b.vz = Math.cos(a) * 7;
+      let far = 0, still = 0, worst = 0;
+      for (let t = 0; t < 10; t += DT) { const ox = b.x, oz = b.z; stepBike(b, { pedal: 1, brake: 0, steer: 0 }, DT, world); far += Math.hypot(b.x - ox, b.z - oz); fastest = Math.max(fastest, Math.hypot(b.vx, b.vz)); }
+      rides++; if (far < 14 && !(isFinite(far) && blocked(b.x + Math.sin(a) * 1.2, b.z + Math.cos(a) * 1.2, 0.3))) stuck.push(`${p.n} ${yaw}/${lane} (${far.toFixed(0)} m)`);
+      expect(isFinite(b.x + b.y + b.z) && b.y > height(b.x, b.z) - 0.6, `${p.n}: a bike ridden across it falls through`);
+    }
+  }
+  const roads = PARKS.ways.filter(w => w.kind === 'road').map(w => { let top = 0, lie = 0; for (let i = 5; i < w.P.length; i++) top = Math.max(top, (w.P[i - 5][2] - w.P[i][2]) / (w.S[i] - w.S[i - 5])); for (const q of w.P) lie = Math.max(lie, Math.abs(height(q[0], q[1], false) - q[2])); return { n: w.n, top, lie, mean: (w.P[0][2] - w.P.at(-1)[2]) / w.S.at(-1), long: w.S.at(-1) }; });
+  const runs = world.PISTES.map(({ n, w, pts }) => {
+    const P = []; for (let i = 0; i < pts.length; i += 2) P.push([pts[i], pts[i + 1]]);
+    let steep = 0, long = 0, trees = [...world.TREES, ...world.ROCKS].filter(t => P.some(q => Math.hypot(q[0] - t[0], q[1] - t[1]) < w - 2)).length, road = 0, up = 0;
+    for (let i = 1; i < P.length; i++) { const L = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); long += L; if (surfaceAt(...P[i]) === 'road') road++; }
+    for (let i = 5; i < P.length; i++) { let L = 0; for (let k = i - 4; k <= i; k++) L += Math.hypot(P[k][0] - P[k - 1][0], P[k][1] - P[k - 1][1]); const g = (world.landUnder(...P[i - 5]) - world.landUnder(...P[i])) / L; steep = Math.max(steep, g); up = Math.max(up, -g); }
+    return { n, long, drop: height(...P[0]) - height(...P.at(-1)), steep, trees, road, up };
+  });
+  console.log(`\nSkateparks: ${PARKS.parks.length}, ${PARKS.grinds.length} edges and rails to grind; the worst step at an edge ${(kerb * 100).toFixed(0)} cm in 20 (${where}); ${rides} rides across, ${fastest.toFixed(0)} m/s at most, stopped: ${stuck.join(', ') || 'none'}`);
+  for (const r of roads) console.log(`  ${r.n}: ${r.long.toFixed(0)} m at ${(r.mean * 100).toFixed(0)}%, ${(r.top * 100).toFixed(0)}% at the steepest; the ground is within ${(r.lie * 100).toFixed(0)} cm of the road as drawn`);
+  for (const r of runs) console.log(`  ski run ${r.n}: ${r.long.toFixed(0)} m, down ${r.drop.toFixed(0)} m, ${(r.steep * 100).toFixed(0)}% at the steepest, climbs ${(r.up * 100).toFixed(0)}% at most, ${r.trees} trees or rocks in it, ${r.road} points on a road`);
+  expect(kerb < 0.16, `a skatepark has a step ${(kerb * 100).toFixed(0)} cm high at its edge: ${where}`);
+  expect(stuck.length <= rides * 0.1, `bikes stop in the skateparks: ${stuck.join(', ')}`);
+  expect(roads.every(r => r.top < 0.2 && r.lie < 0.3), 'a paved downhill is too steep, or the ground is not where its road is drawn');
+  expect(runs.length >= 4 && runs.every(r => r.steep < 0.52 && !r.trees && !r.road && r.up < 0.1), 'a ski run is too steep, climbs, or has trees or a road in it');
+}
+
 // How the body goes on foot (bodywork.js): nothing jumps from one frame to the next, the legs reach where the feet are put, and getting
 // on or off, bending down and standing about all end where the next thing starts.
 {
