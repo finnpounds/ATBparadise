@@ -4080,6 +4080,8 @@ function hideFolk(names) {
 }
 // What the clock says when the sun is where it is at `hour` (6 at sunrise, 18 at sunset), this month.
 const clockFor = hour => Array.from({ length: 240 }, (_, i) => i / 10).reduce((a, c) => Math.abs(sunHour(c, state.year) - hour) < Math.abs(sunHour(a, state.year) - hour) ? c : a);
+// The station's train, d meters short of its place (null: none), for a scene.
+function trainAt(d) { if (!coach) return; coach.visible = d !== null; if (d !== null) coach.position.set(Math.cos(STATION.facing) * d, 0, -Math.sin(STATION.facing) * d); }
 const cutscene = createCutscene({ scene, camera, from: {
   sound, show: repairMesh.show, keeper: () => buildKeeper(APRONS[0], false), here: () => here(), done: () => state.work?.done.length ?? 1,
   you(q) {                                             // you on your bike, for the camera only: null puts it back where it is
@@ -4087,7 +4089,7 @@ const cutscene = createCutscene({ scene, camera, from: {
     sceneRode = true;
     poseBike(bikeMesh, { ...bike, vx: 0, vz: 0, lean: 0, pitch: 0, wheelie: 0, foot: 0, onStand: false, stand: 0, ...q, vx: Math.sin(q.heading) * (q.v || 0), vz: Math.cos(q.heading) * (q.v || 0), crank: (sceneCrank += (q.pedal ? 0.13 : 0)) }, !!q.pedal, 0.016);
   },
-  train(d) { if (!coach) return; coach.visible = d !== null; if (d !== null) coach.position.set(Math.cos(STATION.facing) * d, 0, -Math.sin(STATION.facing) * d); },
+  train: trainAt,
   ghost: t => ghostTrain.frame(t),
   draw: stageDraw, rail: q => trains.stage(q),
   hide: hideFolk,
@@ -6715,7 +6717,7 @@ if (SECOND) {
 if (MAP_ID === 'homespoke') catRounds = (await import('./catwalk.js')).createRounds({ scene, world, state, sound, save, earn: (...a) => earn(...a), me: () => flying.on() ? null : activities.standing() ?? bike,
   hour: () => ({ h: state.clock, still: sceneClock !== null || !state.settings.daynight, month: state.year }), away: () => (window.day?.cat?.on ?? 'away') !== 'away' || !!flying.kitty?.aboard() });
 // The scenes you play when something is mended (moments.js), in a story game on an island that has some.
-if (!SECOND && repairs.on(state)) moments = window.moments = createMoments({ map: MAP_ID, lend: lendStage, fixed: id => repairs.fixed(state, id), done: () => state.work?.done ?? [], note: (k, v) => { if (state.work) { state.work[k] = v; save(); } }, clockFor, last: () => state.work?.part.signs?.had?.at(-1), show: repairMesh.show, hide: hideFolk, keeper: () => buildKeeper(APRONS[0], false), you: who,
+if (!SECOND && repairs.on(state)) moments = window.moments = createMoments({ map: MAP_ID, lend: lendStage, fixed: id => repairs.fixed(state, id), done: () => state.work?.done ?? [], note: (k, v) => { if (state.work) { state.work[k] = v; save(); } }, clockFor, last: () => state.work?.part.signs?.had?.at(-1), show: repairMesh.show, train: trainAt, hide: hideFolk, keeper: () => buildKeeper(APRONS[0], false), you: who,
   bike: () => bikeMesh, quiet: () => { putBack(); promptEl.classList.remove('show'); toastEl.classList.remove('show'); }, back: () => { for (const m of riderMeshes) if (m?.g) m.g.visible = true; tap.hop = tap.shift = tap.shiftFront = tap.drag = 0; firstFrame = true; if (activities.standing()) activities.hush(); readPad(); },
   round: dt => { const now = performance.now(); stepRiders(dt); if (speech?.line.passing) hush(); for (const m of riderMeshes) if (m?.g) { const p = m.ride.position; m.g.visible = Math.hypot(p.x - bike.x, p.z - bike.z) > 9 && Math.hypot(p.x - camera.position.x, p.z - camera.position.z) > 7; }   // nobody rides through the middle of it
     moveChairs(now); repairMesh.frame(now / 1000, 1 - daylight().day, null, camera.position); buildNear(bike.x, bike.z); } });
