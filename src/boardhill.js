@@ -21,7 +21,7 @@ function blur(a, r) {                   // a running mean, twice: a bend comes o
   return a;
 }
 
-export function makeHill(course = COURSE) {
+export function makeHill(course = COURSE, things = null) {
   const k = [], g = [], names = [];
   let at = 0;
   for (const [len, turn, grade, name] of course) {
@@ -63,7 +63,28 @@ export function makeHill(course = COURSE) {
   // Places to start from, for one corner again and again: the top, then a run-up to each named bend.
   const gates = [{ name: 'The top', s: START - 14, v: 0 }];
   for (const n of names) if (Math.abs(n.turn) > 60) gates.push({ name: n.name, s: Math.max(START, n.s - 95), v: 13 });
-  return { P, at: lerp, find, length, finish, names, hay, haySide, gates, drop: lerp(START).y - lerp(finish).y };
+  return { P, at: lerp, find, length, finish, names, hay, haySide, gates, things, drop: lerp(START).y - lerp(finish).y };
+}
+
+// Easy Street (Finn, 2026-12-26: "having a comet cruiser and being able to ollie and stuff would be super chill"): a straight, gently falling street to
+// push down, with things built on it to pop onto, over and off. Each is a box along the road: from s0 to s1, from a to b across it (+ left), h high.
+// A cone is a point. Heights are real ones: a parking block 5 inches, a manual pad 6, a kerb-high ledge 12, a bench-high box 18.
+export const STREET = [[30, 0, 1], [350, 0, 2.5, 'Easy Street'], [60, 0, 0], [PAST, 0, -2]];
+export const STREET_THINGS = [
+  ...[-2.6, -1.8, -1].map((side, n) => ({ cone: true, s: 62, side, h: 0.32, name: n ? undefined : 'Cones' })),
+  { s0: 92, s1: 92.25, a: -3.1, b: -0.5, h: 0.13, name: 'Parking block' },
+  { s0: 122, s1: 128, a: 0.5, b: 3, h: 0.15, name: 'Manual pad' },
+  { s0: 158, s1: 165, a: -3, b: -0.6, h: 0.30, name: 'Ledge' },
+  { s0: 194, s1: 198, a: 0.5, b: 3, h: 0.30, name: 'The gap' }, { s0: 200.4, s1: 204.4, a: 0.5, b: 3, h: 0.30 },
+  { s0: 234, s1: 240, a: -3, b: -0.6, h: 0.45, name: 'Big box' },
+  { s0: 268, s1: 272, a: 0.5, b: 3, h: 0.15, name: 'Two up' }, { s0: 272, s1: 277, a: 0.5, b: 3, h: 0.32 },
+  ...[0, 1, 2, 3, 4, 5, 6, 7].map(n => ({ cone: true, s: 300 + n * 6, side: n % 2 ? 0.9 : -0.9, h: 0.32, name: n ? undefined : 'Slalom' })),
+];
+export function makeStreet() {
+  const hill = makeHill(STREET, STREET_THINGS);
+  hill.street = true;
+  hill.gates = [{ name: 'The top', s: START - 14, v: 0 }, ...STREET_THINGS.filter(t => t.name).map(t => ({ name: t.name, s: (t.s0 ?? t.s) - 26, v: 4.5 }))];
+  return hill;
 }
 
 // The nearest the road comes to itself, away from where it is the same stretch: the hairpins' legs must leave room for a bank between them.
