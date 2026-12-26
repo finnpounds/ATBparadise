@@ -78,7 +78,7 @@ export function newBoard(hill, at = START - 14, v = 0, set = {}) {
     wheels: BOARDS[kind].wheels.includes(set.wheels) ? set.wheels : BOARDS[kind].wheels[0], goofy: !!set.goofy, events: [],
     // Leaving the ground: how high the wheels are over the road, and what the board is doing up there.
     kind, kit: kind === 'downhill' ? BOARD : { ...BOARD, ...BOARDS[kind] }, alt: 0, vy: 0, air: false, crouch: 0, flip: 0, flipDir: 0, shove: 0, shoveDir: 0, tailFirst: false,
-    airT: 0, peak: 0, turned: 0, trick: null, tricks: 0, landed: 0, knocked: new Set(), gnd: 0,
+    airT: 0, peak: 0, turned: 0, trick: null, tricks: 0, landed: 0, knocked: new Set(), rail: null, across: false, acrossWay: 0, vyG: 0, gnd: 0,
   };
 }
 export const speed = b => Math.hypot(b.vx, b.vz);
@@ -105,7 +105,13 @@ export function step(b, i, dt, hill, feel = FEEL) {
   const n = Math.max(1, Math.ceil(dt / H - 1e-6));
   for (let k = 0; k < n; k++) sub(b, i, dt / n, hill, feel);
   b.t += dt;
-  const v = speed(b), f = hill.find(b.x, b.z, b.s), q = hill.at(f.s);
+  const v = speed(b);
+  if (hill.free) {                                   // open ground (boardground.js): no road to be on or off, only what is hard enough to roll on
+    b.v = v; if (!b.fall) b.top = Math.max(b.top, v);
+    if (!b.air && !b.rail && !hill.hard(b.x, b.z)) { b.grass += dt; if (!b.fall && v > 3.5 && b.grass > 0.12) fell(b, 'grass'); } else b.grass = 0;
+    return b;
+  }
+  const f = hill.find(b.x, b.z, b.s), q = hill.at(f.s);
   const was = b.s;
   b.s = f.s; b.side = f.side; b.v = v;
   b.y = q.y - q.bank * clamp(f.side, -HALF - 2, HALF + 2);
@@ -129,6 +135,15 @@ export function step(b, i, dt, hill, feel = FEEL) {
   return b;
 }
 
+// Something solid in the way on open ground (a wall, a ledge's side): [nx, nz, how far in]. You are put outside it; hit hard enough, you are off.
+export function bump(b, [nx, nz, deep]) {
+  const into = -(b.vx * nx + b.vz * nz);
+  b.x += nx * deep; b.z += nz * deep;
+  if (into <= 0) return;
+  b.vx += nx * into; b.vz += nz * into;
+  if (into > 2.2 && !b.fall) { b.vx *= 0.4; b.vz *= 0.4; b.rail = null; fell(b, 'kerb'); } else b.events.push({ bump: into });
+}
+
 // How high the ground is over the road at a place on it: the top of whatever is built there (pads, blocks, kerbs: hill.things, each a box along the road).
 export function under(hill, s, side) {
   let top = 0;
@@ -140,22 +155,32 @@ export function under(hill, s, side) {
 // is how high. Flicked off to one side the board flips; scooped (pulled back to one side) it turns round under you. In the air the lean stick turns you and
 // the board together. What happens on landing is the wheels' business: come down across the way you are going and they bite, or slide, as they would.
 function lift(b, i, dt, hill, feel, v) {
-  const B = b.kit, ground = hill.things ? under(hill, b.s, b.side) : 0;
+  const B = b.kit, free = hill.free, ground = free ? hill.height(b.x, b.z) : hill.things ? under(hill, b.s, b.side) : 0;
   b.crouch = near(b.crouch, b.air ? 0 : clamp(i.crouch || 0, 0, 1), 12, dt);
   if (hill.things && b.alt < 0.3) for (let n = 0; n < hill.things.length; n++) {     // a cone goes over; it costs a little speed and nothing else
     const t = hill.things[n];
     if (t.cone && !b.knocked.has(n) && Math.abs(t.s - b.s) < 0.3 && Math.abs(t.side - b.side) < 0.3) { b.knocked.add(n); b.vx *= 0.97; b.vz *= 0.97; b.events.push({ cone: n }); }
   }
-  if (!b.air) {
+  if (!b.air && free) {
+    // Open ground rises and falls under you, so a step is told from a slope by how steep the next hand's width is, and a lip or a drop by the ground
+    // falling away faster than it was: you leave it going up as fast as you were being carried up.
+    const P = hill.at(), rate = (ground - b.alt) / dt;
+    if (P.ahead > 2.1 && v > 0.3) { if (v > 1.6) { b.vx *= 0.25; b.vz *= 0.25; fell(b, 'kerb'); return true; } b.x -= b.vx * dt; b.z -= b.vz * dt; b.vx = b.vz = 0; return false; }
+    if (hill.height(b.x + b.vx * 0.1, b.z + b.vz * 0.1) < b.alt + b.vyG * 0.1 - 0.049 - 0.12 - 0.012 * v && rate < b.vyG - 0.5) { b.air = true;   /* a tenth of a second on, the ground is well under where you will be */ b.vy = clamp(b.vyG, -12, 12); b.airT = 0; b.peak = b.alt; b.turned = 0; b.trick = { drop: 0, from: b.alt }; }
+    else { b.alt = ground; b.vyG = P.climb; }
+    b.gnd = ground;
+  } else if (!b.air) {
     if (ground > b.alt + 0.035) {                                  // a step up, taken without the height for it: the board stops and you do not
       if (v > 1.6) { b.vx *= 0.25; b.vz *= 0.25; fell(b, 'kerb'); return true; }
       b.vx = b.vz = 0;
     } else if (ground < b.alt - 0.03) { b.air = true; b.vy = 0; b.airT = 0; b.peak = b.alt; b.turned = 0; b.trick = { drop: b.alt - ground }; }   // rolled off the end
     else b.alt = ground;
     b.gnd = ground;
+  }
+  if (!b.air) {
     if (i.pop && !b.air && B.pop > 0 && !b.out && !b.fall && b.foot < 0.2) {
       const power = 0.45 + 0.55 * Math.max(b.crouch, clamp(i.crouch || 0, 0, 1));
-      b.air = true; b.vy = Math.sqrt(2 * G * B.pop * power * feel.pop); b.airT = 0; b.peak = b.alt; b.turned = 0; b.unweight = 0;
+      b.air = true; b.vy = Math.sqrt(2 * G * B.pop * power * feel.pop) + (free ? Math.max(0, b.vyG) : 0); b.airT = 0; b.peak = b.alt; b.turned = 0; b.unweight = 0;
       b.flipDir = Math.abs(i.flick || 0) > 0.4 ? Math.sign(i.flick) : 0; b.shoveDir = Math.abs(i.scoop || 0) > 0.4 ? Math.sign(i.scoop) : 0; b.flip = b.shove = 0;
       b.trick = { pop: true, flip: b.flipDir, shove: b.shoveDir, from: b.alt };
       b.events.push({ pop: power, flip: b.flipDir, shove: b.shoveDir });
@@ -167,15 +192,20 @@ function lift(b, i, dt, hill, feel, v) {
   b.r = near(b.r, clamp(i.lean, -1, 1) * B.spin, 9, dt); b.turned += b.r * dt;
   if (b.flipDir) b.flip = Math.min(1, b.flip + dt / POP.flip);
   if (b.shoveDir) b.shove = Math.min(1, b.shove + dt / POP.shove);
-  if (ground > b.gnd + 0.035 && b.alt < ground - 0.035) { b.gnd = ground; b.vx *= 0.25; b.vz *= 0.25; b.alt = ground; fell(b, 'kerb'); return true; }   // not high enough: its edge takes the wheels
+  if (free && hill.railUnder && b.airT > 0.08) {                    // a rail or a ledge to come down on (the game's own: railslide.js)
+    const r = hill.railUnder(b, i);
+    if (r) { b.rail = r; b.air = false; b.across = Math.abs(Math.sin(wrap(b.h - Math.atan2(b.vx, b.vz)))) > 0.6; b.r = 0; b.events.push({ rail: r.g.kind, across: b.across }); return false; }
+  }
+  if (!free && ground > b.gnd + 0.035 && b.alt < ground - 0.035) { b.gnd = ground; b.vx *= 0.25; b.vz *= 0.25; b.alt = ground; fell(b, 'kerb'); return true; }   // not high enough: its edge takes the wheels
   b.gnd = ground;
   if (b.alt > ground || b.vy > 0) return false;
   // Down. Onto something from the side of it, too low: that is its edge.
   const fellFrom = b.peak - ground, T = b.trick || {};
   b.alt = ground; b.air = false;
-  const down = -b.vy; b.vy = 0;
+  const P = free ? hill.at(b.x, b.z, b) : null, down = free ? Math.max(0, (-b.vy + P.climb) / Math.hypot(1, P.steep)) : -b.vy; b.vy = 0;   // on a slope, how hard you meet it
+  if (free) { b.vyG = P.climb; b.with = Math.max(b.with, 0.3); }                     // (you are ready for the ground you come down on)
   if ((b.flipDir && b.flip < 0.86) || (b.shoveDir && b.shove < 0.86)) { b.flipDir = b.shoveDir = 0; fell(b, 'flip'); return true; }   // the board was not round yet
-  if (fellFrom > 1.5) { fell(b, 'slam'); return true; }
+  if (free ? down > 5.6 : fellFrom > 1.5) { fell(b, 'slam'); return true; }
   if (b.shoveDir) b.tailFirst = !b.tailFirst;
   const spun = Math.round(Math.abs(b.turned) / Math.PI) * 180;
   const name = [spun ? `${spun}` : '', T.flip ? ((T.flip > 0) !== b.goofy ? 'kickflip' : 'heelflip') : T.shove ? 'shove-it' : T.pop ? 'ollie' : 'drop'].filter(Boolean).join(' ');
@@ -185,19 +215,38 @@ function lift(b, i, dt, hill, feel, v) {
 }
 
 function sub(b, i, dt, hill, feel) {
-  const B = b.kit, W = WHEELS[b.wheels], v = speed(b), p = hill.at(b.s);
+  const B = b.kit, W = WHEELS[b.wheels], v = speed(b), free = hill.free, p = free ? hill.at(b.x, b.z, b) : hill.at(b.s);
   if (v > 0.6) b.chi = Math.atan2(b.vx, b.vz);
-  const tx = Math.sin(p.h), tz = Math.cos(p.h), offRoad = Math.abs(b.side) > HALF + SHOULDER;
+  const tx = Math.sin(p.h), tz = Math.cos(p.h), offRoad = free ? !hill.hard(b.x, b.z) : Math.abs(b.side) > HALF + SHOULDER, pull = G * (p.pull ?? 1);
+
+  // On a rail or a ledge: along it till it ends, you step off it, or you pop off it.
+  if (b.rail && !b.fall) {
+    const how = hill.railStep(b, b.rail, dt, i), r = b.rail;
+    b.h = wrap((b.across ? r.travel + Math.PI / 2 * (b.acrossWay ||= Math.sign(wrap(b.h - r.travel)) || 1) : Math.cos(wrap(b.h - r.travel)) < 0 ? r.travel + Math.PI : r.travel));
+    b.crouch = near(b.crouch, clamp(i.crouch || 0, 0, 1), 12, dt); b.lean = near(b.lean, 0, 8, dt);
+    const pop = i.pop && B.pop > 0;
+    if (how || pop) {
+      b.rail = null; b.acrossWay = 0; b.air = true; b.airT = 0; b.peak = b.alt; b.turned = 0; b.vyG = 0;
+      b.vy = (r.rise ?? 0) * r.v + (pop ? Math.sqrt(2 * G * B.pop * 0.6 * feel.pop) : 0); b.trick = { pop, from: b.alt, rail: { kind: r.g.kind, run: r.run, across: b.across } };
+      b.events.push({ railEnd: { kind: r.g.kind, run: r.run, across: b.across, popped: !!pop } });
+    }
+    return;
+  }
 
   // Down: lying on the road, sliding on gloves and shorts till it is slow, then up and rolling.
   if (b.fall) {
     const F = b.fall, drop = (F.kind === 'grass' ? 9 : 5.5) * dt;
     F.t += dt;
     if (v > drop) { b.vx -= b.vx / v * drop; b.vz -= b.vz / v * drop; } else b.vx = b.vz = 0;
-    b.vx += G * p.g * tx * dt * 0.3; b.vz += G * p.g * tz * dt * 0.3;
+    b.vx += pull * (p.g * tx + (free ? p.bank * tz : 0)) * dt * 0.3; b.vz += pull * (p.g * tz - (free ? p.bank * tx : 0)) * dt * 0.3;
     b.x += b.vx * dt; b.z += b.vz * dt;
+    if (free) { b.alt = Math.max(hill.height(b.x, b.z), b.alt - 6 * dt); b.air = false; b.rail = null; b.vy = b.vyG = 0; }
     b.h += b.r * dt; b.r *= 1 - 3 * dt;
-    if (F.t > 1.1 && (v < 4.5 || F.t > 2.4)) {
+    if (free && F.t > 1.1 && (v < 4.5 || F.t > 2.4)) {              // up again where you stopped, the way you were going
+      const go = Math.min(v, 2);
+      Object.assign(b, { alt: hill.height(b.x, b.z), h: b.chi, vx: Math.sin(b.chi) * go, vz: Math.cos(b.chi) * go, r: 0, lean: 0, wob: 0, wobV: 0, tuck: 0, glove: 0, fall: null, off: 0, ax: 0, az: 0, bx: 0, bz: 0, grass: 0, out: false, slideOn: false });
+      b.events.push({ up: true });
+    } else if (F.t > 1.1 && (v < 4.5 || F.t > 2.4)) {
       // Up again, on the road, pointing down it.
       const back = clamp(b.side, -HALF + 1, HALF - 1) - b.side;
       b.x += Math.cos(p.h) * back; b.z -= Math.sin(p.h) * back;
@@ -277,7 +326,7 @@ function sub(b, i, dt, hill, feel) {
   // The wheels. Each axle is steered by the lean, and pushes along itself against being dragged that way. Your weight sits between the trucks by its share
   // on each, and the front wheels take a touch more slip to give their all, so the board pushes wide before it spins: it is steady by itself.
   let Fx = 0, Fz = 0, torque = 0, slipping = 0;
-  const weight = B.mass * G * (b.unweight > 0 ? 0.45 : 1), share = 0.5 + 0.08 * b.tuck;
+  const weight = B.mass * G * (b.unweight > 0 ? 0.45 : 1) * (p.load ?? 1), share = 0.5 + 0.08 * b.tuck;
   for (let k = 0; k < 2; k++) {
     const at = (k ? -share : 1 - share) * B.wheelbase, peak = W.peak * (k ? 1 : SOFT), steer = (k ? -1 : 1) * Math.atan(Math.tan(k ? B.rear : B.front) * sinLean);
     const cs = Math.cos(steer), sn = Math.sin(steer), wl = w + b.r * at;
@@ -296,7 +345,7 @@ function sub(b, i, dt, hill, feel) {
 
   // Everything else that pushes: the hill, the air, the wheels' rolling drag, a foot on the road, a push.
   const area = (b.out ? B.air.stand + (B.air.glove - B.air.stand) * b.glove : B.air.stand + (B.air.tuck - B.air.stand) * b.tuck) * feel.drag;
-  let ax = Fx / B.mass + G * (p.g * tx + p.bank * tz), az = Fz / B.mass + G * (p.g * tz - p.bank * tx);
+  let ax = Fx / B.mass + pull * (p.g * tx + p.bank * tz), az = Fz / B.mass + pull * (p.g * tz - p.bank * tx);
   const air = 0.5 * RHO * area * v / B.mass;
   ax -= air * b.vx; az -= air * b.vz;
   if (v > 0.05) {
@@ -316,7 +365,8 @@ function sub(b, i, dt, hill, feel) {
   if (v < 0.4 && !b.air) b.r = near(b.r, 0, 8, dt);
   if (lift(b, i, dt, hill, feel, v)) return;
   // Stopped across the hill, a board stays put: you step it round to point down the road again.
-  if (v < 1.2 && !want && !b.air && Math.abs(wrap(p.h - b.h)) > 0.05) { b.h = wrap(b.h + clamp(wrap(p.h - b.h), -3 * dt, 3 * dt)); b.out = false; }
+  if (free) { if (v < 1.2 && !want && !b.air && b.pushT <= 0) b.h = wrap(b.h + clamp(i.lean, -1, 1) * 2.4 * dt); }   // stood still on open ground, the lean stick steps the board round
+  else if (v < 1.2 && !want && !b.air && Math.abs(wrap(p.h - b.h)) > 0.05) { b.h = wrap(b.h + clamp(wrap(p.h - b.h), -3 * dt, 3 * dt)); b.out = false; }
   b.h = wrap(b.h + b.r * dt);
 
   // Staying on. Your body is set against the push it expects, and follows a change a moment late; quicker when the change is your own doing (the slide
@@ -324,7 +374,7 @@ function sub(b, i, dt, hill, feel) {
   const gx = Fx / B.mass, gz = Fz / B.mass, follow = want || b.with > 0 ? 16 : 5;
   b.ax = gx; b.az = gz;
   b.bx = near(b.bx, gx, follow, dt); b.bz = near(b.bz, gz, follow, dt);
-  b.off = near(b.off, Math.hypot(gx - b.bx, gz - b.bz) / G, 14, dt);
+  b.off = near(b.off, Math.hypot(gx - b.bx, gz - b.bz) / G / Math.max(1, p.load ?? 1), 14, dt);    // pressed into a transition, you are braced by as much more
   // A glove on the road is a third leg; toeside standing up there is less to lean on; slow, you can step out of anything.
   const stays = (0.38 + 0.30 * b.glove + 0.2 * b.tuck - 0.03 * toe * (1 - b.glove) + 0.3 * clamp((11 - v) / 7, 0, 1)) * feel.catch;
   if (b.air) { b.bx = gx; b.bz = gz; b.off = 0; }
