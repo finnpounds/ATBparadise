@@ -27,7 +27,7 @@ const CSS = `
 #second .title{position:absolute;left:0;right:0;top:36vh;font-size:clamp(34px,8.5vh,92px);font-weight:700;letter-spacing:.01em;opacity:0;transition:opacity 1.4s;text-shadow:0 2px 24px #0008}
 #second .count{position:absolute;right:4vw;bottom:12vh;text-align:left;font-size:clamp(14px,2vh,20px);line-height:1.7;opacity:0;transition:opacity .4s;text-shadow:0 1px 3px #000}
 #second .count s{opacity:.55}
-body.second #hud,body.second #info,body.second #legs,body.second #power,body.second #shift,body.second #goal,body.second #prompt,body.second #found,body.second #toast,body.second #minimap,body.second #trailsign,body.second #dare,body.second #credit,body.second #hotbar{display:none!important}
+body.second #hud,body.second #info,body.second #legs,body.second #power,body.second #shift,body.second #goal,body.second #prompt,body.second #found,body.second #toast,body.second #minimap,body.second #trailsign,body.second #dare,body.second #credit,body.second .foot-ui,body.second #sipmeter{display:none!important}
 @media (max-height:480px){#second .hint{bottom:3vh}#second .say{bottom:14vh}}
 @media (max-width:600px) and (orientation:portrait){#second .hint,#second .top{width:max-content;max-width:92vw;box-sizing:border-box;white-space:normal}#second .title{left:5vw;right:5vw;font-size:clamp(34px,11vw,48px)}
 body:has(#touch.on:not([style*="display: none"])) #second .say{bottom:258px}body:has(#touch.on:not([style*="display: none"])) #second .hint{bottom:208px}}
