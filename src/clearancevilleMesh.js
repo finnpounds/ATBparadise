@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import * as world from './world.js';
 import { box, rod, group } from './repairMesh.js';
 import { fixed, over, partOf } from './repairs.js';
-import { puffs, mallard } from './momentThings.js';
+import { puffs, mallard } from './momentBits.js';
 import { LOOM, ROBOT, ROCKET, DAM, ENGINE, BOW, PAN } from './clearanceville.js';
 
 const PI = Math.PI, RED = 0xb8372b, CREAM = 0xf0e6cc, WOOD = 0xb08a57, DARK = 0x6a5038, IRON = 0x3f464c, BRASS = 0xd0a54a, STEEL = 0x8a9096, LEATHER = 0x7a4a26;

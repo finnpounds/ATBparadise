@@ -12,6 +12,7 @@ import * as KD from '../kendama.js';
 import { createSound } from '../sound.js';
 import { awake } from '../soundwake.js';
 import { createTouch } from '../touch.js';
+import { solid, B, C } from './solid.js';
 import { createInput } from './input.js';
 import { createStage } from './stage.js';
 import { tallView } from '../upright.js';
@@ -25,17 +26,8 @@ export const dice = seed => () => { seed = seed + 0x6d2b79f5 | 0; let t = Math.i
 const tint = (c, k) => new THREE.Color(c).multiplyScalar(k).getHex();
 
 // ---- Building: a list of [geometry, colour, x, y, z, rx, ry, rz] made into one mesh in a group. ----
-export const B = (w, h, d) => new THREE.BoxGeometry(w, h, d), C = (r0, r1, h, n = 12) => new THREE.CylinderGeometry(r0, r1, h, n);
+export { solid, B, C };
 const ball = (r, d = 1) => new THREE.IcosahedronGeometry(r, d);
-export function solid(list, shadow = true) {
-  const g = new THREE.Group();
-  for (const [geo, color, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0] of list) {
-    const m = new THREE.Mesh(geo, lam(color)); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); g.add(m);
-  }
-  bakeFlat(g);
-  g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = shadow; });
-  return g;
-}
 const group = (...o) => { const g = new THREE.Group(); g.add(...o); return g; };
 
 // ---- Outside ----
