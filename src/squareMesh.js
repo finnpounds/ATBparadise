@@ -5,7 +5,8 @@
 import * as THREE from 'three';
 import { PIT, KERB, cityRing } from './city.js';
 import { landmarks } from './squareLandmarks.js';
-import { shopfronts } from './squareShops.js';
+import { shopfronts, shopLit } from './squareShops.js';
+import { citySpill } from './windowlight.js';
 import { CULL } from './farland.js';
 
 const CHUNK = 130, CELL = 8;                              // CELL: how finely the sheet follows the land, metres
@@ -63,7 +64,7 @@ const U = { sqNight: { value: 0 }, sqSnow: { value: 0 }, sqGrass: { value: new T
 function pools(CITY) {
   const X0 = -424, Z0 = -530, W = 444, H = 600, a = new Float32Array(W * H), dab = (x, z, r, k) => { for (let j = Math.floor((z - r - Z0) / 2); j <= (z + r - Z0) / 2; j++) for (let i = Math.floor((x - r - X0) / 2); i <= (x + r - X0) / 2; i++) { const d = Math.hypot(i * 2 + 1 + X0 - x, j * 2 + 1 + Z0 - z) / r; if (d < 1 && i >= 0 && j >= 0 && i < W && j < H) a[j * W + i] += k * (1 - d * d) ** 2; } };
   for (const [x, z] of CITY.C.lamps) dab(x, z, 11, 0.8);
-  for (const f of CITY.fronts) if (f.dice > 0.14) for (let u = 1.2; u < f.w; u += 2.4) dab(f.a[0] + f.t[0] * u + f.n[0] * 1.6, f.a[1] + f.t[1] * u + f.n[1] * 1.6, 5, 0.42);
+  for (const f of CITY.fronts) if (shopLit(f.i)) for (let u = 1.2; u < f.w; u += 2.4) dab(f.a[0] + f.t[0] * u + f.n[0] * 1.6, f.a[1] + f.t[1] * u + f.n[1] * 1.6, 5, 0.16);      // (the rest of it falls out of the window in its own shape: windowlight.js)
   const t = new THREE.DataTexture(Uint8Array.from(a, v => Math.min(255, v * 200)), W, H, THREE.RedFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true;
   U.sqPools.value = t; U.sqBox.value.set(X0, Z0, W * 2, H * 2);
 }
@@ -141,6 +142,7 @@ export function buildSquare({ CITY, height, CROSSINGS, deckAt, BUILDINGS, mirror
   const C = CITY.C, group = new THREE.Group(), land = (x, z) => height(x, z, false) - CITY.lie(x, z);
   const chunks = new Map(), of = (x, z) => { const k = Math.floor(x / CHUNK) + ',' + Math.floor(z / CHUNK); let c = chunks.get(k); if (!c) chunks.set(k, c = { ground: bin({ what: 1 }), paint: bin({ what: 1 }), house: bin({ wall: 4, how: 4 }), fence: bin({ wall: 2 }) }); return c; };
   const seen = new Map(), high = (x, z) => { const k = Math.round(x * 20) * 1e6 + Math.round(z * 20); let y = seen.get(k); if (y === undefined) seen.set(k, y = land(x, z)); return y; };
+  const spills = CITY.fronts.filter(f => shopLit(f.i)).map(f => citySpill([{ at: [f.a[0] + f.t[0] * f.w / 2, f.a[1] + f.t[1] * f.w / 2], w: f.w - 0.4, n: f.n, shop: Math.max(2, Math.floor(f.w / 2.3)) }], high(f.a[0], f.a[1]) - 0.3));   // the light on the street (windowlight.js)
   const lay = (rings, color, what, up, to = 'ground') => { for (const t of triangles(rings)) diced(t, CELL, q => {
     let x = 0, z = 0; for (const p of q) { x += p[0] / q.length; z += p[1] / q.length; }
     const into = of(x, z)[to], P = q.map(([a, b]) => [a, high(a, b) + up, b]), e = 1.5, n = [high(x - e, z) - high(x + e, z), 2 * e, high(x, z - e) - high(x, z + e)], L = Math.hypot(...n);
@@ -175,6 +177,7 @@ export function buildSquare({ CITY, height, CROSSINGS, deckAt, BUILDINGS, mirror
     for (const q of rings) {
       // Sides that go on round a curve are one wall, so its windows go on round it.
       const m = q.length / 2, P = i => [q[2 * ((i + m) % m)], q[2 * ((i + m) % m) + 1]], dir = i => { const a = P(i), c = P(i + 1); return Math.atan2(c[1] - a[1], c[0] - a[0]); }, bend = i => { let t = dir(i) - dir(i - 1); t = Math.atan2(Math.sin(t), Math.cos(t)); return Math.abs(t) > 0.36; };
+      const panes = [];
       let s0 = 0; for (let i = 0; i < m; i++) if (bend(i)) { s0 = i; break; }
       for (let i = s0; i < s0 + m;) {
         let j = i + 1; while (j < s0 + m && !bend(j)) j++;
@@ -183,8 +186,16 @@ export function buildSquare({ CITY, height, CROSSINGS, deckAt, BUILDINGS, mirror
           const a = P(k), c = P(k + 1), u0 = run[k - i], u1 = run[k - i + 1], W = run.at(-1), L = u1 - u0 || 1, w = (u, y) => [u, y - base, W, H], nn = [(c[1] - a[1]) / L, 0, -(c[0] - a[0]) / L];
           to.quad([c[0], foot, c[1]], [a[0], foot, a[1]], [a[0], top, a[1]], [c[0], top, c[1]], M.shade, nn, [w(u1, foot), w(u0, foot), w(u0, top), w(u1, top)], how(M.kind));
         }
+        // The ground floor's windows, where the shader paints them (houseMaterial: the same sizes), and the dice it throws for each.
+        const kd = M.kind, W = run.at(-1), first = kd > 4 ? 1.2 : 0.9, bay = kd === 4 ? 2.2 : kd === 5 ? 4.2 : kd === 1 ? 2.9 : 2.7, N = Math.max(1, Math.floor(W / bay + 0.003)), cw = W / N, y1 = kd === 5 ? M.storey - 1.1 : kd === 4 ? M.storey - 0.45 : 2.3;
+        if ([1, 2, 4, 5].includes(kd) && !air && W > 1.7 && first + y1 + 0.487 < H) for (let q = 0; q < N; q++) {
+          const u = (q + 0.5) * cw; let k = i; while (k < j - 1 && run[k - i + 1] < u) k++;
+          const a = P(k), c = P(k + 1), L = run[k - i + 1] - run[k - i] || 1, t = (u - run[k - i]) / L, n = [(c[1] - a[1]) / L, -(c[0] - a[0]) / L], at = [a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t];
+          if (CITY.kindAt(at[0] + n[0] * 1.3, at[1] + n[1] * 1.3) !== 7) panes.push({ at, w: kd === 5 ? 1.9 : kd === 4 ? cw - 0.28 : kd === 1 ? 1 : 1.12, n, dice: [q, seed] });
+        }
         i = j;
       }
+      if (panes.length) spills.push(citySpill(panes, lo - 0.3));
     }
     const roof = [0, 0, 0, 0], slate = SLATE[Math.floor(hash(n * 5.3) * SLATE.length)];
     if (flat) { for (const t of triangles(rings)) to.tri(...t.map(([x, z]) => [x, top - (H > eave ? 0.6 : 0), z]), TAR, [0, 1, 0], roof, roof); if (H > eave) for (const q of rings) for (let i = 0, m = q.length; i < m; i += 2) { const x2 = q[(i + 2) % m], z2 = q[(i + 3) % m]; to.quad([q[i], top - 0.6, q[i + 1]], [x2, top - 0.6, z2], [x2, top, z2], [q[i], top, q[i + 1]], M.shade, null, roof, roof); } }
@@ -218,5 +229,5 @@ export function buildSquare({ CITY, height, CROSSINGS, deckAt, BUILDINGS, mirror
   }
   for (const b of blocks.values()) { const m = b.mesh(stuff); m.receiveShadow = false; m.userData.far = true; m.visible = false; m.geometry.computeBoundingSphere(); group.add(m); away.push(m); }
   const seenAfar = () => { for (const m of away) { const s = m.geometry.boundingSphere, e = CULL.eye; m.visible = CULL.far > 0 && !!e && Math.hypot(s.center.x - e.x, s.center.z - e.z) + s.radius > CULL.reach * 0.85; } };
-  return { group, away, light(night) { U.sqNight.value = night; signs.light(night); seenAfar(); }, dress(look) { const L = look.at(0, 0); U.sqGrass.value.copy(L.grass).lerp(C3.setHex(TONE.lawn), 0.35); U.sqSnow.value = L.snow; } };
+  return { group, away, spills, light(night) { U.sqNight.value = night; signs.light(night); seenAfar(); }, dress(look) { const L = look.at(0, 0); U.sqGrass.value.copy(L.grass).lerp(C3.setHex(TONE.lawn), 0.35); U.sqSnow.value = L.snow; } };
 }
