@@ -42,7 +42,7 @@ Cloud saves, the main menu and three saves, rides and games with friends.
   guests try once more ten seconds later (the host rehosts the same code after a reload or the train).
 - What friends see you do (Finn, 2026-12-26: "in the multiplayer, you can't see the other player doing anything, like playing kendama or, shooting things or any
   of that in real time"; `src/showing.js`). Off the bike your figure goes over as it is posed, with everything you use: kendama, slingshots, bows, guns and what they
-  shoot, discs, golf, fishing, boats, flying, lifts, paintball, tools, camping, drinks, sitting down, skis and poles, and being thrown off in a ragdoll crash (`packLoose`: both are the ragdoll's figure, whose joints are read where they lie); on the bike, barspins, tailwhips, no-handers and a foot out.
+  shoot, discs, golf, fishing, boats, flying, lifts, paintball, tools, camping, drinks, sitting down, skis and poles, the horse you ride (as numbers: horses.md), and being thrown off in a ragdoll crash (`packLoose`: both are the ragdoll's figure, whose joints are read where they lie); on the bike, barspins, tailwhips, no-handers and a foot out.
   **A new activity shows itself with one line**: `shown(mesh)` where the mesh is made (the top of showing.js has the other forms: a line, a figure of its own, a thing
   ridden on the bike). A part that moves by itself is shown by itself; the rest of a thing is taken as stiff. No instanced or see-through parts are sent, nor anything over 24,000 corners.
   A thing's looks are read off its mesh and sent once (`h`, on the sure channel); then only places, 20 a second (`a`, on the quick one; nothing for plain riding). A friend

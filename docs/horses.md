@@ -25,4 +25,6 @@
 - **How it is drawn and heard.** `horseMesh.js`: one skinned mesh a horse, one draw call, its legs put where the gait's footfalls say. The herds use the same, so nothing changes as you get on. A place is about three draw calls. `horsesound.js` makes hoofbeats foot by foot from noise and tones, by
   ground, with snorts, landings and the bell: only measured, never listened to.
 - **While you ride, `bike` is where you are** to the rest of the game, as on skis (`horseback.js` `write`), and the real one's place comes back when you get down.
-- **Not built:** friends in a shared game see you on your bike, not the horse. No jumping course against the clock, no feeding or brushing, no horses in the other stories.
+- **Friends see you on it (2026-12-26).** On a ride together your friends see you on the very horse in their own field, with its gaits, jumps, flips, wall runs and rails, and where you leave it. Both have the same herds, so only which horse and 20 numbers go over (`pack` and `friend` in
+  livestock.js, field `o` in showing.js), about 14 KB a second with you on its back; sent as things of its own it was 30 and stood beside its double. A horse a friend is on can't be got on. A new way for a horse to be posed must go in `pack`. Tried with two headless browsers, not over a real connection.
+- **Not built:** no jumping course against the clock, no feeding or brushing, no horses in the other stories.
