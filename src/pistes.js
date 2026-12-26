@@ -3,6 +3,7 @@
 // { n, w, pts: [x, z, ...] } from the top down, w the most it reaches to each side. No rendering: skiMesh.js combs the snow and stands the poles along them.
 import { RUNS } from './skiruns.js';
 import { linesOf } from './powder.js';
+import { layGlades } from './glades.js';
 import { MAP_ID } from './maps.js';
 
 const CUT = 8;                                       // m to each side of the middle of a run that the trees are felled (a swath through the woods all year, as under the lifts)
@@ -18,6 +19,7 @@ const S = 4, cells = new Map(), at = (x, z) => Math.round(x / S) * 100003 + Math
 export const onRun = (x, z) => cells.has(at(x, z));   // on one of them or within a few metres: no bank of plowed snow is thrown up across it (main.js nearSteps)
 export function cutRuns(world) {
   const all = [...(world.PISTES?.length ? [] : RUNS[MAP_ID] ?? []), ...linesOf(world)], none = []; if (!all.length) return 0;   // the runs, and the powder lines
+  const thin = layGlades(world, world.PISTES?.length ? world.PISTES : RUNS[MAP_ID] ?? [], linesOf(world));                       // and the woods beside them thinned, to ski through
   for (const { pts } of all) for (let i = 2; i < pts.length; i += 2) {
     const line = [pts[i - 2], pts[i - 1], pts[i], pts[i + 1]];
     for (let x = Math.min(pts[i], pts[i - 2]) - CUT - S; x <= Math.max(pts[i], pts[i - 2]) + CUT + S; x += S) for (let z = Math.min(pts[i + 1], pts[i - 1]) - CUT - S; z <= Math.max(pts[i + 1], pts[i - 1]) + CUT + S; z += S) { const k = at(x, z), c = cells.get(k); c ? c.push(line) : cells.set(k, [line]); }
@@ -26,8 +28,8 @@ export function cutRuns(world) {
     const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
     return Math.hypot(x - ax - dx * t, z - az - dz * t) < CUT;
   });
-  for (const list of [world.BUSHES, world.PLANTS]) { let n = 0; for (const p of list) if (!on(p[0], p[1])) list[n++] = p; list.length = n; }   // and the shrubs
-  return world.clearTrees(on);
+  for (const list of [world.BUSHES, world.PLANTS]) { let n = 0; for (const p of list) if (!on(p[0], p[1]) && !thin.shrub(p[0], p[1])) list[n++] = p; list.length = n; }   // and the shrubs
+  return world.clearTrees((x, z) => thin.gone(x, z) || on(x, z));
 }
 function measured(p, world) {
   p.s = [0]; for (let i = 1; i < p.pts.length; i++) p.s.push(p.s[i - 1] + Math.hypot(p.pts[i][0] - p.pts[i - 1][0], p.pts[i][1] - p.pts[i - 1][1]));

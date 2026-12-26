@@ -19,7 +19,7 @@
   - **One frame.** `skiFrame` in main.js, and `bike` is where the skier is, so the map, the riders, picking things up and saving all go on as they were. The bike itself is never stepped (`check.mjs` fails if anything but riding.js does). A run's best time, the fastest
     and the count are `state.ski`, which goes with the rider. No caps for a run; tricks pay as the bike's do.
   - Photographed headless; the sound was measured only (a hockey stop is the loudest thing, about three times a clean carve). check.mjs "Skiing" rides every run and rail.
-  - Not built: moguls and a terrain park of its own (the skate island will have one), other skiers, choosing skis, ski clothes, touring up.
+  - Not built: moguls, a halfpipe, other skiers, choosing skis, ski clothes, touring up.
 - **After Finn's first runs (2026-12-26).** Finn: "I really like the overall mechanics. It feels clean. I just need a little bit more functionality, ergonomic movability, just like snow feel. And be able to skate ski a little faster when you get off the
   lift or you're on flat ... just hold X and you just kind of skate back and forth to speed up. Also, it'd be cool to be able to like butter somehow", and "take another pass at controls and just make them like more intuitive and better" (read as the skiing's). So the carving, the
   jumps and the rails are as they were. Finn has not felt what follows, and all its numbers are guesses.
@@ -27,7 +27,7 @@
     air a backflip or a front flip. The stick pulled straight back is the tail too, as it is a manual on the bike (so it no longer brakes), and stood still it shuffles you backwards. ◯ (Space) held and let go jumps; □ (Shift) soaks up bumps and grabs, the right stick choosing. ◯ held with the
     stick still flips. The card that says so shows once with keys and once with a controller (`state.ski.told`).
   - **Skating**: 12 mph two seconds from standing, 17 in four, about 21 at most on the flat (it was 12 and 13), 15 up a 10% hill. Down a hill the tuck takes over sooner. The skier pushes off each ski in turn; the path itself does not weave.
-  - **Butters** (`buttering` in ski.js). No edge is set, so you go on where you were going and where the hill pulls. Steer and you swing round on it; let go and it comes down on the nearest way, forward or switch, and cannot throw you; hop off it and the spin goes on in the air. A 180 or
+  - **Butters** (`buttering` in ski.js; done over the same day, below). No edge is set, so you go on where you were going and where the hill pulls. It cannot throw you. A 180 or
     more is a trick, and so is a press held 40 ft. Each needs a fresh press, so a flip still held as you land is not a butter. The skis really bend (morphs, in a hard carve as well).
   - **Moving about**: a little quicker round below 15 mph. Much more than that and full turns down a hill stop you dead (at 1.4 times it did; it is 1.2).
   - **Snow**: soft snow gives under a turn and pushes you up out of it, as much as 8 inches, and a hop on the way up goes higher; an edge taking hold is a tick in the hands and the ears; lumps work the knees; skis dragged over hard snow shake the view a very little.
@@ -41,4 +41,14 @@
   - **The snow is only there on skis.** Skis are given `snowWorld` (`powder(world).world`), the world with the snow on its height; the land, the bike and everything else are as they were, in winter too.
   - **Any island can have it**: give it `places.powder`, as `places.pistes`, `[{ n, w, pts: [x, z, ...] }]` from the top down, w half its width. The pillows are laid by dice from the line's name, wherever it falls 22% or more and nothing is in the way.
   - Drawn without a shadow of its own: that close to the ground it striped itself. check.mjs "Powder" skis every line three ways down.
-
+- **Butters again, 360s, parks, side hits and tree runs (2026-12-26).** Finn, having skied it: "for skiing, butters need work but skiing is getting close. nose butter, tail butter, 360's, maybe a jump line and some rails and some trees and side hits". Not felt by Finn yet; every number is a guess.
+  - **What was wrong with butters.** A spin off one died as you left the snow (with the stick let go of it went back to the nearest half turn), the skis turned about their middles, and at 6.6 rad/s a 360 did not fit in a full hop on the flat.
+  - **Now** (`buttering`, `comesTo`): the shoulders throw you into it, it goes on round with the stick let go, and the bent ski is a spring to hop off, stronger the longer it was pressed (half a second is all of it). Popped about half way round with everything let go of, it finishes the 360 by itself, as skiers describe it: 180 on the
+    snow, a pop, 180 in the air ([newschoolers](https://www.newschoolers.com/news/amp/50202)). Going round in earnest a spin never goes back, it goes on to the next way that runs. L1 or R1 asked for in the last third of a second before landing is a press to land in, not a flip. Drawn, the end you stand on is under you and the other swings.
+  - **360s**: 8.4 rad/s in the air, up to it twice as fast. Steering while ◯ is held winds the shoulders up against the spin and starts it quicker. A short tap in a turn still only turns a little, and snow that bounces you up asks for no spin (it did, and the bounce in powder was slower for it).
+  - **Parks** (`snowpark.js`): on the best fifth of an island's runs, and always the run `?ski` starts on if it has room (Sakura on Four Winds, with Hollis and Fog Ridge). Up to seven jumps down one side, growing from a 11 ft table to a 33 ft one, a blue line sprayed on each lip and orange discs by it; rails, boxes, logs and a kinked rail down the other, each with a ramp
+    that needs no hop; the middle left clear. At 25 mph the middle size is cleared without a hop, about a second in the air, nearly two with one.
+  - **Side hits**: banks at the edges of every run where there is room, first one side then the other, turned a little back in. No discs, only the blue line.
+  - **Only skis know of them**, as of the pillows: `park.world` is the skis' land, with the shapes on its height and the rails added to its own GRINDS. Found on the runs by looking, no dice, and only once somebody puts skis on (`lay`, 0.2 s on Four Winds).
+  - **Tree runs** (`glades.js`): "<lift> Trees", pink discs, 350 to 1,100 ft, up to six an island. Woods 90 to 125 ft beside a run thinned till the trunks stand 16 ft apart or more; trees are only taken away, all year, with the runs' swaths, and not in the stories. A bot that looks for gaps gets down each at 16 mph with a clip or two.
+  - check.mjs rides every jump, side hit, rail and tree run, and the runs with all of it on them.
