@@ -3,6 +3,7 @@
 // returns, main.js loads as ever, and outdoors.js runs it. Each part is only fetched when it is played.
 import { TEST, SAVE_TAG, SLOT, slotTag, AGAIN, STORY_ID } from '../maps.js';
 import { clearSave, riderKey } from '../saves.js';
+import { sayAt } from '../subtitles.js';
 import { load, keep, finish, more, leave, goBack } from './save.js';
 import { story, title, partOf, after } from './story.js';
 
@@ -15,7 +16,7 @@ export function settingsOf() {
 export async function boot() {
   const loading = document.getElementById('loading'), ask = TEST ? new URLSearchParams(location.search).get(STORY_ID) : null;   // ?test&second=desk starts there
   if (ask && ask !== '1' && !load().part) keep(...ask.split('.'));
-  const settings = settingsOf();
+  const settings = settingsOf(); sayAt(settings);
   for (let part = load().part === 'end' ? null : partOf(load().part) ?? more() ?? story()[0]; part; part = after(part.id)) {   // 'end': outdoors.js has just finished the last there is
     if (load().part === 'over') keep(part.id);
     if (load().part !== part.id) keep(part.id);
