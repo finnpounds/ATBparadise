@@ -69,6 +69,10 @@ const housing = (g, open) => {       // a machine's case, its lid off and the ge
   tooth(g, 0.21, 0xc9a24a, -0.14, 0.56, 0.2); tooth(g, 0.12, 0x9aa0a6, 0.22, 0.46, 0.2, 7);
   lid(-0.74, 0.33, 0.02, -0.22, 0); toolbox(g, 0.78, 0.1, 0.5);
 };
+// Somebody a step talks to who isn't about anywhere else, for as long as they are wanted: off to one side of what is worked on. Shirt, legs, skin, hair, cap.
+const STANDINS = {
+  driver: [0x2f3e5c, 0x5b4a3a, 0xd9a57c, 0x8c8c8c, 0x4a4238],
+};
 const KITS = {
   case: housing,
   cradle: (g, open) => {             // where the Mesa Chair's counterweight hangs
@@ -87,6 +91,24 @@ const KITS = {
     box(g, 0.8, 0.12, 0.6, 0xa7a39a, 0, 0.06, 0); rod(g, 0.13, 0.95, 0x2f6f73, 0, 0.58, 0, 0, 0, 12); rod(g, 0.17, 0.08, IRON, 0, 1.08, 0, 0, 0, 12);
     rod(g, 0.05, 0.34, 0x2f6f73, 0, 0.82, 0.22, Math.PI / 2 + 0.25); rod(g, 0.02, 0.3, 0xb9bec4, 0, 1.24, 0); box(g, 0.72, 0.05, 0.05, IRON, -0.24, 1.36, 0, 0, 0, 0.3); box(g, 0.05, 0.4, 0.05, IRON, 0.1, 1.28, 0);
     rod(g, 0.16, 0.24, 0x8a9096, 0, 0.24, 0.42, 0, 0, 12);
+  },
+  bolts: (g, open) => {              // the foot of a lift's post: four big nuts, and the wrench that fits them
+    box(g, 0.62, 0.05, 0.5, 0x8a8f94, 0, 0.03, -0.3); for (const x of [-0.24, 0.24]) for (const z of [-0.48, -0.14]) { rod(g, 0.022, open ? 0.24 : 0.14, 0xb9bec4, x, 0.12, z); rod(g, 0.055, 0.05, 0xc9a24a, x, open ? 0.2 : 0.08, z, 0, 0, 6); }
+    if (!open) return; box(g, 0.05, 0.025, 0.62, 0xb8392e, 0.46, 0.05, 0.1, 0, 0.5); rod(g, 0.07, 0.03, 0xb8392e, 0.6, 0.05, 0.36, 0, 0, 8); toolbox(g, -0.7, 0.05, -0.4);
+  },
+  wheel: (g, open) => {              // a guide wheel down off its post, on two trestles; mended, only the trestles are left
+    for (const x of [-0.42, 0.42]) { box(g, 0.08, 0.72, 0.08, WOOD, x, 0.35, -0.14, 0.2); box(g, 0.08, 0.72, 0.08, WOOD, x, 0.35, 0.14, -0.2); } box(g, 1.04, 0.07, 0.12, WOOD, 0, 0.72, 0);
+    if (!open) return; rod(g, 0.3, 0.09, IRON, 0, 1.06, 0, Math.PI / 2, 0.16, 18); rod(g, 0.25, 0.11, 0xc9a24a, 0, 1.06, 0, Math.PI / 2, 0.16, 18); rod(g, 0.06, 0.16, IRON, 0, 1.06, 0, Math.PI / 2, 0.16, 8); toolbox(g, 0.8, 0.1, 0.5);
+  },
+  eye: (g, open) => {                // the switch that watches for dark, and the paper lantern somebody put over it
+    rod(g, 0.04, 1.15, 0x8a8f94, 0, 0.57, 0); box(g, 0.34, 0.42, 0.18, 0x5b6066, 0, 1.28, 0); box(g, 0.4, 0.04, 0.24, IRON, 0, 1.51, 0); rod(g, 0.085, 0.05, open ? 0x3a3f42 : 0xffe9a8, 0, 1.34, 0.1, Math.PI / 2, 0, 14); box(g, 0.05, 0.1, 0.03, 0xb8392e, 0.09, 1.16, 0.1);
+    const y = open ? 1.68 : 0.17, x = open ? 0 : 0.42; box(g, 0.24, 0.3, 0.24, 0xe6d3a4, x, y, 0); for (const k of [-0.15, 0.15]) box(g, 0.27, 0.02, 0.27, 0xa8743a, x, y + k, 0);
+  },
+  winch: (g, open) => {              // the ferry's, on its two posts, the rope off to the water; dug out, it winds
+    for (const x of [-0.42, 0.42]) { box(g, 0.12, 0.95, 0.12, 0x6a4b32, x, 0.47, 0); box(g, 0.12, 0.1, 0.7, 0x6a4b32, x, 0.05, 0); }
+    rod(g, 0.16, 0.7, 0xc9b28a, 0, 0.72, 0, 0, Math.PI / 2, 14); for (const x of [-0.33, 0.33]) rod(g, 0.26, 0.04, IRON, x, 0.72, 0, 0, Math.PI / 2, 16);
+    rod(g, 0.03, 0.3, IRON, 0.62, 0.72, 0, 0, Math.PI / 2); box(g, 0.05, 0.4, 0.05, IRON, 0.76, 0.86, 0, 0, 0, 0.3);
+    if (open) { for (const [x, z, r] of [[0, 0.1, 0.42], [-0.3, 0.3, 0.26], [0.35, 0.24, 0.22]]) { const m = rod(g, r, 0.3, 0xe0cda0, x, 0.1, z, 0, 0, 9); m?.scale?.set(1, 0.7, 1); } toolbox(g, 0.95, 0.35, 0.5); }
   },
   lamps: (g, open) => {              // a crate of tunnel lamps; mended, it is only the crate
     box(g, 0.9, 0.05, 0.5, WOOD, 0, 0.05, 0); for (const z of [-0.24, 0.24]) for (const y of [0.16, 0.34]) box(g, 0.9, 0.13, 0.03, WOOD, 0, y, z); for (const x of [-0.44, 0.44]) for (const y of [0.16, 0.34]) box(g, 0.03, 0.13, 0.5, WOOD, x, y, 0);
@@ -387,7 +409,7 @@ export function createRepairMesh({ scene, state, litterMesh }) {
     if (signal) { const c = ok('signal') || p('signal').green ? 0x39e07a : 0xff3322; eye.material.color.setHex(c); shine.material.color.setHex(c); }
     sync(kept, [...leavings(state).filter(q => q.leaves), ...(spread.at ? [{ id: `best${spread.at}`, leaves: 'picnic', at: spread.at }] : [])], q => q.id, leaving);
     sync(lost, props(state), q => q.id, q => { const g = group(PROPS[q.prop]); g.position.set(q.x, top(q.x, q.z), q.z); return g; });
-    sync(opened, kits(state), q => `${q.id}${q.open}`, q => { const g = group(k => KITS[q.kind](k, q.open)); g.position.set(q.x, world.height(q.x, q.z), q.z); g.rotation.y = q.a; return g; });
+    sync(opened, kits(state), q => `${q.id}${q.open}`, q => { const g = group(k => KITS[q.kind]?.(k, q.open)), him = q.open && STANDINS[q.kind]; if (him) { const m = person(him); live(m, 0.016, { x: 0, y: 0, z: 0, face: 0 }); m.position.x = -1.1; g.add(m); } g.position.set(q.x, world.height(q.x, q.z), q.z); g.rotation.y = q.a; return g; });
     sync(bits, rubbish(state), q => q.id, litterMesh);
     const m = murph(state);
     him.visible = !!m;

@@ -17,6 +17,8 @@ export const near = (k, f, r0, r1, ok) => once(k, () => { const q = f(); return 
 export const spot = (x, z, r0 = 0, r1 = 14) => near(`${x},${z}`, () => ({ x, z }), r0, r1);
 export const seen = n => world.SIGHTS.find(q => q.n.replace(/^The |'/g, '') === n.replace(/^The |[’']/g, '')) ?? { x: 0, z: 0 };
 export const sight = (n, r0 = 2, r1 = 16) => near(`sight:${n}`, () => seen(n), r0, r1);
+// The same place to stand, with the small pin over the thing itself: [x, z, how much higher than a person's head].
+export const pin = (f, m) => () => ({ ...f(), mark: m() });
 export const beside = (f, k, r0 = 3, r1 = 14) => { const g = near(k, f, r0, r1); return () => g().stand; };
 export const who = id => PEOPLE.find(p => p.id === id) ?? locals().find(a => a.id === id) ?? { x: 0, z: 0 };
 export const stand = f => () => { const q = f(); return q && { x: q.x, z: q.z, yaw: q.stand?.[2] ?? 0 }; };
