@@ -160,6 +160,7 @@ async function before(how) {
 
 // ---------------------------------------------------------------- the pile
 const STAND = { x: -6, z: 88, up: 0.16, face: Math.PI * 0.5 };            // where a bike hangs in the air to be built, a hand's breadth off the ground, as things do in games
+const COURSE = [[5, 88], [13, 86], [20, 80.5], [23, 72.5], [23.5, 63.5], [21, 55], [15, 49], [7.5, 46], [1.5, 48.5], [0, 55], [0, 65.2, 2.3], [-0.5, 75], [-5, 82.5], [-12, 86.5, 0.3], [-20, 86, 1.5]];   // x, z, and how far over the ground
 const WHEELS = ['tyres', 'rims', 'spokes', 'nipples', 'hubs', 'skewers'], COCKPIT = ['bars', 'stem', 'grips', 'levers', 'shifters', 'frontShifter', 'headset'], CABLES = ['brakeHousing', 'shiftHousing'], SEAT = ['saddle', 'collar'];
 const one = (slot, id) => PARTS[slot].find(p => p.id === id);
 const inches = mm => (mm / 25.4).toFixed(1).replace(/\.0$/, '');
@@ -239,6 +240,16 @@ async function inside(how) {
       loose.pose(dt);
     } };
   S.loose = loose;
+  // Bells that came down with the rest, as big as pumpkins, out on the grass: ride through one and it rings, and rung in their order they are a tune. spots: [[x, z, how far up]].
+  const BELL = [0xffd91a, 0xe0473a, 0x3f7fd6, 0xf7f1e3, 0xff8fb0], NOTES = [0, 4, 7, 9, 7, 12, 9, 7, 4, 7, 9, 12, 14, 16, 12, 19];
+  const bells = spots => {
+    const B1 = { rung: 0, all: spots.map(([x, z, up = 0], i) => { const m = solid([[new THREE.SphereGeometry(0.42, 14, 8, 0, 6.3, 0, 1.6), BELL[i % BELL.length], 0, 0.06, 0], [C(0.44, 0.4, 0.07, 16), 0xc4c8ce, 0, 0.03, 0], [new THREE.SphereGeometry(0.07, 8, 6), 0xc4c8ce, 0, 0.5, 0], [B(0.26, 0.09, 0.1), 0x3a3b3f, 0.5, 0.06, 0]]); S.add(m); return { m, x, z, y: high(x, z) + up + 0.12, i, t: 9, was: false }; }),
+      reached: -1, next: () => B1.all[B1.reached + 1],   // one ridden by isn't gone back for
+      step(dt, ...who) { for (const q of B1.all) { q.t += dt; const k = Math.exp(-q.t * 2.6); q.m.position.set(q.x, q.y + 0.07 * Math.sin(L.t * 2 + q.i) + 1.1 * k * Math.abs(Math.sin(q.t * 7)), q.z); q.m.rotation.set(0.3 * k * Math.sin(q.t * 30), q.i + L.t * 0.4 + 9 * (1 - k), 0.3 * k * Math.cos(q.t * 27)); q.m.scale.setScalar(1 + 0.35 * k); if (q.i === B1.reached + 1 && who[0] && Math.hypot(who[0].x - q.x, who[0].z - q.z) < 3.4) B1.reached = q.i;
+        if (q.t > 1.6 && who.some(p => p && Math.hypot(p.x - q.x, p.z - q.z) < 1.6 && Math.abs(p.y + 0.6 - q.y) < 1.5)) { q.t = 0; if (!q.was) { q.was = true; B1.rung++; } const f = 523 * 2 ** (NOTES[q.i % NOTES.length] / 12); sound.tone({ type: 'sine', freq: f, to: f, len: 0.7, vol: 0.07 }); sound.bell(f * 4); input.rumble(0.12, 0.4, 70); } } },
+    };
+    B1.step(0); S.bells = B1; return B1;
+  };
   const things = [];                                                     // bikes parked about, taken away with the set
   const parked = (build, x, z, h) => { const k = bikeOf(normalise({ ...build, kickstand: 'greenfield-sk2' }), { lite: true }); k.b.onStand = true; fuse(k.m); k.pose(x, high(x, z), z, h, false, 0.016); S.add(k.m); things.push(k); return k; };
 
@@ -391,11 +402,13 @@ async function inside(how) {
     over(); const R = rideKit(L, { build: TRACK, world, edge: EDGE }); S.later(() => R.drop()); G.R = R; X.gone(); X.A.removeFromParent(); X.plate.visible = false;
     yield* S.fade(1, 0.25); loose.x = clamp(loose.x, -200, 200); loose.stand(STAND.x + 16, STAND.z - 0.5, Math.PI / 2); loose.v = 4.6; loose.on = true; loose.was = null; loose.vy = 0;
     G.ride([STAND.x, STAND.z + 0.6, Math.PI / 2]); G.may = false; G.frame(0.016); S.par(S.fade(0, 0.35)); S.say('Get back here.', 1.8);
+    // It goes from side to side, and there is a bell at the end of every swing or thereabouts: it rings them, and he can too.
+    const swing = x => 2.9 * Math.sin((x - loose0.x) / 7), loose0 = { x: loose.x, z: loose.z }, ring = bells(Array.from({ length: 12 }, (_, i) => { const x = loose0.x + 9 + i * 7; return [x, loose0.z + swing(x)]; }).filter(q => q[0] < EDGE - 4 && !green.blocked(q[0], q[1], 0)));
     let grab = 0, rode = 0;
-    for (; grab < 0.3;) { const dt = yield; G.frame(dt); const b = R.b; let dx = loose.x - b.x, dz = loose.z - b.z; if (Math.abs(dx) > EDGE) dx -= Math.sign(dx) * EDGE * 2; const d = Math.hypot(dx, dz); loose.step(dt, d < 14 ? 4.2 : 5.2); cat.step(dt, R.at()); arrow.over(V(b.x + dx, loose.y, b.z + dz), 1.9, 0.6); rode += R.speed() * dt; L.tell(rode < 12 ? S.btn('pedal', 'Catch it') : ''); grab = d < 1.9 ? grab + dt : 0; }
+    for (; grab < 0.3;) { const dt = yield; G.frame(dt); const b = R.b; let dx = loose.x - b.x, dz = loose.z - b.z; if (Math.abs(dx) > EDGE) dx -= Math.sign(dx) * EDGE * 2; const d = Math.hypot(dx, dz); if (!loose.passes) loose.h = Math.PI / 2 - Math.atan2(2.9 / 7 * Math.cos((loose.x - loose0.x) / 7), 1); loose.step(dt, d < 14 ? 4.2 : 5.2); ring.step(dt, R.at(), loose); cat.step(dt, R.at()); arrow.over(V(b.x + dx, loose.y, b.z + dz), 1.9, 0.6); rode += R.speed() * dt; L.tell(rode < 12 ? S.btn('pedal', 'Catch it') : ''); grab = d < 1.9 ? grab + dt : 0; }
     S.hint(); L.fresh(); sound.tock(); input.rumble(0.4, 0.4, 100); S.say('Got you.', 1.5); loose.on = false; arrow.over(V(middle.x, middle.y, middle.z), 2.2);
     let gx = 0; const beside = dt => { const b = R.b, h = b.heading; gx = Math.min(1, gx + dt * 2.5); const x = b.x + Math.cos(h) * 0.78, z = b.z - Math.sin(h) * 0.78; loose.x = lerp(loose.x, x, gx < 1 ? 0.25 : 1); loose.z = lerp(loose.z, z, gx < 1 ? 0.25 : 1); loose.y = high(loose.x, loose.z); loose.h = h; loose.v = R.speed(); loose.pose(dt); loose.bike.m.rotation.z += 0; };
-    for (; ;) { const dt = yield; G.frame(dt); beside(dt); cat.step(dt, R.at()); if (Math.hypot(R.b.x - middle.x, R.b.z - middle.z) < 5) break; }
+    for (; ;) { const dt = yield; G.frame(dt); beside(dt); ring.step(dt, R.at()); cat.step(dt, R.at()); if (Math.hypot(R.b.x - middle.x, R.b.z - middle.z) < 5) break; }
     arrow.over(null); for (let t = 0; t < 1.4 && (t < 0.5 || R.speed() > 0.3);) { const dt = yield; t += dt; R.frame(dt, true); R.chase(dt); beside(dt); }
     yield* S.wait(0.5); yield* S.fade(1, 0.6); loose.stand(-2.6, 93.2, 2.4);
   }
@@ -451,12 +464,14 @@ async function inside(how) {
     // And it rides. As long as he likes.
     const R = rideKit(L, { build: normalise({ ...mine, kickstand: 'greenfield-sk2' }), world, edge: EDGE }); S.later(() => R.drop()); G.R = R; X.gone(); X.A.removeFromParent(); X.plate.visible = false; G.may = true;
     G.ride([STAND.x, STAND.z, Math.PI / 2]); G.frame(0.016); S.par(S.fade(0, 0.4)); let rode = 0, last = R.at(), enough = null;
+    // Somewhere to go on it, if he likes: a line of bells round to the jump, off it, and up over the pile, with the last one hung in the air on top.
+    const line = bells(COURSE);
     for (; ;) {
-      const dt = yield; G.frame(dt); cat.step(dt, G.at()); if (G.on) rode += Math.min(1, R.speed() * dt);
-      L.tell(rode < 8 && G.on ? S.btn('pedal', 'Ride it') : G.byBike() ? `${L.say('on', 'Get on')} &nbsp; ${L.say('go', 'That’ll do')}` : rode > 90 && (rode < 130 || R.speed() < 3) ? L.say('off', 'Hop off when you’re done') : '');
+      const dt = yield; G.frame(dt); cat.step(dt, G.at()); line.step(dt, G.on ? R.at() : null); { const q = line.next(); arrow.over(q && G.on ? V(q.x, q.y, q.z) : null, 1.7, 0.42); } if (G.on) rode += Math.min(1, R.speed() * dt);
+      L.tell(rode < 8 && G.on ? S.btn('pedal', 'Ride it') : G.byBike() ? `${L.say('on', 'Get on')} &nbsp; ${L.say('go', 'That’ll do')}` : (rode > 260 || !line.next() || rode > 90 && R.speed() < 3) ? L.say('off', 'Hop off when you’re done') : '');
       if (!G.on && G.byBike() && rode > 20 && input.press) { enough = R.at(); break; }
     }
-    S.hint(); L.fresh(); void last; W.look = [R.b.x, R.b.y + 0.6, R.b.z]; L.controls(null); const h = R.b.heading, c = [V(enough.x + Math.cos(h) * -2.5 + Math.sin(h) * 1.1, enough.y + 0.95, enough.z + Math.sin(h) * 2.5 + Math.cos(h) * 1.1), V(enough.x, enough.y + 0.62, enough.z), 42];
+    S.hint(); L.fresh(); arrow.over(null); void last; W.look = [R.b.x, R.b.y + 0.6, R.b.z]; L.controls(null); const h = R.b.heading, seat = q => [enough.x - Math.cos(h) * 2.5 * q + Math.sin(h) * 1.1, enough.z + Math.sin(h) * 2.5 * q + Math.cos(h) * 1.1], open = q => { const [x, z] = seat(q); return ![0, 0.25, 0.5, 0.75].some(k => green.blocked(lerp(x, enough.x, k), lerp(z, enough.z, k), 0)); }, [cx, cz] = seat(open(1) || !open(-1) ? 1 : -1), c = [V(cx, land(cx, cz) + 0.95, cz), V(enough.x, enough.y + 0.62, enough.z), 42];
     S.par((function* () { for (; ;) W.pose(yield); })());
     yield* S.shot([camera.position.clone(), V(enough.x, enough.y + 0.9, enough.z), camera.fov], c, 1.6); yield* S.wait(1);
     // What the screen on his desk will show.

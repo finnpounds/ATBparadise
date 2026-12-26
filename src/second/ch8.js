@@ -144,7 +144,8 @@ export function steps(D) {
     const morning = { late: true, thing: 'oven', asleep: ['onTime_44', 'quiet_please', 'hedge', 'kenlord9000', 'wrongshoes', 'Guest 7'], crust: null }; note('baker', morning);
     for (const q of need()) K.mend(q.id);
     K.settled(4.2); D.sky('fair', { wind: 3 }); D.sunset?.('ember'); S.later(() => D.sunset?.()); K.month = 4.5; S.dark = 1; for (const s of SITES) s.put(K); D.host.near(false);
-    const s = P.station, X = s.x + 4.23, top = D.height(s.x, s.z), y = top + 0.02, at = u => s.z - u, face = Math.PI / 2; b.x = s.x; b.z = s.z;
+    // The roof, not the platform under it: with his bike down on the road the game takes the ground he could be standing on (world.js, feetAt).
+    const s = P.station, X = s.x + 4.23, low = D.world.feetAt(null), top = D.height(s.x, s.z), y = top + 0.02, at = u => s.z - u, face = Math.PI / 2; b.x = s.x; b.z = s.z; D.world.feetAt(low);
     const BACK = [[-0.27, 0.05, -0.24], [0.27, 0.05, -0.24]], LAP = [[-0.05, 0.2, 0.3], [0.06, 0.2, 0.31]], SIT = { hedge: BACK, wrongshoes: [BACK[0], null], 'Guest 7': LAP, Clerk: LAP, onTime_44: [LAP[0], null], Captain: [null, BACK[1]] };
     // Along the kerb, north to south; a gap beside him for the cat.
     const row = [[captain, -6.4], [onTime, -5.3], [guest7, -3.2], [hedgeP, -2.15], [ken, -1.15], [D.HIS, 0], [wrongshoes, 1.75], [clerk, 2.85], [quiet, 3.95], [bev, 5.05]], F = row.map(([who, u]) => { const f = D.folk(who, X, at(u), face, { sit: 'edge', rest: 0 }); f.y = y; for (let n = 0; n < 40; n++) f.step(0.05); if (who.at) { f.tag(who.name); K.who[who.name] = f; f.label.position.y = 1.3; } f.want.hands = SIT[who.name] ?? null; return f; }), of = who => F[row.findIndex(r => r[0] === who)];

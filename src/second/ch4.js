@@ -11,7 +11,7 @@ import { HIS_BIKE, HIS, FLOOR, openHome } from './home.js';
 import { MADE, TOWN, TRAVELER } from './cast.js';
 import { note } from './save.js';
 import { ease } from './stage.js';
-import { B, C, solid, lighter, broom, mug, theCat, createArm, bloop, meow, squeak } from './props.js';
+import { B, C, solid, sign, lighter, broom, mug, theCat, createArm, bloop, meow, squeak } from './props.js';
 import { lostGlove } from './glove.js';
 import { V, lerp, clamp, wrapA, inTurn, openLittle, arrowOver, rideKit, walkKit, getAbout, catIn, flatly } from './little.js';
 import { LAMP, DOOR, BENCH, SQUARE, GATE, EDGE, ground, boxTown, realTown, streetLamp, loneDoor, woodBench, hammer } from './ch4town.js';
@@ -56,7 +56,18 @@ const reach = (w, k, p) => { const dx = p.x - w.x, dz = p.z - w.z, s = Math.sin(
 async function nobody(how) {
   const L = openLittle({ settings: how.settings, leave: how.leave, near: 20, far: 76 }), { S, scene, camera, sound, input, ticks } = L, T = boxTown(scene, camera), things = [];
   L.camera.far = 420; L.camera.updateProjectionMatrix();
-  const world = ground([...T.trees, [LAMP.x, LAMP.z, 0.2], [DOOR.x, DOOR.z, 0.55], [BENCH.x - 0.45, BENCH.z, 0.4], [BENCH.x + 0.45, BENCH.z, 0.4]]);
+  // Three jumps on the way in, since a kid drew the street: [x, z, which way it goes]. Up 15 ft of it, and off the end.
+  const JUMPS = [[111, -76.3, 24, 1.5], [62, -68.1, 24, 6], [15, -57.1, 23, 6]].map(([x, z, a, b]) => ({ x, z, dx: -a / Math.hypot(a, b), dz: b / Math.hypot(a, b) })), UP = 4.6, HIGH = 1.15, HALF = 1.6;
+  const rise = (x, z) => { for (const j of JUMPS) { const u = (x - j.x) * j.dx + (z - j.z) * j.dz, w = (x - j.x) * j.dz - (z - j.z) * j.dx; if (Math.abs(w) < HALF && u > 0 && u < UP + 0.5) return u < UP ? HIGH * (u / UP) ** 1.35 : HIGH * (1 - (u - UP) / 0.5); } return 0; };
+  const flat = ground([...T.trees, [LAMP.x, LAMP.z, 0.2], [DOOR.x, DOOR.z, 0.55], [BENCH.x - 0.45, BENCH.z, 0.4], [BENCH.x + 0.45, BENCH.z, 0.4]]), world = { ...flat, height: rise };
+  for (const j of JUMPS) {
+    const face = Math.atan2(j.dx, j.dz), side = new THREE.Shape(), out = [], MARK = 0x2a2d3a, n = 8, at = (w, y, u) => [w, y, u]; side.moveTo(0, 0); for (let i = 1; i <= n; i++) side.lineTo(UP * i / n, HIGH * (i / n) ** 1.35); side.lineTo(UP + 0.5, 0); side.closePath();
+    out.push([new THREE.ExtrudeGeometry(side, { depth: HALF * 2, bevelEnabled: false }).rotateY(-PI / 2).translate(HALF, 0, 0), 0xe08a3c]);
+    for (const w of [-HALF, HALF]) { for (let i = 0; i < n; i++) { const a = at(w, HIGH * (i / n) ** 1.35, UP * i / n), b = at(w, HIGH * ((i + 1) / n) ** 1.35, UP * (i + 1) / n), l = Math.hypot(b[1] - a[1], b[2] - a[2]); out.push([B(0.1, 0.1, l + 0.06), MARK, w, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, -Math.atan2(b[1] - a[1], b[2] - a[2]), 0, 0]); } out.push([B(0.1, HIGH, 0.1), MARK, w, HIGH / 2, UP + 0.1], [B(0.1, 0.1, UP), MARK, w, 0.05, UP / 2]); }
+    out.push([B(HALF * 2, 0.1, 0.1), MARK, 0, HIGH, UP]); for (const k of [0.3, 0.52, 0.74]) for (const w of [-1, 1]) { const y = HIGH * k ** 1.35 + 0.03; out.push([B(0.12, 0.02, 0.75), 0xf7f1e3, w * 0.24, y, UP * k, -Math.atan2(HIGH * 1.35 * k ** 0.35, UP), -w * 0.75, 0]); }
+    out.push([B(0.1, 2.1, 0.1), MARK, HALF + 0.75, 1.05, 0.2]); const g = flatly(out, T.mat); g.position.set(j.x, 0, j.z); g.rotation.y = face; scene.add(g);
+    const word = sign('JUMP', 1.7, 0.72, { fg: '#2a2d3a', bg: '#ffd91a', font: '700 {}px "Marker Felt", "Comic Sans MS", "Segoe Print", cursive' }); word.position.set(HALF + 0.75, 2.1, 0.13); word.rotation.set(0, PI, 0.05); g.add(word); T.words.push(word);
+  }
   const lamp = streetLamp(T.mat), door = loneDoor(T.mat), bench = woodBench(T.mat), tool = hammer(T.mat); for (const [o, p] of [[lamp, LAMP], [door, DOOR], [bench, BENCH]]) { o.root.position.set(p.x, 0, p.z); scene.add(o.root); } void things; const glove = lostGlove(); glove.position.set(0.05, 0.222, -0.17); glove.rotation.y = 2.6; lamp.root.add(glove);
   // Behind the door: the part of the paper he hadn't got to.
   const paper = new THREE.Mesh(new THREE.PlaneGeometry(0.94, 2.14), new THREE.MeshBasicMaterial({ color: 0xfdfcf6, fog: false })); paper.position.set(0, 1.12, 0.03); paper.rotation.y = PI; door.root.add(paper);
@@ -184,12 +195,16 @@ async function nobody(how) {
     R.put(GATE.x + 1, GATE.z - 4.4, -PI / 2); G.may = true; G.ride(); G.frame(0.016); L.controls(null);
     S.dark = 1; S.wide(true); const st = [V(GATE.x + 7.2, 1.0, GATE.z - 8), V(GATE.x + 0.4, 2.6, GATE.z + 4), 54]; S.look(...st); S.par(S.fade(0, 0.5));
     yield* S.shot(st, [V(GATE.x + 9.5, 1.9, GATE.z - 9.4), V(GATE.x - 1, 2.4, GATE.z + 3), 56], 3.6); S.wide(false); L.controls('ride'); G.R.cut(); list();
-    let rode = 0, idle = 0, said = 0;
+    let rode = 0, idle = 0, said = 0, flew = 0, asked = 0;
     for (; ;) {
       const dt = yield; G.frame(dt); const p = G.at(), v = G.on ? R.speed() : W.v; if (G.on) rode += v * dt; idle = v < 0.5 ? idle + dt : 0;
+      // A good one, with nobody there to have seen it.
+      if (G.on) { flew = R.b.grounded ? flew : flew + dt; if (R.b.grounded && flew) { if (flew > 0.45 && !asked) asked = 1e-6; flew = 0; } } if (asked && asked < 9) { asked += dt; if (asked > 1.1) { asked = 9; S.say('Did anybody see that?', 2.2); } }
       if (!said && p.x < 40) { said = 1; S.say('Hello?', 1.8); } if (said === 1 && p.x < -74 && p.x > -110 && Math.abs(p.z) < 22) { said = 2; S.say('Hello?', 1.8); }
       const left = SPOTS.filter(s => !done[s[0]]), all = !left.length, goal = all ? [null, V(BENCH.x, 0, BENCH.z), sit, 'Sit down'] : left.reduce((a, b) => p.distanceTo(b[1]) < p.distanceTo(a[1]) ? b : a), d = Math.hypot(p.x - goal[1].x, p.z - goal[1].z);
-      { const far = Math.max(1, d / 34); arrow.over(d < 5 ? null : goal[1], (all ? 2 : 2.9) + 0.6 * far, far); }
+      // In up the street first, from jump to jump, and not over the grass behind the houses.
+      const way = G.on && !Object.values(done).some(Boolean) && JUMPS.find(j => p.x > j.x - 3), to = way ? V(way.x + way.dx * UP, HIGH, way.z + way.dz * UP) : goal[1], off = way ? Math.hypot(p.x - to.x, p.z - to.z) : d;
+      { const far = Math.max(1, off / 34); arrow.over(off < 5 ? null : to, (all ? 2 : 2.9) + 0.6 * far, far); }
       if (G.on) L.tell(d < 9 ? (v < 3 ? L.say('off', 'Hop off') : '') : rode < 16 || idle > 4 ? S.btn('pedal', 'Ride to the arrow') : '');
       else if (d < 2.3) { L.tell(L.say('go', goal[3])); if (input.press) { L.tell(''); if (all) { yield* sit(); break; } yield* goal[2](); } }
       else L.tell(G.byBike() ? L.say('on', 'Get on') : idle > 5 ? S.btn('walk', 'Walk') : '');
@@ -352,7 +367,7 @@ async function people(how) {
     // Pell: a table of bread, and a cloth she never finishes folding.
     { const x = c.x - 5.5, z = c.z + 6.5; put(solid([[B(2.2, 0.06, 0.9), wood, 0, 0.8, 0], ...[-1, 1].flatMap(a => [-1, 1].map(b => [B(0.07, 0.78, 0.07), 0x7a5232, a, 0.39, b * 0.36])), [B(2.0, 0.012, 0.8), 0xf0ebe0, 0, 0.836, 0], ...[-0.8, -0.42, -0.04, 0.34].flatMap((q, i) => [...loaf(q, 0.9, 0.16, 0.1 * i), ...loaf(q + 0.1, 0.9, -0.17, -0.12 * i)]), ...loaf(-0.55, 1.03, 0), ...loaf(-0.1, 1.03, 0.02)]), x, z, 0, 0.12); stuff.push([x - 0.7, z, 0.6], [x + 0.7, z, 0.6], [x, z, 0.6]); const p = folk('pell', MADE.pell, x + 0.2, z + 0.95, PI, {}), cloth = put(new THREE.Mesh(new THREE.PlaneGeometry(0.44, 0.34, 6, 1), new THREE.MeshLambertMaterial({ color: 0xc9583f, side: THREE.DoubleSide })), 0, 0); cloth.castShadow = true; const q = V(0, 0, 0), w = V(0, 0, 0); let t = 0; p.busy = dt => { t += dt; const k = 0.5 + 0.5 * Math.sin(t * 1.6), g = lerp(0.05, 0.24, k); p.want.hands = [[-g, 1.12 + 0.05 * k, 0.34], [g, 1.12 + 0.05 * k, 0.34]]; p.hand(0, q); p.hand(1, w); cloth.position.lerpVectors(q, w, 0.5).y -= 0.16; cloth.rotation.y = p.want.face; cloth.scale.x = Math.max(0.2, q.distanceTo(w) / 0.44); }; }
     // The Captain: a spyglass, aimed at the Town Hall.
-    { const p = folk('captain', MADE.captain, c.x + 4.5, c.z + 9, -PI / 2 - 0.25, {}), glass = put(solid([[C(0.03, 0.026, 0.26, 12).rotateX(PI / 2), 0xb98a3c, 0, 0, 0], [C(0.024, 0.02, 0.24, 12).rotateX(PI / 2), 0x4b3526, 0, 0, -0.24], [C(0.034, 0.034, 0.02, 12).rotateX(PI / 2), 0xd9b24a, 0, 0, 0.13]]), 0, 0), coil = put(solid([0, 1, 2, 3].map(i => [new THREE.TorusGeometry(0.3 - 0.02 * i, 0.035, 6, 20).rotateX(PI / 2), 0xc9b083, 0.02 * (i % 2), 0.04 + i * 0.06, 0])), c.x + 5.3, c.z + 9.8); void coil; let t = 0; p.busy = dt => { t += dt; const a = p.want.face, h = 1.6 * p.me.userData.life.k; p.want.hands = [[-0.05, 1.5, 0.22], [0.05, 1.53, 0.46]]; p.want.look = p.asked ? p.want.look : [p.want.x + Math.sin(a) * 9, 2.3, p.want.z + Math.cos(a) * 9]; glass.position.set(p.want.x + Math.sin(a) * 0.4 - Math.cos(a) * 0.035, h, p.want.z + Math.cos(a) * 0.4 + Math.sin(a) * 0.035); glass.rotation.set(-0.05 + 0.02 * Math.sin(t), a, 0, 'YXZ'); }; }
+    { const p = folk('captain', MADE.captain, c.x + 4.5, c.z + 9, -PI / 2 - 0.25, {}), glass = put(solid([[C(0.03, 0.026, 0.26, 12).rotateX(PI / 2), 0xb98a3c, 0, 0, 0], [C(0.024, 0.02, 0.24, 12).rotateX(PI / 2), 0x4b3526, 0, 0, -0.24], [C(0.034, 0.034, 0.02, 12).rotateX(PI / 2), 0xd9b24a, 0, 0, 0.13]]), 0, 0), coil = put(solid([0, 1, 2, 3].map(i => [new THREE.TorusGeometry(0.3 - 0.02 * i, 0.035, 6, 20).rotateX(PI / 2), 0xc9b083, 0.02 * (i % 2), 0.04 + i * 0.06, 0])), c.x + 5.3, c.z + 9.8); void coil; let t = 0; p.busy = dt => { t += dt; const a = p.want.face, h = 1.6 * p.me.userData.life.k; p.want.hands = [[-0.05, 1.5, 0.22], [0.05, 1.53, 0.46]]; p.want.look = p.asked ? p.want.look : [p.want.x + Math.sin(a) * 9, 2.3, p.want.z + Math.cos(a) * 9]; glass.visible = p.me.visible; glass.position.set(p.want.x + Math.sin(a) * 0.4 - Math.cos(a) * 0.035, h, p.want.z + Math.cos(a) * 0.4 + Math.sin(a) * 0.035); glass.rotation.set(-0.05 + 0.02 * Math.sin(t), a, 0, 'YXZ'); }; }
     // The clerk: a desk in the road, a stamp, and a queue of none.
     { const x = c.x + 9.2, z = c.z - 4.5; put(solid([[B(1.1, 0.05, 0.6), 0x7a5232, 0, 0.86, 0], [B(1.0, 0.8, 0.04), 0x8a5a36, 0, 0.44, -0.24], [B(0.04, 0.8, 0.5), 0x8a5a36, 0.5, 0.44, 0], [B(0.04, 0.8, 0.5), 0x8a5a36, -0.5, 0.44, 0], [B(0.2, 0.09, 0.28), 0xf4eedf, -0.32, 0.93, 0], [B(0.17, 0.02, 0.11), 0x7a2f3a, 0.3, 0.895, 0.02], [B(0.16, 0.004, 0.2), 0xf4eedf, 0, 0.888, 0.04]]), x, z, 0, PI); stuff.push([x, z, 0.6]); put(lostGlove(), x - 0.02, z + 0.17, 0.886, 1.9); const p = folk('clerk', MADE.clerk, x, z - 0.72, 0, { look: [x, 0.9, z] }), st = put(solid([[C(0.02, 0.026, 0.09, 10), 0x3a2a1e, 0, 0.075, 0], [B(0.07, 0.03, 0.05), 0x7a5232, 0, 0.015, 0]]), 0, 0), q = V(0, 0, 0); let t = 0; p.busy = dt => { const a = t % 1.6; t += dt; const k = t % 1.6, y = k < 0.25 ? lerp(1.16, 0.96, (k / 0.25) ** 2) : k < 0.5 ? 0.96 : lerp(0.96, 1.16, ease((k - 0.5) / 0.5)); if (a < 0.25 && k >= 0.25 && p.near(S.me(), 14)) sound.tock(0.35); p.want.hands = [[-0.02, y / p.me.userData.life.k, 0.6], [0.24, 0.92 / p.me.userData.life.k, 0.5]]; p.hand(0, q); st.position.copy(q).y -= 0.075; }; }
     // Otto: a mug he keeps blowing on.
@@ -380,6 +395,8 @@ async function people(how) {
     const names = { pell: ['Yesterday? The bread comes out at six.'], captain: ['Was that before the tide, or after?'], clerk: ['It’s not on the board.'], otto: ['I’ve only got today’s.'], ida: ['It was dark. Then I had a lamp to do.'], sweeper: ['I’m still on this bit.'], dot: ['Hang on. I’ll look.'], left: ['Hello, traveler.'], bev: ['Is that a kind of varnish?'] };
     const asides = { captain: 'There’s a very tall ship over there.', clerk: 'Next.', bev: 'She floats. I’m nearly sure.', sweeper: 'Mind the clean bit.', otto: 'Still too hot.' };
     let t = 0, bread = false, spoke = 0; const heard = new Set();
+    // Nobody's back of the head in the way of a shot: whoever stands between is out of it while it lasts. how: [eye, what it looks at]; keep: who it's of.
+    const clear = (how, ...keep) => { for (const f of all) { let gone = false; if (how && !keep.includes(f)) { const [a, b] = how, q = f.want, dx = b.x - a.x, dz = b.z - a.z, l = dx * dx + dz * dz, k = clamp(((q.x - a.x) * dx + (q.z - a.z) * dz) / l); gone = k < 0.92 && Math.hypot(q.x - a.x - dx * k, q.z - a.z - dz * k) < (k ? 0.55 : 0.8); } f.me.visible = !gone; } };
     const talk = function* (f, words, secs) { f.want.talk = true; yield* S.line(words, secs); f.want.talk = false; };
     // Free, till Murph has walked over: he comes once you've had a look about.
     const roam = function* (till) { for (; ;) { const dt = yield; t += dt; W.frame(dt); W.chase(dt); const p = W.at(); spoke -= dt;
@@ -392,10 +409,10 @@ async function people(how) {
     { const p = W.at(), a = W.yaw + 0.5; if (murph.near(p, 40) === false || Math.hypot(murph.want.x - p.x, murph.want.z - p.z) > 18) { murph.want.x = p.x + Math.sin(a) * 15; murph.want.z = p.z + Math.cos(a) * 15; murph.me.userData.life.placed = false; } }
     L.tell(''); yield* roam(() => come() < 2.1);
     L.controls(null); held = true; murph.to = null; const p = W.at(), m = murph.want, dx = m.x - p.x, dz = m.z - p.z, d = Math.hypot(dx, dz), ux = dx / d, uz = dz / d; W.v = 0; W.face = Math.atan2(ux, uz); m.face = W.face + PI; m.rest = 0; W.look = [m.x, 1.8, m.z]; m.look = [p.x, 1.6, p.z];
-    const mid = V((p.x + m.x) / 2, 1.45, (p.z + m.z) / 2), side = V(-uz, 0, ux); if (side.x * from.x + side.z * from.z < 0) side.negate();   // from the sun's side, so that their faces are lit
+    const mid = V((p.x + m.x) / 2, 1.45, (p.z + m.z) / 2), side = V(-uz, 0, ux); if (side.x * from.x + side.z * from.z < 0) side.negate(); { const near = s => Math.min(9, ...Object.values(F).map(f => Math.hypot(f.want.x - mid.x - side.x * 2.4 * s, f.want.z - mid.z - side.z * 2.4 * s))); if (near(1) < 1.6 && near(-1) > 2.2) side.negate(); }   // from the sun's side, so that their faces are lit
     const two = [mid.clone().addScaledVector(side, 3.6).setY(1.5), mid, 42], his = [V(p.x - ux * 0.1, 1.62, p.z - uz * 0.1).addScaledVector(side, 0.42), V(m.x, 1.78, m.z), 34], mine = [V(m.x + ux * 0.1, 1.8, m.z + uz * 0.1).addScaledVector(side, 0.45), V(p.x, 1.56, p.z), 36];
-    yield* S.shot([camera.position.clone(), V(p.x, 1.3, p.z), camera.fov], two, 1.5); yield* S.wait(1.3); S.look(...his); yield* S.wait(0.8); yield* talk(murph, 'What did you do yesterday?', 2.8); yield* S.wait(0.4); S.look(...mine); yield* S.wait(0.5); W.more = { talk: true }; yield* S.line('Uh.', 1.1); W.more = {}; yield* S.wait(0.8); S.look(...his); yield* S.wait(1.4); act(murph.me, 'nod'); yield* S.wait(0.7); yield* talk(murph, 'Ask somebody else, if you like.', 2.4);
-    yield* S.wait(0.2); held = false; W.look = null; L.controls('walk'); W.cut();
+    yield* S.shot([camera.position.clone(), V(p.x, 1.3, p.z), camera.fov], two, 1.5); yield* S.wait(1.3); clear(his, murph); S.look(...his); yield* S.wait(0.8); yield* talk(murph, 'What did you do yesterday?', 2.8); yield* S.wait(0.4); clear(mine, murph); S.look(...mine); yield* S.wait(0.5); W.more = { talk: true }; yield* S.line('Uh.', 1.1); W.more = {}; yield* S.wait(0.8); clear(his, murph); S.look(...his); yield* S.wait(1.4); act(murph.me, 'nod'); yield* S.wait(0.7); yield* talk(murph, 'Ask somebody else, if you like.', 2.4);
+    yield* S.wait(0.2); clear(null); held = false; W.look = null; L.controls('walk'); W.cut();
     // ---- Ask them ----
     const asked = new Set(); let at = 0; const arrow = arrowOver(L);
     S.later(() => arrow.over(null));
