@@ -1,7 +1,8 @@
 // The railway on its arches, drawn (viaduct.js lays it out): brick arches from pier to pier with a stone course along the top, a steel girder wherever a road
 // goes under too low for an arch, timbers with the rails on them, and a buffer stop at each end. A mesh for every 200 m or so of it, so what is behind you is not drawn. Looks only.
 import * as THREE from 'three';
-import { VIA, WIDE, SINK, GAUGE, WALL, PIER, alongVia, alongside } from './viaduct.js';
+import { VIA, WIDE, SINK, GAUGE, WALL, PIER, DEAD, alongVia, alongside } from './viaduct.js';
+import { past } from './crews.js';
 import { trainMesh } from './trains.js';
 
 const BRICK = [0xb4674a, 0xad6046, 0xba6f50], STONE = 0xcdbf9f, SHADE = 0x8d4f3a, DECK = 0x8b7f70, TIMBER = 0x5f4937, STEEL = 0x9aa3a6, GIRDER = 0x3f6a5c, RED = 0xb23a2c;
@@ -80,18 +81,19 @@ export function buildViaduct() {
 
 // The 4:10, the one train that uses it: at ten past four by the island's clock it sets off from the west end and runs the whole of it, east, at 28 mph. It never hits anybody: with
 // you up on the line ahead of it, it comes up behind, sounds its horn once and keeps its distance until you are off. An hour after it gets in it is gone, and nobody has seen it go back.
-const TEN_PAST = 16 + 1 / 6, SPEED = 12.5, KEEP = 13;     // hours; m/s; m it keeps behind you
+// Past the platform with no number it slows, a little more for every lamp hung there (crews.js), and for three it stops, waits, and goes on.
+const TEN_PAST = 16 + 1 / 6, SPEED = 12.5, KEEP = 13, WAIT = 45;     // hours; m/s; m it keeps behind you; s it stands at the platform
 export function createFourTen(scene, sound) {
   const mesh = trainMesh(false), half = mesh.userData.len / 2; mesh.visible = false; scene.add(mesh);
-  let s = 0, v = 0, on = false, hooted = false, was = null;
+  let s = 0, v = 0, on = false, hooted = false, was = null, stood = 0;
   const put = () => {
     const [ax, az, ay] = alongVia(s - half + 1), [bx, bz, by] = alongVia(s + half - 1);
     mesh.position.set((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2); mesh.rotation.set(-Math.atan2(by - ay, Math.hypot(bx - ax, bz - az)), Math.atan2(bx - ax, bz - az), 0, 'YXZ');
   };
   return {
-    s: () => (on ? s : null), go() { on = true; s = half + 2; v = 0; hooted = false; },
-    // hour: the island's clock; you: { x, y, z }.
-    frame(dt, hour, you) {
+    s: () => (on ? s : null), v: () => v, go(from = half + 2) { on = true; s = from; v = from > half + 2 ? SPEED : 0; hooted = false; stood = 0; },
+    // hour: the island's clock; you: { x, y, z }; lamps: how many hang on the platform with no number.
+    frame(dt, hour, you, lamps = 0) {
       if (was !== null && was < TEN_PAST && hour >= TEN_PAST && hour - was < 1) { this.go(); sound?.horn?.(0.5); }
       was = hour;
       if (on && (hour > TEN_PAST + 1.2 || hour < TEN_PAST - 0.1) && s > VIA.len - half - 3 && Math.hypot(you.x - mesh.position.x, you.z - mesh.position.z) > 90) on = false;
@@ -99,6 +101,7 @@ export function createFourTen(scene, sound) {
       const at = alongside(you.x, you.z, WIDE + 0.5), up = at && Math.abs(you.y - alongVia(at.s)[2]) < 3, gap = up ? at.s - (s + half) : Infinity;
       let want = Math.min(SPEED, Math.max(0, (VIA.len - half - 2 - s) * 0.35));
       if (gap > -half && gap < 90) { want = Math.min(want, Math.max(0, (gap - KEEP) * 0.6)); if (gap < 45 && !hooted) { hooted = true; sound?.horn?.(0.8); } }
+      if (lamps && stood < WAIT) { const off = Math.abs(s - DEAD.mid), slow = SPEED * past(lamps); want = Math.min(want, slow ? slow + Math.max(0, off - 14) * 0.3 : s < DEAD.mid ? Math.sqrt(2 * 0.8 * off) : 0); if (!slow && v < 0.15 && off < 1) stood += dt; }
       v += Math.max(-4 * dt, Math.min(0.9 * dt, want - v)); if (v < 0.02 && want < 0.02) v = 0;
       s = Math.min(VIA.len - half - 1.9, s + v * dt); put();
     },

@@ -4980,13 +4980,13 @@ if (OPEN.includes(MAP_ID)) {
   expect(OPEN.every(id => I.isOpen({}, id, false)), 'an island shut outside the story');
   for (const c of CHAPTERS) expect(I.isOpen({ chapter: c.at ?? c.n }, c.map, true, c.outer ? [I.OPENS[c.map].order] : []),   // an outer island waits on a repair on Four Winds
     `${c.map} is shut in its own chapter`);
-  expect(open({}).join() === 'tutorial' && open({ chapter: 2 }).length === 2 && open({ chapter: 2.5 }).length === 4 && open({ chapter: 3 }).length === 5 && open({ chapter: 4 }).length === 7 && open({ chapter: 4 }, clockOrders).length === OPEN.length, 'how many islands are open by chapter');
+  expect(open({}).join() === 'tutorial' && open({ chapter: 2 }).length === 3 && open({ chapter: 2.5 }).length === 5 && open({ chapter: 3 }).length === 6 && open({ chapter: 4 }).length === 8 && open({ chapter: 4 }, clockOrders).length === OPEN.length, 'how many islands are open by chapter');
   const s = { chapter: 2 };   // a save from before, that has been to Four Winds early and to Paradise Valley
   expect(I.openIsles(s, 'wheelhouse', true, [], ['tutorial', 'fourwinds', 'paradise', 'fells']).length === 0 && I.isOpen(s, 'fourwinds', true) && I.isOpen(s, 'paradise', true) && !I.isOpen(s, 'highland', true), 'a place a save has been to is shut');
   s.chapter = 3; I.openIsles(s, 'fourwinds', true, []);
   expect(I.openIsles(s, 'fourwinds', true, ['tunnel']).join() === 'volcano,fattire' && I.openIsles(s, 'fourwinds', true, ['tunnel']).length === 0 && I.isOpen(s, 'volcano', true), 'the Shiosai Line opens its islands once, and for good');
   s.chapter = 4;
-  expect(I.openIsles(s, 'fourwinds', true, ['tunnel']).length === 2 && OPEN.filter(id => !I.isOpen(s, id, true)).join() === 'ridgegap,driftless,fellsisland,homespoke,harvard,dropout,highflange', 'chapter four opens its last two');
+  expect(I.openIsles(s, 'fourwinds', true, ['tunnel']).length === 2 && OPEN.filter(id => !I.isOpen(s, id, true)).join() === 'ridgegap,driftless,fellsisland,homespoke,harvard,dropout', 'chapter four opens its last two');
   for (const n of [1, 2, 2.5, 3, 4]) { const lines = I.shutLines({ chapter: n }, OPEN.filter(id => !I.isOpen({ chapter: n }, id, true))); expect(lines.length && lines.every(q => q.label && q.note && !/undefined/.test(q.label + q.note)), `what is shut in chapter ${n}`); }
   // One way out per side (Finn, 2026-12-21): the way home lands you where you left Four Winds from, the far station by default.
   const home = (from, back) => I.readTicket(I.ticket(from, 'fourwinds', null, back));
@@ -6633,6 +6633,25 @@ if (world.VIADUCT) {
   expect(far > VIA.len - 30 && !b.crashed, `the railway's rail let go after ${far.toFixed(0)} of ${VIA.len.toFixed(0)} m`);
   console.log(`\nThe railway: ${VIA.len.toFixed(0)} m on ${VIA.piers.length} piers, at least ${room.toFixed(1)} m of room under it (${over}); its rail slid end to end in ${t.toFixed(0)} s, ${(slow * 2.237).toFixed(0)} to ${(fast * 2.237).toFixed(0)} mph.`);
 }
+// The crews of High Flange (crews.js, docs/crews.md): their missions run in order and count once, skipped ones too; the last hangs a lamp, and three lamps stop the 4:10; where they wait can be ridden to; the
+// platform the lamps hang on can be walked up to and is not there for whoever is under it; and a board in a story game is only yours once somebody has held one out.
+{
+  const C = await import('./src/crews.js'), { RIDER } = await import('./src/saves.js'), s = {}; let ins = 0;
+  for (const c of C.CREWS) { expect(!C.did(s, c.id, c.missions[1].id) && !C.done(s, c.id), `${c.name}: its second mission counted before its first`); for (const m of c.missions) { expect(C.goal(s, c.map)?.mission === m && (m.road || m.offer), `${c.name}: "${m.id}" has no way in`); if (C.did(s, c.id, m.id)) ins++; expect(!C.did(s, c.id, m.id) || C.isIn(s, c.id), `${c.name}: "${m.id}" counted twice`); } }
+  expect(ins === C.CREWS.length && C.lamps(s).length === ins && !C.goal(s, 'highflange') && RIDER.includes('crews') && RIDER.includes('skate'), 'getting in with a crew'); expect(new Set(C.CREWS.map(c => c.hook)).size === C.CREWS.length && C.CREWS.every(c => c.hook >= 0 && c.hook < C.HOOKS), 'two lamps on one hook');
+  expect(C.past(0) === 1 && C.past(1) < 1 && C.past(2) < C.past(1) && C.past(C.STOPS) === 0, 'how the lamps slow the 4:10');
+  expect(C.mayBoard({}, false, 'dropout', true) && !C.mayBoard({}, false, 'fourwinds', false) && !C.mayBoard({}, true, 'highflange', true) && C.mayBoard({ crews: { road: { n: 1 } } }, true, 'highflange', true) && !C.mayBoard({ crews: { road: { n: 4 } } }, true, 'fourwinds', false) && C.mayBoard(s, true, 'fourwinds', false), 'who may get a board out');
+  if (MAP_ID === 'highflange') {
+    const { DEAD, beside } = await import('./src/viaduct.js'), road = PATHS.find(p => p.name === 'Long Spoke Road');
+    for (const c of C.CREWS) for (const m of c.missions) { const [x, z] = m.at, [d, p] = world.nearestPath(x, z); expect(!world.blocked(x, z) && world.surfaceAt(x, z) !== 'water' && (d < p.half + 9 || STAGES_NEAR(x, z)), `${c.name}: "${m.name}" starts at ${x}, ${z}, where nobody can get to`); }
+    expect(road && road.half > 3.5, 'the crew has no road'); let y = null, up = 0, gaps = 0;
+    for (let q = DEAD.foot + 2; q > DEAD.from + 1; q -= 0.25) { const [x, z] = beside(q, DEAD.in + DEAD.wide / 2), was = y ?? height(x, z, false); world.feetAt(was, x, z); const now = height(x, z); if (y !== null && Math.abs(now - y) > 0.45) gaps++; y = now; up = Math.max(up, now - height(x, z, false)); world.feetAt(null); }
+    expect(!gaps && up > 2, `the platform with no number: ${gaps} steps too high on the way up, ${up.toFixed(1)} m at the top`);
+    const [x, z] = beside(DEAD.mid, (DEAD.in + DEAD.out) / 2); world.feetAt(height(x, z, false), x, z); expect(height(x, z) < height(x, z, false) + 0.3, 'the platform is there from under it'); world.feetAt(null);
+    console.log(`The crews: ${C.CREWS.map(c => `${c.name}, ${c.missions.length} missions`).join('; ')}; the platform is ${up.toFixed(1)} m up and walked to from the grass.`);
+  }
+}
+function STAGES_NEAR(x, z) { return world.STAGES.some(s => Math.hypot(x - s.x, z - s.z) < s.r + 12); }
 // Ground and views kept for cutscenes (places.stages, sightlines.js; Finn, 2026-12-26: "make sure nothing overlaps for cutscenes"): after everything is laid, nothing stands on one or in front of it.
 if (world.STAGES.length) {
   const { stageOf } = await import('./src/sightlines.js'), V = await import('./src/venues.js'), { MOTELS } = await import('./src/motels.js'), { FIELDS } = await import('./src/paintball.js'), { CAMPSITES } = await import('./src/camp.js'), { CLUB } = await import('./src/clubs.js'), bad = [];

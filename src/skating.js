@@ -32,8 +32,8 @@ export function createSkating({ scene, world, bike, bikeMesh, state, who, rumble
 
   const S = {
     on: () => !!b, board: () => b, ground, kinds: SKATE_BOARDS, name: k => BOARDS[k].name,
-    // Is this somewhere a board rolls? Paved, and on an island with something built to skate.
-    rolls: (x, z) => !!world.PARKS && ground.hard(x, z),
+    // Is this somewhere a board rolls? Paved. Whether one is to be had here at all is mayBoard in crews.js.
+    rolls: (x, z) => ground.hard(x, z),
     start(kind = state.skate?.board, x = bike.x, z = bike.z, heading = bike.heading) {
       kind = BOARDS[kind] ? kind : 'park';
       (state.skate ??= { board: kind, tricks: 0, slides: 0, grinds: 0, top: 0 }).board = kind;
@@ -54,7 +54,7 @@ export function createSkating({ scene, world, bike, bikeMesh, state, who, rumble
       scene.remove(rider); scene.remove(board); scene.remove(lines.mesh); rider = null;
       b = null; bikeMesh().visible = true; save();
     },
-    put(x, z, heading) { if (!b) return; const kind = b.kind; b = boardAt(ground, x, z, heading, 0, { board: kind, wheels: b.wheels, goofy: b.goofy }); safe = { x, z, h: heading }; lines.clear(); write(); },
+    put(x, z, heading, v = 0) { if (!b) return; const kind = b.kind; b = boardAt(ground, x, z, heading, v, { board: kind, wheels: b.wheels, goofy: b.goofy }); safe = { x, z, h: heading }; lines.clear(); write(); },
     eyes,
 
     // What the hands ask for, from the controller as it is (the right stick is the board's: across slides, back and flicked forward pops) or the keys.
