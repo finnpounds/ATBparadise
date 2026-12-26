@@ -6707,6 +6707,38 @@ if (world.PARKS) {
   expect(roads.every(r => r.top < 0.2 && r.lie < 0.3), 'a paved downhill is too steep, or the ground is not where its road is drawn');
   expect(runs.length >= 4 && runs.every(r => r.steep < 0.52 && !r.trees && !r.road && r.up < 0.1), 'a ski run is too steep, climbs, or has trees or a road in it');
 }
+// Skateboards on an island's own ground (boardground.js, skating.js): down its first paved hill by the middle of the road with the wheels on it all the
+// way, and an ollie on to each rail and ledge of its parks, which are the game's own rails.
+if (world.PARKS) {
+  const { makeGround, boardAt } = await import('./src/boardground.js'), { step, speed } = await import('./src/board.js'), { at: railAt } = await import('./src/grind.js');
+  const g = makeGround(world), w = world.PARKS.ways.find(w => w.kind === 'road'), NONE = { lean: 0, tuck: 0, slide: 0, brake: 0 };
+  if (w) {
+    const b = boardAt(g, w.P[3][0], w.P[3][1], Math.atan2(w.P[4][0] - w.P[3][0], w.P[4][1] - w.P[3][1]), 3, { board: 'downhill' }), wrong = [];
+    let i0 = 3, top = 0;
+    for (let t = 0; t < 30; t += 1 / 60) {
+      let best = 1e9; for (let k = Math.max(0, i0 - 2); k < Math.min(w.P.length, i0 + 30); k++) { const d = Math.hypot(w.P[k][0] - b.x, w.P[k][1] - b.z); if (d < best) { best = d; i0 = k; } }
+      const v = speed(b), look = Math.min(w.P.length - 1, i0 + 3 + Math.round(v * 0.5)), want = Math.atan2(w.P[look][0] - b.x, w.P[look][1] - b.z), err = Math.atan2(Math.sin(want - b.chi), Math.cos(want - b.chi));
+      step(b, { ...NONE, lean: Math.max(-1, Math.min(1, err * 2.2)), tuck: v < 16 ? 1 : 0, brake: v > 18 ? 1 : 0 }, 1 / 60, g); top = Math.max(top, speed(b));
+      for (const e of b.events) if (e.fall || e.land) wrong.push(e.fall ?? 'left the ground');
+    }
+    expect(!wrong.length && i0 > 60 && top > 12, `a longboard down ${w.n} for half a minute: ${wrong.join(', ') || 'stayed on'}, ${Math.round(w.S[i0])} m down it, ${(top * 2.237).toFixed(0)} mph at the fastest`);
+    console.log(`  a longboard rides ${w.n} on the island's own ground: ${Math.round(w.S[i0])} m in half a minute, ${(top * 2.237).toFixed(0)} mph at the fastest, wheels down all the way`);
+  }
+  const rails = world.GRINDS.filter(r => r.park && world.PARKS.parks.some(p => p.n === r.park)); let slid = 0; const not = [];
+  for (const r of rails) {
+    let did = false;
+    for (const end of [0, 1]) {
+      const [x0, , z0, ax, az] = railAt(r, end ? r.len - 0.3 : 0.3), ux = end ? -ax : ax, uz = end ? -az : az, sx = x0 - ux * 7 - uz * 0.5, sz = z0 - uz * 7 + ux * 0.5;
+      if (world.surfaceAt(sx, sz) !== 'road') continue;
+      const b = boardAt(g, sx, sz, Math.atan2(ux, uz), 5.5, { board: 'park' }); let popped = false;
+      for (let t = 0; t < 2.5 && !did; t += 1 / 60) { const d = (x0 - b.x) * ux + (z0 - b.z) * uz, pop = !popped && d < 1.6; if (pop) popped = true; step(b, { ...NONE, crouch: d < 3.5 && !popped ? 1 : 0, pop }, 1 / 60, g); if (b.rail && b.rail.run > 1) did = true; }
+      if (did) break;
+    }
+    did ? slid++ : not.push(`${r.park}'s ${r.kind}`);
+  }
+  expect(slid >= rails.length * 0.7, `a park board gets on to ${slid} of the parks' ${rails.length} rails and ledges with an ollie from the flat beside them (not ${not.join(', ')})`);
+  console.log(`  a park board ollies on to ${slid} of the parks' ${rails.length} rails and ledges from the flat beside them${not.length ? ` (the rest start up steps or over a bowl: ${not.join(', ')})` : ''}`);
+}
 
 // Skiing (ski.js, pistes.js, railslide.js; Finn, 2026-12-26: "it becomes winter and the trails look perfect ... rails should work for everything"): cutting the runs
 // moves nothing, and takes only trees and shrubs; on made-up hills a carve holds its line, the shape of the turns is what keeps the speed down, a hockey stop stops, and pops, spins, flips
@@ -8763,6 +8795,22 @@ if (!process.env.MAP) { // The saves of Second Best Day Ever, and its scenes wat
   }
   if (bad.length) fail.push(`Standing Water: ${bad.slice(0, 6).join('; ')}`);
   if (!process.env.MAP || here) console.log(`\nStanding Water: ${WATER.length} chapters, ${Object.values(WATER_STEPS).flat().length} steps${here ? `; ${ways} ways, ${(far / 1000).toFixed(1)} km` : ''}`);
+}
+// Nothing below a deck is in the way on top of it (Finn's bridge on Homespoke, 2026-12-26: a river's boulders stopped the bike, measured as if they stood on the boards):
+// every bridge there is by now, over its whole width but for the bike's own room by the walls. A rock up through the boards is seen, and still counts.
+{
+  const bad = [];
+  for (const br of world.BRIDGES) {
+    const sx = Math.sin(br.heading), cz = Math.cos(br.heading), m = Math.max(0, br.w / 2 - world.BIKE - 0.01); let caught = '';
+    for (let u = 0.3; u < br.len - 0.3 && !caught; u += 0.25) for (const v of [-m, 0, m]) {
+      const x = br.a[0] + sx * u + cz * v, z = br.a[1] + cz * u - sx * v, y = height(x, z);
+      if (y < height(x, z, false) + 0.3 || world.ROCKS.some(r => Math.hypot(r[0] - x, r[1] - z) < r[2] + 0.6 && height(r[0], r[1], false) + r[3] > y)) continue;
+      if (world.bikeBlocked(x, z, 0, y) || world.rockUnder(x, z)[1] > 0 || world.walkBlocked(x, z, y) || world.standOn(x, z, y) > y + 0.01) { caught = `${br.name ?? 'a bridge'} at ${u.toFixed(1)} m`; break; }
+    }
+    if (caught) bad.push(caught);
+  }
+  console.log(`\nDecks: ${world.BRIDGES.length} bridges, ${bad.length} with something under them that is in the way on top`);
+  expect(!bad.length, `something below the deck is in the way on it: ${bad.join('; ')}`);
 }
 console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, +(process.env.FAILS || 12)).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);
 // Run on its own, the check covers every map there is to ride: Four Winds here, then each other in a fresh process (the second story's own island too).
