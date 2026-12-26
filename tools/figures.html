@@ -1,0 +1,32 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Figures</title><style>body{margin:0;background:#b9cfd8;font:14px system-ui}pre{position:fixed;left:8px;top:0}</style><pre id="say"></pre>
+<!-- What people cost to draw: riders on bikes and people on foot by themselves, on a plain field, timed. Not part of the game (nothing in it loads this).
+     ?figure=1 to 3 is src/figure.js LEVEL; ?src=<address of another copy of the repo> times that copy's people instead. window.bench() gives the numbers. -->
+<script>const Q = new URLSearchParams(location.search), ROOT = Q.get('src') || new URL('..', location.href).href;
+document.write(`<script type="importmap">{"imports":{"three":"${ROOT}vendor/three.module.js"}}<\/script>`);</script>
+<script type="module">
+import * as THREE from 'three';
+const [B, P, C] = await Promise.all(['bikeMesh.js', 'peopleMesh.js', 'catalogue.js'].map(f => import(`${ROOT}src/${f}`)));
+const W = +Q.get('w') || 2048, H = W * 0.75, R = new THREE.WebGLRenderer({ antialias: true }), S = new THREE.Scene(), cam = new THREE.PerspectiveCamera(50, W / H, 0.1, 300), gl = R.getContext();
+R.setSize(W, H); R.domElement.style.width = '100%'; R.domElement.style.height = 'auto'; R.toneMapping = THREE.NeutralToneMapping; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap; document.body.append(R.domElement);
+S.background = new THREE.Color(0xb9cfd8); S.add(new THREE.HemisphereLight(0xdfeaf5, 0x7a7358, 1.7));
+const sun = new THREE.DirectionalLight(0xfff2dc, 2.4); sun.position.set(20, 40, 25); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, far: 120 }); S.add(sun);
+const field = new THREE.Mesh(new THREE.PlaneGeometry(200, 200).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x8a9468 })); field.receiveShadow = true; S.add(field);
+const tops = ['tee-rust', 'flannel-red', 'tank-white', 'tee-sky', 'snap-t', 'tee-cream'], legs = ['jorts-knee', 'jeans-rolled', 'baggies-teal', 'carhartt-shorts', 'cargo'], hair = ['short', 'shaggy', 'long', 'curly', 'ponytail', 'bun'];
+const who = i => ({ kit: { head: i % 3 ? 'none' : 'cap-green', top: tops[i % 6], bottoms: legs[i % 5], socks: 'tube-red', shoes: 'vans-old-skool' }, look: { skin: i % 5, hair: hair[i % 6], hairColor: 'brown', beard: i % 4 ? 'none' : 'full', height: 165 + i * 7 % 25 } });
+let folk = [], riders = [], t = 0;
+const clear = () => { for (const m of folk) S.remove(m); for (const [m] of riders) S.remove(m); folk = []; riders = []; };
+const spot = i => [(i % 6 - 2.5) * 1.5, -(i / 6 | 0) * 1.8];
+const build = C.STOCK;
+// own: your own bike and you on it, as the game draws them. rider: somebody else's, one mesh. foot: somebody standing.
+const put = ({ own = 0, rider = 0, foot = 0 }) => { clear(); for (let i = 0; i < own + rider; i++) { const m = B.fuse(B.buildBike(build, { who: who(i), lite: i >= own }), i >= own); S.add(m); riders.push([m, spot(i)]); } for (let i = 0; i < foot; i++) { const m = P.person(who(i + 3)); m.userData.at = spot(i + own + rider); S.add(m); folk.push(m); } cam.position.set(0, 2.2, 6); cam.lookAt(0, 1, -2); };
+const pose = () => { t += 1 / 60; for (const [m, [x, z]] of riders) B.poseBike(m, { x, y: 0, z, heading: 0.6, steer: 0, lean: 0, pitch: 0, wheelie: 0, nose: 0, crank: t * 6, stand: 0, vx: 0, vy: 0, vz: 5, grounded: true, cog: 0, ring: 0 }, true, 1 / 60); for (const m of folk) P.live(m, 1 / 60, { x: m.userData.at[0], y: 0, z: m.userData.at[1], face: 0.3 }); };
+const px = new Uint8Array(4), wait = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px), mid = a => a.sort((x, y) => x - y)[a.length >> 1];
+const SCENES = { nobody: {}, 'you, riding': { own: 1 }, 'you and 5 riders': { own: 1, rider: 5 }, 'you and 12 on foot': { own: 1, foot: 12 }, 'a party: you, 6 riders, 24 on foot': { own: 1, rider: 6, foot: 24 } };
+// Frames are drawn eight at a time before waiting for the graphics chip, so that it is kept busy and runs at full speed.
+window.time = (n, runs = 25) => { put(SCENES[n]); for (let i = 0; i < 30; i++) { pose(); R.render(S, cam); } wait(); const all = [], js = []; for (let r = 0; r < runs; r++) { const a = performance.now(); let p = 0; for (let i = 0; i < 8; i++) { const b = performance.now(); pose(); p += performance.now() - b; R.render(S, cam); } wait(); all.push((performance.now() - a) / 8); js.push(p / 8); } R.info.reset(); R.render(S, cam); return { ms: +mid(all).toFixed(3), pose: +mid(js).toFixed(3), tris: R.info.render.triangles, calls: R.info.render.calls }; };
+window.count = n => { put(SCENES[n]); pose(); R.info.reset(); R.render(S, cam); return [R.info.render.triangles, R.info.render.calls]; };
+window.scenes = Object.keys(SCENES);
+window.bench = () => Object.fromEntries(Object.keys(SCENES).map(n => [n, time(n)]));
+put(SCENES['a party: you, 6 riders, 24 on foot']); for (let i = 0; i < 60; i++) pose(); R.render(S, cam);
+document.getElementById('say').textContent = 'ready'; window.ready = true;
+</script>
