@@ -179,7 +179,7 @@ export function createLivestock({ scene, world, bike, herds: found }) {   // fou
   // A friend's horse (party.js): the same one is in the field on both screens, so only which it is and how it goes are sent, `RIDE` whole numbers, and it is posed here as it is there.
   const friends = new Map(), GAITS = Object.keys(STRIDE), n = (v, k = 1000) => Math.round((v || 0) * k) || 0;
   const pack = (c, h, s) => [c.h.hi, c.h.beasts.indexOf(c), n(h.x), n(h.y), n(h.z), n(h.heading), n(h.pitch), n(h.lean), n(h.flip), h.flipWay[0], h.flipWay[1], h.wall ? 1 : 0, n(h.wall?.nx), n(h.wall?.nz), n(h.vy), n(h.land), n(s.stride), n(s.speed),
-    GAITS.indexOf(s.gait), (s.air ? 1 : 0) | (s.tuck ? 2 : 0) | (s.rail ? 4 : 0) | (h.grounded ? 8 : 0)];
+    GAITS.indexOf(s.gait), (s.air ? 1 : 0) | (s.tuck ? 2 : 0) | (s.rail ? 4 : 0) | (h.grounded ? 8 : 0) | (s.stomp ? 16 : 0), n(h.slip), n(h.rear), n(h.spin)];
   function friend(id, o, dt) {
     const had = friends.get(id), H = o && herds[o[0]]; if (H?.kind === 'horse' && !H.beasts) { wake(H); if (!H.shown) for (const c of H.beasts) c.g.visible = false; }
     let c = H?.kind === 'horse' && H.beasts[o[1]] || null; if (c && (c.small || c.ridden && c !== had?.c)) c = null;
@@ -188,8 +188,8 @@ export function createLivestock({ scene, world, bike, herds: found }) {   // fou
     if (!had || had.c !== c) { c.ridden = true; c.stray = false; strays.delete(c); }
     const [x, y, z, heading, pitch, lean, flip] = o.slice(2, 9).map(v => v / 1000), bit = b => !!(o[19] & b), wall = o[11] ? { nx: o[12] / 1000, nz: o[13] / 1000 } : null;
     friends.set(id, { c, at: { x, y, z, yaw: heading, stride: o[16] / 1000 } }); Object.assign(c, { x, y, z, yaw: heading });
-    poseHorse(c.a, { gait: GAITS[o[18]] ?? 'stand', stride: o[16] / 1000, speed: o[17] / 1000, air: bit(1), tuck: bit(2), rail: bit(4), rise: o[14] / 1000, nod: 0 }, dt);
-    placeHorse(c.a, { x, y, z, heading, pitch, lean, flip, flipWay: [o[9], o[10]], wall, vy: o[14] / 1000, land: o[15] / 1000, grounded: bit(8), rail: bit(4) }, dt); c.g.visible = true;
+    poseHorse(c.a, { gait: GAITS[o[18]] ?? 'stand', stride: o[16] / 1000, speed: o[17] / 1000, air: bit(1), tuck: bit(2), rail: bit(4), rise: o[14] / 1000, nod: 0, stomp: bit(16), skid: o[20] / 1000, rear: o[21] / 1000 }, dt);
+    placeHorse(c.a, { x, y, z, heading, pitch, lean, flip, flipWay: [o[9], o[10]], wall, vy: o[14] / 1000, land: o[15] / 1000, grounded: bit(8), rail: bit(4), rear: o[21] / 1000, spin: o[22] / 1000 }, dt); c.g.visible = true;
   }
   // A horse drawn as it goes, or stands: its head round to whoever is near.
   function standing(c, v, dt, dx, dz, db) {
