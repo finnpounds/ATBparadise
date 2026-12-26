@@ -13,8 +13,7 @@ Kingpin Pass: one paved hill, a board with its own physics, slides. A first try,
   and skate 3 esque controls for some bits"; "maybe another map with skateparks and hills ... but it's also the full functionality of the best day
   ever game" (that island is another piece of work). The right stick's flick up and down is kept free for ollies: slides use only its left and right.
 - **The bike is not touched.** `src/board.js` shares nothing with physics.js, tune.js or world.js, and the page loads none of them. Must stay so.
-- The page: `index.html` loads `src/boarding.js` in place of the game when the address has `?board`, so no island is loaded and it opens in a second or
-  two. Its settings are in `localStorage['altbike.board']` (with `?test`, a key of its own). The rider is the game's own, dressed from
+- The page: `index.html` loads `src/boarding.js` in place of the game when the address has `?board`, so no island is loaded (it does load the rider's drawing code, about 60 files). Its settings are in `localStorage['altbike.board']` (with `?test`, a key of its own). The rider is the game's own, dressed from
   `altbike.rider` (read, never written), in a Pro-Tec.
 - The hill (`src/boardhill.js`): a list of stretches, each a length, a turn in degrees and a grade. 1.17 miles line to line, 556 ft down, a mean of 9%,
   the steepest 12%; 23 ft of road with a 20 inch shoulder, then grass; hay bales outside every bend. Four hairpins and a long right; legs come no nearer
@@ -49,6 +48,8 @@ Kingpin Pass: one paved hill, a board with its own physics, slides. A first try,
 - The check: `node tools/boardcheck.mjs` (check.mjs runs it) rides all of the above and a computer rider down the whole hill on both wheels without
   falling (freeride 2:28, race 2:21). In a browser: `?board&test`, `window.boarding.advance(seconds, { lean, tuck, slide, brake, push })`,
   `?board&demo` to watch the computer ride.
+- Frame time on Finn's M3, 2026-12-26, on battery, 2048x1536, frames stepped by hand in the Claude app's browser: 3.4 ms at the top, 3.7 on the way to
+  Righty at 34 mph, 2.7 by the harbour; 200 to 370 draw calls, 70,000 to 172,000 triangles. The bike game's islands are 9 to 13 ms.
 - Not felt by Finn, so open: every number above; whether stick-right is the right way round for a slide; whether easing home is too strict or too kind;
   the poses (the heelside glove hand does not clearly reach the road); sound.
 - Later ideas: a Comet cruiser, ollies and a park board with flick controls; more hills and a skate island; racing a ghost of your best run; rain; cones
