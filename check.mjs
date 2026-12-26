@@ -6711,11 +6711,11 @@ if (world.PARKS) {
   // Every run, ridden down the middle in easy turns by somebody who looks about 10 m ahead and brakes over 27 mph.
   const bad = [], times = [];
   for (const p of runs) {
-    const a = spotOn(p, 14), s = newSkier(a.x, a.z, Math.atan2(a.ux, a.uz), world); let hits = 0, falls = 0, t = 0, on = null, most = 0;
+    const a = spotOn(p, 14), s = newSkier(a.x, a.z, Math.atan2(a.ux, a.uz), world); let hits = 0, falls = 0, t = 0, on = null, most = 0, knock = -9;
     for (; t < 240; t += DT) {
       on = pisteAt(s.x, s.z, [p], 30); if (!on || on.s > p.len - 14) break;
       const v = speed(s), q = spotOn(p, on.s + 6 + v * 0.8), side = Math.min(q.l, q.r) * 0.45 * Math.sin(on.s / 9), dx = q.x - q.uz * side - s.x, dz = q.z + q.ux * side - s.z, turn = Math.atan2(Math.sin(Math.atan2(dx, dz) - s.heading), Math.cos(Math.atan2(dx, dz) - s.heading));
-      for (const e of stepSki(s, { steer: Math.max(-1, Math.min(1, -turn * 2.2)), tuck: v < 4 ? 1 : 0, brake: v > 12 ? 0.6 : 0 }, DT, world)) { if (e.kind === 'bump') hits++; if (e.kind === 'fall') falls++; }
+      for (const e of stepSki(s, { steer: Math.max(-1, Math.min(1, -turn * 2.2)), tuck: v < 4 ? 1 : 0, brake: v > 12 ? 0.6 : 0 }, DT, world)) if ((e.kind === 'bump' || e.kind === 'fall') && on.s > knock + 8) { knock = on.s; e.kind === 'bump' ? hits++ : falls++; }   // getting going again beside what you hit is not another
       most = Math.max(most, v);
     }
     times.push(t); if (!on || on.s <= p.len - 14 || hits + falls > 2) bad.push(`${p.name}: ${on ? on.s.toFixed(0) : 'off it, not'} of ${p.len.toFixed(0)} m, ${hits} bumps, ${falls} falls`);
