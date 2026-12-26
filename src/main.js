@@ -6336,7 +6336,8 @@ const horseReach = () => horseback.canStop() ? horseback.reach(bike.x, bike.y, b
 function rideHorse(c) {
   endRace(); photo.cut(); hands.letGo(); gallop = false;
   if (!horseback.start(c)) return;
-  if (state.horse.rides < 3) toast(padSeen ? `${c.name}. Left stick goes where you point it, L1 gallops, ✕ jumps, ✕ again in the air flips. Jump at a wall to run along it. △ gets you down.` : `${c.name}. W A S D go where you look, Shift gallops, Space jumps, Space again in the air flips. Jump at a wall to run along it. E gets you down.`, 8);
+  const [go, run, jump, off] = touch.active ? ['The stick goes', 'Gallop gallops', 'Jump', 'Act'] : padSeen ? ['Left stick goes', 'L1 gallops', '✕', '△'] : ['W A S D go', 'Shift gallops', 'Space', 'E'];
+  if (state.horse.rides < 3) toast(`${c.name}. ${go} where you look, ${run}, ${jump} jumps, and again in the air flips. Jump along a wall to run on it. ${off} gets you down.`, 8);
 }
 function getDown() { if (horseback.canStop()) { horseback.stop(); firstFrame = true; } }
 // Skis (skiing.js): there is a rack of them at every lift, shop and at your shed while snow lies. On skis the button takes the lift, or takes them off.

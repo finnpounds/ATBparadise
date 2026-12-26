@@ -6743,12 +6743,12 @@ if (world.PARKS) {
     const near = Math.min(...paintHerds.filter(h => h.kind === 'horse').map(h => Math.hypot(h.x - c.x, h.z - c.z))); if (near > 260) bad.push(`${c.name} is ${near.toFixed(0)} m from the nearest horses`);
     if (!c.lift) continue;
     // A bike stood on the platform is taken to the top, rolls off it, and rides the ramp to the ground.
-    const start = c.lift.y, [lx, lz] = c.F(c.K.lift.at[0], c.K.lift.at[1]); let t = 0, y = start; expect(onLift(c, lx, lz, start), `nobody can stand on the platform of ${c.name}`);
+    const start = c.lift.y, [lx, lz] = c.F.at(c.K.lift.u, c.K.lift.v); let t = 0, y = start; expect(onLift(c, lx, lz, start), `nobody can stand on the platform of ${c.name}`);
     for (; t < 40 && y < c.high - 0.02; t += DT) { stepLift(c, true, DT, false); world.feetAt(y + 0.4); y = height(lx, lz); }
     if (y < c.high - 0.05) bad.push(`the hoist of ${c.name} stopped at ${y.toFixed(1)} of ${c.high.toFixed(1)} m`);
     for (; t < 90 && c.lift.y > c.low + 0.02; t += DT) stepLift(c, false, DT, true);
     if (c.lift.y > c.low + 0.05) bad.push(`the hoist of ${c.name} does not come down again`);
-    const [ax, az] = c.F(...c.K.down[0]), [bx, bz] = c.F(...c.K.down[1]); world.feetAt(c.high + 0.4); const b = createBike(ax, az, Math.atan2(bx - ax, bz - az), world); let off = 0, hit = 0;
+    const [ax, az] = c.F.at(...c.K.down[0]), [bx, bz] = c.F.at(...c.K.down[1]); world.feetAt(c.high + 0.4); const b = createBike(ax, az, Math.atan2(bx - ax, bz - az), world); let off = 0, hit = 0;
     for (let i = 0; i < 30 / DT; i++) { const d = Math.hypot(bx - b.x, bz - b.z); if (d < 3) break; const turn = Math.atan2(Math.sin(Math.atan2(bx - b.x, bz - b.z) - b.heading), Math.cos(Math.atan2(bx - b.x, bz - b.z) - b.heading)); world.feetAt(b.y); const v = Math.hypot(b.vx, b.vz); stepBike(b, { pedal: v < 5 ? 1 : 0, brake: v > 7 ? 0.6 : 0, steer: Math.max(-1, Math.min(1, -turn * 2)), lean: 0, hop: 0 }, DT, world); if (!b.grounded) off += DT; if (b.crash || b.hit > 3) hit++; }
     if (Math.hypot(bx - b.x, bz - b.z) >= 3 || hit || off > 1.2) bad.push(`the ramp of ${c.name}: ${Math.hypot(bx - b.x, bz - b.z).toFixed(0)} m short, ${hit} knocks, ${off.toFixed(1)} s in the air`);
   }
