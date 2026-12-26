@@ -311,7 +311,7 @@ export function plasterHand({ words } = {}) {
 export const plasterSleeve = () => wound([[0, 0.057, 0.057], [0.5, 0.053, 0.053], [1, 0.046, 0.044]], 9, { slant: 0.03 }).rotateX(-Math.PI / 2);   // from the elbow's end, along +y, one unit long
 // The arm itself is ownarm.js's, bones of one length from a shoulder beside his eyes. The `elbow` every pose is given is which way the elbow goes from that shoulder.
 // bare: no sleeves, or with `tee`, a colour, short ones.
-export function createArm(parent, { s = -1, skin = SKIN, sleeve = SLEEVE, cast = false, bare = false, tee = 0, other = false } = {}) {
+export function createArm(parent, { s = -1, skin = SKIN, sleeve = SLEEVE, cast = false, bare = false, tee = 0, other = false, stay = false } = {}) {
   const skinM = lam(skin), cloth = lam(tee || sleeve), root = new THREE.Group(), hand = makeOwnHand(1, skinM, skinM);
   hand.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
   root.add(hand);
@@ -328,8 +328,8 @@ export function createArm(parent, { s = -1, skin = SKIN, sleeve = SLEEVE, cast =
     if (!eyes.on || other) { const el = heel.clone().addScaledVector(pole.copy(heel).sub(hint).normalize(), -FORE); from.copy(el).addScaledVector(pole, other ? -0.1 : -UPPER); return el; }
     // Your own, and further than a step and a lean (the picture is still on its way there): the hand is not there yet either, it waits down by your side.
     const long = S.distanceTo(heel), over = long - REACH - MOST;
-    if (over > 0) { far = Math.min(1, over / 0.35); away.copy(S).sub(heel).multiplyScalar((long - REACH - MOST * (1 - far)) / long); away.y -= 0.5 * far; heel.add(away); }
-    eyes.ask(q.copy(heel).applyMatrix4(M), p.copy(S).applyMatrix4(M), still);
+    if (over > 0 && !stay) { far = Math.min(1, over / 0.35); away.copy(S).sub(heel).multiplyScalar((long - REACH - MOST * (1 - far)) / long); away.y -= 0.5 * far; heel.add(away); }
+    p.copy(S).applyMatrix4(M); if (!stay) eyes.ask(q.copy(heel).applyMatrix4(M), p, still);   // stay: the picture is framed as it is, and only your shoulder goes with the hand
     from.copy(eyes.lean).add(p).addScaledVector(eyes.r, -s * PAST[0]).addScaledVector(eyes.f, PAST[2]); from.y += PAST[1]; from.applyMatrix4(inv);
     S.applyMatrix4(M).add(eyes.lean).applyMatrix4(inv);
     pole.copy(hint).sub(S); pole.y -= 0.25; return bend(S, heel, pole);

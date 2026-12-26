@@ -187,6 +187,7 @@ It was: the forearm was one cylinder from the hand to wherever the scene said th
 - What a scene gives as the elbow is only a hint of which way it bends. `createArm` finds the shoulder from the last `S.look`.
 - A hand further off than an easy reach (0.47 m from the shoulder) is leaned after: the picture itself moves, up to 0.75 m (`MOST`), and back when the hand is done (`eyes.step`, in stage.js's `frame`). A hand moving about by less than 7 cm does not take the head along, and a kendama does not at all. Scenes need do nothing; one that sets the camera by itself, without `S.look`, gets no lean.
 - Further than that the hand is not drawn out there by itself: it waits down by your side till the picture has got there (the cast on the desk, as the shot comes across the room). So put what is handed over within about 1.3 m of the eyes. Teddy stands nearer in `pack` for that.
+- `stay: true` is for a picture that has to stay framed as it is while the hand goes all over it (the rag in chapter 7 of Seven Owners): no lean, only the shoulder goes.
 - `other: true` is for an arm that is not yours, seen from outside: the cast on him at the desk (`plastered` in bikeMesh.js hides the figure's own forearm). Both scenes that use it, the window in 10 and the sunset in 9, had stopped with an error at that line until 2026-12-26.
 - check.mjs measures the bones, the shoulder and the lean, near and far. Lengths, how far you lean and how fast are guesses, seen in stills only: the leaning has not been felt by Finn.
 
