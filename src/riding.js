@@ -61,6 +61,8 @@ export function createRiding({ bike, camera, world, sound, settings, feel, rumbl
       if (!bike.pedalling) i.pedal = 0;                   // a locked rear wheel stops the legs: the animation and sound follow
       // What is knocked into on the way: heard, felt in the hands, and in the view.
       if (was.speed - Math.hypot(bike.vx, bike.vz) > 2.5 && !bike.impact) { sound.bonk(); rumble(pad, 0.8, 0.4, 140); }   // rode into something
+      else if (bike.clip > 0.5) { sound.rock(Math.min(0.3, bike.clip * 0.05), 0.5); rumble(pad, Math.min(0.6, bike.clip * 0.12), 0.3, 90); }   // a shoulder off a tree: a thump, and on
+      bike.clip = 0;
       if (bike.grind && !was.grind) {                     // down onto a rail, a log, a ledge or a wall (grind.js)
         sound.grindOn(bike.grind.g.kind); rumble(pad, 0.5, 0.6, 90); R.kick = Math.max(R.kick, 0.05);
       }

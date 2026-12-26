@@ -1215,6 +1215,9 @@ export const ROOTS = [];
 
 // Everything the bike can hit: [x, z, radius, height]. A log is a row of low posts.
 export const BIKE = 0.55;                              // how much room the bike needs around its centre
+// A trunk is a touch narrower to the bike than to anything else (Finn, 2026-12-26: "narrowing the hit boxes for the trees just a touch"): the
+// bars at their real half width and a hand, not BIKE's whole berth. Only for riding: what is placed round trees still goes by `blocked`.
+export const TRUNK_ROOM = 0.42;
 const solids = [...TREES.map(([x, z, size]) => [x, z, treeRadius(size), Infinity]), ...LAID,
   ...WORKSHOPS.flatMap(w => [[...w.keeper, 0.3, Infinity], [...w.stand, 0.55, Infinity]])];   // the shopkeeper and the repair stand
 for (const [x, z, angle, len] of LOGS) {
@@ -1241,7 +1244,7 @@ export const CLIMBABLE = 0.5;
 const LOG_R = 0.18, LOG_TALL = 0.34, LOG_HOP = 0.2;
 const rideBuckets = new Map(), bumps = new Map();
 for (const s of [...TREES.map(([x, z, size]) => [x, z, treeRadius(size), Infinity]), ...ROCKS.filter(r => r[3] > ROLLABLE),
-  ...WORKSHOPS.flatMap(w => [[...w.keeper, 0.3, Infinity], [...w.stand, 0.55, Infinity]]),
+  ...WORKSHOPS.flatMap(w => [[...w.keeper, 0.3 + BIKE - TRUNK_ROOM, Infinity], [...w.stand, 0.55 + BIKE - TRUNK_ROOM, Infinity]]),   // (the same berth as ever)
   ...LOGS.flatMap(([x, z, angle, len]) => { const out = []; for (let t = -len / 2; t <= len / 2; t += 0.3) out.push([x + Math.sin(angle) * t, z + Math.cos(angle) * t, LOG_R, LOG_TALL, true]); return out; })]) {
   const k = bucket(s[0], s[1]);
   if (!rideBuckets.has(k)) rideBuckets.set(k, []);
@@ -1271,8 +1274,8 @@ export function bikeBlocked(x, z, up = 0, y, climbing = false) {
   for (let bx = -1; bx <= 1; bx++) for (let bz = -1; bz <= 1; bz++) {
     for (const [sx, sz, radius, tall, log] of rideBuckets.get(bucket(x + bx * BUCKET, z + bz * BUCKET)) || []) {
       if (climbing && tall <= CLIMBABLE) continue;      // up on it, front wheel first
-      const dx = x - sx, dz = z - sz, r = radius + (log ? 0.06 : tall < 0.5 ? TYRE : BIKE), d = Math.hypot(dx, dz);
-      if (d < r && d > 0 && (log ? LOG_HOP : tall) > up) return [dx / d, dz / d, r - d];
+      const dx = x - sx, dz = z - sz, r = radius + (log ? 0.06 : tall < 0.5 ? TYRE : tall === Infinity ? TRUNK_ROOM : BIKE), d = Math.hypot(dx, dz);
+      if (d < r && d > 0 && (log ? LOG_HOP : tall) > up) return [dx / d, dz / d, r - d, !log && tall >= 0.5];   // true: a trunk or a boulder, which is glanced off (physics.js)
     }
   }
   return (y !== undefined && GRINDS.length ? grindSide(past ? GRINDS.filter(g => g !== past) : GRINDS, x, z, y) : null) || blocked(x, z, Infinity, y);   // a rail's side; buildings, bridge walls and the side of a skinny
@@ -1372,7 +1375,7 @@ export function blocked(x, z, up = 0, y, body = BIKE) {
   for (let i = 0; i < SOLIDS.length; i++) {
     const o = SOLIDS[i], dx = x - o.x, dz = z - o.z;
     if (past?.boxes?.has(o)) continue;
-    if (dx > o.r || -dx > o.r || dz > o.r || -dz > o.r || up > o.low && up < Infinity) continue;
+    if (dx > o.r || -dx > o.r || dz > o.r || -dz > o.r || up > o.low && up < Infinity || y >= o.top) continue;
     const u = dx * o.ux + dz * o.uz, v = dx * o.uz - dz * o.ux, pu = o.hd + body - Math.abs(u), pv = o.hw + body - Math.abs(v);
     if (pu > 0 && pv > 0) {
       const su = Math.sign(u) || 1, sv = Math.sign(v) || 1;
@@ -3040,14 +3043,15 @@ export const clearTrees = where => dropTrees(where);
 export const clearLanes = lines => clearLines(lines);   // everything growing or lying within r of each line [ax, az, bx, bz, r] (the shooting clubs' lanes, clubs.js)
 // A solid box laid late, turned with (ux, uz) along hd and across hw (railway.js: a viaduct's piers), as the lifts' towers are.
 // low: how tall it is, where a disc or a stone can go over the top of it (a wall, a rail). Nothing given: nothing goes over. A bike or a walker never does.
-export const addSolid = (x, z, ux, uz, hw, hd, low = Infinity) => SOLIDS.push({ x, z, ux, uz, hw, hd, low, r: Math.hypot(hw, hd) + BIKE + 0.1 });
+// top: the height its top is at, where something stands on it and over it (horsecourse.js: a pillar, a tower with a roof you ride onto): nothing over that is stopped.
+export const addSolid = (x, z, ux, uz, hw, hd, low = Infinity, top = Infinity) => SOLIDS.push({ x, z, ux, uz, hw, hd, low, top, r: Math.hypot(hw, hd) + BIKE + 0.1 });
 if (PARKS) for (const s of PARKS.solids) addSolid(s.x, s.z, s.ux, s.uz, s.hw, s.hd, s.low);       // a skatepark's ledges and the overpass's pillars
 for (const [x0, z0, x1, z1] of QUAYS) { const l = Math.hypot(x1 - x0, z1 - z0); addSolid((x0 + x1) / 2, (z0 + z1) / 2, (z1 - z0) / l, (x0 - x1) / l, l / 2, 0.15); }
 // Our own buildings and pieces (ownSizes.js) while things are placed are their whole box; once all is placed (floors.js) only what is solid of them stops anyone.
 export function ownSolids(b, x, z, a, list) {
   const s = Math.sin(a), c = Math.cos(a);
   if (b) BOXED.add(b);
-  for (const o of list) addSolid(x + o.x * c + o.z * s, z - o.x * s + o.z * c, s, c, o.w / 2, o.d / 2, o.low);
+  for (const o of list) addSolid(x + o.x * c + o.z * s, z - o.x * s + o.z * c, s, c, o.w / 2, o.d / 2, o.low, o.top);
 }
 export const solidsBy = (x, z, r) => SOLIDS.filter(o => Math.abs((x - o.x) * o.ux + (z - o.z) * o.uz) < o.hd + r && Math.abs((x - o.x) * o.uz - (z - o.z) * o.ux) < o.hw + r);   // the ones within r of a place (grindspots.js)
 export function dropSolid(x, z) { const i = SOLIDS.findIndex(o => o.x === x && o.z === z); if (i >= 0) SOLIDS.splice(i, 1); }   // one taken away again (liftlines.js: a lift's tower)

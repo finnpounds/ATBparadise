@@ -104,7 +104,7 @@ export function createSettings({ bike, sound, actions, triggers, feelCard }) {
     <label><input type="checkbox" data-opt="easyPedal"> Easy pedalling (Cross twice)
       <small>On the controller, tap Cross twice and the pedals keep turning, so there is nothing to hold down. Cross again, a brake or walking stops them. In the Oru it keeps you paddling the same way.</small></label>
     <label><input type="checkbox" data-opt="ragdoll"> Ragdoll crashes
-      <small>Hit a tree, a rock or a wall hard, go over the bars or wash out, and the rider is thrown off and tumbles. Space or Circle gets up.</small></label>
+      <small>Hit a tree, a rock or a wall hard and square on, go over the bars or wash out, and the rider is thrown off and tumbles. A clipped tree or a big landing is ridden out. Space or Circle gets up.</small></label>
     <label><input type="checkbox" data-opt="breakdowns"> Breakdowns
       <small>Now and then a flat, a snapped chain or a loose stem out on the trail: rare, and mostly earned. Fix it with a tool roll, or get to a workshop.</small></label>
     <label>Bike comes to you <select data-opt="bikeCall">${Object.entries(CALLS).map(([id, name]) => `<option value="${id}">${name}</option>`).join('')}</select>

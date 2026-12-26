@@ -22,7 +22,7 @@ import { windAt, exposure } from './wind.js';
 const COLOURS = ['#22d3ee', '#f472b6', '#a78bfa', '#fb923c'];
 const KEEP = 'altbike.ride';          // sessionStorage: the ride to get back into after the page reloads onto the host's map
 
-export function createParty({ scene, bike, state, world, take, save, toast, found, menu, standing, activities, sound = null, ridden = () => true, mesh: myBike = () => null, free = () => true }) {
+export function createParty({ scene, bike, state, world, take, save, toast, found, menu, standing, activities, sound = null, ridden = () => true, mesh: myBike = () => null, mount = () => null, steed = () => {}, free = () => true }) {
   let net = null, retried = false;
   const riders = new Map(), items = new Map(), asked = new Set(), shared = new Map();   // shared: the friends' bin at home, key -> item
   const showing = createShowing(scene), props = createProps(scene);      // what each is doing (showing.js): sent, and drawn
@@ -58,7 +58,7 @@ export function createParty({ scene, bike, state, world, take, save, toast, foun
     if (!r) return;
     for (const m of [r.ride, r.parked]) if (m) { scene.remove(m); disposeBike(m); }
     if (r.person) scene.remove(r.person);
-    props.gone(id);
+    props.gone(id); steed(id, null, 0);
     scene.remove(r.label); r.label.material.map.dispose(); r.label.material.dispose();
     riders.delete(id);
   }
@@ -81,7 +81,7 @@ export function createParty({ scene, bike, state, world, take, save, toast, foun
     s.smoke = has && { ...has, lift: r.lift };
     const show = (m, on) => { if (m) m.visible = on; };
     const now = r.track.at(performance.now()), off = now?.k !== undefined, trick = now?.w;     // just what they are at, if that has come: off the bike when it says where the bike is
-    props.draw(id, now?.t, now?.l);
+    props.draw(id, now?.t, now?.l); steed(id, now?.o, dt);
     if (trick) Object.assign(s, { twirl: trick.twirl, twirlWay: trick.way, twirlAt: trick.at, pose: trick.pose, poseWay: trick.poseWay, footOut: trick.foot, wave: trick.wave, waveT: performance.now() / 1000 });
     else if (s.pose || s.twirl || s.footOut || s.wave) Object.assign(s, { twirl: '', twirlAt: 0, pose: '', footOut: false, wave: 0 });
     let mesh, body = null;                            // body: whichever holds what they smoke
@@ -387,8 +387,8 @@ export function createParty({ scene, bike, state, world, take, save, toast, foun
     if (aboard && (w || aboard.t || aboard.l)) { over = 4; net.does(aboard); }
     else if (off) {
       over = 4;
-      const s = activities.smokeEnd();
-      net.does(showing.look(now, { body: activities.showBody(), bike: myBike(), spot: bike, game: !!playing, more: s && { s: s.toArray().map(v => Math.round(v * 1000)) } }));
+      const s = activities.smokeEnd(), o = mount();                    // o: the horse you are on
+      net.does(showing.look(now, { body: activities.showBody(), bike: myBike(), spot: bike, game: !!playing, more: { ...(s && { s: s.toArray().map(v => Math.round(v * 1000)) }), ...(o && { o }) } }));
     } else if (over) { over--; net.does({ m: Math.round(now), z: 1 }); }        // and that is that, said more than once: any one may be lost
     for (const p of showing.next()) net.shape(p);
   }

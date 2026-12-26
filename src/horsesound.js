@@ -1,0 +1,43 @@
+// A horse, as heard: a hoofbeat for every foot that comes down, by what it comes down on (a thud on grass, a crunch on gravel, a clop on boards and road, a splash), a snort, the blanket's
+// creak on a landing, and the bell on the Bell Tower. All made here: no samples. Only measured, never heard.
+export function createHorseSound(sound) {
+  let ac = null, out = null, noise = null, meter = null, scrape = null;
+  function start() {
+    const line = sound.line?.(); if (!line) return false;
+    if (ac === line.ctx) return true;
+    ac = line.ctx; out = ac.createGain(); out.gain.value = 0.9; out.connect(line.to); meter = ac.createAnalyser(); meter.fftSize = 2048; out.connect(meter);
+    noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    return true;
+  }
+  function burst(type, freq, q, level, secs, wait = 0) {
+    const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), t = ac.currentTime + wait; s.buffer = noise; f.type = type; f.frequency.value = freq; f.Q.value = q;
+    g.gain.setValueAtTime(level, t); g.gain.exponentialRampToValueAtTime(0.0006, t + secs); s.connect(f); f.connect(g); g.connect(out); s.start(t, Math.random() * 0.6, secs + 0.03);
+  }
+  function tone(from, to, level, secs, wait = 0, type = 'sine') {
+    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + wait; o.type = type; o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + secs);
+    g.gain.setValueAtTime(level, t); g.gain.exponentialRampToValueAtTime(0.0006, t + secs); o.connect(g); g.connect(out); o.start(t); o.stop(t + secs + 0.03);
+  }
+  const hoof = (on, level) => {
+    if (!start()) return; const v = level * (0.85 + 0.3 * Math.random()), k = 0.93 + 0.14 * Math.random();
+    if (on === 'water') { burst('bandpass', 900 * k, 0.7, 0.22 * v, 0.18); burst('lowpass', 300, 0.7, 0.2 * v, 0.12); return; }
+    if (on === 'board' || on === 'road' || on === 'rock') { const f = (on === 'board' ? 420 : 1050) * k; burst('bandpass', f, 5, 0.75 * v, 0.07); tone(f * 0.9, f * 0.6, 0.16 * v, 0.06); if (on === 'board') tone(120 * k, 70, 0.3 * v, 0.1); return; }
+    tone(105 * k, 48, 0.42 * v, 0.1); burst('lowpass', 330 * k, 0.7, 0.34 * v, 0.07); if (on === 'gravel') burst('bandpass', 2300 * k, 0.8, 0.16 * v, 0.08);
+  };
+  return {
+    hoof,
+    land(on, hard) { hoof(on, 0.8 + hard); if (!ac) return; tone(80, 38, 0.3 + 0.4 * hard, 0.18); hoof(on, 0.5 + 0.6 * hard); burst('bandpass', 700, 1.5, 0.05 + 0.08 * hard, 0.12, 0.03); },
+    jump() { if (start()) { burst('lowpass', 420, 0.8, 0.2, 0.12); burst('bandpass', 620, 0.8, 0.1, 0.2, 0.02); } },
+    flip() { if (start()) for (let i = 0; i < 3; i++) burst('bandpass', 500 + 260 * i, 1.1, 0.12, 0.16, i * 0.07); },
+    // Shod feet along a rail (kind) at v m/s, for as long as it is called with one: steel rings high, wood and stone rasp lower.
+    slide(kind, v) {
+      if (!kind && !scrape || !start()) return;
+      if (scrape?.ac !== ac) { const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noise; s.loop = true; f.type = 'bandpass'; f.Q.value = 3; g.gain.value = 0; s.connect(f); f.connect(g); g.connect(out); s.start(); scrape = { ac, f, g }; }
+      scrape.g.gain.setTargetAtTime(kind ? 0.16 * Math.min(1, v / 8) : 0, ac.currentTime, 0.03); if (kind) scrape.f.frequency.setTargetAtTime(kind === 'log' ? 700 : kind === 'wall' || kind === 'ledge' ? 1300 : 2300 + 60 * v, ac.currentTime, 0.05);
+    },
+    snort() { if (start()) for (let i = 0; i < 9; i++) burst('bandpass', 520 - 22 * i, 1.4, 0.16 * (1 - i / 11), 0.045, 0.034 * i); },
+    bell() { if (start()) for (const [r, a, s] of [[0.5, 0.2, 5], [1, 0.26, 3.6], [1.19, 0.17, 2.6], [1.5, 0.1, 2], [2, 0.16, 1.7], [2.74, 0.08, 0.9], [3.76, 0.05, 0.5]]) tone(392 * r, 391.4 * r, a, s); },
+    lever() { if (start()) { burst('bandpass', 900, 3, 0.4, 0.08); tone(190, 90, 0.3, 0.16, 0.05); for (let i = 0; i < 5; i++) burst('bandpass', 1500, 4, 0.16, 0.04, 0.3 + i * 0.13); } },
+    creak(level) { if (start()) burst('bandpass', 300 + 120 * Math.random(), 9, 0.3 * level, 0.16); },
+    level() { if (!meter) return 0; const a = new Float32Array(meter.fftSize); meter.getFloatTimeDomainData(a); return Math.sqrt(a.reduce((n, x) => n + x * x, 0) / a.length); },
+  };
+}
