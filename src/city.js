@@ -17,6 +17,14 @@ export const standD = (x, z) => { const u = Math.abs(x - STAND.x), v = z - STAND
 export const CHESS = [[20.5, 45.5, 0.4], [24.2, 47, 0.4], [27.9, 48.5, 0.4]];
 // What stands along the kerbs (`things` in the map's city: [kind, x, z, yaw, dice], placed by tools/build_harvard.mjs): how long each is and how deep, metres.
 export const THINGS = { rack: [3.2, 1.7], bench: [1.9, 0.6], papers: [1.6, 0.5], hydrant: [0.4, 0.4], mail: [0.6, 0.6], bin: [0.6, 0.6] };
+// Shapes of the City's that are not drawn: a trailer, a roof, and what the City calls overhead walkways (one over the alley by the Coop, two at the art centre), which were boxes hung in the air (Finn, 2026-12-26: "There's a floating building in the square").
+export const LEFT_OUT = b => b.t === 'MOBILE' || b.t === 'OVHD-WALKWAY' || b.id === '999-964';
+// How high a house stands: the lowest and highest ground at its corners, the foot of its walls and the floor they are measured from.
+export function standing(b, high) {
+  const r = cityRing(b.p); let lo = Infinity, hi = -Infinity;
+  for (let i = 0; i < r.length; i += 2) { const y = high(r[i], r[i + 1]); lo = Math.min(lo, y); hi = Math.max(hi, y); }
+  return { lo, foot: lo - 0.8, base: hi };
+}
 export const cityRing = (r, k = 0.1) => r.map(v => v * k);
 
 export function createCity(C) {
@@ -41,7 +49,7 @@ export function createCity(C) {
   const put = (o, x0, z0, x1, z1) => { for (let i = Math.floor((x0 - 1) / TILE); i <= Math.floor((x1 + 1) / TILE); i++) for (let j = Math.floor((z0 - 1) / TILE); j <= Math.floor((z1 + 1) / TILE); j++) { const k = key(i, j); walls.has(k) ? walls.get(k).push(o) : walls.set(k, [o]); } };
   const houses = [];
   for (const b of C.buildings) {
-    if (b.t === 'OVHD-WALKWAY' || b.t === 'MOBILE' || b.id === '999-964') continue;                    // up in the air: ridden under
+    if (LEFT_OUT(b)) continue;                    // up in the air: ridden under
     const rings = [cityRing(b.p), ...(b.holes ?? []).map(h => cityRing(h))], o = { b, rings, x0: Infinity, z0: Infinity, x1: -Infinity, z1: -Infinity };
     for (let i = 0; i < rings[0].length; i += 2) { o.x0 = Math.min(o.x0, rings[0][i]); o.x1 = Math.max(o.x1, rings[0][i]); o.z0 = Math.min(o.z0, rings[0][i + 1]); o.z1 = Math.max(o.z1, rings[0][i + 1]); }
     fill(rings, k => { if (kind[k]) kind[k] = HOUSE; near[k] = 1; });

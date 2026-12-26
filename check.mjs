@@ -6334,6 +6334,28 @@ if (world.CITY) {
   const things = world.CITY.C.things, { THINGS } = await import('./src/city.js'), ways = Object.values(JSON.parse((await import('node:fs')).readFileSync(new URL('./tools/harvard_study.json', import.meta.url)))).flatMap(s => s.route ?? [[s.x, s.z]]);
   for (const [kind, x, z] of things) { expect(THINGS[kind] && world.CITY.blocked(x + 0.01, z, 0.3), `the ${kind} at ${x}, ${z} is not solid`); expect(world.CITY.kindAt(x, z) !== 2, `the ${kind} at ${x}, ${z} stands in the street`); expect(ways.every(([a, b]) => Math.hypot(a - x, b - z) > THINGS[kind][0] / 2 + 1.5), `the ${kind} at ${x}, ${z} is in a way of the story`); }
   expect(things.length > 50, `${things.length} things along the kerbs`);
+  // Nothing floats (Finn, 2026-12-26: "There's a floating building in the square"): the walls of every house go down into the ground all the way round,
+  // and what is built by hand has its foot in the ground. And the river's bridges have a deck to be seen from above ("bridge is wrong").
+  const { standing, cityRing, LEFT_OUT } = await import('./src/city.js'), { landmarks } = await import('./src/squareLandmarks.js'), { deckAt, CROSSINGS } = world, C = world.CITY.C, high = (x, z) => height(x, z, false) - world.CITY.lie(x, z);
+  for (const b of C.buildings) {
+    if (LEFT_OUT(b)) continue;
+    const r = cityRing(b.p), { foot } = standing(b, high); let gap = -Infinity;
+    for (let i = 0; i < r.length; i += 2) {
+      const x = r[i], z = r[i + 1], dx = r[(i + 2) % r.length] - x, dz = r[(i + 3) % r.length] - z, n = Math.ceil(Math.hypot(dx, dz)) || 1;
+      for (let k = 0; k < n; k++) gap = Math.max(gap, foot - high(x + dx * k / n, z + dz * k / n));
+    }
+    expect(gap < -0.05, `the building ${b.id} at ${r[0].toFixed(0)}, ${r[1].toFixed(0)} floats ${gap.toFixed(2)} m over the ground`);
+  }
+  const pieces = [], faces = [], gather = () => ({ house: { tri: (...p) => { faces.push(p.slice(0, 3)); }, quad: (...p) => { faces.push(p.slice(0, 3), [p[0], p[2], p[3]]); }, box: (x, y, z, w, h, d) => { pieces.push([x, y, z, w, h, d]); } } }), draw = crossings => landmarks({ C, CITY: world.CITY, of: gather, high, land: (x, z) => height(x, z, false), BUILDINGS, CROSSINGS: crossings, deckAt });
+  draw([]);
+  for (const [x, y, z, w, h, d] of pieces) { const gap = y - high(x, z), on = pieces.some(q => Math.hypot(q[0] - x, q[2] - z) < 1 && q[1] < y && q[1] + q[4] > y - 0.02); expect(on || !(w > 1.6 && d > 1.6 && h > 1 && gap > 0.05 && gap < 1.4), `something ${w.toFixed(1)} by ${d.toFixed(1)} m built at ${x.toFixed(0)}, ${z.toFixed(0)} stands ${gap.toFixed(2)} m over the ground`); }
+  faces.length = 0; draw(CROSSINGS);
+  for (const c of CROSSINGS.filter(q => q.style === 'river')) for (let u = 1; u < c.len; u += 3) for (const v of [-0.35, 0, 0.35]) {
+    const s = Math.sin(c.heading), k = Math.cos(c.heading), x = c.a[0] + s * u + k * v * c.w, z = c.a[1] + k * u - s * v * c.w;
+    const over = faces.some(([a, b, e]) => { const D = (p, q) => (q[2] - p[2]) * (x - p[0]) - (q[0] - p[0]) * (z - p[2]), up = (b[2] - a[2]) * (e[0] - a[0]) - (b[0] - a[0]) * (e[2] - a[2]); return up > 1e-6 && D(a, b) >= 0 && D(b, e) >= 0 && D(e, a) >= 0 && Math.abs((a[1] + b[1] + e[1]) / 3 - deckAt(c, u)) < 0.2; });
+    expect(over, `${c.name}: no deck to be seen ${u} m along`);
+    expect(Math.abs(height(x, z) - deckAt(c, u)) < 0.1, `${c.name}: what is ridden is ${(height(x, z) - deckAt(c, u)).toFixed(2)} m off the deck ${u} m along`);
+  }
   const { createStudents, MANY, WALK } = await import('./src/students.js'); let seed = 5; const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647, said = [];
   for (const [x, z] of [[0, 14], [100, -100], [-60, 100], [215, -60]]) {
     const S = createStudents({ CITY: world.CITY, blocked: world.blocked, rand }), you = { x, z, vx: 0, vz: 0 }; let walls = 0, went = 0;
