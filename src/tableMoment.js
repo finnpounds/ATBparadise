@@ -19,7 +19,7 @@ const GUESTS = [
   { id: 'Hattie', chair: 'ridgegap', seat: 0.475, look: [0x2f4a5a, 0x2c3034, 0xc99070, 0x6b5a50, 0x2f4a5a], says: '“Is this one going up,” says Hattie, “or coming down?”' },
   { id: 'Signe', chair: 'volcano', seat: 0.72, look: [0x5a7a9a, 0x3a3f50, 0xf0c8a4, 0xe6e4de, 0xc8372d], says: '“You can see everything from up here,” says Signe. “It’s only a little supper. It’s eleven dishes.”' },
   { id: 'Duke', chair: 'driftless', seat: 0.38, look: [0xc2321a, 0xe8dcc0, 0xb07a50, 0xd8d8d4, 0xe9c46a], says: '“It isn’t my stool,” says Duke. “I’m only watching it for somebody.”' },
-  { id: 'Nan', chair: 'fattire', seat: 0.36, look: lookOf('Nan'), says: '“You don’t get out of one of these,” says Nan. “I’ll stay till spring.”' },
+  { id: 'Dorothea', chair: 'fattire', seat: 0.36, look: [0x6a3f5a, 0x3a3f46, 0xe6b893, 0xb9b4aa, 0xd9b25a], says: '“I’ve only got it out till spring,” says Dorothea. “Shh.” That was to the chair.' },
 ];
 const flame = () => { const root = new THREE.Group(), body = new THREE.Mesh(new THREE.SphereGeometry(0.0095, 8, 8).scale(1, 2.3, 1).translate(0, 0.019, 0), new THREE.MeshBasicMaterial({ color: 0xffdf90 })), halo = glow(0xffa040, 0.34); halo.position.y = 0.02; root.add(body, halo); return { root, set(k, lean = 0) { root.visible = k > 0.02; body.scale.setScalar(0.35 + 0.65 * k); body.rotation.z = lean; halo.scale.setScalar(0.12 + 0.22 * k); } }; };
 const taper = () => solid([[C(0.0065, 0.008, 0.3, 9), 0xf3ead2, 0, 0.15, 0], [C(0.001, 0.001, 0.012, 5), 0x26262a, 0, 0.305, 0]]);

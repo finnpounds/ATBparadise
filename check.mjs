@@ -7331,6 +7331,12 @@ if (MAP_ID === 'tutorial') {
   { const { readFileSync } = await import('node:fs'), src = f => readFileSync(new URL(`./src/${f}`, import.meta.url), 'utf8'), { CUPS, shelf, EXTRA } = await import('./src/cups.js');
     const has = src('moments.js').match(/tutorial: .*has: \[([^\]]*)/)[1].match(/\w+/g), written = [...src('ringhamMoments.js').split('export const MOMENTS')[1].matchAll(/^  (\w+): \{/gm)].map(m => m[1]), ids = orders.map(o => o.id);
     expect(ids.every(id => has.includes(id) && written.includes(id) && CUPS[id]) && has.length === 8 && written.length === 8, `the first chapter's scenes: ${has} asked for, ${written} written`);
+    // Supper at the table (keys.js): once a chair from each of the six is home and not before, said once, at the table itself, and never again after.
+    { const K = await import('./src/keys.js'), all = Object.keys(K.CHAIRS), s = { chapter: 4, keys: true, late: {} }, at = K.TABLE(), here = R.smalls().find(q => q.id === 'supper'), offered = () => R.smallAt(s, at.x + 1, at.z)?.id;
+      const early = all.slice(0, -1).some(id => { s.late[id] = true; return K.supper(s) || offered() === 'supper'; }) || K.found(s, all); s.late[all.at(-1)] = true;
+      const say = K.found(s, all), twice = K.found(s, all), goal = K.supper(s), was = offered(); if (here) R.doSmall(s, here);
+      expect(all.length === 6 && !early && say && !twice && goal?.at.x === at.x && was === 'supper' && here.scene === 'table' && s.supper && !K.supper(s) && offered() === 'longtable' && /^  table: \{/m.test(src('tableMoment.js')), `supper at the table: early ${early}, said ${!!say}, twice ${!!twice}, offered ${was}, after ${offered()}`);
+      const seats = [...src('tableMoment.js').matchAll(/chair: '(\w+)'/g)].map(m => m[1]); expect(new Set(seats).size === 6 && seats.every(id => K.CHAIRS[id]), `supper's chairs: ${seats}`); }
     expect(!shelf([], false).length && ids.every((id, n) => { const c = shelf(ids.slice(0, n + 1), n % 2 > 0); return c.length === n + 2 && c[0] === EXTRA; }), 'the shed has one cup over'); }
   for (const [why, old] of [['a story begun', { story: { id: 'cat' } }], ['a rail pass', { pass: true }], ['400 m ridden', { odo: 400 }]]) {
     const s = { ...fresh(), ...old };
