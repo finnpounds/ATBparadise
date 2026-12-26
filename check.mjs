@@ -3,6 +3,7 @@ import { layCozy } from './src/cozyPlots.js';
 import * as world from './src/world.js';
 import { createBike, stepBike, NEUTRAL, cruisePedal, WHIP_AIR } from './src/physics.js';
 import { MAPS, OPEN, MAP_ID } from './src/maps.js';
+const SMALL = MAPS[MAP_ID].alone || MAP_ID === 'homespoke';   // an island made for a small story: fewer puddles and inns than one made for Explore, its station further out, canoes of its own
 import { layUndergrowth } from './src/flora.js';
 import { slamBerms, lightBerms, calmBerms, skidBerms, lineBerms, leaveBerms, flow } from './tools/slam.mjs';
 import * as U from './src/unlimited.js';
@@ -2875,7 +2876,7 @@ console.log('\nPuddles (world.PUDDLES, filled by the rain):');
   const [dryK] = through(0, 25), [fullK, deepest] = through(1, 25), [slowDry] = through(0, 15), [slowFull] = through(1, 15);
   console.log(`  ${PUDDLES.length} puddles in the trails' low spots (${offTrail} off a trail); a passing shower fills them to ${(afterPassing * 100).toFixed(0)}%, a 3-minute shower to ${(afterShower * 100).toFixed(0)}%, and they dry in ${(dries / 60).toFixed(0)} minutes`);
   console.log(`  coasting through a full 4 m puddle: from 25 km/h it comes out at ${fullK.toFixed(1)} (${dryK.toFixed(1)} when dry), from 15 km/h at ${slowFull.toFixed(1)} (${slowDry.toFixed(1)})`);
-  expect(PUDDLES.length > (MAPS[MAP_ID].alone ? 25 : 40) * SNUG && offTrail === 0 && afterPassing < 0.5 && afterShower > 0.95 && dries > 600 && dryK - fullK > 2 && dryK - fullK < 9 && slowDry - slowFull > 0.5 && deepest > 0.9,
+  expect(PUDDLES.length > (SMALL ? 25 : 40) * SNUG && offTrail === 0 && afterPassing < 0.5 && afterShower > 0.95 && dries > 600 && dryK - fullK > 2 && dryK - fullK < 9 && slowDry - slowFull > 0.5 && deepest > 0.9,
     'puddles should sit on the trails, fill in the rain, dry slowly and slow a bike riding through');
   // Frozen over in deep winter (seasons.js): no drag and no splash, but braking on one is braking on ice.
   const { tuneFor: tuneIce } = await import('./src/tune.js'), { STOCK: STOCK_ICE } = await import('./src/catalogue.js');
@@ -3722,7 +3723,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
 
 // Wren's far cups (farcups.js), in a story game: a wing opened where the table says goes by each kite's with your hands off; each float is on open water a kayak can be put in on; the wing itself is
 // in the bag only once it is given, and always outside the story.
-if (OPEN.includes(MAP_ID) && MAP_ID !== 'homespoke') {
+if (OPEN.includes(MAP_ID)) {
   const Fc = await import('./src/farcups.js'), { PARA, FLIES, createGlide, stepGlide, tryPara, paraKick } = await import('./src/flight.js'), { afloat } = await import('./src/boats.js'), { bankNear } = await import('./src/fishing.js');
   const list = Fc.cups(), told = { chapter: 2.5, work: { on: true, done: [] }, caps: 0 }, away = [];
   for (const c of list.filter(q => q.kite)) {
@@ -4220,7 +4221,7 @@ if (OPEN.includes(MAP_ID) && MAP_ID !== 'homespoke') {
   const back = STATION?.arrive;
   const far = STATION ? Math.hypot(STATION.x - SPAWN.x, STATION.z - SPAWN.z) : Infinity, path = STATION ? world.nearestPath(STATION.x, STATION.z)[0] : Infinity;
   console.log(`The train: ${STATION ? `${STATION.name}, ${Math.round(far)} m from the start, ${path.toFixed(0)} m from a path` : 'no station'}.`);
-  expect(STATION && far < (MAPS[MAP_ID].alone ? 500 : 250) && path < 20 && [[STATION.x, STATION.z], back].every(([x, z]) => !blocked(x, z) && surfaceAt(x, z) !== 'water'), 'the train station is missing, far from town or a path, or where a bike cannot stand');
+  expect(STATION && far < (SMALL ? 500 : 250) && path < 20 && [[STATION.x, STATION.z], back].every(([x, z]) => !blocked(x, z) && surfaceAt(x, z) !== 'water'), 'the train station is missing, far from town or a path, or where a bike cannot stand');
 }
 
 // Trail work (Finn, 2026-12-19: "Trail work is phenomenal"): deadfall stops a bike ridden into it, but can be walked over,
@@ -4938,7 +4939,7 @@ if (OPEN.includes(MAP_ID) && MAP_ID !== 'homespoke') {
   s.chapter = 3; I.openIsles(s, 'fourwinds', true, []);
   expect(I.openIsles(s, 'fourwinds', true, ['tunnel']).join() === 'volcano,fattire' && I.openIsles(s, 'fourwinds', true, ['tunnel']).length === 0 && I.isOpen(s, 'volcano', true), 'the Shiosai Line opens its islands once, and for good');
   s.chapter = 4;
-  expect(I.openIsles(s, 'fourwinds', true, ['tunnel']).length === 2 && OPEN.filter(id => !I.isOpen(s, id, true)).join() === 'ridgegap,driftless,fellsisland', 'chapter four opens its last two');
+  expect(I.openIsles(s, 'fourwinds', true, ['tunnel']).length === 2 && OPEN.filter(id => !I.isOpen(s, id, true)).join() === 'ridgegap,driftless,fellsisland,homespoke', 'chapter four opens its last two');
   for (const n of [1, 2, 2.5, 3, 4]) { const lines = I.shutLines({ chapter: n }, OPEN.filter(id => !I.isOpen({ chapter: n }, id, true))); expect(lines.length && lines.every(q => q.label && q.note && !/undefined/.test(q.label + q.note)), `what is shut in chapter ${n}`); }
   // One way out per side (Finn, 2026-12-21): the way home lands you where you left Four Winds from, the far station by default.
   const home = (from, back) => I.readTicket(I.ticket(from, 'fourwinds', null, back));
@@ -5195,7 +5196,7 @@ if (OPEN.includes(MAP_ID) && MAP_ID !== 'homespoke') {
   expect(things.every((t, i) => Math.abs(world.height(...t) - stood[i]) < 0.05), 'a motel moved the ground under something to find');
   expect(JSON.stringify(findHerds(world, biomeAt, off)) === JSON.stringify(herds), 'a motel moved a herd');
   expect(M.filter(m => m.kind === 'inn').length === 1, 'no inn by the town');
-  expect(M.length >= (MAP_ID === 'tutorial' ? 1 : MAPS[MAP_ID].alone ? 3 : 4), `only ${M.length} places to stay`);
+  expect(M.length >= (MAP_ID === 'tutorial' ? 1 : SMALL ? 3 : 4), `only ${M.length} places to stay`);
   for (const m of M) {
     const lot = [];
     for (let v = 0.8; v <= m.lot; v += 0.9) for (let u = -m.w / 2 + 0.5; u < m.w / 2; u += 1) lot.push(m.at(u, v));
@@ -5617,7 +5618,7 @@ if (OPEN.includes(MAP_ID) && MAP_ID !== 'homespoke') {
   for (const n in WIDE) expect(sands[n][0] > sands.stock[0] + 3 && sands[n][2] > sands.stock[2] + 3, `the ${n} floats no better than the stock bike on sand or snow`);
   const fresh = r => ({ odo: r * 4000 + 1, bought: [], owned: Object.fromEntries(Object.keys(SLOTS).map(k => [k, {}])) });
   const wides = new Set(C.COMPLETES.filter(c => c.wide).map(c => c.id)), forSale = Array.from({ length: 12 }, (_, r) => WORKSHOPS.flatMap((w, i) => C.bikes(i, fresh(r))));
-  if (MAP_ID !== 'fattire') expect((!world.TIDE || MAP_ID === 'homespoke') && (!world.CANOES.length || MAPS[MAP_ID].alone) && forSale.every(l => l.every(o => !wides.has(o.id))) && world.capAt(0, 0) === 0, 'an older map has a tide, an ice cap or the island\'s wide bikes for sale');
+  if (MAP_ID !== 'fattire') expect((!world.TIDE || MAP_ID === 'homespoke') && (!world.CANOES.length || SMALL) && forSale.every(l => l.every(o => !wides.has(o.id))) && world.capAt(0, 0) === 0, 'an older map has a tide, an ice cap or the island\'s wide bikes for sale');
   else {
     expect(forSale.every(l => l.length >= 4 && l.every(o => wides.has(o.id))), 'the island should always have four wide bikes for sale');
     const wide = WORKSHOPS.flatMap((w, i) => E.shelf(i, fresh(0))).filter(o => o.slot === 'tyres').map(o => PARTS.tyres.find(p => p.id === o.id));

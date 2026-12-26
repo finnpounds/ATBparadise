@@ -24,6 +24,8 @@ export const ISLES = {
   // the whole of Four Winds below and the way down to town in front (Finn, 2026-12-22: "start in a place with a bigger hill, and you ride down it and see everything").
   wheelhouse: { by: 'train', at: 'the south-east, just past ' + MAPS.tutorial.name, over: 'the long trestle', port: 'Alm Halt', via: 'tunnel' },
   fattire: { by: 'ferry', at: 'the south-east', port: 'Pine Beach Pier', via: 'launch' },   // shares Pine Beach's launch with Volcano Isle
+  // The second story's island. Where it lies is where it always lay for that story's horizon (farland.js place), so its skies are as they were.
+  homespoke: { by: 'train', at: 'the far south-east', over: 'the causeway', port: 'Hoodoo Halt' },
 };
 const isle = id => ISLES[id] ?? { by: 'ferry', at: 'the sea' };
 // One way out per side of Four Winds (Finn, 2026-12-21: "a way to get to each of the other islands off of the ... north, south,
@@ -78,6 +80,8 @@ export const OPENS = {
   paradise: { chapter: 3, order: 'light', when: `Opens when the Headlands Rack Railway runs again on ${MAPS.fourwinds.name}` },
   driftless: { chapter: 3, order: 'bay', when: `Opens when the Headlands Bridge lifts for boats again on ${MAPS.fourwinds.name}` },
   fellsisland: { chapter: 3, order: 'ferry', when: `Opens when the Driftwood Ferry runs again on ${MAPS.fourwinds.name}` },
+  // No chapter and no repairs there: the line comes back with the board that lists it, and nobody says why.
+  homespoke: { chapter: 3, order: 'board', when: `Opens when the departures board on ${MAPS.fourwinds.name} says something other than SOON` },
   highland: { chapter: 2.5, when: AFTER }, bridges: { chapter: 2.5, when: AFTER }, strade: { chapter: 4, when: CLOCK }, redwood: { chapter: 4, when: CLOCK },
 };
 const chapterOf = s => Math.max(1, s.chapter || 1);
