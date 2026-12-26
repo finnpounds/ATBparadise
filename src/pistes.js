@@ -14,16 +14,15 @@ export function pistes(world) {
   });
 }
 // The trees and shrubs on them cut, once everything on the map is placed (main.js, check.mjs): nothing else moves for it. A map with runs of its own has kept them clear itself.
-const S = 4, cells = new Set(), at = (x, z) => Math.round(x / S) * 100003 + Math.round(z / S);
+const S = 4, cells = new Map(), at = (x, z) => Math.round(x / S) * 100003 + Math.round(z / S);
 export const onRun = (x, z) => cells.has(at(x, z));   // on one of them or within a few metres: no bank of plowed snow is thrown up across it (main.js nearSteps)
 export function cutRuns(world) {
-  const all = [...(world.PISTES?.length ? [] : RUNS[MAP_ID] ?? []), ...linesOf(world)], lines = []; if (!all.length) return 0;   // the runs, and the powder lines
+  const all = [...(world.PISTES?.length ? [] : RUNS[MAP_ID] ?? []), ...linesOf(world)], none = []; if (!all.length) return 0;   // the runs, and the powder lines
   for (const { pts } of all) for (let i = 2; i < pts.length; i += 2) {
-    const n = lines.push([pts[i - 2], pts[i - 1], pts[i], pts[i + 1]]) - 1;
-    for (let x = Math.min(pts[i], pts[i - 2]) - CUT - S; x <= Math.max(pts[i], pts[i - 2]) + CUT + S; x += S) for (let z = Math.min(pts[i + 1], pts[i - 1]) - CUT - S; z <= Math.max(pts[i + 1], pts[i - 1]) + CUT + S; z += S) cells.add(at(x, z));
+    const line = [pts[i - 2], pts[i - 1], pts[i], pts[i + 1]];
+    for (let x = Math.min(pts[i], pts[i - 2]) - CUT - S; x <= Math.max(pts[i], pts[i - 2]) + CUT + S; x += S) for (let z = Math.min(pts[i + 1], pts[i - 1]) - CUT - S; z <= Math.max(pts[i + 1], pts[i - 1]) + CUT + S; z += S) { const k = at(x, z), c = cells.get(k); c ? c.push(line) : cells.set(k, [line]); }
   }
-  const on = (x, z) => onRun(x, z) && lines.some(([ax, az, bx, bz]) => {
-    if (Math.abs(x - ax) > 30 || Math.abs(z - az) > 30) return false;
+  const on = (x, z) => (cells.get(at(x, z)) ?? none).some(([ax, az, bx, bz]) => {
     const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
     return Math.hypot(x - ax - dx * t, z - az - dz * t) < CUT;
   });

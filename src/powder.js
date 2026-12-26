@@ -30,7 +30,8 @@ export function powder(world) {
         const size = 1.8 + 1.3 * r(), v = side * (k === 0 ? 0.4 + 1.8 * r() : k === 1 ? -(3.2 + 1.2 * r()) : 4.4 + r()), on = s + 2.2 * (r() - 0.5), x = q.x - q.uz * v + q.ux * (on - s), z = q.z + q.ux * v + q.uz * (on - s), h = 0.45 + 0.6 * r();
         const grade = (world.height(x - q.ux * 2, z - q.uz * 2) - world.height(x + q.ux * 2, z + q.uz * 2)) / 4;
         if (grade < 0.22 || ['road', 'water', 'ice'].includes(world.surfaceAt(x, z)) || world.trailAt?.(x, z, 4) || world.blocked(x, z, 0.3, undefined, size) || p.pillows.some(o => Math.hypot(o.x - x, o.z - z) < (o.r + size) * 0.72)) continue;
-        const o = { x, z, r: size, y: world.height(x, z, false) + h, ux: q.ux, uz: q.uz, tilt: Math.min(0.32, grade * 0.4), s: on };
+        const o = { x, z, r: size, y: world.height(x, z, false) + h, ux: q.ux, uz: q.uz, tilt: Math.min(0.32, grade * 0.4), s: on }, foot = o.r * 0.85;
+        if (o.y - o.tilt * foot - world.height(x + q.ux * foot, z + q.uz * foot, false) > 2.9) continue;   // at the top of a drop: it would stand twice as tall as you
         p.pillows.push(o); put(x - size * 1.35, x + size * 1.35, z - size * 1.35, z + size * 1.35, 'pillows', o);
       }
     }

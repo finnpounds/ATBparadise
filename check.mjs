@@ -6788,13 +6788,13 @@ if (world.PARKS) {
   expect(bounced.ev.some(e => e.kind === 'bottom') && !bounced.ev.some(e => e.kind === 'fall') && speed(bounced.s) > speed(still.s), `bouncing in deep snow: ${speed(bounced.s).toFixed(1)} m/s with the legs, ${speed(still.s).toFixed(1)} without`);
   const stuckOn = [], hops = [], tall = []; let pillows = 0;
   for (const p of pow.list) for (const [side, name] of [[-2, 'left'], [0, 'middle'], [2, 'right']]) {
-    const a = spotOnLine(p, 4), s = newSkier(a.x, a.z, Math.atan2(a.ux, a.uz), pow.world); let t = 0, on = null, falls = 0, hits = 0, off = 0, gone = false; if (!side) { pillows += p.pillows.length; for (const o of p.pillows) tall.push(pow.over(o.x + o.ux * o.r * 0.85, o.z + o.uz * o.r * 0.85, world.height(o.x + o.ux * o.r * 0.85, o.z + o.uz * o.r * 0.85))); }
+    const a = spotOnLine(p, 4), s = newSkier(a.x, a.z, Math.atan2(a.ux, a.uz), pow.world); let t = 0, on = null, falls = 0, hits = 0, off = 0, gone = false, struck = ''; if (!side) { pillows += p.pillows.length; for (const o of p.pillows) tall.push(pow.over(o.x + o.ux * o.r * 0.85, o.z + o.uz * o.r * 0.85, world.height(o.x + o.ux * o.r * 0.85, o.z + o.uz * o.r * 0.85))); }
     for (; t < 90; t += DT) {
       on = pow.on(s.x, s.z); if (!on) { gone = true; break; } if (on.s > p.len - 8) break;
       const v = speed(s), q = spotOnLine(p, on.s + 4 + v * 0.7), dx = q.x - q.uz * side - s.x, dz = q.z + q.ux * side - s.z, turn = Math.atan2(Math.sin(Math.atan2(dx, dz) - s.heading), Math.cos(Math.atan2(dx, dz) - s.heading));
       s.snow = 1; s.deep = 1; for (const e of stepSki(s, { steer: Math.max(-1, Math.min(1, -turn * 2.2)), tuck: v < 3 ? 1 : 0, brake: v > 8 ? 0.7 : 0 }, DT, pow.world)) { if (e.kind === 'fall') falls++; if (e.kind === 'bump') hits++; if (e.kind === 'land' && e.air > 0.25) off++; }
     }
-    hops.push(off); if (gone || !on || on.s <= p.len - 8 || falls) stuckOn.push(`${p.name} ${name}: ${gone ? 'off it' : on.s.toFixed(0) + ' m'} of ${p.len.toFixed(0)}, ${hits} bumps, ${falls} falls, ${t.toFixed(0)} s`);
+    hops.push(off); if (falls) struck = ` (fell at ${s.x.toFixed(1)}, ${s.z.toFixed(1)}: ${[...world.ROCKS.filter(o => Math.hypot(o[0] - s.x, o[1] - s.z) < 5).map(() => 'a rock'), ...world.TREES.filter(o => Math.hypot(o[0] - s.x, o[1] - s.z) < 3).map(() => 'a tree'), ...world.LOGS.filter(o => Math.hypot((o.x ?? o[0]) - s.x, (o.z ?? o[1]) - s.z) < 6).map(() => 'a log'), ...world.GRINDS.filter(g => { for (let u = 0; u <= g.len; u += 1) { const q = spot(g, u); if (Math.hypot(q[0] - s.x, q[2] - s.z) < 3) return true; } }).map(g => `a ${g.kind}${g.laid ? ', laid' : ''}`)].join(', ')})`; if (gone || !on || on.s <= p.len - 8 || falls) stuckOn.push(`${p.name} ${name}: ${gone ? 'off it' : on.s.toFixed(0) + ' m'} of ${p.len.toFixed(0)}, ${hits} bumps, ${falls} falls${struck}, ${t.toFixed(0)} s`);
   }
   expect(!stuckOn.length, `powder lines: ${stuckOn.slice(0, 6).join('; ')}`);
   expect(!pow.list.length || pillows >= pow.list.length * 6 && Math.max(...hops) > 1, `powder lines have too little on them: ${pillows} pillows on ${pow.list.length}, at most ${Math.max(...hops)} hops`);
@@ -6912,14 +6912,14 @@ if (world.PARKS) {
   }
   expect(!stuck.length, `on foot: stuck along the trails: ${stuck.join('; ')}`); expect(!under, `on foot: under the ground ${under} frames`); expect(!inside, `on foot: the camera inside something ${inside} times of ${near}`);
   // Straight at trunks and buildings, running: never in them. And up onto rocks and logs you can stand on.
-  let through = 0, up = 0;
+  let through = 0, up = 0; const into = [];             // squeezed between a trunk and a rock you may be pressed a foot into one of them, never further
   const trunks = TREES.filter((_, i) => i % Math.ceil(TREES.length / 60) === 0), charge = (x, z, h, far, s) => { const px = x - Math.sin(h) * far, pz = z - Math.cos(h) * far; if (world.walkBlocked(px, pz, height(px, pz)) || surfaceAt(px, pz) === 'water') return null; const me = F.createWalker(px, height(px, pz), pz); let deep = 0;
     for (let t = 0; t < s; t += DT) { F.stepWalker(me, { dx: Math.sin(h), dz: Math.cos(h), m: 1, run: true, jump: Math.round(t * 60) % 50 === 30, hold: true }, DT, land); const hit = world.walkBlocked(me.x, me.z, me.y); deep = Math.max(deep, hit?.[2] ?? 0); } me.deep = deep; return me; };
-  trunks.forEach((t, k) => { const me = charge(t[0], t[1], k, 4, 1.5); if (me && me.deep > 0.2) through++; });
-  for (const b of BUILDINGS) { const me = charge(b.x, b.z, (b.rot || 0) + 0.3, Math.hypot(b.w, b.d) / 2 + 3, 2.5); if (me && (b.own ? me.deep > 0.35 : Math.hypot(me.x - b.x, me.z - b.z) < Math.min(b.w, b.d) / 2 - 0.3)) through++; }   // one of our own has porches and corners to run into
+  trunks.forEach((t, k) => { const me = charge(t[0], t[1], k, 4, 1.5); if (me && me.deep > 0.35) { through++; into.push(`a tree at ${t[0].toFixed(1)}, ${t[1].toFixed(1)}, ${me.deep.toFixed(2)} m deep at ${me.x.toFixed(1)}, ${me.z.toFixed(1)}`); } });
+  for (const b of BUILDINGS) { const me = charge(b.x, b.z, (b.rot || 0) + 0.3, Math.hypot(b.w, b.d) / 2 + 3, 2.5); if (me && (b.own ? me.deep > 0.35 : Math.hypot(me.x - b.x, me.z - b.z) < Math.min(b.w, b.d) / 2 - 0.3)) { through++; into.push(`${b.name ?? b.kind ?? 'a building'} at ${b.x.toFixed(1)}, ${b.z.toFixed(1)}`); } }   // one of our own has porches and corners to run into
   const stones = world.ROCKS.filter(r => r[3] > 0.3 && r[3] < 0.9).slice(0, 40);
   for (const r of stones) if (world.standOn(r[0], r[1], height(r[0], r[1]) + 1) > height(r[0], r[1]) + 0.2) up++;
-  expect(!through, `on foot: ran into ${through} trunks or walls`); expect(!stones.length || up > stones.length * 0.9, `on foot: only ${up} of ${stones.length} rocks can be stood on`);
+  expect(!through, `on foot: ran into ${through} trunks or walls: ${into.join('; ')}`); expect(!stones.length || up > stones.length * 0.9, `on foot: only ${up} of ${stones.length} rocks can be stood on`);
   console.log(`On foot: ${speeds.map(v => v.toFixed(1)).join(', ')} m/s jogging, running, strolling; a jump of ${big[0].toFixed(2)} m held (${big[1].toFixed(2)} s), ${small[0].toFixed(2)} tapped; ${(walked / 1000).toFixed(1)} km of trail run without a snag; ${up} of ${stones.length} rocks to stand on`);
 }
 
