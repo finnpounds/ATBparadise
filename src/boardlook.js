@@ -1,0 +1,233 @@
+// Downhill longboarding, how the rider and board look: the board (deck, trucks that steer, wheels), the game's own dressed rider posed on it for every
+// stance (tuck, stood up, arms out, heelside and toeside slides stood up and with a glove down, a foot down, a push, sat on the road), and the lines the
+// wheels leave when they slide. boarding.js makes the scene and calls these each frame. All the poses are by eye, from how it is done: Finn has not seen them.
+import * as THREE from 'three';
+import { buildRagdoll, poseRagdoll } from './bikeMesh.js';
+import { BOARD, BOARDS, WHEELS, angle, switched, heelside, speed } from './board.js';
+
+const V = (x, y, z) => new THREE.Vector3(x, y, z), clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+export const DECK = 0.108;      // m, the top of the deck over the road: 70 mm wheels under a flat topmount
+
+// ---- The board ----
+// What each board is to look at: deck height over the road, wheel radius and width, hanger and track, where the feet stand (toward the nose, metres).
+// The cruiser is 33 inches with a kicktail (Comet's page); the park board the common 32 inch popsicle on 54 mm wheels. Widths and kick angles are by eye.
+export const LOOKS = {
+  downhill: { deck: DECK, r: 0.035, w: 0.052, hanger: 0.165, track: 0.11, feet: [0.25, -0.25] },
+  cruiser: { deck: 0.104, r: 0.0325, w: 0.05, hanger: 0.15, track: 0.1, feet: [0.2, -0.3] },
+  park: { deck: 0.09, r: 0.027, w: 0.032, hanger: 0.135, track: 0.085, feet: [0.17, -0.33] },
+};
+export function buildBoard(kind = 'downhill') {
+  const g = new THREE.Group(), L = LOOKS[kind], base = BOARDS[kind].wheelbase ?? BOARD.wheelbase;
+  const top = new THREE.MeshLambertMaterial({ color: kind === 'cruiser' ? 0x2c3a34 : 0x1b1b1d }), wood = new THREE.MeshLambertMaterial({ color: 0xc9a66b });
+  const flat = (pts, from, to) => {      // a deck outline, extruded: length along z (the nose at +z), top at y = 0
+    const shape = new THREE.Shape(); pts(shape);
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.014, bevelEnabled: false, curveSegments: 4 });
+    geo.rotateX(Math.PI / 2); geo.rotateY(-Math.PI / 2);
+    const m = new THREE.Mesh(geo, [top, wood]); m.castShadow = true;       // (an extrusion's first material is its two faces, the second its edge)
+    const belly = new THREE.Mesh(new THREE.PlaneGeometry(0.17, to - from), new THREE.MeshLambertMaterial({ color: 0xb98a4a }));
+    belly.rotation.x = Math.PI / 2; belly.position.set(0, -0.0145, (from + to) / 2);
+    g.add(m, belly);
+  };
+  const kick = (z, long, wide, up) => {  // a kicked-up end: a rounded tongue, hinged where it leaves the flat
+    const shape = new THREE.Shape(); shape.moveTo(0, -wide); shape.lineTo(long * 0.55, -wide); shape.quadraticCurveTo(long, -wide * 0.9, long, 0); shape.quadraticCurveTo(long, wide * 0.9, long * 0.55, wide); shape.lineTo(0, wide); shape.closePath();
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.014, bevelEnabled: false, curveSegments: 4 });
+    geo.rotateX(Math.PI / 2); geo.rotateY(-Math.PI / 2);
+    const m = new THREE.Mesh(geo, [top, wood]); m.castShadow = true;
+    const hinge = new THREE.Group(); hinge.position.z = z; hinge.rotation.y = z < 0 ? Math.PI : 0; hinge.rotation.x = z < 0 ? up : -up; hinge.add(m); g.add(hinge);
+  };
+  if (kind === 'downhill') {
+    const w = 0.125, n = 0.47;           // a 37 inch directional topmount: wide at the front foot, a little taper to the tail
+    flat(sh => { sh.moveTo(-n, -w * 0.82); sh.lineTo(-n * 0.2, -w); sh.lineTo(n * 0.72, -w); sh.quadraticCurveTo(n, -w * 0.9, n, -w * 0.35); sh.lineTo(n, w * 0.35); sh.quadraticCurveTo(n, w * 0.9, n * 0.72, w); sh.lineTo(-n * 0.2, w); sh.lineTo(-n, w * 0.82); sh.closePath(); }, -n, n);
+  } else if (kind === 'cruiser') {
+    const w = 0.115, n = 0.42, t = -0.29; // 33 inches: a pointed nose, a kicktail behind the back truck
+    flat(sh => { sh.moveTo(t, -w * 0.9); sh.lineTo(n * 0.45, -w); sh.quadraticCurveTo(n * 0.95, -w * 0.8, n, 0); sh.quadraticCurveTo(n * 0.95, w * 0.8, n * 0.45, w); sh.lineTo(t, w * 0.9); sh.closePath(); }, t, n);
+    kick(t, 0.13, w * 0.9, 0.33);
+  } else {
+    const w = 0.105, n = 0.235;           // 32 inches: flat between the trucks' bolts, a nose and a tail the same
+    flat(sh => { sh.moveTo(-n, -w); sh.lineTo(n, -w); sh.lineTo(n, w); sh.lineTo(-n, w); sh.closePath(); }, -n, n);
+    kick(n, 0.17, w, 0.36); kick(-n, 0.17, w, 0.36);
+  }
+  const metal = new THREE.MeshLambertMaterial({ color: 0x9aa0a6 }), thane = new THREE.MeshLambertMaterial({ color: 0xffffff });
+  const trucks = [], wheelGeo = new THREE.CylinderGeometry(L.r, L.r, L.w, 14), drop = L.deck - 0.014 - L.r;
+  wheelGeo.rotateZ(Math.PI / 2);
+  for (const end of [1, -1]) {
+    const t = new THREE.Group();
+    t.position.set(0, -0.014, end * base / 2);
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.02, 0.085), metal), hanger = new THREE.Mesh(new THREE.BoxGeometry(L.hanger, 0.03, 0.035), metal);
+    plate.position.y = -0.01;
+    const swing = new THREE.Group();
+    hanger.position.y = -drop + 0.013; swing.add(hanger);
+    for (const side of [1, -1]) { const wh = new THREE.Mesh(wheelGeo, thane); wh.position.set(side * L.track, -drop, 0); wh.castShadow = true; swing.add(wh); }
+    t.add(plate, swing); g.add(t); trucks.push(swing);
+  }
+  g.userData = { trucks, thane, kind };
+  return g;
+}
+export const WHEEL_COLOR = { freeride: 0xf2e8d0, race: 0xe2553a, cruiser: 0xe9a23b, park: 0xf4f4f0 };       // cream, and a red: no maker's colours
+
+// ---- The stances ----
+// Each joint as [toward the nose, toward your toes, up from the deck], metres, for a rider 1.78 m tall. `turn` is how far the chest has come round from
+// side-on to face the nose; kF kB are which way the knees point.
+const S = (pelvis, neck, turn, handF, handB, footF, footB, kF, kB) => ({ pelvis, neck, turn: [turn, 0, 0], handF, handB, footF, footB, kF, kB });
+const ROAD = -DECK + 0.02;
+const POSE = {
+  stand: S([0, 0, 0.84], [0.03, 0.04, 1.31], 0.25, [0.32, 0.16, 0.95], [-0.3, 0.18, 0.95], [0.25, 0.02, 0], [-0.25, 0, 0], [0.4, 1, 0.1], [-0.4, 1, 0.1]),
+  crouch: S([-0.03, 0.02, 0.5], [0.1, 0.06, 0.93], 0.3, [0.3, 0.2, 0.62], [-0.3, 0.18, 0.6], [0.25, 0.02, 0], [-0.25, 0, 0], [0.5, 1, 0.2], [-0.5, 1, 0.2]),
+  ollie: S([0, 0.02, 0.6], [0.07, 0.05, 1.05], 0.22, [0.44, 0.2, 1.18], [-0.44, 0.16, 1.12], [0.25, 0.02, 0.02], [-0.25, 0, 0.02], [0.6, 1, 0.2], [-0.6, 1, 0.2]),
+  air: S([0, 0, 0.9], [0, 0.02, 1.38], 0.4, [0.5, 0.18, 1.46], [-0.52, 0.16, 1.44], [0.25, 0.02, 0], [-0.25, 0, 0], [0.4, 1, 0.1], [-0.4, 1, 0.1]),
+  tuck: S([-0.17, 0, 0.55], [0.27, 0.02, 0.7], 0.92, [-0.3, 0.1, 0.63], [-0.32, -0.08, 0.63], [0.27, 0, 0], [-0.2, 0.04, 0.03], [1, 0.25, 0.3], [1, 0.5, -0.5]),
+  heelUp: S([0, -0.2, 0.64], [0.02, -0.13, 1.11], 0.12, [0.46, 0.3, 1.06], [-0.46, 0.28, 1.04], [0.26, 0, 0], [-0.26, 0, 0], [0.45, 1, 0], [-0.45, 1, 0]),
+  toeUp: S([0, 0.1, 0.66], [0.04, 0.34, 1.06], -0.12, [0.42, 0.52, 0.94], [-0.44, 0.36, 1.1], [0.26, 0, 0], [-0.26, 0, 0], [0.4, 1, -0.3], [-0.4, 1, -0.3]),
+  heelGlove: S([-0.02, -0.15, 0.34], [0.1, -0.36, 0.75], 0.3, [0.3, -0.78, ROAD], [-0.12, 0.26, 0.74], [0.24, 0, 0], [-0.24, 0, 0], [0.5, 1, 0.4], [-0.5, 1, 0.4]),
+  toeGlove: S([0, 0.1, 0.43], [0.08, 0.49, 0.62], 0, [0.32, 0.86, ROAD], [-0.14, 0.82, ROAD], [0.25, 0, 0], [-0.25, 0, 0], [0.5, 1, -0.5], [-0.5, 1, -0.5]),
+  foot: S([0.1, 0.05, 0.72], [0.17, 0.09, 1.18], 0.85, [0.34, 0.22, 0.86], [-0.06, 0.34, 0.86], [0.22, 0, 0], [-0.04, 0.27, ROAD], [1, 0.4, 0], [1, 0.4, 0.3]),
+  down: S([0, 0, ROAD + 0.12], [-0.33, 0, ROAD + 0.46], 1, [-0.4, 0.3, ROAD], [-0.4, -0.3, ROAD], [0.78, 0.14, ROAD + 0.04], [0.74, -0.16, ROAD + 0.04], [0, 0, 1], [0, 0, 1]),
+};
+const KEYS = Object.keys(POSE.stand);
+const mix = (a, b, t) => { if (t <= 0) return a; if (t >= 1) return b; const o = {}; for (const k of KEYS) o[k] = [a[k][0] + (b[k][0] - a[k][0]) * t, a[k][1] + (b[k][1] - a[k][1]) * t, a[k][2] + (b[k][2] - a[k][2]) * t]; return o; };
+
+// The middle joint of a limb of two bones a and b long, bent toward `pole`.
+function bend(root, end, a, b, pole) {
+  const d = end.clone().sub(root), len = Math.min(d.length(), (a + b) * 0.999), along = (a * a - b * b + len * len) / (2 * len), out = Math.sqrt(Math.max(0, a * a - along * along));
+  d.normalize();
+  const p = pole.clone().addScaledVector(d, -pole.dot(d));
+  if (p.lengthSq() < 1e-8) p.set(0, 1, 0);
+  return root.clone().addScaledVector(d, along).addScaledVector(p.normalize(), out);
+}
+
+export function buildRider(who) {
+  const g = buildRagdoll(who);
+  g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  // Slide gloves: a puck on each palm.
+  const puck = new THREE.MeshLambertMaterial({ color: 0xf4f1e6 });
+  g.userData.pucks = g.userData.limbs.map(L => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.02, 10), puck); m.rotation.x = Math.PI / 2; m.position.z = 0.03; L.hand.add(m); return m; });
+  g.userData.look = { slide: 0, heel: 1, down: 0, sw: 0, push: 0, air: 0, crouch: 0, up: 0 };
+  return g;
+}
+
+// Where the board is in the world: the middle of the deck's top, its axes (nose, left, up, tipped with the lean), and the road's own up.
+const _f = V(), _l = V(), _u = V(), _o = V(), _q = new THREE.Quaternion();
+export function boardFrame(b, hill, tip) {
+  const p = hill.at(b.s), sn = Math.sin(b.h), cs = Math.cos(b.h), rel = b.h - p.h;
+  // the road falls by its grade along itself and by its bank across: the deck lies on that
+  const dyF = -(p.g * Math.cos(rel) + p.bank * Math.sin(rel)), dyL = p.g * Math.sin(rel) - p.bank * Math.cos(rel);
+  _f.set(sn, dyF, cs).normalize(); _l.set(cs, dyL, -sn).normalize();
+  _u.crossVectors(_f, _l).normalize();          // nose x left is up, in this game's axes (x right, z on, y up)
+  const up = _u.clone();
+  _q.setFromAxisAngle(_f, -tip);                 // + tips the left rail down
+  _l.applyQuaternion(_q); _u.applyQuaternion(_q);
+  _o.set(b.x, b.y + (b.alt || 0), b.z).addScaledVector(up, LOOKS[b.kind]?.deck ?? DECK);
+  return { o: _o.clone(), f: _f.clone(), l: _l.clone(), u: _u.clone(), up };
+}
+
+// One frame of the rider and the board. `t` is the clock for the push; dt eases the stance.
+export function poseAll(rider, board, b, hill, dt) {
+  const K = rider.userData.k, look = rider.userData.look, v = speed(b), W = WHEELS[b.wheels];
+  const ang = angle(b), sliding = b.out || !!b.skid;
+  const ease = (key, to, rate) => { look[key] += (to - look[key]) * (1 - Math.exp(-rate * dt)); };
+  ease('slide', sliding ? smooth(0.1, 0.6, Math.abs(ang)) : 0, sliding ? 12 : 7);
+  if (sliding && Math.abs(ang) > 0.08) ease('heel', heelside(b) ? 1 : 0, 14);
+  ease('down', b.fall ? 1 : 0, b.fall ? 14 : 6);
+  ease('air', (1 - b.tuck) * smooth(8, 13, v) * (b.foot > 0.2 ? 0 : 1), 5);
+  if (!sliding || Math.abs(ang) > 1.3) look.sw = switched(b) ? 1 : 0;
+  // The deck tips with the lean, and you see the wobbles in it. (At speed the true lean is under a degree: a little of the cornering push is added so it reads.)
+  const fx = Math.sin(b.h), fz = Math.cos(b.h), sideG = (b.ax * fz - b.az * fx) / 9.81;
+  const tip = b.fall ? 0 : clamp(b.lean * 0.8 + 0.16 * sideG * (1 - look.slide) + b.wob * 0.22, -0.42, 0.42);
+  const F = boardFrame(b, hill, tip);
+  board.position.copy(F.o);
+  board.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(F.l, F.u, F.f));      // the board is built with its nose at +z, up at +y
+  board.userData.trucks[0].rotation.y = b.axle[0].steer; board.userData.trucks[1].rotation.y = b.axle[1].steer;
+  // Off the ground: the tail goes down and the nose up as it pops, it levels at the top; a flip rolls it, a shove-it turns it round under you.
+  ease('crouch', b.fall ? 0 : b.crouch, 18); ease('up', b.air && !b.fall ? 1 : 0, b.air ? 22 : 9);
+  if (b.air && b.trick?.pop) { const t = clamp(b.airT / 0.3, 0, 1); board.rotateX(-0.6 * Math.sin(Math.PI * t) * (1 - t * 0.4)); board.position.addScaledVector(F.up, 0.05 * Math.sin(Math.PI * t)); }
+  if (b.shoveDir) board.rotateY(Math.PI * b.shove * b.shoveDir);
+  if (b.tailFirst) board.rotateY(Math.PI);
+  if (b.flipDir) { board.rotateZ(-2 * Math.PI * b.flip * b.flipDir); board.position.addScaledVector(F.up, 0.06 * Math.sin(Math.PI * b.flip)); }
+
+  // The stance, mixed from the ones above.
+  let pose = mix(mix(POSE.stand, POSE.air, look.air), POSE.tuck, b.tuck);
+  if (b.foot > 0.02) pose = mix(pose, POSE.foot, b.foot);
+  if (b.pushT > 0) {                                                       // a push: the back foot goes down ahead and sweeps back
+    const ph = 1 - b.pushT / 0.62, on = ph < 0.55, push = mix(pose, POSE.foot, Math.min(1, Math.sin(ph * Math.PI) * 1.4));
+    push.footB = [on ? 0.22 - ph * 1.1 : -0.38 + (ph - 0.55) * 0.5, 0.26, on ? ROAD : ROAD + 0.16 * Math.sin((ph - 0.55) / 0.45 * Math.PI)];
+    pose = push;
+  }
+  if (look.crouch > 0.01) pose = mix(pose, POSE.crouch, look.crouch);
+  if (look.up > 0.01) { pose = mix(pose, POSE.ollie, look.up); if (b.flipDir || b.shoveDir) { const lift = 0.16 * Math.sin(Math.PI * Math.max(b.flip, b.shove)); pose = { ...pose, footF: [pose.footF[0], pose.footF[1], pose.footF[2] + lift], footB: [pose.footB[0], pose.footB[1], pose.footB[2] + lift] }; } }
+  { const ft = LOOKS[b.kind].feet; pose = { ...pose, footF: [pose.footF[0] * ft[0] / 0.25, pose.footF[1], pose.footF[2]], footB: b.pushT > 0 ? pose.footB : [pose.footB[0] * -ft[1] / 0.25, pose.footB[1], pose.footB[2]] }; }
+  if (look.sw) { const m = {}; for (const k of KEYS) m[k] = [-pose[k][0], pose[k][1], pose[k][2]]; pose = { ...m, handF: m.handB, handB: m.handF, footF: m.footB, footB: m.footF, kF: m.kB, kB: m.kF, turn: pose.turn }; }
+  if (look.slide > 0.01) {
+    const g = b.glove, sl = mix(mix(POSE.toeUp, POSE.heelUp, look.heel), mix(POSE.toeGlove, POSE.heelGlove, look.heel), g);
+    pose = mix(pose, sl, look.slide);
+  }
+  const goofy = b.goofy ? 1 : -1;                                          // toes are to the right of the nose, for a regular rider
+  const toWorld = a => F.o.clone().addScaledVector(F.f, a[0] * K).addScaledVector(F.l, a[1] * K * goofy).addScaledVector(a[2] > 0.2 ? F.up : F.u, a[2] * K);
+  // Lean in against the push of a carve: the body goes over as far as the push asks, the feet stay on the deck.
+  const tilt = (1 - look.slide) * clamp(sideG, -0.9, 0.9) * 0.75;
+  const J = {};
+  for (const k of ['pelvis', 'neck', 'handF', 'handB', 'footF', 'footB']) { J[k] = toWorld(pose[k]); if (pose[k][2] > 0.2) J[k].addScaledVector(F.l, tilt * pose[k][2] * K); }
+  if (look.down > 0.01) {
+    // Down: sat on the road, sliding on shorts and gloves, feet first the way it is going.
+    const cx = Math.sin(b.chi), cz = Math.cos(b.chi), base = V(b.x, b.y + DECK, b.z).addScaledVector(V(cz, 0, -cx), 0.5 * goofy);
+    const hand = (b.goofy ? -1 : 1) * (look.sw ? -1 : 1), D = k => base.clone().add(V(cx * POSE.down[k][0] + cz * POSE.down[k][1] * hand, POSE.down[k][2], cz * POSE.down[k][0] - cx * POSE.down[k][1] * hand).multiplyScalar(K));
+    for (const k of Object.keys(J)) J[k].lerp(D(k), look.down);
+  }
+  // Which of your own limbs is the leading one: the left, for a regular rider, till you are riding switch.
+  const front = (b.goofy ? 'R' : 'L'), back = b.goofy ? 'L' : 'R', nameF = look.sw ? back : front;
+  // The shoulders and hips: side-on to the board, the leading one toward the end that leads, and round toward square as the stance turns to face that end.
+  const turn = pose.turn[0] * Math.PI / 2, across = F.f.clone().multiplyScalar(Math.cos(turn) * (look.sw ? -1 : 1)).addScaledVector(F.l, -Math.sin(turn) * goofy);
+  if (look.down > 0.01) across.lerp(V(Math.cos(b.chi), 0, -Math.sin(b.chi)).multiplyScalar(nameF === 'L' ? 1 : -1), look.down).normalize();
+  const sh = 0.19 * K, hip = 0.1 * K;
+  J.shF = J.neck.clone().addScaledVector(across, sh); J.shB = J.neck.clone().addScaledVector(across, -sh);
+  J.hipF = J.pelvis.clone().addScaledVector(across, hip); J.hipB = J.pelvis.clone().addScaledVector(across, -hip);
+  // The head looks where you are going, which in a slide is not where the board points.
+  const go = v > 1 ? V(Math.sin(b.chi), 0, Math.cos(b.chi)) : F.f.clone(), spine = J.neck.clone().sub(J.pelvis).normalize();
+  J.head = J.neck.clone().add(spine.multiplyScalar(0.6).addScaledVector(go, 0.55 + 0.5 * b.tuck).add(V(0, 0.55 - 0.25 * b.tuck, 0)).normalize().multiplyScalar(0.2 * K));
+  const pole = a => F.f.clone().multiplyScalar(a[0]).addScaledVector(F.l, a[1] * goofy).addScaledVector(F.u, a[2]);
+  const thigh = 0.44 * K, shin = 0.46 * K, upper = 0.29 * K, fore = 0.27 * K;
+  J.kneeF = bend(J.hipF, J.footF, thigh, shin, look.down > 0.5 ? V(0, 1, 0) : pole(pose.kF)); J.kneeB = bend(J.hipB, J.footB, thigh, shin, look.down > 0.5 ? V(0, 1, 0) : pole(pose.kB));
+  const elbow = V(0, -1, 0).addScaledVector(go, -0.5);
+  J.elbowF = bend(J.shF, J.handF, upper, fore, elbow); J.elbowB = bend(J.shB, J.handB, upper, fore, elbow);
+  const at = name => {
+    const side = name.slice(-1), part = name.slice(0, -1);
+    const j = name === 'pelvis' || name === 'neck' || name === 'head' ? J[name] : J[({ shoulder: 'sh', elbow: 'elbow', hand: 'hand', hip: 'hip', knee: 'knee', foot: 'foot' })[part] + (side === nameF ? 'F' : 'B')];
+    return [j.x, j.y, j.z];
+  };
+  poseRagdoll(rider, at);
+  return { frame: F, hands: [J.handF, J.handB], gloveDown: look.slide * b.glove, wheel: W };
+}
+
+// ---- Thane lines ----
+// What sliding urethane leaves on the road: a strip behind each wheel that is slipping, laid as it goes, the oldest written over.
+export function buildLines(n = 5000) {
+  const geo = new THREE.BufferGeometry(), pos = new Float32Array(n * 18), col = new Float32Array(n * 24);
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 4));
+  geo.setDrawRange(0, 0);
+  const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
+  mesh.frustumCulled = false; mesh.renderOrder = 2;
+  const last = [null, null, null, null];
+  let at = 0, used = 0;
+  return {
+    mesh,
+    clear() { used = at = 0; geo.setDrawRange(0, 0); last.fill(null); },
+    // wheels: four [x, y, z, how hard it is sliding 0 to 1, the way it slips x, z]
+    lay(wheels, color) {
+      let wrote = false;
+      wheels.forEach((w, i) => {
+        const L = last[i];
+        if (w[3] < 0.05) { last[i] = null; return; }
+        if (L && (L[0] - w[0]) ** 2 + (L[2] - w[2]) ** 2 < 0.004) return;
+        if (L) {
+          // a strip as wide as the wheel's contact, square to the way the wheel is going over the road
+          const dx = w[0] - L[0], dz = w[2] - L[2], d = Math.hypot(dx, dz) || 1, nx = -dz / d * 0.024, nz = dx / d * 0.024, o = at * 18, c = at * 24;
+          const q = [[L[0] - nx, L[1], L[2] - nz], [L[0] + nx, L[1], L[2] + nz], [w[0] + nx, w[1], w[2] + nz], [L[0] - nx, L[1], L[2] - nz], [w[0] + nx, w[1], w[2] + nz], [w[0] - nx, w[1], w[2] - nz]];
+          q.forEach((p, k) => { pos.set(p, o + k * 3); col.set([color.r, color.g, color.b, 0.55 * (k === 0 || k === 1 || k === 3 ? L[3] : w[3])], c + k * 4); });
+          at = (at + 1) % n; used = Math.min(n, used + 1); wrote = true;
+        }
+        last[i] = w;
+      });
+      if (wrote) { geo.attributes.position.needsUpdate = true; geo.attributes.color.needsUpdate = true; geo.setDrawRange(0, used * 6); }
+    },
+  };
+}

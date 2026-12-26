@@ -1,0 +1,74 @@
+# Downhill longboarding
+
+Kingpin Pass and Easy Street: one paved hill and one flat street, three boards with their own physics, slides and ollies. A first try, on a page of its own (`?board`, or "Kingpin Pass" on the start menu).
+
+- What Finn asked for (2026-12-26): "just like prototype me a downhill longboarding mini game"; "I used to be sponsored and dedicated years of myself to
+  this, it kinda makes sense for something in a game about all my hobbies"; "nice handling dynamics that let you express the satisfying sensations of
+  the activity with intuitive controls"; "180's, glove down and hands up slides"; "checks and 180's". He is the judge of the feel: every feel number
+  below is a guess he has not ridden yet, unless it says where it is from.
+- Finn's board (2026-12-26): "regular, probably 27\" wheelbase, 165 trucks, split angle but likely 46/46 split, maybe have 44 calibers and paris 50's
+  and stuff like that, probably no serious board customization yet". So: regular, 0.686 m wheelbase, 165 mm hangers, 46/46, and the menu turns each
+  truck's angle (front 30 to 52, rear 20 to 52). Goofy is in the menu.
+- Three boards (Finn, 2026-12-26: "having a comet cruiser and being able to ollie and stuff would be super chill"; "maybe a little park board and skate 3
+  esque controls for some bits"), picked in the menu, each `BOARD` with some numbers changed (`BOARDS` in board.js):
+  the downhill topmount above; the Comet Cruiser (Comet's page: 33 inches, a wheelbase "six inches longer than common boards", split-angle wedges, a
+  kicktail for kick-turns on which ollies and kickflips "have been done"; here 20 inch wheelbase, 50/35, soft 65 mm wheels); a park board (the common 32
+  inch popsicle, 14.25 inch wheelbase, 54 mm 99a wheels: least grip, most rolling drag). How each rides is a guess. Stood up on 16% the wobbles show at
+  25 mph on the park board, 29 on the cruiser, 35 on the downhill board.
+- Leaving the ground (`lift` in board.js): the right stick pulled back is a crouch, flicked forward from there is the pop; how far back is how high.
+  Flicked off to one side the board flips (toward your heels a kickflip, toward your toes a heelflip); pulled back to one side first, it is a shove-it
+  (the board lands tail first, and is drawn so); both together is both. The left stick in the air turns you and the board: half a turn lands switch.
+  Keys: K held and let go, with J or L to flip, with Shift to shove. Slides keep the stick's left and right: they are off while it is back or you are up.
+  A full pop lifts the wheels 20 inches on the park board and 12 on the cruiser (guesses: a simulated best ollie on a popsicle is 0.88 m and a longboard
+  31% less, Heinen and others, Sports Engineering 2023; an everyday one is far under that). The downhill board has no tail and does not pop.
+  A flip takes 0.40 s and a shove-it 0.36: down before it is round and you are off (`flip`), so a kickflip on the cruiser needs all of its pop.
+  Landing is the wheels' business: come down across the way you are going and they bite or slide by the same law as any slide.
+- Easy Street (`makeStreet` in boardhill.js; "Where" in the menu, which reloads the page): 350 m of straight at 2.5% with things on it, each a box
+  along the road in `STREET_THINGS`: cones (they go over, no fall), a 5 inch parking block, a 6 inch manual pad, a 12 inch ledge, two pads with a gap,
+  an 18 inch box, a step of two. Rolling into an edge higher than 1.4 inches is a fall (`kerb`); rolling off an end is a drop; over 5 ft down is a slam.
+  The cruiser just makes the ledge and cannot make the box. L1 R1 start a push away from each.
+- For the park board to come (Finn, 2026-12-26: "rails should work for everything"): grinds must use the game's one set of rails (`src/grind*.js`), not
+  rails of the board's own. Not built: grinds, manuals, nollies, transitions. The skate island (another piece of work) brings parks: its ground will
+  come from `createParks(data).at(x, z, land)`, and the board today reads only a road (`hill.at`, `hill.find`) and boxes on it.
+- **The bike is not touched.** `src/board.js` shares nothing with physics.js, tune.js or world.js, and the page loads none of them. Must stay so.
+- The page: `index.html` loads `src/boarding.js` in place of the game when the address has `?board`, so no island is loaded (it does load the rider's drawing code, about 60 files). Its settings are in `localStorage['altbike.board']` (with `?test`, a key of its own). The rider is the game's own, dressed from
+  `altbike.rider` (read, never written), in a Pro-Tec.
+- The hill (`src/boardhill.js`): a list of stretches, each a length, a turn in degrees and a grade. 1.17 miles line to line, 556 ft down, a mean of 9%,
+  the steepest 12%; 23 ft of road with a 20 inch shoulder, then grass; hay bales outside every bend. Four hairpins and a long right; legs come no nearer
+  than 94 ft. Gates: the top, and a run-up to each named bend over 60 degrees (L1 R1, or the menu). △ starts the same gate again at once.
+- The board (`src/board.js`): a deck on two trucks. Tipping the deck steers both axles (tan steer = tan pivot angle x sin lean: Várszegi and Takács's
+  paper on the skateboard). Each axle's wheels push only along the axle, by slip angle: up to a peak, then falling to the sliding figure over `ease`.
+  The front lets go 6% later than the rear would (`SOFT`), so a carve pushes wide before it spins. The left stick asks for a side force in g, the same
+  at any speed: quick when slow, calm when fast.
+- Speed is the hill's. Drag areas (guesses between a skier upright in a wind tunnel at 0.41 m2 and the 91 mph record needing under 0.2): tuck 0.24,
+  stood 0.62, glove down 0.40; rolling 0.013; 84 kg. Top speed measured, tucked / stood: 5% 33 / 20 mph, 8% 44 / 27, 10% 50 / 31, 12% 55 / 34.
+  Pushes only under 15 mph.
+- Sliding: the right stick is the rider's hips. It twists the board toward an angle (right over is 112 degrees, past square), with a small unweight as
+  it goes; easing it home brings the board back. Past square and let go, it comes round to 180 and you ride switch (the lean then works the same way
+  on screen). A slide under 1.3 s and 65 degrees is a check. R2 held in a slide puts the gloves down: more drag, far harder to fall. Toeside twists 16%
+  less and reaches 8% less far (guess).
+- Staying on: the body expects the push it had a moment ago. Wheels that hook up faster than the body follows throw you over the top (a highside);
+  the measure is `b.off` against `stays`. Easing the stick home, gloves down, or soft wheels keep you on. Dumping the stick on race wheels at 47 mph
+  stood up puts you down; the same on freeride wheels does not. Nothing is rolled on dice.
+- Wheels, guesses fitted to what shops say (round lip and stone ground lets go early and smoothly; square lip grips and snaps): freeride grip 0.80,
+  sliding 0.50, peak 8 degrees, ease 2.4; race 1.02, 0.70, 5.5, 0.9. A held stand-up slide from 34 mph for 1.2 s: freeride 64 ft and 14 mph off,
+  race 59 ft and 22 mph off; a check 39 ft and 4 mph.
+- Speed wobble: an oscillator at 3.4 Hz that feeds itself past a speed: 34 mph stood up on 46 degree rear trucks, 1.75 times that tucked (weight
+  forward), sooner with a foot down or switch, later with a lower rear truck (by the root of the tangents; the size is a guess). Stood on a 16% hill it
+  shows at 35 mph and has you off at 40; tucking cures it. The same every time.
+- Foot brake (L2): 0.27 g, stops from 16 mph in 31 ft. Grass throws you over 8 mph. Falls are light: a slide on the gloves, up again in two seconds.
+- Controls: left stick lean, R2 tuck (gloves in a slide), L2 foot, right stick left and right slide, ✕ push, △ again, L1 R1 gate, Options menu,
+  d-pad the feel dials while riding (grip, sliding grip, how it comes back, how easily you stay on, quickness, wobble speed, drag; "Copy my settings
+  as text" for sending them). Keys: A D, W, S, J L (Shift for right over), Space. Touch zones exist, untried on a phone.
+- Seen and heard: thane lines in the wheels' colour, a chase camera that follows the way you travel, wider and shakier with speed; `boardsound.js`
+  makes roll, wind, the slide's howl by slip, puck and shoe scrape from noise. About -46 dBFS at 17 mph, -42 at 30: measured, never heard. Rumble
+  for the break, the slide, the hook-up and the wobbles: the calls are made, never felt.
+- The check: `node tools/boardcheck.mjs` (check.mjs runs it) rides all of the above and a computer rider down the whole hill on both wheels without
+  falling (freeride 2:28, race 2:21). In a browser: `?board&test`, `window.boarding.advance(seconds, { lean, tuck, slide, brake, push })`,
+  `?board&demo` to watch the computer ride.
+- Frame time on Finn's M3, 2026-12-26, on battery, 2048x1536, frames stepped by hand in the Claude app's browser: 3.4 ms at the top, 3.7 on the way to
+  Righty at 34 mph, 2.7 by the harbour; 200 to 370 draw calls, 70,000 to 172,000 triangles. The bike game's islands are 9 to 13 ms.
+- Not felt by Finn, so open: every number above; whether stick-right is the right way round for a slide; whether easing home is too strict or too kind;
+  the poses (the heelside glove hand does not clearly reach the road); sound.
+- Later ideas: grinds on the game's rails, manuals, nollies, bowls and ramps; more hills; racing a ghost of your best run; rain; cones
+  to slalom; standies judged by angle and length; other riders; wearing wheels down to cores; shops and boards as things you own.

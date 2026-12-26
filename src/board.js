@@ -1,0 +1,367 @@
+// Downhill longboarding, how the board rides (Finn, 2026-12-26, who was sponsored for it: "nice handling dynamics that let you express the satisfying
+// sensations of the activity with intuitive controls"; "180's, glove down and hands up slides"; "checks and 180's"). Its own model: nothing here is the bike's.
+// No rendering, nothing from the rest of the game: boardhill.js is the road, boarding.js draws it. docs/longboard.md says which numbers have a source.
+//
+// The board is a deck on two trucks. Leaning the deck steers both axles (tan steer = tan pivot angle x sin lean, the lean-steer law of a reverse kingpin
+// truck). Each axle's wheels push only along the axle: rolling, that is the cornering force, up to what the urethane grips; dragged sideways past the peak,
+// the push falls to what sliding urethane gives. So the one law makes a carve, a drift, a slide square across the road that only brakes, and the kick when
+// it hooks back up. The rider adds a twist through the feet (the slide stick), a tuck, a foot on the road, and has to stay over the board.
+// Metres, seconds, radians. A heading h points along (sin h, cos h) in x, z and grows to the left. + is left for lean, slide and side.
+import { HALF, SHOULDER, START } from './boardhill.js';
+
+const SOFT = 1.06;   // the front wheels' peak slip over the rear's
+const G = 9.81, RHO = 1.2, D = Math.PI / 180, H = 1 / 480;
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+const near = (a, b, rate, dt) => a + (b - a) * (1 - Math.exp(-rate * dt));
+
+// Two sets of wheels. What is from makers' and shops' guides: round lips and a stone-ground skin break away early and smoothly, square lips and a fresh
+// skin hold more and let go late; softer holds more; a freeride wheel is about 70 mm and 80a, a downhill one 70 to 80 mm and 76a to 80a.
+// The numbers are guesses fitted to that: grip and slide are g, peak is the slip angle where grip is all used, ease is how many m/s of sideways slip
+// it takes to fall from grip to slide (small: it lets go, and hooks up, all at once).
+export const WHEELS = {
+  freeride: { name: 'Freeride', says: '70 mm, 80a, round lips, stone-ground. Lets go early and gently, slides far.', grip: 0.80, slide: 0.50, peak: 8 * D, ease: 2.4 },
+  // The other boards' wheels. Sizes are the common ones; the numbers are guesses: a soft 78a cruiser wheel grips and drifts, a small hard park wheel
+  // lets go easily on asphalt, rolls slower and rattles.
+  cruiser: { name: 'Cruiser', says: '65 mm, 78a. Soft and grippy, rolls over anything, drifts more than it slides.', grip: 0.86, slide: 0.60, peak: 8 * D, ease: 1.7 },
+  park: { name: 'Park', says: '54 mm, 99a. Small and hard: quick to push, easy to powerslide, slow on rough road.', grip: 0.62, slide: 0.40, peak: 9 * D, ease: 2.8, roll: 0.022 },
+  race: { name: 'Race', says: '73 mm, 76a, square lips, fresh skin. Holds hard, lets go late and all at once, stops you fast.', grip: 1.02, slide: 0.70, peak: 5.5 * D, ease: 0.9 },
+};
+
+export const BOARD = {
+  mass: 84,                      // kg, rider and board
+  wheelbase: 0.686,              // m: Finn, 2026-12-26, "probably 27\" wheelbase"
+  front: 46 * D, rear: 46 * D,   // the trucks' pivot angles. Finn, 2026-12-26: "split angle but likely 46/46 split", Caliber 44s or Paris 50s. Both can be turned in the menu.
+  leanMax: 0.40,                 // rad the deck tips before the bushings stop it (guess)
+  yaw: 3.2,                      // kg m2: the board and the legs that turn with it (guess)
+  roll: 0.013,                   // rolling drag of urethane on asphalt (guess; a road bike tyre is about 0.005)
+  // Drag area, m2 (guesses between two figures: a skier upright in a race suit measured 0.41 in a wind tunnel, and the 91 mph record on an 18% hill needs under 0.2).
+  air: { tuck: 0.24, stand: 0.62, glove: 0.40 },
+  twist: 170,                    // N m the rider can put through the feet (guess)
+  reach: 112 * D,                // the slide stick right over: past square, so a deck can be taken round to a 180
+  foot: 0.27,                    // g a dragged sole takes off (guess)
+  push: 1.15, pushTop: 6.7,      // m/s a push gives; the speed (15 mph) past which there is nothing to push on
+  wobble: 3.4,                   // Hz
+  loose: 15.2, rear0: 46 * D,    // m/s where stood-up trucks begin to wobble (see LOOSE), with the rear truck at this angle
+  pop: 0,                        // m an ollie lifts the wheels: none, there is no tail to pop
+  spin: 0,                       // rad/s you can turn in the air
+};
+
+// The other boards (Finn, 2026-12-26: "having a comet cruiser and being able to ollie and stuff would be super chill"; "maybe a little park board and
+// skate 3 esque controls for some bits"). Each is BOARD with these changed.
+// Comet's page for the Cruiser: 33 inches, a wheelbase "six inches longer than common boards" (so about 20), split-angle wedges, a kicktail made for
+// kick-turns: ollies and kickflips "have been done on it". The angles, and everything about how it rides, are guesses.
+// The park board is the common popsicle: 32 inches, 14.25 inch wheelbase. Ollie heights: a simulated best ollie on a popsicle lifts the board 0.88 m and a
+// longboard 31% less (Heinen and others, Sports Engineering 2023); what a good skater does every time is far under that, so 0.5 m and 0.3 m are guesses.
+export const BOARDS = {
+  downhill: { name: 'Downhill topmount', says: 'Finn\'s: 27 inch wheelbase, 46/46. Fast, steady, slides for ever. No tail, so no ollies.', wheels: ['freeride', 'race'] },
+  cruiser: { name: 'Comet Cruiser', says: '33 inches with a kicktail and soft wheels. Carves tight, pops a low ollie, wobbles in the high 20s.', wheels: ['cruiser'],
+    wheelbase: 0.51, front: 50 * D, rear: 35 * D, rear0: 35 * D, loose: 11.2, yaw: 2.3, twist: 150, pop: 0.30, spin: 5.2, pushTop: 6.7 },
+  park: { name: 'Park board', says: 'A 32 inch popsicle on small hard wheels. Pops highest, flips and spins easily, twitchy past 20 mph.', wheels: ['park'],
+    wheelbase: 0.362, front: 48 * D, rear: 48 * D, rear0: 48 * D, leanMax: 0.30, loose: 8.2, yaw: 1.5, twist: 130, pop: 0.50, spin: 7.5, pushTop: 6.2 },
+};
+export const POP = { flip: 0.40, shove: 0.36 };   // s a kickflip or a shove-it takes to come round (guesses: a flip is caught at about the top of an ollie)
+
+// What the feel card turns: each a share of the standard, 1 as it came.
+export const FEEL = { grip: 1, slide: 1, loose: 1, quick: 1, back: 1, catch: 1, drag: 1, pop: 1 };
+export const LOOSE = 15.2;       // m/s (34 mph) where stood-up trucks begin to wobble; a full tuck is good for 1.75 times that (guess). That is with a 46 degree rear truck: a lower one steers less for the same twitch of the deck, and the speed rises as the root of it (a guess at the size; the direction is what every downhill shop says of a split)
+
+export function newBoard(hill, at = START - 14, v = 0, set = {}) {
+  const p = hill.at(at), kind = BOARDS[set.board] ? set.board : 'downhill';
+  return {
+    x: p.x, z: p.z, y: p.y, h: p.h, vx: Math.sin(p.h) * v, vz: Math.cos(p.h) * v, r: 0, s: at, side: 0, v,
+    lean: 0, wob: 0, wobV: 0, tuck: 0, glove: 0, foot: 0, pushT: 0, unweight: 0,
+    slideOn: false, out: false, stick: 0, dumped: 0, with: 0, base: 0, beta: 0, chi: p.h, turnRate: 0,
+    ax: 0, az: 0, bx: 0, bz: 0, off: 0, shake: 0, grass: 0,
+    axle: [{ a: 0, slip: 0, mu: 0, load: 0, steer: 0 }, { a: 0, slip: 0, mu: 0, load: 0, steer: 0 }],
+    skid: null, fall: null, falls: 0, t: 0, clock: null, done: null, top: 0, slides: 0, longest: 0, steepest: 0, spins: 0,
+    wheels: BOARDS[kind].wheels.includes(set.wheels) ? set.wheels : BOARDS[kind].wheels[0], goofy: !!set.goofy, events: [],
+    // Leaving the ground: how high the wheels are over the road, and what the board is doing up there.
+    kind, kit: kind === 'downhill' ? BOARD : { ...BOARD, ...BOARDS[kind] }, alt: 0, vy: 0, air: false, crouch: 0, flip: 0, flipDir: 0, shove: 0, shoveDir: 0, tailFirst: false,
+    airT: 0, peak: 0, turned: 0, trick: null, tricks: 0, landed: 0, knocked: new Set(), gnd: 0,
+  };
+}
+export const speed = b => Math.hypot(b.vx, b.vz);
+// The deck's angle off the way it is going, taking whichever end leads: 0 rolling, 90 degrees square across. + is the leading end turned left.
+export const angle = b => { const c = wrap(b.h - b.chi); return Math.cos(c) >= 0 ? c : wrap(c - Math.PI); };
+export const switched = b => Math.cos(wrap(b.h - b.chi)) < 0;
+// Heelside is the slide with your chest downhill: for a regular rider (left foot forward, facing right) that is the nose swung left.
+export const heelside = b => (angle(b) > 0) !== (b.goofy !== switched(b));
+
+function fell(b, kind) {
+  if (b.fall) return;
+  b.fall = { kind, t: 0, v: speed(b) }; b.falls++;
+  if (b.skid) b.skid = null;
+  b.slideOn = b.out = false; b.wob = b.wobV = 0; b.air = false; b.vy = 0; b.flipDir = b.shoveDir = 0; b.flip = b.shove = 0; b.trick = null;
+  b.events.push({ fall: kind });
+}
+
+// i: { lean -1 to 1, tuck 0 to 1, slide -1 to 1, brake 0 to 1, push; and for boards with a tail: crouch 0 to 1, pop (the flick, once), flick and scoop -1 to 1 }. What happened this step is in b.events.
+export function step(b, i, dt, hill, feel = FEEL) {
+  b.events.length = 0;
+  const n = Math.max(1, Math.ceil(dt / H - 1e-6));
+  for (let k = 0; k < n; k++) sub(b, i, dt / n, hill, feel);
+  b.t += dt;
+  const v = speed(b), f = hill.find(b.x, b.z, b.s), q = hill.at(f.s);
+  const was = b.s;
+  b.s = f.s; b.side = f.side; b.v = v;
+  b.y = q.y - q.bank * clamp(f.side, -HALF - 2, HALF + 2);
+  if (!b.fall) b.top = Math.max(b.top, v);
+  // The clock runs from the start line to the finish line.
+  if (b.clock === null && was < START && b.s >= START) { b.clock = 0; b.events.push({ go: true }); }
+  else if (b.clock !== null && b.done === null) { b.clock += dt; if (b.s >= hill.finish) { b.done = b.clock; b.events.push({ finish: b.clock }); } }
+  // Off the edge. Hay on the outside of the tight bends catches you; anywhere else it is grass, and wheels this small stop dead in grass.
+  const edge = HALF + SHOULDER, hay = hill.haySide(b.s), rel = wrap(b.chi - q.h);
+  if (hay && b.side * hay > edge + 0.5) {
+    const square = v * Math.sin(rel) * hay;
+    if (square > 2.6 && !b.fall) { fell(b, 'hay'); }
+    const nudge = hay * (edge + 0.45) - b.side;                    // never through the bales
+    b.x += Math.cos(q.h) * nudge; b.z -= Math.sin(q.h) * nudge; b.side += nudge;
+    if (square > 0) { const nx = Math.cos(q.h) * hay, nz = -Math.sin(q.h) * hay, into = b.vx * nx + b.vz * nz; b.vx -= nx * into * 1.2; b.vz -= nz * into * 1.2; b.vx *= 0.9; b.vz *= 0.9; if (!b.fall) b.events.push({ bump: square }); }
+  } else if (Math.abs(b.side) > edge) {
+    if (!b.air) b.grass += dt;
+    if (!b.fall && v > 3.5 && b.grass > 0.12) fell(b, 'grass');
+    if (Math.abs(b.side) > edge + 7) { const nudge = Math.sign(b.side) * (edge + 7) - b.side; b.x += Math.cos(q.h) * nudge; b.z -= Math.sin(q.h) * nudge; b.side += nudge; }
+  } else b.grass = 0;
+  return b;
+}
+
+// How high the ground is over the road at a place on it: the top of whatever is built there (pads, blocks, kerbs: hill.things, each a box along the road).
+export function under(hill, s, side) {
+  let top = 0;
+  if (hill.things) for (const t of hill.things) if (t.h > top && !t.cone && s > t.s0 && s < t.s1 && side > t.a && side < t.b) top = t.h;
+  return top;
+}
+
+// Leaving the ground and coming back to it. An ollie: crouch (the right stick pulled back), then the flick forward pops the tail; how far the stick was back
+// is how high. Flicked off to one side the board flips; scooped (pulled back to one side) it turns round under you. In the air the lean stick turns you and
+// the board together. What happens on landing is the wheels' business: come down across the way you are going and they bite, or slide, as they would.
+function lift(b, i, dt, hill, feel, v) {
+  const B = b.kit, ground = hill.things ? under(hill, b.s, b.side) : 0;
+  b.crouch = near(b.crouch, b.air ? 0 : clamp(i.crouch || 0, 0, 1), 12, dt);
+  if (hill.things && b.alt < 0.3) for (let n = 0; n < hill.things.length; n++) {     // a cone goes over; it costs a little speed and nothing else
+    const t = hill.things[n];
+    if (t.cone && !b.knocked.has(n) && Math.abs(t.s - b.s) < 0.3 && Math.abs(t.side - b.side) < 0.3) { b.knocked.add(n); b.vx *= 0.97; b.vz *= 0.97; b.events.push({ cone: n }); }
+  }
+  if (!b.air) {
+    if (ground > b.alt + 0.035) {                                  // a step up, taken without the height for it: the board stops and you do not
+      if (v > 1.6) { b.vx *= 0.25; b.vz *= 0.25; fell(b, 'kerb'); return true; }
+      b.vx = b.vz = 0;
+    } else if (ground < b.alt - 0.03) { b.air = true; b.vy = 0; b.airT = 0; b.peak = b.alt; b.turned = 0; b.trick = { drop: b.alt - ground }; }   // rolled off the end
+    else b.alt = ground;
+    b.gnd = ground;
+    if (i.pop && !b.air && B.pop > 0 && !b.out && !b.fall && b.foot < 0.2) {
+      const power = 0.45 + 0.55 * Math.max(b.crouch, clamp(i.crouch || 0, 0, 1));
+      b.air = true; b.vy = Math.sqrt(2 * G * B.pop * power * feel.pop); b.airT = 0; b.peak = b.alt; b.turned = 0; b.unweight = 0;
+      b.flipDir = Math.abs(i.flick || 0) > 0.4 ? Math.sign(i.flick) : 0; b.shoveDir = Math.abs(i.scoop || 0) > 0.4 ? Math.sign(i.scoop) : 0; b.flip = b.shove = 0;
+      b.trick = { pop: true, flip: b.flipDir, shove: b.shoveDir, from: b.alt };
+      b.events.push({ pop: power, flip: b.flipDir, shove: b.shoveDir });
+    }
+    return false;
+  }
+  // In the air.
+  b.airT += dt; b.vy -= G * dt; b.alt += b.vy * dt; b.peak = Math.max(b.peak, b.alt);
+  b.r = near(b.r, clamp(i.lean, -1, 1) * B.spin, 9, dt); b.turned += b.r * dt;
+  if (b.flipDir) b.flip = Math.min(1, b.flip + dt / POP.flip);
+  if (b.shoveDir) b.shove = Math.min(1, b.shove + dt / POP.shove);
+  if (ground > b.gnd + 0.035 && b.alt < ground - 0.035) { b.gnd = ground; b.vx *= 0.25; b.vz *= 0.25; b.alt = ground; fell(b, 'kerb'); return true; }   // not high enough: its edge takes the wheels
+  b.gnd = ground;
+  if (b.alt > ground || b.vy > 0) return false;
+  // Down. Onto something from the side of it, too low: that is its edge.
+  const fellFrom = b.peak - ground, T = b.trick || {};
+  b.alt = ground; b.air = false;
+  const down = -b.vy; b.vy = 0;
+  if ((b.flipDir && b.flip < 0.86) || (b.shoveDir && b.shove < 0.86)) { b.flipDir = b.shoveDir = 0; fell(b, 'flip'); return true; }   // the board was not round yet
+  if (fellFrom > 1.5) { fell(b, 'slam'); return true; }
+  if (b.shoveDir) b.tailFirst = !b.tailFirst;
+  const spun = Math.round(Math.abs(b.turned) / Math.PI) * 180;
+  const name = [spun ? `${spun}` : '', T.flip ? ((T.flip > 0) !== b.goofy ? 'kickflip' : 'heelflip') : T.shove ? 'shove-it' : T.pop ? 'ollie' : 'drop'].filter(Boolean).join(' ');
+  b.flipDir = b.shoveDir = 0; b.flip = b.shove = 0; b.trick = null; b.tricks++; b.landed = down;
+  b.events.push({ land: { name, high: (b.peak - (T.from ?? ground)) * 39.37, drop: fellFrom, secs: b.airT, down, popped: !!T.pop } });
+  return false;
+}
+
+function sub(b, i, dt, hill, feel) {
+  const B = b.kit, W = WHEELS[b.wheels], v = speed(b), p = hill.at(b.s);
+  if (v > 0.6) b.chi = Math.atan2(b.vx, b.vz);
+  const tx = Math.sin(p.h), tz = Math.cos(p.h), offRoad = Math.abs(b.side) > HALF + SHOULDER;
+
+  // Down: lying on the road, sliding on gloves and shorts till it is slow, then up and rolling.
+  if (b.fall) {
+    const F = b.fall, drop = (F.kind === 'grass' ? 9 : 5.5) * dt;
+    F.t += dt;
+    if (v > drop) { b.vx -= b.vx / v * drop; b.vz -= b.vz / v * drop; } else b.vx = b.vz = 0;
+    b.vx += G * p.g * tx * dt * 0.3; b.vz += G * p.g * tz * dt * 0.3;
+    b.x += b.vx * dt; b.z += b.vz * dt;
+    b.h += b.r * dt; b.r *= 1 - 3 * dt;
+    if (F.t > 1.1 && (v < 4.5 || F.t > 2.4)) {
+      // Up again, on the road, pointing down it.
+      const back = clamp(b.side, -HALF + 1, HALF - 1) - b.side;
+      b.x += Math.cos(p.h) * back; b.z -= Math.sin(p.h) * back;
+      if (F.kind === 'kerb') { b.x += tx * 0.9; b.z += tz * 0.9; b.s += 0.9; }        // up on the far side of what tripped you
+      const go = Math.min(v, 4);
+      Object.assign(b, { alt: under(hill, b.s, clamp(b.side, -HALF + 1, HALF - 1)), gnd: under(hill, b.s, clamp(b.side, -HALF + 1, HALF - 1)), h: p.h, chi: p.h, vx: tx * go, vz: tz * go, r: 0, lean: 0, wob: 0, wobV: 0, tuck: 0, glove: 0, fall: null, off: 0, ax: 0, az: 0, bx: 0, bz: 0, grass: 0 });
+      b.events.push({ up: true });
+    }
+    return;
+  }
+
+  const fx = Math.sin(b.h), fz = Math.cos(b.h), lx = fz, lz = -fx;
+  const u = b.vx * fx + b.vz * fz, w = b.vx * lx + b.vz * lz;
+  const beta = wrap(b.h - b.chi), sw = Math.cos(beta) < 0, lead = sw ? wrap(beta - Math.PI) : beta;
+  b.beta = beta;
+
+  // The slide stick: a twist through the feet, toward an angle off the way you are going. Let go and the deck is brought back to whichever end is nearer
+  // to leading, which is how a slide taken past square comes out as a 180.
+  const want = Math.abs(i.slide) > 0.1 && v > 2.2 && !offRoad && !b.air;
+  if (want && !b.slideOn) {
+    b.base = sw ? Math.PI : 0; b.out = true;
+    if (Math.max(b.axle[0].a, b.axle[1].a) < W.peak) b.unweight = 0.17;      // the pop that breaks them loose: up off the board for a moment
+    b.events.push({ kick: Math.sign(i.slide) });
+  }
+  b.slideOn = want;
+  // Bringing it back is the half that takes learning. Ease the stick home and you are with the board all the way to where it hooks up; let it snap
+  // home from far over and the board comes back by itself, with you a moment behind it (`with`, the seconds you are still driving it).
+  const less = b.stick - Math.abs(i.slide);
+  b.dumped = less > 0 ? b.dumped + less : Math.max(0, b.dumped - 2.2 * dt);     // how much stick has been let go of lately: easing it home takes over 0.3 s
+  b.stick = Math.abs(i.slide);
+  if (want) b.with = b.dumped > 0.5 ? 0 : 0.4; else b.with = Math.max(0, b.with - dt);
+  // Toeside, your back is to the hill: less to push with, not so far round (guesses, for the two to differ as they do).
+  const toe = b.out && (wrap(beta - b.base) > 0) === (b.goofy !== (b.base !== 0)) ? 1 : 0, heelish = b.out ? 1 - 0.16 * toe : 1;
+  let twist = 0;
+  if (b.out && v > 1) {
+    const target = want ? b.base + i.slide * B.reach * (1 - 0.08 * toe) : (sw ? Math.PI : 0), err = wrap(target - beta);
+    const kp = B.yaw * 150 * (want ? heelish : 0.42 * feel.back), kd = B.yaw * 22 * (want ? 1 : 0.7 * Math.sqrt(feel.back));
+    twist = clamp(kp * err - kd * (b.r - b.turnRate), -B.twist * heelish, B.twist * heelish);
+    if (!want && Math.abs(err) < 0.035 && Math.abs(b.r - b.turnRate) < 0.35) b.out = false;
+  }
+  b.unweight = Math.max(0, b.unweight - dt);
+
+  // How you stand. The tuck comes up for a slide; low in a slide is a glove on the road.
+  b.tuck = near(b.tuck, b.out || i.brake > 0.3 || b.pushT > 0 ? 0 : i.tuck, 5.5, dt);      // up out of it to push, or to put a foot down
+  b.glove = near(b.glove, b.out && i.tuck > 0.4 ? 1 : 0, 7, dt);
+  b.foot = near(b.foot, !b.out && !b.air && v > 0.5 ? i.brake : 0, 9, dt);
+
+  // The lean stick asks for a sideways g, not an angle: the deck tips less for the same stick as you go faster, so it is quick when slow and calm when fast.
+  // Right over asks for more than the wheels hold.
+  const T = Math.tan(B.front) + Math.tan(B.rear), sinMax = Math.sin(B.leanMax), per = B.wheelbase / (Math.max(v, 0.5) ** 2 * T);   // the sine of lean that makes 1 m/s2
+  const ask = clamp(i.lean, -1, 1) * (sw ? -1 : 1), curve   /* riding switch, your left is the board's right */ = ask * (0.55 + 0.45 * ask * ask), gMax = 1.25 * W.grip * feel.grip * G * (b.foot > 0.3 ? 0.5 : 1);
+  // (the front wheels run at a little more slip than the rear, which the lean has to make up: at speed that is most of the lean there is)
+  const makeUp = 2 / Math.PI * Math.asin(clamp(curve * gMax / (W.grip * feel.grip * G), -1, 1)) * W.peak * (SOFT - 1) / T;
+  const leanTo = Math.asin(clamp(curve * gMax * per + makeUp, -sinMax, sinMax));
+  const wasLean = b.lean;
+  b.lean = near(b.lean, leanTo, (9.5 - 3 * b.tuck) * feel.quick, dt);
+
+  // Speed wobbles. The trucks are steady up to a speed, further in a tuck with your weight forward on the front truck; past it, a shake builds by itself,
+  // and snatching at the lean stick starts one early. Tucking, slowing, a held carve or a slide calms it. Never dice: the same ride wobbles the same.
+  const one = Math.min(sinMax, G * per);                                                    // the sine of lean that makes 1 g
+  const steady = B.loose * Math.sqrt(Math.tan(B.rear0) / Math.tan(B.rear)) * feel.loose * (1 + 0.75 * b.tuck) * (1 - 0.25 * b.foot) * (sw ? 0.85 : 1), over = v / steady;
+  const om = 2 * Math.PI * B.wobble, snatch = (b.lean - wasLean) / dt / Math.max(one, 1e-4);   // g a second
+  const held = Math.min(1, Math.abs(Math.sin(b.lean)) / Math.max(one, 1e-4) / 0.45);
+  const damp = 0.22 * (1 - over * over) + 0.25 * held + (b.out ? 0.7 : 0) + 0.5 * b.wob * b.wob;
+  b.wobV += (-om * om * b.wob - 2 * damp * om * b.wobV + om * om * (0.012 * Math.sin(b.t * 11.3 + b.s * 0.7) - 0.0035 * snatch * Math.min(1, over))) * dt;
+  b.wob += b.wobV * dt;
+  if (v < 3) { b.wob *= 1 - 6 * dt; b.wobV *= 1 - 6 * dt; }
+  b.shake = Math.max(Math.abs(b.wob), b.shake * (1 - 5 * dt));
+  if (b.shake > 0.82) return fell(b, 'wobble');
+  const sinLean = clamp(Math.sin(b.lean) + b.wob * one, -sinMax, sinMax);
+
+  // The wheels. Each axle is steered by the lean, and pushes along itself against being dragged that way. Your weight sits between the trucks by its share
+  // on each, and the front wheels take a touch more slip to give their all, so the board pushes wide before it spins: it is steady by itself.
+  let Fx = 0, Fz = 0, torque = 0, slipping = 0;
+  const weight = B.mass * G * (b.unweight > 0 ? 0.45 : 1), share = 0.5 + 0.08 * b.tuck;
+  for (let k = 0; k < 2; k++) {
+    const at = (k ? -share : 1 - share) * B.wheelbase, peak = W.peak * (k ? 1 : SOFT), steer = (k ? -1 : 1) * Math.atan(Math.tan(k ? B.rear : B.front) * sinLean);
+    const cs = Math.cos(steer), sn = Math.sin(steer), wl = w + b.r * at;
+    const rolling = Math.abs(u * cs + wl * sn) + 0.6, slip = -u * sn + wl * cs, a = Math.atan2(Math.abs(slip), rolling);
+    const beyond = Math.max(0, Math.abs(slip) - rolling * Math.tan(peak));
+    const mu = W.slide * feel.slide + (W.grip * feel.grip - W.slide * feel.slide) * Math.exp(-beyond / W.ease);
+    const used = a < peak ? Math.sin(Math.PI / 2 * a / peak) : 1, load = weight * (k ? 1 - share : share);
+    const F = -Math.sign(slip) * mu * used * load, nx = -fx * sn + lx * cs, nz = -fz * sn + lz * cs;
+    Fx += F * nx; Fz += F * nz; torque += at * F * cs;
+    const A = b.axle[k]; A.a = a; A.slip = slip; A.mu = mu * used; A.load = load; A.steer = steer;
+    if (a > W.peak * 1.25 && Math.abs(slip) > 1) slipping = Math.max(slipping, a);
+  }
+  if (offRoad) { Fx *= 0.35; Fz *= 0.35; torque *= 0.35; }
+  if (b.air) Fx = Fz = torque = 0;                                 // nothing to push on
+  if (v < 0.4) torque = 0;
+
+  // Everything else that pushes: the hill, the air, the wheels' rolling drag, a foot on the road, a push.
+  const area = (b.out ? B.air.stand + (B.air.glove - B.air.stand) * b.glove : B.air.stand + (B.air.tuck - B.air.stand) * b.tuck) * feel.drag;
+  let ax = Fx / B.mass + G * (p.g * tx + p.bank * tz), az = Fz / B.mass + G * (p.g * tz - p.bank * tx);
+  const air = 0.5 * RHO * area * v / B.mass;
+  ax -= air * b.vx; az -= air * b.vz;
+  if (v > 0.05) {
+    const drag = b.air ? 0 : (W.roll ?? B.roll) * G * Math.abs(Math.cos(lead)) + B.foot * G * b.foot * Math.min(1, v / 1.5) + (offRoad ? 4 + 0.3 * v : 0) + 0.04 * G * b.glove;
+    const take = Math.min(drag, v / dt);
+    ax -= b.vx / v * take; az -= b.vz / v * take;
+  }
+  if (b.pushT > 0) b.pushT -= dt;
+  else if (i.push && Math.abs(u) < B.pushTop && !b.out && b.foot < 0.2 && !offRoad && !b.air && !(i.crouch > 0.3)) { b.pushT = 0.62; b.events.push({ push: true }); }
+  if (b.pushT > 0.34) { const a = B.push / 0.28 * (1 - (v / B.pushTop) ** 2 * 0.7) * (sw ? -1 : 1); ax += fx * a; az += fz * a; }
+
+  b.turnRate = v > 1 ? (b.vx * az - b.vz * ax) / (v * v) * -1 : 0;        // how fast the way it is going is turning (+ left)
+  b.vx += ax * dt; b.vz += az * dt;
+  if (speed(b) < 0.06 && Math.hypot(ax, az) < 0.5) b.vx = b.vz = 0;
+  b.x += b.vx * dt; b.z += b.vz * dt;
+  b.r += (torque + twist) / B.yaw * dt;
+  if (v < 0.4 && !b.air) b.r = near(b.r, 0, 8, dt);
+  if (lift(b, i, dt, hill, feel, v)) return;
+  // Stopped across the hill, a board stays put: you step it round to point down the road again.
+  if (v < 1.2 && !want && !b.air && Math.abs(wrap(p.h - b.h)) > 0.05) { b.h = wrap(b.h + clamp(wrap(p.h - b.h), -3 * dt, 3 * dt)); b.out = false; }
+  b.h = wrap(b.h + b.r * dt);
+
+  // Staying on. Your body is set against the push it expects, and follows a change a moment late; quicker when the change is your own doing (the slide
+  // stick held). A push that changes faster than you can follow throws you: the hook-up that comes all at once, the snap the other way.
+  const gx = Fx / B.mass, gz = Fz / B.mass, follow = want || b.with > 0 ? 16 : 5;
+  b.ax = gx; b.az = gz;
+  b.bx = near(b.bx, gx, follow, dt); b.bz = near(b.bz, gz, follow, dt);
+  b.off = near(b.off, Math.hypot(gx - b.bx, gz - b.bz) / G, 14, dt);
+  // A glove on the road is a third leg; toeside standing up there is less to lean on; slow, you can step out of anything.
+  const stays = (0.34 + 0.30 * b.glove + 0.2 * b.tuck - 0.03 * toe * (1 - b.glove) + 0.3 * clamp((11 - v) / 7, 0, 1)) * feel.catch;
+  if (b.air) { b.bx = gx; b.bz = gz; b.off = 0; }
+  if (b.off > stays && v > 3.5) return fell(b, b.out || slipping || b.skid ? 'hook' : 'slip');
+
+  // What the slide was, for the card: how far, how steep, how much speed it took, and what to call it.
+  if (slipping && v > 2 && !b.skid) { b.skid = { v0: v, far: 0, t: 0, steep: 0, glove: 0, n: 0, calm: 0, sw0: sw, heel: heelside(b), x: b.x, z: b.z }; b.events.push({ loose: true }); }
+  if (b.skid) {
+    const S = b.skid;
+    S.t += dt; S.far += v * dt; S.steep = Math.max(S.steep, Math.abs(lead)); S.glove += b.glove; S.n++;
+    S.calm = slipping || b.out ? 0 : S.calm + dt;
+    if (S.calm > 0.16 || v < 1.2) {
+      const kind = sw !== S.sw0 ? '180' : S.t - S.calm < 1.3 && S.steep < 65 * D ? 'check' : 'slide';
+      const done = { kind, feet: (S.far - S.calm * v) * 3.28084, shed: (S.v0 - v) * 2.236936, steep: S.steep / D, glove: S.glove / S.n > 0.5, heel: S.heel, secs: S.t - S.calm };
+      b.skid = null;
+      if (done.secs > 0.12) { b.slides++; b.longest = Math.max(b.longest, done.feet); b.steepest = Math.max(b.steepest, done.steep); if (kind === '180') b.spins++; b.events.push({ hooked: done }); }
+    }
+  }
+}
+
+// A computer rider, for the check and for measuring: tucks, looks ahead for the next bend, slides before it if it is coming too fast, holds the inside.
+// skill 0 to 1: how near the wheels' grip it will corner.
+export function autopilot(b, hill, skill = 0.7) {
+  const W = WHEELS[b.wheels], v = speed(b), grip = W.grip * G * (0.55 + 0.3 * skill);
+  // The speed each stretch ahead can be taken at, and the hardest slowing that asks of us now.
+  let need = 0, tight = 0, bend = 0;
+  for (let d = 4; d < 30 + v * 3.2; d += 4) {
+    const q = hill.at(b.s + d), ok = Math.sqrt((grip + G * Math.abs(q.bank)) / Math.max(1e-4, Math.abs(q.k)));
+    const slow = (v * v - ok * ok) / (2 * Math.max(3, d - 4 - v * 0.3));
+    if (slow > need) { need = slow; bend = Math.sign(q.k); }
+    if (d < 26 && Math.abs(q.k) > Math.abs(tight)) tight = q.k;
+  }
+  // Aim at a point ahead on the inside of the bend that is coming, out wide before it.
+  const look = 7 + v * 0.55, q = hill.at(b.s + look);
+  const to = need > W.slide * G * 0.12 && Math.abs(hill.at(b.s).k) < 0.01 ? -bend * 2 : clamp(q.k * 70, -1, 1) * (HALF - 2.3);   // out wide before a bend that needs a slide: the slide carries you in, toward the side the nose points
+  const px = q.x + Math.cos(q.h) * to, pz = q.z - Math.sin(q.h) * to;
+  const bearing = Math.atan2(px - b.x, pz - b.z), err = wrap(bearing - b.chi), pull = 2 * v * v * Math.sin(err) / look;
+  const out = { lean: clamp(pull / (1.25 * W.grip * G), -1, 1), tuck: 0, slide: 0, brake: 0, push: v < 4 };
+  // Slide if the air alone will not get the speed off in time, glove down; then ease the stick home, as it has to be.
+  const sliding = W.slide * G * 0.8, was = b.ai || 0;
+  let slide = 0;
+  if (Math.abs(was) > 0.02 ? need > 0.8 : need > sliding * 0.45 && v > 6.5) slide = (Math.sign(was) || bend || Math.sign(tight) || 1) * Math.min(0.72, Math.abs(was) + 5 / 60);
+  else if (Math.abs(was) > 0.02) slide = Math.sign(was) * Math.max(0, Math.abs(was) - 2.2 / 60);
+  else out.tuck = need > 0.5 ? 0 : 1;                   // stood up, the air does it
+  b.ai = out.slide = slide;
+  if (out.push) out.tuck = 0;
+  if (slide || b.out) { out.tuck = skill < 0.8 ? 1 : 0; out.lean = clamp(out.lean, -0.4, 0.4); }   // a glove down, till it is good enough to stand
+  return out;
+}
