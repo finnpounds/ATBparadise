@@ -29,6 +29,7 @@ export const MAPS = {
   homespoke: { name: 'Homespoke', file: './homespoke.js', blurb: 'A small mountain town by a lake, all in one day\'s ride: Spoke Street, the hill over it, three lifts to the top, big trees, red slabs and a field for the evening.' },
   // Independent Study's island (docs/square-taper.md), to visit like the rest since 2026-12-26.
   harvard: { name: 'Square Taper', file: './harvard.js', blurb: 'The real Harvard Square at its real size, brick by brick from the city\'s own map, on an island where the streets run out into hills, woods and river fields.' },
+  dropout: { name: 'Dropout', file: './dropout.js', alone: true, blurb: 'Golden hills, a beach town and a lot of smooth concrete: a mile and a third of paved mountain road, skateparks, a ditch to the sea, and pools with no water in them.' },
 };
 export const OPEN = Object.keys(MAPS).filter(id => !MAPS[id].retired && !MAPS[id].alone);
 

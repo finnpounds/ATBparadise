@@ -12,6 +12,7 @@ import { stage } from './loading.js';
 import { KINDS, BUILT, floorsAt, stopAt, solidAt } from './towers.js';
 import { side as grindSide } from './grind.js';
 import { createCity, LAWN } from './city.js';
+import { createParks } from './parks.js';
 import { ease as easeLine, radii, crossing, graded } from './trailshape.js';
 await stage(0.02, 'Fetching the map');
 const { default: MAP } = await import(MAPS[MAP_ID].file);
@@ -127,6 +128,9 @@ for (const o of MAP.open) {
 // openLawns() makes them grass again, once everything is placed.
 export const CITY = MAP.places?.city ? createCity(MAP.places.city) : null;
 if (CITY) CITY.cells((x, z) => { const c = cell(x, z); if (grid[c] < WATER0) { grid[c] = NAMES.indexOf('road'); keepClear[c] = 1; } });
+// Skateparks, a drainage ditch, paved downhill roads (parks.js): exact shapes over the land's own grid. Paved too, so nothing is put down in one by dice.
+export const PARKS = MAP.places?.parks ? createParks(MAP.places.parks) : null;
+if (PARKS) PARKS.cells((x, z) => { const c = cell(x, z); if (grid[c] < WATER0) { grid[c] = NAMES.indexOf('road'); keepClear[c] = 1; } });
 export function openLawns() { if (CITY) CITY.cells((x, z, kind) => { const c = cell(x, z); if (kind === LAWN && grid[c] < WATER0) grid[c] = 0; }); }
 
 // A town's paved squares (open ground of type 'plaza', each an upright box x0, z0, x1, z1): ridden like road, drawn as pale stone (main.js).
@@ -965,6 +969,7 @@ export function height(x, z, deck = true, berms = true) {
   if (POOLS.length) h = hollowed(x, z, h);
   if (settled) h = approach(x, z, h);
   if (CITY) h += CITY.lie(x, z);
+  if (PARKS) h = PARKS.at(x, z, h);
   return BANKED && BANKED.has(tile(x, z)) ? h + bankLift(x, z) : h;
 }
 // Low banks of earth where water stood over the ground beside it (sinkwater.js): how much each metre's corner is raised. None until they are laid.
@@ -3025,6 +3030,7 @@ export const clearLanes = lines => clearLines(lines);   // everything growing or
 // A solid box laid late, turned with (ux, uz) along hd and across hw (railway.js: a viaduct's piers), as the lifts' towers are.
 // low: how tall it is, where a disc or a stone can go over the top of it (a wall, a rail). Nothing given: nothing goes over. A bike or a walker never does.
 export const addSolid = (x, z, ux, uz, hw, hd, low = Infinity) => SOLIDS.push({ x, z, ux, uz, hw, hd, low, r: Math.hypot(hw, hd) + BIKE + 0.1 });
+if (PARKS) for (const s of PARKS.solids) addSolid(s.x, s.z, s.ux, s.uz, s.hw, s.hd, s.low);       // a skatepark's ledges and the overpass's pillars
 for (const [x0, z0, x1, z1] of QUAYS) { const l = Math.hypot(x1 - x0, z1 - z0); addSolid((x0 + x1) / 2, (z0 + z1) / 2, (z1 - z0) / l, (x0 - x1) / l, l / 2, 0.15); }
 // Our own buildings and pieces (ownSizes.js) while things are placed are their whole box; once all is placed (floors.js) only what is solid of them stops anyone.
 export function ownSolids(b, x, z, a, list) {
