@@ -12,7 +12,7 @@
   - **Falls** are short: under-rotated, far too big a landing, sideways at speed, or into something hard. About two seconds, no harm done, nothing lost.
   - **The runs.** 44 of them on nine islands, 17 on Four Winds, one beside nearly every lift, 60 ft wide with combed snow and bamboo poles, marked as in America by their steepest 100 ft (over 70% is black, over 45% blue). `tools/skiruns.mjs` finds them; the
     game only reads `skiruns.js`. The trees and shrubs within 26 ft of the middle are cut (`cutRuns`, last of the lay calls), all year round, as under the lifts: about 1% of an island's trees, and nothing moves. Rocks stay, and the combing goes round them.
-    So Explore has open swaths beside its lifts in summer too; not in the stories, whose scenes were framed with those trees. No plowed bank is drawn across a run (`onRun`). A map can bring its own instead: `places.pistes`, `[{ n, w, pts: [x, z, ...] }]`, from the top down.
+    So Explore has open swaths beside its lifts in summer too; not in the stories, whose scenes were framed with those trees. No plowed bank is drawn across a run (`onRun`). A map can bring its own instead: `places.pistes`, `[{ n, w, pts: [x, z, ...] }]`, from the top down, w half its width.
     The Bald Knob Chair and Coast Gondola on Four Winds, the East Upland Chair and the Lake Gondola have none: hills, cliffs or water in the way.
   - **The combed snow** is laid on the very points the near ground is drawn by (`nearSteps`, a metre apart). Change that grid and it will flicker or sink. Pieces are made one a frame within 190 m.
   - **Lifts on skis**: you sit on the chair with them on, stand them in the gondola's rack, and are towed standing by the T-bar (`skis` in lifts.js). At the top you slide off.

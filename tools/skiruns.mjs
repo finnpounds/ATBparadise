@@ -17,7 +17,7 @@ if (!process.env.MAP) {
   const one = id => new Promise(done => execFile(process.execPath, [here], { env: { ...process.env, MAP: id }, maxBuffer: 1e8 }, (e, text, err) => { if (e) { console.error(id, err); process.exit(1); } const [json, ...said] = text.trim().split('\n').reverse(); if (said.length) console.log(said.reverse().join('\n')); out[id] = JSON.parse(json); done(); }));
   await Promise.all(Array.from({ length: Math.min(4, cpus().length) }, async () => { while (todo.length) await one(todo.shift()); }));
   const lines = OPEN.filter(id => out[id].length).map(id => `  ${id}: [\n${out[id].map(r => `    { n: ${JSON.stringify(r.n)}, w: ${r.w}, pts: [${r.pts.join(', ')}] },`).join('\n')}\n  ],`);
-  writeFileSync(new URL('../src/skiruns.js', import.meta.url), `// The ski runs beside the lifts, from the top down: name, width (m) and the middle of it as x, z, x, z. Written by tools/skiruns.mjs: change that, not this.\nexport const RUNS = {\n${lines.join('\n')}\n};\n`);
+  writeFileSync(new URL('../src/skiruns.js', import.meta.url), `// The ski runs beside the lifts, from the top down: name, half its width (m) and the middle of it as x, z, x, z. Written by tools/skiruns.mjs: change that, not this.\nexport const RUNS = {\n${lines.join('\n')}\n};\n`);
 } else {
   const world = await import('../src/world.js'), venues = await import('../src/venues.js');
   const { CAMPSITES } = await import('../src/camp.js'), { layLand } = await import('./golfland.mjs'), { golfKeep, paintKeep, bigKeep } = await import('../src/golfkeep.js'), { openViews } = await import('../src/viewpoints.js');
@@ -84,6 +84,6 @@ if (!process.env.MAP) {
     let long = 0, up = 0, was = null, roads = 0; for (let i = 1; i < pts.length; i++) { long += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); up += Math.max(0, world.height(...pts[i]) - world.height(...pts[i - 1])); const wet = world.surfaceAt(...pts[i]); if (wet === 'road') roads++; if (wet === 'water') was = 'water'; }
     const why = drop < 12 ? 'no drop' : was ? 'water' : Math.min(...wide.flat()) < LEAST ? 'blocked' : up > drop * 0.25 ? 'too much uphill' : roads > pts.length * 0.12 ? 'along a road' : '';
     console.log(`${world.MAP_ID ?? process.env.MAP} ${l.name}: ${Math.round(long)} m, ${Math.round(drop)} m down, ${up.toFixed(1)} m up, width least ${sum[0]?.toFixed(1)} middle ${sum[sum.length >> 1]?.toFixed(1)}${why ? ` LEFT OUT: ${why}` : ''}`);
-    return why ? null : { n: `${l.name.replace(/ (Express|Gondola|Chair|T-bar)$/, '')} Run`, w: 2 * HALF, pts: pts.flat().map(v => Math.round(v * 10) / 10) };
+    return why ? null : { n: `${l.name.replace(/ (Express|Gondola|Chair|T-bar)$/, '')} Run`, w: HALF, pts: pts.flat().map(v => Math.round(v * 10) / 10) };
   }
 }

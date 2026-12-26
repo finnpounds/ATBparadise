@@ -1,22 +1,22 @@
 // The ski runs (Finn, 2026-12-26: "it becomes winter and the trails look perfect"): where snow lies in winter, a groomed run down beside each lift that has the ground
 // for one. tools/skiruns.mjs finds them on the finished land and writes them to skiruns.js; a map can bring its own instead (world.PISTES). Either way a run is
-// { n, w, pts: [x, z, ...] } from the top down, w the most it is wide. No rendering: skiMesh.js combs the snow and stands the poles along them.
+// { n, w, pts: [x, z, ...] } from the top down, w the most it reaches to each side. No rendering: skiMesh.js combs the snow and stands the poles along them.
 import { RUNS } from './skiruns.js';
 import { MAP_ID } from './maps.js';
 
 const CUT = 8;                                       // m to each side of the middle of a run that the trees are felled (a swath through the woods all year, as under the lifts)
 let own = null;
 export function pistes(world) {
-  return own ??= (world.PISTES ?? RUNS[MAP_ID] ?? []).map(p => {
+  return own ??= (world.PISTES?.length ? world.PISTES : RUNS[MAP_ID] ?? []).map(p => {
     const pts = []; for (let i = 0; i < p.pts.length; i += 2) pts.push([p.pts[i], p.pts[i + 1]]);
-    return measured({ name: p.n, half: p.w / 2, pts }, world);
+    return measured({ name: p.n, half: p.w, pts }, world);
   });
 }
 // The trees and shrubs on them cut, once everything on the map is placed (main.js, check.mjs): nothing else moves for it. A map with runs of its own has kept them clear itself.
 const S = 4, cells = new Set(), at = (x, z) => Math.round(x / S) * 100003 + Math.round(z / S);
 export const onRun = (x, z) => cells.has(at(x, z));   // on one of them or within a few metres: no bank of plowed snow is thrown up across it (main.js nearSteps)
 export function cutRuns(world) {
-  if (world.PISTES || !RUNS[MAP_ID]) return 0;
+  if (world.PISTES?.length || !RUNS[MAP_ID]) return 0;
   const lines = [];
   for (const { pts } of RUNS[MAP_ID]) for (let i = 2; i < pts.length; i += 2) {
     const n = lines.push([pts[i - 2], pts[i - 1], pts[i], pts[i + 1]]) - 1;
