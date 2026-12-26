@@ -6330,6 +6330,10 @@ if (MAP_ID === 'harvard') {
 
 // The students about the Square (students.js): there to be seen, walking, never in a wall, and out of the way of a bike.
 if (world.CITY) {
+  // What stands along the kerbs keeps out of the student's story's ways and off the streets, and can't be ridden through.
+  const things = world.CITY.C.things, { THINGS } = await import('./src/city.js'), ways = Object.values(JSON.parse((await import('node:fs')).readFileSync(new URL('./tools/harvard_study.json', import.meta.url)))).flatMap(s => s.route ?? [[s.x, s.z]]);
+  for (const [kind, x, z] of things) { expect(THINGS[kind] && world.CITY.blocked(x + 0.01, z, 0.3), `the ${kind} at ${x}, ${z} is not solid`); expect(world.CITY.kindAt(x, z) !== 2, `the ${kind} at ${x}, ${z} stands in the street`); expect(ways.every(([a, b]) => Math.hypot(a - x, b - z) > THINGS[kind][0] / 2 + 1.5), `the ${kind} at ${x}, ${z} is in a way of the story`); }
+  expect(things.length > 50, `${things.length} things along the kerbs`);
   const { createStudents, MANY, WALK } = await import('./src/students.js'); let seed = 5; const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647, said = [];
   for (const [x, z] of [[0, 14], [100, -100], [-60, 100], [215, -60]]) {
     const S = createStudents({ CITY: world.CITY, blocked: world.blocked, rand }), you = { x, z, vx: 0, vz: 0 }; let walls = 0, went = 0;
@@ -7118,6 +7122,24 @@ if (!process.env.MAP) {
   console.log(`Cable housing: ${runs} runs on ${rigs.length} bikes, the tightest bend ${(tight[0] * 1000).toFixed(0)} mm (${tight[1]}), at most ${(deep[0] * 1000).toFixed(1)} mm into a tube; ${forks} front disc lines down the fork leg, at most ${(away[0] * 1000).toFixed(1)} mm off it`);
 }
 
+// Nobody comes apart (Finn, 2026-12-25: "joints come disconnected"): in every top, coat and pair of trousers there is a ball in each shoulder, elbow, hip
+// and knee nearly as thick as the limb is there, and the body reaches out over the shoulder's. The same on every map.
+if (!process.env.MAP) {
+  await drawn();
+  const { dressRider } = await import('./src/riderMesh.js'), { CLOTHES } = await import('./src/apparel.js'), THREE = await import('three'), bad = [];
+  const thick = (m, end = 0) => { const P = m.geometry.attributes.position; let most = 0; for (let i = 0; i < P.count; i++) if (!end || Math.abs(P.getY(i) - end) < 0.01) most = Math.max(most, Math.hypot(P.getX(i), P.getZ(i))); return most; }, worn = CLOTHES.filter(c => ['top', 'over', 'bottoms'].includes(c.slot));
+  for (const c of worn) {
+    const g = new THREE.Group(), r = dressRider(g, { hip: [0, 0.94, 0], shoulder: [0.19, 1.42, 0] }, { kit: { [c.slot]: c.id } }, null, 1);
+    let side = 0; for (const o of r.body.children) if (o.isMesh) { o.updateMatrix(); const b = new THREE.Box3().setFromBufferAttribute(o.geometry.attributes.position).applyMatrix4(o.matrix); if (b.max.y > 1.38 && b.max.y < 1.6) side = Math.max(side, b.max.x); }
+    if (side < 0.19) bad.push(`${c.id}: the body stops at ${side.toFixed(3)} m, short of the shoulder`);
+    for (const L of r.limbs) for (const [name, list, ball] of [['shoulder', L.arm, null], ['hip', L.thigh, null], ['elbow', L.arm, L.elbow], ['knee', L.thigh, L.knee]]) {
+      const b = ball ?? list.find(m => m.userData.ball), near = list.filter(m => !m.userData.ball && (ball ? Math.abs(m.userData.t[1] - (name === 'elbow' ? 0.5 : 1)) < 0.01 : m.userData.t[0] < 0.05));
+      if (!b || !near.length || thick(b) < 0.9 * Math.min(...near.map(m => thick(m, ball ? 0.5 : -0.5)))) bad.push(`${c.id}: ${name}`);
+    }
+  }
+  console.log(`Joints: ${worn.length} tops, coats and trousers, every joint closed.`);
+  expect(!bad.length, `joints left open: ${bad.slice(0, 6).join('; ')}`);
+}
 // People you meet (Finn, 2026-12-22: "solid animations"): a rider's last metres to a hangout, off the bike, back on and away, with no
 // jumps; and the figure they are drawn as poses with real numbers through every gesture. The same on every map.
 if (!process.env.MAP) {
@@ -8220,8 +8242,8 @@ if (!process.env.MAP) {
   console.log(`Small places: the swing leaps ${far.toFixed(1)} m, ${spots.length} bells ring both ways${row ? '' : ' (none on this map)'}`);
 }
 if (world.BUILDINGS.some(b => b.own === 'library')) {   // the tiny radio and the outdoor movie: every song fits its bars, nothing said that must not be, a film for any day, and room for it behind the Rialto
-  const { SONGS, FILM, read } = await import('./src/radiomusic.js'), R = await import('./src/radio.js'), F = await import('./src/filmnight.js'), { today } = await import('./src/awards.js'), bad = [];
-  for (const s of [...SONGS, FILM]) { const r = read(s); if (r.beats !== r.tuneBeats) bad.push(`${s.name}: the tune is ${r.tuneBeats} beats of ${r.beats}`); }
+  const { SONGS, FILM, BUSK, read } = await import('./src/radiomusic.js'), R = await import('./src/radio.js'), F = await import('./src/filmnight.js'), { today } = await import('./src/awards.js'), bad = [];
+  for (const s of [...SONGS, FILM, ...BUSK]) { const r = read(s); if (r.beats !== r.tuneBeats) bad.push(`${s.name}: the tune is ${r.tuneBeats} beats of ${r.beats}`); }
   const never = /\b(casts?|corner|wrists?|gloves?|librarians?|hospitals?|statues?|real life|the game|players?|you fell|he|she)\b/i;   // the host names nobody and knows nothing of the other world
   for (const l of [...R.everyLine(), ...Object.values(F.DEEDS).flatMap(d => d[1]), ...F.SHORTS.flatMap(s => s.scenes.map(q => q[1] ?? ''))]) { if (never.test(l)) bad.push(`"${l}" says ${never.exec(l)[0]}`); if (/ \d|—/.test(l)) bad.push(`"${l}" is not as it is spoken`); }
   // Two hours beside a set: what was done is told once and soon, and they are never at it for long.
@@ -8355,6 +8377,22 @@ if (!process.env.MAP) { // The saves of Second Best Day Ever, and its scenes wat
   }
   if (bad.length) fail.push(`Seven Owners: ${bad.slice(0, 6).join('; ')}`);
   if (ways || !process.env.MAP) console.log(`\nSeven Owners: ${OWNERS.length} chapter, ${Object.values(OWNERS_STEPS).flat().length} steps${ways ? `; ${ways} ways here, ${(far / 1000).toFixed(1)} km` : ''}`);
+}
+{ // Independent Study (docs/study.md): its tables hold what its chapters have, and on its island its ways can be ridden.
+  const { STUDY, STUDY_STEPS, STUDY_WRITES } = await import('./src/study/story.js'), { STUDY_PLACES } = await import('./src/study/places.js'), { STUDY_MAP } = await import('./src/maps.js'), { readFileSync } = await import('fs'), W = await import('./src/world.js'), bad = []; let far = 0;
+  if (!process.env.MAP) for (const p of STUDY) {
+    const src = readFileSync(`src/study/${p.id}.js`, 'utf8'), has = [...src.matchAll(/\{ id: '(\w+)', run\b/g)].map(m => m[1]), said = (STUDY_STEPS[p.id] ?? []).map(q => q[0]);
+    if (!has.length || has.join() !== said.join()) bad.push(`${p.id}: steps ${has.join()} against ${said.join()} in story.js`);
+    for (const [, k] of src.matchAll(/\bnote\('([\w-]+)'/g)) if (!STUDY_WRITES[k]) bad.push(`the note ${k} is not in STUDY_WRITES`);
+  }
+  if (MAP_ID === STUDY_MAP) for (const [name, p] of Object.entries(STUDY_PLACES[MAP_ID])) {
+    if (p && MAP_ID !== 'fourwinds' && !W.STUDY?.[name] && !['gate', 'green'].includes(name)) bad.push(`${name} has no place on its island`);
+    if (!p) continue;   // rowing: found from the river's own bank
+    if (!p.route) { if (W.surfaceAt(p.x, p.z) === 'water') bad.push(`${name} is in the water`); continue; }
+    p.route.forEach(([x, z], i) => { if (W.surfaceAt(x, z) === 'water') bad.push(`${name} goes into the water at ${x}, ${z}`); if (!i) return; const [u, v] = p.route[i - 1], d = Math.hypot(x - u, z - v), up = Math.abs(W.height(x, z) - W.height(u, v)); far += d; if (d > 60) bad.push(`${name} jumps ${d.toFixed(0)} m`); if (up > 0.3 * d + 0.3) bad.push(`${name} is a wall at ${x}, ${z}`); for (let k = 0; k < d; k += 0.4) { const a = u + (x - u) * k / d, c = v + (z - v) * k / d; if (W.bikeBlocked(a, c, 0)) { bad.push(`${name} goes through something at ${a.toFixed(0)}, ${c.toFixed(0)}`); break; } } });
+  }
+  if (bad.length) fail.push(`Independent Study: ${bad.slice(0, 6).join('; ')}`);
+  if (!process.env.MAP || far) console.log(`\nIndependent Study: ${STUDY.length} chapters, ${Object.values(STUDY_STEPS).flat().length} steps${far ? `, ${(far / 1000).toFixed(1)} km of ways` : ''}`);
 }
 console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, +(process.env.FAILS || 12)).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);
 // Run on its own, the check covers every map there is to ride: Four Winds here, then each other in a fresh process (the second story's own island too).
