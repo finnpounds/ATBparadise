@@ -68,6 +68,17 @@ export const viaductFloors = () => !VIA ? [] : VIA.pts.slice(1).map((b, i) => {
   const a = VIA.pts[i], l = b.s - a.s;
   return { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2, a: Math.atan2(b.x - a.x, b.z - a.z), across: WIDE * 2, along: l + 0.3, y: (a.y + b.y) / 2 - SINK, fall: (a.y - b.y) / l };
 });
+// The platform with no number: boards along the south side of the line, level with the top of its wall, and a stair down to the grass. The 4:10 has never stopped at it (crews.js).
+// from, to: m along the line; in, out: m from its middle; y: over the rails. foot: how far along the stair comes down; hooks: along its back.
+export const DEAD = VIA ? { from: 675, to: 707, mid: 691, in: WIDE + 0.42, out: WIDE + 4.2, y: 0.28, foot: 726, wide: 1.7, back: WIDE + 3.95, hooks: Array.from({ length: 8 }, (_, i) => 677.4 + i * 3.88) } : null;
+// A point s metres along, v to the south of the line, up over its rails: [x, y, z].
+export const beside = (s, v, up = 0) => { const [x, z, y, ux, uz] = alongVia(s); return [x - uz * v, y + up, z + ux * v]; };
+export function deadFloors() {
+  if (!VIA) return [];
+  const strip = (s0, s1, v0, v1, y0, y1) => { const s = (s0 + s1) / 2, [x, , z] = beside(s, (v0 + v1) / 2), [, , , ux, uz] = alongVia(s); return { x, z, a: Math.atan2(ux, uz), across: v1 - v0, along: s1 - s0 + 0.3, y: (y0 + y1) / 2, fall: (y0 - y1) / (s1 - s0) }; };
+  const top = s => alongVia(s)[2] + DEAD.y, half = DEAD.mid, [fx, , fz] = beside(DEAD.foot, DEAD.in + DEAD.wide / 2);
+  return [strip(DEAD.from, half, DEAD.in, DEAD.out, top(DEAD.from), top(half)), strip(half, DEAD.to, DEAD.in, DEAD.out, top(half), top(DEAD.to)), strip(DEAD.to, DEAD.foot, DEAD.in, DEAD.in + DEAD.wide, top(DEAD.to), world.height(fx, fz, false))];
+}
 // Its two rails, for grindspots.js.
 export const viaductRails = () => !VIA ? [] : [1, -1].map(side => ({ kind: 'railway', w: 0.05, pts: VIA.pts.map((p, i) => {
   const a = VIA.pts[Math.max(0, i - 1)], b = VIA.pts[Math.min(VIA.pts.length - 1, i + 1)], l = Math.hypot(b.x - a.x, b.z - a.z);

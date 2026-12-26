@@ -104,6 +104,7 @@ import { BRIDGE, FIRST_DAY } from './firstday.js';
 import { createRepairMesh, createGhostTrain } from './repairMesh.js';
 import { createCutscene } from './cutscene.js';
 import { createMoments } from './moments.js';
+import * as hobbies from './crews.js';
 import { bringCups } from './cups.js';
 import { createCrossingMesh } from './crossingMesh.js';
 import { createBells } from './bells.js';
@@ -2683,6 +2684,8 @@ function crewFrame(dt, now) {
 }
 const viaduct = world.VIADUCT ? await import('./viaductMesh.js') : null;   // High Flange's railway on arches, and the one train on it
 if (viaduct) scene.add(viaduct.buildViaduct());
+const dead = viaduct && (await import('./deadPlatform.js')).buildDead();   // the platform with no number, up beside it
+if (dead) scene.add(dead.root);
 scene.add(buildGrinds(world.GRINDS, (x, z) => world.height(x, z, false)));   // the rails, logs and ledges to grind (grindspots.js): one mesh each
 const sparks = createSparks(scene);
 let skinnyRun = null;   // the skinny being ridden, and how much of its deck
@@ -2691,7 +2694,8 @@ const chairAt = new THREE.Object3D();
 let movedAt = 0, fourTen = null;
 const moveChairs = now => {
   trains.step(now); metro.step(now, nightNow);
-  if (viaduct && now > movedAt) (fourTen ??= window.fourTen = viaduct.createFourTen(scene, sound)).frame(Math.min(0.1, (now - movedAt) / 1000), state.clock, activities.standing() ?? bike);
+  if (viaduct && now > movedAt) (fourTen ??= window.fourTen = viaduct.createFourTen(scene, sound)).frame(Math.min(0.1, (now - movedAt) / 1000), state.clock, activities.standing() ?? bike, hobbies.lamps(state).length);
+  if (dead) dead.hang(hobbies.lamps(state), nightNow);
   machineThings.frame(Math.min(0.1, (now - movedAt) / 1000), camera.position, nightNow, state.wind ? blowing(state.wind) : undefined);
   movedAt = now;
   for (const l of lifts) moveLift(l, now);
@@ -2847,6 +2851,8 @@ function missions(now = performance.now()) {
 // of the course"), else the mission picked, else the story's next step.
 // A chapter told, and the next one waiting on another island: that is the story's next step, until you go.
 function onward() {
+  const club = crewsHere() && hobbies.goal(state, MAP_ID);
+  if (club) return { goal: club.goal, progress: '', target: club.target, who: '', chapter: club.crew.name, say: club.mission.name };
   if (gang?.riding && gang.ride.id === 'best') return { goal: `Ride with ${gang.names}`, progress: '', target: { x: gang.members[0].x, z: gang.members[0].z }, who: '', chapter: bestRide.RIDE.name, say: bestRide.RIDE.says };
   if (bestRide.due(state) && !gang?.riding) { const W = world.WORKSHOPS[0]; return { goal: `Join the ${bestRide.RIDE.name}, at ${W.name}`, progress: '', target: { x: W.door[0] + W.face[0] * 9, z: W.door[1] + W.face[1] * 9 }, who: '', chapter: 'Everybody’s in the yard', say: bestRide.call(state).text }; }
   const wren = STATION && repairs.lookFor(state);
@@ -4067,6 +4073,9 @@ function songNow(dt) {
 }
 // Cutscenes (cutscene.js, scenes.js; Finn, 2026-12-22: "make little cutscenes for it"). While one is on or about to be, whatever anyone has to say
 // waits its turn. A good moment for one: riding or standing about, wheels on the ground, nothing else going on.
+// The crews of High Flange (crews.js, longroad.js): in a story game, by yourself.
+const crewsHere = () => !SECOND && inStory(state) && !party.riding() && hobbies.CREWS.some(c => c.map === MAP_ID);
+let longRoad = null;
 let moments = null;                    // the scenes you play when something is mended (moments.js)
 const cupsHome = () => { if (moments && MAP_ID !== 'tutorial') bringCups(state, moments.has, MAP_ID); };   // whoever you had tea with elsewhere: their cup is in the shed when you are next home
 const sceneFree = () => (activities.standing() ? activities.onFoot() : !activities.busy() && bike.grounded) && !sprint && !crash && !skiing.on() && !skating.on() && !horseback.on() && !liftRide.on() && !trains.on() && !metro.on() && !flying.on() && !boating.on() && !cozy?.on() && !homeDays?.on() && !photo.busy();
@@ -6346,6 +6355,14 @@ function horseFrame(dt, pad, now) {
   hud.textContent = `${US.mph(speed)} mph · ${horseback.name()} · ${horseback.doing()}`;
   afterYou(dt, now, marks, speed);
 }
+// The board itself, a step of it and the camera behind it: here for the ride of your own, and lent to a scene that has you on one (longroadMoments.js), so that both are the same ride.
+function boardStep(dt, pad, held, i) {
+  const got = skating.frame(dt, skating.read(dt, pad, held, { lean: touch.active ? i.steer : 0, tuck: touch.active ? i.pedal : 0, brake: touch.active ? Math.max(i.brake, i.front, i.rear) : 0 }), pad);
+  riding.kick = Math.max(riding.kick, got.kick);
+  skating.hands(pad, skating.draw(dt, firstPerson()));
+  return got;
+}
+function boardView(dt, pad, held, fresh = firstFrame) { riding.chase(dt, { pad, lookX: held('KeyO') - held('KeyU'), lookY: 0, eyes: firstPerson() ? skating.eyes : null, fresh, clear: 2.6 }); firstFrame = false; }
 // On a skateboard: the skater in place of the bike, the world going on round you (skating.js). The right stick is the board's, so the camera follows by itself.
 function skateFrame(dt, pad, now) {
   legsEl.style.visibility = powerEl.style.visibility = shiftEl.style.visibility = 'hidden';
@@ -6355,13 +6372,10 @@ function skateFrame(dt, pad, now) {
   bike.smoke = bike.bagCan = null;
   weatherNow(dt);
   state.wind ??= freshWind(); riding.blow(dt, state.wind);
-  const got = skating.frame(dt, skating.read(dt, pad?.pad, held, { lean: touch.active ? i.steer : 0, tuck: touch.active ? i.pedal : 0, brake: touch.active ? Math.max(i.brake, i.front, i.rear) : 0 }), pad?.pad);
+  const got = boardStep(dt, pad?.pad, held, i);
   if (got.tricks.length) tricks(got.tricks);
-  riding.kick = Math.max(riding.kick, got.kick);
-  skating.hands(pad?.pad, skating.draw(dt, firstPerson()));
   const { marks, speed } = roundYou(dt, pad, now);
-  riding.chase(dt, { pad: pad?.pad, lookX: held('KeyO') - held('KeyU'), lookY: 0, eyes: firstPerson() ? skating.eyes : null, fresh: firstFrame, clear: 2.6 });
-  firstFrame = false;
+  boardView(dt, pad?.pad, held);
   hud.textContent = `${US.mph(speed)} mph · ${skating.words()}`;
   afterYou(dt, now, marks, speed);
 }
@@ -6515,6 +6529,7 @@ function offersHere() {
   if (order) add(order.label, () => doOrder(order), { note: 'A work order', where: repairs.orderBook(state).find(o => o.id === order.order)?.name ?? 'Right here', direct: true });
   const van = slow && out && repairs.vanAt(state, bike.x, bike.z);
   if (van) add('get a lift back with Bev, bike and all', () => rideVan(van), { direct: true, where: 'Bev’s van', note: van.order });
+  if (slow && out && crewsHere()) for (const o of longRoad?.offers(bike.x, bike.z) ?? []) add(o.label, o.go, { direct: true, where: o.where, note: o.note });
   const taught = !activities.racing() && school?.offer(bike.x, bike.z, slow);
   if (taught && !taught.again) return { list: [{ ...taught, direct: true }], ask: false };
   if (slow && cozy) for (const o of cozy.here(bike.x, bike.z)) add(o.label, o.go, { direct: true, where: o.name });
@@ -6522,7 +6537,7 @@ function offersHere() {
   const lines = v < 3 ? liftsNear(bike.x, bike.z) : [];
   for (const o of lines) add(`${o.l.boat ? 'take' : 'ride'} the ${o.l.name} ${o.way}`, () => rideLift(o), { direct: true, where: `The ${o.l.name}`, note: lines.length > 1 ? o.note : undefined,
     row: lines.length > 1 && liftRow(o, lines), says: lines.some(q => q !== o && q.i === o.i) && `ride the ${o.l.name} to the stop you pick` });
-  if (slow && out && !alleycat && !meetups.racing() && !SECOND && !bike.walking && !bike.carry && skating.rolls(bike.x, bike.z)) add(`get on your ${skating.name(state.skate?.board ?? 'park').toLowerCase()}`, () => boardOn(), { where: 'Pavement', note: 'The bike waits for you' });
+  if (slow && out && !alleycat && !meetups.racing() && !SECOND && !bike.walking && !bike.carry && hobbies.mayBoard(state, inStory(state), MAP_ID, !!world.PARKS) && skating.rolls(bike.x, bike.z)) add(`get on your ${skating.name(state.skate?.board ?? 'park').toLowerCase()}`, () => boardOn(), { where: 'Pavement', note: 'The bike waits for you' });
   if (slow && out && !alleycat && !meetups.racing() && skisHere(lines)) add('put skis on', skisOn, { direct: true, where: 'The ski rack', note: 'The lift crew minds the bike' });
   const nag = slow && out && !alleycat && !meetups.racing() && !dares.run() && horseHere(bike.x, bike.z);
   if (nag) add(horseback.words(nag), () => rideHorse(nag), { direct: true, where: nag.name, note: 'The bike stays here' });
@@ -6708,6 +6723,7 @@ function lendStage() {
     // Riding as it is in Explore: step moves the bike (riding.js), heard is its sounds, view the camera behind it or in the eyes of the rider on mesh. fresh: straight behind it.
     riding: { step: yourRide, heard: riding.heard, turning: riding.turning, placed: riding.placed, hands, rumble, head: setHead, first: firstPerson, tune: tuneNow,
       view(dt, pad, mesh, fresh, who) { if (fresh) { riding.placed(); camera.fov = FOV0; } rideView(dt, pad, mesh, fresh, null, who); firstFrame = false; } },
+    skating, board: { step: boardStep, view: boardView }, fourTen: () => fourTen, dead,
     air: (dt, going) => { hearWorld(dt); fallNow(dt); trailFx.frame(dt, going ? undefined : camera.position); skyNow(dt, going); seasonNow(dt); } };
 }
 // The story Second Best Day Ever plays its day outside in this world: it has every frame from here on (second/day.js).
@@ -6720,10 +6736,11 @@ if (SECOND) {
 if (MAP_ID === 'homespoke') catRounds = (await import('./catwalk.js')).createRounds({ scene, world, state, sound, save, earn: (...a) => earn(...a), me: () => flying.on() ? null : activities.standing() ?? bike,
   hour: () => ({ h: state.clock, still: sceneClock !== null || !state.settings.daynight, month: state.year }), away: () => (window.day?.cat?.on ?? 'away') !== 'away' || !!flying.kitty?.aboard() });
 // The scenes you play when something is mended (moments.js), in a story game on an island that has some.
-if (!SECOND && repairs.on(state)) moments = window.moments = createMoments({ map: MAP_ID, lend: lendStage, fixed: id => repairs.fixed(state, id), done: () => state.work?.done ?? [], note: (k, v) => { if (state.work) { state.work[k] = v; save(); } }, clockFor, last: () => state.work?.part.signs?.had?.at(-1), show: repairMesh.show, train: trainAt, hide: hideFolk, keeper: () => buildKeeper(APRONS[0], false), you: who,
+if (!SECOND && (repairs.on(state) || crewsHere())) moments = window.moments = createMoments({ map: MAP_ID, lend: lendStage, fixed: id => repairs.fixed(state, id), done: () => state.work?.done ?? [], note: (k, v) => { if (state.work) { state.work[k] = v; save(); } }, clockFor, last: () => state.work?.part.signs?.had?.at(-1), show: repairMesh.show, train: trainAt, hide: hideFolk, keeper: () => buildKeeper(APRONS[0], false), you: who,
   bike: () => bikeMesh, quiet: () => { putBack(); promptEl.classList.remove('show'); toastEl.classList.remove('show'); }, back: () => { for (const m of riderMeshes) if (m?.g) m.g.visible = true; tap.hop = tap.shift = tap.shiftFront = tap.drag = 0; firstFrame = true; if (activities.standing()) activities.hush(); readPad(); },
   round: dt => { const now = performance.now(); stepRiders(dt); if (speech?.line.passing) hush(); for (const m of riderMeshes) if (m?.g) { const p = m.ride.position; m.g.visible = Math.hypot(p.x - bike.x, p.z - bike.z) > 9 && Math.hypot(p.x - camera.position.x, p.z - camera.position.z) > 7; }   // nobody rides through the middle of it
     moveChairs(now); repairMesh.frame(now / 1000, 1 - daylight().day, null, camera.position); buildNear(bike.x, bike.z); } });
+if (crewsHere()) longRoad = window.longRoad = (await import('./longroad.js')).createLongRoad({ scene, world, state, me: () => activities.standing() ?? bike, onBike: () => !activities.busy() && bike.grounded, day: () => daylight().day, play: (id, then) => moments.play(id, () => { sceneOver(); then?.(); save(); }), skating });
 cupsHome();
 if (SECOND || repairs.opens(state) && !party.riding()) await soundGate(state.settings.volume);   // a scene is about to begin by itself: not in silence
 if (awake()) sound.start();
@@ -6811,7 +6828,7 @@ renderer.setAnimationLoop(now => {
   }
   if (!wrenSeat && repairs.on(state) && wrenHere(state)) wrenSeat = activities.seat({ x: YOURS.x, z: YOURS.z, y: world.height(YOURS.x, YOURS.z) + SEAT - 0.1, a: YOURS.yaw, n: 'the chair by Wren' });   // (wren.js)
   atWork(activities.game() === 'work');
-  trainDue(dt); caseDue(dt); songNow(dt); caseLies();
+  trainDue(dt); caseDue(dt); longRoad?.frame(dt, sceneFree() && !sceneHolds() && !speaking && !speech && !lines.length, crewsHere()); songNow(dt); caseLies();
   cutscene.tick(dt, sceneFree());
   moments?.tick(dt, sceneFree() && !cutscene.on() && !cutscene.due());
   if (cutscene.on()) return sceneFrame(dt, now);

@@ -181,7 +181,7 @@ export function createStage({ renderer, scene, camera, sound, input, onMenu, gue
       for (let at = 0; ;) {
         // Each row is what it does, then its words. A scene being watched again has nothing after it to skip to.
         const options = ['options', 'Settings', 'The controller, the view and the sound'];
-        const rows = guest ? [['on', 'Carry on'], ['skip', 'Skip this scene', 'What you mended stays mended'], options]
+        const rows = guest ? [['on', 'Carry on'], ['skip', 'Skip this scene', 'What you did stays done'], options]
           : AGAIN ? [['on', 'Carry on'], options, ['menu', 'Stop watching']]
           : [['on', 'Carry on'], ['skip', 'Skip this part'], ...(seen().length ? [['scenes', 'Watch a scene again', 'Any you have seen. You come back to the start of this part']] : []), options,
             VISIT ? ['menu', 'Home on the 4:10', 'It goes on from here next time'] : ['menu', 'Main menu', 'The story remembers where you are']];

@@ -51,6 +51,7 @@ This file is loaded into every session, so it holds only what every change needs
 | [square-taper](docs/square-taper.md) | The island with the real Harvard Square on it: where its shapes come from, how the city is drawn and ridden, places for the student's story. |
 | [dropout](docs/dropout.md) | The skate island: its skateparks, ditch, paved downhills and ski runs, and how exact shapes are laid on the land. |
 | [high-flange](docs/high-flange.md) | The hub island: its hill, the railway on arches you can ride, the nine drawn holes, what each place hands on to, the ground kept for cutscenes. |
+| [crews](docs/crews.md) | High Flange's crews: the lamps that slow the 4:10, how a crew is made, the first one (longboards, five missions). |
 | [homespoke-desert](docs/homespoke-desert.md) | The Slabs on Homespoke: its lines of linked banks, dry lake, mesa, rain hollows, piles and ridges. |
 | [four-winds](docs/four-winds.md) | The flagship map: its country, railway, station yards, towns, sights, what fills it, dares. |
 | [trails](docs/trails.md) | Benching, width and corners, bike parks, pump tracks, flow zones, sprints, trail work, bridges, platforms, trees near buildings. |

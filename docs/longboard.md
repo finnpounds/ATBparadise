@@ -138,3 +138,5 @@ Kingpin Pass and Easy Street: one paved hill and one flat street, three boards w
   the poses, though they are now set against video; sound. The steeper hill and grippier wheels have not been ridden by him yet.
 - Later ideas: pumping, manuals, nollies, airs that come back in; more hills; racing a ghost of your best run; rain; cones
   to slalom; standies judged by angle and length; other riders; wearing wheels down to cores; shops and boards as things you own.
+- **In story games (2026-12-26, docs/crews.md).** The board there is one somebody holds out to you on High Flange, and from the end of that crew's missions it goes on any island's pavement, not only where there is a park (`mayBoard` in crews.js). Explore is as it was. A mission rides the board through the same
+  `boardStep` and `boardView` (main.js) as the game. `b.sign` ('left', 'right', 'slow') puts an arm out to that side or straight up (boardlook.js): looks only, and it does not touch the balance.

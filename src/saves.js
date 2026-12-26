@@ -24,6 +24,7 @@ export const RIDER = ['build', 'owned', 'true', 'kits', 'free', 'caps', 'setting
   'kit', 'closet', 'look', 'dirt', 'outfits', 'bespoke',   // the rider's clothes and looks, and the outfits kept in the dresser (apparel.js), and what Matt is making you (bespoke.js)
   'smokeTricks',   // smoke tricks done and the one last picked (smoketricks.js)
   'skills',   // the skill tree (skills.js)
+  'crews',   // who you are in with on High Flange (crews.js)
   'trickList', 'trickLine',   // the trick list and the longest line (tricklist.js)
   'ruler',   // the maps the mysterious ruler was found on (world.RULER, activities.js)
   'suitcase',   // what fell off the 4:10, and which of it has been taken back (suitcase.js)
