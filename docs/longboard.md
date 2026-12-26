@@ -61,8 +61,15 @@ Kingpin Pass and Easy Street: one paved hill and one flat street, three boards w
 - The feet (Finn, 2026-12-26: "bug with the longboarders foot being off the board"): a foot in the stance table is its ankle, and the rig draws the
   shoe's sole 5 cm under that with the toe out the way the knee points. So `poseAll` stands every ankle 5 cm over the deck and 4.5 cm back toward the
   heel rail when the shoe lies across the board; before, soles were in the deck and toes over the rail, and the tuck's back foot went down through it
-  (it is now up on its toes). Body form is to come from Byron Essert's videos (Finn, 2026-12-26: "watch byron essert youtube videos for form"): not
-  watched yet, the cloud cannot reach YouTube, so no stance has been changed from them.
+  (it is now up on its toes). Body form (Finn, 2026-12-26: "watch byron essert youtube videos for form"): one video was watched frame by frame that day, "Blood Orange: Byron
+  Essert Raw Run" on YouTube (seen from a car behind, so mostly his back), and the stances in `POSE` set by eye against it. What it shows and what is now drawn:
+  the tuck from behind is a narrow column, chest flat, both gloves together on the small of the back (it was already so); standing, even fast, the arms
+  hang by the hips, and air-braking they are spread wide across the road (they were held up over the head); a stood-up heelside slide (3:51) is the whole
+  body a plank leant back up the hill on near-straight legs, back arm thrown up and behind, front arm out toward where he is going, upright again as it
+  hooks up (it was a crouch with both hands forward); a stood-up toeside slide (5:22) leans over the toes on near-straight legs, head leading, arms hanging
+  low; a hand-down slide (2:05) is sat almost on the board with the other arm up over the head. Not taken from it: which rail that hand-down slide was on
+  (not clear from behind, drawn on the heelside one), the toeside hand-down slide (none in it), and a low stood-up drift with both arms out wide (1:11),
+  which the game has no stance for. Only this one video; his others, and any view from the front or side, are still to look at.
 - Speed wobble: an oscillator at 3.4 Hz that feeds itself past a speed: 34 mph stood up on 46 degree rear trucks, twice that tucked (weight
   forward), sooner with a foot down or switch, later with a lower rear truck (by the root of the tangents; the size is a guess). Stood on a 16% hill it
   shows at 35 mph and has you off at 40; tucking cures it. The same every time.
@@ -79,6 +86,6 @@ Kingpin Pass and Easy Street: one paved hill and one flat street, three boards w
 - Frame time on Finn's M3, 2026-12-26, on battery, 2048x1536, frames stepped by hand in the Claude app's browser: 3.4 ms at the top, 3.7 on the way to
   Righty at 34 mph, 2.7 by the harbour; 200 to 370 draw calls, 70,000 to 172,000 triangles. The bike game's islands are 9 to 13 ms.
 - Not felt by Finn, so open: every number above; whether stick-right is the right way round for a slide; whether easing home is too strict or too kind;
-  the poses (the heelside glove hand does not clearly reach the road); sound. The steeper hill and grippier wheels have not been ridden by him yet.
+  the poses, though they are now set against video; sound. The steeper hill and grippier wheels have not been ridden by him yet.
 - Later ideas: grinds on the game's rails, manuals, nollies, bowls and ramps; more hills; racing a ghost of your best run; rain; cones
   to slalom; standies judged by angle and length; other riders; wearing wheels down to cores; shops and boards as things you own.
