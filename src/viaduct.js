@@ -75,7 +75,7 @@ export const DEAD = VIA ? { from: 675, to: 707, mid: 691, in: WIDE + 0.42, out: 
 export const beside = (s, v, up = 0) => { const [x, z, y, ux, uz] = alongVia(s); return [x - uz * v, y + up, z + ux * v]; };
 export function deadFloors() {
   if (!VIA) return [];
-  const strip = (s0, s1, v0, v1, y0, y1) => { const s = (s0 + s1) / 2, [x, , z] = beside(s, (v0 + v1) / 2), [, , , ux, uz] = alongVia(s); return { x, z, a: Math.atan2(ux, uz), across: v1 - v0, along: s1 - s0, y: (y0 + y1) / 2, fall: (y0 - y1) / (s1 - s0) }; };
+  const strip = (s0, s1, v0, v1, y0, y1) => { const s = (s0 + s1) / 2, [x, , z] = beside(s, (v0 + v1) / 2), [, , , ux, uz] = alongVia(s); return { x, z, a: Math.atan2(ux, uz), across: v1 - v0, along: s1 - s0 + 0.3, y: (y0 + y1) / 2, fall: (y0 - y1) / (s1 - s0) }; };
   const top = s => alongVia(s)[2] + DEAD.y, half = DEAD.mid, [fx, , fz] = beside(DEAD.foot, DEAD.in + DEAD.wide / 2);
   return [strip(DEAD.from, half, DEAD.in, DEAD.out, top(DEAD.from), top(half)), strip(half, DEAD.to, DEAD.in, DEAD.out, top(half), top(DEAD.to)), strip(DEAD.to, DEAD.foot, DEAD.in, DEAD.in + DEAD.wide, top(DEAD.to), world.height(fx, fz, false))];
 }
