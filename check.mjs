@@ -6722,6 +6722,25 @@ if (world.PARKS) {
     const pinch = Math.min(...p.wide.slice(4, -4).map(w => w[0] + w[1])); if (pinch < 4.5) bad.push(`${p.name} is only ${pinch.toFixed(1)} m wide somewhere: run tools/skiruns.mjs again`);
   }
   expect(!bad.length, `ski runs: ${bad.slice(0, 6).join('; ')}`);
+  // Powder: weight back floats and is quicker, weight on the tips digs in and turns quicker; legs pushed in time bounce you along; and every pillow line goes from top to bottom.
+  const { powder, spotOnLine } = await import('./src/powder.js'), t1 = performance.now(), pow = powder(world), powMs = performance.now() - t1;
+  const deepGo = (inp, T = 8) => { const w = slope(0.3), s = newSkier(0, 0, 0, w), ev = []; s.vz = 5; s.still = false; s.snow = 1; s.deep = 1; for (let t = 0; t < T; t += DT) ev.push(...stepSki(s, inp(t), DT, w).map(e => ({ ...e }))); return { s, ev }; };
+  const backed = speed(deepGo(() => ({ fore: -1 })).s), level = speed(deepGo(() => ({})).s), dug = speed(deepGo(() => ({ fore: 1 })).s), weave = t => Math.sign(Math.sin(t * 2.6)) * 0.6, still = deepGo(t => ({ steer: weave(t) })), bounced = deepGo(t => ({ steer: weave(t), legs: Math.sin(t * 5.2 + 1) > 0.2 ? 1 : 0 }));
+  expect(backed > level && level > dug + 1 && dug > 5, `deep snow on 30%: ${backed.toFixed(1)} m/s weight back, ${level.toFixed(1)} level, ${dug.toFixed(1)} on the tips`);
+  expect(bounced.ev.some(e => e.kind === 'bottom') && !bounced.ev.some(e => e.kind === 'fall') && speed(bounced.s) > speed(still.s), `bouncing in deep snow: ${speed(bounced.s).toFixed(1)} m/s with the legs, ${speed(still.s).toFixed(1)} without`);
+  const stuckOn = [], hops = [], tall = []; let pillows = 0;
+  for (const p of pow.list) for (const [side, name] of [[-2, 'left'], [0, 'middle'], [2, 'right']]) {
+    const a = spotOnLine(p, 4), s = newSkier(a.x, a.z, Math.atan2(a.ux, a.uz), pow.world); let t = 0, on = null, falls = 0, hits = 0, off = 0, gone = false; if (!side) { pillows += p.pillows.length; for (const o of p.pillows) tall.push(pow.over(o.x + o.ux * o.r * 0.85, o.z + o.uz * o.r * 0.85, world.height(o.x + o.ux * o.r * 0.85, o.z + o.uz * o.r * 0.85))); }
+    for (; t < 90; t += DT) {
+      on = pow.on(s.x, s.z); if (!on) { gone = true; break; } if (on.s > p.len - 8) break;
+      const v = speed(s), q = spotOnLine(p, on.s + 4 + v * 0.7), dx = q.x - q.uz * side - s.x, dz = q.z + q.ux * side - s.z, turn = Math.atan2(Math.sin(Math.atan2(dx, dz) - s.heading), Math.cos(Math.atan2(dx, dz) - s.heading));
+      s.snow = 1; s.deep = 1; for (const e of stepSki(s, { steer: Math.max(-1, Math.min(1, -turn * 2.2)), tuck: v < 3 ? 1 : 0, brake: v > 8 ? 0.7 : 0 }, DT, pow.world)) { if (e.kind === 'fall') falls++; if (e.kind === 'bump') hits++; if (e.kind === 'land' && e.air > 0.25) off++; }
+    }
+    hops.push(off); if (gone || !on || on.s <= p.len - 8 || falls) stuckOn.push(`${p.name} ${name}: ${gone ? 'off it' : on.s.toFixed(0) + ' m'} of ${p.len.toFixed(0)}, ${hits} bumps, ${falls} falls, ${t.toFixed(0)} s`);
+  }
+  expect(!stuckOn.length, `powder lines: ${stuckOn.slice(0, 6).join('; ')}`);
+  expect(!pow.list.length || pillows >= pow.list.length * 6 && Math.max(...hops) > 1, `powder lines have too little on them: ${pillows} pillows on ${pow.list.length}, at most ${Math.max(...hops)} hops`);
+  if (pow.list.length) console.log(`\nPowder: ${pow.list.length} lines, ${pillows} pillows (${(tall.reduce((a, b) => a + b, 0) / tall.length * 3.28).toFixed(1)} ft over the slope below on average, ${(Math.max(...tall) * 3.28).toFixed(1)} at most), ${(hops.reduce((a, b) => a + b, 0) / hops.length).toFixed(1)} hops a run down one, laid in ${powMs.toFixed(0)} ms; deep snow on 30%: ${(backed * 2.237).toFixed(0)} mph weight back, ${(level * 2.237).toFixed(0)} level, ${(dug * 2.237).toFixed(0)} on the tips.`);
   // The rails that were laid, from both ends, hopped onto from the snow.
   const slid = [], poor = [];
   for (const g of world.GRINDS.filter(g => g.laid)) for (const way of [1, -1]) {

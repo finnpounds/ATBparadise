@@ -391,6 +391,7 @@ export const BOGS = [...(MAP.places?.bogs ?? [])];   // cranberry beds: { n, x, 
 // places is its size next to the 2 km maps the counts below were set for, 0 to 1. Things to find and to do are then fewer (`many`)
 // and may lie nearer each other and the town (a gap in metres x SNUG). 1, every other map, changes nothing.
 export const SNUG = PLACES.snug ?? 1;
+export const POWDER = PLACES.powder ?? [];   // powder lines, the same way (powder.js)
 export const PISTES = PLACES.pistes ?? [];   // ski runs: { n, w: half as wide, pts: [x, z, x, z, ...] from the top }
 export const many = n => Math.max(1, Math.round(n * SNUG));
 // A made-up map can spread the games about: more dominoes tables ({ x, z, facing, name, rival }) and

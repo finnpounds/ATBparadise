@@ -2,6 +2,7 @@
 // for one. tools/skiruns.mjs finds them on the finished land and writes them to skiruns.js; a map can bring its own instead (world.PISTES). Either way a run is
 // { n, w, pts: [x, z, ...] } from the top down, w the most it reaches to each side. No rendering: skiMesh.js combs the snow and stands the poles along them.
 import { RUNS } from './skiruns.js';
+import { linesOf } from './powder.js';
 import { MAP_ID } from './maps.js';
 
 const CUT = 8;                                       // m to each side of the middle of a run that the trees are felled (a swath through the woods all year, as under the lifts)
@@ -16,9 +17,8 @@ export function pistes(world) {
 const S = 4, cells = new Set(), at = (x, z) => Math.round(x / S) * 100003 + Math.round(z / S);
 export const onRun = (x, z) => cells.has(at(x, z));   // on one of them or within a few metres: no bank of plowed snow is thrown up across it (main.js nearSteps)
 export function cutRuns(world) {
-  if (world.PISTES?.length || !RUNS[MAP_ID]) return 0;
-  const lines = [];
-  for (const { pts } of RUNS[MAP_ID]) for (let i = 2; i < pts.length; i += 2) {
+  const all = [...(world.PISTES?.length ? [] : RUNS[MAP_ID] ?? []), ...linesOf(world)], lines = []; if (!all.length) return 0;   // the runs, and the powder lines
+  for (const { pts } of all) for (let i = 2; i < pts.length; i += 2) {
     const n = lines.push([pts[i - 2], pts[i - 1], pts[i], pts[i + 1]]) - 1;
     for (let x = Math.min(pts[i], pts[i - 2]) - CUT - S; x <= Math.max(pts[i], pts[i - 2]) + CUT + S; x += S) for (let z = Math.min(pts[i + 1], pts[i - 1]) - CUT - S; z <= Math.max(pts[i + 1], pts[i - 1]) + CUT + S; z += S) cells.add(at(x, z));
   }
