@@ -21,10 +21,10 @@ export function context() {
 export function fed(param, v, now, ease = 0.1, last = 0.7, fall = 0.12) {
   param.cancelScheduledValues(now); param.setTargetAtTime(v, now, ease); param.setTargetAtTime(0, now + last, fall);
 }
-// Called in a key press or a click: resume, and a sample of nothing, which is what Safari takes as the go-ahead.
+// Called in a key press or a click (one in the start menu counts, before anything has sounded): resume, and a sample of nothing, which is what Safari takes as the go-ahead.
 function wake() {
-  if (!one || awake() || one instanceof OfflineAudioContext) return;
-  one.resume().catch(() => { /* still interrupted: the next press or look tries again */ });
+  if (awake() || one instanceof OfflineAudioContext) return;
+  context().resume().catch(() => { /* still interrupted: the next press or look tries again */ });
   const s = one.createBufferSource(); s.buffer = one.createBuffer(1, 1, one.sampleRate); s.connect(one.destination); s.start();
 }
 // It has played before and was stopped from outside: that needs no press.
@@ -41,7 +41,7 @@ function look() {
   if (document.hidden || one instanceof OfflineAudioContext) return;
   if (awake()) { since = 0; return tell(false); }
   back();
-  if (![...(navigator.getGamepads?.() ?? [])].some(p => p?.connected)) { since = 0; return tell(false); }
+  if (![...(navigator.getGamepads?.() ?? [])].some(p => p?.connected) || document.getElementById('choose')) { since = 0; return tell(false); }
   context();                                                              // some browsers let it play unasked
   if (++since > 2) tell(true);
 }

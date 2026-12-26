@@ -6,6 +6,7 @@ import { clearSave, riderKey } from '../saves.js';
 import { sayAt } from '../subtitles.js';
 import { load, keep, finish, more, leave, goBack, goingHome } from './save.js';
 import { settingsOf } from './prefs.js';
+import { soundGate } from '../soundgate.js';
 import { story, title, partOf, after } from './story.js';
 
 export { leave };
@@ -20,6 +21,7 @@ export async function boot() {
     if (load().part !== part.id) keep(part.id);
     if (goingHome()) await new Promise(() => {});
     if (part.kind === 'world') return outside(loading, part);
+    await soundGate(settings.volume);
     if (loading) loading.style.display = 'none';
     await part.play({ settings, leave, from: load().step, each: id => keep(part.id, id) });
     if (AGAIN) await goBack();                       // a scene watched again was the last of its part

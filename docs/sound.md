@@ -2,6 +2,11 @@
 
 How sounds are made, how loud, Finn's verdicts.
 
+- Click to start (Finn, 2026-12-26: "when you start a mission like Little Ringham, the sound doesn't automatically start on the computer ... when you click this trackpad or the space bar or something, it skips the start cutscene"; `src/soundgate.js`).
+  A page is silent until a click or a key, and the press that gave it the sound was also the one that skips a scene. Now a card asks for that press before a scene that begins by itself: an island's opening (`opens`, repairs.js) and every part of the told stories that starts on a fresh page
+  (`boot.js` for indoors, main.js for out in the world). The press goes no further than the card. It is not shown when the sound is already allowed, when the volume is 0, when carrying on in Explore (the first press there costs nothing), or in a test tab unless the address has `&gate`.
+  Clicks in the start menu count, if the page isn't loaded again after them. A controller's button is tried; if the browser won't have it the card says so, and a second press starts without sound. A click always goes on, even where no sound can come.
+  Tested in Chromium made to hold the sound back, not in Safari, and not heard by ear: `sound.level()` was above 0 in Little Ringham's opening.
 - Late sound can be a late page (2026-12-25, Finn, with the fix below live: "sound glitch is still present, heavy lag"). Safari's page was spending about a quarter of its time redrawing the minimap's icons (docs/speed.md, "The maps' icons");
   a frame that is late makes every sound it starts late. Finn's verdict on the fix still to come.
 - Sounds that got stuck, and sounds that broke up (Finn, 2026-12-24: "I skidded, and then I just entered a cutscene, and the skid sound just like persisted ... really take a pass on sound glitches"; "I'm experiencing a lot of the audio lagging", on the Mac's own speakers).
