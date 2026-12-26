@@ -292,7 +292,7 @@ const MAKE = {
     const lancet = (id, x, y, a, t) => { k.window(id, x, y, a, t, { trim, over: 1, head: false }); const p = y + t / 2; k.at(x, p, 0, 0, () => { k.poly([[-a / 2 - 0.12, 0, 0.09], [a / 2 + 0.12, 0, 0.09], [0, a * 0.95 + 0.16, 0.09]], trim); k.poly([[-a / 2 + 0.02, 0.03, 0.1], [a / 2 - 0.02, 0.03, 0.1], [0, a * 0.85, 0.1]], glass[(x * 3 + 40 | 0) % 4]); }); };
     k.at(0, 0, D, 0, () => { for (const e of [-1, 1]) { k.box(0.13, 2.7, 0.1, trim, e * 0.95, 1.35, 0.05, 'kd'); k.at(e * 0.43, 0.12, 0, 0, () => k.leaf(0.86, 2.4, 0x8a2f22, { glass: 'top', id: 'door', knob: 0xc9a24a })); lancet(`f${e}`, e * W * 0.62, 2.5, 0.85, 2.2); } k.poly([[-1.2, 2.66, 0.11], [1.2, 2.66, 0.11], [0, 3.6, 0.11]], trim); k.poly([[-0.8, 2.74, 0.12], [0.8, 2.74, 0.12], [0, 3.38, 0.12]], 0x7f9fb0); k.box(2.6, 0.12, 0.5, STEP, 0, 0.06, 0.25, 'dk');
       k.at(0, h + 0.75, 0.05, 0, () => { k.ring(0.62, 0.14, 16, trim, 0.12); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, c = (i + 1) / 6 * Math.PI * 2; k.poly([[0, 0, 0], [Math.cos(a) * 0.56, Math.sin(a) * 0.56, 0], [Math.cos(c) * 0.56, Math.sin(c) * 0.56, 0]], glass[i % 4]); } }); });
-    for (const s of ['l', 'r']) wall(k, s, W, () => spread(-D + 1.6, D - 1.6, 4).forEach((u, i) => lancet(s + i, u, 2.55, 0.95, 2.5)));
+    for (const s of ['l', 'r']) wall(k, s, W, () => { const t = Math.min(2.5, h - 3.5); spread(-D + 1.6, D - 1.6, 4).forEach((u, i) => lancet(s + i, u, 1.3 + t / 2, 0.95, t)); });
     wall(k, 'k', D, () => { for (const e of [-1, 1]) lancet(`k${e}`, e * W * 0.55, 2.5, 0.85, 2.2); k.door(0, 0.2, 1, 2.1, 0x8a2f22, { trim, glass: 'top' }); });
   },
   steeple(k, w, d, h, o) {
