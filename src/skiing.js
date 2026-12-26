@@ -19,7 +19,7 @@ export function createSkiing({ scene, world, bike, bikeMesh, state, sound, who, 
 
   // The skier, as the rest of the game sees the bike.
   function write() {
-    Object.assign(bike, { x: s.x, y: s.y, z: s.z, vx: s.vx, vy: s.vy, vz: s.vz, heading: s.heading, grounded: s.grounded, lean: s.lean, pitch: s.pitch, steer: s.lean * 0.35, impact: 0, hit: 0, chatter: s.grounded && !s.groomed ? 1.5 : 0,
+    Object.assign(bike, { x: s.x, y: s.y, z: s.z, vx: s.vx, vy: s.vy, vz: s.vz, heading: s.heading, grounded: s.grounded, lean: s.lean, pitch: s.pitch, steer: s.lean * 0.35, impact: 0, hit: 0, chatter: s.grounded ? 2 * s.skid * (1 - s.deep) + (s.snow < 0.3 ? 2 : 0) : 0,
       wheelie: 0, wheelieRate: 0, nose: 0, noseRate: 0, looped: 0, skid: false, slide: 0, drift: 0, fakie: false, flip: 0, flipOver: 0, flipDir: 0, stall: '', grind: null, walking: false, carry: false, backing: false, stand: 0, foot: 0, leanRate: 0, steerIn: 0,
       hopping: false, hopped: false, trick: '', perch: 0, pump: 0, table: 0, surface: s.surface, pedalling: false, crash: '', past: null });
     if (Array.isArray(bike.combo)) bike.combo = [];
@@ -74,6 +74,10 @@ export function createSkiing({ scene, world, bike, bikeMesh, state, sound, who, 
       let kick = 0;
       for (const e of events) {
         if (e.kind === 'turn') { mesh.turned(Math.sign(s.lean) * (s.back ? -1 : 1) || 1); noise.turn(e.kick); noise.pole(); if (e.kick > 0.25) rumble(pad, 0.15 + 0.35 * e.kick, 0.2, 60); }
+        if (e.kind === 'stride') { noise.stride(e.hard); rumble(pad, 0.12 * e.hard, 0.3 * e.hard, 60); }
+        if (e.kind === 'bite') { noise.bite(e.hard); rumble(pad, 0.1, 0.25 + 0.35 * e.hard, 50); }
+        if (e.kind === 'bottom') { noise.bottom(e.hard); rumble(pad, 0.2 + 0.3 * e.hard, 0, 120); snow.burst(s, 0.05 * e.hard); }
+        if (e.kind === 'press') { noise.pole(); rumble(pad, 0.1, 0.35, 60); }
         if (e.kind === 'pop') { noise.pop(e.hard); rumble(pad, 0.2, 0.4 * e.hard, 60); snow.burst(s, 0.05); }
         if (e.kind === 'land') { noise.land(e.hard, s.deep > 0.3); rumble(pad, Math.min(1, e.hard * 1.2), 0.3 + 0.4 * e.hard, 120); kick = Math.max(kick, 0.24 * e.hard); snow.burst(s, 0.15 + e.hard); snow.lift();
           if (e.air >= 0.9 && !(s.down > 0)) tricks.push([1, `Big air, ${e.air.toFixed(1)} s!`]); }
@@ -93,8 +97,8 @@ export function createSkiing({ scene, world, bike, bikeMesh, state, sound, who, 
     snowOnly(dt) { snow.frame(dt, null, null); },
     words() {                                             // for the line of numbers: what you are on, and what you are doing
       const on = s.rail ? s.rail.g.kind : s.surface === 'ice' ? 'ice' : s.snow < 0.3 ? 'bare ground' : s.groomed ? (s.deep > 0.12 ? 'groomed, fresh snow' : 'groomed') : 'powder';
-      const doing = s.down > 0 ? ({ hit: 'down!', 'caught an edge': 'caught an edge!', 'under-rotated': 'not quite round!', landing: 'too big!' })[s.why] ?? 'down!' : s.rail ? `${s.rail.across ? 'slide' : '50-50'} ${US.feet(s.rail.run)}`
-        : !s.grounded ? (Math.abs(s.flipped) > 1 ? 'upside down' : s.grab ? s.grab.toLowerCase() : Math.abs(s.spun) > 1 ? `${Math.round(Math.abs(s.spun) * 57.3 / 90) * 90}` : 'air') : s.swing && Math.abs(s.swing) > 0.7 ? 'hockey stop' : s.tuck > 0.5 ? 'tuck' : s.skate > 0.5 ? 'skating' : s.wedge > 0.4 ? 'snowplow' : s.back ? 'switch' : s.carve > 0.6 && Math.abs(s.lean) > 0.35 ? 'carving' : '';
+      const doing = s.down > 0 ? ({ hit: 'down!', 'under-rotated': 'not quite round!' })[s.why] ?? 'down!' : s.rail ? `${s.rail.across ? 'slide' : '50-50'} ${US.feet(s.rail.run)}`
+        : !s.grounded ? (Math.abs(s.flipped) > 1 ? 'upside down' : s.grab ? s.grab.toLowerCase() : Math.abs(s.spun) > 1 ? `${Math.round(Math.abs(s.spun) * 57.3 / 90) * 90}` : 'air') : s.press ? `${s.press.end > 0 ? 'nose' : 'tail'} butter${Math.abs(s.spun) > 1 ? ` ${Math.round(Math.abs(s.spun) * 57.3 / 90) * 90}` : ''}` : s.swing && Math.abs(s.swing) > 0.7 ? 'hockey stop' : s.tuck > 0.5 ? 'tuck' : s.skate > 0.5 ? 'skating' : s.wedge > 0.4 ? 'snowplow' : s.back ? 'switch' : s.carve > 0.6 && Math.abs(s.lean) > 0.35 ? 'carving' : '';
       return [on, onRun && pisteAt(s.x, s.z, all()) ? onRun : '', doing].filter(Boolean).join(' · ');
     },
     // ---- On a lift (lifts.js) ----

@@ -27,6 +27,9 @@ function skiGeometry(top, tipColor) {
   box(0.075, 0.03, 0.34, 0, 0.035, -0.02, 0x2b2f35); box(0.07, 0.05, 0.06, 0, 0.055, 0.15, 0x2b2f35); box(0.075, 0.07, 0.07, 0, 0.06, -0.19, 0x2b2f35);   // the plate, the toe and the heel
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
+  // Bent: the front half up, and the back half (metres up at a metre out, squared).
+  const bent = way => { const a = new Float32Array(pos.length); for (let i = 0; i < pos.length; i += 3) { const z = Math.max(0, way * pos[i + 2] - 0.1); a[i + 1] = 0.26 * z * z; } return new THREE.BufferAttribute(a, 3); };
+  g.morphAttributes.position = [bent(1), bent(-1)]; g.morphTargetsRelative = true;
   return g;
 }
 // A boot: the shell round the foot and the cuff up the shin, which leans with it.
@@ -81,31 +84,33 @@ export function createSkiMesh({ scene, who, world }) {
     const yaw = h + (s.back ? Math.PI : 0) - s.swing - s.spun, face = V(Math.sin(yaw), 0, Math.cos(yaw));
     // A flip turns all of it over about the skis' own cross axis, round the middle of the body.
     const n = L.n.clone(), F = face.clone().addScaledVector(n, -face.dot(n)).normalize(), R = F.clone().cross(n).normalize();   // F on, n up, R to the right
-    const base = V(s.x, s.y, s.z), leg = (THIGH + SHIN) * k;
-    let crouch = clamp(L.crouch * 0.8 + 0.18 * s.hard, 0, 1); crouch = mix(crouch, 0.42 + 0.2 * Math.abs(s.flip) / 6, L.air * (1 - 0.5 * L.grab)); crouch = mix(crouch, 0.92, L.grab); crouch = mix(crouch, 0.42, L.rail); crouch = Math.max(crouch, 0.72 * L.tuck);
+    const beat = Math.sin(s.stride * Math.PI), sk = s.skate, bu = s.butter, end = s.butterEnd;
+    const base = V(s.x, s.y, s.z).addScaledVector(Rr, -0.2 * sk * beat * (s.back ? -1 : 1)), leg = (THIGH + SHIN) * k;
+    let crouch = clamp(L.crouch * 0.8 + 0.18 * s.hard, 0, 1); crouch = mix(crouch, 0.42 + 0.2 * Math.abs(s.flip) / 6, L.air * (1 - 0.5 * L.grab)); crouch = mix(crouch, 0.92, L.grab); crouch = mix(crouch, 0.42, L.rail); crouch = Math.max(crouch, 0.72 * L.tuck); crouch = clamp(mix(crouch, 0.38, bu * (1 - L.air)) + 0.32 * s.soak + 1.2 * s.sinkRate * s.deep, 0, 1);
     const lean = s.lean * (s.back ? -1 : 1);                                                               // to the skier's own right
     const B = n.clone().lerp(UP, 0.55).normalize(), lateral = Rr.clone().multiplyScalar(Math.sin(s.lean)); B.multiplyScalar(Math.cos(s.lean)).add(lateral).normalize();
     // Thrown across to stop or slide, the body leans back up the way it came from.
     const against = clamp(Math.abs(s.swing) / 1.3, 0, 1) * (grounded && !s.rail ? 1 : 0); B.addScaledVector(T, -0.34 * against * clamp(Math.hypot(s.vx, s.vz) / 9, 0, 1)).normalize();
     // Skating: the weight goes from foot to foot, each ski in turn pushed out to the side and lifted back in.
-    const beat = Math.sin(s.stride * Math.PI), sk = s.skate, wide = 0.125 + 0.07 * Math.min(1, Math.abs(s.lean) * 1.6) + 0.16 * s.wedge + 0.03 * L.air + 0.05 * against;
+    const wide = 0.125 + 0.07 * Math.min(1, Math.abs(s.lean) * 1.6) + 0.16 * s.wedge + 0.03 * L.air + 0.05 * against;
     const feet = [], ends = [];
     for (const i of [0, 1]) {                                                                              // 0 right, 1 left
-      const q = i ? -1 : 1, inner = clamp(q * lean / 0.9, -1, 1), push = sk * Math.max(0, -q * beat), out = q * (wide + 0.16 * push), on = 0.09 * Math.max(0, inner) - 0.04 * L.air * q * Math.sign(s.spin || 0) - 0.22 * push;
-      const turn = q * (0.3 * sk - 0.3 * s.wedge) - (s.grab === 'Japan grab' || s.grab === 'Mute grab' ? q * 0.16 * L.grab : 0);
+      const q = i ? -1 : 1, inner = clamp(q * lean / 0.9, -1, 1), push = sk * Math.max(0, -q * beat), out = q * (wide + 0.3 * push), on = 0.09 * Math.max(0, inner) - 0.04 * L.air * q * Math.sign(s.spin || 0) - 0.22 * push;
+      const turn = q * (0.36 * sk - 0.3 * s.wedge) - (s.grab === 'Japan grab' || s.grab === 'Mute grab' ? q * 0.16 * L.grab : 0);
       const f = F.clone().applyAxisAngle(n, -turn), p = base.clone().addScaledVector(R, out).addScaledVector(F, on).addScaledVector(n, 0.13 * push * Math.abs(beat));
-      if (grounded && !s.rail) { const y = world.height(p.x, p.z) + 0.012; p.y = Math.max(p.y, y); if (push < 0.05) p.y = mix(p.y, y, 0.85); }   // each foot on its own ground
+      if (grounded && !s.rail) { const y = world.height(p.x, p.z) + 0.012 - s.sink; p.y = Math.max(p.y, y); if (push < 0.05) p.y = mix(p.y, y, 0.85); }   // each foot on its own ground
       if (s.rail) p.y = s.y + 0.02;
       const roll = (grounded && !s.rail ? lean * 0.92 - q * 0.3 * s.wedge : 0), up = n.clone().applyAxisAngle(f, roll);
+      if (bu > 0.01) { p.addScaledVector(n, 0.13 * bu); f.applyAxisAngle(R, -0.29 * end * bu); up.applyAxisAngle(R, -0.29 * end * bu); }   // up on one end, the other in the air
       feet.push({ p, f, up, q });
     }
     // The hips: over the feet along the lean, back a little as the knees bend.
     const mid = feet[0].p.clone().add(feet[1].p).multiplyScalar(0.5), high = ANKLE + leg * (0.95 - 0.5 * crouch);
-    const pelvis = mid.clone().addScaledVector(B, high).addScaledVector(F, -0.05 - 0.17 * crouch).addScaledVector(R, -0.12 * sk * beat);
+    const pelvis = mid.clone().addScaledVector(B, high).addScaledVector(F, -0.05 - 0.17 * crouch).addScaledVector(R, -0.16 * sk * beat).addScaledVector(F, (end > 0 ? 0.32 : -0.34) * bu);
     // The chest: quieter than the legs, more upright, folded forward; it looks down the hill while the skis work under it.
-    const chestGoal = s.rail ? -0.55 * s.swing : 0.62 * s.swing * (grounded ? 1 : 0) - (grounded ? 0 : clamp(s.spin * 0.09, -0.5, 0.5)); L.chest += (chestGoal - L.chest) * soft(10);
+    const chestGoal = s.rail ? -0.55 * s.swing : 0.62 * s.swing * (grounded ? 1 : 0) - (grounded && !s.press ? 0 : clamp(s.spin * 0.09, -0.5, 0.5)); L.chest += (chestGoal - L.chest) * soft(10);
     const cf = F.clone().applyAxisAngle(n, L.chest * (s.rail ? -1 : 1) + 0.2 * lean * (grounded ? 1 : 0)), cr = cf.clone().cross(n).normalize();
-    const fold = 0.42 + 0.32 * crouch + 0.62 * L.tuck + 0.45 * L.grab - 0.12 * s.wedge + 0.1 * sk;
+    const fold = 0.42 + 0.32 * crouch + 0.62 * L.tuck + 0.45 * L.grab - 0.12 * s.wedge + 0.18 * sk + (end > 0 ? -0.05 : 0.2) * bu;
     const spine = B.clone().lerp(UP, grounded ? 0.45 : 0).normalize().addScaledVector(cf, Math.tan(Math.min(1.15, fold))).normalize();
     const neck = pelvis.clone().addScaledVector(spine, SPINE * k), chestUp = spine.clone();
     const side = cr.clone().addScaledVector(chestUp, -cr.dot(chestUp)).normalize();                         // to the right, square to the spine
@@ -119,7 +124,7 @@ export function createSkiMesh({ scene, who, world }) {
       const tucked = neck.clone().addScaledVector(cf, 0.42).addScaledVector(side, 0.07 * q).addScaledVector(UP, -0.12);
       const flown = sh.clone().addScaledVector(side, 0.42 * q).addScaledVector(cf, 0.24).addScaledVector(UP, 0.02 + 0.16 * Math.sin(L.t * 5 + i));
       const strode = sh.clone().addScaledVector(cf, 0.2 + 0.32 * beat).addScaledVector(side, 0.16 * q).addScaledVector(UP, -0.3 - 0.16 * Math.max(0, -beat));   // both poles together, a push each stride
-      const p = rest.lerp(strode, sk).lerp(tucked, L.tuck).lerp(flown, Math.max(L.air * 0.9, L.rail * 0.85, 0));
+      const p = rest.lerp(strode, sk).lerp(tucked, L.tuck).lerp(flown, Math.max(L.air * 0.9, L.rail * 0.85, bu * 0.8));
       if (q === L.plantSide && L.plant > 0 && grounded) p.addScaledVector(cf, 0.2 * Math.sin(Math.PI * L.plant)).addScaledVector(UP, -0.1 * Math.sin(Math.PI * L.plant));
       return { p, sh, q };
     });
@@ -151,6 +156,8 @@ export function createSkiMesh({ scene, who, world }) {
       for (const j in lying) P[j].lerp(lying[j], lie);
       feet.forEach((f, i) => { const K = i ? 'L' : 'R'; f.f.lerp(Rr.clone().multiplyScalar(i ? 0.8 : 1).addScaledVector(T, i ? 0.7 : -0.25).addScaledVector(UP, i ? 0.3 + w : 0.05), lie).normalize(); f.up.lerp(UP.clone().addScaledVector(T, -0.5), lie).normalize(); if (lie > 0.02) f.p.copy(P['foot' + K]).addScaledVector(f.up, -ANKLE * 0.9); });
          }
+    const carved = 0.5 * s.carve * Math.min(1, Math.abs(s.lean));
+    for (const m of skis) { m.morphTargetInfluences[0] = Math.max(carved, end > 0 ? bu : 0); m.morphTargetInfluences[1] = Math.max(carved, end < 0 ? bu : 0); }
     // Bones keep their length whatever was asked of them.
     place(feet, k);
     poseRagdoll(body, j => { const p = P[j]; return [p.x, p.y, p.z]; });
@@ -158,7 +165,7 @@ export function createSkiMesh({ scene, who, world }) {
     eye.copy(head).addScaledVector(look, 0.09).addScaledVector(UP, 0.05);
     hands.forEach((a, i) => {                                                                               // the poles, from the hands: back and down, under the arms in a tuck, planted at a turn
       const K = i ? 'L' : 'R', hand = P['hand' + K], g = poles[i], plant = a.q === L.plantSide && grounded ? Math.sin(Math.PI * L.plant) : 0;
-      const d = UP.clone().multiplyScalar(-1).addScaledVector(cf, mix(-0.75, 0.25, plant) - 0.5 * sk * Math.max(0, -beat)).addScaledVector(side, 0.22 * a.q); d.normalize().lerp(cf.clone().multiplyScalar(-1).addScaledVector(UP, 0.05).addScaledVector(side, 0.08 * a.q), Math.max(L.tuck, 0.0)); d.lerp(cf.clone().multiplyScalar(-0.7).addScaledVector(UP, -0.35).addScaledVector(side, 0.7 * a.q), Math.max(L.air, L.rail) * 0.8).normalize();
+      const d = UP.clone().multiplyScalar(-1).addScaledVector(cf, mix(-0.75, 0.25, plant) - 0.5 * sk * Math.max(0, -beat)).addScaledVector(side, 0.22 * a.q); d.normalize().lerp(cf.clone().multiplyScalar(-1).addScaledVector(UP, 0.05).addScaledVector(side, 0.08 * a.q), Math.max(L.tuck, 0.0)); d.lerp(cf.clone().multiplyScalar(-0.7).addScaledVector(UP, -0.35).addScaledVector(side, 0.7 * a.q), Math.max(L.air, L.rail, bu) * 0.8).normalize();
       if (s.flipped) d.applyAxisAngle(R, s.flipped);
       g.position.copy(hand); g.quaternion.setFromUnitVectors(V(0, -1, 0), d);
       if (grounded || s.down > 0) { const end = hand.clone().addScaledVector(d, 1.05), y = world.height(end.x, end.z) - 0.03; if (end.y < y) { const d2 = end.setY(y).sub(hand).normalize(); g.quaternion.setFromUnitVectors(V(0, -1, 0), d2); } }
@@ -220,7 +227,7 @@ export function createSkiSnow({ scene, world }) {
     frame(dt, s, feet) {
       const v = s ? Math.hypot(s.vx, s.vz) : 0;
       if (s && feet && s.grounded && !s.rail && s.snow > 0.25 && !world.onDeck(s.x, s.z) && !(s.down > 0) && s.surface !== 'water') {
-        const across = Math.abs(Math.sin(s.swing)), rx = -Math.cos(s.heading), rz = Math.sin(s.heading), wide = Math.max(0.035 + 0.05 * s.deep, across * SKI.length * 0.42);
+        const across = Math.abs(Math.sin(s.swing + s.spun)), rx = -Math.cos(s.heading), rz = Math.sin(s.heading), wide = Math.max(0.035 + 0.05 * s.deep, across * SKI.length * 0.42);
         feet.forEach((f, i) => { if (s.skate > 0.3 && f.p.y - h(f.p.x, f.p.z) > 0.05) { last[i] = null; return; } mark(i, f.p.x, f.p.z, rx * wide, rz * wide); });
         // Thrown to the outside: off the edges in a turn, a sheet of it off skis dragged sideways, and in soft snow a cloud all along.
         const side = -Math.sign(Math.abs(s.swing) > 0.25 ? s.swing : s.lean || 1), drag = Math.min(1, across + 0.5 * s.skid), press = s.carve * Math.abs(s.lean);
