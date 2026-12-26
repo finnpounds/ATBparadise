@@ -91,6 +91,7 @@ This file is loaded into every session, so it holds only what every change needs
 | [owners](docs/owners.md) | Seven Owners, the story of one bike from 1974 to now: its chapters, what they must agree on, its bike and scratches. |
 | [study](docs/study.md) | Independent Study, the Harvard student's year: its chapters, rules for its words, how it is told. |
 | [water-story](docs/water-story.md) | Standing Water, the story in the reflections: its rules, how the other side of a puddle is made, chapter one. |
+| [train](docs/train.md) | The 8:15, the story where the morning train is a horse: its rules, chapters, and how a horse rides the railway. |
 | [saves-friends](docs/saves-friends.md) | Cloud saves, the main menu and three saves, rides and games with friends. |
 | [longboard](docs/longboard.md) | Downhill longboarding on a page of its own (`?board`): the board's physics, slides, the hill. |
 

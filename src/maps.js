@@ -61,7 +61,9 @@ export const OWNERS_ON = true, OWNERS_MAPS = { jo: 'bridges', dez: 'fourwinds', 
 export const STUDY_ON = true, STUDY_MAP = 'harvard' in MAPS ? 'harvard' : 'fourwinds';
 // Standing Water (src/water/, docs/water-story.md) is the fourth: on Homespoke. &water (?test&water=holes.walt). On the menu: WATER_ON.
 export const WATER_ON = true;
-const query = new URLSearchParams(search), TOLD = ['owners', 'study', 'water'];                 // the stories beside the second one, by the word that asks for them
+// The 8:15 (src/train/, docs/train.md) is the fifth: on The Big Ring. &train (?test&train=ontime.cap). On the menu: TRAIN_ON.
+export const TRAIN_ON = true, TRAIN_MAP = 'fourwinds';
+const query = new URLSearchParams(search), TOLD = ['owners', 'study', 'water', 'train'];                 // the stories beside the second one, by the word that asks for them
 export let STORY_ID = TOLD.find(id => query.has(id)) || (!query.has('second') && !TEST && TOLD.find(id => tab?.getItem(SECOND_KEY) === id)) || 'second';
 export const SECOND = page && (query.has('second') || TOLD.some(id => query.has(id)) || (!TEST && !!tab?.getItem(SECOND_KEY)));
 export function playSecond(on) { if (on) tab?.setItem(SECOND_KEY, STORY_ID === 'second' ? '1' : STORY_ID); else tab?.removeItem(SECOND_KEY); }
@@ -86,7 +88,7 @@ export function playAgain(it) { if (it) tab?.setItem(againKey(), JSON.stringify(
 // The menu, which is in no story, speaks of one at a time: which one its saves, scenes and names are of from here on.
 export function tellStory(id) { STORY_ID = id; STORY_SLOT = lastStory(); }
 // The island a part of the story is on.
-export const mapOfPart = part => STORY_ID === 'owners' ? OWNERS_MAPS[part] ?? Object.values(OWNERS_MAPS)[0] : STORY_ID === 'study' ? STUDY_MAP : SECOND_MAP;
+export const mapOfPart = part => STORY_ID === 'owners' ? OWNERS_MAPS[part] ?? Object.values(OWNERS_MAPS)[0] : STORY_ID === 'study' ? STUDY_MAP : STORY_ID === 'train' ? TRAIN_MAP : SECOND_MAP;
 const partNow = () => { try { return JSON.parse(local?.getItem(storyKey(STORY_NOW)))?.part; } catch { return null; } };
 export const SAVE_TAG = SECOND ? storyTag(STORY_NOW) : TEST || slotTag(SLOT);
 export function useSlot(n) { tab?.setItem(SLOT_KEY, n); local?.setItem(SLOT_KEY, n); }

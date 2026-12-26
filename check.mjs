@@ -8852,6 +8852,20 @@ if (!process.env.MAP) { // The suitcase (docs/four-ten.md): every thing with a s
   if (bad.length) fail.push(`Standing Water: ${bad.slice(0, 6).join('; ')}`);
   if (!process.env.MAP || here) console.log(`\nStanding Water: ${WATER.length} chapters, ${Object.values(WATER_STEPS).flat().length} steps${here ? `; ${ways} ways, ${(far / 1000).toFixed(1)} km` : ''}`);
 }
+if (!process.env.MAP) { // The 8:15 (docs/train.md): its table holds what its chapters have, and the horse on the rails can't come off them, get stuck or be failed.
+  const { TRAIN, TRAIN_STEPS, TRAIN_WRITES } = await import('./src/train/story.js'), { track, newRun, stepRun, RAILS } = await import('./src/train/line.js'), { readFileSync } = await import('fs'), bad = [];
+  for (const p of TRAIN) { const has = [...readFileSync(`src/train/${p.id}.js`, 'utf8').matchAll(/\{ id: '(\w+)', run\b/g)].map(m => m[1]), said = (TRAIN_STEPS[p.id] ?? []).map(q => q[0]); if (!has.length || has.join() !== said.join()) bad.push(`${p.id}: steps ${has.join()} against ${said.join()} in story.js`); }
+  for (const [n, at] of Object.entries(TRAIN_WRITES)) for (const [p, q] of at) if (!TRAIN_STEPS[p]?.some(x => x[0] === q)) bad.push(`${n} is written in ${p}.${q}, which is not there`);
+  const T = track(Array.from({ length: 101 }, (_, i) => ({ x: 0, y: 0, z: i * 4 }))), ride = (items, want, secs = 40) => { const r = newRun({ s: 2, v: 13, lane: -1 }), seen = []; let top = 0; for (let q = 0; q < secs && r.s < T.len - 1; q += 1 / 60) { for (const e of stepRun(r, { x: 0, jump: false, v: 13, ...want(r) }, 1 / 60, T, items)) seen.push({ ...e, s: r.s }); top = Math.max(top, r.h); if (!Number.isFinite(r.s + r.h + r.u)) { bad.push('he comes to nothing on the rails'); break; } } return { r, seen, top, n: k => seen.filter(e => e.kind === k).length }; }, still = () => ({});
+  { const g = { s: 100, long: 20, gap: true }, o = ride([g], still), l = o.seen.find(e => e.kind === 'land'); if (!l || l.s < 110) bad.push(`a gap of 20 m is not cleared: down at ${l?.s.toFixed(1)}`); if (o.r.s < T.len - 2) bad.push('a gap stops him'); }
+  { const o = ride([{ s: 100, lane: 0, tall: 1, long: 0.6 }], still); if (o.n('trip') !== 1 || o.r.s < T.len - 2) bad.push('what is not jumped is not hopped over'); }
+  { const o = ride([{ s: 100, lane: 0, tall: 1, long: 0.6 }], r => ({ jump: r.s > 94 && r.s < 99 })); if (o.n('trip') || !o.n('jump')) bad.push('a thing in the way cannot be jumped'); }
+  { const o = ride([{ s: 100, lane: -1, tall: 1, long: 0.6 }, { s: 130, lane: 1, take: true }], r => ({ x: r.s > 80 ? 1 : 0 })); if (o.n('trip') || o.n('take') !== 1 || Math.abs(o.r.u - RAILS) > 0.01) bad.push('the other rail is not taken'); }
+  { const o = ride([{ s: 100, long: 40, wall: 1 }], r => ({ x: r.s < 60 && r.s > 50 || r.s > 84 && r.s < 200 ? 1 : 0 })); if (!o.n('wall') || !o.r.on || o.r.s < T.len - 2) bad.push('the wall cannot be run and left'); }
+  { const o = ride([], r => ({ jump: r.on ? r.s > 50 && r.s < 60 : r.off > 0.25 && r.off < 0.4 })); if (!o.n('flip') || !o.seen.some(e => e.kind === 'land' && e.flips)) bad.push('he cannot go over in the air'); }
+  if (bad.length) fail.push(`The 8:15: ${bad.slice(0, 6).join('; ')}`);
+  console.log(`\nThe 8:15: ${TRAIN.length} chapters, ${Object.values(TRAIN_STEPS).flat().length} steps`);
+}
 // Nothing below a deck is in the way on top of it (Finn's bridge on Homespoke, 2026-12-26: a river's boulders stopped the bike, measured as if they stood on the boards):
 // every bridge there is by now, over its whole width but for the bike's own room by the walls. A rock up through the boards is seen, and still counts.
 {

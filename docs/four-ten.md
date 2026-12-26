@@ -14,7 +14,7 @@ A story game that is already past that evening finds the case on the platform of
 
 ## The case (`src/suitcase.js`, no drawing in it)
 
-- `THINGS`: nine, each with a tag that has a place on it and no name. Five belong to a told story (`story`): the badge to [Seven Owners](owners.md), the whistle to The 8:15 (id `train`, being written), the jacket to [Second Best Day Ever](second.md),
+- `THINGS`: nine, each with a tag that has a place on it and no name. Five belong to a told story (`story`): the badge to [Seven Owners](owners.md), the whistle to [The 8:15](train.md) (id `train`), the jacket to [Second Best Day Ever](second.md),
   the index card to [Independent Study](study.md), the jar of rain to [Standing Water](water-story.md). The other four, and any story the game doesn't have yet, say that the 4:10 doesn't stop there yet. They open by themselves once the story is in `TOLD` (second/story.js).
 - At any station the action button offers the case. Pick a thing and you play **the next chapter** of its story, then you are back on that platform. A chapter may be several parts of one name: they are played on end.
 - `state.suitcase` is in `RIDER` (saves.js), so it goes from island to island with you. `done` holds part ids. Things are saved by id: add, never rename.
