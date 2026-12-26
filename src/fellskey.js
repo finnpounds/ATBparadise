@@ -4,7 +4,7 @@
 import * as world from './world.js';
 import { MAP_ID, MAPS } from './maps.js';
 import { J } from './workorder.js';
-import { near, spot, seen, sight, beside, who, stand, close, visit, day, evening, early, wet, lender, back, has, told, find, pick } from './longway.js';
+import { near, pin, spot, seen, sight, beside, who, stand, close, visit, day, evening, early, wet, lender, back, has, told, find, pick } from './longway.js';
 import { SHARE, door } from './keys.js';
 
 const HERE = MAP_ID === 'fellsisland', FELLS = MAPS.fellsisland.name;
@@ -15,8 +15,8 @@ const kit = lender('Dorothea', 'dorothea');
 export const BOLLARD = { x: -573, z: 104 }, FERRY = { x: -601, z: 78, r: 5 }, BERTH = { x: -585, z: 96 }, LIBRARY = { x: -409, z: 117 };
 export const LOCKER = near('locker', () => seen('Bear Hill Fire Tower'), 4.6, 12);
 export const POST = sight('Fells Post 28', 1.2, 9);
-const HIVES = sight('Bellevue Farm Hives', 1.6, 10), MELROSE = sight('Melrose Ledge Cairn', 1.8, 10), BOOJUM = sight('Boojum Rock', 2.4, 12), TOWER = sight('Bear Hill Fire Tower', 4.5, 13), TABLE = sight('Sheepfold Picnic Tables', 2, 12), FINGER = sight('Fellsway Fingerpost', 1.4, 10);
-const EDGE = near('edge', () => BOLLARD, 1.2, 8), DESK = spot(LIBRARY.x, LIBRARY.z, 0, 8), COIL = near('coil', () => ({ x: -229, z: -134 }), 0, 12);
+const HIVES = sight('Bellevue Farm Hives', 1.6, 10), MELROSE = sight('Melrose Ledge Cairn', 1.8, 10), BOOJUM = sight('Boojum Rock', 2.4, 12), TOWER = pin(sight('Bear Hill Fire Tower', 4.5, 13), () => { const q = seen('Bear Hill Fire Tower'); return [q.x, q.z, 1]; }), TABLE = sight('Sheepfold Picnic Tables', 2, 12), FINGER = sight('Fellsway Fingerpost', 1.4, 10);
+const EDGE = pin(near('edge', () => BOLLARD, 1.2, 8), () => [BOLLARD.x, BOLLARD.z, -0.6]), DESK = spot(LIBRARY.x, LIBRARY.z, 0, 8), COIL = near('coil', () => ({ x: -229, z: -134 }), 0, 12);
 
 const ORDERS = !HERE ? [] : [
   kit({ id: 'bees', name: 'The Bellevue Bees', pay: 9, on: 'The Bellevue bees, who are up to date',
@@ -52,7 +52,7 @@ const ORDERS = !HERE ? [] : [
     list: [
       { goal: 'Look at the bollard, along the shore from the harbor', where: EDGE, r: 5, label: 'look at the rope', head: 'The other end', say: `There's a rope on the bollard. You pull it in, and there's nothing on the other end of it. The ferry's forty yards out, going round slowly with all its lights on. There's a man on the deck, with a hat, and a bag on his knees. He waves. He looks as if he's got the hang of it.` },
       back(NAN, 'ask Nan about the ropes', `I SAID mind the ropes. I've said it every day since I finished. People step over them ever so carefully. I wasn't saying it to people, I was saying it to the lad who took over! … Since July? Well. He'll have seen the lights come on, anyway. There's a good long line in the boathouse, up at the Middle Reservoir.`, { goal: 'Ask Nan, by the anchor, about the ropes', who: 'Nan', head: 'Mind the ropes' }),
-      { goal: 'Get the long line from the Reservoir Boathouse', where: COIL, r: 6, label: 'coil up the line', job: J(7, 'Coiling it up', 'hand'), then: (s, p, ev) => { p.line = true; ev.push({ kind: 'find', name: 'A long line', note: 'A hundred and fifty feet of it, and dry. There’s a wooden ball on one end, so that it wants to go.' }); }, head: 'Clockwise', say: `Clockwise, or it never forgives you. There's a card tied to it. NAN'S. NOT FOR WASHING. It goes round and round your handlebars and there's still some left over for you.` },
+      { goal: 'Get the long line from the Reservoir Boathouse', where: COIL, r: 6, kit: 'coil', label: 'coil up the line', job: J(7, 'Coiling it up', 'hand'), then: (s, p, ev) => { p.line = true; ev.push({ kind: 'find', name: 'A long line', note: 'A hundred and fifty feet of it, and dry. There’s a wooden ball on one end, so that it wants to go.' }); }, head: 'Clockwise', say: `Clockwise, or it never forgives you. There's a card tied to it. NAN'S. NOT FOR WASHING. It goes round and round your handlebars and there's still some left over for you.` },
       { goal: 'Tie the ferry on', where: EDGE, r: 5, label: 'tie the ferry on', job: J(8, 'Making it fast', 'hand'), then: (s, p, ev) => ev.push({ kind: 'ring' }), head: 'It stays', say: `It takes you three goes to get it out there, and then somebody has it, and it comes in, a pull at a time, as easy as a dog. You put a turn on the bollard, and another, and two half hitches, and one for Nan. The ferry leans on the island. The island doesn't mind.` }],
     theory: `THE FERRY. There's one at this end, and there's one at the other end, and they swap over. So how do you KNOW you got off the one that you got on? You don't. You've been told. Also, the cats.` }),
 ];

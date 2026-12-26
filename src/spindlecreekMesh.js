@@ -4,8 +4,8 @@ import * as THREE from 'three';
 import * as world from './world.js';
 import { box, rod, group, glow } from './repairMesh.js';
 import { fixed, over } from './repairs.js';
-import { near, seen, who } from './longway.js';
-import { VAT, HATS } from './spindlecreek.js';
+import { seen, who } from './longway.js';
+import { VAT, HATS, PIES } from './spindlecreek.js';
 import { buildBike, poseBike, fuse } from './bikeMesh.js';
 import { PRESETS } from './catalogue.js';
 
@@ -31,7 +31,7 @@ export function spindleCreek({ scene, state, show = {} }) {
   const B = seen('Bessie'), c = Math.cos(B.a), s = Math.sin(B.a), by = (a, b) => [B.x + c * a + s * b, B.z - s * a + c * b], y0 = Math.max(...[[-2, -1], [2, 1], [-2, 1], [2, -1]].map(([a, b]) => world.height(...by(a, b)))), cowAt = (g, a, up, b, turn = 0) => { const [x, z] = by(a, b); return at(g, x, z, B.a + turn, y0 + up); };
   const flap = cowAt(group(g => { box(g, 0.04, 0.6, 0.6, 0x17120f, 0, 0, 0); box(g, 0.5, 0.03, 0.62, 0xf2f0ea, 0.26, -0.3, 0, 0, 0, -0.5); box(g, 0.14, 0.3, 0.42, 0x7a4a2a, 0.06, -0.06, 0.02); for (let i = 0; i < 4; i++) box(g, 0.16, 0.02, 0.44, 0x4a2c18, 0.06, -0.17 + i * 0.075, 0.02); rod(g, 0.09, 0.05, 0xc9a24a, 0.08, 0.2, -0.05, 0, Math.PI / 2, 12); }), 1.03, 2.75, -0.35);
   const shut = cowAt(group(g => { box(g, 0.52, 0.42, 0.04, 0x3a4a44, 0, 0, 0); rod(g, 0.02, 0.05, 0xc9a24a, 0.17, 0, 0.03, Math.PI / 2); for (const q of [-1, 1]) box(g, 0.06, 0.05, 0.05, IRON, -0.24, q * 0.13, 0.01); }), 1.31, 0.3, 0.6, Math.PI / 2), open = cowAt(group(g => { box(g, 0.5, 0.4, 0.02, 0x15110f, 0, 0, 0); box(g, 0.04, 0.42, 0.5, 0x3a4a44, -0.27, 0, 0.25); }), 1.31, 0.3, 0.6, Math.PI / 2), low = glow(0xffc060, 0.5); low.position.set(0, 0, 0.12); open.add(low);
-  const T = near('pietable', () => ({ x: B.x, z: B.z }), 5, 20)(), pies = at(group(g => { box(g, 1.7, 0.05, 0.7, WOOD, 0, 0.76, 0); for (const x of [-0.75, 0.75]) box(g, 0.06, 0.74, 0.6, POST, x, 0.37, 0); [0x7a2438, 0xc98a3a, 0x4b3a86, 0xb8442f].forEach((k, i) => { rod(g, 0.14, 0.05, 0xd9b27a, -0.6 + i * 0.4, 0.81, 0, 0, 0, 16); rod(g, 0.115, 0.02, k, -0.6 + i * 0.4, 0.835, 0, 0, 0, 16); }); }), T.x + 0.9, T.z, 0.3);
+  const T = PIES(), pies = at(group(g => { box(g, 1.7, 0.05, 0.7, WOOD, 0, 0.76, 0); for (const x of [-0.75, 0.75]) box(g, 0.06, 0.74, 0.6, POST, x, 0.37, 0); [0x7a2438, 0xc98a3a, 0x4b3a86, 0xb8442f].forEach((k, i) => { rod(g, 0.14, 0.05, 0xd9b27a, -0.6 + i * 0.4, 0.81, 0, 0, 0, 16); rod(g, 0.115, 0.02, k, -0.6 + i * 0.4, 0.835, 0, 0, 0, 16); }); }), T.x + 0.9, T.z, 0.3);
   const barn = glow(0xffc060, 1.1); { const [x, z] = by(2.2, 1.9); barn.position.set(x, y0 + 0.5, z); scene.add(barn); }
 
   // The Hegg Windmill: the kite and its string; the water, once the rod is let go.

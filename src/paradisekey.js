@@ -5,7 +5,7 @@
 import * as world from './world.js';
 import { MAP_ID, MAPS } from './maps.js';
 import { J } from './workorder.js';
-import { near, spot, beside, who, stand, close, visit, day, evening, early, wet, lender, back, has, told, find, pick } from './longway.js';
+import { near, pin, spot, beside, who, stand, close, visit, day, evening, early, wet, lender, back, has, told, find, pick } from './longway.js';
 import { SHARE, door } from './keys.js';
 import { poured } from './rides.js';
 
@@ -15,7 +15,7 @@ const kit = lender('Hattie', 'hattie');
 
 // Where the things stand (paradisekeyMesh.js draws them): the sign over Main Street, the lamp in the reeds, the telescope, the board on the marsh, the man's window and the small gray door.
 export const SIGN = { x: 22, z: 159, half: 7 }, LAMP = { x: 590, z: 264 }, SCOPE = { x: -412, z: -456 }, SINK = { x: -68.4, z: 151, y: 1.25 }, GRAY = { x: -13, z: 143, half: 2 }, FARM = { x: 274.5, z: 533 };
-const KIOSK = spot(614, 240, 0, 8), NEST = near('nest', () => LAMP, 1.2, 9), UNDER = spot(16, 159, 0, 8), LEMON = near('lemon', () => FARM, 2, 12), EYE = near('eyepiece', () => SCOPE, 1.1, 8);
+const KIOSK = pin(spot(614, 240, 0, 8), () => [617.2, 243.4, 0.1]), NEST = near('nest', () => LAMP, 1.2, 9), UNDER = spot(16, 159, 0, 8), LEMON = near('lemon', () => FARM, 2, 12), EYE = near('eyepiece', () => SCOPE, 1.1, 8);
 export const HUSH = near('hush', () => ({ x: -600, z: -40 }), 1.2, 14);               // Silas's board, and where you stand to it
 const PANE = near('pane', () => ({ x: SINK.x, z: SINK.z + 2 }), 0, 6), SMALLDOOR = near('smalldoor', () => ({ x: GRAY.x, z: GRAY.z + 4 }), 0, 6);
 const shore = near('shore', () => ({ x: 598.7, z: 249.3 }), 0, 9);
