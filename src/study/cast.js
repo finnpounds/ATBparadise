@@ -14,7 +14,7 @@ export const YOU = {
   wet: wear({ top: 'thermal', over: 'slicker', bottoms: 'jeans-rolled', shoes: 'bean-boots' }, ME),
   cold: wear({ head: 'pom-beanie', top: 'wool-sweater', over: 'mackinaw', bottoms: 'jeans-rolled', shoes: 'bean-boots', hands: 'mittens', carry: 'scarf' }, ME),
 };
-export const SLEEVES = { warm: { sleeve: 0xd9a63a, skin: 0xc98f68, bare: true }, fall: { sleeve: 0x4a5f86, skin: 0xc98f68 }, wet: { sleeve: 0xe3b52e, skin: 0xc98f68 }, cold: { sleeve: 0x9c2f2b, skin: 0xc98f68 } };
+export const SLEEVES = { warm: { sleeve: 0xd9a63a, skin: 0xc98f68, bare: true, tee: 0xd9a63a }, fall: { sleeve: 0x4a5f86, skin: 0xc98f68 }, wet: { sleeve: 0xe3b52e, skin: 0xc98f68 }, cold: { sleeve: 0x9c2f2b, skin: 0xc98f68 } };
 
 export const NOOR = wear({ top: 'thermal', over: 'hoodie-navy', bottoms: 'running-shorts', shoes: 'samba', socks: 'ragg-wool' }, { skin: 4, hair: 'ponytail', hairColor: 'black', height: 157 });
 export const NOOR_COX = wear({ head: 'cap-flipped', top: 'thermal', over: 'windbreaker', bottoms: 'lycra', shoes: 'samba' }, { skin: 4, hair: 'ponytail', hairColor: 'black', height: 157 });

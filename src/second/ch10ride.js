@@ -2,7 +2,7 @@
 // there is, the window, and what is left in the snow afterward. No music in any of it, and nothing is explained: not the ride, and not the track.
 import * as THREE from 'three';
 import { MADE } from './cast.js';
-import { buildRagdoll, poseRagdoll, poseBike } from '../bikeMesh.js';
+import { buildRagdoll, poseRagdoll, plastered, poseBike } from '../bikeMesh.js';
 import { createArm, solid, C, dice } from './props.js';
 import { statue, put } from './statues.js';
 import { CROWD, along, campfire, warm } from './ch10.js';
@@ -136,7 +136,7 @@ export function rideHome(D, { way: line }) {
     // Him, as he is in there: on his arms on the desk, the cast on, in front of a dead screen; and the cat, which was out here a moment ago.
     const him = buildRagdoll({ ...D.HIS, kit: { ...D.HIS.kit, head: 'none' } }), T = 1.24, J = { pelvis: [-0.42, 0.98, 0.92], neck: [-0.5, 1.36, 1.27], head: [-0.53, 1.352, 1.45], shoulderL: [-0.31, 1.33, 1.24], shoulderR: [-0.69, 1.33, 1.24], elbowL: [-0.14, 1.285, 1.45], handL: [-0.36, 1.28, 1.62], elbowR: [-0.86, 1.285, 1.4], handR: [-0.8, 1.285, 1.6], hipL: [-0.32, 0.98, 0.95], hipR: [-0.52, 0.98, 0.95], kneeL: [-0.28, 0.99, 1.35], kneeR: [-0.56, 0.99, 1.35], footL: [-0.28, 0.56, 1.3], footR: [-0.56, 0.56, 1.3] };
     let t = 0, lift = 0; const doze = n => { const [x, y, z] = J[n], up = /neck|shoulder|head/.test(n) ? 0.006 * Math.sin(t * 1.15) : 0; return at(x, y + up, z).toArray(); }; S.add(him);
-    const cast = createArm(D.scene, { s: -1, cast: true }), mine = createArm(D.scene, { s: -1, bare: false }); S.add(cast.root); S.add(mine.root); mine.root.visible = false; him.userData.sides[1].fore.visible = him.userData.sides[1].hand.visible = false;
+    const cast = createArm(D.scene, { s: -1, cast: true, other: true }), mine = createArm(D.scene, { s: -1, bare: false }); S.add(cast.root); S.add(mine.root); mine.root.visible = false; plastered(him);
     const cat = D.cat; cat.on = 'held'; const c = at(0.03, T, 1.76); cat.at(c.x, c.y, c.z, Math.PI + 0.25); cat.root.scale.setScalar(0.85); S.later(() => cat.root.scale.setScalar(1));
     const wax = solid([[C(0.017, 0.019, 0.12, 10), 0xf1e8d2, 0, 0.075, 0], [C(0.055, 0.045, 0.016, 14), 0xb8862f, 0, 0.008, 0]]), flame = new THREE.Mesh(new THREE.ConeGeometry(0.012, 0.05, 8).translate(0, 0.025, 0), new THREE.MeshBasicMaterial({ color: 0xffd58a, toneMapped: false, fog: false })), glow = new THREE.PointLight(0xffa552, 2.4, 6, 1.4), k0 = at(-1.0, 1.24, 2.03);
     wax.position.copy(k0); flame.position.copy(k0).y += 0.14; glow.position.copy(k0).add(dir(0.05, 0.2, -0.05)); S.add(wax); S.add(flame); S.add(glow); const halo = S.add(new THREE.Sprite(new THREE.SpriteMaterial({ map: softly(), color: 0xffa040, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }))); halo.position.copy(flame.position).y += 0.025; halo.scale.setScalar(0.42);

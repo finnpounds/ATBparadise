@@ -53,7 +53,7 @@ export function steps(D) {
   const lean = (p, heading, roll, up = 0) => { D.show('stand'); b.x = p.x; b.z = p.z; b.heading = heading; b.vx = b.vz = 0; b.y = height(p.x, p.z); D.pose(false, 0.02); const g = D.bare; g.rotation.order = 'YXZ'; g.position.set(p.x, height(p.x, p.z) + up, p.z); g.rotation.set(0, heading, roll); g.updateMatrixWorld(true); return g; };
   // Stood on its saddle and bars.
   const upside = (p, heading) => { const g = lean(p, heading, PI); g.position.y += height(p.x, p.z) - new THREE.Box3().setFromObject(g).min.y; g.updateMatrixWorld(true); return g; };
-  const hand = (cloth = sleeve, tone = skin) => { const a = createArm(scene, { s: -1, sleeve: cloth, skin: tone }); S.add(a.root); a.root.traverse(o => { o.frustumCulled = false; }); a.hide(); return a; };
+  const hand = (cloth = sleeve, tone = skin, more = {}) => { const a = createArm(scene, { s: -1, sleeve: cloth, skin: tone, ...more }); S.add(a.root); a.root.traverse(o => { o.frustumCulled = false; }); a.hide(); return a; };
   const eyes = (E, slow = 0.6) => S.par((function* () { while (!E.shut) { E.aim(yield, slow); if (!E.shut) E.see(); } })());
   const quiet = () => { D.show('none'); D.near(false); };
   const tick = (freq = 1900, vol = 0.03) => sound.tone({ type: 'triangle', freq, to: freq * 0.7, len: 0.03, vol });
@@ -145,7 +145,7 @@ clean = max(clean, uAll); clean = mix(smoothstep(-0.006, 0.006, uShell - vB.x + 
     g.updateMatrixWorld(true); const cells = new Float32Array(MANY * MANY), todo = [], ray = new THREE.Raycaster();
     for (let j = 8; j < MANY; j++) for (let i = 0; i < MANY; i++) { const z = Z0 + (i + 0.5) * CELL, yy = (j + 0.5) * CELL; if (Math.hypot(z - U.L.bb[2], yy - U.L.bb[1]) < 0.055) continue; ray.set(V(0.5, yy, z), V(-1, 0, 0)); if (ray.intersectObjects(painted, false).length) todo.push(j * MANY + i); }
     g.rotation.order = 'YXZ'; const pose = (roll = 0) => { const c = V(0, U.L.bb[1], 0).applyEuler(new THREE.Euler(0, p.face, roll, 'YXZ')); g.rotation.set(0, p.face, roll); g.position.set(p.x - c.x, y + U.L.bb[1] - c.y, p.z - c.z); g.updateMatrixWorld(true); un.uInv.value.copy(g.matrixWorld).invert(); }; S.add(g); pose(); b.x = p.x; b.z = p.z; D.near(true);
-    const eye = V(p.x - 0.05, y + 0.66, p.z - 1.62), to = V(p.x - 0.05, y + 0.55, p.z), wide = [eye.clone().add(V(0.5, 0.35, -0.9)), to, 46]; S.dark = 1; S.look(...wide); yield* S.fade(0, 1); yield* S.wait(0.8); yield* S.press('Take a rag'); yield* S.shot(wide, [eye, to, 46], 1.6);
+    const eye = V(p.x - 0.05, y + 0.66, p.z - 1.62), to = V(p.x - 0.05, y + 0.55, p.z), wide = [eye.clone().add(V(0.5, 0.35, -0.9)), to, 46], close = [V(p.x - 0.05, y + 0.78, p.z - 0.84), V(p.x - 0.05, y + 0.52, p.z), 72]; S.dark = 1; S.look(...wide); yield* S.fade(0, 1); yield* S.wait(0.8); yield* S.press('Take a rag'); yield* S.shot(wide, close, 1.6);   // near enough for a real arm to reach all of it
     // The rag goes where the stick or the finger does, over the paint.
     // What a mark tells (TOLD in marks.js): lit, with who it was and what they did beside it, and what was said.
     let telling = false;
@@ -155,7 +155,7 @@ clean = max(clean, uAll); clean = mix(smoothstep(-0.006, 0.006, uShell - vB.x + 
       if (said) S.say(said, 3); yield* S.wait(3.4); card(); lit.forEach(([m, c]) => m.color.setHex(c)); yield* S.wait(0.4); telling = false;
     };
     const rag = S.add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.066, 2), new THREE.MeshLambertMaterial({ color: 0xd8d2c0, flatShading: true }))), rp = rag.geometry.attributes.position; for (let i = 0; i < rp.count; i++) { const k = 0.8 + 0.35 * Math.abs(Math.sin(rp.getX(i) * 190 + rp.getY(i) * 150 + rp.getZ(i) * 170)); rp.setXYZ(i, rp.getX(i) * k * 1.15, rp.getY(i) * k * 0.9, rp.getZ(i) * k * 0.3); } rag.geometry.computeVertexNormals();
-    const arm = hand(), soot = new THREE.Color(0x3a3733), linen = new THREE.Color(0xd8d2c0), r = { z: 0.05, y: U.L.cluster[1] + 0.05, vz: 0, vy: 0 }; let done = 0, rubbed = 0, hiss = 0; const seen = new Set();
+    const arm = hand(undefined, undefined, { stay: true }), soot = new THREE.Color(0x3a3733), linen = new THREE.Color(0xd8d2c0), r = { z: 0.05, y: U.L.cluster[1] + 0.05, vz: 0, vy: 0 }; let done = 0, rubbed = 0, hiss = 0, side = 0; const seen = new Set();
     const brush = (z, yy) => {
       const px = (z - Z0) / WIDE * SIZE, py = SIZE - yy / WIDE * SIZE, R = 0.052 / WIDE * SIZE, f = x.createRadialGradient(px, py, 0, px, py, R); f.addColorStop(0, 'rgba(255,255,255,.2)'); f.addColorStop(0.55, 'rgba(255,255,255,.16)'); f.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = f; x.fillRect(px - R, py - R, 2 * R, 2 * R); map.needsUpdate = true;
       const n = Math.ceil(0.045 / CELL), ci = Math.floor((z - Z0) / CELL), cj = Math.floor(yy / CELL); for (let j = cj - n; j <= cj + n; j++) for (let i = ci - n; i <= ci + n; i++) if (i >= 0 && j >= 0 && i < MANY && j < MANY && Math.hypot(Z0 + (i + 0.5) * CELL - z, (j + 0.5) * CELL - yy) < 0.045) cells[j * MANY + i] = Math.min(1, cells[j * MANY + i] + 0.15);
@@ -166,14 +166,15 @@ clean = max(clean, uAll); clean = mix(smoothstep(-0.006, 0.006, uShell - vB.x + 
     while (done < 0.9) {
       const dt = yield; if (using !== input.using) { using = input.using; S.hint(words()); }
       const k = 1 - Math.exp(-dt * 12); r.vz += (-input.stick.x * 0.65 - r.vz) * k; r.vy += (input.stick.y * 0.65 - r.vy) * k; let dz = using === 'touch' ? 0 : r.vz * dt, dy = using === 'touch' ? 0 : r.vy * dt;
-      const m = 2 * 1.6 * Math.tan(23 * PI / 180) / innerHeight; dz -= drag.x * m; dy -= drag.y * m; drag.x = drag.y = 0;
+      const m = 2 * 0.84 * Math.tan(36 * PI / 180) / innerHeight; dz -= drag.x * m; dy -= drag.y * m; drag.x = drag.y = 0;
       const go = Math.hypot(dz, dy), z0 = r.z, y0 = r.y; r.z = clamp(r.z + dz, -0.62, 0.62); r.y = clamp(r.y + dy, 0.2, 1.02); for (let n = Math.ceil(go / 0.012), i = 1; i <= n; i++) brush(lerp(z0, r.z, i / n), lerp(y0, r.y, i / n));
       rubbed += go; if ((hiss -= go) < 0 && go > 0) { hiss = 0.09; sound.tone({ type: 'sawtooth', freq: 900 + 500 * rand(), to: 700, len: 0.09, vol: 0.012, noise: 1 }); }
+      side += ((rag.position.x - p.x) * 0.55 - side) * (1 - Math.exp(-dt * 3)); S.look(V(close[0].x + side, close[0].y, close[0].z), V(close[1].x + side * 0.8, close[1].y, close[1].z), close[2]);   // you shift along with it
       show(); done = todo.reduce((q, i) => q + (cells[i] > 0.6), 0) / todo.length; S.fill(done / 0.9);
       for (const q of spots) if (!seen.has(q.id) && cells[Math.floor(q.p.y / CELL) * MANY + Math.floor((q.p.z - Z0) / CELL)] > 0.6) { seen.add(q.id); S.par(tell(q.id)); }
     }
     S.hint(); yield* move(1.2, k => { un.uAll.value = k; arm.grip(rag.position.clone(), rag.position.clone().add(V(-0.26, -0.36, -0.42)), V(1, -0.15, 0), 0.03, 0.5); }); arm.hide(); rag.visible = false; S.wide(true);
-    yield* S.shot([eye, to, 46], [eye.clone().add(V(0.35, 0.1, -0.35)), to, 46], 3.2); for (const q of spots) if (!seen.has(q.id)) yield* tell(q.id); while (telling) yield;
+    yield* S.shot([V(close[0].x + side, close[0].y, close[0].z), V(close[1].x + side * 0.8, close[1].y, close[1].z), close[2]], [eye.clone().add(V(0.35, 0.1, -0.35)), to, 46], 3.2); for (const q of spots) if (!seen.has(q.id)) yield* tell(q.id); while (telling) yield;
     // Over, to where nobody looks.
     S.wide(false); yield* S.press('Turn it over'); const from = [eye.clone().add(V(0.35, 0.1, -0.35)), to, 46], bbz = U.L.bb[2];
     const shell = () => g.localToWorld(V(0, U.L.bb[1] - 0.02, bbz)); yield* move(1.5, k => { pose(1.75 * k); const c = shell(); S.look(from[0].clone().lerp(V(c.x, c.y + 0.1, c.z - 0.46), k), from[1].clone().lerp(c, k), lerp(46, 40, k)); });

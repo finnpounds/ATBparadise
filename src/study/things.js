@@ -12,6 +12,21 @@ const PI = Math.PI, V = (x, y, z) => new THREE.Vector3(x, y, z), ball = (r, a = 
 const glow = (color, geo) => new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color }));
 const bare = g => { g.traverse(o => { o.castShadow = false; }); return g; };   // rooms: nothing in them stands between the sun and the land far below
 
+// ---- The floor pump ----
+// It stands on its foot, facing whoever pumps (+z), a wooden handle across. set(k, bar): the handle down (0) or up (1), the needle that far round. foot: where the
+// hose comes out. hose(to, way): the end of it there, its head pointing that way. grip(side): the middle of a hand's place on the handle.
+export function floorPump() {
+  const steel = 0xb9bec4, red = 0xa8322a, wood = 0xa06a38, root = solid([[B(0.25, 0.012, 0.075), red, 0, 0.012, 0], [B(0.07, 0.035, 0.09), red, 0, 0.022, 0], [C(0.0185, 0.0185, 0.5, 18), steel, 0, 0.28, 0], [C(0.023, 0.023, 0.03, 18), red, 0, 0.525, 0], [C(0.024, 0.027, 0.04, 18), red, 0, 0.055, 0],
+    [C(0.036, 0.036, 0.02, 22).rotateX(PI / 2), 0x23262a, 0, 0.1, 0.034], [C(0.031, 0.031, 0.002, 22).rotateX(PI / 2), 0xf1ecdc, 0, 0.1, 0.0452]]);
+  const rod = solid([[C(0.0065, 0.0065, 0.46, 10), 0xd6dadd, 0, -0.23, 0], [C(0.0155, 0.0155, 0.27, 14).rotateZ(PI / 2), wood, 0, 0, 0], ...[-1, 1].map(s => [C(0.017, 0.0155, 0.012, 14).rotateZ(-s * PI / 2), 0x23262a, s * 0.138, 0, 0]), [C(0.019, 0.019, 0.036, 14).rotateZ(PI / 2), 0x23262a, 0, 0, 0]]);
+  const needle = new THREE.Mesh(B(0.003, 0.026, 0.001).translate(0, 0.01, 0), new THREE.MeshBasicMaterial({ color: 0xb3322b })), head = solid([[C(0.009, 0.011, 0.045, 12), 0x23262a, 0, -0.012, 0], [B(0.008, 0.008, 0.05), 0xc4c6c8, 0, 0.004, 0.022]]), rubber = new THREE.MeshLambertMaterial({ color: 0x1b1c1f });
+  needle.position.set(0, 0.1, 0.047); root.add(rod, needle); const pipe = new THREE.Mesh(new THREE.BufferGeometry(), rubber), UP = V(0, 1, 0), out = V(0.03, 0.06, 0); pipe.castShadow = true; pipe.frustumCulled = false; root.add(pipe, head); let was = '';
+  const G = { root, set(k, bar = 0) { rod.position.y = 0.55 + 0.32 * k; needle.rotation.z = 2.2 - 4.2 * bar; }, grip: side => root.localToWorld(V(side * 0.082, rod.position.y, 0)),
+    hose(to, way) { const q = `${to.x},${to.y},${to.z}`; if (q === was) return; was = q; root.updateWorldMatrix(true, false); const a = root.worldToLocal(to.clone()), w = way.clone().transformDirection(root.matrixWorld.clone().invert()), s = Math.sign(a.x) || 1; head.position.copy(a).addScaledVector(w, -0.012); head.quaternion.setFromUnitVectors(UP, w); out.x = 0.03 * s;
+      const e = a.clone().addScaledVector(w, -0.05), mid = V(lerp(out.x, e.x, 0.45), 0.025, lerp(0.06, e.z, 0.35)); pipe.geometry.dispose(); pipe.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([out, V(out.x + 0.05 * s, 0.045, 0.02), mid, e.clone().addScaledVector(w, -0.1).lerp(V(e.x, 0.05, e.z), 0.25), e]), 34, 0.0052, 7); } };
+  G.set(0); return G;
+}
+
 // ---- Cards and paper ----
 const TYPE = '"Courier New",Courier,monospace';
 // An index card: a problem set. words: lines, by hand.

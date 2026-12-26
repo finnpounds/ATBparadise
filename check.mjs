@@ -6847,14 +6847,29 @@ if (!process.env.MAP) {
         arm.hide(); arm.grip(on, elbow, axis, 0.03); mirrored(); holds++;
         const way = on.clone().sub(elbow).normalize(), side = X.clone().addScaledVector(way, -X.dot(way)).normalize(); if (Math.abs(way.dot(axis)) < 0.97 && UP.clone().addScaledVector(way, -way.y).normalize().dot(side) < (way.clone().cross(UP).dot(side) * s > 0 ? -0.9 : -0.55)) bad.add('a thumb turned round underneath');
         worst = Math.max(worst, Math.abs(Math.asin(Math.max(-1, Math.min(1, on.clone().sub(elbow).normalize().dot(X))))));
-        const fore = arm.root.children[2], end = fore.position.clone().addScaledVector(UP.clone().applyQuaternion(fore.quaternion), fore.scale.y), heel = V(0, 0, 0).setFromMatrixPosition(arm.hand.matrix).addScaledVector(Z, -0.05);
-        if (end.distanceTo(heel) > 0.045) bad.add('a forearm that misses its hand');
+        if (arm.at.heel.distanceTo(V(0, 0, 0).setFromMatrixPosition(arm.hand.matrix).addScaledVector(Z, -0.05)) > 0.045) bad.add('a forearm that misses its hand');
       }
     }
   }
   if (worst > 0.9) bad.add(`a wrist bent ${Math.round(worst * 57.3)} degrees sideways`);
+  // From your own eyes (src/ownarm.js; Finn, 2026-12-26: "no floating arms, no nonsense ... look at this long tube arm"): wherever a hand is, the bones keep their length,
+  // the arm starts at a shoulder by the eyes, a hand in easy reach leaves the elbow bent, and one out of all reach is not out there without an arm.
+  const { eyes, UPPER, FORE, REACH, MOST } = await import('./src/ownarm.js'); let looks = 0;
+  for (const s of [1, -1]) for (let i = 0; i < 12; i++) for (const far of [0.3, 0.45, 0.7, 1, 1.4, 3]) for (const low of [-0.1, -0.5, -1]) {
+    const arm = createArm(new T.Group(), { s }), f = V(Math.sin(i), 0, Math.cos(i)), r = V(-f.z, 0, f.x), eye = V(5 * i, 1.6, 3), on = eye.clone().addScaledVector(f, far).addScaledVector(r, -s * 0.12).add(V(0, low, 0)), hint = eye.clone().addScaledVector(f, 0.1).addScaledVector(r, -s * 0.36).add(V(0, -0.45, 0));
+    eyes.rest(); eyes.look(eye, on);
+    for (let n = 0; n < 90; n++) { arm.grip(on, hint, UP, 0.03); eyes.step(1 / 60); }
+    arm.grip(on, hint, UP, 0.03); looks++;
+    const { shoulder, elbow, heel } = arm.at, up = shoulder.distanceTo(elbow), fore = elbow.distanceTo(heel), off = shoulder.distanceTo(eyes.shoulder(s, V(0, 0, 0)).add(eyes.lean)), away = eyes.shoulder(s, V(0, 0, 0)).distanceTo(on);
+    if (Math.abs(up - UPPER) > 0.004 || Math.abs(fore - FORE) > 0.004) bad.add(`an arm of ${up.toFixed(2)} and ${fore.toFixed(2)} m, ${far} m ahead`);
+    if (away < REACH + MOST - 0.1 && off > 0.09) bad.add(`a shoulder ${off.toFixed(2)} m from where it should be, ${far} m ahead`);
+    if (eyes.lean.length() > MOST + 0.001) bad.add('leaning further than a step');
+    if (away > 2 && V(0, 0, 0).setFromMatrixPosition(arm.hand.matrix).distanceTo(eye) > 1.6) bad.add('a hand far out by itself');
+    if (away < 0.5 && shoulder.distanceTo(heel) > 0.97 * (UPPER + FORE)) bad.add('a straight arm for something near');
+  }
+  eyes.rest();
   expect(!bad.size, `his hands: ${[...bad].join('; ')}`);
-  console.log(`\nHis hands: ${holds} holds, the wrist never over ${Math.round(worst * 57.3)} degrees to the side`);
+  console.log(`\nHis hands: ${holds} holds, the wrist never over ${Math.round(worst * 57.3)} degrees to the side; ${looks} seen from your own eyes, no bone stretched`);
 }
 // The kendama in the hand: every change of the wrist goes one way round whichever way you face (a half turn left to a slerp does not), without a jump, and base
 // cup is palm up (Finn, 2026-12-25: "it's penguin base cup, not real base cup").

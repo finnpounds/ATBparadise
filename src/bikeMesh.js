@@ -4,7 +4,8 @@ import * as THREE from 'three';
 import { resolve, LACING, BAGS, placeOf, PARTS, COAT, SPACER_COLOURS } from './catalogue.js';
 import { partModel } from './itemMesh.js';
 import { layout, TOP_STACK, CROWN, REAR_GAP, STAY_R, spread, stayLine, stayOut, stayHalf, stayEnd, crankOut, taut, RING_X, RING_STEP, ARM_X, ABOVE } from './geometry.js';
-import { dressRider, bone, bone2, joint as bend, clothMaterial } from './riderMesh.js';
+import { dressRider, bone, bone2, joint as bend, clothMaterial, makeOwnHand } from './riderMesh.js';
+import { makeArmParts, worn } from './ownarm.js';
 import { makeSide, layHand, propMesh, dressProp } from './handheld.js';
 import { iceMaterial, goldMaterial, glitter } from './bling.js';
 import { riderScale, CLOTH } from './apparel.js';
@@ -127,6 +128,20 @@ function decal(parent, text, a, b, r, t, out, color, cap = 0.6, edge = null, ser
   return mesh;
 }
 
+// First person on the bike (main.js): no head, no torso, and your own arms (ownarm.js) in place of the figure's. The camera is over and behind the head, so
+// the figure's own upper arms ended in the picture, at a shoulder that wasn't there (seen 2026-12-26).
+export function seenByYou(bike, on, who) {
+  const u = bike.userData;
+  for (const m of [...(u.hide || []), ...(u.torso || [])]) m.visible = !on;
+  for (const l of u.limbs || []) {
+    if (!!l.own === on) continue;
+    if (on) {
+      const w = worn(who); l.own = makeArmParts(bike, { ...w.arm, shadow: true }); l.own.size = l.hand.scale.clone();
+      l.own.hand = makeOwnHand(u.k ?? 1, ...w.hand); l.own.hand.visible = false; bike.add(l.own.hand);     // for when it is off the bar: a wave, a can, a shifter on the frame
+    } else { l.hand.scale.copy(l.own.size); l.own.dispose(); l.own.hand.removeFromParent(); l.own.hand.traverse(o => o.geometry?.dispose()); l.own = null; }
+    l.arm.cut = on ? 1.01 : 0; l.elbow.visible = !on;
+  }
+}
 export function disposeBike(bike) {
   bike.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); });
 }
@@ -1700,6 +1715,10 @@ export function poseBike(bike, b, pedalling, dt) {
     bone2(limb.arm, shoulder, elbow, hand);
     limb.elbow.position.copy(elbow);
     limb.hand.position.copy(hand);
+    if (limb.own) {                              // your own, from your eyes (seenByYou): past the elbow it goes back and down out of the picture
+      const e = u.eye.position; for (const m of limb.own.all) { m.position.set(0, 0, 0); m.quaternion.identity(); }
+      limb.own.lay(onBody(s * (L.shoulder[0] + 0.05), e.y - 0.5 * u.k, e.z - 0.2 * u.k), elbow, hand.clone().addScaledVector(v(0, 0, 0).copy(hand).sub(elbow).normalize(), raise > 0.05 ? 0 : wave > 0.05 ? -0.052 : -0.03), v(-s, 0, 0));
+    }
     if (i === 1) {
       const up = raise > 0.05;
       if (up && !limb.fist) limb.makeFist?.();
@@ -1720,6 +1739,14 @@ export function poseBike(bike, b, pedalling, dt) {
     limb.grip.position.copy(grip);
     limb.grip.visible = limb.hand.visible && !(u.carryK > 0.3) && raise < 0.05 && wave < 0.05 && offHands < 0.05 && dip < 0.05;    // off the bars when the bike is shouldered, or the hand is up
     limb.grip.rotation.y = -b.steer;
+    if (limb.own) {
+      const h = limb.own.hand; h.visible = !limb.grip.visible && limb.hand.visible; limb.hand.scale.copy(limb.own.size); if (limb.fist) limb.fist.visible = false;
+      if (h.visible) {
+        limb.hand.scale.setScalar(1e-4);
+        if (S && raise > 0.05) layHand(h, S);
+        else { const z = hand.clone().sub(elbow).normalize(), y = v(s * 0.25, 1, 0).lerp(v(0, 0.1, -1), wave); y.addScaledVector(z, -z.dot(y)).normalize(); layHand(h, { at: hand, x: y.clone().cross(z).multiplyScalar(-s), y, z, curl: 0.35 - 0.29 * wave }); }
+      }
+    }
     limb.fingers.rotation.x = 0.55 + 0.65 * (b.pull?.[i] || 0);
     const flick = Math.max(0, u.flick[i]) / 0.25;
     limb.thumb.rotation.set(0.25, s * (0.5 - 0.7 * Math.sin(flick * Math.PI)), 0);
@@ -1728,7 +1755,7 @@ export function poseBike(bike, b, pedalling, dt) {
   if (u.carryK > 0.002) carryPose(bike, b, u, L, joints, dt);
   if (tail && u.body) {                                  // the rider hangs off the bike, so is turned back by as much as it has gone round
     TAIL.setFromAxisAngle(UPWARD, -tail); u.held = [];
-    const parts = [u.body, ...u.limbs.flatMap(l => [...l.thigh, ...l.shin, ...l.arm, l.elbow, l.knee, l.hand, l.grip, l.shoe])];
+    const parts = [u.body, ...u.limbs.flatMap(l => [...l.thigh, ...l.shin, ...l.arm, l.elbow, l.knee, l.hand, l.grip, l.shoe, ...(l.own?.all ?? [])])];
     for (const o of parts) {
       u.held.push([o, o.quaternion.clone()]);
       o.position.z -= L.pivotZ; o.position.applyQuaternion(TAIL); o.position.z += L.pivotZ;
@@ -1836,6 +1863,9 @@ export function buildRagdoll(who = null) {
   g.userData = { ...r, k, high, head, nod: headM.position.clone().normalize() };
   return g;
 }
+
+// Its right forearm and hand put out of sight, for a plaster cast to be drawn there instead (createArm in second/props.js, `other`).
+export function plastered(g) { const [right] = g.userData.limbs; right.hand.visible = false; for (const m of right.arm) if (m.userData.t[1] > 0.5) m.visible = false; }
 
 // at(name) gives a joint's world position as [x, y, z].
 export function poseRagdoll(g, at) {

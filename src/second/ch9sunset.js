@@ -2,7 +2,7 @@
 // laptop, past the desk, past the cat, and it is the same sunset in the window behind him, cloud for cloud. He never turns round. Both are painted from
 // one look at the game's own sky (storm.js between), so they can't differ. No music, no remark. It is lovely, and it is not the best sky in the story.
 import * as THREE from 'three';
-import { buildRagdoll, poseRagdoll } from '../bikeMesh.js';
+import { buildRagdoll, poseRagdoll, plastered } from '../bikeMesh.js';
 import { sunAt, sunTimes } from '../climate.js';
 import { MADE } from './cast.js';
 import { theCat, solid, controller, can, createArm, B, C, dice, steam } from './props.js';
@@ -105,8 +105,8 @@ export function window2(H) {
 }
 // Him at the desk, seen whole: the cast, the controller, the can; and the cat on the bed, with its back to everybody.
 export function room2(H, cup) {
-  const { S, top } = H, { HIS } = window.day, him = S.add(buildRagdoll({ ...HIS, kit: { ...HIS.kit, over: 'none', hands: 'none', head: 'none', bottoms: 'baggies-navy' } })), cat = theCat(), pad = S.add(controller()), beer = S.add(can(0x2f6fa8)), cast = createArm(H.scene, { s: -1, cast: true }); S.add(cast.root); S.add(cat.root); cat.root.scale.setScalar(0.9); cat.at(-1.78, 0.53, 0.62, -Math.PI / 2 + 0.1); cat.q.sit = 1; cup.position.set(-1.4, top, -1.86); S.par((function* () { for (;;) { yield; } })());
-  him.userData.sides[1].fore.visible = him.userData.sides[1].hand.visible = false; const rest = V(-1.32, top, -1.42), mouth = V(-0.93, 1.27, -1.12); let t = 0, sip = 0;
+  const { S, top } = H, { HIS } = window.day, him = S.add(buildRagdoll({ ...HIS, kit: { ...HIS.kit, over: 'none', hands: 'none', head: 'none', bottoms: 'baggies-navy' } })), cat = theCat(), pad = S.add(controller()), beer = S.add(can(0x2f6fa8)), cast = createArm(H.scene, { s: -1, cast: true, other: true }); S.add(cast.root); S.add(cat.root); cat.root.scale.setScalar(0.9); cat.at(-1.78, 0.53, 0.62, -Math.PI / 2 + 0.1); cat.q.sit = 1; cup.position.set(-1.4, top, -1.86); S.par((function* () { for (;;) { yield; } })());
+  plastered(him); const rest = V(-1.32, top, -1.42), mouth = V(-0.93, 1.27, -1.12); let t = 0, sip = 0;
   const J = () => { const b = 0.006 * Math.sin(t * 1.3), lean = 0.05 * smooth((sip - 0.45) / 0.3), y = 0.55, z = -0.86, hold = V(-0.985, 0.9, -1.24), h = sip <= 0 ? hold : sip < 0.35 ? hold.clone().lerp(V(rest.x + 0.05, rest.y + 0.08, rest.z + 0.03), smooth(sip / 0.35)) : V(rest.x + 0.05, rest.y + 0.08, rest.z + 0.03).lerp(V(mouth.x - 0.03, mouth.y - 0.045, mouth.z - 0.05), smooth((sip - 0.4) / 0.4));
     return { h, j: { pelvis: [-0.9, y, z], neck: [-0.9, y + 0.5 + b, z - 0.1 + lean], head: [-0.9, y + 0.67 + b, z - 0.15 + lean * 1.6], shoulderL: [-1.08, y + 0.45 + b, z - 0.08], shoulderR: [-0.72, y + 0.45 + b, z - 0.08], elbowL: [-1.17, lerp(0.78, 0.92, smooth((sip - 0.4) / 0.4)), -1.08], handL: [h.x, h.y, h.z], elbowR: [-0.62, 0.8, -1.05], handR: [-0.82, 0.9, -1.24], hipL: [-1.0, y, z - 0.03], hipR: [-0.8, y, z - 0.03], kneeL: [-1.03, 0.57, -1.3], kneeR: [-0.77, 0.57, -1.3], footL: [-1.04, 0.09, -1.24], footR: [-0.76, 0.09, -1.2] } }; };
   const step = dt => { t += dt; const { h, j } = J(); poseRagdoll(him, n => j[n]); cat.step(dt, 0, t); pad.position.set(-0.9, 0.905 + 0.002 * Math.sin(t * 7), -1.28); pad.rotation.set(0.5, 0, sip > 0 ? -0.12 : 0.01 * Math.sin(t * 3)); cast.set(V(-0.8, 0.885, -1.25), V(-0.63, 0.82, -1.03), 0.3, 1); if (sip < 0.36) { beer.position.copy(rest); beer.rotation.set(0, 0, 0); } else { beer.position.set(h.x + 0.015, h.y - 0.06, h.z - 0.045); beer.rotation.set(1.15 * smooth((sip - 0.72) / 0.28), 0, 0); } };

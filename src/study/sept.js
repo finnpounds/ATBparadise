@@ -6,10 +6,9 @@ import { note } from '../second/save.js';
 import { YOU, NOOR, CLERK, GUIDE, GROUP, PICKS, passer } from './cast.js';
 import { fuse, buildBike } from '../bikeMesh.js';
 import { fine } from '../partMesh.js';
-import { solid, B, C } from '../second/props.js';
+import { solid, C } from '../second/props.js';
 
 const PI = Math.PI;
-const solidPump = () => { const g = solid([[C(0.014, 0.014, 0.24, 10), 0x2b2b2e, 0, 0.1, 0]]), rod = solid([[C(0.005, 0.005, 0.16, 8), 0xc4c6c8, 0, 0.08, 0], [B(0.09, 0.02, 0.024), 0x2b2b2e, 0, 0.17, 0]]); g.add(rod); g.rod = rod; return g; };
 const solidCan = () => solid([[C(0.028, 0.03, 0.08, 12), 0xb3322b, 0, 0.04, 0], [C(0.004, 0.012, 0.07, 8), 0xc9a24a, 0, 0.115, 0]]);
 export const rider = { who: YOU.warm, bike: PICKS[0].bike, mark: null };
 export const start = D => D.P.gate;
@@ -76,14 +75,40 @@ export function steps(D) {
 
   // ---- The first problem set. ----
   function* fix() {
-    set({ hour: 19.2 }); const R = K.cellar(), who = R.staff(1.95, -1.45, -0.75, { rest: 1 }), g = R.over(0.25, -0.35, PI / 2), L = g.userData.L, E = R.eyes(0.35, 0.95, PI, { h: 1.22, pitch: -0.42, turn: [1, 0.5], fov: 60 }), arm = hand(), wheel = f => g.localToWorld(V(0, ...(f ? L.front : L.rear).slice(1))); who.see(E.at); D.near(true); yield* S.fade(0, 0.8);
+    set({ hour: 19.2 }); const R = K.cellar(), who = R.staff(1.95, -1.45, -0.75, { rest: 1 }), g = R.over(0.25, -0.35, -PI / 2), L = g.userData.L, pump = T.floorPump(), E = R.eyes(0.35, 0.95, PI, { h: 1.42, pitch: -0.42, turn: [1, 0.5], fov: 60 }), arm = hand(), left = hand(undefined, 1), wheel = f => g.localToWorld(V(0, ...(f ? L.front : L.rear).slice(1))), spot = f => wheel(f).x - R.at(0, 0).x + (f ? 0.3 : -0.3); S.add(pump.root); pump.root.position.copy(R.at(spot(false), 0.16)); pump.hose(R.at(spot(false) - 0.06, 0.21, 0.34), V(0, 1, 0)); who.see(E.at); D.near(true); yield* S.fade(0, 0.8);
     yield* lines('Every problem set’s on a card. There are eight.', 0.2); who.do('give'); yield* S.wait(0.5); yield* K.problem(E, arm, 1, 'Make it go.'); yield* lines('That’s it?', 'That’s most of it.', 'How’s it graded?', 'Did it go?', 0.3);
-    // Air. The pump is a frame pump: it takes as long as they do.
-    for (const f of [false, true]) { const at = wheel(f), foot = at.clone().add(V(0, 0.3, 0.02)), pump = S.add(solidPump()); yield* K.turn(E, at, 0.45); let q = 0, last = 0; pump.position.copy(foot); const work = k => { q = Math.sin(k * PI * 8); pump.rod.position.y = 0.12 + 0.06 * q; arm.grip(foot.clone().add(V(0, 0.29 + 0.06 * q, 0)), E.p(0.42, -0.3, 0.05), V(1, 0, 0.2), 0.014, 0.75); if (q > 0.95 && last <= 0.95) sound.tone({ type: 'sawtooth', freq: 900, to: 260, len: 0.24, vol: 0.05, noise: 1 }); last = q; }; work(0); yield* S.hold(f ? 'Pump up the front one' : 'Pump up the back one', 2.4, work); arm.hide(); pump.visible = false; sound.click(); if (!f) S.say('It’s been flat since somebody’s finals.'); }
-    // Oil, along the chain, and then it goes round.
-    const can = S.add(solidCan()), bb = () => g.localToWorld(V(-0.05, L.bb[1] - 0.06, lerp(L.bb[2], L.rear[2], 0.5))); yield* K.turn(E, bb(), 0.5); let drip = 0; const spin = (dt, v) => { b.crank += dt * 5.5 * v; if (g.userData.crank) g.userData.crank.rotation.x = b.crank; if (g.userData.rearWheel) g.userData.rearWheel.rotation.x += dt * 13 * v; };
-    yield* S.hold('Oil the chain', 2.2, (k, dt) => { const q = bb().add(V(0.12 * Math.sin(k * 5), 0.1, 0)); can.position.copy(q); can.rotation.set(0, 0, 2.2); arm.grip(q.clone().add(V(0.06, 0.05, 0.02)), E.p(0.42, -0.3, 0.05), V(0.3, 1, 0), 0.028, 0.6); spin(dt, input.held ? 0.35 : 0); if (input.held && (drip -= dt) < 0) { drip = 0.5; sound.tone({ type: 'sine', freq: 1200, to: 700, len: 0.05, vol: 0.03 }); } }); can.visible = false; arm.hide();
-    yield* S.press('Turn the cranks'); let v = 0; const pedal = V(0, 0, 0); for (let t = 0; t < 4;) { const dt = yield; t += dt; v += ((t < 2.8 ? 1 : 0.55) - v) * dt * 3; spin(dt, v); pedal.set(-0.12, L.bb[1] - 0.17 * Math.cos(b.crank), L.bb[2] - 0.17 * Math.sin(b.crank)); if (t < 2.8) arm.grip(g.localToWorld(pedal), E.p(0.42, -0.4, 0.04), V(0, 0, 1), 0.016, 0.7); else arm.hide(); if (Math.random() < dt * 9 * v) sound.click(); }
+    // Air. A floor pump, stood by each wheel in turn: its head on the valve, a foot either side of it, both hands and your back (Finn, 2026-12-26: "pump on the ground, 2 arms pumping").
+    const facing = (at, c) => at.clone().sub(c).add(E.at), stepTo = function* (x, z, h, at, secs = 0.8) { const a = E.at.clone(), c = R.at(x, z, h); S.par(K.turn(E, facing(at, c), secs));   // the way `at` lies from where the step ends
+      for (let t = 0; t < secs;) { t += yield; E.at.lerpVectors(a, c, ease(t / secs)); } };
+    for (const f of [false, true]) {
+      const hub = wheel(f), w = f ? g.userData.frontWheel : g.userData.rearWheel, r = (f ? L.rimF : L.rim) - 0.038, side = Math.sign(R.at(0.25, 0).x - hub.x), px = spot(f), pz = 0.16;
+      // The wheel turned till its valve is low, toward the pump.
+      const want = hub.clone().add(V(side * r * 0.8, -r * 0.6, 0)), valve = V(0, 0, 0); let bestA = 0, bd = 9; for (let i = 0; i < 90; i++) { w.rotation.x = i / 90 * 2 * PI; w.updateWorldMatrix(true, false); const d = w.localToWorld(valve.set(0, r, 0)).distanceTo(want); if (d < bd) { bd = d; bestA = w.rotation.x; } } w.rotation.x = bestA; w.updateWorldMatrix(true, false); w.localToWorld(valve.set(0, r, 0));
+      const way = valve.clone().sub(hub).normalize(), rest = R.at(px + side * 0.06, pz + 0.05, 0.34); const both = (k = 1, from = null) => { for (const [a, s] of [[arm, 1], [left, -1]]) a.grip(k < 1 ? (s > 0 && from || E.p(s * 0.34, -0.6, 0.25)).clone().lerp(pump.grip(s), k) : pump.grip(s), E.p(s * 0.62, -0.42, 0.12), V(-s, 0, 0), 0.0155, 0.84); };
+      if (f) { const a = pump.root.position.clone(), c = R.at(px, pz), e = E.at.clone(), e1 = R.at(px, pz + 0.43, 1.34); S.par(K.turn(E, facing(R.at(px, pz - 0.12, 0.66), e1), 1)); for (let t = 0; t < 1.1;) { t += yield; const k = ease(t / 1.1); pump.root.position.lerpVectors(a, c, k).y += 0.09 * Math.sin(k * PI); E.at.lerpVectors(e, e1, k); pump.hose(pump.root.position.clone().add(V(side * 0.06, 0.34, 0.05)), V(0, 1, 0)); both(); } sound.clank(); left.hide(); }   // carried over, by its handle
+      pump.set(0, 0); pump.root.position.copy(R.at(px, pz)); pump.hose(rest, V(0, 1, 0));
+      const head = rest.clone(), hold = () => arm.grip(head.clone().addScaledVector(way, -0.02), E.p(0.5, -0.4, 0.1), V(0, 1, 0.3), 0.012, 0.75);
+      const far = f ? pump.grip(1) : null; yield* stepTo(px, pz + 0.5, 1.34, valve, f ? 0.4 : 0.8); for (let t = 0; t < 0.45;) { t += yield; arm.grip((far ?? E.p(0.34, -0.6, 0.25)).clone().lerp(rest, ease(t / 0.45)), E.p(0.5, -0.4, 0.1), V(0, 1, 0.3), 0.014, 0.6); }
+      for (let t = 0; t < 0.6;) { t += yield; const k = ease(t / 0.6); head.lerpVectors(rest, valve, k); pump.hose(head, V(0, 1, 0).lerp(way, k).normalize()); hold(); } sound.clank(0.4); yield* S.wait(0.15);
+      // Up is quick and light. Down is the work, and slower every time.
+      const eye = R.at(px, pz + 0.43, 1.5), low = R.at(px, pz + 0.36, 1.3), n = 5, from = E.at.clone(), hand0 = head.clone(), hint = s => E.p(s * 0.62, -0.42, 0.12); let up = 0, last = -1, bar = 0;
+      S.par(K.turn(E, facing(R.at(px, pz - 0.12, 0.66), low), 0.55)); for (let t = 0; t < 0.55;) { t += yield; const k = ease(t / 0.55); E.at.lerpVectors(from, low, k); both(k, hand0); }
+      yield* S.hold(f ? 'Pump up the front one' : 'Pump up the back one', 5, (k, dt) => { const q = Math.min(n - 0.001, k * n), i = Math.floor(q), u = q - i, rise = 0.36 - 0.02 * i; if (u < rise) up = ease(u / rise); else { const d = (u - rise) / (1 - rise); up = 1 - d ** (0.75 + 0.05 * i) * (1.18 - 0.18 * d); if (last !== i) { last = i; sound.tone({ type: 'sawtooth', freq: 620 + 90 * i, to: 210, len: 0.42 + 0.03 * i, vol: 0.045, noise: 1 }); } bar = Math.max(bar, (i + d) / n); }
+        if (k >= 1) up = 0; pump.set(clamp(up), bar * 0.8); E.at.lerpVectors(low, eye, clamp(up)); both(); });
+      sound.tone({ type: 'sawtooth', freq: 2400, to: 1500, len: 0.12, vol: 0.03, noise: 1 }); if (!f) { S.say('It’s been flat since somebody’s finals.'); continue; }
+      for (let t = 0; t < 0.4;) { t += yield; const k = ease(t / 0.4); arm.grip(pump.grip(1).lerp(E.p(0.34, -0.7, 0.2), k), hint(1), V(-1, 0, 0), 0.016, 0.8 - 0.4 * k); left.grip(pump.grip(-1).lerp(E.p(-0.34, -0.7, 0.2), k), hint(-1), V(1, 0, 0), 0.016, 0.8 - 0.4 * k); } arm.hide(); left.hide(); pump.hose(rest, V(0, 1, 0));
+    }
+    // Oil: the left hand turns the pedal, slowly, and the right one lets a drop fall on the chain as it goes by. Then it goes round.
+    const can = S.add(solidCan()), pedal = V(0, 0, 0), pedalAt = () => g.localToWorld(pedal.set(-0.155, L.bb[1] - 0.17 * Math.cos(b.crank), L.bb[2] - 0.17 * Math.sin(b.crank))).clone(), chain = g.localToWorld(V(-0.045, L.bb[1] - 0.088, lerp(L.bb[2], L.rear[2], 0.42))), tip = V(-0.5, -0.86, -0.12).normalize(), bbx = g.localToWorld(V(0, L.bb[1], lerp(L.bb[2], L.rear[2], 0.2))).x - R.at(0, 0).x;
+    const drops = Array.from({ length: 3 }, () => { const m = S.add(solid([[C(0.0001, 0.0045, 0.012, 7), 0xc98a24]], false)); m.visible = false; return m; }), spin = (dt, v) => { b.crank += dt * 5.5 * v; if (g.userData.crank) g.userData.crank.rotation.x = b.crank; if (g.userData.rearWheel) g.userData.rearWheel.rotation.x += dt * 13 * v; };
+    const drip = (at, k = 1) => { can.position.copy(at).addScaledVector(tip, -0.15); can.quaternion.setFromUnitVectors(V(0, 1, 0), tip); arm.grip(at.clone().addScaledVector(tip, -0.112), E.p(0.55, -0.35, 0.1), tip.clone().negate(), 0.029, 0.62 * k + 0.02); }, turnIt = (at = pedalAt()) => left.grip(at, E.p(-0.55, -0.45, 0.08), V(0, 0.25, 1), 0.02, 0.7);
+    const over = chain.clone().add(V(0.012, 0.045, 0.004)); let next = 0.3, nth = 0; yield* stepTo(bbx, 0.28, 1.46, chain.clone().lerp(pedalAt(), 0.3), 0.8);
+    for (let t = 0; t < 0.6;) { t += yield; const k = ease(t / 0.6); drip(E.p(0.24, -0.5, 0.3).lerp(over, k)); turnIt(E.p(-0.34, -0.7, 0.25).lerp(pedalAt(), k)); }
+    yield* S.hold('Oil the chain', 4, (k, dt) => { const go = input.held ? 1 : 0; spin(dt, 0.4 * go); drip(over.clone().add(V(0.004 * Math.sin(k * 21), 0.004 * Math.sin(k * 33), 0))); turnIt();
+      if (go && (next -= dt) < 0) { next = 0.5; const m = drops[nth++ % 3]; m.visible = true; m.position.copy(over); m.v = 0; sound.tone({ type: 'sine', freq: 1200, to: 700, len: 0.05, vol: 0.03 }); } for (const m of drops) if (m.visible) { m.v += 4 * dt; m.position.y -= m.v * dt; if (m.position.y < chain.y) m.visible = false; } });
+    for (const m of drops) m.visible = false; for (let t = 0; t < 0.45;) { t += yield; const k = ease(t / 0.45); drip(over.clone().lerp(E.p(0.3, -0.7, 0.2), k)); turnIt(pedalAt().lerp(E.p(-0.34, -0.75, 0.2), k)); } can.visible = false; arm.hide(); left.hide();
+    yield* S.press('Turn the cranks'); let v = 0; const crank = (at = pedalAt()) => arm.grip(at, E.p(0.55, -0.45, 0.06), V(0, 0.25, 1), 0.02, 0.7); S.par(K.turn(E, chain.clone().lerp(pedalAt(), 0.5), 0.5)); for (let t = 0; t < 0.4;) { t += yield; crank(E.p(0.34, -0.7, 0.25).lerp(pedalAt(), ease(t / 0.4))); }
+    for (let t = 0; t < 4;) { const dt = yield; t += dt; v += ((t < 2.8 ? 1 : 0.55) - v) * dt * 3; spin(dt, v); if (t < 2.8) crank(); else if (t < 3.15) crank(pedalAt().lerp(E.p(0.34, -0.7, 0.2), ease((t - 2.8) / 0.35))); else arm.hide(); if (Math.random() < dt * 9 * v) sound.click(); }
     yield* K.turn(E, K.head(who), 0.5); yield* lines('It goes.', 'It goes round. Take it outside and see if it goes anywhere.', 0.4, 'Where should I go?', 'Home. It’s the first thing anybody learns.'); yield* S.fade(1, 0.8); quiet();
   }
 
