@@ -37,3 +37,5 @@ Six, April to April. One idea each, and one thing to do that is in no other.
 
 How any of it feels or sounds: the time to change rails, the size of the jumps, the brake and its lever, the passenger's sleep, the skis, every sound (made here, not heard). Frame times on Finn's Mac. A phone. All speeds and times are guesses.
 Test: `?test&train=CHAPTER.STEP` (`src/train/story.js` lists them). A bot has played every scene to its end, and pictures were looked at from each.
+
+**Smoothed (2026-12-26,** Finn's words in second-played.md, "Smoothed"**).** The passenger waits on the left, where the horse does not hide them. The last leg fades out while still rolling (`quit` in `turn.js`), not in a field past the station. On the climb in the snow the camera sits lower (`low` in `H.cam`) and stays under the station's roof going out. Not judged by Finn.

@@ -107,7 +107,7 @@ async function nobody(how) {
       // Up.
       const under = q => { const s = lerp(1.75, 0.5, q), lean = 0.98 * (1 - q); W.x = LAMP.x - s - 0.28; W.z = LAMP.z - 0.05; W.face = PI / 2; const y = Math.min(1.45, s / Math.max(0.05, Math.tan(lean))), x = LAMP.x - Math.min(s, y * Math.tan(lean)); W.hands = [hand(V(x, y, LAMP.z - 0.05)), hand(V(x + 0.03, Math.max(0.9, y - 0.26), LAMP.z + 0.05))]; W.look = [LAMP.x - 1, 1.4 + q * 1.3, LAMP.z]; W.more = { squat: 0.35 * (1 - q) }; };
       under(0); W.pose(0.016); const b = [V(LAMP.x - 1.3, 1.25, LAMP.z - 4.6), V(LAMP.x - 1.0, 1.35, LAMP.z), 46]; yield* S.shot(a, b, 0.9);
-      let creak = 0; yield* S.hold('Hold to push it up', 1.6, (q, dt) => { const e = ease(q); lamp.lean(1 - e); under(e); if ((creak -= dt) < 0 && input.held) { creak = 0.24 + Math.random() * 0.2; squeak(sound, 0.35 + 0.3 * q, 0.014); } }, 0.5);
+      let creak = 0; yield* S.hold('Hold to push it up', 1.6, (q, dt) => { const e = ease(q); lamp.lean(1 - e); under(e); if ((creak -= dt) < 0 && S.on) { creak = 0.24 + Math.random() * 0.2; squeak(sound, 0.35 + 0.3 * q, 0.014); } }, 0.5);
       lamp.lean(0); sound.thunk(); input.rumble(0.7, 0.4, 160); W.more = {}; W.hands = null; W.look = [LAMP.x, 2.7, LAMP.z]; yield* S.wait(0.5);
       sound.click(); lamp.on(true); lamp.rays.visible = false; yield* S.shot(b, [V(LAMP.x - 2.0, 1.55, LAMP.z - 2.3), V(LAMP.x - 0.1, 2.35, LAMP.z), 44], 1.3); yield* S.wait(0.5);
       yield* S.line('Is it on?', 1.6); yield* S.wait(0.3);
@@ -117,12 +117,12 @@ async function nobody(how) {
       yield* S.fade(1, 0.25); W.show(false); held = false; G.R.show('none');
       const gaze = (el, up = 0) => { const e = clamp(el * 0.62 + 0.03, 0.06, 0.6) + up; return [eye, V(eye.x - Math.cos(e) * 5, eye.y + Math.sin(e) * 5, eye.z), 62]; };
       S.look(...gaze(0.1)); yield* S.fade(0, 0.25); yield* S.shot(gaze(0.1), gaze(0.8), 1.3); yield* S.wait(0.3);
-      let got = 0, q = 0, shown = 0, notch = 0, letGo = 0, idle = 0; const R1 = 0.6;
+      const held = S.tapped(); let got = 0, q = 0, shown = 0, notch = 0, letGo = 0, idle = 0; const R1 = 0.6;
       const paw = () => { const g = ease(got) * (1 - ease(letGo)), p = eye.clone().addScaledVector(sunward(), R1); p.y -= 0.05 + 0.42 * (1 - g); p.z -= 0.034; const rr = R1 * 18 / 300 + 0.004; arm.grip(p, V(eye.x - 0.12, eye.y - 0.36 + 0.1 * T.el, eye.z - 0.32), V(0, 0.25, -1).normalize(), rr, lerp(0.15, 0.56, g)); };
       S.par((function* () { for (; got < 1;) { got = Math.min(1, got + (yield) * 1.5); paw(); } sound.tock(); input.rumble(0.3, 0.3, 80); })()); yield* S.until(() => got >= 1);
       L.controls('walk'); S.hint(S.btn('back', 'Pull it down')); u = input.using;
       for (; shown < 0.93;) {
-        const dt = yield, y = Math.max(-input.stick.y, input.held ? 0.8 : 0); if (u !== input.using) { u = input.using; S.hint(S.btn('back', 'Pull it down')); }
+        const dt = yield, y = Math.max(-input.stick.y, held(dt) ? 0.8 : 0); if (u !== input.using) { u = input.using; S.hint(S.btn('back', 'Pull it down')); }
         q = clamp(q + Math.max(0, y) * dt * 0.28, 0, 1); const n = Math.floor(q * 16); if (n !== notch) { notch = n; sound.ratchet(); sound.tone({ type: 'sine', freq: 150 - n * 4, to: 90, len: 0.12, vol: 0.05 }); input.rumble(0.25, 0.5, 60); if (n > 1) S.hint(); idle = 0; } if ((idle += dt) > 2.5) { idle = -1e9; S.hint(S.btn('back', 'Pull it down')); }
         shown += (Math.min(1, n / 16 + 0.012 * Math.sin(L.t * 9)) - shown) * Math.min(1, dt * 14); const s = clamp(shown);
         T.place(lerp(0.8, -0.02, s)); evening = s; T.evening(s, L); lamp.dark(ease((s - 0.5) / 0.45)); lamp.rays.visible = s > 0.5; lamp.rays.scale.setScalar(ease((s - 0.5) / 0.3)); scene.fog.far = lerp(far0, 100, ease(s * 1.6)); paw(); S.look(...gaze(T.el));
@@ -288,13 +288,13 @@ async function night(how) {
     const strike = () => { sound.tone({ noise: true, freq: 3800, len: 0.07, vol: 0.06 }); flame.intensity = 0.025; };
     yield* S.press('Light it'); yield* flip(1); yield* S.wait(0.18); strike(); on = true; yield* S.wait(0.06); on = false; yield* S.wait(0.4);
     yield* S.press('Again'); strike(); on = true; sound.tone({ noise: true, freq: 700, len: 0.25, vol: 0.03 }); yield* S.wait(0.25);
-    lit = true; let was = 0; yield* S.hold('Breathe in', 1.3, (k, dt) => { void dt; draw = input.held ? 1 : 0.2; was = k; }); void was; draw = 0; on = false; yield* flip(0); yield* S.wait(0.25);
+    lit = true; let was = 0; yield* S.hold('Breathe in', 1.3, (k, dt) => { void dt; draw = S.on ? 1 : 0.2; was = k; }); void was; draw = 0; on = false; yield* flip(0); yield* S.wait(0.25);
     for (; up > 0;) up = Math.max(0, up - (yield) * 2.4); mode = 'cig'; away = 0; yield* S.wait(0.1); S.par((function* () { for (; away < 1;) away = Math.min(1, away + (yield) * 1.4); })()); yield* S.wait(0.5); breathe(0.5); yield* S.wait(1.4);
     // Everybody's in.
     const a = win(folk.wheel), b = win(folk.toss), c = win(folk.dance);
     yield* S.shot(street, a, 3.2); yield* S.wait(0.3); yield* S.line('What am I doing with my day?', 2.6); yield* S.wait(0.7);
     yield* S.shot(a, b, 2.8); yield* S.line('It’s all so niche.', 2); yield* S.wait(0.7);
-    yield* S.shot(b, [E, V(19, 3.3, 1), 50], 2); for (; away > 0;) away = Math.max(0, away - (yield) * 1.7); yield* S.hold('Breathe in', 1.2, () => { draw = input.held ? 1 : 0.2; }); draw = 0; for (; away < 1;) away = Math.min(1, away + (yield) * 1.6); breathe(0.6); yield* S.wait(1);
+    yield* S.shot(b, [E, V(19, 3.3, 1), 50], 2); for (; away > 0;) away = Math.max(0, away - (yield) * 1.7); yield* S.hold('Breathe in', 1.2, () => { draw = S.on ? 1 : 0.2; }); draw = 0; for (; away < 1;) away = Math.min(1, away + (yield) * 1.6); breathe(0.6); yield* S.wait(1);
     yield* S.shot([E, V(19, 3.3, 1), 50], c, 3); yield* S.line('Nobody would ever want to have this exact day with me.', 3.6); yield* S.wait(1.3);
     const out = [E, V(16, 2.9, 0.6), 54]; yield* S.shot(c, out, 2.4); yield* S.wait(0.4);
     // In. The lighter stays on the rail.

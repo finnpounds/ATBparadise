@@ -161,3 +161,7 @@ they are, is Claude's choice; no two are the same thing to do, and none can be f
 - `choose` in `scene.js` is the picking: left and right, the hand goes to it, the hint says what it would be. `E.still = true` holds the eyes where the scene puts them.
 - Left long on purpose: the two minutes in the store window (`known`) and the evening under the apple tree (`tree`).
 - The rag in 7 (2026-12-26): you are 0.84 m from the bike with a wide view (72°), and shift along with your hand, so a real arm reaches all of it; it was 1.6 m away, with a tube for an arm. Arms: second.md, "Your own arms". Seen in stills, not felt.
+
+**Smoothed (2026-12-26).** Finn, 2026-12-26: "If there's any opportunities to just do that throughout the rest of the game, please do." Not judged by Finn.
+- **Dez's five calls are seen** (`call(n, ...)` in `dez.js`): Dez stands in one of the island's phone booths, `P.phones[n]`, with the receiver up. They were words on black for about 15 s each. A booth in tall grass or behind a tree is no use: photograph a new one.
+- Holds go by `S.tapped()` (second-played.md, "Smoothed").

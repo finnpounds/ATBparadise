@@ -93,10 +93,10 @@ export function* turnIt(D, p, { strokes = 5, each = () => {}, words = 'Hold to t
   E.kick = 0; pose(0);
   let go = false; S.par((function* () { for (;;) { const dt = yield; if (!go) { E.aim(dt, 0.7); kick *= Math.exp(-dt * 7); E.kick = kick - 0.012 * strain; E.see(); pose(dt); } } })());
   yield* S.fade(0, 0.6);
-  S.hint(S.btn('go', words)); let using = input.using;
+  S.hint(S.btn('go', words)); let using = input.using; const held = S.tapped();
   while (k < upto) {
     const dt = yield; if (using !== input.using) { using = input.using; S.hint(S.btn('go', words)); }
-    const on = !!input.held; let d = 0;
+    const on = held(dt); let d = 0;
     if (phase === 'pull') {
       strain += ((on ? 1 : 0) - strain) * Math.min(1, dt * 10);
       if (on) { const v = (HI - LO) / pull * (0.35 + 0.65 * smooth(Math.min(1, (HI - th) * 3 + 0.25))); d = Math.min(v * dt, th - LO); th -= d; turned += d; bolt.nut.rotation.z = -turned; k = Math.min(1, (n + (HI - th) / (HI - LO)) / strokes);

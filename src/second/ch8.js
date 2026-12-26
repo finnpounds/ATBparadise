@@ -47,8 +47,8 @@ export function steps(D) {
       snd.tone({ type: 'sine', freq: 440, to: 330, len: 0.22, vol: 0.08 }); page(0, `${WAITING.length} waiting`);
       const NEAR = [[-0.94, 1.03, -1.28], [-0.93, 0.87, -1.76], 34]; yield* S2.shot([[-0.95, 1.2, -1.02], [-0.92, 0.9, -1.8], 42], NEAR, 1.8);
       // Down the list, as far as he likes.
-      let at = 0, v = 0, read = 0, tick = 0; const most = WAITING.length - 8; S2.hint(S2.btn('go', 'Read the list'));
-      while (at < most - 0.01 || read < 1) { const dt = yield, want = (input.held ? 5.5 : 0) + Math.max(0, -input.stick.y) * 7 - Math.max(0, input.stick.y) * 7; v += (want - v) * Math.min(1, dt * 9); at = Math.max(0, Math.min(most, at + v * dt)); if (Math.floor(at) !== tick) { tick = Math.floor(at); snd.tick(); } page(at, `${WAITING.length} waiting`); const f = V(-0.93, H.top + 0.03, -1.55 + 0.03 * Math.sin(at * 6.28)); arm.point(f, V(f.x - 0.12, H.top + 0.07, f.z + 0.28)); if (at > most - 0.02) read += dt; if (at > 1) S2.hint(); }
+      let at = 0, v = 0, read = 0, tick = 0; const held = S2.tapped(), most = WAITING.length - 8; S2.hint(S2.btn('go', 'Read the list'));
+      while (at < most - 0.01 || read < 1) { const dt = yield, want = (held(dt) ? 5.5 : 0) + Math.max(0, -input.stick.y) * 7 - Math.max(0, input.stick.y) * 7; v += (want - v) * Math.min(1, dt * 9); at = Math.max(0, Math.min(most, at + v * dt)); if (Math.floor(at) !== tick) { tick = Math.floor(at); snd.tick(); } page(at, `${WAITING.length} waiting`); const f = V(-0.93, H.top + 0.03, -1.55 + 0.03 * Math.sin(at * 6.28)); arm.point(f, V(f.x - 0.12, H.top + 0.07, f.z + 0.28)); if (at > most - 0.02) read += dt; if (at > most - 0.02) S2.hint(); }
       S2.hint(); arm.set(V(-1.24, H.top + 0.035, -1.45), V(-1.24, H.top + 0.05, -1.15), 0.3, 1);
       // The window, the dark, everybody's lights on over the road. Then the screen again.
       yield* S2.shot([[-0.95, 1.2, -0.95], [-0.93, 1.0, -1.8], 44], [[-0.95, 1.25, -0.9], [-0.9, 1.3, -1.9], 46], 2.2); yield* S2.wait(0.9); yield* S2.line('It should just be fine.', 2.2); yield* S2.wait(0.4);

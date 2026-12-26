@@ -197,17 +197,17 @@ export async function playRoom(which, { settings = {}, from, each, leave }) {
     };
     S.par((function* () { for (; ;) { const dt = yield; if (!cat.busy) cat.step(dt, 0, t); if ((song -= dt) < 0) { song = 8; sound.song('chickadee', -0.6, 18); } } })());
     roll(0.016, 0, false);
-    S.dark = 1;
+    S.dark = 1; const held = S.tapped();
     S.par(S.fade(0, 1.2));
     // Down the path to the gate, from beyond it.
     S.hint(S.btn('go', 'Hold to ride'));
-    for (let q = 0; x < 8.05;) { const dt = yield; q = Math.min(5, q + dt); { const go = x < 8 && (input.held || x > 6.6); roll(dt, go ? 1.9 : 0, go); }; if (x > 6.6) S.hint(); S.look([10.9 - 0.12 * q, 1.62, 2.5 - 0.05 * q], [lerp(6.4, x, 0.7), 0.85, 0.6], 42); if (v < 0.05 && x > 7.9) break; }
+    for (let q = 0; x < 8.05;) { const dt = yield; q = Math.min(5, q + dt); { const go = x < 8 && (held(dt) || x > 6.6); roll(dt, go ? 1.9 : 0, go); }; if (x > 6.6) S.hint(); S.look([10.9 - 0.12 * q, 1.62, 2.5 - 0.05 * q], [lerp(6.4, x, 0.7), 0.85, 0.6], 42); if (v < 0.05 && x > 7.9) break; }
     S.hint();
     for (let q = 0; q < 1.0;) { const dt = yield; q += dt; roll(dt, 0, false); }
     // Through it, with the front wheel.
     S.hint(S.btn('go', 'Hold to nudge the gate'));
     const c0 = S.camera.position.clone();
-    for (let q = 0; x < 10.35;) { const dt = yield; q += dt; const go = input.held || open > 0.4; roll(dt, go ? 1.05 : 0, go); if (open > 0.4) S.hint(); const k = ease(q / 3); S.look([lerp(c0.x, 12.2, k), lerp(c0.y, 1.35, k), lerp(c0.z, 2.5, k)], [Math.min(x + 0.2, 10.2), 0.85, 0.55], 42); }
+    for (let q = 0; x < 10.35;) { const dt = yield; q += dt; const go = held(dt) || open > 0.4; roll(dt, go ? 1.05 : 0, go); if (open > 0.4) S.hint(); const k = ease(q / 3); S.look([lerp(c0.x, 12.2, k), lerp(c0.y, 1.35, k), lerp(c0.z, 2.5, k)], [Math.min(x + 0.2, 10.2), 0.85, 0.55], 42); }
     S.hint();
     for (let q = 0; q < 0.8;) { const dt = yield; q += dt; roll(dt, 0, false); }
     // Back at the house.
@@ -235,7 +235,7 @@ export async function playRoom(which, { settings = {}, from, each, leave }) {
     for (let q = 0; q < 1.3;) { const dt = yield; q += dt; roll(dt, 0, false); S.look([x + 2.35 - 0.1 * q, 1.25, 2.7 - 0.2 * q], [x + 0.35, 0.8, 0.6], 42 - q * 2); }
     // Away up the street.
     S.hint(S.btn('go', 'Hold to ride')); S.wide(true);
-    for (let q = 0, d = 0; d < 9;) { const dt = yield; const go = input.held || d > 1.6; if (go) q += dt; if (d > 1) S.hint(); d += v * dt; heading = Math.PI / 2 + ease((x - 11.3) / 2.6) * 1.5; roll(dt, go ? 3.4 : 0, go); const k = ease(q / 4); S.look([lerp(12.5, 11.6, k), lerp(1.25, 1.55, k), lerp(2.6, 5.2, k)], [lerp(x + 0.3, x, k), 0.95, zz], 44); if (d > 6.2) S.dark = Math.min(1, (d - 6.2) / 2.4); }
+    for (let q = 0, d = 0; d < 9;) { const dt = yield; const go = held(dt) || d > 1.6; if (go) q += dt; if (d > 1.6) S.hint(); d += v * dt; heading = Math.PI / 2 + ease((x - 11.3) / 2.6) * 1.5; roll(dt, go ? 3.4 : 0, go); const k = ease(q / 4); S.look([lerp(12.5, 11.6, k), lerp(1.25, 1.55, k), lerp(2.6, 5.2, k)], [lerp(x + 0.3, x, k), 0.95, zz], 44); if (d > 6.2) S.dark = Math.min(1, (d - 6.2) / 2.4); }
     S.dark = 1; yield* S.wait(0.6);
   }
 

@@ -42,12 +42,13 @@ export function steps(D) {
   // ---- Down. One lever. ----
   function* down() {
     Q.set({ hour: 12.0 }); const L = open(), t = L.T, K = outfit(t, 9), H = K.H, arm = Q.hand({ ...SLEEVE, s: 1 }), E = seat(K, t, arm), top = L.end; lay(T.board('ALM', 1.5), t, 12.5, 3.0, 2.6, PI); const R = body(RESI, t, 7.6, 2.9, 0.2, PI * 0.8, { rest: 1 });
-    // Two stops, each with its mark. Whoever is there has a word.
+    // Two stops, each with its mark. Whoever is there has a word: on the left, because he stands on the right of the cart.
     const stop = (s, who, side, words, more) => { lay(T.perch(side, 4), t, s); lay(T.mark(), t, s + 1.6); const F = who ? body(who, t, s, side * 2.75, 0.2, side > 0 ? PI / 2 : -PI / 2, { rest: 1 }) : null; if (F) F.want.face = t.at(s).h + side * PI / 2; return { s, F, words, more }; };
-    const goat = Q.cow('jersey', t, 512, 0.0, 0, PI / 2, 2, 0.92), stops = [stop(210, RIDERS[0], 1, ['Is this the 8:15?', 0.2, 'It’s ten past twelve.', 0.5, 'Ah.', 0.3, 'I’ll wait.', 0.5]), { s: 505, cow: goat }];
+    const goat = Q.cow('jersey', t, 512, 0.0, 0, PI / 2, 2, 0.92), stops = [stop(210, RIDERS[0], -1, ['Is this the 8:15?', 0.2, 'It’s ten past twelve.', 0.5, 'Ah.', 0.3, 'I’ll wait.', 0.5]), { s: 505, cow: goat }];
     let next = 0, hinted = false, squeal = 0, talked = 0; E.yaw = t.at(9).h; S.dark = 1; let ready = false; S.par((function* () { while (!K.done) { const dt = yield; if (!ready) K.set(dt); if (!ready) E.ride(dt); } })()); S.par(S.fade(0, 0.8)); yield* S.wait(0.7); R.see(E.at); H.look = 0; yield* S.press('Let the brake off'); K.brake = 0; R.do('wave'); ready = true; D.show('none'); D.near(false); D.buttons('horse');
     const end = top - 13, say = Q.along([[0.42, 'He likes it.'], [0.66, 'He really likes it.']]);
-    const go = function* (until, name, on) {
+    const go = function* (until, name, on, quit = Infinity) {   // quit: where it goes dark while he is still rolling
+      let dim = null;
       for (;;) {
         const dt = yield, left = until - K.s, p = t.at(K.s), fall = Math.sin(-p.p) * 9.81 * 0.62; let hold = input.held ? 1 : 0; const need = K.v * K.v / (2 * Math.max(0.6, left)), must = left < 30 && need > 5.2;                      // left too late he puts a foot down
         if (must && !hold) { hold = 1; if (!H.foot) { H.foot = true; Q.noise.snort(); } }
@@ -55,6 +56,7 @@ export function steps(D) {
         // The wind of it, in him and in your ears; the brake singing.
         H.nod = -0.14 * clamp(K.v / 18) + 0.02 * Math.sin(K.bob * 0.9); H.look = 0.25 * Math.sin(K.bob * 0.05) * clamp(K.v / 12); squeal -= dt; if (hold && K.v > 1 && squeal < 0) { squeal = 0.12; sound.tone({ type: 'sawtooth', freq: 1700 + 34 * K.v, to: 1650 + 34 * K.v, len: 0.16, vol: 0.011 }); input.rumble(0.12, 0.3, 90); } Q.noise.slide('rail', K.v * (hold ? 1.5 : 0.8)); sparks(dt, hold);
         const bump = Math.floor(K.bob / 12.5); if (bump !== talked) { talked = bump; Q.noise.hoof('rock', 0.25); K.cheeses.forEach((c, i) => { c.hop = 0.03 + 0.03 * ((i * 7) % 3) * clamp(K.v / 15); }); } K.cheeses.forEach((c, i) => { c.hop = Math.max(0, (c.hop ?? 0) - 0.25 * dt); c.position.y = FLOOR + PLACES[i][1] + c.hop; });
+        if (K.s > quit) dim ??= S.par(S.fade(1, 0.6)); if (dim?.done) break;
         K.set(dt); E.ride(dt); say(K.s / end); const w = left < 105 && left > 2 ? 1 : 0; if (w !== hinted) { hinted = w; S.hint(w ? S.btn('go', 'Hold: the brake') : ''); } S.top(`<span class="go">${name}<i>${Q.far(Math.max(0, on - K.s))}</i></span>`);
         for (const q of stops) { q.F?.see(E.at); if (q.cow) q.cow.look = E.at; }
       }
@@ -66,7 +68,7 @@ export function steps(D) {
     { const q = stops[next++]; yield* go(q.s, 'Hollis', end); q.F.see(E.at); yield* still((function* () { E.still = true; yield* Q.turn(E, q.F.head(), 0.6, 54); yield* lines(...q.words.map((w, i) => typeof w === 'string' && i !== 2 ? `Passenger: ${w}` : w)); yield* Q.turn(E, E.at.clone().add(V(Math.sin(t.at(K.s).h), -0.1, Math.cos(t.at(K.s).h))), 0.5, 62); E.still = false; yield* S.press('Let the brake off'); })()); q.F.do('wave'); }
     // Somebody is on the line, thinking.
     { const q = stops[next]; yield* go(q.s, 'Hollis', end); yield* still((function* () { q.cow.look = E.at; Q.low(1); yield* S.wait(1.4); H.look = 0.2; Q.neigh(0.9); yield* S.wait(1.2); Q.low(0.9); const a = q.cow.g.position.clone(), z = spot(t, 512, 7.5, 0.2); lay(T.perch(1, 3, 7), t, 512); for (let k = 0; k < 2.8;) { k += yield; q.cow.g.position.lerpVectors(a, z, ease(k / 2.8)); q.cow.g.position.y += 0.03 * Math.abs(Math.sin(k * 8)); } yield* lines('After you.', 0.2); yield* S.press('Let the brake off'); })()); }
-    yield* go(end + 60, 'Hollis', end); D.buttons(null); K.done = true; yield* S.fade(1, 0.5);
+    yield* go(end + 60, 'Hollis', end, end - 32); D.buttons(null); K.done = true;
   }
 
   // ---- The mark. ----
