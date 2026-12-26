@@ -24,12 +24,12 @@ export const MOMENTS = {
     const stand = () => { const p = b.at(0.25, d + 0.5); E.at.set(p.x, (d + 0.5 > 0 && d + 0.5 < b.len ? p.y : height(p.x, p.z)) + 1.62 + 0.018 * Math.sin(step * 4.4), p.z); }; stand();
     S.par((function* () { while (!E.shut) { const dt = yield; stand(); E.aim(dt, 0.6); if (E.shut) break; E.see(); hs.g.updateMatrixWorld(true); hs.head.localToWorld(bit.set(0.1, -0.16, 1.02)); const p = E.p(0.24, -0.3, 0.42); arm.grip(p, E.p(0.42, -0.55, 0), UP, 0.012, 0.85); rope.set(p, bit, v > 0.3 ? 0.03 : 0.12); } rope.set(); })()); yield* S.fade(0, 0.4);
     // He goes when you go. When he stops, he has stopped; let go of it, and after a bit he's done.
-    const STOPS = [[b.len * 0.2, -1.0, '“He’s looking at the river.”'], [b.len * 0.42, 0.5, '“He’s listening. Up there. That’s the swallow.”'], [b.len * 0.63, -1.0, '“That bit’s just nice. He always stops for that bit.”']]; let n = 0, tugged = 0;
+    const STOPS = [[b.len * 0.2, -1.0, '“He’s looking at the river.”'], [b.len * 0.42, 0.5, '“He’s listening. Up there. That’s the swallow.”'], [b.len * 0.63, -1.0, '“That bit’s just nice. He always stops for that bit.”']]; let n = 0, tugged = 0, going = 0;
     S.hint(S.btn('go', 'Hold to walk on')); yield;
     while (d < b.len + 1.5) {
-      const dt = yield; v += ((input.held ? 1.7 : 0) - v) * Math.min(1, dt * 3); d += v * dt; S.fill(clamp(d / b.len, 0, 1));
+      const dt = yield; going = input.held ? 1.2 : going - dt; v += ((going > 0 ? 2.3 : 0) - v) * Math.min(1, dt * 3); d += v * dt; S.fill(clamp(d / b.len, 0, 1));
       if (n < STOPS.length && d > STOPS[n][0]) {
-        const [, way, words] = STOPS[n++]; turn = way; nod = way < 0 ? 0.05 : -0.25; S.hint(); for (let k = 0; k < 0.35;) { k += yield; v *= 0.8; } v = 0; S.say(words, 2.8); sound.tone({ noise: true, freq: 380, len: 0.35, vol: 0.05 }); let still = 0, on = 0;
+        const [, way, words] = STOPS[n++]; going = 0; turn = way; nod = way < 0 ? 0.05 : -0.25; S.hint(); for (let k = 0; k < 0.35;) { k += yield; v *= 0.8; } v = 0; S.say(words, 2.8); sound.tone({ noise: true, freq: 380, len: 0.35, vol: 0.05 }); let still = 0, on = 0;
         while (still < 1.5 || on < 2.4) { const dt2 = yield; on += dt2; if (input.held) { still = Math.min(still, 0.4); tugged += dt2; if (tugged > 1.2) { tugged = -99; S.say('“You can’t hurry him. It isn’t rude, he just doesn’t.”', 2.6); } S.hint(S.btn('go', 'Let go, and wait for him')); } else { still += dt2; S.hint(); } }
         turn = 0; nod = 0; sound.tone({ noise: true, freq: 520, len: 0.25, vol: 0.05 }); S.hint(S.btn('go', 'Walk on')); }
     }

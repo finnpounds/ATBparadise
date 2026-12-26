@@ -6,19 +6,19 @@
 import * as world from './world.js';
 import { MAP_ID, MAPS } from './maps.js';
 import { J, handOver, hasTrade } from './workorder.js';
-import { near, spot, seen, sight, beside, who, stand, close, visit, day, evening, early, wet, lender, back, has, told, find, pick, postcard, giveWing, FORK } from './longway.js';
+import { near, pin, spot, seen, sight, beside, who, stand, close, visit, day, evening, early, wet, lender, back, has, told, find, pick, postcard, giveWing, FORK } from './longway.js';
 
 const HERE = MAP_ID === 'highland', LOCH = MAPS.highland.name;
 const RORY = 'sgurr', ISHBEL = 'ardmore', FERGUS = 'achadh', MORVEN = 'kilbrae';   // the locals' ids (localbook.js)
 const kit = lender('Morag', 'morag');
 
-const WHEEL = spot(-434.2, 40, 0, 6), SLUICE = spot(-398, 97, 0, 16), CASK = sight('Angels’ Share', 2, 14), RING = sight('Clach an Tursa', 0, 5), SHELTER = sight('Bus Shelter', 2, 14), TABLE = sight('Machair Picnic Table', 2, 14), GAMES = sight('Games Field', 2, 16);
+const WHEEL = pin(spot(-434.2, 40, 0, 6), () => [-437.1, 40, 2.3]), SLUICE = pin(spot(-398, 97, 0, 16), () => [-395.6, 99.4, 0.3]), CASK = sight('Angels’ Share', 2, 14), RING = sight('Clach an Tursa', 0, 5), SHELTER = sight('Bus Shelter', 2, 14), TABLE = sight('Machair Picnic Table', 2, 14), GAMES = sight('Games Field', 2, 16);
 const CORRIE = () => { const b = world.BOTHIES.find(q => q.n === 'Corrie Bothy'); return { x: b.door[0], z: b.door[1] }; }, BOTHY = near('bothy', CORRIE, 1.5, 14);
 const BOX = near('box', () => seen('Kilbrae Phone Box'), 1.2, 10);
 // A place in the ring of stones at the angle of the one that leans (and `on` round from it), `r` metres out from the middle (longwayMesh.js stands the stone at 6.5 and
 // the sheep's post at 9), and where you stand to work on each: by it, not on the slab in the middle.
 export const LEANS = 4, inRing = (r, on = 0) => { const q = seen('Clach an Tursa'), t = LEANS / 11 * 6.283 - (q.a ?? 0) + on; return { x: q.x + Math.cos(t) * r, z: q.z + Math.sin(t) * r }; };
-const LONE = near('lone', () => inRing(6.5), 1.1, 3), POST = near('sheeppost', () => inRing(9), 1.1, 3);
+const LONE = pin(near('lone', () => inRing(6.5), 1.1, 3), () => { const q = inRing(6.5); return [q.x, q.z, 0.4]; }), POST = pin(near('sheeppost', () => inRing(9), 1.1, 3), () => { const q = inRing(9); return [q.x, q.z]; });
 const apart = (id, r) => (x, z) => Math.hypot(who(id).x - x, who(id).z - z) > r;
 
 const ORDERS = !HERE ? [] : [
