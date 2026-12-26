@@ -28,7 +28,7 @@ You need a fourth class. The one that is left is Independent Study 0, instructor
 
 ## How it is told
 
-- `STORY_ID === 'study'`; saves, keys and scenes follow from it. `STUDY_ON` in `src/maps.js` puts it on the menu, `STUDY_MAP` is the island. A test tab: `?test&study=1`, or `?test&study=dec.tunnel`.
+- `STORY_ID === 'study'`; saves, keys and scenes follow from it. `STUDY_ON` in `src/maps.js` puts it on the menu (since 2026-12-26, once `sept.first` and `race.row` were timed on Finn's Mac at 2048x1536: 8 to 10 ms a frame, 95th percentile 13; no other scene has been timed), `STUDY_MAP` is the island. A test tab: `?test&study=1`, or `?test&study=dec.tunnel`.
 - `story.js` lists chapters and steps, `places.js` where they happen. The island's own tool writes its places to `MAP.places.study`; Four Winds stands in for any it lacks, so a scene can be tried there.
 - `kit.js` (`study(D, { month, wear })`) is what every chapter sets a scene with: the season, the cellar with Staff in it, a card held up to be read, a crowd that is crossing, the Dean. `things.js` has the props, `cast.js` the people and the three bikes. The one you pick is kept as the note `bike`, a number: don't reorder `PICKS`.
 - Rooms (the cellar, the hall, the corridors) are built 150 to 190 m over their own doors, as in the other two.

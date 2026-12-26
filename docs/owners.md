@@ -30,12 +30,12 @@ Finn, 2026-12-25, after playing it: "and work on assets for this story. the hous
 
 - `src/dressed.js` draws the plain buildings of the story's four islands (`ISLANDS`) as real ones: clapboard, windows, shutters, porches, dormers, chimneys, a white church, barns, cabins, the Bike Barn under a gambrel roof. **Explore has them too**: it is the same land.
 - Looks only. Each stands in the box the map gives it, in its place, size and colour, solid where it always was; no dice of the map's are rolled. A porch keeps to the deck and step in `floors.js`, so change the two together.
-- What a building is comes from what the map says of it (`kindOf`). A town shop with a `front` keeps that (`townMesh.js`) and gets only walls and a roof (`shell`). Brick Hollis and the other islands are as they were; another island is one more name in `ISLANDS` and in `main.js`.
+- What a building is comes from what the map says of it (`kindOf`). A town shop with a `front` keeps that (`townMesh.js`) and gets only walls and a roof (`shell`). The other islands followed on 2026-12-26: [other-islands](other-islands.md), "Real houses on every island".
 - The Bike Barn has its own door in the middle and a window 3.1 m to either side; chapters one and seven put up only the name it had that year (`front`), so its wall, 69.97 m south, must stay as wide and plain as it is. In Explore it has a name board of its own.
 - Past 300 m a house is a box and a roof again, all of them in two draws. Its windows are lit at night and its roof whitens in snow, one house a frame.
 - The covered bridges are `coveredMesh.js`, on every map that has one: you can see out through the lattice now, and the roof (`br.roof`) is one mesh that a story may hide.
 - Also redrawn: the yard sale (`yardSale` in `things.js`), Len's garage outside and its back wall, the cars of 1983 (`parts` in `deztown.js`; the sizes `hit` goes by are the same).
-- Colours, plans and what stands about are Claude's. Finn has not seen them. Looked at headless only; frame time on Finn's Mac is not measured.
+- Colours, plans and what stands about are Claude's. Finn has not judged them.
 
 ## How it is told
 
