@@ -61,3 +61,13 @@ Read as: the six islands with nothing to mend on them get a chapter each. **That
 - **The scenes** (docs/moments.md): turn an ice cream before it drips on your wrist; eight switches that make other words out of PARADISE (24 of them get an answer; four are enough); focus a telescope on four things; conduct the frogs with a cattail and bring them off.
   Through the telescope your eyes really are put near what you look at, with the ground loaded there, and put back.
 - Winnie's `known` line in localbook.js is there because her first one says the freezer is dead.
+
+## Fells Island (2026-12-25, `src/fellskey.js`, Claude's words; not played by Finn)
+
+- **The four.** The Bellevue bees, whom nobody has told anything since 1988 (thirty-eight years of the Harbour Bee, from the library); the cairn on Melrose Ledge, which Mo has been carrying to Boojum Rock a stone a lap to count with (411; a chain on a post counts now);
+  the map at Fells Post 28, fifteen years old, with a tea shop on it (Walter P. has drawn a new one every spring); and the harbor ferry, which nobody has tied on since July. The board is the library's: Dorothea has it, under Miscellaneous.
+- **Who moves.** Theo to the hives (a honey loaf for Isadora, who paints it), Mo to Melrose Ledge (show Mo how to sit down: a `sit` step), Pete to Post 28 (see about the tea shop: you put a kettle on the Sheepfold table and stand up a card), Gus to the harbor (find out which island it is. It's this one).
+- **The door** is a steel locker at the foot of Bear Hill Fire Tower, with Walter's sandwiches on it. In it, the lookout's stool with glass feet. SIT. WAIT. COUNT.
+- **There is no bear.** Walter P. says so, and so does everybody. What is in the trees at the end of the maps' scene is not said, and must not be, there or anywhere else.
+- **Drawn over what stood there.** The cairns of the island are its own sights and stay as they were; the taller heaps go round them (`heap`, `stones`), on Boojum Rock until the chain is hung and on Melrose Ledge once the order is done. Nothing on the map has moved: Seven Owners uses this island too.
+- **The ferry** goes round a point off the shore, 5 m each way, until it is tied on; then it lies 14 m off the bollard. The water there is only 2 feet deep, which nobody has remarked on.
