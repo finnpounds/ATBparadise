@@ -19,7 +19,7 @@ export const ALL_SHOES = Object.values(PLACES).reduce((n, l) => n + l.length, 0)
 export function createHorseback({ scene, world, camera, bike, state, sound, livestock, activities, who, rumble, toast, earn, save, found = () => {}, setFov }) {
   const rider = createRiderOn({ scene, who }), noise = createHorseSound(sound), tally = () => state.horse ??= { rides: 0, far: 0, flips: 0, wall: 0, shoes: {}, hoists: {} };
   const places = createHorsePlaces({ scene, world, has: (k, c) => !!state.horse?.[k]?.[c.id] }), dust = createDust(scene);
-  let h = null, beast = null, left = null, mount = 1, yaw = 0, pitch = -0.12, idle = 9, at = { x: 0, y: 0, z: 0, far: 6 }, fresh = true, locked = false, told = 0, rose = 0, feet = [0, 0, 0, 0], quiet = 0, mx = 0, my = 0, noLift = null, last = null, hand = null;
+  let h = null, beast = null, left = null, mount = 1, yaw = 0, pitch = -0.12, idle = 9, at = { x: 0, y: 0, z: 0, far: 6 }, fresh = true, locked = false, told = 0, rose = 0, feet = [0, 0, 0, 0], quiet = 0, mx = 0, my = 0, noLift = null, last = null, hand = null, up = null;
   addEventListener('mousemove', e => { if (h && document.pointerLockElement && Math.abs(e.movementX) + Math.abs(e.movementY) < 200) { mx += e.movementX; my += e.movementY; } });
   addEventListener('mousedown', e => { if (h && !document.pointerLockElement && !document.body.classList.contains('touching') && !e.target.closest?.('button, input, select, #settings, #workshop, #bigmap, #startcard')) document.body.requestPointerLock?.(); });
   const finger = { id: null, x: 0, y: 0 };                // on a phone a finger dragged over the view looks round, as on foot
@@ -32,6 +32,12 @@ export function createHorseback({ scene, world, camera, bike, state, sound, live
     Object.assign(bike, { x: h.x, y: h.y, z: h.z, vx: h.vx, vy: h.vy, vz: h.vz, heading: h.heading, grounded: h.grounded, lean: 0, pitch: h.pitch, steer: 0, impact: 0, hit: 0, chatter: 0, wheelie: 0, wheelieRate: 0, nose: 0, noseRate: 0, looped: 0, skid: false, slide: 0, drift: 0, fakie: false,
       flip: 0, flipOver: 0, flipDir: 0, stall: '', grind: null, walking: false, carry: false, backing: false, stand: 0, foot: 0, leanRate: 0, steerIn: 0, hopping: false, hopped: false, trick: '', perch: 0, pump: 0, table: 0, surface: world.surfaceAt(h.x, h.z), pedalling: false, crash: '', past: null });
     if (Array.isArray(bike.combo)) bike.combo = [];
+  }
+  // The horse on a lift, drawn once a frame; you on its back or not.
+  function lifted(mounted) {
+    const now = performance.now(), dt = clamp((now - up.seen) / 1000, 0, 0.1); up.seen = now; if (mounted && up.slides) h.stride += 0; else h.stride += h.speed / 1.7 * dt;
+    const s = last = { gait: h.gait, stride: h.stride, speed: h.speed, air: false, rail: mounted && up.slides, rise: 0, sit: h.sit, look: h.sit ? 0.55 * Math.sin(now / 1900) + 0.35 * Math.sin(now / 770) : 0, mount: 1, nod: 0, hand: mounted ? hand : null };
+    poseHorse(beast.a, s, dt); placeHorse(beast.a, h, dt); beast.a.root.visible = true; if (mounted) rider.pose(s, dt); rider.group.visible = mounted;
   }
   const B = {
     on: () => !!h, horse: () => h, name: () => beast?.name ?? '', places, sound: noise, eyes: rider.eyes, smokeAt: () => { const s = h && rider.smokeAt(); return s ? { ...s, vel: [h.vx, h.vy, h.vz] } : null; }, yaw: () => yaw,
@@ -48,8 +54,20 @@ export function createHorseback({ scene, world, camera, bike, state, sound, live
     },
     // Down beside it, on foot; or (away) taken somewhere else: back on the bike, and the horse goes home.
     stop(away = false) {
-      if (!h) return; const [x, z] = besideHorse(h, world), was = h; noise.slide(null, 0); rider.off(); world.feetAt(was.y); setFov(58); h = null;
+      if (!h) return; up = null; const [x, z] = besideHorse(h, world), was = h; noise.slide(null, 0); rider.off(); world.feetAt(was.y); setFov(58); h = null;
       last = null; livestock.leave(beast, was, away); activities.fromHorse(left, away ? null : { x, z, y: was.y, yaw: Math.atan2(was.x - x, was.z - z), cam: yaw }); beast = null; if (!away) save();
+    },
+    pal: c => livestock.isPal(c), feed(c) { livestock.befriend(c); noise.crunch(); rumble(0.1, 0.3, 90); setTimeout(() => noise.snort(), 900); },
+    // ---- On a lift (lifts.js, as on skis) ---- Finn, 2026-12-26: "the horse sits on the chairlift with you. I think that would be hilarious." You are activities.js's figure there; on a T-bar or a bike lift you
+    // stay in the saddle and the horse is pulled along, sliding.
+    lift: {
+      boards(kind) { up = { drawn: false, slides: kind === 'tbar' || kind === 'cable', seen: performance.now() }; },
+      stand(b) { if (!h || !up) return; const v = Math.hypot(b.vx, b.vz); Object.assign(h, { x: b.x, y: b.y, z: b.z, heading: b.heading, vx: b.vx, vy: 0, vz: b.vz, speed: v, sit: 0, lean: 0, pitch: Math.atan((world.height(b.x + Math.sin(b.heading), b.z + Math.cos(b.heading)) - world.height(b.x - Math.sin(b.heading), b.z - Math.cos(b.heading))) / 2), gait: up.slides ? 'stand' : v > 0.3 ? 'walk' : 'stand' }); lifted(true); },
+      seated() {},
+      // Its rump at (x, y, z), sat (sit 0 stood there to 1 sat).
+      sits(x, y, z, heading, sit) { if (!h || !up) return; Object.assign(h, { x, y, z, heading, vx: 0, vy: 0, vz: 0, speed: 0, sit, lean: 0, pitch: 0, gait: 'stand' }); lifted(false); },
+      leaves() { if (!h || !up) return; up = null; const top = h.top; world.feetAt(null); Object.assign(h, newHorse(bike.x, bike.z, bike.heading, world), { top }); hand = null; fresh = true; locked = true; yaw = h.heading; write(); },
+      holds(o) { if (up) hand = o; }, name: () => beast?.name,
     },
     canStop: () => h && h.grounded && !h.water && h.speed < 3.2 && !(h.rear > 0.1),
     put(x, z, heading) { if (!h) return; world.feetAt(null); Object.assign(h, newHorse(x, z, heading, world), { top: h.top }); fresh = true; yaw = heading; write(); },
@@ -96,7 +114,7 @@ export function createHorseback({ scene, world, camera, bike, state, sound, live
     // For the friends you ride with, as numbers (livestock.js), or null.
     sent: () => h && last && livestock.pack(beast, h, last),
     draw(dt, firstPerson) {
-      const w = h.wall, s = last = { gait: w ? 'gallop' : h.rail ? 'stand' : h.gait, stride: h.stride, speed: h.speed, air: !h.grounded && !w && !h.rail, rail: !!h.rail, rise: h.vy, tuck: h.flipT > 0.05, stomp: h.stomp, skid: h.slip, rear: h.rear, hand, mount, nod: 0 };
+      rider.group.visible = true; const w = h.wall, s = last = { gait: w ? 'gallop' : h.rail ? 'stand' : h.gait, stride: h.stride, speed: h.speed, air: !h.grounded && !w && !h.rail, rail: !!h.rail, rise: h.vy, tuck: h.flipT > 0.05, stomp: h.stomp, skid: h.slip, rear: h.rear, hand, mount, nod: 0 };
       poseHorse(beast.a, s, dt); placeHorse(beast.a, h, dt); beast.a.root.visible = true; rider.pose(s, dt, { firstPerson }); rider.group.visible = true;
       dust.frame(dt);
     },

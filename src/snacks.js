@@ -243,6 +243,9 @@ export const GROW_G = 3.5;                               // what a plant growing
 export const EIGHTH = { g: 3.5, price: 14 };             // sold at the hidden workshops
 export const ROLL_TIME = 5, ROLL_TIME_HAND = 9;           // seconds to roll one (a joint without a grinder is picked apart by hand)
 
+// Sugar cubes (Finn, 2026-12-26: "similar to how you have to give cats cat treats, you should have to give horses sugar cubes. And then they're like your friend ... at least for a little bit"): one, and a horse is
+// your friend for PAL seconds (livestock.js). Everybody has a few in a pocket to begin with. The price and the time are guesses.
+export const SUGAR = { name: 'Domino sugar cubes', n: 10, price: 2, first: 3 }, PAL = 600;
 // Cat treats (Finn, 2026-12-20: "you have to buy cat treats, and you can use one cat treat to get the cat to jump in your basket or
 // ride on your shoulders"): a bag at the corner store and every workshop; one is used each time a cat is taken along (animals.js).
 export const TREATS = { name: 'Temptations cat treats', n: 10, price: 3 };
@@ -266,6 +269,7 @@ export const STORE = [
   { key: 'beans', group: 'Coffee', name: 'Bag of coffee beans', note: 'Three pots on the camp stove', price: 5, give: s => { s.beans = (s.beans || 0) + 3; } },
   ...Object.entries(BREWERS).filter(([, k]) => k.price).map(([id, k]) => ({ key: `brewer.${id}`, group: 'Coffee', name: k.buy, note: brewerSays(id), price: k.price, once: s => s.pantry?.[id], give: s => { pantry(s)[id] = true; } })),
   { key: 'treats', group: 'For the cats', name: `${TREATS.name}, a bag`, note: `${TREATS.n} treats: one gets a cat into your basket, or up on your shoulders with no basket`, price: TREATS.price, give: s => { s.treats = (s.treats || 0) + TREATS.n; } },
+  { key: 'sugar', group: 'For the horses', name: `${SUGAR.name}, a box`, note: `${SUGAR.n} cubes: a horse given one is your friend for a while, comes along and lets you ride`, price: SUGAR.price, give: s => { s.sugar = (s.sugar || 0) + SUGAR.n; } },
 ];
 
 // The counter's aisles (Finn, 2026-12-21: "categories, so it's not just like all the items at once"; then "have the aisles be
@@ -277,7 +281,7 @@ export const AISLES = [
   { name: 'Smokes', groups: ['Cigarettes', 'Vapes', 'Roll your own'] },
   { name: 'Food', groups: ['Snacks', 'Camp food'] },
   { name: 'Coffee', groups: ['Coffee'] },
-  { name: 'Cats', groups: ['For the cats'] },
+  { name: 'Cats and horses', groups: ['For the cats', 'For the horses'] },
   { name: 'Fishing', groups: ['Bait', 'Lures', 'Flies'], tackle: true },
 ];
 
