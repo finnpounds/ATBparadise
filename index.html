@@ -48,7 +48,9 @@
   #feelcard.plain label { opacity: .55; }
   #feelcard p { margin: 6px 6px 4px; min-height: 2.4em; font-weight: 500; }
   #feelcard small { display: block; margin: 0 6px; font-size: 11px; font-weight: 500; color: var(--dim); }
-  @media (max-height: 560px) { #feelcard { top: 8px; padding-bottom: 4px; } #feelcard h4, #feelcard small { display: none; } #feelcard [data-row] { padding: 1px 6px; } }
+  #feelcard .shut { position: absolute; top: 2px; right: 4px; padding: 2px 8px 4px; border: 0; border-radius: 7px; background: none; color: inherit; font-size: 18px; line-height: 1; cursor: pointer; }
+  #feelcard .shut:hover { background: rgba(255, 255, 255, .18); }
+  @media (max-height: 560px) { #feelcard { top: 8px; padding-bottom: 4px; padding-top: 20px; } #feelcard h4, #feelcard small { display: none; } #feelcard [data-row] { padding: 1px 6px; } }
   @media (max-width: 480px) { #feelcard { top: 136px; } }   /* under the minimap on an upright phone */
   body.watching #feelcard, body.lesson-eye #feelcard, body.in-workshop #feelcard { display: none; }
   #legs { position: fixed; left: 16px; bottom: 72px; width: 150px; height: 7px; border-radius: 4px; background: rgba(0, 0, 0, .35); overflow: hidden;
