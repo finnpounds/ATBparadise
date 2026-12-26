@@ -4,27 +4,35 @@
 //
 // It is moved as you are on foot (footwork.js), not steered as a bike is: the way asked for is a way across the ground, and the horse turns to it and goes. It hops what
 // lies in its path by itself. In the air it can jump once more, and that one is a flip. Any flat wall met in the air at speed, a barn's or a covered bridge's, is run along.
-// The gaits' speeds are a real horse's (walk 4 mph, trot 8 to 9, canter 16, gallop 27); every other number here is a guess, to be put right by feel.
+// The gaits' speeds are a real horse's (walk 4 mph, trot 8 to 9, canter 16, and flat out 40, a racehorse's: it was 27 until Finn, the same day, "the horse's top speed has to be faster");
+// every other number here is a guess, to be put right by feel.
+//
+// "you got to be able to drift on the horse ... maybe like some other moves" (Finn, 2026-12-26): DRIFT, sideways across the ground with its speed kept, and let go it is flung out the way it faces, faster
+// for a moment the longer it was held; REAR, up on its hind legs for as long as you like, going or standing, and a jump out of that is higher; SPIN, once round flat in the air; STOMP, straight
+// down onto all four, and a jump as it lands goes higher still.
 import { railUnder, railStep, railSide } from './railslide.js';
 
-export const PACE = { walk: 1.9, trot: 3.9, canter: 7.2, gallop: 12 };
+export const PACE = { walk: 1.9, trot: 3.9, canter: 7.2, gallop: 18 };
 export const JUMP = { up: 13, down: 19, first: 8.7, flip: 7.4, hop: 5.4, late: 0.14, early: 0.16, spin: 0.62 };   // m/s² going up and coming down; m/s off the ground, for the flip, and over a log; s of grace; s a flip takes
 export const WALL = { least: 3.4, speed: 8, lift: 2.6, light: 2.6, heavy: 11, easy: 0.95, most: 1.9, off: 6.2, up: 8, reach: 1.5, draw: 4.5 };    // m/s to catch one, along it, up as it is caught; its gravity while it is easy and after; s; m/s away from it and up, jumping off; m from it that it is drawn over, and at what m/s
 export const BODY = 0.5;
+export const DRIFT = { least: 5, most: 1.25, turn: 5, round: 2.6, keep: 0.86, tiers: [0.6, 1.4, 2.4], boost: [0.7, 1.3, 2], fast: 1.22 };   // m/s to start one; rad it can be sideways; rad/s it turns, and its way over the ground; how much speed it holds; what it takes for each push, s that lasts, and how much faster than flat out
+export const REAR = { up: 5, down: 6.5, jump: 2.4 }, SPIN = { secs: 0.5, lift: 3 }, STOMP = { down: 21, jump: 12, late: 0.3 };              // how fast it goes up and comes down (1/s), m/s more off the hind legs; s round, m/s up from the first; m/s down, m/s of the bounce and s it can be asked for in
 export const RAIL = { reach: 1.9, lift: 0.7, off: 0.3, side: 3.4 };      // m to the side one is caught from, and under its top (legs drawn up); s after one before the next; m/s off sideways, jumping with the stick over
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), H = 1 / 120, LEDGE = 0.45;
 
 export const newHorse = (x, z, heading, world, y = world.height(x, z)) => ({ x, z, y, vx: 0, vy: 0, vz: 0, heading, speed: 0, grounded: true, off: 0, asked: 9, jumps: 0, held: false,
-  rail: null, railOff: 9, slid: 0, wall: null, wasWall: null, wallOff: 9, flip: 0, flipT: 0, flipWay: [1, 0], flips: 0, lean: 0, pitch: 0, stride: 0, gait: 'stand', land: 0, water: false, top: 1, events: [] });
+  rail: null, railOff: 9, slid: 0, wall: null, wasWall: null, wallOff: 9, flip: 0, flipT: 0, flipWay: [1, 0], flips: 0, lean: 0, pitch: 0, stride: 0, gait: 'stand', land: 0, drift: false, slip: 0, charge: 0, tier: 0, drifted: 0, boost: 0, rear: 0, reared: 0, rearFar: 0, did: false, spinT: 0, spin: 0, spinWay: 1, spins: 0, stomp: false, bounce: 0, water: false, top: 1, events: [] });
 
 export const gaitOf = v => v < 0.25 ? 'stand' : v < 2.7 ? 'walk' : v < 5.3 ? 'trot' : v < 9.2 ? 'canter' : 'gallop';
 export const STRIDE = { stand: 1.7, walk: 1.7, trot: 2.7, canter: 3.7, gallop: 5.8 };   // m a whole stride covers
 
-// want: { dx, dz (a unit vector, the way to go), m (0 to 1, how far the stick is over), run, jump (held) }. Events since the last call, in h.events: { kind, ... }:
-// jump, flip, hop, land, wall, kick (off a wall), rail, bump, splash
+// want: { dx, dz (a unit vector, the way to go), m (0 to 1, how far the stick is over), run, jump, drift, move (up on its hind legs, or in the air round once), stomp (all held) }. Events since the last call, in h.events:
+// { kind, ... }: jump, flip, hop, land, wall, kick (off a wall), rail, bump, splash, drift, tier (the next push is ready), boost, drifted, rear, reared, spin, dive, stomp
 export function stepHorse(h, want, dt, world) {
   h.events.length = 0;
   h.asked = want.jump && !h.held ? 0 : h.asked + dt; h.held = !!want.jump;
+  h.moved = want.move && !h.did; h.did = !!want.move; h.dived = want.stomp && !h.diving; h.diving = !!want.stomp;       // pressed since the last call
   const n = Math.max(1, Math.ceil(dt / H - 1e-6));
   for (let i = 0; i < n; i++) one(h, want, dt / n, world);
   return h.events;
@@ -40,6 +48,8 @@ const inWay = (h, world, x, z, y = h.y, body = BODY) => { world.feetAt?.(h.y); r
 
 function one(h, want, dt, world) {
   const m = clamp(want.m || 0, 0, 1), g0 = ground(h, world), wet = world.surfaceAt(h.x, h.z) === 'water' && h.y < g0 + 0.3;
+  h.boost = Math.max(0, h.boost - dt); h.bounce = Math.max(0, h.bounce - dt); turnRound(h, dt);
+  if (h.wall || h.rail || !h.grounded) { if (h.rear) h.rear = Math.max(0, h.rear - REAR.down * dt); if (h.drift) endDrift(h, false); if (h.reared) letDown(h); }
   if (h.wall) return along(h, want, dt, world);
   if (h.rail) return grinding(h, want, dt, world);
   h.railOff += dt;
@@ -47,40 +57,59 @@ function one(h, want, dt, world) {
   if (wet !== h.water) { h.water = wet; if (wet) say(h, 'splash', { hard: Math.min(1, Math.hypot(h.vx, h.vz) / 8) }); }
   // How fast, and which way. It turns on the spot standing, and in a wide sweep at a gallop.
   let v = m < 0.08 ? 0 : want.run ? PACE.gallop * h.top : m < 0.42 ? PACE.walk : m < 0.8 ? PACE.trot : PACE.canter;
+  if (h.boost && m > 0.42) v = PACE.gallop * h.top * DRIFT.fast;
   if (wet) v = Math.min(v, 2.8);
   const going = Math.hypot(h.vx, h.vz), fx0 = Math.sin(h.heading), fz0 = Math.cos(h.heading);
   let turn = 0, off = 0;
-  if (v) {
+  // Up on its hind legs, for as long as it is asked: standing it is a rear, going it is a manual.
+  if (h.grounded) {
+    const up = want.move && !wet && !h.drift, was = h.rear; h.rear = clamp(h.rear + (up ? REAR.up : -REAR.down) * dt, 0, 1);
+    if (h.rear && !was) { h.reared = h.rearFar = 0; say(h, 'rear', { going }); }
+    if (h.rear > 0.7) { h.reared += dt; h.rearFar += going * dt; } else if (h.reared && !up) letDown(h);
+    if (h.rear) v = Math.min(v, PACE.canter * 1.15);
+  }
+  if (h.grounded && !wet && (want.drift && going > DRIFT.least || h.drift)) sideways(h, want, m, v, going, dt, world);
+  else if (v) {
     off = wrap(Math.atan2(want.dx, want.dz) - h.heading);
-    const rate = h.grounded ? 5.6 - 3.3 * clamp((going - 3) / 9, 0, 1) : 3.2;
+    const rate = h.grounded ? 5.6 - 3.3 * clamp((going - 3) / 9, 0, 1) - 0.5 * clamp((going - 12) / 6, 0, 1) : 3.2;
     turn = clamp(off * 9, -rate, rate); h.heading = wrap(h.heading + turn * dt);
     if (h.grounded) v *= Math.abs(off) > 2 ? 0.12 : Math.abs(off) > 1 ? 0.55 : 1;             // asked to come right round, it gathers itself first
   }
   const fx = Math.sin(h.heading), fz = Math.cos(h.heading);
-  h.lean += (clamp(-turn * going / 26, -0.42, 0.42) - h.lean) * Math.min(1, 7 * dt);
+  h.lean += ((h.drift ? -0.4 * h.slip : clamp(-turn * going / 26, -0.42, 0.42)) - h.lean) * Math.min(1, 7 * dt);
   if (h.grounded) {
     const a = 1.1, grade = (ground(h, world, h.x + fx * a, h.z + fz * a) - ground(h, world, h.x - fx * a, h.z - fz * a)) / (2 * a);
     h.pitch += (Math.atan(clamp(grade, -1.2, 1.2)) - h.pitch) * Math.min(1, 10 * dt);
     if (v) v /= 1 + 0.9 * Math.max(0, grade - 0.2) + 5 * Math.max(0, grade - 0.95) + 0.35 * Math.max(0, -grade - 0.35);
-    let s = h.vx * fx + h.vz * fz;
-    s += clamp(v - s, -(v ? 9 : 13) * dt, (s < PACE.canter ? 11 : 6) * dt);
-    h.vx = fx * s; h.vz = fz * s;
-  } else {
+    if (h.drift) {
+      const s = Math.max(0, going + clamp((m ? v * DRIFT.keep : 0) - going, -(m ? 3 : 9) * dt, 5 * dt)), way = Math.atan2(h.vx, h.vz) + h.swing * dt; h.vx = Math.sin(way) * s; h.vz = Math.cos(way) * s;
+    } else {
+      let s = h.vx * fx + h.vz * fz;
+      s += clamp(v - s, -(v ? 9 : 13) * dt, (h.boost ? 18 : s < PACE.canter ? 11 : 7) * dt);
+      h.vx = fx * s; h.vz = fz * s;
+    }
+  } else if (h.stomp) { const k = Math.exp(-5 * dt); h.vx *= k; h.vz *= k; h.pitch *= Math.exp(-9 * dt); }
+  else {
     h.pitch *= Math.exp(-3 * dt);
     if (v) {                                                     // steered in the air, as in any good platform game
-      const tx = want.dx * Math.max(v, Math.min(going, PACE.gallop)), tz = want.dz * Math.max(v, Math.min(going, PACE.gallop)), ax = tx - h.vx, az = tz - h.vz, l = Math.hypot(ax, az), most = (h.wallOff < 0.3 ? 4 : 15) * dt;
+      const tx = want.dx * Math.max(v, Math.min(going, PACE.gallop * 1.25)), tz = want.dz * Math.max(v, Math.min(going, PACE.gallop * 1.25)), ax = tx - h.vx, az = tz - h.vz, l = Math.hypot(ax, az), most = (h.wallOff < 0.3 ? 4 : 15) * dt;
       h.vx += l > most ? ax / l * most : ax; h.vz += l > most ? az / l * most : az;
     } else { const k = Math.exp(-1.5 * dt); h.vx *= k; h.vz *= k; }
   }
   h.off = h.grounded ? 0 : h.off + dt;
   const near = h.grounded || h.off < JUMP.late && !h.jumps;
-  if (h.asked < JUMP.early && near && !wet) leap(h, JUMP.first, 1, 'jump');
+  if (h.asked < JUMP.early && near && !wet) { const big = h.bounce > 0; leap(h, big ? STOMP.jump : JUMP.first + (h.rear > 0.6 ? REAR.jump : 0), 1, 'jump', big || h.rear > 0.6); h.bounce = 0; }
   else if (h.asked < JUMP.early && wet) leap(h, 5, 1, 'jump');
-  else if (h.asked < JUMP.early && !h.grounded && h.jumps < 2 && h.off > 0.12) {
+  else if (h.asked < JUMP.early && !h.grounded && h.jumps < 2 && h.off > 0.12 && !h.stomp) {
     leap(h, JUMP.flip, 2, 'flip'); h.flipT = JUMP.spin; h.wasWall = null;
     const back = v && Math.abs(off) > 1.9; h.flipWay = back ? [-1, 0] : v && Math.abs(off) > 0.7 ? [0, Math.sign(off)] : [1, 0];   // the stick says which: on, back, or a turn round to a side
     h.flips++;
   }
+  if (!h.grounded && h.moved && h.spinT <= 0 && !h.stomp && h.off > 0.05) {
+    const over = m ? Math.sin(Math.atan2(want.dx, want.dz) - h.heading) : 0; if (Math.abs(over) > 0.3) h.spinWay = Math.sign(over);
+    if (!h.spins) h.vy = Math.max(h.vy, SPIN.lift); h.spinT = SPIN.secs; h.spins++; h.moved = false; say(h, 'spin');
+  }
+  if (!h.grounded && h.dived && !h.stomp && h.off > 0.12 && !wet) { h.stomp = true; h.flip = h.flipT = 0; h.vy = -STOMP.down; h.hopped = true; h.dived = false; say(h, 'dive'); }
   if (h.flipT > 0) { h.flipT = Math.max(0, h.flipT - dt); const t = 1 - h.flipT / JUMP.spin; h.flip = h.flipT ? t * t * (3 - 2 * t) * 2 * Math.PI : 0; }
   // What lies in the path is hopped without being asked: a log, a fence, anything it can clear and see past.
   if (h.grounded && !wet && going > 3) {
@@ -91,25 +120,45 @@ function one(h, want, dt, world) {
     if (h.jumps === 1 && !h.held && h.vy > JUMP.first * 0.42 && !h.hopped) h.vy = JUMP.first * 0.42;    // let go early it is a small one
     h.vy = Math.max(-26, h.vy - (h.vy > 0 ? JUMP.up : JUMP.down) * dt); h.y += h.vy * dt;
   }
-  if (!h.grounded && h.jumps && want.m > 0.08) reach(h, dt, world);
+  if (!h.grounded && h.jumps && want.m > 0.08 && !h.stomp) reach(h, dt, world);
   move(h, want, dt, world);
   if (h.wall) return;
-  if (!h.grounded && h.railOff > RAIL.off && catchRail(h, want, m, world)) return;
+  if (!h.grounded && !h.stomp && h.railOff > RAIL.off && catchRail(h, want, m, world)) return;
   const g = ground(h, world), gone = Math.hypot(h.vx, h.vz) * dt;
   if (!h.grounded) { if (h.y <= g && h.vy <= 0.5) touch(h, g, world); }
   else if (g < h.y - 0.3 - 1.3 * gone) { h.grounded = false; h.off = 0; h.vy = 0; h.jumps = 0; h.hopped = false; }        // off an edge
   else h.y = g;
   pace(h, dt);
 }
-function leap(h, up, jumps, kind) { h.vy = up; h.grounded = false; h.jumps = jumps; h.asked = 9; h.off = 0.001; h.hopped = kind !== 'jump'; say(h, kind); }
+const letDown = h => { say(h, 'reared', { secs: h.reared, far: h.rearFar }); h.reared = 0; };
+// Round once, flat, in the air; what is left of it is finished on the ground.
+function turnRound(h, dt) { if (h.spinT > 0) { h.spinT = Math.max(0, h.spinT - dt); const t = 1 - h.spinT / SPIN.secs; h.spin = h.spinT ? h.spinWay * t * (2 - t) * 2 * Math.PI : 0; } }
+// A drift: it faces the way asked for at once, and its way over the ground comes round after. Let go, that is quickly put right, and it is off the way it faces.
+function sideways(h, want, m, v, going, dt, world) {
+  if (!h.drift) { h.drift = true; h.charge = h.tier = h.drifted = 0; h.slip = 0; h.swing = 0; say(h, 'drift'); }
+  const way = Math.atan2(h.vx, h.vz), on = want.drift && going > DRIFT.least * 0.6; let slip = wrap(h.heading - way);
+  if (on && m) h.heading = wrap(h.heading + clamp(wrap(Math.atan2(want.dx, want.dz) - h.heading) * 9, -DRIFT.turn, DRIFT.turn) * dt);
+  slip = clamp(wrap(h.heading - way), -DRIFT.most, DRIFT.most); h.heading = wrap(way + slip); h.slip = slip;
+  h.swing = on ? clamp(slip * 2.4, -DRIFT.round, DRIFT.round) : clamp(slip * 16, -13, 13);
+  if (on) {
+    if (Math.abs(slip) > 0.3) { h.charge += dt * (0.5 + 0.7 * Math.abs(slip)); h.drifted += going * dt; }
+    if (h.tier < 3 && h.charge > DRIFT.tiers[h.tier]) { h.tier++; say(h, 'tier', { n: h.tier }); }
+  } else if (Math.abs(slip) < 0.09 || going < 1) endDrift(h, true);
+}
+function endDrift(h, down) {
+  if (h.tier) { h.boost = DRIFT.boost[h.tier - 1]; say(h, 'boost', { n: h.tier, off: !down }); }
+  if (h.drifted > 0) say(h, 'drifted', { far: h.drifted, n: h.tier }); h.drift = false; h.slip = h.charge = h.tier = h.drifted = h.swing = 0;
+}
+function leap(h, up, jumps, kind, big = false) { h.vy = up; h.grounded = false; h.jumps = jumps; h.asked = 9; h.off = 0.001; h.hopped = kind !== 'jump'; say(h, kind, { big }); }
 function touch(h, g, world) {
-  const hard = clamp(-h.vy / 16, 0, 1), flipped = h.flips, ran = h.ran || 0, slid = h.slid;
-  h.y = g; h.grounded = true; h.land = hard; h.vy = 0; h.jumps = 0; h.off = 0; h.wasWall = null; h.flip = h.flipT = 0; h.flips = 0; h.ran = h.slid = 0; h.hopped = false;
-  say(h, 'land', { hard, flips: flipped, ran, slid });
+  const hard = clamp(-h.vy / 16, 0, 1), flipped = h.flips, ran = h.ran || 0, slid = h.slid, spun = h.spins - (h.spinT > 0.12 ? 1 : 0), stomped = h.stomp;
+  h.y = g; h.grounded = true; h.land = hard; h.vy = 0; h.jumps = 0; h.off = 0; h.wasWall = null; h.flip = h.flipT = 0; h.flips = 0; h.ran = h.slid = h.spins = 0; h.hopped = h.stomp = false;
+  if (stomped) { h.bounce = STOMP.late; h.land = 1; say(h, 'stomp'); }
+  say(h, 'land', { hard, flips: flipped, spins: Math.max(0, spun), ran, slid, stomped });
 }
 function pace(h, dt) {
   h.speed = Math.hypot(h.vx, h.vz); h.land *= Math.exp(-6 * dt);
-  if (h.grounded || h.wall) { h.gait = gaitOf(h.speed); h.stride += h.speed / STRIDE[h.gait] * dt; }
+  if (h.grounded || h.wall) { h.gait = gaitOf(h.speed); h.stride += (h.rear > 0.5 ? h.speed * 1.5 : h.drift ? h.speed * 0.7 : h.speed) / (STRIDE[h.gait] + 0.22 * Math.max(0, h.speed - 12)) * dt; }
 }
 
 // Whether what stands at (x, z) with this normal is a wall, flat for a horse's length along the way it goes, and not a trunk or a post.

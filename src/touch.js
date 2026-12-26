@@ -85,7 +85,7 @@ const GAMES = {
   glide: [SIP, DRAG, ['Bite', 'KeyY', 'y'], null, null, null, null, null, ['Fold / open', 'Space', ' ']],   // under the hang glider, or falling with it folded
   para: [SIP, DRAG, null, null, null, null, null, ['On foot', 'KeyE', 'e'], ['On bike', 'KeyB', 'b']],   // under the paraglider: which way to land
   seat: [SIP, DRAG, ['Bite', 'KeyY', 'y'], ['View', 'KeyC', 'c'], null, ['Act', 'Enter', 'Enter'], ['Wait', 'KeyF', 'f'], null, ['Get up', 'Space', ' ']],   // sat down: Wait lets the evening go by, on the couch
-  horse: [null, null, null, null, null, ['Act', 'Enter', 'Enter'], null, ['Gallop', 'ShiftLeft', 'Shift'], ['Jump', 'Space', ' ']],   // on a horse; Jump again in the air flips
+  horse: [SIP, DRAG, ['Bite', 'KeyY', 'y'], ['Rear / 360', 'KeyF', 'f'], ['Drift', 'KeyQ', 'q'], ['Act', 'Enter', 'Enter'], ['Stomp', 'KeyC', 'c'], ['Gallop', 'ShiftLeft', 'Shift'], ['Jump', 'Space', ' ']],   // on a horse; Jump again in the air flips
   disc: [['Tilt ◀', 'KeyQ', 'q'], ['Tilt ▶', 'KeyE', 'e'], ['Fore / back', 'KeyR', 'r'], ['Step ◀', 'KeyZ', 'z'], ['Step ▶', 'KeyX', 'x'], ['Disc', 'KeyF', 'f'], SIP, DRAG, ['Throw', 'Space', ' ']],
   golf: [['Fine', 'KeyQ', 'q'], ['Preview', 'KeyF', 'f'], ['Center', 'KeyC', 'c'], null, null, null, SIP, DRAG, ['Hit', 'Space', ' ']],
   kendama: [null, null, null, ['Inward', 'KeyQ', 'q'], ['Stall', 'KeyE', 'e'], ['Grip', 'KeyF', 'f'], null, ['Kenflip', 'KeyR', 'r'], ['Toss', 'Space', ' ']],   // Grip and Kenflip touch Toss: a juggle is Toss, Grip, Grip in half a second
