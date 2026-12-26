@@ -73,11 +73,11 @@ export function water(D, { month = 1.9, sides = {} } = {}) {
       const H = { m, pd, was: true, small: p.small, over: false, size(k) { m.visible = k > 0.02; m.scale.set(k, 1, k); pd.a = Math.max(0.01, p.a * k); pd.b = Math.max(0.01, p.b * k); if (k <= 0.02) H.dry(); }, dry() { if (H.over) return; H.over = true; off(); const i = PW.list.indexOf(pd); if (i >= 0) PW.list.splice(i, 1); Q.holes = Q.holes.filter(h => h !== H); m.visible = false; } };
       S.later(() => { H.dry(); geo.dispose(); }); Q.holes.push(H); return H;
     },
-    // A dark sheet lying in a hole, under its water: on pale ground the ground would else drown the picture.
+    // A dark sheet in a hole, drawn after the ground and the trails and before its water: on pale ground the ground would else drown the picture.
     dark(H) {
       const g = H.m.geometry, rim = g.getAttribute('rim'), c = [], d = new THREE.BufferGeometry(); for (let i = 0; i < rim.count; i++) c.push(0.05, 0.06, 0.07, 0.94 * Math.min(1, (1 - rim.getX(i)) * 3));
       d.setAttribute('position', g.getAttribute('position')); d.setIndex(g.index); d.setAttribute('color', new THREE.Float32BufferAttribute(c, 4));
-      const m = new THREE.Mesh(d, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false })); m.position.y = -0.006; m.renderOrder = -1; H.m.add(m); S.later(() => { d.dispose(); m.material.dispose(); }); return H;
+      const m = new THREE.Mesh(d, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); m.position.y = 0.01; H.m.renderOrder = 1; m.renderOrder = 0.5; H.m.add(m); S.later(() => { d.dispose(); m.material.dispose(); }); return H;
     },
     // Riding through one, near enough its middle and not at a crawl: over to the other side. Gives back the hole. For a ride's during().
     through() {
@@ -108,7 +108,7 @@ export function water(D, { month = 1.9, sides = {} } = {}) {
       const was = F.tick; F.tick = () => { F.want.x = b.x; F.want.z = b.z; lay(); }; S.later(() => { F.tick = was; }); return lay;
     },
     // A light somewhere: a lantern (amber), or a day coming up out of a hole. at(v): where, each frame; k(): how bright.
-    light(at, k = () => 1, hue = [1, 0.4, 0.12]) { const p = V(0, 0, 0); LIGHT.wlFireHue.value.set(...hue); let on = true; S.par((function* () { while (on) { yield; at(p); D.host.fire([p.x, p.y, p.z, k()]); } D.host.fire(null); })()); return { off() { on = false; D.host.fire(null); }, hue: (...h) => LIGHT.wlFireHue.value.set(...h) }; },
+    light(at, k = () => 1, hue = [1, 0.4, 0.12], bare = false) { const p = V(0, 0, 0); LIGHT.wlFireHue.value.set(...hue); let on = true; S.par((function* () { while (on) { yield; at(p); D.host.fire([p.x, p.y, p.z, k(), bare]); } D.host.fire(null); })()); return { off() { on = false; D.host.fire(null); }, hue: (...h) => LIGHT.wlFireHue.value.set(...h) }; },
     lantern(k = 1) { const L = lantern(); L.lit(k); S.add(L.root); return L; },
     // Rain coming up: what falls into a hole on its far side comes out of it on this one, and drops back round it.
     uprain(p, n = 150, tall = 2.6) {

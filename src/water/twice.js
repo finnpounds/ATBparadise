@@ -37,7 +37,7 @@ export function steps(D) {
     set({ hour: 17.6 }); const a = D.spread(P.twiceOut.route), c = D.spread(P.twiceBack.route), H = hole(two); porch(); dried(); Q.SIDE.feb.leads = 'here'; const sp = off(p, 7, 6); void sp;
     const W = D.folk(WARM, off(p, 0.4, 1.4).x, off(p, 0.4, 1.4).z, p.face, { rest: 1 }), W2 = D.folk(WARM, off(p, 0, 0.42).x, off(p, 0, 0.42).z, p.face, { sit: 1, seat: 0.42, feet: [0, 0.42] }), B = D.folk(HERS, off(p, 0, -0.42).x, off(p, 0, -0.42).z, p.face, { sit: 1, seat: 0.42, feet: [0, 0.42] }); Q.on(W, { here: true }); Q.on(W2, { last: true }); Q.on(B, { last: true }); for (const F of [W, W2, B]) S.par((function* () { for (;;) { yield; F.see(V(b.x, b.y + 1.3, b.z)); } })()); S.dark = 1; S.par(S.fade(0, 0.9));
     yield* Q.into({ way: a, H, name: 'Two', words: 'You’ve only the one, this time. In it.', during: () => {}, after: 0.5 }); Q.SIDE.feb.leads = 'last'; Q.side('feb'); D.host.freshSky(); yield; const talk = along([[0.2, 'Gail: It’s February. I’ve got a cold.'], [0.5, 'Round, and back in.'], [0.72, 'There’s one chair.']]);
-    yield* Q.into({ way: c, H, set: false, name: 'Six', lesson: { after: 0.4, words: () => 'Round, and in again from the other end', done: (i, dt) => b.x > 44 }, words: 'Same hole. Other end.', back: 26, during: (dt, i, k) => { if (Q.at === 'feb') talk(k); }, after: 1.8 }); yield* S.fade(1, 0.8); Q.quiet();
+    yield* Q.into({ way: c, H, set: false, name: 'Six', lesson: { after: 0.4, words: () => 'Round, and in again from the other end', done: (i, dt) => b.x > 60 }, words: 'Same hole. Other end.', back: 26, during: (dt, i, k) => { if (Q.at === 'feb') talk(k); }, after: 1.8 }); yield* S.fade(1, 0.8); Q.quiet();
   }
 
   // ---- The two of them, a year ago, and somebody at work across the road. ----
