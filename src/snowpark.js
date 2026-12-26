@@ -52,15 +52,23 @@ export function createPark(base, runs) {
     if (s - f.up < 12 || s + end > p.len - 16) return null;
     const y0 = base.height(x - ux * f.up, z - uz * f.up), y1 = base.height(x + ux * end, z + uz * end), fall = (y0 - y1) / long; if (fall < 0.1 || fall > 0.5) return null;
     const lip = base.height(x, z); if ((lip - y1) / end < (y0 - lip) / f.up - 0.06) return null;                       // it flattens out where you would come down
+    if (!f.level) for (let u = -f.up - 6; u < 0; u += 3) if (base.height(x + ux * u, z + uz * u) - base.height(x + ux * (u + 3), z + uz * (u + 3)) < 0.27) return null;   // nor a flat to be crossed on the way up it
     for (let u = -f.up - 1; u <= end + 1; u += 1.5) {
       const q = spotOn(p, s + u); if (q.ux * ux + q.uz * uz < 0.93) return null;
       for (const w of [-f.w, 0, f.w]) {
         const X = x + ux * u - uz * w, Z = z + uz * u + ux * w, dx = X - q.x, dz = Z - q.z, off = dz * q.ux - dx * q.uz; if (off > q.r - 0.3 || off < -q.l + 0.3) return null;
-        if (['road', 'water', 'ice'].includes(base.surfaceAt(X, Z)) || base.blocked(X, Z, 0.3, undefined, 0.5)) return null;
+        if (['road', 'water', 'ice'].includes(base.surfaceAt(X, Z)) || base.blocked(X, Z, 0.3, undefined, f.w > 2 ? 1.6 : 0.5)) return null;     // more room by a jump: you are in the air and turning
         if (!w && (base.trailAt(X, Z, 2) || Math.abs(base.height(X, Z) - (y0 + (y1 - y0) * (u + f.up) / long)) > 0.05 * long)) return null;
       }
     }
-    return { ...f, x, z, ux, uz, s };
+    return f.level || flies(f, x, z, ux, uz) ? { ...f, x, z, ux, uz, s } : null;
+  }
+  // Thrown off it at 27 mph and at 18: is there air under you, and nothing in the way where you come down and for 50 ft after?
+  function flies(f, x, z, ux, uz) {
+    const at = u => { const X = x + ux * u, Z = z + uz * u; return base.height(X, Z) + rises(f, u, 0); }, up = (at(-0.05) - at(-1.05));
+    for (const [v, least] of [[12, 0.62], [8, 0.42]]) { let y = at(0), vy = up * v, t = 0; while (t < 2.5) { t += 0.04; vy -= 0.39; y += vy * 0.04; if (y <= at(v * t)) break; } if (t < least) return false; }
+    for (let u = f.deck; u < f.deck + f.down + 15; u += 1.5) if (base.blocked(x + ux * u, z + uz * u, 0.3, undefined, 0.6)) return false;
+    return true;
   }
   // The most that would go on a run as a park: jumps down one side of it and rails down the other.
   function plan(p) {

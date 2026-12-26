@@ -6817,7 +6817,7 @@ if (world.PARKS) {
   if (runs.some(p => p.len > 250)) expect(park.parks.length > 0 && park.rails.length > 3, `no park on an island with ${runs.length} runs`);
   { const poor = [], airs = [], slidOn = [];
     for (const f of park.list) for (const v of f.rail ? [6, 10] : [8, 12]) {
-      const back = f.up + 2, s = newSkier(f.x - f.ux * back, f.z - f.uz * back, Math.atan2(f.ux, f.uz), park.world), what = `${f.kind} at ${f.x.toFixed(0)}, ${f.z.toFixed(0)}, ${v} m/s`; s.vx = f.ux * v; s.vz = f.uz * v; s.still = false; s.snow = 1; let air = 0, run = 0, bad = '';
+      const back = f.up + 2, s = newSkier(f.x - f.ux * back, f.z - f.uz * back, Math.atan2(f.ux, f.uz), park.world), what = `${(f.h * 3.28).toFixed(0)} ft ${f.kind} at ${f.x.toFixed(0)}, ${f.z.toFixed(0)}, ${v} m/s`; s.vx = f.ux * v; s.vz = f.uz * v; s.still = false; s.snow = 1; let air = 0, run = 0, bad = '';
       for (let t = 0; t < 4 && !bad; t += DT) { for (const e of stepSki(s, {}, DT, park.world)) { if (e.kind === 'land') air = Math.max(air, e.air); if (e.kind === 'fall' || e.kind === 'bump' && !air && !run) bad = e.why ?? e.kind; } if (s.rail) run = Math.max(run, s.rail.run); if (!s.rail && (air && t > 1.6 || run && s.grounded)) break; }
       if (f.rail) { slidOn.push(run / f.rail.len); if (bad || run < f.rail.len * 0.7) poor.push(`${f.rail.kind} ${what}: ${run.toFixed(1)} of ${f.rail.len.toFixed(1)} m ${bad}`); } else { airs.push(air); if (bad || air < (v > 10 ? 0.5 : 0.28)) poor.push(`${what}: ${air.toFixed(2)} s ${bad}`); }
     }
