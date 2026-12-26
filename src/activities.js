@@ -923,7 +923,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
       'Left stick aims, up and down · d-pad ◀ ▶ steps left, right · L1 R1 release angle · □ backhand or forehand · △ changes disc · ◯ back on the bike',
       'Stick aims, and up and down · drag down on the view to pull back, sideways to curve, let go to throw (or hold Throw) · Step ◀ ▶ moves you over · Tilt sets the release angle · Fore / back swaps hands · Disc changes disc · Menu back on the bike'],
     kendama: ['Space tosses · A D W S tip the ken · J (or F) swaps hands in the air, again juggles · K (or R) flips, and in a swap adds a turn · Space in a swap taps · L (or E) stalls · Shift (or Q) then a flip or swap: inward · X next grip, or puts it down · Esc puts it away',
-      'R2 (or ✕) tosses, and in a swap taps · the stick tips the ken · △ swaps hands in the air, again juggles · □ or the right stick flicked down flips, and in a swap adds a turn · L1, or flicked up: inward · R1 stalls · L2 next grip, or puts it down · ◯ puts it away',
+      'Right stick back, then flick up: toss, and again in the air to juggle (right flips, left inward, held up swaps) · left stick tips the ken · R1 stalls · △ swaps, □ flips, ✕ taps · L2 puts it down · ◯ away',
       'Toss tosses, and in a swap taps · the stick tips the ken · Grip swaps hands in the air, again juggles; else the next grip, held puts it down · Kenflip flips, and in a swap adds a turn · Inward, then a flip or swap: inward · Stall stalls · Menu puts it away'],
     brew: ['Esc packs up the stove', '◯ packs up the stove'],
     foot: ['W A S D move, Shift runs · Space jumps · E does what is here · F or a click uses what is in hand as you go (hold to throw or draw), right click or Q aims, 1 to 9 change it · Tab the bag · C sits · B the bike',
@@ -3387,7 +3387,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     kd.visible = true;
     cue.style.display = 'block';
     camera.fov = 55; camera.updateProjectionMatrix();
-    if ((state.kendamaFP ?? 0) >= 3) toast('Kendama: toss it up, and tip the stick to bring a cup up before it lands. R2 tosses too, so your thumb can stay on □ and △. On keys J swaps, K flips, L stalls.', 6);
+    if ((state.kendamaFP ?? 0) >= 3) toast('Kendama: toss it up, and tip the stick to bring a cup up before it lands. New: the right stick is your hand. Pull it back and flick it up to toss, and the same again in the air is a juggle. On keys J swaps, K flips, L stalls.', 6);
   }
   // What is felt in the hands: [strong, weak, ms]. A turn added while the grip button is held is a tick, so you can feel how many you have.
   const FELT = { land: [0.35, 0.25, 60], tap: [0.25, 0.3, 45], swap: [0, 0.25, 40], turn: [0, 0.5, 35] };
@@ -3499,7 +3499,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     }
 
     // Your eyes, looking down at your hand, and up a little after what flies: the higher of the two as drawn, so a change of hands never moves the picture.
-    const up = flying ? Math.max(0, Math.max(tamaAt.y, kenAt.y) - H0.y - 0.08) * 0.85 : 0;
+    const up = K.look;
     [mode.camUp, mode.camUpV] = springTo(mode.camUp, mode.camUpV, up, 9, dt);
     const eye = hf(me.position, [0, 1.62 + mode.eye, 0]), focus = hf(H0, [-0.04 - 0.05 * mode.withYou, 0.1 + mode.camUp + mode.eye + 0.09 * mode.withYou, 0.05]);   // in a circle, up a little to have them in view
     if (mode.shake > 0) { mode.shake -= dt; eye.addScaledVector(R, (Math.random() - 0.5) * 0.012).addScaledVector(U, (Math.random() - 0.5) * 0.012); }

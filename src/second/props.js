@@ -410,7 +410,7 @@ export function createDama(scene, { sound, colour = 0xc23a3a, arm, hand, rand, m
       const judge = K.flying ? k.judge() : null;
       ring.visible = K.flying && k.timeLeft() < 0.6;
       if (ring.visible) { ring.position.copy(K.tamaHeld ? K.hf(K.tamaAt, [0, 0.03, 0]) : K.kenAt.clone().add(V(...KD.POSES[k.pose].local).applyQuaternion(q))); ring.material.color.set(judge.ok ? 0x4ade80 : 0xf59e0b); ring.scale.setScalar(judge.ok ? 1.25 : 1); }
-      const up = K.flying ? Math.max(0, Math.max(K.tamaAt.y, K.kenAt.y) - K.H0.y - 0.08) * 0.85 : 0;   // as activities.js has it
+      const up = K.look;   // as activities.js has it
       [S.camUp, S.camUpV] = springTo(S.camUp, S.camUpV, up, 9, dt); S.shake = Math.max(0, S.shake - dt);
       return events;
     },
