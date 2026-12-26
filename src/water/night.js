@@ -102,7 +102,7 @@ export function steps(D) {
   function* sunrise() {
     dark(); Q.SIDE.here.air = [0.36, 0.4, 0.44, 0.85]; Q.SIDE.there.hour = 4.55; Q.SIDE.there.sunset = 'gold'; Q.SIDE.here.sunset = null; Q.SIDE.here.hour = 8.4; set({ hour: 8.4, side: 'there' }); const way = D.spread(P.sunrise.route), H = hole(night); let sun = 0;
     const talk = along([[0.06, 'Two hundred houses, and nobody up.'], [0.36, 'Dee: Radio check.'], [0.4, 'You’ve got one too?'], [0.44, 'Dee: You’re wearing it. I’m just loud.'], [0.72, 'Dee: It’s at the farm. Get on.']]); S.dark = 1; S.par(S.fade(0, 1.4));
-    yield* Q.into({ way, H, name: 'Hole four, before the sun', lesson: { after: 1.6, words: () => S.btn('pedal', 'Get there before the sun does'), done: (i, dt) => (sun += dt) > 5 }, words: 'There’s still some in it.', back: 40, during: (dt, i, k) => { talk(k); if (Q.at !== 'there') return; D.clock(4.55 + 1.35 * k); H.size(1 - 0.42 * ease(k)); }, after: 2.2 });
+    yield* Q.into({ way, H, name: 'Hole four, before the sun', lesson: { after: 1.6, words: () => S.btn('pedal', 'Get there before the sun does'), done: (i, dt) => (sun += dt) > 5 }, words: 'There’s still some in it.', back: 40, during: (dt, i, k) => { talk(k); if (Q.at !== 'there') return; D.clock(4.55 + 1.35 * k); H.size(1 - 0.25 * ease(k)); }, after: 2.2 });
     yield* S.fade(1, 0.8); Q.quiet(); Q.SIDE.here.hour = Q.SIDE.there.sunset = Q.SIDE.here.sunset = undefined; D.sunset();
   }
 

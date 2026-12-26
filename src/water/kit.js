@@ -75,10 +75,10 @@ export function water(D, { month = 1.9, sides = {} } = {}) {
     // Riding through one, near enough its middle and not at a crawl: over to the other side. Gives back the hole. For a ride's during().
     through() {
       const v = Math.hypot(b.vx, b.vz); let got = null;
-      for (const H of Q.holes) { const { x, z, heading, a, b: w } = H.pd, dx = b.x - x, dz = b.z - z, s = Math.sin(heading), c = Math.cos(heading), r = Math.hypot((dx * s + dz * c) / a, (dx * c - dz * s) / w); if (r > 1.5) H.was = false; else if (r < 0.8 + (H.kind ?? 0) && !H.was && !H.small && v > 2) { H.was = true; got = H; } }
+      for (const H of Q.holes) { const { x, z, heading, a, b: w } = H.pd, dx = b.x - x, dz = b.z - z, s = Math.sin(heading), c = Math.cos(heading), more = H.kind ?? 0, r = Math.hypot((dx * s + dz * c) / (a + more), (dx * c - dz * s) / (w + more)); if (r > 1.5) H.was = false; else if (r < 0.8 && !H.was && !H.small && v > 2) { H.was = true; got = H; } }
       if (got) { Q.wash(clamp(v / 8, 0.5, 1)); Q.side(SIDE[Q.at].leads); input.rumble(0.6, 0.9, 160); } return got;
     },
-    // A ride that ends in one: along the way and through H at speed. Ridden round, and it is ridden again from a little way back, and takes you from further off its middle. after: how far on it rolls, in seconds, once through.
+    // A ride that ends in one: along the way and through H at speed. Ridden round, and it is ridden again from a little way back, and takes you from a meter further off. after: how far on it rolls, in seconds, once through.
     *into({ way, H, name, lesson = null, during = null, words = 'In it. Not round it.', after = 0.6, back = 34, set: put = true, change = null }) {
       let over = false, missed = false, first = true; const { x, z } = H.pd, n = way.reduce((q, a, i) => Math.hypot(a[0] - x, a[1] - z) < Math.hypot(way[q][0] - x, way[q][1] - z) ? i : q, 0), [px, pz] = way[Math.max(0, n - 3)], [qx, qz] = way[Math.min(way.length - 1, n + 1)], l = Math.hypot(qx - px, qz - pz), s = (qx - px) / l, c = (qz - pz) / l;
       let k0 = 0; while (k0 < n && (n - k0) * 2 > back) k0++;
@@ -86,7 +86,7 @@ export function water(D, { month = 1.9, sides = {} } = {}) {
         missed = false; yield* D.rideTo({ way: first ? way : way.slice(k0), name, within: 0.5, stop: false, set: first ? put : true, change, lesson: first ? lesson : null, until: () => over || missed, during: (dt, i, k) => {
           during?.(dt, i, (first ? k : k + k0) / way.length); const was = Q.at, G = Q.through(); if (G === H) { over = true; return; } if (G) { void was; }
           const dx = b.x - x, dz = b.z - z; if (!over && dx * s + dz * c > 4.5 && Math.hypot(dx, dz) < 16) missed = true; } });
-        if (over) break; first = false; yield* S.fade(1, 0.35); if (words) yield* Q.gail(words); H.was = false; H.kind = Math.min(0.6, (H.kind ?? 0) + 0.3); S.par(S.fade(0, 0.5));
+        if (over) break; first = false; yield* S.fade(1, 0.35); if (words) yield* Q.gail(words); H.was = false; H.kind = Math.min(3, (H.kind ?? 0) + 1); S.par(S.fade(0, 0.5));
       }
       for (let t = 0; t < after;) { const dt = yield; t += dt; D.ride(dt); D.chase(dt); }
     },
