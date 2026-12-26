@@ -1,10 +1,10 @@
-// Your own hands on what you are aiming, in first person: a slingshot, a BB gun, a bow, a blowgun, a crossbow. Two forearms with real
+// Your own hands on what you are aiming, in first person: a slingshot, a BB gun, a bow, a blowgun, a crossbow. Your two arms (ownarm.js) with real
 // hands, in the space of the thing held (x right, y up, the camera at the origin looking along -z), so they go where it goes.
 // aimGrip says where each hand is, as plain numbers (check.mjs looks for jumps in them); makeAimHands draws them. Looks only.
 import * as THREE from 'three';
 import { makeOwnHand } from './riderMesh.js';
 import { layHand } from './handheld.js';
-import { CLOTH, SKIN } from './apparel.js';
+import { makeArmParts, worn, bend, beside, behind } from './ownarm.js';
 
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), soft = x => { const u = clamp(x); return u * u * (3 - 2 * u); };
 const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
@@ -26,12 +26,12 @@ export const sway = (step, moving) => [0.006 * moving * Math.sin(step), -0.008 *
 // Each hand is { at: the middle of what it holds, along: the way its thumb points, back: the way the back of the hand faces, curl, elbow }.
 export function aimGrip(kind, { drawn = 0, load = 1, work = 0, pump = 0, string = [0, -0.05, -0.5] } = {}) {
   const l = soft(load), w = Math.sin(Math.PI * clamp(work));
-  const pull = (back, off, elbow) => ({ at: mix(BAG, [string[0] + off[0], string[1] + off[1], string[2] + off[2]], l), along: [-0.35, 0.93, 0.1], back, curl: 0.55 + 0.25 * l, arm: 0.6, elbow: mix([0.3, -0.75, 0.1], elbow, l) });
+  const pull = (back, off, elbow) => ({ at: mix(BAG, [string[0] + off[0], string[1] + off[1], string[2] + off[2]], l), along: [-0.35, 0.93, 0.1], back, curl: 0.55 + 0.25 * l, elbow: mix([0.3, -0.75, 0.1], elbow, l) });
   if (kind === 'sling') return {
     left: { at: [0, -0.135, -0.5], along: [0, 1, 0.1], back: [-0.96, 0, -0.28], curl: 0.86, elbow: [-0.2, -0.36, -0.12] },
     right: pull([0.9, 0.42, 0], [0.012, -0.006, 0.045], [0.34, -0.3 - 0.05 * drawn, string[2] + 0.33]) };
   if (kind === 'bow') return {
-    left: { at: [0.07, -0.03, -1.15], along: [0, 1, 0.05], back: [-0.9, 0, -0.44], curl: 0.8, elbow: [-0.2, -0.3, -0.5], arm: 0.85 },
+    left: { at: [0.07, -0.03, -1.15], along: [0, 1, 0.05], back: [-0.9, 0, -0.44], curl: 0.8, elbow: [-0.2, -0.3, -0.5] },
     right: pull([0.8, 0.6, 0], [0.02, -0.005, 0.045], [0.42, -0.2, string[2] + 0.4]) };
   if (kind === 'revolver' || kind === 'pistol') {    // held out in both hands, the left wrapped round the right
     const y = kind === 'pistol' ? -0.135 : -0.142, z = kind === 'pistol' ? -0.655 : -0.63;
@@ -51,29 +51,18 @@ export function aimGrip(kind, { drawn = 0, load = 1, work = 0, pump = 0, string 
 }
 
 export function makeAimHands(scene) {
-  const group = new THREE.Group(), UP = new THREE.Vector3(0, 1, 0), X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), P = new THREE.Vector3(), E = new THREE.Vector3(), D = new THREE.Vector3();
+  const group = new THREE.Group(), X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), P = new THREE.Vector3(), E = new THREE.Vector3(), D = new THREE.Vector3(), S = new THREE.Vector3();
   group.visible = false; scene.add(group);
-  let worn = '', arms = [];
+  let key = '', arms = [];
   // In your own sleeves, gloves and skin (state.kit, state.look).
   function dress(kit, look) {
-    const key = [kit.top, kit.over, kit.layer, kit.hands, look?.skin].join();
-    if (key === worn) return;
-    worn = key;
-    for (const a of arms) for (const m of a.all) { m.removeFromParent(); m.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); }
-    const mat = color => new THREE.MeshLambertMaterial({ color }), gloves = CLOTH[kit.hands], skinColor = SKIN[look?.skin ?? 2] ?? SKIN[2];
-    const coat = (kit.layer ?? 'on') === 'on' && CLOTH[kit.over]?.sleeve ? CLOTH[kit.over] : null, top = coat ?? CLOTH[kit.top], long = (top?.sleeve ?? 0.3) > 0.9;
-    arms = [1, -1].map(s => {
-      const skin = mat(skinColor), palm = gloves ? mat(gloves.color ?? 0x23262a) : skin, cloth = mat(top?.color ?? 0x777777);
-      const tube = (r0, r1, m) => { const q = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, 1, 12).translate(0, 0.5, 0), m); group.add(q); return q; };
-      // The forearm narrows to the wrist; a long sleeve goes nearly all the way, with a cuff.
-      const fore = tube(0.026, 0.043, skin), sleeve = long ? tube(coat ? 0.041 : 0.035, coat ? 0.056 : 0.05, cloth) : null, cuff = long ? tube(coat ? 0.044 : 0.038, coat ? 0.044 : 0.038, cloth) : gloves ? tube(0.033, 0.034, palm) : null;
-      const fist = makeOwnHand(1, palm, gloves?.kind === 'fingerless' ? skin : palm);
-      group.add(fist);
-      return { s, fore, sleeve, cuff, fist, all: [fore, sleeve, cuff, fist].filter(Boolean) };
-    });
+    const w = worn({ kit, look });
+    if (w.key === key) return;
+    key = w.key;
+    for (const a of arms) { a.parts.dispose(); a.fist.removeFromParent(); a.fist.traverse(o => o.geometry?.dispose()); }
+    arms = [1, -1].map(s => { const fist = makeOwnHand(1, ...w.hand); group.add(fist); return { s, fist, parts: makeArmParts(group, w.arm) }; });
     group.traverse(o => { o.frustumCulled = false; });
   }
-  const lay = (m, a, b, t0, t1) => { D.copy(b).sub(a); m.position.copy(a).addScaledVector(D, t0); m.scale.set(1, D.length() * (t1 - t0), 1); m.quaternion.setFromUnitVectors(UP, D.normalize()); };
   return {
     group, dress,
     // held: the group the thing itself is drawn in, already in place before the camera. grip: aimGrip's.
@@ -85,12 +74,14 @@ export function makeAimHands(scene) {
         const h = a.s > 0 ? grip.left : grip.right;
         X.set(...h.along).normalize(); Y.set(...h.back); Y.addScaledVector(X, -Y.dot(X)).normalize();
         Z.crossVectors(X, Y); if (a.s > 0) Z.negate();
-        P.set(...h.at).addScaledVector(Y, 0.026).addScaledVector(Z, -0.048);    // the palm against it, the fingers round it
-        layHand(a.fist, { at: P, x: X, y: Y, z: Z, curl: h.curl });
-        P.addScaledVector(Z, -0.055); E.set(...h.elbow);
-        E.sub(P).setLength(h.arm ?? 0.27).add(P);   // a forearm's length; held far out, the whole arm's (arm), so its end is never seen
-        lay(a.fore, E, P, 0, 1);
-        if (a.sleeve) { lay(a.sleeve, E, P, 0, 0.86); lay(a.cuff, E, P, 0.84, 0.93); } else if (a.cuff) lay(a.cuff, E, P, 0.86, 1.02);
+        // From a shoulder beside your eyes, the elbow the way aimGrip says; held out further than that reaches, the shoulder goes with it.
+        const elbow = () => { P.set(...h.at).addScaledVector(Y, 0.026).addScaledVector(Z, -0.1); E.set(...h.elbow).sub(beside(a.s, S)); return D.copy(bend(S, P, E)); };
+        // A wrist goes this far to the side by itself; past that the fingers lie across what they hold at a slant.
+        const way = P.set(...h.at).sub(elbow()), off = Math.atan2(way.dot(X), way.dot(Z)), turn = Math.sign(off) * clamp(Math.abs(off) - 0.3, 0, 0.75), c = Math.cos(turn), n = Math.sin(turn);
+        E.copy(X); X.multiplyScalar(c).addScaledVector(Z, -n); Z.multiplyScalar(c).addScaledVector(E, n);
+        layHand(a.fist, { at: P.set(...h.at).addScaledVector(Y, 0.026).addScaledVector(Z, -0.048), x: X, y: Y, z: Z, curl: h.curl });    // the palm against it, the fingers round it
+        elbow();
+        a.parts.lay(behind(a.s, E), D, P, X);
       }
     },
     hide() { group.visible = false; },

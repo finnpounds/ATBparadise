@@ -9,7 +9,8 @@
 // Everything is in the frame of whoever holds it: metres, +y up, +z the way they face, +x their left.
 import * as THREE from 'three';
 import { BEERS, SMOKES, SNACKS, COFFEES, HOUSE_BEER, HOUSE_SMOKE, bottleGlass, sipsOf } from './snacks.js';
-import { joint, makeHand } from './riderMesh.js';
+import { joint, makeOwnHand } from './riderMesh.js';
+import { makeArmParts } from './ownarm.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), smooth = x => { const u = clamp(x); return u * u * (3 - 2 * u); };
 
@@ -294,9 +295,7 @@ export function makeSide(parent) {
 // `up` is true their own arm on that side should be hidden.
 export function makeSipArm(parent, { s, k = 1, sleeve = 0x3c4246, skin = 0xe0b090, upper = 0.31 * k, fore = 0.34 * k }) {
   const mat = c => new THREE.MeshLambertMaterial({ color: c }), side = makeSide(parent), hand = mat(skin);
-  const bone = (r, m) => { const b = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.9, r, 1, 8).translate(0, 0.5, 0), m); b.castShadow = true; parent.add(b); return b; };
-  const a = bone(0.046 * k, mat(sleeve)), b = bone(0.04 * k, mat(sleeve)), fist = makeHand(k, hand, hand), parts = [a, b, fist], d = V(0, 0, 0), UP = V(0, 1, 0);
-  const lay = (m, from, to) => { d.copy(to).sub(from); m.scale.set(1, Math.max(0.01, d.length()), 1); m.position.copy(from); m.quaternion.setFromUnitVectors(UP, d.normalize()); };
+  const bones = makeArmParts(parent, { skin: hand, cloth: mat(sleeve), shadow: true }), fist = makeOwnHand(k, hand, hand), parts = [...bones.all, fist], d = V(0, 0, 0);
   parent.add(fist);
   const arm = {
     held: side.held, up: false,
@@ -306,7 +305,7 @@ export function makeSipArm(parent, { s, k = 1, sleeve = 0x3c4246, skin = 0xe0b09
       for (const m of parts) m.visible = arm.up;
       if (!arm.up) return out;
       if (out.raise < 1) { out.wrist.lerp(o.rest, 1 - out.raise); out.elbow.copy(joint(o.shoulder, out.wrist, upper, fore, d.set(s * 0.6, -0.8, -0.3))); }
-      lay(a, o.shoulder, out.elbow); lay(b, out.elbow, out.wrist); layHand(fist, out);
+      bones.lay(o.shoulder, out.elbow, out.wrist, out.x); layHand(fist, out);
       return out;
     },
     remove() { for (const m of [...parts, side.held.mesh]) m.removeFromParent(); },

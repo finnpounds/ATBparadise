@@ -7,7 +7,7 @@ import { rockShape, reflections, plainer, coarseIndex, MIRROR } from './looks.js
 import { foundAt, papers } from './provenance.js';
 import { createBike, stepBike, RESERVE, cruisePedal } from './physics.js';
 import { stepTyres } from './tyrespring.js';
-import { buildBike, poseBike, disposeBike, buildRagdoll, poseRagdoll, packLoad, fuse } from './bikeMesh.js';
+import { buildBike, seenByYou, poseBike, disposeBike, buildRagdoll, poseRagdoll, packLoad, fuse } from './bikeMesh.js';
 import { lamp, still, bakeFlat } from './partMesh.js';
 import { coveredBridge } from './coveredMesh.js';
 import { buildTown } from './townMesh.js';
@@ -3097,12 +3097,7 @@ function setRider(on) {
 const firstPerson = () => rideFirst(state.settings);   // off the bike, activities.js asks views.js for itself
 const FP = { pitch: -0.5, fov: 90 };     // the first-person gaze below level (rad) and the view's height (degrees)
 window.fp = FP;                           // for poking at from the browser console
-function setHead(on) {   // first person on the bike: no head, no torso, and the arms start a third of the way down from the shoulder
-  const u = bikeMesh.userData;
-  for (const m of [...(u.hide || []), ...(u.torso || [])]) m.visible = on;
-  for (const l of u.limbs || []) l.arm.cut = on ? 0 : ARM_CUT;
-}
-const ARM_CUT = 0.35;
+const setHead = on => seenByYou(bikeMesh, !on, state);
 function park(x, z) {
   for (let r = 0; world.blocked(x, z) && r < 8; r += 1) x += 1;
   Object.assign(bike, { x, z, y: world.height(x, z), vx: 0, vz: 0, vy: 0, wheelie: 0 });
