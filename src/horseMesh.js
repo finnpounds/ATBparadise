@@ -79,7 +79,7 @@ function bend(l, z, y) {                                          // the foot to
   const u = a + in1, kz = l.u * Math.sin(u), ky = l.u * Math.cos(u), low = Math.atan2(Math.sin(a) * d - kz, Math.cos(a) * d - ky);
   l.hip.rotation.x = u - l.ua; l.knee.rotation.x = low - l.la - l.hip.rotation.x;
 }
-// s: { gait, stride (whole strides gone), speed, nod (0 up, 1 grazing), look, air (off the ground), rise (m/s up), tuck (0 to 1: in a flip), rail, push (0 to 1: on a rail, how far through a push), skid (rad it goes sideways, drifting), rear (0 to 1, up on its hind legs), stomp }. Only the horse's own shape: whoever calls puts it somewhere.
+// s: { gait, stride (whole strides gone), speed, nod (0 up, 1 grazing), look, air (off the ground), rise (m/s up), tuck (0 to 1: in a flip), rail, push (0 to 1: on a rail, how far through a push), skid (rad it goes sideways, drifting), rear (0 to 1, up on its hind legs), stomp, sit (0 to 1: sat up on a chairlift as a person sits) }. Only the horse's own shape: whoever calls puts it somewhere.
 export function poseHorse(a, s, dt) {
   a.t += dt; const soft = r => 1 - Math.exp(-r * dt), t = a.t; let bob = 0, rock = 0, nodding = 0;
   a.air += ((s.air ? 1 : 0) - a.air) * soft(s.air ? 16 : 22); a.tuck += ((s.tuck ? 1 : 0) - a.tuck) * soft(14);
@@ -93,6 +93,7 @@ export function poseHorse(a, s, dt) {
     const p = s.stride * Math.PI * 2; bob += w * G.bob * Math.cos(p * G.beats - 0.6); rock += w * G.rock * Math.sin(p - 0.5); nodding += w * G.nod * Math.sin(p * (k === 'walk' ? 2 : 1) - 0.9);
   }
   const rise = clamp((s.rise ?? 0) / 8, -1, 1), up = Math.max(0, rise), dn = Math.max(0, -rise);
+  const sat = ease(s.sit ?? 0), put = (to, up1, l, f, u, k) => { const c = Math.cos(SAT), q = Math.sin(SAT); return [mix(to, f * c + u * q - l.restZ, k), mix(up1, u * c - f * q + l.hip.position.y - 0.01, k)]; };
   a.legs.forEach((l, i) => {
     const o = l.left ? 0.06 : -0.06, fly = l.front ? [mix(0.12, 0.5, dn) + 0.1 * up + o, mix(0.52, 0.16, dn)] : [mix(-0.12, -0.62, up) + 0.4 * dn + o, mix(0.3, 0.22, up)], ball = l.front ? [0.1 + o, 0.62] : [0.28 + o, 0.55];
     const line = l.front ? [0.3 + (l.left ? 0.2 : -0.06), 0.2] : [0.06 + (l.left ? -0.06 : 0.2), 0.2];           // on a rail: low, one foot before the other, all in a line
@@ -106,17 +107,19 @@ export function poseHorse(a, s, dt) {
         const h = l.hip.position.y, step = feet[i][0] * 0.8, lift = -h * sit + feet[i][1] * 0.7, c = Math.cos(tall), q = Math.sin(tall); to = mix(to, step * c + lift * q - l.restZ, rearing); up1 = mix(up1, lift * c - step * q + h - 0.01, rearing);
       }
     }
+    // Sat: hind legs out over the edge and dangling, forelegs on the safety bar.
+    if (sat > 0.001) { const swing = 0.07 * Math.sin(t * 1.9 + (l.left ? 0 : 1.7)); [to, up1] = l.front ? put(to, up1, l, 0.62, -0.62, sat) : put(to, up1, l, 0.62 + swing, -0.5 - 0.3 * Math.abs(swing), sat); }
     bend(l, to, up1);
     l.hip.rotation.z = -a.rail * l.hip.position.x * 1.1 - 0.22 * a.skid * (1 - rearing);
   });
   const nod = s.nod ?? 0, breathe = 1 + 0.01 * Math.sin(t * 1.7), go = a.mix.canter + a.mix.gallop;
   a.inner.position.y = bob * (1 - a.air) - 0.2 * a.rail - 0.12 * brace; a.tip.rotation.x = -rock * (1 - a.air); a.tip.rotation.z = 0.07 * a.rail * Math.sin(t * 5.3); a.body.scale.set(breathe, breathe, 1);
   const stretch = 0.12 * a.mix.canter + 0.34 * a.mix.gallop;
-  a.neck.rotation.set(mix(a.up[0] + stretch, 1.62, nod) + nodding * (1 - a.air) + 0.1 * a.air * dn - 0.12 * a.air * up + 0.3 * a.tuck + 0.35 * rearing - 0.12 * brace, (s.look ?? 0) * 0.55 + 0.3 * a.skid, 0);
+  a.neck.rotation.set(mix(a.up[0] + stretch, 1.62, nod) + nodding * (1 - a.air) + 0.1 * a.air * dn - 0.12 * a.air * up + 0.3 * a.tuck + 0.35 * rearing + 0.62 * sat - 0.12 * brace, (s.look ?? 0) * 0.55 + 0.3 * a.skid, 0);
   a.head.rotation.set(a.up[1] - stretch * 0.75 + 0.1 * nod - nodding * 0.5 + 0.3 * a.tuck, (s.look ?? 0) * 0.45, 0);
   a.tail.rotation.set(-0.5 + 0.12 * a.mix.trot + 0.5 * go + 0.45 * a.air + 0.3 * brace, 0.2 * Math.sin(t * 1.3) * (1 - go) + 0.07 * Math.sin(s.stride * 6.283), 0);
 }
-const REARED = 0.98;                                              // rad it stands up to
+const REARED = 0.98, SAT = 1.12;                                              // rad it stands up to
 export const topline = a => 1.5 * a.k;                            // how high its back is
 
 // ---- You, on one ----
@@ -208,6 +211,10 @@ export function placeHorse(a, h, dt) {
   if (h.rear) {                                                    // about its hips, which come down to where the hind legs hold them
     const l = a.legs.find(l => !l.front).hip.position, c = mid2.set(0, l.y, l.z).multiplyScalar(a.k); q1.setFromAxisAngle(AX, -REARED * ease(h.rear));
     p.add(c.clone().sub(c.clone().applyQuaternion(q1)).applyQuaternion(q0)); p.y -= 0.1 * l.y * a.k * ease(h.rear); q0.multiply(q1);
+  }
+  if (h.sit > 0) {                                                 // sat on something at (h.x, h.y, h.z), stood on end about its hips
+    const l = a.legs.find(l => !l.front).hip.position, e = ease(h.sit), c = mid2.set(0, l.y, l.z).multiplyScalar(a.k); q1.setFromAxisAngle(AX, -SAT * e); q0.multiply(q1);
+    p.sub(c.clone().applyQuaternion(q0).multiplyScalar(e)); p.y += 0.02 * e;
   }
   a.root.quaternion.copy(q0);
 }

@@ -65,3 +65,4 @@ Chairlifts, gondolas, T-bars, bike lifts: stations, lines, riding one.
 - Lifts go on while you are off the bike (Finn, 2026-12-24: "lifts freeze on the off bike mode btw"). Every kind of frame in main.js draws and returns by itself, and each has to call `moveChairs`
   (lifts, ferries, trains, the metro, Wrenchberg's machines). The one for everything off the bike never did, nor did a ragdoll crash; both do now. A new kind of frame needs the call too.
 - The camera on a lift follows the chair a little late, so a bank between it and where it was going could be over its head (seen 6 ft under on Homespoke, 2026-12-26). It is now kept 0.8 m over the ground where it is, not only where it is going.
+- With a horse (Finn, 2026-12-26: "the horse sits on the chairlift with you"): [horses](horses.md), "On the lifts". What rides instead of the bike is `skis()` in lifts.js: skiing.js, or the horse, which also has `sits`.
