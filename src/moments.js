@@ -20,7 +20,9 @@ export const MOMENTS = {
   redwood: { load: () => import('./tallstemMoments.js'), has: ['radio', 'first', 'horn', 'vote'] },
   fourwinds: { load: () => import('./bigringMoments.js'), has: ['rack', 'middle', 'lake', 'rope', 'tunnel', 'tea', 'mesa', 'trestle', 'pump', 'light', 'bay', 'ferry', 'board', 'gnome', 'clock'] },
   fattire: { load: () => import('./pinchflatsMoments.js'), has: ['gauge', 'thaw', 'tubby', 'drip'] },
+  ridgegap: { load: () => import('./clearancevilleMoments.js'), has: ['loom', 'sap', 'robot', 'lodgers'] },
   paradise: { load: () => import('./paradisekeyMoments.js'), has: ['freezer', 'neon', 'scope', 'frogs'] },
+  fellsisland: { load: () => import('./fellskeyMoments.js'), has: ['bees', 'cairn', 'maps', 'mooring'] },
   strade: { load: () => import('./montecassettaMoments.js'), has: ['cork', 'red', 'eight', 'lunch'] },
 };
 
