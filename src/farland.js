@@ -115,6 +115,7 @@ export function createFarLand(scene, { sets, landTint, water, ice }) {
     const from = out ? at(Math.max(O, Math.min(N - 1 - O, mirrored(i))), Math.max(O, Math.min(N - 1 - O, mirrored(j)))) : v;
     if (trees[from] && !pool) up = Math.min(1, trees[from] / 2.5) * (3 + 6.5 * hash(x, z)) * size[from] / trees[from];
     if (!out && inRock(x, z)) { y -= 30; up = 0; }
+    if (world.CITY && !out && world.CITY.edge(x, z) > 0) { y -= 1.5; up = 0; }   // a real city's houses stand here from afar too (squareMesh.js)
     if (pool) { if (!out) bed.push([v, y, pool.y, world.WATERS.indexOf(pool)]); y = Math.min(y, pool.y) - 25; }
     if (out) {
       const k = ramp((out - 120 - 260 * hash(Math.floor(x / 300), Math.floor(z / 300))) / 800);

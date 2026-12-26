@@ -167,16 +167,16 @@ for (const b of BUILDINGS) {
   let lo = Infinity, hi = -Infinity;
   for (let x = b.x - b.w / 2 - 1; x <= b.x + b.w / 2 + 1; x += 0.5) {
     for (let z = b.z - b.d / 2 - 1; z <= b.z + b.d / 2 + 1; z += 0.5) {
-      expect(b.wet || plain(surfaceAt(x, z)) || surfaceAt(x, z) === 'sand', `building at ${b.x.toFixed(0)}, ${b.z.toFixed(0)} touches ${surfaceAt(x, z)}`);
+      expect(b.wet || b.city || plain(surfaceAt(x, z)) || surfaceAt(x, z) === 'sand', `building at ${b.x.toFixed(0)}, ${b.z.toFixed(0)} touches ${surfaceAt(x, z)}`);
       lo = Math.min(lo, height(x, z)); hi = Math.max(hi, height(x, z));
     }
   }
   // Our own buildings (ownBuildings.js) have a stone foot down into the land, so theirs may fall a little.
-  expect(b.wet || hi - lo < (b.own ? (hi - lo < 0.9 && ['boathouse', 'bothy', 'tophut', 'landing', 'barn', 'lighthouse', 'sunshack', 'farmhouse'].includes(b.own) ? 1 : 0.5) : 0.15), `ground under building at ${b.x.toFixed(0)}, ${b.z.toFixed(0)} varies by ${(hi - lo).toFixed(2)} m`);
+  expect(b.wet || b.city || hi - lo < (b.own ? (hi - lo < 0.9 && ['boathouse', 'bothy', 'tophut', 'landing', 'barn', 'lighthouse', 'sunshack', 'farmhouse'].includes(b.own) ? 1 : 0.5) : 0.15), `ground under building at ${b.x.toFixed(0)}, ${b.z.toFixed(0)} varies by ${(hi - lo).toFixed(2)} m`);
 }
 // Trees stand on plain ground (palms on the beach too), outside buildings; workshops and stashes can be reached.
 for (const [x, z] of TREES) {
-  expect(plain(surfaceAt(x, z)) || surfaceAt(x, z) === 'sand', `tree on ${surfaceAt(x, z)} at ${x.toFixed(0)}, ${z.toFixed(0)}`);
+  expect(plain(surfaceAt(x, z)) || surfaceAt(x, z) === 'sand' || (world.CITY && ![0, 2].includes(world.CITY.kindAt(x, z))), `tree on ${surfaceAt(x, z)} at ${x.toFixed(0)}, ${z.toFixed(0)}`);
   expect(!BUILDINGS.some(b => Math.abs(x - b.x) < b.w / 2 + 1 && Math.abs(z - b.z) < b.d / 2 + 1), `tree in a building at ${x.toFixed(0)}, ${z.toFixed(0)}`);
 }
 for (const w of WORKSHOPS) expect(surfaceAt(w.x, w.z) !== 'water', `${w.name} is in the water`);
@@ -591,9 +591,9 @@ console.log(`${TREES.length} trees, ${BUILDINGS.length} buildings, ${WORKSHOPS.l
 // Collisions on the real map: ride straight at a tree and at the co-op wall at 6 m/s.
 console.log('\nCollisions at 6 m/s (22 km/h), pedalling the whole time:');
 const tree = TREES.find(([x, z]) => Math.abs(height(x, z + 10) - height(x, z)) < 2 && !TREES.some(([ox, oz]) => (ox !== x || oz !== z) && Math.abs(ox - x) < 2.5 && oz > z && oz < z + 12));   // a lone tree with a fairly level run at it
-const crash = (label, x, z, gap) => {
-  const b = createBike(x, z, Math.PI, world);
-  b.vz = -6;
+const crash = (label, x, z, gap, way = Math.PI) => {
+  const b = createBike(x, z, way, world);
+  b.vx = Math.sin(way) * 6; b.vz = Math.cos(way) * 6;
   let closest = Infinity;
   run(b, { pedal: 1, brake: 0, steer: 0 }, 4, world, () => { closest = Math.min(closest, gap(b)); });
   const stopped = kmh(b);
@@ -608,7 +608,8 @@ const crash = (label, x, z, gap) => {
 };
 crash('tree trunk', tree[0], tree[1] + 10, b => Math.hypot(b.x - tree[0], b.z - tree[1]) - treeRadius(tree[2]));
 const coop = BUILDINGS[0];
-crash('co-op wall', coop.x, coop.z + coop.d / 2 + 10, b => b.z - (coop.z + coop.d / 2));
+if (coop.city) { const [fx, fz] = coop.face, [dx, dz] = coop.door; const u = [0, 3, -3, 5, -5].find(u => [2, 3, 4, 5, 6, 7, 8, 9, 10].every(v => !world.blocked(dx + fx * v + fz * u, dz + fz * v - fx * u, 0.5))) ?? 0; crash('co-op wall', dx + fx * 10 + fz * u, dz + fz * 10 - fx * u, b => (b.x - dx) * fx + (b.z - dz) * fz, Math.atan2(-fx, -fz)); }   // the wall of a real house, straight on, past what stands by its door
+else crash('co-op wall', coop.x, coop.z + coop.d / 2 + 10, b => b.z - (coop.z + coop.d / 2));
 
 // Ragdoll crashes (a setting): physics.js says how hard the bike went into the trunk; a fast hit throws
 // the rider, who tumbles and slides to a stop on the ground, outside the trunk, every bone its own length.
@@ -4473,7 +4474,7 @@ if (OPEN.includes(MAP_ID)) {
     expect(circ.y - t0.top + 120 > 40, 'circling in a thermal should climb');
     expect(thermalSun(12.5) === 1 && thermalSun(3) === 0 && thermalSun(12.5, 'rain') === 0 && thermalSun(12.5, 'grey') < 0.5, 'thermals: strongest midday under fair skies, none at night or in rain');
     const P = world.HELIPAD;
-    expect(P && world.surfaceAt(P.x, P.z) !== 'water' && !world.blocked(P.x, P.z) && Math.hypot(P.x, P.z) < 400, 'the helipad should stand on dry, clear ground by town');
+    expect(P && world.surfaceAt(P.x, P.z) !== 'water' && !world.blocked(P.x, P.z) && Math.hypot(P.x, P.z) < (world.CITY ? 600 : 400), 'the helipad should stand on dry, clear ground by town');
     // The vario: notes well apart in a thermal, and none for a swoop in still air.
     {
       const { varioDue } = await import('./src/flight.js'), notes = (input, air) => { const g = createGlide(0, 0, 900, 0), b = {}, at = []; for (let i = 0; i < 60 * 20; i++) { stepGlide(g, 1 / 60, { pitch: input(i / 60) }, [0, 0], () => 0, Infinity, air); if (varioDue(b, g, 1 / 60)) at.push(i / 60); } return at; };
@@ -5982,7 +5983,7 @@ if (MAP_ID !== 'tutorial') {
   const { layCrossings } = await import('./src/crossings.js'), tw = await import('./src/trailwork.js');
   const keep = () => JSON.stringify([world.STASHES, world.CAPS, world.PLATES, world.SIGHTS, world.DROP_SPOTS, world.BUILDINGS, world.JUMPS, world.MAILBOXES]), had = keep(), t0 = performance.now(), all = layCrossings(), ms = performance.now() - t0;
   expect(keep() === had, 'the bridges over the gaps moved something');
-  expect(all.length >= 1 && (MAP_ID === 'tutorial' || all.some(c => c.broken)) && new Set(all.map(c => c.name)).size === all.length, `${all.length} bridges over gaps, ${all.filter(c => c.broken).length} broken`);
+  expect(all.length >= 1 && (MAP_ID === 'tutorial' || world.CITY || all.some(c => c.broken)) && new Set(all.map(c => c.name)).size === all.length, `${all.length} bridges over gaps, ${all.filter(c => c.broken).length} broken`);
   const st = { tools: {} }, on = (c, u, v = 0) => [c.a[0] + Math.sin(c.heading) * u + Math.cos(c.heading) * v, c.a[1] + Math.cos(c.heading) * u - Math.sin(c.heading) * v];
   // Rolled at an end from 4 m out: how far along the deck it gets (beside the deck is not on it).
   const roll = (c, dir) => { const [x, z] = on(c, dir > 0 ? -4 : c.len + 4), h = c.heading + (dir > 0 ? 0 : Math.PI), b = createBike(x, z, h, world); b.vx = Math.sin(h) * 5; b.vz = Math.cos(h) * 5; run(b, { pedal: 0.5, brake: 0, steer: 0 }, 4, world); const u = (b.x - c.a[0]) * Math.sin(c.heading) + (b.z - c.a[1]) * Math.cos(c.heading), v = (b.x - c.a[0]) * Math.cos(c.heading) - (b.z - c.a[1]) * Math.sin(c.heading); return Math.abs(v) < c.w / 2 ? u : dir > 0 ? -1 : c.len + 1; };
@@ -6305,7 +6306,7 @@ if (world.LIFTS.length) {
 
 // A town's small shops (mainstreet.js): a door to stand at for each, and something with a name and a price on every shelf, bought out and stocked again.
 async function counters() {
-  const S = await import('./src/mainstreet.js'), doors = S.layMainStreet(), shops = { wheelhouse: S.SHOPS, fourwinds: S.BIG_RING }[MAP_ID], shopper = { owned: Object.fromEntries(Object.keys(SLOTS).map(k => [k, {}])), bought: [], odo: 5000, caps: 9999, gear: { discs: [] }, found: [], revealed: [], parcels: [], look: { hair: 'short', beard: 'none', hairColor: 'brown' }, closet: [], kit: {}, build: STOCK, true: 0.8, settings: {} };
+  const S = await import('./src/mainstreet.js'), doors = S.layMainStreet(), shops = { wheelhouse: S.SHOPS, fourwinds: S.BIG_RING, harvard: S.SQUARE }[MAP_ID], shopper = { owned: Object.fromEntries(Object.keys(SLOTS).map(k => [k, {}])), bought: [], odo: 5000, caps: 9999, gear: { discs: [] }, found: [], revealed: [], parcels: [], look: { hair: 'short', beard: 'none', hairColor: 'brown' }, closet: [], kit: {}, build: STOCK, true: 0.8, settings: {} };
   let wares = 0;
   expect(doors.length === Object.keys(shops).length, `${doors.length} doors for ${Object.keys(shops).length} shops`);
   for (const d of doors) {
@@ -6317,6 +6318,27 @@ async function counters() {
     }
   }
   return { S, doors, wares };
+}
+
+// Square Taper: the tobacconist's stands at 1316 Massachusetts Avenue, across from the Yard, and sells Gold Shag (Finn, 2026-12-25).
+if (MAP_ID === 'harvard') {
+  const { doors } = await counters(), d = doors.find(q => q.sign === 'Leavitt & Peirce'), buyer = { pantry: {} };
+  expect(d && Math.hypot(d.b.door[0] - 114.1, d.b.door[1] - 72.2) < 2, "Leavitt & Peirce is not at its address");
+  d?.shop.stock(buyer).find(o => /Gold Shag/.test(o.name))?.give(buyer);
+  expect(buyer.pantry.tobacco > 0 && buyer.pantry.shag, 'no Gold Shag at Leavitt & Peirce');
+}
+
+// The students about the Square (students.js): there to be seen, walking, never in a wall, and out of the way of a bike.
+if (world.CITY) {
+  const { createStudents, MANY, WALK } = await import('./src/students.js'); let seed = 5; const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647, said = [];
+  for (const [x, z] of [[0, 14], [100, -100], [-60, 100], [215, -60]]) {
+    const S = createStudents({ CITY: world.CITY, blocked: world.blocked, rand }), you = { x, z, vx: 0, vz: 0 }; let walls = 0, went = 0;
+    for (let i = 0; i < 1800; i++) { const was = S.all.map(s => [s.x, s.z]); S.step(1 / 60, you, 12, true); S.all.forEach((s, k) => { if (!s.placed) return; if (world.CITY.blocked(s.x, s.z, 0.2)) walls++; const d = Math.hypot(s.x - was[k][0], s.z - was[k][1]); if (d < 0.2) went += d; }); }
+    const here = S.all.filter(s => s.placed).length, pace = went / 30 / WALK; said.push(here);
+    expect(here > MANY * 0.7 && !walls && pace > 0.8, `students at ${x}, ${z}: ${here} of ${MANY}, ${walls} times in a wall, ${pace.toFixed(2)} m/s`);
+    S.step(1 / 60, you, 2, true); you.x = 900; you.z = 900; S.step(1 / 60, you, 12, true); expect(!S.all.some(s => s.placed), 'students out in the country');
+  }
+  console.log(`Students on foot: ${said.join(', ')} of ${MANY} round four places.`);
 }
 
 // Hollis filled in (towns.js; Finn, 2026-12-23: "downtown Hollis ... needs to be brought up to the standard of Wrenchburg"): laid late, it moves
@@ -8075,7 +8097,7 @@ if (MAP_ID === 'homespoke') {   // the cat's rounds: every stop got to, by a way
       if (!p.run && !p.line) continue;
       const R = createRide(q.show, p, height); let o = null, t = 0, wrong = 0, into = 0;
       for (; t < 60 && !o?.done; t += 1 / 60) { o = R.step(1 / 60); const b = o.pose; if (![b.x, b.y, b.z, b.heading, b.pitch, b.lean].every(Number.isFinite)) wrong++; if (world.blocked(b.x, b.z, 0.35 + b.y - height(b.x, b.z))) into++; }
-      expect(o.done && !wrong && into < 12, `${q.name} as shown: ${o.done ? '' : 'never ends '}${wrong ? 'goes nowhere ' : ''}${into ? `through something ${into}` : ''}`);
+      expect(o.done && !wrong && into < 12, `${q.name} as shown: ${o.done ? '' : 'never ends '}${wrong ? 'goes nowhere ' : ''}${into ? `through something ${into}, near ${p.x.toFixed(0)}, ${p.z.toFixed(0)}` : ''}`);
       shown++;
     }
     const lost = none.filter(id => id.endsWith('!'));

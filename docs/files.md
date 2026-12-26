@@ -337,6 +337,12 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/touch.js` | On-screen controls: the stick, brake strips and each game's own buttons, mostly sent as key presses. |
 | `tools/notes.mjs` | The notes themselves: checks that CLAUDE.md stays short and `docs/` is all listed, and finds every entry about a word or a file (`node tools/notes.mjs berm`). |
 | `src/homespoke.js`, `tools/build_homespoke.mjs` | Homespoke, the map of "Second Best Day Ever", and what writes it (about 15 s; `stat` prints every trail, `places FILE` the story's spots). Change the tool, never the map. |
+| `src/harvard.js`, `tools/build_harvard.mjs` | Square Taper, the island with Harvard Square on it, and what writes it (about 12 s; `stat` prints every trail). Change the tool, never the map. |
+| `tools/harvard_city.py`, `tools/harvard_ground.py`, `tools/harvard_city.json`, `tools/harvard_drawn.json` | The City of Cambridge's open data read and simplified into the Square's shapes: the first reads the downloads, the second parts the ground into pieces and gives the houses roofs. |
+| `tools/harvard_places.mjs`, `tools/harvard_ways.mjs`, `tools/harvard_study.json` | Where the game's shops are in the Square, the student story's places and ways, and what finds and tests those ways. |
+| `src/city.js` | A real city on a map, the rules, no drawing (`world.CITY`): what each half metre of ground is, kerbs, the Pit, steps, walls and fences you run into, shopfronts. |
+| `src/students.js` | Who is on foot about the Square, where they walk and stand, no drawing; main.js `walkStudents` draws them with the game's own people. |
+| `src/squareMesh.js`, `src/squareShops.js`, `src/squareLandmarks.js` | The city as drawn: ground, houses with painted windows, lamplight; shopfronts, their names, awnings and tables; the library, church, statue, gate, kiosk, towers and river bridges. |
 | `tools/homespoke_desert.mjs` | Homespoke's desert corner: its four lines, the rock round them, pools, piles, ridges, sights and where plants stand. Read by `tools/build_homespoke.mjs`. |
 | `src/homeDesert.js` | What stands there: boulder piles, badland ridges, the cracks of the dry lake, and the solid boxes of the first two. Loaded by `src/ownBuildings.js`. |
 | `src/slickrock.js` | The colors of bare sandstone where a biome is `slick`: thin level beds, and the tire stripe along a line. |
