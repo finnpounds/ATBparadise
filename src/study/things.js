@@ -40,10 +40,14 @@ export function orangeTag(owner = 'TBA') {
 
 // ---- Bikes nobody came back for, in a heap: a few kinds, drawn over and over, a mesh to each kind. ----
 // Everything there is to a bike as one shape with its colors on its corners.
+const STEP = 0.012;
 function whole(g) {
   g.updateMatrixWorld(true); const pos = [], nor = [], col = [], c = new THREE.Color();
   g.traverse(o => { if (!o.isMesh || o.isInstancedMesh || !o.visible || !o.geometry.attributes.normal || o.material.transparent) return; const q = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(o.matrixWorld), n = q.attributes.position.count, own = q.attributes.color; c.copy(o.material.color ?? c.set(0x888888)); for (let i = 0; i < n * 3; i++) { pos.push(q.attributes.position.array[i]); nor.push(q.attributes.normal.array[i]); col.push(c.toArray()[i % 3] * (own && o.material.vertexColors ? own.array[(i / 3 | 0) * own.itemSize + i % 3] : 1)); } });
-  const out = new THREE.BufferGeometry(); for (const [k, v] of [['position', pos], ['normal', nor], ['color', col]]) out.setAttribute(k, new THREE.Float32BufferAttribute(v, 3)); return out;
+  // Forty of them at once, half in the dark: every corner goes to the nearest half inch, and what is then no bigger than nothing, or drawn already, is left out.
+  const keep = [[], [], []], seen = new Set(), at = i => [0, 1, 2].map(k => Math.round(pos[i * 3 + k] / STEP)).join();
+  for (let t = 0; t < pos.length / 3; t += 3) { const a = at(t), b = at(t + 1), d = at(t + 2), id = [a, b, d].sort().join(';'); if (a === b || b === d || a === d || seen.has(id)) continue; seen.add(id); [pos, nor, col].forEach((v, j) => { for (let i = t * 3; i < t * 3 + 9; i++) keep[j].push(j ? v[i] : Math.round(v[i] / STEP) * STEP); }); }
+  const out = new THREE.BufferGeometry(); for (const [k, v] of [['position', keep[0]], ['normal', keep[1]], ['color', keep[2]]]) out.setAttribute(k, new THREE.Float32BufferAttribute(v, 3)); return out;
 }
 const HEAP = [['rockhopper', 'red'], ['antelope', 'forest'], ['ridgerunner', 'factory'], ['pinemtn', 'navy']];
 // at: [x, z, up, heading, roll, lean back], in the heap's own place.

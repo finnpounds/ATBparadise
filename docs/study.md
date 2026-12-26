@@ -34,6 +34,8 @@ You need a fourth class. The one that is left is Independent Study 0, instructor
 - Rooms (the cellar, the hall, the corridors) are built 150 to 190 m over their own doors, as in the other two.
 - The corridors in December are not ridden on the game's physics: the pedals, steering and brakes are yours, the movement is the scene's own. The same goes for running beside the professor.
 - The clock in the last ride goes by how far you have come, not by the second: it is always four minutes past when you get there.
+- The heap in the cellar is 22 bikes drawn from four shapes, every corner rounded to half an inch (`whole` in things.js): 2.7 million triangles a frame before, 0.9 now, and you can't tell. Look at that number before adding to the room.
+- The city's streets are longer than some scenes want: `places.js` cuts them (`last`, `past`) and says where. The river ends short of a bridge whose wall stands across the path.
 - check.mjs holds the tables against the chapters and rides along the ways of its island.
 
 Not judged by Finn: any of it. Looked at headless only: how it feels on a controller, how it sounds (the cello above all) and whether the jokes land are open. Nobody has played it on a phone.
