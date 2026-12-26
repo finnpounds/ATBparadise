@@ -1029,6 +1029,23 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
   expect(close && N.fromLink('#ride=' + code) === code && !N.fromLink('#ride=hello') && first?.slot === 'pedals' && !second && !g.list().length,
     'riding with friends: a state should come back the same, a room code from its link, a dropped part go to one rider only');
 }
+{ // What friends see you do (showing.js, Finn 2026-12-26): a thing's looks go over the wire and back; what is named and seen is sent, and nothing
+  // else; what has come is drawn part way between; and what isn't what it says it is goes no further.
+  const W = await import('./src/showing.js'), THREE = await import('./vendor/three.module.js');
+  const scene = new THREE.Scene(), hold = new THREE.Group(), box = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.2, 0.3), new THREE.MeshLambertMaterial({ color: 0xcc3311 }));
+  hold.position.set(10, 2, -5); hold.scale.x = -1; box.position.x = 1; hold.add(box); scene.add(hold);
+  const hid = new THREE.Mesh(box.geometry, box.material); hid.visible = false; scene.add(W.shown(hid), new THREE.Mesh(box.geometry, box.material));
+  W.shown(box); const never = W.shown(new THREE.Mesh(box.geometry, box.material), { when: () => false }); scene.add(never); scene.updateMatrixWorld(true);
+  const S = W.createShowing(scene), body = { eyes: true, at: [10, 0, -5], yaw: 0, pitch: 0 }, look = t => JSON.parse(JSON.stringify(S.look(t, { body, bike: Object.assign(new THREE.Group(), { visible: false }) })));
+  const one = look(1000), bits = S.next(9), far = W.createProps(new THREE.Scene()); for (const p of bits) far.piece('a', p);
+  const g = far.shapes.get(one.t?.[0][1]), B = g && new THREE.Box3().setFromBufferAttribute(g.attributes.position), c = g && new THREE.Color().fromBufferAttribute(g.attributes.color, 0);
+  hold.position.x = 11; scene.updateMatrixWorld(true); const two = look(1100), T = W.createTrack(); T.push(one, 0); T.push(two, 100);
+  const mid = T.at(50 + W.BEHIND), bytes = JSON.stringify(two).length;
+  console.log(`What friends see you do: a box is ${bits.reduce((n, p) => n + p.d.length, 0)} characters once, then ${bytes} bytes a message, ${W.HZ} a second`);
+  expect(one.t?.length === 1 && one.k === 0 && W.sane(one) && Math.abs(B.max.z - 0.15) < 0.001 && Math.abs(c.r - box.material.color.r) < 0.02 && !S.next(9).length, 'a thing in your hands should be sent once, and what is hidden or not named not at all');
+  expect(Math.abs(mid.t[0][2] / 1000 - (one.t[0][2] + two.t[0][2]) / 2000) < 0.01 && T.at(5000) === null, 'half way between two messages it should be half way, and gone when nothing more comes');
+  expect(![null, {}, { m: 1, b: [1] }, { m: 1, t: [[1, 2]] }, { m: 1, t: 'x' }, { m: 1, l: [[1, 2, null, 4, 5, 6, 7, 8]] }, { m: 'x' }].some(W.sane) && far.piece('a', { k: 'bad', i: 0, n: 1, d: '@@' }) === undefined && !far.shapes.has('bad'), 'a message that is not one was taken');
+}
 { // Games with the friends on the ride (friendgames.js, Finn 2026-12-21: "play the games with friends"): the referee played through
   // each game, and a kendama go watched from another device lands just what the player's did.
   const F = await import('./src/friendgames.js'), KD = await import('./src/kendama.js');

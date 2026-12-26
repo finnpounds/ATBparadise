@@ -21,6 +21,7 @@ import { soil, CLOTH, clothName, KIT, someone, SKIN, HAIR_COLOR, riderScale, pol
 // A rider's clothes and looks as the colours the simpler figures are drawn in (paintball, boats, gliders).
 const personLook = ({ kit, look }) => [CLOTH[kit.top]?.pattern ? 0x777777 : CLOTH[kit.top]?.color ?? 0xd9603b, CLOTH[kit.bottoms]?.color ?? 0x2d3a4f,
   SKIN[look.skin], HAIR_COLOR[look.hairColor], kit.head !== 'none' ? CLOTH[kit.head]?.color ?? null : null];
+import { shownBody } from './showing.js';
 import { startCrash, stepCrash, joint, bikeFrame, getUp, CRASH, thrown } from './ragdoll.js';
 import { createMinimap, LIFT_COLOR } from './minimap.js';
 import { freshQuiet, stepQuiet } from './quiet.js';
@@ -127,7 +128,7 @@ import { runFor, plan } from './partsrun.js';
 import { housingSet } from './shopkeep.js';
 import { on as breakdownsOn, rideOn, landed, troubled, tubeless, fixes, fix, troubleName, TROUBLE, helps, help, NEEDS, kitOf } from './breakdowns.js';
 import { createPicnics } from './picnics.js';
-import { parts, heard as wordsIn, pieces, readFor } from './subtitles.js';
+import { parts, heard as wordsIn, pieces, readFor, fitTo, sayAt } from './subtitles.js';
 import { createRiders, replan, VENUES, groupRoute, ROSTER } from './riders.js';
 import { bikeBox } from './elbows.js';
 import { fromHash, decode, nameOf } from './share.js';
@@ -3038,6 +3039,7 @@ function rideSkills(dt, v) {
   else if (W.bank && (W.off = (W.off ?? 0) + dt) > 0.5) { if (Math.abs(W.turn) > 0.9) skills.hit('berm'); W.turn = W.bank = W.off = 0; }
 }
 const feelCard = createFeelCard({ state, save, pad: () => padSeen });   // tuning the feel as you ride
+sayAt(state.settings);
 const settings = createSettings({ bike, sound, triggers, feelCard, actions: {
   map: () => bigmap.open(here()), parts: () => openParts(), unstick, free: on => workshop.setFree(on),
   onFoot: () => activities.onFoot(), bike: () => activities.backToBike(), friends: () => party.open(), phone: () => phone(), daybook: () => dayPage.open(),
@@ -3190,7 +3192,7 @@ const smallPlay = ourTown && world.PIECES.some(p => SMALL[p[0]]) ? (await import
 if (smallPlay) { activities.setSmall(smallPlay); window.smallPlay = smallPlay; }
 // Boats (boating.js, boats.js): the canoes by the water, the Oru carried on the bike, the sailboats; afloat, a frame of its own.
 const boating = createBoating({ scene, camera, bike, state, sound, toast: (...a) => toast(...a), setRider, bikeMesh: () => bikeMesh, poseBike: (m, b) => poseBike(m, b, false, 0.02),
-  look: () => personLook(state), firstPerson: () => footFirst(state.settings), save: () => save(), landed: () => { firstFrame = true; hands.cruise = false; } });   // ashore, the pedals don't go on by themselves
+  look: () => personLook(state), firstPerson: () => footFirst(state.settings), fishing: () => activities.angling(), save: () => save(), landed: () => { firstFrame = true; hands.cruise = false; } });   // ashore, the pedals don't go on by themselves
 window.boating = boating;
 const railbiking = world.RAILBIKE ? (await import('./railbiking.js')).createRailbiking({ scene, camera, world, bike, state, sound, toast: (...a) => toast(...a), bikeMesh: () => bikeMesh, you: () => activities.walker() }) : null;   // the rail bike and the echo, on a map that has them
 // Homespoke's weather adventures (homeDays.js): the low tide road, the frozen lake, the snow day. A scene of theirs has a frame of its own (homeFrame).
@@ -3232,7 +3234,7 @@ railCue.className = 'lowcue'; railCue.style.cssText = 'position:fixed;left:50%;b
 document.body.appendChild(railCue);
 window.trains = trains;
 // Riding with friends (party.js, net.js): up to four, from a link.
-const party = createParty({ scene, bike, state, world, take, save, toast: (...a) => toast(...a), found: (...a) => found(...a), menu: (...a) => activities.menu(...a), standing: () => activities.shownAt(), activities,
+const party = createParty({ scene, bike, state, world, take, save, toast: (...a) => toast(...a), found: (...a) => found(...a), menu: (...a) => activities.menu(...a), standing: () => activities.shownAt(), activities, sound, ridden: () => ridden && !crash && !skiing.on(), mesh: () => bikeMesh,
   // Free to be brought to a game together: riding or walking about, not on the way somewhere or in the middle of something.
   free: () => activities.ready() && !activities.racing() && !sprint && !alleycat && !meetups.racing() && !crash && !photo.busy() && !skiing.on() && !liftRide.on() && !trains.on() && !metro.on() && !flying.on() && !boating.on() && !cozy?.on() && !homeDays?.on() });
 const ghost = createGhost(scene, world, state);
@@ -5184,18 +5186,14 @@ function sayPiece() {
   subEl.innerHTML = '<div><small></small><p></p></div>';   // made afresh, so each piece comes up softly (index.html)
   subEl.querySelector('small').textContent = name;
   subEl.querySelector('p').textContent = words;
-  subEl.style.setProperty('--say', state.settings.saySize ?? 1);
   fitSay();
   subEl.classList.add('show');
 }
 // The backing as wide as the words, not as the most they could be; again when the room for them changes (a card up beside them, a phone turned).
 let sayRoom = 0;
 function fitSay() {
-  const box = subEl.firstChild, run = document.createRange();
-  box.style.width = '';
   sayRoom = subEl.clientWidth;
-  run.selectNodeContents(subEl.querySelector('p'));
-  box.style.width = `${Math.ceil(Math.max(120, ...[...run.getClientRects()].map(r => r.width))) + 44}px`;
+  fitTo(subEl.firstChild, subEl.firstChild);
 }
 function hush() { speech = null; subEl.classList.remove('show', 'more'); }
 function nextSaid() {
@@ -5830,6 +5828,7 @@ if (ourTown?.of('library').length) setTimeout(() => import('./townNights.js').th
 }).catch(e => console.warn('town nights:', e)), 1500);
 
 const camGoal = new THREE.Vector3();
+shownBody(() => crash && ragdoll);
 let crash = null, crashThud = 0, ragdoll = null, upAt = -Infinity;   // a crash under way (ragdoll.js), when to thud again, the thrown rider's mesh, and when you last got up
 
 // The rider on the bike shows, or not (thrown off in a crash).
