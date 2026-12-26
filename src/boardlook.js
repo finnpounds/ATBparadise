@@ -1,6 +1,6 @@
 // Downhill longboarding, how the rider and board look: the board (deck, trucks that steer, wheels), the game's own dressed rider posed on it for every
 // stance (tuck, stood up, arms out, heelside and toeside slides stood up and with a glove down, a foot down, a push, sat on the road), and the lines the
-// wheels leave when they slide. boarding.js makes the scene and calls these each frame. All the poses are by eye, from how it is done: Finn has not seen them.
+// wheels leave when they slide. boarding.js makes the scene and calls these each frame. The poses are by eye; standing, the tuck, the stood-up slides and the heelside hand-down one were set against frames of Byron Essert's Blood Orange raw run (docs/longboard.md). Finn has not seen them.
 import * as THREE from 'three';
 import { buildRagdoll, poseRagdoll } from './bikeMesh.js';
 import { BOARD, BOARDS, WHEELS, angle, switched, heelside, speed } from './board.js';
@@ -72,14 +72,14 @@ export const WHEEL_COLOR = { freeride: 0xf2e8d0, race: 0xe2553a, cruiser: 0xe9a2
 const S = (pelvis, neck, turn, handF, handB, footF, footB, kF, kB) => ({ pelvis, neck, turn: [turn, 0, 0], handF, handB, footF, footB, kF, kB });
 const ROAD = -DECK + 0.02;
 const POSE = {
-  stand: S([0, 0, 0.84], [0.03, 0.04, 1.31], 0.25, [0.32, 0.16, 0.95], [-0.3, 0.18, 0.95], [0.25, 0.02, 0], [-0.25, 0, 0], [0.4, 1, 0.1], [-0.4, 1, 0.1]),
+  stand: S([0, 0, 0.84], [0.03, 0.05, 1.3], 0.25, [0.22, 0.17, 0.84], [-0.2, 0.19, 0.84], [0.25, 0.02, 0], [-0.25, 0, 0], [0.4, 1, 0.1], [-0.4, 1, 0.1]),      // easy, arms hanging, a little forward at the shoulders
   crouch: S([-0.03, 0.02, 0.5], [0.1, 0.06, 0.93], 0.3, [0.3, 0.2, 0.62], [-0.3, 0.18, 0.6], [0.25, 0.02, 0], [-0.25, 0, 0], [0.5, 1, 0.2], [-0.5, 1, 0.2]),
   ollie: S([0, 0.02, 0.6], [0.07, 0.05, 1.05], 0.22, [0.44, 0.2, 1.18], [-0.44, 0.16, 1.12], [0.25, 0.02, 0.02], [-0.25, 0, 0.02], [0.6, 1, 0.2], [-0.6, 1, 0.2]),
-  air: S([0, 0, 0.9], [0, 0.02, 1.38], 0.4, [0.5, 0.18, 1.46], [-0.52, 0.16, 1.44], [0.25, 0.02, 0], [-0.25, 0, 0], [0.4, 1, 0.1], [-0.4, 1, 0.1]),
-  tuck: S([-0.17, 0, 0.55], [0.27, 0.02, 0.7], 0.92, [-0.3, 0.1, 0.63], [-0.32, -0.08, 0.63], [0.27, 0, 0], [-0.2, 0.04, 0.03], [1, 0.25, 0.3], [1, 0.5, -0.5]),
-  heelUp: S([0, -0.2, 0.64], [0.02, -0.13, 1.11], 0.12, [0.46, 0.3, 1.06], [-0.46, 0.28, 1.04], [0.26, 0, 0], [-0.26, 0, 0], [0.45, 1, 0], [-0.45, 1, 0]),
-  toeUp: S([0, 0.1, 0.66], [0.04, 0.34, 1.06], -0.12, [0.42, 0.52, 0.94], [-0.44, 0.36, 1.1], [0.26, 0, 0], [-0.26, 0, 0], [0.4, 1, -0.3], [-0.4, 1, -0.3]),
-  heelGlove: S([-0.02, -0.15, 0.34], [0.1, -0.36, 0.75], 0.3, [0.3, -0.78, ROAD], [-0.12, 0.26, 0.74], [0.24, 0, 0], [-0.24, 0, 0], [0.5, 1, 0.4], [-0.5, 1, 0.4]),
+  air: S([0, 0, 0.9], [0, 0.02, 1.38], 0.4, [0.2, 0.62, 1.24], [-0.14, -0.6, 1.24], [0.25, 0.02, 0], [-0.25, 0, 0], [0.4, 1, 0.1], [-0.4, 1, 0.1]),
+  tuck: S([-0.17, 0, 0.55], [0.27, 0.02, 0.7], 0.92, [-0.3, 0.1, 0.63], [-0.32, -0.08, 0.63], [0.27, 0, 0], [-0.22, 0.03, 0.085], [1, 0.25, 0.3], [1, 0.5, -0.5]),   // the back foot is up on its toes behind the front one
+  heelUp: S([0, -0.38, 0.72], [0.01, -0.6, 1.12], 0.1, [0.4, -0.1, 1.08], [-0.36, -0.86, 1.58], [0.26, 0, 0], [-0.26, 0, 0], [0.45, 1, 0.5], [-0.45, 1, 0.5]),   // a plank leant back up the hill, legs near straight, back arm thrown up, front arm out where it is going
+  toeUp: S([0, 0.28, 0.75], [0.04, 0.6, 1.1], -0.1, [0.26, 0.7, 0.72], [-0.2, 0.74, 0.7], [0.26, 0, 0], [-0.26, 0, 0], [0.4, 1, -0.5], [-0.4, 1, -0.5]),          // leant over the toes, legs near straight, head leading, arms hanging low
+  heelGlove: S([-0.02, -0.15, 0.34], [0.1, -0.36, 0.75], 0.3, [0.3, -0.6, ROAD], [-0.16, -0.3, 1.06], [0.24, 0, 0], [-0.24, 0, 0], [0.5, 1, 0.4], [-0.5, 1, 0.4]),   // sat low over the board, the other arm up over the head
   toeGlove: S([0, 0.1, 0.43], [0.08, 0.49, 0.62], 0, [0.32, 0.86, ROAD], [-0.14, 0.82, ROAD], [0.25, 0, 0], [-0.25, 0, 0], [0.5, 1, -0.5], [-0.5, 1, -0.5]),
   foot: S([0.1, 0.05, 0.72], [0.17, 0.09, 1.18], 0.85, [0.34, 0.22, 0.86], [-0.06, 0.34, 0.86], [0.22, 0, 0], [-0.04, 0.27, ROAD], [1, 0.4, 0], [1, 0.4, 0.3]),
   down: S([0, 0, ROAD + 0.12], [-0.33, 0, ROAD + 0.46], 1, [-0.4, 0.3, ROAD], [-0.4, -0.3, ROAD], [0.78, 0.14, ROAD + 0.04], [0.74, -0.16, ROAD + 0.04], [0, 0, 1], [0, 0, 1]),
@@ -161,6 +161,10 @@ export function poseAll(rider, board, b, hill, dt) {
     const g = b.glove, sl = mix(mix(POSE.toeUp, POSE.heelUp, look.heel), mix(POSE.toeGlove, POSE.heelGlove, look.heel), g);
     pose = mix(pose, sl, look.slide);
   }
+  // A foot here is its ankle, and the rig's shoe has its sole 5 cm under that and its toe out ahead the way the knee points. So the ankle stands over
+  // the deck by that much, and back toward the heel rail when the shoe lies across the board, or the sole is in the deck and the toes are off it
+  // (Finn, 2026-12-26: "bug with the longboarders foot being off the board").
+  { const shoe = (f, k) => [f[0], f[1] - 0.045 * Math.abs(k[1]) / (Math.hypot(k[0], k[1]) || 1), f[2] + 0.05]; pose = { ...pose, footF: shoe(pose.footF, pose.kF), footB: shoe(pose.footB, pose.kB) }; }
   const goofy = b.goofy ? 1 : -1;                                          // toes are to the right of the nose, for a regular rider
   const toWorld = a => F.o.clone().addScaledVector(F.f, a[0] * K).addScaledVector(F.l, a[1] * K * goofy).addScaledVector(a[2] > 0.2 ? F.up : F.u, a[2] * K);
   // Lean in against the push of a carve: the body goes over as far as the push asks, the feet stay on the deck.
@@ -195,7 +199,7 @@ export function poseAll(rider, board, b, hill, dt) {
     return [j.x, j.y, j.z];
   };
   poseRagdoll(rider, at);
-  return { frame: F, hands: [J.handF, J.handB], gloveDown: look.slide * b.glove, wheel: W };
+  return { frame: F, hands: [J.handF, J.handB], feet: [J.footF, J.footB], gloveDown: look.slide * b.glove, wheel: W };
 }
 
 // ---- Thane lines ----
