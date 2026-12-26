@@ -72,6 +72,10 @@ export const SPOTS = {
     { name: 'Barchan Cable Bridge', style: 'cable', a: [-636.9, -206.5], b: [-596.3, -195.7], to: [[-640.1, -207.4, 1.5], [-594.3, -196.6, 1]] },
     { name: 'North Dune Trestle', style: 'trestle', a: [27.2, -692.8], b: [56.8, -663.2], to: [[37.8, -703.8, 1.5], [35.9, -650.1, 8]], broken: true },
   ],
+  dropout: [
+    { name: 'Flatground Hanging Bridge', style: 'cable', a: [8, -228], b: [29.1, -196.4], to: [[-23.3, -231.4, 8], [25.7, -192.9, 1.5]] },
+    { name: 'Halfway Rope Bridge', style: 'rope', a: [-58, -570], b: [-34, -546], to: [[-84.8, -617.8, 8], [-11.6, -530.9, 8]], broken: true },
+  ],
 };
 export function layCrossings(broke) {
   falls();                       // found (and kept) before a deck hangs over one

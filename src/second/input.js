@@ -24,7 +24,7 @@ export function createInput({ settings = {}, touch = null, hands = createRideHan
   const curve = hands.curve;
   const I = {
     mirror: false,                          // the picture is the wrong way round (Standing Water): left and right change places, so that right is still right on the screen
-    press: 0, held: 0, stick: { x: 0, y: 0 }, look: { x: 0, y: 0 }, pause: 0, any: 0,
+    press: 0, held: 0, alt: 0, stick: { x: 0, y: 0 }, look: { x: 0, y: 0 }, pause: 0, any: 0,
     get using() { return using; }, get pad() { return pad; },
     poll(playing = false) {                 // playing: the on-screen buttons are up, so a finger on the screen is not a press
       pad = [...(navigator.getGamepads?.() ?? [])].find(p => p?.connected && p.buttons.length > 9) ?? null;
@@ -33,6 +33,7 @@ export function createInput({ settings = {}, touch = null, hands = createRideHan
       const f = !playing && using === 'touch';
       I.press = hit(0) || key('Space', 'Enter', 'NumpadEnter') || (f && fingerHit) ? 1 : 0;
       I.held = now[0] || k('Space', 'Enter', 'NumpadEnter') || (f && finger) ? 1 : 0;
+      I.alt = hit(3) || key('KeyF') ? 1 : 0;
       I.pause = hit(9) || key('Escape') ? 1 : 0;
       I.stick.x = curve(pad?.axes[0] ?? 0) || (B(15) > 0.5) - (B(14) > 0.5) || k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft') || touch?.steer() || 0;
       I.stick.y = -curve(pad?.axes[1] ?? 0) || (B(12) > 0.5) - (B(13) > 0.5) || k('KeyW', 'ArrowUp') - k('KeyS', 'ArrowDown') || (touch?.pedal() ?? 0);

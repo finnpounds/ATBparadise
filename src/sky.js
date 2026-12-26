@@ -36,7 +36,7 @@ export const LIGHT = {
   wlSet: { value: new THREE.Vector4(40, 0.4, 0, 0) },   // a low sun: its height in degrees, and the evening's fire, hue and bank (evening.js)
   // Standing Water (docs/water-story.md): how far the land is in the other half of the year, 0 not at all, 1 all the way: greens go to gold, tree by tree. A pond or a
   // puddle may show the other side of it (looks.js BELOW). It is the picture's colors only, so it costs a test a pixel, and it can change from one frame to the next.
-  wlOther: { value: 0 },
+  wlOther: { value: 0 }, wlFireHue: { value: new THREE.Vector3( 1, 0.4, 0.12 ) }, wlOwn: { value: new THREE.Vector3( 0, -999, 0 ) },
   wlMirror: { value: 0 },                             // while a pond's reflection is drawn (looks.js) with no far land in it, how far it reaches; else 0
 };
 // Firelight (Finn, 2026-12-21: "make the fire ... like a light source of its own in a nice way. You can see firelight through the
@@ -160,6 +160,8 @@ mvPosition = modelViewMatrix * mvPosition;`);
 	uniform vec4 wlCloud;
 	uniform vec4 wlBow;
 	uniform vec4 wlFire[ 3 ];
+	uniform vec3 wlFireHue;
+	uniform vec3 wlOwn;
 	uniform float wlMirror;
 	uniform float wlOther;
 	uniform float wlShady;
@@ -223,6 +225,24 @@ mvPosition = modelViewMatrix * mvPosition;`);
 		diffuseColor.rgb = mix( diffuseColor.rgb * mix( vec3( 1.0 ), vec3( 0.42, 0.5, 0.52 ), wlSnowy.x ), vec3( 0.86, 0.91, 1.0 ), wlSnowy.x * smoothstep( 0.12, 0.42, wlUpN ) );
 	}
 #endif`;
+  // The far side of a puddle in its winter (wlOther 2, Standing Water): what faces up is white, what grows is rimed, a road is packed gray. Before the light, so it is lit as snow is.
+  C.lights_fragment_begin = `
+#if defined( USE_FOG ) && ! defined( WL_PLAIN )
+	if ( wlOther > 1.5 && wlOther < 2.5 ) {
+		vec3 wlC = material.diffuseColor;
+		float wlUp = dot( normal, mat3( viewMatrix ) * vec3( 0.0, 1.0, 0.0 ) ), wlSum = wlC.r + wlC.g + wlC.b + 0.002, wlLumpy = wlNoise( vWorldLight.xz * 1.3 ),
+			 wlLeaf = smoothstep( 0.02, 0.2, ( wlC.g - 0.72 * wlC.r - 0.28 * wlC.b ) / wlSum ), wlRoad = 0.0;
+		#ifdef WL_GROUND   // the roads, by their pale gravel or blue-black tar, against the brown of the woods
+		wlRoad = ( 1.0 - wlLeaf ) * smoothstep( 0.8, 0.95, wlUp ) * max( smoothstep( 0.6, 0.95, wlSum ), smoothstep( 0.0, 0.05, ( wlC.b - wlC.r ) / wlSum ) );
+		#endif
+		float wlLies = max( smoothstep( 0.3, 0.72, wlUp + 0.3 * ( wlLumpy - 0.5 ) ), wlLeaf * ( 0.62 + 0.3 * wlLumpy ) ) * smoothstep( 1.0, 2.2, distance( vWorldLight, cameraPosition ) );
+		#ifndef WL_GROUND
+		wlLies *= smoothstep( 1.3, 1.7, distance( vWorldLight, wlOwn ) );   // nothing settles on whoever is riding
+		#endif
+		material.diffuseColor = mix( wlC, mix( vec3( 0.82, 0.88, 0.97 ), vec3( 0.3, 0.31, 0.35 ), wlRoad * ( 0.7 + 0.3 * wlLumpy ) ), wlLies );
+	}
+#endif
+` + C.lights_fragment_begin;
   C.lights_fragment_begin += `
 #ifdef USE_FOG
 	for ( int i = 0; i < 3; i ++ ) {
@@ -230,19 +250,32 @@ mvPosition = modelViewMatrix * mvPosition;`);
 		vec3 wlTo = wlFire[ i ].xyz - vWorldLight;
 		float wlD2 = dot( wlTo, wlTo ), wlFall = max( 0.0, 1.0 - wlD2 / ${(FIRE_REACH ** 2).toFixed(1)} );
 		float wlFace = 0.2 + 0.8 * max( dot( geometryNormal, mat3( viewMatrix ) * wlTo ) * inversesqrt( wlD2 + 0.01 ), 0.0 );
-		reflectedLight.directDiffuse += material.diffuseColor * vec3( 1.0, 0.4, 0.12 ) * ( wlFire[ i ].w * wlFall * wlFall * wlFace / ( 1.0 + 0.08 * wlD2 ) );
+		reflectedLight.directDiffuse += material.diffuseColor * wlFireHue * ( wlFire[ i ].w * wlFall * wlFall * wlFace / ( 1.0 + 0.08 * wlD2 ) );
 	}
 #endif`;
   swap('fog_fragment', 'mix( gl_FragColor.rgb, fogColor, fogFactor );', 'mix( gl_FragColor.rgb, fogColor + wlHaze( wlD ) + wlRainbow( wlD ), fogFactor );\n\tif ( wlSea.z > 0.0 ) { vec4 wlS = wlSeaAt( wlD, wlR, fogColor + wlHaze( wlD ) ); gl_FragColor.rgb = mix( gl_FragColor.rgb, wlS.rgb, wlS.a ); }');
   swap('fog_fragment', '#ifdef USE_FOG', `#ifdef USE_FOG
 	#ifndef WL_PLAIN
+	// wlOther: how the land looks on the far side of a puddle (Standing Water, docs/water-story.md). 1 October, 2 winter (above), 3 November or March, 4 a dry August, 5 spring over turned leaves.
 	if ( wlOther > 0.0 ) {
 		vec3 wlC = gl_FragColor.rgb;
 		float wlSum = wlC.r + wlC.g + wlC.b + 0.002, wlGreen = smoothstep( 0.015, 0.14, ( wlC.g - 0.72 * wlC.r - 0.28 * wlC.b ) / wlSum ) * smoothstep( -0.06, 0.03, ( wlC.r - wlC.b ) / wlSum ),   // needles are a bluer green, and stay
 			 wlOwnHue = wlNoise( vWorldLight.xz * 0.16 ) * 0.75 + 0.25 * wlNoise( vWorldLight.xz * 0.9 );
 		float wlHigh = smoothstep( 0.6, 2.4, vWorldLight.y - cameraPosition.y + 2.4 );   // crowns turn further than the grass does
-		vec3 wlTurned = wlSum * mix( vec3( 0.47, 0.37, 0.16 ), mix( vec3( 0.62, 0.42, 0.07 ), vec3( 0.66, 0.24, 0.08 ), smoothstep( 0.35, 0.75, wlOwnHue ) ), wlHigh );
-		gl_FragColor.rgb = mix( wlC, mix( wlC, wlTurned, wlGreen ) * vec3( 1.05, 1.0, 0.92 ), wlOther );
+		if ( wlOther < 1.5 ) {
+			vec3 wlTurned = wlSum * mix( vec3( 0.47, 0.37, 0.16 ), mix( vec3( 0.62, 0.42, 0.07 ), vec3( 0.66, 0.24, 0.08 ), smoothstep( 0.35, 0.75, wlOwnHue ) ), wlHigh );
+			gl_FragColor.rgb = mix( wlC, mix( wlC, wlTurned, wlGreen ) * vec3( 1.05, 1.0, 0.92 ), wlOther );
+		} else if ( wlOther < 2.5 ) {
+			gl_FragColor.rgb = mix( wlC, vec3( wlSum * 0.31 ), 0.3 ) * vec3( 0.97, 1.0, 1.06 );
+		} else if ( wlOther < 3.5 ) {
+			gl_FragColor.rgb = mix( mix( wlC, vec3( wlSum * 0.33 ), 0.25 ), wlSum * mix( vec3( 0.43, 0.36, 0.22 ), mix( vec3( 0.36, 0.31, 0.26 ), vec3( 0.42, 0.29, 0.18 ), wlOwnHue ), wlHigh ), wlGreen );
+		} else if ( wlOther < 4.5 ) {
+			gl_FragColor.rgb = mix( wlC, wlSum * mix( vec3( 0.47, 0.385, 0.17 ), vec3( 0.4, 0.4, 0.15 ), wlHigh ), wlGreen * mix( 0.95, 0.6, wlHigh ) ) * vec3( 1.05, 1.0, 0.92 );
+		} else {
+			#ifdef LEAFY
+			gl_FragColor.rgb = mix( wlC, wlSum * vec3( 0.33, 0.47, 0.15 ), smoothstep( 0.02, 0.16, ( wlC.r - wlC.b ) / wlSum ) );
+			#endif
+		}
 	}
 	#endif
 	vec3 wlD = vWorldLight - cameraPosition;\n\tfloat wlR = length( wlD );
@@ -849,7 +882,7 @@ void main() {
   // Puddles (trailfx.js lays them): still little mirrors. Each shows the sky (its colours, heaps or a grey deck of cloud, the sun's or
   // moon's glint), broken up by the crowns overhead in the woods (`wood`), with the ground showing through, dark and wet, where you
   // look down into it. Rain puts rings on it. `rim` is 0 in the middle, 1 at the edge; they shrink to their middles as they dry.
-  const puddleU = { ...waterU, fill: { value: 0 }, rain: { value: 0 }, time: { value: 0 }, heapCol: cloudU.top, heapAmt: { value: 0 }, beyond: { value: new THREE.Vector4( 0, 0, 0, 0 ) }, beyondGold: { value: 0 },   // the sky of the other side, and how much of it a puddle has; and whether its leaves have turned (Standing Water)
+  const puddleU = { ...waterU, fill: { value: 0 }, rain: { value: 0 }, time: { value: 0 }, heapCol: cloudU.top, heapAmt: { value: 0 }, beyond: { value: new THREE.Vector4( 0, 0, 0, 0 ) }, beyondGold: { value: 0 }, beyondLeaf: { value: new THREE.Vector3( 0.62, 0.3, 0.05 ) },   // the sky of the other side, and how much of it a puddle has; and whether its leaves have turned (Standing Water)
     deckPale: deckU.pale, deckDark: deckU.dark, deckAmt: { value: 0 }, leafCol: { value: new THREE.Color() }, crowns: { value: 1 },
     wakes: { value: Array.from({ length: 10 }, () => new THREE.Vector4(0, 0, 1, 0)) } };   // the tyres' rings (trailfx.js): x, z, age 0 to 1, strength
   const puddle = new THREE.ShaderMaterial({
@@ -871,6 +904,7 @@ void main() {
 #include <fog_pars_fragment>
 uniform vec3 zenith, horizon, glintDir, glintCol, heapCol, deckPale, deckDark, leafCol, fire;
 uniform float ripple, fill, rain, time, heapAmt, deckAmt, crowns, beyondGold;
+uniform vec3 beyondLeaf;
 uniform vec4 beyond;
 uniform vec2 drift;
 uniform vec4 wakes[ 10 ];
@@ -921,7 +955,7 @@ void main() {
 	// Crowns overhead, 6 m up: they slide over the water as you pass, low down more of them than straight up.
 	vec2 crown = vW.xz + up * 6.0;
 	float leaf = 0.6 * wlNoise( crown * 0.45 ) + 0.4 * wlNoise( crown * 1.7 );
-	sky = mix( sky, mix( leafCol, vec3( 0.62, 0.3, 0.05 ) * ( 0.25 + 3.0 * leafCol.g ), beyondGold ), vWood * crowns * smoothstep( 0.62, 0.42, leaf - 0.45 * ( 1.0 - r.y ) ) );
+	sky = mix( sky, mix( leafCol, beyondLeaf * ( 0.25 + 3.0 * leafCol.g ), beyondGold ), vWood * crowns * smoothstep( 0.62, 0.42, leaf - 0.45 * ( 1.0 - r.y ) ) );
 	#ifdef REFLECT
 	if ( reflOn > 0.0 && distance( vW.xz, reflAt.xy ) < reflAt.z ) {   // the nearest one shows what really stands round it (looks.js)
 		vec3 rm = reflect( v, normalize( vec3( - slope.x * 0.3, 1.0, - slope.y * 0.3 ) ) );
