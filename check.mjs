@@ -6735,6 +6735,14 @@ if (world.PARKS) {
     expect(run.h.speed > PACE.gallop * 0.93 && walk.h.speed < 2.5 && walk.h.speed > 0.8 && stop.h.speed < 0.1, `a horse gallops at ${run.h.speed.toFixed(1)} m/s, walks at ${walk.h.speed.toFixed(1)}, and stopped is still doing ${stop.h.speed.toFixed(2)}`); }
   { const w = flat(), tap = go(w, 5, t => ({ jump: t > 2 && t < 2.05 })), held = go(w, 5, t => ({ jump: t > 2 && t < 2.8 })), flip = go(w, 5, t => ({ jump: t > 2 && t < 2.3 || t > 2.5 && t < 3 }));
     expect(tap.top > 0.5 && tap.top < held.top - 1 && held.top > 2.4 && flip.top > held.top + 1 && flip.has('flip') && flip.ev.some(e => e.kind === 'land' && e.flips === 1), `a horse's jump: ${tap.top.toFixed(2)} m tapped, ${held.top.toFixed(2)} held, ${flip.top.toFixed(2)} with a flip`); }
+  // The rails that were laid, from both ends, at a canter with a held jump 4.5 m before it (Finn, 2026-12-26: "you should be able to grind rails on the horse somehow").
+  const { at: spot } = await import('./src/grind.js'), slid = [], poor = [];
+  for (const g of world.GRINDS.filter(g => g.laid)) for (const way of [1, -1]) {
+    const [x, , z, ux, uz] = spot(g, way > 0 ? 0 : g.len), dx = ux * way, dz = uz * way, h = newHorse(x - dx * 14, z - dz * 14, Math.atan2(dx, dz), world); let run = 0;
+    for (let t = 0; t < 6; t += DT) { const u = (h.x - x) * dx + (h.z - z) * dz, ax = x + dx * (u + 6) - h.x, az = z + dz * (u + 6) - h.z, l = Math.hypot(ax, az) || 1; stepHorse(h, { dx: ax / l, dz: az / l, m: 1, run: false, jump: u > -5.5 && u < -3.5 }, DT, world); if (h.rail) run = h.rail.run; if (u > g.len + 3) break; }
+    slid.push(run / g.len); if (run < g.len * 0.4) poor.push(`${g.kind} by ${g.trail} way ${way}: ${run.toFixed(1)} of ${g.len.toFixed(1)} m`);
+  }
+  expect(poor.length <= slid.length * 0.15, `rails a horse doesn't slide: ${poor.length} of ${slid.length}: ${poor.slice(0, 8).join('; ')}`);
   const all = () => JSON.stringify([world.STASHES, world.CAPS, world.PLATES, world.SIGHTS, world.ROCKS, world.LOGS, world.BUILDINGS, PATHS.map(p => p.pts), world.GRINDS.length]), had = all(), stood = TREES.length, t0 = performance.now(), laid = layHorsePlaces(world), ms = performance.now() - t0;
   expect(all() === had && stood - TREES.length < stood * 0.015, `laying the horses' places moved something, or felled too much: ${stood - TREES.length} of ${stood}`);
   const bad = [], times = [];
@@ -6753,7 +6761,7 @@ if (world.PARKS) {
     if (Math.hypot(bx - b.x, bz - b.z) >= 3 || hit || off > 1.2) bad.push(`the ramp of ${c.name}: ${Math.hypot(bx - b.x, bz - b.z).toFixed(0)} m short, ${hit} knocks, ${off.toFixed(1)} s in the air`);
   }
   world.feetAt(null); expect(!bad.length, `horse places: ${bad.join('; ')}`);
-  console.log(`\nHorses: ${laid.length ? laid.map(c => c.name).join(', ') : 'nowhere only a horse gets up'}${laid.length ? `, laid in ${ms.toFixed(0)} ms, ${stood - TREES.length} trees cleared, ridden up in ${times.map(t => t.toFixed(0)).join(', ')} s` : ''}.`);
+  console.log(`\nHorses: ${laid.length ? laid.map(c => c.name).join(', ') : 'nowhere only a horse gets up'}${laid.length ? `, laid in ${ms.toFixed(0)} ms, ${stood - TREES.length} trees cleared, ridden up in ${times.map(t => t.toFixed(0)).join(', ')} s` : ''}; rails slid ${slid.length - poor.length} of ${slid.length}.`);
 }
 
 // How the body goes on foot (bodywork.js): nothing jumps from one frame to the next, the legs reach where the feet are put, and getting
