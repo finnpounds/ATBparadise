@@ -5855,10 +5855,10 @@ addEventListener('keydown', e => {
   if (activities.busy() && !screen && e.code !== 'Escape') return;   // off the bike, the keys only aim and throw
   if (workshop.isOpen() && ((e.code === 'KeyZ' && (e.ctrlKey || e.metaKey)) || (e.code === 'KeyU' && !e.repeat))) { e.preventDefault(); return workshop.undo(); }   // undo in the parts screen
   if (workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen() && workshop.key(e)) { e.preventDefault(); return; }   // the highlight, the tabs and the rest of its legend
-  if (horseback.on() && !screen && !['Escape', 'Enter', 'KeyE', 'KeyH', 'KeyM', 'KeyR'].includes(e.code)) { if (e.code === 'Space') e.preventDefault(); return; }   // on a horse the keys are the horse's
+  if (horseback.on() && !screen && !['Escape', 'Enter', 'KeyE', 'KeyH', 'KeyM', 'KeyR', 'KeyN', 'KeyV', 'KeyY', 'KeyT'].includes(e.code)) { if (e.code === 'Space') e.preventDefault(); return; }   // on a horse the keys are the horse's, but for what is in your hand
   if (horseback.on() && !screen && e.code === 'KeyE' && !e.repeat) return doAction();
   if (e.code === 'KeyH' && !e.repeat && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen() && !crash) stepOff();
-  if (e.code === 'KeyT' && !e.repeat && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen()) {   // T rings the bell
+  if (e.code === 'KeyT' && !e.repeat && !horseback.on() && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen()) {   // T rings the bell
     ringBell();
   }
   if ((e.code === 'KeyB' || e.code === 'KeyI') && !bigmap.isOpen() && !settings.isOpen()) openParts();
@@ -5882,7 +5882,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyG') bike.auto = true;
   // Riding, from the left hand (activities.js rideSmoke): N a drag on a cigarette, V a sip of beer, Y a bite of a snack, T a sip of coffee (with a bell on the bar and no cup going, T is only the bell).
   const HAND_KEYS = { KeyN: 'smoke', KeyV: 'beer', KeyY: 'snack', KeyT: 'coffee' };
-  if (HAND_KEYS[e.code] && !(e.code === 'KeyT' && !(state.cup > 0) && (state.build.bell ?? 'none') !== 'none') && !e.repeat && !bigmap.isOpen() && !settings.isOpen()) tap.drag = HAND_KEYS[e.code];
+  if (HAND_KEYS[e.code] && !(e.code === 'KeyT' && !horseback.on() && !(state.cup > 0) && (state.build.bell ?? 'none') !== 'none') && !e.repeat && !bigmap.isOpen() && !settings.isOpen()) tap.drag = HAND_KEYS[e.code];
   if (e.code === 'KeyR' && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen() && !activities.dragging()) unstick();   // during a drag, R picks a smoke trick
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
@@ -6340,15 +6340,15 @@ function skiFrame(dt, pad, now) {
 let gallop = false;
 function horseFrame(dt, pad, now) {
   legsEl.style.visibility = powerEl.style.visibility = shiftEl.style.visibility = 'hidden';
-  hands.cruise = false; tap.hop = tap.shift = tap.shiftFront = tap.drag = 0;
-  bike.smoke = bike.bagCan = null;
+  hands.cruise = false; const hand = railHand(dt, pad, horseback.smokeAt()), busyHand = activities.dragging();      // a drink, a smoke or a bite, as on the bike: L3, or V N Y T
   weatherNow(dt);
   state.wind ??= freshWind(); riding.blow(dt, state.wind);
   const g = pad?.pad, C = hands.curve, B = i => g?.buttons[i]?.value ?? 0, [tx, tz] = touch.stick?.() ?? [0, 0];
   let x = held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft') + (g ? C(g.axes[0] || 0) : 0), z = held('KeyW', 'ArrowUp') - held('KeyS', 'ArrowDown') - (g ? C(g.axes[1] || 0) : 0);
   if (touch.active && (tx || tz)) { x = tx; z = tz; }
   if (B(4) > 0.5) gallop = true; else if (Math.hypot(x, z) < 0.1) gallop = false;      // L1, until you stop, as on foot; or R2 or Shift for as long as it is held
-  const got = horseback.frame(dt, { x, z, run: gallop || B(7) > 0.3 || held('ShiftLeft', 'ShiftRight'), jump: B(0) > 0.5 || held('Space'),
+  const got = horseback.frame(dt, { x, z, run: gallop || B(7) > 0.3 || held('ShiftLeft', 'ShiftRight'), jump: B(0) > 0.5 || held('Space'), hand,
+    drift: B(6) > 0.3 || held('KeyQ'), move: !busyHand && (B(2) > 0.5 || held('KeyF')), stomp: B(1) > 0.5 || held('KeyC'),      // □ in the middle of a drag picks a smoke trick instead
     lookX: (g ? C(g.axes[2] || 0) : 0) + held('KeyL') - held('KeyJ'), lookY: (g ? -C(g.axes[3] || 0) : 0) + held('KeyI') - held('KeyK') });
   if (got.tricks.length) tricks(got.tricks);
   sparks({ grind: horseback.horse().rail }, dt);      // iron shoes on steel
@@ -6471,7 +6471,9 @@ function rideHorse(c) {
   endRace(); photo.cut(); hands.letGo(); gallop = false;
   if (!horseback.start(c)) return;
   const [go, run, jump, off] = touch.active ? ['The stick goes', 'Gallop gallops', 'Jump', 'Act'] : padSeen ? ['Left stick goes', 'L1 gallops', '✕', '△'] : ['W A S D go', 'Shift gallops', 'Space', 'E'];
-  if (state.horse.rides < 3) toast(`${c.name}. ${go} where you look, ${run}, ${jump} jumps, and again in the air flips. Jump along a wall to run on it. ${off} gets you down.`, 8);
+  if (state.horse.rides === 1) return toast(`${c.name}. ${go} where you look, ${run}, ${jump} jumps, and again in the air flips. Jump along a wall to run on it. ${off} gets you down.`, 8);
+  const [drift, up, down, sip] = touch.active ? ['Drift', 'Rear / 360', 'Stomp', 'Sip or Drag'] : padSeen ? ['L2', '□', '◯', 'L3'] : ['Q', 'F', 'C', 'V, N, Y or T'];
+  if ((state.horse.told ?? 0) < 3) { state.horse.told = (state.horse.told ?? 0) + 1; toast(`${c.name}. Hold ${drift} at a run to drift, and let go for a push. ${up} stands it on its hind legs, or in the air spins it. ${down} in the air stomps: jump as it lands to go higher. ${sip} for a drink or a smoke.`, 11); }
 }
 function getDown() { if (horseback.canStop()) { horseback.stop(); firstFrame = true; } }
 // Skis (skiing.js): there is a rack of them at every lift, shop and at your shed while snow lies. On skis the button takes the lift, or takes them off.

@@ -155,7 +155,7 @@ export function openShape(data) {
 // The same numbers for the figure you walk about as (activities.js) and for one of peopleMesh.js: where it stands, then in its own space the chest, the
 // hips' and the head's turn, and for each limb, the right first, the knee, the foot, the elbow and the hand, and how shut that is.
 const LIMBS = [22, 43], QUATS = [3, 10, 14, 18, ...LIMBS.flatMap(i => [i + 6, i + 16])];     // where each limb starts, and where the turns are
-export const BODY = 64, RIDE = 20;            // and how many numbers a horse is (livestock.js `pack`)
+export const BODY = 64, RIDE = 23;            // and how many numbers a horse is (livestock.js `pack`)
 function straight(m, q) {                                    // a hand's turn; the left one's axes are the right's mirrored
   M2.copy(m); if (M2.determinant() < 0) { const e = M2.elements; e[0] *= -1; e[1] *= -1; e[2] *= -1; }
   return q.setFromRotationMatrix(M2);
@@ -316,7 +316,7 @@ export function createTrack() {
       const e = part('e', 4);
       if (e && e !== now1.e) { const d = (b.e[3] - a.e[3]) / 1000; e[3] = a.e[3] + Math.atan2(Math.sin(d), Math.cos(d)) * 1000 * u; }
       // The horse: where it is and how it leans part way, turns the short way round; which one, its gait and the like as the nearer one has them.
-      let o = now1.o; if (a.o && b.o && a.o[0] === b.o[0] && a.o[1] === b.o[1] && near(a.o, b.o, 2, 6)) { o = [...o]; for (const i of [2, 3, 4, 6, 7, 14, 15, 16, 17]) o[i] = a.o[i] + (b.o[i] - a.o[i]) * u; for (const i of [5, 8]) { const d = (b.o[i] - a.o[i]) / 1000; o[i] = a.o[i] + Math.atan2(Math.sin(d), Math.cos(d)) * 1000 * u; } }
+      let o = now1.o; if (a.o && b.o && a.o[0] === b.o[0] && a.o[1] === b.o[1] && near(a.o, b.o, 2, 6)) { o = [...o]; for (const i of [2, 3, 4, 6, 7, 14, 15, 16, 17, 20, 21]) o[i] = a.o[i] + (b.o[i] - a.o[i]) * u; for (const i of [5, 8, 22]) { const d = (b.o[i] - a.o[i]) / 1000; o[i] = a.o[i] + Math.atan2(Math.sin(d), Math.cos(d)) * 1000 * u; } }
       return { ...now1, ...(o && { o }), b: part('b', 4, QUATS), e, k: part('k', 6, [3]), s: part('s', 4), t: rows('t', 2, [5]), l: rows('l', 2),
         h: now1.h && [0, 1].map(i => a.h?.[i] && b.h?.[i] ? blend(a.h[i], b.h[i], u, [3]) : now1.h[i]) };
     },
