@@ -6721,7 +6721,15 @@ if (world.PARKS) {
   const fast = speed(go(slope(0.3), 5, 12, () => ({})).s), turns = speed(go(slope(0.3), 5, 24, t => ({ steer: Math.sign(Math.sin(t * 1.75)) })).s), tucked = speed(go(slope(0.3), 5, 12, () => ({ tuck: 1 })).s);
   expect(turns < fast * 0.65 && tucked > fast * 1.1, `on a 30% hill: ${fast.toFixed(1)} m/s straight, ${turns.toFixed(1)} linking turns, ${tucked.toFixed(1)} tucked`);
   { const { s } = go(slope(0.3), 12, 5, () => ({ brake: 1 })); expect(speed(s) < 0.6 && s.z < 28, `a hockey stop from 27 mph on 30%: ${s.z.toFixed(1)} m, still at ${speed(s).toFixed(1)}`); }
-  { const { s } = go(hill(() => 0), 0, 10, () => ({ tuck: 1 })); expect(speed(s) > 4 && speed(s) < 8, `skating on the flat: ${speed(s).toFixed(1)} m/s`); }
+  const flat = hill(() => 0), skated = T => speed(go(flat, 0, T, () => ({ tuck: 1 })).s); expect(skated(4) > 5.5 && skated(12) > 8 && skated(12) < 11, `skating on the flat: ${skated(4).toFixed(1)} m/s after 4 s, ${skated(12).toFixed(1)} after 12`);
+  // Butters: held and steered it goes round, let go of it comes down forward or switch, never over, and barely slower; popped, it goes on in the air; the stick drawn back is the tail, but not in a turn.
+  for (const press of [1, -1]) for (const T of [0.3, 0.55, 0.8, 1.1, 1.6]) { const { s, ev, has } = go(slope(0.2), 8, 5, t => (t < T ? { press, steer: 1 } : {})), name = ev.find(e => e.kind === 'trick')?.name ?? ''; expect(!has('fall') && !s.press && !s.spun && (T < 0.5 || /butter \d{3}/.test(name)) && speed(s) > 7, `a butter ${press} held ${T} s: ${name || 'nothing'}, ${speed(s).toFixed(1)} m/s`); }
+  { const { ev } = go(slope(0.2), 9, 4, t => (t < 0.6 ? { press: 1, steer: 1, hop: t > 0.2 } : { steer: t < 0.9 ? 1 : 0 })), name = ev.find(e => e.kind === 'trick')?.name ?? ''; expect(/Nose butter/.test(name) && ev.some(e => e.kind === 'pop'), `popped out of a butter: ${name}`); }
+  { const drawn = go(flat, 9, 1, () => ({ pitch: 1 })), turning = go(flat, 9, 1, () => ({ pitch: 1, steer: 0.8 })), flat2 = go(flat, 9, 1, () => ({})); expect(drawn.s.press?.end === -1 && !turning.has('press') && !flat2.has('press'), 'the stick drawn back is not the tail, or is in a turn'); }
+  // Trees: clipped at speed you go on past; square on you are down. And no landing puts you down on your own feet.
+  for (const [off, down] of [[0.45, false], [0.35, false], [0, true]]) { const R = 0.55, { s, has } = go(hill(() => 0, (x, z) => { const dx = x - off, dz = z - 12, d = Math.hypot(dx, dz); return d < R ? [dx / (d || 1), dz / (d || 1), R - d] : null; }), 12, 2, () => ({})); expect(has('fall') === down && (down || speed(s) > (off > 0.4 ? 6.5 : 3.5)), `a tree met ${off} m off the middle: ${has('fall') ? 'down' : 'up'}, ${speed(s).toFixed(1)} m/s after`); }
+  { const { s, has } = go(hill((x, z) => (z < 20 ? 12 : 0)), 12, 5, () => ({})); expect(has('land') && !has('fall') && speed(s) > 4, `off a 40 ft drop to the flat: ${has('fall') ? 'down' : 'up'}, ${speed(s).toFixed(1)} m/s`); }
+  { const { s } = go(flat, 0, 2, () => ({ back: 1 })); expect(s.z < -1.2 && s.z > -2.5, `shuffled back ${s.z.toFixed(2)} m`); }
   { const lip = hill((x, z) => -0.25 * z + (z > 40 && z < 46 ? 1.5 * ((z - 40) / 6) ** 2 : 0)), jump = air => go(lip, 13, 6, (t, s) => ({ hop: s.z > 38 && s.z < 45.3, ...(s.grounded ? {} : air(s)) }));
     const plain = jump(() => ({})), spun = jump(s => ({ steer: s.left > 0.5 ? 1 : 0 })), stuck = jump(s => (s.air > 0.1 ? { hop: true, pitch: 1 } : { hop: false }));
     expect(plain.has('pop') && plain.has('land') && !plain.has('fall'), 'a plain jump off a kicker did not land'); expect(spun.ev.some(e => e.kind === 'trick' && /\d{3}/.test(e.name)) && !spun.has('fall'), `a spin off a kicker: ${spun.ev.map(e => e.name ?? e.why ?? e.kind).join(', ')}`); expect(stuck.has('trick') || stuck.has('fall'), 'a flip held all the way round is neither landed nor fallen'); }
@@ -6729,11 +6737,11 @@ if (world.PARKS) {
   // Every run, ridden down the middle in easy turns by somebody who looks about 10 m ahead and brakes over 27 mph.
   const bad = [], times = [];
   for (const p of runs) {
-    const a = spotOn(p, 14), s = newSkier(a.x, a.z, Math.atan2(a.ux, a.uz), world); let hits = 0, falls = 0, t = 0, on = null, most = 0;
+    const a = spotOn(p, 14), s = newSkier(a.x, a.z, Math.atan2(a.ux, a.uz), world); let hits = 0, falls = 0, t = 0, on = null, most = 0, knock = -9;
     for (; t < 240; t += DT) {
       on = pisteAt(s.x, s.z, [p], 30); if (!on || on.s > p.len - 14) break;
       const v = speed(s), q = spotOn(p, on.s + 6 + v * 0.8), side = Math.min(q.l, q.r) * 0.45 * Math.sin(on.s / 9), dx = q.x - q.uz * side - s.x, dz = q.z + q.ux * side - s.z, turn = Math.atan2(Math.sin(Math.atan2(dx, dz) - s.heading), Math.cos(Math.atan2(dx, dz) - s.heading));
-      for (const e of stepSki(s, { steer: Math.max(-1, Math.min(1, -turn * 2.2)), tuck: v < 4 ? 1 : 0, brake: v > 12 ? 0.6 : 0 }, DT, world)) { if (e.kind === 'bump') hits++; if (e.kind === 'fall') falls++; }
+      for (const e of stepSki(s, { steer: Math.max(-1, Math.min(1, -turn * 2.2)), tuck: v < 4 ? 1 : 0, brake: v > 12 ? 0.6 : 0 }, DT, world)) if ((e.kind === 'bump' || e.kind === 'fall') && on.s > knock + 8) { knock = on.s; e.kind === 'bump' ? hits++ : falls++; }   // getting going again beside what you hit is not another
       most = Math.max(most, v);
     }
     times.push(t); if (!on || on.s <= p.len - 14 || hits + falls > 2) bad.push(`${p.name}: ${on ? on.s.toFixed(0) : 'off it, not'} of ${p.len.toFixed(0)} m, ${hits} bumps, ${falls} falls`);

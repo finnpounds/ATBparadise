@@ -6237,14 +6237,15 @@ function afterYou(dt, now, marks, speed) {
 // On skis: the skier in place of the bike, the world going on round you as it does on foot (footWorld).
 function skiFrame(dt, pad, now) {
   legsEl.style.visibility = powerEl.style.visibility = shiftEl.style.visibility = 'hidden';
-  hands.cruise = false;
+  hands.cruise = false; skiWords();
   const i = hands.ride(bike, dt, { held, tap, touch, pad: pad && { ...pad, cruise: false } });
   tap.hop = tap.shift = tap.shiftFront = tap.drag = 0;
   bike.smoke = bike.bagCan = null;
   weatherNow(dt);
   state.wind ??= freshWind(); riding.blow(dt, state.wind);
-  const up = Math.max(held('KeyW', 'ArrowUp'), pad ? Math.max(0, -pad.lean) : 0), down = Math.max(held('KeyS', 'ArrowDown'), pad?.back || 0);
-  const got = skiing.frame(dt, { steer: i.steer, tuck: i.pedal, brake: Math.max(i.brake, i.front, i.rear, down), legs: i.stand, hop: i.hopHeld || i.hop, pitch: down - up, lookX: pad?.lookX || 0, lookY: -(pad?.lookY || 0) }, pad?.pad);
+  // The bike's hands, and what they do on a bike as near as skis have it: the stick back is up on the tail (a manual), or stood still a shuffle backwards; L1 and R1, or Q and E, are the tail and the nose.
+  const up = Math.max(held('KeyW', 'ArrowUp'), pad ? Math.max(0, -pad.lean) : 0), down = Math.max(held('KeyS', 'ArrowDown'), pad?.back || 0), pressed = k => pad?.pad.buttons[k]?.pressed ? 1 : 0;
+  const got = skiing.frame(dt, { steer: i.steer, tuck: i.pedal, brake: Math.max(i.brake, i.front, i.rear), back: down, press: Math.max(held('KeyE'), pressed(5)) - Math.max(held('KeyQ', 'KeyZ'), pressed(4)), legs: i.stand, hop: i.hopHeld || i.hop, pitch: down - up, lookX: pad?.lookX || 0, lookY: -(pad?.lookY || 0) }, pad?.pad);
   if (got.tricks.length) tricks(got.tricks);
   riding.kick = Math.max(riding.kick, got.kick);
   skiing.draw(dt, firstPerson());
@@ -6364,10 +6365,16 @@ function rideHorse(c) {
 function getDown() { if (horseback.canStop()) { horseback.stop(); firstFrame = true; } }
 // Skis (skiing.js): there is a rack of them at every lift, shop and at your shed while snow lies. On skis the button takes the lift, or takes them off.
 const skisHere = lines => !SECOND && (lines.some(o => !o.l.boat && o.l.kind !== 'cable') || nearGarage() || talkTo() >= 0) && skiing.season(bike.x, bike.z);
+// How to ski, said once with keys and once with a controller: the first time each is used on skis.
+function skiWords() {
+  const how = padSeen ? 3 : 2; if ((state.ski?.told ?? 0) >= how) return;
+  (state.ski ??= { runs: 0, fell: 0, top: 0, best: {} }).told = how;
+  toast(padSeen ? 'On skis. Left stick turns; hold ✕ to skate, then tuck; L2 or R2 stops. Hold L1 or R1 to butter on the tail or the nose, and steer to spin. Hold ◯ and let go to jump.' : 'On skis. A and D turn, W skates, then tucks, S stops. Hold Q or E to butter on the tail or the nose, and steer to spin. Hold Space and let go to jump.', 11);
+}
 function skisOn() {
   endRace(); photo.cut(); hands.letGo();
   skiing.start(); firstFrame = true;
-  if (!state.ski?.runs) toast(padSeen ? 'On skis. Left stick leans you into a turn; ✕ or the stick up skates and tucks; L2 or R2 stops; hold ◯ and let go to jump, □ to soak up bumps or grab.' : 'On skis. A and D lean you into a turn, W skates and tucks, S stops. Hold Space and let go to jump, Shift soaks up bumps or grabs.', 9);
+  skiWords();
 }
 function skisOff() {
   if (liftRide.on() || !skiing.skier().grounded || Math.hypot(bike.vx, bike.vz) > 2.5) return;
