@@ -116,6 +116,8 @@ const OUT = 1.6;                                       // the rope stands this f
 export const toWorld = (F, x, z) => [F.x + x * Math.cos(F.a) + z * Math.sin(F.a), F.z - x * Math.sin(F.a) + z * Math.cos(F.a)];
 export const toField = (F, x, z) => { const dx = x - F.x, dz = z - F.z; return [dx * Math.cos(F.a) - dz * Math.sin(F.a), dx * Math.sin(F.a) + dz * Math.cos(F.a)]; };
 
+// Where the full map puts you down for a field: by its sign, facing the field.
+export const spotOf = F => { const { x, z } = F.sign ?? F; return { name: F.name, x, z, heading: Math.atan2(F.x - x, F.z - z) }; };
 // Is there room at (x, z) turned a? Dry, off the paths, clear of everything in keep, and level enough: how far it falls from its lowest
 // to its highest corner, or null.
 export function fits(x, z, a, keep, c = COURSES.yard) {

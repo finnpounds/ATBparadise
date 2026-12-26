@@ -2,7 +2,7 @@
 // carried to another browser or computer, and read back in. No drawing here; the settings screen
 // has the buttons. Saves are filed by map id, not by browser key, so a file from a ?test tab loads
 // into a real one and back.
-import { MAPS, SLOTS, slotTag, mapKey } from './maps.js';
+import { MAPS, SLOTS, slotTag, mapKey, caseOf, TOLD_IDS } from './maps.js';
 import * as US from './units.js';
 
 export const keyFor = (id, suffix) => 'altbike.save' + (id === 'fells' ? '' : '.' + id) + suffix;
@@ -190,6 +190,11 @@ export function clearSave(storage, suffix = '') {
   for (const id in MAPS) storage.removeItem(keyFor(id, suffix));
   storage.removeItem(riderKey(suffix));
   storage.removeItem(mapKey(suffix));
+}
+// A save that starts over or goes takes its visits with it: where its suitcase had got to in each told story (maps.js caseOf).
+export function clearVisits(storage, suffix = '') {
+  const n = SLOTS.find(n => slotTag(n) === suffix);
+  if (n) for (const id of TOLD_IDS) { storage.removeItem(`altbike.${id}~${caseOf(n)}`); clearSave(storage, `~${id}~${caseOf(n)}`); }
 }
 
 // Every save in one, for the account (cloud.js): the first as Export writes it, which is all an account held before there were three,

@@ -4,7 +4,7 @@ import { shown, grown, handMark } from './showing.js';
 import * as THREE from 'three';
 import { bake, bakeFlat } from './partMesh.js';
 import * as world from './world.js';
-import { FIELDS, recKey, TEAMS, HIT_CAPS, OUT_FOR, groundOf, toWorld, createMatch, paintGun, finish, skillFor, POWER } from './paintball.js';
+import { FIELDS, spotOf, recKey, TEAMS, HIT_CAPS, OUT_FOR, groundOf, toWorld, createMatch, paintGun, finish, skillFor, POWER } from './paintball.js';
 import { RIFLES, SHOTGUNS, longGuns } from './gear.js';
 import { makeSipArm, propMesh, dressProp } from './handheld.js';
 
@@ -457,6 +457,6 @@ export function createPaintGame({ scene, camera, state, toast, sound, panel, sli
     quit() { if (!G || G.done || G.t - G.quitAt < 2.5) return true; G.quitAt = G.t; toast('Press ◯ or Esc again to leave the match.', 2.5); return false; },
     help: (pad, touch) => touch && !pad ? 'Drag to look · stick to run · Fire · Hop · Duck (running: slide) · Gun to change · Load' : pad ? 'R2 fire · ✕ hop · L2 or R3 duck, running: slide · △ change gun · □ reload' : 'Click to lock the mouse · click fire · Space hop · Shift duck, running: slide · F change gun · R reload · Q scope',
     marks: full => FIELDS.map(F => ({ x: sign(F).x, z: sign(F).z, color: '#db2777', icon: '🎨', kind: 'games', label: full && `${F.name}: paintball against the riders${best(F) ? ` (best ${best(F)} tags)` : ''}` })),
-    spots: () => FIELDS.map(F => ({ name: F.name, x: sign(F).x, z: sign(F).z })),
+    spots: () => FIELDS.map(spotOf),
   };
 }

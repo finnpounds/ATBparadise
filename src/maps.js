@@ -63,6 +63,7 @@ export const STUDY_ON = true, STUDY_MAP = 'harvard' in MAPS ? 'harvard' : 'fourw
 export const WATER_ON = true;
 // The 8:15 (src/train/, docs/train.md) is the fifth: on The Big Ring. &train (?test&train=ontime.cap). On the menu: TRAIN_ON.
 export const TRAIN_ON = true, TRAIN_MAP = 'fourwinds';
+export const TOLD_IDS = ['second', 'owners', 'study', 'water', 'train'];
 const query = new URLSearchParams(search), TOLD = ['owners', 'study', 'water', 'train'];                 // the stories beside the second one, by the word that asks for them
 export let STORY_ID = TOLD.find(id => query.has(id)) || (!query.has('second') && !TEST && TOLD.find(id => tab?.getItem(SECOND_KEY) === id)) || 'second';
 export const SECOND = page && (query.has('second') || TOLD.some(id => query.has(id)) || (!TEST && !!tab?.getItem(SECOND_KEY)));
@@ -80,7 +81,9 @@ export const VISIT = visiting?.story === STORY_ID ? visiting : null;
 export function keepVisit(v) { if (v) tab?.setItem(visitKey, JSON.stringify(v)); else tab?.removeItem(visitKey); }
 // Off on one, from your own game. A test tab says which story in its address, as ever, and comes back to the address it had.
 export function goVisit(v) { keepVisit(v); STORY_ID = v.story; if (TEST) location.search = `?test&${v.story}=1`; else { playSecond(true); location.reload(); } }
-export const STORY_NOW = AGAIN ? 'again' : VISIT ? 'case' : STORY_SLOT;      // which save of it is being played
+// (each of your own three saves has a `case` of its own: two people's suitcases don't share a place in a chapter.)
+export const caseOf = n => 'case' + (n > 1 ? n : '');
+export const STORY_NOW = AGAIN ? 'again' : VISIT ? caseOf(SLOT) : STORY_SLOT;      // which save of it is being played
 export const storyKey = n => `altbike.${STORY_ID}${TEST}` + (typeof n === 'string' ? '~' + n : slotTag(n));   // where that save of the story keeps how far it has got (second/save.js)
 export const storyTag = n => TEST + '~' + STORY_ID + (typeof n === 'string' ? '~' + n : slotTag(n));
 export function useStory(n) { tab?.setItem(slotKey(), n); local?.setItem(slotKey(), n); }

@@ -52,6 +52,7 @@ Slingshots, BB guns, clubs, skeet, archery, paintball, disc shops, the lone hole
   spliffs lie about the course, and yours come along: picked up they only go in the bag; drunk or smoked (V, N, L3, no shooting meanwhile) a beer makes you
   faster with a looser aim, a cigarette steadies you and shortens the sprint, a spliff only pays a cap a hit, `HIT_CAPS` 10 a match (the
   limit is Claude's, not Finn's). Records in `state.club.paint` (rider save). check.mjs plays matches on every map. Seen headless with keys, a fake pad and
+  Jumping to a field from the full map puts you down by its sign, facing it (`spotOf` in paintball.js). It had no heading until 2026-12-26, and a bike put down with none is nowhere: it vanished and every screen and sound after it failed until a reload. Anything in `activities.spots()` needs x, z and heading; check.mjs looks at the fields.
   touch; not felt by Finn: aim speed, how hard the riders are, match length, the power-ups' size, the sounds.
   Bigger courses (Finn, 2026-12-22: "Paintball is awesome so far. I think options for slightly bigger maps"): three on every map but Starling Island. `COURSES`: the
   Yard (the first, 26 x 40 m, six players), Ghost Town (34 x 50, eight: plywood houses with doors and windows, no roofs) and the Fort (42 x 62, ten: a stockade round a

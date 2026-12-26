@@ -24,7 +24,10 @@ A story game that is already past that evening finds the case on the platform of
 
 - `goVisit({ story, part, thing, from })` puts it in this tab's sessionStorage and loads the page again as that story. `goHome(done)` (second/save.js) comes back, and leaves word in `altbike.home`, which main.js reads, puts you on the platform and says it on a card.
 - It has a save of its own beside the three, `~case`, so **a story you are halfway through from the menu is not touched**, and neither is your own game. `STORY_NOW` is which save of a story is being played: a slot, `again` or `case`.
+- **Each of your own three saves has its own `case`** (`caseOf` in maps.js: `case`, `case2`, `case3`; 2026-12-26). Before that they shared one, so a second player's suitcase took the first one's place in a chapter, and a new game found the old game's notes in the stories.
+  Deleting a save or starting it over clears its visits too (`clearVisits`, saves.js). check.mjs holds both.
 - The chapter's end is where the story would go on to a part with another name: `keep` and `finish` in second/save.js turn that into going home. Whoever calls those and then loads the page again must ask `goingHome()` first.
+- **A story's last step has to end on a visit.** Second Best Day Ever's is the town, yours for good, and never does: from the suitcase you could only leave early, and the jacket could never be taken back (found by a bot, 2026-12-26). `open` in ch12.js is left out when `VISIT` is set. A new story that ends in free riding needs the same line.
 - Come away early ("Home on the 4:10" on the pause card) and it goes on from the same step next time.
 - A test tab keeps its own address in `from` and comes back to it.
 
