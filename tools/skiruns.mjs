@@ -26,7 +26,8 @@ if (!process.env.MAP) {
   const world = await import('../src/world.js'), venues = await import('../src/venues.js');
   const { CAMPSITES } = await import('../src/camp.js'), { layLand } = await import('./golfland.mjs'), { golfKeep, paintKeep, bigKeep } = await import('../src/golfkeep.js'), { openViews } = await import('../src/viewpoints.js');
   const { layField, layBig, PAINT } = await import('../src/paintball.js'), { layLegends } = await import('../src/legends.js'), { layFills } = await import('../src/fills.js'), { findHerds, herdsKeepOff } = await import('../src/herds.js');
-  const { biomeAt } = await import('../src/biomes.js'), { fitLifts } = await import('../src/liftlines.js'), { seasonAt } = await import('../src/seasons.js'), { CLIMATE } = await import('../src/climate.js');
+  const { biomeAt } = await import('../src/biomes.js'), { fitLifts } = await import('../src/liftlines.js'), { seasonAt } = await import('../src/seasons.js'), { CLIMATE } = await import('../src/climate.js'), { seasonHere } = await import('../src/zones.js');
+  const white = pts => { const i = pts.length >> 1; let m = 0; for (let t = 0; t < 12; t += 0.25) m = Math.max(m, seasonHere(t, ...pts[i]).snow); return m; };   // the most snow that ever lies half way down: Four Winds' south has none to speak of
   let snow = 0; for (let t = 0; t < 12; t += 0.25) snow = Math.max(snow, seasonAt(t, CLIMATE).snow);
   const lifts = world.LIFTS.filter(l => !l.boat && l.kind !== 'cable'), runs = [], lines = [];
   if (snow > 0.5 && lifts.length) {
@@ -94,7 +95,7 @@ if (!process.env.MAP) {
     if (pow) pts = steepest(pts); if (!pts) return null;
     const wide = pts.map((p, i) => { const s = side(i); return [room(p, s, 1), room(p, s, -1)]; }).slice(3, -3), drop = world.height(...pts[0]) - world.height(...pts.at(-1)), sum = wide.map(w => w[0] + w[1]).sort((a, b) => a - b);
     let long = 0, up = 0, was = null, roads = 0; for (let i = 1; i < pts.length; i++) { long += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); up += Math.max(0, world.height(...pts[i]) - world.height(...pts[i - 1])); const wet = world.surfaceAt(...pts[i]); if (wet === 'road') roads++; if (wet === 'water') was = 'water'; }
-    const why = drop < 12 ? 'no drop' : was ? 'water' : Math.min(...wide.flat()) < LEAST ? 'blocked' : up > drop * 0.25 ? 'too much uphill' : roads > pts.length * 0.12 ? 'along a road' : pow && drop > long * 0.72 ? 'a cliff' : '';
+    const why = drop < 12 ? 'no drop' : was ? 'water' : Math.min(...wide.flat()) < LEAST ? 'blocked' : up > drop * 0.25 ? 'too much uphill' : roads > pts.length * 0.12 ? 'along a road' : white(pts) < 0.4 ? 'no snow' : pow && drop > long * 0.72 ? 'a cliff' : '';
     console.log(`${world.MAP_ID ?? process.env.MAP} ${l.name}${pow ? ', powder' : ''}: ${Math.round(long)} m, ${Math.round(drop)} m down, ${up.toFixed(1)} m up, width least ${sum[0]?.toFixed(1)} middle ${sum[sum.length >> 1]?.toFixed(1)}${why ? ` LEFT OUT: ${why}` : ''}`);
     return why ? null : { n: `${l.name.replace(/ (Express|Gondola|Chair|T-bar)$/, '')} ${pow ? 'Pillows' : 'Run'}`, w: HALF, pts: pts.flat().map(v => Math.round(v * 10) / 10) };
   }
