@@ -217,7 +217,8 @@ async function nobody(how) {
         yield* goal[2]();
         // And on the bike again, pointed at the next one, unless he is as good as there.
         const next = SPOTS.filter(s => !done[s[0]]).reduce((q, w) => !q || G.at().distanceTo(w[1]) < G.at().distanceTo(q[1]) ? w : q, null)?.[1] ?? V(BENCH.x, 0, BENCH.z);
-        if (Math.hypot(next.x - W.x, next.z - W.z) > 6) { yield* S.fade(1, 0.2); const aim = next.z > 55 ? GAP : next; G.ride([R.b.x, R.b.z, Math.atan2(aim.x - R.b.x, aim.z - R.b.z)]); G.frame(0.016); S.par(S.fade(0, 0.3)); }
+        // Set down past the thing just mended, wherever the bike was left.
+        if (Math.hypot(next.x - W.x, next.z - W.z) > 6) { yield* S.fade(1, 0.2); const aim = next.z > 55 ? GAP : next; const from = goal[0] === 'lamp' ? LAMP : goal[0] === 'door' ? DOOR : BENCH, ux = aim.x - from.x, uz = aim.z - from.z, l = Math.hypot(ux, uz) || 1; G.ride([from.x + ux / l * 2.8, from.z + uz / l * 2.8, Math.atan2(ux, uz)]); G.frame(0.016); S.par(S.fade(0, 0.3)); }
         L.fresh(); rode = 0; continue;
       }
       if (G.on) L.tell(rode < 16 || idle > 4 ? S.btn('pedal', 'Ride to the arrow') : '');

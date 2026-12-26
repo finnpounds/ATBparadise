@@ -106,7 +106,7 @@ export function steps(D) {
   const BUNCH = () => solid([...Array.from({ length: 11 }, (_, i) => { const a = i * 2.4, r = 0.018 * Math.sqrt(i); return [new THREE.IcosahedronGeometry(0.026, 1).scale(1, 0.7, 1), [0xf2c84b, 0xe98fb0, 0xf4f1e6, 0x8f7bd0][i % 4], r * 1.7 * Math.sin(a), 0.2 + 0.03 * Math.cos(i), r * 1.7 * Math.cos(a)]; }), ...Array.from({ length: 6 }, (_, i) => [C(0.004, 0.004, 0.24, 4), 0x5c8a3f, 0.02 * Math.sin(i), 0.08, 0.02 * Math.cos(i), 0.12 * Math.cos(i), 0, -0.12 * Math.sin(i)])]);
   function* three() {
     S.dark = 1; clock(EVENING - 0.15); D.host.month(JULY); D.sky('clear', { wind: 2 });
-    const p = P.pond, q = A.square, sx = Math.sin(p.face), sc = Math.cos(p.face); D.place(q.x, q.z, D.toward(q.x, q.z, A.mill.x, A.mill.z)); let got = null;
+    const p = P.pond, q = A.square, sx = Math.sin(p.face), sc = Math.cos(p.face); D.place(q.x, q.z, D.toward(q.x, q.z, A.mill.x, A.mill.z)); let got = null, rode = [];
     yield* D.free(function* () {
       const patch = off(p, -34, -8), tin = lantern(), step = A.boat; const T = trail(D, { hop: () => { hops++; } }); let hops = 0;
       const pell = D.folk(MADE.pell, A.mill.x, A.mill.z, (A.mill.face ?? 0) + Math.PI, { rest: 0 }), loaf = pin(pell, BONE.handR, LOAF(), [0, -0.09, 0.03], [0, 1.2, 1.4]); pell.want.hands = [[-0.12, 1.12, 0.36], null];
@@ -139,7 +139,7 @@ export function steps(D) {
       for (const [f, w, t] of { bread: [[hed, 'its bread', 1.5], [ken, 'IS IT', 1.2], [hed, 'im holding bread', 1.9], [qui, 'pass it here', 1.6]], lantern: [[hed, 'its warm', 1.6], [qui, 'how is it warm', 1.9], [ken, 'let me hold it', 1.6]], flowers: [[hed, 'these have petals', 1.9], [qui, 'who did the petals', 2], [ken, 'let me hold it', 1.6]] }[got]) { says(f, w, t + 0.8); yield* S.wait(t); }
       ken.do('cheer'); yield* S.wait(0.9);
       // On their bikes, behind you, wherever you go.
-      const riders = F.map((f, i) => { const w = PLAYERS[['kenlord9000', 'hedge', 'quiet_please'][i]], R = rider(D, i ? plain(w) : w, { parts: CITY[i] }); R.g.visible = false; R.set(bikes[i].o.x, bikes[i].o.z, p.face + 0.6); return R; });
+      const riders = F.map((f, i) => { const w = PLAYERS[['kenlord9000', 'hedge', 'quiet_please'][i]], R = rider(D, i ? plain(w) : w, { parts: CITY[i] }); R.g.visible = false; R.set(bikes[i].o.x, bikes[i].o.z, p.face + 0.6); return R; }); rode = riders;
       for (const f of F) f.busy = true; yield* S.join(...F.map((f, i) => S.par(f.walk(bikes[i].o.x, bikes[i].o.z, 2.2))));
       F.forEach((f, i) => { f.g.visible = bikes[i].g.visible = false; riders[i].g.visible = true; });
       says(riders[0], 'where are we going', 2.6); G.main('Show them around. The lake is that way', A.dock);
@@ -148,7 +148,8 @@ export function steps(D) {
       let talked = 0; const lines = [[1, 'theres hills'], [0, 'jump again'], [2, 'i heard a robin'], [1, 'who mows all this'], [0, 'race you'], [2, 'no']]; beside(0, dt => { if ((talked += dt) > 7 && lines.length) { talked = 0; const [i, w] = lines.shift(); says(riders[i], w, 2.8); } });
       yield* D.reach(A.dock, 12); for (const r of riders) r.trail = null; yield* S.wait(0.6);
     }, { hour: EVENING - 0.15, month: JULY });
-    // By the lake, in a row, as you do. Then one of them isn't moving.
+    // By the lake, in a row, as you do. Then one of them isn't moving. The three who rode behind him are these three.
+    for (const r of rode) r.g.visible = false;
     clock(EVENING + 0.12); const d = { ...A.dock, face: A.dock.face ?? 0 }; const L = ['hedge', null, 'kenlord9000', 'quiet_please'].map((k, i) => { const o = off(d, 0.4 + 0.25 * (i % 2), 1.9 - i * 1.25), w = k ? (i === 2 ? PLAYERS[k] : plain(PLAYERS[k])) : { ...mine(D), name: null }, f = D.folk(w, o.x, o.z, d.face); if (k) f.tag(k); f.want.rest = k ? [3, 0, 1, 2][i] : 0; f.see(off(d, 40, 0, 3)); return f; }), [hed, me, ken, qui] = L; b0(D, off(d, -3, 4)); cast0(me);
     S.wide(true); S.par(S.fade(0, 1)); const back = S.par(S.shot([off(d, -6.6, 1.0, 1.7), off(d, 6, -0.4, 1.2), 46], [off(d, -5.6, 0.6, 1.65), off(d, 6, -0.3, 1.2), 44], 7)); yield* S.wait(3.4);
     ken.do('cheer'); yield* S.wait(0.5); says(ken, 'ok one more ti', 9); yield* S.wait(0.22); stop(ken); yield* S.join(back);
