@@ -100,8 +100,21 @@ Kingpin Pass and Easy Street: one paved hill and one flat street, three boards w
   - Guesses, none felt: the 2.5 ft rail catch, the kerb steepness, how much ground must fall away before the wheels leave it (more at speed, or a
     50 mph road with a kink in it throws you), the slam at 5.6 m/s square to the ground. Rolling straight off a coping at more than about 9 mph
     is a slam about one time in five; a real skater drops in or ollies in.
-  - Not built: pumping (a bowl only ever gives back what you rolled in with, less the wheels' drag), coming back into a ramp from above the coping
-    (you land on the deck), manuals, the tops of ledges as ground, friends seeing your board, awards for board tricks, the frame cost on Finn's Mac.
+  - **Bowls, later the same day** (the coordinator's ask, from the rough spots first reported; Finn asleep, none of it felt):
+    - Pumping. Standing up (R2 let go, or the right stick let forward from a crouch) while the ground presses you into a curve turns into speed, crouching
+      there takes it away, and over a crest it is the other way round: `PUMP` (0.8) of the work of lifting your middle 35 cm against the extra load.
+      In a 2.4 m half pipe from 8 mph: 8.8 mph after four passes pumped, 4.5 after three stood still. Both numbers are guesses.
+    - Off the top of a wall steeper than about 42 degrees (`WALL`) you go up, not out: the speed that would carry you over the deck goes into
+      height and you come down a foot inside the lip (`wallAir`). On real vert the ramp does that; on Dropout's 50 degree walls it is help, the kind
+      Skate gives. What runs along the lip is kept. You come down going backwards unless you turn the board in the air.
+    - A landing keeps what you had along the ground, so coming down on a wall you roll away down it (before, all the fall was thrown away).
+    - Under 16 mph (`ROLL_IN`) a coping is rolled in over, not flown off; a sheer drop is still a drop. Rolling into every park from all sides
+      at 9 mph, slams went from 38 in 188 to 9.
+    - A park's concrete has 0.45 of a street's rolling drag (`SMOOTH`, guess). In the air nothing under you pulls or grips.
+    - Wheels that let go by themselves (on a wall, a bad landing) are no longer named and paid as a slide: the slide stick has to have been in it (`meant`).
+    - Seen in the game: rolled into Halfway Bowl at 6 mph, pumped once, 33 inches over the far deck, back in and away at 13 mph.
+    - Rough: the chase camera stays at deck height, so down in a bowl the lip hides half of you.
+  - Not built: manuals, the tops of ledges as ground, friends seeing your board, awards for board tricks, the frame cost on Finn's Mac.
   - Checked: `tools/boardcheck.mjs` (half pipe, lip, kerb, bank, grass, rail both ways) and `check.mjs` on any map with parks (a board holds the
     first paved road for half a minute with its wheels down; a park board ollies on to at least 70% of the parks' rails and ledges: 15 of 15 on Dropout).
 - Not felt by Finn, so open: every number above; whether stick-right is the right way round for a slide; whether easing home is too strict or too kind;
