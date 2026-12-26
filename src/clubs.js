@@ -27,7 +27,7 @@ const NAMES = {   // [disc shop, shooting shop]
   fellsisland: ['Harbour Discs', 'Bear Hill Rod & Gun'], highland: ['Brae Discs', 'Glen Brae Guns & Tackle'],
   redwood: ['Fern Gully Discs', 'King Ridge Guns & Bows'], volcano: ['Caldera Discs', 'Port Ember Outfitters'],
   strade: ['Disco Volante', 'Armeria Castelbianco'], fattire: ['Driftwood Discs', 'Flotsam Outfitters'],
-  wheelhouse: ['Flight Path Discs', 'The Quiet Range'], homespoke: ['Hedge Row Discs', 'Downs Rod & Bow'],
+  wheelhouse: ['Flight Path Discs', 'The Quiet Range'], homespoke: ['Hedge Row Discs', 'Downs Rod & Bow'], harvard: ['Magna Disc Laude', 'Sharp Minds Rod & Bow'],
 };
 export const CLUB = { disc: null, shop: null, long: null, near: null, skeet: null };
 // The skeet field, in metres (American skeet: stations on a 21 yard circle round the crossing point, station 8 halfway between the
@@ -50,6 +50,7 @@ export const SPOTS = {
   volcano: { disc: [-20, -52], course: "", shop: [-789, 53], skeet: [-763, 8, 1.5708], long: [-789, 65, 0.2618], near: [-777.6, 56.7, 1.5708] },
   strade: { disc: [676, 200], course: "Uliveto", shop: [534, -106], skeet: [534, -144, 2.3562], long: [534, -94, 1.5708], near: [545.4, -109.7, 1.5708] },
   wheelhouse: { disc: [-231, -445], course: "", shop: [762, 11], skeet: [687.5, -32, 3.1416], long: [769.1, 20.7, 6.0214], near: [773.4, 14.7, 1.5708] },
+  harvard: { disc: [-720, 300], course: "", shop: [19, -830], skeet: [19, -916, 3.1416], long: [26.1, -839.7, 4.7124], near: [30.4, -826.3, 1.9635] },
   homespoke: { disc: [-560, -60], course: "", shop: [430, 416], skeet: [430, 484, 0], long: [430, 428, 4.9742], near: [437.1, 406.3, 4.3197] },
   fattire: { disc: [-353, -122], course: "", shop: [-684, -100], skeet: [-665, -132.9, 1.5708], long: [-708.7, -92, 2.8798], near: [-684, -88, 0.3927] },
 };

@@ -47,6 +47,7 @@ const PARS = {
   fattire: [2, 3, 2, 4, 2, 2, 3, 2],
   wheelhouse: [2, 3, 4, 3, 3, 3],
   homespoke: [2, 2, 3, 2, 3, 3],
+  harvard: [3, 2, 3, 2, 3, 3],
   alm: [2, 2, 2, 3, 2],
   hoodoo: [2, 2, 2, 4, 3],
   momiji: [2, 3, 3, 3, 3],
@@ -240,6 +241,14 @@ export const GOLF_COURSES = {
     { name: 'Kettle Falls', lane: { pts: [[0, 0], [0, 11.2]], w: 0.8 }, climb: [[4.6, 0.8], [4.8, 0]], tee: [0, 0.7], cup: [0, 9.8], kicks: [{ u0: -0.8, u1: 0.8, v: 4.55, h: 0.05, len: 0.5 }], water: [{ u0: -0.8, v0: 4.6, u1: 0.8, v1: 5.6 }], blurb: 'Over the edge of the Bench and clear of the pool' },
     { name: 'Hairpins', lane: { pts: snake(3, 1.5, 10.4, 1.25), w: 0.55 }, climb: [[2.5, 0], [9, 0.3], [12.5, 0.3], [20, 0.6], [24, 0.6], [29, 0.85]], tee: [0, 0.7], cup: [3, 10.2], blurb: 'The road to the top, one bend at a time' },
     { name: 'Home', outline: cut(1.3, 9.2), tee: [0, 0.7], cup: [0.4, 8.2], posts: [[-0.45, 3], [0.45, 3], [0, 4.4], [-0.5, 5.8], [0.5, 5.8]].map(([u, v]) => ({ u, v, r: 0.16, look: 'barrel' })), blurb: 'Leave the light on' },
+  ] },
+  harvard: { name: 'The Core Curriculum', blurb: 'Six required holes', look: { ...GREEN, felt: 0x4f8f4a, rail: 0x9a4a3a, deck: 0x5a4a3c, flag: 0x9e1b32 }, holes: [
+    { name: 'The Gate', outline: rect(-0.8, 0, 0.8, 8.8), tee: [0, 0.7], cup: [-0.1, 7.8], walls: gate(-0.8, 0.8, 4.4, 0, 0.34), way: [[0, 0.7], [0, 4.5], [-0.1, 7.8]], blurb: 'Enter to grow in wisdom. Aim for the middle' },
+    { name: 'Library Steps', outline: rect(-0.65, 0, 0.65, 10), tee: [0, 0.7], cup: [0, 9.1], rollers: [{ v0: 2.4, wl: 1.5, n: 3, amp: 0.06 }], blurb: 'Quiet, please' },
+    { name: 'The Bowl', outline: cut(1.7, 9.6, 0.8), tee: [0, 0.7], cup: [0, 8.6], water: [{ u: 0, v: 5, r: 0.95 }], hills: [{ u: -1.45, v: 5, r: 0.8, h: 0.12 }, { u: 1.45, v: 5, r: 0.8, h: 0.12 }], posts: [{ u: -0.6, v: 7.3, r: 0.1, look: 'pine' }], blurb: 'Two ways round and the committee likes neither' },
+    { name: 'Over the Charles', lane: { pts: [[0, 0], [0, 11.2]], w: 0.8 }, climb: [[4.6, 0.8], [4.8, 0]], tee: [0, 0.7], cup: [0, 9.8], kicks: [{ u0: -0.8, u1: 0.8, v: 4.55, h: 0.05, len: 0.5 }], water: [{ u0: -0.8, v0: 4.6, u1: 0.8, v1: 5.6 }], blurb: 'Mind the rowers' },
+    { name: 'Tenure Track', lane: { pts: snake(3, 1.5, 10.4, 1.25), w: 0.55 }, climb: [[2.5, 0], [9, 0.3], [12.5, 0.3], [20, 0.6], [24, 0.6], [29, 0.85]], tee: [0, 0.7], cup: [3, 10.2], blurb: 'Long, winding, and uphill the whole way' },
+    { name: 'Commencement', outline: cut(1.3, 9.2), tee: [0, 0.7], cup: [-0.4, 8.2], posts: [[-0.45, 3], [0.45, 3], [0, 4.4], [-0.5, 5.8], [0.5, 5.8]].map(([u, v]) => ({ u, v, r: 0.16, look: 'barrel' })), blurb: 'Hats in the air' },
   ] },
   alm: { map: 'fourwinds', name: 'Alm Minigolf', at: [-42, -1036, 1.5708], near: [[-90, -900], [200, -980]], blurb: 'Five holes of mountain', look: { ...GREEN, felt: 0x5fa84d, rail: 0xc98b4b, deck: 0x6a4526, flag: 0xd62828 }, holes: [
     { name: 'Alpine Road', lane: { pts: snake(3, 1.5, 10.6, 1.25), w: 0.55 }, climb: [[2.5, 0], [9, 0.35], [12.5, 0.35], [20, 0.7], [24, 0.7], [29, 0.95]], tee: [0, 0.7], cup: [3, 10.4], pipes: [{ u: 0.3, v: 3, r: 0.12, out: [3, 6.4], yaw: 0, speed: 2.2, time: 5, lift: 0.4, look: 'chair' }], blurb: 'Hairpins up, or sneak onto the chairlift' },

@@ -281,7 +281,8 @@ function radius(l, i, k) {
   return S < 1e-6 ? 1e9 : (A * B * K) / (2 * S);
 }
 // between the hairpins a long straight gets easy bends of its own, one about every 32 m each way
-function sway(l, A = 4.2, W = 68) {
+// (twisty: in every other 90 m of a singletrack the bends come close and tight, and between them it runs straight enough to pedal)
+function sway(l, A = 4.2, W = 68, twisty = false) {
   const n = l.length,
     s = cum(l);
   return l.map((p, i) => {
@@ -292,7 +293,8 @@ function sway(l, A = 4.2, W = 68) {
       a = l[i - 1],
       b = l[i + 1],
       L = Math.hypot(b[0] - a[0], b[1] - a[1]),
-      o = A * w * Math.sin((s[i] / W) * 2 * Math.PI);
+      in2 = twisty ? ss((Math.sin((s[i] / 180) * 2 * Math.PI) + 0.25) * 3) : 1,
+      o = A * (twisty ? Math.max(w, 0.6 * ss(Math.min(s[i], s[n - 1] - s[i]) / 30)) : w) * in2 * Math.sin((s[i] / W) * 2 * Math.PI);
     return [p[0] - ((b[1] - a[1]) / L) * o, p[1] + ((b[0] - a[0]) / L) * o];
   });
 }
@@ -339,7 +341,7 @@ const bankLine = () => {
 for (const s of SPEC) {
   const v = s.draw === 'bank' ? bankLine() : snapped(s.v);
   let line = smooth(curveThrough(v), 3, TURNR[s.k]);
-  if (s.sway) line = smooth(sway(line, ...(s.roll ? [7, 62] : [4.2, 68])), 3, TURNR[s.k]);
+  if (s.sway) line = smooth(sway(line, ...(s.roll ? [12, 45, true] : [4.2, 68])), 3, TURNR[s.k]);
   line[0] = v[0]; line[line.length - 1] = v.at(-1);
   PATHS.push({ ...s, line });
 }
@@ -462,10 +464,10 @@ const nearWall = (x, z) => {
   }
   return b;
 };
-const LOOK = { coop: 'Coop de Ville Bicycles', cafe: 'The Tenured Bean', shop: 'Crimson & Chrome', garage: 'Your garage', store: 'Out of Office News & Snacks', post: 'Post Office' };
+const LOOK = { coop: 'Coop de Ville Bicycles', cafe: 'The Tenured Bean', shop: 'Crimson & Chrome', garage: 'Your garage', store: 'Out of Office News & Snacks', post: 'Post Office', leavitt: 'Leavitt & Peirce' };
 const SHOP = {};
 const BUILDINGS = Object.entries(CITY_SPOTS).map(([k, [x, z]]) => {
-  const [d, qx, qz, u, id] = nearWall(x, z), W = 4; if (d > 8) console.log('no wall near', k, d);
+  const [d, qx, qz, u, id] = nearWall(x, z), W = k === 'garage' ? 6 : 4; if (d > 8) console.log('no wall near', k, d);
   SHOP[k] = { door: [r2(qx), r2(qz)], face: u.map(r2), id };
   return { x: r2(qx - u[0] * W / 2), z: r2(qz - u[1] * W / 2), w: W, d: W, h: 4, own: 'city', city: k, sign: LOOK[k], face: u.map(v => +v.toFixed(3)), door: [r2(qx), r2(qz)], roof: 'none', color: 0x8a4a3a };
 });
@@ -497,14 +499,14 @@ const opened = (x, z) => OPEN.some(([k, side, back, front]) => { const [a, b, f]
 const treeSize = d => r2(cl(0.55 + d * 0.035, 0.6, 1.7));
 const sq = k => [SQ[k][0], SQ[k][1]];
 const places = {
-  town: [0, 0], townFlat: 0, snug: 0.9, mud: 0.02, lowLifts: true, city, buildings: BUILDINGS,
+  town: [0, 0], townFlat: 0, snug: 0.75, mud: 0.02, lowLifts: true, city, buildings: BUILDINGS,
   coop: { name: LOOK.coop, x: r2(SHOP.coop.door[0] + SHOP.coop.face[0] * 2), z: r2(SHOP.coop.door[1] + SHOP.coop.face[1] * 2), door: SHOP.coop.door, face: SHOP.coop.face, sells: ['frame', 'drivetrain', 'brakes', 'tyres'], coffee: true, maps: true },
-  shopName: LOOK.shop, framebuilder: 'Lug Nuts & Bolts', framesNear: [470, -330], bar: 'The Grendel & Gear', barNear: [408, 268], innNear: [505, -404], golfNear: [470, 612],
+  shopName: LOOK.shop, framebuilder: 'Lug Nuts & Bolts', framesNear: [592, -414], bar: 'The Grendel & Gear', barNear: [408, 268], innNear: [505, -404], golfNear: [470, 612],
   store: LOOK.store, storeAt: 4, post: 'Harvard Square Post Office', postAt: 5,
-  crossings: [{ name: 'Anderson Bridge', style: 'river', a: sq('anda'), b: sq('andb'), w: 11, trail: 'Anderson Bridge', k: 'road', sag: -1.5 }, { name: 'Weeks Footbridge', style: 'river', a: sq('wka'), b: sq('wkb'), w: 4.4, trail: 'Weeks Footbridge', k: 'road', sag: -2.6 }],
+  crossings: [{ name: 'Anderson Bridge', style: 'river', a: sq('anda'), b: sq('andb'), w: 11, trail: 'Anderson Bridge', k: 'road', sag: -1.5 }, { name: 'Weeks Footbridge', style: 'river', a: sq('wka'), b: sq('wkb'), w: 4.4, trail: 'Weeks Footbridge', k: 'road', sag: -3.2 }],
   sheds: [['Observatory Hut', -604, -742, false, ['tyres', 'brakes'], true, false], ['Boathouse Shed', -676, 226, false, ['bars', 'grips'], false, true], ['Port Kiosk', 548, 620, false, ['hubs', 'drivetrain'], false, true], ['Norton’s Lean-to', 300, -600, true, ['frame', 'saddle']]],
   spawn: { x: -3, z: 14, heading: Math.PI },
-  station: { name: 'Harvard Square', x: 440, z: 250, facing: 0, depot: true },
+  station: { name: 'Harvard Square', x: 384, z: 184, facing: 0, depot: true },
   lifts: LIFTS.map(l => ({ name: l.n, from: l.from, to: l.to, top: l.top })),
   helipad: { name: 'Dean\'s Pad', x: 470, z: 330 },
   gliders: [{ name: 'Observatory Hill Launch', x: -590, z: -700 }, { name: 'Corey Hill Launch', x: -290, z: 712 }],
@@ -517,7 +519,7 @@ const places = {
     ['stones', 'The Thesis Committee', 352, -640, 0, 'Seven stones in a ring. They have some notes.'],
     ['table', 'Footnote Table', 334, -484, 0, 'See also: the other table.', { low: 1 }],
     ['bench', 'Fresh Pond Bench', ...lk('Fresh Pond', 60, 5).map(r1), 0, 'The city drinks this. Please do not swim in it. Everybody swims in it.', { low: 1 }],
-    ['anchor', 'Crew Anchor', -640, 140, 0, 'Somebody brought an anchor to a rowing race. They came last, but they did not drift.', { low: 1 }],
+    ['anchor', 'Crew Anchor', -650, 172, 0, 'Somebody brought an anchor to a rowing race. They came last, but they did not drift.', { low: 1 }],
     ['carving', 'The Allston Rat', -250, 648, 0, 'Carved with a chainsaw. Not to scale. Not that far off scale.', { low: 1 }],
     ['axe', 'The Lost Axe', 712, -560, 0, 'Checked out in 1911. The fine is considerable.', { low: 1 }],
   ].map(([k, nm, x, z, a, say, more]) => ({ k, n: nm, x, z, a: r2(a), say, ...more })),

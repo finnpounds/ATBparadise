@@ -1,5 +1,6 @@
 // The shops of a real city (squareMesh.js): city.js parts the houses' walls into fronts, and here each gets its colour, its name, now and then an awning, and what
-// it has put out on the bricks. The game's own shops have their own names over the doors they really have (BUILDINGS with a `city`). All names here are made up.
+// it has put out on the bricks. The game's own shops have their own names over the doors they really have (BUILDINGS with a `city`). The names here are made up; Leavitt & Peirce (Finn, 2026-12-25) is
+// the real tobacconist, at its real address.
 import * as THREE from 'three';
 import { packed } from './squareMesh.js';
 
@@ -10,7 +11,7 @@ const NAMES = ['Tire & Letters', 'The Bookworm Drive', 'Cog in the Wheel Books',
   'Jam Session', 'Button Up', 'Small Hours Diner', 'The Tin Whistle', 'Flour Hour', 'Marginalia'];
 const PAINT = [0x2f5d62, 0x7a2f35, 0x2f4a3a, 0x33496e, 0xb8752e, 0x54443b, 0x8a3b3b, 0x56764a, 0xd2b04c, 0x3b3f46, 0xe0d8c4, 0x6c4a6a, 0x3f7f86, 0xa3502f];
 const STRIPE = [[0xb8402f, 0xf0e8d6], [0x2f6b4a, 0xf0e8d6], [0x2f4f7a, 0xf0e8d6], [0xd9a63a, 0xf0e8d6], [0x7a2f45, 0xe8cfc0], [0x3a3f44, 0xd9d2c0]];
-const OWN = { coop: 0xc4552d, cafe: 0x3b2f2a, shop: 0x8e2232, garage: 0x3f5a48, store: 0x2c6a5a, post: 0x2c4470 };
+const OWN = { coop: 0xc4552d, cafe: 0x3b2f2a, shop: 0x8e2232, garage: 0x3f5a48, store: 0x2c6a5a, post: 0x2c4470, leavitt: 0x23342b };
 const dice = (n, k) => { const s = Math.sin(n * 57.3 + k * 113.9) * 43758.5453; return s - Math.floor(s); };
 
 export function shopfronts({ CITY, high, of, BUILDINGS }) {
@@ -37,7 +38,7 @@ export function shopfronts({ CITY, high, of, BUILDINGS }) {
     for (const e of [0.08, w - 0.08]) to.box(...P(e, 0.12, lo - 0.3), 0.2, y + H - lo + 0.3, 0.14, Math.atan2(n[0], n[1]), paint);
     if (w < 3 || kiosk && !own && w < 6) continue;
     const words = own ? own.sign : kiosk ? ours.find(q => q.city === 'store')?.sign : NAMES[next++ % NAMES.length];
-    if (words) write(f, words, y + 3.36, w / 2, 0.62, pale ? 0x2b2622 : dice(i, 3) < 0.4 ? 0xe9c46f : 0xf6efdf, 0.13);
+    if (words) write(f, words, y + 3.36, w / 2, 0.62, pale ? 0x2b2622 : own?.city === 'leavitt' || dice(i, 3) < 0.4 ? 0xe9c46f : 0xf6efdf, 0.13);
     if (dice(i, 4) < 0.5 && w > 4.6 && !own && !kiosk) {                         // a striped awning
       const [c0, c1] = STRIPE[Math.floor(dice(i, 5) * STRIPE.length)], m = Math.max(4, Math.round(w / 0.62)), out = 1.25, top = y + 2.96, low = y + 2.42;
       for (let k = 0; k < m; k++) { const u0 = 0.15 + (w - 0.3) * k / m, u1 = 0.15 + (w - 0.3) * (k + 1) / m, q = k % 2 ? c1 : c0; to.quad(P(u1, out, low), P(u0, out, low), P(u0, 0.1, top), P(u1, 0.1, top), q); to.quad(P(u0, out, low), P(u1, out, low), P(u1, 0.1, top - 0.02), P(u0, 0.1, top - 0.02), q); to.quad(P(u1, out, low - 0.2), P(u0, out, low - 0.2), P(u0, out, low), P(u1, out, low), q); to.quad(P(u0, out, low - 0.2), P(u1, out, low - 0.2), P(u1, out, low), P(u0, out, low), q); }

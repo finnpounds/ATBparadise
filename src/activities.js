@@ -5549,7 +5549,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     return [
       ...ROLLS.filter(([what]) => what !== 'bowl' || p.pipe).map(([what, icon, name]) => ({ icon, name, note: rollSays(what), go: !canRoll(state, what) && (() => doRoll(what, () => toBag(name))) })),
       p.weed > 0 && { icon: '🌿', name: `${grams(p.weed)} of ${t.name}`, note: `${t.kick >= 1.4 ? 'Heavy stuff. ' : t.kick < 0.7 ? 'Not much to it. ' : ''}Roll it or pack a bowl` },
-      p.tobacco > 0 && { icon: '👝', name: 'Drum tobacco', note: `Enough to roll about ${p.tobacco} more: cigarettes, or half of a spliff` },
+      p.tobacco > 0 && { icon: '👝', name: p.shag ? 'Gold Shag tobacco' : 'Drum tobacco', note: `Enough to roll about ${p.tobacco} more: cigarettes, or half of a spliff` },
       ...sizes.map(z => ({ icon: '🧻', name: `${PAPERS[z].name} papers ×${papersOf(state, z)}`, note: `${PAPERS[z].box}: ${PAPERS[z].mm} mm long` })),
       p.tips > 0 && { icon: '🧷', name: `Filter tips ×${p.tips}`, note: 'One goes in each thing you roll' },
       p.grinder && { icon: '⚙️', name: 'Grinder', note: 'Joints and spliffs roll in about half the time' },

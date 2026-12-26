@@ -3,7 +3,8 @@
 // A way is a list of points to go through; the generator puts one every few metres.
 export const CITY_SPOTS = {
   // id: [x, z of a point out on the pavement in front of the door, how high the house is]
-  coop: [-52, -76], cafe: [-73, 27], shop: [-56, 70], garage: [96, 150], store: [-9, 3], post: [-77, 128],
+  coop: [-52, -76], cafe: [-73, 27], shop: [-56, 70], garage: [87.6, 136.2], store: [-9, 3], post: [-77, 128],
+  leavitt: [115.6, 70.6],                                  // 1316 Massachusetts Avenue, where it really is (the City's address points)
 };
 // What the student's story asks for. A place: [x, z, the way you look standing there (0 south, turning toward the east)]. A way: { by: [[x, z], ...] } to be found through these
 // points by tools/harvard_ways.mjs, or { on: 'a trail', from, to } to go along one. That tool writes tools/harvard_study.json, which the generator puts in the map.

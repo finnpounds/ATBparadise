@@ -166,7 +166,7 @@ for (const b of BUILDINGS) {
   let lo = Infinity, hi = -Infinity;
   for (let x = b.x - b.w / 2 - 1; x <= b.x + b.w / 2 + 1; x += 0.5) {
     for (let z = b.z - b.d / 2 - 1; z <= b.z + b.d / 2 + 1; z += 0.5) {
-      expect(b.wet || plain(surfaceAt(x, z)) || surfaceAt(x, z) === 'sand', `building at ${b.x.toFixed(0)}, ${b.z.toFixed(0)} touches ${surfaceAt(x, z)}`);
+      expect(b.wet || b.city || plain(surfaceAt(x, z)) || surfaceAt(x, z) === 'sand', `building at ${b.x.toFixed(0)}, ${b.z.toFixed(0)} touches ${surfaceAt(x, z)}`);
       lo = Math.min(lo, height(x, z)); hi = Math.max(hi, height(x, z));
     }
   }
@@ -175,7 +175,7 @@ for (const b of BUILDINGS) {
 }
 // Trees stand on plain ground (palms on the beach too), outside buildings; workshops and stashes can be reached.
 for (const [x, z] of TREES) {
-  expect(plain(surfaceAt(x, z)) || surfaceAt(x, z) === 'sand', `tree on ${surfaceAt(x, z)} at ${x.toFixed(0)}, ${z.toFixed(0)}`);
+  expect(plain(surfaceAt(x, z)) || surfaceAt(x, z) === 'sand' || (world.CITY && ![0, 2].includes(world.CITY.kindAt(x, z))), `tree on ${surfaceAt(x, z)} at ${x.toFixed(0)}, ${z.toFixed(0)}`);
   expect(!BUILDINGS.some(b => Math.abs(x - b.x) < b.w / 2 + 1 && Math.abs(z - b.z) < b.d / 2 + 1), `tree in a building at ${x.toFixed(0)}, ${z.toFixed(0)}`);
 }
 for (const w of WORKSHOPS) expect(surfaceAt(w.x, w.z) !== 'water', `${w.name} is in the water`);
@@ -4472,7 +4472,7 @@ if (OPEN.includes(MAP_ID) && MAP_ID !== 'homespoke') {
     expect(circ.y - t0.top + 120 > 40, 'circling in a thermal should climb');
     expect(thermalSun(12.5) === 1 && thermalSun(3) === 0 && thermalSun(12.5, 'rain') === 0 && thermalSun(12.5, 'grey') < 0.5, 'thermals: strongest midday under fair skies, none at night or in rain');
     const P = world.HELIPAD;
-    expect(P && world.surfaceAt(P.x, P.z) !== 'water' && !world.blocked(P.x, P.z) && Math.hypot(P.x, P.z) < 400, 'the helipad should stand on dry, clear ground by town');
+    expect(P && world.surfaceAt(P.x, P.z) !== 'water' && !world.blocked(P.x, P.z) && Math.hypot(P.x, P.z) < (world.CITY ? 600 : 400), 'the helipad should stand on dry, clear ground by town');
     // The vario: notes well apart in a thermal, and none for a swoop in still air.
     {
       const { varioDue } = await import('./src/flight.js'), notes = (input, air) => { const g = createGlide(0, 0, 900, 0), b = {}, at = []; for (let i = 0; i < 60 * 20; i++) { stepGlide(g, 1 / 60, { pitch: input(i / 60) }, [0, 0], () => 0, Infinity, air); if (varioDue(b, g, 1 / 60)) at.push(i / 60); } return at; };
@@ -5981,7 +5981,7 @@ if (MAP_ID !== 'tutorial') {
   const { layCrossings } = await import('./src/crossings.js'), tw = await import('./src/trailwork.js');
   const keep = () => JSON.stringify([world.STASHES, world.CAPS, world.PLATES, world.SIGHTS, world.DROP_SPOTS, world.BUILDINGS, world.JUMPS, world.MAILBOXES]), had = keep(), t0 = performance.now(), all = layCrossings(), ms = performance.now() - t0;
   expect(keep() === had, 'the bridges over the gaps moved something');
-  expect(all.length >= 1 && (MAP_ID === 'tutorial' || all.some(c => c.broken)) && new Set(all.map(c => c.name)).size === all.length, `${all.length} bridges over gaps, ${all.filter(c => c.broken).length} broken`);
+  expect(all.length >= 1 && (MAP_ID === 'tutorial' || world.CITY || all.some(c => c.broken)) && new Set(all.map(c => c.name)).size === all.length, `${all.length} bridges over gaps, ${all.filter(c => c.broken).length} broken`);
   const st = { tools: {} }, on = (c, u, v = 0) => [c.a[0] + Math.sin(c.heading) * u + Math.cos(c.heading) * v, c.a[1] + Math.cos(c.heading) * u - Math.sin(c.heading) * v];
   // Rolled at an end from 4 m out: how far along the deck it gets (beside the deck is not on it).
   const roll = (c, dir) => { const [x, z] = on(c, dir > 0 ? -4 : c.len + 4), h = c.heading + (dir > 0 ? 0 : Math.PI), b = createBike(x, z, h, world); b.vx = Math.sin(h) * 5; b.vz = Math.cos(h) * 5; run(b, { pedal: 0.5, brake: 0, steer: 0 }, 4, world); const u = (b.x - c.a[0]) * Math.sin(c.heading) + (b.z - c.a[1]) * Math.cos(c.heading), v = (b.x - c.a[0]) * Math.cos(c.heading) - (b.z - c.a[1]) * Math.sin(c.heading); return Math.abs(v) < c.w / 2 ? u : dir > 0 ? -1 : c.len + 1; };
@@ -6304,7 +6304,7 @@ if (world.LIFTS.length) {
 
 // A town's small shops (mainstreet.js): a door to stand at for each, and something with a name and a price on every shelf, bought out and stocked again.
 async function counters() {
-  const S = await import('./src/mainstreet.js'), doors = S.layMainStreet(), shops = { wheelhouse: S.SHOPS, fourwinds: S.BIG_RING }[MAP_ID], shopper = { owned: Object.fromEntries(Object.keys(SLOTS).map(k => [k, {}])), bought: [], odo: 5000, caps: 9999, gear: { discs: [] }, found: [], revealed: [], parcels: [], look: { hair: 'short', beard: 'none', hairColor: 'brown' }, closet: [], kit: {}, build: STOCK, true: 0.8, settings: {} };
+  const S = await import('./src/mainstreet.js'), doors = S.layMainStreet(), shops = { wheelhouse: S.SHOPS, fourwinds: S.BIG_RING, harvard: S.SQUARE }[MAP_ID], shopper = { owned: Object.fromEntries(Object.keys(SLOTS).map(k => [k, {}])), bought: [], odo: 5000, caps: 9999, gear: { discs: [] }, found: [], revealed: [], parcels: [], look: { hair: 'short', beard: 'none', hairColor: 'brown' }, closet: [], kit: {}, build: STOCK, true: 0.8, settings: {} };
   let wares = 0;
   expect(doors.length === Object.keys(shops).length, `${doors.length} doors for ${Object.keys(shops).length} shops`);
   for (const d of doors) {
@@ -6316,6 +6316,14 @@ async function counters() {
     }
   }
   return { S, doors, wares };
+}
+
+// Square Taper: the tobacconist's stands at 1316 Massachusetts Avenue, across from the Yard, and sells Gold Shag (Finn, 2026-12-25).
+if (MAP_ID === 'harvard') {
+  const { doors } = await counters(), d = doors.find(q => q.sign === 'Leavitt & Peirce'), buyer = { pantry: {} };
+  expect(d && Math.hypot(d.b.door[0] - 114.1, d.b.door[1] - 72.2) < 2, "Leavitt & Peirce is not at its address");
+  d?.shop.stock(buyer).find(o => /Gold Shag/.test(o.name))?.give(buyer);
+  expect(buyer.pantry.tobacco > 0 && buyer.pantry.shag, 'no Gold Shag at Leavitt & Peirce');
 }
 
 // Hollis filled in (towns.js; Finn, 2026-12-23: "downtown Hollis ... needs to be brought up to the standard of Wrenchburg"): laid late, it moves
