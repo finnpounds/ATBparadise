@@ -76,7 +76,7 @@ const POSE = {
   crouch: S([-0.03, 0.02, 0.5], [0.1, 0.06, 0.93], 0.3, [0.3, 0.2, 0.62], [-0.3, 0.18, 0.6], [0.25, 0.02, 0], [-0.25, 0, 0], [0.5, 1, 0.2], [-0.5, 1, 0.2]),
   ollie: S([0, 0.02, 0.6], [0.07, 0.05, 1.05], 0.22, [0.44, 0.2, 1.18], [-0.44, 0.16, 1.12], [0.25, 0.02, 0.02], [-0.25, 0, 0.02], [0.6, 1, 0.2], [-0.6, 1, 0.2]),
   air: S([0, 0, 0.9], [0, 0.02, 1.38], 0.4, [0.5, 0.18, 1.46], [-0.52, 0.16, 1.44], [0.25, 0.02, 0], [-0.25, 0, 0], [0.4, 1, 0.1], [-0.4, 1, 0.1]),
-  tuck: S([-0.17, 0, 0.55], [0.27, 0.02, 0.7], 0.92, [-0.3, 0.1, 0.63], [-0.32, -0.08, 0.63], [0.27, 0, 0], [-0.2, 0.04, 0.03], [1, 0.25, 0.3], [1, 0.5, -0.5]),
+  tuck: S([-0.17, 0, 0.55], [0.27, 0.02, 0.7], 0.92, [-0.3, 0.1, 0.63], [-0.32, -0.08, 0.63], [0.27, 0, 0], [-0.22, 0.03, 0.085], [1, 0.25, 0.3], [1, 0.5, -0.5]),   // the back foot is up on its toes behind the front one
   heelUp: S([0, -0.2, 0.64], [0.02, -0.13, 1.11], 0.12, [0.46, 0.3, 1.06], [-0.46, 0.28, 1.04], [0.26, 0, 0], [-0.26, 0, 0], [0.45, 1, 0], [-0.45, 1, 0]),
   toeUp: S([0, 0.1, 0.66], [0.04, 0.34, 1.06], -0.12, [0.42, 0.52, 0.94], [-0.44, 0.36, 1.1], [0.26, 0, 0], [-0.26, 0, 0], [0.4, 1, -0.3], [-0.4, 1, -0.3]),
   heelGlove: S([-0.02, -0.15, 0.34], [0.1, -0.36, 0.75], 0.3, [0.3, -0.78, ROAD], [-0.12, 0.26, 0.74], [0.24, 0, 0], [-0.24, 0, 0], [0.5, 1, 0.4], [-0.5, 1, 0.4]),
@@ -161,6 +161,10 @@ export function poseAll(rider, board, b, hill, dt) {
     const g = b.glove, sl = mix(mix(POSE.toeUp, POSE.heelUp, look.heel), mix(POSE.toeGlove, POSE.heelGlove, look.heel), g);
     pose = mix(pose, sl, look.slide);
   }
+  // A foot here is its ankle, and the rig's shoe has its sole 5 cm under that and its toe out ahead the way the knee points. So the ankle stands over
+  // the deck by that much, and back toward the heel rail when the shoe lies across the board, or the sole is in the deck and the toes are off it
+  // (Finn, 2026-12-26: "bug with the longboarders foot being off the board").
+  { const shoe = (f, k) => [f[0], f[1] - 0.045 * Math.abs(k[1]) / (Math.hypot(k[0], k[1]) || 1), f[2] + 0.05]; pose = { ...pose, footF: shoe(pose.footF, pose.kF), footB: shoe(pose.footB, pose.kB) }; }
   const goofy = b.goofy ? 1 : -1;                                          // toes are to the right of the nose, for a regular rider
   const toWorld = a => F.o.clone().addScaledVector(F.f, a[0] * K).addScaledVector(F.l, a[1] * K * goofy).addScaledVector(a[2] > 0.2 ? F.up : F.u, a[2] * K);
   // Lean in against the push of a carve: the body goes over as far as the push asks, the feet stay on the deck.
@@ -195,7 +199,7 @@ export function poseAll(rider, board, b, hill, dt) {
     return [j.x, j.y, j.z];
   };
   poseRagdoll(rider, at);
-  return { frame: F, hands: [J.handF, J.handB], gloveDown: look.slide * b.glove, wheel: W };
+  return { frame: F, hands: [J.handF, J.handB], feet: [J.footF, J.footB], gloveDown: look.slide * b.glove, wheel: W };
 }
 
 // ---- Thane lines ----

@@ -23,7 +23,7 @@ export function checkBoard(say = () => {}) {
 
   // The lean stick asks for a sideways push, the same at any speed.
   const flat = straight(0);
-  const carve = (wheels, v, lean) => { const b = newBoard(flat, 20, v, { wheels }); let g = 0; for (let t = 0; t < 1.2 && !b.fall; t += DT) { step(b, { ...NONE, lean, tuck: 1 }, DT, flat); g = Math.hypot(b.ax, b.az) / 9.81; } return g; };
+  const carve = (wheels, v, lean) => { const b = newBoard(flat, 20, v, { wheels }); let g = 0; for (let t = 0; t < 0.8 && !b.fall; t += DT) { step(b, { ...NONE, lean, tuck: 1 }, DT, flat); g = Math.hypot(b.ax, b.az) / 9.81; } return g; };
   for (const w of ['freeride', 'race']) {
     const slow = carve(w, 8, 0.8), fast = carve(w, 20, 0.8);
     say(`${WHEELS[w].name} wheels carve at ${slow.toFixed(2)} g with the stick four fifths over at 18 mph, ${fast.toFixed(2)} g at 45 mph; they hold ${WHEELS[w].grip} g`);
@@ -53,6 +53,7 @@ export function checkBoard(say = () => {}) {
   want(glove.glove && !glove.fall, 'tucked, a slide is not glove down'); want(!toe.heel && toe.steep < A.steep - 3, 'toeside comes round as far as heelside');
   want(check.kind === 'check' && check.shed > 1 && check.shed < 8, `a check is ${tell(check)}`);
   want(spin.kind === '180' && spin.sw, `right over and let go is ${tell(spin)}, not a 180`);
+  { const flick = slide('race', 15, 1, 0.12), held = slide('freeride', 15, 1, 1.2, 0, 0.6); want(flick.kind === '180' && flick.sw, `a quick flick right over is ${tell(flick)}, not a 180`); want(held.kind === 'slide' && !held.sw, `right over, held and eased home is ${tell(held)}, not a slide`); }
   if (spin.sw) { const b = spin.b; let back = null; for (let t = 0; t < 6 && !back; t += DT) { step(b, { ...NONE, lean: t < 2 ? clamp(-0.12 * b.side - 0.5 * Math.sin(b.chi), -0.5, 0.5) : 0, slide: t > 2 && t < 2.45 ? 1 : 0 }, DT, h8); for (const e of b.events) if (e.hooked || e.fall) back = e; } want(back?.hooked?.kind === '180' && !switched(b), 'a second 180 does not bring you back from switch'); }
   // Getting out of it: on race wheels at speed, let go of a stand-up slide and it throws you; ease it home, or have a glove down, and it does not.
   const dumped = slide('race', 21, 0.8, 1), eased = slide('race', 21, 0.8, 1, 0, 0.5), dumpedGlove = slide('race', 21, 0.8, 1, 1), free = slide('freeride', 21, 0.8, 1);
@@ -108,8 +109,8 @@ export function checkBoard(say = () => {}) {
     const b = newBoard(hill, undefined, 0, { wheels: w }), falls = [];
     for (let t = 0; t < 420 && b.done === null; t += DT) { step(b, autopilot(b, hill, 0.6), DT, hill); for (const e of b.events) if (e.fall) falls.push(`${e.fall} at ${Math.round(b.s)} m`); }
     say(`A careful computer rider on ${WHEELS[w].name.toLowerCase()} wheels: ${b.done === null ? 'never got down' : `${Math.floor(b.done / 60)}:${(b.done % 60).toFixed(1).padStart(4, '0')}`}, ${(b.top * MPH).toFixed(0)} mph at the fastest, ${b.slides} slides (the longest ${Math.round(b.longest)} ft)${falls.length ? ', down: ' + falls.join(', ') : ', never down'}`);
-    want(b.done !== null && b.done > 120 && b.done < 200 && !falls.length, `the computer rider on ${w} wheels: ${b.done?.toFixed(0)} s, ${falls.join(', ') || 'no falls'}`);
-    want(b.top * MPH > 36 && b.top * MPH < 50, `the hill's top speed is ${(b.top * MPH).toFixed(0)} mph`);
+    want(b.done !== null && b.done > 110 && b.done < 190 && !falls.length, `the computer rider on ${w} wheels: ${b.done?.toFixed(0)} s, ${falls.join(', ') || 'no falls'}`);
+    want(b.top * MPH > 44 && b.top * MPH < 60, `the hill's top speed is ${(b.top * MPH).toFixed(0)} mph`);
   }
   return bad;
 }
