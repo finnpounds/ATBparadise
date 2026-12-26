@@ -33,7 +33,7 @@ A black that lifts (`S.dark` from 1) waits by itself till all there is to see is
 ## In the world, D
 
 **Held**: the story has the camera and the buttons.
-- `D.rideTo({ way: D.wayTo(place, before), name })`: he rides there, with the way shown (`D.guide`, below). Always give `name`: it is what the player reads. `D.place`, `D.park`, `D.show('ride' | 'stand' | 'none')`, `D.ride(dt)`, `D.chase(dt)`, `D.eyes(place)` (his own eyes), `D.cat`, `D.catTo`, `D.catSit`, `D.dress(parts)` (what he rides), `D.clock(hour)`.
+- `D.rideTo({ way: D.wayTo(place, before), name })`: he rides there, with the way shown (`D.guide`, below). Always give `name`: it is what the player reads. In water, 200 ft off the way, or four seconds pedaling and going nowhere, he is put back a little way behind. `D.place`, `D.park`, `D.show('ride' | 'stand' | 'none')`, `D.ride(dt)`, `D.chase(dt)`, `D.eyes(place)` (his own eyes), `D.cat`, `D.catTo`, `D.catSit`, `D.dress(parts)` (what he rides), `D.clock(hour)`.
 - `const F = D.folk(who, x, z, face)`: somebody. `F.walk(x, z)`, `F.see(point)`, `F.do('wave')`, `F.want`, `F.tag('hedge')` (a player's name over the head), `F.still = true` (gone offline: stopped dead until false). `D.cyclist(who, CITY[0]).go(points)`.
 
 **Free**: `yield* D.free(function* () { ... }, { hour, month, bike })`. The whole game runs, as in Explore, HUD, map, shops and all, and your generator watches. It ends, to black, when the generator returns. After chapter four the bench he mended is there too, with somebody new on it each time you come back (samebench.js); `bench: false` leaves it out, for a scene in real life.

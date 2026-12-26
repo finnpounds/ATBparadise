@@ -52,12 +52,14 @@ export const SLOT = !TEST && SLOTS.includes(lastSlot) ? lastSlot : 1;
 const SECOND_KEY = 'altbike.second.on';
 const SECOND_OUT = true, SECOND_MAP = 'homespoke' in MAPS ? 'homespoke' : 'fourwinds';
 export const SECOND_ON = SECOND_OUT;
-// Seven Owners (src/owners/, docs/owners.md) is told by the same machinery, so SECOND is true in it too: STORY_ID says which of the two it is. Its keys are its own.
+// Seven Owners (src/owners/, docs/owners.md) is told by the same machinery, so SECOND is true in it too: STORY_ID says which of them it is. Its keys are its own.
 // Each of its parts is on an island of its own: OWNERS_MAPS, by the part's id. A test tab asks for it with &owners (?test&owners=jo.shop). On the menu since chapter one was whole: OWNERS_ON.
 export const OWNERS_ON = true, OWNERS_MAPS = { jo: 'bridges', dez: 'fourwinds', len: 'fellsisland', tess: 'fellsisland', arlo: 'wheelhouse', hills: 'bridges', robin: 'bridges', you: 'bridges' };
-const query = new URLSearchParams(search);
-export let STORY_ID = query.has('owners') || (!query.has('second') && !TEST && tab?.getItem(SECOND_KEY) === 'owners') ? 'owners' : 'second';
-export const SECOND = page && (query.has('second') || query.has('owners') || (!TEST && !!tab?.getItem(SECOND_KEY)));
+// Independent Study (src/study/, docs/study.md) is the third told so: all of it is on the Harvard Square island. A test tab asks for it with &study (?test&study=list.window). It is on the menu.
+export const STUDY_ON = true, STUDY_MAP = 'harvard' in MAPS ? 'harvard' : 'fourwinds';
+const query = new URLSearchParams(search), TOLD = ['owners', 'study'];                 // the stories beside the second one, by the word that asks for them
+export let STORY_ID = TOLD.find(id => query.has(id)) || (!query.has('second') && !TEST && TOLD.find(id => tab?.getItem(SECOND_KEY) === id)) || 'second';
+export const SECOND = page && (query.has('second') || TOLD.some(id => query.has(id)) || (!TEST && !!tab?.getItem(SECOND_KEY)));
 export function playSecond(on) { if (on) tab?.setItem(SECOND_KEY, STORY_ID === 'second' ? '1' : STORY_ID); else tab?.removeItem(SECOND_KEY); }
 // It has three saves of its own (src/second/save.js), the one played last kept as SLOT is; and `again`, a copy that a scene watched again is
 // played in: AGAIN is which scene, { part, step, to: where it was picked }, or null.
@@ -72,7 +74,7 @@ export function playAgain(it) { if (it) tab?.setItem(againKey(), JSON.stringify(
 // The menu, which is in no story, speaks of one at a time: which one its saves, scenes and names are of from here on.
 export function tellStory(id) { STORY_ID = id; STORY_SLOT = lastStory(); }
 // The island a part of the story is on.
-export const mapOfPart = part => STORY_ID === 'owners' ? OWNERS_MAPS[part] ?? Object.values(OWNERS_MAPS)[0] : SECOND_MAP;
+export const mapOfPart = part => STORY_ID === 'owners' ? OWNERS_MAPS[part] ?? Object.values(OWNERS_MAPS)[0] : STORY_ID === 'study' ? STUDY_MAP : SECOND_MAP;
 const partNow = () => { try { return JSON.parse(local?.getItem(storyKey(AGAIN ? 'again' : STORY_SLOT)))?.part; } catch { return null; } };
 export const SAVE_TAG = SECOND ? storyTag(AGAIN ? 'again' : STORY_SLOT) : TEST || slotTag(SLOT);
 export function useSlot(n) { tab?.setItem(SLOT_KEY, n); local?.setItem(SLOT_KEY, n); }
