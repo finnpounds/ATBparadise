@@ -9,7 +9,7 @@ import { launches, fleet, afloat } from './boats.js';
 import { holes } from './swim.js';
 import { bankNear } from './fishing.js';
 import { tables } from './moves.js';
-import { wayBack } from './schoolrides.js';
+import { wayBack, createRide } from './schoolrides.js';
 
 export const WIDE = 5.6, TALL = 2.4, VIEW = 5.3;        // the wires from post to post, their top, and how far back you stand to see all of it
 // Set by hand where the yard was looked at: [x, z, which way it faces].
@@ -103,6 +103,13 @@ const ridden = (o, x, z, h, back, on, side = 2.4, half = 1.2) => {       // o: t
 const first = (list, fn, most = 30) => { for (const o of list.slice(0, most)) { const r = fn(o); if (r) return r; } return null; };
 const venue = v => v && (at => at && { ...at, spot: [v.x, v.z] })(beside(v.x, v.z, v.x, v.z, [2.2, 3, 4, 6, 9], v.facing ?? 0));
 
+// Whether what they show, and the way round and back, keeps out of the trees all but for a brush (check.mjs asks the same).
+function clearRide(show, place) {
+  const ride = createRide(show, place, world.height);
+  for (let t = 0, into = 0; t < 60; t += 1 / 60) { const o = ride.step(1 / 60), b = o.pose; if (o.done) return true; if (world.blocked(b.x, b.z, 0.35 + b.y - world.height(b.x, b.z)) && ++into > 11) return false; }
+  return false;
+}
+
 const HOW = {
   yard: () => TREE && (at => at && { ...at, spot: TREE.front })(beside(...TREE.at(2.1, 1.7), ...TREE.at(0.4, 4.6), [0.01, 0.8, 1.6, 2.6, 4, 7])),
   // A straight, gentle 40 m of trail or lane, not in anybody's way.
@@ -128,10 +135,11 @@ const HOW = {
   },
   roll: (x, z) => first(near(world.JUMPS.filter(j => ['roll', 'pump', 'wave'].includes(j[5])), x, z), j => ridden(j, j[0], j[1], j[2], 9, 12)),
   log: (x, z) => first(near(world.LOGS, x, z), l => ridden(l, l[0], l[1], l[2] + Math.PI / 2, 12, 9, 3) ?? ridden(l, l[0], l[1], l[2], 12, 9, 3)),
-  berm: (x, z) => first(near(world.BERMS.filter(b => { let l = 0; for (let i = 2; i < b.p.length; i += 2) l += Math.hypot(b.p[i] - b.p[i - 2], b.p[i + 1] - b.p[i - 1]); return l > 16; }).map(b => ({ b, x: b.p[(b.p.length >> 2) * 2], z: b.p[(b.p.length >> 2) * 2 + 1] })), x, z), q => {
-    const at = beside(q.x, q.z, q.x, q.z, [4, 5, 6.5, 8, 11]);
-    return at && { ...at, spot: [q.x, q.z], line: q.b.p };
-  }),
+  berm: (x, z) => {
+    const banks = near(world.BERMS.filter(b => { let l = 0; for (let i = 2; i < b.p.length; i += 2) l += Math.hypot(b.p[i] - b.p[i - 2], b.p[i + 1] - b.p[i - 1]); return l > 16; }).map(b => ({ b, x: b.p[(b.p.length >> 2) * 2], z: b.p[(b.p.length >> 2) * 2 + 1] })), x, z);
+    const at = q => { const at = beside(q.x, q.z, q.x, q.z, [4, 5, 6.5, 8, 11]); return at && { ...at, spot: [q.x, q.z], line: q.b.p }; };
+    return first(banks, q => { const p = at(q); return p && clearRide('berm', p) ? p : null; }) ?? first(banks, at);
+  },
   skinny: (x, z) => first(near(world.SKINNIES.map(s => ({ s, x: s.a[0], z: s.a[1] })), x, z), q => {
     const run = lane(q.x - Math.sin(q.s.heading) * 5, q.z - Math.cos(q.s.heading) * 5, q.s.heading, q.s.len + 9, q.s.len + 6);
     const at = run && beside(q.x, q.z, q.x, q.z, [2.4, 3.2, 4.5, 6], q.s.heading + Math.PI / 2);

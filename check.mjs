@@ -607,7 +607,7 @@ const crash = (label, x, z, gap, way = Math.PI) => {
 };
 crash('tree trunk', tree[0], tree[1] + 10, b => Math.hypot(b.x - tree[0], b.z - tree[1]) - treeRadius(tree[2]));
 const coop = BUILDINGS[0];
-if (coop.city) { const [fx, fz] = coop.face, [dx, dz] = coop.door; crash('co-op wall', dx + fx * 10, dz + fz * 10, b => (b.x - dx) * fx + (b.z - dz) * fz, Math.atan2(-fx, -fz)); }   // the wall of a real house, straight on
+if (coop.city) { const [fx, fz] = coop.face, [dx, dz] = coop.door; const u = [0, 3, -3, 5, -5].find(u => [2, 3, 4, 5, 6, 7, 8, 9, 10].every(v => !world.blocked(dx + fx * v + fz * u, dz + fz * v - fx * u, 0.5))) ?? 0; crash('co-op wall', dx + fx * 10 + fz * u, dz + fz * 10 - fx * u, b => (b.x - dx) * fx + (b.z - dz) * fz, Math.atan2(-fx, -fz)); }   // the wall of a real house, straight on, past what stands by its door
 else crash('co-op wall', coop.x, coop.z + coop.d / 2 + 10, b => b.z - (coop.z + coop.d / 2));
 
 // Ragdoll crashes (a setting): physics.js says how hard the bike went into the trunk; a fast hit throws

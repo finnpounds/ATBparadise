@@ -93,9 +93,9 @@ const houseMaterial = far => patched(new THREE.MeshLambertMaterial({ vertexColor
     float u = vWall.x, v = vWall.y, W = vWall.z, H = vWall.w, sh = vHow.x, kd = vHow.y, seed = vHow.z, au = max(fwidth(u) * .6, .002), av = max(fwidth(v) * .6, .002);
     vec3 trim = kd > 3.5 && kd < 4.5 ? vec3(.62, .60, .55) : vec3(.88, .85, .77), glass = vec3(.13, .19, .23);
     float shop = kd > 2.5 && kd < 3.5 ? 1. : 0., first = shop > .5 ? 4.3 : kd > 4.5 ? 1.2 : .9, bay = kd > 3.5 && kd < 4.5 ? 2.2 : kd > 4.5 ? 4.2 : kd < 1.5 ? 2.9 : 2.7;
-    float n = max(1., floor(W / bay)), cw = W / n, k = floor(u / cw), x = (u / cw - k - .5) * cw, f = floor((v - first) / sh), y = v - first - f * sh;
+    float n = max(1., floor(W / bay + .003)), cw = W / n, k = floor(u / cw), x = (u / cw - k - .5) * cw, f = floor((v - first) / sh), y = v - first - f * sh;
     float hw = kd > 4.5 ? .95 : kd > 3.5 ? cw * .5 - .14 : kd < 1.5 ? .5 : .56, y0 = kd > 3.5 && kd < 4.5 ? .5 : .55, y1 = kd > 4.5 ? sh - 1.1 : kd > 3.5 ? sh - .45 : y0 + 1.75;
-    float there = step(kd, 5.5) * step(0., f) * step(first + f * sh + y1 + .5, H) * step(1.7, W), dice = sqH(vec2(k + seed * 31., f + seed * 17.));
+    float there = step(kd, 5.5) * step(0., f) * step(first + f * sh + y1 + .487, H) * step(1.7, W), dice = sqH(vec2(k + seed * 31., f + seed * 17.));
     float wide = sqIn(x, -hw - .13, hw + .13, au) * sqIn(y, y0 - .2, y1 + .22, av) * there, win = sqIn(x, -hw, hw, au) * sqIn(y, y0, y1, av) * there;
     float bars = max(sqIn(x, -.035, .035, au), sqIn(y, (y0 + y1) * .5 - .04, (y0 + y1) * .5 + .04, av)) * step(kd, 3.5);
     float sheen = .75 + .5 * sqH(vec2(k, f) + seed) + .35 * smoothstep(-.1, .1, (x / hw) + (y - y1) * .9 + .6);

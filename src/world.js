@@ -1058,6 +1058,7 @@ for (let i = 0; i < 105000 * AREA; i++) {
 }
 })();
 if (MAP.trees) TREES.push(...MAP.trees.filter(([x, z]) => !BUILDINGS.some(b => Math.abs(x - b.x) < b.w / 2 + 2.5 && Math.abs(z - b.z) < b.d / 2 + 2.5)));   // a made-up map can plant its own: hedgerows, giants
+if (CITY) for (let i = TREES.length; i--;) if (nearestPath(TREES[i][0], TREES[i][1], p => p.surface === 'road')[0] < 3.6) TREES.splice(i, 1);   // its streets are widened after this, over a trunk at the very edge
 export const treeRadius = size => 0.16 + 0.1 * size;   // trunk radius in metres
 
 // Undergrowth: low bushes right up to the trail edge. They are only for looks. [x, z, size]

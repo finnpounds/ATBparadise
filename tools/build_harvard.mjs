@@ -495,17 +495,18 @@ const city = {
   marks: Object.fromEntries(Object.entries(C.marks).map(([k, l]) => [k, l.map(ints)])),
   lamps: C.lamps,
 };
-// The City's trees that would stand in one of the made-up trails along the bank are felled.
-const byTrail = (x, z) => PATHS.some(p => !p.s && p.line.some((q, i, l) => { if (!i) return false; const [ax, az] = l[i - 1], dx = q[0] - ax, dz = q[1] - az, t = cl(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1), 0, 1); return Math.hypot(ax + dx * t - x, az + dz * t - z) < 3; }));
+// The City's trees that would stand in a made-up trail along the bank, or out in a street, are felled.
+const byTrail = (x, z) => PATHS.some(p => p.line.some((q, i, l) => { if (!i) return false; const [ax, az] = l[i - 1], dx = q[0] - ax, dz = q[1] - az, t = cl(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1), 0, 1); return Math.hypot(ax + dx * t - x, az + dz * t - z) < 3; }));
 const opened = (x, z) => OPEN.some(([k, side, back, front]) => { const [a, b, f] = SPOTS[k], dx = x - a, dz = z - b, u = dx * Math.cos(f) - dz * Math.sin(f), v = dx * Math.sin(f) + dz * Math.cos(f); return Math.abs(u) < side && v > -back && v < front; });
 const treeSize = d => r2(cl(0.55 + d * 0.035, 0.6, 1.7));
 const sq = k => [SQ[k][0], SQ[k][1]];
+const toward = (a, b, by) => { const [x, z] = sq(a), [X, Z] = sq(b), L = Math.hypot(X - x, Z - z); return [r2(x + (X - x) * by / L), r2(z + (Z - z) * by / L)]; };   // a bridge's end out from the road's, so its walls clear the path along the bank
 const places = {
   town: [0, 0], townFlat: 0, snug: 0.75, mud: 0.02, lowLifts: true, city, buildings: BUILDINGS,
   coop: { name: LOOK.coop, x: r2(SHOP.coop.door[0] + SHOP.coop.face[0] * 2), z: r2(SHOP.coop.door[1] + SHOP.coop.face[1] * 2), door: SHOP.coop.door, face: SHOP.coop.face, sells: ['frame', 'drivetrain', 'brakes', 'tyres'], coffee: true, maps: true },
   shopName: LOOK.shop, framebuilder: 'Lug Nuts & Bolts', framesNear: [574, -420], bar: 'The Grendel & Gear', barNear: [408, 268], innNear: [505, -404], golfNear: [470, 612],
   store: LOOK.store, storeAt: 4, post: 'Harvard Square Post Office', postAt: 5,
-  crossings: [{ name: 'Anderson Bridge', style: 'river', a: sq('anda'), b: sq('andb'), w: 11, trail: 'Anderson Bridge', k: 'road', sag: -1.5 }, { name: 'Weeks Footbridge', style: 'river', a: sq('wka'), b: [0, 1].map(k => r2(sq('wkb')[k] + (sq('wka')[k] - sq('wkb')[k]) * 5 / 121.5)), w: 4.4, trail: 'Weeks Footbridge', k: 'road', sag: -3.2 }],
+  crossings: [{ name: 'Anderson Bridge', style: 'river', a: toward('anda', 'andb', 13), b: sq('andb'), w: 11, trail: 'Anderson Bridge', k: 'road', sag: -1.5 }, { name: 'Weeks Footbridge', style: 'river', a: sq('wka'), b: toward('wkb', 'wka', 5), w: 4.4, trail: 'Weeks Footbridge', k: 'road', sag: -3.2 }],
   sheds: [['Observatory Hut', -604, -742, false, ['tyres', 'brakes'], true, false], ['Boathouse Shed', -676, 226, false, ['bars', 'grips'], false, true], ['Port Kiosk', 548, 620, false, ['hubs', 'drivetrain'], false, true], ['Norton’s Lean-to', 300, -600, true, ['frame', 'saddle']]],
   spawn: { x: -3, z: 14, heading: Math.PI },
   station: { name: 'Harvard Square', x: 384, z: 184, facing: 0, depot: true },
