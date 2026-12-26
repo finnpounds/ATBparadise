@@ -80,20 +80,25 @@ export function water(D, { month = 1.9, sides = {} } = {}) {
       const m = new THREE.Mesh(d, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); m.position.y = 0.01; H.m.renderOrder = 1; m.renderOrder = 0.5; H.m.add(m); S.later(() => { d.dispose(); m.material.dispose(); }); return H;
     },
     // Riding through one, near enough its middle and not at a crawl: over to the other side. Gives back the hole. For a ride's during().
-    through() {
+    // want: the one this ride is for, which takes you at any speed at all: somebody who brakes for it is in it all the same.
+    through(want = null) {
       const v = Math.hypot(b.vx, b.vz); let got = null;
-      for (const H of Q.holes) { const { x, z, heading, a, b: w } = H.pd, dx = b.x - x, dz = b.z - z, s = Math.sin(heading), c = Math.cos(heading), more = H.kind ?? 0, r = Math.hypot((dx * s + dz * c) / (a + more), (dx * c - dz * s) / (w + more)); if (r > 1.5) H.was = false; else if (r < 0.8 && !H.was && !H.small && v > 2) { H.was = true; got = H; } }
-      if (got) { Q.wash(clamp(v / 8, 0.5, 1)); Q.side(SIDE[Q.at].leads); input.rumble(0.6, 0.9, 160); } return got;
+      for (const H of Q.holes) { const { x, z, heading, a, b: w } = H.pd, dx = b.x - x, dz = b.z - z, s = Math.sin(heading), c = Math.cos(heading), more = H.kind ?? 0, r = Math.hypot((dx * s + dz * c) / (a + more), (dx * c - dz * s) / (w + more)); if (r > 1.5) H.was = false; else if (r < 0.8 && !H.was && !H.small && (v > 2 || H === want)) got = H; }
+      if (got) Q.go(got); return got;
     },
-    // A ride that ends in one: along the way and through H at speed. Ridden round, and it is ridden again from a little way back, and takes you from a meter further off. after: how far on it rolls, in seconds, once through.
-    *into({ way, H, name, lesson = null, during = null, words = 'In it. Not round it.', after = 0.6, back = 34, set: put = true, change = null }) {
-      let over = false, missed = false, first = true; const { x, z } = H.pd, n = way.reduce((q, a, i) => Math.hypot(a[0] - x, a[1] - z) < Math.hypot(way[q][0] - x, way[q][1] - z) ? i : q, 0), [px, pz] = way[Math.max(0, n - 3)], [qx, qz] = way[Math.min(way.length - 1, n + 1)], l = Math.hypot(qx - px, qz - pz), s = (qx - px) / l, c = (qz - pz) / l;
-      let k0 = 0; while (k0 < n && (n - k0) * 2 > back) k0++;
+    go(H) { H.was = true; Q.wash(clamp(Math.hypot(b.vx, b.vz) / 8, 0.5, 1)); Q.side(SIDE[Q.at].leads); input.rumble(0.6, 0.9, 160); },
+    // A ride that ends in one: along the way and into H, where the way shown stops too. Ridden round, and it is ridden once more from a little way back; that time
+    // passing it at all is in it, so nobody is sent back twice (Finn, 2026-12-26, at Walt's hole in the ice: "you get trapped in a loop"). easy: how wide of it still
+    // counts the first time, in meters. floor: the arrows lie no lower than this. after: how far on it rolls, in seconds, once through.
+    *into({ way, H, name, lesson = null, during = null, words = 'In it. Not round it.', after = 0.6, back = 34, set: put = true, change = null, easy = 0, floor = undefined }) {
+      let over = false, missed = false, first = true; const { x, z } = H.pd, N = way.length, n = way.reduce((q, a, i) => Math.hypot(a[0] - x, a[1] - z) < Math.hypot(way[q][0] - x, way[q][1] - z) ? i : q, 0), [px, pz] = way[Math.max(0, n - 3)], [qx, qz] = way[Math.min(N - 1, n + 1)], l = Math.hypot(qx - px, qz - pz), s = (qx - px) / l, c = (qz - pz) / l;
+      const to = [...way.slice(0, n), [x, z]]; let k0 = 0; while (k0 < n && (n - k0) * 2 > back) k0++; H.kind = 0.6;
       for (;;) {
-        missed = false; yield* D.rideTo({ way: first ? way : way.slice(k0), name, within: 0.5, stop: false, set: first ? put : true, change, lesson: first ? lesson : null, until: () => over || missed, during: (dt, i, k) => {
-          during?.(dt, i, (first ? k : k + k0) / way.length); const was = Q.at, G = Q.through(); if (G === H) { over = true; return; } if (G) { void was; }
-          const dx = b.x - x, dz = b.z - z; if (!over && dx * s + dz * c > 4.5 && Math.hypot(dx, dz) < 16) missed = true; } });
-        if (over) break; first = false; yield* S.fade(1, 0.35); if (words) yield* Q.gail(words); H.was = false; H.kind = Math.min(3, (H.kind ?? 0) + 1); S.par(S.fade(0, 0.5));
+        missed = false; yield* D.rideTo({ way: first ? to : to.slice(k0), name, within: 0.5, stop: false, floor, set: first ? put : true, change, lesson: first ? lesson : null, until: () => over || missed, during: (dt, i, k) => {
+          during?.(dt, i, (first ? k : k + k0) / N); if (Q.through(H) === H) { over = true; return; }
+          const dx = b.x - x, dz = b.z - z, on = dx * s + dz * c, d = Math.hypot(dx, dz); if (d < 16 && on > (d < (first ? easy : 16) ? 0 : 4.5)) { if (d < (first ? easy : 16)) { Q.go(H); over = true; } else missed = true; } } });
+        if (!over && !missed) { Q.go(H); over = true; }   // as near as the way goes
+        if (over) break; first = false; yield* S.fade(1, 0.35); if (words) yield* Q.gail(words); H.was = false; H.kind = 3; S.par(S.fade(0, 0.5));
       }
       for (let t = 0; t < after;) { const dt = yield; t += dt; D.ride(dt); D.chase(dt); }
     },

@@ -258,6 +258,24 @@ export function newGame(suffix = SAVE_TAG) {
   if (session) { session.fresh = true; keep(); }
 }
 
+// How such a card looks (and the stories' settings card, second/options.js).
+export const CARD = `
+  #choose { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: rgba(40, 26, 14, .35); font-family: 'Avenir Next', 'Helvetica Neue', Arial, sans-serif; }
+  #choose .card { width: min(440px, 90vw, 100vw - 72px); max-height: 90vh; overflow: auto; background: #f6ead2; color: #3a2a1c; border-radius: 16px; padding: 22px 22px 16px;
+    box-shadow: 0 12px 30px rgba(60, 35, 15, .35); }
+  #choose h2 { margin: 0 0 8px; font-size: 19px; }
+  #choose p { margin: 0 0 14px; font-size: 14px; line-height: 1.4; white-space: pre-line; color: #5a4430; }
+  #choose button { display: block; width: 100%; text-align: left; margin: 0 0 10px; padding: 11px 14px; border-radius: 10px; border: 2px solid #c9a46a;
+    background: #fffaf0; color: #3a2a1c; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+  #choose button small { display: block; font-weight: 400; font-size: 12.5px; color: #7a5a3a; margin-top: 3px; }
+  #choose button:focus, #choose button:hover { outline: none; border-color: #b5541c; background: #fff1dc; }
+  #choose .foot { font-size: 12px; color: #7a5a3a; margin: 4px 0 0; }
+  #choose .foot a { color: #9a4a1a; }
+  #choose button:disabled { opacity: .55; cursor: default; background: none; border-style: dashed; border-color: #c9a46a; }
+  #choose.main { background: #f3dfb8; }
+  #choose.main svg { display: block; width: min(230px, 40vh); height: auto; margin: 0 auto 10px; }
+  @media (max-height: 480px) { #choose.main .card { display: grid; grid-template-columns: auto 1fr; column-gap: 20px; align-items: center; width: min(720px, 94vw); padding: 14px 18px; } #choose.main svg { margin: 0; } #choose button { padding: 8px 12px; margin-bottom: 8px; } }
+`;
 // A card over the loading screen with a few choices ([label, note, off]: off is shown but can't be picked); resolves to the one
 // picked. Mouse, touch, keys (arrows, Enter) or a controller (d-pad, Cross). start: the one lit first; back: the one Esc or
 // Circle picks; head: a picture over the title, on a plain ground.
@@ -267,23 +285,7 @@ export function choose(title, text, options, foot = '', { start = 0, back = -1, 
     const card = document.createElement('div');
     card.id = 'choose';
     if (head) card.className = 'main';
-    card.innerHTML = `<style>
-      #choose { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: rgba(40, 26, 14, .35); font-family: 'Avenir Next', 'Helvetica Neue', Arial, sans-serif; }
-      #choose .card { width: min(440px, 90vw, 100vw - 72px); max-height: 90vh; overflow: auto; background: #f6ead2; color: #3a2a1c; border-radius: 16px; padding: 22px 22px 16px;
-        box-shadow: 0 12px 30px rgba(60, 35, 15, .35); }
-      #choose h2 { margin: 0 0 8px; font-size: 19px; }
-      #choose p { margin: 0 0 14px; font-size: 14px; line-height: 1.4; white-space: pre-line; color: #5a4430; }
-      #choose button { display: block; width: 100%; text-align: left; margin: 0 0 10px; padding: 11px 14px; border-radius: 10px; border: 2px solid #c9a46a;
-        background: #fffaf0; color: #3a2a1c; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
-      #choose button small { display: block; font-weight: 400; font-size: 12.5px; color: #7a5a3a; margin-top: 3px; }
-      #choose button:focus, #choose button:hover { outline: none; border-color: #b5541c; background: #fff1dc; }
-      #choose .foot { font-size: 12px; color: #7a5a3a; margin: 4px 0 0; }
-      #choose .foot a { color: #9a4a1a; }
-      #choose button:disabled { opacity: .55; cursor: default; background: none; border-style: dashed; border-color: #c9a46a; }
-      #choose.main { background: #f3dfb8; }
-      #choose.main svg { display: block; width: min(230px, 40vh); height: auto; margin: 0 auto 10px; }
-      @media (max-height: 480px) { #choose.main .card { display: grid; grid-template-columns: auto 1fr; column-gap: 20px; align-items: center; width: min(720px, 94vw); padding: 14px 18px; } #choose.main svg { margin: 0; } #choose button { padding: 8px 12px; margin-bottom: 8px; } }
-    </style><div class="card">${head}<div>${title ? `<h2>${esc(title)}</h2>` : ''}${text ? `<p>${esc(text)}</p>` : ''}${options.map(([l, n, off], i) =>
+    card.innerHTML = `<style>${CARD}</style><div class="card">${head}<div>${title ? `<h2>${esc(title)}</h2>` : ''}${text ? `<p>${esc(text)}</p>` : ''}${options.map(([l, n, off], i) =>
       `<button data-i="${i}"${off ? ' disabled' : ''}>${esc(l)}${n ? `<small>${esc(n)}</small>` : ''}</button>`).join('')}${foot ? `<p class="foot">${foot}</p>` : ''}</div></div>`;
     document.body.append(card);
     const buttons = [...card.querySelectorAll('button')];

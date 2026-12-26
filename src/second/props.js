@@ -16,6 +16,7 @@ import { createTouch } from '../touch.js';
 import { solid, B, C } from './solid.js';
 import { createInput } from './input.js';
 import { createStage } from './stage.js';
+import { remember } from './prefs.js';
 import { tallView } from '../upright.js';
 
 export const CAT = 'ginger';                 // his cat's coat (creature.js)
@@ -433,7 +434,7 @@ export function openSet({ settings = {}, leave, sky = 0x000000, fov = 50, shadow
   scene.background = new THREE.Color(sky);
   const size = () => { renderer.setPixelRatio(Math.min(devicePixelRatio, { balanced: 1.5, fast: 1 }[settings.sharp] ?? 2)); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); };
   size(); addEventListener('resize', size);
-  const sound = createSound(), touch = createTouch(), input = createInput({ settings, touch }), S = createStage({ renderer, scene, camera, sound, input, onMenu: leave }), ticks = [];
+  const sound = createSound(), touch = createTouch(), input = createInput({ settings, touch }), S = createStage({ renderer, scene, camera, sound, input, onMenu: leave, settings, kept: name => { remember(settings, [name]); if (name === 'volume') sound.setVolume(settings.volume); if (name === 'sharp') size(); } }), ticks = [];
   sound.setVolume(settings.volume ?? 0.6);
   const wake = () => sound.start();
   for (const e of ['pointerdown', 'keydown', 'gamepadconnected']) addEventListener(e, wake);

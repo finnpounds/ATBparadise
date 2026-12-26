@@ -1,6 +1,6 @@
 // The controls of the story Second Best Day Ever (src/second/): controller, keys or fingers, read once a frame. Its small scenes ask for
 // one press, a hold or the stick; riding and the kendama get the same inputs, with the same feel, as the game itself (main.js readPad).
-// The Explore save's own controller settings are used, read only.
+// The controller settings are your own save's (prefs.js).
 import { createRideHands, createRumble } from '../ridehands.js';
 
 // hands and rumble: the game's own, where a story is told in its world.

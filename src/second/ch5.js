@@ -67,17 +67,17 @@ export function steps(D) {
   };
   function* lift() {
     D.host.month(JULY); D.sky('fair', { wind: 0 }); clock(8.4); S.dark = 1;
-    const Q = P.square, g = height(Q.x, Q.z), vol = D.state.settings.volume ?? 1, here = (x, z) => { b.x = x; b.z = z; }; here(Q.x, Q.z);
+    const Q = P.square, g = height(Q.x, Q.z), vol = () => D.state.settings.volume ?? 1, here = (x, z) => { b.x = x; b.z = z; }; here(Q.x, Q.z);
     const L = plainLook(D, { plain: scene.children.filter(o => o.renderOrder === 5) }); L.far = 58;
     const all = crowd(), [murph, bev] = all;
     // Three more, who come out of the shops on the east side when it happens.
     const late = [[LOCALS[4], -111.4, 29.2, -137.5, 30.2], [LOCALS[5], -111.4, 42.2, -138.6, 36.5], [LOCALS[6], -111.4, 54, -140.4, 41]].map(([who, x, z, tx, tz]) => { const F = D.folk(who, x, z, -1.57); F.g.visible = false; F.to = [tx, tz]; return F; });
-    sound.setVolume(0); S.later(() => sound.setVolume(vol));                                    // it makes no sound at all
+    sound.setVolume(0); S.later(() => sound.setVolume(vol()));                                    // it makes no sound at all
     const eye = [Q.x - 0.6, g + 1.68, Q.z + 3.4];
     S.wide(true); S.look(eye, [Q.x - 0.4, g + 1.5, Q.z - 12], 48);
     yield* S.fade(0, 0.8); yield* S.shot([eye, [Q.x - 0.4, g + 1.5, Q.z - 12], 48], [[eye[0], eye[1], eye[2] - 0.8], [Q.x - 0.4, g + 1.5, Q.z - 12], 48], 4.2);
     // All at once.
-    L.k = 0; D.sky('fair', { wind: 7 }); sound.setVolume(vol); sound.song('chickadee', -0.5, 14); L.far = 150;
+    L.k = 0; D.sky('fair', { wind: 7 }); sound.setVolume(vol()); sound.song('chickadee', -0.5, 14); L.far = 150;
     S.par((function* () { yield* S.wait(1.1); sound.song('robin', 0.6, 20); yield* S.wait(2.2); sound.song('chickadee', 0.3, 30); })());
     for (const F of all) F.see([F.want.x + 0.5, F.want.y, F.want.z + 0.6]);
     yield* S.wait(1.8);

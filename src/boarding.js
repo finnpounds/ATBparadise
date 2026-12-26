@@ -370,7 +370,7 @@ function moveCamera(dt) {
   if (cam.fresh) cam.h = want;
   cam.h += wrap(want - cam.h) * (1 - Math.exp(-(2.4 + 2.6 * fast) * dt));
   const orbit = window.boarding.orbit || 0, zoom = window.boarding.zoom || 1;                 // for photographs
-  const back = (5.2 - 1.5 * fast) * zoom, up = (2.25 - 0.85 * fast) * (orbit ? 0.6 : 1), sideG = (b.ax * Math.cos(cam.h) - b.az * Math.sin(cam.h)) / 9.81;
+  const back = (5.2 - 1.7 * fast) * zoom, up = (2.25 - 1.05 * fast) * (orbit ? 0.6 : 1),   /* lower and closer still at speed, and a wider view below (Finn, 2026-12-26: "it feels too slow") */ sideG = (b.ax * Math.cos(cam.h) - b.az * Math.sin(cam.h)) / 9.81;
   const to = new THREE.Vector3(b.x - Math.sin(cam.h + orbit) * back, b.y + up, b.z - Math.cos(cam.h + orbit) * back);
   to.y = Math.max(to.y, land.height(to.x, to.z) + 0.7);
   const look = F.o.clone().add(new THREE.Vector3(Math.sin(cam.h) * (2 + 3 * fast), 0.75 - 0.25 * b.tuck, Math.cos(cam.h) * (2 + 3 * fast)));
@@ -378,7 +378,7 @@ function moveCamera(dt) {
   if (cam.fresh) { cam.pos.copy(to); cam.look.copy(look); cam.fresh = false; }
   cam.pos.lerp(to, 1 - Math.exp(-9 * dt)); cam.look.lerp(look, 1 - Math.exp(-12 * dt));
   cam.roll += (clamp(-sideG * 0.05, -0.07, 0.07) - cam.roll) * (1 - Math.exp(-4 * dt));
-  cam.fov += (62 + 16 * fast * fast - cam.fov) * (1 - Math.exp(-3 * dt));
+  cam.fov += (62 + 23 * fast * fast - cam.fov) * (1 - Math.exp(-3 * dt));
   camera.position.copy(cam.pos);
   // the wobbles, and rough hook-ups, reach the picture too
   cam.shake = Math.max(cam.shake * (1 - 9 * dt), Math.min(1, b.shake * 1.1));
