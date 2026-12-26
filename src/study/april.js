@@ -66,7 +66,7 @@ export function steps(D) {
     S.dark = 1; S.par(S.fade(0, 0.8)); sound.townBell(0, 200);
     yield* D.rideTo({ way, name: 'Wherever he’s going', within: 4, lesson: { after: 1.2, words: () => S.btn('pedal', 'Stay with him'), done: (i, dt) => Math.hypot(b.vx, b.vz) > 3.5 }, until: () => done,
       during: (dt, i, k) => {
-        K.most(6, dt); /* k is what you steer for, ten meters on */ const his = C.s * 0.8, lead = his - Math.max(0, k / (n - 1) * C.len * 0.8 - 10); talk(Math.max(k / n, 0)); C.top = clamp(5.6 - (lead - 9) * 0.4, 3, 8); if (his > C.len * 0.8 - 5) C.hold = true;
+        const his = C.s * 0.8, lead = his - Math.max(0, k / (n - 1) * C.len * 0.8 - 10); talk(Math.max(k / n, 0)); C.top = clamp(Math.max(4, Math.hypot(b.vx, b.vz)) - (lead - 9) * 0.35, 3, 13); /* k is what you steer for, ten meters on */ if (his > C.len * 0.8 - 5) C.hold = true;
         // Nobody is where he is when he gets there.
         for (const F of folk) { const x = F.want.x - C.x, z = F.want.z - C.z, d = Math.hypot(x, z) || 1; if (d < 2.4) { const s = Math.min(1, (2.4 - d)) * 5 * dt; F.want.x += x / d * s; F.want.z += z / d * s; if (!leapt.has(F)) { leapt.add(F); F.do(leapt.size % 3 ? 'cheer' : 'shrug'); F.see(V(C.x, height(C.x, C.z) + 1.5, C.z)); } } }
         if ((ding -= dt) < 0) { ding = 5 + 4 * Math.random(); for (let j = 0; j < 2; j++) sound.tone({ type: 'sine', freq: 1980, to: 1970, at: j * 0.16, len: 0.22, vol: 0.035, wet: 0.2 }); }

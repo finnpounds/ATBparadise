@@ -4715,6 +4715,15 @@ function helpMenu(r) {
 let shelterAt = [Infinity, 0], shelterGoal = 1, shelter = 1;   // how much of the open-ground wind reaches the bike (wind.js exposure)
 // The weather and the wind go on whether you ride or not (on foot too, Finn 2026-12-20: the rain froze in mid-air while walking).
 let skyAsk = 0;
+// What the season and the weather have put under the wheels: wet, snow, puddles or ice. The stories' own rides ask for it too (lendStage).
+function underWheels(here) {
+  const W = state.weather;
+  bike.wet = Math.max(W.wet, year.mud);
+  bike.kept = keptAt(here.x, here.z);
+  bike.snow = snowAt(here.x, here.z, year.snow, W, bike.kept);
+  bike.puddleIce = lookHere.frozen;
+  bike.puddles = lookHere.frozen ? 0.7 * (1 - 0.7 * (W.powder || 0)) * (bike.kept ? 0.3 : 1) : W.puddles || 0;   // sanded where the crews go
+}
 function weatherNow(dt) {
   const W = state.weather, wetBefore = W.wet, puddlesBefore = W.puddles || 0;
   if (!W.raining && W.next !== undefined) W.next -= dt * (year.showers - 1);
@@ -4724,17 +4733,12 @@ function weatherNow(dt) {
   const snowing = W.raining && year.snowing;
   if (snowing) W.wet = Math.max(0, wetBefore - dt / 300);   // snow doesn't soak the trails
   W.powder = Math.max(0, Math.min(1, (W.powder || 0) + dt * (snowing ? 1 / 120 : -1 / 600)));
-  bike.wet = Math.max(W.wet, year.mud);
   // The crews' ways (plows.js) carry a fraction of it: roads salted, gravel plowed, nearly every trail groomed. On foot, where you stand.
   stepFresh(W, dt, snowing);
-  const here = activities.standing() ?? bike;
-  bike.kept = keptAt(here.x, here.z);
-  bike.snow = snowAt(here.x, here.z, year.snow, W, bike.kept);
   // Puddles don't fill with snow (it lies on them), and once the ponds freeze they are ice: slick patches in the
   // low spots of the trails, less of them showing under fresh powder.
   if (snowing) W.puddles = Math.max(0, puddlesBefore - dt / 900);
-  bike.puddleIce = lookHere.frozen;
-  bike.puddles = lookHere.frozen ? 0.7 * (1 - 0.7 * W.powder) * (bike.kept ? 0.3 : 1) : W.puddles || 0;   // sanded where the crews go
+  underWheels(activities.standing() ?? bike);
   // Wind: one breeze over the map, gusting, sheltered in the woods and hollows, stronger on the tops.
   // How exposed the bike is changes only as it moves, so it is looked up every 2 m or so.
   state.wind ??= freshWind();
@@ -4751,9 +4755,20 @@ function weatherNow(dt) {
 // rain it never went past you) and go round again in a 40 m box about it; they blow with the wind, and a drop's streak
 // leans the way it moves past you: with the wind, and back toward you as you ride into it.
 const fallAt = new THREE.Vector3(), fallVel = new THREE.Vector3(), wrap = (v, half) => v - Math.floor((v + half) / (2 * half)) * 2 * half;
+let fallFresh = false;
+// Indoors, for a story's room: nothing falls inside this box, though it goes on outside its door (Finn, 2026-12-26: "It's raining inside"). x, z: its door or middle; face: out of it;
+// w: half its width; front and back: how far it goes from there; top: its roof. null: no room.
+function dryIn(room) {
+  const at = (nx, ny, nz, x, y, z) => new THREE.Plane(new THREE.Vector3(nx, ny, nz), -(nx * x + ny * y + nz * z)), planes = room && (({ x, z, face = 0, w, front, back, top }) => {
+    const s = Math.sin(face), c = Math.cos(face); return [at(0, 1, 0, 0, top, 0), at(s, 0, c, x + s * front, 0, z + c * front), at(-s, 0, -c, x - s * back, 0, z - c * back), at(c, 0, -s, x + c * w, 0, z - s * w), at(-c, 0, s, x - c * w, 0, z + s * w)];
+  })(room);
+  if (room) renderer.localClippingEnabled = true;
+  for (const o of [rain, snowfall]) { const m = o.material; if (!m.clippingPlanes !== !planes) m.needsUpdate = true; m.clippingPlanes = planes; m.clipIntersection = !!planes; }
+}
 function fallNow(dt) {
+  if (fallFresh) falling = rainHeavy(state.weather);   // a scene in other weather: what the last one had does not go on falling for half a minute
   falling += (rainHeavy(state.weather) - falling) * Math.min(1, dt / 8);
-  { const W = state.weather, v = W.raining ? Math.max(rainHeavy(W), W.kind === 'drizzle' ? 0.6 : 0) * rainVeil(W) : 0; shower += (v - shower) * Math.min(1, dt / 8); }
+  { const W = state.weather, v = W.raining ? Math.max(rainHeavy(W), W.kind === 'drizzle' ? 0.6 : 0) * rainVeil(W) : 0; shower = fallFresh ? v : shower + (v - shower) * Math.min(1, dt / 8); fallFresh = false; }
   tint(bikeMesh.userData.dyed ?? [], state.dirt || 0, year.snowing ? 0 : falling);   // mud and rain on the clothes
   rain.visible = falling > 0.02 && !year.snowing;
   snowfall.visible = falling > 0.02 && year.snowing;
@@ -6409,6 +6424,99 @@ function offerWords() {
 }
 
 await stage(0.9, 'First light');
+// ---- How it rides for you, wherever you ride it: the game's own frame (below), and the rides in the stories (second/outdoors.js, through lendStage), which had
+// none of this until 2026-12-26 and so rode like somebody else's bike. What makes your riding yours goes in here, not in the frame. ----
+function yourRiding() {
+  bike.feel = feelCard.feel();                        // how it corners, tuned on the feel card
+  bike.strength = strengthOf(state.settings);         // the Rider strength settings: your own legs, nobody else's
+}
+// What is knocked into on the way: heard, felt in the hands, and in the view.
+function jolts(pad, speedBefore, wasGrinding) {
+  if (speedBefore - Math.hypot(bike.vx, bike.vz) > 2.5 && !bike.impact) { sound.bonk(); rumble(pad, 0.8, 0.4, 140); }   // rode into something
+  if (bike.grind && !wasGrinding) {                   // down onto a rail, a log, a ledge or a wall (grind.js)
+    sound.grindOn(bike.grind.g.kind); rumble(pad, 0.5, 0.6, 90); camKick = Math.max(camKick, 0.05);
+  }
+  if (bike.rockHit) {                                 // a rock or root under the wheels: a knock through the bars
+    const give = bike.tune.give;                      // a fat soft tyre takes the edge off: a dull thump, not a crack
+    camKick = Math.max(camKick, bike.rockHit * (0.18 - 0.11 * give));
+    sound.rock(bike.rockHit, give);
+    rumble(pad, Math.min(1, bike.rockHit * 3), Math.min(1, bike.rockHit * (5 - 3.5 * give)), 70 + 60 * give);
+    bike.rockHit = 0;
+  }
+  if (bike.pedalStrike > 0.38) { sound.pedalStrike(); rumble(pad, 0.5, 0.3, 80); }   // a pedal clipped the ground in a corner
+}
+// The camera behind the bike, and the rumble of the ground. pad: { pad, lookX, lookY }. fp: from the rider's eyes instead.
+function chaseBike(dt, pad, fp) {
+  // Chase camera. It follows where the bike is going rather than where it points, looks a little
+  // into each corner, climbs and looks down the hill on descents, and never goes underground.
+  // The right stick swings and tilts it; it settles back behind the bike when let go.
+  const going = Math.hypot(bike.vx, bike.vz);
+  const travel = going > 2 ? Math.atan2(bike.vx, bike.vz) : bike.heading;
+  camSwing += ((pad?.lookX || 0) * 2.6 - camSwing) * Math.min(1, dt * 6);
+  camTilt += ((pad?.lookY || 0) - camTilt) * Math.min(1, dt * 6);
+  if (footCamera) { camYaw = footCamera.yaw; if (firstFrame) { firstFrame = false; } footCamera = null; }   // just back on: the chase camera starts where the one on foot was, and swings round behind
+  let turn = travel - bike.steer * 0.5 - camSwing - camYaw;
+  turn = Math.atan2(Math.sin(turn), Math.cos(turn));          // the short way round
+  const [pull, still] = FOLLOW[state.settings.follow] ?? FOLLOW.soft, rate = pull * (still + (1 - still) * Math.min(1, going / 8));
+  camYaw = firstFrame ? bike.heading : camYaw + turn * (1 - Math.exp(-rate * dt));
+  // The view goes by the slope of the hill, not each lump in it: the bike tips over every one, and a gaze that copied it nodded all the
+  // way down a rough descent (Finn, 2026-12-22: "a little too much camera shake going down bumpy terrain"). Eased over about a sixth of a second.
+  camSlope = firstFrame ? bike.pitch : camSlope + (bike.pitch - camSlope) * (1 - Math.exp(-6 * dt));
+  // Speed, as seen (Finn, 2026-12-25: "still feels a little slow"): from about 9 mph up to 29 the camera comes down and in behind the bike while the
+  // view opens out, so the ground goes by faster. No shake in it. The Speed camera setting turns it off.
+  const feel = feelCard.feel(), fast = state.settings.speedCam === false ? 0 : smooth(4 / feel.soon, 13 / feel.soon, going);
+  camRush = firstFrame ? fast : camRush + (fast - camRush) * (1 - Math.exp(-2.5 * dt));
+  const down = Math.max(0, -camSlope), back = 5.6 + going * 0.03 - 1.5 * feel.near * camRush, cx = Math.sin(camYaw), cz = Math.cos(camYaw);
+  const ground = bike.y - (bike.perch || 0);   // the camera keeps level over rocks and logs, so the bike is seen to bounce
+  setHead(!fp);
+  if (fp) {
+    // First person (a setting): from the rider's eyes, which ride on the body as it moves on the bike. The
+    // gaze is the chase camera's (where the bike is going, a little into the corner, the right stick looks
+    // round), tipped with the slope, a little down the trail, and rolled with part of the lean.
+    bikeMesh.updateMatrixWorld(true);
+    bikeMesh.userData.eye.getWorldPosition(camera.position);
+    // The right stick back looks well up into the sky (to about 45 degrees; it used to stop near level), forward looks down.
+    const pitch = Math.max(-0.5, Math.min(0.9, camSlope * 0.8 + FP.pitch + camTilt * (camTilt > 0 ? 1.3 : 0.6))), d = Math.cos(pitch);
+    camera.lookAt(camera.position.x + cx * d, camera.position.y + Math.sin(pitch), camera.position.z + cz * d);
+    camera.rotateZ(-bike.lean * 0.35 * Math.min(1, going / 4));
+    if (bike.flipOver) camera.rotateX(bike.flipOver);        // over with the bike in a flip
+  } else {
+    camGoal.set(bike.x - cx * back, ground + 2.8 - 0.75 * feel.near * camRush + down * 5 - camTilt * 2, bike.z - cz * back);
+    camera.position.lerp(camGoal, firstFrame ? 1 : 1 - Math.exp(-5 * dt));
+    camera.position.y = Math.max(camera.position.y, world.height(camera.position.x, camera.position.z) + 1);
+  }
+  camera.position.y -= fp ? camKick : camKick * 60 * dt;   // a landing knocks the camera down for a moment (the chase camera's adds up frame by frame: the same drop at any frame rate)
+  const lean = fp ? 0 : camRush * bike.lean * 0.12;      // and tips a few degrees into a fast turn (below, once it is aimed)
+  // Chatter: rough ground shakes the view a little (less standing, or on soft fat tyres), and the pad buzzes.
+  const shake = Math.min(1, bike.chatter / 8) * Math.min(1, going / 6);
+  if (shake > 0.05) {
+    camera.position.y += (Math.random() - 0.5) * 0.03 * shake;
+    camera.position.x += (Math.random() - 0.5) * 0.015 * shake;
+    if (Math.random() < dt * 6) rumble(pad?.pad, 0, 0.25 * shake, 60);
+  }
+  // A tyre letting go is felt: a light buzz while the back wheel is locked and sliding, and a rumble that builds as the
+  // bike slides sideways toward a washout (b.slide runs up to 0.45 s), so the hands know before the eyes do.
+  const sliding = bike.grounded && !bike.walking ? Math.min(1, (bike.slide || 0) / 0.45) : 0, loose = Math.max(sliding, bike.grounded && bike.skid ? 0.3 : 0, bike.grind ? 0.25 : 0);
+  // The front tyre at its limit (Finn picked it, 2026-12-21): the front brake asking for all the grip there is, or the back
+  // wheel coming up. The front lever pulses: through the adaptive trigger with Brake lever feel on (the triggers' frame,
+  // above), and on pads whose triggers have motors of their own (Xbox, in Chrome and Edge) as a trigger rumble.
+  frontEdge = bike.grounded && !bike.walking && Math.hypot(bike.vx, bike.vz) > 1.5 ? Math.max(bike.frontEdge || 0, bike.nose > 0.05 ? 1 : 0) : 0;
+  if (frontEdge > 0.6 && (edgeBuzz -= dt) <= 0 && state.settings.rumble) {
+    edgeBuzz = 0.09;
+    const act = pad?.pad?.vibrationActuator, m = 0.3 + 0.5 * frontEdge;
+    if (act?.effects?.includes('trigger-rumble')) try {
+      act.playEffect('trigger-rumble', { duration: 60, strongMagnitude: 0, weakMagnitude: 0, leftTrigger: state.settings.swapBrakes ? 0 : m, rightTrigger: state.settings.swapBrakes ? m : 0 })?.catch?.(() => {});
+    } catch {}
+  }
+  if (loose > 0.05 && (slideBuzz -= dt) <= 0) { slideBuzz = 0.07; rumble(pad?.pad, sliding * 0.7, 0.15 + loose * 0.35, 90); }
+  camKick *= Math.exp(-9 * dt);
+  // The right stick back drops the camera and tips the gaze up into the sky, to about 27 degrees (it used to stay level, so the
+  // moon, 24 degrees up, sat at the view's top edge behind roofs and clouds; Finn, 2026-12-20).
+  if (!fp) camera.lookAt(bike.x + cx * (2 + down * 6), ground + 1.1 - down * 2.5 + Math.max(0, camTilt) * 4, bike.z + cz * (2 + down * 6));
+  if (lean) camera.rotateZ(-lean);
+  camera.fov += ((fp ? FP.fov : 58) + 6 * Math.min(1, going / 13) + (fp ? 6 : 12) * feel.wide * camRush - camera.fov) * Math.min(1, dt * 3);   // the view widens a little with speed (wider from the eyes)
+  camera.updateProjectionMatrix();
+}
 // What of this world is lent to whoever directs a scene on the stories' stage (second/outdoors.js): the second story, and the repairs' own scenes (moments.js).
 function lendStage() {
   // What lies about to be found is put away while a scene has the world, and out again, as it was, while the game is yours.
@@ -6420,7 +6528,10 @@ function lendStage() {
     me: () => { const w = activities.standing(); return w ? { ...w, y: activities.walker()?.position.y ?? world.height(w.x, w.z) } : bike; }, month: m => { state.year = m; state.settings.seasons = 'still'; },
     // The game's own bike and finds, there or not. on: a build to be riding, or the one you have.
     game(on, build = null) { put(on); yardsOut(on); if (on) { camera.fov = FOV0; camera.updateProjectionMatrix(); if (build) state.build = build; bike.onStand = false; refit(); firstFrame = true; cruise = false; } else { for (let i = 0; i < 4 && activities.busy(); i++) if (!activities.onFoot() || !activities.bring()) activities.quit(); bikeMesh.removeFromParent(); } },   // whatever he was in the middle of (a camp, a round) is packed up, or the next scene starts there
-    dark: () => 1 - daylight().day, lifts: () => moveChairs(performance.now()), clock: h => { sceneClock = h; skyFresh = true; }, tide: k => { sceneTide = k; }, fire: f => { secondFire = f; }, sun: f => { sunWrong = f; skyFresh = true; }, flakes: k => { snowFalls = k; }, sunset: k => { sunsetIs = k; }, freshSky: () => { skyFresh = true; }, workDone: job => { finishJob(state, job); trailWork.finished(job); }, parts: () => openParts(undefined, true), building: () => workshop.isOpen(), see: k => seeing.wish(k), near: close => { const n = close ? 0.03 : NEAR0; if (camera.near !== n) { camera.near = n; camera.updateProjectionMatrix(); } },
+    dark: () => 1 - daylight().day, lifts: () => moveChairs(performance.now()), clock: h => { sceneClock = h; skyFresh = true; }, tide: k => { sceneTide = k; }, fire: f => { secondFire = f; }, sun: f => { sunWrong = f; skyFresh = true; }, flakes: k => { snowFalls = k; }, sunset: k => { sunsetIs = k; }, freshSky: () => { skyFresh = true; }, freshFall: () => { fallFresh = true; }, dry: dryIn, workDone: job => { finishJob(state, job); trailWork.finished(job); }, parts: () => openParts(undefined, true), building: () => workshop.isOpen(), see: k => seeing.wish(k), near: close => { const n = close ? 0.03 : NEAR0; if (camera.near !== n) { camera.near = n; camera.updateProjectionMatrix(); } },
+    // Riding as it is in Explore. before: ahead of the physics; jolts and land: after it; camera: anew starts it right behind the bike.
+    riding: { before: () => { yourRiding(); underWheels(bike); }, jolts, rumble, land: hard => { camKick = hard * (0.22 - 0.08 * bike.tune.give); },
+      camera(dt, pad, anew) { if (anew) { firstFrame = true; camSwing = camTilt = camKick = 0; camera.fov = FOV0; } chaseBike(dt, pad, false); firstFrame = false; } },
     air: (dt, going) => { hearWorld(dt); fallNow(dt); trailFx.frame(dt, going ? undefined : camera.position); skyNow(dt, going); seasonNow(dt); } };
 }
 // The story Second Best Day Ever plays its day outside in this world: it has every frame from here on (second/day.js).
@@ -6623,8 +6734,7 @@ renderer.setAnimationLoop(now => {
   shelter += (shelterGoal - shelter) * Math.min(1, dt * 1.5);
   bike.wind = windAt(state.wind, bike.x, bike.z, shelter);
   bike.lungs = 1 - (state.lungs || 0);                // cigarettes take some of the sprint reserve
-  feelCard.riding(); bike.feel = feelCard.feel();     // how it corners, tuned on the feel card
-  bike.strength = strengthOf(state.settings);         // the Rider strength settings: your own legs, nobody else's
+  feelCard.riding(); yourRiding();
   if (fixingNow) for (const k in input) input[k] = 0;
   if (school?.holding() && !(input.pedal > 0)) input.front = input.rear = Math.max(input.front || 0, input.rear || 0, 0.7);   // stood listening, a hand on each lever: the hill doesn't take you off
   const [fromX, fromZ] = [bike.x, bike.z];
@@ -6674,19 +6784,8 @@ renderer.setAnimationLoop(now => {
       if (kind === 'hit') toast(`Crashed at ${US.mph(speedBefore)} mph!`, 3);
     }
   }
-  if (speedBefore - Math.hypot(bike.vx, bike.vz) > 2.5 && !bike.impact) { sound.bonk(); rumble(pad?.pad, 0.8, 0.4, 140); }   // rode into something
-  if (bike.grind && !wasGrinding) {                   // down onto a rail, a log, a ledge or a wall (grind.js)
-    sound.grindOn(bike.grind.g.kind); rumble(pad?.pad, 0.5, 0.6, 90); camKick = Math.max(camKick, 0.05);
-  }
+  jolts(pad?.pad, speedBefore, wasGrinding);
   sparks(bike, dt);
-  if (bike.rockHit) {                                 // a rock or root under the wheels: a knock through the bars
-    const give = bike.tune.give;                      // a fat soft tyre takes the edge off: a dull thump, not a crack
-    camKick = Math.max(camKick, bike.rockHit * (0.18 - 0.11 * give));
-    sound.rock(bike.rockHit, give);
-    rumble(pad?.pad, Math.min(1, bike.rockHit * 3), Math.min(1, bike.rockHit * (5 - 3.5 * give)), 70 + 60 * give);
-    bike.rockHit = 0;
-  }
-  if (bike.pedalStrike > 0.38) { sound.pedalStrike(); rumble(pad?.pad, 0.5, 0.3, 80); }   // a pedal clipped the ground in a corner
   bike.pull = [Math.max(input.rear || 0, input.brake || 0), Math.max(input.front || 0, input.brake || 0)];   // the hands on the levers (looks only)
   const turning = input.pedal > 0.1 || bike.cranksTurning;   // a fixed gear's cranks go round coasting too
   // Smoking while riding (Finn, 2026-12-19): N or L3 lights one and takes a drag; it rides in the left hand on the
@@ -6845,73 +6944,8 @@ renderer.setAnimationLoop(now => {
 
   gateWas.x = bike.x; gateWas.z = bike.z;
 
-  // Chase camera. It follows where the bike is going rather than where it points, looks a little
-  // into each corner, climbs and looks down the hill on descents, and never goes underground.
-  // The right stick swings and tilts it; it settles back behind the bike when let go.
+  chaseBike(dt, pad, firstPerson());
   const fx = Math.sin(bike.heading), fz = Math.cos(bike.heading), going = Math.hypot(bike.vx, bike.vz);
-  const travel = going > 2 ? Math.atan2(bike.vx, bike.vz) : bike.heading;
-  camSwing += ((pad?.lookX || 0) * 2.6 - camSwing) * Math.min(1, dt * 6);
-  camTilt += ((pad?.lookY || 0) - camTilt) * Math.min(1, dt * 6);
-  if (footCamera) { camYaw = footCamera.yaw; if (firstFrame) { firstFrame = false; } footCamera = null; }   // just back on: the chase camera starts where the one on foot was, and swings round behind
-  let turn = travel - bike.steer * 0.5 - camSwing - camYaw;
-  turn = Math.atan2(Math.sin(turn), Math.cos(turn));          // the short way round
-  const [pull, still] = FOLLOW[state.settings.follow] ?? FOLLOW.soft, rate = pull * (still + (1 - still) * Math.min(1, going / 8));
-  camYaw = firstFrame ? bike.heading : camYaw + turn * (1 - Math.exp(-rate * dt));
-  // The view goes by the slope of the hill, not each lump in it: the bike tips over every one, and a gaze that copied it nodded all the
-  // way down a rough descent (Finn, 2026-12-22: "a little too much camera shake going down bumpy terrain"). Eased over about a sixth of a second.
-  camSlope = firstFrame ? bike.pitch : camSlope + (bike.pitch - camSlope) * (1 - Math.exp(-6 * dt));
-  // Speed, as seen (Finn, 2026-12-25: "still feels a little slow"): from about 9 mph up to 29 the camera comes down and in behind the bike while the
-  // view opens out, so the ground goes by faster. No shake in it. The Speed camera setting turns it off.
-  const feel = feelCard.feel(), fast = state.settings.speedCam === false ? 0 : smooth(4 / feel.soon, 13 / feel.soon, going);
-  camRush = firstFrame ? fast : camRush + (fast - camRush) * (1 - Math.exp(-2.5 * dt));
-  const down = Math.max(0, -camSlope), back = 5.6 + going * 0.03 - 1.5 * feel.near * camRush, cx = Math.sin(camYaw), cz = Math.cos(camYaw);
-  const fp = firstPerson(), ground = bike.y - (bike.perch || 0);   // the camera keeps level over rocks and logs, so the bike is seen to bounce
-  setHead(!fp);
-  if (fp) {
-    // First person (a setting): from the rider's eyes, which ride on the body as it moves on the bike. The
-    // gaze is the chase camera's (where the bike is going, a little into the corner, the right stick looks
-    // round), tipped with the slope, a little down the trail, and rolled with part of the lean.
-    bikeMesh.updateMatrixWorld(true);
-    bikeMesh.userData.eye.getWorldPosition(camera.position);
-    // The right stick back looks well up into the sky (to about 45 degrees; it used to stop near level), forward looks down.
-    const pitch = Math.max(-0.5, Math.min(0.9, camSlope * 0.8 + FP.pitch + camTilt * (camTilt > 0 ? 1.3 : 0.6))), d = Math.cos(pitch);
-    camera.lookAt(camera.position.x + cx * d, camera.position.y + Math.sin(pitch), camera.position.z + cz * d);
-    camera.rotateZ(-bike.lean * 0.35 * Math.min(1, going / 4));
-    if (bike.flipOver) camera.rotateX(bike.flipOver);        // over with the bike in a flip
-  } else {
-    camGoal.set(bike.x - cx * back, ground + 2.8 - 0.75 * feel.near * camRush + down * 5 - camTilt * 2, bike.z - cz * back);
-    camera.position.lerp(camGoal, firstFrame ? 1 : 1 - Math.exp(-5 * dt));
-    camera.position.y = Math.max(camera.position.y, world.height(camera.position.x, camera.position.z) + 1);
-  }
-  camera.position.y -= fp ? camKick : camKick * 60 * dt;   // a landing knocks the camera down for a moment (the chase camera's adds up frame by frame: the same drop at any frame rate)
-  const lean = fp ? 0 : camRush * bike.lean * 0.12;      // and tips a few degrees into a fast turn (below, once it is aimed)
-  // Chatter: rough ground shakes the view a little (less standing, or on soft fat tyres), and the pad buzzes.
-  const shake = Math.min(1, bike.chatter / 8) * Math.min(1, going / 6);
-  if (shake > 0.05) {
-    camera.position.y += (Math.random() - 0.5) * 0.03 * shake;
-    camera.position.x += (Math.random() - 0.5) * 0.015 * shake;
-    if (Math.random() < dt * 6) rumble(pad?.pad, 0, 0.25 * shake, 60);
-  }
-  // A tyre letting go is felt: a light buzz while the back wheel is locked and sliding, and a rumble that builds as the
-  // bike slides sideways toward a washout (b.slide runs up to 0.45 s), so the hands know before the eyes do.
-  const sliding = bike.grounded && !bike.walking ? Math.min(1, (bike.slide || 0) / 0.45) : 0, loose = Math.max(sliding, bike.grounded && bike.skid ? 0.3 : 0, bike.grind ? 0.25 : 0);
-  // The front tyre at its limit (Finn picked it, 2026-12-21): the front brake asking for all the grip there is, or the back
-  // wheel coming up. The front lever pulses: through the adaptive trigger with Brake lever feel on (the triggers' frame,
-  // above), and on pads whose triggers have motors of their own (Xbox, in Chrome and Edge) as a trigger rumble.
-  frontEdge = bike.grounded && !bike.walking && Math.hypot(bike.vx, bike.vz) > 1.5 ? Math.max(bike.frontEdge || 0, bike.nose > 0.05 ? 1 : 0) : 0;
-  if (frontEdge > 0.6 && (edgeBuzz -= dt) <= 0 && state.settings.rumble) {
-    edgeBuzz = 0.09;
-    const act = pad?.pad?.vibrationActuator, m = 0.3 + 0.5 * frontEdge;
-    if (act?.effects?.includes('trigger-rumble')) try {
-      act.playEffect('trigger-rumble', { duration: 60, strongMagnitude: 0, weakMagnitude: 0, leftTrigger: state.settings.swapBrakes ? 0 : m, rightTrigger: state.settings.swapBrakes ? m : 0 })?.catch?.(() => {});
-    } catch {}
-  }
-  if (loose > 0.05 && (slideBuzz -= dt) <= 0) { slideBuzz = 0.07; rumble(pad?.pad, sliding * 0.7, 0.15 + loose * 0.35, 90); }
-  camKick *= Math.exp(-9 * dt);
-  // The right stick back drops the camera and tips the gaze up into the sky, to about 27 degrees (it used to stay level, so the
-  // moon, 24 degrees up, sat at the view's top edge behind roofs and clouds; Finn, 2026-12-20).
-  if (!fp) camera.lookAt(bike.x + cx * (2 + down * 6), ground + 1.1 - down * 2.5 + Math.max(0, camTilt) * 4, bike.z + cz * (2 + down * 6));
-  if (lean) camera.rotateZ(-lean);
   if (bike.skid) skidMark(bike.x - fx * 0.46, bike.z - fz * 0.46); else markFrom = null;
   firstFrame = false;
 
@@ -6920,8 +6954,6 @@ renderer.setAnimationLoop(now => {
   seasonNow(dt);
 
   const speed = Math.hypot(bike.vx, bike.vz), T = bike.tune;
-  camera.fov += ((fp ? FP.fov : 58) + 6 * Math.min(1, speed / 13) + (fp ? 6 : 12) * feel.wide * camRush - camera.fov) * Math.min(1, dt * 3);   // the view widens a little with speed (wider from the eyes)
-  camera.updateProjectionMatrix();
   if (bike.wheelie > 0.15) { wheelieRun += speed * dt; if (!bike.manual) pedalledUp = true; }
   else {
     // A manual (front up with no pedalling the whole way) pays every 50 ft; a wheelie every 80.

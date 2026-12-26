@@ -29,7 +29,7 @@ export function study(D, { month, wear = 'fall', lit = true }) {
     staff(x, z, face, { y = null, over, head, apron, tag = 'STAFF', ...more } = {}) { const F = D.folk(staff({ over, head, apron }), x, z, face, more); if (y !== null) F.y = y; F.step(0.016); if (tag) F.badge = pin(F, BONE.chest, T.nameTag(tag), [-0.07, 0.36, over && over !== 'none' ? 0.2 : 0.172], [-0.08, 0, 0]); return F; },
     // The cellar, high over its own door. at(x, z, up): a place in it. E: your eyes, at the foot of the steps unless told.
     cellar(more = {}) {
-      const p = P.cellarwall, Y = height(p.x, p.z) + ROOM, g = S.add(T.cellar(more)), at = (x, z, y = 0) => V(p.x + x, Y + y, p.z + z); g.position.set(p.x, Y, p.z); b.x = p.x; b.z = p.z;
+      const p = P.cellarwall, Y = height(p.x, p.z) + ROOM, g = S.add(T.cellar(more)), at = (x, z, y = 0) => V(p.x + x, Y + y, p.z + z); g.position.set(p.x, Y, p.z); b.x = p.x; b.z = p.z; D.dry({ x: p.x + 1, z: p.z, w: 4.8, front: 3.05, back: 3.05, top: Y + 4.4 });
       let t = 0; S.par((function* () { for (;;) { const dt = yield; t += dt; g.step(dt); g.bulb.position.x = 0.35 + 0.006 * Math.sin(t * 1.1); } })());
       const R = { g, at, Y, bench: at(g.bench.x, g.bench.z, g.bench.y), plate: at(g.plate.x, g.plate.z, g.plate.y),
         stand(who, x, z, face, m2) { const F = D.folk(who, p.x + x, p.z + z, face, m2); F.y = Y; F.step(0.016); return F; },
@@ -69,8 +69,6 @@ export function study(D, { month, wear = 'fall', lit = true }) {
     },
     // A slow wide look at a place to open on: from a little way off and up, closing in.
     *open(words, p, [a1, l1, u1], [a2, l2, u2], secs = 5, { up = 1.2, fov = 42, hold = 0 } = {}) { S.wide(true); S.dark = 1; S.par(S.fade(0, 1.2)); if (words) S.title(words); yield* S.shot([off(p, a1, l1, u1), off(p, 0, 0, up), fov], [off(p, a2, l2, u2), off(p, 0, 0, up), fov], secs); S.title(''); if (hold) yield* S.wait(hold); },
-    // No faster than this, in meters a second, however hard you pedal: it comes off you gently. For a ride's during().
-    most(v, dt) { const now = Math.hypot(b.vx, b.vz); if (now > v) { const k = lerp(1, v / now, Math.min(1, dt * 2.5)); b.vx *= k; b.vz *= k; } },
     // The middle of a way between two shares of its length.
     part(way, k0, k1) { return way.slice(Math.floor(way.length * k0), Math.max(Math.floor(way.length * k0) + 2, Math.ceil(way.length * k1))); },
     rand,
