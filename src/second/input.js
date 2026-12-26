@@ -25,7 +25,8 @@ export function createInput({ settings = {}, touch = null, hands = createRideHan
   const I = {
     mirror: false,                          // the picture is the wrong way round (Standing Water): left and right change places, so that right is still right on the screen
     press: 0, held: 0, alt: 0, stick: { x: 0, y: 0 }, look: { x: 0, y: 0 }, pause: 0, any: 0,
-    get using() { return using; }, get pad() { return pad; },
+    get using() { return using; }, get pad() { return pad; }, keys: k,   // keys(...codes): is one of them down
+   
     poll(playing = false) {                 // playing: the on-screen buttons are up, so a finger on the screen is not a press
       pad = [...(navigator.getGamepads?.() ?? [])].find(p => p?.connected && p.buttons.length > 9) ?? null;
       if (pad && using === 'keys' && !keyed) { using = 'pad'; touch?.padUsed(); }   // a controller plugged in is what the game's own words go by (readPad), till a key says otherwise

@@ -103,7 +103,7 @@ export function buildRider(who) {
   // Slide gloves: a puck on each palm.
   const puck = new THREE.MeshLambertMaterial({ color: 0xf4f1e6 });
   g.userData.pucks = g.userData.limbs.map(L => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.02, 10), puck); m.rotation.x = Math.PI / 2; m.position.z = 0.03; L.hand.add(m); return m; });
-  g.userData.look = { slide: 0, heel: 1, down: 0, sw: 0, push: 0, air: 0, crouch: 0, up: 0, tilt: 0, pf: null, pt: 0, chain: false };
+  g.userData.look = { slide: 0, heel: 1, down: 0, sw: 0, push: 0, air: 0, crouch: 0, up: 0, tilt: 0, pf: null, pt: 0, chain: false, sign: 0, signed: '' };
   return g;
 }
 
@@ -171,6 +171,12 @@ export function poseAll(rider, board, b, hill, dt) {
   if (look.slide > 0.01) {
     const g = b.glove, sl = mix(mix(POSE.toeUp, POSE.heelUp, look.heel), mix(POSE.toeGlove, POSE.heelGlove, look.heel), g);
     pose = mix(pose, sl, look.slide);
+  }
+  // A hand signal to whoever is behind (b.sign: 'left', 'right', 'slow'): an arm straight out to that side, or straight up. A regular rider's right is the toe side.
+  ease('sign', b.sign && !b.fall ? 1 : 0, 11); if (b.sign) look.signed = b.sign;
+  if (look.sign > 0.01) {
+    const n = pose.neck, k = look.sign, to = look.signed === 'slow' ? 0 : (look.signed === 'right' ? 1 : -1) * (b.goofy ? -1 : 1), arm = to > 0 ? 'handF' : 'handB', at = to ? [n[0] + (to > 0 ? 0.1 : -0.1), n[1] + to * 0.62, n[2] + 0.02] : [n[0] - 0.14, n[1], n[2] + 0.6];
+    pose = { ...pose, [arm]: pose[arm].map((v, i) => v + (at[i] - v) * k) };
   }
   // A foot here is its ankle, and the rig's shoe has its sole 5 cm under that and its toe out ahead the way the knee points. So the ankle stands over
   // the deck by that much, and back toward the heel rail when the shoe lies across the board, or the sole is in the deck and the toes are off it

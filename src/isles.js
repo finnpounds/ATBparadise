@@ -88,7 +88,8 @@ export const OPENS = {
   homespoke: { chapter: 3, order: 'board', when: `Opens when the departures board on ${MAPS.fourwinds.name} says something other than SOON` },
   harvard: { chapter: 3, order: 'trestle', when: `Opens when the Hoodoo Line runs all the way over again on ${MAPS.fourwinds.name}` },   // none there either
   dropout: { chapter: 3, order: 'tea', when: `Opens when the Kasumi Chair runs again on ${MAPS.fourwinds.name}` },   // nor there: it is all chairlifts, and somebody had the spare chairs
-  highflange: { chapter: 3, order: 'middle', when: `Opens when the middle of the Loop Line runs again on ${MAPS.fourwinds.name}` },
+  // Straight after the first island (Finn, 2026-12-26: "2 yes"): it is where the hobbies are, and the platform the 4:10 goes past (crews.js).
+  highflange: { chapter: 2, when: `Opens when the work on ${MAPS.tutorial.name} is done` },
   highland: { chapter: 2.5, when: AFTER }, bridges: { chapter: 2.5, when: AFTER }, strade: { chapter: 4, when: CLOCK }, redwood: { chapter: 4, when: CLOCK },
 };
 const chapterOf = s => Math.max(1, s.chapter || 1);

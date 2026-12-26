@@ -418,6 +418,10 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/dropout.js`, `tools/build_dropout.mjs`, `tools/dropout_parks.mjs` | Dropout, the skate island, what writes it (`stat` prints the grades), and the list of its parks. |
 | `src/highflange.js`, `tools/build_highflange.mjs`, `tools/highflange_parks.mjs` | High Flange, the hub island, what writes it (`stat` prints the grades), and the list of its parks. |
 | `src/viaduct.js`, `src/viaductMesh.js` | High Flange's railway on arches: its piers, deck and rails; how it looks, and the 4:10, the one train on it. |
+| `src/crews.js` | The crews of High Flange as rules, no rendering: their missions in order, who is in, the lamps and how they slow the 4:10, who may get a board out. |
+| `src/deadPlatform.js` | The platform with no number up on the arches: boards, stair, clock, blank board, eight hooks, and the lamps on them (`crewLamp`, `hookAt`). |
+| `src/longroad.js`, `src/boardpack.js` | The Long Road crew about on High Flange: where they wait and stand, when they come past you. boardpack.js: the four of them, a road as a lane (`lane`), and somebody riding a board along it (`skater`). |
+| `src/longroadMoments.js` | The Long Road's five missions as scenes you play, and two after them. Only fetched on High Flange. |
 | `src/board.js`, `src/boardhill.js` | The boards (downhill, Comet Cruiser, park): a deck on two trucks, its wheels, slides, wobbles, ollies, flips and falls, and a computer rider; the paved hill and the flat street they ride, as stretches of length, turn and grade, and the boxes built on the street. No rendering, nothing of the bike's. |
 | `src/boarding.js`, `src/boardlook.js`, `src/boardsound.js` | The longboard's own page (`?board`): scene, controls, menu and feel dials; the board, the rider's stances and the thane lines; its sounds. |
 | `src/boardground.js`, `src/skating.js` | The boards off their own page: any island's land as ground a board rides (slopes, transitions, lips, kerbs, the game's rails); getting on one in the main game where there are skateparks, its controls and trick names. |

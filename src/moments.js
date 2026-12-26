@@ -25,6 +25,7 @@ export const MOMENTS = {
   fellsisland: { load: () => import('./fellskeyMoments.js'), has: ['bees', 'cairn', 'maps', 'mooring'] },
   strade: { load: () => import('./montecassettaMoments.js'), has: ['cork', 'red', 'eight', 'lunch'] },
   volcano: { load: () => import('./brazepeakMoments.js'), has: ['jukebox', 'grip', 'cinder', 'bells'] },
+  highflange: { load: () => import('./longroadMoments.js'), has: [] },   // no repairs there: the crews' scenes (crews.js, longroad.js)
   driftless: { load: () => import('./spindlecreekMoments.js'), has: ['moo', 'gust', 'curds', 'bishop'] },
 };
 
