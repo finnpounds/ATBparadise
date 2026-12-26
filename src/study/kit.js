@@ -13,13 +13,14 @@ export function study(D, { month, wear = 'fall', lit = true }) {
   const Q = {
     ...K, mine: () => bikeOf(noted('bike') ?? 0, lit),
     // You and the bike by now, the hour, the sky. Every step stands on its own.
-    // town: what goes on in the Square by itself goes on here too: its band, its chess players (squareLife.js). A number: as if it were that hour. Without it nobody is about but who the scene puts there.
+    // town: what goes on in the Square by itself goes on here too: its band, its chess players, the tour (squareLife.js). A number: as if it were that hour. Without it nobody is about but who the scene puts there.
     set({ hour, sky = 'fair', wind = 4, m = month, as = wear, bike = Q.mine(), more = null, town = false } = {}) {
       K.set({ bike, who: YOU[as], month: m, hour, sky, wind, more }); Q.life(0, hour, !town);
       if (town) S.par((function* () { for (;;) { const dt = yield; Q.life(dt, town === true ? hour : town); } })());
       return YOU[as];
     },
-    life: (dt, hour = 12, hide = false) => window.squareLife?.frame(dt, { x: b.x, z: b.z, v: Math.hypot(b.vx, b.vz), hour, fair: true, ice: false, yaw: b.heading, hide }),
+    // Not its turkeys: in this story there is one, and it is the Dean.
+    life: (dt, hour = 12, hide = false) => { const L = window.squareLife; if (!L) return; L.frame(dt, { x: b.x, z: b.z, v: Math.hypot(b.vx, b.vz), hour, fair: true, ice: false, yaw: b.heading, hide }); for (const t of L.turkeys) t.g.visible = false; },
     quiet() { Q.life(0, 12, true); K.quiet(); },
     hand: (as = wear) => { const a = createArm(D.scene, { s: -1, ...SLEEVES[as] }); S.add(a.root); a.root.traverse(o => { o.frustumCulled = false; }); a.hide(); return a; },
     *lines(...all) { for (const l of all) typeof l === 'number' ? yield* S.wait(l) : yield* S.line(l); },

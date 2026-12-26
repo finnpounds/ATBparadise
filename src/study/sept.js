@@ -89,7 +89,7 @@ export function steps(D) {
 
   // ---- Across the Yard, when everybody else is crossing it. ----
   function* first() {
-    const you = set({ hour: 17.6, wind: 3 }); void you; D.sunset('gold'); const way = D.spread(P.cross.route), n = way.length, at = k => way[clamp(Math.round(n * k), 1, n - 2)], over = k => { const [x, z] = at(k), i = clamp(Math.round(n * k), 1, n - 2), f = D.toward(...way[i - 1], ...way[i + 1]) + 0.5 * Math.sin(k * 37), l = 13; return [[x + Math.cos(f) * l, z - Math.sin(f) * l], [x - Math.cos(f) * l, z + Math.sin(f) * l]]; };
+    const you = set({ hour: 17.6, wind: 3, town: true }); void you; D.sunset('gold'); const way = D.spread(P.cross.route), n = way.length, at = k => way[clamp(Math.round(n * k), 1, n - 2)], over = k => { const [x, z] = at(k), i = clamp(Math.round(n * k), 1, n - 2), f = D.toward(...way[i - 1], ...way[i + 1]) + 0.5 * Math.sin(k * 37), l = 13; return [[x + Math.cos(f) * l, z - Math.sin(f) * l], [x - Math.cos(f) * l, z + Math.sin(f) * l]]; };
     K.crowd([0.24, 0.36, 0.47, 0.58, 0.7].map(over), 15); S.dark = 1; S.par(S.fade(0, 0.9)); S.title('Independent Study'); S.par((function* () { yield* S.wait(4); S.title(''); })());
     const [dx, dz] = at(0.5), dean = K.dean(dx + 7, dz + 5, 0); dean.q.fan = 1; let on = false, t = 0, next = 0; const talk = along([[0.12, 'It goes!'], [0.3, 'Excuse me. Sorry. New.'], [0.42, 'Why’s everybody going the other way?'], [0.9, 'Is that a turkey?']]);
     yield* D.rideTo({ way, name: 'Home: the dorm', lesson: { after: 5, words: () => S.btn('pedal', 'Pedal') + ' ' + S.btn('stick', 'Steer'), done: (i, dt) => (t += Math.hypot(b.vx, b.vz) > 2.5 ? dt : 0) > 2 },
