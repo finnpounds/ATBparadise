@@ -4,6 +4,8 @@ The fifth story, beside [the repairs' story](story.md), [Second Best Day Ever](s
 Finn, 2026-12-26: "another story idea: the other world from reflections. can there be a story about the reflected world in ponds/puddles/etc?"
 What is Finn's: a story about the reflected world. **The title, the people, the rules, the words and the ending are Claude's.** Chapter one went on the menu 2026-12-26 and Finn played it: "just played episode 1 of standing water. exceptional. continue with the rest", and "feel free to reset the bar as much as you wish. very happy about this and I know you can do incredible work". Chapters two to eight were built on that, the same day; Finn has not played those.
 
+**Few words.** Finn, 2026-12-26, of this story and the student's: the dialogue is "much too long ... express everything that you are trying to express in fewer words and make it run a little quicker. I think the brevity would be excellent". So all eight chapters were cut the same day, from about 2,700 words to 1,700, and lines and pauses go by quicker (`BRISK`, `upFor` in kit.js). Whatever is added: one or two lines where four would come to mind, nobody says what the picture shows, and only the sentences that come back later are said in full ("You'll dry!", "same as two", "till they're home", "not yet").
+
 ## The rules of the water
 
 1. Water is slow: what is in it is half a year behind. April here, October there. ("It hasn't heard yet.")

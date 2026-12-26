@@ -17,6 +17,7 @@ import { lantern } from '../second/ch7kit.js';
 import * as T from './things.js';
 
 const { THREE } = T, PI = Math.PI;
+const BRISK = 0.7, upFor = words => 1.35 + words.length * 0.05;   // seconds a line stays up
 export const wear = (kit, look) => ({ kit: dressed(kit), look: { skin: 2, hair: 'short', hairColor: 'brown', beard: 'none', height: 174, ...look } });
 const ME = { skin: 3, hair: 'curly', hairColor: 'black', height: 172 };
 export const YOU = wear({ top: 'thermal', over: 'slicker', bottoms: 'work-pants', shoes: 'boots' }, ME);
@@ -151,9 +152,10 @@ export function water(D, { month = 1.9, sides = {} } = {}) {
       S.hint(); yield* S.wait(0.5); arm.hide(); arm2.hide(); S.drop(ta);
     },
     // The radio on your collar.
-    *gail(...all) { for (const l of all) { if (typeof l === 'number') { yield* S.wait(l); continue; } hiss(); yield* S.line(`Gail: ${l}`); } },
+    // Few words, and on to the next (Finn, 2026-12-26: "much too long"): a line stays up a little less long than in the other stories, and a pause between two (a number) is 0.7 of what is written.
+    *gail(...all) { for (const l of all) { if (typeof l === 'number') { yield* S.wait(l * BRISK); continue; } hiss(); yield* S.line(`Gail: ${l}`, upFor(l)); } },
     says(l) { hiss(); S.say(`Gail: ${l}`); },
-    *lines(...all) { for (const l of all) typeof l === 'number' ? yield* S.wait(l) : yield* S.line(l); },
+    *lines(...all) { for (const l of all) typeof l === 'number' ? yield* S.wait(l * BRISK) : yield* S.line(l, upFor(l.replace(/^\w+: /, ''))); },
     hiss: () => hiss(),
     eyes(E, slow) { return K.eyes(E, slow); },
     // The eyes go somewhere else, and look at a point as they do.
