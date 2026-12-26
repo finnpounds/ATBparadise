@@ -4087,7 +4087,7 @@ const students = window.students = world.CITY ? createStudents({ CITY: world.CIT
 function walkStudents(px, pz) {
   if (!students) return;
   const L = lookHere, fair = !state.weather.raining && !(L.snow > 0.1), you = { x: px, z: pz, vx: activities.standing() ? 0 : bike.vx, vz: activities.standing() ? 0 : bike.vz };
-  squareLife.frame(standDt, { x: px, z: pz, v: Math.hypot(you.vx, you.vz), hour: hourNow(), fair, ice: frozenNow(L), yaw: activities.standing() ? activities.camYaw() : camYaw, hide: !!students.off });   // the band, the rowers, the turkeys
+  squareLife.frame(standDt, { x: px, z: pz, v: Math.hypot(you.vx, you.vz), hour: hourNow(), fair, ice: frozenNow(L), snow: L.snow, yaw: activities.standing() ? activities.camYaw() : camYaw, hide: !!students.off });   // the band, the rowers, the turkeys
   let made = false;
   for (const s of students.step(standDt, you, hourNow(), fair)) {
     const here = s.placed && !students.off; let me = studentMesh[s.i];
