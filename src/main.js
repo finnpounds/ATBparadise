@@ -6571,7 +6571,7 @@ function lendStage() {
   const put = out => { for (const o of loose) if (out) o.visible = were.get(o) ?? o.visible; else { were.set(o, o.visible); o.visible = false; } };
   // The shops' yards and your own are built by the game while it is yours, and would stand on in the scenes after it: Seven Owners has pictures of its own there.
   const yardsOut = out => { if (STORY_ID !== 'second') for (const g of [...yards.map(y => y?.g), shed?.g]) if (g) g.visible = out; };
-  return { put, pools: { list: poolList, water: skyThings.puddle }, scene, camera, renderer, seeing, sound, touch, state, world, bike, putBike, updateTiles, trailFx, save, speak, refit, activities,
+  return { put, trains, pools: { list: poolList, water: skyThings.puddle }, scene, camera, renderer, seeing, sound, touch, state, world, bike, putBike, updateTiles, trailFx, save, speak, refit, activities,
     me: () => { const w = activities.standing(); return w ? { ...w, y: activities.walker()?.position.y ?? world.height(w.x, w.z) } : bike; }, month: m => { state.year = m; state.settings.seasons = 'still'; },
     // The game's own bike and finds, there or not. on: a build to be riding, or the one you have.
     game(on, build = null) { put(on); yardsOut(on); if (on) { camera.fov = FOV0; camera.updateProjectionMatrix(); if (build) state.build = build; bike.onStand = false; refit(); firstFrame = true; hands.cruise = false; } else { for (let i = 0; i < 4 && activities.busy(); i++) if (!activities.onFoot() || !activities.bring()) activities.quit(); bikeMesh.removeFromParent(); } },   // whatever he was in the middle of (a camp, a round) is packed up, or the next scene starts there

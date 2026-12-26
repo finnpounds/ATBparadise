@@ -77,7 +77,7 @@ function bend(l, z, y) {                                          // the foot to
   const u = a + in1, kz = l.u * Math.sin(u), ky = l.u * Math.cos(u), low = Math.atan2(Math.sin(a) * d - kz, Math.cos(a) * d - ky);
   l.hip.rotation.x = u - l.ua; l.knee.rotation.x = low - l.la - l.hip.rotation.x;
 }
-// s: { gait, stride (whole strides gone), speed, nod (0 up, 1 grazing), look, air (off the ground), rise (m/s up), tuck (0 to 1: in a flip) }. Only the horse's own shape: whoever calls puts it somewhere.
+// s: { gait, stride (whole strides gone), speed, nod (0 up, 1 grazing), look, air (off the ground), rise (m/s up), tuck (0 to 1: in a flip), rail, push (0 to 1: on a rail, how far through a push) }. Only the horse's own shape: whoever calls puts it somewhere.
 export function poseHorse(a, s, dt) {
   a.t += dt; const soft = r => 1 - Math.exp(-r * dt), t = a.t; let bob = 0, rock = 0, nodding = 0;
   a.air += ((s.air ? 1 : 0) - a.air) * soft(s.air ? 16 : 22); a.tuck += ((s.tuck ? 1 : 0) - a.tuck) * soft(14);
@@ -93,6 +93,7 @@ export function poseHorse(a, s, dt) {
   a.legs.forEach((l, i) => {
     const o = l.left ? 0.06 : -0.06, fly = l.front ? [mix(0.12, 0.5, dn) + 0.1 * up + o, mix(0.52, 0.16, dn)] : [mix(-0.12, -0.62, up) + 0.4 * dn + o, mix(0.3, 0.22, up)], ball = l.front ? [0.1 + o, 0.62] : [0.28 + o, 0.55];
     const line = l.front ? [0.3 + (l.left ? 0.2 : -0.06), 0.2] : [0.06 + (l.left ? -0.06 : 0.2), 0.2];           // on a rail: low, one foot before the other, all in a line
+    if (s.push && i === 1) { const q = Math.min(1, s.push), on = Math.sin(Math.PI * q); line[0] = mix(line[0], 0.34 - 1.15 * q, on); line[1] = mix(line[1], 0.2 * Math.abs(2 * q - 1), on); }      // one hind leg down beside it and back, as you push a skateboard
     const z = mix(mix(mix(feet[i][0], fly[0], a.air), ball[0], a.tuck), line[0], a.rail), y = mix(mix(mix(feet[i][1], fly[1], a.air), ball[1], a.tuck), line[1], a.rail); bend(l, z, y - bob * (1 - a.air));
     l.hip.rotation.z = -a.rail * l.hip.position.x * 1.1;
   });
@@ -119,7 +120,8 @@ function blanket() {
   for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { c.set(STRIPES[Math.floor(i / 2)]); if (j === 0 || j === m - 1) c.set(0xf0e2c0); const [a, b, d, e] = [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)]; for (const p of [a, d, b, a, e, d]) { pos.push(...p); col.push(c.r, c.g, c.b); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); return g;
 }
-export function createRiderOn({ scene, who }) {
+export function createRiderOn({ scene, who, behind = 0 }) {     // behind: m back from where a rider sits, somebody riding along: no reins, hands on the one in front, and s.sleep, 0 to 1
+ 
   let body = null, key = '', on = null; const at = {}, eye = V(), look = V(), cloth = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), rug = new THREE.Mesh(blanket(), cloth), rope = new THREE.MeshLambertMaterial({ color: 0x3f7fa6 }), group = new THREE.Group();
   rug.receiveShadow = true; scene.add(group); group.visible = false;
   const S = shaper(), blue = 0x3f7fa6; for (const [z, y, w, h] of [[0.31, -0.2, 0.079, 0.105], [0.07, -0.035, 0.112, 0.152]]) S.tube([[0, y, z - 0.012, w, h], [0, y - 0.004, z + 0.012, w, h]], blue, 12);
@@ -129,7 +131,7 @@ export function createRiderOn({ scene, who }) {
   const dress = () => { const w = who(), k = JSON.stringify(w ?? null); if (body && k === key) return; if (body) group.remove(body); key = k; body = buildRagdoll(w); body.traverse(o => { if (o.isMesh) o.castShadow = true; }); group.add(body); };
   return {
     group, joints: at,
-    up(a) { dress(); on = a; group.visible = true; a.body.add(rug); a.head.add(halter); },
+    up(a) { dress(); on = a; group.visible = true; if (behind) return; a.body.add(rug); a.head.add(halter); },
     off() { group.visible = false; rug.removeFromParent(); halter.removeFromParent(); on = null; },
     // s as poseHorse's, and { mount: 0 to 1, getting on; slack }. The horse has been put where it is and posed.
     pose(s, dt, { firstPerson = false } = {}) {
@@ -138,13 +140,15 @@ export function createRiderOn({ scene, who }) {
       // Up out of the seat for a gallop and a jump, folded over the neck; tucked in tight when it goes over.
       L.fold += (0.06 + 0.1 * trot + 0.22 * can + 0.72 * go + 0.55 * air * (s.rise > 0 ? 1 : 0.35) + 0.8 * a.tuck - L.fold) * soft(10); L.stand += (0.1 * go + 0.03 * can + 0.09 * air + 0.05 * trot * Math.max(0, Math.cos(p)) - L.stand) * soft(12);
       const seat = V(0, 1.6 + L.stand - 0.03 * can * Math.cos(p), -0.02 - 0.1 * L.fold), give = 0.03 * Math.sin(p - 0.8) * (can + go);
-      const spine = V(0.02 * Math.sin(p * 0.5) * a.mix.walk, Math.cos(L.fold + give), Math.sin(L.fold + give)).normalize(), chest = V(1, 0, 0), front = chest.clone().cross(spine).normalize();
-      const pelvis = seat, neck = pelvis.clone().addScaledVector(spine, SPINE * k), sight = V(0, -0.1 - 0.08 * L.fold, 1).normalize(), head = neck.clone().addScaledVector(spine.clone().lerp(UP, 0.65).normalize(), 0.2 * k).addScaledVector(sight, 0.05);
+      const nod = behind ? s.sleep ?? 0 : 0; if (behind) { seat.z -= behind; L.fold += (0.08 + 0.2 * nod - L.fold) * 0.5; }
+      const spine = V(0.02 * Math.sin(p * 0.5) * a.mix.walk + nod * (0.16 + 0.03 * Math.sin(L.t * 1.3)), Math.cos(L.fold + give), Math.sin(L.fold + give)).normalize(), chest = V(1, 0, 0), front = chest.clone().cross(spine).normalize();
+      const pelvis = seat, neck = pelvis.clone().addScaledVector(spine, SPINE * k), sight = V(0.25 * nod, -0.1 - 0.08 * L.fold - 0.75 * nod, 1).normalize(), head = neck.clone().addScaledVector(spine.clone().lerp(UP, 0.65).normalize(), 0.2 * k).addScaledVector(sight, 0.05);
       Object.assign(at, { pelvis, neck, head });
       for (const q of [1, -1]) {                                  // q 1: its own left, which is +x
-        const K = q > 0 ? 'L' : 'R', hip = pelvis.clone().add(V(0.1 * k * q, -0.02, 0)), foot = V(0.36 * q, 0.86 + 0.1 * L.stand + 0.16 * a.tuck, 0.02 - 0.24 * L.fold);
+        const K = q > 0 ? 'L' : 'R', hip = pelvis.clone().add(V(0.1 * k * q, -0.02, 0)), foot = V(0.36 * q, 0.86 + 0.1 * L.stand + 0.16 * a.tuck, 0.02 - 0.24 * L.fold - behind * 0.8);
         const [knee, end] = joint2(hip, foot, THIGH * k, SHIN * k, V(0.75 * q, 0.1, 0.75)); at['hip' + K] = hip; at['knee' + K] = knee; at['foot' + K] = end;
         const sh = neck.clone().add(V(0.19 * k * q, 0, 0)).addScaledVector(spine, -0.06 * k), hand = V(0.1 * q, 1.7 + 0.04 * L.fold, 0.36 + 0.3 * L.fold + 0.05 * Math.sin(p - 0.9) * (can + go + a.mix.walk));
+        if (behind) hand.set(0.15 * q, 1.86 - 0.12 * nod, 0.24 - behind);
         if (s.wave) hand.lerp(sh.clone().add(V(0.35 * q, 0.42, 0.1)), q < 0 ? s.wave : 0);
         const [elbow, he] = joint2(sh, hand, UPPER * k, FORE * k, V(0.55 * q, -0.7, -0.5)); at['shoulder' + K] = sh; at['elbow' + K] = elbow; at['hand' + K] = he;
       }
@@ -153,7 +157,7 @@ export function createRiderOn({ scene, who }) {
       m4.copy(a.inner.matrixWorld); for (const j in at) at[j].applyMatrix4(m4);
       poseRagdoll(body, j => { const q = at[j]; return [q.x, q.y, q.z]; }); body.userData.head.visible = !firstPerson;
       look.copy(sight).transformDirection(m4); eye.copy(at.head).addScaledVector(look, 0.1).addScaledVector(dn.set(0, 1, 0).transformDirection(m4), 0.05);
-      reins.forEach((r, i) => { const q = i ? -1 : 1, from = at[i ? 'handR' : 'handL'], to = V(q * 0.08, -0.22, 0.31).applyMatrix4(a.head.matrixWorld), d = to.sub(from), l = d.length(); r.visible = m >= 1; r.position.copy(from); r.scale.set(1, l, 1); r.quaternion.setFromUnitVectors(UP, d.multiplyScalar(1 / l)); });
+      reins.forEach((r, i) => { const q = i ? -1 : 1, from = at[i ? 'handR' : 'handL'], to = V(q * 0.08, -0.22, 0.31).applyMatrix4(a.head.matrixWorld), d = to.sub(from), l = d.length(); r.visible = m >= 1 && !behind; r.position.copy(from); r.scale.set(1, l, 1); r.quaternion.setFromUnitVectors(UP, d.multiplyScalar(1 / l)); });
     },
     eyes: { updateMatrixWorld() {}, userData: { eye: { getWorldPosition: v => v.copy(eye) } } },
   };

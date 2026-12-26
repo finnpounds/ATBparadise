@@ -12,7 +12,7 @@ const WARP = 4;                                        // a ride runs four times
 const mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
 const C = new THREE.Color();
 // Boxes [w (across), h, d (along), colour, x, y, z, yaw, pitch] into one geometry with vertex colours.
-function boxes(list) {
+export function boxes(list) {
   const pos = [], nor = [], col = [], e = new THREE.Euler(), m = new THREE.Matrix4();
   for (const [w, h, d, colour, x, y, z, yaw = 0, pitch = 0] of list) {
     const g = new THREE.BoxGeometry(w, h, d).toNonIndexed();
@@ -32,12 +32,13 @@ function boxes(list) {
 const STONE = 0x9b9488, DECK = 0x6d6862, RAILC = 0x8c9096, SLEEPER = 0x4e463e, PLAT = 0xb3aa9a, ROOF = 0x3f4a45, CREAM = 0xf1e7cf, RED = 0xa8322a, GREEN = 0x2f5d46;
 
 // One line's track and works.
-function lineBoxes(l) {
+// open (The 8:15, src/train/): only the track between two places on it, with holes in it: { from, to, gaps: [{ s, long }], portals }.
+export function lineBoxes(l, open = null) {
   const out = [], pts = l.pts, h = l.heading, ux = l.ux, uz = l.uz;
   const side = (x, z, v) => [x + uz * v, z - ux * v];
   for (let k = 1; k < pts.length; k++) {
     const a = pts[k - 1], b = pts[k];
-    if (a.kind === 'tun' && b.kind === 'tun') continue;      // under the hill
+    if (open ? b.s <= open.from || a.s >= open.to || open.gaps?.some(q => Math.abs((a.s + b.s) / 2 - q.s) < q.long / 2) : a.kind === 'tun' && b.kind === 'tun') continue;      // under the hill
     const step = b.s - a.s, x = (a.x + b.x) / 2, z = (a.z + b.z) / 2, y = (a.y + b.y) / 2, pitch = Math.atan2(b.y - a.y, step), len = Math.hypot(step, b.y - a.y) + 0.12;
     out.push([3.8, 1.1, len, DECK, x, y - 0.75, z, h, pitch]);                       // the deck
     out.push([2.6, 0.12, len, SLEEPER, x, y - 0.16, z, h, pitch]);                   // ballast and sleepers
@@ -46,11 +47,12 @@ function lineBoxes(l) {
     for (const v of [-1.85, 1.85]) { const [px, pz] = side(x, z, v); out.push([0.12, 0.55, len, STONE, px, y + 0.05, pz, h, pitch]); }   // the parapets
   }
   for (const p of l.piers) {
+    if (open && (open.piers === false || open.gaps?.some(q => Math.abs((p.x - pts[0].x) * ux + (p.z - pts[0].z) * uz - q.s) < q.long / 2 + 1))) continue;
     const tall = p.y - 1.3 - (p.g - 1);
     out.push([2.4, tall, 1.5, STONE, p.x, p.g - 1 + tall / 2, p.z, h]);
     out.push([3.6, 0.5, 1.9, 0x8a8378, p.x, p.y - 1.45, p.z, h]);                    // its cap under the deck
   }
-  for (const p of l.portals) {
+  if (!open) for (const p of l.portals) {
     const along = p.out * 1.2;                                                     // the face stands out of the hill
     const x = p.x - ux * along, z = p.z - uz * along;
     out.push([7, 7, 1.6, 0x8a8172, x, p.y + 1.6, z, h]);
@@ -66,7 +68,7 @@ function lineBoxes(l) {
     for (const o of [-10, 0, 10]) { const [qx, qz] = [px + ux * o, pz + uz * o]; out.push([0.2, 3, 0.2, 0x5f646b, qx, p.y + 1.7, qz, h]); }
     out.push([wide + 0.4, 0.2, PLATFORM - 6, ROOF, px, p.y + 3.25, pz, h]);
   }
-  if (l.house) { houseBoxes(out, l, end, side); return out; }
+  if (l.house) { if (open?.house !== false) houseBoxes(out, l, end, side); return out; }
   const [tx, tz] = side(end.x, end.z, 5.6), tg = world.height(tx, tz), tall = end.y + 3.6 - tg;
   out.push([2.8, tall, 2.8, 0xc9c0ae, tx, tg + tall / 2, tz, h]);                // the lift tower
   out.push([3.2, 0.3, 3.2, ROOF, tx, tg + tall + 0.15, tz, h]);

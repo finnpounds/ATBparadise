@@ -17,6 +17,7 @@ import { PLACES } from './places.js';
 import { OWNERS_PLACES } from '../owners/places.js';
 import { STUDY_PLACES } from '../study/places.js';
 import { WATER_PLACES } from '../water/places.js';
+import { TRAIN_PLACES } from '../train/places.js';
 import { keep, load, finish } from './save.js';
 import { settingsOf, leave } from './boot.js';
 import { partOf, after, past } from './story.js';
@@ -38,7 +39,7 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 // the second story's: no parts are run, no save, settings or weather is touched but by the scene itself, and D.end() takes all of it away again.
 export async function playWorld(host, guest = null) {
   const { scene, camera, renderer, sound, touch, state, world, bike: b, clock, air, updateTiles, putBike, near } = host, { height } = world;
-  const settings = settingsOf(), P = ({ owners: OWNERS_PLACES, study: STUDY_PLACES, water: WATER_PLACES }[STORY_ID] ?? PLACES)[MAP_ID], input = createInput({ settings, touch, hands: host.riding.hands, rumble: host.riding.rumble }), rand = Math.random;
+  const settings = settingsOf(), P = ({ owners: OWNERS_PLACES, study: STUDY_PLACES, water: WATER_PLACES, train: TRAIN_PLACES }[STORY_ID] ?? PLACES)[MAP_ID], input = createInput({ settings, touch, hands: host.riding.hands, rumble: host.riding.rumble }), rand = Math.random;
   const S = createStage({ renderer, scene, camera, sound, input, onMenu: leave, guest: guest?.name }), gone = new AbortController(), listen = (e, f) => addEventListener(e, f, { signal: gone.signal });
   const wear = document.createElement('style'); wear.textContent = 'body.second #touch{z-index:62} body.second #touch .top button:not(:last-child){display:none} body.touching #second .count{bottom:auto;top:16vh} #second .go{display:inline-block;background:#14161acc;border-radius:99px;padding:.45em 1em;text-shadow:none} #second .go i{font-style:normal;color:#ffe27a;margin-left:.7em} #second .way{display:inline-block;margin-right:.6em;font-size:1.25em;line-height:1;vertical-align:-.18em}'; document.head.append(wear);
   if (!guest) Object.assign(state.settings, { daynight: false });
