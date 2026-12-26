@@ -61,7 +61,7 @@ import { seen as storySeen } from './second/save.js';
 import { pickScene } from './second/pick.js';
 import { keyFor } from './saves.js';
 import { STATION, TRACK, PLATFORM, BOARD } from './venues.js';
-import { found as keysFound } from './keys.js';
+import { found as keysFound, supper } from './keys.js';
 import { departures, ticket, readTicket, grantPass, mayLeave, clockOn, PASS_NEEDED, isOpen, openIsles, shutLines, openedWords } from './isles.js';
 import * as venues from './venues.js';
 import { createActivities } from './activities.js';
@@ -1738,6 +1738,7 @@ function rideVan(v) {
 // A small thing nobody asks for (repairs.js smalls), on foot.
 function smallThing(q) {
   const [head, text] = repairs.doSmall(state, q);
+  if (q.scene) { save(); return moments?.play(q.scene, sceneOver); }   // the evening at the table (keys.js)
   if (q.ring) sound.bell(q.ring);
   if (q.sound) sound[q.sound]?.();
   answer('', head, text, 7, { x: q.at.x, z: q.at.z }, false, { spoken: true });   // read as speech is: big, along the bottom
@@ -2809,8 +2810,10 @@ function onward() {
   if (bestRide.due(state) && !gang?.riding) { const W = world.WORKSHOPS[0]; return { goal: `Join the ${bestRide.RIDE.name}, at ${W.name}`, progress: '', target: { x: W.door[0] + W.face[0] * 9, z: W.door[1] + W.face[1] * 9 }, who: '', chapter: 'Everybody’s in the yard', say: bestRide.call(state).text }; }
   const wren = STATION && repairs.lookFor(state);
   if (wren) return { goal: `Back to ${MAPS[wren].name}, from ${STATION.name}`, progress: '', target: { x: STATION.x, z: STATION.z }, who: '', chapter: 'All four postcards', say: PICTURE(wren) };
+  const table = repairs.on(state) && supper(state);
+  if (table?.at) return { goal: table.goal, progress: '', target: table.at, who: '', chapter: 'Six chairs', say: table.say };
   const ids = repairs.on(state) && STATION ? repairs.headedFor(state) : [], name = ids.map(q => MAPS[q].name), to = state.chapter === 3 || ids.length > 2 ? name[0] : name.join(' or ');   // a fork names both
-  return ids.length ? { goal: `On to ${to}, from ${STATION.name}`, progress: '', target: { x: STATION.x, z: STATION.z }, who: '', chapter: 'The next chapter', say: `${name[0]} has the next work orders.${ids.length === 2 && to !== name[0] ? ` So has ${name[1]}. Either first.` : ids.length > 1 ? ' So have the other islands. Any of them, any order.' : ''} It goes when you do.` } : null;
+  return ids.length ? { goal: `On to ${to}, from ${STATION.name}`, progress: '', target: { x: STATION.x, z: STATION.z }, who: '', chapter: 'The next chapter', say: `${name[0]} has the next work orders.${ids.length === 2 && to !== name[0] ? ` So has ${name[1]}. Either first.` : ids.length > 1 ? ' So have the other islands. Any of them, any order.' : ''} It goes when you do.` } : table && STATION ? { goal: `Home to ${MAPS.tutorial.name}, from ${STATION.name}`, progress: '', target: { x: STATION.x, z: STATION.z }, who: '', chapter: 'Six chairs', say: 'That’s all six. They’ll be in the yard by now.' } : null;
 }
 function followed() {
   if (sprint) { const p = sprint.s.pts; return { goal: `Finish the ${sprint.s.name.replace(/^The /, '')}`, progress: '', target: { x: p[p.length - 2], z: p[p.length - 1] }, race: true }; }
