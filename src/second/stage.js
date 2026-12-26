@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { choose } from '../cloud.js';
 import { eyes } from '../ownarm.js';
 import { AGAIN } from '../maps.js';
+import { fitTo } from '../subtitles.js';
 import { seen } from './save.js';
 import { title } from './story.js';
 import { pickScene } from './pick.js';
@@ -16,9 +17,9 @@ const CSS = `
 #second .bar.t{top:0;transform:translateY(-101%)}#second .bar.b{bottom:0;transform:translateY(101%)}
 #second.wide .bar{transform:none}
 #second .black{position:absolute;inset:0;background:#000;opacity:0}
-#second .say{position:absolute;left:50%;bottom:11vh;transform:translateX(-50%);max-width:min(40em,86vw);font-size:clamp(18px,2.9vh,30px);font-weight:600;line-height:1.3;text-wrap:balance;text-shadow:0 0 2px #000,0 1px 3px #000,0 0 10px #000c,0 0 22px #0009;opacity:0;transition:opacity .25s}
-#second .say small{display:block;font-size:.66em;font-weight:700;color:#ffd23a;letter-spacing:.02em}
-#second .hint{position:absolute;left:50%;bottom:4.2vh;transform:translateX(-50%);font-size:clamp(14px,2vh,20px);background:#14161acc;border-radius:10px;padding:.5em .9em;opacity:0;transition:opacity .3s;white-space:nowrap}
+#second .say{position:absolute;left:50%;bottom:11vh;transform:translateX(-50%);box-sizing:border-box;width:max-content;max-width:min(27em,92vw);padding:.26em .7em .32em;border-radius:12px;background:var(--behind);font-family:"Avenir Next","Helvetica Neue",Arial,sans-serif;font-size:var(--words);font-weight:600;line-height:1.26;text-wrap:balance;text-shadow:0 1px 4px #000b;opacity:0;transition:opacity .25s}
+#second .say small{display:block;font-size:var(--name);font-weight:700;color:#ffd23a;letter-spacing:.02em}
+#second .hint{position:absolute;left:50%;bottom:4.2vh;transform:translateX(-50%);font-size:clamp(14px,2vh,20px);background:#14161acc;font-family:"Avenir Next","Helvetica Neue",Arial,sans-serif;font-weight:600;border-radius:10px;padding:.5em .9em;opacity:0;transition:opacity .3s;white-space:nowrap}
 #second .hint b{display:inline-block;min-width:1.5em;padding:.05em .4em;margin-right:.5em;border-radius:.45em;background:#f7f1e3;color:#17181b}
 #second .hint i{display:block;height:3px;margin-top:.45em;background:#e8b64c;transform-origin:left;transform:scaleX(0);border-radius:2px}
 #second .top{position:absolute;left:50%;top:5vh;transform:translateX(-50%);font-size:clamp(14px,2.1vh,21px);text-shadow:0 1px 3px #000,0 0 10px #000a;opacity:0;transition:opacity .4s;white-space:nowrap}
@@ -27,9 +28,9 @@ const CSS = `
 #second .count s{opacity:.55}
 body.second #hud,body.second #info,body.second #legs,body.second #power,body.second #shift,body.second #goal,body.second #prompt,body.second #found,body.second #toast,body.second #minimap,body.second #trailsign,body.second #dare,body.second #credit,body.second #hotbar{display:none!important}
 @media (max-height:480px){#second .hint{bottom:3vh}#second .say{bottom:14vh}}
-@media (max-width:600px) and (orientation:portrait){#second .hint,#second .top{width:max-content;max-width:92vw;box-sizing:border-box;white-space:normal}#second .say{width:max-content;max-width:90vw;font-size:clamp(17px,2.4vh,21px)}#second .title{left:5vw;right:5vw;font-size:clamp(34px,11vw,48px)}
+@media (max-width:600px) and (orientation:portrait){#second .hint,#second .top{width:max-content;max-width:92vw;box-sizing:border-box;white-space:normal}#second .title{left:5vw;right:5vw;font-size:clamp(34px,11vw,48px)}
 body:has(#touch.on:not([style*="display: none"])) #second .say{bottom:258px}body:has(#touch.on:not([style*="display: none"])) #second .hint{bottom:208px}}
-body:not(.second) #second .say{bottom:max(29vh,205px);font-family:system-ui,sans-serif;font-weight:600}`;   // out in the game: its own letters, clear of its prompt
+body:not(.second) #second .say{bottom:max(29vh,205px)}`;   // out in the game: clear of its prompt
 
 export const ease = k => k < 0 ? 0 : k > 1 ? 1 : k * k * (3 - 2 * k);
 const vec = p => p?.isVector3 ? p : new THREE.Vector3(...p);
@@ -77,7 +78,7 @@ export function createStage({ renderer, scene, camera, sound, input, onMenu, gue
     // ---- words ----
     say(text, secs = 0) {
       // Somebody else's words come as "Murph: Where?": the name goes small over them, as people talk everywhere in the game.
-      if (text) { const [, who, words] = /^([\w ]{2,16}): ([^]*)$/.exec(text) ?? [0, '', text], name = document.createElement('small'); name.textContent = who; el.say.replaceChildren(...(who ? [name] : []), words); }
+      if (text) { const [, who, words] = /^([\w ]{2,16}): ([^]*)$/.exec(text) ?? [0, '', text], name = document.createElement('small'); name.textContent = who; el.say.replaceChildren(...(who ? [name] : []), words); fitTo(el.say, el.say); }
       el.say.style.opacity = text ? 1 : 0; saying = secs || (text ? 1.6 + text.length * 0.055 : 0); sayT = 0; if (text) lines.push(text); },
     *line(text, secs) { S.say(text, secs); yield* S.wait(saying + 0.15); },
     hint(html) { el.hint.style.opacity = html ? 1 : 0; if (html) el.hint.innerHTML = html + '<i></i>'; },
