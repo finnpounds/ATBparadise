@@ -120,6 +120,7 @@ export function kiteMesh(id) {
     tail.geometry.attributes.position.needsUpdate = true;
     const p = line.geometry.attributes.position, L = from.distanceTo(at), sag = 0.02 * L + 0.25; for (let i = 0; i <= M; i++) { const f = i / M; p.setXYZ(i, mix(from.x, at.x, f), mix(from.y, at.y, f) - sag * 4 * f * (1 - f) * (1 - f * 0.4), mix(from.z, at.z, f)); } p.needsUpdate = true;
   };
+  Object.assign(g.userData, { kite, tail, line, pts });                  // for smallPlay.js to show friends (showing.js)
   return g;
 }
 export function kiteRack(o = {}) {

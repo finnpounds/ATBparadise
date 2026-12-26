@@ -7,7 +7,8 @@
 import * as THREE from 'three';
 import { buildBike, poseBike, disposeBike, fuse } from './bikeMesh.js';
 import { buildItem, buildStand } from './itemMesh.js';
-import { person, live, smokeAt } from './peopleMesh.js';
+import { person, live, posed, smokeAt } from './peopleMesh.js';
+import { createShowing, createProps, createTrack, sane, openBody, openHand, openEyes, openPlace, HZ } from './showing.js';
 import { SMOKES } from './snacks.js';
 import { PARTS, SLOTS, title } from './catalogue.js';
 import { spares } from './garage.js';
@@ -21,10 +22,11 @@ import { windAt, exposure } from './wind.js';
 const COLOURS = ['#22d3ee', '#f472b6', '#a78bfa', '#fb923c'];
 const KEEP = 'altbike.ride';          // sessionStorage: the ride to get back into after the page reloads onto the host's map
 
-export function createParty({ scene, bike, state, world, take, save, toast, found, menu, standing, activities, free = () => true }) {
+export function createParty({ scene, bike, state, world, take, save, toast, found, menu, standing, activities, sound = null, ridden = () => true, mesh: myBike = () => null, free = () => true }) {
   let net = null, retried = false;
   const riders = new Map(), items = new Map(), asked = new Set(), shared = new Map();   // shared: the friends' bin at home, key -> item
-  let sent = 0, told = 0, mine = null;     // mine: the rider's own day and night, clock and weather, given back on leaving
+  const showing = createShowing(scene), props = createProps(scene);      // what each is doing (showing.js): sent, and drawn
+  let sent = 0, told = 0, did = 0, over = 0, mine = null;     // mine: the rider's own day and night, clock and weather, given back on leaving
 
   // Your name over your head: set from the ride card; until then a rider number, so four new riders aren't all 'Rider'.
   const name = () => state.settings.rideName ||= `Rider ${10 + Math.floor(Math.random() * 90)}`;
@@ -47,7 +49,7 @@ export function createParty({ scene, bike, state, world, take, save, toast, foun
     gone(id);
     const colour = COLOURS[riders.size % COLOURS.length] , build = decode(w.bike)?.build ?? state.build;
     const looks = { kit: w.kit ?? state.kit, look: w.look ?? state.look };
-    const r = { who: w, colour, build, looks, ride: null, parked: null, person: null, label: tag(w.name || 'Rider', colour), target: null, shown: null };
+    const r = { who: w, colour, build, looks, ride: null, parked: null, person: null, label: tag(w.name || 'Rider', colour), target: null, shown: null, track: createTrack() };
     scene.add(r.label);
     riders.set(id, r);
   }
@@ -56,12 +58,13 @@ export function createParty({ scene, bike, state, world, take, save, toast, foun
     if (!r) return;
     for (const m of [r.ride, r.parked]) if (m) { scene.remove(m); disposeBike(m); }
     if (r.person) scene.remove(r.person);
+    props.gone(id);
     scene.remove(r.label); r.label.material.map.dispose(); r.label.material.dispose();
     riders.delete(id);
   }
   const angle = (a, b, k) => a + (((b - a + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * k;
-  const ahead = new THREE.Vector3();
-  function draw(r, dt) {
+  const ahead = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), TURN = new THREE.Quaternion();
+  function draw(id, r, dt) {
     if (!r.target) return;
     const t = r.target.b;
     if (!r.shown || Math.hypot(t.x - r.shown.x, t.z - r.shown.z) > 30) r.shown = { ...t };   // first seen, or off the train: no gliding
@@ -77,24 +80,41 @@ export function createParty({ scene, bike, state, world, take, save, toast, foun
     r.lift = Math.abs(to - (r.lift ?? 0)) < 0.02 ? to : (r.lift ?? 0) + (to - (r.lift ?? 0)) * Math.min(1, dt * 14);
     s.smoke = has && { ...has, lift: r.lift };
     const show = (m, on) => { if (m) m.visible = on; };
-    let mesh;
-    if (foot) {                                       // off the bike: it stands where it was left, they walk about
+    const now = r.track.at(performance.now()), off = now?.k !== undefined, trick = now?.w;     // just what they are at, if that has come: off the bike when it says where the bike is
+    props.draw(id, now?.t, now?.l);
+    if (trick) Object.assign(s, { twirl: trick.twirl, twirlWay: trick.way, twirlAt: trick.at, pose: trick.pose, poseWay: trick.poseWay, footOut: trick.foot, wave: trick.wave, waveT: performance.now() / 1000 });
+    else if (s.pose || s.twirl || s.footOut || s.wave) Object.assign(s, { twirl: '', twirlAt: 0, pose: '', footOut: false, wave: 0 });
+    let mesh, body = null;                            // body: whichever holds what they smoke
+    if (off || foot) {                                // off the bike: it stands where it was left (or lies in the boat), they are where they are
       mesh = r.parked ??= (m => (scene.add(m), m))(fuse(buildBike(r.build, { rider: false, lite: true, who: r.looks }), true));
-      r.person ??= (p => (scene.add(p), p))(person(r.looks));
-      r.person.visible = true;
-      live(r.person, dt, { x: foot.x, y: world.height(foot.x, foot.z), z: foot.z, face: foot.yaw, loose: true, sesh: has && { hold: has.what, id: has.id, left: has.left }, lift: r.lift });
-      r.label.position.set(foot.x, r.person.position.y + 2.15, foot.z);
+      const P = r.person ??= (p => (scene.add(p), p))(person(r.looks)), hold = has && { hold: has.what, id: has.id, left: has.left };
+      let at = null;
+      P.visible = true;
+      if (now?.b) { posed(P, openBody(now.b)); at = P.position; }
+      else if (now?.e) {                              // seen from their own eyes: they stand and walk as anyone does, their hands where they have them
+        const e = openEyes(now.e), c = Math.cos(e.yaw), q = Math.sin(e.yaw), k = P.userData.life.k;
+        const grips = now.h && now.h.map(h => { const g = openHand(h); if (!g) return null; const x = g.at.x - e.x, z = g.at.z - e.z; g.at.set(x * c - z * q, g.at.y - e.y, x * q + z * c); g.q?.premultiply(TURN.setFromAxisAngle(UP, -e.yaw)); return g; });
+        live(P, dt, { x: e.x, y: e.y, z: e.z, face: e.yaw, sit: e.seat ? 1 : 0, ...(e.seat && { seat: e.seat }), look: [e.x + q * 9, e.y + 1.6 * k + 9 * Math.tan(e.pitch), e.z + c * 9], grips, sesh: hold, lift: r.lift });
+        if (grips?.some(Boolean) && Math.abs(angle(P.userData.life.yaw, e.yaw, 1) - P.userData.life.yaw) > 0.02) { P.userData.life.yaw = e.yaw; P.rotation.y = e.yaw; }   // turned with their aim, or the hands would lag behind it
+        at = P.position;
+      } else if (foot && !off) { live(P, dt, { x: foot.x, y: world.height(foot.x, foot.z), z: foot.z, face: foot.yaw, loose: true, sesh: hold, lift: r.lift }); at = P.position; }
+      else P.visible = false;                         // aboard something: a boat with a figure of its own, a train
+      if (P.visible) body = P;
+      if (at) r.label.position.set(at.x, at.y + 2.15, at.z); else r.label.position.set(s.x, s.y + 2.4, s.z);
     } else {
       mesh = r.ride ??= (m => (scene.add(m), m))(fuse(buildBike(r.build, { who: r.looks, lite: true }), true));
       show(r.person, false);
+      body = mesh;
       r.label.position.set(s.x, s.y + 2.05, s.z);
     }
-    show(r.ride, mesh === r.ride); show(r.parked, mesh === r.parked);
+    show(r.ride, mesh === r.ride); show(r.parked, mesh === r.parked && !(off && !now.k));
     poseBike(mesh, s, s.pedalling, dt);
-    if (has?.what === 'smoke' && Math.hypot(s.x - bike.x, s.z - bike.z) < 60) {     // theirs smokes too, off the end and breathed out
-      const K = SMOKES[has.id], body = foot ? r.person : mesh;
+    if (off && now.k) { const k = openPlace(now.k); mesh.position.copy(k.at); if (k.q) mesh.quaternion.copy(k.q); }
+    if (body && has?.what === 'smoke' && Math.hypot(s.x - bike.x, s.z - bike.z) < 60) {     // theirs smokes too, off the end and breathed out
+      const K = SMOKES[has.id];
       body.updateMatrixWorld(true);
-      const from = foot ? smokeAt(body) : body.userData.smokeAt;
+      const from = body === r.person ? smokeAt(body) : body.userData.smokeAt;
+      if (from && now?.s) from.tip = ahead.set(...now.s).divideScalar(1000).clone();       // laid as they are, what they hold is one of their things, and its end was sent
       if (from) activities.smoke.follow(r, { tip: K?.vape ? null : from.tip, mouth: from.mouth, dir: from.dir ?? ahead.set(Math.sin(s.heading), 0, Math.cos(s.heading)), lift: r.lift, big: K?.weed ? 1.4 : K?.vape ? 1.7 : 1 }, dt);
     }
   }
@@ -251,7 +271,9 @@ export function createParty({ scene, bike, state, world, take, save, toast, foun
   const on = {
     ready: err => { if (err) { toast(err, 6); end(); } },
     play: (from, m) => net?.hosting ? moved(from, m) : heard(m),
-    join(id, w) { add(id, w); ref?.again(); toast(`${w.name || 'A friend'} joined the ride.`, 4); },
+    does(id, p) { const r = riders.get(id); if (r && sane(p)) r.track.push(p, performance.now()); },
+    shape(id, p) { if (riders.has(id)) props.piece(id, p); },
+    join(id, w) { add(id, w); showing.again(); ref?.again(); toast(`${w.name || 'A friend'} joined the ride.`, 4); },
     known: id => riders.has(id),
     who(id, w) { const r = riders.get(id); if (r && w.bike !== r.who.bike) add(id, w); else if (r) r.who = w; },
     leave(id) { const n = who(id); gone(id); ref?.gone(id); toast(`${n} left the ride.`, 4); },
@@ -262,7 +284,7 @@ export function createParty({ scene, bike, state, world, take, save, toast, foun
     welcome(m) {
       retried = false;
       if (m.world?.map && m.world.map !== MAP_ID) return move(m.world.map, m.host.name);
-      add('h', m.host);
+      add('h', m.host); showing.again();
       for (const r of m.riders) add(r.id, r.who);
       for (const it of m.items) dropped(it);
       if (m.world) apply(m.world);
@@ -302,6 +324,7 @@ export function createParty({ scene, bike, state, world, take, save, toast, foun
     activities.friendsGone();
     net?.close(); net = null;
     for (const id of [...riders.keys()]) gone(id);
+    props.end();
     for (const key of [...items.keys()]) { const d = items.get(key); scene.remove(d.g); items.delete(key); }
     shared.clear();
     stands(0);
@@ -353,6 +376,23 @@ export function createParty({ scene, bike, state, world, take, save, toast, foun
     ]);
   }
 
+  // What you are doing, for the friends to see (showing.js): your figure and all that is shown while you are off the bike, a trick while on it;
+  // nothing at all for plain riding, which the ten a second say. Cans and kendama together are played over again on each device (friendgames.js).
+  function perform(now) {
+    if (now - did < 1000 / HZ - 4 || !riders.size) return;
+    did = now;
+    const playing = activities.friendsOn() ? game?.game : null, off = !ridden() && playing !== 'cans' && playing !== 'dama';
+    const w = !off && ridden() && (bike.twirl || bike.pose || bike.footOut || bike.wave) ? { twirl: bike.twirl || '', way: bike.twirlWay || 1, at: Math.round((bike.twirlAt || 0) * 1000) / 1000, pose: bike.pose || '', poseWay: bike.poseWay || 1, foot: !!bike.footOut, wave: Math.round((bike.wave || 0) * 100) / 100 } : null;
+    const aboard = !off && ridden() && !playing ? showing.look(now, { bike: myBike(), spot: bike, riding: true, more: w && { w } }) : null;     // the few things you ride on or behind
+    if (aboard && (w || aboard.t || aboard.l)) { over = 4; net.does(aboard); }
+    else if (off) {
+      over = 4;
+      const s = activities.smokeEnd();
+      net.does(showing.look(now, { body: activities.showBody(), bike: myBike(), spot: bike, game: !!playing, more: s && { s: s.toArray().map(v => Math.round(v * 1000)) } }));
+    } else if (over) { over--; net.does({ m: Math.round(now), z: 1 }); }        // and that is that, said more than once: any one may be lost
+    for (const p of showing.next()) net.shape(p);
+  }
+
   // Each frame: send where you are ten times a second; the host sends the world every five seconds; draw the others;
   // anything dropped that you ride over is asked for (the host says who got it first).
   function frame(dt, now) {
@@ -362,7 +402,8 @@ export function createParty({ scene, bike, state, world, take, save, toast, foun
       told = now;
       net.world({ map: MAP_ID, daynight: !!state.settings.daynight, clock: state.clock, year: state.year, weather: state.weather, wind: state.wind });
     }
-    for (const r of riders.values()) draw(r, dt);
+    perform(now);
+    for (const [id, r] of riders) draw(id, r, dt);
     if (ref) ref.tick(Math.min(1, (now - (ref.at ?? now)) / 1000)), ref.at = now;     // real seconds, whatever the frame rate
     stands(riders.size);
     const foot = standing(), x = foot?.x ?? bike.x, z = foot?.z ?? bike.z;

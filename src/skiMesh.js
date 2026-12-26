@@ -1,6 +1,7 @@
 // Skiing, as drawn: the skier (you, in your own clothes, put together as the thrown rider is, bikeMesh.js buildRagdoll), skis that bend, boots and poles, the snow
 // they throw, the tracks they leave, and the runs' corduroy and bamboo. What the body does comes from ski.js's numbers every frame; nothing here changes how it
 // skis. All the poses are guesses from how people stand on skis, looked at in stills and not yet by Finn.
+import { shown, shownBody } from './showing.js';
 import { spotOn } from './pistes.js';
 import * as THREE from 'three';
 import { buildRagdoll, poseRagdoll } from './bikeMesh.js';
@@ -50,14 +51,16 @@ function joint2(a, c, l1, l2, toward) {
 export function createSkiMesh({ scene, who, world }) {
   const group = new THREE.Group(), mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }); scene.add(group); group.visible = false;
   let body = null, bodyKey = '';
-  const [topColor, tipColor] = PAIRS[0], geo = skiGeometry(topColor, tipColor), skis = [0, 1].map(() => { const m = new THREE.Mesh(geo, mat); m.castShadow = true; group.add(m); return m; });
-  const boots = [0, 1].map(() => { const b = bootParts(0x23272c, topColor, mat); for (const m of [b.shell, b.cuff]) { m.castShadow = true; group.add(m); } return b; });
+  const [topColor, tipColor] = PAIRS[0], geo = skiGeometry(topColor, tipColor), skis = [0, 1].map(() => { const m = new THREE.Mesh(geo, mat); m.castShadow = true; group.add(shown(m)); return m; });
+  const boots = [0, 1].map(() => { const b = bootParts(0x23272c, topColor, mat); for (const m of [b.shell, b.cuff]) { m.castShadow = true; group.add(shown(m)); } return b; });
   const poles = [0, 1].map(() => {
     const g = new THREE.Group(), shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.0085, 0.006, 1.16, 6).translate(0, -0.5, 0), new THREE.MeshLambertMaterial({ color: 0xcfd4d9 }));
     const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.015, 0.13, 6), new THREE.MeshLambertMaterial({ color: 0x23272c })), basket = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.008, 8).translate(0, -1.0, 0), new THREE.MeshLambertMaterial({ color: topColor }));
-    g.add(shaft, grip, basket); shaft.castShadow = true; group.add(g); return g;
+    g.add(shaft, grip, basket); shaft.castShadow = true; group.add(shown(g)); return g;
   });
   const dress = () => { const w = who(), key = JSON.stringify(w ?? null); if (body && key === bodyKey) return; if (body) { group.remove(body); } bodyKey = key; body = buildRagdoll(w); body.traverse(o => { if (o.isMesh) o.castShadow = true; }); group.add(body); };
+
+  shownBody(() => body);
 
   // What the drawing remembers, to move smoothly between one state and another.
   const L = { n: V(0, 1, 0), crouch: 0.3, air: 0, grab: 0, rail: 0, down: 0, plant: 0, plantSide: 1, chest: 0, chestSet: false, tuck: 0, t: 0, lastDown: 0 };
