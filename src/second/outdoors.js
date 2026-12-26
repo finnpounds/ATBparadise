@@ -8,10 +8,8 @@
 import * as THREE from 'three';
 import { tuneFor } from '../tune.js';
 import { normalise } from '../catalogue.js';
-import { stepBike } from '../physics.js';
 import { buildBike, poseBike, fuse } from '../bikeMesh.js';
 import { fine } from '../partMesh.js';
-import { stepTyres } from '../tyrespring.js';
 import { person, live, act } from '../peopleMesh.js';
 import { MAP_ID, STORY_ID, mapOfPart } from '../maps.js';
 import * as US from '../units.js';
@@ -40,20 +38,21 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 // the second story's: no parts are run, no save, settings or weather is touched but by the scene itself, and D.end() takes all of it away again.
 export async function playWorld(host, guest = null) {
   const { scene, camera, renderer, sound, touch, state, world, bike: b, clock, air, updateTiles, putBike, near } = host, { height } = world;
-  const settings = settingsOf(), P = ({ owners: OWNERS_PLACES, study: STUDY_PLACES, water: WATER_PLACES }[STORY_ID] ?? PLACES)[MAP_ID], input = createInput({ settings, touch }), rand = Math.random;
+  const settings = settingsOf(), P = ({ owners: OWNERS_PLACES, study: STUDY_PLACES, water: WATER_PLACES }[STORY_ID] ?? PLACES)[MAP_ID], input = createInput({ settings, touch, hands: host.riding.hands, rumble: host.riding.rumble }), rand = Math.random;
   const S = createStage({ renderer, scene, camera, sound, input, onMenu: leave, guest: guest?.name }), gone = new AbortController(), listen = (e, f) => addEventListener(e, f, { signal: gone.signal });
   const wear = document.createElement('style'); wear.textContent = 'body.second #touch{z-index:62} body.second #touch .top button:not(:last-child){display:none} body.touching #second .count{bottom:auto;top:16vh} #second .go{display:inline-block;background:#14161acc;border-radius:99px;padding:.45em 1em;text-shadow:none} #second .go i{font-style:normal;color:#ffe27a;margin-left:.7em} #second .way{display:inline-block;margin-right:.6em;font-size:1.25em;line-height:1;vertical-align:-.18em}'; document.head.append(wear);
   if (!guest) Object.assign(state.settings, { daynight: false });
   if (!guest) Object.assign(state.weather, { raining: false, kind: null, sky: 'fair', see: 0.9, next: 99999, wet: 0 });
   const cam = V(0, 0, 0), aim = V(0, 0, 0);
   let build = guest?.build ?? normalise({ ...HIS_BIKE, cargo: 'wald-137' }), tune = tuneFor(build);
-  b.tune = tune; b.wind = [0, 0]; b.auto = settings.auto !== false;
+  b.tune = tune; b.auto = settings.auto !== false;
   // A part of the story may have a rider and a bike of its own: its file exports rider ({ who, bike, mark }: mark(g) is given the bike as drawn, for a scratch).
   let who = guest?.who ?? HIS, mark = null;
   const make = on => { const g = fine(true, () => buildBike(build, { rider: on, who })); mark?.(g); fuse(g); scene.add(g); return g; };
   let m, bare, seats;
   const made = () => { if (m) return; m = make(true); bare = make(false); seats = [m, bare].map(g => { let s = null; g.traverse(o => { if (o.userData.basket && !s) s = o; }); return s; }); };   // a guest's two bikes are made when first looked at: many a scene has none
   const dress = parts => { m?.removeFromParent(); bare?.removeFromParent(); m = bare = undefined; build = normalise(parts); tune = tuneFor(build); b.tune = tune; if (!guest) made(); };
+  if (guest) b.tune = tune = host.riding.tune();      // your own bike in your own game, as worn and as loaded as it is
   if (!guest) dress(build);
   const D = { S, P, V, lerp, clamp, wrap, ease, world, height, input, sound, scene, camera, b, get m() { made(); return m; }, get bare() { made(); return bare; }, get build() { return build; }, state, clock, host, rand, act, HIS, get who() { return who; }, TOWN, CITY, get build1() { return build; }, cam, aim, near };
 
@@ -110,42 +109,37 @@ export async function playWorld(host, guest = null) {
   // ---- The bike ----
   const cat = theCat(); scene.add(cat.root);
   D.cat = { ...cat, root: cat.root, q: cat.q, on: 'basket', busy: false };
-  let shown = 'none', yaw = 0, camSet = false, wasG = true, airT = 0, shifts = 0, done = 0, missed = 0, hopKept = 0, near0 = camera.near;
-  const CALM = [0, 0], tmp = V(0, 0, 0);
+  let shown = 'none', yaw = 0, camSet = false, eyes = null, eyed = false, near0 = camera.near;   // eyes: the bike as drawn that is being seen from its rider's own eyes
+  const tmp = V(0, 0, 0);
   // 'ride' (him on it), 'stand' (parked, nobody on it) or 'none'.
   D.show = how => { shown = how; if (how !== 'none') made(); if (m) { m.visible = how === 'ride'; bare.visible = how === 'stand'; } b.onStand = how === 'stand'; };
   D.pose = (pedalling, dt) => { const g = shown === 'ride' ? m : bare; if (shown !== 'none') poseBike(g, b, pedalling, dt); };
-  D.place = (x, z, heading) => { putBike(x, z, heading); camSet = false; yaw = 0; b.onStand = false; Object.assign(b, { looped: false, crashed: false, lean: 0, steer: 0, cruise: undefined }); wasG = true; airT = 0; updateTiles(x, z); D.pose(false, 0.02); };
+  D.place = (x, z, heading) => { putBike(x, z, heading); camSet = false; yaw = 0; b.onStand = false; Object.assign(b, { looped: false, crashed: false, lean: 0, steer: 0, cruise: undefined }); host.riding.placed(); updateTiles(x, z); D.pose(false, 0.02); };
   D.park = (p, ahead = -2, left = 2, turn = 0.5) => { const q = D.off(p, ahead, left); D.place(q.x, q.z, p.face + turn); D.show('stand'); D.pose(false, 0.02); };
-  // Behind him: Explore's own camera, with the settings it has there. With far and up it is a scene's picture of a ride instead, that near and that high.
+  // Behind him, or out of his eyes with First person on: Explore's own camera, with the settings it has there. With far and up it is a scene's picture of a ride
+  // instead, that near and that high.
   D.chase = (dt, far = null, up = 2.35) => {
-    if (far === null) { near(false); if (camSet) camera.position.copy(cam); host.riding.camera(dt, { pad: input.pad, lookX: input.look.x, lookY: input.look.y }, !camSet); cam.copy(camera.position); aim.set(b.x, b.y + 1.05, b.z); camSet = true; return; }
+    if (far === null) {
+      const { pad, look } = input;
+      near(false); if (camSet) camera.position.copy(cam); host.riding.view(dt, { pad, lookX: look.x, lookY: look.y }, D.m, !camSet, who); camSet = true;
+      cam.copy(camera.position); if (host.riding.first()) { eyes = m; aim.set(0, 0, -4).applyQuaternion(camera.quaternion).add(cam); eyed = true; } else aim.set(b.x, b.y + 1.05, b.z);
+      return;
+    }
     const v = Math.hypot(b.vx, b.vz), h = v > 0.8 ? Math.atan2(b.vx, b.vz) : b.heading;
     yaw += input.look.x * -2.4 * dt; if (!input.look.x && v > 1) yaw *= Math.exp(-dt * 1.6);
     const a = h + yaw, x = b.x - Math.sin(a) * far, z = b.z - Math.cos(a) * far, y = Math.max(b.y + up, height(x, z) + 1.1), q = camSet ? 1 - Math.exp(-dt * 5) : 1, w = camSet ? 1 - Math.exp(-dt * 9) : 1;
     cam.set(lerp(cam.x, x, q), lerp(cam.y, y, q), lerp(cam.z, z, q));
     aim.set(lerp(aim.x, b.x + Math.sin(h) * 1.6, w), lerp(aim.y, b.y + 1.05, w), lerp(aim.z, b.z + Math.cos(h) * 1.6, w));
-    camSet = true; near(false); S.look(cam, aim, 56 + Math.min(8, v * 0.7));
+    camSet = true; near(false); S.look(cam, aim, lerp(camera.fov, 56 + Math.min(8, v * 0.7), q));
   };
   D.ride = (dt, { still = false, change = null } = {}) => {
-    const i = input.ride(b, dt); i.walk = 0;
+    const i = input.ride(b, dt); i.walk = 0;            // (nobody gets off and walks in the middle of a scene)
     if (still) Object.assign(i, { pedal: 0, front: 0.4, rear: 0.4, steer: 0, hop: 0, hopHeld: 0, stand: 0, lean: 0, back: 0 });
-    // Explore's riding, all of it (Finn, 2026-12-26: "the riding doesn't feel exactly the same"): your legs, your corners, what is under the wheels, a hop asked for just before landing.
-    // Only the wind is left out: a scene has it for its trees.
-    host.riding.before(); b.wind = CALM; const v0 = Math.hypot(b.vx, b.vz), ground0 = !!b.grind;
-    if (i.hop && !b.grounded) hopKept = S.time; else if (hopKept && b.grounded) { if (S.time - hopKept < 0.12) i.hop = 1; hopKept = 0; }
     change?.(i);
-    for (let left = dt; left > 1e-5;) { const h = Math.min(left, 1 / 60); stepBike(b, i, h, world); i.hop = 0; i.shift = i.shiftFront = 0; left -= h; }
-    if (b.hopping || b.bonk) hopKept = 0;
-    if (b.bonk) { sound.bonk(); host.riding.rumble(input.pad, 0.6, 0.5, 110); b.bonk = 0; }
-    if (!b.pedalling) i.pedal = 0;
-    b.pull = [Math.max(i.rear || 0, i.brake || 0), Math.max(i.front || 0, i.brake || 0)]; host.riding.jolts(input.pad, v0, ground0);
-    stepTyres(b, dt, world); D.pose(i.pedal > 0.1 || b.cranksTurning, dt); sound.update(b, i, tune, dt);
-    if (b.shifts !== shifts) { shifts = b.shifts; sound.shift(b.shiftedFront, 1 - (tune.shiftTime - 0.06) / 0.5, !b.auto, b.shiftedUp); }
-    if (b.missed !== missed) { missed = b.missed; sound.deadClick(); }
-    if (b.shiftsDone !== done) { done = b.shiftsDone; sound.shiftLand(b.shiftedFront, b.shiftedUp); }
-    if (b.grounded && !wasG && airT > 0.15) { const hard = Math.min(1, b.impact / 7); sound.land(hard); host.riding.rumble(input.pad, hard, hard * (0.7 - 0.4 * tune.give), 120 + 60 * tune.give); host.riding.land(hard); }
-    airT = b.grounded ? 0 : airT + dt; wasG = b.grounded;
+    // Explore's riding, all of it (Finn, 2026-12-26: "bike changes in main game should be consistent throughout the other stories"): main.js yourRide, riding.js.
+    host.riding.step(i, dt, input.pad);
+    D.pose(host.riding.turning(i), dt);
+    host.riding.heard(i, dt, { pad: input.pad });
     return i;
   };
   // Quiet hands and a still bike: what the sound hears when nobody rides.
@@ -410,7 +404,9 @@ export async function playWorld(host, guest = null) {
     if (free) { S.frame(dt); if (free) { if (D.cat.on === 'ground') catStep(dt); return false; } }
     if (readying.holding) return readying.frame(dt);
     if (input.press || awake()) wake();
-    if (S.frame(dt) && !free) { catStep(dt); air(dt, shown === 'ride' ? Math.hypot(b.vx, b.vz) : 0); updateTiles(b.x, b.z); }
+    eyed = false; const on = S.frame(dt);
+    if (eyes && !eyed) { host.riding.head(true, eyes, who); eyes = null; }   // the scene has the camera again: his head is back on
+    if (on && !free) { catStep(dt); air(dt, shown === 'ride' ? Math.hypot(b.vx, b.vz) : 0); updateTiles(b.x, b.z); }
     drag.tap = 0;
     if (inside || free) return !free;
     if (readying.frame(dt)) return true;

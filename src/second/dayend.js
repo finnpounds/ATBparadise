@@ -105,7 +105,7 @@ let q0 = 0, eyesOn = false; S.par((function* () { const a0 = V(him.x, him.y + 0.
     // The road tips down. He lets it run.
     D.buttons('ride'); let k = 0, t = 0, was = 0; const end = V(p.x, height(p.x, p.z), p.z), path = [...rest, [p.x, p.z]]; D.way = path;
     for (;;) {
-      const dt = yield; t += dt; const d = dist(p), v = Math.hypot(b.vx, b.vz), i = D.ride(dt, { change: q => { if (d < 26) { q.front = 0; q.rear = 0; q.brake = 0; } } }); D.chase(dt, lerp(5.4, 4.6, clamp((60 - d) / 40, 0, 1)), 2.1);
+      const dt = yield; t += dt; const d = dist(p), v = Math.hypot(b.vx, b.vz), i = D.ride(dt, { change: q => { if (d < 26) { q.front = 0; q.rear = 0; q.brake = 0; } } }); D.chase(dt);
       while (k < path.length - 1 && Math.hypot(path[k][0] - b.x, path[k][1] - b.z) < 10) k++;
       // Whatever he does on the way in, he comes to it a little too hot.
       const goal = d < 60 ? 9.6 : 0; if (v > 2 && v < goal && !b.onStand) { const a = 2.4 * dt / v; b.vx *= 1 + a; b.vz *= 1 + a; }

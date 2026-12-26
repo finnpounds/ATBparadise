@@ -123,7 +123,7 @@ export const MOMENTS = {
     S.par((function* () { for (;;) { if (on) { const h = b.heading, s = Math.sin(h), k = Math.cos(h), x = b.x - s * 0.62, z = b.z - k * 0.62; Object.assign(priya.want, { x: x + k * 0.04, z: z - s * 0.04, face: h + PI / 2, sit: 1, seat: 0.45 }); priya.y = b.y + 0.34; seat.position.set(x, b.y + 0.76, z); seat.rotation.y = h; } yield; } })());
     S.par((function* () { for (;;) { yield; priya.want.hands = [[-0.11, on ? 0.92 : 0.95, 0.34], [0.11, on ? 0.92 : 0.95, 0.34]]; priya.hand(0, hold); priya.hand(1, h2); pages.position.copy(hold).add(h2).multiplyScalar(0.5).y += 0.03; pages.rotation.set(0, priya.g.rotation.y, 0); priya.see(pages.position); } })());
     let n = 0, lost = 0, waits = 0; S.par(S.fade(0, 0.7)); S.say('“Not too fast. I can only see it when there’s a lamp.”', 3.4);
-    yield* D.rideTo({ way, name: 'The last lamp', within: 3.5, change: i => { if (Math.hypot(b.vx, b.vz) > 5.6) { i.pedal = 0; i.stand = 0; } }, during: dt => {
+    yield* D.rideTo({ way, name: 'The last lamp', within: 3.5, during: dt => {
       lost -= dt; waits -= dt; if (n >= L.length) return; const q = pts[n];
       if (Math.hypot(q[0] - b.x, q[1] - b.z) < 7 && waits <= 0) { K.show.lamps = ++n; S.sound.tock(0.6); S.say(READ[n - 1], 3.3); waits = 1.5; }
       else if (Math.hypot(b.vx, b.vz) > 5.2 && lost <= 0 && waits < -1.6 && Math.hypot(q[0] - b.x, q[1] - b.z) > 11) { lost = 14; S.say('“Slower. I’ve lost my place.”', 2.2); }

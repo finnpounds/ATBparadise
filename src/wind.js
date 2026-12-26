@@ -1,6 +1,6 @@
 // Wind: one breeze over the whole map that wanders in strength and direction, with gusts that roll
 // downwind across the land. Open ground and ridge tops catch all of it; the woods and hollows are
-// sheltered. No rendering. main.js keeps it in state.wind and hands the bike windAt() each step;
+// sheltered. No rendering. main.js keeps it in state.wind and riding.js hands the bike windAt() each step;
 // physics.js turns it into air drag (b.wind).
 //
 // Numbers: New England's prevailing wind is from the west (south-west in summer, north-west in

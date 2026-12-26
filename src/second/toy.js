@@ -7,8 +7,8 @@ import { normalise } from '../catalogue.js';
 import { tuneFor } from '../tune.js';
 import { buildBike, poseBike, fuse } from '../bikeMesh.js';
 import { fine } from '../partMesh.js';
-import { createBike, stepBike } from '../physics.js';
-import { stepTyres } from '../tyrespring.js';
+import { createBike } from '../physics.js';
+import { littleRiding } from './little.js';
 import { SURFACES } from '../surfaces.js';
 import { HIS_BIKE, HIS } from './home.js';
 import { ease } from './stage.js';
@@ -83,7 +83,7 @@ export async function playToy({ settings = {}, from, each, leave }) {
   const set = openSet({ settings, leave, sky: SKY, fov: 58, shadows: false, exposure: 1 }), { S, scene, camera, sound, input, ticks } = set, R = build(scene);
   set.renderer.toneMapping = THREE.NoToneMapping;
   const build1 = normalise({ ...HIS_BIKE, kickstand: 'greenfield-sk2' }), tune = tuneFor(build1), b = createBike(0, 90, Math.PI, world, tune), [m, bare] = [true, false].map(on => { const g = fine(true, () => buildBike(build1, { rider: on, who: HIS })); fuse(g); scene.add(g); return g; });
-  S.bike = b; b.tune = tune; b.wind = [0, 0]; b.auto = settings.auto !== false;
+  S.bike = b; b.tune = tune; b.auto = settings.auto !== false;
   const cat = theCat(); scene.add(cat.root); cat0.set(0, height(0, 0), 0); cat.at(cat0.x, cat0.y, cat0.z, 0);
   const rider = on => { m.visible = on; bare.visible = !on; };             // the bike with him on it, or stood by itself
   let t = 0, purr = 5;
@@ -105,32 +105,12 @@ export async function playToy({ settings = {}, from, each, leave }) {
   back.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); hits.on = 1; }); document.body.append(back);
 
   // ---- riding ----
-  let yaw = 0, wasGrounded = true, air = 0, shifts = 0, done = 0, missed = 0, wrapped = false;
-  const cam = V(0, 0, 0), aim = V(0, 0, 0);
-  let camSet = false;
-  const chase = (dt, k = 1) => {
-    const v = Math.hypot(b.vx, b.vz), h = v > 0.8 ? Math.atan2(b.vx, b.vz) : b.heading;
-    yaw += input.look.x * -2.4 * dt; if (!input.look.x && v > 1) yaw *= Math.exp(-dt * 1.6);
-    const a = h + yaw, x = b.x - Math.sin(a) * 5.4, z = b.z - Math.cos(a) * 5.4, y = Math.max(b.y + 2.35, height(x, z) + 1.1), q = camSet ? 1 - Math.exp(-dt * 5) : 1;
-    cam.set(lerp(cam.x, x, q), lerp(cam.y, y, q), lerp(cam.z, z, q));
-    aim.set(lerp(aim.x, b.x + Math.sin(h) * 1.6, camSet ? 1 - Math.exp(-dt * 9) : 1), lerp(aim.y, b.y + 1.05, camSet ? 1 - Math.exp(-dt * 9) : 1), lerp(aim.z, b.z + Math.cos(h) * 1.6, camSet ? 1 - Math.exp(-dt * 9) : 1));
-    camSet = true; S.look(cam, aim, 56 + Math.min(8, v * 0.7));
-  };
+  let wrapped = false; const go = littleRiding({ b, world, camera, sound, input, settings }), { chase } = go;
   const rideFrame = (dt, still = false) => {
-    const i = input.ride(b, dt);
-    i.walk = 0;
-    if (still) Object.assign(i, { pedal: 0, front: 0.4, rear: 0.4, steer: 0, hop: 0, hopHeld: 0, stand: 0, lean: 0, back: 0 });
-    for (let left = dt; left > 1e-5;) { const h = Math.min(left, 1 / 60); stepBike(b, i, h, world); i.hop = 0; i.shift = i.shiftFront = 0; left -= h; }
+    const i = go.step(dt, still);
     // Off one side and in at the other.
-    for (const [p, q] of [['x', 'x'], ['z', 'z']]) if (Math.abs(b[p]) > EDGE) { const by = -Math.sign(b[p]) * EDGE * 2; b[p] += by; cam[q] += by; aim[q] += by; if (!wrapped) { wrapped = true; S.say('Huh.', 2); } }
-    stepTyres(b, dt, world);
-    poseBike(m, b, i.pedal > 0, dt);
-    sound.update(b, i, tune, dt);
-    if (b.shifts !== shifts) { shifts = b.shifts; sound.shift(b.shiftedFront, 1 - (tune.shiftTime - 0.06) / 0.5, !b.auto, b.shiftedUp); }
-    if (b.missed !== missed) { missed = b.missed; sound.deadClick(); }
-    if (b.shiftsDone !== done) { done = b.shiftsDone; sound.shiftLand(b.shiftedFront, b.shiftedUp); }
-    if (b.grounded && !wasGrounded && air > 0.15) { const hard = Math.min(1, b.impact / 7); sound.land(hard); input.rumble(hard, hard * 0.6, 130); }
-    air = b.grounded ? 0 : air + dt; wasGrounded = b.grounded;
+    for (const p of ['x', 'z']) if (Math.abs(b[p]) > EDGE) { const by = -Math.sign(b[p]) * EDGE * 2; b[p] += by; go.moved(p, by); if (!wrapped) { wrapped = true; S.say('Huh.', 2); } }
+    poseBike(m, b, go.turning(i), dt); go.heard(i, dt);
     return i;
   };
   const far = () => Math.hypot(b.x - cat0.x, b.z - cat0.z), speed = () => Math.hypot(b.vx, b.vz);
@@ -155,7 +135,7 @@ export async function playToy({ settings = {}, from, each, leave }) {
     set.buttons('kendama'); list(); hits.on = hits.off = 0;
     // From where the camera was to his own eyes.
     D.step(0.016, { x: 0, y: 0 }, spot, f);
-    const [e, a] = D.eyes(spot), from = [camera.position.clone(), aim.clone(), camera.fov];
+    const [e, a] = D.eyes(spot), from = [camera.position.clone(), V(b.x, b.y + 1.05, b.z), camera.fov];
     yield* S.shot(from, [e, a, 55], 0.7);
     const seat = V(spot.x + Math.sin(f) * 2.5 - Math.cos(f) * -0.55, 0, spot.z + Math.cos(f) * 2.5 + Math.sin(f) * -0.55);
     let n = 0, fails = 0, before = 'big', lastHint = '', juggled = false;
@@ -193,7 +173,7 @@ export async function playToy({ settings = {}, from, each, leave }) {
       S.top(all() || input.using === 'touch' ? '' : `<b>${input.using === 'pad' ? '◯' : 'B'}</b> Back on the bike`);
       back.style.display = input.using === 'touch' ? 'block' : 'none';
       if (all()) { S.hint(); if ((rest += dt) > 1.1) { over(); return { spot, f }; } }
-      else if (hits.on && D.k.phase !== 'fly') { over(); rider(true); b.onStand = false; camSet = false; return null; }
+      else if (hits.on && D.k.phase !== 'fly') { over(); rider(true); b.onStand = false; go.cut(); return null; }
       hits.on = 0;
     }
   }
@@ -219,7 +199,7 @@ export async function playToy({ settings = {}, from, each, leave }) {
     } },
     { id: 'ride', *run() {
       Object.assign(got, { world: false, whirl: false, juggle: false });
-      b.x = 0; b.z = 90; b.y = height(0, 90); b.heading = Math.PI; b.vx = b.vz = b.lean = 0; b.onStand = false; rider(true); camSet = false; hits.off = hits.on = 0; R.arrow.visible = true;
+      b.x = 0; b.z = 90; b.y = height(0, 90); b.heading = Math.PI; b.vx = b.vz = b.lean = 0; b.onStand = false; rider(true); go.cut(); hits.off = hits.on = 0; R.arrow.visible = true;
       let rode = 0, idle = 0, seen = false, up = false, hint = '', playing = false, tricks = 0;
       // What turns it round (Finn, 2026-12-24: let down by the AI, then "honestly, it's pretty fun, though", "wait, this is chill", from a 180 or a backflip): the first trick that comes off, then the next.
       const landed = () => { if (!b.trick) return; const what = b.trick; b.trick = null; if (b.looped) return; S.say(/!$/.test(what) ? what : what[0].toUpperCase() + what.slice(1) + '!', 1.1); sound.tone({ type: 'triangle', freq: 520, to: 1040, len: 0.18, vol: 0.05 }); if (++tricks === 1) S.par(chill('Honestly, it’s pretty fun, though.', 2.4)); else if (tricks === 2) S.par(chill('Wait. This is chill.', 2)); };
