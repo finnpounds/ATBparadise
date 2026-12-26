@@ -379,7 +379,7 @@ export function buildSights(SIGHTS, ground, towers = []) {
       },
       bigcow() {                                                   // a fibreglass Holstein the size of a pickup, on a plinth, her udder gold
         const B = 0x1c1c1c, W = 0xf2f0ea, g = Math.max(drop(-2, -1), drop(2, 1), drop(-2, 1), drop(2, -1));
-        add(box(5.4, 0.6, 2.6), 0x9a958c, 0, g + 0.3, 0);
+        add(box(2.6, 0.6, 5.4), 0x9a958c, 0, g + 0.3, 0);
         const y = g + 0.6;
         add(box(2.0, 1.7, 4.2), W, 0, y + 2.6, 0); add(lump(0.9), W, 0, y + 2.6, 1.6, [0, 0, 0], [1.1, 0.9, 1.1]); add(lump(0.9), W, 0, y + 2.7, -1.6, [0, 0, 0], [1.1, 0.95, 1.1]);
         for (const [x, yy, z, r] of [[1.02, 2.8, 0.6, 0.6], [-1.02, 2.4, -0.9, 0.7], [0.4, 3.45, -0.2, 0.55], [-0.9, 2.9, 1.3, 0.45], [1.0, 2.2, -1.5, 0.4]]) add(box(0.06, r * 1.4, r * 1.8), B, x, y + yy, z);

@@ -170,7 +170,7 @@ function recumbent() {
 
 export function createRepairMesh({ scene, state, litterMesh }) {
   const R = world.REPAIRS ?? {};
-  const show = { door: null, tick: null, lamps: null, signal: null, lift: null, clock: null, wren: null, cups: null, turn: null, handset: null, smoke: null, bus: null, duck: null, sash: null };      // what a cutscene has them do meanwhile (scenes.js); null: as they are
+  const show = { door: null, tick: null, lamps: null, signal: null, lift: null, clock: null, wren: null, cups: null, turn: null, handset: null, table: null, smoke: null, bus: null, duck: null, sash: null };      // what a cutscene has them do meanwhile (scenes.js); null: as they are
   if (!CHAPTER) return { frame() {}, show };
   const all = [], lamps = [], signs = [], posts = [], planks = [];
   const put = (q, g, y = top(q.x, q.z)) => { g.position.set(q.x, y, q.z); g.rotation.y = q.yaw ?? 0; scene.add(g); all.push(g); return g; };
@@ -333,7 +333,7 @@ export function createRepairMesh({ scene, state, litterMesh }) {
     return g;
   };
 
-  createTable({ scene, state });                                              // on Little Ringham: the chairs that have come home (keys.js)
+  const table = createTable({ scene, state });                                              // on Little Ringham: the chairs that have come home (keys.js)
   const island = on(state) ? createLongway({ scene, state, show }) : null;   // a side island's own things (chapter four)
   const wren = on(state) && CHAPTER.n === 4 && !CHAPTER.outer ? createWren({ scene, state }) : null;       // and, at the last of them, Wren
   let was = '';
@@ -363,6 +363,7 @@ export function createRepairMesh({ scene, state, litterMesh }) {
       const key = on(state) ? JSON.stringify([state.work.done, state.work.part, state.work.murph, state.work.came, state.work.left, state.work.tidy, state.work.pages, state.work.drawer, state.side?.done, spread.at]) : `-${spread.at}`;
       const over = show.door != null || show.signal != null || show.cups != null || show.handset != null;
       if (key !== was || over || shown) { was = key; dress(); shown = over; }
+      table?.evening(!!state.supper && show.table == null, dark);
       if (show.door != null) { shed?.(true, show.door); if (wall) { wall.visible = true; stamps[0].visible = (show.tick ?? 1) > 0.5; } }
       if (show.signal != null && signal) for (const m of [eye, shine]) m.material.color.setHex(show.signal ? 0x39e07a : 0xff3322);
       posts.forEach((g, i) => { g.rotation.y = R.signs[i].yaw + (show.turn?.[0] === i ? show.turn[1] : 0); });

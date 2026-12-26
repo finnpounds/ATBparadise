@@ -97,7 +97,7 @@ function search(x, z, r0, r1, ok) {
 const LOOKS = { shirts: [0xb4541c, 0x2f5d8a, 0x3f6b3a, 0xc9a227, 0x7a3b6b, 0x1f8a70, 0xa32626, 0xe6dcc4, 0x4a5a6a], legs: [0x33363a, 0x5a4632, 0x2b3a55, 0x4d5138, 0x6b6257],
   skin: [0xf1c9a5, 0xd9a47a, 0xa86b45, 0x8d5a3b, 0x6b4226, 0xe0b090], hair: [0x1a1a1a, 0x5b3a1e, 0x9ca3af, 0xe5e7eb, 0xc08a3e, 0x7c2d12], hats: [null, null, 0xc9a227, 0x2f5d8a, 0x7c2d12, 0xe6dcc4, 0x3f6b3a] };
 const hash = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.codePointAt(0), 16777619) >>> 0; h ^= h >>> 15; h = Math.imul(h, 2246822519) >>> 0; return (h ^ h >>> 13) >>> 0; };
-const lookOf = who => ['shirts', 'legs', 'skin', 'hair', 'hats'].map(k => LOOKS[k][hash(who + k) % LOOKS[k].length]);
+export const lookOf = who => ['shirts', 'legs', 'skin', 'hair', 'hats'].map(k => LOOKS[k][hash(who + k) % LOOKS[k].length]);
 
 const FACES_WEST = ['armchair', 'moai'];    // the way the locals say these look
 let made = null;
