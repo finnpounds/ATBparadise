@@ -36,7 +36,7 @@ export const LIGHT = {
   wlSet: { value: new THREE.Vector4(40, 0.4, 0, 0) },   // a low sun: its height in degrees, and the evening's fire, hue and bank (evening.js)
   // Standing Water (docs/water-story.md): how far the land is in the other half of the year, 0 not at all, 1 all the way: greens go to gold, tree by tree. A pond or a
   // puddle may show the other side of it (looks.js BELOW). It is the picture's colors only, so it costs a test a pixel, and it can change from one frame to the next.
-  wlOther: { value: 0 }, wlFireHue: { value: new THREE.Vector3( 1, 0.4, 0.12 ) },
+  wlOther: { value: 0 }, wlFireHue: { value: new THREE.Vector3( 1, 0.4, 0.12 ) }, wlOwn: { value: new THREE.Vector3( 0, -999, 0 ) },
   wlMirror: { value: 0 },                             // while a pond's reflection is drawn (looks.js) with no far land in it, how far it reaches; else 0
 };
 // Firelight (Finn, 2026-12-21: "make the fire ... like a light source of its own in a nice way. You can see firelight through the
@@ -161,6 +161,7 @@ mvPosition = modelViewMatrix * mvPosition;`);
 	uniform vec4 wlBow;
 	uniform vec4 wlFire[ 3 ];
 	uniform vec3 wlFireHue;
+	uniform vec3 wlOwn;
 	uniform float wlMirror;
 	uniform float wlOther;
 	uniform float wlShady;
@@ -230,9 +231,15 @@ mvPosition = modelViewMatrix * mvPosition;`);
 	if ( wlOther > 1.5 && wlOther < 2.5 ) {
 		vec3 wlC = material.diffuseColor;
 		float wlUp = dot( normal, mat3( viewMatrix ) * vec3( 0.0, 1.0, 0.0 ) ), wlSum = wlC.r + wlC.g + wlC.b + 0.002, wlLumpy = wlNoise( vWorldLight.xz * 1.3 ),
-			 wlLeaf = smoothstep( 0.02, 0.2, ( wlC.g - 0.72 * wlC.r - 0.28 * wlC.b ) / wlSum ), wlRoad = ( 1.0 - wlLeaf ) * smoothstep( 0.9, 0.97, wlUp ) * smoothstep( 0.9, 0.3, wlSum );
+			 wlLeaf = smoothstep( 0.02, 0.2, ( wlC.g - 0.72 * wlC.r - 0.28 * wlC.b ) / wlSum ), wlRoad = 0.0;
+		#ifdef WL_GROUND   // the roads, by their pale gravel or blue-black tar, against the brown of the woods
+		wlRoad = ( 1.0 - wlLeaf ) * smoothstep( 0.8, 0.95, wlUp ) * max( smoothstep( 0.6, 0.95, wlSum ), smoothstep( 0.0, 0.05, ( wlC.b - wlC.r ) / wlSum ) );
+		#endif
 		float wlLies = max( smoothstep( 0.3, 0.72, wlUp + 0.3 * ( wlLumpy - 0.5 ) ), wlLeaf * ( 0.62 + 0.3 * wlLumpy ) ) * smoothstep( 1.0, 2.2, distance( vWorldLight, cameraPosition ) );
-		material.diffuseColor = mix( wlC, mix( vec3( 0.82, 0.88, 0.97 ), vec3( 0.47, 0.52, 0.6 ), wlRoad * ( 0.6 + 0.4 * wlLumpy ) ), wlLies );
+		#ifndef WL_GROUND
+		wlLies *= smoothstep( 1.3, 1.7, distance( vWorldLight, wlOwn ) );   // nothing settles on whoever is riding
+		#endif
+		material.diffuseColor = mix( wlC, mix( vec3( 0.82, 0.88, 0.97 ), vec3( 0.3, 0.31, 0.35 ), wlRoad * ( 0.7 + 0.3 * wlLumpy ) ), wlLies );
 	}
 #endif
 ` + C.lights_fragment_begin;

@@ -164,7 +164,7 @@ export async function playWorld(host, guest = null) {
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setIndex(idx);
     const chalk = S.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0xffd84a, emissive: 0x7a6012, transparent: true, opacity: 0.9, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })));
-    chalk.visible = marks; S.top(`<span class="go">${arrow}${name}<i></i></span>`); const go = S.el.top.querySelector('.go'), turn = go.querySelector('.way'), far = go.querySelector('i'), flip = () => input.mirror ? -1 : 1;   // the picture may be the wrong way round (Standing Water)
+    chalk.material.defines = { WL_PLAIN: '' }; chalk.visible = marks; S.top(`<span class="go">${arrow}${name}<i></i></span>`); const go = S.el.top.querySelector('.go'), turn = go.querySelector('.way'), far = go.querySelector('i'), flip = () => input.mirror ? -1 : 1;   // the picture may be the wrong way round (Standing Water)
     return {
       step(k) {
         const q = at(k + 2), to = US.far(left[k] + Math.hypot(way[k][0] - b.x, way[k][1] - b.z)), d = D.toward(b.x, b.z, q[0], q[1]), f = Math.atan2(aim.x - cam.x, aim.z - cam.z);

@@ -44,7 +44,7 @@ export function water(D, { month = 1.9, sides = {} } = {}) {
     // The scene: the hour, which side it is on. Everything is put right again when the step ends.
     set({ hour = 15, side = 'here', as = YOU, more = null, month: m = month, tools: kit = true } = {}) {
       b.auto = true; D.dress(BIKE, { who: as, mark: g => { if (kit) tools(g); more?.(g); } }); D.host.month(m); Q.hour = hour; both.length = 0; Q.holes = []; Q.side(side);
-      S.later(() => { LIGHT.wlOther.value = 0; BELOW.shows = null; U.beyond.value.set(0, 0, 0, 0); U.beyondGold.value = 0; LIGHT.wlFireHue.value.set(1, 0.4, 0.12); canvas.style.transform = ''; input.mirror = false; });
+      S.later(() => { LIGHT.wlOther.value = 0; LIGHT.wlOwn.value.y = -999; BELOW.shows = null; U.beyond.value.set(0, 0, 0, 0); U.beyondGold.value = 0; LIGHT.wlFireHue.value.set(1, 0.4, 0.12); canvas.style.transform = ''; input.mirror = false; });
       S.par((function* () { for (;;) { yield; full(); } })()); full();
     },
     // Houses, fences and the like round a hole: in its picture too, as long as the scene lasts. (In the game itself a puddle leaves them out.)
@@ -149,7 +149,7 @@ export function water(D, { month = 1.9, sides = {} } = {}) {
     tag(F, words) { return pin(F, BONE.chest, nameTag(words), [-0.07, 0.36, 0.2], [-0.08, 0, 0]); },
   };
   S.water = Q;   // for the bots that play it
-  const full = () => { W.puddles = b.puddles = 1; b.wet = W.wet; };
+  const full = () => { W.puddles = b.puddles = 1; b.wet = W.wet; LIGHT.wlOwn.value.set(b.x, b.y + 0.9, b.z); };
   const hiss = () => { sound.tone({ type: 'sawtooth', freq: 2600, to: 2300, len: 0.09, vol: 0.02, noise: 1 }); sound.tone({ type: 'square', freq: 1180, len: 0.03, vol: 0.006, at: 0.09 }); };
   // Shovel and tamper, strapped along the frame.
   const tools = g => { const q = g.userData.body; if (!q) return; const a = T.shovel(), c = T.tamper(); a.position.set(0.1, 0.62, -0.78); a.rotation.set(PI / 2 - 0.08, 0, 0); c.position.set(-0.1, 0.62, -0.72); c.rotation.set(PI / 2 - 0.08, 0, 0); q.add(a, c); };
