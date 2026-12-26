@@ -2,6 +2,13 @@
 
 What the rider wears and looks like; photo mode, replay, cameras.
 
+- How people are drawn (Finn, 2026-12-25: "The shoulders look weird and joints come disconnected and the outfits look weird. Like, I want one small upgrade in terms of how the players themselves are rendered. Don't go all the way
+  to realism. Preserve the kind of low poly aesthetic"; and "give me test subjects to pick between. to specify the level of detail. and do reports on how much this would tax the frame rate"). `src/figure.js` has the shapes, for you, other riders, everybody
+  on foot and the figure thrown off in a crash (`buildRagdoll`, which now wears your own clothes). Before, the arms were open tubes that began beside the chest and never touched it. Now a ball as thick as the limb sits in each shoulder, elbow, hip and knee, the body has
+  shoulders and a waist, and clothes are laid on it by place (`S.wrap`, `S.patch`, `S.strap`), not as boxes. check.mjs fails if a top, coat or pair of trousers leaves a joint open. The limbs' joints and lengths did not move, so every pose is as it was.
+  Finn was shown three levels of detail and picked the plainest on 2026-12-26: "Shape only", closed joints and a real body, a blank face with two eyes and blocky hands. Turned down: 2, with nose, ears, brows, shirt buttons, pockets and rounded
+  hands, and 3, with whites of the eyes, a smile and folds in the cloth. So don't add those to people without asking. The code of all three is in git at be259e9.
+  A piece of clothing laid over another must stand further off the skin than what is under it all the way down: a tee hangs 19 mm off at its hem. What each costs is in speed.md. The proportions are Claude's guesses. Seen in stills only, not felt by Finn.
 - Clothes and the rider (Finn, 2026-12-19: "primarily ... t-shirts and jean shorts ... cut off jorts and some Patagonia baggies";
   "change the rider too. Hair, beard, skin tone ... height correlating with frame size could be very cool"): a Kit tab on the parts screen
   dresses the rider (`state.kit`, `state.closet`, `state.look`, all in the shared rider save). Clothes are looks only. The rider keeps a

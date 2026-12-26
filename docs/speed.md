@@ -2,6 +2,9 @@
 
 Draw calls, triangles, what was measured, what to do with new props.
 
+- People drawn better cost nothing (2026-12-25; the game has level 1, the shape alone; 2 added faces and details, 3 folds too: "How people are drawn" in rider-photos.md). Finn's M3, plugged in, 2048 x 1536, people and bikes alone on a plain field with shadows (`tools/figures.html`, opened
+  through raw.githack; `?src=` times an older copy), whole frames, old / 1 / 2 / 3: you riding 2.1 / 2.1 / 2.1 / 2.1 ms; you and 12 on foot 2.1 / 2.1 / 2.1 / 2.3; you, 6 riders and 24 on foot 4.6 / 4.5 / 4.7 / 5.2, with 1.28 / 1.28 / 1.42 / 1.95 million
+  triangles and 356 / 367 / 374 / 374 draw calls. The field alone is 1.4 ms, and the same thing timed twice differs by 0.2. Not timed on a phone, nor inside a whole town.
 - The crisp ground costs next to nothing (2026-12-25, `src/groundlook.js`; what it is: "Crisp ground" in scenery.md). Its first shader worked out every layer for every dot and cost 1.6 to 2.6 ms a picture. Now what is well
   inside a layer skips all that lies under it, and only what is near an edge works out the edge. Finn's M3, on battery, 2560 x 1600, a street on Loch Ring, the same page with the material swapped, old ground / first / now:
   ahead 9.4 / 11.0 / 8.9 ms, straight down 6.5 / 9.2 / 7.3, across the street 6.2 / 8.1 / 6.3. Not timed deep in the woods or on a phone. Making a near tile takes as long as before (about 45 ms headless, spread over frames).

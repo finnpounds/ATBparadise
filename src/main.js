@@ -31,6 +31,7 @@ import { profile, having, sip, level, bond, mate, handRound, ask as askFor, word
 import { person, keeper as buildKeeper, live, act, letGo as putAway, doing, smokeAt } from './peopleMesh.js';
 import { PEOPLE, TALK, BAG, BAG_PAY, offer } from './people.js';
 import { createStudents } from './students.js';
+import { createSquareLife } from './squareLife.js';
 import * as tours from './tours.js';
 import { locals, nearLocal, stamped, want, next as nextLocal, talk as talkLocal, tick as localTick, pages as passportPages, total as passportTotal, passStamp } from './locals.js';
 import { START_ISLE } from './localbook.js';
@@ -150,6 +151,7 @@ import { layClubs } from './clubs.js';
 import { layBrass } from './brass.js';
 import { layMotels, motelAt, MOTELS, SHOWER_PRICE } from './motels.js';
 import { createMotelLooks } from './motelMesh.js';
+import { createWindowLight } from './windowlight.js';
 import { biomeAt, biomeOf, groundAt, strataAt, HOME } from './biomes.js';
 import { sandstone } from './slickrock.js';
 import { freshWind, stepWind, windAt, exposure, fromWord, blowing } from './wind.js';
@@ -427,6 +429,7 @@ let nightNow = 0;                      // how dark it is, 0 to 1, for the metro'
 let partyNow = false;                  // a party at the bar (hubFrame)
 const atParty = () => partyNow && Math.hypot(world.BAR.yard[0] - bike.x, world.BAR.yard[1] - bike.z) < 200;
 let townLights = [];                 // a town's windows and street lamps (townMesh.js), set where the buildings are drawn
+let windowLight = null;              // what all of their windows lay on the street (windowlight.js)
 let harbour = [];                    // and its harbour (harbourMesh.js)
 const GOLD = new THREE.Color(0xffb058), EMBER = new THREE.Color(0xff8848), VIOLET = new THREE.Color(0x9f9ce4), MAUVE = new THREE.Color(0x86706e);   // low sun, and the shade under it (skyNow)
 function skyNow(dt, going) {
@@ -629,7 +632,8 @@ function skyNow(dt, going) {
   nightNow = night;
   piles?.frame((x, z) => look.at(x, z).snow, camera.position);
   houses?.frame(night, (x, z) => look.at(x, z).snow, camera.position);
-  ourTown?.frame(night, sceneClock ?? state.clock, (x, z) => look.at(x, z).snow, camera.position, performance.now() / 1000, (x, z) => look.at(x, z), state.weather.wet || 0);
+  ourTown?.frame(night, sceneClock ?? state.clock, (x, z) => look.at(x, z).snow, camera.position, performance.now() / 1000, (x, z) => look.at(x, z), state.weather.wet || 0, scene.fog);
+  windowLight?.frame(night, look.at(camera.position.x, camera.position.z).snow, state.weather.wet || 0, camera.position, scene.fog);
   if (homeDays && dt) homeDays.frame(dt, { p: activities.standing() ?? bike, dark: night, snowed: look.at(-90, 0).snow, frozen: world.iced(0), free: !homeDays.on() && !activities.standing() && sceneFree() && !second?.holds, daynight: state.settings.daynight, raining: year.snowing ? 0 : shower });
   for (const h of harbour) h.frame(performance.now() / 1000);
   // The rear light glows after dark (and a flashing one flashes: twice a second, mostly on).
@@ -3275,6 +3279,9 @@ riders.about(() => {
 // Hangouts (hangouts.js): the crowd go hub to hub, the bar's yard, fires, campsites and porches; some nights a party at the bar.
 const hangouts = createHangouts(riders), hubLooks = createHubLooks({ scene, world, HUBS, WOODS, ground: bareAt, more: ourTown?.fires });
 const motelLooks = createMotelLooks({ scene, MOTELS, ground: bareAt });
+// The light every lit window lays on the street, but Homespoke's own houses', which lay theirs themselves (windowlight.js).
+windowLight = createWindowLight([...townLights.flatMap(t => t.spills ?? []), ...(houses?.all ?? []).map(a => Object.assign(a.g, { userData: Object.assign(a.g.userData, { b: a.b }) })), ...motelLooks.spills]);
+scene.add(windowLight.group); window.windowLight = windowLight;
 let hourWas = null;
 function hubFrame(dt, now) {
   if (rideWith && (activities.onFoot() || !activities.busy())) { const w = rideWith; rideWith = null; rideOut(w); }
@@ -4076,10 +4083,11 @@ function buildNear(px, pz) {
 }
 // The students about Harvard Square (students.js has where they are): made one a frame as they are first wanted, and drawn from then on wherever they turn up.
 // `students.off` hides them, for a scene that wants the place to itself.
-const students = window.students = world.CITY ? createStudents({ CITY: world.CITY, blocked: world.blocked }) : null, studentMesh = [];
+const students = window.students = world.CITY ? createStudents({ CITY: world.CITY, blocked: world.blocked }) : null, studentMesh = [], squareLife = window.squareLife = world.CITY ? createSquareLife({ scene, world, sound }) : null;
 function walkStudents(px, pz) {
   if (!students) return;
   const L = lookHere, fair = !state.weather.raining && !(L.snow > 0.1), you = { x: px, z: pz, vx: activities.standing() ? 0 : bike.vx, vz: activities.standing() ? 0 : bike.vz };
+  squareLife.frame(standDt, { x: px, z: pz, v: Math.hypot(you.vx, you.vz), hour: hourNow(), fair, ice: frozenNow(L), yaw: activities.standing() ? activities.camYaw() : camYaw, hide: !!students.off });   // the band, the rowers, the turkeys
   let made = false;
   for (const s of students.step(standDt, you, hourNow(), fair)) {
     const here = s.placed && !students.off; let me = studentMesh[s.i];

@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import * as world from './world.js';
 import { createSpill } from './spill.js';
+import { AMBER, spillOf, topOf as top } from './windowlight.js';
 import { PLOTS, LAID, plotAt } from './homePlots.js';
 
 const FILES = ['./homeMesh.js', './townhouses.js', './publicMesh.js', './countryBuildings.js', './homeMill.js', './homeHarbour.js', './homeCorner.js', './homeLanding.js', './homeMeadows.js', './homeSwamp.js', './homeYards.js', './homeCountry.js', './homeDesert.js', './smallPlacesMesh.js'];
@@ -19,20 +20,6 @@ const FOOT = new THREE.MeshLambertMaterial({ color: 0x8d8778 });
 const bare = (x, z) => world.height(x, z, false);
 const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 const yawOf = ([fx, fz]) => Math.atan2(fx, fz);
-// The light a building's ground floor lays on the street (spill.js): a patch for every window and door, out past whatever porch it looks over (a floor marked
-// `open`, the station's platform, has it from the wall). Its colour and how bright it is are read off the window itself, so dusk, shutting time and whatever the story does to a window need nothing more.
-const AMBER = [1, 0.72, 0.42];      // laid over a blue evening the lamps' own colour came out white
-const spillOf = (g, floors = []) => {
-  const list = (g.userData.windows ?? []).filter(w => w.y - w.h / 2 < 2.1 && w.y < 3.3 && w.w > 0.3).map(w => {
-    const out = [Math.sin(w.face), Math.cos(w.face)], on = e => floors.some(f => f.y > 0.25 && f.y < 1.5 && !f.steps && !f.open && Math.abs(w.x + out[0] * e - f.x) < f.w / 2 && Math.abs(w.z + out[1] * e - f.z) < f.d / 2); let past = 0;
-    while (past < 4 && on(past + 0.3)) past += 0.2;
-    const far = w.shop ? Math.min(8.5, 2.4 + w.h * 2.4) : Math.min(5, 1.8 + w.h * 1.6);      // a shop's reaches the middle of the street
-    return { at: [w.x + out[0] * past, w.z + out[1] * past], w: w.w, d: far - past * 0.4, turn: w.face, spread: w.shop ? 1.9 : 1.7, gain: (w.shop ? 0.6 : 0.42) * (past ? 0.7 : 1), cols: w.w > 0.8 ? Math.max(2, Math.round(w.w / 0.75)) : 0, rows: 2,
-      get on() { return w.on ?? 0; }, get color() { return w.tint?.map((c, i) => c * AMBER[i]) ?? null; } };
-  });
-  Object.defineProperty(list, 'stamp', { get: () => g.userData.told ?? 0 });
-  return list;
-};
 // And the round pool under each lamp of a street.
 const poolsOf = g => {
   const list = g.userData.lamps.map(l => ({ at: [l.at.x, l.at.z], r: 5, gain: 0.2, color: l.color.map((c, i) => c * AMBER[i]), get on() { return l.now ?? 0; } }));
@@ -110,8 +97,6 @@ export function buildOwn({ mirror }) {
   }
 
   // The light their windows and doors let fall on the ground (spill.js).
-  // It lies on the ground, or a porch, platform or dock up to 1.5 m over it or over the building's own foot (a dock's bed is far under it): never on a roof or the upper steps of a stair, which are floors too (the station's).
-  const top = (x, z, base) => { const y = world.height(x, z), low = Math.max(bare(x, z), base); if (y < low + 1.5) return y; const was = world.feetAt(low - 0.7), under = world.height(x, z); world.feetAt(was); return under; };
   const spill = createSpill({ groups: all.map(a => a.g), top });
   // What of ours can be sat on, and the fires that burn by them, standing in the world. userData.seats: { x, y, z, face, name }, y the top of the seat;
   // `open`: there only while the place is open (1) or shut (0). userData.fires: { x, y, z }, burning while the place is open, power cut or not.
@@ -141,7 +126,7 @@ export function buildOwn({ mirror }) {
     hold(h, yes = true) { h = typeof h === 'number' ? byNumber[h] : h; h.held = yes; h.key = ''; },
     // night: how dark it is, 0 to 1. clock: the hour. snowAt(x, z): how much lies there. wet: the ground, 0 to 1. eye: only what is near ticks.
     // lookAt(x, z): the year's look there (seasons.js), for what grows.
-    frame(night, clock, snowAt, eye, t, lookAt, wet = 0) {
+    frame(night, clock, snowAt, eye, t, lookAt, wet = 0, fog = null) {
       const dark = Math.round(night * 20) / 20, dt = Math.min(0.1, Math.max(0, t - was)), turn = ++frames % 20 === 1; was = t;
       for (const a of all) {
         if (a.far) a.g.visible = (a.mid.x - eye.x) ** 2 + (a.mid.z - eye.z) ** 2 < a.far;
@@ -154,7 +139,7 @@ export function buildOwn({ mirror }) {
         if (u.step) { if (Math.abs(eye.x - a.x) < 250 && Math.abs(eye.z - a.z) < 250) u.step(dt); } else if (u.tick && Math.abs(eye.x - a.x) < (a.near ?? 60) && Math.abs(eye.z - a.z) < (a.near ?? 60)) u.tick(t);
       }
       for (const h of houses.values()) evening(h, night, clock);
-      spill.frame(night, snowAt(eye.x, eye.z), wet, eye);
+      spill.frame(night, snowAt(eye.x, eye.z), wet, eye, fog);
     },
   };
   return api;
