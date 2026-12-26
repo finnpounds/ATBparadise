@@ -1,6 +1,6 @@
 <!DOCTYPE html><meta charset="utf-8"><title>Figures</title><style>body{margin:0;background:#b9cfd8;font:14px system-ui}pre{position:fixed;left:8px;top:0}</style><pre id="say"></pre>
 <!-- What people cost to draw: riders on bikes and people on foot by themselves, on a plain field, timed. Not part of the game (nothing in it loads this).
-     ?figure=1 to 3 is src/figure.js LEVEL; ?src=<address of another copy of the repo> times that copy's people instead. window.bench() gives the numbers. -->
+     ?src=<address of another copy of the repo> times that copy's people instead. window.bench() gives the numbers. -->
 <script>const Q = new URLSearchParams(location.search), ROOT = Q.get('src') || new URL('..', location.href).href;
 document.write(`<script type="importmap">{"imports":{"three":"${ROOT}vendor/three.module.js"}}<\/script>`);</script>
 <script type="module">

@@ -6,13 +6,9 @@
 //
 // How the joints stay closed: a limb's pieces are stiff, as they always were, but each joint (shoulder, elbow, hip, knee) has a ball as thick
 // as the limb is there, so the outline runs on through it at any angle, and the torso is wide enough to have the shoulder's ball sunk in its side.
-//
-// LEVEL is how much is drawn: 1 plain, 2 with more shape, a face and the cut of the clothes, 3 with folds, seams, laces and fingers.
+// Finn picked the plainest of three levels of detail (2026-12-26): the shape and the joints, no nose, ears or folds.
 import * as THREE from 'three';
 
-const asked = typeof location !== 'undefined' && +new URLSearchParams(location.search).get('figure');
-export const LEVEL = asked || 2;
-const pick = (...of) => of[LEVEL - 1];
 const lerp = (a, b, f) => a + (b - a) * f;
 
 // A table of [t, ...values], read between its lines.
@@ -56,18 +52,16 @@ export function torso(frame, k) {
     return frame(s * (read(TORSO, t, 1) + out) * k, t * k, (way * (1 - Math.abs(s) ** (1 / FLAT * 2)) ** (FLAT / 2) * (read(TORSO, t, 2) + out) + read(TORSO, t, 3)) * k);
   };
   const list = p => [p.x, p.y, p.z];
-  const sides = pick(14, 16, 26);
+  const sides = 14;
   // A garment round it from t0 to t1, `out` proud of the skin: a number, or out(t, a). hem: turned under at the bottom. top(a): where it stops, going round.
-  const wrap = (t0, t1, out = 0, { hem = true, table = TORSO, rows = pick(8, 11, 20), folds = 0, top = null } = {}) => {
+  const wrap = (t0, t1, out = 0, { hem = true, table = TORSO, rows = 8, top = null } = {}) => {
     const o = typeof out === 'function' ? out : () => out, R = [];
-    const crease = (t, a) => LEVEL < 3 || !folds ? 0 : folds * (0.5 * Math.sin(3 * a + 26 * t) * Math.max(0, 1 - Math.abs(t - 0.13) / 0.13) + 0.45 * Math.sin(7 * a + 1.3) * Math.max(0, 1 - (t - t0) / 0.09) + 0.4 * Math.sin(30 * t - 2.2 * Math.abs(Math.sin(a))) * Math.max(0, 1 - Math.abs(t - 0.36) / 0.09) * Math.abs(Math.sin(a)));
-    const edge = r => { R.push(r); if (LEVEL > 1) R.push(r); };
     if (hem) R.push(Array.from({ length: sides + 1 }, (_, j) => list(at(t0 + 0.012, j / sides * Math.PI * 2, o(t0, j / sides * Math.PI * 2) - 0.014, table))));
     // rows where the outline turns, not evenly
     const ts = [...new Set([t0, ...table.map(q => q[0]).filter(t => t > t0 + 0.012 && t < t1 - 0.006), t1])];
     while (ts.length < rows) { let w = 0; for (let i = 1; i < ts.length - 1; i++) if (ts[i + 1] - ts[i] > ts[w + 1] - ts[w]) w = i; ts.splice(w + 1, 0, (ts[w] + ts[w + 1]) / 2); }
     const cut = (t, a) => top && t > 0.33 ? 0.33 + (t - 0.33) * (top(a) - 0.33) / (t1 - 0.33) : t;
-    for (const q of ts) (hem && q === t0 ? edge : r => R.push(r))(Array.from({ length: sides + 1 }, (_, j) => { const a = j / sides * Math.PI * 2, t = cut(q, a); return list(at(t, a, o(t, a) + crease(t, a), table)); }));
+    for (const q of ts) R.push(Array.from({ length: sides + 1 }, (_, j) => { const a = j / sides * Math.PI * 2, t = cut(q, a); return list(at(t, a, o(t, a), table)); }));
     return surface(R);
   };
   // A patch from x0 to x1 (metres, the left +) and t0 to t1 on the front or the back, its picture the right way round; `out` a number, or out(t).
@@ -93,19 +87,18 @@ export const arm = t => read(ARM, t, 1), thigh = t => read(THIGH, t, 1), shin = 
 
 // One piece of a limb from t0 to t1 along its bone, `r(t)` metres thick, as a shape 1 long about its middle (it is stretched to its bone's length):
 // hem: open at the far end, its edge turned in. cap: closed at the near end (it may be cut off there, in first person).
-export function sleeve(r, t0, t1, k, { hem = false, cap = false, folds = 0 } = {}) {
-  const sides = pick(10, 12, 18), rows = Math.max(1, Math.ceil((t1 - t0) * pick(3, 6, 14))), prof = [];
-  if (cap) { prof.push([0, -0.5]); prof.push([r(t0) * k, -0.5, 0]); }
-  for (let i = 0; i <= rows; i++) prof.push([r(lerp(t0, t1, i / rows)) * k, i / rows - 0.5, i / rows]);
-  if (hem) { const R = r(t1) * k; prof.push([R, 0.5, 1]); prof.push([R - 0.005 * k, 0.5]); prof.push([R * 0.66, 0.5 - Math.min(0.3, 0.02 / (t1 - t0))]); }
-  const crease = (f, a) => f === undefined || LEVEL < 3 || !folds ? 0 : folds * k * Math.sin(f * Math.PI) * Math.sin(f * 17 + 2 * Math.sin(a + 0.6) + a);
-  const rings = prof.map(([R, y, f]) => Array.from({ length: sides + 1 }, (_, j) => { const a = j / sides * Math.PI * 2, q = R + crease(f, a); return [Math.sin(a) * q, y, Math.cos(a) * q]; }));
+export function sleeve(r, t0, t1, k, { hem = false, cap = false } = {}) {
+  const sides = 10, rows = Math.max(1, Math.ceil((t1 - t0) * 3)), prof = [];
+  if (cap) { prof.push([0, -0.5]); prof.push([r(t0) * k, -0.5]); }
+  for (let i = 0; i <= rows; i++) prof.push([r(lerp(t0, t1, i / rows)) * k, i / rows - 0.5]);
+  if (hem) { const R = r(t1) * k; prof.push([R, 0.5]); prof.push([R - 0.005 * k, 0.5]); prof.push([R * 0.66, 0.5 - Math.min(0.3, 0.02 / (t1 - t0))]); }
+  const rings = prof.map(([R, y]) => Array.from({ length: sides + 1 }, (_, j) => { const a = j / sides * Math.PI * 2; return [Math.sin(a) * R, y, Math.cos(a) * R]; }));
   if (cap) rings[2] = rings[1];                          // the cut ends are sharp edges
   if (hem) rings[rings.length - 3] = rings[rings.length - 4];
   return surface(rings);
 }
 // The ball in a joint.
-export const knuckle = r => new THREE.SphereGeometry(r * 0.985, pick(10, 12, 18), pick(6, 8, 12));
+export const knuckle = r => new THREE.SphereGeometry(r * 0.985, 10, 6);
 
 // ---- The head ----
 // A ball's corner (radius about r) moved to where it is on a head: narrower than it is deep, coming in to a jaw and a chin.
@@ -114,20 +107,19 @@ export function skull(x, y, z, r) {
   return [x * (0.95 - 0.24 * jaw), y * (1 + 0.1 * down), z * (z > 0 ? 1 - 0.05 * jaw : 1 - 0.2 * jaw) + 0.05 * r * jaw];
 }
 const shaped = (g, r) => { const P = g.attributes.position; for (let i = 0; i < P.count; i++) P.setXYZ(i, ...skull(P.getX(i), P.getY(i), P.getZ(i), r)); g.computeVertexNormals(); return g; };
-export const headShape = r => shaped(new THREE.SphereGeometry(r, pick(14, 16, 24), pick(9, 11, 18)), r);
+export const headShape = r => shaped(new THREE.SphereGeometry(r, 14, 9), r);
 export const jawShape = (r, R, from) => shaped(new THREE.SphereGeometry(R, 14, 7, Math.PI / 2 - 1.3, 2.6, from * Math.PI, (1 - from) * Math.PI * 0.95), r);
 
 // Hair as a shell on the head, `up` over it, down to a hairline that goes round from the forehead [front, temple, sideburn, behind the ear, nape] (each as a
-// share of the way from the crown to the chin). rough: how tousled.
-export function hairShape(r, up, line, rough = 0, tall = 0) {
-  const n = pick(16, 20, 32), m = pick(6, 7, 11), at = [0, 0.75, 1.3, 1.75, Math.PI], rows = [];
+// share of the way from the crown to the chin).
+export function hairShape(r, up, line, tall = 0) {
+  const n = 16, m = 6, at = [0, 0.75, 1.3, 1.75, Math.PI], rows = [];
   const edge = a => { const b = Math.abs(Math.atan2(Math.sin(a), Math.cos(a))); let i = 1; while (i < 4 && b > at[i]) i++; const f = (b - at[i - 1]) / (at[i] - at[i - 1]); return lerp(line[i - 1], line[i], f * f * (3 - 2 * f)) * Math.PI; };
   const p = (R, th, a) => { const q = skull(Math.sin(th) * Math.sin(a) * R, Math.cos(th) * R, Math.sin(th) * Math.cos(a) * R, r); return [q[0], q[1] + tall * r * Math.max(0, Math.cos(th)), q[2]]; };
   for (let i = m; i >= -1; i--) rows.unshift(Array.from({ length: n + 1 }, (_, j) => {
     const a = j / n * Math.PI * 2, e = edge(a), f = Math.max(0, i) / m, th = Math.max(1e-3, e * f);
     if (i < 0) return null;
-    const lump = rough * r * (Math.sin(5 * a + 3 * th) * Math.sin(6 * th + a) + 0.5 * Math.sin(9 * a - 5 * th)) * Math.min(1, th * 2);
-    return p(r + up * r * (1 - 0.35 * f * f) + lump, th, a);
+    return p(r + up * r * (1 - 0.35 * f * f), th, a);
   }));
   rows.shift();                                          // crown down to the edge, and the edge turned in to the scalp
   rows.push(Array.from({ length: n + 1 }, (_, j) => { const a = j / n * Math.PI * 2; return p(r * 0.98, edge(a) + 0.02, a); }));
@@ -136,11 +128,9 @@ export function hairShape(r, up, line, rough = 0, tall = 0) {
 
 // ---- Hands ----
 // A block with its corners rounded off: w by h by d.
-export function pebble(w, h, d, square = 0.62, n = pick(8, 8, 12)) {
+export function pebble(w, h, d, square = 0.62, n = 8) {
   const g = new THREE.SphereGeometry(1, n, Math.max(4, n - 2)), P = g.attributes.position;
   for (let i = 0; i < P.count; i++) P.setXYZ(i, pow(P.getX(i), square) * w / 2, pow(P.getY(i), square) * h / 2, pow(P.getZ(i), square) * d / 2);
   g.computeVertexNormals();
   return g;
 }
-// A finger along +z from its knuckle.
-export const finger = (r, len, tip = 0.8) => new THREE.CylinderGeometry(r * tip, r, len, pick(4, 5, 8), 1).rotateX(Math.PI / 2).translate(0, 0, len / 2);
