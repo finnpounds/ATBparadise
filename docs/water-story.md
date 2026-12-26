@@ -47,6 +47,7 @@ One idea of the water's each, and one thing to do that is not in any other. They
 Finn's M3 on battery, 2048x1536, 2026-12-26, the story and ordinary Homespoke open side by side and timed in turns at the same spots: Spoke Street 16.7 ms a frame in the story, 18.9 in the ordinary game; at Walt's puddle 16.7 against 18.1.
 So the puddles add nothing that shows. Rain or none, and the puddle's picture on or off, made no difference either. The gold of October costs about half a millisecond.
 The Mac's own speed on battery drifts (the same ordinary street was 11.9 ms half an hour before), so only what is timed in turns can be compared. Not measured plugged in.
+The later chapters, the same way and the same day, plugged in, against an ordinary Homespoke street of 16 to 17 ms: the snowstorm by the lake (`cones`) 12 to 14, the lit ice 15.6 to 17, chapter four's way down 14, October's street in `last` 16.5 to 18. None costs more than the ordinary game.
 While a chapter's file is on its way the picture is black now, in every story (outdoors.js); a bare street could show for a moment.
 
 ## Not known
