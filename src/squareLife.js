@@ -63,25 +63,36 @@ export function createSquareLife({ scene, world, sound }) {
   // ---- Two eights on the river, up it and back, a coach's length apart ----
   const river = study.rowing.route, wy = world.WATERS.filter(w => /Charles/.test(w.n ?? w.name)).map(w => w.y)[0], along = [0]; for (let i = 1; i < river.length; i++) along.push(along[i - 1] + Math.hypot(river[i][0] - river[i - 1][0], river[i][1] - river[i - 1][1]));
   const LONG = along.at(-1), on = s => { let i = 1; while (i < river.length - 1 && along[i] < s) i++; const t = Math.max(0, Math.min(1, (s - along[i - 1]) / (along[i] - along[i - 1]))), a = river[i - 1], b = river[i]; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; };
+  const SKINS = [0xb97a56, 0xe0b090, 0x7a4a30, 0xd8a480, 0xc98a62, 0x5a3422, 0xe8c0a0, 0x9a6242], HAIR = [0x2a1c14, 0x8a5a30, 0x17120f, 0xc9a060, 0x3a2418, 0x120e0c, 0x9a4a24, 0x241a14];
   const crew = color => {
-    const g = new THREE.Group(), sh = [], hull = solid([[C(0.3, 0.3, 11, 8).rotateX(PI / 2).scale(1, 0.62, 1), 0xf1ead8, 0, 0.02, 0], [new THREE.ConeGeometry(0.3, 3.6, 8).rotateX(PI / 2).scale(1, 0.62, 1), 0xf1ead8, 0, 0.02, 7.3], [new THREE.ConeGeometry(0.3, 3.6, 8).rotateX(-PI / 2).scale(1, 0.62, 1), color, 0, 0.02, -7.3], [B(0.42, 0.03, 11), 0x5a3a26, 0, 0.18, 0],
-      [B(0.34, 0.5, 0.24), color, 0, 0.5, -5.4], [new THREE.IcosahedronGeometry(0.13, 1), 0xb97a56, 0, 0.92, -5.4], [C(0.14, 0.14, 0.08, 10), 0xf1ead8, 0, 1.0, -5.4]]);   // the cox in the stern, looking ahead
-    g.add(hull); const M = c => new THREE.MeshLambertMaterial({ color: c });
-    const inst = (geo, m, n) => { const o = new THREE.InstancedMesh(geo, m, n); o.frustumCulled = false; o.castShadow = false; g.add(o); return o; };
-    const body = inst(B(0.38, 0.56, 0.22).translate(0, 0.28, 0), M(color), 8), head = inst(new THREE.IcosahedronGeometry(0.13, 1), M(0xffffff), 8), legs = inst(B(0.3, 0.13, 0.8).translate(0, 0, -0.4), M(0x24272c), 8), arms = inst(solid([-1, 1].map(k => [B(0.075, 0.075, 0.6).rotateY(k * 0.12), 0xffffff, k * 0.17, 0, -0.3])).geometry, M(0xb97a56), 8), oar = inst(B(3.5, 0.045, 0.045).translate(1.15, 0, 0), M(0xe9dcc0), 8), blade = inst(B(0.55, 0.2, 0.03).translate(3.1, 0, 0), M(color), 8);
-    [0xb97a56, 0xe0b090, 0x7a4a30, 0xd8a480, 0xc98a62, 0x5a3422, 0xe8c0a0, 0x9a6242].forEach((h, i) => head.setColorAt(i, new THREE.Color(h)));
-    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), one = V(1, 1, 1), put = (o, i, x, y, z, rx, ry, rz) => o.setMatrixAt(i, m.compose(V(x, y, z), q.setFromEuler(e.set(rx, ry, rz, 'YXZ')), one));
+    const g = new THREE.Group(), M = c => new THREE.MeshLambertMaterial({ color: c }), seat = i => -3.9 + i * 1.3, side = i => i % 2 ? 1 : -1, torso = () => C(0.2, 0.14, 0.52, 8).scale(1, 1, 0.62);
+    const hull = solid([[C(0.3, 0.3, 11, 8).rotateX(PI / 2).scale(1, 0.62, 1), 0xf1ead8, 0, 0.02, 0], [new THREE.ConeGeometry(0.3, 3.6, 8).rotateX(PI / 2).scale(1, 0.62, 1), 0xf1ead8, 0, 0.02, 7.3], [new THREE.ConeGeometry(0.3, 3.6, 8).rotateX(-PI / 2).scale(1, 0.62, 1), color, 0, 0.02, -7.3], [B(0.42, 0.03, 11), 0x5a3a26, 0, 0.18, 0],
+      ...[0, 1, 2, 3, 4, 5, 6, 7].flatMap(i => [[B(0.56, 0.025, 0.03), 0xa8acb0, side(i) * 0.5, 0.33, seat(i) - 0.5, 0, side(i) * 0.3, side(i) * 0.2], [B(0.56, 0.025, 0.03), 0xa8acb0, side(i) * 0.5, 0.33, seat(i) - 0.18, 0, side(i) * -0.3, side(i) * 0.2]]),   // the riggers the oars turn on
+      [torso(), color, 0, 0.5, -5.4], [new THREE.IcosahedronGeometry(0.12, 1), 0xb97a56, 0, 0.9, -5.4], [C(0.13, 0.13, 0.08, 10), 0xf1ead8, 0, 0.98, -5.4], [B(0.18, 0.02, 0.12), 0xf1ead8, 0, 0.95, -5.25]]);   // the cox in the stern, looking ahead
+    g.add(hull);
+    const inst = (geo, m, n) => { const o = new THREE.InstancedMesh(geo, m, n); o.frustumCulled = false; o.castShadow = false; g.add(o); return o; }, bone = r => C(r * 0.85, r, 1, 6);
+    const body = inst(torso().translate(0, 0.3, 0), M(color), 8), head = inst(new THREE.IcosahedronGeometry(0.115, 1), M(0xffffff), 8), hair = inst(new THREE.SphereGeometry(0.128, 8, 5, 0, 2 * PI, 0, PI * 0.52).rotateX(0.45), M(0xffffff), 8), arms = inst(bone(0.042), M(0xffffff), 32), thighs = inst(bone(0.075), M(0x24272c), 16), shins = inst(bone(0.05), M(0xffffff), 16);
+    const oar = inst(B(3.8, 0.045, 0.045).translate(1, 0, 0), M(0xe9dcc0), 8), blade = inst(B(0.55, 0.2, 0.03).translate(3.1, 0, 0), M(color), 8), all = [body, head, hair, arms, thighs, shins, oar, blade];
+    SKINS.forEach((h, i) => { const c = new THREE.Color(h); head.setColorAt(i, c); hair.setColorAt(i, new THREE.Color(HAIR[i])); for (let k = 0; k < 4; k++) arms.setColorAt(i * 4 + k, c); for (let k = 0; k < 2; k++) shins.setColorAt(i * 2 + k, c); });
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), one = V(1, 1, 1), UP = V(0, 1, 0), put = (o, i, x, y, z, rx, ry, rz) => o.setMatrixAt(i, m.compose(V(x, y, z), q.setFromEuler(e.set(rx, ry, rz, 'YXZ')), one));
+    const rod = (o, i, a, b) => { const d = b.clone().sub(a), L = d.length() || 1e-3; o.setMatrixAt(i, m.compose(a.clone().add(b).multiplyScalar(0.5), q.setFromUnitVectors(UP, d.multiplyScalar(1 / L)), V(1, L, 1))); };
+    // Two bones from a to b, their joint out toward `to`.
+    const joint = (a, b, l, to) => { const d = b.clone().sub(a), L = Math.min(d.length(), l * 1.98); d.normalize(); const n = to.clone().addScaledVector(d, -to.dot(d)).normalize(); return a.clone().addScaledVector(d, L / 2).addScaledVector(n, Math.sqrt(Math.max(0, l * l - L * L / 4))); };
     scene.add(g); g.visible = false;
-    // k, 0 to 1, through a stroke: the first four tenths in the water, then forward again. They sit looking back at the cox, who looks where they go (+z).
+    // k, 0 to 1, through a stroke: the first four tenths in the water, the blade going from the bow (+z) to the stern as the legs push, then forward again. They sit looking back at the cox.
     return { g, pose(k) {
-      const pull = k < 0.4, u = pull ? k / 0.4 : 1 - (k - 0.4) / 0.6, s = u * u * (3 - 2 * u);
+      const pull = k < 0.4, u = pull ? k / 0.4 : 1 - (k - 0.4) / 0.6, s = u * u * (3 - 2 * u), slide = (s - 0.5) * 0.6, tilt = -0.42 + s * 0.78, sweep = -0.66 + s * 1.2, dip = pull ? -0.145 : -0.07;
       for (let i = 0; i < 8; i++) {
-        const z = -3.9 + i * 1.3, slide = (s - 0.5) * 0.6, side = i % 2 ? 1 : -1, tilt = -0.42 + s * 0.78;
-        put(body, i, 0, 0.26, z + slide, tilt, 0, 0); put(head, i, 0, 0.26 + 0.7 * Math.cos(tilt), z + slide + 0.7 * Math.sin(tilt), 0, 0, 0); put(legs, i, 0, 0.3 + (1 - s) * 0.12, z + slide, (1 - s) * 0.3, 0, 0);
-        put(arms, i, 0, 0.26 + 0.44 * Math.cos(tilt), z + slide + 0.44 * Math.sin(tilt), 0.2 + 0.1 * s, 0, 0);
-        const sweep = (0.62 - s * 1.2) * -1, ry = side > 0 ? -sweep : PI + sweep, dip = pull ? -0.075 : 0.0; put(oar, i, side * 0.3, 0.42, z - 0.35, 0, ry, dip); put(blade, i, side * 0.3, 0.42, z - 0.35, 0, ry, dip);
+        const z = seat(i), w = side(i), hz = z + slide, ry = w > 0 ? sweep : PI - sweep, px = w * 0.75, pz = z - 0.34;
+        put(body, i, 0, 0.24, hz, tilt, 0, 0); const top = V(0, 0.24 + 0.71 * Math.cos(tilt), hz + 0.71 * Math.sin(tilt)); put(head, i, top.x, top.y, top.z, 0, 0, 0); put(hair, i, top.x, top.y + 0.015, top.z + 0.01, 0, 0, 0);
+        put(oar, i, px, 0.42, pz, 0, ry, dip); put(blade, i, px, 0.42, pz, 0, ry, dip);
+        for (const e of [0, 1]) {
+          const o = e ? 1 : -1, grip = -0.86 + (o * w > 0 ? 0.26 : 0), hand = V(px + grip * Math.cos(ry) * Math.cos(dip), 0.42 + grip * Math.sin(dip), pz - grip * Math.sin(ry) * Math.cos(dip)), sh = V(o * 0.18, 0.24 + 0.5 * Math.cos(tilt), hz + 0.5 * Math.sin(tilt)), el = joint(sh, hand, 0.31, V(o * 0.7, -0.6, 0.5));
+          rod(arms, i * 4 + e * 2, sh, el); rod(arms, i * 4 + e * 2 + 1, el, hand);
+          const hip = V(o * 0.09, 0.27, hz), foot = V(o * 0.09, 0.24, z - 0.52), knee = joint(hip, foot, 0.42, UP); rod(thighs, i * 2 + e, hip, knee); rod(shins, i * 2 + e, knee, foot);
+        }
       }
-      for (const o of [body, head, legs, arms, oar, blade]) o.instanceMatrix.needsUpdate = true;
+      for (const o of all) o.instanceMatrix.needsUpdate = true;
     } };
   };
   const eights = river.length ? [{ c: null, color: 0x8a2433, s: LONG * 0.2, way: 1, t: 0, lane: 0, turn: 0 }, { c: null, color: 0x2f5a7a, s: LONG * 0.75, way: -1, t: 0.4, lane: 7, turn: 0 }] : [];
