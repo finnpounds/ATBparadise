@@ -542,7 +542,7 @@ const solidAs = (q, w, d) => q && (q[4].solids = [[q[1], q[2], w, d, q[3]]]);
 for (const [x, z, yaw, size, seed] of [[-300, -62, 2.2, 1.05, 5], [292, 128, 0.4, 1, 8], [-590, 120, 4.4, 1.15, 12], [64, -222, 1.2, 0.9, 15]]) { const q = place(5, 'greatOak', x, z, yaw, { size, seed }); solidAs(q, 1.4 * size, 1.4 * size); }
 for (const i of [0, 3, 5, 7]) { const q = place(2.4, 'picnicTable', ...beside[i], i); solidAs(q, 1.9, 1.7); }
 place(8, 'gardenPlots', 122, 262, facing([122, 262], [150, 300])); place(8, 'gardenPlots', 104, 280, facing([104, 280], [120, 330]));
-place(4, 'sundownBench', -604, 24, -Math.PI / 2); place(6, 'hotSpring', -300, -392, 2.6); place(5, 'bigSwing', 74, -630, 0.2); place(3.5, 'musicMill', -250, -330, 1.2);
+place(4, 'sundownBench', -604, 24, -Math.PI / 2); place(6, 'hotSpring', -300, -392, 2.6); place(5, 'bigSwing', -30, -560, 0); place(3.5, 'musicMill', -250, -330, 1.2);
 place(4, 'overlook', 30, -574, 0.12); place(4, 'overlook', 40, -276, 0.2);
 place(3, 'topFlags', -16, -612, 0.35, { wide: 8 }); place(8, 'kites', -640, 118, -0.6, { n: 5, seed: 4 });
 PIECES.push(stood('bellFence', 0, 0, 0, { along: RIM, from: 880, side: 1 }));
