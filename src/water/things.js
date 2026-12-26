@@ -116,3 +116,37 @@ export const popsicle = (c = 0xd9405a) => solid([[C(0.026, 0.026, 0.085, 10).sca
 export const snowball = () => solid([[new THREE.IcosahedronGeometry(0.06, 1), 0xf6f9fd, 0, 0, 0]]);
 export const mitten = (c = 0x3f6f8a) => solid([[new THREE.SphereGeometry(0.055, 12, 9).scale(0.85, 1.15, 0.5), c, 0, 0.09, 0], [C(0.036, 0.04, 0.06, 12).scale(1, 1, 0.7), c, 0, 0.02, 0], [C(0.041, 0.041, 0.02, 12).scale(1, 1, 0.7), 0xf0ead8, 0, -0.005, 0], [new THREE.SphereGeometry(0.02, 8, 6).scale(0.8, 1.7, 0.8), c, 0.05, 0.075, 0, 0, 0, -0.6]]);
 export const duck = () => solid([[new THREE.SphereGeometry(0.13, 12, 8).scale(0.8, 0.62, 1.35), 0x8a7a68, 0, 0.05, 0], [new THREE.ConeGeometry(0.06, 0.12, 6).rotateX(-1.1), 0x6b5d4e, 0, 0.1, -0.18], [C(0.034, 0.05, 0.12, 9), 0x2f6a4a, 0, 0.15, 0.12, 0.2], [new THREE.SphereGeometry(0.055, 10, 8), 0x2f6a4a, 0, 0.23, 0.15], [C(0.041, 0.041, 0.012, 10), 0xf0ead8, 0, 0.125, 0.115, 0.2], [B(0.035, 0.014, 0.07), 0xe0a52e, 0, 0.222, 0.215]]);
+// ---- Chapter five: a hot lake, and the same lake in January with the hot one under it. ----
+// A swimming raft on four barrels, its deck 0.32 m up.
+export const raft = (w = 3.2, l = 2.6) => solid([...[-1, 1].map(s => [C(0.24, 0.24, l - 0.3, 14).rotateX(PI / 2), 0x3f6f8a, s * (w / 2 - 0.45), 0.06, 0]), ...Array.from({ length: 11 }, (_, i) => [B(w, 0.045, l / 11 - 0.025), [0xb89468, 0xa9855b, 0xc2a075][i % 3], 0, 0.3, -l / 2 + (i + 0.5) * l / 11]), ...[-1, 1].flatMap(s => [[C(0.018, 0.018, 0.95, 8), 0xd7dadc, w / 2 + 0.02, 0.35, s * 0.2], [C(0.018, 0.018, 0.42, 8).rotateZ(PI / 2), 0xd7dadc, w / 2 - 0.18, 0.82, s * 0.2]]), ...[0, 1, 2].map(i => [C(0.014, 0.014, 0.4, 8).rotateX(PI / 2), 0xd7dadc, w / 2 + 0.02, 0.05 + i * 0.22, 0])]);
+export const towel = (a = 0xd9543a, c = 0xf4ecd8) => solid(Array.from({ length: 8 }, (_, i) => [B(0.8, 0.012, 0.21), i % 2 ? c : a, 0, 0.012 + 0.004 * (i % 3), -0.74 + i * 0.21]));
+export const parasol = (a = 0xe9b03a, c = 0xf6efe0) => solid([[C(0.02, 0.02, 2.1, 8), 0xe8e2d4, 0, 1.0, 0], ...Array.from({ length: 10 }, (_, i) => [new THREE.ConeGeometry(1.15, 0.42, 3, 1, true, i / 10 * PI * 2, PI / 5), i % 2 ? a : c, 0, 1.98, 0]), ...Array.from({ length: 10 }, (_, i) => [new THREE.ConeGeometry(1.14, 0.41, 3, 1, true, i / 10 * PI * 2, PI / 5).scale(-1, 1, 1), 0xc99a3a, 0, 1.97, 0])]);
+// A road cone with a lamp on it, snow on its shoulders. The lamp is `lamp`.
+export function cone(snow = 0) { const g = solid([[B(0.36, 0.03, 0.36), 0x2c2e30, 0, 0.015, 0], [C(0.035, 0.13, 0.62, 14), 0xe2662a, 0, 0.34, 0], [C(0.072, 0.092, 0.13, 14), 0xf4efe2, 0, 0.38, 0], ...(snow ? [[new THREE.IcosahedronGeometry(0.2, 1).scale(1.1, 0.35, 1.1), 0xf3f7fc, 0, 0.05, 0], [new THREE.IcosahedronGeometry(0.05, 1).scale(1, 0.6, 1), 0xf3f7fc, 0.02, 0.56, 0]] : [])]); g.lamp = new THREE.Mesh(new THREE.IcosahedronGeometry(0.075, 1), new THREE.MeshBasicMaterial({ color: 0xffb23a, fog: false })); g.lamp.position.y = 0.71; g.add(g.lamp); return g; }
+// The lake, frozen, with a July afternoon under it: the ground of it is dark, and the light comes up through wherever the wind has swept it clear, brightest near the way through. Swimmers go by below,
+// seen from under their feet. p: the lake's edge, x and z in turn; y: the ice; hole: where the way through is. S.t, S.glow (0 to 1), S.swim (six of x, z, heading, kick) are the scene's to change.
+export function ice(p, y, hole) {
+  const s = new THREE.Shape(); for (let i = 0; i < p.length; i += 2) i ? s.lineTo(p[i], -p[i + 1]) : s.moveTo(p[i], -p[i + 1]); const geo = new THREE.ShapeGeometry(s).rotateX(-PI / 2); geo.computeVertexNormals();
+  const u = { t: { value: 0 }, glow: { value: 0 }, dark: { value: new THREE.Vector4(0.03, 0.045, 0.085, 0.012) }, hole: { value: new THREE.Vector2(hole.x, hole.z) }, swim: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, 9999, 0, 0)) } };
+  const m = new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: u, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
+    vertexShader: 'varying vec3 w; void main() { vec4 q = modelMatrix * vec4( position, 1.0 ); w = q.xyz; gl_Position = projectionMatrix * viewMatrix * q; }',
+    fragmentShader: `varying vec3 w; uniform float t, glow; uniform vec2 hole; uniform vec4 dark, swim[ 6 ];
+      float h2( vec2 p ) { p = fract( p * vec2( 0.1031, 0.1137 ) ); p += dot( p, p.yx + 33.33 ); return fract( ( p.x + p.y ) * p.x ); }
+      float n2( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( h2( i ), h2( i + vec2( 1, 0 ) ), f.x ), mix( h2( i + vec2( 0, 1 ) ), h2( i + vec2( 1, 1 ) ), f.x ), f.y ); }
+      float cap( vec2 p, vec2 a, vec2 b ) { vec2 q = p - a, e = b - a; return length( q - e * clamp( dot( q, e ) / dot( e, e ), 0.0, 1.0 ) ); }
+      float body( vec4 s ) {   // somebody swimming, from below: arms round, legs kicking
+        vec2 d = w.xz - s.xy; if ( dot( d, d ) > 9.0 ) return 1.0; float c = cos( s.z ), n = sin( s.z ); vec2 p = vec2( d.x * c - d.y * n, d.x * n + d.y * c ) / 1.35; float k = sin( s.w ), o = 0.5 + 0.5 * k;
+        float r = min( cap( p, vec2( 0.0, -0.22 ), vec2( 0.0, 0.26 ) ) - 0.17, length( p - vec2( 0.0, 0.58 ) ) - 0.14 );
+        for ( float i = -1.0; i < 2.0; i += 2.0 ) { vec2 q = vec2( p.x * i, p.y ); r = min( r, cap( q, vec2( 0.17, 0.27 ), vec2( 0.5 + 0.12 * o, 0.45 - 0.5 * o ) ) - 0.05 ); r = min( r, cap( q, vec2( 0.5 + 0.12 * o, 0.45 - 0.5 * o ), vec2( 0.42 - 0.2 * o, 0.95 - 0.95 * o ) ) - 0.045 ); r = min( r, cap( q, vec2( 0.09, -0.24 ), vec2( 0.12 + 0.2 * o, -0.66 ) ) - 0.08 ); r = min( r, cap( q, vec2( 0.12 + 0.2 * o, -0.66 ), vec2( 0.1 + 0.32 * o, -1.1 + 0.12 * o ) ) - 0.06 ); }
+        return smoothstep( -0.02, 0.1, r ); }
+      void main() { vec2 p = w.xz; float far = distance( cameraPosition, w ), near = distance( p, hole );
+        vec2 q = p * 0.55 + vec2( n2( p * 0.3 + t * 0.12 ), n2( p * 0.3 - t * 0.1 + 7.0 ) ) * 1.6; float a = 1.0 - abs( n2( q + t * 0.16 ) * 2.0 - 1.0 ), b = 1.0 - abs( n2( q * 1.7 - t * 0.13 + 3.0 ) * 2.0 - 1.0 ), web = pow( a, 6.0 ) * 0.7 + pow( b, 7.0 ) * 0.5;   // the sun on a moving surface, from the wrong side
+        float big = 0.45 + 0.55 * n2( p * 0.05 + 4.0 ), come = exp( -near / 34.0 ); vec3 day = mix( vec3( 0.015, 0.16, 0.2 ), vec3( 0.06, 0.42, 0.4 ), big ) + vec3( 0.32, 0.6, 0.42 ) * web; day = mix( day, day * 1.3 + vec3( 0.75, 0.5, 0.16 ), come );
+        for ( int i = 0; i < 6; i ++ ) day *= mix( 0.16, 1.0, body( swim[ i ] ) );
+        float rl = abs( n2( p * 0.11 + 9.0 ) - 0.5 ), rk = abs( n2( p * 0.37 + n2( p ) * 0.3 ) - 0.5 ), crack = max( smoothstep( 0.006, 0.0, rl ), 0.6 * smoothstep( 0.012, 0.0, rk ) ); day += vec3( 0.35, 0.55, 0.55 ) * crack * ( 0.4 + come );
+        float lie = n2( p * vec2( 0.09, 0.045 ) + 2.0 ) + 0.28 * n2( p * vec2( 0.5, 0.3 ) ), snow = smoothstep( 0.72, 0.9, lie ) * smoothstep( 4.0, 16.0, near );   // drifted in long tongues, the wind's way
+        vec3 col = mix( day * glow, vec3( 0.13, 0.17, 0.25 ) + day * glow * 0.16, snow ); col = mix( col, dark.rgb * 1.0 + vec3( 0.02, 0.07, 0.07 ) * glow, 1.0 - exp( -far * dark.w ) );
+        gl_FragColor = vec4( col, 1.0 ); #include <colorspace_fragment>
+      }`.replace(' #include', '\n#include') }));
+  m.position.y = y; m.frustumCulled = false; m.t = u.t; m.glow = u.glow; m.swim = u.swim.value; m.dark = u.dark.value; return m;
+}

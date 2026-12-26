@@ -17,7 +17,7 @@ import { lantern } from '../second/ch7kit.js';
 import * as T from './things.js';
 
 const { THREE } = T, PI = Math.PI;
-const wear = (kit, look) => ({ kit: dressed(kit), look: { skin: 2, hair: 'short', hairColor: 'brown', beard: 'none', height: 174, ...look } });
+export const wear = (kit, look) => ({ kit: dressed(kit), look: { skin: 2, hair: 'short', hairColor: 'brown', beard: 'none', height: 174, ...look } });
 const ME = { skin: 3, hair: 'curly', hairColor: 'black', height: 172 };
 export const YOU = wear({ top: 'thermal', over: 'slicker', bottoms: 'work-pants', shoes: 'boots' }, ME);
 export const NOT_YET = wear({ top: 'thermal', bottoms: 'work-pants', shoes: 'boots' }, ME);
