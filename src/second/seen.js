@@ -5,6 +5,7 @@ import { STORY_ID } from '../maps.js';
 import { story, partOf } from './story.js';
 import { OWNERS_STEPS, OWNERS_WRITES } from '../owners/story.js';
 import { STUDY_STEPS, STUDY_WRITES } from '../study/story.js';
+import { WATER_STEPS, WATER_WRITES } from '../water/story.js';
 
 export const STEPS = {
   morning: [['wake', 'Waking up'], ['stand', 'The bike on the stand'], ['kendama', 'The porch'], ['gate', 'The gate']],
@@ -25,7 +26,7 @@ export const STEPS = {
   best: [['hand', 'The cast comes off'], ['street', 'Down the street'], ['lake', 'The lake'], ['disc', 'One disc, right-handed'], ['sky', 'The evening'], ['corner', 'The corner, again'], ['end', 'Who is still there'], ['next', 'The next morning'], ['out', 'Everybody'], ['still', 'Just standing here'], ['open']],
 };
 // Every step of the story being told (maps.js STORY_ID), in a row.
-const stepsOf = () => ({ owners: OWNERS_STEPS, study: STUDY_STEPS })[STORY_ID] ?? STEPS, writesOf = () => ({ owners: OWNERS_WRITES, study: STUDY_WRITES })[STORY_ID] ?? WRITES;
+const stepsOf = () => ({ owners: OWNERS_STEPS, study: STUDY_STEPS, water: WATER_STEPS })[STORY_ID] ?? STEPS, writesOf = () => ({ owners: OWNERS_WRITES, study: STUDY_WRITES, water: WATER_WRITES })[STORY_ID] ?? WRITES;
 const lines = {}, LINE = () => lines[STORY_ID] ??= story().flatMap(p => stepsOf()[p.id].map(([step, name]) => ({ part: p.id, step, name, chapter: p.name })));
 // Where a step comes in the whole of it; a part with no step, or one that is not known, is its first.
 export function place(part, step) {
