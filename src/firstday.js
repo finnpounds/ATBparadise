@@ -20,8 +20,10 @@ export const TOWN = MAPS.tutorial.name.replace(/ Island$/, '');
 export const DEPOT = { shed: 'Transit Depot', tools: 'Spare Screw Depot', bait: 'Bait Depot', snack: 'Day-Old Bun Depot', lost: 'Lost Depot' };
 const R = world.REPAIRS, coop = world.WORKSHOPS[0];
 const keeper = w => ({ x: w.keeper[0], z: w.keeper[1] });
-const at = q => ({ x: q.at[0], z: q.at[1] });
-const stand = q => [q.at[0], q.at[1], Math.atan2(q.x - q.at[0], q.z - q.at[1])];
+const at = q => ({ x: q.at[0], z: q.at[1], mark: [q.x, q.z] });   // mark: the thing itself, which the pin hangs over once you are close (main.js)
+// Where you stand to work on it: up at it. `at` is where you come to, 2 to 2.6 m off, and from there the hammer met only air.
+const stand = (q, off = 1.1) => { const d = Math.hypot(q.x - q.at[0], q.z - q.at[1]), k = Math.min(1, off / d); return [q.x + (q.at[0] - q.x) * k, q.z + (q.at[1] - q.z) * k, Math.atan2(q.x - q.at[0], q.z - q.at[1])]; };
+const DOOR = R?.shed && [R.shed.x + Math.sin(R.shed.yaw) * 0.85, R.shed.z + Math.cos(R.shed.yaw) * 0.85, R.shed.yaw + Math.PI];   // at the shed's door itself: from its `at`, 2 m off, the hammer met only air
 const B = (pad, touch, p, t, k) => touch ? t : pad ? p : k;
 const near = (list, p) => [...list].sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0];
 const LIFT = world.LIFTS.find(l => l.name === 'Lookout Chair') ?? null;
@@ -51,7 +53,7 @@ const ORDERS = !R ? [] : [
   { id: 'shed', name: 'The shed', pay: 3, on: 'Your shed, a tool roll, and the order wall',
     say: `The Authority has a shed. It's yours now, along with everything it's ever been asked to do. The door sticks. It doesn't mean anything by it.`,
     goal: () => 'Get the shed door open', where: () => at(R.shed),
-    spots: (s, p) => [{ id: 'door', ...at(R.shed), label: 'work the shed door loose', job: J(6, 'Working the door loose'), stand: stand(R.shed), do: () => { p.open = true; } }],
+    spots: (s, p) => [{ id: 'door', ...at(R.shed), label: 'work the shed door loose', job: J(6, 'Working the door loose'), stand: DOOR, do: () => { p.open = true; } }],
     done: (s, p) => p.open, then: s => { (s.tools ??= {}).hammer = true; },
     wall: `Transit Depot. Yours. Mind the step.`, book: `Got a shed. It has a kettle and a smell. Both fine.`, leaf: { where: () => at(R.shed), label: `look behind the shed door` },
     page: `Signal lamp again. Used my own light. Went for a swim after.`,
@@ -59,7 +61,7 @@ const ORDERS = !R ? [] : [
   { id: 'stand', name: 'The repair stand', pay: 3, on: 'Free fixes at the stand, for anyone',
     say: (pad, touch) => `The public stand fell over in a wind. I've been walking round it. Bolt it back up, then put something on your bike: ${B(pad, touch, 'tap Create', 'Parts, along the top', 'press I')} for your parts. If you've found nothing yet, look in the stand's tray. People leave things.`,
     goal: (s, p) => p.up ? 'Fit a part to your bike' : 'Bolt the repair stand back up', where: () => at(R.stand),
-    spots: (s, p) => p.up ? [] : [{ id: 'bolt', ...at(R.stand), label: 'bolt the repair stand up', job: J(8, 'Bolting it down'), stand: stand(R.stand), do(s, p, ev) {
+    spots: (s, p) => p.up ? [{ id: 'fit', ...at(R.stand), label: 'put a part on your bike', do: (s, p, ev) => ev.push({ kind: 'parts' }) }] : [{ id: 'bolt', ...at(R.stand), label: 'bolt the repair stand up', job: J(8, 'Bolting it down'), stand: stand(R.stand), do(s, p, ev) {
       p.up = true;
       give(s, 'pedals', TRAY);
       p.was = { ...s.build };
@@ -105,15 +107,15 @@ const ORDERS = !R ? [] : [
     page: `Fourteen planks. Counted them in. Counted them again from the far side with my feet in the water. Fourteen is the right number of planks.`,
     pamphlet: 'FOURTEEN', theory: `Fourteen planks. Four-ten. Fourteen. Four, one, nought. One, four. I haven't finished this one, but it's BIG.` },
   LIFT && { id: 'lift', name: 'The little lift', pay: 5, scene: false, on: `The ${LIFT.name}: the hill without the climb`,
-    say: `The lift. One chair, then the next, that's all it's ever wanted to be. Throw the breaker at the bottom and see how far it gets.`,
-    goal: (s, p) => [`Throw the breaker at the ${LIFT.name}`, 'Put the chain back on, at the top of the lift', 'Throw the breaker again, at the bottom', `Ride the ${LIFT.name} up`][p.step ?? 0],
-    where: (s, p) => (p.step ?? 0) === 1 ? top : foot,
+    say: `The lift. One chair, then the next, that's all it's ever wanted to be. Throw the breaker, that's the yellow box at the bottom, and see how far it gets.`,
+    goal: (s, p) => ['Throw the breaker, in the yellow box by the lift', 'Put the chain back on its wheel, at the top of the lift', 'Throw the breaker again, in the yellow box at the bottom', `Ride the ${LIFT.name} up`][p.step ?? 0],
+    where: (s, p) => [BREAKER, WHEEL, BREAKER][p.step ?? 0] ?? foot,
     spots: (s, p) => [
-      [{ id: 'breaker', ...foot, r: 6, label: 'throw the breaker', do(s, p, ev) { p.step = 1; ev.push({ kind: 'clunk' }, { kind: 'say', who: 'The lift', chapter: '', goal: 'The motor turns, the chairs don’t', text: 'The motor is fine. The chain has come off its wheel, and that wheel is at the top.' }); } }],
-      [{ id: 'chain', ...top, r: 6, label: 'put the chain back on its wheel', job: J(8, 'Working the chain on'), do(s, p, ev) { p.step = 2; ev.push({ kind: 'say', who: 'The lift', chapter: '', goal: 'The chain is on', text: 'Down at the bottom the breaker wants throwing again. There is a good way down.' }); } }],
-      [{ id: 'again', ...foot, r: 6, label: 'throw the breaker again', do(s, p, ev) { p.step = 3; ev.push({ kind: 'clunk' }, { kind: 'scene', id: 'lift' }); } }], []][p.step ?? 0],
+      [{ id: 'breaker', ...BREAKER, r: 5, label: 'throw the breaker', job: J(2, 'Throwing the breaker', 'hand'), do(s, p, ev) { p.step = 1; ev.push({ kind: 'clunk' }, { kind: 'say', who: 'The lift', chapter: '', goal: 'The motor turns, the chairs don’t', text: 'The motor is fine. The lever drops back. The chain has come off its wheel, and that wheel is at the top.' }); } }],
+      [{ id: 'chain', ...WHEEL, r: 5, label: 'put the chain back on its wheel', job: J(8, 'Working the chain on'), do(s, p, ev) { p.step = 2; ev.push({ kind: 'say', who: 'The lift', chapter: '', goal: 'The chain is on', text: 'The breaker wants throwing again, at the yellow box at the bottom. There is a good way down.' }); } }],
+      [{ id: 'again', ...BREAKER, r: 5, label: 'throw the breaker again', job: J(2, 'Throwing the breaker', 'hand'), do(s, p, ev) { p.step = 3; ev.push({ kind: 'clunk' }, { kind: 'scene', id: 'lift' }); } }], []][p.step ?? 0],
     done: (s, p, from) => p.step === 3 && !!from && Math.hypot(from.x - LIFT.to[0], from.z - LIFT.to[1]) < 16,
-    wall: `Lift, hill. Chain off.`, leaf: { where: () => top, label: `look in the breaker box` },
+    wall: `Lift, hill. Chain off.`, leaf: { where: () => top, label: `look in the lift’s hut` },
     page: `Chain off again. Rode up the slow way to put it back. Forgot why I'd come. Sunset. Remembered at dark. Came down with one glove.`,
     pamphlet: 'THE HILL IS SHRINKING', theory: `This hill used to be higher. I've a photograph. I've a memory of a photograph. Lifts take people up, people wear the top off. Boots, tyres, PICNICS. She's taking it down one sunset at a time.` },
   { id: 'phone', name: 'The phone box', pay: 4, on: 'The bike messenger, and parcels on the notice board',
@@ -165,6 +167,14 @@ function lip(from, k = 0) {
   return from ? near([end(0), end(1)], from) : end(k);
 }
 const foot = LIFT && { x: LIFT.from[0], z: LIFT.from[1] }, top = LIFT && { x: LIFT.to[0], z: LIFT.to[1] };
+// What there is to work on at the lift (repairMesh.js draws them): the breaker's yellow box in front of the bottom deck, facing whoever rides up to
+// it, and the wheel the chain comes off, at the side of the top one. `along` the line and `across` it from a station's middle; yaw: the way it faces.
+// (Until 2026-12-26 there was nothing there at all: Finn, "Throw the breaker on the first chairlift ... should be more obvious".)
+function liftThing(end, along, across, turn) {
+  const h = Math.atan2(top.x - foot.x, top.z - foot.z), s = Math.sin(h), c = Math.cos(h), x = end.x + s * along + c * across, z = end.z + c * along - s * across, yaw = h + turn;
+  return { x, z, yaw, stand: [x + Math.sin(yaw) * 0.72, z + Math.cos(yaw) * 0.72, yaw + Math.PI] };
+}
+export const BREAKER = LIFT && liftThing(foot, -4.7, 2.2, Math.PI), WHEEL = LIFT && liftThing(top, 0, 5.4, Math.PI / 2);
 
 // ---- Who moves, order by order (repairs.js) ----
 // Clear, level, dry ground r0 to r1 m from (x, z), off the trails if it can be, looking at it: [x, z, yaw].
@@ -199,7 +209,7 @@ const MOVES = !R ? [] : [
       say: `I came down as soon as I heard the stand was up. There's a squeak. I've greased everything on it that turns, and one thing that doesn't. Could you listen? You've got ears.`,
       steps: [
         { where: () => at(R.stand), label: 'listen to Rosa’s bike', job: J(5, 'Turning the pedals, listening', 'hand'), stand: stand(R.stand), head: 'It isn’t the bike', say: `There! No, wait. The wheels aren't turning. It squeaks when it's standing still. That's worse, isn't it? Or is it coming from your shed?` },
-        { where: () => at(R.shed), label: 'oil the shed door', job: J(4, 'Oiling the hinges', 'hand'), stand: stand(R.shed), head: 'Quiet', say: `It was your door. In the wind. I've had this bike to bits four times. Well. It's a very clean bike.` }] } },
+        { where: () => at(R.shed), label: 'oil the shed door', job: J(4, 'Oiling the hinges', 'hand'), stand: DOOR, head: 'Quiet', say: `It was your door. In the wind. I've had this bike to bits four times. Well. It's a very clean bike.` }] } },
   { order: 'lamps', who: 'priya', spot: () => { const q = R.lamps[2]; return beside(q.x, q.z, 1.6, 9); }, line: 'Priya reads under the third lamp now.', leaves: 'reading', litter: [['bar', 1.1, 0.8]],
     ask: { id: 'page', goal: 'Find the last page of Priya’s book', pay: 3,
       say: `I can sit out as late as I like, now there's a light to sit under. I'm two pages from the end of this, and there's only one page. The wind had it. It went off down the path from lamp to lamp, as if it was reading them.`,
@@ -319,7 +329,14 @@ export const FIRST_DAY = {
       say: `That's the first day done. There's an island over the water that's all bicycles, with a good deal more wrong with it. Ask for Wrenchberg. The train goes when you do. Or have a swim first. She always did.` }] : [])],
   last: { who: 'Hal', goal: 'The first day is done', say: `The train to Wrenchberg is at the platform whenever you want it. Anything you've not done here will keep. The starting area, they call us over there. Well. Everything starts somewhere, and this is a good somewhere. Little ring, they say, like it's an insult. It's the gear that gets you up everything.` },
   // Which order a side quest waits for, where the older story's step isn't one of these.
-  after4side: { back1: 'stand', coffee: 'lamps', cat: 'phone', summits: LIFT ? 'lift' : 'signs', hut: 'tin' },
+  after4side: { back1: 'stand', sprint: 'lap', coffee: 'lamps', cat: 'phone', summits: LIFT ? 'lift' : 'signs', hut: 'tin' },
   // The older story's steps that are side quests here, and what each waits for.
-  sides: { sprint: 'shed', coffee: 'lamps', stashes: 'signs', parcels: 'phone', hidden: 'signs', hang: 'phone' },
+  // Not the sprint: Mo asks for one once the signs are up, and Hal's older “Better. Now go and ride something” came on top of the repair stand (Finn, 2026-12-26: “relics of old versions”).
+  sides: { coffee: 'lamps', stashes: 'signs', parcels: 'phone', hidden: 'signs', hang: 'phone' },
+  // What is said for them here, where the older words answered a step that is not in this story.
+  sideSays: {
+    tricks: (pad, touch) => `That'll do for quick. Now show me some style: five tricks, wherever you like. Coast and lean back (${B(pad, touch, 'the stick back', 'Lean', 'Z')}) for a manual, ${B(pad, touch, 'Circle', 'Hop', 'Space')} to hop, the back brake hard for a skid, steer in the air for a whip.`,
+    coffee: (pad, touch) => `Night comes round, it always does, and it's lovely out there with a light. Coffee first, though. The corner store's just past the café: stop at its door and ${B(pad, touch, 'tap Triangle', 'press Act', 'press Enter')}. Then hop off, and it's in your bag (${B(pad, touch, 'Square', 'Bag', 'Tab')}). Hold the sip to drink. It puts a bit of go in your legs.`,
+    stashes: `Those parts in the woods. I've a fair idea where one is, so follow the star: there's a gold marker, and if you ride up to it, it's yours. Find two.`,
+  },
 };

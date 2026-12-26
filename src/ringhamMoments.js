@@ -43,13 +43,13 @@ export const MOMENTS = {
       yield* S.press(i ? `Again (${i}/5)` : 'Pump the stove'); sound.tone({ noise: true, freq: 700 + i * 160, len: 0.16, vol: 0.06 });
       yield* K.move(0.13, k => { st.pump(k); arm.grip(knob(k), el(), ax, 0.014, 0.7); }); yield* K.move(0.16, k => { st.pump(1 - k); arm.grip(knob(1 - k), el(), ax, 0.014, 0.7); });
     }
-    arm.hide(); yield* S.press('Light it'); sound.lighter(); yield* S.wait(0.35); sound.stove(); yield* K.move(0.5, k => { burn = k; }); yield* S.wait(0.5);
+    arm.hide(); yield* S.press('Light it'); sound.lighter(); yield* S.wait(0.35); sound.stove(); yield* K.move(0.5, k => { burn = k; }); S.par(K.move(6, k => { heat = Math.max(heat, 0.35 * k); })); yield* S.wait(0.3);
     yield* S.line('“There’s only the one cup. I’ve a jar for the other.”', 2.8);
     const jarYours = (yield* K.choose(['Take the cup', 'Take the jar'])) === 1, mine = jarYours ? jar : mug, his = jarYours ? mug : jar; K.note('cup', !jarYours);
     yield* S.line(jarYours ? '“That’s what she always did.”' : '“Good. You can see how much is left in a jar.”', 2.5);
     // It boils while you look at it, whatever Hal says.
-    yield* K.move(1.6, k => { heat = 0.4 * k; }); let whistle = 0; S.par((function* () { while (burn > 0) { const dt = yield; whistle -= dt; if (boil > 0.5 && whistle < 0) { whistle = 0.3; sound.tone({ type: 'sine', freq: 1850 + 40 * Math.sin(t0 * 9), to: 1890, len: 0.34, vol: 0.012 }); } } })());
-    yield* K.move(1.2, k => { heat = 0.4 + 0.6 * k; boil = k; });
+    let whistle = 0; S.par((function* () { while (burn > 0) { const dt = yield; whistle -= dt; if (boil > 0.5 && whistle < 0) { whistle = 0.3; sound.tone({ type: 'sine', freq: 1850 + 40 * Math.sin(t0 * 9), to: 1890, len: 0.34, vol: 0.012 }); } } })());
+    { const h0 = heat; yield* K.move(1.1, k => { heat = h0 + (1 - h0) * k; boil = k; }); }
 
     // Poured: held as long as you like, and one held too long is only a full one.
     const home = ke.root.position.clone(), pour = function* (c, words) {
@@ -86,19 +86,19 @@ export const MOMENTS = {
   // The stand: two bolts and a pencil. Rosa has had the third bolt for two years.
   stand: { name: 'The repair stand', *run(D, K) {
     const { S, V, sound, input, height } = D, q = R.stand, pole = by(q, 0.36, -0.2), out = q.yaw + PI, y = height(pole.x, pole.z) + 0.03, hole = a => V(pole.x + Math.sin(out + a) * 0.22, y, pole.z + Math.cos(out + a) * 0.22);
-    const me = { x: pole.x + Math.sin(out) * 0.78, z: pole.z + Math.cos(out) * 0.78 }, rosa = K.who('rosa', me.x + 0.95, me.z - 0.45, -1.9, { rest: 0 }), third = hole(0), two = [hole(2.1), hole(-2.1)];
+    const me = { x: pole.x + Math.sin(out) * 0.78, z: pole.z + Math.cos(out) * 0.78 }, rosa = K.who('rosa', me.x + 1.12, me.z - 0.53, -1.9, { rest: 0 }), third = hole(0), two = [hole(2.1), hole(-2.1)];
     const [b1, b2, b3] = [bolt(), bolt(), bolt()], pen = pencil(); for (const o of [b1, b2, b3, pen]) S.add(o); b1.position.copy(two[0]); b2.position.copy(two[1]); pen.position.copy(third); b3.visible = false;
     rosa.see(V(pole.x, y + 1, pole.z)); S.wide(true); const face = V(pole.x, y + 1.05, pole.z);
     S.par(S.fade(0, 0.5)); S.par(S.shot([V(pole.x - 0.3, y + 1.5, pole.z + 4.6), face.clone().add(V(0.45, 0, 0)), 44], [V(pole.x - 0.15, y + 1.4, pole.z + 3.9), face.clone().add(V(0.45, 0, 0))], 9)); yield* S.wait(0.8);
     yield* S.line('“It’s very nearly a stand.”', 2.2); rosa.see([pole.x, y, pole.z]); yield* S.line('“Two bolts. What’s in the other hole?”', 2.4);
     yield* S.fade(1, 0.35); S.wide(false);
-    const E = D.eyes({ ...me, face: out + PI, h: 0.95, pitch: -0.7, turn: [1.9, 0.95], fov: 52 }), arm = K.hand(), el = () => E.p(0.34, -0.42, 0.06), up = V(0, 1, 0); K.eyes(E, 0.6); yield* S.fade(0, 0.4);
+    const E = D.eyes({ ...me, face: out + PI, h: 0.95, pitch: -0.7, turn: [1.9, 1.25], fov: 52 }), arm = K.hand(), el = () => E.p(0.34, -0.42, 0.06), up = V(0, 1, 0); K.eyes(E, 0.6); yield* S.fade(0, 0.4);
     yield* S.wait(0.7); yield* S.press('Pull it out'); sound.tock(0.4);
     yield* K.get(arm, E, pen, { up: 0.11, r: 0.006, gone: false }); pen.position.copy(E.p(0.04, -0.13, 0.36)); pen.rotation.set(0, E.yaw + PI / 2, PI / 2 - 0.2); arm.grip(pen.position.clone().addScaledVector(E.r, 0.03), el(), E.r, 0.006, 0.8); yield* S.wait(0.3);
     yield* S.line('“A pencil.”', 1.8); yield* S.line('“Somebody’s chewed it.”', 2.2); arm.hide(); pen.visible = false;
     // Out of her pocket.
     rosa.see(E.at); rosa.want.face = D.toward(rosa.want.x, rosa.want.z, me.x, me.z); const pocket = V(0, 0, 0); rosa.want.hands = [null, [-0.06, 0.92, 0.4]]; let held = true; b3.visible = true; b3.rotation.z = 1.2; S.par((function* () { while (held) { rosa.hand(1, pocket); b3.position.copy(pocket).y += 0.015; yield; } })());
-    yield* K.turn(E, rosa.at().setY(y + 1.15), 0.7, 54); yield* S.line('“I’ve had this in my pocket two years. I thought it was off my bike.”', 3.2); yield* S.line('“I took my bike apart twice, looking for where it went.”', 2.8);
+    yield* K.turn(E, rosa.at().setY(y + 1.28), 0.7, 60); yield* S.line('“I’ve had this in my pocket two years. I thought it was off my bike.”', 3.2); yield* S.line('“I took my bike apart twice, looking for where it went.”', 2.8);
     yield* S.press('Take the bolt'); held = false; rosa.do('give'); b3.rotation.z = 0; yield* K.get(arm, E, b3, { up: 0.03, r: 0.012, gone: false }); rosa.want.hands = null; arm.hide(); b3.visible = false;
     yield* K.turn(E, third, 0.7, 48); yield* S.press('Put it in'); sound.tock(0.3); yield* K.put(arm, E, b3, third.clone().add(V(0, 0.045, 0)), { up: 0.02, r: 0.014, lift: 0.03 });
     // A quarter turn a press.
@@ -115,7 +115,7 @@ export const MOMENTS = {
   // The lamps: Priya on the back with a book, and a light every so often to read it by. Too fast, and she loses her place.
   lamps: { name: 'The path lamps', *run(D, K) {
     const { S, V, b, height } = D, L = [0, 1, 2, 3, 4, 5, 7, 6].map(i => R.lamps[i]), spot = (q, d) => [q.x + Math.sin(q.yaw) * d, q.z + Math.cos(q.yaw) * d], pts = L.map(q => spot(q, 2.1)), a = pts[0], c = pts[1], len = Math.hypot(a[0] - c[0], a[1] - c[1]);
-    const way = D.spread([[a[0] + (a[0] - c[0]) / len * 13, a[1] + (a[1] - c[1]) / len * 13], ...pts]);
+    const way = D.spread([[a[0] + (a[0] - c[0]) / len * 8, a[1] + (a[1] - c[1]) / len * 8], ...pts]);
     K.sun(18.62); K.show.lamps = 0; const priya = K.who('priya', way[0][0], way[0][1], 0, { rest: 0, glide: true }), pages = book(), seat = board(); S.add(pages); S.add(seat);
     const READ = ['“‘Every evening somebody lit the lamps. Nobody ever saw who.’”', '“‘They left the last one on, in case.’”', '“‘In case of what, they didn’t say.’”', '“‘Under it there was a chair, and on the chair, a cup.’”', '“‘It was still warm.’”', '“‘Is this yours? they said.’”', '“‘No, she said. I thought it was yours.’”', '“‘So they had half each, and talked until it was late.’”'];
     // On the rack, sideways, as people used to.
@@ -162,8 +162,8 @@ export const MOMENTS = {
       // Off as it points, out of sight, and back from the other way about; unless what is that way is the water, and then as far as that.
       const a = way(), sea = shore(a), wet = sea < 24, back = wet ? a : a + PI, P = (g, r) => [q.x + Math.sin(g) * r, q.z + Math.cos(g) * r];
       S.par((function* () { let t = 0; const y0 = E.yaw; while (!E.shut && t < 2.6) { const dt = yield; t += dt; const off = clamp(D.wrap(D.toward(E.at.x, E.at.z, mo.want.x, mo.want.z) - y0), -0.45, 0.45); E.yaw += (y0 + off * Math.sin(t / 2.6 * PI) - E.yaw) * Math.min(1, dt * 5); } E.yaw = y0; })());
-      yield* run(P(a, wet ? sea - 0.6 : 26), 5.4); if (wet) { mo.want.face = a; yield* S.wait(1); } else { mo.g.visible = false; yield* S.wait(1.4); [mo.want.x, mo.want.z] = P(back, Math.min(24, shore(back) - 0.6)); mo.g.userData.life.placed = false; yield; mo.g.visible = true; }
-      yield* run([home.x, home.z], 4.8); mo.want.face = D.toward(home.x, home.z, E.at.x, E.at.z); mo.see(E.at); yield* S.wait(0.5); yield* S.line(wet ? '“That’s the sea.” A breath. “It’s still right.”' : LINES[go], 2.4);
+      yield* run(P(a, wet ? sea - 0.6 : 22), 6.2); if (wet) { mo.want.face = a; yield* S.wait(1); } else { mo.g.visible = false; yield* S.wait(0.9); [mo.want.x, mo.want.z] = P(back, Math.min(20, shore(back) - 0.6)); mo.g.userData.life.placed = false; yield; mo.g.visible = true; }
+      yield* run([home.x, home.z], 5.6); mo.want.face = D.toward(home.x, home.z, E.at.x, E.at.z); mo.see(E.at); yield* S.wait(0.5); yield* S.line(wet ? '“That’s the sea.” A breath. “It’s still right.”' : LINES[go], 2.4);
       if (go < 2 && (yield* K.choose(['Leave it like that', 'Turn it again'])) === 0) break;
     }
     yield* S.line('“Leave it there. People like to be told.”', 2.6);
@@ -213,7 +213,7 @@ export const MOMENTS = {
     S.wide(true); sound.axe(); S.par(S.fade(0, 0.5)); yield* S.wait(0.7); sound.clank(); want = 2.6; yield* S.wait(0.8); yield* S.line('“Is it going?”', 1.6); dee.see([you.want.x, you.y + 1.2, you.want.z]); yield* S.wait(0.8); yield* S.line('“It’s going.”', 1.6); dee.see(null);
     yield* S.wait(1.2); yield* S.line('“I’ve lived here all my life. I’ve never seen the tops of those trees.”', 3.4);
     // Your own eyes; and lunch.
-    yield* S.fade(1, 0.3); S.wide(false); you.g.visible = false; const E = D.eyes({ x: 0, z: 0, face: l.heading, h: 0, pitch: -0.12, turn: [2.7, 0.7], fov: 60 }), arm = K.hand(), el = () => E.p(0.36, -0.5, 0.06); E.shut = false; cam = () => { const c = at(gone), h = c.heading; E.at.set(c.x - Math.cos(h) * 0.34 + Math.sin(h) * 0.2, c.y - 1.2 + 0.012 * Math.sin(t * 1.9), c.z + Math.sin(h) * 0.34 + Math.cos(h) * 0.2); E.see(); }; S.par((function* () { while (!E.shut) E.aim(yield, 0.8); })()); const a = V(0, 0, 0); let mine = false;
+    yield* S.fade(1, 0.3); S.wide(false); you.g.visible = false; gone = Math.max(gone, long * 0.52 - 28); const E = D.eyes({ x: 0, z: 0, face: l.heading, h: 0, pitch: -0.12, turn: [2.7, 0.7], fov: 60 }), arm = K.hand(), el = () => E.p(0.36, -0.5, 0.06); E.shut = false; cam = () => { const c = at(gone), h = c.heading; E.at.set(c.x - Math.cos(h) * 0.34 + Math.sin(h) * 0.34, c.y - 1.2 + 0.012 * Math.sin(t * 1.9), c.z + Math.sin(h) * 0.34 + Math.cos(h) * 0.34); E.see(); }; S.par((function* () { while (!E.shut) E.aim(yield, 0.8); })()); const a = V(0, 0, 0); let mine = false;
     half[0].visible = half[1].visible = true; let bites = 0; S.par((function* () { for (;;) { yield; dee.want.hands = mine ? [null, [-0.1, 1.02 + 0.2 * Math.max(0, Math.sin(t * 0.9) * 2 - 1), 0.3 - 0.08 * Math.max(0, Math.sin(t * 0.9) * 2 - 1)]] : [[0.1, 0.95, 0.38], [-0.05, 0.98, 0.42]]; dee.hand(1, a); half[0].position.copy(a).y += 0.02; half[0].rotation.y = l.heading; if (!mine) { dee.hand(0, a); half[1].position.copy(a).y += 0.02; half[1].rotation.y = l.heading; } } })());
     const beside = () => V(dee.want.x, dee.y + 1.05, dee.want.z); cam(); E.yaw = l.heading; yield* S.fade(0, 0.4); dee.see(E.at); yield* K.turn(E, beside(), 0.7, 54); yield* S.line('“Cheese. I cut it in half before I knew you were coming.”', 3); yield* S.press('Take half'); mine = true; sound.pickup(); dee.see(null);
     const hand = up => { half[1].position.copy(E.p(lerp(0.17, 0.08, up), lerp(-0.18, -0.09, up), lerp(0.44, 0.24, up))); half[1].rotation.y = E.yaw + 0.4; half[1].scale.setScalar(1 - 0.17 * bites); arm.grip(half[1].position.clone().addScaledVector(E.r, 0.03), el(), E.f.clone(), 0.02, 0.6); }; let lift = 0; const eat = S.par((function* () { while (!E.shut) { yield; if (bites < 4) hand(lift); else { arm.hide(); half[1].visible = false; } } })());
@@ -237,8 +237,8 @@ export const MOMENTS = {
     const { S, V, sound, height, input } = D, q = R.phone, y = height(q.x, q.z), w = (a, up, b) => { const p = by(q, a, b); return V(p.x, y + up, p.z); }, set = handset(), cat = puss(THIEF?.coat ?? 'ginger'), sit = by(q, 0.95, 1.5); S.add(set); S.add(cat.root); cat.root.position.set(sit.x, height(sit.x, sit.z), sit.z); cat.root.rotation.y = q.yaw + PI + 0.5; K.show.handset = false; const hook = w(-0.12, 1.42, -0.2); set.position.copy(hook); set.rotation.y = q.yaw;
     let up = false, t = 0; S.par((function* () { let r = 0; for (;;) { const dt = yield; t += dt; cat.step(dt, t); if (!up) { if ((r -= dt) < 0) { r = 2.6; sound.bell(1500); } const k = r > 1.9 ? 1 : 0; set.position.copy(hook).add(V(0, 0.002 * k * Math.sin(t * 90), 0)); } } })());
     S.wide(true); const out = w(2.2, 1.6, 5.2), box = w(0.2, 1.2, 0); S.par(S.fade(0, 0.5)); yield* S.shot([out, box, 44], [w(1.5, 1.5, 4), box], 3.4);
-    yield* S.fade(1, 0.3); S.wide(false); const c = by(q, 0.05, 0.28), E = D.eyes({ x: c.x, z: c.z, face: q.yaw + PI, h: 1.62, pitch: -0.12, turn: [1.1, 0.5], fov: 64 }), arm = K.hand(), el = () => E.p(0.3, -0.5, 0.0), UP = V(0, 1, 0); K.eyes(E, 0.6); yield* S.fade(0, 0.35);
-    yield* S.press('Answer it'); up = true; sound.tock(0.5); const ear = () => E.p(0.27, -0.08, 0.17); yield* K.move(0.35, k => arm.grip(E.p(0.3, -0.6, 0.25).lerp(hook, k), el(), UP, 0.022, 0.4 + 0.3 * k)); yield* K.move(0.6, k => { set.position.lerpVectors(hook, ear(), k); set.rotation.set(0.25 * k, q.yaw, -0.25 * k); arm.grip(set.position, el(), UP, 0.022, 0.7); });
+    yield* S.fade(1, 0.3); S.wide(false); const c = by(q, 0.05, 0.28), E = D.eyes({ x: c.x, z: c.z, face: q.yaw + PI, h: 1.62, pitch: -0.12, turn: [1.1, 0.5], fov: 64 }), arm = K.hand(), el = () => E.p(0.44, -0.52, 0.1), UP = V(0, 1, 0); K.eyes(E, 0.6); yield* S.fade(0, 0.35);
+    yield* S.press('Answer it'); up = true; sound.tock(0.5); const ear = () => E.p(0.3, -0.1, 0.34); yield* K.move(0.35, k => arm.grip(E.p(0.3, -0.6, 0.25).lerp(hook, k), el(), UP, 0.022, 0.4 + 0.3 * k)); yield* K.move(0.6, k => { set.position.lerpVectors(hook, ear(), k); set.rotation.set(0.25 * k, q.yaw, -0.25 * k); arm.grip(set.position, el(), UP, 0.022, 0.7); });
     const hold = S.par((function* () { while (up) { set.position.copy(ear()); set.rotation.y = E.yaw + PI; arm.grip(set.position, el(), UP, 0.022, 0.7); yield; } })());
     yield* S.wait(1); yield* S.line('“Oh,” says the phone. “It works.”', 2.8); yield* S.line('“I was only seeing if it rang.”', 2.6);
     // What is mended already is what she asks after; and the weather, which always wants asking about.
@@ -249,9 +249,10 @@ export const MOMENTS = {
       ['bridge', '“How many planks has it got?”', ['Fourteen', 'I didn’t count'], ['“Fourteen’s right.”', '“You will. Everybody does, going back.”']],
       ['lift', '“Does it still stop halfway?”', ['It stops', 'It’s only the chain'], ['“Good.”', '“Yes. That’s what I always said.”']],
       ['stand', '“What’s in the third hole?”', ['A bolt', 'It was a pencil'], ['“Really? They must have found it.”', '“Is that where I put it.”']]].filter(a => K.done().includes(a[0])).slice(-2);
-    for (const [, say, words, back] of [...ASK, [0, '“What’s it doing there? The weather.”', wet ? ['It’s raining', 'Nothing much'] : ['It’s bright', 'Nothing much'], [wet ? '“I can hear it. That’s nice.”' : '“I thought it might be.”', '“That’s the best kind.”']]]) { yield* S.line(say, 2.6); const i = yield* K.choose(words); yield* S.wait(0.4); yield* S.line(back[i], 2.8); }
-    yield* S.wait(0.5); yield* S.line('“It’s ten past four here.”', 2.4); yield* K.choose(['It’s ten past four here too', 'It usually is']); yield* S.wait(0.7); yield* S.line('“Well. I’ll let you get on.”', 2.4); yield* S.line('“Is that cat there? Tell it no.”', 2.6);
-    sound.tock(0.6); yield* S.wait(0.7); yield* S.press('Hang up'); up = false; yield* S.join(hold); const e0 = set.position.clone(), r0 = set.rotation.clone(); yield* K.move(0.6, k => { set.position.lerpVectors(e0, hook, k); set.rotation.set(r0.x * (1 - k), q.yaw, r0.z * (1 - k)); arm.grip(set.position, el(), UP, 0.022, 0.7); }); sound.tock(0.7); arm.hide(); up = true;
+    const gaze = [w(-3, 1.9, -8), w(4, 1.7, -8), w(-5, 3.4, -9)]; let g = 0;   // out along the shore, the other way, and up at the weather
+    for (const [, say, words, back] of [...ASK, [0, '“What’s it doing there? The weather.”', wet ? ['It’s raining', 'Nothing much'] : ['It’s bright', 'Nothing much'], [wet ? '“I can hear it. That’s nice.”' : '“I thought it might be.”', '“That’s the best kind.”']]]) { S.par(K.turn(E, gaze[Math.min(g++ + (say.includes('weather') ? 2 : 0), 2)], 1.6)); yield* S.line(say, 2.6); const i = yield* K.choose(words); yield* S.wait(0.4); yield* S.line(back[i], 2.8); }
+    S.par(K.turn(E, w(0, 1.5, -6), 1.8)); yield* S.wait(0.5); yield* S.line('“It’s ten past four here.”', 2.4); yield* K.choose(['It’s ten past four here too', 'It usually is']); yield* S.wait(0.7); yield* S.line('“Well. I’ll let you get on.”', 2.4); yield* S.line('“Is that cat there? Tell it no.”', 2.6);
+    sound.tock(0.6); yield* S.wait(0.5); yield* S.press('Hang up'); up = false; yield* S.join(hold); const e0 = set.position.clone(), r0 = set.rotation.clone(); yield* K.move(0.6, k => { set.position.lerpVectors(e0, hook, k); set.rotation.set(r0.x * (1 - k), q.yaw, r0.z * (1 - k)); arm.grip(set.position, el(), UP, 0.022, 0.7); }); sound.tock(0.7); arm.hide(); up = true;
     // Pete, next in the queue; and the cat, told.
     yield* S.fade(1, 0.4); E.shut = true; D.near(false); S.wide(true); const p = by(q, -0.9, 2.3), m = by(q, 0.25, 1.15), pete = K.who('pete', p.x, p.z, q.yaw + PI + 0.4, { rest: 0 }), you = D.folk(K.from.you(), m.x, m.z, q.yaw - 0.4, { rest: 0 }), eye = w(3, 1.5, 4.2), look = w(0, 1.1, 1.5); pete.see([m.x, y + 1.6, m.z]); you.see([sit.x, y + 0.3, sit.z]);
     S.par(S.shot([eye, look, 44], [w(2.6, 1.4, 3.8), look], 16)); yield* S.fade(0, 0.5); yield* S.wait(0.8); cat.meow(sound); yield* S.wait(1); yield* S.press('Tell the cat no'); yield* S.wait(0.5); cat.meow(sound, 0.85); yield* S.wait(0.6); you.see([p.x, y + 1.6, p.z]);
@@ -261,13 +262,13 @@ export const MOMENTS = {
   // Before the train: a pot of tea on the platform, everybody with their own cup, and one over.
   signal: { name: 'The station signal', *run(D, K) {
     const { S, V, sound, input, height, clamp } = D, f = STATION.facing, s = Math.sin(f), c = Math.cos(f), at = (a, b) => ({ x: STATION.x + c * a + s * b, z: STATION.z - s * a + c * b }), y = height(at(0, 2).x, at(0, 2).z);
-    K.sun(17.75); K.show.signal = false; const ORDER = [['Hal', 'shed'], ['rosa', 'stand'], ['priya', 'lamps'], ['mo', 'signs'], ['Walt', 'bridge'], ['Dee', 'lift'], ['pete', 'phone']], n = ORDER.length, A = i => 4.2 - i * 1.25, jar = D.state.work?.cup;
+    K.sun(17.75); K.show.signal = false; K.train(null); const ORDER = [['Hal', 'shed'], ['rosa', 'stand'], ['priya', 'lamps'], ['mo', 'signs'], ['Walt', 'bridge'], ['Dee', 'lift'], ['pete', 'phone']], n = ORDER.length, A = i => 4.2 - i * 1.25, jar = D.state.work?.cup;
     const row = ORDER.map(([id, o], i) => { const p = at(A(i), 3.5), F = K.who(id, p.x, p.z, f + PI, { rest: 0 }), k = cup(id === 'Hal' && jar ? { jar: true } : CUPS[o]); S.add(k.root); F.want.hands = [null, [-0.05, 0.98, 0.4]]; const v = V(0, 0, 0); S.par((function* () { for (;;) { yield; F.hand(1, v); k.root.position.copy(v).y -= 0.03; k.root.rotation.y = F.g.rotation.y; } })()); return { F, k }; });
     const over = cup(EXTRA), mine = cup(jar ? CUPS.shed : { jar: true }), shelf = board(0.9, 0.34, 0.72), T = at(A(n) - 0.1, 3.3), ke = kettle(), tea = stream(), fog = steam(12, { size: 0.07, opacity: 0.24 }); for (const o of [over.root, mine.root, shelf, ke.root, tea.root, fog.root]) S.add(o); shelf.position.set(T.x, y + 0.72, T.z); shelf.rotation.y = f; { const p = at(A(n) + 0.12, 3.22), r = at(A(n) - 0.28, 3.26); mine.root.position.set(p.x, y + 0.735, p.z); over.root.position.set(r.x, y + 0.735, r.z); }
     const SAY = { Hal: '“Mind the step.” There isn’t a step.', rosa: '“Half. I’ll only put it down on something.”', priya: '“Is it Tuesday? It reads like a Tuesday.”', mo: '“Are we racing it, or getting on it?”', Walt: '“Not that hand. That hand’s got flies in.”', Dee: '“I’ve done sandwiches. Everything’s in halves.”', pete: '“I rang to say we’d be late. Then I saw I was ringing from here.”' };
     // The platform, and everybody a bit early.
     S.wide(true); const e0 = at(-9.4, 4.2), l0 = at(0, 3.3); S.par(S.fade(0, 0.6)); yield* S.shot([V(e0.x, y + 2.1, e0.z), V(l0.x, y + 1.2, l0.z), 46], [V(at(-8.2, 4).x, y + 1.9, at(-8.2, 4).z), V(l0.x, y + 1.2, l0.z)], 3.6); S.say('“It’s in. It wants a minute. Nobody’s asked it in years.”', 3.4); row[0].F.do('nod'); yield* S.wait(3.2);
-    yield* S.fade(1, 0.35); S.wide(false); const p0 = at(A(0), 2.42), E = D.eyes({ ...p0, face: f, h: 1.58, pitch: -0.34, turn: [0.5, 0.3], fov: 56 }), arm = K.hand(), hv = V(0, 0, 0), rest = () => E.p(0.2, -0.36, 0.56); let tilt = 0, walk = 0, bob = 0; const kp = V(0, 0, 0), to = V(0, 0, 0), lipAt = V(0, 0, 0);
+    yield* S.fade(1, 0.35); S.wide(false); const p0 = at(A(0), 2.42), E = D.eyes({ ...p0, face: f, h: 1.58, pitch: -0.27, turn: [0.5, 0.3], fov: 62 }), arm = K.hand(), hv = V(0, 0, 0), rest = () => E.p(0.2, -0.36, 0.56); let tilt = 0, walk = 0, bob = 0; const kp = V(0, 0, 0), to = V(0, 0, 0), lipAt = V(0, 0, 0);
     let target = null, close = 0, drip = 0, begun = false, left = 1;
     S.par((function* () { for (;;) { const dt = yield; if (E.shut) { arm.hide(); ke.root.visible = false; tea.pour(); return; } bob += dt * walk; E.see();
       const held = target && input.held && target.full < 0.95; begun ||= !!held; close += ((target ? 1 : 0) - close) * Math.min(1, dt * 9); tilt = clamp(tilt + (held && close > 0.8 ? dt * 4 : -dt * 5), 0, 1);
@@ -275,7 +276,7 @@ export const MOMENTS = {
       if (tilt > 0.75 && target) { target.fill(Math.min(0.95, target.full + dt * 0.75)); tea.pour(ke.root.localToWorld(hv.copy(ke.spout)).clone(), lipAt.clone().setY(lipAt.y - target.h * (1 - 0.85 * target.full))); if ((drip -= dt) < 0) { drip = 0.16; sound.trickle(); } } else tea.pour();
     } })());
     const pour = function* (k, words) { target = k; begun = false; S.hint(S.btn('go', words)); for (;;) { yield; S.fill(k.full); if (begun && tilt < 0.05 && k.full > 0.15) break; } S.hint(); target = null; };
-    const step = function* (a, b = 2.42, pitch = -0.34) { const p = at(a, b), x0 = E.at.x, z0 = E.at.z, q0 = E.pitch; walk = 1; yield* K.move(0.75, k => { E.at.x = D.lerp(x0, p.x, k); E.at.z = D.lerp(z0, p.z, k); E.pitch = D.lerp(q0, pitch, k); }); walk = 0; };
+    const step = function* (a, b = 2.42, pitch = -0.27) { const p = at(a, b), x0 = E.at.x, z0 = E.at.z, q0 = E.pitch; walk = 1; yield* K.move(0.75, k => { E.at.x = D.lerp(x0, p.x, k); E.at.z = D.lerp(z0, p.z, k); E.pitch = D.lerp(q0, pitch, k); }); walk = 0; };
     yield* S.fade(0, 0.4);
     for (let i = 0; i < n; i++) { const { F, k } = row[i]; if (i) yield* step(A(i)); F.see([E.at.x, E.at.y, E.at.z]); yield* pour(k, i ? 'Pour' : 'Hold to pour, and let go'); S.say(SAY[ORDER[i][0]], 3); F.see(null); yield* S.wait(0.7); }
     // Yours; and one over, as there is.
@@ -285,5 +286,8 @@ export const MOMENTS = {
     yield* S.fade(1, 0.45); E.shut = true; D.near(false); S.wide(true); const my = at(A(n) + 0.35, 3.0), you = D.folk(K.from.you(), my.x, my.z, f, { rest: 0 }); mine.root.visible = true; row.push({ F: you, k: mine }); { const v = V(0, 0, 0); you.want.hands = [null, [-0.05, 0.98, 0.4]]; S.par((function* () { for (;;) { yield; you.hand(1, v); mine.root.position.copy(v).y -= 0.03; } })()); }
     const down = at(-26, 6.4); let tm = 0; for (const { F } of row) { F.want.face = f - 0.5; F.see([down.x, y + 1.4, down.z]); } S.par((function* () { for (;;) { tm += yield; row.forEach(({ F }, i) => { const u = Math.max(0, Math.sin(tm * 0.8 + i * 1.9) * 2.4 - 1.4); F.want.hands = [null, [-0.1 + 0.08 * u, 1.0 + 0.36 * u, 0.36 - 0.12 * u]]; }); } })());
     const e1 = at(3, 10.5), l1 = at(0.4, 3.4), ey = Math.max(y + 1.5, height(e1.x, e1.z) + 1.2); S.par(S.shot([V(e1.x, ey, e1.z), V(l1.x, y + 1.15, l1.z), 46], [V(at(1.5, 9.4).x, ey, at(1.5, 9.4).z), V(l1.x, y + 1.15, l1.z)], 9)); yield* S.fade(0, 0.6); yield* S.wait(3); yield* S.line('Nobody says anything. It’s good tea.', 3); yield* S.line('“Go on, then,” says Hal. “It’s your light.”', 2.8);
+    // Green; and the first train in years, along the platform and in front of everybody.
+    yield* S.press('Give it the green'); { const q = R.signal, up = height(q.x, q.z), e = by(q, 1.2, 3.4), eye = V(q.x, up + 3.3, q.z), shot = S.shot([V(e.x, up + 2.5, e.z), eye, 38], [V(e.x, up + 2.6, e.z), eye], 2.2), go = S.par(shot); yield* S.wait(0.5); K.show.signal = true; sound.clank(); sound.bell(1900); yield* S.join(go); }
+    S.par(S.shot([V(at(1.5, 9.4).x, ey, at(1.5, 9.4).z), V(l1.x, y + 1.15, l1.z), 46], [V(at(1.3, 9.6).x, ey, at(1.3, 9.6).z), V(l1.x, y + 1.15, l1.z)], 6)); S.par(K.move(3.6, k => K.train(-44 * (1 - k)))); S.par((function* () { let c = 0; for (let t = 0; t < 3.5;) { const dt = yield; t += dt; if ((c -= dt) < 0) { c = 0.22 + t * 0.07; sound.tock(0.5); } } })()); yield* S.wait(4);
   } },
 };

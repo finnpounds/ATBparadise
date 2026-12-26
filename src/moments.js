@@ -29,7 +29,7 @@ export const MOMENTS = {
 };
 
 // from: what main.js lends: lend() the world as the stage wants it, show and hide (as cutscene.js), keeper() a figure of Hal, you() your clothes, bike() your bike as
-// drawn, quiet() the cards put away, back() the game's own hands on it again, round(dt) the riders, lifts and lamps round about.
+// drawn, train(d) the station's train, so far short of its place (null: none), quiet() the cards put away, back() the game's own hands on it again, round(dt) the riders, lifts and lamps round about.
 export function createMoments(from) {
   const here = MOMENTS[from.map], black = document.createElement('div');
   let kit = null, waiting = null, now = null;
@@ -48,7 +48,7 @@ export function createMoments(from) {
     try {
       await D.play([{ id, *run(S) { yield* S.fade(1, 0.35); away(); D.hush(); yield* moment.run(D, K); if (S.dark < 1) yield* S.fade(1, 0.6); } }]);
     } finally {
-      from.hide(null); for (const k in from.show) from.show[k] = null;
+      from.hide(null); from.train?.(0); for (const k in from.show) from.show[k] = null;
       host.clock(null); host.tide(null); host.sun(null); host.sunset(null); host.flakes(null); state.weather = was.weather; state.wind = was.wind; host.freshSky();
       D.end(); Object.assign(bike, was.bike, { vx: 0, vz: 0 }); host.put(true); mine.visible = true; if (me) me.visible = was.me;
       if (was.to && (!host.activities.standing() || host.activities.bring())) host.putBike(was.to.x, was.to.z, was.to.heading);   // no room for the bike: you are where you were
@@ -74,7 +74,7 @@ function helpers(D, K, from) {
   const me = from.you(), top = CLOTH[me.kit?.over !== 'none' && me.kit?.layer !== 'waist' && CLOTH[me.kit?.over] ? me.kit.over : me.kit?.top], long = (top?.sleeve ?? 0) > 0.6, hand = K.hand;
   return Object.assign(K, {
     hand: more => hand({ skin: SKIN[me.look?.skin] ?? SKIN[2], sleeve: top?.color, bare: !long, ...more }),   // your own: in your sleeve, if it comes down that far ({ s: 1 }: the left)
-    from, show: from.show, fixed: from.fixed, done: from.done, note: from.note,
+    from, show: from.show, train: d => from.train?.(d), fixed: from.fixed, done: from.done, note: from.note,
     // Somebody of the island's, as they look there (`as`: the look of somebody the island has no figure of), and the game's own figure of them put away meanwhile.
     here: [],
     who(id, x, z, face, more) { const p = id === 'Hal' ? null : looks(id), name = p?.name ?? id; if (!K.here.includes(name)) K.here.push(name); from.hide(K.here); const F = D.folk(p?.look ?? more?.as ?? from.keeper(), x, z, face, more); F.name = name; return F; },
