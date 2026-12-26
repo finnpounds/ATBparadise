@@ -371,6 +371,7 @@ export async function playWorld(host, guest = null) {
     for (let part = partOf(load().part); ; part = after(part.id)) {
       if (part?.kind !== 'world' || mapOfPart(part.id) !== MAP_ID) { part ? keep(part.id) : finish(); location.reload(); return; }   // his room, the little world: those play before any world is made (boot.js); or it is on another island
       if (load().part !== part.id) keep(part.id);
+      S.dark = 1;   // while the chapter's file comes: the street under it is not dressed yet
       const { steps, start, rider } = await part.load(); if (rider) D.dress(rider.bike, { mark: null, ...rider });
       const list = steps(D), from = load().step ?? list[0].id, s = start?.(D, from) ?? P.gate;
       D.show('none'); D.cat.on = 'away'; D.place(s.x, s.z, s.face ?? 0); S.look(ground(s.x, s.z, 2), D.off({ ...s, face: s.face ?? 0 }, 6, 0, 1)); S.dark = 1;

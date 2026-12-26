@@ -27,6 +27,11 @@ Gail, on the radio, always answers as if nothing were strange. Nothing can be fa
 - An odd number of holes on `down`, counting Walt's, so that the street is reached from October. Whoever misses one finds a spare in the street; whoever misses Walt's is set down before it again.
 - Found on the way: a puddle's picture had only layer 0 until the first pond had been drawn (looks.js, set for both now).
 
+## What it costs
+
+Finn's M3 on battery, 2048x1536, 2026-12-26: Spoke Street in the rain 15.8 ms a frame, at Walt's puddle 15.6, October 14.2 (13.7 with the gold switched off). Longest frame 21 ms. Not measured plugged in.
+While a chapter's file is on its way the picture is black now, in every story (outdoors.js); a bare street could show for a moment.
+
 ## Not known
 
 How it feels to have left and right change places at speed, on a controller. The sound of going through (a splash and a low thump, made here, not heard). A phone.
