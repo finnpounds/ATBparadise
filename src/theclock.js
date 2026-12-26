@@ -106,7 +106,7 @@ const ORDERS = !HERE ? [] : [
   east({ id: 'tunnel', name: 'The Shiosai Line’s tunnel lamps', from: 1, pay: 6, on: 'The Shiosai Line: through to the sea, by lamplight',
     say: `Tunnel, east. Lamps: all.`,
     list: [
-      { goal: 'Look into it at Shiosai Halt', where: halt('Shiosai Halt'), r: 6, label: 'talk to the driver', who: 'The driver', head: 'Seven hundred and thirty-five feet', say: `“I went in on a Monday. It was dark, and it was dark, and then there was the sea. But for a while there I thought, what if this is just what it is now?” He pours you some tea from his flask. “So I stopped.”` },
+      { goal: 'Look into it at Shiosai Halt', where: halt('Shiosai Halt'), r: 6, label: 'talk to the driver', kit: 'driver', who: 'The driver', head: 'Seven hundred and thirty-five feet', say: `“I went in on a Monday. It was dark, and it was dark, and then there was the sea. But for a while there I thought, what if this is just what it is now?” He pours you some tea from his flask. “So I stopped.”` },
       { goal: 'Light the lamps, from Shiosai Halt', where: halt('Shiosai Halt'), r: 6, need: 'torch', label: 'go in and light the lamps', kit: 'lamps', job: J(12, 'Lighting the lamps', 'hand'), then: runs('Shiosai Line'), head: 'There’s always one more', say: `You put them so there's always one you can't quite see yet. Then you walk back out by their light, which takes longer than walking in. The driver has his hat on. “I might go slowly, though,” he says.` }],
     page: `Lamps out. Rode through in the dark. Came out at the sea. It’s better that way round, once.`,
     theory: `DARK ON PURPOSE. Why keep a tunnel dark? So nobody counts the DOORS. Also, the cats.` }),
@@ -168,7 +168,7 @@ const ORDERS = !HERE ? [] : [
   west({ id: 'ferry', name: 'The Driftwood Ferry’s winch', from: 2, pay: 5, on: 'The ferry’s winch: Driftwood Cay, for an afternoon or longer',
     say: `Ferry, winch. Seized.`,
     list: [
-      { goal: 'Look at the winch, at the Driftwood ferry', where: WHARF, r: 7, label: 'look at the winch', head: 'It goes if you pull', say: `The ferry still goes. You pull the rope and it goes. But nobody with a hammock, a cooler and four friends is going to pull. The winch has a whole beach in it.` },
+      { goal: 'Look at the winch, at the Driftwood ferry', where: WHARF, r: 7, label: 'look at the winch', kit: 'winch', head: 'It goes if you pull', say: `The ferry still goes. You pull the rope and it goes. But nobody with a hammock, a cooler and four friends is going to pull. The winch has a whole beach in it.` },
       { goal: 'Dig the beach out of it', where: WHARF, r: 7, need: 'spanners', label: 'clean out the winch', job: J(9, 'Cleaning out the winch'), then: (s, p, ev) => ev.push({ kind: 'clunk' }), head: 'Half a bucket', say: `Sand, a crab, half a lime, sand. The crab waits while you grease it, then has a look, and seems satisfied. By the time you've wiped your hands there's a queue, and it has guitars.` }],
     page: `Winch. Desmond paid in limes.`,
     theory: `CITRUS. Desmond's paid in limes. Desmond PAYS in limes. Limes in, limes out. I don't know what that is, but it's got a name and it isn't “lunch”. Also, the cats.` }),

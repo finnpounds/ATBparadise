@@ -309,7 +309,7 @@ function monteCassetta({ scene, state }) {
   const guests = Array.from({ length: 9 }, (_, i) => { const u = i % 2 ? 1 : -1, r = 2.2 + (i >> 1) * 0.55, a = crow.a, x = crow.x + Math.cos(a) * u * 0.9 + Math.sin(a) * r, z = crow.z - Math.sin(a) * u * 0.9 + Math.cos(a) * r; return at(group(g => { box(g, 0.13, 0.14, 0.28, 0x17181b, 0, 0.17, 0, -0.35); box(g, 0.1, 0.1, 0.1, 0x17181b, 0, 0.3, 0.12); box(g, 0.03, 0.03, 0.08, 0x3a3a3a, 0, 0.29, 0.2); box(g, 0.02, 0.1, 0.02, 0x3a3a3a, 0, 0.05, 0); }), x, z, a + Math.PI); });
 
   // Lunch: a table by the press with the oil and the salt, chairs, a card; then crumbs. And one laid for eight at the top.
-  const press = near('press', () => ({ x: 0, z: 0 }), 2.5, 12)(), laid = (g, long, places) => {
+  const press = near('press', () => who('cipressi'), 2.5, 12)(), laid = (g, long, places) => {
     box(g, long, 0.06, 0.95, WOOD, 0, 0.74, 0); box(g, long - 0.3, 0.012, 0.8, 0xf6f3ea, 0, 0.777, 0); for (const x of [-1, 1]) for (const z of [-0.36, 0.36]) box(g, 0.07, 0.74, 0.07, POST, x * (long / 2 - 0.12), 0.37, z);
     for (let i = 0; i < places; i++) { const x = ((i >> 1) - (places / 2 - 1) / 2) * 0.72, z = i % 2 ? 1 : -1; rod(g, 0.13, 0.015, 0xfbfaf5, x, 0.79, z * 0.27, 0, 0, 14); box(g, 0.4, 0.04, 0.4, 0x8a5f3a, x, 0.44, z * 0.86); box(g, 0.4, 0.45, 0.04, 0x8a5f3a, x, 0.68, z * 1.05); for (const p of [-0.17, 0.17]) for (const q of [-0.17, 0.17]) box(g, 0.035, 0.44, 0.035, 0x8a5f3a, x + p, 0.22, z * 0.86 + q); }
   };
