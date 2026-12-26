@@ -163,7 +163,7 @@ function sub(b, i, dt, hill, feel) {
   // The lean stick asks for a sideways g, not an angle: the deck tips less for the same stick as you go faster, so it is quick when slow and calm when fast.
   // Right over asks for more than the wheels hold.
   const T = Math.tan(B.front) + Math.tan(B.rear), sinMax = Math.sin(B.leanMax), per = B.wheelbase / (Math.max(v, 0.5) ** 2 * T);   // the sine of lean that makes 1 m/s2
-  const ask = clamp(i.lean, -1, 1), curve = ask * (0.55 + 0.45 * ask * ask), gMax = 1.25 * W.grip * feel.grip * G * (b.foot > 0.3 ? 0.5 : 1);
+  const ask = clamp(i.lean, -1, 1) * (sw ? -1 : 1), curve   /* riding switch, your left is the board's right */ = ask * (0.55 + 0.45 * ask * ask), gMax = 1.25 * W.grip * feel.grip * G * (b.foot > 0.3 ? 0.5 : 1);
   // (the front wheels run at a little more slip than the rear, which the lean has to make up: at speed that is most of the lean there is)
   const makeUp = 2 / Math.PI * Math.asin(clamp(curve * gMax / (W.grip * feel.grip * G), -1, 1)) * W.peak * (SOFT - 1) / T;
   const leanTo = Math.asin(clamp(curve * gMax * per + makeUp, -sinMax, sinMax));
@@ -176,7 +176,7 @@ function sub(b, i, dt, hill, feel) {
   const steady = LOOSE * feel.loose * (1 + 0.75 * b.tuck) * (1 - 0.25 * b.foot) * (sw ? 0.85 : 1), over = v / steady;
   const om = 2 * Math.PI * B.wobble, snatch = (b.lean - wasLean) / dt / Math.max(one, 1e-4);   // g a second
   const held = Math.min(1, Math.abs(Math.sin(b.lean)) / Math.max(one, 1e-4) / 0.45);
-  const damp = 0.22 * (1 - over * over) + 0.25 * held + (b.out ? 0.7 : 0) + 1.1 * b.wob * b.wob;
+  const damp = 0.22 * (1 - over * over) + 0.25 * held + (b.out ? 0.7 : 0) + 0.5 * b.wob * b.wob;
   b.wobV += (-om * om * b.wob - 2 * damp * om * b.wobV + om * om * (0.012 * Math.sin(b.t * 11.3 + b.s * 0.7) - 0.0035 * snatch * Math.min(1, over))) * dt;
   b.wob += b.wobV * dt;
   if (v < 3) { b.wob *= 1 - 6 * dt; b.wobV *= 1 - 6 * dt; }
@@ -224,7 +224,7 @@ function sub(b, i, dt, hill, feel) {
   b.r += (torque + twist) / B.yaw * dt;
   if (v < 0.4) b.r = near(b.r, 0, 8, dt);
   // Stopped across the hill, a board stays put: you step it round to point down the road again.
-  if (v < 1.2 && !want && Math.abs(lead) > 0.05) { b.h = wrap(b.h + clamp(wrap(p.h + (Math.cos(b.h - p.h) < 0 ? Math.PI : 0) - b.h), -3 * dt, 3 * dt)); b.out = false; }
+  if (v < 1.2 && !want && Math.abs(wrap(p.h - b.h)) > 0.05) { b.h = wrap(b.h + clamp(wrap(p.h - b.h), -3 * dt, 3 * dt)); b.out = false; }
   b.h = wrap(b.h + b.r * dt);
 
   // Staying on. Your body is set against the push it expects, and follows a change a moment late; quicker when the change is your own doing (the slide
@@ -244,7 +244,7 @@ function sub(b, i, dt, hill, feel) {
     S.t += dt; S.far += v * dt; S.steep = Math.max(S.steep, Math.abs(lead)); S.glove += b.glove; S.n++;
     S.calm = slipping || b.out ? 0 : S.calm + dt;
     if (S.calm > 0.16 || v < 1.2) {
-      const kind = sw !== S.sw0 ? '180' : S.t - S.calm < 0.8 && S.steep < 60 * D ? 'check' : 'slide';
+      const kind = sw !== S.sw0 ? '180' : S.t - S.calm < 1.3 && S.steep < 65 * D ? 'check' : 'slide';
       const done = { kind, feet: (S.far - S.calm * v) * 3.28084, shed: (S.v0 - v) * 2.236936, steep: S.steep / D, glove: S.glove / S.n > 0.5, heel: S.heel, secs: S.t - S.calm };
       b.skid = null;
       if (done.secs > 0.12) { b.slides++; b.longest = Math.max(b.longest, done.feet); b.steepest = Math.max(b.steepest, done.steep); if (kind === '180') b.spins++; b.events.push({ hooked: done }); }
