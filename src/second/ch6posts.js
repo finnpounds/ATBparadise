@@ -58,7 +58,7 @@ export function posts(D) {
   // Somebody to talk to: lines in turn, the last one again and again.
   const talks = (F, sets, words) => { let i = 0, on = false; return D.offer(() => F.want, words, () => { if (on) return; on = true; const l = typeof sets === 'function' ? sets() : sets[Math.min(i++, sets.length - 1)]; S.par((function* () { yield* D.talk(F, l); on = false; })()); }, 2.8); };
   // Done: from here on he can stop, wherever he is, and there is nowhere he has to go for it.
-  const home = (at, end, words = 'Done. Stay out as long as you like') => { D.goal(words); D.last = { words: 'put the controller down', go: end }; if (at) D.offer(at, 'put the controller down', end, 3); };
+  const home = (at, end, words = 'Done. Put the controller down when you like') => { D.goal(words); D.last = { words: 'put the controller down', go: end }; if (at) D.offer(at, 'put the controller down', end, 3); };
   const wait = function* (f) { while (!f()) yield; };
 
   // ---- Sundown Field: wind. Murph caddies. ----
@@ -66,27 +66,27 @@ export function posts(D) {
   // the goal and he go by the hole really being played (activities.discHole), and round again to the first after the last.
   function* disc(end) {
     const by = i => { const h = HOLES[i], f = Math.atan2(h.basket[0] - h.tee[0], h.basket[1] - h.tee[1]), s = Math.sin(f), c = Math.cos(f); return { x: h.tee[0] - s * 1.2 - c * 5, z: h.tee[1] - c * 1.2 + s * 5, face: f, tee: { x: h.tee[0], z: h.tee[1] }, basket: h.basket }; };   // a step back and to the right of the tee: out of the throw, and out of the way of its prompt
-    const T = by(0), F = D.folk(MADE.murph, T.x, T.z, T.face, { rest: 1 }), from = n('discgolf'), act = D.host.activities; D.goal('Three holes with Murph', T.tee);
+    const T = by(0), F = D.folk(MADE.murph, T.x, T.z, T.face, { rest: 1 }), from = n('discgolf'), act = D.host.activities; D.goal('Play one hole with Murph', T.tee);   // one, not three (Finn, 2026-12-26: easy, doable, quick); the rest of the course is still there after
     let off = talks(F, [['It isn’t what you throw at.', 'It’s what you throw through.'], ['There was no wind here on Tuesday.', 'There was no Tuesday.'], ['I’ll carry something, if you like.']], 'talk to Murph');
     // He has the disc in his hand by the time Murph has said it, unless he is off somewhere.
     yield* here(); yield* S.wait(0.6); yield* D.talk(F, ['I’ll caddie.', 'I don’t know what it is.']); if (near(T.tee, 6) && !act.busy() || act.onFoot() && near(T.tee, 6)) act.playCourse();
     // The wind is somebody else's at every hole: along with the throw, then across it from the left, then into his face. A hole takes the wind there is as he comes to its tee.
-    const says = [['It went left.', 'It wanted to.', 'Now it’s coming from over there. I think it saw you.'], ['Mine would have gone in.', 'I haven’t got one.', 'It’s changed its mind again. It’s in front.'], ['That’s three.', 'There are more. Nobody’s stopping you.']];
+    const says = [['Mine would have gone in.', 'I haven’t got one.']], ROUND = says.length;
     const blow = (i, turn, mph) => { D.sky('fair', { wind: mph, from: -(by(i).face + turn) }); };   // turn: the way it blows, from the way to the basket
     blow(0, 0, 15);
     let leg = 0;
-    for (let k = 0; k < 3; k++) {
-      yield* wait(() => n('discgolf') > from + k); const on1 = ((act.discHole() ?? k) + 1) % HOLES.length, next = by(on1), { x, z } = next; if (k < 2) blow(on1, k ? Math.PI : -Math.PI / 2, k ? 13 : 17);
-      if (k < 2 && Math.hypot(F.want.x - x, F.want.z - z) > 1) {
+    for (let k = 0; k < ROUND; k++) {
+      yield* wait(() => n('discgolf') > from + k); const on1 = ((act.discHole() ?? k) + 1) % HOLES.length, next = by(on1), { x, z } = next; if (k < ROUND - 1) blow(on1, k ? Math.PI : -Math.PI / 2, k ? 13 : 17);
+      if (k < ROUND - 1 && Math.hypot(F.want.x - x, F.want.z - z) > 1) {
         // One walk at a time: a hole is often done before he has got to the tee, and two walks pull him both ways. The last hole he follows to its basket.
         const on = ++leg, go = (function* () { yield* S.wait(1.5); yield* F.walk(x, z, 2.1); F.want.face = next.face; if (k) { yield* S.wait(5); yield* F.walk(next.basket[0] + 4, next.basket[1] + 3, 1.6); } })();
         S.par((function* () { let r = go.next(); while (!r.done && leg === on) r = go.next(yield); })());
       }
-      if (k < 2) D.goal('Three holes with Murph', next.tee, ` · ${k + 1} of 3`); S.par(D.talk(F, says[k]));
+      if (k < ROUND - 1) D.goal('Play one hole with Murph', next.tee); S.par(D.talk(F, says[k]));
     }
     off(); if (noted('apple')) return home(() => F.want, end);
-    if (act.busy() && !act.onFoot()) D.goal('Put the disc away. Murph has something'); else D.goal(null);   // not from beside Murph until the apple is handed over: the same button would skip it
-    yield* S.wait(6); leg++;
+    // The disc goes away by itself, once the basket has been looked at.
+    yield* S.wait(4.5); D.goal('Murph has something for you'); for (let i = 0; i < 4 && act.busy() && !act.onFoot(); i++) act.quit(); leg++;
     // He brings it over, once the disc is put away: the third basket is a long way from anywhere he would be waiting. Ridden off from, he stands there till you are back.
     for (let dt = 0; ; dt = yield) {
       const q = D.me(), W = F.want, dx = q.x - W.x, dz = q.z - W.z, d = Math.hypot(dx, dz); if (d > 90 || (act.busy() && !act.onFoot())) continue;
@@ -103,7 +103,7 @@ export function posts(D) {
     // From anywhere by him the button is the rod until there is a fish; the first is certain, and each step of it is told (angling.js teach).
     const act = D.host.activities, free = () => !act.busy() || act.onFoot(), cast = D.offer(() => (free() ? QUAY : null), 'drop a line in', () => { const q = D.me(); act.fishAt(q.x, q.z) || act.fishAt(QUAY.x, QUAY.z); }, 9);
     yield* D.talk(F, ['They only come up when it does this.', 'Drop a line in.']);
-    yield* wait(() => (state.fishing?.total ?? 0) > from); cast(); yield* D.talk(F, ['That’s a fish.', 'I’d only heard.']); D.goal('Done. Put the rod away when you like'); yield* wait(free); home(() => F.want, end);
+    yield* wait(() => (state.fishing?.total ?? 0) > from); cast(); yield* D.talk(F, ['That’s a fish.', 'I’d only heard.']); D.goal(null); yield* S.wait(2.5); for (let i = 0; i < 4 && !free(); i++) act.quit(); home(() => F.want, end);
   }
 
   // ---- The lighthouse: the sun stays where it is until Ida has her pictures. Then it goes. ----
