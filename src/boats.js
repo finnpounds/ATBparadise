@@ -256,7 +256,9 @@ export function landing(x, z, wy) {
     if (afloat(fx, fz) || world.blocked(fx, fz) || world.height(fx, fz) - world.height(px, pz) > 1) continue;
     return { x: fx, z: fz, heading: ang, edge: [px, pz] };
   }
-  return null;
+  // Under a steep bank with a canoe launch on it: out where you put in.
+  const l = launches().find(l => Math.abs(l.y - wy) < 1 && Math.min(Math.hypot(l.x - x, l.z - z), Math.hypot(l.put[0] - x, l.put[1] - z)) < 8);
+  return l ? { x: l.x, z: l.z, heading: l.yaw + Math.PI, edge: [x, z], left: [2 * l.x - l.canoe[0], 2 * l.z - l.canoe[1]] } : null;   // left: where the canoe is pulled up, across from the one lying there
 }
 // Where to put in from a bank spot (fishing's bankNear): the boat pointing out over the water, clear of the bank.
 export function putIn(spot, kind) {
