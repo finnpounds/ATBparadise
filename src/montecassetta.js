@@ -8,6 +8,7 @@ import { MAP_ID, MAPS } from './maps.js';
 import { routeBetween } from './riders.js';
 import { J, handOver, hasTrade } from './workorder.js';
 import { once, near, sight, seen, beside, who, stand, close, visit, day, evening, early, wet, lender, back, has, find, pick, postcard } from './longway.js';
+import { poured } from './rides.js';
 
 const HERE = MAP_ID === 'strade', MONTE = MAPS.strade.name;
 const top = s => s?.work?.end >= 2;                              // you have been up the hill with them
@@ -44,7 +45,8 @@ const ORDERS = !HERE ? [] : [
     list: [
       { goal: 'Pull the bell rope at the tower in Castelbianco', where: ROPE, r: 6, label: 'pull the rope', head: 'A shirt', say: `You pull the rope and a shirt comes down. You pull again. Another shirt, a tablecloth, six socks, one after the other, all dry. A long way up, something doesn't go bong.` },
       back(DONATELLA, 'ask Donatella about the washing', `Oh! Is that what it's for? It is such a good line. It gets the sun from ten. Take it, take it. But you tell the bell: never on a Tuesday. On Tuesday I do the sheets.`, { goal: 'Ask Donatella, by the fountain, about the washing', who: 'Donatella', head: 'Never on a Tuesday' }),
-      { goal: 'Take the cork out of the bell', where: ROPE, r: 6, need: 'corkscrew', label: 'uncork the bell', job: J(10, 'Pulling the cork'), then: (s, p, ev) => ev.push({ kind: 'ring', pitch: 330 }), head: '1961', say: `It's a cork the size of a hat, and somebody has pencilled “1961” on it. It was a very good year for bells. They were laying it down. It comes out with a pop, and then there's the bong, all of it, sixty-odd years of it, round and dark with a bit of plum. Every pigeon in the country stands up.` }],
+      { goal: 'Take the cork out of the bell', where: ROPE, r: 6, need: 'corkscrew', label: 'uncork the bell', job: J(10, 'Pulling the cork'), then: (s, p, ev) => ev.push({ kind: 'ring', pitch: 330 }), head: '1961', say: `It's a cork the size of a hat, and somebody has pencilled “1961” on it. It was a very good year for bells. They were laying it down. It comes out with a pop, and then there's the bong, all of it, sixty-odd years of it, round and dark with a bit of plum. Every pigeon in the country stands up. The cork bounces twice, very slowly, and goes out of the door, and turns left.` },
+      { goal: 'Catch the cork', where: ROPE, ride: { kind: 'chase', thing: 'cork', to: () => who('fosca'), m: 640, goal: 'Catch the cork: ride right up to it' }, head: 'A very good year', say: (s, p) => p.ride?.first ? `You've got it. It's warm, and it smells of a cellar with the door open. An old man on a wall has watched all of this. “Sixty-one,” he says. “It was always going to travel.”` : `It's stopped by itself, on its end, in the middle of the road, as if somebody had put it down to think. An old man on a wall nods at it. “Sixty-one,” he says. “It travels.”` }],
     theory: `THE BELL. It didn't ring for sixty years. So how did they know when to have lunch? They JUST KNEW. All of them. At once. Ask yourself who else always knows when it's lunch. Also, the cats.` }),
 
   kit({ id: 'red', name: 'Very Light, Very Clean', pay: 9, on: 'The Fonte del Corso, which is water, and the barrels at Montepiano, which are not',
@@ -100,7 +102,7 @@ const MOVES = !HERE ? [] : [
     ask: { id: 'coffee', goal: 'See about the coffee', pay: 6,
       say: `She's let me hold the peel! But listen, they're still sitting there, at Amedeo's. They got up, and then they all sat down again. It's because nobody's had coffee. You can't finish without a coffee, it's only a pause. Would you ask Donatella? She knows about coffee. She's got rules.`,
       steps: [back(DONATELLA, 'ask Donatella about the coffee', `After lunch? Black. Small. Standing! If they drink it sitting they'll be there till 2040. Take them the little pot. And if anybody says “milk”, you come and tell me who.`, { who: 'Donatella', head: 'Standing' }),
-        { where: PRESS, r: 6, label: 'pour the coffee', who: 'Amedeo', head: 'Standing', say: `On our feet? All of us? Well. If she says. Oh. Oh, that's very quick, isn't it. Now I'm up, I may as well see to the press. My cousin asked if there was any milk. We've moved him to the other table.` },
+        { where: PRESS, r: 6, ride: { kind: 'full', thing: 'coffee', goal: 'Take the little pot to Amedeo’s, level' }, label: 'pour the coffee', who: 'Amedeo', head: 'Standing', say: (s, p) => `${poured(p, 'A full pot! You came by the road.', 'Half a pot. You came by the hill. It’s stronger like that, the weak half gets out first.', 'There’s a cup in it. We’re eleven. Good, that’s how my mother did it, you only smell it and you’re up.')} On our feet? All of us? Well. If she says. Oh. Oh, that's very quick, isn't it. Now I'm up, I may as well see to the press. My cousin asked if there was any milk. We've moved him to the other table.` },
         back('theo', 'tell Theo', `That's lunch done, then. An actual whole one, from the start to the coffee. I'm going to put it on the calendar. I'm going to put it on the calendar afterwards, so it's true.`, { who: 'Theo', head: 'From the start to the coffee' })] } },
 ];
 const HOURS = {
