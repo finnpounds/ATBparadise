@@ -1,6 +1,6 @@
 # Downhill longboarding
 
-Kingpin Pass: one paved hill, a board with its own physics, slides. A first try, on a page of its own (`?board`, or "Kingpin Pass" on the start menu).
+Kingpin Pass and Easy Street: one paved hill and one flat street, three boards with their own physics, slides and ollies. A first try, on a page of its own (`?board`, or "Kingpin Pass" on the start menu).
 
 - What Finn asked for (2026-12-26): "just like prototype me a downhill longboarding mini game"; "I used to be sponsored and dedicated years of myself to
   this, it kinda makes sense for something in a game about all my hobbies"; "nice handling dynamics that let you express the satisfying sensations of
@@ -9,9 +9,27 @@ Kingpin Pass: one paved hill, a board with its own physics, slides. A first try,
 - Finn's board (2026-12-26): "regular, probably 27\" wheelbase, 165 trucks, split angle but likely 46/46 split, maybe have 44 calibers and paris 50's
   and stuff like that, probably no serious board customization yet". So: regular, 0.686 m wheelbase, 165 mm hangers, 46/46, and the menu turns each
   truck's angle (front 30 to 52, rear 20 to 52). Goofy is in the menu.
-- Wanted next, not built (Finn, 2026-12-26): "having a comet cruiser and being able to ollie and stuff would be super chill"; "maybe a little park board
-  and skate 3 esque controls for some bits"; "maybe another map with skateparks and hills ... but it's also the full functionality of the best day
-  ever game" (that island is another piece of work). The right stick's flick up and down is kept free for ollies: slides use only its left and right.
+- Three boards (Finn, 2026-12-26: "having a comet cruiser and being able to ollie and stuff would be super chill"; "maybe a little park board and skate 3
+  esque controls for some bits"), picked in the menu, each `BOARD` with some numbers changed (`BOARDS` in board.js):
+  the downhill topmount above; the Comet Cruiser (Comet's page: 33 inches, a wheelbase "six inches longer than common boards", split-angle wedges, a
+  kicktail for kick-turns on which ollies and kickflips "have been done"; here 20 inch wheelbase, 50/35, soft 65 mm wheels); a park board (the common 32
+  inch popsicle, 14.25 inch wheelbase, 54 mm 99a wheels: least grip, most rolling drag). How each rides is a guess. Stood up on 16% the wobbles show at
+  25 mph on the park board, 29 on the cruiser, 35 on the downhill board.
+- Leaving the ground (`lift` in board.js): the right stick pulled back is a crouch, flicked forward from there is the pop; how far back is how high.
+  Flicked off to one side the board flips (toward your heels a kickflip, toward your toes a heelflip); pulled back to one side first, it is a shove-it
+  (the board lands tail first, and is drawn so); both together is both. The left stick in the air turns you and the board: half a turn lands switch.
+  Keys: K held and let go, with J or L to flip, with Shift to shove. Slides keep the stick's left and right: they are off while it is back or you are up.
+  A full pop lifts the wheels 20 inches on the park board and 12 on the cruiser (guesses: a simulated best ollie on a popsicle is 0.88 m and a longboard
+  31% less, Heinen and others, Sports Engineering 2023; an everyday one is far under that). The downhill board has no tail and does not pop.
+  A flip takes 0.40 s and a shove-it 0.36: down before it is round and you are off (`flip`), so a kickflip on the cruiser needs all of its pop.
+  Landing is the wheels' business: come down across the way you are going and they bite or slide by the same law as any slide.
+- Easy Street (`makeStreet` in boardhill.js; "Where" in the menu, which reloads the page): 350 m of straight at 2.5% with things on it, each a box
+  along the road in `STREET_THINGS`: cones (they go over, no fall), a 5 inch parking block, a 6 inch manual pad, a 12 inch ledge, two pads with a gap,
+  an 18 inch box, a step of two. Rolling into an edge higher than 1.4 inches is a fall (`kerb`); rolling off an end is a drop; over 5 ft down is a slam.
+  The cruiser just makes the ledge and cannot make the box. L1 R1 start a push away from each.
+- For the park board to come (Finn, 2026-12-26: "rails should work for everything"): grinds must use the game's one set of rails (`src/grind*.js`), not
+  rails of the board's own. Not built: grinds, manuals, nollies, transitions. The skate island (another piece of work) brings parks: its ground will
+  come from `createParks(data).at(x, z, land)`, and the board today reads only a road (`hill.at`, `hill.find`) and boxes on it.
 - **The bike is not touched.** `src/board.js` shares nothing with physics.js, tune.js or world.js, and the page loads none of them. Must stay so.
 - The page: `index.html` loads `src/boarding.js` in place of the game when the address has `?board`, so no island is loaded (it does load the rider's drawing code, about 60 files). Its settings are in `localStorage['altbike.board']` (with `?test`, a key of its own). The rider is the game's own, dressed from
   `altbike.rider` (read, never written), in a Pro-Tec.
@@ -52,5 +70,5 @@ Kingpin Pass: one paved hill, a board with its own physics, slides. A first try,
   Righty at 34 mph, 2.7 by the harbour; 200 to 370 draw calls, 70,000 to 172,000 triangles. The bike game's islands are 9 to 13 ms.
 - Not felt by Finn, so open: every number above; whether stick-right is the right way round for a slide; whether easing home is too strict or too kind;
   the poses (the heelside glove hand does not clearly reach the road); sound.
-- Later ideas: a Comet cruiser, ollies and a park board with flick controls; more hills and a skate island; racing a ghost of your best run; rain; cones
+- Later ideas: grinds on the game's rails, manuals, nollies, bowls and ramps; more hills; racing a ghost of your best run; rain; cones
   to slalom; standies judged by angle and length; other riders; wearing wheels down to cores; shops and boards as things you own.

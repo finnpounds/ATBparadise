@@ -3,43 +3,68 @@
 // wheels leave when they slide. boarding.js makes the scene and calls these each frame. All the poses are by eye, from how it is done: Finn has not seen them.
 import * as THREE from 'three';
 import { buildRagdoll, poseRagdoll } from './bikeMesh.js';
-import { BOARD, WHEELS, angle, switched, heelside, speed } from './board.js';
+import { BOARD, BOARDS, WHEELS, angle, switched, heelside, speed } from './board.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 export const DECK = 0.108;      // m, the top of the deck over the road: 70 mm wheels under a flat topmount
 
 // ---- The board ----
-export function buildBoard() {
-  const g = new THREE.Group();
-  const shape = new THREE.Shape(), w = 0.125, n = 0.47;   // a 37 inch directional topmount: wide at the front foot, a little taper to the tail
-  shape.moveTo(-n, -w * 0.82); shape.lineTo(-n * 0.2, -w); shape.lineTo(n * 0.72, -w); shape.quadraticCurveTo(n, -w * 0.9, n, -w * 0.35);
-  shape.lineTo(n, w * 0.35); shape.quadraticCurveTo(n, w * 0.9, n * 0.72, w); shape.lineTo(-n * 0.2, w); shape.lineTo(-n, w * 0.82); shape.closePath();
-  const deckGeo = new THREE.ExtrudeGeometry(shape, { depth: 0.014, bevelEnabled: false, curveSegments: 4 });
-  deckGeo.rotateX(Math.PI / 2); deckGeo.rotateY(-Math.PI / 2);          // length along z (the nose at +z), top at y = 0
-  const deck = new THREE.Mesh(deckGeo, [new THREE.MeshLambertMaterial({ color: 0x1b1b1d }), new THREE.MeshLambertMaterial({ color: 0xc9a66b })]);
-  deck.castShadow = true;
-  // (an extrusion's first material is its two faces, the second its edge: grip tape black, maple edge; the underside shows the wood)
-  const belly = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.8), new THREE.MeshLambertMaterial({ color: 0xb98a4a }));
-  belly.rotation.x = Math.PI / 2; belly.position.y = -0.0145;
-  g.add(deck, belly);
+// What each board is to look at: deck height over the road, wheel radius and width, hanger and track, where the feet stand (toward the nose, metres).
+// The cruiser is 33 inches with a kicktail (Comet's page); the park board the common 32 inch popsicle on 54 mm wheels. Widths and kick angles are by eye.
+export const LOOKS = {
+  downhill: { deck: DECK, r: 0.035, w: 0.052, hanger: 0.165, track: 0.11, feet: [0.25, -0.25] },
+  cruiser: { deck: 0.104, r: 0.0325, w: 0.05, hanger: 0.15, track: 0.1, feet: [0.2, -0.3] },
+  park: { deck: 0.09, r: 0.027, w: 0.032, hanger: 0.135, track: 0.085, feet: [0.17, -0.33] },
+};
+export function buildBoard(kind = 'downhill') {
+  const g = new THREE.Group(), L = LOOKS[kind], base = BOARDS[kind].wheelbase ?? BOARD.wheelbase;
+  const top = new THREE.MeshLambertMaterial({ color: kind === 'cruiser' ? 0x2c3a34 : 0x1b1b1d }), wood = new THREE.MeshLambertMaterial({ color: 0xc9a66b });
+  const flat = (pts, from, to) => {      // a deck outline, extruded: length along z (the nose at +z), top at y = 0
+    const shape = new THREE.Shape(); pts(shape);
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.014, bevelEnabled: false, curveSegments: 4 });
+    geo.rotateX(Math.PI / 2); geo.rotateY(-Math.PI / 2);
+    const m = new THREE.Mesh(geo, [top, wood]); m.castShadow = true;       // (an extrusion's first material is its two faces, the second its edge)
+    const belly = new THREE.Mesh(new THREE.PlaneGeometry(0.17, to - from), new THREE.MeshLambertMaterial({ color: 0xb98a4a }));
+    belly.rotation.x = Math.PI / 2; belly.position.set(0, -0.0145, (from + to) / 2);
+    g.add(m, belly);
+  };
+  const kick = (z, long, wide, up) => {  // a kicked-up end: a rounded tongue, hinged where it leaves the flat
+    const shape = new THREE.Shape(); shape.moveTo(0, -wide); shape.lineTo(long * 0.55, -wide); shape.quadraticCurveTo(long, -wide * 0.9, long, 0); shape.quadraticCurveTo(long, wide * 0.9, long * 0.55, wide); shape.lineTo(0, wide); shape.closePath();
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.014, bevelEnabled: false, curveSegments: 4 });
+    geo.rotateX(Math.PI / 2); geo.rotateY(-Math.PI / 2);
+    const m = new THREE.Mesh(geo, [top, wood]); m.castShadow = true;
+    const hinge = new THREE.Group(); hinge.position.z = z; hinge.rotation.y = z < 0 ? Math.PI : 0; hinge.rotation.x = z < 0 ? up : -up; hinge.add(m); g.add(hinge);
+  };
+  if (kind === 'downhill') {
+    const w = 0.125, n = 0.47;           // a 37 inch directional topmount: wide at the front foot, a little taper to the tail
+    flat(sh => { sh.moveTo(-n, -w * 0.82); sh.lineTo(-n * 0.2, -w); sh.lineTo(n * 0.72, -w); sh.quadraticCurveTo(n, -w * 0.9, n, -w * 0.35); sh.lineTo(n, w * 0.35); sh.quadraticCurveTo(n, w * 0.9, n * 0.72, w); sh.lineTo(-n * 0.2, w); sh.lineTo(-n, w * 0.82); sh.closePath(); }, -n, n);
+  } else if (kind === 'cruiser') {
+    const w = 0.115, n = 0.42, t = -0.29; // 33 inches: a pointed nose, a kicktail behind the back truck
+    flat(sh => { sh.moveTo(t, -w * 0.9); sh.lineTo(n * 0.45, -w); sh.quadraticCurveTo(n * 0.95, -w * 0.8, n, 0); sh.quadraticCurveTo(n * 0.95, w * 0.8, n * 0.45, w); sh.lineTo(t, w * 0.9); sh.closePath(); }, t, n);
+    kick(t, 0.13, w * 0.9, 0.33);
+  } else {
+    const w = 0.105, n = 0.235;           // 32 inches: flat between the trucks' bolts, a nose and a tail the same
+    flat(sh => { sh.moveTo(-n, -w); sh.lineTo(n, -w); sh.lineTo(n, w); sh.lineTo(-n, w); sh.closePath(); }, -n, n);
+    kick(n, 0.17, w, 0.36); kick(-n, 0.17, w, 0.36);
+  }
   const metal = new THREE.MeshLambertMaterial({ color: 0x9aa0a6 }), thane = new THREE.MeshLambertMaterial({ color: 0xffffff });
-  const trucks = [], wheelGeo = new THREE.CylinderGeometry(0.035, 0.035, 0.052, 14);
+  const trucks = [], wheelGeo = new THREE.CylinderGeometry(L.r, L.r, L.w, 14), drop = L.deck - 0.014 - L.r;
   wheelGeo.rotateZ(Math.PI / 2);
   for (const end of [1, -1]) {
     const t = new THREE.Group();
-    t.position.set(0, -0.014, end * BOARD.wheelbase / 2);
-    const base = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.02, 0.085), metal), hanger = new THREE.Mesh(new THREE.BoxGeometry(0.165, 0.03, 0.035), metal);
-    base.position.y = -0.01;
+    t.position.set(0, -0.014, end * base / 2);
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.02, 0.085), metal), hanger = new THREE.Mesh(new THREE.BoxGeometry(L.hanger, 0.03, 0.035), metal);
+    plate.position.y = -0.01;
     const swing = new THREE.Group();
-    hanger.position.y = -0.045; swing.add(hanger);
-    for (const side of [1, -1]) { const wh = new THREE.Mesh(wheelGeo, thane); wh.position.set(side * 0.11, -0.058, 0); wh.castShadow = true; swing.add(wh); }
-    t.add(base, swing); g.add(t); trucks.push(swing);
+    hanger.position.y = -drop + 0.013; swing.add(hanger);
+    for (const side of [1, -1]) { const wh = new THREE.Mesh(wheelGeo, thane); wh.position.set(side * L.track, -drop, 0); wh.castShadow = true; swing.add(wh); }
+    t.add(plate, swing); g.add(t); trucks.push(swing);
   }
-  g.userData = { trucks, thane };
+  g.userData = { trucks, thane, kind };
   return g;
 }
-export const WHEEL_COLOR = { freeride: 0xf2e8d0, race: 0xe2553a };       // cream, and a red: no maker's colours
+export const WHEEL_COLOR = { freeride: 0xf2e8d0, race: 0xe2553a, cruiser: 0xe9a23b, park: 0xf4f4f0 };       // cream, and a red: no maker's colours
 
 // ---- The stances ----
 // Each joint as [toward the nose, toward your toes, up from the deck], metres, for a rider 1.78 m tall. `turn` is how far the chest has come round from
@@ -48,6 +73,8 @@ const S = (pelvis, neck, turn, handF, handB, footF, footB, kF, kB) => ({ pelvis,
 const ROAD = -DECK + 0.02;
 const POSE = {
   stand: S([0, 0, 0.84], [0.03, 0.04, 1.31], 0.25, [0.32, 0.16, 0.95], [-0.3, 0.18, 0.95], [0.25, 0.02, 0], [-0.25, 0, 0], [0.4, 1, 0.1], [-0.4, 1, 0.1]),
+  crouch: S([-0.03, 0.02, 0.5], [0.1, 0.06, 0.93], 0.3, [0.3, 0.2, 0.62], [-0.3, 0.18, 0.6], [0.25, 0.02, 0], [-0.25, 0, 0], [0.5, 1, 0.2], [-0.5, 1, 0.2]),
+  ollie: S([0, 0.02, 0.6], [0.07, 0.05, 1.05], 0.22, [0.44, 0.2, 1.18], [-0.44, 0.16, 1.12], [0.25, 0.02, 0.02], [-0.25, 0, 0.02], [0.6, 1, 0.2], [-0.6, 1, 0.2]),
   air: S([0, 0, 0.9], [0, 0.02, 1.38], 0.4, [0.5, 0.18, 1.46], [-0.52, 0.16, 1.44], [0.25, 0.02, 0], [-0.25, 0, 0], [0.4, 1, 0.1], [-0.4, 1, 0.1]),
   tuck: S([-0.17, 0, 0.55], [0.27, 0.02, 0.7], 0.92, [-0.3, 0.1, 0.63], [-0.32, -0.08, 0.63], [0.27, 0, 0], [-0.2, 0.04, 0.03], [1, 0.25, 0.3], [1, 0.5, -0.5]),
   heelUp: S([0, -0.2, 0.64], [0.02, -0.13, 1.11], 0.12, [0.46, 0.3, 1.06], [-0.46, 0.28, 1.04], [0.26, 0, 0], [-0.26, 0, 0], [0.45, 1, 0], [-0.45, 1, 0]),
@@ -75,7 +102,7 @@ export function buildRider(who) {
   // Slide gloves: a puck on each palm.
   const puck = new THREE.MeshLambertMaterial({ color: 0xf4f1e6 });
   g.userData.pucks = g.userData.limbs.map(L => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.02, 10), puck); m.rotation.x = Math.PI / 2; m.position.z = 0.03; L.hand.add(m); return m; });
-  g.userData.look = { slide: 0, heel: 1, down: 0, sw: 0, push: 0, air: 0 };
+  g.userData.look = { slide: 0, heel: 1, down: 0, sw: 0, push: 0, air: 0, crouch: 0, up: 0 };
   return g;
 }
 
@@ -90,7 +117,7 @@ export function boardFrame(b, hill, tip) {
   const up = _u.clone();
   _q.setFromAxisAngle(_f, -tip);                 // + tips the left rail down
   _l.applyQuaternion(_q); _u.applyQuaternion(_q);
-  _o.set(b.x, b.y, b.z).addScaledVector(up, DECK);
+  _o.set(b.x, b.y + (b.alt || 0), b.z).addScaledVector(up, LOOKS[b.kind]?.deck ?? DECK);
   return { o: _o.clone(), f: _f.clone(), l: _l.clone(), u: _u.clone(), up };
 }
 
@@ -111,6 +138,12 @@ export function poseAll(rider, board, b, hill, dt) {
   board.position.copy(F.o);
   board.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(F.l, F.u, F.f));      // the board is built with its nose at +z, up at +y
   board.userData.trucks[0].rotation.y = b.axle[0].steer; board.userData.trucks[1].rotation.y = b.axle[1].steer;
+  // Off the ground: the tail goes down and the nose up as it pops, it levels at the top; a flip rolls it, a shove-it turns it round under you.
+  ease('crouch', b.fall ? 0 : b.crouch, 18); ease('up', b.air && !b.fall ? 1 : 0, b.air ? 22 : 9);
+  if (b.air && b.trick?.pop) { const t = clamp(b.airT / 0.3, 0, 1); board.rotateX(-0.6 * Math.sin(Math.PI * t) * (1 - t * 0.4)); board.position.addScaledVector(F.up, 0.05 * Math.sin(Math.PI * t)); }
+  if (b.shoveDir) board.rotateY(Math.PI * b.shove * b.shoveDir);
+  if (b.tailFirst) board.rotateY(Math.PI);
+  if (b.flipDir) { board.rotateZ(-2 * Math.PI * b.flip * b.flipDir); board.position.addScaledVector(F.up, 0.06 * Math.sin(Math.PI * b.flip)); }
 
   // The stance, mixed from the ones above.
   let pose = mix(mix(POSE.stand, POSE.air, look.air), POSE.tuck, b.tuck);
@@ -120,6 +153,9 @@ export function poseAll(rider, board, b, hill, dt) {
     push.footB = [on ? 0.22 - ph * 1.1 : -0.38 + (ph - 0.55) * 0.5, 0.26, on ? ROAD : ROAD + 0.16 * Math.sin((ph - 0.55) / 0.45 * Math.PI)];
     pose = push;
   }
+  if (look.crouch > 0.01) pose = mix(pose, POSE.crouch, look.crouch);
+  if (look.up > 0.01) { pose = mix(pose, POSE.ollie, look.up); if (b.flipDir || b.shoveDir) { const lift = 0.16 * Math.sin(Math.PI * Math.max(b.flip, b.shove)); pose = { ...pose, footF: [pose.footF[0], pose.footF[1], pose.footF[2] + lift], footB: [pose.footB[0], pose.footB[1], pose.footB[2] + lift] }; } }
+  { const ft = LOOKS[b.kind].feet; pose = { ...pose, footF: [pose.footF[0] * ft[0] / 0.25, pose.footF[1], pose.footF[2]], footB: b.pushT > 0 ? pose.footB : [pose.footB[0] * -ft[1] / 0.25, pose.footB[1], pose.footB[2]] }; }
   if (look.sw) { const m = {}; for (const k of KEYS) m[k] = [-pose[k][0], pose[k][1], pose[k][2]]; pose = { ...m, handF: m.handB, handB: m.handF, footF: m.footB, footB: m.footF, kF: m.kB, kB: m.kF, turn: pose.turn }; }
   if (look.slide > 0.01) {
     const g = b.glove, sl = mix(mix(POSE.toeUp, POSE.heelUp, look.heel), mix(POSE.toeGlove, POSE.heelGlove, look.heel), g);
