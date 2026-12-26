@@ -103,13 +103,14 @@ export function steps(D) {
     yield* lines('It’s a nice day in it.'); yield* gail('It’s raining.'); yield* S.press('Step in'); E.still = true;
     yield* move(E, { ...back(1.0), y: y + 1.52 }, V(p.x, y, p.z), 0.9); sound.footstep('water'); sound.dip(0, 1, 1); Q.drip(p.x - s * 0.5, p.z - c * 0.5, 1); E.at.y -= 0.1; yield* S.wait(1.7); yield* gail(0.3, 'Did you step in it?'); yield* gail('Nobody ever got anywhere stepping in one.', 0.4); yield* lines('That kid rode through one.'); yield* S.fade(1, 0.8);
     // Back up the trail a little, and down through the middle of it.
-    let over = false, missed = false; const d = P.dee, dee = D.folk(DEE, d.x, d.z, d.face, { hands: [[-0.1, 0.92, 0.34], [0.12, 1.22, 0.3]] }), sh = Q.held(dee, S.add(T.shovel()), 0.62); Q.on(dee, { there: true }); Q.on(sh, { there: true }); S.par(S.fade(0, 0.8));
+    let over = false, missed = false, tries = 0; const d = P.dee, dee = D.folk(DEE, d.x, d.z, d.face, { hands: [[-0.1, 0.92, 0.34], [0.12, 1.22, 0.3]] }), sh = Q.held(dee, S.add(T.shovel()), 0.62); Q.on(dee, { there: true }); Q.on(sh, { there: true }); S.par(S.fade(0, 0.8));
+    const past = () => (b.x - p.x) * s + (b.z - p.z) * c;   // how far beyond it
     for (let go = true; go;) {
       go = false; missed = false; S.dark = 1; S.par(S.fade(0, 0.7));
       yield* D.rideTo({ way, name: 'Straight through the middle', within: 5, lesson: { after: 0.6, words: () => S.btn('pedal', 'Get some speed. Don’t go round it'), done: () => over }, until: () => missed, during: () => {
-        if (!over && Q.through()) { over = true; S.hint(); D.host.freshSky(); } else if (over) Q.holes.length && (Q.holes[0].was = true);
-        const dx = b.x - p.x, dz = b.z - p.z; if (!over && dx * s + dz * c > 5) missed = true; } });
-      if (missed) { yield* S.fade(1, 0.4); yield* gail('In it. Not round it.'); go = true; }
+        if (!over && (Q.through(H) || tries && past() > 0 && (Q.go(H), true))) { over = true; S.hint(); D.host.freshSky(); } else if (over) Q.holes.length && (Q.holes[0].was = true);
+        if (!over && past() > 5) missed = true; } });
+      if (missed) { yield* S.fade(1, 0.4); yield* gail('In it. Not round it.'); H.kind = 3; H.was = false; tries++; go = true; }
     }
     void H; yield* S.wait(0.6); yield* S.fade(1, 0.6); Q.quiet();
   }
@@ -132,11 +133,11 @@ export function steps(D) {
     for (let go = true; go;) {
       go = missed = false;
       yield* D.rideTo({ way: set0 ? way : way.slice(way.findIndex(a => Math.hypot(a[0] + 29.6, a[1] + 18.2) < 2)), name: 'Walt’s hole', within: 0.5, stop: false, lesson: set0 ? { after: 1, words: () => S.btn('pedal', 'Down, and through every one'), done: () => n > 0 } : null, until: () => over || missed, during: (dt, i, k) => {
-        const H = Q.through(); if (H === two) over = true; else if (H) { n++; if (past[n]) says(past[n].slice(6)); }
+        const H = Q.through(two); if (H === two) over = true; else if (H) { n++; if (past[n]) says(past[n].slice(6)); }
         // Missed one, and so on the wrong side in the street: there is one more.
         if (!spare && set0 && !Q.there && k / way.length > 0.66 && b.x > -160) spare = hole(P.spare);
-        const dx = b.x - last.x, dz = b.z - last.z; if (!over && dx * s + dz * c > 4 && Math.hypot(dx, dz) < 12) missed = true; } });
-      if (missed || !over) { set0 = false; yield* S.fade(1, 0.4); Q.side(true); two.was = false; S.par(S.fade(0, 0.6)); go = true; }
+        const dx = b.x - last.x, dz = b.z - last.z; if (!over && dx * s + dz * c > (set0 ? 4 : 0) && Math.hypot(dx, dz) < 12) { if (set0) missed = true; else { Q.go(two); over = true; } } } });   // sent back once, never twice
+      if (missed || !over) { set0 = false; two.kind = 3; yield* S.fade(1, 0.4); Q.side(true); two.was = false; S.par(S.fade(0, 0.6)); go = true; }
     }
     // Out of it, in April, over Walt.
     if (Q.there) Q.side(false); const y = height(last.x, last.z), W0 = P.walt; Q.sheet(V(last.x, y, last.z), { x: (W0.x - last.x) / 3.6, z: (W0.z - last.z) / 3.6 }, 240, 6);
