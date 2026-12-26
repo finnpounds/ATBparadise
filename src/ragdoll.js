@@ -4,17 +4,18 @@
 // everything lies still, the rider gets up and the ride goes on. No rendering: bikeMesh.js draws it.
 // The riding physics is not touched; physics.js only reports what was hit (b.hit) for main.js to decide.
 import { BIKE } from './world.js';
-import { FLIP_MIDDLE } from './physics.js';
+import { FLIP_MIDDLE, SQUARE } from './physics.js';
 
 const G = 9.8;
 const STEP = 1 / 240;     // s: the longest substep; short steps keep the sticks from stretching
 const ITER = 8;           // passes over the sticks per substep
 const SLIDE = 0.65;       // friction of a body or a bike on the ground
 const BOUNCE = 0.25;      // how much of the speed into a tree or a wall comes back out
-// When to call a crash. 18 km/h straight into a trunk, a rock or a wall; a landing at 9 m/s into the
-// ground (a flat landing off about 4 m); and every crash physics.js already names (over the bars, looped
-// out, washed out, landed sideways) once the ride was going faster than a walk.
-export const CRASH = { hit: 5, impact: 9, named: 2.5 };
+// When to call a crash. 25 km/h into a trunk, a rock or a wall, and squarely (SQUARE, physics.js: a clip is ridden off); and every
+// crash physics.js already names (over the bars, looped out, washed out, landed sideways) once the ride was going faster than a walk.
+// Never how hard a landing was (Finn, 2026-12-26: "fall damage is 0"): it was 9 m/s into the ground, a flat landing off about 4 m.
+export const CRASH = { hit: 7, named: 2.5 };
+export const thrown = b => b.hit > CRASH.hit && b.square >= SQUARE;
 
 export const JOINTS = ['head', 'neck', 'pelvis', 'shoulderL', 'shoulderR', 'elbowL', 'elbowR', 'handL', 'handR',
   'hipL', 'hipR', 'kneeL', 'kneeR', 'footL', 'footR'];
@@ -92,7 +93,7 @@ const stick = (B, a, b, kind = 'fixed', k = 1) => {
 // Start a crash. b is the bike from physics.js (its position and lean the moment it happened), v0 the
 // velocity it had just before (the hit has already taken some away from b), L the layout, and kind one
 // of 'hit' (with n, the way out of what was hit), 'over the bars!', 'looped out!', 'washed out!',
-// 'landed sideways!' or 'landing'. random gives a little variety (Math.random in the game); world, to
+// or 'landed sideways!'. random gives a little variety (Math.random in the game); world, to
 // start clear of the trunk or wall.
 export function startCrash(b, v0, L, kind, { n = null, random = Math.random, world = null } = {}) {
   const fx = Math.sin(b.heading), fz = Math.cos(b.heading), fwd = [fx, 0, fz], right = [-fz, 0, fx];
@@ -106,13 +107,12 @@ export function startCrash(b, v0, L, kind, { n = null, random = Math.random, wor
 
   // Each kind: the rider's velocity, and a spin (axis times rad/s) about a pivot; the same for the bike.
   let rv = v0, rspin = [0, 0, 0], rpivot = feet, bv = [b.vx, 0, b.vz], bspin = [0, 0, 0], bpivot = frame.front;
-  if (kind === 'hit' || kind === 'over the bars!' || kind === 'landing') {
+  if (kind === 'hit' || kind === 'over the bars!') {
     // The bike stops; the rider carries on, up and over the front, head first.
-    rv = add(mul(v0, kind === 'landing' ? 0.9 : 0.85), [0, (kind === 'landing' ? 0.5 : 1.2) + 0.12 * speed, 0]);
+    rv = add(mul(v0, 0.85), [0, 1.2 + 0.12 * speed, 0]);
     rspin = mul(tilt(fwd), (0.45 + jiggle() * 0.3) * speed);
     if (kind === 'hit' && n) bv = add(bv, mul([n[0], 0, n[1]], 0.25 * speed));   // the bike bounces back off the trunk a little
     bspin = mul(tilt(fwd), (kind === 'hit' ? 0.2 : 0.5) * speed);                 // and its back wheel kicks up
-    if (kind === 'landing') bv = mul(v0, 0.7);
     rspin = add(rspin, mul(fwd, jiggle() * 2));
   } else if (kind === 'looped out!') {
     // Off the back: the bike goes over backwards and the rider sits down hard behind it.

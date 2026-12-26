@@ -397,11 +397,12 @@ export function wear(state, metres, { braking = 0, skidding = false, surface = '
   state.lubed = Math.max(0, state.lubed - metres);
 }
 
-// A landing knocks the wheels out of true: nothing under 4.5 m/s, and a big drop takes a few percent (about 2% at 7 m/s)
-// off a sound wheel. strength is wheelStrength() of the build; true never drops below 30%.
+// A landing knocks the wheels out of true: nothing under 4.5 m/s, and a big drop takes a few percent (about 2% at 7 m/s
+// off a sound wheel), and no more than KNOCK_MOST's however far the fall (Finn, 2026-12-26: "fall damage is 0": a big one is not to bend a wheel by itself). strength is wheelStrength() of the build; true never drops below 30%.
+export const KNOCK_MOST = 8;           // m/s
 export function knock(state, impact, strength) {
   if (state.free || impact < 4.5) return 0;
-  const loss = 0.006 * (impact - 4.5) ** 1.5 / strength;
+  const loss = 0.006 * (Math.min(impact, KNOCK_MOST) - 4.5) ** 1.5 / strength;
   state.true = Math.max(0.3, (state.true ?? 1) - loss);
   return loss;
 }
