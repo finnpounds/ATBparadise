@@ -17,6 +17,7 @@ import { lantern } from '../second/ch7kit.js';
 import * as T from './things.js';
 
 const { THREE } = T, PI = Math.PI;
+const BRISK = 0.7, upFor = words => 1.35 + words.length * 0.05;   // seconds a line stays up
 export const wear = (kit, look) => ({ kit: dressed(kit), look: { skin: 2, hair: 'short', hairColor: 'brown', beard: 'none', height: 174, ...look } });
 const ME = { skin: 3, hair: 'curly', hairColor: 'black', height: 172 };
 export const YOU = wear({ top: 'thermal', over: 'slicker', bottoms: 'work-pants', shoes: 'boots' }, ME);
@@ -72,6 +73,12 @@ export function water(D, { month = 1.9, sides = {} } = {}) {
       const H = { m, pd, was: true, small: p.small, over: false, size(k) { m.visible = k > 0.02; m.scale.set(k, 1, k); pd.a = Math.max(0.01, p.a * k); pd.b = Math.max(0.01, p.b * k); if (k <= 0.02) H.dry(); }, dry() { if (H.over) return; H.over = true; off(); const i = PW.list.indexOf(pd); if (i >= 0) PW.list.splice(i, 1); Q.holes = Q.holes.filter(h => h !== H); m.visible = false; } };
       S.later(() => { H.dry(); geo.dispose(); }); Q.holes.push(H); return H;
     },
+    // A dark sheet in a hole, drawn after the ground and the trails and before its water: on pale ground the ground would else drown the picture.
+    dark(H) {
+      const g = H.m.geometry, rim = g.getAttribute('rim'), c = [], d = new THREE.BufferGeometry(); for (let i = 0; i < rim.count; i++) c.push(0.05, 0.06, 0.07, 0.94 * Math.min(1, (1 - rim.getX(i)) * 3));
+      d.setAttribute('position', g.getAttribute('position')); d.setIndex(g.index); d.setAttribute('color', new THREE.Float32BufferAttribute(c, 4));
+      const m = new THREE.Mesh(d, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); m.position.y = 0.01; H.m.renderOrder = 1; m.renderOrder = 0.5; H.m.add(m); S.later(() => { d.dispose(); m.material.dispose(); }); return H;
+    },
     // Riding through one, near enough its middle and not at a crawl: over to the other side. Gives back the hole. For a ride's during().
     through() {
       const v = Math.hypot(b.vx, b.vz); let got = null;
@@ -101,7 +108,7 @@ export function water(D, { month = 1.9, sides = {} } = {}) {
       const was = F.tick; F.tick = () => { F.want.x = b.x; F.want.z = b.z; lay(); }; S.later(() => { F.tick = was; }); return lay;
     },
     // A light somewhere: a lantern (amber), or a day coming up out of a hole. at(v): where, each frame; k(): how bright.
-    light(at, k = () => 1, hue = [1, 0.4, 0.12]) { const p = V(0, 0, 0); LIGHT.wlFireHue.value.set(...hue); let on = true; S.par((function* () { while (on) { yield; at(p); D.host.fire([p.x, p.y, p.z, k()]); } D.host.fire(null); })()); return { off() { on = false; D.host.fire(null); }, hue: (...h) => LIGHT.wlFireHue.value.set(...h) }; },
+    light(at, k = () => 1, hue = [1, 0.4, 0.12], bare = false) { const p = V(0, 0, 0); LIGHT.wlFireHue.value.set(...hue); let on = true; S.par((function* () { while (on) { yield; at(p); D.host.fire([p.x, p.y, p.z, k(), bare]); } D.host.fire(null); })()); return { off() { on = false; D.host.fire(null); }, hue: (...h) => LIGHT.wlFireHue.value.set(...h) }; },
     lantern(k = 1) { const L = lantern(); L.lit(k); S.add(L.root); return L; },
     // Rain coming up: what falls into a hole on its far side comes out of it on this one, and drops back round it.
     uprain(p, n = 150, tall = 2.6) {
@@ -151,9 +158,10 @@ export function water(D, { month = 1.9, sides = {} } = {}) {
       S.hint(); yield* S.wait(0.5); arm.hide(); arm2.hide(); S.drop(ta);
     },
     // The radio on your collar.
-    *gail(...all) { for (const l of all) { if (typeof l === 'number') { yield* S.wait(l); continue; } hiss(); yield* S.line(`Gail: ${l}`); } },
+    // Few words, and on to the next (Finn, 2026-12-26: "much too long"): a line stays up a little less long than in the other stories, and a pause between two (a number) is 0.7 of what is written.
+    *gail(...all) { for (const l of all) { if (typeof l === 'number') { yield* S.wait(l * BRISK); continue; } hiss(); yield* S.line(`Gail: ${l}`, upFor(l)); } },
     says(l) { hiss(); S.say(`Gail: ${l}`); },
-    *lines(...all) { for (const l of all) typeof l === 'number' ? yield* S.wait(l) : yield* S.line(l); },
+    *lines(...all) { for (const l of all) typeof l === 'number' ? yield* S.wait(l * BRISK) : yield* S.line(l, upFor(l.replace(/^\w+: /, ''))); },
     hiss: () => hiss(),
     eyes(E, slow) { return K.eyes(E, slow); },
     // The eyes go somewhere else, and look at a point as they do.

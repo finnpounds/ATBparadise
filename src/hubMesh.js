@@ -156,8 +156,8 @@ export function createHubLooks({ scene, world, HUBS, WOODS, ground, more = [] })
         f.cones.forEach((c, i) => { c.scale.set(1, 0.8 + 0.35 * Math.abs(Math.sin(t * (7 + i * 2.3) + i)), 1); c.rotation.y = t * (1 + i); });
       }
       if (own) {
-        const [x, y, z, burn] = own, d = Math.hypot(x - from.x, y - from.y, z - from.z), k = burn * flicker(t, 1);
-        shine(ownGlow, [x, y, z], d, k, dark);
+        const [x, y, z, burn, bare] = own, d = Math.hypot(x - from.x, y - from.y, z - from.z), k = burn * flicker(t, 1);
+        if (bare) ownGlow.visible = false; else shine(ownGlow, [x, y, z], d, k, dark);   // bare: light with no halo (its card would cut the ground in a hard line)
         light.push([d, x, y, z, k]);
       } else ownGlow.visible = false;
       // The light itself: the three nearest, as far off as you'd see the trees round one; by day only close by, and faint.

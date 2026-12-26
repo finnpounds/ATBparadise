@@ -79,8 +79,12 @@ export function createStage({ renderer, scene, camera, sound, input, onMenu, gue
     say(text, secs = 0) {
       // Somebody else's words come as "Murph: Where?": the name goes small over them, as people talk everywhere in the game.
       if (text) { const [, who, words] = /^([\w ]{2,16}): ([^]*)$/.exec(text) ?? [0, '', text], name = document.createElement('small'); name.textContent = who; el.say.replaceChildren(...(who ? [name] : []), words); fitTo(el.say, el.say); }
-      el.say.style.opacity = text ? 1 : 0; saying = secs || (text ? 1.6 + text.length * 0.055 : 0); sayT = 0; if (text) lines.push(text); },
-    *line(text, secs) { S.say(text, secs); yield* S.wait(saying + 0.15); },
+      el.say.style.opacity = text ? 1 : 0; saying = secs || (text ? 1.3 + text.length * 0.048 : 0); sayT = 0; if (text) lines.push(text); },
+    // A press goes on to the next line, for whoever reads faster than it waits; not while a button is asked for something else, or out on the bike.
+    *line(text, secs) {
+      S.say(text, secs);
+      for (let t = 0, all = saying + 0.12; t < all;) { t += yield; if (t > 0.35 && input.press && !(+el.hint.style.opacity) && !S.fingers) { if (lines.at(-1) === text) S.say(''); return; } }
+    },
     hint(html) { el.hint.style.opacity = html ? 1 : 0; if (html) el.hint.innerHTML = html + '<i></i>'; },
     fill(k) { const i = el.hint.querySelector('i'); if (i) i.style.transform = `scaleX(${Math.max(0, Math.min(1, k))})`; },
     top(text) { el.top.style.opacity = text ? 1 : 0; if (text) el.top.innerHTML = text; },
