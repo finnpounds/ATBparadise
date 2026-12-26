@@ -32,3 +32,13 @@
   - **Moving about**: a little quicker round below 15 mph. Much more than that and full turns down a hill stop you dead (at 1.4 times it did; it is 1.2).
   - **Snow**: soft snow gives under a turn and pushes you up out of it, as much as 8 inches, and a hop on the way up goes higher; an edge taking hold is a tick in the hands and the ears; lumps work the knees; skis dragged over hard snow shake the view a very little.
   - **Forgiving**, as the bike (docs/riding.md): a tree clipped is a glance, only one met squarely (within the middle three fifths) at 13 mph or more puts you down. No landing does, however big or sideways; it costs speed.
+- **Powder and pillows (2026-12-26).** Finn: "You should probably also be able to ski some powder and pillows and stuff like that. That'd make all the butters and the turns and the weighting of the skis super, super fun." Not felt by Finn yet; every number is a guess.
+  - **Your weight**: the left stick forward and back (`s.fore`). In deep snow, back brings the tips up, so you run on top sooner and quicker; forward digs in, turns quicker and slows you (on 30%: 37 mph back, 35 level, 18 on the tips). On firm snow it only tightens a turn a little. In deep snow the
+    stick back is therefore not the tail butter; L1 still is. Keys have no fore and aft.
+  - **The bounce**: a turn presses you down in it and it pushes you back. □ held and let go at the bottom throws you up out of it and on, off the snow if hard enough; in time with the turns it is about 30 mph where doing nothing is 24, and out of time it is slower than nothing.
+  - **Pillow lines**: 36 of them on nine islands (16 on Four Winds), "<lift> Pillows", 250 to 900 ft long and 45 ft wide, marked with yellow discs, beside the runs and clear of them. `tools/skiruns.mjs` finds the steep ground and writes `LINES`; `powder.js` lays the snow and the pillows on it, each standing 3 to 9 ft
+    over the slope below it. Landing in deep snow is soft. Trees and shrubs on them are cut as for the runs (all year; about 1% more on Four Winds).
+  - **The snow is only there on skis.** Skis are given `snowWorld` (`powder(world).world`), the world with the snow on its height; the land, the bike and everything else are as they were, in winter too.
+  - **Any island can have it**: give it `places.powder`, as `places.pistes`, `[{ n, w, pts: [x, z, ...] }]` from the top down, w half its width. The pillows are laid by dice from the line's name, wherever it falls 22% or more and nothing is in the way.
+  - Drawn without a shadow of its own: that close to the ground it striped itself. check.mjs "Powder" skis every line three ways down.
+
