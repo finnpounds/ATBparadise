@@ -11,6 +11,7 @@ import { bakeFlat } from './partMesh.js';
 import { works } from './machines.js';
 import { KINDS, brick, onRoof, rows } from './cityMesh.js';
 import { COUNTRY } from './countryMesh.js';
+import { townSpill, lampSpill } from './windowlight.js';
 
 const OWN = { 'Drop Bar Brewing': 'brewery', 'Wrenchberg Ironworks': 'ironworks', 'High Gear Farm': 'weed-farm' };
 const FRAME = 0xf0ebdf, CREAM = 0xf3ead6, WOOD = 0x6b4a32, IRON = 0x2e3a3a, GLASS = 0x5f7f90, FLOWERS = [0xd9604c, 0xe8b64a, 0xf2efe6, 0xb36aa8];
@@ -18,8 +19,13 @@ const flat = color => new THREE.MeshLambertMaterial({ color, flatShading: true }
 
 export function buildTown({ BUILDINGS, STORE, POST, LAMPS, height, facing, whole = () => false }) {
   const things = new THREE.Group(), town = new THREE.Group(), out = new THREE.Group(), signs = [], own = [], hands = [];   // own: the lit windows of what can be stopped (machines.js), dark while it is
-  let lit = town;
+  let lit = town, now = null;
+  const panes = new Map();                                  // building: its lit panes, for the light they lay on the street (windowlight.js)
   const box = (to, w, h, d, color, x, y, z) => {
+    if (to === lit && now && h > 0.45 && Math.min(w, d) <= 0.12 && Math.max(w, d) > 0.4) {      // a pane: thin one way, which is the way it looks
+      const q = panes.get(now) ?? panes.set(now, { list: [], group: lit }).get(now);
+      q.list.push({ x, y, z, w: Math.max(w, d), h, face: w < d ? (x > now.x ? Math.PI / 2 : -Math.PI / 2) : z > now.z ? 0 : Math.PI });
+    }
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), flat(color));
     m.position.set(x, y, z);
     to.add(m);
@@ -37,11 +43,11 @@ export function buildTown({ BUILDINGS, STORE, POST, LAMPS, height, facing, whole
       }
     }
   };
-  for (const q of [STORE, POST]) if (q && !q.box.own && !whole(q.box)) sides(q.box, height(q.x, q.z), q.face, [1.6]);
+  for (const q of [STORE, POST]) if (q && !q.box.own && !whole(q.box)) { now = q.box; sides(q.box, height(q.x, q.z), q.face, [1.6]); }
   BUILDINGS.forEach((b, n) => {
     if (!b.front || whole(b)) return;                       // (whole: dressed.js has drawn it, front and all)
     const id = OWN[b.front.sign] ?? (b.front.clock ? 'town-clock' : null);
-    lit = town;
+    lit = town; now = b;
     if (id) { lit = new THREE.Group(); own.push([id, lit]); }
     // The front is the side toward the nearest path, as a porch's is (main.js). u runs along it, v out from the wall.
     const f = b.front, y = height(b.x, b.z), [alongX, s] = facing(b), W = alongX ? b.w : b.d, deep = (alongX ? b.d : b.w) / 2;
@@ -105,7 +111,7 @@ export function buildTown({ BUILDINGS, STORE, POST, LAMPS, height, facing, whole
       }
     }
   });
-  lit = town;
+  lit = town; now = null;
   for (const [x1, z1, x2, z2, paper] of LAMPS) {
     const y1 = height(x1, z1), y2 = height(x2, z2), TALL = paper ? 3.9 : 4.6;
     if (paper) for (const [x, z, y] of [[x1, z1, y1], [x2, z2, y2]]) { box(things, 0.16, TALL + 0.3, 0.16, WOOD, x, y + TALL / 2, z); box(things, 0.5, 0.3, 0.5, 0x8d8a80, x, y + 0.1, z); }
@@ -158,7 +164,9 @@ export function buildTown({ BUILDINGS, STORE, POST, LAMPS, height, facing, whole
   let told = null;
   // Windows, lamps and bulbs come on as it gets dark (night 0 to 1), but for those of a place that has stopped. The clock tells the
   // hour of the day; stopped, it says ten past ten, as every clock in a shop window.
-  return { mesh: out, light(night, hour = 10.17) {
+  const spills = [...panes].map(([b, q]) => { const id = own.find(([, g]) => g === q.group)?.[0]; return townSpill(b, height(b.x, b.z), q.list, id ? () => works(id) : undefined); });
+  spills.push(...lampSpill(LAMPS.flatMap(([a, b, c, d, paper]) => paper ? [] : [[a, b], [c, d]])));
+  return { mesh: out, spills, light(night, hour = 10.17) {
     const k = Math.min(1, Math.max(0, (night - 0.25) / 0.35)) * 0.85;
     for (const [id, m] of glows) m.material.emissiveIntensity = id && !works(id) ? 0 : k;
     const t = works('town-clock') ? Math.floor(hour * 60) : 610;

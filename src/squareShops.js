@@ -12,6 +12,7 @@ const NAMES = ['Tire & Letters', 'The Bookworm Drive', 'Cog in the Wheel Books',
 const PAINT = [0x2f5d62, 0x7a2f35, 0x2f4a3a, 0x33496e, 0xb8752e, 0x54443b, 0x8a3b3b, 0x56764a, 0xd2b04c, 0x3b3f46, 0xe0d8c4, 0x6c4a6a, 0x3f7f86, 0xa3502f];
 const STRIPE = [[0xb8402f, 0xf0e8d6], [0x2f6b4a, 0xf0e8d6], [0x2f4f7a, 0xf0e8d6], [0xd9a63a, 0xf0e8d6], [0x7a2f45, 0xe8cfc0], [0x3a3f44, 0xd9d2c0]];
 const OWN = { coop: 0xc4552d, cafe: 0x3b2f2a, shop: 0x8e2232, garage: 0x3f5a48, store: 0x2c6a5a, post: 0x2c4470, leavitt: 0x23342b };
+export const shopLit = i => Math.round(dice(i, 2) * 499) / 499 > 0.14;      // whether that shop's window is lit after dark (squareMesh.js's shader asks the same)
 const dice = (n, k) => { const s = Math.sin(n * 57.3 + k * 113.9) * 43758.5453; return s - Math.floor(s); };
 
 export function shopfronts({ CITY, high, of, BUILDINGS }) {
