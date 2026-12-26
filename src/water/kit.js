@@ -127,7 +127,7 @@ export function water(D, { month = 1.9, sides = {} } = {}) {
     drip(x, z, hard = 0.6) { const w = U.wakes.value; w[Math.floor(rand() * w.length)].set(x, z, 0, hard); sound.dip(0, 2, 0); },
     // Round a point, as somebody at `face` sees it: r to the right, f ahead, up off the ground.
     frame: (p, face) => (r, f, up = 0) => { const s = Math.sin(face), c = Math.cos(face), x = p.x + s * f - c * r, z = p.z + c * f + s * r; return V(x, height(x, z) + up, z); },
-    flat(o, p, up = 0.03) { o.position.set(p.x, height(p.x, p.z) + up, p.z); o.quaternion.setFromUnitVectors(V(0, 1, 0), V(height(p.x - 1, p.z) - height(p.x + 1, p.z), 2, height(p.x, p.z - 1) - height(p.x, p.z + 1)).normalize()); return o; },
+    flat(o, p, up = 0.03) { o.traverse(m => { m.receiveShadow = false; }); o.position.set(p.x, height(p.x, p.z) + up, p.z); o.quaternion.setFromUnitVectors(V(0, 1, 0), V(height(p.x - 1, p.z) - height(p.x + 1, p.z), 2, height(p.x, p.z - 1) - height(p.x, p.z + 1)).normalize()); return o; },
     // Gravel into a hole, by the shovel: back to the heap, forward over the water (chapter one's, holes.js, for any hole). H: the hole; from, to: where it digs and where it throws; n: how many loads it takes; each(i, k): after load i, k of it filled.
     *fill(E, H, { from, to, heap = null, patch = null, n = 3, each = null, colors = {} }) {
       const arm = Q.hand({ sleeve: 0xe3b52e, skin: 0xc98f68, ...colors }), arm2 = Q.hand({ sleeve: 0xe3b52e, skin: 0xc98f68, ...colors, s: 1 }), sh = S.add(T.shovel()), up = V(0, 1, 0), blade = V(0, 0, 0), top = V(0, 0, 0), d = V(0, 0, 0), roll = new THREE.Quaternion(); let k = 0.55, loaded = false, done = 0, told = '', size = 1; D.drag.y = 0; if (patch) patch.visible = false;

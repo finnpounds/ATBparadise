@@ -8498,15 +8498,18 @@ if (!process.env.MAP) { // The saves of Second Best Day Ever, and its scenes wat
     if (!has.length || has.join() !== said.join()) bad.push(`${p.id}: steps ${has.join()} against ${said.join()} in story.js`);
   }
   if (here) {
-    for (const [name, p] of Object.entries(here)) if (p.route) { ways++; p.route.forEach(([x, z], i) => { if (W.surfaceAt(x, z) === 'water') bad.push(`${name} goes into the water at ${x}, ${z}`); if (!i) return; const [u, v] = p.route[i - 1], d = Math.hypot(x - u, z - v); far += d; if (d > 60) bad.push(`${name} jumps ${d.toFixed(0)} m`); if (Math.abs(W.height(x, z) - W.height(u, v)) > 0.3 * d + 0.3) bad.push(`${name} is a wall at ${x}, ${z}`); for (let k = 0; k < d; k += 0.4) if (W.bikeBlocked(u + (x - u) * k / d, v + (z - v) * k / d, 0)) { bad.push(`${name} goes through something near ${x}, ${z}`); break; } }); }
+    for (const [name, p] of Object.entries(here)) if (p.route) { ways++; W.setFrozen(name === 'ice'); p.route.forEach(([x, z], i) => { if (W.surfaceAt(x, z) === 'water') bad.push(`${name} goes into the water at ${x}, ${z}`); if (!i) return; const [u, v] = p.route[i - 1], d = Math.hypot(x - u, z - v); far += d; if (d > 60) bad.push(`${name} jumps ${d.toFixed(0)} m`); if (Math.abs(W.height(x, z) - W.height(u, v)) > 0.3 * d + 0.3) bad.push(`${name} is a wall at ${x}, ${z}`); for (let k = 0; k < d; k += 0.4) if (W.bikeBlocked(u + (x - u) * k / d, v + (z - v) * k / d, 0)) { bad.push(`${name} goes through something near ${x}, ${z}`); break; } }); }
+    W.setFrozen(false);   // `ice` crosses the lake in January
     // Every hole on the way down lies across it: a rider on the line goes through its middle. Going through turns the year over, so an odd number of them with Walt's.
-    const line = here.down.route, off = h => { let m = 1e9; for (let i = 1; i < line.length; i++) { const [a, c] = line[i - 1], [e, g] = line[i], l = (e - a) ** 2 + (g - c) ** 2, k = Math.max(0, Math.min(1, ((h.x - a) * (e - a) + (h.z - c) * (g - c)) / l)); m = Math.min(m, Math.hypot(a + (e - a) * k - h.x, c + (g - c) * k - h.z)); } return m; };
+    const line = here.down.route, near = (r, h) => { let m = 1e9; for (let i = 1; i < r.length; i++) { const [a, c] = r[i - 1], [e, g] = r[i], l = (e - a) ** 2 + (g - c) ** 2, k = Math.max(0, Math.min(1, ((h.x - a) * (e - a) + (h.z - c) * (g - c)) / l)); m = Math.min(m, Math.hypot(a + (e - a) * k - h.x, c + (g - c) * k - h.z)); } return m; }, off = h => near(line, h);
     for (const h of [...here.holes, here.two, here.spare]) if (off(h) > 1) bad.push(`the hole at ${h.x}, ${h.z} is ${off(h).toFixed(1)} m off the way down`);
+    // The later chapters' holes, each on the way that goes through it.
+    for (const [way, h] of [['sunrise', 'four'], ['aboard', 'pond'], ['shoreway', 'five'], ['ice', 'under'], ['twiceOut', 'two'], ['twiceBack', 'two'], ['last', 'eight'], ['last', 'one']]) { const d = near(here[way].route, here[h]); if (d > 1.6) bad.push(`${h} is ${d.toFixed(1)} m off ${way}`); }
     if (here.holes.length % 2) bad.push('the way down ends on the wrong side');
     const p = here.one, was = W.puddleAt(p.x, p.z), take = W.lendPuddle(p), full = W.puddleAt(p.x, p.z); take(); if (!(full > 0.8) || W.puddleAt(p.x, p.z) !== was) bad.push('a lent puddle does not come and go');
   }
   if (bad.length) fail.push(`Standing Water: ${bad.slice(0, 6).join('; ')}`);
-  if (!process.env.MAP || here) console.log(`\nStanding Water: ${WATER.length} chapter, ${Object.values(WATER_STEPS).flat().length} steps${here ? `; ${ways} ways, ${(far / 1000).toFixed(1)} km` : ''}`);
+  if (!process.env.MAP || here) console.log(`\nStanding Water: ${WATER.length} chapters, ${Object.values(WATER_STEPS).flat().length} steps${here ? `; ${ways} ways, ${(far / 1000).toFixed(1)} km` : ''}`);
 }
 console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, +(process.env.FAILS || 12)).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);
 // Run on its own, the check covers every map there is to ride: Four Winds here, then each other in a fresh process (the second story's own island too).

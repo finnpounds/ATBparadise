@@ -45,5 +45,5 @@ export const WATER_PLACES = { homespoke: {
   // ---- Chapter 8: down Spoke Street through the last one, past Walt in the rain, and through the first one ----
   eight: hole(39, -33, 1.75, 1.8, 2.2),
   last: { route: [[105, -39], [78, -39], [66, -36.3], [51, -35.4], [39, -33], [27, -31.6], [16, -31.2], [5, -30], [-6, -26.6], [-12.1, -23], [-29.6, -18.6], [-47.1, -14.4], [-52.5, -13.2], [-64.6, -10.2], [-82.3, -6.6]] },
-  own: hole(-148.9, 30.0, 0.6, 0.95, 0.8, 0.05),
+  own: hole(-148.9, 30.0, 0.6, 1.15, 0.95, 0.11),
 } };

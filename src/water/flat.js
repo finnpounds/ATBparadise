@@ -16,7 +16,7 @@ export function steps(D) {
   const tow = at => { const g = S.add(T.trailer()), q = { x: 0, z: 0, on: false }; S.par((function* () { for (;;) { yield; const { x, z, heading } = at(), hx = x - Math.sin(heading) * 0.55, hz = z - Math.cos(heading) * 0.55; if (!q.on || Math.hypot(q.x - hx, q.z - hz) > 5) { q.on = true; q.x = hx - Math.sin(heading) * 1.2; q.z = hz - Math.cos(heading) * 1.2; } const dx = hx - q.x, dz = hz - q.z, d = Math.hypot(dx, dz) || 1; q.x = hx - dx / d * 1.25; q.z = hz - dz / d * 1.25; const f = Math.atan2(dx, dz); g.position.set(q.x, height(q.x, q.z), q.z); g.rotation.order = 'YXZ'; g.rotation.set(-Math.atan2(height(hx, hz) - height(q.x, q.z), 1.25), f, 0); } })()); return g; };
   const parked = (at, r, f, turn) => { const g = S.add(T.trailer()); g.position.copy(at(r, f)); g.rotation.y = turn; return g; };
   const heapAt = (at, r, f) => { const h = S.add(T.gravel(0.62, 0.36)); h.position.copy(at(r, f)); return h; };
-  const patchOn = (p, k = 1) => { const g = flat(S.add(T.gravel(1.5 * k, 0, 5)), p); g.scale.set(p.a / 1.5 * 1.04, 1, p.b / 1.5 * 1.04); return g; };
+  const patchOn = (p, k = 1) => { const g = flat(S.add(T.gravel(1.5 * k, 0, 5)), p); g.scale.set(p.a / 1.5 * 1.04, 1, p.b / 1.5 * 1.04); g.visible = false; return g; };
 
   // ---- Friday. ----
   function* gravel() {
