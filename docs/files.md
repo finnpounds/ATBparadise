@@ -258,6 +258,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/ski.js` | How skis ride: leaning, carving, skidding, tucking, skating, hockey stops, loading a hop, the air, landings, falls, sliding rails. No rendering; not the bike's physics. |
 | `src/skiing.js` | Skiing put to work in the game: skis on and off, the skier written onto `bike` for the rest of the game, a run's tally, rumble, words, the lifts' side of it. main.js `skiFrame` calls it. |
 | `src/skiMesh.js` | How it looks: skis, boots, poles and the body on them, spray, powder and tracks, the runs' combed snow and bamboo poles. |
+| `src/airsound.js` | The wind round a wing you hang from (hang glider, paraglider, the second story's glide), all made from noise. `sound.air`. |
 | `src/skisound.js` | Edges, skids, soft snow, a rail, wind, landings and poles, all made from noise. |
 | `src/pistes.js`, `src/skiruns.js` | The ski runs: skiruns.js is the list (written by `tools/skiruns.mjs`, never by hand), pistes.js measures them, marks them green, blue or black, and fells the trees on them (`cutRuns`). |
 | `src/railslide.js` | Sliding along the game's one set of rails (`world.GRINDS`) on anything without wheels: skis now, a board when one wants it. The bike's own way is grind.js. |

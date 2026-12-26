@@ -113,6 +113,7 @@ export function createParaglide({ scene, state, sound, sky }) {
       s.vario += (g.vy - s.vario) * Math.min(1, dt * 3);
       const lifted = g.t > 2 && varioDue(s.beep, g, dt);
       if (lifted) sound.vario?.(lifted);   // as the hang glider's
+      sound.air?.(g.v, g);
       hang(s, g.x, g.y, g.z, g.heading, g.bank, -0.6 * (g.path + LEVEL), 0.85 + 0.15 * s.open - 0.5 * (1 - s.open));
       s.agl = Math.max(0, g.y - world.height(g.x, g.z));
       s.words = `${US.mph(g.ground)} mph · ${US.feet(s.agl)} up · ${g.path < -0.3 ? 'diving ' : g.path > 0.2 ? 'swooping up ' : ''}${s.vario >= 0.05 ? '▲' : '▼'} ${US.climb(s.vario)}${g.warm > 0.3 ? ' · in a thermal: circle tight' : g.lift > 0.3 ? ' · ridge lift' : g.lift + g.warm < -0.3 ? ' · sinking air' : ''} · ${windWords(wind)}`;

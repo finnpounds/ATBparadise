@@ -17,7 +17,7 @@ const AMB = { mix: {} };
 const LONG = {
   'tyres on dirt': ride({}), 'skid on dirt': ride({ skid: true }), 'skid on road': ride({ skid: true, surface: 'road' }), 'rim brakes': ride({ surface: 'road' }, { rear: 1 }), 'disc brakes, squealing': ride({ surface: 'road' }, { rear: 1 }, { disc: true, squeal: true }),
   'knobs on road': ride({ surface: 'road' }, {}, { tread: { knob: 1 } }), 'freehub in the air': ride({ grounded: false }, {}, { hub: { points: 72, pitch: 3600, loud: 1.2 } }), 'chain': ride({ grounded: false }, { pedal: 1 }), 'wind': ride({ grounded: false, vz: 14, wind: [0, -12] }),
-  'gravel': ride({ surface: 'gravel' }), 'wading': ride({ surface: 'water' }), 'hull': () => s.hull(2), 'helicopter': () => s.rotor(1, 5), 'party': () => s.party(1),
+  'gravel': ride({ surface: 'gravel' }), 'wading': ride({ surface: 'water' }), 'hull': () => s.hull(2), 'helicopter': () => s.rotor(1, 5), 'wing, diving': () => s.air(24, { path: -0.7, bank: 0.3 }), 'party': () => s.party(1),
   'fire': () => C.fire(1), 'burner': () => C.burner(1), 'crowd': () => C.crowd(1), 'phone line': () => C.line(true), 'record': () => { if (!C.playing()) C.record(RECORDS[1]); C.frame(1); },
 };
 if (!one) window.names = Object.keys(LONG);

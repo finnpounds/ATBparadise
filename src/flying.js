@@ -401,6 +401,8 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     const item = !up && flare.up < 0.05 && !(loose > 0) ? input.hand : null;
     draw(dt, W, P, { lying, hung, item, down: hands, high: 0.6 - 0.2 * flare.up, free });
     heapsNow();
+    const falls = f.fall ? Math.hypot(f.v, f.vy) : 0;
+    sound.air?.(falls || f.v, { path: falls ? Math.atan2(f.vy, f.v) : f.path, bank: f.bank });
     // The vario: a soft note that quickens and rises the faster the air lifts you.
     const lifted = !f.fall && !f.opening && varioDue(beep, f, step);
     if (lifted) sound.vario?.(lifted);
