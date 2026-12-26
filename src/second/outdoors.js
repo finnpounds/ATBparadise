@@ -153,14 +153,14 @@ export async function playWorld(host, guest = null) {
   // an arrow along the way, the place, and how far it is by the way. On the ground, arrows in yellow chalk: one every ten meters on a straight, every five round a bend
   // and over an open square. They are one mesh, laid on the land. step(k): k is the next point of the way. off() takes it all away.
   const CHALK = [[0, 1.15], [0.85, -0.15], [0.85, -0.85], [0, 0.45], [-0.85, -0.85], [-0.85, -0.15]], FACES = [0, 1, 3, 1, 2, 3, 0, 3, 5, 5, 3, 4];   // to its left, ahead (m); every face looks up
-  D.guide = (way, name, marks = true) => {
+  D.guide = (way, name, marks = true, floor = -Infinity) => {
     const left = new Float32Array(way.length); for (let i = way.length - 2; i >= 0; i--) left[i] = left[i + 1] + Math.hypot(way[i + 1][0] - way[i][0], way[i + 1][1] - way[i][1]);
     const at = i => way[clamp(i, 0, way.length - 1)], head = i => D.toward(...at(i - 1), ...at(i + 1)), v = [], n = [], idx = [];
     for (let i = 5, last = -99; i < way.length - 3; i++) {
       const bend = Math.abs(wrap(D.toward(...at(i), ...at(i + 5)) - D.toward(...at(i - 5), ...at(i)))) > 0.3;
       if (left[Math.max(0, last)] - left[i] < (bend ? 5 : 10) && last >= 0) continue;
       last = i; const f = head(i), sn = Math.sin(f), cs = Math.cos(f), o = v.length / 3;
-      for (const [l, a] of CHALK) { const x = way[i][0] + sn * a + cs * l, z = way[i][1] + cs * a - sn * l; v.push(x, height(x, z) + 0.05, z); n.push(0, 1, 0); }
+      for (const [l, a] of CHALK) { const x = way[i][0] + sn * a + cs * l, z = way[i][1] + cs * a - sn * l; v.push(x, Math.max(floor, height(x, z) + 0.05), z); n.push(0, 1, 0); }
       idx.push(...FACES.map(q => q + o));
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setIndex(idx);
@@ -175,13 +175,13 @@ export async function playWorld(host, guest = null) {
     };
   };
   // set: false: ridden on from where the bike is and as fast as it goes, with nothing set down first.
-  // marks: false: no chalk on the ground, only the arrow at the top.
+  // marks: false: no chalk on the ground, only the arrow at the top. floor: the chalk no lower than this (on a lake that is only just freezing).
   // clear: false: the way as given, over whatever lies on it (a log to hop). change(i): what the legs and hands do, changed before the bike hears of it.
-  D.rideTo = function* ({ way, lesson = null, within = 7, during = null, until = null, stop = true, name = '', set = true, clear = true, change = null, marks = true }) {
+  D.rideTo = function* ({ way, lesson = null, within = 7, during = null, until = null, stop = true, name = '', set = true, clear = true, change = null, marks = true, floor = -Infinity }) {
     if (clear) way = D.clear(way);
     const [ex, ez] = way[way.length - 1], start = (n = 0) => { const p = way[n], q = way[Math.min(n + 3, way.length - 1)]; D.place(p[0], p[1], D.toward(p[0], p[1], q[0], q[1])); D.show('ride'); };
     D.way = way; if (set) start(); else D.show('ride'); D.buttons('ride'); D.cat.on = 'basket';
-    let k = 0, t = 0, taught = !lesson, jam = 0; const guide = D.guide(way, name, marks);
+    let k = 0, t = 0, taught = !lesson, jam = 0; const guide = D.guide(way, name, marks, floor);
     for (;;) {
       const dt = yield; t += dt;
       const i = D.ride(dt, { change }); D.chase(dt);
