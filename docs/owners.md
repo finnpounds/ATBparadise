@@ -90,7 +90,7 @@ Not yet judged by Finn: any of it. Played by a bot and looked at headless only: 
 
 Eight steps: the wheels off a thrown-out hybrid, two logs and three strangers, following Maya up, a bad light at night, off the front of Boojum Rock, the hose, two minutes in the store, the light in the garage. `tess.js`; the two in Len's garage are `tessShed.js`.
 
-- Why 700c: the rim is 622 mm across against 630, so 4 mm lower all round. The pads slide down to it and a cyclocross tire fits where a 27 inch never would. The shifters go up on the bars, because "you have to let go to shift", which is what Len told her in chapter three.
+- Why 700c: the rim is 622 mm across against 630, so 4 mm lower all round. The pads slide down to it (you do it, by ear) and a cyclocross tire fits where a 27 inch never would. The shifters go up on the bars, because "you have to let go to shift", which is what Len told her in chapter three.
 - What an owner changed is felt in the next ride: the first thing she meets is a log to hop. Rolling over it is as good an ending as hopping it; the others say something for each.
 - **Somebody answers her light from across the reservoir at night.** Arlo sees one from across a lake in chapter five and answers it the same way: once, twice, three times. Nobody ever remarks on it. Leave it so.
 - The mud and the paint of chapter five are `coat.js`: a shader laid over the bike as it is drawn, thicker or thinner in each place, dabbed on or off. It can be laid twice.
@@ -146,3 +146,17 @@ Eight steps: finding it, rubbing the black off, building it up, the bridge rail,
 - Under the cranks: A at x -34 to -26, T -24 to -13, L -11 to -2.5, the foot inside the corner of the L, D 2.5 to 12.5, J 16 to 30 (mm). Two cable guides cross it at z 12 and -12.
 
 Finn played the whole story on 2026-12-25; what Finn said of seven is above, and of six nothing yet. A phone has not been tried, and the sound has not been checked by ear from here.
+
+## The second pass (Finn, 2026-12-26: "everything done? improve all stories further")
+
+Every scene was timed as it is played: how much of it is riding, how much is a button to press, how much is watching. The flattest were ones where a press did a thing the player could have done, so in five of them the hand is yours now. Which five, and what
+they are, is Claude's choice; no two are the same thing to do, and none can be failed. Finn has not played them.
+
+- **Teddy's wagon** (`pack`): the bag has room for one more thing, and you pick: the dictionary, Dad's bowling trophy or beans. It is the note `packed`, and it is beside the radio at the lake that night (`camp`) with a line or two of its own. A save without the note has nothing there.
+- **The power cut, 1993** (`dark`): you point the flashlight. You are sent to look for the candles, and going over the back wall you pass the shadow of the wheel; Tess says to go back. The shadow is drawn on the wall in one place and shows as far as the light is on it: by rights it would fall on the side wall.
+  The candles were there on the floor all along, and she knew. After 14 seconds of no luck the light drifts there by itself.
+- **The brake pads** (`bench` in `tessShed.js`): slid up or down with the stick, by ear. On the tire they rasp and slow the wheel, past the rim they tick on the spokes, on the rim it runs. Half a millimeter either way is right; it settles by itself after 14 seconds.
+- **Less** (`strip`): the parts come off in any order, and Mina goes on talking while you pull the next. The derailleur is still last: the scene is about it.
+- **Across the lake** (`lake`): the light is dark as long as you hold your hand over it. It still goes once, twice; and then whatever you send comes back, as long and as short as you sent it, up to four times. Still nobody says anything about it.
+- `choose` in `scene.js` is the picking: left and right, the hand goes to it, the hint says what it would be. `E.still = true` holds the eyes where the scene puts them.
+- Left long on purpose: the two minutes in the store window (`known`) and the evening under the apple tree (`tree`).
