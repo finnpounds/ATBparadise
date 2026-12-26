@@ -89,12 +89,12 @@ export function person(who, { extra = null, rest = null } = {}) {
   });
   extra?.((mesh, bone) => { mesh.updateMatrix(); under(mesh, bone, mesh.matrix); });
   // The limbs: each piece along its bone (+y from the joint nearer the body).
-  const along = (mesh, bone, len, t0, t1) => { const s = mesh.scale; take(mesh, bone, new THREE.Matrix4().compose(V(0, (t0 + t1) / 2 * len, 0), new THREE.Quaternion(), V(s.x, Math.max(1e-4, (t1 - t0) * len), s.z))); };
+  const along = (mesh, bone, len, t0, t1) => { if (mesh.userData.ball) return take(mesh, bone, new THREE.Matrix4().makeTranslation(0, t0 * len, 0)); const s = mesh.scale; take(mesh, bone, new THREE.Matrix4().compose(V(0, (t0 + t1) / 2 * len, 0), new THREE.Quaternion(), V(s.x, Math.max(1e-4, (t1 - t0) * len), s.z))); };
   r.limbs.forEach((L, i) => {
     const b = LIMB + i * PER;
     for (const m of L.thigh) along(m, b + THIGH_B, THIGH * k, ...m.userData.t);
     for (const m of L.shin) along(m, b + SHIN_B, SHIN * k, ...m.userData.t);
-    for (const m of L.arm) { const [a, z] = m.userData.t, up = z <= 0.5 + 1e-9; if (up) along(m, b + UPPER_B, UPPER * k, a * 2, z * 2); else along(m, b + FORE_B, FORE * k, a * 2 - 1, z * 2 - 1); }
+    for (const m of L.arm) { const [a, z] = m.userData.t, up = z <= 0.5 + 1e-9; if (up || m.userData.ball) along(m, b + UPPER_B, UPPER * k, a * 2, z * 2); else along(m, b + FORE_B, FORE * k, a * 2 - 1, z * 2 - 1); }
     if (w.cast && !i) for (const [r0, r1, bone, y, len] of [[0.05, 0.043, FORE_B, 0.17, 0.3], [0.041, 0.043, HAND_B, 0, 0.075]]) { const m = new THREE.Mesh(new THREE.CylinderGeometry(r1 * k, r0 * k, len * k, 12).translate(0, y * k, 0), new THREE.MeshLambertMaterial({ color: 0xf1eee6 })); take(m, b + bone, bone === HAND_B ? new THREE.Matrix4().makeRotationX(Math.PI / 2) : new THREE.Matrix4()); }   // who.cast: the right arm in plaster
     take(L.knee, b + SHIN_B, new THREE.Matrix4().makeScale(...L.knee.scale)); take(L.elbow, b + FORE_B, new THREE.Matrix4().makeScale(...L.elbow.scale));
     L.shoe.position.set(0, 0, 0); L.shoe.updateMatrixWorld(true);
