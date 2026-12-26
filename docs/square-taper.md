@@ -13,3 +13,14 @@
 - **Night.** `pools` paints lamplight and shop light on one picture of the city, which the ground and the feet of the walls look up; nothing is lit by real lights.
 - **For the student's story.** `places.study`: places `{ x, z, face }` and ways `{ route }`, from `tools/harvard_places.mjs`. After the map changes run `tools/harvard_ways.mjs`, then the generator again.
 - Not yet judged by Finn: everything. Claude's guesses: house heights are the City's, but storeys, window sizes, kerb height, the Pit's depth and the steps' slope are not measured.
+
+## Shops, students and what is round the Square (2026-12-25)
+
+- **Leavitt & Peirce.** Finn: "Levitt and Pierce needs to be in the correct spot in the map, and you have to be able to buy tobacco there. call it gold shag." It is at 1316 Massachusetts Avenue by the City's own address
+  points (114, 72 on the map), and check.mjs holds it there. `SQUARE` in mainstreet.js is its counter: Gold Shag goes in the same pouch as the corner store's, and the bag shows the name of whichever was bought last.
+  Its dark green front and the lines over the counter are Claude's.
+- **Students.** Finn: "Density is fine. keep going with that. more student characters than bikes". 34 on foot, 22 of them walking the pavements and paths, the rest in twos and threes or on the grass when it is dry and there is no snow; fewer late at night. They step out of a bike's way and can't be hit. They turn up round you wherever you are in the city, so the cost is the same everywhere. A scene that wants the place empty sets `students.off`. How many and how near are guesses. They are built by peopleMesh.js, so they follow whatever look the riders get.
+- **The stadium** (`STAND` in city.js) is a bank under concrete seats: ride up it, and down the field. Kickoff and Game Day are its trails. **The observatory** stands on its hill, where the students' hall door is. **Chess tables** by the bank.
+- **From the hills** the town is drawn once more in big plain blocks where the near one stops (`away` in squareMesh.js), and the far land lies low and treeless under it.
+- **The singletrack** bends tight for 90 m, then runs straight for 90 (`twisty` in tools/build_harvard.mjs): there were three real corners on the whole island before.
+- What the checks let by here only: shops in real houses stand on brick, trees stand in it, the helipad is out past the houses, and no bridge is broken.

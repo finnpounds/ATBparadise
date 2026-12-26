@@ -30,6 +30,7 @@ import { buildItem, buildStand, CLAMP } from './itemMesh.js';
 import { profile, having, sip, level, bond, mate, handRound, ask as askFor, word, FRIEND, levelName } from './sesh.js';
 import { person, keeper as buildKeeper, live, act, letGo as putAway, doing, smokeAt } from './peopleMesh.js';
 import { PEOPLE, TALK, BAG, BAG_PAY, offer } from './people.js';
+import { createStudents } from './students.js';
 import * as tours from './tours.js';
 import { locals, nearLocal, stamped, want, next as nextLocal, talk as talkLocal, tick as localTick, pages as passportPages, total as passportTotal, passStamp } from './locals.js';
 import { START_ISLE } from './localbook.js';
@@ -4068,6 +4069,22 @@ function buildNear(px, pz) {
     if (far < 160 && folks[k]) standing(folks[k].who, px, pz);
   });
   buildLocal(px, pz);
+  walkStudents(px, pz);
+}
+// The students about Harvard Square (students.js has where they are): made one a frame as they are first wanted, and drawn from then on wherever they turn up.
+// `students.off` hides them, for a scene that wants the place to itself.
+const students = window.students = world.CITY ? createStudents({ CITY: world.CITY, blocked: world.blocked }) : null, studentMesh = [];
+function walkStudents(px, pz) {
+  if (!students) return;
+  const L = lookHere, fair = !state.weather.raining && !(L.snow > 0.1), you = { x: px, z: pz, vx: activities.standing() ? 0 : bike.vx, vz: activities.standing() ? 0 : bike.vz };
+  let made = false;
+  for (const s of students.step(standDt, you, hourNow(), fair)) {
+    const here = s.placed && !students.off; let me = studentMesh[s.i];
+    if (!me && here && !made) { made = true; me = studentMesh[s.i] = person(s.wears); scene.add(me); }
+    if (!me) continue;
+    me.visible = here; me.castShadow = s.off < 26;
+    if (here) live(me, standDt, { x: s.x, y: world.height(s.x, s.z), z: s.z, face: s.face, look: s.near ? [px, eyeY(px, pz), pz] : null, talk: s.talk, sit: s.sit });
+  }
 }
 function collect(px, pz, v, marks = []) {
   world.STASHES.forEach((s, i) => {

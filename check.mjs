@@ -171,7 +171,7 @@ for (const b of BUILDINGS) {
     }
   }
   // Our own buildings (ownBuildings.js) have a stone foot down into the land, so theirs may fall a little.
-  expect(b.wet || hi - lo < (b.own ? (hi - lo < 0.9 && ['boathouse', 'bothy', 'tophut', 'landing', 'barn', 'lighthouse', 'sunshack', 'farmhouse'].includes(b.own) ? 1 : 0.5) : 0.15), `ground under building at ${b.x.toFixed(0)}, ${b.z.toFixed(0)} varies by ${(hi - lo).toFixed(2)} m`);
+  expect(b.wet || b.city || hi - lo < (b.own ? (hi - lo < 0.9 && ['boathouse', 'bothy', 'tophut', 'landing', 'barn', 'lighthouse', 'sunshack', 'farmhouse'].includes(b.own) ? 1 : 0.5) : 0.15), `ground under building at ${b.x.toFixed(0)}, ${b.z.toFixed(0)} varies by ${(hi - lo).toFixed(2)} m`);
 }
 // Trees stand on plain ground (palms on the beach too), outside buildings; workshops and stashes can be reached.
 for (const [x, z] of TREES) {
@@ -590,9 +590,9 @@ console.log(`${TREES.length} trees, ${BUILDINGS.length} buildings, ${WORKSHOPS.l
 // Collisions on the real map: ride straight at a tree and at the co-op wall at 6 m/s.
 console.log('\nCollisions at 6 m/s (22 km/h), pedalling the whole time:');
 const tree = TREES.find(([x, z]) => Math.abs(height(x, z + 10) - height(x, z)) < 2 && !TREES.some(([ox, oz]) => (ox !== x || oz !== z) && Math.abs(ox - x) < 2.5 && oz > z && oz < z + 12));   // a lone tree with a fairly level run at it
-const crash = (label, x, z, gap) => {
-  const b = createBike(x, z, Math.PI, world);
-  b.vz = -6;
+const crash = (label, x, z, gap, way = Math.PI) => {
+  const b = createBike(x, z, way, world);
+  b.vx = Math.sin(way) * 6; b.vz = Math.cos(way) * 6;
   let closest = Infinity;
   run(b, { pedal: 1, brake: 0, steer: 0 }, 4, world, () => { closest = Math.min(closest, gap(b)); });
   const stopped = kmh(b);
@@ -607,7 +607,8 @@ const crash = (label, x, z, gap) => {
 };
 crash('tree trunk', tree[0], tree[1] + 10, b => Math.hypot(b.x - tree[0], b.z - tree[1]) - treeRadius(tree[2]));
 const coop = BUILDINGS[0];
-crash('co-op wall', coop.x, coop.z + coop.d / 2 + 10, b => b.z - (coop.z + coop.d / 2));
+if (coop.city) { const [fx, fz] = coop.face, [dx, dz] = coop.door; crash('co-op wall', dx + fx * 10, dz + fz * 10, b => (b.x - dx) * fx + (b.z - dz) * fz, Math.atan2(-fx, -fz)); }   // the wall of a real house, straight on
+else crash('co-op wall', coop.x, coop.z + coop.d / 2 + 10, b => b.z - (coop.z + coop.d / 2));
 
 // Ragdoll crashes (a setting): physics.js says how hard the bike went into the trunk; a fast hit throws
 // the rider, who tumbles and slides to a stop on the ground, outside the trunk, every bone its own length.
@@ -6326,6 +6327,19 @@ if (MAP_ID === 'harvard') {
   expect(buyer.pantry.tobacco > 0 && buyer.pantry.shag, 'no Gold Shag at Leavitt & Peirce');
 }
 
+// The students about the Square (students.js): there to be seen, walking, never in a wall, and out of the way of a bike.
+if (world.CITY) {
+  const { createStudents, MANY, WALK } = await import('./src/students.js'); let seed = 5; const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647, said = [];
+  for (const [x, z] of [[0, 14], [100, -100], [-60, 100], [215, -60]]) {
+    const S = createStudents({ CITY: world.CITY, blocked: world.blocked, rand }), you = { x, z, vx: 0, vz: 0 }; let walls = 0, went = 0;
+    for (let i = 0; i < 1800; i++) { const was = S.all.map(s => [s.x, s.z]); S.step(1 / 60, you, 12, true); S.all.forEach((s, k) => { if (!s.placed) return; if (world.CITY.blocked(s.x, s.z, 0.2)) walls++; const d = Math.hypot(s.x - was[k][0], s.z - was[k][1]); if (d < 0.2) went += d; }); }
+    const here = S.all.filter(s => s.placed).length, pace = went / 30 / WALK; said.push(here);
+    expect(here > MANY * 0.7 && !walls && pace > 0.8, `students at ${x}, ${z}: ${here} of ${MANY}, ${walls} times in a wall, ${pace.toFixed(2)} m/s`);
+    S.step(1 / 60, you, 2, true); you.x = 900; you.z = 900; S.step(1 / 60, you, 12, true); expect(!S.all.some(s => s.placed), 'students out in the country');
+  }
+  console.log(`Students on foot: ${said.join(', ')} of ${MANY} round four places.`);
+}
+
 // Hollis filled in (towns.js; Finn, 2026-12-23: "downtown Hollis ... needs to be brought up to the standard of Wrenchburg"): laid late, it moves
 // nothing, blocks no road and nobody's place to stand, and its streets are ridden from end to end. The island's seven smaller towns the same.
 if (MAP_ID === 'fourwinds') {
@@ -8074,7 +8088,7 @@ if (MAP_ID === 'homespoke') {   // the cat's rounds: every stop got to, by a way
       if (!p.run && !p.line) continue;
       const R = createRide(q.show, p, height); let o = null, t = 0, wrong = 0, into = 0;
       for (; t < 60 && !o?.done; t += 1 / 60) { o = R.step(1 / 60); const b = o.pose; if (![b.x, b.y, b.z, b.heading, b.pitch, b.lean].every(Number.isFinite)) wrong++; if (world.blocked(b.x, b.z, 0.35 + b.y - height(b.x, b.z))) into++; }
-      expect(o.done && !wrong && into < 12, `${q.name} as shown: ${o.done ? '' : 'never ends '}${wrong ? 'goes nowhere ' : ''}${into ? `through something ${into}` : ''}`);
+      expect(o.done && !wrong && into < 12, `${q.name} as shown: ${o.done ? '' : 'never ends '}${wrong ? 'goes nowhere ' : ''}${into ? `through something ${into}, near ${p.x.toFixed(0)}, ${p.z.toFixed(0)}` : ''}`);
       shown++;
     }
     const lost = none.filter(id => id.endsWith('!'));

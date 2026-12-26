@@ -420,12 +420,14 @@ if (process.argv[2] === 'stat') {
 // ---------- what the game reads ----------
 // The stadium: a horseshoe of stands round a field, open to the south, a bank thirty feet high that can be ridden up (src/city.js has the same shape for the drawing).
 const stand = (x, z) => { const d = standD(x, z); return d <= 0 || d > STAND.deep + 2.5 ? 0 : STAND.high * Math.min(1, d / (STAND.deep - 2)) ** 1.35; };
+const PAD = [549, -399];                                  // the framebuilder's, level
 const SIZE = 2 * HALF, FINE = 2, n = SIZE / FINE + 1, h = new Float32Array(n * n);
 for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {       // sampled with a small blur, which hides the 4 m facets; the city's own ground as it is
   const x = i * 2 - HALF, z = j * 2 - HALF;
   let y = (at(H, x, z) * 2 + at(H, x - 1.5, z) + at(H, x + 1.5, z) + at(H, x, z - 1.5) + at(H, x, z + 1.5)) / 6;
   if (x > -420 && x < 460 && z > -520 && z < 670) { const d = cityIn(x, z); if (d > -8) y = mix(y, cityY(x, z), ss((d + 8) / 8)); }
   if (x < 260 && z > -90) { const d = riverIn(x, z); if (d > -1.5) y = Math.min(y, -0.7 - Math.max(0, d) * 0.32 < -3.4 ? -3.4 : -0.7 - Math.max(0, d) * 0.32); }     // the river's bed, under walls a boat can come up to
+  { const d = Math.hypot(x - PAD[0], z - PAD[1]); if (d < 16) y = mix(PAD[2] ??= at(H, PAD[0], PAD[1]), y, ss((d - 9) / 7)); }
   h[j * n + i] = y + stand(x, z);
 }
 for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const [d, l] = which(i * 2 - HALF, j * 2 - HALF); if (d < 1) h[j * n + i] = Math.min(h[j * n + i], bedAt(l, d)); }
@@ -501,9 +503,9 @@ const sq = k => [SQ[k][0], SQ[k][1]];
 const places = {
   town: [0, 0], townFlat: 0, snug: 0.75, mud: 0.02, lowLifts: true, city, buildings: BUILDINGS,
   coop: { name: LOOK.coop, x: r2(SHOP.coop.door[0] + SHOP.coop.face[0] * 2), z: r2(SHOP.coop.door[1] + SHOP.coop.face[1] * 2), door: SHOP.coop.door, face: SHOP.coop.face, sells: ['frame', 'drivetrain', 'brakes', 'tyres'], coffee: true, maps: true },
-  shopName: LOOK.shop, framebuilder: 'Lug Nuts & Bolts', framesNear: [592, -414], bar: 'The Grendel & Gear', barNear: [408, 268], innNear: [505, -404], golfNear: [470, 612],
+  shopName: LOOK.shop, framebuilder: 'Lug Nuts & Bolts', framesNear: [574, -420], bar: 'The Grendel & Gear', barNear: [408, 268], innNear: [505, -404], golfNear: [470, 612],
   store: LOOK.store, storeAt: 4, post: 'Harvard Square Post Office', postAt: 5,
-  crossings: [{ name: 'Anderson Bridge', style: 'river', a: sq('anda'), b: sq('andb'), w: 11, trail: 'Anderson Bridge', k: 'road', sag: -1.5 }, { name: 'Weeks Footbridge', style: 'river', a: sq('wka'), b: sq('wkb'), w: 4.4, trail: 'Weeks Footbridge', k: 'road', sag: -3.2 }],
+  crossings: [{ name: 'Anderson Bridge', style: 'river', a: sq('anda'), b: sq('andb'), w: 11, trail: 'Anderson Bridge', k: 'road', sag: -1.5 }, { name: 'Weeks Footbridge', style: 'river', a: sq('wka'), b: [0, 1].map(k => r2(sq('wkb')[k] + (sq('wka')[k] - sq('wkb')[k]) * 5 / 121.5)), w: 4.4, trail: 'Weeks Footbridge', k: 'road', sag: -3.2 }],
   sheds: [['Observatory Hut', -604, -742, false, ['tyres', 'brakes'], true, false], ['Boathouse Shed', -676, 226, false, ['bars', 'grips'], false, true], ['Port Kiosk', 548, 620, false, ['hubs', 'drivetrain'], false, true], ['Norton’s Lean-to', 300, -600, true, ['frame', 'saddle']]],
   spawn: { x: -3, z: 14, heading: Math.PI },
   station: { name: 'Harvard Square', x: 384, z: 184, facing: 0, depot: true },
@@ -534,11 +536,13 @@ const biomes = [
   { n: 'Soldiers Field', flora: 'prairie', x: -680, z: 420, rx: 210, rz: 330, edge: 0.3, summer: [0x6f8f42], autumn: [0xe89a30, 0xd97a2c, 0xc85a2c], wide: 1.3, grass: 0xd8b256, floor: 0xb08a4a, bush: 0xa88a48 },
   { n: 'Corey Downs', x: -230, z: 740, rx: 280, rz: 140, edge: 0.3, summer: [0x6f8f48], autumn: [0xd98a30, 0xc87030], tall: 0.8, wide: 1.25, grass: 0xb4ad5c, floor: 0xa88a4c, bush: 0x8f8a4a },
 ];
+// A rock garden on North Star: small ones, to be rolled over or picked through.
+const garden = PATHS.find(p => p.n === 'North Star').line.flatMap((p, i, l) => (i > 60 && i < 100 && i % 2 ? [[p[0] + (hash(i, 3) - 0.5) * 1.7, p[1] + (hash(i, 5) - 0.5) * 1.7, 0.2 + hash(i, 8) * 0.16, 0.12 + hash(i, 9) * 0.12].map(r2)] : []));
 const out = {
   ledge: { hex: 0x8a8578, from: 0.8, to: 1.7 }, verge: 0.22, name: NAME, size: SIZE, cell: FINE, base: r2(lo), steeper: 1, height: Buffer.from(dm.buffer).toString('base64'),
   paths: PATHS.map(p => ({ k: p.k, w: p.w, n: p.n, p: f(p.line), ...((p.park || p.k === 'gravel') && { c: 1 }), ...(p.street && { s: 1 }) })),
   water: [...LAKES.map(l => ({ n: l.n, y: r2(l.y - lo), p: f(lakePoly(l)) })), { n: 'the Charles', y: r2(-lo), p: C.river.map(r1) }, { n: 'the Bay', y: r2(-lo), p: f(sea), deep: true }],
-  open: open.map(o => ({ ...o, p: f(o.p) })), jumps, berms, biomes, rocks: [], trees: C.trees.filter(([x, z]) => !byTrail(x, z) && !opened(x, z)).map(([x, z, d], i) => [x, z, treeSize(d), hash(i, 7) < 0.04 ? 0 : 1]), places, credit: 'Harvard Square: City of Cambridge GIS open data, gathered by Open Cambridge. The country round it is made up.',
+  open: open.map(o => ({ ...o, p: f(o.p) })), jumps, berms, biomes, rocks: garden, trees: C.trees.filter(([x, z]) => !byTrail(x, z) && !opened(x, z)).map(([x, z, d], i) => [x, z, treeSize(d), hash(i, 7) < 0.04 ? 0 : 1]), places, credit: 'Harvard Square: City of Cambridge GIS open data, gathered by Open Cambridge. The country round it is made up.',
 };
 writeFileSync(new URL('../src/harvard.js', import.meta.url), '// Generated by tools/build_harvard.mjs. Do not edit by hand.\nexport default ' + JSON.stringify(out) + ';\n');
 console.log('berms', berms.length, 'jumps', jumps.length, 'lowest', r1(lo), 'trees', out.trees.length, 'MB', (JSON.stringify(out).length / 1e6).toFixed(2));
