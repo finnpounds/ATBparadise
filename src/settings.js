@@ -16,6 +16,7 @@ import { rideFirst, footFirst } from './views.js';
 import { DIALS, LEAST, STEP, strengthOf, dialsOf, measure } from './strength.js';
 import { feelLine } from './feel.js';
 import { PLACES as RADIO } from './radio.js';
+import { sayAt } from './subtitles.js';
 import * as US from './units.js';
 import { canFull, isFull, iPhone, fullscreen } from './screen.js';
 
@@ -288,7 +289,7 @@ export function createSettings({ bike, sound, actions, triggers, feelCard }) {
     const ss = state.settings.saySize ?? 1;
     opt('saySize').value = ss;
     el.querySelector('.sayNow').textContent = `${Math.round(ss * 100)}%`;
-    el.querySelector('.saysample').style.setProperty('--say', ss);
+    sayAt(state.settings);
     opt('view').value = state.settings.view ?? 'normal';
     opt('sharp').value = state.settings.sharp ?? 'full';
     opt('bikeDetail').value = state.settings.bikeDetail ?? 'full';

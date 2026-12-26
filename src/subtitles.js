@@ -1,8 +1,8 @@
 // What people say, as subtitles (Finn, 2026-12-23: "have it come up kind of like subtitles on the bottom of the screen"): telling
-// speech from the rest of a line, cutting a long one into pieces of about two lines, and how long each piece stays. No rendering;
-// main.js (`nextLine`, `nextSaid`, `toast`) shows them.
+// speech from the rest of a line, cutting a long one into pieces of about two lines, and how long each piece stays; and
+// the two things their boxes need, here and in the stories (second/stage.js). main.js (`nextLine`, `nextSaid`, `toast`) shows them.
 
-const LONG = 112;                                       // letters in a piece: two lines on a laptop, three on a phone
+const long = () => globalThis.innerWidth < 900 ? 84 : 108;   // letters in a piece: two lines on a laptop, three on a phone
 const bare = t => t.replace(/^“([^“”]*)”$/s, '$1');     // one speech and nothing else needs no quotation marks
 
 // A line somebody has: { say: [[who, words], ...], rest: what goes with it on the card at the top }. spoken: all of it is theirs,
@@ -30,7 +30,7 @@ export function heard(text, names = []) {
 
 // Words cut into pieces short enough to read at a glance: whole sentences together while they fit, a long one at a comma, or between two words.
 export function pieces(words) {
-  const cut = s => {
+  const LONG = long(), cut = s => {
     if (s.length <= LONG) return [s];
     const mid = s.length / 2, near = re => [...s.matchAll(re)].map(m => m.index + m[0].length).sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid))[0];
     let k = near(/[,;:–—]\s+/g);
@@ -43,6 +43,15 @@ export function pieces(words) {
     if (last && (last.length + s.length < LONG || (s.length < 18 && last.length + s.length < LONG + 20))) out[out.length - 1] = `${last} ${s}`; else out.push(s);
   }
   return out;
+}
+// How big spoken words are, on the whole page (index.html, --words).
+export const sayAt = settings => document.documentElement.style.setProperty('--say', settings?.saySize ?? 1);
+// The backing as wide as the words are, not as the most they could be (balanced lines leave it wider than either of them).
+export function fitTo(box, words) {
+  const run = document.createRange(), pad = getComputedStyle(box);
+  box.style.width = '';
+  run.selectNodeContents(words);
+  box.style.width = `${Math.ceil(Math.max(0, ...[...run.getClientRects()].map(r => r.width)) + parseFloat(pad.paddingLeft) + parseFloat(pad.paddingRight)) + 2}px`;
 }
 // Seconds a piece stays: an easy reading pace with a moment to look down.
 export const readFor = words => Math.max(1.8, 1 + words.length / 20);
