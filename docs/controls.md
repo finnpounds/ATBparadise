@@ -37,7 +37,7 @@ Controller, keyboard, touch and phone; the action button; rumble and triggers; g
   the buyers, broken-down riders and open challenges, grouped, with distances. Clicking one tracks it (`state.tracked`, per map):
   it becomes the waypoint, the map goes to it, and the goal line and gold pin follow it instead of the story; clicking it again lets
   go. The list scrolls (Finn, 2026-12-20: "scroll through missions"): the mouse wheel over it, ↑ ↓ (PageUp/PageDown by five) or the right stick move a highlight through it and Enter or Square tracks the highlighted one; on a controller, Square with nothing highlighted tracks the next mission with a place, and Triangle swaps Missions and Key. With the Key showing, the same keys and stick move a highlight through its kinds and Enter or Square hides or shows the one highlighted (`ksel`, `toggleKind` in bigmap.js). The story's next place has a gold map pin over it in the
-  world (Finn, 2026-12-19: "a little map marker that you go towards"), drawn through fog, growing with distance, gone within 25 m.
+  world (Finn, 2026-12-19: "a little map marker that you go towards"), drawn through fog, growing with distance, gone within 25 m (but in a story game a small one stays over the thing itself till you are at it: docs/story.md, "Little Ringham, polished").
 - Controller layout review (Finn, 2026-12-20: "I like change number 4 ... make sip or drag L3 everywhere ... change 1 is good ... change 6 is
   good ... Change dab to foot down"). Triangle is the off-the-bike button: going (over 2.5 m/s) it is a foot down at once; stopped or slow a
   tap (under 0.25 s) is the action button (`doAction`, but never giving up a race, which stays on the d-pad) and held it walks the bike.
