@@ -28,7 +28,7 @@ function open(D, K, near) {
 export const MOMENTS = {
   // She has been holding it since Tuesday.
   moo: { name: 'Since Tuesday', *run(D, K) {
-    const { S, V, sound } = D, B0 = seen('Bessie'), c = Math.cos(B0.a), s = Math.sin(B0.a), p = { x: B0.x + c * 0.88 - s * 0.9, z: B0.z - s * 0.88 - c * 0.9 }, q = set(D, K, p, { exact: true, yaw: Math.atan2(-c, s) }); K.here.push('Gus', 'Alma'); K.sun(14.1); D.sky('fair', { wind: 1 });
+    const { S, V, sound } = D, B0 = seen('Bessie'), c = Math.cos(B0.a), s = Math.sin(B0.a), p = { x: B0.x + c * 0.88 - s * 0.9, z: B0.z - s * 0.88 - c * 0.9 }, q = set(D, K, p, { exact: true, yaw: Math.atan2(-c, s) }); K.here.push('Gus', 'Signe'); K.sun(14.1); D.sky('fair', { wind: 1 });
     const y0 = Math.max(...[[-2, -1], [2, 1], [-2, 1], [2, -1]].map(([a, b]) => D.height(B0.x + c * a + s * b, B0.z - s * a + c * b))) + 0.6, on = (a, up, b) => q.v(a, 0, b).setY(y0 + up), bag = on(0, 1.65, 0.88);   // the block she stands on
     const T = [0.15, -0.15].map(a => { const t = teat(); S.add(t.root); t.root.position.copy(on(a, 1.42, 0.66)); return t; }), pl = pail(); S.add(pl); pl.position.copy(on(0, 0.6, 0.66)); const crate = board(0.4, 0.4, 0.58); S.add(crate); crate.position.copy(on(0, 0.59, 0.66)); crate.rotation.y = q.yaw; const milk = solid([[C(0.13, 0.12, 0.004, 20), 0xfbf8ee, 0, 0, 0]], false); S.add(milk); milk.visible = false;
     const sol = q.who('Solveig', 0.02, 2.9, PI, { rest: 0 }); sol.see(bag); opening(D, q, q.cam(1.6, 1.5, -4.6, bag), bag.clone().setY(y0 + 1.7), 50); yield* S.wait(1.3);

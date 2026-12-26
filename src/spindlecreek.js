@@ -10,7 +10,7 @@ import { SHARE, door } from './keys.js';
 
 const HERE = MAP_ID === 'driftless', CREEK = MAPS.driftless.name;
 const SOLVEIG = 'norskedal', VERLYN = 'ridgeville', BIRDIE = 'esofea', MERRITT = 'badaxe', DELMAR = 'coonprairie';   // the locals' ids (localbook.js)
-const kit = lender('Alma', 'alma');
+const kit = lender('Signe', 'signe');
 
 const apart = (f, r) => (x, z) => Math.hypot(x - f().x, z - f().z) > r;
 const COW = near('undercow', () => seen('Bessie'), 4, 16, apart(() => who(SOLVEIG), 3)), WINDMILL = sight('Hegg Windmill', 3, 14), BISHOP = sight('The Corn Bishop', 2, 12), CAIRN = sight('Bluff Top Cairn', 2, 14), TUNNEL = sight('Tunnel No. 3', 0, 20);
@@ -53,7 +53,7 @@ const ORDERS = !HERE ? [] : [
 
 // ---- Who moves, and who the chapter brings ----
 const CAST = !HERE ? [] : [
-  { id: 'alma', name: 'Alma', look: [0x5a7a9a, 0x3a3f46, 0xf0c8a4, 0xe6e4de, 0xc8372d], home: near('alma', () => seen('Bessie'), 6, 24, apart(() => who(SOLVEIG), 6)), about: 'I do the board, and I do the coffee. You’ll have some. No? You’ll have a little.',
+  { id: 'signe', name: 'Signe', look: [0x5a7a9a, 0x3a3f50, 0xf0c8a4, 0xe6e4de, 0xc8372d], home: near('alma', () => seen('Bessie'), 6, 24, apart(() => who(SOLVEIG), 6)), about: 'I do the board, and I do the coffee. You’ll have some. No? You’ll have a little.',
     line: s => has(s, 'moo') ? pick(['That’s three. Or it’s two, and she’s pleased about something.', 'You could stay for a bite. It’s only a little lunch. It’s eleven dishes.', 'Well, it could be worse. That’s what we say here when it’s lovely.'], s.work?.done.length ?? 0) : pick(['It’s about ten to. I couldn’t say what.', 'I’d ask you to lunch, but I don’t know if you’ve missed it.'], s.work?.done.length ?? 0) },
 ];
 export const HATS = near('hats', () => seen('Bluff Top Cairn'), 2, 14);
@@ -111,10 +111,10 @@ export const SPINDLE_CREEK = {
   murph: `“A whole island where everybody's POLITE. What are they covering up?”`,
   pairs: !HERE ? [] : [
     { id: 'yepmurph', now: false, at: s => has(s, 'bishop') && s.work.murph?.id === 'bishop' ? { x: s.work.murph.at[0], z: s.work.murph.at[1] } : null, who: 'Murph and Verlyn', says: 'Murph tells Verlyn all of it, from the tins onward. It takes an hour and ten minutes. Verlyn looks at the oats. “Yep,” says Verlyn. Murph sits down on the fence. Nobody’s ever said that before.' }],
-  letter: { who: 'A letter', chapter: '', goal: 'From Hal, about a key', text: `“Dear Chief. ${CREEK} is on one of the tags. On the back it says UNDER THE COW. I've looked at that from a number of sides. A lady called Alma has a board up by the cheese co-op there, and she says there is a cow, and to bring a dish. I'd bring a dish. Hal.”` },
-  meet: { who: '', chapter: 'The Seven Keys', goal: 'Find Alma, by Bessie in Norskedal', where: () => who('alma'), pay: 10,
+  letter: { who: 'A letter', chapter: '', goal: 'From Hal, about a key', text: `“Dear Chief. ${CREEK} is on one of the tags. On the back it says UNDER THE COW. I've looked at that from a number of sides. A lady called Signe has a board up by the cheese co-op there, and she says there is a cow, and to bring a dish. I'd bring a dish. Hal.”` },
+  meet: { who: '', chapter: 'The Seven Keys', goal: 'Find Signe, by Bessie in Norskedal', where: () => who('signe'), pay: 10,
     say: `${CREEK}. The hills are the size of hills, and there's a creek in every one of them, and somebody's waved at you from a tractor. By the co-op there's a cow as big as a truck. She isn't saying anything.`,
-    then(s, ev) { ev.push({ kind: 'say', who: 'Alma', chapter: '', goal: 'You’ll have some coffee', text: `“You're the one from the Transit! You'll have some coffee. It's four things. It isn't much. There's Bessie here, and she's stopped. There's the Hegg windmill, there's Delmar's cheese, that's gone quiet, and the bishop's lost his crows. Any order. Well, I'd have the coffee first.”` }); } },
+    then(s, ev) { ev.push({ kind: 'say', who: 'Signe', chapter: '', goal: 'You’ll have some coffee', text: `“You're the one from the Transit! You'll have some coffee. It's four things. It isn't much. There's Bessie here, and she's stopped. There's the Hegg windmill, there's Delmar's cheese, that's gone quiet, and the bishop's lost his crows. Any order. Well, I'd have the coffee first.”` }); } },
   after: !HERE ? [] : [{ id: 'cowdoor', who: 'Solveig', chapter: 'Under the cow', goal: 'Try the key at Bessie, in Norskedal', where: COW, near: COW, reach: 5, pay: 12,
     say: `Under the cow? There's only the block she stands on, under the cow. There's a little iron door in that. We thought it was the meter.`,
     then: door('Under the cow', `UNDER THE COW, it says, and there is one, and it's a door the size of a bread bin, in the block she stands on. You have to lie down. It's dry in there, and it smells of hay. There's a very small lantern on a nail. There's a very small pair of boots, side by side. And there's a milking stool, with three legs, worn to a shine, and that one's your size. Solveig has a look over your shoulder. She doesn't say anything about the boots. “That was the first Bessie's,” she says. “The real one's.” She gives it a wipe with her apron. It goes on the next boat, to your yard.`) }],
