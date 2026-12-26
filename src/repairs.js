@@ -247,6 +247,7 @@ export function arrival(s, from) {
 }
 // What Hal calls you in a letter: Chief from the end of The Big Ring on.
 const addressed = (s, words) => s.chapter >= 4 ? words : words?.replace('Dear Chief', 'Dear Tech');
+export const opens = s => on(s) && !s.work.letter && !(CHAPTER.arrive && !s.work.arrived);   // the island's opening scene is about to play, by itself (soundgate.js)
 // The letter you arrive with: said once, before the first ride's lessons.
 export function letter(s) {
   if (!on(s) || s.work.letter) return [];

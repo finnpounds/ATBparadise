@@ -50,6 +50,8 @@ import { worth, sell as sellBike, hang, binned, whole, framePile } from './garag
 import { tuneFor } from './tune.js';
 import { createWorkshop } from './workshop.js';
 import { createSound } from './sound.js';
+import { soundGate } from './soundgate.js';
+import { awake } from './soundwake.js';
 import { state, save, freeze, conditions, take, dayTurnedOn } from './game.js';
 import { start as cloudStart } from './cloud.js';
 import { toMenu } from './menu.js';
@@ -6707,6 +6709,8 @@ if (!SECOND && repairs.on(state)) moments = window.moments = createMoments({ map
   round: dt => { const now = performance.now(); stepRiders(dt); if (speech?.line.passing) hush(); for (const m of riderMeshes) if (m?.g) { const p = m.ride.position; m.g.visible = Math.hypot(p.x - bike.x, p.z - bike.z) > 9 && Math.hypot(p.x - camera.position.x, p.z - camera.position.z) > 7; }   // nobody rides through the middle of it
     moveChairs(now); repairMesh.frame(now / 1000, 1 - daylight().day, null, camera.position); buildNear(bike.x, bike.z); } });
 cupsHome();
+if (SECOND || repairs.opens(state) && !party.riding()) await soundGate(state.settings.volume);   // a scene is about to begin by itself: not in silence
+if (awake()) sound.start();
 let drawn = 0;   // frames drawn: the loading screen goes once the second is on screen
 renderer.setAnimationLoop(now => {
   { const up = activities.walker()?.position ?? bike; world.feetAt(up.y, up.x, up.z); }   // up on a bridge over a gap, or down in the gully under it

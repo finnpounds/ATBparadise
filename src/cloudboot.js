@@ -3,6 +3,7 @@
 // reads location.search (anything after a ? names a separate save), and handed to cloud.js. Then, when you are
 // signed in, cloud.js brings a newer save down from the cloud before game.js reads the save from this browser, and the
 // main menu asks which save to play.
+import './soundwake.js';   // from the first card on, so that a click in the start menu is the one the sound needs
 if (typeof location !== 'undefined') {
   const q = new URLSearchParams(location.search);
   const code = q.get('code');
