@@ -6645,9 +6645,9 @@ if (world.VIADUCT) {
     const { DEAD, beside } = await import('./src/viaduct.js'), road = PATHS.find(p => p.name === 'Long Spoke Road');
     for (const c of C.CREWS) for (const m of c.missions) { const [x, z] = m.at, [d, p] = world.nearestPath(x, z); expect(!world.blocked(x, z) && world.surfaceAt(x, z) !== 'water' && (d < p.half + 9 || STAGES_NEAR(x, z)), `${c.name}: "${m.name}" starts at ${x}, ${z}, where nobody can get to`); }
     expect(road && road.half > 3.5, 'the crew has no road'); let y = null, up = 0, gaps = 0;
-    for (let q = DEAD.foot + 2; q > DEAD.from + 1; q -= 0.25) { const [x, z] = beside(q, DEAD.in + DEAD.wide / 2), was = y ?? height(x, z, false); world.feetAt(was, x, z); const now = height(x, z); if (y !== null && Math.abs(now - y) > 0.45) gaps++; y = now; up = Math.max(up, now - height(x, z, false)); world.feetAt(null); }
+    for (let q = DEAD.foot + 2; q > DEAD.from + 1; q -= 0.25) { const [x, , z] = beside(q, DEAD.in + DEAD.wide / 2), was = y ?? height(x, z, false); world.feetAt(was, x, z); const now = height(x, z); if (y !== null && Math.abs(now - y) > 0.45) gaps++; y = now; up = Math.max(up, now - height(x, z, false)); world.feetAt(null); }
     expect(!gaps && up > 2, `the platform with no number: ${gaps} steps too high on the way up, ${up.toFixed(1)} m at the top`);
-    const [x, z] = beside(DEAD.mid, (DEAD.in + DEAD.out) / 2); world.feetAt(height(x, z, false), x, z); expect(height(x, z) < height(x, z, false) + 0.3, 'the platform is there from under it'); world.feetAt(null);
+    const [x, , z] = beside(DEAD.mid, (DEAD.in + DEAD.out) / 2); world.feetAt(height(x, z, false), x, z); expect(height(x, z) < height(x, z, false) + 0.3, 'the platform is there from under it'); world.feetAt(null);
     console.log(`The crews: ${C.CREWS.map(c => `${c.name}, ${c.missions.length} missions`).join('; ')}; the platform is ${up.toFixed(1)} m up and walked to from the grass.`);
   }
 }
