@@ -15,7 +15,8 @@ const CSS = `
 #second .bar.t{top:0;transform:translateY(-101%)}#second .bar.b{bottom:0;transform:translateY(101%)}
 #second.wide .bar{transform:none}
 #second .black{position:absolute;inset:0;background:#000;opacity:0}
-#second .say{position:absolute;left:50%;bottom:11vh;transform:translateX(-50%);max-width:min(40em,86vw);font-size:clamp(17px,2.7vh,28px);line-height:1.35;text-shadow:0 1px 3px #000,0 0 14px #000a;opacity:0;transition:opacity .25s}
+#second .say{position:absolute;left:50%;bottom:11vh;transform:translateX(-50%);max-width:min(40em,86vw);font-size:clamp(18px,2.9vh,30px);font-weight:600;line-height:1.3;text-wrap:balance;text-shadow:0 0 2px #000,0 1px 3px #000,0 0 10px #000c,0 0 22px #0009;opacity:0;transition:opacity .25s}
+#second .say small{display:block;font-size:.66em;font-weight:700;color:#ffd23a;letter-spacing:.02em}
 #second .hint{position:absolute;left:50%;bottom:4.2vh;transform:translateX(-50%);font-size:clamp(14px,2vh,20px);background:#14161acc;border-radius:10px;padding:.5em .9em;opacity:0;transition:opacity .3s;white-space:nowrap}
 #second .hint b{display:inline-block;min-width:1.5em;padding:.05em .4em;margin-right:.5em;border-radius:.45em;background:#f7f1e3;color:#17181b}
 #second .hint i{display:block;height:3px;margin-top:.45em;background:#e8b64c;transform-origin:left;transform:scaleX(0);border-radius:2px}
@@ -72,7 +73,10 @@ export function createStage({ renderer, scene, camera, sound, input, onMenu, gue
     par(gen) { const r = { gen, done: false }; gen.next(); side.push(r); return r; },   // goes on beside the step
     *join(...rs) { while (rs.some(r => !r.done)) yield; },
     // ---- words ----
-    say(text, secs = 0) { if (text) el.say.textContent = text; el.say.style.opacity = text ? 1 : 0; saying = secs || (text ? 1.6 + text.length * 0.055 : 0); sayT = 0; if (text) lines.push(text); },
+    say(text, secs = 0) {
+      // Somebody else's words come as "Murph: Where?": the name goes small over them, as people talk everywhere in the game.
+      if (text) { const [, who, words] = /^([\w ]{2,16}): ([^]*)$/.exec(text) ?? [0, '', text], name = document.createElement('small'); name.textContent = who; el.say.replaceChildren(...(who ? [name] : []), words); }
+      el.say.style.opacity = text ? 1 : 0; saying = secs || (text ? 1.6 + text.length * 0.055 : 0); sayT = 0; if (text) lines.push(text); },
     *line(text, secs) { S.say(text, secs); yield* S.wait(saying + 0.15); },
     hint(html) { el.hint.style.opacity = html ? 1 : 0; if (html) el.hint.innerHTML = html + '<i></i>'; },
     fill(k) { const i = el.hint.querySelector('i'); if (i) i.style.transform = `scaleX(${Math.max(0, Math.min(1, k))})`; },

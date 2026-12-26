@@ -174,6 +174,7 @@ It was: a flat hand was turned by the world's x axis, so facing the other way tu
 - A grip never bends the wrist sideways past `BEND` (0.42): beyond that the stick lies slanted in the palm, up to `SLANT` (0.7). If the thumb would be round underneath, the hand takes it the other way round, and which way `axis` points no longer matters much. Give it the middle of the thing and an elbow where an elbow could be: most of what still looked odd was an elbow.
 - The forearm ends at the heel of the hand. The thumb closes round the near side, by `r`.
 - A controller: `holdController`, his left thumb on the stick, the right handle on the plaster. A phone lies in his palm: `inPalm` in `ch12.js`. Something carried by a strap on top: `over: true` in `ch6things.js`, the arm comes from above.
+- The hand itself is `makeOwnHand` in `riderMesh.js` (2026-12-26): a rounded palm, the ball of the thumb and jointed round fingers, 1,360 triangles, for hands seen from his own eyes only (these scenes, aiming, the rod, the kendama). People seen from outside keep the plain `makeHand`; both have the same parts, so `setHand` moves either. The arm goes on a foot past the elbow (`upper` in `createArm`), so no picture has the cut end of a sleeve in it.
 - `check.mjs` ("His hands in the scenes") holds things every way round, facing every way, both hands, and fails if one is inside out, bent or off its arm.
 - `BEND`, `SLANT`, the thumb and the elbows are by eye. Every pick-up was looked at in stills of the scenes played headless; the movement between them has not been judged by Finn.
 

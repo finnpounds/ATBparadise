@@ -2,7 +2,7 @@
 // hands, in the space of the thing held (x right, y up, the camera at the origin looking along -z), so they go where it goes.
 // aimGrip says where each hand is, as plain numbers (check.mjs looks for jumps in them); makeAimHands draws them. Looks only.
 import * as THREE from 'three';
-import { makeHand } from './riderMesh.js';
+import { makeOwnHand } from './riderMesh.js';
 import { layHand } from './handheld.js';
 import { CLOTH, SKIN } from './apparel.js';
 
@@ -67,7 +67,7 @@ export function makeAimHands(scene) {
       const tube = (r0, r1, m) => { const q = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, 1, 12).translate(0, 0.5, 0), m); group.add(q); return q; };
       // The forearm narrows to the wrist; a long sleeve goes nearly all the way, with a cuff.
       const fore = tube(0.026, 0.043, skin), sleeve = long ? tube(coat ? 0.041 : 0.035, coat ? 0.056 : 0.05, cloth) : null, cuff = long ? tube(coat ? 0.044 : 0.038, coat ? 0.044 : 0.038, cloth) : gloves ? tube(0.033, 0.034, palm) : null;
-      const fist = makeHand(1, palm, gloves?.kind === 'fingerless' ? skin : palm);
+      const fist = makeOwnHand(1, palm, gloves?.kind === 'fingerless' ? skin : palm);
       group.add(fist);
       return { s, fore, sleeve, cuff, fist, all: [fore, sleeve, cuff, fist].filter(Boolean) };
     });
