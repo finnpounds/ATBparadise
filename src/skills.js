@@ -89,7 +89,7 @@ export const BOUGHS = [
       how: (p, t) => `Big cup, small cup, base cup, spike. ${toss(p, t)} each time: ${p || t ? 'stick centered, left, forward, back' : 'nothing, A, W, S'}`,
       ask: 'Four easy things in a row. That’s all hard things are.', keep: 'Don’t hurry the next one. Every catch is a place to stop and breathe, and nobody’s timing you.' },
     { id: 'light', name: 'Lighthouse', at: 'kendama', show: 'ken:Lighthouse', task: [2, 'Two lighthouses in one sitting'], enough: 15, done: ['lighthouse'],
-      how: (p, t) => `Hold it by the ball: ${grip(p, t)} changes grip. Then ${toss(p, t)}, and let it settle`,
+      how: (p, t) => `Hold it by the ball: ${grip(p, t)} changes grip. Then ${toss(p, t)} with ${p || t ? 'the stick forward' : 'W'}, and let it settle`,
       ask: 'So now you’re holding the ball, and the stick stands on it. I know. I know.', keep: 'Soft hands. You’re not balancing it, you’re just not knocking it over.' },
     { id: 'bird', name: 'Bird', at: 'kendama', show: 'ken:Bird', task: [3, 'Three birds in one sitting'], enough: 15, done: ['bird'],
       how: (p, t) => `${stall(p, t)} from a big cup, and let the ball settle on the edge and the spike`,
@@ -101,7 +101,7 @@ export const BOUGHS = [
       how: (p, t) => `${toss(p, t)}, then ${grip(p, t)} twice while it’s in the air`,
       ask: 'You let go of everything for a second. It’s fine. It’s on a string.', keep: 'Look at the one you’re about to catch, not the one you just let go of. That’s good advice for a couple of other things too.' },
     { id: 'stilt', name: 'Stilt', at: 'kendama', show: 'ken:Stilt', task: [1, 'Land one and hold it'], enough: 8, done: ['stilt'],
-      how: (p, t) => `Holding the ball: ${toss(p, t)} with ${p || t ? 'the stick left' : 'A'} for a lunar, then ${stall(p, t)}`,
+      how: (p, t) => `Holding the ball: ${toss(p, t)} for a lunar, then ${stall(p, t)}`,
       ask: 'It took me one whole winter. You’ve got better buttons.', keep: 'It stands on the spike and one cup. If it falls the same way every time, move your hand that way before you throw.' } ] },
   { id: 'tricks', name: 'Tricks', who: 'remy', skills: [
     { id: 'wheelie', name: 'Wheelie', at: 'path', show: 'wheelie', task: [2, 'Two wheelies of 80 ft'], enough: 20, read: list('wheelie'), how: move('wheelie'),

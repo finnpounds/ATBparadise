@@ -30,7 +30,7 @@ export const GROOVES = [
   { id: 'world', from: 'spiked', moves: ['t n 1', 't L 1', 't F 1', 't B 1'], hard: 0.1 },
   { id: 'earth turns', from: 'spiked', moves: ['t B 2'], hard: 0.2 },
   { id: 'kenflips', from: 'on_big', moves: ['f n 2'], hard: 0.35 },
-  { id: 'lighthouse and in', from: 'planed', moves: ['t n 2', 't F 2'], hard: 0.4 },
+  { id: 'lighthouse and in', from: 'planed', moves: ['t F 2', 't n 2'], hard: 0.4 },
   { id: 'whirlwinds', from: 'spiked', moves: ['f B 2'], hard: 0.5 },
   { id: 'juggles', from: 'on_big', moves: ['tgg n 4'], hard: 0.6 },
 ];
@@ -80,7 +80,7 @@ export function timed(from, m) {
   return out;
 }
 const move = s => { const [keys, way, beats] = s.split(' '); return { keys, way, beats: +beats || 1 }; };
-const WAYS_ON = ['t n', 't L', 't F', 't B', 't R', 'g n', 'g L', 'g F', 's n', 's L', 's F', 'down n', 'grip n'].map(move);
+const WAYS_ON = ['t n', 't L', 't F', 't B', 't R', 'g n', 'g L', 'g F', 'g B', 's n', 's L', 's F', 'down n', 'grip n'].map(move);
 const ways = new Map();
 // The fewest moves from one state to another.
 export function wayTo(from, to) {
