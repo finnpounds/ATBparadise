@@ -28,7 +28,7 @@ const NAMES = {   // [disc shop, shooting shop]
   redwood: ['Fern Gully Discs', 'King Ridge Guns & Bows'], volcano: ['Caldera Discs', 'Port Ember Outfitters'],
   strade: ['Disco Volante', 'Armeria Castelbianco'], fattire: ['Driftwood Discs', 'Flotsam Outfitters'],
   wheelhouse: ['Flight Path Discs', 'The Quiet Range'], homespoke: ['Hedge Row Discs', 'Downs Rod & Bow'], harvard: ['Magna Disc Laude', 'Sharp Minds Rod & Bow'],
-  dropout: ['Flat Spin Discs', 'Steady Hands Rod & Bow'],
+  dropout: ['Flat Spin Discs', 'Steady Hands Rod & Bow'], highflange: ['Chain Reaction Discs', 'Evening Field Rod & Bow'],
 };
 export const CLUB = { disc: null, shop: null, long: null, near: null, skeet: null };
 // The skeet field, in metres (American skeet: stations on a 21 yard circle round the crossing point, station 8 halfway between the

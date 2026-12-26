@@ -742,7 +742,7 @@ export const LOCALS = {
 export const START_ISLE = 'tutorial';
 // The ink each page is stamped in.
 export const INK = { fourwinds: '#2f5d8a', fells: '#3f6b3a', paradise: '#b4541c', ridgegap: '#7a3b2e', bridges: '#a32626', tutorial: '#1f8a70', driftless: '#8a6a12',
-  fellsisland: '#2d6a6a', highland: '#6b3f8a', redwood: '#8a3a22', volcano: '#c2321a', strade: '#5b6b1f', fattire: '#1f7fa3', wheelhouse: '#3f7d78', homespoke: '#2f4a6b', harvard: '#8c1c2c', dropout: '#c2562a' };
+  fellsisland: '#2d6a6a', highland: '#6b3f8a', redwood: '#8a3a22', volcano: '#c2321a', strade: '#5b6b1f', fattire: '#1f7fa3', wheelhouse: '#3f7d78', homespoke: '#2f4a6b', harvard: '#8c1c2c', dropout: '#c2562a', highflange: '#2f7d5a' };
 // The parts a specialist has, of all the parts there are: [slot, part].
 export const inBack = (id, PARTS) => { const B = BACKROOMS[id]; return B.slots.flatMap(slot => PARTS[slot].filter(p => p.id !== 'none' && !p.bling && !p.custom && (B.colours || !p.base) && B.fits(p, slot)).map(p => [slot, p])); };
 

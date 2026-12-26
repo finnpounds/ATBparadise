@@ -84,7 +84,7 @@ export const COURSES = {
 
 // ---- Where it is ----
 const NAMES = { fells: 'Sheepfold Splat', paradise: 'Paradise Paintball', ridgegap: 'Mill Yard Paintball', bridges: 'Back Forty Paintball', fourwinds: 'Four Winds Paintball',
-  driftless: 'Uff Da Paintball', fellsisland: 'Harbour Splat', highland: 'Heather & Splatter', redwood: 'Tanbark Paintball', volcano: 'Lava Splat', strade: 'Splat Bianche', fattire: 'Low Tide Splat', wheelhouse: 'Wrenchberg Splat', homespoke: 'Quiet Road Paintball', harvard: 'Color Theory Paintball', dropout: 'Wet Paint Paintball' };
+  driftless: 'Uff Da Paintball', fellsisland: 'Harbour Splat', highland: 'Heather & Splatter', redwood: 'Tanbark Paintball', volcano: 'Lava Splat', strade: 'Splat Bianche', fattire: 'Low Tide Splat', wheelhouse: 'Wrenchberg Splat', homespoke: 'Quiet Road Paintball', harvard: 'Color Theory Paintball', dropout: 'Wet Paint Paintball', highflange: 'Overspray Paintball' };
 // Where the search below put it on each map (`node tools/paintspots.mjs` prints these): [x, z, turn].
 export const SPOTS = {
   fells: [-716, 873, 1.0472], paradise: [-42, 349, 1.5708], ridgegap: [382, -464, 1.5708], bridges: [-740, -50, 1.5708], fourwinds: [-307, 1383, 1.0472], driftless: [-840, -223, 1.0472],
