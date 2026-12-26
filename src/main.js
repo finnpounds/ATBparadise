@@ -2863,6 +2863,7 @@ function stepOff() {
   if (railbiking?.on()) { railbiking.choices().find(o => /off/.test(o.label))?.go(); return false; }
   if (skiing.on()) { skisOff(); return false; }
   if (horseback.on()) { getDown(); return false; }
+  if (liftRide.on() || trains.on() || metro.on() || flying.on() || boating.on() || cozy?.on() || homeDays?.on()) { doAction(); return false; }   // carried by something there is no bike under you to get off: whatever the action button does there
   const rolling = !activities.busy() && Math.hypot(bike.vx, bike.vz) > 2, off = activities.hopOff();
   if (off && rolling) (state.knows ??= {}).stepoff = 1;
   return off;
@@ -6334,7 +6335,7 @@ function doAction() {
   if (performance.now() - upAt < 600) { upAt = performance.now(); return; }   // still being tapped from getting up: you stay on the bike
   if (flying.on()) return flying.action();           // in the helicopter: out, if it is set down (under a glider, nothing)
   if (cozy?.on()) return cozy.action();
-  if (liftRide.on()) return;                          // on a lift there is nothing to press
+  if (liftRide.on() || trains.on() || metro.on()) return;   // on a lift, a train or the metro there is nothing to press (Enter hurries a train: it is not a way off it)
   if (horseback.on()) { if (!activities.busy()) (horseReach() ?? { go: getDown }).go(); return; }
   if (skiing.on()) {
     if (activities.busy()) return;
@@ -6600,7 +6601,7 @@ if (MAP_ID === 'homespoke') catRounds = (await import('./catwalk.js')).createRou
 // The scenes you play when something is mended (moments.js), in a story game on an island that has some.
 if (!SECOND && repairs.on(state)) moments = window.moments = createMoments({ map: MAP_ID, lend: lendStage, fixed: id => repairs.fixed(state, id), done: () => state.work?.done ?? [], note: (k, v) => { if (state.work) { state.work[k] = v; save(); } }, clockFor, last: () => state.work?.part.signs?.had?.at(-1), show: repairMesh.show, hide: hideFolk, keeper: () => buildKeeper(APRONS[0], false), you: who,
   bike: () => bikeMesh, quiet: () => { putBack(); promptEl.classList.remove('show'); toastEl.classList.remove('show'); }, back: () => { for (const m of riderMeshes) if (m?.g) m.g.visible = true; tap.hop = tap.shift = tap.shiftFront = tap.drag = 0; firstFrame = true; if (activities.standing()) activities.hush(); readPad(); },
-  round: dt => { const now = performance.now(); stepRiders(dt); for (const m of riderMeshes) if (m?.g) { const p = m.ride.position; m.g.visible = Math.hypot(p.x - bike.x, p.z - bike.z) > 9 && Math.hypot(p.x - camera.position.x, p.z - camera.position.z) > 7; }   // nobody rides through the middle of it
+  round: dt => { const now = performance.now(); stepRiders(dt); if (speech?.line.passing) hush(); for (const m of riderMeshes) if (m?.g) { const p = m.ride.position; m.g.visible = Math.hypot(p.x - bike.x, p.z - bike.z) > 9 && Math.hypot(p.x - camera.position.x, p.z - camera.position.z) > 7; }   // nobody rides through the middle of it
     moveChairs(now); repairMesh.frame(now / 1000, 1 - daylight().day, null, camera.position); buildNear(bike.x, bike.z); } });
 cupsHome();
 let drawn = 0;   // frames drawn: the loading screen goes once the second is on screen

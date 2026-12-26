@@ -168,7 +168,7 @@ export function launches() {
   const leave = (best, body, name) => {
     const cx = best.x - Math.sin(best.yaw) * 1.6 + Math.sin(best.along) * 2.2, cz = best.z - Math.cos(best.yaw) * 1.6 + Math.cos(best.along) * 2.2;
     const canoe = world.blocked(cx, cz) || afloat(cx, cz) ? [best.x + Math.sin(best.along) * 2.2, best.z + Math.cos(best.along) * 2.2, best.along] : [cx, cz, best.along];
-    out.push({ x: best.x, z: best.z, yaw: best.yaw, put: best.put, y: best.wy, canoe, body, name });   // y: the water's level at this bank
+    out.push({ x: best.x, z: best.z, yaw: best.yaw, put: best.put, y: pieceAt(best.put[0], best.put[1])?.y ?? best.wy, canoe, body, name });   // y: the water where the boat goes in (the level found at the edge can be the river's top one, 700 ft up, where the edge falls between two pieces)
   };
   // First the beaches a map asks for one on (Fat Tire Island: one on every key, the way off when the tide is in): the nearest water's edge.
   for (const c of world.CANOES) {
