@@ -6,7 +6,7 @@ import { bakeFlat } from './partMesh.js';
 import { runOf, rise, bowlIn, bowlDeep, moundUp, lieOf } from './parks.js';
 
 const PIECE = 130, FAR = 620, UP = 0.035;                               // UP: how far a sheet is over the ground it lies on
-const TONE = { bowl: 0xd8d2c4, street: 0xc9c2b2, diy: 0xaaa69c, pool: 0xb9d6d8, wood: 0xb98d5a, pump: 0x55575c, ditch: 0xc2bcac, chute: 0xc9c4b6, road: 0x4b4d53, kerb: 0xb8b2a2, line: 0xf2efe4, yellow: 0xe8b23a, steel: 0x8d9499, tile: 0x2f86a8, wax: 0x3a3634, box: 0xb0a898, edge: 0x6f7478 };
+const TONE = { bowl: 0xd8d2c4, street: 0xc9c2b2, diy: 0xaaa69c, pool: 0xb9d6d8, wood: 0xb98d5a, pump: 0x55575c, ditch: 0xc2bcac, earth: 0x9c7a45, chute: 0xc9c4b6, road: 0x4b4d53, kerb: 0xb8b2a2, line: 0xf2efe4, yellow: 0xe8b23a, steel: 0x8d9499, tile: 0x2f86a8, wax: 0x3a3634, box: 0xb0a898, edge: 0x6f7478 };
 const PAINTS = [0xe8543f, 0xf2b63c, 0x2f9c95, 0x3f6fc0, 0xe88ab0, 0x7bbf6a, 0xf3efe2, 0x7c57b8];
 const hash = n => { const s = Math.sin(n * 127.1 + 41.7) * 43758.5453; return s - Math.floor(s); };
 const C = new THREE.Color();
@@ -197,15 +197,18 @@ export function buildParks({ world, mirror }) {
     const cross = q => road ? [-w.half - 1, -w.half - 0.02, -w.half * 0.5, 0, w.half * 0.5, w.half + 0.02, w.half + 1] : (r => Array.from({ length: 17 }, (_, i) => -r + 2 * r * i / 16))(PARKS.reachOf(w, q));
     for (let from = 0; from < n - 1;) {
       let to = from + 1; while (to < n - 1 && w.S[to] - w.S[from] < PIECE) to++;
-      const b = heap(), L = heap(); let row = 0, ends = [];
+      const b = heap(), L = heap(), E = heap(); let row = 0, ends = [];
       for (let i = from; i <= to; i++) {
         const a = w.P[Math.max(0, i - 1)], c = w.P[Math.min(n - 1, i + 1)], l = Math.hypot(c[0] - a[0], c[1] - a[1]), rx = -(c[1] - a[1]) / l, rz = (c[0] - a[0]) / l, half = w.half2 === undefined ? w.half : w.half + (w.half2 - w.half) * w.S[i] / w.S.at(-1), Q = [0, w.P[i][2], w.P[i][3], w.S[i], 1, half], X = cross(Q), gr = (c[2] - a[2]) / l;
         const yAt = d => PARKS.lies(w, [Math.abs(d), Q[1], Q[2], Q[3], Math.sign(d) || 1, half]);
         X.forEach((d, k) => { const h = 0.05, sl = (yAt(d + h) - yAt(d - h)) / (2 * h), N = Math.hypot(sl, 1, gr), edge = k === 0 || k === X.length - 1; point(b, w.P[i][0] + rx * d, yAt(d) + UP - (edge ? 0.05 : 0), w.P[i][1] + rz * d, (-sl * rx - gr * (c[0] - a[0]) / l) / N, 1 / N, (-sl * rz - gr * (c[1] - a[1]) / l) / N, road ? edge ? TONE.kerb : TONE.road : TONE[w.kind === 'chute' ? 'chute' : 'ditch'], d / 6, w.S[i] / 6); if (i > from && k) { const m = b.n - 1, z = X.length; b.ix.push(m - z - 1, m - z, m, m - z - 1, m, m - 1); } });
         if (road) { const lines = [[-0.17, -0.07, TONE.yellow], [0.07, 0.17, TONE.yellow], [-w.half + 0.22, -w.half + 0.33, TONE.line], [w.half - 0.33, w.half - 0.22, TONE.line]]; for (const [d0, d1, color] of lines) for (const d of [d0, d1]) point(L, w.P[i][0] + rx * d, yAt(d) + UP + 0.012, w.P[i][1] + rz * d, 0, 1, 0, color); if (i > from) for (let k = 0; k < 4; k++) { const m = L.n - 8 + 2 * k; L.ix.push(m - 8, m - 7, m + 1, m - 8, m + 1, m); } }
+        // A ditch's bank of packed earth, out past the first square of the land's own grid, which has to drop away under the paving.
+        if (!road) for (const e of [-1, 1]) for (const [out, down] of [[-0.1, 0.02], [1.3, -0.03], [2.6, 0.35]]) { const d = e * (X.at(-1) + out), x = w.P[i][0] + rx * d, z = w.P[i][1] + rz * d; point(E, x, world.height(x, z) + UP - down, z, 0, 1, 0, TONE.earth); }
+        if (!road && i > from) for (const o of [0, 3]) for (const k of [0, 1]) { const q = E.n - 6 + o + k, t = o ? [q - 6, q - 5, q + 1, q - 6, q + 1, q] : [q - 6, q + 1, q - 5, q - 6, q, q + 1]; E.ix.push(...t); }
         row++;
       }
-      const m = w.P[(from + to) >> 1];
+      const m = w.P[(from + to) >> 1]; if (E.n) add(meshOf(E, M.plain), m[0], m[1], PIECE / 2, 420);
       add(meshOf(b, road ? M.tar : M.slab), m[0], m[1], PIECE / 2, road ? 420 : 420); if (road) add(meshOf(L, M.plain), m[0], m[1], PIECE / 2, 260);
       from = to;
     }
