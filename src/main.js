@@ -21,7 +21,7 @@ import { soil, CLOTH, clothName, KIT, someone, SKIN, HAIR_COLOR, riderScale, pol
 // A rider's clothes and looks as the colours the simpler figures are drawn in (paintball, boats, gliders).
 const personLook = ({ kit, look }) => [CLOTH[kit.top]?.pattern ? 0x777777 : CLOTH[kit.top]?.color ?? 0xd9603b, CLOTH[kit.bottoms]?.color ?? 0x2d3a4f,
   SKIN[look.skin], HAIR_COLOR[look.hairColor], kit.head !== 'none' ? CLOTH[kit.head]?.color ?? null : null];
-import { startCrash, stepCrash, joint, bikeFrame, getUp, CRASH } from './ragdoll.js';
+import { startCrash, stepCrash, joint, bikeFrame, getUp, CRASH, thrown } from './ragdoll.js';
 import { createMinimap, LIFT_COLOR } from './minimap.js';
 import { freshQuiet, stepQuiet } from './quiet.js';
 import { createBigMap } from './bigmap.js';
@@ -5883,7 +5883,7 @@ function crashFrame(dt, pad) {
   updateTiles(px, pz);
   const up = done || (crash.t > 1 && (tap.hop || pad?.hop));
   tap.hop = tap.shift = tap.shiftFront = 0;
-  hud.textContent = `0 mph · ${crash.kind === 'hit' ? 'crashed!' : crash.kind === 'landing' ? 'cased it!' : crash.kind}`;
+  hud.textContent = `0 mph · ${crash.kind === 'hit' ? 'crashed!' : crash.kind}`;
   promptEl.textContent = crash.t > 1 ? `${pad ? 'Circle' : 'Space or Enter'}: get up` : '';
   promptEl.classList.toggle('show', crash.t > 1);
   if (up) endCrash(true);
@@ -6695,11 +6695,10 @@ renderer.setAnimationLoop(now => {
     bike.trick = ''; bike.combo = [];
   }
   if (bike.grounded && !wasGrounded && riding.air >= 0.9) done.push([1, `Big air, ${riding.air.toFixed(1)} s!`]);
-  // Ragdoll crashes (a setting, off unless chosen): a tree, rock or wall hit hard, a landing far too hard,
+  // Ragdoll crashes (a setting, off unless chosen): a tree, rock or wall hit hard and square on,
   // or any crash the physics names, and the rider is thrown off. Off, the ride goes on as it always has.
   if (state.settings.ragdoll) {
-    const kind = bike.hit > CRASH.hit ? 'hit' : bike.looped > 0 && !loopedBefore && speedBefore > CRASH.named ? bike.crash
-      : bike.impact > CRASH.impact && !wasGrounded ? 'landing' : null;
+    const kind = thrown(bike) ? 'hit' : bike.looped > 0 && !loopedBefore && speedBefore > CRASH.named ? bike.crash : null;
     if (kind) {
       crash = startCrash(bike, v0, bikeMesh.userData.L, kind, { n: bike.hitN, world });
       crashThud = 0;

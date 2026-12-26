@@ -67,7 +67,9 @@ export function rideOn(state, metres, { surface = 'dirt', pedal = 0, stand = 0, 
 // PINCHES (the back wheel more often), and a landing well past what the wheels are built for can snap a spoke (strength is
 // wheelStrength() of the build). A spoke knocks the wheel out of true. Ridden hard, a bike strikes a rim about once a
 // kilometre: any strike used to flat it a quarter of the time, a flat every 5 km (Finn, 2026-12-21: "Make rear flats happen less").
-export const PINCH_OVER = 1.5, PINCHES = 0.04;
+// However big the landing, a spoke goes at most one time in 1 / SPOKES (Finn, 2026-12-26: "sometimes ever so often you like break a rim or
+// whatever ... or get a flat, but not super frequently"; a 10 m/s one was one in six).
+export const PINCH_OVER = 1.5, PINCHES = 0.04, SPOKES = 0.04;
 export function landed(state, { impact = 0, rimStrike = false, rimHit = 0, strength = 1 } = {}, rand = Math.random) {
   if (!clear(state)) return null;
   const tl = tubeless(state);
@@ -76,7 +78,7 @@ export function landed(state, { impact = 0, rimStrike = false, rimHit = 0, stren
     if (tl) t.burp = true;
     return t;
   }
-  if (impact > 6.5 && rand() < 0.05 * (impact - 6.5) / strength) {
+  if (impact > 6.5 && rand() < Math.min(SPOKES, 0.05 * (impact - 6.5)) / strength) {
     state.true = Math.min(state.true ?? 1, 0.55);
     return start(state, 'spoke', rand() < 0.65 ? 'rear' : 'front');
   }

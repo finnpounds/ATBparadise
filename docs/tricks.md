@@ -14,13 +14,20 @@ Manuals, whips, spins, fakie, stalls, flips, learning tricks, ragdoll crashes.
   briskly and swings only a few degrees past straight; let go of the brake crossed up and it snaps in line (`b.letGo`), not a washout. A whip over 34° pays
   a cap. A skid throws the hips in about a quarter of a second. Dirt, gravel, grit or splash fly from a sliding back tyre, and
   leaves fall under the trees, lie on the trail and blow up as a bike goes through (`trailfx.js`, looks only).
+- Sending it is forgiven (Finn, 2026-12-26: "ragdoll impact should not be as strict if you're jumping down hills quickly ... if you like just clip a tree a little bit,
+  it should be fine ... narrowing the hit boxes for the trees just a touch ... fall damage is 0, and then like sometimes ever so often you like break a rim or whatever, or ... a flat, but not super frequently").
+  No landing throws the rider any more, however hard. A trunk is 13 cm narrower each side to a ridden bike (`TRUNK_ROOM` in world.js; `blocked`, which places things, is as it was). A trunk or boulder
+  hit at over 3 m/s and less than `SQUARE` (0.8) head on is a clip (physics.js): the bike is turned past it and keeps most of its speed, with a thump (riding.js), in every story and with the
+  ragdoll setting off too. A crash takes 7 m/s into the thing and square on (`thrown` in ragdoll.js; it was 5 m/s at any angle, which at speed was nearly any touch). Landing sideways, half a flip,
+  washing out and over the bars still crash. A big landing breaks a spoke at most one time in 25 (`SPOKES`, breakdowns.js; it was one in six at 10 m/s) and knocks the wheels out of true no more than an
+  8 m/s one does (`KNOCK_MOST`, economy.js); flats and the 8 km between breakdowns are as they were. "Break a rim" is that broken spoke and the bent wheel: there is no cracked rim. All numbers are guesses, not felt by Finn yet.
 - Ragdoll crashes (Finn, 2026-12-18: "ragdoll crash physics if you hit a tree going really fast... something you can toggle"):
   a checkbox on the settings screen, off by default (`state.settings.ragdoll`). On, the rider is thrown off when the bike goes into a
-  trunk, rock or wall at over 5 m/s square to it (about 18 km/h head-on; `b.hit` from physics.js), lands at over 9 m/s into the ground,
+  trunk, rock or wall at over 7 m/s and square to it (about 25 km/h head-on; `b.hit` and `b.square` from physics.js),
   or crashes in any way physics.js already names (over the bars, looped out, washed out, landed sideways) above 2.5 m/s. Rider and bike
   tumble (ragdoll.js) until still (at most 4.5 s; Space or Circle gets up after 1 s), then the bike stands where it fell, stopped.
   The action button (Enter) gets up as Space does, and is let be while still being tapped (Finn, 2026-12-23: "you turn invisible": it hopped off mid-crash); `setRider` ends a crash first, so the bike is never put away with its rider hidden.
-  physics.js only reports the hit; with the setting off the ride is exactly as before (check.mjs numbers unchanged).
+  physics.js only reports the hit; the setting itself changes nothing in how the bike rides.
 - Tricks from the riding controls (Finn, 2026-12-20: "an extension of the controls that already exist that could control little jibs and
   tricks ... a bunny hop and leaning forward and stalling on something and then popping backwards and riding backwards and doing 180s and
   360s ... a really natural extension of the controls right now"). The design (no new buttons: the stick is the rider's weight at the pop

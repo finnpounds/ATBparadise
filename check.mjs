@@ -638,12 +638,25 @@ else crash('co-op wall', coop.x, coop.z + coop.d / 2 + 10, b => b.z - (coop.z + 
   }
   const pelvis = R.joint(c, 'pelvis');
   console.log(`  ragdoll: into the trunk at 12 km/h ${slow.hit.toFixed(1)} m/s (no crash), at 30 km/h ${fast.hit.toFixed(1)} m/s (crash); the rider lies still after ${t.toFixed(1)} s, ${Math.hypot(pelvis[0] - tree[0], pelvis[2] - tree[1]).toFixed(1)} m from the trunk; bones stretch at most ${(worst * 100).toFixed(1)}%, ${(under * 100).toFixed(0)} cm under ground, ${(Math.max(0, inTree) * 100).toFixed(0)} cm into the trunk`);
-  expect(slow.hit < R.CRASH.hit && fast.hit > R.CRASH.hit, 'a slow bump into a tree should not be a crash and a fast one should');
+  expect(!R.thrown(slow) && R.thrown(fast), 'a slow bump into a tree should not be a crash and a fast one should');
   expect(t < 4.6 && worst < 0.06 && under < 0.03 && inTree < 0.05, 'a ragdoll crash stretched the rider, sank into the ground or the trunk, or never came to rest');
+  // A clipped tree is ridden off (Finn, 2026-12-26: "if you like just clip a tree a little bit, it should be fine"): on flat dirt at 25 and 47 km/h, the bike's middle
+  // passing at each distance from the middle of a 30 cm trunk. And no landing throws the rider, however far down it was.
+  const past = (v, off) => {
+    const r = 0.3 + world.TRUNK_ROOM, w = { ...flat('dirt'), bikeBlocked: (x, z) => { const d = Math.hypot(x, z); return d < r && d > 0 ? [x / d, z / d, r - d, true] : null; } };
+    const b = createBike(off, -4, 0, w); b.vz = v; let threw = false, kept = 0;
+    for (let t = 0; t < 2.5; t += DT) { stepBike(b, { pedal: 0, brake: 0, steer: 0 }, DT, w); threw ||= R.thrown(b); if (!kept && b.z > 1.2) kept = Math.hypot(b.vx, b.vz) / v; }
+    return { threw, kept };
+  };
+  const clips = [7, 13].flatMap(v => [0.5, 0.6, 0.7].map(off => past(v, off))), square = [0, 0.2, 0.35].map(off => past(13, off));
+  const drop = createBike(0, -4, 0, flat('dirt')); let felt = 0, off = false;
+  { const w = { ...flat('dirt'), height: (x, z) => z < 0 ? 12 : 0 }; drop.y = 12; drop.vz = 12; run(drop, { pedal: 0, brake: 0, steer: 0 }, 3, w, () => { felt = Math.max(felt, drop.impact); off ||= R.thrown(drop) || drop.looped > 0; }); }
+  console.log(`  clipping a 30 cm trunk with the bike's middle 50, 60 and 70 cm off its own keeps ${clips.map(c => Math.round(c.kept * 100) + '%').join(', ')} of the speed (25 km/h, then 47); a 12 m drop lands at ${felt.toFixed(1)} m/s and is ridden out`);
+  expect(clips.every(c => !c.threw && c.kept > 0.6) && square.every(c => c.threw) && felt > 12 && !off, 'a clipped tree or a big landing throws the rider, or a tree hit square on does not');
   // Every other kind of crash, on flat dirt from 30 km/h, comes to rest too.
-  const w = flat('dirt'), kinds = ['over the bars!', 'looped out!', 'washed out!', 'landed sideways!', 'landing'].map(kind => {
+  const w = flat('dirt'), kinds = ['over the bars!', 'looped out!', 'washed out!', 'landed sideways!'].map(kind => {
     const b = createBike(0, 0, 0, w); b.vz = 30 / 3.6; b.lean = 0.3;
-    const k = R.startCrash(b, [0, kind === 'landing' ? -10 : 0, b.vz], L, kind, { random: () => 0.3 });
+    const k = R.startCrash(b, [0, 0, b.vz], L, kind, { random: () => 0.3 });
     let s = 0, low = 0;
     for (let done = false; !done; s += DT) { done = R.stepCrash(k, DT, w); for (const pt of [...k.rider.pts, ...k.bike.pts]) low = Math.min(low, pt.p[1]); }
     return [kind, s, low, R.strain(k)];
@@ -3828,6 +3841,13 @@ if (OPEN.includes(MAP_ID)) {
   for (let i = 0; i < 4000 && sealed + flatted < 200; i++) { sealedSt.troubleAt = -1e9; sealedSt.trouble = null; sealedSt.tubeless.sealant = B.SEALANT_LASTS; const r = B.rideOn(sealedSt, 1000, { surface: 'gravel' }, rand); if (r?.sealed) sealed++; else if (r?.kind === 'flat') flatted++; }
   console.log(`\nBreakdowns: one every ${good.toFixed(0)} km on a cared-for bike on dirt (never two within ${(gap / 1000).toFixed(1)} km), ${rough.toFixed(0)} km on rough gravel, ${worn.toFixed(1)} km stamping on a 30% chain; a rim strike flats a tube ${(tubed * 100).toFixed(1)}% of the time when it is well past the tyre's limit (${(light * 100).toFixed(1)}% when it isn't), burps tubeless ${(burps * 100).toFixed(1)}% (split tube ${(ghBurps * 100).toFixed(1)}%); sealant seals ${Math.round(sealed / Math.max(1, sealed + flatted) * 100)}% of punctures`);
   expect(good > 100 && good < 350 && gap >= B.GAP && rested && worn < 15 && tubed > 0.02 && tubed < 0.06 && !light && burps < 0.02 && ghBurps > burps && sealed > flatted * 3, 'breakdowns are too common, too rare or ignore their rules');
+  { // a huge landing is no likelier to break a wheel than a big one, and it doesn't bend one by itself
+    const st = rider(); let gone = 0; const n = 8000;
+    for (let i = 0; i < n; i++) { st.troubleAt = -1e9; st.trouble = null; if (B.landed(st, { impact: 14, rimStrike: false, strength: 1 }, rand)) gone++; }
+    const one = { true: 1 }; (await import('./src/economy.js')).knock(one, 14, 1);
+    console.log(`  a 14 m/s landing snaps a spoke ${(gone / n * 100).toFixed(1)}% of the time and leaves a sound wheel ${Math.round(one.true * 100)}% true`);
+    expect(gone / n > 0.02 && gone / n < 0.06 && one.true > 0.93, 'big landings break wheels too often, or never');
+  }
   const fresh = rider({ odo: 2000, troubleAt: 0 }), off = rider({ settings: { breakdowns: false } }), free = rider({ free: true });
   let none = 0;
   for (const st of [fresh, off, free]) for (let i = 0; i < 200; i++) if (B.rideOn(st, 1000, { surface: 'gravel', chain: 0.1, pedal: 1, stand: 1, chatter: 9, tyres: 0.1 }, rand) || B.landed(st, { impact: 9, rimStrike: true }, rand)) none++;
