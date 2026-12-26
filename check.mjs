@@ -8777,6 +8777,22 @@ if (!process.env.MAP) { // The saves of Second Best Day Ever, and its scenes wat
   if (bad.length) fail.push(`Standing Water: ${bad.slice(0, 6).join('; ')}`);
   if (!process.env.MAP || here) console.log(`\nStanding Water: ${WATER.length} chapters, ${Object.values(WATER_STEPS).flat().length} steps${here ? `; ${ways} ways, ${(far / 1000).toFixed(1)} km` : ''}`);
 }
+// Nothing below a deck is in the way on top of it (Finn's bridge on Homespoke, 2026-12-26: a river's boulders stopped the bike, measured as if they stood on the boards):
+// every bridge there is by now, over its whole width but for the bike's own room by the walls. A rock up through the boards is seen, and still counts.
+{
+  const bad = [];
+  for (const br of world.BRIDGES) {
+    const sx = Math.sin(br.heading), cz = Math.cos(br.heading), m = Math.max(0, br.w / 2 - world.BIKE - 0.01); let caught = '';
+    for (let u = 0.3; u < br.len - 0.3 && !caught; u += 0.25) for (const v of [-m, 0, m]) {
+      const x = br.a[0] + sx * u + cz * v, z = br.a[1] + cz * u - sx * v, y = height(x, z);
+      if (y < height(x, z, false) + 0.3 || world.ROCKS.some(r => Math.hypot(r[0] - x, r[1] - z) < r[2] + 0.6 && height(r[0], r[1], false) + r[3] > y)) continue;
+      if (world.bikeBlocked(x, z, 0, y) || world.rockUnder(x, z)[1] > 0 || world.walkBlocked(x, z, y) || world.standOn(x, z, y) > y + 0.01) { caught = `${br.name ?? 'a bridge'} at ${u.toFixed(1)} m`; break; }
+    }
+    if (caught) bad.push(caught);
+  }
+  console.log(`\nDecks: ${world.BRIDGES.length} bridges, ${bad.length} with something under them that is in the way on top`);
+  expect(!bad.length, `something below the deck is in the way on it: ${bad.join('; ')}`);
+}
 console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, +(process.env.FAILS || 12)).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);
 // Run on its own, the check covers every map there is to ride: Four Winds here, then each other in a fresh process (the second story's own island too).
 let failed = fail.length > 0;

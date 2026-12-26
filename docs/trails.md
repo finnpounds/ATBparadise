@@ -107,6 +107,10 @@ Benching, width and corners, bike parks, pump tracks, flow zones, sprints, trail
   work is a stroke per press of ✕/Space (held, one every 0.45 s): 16 to saw out deadfall (a Silky Pocketboy saw), 22 to armour a mud hole
   with stone (a McLeod; the tread becomes `rock`), 36 to dig a 12 m, 1 m table (`digJump`, drawn by rebuilding the ground tiles). Tools are
   supplies at every workshop, bought once (`state.tools`); jobs pay 3, 2 and 5 caps once and stay done (`state.trail`). Book tab counts them.
+- Nothing below a deck is in the way on top of it (2026-12-26, found while making crashes forgiving). Rocks, logs and roots were measured from the deck over them, so a river's boulders
+  stopped or lifted a bike up on five bridges (two on Homespoke, two on Little Ringham, one on Wrenchberg). `below` in world.js: what stands on its own ground with its top under the boards is
+  not there to the wheels (`bikeBlocked`, `rockUnder`) or the feet (`walkBlocked`, `standOn`); one that comes up through them is, as the 46 cm one in sight on the end of Pond Loop Bridge. `blocked`, which places
+  things, is as it was. check.mjs looks over every deck.
 - Bridges over the gaps, and repairing them (Finn, 2026-12-22, under a waterfall in a deep gully: "you should be able to repair bridges. And there should be little rope bridges and various
   just cool types of bridges across any gap like this, where there's a trail that could cross it. Like a few of them"). 36 on the twelve maps, one to five each: 14 rope, 8 trestles, 6 logs, 4 hanging, 4 bowed.
   Each has a short new trail from its ends to the trails near (cut to one even grade, `lip` ways in `wayGround`). Half are broken: boards across both ends, planks missing, 🔨 on the maps. Mending one is a trail
