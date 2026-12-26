@@ -6628,11 +6628,11 @@ function inFloor(g, x, z) { const dx = x - g.x, dz = z - g.z; return g.r ? Math.
 }
 
 // Skiing (ski.js, pistes.js, railslide.js; Finn, 2026-12-26: "it becomes winter and the trails look perfect ... rails should work for everything"): cutting the runs
-// moves nothing but trees; on made-up hills a carve holds its line, the shape of the turns is what keeps the speed down, a hockey stop stops, and pops, spins, flips
+// moves nothing, and takes only trees and shrubs; on made-up hills a carve holds its line, the shape of the turns is what keeps the speed down, a hockey stop stops, and pops, spins, flips
 // and falls do as they say; every run on the map can be skied from top to bottom; and every rail the bike has is slid on skis.
 {
   const { newSkier, stepSki } = await import('./src/ski.js'), { cutRuns, pistes, pisteAt, spotOn } = await import('./src/pistes.js'), { at: spot } = await import('./src/grind.js');
-  const all = () => JSON.stringify([world.STASHES, world.CAPS, world.PLATES, world.SIGHTS, world.ROCKS, world.LOGS, world.BUILDINGS, world.BUSHES.length, PATHS.map(p => p.pts), world.PLANTS.length]), had = all(), stood = TREES.length, t0 = performance.now(), cut = cutRuns(world), runs = pistes(world), ms = performance.now() - t0;
+  const all = () => JSON.stringify([world.STASHES, world.CAPS, world.PLATES, world.SIGHTS, world.ROCKS, world.LOGS, world.BUILDINGS, PATHS.map(p => p.pts), world.GRINDS.length]), had = all(), stood = TREES.length, t0 = performance.now(), cut = cutRuns(world), runs = pistes(world), ms = performance.now() - t0;
   expect(all() === had && cut === stood - TREES.length && cut < stood * 0.03, `cutting the ski runs moved something, or felled too much: ${cut} of ${stood}`);
   const hill = (f, blockedAt = () => null) => ({ height: f, surfaceAt: () => 'dirt', blocked: blockedAt, HALF: 1e5, GRINDS: [] }), slope = p => hill((x, z) => -p * z), speed = s => Math.hypot(s.vx, s.vz);
   const go = (w, v, T, inp) => { const s = newSkier(0, 0, 0, w), ev = []; s.vz = v; s.still = false; for (let t = 0; t < T; t += DT) ev.push(...stepSki(s, inp(t, s) ?? {}, DT, w).map(e => ({ ...e }))); return { s, ev, has: k => ev.some(e => e.kind === k) }; };
@@ -6644,6 +6644,7 @@ function inFloor(g, x, z) { const dx = x - g.x, dz = z - g.z; return g.r ? Math.
   { const lip = hill((x, z) => -0.25 * z + (z > 40 && z < 46 ? 1.5 * ((z - 40) / 6) ** 2 : 0)), jump = air => go(lip, 13, 6, (t, s) => ({ hop: s.z > 38 && s.z < 45.3, ...(s.grounded ? {} : air(s)) }));
     const plain = jump(() => ({})), spun = jump(s => ({ steer: s.left > 0.5 ? 1 : 0 })), stuck = jump(s => (s.air > 0.1 ? { hop: true, pitch: 1 } : { hop: false }));
     expect(plain.has('pop') && plain.has('land') && !plain.has('fall'), 'a plain jump off a kicker did not land'); expect(spun.ev.some(e => e.kind === 'trick' && /\d{3}/.test(e.name)) && !spun.has('fall'), `a spin off a kicker: ${spun.ev.map(e => e.name ?? e.why ?? e.kind).join(', ')}`); expect(stuck.has('trick') || stuck.has('fall'), 'a flip held all the way round is neither landed nor fallen'); }
+  { const w = hill((x, z) => -0.25 * z + (z > 40 && z < 46 ? 0.9 * ((z - 40) / 6) ** 2 : 0)), { ev } = go(w, 13, 5, (t, s) => ({ steer: s.z > 36 ? 0.8 : 0 })); expect(ev.some(e => e.kind === 'land') && !ev.some(e => e.kind === 'trick' || e.kind === 'fall'), `a bump met in mid-turn: ${ev.map(e => e.name ?? e.why ?? e.kind).join(', ')}`); }
   // Every run, ridden down the middle in easy turns by somebody who looks about 10 m ahead and brakes over 27 mph.
   const bad = [], times = [];
   for (const p of runs) {

@@ -201,7 +201,8 @@ function launch(s, pop, world, input, rise = null) {
   const v = Math.hypot(s.vx, s.vz);
   s.vy = (rise ?? 0) + pop; s.grounded = false; s.air = 0; s.height = 0; s.from = s.y; s.spun = 0; s.flipped = 0; s.flip = 0; s.grab = ''; s.grabFor = 0; s.off0 = { back: s.back, swing: s.swing };
   // Thrown off an edge already turning: the wind-up goes into the spin.
-  s.spin = clamp((input.steer || 0) * 1.6 + s.lean * 0.6, -2.4, 2.4) * (pop ? 1 : 0.3);
+  s.spin = pop ? clamp((input.steer || 0) * 1.6 + s.lean * 0.6, -2.4, 2.4) : 0;
+  s.held = pop || Math.abs(input.steer || 0) <= 0.25 ? 0 : Math.sign(input.steer);   // a bump met in the middle of a turn: the stick is still turning, not asking for a spin, till it is let go of
   s.load = 0; s.flex = 0; s.leanRate = 0; s.still = false; s.y += 0.01; s.fromRail = false; s.popped = pop > 0;
   if (pop) say(s, 'pop', { hard: pop / SKI.pop[1] });
   if (s.run) track(s, v, 0);
@@ -219,7 +220,8 @@ function flying(s, input, dt, world) {
   const steer = clamp(input.steer || 0, -1, 1), tip = clamp(input.pitch || 0, -1, 1), whole = Math.PI;
   // Spinning: the stick. Let go of, or about to land, it finds the nearest way that runs: forward or switch.
   const over = Math.abs(s.flipped) > 0.3 || Math.abs(s.flip) > 1;
-  if (Math.abs(steer) > 0.25 && left > 0.16) s.spin += clamp(steer * SKI.spin * (s.grab ? 1.1 : 1) - s.spin, -13 * dt, 13 * dt);
+  if (s.held && (s.popped || steer * s.held < 0.2)) s.held = 0;
+  if (Math.abs(steer) > 0.25 && left > 0.16 && !s.held) s.spin += clamp(steer * SKI.spin * (s.grab ? 1.1 : 1) - s.spin, -13 * dt, 13 * dt);
   else {
     const goal = Math.round((s.spun + s.spin * Math.min(0.12, left)) / whole) * whole, off = goal - s.spun;
     const rate = clamp(off / Math.max(0.06, Math.min(left, 0.3)), -8.5, 8.5);

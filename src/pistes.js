@@ -12,7 +12,7 @@ export function pistes(world) {
     return measured({ name: p.n, half: p.w / 2, pts }, world);
   });
 }
-// The trees on them felled, once everything on the map is placed (main.js, check.mjs): nothing else moves for it. A map with runs of its own has kept them clear itself.
+// The trees and shrubs on them cut, once everything on the map is placed (main.js, check.mjs): nothing else moves for it. A map with runs of its own has kept them clear itself.
 const S = 4, cells = new Set(), at = (x, z) => Math.round(x / S) * 100003 + Math.round(z / S);
 export const onRun = (x, z) => cells.has(at(x, z));   // on one of them or within a few metres: no bank of plowed snow is thrown up across it (main.js nearSteps)
 export function cutRuns(world) {
@@ -22,11 +22,13 @@ export function cutRuns(world) {
     const n = lines.push([pts[i - 2], pts[i - 1], pts[i], pts[i + 1]]) - 1;
     for (let x = Math.min(pts[i], pts[i - 2]) - CUT - S; x <= Math.max(pts[i], pts[i - 2]) + CUT + S; x += S) for (let z = Math.min(pts[i + 1], pts[i - 1]) - CUT - S; z <= Math.max(pts[i + 1], pts[i - 1]) + CUT + S; z += S) cells.add(at(x, z));
   }
-  return world.clearTrees((x, z) => onRun(x, z) && lines.some(([ax, az, bx, bz]) => {
+  const on = (x, z) => onRun(x, z) && lines.some(([ax, az, bx, bz]) => {
     if (Math.abs(x - ax) > 30 || Math.abs(z - az) > 30) return false;
     const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
     return Math.hypot(x - ax - dx * t, z - az - dz * t) < CUT;
-  }));
+  });
+  for (const list of [world.BUSHES, world.PLANTS]) { let n = 0; for (const p of list) if (!on(p[0], p[1])) list[n++] = p; list.length = n; }   // and the shrubs
+  return world.clearTrees(on);
 }
 function measured(p, world) {
   p.s = [0]; for (let i = 1; i < p.pts.length; i++) p.s.push(p.s[i - 1] + Math.hypot(p.pts[i][0] - p.pts[i - 1][0], p.pts[i][1] - p.pts[i - 1][1]));
