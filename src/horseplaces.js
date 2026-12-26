@@ -14,5 +14,5 @@ export const PLACES = {
   homespoke: [{ kind: 'stacks', x: 401, z: 301, a: 2.356, mirror: true }],
   harvard: [{ kind: 'tower', x: 489, z: 229, a: 2.749, mirror: false }, { kind: 'hoist', x: -601, z: 531, a: 4.712, mirror: false }],
   dropout: [{ kind: 'hoist', x: -20, z: 201, a: 0, mirror: true }],
-  highflange: [{ kind: 'tower', x: 96, z: 207, a: 1.571, mirror: false }],
+  highflange: [{ kind: 'tower', x: 38, z: 202, a: 4.32, mirror: false }],
 };

@@ -16,7 +16,7 @@ const ring = (pts, step = 1.2) => {
 };
 export const PARKS = [
   // The foot of the long road runs straight out onto this: smooth stone, long low ledges, the sea at the end. Its south side is left empty for the scene that is played there.
-  { n: 'Quayside', kind: 'street', x: -20, z: 508, yaw: 0, y: 2.6, w: 104, d: 46, shapes: [
+  { n: 'Quayside', kind: 'street', dress: 'quay', x: -20, z: 508, yaw: 0, y: 2.6, w: 104, d: 46, shapes: [
     ledge(-44, -12, -26, -12, 0.36, 0.6), ledge(-22, -15, -8, -15, 0.45, 0.5), ledge(26, -4, 44, -4, 0.36, 0.6), box(-34, -2, 9, 2.4, 0.18), box(36, 8, 8, 2.6, 0.18), rail([-44, 8, 0.36], [-34, 8, 0.36]), rail([30, 16, 0.4], [40, 16, 0.4]),
     ledge(-46, 17, -30, 17, 0.42, 0.5), bank(-46, 2, -Math.PI / 2, 12, 0.7, 0.8), bank(46, 4, Math.PI / 2, 12, 0.7, 0.8),
   ] },
@@ -27,7 +27,7 @@ export const PARKS = [
   // A bowl in the grass beside it.
   { n: 'The Cup', kind: 'bowl', x: -112, z: 262, yaw: 0.4, y: null, w: 32, d: 26, shapes: [{ k: 'bowl', blobs: [[-5.5, 0, 7.6], [5.5, 1, 7]], deep: 1.2, soft: 5, to: [7, 1, -7, 0, 1.9] }] },
   // Under the railway, between the piers: dry in any weather.
-  { n: 'Under the Arches', kind: 'diy', x: -172, z: -27, yaw: 0.27, y: null, w: 44, d: 20, shapes: [
+  { n: 'Under the Arches', kind: 'diy', dress: 'arches', x: -172, z: -27, yaw: 0.27, y: null, w: 44, d: 20, shapes: [
     quarter(-17, 0, -Math.PI / 2, 12, 1.2, 0.8), quarter(17, 0, Math.PI / 2, 12, 1.2, 0.8), ledge(-6, -5.5, 5, -5.5, 0.4, 0.5), box(0, 5, 7, 2.2, 0.18), rail([-6, 0, 0.36], [4, 0, 0.36]),
   ] },
 ];

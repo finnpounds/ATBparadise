@@ -105,6 +105,7 @@ export const BIG_SPOTS = {
   strade: { town: [131, 101, 2.618], fort: [227, -87, 2.618] },
   fattire: { town: [-587, -488, 1.0472], fort: [-278, 446, 2.0944] },
   dropout: { town: [-505, 32, 2.0944], fort: [-445, -48, 2.618] },
+  highflange: { town: [372, 149, 0], fort: [479, 28, 1.5708] },
   harvard: { town: [225, -788, 1.0472], fort: [43, -781, 2.0944] }, homespoke: { town: [593, 216, 2.0944], fort: [659, 189, 0] },
   wheelhouse: { town: [712, 18, 2.0944], fort: [640, -3, 1.0472] },
 };

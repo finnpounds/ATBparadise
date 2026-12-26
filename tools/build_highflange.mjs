@@ -56,7 +56,7 @@ const SQ = {
   town: [0, 58, 68, 62, 12], stn: [44, -8, 34, 13, 12], shed: [226, 164, 21, 18, 13], quay: [-20, 506, 62, 34, 2.6],
   half: [-60, -334, 36, 19, 62], top: [8, -592, 34, 19, TOP], west: [-342, -442, 18, 15, 86], east: [340, -446, 18, 15, 87],
   g0: [10, -182, 17, 13, null], field: [-618, 58, 46, 34, null], knollW: [-488, 156, 13, 13, 24], knollE: [600, 14, 12, 12, 17],
-  inn: [-236, 40, 17, 15, null], heli: [505, 60, 12, 12, null], garden: [120, 262, 26, 22, null],
+  inn: [-236, 40, 17, 15, null], heli: [280, 90, 12, 12, null], garden: [120, 262, 26, 22, null],
 };
 for (const P of PARKS) SQ['park ' + P.n] = [P.x, P.z, (Math.abs(Math.cos(P.yaw)) * P.w + Math.abs(Math.sin(P.yaw)) * P.d) / 2 + 3, (Math.abs(Math.sin(P.yaw)) * P.w + Math.abs(Math.cos(P.yaw)) * P.d) / 2 + 3, P.y ?? null];
 const e = (k, u, v) => [SQ[k][0] + SQ[k][2] * u, SQ[k][1] + SQ[k][3] * v];
@@ -83,6 +83,7 @@ const SPEC = [
   { n: 'Harbor Street', k: 'road', w: 2.8, g: 0.07, v: ['The Axle', [0, 93], [6, 150], [-14, 236], [-4, 330], [-22, 410], e('quay', 0, -0.85)] },
   { n: 'Shed Lane', k: 'road', w: 2.6, g: 0.06, v: ['The Axle', [36, 60], [92, 64], [150, 96], [196, 146], e('shed', -0.4, 0.6)] },
   { n: 'West Street', k: 'road', w: 2.8, g: 0.06, v: ['The Axle', [-36, 62], [-98, 82], [-190, 72], [-288, 96]] },
+  { n: 'Platform Lane', k: 'road', w: 2.2, g: 0.05, v: ['The Axle', [24, 28], [23, 14], [23, -2], [26, -21]] },
   // gravel
   { n: RIM, k: 'gravel', w: 2, g: 0.09, v: ['West Street', [-288, 96], [-326, 34], [-334, -40], [-296, -126], [-214, -186], [-120, -206], [-48, -196], e('g0', 0.1, 0.4), [70, -168], [124, -118], [204, -52], [258, 34], [262, 116], [274, 200], [230, 296], [150, 346], [60, 352], 'Harbor Street', [-8, 346], [-116, 384], [-226, 356], [-296, 318], [-318, 226], [-312, 150], 'West Street', [-288, 96]] },
   { n: 'Evening Road', k: 'gravel', w: 1.9, g: 0.08, v: [RIM, [-318, 48], [-372, 24], [-430, 44], [-500, 62], e('field', 0.9, 0.1)] },
@@ -101,6 +102,11 @@ const SPEC = [
   { n: 'Tarn Path', k: 'dirt', w: 1.6, g: 0.2, v: [e('half', -0.95, 0.2), [-128, -330], 'Three Cross', [-174, -354], [-204, -362], lk('The Tarn', 40, 9), lk('The Tarn', 100, 10), lk('The Tarn', 160, 10), [-292, -348], [-318, -300], [-336, -240], [-330, -180], RIM, [-300, -120]] },
   { n: 'Orchard Way', k: 'dirt', w: 1.6, g: 0.1, sway: 1, v: [RIM, [274, 200], [236, 214], [180, 218], [158, 244], [160, 290], RIM, [150, 346]] },
   { n: 'Ferrule', k: 'dirt', w: 1.7, g: 0.12, sway: 1, roll: 1, v: ['East Shore Road', [628, 340], [560, 330], [510, 290], [430, 272], [410, 200], [440, 140], 'East Shore Road', [452, 65]] },
+  // the short ones between things: along under the arches, through the gardens, and by the sea to either side of the quay
+  { n: 'Arch Walk', k: 'gravel', w: 1.6, g: 0.1, v: [RIM, [-322, 62], [-290, 44], [-250, 20], [-205, 8], [-160, -8], [-118, -18], 'Station Road', [-94, -24]] },
+  { n: 'Garden Path', k: 'gravel', w: 1.5, g: 0.1, sway: 1, v: ['Shed Lane', [166, 108], [150, 150], [126, 190], [98, 222], [84, 262], [66, 304], 'Harbor Street', [-6, 320]] },
+  { n: 'Sea Wall', k: 'dirt', w: 1.7, g: 0.13, sway: 1, roll: 1, v: ['East Shore Road', [420, 432], [370, 476], [300, 500], [220, 516], [150, 500], [96, 462], [40, 430], 'Harbor Street', [-20, 404]] },
+  { n: 'West Strand', k: 'dirt', w: 1.7, g: 0.13, sway: 1, roll: 1, v: ['Dish', [-252, 409], [-226, 452], [-172, 474], [-118, 462], [-70, 430], 'Harbor Street', [-20, 398]] },
 ];
 const TURNR = { road: 12, gravel: 12, dirt: 7.5, rock: 9 };
 
@@ -415,8 +421,8 @@ const HOLES = [
 ];
 // The places a scene is played: its middle and how far round it, what the camera looks at from there, and half the angle of its view. Nothing stands in one.
 const STAGES = [
-  ['The Axle', 0, 60, 15, [0, -560], 6], ['The platform with no number', 150, -33, 7, [620, 10], 5], ['Your shed', 214, 166, 9, [150, 420], 8], ['The top', 52, -606, 11, [110, 430], 8], ['Halfway', -34, -322, 9, [110, 160], 7],
-  ['The quay', -20, 522, 14, [-20, 800], 30], ['Evening Field', -622, 58, 24, [-900, 75], 25], ['The paddock', -462, 2, 14, [-250, -5], 6], ['The pond', -330, 196, 7, [-430, 290], 10],
+  ['The Axle', 0, 60, 15, [0, -560], 6], ['The platform with no number', 150, -33, 7, [620, 10], 5], ['Your shed', 214, 166, 9, [150, 420], 8], ['The top', 52, -606, 11, [110, 430], 8], ['Halfway', -12, -314, 8, [110, 160], 7],
+  ['The quay', -20, 522, 14, [-20, 800], 30], ['Evening Field', -622, 58, 24, [-900, 75], 25], ['The paddock', -462, 2, 14, [-330, 60], 7], ['The pond', -330, 196, 7, [-430, 290], 10],
 ].map(([n, x, z, r, look, half]) => ({ n, x, z, r, look, half, far: Math.min(150, Math.hypot(look[0] - x, look[1] - z)) }));
 const wedge = (s, grow = 0) => { const a = Math.atan2(s.look[1] - s.z, s.look[0] - s.x), h = s.half / D; return [[s.x - Math.cos(a) * grow, s.z - Math.sin(a) * grow], ...[-1, -0.5, 0, 0.5, 1].map(k => [s.x + Math.cos(a + h * k) * (s.far + grow), s.z + Math.sin(a + h * k) * (s.far + grow)])]; };
 const inPoly = (x, z, p) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > z) !== (p[j][1] > z) && x < (p[j][0] - p[i][0]) * (z - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) c = !c; return c; };
@@ -462,7 +468,7 @@ const free = b => {
 };
 const shop = (kind, x, z, face, sign, color, seed) => { const b = own(kind, x, z, face, { sign, ...(color && { color }), seed }); if (free(b)) BUILDINGS.push(b); else console.log('no room for', sign); };
 // The Axle's shops, looking in on the square; then down Harbor Street to the water.
-shop('shopwood', 34, 14, S1, 'Post Office', 0xe8e2d0, 30); shop('shopwood', 48, 31, W1, 'Pawl & Ratchet Market', 0xe8d9a8, 17);
+shop('shopwood', 34, 14, S1, 'Post Office', 0xe8e2d0, 30); shop('shopwood', 48, 30.4, W1, 'Pawl & Ratchet Market', 0xe8d9a8, 17);
 shop('shopbrick', 48, 76, W1, 'Second Story Books', 0, 71); shop('shopbrick', 48, 88, W1, 'B-Side Records', 0, 53); shop('shopwood', 35, 105, N1, 'Lock Ring Bakery', 0xe07a5a, 37); shop('shopbrick', 23, 106, N1, 'Nuts & Bolts Hardware', 0, 43);
 shop('shopwood', -14, 105, N1, 'Tall Flange Tailor', 0x8fb06a, 25); shop('shopbrick', -26, 106, N1, 'Spoke Card Stationery', 0, 14); shop('shopwood', -38, 105, N1, 'The Loose Cone', 0x4a5a4a, 9); shop('shopbrick', -49, 88, E1a, 'Threadless', 0, 33); shop('shopwood', -48, 34, E1a, 'Freewheel Flowers', 0xd9604c, 41);
 shop('shopwood', -49, 48, E1a, 'Grease & Greens', 0x5f9fb0, 21); shop('shopbrick', -1, 15.5, S1, 'Rialto', 0, 59);
@@ -489,13 +495,19 @@ console.log(BUILDINGS.length, 'buildings,', homes, 'of them houses');
 // Every building stands on a level pad, its own height, easing back into the land over 5 m but never under a road.
 const pads = new Map();
 for (const b of [...BUILDINGS, hut, kiosk, boat]) {
-  const hx = b.w / 2 + 2.6, hz = b.d / 2 + 2.6, y = Math.round((at(H, b.x, b.z) - lo) * 10), out = 5;
+  const hx = b.w / 2 + 3.2, hz = b.d / 2 + 3.2, y = Math.round((at(H, b.x, b.z) - lo) * 10), out = 5;
   for (let j = Math.ceil((b.z - hz - out + HALF) / 2); j <= (b.z + hz + out + HALF) / 2; j++) for (let i = Math.ceil((b.x - hx - out + HALF) / 2); i <= (b.x + hx + out + HALF) / 2; i++) {
     const x = i * 2 - HALF, z = j * 2 - HALF, d = Math.hypot(Math.max(0, Math.abs(x - b.x) - hx), Math.max(0, Math.abs(z - b.z) - hz)), w = d ? (1 - ss(d / out)) ** 2 : 1e4, o = pads.get(j * n + i) ?? [0, 0, 0];
     pads.set(j * n + i, [o[0] + w, o[1] + w * y, Math.max(o[2], d ? 1 - ss(d / out) : 1)]);
   }
 }
 for (const [k, [w, y, level]] of pads) if (w > 0) { const m = level * ss((offPath((k % n) * 2 - HALF, Math.floor(k / n) * 2 - HALF) - 0.3) / 1.6); dm[k] = Math.round(dm[k] * (1 - m) + y / w * m); }
+// Two gullies for the bridges of src/crossings.js to go over: [x, z, heading of the bridge, half as long as the gully is wide, half its length, metres deep].
+for (const [gx, gz, a, across, along, deep] of [[-200, -344, 1.178, 14.5, 24, 5], [-480, 80, 1.178, 13.5, 22, 5]]) for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+  const dx = i * 2 - HALF - gx, dz = j * 2 - HALF - gz; if (Math.hypot(dx, dz) > along + across) continue;
+  const u = dx * Math.sin(a) + dz * Math.cos(a), v = dx * Math.cos(a) - dz * Math.sin(a), q = (1 - ss(Math.abs(u) / across)) * (1 - ss(Math.abs(v) / along) ** 2) * ss((offPath(gx + dx, gz + dz) - 1) / 7);
+  dm[j * n + i] -= Math.round(deep * 10 * q);
+}
 const berms = [], jumps = [];
 for (const [i, p] of PATHS.entries()) if (p.park) {
   const P = bikePark(p.line, p.park, { hAt: (x, z) => at(H, x, z), wetAt, rand: dice(700 + i) });
@@ -559,7 +571,7 @@ const places = {
   holes: HOLES, stages: STAGES.map(s => ({ ...s, far: r1(s.far) })), standsNear: [by(RIM, 130, -14), by(RIM, 830, 12), by(RIM, 1560, -14), by('East Shore Road', 420, 10), by('Dish', 380, 10)], rangeNear: by(RIM, 300, -12),
   quiet: [...STAGES.map(s => [s.x, s.z, s.r]), ...HOLES.flatMap(h => [[...h[0], 3], [...h[1], 3]])], bare: PIECES.flatMap(p => p[0] === 'greatOak' ? [[p[1], p[2], 9]] : ['boulders', 'picnicTable', 'topFlags', 'overlook', 'hayBales'].includes(p[0]) ? [[p[1], p[2], 4]] : p[4]?.points ? p[4].points.map(([x, z]) => [x, z, 2.2]) : []),
   coop: { name: 'High Flange Bike Co-op', x: coop.x, z: r1(coop.z + 6.6), door: [coop.x, r1(coop.z + 4.5)], face: S1, sells: ['frame', 'drivetrain', 'brakes', 'tyres'], coffee: true, maps: true },
-  shopName: 'Three Cross Cycles', framebuilder: 'Low Flange Frames', framesNear: [-120, 60], bar: 'The Loose Cone', barNear: [-70, 130], innNear: sq('inn'), golfNear: [70, 380],
+  shopName: 'Three Cross Cycles', framebuilder: 'Low Flange Frames', framesNear: [-100, 110], bar: 'The Loose Cone', barNear: [-70, 130], innNear: sq('inn'), golfNear: [70, 380],
   store: 'Pawl & Ratchet Market', storeAt: named('Pawl & Ratchet Market'), post: 'High Flange Post Office', postAt: named('Post Office'),
   sheds: [['Halfway Hut', hut.x, hut.z, false, ['tyres', 'brakes'], true, false, sheds[0].own], ['Sundown Kiosk', kiosk.x, kiosk.z, false, ['bars', 'grips'], false, true, sheds[1].own], ['Quay Garage Sale', boat.x, boat.z, false, ['hubs', 'drivetrain'], false, true, sheds[2].own], ['Tarn Shed', -318, -262, true, ['frame', 'saddle']]],
   spawn: { x: 0, z: 27, heading: Math.PI / 2 },

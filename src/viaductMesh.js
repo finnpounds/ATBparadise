@@ -1,7 +1,8 @@
 // The railway on its arches, drawn (viaduct.js lays it out): brick arches from pier to pier with a stone course along the top, a steel girder wherever a road
 // goes under too low for an arch, timbers with the rails on them, and a buffer stop at each end. A mesh for every 200 m or so of it, so what is behind you is not drawn. Looks only.
 import * as THREE from 'three';
-import { VIA, WIDE, SINK, GAUGE, WALL, PIER, alongVia } from './viaduct.js';
+import { VIA, WIDE, SINK, GAUGE, WALL, PIER, alongVia, alongside } from './viaduct.js';
+import { trainMesh } from './trains.js';
 
 const BRICK = [0xb4674a, 0xad6046, 0xba6f50], STONE = 0xcdbf9f, SHADE = 0x8d4f3a, DECK = 0x8b7f70, TIMBER = 0x5f4937, STEEL = 0x9aa3a6, GIRDER = 0x3f6a5c, RED = 0xb23a2c;
 const THICK = 0.55, LOW = 5.6;                          // m of brick over the top of an arch, and the least room under the deck for one
@@ -23,7 +24,7 @@ export function buildViaduct() {
     if (ends) { quad(q(s0, v0, a + hi), q(s0, v0, a + lo), q(s0, v1, a + lo), q(s0, v1, a + hi), colour); quad(q(s1, v1, b + hi), q(s1, v1, b + lo), q(s1, v0, b + lo), q(s1, v0, b + hi), colour); }
   };
   const W = WIDE + 0.12, deep = -SINK - 0.3;            // the foot of the deck's slab, under the rails
-  const mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide });
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide, shadowSide: THREE.BackSide });
   const done = () => {
     if (!pos.length) return;
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); g.computeBoundingSphere();
@@ -75,4 +76,31 @@ export function buildViaduct() {
   }
   done();
   return all;
+}
+
+// The 4:10, the one train that uses it: at ten past four by the island's clock it sets off from the west end and runs the whole of it, east, at 28 mph. It never hits anybody: with
+// you up on the line ahead of it, it comes up behind, sounds its horn once and keeps its distance until you are off. An hour after it gets in it is gone, and nobody has seen it go back.
+const TEN_PAST = 16 + 1 / 6, SPEED = 12.5, KEEP = 13;     // hours; m/s; m it keeps behind you
+export function createFourTen(scene, sound) {
+  const mesh = trainMesh(false), half = mesh.userData.len / 2; mesh.visible = false; scene.add(mesh);
+  let s = 0, v = 0, on = false, hooted = false, was = null;
+  const put = () => {
+    const [ax, az, ay] = alongVia(s - half + 1), [bx, bz, by] = alongVia(s + half - 1);
+    mesh.position.set((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2); mesh.rotation.set(-Math.atan2(by - ay, Math.hypot(bx - ax, bz - az)), Math.atan2(bx - ax, bz - az), 0, 'YXZ');
+  };
+  return {
+    s: () => (on ? s : null), go() { on = true; s = half + 2; v = 0; hooted = false; },
+    // hour: the island's clock; you: { x, y, z }.
+    frame(dt, hour, you) {
+      if (was !== null && was < TEN_PAST && hour >= TEN_PAST && hour - was < 1) { this.go(); sound?.horn?.(0.5); }
+      was = hour;
+      if (on && (hour > TEN_PAST + 1.2 || hour < TEN_PAST - 0.1) && s > VIA.len - half - 3 && Math.hypot(you.x - mesh.position.x, you.z - mesh.position.z) > 90) on = false;
+      mesh.visible = on; if (!on) return;
+      const at = alongside(you.x, you.z, WIDE + 0.5), up = at && Math.abs(you.y - alongVia(at.s)[2]) < 3, gap = up ? at.s - (s + half) : Infinity;
+      let want = Math.min(SPEED, Math.max(0, (VIA.len - half - 2 - s) * 0.35));
+      if (gap > -half && gap < 90) { want = Math.min(want, Math.max(0, (gap - KEEP) * 0.6)); if (gap < 45 && !hooted) { hooted = true; sound?.horn?.(0.8); } }
+      v += Math.max(-4 * dt, Math.min(0.9 * dt, want - v)); if (v < 0.02 && want < 0.02) v = 0;
+      s = Math.min(VIA.len - half - 1.9, s + v * dt); put();
+    },
+  };
 }

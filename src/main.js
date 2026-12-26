@@ -2675,15 +2675,17 @@ function crewFrame(dt, now) {
     scene.add(bakeFlat(g));   // planks, posts and ramps: one mesh a skinny
   }
 }
-if (world.VIADUCT) scene.add((await import('./viaductMesh.js')).buildViaduct());
+const viaduct = world.VIADUCT ? await import('./viaductMesh.js') : null;   // High Flange's railway on arches, and the one train on it
+if (viaduct) scene.add(viaduct.buildViaduct());
 scene.add(buildGrinds(world.GRINDS, (x, z) => world.height(x, z, false)));   // the rails, logs and ledges to grind (grindspots.js): one mesh each
 const sparks = createSparks(scene);
 let skinnyRun = null;   // the skinny being ridden, and how much of its deck
 const chairAt = new THREE.Object3D();
 // Every frame: the trains along their lines (trains.js) and each lift's chairs, cabins or boat.
-let movedAt = 0;
+let movedAt = 0, fourTen = null;
 const moveChairs = now => {
   trains.step(now); metro.step(now, nightNow);
+  if (viaduct && now > movedAt) (fourTen ??= window.fourTen = viaduct.createFourTen(scene, sound)).frame(Math.min(0.1, (now - movedAt) / 1000), state.clock, activities.standing() ?? bike);
   machineThings.frame(Math.min(0.1, (now - movedAt) / 1000), camera.position, nightNow, state.wind ? blowing(state.wind) : undefined);
   movedAt = now;
   for (const l of lifts) moveLift(l, now);

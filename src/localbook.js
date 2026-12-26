@@ -738,15 +738,15 @@ export const LOCALS = {
       bye: `Somebody will go when they're ready. The Downs. I'll do your stamp nice and slowly.` },
   ],
   highflange: [
-    { id: 'axle', name: 'The Axle', who: 'Bea', at: 'store',
+    { id: 'axle', name: 'The Axle', who: 'Marguerite', at: 'store',
       hi: `Every road here ends at my door. I didn't plan it. I just stopped walking one day, and they built a town round me.`,
       leads: [
         L('Read all nine arms of the signpost', `Start in the middle. There's a signpost with nine arms. One of them is wrong. We like that one best.`, `The Nine Arms. One says HOME and points straight up.`, 'sight:The Nine Arms'),
         L('Find the platform with no number', `Next, the station. One platform, two platforms, and then round the back there's one nobody's counted.`, `A platform with no number. There's a clock on it. It's right, but not for here.`, 'at:150,-33,9'),
-        L('Ask what goes round at B-Side Records', `Don't wait there, it's rude. Last, B-Side Records. Ask for the other side of anything.`, `B-Side Records. They play you the quiet bit between two songs. It's very good.`, 'shop:B-Side Records'),
+        L('Ask what goes round at B-Side Records', `Don't wait there, it's rude. Last, B-Side Records. Ask for the other side of anything.`, `B-Side Records. They play you the quiet bit between two songs. It's very good.`, 'at:43,85,9'),
       ],
       bye: `So now you know where the middle is. Everything else is just further out. The Axle, stamped.` },
-    { id: 'arches', name: 'The Arches', who: 'Otis', at: 'at:-140,-12,8',
+    { id: 'arches', name: 'The Arches', who: 'Lionel', at: 'at:-196,2,8',
       hi: `Sixty-odd arches. I count them every night so none of them wanders off.`,
       leads: [
         L('Stand under the railway at the skatepark', `There's one with ramps under it. It never rains in there. The rain's asked.`, `Under the Arches. Bone dry, and somebody has swept. It smells of wax and thunder.`, 'at:-172,-8,14'),
@@ -774,7 +774,7 @@ export const LOCALS = {
       hi: `This is where the road stops. People coast down a mile and a half of hill, get here and say "oh".`,
       leads: [
         L('Carry some speed onto the quay ledges', `The ledges along the front are for sitting. Nobody told the skaters, and now I'm not going to.`, `The quay ledges. One long shiny line at exactly the height of a good idea.`, 'at:-20,500,18'),
-        L('Eat something from the bakery on the way past', `Now you'll be hungry. Up the street, Lock Ring Bakery. The round ones have a hole in the middle for a reason. They won't say what.`, `Lock Ring Bakery. You look through the hole. There's more bakery.`, 'shop:Lock Ring Bakery'),
+        L('Eat something from the bakery on the way past', `Now you'll be hungry. Up the street, Lock Ring Bakery. The round ones have a hole in the middle for a reason. They won't say what.`, `Lock Ring Bakery. You look through the hole. There's more bakery.`, 'at:31,97,9'),
         L('Eat it at the Orchard Table', `Don't eat it here, there's gulls. The Orchard Table, up behind the sheds. It's laid for one more than comes.`, `The Orchard Table. There's a place set. You sit in it. It was the right one.`, 'sight:Orchard Table'),
       ],
       bye: `You brought me the hole. Thank you. The Quay. If you hear a train, no you didn't.` },
@@ -782,7 +782,7 @@ export const LOCALS = {
       hi: `I had one job. I was carrying the bearings for the whole island and I tripped. That's them. I say it's a sculpture.`,
       leads: [
         L('Ride a stretch of Radial', `One rolled all the way down from the East Shoulder. It made a trail. They named it Radial and gave me nothing.`, `Radial. Every bend is exactly the shape of something round and in a hurry.`, 'trail:Radial'),
-        L('Knock on Nuts & Bolts Hardware', `See? Next, Nuts & Bolts, in town. Ask if they've got one more bearing. They'll say what size. Say "yes".`, `Nuts & Bolts Hardware. "What size?" "Yes." They go and look in the back. They're gone a while.`, 'shop:Nuts & Bolts Hardware', { back: 'cranks' }),
+        L('Ask the Quay Garage Sale for one more bearing', `See? Next, the Quay Garage Sale. Ask if they've got one more bearing. They'll say what size. Say "yes".`, `The Quay Garage Sale. "What size?" "Yes." They let you look in the back yourself. You may be a while.`, 'shop:Quay Garage Sale', { back: 'cranks' }),
         L('Look for the last one by the water', `Worth a try. Last one, it went in Eyelet Pond. Just look. If it looks back, leave it.`, `Eyelet Pond. Something round and silver, a long way down. Oh. That's the sun.`, 'at:498,232,24'),
       ],
       bye: `That's all of them, then, near enough. Runs a bit rough, but it runs. East Shore, stamped.` },
