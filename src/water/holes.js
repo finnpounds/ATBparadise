@@ -50,10 +50,10 @@ export function steps(D) {
       talk(k / way.length); const d = Math.hypot(b.x - P.one.x, b.z - P.one.z);
       if (!gone && d < 34) { gone = true; C.hold = false; C.g.visible = true; C.go(lane.slice(lane.findIndex(a => Math.hypot(a[0] - P.one.x, a[1] - P.one.z) < 32)), { v: 10 }); C.v = 10; sound.bell?.(); }
       if (gone && !wet && Math.hypot(C.x - P.one.x, C.z - P.one.z) < 1.2) { wet = true; const dx = b.x - P.one.x, dz = b.z - P.one.z, l = Math.hypot(dx, dz) || 1; Q.sheet(V(P.one.x, height(P.one.x, P.one.z), P.one.z), { x: dx / l, z: dz / l }, 260, clamp(l * 1.1, 6, 11)); t = 0.34; }
-      if (t > 0 && (t -= dt) <= 0) { Q.wash(1, 0.9); S.say('Somebody: You’ll dry!', 2.4); }
+      if (t > 0 && (t -= dt) <= 0) { Q.wash(1, 0.9); C.g.visible = false; S.say('Somebody: You’ll dry!', 2.4); }
     } });
     // Whoever rode so slowly that nobody had come yet waits for it here.
-    while (!wet || t > 0) { const dt = yield; D.ride(dt, { still: true }); D.chase(dt); if (!gone) { gone = true; C.hold = false; C.g.visible = true; C.go(lane.slice(12), { v: 10 }); C.v = 10; } if (!wet && Math.hypot(C.x - P.one.x, C.z - P.one.z) < 1.2) { wet = true; Q.sheet(V(P.one.x, height(P.one.x, P.one.z), P.one.z), { x: -0.95, z: 0.2 }, 260, 7); t = 0.34; } if (t > 0 && (t -= dt) <= 0) { Q.wash(1, 0.9); S.say('Somebody: You’ll dry!', 2.4); } }
+    while (!wet || t > 0) { const dt = yield; D.ride(dt, { still: true }); D.chase(dt); if (!gone) { gone = true; C.hold = false; C.g.visible = true; C.go(lane.slice(12), { v: 10 }); C.v = 10; } if (!wet && Math.hypot(C.x - P.one.x, C.z - P.one.z) < 1.2) { wet = true; Q.sheet(V(P.one.x, height(P.one.x, P.one.z), P.one.z), { x: -0.95, z: 0.2 }, 260, 7); t = 0.34; } if (t > 0 && (t -= dt) <= 0) { Q.wash(1, 0.9); C.g.visible = false; S.say('Somebody: You’ll dry!', 2.4); } }
     D.hush(); void h; yield* S.wait(2); yield* gail('What was that?'); yield* lines('Somebody in a yellow jacket.'); yield* gail(0.4, 'You’ve got the yellow jacket.'); yield* lines('I know.', 0.5); yield* S.fade(1, 0.7); Q.quiet();
   }
 

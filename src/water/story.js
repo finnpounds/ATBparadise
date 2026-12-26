@@ -6,6 +6,9 @@ export const WATER = [
   { id: 'soup', name: 'Chapter 3: Soup', kind: 'world', load: () => import('./soup.js'), fresh: true },
   { id: 'asked', name: 'Chapter 4: Requests', kind: 'world', load: () => import('./asked.js'), fresh: true },
   { id: 'real', name: 'Chapter 5: A real one', kind: 'world', load: () => import('./real.js'), fresh: true },
+  { id: 'twice', name: 'Chapter 6: Twice', kind: 'world', load: () => import('./twice.js'), fresh: true },
+  { id: 'flat', name: 'Chapter 7: Fill', kind: 'world', load: () => import('./flat.js'), fresh: true },
+  { id: 'eight', name: 'Chapter 8: Eight', kind: 'world', load: () => import('./eight.js'), fresh: true },
 ];
 // Every step, with its name for watching it again, and which notes are left where (as src/second/seen.js has them for the second story).
 export const WATER_STEPS = {
@@ -14,5 +17,8 @@ export const WATER_STEPS = {
   soup: [['ask', 'Lunch'], ['ride', 'Walt on the back'], ['lake', 'Something about Walt'], ['window', 'Two bowls'], ['home', 'Once round']],
   asked: [['first', 'Since Christmas'], ['both', 'Whichever is open'], ['lunch', 'Shift meeting']],
   real: [['heat', 'Ninety-six'], ['up', 'Snow on the shore road'], ['cones', 'Her cones'], ['found', 'The jacket'], ['ice', 'Radio check'], ['july', 'Under the raft']],
+  twice: [['dry', 'Same as two'], ['round', 'Out and back'], ['peas', 'Last August'], ['kettle', 'Keeping it wet'], ['rain', 'Weather']],
+  flat: [['gravel', 'Gravel'], ['five', 'The one you hear'], ['three', 'The one with a foot in it'], ['four', 'The one you see'], ['mine', 'The one by the chair']],
+  eight: [['hat', 'A hat'], ['last', 'The last one'], ['fill', 'Eight'], ['own', 'Seven']],
 };
 export const WATER_WRITES = {};

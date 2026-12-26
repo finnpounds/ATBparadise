@@ -125,6 +125,31 @@ export function water(D, { month = 1.9, sides = {} } = {}) {
     },
     // A ring on the water, with a drip.
     drip(x, z, hard = 0.6) { const w = U.wakes.value; w[Math.floor(rand() * w.length)].set(x, z, 0, hard); sound.dip(0, 2, 0); },
+    // Round a point, as somebody at `face` sees it: r to the right, f ahead, up off the ground.
+    frame: (p, face) => (r, f, up = 0) => { const s = Math.sin(face), c = Math.cos(face), x = p.x + s * f - c * r, z = p.z + c * f + s * r; return V(x, height(x, z) + up, z); },
+    flat(o, p, up = 0.03) { o.position.set(p.x, height(p.x, p.z) + up, p.z); o.quaternion.setFromUnitVectors(V(0, 1, 0), V(height(p.x - 1, p.z) - height(p.x + 1, p.z), 2, height(p.x, p.z - 1) - height(p.x, p.z + 1)).normalize()); return o; },
+    // Gravel into a hole, by the shovel: back to the heap, forward over the water (chapter one's, holes.js, for any hole). H: the hole; from, to: where it digs and where it throws; n: how many loads it takes; each(i, k): after load i, k of it filled.
+    *fill(E, H, { from, to, heap = null, patch = null, n = 3, each = null, colors = {} }) {
+      const arm = Q.hand({ sleeve: 0xe3b52e, skin: 0xc98f68, ...colors }), arm2 = Q.hand({ sleeve: 0xe3b52e, skin: 0xc98f68, ...colors, s: 1 }), sh = S.add(T.shovel()), up = V(0, 1, 0), blade = V(0, 0, 0), top = V(0, 0, 0), d = V(0, 0, 0), roll = new THREE.Quaternion(); let k = 0.55, loaded = false, done = 0, told = '', size = 1; D.drag.y = 0; if (patch) patch.visible = false;
+      while (done < n) {
+        const dt = yield; k = clamp(k + Q.pull() * 2.1 * dt, 0, 1); const e = ease(k), tip = loaded ? clamp((k - 0.8) / 0.2, 0, 1) : 0; blade.lerpVectors(from, to, e); blade.y += 0.22 * Math.sin(k * PI); top.copy(E.p(lerp(0.34, 0.12, e), lerp(-0.4, -0.36, e), 0.42)); d.subVectors(top, blade).normalize(); sh.quaternion.setFromUnitVectors(up, d).multiply(roll.setFromAxisAngle(up, PI * 0.9 * tip)); sh.position.copy(blade); sh.updateMatrixWorld();
+        arm.grip(sh.localToWorld(V(0, 1.24, 0)), E.p(0.5, -0.55, -0.05), d, 0.02, 0.7); arm2.grip(sh.localToWorld(V(0, 0.8, 0)), E.p(-0.35, -0.6, 0.12), d, 0.018, 0.7);
+        if (!loaded && k < 0.06) { loaded = true; sh.load.visible = true; sound.footstep('gravel'); sound.footstep('gravel'); heap?.scale.multiplyScalar(0.88); }
+        if (loaded && k > 0.94) { loaded = false; sh.load.visible = false; done++; sound.footstep('gravel'); if (done < n) sound.dip(0, 2, 0); Q.drip(H.pd.x, H.pd.z, 0.8); if (patch) patch.visible = true; const a = size, z = done === n ? 0 : 1 - 0.75 * (done / n) ** 1.4, me = done; S.par((function* () { for (let t = 0; t < 0.6;) { t += yield; size = lerp(a, z, ease(t / 0.6)); H.size(size); } })()); each?.(me, me / n); }
+        const now = `${loaded}${input.using}`; if (told !== now) { told = now; Q.tell(!loaded, loaded ? 'Throw it in' : 'Dig into the gravel'); }
+      }
+      S.hint(); yield* S.wait(0.5); arm.hide(); arm2.hide(); S.drop(sh);
+    },
+    // And down with the tamper, n times. each(i): as it lands.
+    *tamp(E, at, { n = 3, step = 0.3, each = null, colors = {} } = {}) {
+      const arm = Q.hand({ sleeve: 0xe3b52e, skin: 0xc98f68, ...colors }), arm2 = Q.hand({ sleeve: 0xe3b52e, skin: 0xc98f68, ...colors, s: 1 }), ta = S.add(T.tamper()), up = V(0, 1, 0), blade = V(0, 0, 0), top = V(0, 0, 0), d = V(0, 0, 0); let q = 0.2, armed = false, i = 0, told = ''; D.drag.y = 0;
+      while (i < n) {
+        const dt = yield, want = Q.pull(); q = clamp(q + want * (want < -0.3 && armed ? 5.5 : 2) * dt, 0, 1); if (q > 0.85) armed = true; blade.copy(at).addScaledVector(E.r, (i - (n - 1) / 2) * step); blade.y += 0.03 + 0.3 * ease(q); top.copy(blade).add(up).addScaledVector(E.f, -0.12); d.subVectors(top, blade).normalize(); ta.quaternion.setFromUnitVectors(up, d); ta.position.copy(blade); ta.updateMatrixWorld(); arm.grip(ta.localToWorld(V(0, 1.05, 0)), E.p(0.5, -0.6, 0), d, 0.02, 0.7); arm2.grip(ta.localToWorld(V(0, 0.8, 0)), E.p(-0.4, -0.65, 0.05), d, 0.02, 0.7);
+        if (armed && q < 0.04) { armed = false; i++; E.kick = -0.02; S.par((function* () { yield* S.wait(0.08); E.kick = 0; })()); sound.tone({ type: 'sine', freq: 92, to: 42, len: 0.16, vol: 0.2 }); sound.footstep('gravel'); input.rumble(0.8, 0.3, 90); each?.(i); }
+        const now = `${armed}${input.using}`; if (told !== now) { told = now; Q.tell(armed, armed ? 'Bring it down' : 'Lift the tamper'); }
+      }
+      S.hint(); yield* S.wait(0.5); arm.hide(); arm2.hide(); S.drop(ta);
+    },
     // The radio on your collar.
     *gail(...all) { for (const l of all) { if (typeof l === 'number') { yield* S.wait(l); continue; } hiss(); yield* S.line(`Gail: ${l}`); } },
     says(l) { hiss(); S.say(`Gail: ${l}`); },
