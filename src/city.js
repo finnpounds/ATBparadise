@@ -15,6 +15,8 @@ export const STAND = { x: -612, z: 610, half: 34, south: 62, north: -10, deep: 2
 export const standD = (x, z) => { const u = Math.abs(x - STAND.x), v = z - STAND.z; return v > STAND.south ? -1 : v > STAND.north ? u - STAND.half : Math.hypot(u, v - STAND.north) - STAND.half; };   // metres into the stands
 // The chess tables by the kiosk's far corner, [x, z, the way they stand].
 export const CHESS = [[20.5, 45.5, 0.4], [24.2, 47, 0.4], [27.9, 48.5, 0.4]];
+// What stands along the kerbs (`things` in the map's city: [kind, x, z, yaw, dice], placed by tools/build_harvard.mjs): how long each is and how deep, metres.
+export const THINGS = { rack: [3.2, 1.7], bench: [1.9, 0.6], papers: [1.6, 0.5], hydrant: [0.4, 0.4], mail: [0.6, 0.6], bin: [0.6, 0.6] };
 export const cityRing = (r, k = 0.1) => r.map(v => v * k);
 
 export function createCity(C) {
@@ -93,6 +95,10 @@ export function createCity(C) {
         fronts.push(f);
       }
     }
+  }
+  for (const [what, x, z, yaw] of C.things ?? []) {
+    const [w, d] = THINGS[what], n = Math.max(1, Math.round(w / d));
+    for (let i = 0; i < n; i++) { const u = ((i + 0.5) / n - 0.5) * w, a = x + Math.cos(yaw) * u, b = z - Math.sin(yaw) * u; put({ post: [a, b, d / 2] }, a, b, a, b); dab(a, b, Math.ceil(d / 2) + 1, k => { near[k] = 1; }); }
   }
   for (const [x, z] of CHESS) { put({ post: [x, z, 0.8] }, x, z, x, z); dab(x, z, 2, k => { near[k] = 1; }); }
   const kindAt = (x, z) => { const k = at(x, z); return k < 0 ? 0 : kind[k]; };

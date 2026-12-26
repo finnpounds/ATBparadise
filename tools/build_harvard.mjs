@@ -5,7 +5,7 @@
 // build_homespoke.mjs: level squares (SQ), trails held to a grade, then the ground fitted to all of them; the city's own ground is held as it is.
 import { readFileSync, writeFileSync } from 'fs';
 import { bikePark, dice } from './bikepark.mjs';
-import { STAND, standD } from '../src/city.js';
+import { STAND, standD, THINGS, createCity } from '../src/city.js';
 import { CITY_SPOTS, SPOTS, OPEN } from './harvard_places.mjs';
 const NAME = 'Square Taper';
 const HALF = 1000, CELL = 4, N = (2 * HALF) / CELL + 1;
@@ -495,6 +495,29 @@ const city = {
   marks: Object.fromEntries(Object.entries(C.marks).map(([k, l]) => [k, l.map(ints)])),
   lamps: C.lamps,
 };
+// What stands along the kerbs: racks full of bikes, benches, paper boxes, hydrants, mailboxes and bins, each in from the kerb with room to pass behind it, and clear of
+// every place and way of the student's story, every shop door and whatever else stands there already. By a dice of its own: [kind, x, z, the way it looks (at the street), dice].
+{
+  const T = createCity(city), roll = dice(1636), story = Object.values(JSON.parse(readFileSync(new URL('./harvard_study.json', import.meta.url)))), out = [];
+  const ways = story.flatMap(s => s.route ?? [[s.x, s.z]]), doors = Object.values(CITY_SPOTS), far = (l, x, z, d) => l.every(q => Math.hypot(q[0] - x, q[1] - z) > d);
+  const paved = (x, z) => T.kindAt(x, z) === 3 || T.kindAt(x, z) === 4;
+  for (const [lx, lz] of C.lamps) for (const go of [-1, 1]) {
+    let yaw = null, best = 7;                                                // the way to the nearest street
+    for (let a = 0; a < 32; a++) for (let d = 0.5; d < best; d += 0.25) if (T.kindAt(lx + Math.sin(a / 5.093) * d, lz + Math.cos(a / 5.093) * d) === 2) { best = d; yaw = a / 5.093; }
+    const step = 3.2 + roll() * 2, pick = roll(), look = roll();
+    if (yaw === null || pick > 0.8) continue;
+    const kind = pick < 0.36 ? 'rack' : pick < 0.5 ? 'bench' : pick < 0.58 ? 'papers' : pick < 0.64 ? 'hydrant' : pick < 0.67 ? 'mail' : 'bin', s = Math.sin(yaw), c = Math.cos(yaw), half = THINGS[kind][0] / 2, deep = THINGS[kind][1];
+    let x = lx + c * step * go, z = lz - s * step * go, k = 0;
+    while (k < 40 && T.kindAt(x + s * 0.2, z + c * 0.2) !== 2) { x += s * 0.2; z += c * 0.2; k++; }
+    const back = deep / 2 + 0.35; x -= s * back; z -= c * back;
+    let ok = k < 40 && far(ways, x, z, half + 1.7) && far(doors, x, z, 5) && out.every(o => Math.hypot(o[1] - x, o[2] - z) > half + THINGS[o[0]][0] / 2 + 1.2);
+    for (let u = -half - 0.3; ok && u <= half + 0.31; u += 0.3) for (let v = -deep / 2 - 1.7; v <= deep / 2; v += 0.3) { const a = x + c * u + s * v, b = z - s * u + c * v; if (!paved(a, b) || T.blocked(a, b, 0.25)) ok = false; }
+    if (ok) out.push([kind, Math.round(x * 100) / 100, Math.round(z * 100) / 100, Math.round(yaw * 1000) / 1000, Math.round(look * 1000) / 1000]);
+  }
+  // A banner on every third lamp by a street, hung out along it.
+  city.banners = C.lamps.filter((l, i) => i % 3 === 0).map(([x, z]) => { let yaw = null, best = 5; for (let a = 0; a < 32; a++) for (let d = 0.5; d < best; d += 0.25) if (T.kindAt(x + Math.sin(a / 5.093) * d, z + Math.cos(a / 5.093) * d) === 2) { best = d; yaw = a / 5.093; } return yaw === null ? null : [x, z, Math.round((yaw + Math.PI) * 1000) / 1000]; }).filter(Boolean);
+  city.things = out; console.log('along the kerbs:', JSON.stringify(out.reduce((n, o) => ({ ...n, [o[0]]: (n[o[0]] ?? 0) + 1 }), {})));
+}
 // The City's trees that would stand in a made-up trail along the bank, or out in a street, are felled.
 const byTrail = (x, z) => PATHS.some(p => p.line.some((q, i, l) => { if (!i) return false; const [ax, az] = l[i - 1], dx = q[0] - ax, dz = q[1] - az, t = cl(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1), 0, 1); return Math.hypot(ax + dx * t - x, az + dz * t - z) < 3; }));
 const opened = (x, z) => OPEN.some(([k, side, back, front]) => { const [a, b, f] = SPOTS[k], dx = x - a, dz = z - b, u = dx * Math.cos(f) - dz * Math.sin(f), v = dx * Math.sin(f) + dz * Math.cos(f); return Math.abs(u) < side && v > -back && v < front; });

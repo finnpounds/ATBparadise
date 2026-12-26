@@ -345,7 +345,8 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `tools/harvard_places.mjs`, `tools/harvard_ways.mjs`, `tools/harvard_study.json` | Where the game's shops are in the Square, the student story's places and ways, and what finds and tests those ways. |
 | `src/city.js` | A real city on a map, the rules, no drawing (`world.CITY`): what each half metre of ground is, kerbs, the Pit, steps, walls and fences you run into, shopfronts. |
 | `src/students.js` | Who is on foot about the Square, where they walk and stand, no drawing; main.js `walkStudents` draws them with the game's own people. |
-| `src/squareMesh.js`, `src/squareShops.js`, `src/squareLandmarks.js` | The city as drawn: ground, houses with painted windows, lamplight; shopfronts, their names, awnings and tables; the library, church, statue, gate, kiosk, towers and river bridges. |
+| `src/squareMesh.js`, `src/squareShops.js`, `src/squareLandmarks.js` | The city as drawn: ground, houses with painted windows, lamplight; shopfronts, their names, awnings and tables; the library, church, statue, gate, kiosk, towers and river bridges; front doors, bike racks, benches and banners. |
+| `src/squareLife.js` | Who is about in the Square besides the students: the trio in the Pit, two eights on the river, wild turkeys, two people with a flying disc, a tour at the statue. Looks and sound only. |
 | `tools/homespoke_desert.mjs` | Homespoke's desert corner: its four lines, the rock round them, pools, piles, ridges, sights and where plants stand. Read by `tools/build_homespoke.mjs`. |
 | `src/homeDesert.js` | What stands there: boulder piles, badland ridges, the cracks of the dry lake, and the solid boxes of the first two. Loaded by `src/ownBuildings.js`. |
 | `src/slickrock.js` | The colors of bare sandstone where a biome is `slick`: thin level beds, and the tire stripe along a line. |

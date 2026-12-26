@@ -6330,6 +6330,10 @@ if (MAP_ID === 'harvard') {
 
 // The students about the Square (students.js): there to be seen, walking, never in a wall, and out of the way of a bike.
 if (world.CITY) {
+  // What stands along the kerbs keeps out of the student's story's ways and off the streets, and can't be ridden through.
+  const things = world.CITY.C.things, { THINGS } = await import('./src/city.js'), ways = Object.values(JSON.parse((await import('node:fs')).readFileSync(new URL('./tools/harvard_study.json', import.meta.url)))).flatMap(s => s.route ?? [[s.x, s.z]]);
+  for (const [kind, x, z] of things) { expect(THINGS[kind] && world.CITY.blocked(x + 0.01, z, 0.3), `the ${kind} at ${x}, ${z} is not solid`); expect(world.CITY.kindAt(x, z) !== 2, `the ${kind} at ${x}, ${z} stands in the street`); expect(ways.every(([a, b]) => Math.hypot(a - x, b - z) > THINGS[kind][0] / 2 + 1.5), `the ${kind} at ${x}, ${z} is in a way of the story`); }
+  expect(things.length > 50, `${things.length} things along the kerbs`);
   const { createStudents, MANY, WALK } = await import('./src/students.js'); let seed = 5; const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647, said = [];
   for (const [x, z] of [[0, 14], [100, -100], [-60, 100], [215, -60]]) {
     const S = createStudents({ CITY: world.CITY, blocked: world.blocked, rand }), you = { x, z, vx: 0, vz: 0 }; let walls = 0, went = 0;

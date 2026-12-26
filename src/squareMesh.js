@@ -139,6 +139,44 @@ function manner(b, n) {
   return { kind: shops ? 3 : wall === 'concrete' ? 4 : wall === 'brick' ? 2 : 1, storey: shops || wall === 'brick' ? 3.5 : 3.1, shade: pick(SHADES[wall] ?? SHADES.brick) };
 }
 
+// What stands along the kerbs (city.js THINGS) and the banners on the lamp posts. All of it in the houses' own mesh, so it costs no draw call.
+const RIDES = [0x2f6f6a, 0xb5442f, 0x35507f, 0xd9a441, 0x3a3b3e, 0x7d8f5a, 0xc7c3b8, 0x7a3f63];
+function furniture({ C, high, of }) {
+  const at = (x, z, yaw) => {
+    const y = high(x, z), to = of(x, z).house, s = Math.sin(yaw), c = Math.cos(yaw), p = (u, up, v) => [x + u * c + v * s, y + up, z - u * s + v * c];
+    // u across, v toward the street
+    const box = (u, up, v, w, h, d, color, turn = 0) => { const q = p(u, up, v); to.box(q[0], q[1], q[2], w, h, d, yaw + turn, color); };
+    const bar = (a, b, r, color) => {                                       // a thin square bar from a to b
+      const d = b.map((v, i) => v - a[i]), L = Math.hypot(...d), f = d.map(v => v / L), e = Math.abs(f[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0];
+      const cross = (m, n) => [m[1] * n[2] - m[2] * n[1], m[2] * n[0] - m[0] * n[2], m[0] * n[1] - m[1] * n[0]], g = cross(f, e), G = Math.hypot(...g), i = g.map(v => v / G * r), j = cross(i, f);
+      const K = [[1, 1], [-1, 1], [-1, -1], [1, -1]], q = (o, [m, n]) => p(...o.map((v, k) => v + i[k] * m + j[k] * n));
+      for (let k = 0; k < 4; k++) to.quad(q(a, K[k]), q(a, K[(k + 1) % 4]), q(b, K[(k + 1) % 4]), q(b, K[k]), color);
+    };
+    const wheel = (u, up, v, r, color) => { for (let k = 0; k < 10; k++) { const A = k * 0.6283, B = A + 0.6283; bar([u, up + Math.sin(A) * r, v + Math.cos(A) * r], [u, up + Math.sin(B) * r, v + Math.cos(B) * r], 0.022, color); } };
+    return { box, bar, wheel };
+  };
+  // A bike left at the rack: nose to the street or away from it, leaning a little on its neighbour's hoop.
+  const bike = (K, u, way, lean, color, basket) => {
+    const P = (v, up) => [u + lean * up, up, v * way], F = (a, b, r = 0.02, tone = color) => K.bar(P(...a), P(...b), r, tone);
+    K.wheel(u + lean * 0.34, 0.34, 0.5 * way, 0.32, 0x1f2023); K.wheel(u + lean * 0.34, 0.34, -0.5 * way, 0.32, 0x1f2023);
+    F([-0.05, 0.3], [-0.17, 0.82]); F([-0.05, 0.3], [0.34, 0.76]); F([-0.15, 0.76], [0.33, 0.84]); F([-0.05, 0.3], [-0.5, 0.34], 0.013); F([-0.15, 0.76], [-0.5, 0.34], 0.013); F([0.33, 0.9], [0.5, 0.34], 0.016);
+    const s = P(-0.18, 0.88), h = P(0.38, 0.97); K.box(s[0], s[1], s[2], 0.14, 0.05, 0.26, 0x2a2320); K.box(h[0], h[1], h[2], 0.52, 0.03, 0.04, 0x9a9da0); if (basket) K.box(h[0], h[1] - 0.24, h[2] + 0.17 * way, 0.34, 0.24, 0.26, 0xa07c4c);
+  };
+  for (const [kind, x, z, yaw, dice] of C.things ?? []) {
+    const K = at(x, z, yaw), r = n => hash(dice * 91 + n);
+    if (kind === 'rack') for (let i = 0; i < 4; i++) {
+      const u = (i - 1.5) * 0.8; for (const v of [-0.4, 0.4]) K.bar([u, -0.05, v], [u, 0.84, v], 0.026, 0x3a3d42); K.bar([u, 0.84, -0.42], [u, 0.84, 0.42], 0.026, 0x3a3d42);
+      for (const side of [-1, 1]) if (r(i * 2 + side) < 0.62) bike(K, u + side * 0.13, r(i + side * 5) < 0.5 ? 1 : -1, -side * 0.06, RIDES[Math.floor(r(i * 3 + side + 9) * RIDES.length)], r(i * 7 + side) < 0.2);
+    }
+    if (kind === 'bench') { for (const u of [-0.75, 0.75]) { K.box(u, 0, 0, 0.07, 0.42, 0.44, 0x26282b); K.box(u, 0.42, 0.22, 0.07, 0.42, 0.05, 0x26282b); } for (const v of [-0.15, 0, 0.15]) K.box(0, 0.42, v, 1.85, 0.045, 0.12, 0x9a6b3e); for (const up of [0.56, 0.72]) K.box(0, up, 0.19, 1.85, 0.11, 0.035, 0x9a6b3e); }   // its back to the street, as they stand there
+    if (kind === 'papers') for (let i = 0; i < 4; i++) { const u = (i - 1.5) * 0.42, t = [0xb03a2c, 0x2f5f8f, 0xd8a53a, 0x3f7a52, 0x8a8f94][Math.floor(r(i) * 5)]; if (r(i + 20) < 0.15) continue; K.box(u, 0, 0, 0.08, 0.4, 0.3, 0x2b2d30); K.box(u, 0.4, 0, 0.38, 0.62, 0.36, t); K.box(u, 0.62, -0.185, 0.29, 0.3, 0.012, 0xe8e4d6); K.box(u, 1.02, 0, 0.4, 0.05, 0.38, 0x2b2d30); }
+    if (kind === 'hydrant') { K.box(0, 0, 0, 0.34, 0.08, 0.34, 0x8f2f26); K.box(0, 0.08, 0, 0.22, 0.46, 0.22, 0xb23a2c, 0.785); K.box(0, 0.36, 0, 0.42, 0.13, 0.13, 0xc9c5ba); K.box(0, 0.54, 0, 0.26, 0.07, 0.26, 0x8f2f26, 0.785); K.box(0, 0.61, 0, 0.13, 0.1, 0.13, 0xc9c5ba); }
+    if (kind === 'mail') { for (const u of [-0.2, 0.2]) for (const v of [-0.18, 0.18]) K.box(u, 0, v, 0.06, 0.16, 0.06, 0x23406e); K.box(0, 0.16, 0, 0.54, 0.86, 0.5, 0x2c5190); K.box(0, 1.02, 0, 0.54, 0.12, 0.36, 0x2c5190); K.box(0, 1.14, 0, 0.54, 0.06, 0.18, 0x2c5190); K.box(0, 0.88, -0.255, 0.4, 0.05, 0.02, 0x1b2f52); }
+    if (kind === 'bin') { K.box(0, 0, 0, 0.5, 0.82, 0.5, 0x2f3a34, 0.785); K.box(0, 0.82, 0, 0.56, 0.08, 0.56, 0x222a26, 0.785); K.box(0, 0.9, 0, 0.3, 0.05, 0.3, 0x17191b, 0.785); }
+  }
+  // Banners: one lamp in three, crimson, gold and green by turns, hung square to the street.
+  for (const [i, [x, z, yaw]] of (C.banners ?? []).entries()) { const K = at(x, z, yaw), t = [0x8f2433, 0xc79a3c, 0x2f6b52][i % 3]; for (const up of [2.05, 3.25]) K.box(0, up, 0.3, 0.03, 0.03, 0.6, 0x26282b); K.box(0, 2.08, 0.33, 0.02, 1.17, 0.5, t); K.box(0, 2.42, 0.33, 0.026, 0.12, 0.5, 0xf0e8d4); K.box(0, 2.62, 0.33, 0.026, 0.3, 0.3, 0xf0e8d4); }
+}
 export function buildSquare({ CITY, height, CROSSINGS, deckAt, BUILDINGS, mirror = 1 }) {
   const C = CITY.C, group = new THREE.Group(), land = (x, z) => height(x, z, false) - CITY.lie(x, z);
   const chunks = new Map(), of = (x, z) => { const k = Math.floor(x / CHUNK) + ',' + Math.floor(z / CHUNK); let c = chunks.get(k); if (!c) chunks.set(k, c = { ground: bin({ what: 1 }), paint: bin({ what: 1 }), house: bin({ wall: 4, how: 4 }), fence: bin({ wall: 2 }) }); return c; };
@@ -237,6 +275,7 @@ export function buildSquare({ CITY, height, CROSSINGS, deckAt, BUILDINGS, mirror
   for (const l of C.hedge) { const r = cityRing(l); for (let i = 0; i + 3 < r.length; i += 2) { const L = Math.hypot(r[i + 2] - r[i], r[i + 3] - r[i + 1]), x = (r[i] + r[i + 2]) / 2, z = (r[i + 1] + r[i + 3]) / 2; if (L > 0.3) of(x, z).house.box(x, high(x, z) - 0.1, z, 0.8, 1.05, L, Math.atan2(r[i + 2] - r[i], r[i + 3] - r[i + 1]), 0x4f7a3f); } }
   // Lamps: a black post, a lantern that lights at dusk.
   for (const [x, z] of C.lamps) { const y = high(x, z) - 0.05, to = of(x, z).house; to.box(x, y, z, 0.26, 0.5, 0.26, 0, 0x26282b); to.box(x, y + 0.5, z, 0.11, 3.1, 0.11, 0.78, 0x26282b); to.box(x, y + 3.6, z, 0.36, 0.5, 0.36, 0, 0xf4e6c0, null, [1.1, 0, 0, 0]); to.box(x, y + 4.1, z, 0.46, 0.14, 0.46, 0, 0x26282b); }
+  furniture({ C, high, of });
   pools(CITY);
   const signs = shopfronts({ CITY, high, of, BUILDINGS });
   landmarks({ C, CITY, high, of, CROSSINGS, deckAt, BUILDINGS, land: (x, z) => height(x, z, false) });

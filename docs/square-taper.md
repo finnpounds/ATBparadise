@@ -24,3 +24,14 @@
 - **From the hills** the town is drawn once more in big plain blocks where the near one stops (`away` in squareMesh.js), and the far land lies low and treeless under it.
 - **The singletrack** bends tight for 90 m, then runs straight for 90 (`twisty` in tools/build_harvard.mjs): there were three real corners on the whole island before.
 - What the checks let by here only: shops in real houses stand on brick, trees stand in it, the helipad is out past the houses, and no bridge is broken.
+
+## Life in the Square (2026-12-26)
+
+Finn: "harvard square is looking solid! keep going", then "lets go. just go absolutely crazy and make it awesome".
+
+- **Who is about (squareLife.js).** A trio in the Pit (guitar, double bass, cajon) plays `BUSK` in radiomusic.js, "Red Line Rag" and "Last Train to Alewife", in dry weather by day and evening; two eights row the `rowing` way; seven wild turkeys run from the bike, now and then at it; two people throw a disc on
+  the lawn north of the Yard; a tour stands at the statue. Nothing of it is solid or saved, and `students.off` hides it with the students. Tunes, titles, hours and numbers are Claude's, and nobody has heard the tunes yet.
+- **Along the kerbs.** `C.things` and `C.banners`, placed by tools/build_harvard.mjs with a dice of their own: racks of bikes, benches, paper boxes, hydrants, mailboxes, bins, a banner on every third lamp by a street. Sizes are in `THINGS` (city.js), which makes them solid; `furniture` in squareMesh.js draws them in the
+  houses' mesh, so they cost no draw call. They keep 1.7 m from every place and way of the student's story and leave room to walk behind; check.mjs holds that.
+- **Front doors** with steps, and porches on wooden houses (`doors` in squareMesh.js). **Courtyards** have their lawns: the ground tool counted a house's courtyard as house before.
+- **Frame times on Finn's M3**, the build before this section, 2048x1536: 11.6 to 12.0 ms by day in the Pit, on Mass Ave, in the Yard and by the river, 10.5 to 11.6 at night, 8 to 11 in snow. The Big Ring's town the same minute: 14 to 15.
