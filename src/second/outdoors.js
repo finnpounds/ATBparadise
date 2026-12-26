@@ -19,7 +19,8 @@ import { STUDY_PLACES } from '../study/places.js';
 import { WATER_PLACES } from '../water/places.js';
 import { TRAIN_PLACES } from '../train/places.js';
 import { keep, load, finish, goingHome } from './save.js';
-import { settingsOf, leave } from './boot.js';
+import { leave } from './boot.js';
+import { remember } from './prefs.js';
 import { partOf, after, past } from './story.js';
 import { TOWN, CITY, nameTag } from './cast.js';
 import { createInput } from './input.js';
@@ -39,8 +40,8 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 // the second story's: no parts are run, no save, settings or weather is touched but by the scene itself, and D.end() takes all of it away again.
 export async function playWorld(host, guest = null) {
   const { scene, camera, renderer, sound, touch, state, world, bike: b, clock, air, updateTiles, putBike, near } = host, { height } = world;
-  const settings = settingsOf(), P = ({ owners: OWNERS_PLACES, study: STUDY_PLACES, water: WATER_PLACES, train: TRAIN_PLACES }[STORY_ID] ?? PLACES)[MAP_ID], input = createInput({ settings, touch, hands: host.riding.hands, rumble: host.riding.rumble }), rand = Math.random;
-  const S = createStage({ renderer, scene, camera, sound, input, onMenu: leave, guest: guest?.name }), gone = new AbortController(), listen = (e, f) => addEventListener(e, f, { signal: gone.signal });
+  const settings = state.settings, P = ({ owners: OWNERS_PLACES, study: STUDY_PLACES, water: WATER_PLACES, train: TRAIN_PLACES }[STORY_ID] ?? PLACES)[MAP_ID], input = createInput({ settings, touch, hands: host.riding.hands, rumble: host.riding.rumble }), rand = Math.random;
+  const S = createStage({ renderer, scene, camera, sound, input, onMenu: leave, guest: guest?.name, settings, bike: b, kept: name => { if (!guest) remember(settings, [name]); host.save(); if (name === 'volume') sound.setVolume(settings.volume); if (name === 'leverFeel') settings.leverFeel ? host.triggers.start() : host.triggers.off(); } }), gone = new AbortController(), listen = (e, f) => addEventListener(e, f, { signal: gone.signal });
   const wear = document.createElement('style'); wear.textContent = 'body.second #touch{z-index:62} body.second #touch .top button:not(:last-child){display:none} body.touching #second .count{bottom:auto;top:16vh} #second .go{display:inline-block;background:#14161acc;border-radius:99px;padding:.45em 1em;text-shadow:none} #second .go i{font-style:normal;color:#ffe27a;margin-left:.7em} #second .way{display:inline-block;margin-right:.6em;font-size:1.25em;line-height:1;vertical-align:-.18em}'; document.head.append(wear);
   if (!guest) Object.assign(state.settings, { daynight: false });
   if (!guest) Object.assign(state.weather, { raining: false, kind: null, sky: 'fair', see: 0.9, next: 99999, wet: 0 });
@@ -302,7 +303,7 @@ export async function playWorld(host, guest = null) {
   // ---- At home, in the middle of things: a scene in his room (home.js) over the world, which waits. run(H) is a generator, or a list of steps. ----
   D.home = function* (run, how = {}) {
     let over = false; D.hush(); sound.hush(0);           // the world outside is not heard in his room, which has sounds of its own
-    inside = import('./home.js').then(({ openHome }) => { const H = openHome({ ...how, how: { settings, leave } }); return H.run(typeof run === 'function' ? [{ id: S.step, run: () => run(H) }] : run(H)); }).catch(e => console.error(e)).then(() => { S.back(); window.second = S; document.body.classList.toggle('second', !free); inside = null; over = true; sound.hush(1); });
+    inside = import('./home.js').then(({ openHome }) => { const H = openHome({ ...how, how: { settings, leave } }); return H.run(typeof run === 'function' ? [{ id: S.step, run: () => run(H) }] : run(H)); }).catch(e => console.error(e)).then(() => { S.back(); window.second = S; document.body.classList.toggle('second', !free); inside = null; over = true; sound.setVolume(settings.volume); sound.hush(1); });
     S.dark = 1;
     while (!over) yield;
   };

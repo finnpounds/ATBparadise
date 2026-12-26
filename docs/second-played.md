@@ -53,3 +53,12 @@ Finn, of the rough game in three and the one after "fix-it guy" in four: "the mi
 - **Five:** the ride up is the last quarter mile of Summit Road (`UP`), chalked: 50 s for a bot. It was over a mile. The two people who were in the square are beside it. After the sunset the way back down is chalked and the day ends at the bottom (40 s); on foot, or at his gate, he can still stop wherever he likes.
 - **Six:** one hole with Murph, not three; the disc and the rod put themselves away. **Seven:** the first thing to bring is Pell's loaf, with the pin on it; flowers and lantern still do. The three who ride behind him are put away before the lake: one of them had been there twice, on a bike and standing.
 - Eight to twelve were read for the same: each has one goal at a time with its place.
+
+## Settings on the pause card (Finn, 2026-12-26)
+
+Finn: "For the menus and the story missions, there should be, besides carry on, skip this part, watch a scene again, etc., there should be settings menu. So you can adjust yo controls." Settings is now on the pause card of every scene in every told story, of a scene watched again, and of the scenes you play in the repairs' story.
+
+- **What is on it** (`ROWS` in `src/second/options.js`): the controller (rumble, brake lever feel, easy pedalling, legs on the right stick, swapped levers, dead zone, response), the view, subtitle size, volume, and the list of what every button does, for the controller or the keys, whichever is in hand. Which rows is Claude's choice. Rider strength and the feel sliders are not on it: they are on the game's own settings screen.
+- **It is a card of its own**, not the game's settings screen: his room and the little worlds play before the game is loaded, and `settings.js` loads it. In a stretch where the game is yours, Options still opens the game's own pause menu.
+- **A change is kept** (`remember` in `src/second/prefs.js`): in your own save, the one played last, so it holds in the next chapter, the other stories and Explore. It used to be lost: each chapter outside starts with a copy of your own save's settings, so what was set in a story's settings screen went at the next one. That screen writes back now too. `YOURS` is the list of what is written back; what a story sets for itself (day and night, season, objective line, reflections) must stay off it. A test tab keeps changes only till the page loads again, since it reads the real save.
+- Not tried on a real controller, or a phone.

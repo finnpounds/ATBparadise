@@ -10,6 +10,7 @@ import { fitTo } from '../subtitles.js';
 import { seen } from './save.js';
 import { title } from './story.js';
 import { pickScene } from './pick.js';
+import { openOptions } from './options.js';
 
 const CSS = `
 #second{position:fixed;inset:0;z-index:60;pointer-events:none;font-family:inherit;color:#f7f1e3;text-align:center}
@@ -35,8 +36,9 @@ body:not(.second) #second .say{bottom:max(29vh,205px)}`;   // out in the game: c
 export const ease = k => k < 0 ? 0 : k > 1 ? 1 : k * k * (3 - 2 * k);
 const vec = p => p?.isVector3 ? p : new THREE.Vector3(...p);
 
+// settings, bike, kept(name): what the settings card on the pause card changes, whose gears, and what is told of each change (options.js).
 // guest: the name of a scene played in the middle of somebody's own game (moments.js): its pause card has only that scene to skip.
-export function createStage({ renderer, scene, camera, sound, input, onMenu, guest = '' }) {
+export function createStage({ renderer, scene, camera, sound, input, onMenu, guest = '', settings = {}, bike = null, kept = () => {} }) {
   document.getElementById('second')?.remove();
   const root = document.createElement('div');
   root.id = 'second';
@@ -171,17 +173,19 @@ export function createStage({ renderer, scene, camera, sound, input, onMenu, gue
     async pause() {
       paused = true;
       sound?.quiet?.();
-      if (guest) { if (await choose(guest, '', [['Carry on'], ['Skip this scene', 'What you mended stays mended']], '', { back: 0 }) === 1) skip = true; paused = false; return; }
-      if (AGAIN) {                                                 // a scene being watched again: there is nothing after it to skip to
-        if (await choose(title(), '', [['Carry on'], ['Stop watching']], '', { back: 0 }) === 1) return onMenu();
-        paused = false; return;
-      }
       for (let at = 0; ;) {
-        const old = seen(), rows = [['Carry on'], ['Skip this part'], ...(old.length ? [['Watch a scene again', 'Any you have seen. You come back to the start of this part']] : []), VISIT ? ['Home on the 4:10', 'It goes on from here next time'] : ['Main menu', 'The story remembers where you are']];
-        const pick = await choose(title(), '', rows, '', { back: 0, start: at });
-        if (pick === rows.length - 1) return onMenu();
-        if (pick === 2) { at = 2; await pickScene('story'); continue; }
-        if (pick === 1) skip = true;
+        // Each row is what it does, then its words. A scene being watched again has nothing after it to skip to.
+        const options = ['options', 'Settings', 'The controller, the view and the sound'];
+        const rows = guest ? [['on', 'Carry on'], ['skip', 'Skip this scene', 'What you mended stays mended'], options]
+          : AGAIN ? [['on', 'Carry on'], options, ['menu', 'Stop watching']]
+          : [['on', 'Carry on'], ['skip', 'Skip this part'], ...(seen().length ? [['scenes', 'Watch a scene again', 'Any you have seen. You come back to the start of this part']] : []), options,
+            VISIT ? ['menu', 'Home on the 4:10', 'It goes on from here next time'] : ['menu', 'Main menu', 'The story remembers where you are']];
+        at = await choose(guest || title(), '', rows.map(r => r.slice(1)), '', { back: 0, start: at });
+        const what = rows[at][0];
+        if (what === 'menu') return onMenu();
+        if (what === 'scenes') { await pickScene('story'); continue; }
+        if (what === 'options') { await openOptions({ settings, bike: S.bike ?? bike, using: input.using, set: kept }); continue; }
+        if (what === 'skip') skip = true;
         break;
       }
       paused = false;
