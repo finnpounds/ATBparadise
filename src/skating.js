@@ -106,7 +106,7 @@ export function createSkating({ scene, world, bike, bikeMesh, state, who, rumble
           }
           if (e.hooked) {
             const h = e.hooked; K.slides++; sound.hook(clamp(b.off / 0.4, 0, 1)); kick = Math.max(kick, clamp(b.off / 0.35, 0.2, 1));
-            if (h.feet > 8) tricks.push([1, `${h.kind === '180' ? '180 slide' : h.kind === 'check' ? 'Check' : `${h.heel ? 'Heelside' : 'Toeside'} ${h.glove ? 'glove down' : 'stand-up'}`}, ${Math.round(h.feet)} ft`]);
+            if (h.feet > 8 && h.meant) tricks.push([1, `${h.kind === '180' ? '180 slide' : h.kind === 'check' ? 'Check' : `${h.heel ? 'Heelside' : 'Toeside'} ${h.glove ? 'glove down' : 'stand-up'}`}, ${Math.round(h.feet)} ft`]);
           }
           if (e.fall) { sound.fall(); kick = 1; say(SAID[e.fall] ?? 'Down', 2.2); }
         }
