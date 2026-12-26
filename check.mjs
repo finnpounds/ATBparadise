@@ -6670,6 +6670,37 @@ function inFloor(g, x, z) { const dx = x - g.x, dz = z - g.z; return g.r ? Math.
   console.log(`\nSkiing: ${runs.length} runs (${['green', 'blue', 'black'].map(m => `${runs.filter(p => p.mark === m).length} ${m}`).join(', ')}), ${cut} trees cut for them, in ${ms.toFixed(0)} ms${runs.length ? `; ridden down in ${Math.min(...times).toFixed(0)} to ${Math.max(...times).toFixed(0)} s` : ''}; ${(slid.reduce((a, r) => a + r, 0) / (slid.length || 1) * 100).toFixed(0)}% of each rail slid; on a 30% hill ${(fast * 2.237).toFixed(0)} mph straight, ${(turns * 2.237).toFixed(0)} in turns, ${(tucked * 2.237).toFixed(0)} tucked.`);
 }
 
+// Riding a horse (horse.js, horsecourse.js; Finn, 2026-12-26: "you can jump and wall run and like flip", "use them to like get up to some like crazy thing"): the gaits, a jump, a flip, a wall
+// run and a log hopped do as they say; laying the places moves nothing; each place is ridden to its top by a horse, and can't be walked up; and its hoist takes a bike up, and the ramp down.
+{
+  const { newHorse, stepHorse, PACE } = await import('./src/horse.js'), { layHorsePlaces, stepLift, onLift } = await import('./src/horsecourse.js'), { climb } = await import('./tools/horseclimb.mjs'), { HERDS } = await import('./src/herds.js');
+  const flat = (extra = {}) => ({ height: () => 0, onFloor: () => null, feetAt: () => null, surfaceAt: () => 'grass', blocked: () => null, HALF: 1e5, inTowerSolid: () => false, SOLIDS: [], LOGS: [], ...extra });
+  const go = (w, T, inp) => { const h = newHorse(0, 0, 0, w, 0), ev = []; let top = 0; for (let t = 0; t < T; t += DT) { ev.push(...stepHorse(h, { dx: 0, dz: 1, m: 1, run: true, jump: false, ...inp(t, h) }, DT, w).map(e => ({ ...e }))); top = Math.max(top, h.y); } return { h, ev, top, has: k => ev.some(e => e.kind === k) }; };
+  { const w = flat(), run = go(w, 5, () => ({})), walk = go(w, 5, () => ({ m: 0.3, run: false })), stop = go(w, 8, t => ({ m: t < 4 ? 1 : 0 }));
+    expect(run.h.speed > PACE.gallop * 0.93 && walk.h.speed < 2.5 && walk.h.speed > 0.8 && stop.h.speed < 0.1, `a horse gallops at ${run.h.speed.toFixed(1)} m/s, walks at ${walk.h.speed.toFixed(1)}, and stopped is still doing ${stop.h.speed.toFixed(2)}`); }
+  { const w = flat(), tap = go(w, 5, t => ({ jump: t > 2 && t < 2.05 })), held = go(w, 5, t => ({ jump: t > 2 && t < 2.8 })), flip = go(w, 5, t => ({ jump: t > 2 && t < 2.3 || t > 2.5 && t < 3 }));
+    expect(tap.top > 0.5 && tap.top < held.top - 1 && held.top > 2.4 && flip.top > held.top + 1 && flip.has('flip') && flip.ev.some(e => e.kind === 'land' && e.flips === 1), `a horse's jump: ${tap.top.toFixed(2)} m tapped, ${held.top.toFixed(2)} held, ${flip.top.toFixed(2)} with a flip`); }
+  const all = () => JSON.stringify([world.STASHES, world.CAPS, world.PLATES, world.SIGHTS, world.ROCKS, world.LOGS, world.BUILDINGS, PATHS.map(p => p.pts), world.GRINDS.length]), had = all(), stood = TREES.length, t0 = performance.now(), laid = layHorsePlaces(world), ms = performance.now() - t0;
+  expect(all() === had && stood - TREES.length < stood * 0.015, `laying the horses' places moved something, or felled too much: ${stood - TREES.length} of ${stood}`);
+  const bad = [], times = [];
+  for (const c of laid) {
+    const r = climb(c, world, { dt: DT }); times.push(r.t); if (!r.ok) bad.push(`${c.name} at ${c.x.toFixed(0)}, ${c.z.toFixed(0)}: ${r.why} at deck ${r.deck}`);
+    const near = Math.min(...HERDS.filter(h => h.kind === 'horse').map(h => Math.hypot(h.x - c.x, h.z - c.z))); if (near > 260) bad.push(`${c.name} is ${near.toFixed(0)} m from the nearest horses`);
+    if (!c.lift) continue;
+    // A bike stood on the platform is taken to the top, rolls off it, and rides the ramp to the ground.
+    const start = c.lift.y, [lx, lz] = c.F(c.K.lift.at[0], c.K.lift.at[1]); let t = 0, y = start; expect(onLift(c, lx, lz, start), `nobody can stand on the platform of ${c.name}`);
+    for (; t < 40 && y < c.high - 0.02; t += DT) { stepLift(c, true, DT, false); world.feetAt(y + 0.4); y = height(lx, lz); }
+    if (y < c.high - 0.05) bad.push(`the hoist of ${c.name} stopped at ${y.toFixed(1)} of ${c.high.toFixed(1)} m`);
+    for (; t < 90 && c.lift.y > c.low + 0.02; t += DT) stepLift(c, false, DT, true);
+    if (c.lift.y > c.low + 0.05) bad.push(`the hoist of ${c.name} does not come down again`);
+    const [ax, az] = c.F(...c.K.down[0]), [bx, bz] = c.F(...c.K.down[1]); world.feetAt(c.high + 0.4); const b = createBike(ax, az, Math.atan2(bx - ax, bz - az), world); let off = 0, hit = 0;
+    for (let i = 0; i < 30 / DT; i++) { const d = Math.hypot(bx - b.x, bz - b.z); if (d < 3) break; const turn = Math.atan2(Math.sin(Math.atan2(bx - b.x, bz - b.z) - b.heading), Math.cos(Math.atan2(bx - b.x, bz - b.z) - b.heading)); world.feetAt(b.y); const v = Math.hypot(b.vx, b.vz); stepBike(b, { pedal: v < 5 ? 1 : 0, brake: v > 7 ? 0.6 : 0, steer: Math.max(-1, Math.min(1, -turn * 2)), lean: 0, hop: 0 }, DT, world); if (!b.grounded) off += DT; if (b.crash || b.hit > 3) hit++; }
+    if (Math.hypot(bx - b.x, bz - b.z) >= 3 || hit || off > 1.2) bad.push(`the ramp of ${c.name}: ${Math.hypot(bx - b.x, bz - b.z).toFixed(0)} m short, ${hit} knocks, ${off.toFixed(1)} s in the air`);
+  }
+  world.feetAt(null); expect(!bad.length, `horse places: ${bad.join('; ')}`);
+  console.log(`\nHorses: ${laid.length ? laid.map(c => c.name).join(', ') : 'nowhere only a horse gets up'}${laid.length ? `, laid in ${ms.toFixed(0)} ms, ${stood - TREES.length} trees cleared, ridden up in ${times.map(t => t.toFixed(0)).join(', ')} s` : ''}.`);
+}
+
 // How the body goes on foot (bodywork.js): nothing jumps from one frame to the next, the legs reach where the feet are put, and getting
 // on or off, bending down and standing about all end where the next thing starts.
 {

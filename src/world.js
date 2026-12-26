@@ -1356,7 +1356,7 @@ export function blocked(x, z, up = 0, y, body = BIKE) {
   for (let i = 0; i < SOLIDS.length; i++) {
     const o = SOLIDS[i], dx = x - o.x, dz = z - o.z;
     if (past?.boxes?.has(o)) continue;
-    if (dx > o.r || -dx > o.r || dz > o.r || -dz > o.r || up > o.low && up < Infinity) continue;
+    if (dx > o.r || -dx > o.r || dz > o.r || -dz > o.r || up > o.low && up < Infinity || y >= o.top) continue;
     const u = dx * o.ux + dz * o.uz, v = dx * o.uz - dz * o.ux, pu = o.hd + body - Math.abs(u), pv = o.hw + body - Math.abs(v);
     if (pu > 0 && pv > 0) {
       const su = Math.sign(u) || 1, sv = Math.sign(v) || 1;
@@ -3024,13 +3024,14 @@ export const clearTrees = where => dropTrees(where);
 export const clearLanes = lines => clearLines(lines);   // everything growing or lying within r of each line [ax, az, bx, bz, r] (the shooting clubs' lanes, clubs.js)
 // A solid box laid late, turned with (ux, uz) along hd and across hw (railway.js: a viaduct's piers), as the lifts' towers are.
 // low: how tall it is, where a disc or a stone can go over the top of it (a wall, a rail). Nothing given: nothing goes over. A bike or a walker never does.
-export const addSolid = (x, z, ux, uz, hw, hd, low = Infinity) => SOLIDS.push({ x, z, ux, uz, hw, hd, low, r: Math.hypot(hw, hd) + BIKE + 0.1 });
+// top: the height its top is at, where something stands on it and over it (horsecourse.js: a pillar, a tower with a roof you ride onto): nothing over that is stopped.
+export const addSolid = (x, z, ux, uz, hw, hd, low = Infinity, top = Infinity) => SOLIDS.push({ x, z, ux, uz, hw, hd, low, top, r: Math.hypot(hw, hd) + BIKE + 0.1 });
 for (const [x0, z0, x1, z1] of QUAYS) { const l = Math.hypot(x1 - x0, z1 - z0); addSolid((x0 + x1) / 2, (z0 + z1) / 2, (z1 - z0) / l, (x0 - x1) / l, l / 2, 0.15); }
 // Our own buildings and pieces (ownSizes.js) while things are placed are their whole box; once all is placed (floors.js) only what is solid of them stops anyone.
 export function ownSolids(b, x, z, a, list) {
   const s = Math.sin(a), c = Math.cos(a);
   if (b) BOXED.add(b);
-  for (const o of list) addSolid(x + o.x * c + o.z * s, z - o.x * s + o.z * c, s, c, o.w / 2, o.d / 2, o.low);
+  for (const o of list) addSolid(x + o.x * c + o.z * s, z - o.x * s + o.z * c, s, c, o.w / 2, o.d / 2, o.low, o.top);
 }
 export const solidsBy = (x, z, r) => SOLIDS.filter(o => Math.abs((x - o.x) * o.ux + (z - o.z) * o.uz) < o.hd + r && Math.abs((x - o.x) * o.uz - (z - o.z) * o.ux) < o.hw + r);   // the ones within r of a place (grindspots.js)
 export function dropSolid(x, z) { const i = SOLIDS.findIndex(o => o.x === x && o.z === z); if (i >= 0) SOLIDS.splice(i, 1); }   // one taken away again (liftlines.js: a lift's tower)
