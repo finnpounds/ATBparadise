@@ -4954,7 +4954,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
   // Behind you (footwork.js, behind): close, a little to the right, looking exactly where you look, its height easing over rocks and
   // steps, and pulled in by walls and banks (quickly) and let out again (slowly). In first person, from your eyes.
   const camAt = { x: 0, y: 0, z: 0, far: 3.6, idle: 0 };
-  const camFree = (x, y, z) => y > world.height(x, z) + 0.3 && !world.blocked(x, z, Infinity, undefined, 0.25) && !world.inTowerSolid(x, y, z);
+  const camFree = (x, y, z) => y > world.height(x, z) + 0.3 && !world.blocked(x, z, Infinity, y, 0.25) && !world.inTowerSolid(x, y, z);
   function shoulderView(dt) {
     const p = me.position, q = quick, c = footCam + q.sway[0], fx = Math.sin(c), fz = Math.cos(c), look0 = footPitch + q.sway[1], ads = q.ads;
     if (fp()) {
@@ -6406,6 +6406,21 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     // Settings › Back to the bike: on it from wherever you walked to.
     backToBike() { if (mode?.kind !== 'foot') return false; getOn(); return true; },
     hopOff,
+    // Onto a horse (horseback.js): off the bike, or out of walking about, with the bike left parked where it is and drawn there. Returns how it stands, for fromHorse; or null.
+    toHorse() {
+      if (!(mode?.kind === 'foot' || !mode && (afoot || hopOff(true)))) return null;
+      if (mode?.seat) standUp(); parkNow();
+      const left = { x: bike.x, z: bike.z, heading: bike.heading, lean: bike.lean, onStand: bike.onStand };
+      getOn(); parkPose(left); setRider(false); drawBike(0.02);
+      return left;
+    },
+    // Down from it: on foot at { x, z, y, yaw, cam }, the bike where it was left; or, with no place given, on the bike.
+    fromHorse(left, to) {
+      Object.assign(bike, left, { y: world.height(left.x, left.z), vx: 0, vy: 0, vz: 0, grounded: true, pitch: 0 });
+      if (!to) { parkPose(null); setRider(true); return; }
+      footCam = to.cam; footPitch = 0; afoot = true; rolls = vault = null; glideCam(0.4); world.feetAt(to.y); toFoot(to.x, to.z, to.yaw); drawBike(0.02);
+    },
+    lifted(y) { if (afoot) { me.position.y = y; walker.y = y; } },   // on the old hoist's platform as it moves
     // Dance where you stand (the party at the bar, hangouts.js): off the bike first if on it; walking off stops it.
     dance() { if (!(mode?.kind === 'foot') && !(this.hopOff())) return false; meDo.dance = true; return true; },
     dancing: () => !!meDo.dance && mode?.kind === 'foot',

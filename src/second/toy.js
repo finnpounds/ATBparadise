@@ -8,7 +8,7 @@ import { tuneFor } from '../tune.js';
 import { buildBike, poseBike, fuse } from '../bikeMesh.js';
 import { fine } from '../partMesh.js';
 import { createBike } from '../physics.js';
-import { littleRiding } from './little.js';
+import { littleRiding, goalHtml } from './little.js';
 import { SURFACES } from '../surfaces.js';
 import { HIS_BIKE, HIS } from './home.js';
 import { ease } from './stage.js';
@@ -138,7 +138,7 @@ export async function playToy({ settings = {}, from, each, leave }) {
     const [e, a] = D.eyes(spot), from = [camera.position.clone(), V(b.x, b.y + 1.05, b.z), camera.fov];
     yield* S.shot(from, [e, a, 55], 0.7);
     const seat = V(spot.x + Math.sin(f) * 2.5 - Math.cos(f) * -0.55, 0, spot.z + Math.cos(f) * 2.5 + Math.sin(f) * -0.55);
-    let n = 0, fails = 0, before = 'big', lastHint = '', juggled = false;
+    let n = 0, fails = 0, before = 'big', lastHint = '', juggled = false, topped = null;
     const WORLD = ['big', 'small', 'base', 'spike'];
     const tell = () => {
       const k = D.k, on = k.phase === 'fly' ? before : k.state, W = THREE_TRICKS.find(([id]) => !got[id])?.[0];
@@ -158,7 +158,7 @@ export async function playToy({ settings = {}, from, each, leave }) {
       const slow = fails > 5 ? 0.72 : fails > 2 ? 0.85 : 1;                    // a little more time, for whoever keeps missing; nobody says so
       for (const ev of D.step(dt * slow, input.dama(), spot, f)) {
         const win = id => { if (!got[id]) { got[id] = true; fails = 0; list(); sound.tone({ type: 'triangle', freq: 660, to: 990, len: 0.16, vol: 0.05 }); input.rumble(0.3, 0.4, 120); } };
-        if (ev.type === 'miss') { n = 0; fails++; }
+        if (ev.type === 'miss') { n = 0; if (++fails >= 8) { const id = THREE_TRICKS.find(([q]) => !got[q])?.[0]; if (id) { win(id); S.say('Close enough.', 1.6); } } }   // nobody is held up by a trick that won't come
         if (ev.type === 'line' && ev.id === 'world') win('world');
         if (ev.type === 'land') {
           const on = { on_big: 'big', on_small: 'small', on_base: 'base', spiked: 'spike' }[D.k.state];
@@ -170,7 +170,7 @@ export async function playToy({ settings = {}, from, each, leave }) {
       if (fails && got.world && got.whirl && got.juggle) fails = 0;
       D.view(S, spot, 55);
       tell();
-      S.top(all() || input.using === 'touch' ? '' : `<b>${input.using === 'pad' ? '◯' : 'B'}</b> Back on the bike`);
+      { const top = all() ? '' : goalHtml('Three tricks', [got.world, got.whirl, got.juggle].filter(Boolean).length, 3); if (top !== topped) S.top(topped = top); }
       back.style.display = input.using === 'touch' ? 'block' : 'none';
       if (all()) { S.hint(); if ((rest += dt) > 1.1) { over(); return { spot, f }; } }
       else if (hits.on && D.k.phase !== 'fly') { over(); rider(true); b.onStand = false; go.cut(); return null; }
@@ -200,7 +200,7 @@ export async function playToy({ settings = {}, from, each, leave }) {
     { id: 'ride', *run() {
       Object.assign(got, { world: false, whirl: false, juggle: false });
       b.x = 0; b.z = 90; b.y = height(0, 90); b.heading = Math.PI; b.vx = b.vz = b.lean = 0; b.onStand = false; rider(true); go.cut(); hits.off = hits.on = 0; R.arrow.visible = true;
-      let rode = 0, idle = 0, seen = false, up = false, hint = '', playing = false, tricks = 0;
+      let rode = 0, idle = 0, seen = false, up = false, hint = '', playing = false, tricks = 0, topped = null;
       // What turns it round (Finn, 2026-12-24: let down by the AI, then "honestly, it's pretty fun, though", "wait, this is chill", from a 180 or a backflip): the first trick that comes off, then the next.
       const landed = () => { if (!b.trick) return; const what = b.trick; b.trick = null; if (b.looped) return; S.say(/!$/.test(what) ? what : what[0].toUpperCase() + what.slice(1) + '!', 1.1); sound.tone({ type: 'triangle', freq: 520, to: 1040, len: 0.18, vol: 0.05 }); if (++tricks === 1) S.par(chill('Honestly, it’s pretty fun, though.', 2.4)); else if (tricks === 2) S.par(chill('Wait. This is chill.', 2)); };
       const chill = function* (words, secs) { yield* S.wait(1.25); yield* S.line(words, secs); };
@@ -216,10 +216,10 @@ export async function playToy({ settings = {}, from, each, leave }) {
         if (d < 13 && !seen) { seen = true; S.say('A cat.', 1.8); meow(sound, 0.05); }
         if (d < 10) up = true;
         R.arrow.visible = !up || d > 25;
-        const u = input.using;
+        const u = input.using, top = up && d < 25 ? goalHtml('Hop off by the cat') : goalHtml('Ride to the arrow'); if (top !== topped) S.top(topped = top);
         tell(up && d < 14 ? (v < 2.6 ? b1(u === 'touch' ? 'Walk' : input.word('alt')) + 'Hop off' : '') : rode < 14 || idle > 3 ? S.btn('pedal', 'Ride to the arrow') : !playing && !tricks && rode < 60 && b.z > RAMP.z - 3 ? flipHint() : playing && rode < 40 ? S.btn('hop', 'Hop') : '');
         if (hits.off && v < 2.6 && b.grounded) {
-          hits.off = 0; hint = ''; S.hint(); playing = true;
+          hits.off = 0; hint = ''; S.hint(); S.top(); topped = null; playing = true;
           sound.quiet();
           const end = yield* kendama();
           if (end) { if (!tricks) yield* S.line('Honestly, it’s pretty fun, though.', 2.4); S.stood = end; return; }

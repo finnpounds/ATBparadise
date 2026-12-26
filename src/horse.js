@@ -1,0 +1,192 @@
+// Riding a horse (Finn, 2026-12-26: "You should also be able to ride the horses"; "jump and wall run and like flip and like do all that sort of fun, like magical horse
+// activity"; "The horse should just be like normal horse though, from the game"): how one goes. No rendering and no page: horseback.js reads the hands and draws.
+// `world` needs height(x, z), surfaceAt(x, z), blocked(x, z, up, y, body), HALF, and feetAt(y) where there are floors to stand on.
+//
+// It is moved as you are on foot (footwork.js), not steered as a bike is: the way asked for is a way across the ground, and the horse turns to it and goes. It hops what
+// lies in its path by itself. In the air it can jump once more, and that one is a flip. Any flat wall met in the air at speed, a barn's or a covered bridge's, is run along.
+// The gaits' speeds are a real horse's (walk 4 mph, trot 8 to 9, canter 16, gallop 27); every other number here is a guess, to be put right by feel.
+import { railUnder, railStep, railSide } from './railslide.js';
+
+export const PACE = { walk: 1.9, trot: 3.9, canter: 7.2, gallop: 12 };
+export const JUMP = { up: 13, down: 19, first: 8.7, flip: 7.4, hop: 5.4, late: 0.14, early: 0.16, spin: 0.62 };   // m/s² going up and coming down; m/s off the ground, for the flip, and over a log; s of grace; s a flip takes
+export const WALL = { least: 3.4, speed: 8, lift: 2.6, light: 2.6, heavy: 11, easy: 0.95, most: 1.9, off: 6.2, up: 8, reach: 1.5, draw: 4.5 };    // m/s to catch one, along it, up as it is caught; its gravity while it is easy and after; s; m/s away from it and up, jumping off; m from it that it is drawn over, and at what m/s
+export const BODY = 0.5;
+export const RAIL = { reach: 1.9, lift: 0.7, off: 0.3, side: 3.4 };      // m to the side one is caught from, and under its top (legs drawn up); s after one before the next; m/s off sideways, jumping with the stick over
+const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), H = 1 / 120, LEDGE = 0.45;
+
+export const newHorse = (x, z, heading, world, y = world.height(x, z)) => ({ x, z, y, vx: 0, vy: 0, vz: 0, heading, speed: 0, grounded: true, off: 0, asked: 9, jumps: 0, held: false,
+  rail: null, railOff: 9, slid: 0, wall: null, wasWall: null, wallOff: 9, flip: 0, flipT: 0, flipWay: [1, 0], flips: 0, lean: 0, pitch: 0, stride: 0, gait: 'stand', land: 0, water: false, top: 1, events: [] });
+
+export const gaitOf = v => v < 0.25 ? 'stand' : v < 2.7 ? 'walk' : v < 5.3 ? 'trot' : v < 9.2 ? 'canter' : 'gallop';
+export const STRIDE = { stand: 1.7, walk: 1.7, trot: 2.7, canter: 3.7, gallop: 5.8 };   // m a whole stride covers
+
+// want: { dx, dz (a unit vector, the way to go), m (0 to 1, how far the stick is over), run, jump (held) }. Events since the last call, in h.events: { kind, ... }:
+// jump, flip, hop, land, wall, kick (off a wall), rail, bump, splash
+export function stepHorse(h, want, dt, world) {
+  h.events.length = 0;
+  h.asked = want.jump && !h.held ? 0 : h.asked + dt; h.held = !!want.jump;
+  const n = Math.max(1, Math.ceil(dt / H - 1e-6));
+  for (let i = 0; i < n; i++) one(h, want, dt / n, world);
+  return h.events;
+}
+const say = (h, kind, more) => h.events.push({ kind, ...more });
+const ground = (h, world, x = h.x, z = h.z) => {               // what is under it: a deck well over its knees is something it runs into, not onto
+  world.feetAt?.(h.y);
+  const g = world.height(x, z);
+  if (g <= h.y + LEDGE || !world.onFloor?.(x, z, 0.45)) return g;
+  return Math.min(g, world.height(x, z, false));
+};
+const inWay = (h, world, x, z, y = h.y, body = BODY) => { world.feetAt?.(h.y); return world.blocked(x, z, Math.max(0, y - world.height(x, z, false)), y + LEDGE, body); };   // a trunk is as tall as it is from the ground, not from the deck you are on
+
+function one(h, want, dt, world) {
+  const m = clamp(want.m || 0, 0, 1), g0 = ground(h, world), wet = world.surfaceAt(h.x, h.z) === 'water' && h.y < g0 + 0.3;
+  if (h.wall) return along(h, want, dt, world);
+  if (h.rail) return grinding(h, want, dt, world);
+  h.railOff += dt;
+  h.wallOff += dt;
+  if (wet !== h.water) { h.water = wet; if (wet) say(h, 'splash', { hard: Math.min(1, Math.hypot(h.vx, h.vz) / 8) }); }
+  // How fast, and which way. It turns on the spot standing, and in a wide sweep at a gallop.
+  let v = m < 0.08 ? 0 : want.run ? PACE.gallop * h.top : m < 0.42 ? PACE.walk : m < 0.8 ? PACE.trot : PACE.canter;
+  if (wet) v = Math.min(v, 2.8);
+  const going = Math.hypot(h.vx, h.vz), fx0 = Math.sin(h.heading), fz0 = Math.cos(h.heading);
+  let turn = 0, off = 0;
+  if (v) {
+    off = wrap(Math.atan2(want.dx, want.dz) - h.heading);
+    const rate = h.grounded ? 5.6 - 3.3 * clamp((going - 3) / 9, 0, 1) : 3.2;
+    turn = clamp(off * 9, -rate, rate); h.heading = wrap(h.heading + turn * dt);
+    if (h.grounded) v *= Math.abs(off) > 2 ? 0.12 : Math.abs(off) > 1 ? 0.55 : 1;             // asked to come right round, it gathers itself first
+  }
+  const fx = Math.sin(h.heading), fz = Math.cos(h.heading);
+  h.lean += (clamp(-turn * going / 26, -0.42, 0.42) - h.lean) * Math.min(1, 7 * dt);
+  if (h.grounded) {
+    const a = 1.1, grade = (ground(h, world, h.x + fx * a, h.z + fz * a) - ground(h, world, h.x - fx * a, h.z - fz * a)) / (2 * a);
+    h.pitch += (Math.atan(clamp(grade, -1.2, 1.2)) - h.pitch) * Math.min(1, 10 * dt);
+    if (v) v /= 1 + 0.9 * Math.max(0, grade - 0.2) + 5 * Math.max(0, grade - 0.95) + 0.35 * Math.max(0, -grade - 0.35);
+    let s = h.vx * fx + h.vz * fz;
+    s += clamp(v - s, -(v ? 9 : 13) * dt, (s < PACE.canter ? 11 : 6) * dt);
+    h.vx = fx * s; h.vz = fz * s;
+  } else {
+    h.pitch *= Math.exp(-3 * dt);
+    if (v) {                                                     // steered in the air, as in any good platform game
+      const tx = want.dx * Math.max(v, Math.min(going, PACE.gallop)), tz = want.dz * Math.max(v, Math.min(going, PACE.gallop)), ax = tx - h.vx, az = tz - h.vz, l = Math.hypot(ax, az), most = (h.wallOff < 0.3 ? 4 : 15) * dt;
+      h.vx += l > most ? ax / l * most : ax; h.vz += l > most ? az / l * most : az;
+    } else { const k = Math.exp(-1.5 * dt); h.vx *= k; h.vz *= k; }
+  }
+  h.off = h.grounded ? 0 : h.off + dt;
+  const near = h.grounded || h.off < JUMP.late && !h.jumps;
+  if (h.asked < JUMP.early && near && !wet) leap(h, JUMP.first, 1, 'jump');
+  else if (h.asked < JUMP.early && wet) leap(h, 5, 1, 'jump');
+  else if (h.asked < JUMP.early && !h.grounded && h.jumps < 2 && h.off > 0.12) {
+    leap(h, JUMP.flip, 2, 'flip'); h.flipT = JUMP.spin; h.wasWall = null;
+    const back = v && Math.abs(off) > 1.9; h.flipWay = back ? [-1, 0] : v && Math.abs(off) > 0.7 ? [0, Math.sign(off)] : [1, 0];   // the stick says which: on, back, or a turn round to a side
+    h.flips++;
+  }
+  if (h.flipT > 0) { h.flipT = Math.max(0, h.flipT - dt); const t = 1 - h.flipT / JUMP.spin; h.flip = h.flipT ? t * t * (3 - 2 * t) * 2 * Math.PI : 0; }
+  // What lies in the path is hopped without being asked: a log, a fence, anything it can clear and see past.
+  if (h.grounded && !wet && going > 3) {
+    const d = 0.7 + going * 0.2, x = h.x + fx * d, z = h.z + fz * d, y = ground(h, world, x, z);
+    if (world.blocked(x, z, 0.02, h.y + LEDGE, 0.3) && Math.abs(y - h.y) < 1 && ![0.6, 1.2, 1.8].some(k => world.blocked(x + fx * k, z + fz * k, 1.15, h.y + 1.15, 0.3)) && !world.blocked(x, z, 1.15, h.y + 1.15, 0.3)) leap(h, JUMP.hop, 1, 'hop');
+  }
+  if (!h.grounded) {
+    if (h.jumps === 1 && !h.held && h.vy > JUMP.first * 0.42 && !h.hopped) h.vy = JUMP.first * 0.42;    // let go early it is a small one
+    h.vy = Math.max(-26, h.vy - (h.vy > 0 ? JUMP.up : JUMP.down) * dt); h.y += h.vy * dt;
+  }
+  if (!h.grounded && h.jumps && want.m > 0.08) reach(h, dt, world);
+  move(h, want, dt, world);
+  if (h.wall) return;
+  if (!h.grounded && h.railOff > RAIL.off && catchRail(h, want, m, world)) return;
+  const g = ground(h, world), gone = Math.hypot(h.vx, h.vz) * dt;
+  if (!h.grounded) { if (h.y <= g && h.vy <= 0.5) touch(h, g, world); }
+  else if (g < h.y - 0.3 - 1.3 * gone) { h.grounded = false; h.off = 0; h.vy = 0; h.jumps = 0; h.hopped = false; }        // off an edge
+  else h.y = g;
+  pace(h, dt);
+}
+function leap(h, up, jumps, kind) { h.vy = up; h.grounded = false; h.jumps = jumps; h.asked = 9; h.off = 0.001; h.hopped = kind !== 'jump'; say(h, kind); }
+function touch(h, g, world) {
+  const hard = clamp(-h.vy / 16, 0, 1), flipped = h.flips, ran = h.ran || 0, slid = h.slid;
+  h.y = g; h.grounded = true; h.land = hard; h.vy = 0; h.jumps = 0; h.off = 0; h.wasWall = null; h.flip = h.flipT = 0; h.flips = 0; h.ran = h.slid = 0; h.hopped = false;
+  say(h, 'land', { hard, flips: flipped, ran, slid });
+}
+function pace(h, dt) {
+  h.speed = Math.hypot(h.vx, h.vz); h.land *= Math.exp(-6 * dt);
+  if (h.grounded || h.wall) { h.gait = gaitOf(h.speed); h.stride += h.speed / STRIDE[h.gait] * dt; }
+}
+
+// Whether what stands at (x, z) with this normal is a wall, flat for a horse's length along the way it goes, and not a trunk or a post.
+function flat(h, world, hit, tx, tz, body = BODY) {
+  const [nx, nz] = hit;
+  return [0.7, 1.4].every(k => { const q = inWay(h, world, h.x + tx * k - nx * 0.2, h.z + tz * k - nz * 0.2, h.y, body); return q && q[0] * nx + q[1] * nz > 0.97; });
+}
+// Jumped along a wall and leaning a little its way, it goes over to it by itself, from WALL.reach away.
+function reach(h, dt, world) {
+  const hit = inWay(h, world, h.x, h.z, h.y, BODY + WALL.reach); if (!hit) return;
+  const [nx, nz] = hit, into = -(h.vx * nx + h.vz * nz), v = Math.hypot(h.vx, h.vz), tx = h.vx + nx * into, tz = h.vz + nz * into, t = Math.hypot(tx, tz);
+  if (v < WALL.least || into < 0.05 * v || into > WALL.draw || t < 0.42 * v || h.wasWall && h.wasWall[0] * nx + h.wasWall[1] * nz > 0.9 || !flat(h, world, hit, tx / t, tz / t, BODY + WALL.reach)) return;
+  const more = Math.min(WALL.draw - into, 40 * dt); h.vx -= nx * more; h.vz -= nz * more;
+}
+function move(h, want, dt, world) {
+  const x0 = h.x, z0 = h.z;
+  h.x += h.vx * dt; h.z += h.vz * dt;
+  const lim = world.HALF - 4; h.x = clamp(h.x, -lim, lim); h.z = clamp(h.z, -lim, lim);
+  for (let i = 0; i < 3; i++) {
+    const hit = inWay(h, world, h.x, h.z);
+    if (!hit) break;
+    const [nx, nz, deep] = hit, into = -(h.vx * nx + h.vz * nz), v = Math.hypot(h.vx, h.vz), tx = h.vx + nx * into, tz = h.vz + nz * into, t = Math.hypot(tx, tz);
+    if (!h.grounded && v > WALL.least && t > 0.42 * v && into > 0 && !(h.wasWall && h.wasWall[0] * nx + h.wasWall[1] * nz > 0.9) && flat(h, world, hit, tx / t, tz / t)) {
+      h.x += nx * deep; h.z += nz * deep;
+      h.wall = { nx, nz, tx: tx / t, tz: tz / t, t: 0, side: tx / t * nz - tz / t * nx > 0 ? -1 : 1 }; h.wasWall = [nx, nz];
+      h.vy = Math.max(h.vy * 0.5, WALL.lift); h.flip = h.flipT = 0; say(h, 'wall'); return;
+    }
+    const push = Math.min(deep + 0.001, 0.08 + 6 * dt); h.x += nx * push; h.z += nz * push;
+    if (into > 0) { h.vx += nx * into; h.vz += nz * into; if (into > 4) say(h, 'bump', { hard: Math.min(1, into / 10) }); }
+    if (push < deep) break;
+  }
+  if (h.grounded) {                                              // a bank as good as a wall
+    const up = ground(h, world) - h.y, gone = Math.hypot(h.x - x0, h.z - z0);
+    if (up > 0.42 + 1.9 * gone) { h.x = x0; h.z = z0; h.vx *= 0.2; h.vz *= 0.2; }
+  }
+}
+// Come down on a rail, a log, a ledge or a hand rail (world.GRINDS, the ones the bike and the skis slide), all four feet in a line on it. Steered to by the stick, as on skis.
+function catchRail(h, want, m, world) {
+  const v = Math.hypot(h.vx, h.vz), steer = v > 0.1 ? m * (want.dz * h.vx - want.dx * h.vz) / v : 0, on = railUnder(h, { steer, reach: RAIL.reach, lift: RAIL.lift }, world);
+  if (!on) return false;
+  h.rail = on; h.flip = h.flipT = 0; h.wasWall = null; h.jumps = 0; h.hopped = true; say(h, 'rail', { of: on.g.kind }); return true;
+}
+// Along it by itself, to its end; off it before that by a jump, to the side the stick is over to.
+function grinding(h, want, dt, world) {
+  const r = h.rail, was = r.run, end = railStep(h, r, dt), m = clamp(want.m || 0, 0, 1), fx = Math.sin(r.travel), fz = Math.cos(r.travel), right = m * (want.dz * fx - want.dx * fz);
+  h.slid += r.run - was; h.lean *= Math.exp(-6 * dt); h.pitch += (Math.atan(r.rise) - h.pitch) * Math.min(1, 10 * dt); h.heading = wrap(h.heading + clamp(wrap(r.travel - h.heading) * 14, -9, 9) * dt);
+  const leave = () => { h.rail = null; h.railOff = 0; h.off = 0; h.jumps = 0; h.hopped = true; };
+  if (h.asked < JUMP.early) {
+    const to = Math.abs(right) > 0.4 ? railSide(r, right) : null; leave(); if (to) { h.vx += to[0] * RAIL.side; h.vz += to[1] * RAIL.side; }
+    leap(h, JUMP.first + Math.max(0, h.vy), 1, 'jump');
+  } else if (end) leave();
+  h.speed = Math.hypot(h.vx, h.vz);
+}
+// Along a wall: light for a while, then heavy; off it by a jump, by its end, or by letting go of the stick.
+function along(h, want, dt, world) {
+  const w = h.wall; w.t += dt; h.ran = (h.ran || 0) + Math.hypot(h.vx, h.vz) * dt;
+  const v = Math.max(WALL.speed, Math.hypot(h.vx, h.vz) - 1.5 * dt); h.vx = w.tx * v; h.vz = w.tz * v;
+  h.heading = wrap(h.heading + clamp(wrap(Math.atan2(w.tx, w.tz) - h.heading) * 14, -9, 9) * dt);
+  h.vy -= (w.t < WALL.easy ? WALL.light : WALL.heavy) * dt; h.y += h.vy * dt; h.pitch *= Math.exp(-6 * dt); h.lean *= Math.exp(-6 * dt);
+  h.x += h.vx * dt; h.z += h.vz * dt;
+  const leave = () => { h.wall = null; h.wallOff = 0; h.off = 0; h.jumps = 0; h.hopped = true; };
+  if (h.asked < JUMP.early) {
+    leave(); h.vx += w.nx * WALL.off; h.vz += w.nz * WALL.off; leap(h, WALL.up, 1, 'kick'); h.heading = Math.atan2(h.vx, h.vz);
+  } else {
+    const at = [0, 0.6, 1.2].map(k => inWay(h, world, h.x + w.tx * k - w.nx * 0.25, h.z + w.tz * k - w.nz * 0.25)).find(q => q && q[0] * w.nx + q[1] * w.nz > 0.9);   // felt for a neck ahead too: at a wall's very end the end is nearer than its face
+    if (at) { const more = at[2] - 0.25; h.x += w.nx * more; h.z += w.nz * more; } else leave();
+    if (h.wall && (w.t > WALL.most || !(want.m > 0.08))) leave();
+  }
+  const g = ground(h, world);
+  if (h.y <= g && h.vy <= 0.5) { h.wall = null; touch(h, g, world); }
+  pace(h, dt);
+}
+// The nearest place beside it a rider can stand and a bike can lie: [x, z], its left first, or where it stands.
+export function besideHorse(h, world, body = 0.45) {
+  for (const r of [1.7, 1.2, 2.3]) for (const a of [1, -1, 1.6, -1.6, 2, 0]) {
+    const x = h.x + Math.sin(h.heading + a * Math.PI / 2) * r, z = h.z + Math.cos(h.heading + a * Math.PI / 2) * r; world.feetAt?.(h.y);
+    if (Math.abs(world.height(x, z) - h.y) < 0.5 && !world.blocked(x, z, 0.1, h.y, body) && world.surfaceAt(x, z) !== 'water') return [x, z];
+  }
+  return [h.x, h.z];
+}
