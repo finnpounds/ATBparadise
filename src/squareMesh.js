@@ -3,7 +3,7 @@
 // colours, plain shapes, painted windows. All of it is cut into squares CHUNK metres wide, so that what is out of sight costs nothing, and each square is three
 // meshes: the ground, what is painted on the streets, and the houses. The windows are painted by the material and not built, which is what keeps the houses cheap.
 import * as THREE from 'three';
-import { PIT, KERB, cityRing } from './city.js';
+import { PIT, KERB, cityRing, standing, LEFT_OUT } from './city.js';
 import { landmarks } from './squareLandmarks.js';
 import { shopfronts, shopLit } from './squareShops.js';
 import { citySpill } from './windowlight.js';
@@ -242,10 +242,10 @@ export function buildSquare({ CITY, height, CROSSINGS, deckAt, BUILDINGS, mirror
   };
   // The houses.
   C.buildings.forEach((b, n) => {
-    if (b.t === 'MOBILE' || b.id === '999-964') return;
+    if (LEFT_OUT(b)) return;
     const r = oriented(cityRing(b.p)), rings = [r, ...(b.holes ?? []).map(h => { const o = oriented(cityRing(h)), q = []; for (let i = o.length - 2; i >= 0; i -= 2) q.push(o[i], o[i + 1]); return q; })];
-    let cx = 0, cz = 0, lo = Infinity, hi = -Infinity; for (let i = 0; i < r.length; i += 2) { cx += r[i] * 2 / r.length; cz += r[i + 1] * 2 / r.length; const y = high(r[i], r[i + 1]); lo = Math.min(lo, y); hi = Math.max(hi, y); }
-    const to = of(cx, cz).house, air = b.t === 'OVHD-WALKWAY', M = b.t === 'BLDG' ? manner(b, n) : { kind: 0, storey: 3, shade: b.id === '357-1' ? 0xa4513c : 0x9a8f7c }, foot = air ? lo + 5 : lo - 0.4, base = air ? lo + 5 : hi, eave = air ? 3 : b.h ?? 4, flat = !b.q, H = eave + (flat && eave > 5 ? 0.7 : 0), top = base + H, seed = Math.round(hash(n * 1.3) * 997) / 997, how = k => [k ? M.storey : 0, k, seed, 0];
+    const { lo, foot, base } = standing(b, high); let cx = 0, cz = 0; for (let i = 0; i < r.length; i += 2) { cx += r[i] * 2 / r.length; cz += r[i + 1] * 2 / r.length; }
+    const to = of(cx, cz).house, M = b.t === 'BLDG' ? manner(b, n) : { kind: 0, storey: 3, shade: b.id === '357-1' ? 0xa4513c : 0x9a8f7c }, eave = b.h ?? 4, flat = !b.q, H = eave + (flat && eave > 5 ? 0.7 : 0), top = base + H, seed = Math.round(hash(n * 1.3) * 997) / 997, how = k => [k ? M.storey : 0, k, seed, 0];
     const sides = [];
     for (const q of rings) {
       // Sides that go on round a curve are one wall, so its windows go on round it.
@@ -262,7 +262,7 @@ export function buildSquare({ CITY, height, CROSSINGS, deckAt, BUILDINGS, mirror
         }
         // The ground floor's windows, where the shader paints them (houseMaterial: the same sizes), and the dice it throws for each.
         const kd = M.kind, W = run.at(-1), first = kd > 4 ? 1.2 : 0.9, bay = kd === 4 ? 2.2 : kd === 5 ? 4.2 : kd === 1 ? 2.9 : 2.7, N = Math.max(1, Math.floor(W / bay + 0.003)), cw = W / N, y1 = kd === 5 ? M.storey - 1.1 : kd === 4 ? M.storey - 0.45 : 2.3;
-        if ([1, 2, 4, 5].includes(kd) && !air && W > 1.7 && first + y1 + 0.487 < H) for (let q = 0; q < N; q++) {
+        if ([1, 2, 4, 5].includes(kd) && W > 1.7 && first + y1 + 0.487 < H) for (let q = 0; q < N; q++) {
           const u = (q + 0.5) * cw; let k = i; while (k < j - 1 && run[k - i + 1] < u) k++;
           const a = P(k), c = P(k + 1), L = run[k - i + 1] - run[k - i] || 1, t = (u - run[k - i]) / L, n = [(c[1] - a[1]) / L, -(c[0] - a[0]) / L], at = [a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t];
           if (CITY.kindAt(at[0] + n[0] * 1.3, at[1] + n[1] * 1.3) !== 7) panes.push({ at, w: kd === 5 ? 1.9 : kd === 4 ? cw - 0.28 : kd === 1 ? 1 : 1.12, n, dice: [q, seed] });
