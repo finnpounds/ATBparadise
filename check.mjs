@@ -7363,6 +7363,40 @@ if (!process.env.MAP) {
   console.log(`Mission book: ${new Set(groups).size} groups under ${J.TABS.length} tabs, ${all.length} lines on the Done tab with everything done`);
 }
 
+// Work done by riding (rides.js), in the story of the repairs: whatever ride an order or a favor is on is ridden here along the paths, by somebody at 25 km/h who never turns wide, and has to come to its end.
+// What has no button is then done, as main.js does it. A ride is ridden once and after that taken as ridden: the chapters are played several times over.
+const RIDES = await import('./src/rides.js'), RIDDEN = new Map();
+function rideIt(R, s, key) {
+  const on = R.ridesOn(s).find(q => q.key === key); if (!on) return;
+  const { q, p, k } = on, K = q.ride, id = `${key}:${k}`;
+  if (!RIDDEN.has(id)) {
+    const from = on.from(), to = on.to(), was = structuredClone(p), L = RIDES.begin(q, p, k, from, to), way = RIDES.track(from, to), at = { ...from, vx: 0, vz: 0, vy: 0, bike: true }, seen = {}, dt = 1 / 30;
+    RIDES.LIVE.set(key, L);
+    let t = 0, u = 0, got = false;
+    for (; t < 900 && !got; t += dt) {
+      let g = RIDES.star(L, at) ?? L.to, v = K.kind === 'chase' ? 8 : 7;
+      if (K.kind === 'round') { const r = Math.min(30, (K.r[0] + K.r[1]) / 2), a = Math.atan2(at.x - L.c.x, at.z - L.c.z) + 0.3; g = { x: L.c.x + Math.sin(a) * r, z: L.c.z + Math.cos(a) * r }; }
+      else if (!RIDES.whole(q)) { u += v * dt; g = K.kind === 'loose' && L.bits.find(b => !b.got && Math.hypot(b.x - at.x, b.z - at.z) < 12) || way.at(u + 4); got = u > way.long; }
+      const x = g.x - at.x, z = g.z - at.z, d = Math.hypot(x, z) || 1; v = Math.min(v, d / dt);
+      if (K.kind === 'after' && !K.race && d < 5) v = Math.min(v, L.v);
+      at.vx = x / d * v; at.vz = z / d * v; at.x += at.vx * dt; at.z += at.vz * dt;
+      const ev = []; RIDES.step(L, at, dt, ev); for (const e of ev) seen[e.kind] = (seen[e.kind] ?? 0) + 1;
+      got ||= !!p.ride.over;
+      if (!RIDES.words(L)) expect(false, `${id}: a ride with no words`);
+    }
+    const end = RIDES.star(L) ?? L.to, wet = blocked(end.x, end.z) || surfaceAt(end.x, end.z) === 'water' && !world.onDeck(end.x, end.z);
+    expect(got, `${id}: the ride (${K.kind}) has no end: ${JSON.stringify(p.ride)}`);
+    expect(K.kind === 'round' || !wet, `${id}: the ride ends in the water or a wall`);
+    if (K.kind === 'after') expect((seen.line ?? 0) === (K.lines?.length ?? 0), `${id}: ${seen.line ?? 0} of ${K.lines?.length ?? 0} lines are said on the way`);
+    if (K.kind === 'loose') expect(p.ride.got.length > K.n / 2, `${id}: only ${p.ride.got.length} of ${K.n} caught by riding past`);
+    if (K.kind === 'full') expect(p.ride.left >= RIDES.LEAST, `${id}: nothing left in the bowl`);
+    RIDDEN.set(id, structuredClone(p.ride)); RIDES.LIVE.delete(key);
+    console.log(`Ridden: ${id}, ${K.kind}${K.thing ? ` (${K.thing})` : ''}, ${Math.round((L.way ?? way).long)} m, ${Math.round(t)} s`);
+    for (const f of Object.keys(p)) delete p[f]; Object.assign(p, was);
+  }
+  p.ride = structuredClone(RIDDEN.get(id));
+  if (key.startsWith('ask:')) R.rideOver(s, key);
+}
 // The story's first chapter (Finn, 2026-12-22: "it should start for everyone with a new account on starling with the initial missions";
 // "fixing things lets people do things, and changes the world ... new side quests when people move as well"): only a game with nothing in it
 // begins it; its orders can be done in any order, a light always within what you've earned; whoever a mended thing lets move stands
@@ -7394,6 +7428,7 @@ if (MAP_ID === 'tutorial') {
     for (const id of list) {
       const o = orders.find(q => q.id === id), p = R.partOf(s, id);
       for (let n = 0; n < 40 && !s.work.done.includes(id); n++) {
+        rideIt(R, s, id); tick(); if (s.work.done.includes(id)) break;
         if (!R.isOpen(s, id)) return `${id} is not open`;
         const to = o.where(s, p, at);
         if (/light/i.test(o.goal(s, p, at)) && ['light', 'headlamp'].every(k => (s.build[k] ?? 'none') === 'none')) {      // bought off the co-op's rack
@@ -7448,6 +7483,7 @@ if (MAP_ID === 'tutorial') {
       if (!id) { expect(!ok || !m.ask, `${m.who} has nothing to ask`); continue; }
       S.ask(s, id, true, false);
       for (let n = 0; n < 5 && !s.side.done.includes(id); n++) {
+        rideIt(R, s, `ask:${id}`); if (s.side.done.includes(id)) { tick(away); break; }
         const q = S.sideQuests(s).find(k => k.id === `side:${id}`), spot = q?.at && R.spotAt(s, q.at.x, q.at.z);
         if (spot) R.act(s, spot); else if (q?.at) R.sat(s, q.at.x, q.at.z);
         if (m.ask.count) (((s.done ??= {})[MAP_ID] ??= {}).sprint ??= { n: 0 }).n++;
@@ -7551,6 +7587,7 @@ if (MAP_ID === 'wheelhouse') {
       const o = pick(open, s), p = R.partOf(s, o.id);
       took.push(o.id);
       for (let n = 0; n < 16 && !s.work.done.includes(o.id); n++) {
+        rideIt(R, s, o.id); tick(); if (s.work.done.includes(o.id)) break;
         const to = o.where(s, p, at), goal = o.goal(s, p, at);
         if (!to || !goal) return `${o.id} has no place or no words at step ${p.step}`;
         if (wet(to)) bad.add(`${o.id}: ${goal}`);
@@ -7592,6 +7629,7 @@ if (MAP_ID === 'wheelhouse') {
       if (!id) { expect(!ok, `${m.who} has nothing to ask`); continue; }
       S.ask(s, id, true, false);
       for (let n = 0; n < 6 && !s.side.done.includes(id); n++) {
+        rideIt(R, s, `ask:${id}`); if (s.side.done.includes(id)) { tick(away); break; }
         const q = S.sideQuests(s).find(k => k.id === `side:${id}`), spot = q?.at && R.spotAt(s, q.at.x, q.at.z);
         if (q?.at && wet(q.at)) expect(false, `${m.who}'s side quest leads into the water or a wall`);
         if (spot) R.act(s, spot);
@@ -7641,6 +7679,7 @@ if (MAP_ID === 'fourwinds') {
       const o = pick(open, s), p = R.partOf(s, o.id);
       took.push(o.id);
       for (let n = 0; n < 16 && !s.work.done.includes(o.id); n++) {
+        rideIt(R, s, o.id); tick(); if (s.work.done.includes(o.id)) break;
         const to = o.where(s, p, at), goal = o.goal(s, p, at);
         if (!to || !goal) return `${o.id} has no place or no words at step ${p.step}`;
         if (wet(to)) bad.add(`${o.id}: ${goal} (wet or blocked at ${to.x.toFixed(0)}, ${to.z.toFixed(0)})`);
@@ -7684,6 +7723,7 @@ if (MAP_ID === 'fourwinds') {
       if (!id) { expect(!ok, `${m.who} has nothing to ask`); continue; }
       S.ask(s, id, true, false);
       for (let n = 0; n < 6 && !s.side.done.includes(id); n++) {
+        rideIt(R, s, `ask:${id}`); if (s.side.done.includes(id)) { tick(away); break; }
         const q = S.sideQuests(s).find(k => k.id === `side:${id}`), spot = q?.at && R.spotAt(s, q.at.x, q.at.z);
         if (q?.at && wet(q.at)) expect(false, `${m.who}'s side quest leads into the water or a wall`);
         if (spot) R.act(s, spot); else if (q?.at) R.sat(s, q.at.x, q.at.z);
@@ -7782,6 +7822,7 @@ if ((await import('./src/repairs.js')).CHAPTER?.n === 4) {
       const o = pick(orders.filter(o => R.isOpen(s, o.id)), s), p = R.partOf(s, o.id);
       took.push(o.id);
       for (let n = 0; n < 16 && !s.work.done.includes(o.id); n++) {
+        rideIt(R, s, o.id); tick(); if (s.work.done.includes(o.id)) break;
         const to = o.where(s, p, at), goal = o.goal(s, p, at);
         if (!to || !goal) return `${o.id} has no place or no words at step ${p.step}`;
         if (wet(to)) bad.add(`${o.id}: ${goal} (wet or blocked at ${to.x.toFixed(0)}, ${to.z.toFixed(0)})`);
@@ -7822,6 +7863,7 @@ if ((await import('./src/repairs.js')).CHAPTER?.n === 4) {
       if (!id) { expect(!ok, `${m.who} has nothing to ask`); continue; }
       S.ask(s, id, true, false);
       for (let n = 0; n < 6 && !s.side.done.includes(id); n++) {
+        rideIt(R, s, `ask:${id}`); if (s.side.done.includes(id)) { tick(away); break; }
         const q = S.sideQuests(s).find(k => k.id === `side:${id}`), spot = q?.at && R.spotAt(s, q.at.x, q.at.z);
         if (q?.at && wet(q.at)) expect(false, `${m.who}'s side quest leads into the water or a wall`);
         if (spot) R.act(s, spot); else if (q?.at) R.sat(s, q.at.x, q.at.z);

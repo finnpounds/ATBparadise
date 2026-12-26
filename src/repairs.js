@@ -19,6 +19,7 @@
 // A chapter's other words: lines (ringhamlines.js; smalltalk.js picks), pairs [{ id, at(s), who, says }] overheard once a day by whoever is near,
 // and finds [{ id, ok(s), where(), label, job?, stand?, near?, do(s, ev) }], things to come across that nobody lists (near: said once, close by).
 import * as world from './world.js';
+import * as rides from './rides.js';
 import { MAP_ID } from './maps.js';
 import { FIRST_DAY } from './firstday.js';
 import { THE_TECH } from './thetech.js';
@@ -121,7 +122,7 @@ function been(s, o, q, ev) {
   const p = partOf(s, o.id), w = s.work;
   w.van = null;
   (p.been ??= []).push([Math.round(q.x), Math.round(q.z)]);
-  if (s.work.done.includes(o.id) || !CHAPTER.n) return;
+  if (s.work.done.includes(o.id) || !CHAPTER.n || o.ride?.(s, p)) return;      // (nor where the way back is itself the work: rides.js)
   const to = o.where(s, p, q), back = to && p.been.some(([x, z]) => Math.hypot(x - to.x, z - to.z) < 40);
   if (back && Math.hypot(to.x - q.x, to.z - q.z) > FAR) { w.van = { order: o.id, from: [q.x, q.z], to: [to.x, to.z] }; ev.push({ kind: 'van' }); }
 }
@@ -141,7 +142,7 @@ function step(s, at) {
   const w = s.work, C = CHAPTER;
   if (!w.met) return { ...C.meet, key: 'meet' };
   const o = !closing(s) && lead(s);
-  if (o) { const p = partOf(s, o.id); return { key: o.id, who: o.who ?? C.who, chapter: `Work order: ${o.name}`, goal: o.goal(s, p, at), say: o.say, where: () => o.where(s, p, at) }; }
+  if (o) { const p = partOf(s, o.id); return { key: o.id, who: o.who ?? C.who, chapter: `Work order: ${o.name}`, goal: o.goal(s, p, at), say: o.say, where: () => o.hidden?.(s, p, at) ? null : o.star?.(s, p, at) ?? o.where(s, p, at) }; }
   const e = C.after[w.end] ?? (wren.here(s) && !wren.found(s) ? wren.STEP : null);      // the last island of all has one more: Wren
   return e ? { ...e, key: e.id } : null;
 }
@@ -430,16 +431,22 @@ export function doSmall(s, q) {
   return q.do ? q.do(s, n) : q.say(n, s);
 }
 // The side quests people ask where they have moved to, for story.js to keep with the rest (opened by talking, not by the clock).
-export const ASKS = MOVES.filter(m => m.ask).map(m => ({ ...m.ask, move: m, who: () => called(folk(m)) ?? m.who, after: null,
-  where: s => askStep(s, m)?.where(s) ?? folk(m), ...(m.ask.steps && { done: s => (partOf(s, `ask:${m.ask.id}`).step ?? 0) >= m.ask.steps.length }) }));
+export const ASKS = MOVES.filter(m => m.ask).map(m => ({ ...m.ask, move: m, now: s => { const L = askStep(s, m)?.ride && rides.LIVE.get(`ask:${m.ask.id}`); return L ? rides.words(L) : null; }, who: () => called(folk(m)) ?? m.who, after: null,
+  where: s => { const L = askStep(s, m)?.ride && rides.LIVE.get(`ask:${m.ask.id}`); return L ? rides.star(L) : askStep(s, m)?.where(s) ?? folk(m); }, ...(m.ask.steps && { done: s => (partOf(s, `ask:${m.ask.id}`).step ?? 0) >= m.ask.steps.length }) }));
 const asking = (s, m) => !!(m.ask && s.side?.on?.[m.ask.id]);
 function askStep(s, m) { return asking(s, m) ? m.ask.steps?.[partOf(s, `ask:${m.ask.id}`).step ?? 0] ?? null : null; }
+// The rides that are on just now (rides.js), an order's or a favor's: { key, q, p, k, from(), to() }, for main.js to run a frame at a time; and one that is over and done with no button.
+export const ridesOn = s => !on(s) || !s.work.met ? [] : [...open(s).map(o => o.ride?.(s, partOf(s, o.id))), ...MOVES.map(m => {
+  const q = askStep(s, m), p = q?.ride && partOf(s, `ask:${m.ask.id}`), k = p?.step ?? 0;
+  return q?.ride ? { key: `ask:${m.ask.id}`, q, p, k, from: () => q.ride.from?.(s) ?? (k ? m.ask.steps[k - 1].where(s) : folk(m)), to: () => q.ride.to?.(s) ?? q.where(s) } : null;
+})].filter(Boolean);
+export const rideOver = (s, key) => { const m = MOVES.find(q => q.ask && key === `ask:${q.ask.id}`); return m && rides.whole(askStep(s, m)) ? stepDone(s, m) : []; };
 function stepDone(s, m) {
   const p = partOf(s, `ask:${m.ask.id}`), q = m.ask.steps[p.step ?? 0];
   p.step = (p.step ?? 0) + 1;
   const ev = [];
   q.then?.(s, ev);
-  return q.say ? [...ev, { kind: 'say', who: q.who ?? called(folk(m)) ?? m.who, chapter: '', goal: q.head ?? m.ask.goal, text: typeof q.say === 'function' ? q.say(s) : q.say, now: true }] : ev;
+  return q.say ? [...ev, { kind: 'say', who: q.who ?? called(folk(m)) ?? m.who, chapter: '', goal: q.head ?? m.ask.goal, text: typeof q.say === 'function' ? q.say(s, p) : q.say, now: true }] : ev;
 }
 // Sat down somewhere nice at (x, z): the step of a side quest that asks no more than that.
 let sitting = null;                                     // when you sat down in the chair by Wren (wren.js)
