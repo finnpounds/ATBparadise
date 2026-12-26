@@ -2675,6 +2675,7 @@ function crewFrame(dt, now) {
     scene.add(bakeFlat(g));   // planks, posts and ramps: one mesh a skinny
   }
 }
+if (world.VIADUCT) scene.add((await import('./viaductMesh.js')).buildViaduct());
 scene.add(buildGrinds(world.GRINDS, (x, z) => world.height(x, z, false)));   // the rails, logs and ledges to grind (grindspots.js): one mesh each
 const sparks = createSparks(scene);
 let skinnyRun = null;   // the skinny being ridden, and how much of its deck
@@ -3422,8 +3423,10 @@ function smokeNow(dt) {
 const tmpLight = new THREE.Color();
 // The riders go on (riders.js), riding or off the bike: the ones by you keep having theirs and the rest ride on.
 function stepRiders(dt) {
+  const was = world.VIADUCT ? world.feetAt(null) : null;   // with you up on the railway, the riders on the lanes under it stay on them
   riderEvents(riders.step(dt, { x: bike.x, z: bike.z, v: Math.hypot(bike.vx, bike.vz), heading: bike.heading }));
   drawRiders(dt);
+  if (world.VIADUCT) world.feetAt(was);
 }
 // Another rider's whole bike and body, drawn while you ride. In one go it held a frame up by 60 to 70 ms on an M3 (2026-12-26), so it is made
 // one at a time, for BUILD_MS a frame, and what stood for them till then stays up meanwhile. Within 50 ft of you it is made at once.
@@ -6598,7 +6601,7 @@ if (!SECOND && repairs.on(state)) moments = window.moments = createMoments({ map
 cupsHome();
 let drawn = 0;   // frames drawn: the loading screen goes once the second is on screen
 renderer.setAnimationLoop(now => {
-  world.feetAt(activities.walker()?.position.y ?? bike.y);   // up on a bridge over a gap, or down in the gully under it
+  { const up = activities.walker()?.position ?? bike; world.feetAt(up.y, up.x, up.z); }   // up on a bridge over a gap, or down in the gully under it
   sharpen();
   bikeDetail(state.settings.bikeDetail);
   if (drawn < 3 && ++drawn === 3) loaded();

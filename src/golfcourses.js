@@ -49,7 +49,7 @@ const PARS = {
   homespoke: [2, 2, 3, 2, 3, 3],
   harvard: [3, 2, 3, 2, 3, 3],
   dropout: [2, 2, 3, 2, 2, 4],
-  highflange: [2, 2, 2, 3, 3, 3],
+  highflange: [2, 2, 2, 3, 4, 3],
   alm: [2, 2, 2, 3, 2],
   hoodoo: [2, 2, 2, 4, 3],
   momiji: [2, 3, 3, 3, 3],

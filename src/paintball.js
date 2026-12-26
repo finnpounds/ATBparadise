@@ -88,7 +88,7 @@ const NAMES = { fells: 'Sheepfold Splat', paradise: 'Paradise Paintball', ridgeg
 // Where the search below put it on each map (`node tools/paintspots.mjs` prints these): [x, z, turn].
 export const SPOTS = {
   fells: [-716, 873, 1.0472], paradise: [-42, 349, 1.5708], ridgegap: [382, -464, 1.5708], bridges: [-740, -50, 1.5708], fourwinds: [-307, 1383, 1.0472], driftless: [-840, -223, 1.0472],
-  fellsisland: [45, -669, 1.5708], highland: [-202, -622, 0], redwood: [319, 370, 0], volcano: [-680, -15, 2.0944], strade: [437, -97, 2.0944], fattire: [-620, -443, 2.618], harvard: [-124, -767, 2.618], homespoke: [346, 375, 1.5708], wheelhouse: [761, 67, 0.5236], dropout: [-466, 90, 2.0944],
+  fellsisland: [45, -669, 1.5708], highland: [-202, -622, 0], redwood: [319, 370, 0], volcano: [-680, -15, 2.0944], strade: [437, -97, 2.0944], fattire: [-620, -443, 2.618], harvard: [-124, -767, 2.618], highflange: [227, 39, 2.618], homespoke: [346, 375, 1.5708], wheelhouse: [761, 67, 0.5236], dropout: [-466, 90, 2.0944],
 };
 // And the bigger ones, laid last of all, each at the first of its spots that fits. A map with no level room for one goes without.
 export const BIG_SPOTS = {

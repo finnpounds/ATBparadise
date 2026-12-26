@@ -737,6 +737,56 @@ export const LOCALS = {
       ],
       bye: `Somebody will go when they're ready. The Downs. I'll do your stamp nice and slowly.` },
   ],
+  highflange: [
+    { id: 'axle', name: 'The Axle', who: 'Bea', at: 'store',
+      hi: `Every road here ends at my door. I didn't plan it. I just stopped walking one day, and they built a town round me.`,
+      leads: [
+        L('Read all nine arms of the signpost', `Start in the middle. There's a signpost with nine arms. One of them is wrong. We like that one best.`, `The Nine Arms. One says HOME and points straight up.`, 'sight:The Nine Arms'),
+        L('Find the platform with no number', `Next, the station. One platform, two platforms, and then round the back there's one nobody's counted.`, `A platform with no number. There's a clock on it. It's right, but not for here.`, 'at:150,-33,9'),
+        L('Ask what goes round at B-Side Records', `Don't wait there, it's rude. Last, B-Side Records. Ask for the other side of anything.`, `B-Side Records. They play you the quiet bit between two songs. It's very good.`, 'shop:B-Side Records'),
+      ],
+      bye: `So now you know where the middle is. Everything else is just further out. The Axle, stamped.` },
+    { id: 'arches', name: 'The Arches', who: 'Otis', at: 'at:-140,-12,8',
+      hi: `Sixty-odd arches. I count them every night so none of them wanders off.`,
+      leads: [
+        L('Stand under the railway at the skatepark', `There's one with ramps under it. It never rains in there. The rain's asked.`, `Under the Arches. Bone dry, and somebody has swept. It smells of wax and thunder.`, 'at:-172,-8,14'),
+        L('Throw one through the arch by the west gate', `Then west, the first tee. You throw a disc through an arch. The arch pretends not to look.`, `The first tee. The arch is a good deal wider than it was in your head.`, 'at:-300,94,9'),
+        L('Go up to where the rails begin', `Last, go right up to where the rails start. Hop on one and see how far you get. I got as far as my tooth.`, `The end of the line, or the start of it. It goes downhill all the way to the sea.`, 'at:-478,150,12'),
+      ],
+      bye: `All still there. That's you and me and sixty-three arches. Good night's work.` },
+    { id: 'halfway', name: 'Halfway', who: 'Ingrid', at: 'sight:Halfway Bench',
+      hi: `Up for snow, down for supper. In between you sit here and tell people it was steeper than it was.`,
+      leads: [
+        L('Touch the Hub Shell at the top', `Go to the top first. There's a hub up there the size of a cow. It still spins if you're polite.`, `The Hub Shell. You push it. It thinks about it, and then it goes round for a very long time.`, 'sight:The Hub Shell'),
+        L('Ride some of Three Cross', `Good, you were polite. Next, Three Cross. It goes over, over, under. Like lacing a wheel, only you're the spoke.`, `Three Cross. Over, over, and under the gondola. Somebody up there waves.`, 'trail:Three Cross'),
+        L('Find the lantern at the Tarn', `You've got leaves in your vents. Last, the Tarn. There's a lantern by it. I light it. I've never once been seen doing it.`, `The Tarn Lantern. Still warm. There is nobody here at all.`, 'sight:Tarn Lantern'),
+      ],
+      bye: `That was me, yes. Don't spread it about. Halfway, stamped. The other half's your business.` },
+    { id: 'field', name: 'Evening Field', who: 'Sol', at: 'at:-590,72,8',
+      hi: `You're early. It's always going to be evening here, it just takes all day to arrive.`,
+      leads: [
+        L('Meet the horses at the paddock', `While we wait, there's horses back that way. The brown one does card tricks. Nobody's found the card.`, `The paddock. The brown one looks at you. You think of the seven of hearts. It nods.`, 'at:-462,2,16'),
+        L('Follow Dish round to the pond', `That's the one. Next, Dish. It goes round the bottom of everything and comes up smiling.`, `Dish. Dip, rise, dip, rise. You notice you're humming.`, 'trail:Dish'),
+        L('Skip a stone at Tension Pond', `I heard you coming. Last, the pond. The last tee throws clean over it. Mostly over it.`, `Tension Pond. You can see eleven discs on the bottom, laid out nicely, like somebody's sorting them.`, 'at:-330,196,12'),
+      ],
+      bye: `There it goes now. Look. No, don't say anything. Evening Field.` },
+    { id: 'quay', name: 'The Quay', who: 'Odile', at: 'sight:Quay Anchor',
+      hi: `This is where the road stops. People coast down a mile and a half of hill, get here and say "oh".`,
+      leads: [
+        L('Carry some speed onto the quay ledges', `The ledges along the front are for sitting. Nobody told the skaters, and now I'm not going to.`, `The quay ledges. One long shiny line at exactly the height of a good idea.`, 'at:-20,500,18'),
+        L('Eat something from the bakery on the way past', `Now you'll be hungry. Up the street, Lock Ring Bakery. The round ones have a hole in the middle for a reason. They won't say what.`, `Lock Ring Bakery. You look through the hole. There's more bakery.`, 'shop:Lock Ring Bakery'),
+        L('Eat it at the Orchard Table', `Don't eat it here, there's gulls. The Orchard Table, up behind the sheds. It's laid for one more than comes.`, `The Orchard Table. There's a place set. You sit in it. It was the right one.`, 'sight:Orchard Table'),
+      ],
+      bye: `You brought me the hole. Thank you. The Quay. If you hear a train, no you didn't.` },
+    { id: 'eastshore', name: 'East Shore', who: 'Rafferty', at: 'sight:The Loose Bearings',
+      hi: `I had one job. I was carrying the bearings for the whole island and I tripped. That's them. I say it's a sculpture.`,
+      leads: [
+        L('Ride a stretch of Radial', `One rolled all the way down from the East Shoulder. It made a trail. They named it Radial and gave me nothing.`, `Radial. Every bend is exactly the shape of something round and in a hurry.`, 'trail:Radial'),
+        L('Knock on Nuts & Bolts Hardware', `See? Next, Nuts & Bolts, in town. Ask if they've got one more bearing. They'll say what size. Say "yes".`, `Nuts & Bolts Hardware. "What size?" "Yes." They go and look in the back. They're gone a while.`, 'shop:Nuts & Bolts Hardware', { back: 'cranks' }),
+        L('Look for the last one by the water', `Worth a try. Last one, it went in Eyelet Pond. Just look. If it looks back, leave it.`, `Eyelet Pond. Something round and silver, a long way down. Oh. That's the sun.`, 'at:498,232,24'),
+      ],
+      bye: `That's all of them, then, near enough. Runs a bit rough, but it runs. East Shore, stamped.` },
+  ],
 };
 // The passport: the page for the starting island has one stamp, given with the rail pass.
 export const START_ISLE = 'tutorial';
