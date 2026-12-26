@@ -383,12 +383,12 @@ export function createParty({ scene, bike, state, world, take, save, toast, foun
     did = now;
     const playing = activities.friendsOn() ? game?.game : null, off = !ridden() && playing !== 'cans' && playing !== 'dama';
     const w = !off && ridden() && (bike.twirl || bike.pose || bike.footOut || bike.wave) ? { twirl: bike.twirl || '', way: bike.twirlWay || 1, at: Math.round((bike.twirlAt || 0) * 1000) / 1000, pose: bike.pose || '', poseWay: bike.poseWay || 1, foot: !!bike.footOut, wave: Math.round((bike.wave || 0) * 100) / 100 } : null;
-    const aboard = !off && ridden() && !playing ? showing.look(now, { bike: myBike(), riding: true, more: w && { w } }) : null;     // the few things you ride on or behind
+    const aboard = !off && ridden() && !playing ? showing.look(now, { bike: myBike(), spot: bike, riding: true, more: w && { w } }) : null;     // the few things you ride on or behind
     if (aboard && (w || aboard.t || aboard.l)) { over = 4; net.does(aboard); }
     else if (off) {
       over = 4;
       const s = activities.smokeEnd();
-      net.does(showing.look(now, { body: activities.showBody(), bike: myBike(), game: !!playing, more: s && { s: s.toArray().map(v => Math.round(v * 1000)) } }));
+      net.does(showing.look(now, { body: activities.showBody(), bike: myBike(), spot: bike, game: !!playing, more: s && { s: s.toArray().map(v => Math.round(v * 1000)) } }));
     } else if (over) { over--; net.does({ m: Math.round(now), z: 1 }); }        // and that is that, said more than once: any one may be lost
     for (const p of showing.next()) net.shape(p);
   }

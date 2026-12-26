@@ -6,6 +6,7 @@
 //   shown(line, { line: true })       a string or a fishing line, whose points move (or line: () => [points, in the world])
 //   shown(mesh, { game: false })      not in a game with friends (friendgames.js), which draws it itself
 //   shownBody(() => figure)           a figure of peopleMesh.js person() that is you, for something with one of its own (the glider, the sauna)
+//                                     or one of bikeMesh.js buildRagdoll() (thrown off the bike, skiing)
 //   shown(mesh, { when: () => ... })  only then: a sailboat while you have the tiller. { riding: true }: on the bike too (the rail cart, a T-bar)
 //   group.userData.nudge = 0.5        drawn that many metres too far ahead for an arm to reach (a bow, for your own eyes)
 //   grown(group, 2)                   things drawn half size, half as far (paintgame.js), are sent at their real size
@@ -184,8 +185,21 @@ export function packPerson(me) {                              // me: peopleMesh.
   return out;
 }
 
+export function packLoose(g) {                                // g: bikeMesh.js buildRagdoll(), its joints out in the world: thrown off, or on skis
+  const d = g.userData, B = d.body, out = [], at = B.position.clone(), q = B.quaternion.clone(), local = v => vec(out, P.copy(v).sub(at)), dir = new THREE.Vector3();
+  at.y -= 0.94 * d.k;
+  vec(out, at); out.push(0, 0, 0, QU);
+  local(B.position); quat(out, q); quat(out, q); quat(out, Q.copy(q).multiply(d.head.quaternion));
+  for (const L of d.limbs) {
+    local(L.knee.position); local(L.shoe.position); quat(out, L.shoe.quaternion);
+    local(L.elbow.position); local(L.hand.position); quat(out, Q.setFromUnitVectors(AHEAD, dir.copy(L.hand.position).sub(L.elbow.position).normalize())); out.push(60);
+  }
+  return out;
+}
+const AHEAD = new THREE.Vector3(0, 0, 1);
+
 // ---- Sending ----
-// scene: the game's. Everything it reads is where it was last drawn.
+// spot: where you are to the rest of the game, when no figure says. scene: the game's. Everything it reads is where it was last drawn.
 export function createShowing(scene) {
   const sent = new Set(), shapes = new Map(), waiting = [];
   return {
@@ -194,13 +208,13 @@ export function createShowing(scene) {
     // Pieces of shapes still to go, a few at a time so nothing else waits behind them.
     next: (n = 3) => waiting.splice(0, n),
     // One look at it all. body: activities.js showBody(); game: in a game with friends; bike: its mesh, when you are off it.
-    look(now, { body = null, bike = null, game = false, riding = false, more = null }) {
+    look(now, { body = null, bike = null, spot = null, game = false, riding = false, more = null }) {
       const out = { m: Math.round(now), ...more }, own = body?.eyes ? null : body;
       let mine = null;
-      for (const get of bodies) { const f = get(); if (f?.isSkinnedMesh && seen(f, scene)) { mine = f; break; } }
-      if (mine && !riding) out.b = packPerson(mine);
+      for (const get of bodies) { const f = get(); if ((f?.isSkinnedMesh || f?.userData.limbs) && seen(f, scene)) { mine = f; break; } }
+      if (mine && !riding) out.b = mine.isSkinnedMesh ? packPerson(mine) : packLoose(mine);
       else if (own?.figure) out.b = packFigure(own.figure);
-      const from = out.b ? P.set(...out.b).divideScalar(MM).clone() : body?.at ? new THREE.Vector3(...body.at) : bike?.position;
+      const from = out.b ? P.set(...out.b).divideScalar(MM).clone() : body?.at ? new THREE.Vector3(...body.at) : spot ? new THREE.Vector3(spot.x, spot.y, spot.z) : bike?.position;
       const list = [], lines = [];
       if (from) for (const o of each(refs)) {
         const K = known.get(o);
