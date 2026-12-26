@@ -29,11 +29,11 @@ export function buildBoard() {
   for (const end of [1, -1]) {
     const t = new THREE.Group();
     t.position.set(0, -0.014, end * BOARD.wheelbase / 2);
-    const base = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.02, 0.085), metal), hanger = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.03, 0.035), metal);
+    const base = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.02, 0.085), metal), hanger = new THREE.Mesh(new THREE.BoxGeometry(0.165, 0.03, 0.035), metal);
     base.position.y = -0.01;
     const swing = new THREE.Group();
     hanger.position.y = -0.045; swing.add(hanger);
-    for (const side of [1, -1]) { const wh = new THREE.Mesh(wheelGeo, thane); wh.position.set(side * 0.123, -0.058, 0); wh.castShadow = true; swing.add(wh); }
+    for (const side of [1, -1]) { const wh = new THREE.Mesh(wheelGeo, thane); wh.position.set(side * 0.11, -0.058, 0); wh.castShadow = true; swing.add(wh); }
     t.add(base, swing); g.add(t); trucks.push(swing);
   }
   g.userData = { trucks, thane };

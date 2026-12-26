@@ -25,8 +25,8 @@ export const WHEELS = {
 
 export const BOARD = {
   mass: 84,                      // kg, rider and board
-  wheelbase: 0.68,               // m, a 27 inch downhill topmount
-  front: 50 * D, rear: 40 * D,   // the trucks' pivot angles: a split, the rear turning less, as downhill boards are set up (shops: 44 to 50 degrees)
+  wheelbase: 0.686,              // m: Finn, 2026-12-26, "probably 27\" wheelbase"
+  front: 46 * D, rear: 46 * D,   // the trucks' pivot angles. Finn, 2026-12-26: "split angle but likely 46/46 split", Caliber 44s or Paris 50s. Both can be turned in the menu.
   leanMax: 0.40,                 // rad the deck tips before the bushings stop it (guess)
   yaw: 3.2,                      // kg m2: the board and the legs that turn with it (guess)
   roll: 0.013,                   // rolling drag of urethane on asphalt (guess; a road bike tyre is about 0.005)
@@ -41,7 +41,7 @@ export const BOARD = {
 
 // What the feel card turns: each a share of the standard, 1 as it came.
 export const FEEL = { grip: 1, slide: 1, loose: 1, quick: 1, back: 1, catch: 1, drag: 1 };
-export const LOOSE = 15.2;       // m/s (34 mph) where stood-up trucks begin to wobble; a full tuck is good for 1.75 times that (guess)
+export const LOOSE = 15.2;       // m/s (34 mph) where stood-up trucks begin to wobble; a full tuck is good for 1.75 times that (guess). That is with a 46 degree rear truck: a lower one steers less for the same twitch of the deck, and the speed rises as the root of it (a guess at the size; the direction is what every downhill shop says of a split)
 
 export function newBoard(hill, at = START - 14, v = 0, set = {}) {
   const p = hill.at(at);
@@ -173,7 +173,7 @@ function sub(b, i, dt, hill, feel) {
   // Speed wobbles. The trucks are steady up to a speed, further in a tuck with your weight forward on the front truck; past it, a shake builds by itself,
   // and snatching at the lean stick starts one early. Tucking, slowing, a held carve or a slide calms it. Never dice: the same ride wobbles the same.
   const one = Math.min(sinMax, G * per);                                                    // the sine of lean that makes 1 g
-  const steady = LOOSE * feel.loose * (1 + 0.75 * b.tuck) * (1 - 0.25 * b.foot) * (sw ? 0.85 : 1), over = v / steady;
+  const steady = LOOSE * Math.sqrt(Math.tan(46 * D) / Math.tan(B.rear)) * feel.loose * (1 + 0.75 * b.tuck) * (1 - 0.25 * b.foot) * (sw ? 0.85 : 1), over = v / steady;
   const om = 2 * Math.PI * B.wobble, snatch = (b.lean - wasLean) / dt / Math.max(one, 1e-4);   // g a second
   const held = Math.min(1, Math.abs(Math.sin(b.lean)) / Math.max(one, 1e-4) / 0.45);
   const damp = 0.22 * (1 - over * over) + 0.25 * held + (b.out ? 0.7 : 0) + 0.5 * b.wob * b.wob;

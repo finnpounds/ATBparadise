@@ -26,10 +26,12 @@ const DIALS = [
   ['drag', 'Air drag', 0.6, 1.5, 'Lower and the hill is faster.'],
 ];
 const saved = (() => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { return {}; } })();
-const set = { wheels: WHEELS[saved.wheels] ? saved.wheels : 'freeride', goofy: !!saved.goofy, feel: { ...FEEL, ...saved.feel }, best: saved.best || {}, dial: 0, volume: saved.volume ?? 0.7, rumble: saved.rumble !== false };
+const set = { wheels: WHEELS[saved.wheels] ? saved.wheels : 'freeride', goofy: !!saved.goofy, feel: { ...FEEL, ...saved.feel }, best: saved.best || {}, dial: 0, volume: saved.volume ?? 0.7, rumble: saved.rumble !== false, front: saved.front >= 30 && saved.front <= 52 ? saved.front : 46, rear: saved.rear >= 20 && saved.rear <= 52 ? saved.rear : 46 };
+const trucks = () => { BOARD.front = set.front * Math.PI / 180; BOARD.rear = set.rear * Math.PI / 180; };
+trucks();
 for (const [id, , lo, hi] of DIALS) set.feel[id] = clamp(Number(set.feel[id]) || 1, lo, hi);
-const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ wheels: set.wheels, goofy: set.goofy, feel: set.feel, best: set.best, volume: set.volume, rumble: set.rumble })); } catch { /* private window */ } };
-const feelLine = () => { const off = DIALS.filter(([id]) => set.feel[id] !== 1); return `My longboard feel (${WHEELS[set.wheels].name} wheels, ${set.goofy ? 'goofy' : 'regular'}): ${off.length ? off.map(([id, name]) => `${name} ${Math.round(set.feel[id] * 100)}%`).join(', ') + '. The rest at 100%.' : 'everything at 100%, as it came.'}`; };
+const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ wheels: set.wheels, goofy: set.goofy, feel: set.feel, best: set.best, volume: set.volume, rumble: set.rumble, front: set.front, rear: set.rear })); } catch { /* private window */ } };
+const feelLine = () => { const off = DIALS.filter(([id]) => set.feel[id] !== 1); return `My longboard feel (${WHEELS[set.wheels].name} wheels, ${set.goofy ? 'goofy' : 'regular'}, trucks ${set.front}/${set.rear}): ${off.length ? off.map(([id, name]) => `${name} ${Math.round(set.feel[id] * 100)}%`).join(', ') + '. The rest at 100%.' : 'everything at 100%, as it came.'}`; };
 // The rider is the one you are in the game: clothes and looks from the save, read and never written. A skate helmet goes on whatever else.
 const who = (() => { try { const r = JSON.parse(localStorage.getItem('altbike.rider') || 'null'); return { kit: { ...r?.kit, head: 'pro-tec' }, look: r?.look }; } catch { return { kit: { head: 'pro-tec' } }; } })();
 
@@ -301,6 +303,8 @@ function buildMenu() {
     { name: 'Start from', value: () => `◂ ${hill.gates[gate].name} ▸`, turn: way => { gate = (gate + way + hill.gates.length) % hill.gates.length; }, go: () => { restart(gate); openMenu(false); }, says: 'The top, or a run-up to one bend, to take it again and again. L1 and R1 do this while you ride; △ starts the same one again.' },
     { name: 'Wheels', value: () => `◂ ${WHEELS[set.wheels].name} ▸`, turn: () => { set.wheels = set.wheels === 'freeride' ? 'race' : 'freeride'; keep(); b.wheels = set.wheels; board.userData.thane.color.setHex(WHEEL_COLOR[set.wheels]); }, says: () => WHEELS[set.wheels].says },
     { name: 'Stance', value: () => `◂ ${set.goofy ? 'Goofy' : 'Regular'} ▸`, turn: () => { set.goofy = !set.goofy; keep(); b.goofy = set.goofy; }, says: 'Regular is left foot forward. It decides which slides are heelside.' },
+    { name: 'Front truck', value: () => `◂ ${set.front}° ▸`, isSet: () => set.front !== 46, turn: way => { set.front = clamp(set.front + way * 2, 30, 52); trucks(); keep(); }, says: 'Its pivot angle. More turns more for the same tip of the deck.' },
+    { name: 'Rear truck', value: () => `◂ ${set.rear}° ▸`, isSet: () => set.rear !== 46, turn: way => { set.rear = clamp(set.rear + way * 2, 20, 52); trucks(); keep(); }, says: 'Lower than the front is a split: the back follows more calmly, and the wobbles come later.' },
     { head: 'How it feels (100% is how it came)' },
     ...DIALS.map(([id, name, , , says]) => ({ name, value: () => `◂ ${pct(set.feel[id])} ▸`, isSet: () => set.feel[id] !== 1, turn: way => turn(id, way), says: says + ' The d-pad turns these while you ride.' })),
     { name: 'All back to 100%', value: () => '', go: () => { for (const [id] of DIALS) set.feel[id] = 1; keep(); }, says: 'How it came.' },
