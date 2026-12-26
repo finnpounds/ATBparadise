@@ -396,6 +396,9 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/homeStage.js` | Small scenes with you off the bike, written as generators: cast, camera, fades, a lamp that lights people, the bike put back at the end. |
 | `src/homeDays.js`, `src/homeTide.js`, `src/homeLake.js`, `src/homeSnow.js` | The adventures as you see them, loaded on Homespoke only (`window.homeWeather`): the one that runs the others; the tide road, boat and Ida's table; the frozen lake; the snow day. |
 | `src/homePools.js` | The slickrock pools: the water, and the stars seen in it. How full they are is `poolsNow` in homeWeather.js; where and how deep you are in one is `poolAt` in world.js. |
+| `src/parks.js` | Skateparks, ditch, spillway and paved roads as exact shapes: how high the concrete is anywhere, and its edges to grind. No drawing. |
+| `src/parkMesh.js` | Draws those shapes: concrete, coping, rails, lamps, signs, roadside things, and the floodlight in the concrete's shader. |
+| `src/dropout.js`, `tools/build_dropout.mjs`, `tools/dropout_parks.mjs` | Dropout, the skate island, what writes it (`stat` prints the grades), and the list of its parks. |
 | `src/board.js`, `src/boardhill.js` | The boards (downhill, Comet Cruiser, park): a deck on two trucks, its wheels, slides, wobbles, ollies, flips and falls, and a computer rider; the paved hill and the flat street they ride, as stretches of length, turn and grade, and the boxes built on the street. No rendering, nothing of the bike's. |
 | `src/boarding.js`, `src/boardlook.js`, `src/boardsound.js` | The longboard's own page (`?board`): scene, controls, menu and feel dials; the board, the rider's stances and the thane lines; its sounds. |
 | `tools/boardcheck.mjs` | Rides the longboard for check.mjs: top speeds, each kind of slide, wobbles, a whole run on both sets of wheels. |

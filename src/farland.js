@@ -73,6 +73,7 @@ const FACES = {
   wheelhouse: [800, 150, 0x5f8a50, (r, a) => dome(r) * (0.2 + 0.8 * Math.abs(Math.sin(a)))],                          // a hill at each end, the town between
   tutorial: [450, 90, 0x6f8f52, dome],
   homespoke: [800, 300, 0x5c7a50, (r, a) => dome(r) * (0.22 + 0.78 * Math.max(0, -Math.sin(a)) ** 0.8)],          // its range along the north, the town and the downs in front
+  dropout: [900, 178, 0xb0a060, (r, a) => dome(r) * (0.2 + 0.8 * Math.max(Math.max(0, Math.cos(a + 0.86)) ** 3, 0.72 * Math.max(0, Math.cos(a - 4.1)) ** 3))],   // two golden hills along the north, Kingpin the higher
   harvard: [700, 120, 0x6a8450, (r, a) => dome(r) * (0.22 + 0.78 * Math.max(0, Math.cos(a * 2 + 1.2)) ** 0.7)],         // a hill at each side, the town flat between
 };
 const FACE = [850, 170, 0x557a4c, (r, a) => dome(r) * (0.65 + 0.35 * Math.sin(a * 2 + 1))];
