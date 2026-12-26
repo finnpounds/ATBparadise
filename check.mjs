@@ -5751,6 +5751,24 @@ if (MAP_ID === 'homespoke') {
   const fs = await import('node:fs'), wrote = ['minimap.js', 'bigmap.js'].flatMap(f => fs.readFileSync(new URL(`./src/${f}`, import.meta.url), 'utf8').match(/fillText\(\w*\.?icon\b/g) ?? []);
   expect(wrote.length === 1, `the maps write their icons out in ${wrote.length} places: only drawIcon may, and once each`);
 }
+// One riding for the whole game (riding.js; Finn, 2026-12-26: "bike changes in main game should be consistent throughout the other stories"): only it steps a bike a
+// player rides, and only ridehands.js says what the hands ask. The rest of these ride a bike to measure something. And a story lends Explore's own.
+{
+  const fs = await import('node:fs'), src = new URL('./src/', import.meta.url), text = f => fs.readFileSync(new URL(f, src), 'utf8'), measures = ['physics.js', 'tyrespring.js', 'riding.js', 'ridehands.js', 'railbike.js', 'strength.js', 'tune.js', 'world.js'];
+  const own = fs.readdirSync(src, { recursive: true }).filter(f => f.endsWith('.js') && !measures.includes(f) && /\b(stepBike|stepTyres|cruisePedal)\b *[(}]|import .*\b(stepBike|stepTyres|cruisePedal)\b/.test(text(f).replace(/\/\/.*/g, '')));
+  expect(!own.length, `${own.join(', ')} rides a bike by itself: go through riding.js, or it won't feel as Explore does`);
+  expect(/host\.riding\.step\(/.test(text('second/outdoors.js')) && /riding: \{ step: yourRide,/.test(text('main.js')) && /= yourRide\(/.test(text('main.js')), "Explore and the stories no longer ride by the same step");
+  // A hop asked for just before the wheels touch down goes as they do; asked for sooner, it is let go.
+  const { createRiding } = await import('./src/riding.js'), { feelOf } = await import('./src/feel.js'), { createBike: made } = await import('./src/physics.js'), { SURFACES: grounds } = await import('./src/surfaces.js');
+  const flat = { SURFACES: grounds, HALF: Infinity, height: () => 0, surfaceAt: () => 'dirt', blocked: () => null }, quiet = new Proxy({}, { get: () => () => {} });
+  const again = early => {
+    const b = made(0, 0, 0, flat, tuneFor(STOCK)), R = createRiding({ bike: b, world: flat, sound: quiet, settings: () => ({}), feel: () => feelOf({}), rumble: () => {} }), at = [];
+    Object.assign(b, { y: 1, vy: 0, vz: 5, grounded: false });
+    let down = 0; for (let t = 0; t < 1.2; t += 1 / 60) { at.push(b.grounded); R.step({ pedal: 0, brake: 0, steer: 0, hop: early !== null && down === 0 && Math.abs(b.y - early) < 0.045 && b.vy < 0 ? 1 : 0 }, 1 / 60); if (b.grounded) down++; }
+    return at.slice(at.indexOf(true)).some(g => !g);
+  };
+  expect(!again(null) && again(0.25) && !again(0.9), `a hop kept for the landing: none asked ${again(null)}, just before ${again(0.25)}, long before ${again(0.9)}`);
+}
 // One audio context for the whole page (soundwake.js): Safari keeps each new one silent until a key or a click, and a controller's buttons are neither.
 {
   const fs = await import('node:fs'), src = new URL('./src/', import.meta.url), made = fs.readdirSync(src, { recursive: true }).filter(f => f.endsWith('.js') && /new (window\.)?AudioContext\b/.test(fs.readFileSync(new URL(f, src), 'utf8')));

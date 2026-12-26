@@ -1,6 +1,6 @@
 // How strong the rider is (Finn, 2026-12-23: "Add things in settings to tune various aspects of rider strength"): the dials on the
 // settings screen, what they come to, and what they do to the bike you are on, measured. Each is a share of the rider as he came, so
-// with every one at 100% he is the standard rider (AS_IT_CAME in physics.js, the one place that is set). physics.js reads them off the bike (b.strength), and main.js sets them
+// with every one at 100% he is the standard rider (AS_IT_CAME in physics.js, the one place that is set). physics.js reads them off the bike (b.strength), and riding.js sets them
 // on your bike alone: sprint pars, dares, other riders and the parts screen's numbers keep the standard rider. No rendering.
 import { createBike, stepBike, AS_IT_CAME, RESERVE } from './physics.js';
 import { SURFACES } from './world.js';

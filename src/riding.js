@@ -1,0 +1,174 @@
+// Riding, one frame of it, for every bike a player rides: Explore's (main.js), and the ones in all the stories (second/outdoors.js, and the flat little
+// worlds of second/toy.js and second/little.js). Finn, 2026-12-26: "bike changes in main game should be consistent throughout the other stories". So whatever
+// is changed about how riding feels is changed here, in physics.js or in ridehands.js, and is then the same everywhere; check.mjs fails if a story
+// steps a bike by itself. What only Explore does with a ride (caps, wear, breakdowns, the thrown rider) stays in main.js.
+//   step(i, dt)    the hands' and legs' input i (ridehands.js) through the physics, the tyres, and what is knocked into: heard, felt, seen
+//   heard(i, dt)   after the bike is drawn: its sounds, the shifts, a landing. Returns the landing, if there was one: { hard, air }
+//   chase(dt)      the camera behind it, or from the rider's eyes, and the rumble of the ground
+// No rendering and no page: what it needs is handed in. settings(), feel() and rumble(pad, strong, weak, ms) are asked each time.
+import { stepBike } from './physics.js';
+import { stepTyres } from './tyrespring.js';
+import { strengthOf } from './strength.js';
+import { windAt, exposure } from './wind.js';
+
+// How hard the chase camera swings back behind the bike (the Camera follow setting; Finn, 2026-12-20: "right now it's like a
+// little strong. Maybe it should modulate with how fast you're going"): a rate per second at speed, and how much of it is left
+// at a standstill (it grows to the whole rate by 8 m/s, about 29 km/h). Firm is the old pull, the same at every speed.
+const FOLLOW = { loose: [1.6, 0.35], soft: [2.4, 0.4], firm: [3.5, 1] };
+export const FP = { pitch: -0.5, fov: 90 };   // the first-person gaze below level (rad) and the view's height (degrees)
+const KEEP = 0.12;                            // s a hop asked for in the air is kept
+const smooth = (a, b, v) => { const k = Math.max(0, Math.min(1, (v - a) / (b - a))); return k * k * (3 - 2 * k); };
+
+export function createRiding({ bike, camera, world, sound, settings, feel, rumble }) {
+  let clock = 0, hopKept = -1, shifts = 0, missed = 0, landed = 0, wasDown = true;
+  let shelterAt = [Infinity, 0], shelterGoal = 1;
+  let swing = 0, tilt = 0, slope = 0, rush = 0, slideBuzz = 0, edgeBuzz = 0;
+  const R = {
+    yaw: 0,                                   // the way the chase camera looks
+    kick: 0,                                  // a knock to the view, dying away
+    air: 0,                                   // s off the ground
+    shelter: 1,                               // how much of the open-ground wind reaches the bike (wind.js exposure)
+    frontEdge: 0,                             // the front tyre at its limit, 0 to 1
+    // Every held thing let go of: a controller gone, or the bike put somewhere else.
+    letGo() { hopKept = -1; },
+    placed() { hopKept = -1; R.air = 0; wasDown = true; swing = tilt = R.kick = 0; },
+
+    // The wind on the bike. How exposed it is changes only as it moves, so that is looked up every 2 m or so.
+    blow(dt, wind) {
+      if (!(Math.hypot(bike.x - shelterAt[0], bike.z - shelterAt[1]) < 2)) { shelterAt = [bike.x, bike.z]; shelterGoal = exposure(world, bike.x, bike.z); }
+      R.shelter += (shelterGoal - R.shelter) * Math.min(1, dt * 1.5);
+      bike.wind = windAt(wind, bike.x, bike.z, R.shelter);
+    },
+
+    // drive: something else that moves the bike this frame, in place of the physics (the rail bike). Returns how it was before.
+    step(i, dt, { pad = null, drive = null } = {}) {
+      clock += dt;
+      bike.feel = feel();                                 // how it corners, tuned on the feel card
+      bike.strength = strengthOf(settings());             // the Rider strength settings: your own legs, nobody else's
+      // A hop asked for in the last 0.12 s of a flight is kept and goes as the wheels touch down (it used to be lost, so
+      // hopping again off a landing took a press timed to the frame).
+      if (i.hop && !bike.grounded) hopKept = clock;
+      else if (hopKept >= 0) {
+        if (clock - hopKept > KEEP) hopKept = -1;
+        else if (bike.grounded) { i.hop = 1; hopKept = -1; }
+      }
+      const was = { grounded: bike.grounded, grind: !!bike.grind, speed: Math.hypot(bike.vx, bike.vz), v: [bike.vx, bike.vy, bike.vz], looped: bike.looped };
+      wasDown = bike.grounded;
+      if (drive) drive(); else stepBike(bike, i, dt, world);
+      stepTyres(bike, dt, world);                         // the bike as drawn, bouncing on its tyres (tyrespring.js)
+      if (bike.bonk) { sound.bonk(); rumble(pad, 0.6, 0.5, 110); hopKept = -1; bike.bonk = 0; }   // pushed off a trunk
+      if (bike.hopping) hopKept = -1;                     // a hop just off a lip went: it isn't kept for the landing too
+      if (!bike.pedalling) i.pedal = 0;                   // a locked rear wheel stops the legs: the animation and sound follow
+      // What is knocked into on the way: heard, felt in the hands, and in the view.
+      if (was.speed - Math.hypot(bike.vx, bike.vz) > 2.5 && !bike.impact) { sound.bonk(); rumble(pad, 0.8, 0.4, 140); }   // rode into something
+      if (bike.grind && !was.grind) {                     // down onto a rail, a log, a ledge or a wall (grind.js)
+        sound.grindOn(bike.grind.g.kind); rumble(pad, 0.5, 0.6, 90); R.kick = Math.max(R.kick, 0.05);
+      }
+      if (bike.rockHit) {                                 // a rock or root under the wheels: a knock through the bars
+        const give = bike.tune.give;                      // a fat soft tyre takes the edge off: a dull thump, not a crack
+        R.kick = Math.max(R.kick, bike.rockHit * (0.18 - 0.11 * give));
+        sound.rock(bike.rockHit, give);
+        rumble(pad, Math.min(1, bike.rockHit * 3), Math.min(1, bike.rockHit * (5 - 3.5 * give)), 70 + 60 * give);
+        bike.rockHit = 0;
+      }
+      if (bike.pedalStrike > 0.38) { sound.pedalStrike(); rumble(pad, 0.5, 0.3, 80); }   // a pedal clipped the ground in a corner
+      bike.pull = [Math.max(i.rear || 0, i.brake || 0), Math.max(i.front || 0, i.brake || 0)];   // the hands on the levers (looks only)
+      return was;
+    },
+    turning: i => i.pedal > 0.1 || bike.cranksTurning,    // the cranks go round: a fixed gear's do coasting too
+
+    // rails: on the rail bike's cart the tyres are off the ground.
+    heard(i, dt, { pad = null, rails = false } = {}) {
+      sound.update(rails ? Object.create(bike, { grounded: { value: false } }) : bike, i, bike.tune, dt);
+      if (bike.shifts !== shifts) { shifts = bike.shifts; sound.shift(bike.shiftedFront, 1 - (bike.tune.shiftTime - 0.06) / 0.5, !bike.auto, bike.shiftedUp); }
+      if (bike.missed !== missed) { missed = bike.missed; sound.deadClick(); }
+      if (bike.shiftsDone !== landed) { landed = bike.shiftsDone; sound.shiftLand(bike.shiftedFront, bike.shiftedUp); }   // the chain lands when the cranks have brought it round
+      let down = null;
+      if (bike.grounded && !wasDown && R.air > 0.15) {    // a real landing, not a wheel skipping over a lump
+        const hard = Math.min(1, bike.impact / 7), give = bike.tune.give;
+        down = { hard, air: R.air };
+        sound.land(hard);
+        rumble(pad, hard, hard * (0.7 - 0.4 * give), 120 + 60 * give);
+        R.kick = hard * (0.22 - 0.08 * give);
+        if (bike.rimStrike) sound.rimStrike();            // the tyre bottomed out
+      }
+      R.air = bike.grounded || bike.grind ? 0 : R.air + dt;   // sliding along a rail is not air
+      return down;
+    },
+
+    // pad: for the rumble; lookX, lookY: the stick that looks round. eyes: the bike as drawn, to see it from its rider's eyes instead. fresh: straight behind it, from
+    // wherever the camera was; from: starting from this yaw.
+    chase(dt, { pad = null, lookX = 0, lookY = 0, eyes = null, fresh = false, from = null } = {}) {
+      const fp = !!eyes;
+      // Chase camera. It follows where the bike is going rather than where it points, looks a little
+      // into each corner, climbs and looks down the hill on descents, and never goes underground.
+      // The right stick swings and tilts it; it settles back behind the bike when let go.
+      const going = Math.hypot(bike.vx, bike.vz);
+      const travel = going > 2 ? Math.atan2(bike.vx, bike.vz) : bike.heading;
+      swing += (lookX * 2.6 - swing) * Math.min(1, dt * 6);
+      tilt += (lookY - tilt) * Math.min(1, dt * 6);
+      if (from != null) { R.yaw = from; fresh = false; }          // just back on: the chase camera starts where the one on foot was, and swings round behind
+      let turn = travel - bike.steer * 0.5 - swing - R.yaw;
+      turn = Math.atan2(Math.sin(turn), Math.cos(turn));          // the short way round
+      const [pull, still] = FOLLOW[settings().follow] ?? FOLLOW.soft, rate = pull * (still + (1 - still) * Math.min(1, going / 8));
+      R.yaw = fresh ? bike.heading : R.yaw + turn * (1 - Math.exp(-rate * dt));
+      // The view goes by the slope of the hill, not each lump in it: the bike tips over every one, and a gaze that copied it nodded all the
+      // way down a rough descent (Finn, 2026-12-22: "a little too much camera shake going down bumpy terrain"). Eased over about a sixth of a second.
+      slope = fresh ? bike.pitch : slope + (bike.pitch - slope) * (1 - Math.exp(-6 * dt));
+      // Speed, as seen (Finn, 2026-12-25: "still feels a little slow"): from about 9 mph up to 29 the camera comes down and in behind the bike while the
+      // view opens out, so the ground goes by faster. No shake in it. The Speed camera setting turns it off.
+      const F = feel(), fast = settings().speedCam === false ? 0 : smooth(4 / F.soon, 13 / F.soon, going);
+      rush = fresh ? fast : rush + (fast - rush) * (1 - Math.exp(-2.5 * dt));
+      const down = Math.max(0, -slope), back = 5.6 + going * 0.03 - 1.5 * F.near * rush, cx = Math.sin(R.yaw), cz = Math.cos(R.yaw);
+      const ground = bike.y - (bike.perch || 0);   // the camera keeps level over rocks and logs, so the bike is seen to bounce
+      if (fp) {
+        // First person (a setting): from the rider's eyes, which ride on the body as it moves on the bike. The
+        // gaze is the chase camera's (where the bike is going, a little into the corner, the right stick looks
+        // round), tipped with the slope, a little down the trail, and rolled with part of the lean.
+        eyes.updateMatrixWorld(true);
+        eyes.userData.eye.getWorldPosition(camera.position);
+        // The right stick back looks well up into the sky (to about 45 degrees; it used to stop near level), forward looks down.
+        const pitch = Math.max(-0.5, Math.min(0.9, slope * 0.8 + FP.pitch + tilt * (tilt > 0 ? 1.3 : 0.6))), d = Math.cos(pitch);
+        camera.lookAt(camera.position.x + cx * d, camera.position.y + Math.sin(pitch), camera.position.z + cz * d);
+        camera.rotateZ(-bike.lean * 0.35 * Math.min(1, going / 4));
+        if (bike.flipOver) camera.rotateX(bike.flipOver);        // over with the bike in a flip
+      } else {
+        const to = { x: bike.x - cx * back, y: ground + 2.8 - 0.75 * F.near * rush + down * 5 - tilt * 2, z: bike.z - cz * back };
+        camera.position.lerp(to, fresh ? 1 : 1 - Math.exp(-5 * dt));
+        camera.position.y = Math.max(camera.position.y, world.height(camera.position.x, camera.position.z) + 1);
+      }
+      camera.position.y -= fp ? R.kick : R.kick * 60 * dt;   // a landing knocks the camera down for a moment (the chase camera's adds up frame by frame: the same drop at any frame rate)
+      const lean = fp ? 0 : rush * bike.lean * 0.12;      // and tips a few degrees into a fast turn (below, once it is aimed)
+      // Chatter: rough ground shakes the view a little (less standing, or on soft fat tyres), and the pad buzzes.
+      const shake = Math.min(1, bike.chatter / 8) * Math.min(1, going / 6);
+      if (shake > 0.05) {
+        camera.position.y += (Math.random() - 0.5) * 0.03 * shake;
+        camera.position.x += (Math.random() - 0.5) * 0.015 * shake;
+        if (Math.random() < dt * 6) rumble(pad, 0, 0.25 * shake, 60);
+      }
+      // A tyre letting go is felt: a light buzz while the back wheel is locked and sliding, and a rumble that builds as the
+      // bike slides sideways toward a washout (b.slide runs up to 0.45 s), so the hands know before the eyes do.
+      const sliding = bike.grounded && !bike.walking ? Math.min(1, (bike.slide || 0) / 0.45) : 0, loose = Math.max(sliding, bike.grounded && bike.skid ? 0.3 : 0, bike.grind ? 0.25 : 0);
+      // The front tyre at its limit (Finn picked it, 2026-12-21): the front brake asking for all the grip there is, or the back
+      // wheel coming up. The front lever pulses: through the adaptive trigger with Brake lever feel on (main.js
+      // levers), and on pads whose triggers have motors of their own (Xbox, in Chrome and Edge) as a trigger rumble.
+      R.frontEdge = bike.grounded && !bike.walking && Math.hypot(bike.vx, bike.vz) > 1.5 ? Math.max(bike.frontEdge || 0, bike.nose > 0.05 ? 1 : 0) : 0;
+      if (R.frontEdge > 0.6 && (edgeBuzz -= dt) <= 0 && settings().rumble !== false) {
+        edgeBuzz = 0.09;
+        const act = pad?.vibrationActuator, m = 0.3 + 0.5 * R.frontEdge;
+        if (act?.effects?.includes('trigger-rumble')) try {
+          act.playEffect('trigger-rumble', { duration: 60, strongMagnitude: 0, weakMagnitude: 0, leftTrigger: settings().swapBrakes ? 0 : m, rightTrigger: settings().swapBrakes ? m : 0 })?.catch?.(() => {});
+        } catch {}
+      }
+      if (loose > 0.05 && (slideBuzz -= dt) <= 0) { slideBuzz = 0.07; rumble(pad, sliding * 0.7, 0.15 + loose * 0.35, 90); }
+      R.kick *= Math.exp(-9 * dt);
+      // The right stick back drops the camera and tips the gaze up into the sky, to about 27 degrees (it used to stay level, so the
+      // moon, 24 degrees up, sat at the view's top edge behind roofs and clouds; Finn, 2026-12-20).
+      if (!fp) camera.lookAt(bike.x + cx * (2 + down * 6), ground + 1.1 - down * 2.5 + Math.max(0, tilt) * 4, bike.z + cz * (2 + down * 6));
+      if (lean) camera.rotateZ(-lean);
+      camera.fov += ((fp ? FP.fov : 58) + 6 * Math.min(1, going / 13) + (fp ? 6 : 12) * F.wide * rush - camera.fov) * Math.min(1, dt * 3);   // the view widens a little with speed (wider from the eyes)
+      camera.updateProjectionMatrix();
+    },
+  };
+  return R;
+}

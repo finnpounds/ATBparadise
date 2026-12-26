@@ -2,6 +2,14 @@
 
 Handling, power, brakes, skids, berms as ridden, rocks, logs, wind, carrying, the standard rider and the strength sliders.
 
+- **One riding** (Finn, 2026-12-26: "bike changes in main game should be consistent throughout the other stories"). A bike a player rides is stepped in one place,
+  `src/riding.js`, and what the hands ask of it is read in one place, `src/ridehands.js`: Explore, the repairs' scenes, Second Best Day Ever (its flat little game worlds too), Seven
+  Owners, Independent Study and Standing Water. So change riding there, or in `physics.js`, `feel.js`, `strength.js`, and every story has it; in `main.js` belongs only what Explore does *with*
+  a ride (caps, wear, breakdowns, the thrown rider). `check.mjs` fails if any other file steps a bike. Explore itself was not changed by the move: the same 15 s of steering,
+  braking and hopping before and after ended within a hundredth of a foot. What the stories got with it, none of it felt by Finn yet: the wind on the bike, First person (View on the
+  bike), skid marks, sparks, Brake lever feel, the kept rumble spacing, and in the little worlds your strength, feel sliders and the chase camera.
+  On purpose still different in a story: no walking off the bike, no ragdoll or wear in the middle of a scene, the little worlds stay in third person (they are a game he looks at, with no wind in it),
+  and Arlo's climb in Seven Owners tires your legs by hand.
 - Rocks and roots (Finn, 2026-12-19: weave between rocks, "bump up and over" small ones, easier de-weighting; "root clusters near
   trees"). Rocks up to `ROLLABLE` (28 cm) are ridden over: `rockUnder` lifts the bike over a dome (the wheel rounds it off), the
   strike costs speed by (height / wheel radius)², 30% as much with the front light (a stand press in the 0.35 s before, a manual or

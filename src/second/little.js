@@ -5,8 +5,9 @@ import * as THREE from 'three';
 import { tuneFor } from '../tune.js';
 import { buildBike, poseBike, fuse } from '../bikeMesh.js';
 import { fine } from '../partMesh.js';
-import { createBike, stepBike } from '../physics.js';
-import { stepTyres } from '../tyrespring.js';
+import { createBike } from '../physics.js';
+import { createRiding } from '../riding.js';
+import { feelOf } from '../feel.js';
 import { person, live } from '../peopleMesh.js';
 import { HIS } from './home.js';
 import { B, solid, openSet, theCat, meow } from './props.js';
@@ -56,38 +57,37 @@ export function arrowOver(L) {
   return A;
 }
 
+// Riding in a flat little world of a story's own (here and in toy.js): the game's own riding (riding.js), with your settings, on a bike and a land handed in, and its
+// camera. cut(): the next picture starts right behind the bike. moved(p, by): the world went round, the camera with it.
+export function littleRiding({ b, world, camera, sound, input, settings }) {
+  const R = createRiding({ bike: b, camera, world, sound, settings: () => settings, feel: () => feelOf(settings), rumble: (pad, ...a) => input.rumble(...a) }), cam = V(0, 0, 0); let set = false;
+  return { cut() { set = false; R.placed(); }, moved(p, by) { cam[p] += by; },
+    step(dt, still) {
+      const i = input.ride(b, dt); i.walk = 0;
+      if (still) Object.assign(i, { pedal: 0, front: 0.4, rear: 0.4, steer: 0, hop: 0, hopHeld: 0, stand: 0, lean: 0, back: 0 });
+      R.step(i, dt, { pad: input.pad }); return i;
+    },
+    turning: R.turning, heard: (i, dt) => R.heard(i, dt, { pad: input.pad }),
+    chase(dt) { if (set) camera.position.copy(cam); camera.up.set(0, 1, 0); R.chase(dt, { pad: input.pad, lookX: input.look.x, lookY: input.look.y, fresh: !set }); set = true; cam.copy(camera.position); } };
+}
+
 // A build to ride in `world`. edge: the world goes round, that far from its middle. mesh.on and mesh.off: with him on it, and by itself.
 export function rideKit(L, { build, world, edge = 0, who = HIS, onWrap = null }) {
   const { S, scene, sound, input, camera, settings } = L, tune = tuneFor(build), b = createBike(0, 0, 0, world, tune);
   const [m, bare] = [true, false].map(on => { const g = fine(true, () => buildBike(build, { rider: on, who })); fuse(g); scene.add(g); g.visible = false; return g; });
-  b.tune = tune; b.wind = [0, 0]; b.auto = settings.auto !== false;
-  let yaw = 0, wasGrounded = true, air = 0, shifts = 0, done = 0, missed = 0, camSet = false;
-  const cam = V(0, 0, 0), aim = V(0, 0, 0);
+  b.tune = tune; b.auto = settings.auto !== false; const go = littleRiding({ b, world, camera, sound, input, settings });
   const R = { b, m, bare, tune, crank: () => b.crank,
     show(how) { m.visible = how === 'on'; bare.visible = how === 'off'; b.onStand = how === 'off'; if (how === 'off') { b.vx = b.vz = 0; poseBike(bare, b, false, 0.016); } sound.quiet(); },
-    put(x, z, heading) { b.x = x; b.z = z; b.y = world.height(x, z); b.heading = heading; b.vx = b.vz = 0; b.vy = 0; camSet = false; yaw = 0; wasGrounded = true; air = 0; poseBike(bare, b, false, 0.016); poseBike(m, b, false, 0.016); },
+    put(x, z, heading) { b.x = x; b.z = z; b.y = world.height(x, z); b.heading = heading; b.vx = b.vz = 0; b.vy = 0; go.cut(); poseBike(bare, b, false, 0.016); poseBike(m, b, false, 0.016); },
     speed: () => Math.hypot(b.vx, b.vz), at: () => V(b.x, b.y, b.z),
-    cut() { camSet = false; yaw = 0; },
+    cut: go.cut,
     frame(dt, still = false) {
-      const i = input.ride(b, dt); i.walk = 0;
-      if (still) Object.assign(i, { pedal: 0, front: 0.4, rear: 0.4, steer: 0, hop: 0, hopHeld: 0, stand: 0, lean: 0, back: 0 });
-      for (let left = dt; left > 1e-5;) { const h = Math.min(left, 1 / 60); stepBike(b, i, h, world); i.hop = 0; i.shift = i.shiftFront = 0; left -= h; }
-      if (edge) for (const p of ['x', 'z']) if (Math.abs(b[p]) > edge) { const by = -Math.sign(b[p]) * edge * 2; b[p] += by; cam[p] += by; aim[p] += by; onWrap?.(); }
-      stepTyres(b, dt, world); poseBike(m, b, i.pedal > 0, dt); sound.update(b, i, tune, dt);
-      if (b.shifts !== shifts) { shifts = b.shifts; sound.shift(b.shiftedFront, 1 - (tune.shiftTime - 0.06) / 0.5, !b.auto, b.shiftedUp); }
-      if (b.missed !== missed) { missed = b.missed; sound.deadClick(); }
-      if (b.shiftsDone !== done) { done = b.shiftsDone; sound.shiftLand(b.shiftedFront, b.shiftedUp); }
-      if (b.grounded && !wasGrounded && air > 0.15) { const hard = Math.min(1, b.impact / 7); sound.land(hard); input.rumble(hard, hard * 0.6, 130); }
-      air = b.grounded ? 0 : air + dt; wasGrounded = b.grounded;
+      const i = go.step(dt, still);
+      if (edge) for (const p of ['x', 'z']) if (Math.abs(b[p]) > edge) { const by = -Math.sign(b[p]) * edge * 2; b[p] += by; go.moved(p, by); onWrap?.(); }
+      poseBike(m, b, go.turning(i), dt); go.heard(i, dt);
       return i;
     },
-    chase(dt) {
-      const v = R.speed(), h = v > 0.8 ? Math.atan2(b.vx, b.vz) : b.heading;
-      yaw += input.look.x * -2.4 * dt; if (!input.look.x && v > 1) yaw *= Math.exp(-dt * 1.6);
-      const a = h + yaw, x = b.x - Math.sin(a) * 5.4, z = b.z - Math.cos(a) * 5.4, y = Math.max(b.y + 2.35, world.height(x, z) + 1.1), q = camSet ? 1 - Math.exp(-dt * 5) : 1, p = camSet ? 1 - Math.exp(-dt * 9) : 1;
-      cam.set(lerp(cam.x, x, q), lerp(cam.y, y, q), lerp(cam.z, z, q)); aim.set(lerp(aim.x, b.x + Math.sin(h) * 1.6, p), lerp(aim.y, b.y + 1.05, p), lerp(aim.z, b.z + Math.cos(h) * 1.6, p));
-      camSet = true; S.look(cam, aim, 56 + Math.min(8, v * 0.7));
-    },
+    chase: go.chase,
     drop() { m.removeFromParent(); bare.removeFromParent(); sound.quiet(); } };
   return R;
 }

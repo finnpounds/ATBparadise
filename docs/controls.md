@@ -44,7 +44,7 @@ Controller, keyboard, touch and phone; the action button; rumble and triggers; g
   D-pad left/right still do the action. Create tapped opens the parts and held 0.4 s the map on every pad (only Chrome reports the
   touchpad, which opens the map too). L3 is the sip or drag everywhere; on foot L1 starts a run (until you stop). Two settings: Easy
   pedalling (on unless turned off, since Finn's "Add the XX tap for just forward ride", 2026-12-20; `settings.easyPedal`: Cross tapped twice keeps the pedals turning until a brake is touched at all, or a walk; Finn, 2026-12-20: "it only gets disrupted if you like tap the brakes at all"; since 2026-12-21 also "pressing X again cancels it": a third press pedals while held, then lets go of the lock; and since 2026-12-22 landing a 180, or rolling fakie any other way, lets go of it too; and since 2026-12-21 it holds a pace, not full power (`cruisePedal` in physics.js; Finn: "Make the flat pace like nice and high ... faster than the group for sure ... like 25 miles an hour"): 40 km/h asked for on the flat, never more than the all-day legs (`POWER`, never the reserve), so the stock bike holds 38.6 on the road and 35.6 on dirt, 24 up 5% and 16 up 10% (`1 - 6 x grade`), rolling free downhill; the stick or Cross still push harder) and, off by default, Swap
-  brake levers (`settings.swapBrakes`: front on R2). All in `readPad` in main.js. The words on screen say "foot down", not "dab".
+  brake levers (`settings.swapBrakes`: front on R2). All in `readPad` in main.js and `ridehands.js`. The words on screen say "foot down", not "dab".
 - One button, several things (Finn, 2026-12-21: the evening ride's zone "is too large ... I can't select going to the shops"; by a canoe or
   someone to talk to "I just want to get off my bike"). `offersHere()` in main.js lists everything the action button could do where the bike is,
   shops first; the prompt and the button both read it, so a new thing to do on the bike is one `add(...)` there (it used to be two long
@@ -58,13 +58,13 @@ Controller, keyboard, touch and phone; the action button; rumble and triggers; g
   intuitivity"; all in main.js, nothing in physics.js). Legs on the right stick (`settings.legStick`, off by default, Controller heading):
   rolling over 1.5 m/s or in the air, the right stick down is Square held, let up is Square let go, and a flick from down to up inside
   0.22 s is a Circle press, held while the stick stays up; left and right still swing the camera, whose tilt waits until stopped. It only
-  feeds `stand`, `hop` and `hopHeld` in `readPad`, so every move works from the stick or the buttons. A hop pressed in the last 0.12 s
+  feeds `stand`, `hop` and `hopHeld` in `ridehands.js`, so every move works from the stick or the buttons. A hop pressed in the last 0.12 s
   of a flight is kept and goes as the wheels touch down (`hopKept`; it used to be lost). With rumble on, a locked back wheel buzzes
   lightly and a sideways slide rumbles harder as it nears a washout (`b.slide` over its 0.45 s). Checked headless with a fake pad and
   drawing off (60 frames a second); not felt on a real controller.
 - Stick sliders, the front tyre's limit, phone brake strips (Finn picked proposals 2, 3 and 7 of the control updates, 2026-12-21).
   Settings › Controller: Stick dead zone (`settings.stickDead`, 4 to 30%, 12% as it came) and Stick response (`settings.stickCurve`, the
-  power of the curve, 1 linear to 2.4, 1.6 as it came), read by `curve` in `readPad`; d-pad left and right move them. physics.js reports
+  power of the curve, 1 linear to 2.4, 1.6 as it came), read by `curve` in `ridehands.js`; d-pad left and right move them. physics.js reports
   `b.frontEdge` (the front brake's force over the grip the front tyre has, 0 below 85% to 1 at all of it; nothing reads it there);
   main.js's `frontEdge` is that or the back wheel coming up (`b.nose`), and past 0.6 the front lever pulses: the adaptive trigger's buzz
   with Brake lever feel on, and a `trigger-rumble` on pads whose triggers have motors (Xbox pads in Chrome and Edge; a DualSense has
