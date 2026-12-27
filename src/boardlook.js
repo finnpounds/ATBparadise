@@ -74,15 +74,15 @@ const ROAD = -DECK + 0.02;
 const POSE = {
   // Finn, 2026-12-27: "weird body position of the rider". Standing was a plank: legs straight, arms stiff, and the same in a carve as rolling straight.
   // Now the knees are bent and the chest is opened toward the nose, and a carve has a body of its own each way (carveToe, carveHeel).
-  stand: S([0, 0.02, 0.75], [0.07, 0.1, 1.2], 0.42, [0.27, 0.24, 0.8], [-0.22, 0.2, 0.84], [0.25, 0.02, 0], [-0.25, 0, 0], [0.6, 1, 0.1], [0.2, 1, 0.1]),      // easy: knees soft, shoulders over the toes, the front arm a little ahead
-  carveToe: S([0.01, 0.12, 0.64], [0.1, 0.3, 1.05], 0.5, [0.42, 0.5, 0.78], [-0.38, 0.3, 0.84], [0.25, 0.02, 0], [-0.25, 0, 0], [0.55, 1, 0.1], [0.25, 1, 0.1]),   // down into the knees, hips and shoulders in over the toes, the front hand reaching into the turn
-  carveHeel: S([-0.02, -0.17, 0.62], [0.07, -0.12, 1.05], 0.3, [0.38, 0.12, 0.74], [-0.34, -0.1, 0.78], [0.25, 0.02, 0], [-0.25, 0, 0], [0.55, 1, 0.15], [0.15, 1, 0.15]),   // sat back as into a chair, the arms forward to stay over the board
+  stand: S([0, 0.02, 0.75], [0.06, 0.08, 1.2], 0.7, [0.42, -0.32, 0.86], [-0.26, 0.58, 0.86], [0.25, 0.02, 0], [-0.25, 0, 0], [0.6, 1, 0.1], [0.2, 1, 0.1]),      // easy: knees soft, shoulders over the toes, the front arm a little ahead
+  carveToe: S([0.01, 0.12, 0.64], [0.1, 0.3, 1.05], 0.7, [0.52, 0.34, 0.84], [-0.3, 0.78, 0.94], [0.25, 0.02, 0], [-0.25, 0, 0], [0.55, 1, 0.1], [0.25, 1, 0.1]),   // down into the knees, hips and shoulders in over the toes, the front hand reaching into the turn
+  carveHeel: S([-0.02, -0.17, 0.62], [0.07, -0.12, 1.05], 0.6, [0.5, -0.34, 0.9], [-0.32, 0.3, 0.84], [0.25, 0.02, 0], [-0.25, 0, 0], [0.55, 1, 0.15], [0.15, 1, 0.15]),   // sat back as into a chair, the arms forward to stay over the board
   crouch: S([-0.03, 0.02, 0.5], [0.1, 0.06, 0.93], 0.3, [0.3, 0.2, 0.62], [-0.3, 0.18, 0.6], [0.25, 0.02, 0], [-0.25, 0, 0], [0.5, 1, 0.2], [-0.5, 1, 0.2]),
   ollie: S([0, 0.02, 0.6], [0.07, 0.05, 1.05], 0.22, [0.44, 0.2, 1.18], [-0.44, 0.16, 1.12], [0.25, 0.02, 0.02], [-0.25, 0, 0.02], [0.6, 1, 0.2], [-0.6, 1, 0.2]),
-  air: S([0, 0.02, 0.7], [0.1, 0.1, 1.14], 0.5, [0.34, 0.4, 0.86], [-0.3, -0.26, 0.92], [0.25, 0.02, 0], [-0.25, 0, 0], [0.6, 1, 0.1], [0.2, 1, 0.1]),   // stood up at speed: lower, arms a little out to each side (it was bolt upright with both arms straight out)
+  air: S([0, 0.02, 0.7], [0.08, 0.08, 1.14], 0.7, [0.44, -0.3, 0.9], [-0.3, 0.56, 0.92], [0.25, 0.02, 0], [-0.25, 0, 0], [0.6, 1, 0.1], [0.2, 1, 0.1]),   // stood up at speed: lower, arms a little out to each side (it was bolt upright with both arms straight out)
   tuck: S([-0.17, 0, 0.55], [0.27, 0.02, 0.7], 0.92, [-0.2, 0.05, 0.66], [-0.2, -0.03, 0.66], [0.27, 0, 0], [-0.22, 0.03, 0.085], [1, 0.25, 0.3], [1, 0.5, -0.5]),   // the back foot is up on its toes behind the front one
-  heelUp: S([-0.02, -0.3, 0.62], [0.04, -0.5, 1.02], 0.15, [0.42, -0.16, 0.96], [-0.44, -0.62, 1.1], [0.26, 0, 0], [-0.26, 0, 0], [0.45, 1, 0.5], [-0.45, 1, 0.5]),   // a plank leant back up the hill, knees bent (they were near straight until Finn found the body weird), back arm up, front arm out where it is going
-  toeUp: S([0, 0.22, 0.64], [0.05, 0.5, 1.0], -0.1, [0.3, 0.68, 0.74], [-0.26, 0.7, 0.8], [0.26, 0, 0], [-0.26, 0, 0], [0.4, 1, -0.5], [-0.4, 1, -0.5]),          // leant over the toes, knees bent, head leading, arms hanging low
+  heelUp: S([-0.02, -0.3, 0.58], [0.05, -0.4, 0.98], 0.25, [0.36, 0.16, 0.8], [-0.3, 0.14, 0.84], [0.26, 0, 0], [-0.26, 0, 0], [0.45, 1, 0.5], [-0.45, 1, 0.5]),   // a plank leant back up the hill, knees bent (they were near straight until Finn found the body weird), back arm up, front arm out where it is going
+  toeUp: S([0, 0.22, 0.64], [0.05, 0.46, 1.0], -0.1, [0.44, 0.6, 0.82], [-0.42, 0.58, 0.88], [0.26, 0, 0], [-0.26, 0, 0], [0.4, 1, -0.5], [-0.4, 1, -0.5]),          // leant over the toes, knees bent, head leading, arms hanging low
   heelGlove: S([-0.02, -0.15, 0.34], [0.1, -0.36, 0.75], 0.3, [0.3, -0.6, ROAD], [-0.16, -0.3, 1.06], [0.24, 0, 0], [-0.24, 0, 0], [0.5, 1, 0.4], [-0.5, 1, 0.4]),   // sat low over the board, the other arm up over the head
   toeGlove: S([0, 0.1, 0.43], [0.08, 0.49, 0.62], 0, [0.32, 0.86, ROAD], [-0.14, 0.82, ROAD], [0.25, 0, 0], [-0.25, 0, 0], [0.5, 1, -0.5], [-0.5, 1, -0.5]),
   foot: S([0.1, 0.05, 0.72], [0.17, 0.09, 1.18], 0.85, [0.34, 0.22, 0.86], [-0.06, 0.34, 0.86], [0.22, 0, 0], [-0.04, 0.27, ROAD], [1, 0.4, 0], [1, 0.4, 0.3]),
@@ -214,17 +214,21 @@ export function poseAll(rider, board, b, hill, dt) {
   // The shoulders and hips: side-on to the board, the leading one toward the end that leads, and round toward square as the stance turns to face that end.
   const turn = pose.turn[0] * Math.PI / 2, across = F.f.clone().multiplyScalar(Math.cos(turn) * (look.sw ? -1 : 1)).addScaledVector(F.l, -Math.sin(turn) * goofy);
   if (look.down > 0.01) across.lerp(V(Math.cos(b.chi), 0, -Math.sin(b.chi)).multiplyScalar(nameF === 'L' ? 1 : -1), look.down).normalize();
+  // The line of the shoulders is square to the spine, so it banks with a lean and dips with a bend at the waist (Finn, 2026-12-27: "shoulders are
+  // still crazy": it lay flat in the board's plane whatever the spine did, so the chest was drawn at one angle and the arms hung from another).
+  { const sp = J.neck.clone().sub(J.pelvis).normalize(); across.addScaledVector(sp, -across.dot(sp)).normalize(); }
   const sh = 0.19 * K, hip = 0.1 * K;
   J.shF = J.neck.clone().addScaledVector(across, sh); J.shB = J.neck.clone().addScaledVector(across, -sh);
   J.hipF = J.pelvis.clone().addScaledVector(across, hip); J.hipB = J.pelvis.clone().addScaledVector(across, -hip);
   // The head looks where you are going, which in a slide is not where the board points.
   const go = v > 1 ? V(Math.sin(b.chi), 0, Math.cos(b.chi)) : F.f.clone(), spine = J.neck.clone().sub(J.pelvis).normalize();
-  J.head = J.neck.clone().add(spine.multiplyScalar(0.6).addScaledVector(go, 0.55 + 0.5 * b.tuck).add(V(0, 0.55 - 0.25 * b.tuck, 0)).normalize().multiplyScalar(0.2 * K));
+  J.head = J.neck.clone().add(spine.multiplyScalar(0.6).addScaledVector(go, 0.22 + 0.83 * b.tuck).add(V(0, 0.55 - 0.25 * b.tuck, 0)).normalize().multiplyScalar(0.2 * K));
   const pole = a => F.f.clone().multiplyScalar(a[0]).addScaledVector(F.l, a[1] * goofy).addScaledVector(F.u, a[2]);
   const thigh = 0.44 * K, shin = 0.46 * K, upper = 0.29 * K, fore = 0.27 * K;
   J.kneeF = bend(J.hipF, J.footF, thigh, shin, look.down > 0.5 ? V(0, 1, 0) : pole(pose.kF)); J.kneeB = bend(J.hipB, J.footB, thigh, shin, look.down > 0.5 ? V(0, 1, 0) : pole(pose.kB));
-  const elbow = V(0, -1, 0).addScaledVector(go, -0.5);
-  J.elbowF = bend(J.shF, J.handF, upper, fore, elbow); J.elbowB = bend(J.shB, J.handB, upper, fore, elbow);
+  // Elbows hang down and a little out from the chest: pointed back as well, an arm held out to the side folded up like a wing.
+  const elbow = side => V(0, -1, 0).addScaledVector(go, -0.2 - 0.3 * b.tuck).addScaledVector(across, side * 0.35);
+  J.elbowF = bend(J.shF, J.handF, upper, fore, elbow(1)); J.elbowB = bend(J.shB, J.handB, upper, fore, elbow(-1));
   const at = name => {
     const side = name.slice(-1), part = name.slice(0, -1);
     const j = name === 'pelvis' || name === 'neck' || name === 'head' ? J[name] : J[({ shoulder: 'sh', elbow: 'elbow', hand: 'hand', hip: 'hip', knee: 'knee', foot: 'foot' })[part] + (side === nameF ? 'F' : 'B')];
