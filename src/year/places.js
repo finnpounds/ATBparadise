@@ -18,4 +18,6 @@ export const YEAR_PLACES = {
     bridge: { route: [[-146, 143], [-136, 144], [-124, 144], [-123.5, 151], [-126, 158], [-117, 160.5], [-104, 161.5], [-96.5, 162], [-94, 170], [-92, 179], [-90, 188], [-90, 206], [-91, 223], [-90, 241], [-90, 259], [-91, 268], [-93, 274]] },
     quay: { x: -98.5, z: 277, face: -1.57 },
   },
+  // Wrenchberg: off the train, on the road by the platform, and out of your own garage door.
+  wheelhouse: { gate: { x: -355.3, z: 111.7, face: -0.76 }, door: { x: -404, z: 45.4, face: Math.PI } },
 };
