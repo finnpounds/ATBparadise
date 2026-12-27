@@ -31,7 +31,7 @@ export const YEAR_STEPS = {
   wren: [['rain', 'Summer'], ['snow', 'It snowed'], ['out'], ['hum', 'It hums'], ['carry'], ['fire', 'Good morning'], ['back'], ['ride', 'Over the lake'], ['end']],
   home: [['early', 'A little early']],
   soup: [['ask', 'Lunch'], ['ride', 'Walt on the back'], ['lake', 'Something about Walt'], ['window', 'Two bowls'], ['home', 'Once round']],
-  eve: [['lamp', 'Somebody’s lighthouse']],
+  eve: [['lamp', 'A stone comes back']],
   bridge: [['race', 'Nearly midnight'], ['deck', 'Half a bridge'], ['weld', 'Fireworks'], ['midnight', 'From ten'], ['over', 'First across'], ['after']],
 };
 export const YEAR_WRITES = { lamps: [['dusk', 'lamps']], bridge: [['dusk', 'yours']], lift: [['day', 'lift']], signal: [['day', 'signal']], mo: [['day', 'round'], ['day', 'rest']], walt: [['day', 'round'], ['day', 'rest']], moTold: [['day', 'round'], ['day', 'rest']], waltTold: [['day', 'round'], ['day', 'rest']], gondola: [['wren', 'ride']], ferris: [['wren', 'fire']], drawn: [['bridge', 'midnight']] };
