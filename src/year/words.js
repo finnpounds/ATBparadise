@@ -212,7 +212,7 @@ export const THAW = {
   hello: ['Hal: Station.', 'I saw her. She waved.', 'Hal: How was she?', 'Happy. She had the other glove on.'],
   so: ['Hal: You were wheel to wheel with last August.', 'Edie says she’d forgotten something.', 'Hal: She never came back for it.', 'Hal: Come home. It’s nearly spring.'],
 };
-export const SPRING = { goal: LEAVE.goal, take: 'take the train', note: 'Hal says come home', say: 'The train’s in whenever you are.' };
+export const SPRING = { goal: 'Take the train home', take: 'take the train', note: 'Hal says come home', say: 'The train’s in whenever you are.' };
 // ---- The train home, and chapter five: somebody is got out. ----
 export const BOOK5 = { ...BOOK, n: '5', name: 'A real one', first: ['It was ninety-six degrees.', 'Then it started snowing.', '', 'So we knew where she was.'], last: ['She’d been sitting there', 'since January.', '', 'We went in and got her.'] };
 export const MILD = { snow: ['Conductor: That’s the last of the snow.', 'When does the rain start?', 'Conductor: Three weeks ago.'], out: ['Nothing fell out.', 'They got her back, though.'], stop: [`Conductor: ${TOWN}. Mind the gap.`, 'Conductor: It’s dry. It’s only a gap.'] };
