@@ -8,6 +8,7 @@ import { rockShape, reflections, plainer, coarseIndex, MIRROR } from './looks.js
 import { foundAt, papers } from './provenance.js';
 import { createBike, RESERVE } from './physics.js';
 import { createRiding, FP } from './riding.js';
+import { createGearDial, hint, HARDER, EASIER } from './geardial.js';
 import { createRideHands, createRumble } from './ridehands.js';
 import { buildBike, seenByYou, poseBike, disposeBike, buildRagdoll, poseRagdoll, packLoad, fuse, bikeInSteps, fuseInSteps } from './bikeMesh.js';
 import { lamp, still, bakeFlat } from './partMesh.js';
@@ -637,6 +638,8 @@ function skyNow(dt, going) {
   wornLamp.visible = wornOn;
   if (wornOn) {
     spot(wornLamp, worn.lumens, worn);
+    // On a kendama, in your hand under your eyes: a narrow lamp has its spill reach that far down, and a strong one is dimmed, or it bleaches it (Finn, 2026-12-26: "if you wear a headlamp it should illuminate kendama at night").
+    if (eye && activities.game() === 'kendama') { wornLamp.angle = Math.max(wornLamp.angle, 0.5); wornLamp.intensity = Math.min(wornLamp.intensity, 9); }
     from.getWorldPosition(lampPos);
     camera.getWorldDirection(lookDir);
     if (eye) lampPos.y += 0.08;   // a little over the eyes
@@ -3141,7 +3144,7 @@ function setRider(on) {
   poseBike(bikeMesh, bike, false, 0.02);
 }
 // First person, on the bike and off it (a setting): the rider's own head is not drawn.
-const riding = createRiding({ bike, camera, world, sound, settings: () => state.settings, feel: () => feelCard.feel(), rumble: (...a) => rumble(...a) });   // the same riding everywhere (riding.js)
+const riding = createRiding({ bike, camera, world, sound, settings: () => state.settings, feel: () => feelCard.feel(), rumble: (...a) => rumble(...a), dial: createGearDial() });   // the same riding everywhere (riding.js)
 const firstPerson = () => rideFirst(state.settings);   // off the bike, activities.js asks views.js for itself
 window.fp = FP;                           // for poking at from the browser console
 const setHead = (on, mesh = bikeMesh, who = state) => seenByYou(mesh, !on, who);   // mesh and who: another bike of yours, in a story
@@ -6876,7 +6879,7 @@ renderer.setAnimationLoop(now => {
     const num = c => activities.hotUp() ? 0 : held(c);   // 1, 2 and 3 answer cards and games, but walking about they pick from the hotbar (3 opened the bag)
     activities.frame(dt, { x: (held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft')) || aim.x, y: (held('KeyW', 'ArrowUp') - held('KeyS', 'ArrowDown')) || aim.y, held: held('Space') || aim.held,
       jump: held('Space') || !!aim.jump, act: held('Enter', 'NumpadEnter', 'KeyE') || !!aim.act, use: held('KeyF'),
-      a: held('Space', 'Enter', 'NumpadEnter') || num('Digit1') || !!aim.a, bag: held('Tab', 'KeyI'), run: held('ShiftLeft', 'ShiftRight'), b: held('KeyF') || num('Digit2') || !!aim.b, tilt: (held('KeyQ') - held('KeyE')) || aim.tilt || 0, style: held('KeyR') || num('Digit3') || !!aim.style, rx: aim.rx || 0, ry: aim.ry || 0, r2: !!aim.r2, dpx: aim.dpx || 0, side: aim.dpx || held('KeyX') - held('KeyZ'), dpy: aim.dpy || 0, sy: aim.sy || 0, r3: held('KeyC') || !!aim.r3, leaf: (held('KeyC') - held('KeyZ')) || (aim.r2 ? 1 : 0) - (aim.l2 ? 1 : 0), sipBeer: held('KeyV'), sipSmoke: held('KeyN'), eat: held('KeyY'), sipCoffee: held('KeyT'), l3: !!aim.l3, l2: !!aim.l2, bike: held('KeyB'), r1: !!aim.r1, inward: held('KeyQ', 'ShiftLeft', 'ShiftRight') || !!aim.l1, keys: [held('KeyJ'), held('KeyK'), held('KeyL')], stall: held('KeyE') || !!aim.r1, put: held('KeyX'),
+      a: held('Space', 'Enter', 'NumpadEnter') || num('Digit1') || !!aim.a, bag: held('Tab', 'KeyI'), run: held('ShiftLeft', 'ShiftRight'), b: held('KeyF') || num('Digit2') || !!aim.b, tilt: (held('KeyQ') - held('KeyE')) || aim.tilt || 0, style: held('KeyR') || num('Digit3') || !!aim.style, rx: aim.rx || 0, ry: aim.ry || 0, r2: !!aim.r2, dpx: aim.dpx || 0, side: aim.dpx || held('KeyX') - held('KeyZ'), dpy: aim.dpy || 0, sy: aim.sy || 0, r3: held('KeyC') || !!aim.r3, leaf: (held('KeyC') - held('KeyZ')) || (aim.r2 ? 1 : 0) - (aim.l2 ? 1 : 0), sipBeer: held('KeyV'), sipSmoke: held('KeyN'), eat: held('KeyY'), sipCoffee: held('KeyT'), l3: !!aim.l3, l2: !!aim.l2, bike: held('KeyB'), r1: !!aim.r1, inward: held('KeyQ', 'ShiftLeft', 'ShiftRight') || !!aim.l1, keys: [held('KeyJ'), held('KeyK'), held('KeyL')], tricks: [held('KeyZ'), held('KeyC')], stall: held('KeyE') || !!aim.r1, put: held('KeyX'),
       cam: [held('KeyL') - held('KeyJ'), held('KeyI') - held('KeyK'), held('KeyO') - held('KeyU')], pad: !!pad });
     tap.hop = tap.shift = tap.shiftFront = tap.drag = 0;
     promptEl.classList.remove('show');
@@ -7160,16 +7163,13 @@ renderer.setAnimationLoop(now => {
   legsEl.classList.toggle('low', bike.pedalling && bike.reserve < 25);
   legsEl.classList.toggle('full', legs > 0.995 - gone && !bike.stand);
   // Power: how much of the legs' power this gear lets them put down at this speed, against the best gear on the bike.
-  // Green is a good gear. Amber and ▼ is too hard a gear (the push is capped): shift down. Blue and ▲ is spinning
-  // past 110 rpm, where the legs start to lose power (spun in physics.js; none left by 141): shift up. Dim while coasting, out when walking.
-  const topGear = Math.max(...T.rings) / Math.min(...T.cogs) * (T.radius ?? 0.335) / 0.335;   // the hardest gear: no ▲ in it
-  const gp = bike.walking ? 0 : bike.gearPower ?? 0, shiftUp = bike.rpm > 110 && bike.ratio < topGear - 1e-6, shiftDown = !shiftUp && gp < 0.8 && (speed > 0.5 || bike.pedalling);
+  // Green is a good gear. Amber is too hard a gear (the push is capped): shift down. Blue is spinning past 110 rpm, where the legs start to
+  // lose power (spun in physics.js; none left by 141): shift up. The gears over it have an arrow the same color (geardial.js). Dim while coasting, out when walking.
+  const gp = bike.walking ? 0 : bike.gearPower ?? 0, way = hint(bike);
   powerFill.style.width = `${(gp * 100).toFixed(1)}%`;
-  powerFill.style.background = shiftUp ? '#38bdf8' : shiftDown ? '#f59e0b' : '#4ade80';
+  powerFill.style.background = way > 0 ? HARDER : way ? EASIER : '#4ade80';
   powerEl.classList.toggle('coast', !bike.pedalling);
-  shiftEl.textContent = bike.walking || speed < 0.5 && !bike.pedalling ? '' : shiftUp ? '▲' : shiftDown ? '▼' : '';
-  shiftEl.style.color = shiftUp ? '#38bdf8' : '#f59e0b';
-  hud.textContent = `${US.mph(speed)} mph · ${T.rings[bike.ring]}×${Math.round(T.cogs[bike.cog])}${bike.auto ? '' : ' manual'} · ${railed ? 'rails' : bike.surface}${year.snow > 0.3 && bike.kept ? `, ${CARE[bike.kept]}${bike.snow > 0.3 ? ', fresh snow' : ''}` : bike.snow > 0.3 && bike.surface !== 'ice' ? ', snow' : bike.wet > 0.5 ? ', wet' : bike.wet > 0.15 ? ', damp' : ''}${doing && ' · ' + doing}`;
+  hud.textContent = `${US.mph(speed)} mph · ${railed ? 'rails' : bike.surface}${year.snow > 0.3 && bike.kept ? `, ${CARE[bike.kept]}${bike.snow > 0.3 ? ', fresh snow' : ''}` : bike.snow > 0.3 && bike.surface !== 'ice' ? ', snow' : bike.wet > 0.5 ? ', wet' : bike.wet > 0.15 ? ', damp' : ''}${doing && ' · ' + doing}`;
   if ((slow += dt) > 0.5) { slow = 0; trail = world.trailAt(bike.x, bike.z); }      // looking up the trail name is slow, so not every frame
   trailSign(trail, dt, speed, !!sprint);
   goalFrame(now);

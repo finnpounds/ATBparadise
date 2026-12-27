@@ -7,6 +7,7 @@ import { buildBike, poseBike, fuse } from '../bikeMesh.js';
 import { fine } from '../partMesh.js';
 import { createBike } from '../physics.js';
 import { createRiding } from '../riding.js';
+import { createGearDial } from '../geardial.js';
 import { feelOf } from '../feel.js';
 import { person, live } from '../peopleMesh.js';
 import { HIS } from './home.js';
@@ -75,7 +76,7 @@ export function arrowOver(L) {
 // Riding in a flat little world of a story's own (here and in toy.js): the game's own riding (riding.js), with your settings, on a bike and a land handed in, and its
 // camera. cut(): the next picture starts right behind the bike. moved(p, by): the world went round, the camera with it.
 export function littleRiding({ b, world, camera, sound, input, settings }) {
-  const R = createRiding({ bike: b, camera, world, sound, settings: () => settings, feel: () => feelOf(settings), rumble: (pad, ...a) => input.rumble(...a) }), cam = V(0, 0, 0); let set = false;
+  const R = createRiding({ bike: b, camera, world, sound, settings: () => settings, feel: () => feelOf(settings), rumble: (pad, ...a) => input.rumble(...a), dial: createGearDial() }), cam = V(0, 0, 0); let set = false;
   return { cut() { set = false; R.placed(); }, moved(p, by) { cam[p] += by; },
     step(dt, still) {
       const i = input.ride(b, dt); i.walk = 0;

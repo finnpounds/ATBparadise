@@ -37,7 +37,7 @@ export function createTreeView({ state, scene, renderer, camera, tree: yard, fre
     #tree .facts { display: flex; flex-wrap: wrap; gap: 3px 20px; margin-top: 9px; color: #b3b6ae; font-size: 14.5px; }
     #tree .facts b { color: #fff; font-weight: 650; }
     #tree .legend { position: absolute; }
-    body:has(#tree:not([hidden])) :is(#touch, #goal, #prompt, #found, #subtitle, #dare, #trailsign, #toast, .hud, #legs, #power, #minimap, #credit) { visibility: hidden; }
+    body:has(#tree:not([hidden])) :is(#touch, #goal, #prompt, #found, #subtitle, #dare, #trailsign, #toast, .hud, #legs, #power, #shift, #minimap, #credit) { visibility: hidden; }
     @media (max-width: 900px) { #tree .card { gap: 18px; padding: 12px 16px; } #tree h2 { font-size: 21px; } #tree blockquote, #tree p { font-size: 14px; } #tree .b b { font-size: 13px; } #tree .b span { font-size: 11px; } }
     @media (max-width: 640px) { #tree .card { flex-direction: column; gap: 10px; } #tree .b { display: none; } #tree .b.on { display: block; left: 50% !important; top: 26px !important; transform: translate(-50%, 0); text-align: center; } }
     @media (max-height: 480px) and (orientation: landscape) { #tree { --foot: 38px; } #tree .card { bottom: calc(var(--foot) + 5px); padding: 7px 14px 8px; gap: 16px; } #tree h2 { font-size: 17px; margin: 1px 0; } #tree .over { font-size: 11px; }
