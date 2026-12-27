@@ -94,11 +94,11 @@ export function kenEvent(e, k, S) {
   else if (e.type === 'grip') j.ken = j.q = j.tama = j.tq = j.fist = true;
 }
 
-// A rules event as it sounds: { s: 'clack' or 'tock' (sound.js), pitch }, or null.
+// A rules event as it sounds: { ken: 'cup', 'spike' or 'string' (sound.js `ken`), pitch }, or { s: 'tock' } for a handle caught, or null.
 const PITCH = { big: 0.85, small: 1.25, base: 1, lighthouse: 0.9, lunar: 1.1, inward: 1.1, stilt: 1.2, instilt: 1.2, bird: 1.2, lbird: 1.3, handle: 1.05 };
 export function knock(e, k) {
-  if (e.type === 'land') { const s = KD.STATES[k.state].spot ?? KD.STATES[k.state].pose; return s === 'spike' || s === 'airplane' || s === 'stunt' ? { s: 'tock' } : { s: 'clack', pitch: PITCH[s] ?? 1 }; }
-  return e.type === 'tap' ? { s: 'clack', pitch: 1.4 } : e.type === 'swap' ? { s: 'tock' } : e.type === 'miss' ? { s: 'clack', pitch: 0.6 } : null;
+  if (e.type === 'land') { const s = KD.STATES[k.state].spot ?? KD.STATES[k.state].pose; return s === 'spike' || s === 'airplane' || s === 'stunt' ? { ken: 'spike' } : { ken: 'cup', pitch: PITCH[s] ?? 1 }; }
+  return e.type === 'tap' ? { ken: 'cup', pitch: 1.4 } : e.type === 'swap' ? { s: 'tock' } : e.type === 'miss' ? { ken: 'string' } : null;
 }
 // A point of the world as somebody stood at `at` facing `face`, k times 178 cm, has it: for their hands (peopleMesh.js want.hands).
 export const fromFeet = (p, at, face, k) => { const x = p.x - at.x, z = p.z - at.z, c = Math.cos(face), s = Math.sin(face); return [(x * c - z * s) / k, (p.y - at.y) / k, (x * s + z * c) / k]; };

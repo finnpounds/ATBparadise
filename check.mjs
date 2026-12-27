@@ -9295,6 +9295,19 @@ if (!process.env.MAP) {
     console.log(bad.length ? `\nFAILED, the sounds:\n  ${bad.join('\n  ')}` : `\n${Object.keys(PROPS).length} small sounds made`);
     failed ||= bad.length > 0;
   }
+  {                           // the generated sounds (recorded.js): each file there, none left over, a loop that joins, a street only where there are houses
+    const { ONCE, PLACES, lapped } = await import('./src/recorded.js'), { streetAt } = await import('./src/earshot.js'), bad = [];
+    const want = [...Object.entries(ONCE).flatMap(([k, [n]]) => n > 1 ? Array.from({ length: n }, (_, i) => `${k}_${String(i + 1).padStart(2, '0')}.mp3`) : [`${k}.mp3`]), ...Object.keys(PLACES).map(k => `${k}.mp3`)];
+    const have = fs.readdirSync(new URL('sounds/made/', import.meta.url)).filter(f => f.endsWith('.mp3'));
+    for (const f of want) if (!have.includes(f)) bad.push(`sounds/made/${f} is missing`);
+    for (const f of have) if (!want.includes(f)) bad.push(`sounds/made/${f} is played by nothing`);
+    const wave = Float32Array.from({ length: 80000 }, (_, i) => Math.sin(i * 0.0137)), x = lapped(wave, 8000);
+    if (Math.abs(x.at(-1) - x[0]) > 0.03) bad.push('a loop does not join its own start');
+    const houses = n => Array.from({ length: n }, (_, i) => ({ x: i * 4, z: 0 }));
+    if (streetAt(houses(3), 0, 0) !== 0 || streetAt(houses(9), 0, 0) !== 1) bad.push('a street is not where the houses are');
+    console.log(bad.length ? `\nFAILED, the generated sounds:\n  ${bad.join('\n  ')}` : `\n${have.length} generated sounds, all there and all played`);
+    failed ||= bad.length > 0;
+  }
   {                           // the downhill longboard (board.js), which has a hill of its own and no map
     const { checkBoard } = await import('./tools/boardcheck.mjs'), bad = checkBoard();
     console.log(bad.length ? `\nFAILED, the longboard:\n  ${bad.join('\n  ')}` : '\nThe longboard rides as it is meant to (node tools/boardcheck.mjs prints its numbers)');

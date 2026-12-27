@@ -43,7 +43,7 @@ export function ending(D, april) {
     F.tick = dt => {
       M.g.visible = F.g.visible;
       if (p.landed || !p.trick) { p.again(); p.misses = 0; p.resting = 0.25; }
-      feet.set(F.want.x, F.want.y, F.want.z); for (const e of p.step(dt)) { kenEvent(e, p.k, s); if (e.type === 'land') { const d = Math.hypot(b.x - feet.x, b.z - feet.z); if (d < 26) sound.clack(1.05, 0.7 * (1 - d / 26)); } }
+      feet.set(F.want.x, F.want.y, F.want.z); for (const e of p.step(dt)) { kenEvent(e, p.k, s); if (e.type === 'land') { const d = Math.hypot(b.x - feet.x, b.z - feet.z); if (d < 26) sound.ken('cup', 1.05, 0.7 * (1 - d / 26)); } }
       const K = poseKen(p.k, s, feet, F.want.face, dt, { hand: HAND.map(v => v * tall), x: p.x });
       M.ken.position.copy(K.kenAt); M.ken.quaternion.copy(K.kenQ); M.tama.position.copy(K.tamaAt); M.tama.quaternion.copy(K.tamaQ); hangString(M.string, M.rope, K.tie, K.tamaAt, dt, s, K);
       F.want.hands = [fromFeet(K.fist, feet, F.want.face, tall), null];

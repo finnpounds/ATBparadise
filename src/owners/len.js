@@ -36,8 +36,8 @@ export function steps(D) {
   const G0 = { spun: false }, sleeve = y => ({ sleeve: { 1987: 0xa3a5a4, 1988: 0x9a3328, 1989: 0x7a2f2a, 1991: 0x6b4a34, 1992: 0x86a9bd, 1993: 0x3f5a3f, 1994: 0x2f3f5c, 1995: 0x9a3328, 1996: 0x6d6a5c, 1997: 0x6b4a34 }[y] ?? 0x3f5a3f, skin: 0xe0b090, bare: [1987, 1991, 1992, 1994, 1997].includes(y) });
   // The door goes up on another year. Seen from the back of the garage: whatever is hanging there, and whatever the weather is.
   const INSIDE = [-5.55, 0.95, 1.6], TOWARD = [-0.6, -0.35, 1.12];
-  function* up(G, title = `${G.year}`) { const g = G.g; g.door(0); S.wide(true); S.look(g.off(...INSIDE), g.off(...TOWARD), 62); S.dark = 1; S.title(title); S.par(S.fade(0, 0.5)); yield* S.wait(0.75); sound.creak(0.35); for (let t = 0; t < 0.9;) { t += yield; g.door(ease(t / 0.9)); } sound.thunk(); S.par((function* () { yield* S.wait(0.7); S.title(''); })()); }
-  function* shut(G) { const g = G.g; S.look(g.off(...INSIDE), g.off(...TOWARD), 62); S.wide(true); sound.creak(0.3); for (let t = 0; t < 0.75;) { t += yield; g.door(1 - ease(t / 0.75)); } sound.thunk(); yield* S.wait(0.35); yield* S.fade(1, 0.3); quiet(); S.clean(); S.dark = 1; }
+  function* up(G, title = `${G.year}`) { const g = G.g; g.door(0); S.wide(true); S.look(g.off(...INSIDE), g.off(...TOWARD), 62); S.dark = 1; S.title(title); S.par(S.fade(0, 0.5)); yield* S.wait(0.75); if (!sound.door()) sound.creak(0.35); for (let t = 0; t < 0.9;) { t += yield; g.door(ease(t / 0.9)); } sound.thunk(); S.par((function* () { yield* S.wait(0.7); S.title(''); })()); }
+  function* shut(G) { const g = G.g; S.look(g.off(...INSIDE), g.off(...TOWARD), 62); S.wide(true); if (!sound.door()) sound.creak(0.3); for (let t = 0; t < 0.75;) { t += yield; g.door(1 - ease(t / 0.75)); } sound.thunk(); yield* S.wait(0.35); yield* S.fade(1, 0.3); quiet(); S.clean(); S.dark = 1; }
   // In to him, and out again.
   function* close(G, how) { yield* S.fade(1, 0.25); S.wide(false); const E = G.eyes(how); yield; yield* S.fade(0, 0.25); return E; }
   function* away(E, arm) { yield* S.fade(1, 0.22); E.shut = true; arm?.hide(); D.near(false); E.see = () => {}; }

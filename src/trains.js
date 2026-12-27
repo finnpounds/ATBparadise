@@ -262,5 +262,5 @@ export function createTrains({ scene, camera, bike, setRider, bikeMesh, toast, s
     input.cue?.(`${cl.name}${r.legs.length > 1 && r.i === 0 ? ' · in to Hollis Central, then out' : ''} · to ${last.to === 0 ? 'Hollis Central' : last.line.halt}${r.phase === 'go' ? ` · ${left} s` : r.phase === 'wait' && r.i ? ' · Hollis Central' : ''}`);
   }
 
-  return { on: () => !!r, start, frame, step, stage(q) { staged = q; }, abandon() { if (r) { r.done = null; finish(); } }, meshes };
+  return { on: () => !!r, start, frame, step, stage(q) { staged = q; }, abandon() { if (r) { r.done = null; finish(); } }, meshes, cars: trains };
 }
