@@ -232,3 +232,5 @@ better. And implement the most obvious ones. R2 seems good." R2 stays. The ranke
 - Not built yet from the list: a looser rider between moves, wind streaks and things close to the road, the road itself, sound, plain clothes, replay,
   things to do. The main game's board camera (Dropout) is the bike's `riding.chase` and is unchanged, and has no smoke.
 - All guesses, unfelt. Frame cost on the Mac not measured (two more draws, up to 138 small instances).
+
+- 2026-12-27: Finn, "call comet cruiser just the cruiser". The board is shown as "Cruiser" (`BOARDS.cruiser.name`); its numbers still come from the maker's page.

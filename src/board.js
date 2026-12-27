@@ -59,7 +59,7 @@ export const BOARD = {
 // longboard 31% less (Heinen and others, Sports Engineering 2023); what a good skater does every time is far under that, so 0.5 m and 0.3 m were the first guesses. Finn, 2026-12-27: "ollies should be higher on all boards too": 0.8 m and 0.5 m, with the stick pulled right back.
 export const BOARDS = {
   downhill: { name: 'Downhill topmount', says: 'Finn\'s: 27 inch wheelbase, 46/46. Fast, steady, slides for ever. No tail, so no ollies.', wheels: ['freeride', 'race'] },
-  cruiser: { name: 'Comet Cruiser', says: '33 inches with a kicktail and soft wheels. Carves tight, pops a low ollie, steady into the 40s.', wheels: ['cruiser'],
+  cruiser: { name: 'Cruiser', says: '33 inches with a kicktail and soft wheels. Carves tight, pops a low ollie, steady into the 40s.', wheels: ['cruiser'],
     wheelbase: 0.51, front: 50 * D, rear: 35 * D, rear0: 35 * D, loose: 20.9, yaw: 2.3, twist: 150, pop: 0.50, spin: 5.2, pushTop: 7.2 },
   park: { name: 'Park board', says: 'A 32 inch popsicle on small hard wheels. Pops highest, flips and spins easily, twitchy past 35 mph.', wheels: ['park'],
     wheelbase: 0.362, front: 48 * D, rear: 48 * D, rear0: 48 * D, leanMax: 0.30, loose: 16.2, yaw: 1.5, twist: 130, pop: 0.80, spin: 7.5, pushTop: 6.8 },
