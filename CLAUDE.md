@@ -82,6 +82,7 @@ This file is loaded into every session, so it holds only what every change needs
 | [wildlife](docs/wildlife.md) | Songbirds and birding, horses, cows, wildflowers. Legends are in awards-passport.md, frogs and turtles in water.md. |
 | [speed](docs/speed.md) | Draw calls, triangles, what was measured, what to do with new props. |
 | [sound](docs/sound.md) | How sounds are made, how loud, Finn's verdicts. |
+| [music](docs/music.md) | The little tunes people, weather and mended things have: when they play, how one is written. |
 | [skill-tree](docs/skill-tree.md) | The apple tree in the yard: its 64 skills, lessons, teachers, where each is taught. |
 | [story](docs/story.md) | Chapters, cutscenes, loot, what opens when, Dana's bench. |
 | [moments](docs/moments.md) | Scenes you play in the repairs' story when something is mended, the cups in the shed, how to write one. |

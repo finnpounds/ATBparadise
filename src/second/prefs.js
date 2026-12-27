@@ -8,7 +8,7 @@ const tag = TEST ? '' : slotTag(SLOT), tried = {};   // tried: a test tab reads 
 const mine = () => { try { return JSON.parse(localStorage.getItem(riderKey(tag)) || 'null'); } catch { return null; } };
 // What is yours to choose. Not here: what the stories set for themselves (day and night, the season, the objective line, reflections), and what changes the game rather than how it is played.
 export const YOURS = ['rumble', 'leverFeel', 'easyPedal', 'legStick', 'stickDead', 'stickCurve', 'swapBrakes', 'bikeCall', 'viewRide', 'viewFoot', 'follow', 'speedCam', 'view', 'farViews', 'sharp', 'bikeDetail',
-  'bending', 'discLine', 'volume', 'cardSize', 'saySize', 'ragdoll', 'strength', 'feel'];
+  'bending', 'discLine', 'volume', 'music', 'cardSize', 'saySize', 'ragdoll', 'strength', 'feel'];
 
 export const settingsOf = () => ({ ...mine()?.settings, ...tried });
 

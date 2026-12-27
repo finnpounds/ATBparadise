@@ -9,6 +9,7 @@ import { person, live } from '../peopleMesh.js';
 
 import { ease } from '../second/stage.js';
 import { MAPS } from '../maps.js';
+import { music } from '../music.js';
 import { LETTER, BOOK, BOOK2, BOOK3, STOP, TOWN, OVER, HOMEWARD, CHRIS as SAYS } from './words.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => v < a ? a : v > b ? b : v, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), PI = Math.PI;
@@ -192,7 +193,7 @@ export async function playTrain(which, { settings = {}, from, each, leave }) {
     if (second) return yield* old(arm, left);
     // Something runs out of it. Nobody says so.
     const wet = S.add(new THREE.Mesh(new THREE.SphereGeometry(0.0042, 8, 6).scale(1, 1.3, 1), new THREE.MeshBasicMaterial({ color: 0xcfe2ea }))), foot = () => book.localToWorld(V(0.03, -0.097, 0.004)); for (let n = 0; n < 3; n++) { const p = foot(); wet.position.copy(p); wet.visible = true; for (let q = 0; q < 0.35;) { q += yield; wet.position.copy(foot()); wet.scale.setScalar(ease(q / 0.35)); } let v = 0; while (wet.position.y > 0.72) { const dt = yield; v += 9.8 * dt; wet.position.y -= v * dt; } wet.visible = false; sound.dip(0, 2, 0); yield* S.wait(0.16 + 0.1 * n); }
-    yield* S.wait(0.2); chris.want.look = [EYE.x, EYE.y, EYE.z]; S.par((function* () { const p0 = E.pitch, y0 = E.yaw; for (let q = 0; q < 0.9;) { q += yield; E.pitch = lerp(p0, -0.06, ease(q / 0.9)); E.yaw = lerp(y0, PI + 0.22, ease(q / 0.9)); } })()); yield* go('up', 0, 0.45); hold = null; book.visible = false; left.hide(); for (const l of SAYS.leak) yield* S.line(l);
+    yield* S.wait(0.2); chris.want.look = [EYE.x, EYE.y, EYE.z]; S.par((function* () { const p0 = E.pitch, y0 = E.yaw; for (let q = 0; q < 0.9;) { q += yield; E.pitch = lerp(p0, -0.06, ease(q / 0.9)); E.yaw = lerp(y0, PI + 0.22, ease(q / 0.9)); } })()); yield* go('up', 0, 0.45); hold = null; book.visible = false; left.hide(); music.met('Chris'); for (const l of SAYS.leak) yield* S.line(l);
     yield* orangeAnd(arm); yield* bagOut(arm);
   }
   // An orange, out of a pocket. He still has some.

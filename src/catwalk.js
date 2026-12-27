@@ -3,6 +3,7 @@
 // window.rounds.on(true or false): the story Second Best Day Ever says when it may be out (docs/second.md); out of the story it always is.
 import { SECOND } from './maps.js';
 import { catProp } from './creature.js';
+import { music } from './music.js';
 import { quest } from './pay.js';
 import { round, createCat, goTo, step, shown } from './catround.js';
 import { load, note } from './second/save.js';
@@ -26,7 +27,7 @@ export function createRounds({ scene, world, state, sound, earn, save, me, hour,
     const v = you && was ? Math.min(20, Math.hypot(you.x - was.x, you.z - was.z) / dt) : 0;
     was = you && { x: you.x, z: you.z, v: was ? ease(was.v, v, dt * 4) : 0 };
     const x = c.x, z = c.z, ev = step(c, R, dt, was, H.h, H.still), d = you ? Math.hypot(you.x - c.x, you.z - c.z) : Infinity;
-    if (ev === 'go' || (ev === 'back' && d < 45)) { if (said <= 0) { said = 12; sound.chirrup(); } }
+    if (ev === 'go' || (ev === 'back' && d < 45)) { if (said <= 0) { said = 12; sound.chirrup(); music.cue('cat'); } }
     if (ev === 'leave' && c.seen.size > kept.seen.length) { kept.seen = [...c.seen]; save(); }
     if (ev === 'home' && d < 40) {
       sound.purr(); kept.seen = [...c.seen];
