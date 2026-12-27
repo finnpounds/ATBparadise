@@ -7694,6 +7694,25 @@ if (!process.env.MAP) {
   }
   console.log(`In the hand: ${n - 1} kinds of drink, smoke and snack, all up to the lips (the farthest held ${(far1[0] * 100).toFixed(0)} cm off, ${far1[1]}), never moving more than ${(jump[0] * 100).toFixed(1)} cm a frame (${jump[1]})`);
   expect(n > 30 && n < 128 && !lost.length && far1[0] < 0.25 && jump[0] < 0.08, `every drink, smoke and snack should come up to the lips without a jump and read back for a friend: ${lost}`);
+
+  // The same on a longboard (sidehand.js, which skis use too): regular and goofy, stood up and in a tuck, a sip and a drag come up to the lips, the hand never jumps, and a fall puts it all away.
+  {
+    const { createBoardHand } = await import('./src/boardhand.js'), L = await import('./src/boardlook.js'), B = await import('./src/board.js'), { makeHill } = await import('./src/boardhill.js'), T = await import('./vendor/three.module.js');
+    const hill = makeHill(), bad = []; let far = 0, most = 0;
+    for (const goofy of [false, true]) for (const tuck of [0, 1]) for (const what of ['beer', 'smoke']) {
+      const scene = new T.Scene(), rider = L.buildRider({}), board = L.buildBoard('downhill'), hand = createBoardHand(scene), b = B.newBoard(hill, 20, 8, { goofy }), u = rider.userData, wrist = u.limbs[1].hand.position, was = new T.Vector3(), now = new T.Vector3(), name = `${goofy ? 'goofy' : 'regular'}, ${tuck ? 'tucked' : 'stood up'}, ${what}`;
+      const frame = (held, i) => { B.step(b, { lean: 0, tuck, slide: 0, brake: 0, push: false }, 1 / 60, hill); hand.frame(1 / 60, held, rider, b, L.poseAll(rider, board, b, hill, 1 / 60)); now.copy(wrist).sub(u.body.position); if (i) most = Math.max(most, now.distanceTo(was)); was.copy(now); };
+      for (let i = 0; i < 90; i++) frame(null, 0);
+      let near = 9;
+      for (let i = 0; i < 200; i++) { frame(i < 50 ? what : null, 1); const lips = u.mouth.clone().setY(u.mouth.y - u.high).applyQuaternion(u.head.quaternion); lips.y += u.high; near = Math.min(near, wrist.distanceTo(lips.applyMatrix4(u.body.matrix))); }
+      far = Math.max(far, near); if (near > 0.3) bad.push(`${name}: the hand stops ${(near * 100).toFixed(0)} cm from the lips`);
+      if (what === 'smoke' && !hand.side.smokeAt()) bad.push(`${name}: a lit smoke does not stay in the hand`);
+      b.fall = { kind: 'slip', t: 0 }; for (let i = 0; i < 40; i++) hand.frame(1 / 60, what, rider, b, L.poseAll(rider, board, b, hill, 1 / 60));
+      if (hand.side.raise > 0 || hand.side.smokeAt()) bad.push(`${name}: still held on the way down`);
+    }
+    console.log(`On a board: a sip and a drag come up to the lips each way round (the wrist within ${(far * 100).toFixed(0)} cm), the hand never moving more than ${(most * 100).toFixed(1)} cm a frame, and a fall puts them away`);   // (the most is a smoke fetched from behind the back in a tuck: a swing over ten frames; a jump would be half a metre)
+    expect(!bad.length && most < 0.17, `on a board: ${bad.join("; ")}${most < 0.17 ? '' : ` the hand jumps ${(most * 100).toFixed(1)} cm`}`);
+  }
 }
 
 // Cargo bikes and mini velos (Finn, 2026-12-22: "some playable omniums in the game"): an Omnium's bed is a place to pack things, and takes a

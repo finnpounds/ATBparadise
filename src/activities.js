@@ -6406,7 +6406,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
       return { eyes: true, at: [p.x, p.y, p.z], yaw: near && !(foot && me.visible) ? Math.atan2(d.x, d.z) : me.rotation.y, pitch: near ? Math.asin(d.y) : 0, all: !foot || !me.visible };
     },
     angling: () => mode?.kind === 'fish',
-    smokeEnd: () => me.visible ? meSmoke?.tip ?? null : window.horseback?.smokeAt()?.tip ?? null,
+    smokeEnd: () => me.visible ? meSmoke?.tip ?? null : (window.horseback?.smokeAt() ?? window.skiing?.smokeAt())?.tip ?? null,
     talkingTo: () => mode?.kind === 'menu' && !!mode.who,   // the card you talk to somebody with is up
     walker: () => (afoot && me.visible ? me : null),   // you on foot, for the headlamp (main.js)
     rising: () => !!mode?.turns?.length, asleep: () => !!mode?.sleep,                    // the night running by (sleepView moves the clock itself)

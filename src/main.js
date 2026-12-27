@@ -5840,6 +5840,7 @@ const keySteer = hands.keySteer;
 let catRounds = null;    // the cat on its rounds (catwalk.js), on Homespoke
 let second = null;       // the story Second Best Day Ever, while it plays its day outside in this world (second/day.js)
 const NEAR0 = camera.near, FOV0 = camera.fov;
+const offTheBars = () => horseback.on() || skiing.on() || skating.on() || motoring.on();   // no bell to ring: T is only the coffee
 const keys = {}, tap = { hop: 0, shift: 0, shiftFront: 0 };   // held keys, and presses waiting for the next frame
 const touch = createTouch();   // on-screen controls on a phone or tablet (touch.js): its buttons are sent as these keys
 // The skill tree (skills.js): the tree in the yard and its lessons (school.js), and the tree close up (treeview.js). Not in the second story.
@@ -5874,7 +5875,7 @@ addEventListener('keydown', e => {
   if ((horseback.on() || motoring.on()) && !screen && !['Escape', 'Enter', 'KeyE', 'KeyH', 'KeyM', 'KeyR', 'KeyN', 'KeyV', 'KeyY', 'KeyT'].includes(e.code)) { if (e.code === 'Space') e.preventDefault(); return; }   // on a horse the keys are the horse's, but for what is in your hand
   if ((horseback.on() || motoring.on()) && !screen && e.code === 'KeyE' && !e.repeat) return doAction();
   if (e.code === 'KeyH' && !e.repeat && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen() && !crash) stepOff();
-  if (e.code === 'KeyT' && !e.repeat && !horseback.on() && !motoring.on() && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen()) {   // T rings the bell
+  if (e.code === 'KeyT' && !e.repeat && !offTheBars() && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen()) {   // T rings the bell
     ringBell();
   }
   if ((e.code === 'KeyB' || e.code === 'KeyI') && !bigmap.isOpen() && !settings.isOpen()) openParts();
@@ -5898,7 +5899,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyG') bike.auto = true;
   // Riding, from the left hand (activities.js rideSmoke): N a drag on a cigarette, V a sip of beer, Y a bite of a snack, T a sip of coffee (with a bell on the bar and no cup going, T is only the bell).
   const HAND_KEYS = { KeyN: 'smoke', KeyV: 'beer', KeyY: 'snack', KeyT: 'coffee' };
-  if (HAND_KEYS[e.code] && !(e.code === 'KeyT' && !horseback.on() && !motoring.on() && !(state.cup > 0) && (state.build.bell ?? 'none') !== 'none') && !e.repeat && !bigmap.isOpen() && !settings.isOpen()) tap.drag = HAND_KEYS[e.code];
+  if (HAND_KEYS[e.code] && !(e.code === 'KeyT' && !offTheBars() && !(state.cup > 0) && (state.build.bell ?? 'none') !== 'none') && !e.repeat && !bigmap.isOpen() && !settings.isOpen()) tap.drag = HAND_KEYS[e.code];
   if (e.code === 'KeyR' && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen() && !activities.dragging()) unstick();   // during a drag, R picks a smoke trick
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
@@ -6191,9 +6192,9 @@ function flyFrame(dt, pad, now) {
 }
 // On a lift (lifts.js): the right stick, J L I K or a mouse drag looks round, ✕, Space or Enter held hurries it.
 // What the train and the metro take from you: the view, hurrying, being there at once, and a sip, a drag or a bite on the way, as riding.
-function railHand(dt, pad, at) {
+function railHand(dt, pad, at, free = true) {       // free: whether the hand is, for one (down in the snow it isn't)
   if (pad?.shiftFront) activities.nextHand(-pad.shiftFront);
-  const hand = activities.rideSmoke(dt, tap.drag || pad?.drag || null, at, held('KeyN', 'KeyV', 'KeyY', 'KeyT') || !!pad?.l3Held);
+  const hand = activities.rideSmoke(dt, free && (tap.drag || pad?.drag) || null, at, free && (held('KeyN', 'KeyV', 'KeyY', 'KeyT') || !!pad?.l3Held));
   bike.smoke = bike.bagCan = null;                    // in your hand, not the bike's
   tap.hop = tap.shift = tap.shiftFront = tap.drag = 0;
   return hand;
@@ -6279,9 +6280,9 @@ if (cozy) {
 function liftFrame(dt, pad, now) {
   // A drag, a sip or a bite on the way, as riding: on a chair or in a cabin from your own hands, on a T-bar or a bike lift on the bike.
   if (pad?.shiftFront) activities.nextHand(-pad.shiftFront);
-  const aboard = liftRide.aboard(), on = aboard ? activities.liftSmoke() : horseback.on() ? horseback.smokeAt() : bikeMesh.userData.smokeAt;
+  const aboard = liftRide.aboard(), on = aboard ? activities.liftSmoke() : horseback.on() ? horseback.smokeAt() : skiing.on() ? skiing.smokeAt() : bikeMesh.userData.smokeAt;
   const hand = activities.rideSmoke(dt, tap.drag || pad?.drag || null, on && { ...on, vel: liftRide.drift(), dir: liftRide.facing() }, held('KeyN', 'KeyV', 'KeyY', 'KeyT') || !!pad?.l3Held);
-  bike.smoke = aboard ? null : hand; horseback.lift.holds(aboard ? null : hand);
+  bike.smoke = aboard || skiing.on() ? null : hand; horseback.lift.holds(aboard ? null : hand); skiing.holds(aboard ? null : hand);
   bike.bagCan = aboard ? null : activities.openDrink();
   hud.style.visibility = legsEl.style.visibility = powerEl.style.visibility = shiftEl.style.visibility = 'hidden';
   promptEl.classList.remove('show');
@@ -6311,6 +6312,7 @@ function roundYou(dt, pad, now) {
   riderEvents(riders.step(dt, { x: bike.x, z: bike.z, v: Math.hypot(bike.vx, bike.vz), heading: bike.heading }));
   drawRiders(dt); messengerFrame(dt); crewFrame(dt, now);
   bobMarkers(now);
+  wearOff(state, dt);                                 // the buzz, the calm and the lungs, as riding
   const marks = mapMarks(false), speed = Math.hypot(bike.vx, bike.vz);
   collect(bike.x, bike.z, speed, marks);
   buildNear(bike.x, bike.z);
@@ -6336,8 +6338,7 @@ function skiFrame(dt, pad, now) {
   legsEl.style.visibility = powerEl.style.visibility = shiftEl.style.visibility = 'hidden';
   hands.cruise = false; skiWords();
   const i = hands.ride(bike, dt, { held, tap, touch, pad: pad && { ...pad, cruise: false } });
-  tap.hop = tap.shift = tap.shiftFront = tap.drag = 0;
-  bike.smoke = bike.bagCan = null;
+  skiing.holds(railHand(dt, pad, skiing.smokeAt(), skiing.handFree()));      // a drink, a smoke or a bite, as on the bike: L3, or V N Y T
   weatherNow(dt);
   state.wind ??= freshWind(); riding.blow(dt, state.wind);
   // The bike's hands, and what they do on a bike as near as skis have it: the stick back is up on the tail (a manual), or stood still a shuffle backwards; L1 and R1, or Q and E, are the tail and the nose.
@@ -6400,7 +6401,7 @@ function motorFrame(dt, pad, now) {
 function boardStep(dt, pad, held, i) {
   const got = skating.frame(dt, skating.read(dt, pad, held, { lean: touch.active ? i.steer : 0, tuck: touch.active ? i.pedal : 0, brake: touch.active ? Math.max(i.brake, i.front, i.rear) : 0 }), pad);
   riding.kick = Math.max(riding.kick, got.kick);
-  skating.hands(pad, skating.draw(dt, firstPerson()));
+  skating.hands(pad, skating.draw(dt, firstPerson() ? camera : null));
   return got;
 }
 function boardView(dt, pad, held, fresh = firstFrame) { riding.chase(dt, { pad, lookX: held('KeyO') - held('KeyU'), lookY: 0, eyes: firstPerson() ? skating.eyes : null, fresh, clear: 2.6 }); firstFrame = false; }
@@ -6409,8 +6410,7 @@ function skateFrame(dt, pad, now) {
   legsEl.style.visibility = powerEl.style.visibility = shiftEl.style.visibility = 'hidden';
   hands.cruise = false;
   const i = hands.ride(bike, dt, { held, tap, touch, pad: pad && { ...pad, cruise: false } });
-  tap.hop = tap.shift = tap.shiftFront = tap.drag = 0;
-  bike.smoke = bike.bagCan = null;
+  skating.holds(railHand(dt, pad, skating.smokeAt(), skating.handFree()));   // a drink, a smoke or a bite, as on the bike: L3, or V N Y T
   weatherNow(dt);
   state.wind ??= freshWind(); riding.blow(dt, state.wind);
   const got = boardStep(dt, pad?.pad, held, i);
@@ -6535,7 +6535,7 @@ const skisHere = lines => !SECOND && (lines.some(o => !o.l.boat && o.l.kind !== 
 function skiWords() {
   const how = padSeen ? 3 : 2; if ((state.ski?.told ?? 0) >= how) return;
   (state.ski ??= { runs: 0, fell: 0, top: 0, best: {} }).told = how;
-  toast(padSeen ? 'On skis. Left stick turns; hold ✕ to skate, then tuck; L2 or R2 stops. Hold L1 or R1 to butter on the tail or the nose, and steer to spin. Hold ◯ and let go to jump.' : 'On skis. A and D turn, W skates, then tucks, S stops. Hold Q or E to butter on the tail or the nose, and steer to spin. Hold Space and let go to jump.', 11);
+  toast(padSeen ? 'On skis. Left stick turns; hold ✕ to skate, then tuck; L2 or R2 stops. Hold L1 or R1 to butter on the tail or the nose, and steer to spin. Hold ◯ and let go to jump. L3 is a drink or a smoke.' : 'On skis. A and D turn, W skates, then tucks, S stops. Hold Q or E to butter on the tail or the nose, and steer to spin. Hold Space and let go to jump. V, N, Y or T: a drink, a smoke, a bite.', 11);
 }
 function skisOn() {
   endRace(); photo.cut(); hands.letGo();
@@ -6552,7 +6552,7 @@ function boardOn(kind) {
   endRace(); photo.cut(); hands.letGo();
   const first = !state.skate;
   skating.start(kind); firstFrame = true;
-  if (first) toast(padSeen ? 'On a board. Left stick leans it; ✕ pushes; R2 tucks, L2 drags a foot. Right stick across slides; pulled back and flicked forward it ollies. △ gets you off.' : 'On a board. A and D lean it, Space pushes, W tucks, S drags a foot. J and L slide; hold K and let go to ollie. Enter gets you off.', 10);
+  if (first) toast(padSeen ? 'On a board. Left stick leans it; ✕ pushes; R2 tucks, L2 drags a foot. Right stick across slides; pulled back and flicked forward it ollies. L3 is a drink or a smoke. △ gets you off.' : 'On a board. A and D lean it, Space pushes, W tucks, S drags a foot. J and L slide; hold K and let go to ollie. V, N, Y or T: a drink, a smoke, a bite. Enter gets you off.', 10);
 }
 function boardOff() {
   if (!skating.still()) return;
@@ -6898,7 +6898,7 @@ renderer.setAnimationLoop(now => {
   if (skiing.on() || skating.on()) bikeMesh.visible = false;          // whatever a menu or a changed build has done
   const offBike = activities.busy();                  // off the bike the riding keys and numbers are not wanted
   if (offBike) { boating.hide(); flying.hide(); watch.drop(); }   // off the bike a run timed as you ride is over
-  touch.layout(offBike ? activities.game() : trains.on() || metro.on() || cozy?.on() ? 'rail' : horseback.on() ? 'horse' : motoring.on() ? 'motor' : flying.gliding() ? 'glide' : null);   // the on-screen grid becomes that game's own buttons
+  touch.layout(offBike ? activities.game() : trains.on() || metro.on() || cozy?.on() ? 'rail' : horseback.on() ? 'horse' : motoring.on() ? 'motor' : skiing.on() && !liftRide.on() ? 'ski' : skating.on() ? 'skate' : flying.gliding() ? 'glide' : null);   // the on-screen grid becomes that game's own buttons
   document.body.classList.toggle('hanging-out', activities.hanging());   // by a fire with people the objective can wait
   document.body.classList.toggle('talk-card', offBike && activities.talkingTo());   // what they say goes beside the card
   document.body.classList.toggle('on-foot', offBike && activities.onFoot());

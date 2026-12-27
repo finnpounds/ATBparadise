@@ -116,11 +116,11 @@ Fishing, canoes, the Oru, sailboats, rope swings, pond life, the shop dog, ambie
 - Boats with engines (`src/motors.js` rules, `src/marinas.js` where, `src/motorMesh.js` looks, `src/motoring.js` driving and everything aboard; Finn, 2026-12-27: "if there's a fishing
   town there need to be boats with motors on the back. maybe some of those, a bayou boat, and a jetski? maybe lobster boats that people chill on. boarding and swimming and such should
   all be fully fleshed out"). "Bayou boat" was read as an airboat: a flat hull with a fan in a cage. An outboard skiff (19 mph), the bayou boat (29, and over mud, flats and ice), a jet ski
-  (38) and a 34 ft lobster boat (11). They are at docks on 17 islands (`PLACES`; Redrock and any island not named there has none), and in Explore and the repairs' story, not the second one.
+  (38) and a 34 ft lobster boat (11). They are at docks on 17 islands (`PLACES`), every one there is to go to, and in Explore and the repairs' story, not the second one.
   - Driving: R2 / W ahead, L2 / S slows and backs up, left stick steers, right stick looks, ◯ hops the jet ski, □ fishes from the small ones once slow, L3 sips, △ does what is best there. The bike
     comes along lying in the skiff, the bayou boat or the lobster boat; the jet ski leaves it on the dock. Boats go home once you are 300 m off.
   - Lobster boats have two made-up people aboard each. You hop on from the dock or out of the water, walk the deck, sit, talk, are handed one beer, take the wheel, and haul traps by the orange floats
-    (3 caps a keeper; two keepers get you a lobster roll). The pay, the 10 minutes a trap soaks and all their words are Claude's.
+    (3 caps a keeper; two keepers get you a lobster roll). The pay, the 6 minutes a trap soaks and all their words are Claude's.
   - In and out of the water: off any deck, dock or boat you fall in with a splash and go under for a moment; △ climbs aboard a boat within 1.9 m or up on a dock. Thrown off the jet ski by hitting something
     hard or landing a hop sideways. Ridden off a dock (`dunk`), you go in and the bike is put back where it was last dry. ◯ does not bring the bike while you swim.
   - What must not be broken: `layMarinas()` runs last, with no dice, inside `world.asLaidOut` (high water, no ice), or an island opened in January gets no dock and one opened at low tide another. A deck
