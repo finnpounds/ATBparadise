@@ -6990,6 +6990,21 @@ if (world.PARKS) {
     if (Math.hypot(bx - b.x, bz - b.z) >= 3 || hit || off > 1.2) bad.push(`the ramp of ${c.name}: ${Math.hypot(bx - b.x, bz - b.z).toFixed(0)} m short, ${hit} knocks, ${off.toFixed(1)} s in the air`);
   }
   world.feetAt(null); expect(!bad.length, `horse places: ${bad.join('; ')}`);
+  // The horse missions and the finder (horsejobs.js; Finn, 2026-12-27: "you should be able to get a horse locator if you do a few horse missions"): on every island with horses there is a lost one to bring home and a post round, clear of what is there; three done earn the finder, two don't.
+  { const J = await import('./src/horsejobs.js'), pals = new Set(), c = { x: 0, z: 0 }, got = [], state = { horse: { rides: 1, far: 0, flips: 3, wall: 0, shoes: {}, hoists: {} } }, t0 = performance.now();
+    const jobs = J.createHorseJobs({ world, herds: paintHerds, courses: laid, state, done: (j, n, f) => got.push([j.id, n, f]), stock: { nameOf: () => 'Banjo', isPal: q => pals.has(q), found() {}, lose: (hi, i, p) => Object.assign(c, { x: p.x, z: p.z }) } }), at = { x: 0, z: 0 };
+    const list = jobs.missions(at, false), took = performance.now() - t0, ids = list.map(m => m.id.slice(6)), lost = jobs.lost(); let now = 0; const tick = (H, on) => jobs.tick(H, on ? H : null, now += 10000);
+    if (!jobs.fields.length) expect(!list.length, 'horse missions where there are no horses');
+    else {
+      const spots = [lost, ...jobs.fields.flatMap(f => J.letterRound(world, f, f.hi) ?? [])].filter(Boolean);
+      expect(['friend', 'lost', 'post', 'show'].every(id => ids.includes(id)) && ids.includes('shoe') === !!laid.length && spots.every(p => !world.blocked(p.x, p.z) && world.surfaceAt(p.x, p.z) === 'grass'), `horse missions here: ${ids.join(', ')}`);
+      tick(lost); const out = Math.hypot(c.x - lost.f.x, c.z - lost.f.z); pals.add(c); tick(at); Object.assign(c, { x: lost.f.x + 5, z: lost.f.z }); tick(at);
+      state.tracked = 'horse:post'; for (let i = 0; i < J.LETTERS; i++) tick({ ...jobs.box() }, true); const two = jobs.finder(), flips = !!state.horse.jobs.show.flip;
+      state.horse.far = J.RIDE; tick(at, true);
+      expect(out > 150 && !two && !flips && jobs.finder() && !jobs.box() && got.map(g => g.join()).join(' ') === 'lost,1,false post,2,false friend,3,true', `the horse finder: ${got.join(' ')}, had after two: ${two}`);
+      tick(at, true); state.horse.flips++; tick(at, true); state.horse.spins = 1; tick(at, true); state.horse.drift = 9; tick(at, true); expect(state.horse.jobs.done.show === 1, 'a flip, a 360 and a drift are not showing off');
+      console.log(`Horse missions: ${ids.join(', ')}; the lost horse ${out.toFixed(0)} m from its field; worked out in ${took.toFixed(0)} ms`);
+    } }
   console.log(`\nHorses: ${laid.length ? laid.map(c => c.name).join(', ') : 'nowhere only a horse gets up'}${laid.length ? `, laid in ${ms.toFixed(0)} ms, ${stood - TREES.length} trees cleared, ridden up in ${times.map(t => t.toFixed(0)).join(', ')} s` : ''}; rails slid ${slid.length - poor.length} of ${slid.length}.`);
 }
 
@@ -9069,6 +9084,12 @@ if (!process.env.MAP) {
   if (!process.env.ALONE) for (const id of Object.keys(MAPS).filter(id => !MAPS[id].retired)) if (id !== MAP_ID) {   // ALONE: pages.yml has each map on a machine of its own
     console.log(`\n======== ${MAPS[id].name} (MAP=${id}) ========`);
     failed = spawnSync(process.execPath, [new URL(import.meta.url).pathname], { env: { ...process.env, MAP: id }, stdio: 'inherit' }).status !== 0 || failed;
+  }
+  {                           // the small sounds of things (foley.js), made whole
+    const { PROPS, make } = await import('./src/foley.js'), bad = [];
+    for (const k in PROPS) { const x = make(k, 44100, 7); if (x.some(v => !Number.isFinite(v)) || !x.some(v => Math.abs(v) > 0.9) || Math.abs(x.at(-1)) > 0.01) bad.push(`${k} is broken, silent or cut off`); }
+    console.log(bad.length ? `\nFAILED, the sounds:\n  ${bad.join('\n  ')}` : `\n${Object.keys(PROPS).length} small sounds made`);
+    failed ||= bad.length > 0;
   }
   {                           // the downhill longboard (board.js), which has a hill of its own and no map
     const { checkBoard } = await import('./tools/boardcheck.mjs'), bad = checkBoard();

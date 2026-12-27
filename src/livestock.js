@@ -108,6 +108,7 @@ export function sheep([, fleece, face, look], k, seed) {
 export function createLivestock({ scene, world, bike, herds: found, bye = () => {} }) {   // found: findHerds' (herds.js)
   const herds = found.map((h, hi) => ({ ...h, hi, beasts: null }));
   const dry = (x, z, kind) => { const s = world.surfaceAt(x, z); return (s === 'grass' || kind === 'sheep' && (s === 'road' || s === 'gravel')) && !world.blocked(x, z, 0); };
+  const nameOf = (hi, i) => NAMES[(hi * 5 + i) % NAMES.length], base = c => c.lost ?? c.home;      // where a horse goes back to: its field, or, lost (horsejobs.js), where it was seen
   const MAKE = { cow, sheep }, strays = new Set(), pals = new Set();
   function wake(h) {
     const breed = BREEDS[h.kind][h.breed];
@@ -115,7 +116,7 @@ export function createLivestock({ scene, world, bike, herds: found, bye = () => 
       const small = i > 1 && dice(h.hi * 50 + i, 5) < 0.25;                              // a calf or a foal now and then
       if (h.kind === 'horse') {
         const seed = h.hi * 50 + i, a = buildHorse(h.breed, seed, small ? 0.6 : 0.96 + dice(seed, 6) * 0.08); scene.add(a.root);
-        return { a, g: a.root, h, small, name: NAMES[(h.hi * 5 + i) % NAMES.length], breed: h.name, top: 0.96 + 0.1 * dice(seed, 14), home: [x, z], x, z, y: world.height(x, z), yaw: dice(seed, 7) * 6.283, nod: 1, stride: dice(seed, 9), state: 'graze', t: dice(seed, 8) * 8, to: null, ph: i * 2.1 + h.hi };
+        return { a, g: a.root, h, small, name: nameOf(h.hi, i), breed: h.name, top: 0.96 + 0.1 * dice(seed, 14), home: [x, z], x, z, y: world.height(x, z), yaw: dice(seed, 7) * 6.283, nod: 1, stride: dice(seed, 9), state: 'graze', t: dice(seed, 8) * 8, to: null, ph: i * 2.1 + h.hi };
       }
       const m = MAKE[h.kind](breed, (small ? 0.6 : 0.92 + dice(h.hi * 50 + i, 6) * 0.16), h.hi * 50 + i);
       m.g.rotation.order = 'YXZ';
@@ -204,6 +205,7 @@ export function createLivestock({ scene, world, bike, herds: found, bye = () => 
   function straying(dt, who) {
     for (const c of strays) {
       const dx = c.x - who.x, dz = c.z - who.z, d = Math.hypot(dx, dz);
+      if (d > 130 && c.lost) { [c.x, c.z] = c.lost; c.y = world.height(c.x, c.z); c.g.visible = false; continue; }
       if (d > 130) { strays.delete(c); Object.assign(c, { stray: false, x: c.home[0], z: c.home[1], state: 'graze', t: 8 }); c.g.visible = false; const h = c.h; h.shown = true; continue; }
       c.t -= dt; const down = d > 5 && c.t < 0 ? 1 : 0; if (c.t < -14) c.t = 5; c.nod += (down - c.nod) * Math.min(1, dt * 2); c.g.visible = true;
       const was = world.feetAt?.(c.y); standing(c, 0, dt, dx, dz, d); world.feetAt?.(was);
@@ -241,7 +243,15 @@ export function createLivestock({ scene, world, bike, herds: found, bye = () => 
       let best = null, far = reach; for (const h of herds) if (h.kind === 'horse' && h.beasts) for (const c of h.beasts) { if (c.small || c.ridden || c.state === 'run') continue; const d = Math.hypot(c.x - x, c.z - z); if (d < far && (y === undefined || Math.abs(c.y - y) < 1.2)) { best = c; far = d; } }
       return best;
     },
+    // The horse missions (horsejobs.js): grown horse `i` of herd `hi` stood lost at p till it is found; its name; and every horse there is, where it is now, for the horse finder.
+    nameOf, lose(hi, i, p) {
+      const h = herds[hi]; if (!h.beasts) { wake(h); if (!h.shown) for (const c of h.beasts) c.g.visible = false; }
+      const c = h.beasts[i]; if (c.ridden || pals.has(c)) return null;
+      c.lost = [p.x, p.z]; Object.assign(c, { x: p.x, z: p.z, y: world.height(p.x, p.z), yaw: p.yaw, state: 'look', t: 6, stray: true }); strays.add(c); return c;
+    },
+    found(c) { c.lost = null; },
+    horses: () => herds.flatMap(h => h.kind !== 'horse' ? [] : h.beasts ? h.beasts.map(c => ({ x: c.x, z: c.z, name: c.name, away: Math.hypot(c.x - h.x, c.z - h.z) > 30, ridden: c.ridden })) : h.animals.map(([x, z], i) => ({ x, z, name: nameOf(h.hi, i) }))),
     take(c) { c.ridden = true; c.f = null; c.stray = false; strays.delete(c); c.nod = 0; },
-    leave(c, at, home) { c.ridden = false; Object.assign(c, { x: at.x, y: at.y, z: at.z, yaw: at.heading, stride: at.stride, state: 'look', t: 6, nod: 0 }); if (home) { [c.x, c.z] = c.home; c.y = world.height(c.x, c.z); c.g.visible = false; pals.delete(c); c.pal = 0; return; } c.stray = true; if (pals.has(c)) c.still = 0; else strays.add(c); },
+    leave(c, at, home) { c.ridden = false; Object.assign(c, { x: at.x, y: at.y, z: at.z, yaw: at.heading, stride: at.stride, state: 'look', t: 6, nod: 0 }); if (home) { [c.x, c.z] = base(c); c.y = world.height(c.x, c.z); c.g.visible = false; pals.delete(c); c.pal = 0; if (c.lost) { c.stray = true; strays.add(c); } return; } c.stray = true; if (pals.has(c)) c.still = 0; else strays.add(c); },
   };
 }
