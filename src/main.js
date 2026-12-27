@@ -306,7 +306,7 @@ layRing();               // the fairy ring's own ground (fairyring.js)
 layBrass();              // the brass targets hung out in the country, at their stored spots (brass.js)
 clearSights(MAP_ID, SECOND);   // and whatever still grows in front of a cutscene comes out (sightlines.js)
 layGrinds(bigKeep(HERDS, LAIRS));   // and last of all the rails, logs and ledges to grind, on ground nothing has wanted (grindspots.js)
-if (!SECOND) cutRuns(world);   // and the ski runs' swaths through the woods beside the lifts are cut, after everything that looks for open ground has found its own (pistes.js)
+if (!SECOND || BARE && MAP_ID === 'wheelhouse') cutRuns(world);   // (Story mode skis there too: year/slope.js) and the ski runs' swaths through the woods beside the lifts are cut, after everything that looks for open ground has found its own (pistes.js)
 if (!SECOND) layHorsePlaces(world);   // then the places only a horse gets up, beside the fields the horses graze in (horsecourse.js)
 if (!SECOND) layHikes(world);   // and then the footpaths, stairs and boardwalks through the country between the trails (hikes.js)
 layBoxes();              // and last of all what there is to find goes into boxes at the places you ride to (boxspots.js)
@@ -6777,7 +6777,7 @@ function rideHorse(c) {
 }
 function getDown() { if (horseback.canStop()) { horseback.stop(); firstFrame = true; } }
 // Skis (skiing.js): there is a rack of them at every lift, shop and at your shed while snow lies. On skis the button takes the lift, or takes them off.
-const skisHere = lines => !SECOND && (lines.some(o => !o.l.boat && o.l.kind !== 'cable') || nearGarage() || talkTo() >= 0) && skiing.season(bike.x, bike.z);
+const skisHere = lines => (!SECOND || second?.skis) && (lines.some(o => !o.l.boat && o.l.kind !== 'cable') || nearGarage() || talkTo() >= 0) && skiing.season(bike.x, bike.z);
 // How to ski, said once with keys and once with a controller: the first time each is used on skis.
 function skiWords() {
   const how = padSeen ? 6 : 4; if ((state.ski?.told ?? 0) >= how) return;
@@ -6811,6 +6811,7 @@ function skateOffers() {
   return [{ label: 'get off the board', note: 'And back on the bike', go: boardOff }, ...skating.kinds.filter(k => k !== on).map(k => ({ label: `swap to the ${skating.name(k).toLowerCase()}`, note: BOARD_NOTE[k], go: () => { skating.stop(); boardOn(k); } }))];
 }
 function skiOffers() {
+  const told = second?.offered(bike.x, bike.z); if (told?.length && Math.hypot(bike.vx, bike.vz) < 3) return told.map(o => ({ label: o.words, go: o.go }));      // a story you ski in
   if (Math.hypot(bike.vx, bike.vz) > 3 || !bike.grounded) return [];
   const lines = liftsNear(bike.x, bike.z).filter(o => !o.l.boat && o.l.kind !== 'cable'), rides = lines.map(o => ({ label: `ride the ${o.l.name} ${o.way}`, note: o.note, go: () => rideLift(o) }));
   return rides.length === 1 ? rides : [...rides, { label: 'take the skis off', note: 'And get back on the bike', go: skisOff }];
@@ -7035,12 +7036,12 @@ function lendStage() {
   return { put, trains, pools: { list: poolList, water: skyThings.puddle }, scene, camera, renderer, seeing, sound, triggers, touch, state, world, bike, putBike, updateTiles, trailFx, save, speak, refit, activities,
     me: () => { const w = activities.standing(); return w ? { ...w, y: activities.walker()?.position.y ?? world.height(w.x, w.z) } : bike; }, month: m => { state.year = m; state.settings.seasons = 'still'; },
     // The game's own bike and finds, there or not. on: a build to be riding, or the one you have.
-    game(on, build = null) { put(on); yardsOut(on); if (on) { camera.fov = FOV0; camera.updateProjectionMatrix(); if (build) state.build = build; bike.onStand = false; refit(); firstFrame = true; hands.cruise = false; } else { for (let i = 0; i < 4 && activities.busy(); i++) if (!activities.onFoot() || !activities.bring()) activities.quit(); bikeMesh.removeFromParent(); } },   // whatever he was in the middle of (a camp, a round) is packed up, or the next scene starts there
+    game(on, build = null) { put(on); yardsOut(on); if (on) { camera.fov = FOV0; camera.updateProjectionMatrix(); if (build) state.build = build; bike.onStand = false; refit(); firstFrame = true; hands.cruise = false; } else { skiing.stop(); for (let i = 0; i < 4 && activities.busy(); i++) if (!activities.onFoot() || !activities.bring()) activities.quit(); bikeMesh.removeFromParent(); } },   // whatever he was in the middle of (a camp, a round) is packed up, or the next scene starts there
     dark: () => 1 - daylight().day, lifts: () => moveChairs(performance.now()), clock: h => { sceneClock = h; skyFresh = true; }, tide: k => { sceneTide = k; }, fire: f => { secondFire = f; }, sun: f => { sunWrong = f; skyFresh = true; }, flakes: k => { snowFalls = k; }, sunset: k => { sunsetIs = k; }, freshSky: () => { skyFresh = true; }, freshFall: () => { fallFresh = true; }, skyIn: s => { skyIn = s; }, bow: k => { skyThings.bowUp = k; }, dry: dryIn, workDone: job => { finishJob(state, job); trailWork.finished(job); }, parts: () => openParts(undefined, true), building: () => workshop.isOpen(), see: k => seeing.wish(k), near: close => { const n = close ? 0.03 : NEAR0; if (camera.near !== n) { camera.near = n; camera.updateProjectionMatrix(); } },
     // Riding as it is in Explore: step moves the bike (riding.js), heard is its sounds, view the camera behind it or in the eyes of the rider on mesh. fresh: straight behind it.
     riding: { step: yourRide, heard: riding.heard, turning: riding.turning, placed: riding.placed, hands, rumble, head: setHead, first: firstPerson, tune: tuneNow,
       view(dt, pad, mesh, fresh, who) { if (fresh) { riding.placed(); camera.fov = FOV0; } rideView(dt, pad, mesh, fresh, null, who); firstFrame = false; } },
-    skating, board: { step: boardStep, view: boardView }, fourTen: () => fourTen, dead, mended: { show: repairMesh.show, coach: () => coach, frame: () => { repairMesh.frame(performance.now() / 1000, 1 - daylight().day, null, camera.position); drawbridges.frame(performance.now() / 1000, camera.position.x, camera.position.z); } },
+    skating, skis: () => skisOn(), board: { step: boardStep, view: boardView }, fourTen: () => fourTen, dead, mended: { show: repairMesh.show, coach: () => coach, frame: () => { repairMesh.frame(performance.now() / 1000, 1 - daylight().day, null, camera.position); drawbridges.frame(performance.now() / 1000, camera.position.x, camera.position.z); } },
     air: (dt, going) => { hearWorld(dt); fallNow(dt); trailFx.frame(dt, going ? undefined : camera.position); skyNow(dt, going); seasonNow(dt); } };
 }
 // The story Second Best Day Ever plays its day outside in this world: it has every frame from here on (second/day.js).

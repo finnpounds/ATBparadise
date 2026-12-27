@@ -26,7 +26,7 @@ export const rider = { who: COAT, mark: null };
 export const start = D => D.P.stand;
 
 export function steps(D) {
-  const { S, P, V, lerp, clamp, ease, sound, input, b, height, scene } = D, K = handy(D), { talk, murmur, face, folk, listPaper, read, fishing } = people(D, K), SKIN = { sleeve: 0x5b6b52 };
+  const { S, P, V, lerp, clamp, ease, sound, input, b, height, scene } = D, K = handy(D), { talk, murmur, face, folk, listPaper, read, fishing } = people(D, K), SKIN = { sleeve: 0x2f56a8 };
   const l = LIFTS.find(q => q.name === 'Lookout Chair'), rope = ropeOf(l), START = rope.up(l.boards[0].t), LONG = (l.boards[1].t - l.boards[0].t) * l.len, UP = 13;      // UP: how far along Dee is stuck, in meters
   const M = D.host.mended, done = () => (noted('lift') ? 1 : 0) + (noted('signal') ? 1 : 0);
   ask(id => id !== 'bascule');

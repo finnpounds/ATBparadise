@@ -9285,7 +9285,7 @@ if (!process.env.MAP) { // The 8:15 (docs/train.md): its table holds what its ch
 { // Story mode (docs/story-mode.md): its table holds what its parts have, and the ways on this map can be ridden.
   const { YEAR, YEAR_STEPS, YEAR_WRITES } = await import('./src/year/story.js'), { YEAR_PLACES } = await import('./src/year/places.js'), { WATER_PLACES } = await import('./src/water/places.js'), { YEAR_MAPS } = await import('./src/maps.js'), { readFileSync } = await import('fs'), W = await import('./src/world.js'), bad = [], here = YEAR_PLACES[MAP_ID]; let far = 0, ways = 0;
   if (!process.env.MAP) {
-    const file = { out: 'train', in: 'train', over: 'train', arrive: 'train', home: 'train', eve: 'train' };
+    const file = { out: 'train', in: 'train', over: 'train', arrive: 'train', home: 'train', eve: 'train', again: 'train', white: 'train' };
     for (const p of YEAR) { if (!YEAR_MAPS[p.id]) bad.push(`${p.id} is on no map`); const src = readFileSync(`src/year/${file[p.id] ?? p.id}.js`, 'utf8'), said = (YEAR_STEPS[p.id] ?? []).map(q => q[0]); if (file[p.id]) { for (const q of said) if (!src.includes(`'${q}'`)) bad.push(`${p.id}.${q} is not in ${file[p.id]}.js`); continue; } const has = [...src.matchAll(/\{ id: '(\w+)', run\b/g)].map(m => m[1]); if (!has.length || has.join() !== said.join()) bad.push(`${p.id}: steps ${has.join()} against ${said.join()} in story.js`); }
     // Every line of the book that is put more plainly here is still said by Standing Water, word for word; and nobody goes on for more than four lines (Finn, 2026-12-27: "way too wordy").
     const SAID = await import('./src/year/words.js'), book = { book: 'holes', nights: 'night', soup: 'soup' };
