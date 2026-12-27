@@ -6728,7 +6728,7 @@ function boardOn(kind) {
   endRace(); photo.cut(); hands.letGo();
   const first = !state.skate;
   skating.start(kind); firstFrame = true;
-  if (first) toast(padSeen ? 'On a board. Left stick leans it; ✕ pushes; R2 tucks, L2 drags a foot. Right stick across slides; pulled back and flicked forward it ollies, and so does ○. L1 presses the tail, R1 the nose: over an edge that springs you up. L3 is a drink or a smoke. △ gets you off.' : 'On a board. A and D lean it, Space pushes, W tucks, S drags a foot. J and L slide; hold K and let go to ollie. Z and X press the tail and nose. V, N, Y or T: a drink, a smoke, a bite. Enter gets you off.', 10);
+  if (first) toast(padSeen ? 'On a board. Left stick leans it; ✕ pushes; L2 tucks, □ drags a foot. R2 slides, as far as you squeeze it; so does the right stick across. That stick pulled back and flicked forward ollies, and so does ○. L1 presses the tail, R1 the nose: over an edge that springs you up. L3 is a drink or a smoke. △ gets you off.' : 'On a board. A and D lean it, Space pushes, W tucks, S drags a foot. J and L slide; hold K and let go to ollie. Z and X press the tail and nose. V, N, Y or T: a drink, a smoke, a bite. Enter gets you off.', 10);
 }
 function boardOff() {
   if (!skating.still()) return;
