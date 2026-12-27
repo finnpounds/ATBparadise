@@ -177,4 +177,4 @@ export function trigger(g, m, { pull, press, loose, ready }, dt, sound) {
 // How far the aim drifts with g in hand (radians), before a beer, a cigarette or the dark: a drawn arm tires.
 export const drift = (g, m, drawn, hold = 1.5) => g.type === 'sling' || g.type === 'bow'
   ? g.spread * (m.armed ? (drawn < 1 ? 1.4 : 0.8) : 1.2) + Math.max(0, m.full - (g.hold ?? hold)) * 0.007 : g.spread;
-export const shotSound = (g, sound) => g.type === 'sling' ? sound.snap() : isArrow(g) ? sound.twang() : g.type === 'blow' ? sound.puff(1) : sound.pop(reloads(g));
+export const shotSound = (g, sound) => g.type === 'sling' ? sound.snap() : isArrow(g) ? sound.twang() : g.type === 'blow' ? sound.puff(1) : g.type === 'rifle' ? sound.rifle(g.kick ?? 1) : g.type === 'shotgun' ? sound.shotgun() : sound.pop(reloads(g));

@@ -40,7 +40,7 @@ export function createHorseback({ scene, world, camera, bike, state, sound, live
     poseHorse(beast.a, s, dt); placeHorse(beast.a, h, dt); beast.a.root.visible = true; if (mounted) rider.pose(s, dt); rider.group.visible = mounted;
   }
   const B = {
-    on: () => !!h, horse: () => h, name: () => beast?.name ?? '', places, sound: noise, eyes: rider.eyes, smokeAt: () => { const s = h && rider.smokeAt(); return s ? { ...s, vel: [h.vx, h.vy, h.vz] } : null; }, yaw: () => yaw,
+    on: () => !!h, horse: () => h, name: () => beast?.name ?? '', places, sound: noise, eyes: rider.eyes, ready: () => mount >= 1 && !up, hold: H => rider.hold(H), look: to => { yaw = to; idle = 0; }, smokeAt: () => { const s = h && rider.smokeAt(); return s ? { ...s, vel: [h.vx, h.vy, h.vz] } : null; }, yaw: () => yaw,
     // The horse within reach of (x, z) that can be ridden, or null.
     near: (x, z, y) => h ? null : livestock.horseNear(x, z, y),
     doing: () => !h ? '' : h.stomp ? 'stomp' : h.spinT > 0 && !h.grounded ? 'round it goes' : h.drift ? 'drifting' : h.rear > 0.5 ? (h.speed > 1 ? 'on its hind legs' : 'rearing up') : h.boost > 0 && h.grounded ? 'flat out' : h.flipT > 0 ? 'over it goes' : h.wall ? 'along the wall' : h.rail ? `sliding a ${h.rail.g.kind === 'handrail' ? 'hand rail' : h.rail.g.kind}` : !h.grounded ? 'air' : h.gait === 'stand' ? 'standing' : h.gait,
@@ -72,13 +72,13 @@ export function createHorseback({ scene, world, camera, bike, state, sound, live
     canStop: () => h && h.grounded && !h.water && h.speed < 3.2 && !(h.rear > 0.1),
     put(x, z, heading) { if (!h) return; world.feetAt(null); Object.assign(h, newHorse(x, z, heading, world), { top: h.top }); fresh = true; yaw = heading; write(); },
 
-    // One frame. input: { x (right), z (on), run, jump, drift, move, stomp (held), hand (activities.js rideSmoke), lookX, lookY (a stick or keys, -1 to 1) }. Returns { tricks }.
+    // One frame. input: { x (right), z (on), along (true: of the horse's own way, not the camera's: your eyes are on something you aim at), run, jump, drift, move, stomp (held), hand (activities.js rideSmoke), lookX, lookY (a stick or keys, -1 to 1) }. Returns { tricks }.
     frame(dt, input) {
       const tricks = [], t = tally(), free = !locked && mount >= 1; hand = input.hand ?? null;
       if (locked && !input.jump && !input.run && !input.drift && !input.move && !input.stomp) locked = false;
       if (mount < 1) mount = Math.min(1, mount + dt / MOUNT);
       const lx = input.lookX * 2.7, ly = input.lookY * 1.7; yaw = wrap(yaw - lx * dt - mx * 0.0024); pitch = clamp(pitch + ly * dt - my * 0.0018, -1.05, 0.7); idle = lx || ly || mx || my ? 0 : idle + dt; mx = my = 0;
-      const m = Math.min(1, Math.hypot(input.x, input.z)), s = Math.sin(yaw), c = Math.cos(yaw), wx = s * input.z - c * input.x, wz = c * input.z + s * input.x, l = Math.hypot(wx, wz) || 1, still = mount < 1;
+      const m = Math.min(1, Math.hypot(input.x, input.z)), way = input.along ? h.heading : yaw, s = Math.sin(way), c = Math.cos(way), wx = s * input.z - c * input.x, wz = c * input.z + s * input.x, l = Math.hypot(wx, wz) || 1, still = mount < 1;
       const before = h.stride, x0 = h.x, z0 = h.z, ev = stepHorse(h, { dx: wx / l, dz: wz / l, m: still ? 0 : m, run: !!input.run && !locked, jump: !!input.jump && !locked && !still, drift: free && !!input.drift, move: free && !!input.move, stomp: free && !!input.stomp }, dt, world), on = under();
       if (h.speed > 1 && idle > 1 && !document.pointerLockElement && !h.wall) yaw = wrap(yaw + drift(yaw, Math.atan2(h.vx, h.vz), h.speed) * Math.min(1, idle - 1) * dt * 1.5);
       t.far += Math.hypot(h.x - x0, h.z - z0);

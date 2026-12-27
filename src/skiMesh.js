@@ -1,6 +1,7 @@
 // Skiing, as drawn: the skier (you, in your own clothes, put together as the thrown rider is, bikeMesh.js buildRagdoll), skis that bend, boots and poles, the snow
 // they throw, the tracks they leave, and the runs' corduroy and bamboo. What the body does comes from ski.js's numbers every frame; nothing here changes how it
 // skis. All the poses are guesses from how people stand on skis, looked at in stills and not yet by Finn.
+import { armsRound } from './mountarms.js';
 import { shown, shownBody } from './showing.js';
 import { createSideHand } from './sidehand.js';
 import { spotOn } from './pistes.js';
@@ -204,6 +205,7 @@ export function createSkiMesh({ scene, who, world }) {
     });
   }
   return { group, eyes, pose, only,
+    hold(H) { if (!body) return; armsRound(body, at, H); for (const p of poles) p.visible = !H; },   // something to shoot with in both hands (mounted.js): the poles are slung
     whole() { if (body) body.visible = true; for (const p of poles) p.visible = true; for (const b of boots) b.shell.visible = b.cuff.visible = true; },
     hide() { group.visible = false; sip.clear(); }, smokeAt: sip.smokeAt,
     turned(side) { L.plant = 1; L.plantSide = side; },

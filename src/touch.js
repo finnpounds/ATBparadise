@@ -29,8 +29,9 @@ const STYLE = `
   body.touching { touch-action: none; }   /* a finger dragged over the view looks round on foot (activities.js); lists still scroll, being scrollers of their own */
   body.touching #offpanel { top: 56px !important; }   /* the line for what is going on off the bike, under the top row */
   body.touching.in-game #goal { display: none !important; }   /* in a game off the bike that line, two or three rows deep, lies where the objective was */
-  body[data-pad]:not([data-pad="foot"], [data-pad="little"], [data-pad="seat"], [data-pad="glide"], [data-pad="horse"], [data-pad="ski"], [data-pad="skate"]) #touch .top button:not(:last-child) { visibility: hidden; }   /* a game off the bike: Menu (Esc) is the way out, the rest do nothing there */
+  body[data-pad]:not([data-pad="foot"], [data-pad="little"], [data-pad="seat"], [data-pad="glide"], [data-pad="horse"], [data-pad="ski"], [data-pad="skate"], [data-pad="aim"]) #touch .top button:not(:last-child) { visibility: hidden; }   /* a game off the bike: Menu (Esc) is the way out, the rest do nothing there */
   #touch .pad button.out { visibility: hidden; }
+  body:not(.can-aim) #touch .top button[data-code="KeyG"] { display: none; }   /* on a mount, with something to shoot (mounted.js) */
   body.in-workshop #touch.on { display: none; }   /* the parts screen is tapped itself, and Ride it closes it: the buttons lay over its numbers */
   body:has(#bigmap:not([hidden])) #touch :is(.stick, .pad, .ride) { display: none; }   /* the map is tapped and dragged; Map, along the top, closes it */
   body.touching #minimap { top: 56px; bottom: auto; width: 120px; height: 120px; }
@@ -89,6 +90,7 @@ const GAMES = {
   horse: [SIP, DRAG, ['Bite', 'KeyY', 'y'], ['Rear / 360', 'KeyF', 'f'], ['Drift', 'KeyQ', 'q'], ['Act', 'Enter', 'Enter'], ['Stomp', 'KeyC', 'c'], ['Gallop', 'ShiftLeft', 'Shift'], ['Jump', 'Space', ' ']],   // on a horse; Jump again in the air flips
   ski: [SIP, DRAG, ['Bite', 'KeyY', 'y'], ['Tail', 'KeyQ', 'q'], ['Nose', 'KeyE', 'e'], ['Act', 'Enter', 'Enter'], ['Stop', 'KeyX', 'x'], ['Legs', 'ShiftLeft', 'Shift'], ['Jump', 'Space', ' ']],
   skate: [SIP, DRAG, ['Bite', 'KeyY', 'y'], ['Slide ◀', 'KeyJ', 'j'], ['Slide ▶', 'KeyL', 'l'], ['Act', 'Enter', 'Enter'], ['Foot', 'KeyS', 's'], ['Ollie', 'KeyK', 'k'], ['Push', 'Space', ' ']],
+  aim: [null, null, ['Jump', 'Space', ' '], ['Change', 'Digit2', '2'], ['Steady', 'KeyQ', 'q'], ['Act', 'Enter', 'Enter'], ['Lower', 'KeyG', 'g'], ['Gallop', 'ShiftLeft', 'Shift'], ['Fire', 'KeyF', 'f']],   // something to shoot with up on a mount (mounted.js): a finger on the view aims, the stick still steers
   disc: [['Tilt ◀', 'KeyQ', 'q'], ['Tilt ▶', 'KeyE', 'e'], ['Fore / back', 'KeyR', 'r'], ['Step ◀', 'KeyZ', 'z'], ['Step ▶', 'KeyX', 'x'], ['Disc', 'KeyF', 'f'], SIP, DRAG, ['Throw', 'Space', ' ']],
   golf: [['Fine', 'KeyQ', 'q'], ['Preview', 'KeyF', 'f'], ['Center', 'KeyC', 'c'], null, null, null, SIP, DRAG, ['Hit', 'Space', ' ']],
   kendama: [null, null, null, ['Inward', 'KeyQ', 'q'], ['Stall', 'KeyE', 'e'], ['Grip', 'KeyF', 'f'], null, ['Kenflip', 'KeyR', 'r'], ['Toss', 'Space', ' ']],   // Grip and Kenflip touch Toss: a juggle is Toss, Grip, Grip in half a second
@@ -104,7 +106,7 @@ const GAMES = {
   break: [null, null, null, null, null, null, null, ['Another', 'KeyF', 'f'], ['Sip', 'Space', ' ']],
   camp: [null, null, null, null, null, null, ['Beer', 'KeyR', 'r'], ['Wait', 'KeyF', 'f'], ['Sleep', 'Space', ' ']],
 };
-const TOP = [['Map', 'KeyM', 'm'], ['Parts', 'KeyI', 'i'], ['Off bike', 'KeyH', 'h'], ['Bag', 'Tab', 'Tab'], ['Unstick', 'KeyR', 'r'], ['Menu', 'Escape', 'Escape']];
+const TOP = [['Map', 'KeyM', 'm'], ['Parts', 'KeyI', 'i'], ['Off bike', 'KeyH', 'h'], ['Bag', 'Tab', 'Tab'], ['Aim', 'KeyG', 'g'], ['Unstick', 'KeyR', 'r'], ['Menu', 'Escape', 'Escape']];
 
 export function createTouch() {
   const style = document.createElement('style');

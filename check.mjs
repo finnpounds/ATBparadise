@@ -7192,6 +7192,26 @@ if (!process.env.MAP) {
   expect(H.slotAt(8, 0.1, 0.1) === -1 && H.powerAt(0) === H.TAP && H.powerAt(H.FULL) === 1 && H.powerAt(9) === 1 && H.powerAt(0.3) < H.powerAt(0.5), 'quick hands: the throw or the wheel at rest is wrong');
   console.log(`Quick hands: ${shot} shots on foot all go where the crosshair is.`);
 }
+// Shooting from whatever carries you (mountaim.js): from each seat, past the shoulder or from your own eyes, everything there is to shoot with hits what the
+// crosshair is on, up, down and to either side; both hands can reach where they hold it; the buttons it takes are gone from the mount's controller and no others.
+if (!process.env.MAP) {
+  const M = await import('./src/mountaim.js'), H = await import('./src/quickhands.js'), { SLINGS, RIFLES, SHOTGUNS } = await import('./src/gear.js'), { launch, step, passBy } = await import('./src/throws.js'), { paintGun } = await import('./src/paintball.js');
+  const flat = { ...world, height: () => -50, surfaceAt: () => 'grass', blocked: () => null }, eye = [0, 12, 0], wide = [], ids = Object.keys({ ...SLINGS, ...RIFLES, ...SHOTGUNS }), open = () => true; let shot = 0;
+  for (const id of ids) {
+    const g = M.mountGun(id), look = paintGun(id).look;
+    for (const seat in M.SEATS) for (const [yaw, pitch] of [[0, 0], [2.4, -0.5], [-1.6, 0.4]]) for (const far of [8, 25]) {
+      const cam = M.overShoulder(eye, yaw, pitch, M.SEATS[seat], open), dir = M.dirOf(yaw, pitch), mark = cam.map((v, i) => v + dir[i] * (far + M.SEATS[seat].back)), to = H.crosshairOn(cam, dir, 0.6 + M.SEATS[seat].back, (x, y) => y > -49, [[...mark, 0.2]]);
+      const at = H.shotAt(eye, to, g), s = launch('stone', ...eye, at.yaw, at.pitch, 1, g); let near = Infinity;
+      for (let t = 0; t < 4 && !s.done; t += 1 / 240) { const a = [s.x, s.y, s.z]; step(s, 1 / 240, flat); near = Math.min(near, passBy(a, [s.x, s.y, s.z], mark)); }
+      shot++; if (!(near < 0.25)) wide.push(`${id} from the ${seat} at ${far} m: ${near.toFixed(2)} m off`);
+    }
+    for (const drawn of [0, 1]) for (const pitch of [-0.8, 0, 0.8]) { const h = M.holdOf(look, eye, 0, pitch, { drawn }); h.hands.forEach((p, i) => { const sh = [i ? 0.19 : -0.19, eye[1] - 0.27, 0], d = Math.hypot(...p.map((v, k) => v - sh[k])); if (d > 0.82) wide.push(`${id}: the ${i ? 'left' : 'right'} hand is ${d.toFixed(2)} m from its shoulder`); }); }
+  }
+  expect(!wide.length, `shooting as you ride: ${wide.length} wrong of ${shot} shots: ${wide.slice(0, 5).join('; ')}`);
+  const on = { pressed: true, value: 1 }, left = M.without({ pad: { axes: [1, 1, 1, 1], buttons: Array(17).fill(on) } }).pad;
+  expect(left.axes.join() === '1,1,0,0' && left.buttons.every((b, i) => (b.value === 0) === [3, 6, 7, 11].includes(i)), "shooting as you ride: the gun takes other buttons than its own from the mount");
+  console.log(`Shooting as you ride: ${shot} shots from ${Object.keys(M.SEATS).length} kinds of seat go where the crosshair is.`);
+}
 // His hands in the scenes of Second Best Day Ever (src/second/props.js createArm): the back of a hand turned outward is on its own side whichever way he faces,
 // a thumb is never on the wrong side of a left hand, no hold bends the wrist further than a wrist goes, and the forearm ends at the heel of the hand.
 if (!process.env.MAP) {

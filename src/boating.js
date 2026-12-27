@@ -396,6 +396,15 @@ export function createBoating({ scene, camera, bike, state, sound, toast, setRid
       for (const [k, x] of [[0, 0.32], [1, -0.32]]) reach(u.arms[k], u.shoulder[k], Q.set(x, 0, 0).applyMatrix4(paddle.matrixWorld).applyMatrix4(inv));
     }
   }
+  function hold(H) {
+    if (!b) return; const u = paddler.userData, c = Math.cos(H ? H.twist * H.k : 0), sn = Math.sin(H ? H.twist * H.k : 0);
+    for (const a of u.arms) a.visible = !(H?.first);
+    if (!b.sail) paddle.visible = !H?.first;
+    if (!H) return;
+    paddler.updateMatrixWorld(true); INV.copy(paddler.matrixWorld).invert();
+    [1, 0].forEach((n, i) => { const [x, y, z] = u.shoulder[n], from = [x * c + z * sn, y, z * c - x * sn], own = u.arms[n].userData.hand; P.set(...H.hands[i]).applyMatrix4(INV); if (own) P.lerp(own, 1 - H.k); reach(u.arms[n], from, P.clone()); });
+    if (!b.sail) { paddle.position.set(0, 0.2, 0.42).applyMatrix4(paddler.matrixWorld); paddle.quaternion.setFromRotationMatrix(M.extractRotation(paddler.matrixWorld)); }
+  }
   function camFrame(dt, input) {
     const carrier = b.sail ?? b;
     swing += ((input.lookX || 0) * 2.6 - swing) * Math.min(1, dt * 6);
@@ -451,6 +460,8 @@ export function createBoating({ scene, camera, bike, state, sound, toast, setRid
 
   return {
     smokeAt: () => smokeAt,
+    // Shooting from the boat (mounted.js): where your eyes are, and both arms round what is up, the paddle laid across your knees.
+    mount: () => b && !fishing() ? { kind: 'boat', facing: (b.sail ?? b).heading, speed: Math.abs((b.sail ?? b).u), look: to => { camYaw = to; }, eye: v => paddler.userData.head.getWorldPosition(v).setY(v.y + 0.1), hold } : null,
     on: () => !!b, frame, world: world$, action, abandon, fishSpot, launchHere, takeCanoe, offer, kind: () => b?.kind,
     sailing: () => !!b?.sail,
     hide() { cue.style.display = 'none'; }, show() { if (b) cue.style.display = 'block'; },

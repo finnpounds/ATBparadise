@@ -64,7 +64,7 @@ export function createSkiing({ scene, world: land, bike, bikeMesh, state, sound,
     },
     // Taken somewhere: set down there, still on skis.
     put(x, z, heading) { if (!s) return; run = null; const at = newSkier(x, z, heading, world); Object.assign(s, at); settle(); snow.lift(); write(); },
-    pose: (dt, more) => mesh.pose(s, dt, { hand, ...more }), eyes: mesh.eyes, sound: noise,
+    pose: (dt, more) => mesh.pose(s, dt, { hand, ...more }), eyes: mesh.eyes, hold: H => mesh.hold(H), sound: noise,
     // What is in the left hand (activities.js rideSmoke), or null; whether it is free for one; and where a smoke is.
     holds(h) { hand = h; }, handFree: () => !!s && !(s.down > 0), smokeAt() { const a = s && mesh.smokeAt(); return a ? { ...a, vel: [s.vx, s.vy, s.vz] } : null; },
 
