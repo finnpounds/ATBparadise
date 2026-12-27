@@ -4373,7 +4373,7 @@ function collect(px, pz, v, marks = []) {
     if (Math.hypot(l.x - px, l.z - pz) > 1.6 || v > 5) return;
     state.litter.push(i);
     litter[i].visible = false;
-    activities.reachDown(); music.cue('found');
+    activities.reachDown();
     const n = state.litter.length, all = n === world.LITTER.length, pay = (n % world.LITTER_EVERY === 0 ? 1 : 0) + (all ? world.LITTER_SET : 0);
     if (l.kind === 'can') state.empties = (state.empties || 0) + 1;
     state.caps += pay;
@@ -4384,7 +4384,7 @@ function collect(px, pz, v, marks = []) {
   // And what a good time left behind, where a repair has brought someone (repairs.js): the same, and a cap when the spot is tidy.
   for (const l of repairs.rubbish(state)) if (Math.hypot(l.x - px, l.z - pz) < 1.6 && v < 5) {
     const tidy = repairs.pickUp(state, l);
-    activities.reachDown(); music.cue('found');
+    activities.reachDown();
     toast(`Picked up ${world.LITTER_KINDS[l.kind]}${tidy ? ' · that’s the last of it here · +1 cap' : ''}${l.kind === 'can' ? ' · in the bag to shoot at' : ''}`, 3);
     sound.pickup();
     save();
@@ -5877,7 +5877,7 @@ function openBox(b) {
   }
   const things = b.drop ? [b.drop] : boxes.left(state, b).map(s => b.lock ? dressDrop(state, s) : s);
   if (!things.length) return;
-  boxMesh.open(b, things); sound.creak(1); setTimeout(() => sound.pickup(), 380);
+  boxMesh.open(b, things); sound.creak(1); setTimeout(() => sound.pickup(), 380);  music.cue('found');
   if (b.drop) { b.taken = true; parcels.push(b); (state.drops ??= []).push(b.drop.key); state.dropsGot = (state.dropsGot ?? 0) + 1; }
   else if (b.lock) { (state.unlocked ??= []).push(b.id); state.caps += boxes.LOCK_CAPS; }
   else state.found.push(...b.holds.filter(i => !state.found.includes(i)));
