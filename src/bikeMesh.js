@@ -1906,6 +1906,23 @@ export function buildRagdoll(who = null) {
 // Its right forearm and hand put out of sight, for a plaster cast to be drawn there instead (createArm in second/props.js, `other`).
 export function plastered(g) { const [right] = g.userData.limbs; right.hand.visible = false; for (const m of right.arm) if (m.userData.t[1] > 0.5) m.visible = false; }
 
+// A round back: the trunk's middle pushed out behind the straight line from hips to neck by `out` metres, the two ends where they were. The body is one
+// stiff shape otherwise. Its shapes are copied the first time, so nobody else's back goes with it.
+export function roundBack(g, out) {
+  const P = g.userData; if (!P.bent && Math.abs(out) < 0.002) return;
+  P.bent ??= { by: 0, on: P.body.children.filter(m => m.isMesh).map(m => { m.geometry = m.geometry.clone(); return { m, p: m.geometry.attributes.position.array.slice(), n: m.geometry.attributes.normal.array.slice() }; }) };
+  if (Math.abs(P.bent.by - out) < 0.0005) return;
+  P.bent.by = out;
+  for (const { m, p, n } of P.bent.on) {
+    const q = m.geometry.attributes.position, r = m.geometry.attributes.normal;
+    for (let i = 0; i < p.length; i += 3) {
+      const t = Math.min(1, Math.max(0, p[i + 1] / P.high)), slope = -4 * out * (1 - 2 * t) / P.high, ny = n[i + 1] - slope * n[i + 2], d = Math.hypot(n[i], ny, n[i + 2]) || 1;
+      q.array[i + 2] = p[i + 2] - 4 * out * t * (1 - t); r.array[i] = n[i] / d; r.array[i + 1] = ny / d; r.array[i + 2] = n[i + 2] / d;
+    }
+    q.needsUpdate = r.needsUpdate = true;
+  }
+}
+
 // at(name) gives a joint's world position as [x, y, z].
 // soles, if given: for a side ('L', 'R') which way the shoe points and which way its sole's up is, for a foot stood on something.
 export function poseRagdoll(g, at, soles) {

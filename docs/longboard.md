@@ -277,7 +277,7 @@ The rest of the list Finn approved ("now and next seems good"), as far as it wen
 
 - Finn (2026-12-27), of matching real footage: "just to make the rider sort of, I don't know, look much smoother on the board", and "potentially similar
   stuff with like skiing ... and maybe even kendama too". So a clip's own motion, not only its look, is to be put on the rider. First: one heelside slide,
-  shown beside the stances as they are, before anything reaches players. Finn's own two slides are the first (2026-12-27): see "by eye" below.
+  shown beside the stances as they were. Finn's own two slides were the first (2026-12-27): see "by eye" and "In the game" below.
 - Finn (2026-12-27): "I want to use like the most easily obtainable open source good thing for this that I can", and "I'm even kind of curious just what
   Opus itself could do, even with low frame rate."
 - The easy way: `tools/mocap/track_easy.ipynb` on Google Colab, one cell, RTMW3D through rtmlib (both Apache 2.0, no account). It gives each point's
@@ -292,7 +292,21 @@ The rest of the list Finn approved ("now and next seems good"), as far as it wen
   knee was put too low and swung about. Now that point only gives the line of the shin; the wheels (found by their green) say how far round the board is; and
   a leg may only bend as one does: the knee over its own toes, never back past the ankle, ahead of the hip, the knees never crossed. The toeside tuck of
   the back leg is left as seen. The most a front knee swings in one frame went from 18 degrees to 3 (heelside) and 13 to 7 (toeside). Hidden joints are
-  still worked out, not seen. Not yet judged by Finn.
+  still worked out, not seen. Finn on it (2026-12-27): "the new Opus run is really, really good. The front leg Looks really good."
+- Third pass (Finn, 2026-12-27: "the front arm. Like after the slide, when it loses it, it makes it bend in this kind of weird, unrealistic way. But with that and
+  the shoulders and back posture all figured out, I think we have a really good hillside slide to work off of, and then we can do this for toe side in a few
+  passes as well, and then put those into the game"). The front hand had been put behind its elbow. An elbow now only folds toward the front of the chest, the
+  chest and hips turn smoothly and near one another, and the trunk can round (`back` in the pose, metres; `roundBack` in bikeMesh.js bends it). A nearly
+  straight limb takes the way it bends from the frames round it (retarget.mjs). How round the back is was judged by eye from behind. The toeside's front knee
+  is mostly hidden by the back leg, and stands a few inches further out than it may have.
+- **In the game** (2026-12-27): both slides are what the rider does in a slide with the hands off the road, on every board and on Dropout. `src/boardmoves.js` finds the
+  moment of the clip from the board's own numbers: the kick-out follows how far the board has come round, the hold runs on at the clip's speed and then breathes,
+  the ride-out starts when the wheels hook up and fades into standing after half a second. The board comes round about 85 degrees in the game and 45 to 55 in
+  the clips, so the chest and arms turn back toward the way you are going by half the difference. Goofy and switch are mirrored. With a glove down (tucked
+  into the slide), in a 180, in the air, pushing or with a foot out, the stances by eye show as before. No riding changed. It reads only plain fields of the
+  board, so the slow motion replay shows it too. Its moments and rates are guesses; Finn has not ridden it.
+- After a 180 the rider's hands and feet were swapped end for end as well as turned round, which crossed the arms and legs all the time you rode switch.
+  Mended (2026-12-27): F is the leading hand and foot, the stance is mirrored along the board, and the hand-over at the turn takes a quarter of a second.
 - A tracked body's shoes stay planted and point one way (`soles` in poseRagdoll, bikeMesh.js), and the back one can come up on its toes (`heelB`, metres,
   from retarget.mjs). The game's own stances still turn the shoe with the knee, square to the shin.
 - MediaPipe's pose model, tried on the same clips, lost the rider in 3 frames of 10 and often had the legs wrong.
@@ -300,8 +314,8 @@ The rest of the list Finn approved ("now and next seems good"), as far as it wen
   clip.motion.json clip.poses.json` puts that body on the deck (says heelside or toeside, how far round, when); `node tools/mocap/film.mjs clip.poses.json
   out.mp4` films it beside the rider as it is now. `node tools/mocap/retarget_check.mjs` tries the middle step on made-up riders: a body shaken by 1.2 cm
   and thrown off in three places comes back within 2 cm on average, 9 at the worst.
-- In the game: `rider.userData.motion = { pose, w }` in boardlook.js stands a tracked body in for the stance (w 0 to 1). Nothing sets it yet, and with it
-  unset nothing is different. How it keeps time with the physics (kick-out, hold, hook-up) is still to be settled.
+- In the game: `rider.userData.motion = { pose, w }` in boardlook.js stands a tracked body in for the stance (w 0 to 1). The filming
+  tools set it; in the game the slides come from boardmoves.js, and `motion`, when set, goes before them. `film.mjs --alone` films only the tracked body.
 - That one's tracker is SAM 3D Body (Meta's SAM License, which allows this), the road's slope from Depth Anything V2 Metric Outdoor Small (Apache 2.0). Not
   GVHMR or anything on SMPL (its license is for non-commercial research), and not MoGe's weights (non-commercial).
 - The tracker does not see the board. Where it points comes from the two ankles, so both feet must be on it, and its angle is measured from where it
