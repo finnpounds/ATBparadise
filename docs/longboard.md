@@ -152,6 +152,25 @@ Kingpin Pass and Easy Street: one paved hill and one flat street, three boards w
     it: the lean of a carve builds over most of a second, the whole body goes over with the arms spread, a tuck has the chest on the front thigh and
     the hands behind. Nothing of its art, names or numbers is used.
   - Guesses, unfelt: all of it.
+- **One scheme for boards and skis (2026-12-27).** Finn: "if you nose butter off things you should catch air. also do research on the most intuitive
+  ski and skate game controls and implement them. sliding control and grip/slip stuff being fun and intuitive is crucial".
+  - Read: EA on Flick-It (the left stick steers, the right stick is the board, the triggers grab; it is back in the new skate. because it is "the
+    FEELING of skateboarding"), a guide to the new skate.'s powerslide (a stick held, ended by letting go), Skater XL's makers (each stick a foot, no
+    canned tricks, "the controls [are] not the challenge"), Riders Republic's two schemes (tricks on buttons with a free camera, or on the right stick
+    with a camera that follows), Shredders (you carve and pop, spins are wound up first). Their sites gave little on slides; what Steep, SSX and
+    Lonely Mountains do is from memory, not read. What they share: one stick steers and nothing else; what the feet do is on the other stick;
+    wind up, then let go; a slide is something held, and how you let go of it is the skill.
+  - The scheme, the same on skis (docs/skiing.md has their side): left stick steers and leans. Right stick is the feet: across throws the tail out,
+    the angle follows the stick, held is held; let go with the left stick centred and it straightens to the way you are going; let go while steering
+    the way the nose points and the wheels bite (`bite`, under `BITE` 42 degrees: the feet hold the board where it points and the wheels bring you
+    round to it); right over and let go at once is a 180; back is a crouch and flicked forward the pop. L1 presses the tail, R1 the nose (`press`
+    in the input; Z and X on the keys in the game and on the page): a manual or a nose manual, all the weight on that truck, and the lean stick then pivots the board (`PIVOT`): a butter.
+    A press held as the ground ends springs you up (`butter()`, `BUTTER` 0.55 of an ollie, a little on a board with no tail), off a kerb too, and
+    you do not roll in over a coping while pressed. L2 the plain brake, R2 the tuck and low in a slide. ✕ pushes. ○ is a full pop. On the page L1 and R1 still move you between starts, but only stood still.
+  - Measured (boardcheck): a manual held 2.2 s, 36 ft; half the stick for 1.2 s turns the park board 35 degrees rolling, 129 in a nose press; off
+    a 20 inch ledge pressed, 17 in up on the park board, 11 on the cruiser, 5 on the downhill board, and nothing with no press; off a 6 inch kerb 17 in.
+    A slide let go at 29 degrees and 29 mph: stick centred you go on 24 degrees round with 86% of the speed; bitten, 41 degrees with 76%, and it is never rough enough to throw you.
+  - Guesses, unfelt: all of it. Not built: balance in a manual (you cannot fall out of one), presses on touch, a hand on the snow's twin for boards.
 - Not felt by Finn, so open: every number above; whether stick-right is the right way round for a slide; whether easing home is too strict or too kind;
   the poses, though they are now set against video; sound. The steeper hill and grippier wheels have not been ridden by him yet.
 - Later ideas: pumping, manuals, nollies, airs that come back in; more hills; racing a ghost of your best run; rain; cones

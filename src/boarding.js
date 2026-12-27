@@ -309,9 +309,11 @@ function readInput(dt) {
   else { S.since += dt; if (S.back && ry < -0.3 && S.since < 0.3) { pop = true; flick = Math.abs(rx) > 0.4 ? Math.sign(rx) : 0; scoop = S.scoop; } if (pop || S.since > 0.3) S.back = S.scoop = 0; }
   if (S.key && !keyK) { pop = true; flick = (k('KeyJ') ? 1 : 0) - (k('KeyL') ? 1 : 0); scoop = k('ShiftLeft') || k('ShiftRight') ? (flick || 1) : 0; if (scoop && flick) flick = 0; }
   S.key = keyK;
+  if (press.circle && !pop) { pop = true; S.full = true; } else if (!pop) S.full = false;   // ○ is a full pop, no stick needed
   const popping = ry > 0.3 || S.back > 0 || keyK || pop || b?.air;
   const i = {
-    crouch: Math.max(clamp((ry - 0.2) / 0.7, 0, 1), keyK ? 1 : 0), pop, flick, scoop,
+    crouch: Math.max(clamp((ry - 0.2) / 0.7, 0, 1), keyK || (pop && S.full) ? 1 : 0), pop, flick, scoop,
+    press: (B(5) > 0.5 || k('KeyX') ? 1 : 0) - (B(4) > 0.5 || k('KeyZ') ? 1 : 0),     // R1 the nose, L1 the tail
     lean: clamp(-dead(pad?.axes[0] ?? 0) + keyLean - touch.lean, -1, 1),
     slide: popping ? 0 : clamp(-dead(pad?.axes[2] ?? 0, 0.14) + keySlide - touch.slide, -1, 1),
     tuck: Math.max(B(7), k('KeyW') || k('ArrowUp') ? 1 : 0, touch.tuck),
@@ -320,7 +322,7 @@ function readInput(dt) {
     sip: k('KeyV') || t('KeyV') ? 'beer' : k('KeyN') || t('KeyN') ? 'smoke' : B(10) > 0.5 ? 'last' : touch.sip || null,      // a sip or a drag (boardhand.js)
   };
   const ui = {
-    again: press.triangle || t('KeyR'), menu: press.options || t('Escape') || t('KeyP'), prev: press.l1 || t('BracketLeft'), next: press.r1 || t('BracketRight'),
+    again: press.triangle || t('KeyR'), menu: press.options || t('Escape') || t('KeyP'), prev: (press.l1 && b && speed(b) < 0.8) || t('BracketLeft'), next: (press.r1 && b && speed(b) < 0.8) || t('BracketRight'),   // (rolling, L1 and R1 are the presses)
     up: press.up || (paused && (t('ArrowUp') || t('KeyW'))), down: press.down || (paused && (t('ArrowDown') || t('KeyS'))), left: press.left || t('Minus') || (paused && (t('ArrowLeft') || t('KeyA'))), right: press.right || t('Equal') || (paused && (t('ArrowRight') || t('KeyD'))),
     ok: (paused && (press.cross || t('Enter') || t('Space'))), back: paused && press.circle,
   };
@@ -357,7 +359,7 @@ function buildMenu() {
 let menuNote = '';
 function drawMenu() {
   const rows = menuRows.filter(r => !r.head), on = rows[menuAt];
-  menuEl.innerHTML = `<div class="card"><h2>${STREET ? 'Easy Street' : 'Kingpin Pass'}</h2><p>${b.kit.pop ? 'Pull the right stick back to crouch and flick it forward to ollie: flicked off to one side the board flips, pulled back to one side first it turns round under you, and the left stick spins you in the air. ' : ''}Lean with the left stick. Hold R2 to tuck. Push the right stick the way you want the nose to go to slide, hold it there, and ease it back to hook up; let it snap back and the board comes back on its own, rougher. Right over and let go for a 180. In a tuck a slide is glove down; stood up it is hands up. L3 is a sip on the house, twice quickly a drag (V and N on the keyboard).</p>${menuRows.map(r => r.head ? `<h3>${r.head}</h3>` : `<div class="row${r === on ? ' on' : ''}${r.isSet?.() ? ' set' : ''}" data-i="${rows.indexOf(r)}"><span>${r.name}</span><b>${r.value()}</b></div>`).join('')}<div class="says">${menuNote || (typeof on.says === 'function' ? on.says() : on.says)}</div></div>`;
+  menuEl.innerHTML = `<div class="card"><h2>${STREET ? 'Easy Street' : 'Kingpin Pass'}</h2><p>${b.kit.pop ? 'Pull the right stick back to crouch and flick it forward to ollie: flicked off to one side the board flips, pulled back to one side first it turns round under you, and the left stick spins you in the air. ' : ''}Lean with the left stick. Hold R2 to tuck. Push the right stick the way you want the nose to go to slide, hold it there, and ease it back to hook up; let it snap back and the board comes back on its own, rougher. Let go while you steer the way the nose points and the wheels bite: you leave along the nose. Right over and let go for a 180. L1 presses the tail and R1 the nose: hold one over any edge and it springs you into the air. ○ is a quick full pop. In a tuck a slide is glove down; stood up it is hands up. L3 is a sip on the house, twice quickly a drag (V and N on the keyboard).</p>${menuRows.map(r => r.head ? `<h3>${r.head}</h3>` : `<div class="row${r === on ? ' on' : ''}${r.isSet?.() ? ' set' : ''}" data-i="${rows.indexOf(r)}"><span>${r.name}</span><b>${r.value()}</b></div>`).join('')}<div class="says">${menuNote || (typeof on.says === 'function' ? on.says() : on.says)}</div></div>`;
   menuEl.querySelector('.row.on')?.scrollIntoView({ block: 'nearest' });
 }
 menuEl.addEventListener('click', e => { const r = e.target.closest('.row'); if (!r) { if (e.target === menuEl) openMenu(false); return; } menuAt = Number(r.dataset.i); const row = menuRows.filter(q => !q.head)[menuAt]; menuNote = ''; if (row.go) row.go(); else row.turn?.(e.clientX < r.getBoundingClientRect().right - 60 ? -1 : 1); if (paused) drawMenu(); });
