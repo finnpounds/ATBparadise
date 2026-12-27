@@ -1762,6 +1762,7 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
       flyOn(d, dt, was => {
         const at = mode.friends ? null : dares.flew(d, was, [d.x, d.y, d.z], mode.from, true);   // a dare's bell, screen or ring (dares.js)
         if (at) { sound.clank(); if (at.kind === 'hit') Object.assign(d, { hitTree: true, slide: false, edge: 0, vx: d.vx * -0.15, vy: Math.min(0, d.vy), vz: d.vz * -0.15 }); }
+        if (!mode.friends && !d.done && !d.slide && small?.flew?.(d, was)) { Object.assign(d, { hitTree: true, done: 'ground' }); return true; }      // a town's own basket (hobbyTown.js)
         const hit = !h || d.done || d.slide ? null : basket(d, was, h.basket[0], by, h.basket[1]);
         if (hit === 'chains') return inside = true;
         if (hit) {

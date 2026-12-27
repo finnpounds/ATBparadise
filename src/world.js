@@ -281,6 +281,13 @@ export function trailAt(x, z, within = 12) {
 // The footpaths (hikes.js), laid once everything has its place: trodden into the ground where it is bare grass or rock, what grows on
 // them out of the way. They are no paths of this map's: nothing looks for them but the ground and the name on the screen.
 let footNames = null;
+// Lanes laid late, on ground already cleared for them (hobbyTowns.js): [{ surface, half, pts }].
+export function treadWays(ways) {
+  for (const w of ways) for (let i = 0; i + 3 < w.pts.length; i += 2) {
+    const [ax, az, bx, bz] = w.pts.slice(i, i + 4), n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.5);
+    for (let k = 0; k <= n; k++) stamp(grid, ax + (bx - ax) * k / n, az + (bz - az) * k / n, w.half, NAMES.indexOf(w.surface), true);
+  }
+}
 export function treadHikes(hikes) {
   if (!hikes.length) return;
   footNames = new Map(); const dirt = NAMES.indexOf('dirt'), bare = new Set();
@@ -1410,7 +1417,7 @@ export function blocked(x, z, up = 0, y, body = BIKE) {
   for (let i = 0; i < SOLIDS.length; i++) {
     const o = SOLIDS[i], dx = x - o.x, dz = z - o.z;
     if (past?.boxes?.has(o)) continue;
-    if (dx > o.r || -dx > o.r || dz > o.r || -dz > o.r || up > o.low && up < Infinity || y >= o.top) continue;
+    if (dx > o.r || -dx > o.r || dz > o.r || -dz > o.r || up > o.low && up < Infinity || y >= o.top || y < o.foot - BELOW) continue;
     const u = dx * o.ux + dz * o.uz, v = dx * o.uz - dz * o.ux, pu = o.hd + body - Math.abs(u), pv = o.hw + body - Math.abs(v);
     if (pu > 0 && pv > 0) {
       const su = Math.sign(u) || 1, sv = Math.sign(v) || 1;
@@ -3109,7 +3116,8 @@ export const clearLanes = lines => clearLines(lines);   // everything growing or
 // A solid box laid late, turned with (ux, uz) along hd and across hw (railway.js: a viaduct's piers), as the lifts' towers are.
 // low: how tall it is, where a disc or a stone can go over the top of it (a wall, a rail). Nothing given: nothing goes over. A bike or a walker never does.
 // top: the height its top is at, where something stands on it and over it (horsecourse.js: a pillar, a tower with a roof you ride onto): nothing over that is stopped.
-export const addSolid = (x, z, ux, uz, hw, hd, low = Infinity, top = Infinity) => SOLIDS.push({ x, z, ux, uz, hw, hd, low, top, r: Math.hypot(hw, hd) + BIKE + 0.1 });
+// foot: the height its underside is at, where it stands up on a deck with room beneath (hobbyTowns.js: a hut in the trees): nobody walking under it is stopped.
+export const addSolid = (x, z, ux, uz, hw, hd, low = Infinity, top = Infinity, foot) => SOLIDS.push({ x, z, ux, uz, hw, hd, low, top, ...(foot !== undefined && { foot }), r: Math.hypot(hw, hd) + BIKE + 0.1 });
 if (PARKS) for (const s of PARKS.solids) addSolid(s.x, s.z, s.ux, s.uz, s.hw, s.hd, s.low);       // a skatepark's ledges and the overpass's pillars
 for (const [x0, z0, x1, z1] of QUAYS) { const l = Math.hypot(x1 - x0, z1 - z0); addSolid((x0 + x1) / 2, (z0 + z1) / 2, (z1 - z0) / l, (x0 - x1) / l, l / 2, 0.15); }
 // Our own buildings and pieces (ownSizes.js) while things are placed are their whole box; once all is placed (floors.js) only what is solid of them stops anyone.

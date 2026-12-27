@@ -9451,6 +9451,37 @@ if (!process.env.MAP) { // The 8:15 (docs/train.md): its table holds what its ch
   console.log(`\nBoxes: ${boxes.length} (${tins.length} locked), with ${world.STASHES.length} finds in them; ${world.DROP_SPOTS.length} places for parcels; half stand more than ${off[off.length >> 1].toFixed(0)} m off any trail; laid in ${ms.toFixed(0)} ms\n  ${Object.entries(kinds).map(([k, n]) => `${n} ${k}`).join(', ')}`);
   if (bad.length) fail.push(`the boxes: ${[...new Set(bad)].slice(0, 12).join('; ')}`);
 }
+// High Flange's hobby towns (hobbyTowns.js; Finn, 2026-12-27: "a kendama town, skiing town, shooting town, disc town etc... all with their own fun architecture styles and quirky npc's"): laid last and nothing
+// placed before has moved, every ramp, bridge, porch and lane can be ridden, the room and the wheel can be walked up to, and what they say and hold up adds up.
+{
+  const T = await import('./src/hobbyTowns.js'), { treeIn } = await import('./src/clearance.js'), bad = [], placed = () => JSON.stringify([world.CAPS, world.STASHES, world.DROP_SPOTS, world.PLATES, world.SIGHTS, world.WORKSHOPS, world.BUILDINGS, PATHS.map(p => p.pts), world.GRINDS.length]), had = placed(), trees = world.TREES.length, H = T.layHobbyTowns(world);
+  if (placed() !== had) bad.push('laying them moved something');
+  if (MAP_ID === 'highflange' ? !H.cup || !H.top || !H.chains : Object.keys(H).length) bad.push('they are on the wrong island');
+  if (H.cup) {
+    const was = world.feetAt(null), { cup, top, chains } = H;
+    // Along a way at the height of whoever is on it: no step over 4 in, nothing in the way. foot: narrower than a bike is.
+    const go = (name, pts, touch = 0) => { let y = pts[0][1], hit = 0, step = 0; for (let i = 0; i + 1 < pts.length; i++) { const [a, b] = [pts[i], pts[i + 1]], n = Math.ceil(Math.hypot(b[0] - a[0], b[2] - a[2]) / 0.1); for (let k = 0; k <= n; k++) { const x = a[0] + (b[0] - a[0]) * k / n, z = a[2] + (b[2] - a[2]) * k / n; world.feetAt(y, x, z); const h = world.height(x, z); step = Math.max(step, Math.abs(h - y)); y = h; if (world.blocked(x, z, 0, y + 0.1)) hit++; } } world.feetAt(null); if (step > 0.1) bad.push(`${name}: a step of ${step.toFixed(2)} m`); if (hit > touch) bad.push(`${name}: something in the way`); if (Math.abs(y - pts.at(-1)[1]) > 0.25) bad.push(`${name}: you end ${(y - pts.at(-1)[1]).toFixed(1)} m off it`); };
+    const on = (x, z) => [x, height(x, z), z];
+    chains.ramps.forEach((r, i) => go(`ramp ${i + 1} at Chains`, [on(r.b[0] + r.ux * 3, r.b[2] + r.uz * 3), r.b, r.a, [r.a[0] - r.ux, r.a[1], r.a[2] - r.uz]]));
+    const round = (h, a, b) => { const A = Math.atan2(a[0] - h.x, a[2] - h.z), B = Math.atan2(b[0] - h.x, b[2] - h.z), d = Math.atan2(Math.sin(B - A), Math.cos(B - A)); return Array.from({ length: 17 }, (_, i) => [h.x + Math.sin(A + d * i / 16) * 3.15, h.y, h.z + Math.cos(A + d * i / 16) * 3.15]); };
+    go('the loop of bridges', chains.bridges.flatMap((b, i) => [...round(chains.huts[i], chains.bridges.at(i - 1).pts.at(-1), b.pts[0]), ...b.pts]));
+    go('under the dye house', [[chains.stage.x, chains.stage.z], [590, -72.5]].map(([x, z]) => [x, height(x, z, false), z]));
+    for (const q of top.sheds) { const at = (u, v) => on(...q.place(u, v)), x = q.side * (q.hw - 1), z = q.porch / 2 + q.hd, porch = v => { const [a, , b] = at(v, z - 0.7); return [a, q.y, b]; }; go(`the ${q.k} shed's porch`, [at(x, z + 5), at(x, z + 3.4), porch(x), porch(-x)]); }
+    { const w = top.wheel; go('the big wheel', [on(w.x, w.z + 10), on(w.x, w.z + 8.3), [w.x, w.y + w.step, w.z + 2.6]]); if (w.stand.y + 1.7 < w.y + w.hub - 0.5) bad.push('the hub is out of reach'); }
+    { const R = cup.room, s = Math.sin(R.a), c = Math.cos(R.a); go('the room at Big Cup', [[cup.at[0], cup.y, cup.at[1]], [R.x + s * 5, cup.y, R.z + c * 5], [R.x - s * 1.4, cup.y, R.z - c * 1.4]], 2); }
+    cup.lanes.forEach((l, i) => go(`lane ${i + 1} at Big Cup`, l.map(q => on(...q))));
+    if (cup.ball.y - cup.ball.r - cup.y < 2.4) bad.push('the ball over Big Cup is low enough to hit');
+    const boxes = [...cup.houses.map(h => ({ x: h.x, z: h.z, s: 0, c: 1, hw: h.r, hd: h.r, y0: cup.y, y1: cup.y + 7 })), ...top.sheds.map(q => ({ x: q.x, z: q.z, s: Math.sin(q.a), c: Math.cos(q.a), hw: q.hw, hd: q.hd, y0: q.y, y1: q.y + 3 })), ...chains.huts.map(h => ({ x: h.x, z: h.z, s: 0, c: 1, hw: h.r, hd: h.r, y0: h.y, y1: h.y + 3 }))];
+    for (const b of boxes) if (world.TREES.some(t => Math.abs(t[0] - b.x) < 14 && Math.abs(t[1] - b.z) < 14 && treeIn(t, [b]))) bad.push(`a tree grows through a building at (${b.x.toFixed(0)}, ${b.z.toFixed(0)})`);
+    for (const [n, f] of Object.entries({ ...cup.folk, ...top.folk, ...chains.folk })) if (world.waterAt(f.x, f.z) >= 0) bad.push(`${n} stands in water`);
+    world.feetAt(was);
+    console.log(`\nHobby towns: ${cup.houses.length} houses at Big Cup, ${top.sheds.length} sheds at Topmount, ${chains.huts.length} tree houses and ${chains.bridges.length} bridges at Chains; ${trees - world.TREES.length} trees out of the way`);
+  }
+  if (T.liftAt(0) !== 0 || T.liftAt(T.LIFTS.stay + T.LIFTS.go + 1) !== 1 || Array.from({ length: 300 }, (_, i) => Math.abs(T.liftAt(i / 10 + 0.1) - T.liftAt(i / 10))).some(d => d > 0.03)) bad.push('the basket lift jumps');
+  if (T.throwWords(5) !== 'One putt' || T.throwWords(605) !== 'Seven drives and a putt' || [5, 40, 90, 700, 1500].some(m => /undefined|NaN|No /.test(T.throwWords(m)))) bad.push(`directions in throws: ${[5, 40, 90, 605, 700, 1500].map(T.throwWords).join('; ')}`);
+  if (T.cardFor.ken(0, 0) < 1 || T.cardFor.ken(40, 400) !== 10 || T.cardFor.air(0.2) < 2 || T.cardFor.air(9) !== 10) bad.push('the judge holds up a card there is not');
+  if (bad.length) fail.push(`the hobby towns: ${[...new Set(bad)].slice(0, 10).join('; ')}`);
+}
 // Wrenchberg's ski town (lastchair.js; Finn, 2026-12-27: "a skiing town ... all with their own fun architecture styles and quirky npc's"): laid last of all and
 // moves nothing, clear of every trail, ski run, lift and find; every counter, seat and person can be walked to; the fire looks up the East Run.
 {
