@@ -34,7 +34,7 @@ export const LOCKS = {
   bar: () => ({ who: barkeep(), open: s => favours(s) >= FAVOURS, say: s => `The key’s behind the bar at ${BAR.name}. ${barkeep()} hands it over after ${FAVOURS} favors: ${Math.min(FAVOURS, favours(s))} done.` }),
   post: () => ({ who: POST?.name ?? 'the post office', open: s => (s.jobsDone?.length ?? 0) >= PARCELS, say: s => `Held for whoever has carried ${PARCELS} parcels on this island: ${Math.min(PARCELS, s.jobsDone?.length ?? 0)} so far.` }),
 };
-export const lockOf = b => b.lock ? LOCKS[b.lock.by](b) : null;
+export const lockOf = b => !b.lock ? null : b.lock.open ? b.lock : LOCKS[b.lock.by](b);      // a story can lock one its own way: lock: { who, open(state), say(state) }
 export const locked = (s, b) => !!b.lock && !emptied(s, b) && !lockOf(b).open(s);
 // Those whose key has come to you since you were last told: said once each (state.keysGot).
 export function newKeys(s) { const l = BOXES.filter(b => b.lock && !emptied(s, b) && !s.keysGot?.includes(b.id) && lockOf(b).open(s)); if (l.length) (s.keysGot ??= []).push(...l.map(b => b.id)); return l; }
