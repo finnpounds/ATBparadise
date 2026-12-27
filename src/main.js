@@ -4038,7 +4038,7 @@ function ridesFrame(dt, at, onBike) {
 // What the story and its work orders say has happened, shown.
 function storyEvents(list) {
   for (const e of list) {
-    if (e.kind === 'scene') { cupsHome(); if (party.riding()) continue; if (moments?.has(e.id)) moments.play(e.id, e.id === 'signal' ? () => cutscene.play('signal', sceneOver) : sceneOver); else if (cutscene.has(e.id)) cutscene.play(e.id, sceneOver, e.id === 'arrive'); }   // first in its list: the words and the coin wait for it
+    if (e.kind === 'scene') { cupsHome(); if (party.riding()) continue; if (moments?.has(e.id)) mendedScene(e.id); else if (cutscene.has(e.id)) cutscene.play(e.id, sceneOver, e.id === 'arrive'); }   // first in its list: the words and the coin wait for it
     else if (e.kind === 'came') { const k = PEOPLE.findIndex(p => p.id === e.who), n = ANGLERS.findIndex(a => a.name === e.who); if (folks[k]) buildFolk(k); if (anglerMesh[n]) { scene.remove(anglerMesh[n]); buildAngler(n); } if (localMade.has(e.who)) { scene.remove(localMade.get(e.who)); localMade.delete(e.who); } if (e.line) markCame(state, e.line); }
     else if (e.kind === 'left') continue;
     else if (e.kind === 'quiet') { lines.length = 0; hush(); }           // whatever was still being read out: you are there now
@@ -4135,6 +4135,11 @@ const cupsHome = () => { if (moments && MAP_ID !== 'tutorial') bringCups(state, 
 const sceneFree = () => (activities.standing() ? activities.onFoot() : !activities.busy() && bike.grounded) && !sprint && !crash && !skiing.on() && !skating.on() && !horseback.on() && !liftRide.on() && !trains.on() && !metro.on() && !flying.on() && !boating.on() && !motoring.on() && !cozy?.on() && !homeDays?.on() && !photo.busy();
 const sceneHolds = () => cutscene.on() || cutscene.due() || !!moments?.due(), toldAfter = [];
 const afterScene = f => { if (sceneHolds()) toldAfter.push(f); else f(); };
+// A thing mended: a few seconds of it going again (running.js), and then the scene you play about it.
+function mendedScene(id) {
+  const go = () => moments.play(id, id === 'signal' ? () => cutscene.play('signal', sceneOver) : sceneOver);
+  if (cutscene.has(`run.${id}`)) cutscene.play(`run.${id}`, go, false, () => moments.stage?.S.dark >= 1); else go();
+}
 function sceneOver() { for (const f of toldAfter.splice(0)) f(); nextLine(); }
 let sceneRode = false, sceneHid = [], swallow = null;
 // The game's own figures of the people in a scene are put away meanwhile, or there would be two of them. null: all back.
@@ -4149,7 +4154,7 @@ const clockFor = hour => Array.from({ length: 240 }, (_, i) => i / 10).reduce((a
 // The station's train, d meters short of its place (null: none), for a scene.
 function trainAt(d) { if (!coach) return; coach.visible = d !== null; if (d !== null) coach.position.set(Math.cos(STATION.facing) * d, 0, -Math.sin(STATION.facing) * d); }
 const cutscene = createCutscene({ scene, camera, from: {
-  sound, show: repairMesh.show, keeper: () => buildKeeper(APRONS[0], false), here: () => here(), done: () => state.work?.done.length ?? 1,
+  sound, show: repairMesh.show, keeper: () => buildKeeper(APRONS[0], false), here: () => here(), done: () => state.work?.done.length ?? 1, kits: () => repairs.kits(state), night: () => daylight().day < 0.45, tide: k => { sceneTide = k; },
   you(q) {                                             // you on your bike, for the camera only: null puts it back where it is
     if (!q) { if (sceneRode) poseBike(bikeMesh, bike, false, 0.02); sceneRode = false; return; }
     sceneRode = true;
