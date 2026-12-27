@@ -3,12 +3,13 @@
 // top of that lift to any trail near its bottom station's height: a search over a 5 m grid in moves of 10 to 25 m and some
 // seventy headings that holds the grade under the limit given (13% if none), charges for turns, for climbing on the way down
 // and for running beside another path, and keeps off water, buildings, lift stations, flow zones, the games and everything
-// there is to find. About 40 s. `DUMP=1` prints the search's map when no route is found.
+// there is to find. About 40 s. `FROM=x,z` and `TO=x,z` give it ends of its own. `DUMP=1` prints the search's map when no route is found.
 const world = await import('../src/world.js'), V = await import('../src/venues.js'), C = await import('../src/camp.js');
+world.clearLiftLines(); world.layLateTrails();                                             // (which puts in the ones that are never in a map's file)
 const lift = world.LIFTS.find(l => l.name === (process.argv[2] || 'Kasumi Chair'));
 if (!lift) throw new Error('no such lift');
 const MAXG = +(process.argv[3] || 0.13), STEP = 5;
-const zones = await (async () => { world.clearLiftLines(); world.layLifts(C.CAMPSITES.map(c => [c.x, c.z, 9])); return await world.layFlow(); })();
+const zones = await (async () => { world.layLifts(C.CAMPSITES.map(c => [c.x, c.z, 9])); return await world.layFlow(); })();
 const keep = [];                                                      // [x, z, metres]
 const off = (list, by) => { for (const o of (list || []).filter(Boolean)) { const x = o.x ?? o[0], z = o.z ?? o[1]; if (isFinite(x)) keep.push([x, z, by + (o.r && o.r < 12 ? 0 : 0)]); } };
 off(world.STASHES, 4); off(world.PLATES, 4); off(world.SIGHTS, 6); off(world.DROP_SPOTS, 4); off(world.MAILBOXES, 4); off(world.WEEDS, 4); off(world.LITTER, 2); off(world.CAPS, 2);
@@ -20,7 +21,9 @@ for (const b of world.BUILDINGS) keep.push([b.x, b.z, Math.hypot(b.w, b.d) / 2 +
 const gap = (x, z) => { const [d, p] = world.nearestPath(x, z); return d - p.half; };
 // The ends: on the paths nearest the stations, 30 m or more from each so the stations' pads are as they were.
 const endBy = st => { let best = null; for (const p of world.PATHS) { if (!p.name || p.flow) continue; for (let i = 0; i < p.pts.length; i += 2) { const d = Math.hypot(p.pts[i] - st[0], p.pts[i + 1] - st[1]); if (d > 30 && d < 70 && (!best || d < best.d) && world.surfaceAt(p.pts[i], p.pts[i + 1]) !== 'water') best = { d, x: p.pts[i], z: p.pts[i + 1], name: p.name }; } } return best; };
-const A = endBy(lift.to), B = endBy(lift.from);
+// `FROM=x,z` starts it at a place of its own (a top no path goes to yet), `TO=x,z` makes for the trails round another place than the bottom station.
+const own = v => { const [x, z] = v.split(',').map(Number); return { x, z, name: 'there' }; }, foot = process.env.TO ? process.env.TO.split(',').map(Number) : lift.from;
+const A = process.env.FROM ? own(process.env.FROM) : endBy(lift.to), B = process.env.TO ? own(process.env.TO) : endBy(lift.from);
 console.error(`from ${A.name} at ${Math.round(A.x)}, ${Math.round(A.z)} (${world.height(A.x, A.z).toFixed(0)} m) to ${B.name} at ${Math.round(B.x)}, ${Math.round(B.z)} (${world.height(B.x, B.z).toFixed(0)} m)`);
 const x0 = Math.min(A.x, B.x) - 330, z0 = Math.min(A.z, B.z) - 330, nx = Math.ceil((Math.abs(A.x - B.x) + 660) / STEP), nz = Math.ceil((Math.abs(A.z - B.z) + 660) / STEP);
 const H = new Float32Array(nx * nz), OK = new Uint8Array(nx * nz);
@@ -41,8 +44,8 @@ const ci = (x, z) => [Math.round((x - x0) / STEP), Math.round((z - z0) / STEP)];
 const [ai, aj] = ci(A.x, A.z), [bi, bj] = ci(B.x, B.z);
 // The way down may end anywhere it can join a named trail near the bottom station's level and within 260 m of it: the face
 // straight under a chair is often too steep for any trail, and the foot of it can be shut in.
-const GOAL = new Uint8Array(nx * nz), yB = world.height(...lift.from);
-for (const p of world.PATHS) { if (!p.name || p.flow || p.surface === 'road') continue; for (let i = 0; i < p.pts.length; i += 2) { const x = p.pts[i], z = p.pts[i + 1]; if (Math.hypot(x - lift.from[0], z - lift.from[1]) < 260 && Math.hypot(x - lift.from[0], z - lift.from[1]) > 30 && Math.abs(world.height(x, z) - yB) < 10) { const [gi, gj] = ci(x, z); if (gi >= 0 && gj >= 0 && gi < nx && gj < nz && OK[gj * nx + gi]) GOAL[gj * nx + gi] = 1; } } }
+const GOAL = new Uint8Array(nx * nz), yB = world.height(...foot);
+for (const p of world.PATHS) { if (!p.name || p.flow || p.surface === 'road' && !process.env.TO) continue; for (let i = 0; i < p.pts.length; i += 2) { const x = p.pts[i], z = p.pts[i + 1]; if (Math.hypot(x - foot[0], z - foot[1]) < (process.env.TO ? 40 : 260) && Math.hypot(x - foot[0], z - foot[1]) > (process.env.TO ? -1 : 30) && Math.abs(world.height(x, z) - yB) < 10) { const [gi, gj] = ci(x, z); if (gi >= 0 && gj >= 0 && gi < nx && gj < nz && OK[gj * nx + gi]) GOAL[gj * nx + gi] = 1; } } }
 const N = nx * nz * DIRS, dist = new Float64Array(N).fill(Infinity), prev = new Int32Array(N).fill(-1);
 // A plain binary heap of [cost, state].
 const heap = []; const push = (c, s) => { heap.push([c, s]); let i = heap.length - 1; while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
@@ -75,7 +78,7 @@ if (end < 0) { let seen = 0, low = Infinity, at = null; for (let s = 0; s < N; s
 let pts = [];
 for (let s = end; s >= 0; s = prev[s]) { const k = Math.floor(s / DIRS); pts.unshift([x0 + (k % nx) * STEP, z0 + Math.floor(k / nx) * STEP]); }
 pts[0] = [A.x, A.z];
-{ const [x, z] = pts[pts.length - 1], [, q] = world.nearestPath(x, z); let best = null; for (let i = 0; i < q.pts.length; i += 2) { const d = Math.hypot(q.pts[i] - x, q.pts[i + 1] - z); if (!best || d < best[0]) best = [d, q.pts[i], q.pts[i + 1]]; } pts[pts.length - 1] = [best[1], best[2]]; B.x = best[1]; B.z = best[2]; B.name = q.name; console.error(`joins ${q.name} at ${Math.round(B.x)}, ${Math.round(B.z)}, ${Math.round(Math.hypot(B.x - lift.from[0], B.z - lift.from[1]))} m from the bottom station`); }
+{ const [x, z] = pts[pts.length - 1], [, q] = world.nearestPath(x, z); let best = null; for (let i = 0; i < q.pts.length; i += 2) { const d = Math.hypot(q.pts[i] - x, q.pts[i + 1] - z); if (!best || d < best[0]) best = [d, q.pts[i], q.pts[i + 1]]; } pts[pts.length - 1] = [best[1], best[2]]; B.x = best[1]; B.z = best[2]; B.name = q.name; console.error(`joins ${q.name} at ${Math.round(B.x)}, ${Math.round(B.z)}, ${Math.round(Math.hypot(B.x - foot[0], B.z - foot[1]))} m from where it was to go`); }
 for (let pass = 0; pass < 2; pass++) {                                 // corners cut twice: easy curves, the ends kept
   const out = [pts[0]];
   for (let i = 0; i < pts.length - 1; i++) { const [ax, az] = pts[i], [bx, bz] = pts[i + 1]; out.push([ax * 0.75 + bx * 0.25, az * 0.75 + bz * 0.25], [ax * 0.25 + bx * 0.75, az * 0.25 + bz * 0.75]); }

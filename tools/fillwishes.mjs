@@ -160,4 +160,27 @@ export const MORE = { west: [
   { t: 'Hoodoo Alley', m: 730, w: 'sight', k: 'boules', room: 2.6, n: 'The Alley Court', say: 'Boules on red gravel, a chalk score on the rock behind. It is 11 to 12 and has been since spring.' },
   { t: 'Gooseneck', m: 780, w: 'rolls', n: 5 },
   { t: 'Sunset Rim', m: 65, w: 'waves', n: 4 },
+], highland: [
+  // Loch Ring's four ways down (Finn, 2026-12-27: "There's not enough going on"). The Long Dram, off Sgùrr Mòr
+  { t: 'The Long Dram', m: 60, w: 'sight', k: 'casks', room: 1.8, reach: 60, n: 'The Top Shelf', say: 'Three casks at the top of the line, kept for best. Nobody has said what best is. They get turned a quarter every Sunday, just in case.' },
+  { t: 'The Long Dram', m: 180, w: 'berm' }, { t: 'The Long Dram', m: 330, w: 'waves', n: 4, steep: 0.2 }, { t: 'The Long Dram', m: 480, w: 'berm' },
+  { t: 'The Long Dram', m: 620, w: 'table', steep: 0.2 }, { t: 'The Long Dram', m: 760, w: 'berm' },
+  { t: 'The Long Dram', m: 860, w: 'sight', k: 'bench', room: 1.2, view: 1, n: 'The Halfway Seat', say: 'Halfway down, or halfway up, depending on the queue for the casks. The plaque says SIT DOWN BEFORE YOU LOOK.' },
+  { t: 'The Long Dram', m: 1000, w: 'sprint', len: 420 }, { t: 'The Long Dram', m: 1520, w: 'waves', n: 5, steep: 0.2 }, { t: 'The Long Dram', m: 1650, w: 'table', steep: 0.2 },
+  { t: 'The Long Dram', m: 1780, w: 'sight', k: 'stall', c: 6, gives: 'shortbread', room: 1.7, n: 'The Last Biscuit', say: 'A tin and a jar, at the bottom of a very long hill. There is only ever one biscuit in it. When you take it there is another one.' },
+  // Back to the Boats, off Beinn Ruadh to Camus
+  { t: 'Back to the Boats', m: 90, w: 'berm' }, { t: 'Back to the Boats', m: 210, w: 'table', steep: 0.2 }, { t: 'Back to the Boats', m: 330, w: 'waves', n: 4, steep: 0.2 },
+  { t: 'Back to the Boats', m: 520, w: 'sight', k: 'crabpots', room: 1.5, reach: 260, n: 'The Highest Creels', say: 'Lobster pots, five hundred feet up a hill. They came up on the chair by mistake and nobody has gone back for them. One of them has a grouse in it. The grouse can leave.' },
+  { t: 'Back to the Boats', m: 590, w: 'berm' }, { t: 'Back to the Boats', m: 700, w: 'table', steep: 0.2 }, { t: 'Back to the Boats', m: 820, w: 'rolls', n: 4, steep: 0.2 },
+  // Fergie's Field, under the tractor
+  { t: "Fergie's Field", m: 60, w: 'sight', k: 'spyglass', room: 1.1, n: 'The Weather Glass', say: 'For seeing what the weather is going to do. If you can see Skye it is going to rain. If you can’t, it is.' },
+  { t: "Fergie's Field", m: 120, w: 'berm' }, { t: "Fergie's Field", m: 230, w: 'waves', n: 4, steep: 0.2 }, { t: "Fergie's Field", m: 330, w: 'table', steep: 0.2 }, { t: "Fergie's Field", m: 440, w: 'berm' },
+  { t: "Fergie's Field", m: 560, w: 'sight', k: 'bales', room: 2, n: 'The Spare Tractor', say: 'Hay, in case the tractor stops and they have to go back to the horse. The horse has asked them to look after the tractor.' },
+  { t: "Fergie's Field", m: 660, w: 'waves', n: 3, steep: 0.2 },
+  // The Red Thread, steep, from the railway
+  { t: 'The Red Thread', m: 150, w: 'berm' }, { t: 'The Red Thread', m: 260, w: 'table', steep: 0.2 }, { t: 'The Red Thread', m: 380, w: 'berm' }, { t: 'The Red Thread', m: 520, w: 'rolls', n: 5, steep: 0.2 },
+  { t: 'The Red Thread', m: 700, w: 'sight', k: 'fixit', fix: 1, room: 1.1, n: 'The Brake Stop', say: 'A pump, a stand and a bucket of loch water for your discs. It hisses. It is a good place to be told about somebody else’s brakes.' },
+  { t: 'The Red Thread', m: 780, w: 'berm' }, { t: 'The Red Thread', m: 880, w: 'table', steep: 0.2 },
+  // and two places the quiet roads can be raced from
+  { t: 'Achadh Track', m: 120, w: 'bars' },
 ] };
