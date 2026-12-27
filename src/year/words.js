@@ -148,7 +148,7 @@ export const EVE = {
   race: ['Pim: You’re late! It’s nearly midnight!', 'It’s half past four.', 'Pim: We do midnight at five. I’ve got a bedtime.'], follow: ['Pim: Come ON!'], name: 'Midnight',
   hal: ['Hal: You’re back. Is that the welder?', 'That’s the welder.', 'Hal: I’d been telling people it was bigger.'],
   nell: ['Nell: I’m Nell. That’s my boat. I came in for bread.', 'When?', 'Nell: August.'],
-  walt: ['Walt: How’s the other Walt?', 'He skipped a stone eleven times.', 'Walt: That’s good. For a book.'],
+  walt: ['Walt: How’s the other Walt?', 'He saw a stone skip eleven times.', 'Walt: I’d like to meet him.'],
   spot: ['Walt: So you’re going to mend it.', 'It’s on the list.', 'Walt: I’ve got a spot here.', 'Nell: There’s a spot on the back of the boat.', 'Walt: Does it move?', 'Nell: It’s about to.'],
   dot: ['Dot: You’ve got eleven minutes. No hurry.'],
   pim: ['Pim: Is it going to explode?', 'No.', 'Pim: Oh.'], ooh: ['Everybody: Ooh.', 'Everybody: Aah.', 'Everybody: Oooooh.'],

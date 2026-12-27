@@ -13,7 +13,7 @@ import { people, yours as island, COAT, note } from './kit.js';
 import { wear } from '../water/kit.js';
 import { EVE, END } from './words.js';
 
-const PI = Math.PI, STEEL = 0xb9c0c6, IRON = 0x3a3f44, RED = 0xb4372f, EVENING = 9.6, HARBOR = -27;       // as it looks here late in December, before the island's early spring; and where the boat lies waiting, in meters short of the bridge
+const PI = Math.PI, STEEL = 0xb9c0c6, IRON = 0x3a3f44, RED = 0xb4372f, EVENING = 9.6, HARBOR = -27;       // as it looks here late in December, before the island’s early spring; and where the boat lies waiting, in meters short of the bridge
 const PIMS = normalise({ ...buildFor('antelope'), cargo: 'none', bars: 'nitto-b352-albatross' });
 const CRACK = [[-0.2, 0.012], [-0.13, -0.022], [-0.06, 0.016], [0.02, -0.018], [0.1, 0.02], [0.2, -0.006]];
 const PIM = wear({ head: 'pom-beanie', top: 'wool-sweater', bottoms: 'jeans-rolled', shoes: 'boots' }, { skin: 3, hair: 'shaggy', hairColor: 'black', height: 126 });       // it is December
