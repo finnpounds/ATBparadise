@@ -2,13 +2,14 @@
 // every workshop, and rabbits on open grass. Looks only (nothing blocks the bike), but they notice it:
 // deer lift their heads at a bike and bound off with their white tails up if it comes at them fast (ride up
 // slowly to get close), rabbits bolt, cats scoot out of the way of a fast bike and come over to a stopped one.
-// A cat saying hello pays a cap, once a cat each time the shops restock (`state.catsMet`). Given a cat treat, one sat by the
+// A cat saying hello counts every time and pays a cap once a cat each time the shops restock (`hello` in awards.js). Given a cat treat, one sat by the
 // bike jumps in the basket (`seat()` is the basket's spot on the bike mesh) or, with none, up on your shoulders, and rides
 // about; let out, it goes home.
 // Where the herds and cats live is worked out in venues.js (DEER, CATS); check.mjs checks those spots.
 import * as THREE from 'three';
 import { DEER, CATS } from './venues.js';
 import { restock } from './economy.js';
+import { hello } from './awards.js';
 import { mat, blob, box, stick, skeleton, finish, make, pose, buildCat } from './creature.js';
 
 const TAU = Math.PI * 2;
@@ -213,7 +214,6 @@ export function createAnimals({ scene, world, bike, state, earn, sound, seat, sh
         }
       }
 
-      const met = (state.catsMet ??= []);
       const out = ride(now);
       if (out) toast?.(out);
       for (const k of cats) {
@@ -241,8 +241,7 @@ export function createAnimals({ scene, world, bike, state, earn, sound, seat, sh
             sit = 0.4 + Math.sin(now / 700) * 0.3; tail = 1.4 + Math.sin(now / 250) * 0.1;
             if (!k.meowed) {
               k.meowed = true; sound.chirrup(); sound.purr();
-              const key = `${k.i}:${restock(state)}`;
-              if (!met.includes(key)) { met.push(key); if (met.length > 200) met.shift(); earn(1, `${k.c.name} the cat came over to say hello.`); }
+              if (hello(state, `${k.i}:${restock(state)}`)) earn(1, `${k.c.name} the cat came over to say hello.`);
             }
           }
         } else if (k.state === 'scoot') {

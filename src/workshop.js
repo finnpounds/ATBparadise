@@ -4,7 +4,7 @@
 // a notice board of delivery jobs, and trade-in.
 import { MAP_ID, MAPS, OPEN } from './maps.js';
 import { caps, glide, inView, legend } from './pad.js';
-import { EIGHTH, STRAINS, pantry, grams, addWeed, TREATS, SUGAR, BEERS, SMOKES, SNACKS, COFFEES, kinds, meals, strainOf, PAPERS, papersOf, BREWERS, brewerSays } from './snacks.js';
+import { EIGHTH, STRAINS, pantry, grams, addWeed, TREATS, SUGAR, BEERS, SMOKES, SNACKS, COFFEES, kinds, meals, strainOf, PAPERS, papersOf, BREWERS, brewerSays, hadCoffee } from './snacks.js';
 import { ROSTER } from './riders.js';
 import { profile, mate, level, LEVELS } from './sesh.js';
 import * as THREE from 'three';
@@ -2320,7 +2320,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       if (d.supply === 'sealant') { state.caps -= SEALANT_PRICE; k.sealant = (k.sealant || 0) + 1; }
       if (d.supply === 'valves') { state.caps -= VALVES_PRICE; k.valves = (k.valves || 0) + 1; }
       if (d.supply === 'lube') { state.caps -= LUBE_PRICE; state.lube++; }
-      if (d.supply === 'coffee') { state.caps -= COFFEE_PRICE; state.boost = COFFEE_LASTS; }
+      if (d.supply === 'coffee') { state.caps -= COFFEE_PRICE; hadCoffee(state, COFFEE_LASTS); }
       if (d.supply === 'stove') { state.caps -= STOVE_PRICE; state.stove = true; }
       if (BREWERS[d.supply]?.price) { state.caps -= BREWERS[d.supply].price; pantry(state)[d.supply] = true; }
       if (d.supply === 'beans') { state.caps -= BEANS_PRICE; state.beans += BEANS_POTS; }
