@@ -34,7 +34,7 @@ Kingpin Pass and Easy Street: one paved hill and one flat street, three boards w
 - The page: `index.html` loads `src/boarding.js` in place of the game when the address has `?board`, so no island is loaded (it does load the rider's drawing code, about 60 files). Its settings are in `localStorage['altbike.board']` (with `?test`, a key of its own). The rider is the game's own, dressed from
   `altbike.rider` (read, never written), in a Pro-Tec.
 - The hill (`src/boardhill.js`): a list of stretches, each a length, a turn in degrees and a grade. 1.17 miles line to line, 730 ft down, a mean of 11.8%,
-  the steepest 16% (a third steeper since 2026-12-26, the line from above unchanged; it was 556 ft and 9%); 23 ft of road with a 20 inch shoulder, then grass; hay bales outside every bend. Four hairpins and a long right; legs come no nearer
+  the steepest 16% (a third steeper since 2026-12-26, the line from above unchanged; it was 556 ft and 9%); 20 ft of road (23 ft until 2026-12-27) with a 20 inch shoulder, then grass; hay bales outside every bend. Four hairpins and a long right; legs come no nearer
   than 94 ft. Gates: the top, and a run-up to each named bend over 60 degrees (L1 R1, or the menu). △ starts the same gate again at once.
 - The board (`src/board.js`): a deck on two trucks. Tipping the deck steers both axles (tan steer = tan pivot angle x sin lean: Várszegi and Takács's
   paper on the skateboard). Each axle's wheels push only along the axle, by slip angle: up to a peak, then falling to the sliding figure over `ease`.
@@ -260,11 +260,9 @@ The rest of the list Finn approved ("now and next seems good"), as far as it wen
 - **Close to the road** (boarding.js, after the trees): guardrail round the outside of every bend tighter than 360 ft that the hay does not line, trees 5 to
   14 ft off the white line in drifts, and rock where the land stands 5 ft or more over the road. Dice of their own, so nothing placed before moved. Looks
   only: nothing of it is hit (past the shoulder is still grass, which throws you). Five more kinds of instanced mesh, drawn by patch like the rest.
-- **Banking** up to 8% in the bends (it was 6%). **The road was not narrowed**: at 20 or 21 ft, or with 10% banking, the computer rider runs off before the
-  46 ft hairpin (near 1090 m), on either wheels. It rides the last foot of the road into that bend and has no margin; making it kick its slide out to the
-  side it needs moved the fall to 946 m. Narrowing needs its line into a slide rewritten first. Not done.
-- **Gloves**: bare hands get leather work gloves under the pucks on the board's page (the pucks were always there). The helmet is still the skate lid: a
-  full-face needs a head piece the clothes do not have yet.
+- **Banking** was taken to 8% here (it was 6%) and the road left at 23 ft, because the computer rider ran off anything narrower. Both were finished the
+  same night: see "A 20 ft road" below, which holds now (10%, 20 ft).
+- **Gloves**: bare hands get leather work gloves under the pucks on the board's page (the pucks were always there).
 - **Sound**: wind drops 45% and lower in a tuck (it was 25%), and a wet patch hisses a little. Measured only by reading the numbers; unheard. The wheels'
   roar by speed, the slide takes and howl by slip, and the puck were already there.
 - **Replay** (`tape`, `record`, `playReplay`, `startReplay` in boarding.js). Every frame of each slide is kept as it was (a copy of the board's numbers),
@@ -273,29 +271,35 @@ The rest of the list Finn approved ("now and next seems good"), as far as it wen
   the marks are the ones already on the road. ✕ or Space skips it, a restart ends it. Not in the demo. Nothing is ridden again, so it cannot differ
   from what happened. Seen in headless stills only; unfelt. About 45 small copies a second are made while riding: cost on the Mac not measured.
 
+## A 20 ft road, the computer rider's line, a full-face (2026-12-27, late night)
+
+The two things left over from the list Finn approved ("now and next seems good"): "narrower road with banked hairpins" and "helmet and gloves".
+
+- **The road** on Kingpin Pass is 20 ft between the white lines (`HALF` 3.0 in boardhill.js; it was 3.5) and its bends bank up to 10% (`laid` in
+  `makeHill`, `[2.4, 0.1]`). The skate island was set down from this same road with 6% banking, so `tools/build_dropout.mjs` asks `makeHill` for
+  `[1.4, 0.06]`: run again, it writes the same `src/dropout.js`, byte for byte (checked). Never change that pair.
+- **The computer rider** (`autopilot` in board.js) ran off a narrower road for three reasons, each found by tracing it, each fixed where it was:
+  - It moved out wide for a bend under two seconds before its slide, and went into the slide still heading for the grass (a slide keeps its line). It now
+    moves out as soon as a bend ahead wants any slowing (`WIDE_AT` 0.04 of a slide's worth, was 0.12), to 6 ft inside the white line (`WIDE_IN`).
+  - On race wheels it came into the hairpins about 4 mph too fast: the slowing needed sat just under what made it slide, and standing up was not enough.
+    It slides for anything over `ST` 0.28 of what a slide takes off (was 0.45). More, shorter slides: 11 on freeride wheels (was 9), 8 on race (was 7).
+  - Through a hairpin it drifted out to the far edge with lean in hand. In a bend it now pulls 2 m/s2 harder for each metre it is outside its line (`KP`).
+  - Measured: 2:14.1 on freeride wheels, 2:07.9 on race, 52 and 53 mph, never down, never nearer than 2.5 ft to the white line. The same numbers keep it
+    on roads of 18 ft and 17 ft, so there is room. `tools/boardcheck.mjs` now fails if it comes within 16 inches of the line.
+  - All six numbers are found by running it, not from anything real. It is slower than it was by about 3 s on freeride wheels.
+- **Full-face helmet**: a new head piece, `tsg-pass` (TSG Pass, white, kind `fullface`, `late`, last in its list in apparel.js; the year 2013 is from
+  memory, a guess). Drawn in `hat` in riderMesh.js by eye: shell round head and jaw, dark visor, chin bar with a breath slot, a stripe over the top. Worn
+  down Kingpin Pass on the board's page; Easy Street and the skate island keep the Pro-Tec lid. It is in the clothes like any hat, so it can be found and worn anywhere.
+- Unfelt by Finn: whether 20 ft is the right width to ride (it is 3 ft less to slide in), and how the helmet looks to somebody who has worn one.
+
 ## Real motion from clips
 
-- Finn (2026-12-27), of matching real footage: "just to make the rider sort of, I don't know, look much smoother on the board", and "potentially similar
-  stuff with like skiing ... and maybe even kendama too". So a clip's own motion, not only its look, is to be put on the rider. First: one heelside slide,
-  shown beside the stances as they are, before anything reaches players. Finn's own two slides are the first (2026-12-27): see "by eye" below.
-- Finn (2026-12-27): "I want to use like the most easily obtainable open source good thing for this that I can", and "I'm even kind of curious just what
-  Opus itself could do, even with low frame rate."
-- The easy way: `tools/mocap/track_easy.ipynb` on Google Colab, one cell, RTMW3D through rtmlib (both Apache 2.0, no account). It gives each point's
-  place in the picture and its depth from the hips; `lift` in track_easy.py finds how far off the rider is from the length of the bones. Tried only with
-  a stand-in for the tracker (within 4 cm on average, 14 at the worst, with noise, lost frames and wrong points put in): **not yet run on a GPU.**
-- By eye: Opus marked the joints on 38 stills of a heelside and a toeside (30 frames a second, 1080p, the rider 280 to 520 pixels tall), and a fit put them
-  back in 3D: bones of one length, feet on the deck, near a rough guess of the stance where the picture can't say which hand is nearer. The marks and the
-  fitted body agree within 1.2 cm at the middle, 15 at the worst. That says it fits the picture, not that the depth is right. Beside it, the game's stances
-  stand too tall, keep the hands too close and, on a toeside, leave the back knee up: on the clip it goes down to the deck.
-- MediaPipe's pose model, tried on the same clips, lost the rider in 3 frames of 10 and often had the legs wrong.
-- The most exact way: `tools/mocap/track_rider.ipynb` on Google Colab gives a file of numbers and a film with the bones drawn on it; `node tools/mocap/retarget.mjs
-  clip.motion.json clip.poses.json` puts that body on the deck (says heelside or toeside, how far round, when); `node tools/mocap/film.mjs clip.poses.json
-  out.mp4` films it beside the rider as it is now. `node tools/mocap/retarget_check.mjs` tries the middle step on made-up riders: a body shaken by 1.2 cm
-  and thrown off in three places comes back within 2 cm on average, 9 at the worst.
-- In the game: `rider.userData.motion = { pose, w }` in boardlook.js stands a tracked body in for the stance (w 0 to 1). Nothing sets it yet, and with it
-  unset nothing is different. How it keeps time with the physics (kick-out, hold, hook-up) is still to be settled.
-- That one's tracker is SAM 3D Body (Meta's SAM License, which allows this), the road's slope from Depth Anything V2 Metric Outdoor Small (Apache 2.0). Not
-  GVHMR or anything on SMPL (its license is for non-commercial research), and not MoGe's weights (non-commercial).
-- The tracker does not see the board. Where it points comes from the two ankles, so both feet must be on it, and its angle is measured from where it
-  pointed at the start (or from `ahead` in the file, if it says), seen by a camera that follows: a camera that swings on its own puts that angle off.
-- Clips and the films made from them stay out of this repository: it is public, and they show people.
+How the rider's body is taken from real clips and photos, and how it keeps time with the board: [board-rider](board-rider.md).
+
+## Sliding out of a carve (2026-12-27)
+
+Finn, of the tracked slides: "That's good for popping it out straight to 90 degrees, but you want to be able to do it from that compacted stance in the
+turn." The board already does it; nothing in board.js changed. Measured, downhill board at 30 mph, lean held at 0.9, R2 for 1.2 s: with no R2 your way
+turns 43 degrees; 0.3 in, 55 (deck 25 degrees off); 0.6 in, 41 (deck 48); right in, 12 (deck 85). So a light squeeze tightens the turn, half holds it, and
+square across is the speed dump that goes straight (a wheel square to the road has no force left across it). The deck goes the way you lean, with no wait.
+`tools/boardcheck.mjs` holds this. The body for it (starting from the crouch of the carve) is the motion thread's, in boardmoves.js. Unfelt by Finn.

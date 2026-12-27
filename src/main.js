@@ -206,6 +206,7 @@ import { createHikes, saysHow } from './hikeMesh.js';
 import { createHiking } from './hiking.js';
 import { cutRuns, onRun } from './pistes.js';
 import { layMarinas, MARINAS } from './marinas.js';
+import { SLACK } from './slackline.js';
 import { createMotoring } from './motoring.js';
 import { layMetro, METRO, stationAt, legs as metroLegs } from './metro.js';
 import { createMetro } from './metroMesh.js';
@@ -481,7 +482,7 @@ function skyNow(dt, going) {
   if (dt) smokeNow(dt);
   if (dt) glowcap.frame(dt);
   firesNow();
-  window.cozy?.glow();
+  (window.cozy ?? window.slack)?.glow();
   if (state.settings.daynight && !activities.asleep()) {
     // A day of the settings' length, slow while the sun is low and quick in the small hours (clock.js); a party you're at goes on longer.
     const c = state.clock + hoursIn(dt, state.clock, state.year, state.settings, { party: atParty(), grand: SECOND ? 0 : bigSky.amount(state, week(state).n) });
@@ -3303,7 +3304,7 @@ const trains = createTrains({ scene, camera, bike, setRider, bikeMesh: () => bik
 const metro = createMetro({ scene, camera, bike, setRider, bikeMesh: () => bikeMesh, sound, look: () => personLook(state), smoke: () => activities.smoke });
 window.metro = metro;
 // Homespoke's cozy places (cozy.js): the lake sauna, the balloon, the night market, the rain bar, the phone box, the leaf piles. In one of them, a frame of its own.
-const cozy = MAP_ID !== 'homespoke' ? null : (await import('./cozy.js')).createCozy({ scene, camera, bike, state, sound, toast: (...a) => toast(...a), say: words => { if (words) talkCard('', words); else hush(); }, setRider, bikeMesh: () => bikeMesh,
+let cozy = MAP_ID !== 'homespoke' ? null : (await import('./cozy.js')).createCozy({ scene, camera, bike, state, sound, toast: (...a) => toast(...a), say: words => { if (words) talkCard('', words); else hush(); }, setRider, bikeMesh: () => bikeMesh,
   poseBike: (m, b) => poseBike(m, b, false, 0.02), activities, flying: () => flying, water: swimHoles, sky: skyThings, light: activities.smoke.mesh.material.uniforms.light, air: activities.smoke, day: () => daylight(), storm: () => !!second && !!window.day?.sky, showers: () => year.showers ?? 1, snowing: () => !!year.snowing, snowLies: () => year.snow ?? 0,
   windFrom: () => state.wind?.from ?? Math.PI / 2, pad: () => padSeen, touch: () => touch.active, rumble: k => rumble(padNow, k, k * 0.6, 160), fed: () => activities.fed?.(), save: () => save(), done: () => { endRace(); photo.cut(); firstFrame = true; },
   get(o, how, tag) { take(o.slot, o.id, o.c, true, how); carryHome(state, o.slot, o.id); found(W_named(o), `${tag} · ${SLOTS[o.slot]} · press I to fit it`); sound.pickup(); save(); } });
@@ -3348,7 +3349,7 @@ const mounted = window.mounted = createMounted({ scene, camera, world, state, ac
   busy: () => bag?.isOpen() || workshop.isOpen() || bigmap.isOpen() || settings.isOpen() || jobs.isOpen() || dayPage.isOpen() || !!treeView?.isOpen(), save: () => save() });
 // Target runs and paintball from a mount (mountgames.js), and getting you to the next leg of the big one: there, onto what it is ridden on.
 const mountGames = SECOND ? null : window.mountGames = createMountGames({ scene, world, state, mounted, mount: mountNow, sound, toast: (...a) => toast(...a), earn: (...a) => earn(...a), save: () => save(), padded: () => padSeen, touching: () => touch.active,
-  list: () => courses(HERDS, pistes(world)), snow: c => skiing.season(c.x, c.z), here: () => activities.standing() ? activities.walker().position : bike, clear: () => !learning(state) && !cutscene.on() && !photo.busy() && !moments?.on(),
+  list: () => courses(HERDS, pistes(world)), snow: c => skiing.season(c.x, c.z), here: () => activities.walker()?.position ?? bike, clear: () => !learning(state) && !cutscene.on() && !photo.busy() && !moments?.on(),
   bots: n => { const first = Math.floor(Math.random() * ROSTER.length); return Array.from({ length: n }, (_, i) => { const at = (first + i * 5) % ROSTER.length, who = someone(at + 1); return { name: ROSTER[at].name, who, colours: personLook(who) }; }); },
   place(c, go) {
     if (!go.put) { go.put = true; if (mounted.up()) mounted.lower(); if (activities.standing()) activities.rideAgain(); putBike(...(c.kind === 'boat' ? [c.launch.x, c.launch.z, c.launch.yaw] : [c.x, c.z, c.heading])); bike.auto = true; return false; }
@@ -3390,11 +3391,14 @@ const pondlife = createPondlife({ scene, bike, state, sound, camera, earn: (...a
 const shopDog = createDog({ scene, world, bike, state, sound, camera, earn: (...a) => earn(...a), toast: (...a) => toast(...a), walker: () => activities.walker() });
 window.pondlife = pondlife; window.shopDog = shopDog;
 // Boats with engines (motoring.js): their docks are laid here, after everything that looks for a place by the water has found its own. Driving one has a frame of its own (motorFrame).
-if (!SECOND) layMarinas();
+if (!SECOND || BARE && MAP_ID === 'bridges') layMarinas();      // not in the told stories, written without them; in Story mode only where the fishing town is
 const motoring = createMotoring({ scene, camera, bike, state, sound, activities, water: swimHoles, who: () => who(), rumble: (...a) => rumble(padNow, ...a), toast: (...a) => toast(...a), speak: (...a) => speak(...a), earn: (...a) => earn(...a), save: () => save(),
   setFov: (to, k = 1) => { if (Math.abs(camera.fov - to) > 0.02) { camera.fov += (to - camera.fov) * Math.min(1, k); camera.updateProjectionMatrix(); } }, bikeMesh: () => bikeMesh, poseBike: (m, b) => poseBike(m, b, false, 0.02), sails: () => boating.fleet(), air: activities.smoke, land: () => { firstFrame = true; } });
 motoring.begins(takeMotor);
 window.motoring = motoring;
+// Old Chainstay's fishing town (slackline.js), laid with the marinas: run through the same hooks as Homespoke's cozy places.
+if (SLACK.on) cozy = window.slack = (await import('./slackfolk.js')).createSlack({ scene, camera, bike, state, sound, activities, water: swimHoles, day: () => daylight(), snowLies: () => year.snow ?? 0, toast: (...a) => toast(...a), speak: (n, words) => talkCard(n, words), earn: (...a) => earn(...a), save: () => save(),
+  pad: () => padSeen, touch: () => touch.active, rumble: k => rumble(padNow, k, k * 0.6, 160), done: () => { photo.cut(); firstFrame = true; } });
 function smallLife(dt, now) {
   const { h, day } = daylight();
   pondlife.frame(dt, { t: year.life, h, dark: 1 - day, rain: falling, frozen: lookHere.frozen, lamp: headlamp.visible || wornLamp.visible });
@@ -4459,7 +4463,7 @@ function placeOnFoot(x, z) {
   if (close) return tiny(close);
   if (murphHere(x, z)) return put('Murph', 'hears a theory', hearMurph);
   const cosy = cozy?.here(x, z)[0];
-  if (cosy) return put(cosy.name, cosy.say, cosy.go);
+  if (cosy) return { ...put(cosy.name, cosy.say, cosy.go), shop: cosy.shop, shopSay: cosy.shopSay };
   const local = hobbyTowns?.here(x, z)[0];
   if (local) return put(local.name, local.say, local.go);
   const theirs = bikeAtHand(x, z);

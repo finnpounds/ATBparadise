@@ -215,6 +215,17 @@ export function hat(item, r, mat = clothMaterial(item), trim = clothMaterial(ite
     dome(g, mat, r * 1.24, Math.PI * 0.5, -0.12, v(0, r * 0.12, 0), [0.98, 0.95, 1.05]);
     ring(g, trim, r * 1.22, r * 0.045, r * 0.12, -0.12).scale.set(0.98, 1.05, 1);
     for (const s of [-1, 1]) { mesh(g, new THREE.SphereGeometry(r * 1.23, 6, 4, s > 0 ? Math.PI - 0.35 : -0.75, 1.1, Math.PI * 0.5, Math.PI * 0.14), mat, v(0, r * 0.12, 0), [0.98, 0.95, 1.05]); stick(g, trim, r * 0.035, v(s * r * 1.02, -r * 0.3, 0), v(s * r * 0.3, -r * 1.02, r * 0.5)); }   // down over the ears, and the straps
+  } else if (k === 'fullface') {
+    // A downhill full-face: a shell right round the head and jaw, drawn out a little behind; a dark visor across the eyes that wraps to the temples; the chin bar standing
+    // proud under it with a breath slot; a stripe over the top from brow to nape. All by eye from how such helmets look from across a road; nothing is to a maker's drawing.
+    const at = v(0, -r * 0.06, -r * 0.03), sc = [1, 1.1, 1.2], R = r * 1.3, patch = (m, k, a, from, to, turn = 0) => mesh(g, new THREE.SphereGeometry(R * k, 12, 5, Math.PI / 2 + turn - a, 2 * a, from * Math.PI, (to - from) * Math.PI), m, at, sc);
+    mesh(g, new THREE.SphereGeometry(R, 16, 12), mat, at, sc);
+    patch(trim, 1.02, 1.2, 0.37, 0.54);                              // the visor
+    patch(mat, 1.07, 0.85, 0.585, 0.76);                             // the chin bar
+    patch(trim, 1.085, 0.28, 0.64, 0.7);                             // its breath slot
+    patch(trim, 1.03, 0.13, 0.02, 0.36);                            // the stripe, brow to crown
+    patch(trim, 1.03, 0.13, 0.02, 0.72, Math.PI);                   // and down the back
+    ring(g, trim, R * 0.5, r * 0.06, -r * 1.4, 0);                  // the padding round the neck
   } else HATS[k]?.(g, r, mat, trim);
   return g;
 }

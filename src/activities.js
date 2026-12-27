@@ -63,7 +63,7 @@ import { createCell } from './cell.js';
 import { wakeYear } from './clock.js';
 import { buildSights } from './sightMesh.js';
 import { millWorks } from './machines.js';
-import { doorAt, isOpen } from './mainstreet.js';
+import { doorAt, isOpen, DOORS } from './mainstreet.js';
 import { tamaColour } from './bespoke.js';
 import { VIEWS } from './viewpoints.js';
 import { STREET } from './towns.js';
@@ -5160,7 +5160,11 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
       : mode.leashed ? 'Better not leave the bike any farther (Settings › Bike comes to you lets you roam).' : '');
     if (panel.textContent !== say) panel.textContent = say;
     panel.style.display = say ? 'block' : 'none';
-    const lifts = LOOKS.includes(gear.hand) && aimKey(aim), use = ((aim.r2 && !mode.wasR2) || (mouseHeld && !mode.wasMouse) || (aim.use && !mode.wasUse) || (lifts && !mode.wasLift)) && (inWater || !byItself()), putDown = tapR1 || (aim.put && !mode.wasPut);
+    const lifts = LOOKS.includes(gear.hand) && aimKey(aim), asks = (aim.r2 && !mode.wasR2) || (mouseHeld && !mode.wasMouse) || (aim.use && !mode.wasUse) || (lifts && !mode.wasLift);
+    // A press that comes too soon (the moment after getting off, standing up or closing the bag, or with the wheel still up) waits its turn: it was lost, and R2 looked dead (Finn, 2026-12-27).
+    if (asks) mode.asked = true;
+    const use = mode.asked && !wheelOn && !(mode.wait - dt > 0) && (inWater || !byItself()), putDown = tapR1 || (aim.put && !mode.wasPut);
+    if (!wheelOn && !(mode.wait - dt > 0)) mode.asked = false;
     mode.wasR2 = aim.r2; mode.wasMouse = mouseHeld; mode.wasPut = aim.put; mode.wasUse = aim.use; mode.wasLift = lifts;
     if (quick.want && aim.act && !wasAct && gear.hand === 'sling') { wasAct = true; nextOf(); }   // aiming, △ is the next one you own, as in paintball
     const act = aim.act && !wasAct;
@@ -5177,7 +5181,7 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
       const swap = gear.hand === 'disc' && hasTeleport() ? `${k(CAN)} Teleport ${warpOn() ? 'off' : 'on'}` : '';
       nothing = !aSay;
       if (!offered && speech.more(nothing)) aSay = '';              // the button goes on with what is being said: its name is there
-      chip(quick.on ? '' : [aSay && `${k(X)} ${aSay}`, pal?.shop && `${k(aim.pad ? '□' : fingers() ? 'Bag' : 'I')} Shop`, useSay && `${k(USE)} ${useSay}`, AIMED.includes(gear.hand) && !fingers() && `${k(aim.pad ? 'L2' : 'Q')} Aim`, swap, anyFire(2.5) && `${k(aim.pad ? 'R3' : 'C')} Sit by the fire`].filter(Boolean).join(' &nbsp;·&nbsp; '), fp() || AIMED.includes(gear.hand), fp());
+      chip(quick.on ? '' : [aSay && `${k(X)} ${aSay}`, pal?.shop && `${k(aim.pad ? '□' : fingers() ? 'Bag' : 'I')} ${pal.shopSay ?? 'Shop'}`, useSay && `${k(USE)} ${useSay}`, AIMED.includes(gear.hand) && !fingers() && `${k(aim.pad ? 'L2' : 'Q')} Aim`, swap, anyFire(2.5) && `${k(aim.pad ? 'R3' : 'C')} Sit by the fire`].filter(Boolean).join(' &nbsp;·&nbsp; '), fp() || AIMED.includes(gear.hand), fp());
     }
     const discs = gear.hand === 'disc' && hasTeleport(), aiming = gear.hand === 'sling' && quick.want && hasTeleport(), swap = putDown && (discs || aiming);   // R1 or X is the disc's switch while one is in hand,
     if (swap) (discs ? warpSwitch : shotSwitch)();                          // at once, even in the moment after a throw
@@ -5515,13 +5519,16 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
     const both = second === 'smoke' && going(holding) ? `${HAND_WORD[holding][0].toUpperCase() + HAND_WORD[holding].slice(1)} and ${smokeKind(state).one}` : going(holding) ? HAND_WORD[holding][0].toUpperCase() + HAND_WORD[holding].slice(1) : '';
     panel.textContent = `${s.couch ? 'On the couch by the fire drum' : s.tub ? `Soaking in ${s.tub.replace(/^The /, 'the ')}` : s.bench ? s.bench : s.picnic ? 'At the picnic' : s.chair ? `In your ${CHAIRS[s.chair].name}` : 'Sat on the ground'}${state.settings.daynight ? ` · ${hhmm(state.clock)}` : ''}`
       + (s.cook ? ` · ${BREWERS[s.cook.what] ? `${BREWERS[s.cook.what].name}: ${brewStep(s.cook.what, s.cook.t / s.cook.T) && BREWERS[s.cook.what].steps.find(q => q[0] === brewStep(s.cook.what, s.cook.t / s.cook.T)[0])[2]}` : `${(SNACKS[s.cook.what] ?? COFFEES[s.cook.what]).name} cooking`}… ${Math.ceil(s.cook.T - s.cook.t)} s` : '')
-      + (both ? ` · ${both} in hand` : '') + (offered ? ` · ${offered.o.label}: ${X} takes it` : mateBy ? ` · ${X} talks to ${mateBy.r.name}${rest}` : ` · ${BAG} the bag${fingers() ? '' : ` · ${aim.pad ? 'd-pad ←' : 'G'} your phone`}${rest}`);
+      + (both ? ` · ${both} in hand` : '') + (offered ? ` · ${offered.o.label}: ${X} takes it` : mateBy ? ` · ${X} talks to ${mateBy.r.name}${rest}` : ` · ${gear.hand === 'kendama' && !s.cook && !fingers() ? `${aim.pad ? 'R2' : 'F'} plays kendama · ` : ''}${BAG} the bag${fingers() ? '' : ` · ${aim.pad ? 'd-pad ←' : 'G'} your phone`}${rest}`);
     panel.style.display = cellUI.up ? 'none' : 'block';
-    const act = aim.act && !wasAct, up = aim.a && !wasA;
+    const act = aim.act && !wasAct, up = aim.a && !wasA, play = gear.hand === 'kendama' && !s.cook && ((aim.r2 && !mode.wasR2) || (aim.use && !mode.wasUse));   // sat down with the kendama in hand: up you get, and play
+    mode.wasR2 = aim.r2; mode.wasUse = aim.use;
     if (aim.pad && aim.dpx < 0 && !(mode.wasDpx < 0) && phone && !s.cook?.hands) { mode.wasDpx = aim.dpx; phone(); return; }
     mode.wasDpx = aim.dpx;
     mode.wasR3 = aim.r3;
+    if (play) mode.asked = true;
     if ((mode.wait -= dt) > 0) { wasA = aim.a; wasB = aim.b; wasAct = aim.act; wasBag = bagKey; return; }
+    if (mode.asked) { mode.asked = false; standUp(); useHand(); return; }
     if (act && offered) { if (offered.v) offered.v.pending = null; else round.o = null; takeRound(offered.r, offered.o, offered.v); }
     else if (act && speech.more(!mateBy)) speech.next();
     else if (act && mateBy) talkWith(mateBy.r);
@@ -5922,7 +5929,7 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
     const bit = smallAt(P);
     if (bit) return bit;
     const shop = doorAt(P.x, P.z);
-    if (shop) return { name: shop.sign, say: isOpen(shop) ? 'opens the counter' : 'reads the note on the door', go: () => openStreetShop(shop) };
+    if (shop && !(shop.folk && P !== bike)) return { name: shop.sign, say: isOpen(shop) ? 'opens the counter' : 'reads the note on the door', go: () => openStreetShop(shop) };
     const here = (!BARE || got.disc()) && teeHere(P);
     if (here) {
       const [c, t] = here;
@@ -6415,6 +6422,7 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
     para: () => mode?.para ?? null, paraTick: dt => paraglide.tick(dt), paraRiding,   // the paraglider (paraFrame)
     setSmall: s => { small = s; }, playing: () => mode?.play?.name ?? null,   // smallPlay.js
     rope: () => mode?.swing ?? null,   // the rope in hand, for swimMesh.js
+    openShop: sign => { const d = DOORS.find(q => q.sign === sign); if (d) openStreetShop(d); },   // a counter of a street's, by its name (slackfolk.js)
     takeRope: h => { if (mode?.kind === 'foot') takeRope(h); },   // for poking at from the browser console
     discHole: () => mode?.kind === 'disc' ? mode.hole : null,   // which hole of the course is being played, from 0 (the second story's caddie, second/ch6posts.js)
     game: () => mode?.para ? 'para' : mode?.kind === 'foot' && mode.seat ? 'seat' : mode?.kind ?? null,   // touch.js: which game's buttons the on-screen grid shows
