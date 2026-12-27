@@ -19,6 +19,7 @@ import { anglers } from './fishing.js';
 import { CHAPTER } from './repairs.js';
 import { FIRST_DAY, TOWN, THIEF, BRIDGE } from './firstday.js';
 import { SPOT, off } from './wren.js';
+import { running } from './running.js';
 
 const R = world.REPAIRS ?? {}, HERE = MAP_ID === FIRST_DAY.map;
 const smooth = t => { const k = Math.max(0, Math.min(1, t)); return k * k * (3 - 2 * k); };
@@ -449,5 +450,7 @@ const BIG_RING = {
 };
 
 // The scenes of the island you are on, by a repair's id (the chapters share some ids). The 4:10 goes by wherever a chapter calls it.
-export const SCENES = { ...{ tutorial: RINGHAM, wheelhouse: WRENCHBERG, fourwinds: BIG_RING }[MAP_ID], train, ...(CHAPTER?.n === 4 && !CHAPTER.outer && { wren }) };
+// And `run.<order>`: what was mended, going again, before the scene you play about it (running.js).
+const OWN = { tutorial: RINGHAM, wheelhouse: WRENCHBERG, fourwinds: BIG_RING }[MAP_ID];
+export const SCENES = { ...OWN, ...running({ ground, clear, by, seat, dial, railAt, old: OWN ?? {}, map: MAP_ID }), train, ...(CHAPTER?.n === 4 && !CHAPTER.outer && { wren }) };
 export const playable = id => id in SCENES;
