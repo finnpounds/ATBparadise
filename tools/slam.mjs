@@ -116,6 +116,22 @@ export function skidBerms(world, P, v, hold = 0.5) {
     return { kink, keeps: ride(true) / ride(false), kick, back };
   });
 }
+// How much of the turn a berm takes over (b.rail) in its middle, at a speed kept just so, with the same stick all the way: the middling berm.
+export function holdBerms(world, P, v, stick) {
+  const all = world.BERMS.filter(B => B.p.length >= 12).flatMap(B => {
+    const a = Math.atan2(B.p[2] - B.p[0], B.p[3] - B.p[1]), b = P.createBike(B.p[0], B.p[1], a, world), had = [];
+    b.vx = Math.sin(a) * v; b.vz = Math.cos(a) * v;
+    for (let t = 0; t < 14; t += DT) {
+      const on = world.bermLine(b.x, b.z, B), at = on ? on.s / on.run : 0;
+      if (t > 0.2 && on?.b !== B || at > 0.6) break;
+      if (at > 0.4) had.push(b.rail);
+      P.stepBike(b, { pedal: 0, brake: 0, steer: -B.side * stick }, DT, world);
+      const k = v / Math.max(0.1, Math.hypot(b.vx, b.vz)); b.vx *= k; b.vz *= k;
+    }
+    return had.length ? [had.sort((x, y) => x - y)[had.length >> 1]] : [];
+  });
+  return all.sort((x, y) => x - y)[all.length >> 1];
+}
 // Steering in a berm: the stick over to the first quarter of it, then somewhere else. How far up the bank the bike rides in its middle (m from the berm's line), and is it held there?
 export function lineBerms(world, P, v, stick) {
   return world.BERMS.filter(B => B.p.length >= 12).map(B => {

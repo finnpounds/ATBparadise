@@ -110,7 +110,7 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
     if (!ok || was) return ok;
     // A sparkling wine pops its cork; a vape just clicks on.
     const smoke = what === 'smoke', vape = smoke && SMOKES[st.now.smoke]?.vape, drinks = what === 'beer' || (what === 'coffee' && COFFEES[st.now.coffee]?.cup === 'can');
-    const noise = what === 'beer' && BEERS[st.now.beer]?.fizz ? sound.cork : drinks ? sound.crack : smoke ? (vape ? sound.click : sound.lighter) : null;
+    const noise = what === 'beer' && BEERS[st.now.beer]?.fizz ? sound.cork : drinks ? sound.can : smoke ? (vape ? sound.click : sound.lighter) : null;
     if (show && noise && !vape && !(smoke && holding !== 'smoke' && going(holding)) && !(drinks && second)) opening = { what, kind: smoke ? 'light' : 'drink', t: 0, sound: noise };
     else noise?.();
     return ok;
@@ -1200,7 +1200,7 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
         toast(`${r.name}: “${res.line}”`, 4);
         if (!res.ok) { r.gest = 'shrug'; return; }
         handOver(r, true, { mine: t.what === 'weed' ? 'smoke' : t.what });
-        if (t.what === 'beer') { r.sesh = { hold: 'beer', id: t.id, left: 1 }; (BEERS[t.id]?.fizz ? sound.cork : sound.crack)?.(); }
+        if (t.what === 'beer') { r.sesh = { hold: 'beer', id: t.id, left: 1 }; (BEERS[t.id]?.fizz ? sound.cork : sound.can)?.(); }
         else if (t.what === 'smoke') r.sesh = { hold: SMOKES[t.id]?.weed ? 'joint' : 'smoke', id: t.id, left: 1 };
         else if (t.what === 'snack') r.sesh = { hold: 'snack', id: t.id, left: 1 };
         levelUp(r, res.up);
@@ -1503,7 +1503,7 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
   }
   // How a throw in the open ended, in words, and kept if it is the longest with that disc.
   function landed(d, far, id = gear.disc) {
-    if (d.done === 'water') { sound.splash(); return `${US.feet(far)}, into the water (you fish it out)`; }
+    if (d.done === 'water') { sound.plop(1); return `${US.feet(far)}, into the water (you fish it out)`; }
     if (d.done === 'gone') return 'Off the map (another one from the bag)';
     const best = (state.fieldBest ??= {})[id] ?? 0, m = Math.round(far);
     if (m > best) { state.fieldBest[id] = m; if (best) toast(`${US.feet(m)}: your longest with the ${DISCS[id].name}.`, 3); }
@@ -1564,7 +1564,7 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
     if (!to || tied) { toast(tied ? `Too far from the bike (Settings › Bike comes to you lets you roam). The ${back}.` : done === 'gone' ? `Off the map: the ${back}.` : `No room to stand there: the ${back}.`, 3.5); return false; }
     footPitch = Math.max(-0.25, Math.min(0.25, footPitch));
     sound.warp?.();
-    if (done === 'water') sound.splash();
+    if (done === 'water') sound.plop(1);
     warpRing.position.set(to.x, ground(to.x, to.z) + 0.08, to.z);
     warpT = 0.6;
     if (far >= 100) toast(`${US.feet(far)}.`, 1.5);
@@ -1786,7 +1786,7 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
         if (mode.warp) return warpTo(d);
         if (mode.field) { if (scout) scout.far = Math.round(far); fieldLanded(d, far); }
         else if (d.done === 'water' || d.done === 'gone') {
-          if (d.done === 'water') sound.splash();
+          if (d.done === 'water') sound.plop(1);
           mode.throws++;
           mode.said = `${d.done === 'water' ? 'In the water' : 'Out of bounds'}: one throw penalty`;
           toast(d.done === 'water' ? 'In the water: one throw penalty. Throw again from where you were.' : 'Out of bounds: one throw penalty.');
@@ -3000,6 +3000,7 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
       sh.position.set(tx, ground(tx, tz), tz);
       sh.rotation.y = Math.atan2(fx - tx, fz - tz);
       sh.visible = true;
+      if (kit === 'tent' || kit === 'bivy') sound.zip?.();
     } else if (camp(state).bag) { bedroll.position.set(tx, ground(tx, tz), tz); bedroll.rotation.y = Math.atan2(fx - tx, fz - tz); bedroll.visible = true; tuck(false); }
     else { leafBed.position.set(tx, ground(tx, tz), tz); leafBed.rotation.y = Math.atan2(fx - tx, fz - tz); leafBed.visible = true; }
     // Sat beside the fire, a quarter of the way round from the tent; on a bench at a campsite.
@@ -3118,7 +3119,7 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
         () => swivel(x - Math.sin(a) * 0.18, z - Math.cos(a) * 0.18, a), () => !bod.slide, () => meDo.lie = true, () => bod.lie >= 1, done];
     } else if (B || mode.shelter === 'tent') {
       const yaw = B ? Math.atan2(-B.face[0], -B.face[1]) : Math.atan2(tx - p.x, tz - p.z), [x, z] = B ? [B.x, B.z] : [tx - Math.sin(yaw) * 1.25, tz - Math.cos(yaw) * 1.25];
-      mode.turns = [() => strollTo(x, z, yaw), there, () => { me.visible = false; return true; }, done];
+      mode.turns = [() => strollTo(x, z, yaw), there, () => { me.visible = false; if (!B) sound.zip?.(); return true; }, done];
     } else {
       const yaw = Math.atan2(p.x - tx, p.z - tz);
       s.bed = mode.shelter === 'tarp' ? null : [tx - Math.sin(yaw) * 0.75, tz - Math.cos(yaw) * 0.75];
@@ -3135,7 +3136,7 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
       () => { meDo.seatY = null; meDo.sit = true; if (coffee && !mode.cup) mode.cup = { what: 'coffee', t: -0.8 }; return true; }];
   }
   // The sleeping bag over you up to the chest, or lying flat.
-  function tuck(on) { bagOn = on; }
+  function tuck(on) { if (on !== bagOn) sound.zip?.(); bagOn = on; }
   let bagOn = false, bagUp = 0;
   function bagTick(dt) {
     bagUp = Math.max(0, Math.min(1, bagUp + (bagOn ? 1 : -1) * dt / 0.7));
@@ -3196,7 +3197,7 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
     if (aim.b && state.settings.daynight && !mode.morning && !sleepy(state.clock, true, state.year)) state.clock = Math.min(nightHours(state.year).bed, state.clock + dt * 0.5);   // half an hour a second, up to bed time
     if (press('style') && !mode.cup) {
       const cup = (what, t = 0) => { mode.cup = { what, t }; };
-      if (state.beers > 0 && drink(state)) { opening = { what: 'beer', kind: 'drink', t: 0, sound: BEERS[state.now?.beer]?.fizz ? sound.cork : sound.crack }; cup('beer', -0.7); toast(`A beer by the fire. ${state.beers} left.`, 3); }
+      if (state.beers > 0 && drink(state)) { opening = { what: 'beer', kind: 'drink', t: 0, sound: BEERS[state.now?.beer]?.fizz ? sound.cork : sound.can }; cup('beer', -0.7); toast(`A beer by the fire. ${state.beers} left.`, 3); }
       else if (mode.home) { cup('coffee'); state.boost = Math.max(state.boost, COFFEE_LASTS * 1.25); toast(`Coffee from the kitchen. ${Math.round(state.boost / 60)} minutes of it.`, 3); }
       else if (state.stove && state.beans > 0) { cup('coffee'); state.beans--; state.boost = Math.max(state.boost, COFFEE_LASTS * 1.25); toast(`Coffee on the stove. ${Math.round(state.boost / 60)} minutes of it.`, 3); }
       else toast('Nothing to drink: beer and coffee beans are at the workshops.', 3);
@@ -3427,7 +3428,7 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
       kenEvent(e, k, mode);
       if (e.type === 'land') {
         const spot = KD.STATES[k.state].spot ?? KD.STATES[k.state].pose;
-        if (spot === 'spike' || spot === 'airplane') sound.tock(); else sound.clack((glowcap && !mode.friends ? 0.45 + 0.55 * glowcap.trip.slow : 1) * ({ big: 0.85, small: 1.25, base: 1, lighthouse: 0.9, lunar: 1.1, inward: 1.1, stilt: 1.2, instilt: 1.2, bird: 1.2, lbird: 1.3, handle: 1.05 }[spot] ?? 1));   // lower, slowed down
+        if (spot === 'spike' || spot === 'airplane') sound.ken('spike'); else sound.ken('cup', (glowcap && !mode.friends ? 0.45 + 0.55 * glowcap.trip.slow : 1) * ({ big: 0.85, small: 1.25, base: 1, lighthouse: 0.9, lunar: 1.1, inward: 1.1, stilt: 1.2, instilt: 1.2, bird: 1.2, lbird: 1.3, handle: 1.05 }[spot] ?? 1));   // lower, slowed down
         mode.pause = 0.06; puff = true;
         if (e.called) { pop(`${e.name}! Called it, +${e.pts}`, 1.4, '#4ade80'); sound.go(); }
         else if (e.flips || e.juggles || e.swap || e.taps || /flip|turn|whirlwind|jumping|barrel|shove|valley/i.test(e.name)) pop(e.name + '!', 1.2, '#facc15');
@@ -3438,14 +3439,14 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
         if (!mode.watch) did('kendama');                             // awards.js
         for (const g of e.goals ?? []) goal(g, KD.GOALS.find(x => x[0] === g)?.[1] ?? g);
         if (e.kinds >= 5) goal('free5', 'Five different moves in one line');
-      } else if (e.type === 'tap') { sound.clack(1.4); kSay(['', 'Tap', 'Double tap', 'Triple tap'][e.n], 0.8); }
+      } else if (e.type === 'tap') { sound.ken('cup', 1.4); kSay(['', 'Tap', 'Double tap', 'Triple tap'][e.n], 0.8); }
       else if (e.type === 'turn') kSay(['', '', 'Double', 'Triple'][e.n], 0.8);
       else if (e.type === 'swap') {
         sound.tock();
         const juggles = e.n >> 1, what = e.n % 2 ? (!e.atRest || juggles ? 'swap' : e.to === 'tama' ? 'toss' : 'trade') : juggles > 1 ? `juggle ×${juggles}` : 'juggle';
         kSay(e.inward ? `Inward ${what}` : what[0].toUpperCase() + what.slice(1), 0.8);
       }
-      else if (e.type === 'miss') { sound.bonk(); kSay(`Missed: ${e.why}`, 1.6); mode.shake = 0.25; }
+      else if (e.type === 'miss') { sound.ken('string'); kSay(`Missed: ${e.why}`, 1.6); mode.shake = 0.25; }
       else if (e.type === 'line') { sound.go(); kSay(`${e.name}!`, 2.2); pop(`${e.name}!`, 1.8, '#facc15'); goal(e.id, e.name); }
       else if (e.type === 'mosh') {
         mode.moshMost = Math.max(mode.moshMost ?? 0, e.n);
@@ -4014,7 +4015,7 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
       if (!wheelOn) return t > 0 && t <= WHEEL_HOLD;
       wheelOn = false; wheel.hide();
       const h = hotbar()[wheelAt];
-      if (h && h.id !== (gear.hand ?? '')) hotPick(h.id);
+      if (h && h.id !== (gear.hand ?? '')) { hotPick(h.id); learned(); }
       return false;
     }
     mode.r1T = (mode.r1T || 0) + dt;
@@ -4453,7 +4454,8 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
     key: `lure.${id}`, group: g, name: `${l.name}${l.pack > 1 ? ` ×${l.pack}` : ''}`, note: `${l.bait ? '' : l.on === 'fly' ? 'For a fly rod: ' : 'For a spinning rod: '}${l.note}`, price: l.price,
     give: s => { const fs = s.fishing ??= freshFishing(); fs.lures[id] = (fs.lures[id] ?? 0) + l.pack; } })));
   const stock = a => [...COUNTER, ...TACKLE].filter(o => a.groups.includes(o.group) && !o.once?.(state));
-  function openStore(sel = 0) {
+  function openStore(sel = -1) {
+    if (sel < 0) { sound.door?.(); sel = 0; }      // coming in, not back from an aisle
     const aisles = AISLES.map(a => ({ a, items: stock(a) })).filter(x => x.items.length);
     openMenu(`${SHOP.name} · ${state.caps} caps`, aisles.map(({ a, items }, k) => {
       const prices = items.map(o => o.price), lo = Math.min(...prices), hi = Math.max(...prices);
@@ -4475,6 +4477,7 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
   // A counter on Main Street (mainstreet.js): one list, bought from until you back out of it.
   function openStreetShop(d, sel = 0, again = false) {
     if (!isOpen(d)) { toast(`${d.sign}: shut. ${d.shop.machine === 'brewery' ? 'The tanks have stopped, and so has the beer.' : 'The pump has stopped, and the plants are thirsty.'}`, 4); return; }
+    if (!again && !sel) sound.door?.();
     const who = d.shop.who, leave = afoot ? 'Back outside' : 'Back on the bike';
     // items: what is on this list; up: back to the list it came from (an item with `more` opens another).
     const list = (title, items, at, up) => openMenu(`${title} · ${state.caps} caps<div style="font-size:14px;font-weight:400;opacity:.8">${d.shop.say}</div>`, items.map((o, i) => ({ label: `${o.name} · ${o.price} cap${o.price === 1 ? '' : 's'}`, note: o.note, go: () => {
@@ -4625,8 +4628,13 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
   function hotKey(code) {
     if (!hotUp()) return;
     const h = hotbar()[HOT_KEYS.indexOf(code === 'Minus' ? '-' : code === 'Equal' ? '=' : code.replace(/^(Digit|Numpad)(?=\d$)/, ''))];
-    if (h) { if (h.id && h.id === gear.hand) nextOf(); else hotPick(h.id); }   // its number again: the next disc or slingshot you own
+    if (h) { if (h.id && h.id === gear.hand) nextOf(); else { hotPick(h.id); learned(); } }   // its number again: the next disc or slingshot you own
   }
+  // Story mode has no row of them (Finn, 2026-12-27: "I don't think we need this menu anymore. If we have R1 for the select thing, and just like maybe build in some lesson in the game where you have to learn that").
+  // Where the row was is one line saying how, from the first time you walk about with something you could hold till you have picked something that way once.
+  const unlearned = () => BARE && !state.wheelKnown && hotbar().length > 1;
+  const lessonSays = aim => !aim.pad ? `Press ${caps('1')} ${hotbar().length > 2 ? 'to' : 'or'} ${caps(HOT_KEYS[hotbar().length - 1])} to choose what’s in your hands` : wheelOn ? `Point at it with the right stick, and let go` : `Hold ${caps('R1')} to choose what’s in your hands`;
+  function learned() { if (!BARE || state.wheelKnown) return; state.wheelKnown = true; sound.pickup?.(); save(); }
   function hotFrame(aim) {
     const list = hotbar(), at = Math.max(0, list.findIndex(h => h.id === (gear.hand ?? '')));
     const step = (aim.pad && aim.dpx && aim.dpx !== mode.wasDpx ? aim.dpx : 0) + hotWheel;
@@ -4634,7 +4642,7 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
     if (step) hotPick(list[(at + Math.sign(step) + list.length) % list.length].id);
     if (hotTap != null) { hotPick(hotTap); hotTap = null; }
     const now = list.findIndex(h => h.id === (gear.hand ?? ''));
-    const html = list.map((h, i) => `<div data-h="${h.id}" style="position:relative;width:46px;height:46px;border-radius:7px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;`
+    const html = BARE ? unlearned() ? `<div style="padding:6px 12px;font-size:17px">${lessonSays(aim)}</div>` : '' : list.map((h, i) => `<div data-h="${h.id}" style="position:relative;width:46px;height:46px;border-radius:7px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;`
       + `background:${i === now ? '#4a3f12' : '#2b2b30'};border:2px solid ${i === now ? '#facc15' : '#45454c'}"><div style="font-size:22px;line-height:1">${h.icon}</div>`
       + `<div style="font-size:9px;opacity:.85;margin-top:2px">${h.short ?? h.name.split(' ')[0].slice(0, 7)}</div>`
       + `${aim.pad || !HOT_KEYS[i] ? '' : `<div style="position:absolute;left:4px;top:2px;font-size:10px;line-height:1;color:${i === now ? '#facc15' : '#b8b8c0'}">${HOT_KEYS[i]}</div>`}</div>`).join('')
@@ -4645,13 +4653,13 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
   let footUIOn = null;
   function footUI(on, aim) {
     const touchOnly = fingers() && !aim?.pad;
-    const show = on && !touchOnly;
+    const show = on && !touchOnly && (!BARE || unlearned());
     if (show !== footUIOn) { footUIOn = show; hotEl.style.display = show ? 'flex' : 'none'; if (!show) { chipEl.style.display = dotEl.style.display = 'none'; chipText = ''; } }
     if (!on && chipText) chip('', false);          // on touch the chip shows with no hotbar, so it is put away by itself
   }
   function chip(text, dot, mid = dot) {              // mid: under the middle of the view, not down over the hotbar
     if (text !== chipText) { chipText = text; chipEl.innerHTML = text; chipEl.style.display = text ? 'block' : 'none'; }
-    const d = dot ? 'block' : 'none', at = mid ? 'calc(50% + 34px)' : 'auto', low = mid ? 'auto' : tallPhone() ? (fingers() ? '212px' : '114px') : help.style.display === 'none' ? '92px' : `${Math.round(innerHeight - help.getBoundingClientRect().top) + 6}px`;   // over the help, however many lines it runs to
+    const d = dot ? 'block' : 'none', at = mid ? 'calc(50% + 34px)' : 'auto', low = mid ? 'auto' : tallPhone() ? (fingers() ? '212px' : '114px') : help.style.display === 'none' ? BARE && !footUIOn ? '28px' : '92px' : `${Math.round(innerHeight - help.getBoundingClientRect().top) + 6}px`;   // over the help, however many lines it runs to
     if (dotEl.style.display !== d) dotEl.style.display = d;
     // In first person right under the dot; in third you stand there, so down over the hotbar.
     if (chipEl.style.top !== at) chipEl.style.top = at;
@@ -5367,6 +5375,7 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
     brewKit.show(what);
     mode.seat.cook = { what, t: 0, T: cookTime(what), hands: !!BREWERS[what]?.hands };
     sound.stove?.();
+    if (BREWERS[what]?.hands) sound.kettle?.(BREWERS[what].time * BREWERS[what].steps[0][1]);      // it comes to the boil, and off
     toast(what === 'coffee' ? 'The moka pot on the stove.' : BREWERS[what] ? `${BREWERS[what].name}: the kettle on the stove.` : `${(SNACKS[what] ?? COFFEES[what]).name} on the stove.`, 2.5);
   }
   // A pot of coffee, and each camp food or kept fish in the bag, on the Food and smokes page and among the sitting tiles. Picked
@@ -6285,7 +6294,7 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
         if (hit) sound.clank();
       });
       drawDisc(d, dt);
-      if (d.done) { if (d.done === 'water') sound.splash(); mode.disc = null; mode.wait = 1.6; }
+      if (d.done) { if (d.done === 'water') sound.plop(1); mode.disc = null; mode.wait = 1.6; }
     } else if ((mode.wait -= dt) <= 0) {
       fg.hold = 0;
       if (friendNext(dt, true)) return true;
@@ -6529,6 +6538,8 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
     talking: r => (mode?.kind === 'menu' && mode.who === r) || round.o?.r === r || (!!versus?.pass && versus.r === r),   // on their card, they're holding something out, or they have what you passed them: looking on doesn't count
     eyeing: r => !!round.at && (versus?.r === r || round.o?.r === r || (mode?.kind === 'foot' && round.look === r)),
     // A fire of your own burning (yours, the camp's, the drum in your yard): [x, y, z, how high], for hubMesh.js to light.
+    // What the rain is on, while you are in bed in it: 'tent', 'roof', or null out in the open.
+    under: () => mode?.kind !== 'camp' || !mode.sleep?.abed ? null : mode.room || mode.bothy || mode.home ? 'roof' : ['tent', 'bivy', 'tarp'].includes(mode.shelter) ? 'tent' : null,
     fireAt: () => fireG.visible && fireBurn > 0 ? [fireG.position.x, fireG.position.y + 0.7, fireG.position.z, fireBurn] : null,
     // Your camp's fire, for friends who turn up at it (main.js): { x, z, sleep } or null.
     campFire: () => mode?.kind === 'camp' && !mode.home && !mode.room ? { x: fireG.position.x, z: fireG.position.z, sleep: !!mode.sleep, morning: mode.morning } : null,

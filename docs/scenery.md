@@ -18,7 +18,7 @@ Sky, clouds, far views, water, trees, plants, view distance, the headlamp.
   to February, with drifting patches that blush purple and violet tops (Finn, 2026-12-20: "some little hues of purple"). Shooting stars on clear nights: one in five minutes most of the year, about one a minute in summer, five a minute round
   mid-August. A rainbow (`wlRainbow`, in the dome, the far haze and the ponds) for two to three minutes as a shower clears with the sun
   out; it sits as if the sun were no more than 24° up, so the always-afternoon sun still gets one. Lightning in steady rain and in summer
-  showers: a bolt 0.5-3.7 km off, the world lit in two or three flickers (`FLASH` in main.js), thunder from sound.js (`thunder`, made
+  showers: a bolt 0.5-3.7 km off, the world lit in two or three flickers (`FLASH` in main.js), thunder from sound.js (`thunder`: since 2026-12-27 a generated one, near or far, sound.md; the stand-in is made
   there, no recordings) a second for every 343 m later. `sky.wonder('aurora' | 'bow' | 'strike' | 'meteor')` in the console for testing.
   Cost in software GL: within the noise (36 against 37 frames in 10 s; aurora night 33 against 34).
   Skies (Finn, 2026-12-20: "different cloud types and fog ... just better weather"): each dry spell has a sky (`SKIES`, `skyFor` in

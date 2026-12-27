@@ -5,7 +5,7 @@ import { createBike, stepBike, NEUTRAL, cruisePedal, WHIP_AIR } from './src/phys
 import { MAPS, OPEN, MAP_ID } from './src/maps.js';
 const SMALL = MAPS[MAP_ID].alone || ['homespoke', 'harvard', 'dropout', 'highflange'].includes(MAP_ID);   // an island made for a small story: fewer puddles and inns than one made for Explore, its station further out, canoes of its own
 import { layUndergrowth } from './src/flora.js';
-import { slamBerms, lightBerms, calmBerms, skidBerms, lineBerms, leaveBerms, flow } from './tools/slam.mjs';
+import { slamBerms, lightBerms, calmBerms, skidBerms, lineBerms, leaveBerms, holdBerms, flow } from './tools/slam.mjs';
 import * as U from './src/unlimited.js';
 import { freshWind, stepWind, windAt, exposure, fromWord } from './src/wind.js';
 import { stepWeather, forecast } from './src/weather.js';
@@ -565,6 +565,10 @@ if (world.LIFTS.some(l => !l.newer)) {                    // (Loch Ring got its 
     console.log(`In a berm at 29 km/h the stick moves the bike ${(up(high) - up(low)).toFixed(1)} m up and down the bank, held on ${Math.round(100 * Math.min(kept(low), kept(high)))}% of them; leaving one, 0.6 s after the stick moves it has turned ${tight.toFixed(0)} degrees tighter or ${away.toFixed(0)} away`);
     expect(up(high) - up(low) > 0.8 && Math.min(kept(low), kept(high)) > 0.8, 'a berm does not let the bike be steered up and down it, or does not hold it');
     expect(tight > 20 && away > 15, 'leaving a berm the bike does not go where it is steered');
+    // The faster, the firmer (Finn, 2026-12-27: "make it the amount that berms grip you somehow proportional to your speed").
+    const grips = [3, 6, 12].map(v => holdBerms(world, P, v, 0));
+    console.log(`  the share of the turn a berm takes with nothing on the stick: ${grips.map((g, i) => `${Math.round(100 * g)}% at ${[11, 22, 43][i]} km/h`).join(', ')}`);
+    expect(Math.abs(grips[1] / grips[0] - 2) < 0.4 && Math.abs(grips[2] / grips[1] - 2) < 0.4, 'how hard a berm grips is not in proportion to speed');
     // The feel card's berm dials (feel.js), at both ends: how far the stick moves you up and down, and how low a firmer hold keeps a bike with nothing on the stick.
     const { feelOf } = await import('./src/feel.js'), felt = feel => ({ stepBike, createBike: (...a) => Object.assign(createBike(...a), { feel: feelOf({ feel }) }) }), at = (feel, stick) => up(lineBerms(world, felt(feel), 8, stick));
     const roams = [0, 1.6].map(roam => at({ roam }, -0.5) - at({ roam }, 1)), holds = [0.5, 1.6].map(hold => at({ hold }, 0));
@@ -7989,6 +7993,13 @@ if (!process.env.MAP) {
         }
       };
       g.start(spot); run(0.6);
+      // Called off (Finn, 2026-12-27: "a button to cancel cast. Like, pull back the rod and then not cast"): with the rod back, or a moment after letting go, ◯ keeps
+      // the lure on the rod; the button still held down starts nothing (the frame ◯ lands on reads as no buttons: main.js), the same press twice doesn't pack up, and a later one does.
+      for (const late of [false, true]) {
+        run(0.7, { held: true, a: true }); if (late) run(0.1, { held: false, a: false });
+        const from = g.phase, off = g.back(), twice = g.back(); run(1 / 60, { held: false, a: false }); run(0.8, { held: !late, a: !late }); const still = g.phase, again = g.back(); run(0.4, { held: false, a: false });
+        expect(from === (late ? 'fly' : 'load') && off && twice && still === 'ready' && !again && g.phase === 'ready' && state.fishing.lures[lure] === 9, `fishing with the ${id}: a cast called off ${late ? 'just after letting go' : 'with the rod back'} went from '${from}' to '${still}'`);
+      }
       run(fly ? 2.55 : 0.85, { held: true, a: true }); run(0.1, { held: false, a: false });
       for (let i = 0; i < 300 && g.phase !== 'fish'; i++) run(1 / 60);
       expect(g.phase === 'fish', `fishing with the ${id}: the cast came to '${g.phase}'`); if (g.phase !== 'fish') continue;
@@ -9318,6 +9329,20 @@ if (!process.env.MAP) {
     const { PROPS, make } = await import('./src/foley.js'), bad = [];
     for (const k in PROPS) { const x = make(k, 44100, 7); if (x.some(v => !Number.isFinite(v)) || !x.some(v => Math.abs(v) > 0.9) || Math.abs(x.at(-1)) > 0.01) bad.push(`${k} is broken, silent or cut off`); }
     console.log(bad.length ? `\nFAILED, the sounds:\n  ${bad.join('\n  ')}` : `\n${Object.keys(PROPS).length} small sounds made`);
+    failed ||= bad.length > 0;
+  }
+  {                           // the generated sounds (recorded.js): each file there, none left over, a loop that joins, a street only where there are houses
+    const fs = await import('fs');
+    const { ONCE, PLACES, lapped } = await import('./src/recorded.js'), { streetAt } = await import('./src/earshot.js'), bad = [];
+    const want = [...Object.entries(ONCE).flatMap(([k, [n]]) => n > 1 ? Array.from({ length: n }, (_, i) => `${k}_${String(i + 1).padStart(2, '0')}.mp3`) : [`${k}.mp3`]), ...Object.keys(PLACES).map(k => `${k}.mp3`)];
+    const have = fs.readdirSync(new URL('sounds/made/', import.meta.url)).filter(f => f.endsWith('.mp3'));
+    for (const f of want) if (!have.includes(f)) bad.push(`sounds/made/${f} is missing`);
+    for (const f of have) if (!want.includes(f)) bad.push(`sounds/made/${f} is played by nothing`);
+    const wave = Float32Array.from({ length: 80000 }, (_, i) => Math.sin(i * 0.0137)), x = lapped(wave, 8000);
+    if (Math.abs(x.at(-1) - x[0]) > 0.03) bad.push('a loop does not join its own start');
+    const houses = n => Array.from({ length: n }, (_, i) => ({ x: i * 4, z: 0 }));
+    if (streetAt(houses(3), 0, 0) !== 0 || streetAt(houses(9), 0, 0) !== 1) bad.push('a street is not where the houses are');
+    console.log(bad.length ? `\nFAILED, the generated sounds:\n  ${bad.join('\n  ')}` : `\n${have.length} generated sounds, all there and all played`);
     failed ||= bad.length > 0;
   }
   {                           // the downhill longboard (board.js), which has a hill of its own and no map

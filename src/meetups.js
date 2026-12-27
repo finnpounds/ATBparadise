@@ -128,7 +128,7 @@ export function createMeetups(d) {
         state.ribbons ??= [0, 0, 0];
         if (place <= 3) state.ribbons[place - 1]++;
         for (const j of judges) bond(state, j.id, 1);
-        if (place === 1) hangPhoto(state, `Best in show: ${th.name}`);
+        if (place === 1) { d.sound.cheer?.(); hangPhoto(state, `Best in show: ${th.name}`); }
         d.earn(pay, place === 1 ? `Best in show, ${mine.total} out of ${judges.length * 10}! It's on your garage wall.` : `${nth(place)} at the bike show with ${mine.total} out of ${judges.length * 10}. ${win.r.name}'s ${resolve(PRESETS[win.r.rig]).frame.name} won with ${win.total}.`);
         d.save();
       });
@@ -179,7 +179,7 @@ export function createMeetups(d) {
     for (const f of race.field) bond(state, f.r.id, 1);
     const rest = race.home.map(r => r.name);
     race = null; d.track(null);                  // the ones still out finish on their own (event)
-    if (place === 1) { rec.won++; rec.first = (rec.first ?? 0) + 1; }
+    if (place === 1) { d.sound.cheer?.(); rec.won++; rec.first = (rec.first ?? 0) + 1; }
     if (W.FIELD_PAY[place - 1]) d.earn(W.FIELD_PAY[place - 1], place === 1 ? `Won the alleycat in ${t}, ahead of the lot of them!` : `${nth(place)} in the alleycat in ${t}, behind ${names(rest)}.`);
     else { d.toast(`${nth(place)} of ${W.FIELD + 1} in the alleycat, in ${t}. ${rest[0]} won it.`, 6); d.save(); }
   }
