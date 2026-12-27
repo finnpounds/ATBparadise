@@ -27,13 +27,13 @@ export function jacket() {
   const t = nameTag('DEE'); t.scale.setScalar(1.35); t.position.set(0.085, -0.24, 0.103); t.rotation.x = -0.14; g.add(t); return g;
 }
 export const radio = () => solid([[B(0.062, 0.15, 0.036), 0x26282a, 0, 0, 0], [C(0.006, 0.008, 0.13, 7), 0x17181a, 0.02, 0.135, 0], [C(0.011, 0.011, 0.022, 9), 0x3a3d40, -0.018, 0.085, 0], [B(0.046, 0.05, 0.004), 0x141516, 0, -0.03, 0.019], [B(0.03, 0.016, 0.004), 0xe2a13a, 0, 0.035, 0.019], [C(0.004, 0.004, 0.01, 6).rotateX(PI / 2), 0xd8352a, 0.022, 0.066, 0.018]]);
-// The list, on its board. back: no words, only a board seen from a way off.
-export function list() {
+// The list, on its board. by: who has signed for it.
+export function list(by = 'new hire') {
   const w = 0.215, h = 0.3, c = paper(w, h, { px: 860, bg: '#f1ecdc', ink: '#24355e', basic: true });
   const row = (n, words, y) => [[`${n}.`, 70, y, 50, { font: HAND }], [words, 140, y, 50, { font: HAND }]];
   c.draw([['ROAD CREW', 60, 90, 54, { font: TYPE, weight: 700, ink: '#20242a' }], ['WORK ORDER', 60, 146, 40, { font: TYPE, ink: '#20242a' }], ['HOLES TO FILL: 8', 60, 214, 40, { font: TYPE, ink: '#20242a' }],
     ...row(1, 'Spoke St, by the pine', 330), ...row(2, 'Spoke St, by the chair', 420), ...row(3, 'foot of the gondola', 510), ...row(4, 'you’ll see it', 600), ...row(5, 'you’ll hear it', 690), ...row(6, 'same as 2', 780), ...row(7, 'not yet', 870), ...row(8, 'last', 960),
-    ['REQUESTED BY', 60, 1080, 34, { font: TYPE, ink: '#20242a' }], ['new hire', 372, 1084, 56, { font: HAND }]], x => { x.strokeStyle = '#20242a55'; x.lineWidth = 3; x.beginPath(); x.moveTo(60, 240); x.lineTo(800, 240); x.stroke(); });
+    ['REQUESTED BY', 60, 1080, 34, { font: TYPE, ink: '#20242a' }], [by, 372, 1084, 56, { font: HAND }]], x => { x.strokeStyle = '#20242a55'; x.lineWidth = 3; x.beginPath(); x.moveTo(60, 240); x.lineTo(800, 240); x.stroke(); });
   c.position.z = 0.006; const g = new THREE.Group(); g.add(solid([[B(w + 0.02, h + 0.03, 0.007), 0x7a5a38, 0, 0.004, 0], [B(0.09, 0.03, 0.012), 0xb9bcc0, 0, h / 2, 0.006]]), c); return g;
 }
 export function slip() {

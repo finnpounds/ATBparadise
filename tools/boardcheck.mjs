@@ -3,7 +3,7 @@
 // check.mjs runs it once, with the map-less check. What it holds to is how the board is meant to ride, with room to tune inside.
 import { fileURLToPath } from 'node:url';
 import { makeHill, makeStreet, tightest, START } from '../src/boardhill.js';
-import { newBoard, step, speed, angle, switched, autopilot, WHEELS, FEEL } from '../src/board.js';
+import { newBoard, step, speed, angle, switched, autopilot, hips, WHEELS, FEEL } from '../src/board.js';
 import { makeGround, boardAt } from '../src/boardground.js';
 import { ready } from '../src/grind.js';
 
@@ -167,6 +167,13 @@ export function checkBoard(say = () => {}) {
       say(`A slide let go at ${bit.nose.toFixed(0)} degrees and 29 mph: stick centred, you go on ${straight0.turned.toFixed(0)} degrees round with ${(straight0.kept * 100).toFixed(0)}% of the speed; steering with the nose, the wheels bite and you leave ${bit.turned.toFixed(0)} degrees round with ${(bit.kept * 100).toFixed(0)}%`);
       want(bit.bite && !straight0.bite && !away.bite && !square.bite, 'the wheels bite when they should not, or do not when steered with the nose');
       want(bit.turned > straight0.turned + 10 && bit.turned > bit.nose && bit.kept > 0.65 && !bit.fell && bit.rough < 0.45, `biting out of a slide: ${bit.turned.toFixed(0)} degrees round (${straight0.turned.toFixed(0)} straightened), ${(bit.kept * 100).toFixed(0)}% kept, roughness ${bit.rough.toFixed(2)}`);
+    }
+    // the slide stick under the thumb (Finn, 2026-12-27: "twitchy where it should be stable"): its travel is the board's angle, and a brush of it is nothing
+    {
+      const held = stick => { const b = newBoard(flat, 20, 13.4), v0 = speed(b); for (let t = 0; t < 1; t += DT) step(b, { ...NONE, slide: hips(stick) }, DT, flat); return { deg: Math.abs(angle(b)) / D, lost: (v0 - speed(b)) * MPH }; };
+      const at = [0.15, 0.3, 0.45, 0.6, 0.8].map(held);
+      say(`The slide stick held a second at 30 mph: ${[0.15, 0.3, 0.45, 0.6, 0.8].map((x, k) => `${x} over, ${at[k].deg.toFixed(0)} degrees and ${at[k].lost.toFixed(0)} mph off`).join('; ')}`);
+      want(at[0].deg < 3 && at[1].deg > 14 && at[1].deg < 27 && at[3].deg > 40 && at[3].deg < 58 && at[4].deg > 62 && at.every((a, k) => !k || a.deg > at[k - 1].deg + 8), `the slide stick is not the angle: ${at.map(a => a.deg.toFixed(0)).join(', ')}`);
     }
     // the game's rails (railslide.js): an ollie beside one and it takes you, along it or square to it as the board lies; it ends, or you pop off
     const rails = land(() => 0, { GRINDS: [ready({ kind: 'rail', solid: true, w: 0.03, pts: [[8, 0.4, 0.4], [16, 0.4, 0.4]] })] });

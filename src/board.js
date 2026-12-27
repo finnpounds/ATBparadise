@@ -68,6 +68,11 @@ export const POP = { flip: 0.40, shove: 0.36 };   // s a kickflip or a shove-it 
 
 // What the feel card turns: each a share of the standard, 1 as it came.
 export const FEEL = { grip: 1, slide: 1, loose: 1, quick: 1, back: 1, catch: 1, drag: 1, pop: 1 };
+// The slide stick as the thumb holds it: how far over it is, is how far round the board goes, a little under in the first half so a small move is a small
+// drift (a third over, 20 degrees; half, 39; four fifths, 72; right over, square). Finn, 2026-12-27: "twitchy where it should be stable, and stable where
+// I want it to be twitchy". Until then the first fifth of the stick was already a 30 degree slide at a full g, and the last two fifths all did the same
+// thing. Returns `slide` for step(), which keeps its own curve for the keys and the computer rider. The power is a guess.
+export const hips = stick => Math.sign(stick) * (1 - (1 - Math.min(1, Math.abs(stick)) ** 1.3) ** (1 / 1.6));
 export const LOOSE = 32.4;       // m/s (72 mph: 24, times Finn's dial of 135%, 2026-12-27; it was 34 until Finn, 2026-12-26: "unstable at speed". A rider of his standing keeps the weight on the front truck, and what the shops say starts a wobble is weight too far back) where stood-up trucks begin to wobble; a full tuck is good for twice that (guess; 1.75 times until the hill was steepened). That is with a 46 degree rear truck: a lower one steers less for the same twitch of the deck, and the speed rises as the root of it (a guess at the size; the direction is what every downhill shop says of a split)
 
 export function newBoard(hill, at = START - 14, v = 0, set = {}) {
