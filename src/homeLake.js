@@ -10,7 +10,7 @@ const WOOD = 0x6f5a42, PLANK = 0x8a6644, PALE = 0xb08b5e, IRON = 0x2b3033, WHITE
 const kit = o => ({ head: 'none', socks: 'darn-tough', shoes: 'work-boots', gloves: 'none', ...o }), look = o => ({ skin: 2, hair: 'short', hairColor: 'brown', height: 174, ...o });
 const FOLK = {
   cook: { name: 'The man with the pan', kit: kit({ head: 'pom-beanie', top: 'flannel-red', bottoms: 'overalls' }), look: look({ skin: 3, hairColor: 'grey', beard: 'full', height: 180 }) },
-  office: { name: 'The Office', kit: kit({ head: 'beret', top: 'argyle-sweater', bottoms: 'dickies-khaki', eyes: 'wire-specs' }), look: look({ skin: 5, hair: 'bun', hairColor: 'black', height: 167 }) },
+  office: { name: 'The Office', kit: kit({ head: 'beret', top: 'wool-sweater', bottoms: 'dickies-khaki', eyes: 'wire-specs' }), look: look({ skin: 5, hair: 'bun', hairColor: 'black', height: 167 }) },
   skaters: [
     { kit: kit({ head: 'beanie', top: 'fair-isle', bottoms: 'jeans-rolled' }), look: look({ skin: 1, hair: 'long', hairColor: 'auburn', height: 166 }) },
     { kit: kit({ head: 'mill-cap', top: 'wool-sweater', bottoms: 'work-pants' }), look: look({ skin: 4, hairColor: 'white', beard: 'moustache', height: 176 }) },
