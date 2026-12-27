@@ -245,7 +245,7 @@ import { HUBS, WOODS, PARTY, MEET, partyOn, beat, createHangouts, beside } from 
 import { createHubLooks } from './hubMesh.js';
 import { book as questBook, onNow, ready, start as startQuest, end as endQuest, KINDS as QUEST_KINDS, barkeep, someoneFor, rumour, wantedPart, partName, spare as questSpare,
   PHOTO, photoWant, photoMatches, LOST, lostSpot, bonkTop, BONK_PAY, sunsetTop, RUNS, climb as climbOf, kaiWkg, CLIMB_PAY, LEND_KM, lend, lentBack } from './quests.js';
-import { takeOne, pick as pickSnack, addBeer, HOUSE_BEER, SNACKS } from './snacks.js';
+import { takeOne, pick as pickSnack, addBeer, HOUSE_BEER, SNACKS, hadCoffee } from './snacks.js';
 import { lose as loseSpare } from './spares.js';
 import { layRailbike } from './railbike.js';
 import { layGrinds, railFor } from './grindspots.js';
@@ -3824,7 +3824,7 @@ function joinRider(r) {
   const kind = r.at.venue;
   if (outing?.who.includes(r)) { outing = null; if (state.tracked === 'outing') state.tracked = null; }   // you made it
   if (kind === 'coffee') return activities.menu(`${r.name} is having a coffee`, [{ label: `Sit down with ${r.name}`, note: `They pour you one: ${COFFEE_LASTS / 60} minutes of coffee, on them`, go() {
-    state.boost = Math.max(state.boost, COFFEE_LASTS);
+    hadCoffee(state, COFFEE_LASTS);
     bike.tune = tuneNow();
     riders.join(r, false);
     speak(r.name, 'Coffee outside', `“${bringUp(state, week(state).n, r.id) ?? CHAT[Math.floor(Math.random() * CHAT.length)]}”`, 7);
@@ -4736,6 +4736,9 @@ function barMenu() {
   const pr = on('party');
   if (pr?.got) opts.push({ label: `Hand over ${RUNS[pr.run].name}`, note: `${QUEST_KINDS.party.pay} caps and two cold ones`, go() {
     endQuest(state, pr); addBeer(state, HOUSE_BEER, 2); earn(QUEST_KINDS.party.pay, `${RUNS[pr.run].name[0].toUpperCase()}${RUNS[pr.run].name.slice(1)}, just in time. Two beers on the house.`); sound.draught?.(); } });
+  // A favour nobody can be sure of doing (a squirrel, a part no shop has, a thing in the grass) can be given up, so the next one gets asked.
+  for (const [q, words] of [[p && !spareOf(p) && p, 'the part'], [on('photo'), 'the photo'], [l && !l.got && l, l?.what]]) if (q) opts.push({ label: `Tell ${q.who} you can't find ${q.kind === 'photo' ? PHOTO[q.want].name : words}`, note: 'Somebody will want something else before long', go() {
+    endQuest(state, q, false); if (state.tracked === `quest:${q.kind}`) state.tracked = null; missionsAt = -1; speak(q.who, 'No harm done', '“Ah well. Thanks for looking.”', 5); save(); } });
   // What's going.
   if (ready(state, 'rumour')) {
     const i = rumour(state), beer = (state.beers || 0) > 0;
