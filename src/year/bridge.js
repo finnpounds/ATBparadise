@@ -67,7 +67,7 @@ export function steps(D) {
     S.wide(true); S.dark = 1; S.par(S.fade(0, 1.1)); yield* S.shot([on(30, -29, 1.4), on(27, 0, 3.4), 50], [on(27, -23, 1.7), on(25, 0, 3), 48], 6.5); yield* S.fade(1, 0.35); S.wide(false);
     const p = on(19.6, 0), E = D.eyes({ x: p.x, z: p.z, face: WEST, h: 1.6, pitch: -0.02, turn: [1.2, 0.5], fov: 52 }); K.eyes(E, 0.6); Hal.see(E.at); Nell.see(E.at); yield* S.fade(0, 0.4); yield* S.wait(0.3); yield* talk(E, cast, EVE.hal); Nell.do('wave'); yield* talk(E, cast, EVE.nell);
     // Along to the end of it, where Walt is.
-    { const to = on(26.4, 0.1, 1.6); S.par(K.turn(E, face(Walt), 1.6)); Hal.see(to); yield* glide(E, to, 2.2); } yield* talk(E, cast, EVE.walt); { const w = on(28.1, 0.95); S.par(Nell.walk(w.x, w.z, 2.2)); Nell.see(null); } yield* talk(E, cast, EVE.spot.slice(0, 3)); Walt.see(face(Nell)); yield* talk(E, cast, EVE.spot.slice(3)); Dot.see(E.at); Pim.see(E.at); yield* talk(E, cast, EVE.dot); yield* S.fade(1, 0.6);
+    { const to = on(26.4, 0.1, 1.6); S.par(K.turn(E, face(Walt), 1.6)); Hal.see(to); yield* glide(E, to, 2.2); } { const w = on(28.1, 0.95); S.par(Nell.walk(w.x, w.z, 2.2)); Nell.see(null); } yield* talk(E, cast, EVE.spot.slice(0, 1)); Walt.see(face(Nell)); yield* talk(E, cast, EVE.spot.slice(1)); Dot.see(E.at); Pim.see(E.at); yield* talk(E, cast, EVE.dot); yield* S.fade(1, 0.6);
   }
 
   // ---- The crack, and the best fireworks they've had. ----
