@@ -132,7 +132,7 @@ import { bikeName, missing } from './garage.js';
 import { bikes as bikesFor } from './completes.js';
 import { heal, hidden, say as placeName, builds, countStands } from './stand.js';
 import { runFor, plan } from './partsrun.js';
-import { housingSet } from './shopkeep.js';
+import { housingSet, hello } from './shopkeep.js';
 import { on as breakdownsOn, rideOn, landed, troubled, tubeless, fixes, fix, troubleName, TROUBLE, helps, help, NEEDS, kitOf } from './breakdowns.js';
 import { createPicnics } from './picnics.js';
 import { parts, heard as wordsIn, pieces, readFor, fitTo, sayAt } from './subtitles.js';
@@ -4399,9 +4399,10 @@ function placeOnFoot(x, z) {
   const G = world.GARAGE;
   if (toHang(state).length && [G.door, G.shed.bench, G.shed.couch].some(([gx, gz]) => Math.hypot(gx - x, gz - z) < 2.6)) return put('Home', `hangs ${legendNames()}`, hangUp);
   const w = talkTo(x, z);
-  if (benchAt(w)) return put(world.WORKSHOPS[w].name, 'talks to Dana', () => activities.menu(world.WORKSHOPS[w].name, [
-    { label: state.trouble ? `Get the ${troubleName(state.trouble)} sorted` : 'The shop', note: 'Parts, whole bikes and everything else', go: () => openParts('shop') }, { ...BENCH_ROW, go: danasBench }]));
-  if (w >= 0) return put(world.WORKSHOPS[w].name, state.trouble ? `gets the ${troubleName(state.trouble)} sorted` : `talks to ${keeperName(w)}`, () => openParts('shop'));
+  if (benchAt(w)) return { ...put(world.WORKSHOPS[w].name, 'talks to Dana', () => activities.menu(world.WORKSHOPS[w].name, [
+    !state.trouble && { label: `Talk to ${keeperName(w)}`, go: () => talkAtCounter(w) },
+    { label: state.trouble ? `Get the ${troubleName(state.trouble)} sorted` : 'The shop', note: 'Parts, whole bikes and everything else', go: () => openParts('shop') }, { ...BENCH_ROW, go: danasBench }].filter(Boolean))), shop: () => openParts('shop') };
+  if (w >= 0) return { ...put(world.WORKSHOPS[w].name, state.trouble ? `gets the ${troubleName(state.trouble)} sorted` : `talks to ${keeperName(w)}`, () => state.trouble ? openParts('shop') : talkAtCounter(w)), shop: () => openParts('shop') };
   const folk = nearFolk(x, z);
   if (folk) return put(folk.name, `talks to ${folk.name}`, () => talk(folk));
   const o = stranger();
@@ -5139,6 +5140,7 @@ function readPad() {
   if (tri && !triWas && triNow - triAt < 350 && !triSlow && !busy && !settings.isOpen() && !sprint && !alleycat && !meetups.racing() && !dares.run() && !activities.racing() && stepOff()) { triWas = tri; triAt = 0; return null; }
   if (tri && !triWas) { triAt = triNow; triSlow = !busy && !settings.isOpen() && !bike.walking && Math.hypot(bike.vx, bike.vz) < 2.5; }
   if (!tri && triWas && triSlow && triNow - triAt <= 250 && !busy && !settings.isOpen() && (!sprint || overSprint()) && !alleycat && !meetups.racing() && !dares.run() && !activities.racing()) doAction();
+  if (nav.square && !busy && !settings.isOpen() && atCounter()) { nav.square = false; openParts('shop'); }   // Square at a counter: the shop
   const walk = tri && (!triSlow || triNow - triAt > 250) ? 1 : 0;
   triWas = tri;
   if ((left || right) && !busy && !settings.isOpen()) {   // d-pad left or right: the action button (doAction)
@@ -5155,7 +5157,16 @@ function readPad() {
 }
 const rumble = createRumble(() => state.settings);
 
-const promptEl = document.getElementById('prompt');
+const promptEl = document.getElementById('prompt'), shopBtn = Object.assign(document.createElement('button'), { onclick: () => atCounter() && openParts('shop') });
+// The prompt's words, and at a counter the shop beside them, on a button of its own (which can be tapped or clicked too).
+let promptWas = '';
+function promptSays(words, shop) {
+  const talking = shop && speech && sayOn(offersHere().list), key = `${words}|${shop && (padSeen ? 'Square' : touch.active ? '' : 'I')}|${talking}`;
+  if (key === promptWas && promptEl.childElementCount === (shop ? 1 : 0)) return;
+  promptWas = key;
+  promptEl.textContent = talking ? '' : words;           // while they talk, the button goes on with that and its name is there
+  if (shop) { shopBtn.textContent = padSeen ? 'Square: shop' : touch.active ? 'Shop' : 'I: shop'; shopBtn.className = talking ? 'solo' : ''; promptEl.append(shopBtn); }
+}
 const legsEl = document.getElementById('legs'), legsFill = legsEl.querySelector('i'), legsGone = legsEl.querySelector('s');
 const powerEl = document.getElementById('power'), powerFill = powerEl.querySelector('i'), shiftEl = document.getElementById('shift');
 const hud = document.getElementById('hud'), info = document.getElementById('info'), toastEl = document.getElementById('toast');
@@ -5742,18 +5753,32 @@ function pausedStill() {
 // Your parts and the bike build open anywhere. At a workshop you can also buy tune-up kits.
 // Your builds, the last one worked on first, for the card at your shed: [[bike, its place in the garage]].
 const unfinished = () => builds(state).map(b => [b, state.garage.indexOf(b)]);
+// Parcels for this workshop are handed over at the door, whether you came to talk or to shop.
+function handParcels(at) {
+  const here = state.parcels.filter(q => q.to === at);
+  if (!here.length) return;
+  const pay = here.reduce((n, q) => n + q.pay, 0);
+  state.parcels = state.parcels.filter(q => q.to !== at);
+  state.jobsDone.push(...here.map(q => q.key));
+  earn(pay, `Delivered ${here.length === 1 ? 'a parcel' : here.length + ' parcels'} to ${world.WORKSHOPS[at].name}.`);
+}
+// What the shopkeeper says this time (shopkeep.js hello): a story's own people have lines of their own.
+function counterWords(at) { if (repairs.on(state)) { const who = repairs.CHAPTER.counters?.[at]; state.work.counter = who ? { shop: at, text: repairs.chat(state, who, true) } : null; } }
+// Talking to whoever is at the counter, and the shop itself, are two buttons (Finn, 2026-12-26: "the multiple buttons for "talk to hal" and "shop" would be nice").
+// The second is what opens the parts screen or the bag anywhere else: Square, or I on the keys.
+function talkAtCounter(w) {
+  handParcels(w); counterWords(w);
+  const name = keeperName(w), [x, z] = world.WORKSHOPS[w].keeper;
+  answer(name[0].toUpperCase() + name.slice(1), world.WORKSHOPS[w].name, `“${window.yearCounter?.(w) ?? hello(w, state)}”`, 11, { x, z }, false, { spoken: true });
+  save();
+}
+const atCounter = () => talkTo() >= 0 && !activities.busy() && !crash && !sprint && !alleycat && !meetups.racing() && !dares.run() && !activities.racing() && !party.invite() && Math.hypot(bike.vx, bike.vz) < 2.5 && !second?.offered(bike.x, bike.z)?.length;
 function openParts(tab, atHome) {
   if (cozy?.on()) return;                             // the keys look round there
   if (workshop.isOpen()) return workshop.close();
   const me = activities.standing(), at = me ? nearWorkshop(me.x, me.z) : nearWorkshop();   // on foot, the workshop you walked up to
-  const here = state.parcels.filter(q => q.to === at);      // parcels for this workshop are handed over at the door
-  if (here.length) {
-    const pay = here.reduce((n, q) => n + q.pay, 0);
-    state.parcels = state.parcels.filter(q => q.to !== at);
-    state.jobsDone.push(...here.map(q => q.key));
-    earn(pay, `Delivered ${here.length === 1 ? 'a parcel' : here.length + ' parcels'} to ${world.WORKSHOPS[at].name}.`);
-  }
-  if (tab === 'shop' && at >= 0 && repairs.on(state)) { const who = repairs.CHAPTER.counters?.[at]; state.work.counter = who ? { shop: at, text: repairs.chat(state, who, true) } : null; }   // what the shopkeeper says this time (shopkeep.js hello)
+  handParcels(at);
+  if (tab === 'shop' && at >= 0) counterWords(at);
   const home = atHome ?? (me ? nearGarage(8, me.x, me.z) : nearGarage(8));                  // at your garage (or walked up to its workbench): its tab, and the wheel builder
   workshop.open(at >= 0 ? world.WORKSHOPS[at].name : home ? world.GARAGE.name : 'Trailside', at, tab, home, home ? null : pausedStill());
 }
@@ -5868,7 +5893,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyT' && !e.repeat && !offTheBars() && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen()) {   // T rings the bell
     ringBell();
   }
-  if ((e.code === 'KeyB' || e.code === 'KeyI') && !bigmap.isOpen() && !settings.isOpen()) openParts();
+  if ((e.code === 'KeyB' || e.code === 'KeyI') && !bigmap.isOpen() && !settings.isOpen()) openParts(atCounter() && !workshop.isOpen() ? 'shop' : undefined);
   if (e.code === 'Enter' && !e.repeat && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen()) doAction();
   if (bigmap.isOpen() && ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown'].includes(e.code)) { e.preventDefault(); bigmap.step(/Down/.test(e.code) ? (e.code[0] === 'P' ? 5 : 1) : (e.code[0] === 'P' ? -5 : -1)); }   // through the map's missions
   if (bigmap.isOpen() && (e.code === 'Enter' || e.code === 'NumpadEnter') && !e.repeat) bigmap.choose();
@@ -6435,7 +6460,7 @@ function homeFrame(dt, pad, now) {
   renderer.render(scene, camera);
 }
 
-const keeperName = w => repairs.on(state) && repairs.CHAPTER.counters?.[w] || 'the shopkeeper';   // a story game knows them by name
+const keeperName = w => (repairs.on(state) || BARE) && repairs.CHAPTER.counters?.[w] || 'the shopkeeper';   // a story game knows them by name
 // The action button (Enter, or d-pad left/right): talk to the shopkeeper, ride the chairlift up,
 // give up the race being ridden, or open the start card for the minigame here.
 const crewHere = () => !sprint && Math.hypot(bike.vx, bike.vz) < 1.5 && meetups.here(bike.x, bike.z);   // the dig crew, with their beers out
@@ -6469,7 +6494,7 @@ function doAction() {
   if (activities.busy()) return;                      // a card is up, or you're off the bike: Enter is the pick there
   const { list, ask } = offersHere();
   if (sayOn(list)) return nextSaid();   // somebody has more to say
-  if (ask) return activities.menu(list.find(o => o.where)?.where ?? 'Right here', activities.withHop(list.map(o => ({ label: o.row || o.label[0].toUpperCase() + o.label.slice(1), note: o.note, go: o.go }))));
+  if (ask) return activities.menu(list.find(o => o.where)?.where ?? 'Right here', activities.withHop(list.flatMap(o => o.counter ? [o, { label: 'the shop', note: 'Parts, whole bikes and everything else', go: () => openParts('shop') }] : [o]).map(o => ({ label: o.row || o.label[0].toUpperCase() + o.label.slice(1), note: o.note, go: o.go }))));
   if (!list.length) { activities.hopOff(); return; }
   list[0].go();
   if (list[0].card) activities.addHop();
@@ -6568,7 +6593,8 @@ function offersHere() {
   if (sprint && lines.length) return { list: all, ask: all.length > 1 };
   if (sprint && order) return { list: all, ask: false };   // a sprint set off on the way to it (the lift's top to Lookout Hut) doesn't hide it
   if (slow && out && murphHere(bike.x, bike.z)) add('hear what Murph has to say', hearMurph);
-  if (talkTo() >= 0) add(state.trouble ? `get the ${troubleName(state.trouble)} sorted` : `talk to ${keeperName(talkTo())}`, () => openParts('shop'), { note: world.WORKSHOPS[talkTo()].name, direct: true });
+  const till = talkTo();
+  if (till >= 0) add(state.trouble ? `get the ${troubleName(state.trouble)} sorted` : `talk to ${keeperName(till)}`, () => state.trouble ? openParts('shop') : talkAtCounter(till), { note: world.WORKSHOPS[till].name, direct: true, counter: !state.trouble });
   if (benchAt(talkTo())) add(BENCH_ROW.label, danasBench, { note: BENCH_ROW.note, card: true });
   if (alleycat) add('give up the alleycat', () => { toast('Alleycat: given up.'); alleycat = null; });
   if (meetups.racing()) add('give up the alleycat', () => meetups.giveUp());
@@ -7083,9 +7109,9 @@ renderer.setAnimationLoop(now => {
   const trying = input.pedal > 0.3 || input.walk || input.back > 0.3;
   stuckFor = bike.surface === 'water' || (trying && !railed && Math.hypot(bike.vx, bike.vz) < 0.4) ? stuckFor + dt : 0;
   const stuck = stuckFor > 3, offer = offerWords();
-  promptEl.textContent = offer ? `${pad ? ((sprint && !overSprint()) || alleycat || meetups.racing() || dares.run() || activities.racing() ? 'D-pad ◀ ▶' : 'Triangle') : touch.active ? 'Act' : 'Enter'}: ${offer}`
-    : stuck ? `Stuck? ${pad ? 'Options, then “Back to a path”' : touch.active ? 'Unstick, along the top, goes back to the nearest path' : 'Press R to go back to the nearest path'}` : '';
-  promptEl.classList.toggle('show', (!!offer && !(speech && sayOn(offersHere().list))) || stuck);   // the button goes on with what is being said: its name is there
+  promptSays(offer ? `${pad ? ((sprint && !overSprint()) || alleycat || meetups.racing() || dares.run() || activities.racing() ? 'D-pad ◀ ▶' : 'Triangle') : touch.active ? 'Act' : 'Enter'}: ${offer}`
+    : stuck ? `Stuck? ${pad ? 'Options, then “Back to a path”' : touch.active ? 'Unstick, along the top, goes back to the nearest path' : 'Press R to go back to the nearest path'}` : '', !!offer && atCounter());
+  promptEl.classList.toggle('show', (!!offer && (!(speech && sayOn(offersHere().list)) || atCounter())) || stuck);   // the button goes on with what is being said: its name is there
   moveChairs(now);
 
 

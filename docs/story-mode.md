@@ -35,6 +35,7 @@ How it should be to play (Finn, 2026-12-26): "make gameplay and chatting with ch
 - "I have full inventory, I thought I was only going to get access to things like that as I went forward": on foot there is only `POCKETS` (words.js). A disc, a slingshot and a rod show once you own more than every new save starts with; kendama, phone, camera and binoculars never do yet. `bareHands` and `bagPages` in activities.js. The other thread's inventory screen is to take these over.
 - "the "do you read" is a little blunt and out of nowhere": nobody is asked it cold. Hal sees the book in your coat, Walt has the same name as somebody in it, Pim sees your list.
 - "when you go to fix the birdge and needs the welder there's nothing on the map that points you there": the card says the next train goes there, and the bridge is in the mission book saying the same.
+- Over the co-op's counter afterwards Hal has three lines of his own (`HAL.shop`).
 - The new lines are Claude's, not yet judged.
 
 **Testing.** `?test&year=PART.STEP`, as `?test&year=dusk.table`. `check.mjs` holds the tables against the files and rides the ways.

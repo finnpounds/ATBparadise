@@ -5147,7 +5147,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
       const swap = gear.hand === 'disc' && hasTeleport() ? `${k(CAN)} Teleport ${warpOn() ? 'off' : 'on'}` : '';
       nothing = !aSay;
       if (!offered && speech.more(nothing)) aSay = '';              // the button goes on with what is being said: its name is there
-      chip(quick.on ? '' : [aSay && `${k(X)} ${aSay}`, useSay && `${k(USE)} ${useSay}`, AIMED.includes(gear.hand) && !fingers() && `${k(aim.pad ? 'L2' : 'Q')} Aim`, swap, anyFire(2.5) && `${k(aim.pad ? 'R3' : 'C')} Sit by the fire`].filter(Boolean).join(' &nbsp;·&nbsp; '), fp() || AIMED.includes(gear.hand), fp());
+      chip(quick.on ? '' : [aSay && `${k(X)} ${aSay}`, pal?.shop && `${k(aim.pad ? '□' : fingers() ? 'Bag' : 'I')} Shop`, useSay && `${k(USE)} ${useSay}`, AIMED.includes(gear.hand) && !fingers() && `${k(aim.pad ? 'L2' : 'Q')} Aim`, swap, anyFire(2.5) && `${k(aim.pad ? 'R3' : 'C')} Sit by the fire`].filter(Boolean).join(' &nbsp;·&nbsp; '), fp() || AIMED.includes(gear.hand), fp());
     }
     const discs = gear.hand === 'disc' && hasTeleport(), aiming = gear.hand === 'sling' && quick.want && hasTeleport(), swap = putDown && (discs || aiming);   // R1 or X is the disc's switch while one is in hand,
     if (swap) (discs ? warpSwitch : shotSwitch)();                          // at once, even in the moment after a throw
@@ -5168,7 +5168,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     }
     else if (use) { if (!useHand()) toast(`Nothing in hand. ${aim.pad ? 'D-pad ◀ ▶' : fingers() ? 'The bag' : 'A number key or the mouse wheel'} picks something to carry.`, 4); }
     else if (putDown) putCan();
-    else if (bagKey && !wasBag) openBag();
+    else if (bagKey && !wasBag) { if (pal?.shop) { wasBag = true; return pal.shop(); } openBag(); }   // at a counter the bag's button is the shop's
     wasA = aim.a; wasB = aim.b; wasAct = aim.act; wasBag = bagKey;
   }
 

@@ -126,3 +126,8 @@ Controller, keyboard, touch and phone; the action button; rumble and triggers; g
   nearest dry, clear path corner (`world.rescue`). A prompt offers it after 3 s in water or going nowhere.
 - Carried by something (the bug audit, 2026-12-26): on a lift, a train, the metro, in a boat or a glider there is no bike under you to get off. △, Enter and d-pad down do nothing on a lift or a train (`doAction`), and H or the phone's "Off bike" (`stepOff`)
   does what that ride's own action button does, or nothing. Before, Enter on a moving train put you down beside the line with the train still carrying you, and H on a chair dropped you off it. A new thing that carries you needs a place in both lines.
+- **Talking and the shop are two buttons** (Finn, 2026-12-26: "also the multiple buttons for "talk to hal" and "shop" would be nice"). Beside whoever is outside a workshop,
+  on the bike or on foot, the action button really talks (`talkAtCounter` in main.js: a story's own person says their own line, anybody else says shopkeep.js `hello`), and what opens the parts
+  or the bag anywhere else (Square, I, Bag on foot by touch) opens the shop. On the bike the second one is a yellow button in the prompt that can be tapped or clicked (`promptSays`). Before, "talk to Hal" opened
+  the shop and nobody spoke. With something wrong with the bike the action button still goes straight to getting it sorted. A card with more than one thing on it has both as rows. Parcels are handed over either way.
+  Meeting somebody in the repairs' story now happens as far off as this prompt does (`metAt` in repairs.js), not only within 4.5 m rolling. Not yet felt by Finn; tried by a bot with a controller only.

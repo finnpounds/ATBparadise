@@ -163,7 +163,7 @@ export function steps(D) {
   }
   // And the island is yours, the same evening. The next train isn't there yet.
   function* after() {
-    D.host.mended.show.lamps = 8; window.yearPockets = () => POCKETS.map(([icon, name, note]) => ({ icon, name, note, have: true })); window.yearMissions = () => [{ id: 'bridge', group: 'Story', title: TODO.title, note: TODO.note, at: { x: P.quay.x, z: P.quay.z } }]; D.place(P.quay.x + 5, P.quay.z, 0);
+    D.host.mended.show.lamps = 8; window.yearPockets = () => POCKETS.map(([icon, name, note]) => ({ icon, name, note, have: true })); let said = 0; window.yearCounter = w => w === 0 ? HAL.shop[said++ % HAL.shop.length] : null; window.yearMissions = () => [{ id: 'bridge', group: 'Story', title: TODO.title, note: TODO.note, at: { x: P.quay.x, z: P.quay.z } }]; D.place(P.quay.x + 5, P.quay.z, 0);
     Object.assign(D.state, { kit: { ...D.state.kit, ...COAT.kit }, look: { ...D.state.look, ...COAT.look } });
     yield* D.free(function* () { yield* S.wait(1); S.say(END, 7); for (;;) yield; }, { bike: rider.bike, hour: 18.25, month: OCT });
   }

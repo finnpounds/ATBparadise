@@ -23,6 +23,7 @@ export const HAL = {
   read: ['Hal: Is that a book in your coat?', 'I’m only one chapter in.', 'Hal: I’m on timetables. I never find out how they end.'],
   lamps: ['Hal: You’d better do the lamps first. They come on for a bike light.', 'Hal: Everybody’s been waiting for somebody to try it.'],
 };
+HAL.shop = ['You did the lamps. I could see it from here.', 'No train yet. It’s on the timetable, though.', 'If you’re after a welder, everybody’s after a welder.'];      // over the co-op's counter, afterwards
 export const LIST = { head: 'TO FIX', rows: ['Lamps, Lamp Lane', 'A bike, at your shed', 'Harbor drawbridge'], foot: 'and the rest' };
 // Dot and Walt, at dominoes in the dark under the sixth lamp. Finn, 2026-12-26: "maybe you keep asking people if they read, and they keep saying they've been too busy doing other things", "except a few".
 export const TABLE = {
