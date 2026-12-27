@@ -7973,6 +7973,13 @@ if (!process.env.MAP) {
         }
       };
       g.start(spot); run(0.6);
+      // Called off (Finn, 2026-12-27: "a button to cancel cast. Like, pull back the rod and then not cast"): with the rod back, or a moment after letting go, ◯ keeps
+      // the lure on the rod; the button still held down starts nothing (the frame ◯ lands on reads as no buttons: main.js), the same press twice doesn't pack up, and a later one does.
+      for (const late of [false, true]) {
+        run(0.7, { held: true, a: true }); if (late) run(0.1, { held: false, a: false });
+        const from = g.phase, off = g.back(), twice = g.back(); run(1 / 60, { held: false, a: false }); run(0.8, { held: !late, a: !late }); const still = g.phase, again = g.back(); run(0.4, { held: false, a: false });
+        expect(from === (late ? 'fly' : 'load') && off && twice && still === 'ready' && !again && g.phase === 'ready' && state.fishing.lures[lure] === 9, `fishing with the ${id}: a cast called off ${late ? 'just after letting go' : 'with the rod back'} went from '${from}' to '${still}'`);
+      }
       run(fly ? 2.55 : 0.85, { held: true, a: true }); run(0.1, { held: false, a: false });
       for (let i = 0; i < 300 && g.phase !== 'fish'; i++) run(1 / 60);
       expect(g.phase === 'fish', `fishing with the ${id}: the cast came to '${g.phase}'`); if (g.phase !== 'fish') continue;
