@@ -201,6 +201,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/year/pockets.js` | What is under the roll: your pockets, the bag's own things by kind, found parts, and your bike. |
 | `src/year/kit.js` | What every part on an island shares: who lives there, how they talk, a page held up to read, what is in your pockets. |
 | `src/year/day.js` | The second day on Little Ringham: the wrenches, the little lift, Mo's disc and Walt's rod, the station signal. |
+| `src/year/lend.js` | What somebody with a thing to lend says, and whether their line on the list is open. Rules only. |
 | `src/year/nights.js` | The book read on: Standing Water's chapter two (`src/water/night.js`) as Story mode has it. |
 | `src/year/wren.js` | Wrenchberg in December: summer in a puddle, the gondola's cracked gear, Ferris's fire and the welder, over the lake with Edie and Frank. |
 | `src/year/dusk.js` | The first evening on Little Ringham: the platform, the lamps, the dominoes, the kid's bike, the drawbridge. |
@@ -458,6 +459,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/longroadMoments.js` | The Long Road's five missions as scenes you play, and two after them. Only fetched on High Flange. |
 | `src/board.js`, `src/boardhill.js` | The boards (downhill, Comet Cruiser, park): a deck on two trucks, its wheels, slides, wobbles, ollies, flips and falls, and a computer rider; the paved hill and the flat street they ride, as stretches of length, turn and grade, and the boxes built on the street. No rendering, nothing of the bike's. |
 | `src/boarding.js`, `src/boardlook.js`, `src/boardsound.js` | The longboard's own page (`?board`): scene, controls, menu and feel dials; the board, the rider's stances and the thane lines; its sounds. |
+| `src/boardfx.js` | What a slide throws up on the longboard's page: wheel smoke and grit off a glove, two instanced meshes (longboard.md, "Looking fast"). |
 | `src/boardhand.js` | The beer and the smoke on the house on the longboard's own page: when a sip starts and ends, and its smoke. |
 | `src/boardground.js`, `src/skating.js` | The boards off their own page: any island's land as ground a board rides (slopes, transitions, lips, kerbs, the game's rails); getting on one in the main game where there are skateparks, its controls and trick names. |
 | `tools/boardcheck.mjs` | Rides the longboard for check.mjs: top speeds, each kind of slide, wobbles, a whole run on both sets of wheels. |
