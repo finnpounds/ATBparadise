@@ -10,13 +10,14 @@ import { GROUP as MOVES_GROUP, MOVES, known, moveOf } from './moves.js';
 import { DARES, PAY as DARE_PAY } from './dares.js';
 import { MAP_ID } from './maps.js';
 import { STEP_PAY, LAST_PAY } from './tours.js';
+import { GROUP as HORSE_GROUP, JOBS as HORSE_JOBS, PAY as HORSE_PAY, FINDER } from './horsejobs.js';
 import * as US from './units.js';
 
 // The book's tabs, and which groups of missions go under each, in the order they are listed.
 export const TABS = [
   ['story', 'Story', ['Racing now', 'Story', 'Work orders', 'Side quests']],
   ['people', 'People', ['Errands', 'Favours', 'The weekend', 'Locals', 'People who want a bike']],
-  ['places', 'Places', ['Deliveries', 'Tips', 'Round the map', 'Dares near you', 'Legends']],
+  ['places', 'Places', ['Deliveries', 'Tips', 'Round the map', 'Dares near you', 'Legends', HORSE_GROUP]],
   ['challenges', 'Challenges', ['Skills to learn', 'Challenges', MOVES_GROUP]],
   ['done', 'Done', []],
 ];
@@ -84,12 +85,13 @@ export function entry(m, { state: s, ride = {}, pad = false, touch = false, orde
     const near = m.note.match(/ Look near (.+)\.$/);
     if (near) Object.assign(out, { title: `A rumour from ${near[1]}`, say: m.note.replace(near[0], ''), note: 'Go and look' });
   }
+  else if (m.id.startsWith('horse:')) { const n = Object.keys(s.horse?.jobs?.done ?? {}).length; Object.assign(out, { pay: HORSE_PAY, say: HORSE_JOBS.find(j => j.id === id).say, count: n < FINDER ? [n, FINDER, 'for the horse finder'] : null }); out.note = m.note.replace(/ · \d+ more horse mission.*$/, '').replace(/ · \d+ caps$/, ''); }
   else if (m.id.startsWith('move:')) out.say = moveOf(m.id).say(pad, touch, s);
   else if (m.id.startsWith('challenge:')) {
     const c = CHALLENGES.find(p => p.id === id), h = HOW[id]?.(s, { manual: 0, wheelie: 0, skid: 0, air: 0, speed: 0, ...s.records }, { km: 0, climb: 0, ...ride });
     Object.assign(out, { pay: c?.pay, say: TELL[id] ?? '', count: h && [round(Math.min(h[0], h[1])), h[1], h[2]], note: ['km', 'climb'].includes(id) ? 'In one ride, anywhere' : HOW[id] ? 'Anywhere, any time' : m.note.replace(/ · .*/, '') });
   }
-  if (out.pay) out.note = m.id.startsWith('challenge:') ? out.note : m.note.replace(new RegExp(` · ${out.pay} caps.*$`), '');
+  if (out.pay) out.note = /^(challenge|horse):/.test(m.id) ? out.note : m.note.replace(new RegExp(` · ${out.pay} caps.*$`), '');
   return out;
 }
 
@@ -138,6 +140,7 @@ export function finished(s, orders = []) {
   for (const t of world.TOURS ?? []) if ((s.tours?.[t.id] ?? 0) >= t.steps.length) { add('Round the map', `tour:${t.id}`, t.name, `${t.from} sent you`); out.at(-1).steps = t.steps.map(q => [q.go, 'done']); }
   for (const c of CHALLENGES) if (s.challenges?.includes(c.id)) add('Challenges', `challenge:${c.id}`, c.name);
   for (const v of MOVES) if (known(s, v)) add(MOVES_GROUP, `move:${v.id}`, v.name);
+  for (const j of HORSE_JOBS) if (s.horse?.jobs?.done[j.id]) add(HORSE_GROUP, `horse:${j.id}`, j.name);
   for (const d of DARES[MAP_ID] ?? []) if (s.dares?.[d[0]]) add('Dares', `dare:${d[0]}`, d[2], `At ${d[0].replace(/^The /, 'the ')}`);
   return out;
 }
