@@ -14,8 +14,8 @@ import { MIRROR } from '../looks.js';
 import { water } from '../water/kit.js';
 import { give } from './tools.js';
 import { cracked, sparks, weld } from './weld.js';
-import { people, yours as island, COAT, board, platform, note, noted } from './kit.js';
-import { RAIN, SNOW, LIST3, HUM, FIRE, CABIN, WREN, LEAVE2 } from './words.js';
+import { people, yours as island, COAT, timetable, board, platform, note, noted } from './kit.js';
+import { CALL, RAIN, SNOW, LIST3, HUM, FIRE, CABIN, WREN, LEAVE2 } from './words.js';
 
 const PI = Math.PI, STEEL = 0xb9c0c6, IRON = 0x3a3f44, BRASS = 0xc9983e, WET = 9.2, DEC = 9.95;       // the game’s year begins in March: the first of December in the rain, and the end of it with snow lying
 export const rider = { who: COAT, mark: null };
@@ -134,5 +134,20 @@ export function steps(D) {
 
   // The far shore, and the island yours, until you take the train back with the welder (train.js, `home`).
   function* end() { const o = l.boards.at(-1).stop.off?.up ?? { x: l.to[0], z: l.to[1], heading: l.heading }; D.place(o.x + Math.sin(o.heading) * 7, o.z + Math.cos(o.heading) * 7, o.heading); yield* roam(function* () { yield* S.wait(1); S.say(LEAVE2.say, 6); yield* board(D, LEAVE2); }, 15.4); yield* S.fade(1, 0.8); }
-  return [{ id: 'rain', run: rain }, { id: 'snow', run: snow }, { id: 'out', run: out }, { id: 'hum', run: hum }, { id: 'carry', run: carry }, { id: 'fire', run: works }, { id: 'back', run: back }, { id: 'ride', run: ride }, { id: 'end', run: end }];
+
+  // The phone on the platform: when August comes round.
+  function* call() {
+    held(16.9, 'broken'); D.sunset('rose'); const s = P.phone, q = set(D, K, s, { exact: true, yaw: s.face }), cradle = q.v(0, 1.42, 0.62), box3 = q.put(solid([[B(0.12, 1.3, 0.12), 0x5b3a28, 0, 0.65, 0.08], [B(0.42, 0.56, 0.16), 0x7a5232, 0, 1.44, 0.08], [B(0.5, 0.05, 0.3), 0x4e301c, 0, 1.75, 0.02], [B(0.3, 0.42, 0.03), 0x23272c, 0.03, 1.43, -0.015], [C(0.07, 0.07, 0.02, 20).rotateX(PI / 2), 0xe6dcc0, 0.05, 1.4, -0.035], [C(0.035, 0.035, 0.03, 16).rotateX(PI / 2), BRASS, 0.05, 1.4, -0.04], ...[-0.05, 0.15].map(x => [new THREE.SphereGeometry(0.024, 12, 8), BRASS, x, 1.6, -0.03]), [B(0.05, 0.02, 0.06), BRASS, -0.17, 1.47, -0.03]]), 0, 0, 0.75);
+    const phone = S.add(solid([[C(0.013, 0.015, 0.17, 10), 0x1f2226, 0, 0, 0], [C(0.034, 0.024, 0.04, 14).rotateX(PI / 2), 0x1f2226, 0, 0.085, -0.018], [C(0.034, 0.024, 0.04, 14).rotateX(PI / 2), 0x1f2226, 0, -0.085, -0.018]])); q.put(phone, -0.17, 1.42, 0.7); void box3; K.lean(q.v(1.7, 0, -0.5), q.yaw + 0.4, 0.05);
+    const warm = S.add(new THREE.PointLight(0xffc27a, 5, 7, 1.2)); warm.position.copy(q.v(-0.7, 2.3, -0.3));
+    const you = folk('You', q.x, q.z, q.yaw); you.see(cradle); S.wide(true); S.dark = 1; S.par(S.fade(0, 0.8)); const mid = q.v(0.2, 1.2, 0.3); yield* q.shot(q.cam(3.4, 1.7, -4.2, mid), mid, 42, 3); yield* S.fade(1, 0.35); you.g.visible = false; S.wide(false);
+    const E = D.eyes({ x: q.x, z: q.z, face: q.yaw, h: 1.6, pitch: -0.1, turn: [1.1, 0.5], fov: 50 }), arm = K.hand(SKIN); K.eyes(E, 0.6); yield* S.fade(0, 0.4); yield* K.choose(E, arm, [{ at: phone.position.clone(), words: CALL.ring }], { near: 0.9, follow: 0.6 }); yield* K.get(arm, E, phone, { up: 0, r: 0.016, secs: 0.4, reach: 0.3, gone: false });
+    // At your right ear, the edge of it in the picture; it rings twice at Hal's end.
+    let on = true; S.par((function* () { while (on) { phone.position.copy(E.p(0.2, -0.1, 0.34)); phone.quaternion.copy(D.camera.quaternion); phone.rotateY(-0.9); phone.rotateZ(-0.35); arm.grip(phone.position, E.p(0.42, -0.6, 0.02), E.u.clone(), 0.017, 0.7); yield; } })()); for (let i = 0; i < 2; i++) { for (const f of [425, 450]) sound.tone({ type: 'sine', freq: f, len: 0.8, vol: 0.025 }); yield* S.wait(1.3); } sound.tock(0.3);
+    const ear = function* (lines) { for (const w of lines) yield* say(w); }; yield* ear(CALL.hello);
+    // The timetable against the box, and a pencil: October's was April, December's is June.
+    yield* S.press(CALL.pencil); let k = 0; const c = S.add(timetable(0)); const put = () => { c.position.copy(E.p(-0.02, 0, 0.32)); c.quaternion.copy(D.camera.quaternion); }; S.par((function* () { while (c.parent) { put(); yield; } })()); sound.page(); for (k = 1; k <= CALL.rows.length; k++) { yield* S.wait(0.7); c.write(k); sound.tone({ noise: true, freq: 3200, len: 0.35, vol: 0.02 }); } yield* S.wait(0.9); c.write(4); sound.tone({ noise: true, freq: 2600, len: 0.5, vol: 0.03 }); yield* S.wait(1.2);
+    yield* ear(CALL.so); yield* S.press('Put it in the book'); S.drop(c); sound.page(); on = false; arm.hide(); phone.visible = false; yield* S.fade(1, 0.8);
+  }
+  return [{ id: 'rain', run: rain }, { id: 'snow', run: snow }, { id: 'out', run: out }, { id: 'hum', run: hum }, { id: 'carry', run: carry }, { id: 'fire', run: works }, { id: 'back', run: back }, { id: 'ride', run: ride }, { id: 'end', run: end }, { id: 'call', run: call }];
 }

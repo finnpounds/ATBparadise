@@ -22,5 +22,5 @@ export const YEAR_PLACES = {
     over: { route: [[-96, 284], [-100, 286], [-115, 286], [-130, 286], [-145, 286], [-160, 286], [-175, 286], [-189, 286], [-195, 283]] },
   },
   // Wrenchberg: off the train, on the road by the platform, and out of your own garage door.
-  wheelhouse: { gate: { x: -355.3, z: 111.7, face: -0.76 }, door: { x: -404, z: 45.4, face: Math.PI } },
+  wheelhouse: { gate: { x: -355.3, z: 111.7, face: -0.76 }, door: { x: -404, z: 45.4, face: Math.PI }, phone: { x: -357.5, z: 114.2, face: -0.76 } },
 };
