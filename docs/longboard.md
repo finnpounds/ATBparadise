@@ -39,7 +39,7 @@ Kingpin Pass and Easy Street: one paved hill and one flat street, three boards w
 - The board (`src/board.js`): a deck on two trucks. Tipping the deck steers both axles (tan steer = tan pivot angle x sin lean: Várszegi and Takács's
   paper on the skateboard). Each axle's wheels push only along the axle, by slip angle: up to a peak, then falling to the sliding figure over `ease`.
   The front lets go 6% later than the rear would (`SOFT`), so a carve pushes wide before it spins. The left stick asks for a side force in g, the same
-  at any speed: quick when slow, calm when fast. Right over it asks for 1.1 of what the wheels hold (`OVER`), and the deck gets there with a speed of its own (`TURN`): see Finn's third ride.
+  at any speed: quick when slow, calm when fast. Right over it asks for nine tenths of what the wheels hold up to 10 mph, easing to 0.55 from 40 mph (`hold`), and the deck gets there with a speed of its own (`TURN`): see "The ride itself".
 - Speed is the hill's. Drag areas (guesses between a skier upright in a wind tunnel at 0.41 m2 and the 91 mph record needing under 0.2): tuck 0.19,
   stood 0.56, glove down 0.38; rolling 0.010; 84 kg. Top speed measured, tucked / stood: 5% 38 / 22 mph, 8% 50 / 29, 10% 57 / 33, 12% 63 / 37.
   Pushes only under 17 mph, 1.5 m/s each, 18 mph on the flat. (Before Finn's second ride: 0.24, 0.62, 0.013, and 12% gave 55 / 34.)
@@ -73,8 +73,8 @@ Kingpin Pass and Easy Street: one paved hill and one flat street, three boards w
 - Speed wobble: an oscillator at 3.4 Hz that feeds itself past a speed: 72 mph stood up on 46 degree rear trucks (34 at first, 54 after Finn's second ride, then his dial of 135%), twice that tucked (weight
   forward), sooner with a foot down or switch, later with a lower rear truck (by the root of the tangents; the size is a guess). Stood on a 16% hill the
   downhill board now never gets there (43 mph is all standing gives); the park board shows it at 38 mph and is not thrown; the cruiser never gets there; tucking cures it. The same every time.
-- Foot brake (L2): 0.27 g, stops from 16 mph in 31 ft. Grass throws you over 8 mph. Falls are light: a slide on the gloves, up again in two seconds.
-- Controls: left stick lean, R2 tuck (gloves in a slide), L2 foot, right stick left and right slide, ✕ push, △ again, L1 R1 gate, L3 a sip or a drag (V, N; drinks-smokes.md), Options menu,
+- Foot brake (□ since 2026-12-27, was L2): 0.27 g, stops from 16 mph in 31 ft. Grass throws you over 8 mph. Falls are light: a slide on the gloves, up again in two seconds.
+- Controls: left stick lean, L2 tuck (gloves in a slide), R2 slide by its travel, □ foot, right stick left and right slide, ✕ push, △ again, L1 R1 gate, L3 a sip or a drag (V, N; drinks-smokes.md), Options menu,
   d-pad the feel dials while riding (grip, sliding grip, how it comes back, how easily you stay on, quickness, wobble speed, drag; "Copy my settings
   as text" for sending them). Keys: A D, W, S, J L (Shift for right over), Space. Touch zones exist, untried on a phone.
 - Seen and heard: thane lines in the wheels' colour, a chase camera that follows the way you travel, wider and shakier with speed; `boardsound.js`
@@ -96,12 +96,12 @@ Kingpin Pass and Easy Street: one paved hill and one flat street, three boards w
     Board along the rail is a 50-50, turned more than about 37 degrees in the air it is a boardslide; ✕ or an ollie pops off.
   - `skating.js` puts it in the main game the way ski.js puts skis there. On an island with skateparks (`world.PARKS`: Dropout), stopped on pavement,
     the action button offers the board you last rode; the menu there has all three. Left stick leans, right stick slides and (back, then forward)
-    ollies, R2 tucks, L2 drags a foot, ✕ pushes. The same button gets you off. Which board, and counts of tricks, slides and grinds, are `skate` in the rider's save.
+    ollies, L2 tucks, R2 slides, □ drags a foot, ✕ pushes. The same button gets you off. Which board, and counts of tricks, slides and grinds, are `skate` in the rider's save.
   - Guesses, none felt: the 2.5 ft rail catch, the kerb steepness, how much ground must fall away before the wheels leave it (more at speed, or a
     50 mph road with a kink in it throws you), the slam at 5.6 m/s square to the ground. Rolling straight off a coping at more than about 9 mph
     is a slam about one time in five; a real skater drops in or ollies in.
   - **Bowls, later the same day** (the coordinator's ask, from the rough spots first reported; Finn asleep, none of it felt):
-    - Pumping. Standing up (R2 let go, or the right stick let forward from a crouch) while the ground presses you into a curve turns into speed, crouching
+    - Pumping. Standing up (L2 let go, or the right stick let forward from a crouch) while the ground presses you into a curve turns into speed, crouching
       there takes it away, and over a crest it is the other way round: `PUMP` (0.8) of the work of lifting your middle 35 cm against the extra load.
       In a 2.4 m half pipe from 8 mph: 8.8 mph after four passes pumped, 4.5 after three stood still. Both numbers are guesses.
     - Off the top of a wall steeper than about 42 degrees (`WALL`) you go up, not out: the speed that would carry you over the deck goes into
@@ -141,8 +141,8 @@ Kingpin Pass and Easy Street: one paved hill and one flat street, three boards w
     already multiplied. A feel saved before then is divided by the same once (`SETTLED`, `settled` in boarding.js), so his come out at 100%.
     Grip was at the top of its dial, so he may want more still. The trucks in the menu (his 46/40) only ever turned the downhill board's: the cruiser is 50/35 whatever they say. Not changed.
   - Snappy: the deck used to set off toward the stick at its fastest at once, so turning quickness down made a turn slower and no less sudden.
-    Now the lean has a speed (a spring damped not to overshoot, `TURN` 7.5 a second, less in a tuck and at speed), the first of the stick asks for less
-    (`MID` 0.45, was 0.55) and right over asks for 1.1 of the grip, not 1.25 (that was a 1.5 g turn, round in ten feet at 15 mph, once grip went up).
+    Now the lean has a speed (a spring damped not to overshoot, `TURN` 7.5 a second then, 9 since "The ride itself"; less in a tuck and at speed), the first of the stick asks for less
+    (`MID` 0.45, was 0.55; 0.7 since "The ride itself") and right over asked for 1.1 of the grip, not 1.25 (that was a 1.5 g turn, round in ten feet at 15 mph, once grip went up).
     Measured, half stick on the cruiser at 15 mph, as he rode it against now: a tenth of the turn in 0.05 s / 0.11 s, half in 0.19 / 0.29, nine tenths
     in 0.46 / 0.58; the fastest it builds 1.5 g a second / 0.9. Right over: 4.5 / 3.1. `TURN` 6.5 is gentler still, but the computer rider then runs off the hill: its steering wants work first.
   - The body: standing was straight legs and stiff arms, the same in a carve as rolling. Now knees bent and chest opened toward the nose; a carve
@@ -166,7 +166,7 @@ Kingpin Pass and Easy Street: one paved hill and one flat street, three boards w
     round to it); right over and let go at once is a 180; back is a crouch and flicked forward the pop. L1 presses the tail, R1 the nose (`press`
     in the input; Z and X on the keys in the game and on the page): a manual or a nose manual, all the weight on that truck, and the lean stick then pivots the board (`PIVOT`): a butter.
     A press held as the ground ends springs you up (`butter()`, `BUTTER` 0.55 of an ollie, a little on a board with no tail), off a kerb too, and
-    you do not roll in over a coping while pressed. L2 the plain brake, R2 the tuck and low in a slide. ✕ pushes. ○ is a full pop. On the page L1 and R1 still move you between starts, but only stood still.
+    you do not roll in over a coping while pressed. L2 the plain brake, R2 the tuck and low in a slide (changed the same night: R2 slides, L2 tucks, □ brakes; see "The ride itself"). ✕ pushes. ○ is a full pop. On the page L1 and R1 still move you between starts, but only stood still.
   - Measured (boardcheck): a manual held 2.2 s, 36 ft; half the stick for 1.2 s turns the park board 35 degrees rolling, 129 in a nose press; off
     a 20 inch ledge pressed, 17 in up on the park board, 11 on the cruiser, 5 on the downhill board, and nothing with no press; off a 6 inch kerb 17 in.
     A slide let go at 29 degrees and 29 mph: stick centred you go on 24 degrees round with 86% of the speed; bitten, 41 degrees with 76%, and it is never rough enough to throw you.
@@ -189,3 +189,32 @@ Kingpin Pass and Easy Street: one paved hill and one flat street, three boards w
   to slalom; standies judged by angle and length; other riders; wearing wheels down to cores; shops and boards as things you own.
 - **In story games (2026-12-26, docs/crews.md).** The board there is one somebody holds out to you on High Flange, and from the end of that crew's missions it goes on any island's pavement, not only where there is a park (`mayBoard` in crews.js). Explore is as it was. A mission rides the board through the same
   `boardStep` and `boardView` (main.js) as the game. `b.sign` ('left', 'right', 'slow') puts an arm out to that side or straight up (boardlook.js): looks only, and it does not touch the balance.
+
+## The ride itself, R2, and bodies from real runs (2026-12-27, later)
+
+Finn: "the riding is not super fluid or steezy at all, and the boards feel like twitchy and weird and kind of out of control. Some of the sliding feels
+better now"; "Study how downhill skaters do hands down heel side and toe side slides in like fast situations"; "even a little r2 to slide could be nice,
+with slight presses working out to small slides"; his references https://youtu.be/apgZff7FG0s and https://youtu.be/bHgGzDgKcgE ("byron essert and norman plante").
+
+- **What was wrong with plain riding** (measured, `tools/boardcheck.mjs` "the lean stick alone"). Half the lean stick was 0.36 g and took 0.7 to 1 s to
+  come; right over asked for 1.1 of the grip at every speed, so from 25 mph the wheels let go, the board went 12 to 25 degrees sideways and left the road.
+  Everything happened in the outer half of the stick. Going straight was never the trouble (shake 0.005 to 0.08 g).
+- **Now.** Right over is a share of the grip that falls with speed (`hold`: 0.9 to 10 mph, 0.55 from 40), the stick is nearer straight (`MID` 0.7), and the
+  deck answers sooner (`TURN` 9). Right over, held: cruiser 0.96 g in 0.45 s at 12 mph, 0.86 g at 25, 0.68 g at 40, 0.63 g at 55; the wheels never let go
+  on the lean stick alone. Letting go is the slide controls' job. The computer rider was taught the same limit (`gripAt`, 0.8 of `hold`).
+- **R2 is the slide** (`trigger` in board.js): its travel is how far round, from 12 degrees at the first of it (19 at a fifth, 32 at 0.4, 57 at 0.7, 85 right in,
+  never a 180), to the side you lean as the squeeze starts, heelside with the stick centred; the side is kept till R2 is let go. The right stick still slides.
+  L2 tucks (with a slide it is hands down). □ on the ground is the foot. Skis took the same (skiing.md), without the □ brake.
+- **A slide goes where you lean** (`KEEP` 0.3, a game's rule, guess). Left to the wheels, a board held 20 degrees out is a 1 g corner: the lightest squeeze
+  on a straight left a 20 ft road within a second. Now the part of the wheels' push that turns your way is kept by how far you lean into the slide: three
+  tenths with the stick centred, all of it at six tenths over. R2 at 0.4 for a second turns your way 10 degrees centred, 32 leaned in. What throws you is
+  still judged on the whole push. The computer rider leans its slides by the turn it needs.
+- **Bodies, from frames taken five a second** of "SantaGnarbara: Byron Essert Full Run" (Finn's second link), "Raw Run: Zak Maytum" and "Tuna Canyon Raw
+  Run: Dexter Manning" (form only; nothing of theirs is in the game). Timings seen: down into a squat 0.4 to 0.8 s before the kick; the board out in
+  about 0.2 s; held 0.8 to 1.4 s; hooked up in 0.2 s; then low on the board for 0.4 s and more before standing. Heelside hands down: hung off the heel
+  edge on a straight front arm, hips low between hand and board, the other hand by the knee (`heelGlove`; it had that arm over the head). Toeside: knees
+  driven down, hips past the toe edge, chest low over one hand ahead, the other arm trailing up (`toeGlove`; it was a squat with both hands down). Hard carves
+  are deep crouches with the front arm long into the turn. Out of a slide the body stays low a third of a second, then stands over half of one (`look.hook`).
+- **Unfelt and guessed:** every number here. Not seen: any run named as Norman Plante's (neither link is his by its title); the first link was watched in an
+  earlier round only from behind. The stood-up heelside slide is still the stance trusted least. Not checked by Finn: whether R2's side should follow the lean
+  through a slide rather than be kept, and whether three tenths is the right share for a slide with the stick centred.

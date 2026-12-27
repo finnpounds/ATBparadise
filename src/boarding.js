@@ -5,7 +5,7 @@
 import './unspeckle.js';
 import * as THREE from 'three';
 import { makeHill, makeStreet, makeLand, HALF, SHOULDER, START } from './boardhill.js';
-import { newBoard, step, speed, angle, switched, heelside, autopilot, hips, WHEELS, FEEL, BOARD, BOARDS } from './board.js';
+import { newBoard, step, speed, angle, switched, heelside, autopilot, hips, trigger, WHEELS, FEEL, BOARD, BOARDS } from './board.js';
 import { buildBoard, buildRider, poseAll, buildLines, boardFrame, WHEEL_COLOR, LOOKS } from './boardlook.js';
 const bestKey = () => (set.place === 'street' ? 'street ' : '') + (b?.wheels ?? set.wheels);
 import { createBoardSound } from './boardsound.js';
@@ -315,9 +315,9 @@ function readInput(dt) {
     crouch: Math.max(clamp((ry - 0.2) / 0.7, 0, 1), keyK || (pop && S.full) ? 1 : 0), pop, flick, scoop,
     press: (B(5) > 0.5 || k('KeyX') ? 1 : 0) - (B(4) > 0.5 || k('KeyZ') ? 1 : 0),     // R1 the nose, L1 the tail
     lean: clamp(-dead(pad?.axes[0] ?? 0) + keyLean - touch.lean, -1, 1),
-    slide: popping ? 0 : clamp(hips(-dead(pad?.axes[2] ?? 0, 0.14)) + keySlide - touch.slide, -1, 1),
-    tuck: Math.max(B(7), k('KeyW') || k('ArrowUp') ? 1 : 0, touch.tuck),
-    brake: Math.max(B(6), k('KeyS') || k('ArrowDown') ? 1 : 0, touch.foot),
+    slide: popping ? 0 : clamp(hips(-dead(pad?.axes[2] ?? 0, 0.14)) + keySlide - touch.slide + trigger(S, B(7), -dead(pad?.axes[0] ?? 0) + keyLean, b), -1, 1),     // the right stick, the keys, or R2
+    tuck: Math.max(B(6), k('KeyW') || k('ArrowUp') ? 1 : 0, touch.tuck),        // L2 (it was R2 until R2 became the slide)
+    brake: Math.max(b?.air ? 0 : B(2), k('KeyS') || k('ArrowDown') ? 1 : 0, touch.foot),    // □ on the ground is a foot down
     push: B(0) > 0.5 || k('Space') || t('Space'),
     sip: k('KeyV') || t('KeyV') ? 'beer' : k('KeyN') || t('KeyN') ? 'smoke' : B(10) > 0.5 ? 'last' : touch.sip || null,      // a sip or a drag (boardhand.js)
   };
@@ -359,7 +359,7 @@ function buildMenu() {
 let menuNote = '';
 function drawMenu() {
   const rows = menuRows.filter(r => !r.head), on = rows[menuAt];
-  menuEl.innerHTML = `<div class="card"><h2>${STREET ? 'Easy Street' : 'Kingpin Pass'}</h2><p>${b.kit.pop ? 'Pull the right stick back to crouch and flick it forward to ollie: flicked off to one side the board flips, pulled back to one side first it turns round under you, and the left stick spins you in the air. ' : ''}Lean with the left stick. Hold R2 to tuck. Push the right stick the way you want the nose to go to slide, hold it there, and ease it back to hook up; let it snap back and the board comes back on its own, rougher. Let go while you steer the way the nose points and the wheels bite: you leave along the nose. Right over and let go for a 180. L1 presses the tail and R1 the nose: hold one over any edge and it springs you into the air. ○ is a quick full pop. In a tuck a slide is glove down; stood up it is hands up. L3 is a sip on the house, twice quickly a drag (V and N on the keyboard).</p>${menuRows.map(r => r.head ? `<h3>${r.head}</h3>` : `<div class="row${r === on ? ' on' : ''}${r.isSet?.() ? ' set' : ''}" data-i="${rows.indexOf(r)}"><span>${r.name}</span><b>${r.value()}</b></div>`).join('')}<div class="says">${menuNote || (typeof on.says === 'function' ? on.says() : on.says)}</div></div>`;
+  menuEl.innerHTML = `<div class="card"><h2>${STREET ? 'Easy Street' : 'Kingpin Pass'}</h2><p>${b.kit.pop ? 'Pull the right stick back to crouch and flick it forward to ollie: flicked off to one side the board flips, pulled back to one side first it turns round under you, and the left stick spins you in the air. ' : ''}Lean with the left stick. Hold L2 to tuck. Squeeze R2 to slide the way you are leaning: a little squeeze is a small slide, and with L2 held it is hands down. Or push the right stick the way you want the nose to go to slide, hold it there, and ease it back to hook up; let it snap back and the board comes back on its own, rougher. Let go while you steer the way the nose points and the wheels bite: you leave along the nose. Right over and let go for a 180. L1 presses the tail and R1 the nose: hold one over any edge and it springs you into the air. ○ is a quick full pop. In a tuck a slide is glove down; stood up it is hands up. L3 is a sip on the house, twice quickly a drag (V and N on the keyboard).</p>${menuRows.map(r => r.head ? `<h3>${r.head}</h3>` : `<div class="row${r === on ? ' on' : ''}${r.isSet?.() ? ' set' : ''}" data-i="${rows.indexOf(r)}"><span>${r.name}</span><b>${r.value()}</b></div>`).join('')}<div class="says">${menuNote || (typeof on.says === 'function' ? on.says() : on.says)}</div></div>`;
   menuEl.querySelector('.row.on')?.scrollIntoView({ block: 'nearest' });
 }
 menuEl.addEventListener('click', e => { const r = e.target.closest('.row'); if (!r) { if (e.target === menuEl) openMenu(false); return; } menuAt = Number(r.dataset.i); const row = menuRows.filter(q => !q.head)[menuAt]; menuNote = ''; if (row.go) row.go(); else row.turn?.(e.clientX < r.getBoundingClientRect().right - 60 ? -1 : 1); if (paused) drawMenu(); });
@@ -483,7 +483,7 @@ function frame(dt, pad, i, ui) {
   hud.wobble.style.opacity = b.shake > 0.3 && !b.fall ? 1 : 0;
   const [id, name] = DIALS[set.dial];
   hud.dial.innerHTML = `${name} <b>${pct(set.feel[id])}</b><br><span style="opacity:.8">${usingPad ? 'D-pad ↑ ↓ picks, ← → turns' : '- = turns it, more in the menu'}</span>`;
-  const keysText = usingPad ? 'L stick  lean      R2  tuck      L2  foot down      L3  a sip, or a drag\nR stick  slide: push it over, ease it back\n✕  push      △  again      L1 R1  another bend      Options  menu' + (b.kit.pop ? '\nR stick back, then flick forward  ollie      flick off to a side  flip      back to a side first  shove-it      L stick in the air  spin' : '')
+  const keysText = usingPad ? 'L stick  lean      L2  tuck      R2  slide: a little is a little      □  foot down      L3  a sip, or a drag\nR stick  slide either way: push it over, ease it back\n✕  push      △  again      L1 R1  another bend      Options  menu' + (b.kit.pop ? '\nR stick back, then flick forward  ollie      flick off to a side  flip      back to a side first  shove-it      L stick in the air  spin' : '')
     : 'A D  lean      W  tuck      S  foot down      V  a sip      N  a drag\nJ L  slide (hold; Shift for right round)      Space  push\nR  again      [ ]  another bend      Esc  menu' + (b.kit.pop ? '\nK  ollie (hold, let go)      K with J or L  flip      K with Shift  shove-it      A D in the air  spin' : '');
   if (hud.keys.textContent !== keysText) hud.keys.textContent = keysText;
   if (drawing) renderer.render(scene, camera);
