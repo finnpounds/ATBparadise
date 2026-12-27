@@ -18,6 +18,7 @@ off(world.DEADFALL, 6); off(world.DIGS, 9); off(world.BERM_SPOTS, 9); off(world.
 off(V.COURSES.flatMap(c => c.holes.flatMap(h => [h.tee, h.basket, [(h.tee[0] + h.basket[0]) / 2, (h.tee[1] + h.basket[1]) / 2]])), 12); off(V.WILD_RANGES.map(r => r.mat), 30); off(V.DEER, 20);
 for (const w of (await import('../src/toproads.js')).layTopRoads(world).ways) w.P.forEach((p, i) => { if (!w.deck[i] || w.up[i] < 5) keep.push([p[0], p[1], 9]); });   // the roads round Topmount: under a deck, or not at all
 for (const l of world.LIFTS) for (const p of [l.from, l.to, l.mid].filter(Boolean)) keep.push([p[0], p[1], HERE ? 11 : 26]);
+for (const l of world.LIFTS) for (const t of l.towers ?? []) keep.push([t.x, t.z, 5]);
 for (const f of world.FLOW) keep.push([f.x ?? f.at?.[0], f.z ?? f.at?.[1], 75]);
 for (const b of world.BUILDINGS) keep.push([b.x, b.z, Math.hypot(b.w, b.d) / 2 + 5]);
 const gap = (x, z) => { const [d, p] = world.nearestPath(x, z); return d - p.half; };
