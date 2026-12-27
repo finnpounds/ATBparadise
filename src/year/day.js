@@ -16,7 +16,7 @@ import { give } from './tools.js';
 import { normalise } from '../catalogue.js';
 import { buildFor } from '../completes.js';
 import { people, yours as island, PEOPLE, COAT, OCT, note, noted } from './kit.js';
-import { MORNING, LIST2, PIM2, DEE, MO, WALT, SIGNAL, DAY, END, HAL } from './words.js';
+import { MORNING, LIST2, PIM2, DEE, MO, WALT, SIGNAL, DAY, LEAVE, HAL } from './words.js';
 
 const PI = Math.PI, STEEL = 0xb9c0c6, IRON = 0x3a3f44, GREEN = 0x3f6b55;
 const PIMS = normalise({ ...buildFor('antelope'), cargo: 'none', bars: 'nitto-b352-albatross' });
@@ -141,9 +141,9 @@ export function steps(D) {
     S.wide(false); you.g.visible = false; ines.g.visible = true; const e = p(-0.2, 1.5), E = D.eyes({ x: e.x, z: e.z, face: q.yaw, h: 1.6, pitch: 0, turn: [1.2, 0.5], fov: 48 }), arm = K.hand(SKIN), cast = { Hal: hal, Ines: ines }; ines.see(E.at); hal.see(E.at); { const h = p(1.6, 2.2); Object.assign(hal.want, { x: h.x, z: h.z, face: q.yaw - PI / 2 - 0.4 }); hal.g.userData.life.placed = false; } K.eyes(E, 0.6); S.par(ines.walk(p(-0.9, 3.5).x, p(-0.9, 3.5).z, 1.2)); yield* S.fade(0, 0.4); yield* S.wait(0.9); yield* talk(E, cast, SIGNAL.ines); ines.see(null); S.par(ines.walk(p(-6, 0).x, p(-6, 0).z, 1.4)); yield* S.wait(1.5); yield* talk(E, cast, SIGNAL.end); yield* read(E, arm, listPaper(2, LIST2), 'Fold it up'); yield* S.fade(1, 0.8);
   }
 
-  // All of it mended but the bridge. The next train isn't built yet, and it says so.
+  // All of it mended but the bridge. The train is in, for whenever you are.
   function* rest() {
-    const g = P.gate; D.place(g.x, g.z, g.face); yield* roam(function* () { yield* S.wait(1); S.say(END, 9); for (;;) yield; }, 17.4);
+    const g = P.gate; D.place(g.x, g.z, g.face); yield* roam(function* () { yield* S.wait(1); S.say(LEAVE.say, 6); D.goal(LEAVE.goal, g); yield* S.wait(1.5); yield* D.taken({ x: g.x, z: g.z }, LEAVE.take, 5); }, 17.4); yield* S.fade(1, 0.8);
   }
   return [{ id: 'morning', run: morning }, { id: 'up', run: up }, { id: 'lift', run: lift }, { id: 'round', run: round }, { id: 'signal', run: signal }, { id: 'rest', run: rest }];
 }
