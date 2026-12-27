@@ -9287,6 +9287,10 @@ if (!process.env.MAP) { // The 8:15 (docs/train.md): its table holds what its ch
   if (!process.env.MAP) {
     const file = { out: 'train', in: 'train', over: 'train', arrive: 'train', home: 'train', eve: 'train' };
     for (const p of YEAR) { if (!YEAR_MAPS[p.id]) bad.push(`${p.id} is on no map`); const src = readFileSync(`src/year/${file[p.id] ?? p.id}.js`, 'utf8'), said = (YEAR_STEPS[p.id] ?? []).map(q => q[0]); if (file[p.id]) { for (const q of said) if (!src.includes(`'${q}'`)) bad.push(`${p.id}.${q} is not in ${file[p.id]}.js`); continue; } const has = [...src.matchAll(/\{ id: '(\w+)', run\b/g)].map(m => m[1]); if (!has.length || has.join() !== said.join()) bad.push(`${p.id}: steps ${has.join()} against ${said.join()} in story.js`); }
+    // Every line of the book that is put more plainly here is still said by Standing Water, word for word; and nobody goes on for more than four lines (Finn, 2026-12-27: "way too wordy").
+    const SAID = await import('./src/year/words.js'), book = { book: 'holes', nights: 'night', soup: 'soup' };
+    for (const p in SAID.PLAIN) { const src = readFileSync(`src/water/${book[p]}.js`, 'utf8') + (p === 'book' ? readFileSync('src/year/book.js', 'utf8') : ''); for (const l in SAID.PLAIN[p]) if (!src.includes(l.replace(/^Gail: /, ''))) bad.push(`PLAIN.${p}: nobody says "${l}"`); }
+    for (const [name, scene] of Object.entries(SAID)) if (!['BOOK', 'BOOK2', 'BOOK3', 'PLAIN', 'LETTER', 'CHRIS', 'POCKETS'].includes(name) && !Array.isArray(scene)) for (const k in scene) if (Array.isArray(scene[k]) && k !== 'count' && scene[k].length > 4) bad.push(`${name}.${k} goes on for ${scene[k].length} lines`);
     // The tool roll: every tool but the first says who hands it over and where, every job that turns you away names a tool there is, and being given it opens that job.
     const T = await import('./src/year/tools.js'), { MAPS } = await import('./src/maps.js'), { RIDER } = await import('./src/saves.js'), st = {};
     for (const t of T.TOOLS.slice(1)) if (!t.a || !t.by || !t.does || !MAPS[t.map]?.name) bad.push(`nobody says where the ${t.id} comes from`);

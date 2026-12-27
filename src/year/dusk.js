@@ -41,7 +41,7 @@ export function steps(D) {
     S.par((function* () { for (;;) { frame(); u += yield; } })()); sound.tone({ noise: true, freq: 260, len: 5, vol: 0.12 }); hal.see(face(you));
     S.wide(true); S.dark = 1; S.par(S.fade(0, 1.2)); yield* S.shot([stand(0, -22, 2.1), stand(0, 0, 2.0), 38], [stand(0, -15.5, 2.0), stand(0, 0, 1.9), 36], 9); hal.do('wave'); yield* S.wait(1); yield* S.fade(1, 0.35);
     S.wide(false); you.g.visible = sack.visible = false; at(hal, 0.12, -4.1, 0); const e = q.at(0, -1.9), E = D.eyes({ x: e.x, z: e.z, face: q.yaw + PI, h: 1.6, pitch: 0.02, turn: [0.9, 0.5], fov: 44 }), arm = K.hand(SKIN), cast = { Hal: hal }; hal.see(E.at); { const l = q.v(0.9, 2.5, -2.4); warmAt(l.x, l.y, l.z, 5); } K.eyes(E, 0.6); yield* S.fade(0, 0.4);
-    yield* talk(E, cast, HAL.hello); yield* talk(E, cast, HAL.orange); yield* talk(E, cast, HAL.list); yield* read(E, arm, listPaper()); yield* talk(E, cast, HAL.rest); yield* talk(E, cast, HAL.read); yield* talk(E, cast, HAL.lamps); yield* S.fade(1, 0.5);
+    yield* talk(E, cast, HAL.hello); yield* talk(E, cast, HAL.list); yield* read(E, arm, listPaper()); yield* talk(E, cast, HAL.lamps); yield* S.fade(1, 0.5);
   }
 
   // A lamp comes on: a note up from the one before.
@@ -57,7 +57,7 @@ export function steps(D) {
       if (!out && Math.hypot(p.x - b.x, p.z - b.z) < 14) {
         out = true; const y = height(p.x, p.z); who = D.cyclist(SOMEBODY, BIKE); const to = [[p.x, p.z], [p.x + 1.1, p.z + 9], [-124.2, 128], [-121.2, 143], [-125, 158]]; who.go(to, { v: 9.5 }); who.v = 9.5; const g = who.g; Q.sheet(V(p.x, y, p.z), { x: 0.05, z: 1 }, 260, 6); sound.dip(0, 1, 1); sound.footstep('water'); S.say('Somebody: Evening!', 1.6);
         S.par((function* () { for (let t = 0; t < 3.6;) { t += yield; g.position.y += t < 0.45 ? -1.5 * (1 - t / 0.45) ** 2 + 0.55 * Math.sin(t / 0.45 * PI) : 0; } S.drop(g); g.visible = false; })());
-        S.par((function* () { yield* S.wait(0.85); Q.wash(0.6); input.rumble(0.5, 0.7, 160); H.kind = 0; })());
+        S.par((function* () { yield* S.wait(0.85); Q.wash(0.6); input.rumble(0.5, 0.7, 160); H.kind = 0; yield* S.wait(1.6); S.say(TABLE.jacket, 2.6); })());
       }
     } });
     while (n < 4) { lampOn(++n); yield* S.wait(0.3); } D.hush(); yield* S.fade(1, 0.5);
@@ -84,7 +84,7 @@ export function steps(D) {
       sound.tock(fits ? 1 : 0.5); if (fits) { sound.tone({ type: 'sine', freq: 784, len: 0.8, vol: 0.05 }); arm.hide(); break; }
       S.par((function* () { for (let t = 0; t < 0.5;) { t += yield; const k = ease(t / 0.5); o.position.lerpVectors(to, o.from, k); o.position.y = y + 0.05 * Math.sin(k * PI); o.rotation.y = lerp(a1, a0, k); } o.position.copy(o.from); })()); arm.hide(); yield* talk(E, cast, TABLE.wrong[Math.min(tries, 1)]);
     }
-    yield* talk(E, cast, TABLE.right); yield* talk(E, cast, TABLE.read); yield* talk(E, cast, TABLE.walt); yield* talk(E, cast, TABLE.home); yield* S.fade(1, 0.5);
+    yield* talk(E, cast, TABLE.right); yield* talk(E, cast, TABLE.home); yield* S.fade(1, 0.5);
   }
 
   // ---- Back up the lane with all of them on, to your shed; and whose the bike is. ----
