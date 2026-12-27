@@ -14,7 +14,7 @@ import { buildFor } from '../completes.js';
 import { ask } from '../drawbridges.js';       // the harbor's, stuck half up
 import { buildBike } from '../bikeMesh.js';
 import { water, wear, SOMEBODY, BIKE } from '../water/kit.js';
-import { HAL, LIST, TABLE, NOTE, PIM, LOCKED, BRIDGE, END } from './words.js';
+import { HAL, LIST, TABLE, NOTE, PIM, LOCKED, POCKETS, TODO, BRIDGE, END } from './words.js';
 
 const PI = Math.PI, HAND = '"Bradley Hand","Segoe Script","Comic Sans MS",cursive';
 const ME = { skin: 2, hair: 'short', hairColor: 'brown', beard: 'none', height: 174 };
@@ -36,7 +36,8 @@ export function steps(D) {
   const { S, P, V, lerp, clamp, ease, sound, input, b, height, scene } = D, K = handy(D), hands = { sleeve: 0x5b6b52 }, R = REPAIRS.lamps, SKIN = { ...hands };
   // Two lights of the story's own, so that faces can be read at dusk: a violet fill, and a warm lamp put where people are talking.
   const warm = new THREE.PointLight(0xffc27a, 0, 9, 1.1), warmAt = (x, y, z, i = 9) => { warm.position.set(x, y, z); warm.intensity = i; };
-  const set0 = (hour, lamps = 0) => { D.dress(rider.bike, { who: COAT, mark: null }); D.host.month(OCT); D.clock(hour); D.sky('broken', { wind: 3 }); D.sunset('rose'); D.state.weather.wet = 0.7; ask(id => id !== 'bascule'); const M = D.host.mended; M.show.lamps = lamps; M.show.door = 1; M.show.tick = 0; const fill = new THREE.HemisphereLight(0xd9c2ff, 0x8a6a52, 0.95); S.add(fill); S.add(warm); warm.intensity = 0; const coach = M.coach(); if (coach) { coach.visible = false; S.later(() => { coach.visible = true; }); } S.par((function* () { for (;;) { M.frame(); yield; } })()); };
+  ask(id => id !== 'bascule');      // the drawbridge is stuck, in the scenes and after them
+  const set0 = (hour, lamps = 0) => { D.dress(rider.bike, { who: COAT, mark: null }); D.host.month(OCT); D.clock(hour); D.sky('broken', { wind: 3 }); D.sunset('rose'); D.state.weather.wet = 0.7; const M = D.host.mended; M.show.lamps = lamps; M.show.door = 1; M.show.tick = 0; const fill = new THREE.HemisphereLight(0xd9c2ff, 0x8a6a52, 0.95); S.add(fill); S.add(warm); warm.intensity = 0; const coach = M.coach(); if (coach) { coach.visible = false; S.later(() => { coach.visible = true; }); } S.par((function* () { for (;;) { M.frame(); yield; } })()); };
   // ---- Talk. The eyes go to whoever is speaking, they look at you, and there is a murmur under the words, each in a voice of their own. ----
   const murmur = (who, words) => { const f = VOICE[who]; if (!f) return; const n = Math.min(9, 2 + Math.round(words.length / 7)); for (let i = 0; i < n; i++) sound.tone({ type: 'triangle', freq: f * (1 + 0.16 * Math.sin(i * 2.3 + words.length)), to: f * (0.94 + 0.1 * Math.sin(i * 1.7)), len: 0.07, vol: 0.022, at: 0.02 + i * 0.105 }); };
   const face = F => F.at().add(V(0, 1.5 * (F.high ?? 1), 0));
@@ -155,14 +156,14 @@ export function steps(D) {
     const q = set(D, K, P.quay, { exact: true, yaw: P.quay.face }), wq = q.at(1.05, 0.55), walt = folk('Walt', wq.x, wq.z, q.yaw - 0.75), cast = { Walt: walt }, pole = S.add(solid([[C(0.004, 0.014, 2.6, 8).rotateX(PI / 2), 0x6a4b32, 0, 0, 1.0], [C(0.02, 0.02, 0.24, 8).rotateX(PI / 2), 0x2c2f33, 0, 0, -0.2]])), v = V(0, 0, 0); walt.want.hands = [[-0.06, 1.0, 0.36], [0.08, 1.06, 0.42]]; S.par((function* () { for (;;) { walt.hand(1, v); pole.position.copy(v); pole.rotation.set(-0.32, walt.g.rotation.y, 0, 'YXZ'); yield; } })());
     { const l = q.v(-0.6, 2.4, -0.6); warmAt(l.x, l.y, l.z, 6); } K.lean(q.v(-2.4, 0, -1.4), q.yaw + 0.5, 0.05); S.wide(true); const w = q.v(1.2, 1.9, -6); S.par(S.fade(0, 0.8)); yield* S.shot([w, q.v(0, 2.6, 26), 48], [q.v(0.6, 1.8, -3.5), q.v(0, 2.6, 26), 46], 4.2); yield* S.fade(1, 0.35); S.wide(false);
     const E = D.eyes({ x: P.quay.x, z: P.quay.z, face: q.yaw, h: 1.6, pitch: 0.02, turn: [1.1, 0.5], fov: 54 }), arm = K.hand(SKIN); K.eyes(E, 0.6); yield* S.fade(0, 0.4); yield* talk(E, cast, BRIDGE.told); yield* K.turn(E, q.v(-1, 3, 26), 0.8);
-    const tag = document.createElement('div'); tag.style.cssText = 'position:absolute;left:50%;top:20vh;transform:translate(-50%,-14px) rotate(-1.2deg);opacity:0;background:#f3ecd8;color:#24355e;padding:2.4vh 4vh 2.6vh;border-radius:4px;box-shadow:0 10px 34px #0007;text-align:center;font-family:Georgia,serif;transition:opacity .3s,transform .3s;max-width:78vw'; tag.innerHTML = `<div style="font-size:clamp(20px,4vh,38px);font-weight:700">${LOCKED.bridge.name}</div><div style="font-size:clamp(17px,3vh,28px);margin-top:1.2vh;color:#b8442f;font-weight:700">Requires ${LOCKED.bridge.needs}</div><div style="font-size:clamp(15px,2.5vh,24px);margin-top:.6vh">${LOCKED.bridge.how}</div>`;
+    const tag = document.createElement('div'); tag.style.cssText = 'position:absolute;left:50%;top:20vh;transform:translate(-50%,-14px) rotate(-1.2deg);opacity:0;background:#f3ecd8;color:#24355e;padding:2.4vh 4vh 2.6vh;border-radius:4px;box-shadow:0 10px 34px #0007;text-align:center;font-family:Georgia,serif;transition:opacity .3s,transform .3s;max-width:78vw'; tag.innerHTML = `<div style="font-size:clamp(20px,4vh,38px);font-weight:700">${LOCKED.bridge.name}</div><div style="font-size:clamp(17px,3vh,28px);margin-top:1.2vh;color:#b8442f;font-weight:700">Requires ${LOCKED.bridge.needs}</div><div style="font-size:clamp(15px,2.5vh,24px);margin-top:.6vh">${LOCKED.bridge.how}<br>${LOCKED.bridge.when}</div>`;
     S.root.insertBefore(tag, S.el.black); S.later(() => tag.remove()); yield; tag.style.opacity = 1; tag.style.transform = 'translate(-50%,0) rotate(-1.2deg)'; sound.page(); yield* S.wait(0.6); yield* S.press('Not tonight, then'); tag.style.opacity = 0; yield* S.wait(0.3); yield* talk(E, cast, BRIDGE.walk);
     // Half an orange.
     const half = S.add(solid([[new THREE.SphereGeometry(0.038, 14, 10), 0xf28a1c]])); let k = 0, on = true; S.par((function* () { while (on) { k = Math.min(1, k + (yield) / 0.5); half.position.copy(E.p(0.1, lerp(-0.6, -0.2, ease(k)), 0.45)); arm.grip(half.position, E.p(0.42, -0.6, 0.02), V(0, 1, 0), 0.036, 0.62); } })()); yield* S.press('Give Walt half the orange'); on = false; arm.hide(); half.visible = false; sound.tone({ noise: true, freq: 900, len: 0.18, vol: 0.05 }); yield* S.wait(0.3); yield* talk(E, cast, BRIDGE.orange); yield* S.fade(1, 0.9);
   }
   // And the island is yours, the same evening. The next train isn't there yet.
   function* after() {
-    D.host.mended.show.lamps = 8; D.place(P.quay.x + 5, P.quay.z, 0);
+    D.host.mended.show.lamps = 8; window.yearPockets = () => POCKETS.map(([icon, name, note]) => ({ icon, name, note, have: true })); let said = 0; window.yearCounter = w => w === 0 ? HAL.shop[said++ % HAL.shop.length] : null; window.yearMissions = () => [{ id: 'bridge', group: 'Story', title: TODO.title, note: TODO.note, at: { x: P.quay.x, z: P.quay.z } }]; D.place(P.quay.x + 5, P.quay.z, 0);
     Object.assign(D.state, { kit: { ...D.state.kit, ...COAT.kit }, look: { ...D.state.look, ...COAT.look } });
     yield* D.free(function* () { yield* S.wait(1); S.say(END, 7); for (;;) yield; }, { bike: rider.bike, hour: 18.25, month: OCT });
   }
