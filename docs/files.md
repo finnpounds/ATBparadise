@@ -201,6 +201,8 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/year/pockets.js` | What is under the roll: your pockets, the bag's own things by kind, found parts, and your bike. |
 | `src/year/kit.js` | What every part on an island shares: who lives there, how they talk, a page held up to read, what is in your pockets. |
 | `src/year/day.js` | The second day on Little Ringham: the wrenches, the little lift, Mo's disc and Walt's rod, the station signal. |
+| `src/year/nights.js` | The book read on: Standing Water's chapter two (`src/water/night.js`) as Story mode has it. |
+| `src/year/wren.js` | Wrenchberg in December: summer in a puddle, the gondola's cracked gear, Ferris's fire and the welder, over the lake with Edie and Frank. |
 | `src/year/dusk.js` | The first evening on Little Ringham: the platform, the lamps, the dominoes, the kid's bike, the drawbridge. |
 | `src/train/story.js`, `src/train/places.js`, `src/train/line.js`, `src/train/kit.js`, `src/train/things.js` | The 8:15 (docs/train.md), told by the machinery in src/second/: its chapters and steps, where it starts, the rules of a horse on rails (no rendering), what every chapter uses, and its props. |
 | `src/train/ontime.js`, `src/train/obstruction.js`, `src/train/quiet.js`, `src/train/turn.js`, `src/train/snow.js`, `src/train/instead.js` | Its six chapters, in order. |

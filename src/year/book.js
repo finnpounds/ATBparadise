@@ -51,7 +51,7 @@ export function steps(D) {
     const heap = S.add(T.gravel(0.62, 0.36)); heap.position.copy(at(1.95, 0.25)); const patch = Q.flat(S.add(T.gravel(1.36, 0, 5)), p, 0.02); patch.visible = false;
     const s0 = at(0, -2.35), E = D.eyes({ x: s0.x, z: s0.z, face: 0.15, h: 1.62, pitch: -0.42, turn: [1, 0.6], fov: 60 }); Q.eyes(E); S.dark = 1; yield* S.fade(0, 0.8); yield* S.wait(0.4);
     yield* S.press('Look in it'); yield* move(E, { ...at(0, -2.0), y: y + 0.92 }, V(p.x, y + 0.02, p.z), 1.4); E.still = true; Q.drip(p.x + 0.5, p.z - 0.3, 0.3); yield* S.wait(1.4);
-    yield* lines('It’s sunny in there.'); yield* gail(0.3, 'Puddles do that.'); yield* S.wait(0.5); yield* move(E, { ...at(0, -1.75), y: y + 1.02 }, at(0, -0.6), 1.2); yield* S.wait(0.7); yield* lines('I’m not in it.', 0.4);
+    yield* lines('It’s October in there.'); yield* gail(0.4, 'Water’s slow. It’s half a year behind.'); yield* S.wait(0.5); yield* move(E, { ...at(0, -1.75), y: y + 1.02 }, at(0, -0.6), 1.2); yield* S.wait(0.7); yield* lines('I’m not in it.', 0.3); yield* gail('You weren’t here in October.', 0.4);
     yield* move(E, { ...at(0.8, -1.4), y: y + 1.52 }, at(0.85, 0.15), 1, 64);
     yield* Q.fill(E, H, { from: at(1.6, 0.12, 0.14), to: at(0.35, 0.05, 0.4), heap, patch, n: 1 }); yield* Q.tamp(E, at(0.62, -0.5), { n: 1 });
     yield* gail('How many’s that?'); yield* lines('One.'); yield* gail('Of eight.', 0.3); yield* S.fade(1, 0.7);

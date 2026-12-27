@@ -2734,7 +2734,7 @@ function moveLift(l, now) {
       l.hung.setMatrixAt(i, stepped(l, p, chairAt.matrix));
     });
   } else for (let i = 0; i < (l.count || 0); i++) {
-    const p = l.rope.at((l.name === FIRST_DAY.lift ? repairMesh.show.lift ?? l.wound * LIFT_SPEED : l.wound * LIFT_SPEED) + i * l.gap);   // a cutscene turns the little lift itself
+    const p = l.rope.at((l.name === FIRST_DAY.lift ? repairMesh.show.lift ?? l.wound * LIFT_SPEED : second?.turned?.[l.name] ?? l.wound * LIFT_SPEED) + i * l.gap);   // a cutscene turns the little lift itself
     chairAt.position.set(p.x, p.y, p.z);
     chairAt.rotation.y = p.heading;
     chairAt.scale.setScalar(liftRide.on() && liftRide.near(p, l.gap / 2) ? 0 : 1);   // the one you ride has the rope to itself, not one passing through it
