@@ -44,7 +44,7 @@ const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ wheels: se
 if (settle) keep();
 const feelLine = () => { const off = DIALS.filter(([id]) => set.feel[id] !== 1); return `My longboard feel (${BOARDS[set.board].name}, ${WHEELS[b?.wheels ?? set.wheels].name} wheels, ${set.goofy ? 'goofy' : 'regular'}, trucks ${set.front}/${set.rear}): ${off.length ? off.map(([id, name]) => `${name} ${Math.round(set.feel[id] * 100)}%`).join(', ') + '. The rest at 100%.' : 'everything at 100%, as it came.'}`; };
 // The rider is the one you are in the game: clothes and looks from the save, read and never written. A skate helmet goes on whatever else.
-const who = (() => { try { const r = JSON.parse(localStorage.getItem('altbike.rider') || 'null'); return { kit: { ...r?.kit, head: 'pro-tec' }, look: r?.look, now: r?.now }; } catch { return { kit: { head: 'pro-tec' } }; } })();
+const who = (() => { try { const r = JSON.parse(localStorage.getItem('altbike.rider') || 'null'); return { kit: { ...r?.kit, head: 'pro-tec', hands: r?.kit?.hands && r.kit.hands !== 'none' ? r.kit.hands : 'work-gloves' }, look: r?.look, now: r?.now };   /* and leather gloves under the pucks, if the hands are bare (2026-12-27) */ } catch { return { kit: { head: 'pro-tec', hands: 'work-gloves' } }; } })();
 
 // ---- The page ----
 document.title = set.place === 'street' ? 'AltBike · Easy Street' : 'AltBike · Kingpin Pass';
@@ -241,9 +241,33 @@ const at = (x, y, z, sx = 1, sy = sx, sz = sx, ry = 0) => new THREE.Matrix4().co
     (drift > 0.5 || rnd() < 0.3 ? firs : rounds).push(at(x, y - 0.2, z, sc, sc * (0.9 + rnd() * 0.35), sc, rnd() * 6));
   }
   const cone = (r, h, y, color) => [new THREE.ConeGeometry(r, h, 6), color, at(0, y, 0)];
-  many(fuse([[new THREE.CylinderGeometry(0.16, 0.24, 2.4, 5), 0x6b4a32, at(0, 1.2, 0)], cone(2.1, 3.6, 3.4, 0x3f6b3c), cone(1.6, 3.2, 5.4, 0x477544), cone(1.05, 2.8, 7.3, 0x4f7f4a)]), lambert({ flatShading: true }), firs);
-  many(fuse([[new THREE.CylinderGeometry(0.2, 0.3, 3, 5), 0x6e5238, at(0, 1.5, 0)], [new THREE.IcosahedronGeometry(2.3, 0), 0x86a34a, at(0, 4.6, 0, 1, 0.9, 1)], [new THREE.IcosahedronGeometry(1.5, 0), 0x97b455, at(0.9, 6.0, 0.4)]]), lambert({ flatShading: true }), rounds);
+  const firGeo = fuse([[new THREE.CylinderGeometry(0.16, 0.24, 2.4, 5), 0x6b4a32, at(0, 1.2, 0)], cone(2.1, 3.6, 3.4, 0x3f6b3c), cone(1.6, 3.2, 5.4, 0x477544), cone(1.05, 2.8, 7.3, 0x4f7f4a)]);
+  many(firGeo, lambert({ flatShading: true }), firs);
+  const roundGeo = fuse([[new THREE.CylinderGeometry(0.2, 0.3, 3, 5), 0x6e5238, at(0, 1.5, 0)], [new THREE.IcosahedronGeometry(2.3, 0), 0x86a34a, at(0, 4.6, 0, 1, 0.9, 1)], [new THREE.IcosahedronGeometry(1.5, 0), 0x97b455, at(0.9, 6.0, 0.4)]]);
+  many(roundGeo, lambert({ flatShading: true }), rounds);
   many(fuse([[new THREE.DodecahedronGeometry(0.8, 0), 0x9c9488]]), lambert({ flatShading: true }), rocks);
+  // Close to the road (Finn approved the list, 2026-12-27: "things rushing past"): guardrail round the outside of the bends the hay does not line, trees a
+  // few feet off the white line, and rock where the hill stands over the road. Dice of their own, so nothing above moves. Looks only: nothing here is hit.
+  {
+    const dice = (() => { let q = 20261227; return () => (q = (q * 1664525 + 1013904223) >>> 0) / 4294967296; })();
+    const rails = [], stakes = [], nearFirs = [], nearRounds = [], walls = [];
+    for (let q = 10; q < hill.length - 4; q += 2) {
+      const p = hill.at(q), out = Math.abs(p.k) > 1 / 110 ? -Math.sign(p.k) : 0, hay = hill.haySide(q);
+      if (out && hay !== out) { const [x, y, z, h] = edge(q, out, 0.55); rails.push(at(x, y + 0.55, z, 1, 1, 1, h)); if (q % 4 === 0) stakes.push(at(x, y + 0.3, z, 1, 1, 1, h)); }
+      for (const side of [1, -1]) {
+        if (side === out || side === hay) continue;
+        const [x, , z, h] = edge(q, side, 1.7 + dice() * 2.6), y = land.height(x, z), over = land.height(...edge(q, side, 7).filter((_, i) => i !== 1 && i !== 3)) - p.y;
+        if (over > 1.6 && Math.sin(q * 0.021 + side) > -0.1) { if (dice() < 0.55) walls.push(at(x, y + 0.5, z, 1.3 + dice() * 1.5, 1.2 + dice() * 1.8, 1.3 + dice() * 1.5, dice() * 6)); continue; }
+        if (Math.sin(q * 0.013 + side * 2) + 0.5 * Math.sin(q * 0.051) < 0.15 || dice() > 0.3 || y < 2.2) continue;
+        const sc = 0.7 + dice() * 0.55;
+        (dice() < 0.6 ? nearFirs : nearRounds).push(at(x, y - 0.2, z, sc, sc * (0.9 + dice() * 0.35), sc, dice() * 6));
+      }
+    }
+    many(fuse([[new THREE.BoxGeometry(0.05, 0.3, 2.04), 0xb9bdc2]]), lambert(), rails);
+    many(fuse([[new THREE.BoxGeometry(0.09, 0.75, 0.09), 0x8d9197]]), lambert(), stakes);
+    many(firGeo, lambert({ flatShading: true }), nearFirs); many(roundGeo, lambert({ flatShading: true }), nearRounds);
+    many(fuse([[new THREE.DodecahedronGeometry(0.8, 0), 0x8f887d]]), lambert({ flatShading: true }), walls);
+  }
 }
 
 let board = buildBoard(set.board);
@@ -504,7 +528,7 @@ function frame(dt, pad, i, ui) {
   lines.lay(marks, lineColor.setHex(WHEEL_COLOR[b.wheels]).lerp(WHITE, 0.35));
   fx.frame(dt, marks, out.gloveDown > 0.6 && v > 3 ? out.hands[0] : null, b.vx, b.vz, lineColor);
   cam.slide = drag;
-  sound.update({ v: b.air ? 0 : v, tuck: b.tuck, slide: drag, slip, race: b.wheels === 'race', glove: out.gloveDown, foot: b.foot, wobble: b.shake, down: !!b.fall });
+  sound.update({ v: b.air ? 0 : v, tuck: b.tuck, slide: drag, slip, race: b.wheels === 'race', glove: out.gloveDown, wet: b.wet || 0, foot: b.foot, wobble: b.shake, down: !!b.fall });
   kick = Math.max(0, kick - 5 * dt);
   rumble(pad, Math.max(kick, b.shake > 0.25 ? 0.25 + 0.6 * b.shake : 0, b.fall ? 0.35 * Math.min(1, v / 6) : 0), Math.max(drag * (0.3 + 0.5 * Math.min(1, slip / 10)), 0.12 * b.foot * Math.min(1, v / 4), 0.5 * kick));
   moveCamera(dt);

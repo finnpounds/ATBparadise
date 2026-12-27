@@ -35,8 +35,8 @@ export function makeHill(course = COURSE, things = null) {
   const P = [];
   let x = 0, z = 0, h = 0, y = 0;
   for (let i = 0; i < k.length; i++) {
-    // bank: how much the road drops to the left per metre, so a left bend is banked to hold you (up to 6%, what a mountain road is built with)
-    P.push({ s: i * STEP, x, y, z, h, k: k[i], g: g[i], bank: clamp(k[i] * 1.4, -0.06, 0.06) });
+    // bank: how much the road drops to the left per metre, so a left bend is banked to hold you (up to 8% since 2026-12-27, "banked hairpins"; it was 6%)
+    P.push({ s: i * STEP, x, y, z, h, k: k[i], g: g[i], bank: clamp(k[i] * 1.9, -0.08, 0.08) });
     h += k[i] * STEP / 2; x += Math.sin(h) * STEP; z += Math.cos(h) * STEP; h += k[i] * STEP / 2; y -= g[i] * STEP;
   }
   const low = Math.min(...P.map(p => p.y));

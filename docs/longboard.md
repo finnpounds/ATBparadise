@@ -252,3 +252,19 @@ Finn, on the list: "now and next seems good. Later is correctly named."; then "c
   in a tuck, none in a slide. Stood at speed the arms are back down (they had been put out at shoulder height earlier the same day, and looked stiff).
 - **Wind** (boardfx.js): up to 26 thin streaks past the camera from 27 mph, full by 49. The view now widens to 75 degrees, not 82: wider made the rider tiny.
 - Unfelt, all of it. Not built from "now": things standing close to the road. Not measured: frame cost on the Mac (three draws more than before the day began).
+
+## Close to the road, banking, gloves (2026-12-27, late night)
+
+The rest of the list Finn approved ("now and next seems good"), as far as it went:
+
+- **Close to the road** (boarding.js, after the trees): guardrail round the outside of every bend tighter than 360 ft that the hay does not line, trees 5 to
+  14 ft off the white line in drifts, and rock where the land stands 5 ft or more over the road. Dice of their own, so nothing placed before moved. Looks
+  only: nothing of it is hit (past the shoulder is still grass, which throws you). Five more kinds of instanced mesh, drawn by patch like the rest.
+- **Banking** up to 8% in the bends (it was 6%). **The road was not narrowed**: at 20 or 21 ft, or with 10% banking, the computer rider runs off before the
+  46 ft hairpin (near 1090 m), on either wheels. It rides the last foot of the road into that bend and has no margin; making it kick its slide out to the
+  side it needs moved the fall to 946 m. Narrowing needs its line into a slide rewritten first. Not done.
+- **Gloves**: bare hands get leather work gloves under the pucks on the board's page (the pucks were always there). The helmet is still the skate lid: a
+  full-face needs a head piece the clothes do not have yet.
+- **Sound**: wind drops 45% and lower in a tuck (it was 25%), and a wet patch hisses a little. Measured only by reading the numbers; unheard. The wheels'
+  roar by speed, the slide takes and howl by slip, and the puck were already there.
+- **Not built**: the slow motion replay of the best slide.

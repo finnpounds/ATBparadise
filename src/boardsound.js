@@ -67,13 +67,13 @@ export function createBoardSound() {
       const real = places.ask('board_roll', Math.sqrt(sp) * rolling, { rate: 0.75 + 0.5 * sp, ease: 0.08 }) ? 0.35 : 1; places.step(t);
       set(beds.roll, 0.085 * real * Math.sqrt(sp) * rolling, 260 + 1500 * sp);
       set(beds.hum, 0.05 * real * sp * rolling, 70 + 150 * sp + 14 * s.wobble * Math.sin(t * 21));
-      set(beds.wind, 0.06 * sp * sp * (1 - 0.25 * s.tuck), 500 + 900 * sp);
+      set(beds.wind, 0.06 * sp * sp * (1 - 0.45 * s.tuck), 500 + 900 * sp - 200 * s.tuck);      // tucked, you are out of the wind: quieter and lower (0.25 less until 2026-12-27)
       const drag = s.down ? 0 : s.slide * Math.min(1, s.slip / 9);
       // A slide begun: one of the takes, let go when the wheels grip again.
       if (drag > 0.12 && !sliding) { sliding = true; const k = take(ac, 'board_slide'); if (k) { const src = ac.createBufferSource(), g = ac.createGain(); src.buffer = k.buffer; src.playbackRate.value = s.race ? 0.85 : 1; g.gain.value = 0; src.connect(g); g.connect(out); src.start(t, k.from); scrub = { g, to: t + k.buffer.duration }; } }
       else if (drag < 0.04) sliding = false;
       if (scrub) { fed(scrub.g.gain, sliding ? ONCE.board_slide[1] * Math.sqrt(drag) * 1.6 : 0, t, 0.03); if (t > scrub.to) scrub = null; }
-      set(beds.hiss, (scrub ? 0.6 : 1) * (s.race ? 0.05 : 0.11) * Math.sqrt(drag), (s.race ? 1500 : 2100) + 700 * Math.min(1, s.slip / 14));
+      set(beds.hiss, (scrub ? 0.6 : 1) * (s.race ? 0.05 : 0.11) * Math.sqrt(drag) + 0.03 * (s.wet || 0) * sp * rolling,     /* and the wet road under the wheels */ (s.race ? 1500 : 2100) + 700 * Math.min(1, s.slip / 14));
       set(beds.howl, s.race ? 0.16 * drag : 0.02 * drag, (s.race ? 760 : 1250) + 260 * Math.min(1, s.slip / 14));
       beds.lfo.frequency.setTargetAtTime(38 + 5 * s.slip, t, 0.05);
       set(beds.puck, 0.05 * s.glove * Math.min(1, v / 8) + (s.down ? 0.05 * Math.min(1, v / 6) : 0), 3000 + 900 * sp);
