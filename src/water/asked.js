@@ -10,7 +10,7 @@ export const start = D => D.P.gate;
 
 export function steps(D) {
   const { S, P, V, lerp, clamp, ease, height, b, off, sound, input } = D, SLEEVE = { sleeve: 0xe3b52e, skin: 0xc98f68 };
-  const Q = water(D, { month: 3.5, sides: { here: { sky: 'fair', wind: 4, wet: 0.35, air: [0.16, 0.36, 0.75, 0.92], leaf: [0.24, 0.5, 0.12] }, there: { look: 2, sky: 'snow', wind: 3, wet: 0.2, air: [0.62, 0.69, 0.8, 0.94], leaf: LEAF.snow } } }), { set, hole, gail, says, lines, move } = Q;
+  const Q = water(D, { month: 3.5, sides: { here: { name: 'June', sky: 'fair', wind: 4, wet: 0.35, air: [0.16, 0.36, 0.75, 0.92], leaf: [0.24, 0.5, 0.12] }, there: { name: 'December', look: 2, sky: 'snow', wind: 3, wet: 0.2, air: [0.62, 0.69, 0.8, 0.94], leaf: LEAF.snow } } }), { set, hole, gail, says, lines, move } = Q;
   const askWords = words => input.using === 'touch' ? `<b>Tap the road</b>${words}` : S.btn('alt', words), asked = () => { const hit = input.alt || input.using === 'touch' && D.drag.tap; D.drag.tap = 0; return hit; };
   // One of hers: a hole that has had half a year to look at home.
   const hers = (x, z, heading, k = 0, a = 2.0, w = 2.9) => { const p = { x, z, heading, a, b: w, deep: 0.1 }, H = hole(p), e = 0.6, up = V(height(x - e, z) - height(x + e, z), 2 * e, height(x, z - e) - height(x, z + e)).normalize(), g = S.add(T.verge(p.a, p.b, { n: 64, seed: 5 + k, gap: 0.0, flower: [0xf0c93a, 0xe9e6f2, 0xd97ab0][k % 3] })), q = new T.THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), up); g.position.set(x, height(x, z) + 0.01, z); g.quaternion.copy(q).multiply(new T.THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), heading - PI / 2)); Q.on(g, { here: true }); return H; };
@@ -63,7 +63,7 @@ export function steps(D) {
       else { S.drop(o); arm.hide(); sound.footstep('snow'); Q.wash(0.8, 0.7); S.say(thrown % 2 ? 'Dee: Ha!' : 'Dee: Got you.'); yield* S.wait(1); }
     }
     S.par((function* () { for (let t = 0; t < 1;) { t += yield; E.fov = lerp(58, 46, ease(t)); } })()); E.still = false; arm.hide(); yield* S.wait(0.6); yield* lines('Dee: I had two mittens.', 0.8); { const m = T.mitten(); m.scale.setScalar(1.3); splash(0.7); yield* fly(m, mid, at(0.35, -1.0, 0.03), 0.8, 0.8); m.rotation.set(-PI / 2, 0, 0.4); sound.footstep('leaves'); } yield* S.wait(0.8); yield* lines('Dee: Keep it.', 1.2);
-    yield* lines('You should have your jacket.', 0.5, 'Dee: What would you wear in April?', 1.4); F.see(V(q.x + 9, y + 9, q.z + 6)); yield* lines('Dee: They say it’ll be a real winter.', 1.5); F.see(E.at); yield* lines('Dee: See you January.', 0.7, 'See you in July.', 1);
+    yield* lines('You should have your jacket.', 0.5, 'Dee: It’s on the nail. You’ll want it in April.', 1.4); F.see(V(q.x + 9, y + 9, q.z + 6)); yield* lines('Dee: They say it’ll be a real winter.', 1.5); F.see(E.at); yield* lines('Dee: See you January.', 0.7, 'See you in July.', 1);
     // She goes, in the water.
     F.want.sit = 0; const w = at(4.5, 6.5); S.par((function* () { yield* S.wait(0.9); yield* F.walk(w.x, w.z, 1.2); })()); E.still = true; yield* move(E, { ...at(0, -1.45), y: y + 1.5 }, V(p.x + Math.sin(face) * 0.45, y, p.z + Math.cos(face) * 0.45), 1.6, 46); yield* S.wait(3.4); yield* S.fade(1, 1.6); void says;
   }

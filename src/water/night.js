@@ -1,7 +1,7 @@
 // Chapter 2 of Standing Water: Night shift. April, and an October night: the holes are dug over there, by whoever asks for them. You ask for them.
 // What is dug there tonight has been here since the fall: so this is where the first hole came from, and the little ones, and the list. Words: Claude's (docs/water-story.md).
 import * as T from './things.js';
-import { water, YOU, DEE, BIKE } from './kit.js';
+import { water, YOU, NOT_YET, DEE, BIKE } from './kit.js';
 import { pin, BONE } from '../second/statues.js';
 
 const PI = Math.PI, AMBER = [1, 0.5, 0.17], DAY = [0.62, 0.78, 0.95];
@@ -34,7 +34,7 @@ export function steps(D) {
     const heap = S.add(T.pit(0.5, 0.5, 8)); heap.position.copy(at(2.3, 2.6)); const sh = S.add(T.shovel()); sh.position.copy(at(2.3, 2.6, -0.06)); sh.rotation.set(0.1, 0, 0.16);
     const e = at(0.1, 0.05), E = D.eyes({ x: e.x, z: e.z, face, h: 1.6, pitch: -0.06, turn: [1.5, 0.9], fov: 56 }), arm = Q.hand(SLEEVE); Q.eyes(E); Q.lean(at(-1.7, -0.7), face + 0.9, 0.05); F.see(E.at);
     S.dark = 1; yield* S.fade(0, 1); yield* S.wait(0.8); yield* lines('Dee: You’re late. This is nights.', 0.6);
-    F.do('give'); yield* S.line('Dee: These are yours.'); yield* S.press('Take the first one'); yield* Q.read(E, arm, T.order(['Dig one.', 'Spoke St, by the pine.'], 'new hire', { hole: '1' }), 'Put it down'); yield* lines(0.3, 'I filled that one.', 'Dee: Then somebody had better dig it.', 0.6); yield* S.fade(1, 0.8);
+    F.do('give'); yield* S.line('Dee: These are yours.'); yield* S.press('Take the first one'); yield* Q.read(E, arm, T.order(['Dig one.', 'Spoke St, by the pine.'], 'new hire', { hole: '1' }), 'Put it down'); yield* lines(0.3, 'I never asked for this.', 'Dee: It’s your writing.', 0.6, 'I filled that one.', 'Dee: Then somebody had better dig it.', 0.6); yield* S.fade(1, 0.8);
   }
 
   // ---- Digging it. ----
@@ -90,19 +90,25 @@ export function steps(D) {
       H.size(Math.max(0.03, ease(k))); glow = k; W.pit.floor.visible = k < 0.55; hue(); rise(Math.max(0, k * 1.6 - 0.6)); if (told !== input.using) { told = input.using; Q.tell(false, 'Pour'); }
     }
     S.hint(); st.visible = false; for (let t = 0; t < 0.5;) { const dt = yield; t += dt; B.position.y -= dt * 3; } B.visible = false; arm.hide(); arm2.hide(); E.still = true; yield* move(E, { ...road(0.1, -2.3), y: y + 1.62 }, V(spot.x, y + 1.1, spot.z), 1.4, 64); E.still = false; yield* S.wait(2.2);
-    yield* lines('That’s the one I filled.', 'Dee: It is now.', 0.9); F.see(E.at);
+    yield* lines('That’s the one I filled.', 'Dee: Not till April.', 0.9); F.see(E.at);
     yield* lines('Dee: How many do you want?', 0.5, 'Eight.'); F.do('nod'); yield* S.wait(0.4);
     // The list, as it is written: the two of them, taking turns.
-    const c = T.list(), w = T.order(['']); void w; F.want.hands = [[-0.1, 1.12, 0.32], [0.1, 1.16, 0.34]]; const board = Q.held(F, S.add(T.list()), 0.1); board.visible = false; yield* lines('Dee: Where’s seven?', 0.6, 'Not yet.', 'Dee: Requested by?', 0.6, 'New hire.', 0.4);
-    yield* S.press('See what it says'); yield* Q.read(E, arm, c, 'Give it back', { far: 0.4, half: 0.135 }); yield* lines(0.3, 'Dee: I’ll hang it on the nail.', 0.8); 
-    F.see(V(spot.x + 40, y + 18, spot.z - 30)); yield* lines('Dee: Go home by hole four. Beat the sun.', 0.4); yield* S.fade(1, 0.9);
+    const c = new T.THREE.Group(), blank = T.list(''), signed = T.list(); signed.visible = false; c.add(blank, signed); F.want.hands = [[-0.1, 1.12, 0.32], [0.1, 1.16, 0.34]]; const board = Q.held(F, S.add(T.list()), 0.1); board.visible = false; yield* lines('Dee: Where’s seven?', 0.6, 'Not yet.', 0.4, 'Dee: Sign for them.', 0.2);
+    yield* S.press('Take the list'); yield* Q.read(E, arm, c, 'Give it back', { far: 0.4, half: 0.135, *first() { yield* S.press('Sign it'); for (let i = 0; i < 4; i++) { sound.tone({ type: 'triangle', freq: 1900 + 300 * D.rand(), to: 1300, len: 0.07, vol: 0.02, noise: 1 }); yield* S.wait(0.13); } blank.visible = false; signed.visible = true; yield* S.wait(0.9); } });
+    // What is left in the bucket goes over your boots.
+    yield* lines(0.2, 'Dee: Hold still.', 0.2); F.do('give'); Q.sheet(V(E.at.x, y, E.at.z), { x: 0, z: 0 }, 60, 1.4); Q.wash(0.35, 0.7); yield* S.wait(1.2); yield* lines('What’s that for?', 'Dee: Wet, the water takes you home.', 0.4, 'And dry?', 'Dee: Further back.', 1); yield* S.fade(1, 0.8);
+    // The nail: hung there tonight, and taken down on a morning in April.
+    E.shut = true; yield; F.leave(); L.off(); Q.quiet(); S.wide(true); const p = P.shed, o = S.add(T.shed()); o.position.copy(D.ground(p.x, p.z)); o.rotation.y = p.face; o.updateMatrixWorld(true); const at = (x, y, z) => o.localToWorld(V(x, y, z)), hang = (t, x, y) => { S.add(t); t.position.copy(at(x, y, -0.52)); t.rotation.y = p.face; return t; }; hang(T.radio(), -0.02, 1.6);
+    const nail = hang(T.list(), 0.6, 1.53), coat = hang(T.jacket(), -0.75, 1.68); nail.visible = coat.visible = false; const lamp = Q.lantern(); lamp.root.position.copy(at(1.0, 1.04, -0.3)); const L2 = Q.light(v => v.copy(at(0.4, 1.5, 0.3)), () => 0.8, AMBER), d1 = at(0.62, 0, 0.12), G = dee(d1.x, d1.z, p.face + PI, { hands: [[-0.08, 1.45, 0.42], [0.08, 1.45, 0.42]] }); G.see(nail.position); D.place(at(3.4, 0, 4).x, at(3.4, 0, 4).z, 0); D.show('none');
+    const s1 = [at(-0.5, 1.62, 2.7), at(0.1, 1.45, -0.5), 40], s2 = [at(-0.4, 1.6, 2.4), at(0.1, 1.45, -0.5), 40]; S.par(S.shot(s1, s2, 11)); yield* S.fade(0, 0.8); yield* S.wait(0.5); nail.visible = true; sound.click?.(); yield* S.wait(0.7); const d2 = at(1.75, 0, 0.9); G.want.hands = null; yield* G.walk(d2.x, d2.z, 1.2); yield* S.wait(0.4); yield* S.fade(1, 0.5);
+    G.leave(); lamp.root.visible = false; L2.off(); coat.visible = true; Q.SIDE.here.hour = 9.2; Q.side('here'); const u = at(0.62, 0, 0.12), N = D.folk(NOT_YET, u.x, u.z, p.face + PI, {}); N.see(nail.position); Q.month('April', '70vh'); yield* S.fade(0, 0.6); yield* S.wait(1); N.do('give'); yield* S.wait(0.5); nail.visible = false; yield* S.wait(1.3); yield* S.fade(1, 0.8); S.wide(false); Q.SIDE.here.hour = null;
   }
 
   // ---- The sun comes down the hill, and you come down ahead of it. ----
   function* sunrise() {
-    dark(); Q.SIDE.here.air = [0.36, 0.4, 0.44, 0.85]; Q.SIDE.there.hour = 4.55; Q.SIDE.there.sunset = 'gold'; Q.SIDE.here.sunset = null; Q.SIDE.here.hour = 8.4; set({ hour: 8.4, side: 'there' }); const way = D.spread(P.sunrise.route), H = hole(night); let sun = 0;
+    dark(); Q.SIDE.here.air = [0.36, 0.4, 0.44, 0.85]; Q.SIDE.there.hour = 4.55; Q.SIDE.there.sunset = 'gold'; Q.SIDE.here.sunset = null; Q.SIDE.here.hour = 8.4; set({ hour: 8.4, side: 'there' }); Q.wet(true); const way = D.spread(P.sunrise.route), H = hole(night); let sun = 0;
     const talk = along([[0.4, 'Dee: Radio check.'], [0.45, 'Check.']]); S.dark = 1; S.par(S.fade(0, 1.4));
-    yield* Q.into({ way, H, name: 'Hole four, before the sun', lesson: { after: 1.6, words: () => S.btn('pedal', 'Get there before the sun does'), done: (i, dt) => (sun += dt) > 5 }, words: 'There’s still some in it.', back: 40, during: (dt, i, k) => { talk(k); if (Q.at !== 'there') return; D.clock(4.55 + 1.35 * k); H.size(1 - 0.25 * ease(k)); }, after: 2.2 });
+    yield* Q.into({ way, H, name: 'Hole four, before the sun', lesson: { after: 1.6, words: () => S.btn('pedal', 'Home, before the sun dries you'), done: (i, dt) => (sun += dt) > 5 }, words: 'There’s still some in it.', back: 40, during: (dt, i, k) => { talk(k); if (Q.at !== 'there') return; D.clock(4.55 + 1.35 * k); H.size(1 - 0.25 * ease(k)); }, after: 2.2 });
     yield* S.fade(1, 0.8); Q.quiet(); Q.SIDE.here.hour = Q.SIDE.there.sunset = Q.SIDE.here.sunset = undefined; D.sunset();
   }
 

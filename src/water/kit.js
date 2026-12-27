@@ -29,10 +29,10 @@ export const BEA = wear({ top: 'thermal', over: 'chore-coat', bottoms: 'jeans-ro
 export const BIKE = normalise({ ...buildFor('antelope') });
 
 // What a side is like. look: sky.js wlOther (0 as the month is, 1 October, 2 winter, 3 November or March, 4 a dry August, 5 spring). sky, wind (mph), hour (null: the scene's), wet: how wet the ground is.
-// air: the sky as seen in a hole from the other side, r, g, b as light and how much of it; leaf: the crowns there. flip: the other way round. leads: where its holes go.
+// air: the sky as seen in a hole from the other side, r, g, b as light and how much of it; leaf: the crowns there. flip: the other way round. leads: where its holes go. name: the month, said each time you come out into it.
 export const SIDES = {
-  here: { look: 0, sky: 'rain', wind: 7, hour: null, wet: 1, air: [0.36, 0.4, 0.44, 0.85], leaf: null, flip: false, leads: 'there' },
-  there: { look: 1, sky: 'clear', wind: 3, hour: null, wet: 0.15, air: [0.12, 0.3, 0.72, 0.92], leaf: [0.62, 0.3, 0.05], flip: true, leads: 'here' },
+  here: { name: 'April', look: 0, sky: 'rain', wind: 7, hour: null, wet: 1, air: [0.36, 0.4, 0.44, 0.85], leaf: null, flip: false, leads: 'there' },
+  there: { name: 'October', look: 1, sky: 'clear', wind: 3, hour: null, wet: 0.15, air: [0.12, 0.3, 0.72, 0.92], leaf: [0.62, 0.3, 0.05], flip: true, leads: 'here' },
 };
 export const LEAF = { snow: [0.7, 0.78, 0.9], brown: [0.3, 0.24, 0.17], gold: [0.62, 0.3, 0.05], dry: [0.42, 0.38, 0.12] };
 
@@ -86,7 +86,13 @@ export function water(D, { month = 1.9, sides = {} } = {}) {
       for (const H of Q.holes) { const { x, z, heading, a, b: w } = H.pd, dx = b.x - x, dz = b.z - z, s = Math.sin(heading), c = Math.cos(heading), more = H.kind ?? 0, r = Math.hypot((dx * s + dz * c) / (a + more), (dx * c - dz * s) / (w + more)); if (r > 1.5) H.was = false; else if (r < 0.8 && !H.was && !H.small && (v > 2 || H === want)) got = H; }
       if (got) Q.go(got); return got;
     },
-    go(H) { H.was = true; Q.wash(clamp(Math.hypot(b.vx, b.vz) / 8, 0.5, 1)); Q.side(SIDE[Q.at].leads); input.rumble(0.6, 0.9, 160); },
+    go(H) { H.was = true; Q.wash(clamp(Math.hypot(b.vx, b.vz) / 8, 0.5, 1)); Q.side(SIDE[Q.at].leads); Q.month(); Q.wet(true); input.rumble(0.6, 0.9, 160); },
+    // Which month this is, large for a moment: how far a hole goes is never left to be guessed.
+    wet(on) { wet = on; if (on) drops ??= drip(); },
+    month(words = SIDE[Q.at].name, top = '19vh') {
+      if (!words) return; said?.remove(); const o = said = document.createElement('div'); o.textContent = words; o.style.cssText = `position:absolute;left:0;right:0;top:${top};text-align:center;font-size:clamp(26px,6vh,64px);font-weight:700;text-shadow:0 2px 18px #000a;opacity:0;pointer-events:none`; S.root.append(o);
+      S.par((function* () { for (let t = 0; t < 2;) { t += yield; o.style.opacity = Math.min(1, t * 6) * clamp((2 - t) / 0.6); } o.remove(); })()); S.later(() => o.remove());
+    },
     // A ride that ends in one: along the way and into H, where the way shown stops too. Ridden round, and it is ridden once more from a little way back; that time
     // passing it at all is in it, so nobody is sent back twice (Finn, 2026-12-26, at Walt's hole in the ice: "you get trapped in a loop"). easy: how wide of it still
     // counts the first time, in meters. floor: the arrows lie no lower than this. after: how far on it rolls, in seconds, once through.
@@ -172,10 +178,10 @@ export function water(D, { month = 1.9, sides = {} } = {}) {
     // The eyes go somewhere else, and look at a point as they do.
     *move(E, { x = E.at.x, y = E.at.y, z = E.at.z } = {}, look = null, secs = 1.2, fov = E.fov) { const a = E.at.clone(), c = V(x, y, z), y0 = E.yaw, p0 = E.pitch, f0 = E.fov, was = E.slow; E.slow = 0; const dx = look ? look.x - x : 0, dz = look ? look.z - z : 0, y1 = look ? y0 + D.wrap(Math.atan2(dx, dz) - y0) : y0, p1 = look ? Math.atan2(look.y - y, Math.hypot(dx, dz)) : p0;
       for (let t = 0; t < secs;) { t += yield; const k = ease(t / secs); E.at.lerpVectors(a, c, k); E.yaw = lerp(y0, y1, k); E.pitch = lerp(p0, p1, k); E.fov = lerp(f0, fov, k); } E.slow = was; },
-    // Held up and read, till the button (as the student's problem sets are, study/kit.js).
-    *read(E, arm, o, words = 'Put it away', { far = 0.32, x = 0.02, y = -0.02, half = 0.09, turn = 0 } = {}) {
+    // Held up and read, till the button (as the student's problem sets are, study/kit.js). first: what is done with it before that.
+    *read(E, arm, o, words = 'Put it away', { far = 0.32, x = 0.02, y = -0.02, half = 0.09, turn = 0, first = null } = {}) {
       S.add(o); let k = 0, down = false, on = true; const hold = dt => { k = clamp(k + (down ? -dt : dt) * 2.4, 0, 1); const e = ease(k); o.position.copy(E.p(x, lerp(-0.5, y, e), far)); o.quaternion.copy(D.camera.quaternion); o.rotateX(lerp(-0.9, -0.05, e)); o.rotateZ(turn); arm.grip(E.p(x + half, lerp(-0.5, y, e) - 0.09, far - 0.004), E.p(0.42, -0.62, 0.02), E.r.clone().multiplyScalar(-0.4).addScaledVector(E.u, 1), 0.006, 0.7); };
-      S.par((function* () { while (on) { const dt = yield; if (on) hold(dt); } })()); yield* S.wait(0.7); yield* S.press(words); down = true; yield* S.wait(0.45); on = false; arm.hide(); o.visible = false;
+      S.par((function* () { while (on) { const dt = yield; if (on) hold(dt); } })()); yield* S.wait(0.7); if (first) yield* first(); yield* S.press(words); down = true; yield* S.wait(0.45); on = false; arm.hide(); o.visible = false;
     },
     // Up and down by the stick, the keys or a finger: -1 to 1.
     pull() { const y = D.drag.y; D.drag.y = 0; return input.using === 'touch' ? clamp(-y * 0.09, -3, 3) : input.stick.y; },
@@ -185,6 +191,12 @@ export function water(D, { month = 1.9, sides = {} } = {}) {
     face(F, p) { F.want.face = D.toward(F.want.x, F.want.z, p.x, p.z); F.see(p); },
     head: F => V(F.want.x, (F.y ?? height(F.want.x, F.want.z)) + (F.want.sit ? 1.2 : 1.5), F.want.z),
     tag(F, words) { return pin(F, BONE.chest, nameTag(words), [-0.07, 0.36, 0.2], [-0.08, 0, 0]); },
+  };
+  let said = null, drops = null, wet = false;
+  // Whoever has been through one drips for the rest of the ride: wet is what gets you home (docs/water-story.md, the rules).
+  const drip = () => {
+    const n = 26, g = S.add(new THREE.InstancedMesh(new THREE.OctahedronGeometry(1, 0), new THREE.MeshBasicMaterial({ color: 0xd5e8ef, transparent: true, opacity: 0.85, depthWrite: false }), n)), m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = V(0, 0, 0), L = Array.from({ length: n }, () => ({ p: V(0, -99, 0), v: 0, wait: rand() * 0.6 })); g.frustumCulled = false;
+    S.par((function* () { for (;;) { const dt = yield; g.visible = wet && !!D.m?.visible; L.forEach((o, i) => { if ((o.wait -= dt) < 0) { o.wait = 0.45 + rand() * 0.4; o.v = 0; o.p.set(b.x + (rand() - 0.5) * 0.7, b.y + 0.5 + rand() * 0.8, b.z + (rand() - 0.5) * 0.7); } o.v += 9.8 * dt; o.p.y -= o.v * dt; const r = o.p.y > b.y ? 0.013 : 0; m.compose(o.p, q, s.set(r, r * 3, r)); g.setMatrixAt(i, m); }); g.instanceMatrix.needsUpdate = true; } })()); return g;
   };
   S.water = Q;   // for the bots that play it
   const full = () => { W.puddles = b.puddles = 1; b.wet = W.wet; LIGHT.wlOwn.value.set(b.x, b.y + 0.9, b.z); };

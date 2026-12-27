@@ -31,7 +31,7 @@ export function steps(D) {
     const left = [
       { o: jacket, words: 'Take the jacket', at: at(-0.75, 1.35, -0.4), *go() {
         yield* Q.get(arm, E, jacket, { up: -0.12, r: 0.05 }); for (let i = 0; i < 3; i++) { sound.footstep('leaves'); yield* S.wait(0.22); } arm = wet;
-        yield* lines('It says Dee on it.'); yield* gail('She had it before you.'); } },
+        yield* lines('It says Dee on it.'); yield* gail('She went out in January. Didn’t come in.'); } },
       { o: list, words: 'Take the list', at: at(0.6, 1.5, -0.45), *go() {
         yield* Q.get(arm, E, list, { up: -0.1, r: 0.012 }); const c = T.list(); yield* Q.read(E, arm, c, 'Fold it up', { far: 0.4, half: 0.135 });
         yield* lines('I asked for these?'); yield* gail('Clerical.'); } },
@@ -63,7 +63,7 @@ export function steps(D) {
     Q.lean(at(-2.9, 0.6), face + 0.5, 0.04); const heap = S.add(T.gravel(0.62, 0.36)); heap.position.copy(at(1.95, 0.25)); const patch = S.add(T.gravel(1.36, 0, 5)); patch.position.set(p.x, y + 0.02, p.z); patch.quaternion.setFromUnitVectors(V(0, 1, 0), V(height(p.x - 1, p.z) - height(p.x + 1, p.z), 2, height(p.x, p.z - 1) - height(p.x, p.z + 1)).normalize()); patch.visible = false;
     const s0 = at(0, -2.35), E = D.eyes({ x: s0.x, z: s0.z, face, h: 1.62, pitch: -0.42, turn: [1, 0.6], fov: 60 }), arm = Q.hand(SLEEVE), arm2 = Q.hand({ ...SLEEVE, s: 1 }); Q.eyes(E); S.dark = 1; yield* S.fade(0, 0.9); yield* S.wait(0.6);
     yield* S.press('Look in it'); const mid = V(p.x, y, p.z); yield* move(E, { ...at(0, -2.0), y: y + 0.92 }, V(p.x, y + 0.02, p.z), 1.5); E.still = true; Q.drip(p.x + 0.5, p.z - 0.3, 0.3); yield* S.wait(1.6);
-    yield* lines('It’s sunny in there.'); yield* gail(0.4, 'Puddles do that.'); yield* S.wait(0.6); yield* move(E, { ...at(0, -1.75), y: y + 1.02 }, at(0, -0.6), 1.3); yield* S.wait(0.9); yield* lines('I’m not in it.', 0.5); 
+    yield* lines('It’s October in there.'); yield* gail(0.4, 'Water’s slow. It’s half a year behind.'); yield* S.wait(0.6); yield* move(E, { ...at(0, -1.75), y: y + 1.02 }, at(0, -0.6), 1.3); yield* S.wait(0.9); yield* lines('I’m not in it.', 0.3); yield* gail('You weren’t here in October.', 0.4);
     yield* move(E, { ...at(0.8, -1.4), y: y + 1.52 }, at(0.85, 0.15), 1.1, 64);
     // The shovel goes where the stick goes: back to the heap, forward over the hole. It can't go wrong; it can only take its time.
     const sh = S.add(T.shovel()); let k = 0.55, loaded = false, done = 0, told = '', size = 1; const dig = at(1.6, 0.12, 0.14), pour = at(0.35, 0.05, 0.4), up = V(0, 1, 0), blade = V(0, 0, 0), top = V(0, 0, 0), d = V(0, 0, 0), roll = new T.THREE.Quaternion();
@@ -93,7 +93,7 @@ export function steps(D) {
     Q.quiet(); const bk = off({ ...p, face: p.heading }, -3.4, 0.6); Q.lean(bk, p.heading, 0.04); const e = spot(2.75), E = D.eyes({ x: e.x, z: e.z, face: Math.atan2(ux, uz), h: 1.6, pitch: -0.1, turn: [1, 0.6], fov: 56 }); Q.eyes(E); w.see(E.at); yield* S.fade(0, 0.6); yield* S.wait(0.5);
     yield* lines('I have to fill that.', 'Walt: Gravel floats.', 0.6); yield* S.wait(0.5); 
     yield* S.press('Look in it'); w.see(V(p.x, y, p.z)); yield* move(E, { ...spot(2.05), y: y + 1.0 }, V(p.x + ux * 0.15, y, p.z + uz * 0.15), 1.8); E.still = true; yield* S.wait(1.3); yield* move(E, { ...spot(1.7), y: y + 0.92 }, V(p.x + ux * 1.05, y, p.z + uz * 1.05), 2.4, 34); yield* S.wait(2.6); Q.drip(p.x + ux * 0.9, p.z + uz * 0.9, 0.35); yield* S.wait(1.5);
-    yield* move(E, { ...spot(2.6), y: y + 1.5 }, V(P.walt.x, y + 0.95, P.walt.z), 1.5, 50); yield* S.wait(0.8); w.see(E.at); yield* lines('Who’s that?', 0.4, 'Walt: Who’s who?', 0.9); yield* gail('That’s Walt. Do three.', 0.3); yield* S.fade(1, 0.8);
+    yield* move(E, { ...spot(2.6), y: y + 1.5 }, V(P.walt.x, y + 0.95, P.walt.z), 1.5, 50); yield* S.wait(0.8); w.see(E.at); yield* lines('Who’s that?', 0.6, 'Walt: My wife. Last fall.', 1.2); yield* gail('That’s Walt. Do three.', 0.3); yield* S.fade(1, 0.8);
   }
 
   // ---- Hole three, at the foot of the gondola. You can't walk into it. ----
@@ -101,7 +101,7 @@ export function steps(D) {
     set({ hour: 12 }); const p = P.three, way = D.spread(P.tothree.route), y = height(p.x, p.z), s = Math.sin(p.heading), c = Math.cos(p.heading), back = d => V(p.x - s * d, height(p.x - s * d, p.z - c * d), p.z - c * d); let H = hole(p);
     const bk = off({ ...p, face: p.heading }, -3.6, 1.3); Q.lean(bk, p.heading, 0.05); const e = back(2.7), E = D.eyes({ x: e.x, z: e.z, face: p.heading, h: 1.62, pitch: -0.3, turn: [1, 0.6], fov: 60 }); Q.eyes(E); S.dark = 1; yield* S.fade(0, 0.9); yield* S.wait(0.4);
     yield* S.press('Step in'); E.still = true;
-    yield* move(E, { ...back(1.0), y: y + 1.52 }, V(p.x, y, p.z), 0.9); sound.footstep('water'); sound.dip(0, 1, 1); Q.drip(p.x - s * 0.5, p.z - c * 0.5, 1); E.at.y -= 0.1; yield* S.wait(1.7); yield* gail(0.3, 'Did you step in it?', 0.5, 'You ride in.', 0.4); yield* S.fade(1, 0.8);
+    yield* move(E, { ...back(1.0), y: y + 1.52 }, V(p.x, y, p.z), 0.9); sound.footstep('water'); sound.dip(0, 1, 1); Q.drip(p.x - s * 0.5, p.z - c * 0.5, 1); E.at.y -= 0.1; yield* S.wait(1.7); yield* gail(0.3, 'Did you step in it?', 0.5, 'Everybody goes round. Ride in.', 0.4); yield* S.fade(1, 0.8);
     // Back up the trail a little, and down through the middle of it.
     let over = false, missed = false, tries = 0; const d = P.dee, dee = D.folk(DEE, d.x, d.z, d.face, { hands: [[-0.1, 0.92, 0.34], [0.12, 1.22, 0.3]] }), sh = Q.held(dee, S.add(T.shovel()), 0.62); Q.on(dee, { there: true }); Q.on(sh, { there: true }); S.par(S.fade(0, 0.8));
     const past = () => (b.x - p.x) * s + (b.z - p.z) * c;   // how far beyond it
@@ -119,14 +119,14 @@ export function steps(D) {
   function* dee() {
     set({ hour: 15.4, side: 'there' }); hole(P.three); const d = P.dee, e = off(d, 2.3, 0.15), E = D.eyes({ x: e.x, z: e.z, face: d.face + PI, h: 1.6, pitch: -0.05, turn: [1.6, 0.6], fov: 56 }), arm = Q.hand(SLEEVE); Q.eyes(E); const dk = off(d, 2.5, 1.9); Q.lean(dk, d.face + 1.2, 0.05);
     const F = D.folk(DEE, d.x, d.z, d.face, { hands: [[-0.1, 0.92, 0.34], [0.12, 1.22, 0.3]] }), sh = Q.held(F, S.add(T.shovel()), 0.62), lamp = pin(F, BONE.head, T.headlamp(), [0, 0.265, 0.0]); void sh; void lamp; const pit = S.add(T.gravel(0.7, 0.3, 9)); pit.position.copy(off(d, 0.2, -1.6)); face(F, E.at);
-    S.dark = 1; yield* S.fade(0, 1); yield* S.wait(1); yield* lines('Dee: That’s my jacket.', 'It was on the nail.', 0.5, 'Dee: What month have you got?', 'April.', 0.5); F.see(V(d.x + 3, E.at.y + 4, d.z)); yield* S.wait(1.1); F.see(E.at); yield* lines('Dee: October. Water’s slow.', 0.6);
+    S.dark = 1; yield* S.fade(0, 1); yield* S.wait(1); yield* lines('Dee: That’s my jacket.', 'It was on the nail.', 0.5, 'Dee: What month have you got?', 'April.', 0.5); F.see(V(d.x + 3, E.at.y + 4, d.z)); yield* S.wait(1.1); F.see(E.at);
     F.do('give'); yield* S.line('Dee: Read it at home.'); yield* S.press('Take it'); const c = T.slip(); yield* Q.read(E, arm, c, 'Give up'); yield* lines('It’s backward.', 'Dee: You’re backward.', 0.5);
-    F.see(V(P.three.x, height(P.three.x, P.three.z), P.three.z)); yield* S.line('Dee: Yours is drying up.'); F.see(E.at); yield* lines('Dee: Go down from the top. Through every one you can.', 0.6); yield* S.fade(1, 0.9);
+    F.see(V(P.three.x, height(P.three.x, P.three.z), P.three.z)); yield* S.line('Dee: Yours is drying up.'); F.see(E.at); yield* lines('Dee: Go down from the top. Wet, it takes you home.', 0.6); yield* S.fade(1, 0.9);
   }
 
   // ---- From the top of the hill to Walt's hole, and the year changing under you. ----
   function* down() {
-    set({ hour: 16.6, side: 'there' }); const way = D.spread(P.down.route), last = P.two, list = P.holes.map(hole), two = hole(last), { walt: w } = porch(); let n = 0, over = false, missed = false, spare = null; const s = Math.sin(last.heading), c = Math.cos(last.heading);
+    set({ hour: 16.6, side: 'there' }); Q.wet(true); const way = D.spread(P.down.route), last = P.two, list = P.holes.map(hole), two = hole(last), { walt: w } = porch(); let n = 0, over = false, missed = false, spare = null; const s = Math.sin(last.heading), c = Math.cos(last.heading);
     const past = [0, 0, 'Gail: You dropped out.'];
     S.dark = 1; S.par(S.fade(0, 1)); let set0 = true;
     for (let go = true; go;) {
