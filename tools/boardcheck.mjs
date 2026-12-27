@@ -6,6 +6,7 @@ import { makeHill, makeStreet, tightest, START, HALF } from '../src/boardhill.js
 import { newBoard, step, speed, angle, switched, autopilot, hips, trigger, WHEELS, FEEL } from '../src/board.js';
 import { makeGround, boardAt } from '../src/boardground.js';
 import { ready } from '../src/grind.js';
+import { newMove, playMove } from '../src/boardmoves.js';
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), D = Math.PI / 180, MPH = 2.236936, FT = 3.28084, DT = 1 / 60, NONE = { lean: 0, tuck: 0, slide: 0, brake: 0, push: false };
 
@@ -52,6 +53,10 @@ export function checkBoard(say = () => {}) {
   want(!R.fall && R.shed > A.shed, 'race wheels do not stop you faster than freeride ones');
   const glove = slide('freeride', 15, 0.8, 1.2, 1), toe = slide('freeride', 15, -0.8, 1.2), check = slide('freeride', 15, 0.45, 0.35), spin = slide('freeride', 15, 1, 0.45);
   say(`Freeride, 34 mph: glove down ${tell(glove)}; toeside ${tell(toe)}; a check ${tell(check)}; right over and let go ${tell(spin)}`);
+  // Finn's own slides on the rider: there all through a slide stood up, gone after it, a hand on the road with a glove down, and nothing leaps from frame to frame.
+  { const watch = (amp, hold, glove = 0) => { const b = newBoard(h8, 20, 15, { wheels: 'freeride' }), m = newMove(); let top = 0, leap = 0, last = null, end = 0, down = 0; for (let t = 0; t < 5; t += DT) { step(b, { ...NONE, slide: t > 0.5 && t < 0.5 + hold ? amp : 0 }, DT, h8); const a = Math.abs(angle(b)), r = playMove(m, { on: b.out && a > 0.25, ang: a, heel: angle(b) > 0, sw: switched(b) ? 1 : 0, round: b.round, glove, off: !!b.fall }, DT); end = r?.w ?? 0; top = Math.max(top, end); if (last && r) for (const k of ['pelvis', 'neck', 'handF', 'handB']) leap = Math.max(leap, r.w * Math.hypot(...r.pose[k].map((v, i) => v - last[k][i]))); last = r?.pose; down = Math.max(down, r?.down ?? 0); } return { top, leap, end, down }; };
+    const all = [watch(0.8, 1.2), watch(-0.8, 1.2), watch(0.45, 0.35), watch(0.8, 4), watch(1, 0.45)]; say(`A tracked slide moves a hand ${(Math.max(...all.map(r => r.leap)) * 39.37).toFixed(1)} inches at most in a sixtieth of a second`);
+    want(all.slice(0, 4).every(r => r.top > 0.9), 'a slide stood up does not show the tracked body'); want(all.every(r => r.leap < 0.09), 'the tracked body leaps'); want([0, 1, 2, 4].every(i => all[i].end < 0.05), 'the tracked body stays on after the slide'); want(all.every(r => r.down === 0) && watch(0.8, 1.2, 1).down > 0.9 && watch(-0.8, 1.2, 1).down > 0.9, 'with a glove down no hand is on the road'); }
   want(glove.glove && !glove.fall, 'tucked, a slide is not glove down'); want(!toe.heel && toe.steep < A.steep - 3, 'toeside comes round as far as heelside');
   want(check.kind === 'check' && check.shed > 1 && check.shed < 8, `a check is ${tell(check)}`);
   want(spin.kind === '180' && spin.sw, `right over and let go is ${tell(spin)}, not a 180`);
@@ -194,6 +199,13 @@ export function checkBoard(say = () => {}) {
       const line = squeeze(0.4), carved = squeeze(0.4, 0.6);
       say(`R2 at 0.4 for a second: with the lean stick centred your way turns ${line.turned.toFixed(0)} degrees; leaned into it, ${carved.turned.toFixed(0)}`);
       want(line.turned < 16 && carved.turned > line.turned + 12, `a slide does not go where you lean: ${line.turned.toFixed(0)} degrees centred, ${carved.turned.toFixed(0)} leaned in`);
+      { // Out of a carve (Finn, 2026-12-27: "you want to be able to do it from that compacted stance in the turn"): leaned over for 1.2 s, then R2 with the lean held for 1.2 s more.
+        const from = r2 => { const b = boardAt(open, 0, 0, 0, 13.4, { board: 'downhill' }), st = {}; let chi = b.chi, turned = 0, deck = 0, fell = false; for (let t = 0; t < 2.4; t += DT) { step(b, { ...NONE, lean: 0.9, slide: trigger(st, t < 1.2 ? 0 : r2, 0.9, b) }, DT, open); const d = Math.atan2(Math.sin(b.chi - chi), Math.cos(b.chi - chi)); chi = b.chi; if (t >= 1.2) { turned += d / D; deck = Math.max(deck, angle(b) / D); } if (b.fall) fell = true; } return { turned, deck, fell }; };
+        const none = from(0), light = from(0.3), half = from(0.6), full = from(1);
+        say(`R2 out of a carve at 30 mph, lean held: no R2, your way turns ${none.turned.toFixed(0)} degrees in 1.2 s; 0.3 in, ${light.turned.toFixed(0)} (deck ${light.deck.toFixed(0)}); 0.6 in, ${half.turned.toFixed(0)} (deck ${half.deck.toFixed(0)}); right in, ${full.turned.toFixed(0)} (deck ${full.deck.toFixed(0)})`);
+        want(!light.fell && !half.fell && !full.fell && light.turned > none.turned + 5 && half.turned > none.turned * 0.8 && full.turned < none.turned * 0.5 && light.deck > 15 && light.deck < 35,
+          `a slide out of a carve does not carry the turn: ${none.turned.toFixed(0)} with none, ${light.turned.toFixed(0)}, ${half.turned.toFixed(0)}, ${full.turned.toFixed(0)} right in`);
+      }
       const way = lean => { const b = boardAt(open, 0, 0, 0, 13.4, { board: 'downhill' }), st = {}; for (let t = 0; t < 0.6; t += DT) step(b, { ...NONE, lean, slide: trigger(st, 0.5, lean, b) }, DT, open); return angle(b); };
       want(Math.sign(way(0.5)) === -Math.sign(way(-0.5)) && Math.abs(way(0.5)) > 0.2 && Math.abs(way(-0.5)) > 0.2, 'R2 does not slide the way you lean');
     }

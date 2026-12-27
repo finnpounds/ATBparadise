@@ -6,6 +6,7 @@ import { MAP_ID } from './maps.js';
 import { MOTORS, fits, outOf } from './motors.js';
 import { afloat } from './boats.js';
 import { pieceAt } from './fishing.js';
+import { laySlack } from './slackline.js';
 
 // n: its name. x, z: a spot on dry land behind it. h: the way the dock runs out. left, right: what is tied up on each side, from the shore out. off: [metres past the dock's end, metres to
 // its left] a lobster boat lies at anchor. gap: metres left free by the shore, where the tide goes out from under a boat.
@@ -87,6 +88,7 @@ function lay() {
     }
   }
   if (floors.length) world.setFloors(floors);
+  laySlack({ MOORED, TRAPS, deck: DECK, pieceAt });     // Old Chainstay's fishing town, and the boats at its piers
 }
 // The marina whose dock (x, z) is on or by, or null.
 export const marinaAt = (x, z, r = 6) => MARINAS.find(M => { const dx = x - M.x, dz = z - M.z, v = dx * Math.sin(M.h) + dz * Math.cos(M.h), u = dx * Math.cos(M.h) - dz * Math.sin(M.h); return v > M.foot - r && v < M.long + r && Math.abs(u) < WIDE / 2 + r; }) ?? null;

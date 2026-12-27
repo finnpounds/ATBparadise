@@ -2,8 +2,9 @@
 // stance (tuck, stood up, arms out, heelside and toeside slides stood up and with a glove down, a foot down, a push, sat on the road), and the lines the
 // wheels leave when they slide. boarding.js makes the scene and calls these each frame. The poses are by eye; standing, the tuck, the stood-up slides and the heelside hand-down one were set against frames of Byron Essert's Blood Orange raw run (docs/longboard.md). Finn has not seen them.
 import * as THREE from 'three';
-import { buildRagdoll, poseRagdoll } from './bikeMesh.js';
+import { buildRagdoll, poseRagdoll, roundBack } from './bikeMesh.js';
 import { BOARD, BOARDS, WHEELS, angle, switched, heelside, speed } from './board.js';
+import { newMove, playMove } from './boardmoves.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -88,7 +89,7 @@ const POSE = {
   foot: S([0.1, 0.05, 0.72], [0.17, 0.09, 1.18], 0.85, [0.34, 0.22, 0.86], [-0.06, 0.34, 0.86], [0.22, 0, 0], [-0.04, 0.27, ROAD], [1, 0.4, 0], [1, 0.4, 0.3]),
   down: S([0, 0, ROAD + 0.12], [-0.33, 0, ROAD + 0.46], 1, [-0.4, 0.3, ROAD], [-0.4, -0.3, ROAD], [0.78, 0.14, ROAD + 0.04], [0.74, -0.16, ROAD + 0.04], [0, 0, 1], [0, 0, 1]),
 };
-const KEYS = Object.keys(POSE.stand);
+const KEYS = Object.keys(POSE.stand), MOVED = ['pelvis', 'neck', 'handF', 'handB', 'kF', 'kB', 'eF', 'eB', 'shoulders', 'hips', 'head'];
 const HOME = (f, kind) => [f[0] * -LOOKS[kind].feet[1] / 0.25, f[1], f[2]];      // where the back foot stands on this board's deck
 const mix = (a, b, t) => { if (t <= 0) return a; if (t >= 1) return b; const o = {}; for (const k of KEYS) o[k] = [a[k][0] + (b[k][0] - a[k][0]) * t, a[k][1] + (b[k][1] - a[k][1]) * t, a[k][2] + (b[k][2] - a[k][2]) * t]; return o; };
 
@@ -107,7 +108,7 @@ export function buildRider(who) {
   // Slide gloves: a puck on each palm.
   const puck = new THREE.MeshLambertMaterial({ color: 0xf4f1e6 });
   g.userData.pucks = g.userData.limbs.map(L => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.02, 10), puck); m.rotation.x = Math.PI / 2; m.position.z = 0.03; L.hand.add(m); return m; });
-  g.userData.look = { slide: 0, glove: 0, hook: 9, heel: 1, down: 0, sw: 0, push: 0, air: 0, crouch: 0, up: 0, tilt: 0, carve: 0, press: 0, pf: null, pt: 0, chain: false, sign: 0, signed: '' };
+  g.userData.look = { slide: 0, glove: 0, hook: 9, heel: 1, down: 0, sw: 0, push: 0, air: 0, crouch: 0, up: 0, tilt: 0, carve: 0, press: 0, pf: null, pt: 0, chain: false, sign: 0, signed: '', move: newMove() };
   return g;
 }
 
@@ -179,7 +180,6 @@ export function poseAll(rider, board, b, hill, dt) {
   if (!pushFoot) look.chain = false;
   if (pushFoot) { look.pf = pushFoot; look.pt = 0; }
   else if (look.pf) { look.pt += dt; const t = smooth(0, 0.16, look.pt), h = pose.footB; if (t >= 1 || b.fall) look.pf = null; else pose = { ...pose, footB: [look.pf[0] + (h[0] - look.pf[0]) * t, look.pf[1] + (h[1] - look.pf[1]) * t, look.pf[2] + (h[2] - look.pf[2]) * t + 0.06 * Math.sin(Math.PI * t)] }; }
-  if (look.sw) { const m = {}; for (const k of KEYS) m[k] = [-pose[k][0], pose[k][1], pose[k][2]]; pose = { ...m, handF: m.handB, handB: m.handF, footF: m.footB, footB: m.footF, kF: m.kB, kB: m.kF, turn: pose.turn }; }
   // Never quite still (Finn, 2026-12-27: "not super fluid or steezy"; the list he approved: "a looser rider"): the arms hang and drift, the knees breathe,
   // and the faster it goes the more the road comes up through the legs. Small, and none of it in a slide or a tuck's locked arms. (Sizes: guesses.)
   look.t = (look.t || 0) + dt;
@@ -192,8 +192,30 @@ export function poseAll(rider, board, b, hill, dt) {
     const g = look.glove, sl = mix(mix(POSE.toeUp, POSE.heelUp, look.heel), mix(POSE.toeGlove, POSE.heelGlove, look.heel), g);
     pose = mix(pose, sl, look.slide);
   }
-  // A body tracked from a real clip (tools/mocap): it stands in for the stance, whole or in part (motion.w), and brings its own shoulders, hips, knees, elbows and head.
-  const M = rider.userData.motion?.w > 0 ? rider.userData.motion : null;
+  // Riding switch, the tail leads: the stance is laid out the other way along the board, and F is still the leading hand and foot (the two were swapped over
+  // as well, and the slides not turned round at all, which crossed your arms and legs after every 180). The feet stand where this board has them.
+  if (look.sw) { const m = {}, ft = LOOKS[b.kind].feet, r = -ft[1] / ft[0]; for (const k of KEYS) m[k] = [-pose[k][0], pose[k][1], pose[k][2]]; m.footF[0] *= r; m.footB[0] /= r; pose = { ...m, turn: pose.turn }; }
+  // The body a slide starts from is the one you had as the wheels let go: the tuck and the carve ease off by themselves, and you rose with them before going down again.
+  if (sliding && !look.loose) { look.entry = look.move.w < 0.05 ? look.was : null; look.held = 1; look.tuck0 = b.tuck; look.low = b.tuck > 0.4 || Math.abs(look.carve) > 0.3; }
+  look.loose = sliding;
+  if (look.entry) { if (!sliding || b.fall || b.air || look.move.w > 0.98) look.held -= dt * 5; if (look.held <= 0 || b.round || b.fall) look.entry = null; else pose = mix(pose, { ...pose, ...look.entry }, look.held); }
+  const tuck = look.entry ? Math.max(b.tuck, look.tuck0 * look.held * (1 - look.move.w)) : b.tuck;      // how tucked the head, the elbows and the lean still are
+  // The moment the other end takes the lead, F and B are the other hand and foot: what they were doing is carried over and let go of in a quarter of a second.
+  const crossed = p => ({ ...p, handF: p.handB, handB: p.handF, footF: p.footB, footB: p.footF, kF: p.kB, kB: p.kF, turn: [-p.turn[0], 0, 0] });
+  if (look.was && look.swWas !== look.sw && !b.fall) look.turnover = { pose: crossed(look.was), t: 0 };
+  look.swWas = look.sw;
+  if (look.turnover) { look.turnover.t += dt; const t = smooth(0, 0.25, look.turnover.t); if (t >= 1) look.turnover = null; else pose = mix(look.turnover.pose, pose, t); }
+  look.was = pose;
+  // A body tracked from a real clip (tools/mocap): it stands in for the stance, whole or in part (w), and brings its own shoulders, hips, knees, elbows and head.
+  // Slides stood up are Finn's own two (boardmoves.js); `rider.userData.motion` puts any other one there, for the filming tools.
+  const move = playMove(look.move, { on: sliding && Math.abs(ang) > 0.12, low: look.low, ang: Math.abs(ang), heel: heelside(b), sw: look.sw, round: !!b.round, glove: b.glove, off: !!(b.fall || b.air || b.pushT > 0) || b.foot > 0.2 }, dt);
+  const M0 = rider.userData.motion ?? move, M = M0?.w > 0.001 ? { ...M0 } : null;
+  if (M) {
+    const lead = M.sw ?? look.sw; let p = M.pose;
+    if (lead) { const n = v => [-v[0], v[1], v[2]]; p = { ...p, ...Object.fromEntries(MOVED.map(k => [k, n(p[k])])) }; }
+    if (lead !== look.sw) { const n = v => v.map(x => -x); p = { ...p, handF: p.handB, handB: p.handF, kF: p.kB, kB: p.kF, eF: p.eB, eB: p.eF, shoulders: n(p.shoulders), hips: n(p.hips), heelB: 0 }; }
+    M.pose = p;
+  }
   if (M) { pose = { ...pose }; for (const k of ['pelvis', 'neck', 'handF', 'handB', 'kF', 'kB']) pose[k] = pose[k].map((v, i) => v + (M.pose[k][i] - v) * M.w); }
   // A hand signal to whoever is behind (b.sign: 'left', 'right', 'slow'): an arm straight out to that side, or straight up. A regular rider's right is the toe side.
   ease('sign', b.sign && !b.fall ? 1 : 0, 11); if (b.sign) look.signed = b.sign;
@@ -206,15 +228,26 @@ export function poseAll(rider, board, b, hill, dt) {
   // (Finn, 2026-12-26: "bug with the longboarders foot being off the board").
   if (Math.abs(pitch) > 0.002) { const up = f => [f[0], f[1], f[2] - f[0] * Math.sin(pitch) + half * Math.abs(Math.sin(pitch))]; pose = { ...pose, footF: up(pose.footF), footB: up(pose.footB), pelvis: [pose.pelvis[0] + 0.14 * look.press, pose.pelvis[1], pose.pelvis[2] - 0.04 * Math.abs(look.press)], neck: [pose.neck[0] + 0.1 * look.press, pose.neck[1], pose.neck[2] - 0.04 * Math.abs(look.press)] }; }
   { const shoe = (f, k) => [f[0], f[1] - 0.045 * Math.abs(k[1]) / (Math.hypot(k[0], k[1]) || 1), f[2] + 0.05]; pose = { ...pose, footF: shoe(pose.footF, pose.kF), footB: shoe(pose.footB, pose.kB) }; }
+  // A tracked body's shoes stay where they stand and as they point, whatever the knees do; the back one may come up on its toes (motion.pose.heelB, how far the
+  // ankle is up, metres), turning toward its knee as it does. The ball of the foot, 13 cm ahead of the ankle, does not move.
+  let soles = null;
+  if (M) {
+    const q = Math.asin(clamp((M.pose.heelB || 0) * M.w / 0.13, 0, 0.97)), k = Math.hypot(M.pose.kB[0], M.pose.kB[1]) || 1, t = clamp(q / 0.9, 0, 1), d = [0.3 + (M.pose.kB[0] / k - 0.3) * t, 0.954 + (M.pose.kB[1] / k - 0.954) * t], n = Math.hypot(...d) || 1; d[0] /= n; d[1] /= n;
+    pose.footB = [pose.footB[0] + 0.13 * (1 - Math.cos(q)) * d[0], pose.footB[1] + 0.13 * (1 - Math.cos(q)) * d[1], pose.footB[2] + 0.13 * Math.sin(q)];
+    soles = { front: { d: [0.6, 0.8], q: 0 }, back: { d, q } };
+  }
+
   const goofy = b.goofy ? 1 : -1;                                          // toes are to the right of the nose, for a regular rider
   const toWorld = a => F.o.clone().addScaledVector(F.f, a[0] * K).addScaledVector(F.l, a[1] * K * goofy).addScaledVector(a[2] > 0.2 ? F.up : F.u, a[2] * K);
   // Lean in against the push of a carve: the body goes over as far as the push asks, the feet stay on the deck.
   // Stood up there is more of you above the deck, and the same angle carried your head twice as far to the side as in a tuck (Finn, 2026-12-26:
   // "the character leans too much out of tuck"). Stood up it is now a little over half the tuck's angle, and it comes on over a fifth of a second.
-  ease('tilt', clamp(sideG, -0.9, 0.9) * (0.4 + 0.35 * b.tuck), 6);
+  ease('tilt', clamp(sideG, -0.9, 0.9) * (0.4 + 0.35 * tuck), 6);
   const tilt = (1 - look.slide) * look.tilt;
   const J = {};
   for (const k of ['pelvis', 'neck', 'handF', 'handB', 'footF', 'footB']) { J[k] = toWorld(pose[k]); if (pose[k][2] > 0.2) J[k].addScaledVector(F.l, tilt * pose[k][2] * K); }
+  // The hand that is down is on the road, however the deck is tipped.
+  if (M?.down > 0.01) { const hand = J[(M.sw ?? look.sw) === look.sw ? M.hand : M.hand === 'handF' ? 'handB' : 'handF'], h = hand.clone().sub(F.o).dot(F.up); hand.addScaledVector(F.up, (0.045 - (LOOKS[b.kind]?.deck ?? DECK) - h) * M.down); }
   if (look.down > 0.01) {
     // Down: sat on the road, sliding on shorts and gloves, feet first the way it is going.
     const cx = Math.sin(b.chi), cz = Math.cos(b.chi), base = V(b.x, b.y + (hill.free ? b.alt : 0) + DECK, b.z).addScaledVector(V(cz, 0, -cx), 0.5 * goofy);
@@ -236,13 +269,13 @@ export function poseAll(rider, board, b, hill, dt) {
   J.hipF = J.pelvis.clone().addScaledVector(hips, hip); J.hipB = J.pelvis.clone().addScaledVector(hips, -hip);
   // The head looks where you are going, which in a slide is not where the board points.
   const go = v > 1 ? V(Math.sin(b.chi), 0, Math.cos(b.chi)) : F.f.clone(), spine = J.neck.clone().sub(J.pelvis).normalize();
-  J.head = J.neck.clone().add(spine.multiplyScalar(0.6).addScaledVector(go, 0.22 + 0.83 * b.tuck).add(V(0, 0.55 - 0.25 * b.tuck, 0)).normalize().multiplyScalar(0.2 * K));
+  J.head = J.neck.clone().add(spine.multiplyScalar(0.6).addScaledVector(go, 0.22 + 0.83 * tuck).add(V(0, 0.55 - 0.25 * tuck, 0)).normalize().multiplyScalar(0.2 * K));
   if (M) J.head.lerp(J.neck.clone().addScaledVector(real(M.pose.head), 0.2 * K), M.w);
   const pole = a => F.f.clone().multiplyScalar(a[0]).addScaledVector(F.l, a[1] * goofy).addScaledVector(F.u, a[2]);
   const thigh = 0.44 * K, shin = 0.46 * K, upper = 0.29 * K, fore = 0.27 * K;
   J.kneeF = bend(J.hipF, J.footF, thigh, shin, look.down > 0.5 ? V(0, 1, 0) : pole(pose.kF)); J.kneeB = bend(J.hipB, J.footB, thigh, shin, look.down > 0.5 ? V(0, 1, 0) : pole(pose.kB));
   // Elbows hang down and a little out from the chest: pointed back as well, an arm held out to the side folded up like a wing.
-  const elbow = side => V(0, -1, 0).addScaledVector(go, -0.2 - 0.3 * b.tuck).addScaledVector(across, side * 0.35);
+  const elbow = side => V(0, -1, 0).addScaledVector(go, -0.2 - 0.3 * tuck).addScaledVector(across, side * 0.35);
   const arm = (side, k) => M ? elbow(side).normalize().lerp(real(M.pose[k]), M.w) : elbow(side);
   J.elbowF = bend(J.shF, J.handF, upper, fore, arm(1, 'eF')); J.elbowB = bend(J.shB, J.handB, upper, fore, arm(-1, 'eB'));
   const at = name => {
@@ -250,7 +283,12 @@ export function poseAll(rider, board, b, hill, dt) {
     const j = name === 'pelvis' || name === 'neck' || name === 'head' ? J[name] : J[({ shoulder: 'sh', elbow: 'elbow', hand: 'hand', hip: 'hip', knee: 'knee', foot: 'foot' })[part] + (side === nameF ? 'F' : 'B')];
     return [j.x, j.y, j.z];
   };
-  poseRagdoll(rider, at);
+  if (soles) {
+    const sole = ({ d, q }) => { const a = F.f.clone().multiplyScalar(d[0]).addScaledVector(F.l, d[1] * goofy); return { toe: a.clone().multiplyScalar(Math.cos(q)).addScaledVector(F.u, -Math.sin(q)), up: F.u.clone().multiplyScalar(Math.cos(q)).addScaledVector(a, Math.sin(q)) }; };
+    soles = { [nameF]: sole(soles.front), [nameF === 'L' ? 'R' : 'L']: sole(soles.back) };
+  }
+  roundBack(rider, M ? (M.pose.back || 0) * M.w * K : 0);
+  poseRagdoll(rider, at, M && M.w > 0.5 ? soles : undefined);
   return { frame: F, hands: [J.handF, J.handB], feet: [J.footF, J.footB], head: J.head ?? J.neck, arm: { shoulder: nameF === 'L' ? J.shF : J.shB, upper, fore }, joints: { neck: J.neck, shoulderR: nameF === 'L' ? J.shB : J.shF, shoulderL: nameF === 'L' ? J.shF : J.shB, handR: nameF === 'L' ? J.handB : J.handF, handL: nameF === 'L' ? J.handF : J.handB }, gloveDown: look.slide * b.glove, wheel: W };
 }
 
