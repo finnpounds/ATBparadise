@@ -35,7 +35,7 @@ export const PLACES = {
   harvard: [{ n: 'the Charles', x: 6, z: 604, h: Math.PI, left: ['skiff'], right: ['jetski'] }],
   strade: [{ n: 'the Tyrrhenian', x: -215, z: 663, h: 0.262, left: ['lobster'], right: ['skiff', 'jetski'] }],
   volcano: [{ n: 'the Ember Sea', x: 770, z: 491, h: 1.047, left: ['jetski'], right: ['skiff', 'airboat'] }],
-  wheelhouse: [{ n: 'Big Lake', x: 338, z: 102, h: 3.403, left: ['airboat'], right: ['skiff', 'jetski'] }],
+  wheelhouse: [{ n: 'Big Lake', x: 300.7, z: 134.6, h: 3.703, left: ['airboat'], right: ['skiff', 'jetski'] }],
   highflange: [{ n: 'the Sound', x: 60, z: 540, h: 0, left: ['skiff'], right: ['jetski'] }],
 };
 // What they are painted, and called. The lobster boats have a name on the transom, like any.
@@ -57,15 +57,18 @@ function lay() {
     const e = shore(P.x, P.z, P.h); if (!e) continue;
     const s = Math.sin(P.h), c = Math.cos(P.h), [first, always] = e, at = (u, v) => [P.x + s * v + c * u, P.z + c * v - s * u], ground = v => world.height(...at(0, v), false);
     const wy = pieceAt(...at(0, always + 1))?.y; if (wy === undefined) continue;
-    const y = wy + DECK, stay = always + (P.gap ?? 1);
+    const y = wy + DECK; let stay = always + (P.gap ?? 1);
     // From dry ground: a ramp from where the bank is no more than a third steeper or lower than the boards.
     const wetEnd = v => [-1, 0, 1].some(u => world.surfaceAt(...at(u, v - 0.4)) === 'water');      // (a bank that runs slantwise)
     const steep = v => [0.5, 1, 1.5].some(d => Math.abs(ground(v - d) - ground(v - d + 0.5)) > 0.27);                          // nor off the brow of a bank too steep to ride back up
-    let foot = first - 1; while (foot > first - 9 && (wetEnd(foot) || steep(foot) || Math.abs(ground(foot) - y) > 0.34 * (first + 1 - foot))) foot -= 0.5;
+    // The ramp's two ends, the shortest there is that never dips into the bank: it reaches out over the water where the bank is high.
+    const over = (f, e) => { const g = ground(f) + 0.03; if (Math.abs(g - y) > 0.34 * (e - f)) return false; for (let v = f; v < e; v += 0.25) if (ground(v) > g + (y - g) * (v - f) / (e - f) + 0.08) return false; return true; };
+    let foot = first - 1, end = first + 1; seek: for (let e = first + 1; e < first + 9; e += 0.5) for (let f = first - 1; f > first - 9; f -= 0.5) if (!wetEnd(f) && !steep(f) && over(f, e)) { foot = f; end = e; break seek; }
+    stay = Math.max(stay, end - 1);
     const boats = []; let long = stay + 3;
     for (const [side, list] of [[1, P.left], [-1, P.right]]) { let v = stay + 1.5; for (const kind of list ?? []) { const K = MOTORS[kind]; boats.push({ kind, u: side * (WIDE / 2 + K.beam / 2 + 0.22), v: v + K.len / 2 }); v += K.len + 1.4; } long = Math.max(long, v - 0.6); }
     const boards = (v0, v1, y0, y1, w = WIDE) => { const [x, z] = at(0, (v0 + v1) / 2); floors.push({ k: 'dock', x, z, s, c, hw: w / 2, hd: (v1 - v0) / 2, y: (y0 + y1) / 2, fall: (y0 - y1) / (v1 - v0), stone: false, marina: true }); return [v0, v1, y0, y1]; };
-    const parts = [boards(foot, first + 1, ground(foot) + 0.03, y), boards(first + 0.94, long, y, y)];
+    const parts = [boards(foot, end, ground(foot) + 0.03, y), boards(end - 0.06, long, y, y)];
     const M = { n: P.n, x: P.x, z: P.z, h: P.h, wy, y, foot, first, stay, long, parts, at, get tide() { return pieceAt(...at(0, long + 2))?.y ?? wy; }, end: at(0, long), start: at(0, foot), piece: pieceAt(...at(0, long + 2)) };
     MARINAS.push(M);
     const moor = (kind, x, z, heading, more) => { const n = count[kind]++, p = PAINT[kind][n % PAINT[kind].length]; MOORED.push({ kind, x, z, heading, y: wy, marina: M, id: `${MARINAS.length}-${MOORED.length}`, ...(kind === 'lobster' ? { name: p[0], color: p[1], trim: p[2] } : { name: MOTORS[kind].name, color: p }), ...more }); };
