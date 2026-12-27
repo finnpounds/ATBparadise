@@ -76,7 +76,7 @@ export function steps(D) {
 
   // Over to the lift, with company as far as the corner.
   function* up() {
-    D.place(P.stand.x + 2, P.stand.z + 5, PI / 2); const way = routeBetween(b.x, b.z, bay.x, bay.z, 260), pts = (way?.pts ?? way ?? []).slice(2, 46);
+    const x = P.stand.x + 2, z = P.stand.z + 5, all = routeBetween(x, z, bay.x, bay.z, 260) ?? [], pts = all.filter(([u, v]) => Math.hypot(u - x, v - z) > 6).slice(0, 44); D.place(x, z, pts.length ? Math.atan2(pts[1][0] - x, pts[1][1] - z) : PI / 2);      // looking the way there
     yield* roam(function* () {
       const { m } = works(), dee = dees(); onChair(dee, UP, 0); ken(dee); void m;
       if (pts.length > 10) { const kid = D.cyclist(PEOPLE.Pim, PIMS); kid.g.scale.setScalar(0.78); kid.go(pts, { v: 5 }); S.par((function* () { yield* S.wait(0.8); murmur('Pim', PIM2[0]); yield* S.line(PIM2[0]); while (!kid.stopped) yield; const q = D.me(); if (Math.hypot(q.x - kid.x, q.z - kid.z) < 45) { murmur('Pim', PIM2[1]); yield* S.line(PIM2[1]); } yield* S.wait(1); kid.go([...pts].reverse(), { v: 4 }); })()); }
@@ -86,7 +86,7 @@ export function steps(D) {
 
   // ---- The little lift: one nut, and a chair that has been going nowhere since nine. ----
   function* lift() {
-    held(10.4); const { q, m } = works(), dee = dees(), cast = { Dee: dee }; let gone = UP, v = 0, want = 0, spin = 0; ken(dee);
+    held(10.4); const { q, m } = works(), dee = dees(); let gone = UP, v = 0, want = 0, spin = 0; ken(dee);
     S.par((function* () { let clink = 0; for (;;) { const dt = yield; v += clamp(want - v, -dt * 1.6, dt * 0.9); gone = Math.min(LONG, gone + v * dt); M.show.lift = START + gone; onChair(dee, gone, 0); m.wheel.rotation.z -= (v + spin) * 1.7 * dt; D.host.lifts(); if ((clink -= dt * v) < 0) { clink = 7; sound.tock(0.2); } } })());
     K.lean(q.v(-2.6, 0, -2.2), q.yaw + 0.6, 0.05);
     // From out in front of the chair, along with it: a ahead, side to its left, up from the seat.
@@ -104,9 +104,11 @@ export function steps(D) {
     // It runs.
     E.shut = true; D.near(false); S.wide(true); note('lift'); dee.see(null); want = 2.6; const run = S.par((function* () { for (;;) { S.look(front(4.8, 1.8, 0.2), front(0, 0, 0), 44); yield; } })()); S.par(S.fade(0, 0.5)); yield* S.wait(1); yield* says(DEE.runs); yield* S.wait(2.6); yield* S.fade(1, 0.4); run.gen.return();
     // And you, on the chair behind, with your bike.
-    S.wide(false); D.show('none'); gone = Math.max(gone, 40); const back = rope.total / Math.floor(rope.total / GAP.chair), T2 = l.heading, R = D.eyes({ x: l.from[0], z: l.from[1], face: T2, h: 0, pitch: -0.08, turn: [2.6, 0.7], fov: 62 }); let t = 0, sees = true;
-    S.par((function* () { while (sees) { const dt = yield; t += dt; const c = rope.at(START + gone - back), h = c.heading; R.at.set(c.x + Math.sin(h) * 0.34, c.y - 1.2 + 0.012 * Math.sin(t * 1.9), c.z + Math.cos(h) * 0.34); b.x = R.at.x; b.z = R.at.z; R.aim(dt, 0.8); R.see(); dee.see(R.at); } })());
-    yield* S.fade(0, 0.6); yield* S.wait(0.8); yield* talk(R, cast, DEE.ride, { stay: true }); yield* S.wait(2.4); yield* S.fade(1, 0.6); sees = false;
+    D.show('none'); gone = Math.max(gone, 34); const back = rope.total / Math.floor(rope.total / GAP.chair), you = folk('You', l.from[0], l.from[1], l.heading, { sit: 1, seat: 0.46, glide: true }), up = S.par((function* () { for (;;) { onChair(you, gone - back, 0); dee.see(face(you)); S.look(front(5, -2.2, 0.9), front(-4, 0, 0.1), 46); yield; } })());
+    yield* S.fade(0, 0.6); yield* S.wait(0.6); yield* says(DEE.ride); yield* S.wait(0.6); yield* S.fade(1, 0.35); up.gen.return(); you.g.visible = false; S.wide(false);
+    const R = D.eyes({ x: l.from[0], z: l.from[1], face: l.heading, h: 0, pitch: -0.08, turn: [3.1, 0.7], fov: 62 }); let t = 0, sees = true;
+    S.par((function* () { while (sees) { const dt = yield; t += dt; const c = rope.at(START + gone - back), h = c.heading; R.at.set(c.x + Math.sin(h) * 0.34, c.y - 1.2 + 0.012 * Math.sin(t * 1.9), c.z + Math.cos(h) * 0.34); b.x = R.at.x; b.z = R.at.z; R.aim(dt, 0.8); R.see(); } })());
+    yield* S.fade(0, 0.4); yield* S.wait(4.5); yield* S.fade(1, 0.6); sees = false;
   }
 
   // The top of the hill, everything below, and a signal at the other end of it.
