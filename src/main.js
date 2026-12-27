@@ -182,6 +182,9 @@ import { createSwimHoles } from './swimMesh.js';
 import { SMALL } from './smallPlaces.js';
 import { thermalSun } from './flight.js';
 import { drawLift, createLiftRide, LIFT_SPEED } from './lifts.js';
+import { carsAt, step as stepped } from './liftlooks.js';
+import * as busLine from './bus.js';
+import * as dogTrials from './sheepdog.js';
 import { fitLifts } from './liftlines.js';
 import { createSkiing } from './skiing.js';
 import { createSkating } from './skating.js';
@@ -256,6 +259,7 @@ layField(paintKeep(HERDS));   // and the paintball field, at its stored spot, cl
 const LAIRS = layLegends(world, biomeAt, [...golfKeep(), ...HERDS.map(h => [h.x, h.z, 40]), ...(PAINT ? [[PAINT.x, PAINT.z, 40]] : [])]);   // and where the island's legendary animals live, on ground nothing else has (legends.js)
 layFills();              // what fills Four Winds' empty stretches: humps, skinnies, two sprints, sights and stops (fills.js)
 layBig(bigKeep(HERDS, LAIRS));   // last, the two bigger paintball courses, clear of every bit of it (paintball.js)
+dogTrials.layTrials();   // the hurdles on Loch Ring's trials field (sheepdog.js): they stop a bike, and nothing is told of them
 { const n = TEST && +new URLSearchParams(location.search).get('chapter'); if (n >= 2) { if (n === 3 && !state.chapter) sessionStorage.setItem('altbike.train', ticket('wheelhouse', MAP_ID)); state.chapter ??= n; skipLessons(state); state.pass = true; } }   // ?test&map=wheelhouse&chapter=2: straight to the second chapter; ?test&map=fourwinds&chapter=3 to the third
 repairs.begin(state);    // a brand new game on Starling Island is on the story's first chapter, its things broken (repairs.js)
 dress(state);            // and what lies in its stashes is what a story has by now (loot.js)
@@ -1961,7 +1965,7 @@ for (const s of world.SUMMITS) {
 // Lifts (lifts.js draws them, from where world.js's layLifts put their stations, pads and towers): chairs, gondolas, T-bars and
 // bike elevators, ridden from the bottom or a mid station (Enter or d-pad left/right). A ferry (world.FERRIES) is a lift with no
 // line: a dock at each end and a boat going back and forth, taken from either dock.
-const LIFT_ICON = { chair: '🚡', gondola: '🚠', tbar: '🎿', cable: '⏫' };
+const LIFT_ICON = { chair: '🚡', gondola: '🚠', tbar: '🎿', cable: '⏫', rail: '🚞', cask: '🛢️', tractor: '🚜' };
 const FERRY_LIFTS = world.FERRIES.flatMap(f => [{ name: f.name, from: f.a, to: f.b, kind: 'boat', dest: f.to }, { name: f.name, from: f.b, to: f.a, kind: 'boat', dest: f.back, twin: true }]);
 const lifts = [...world.LIFTS.map(l => drawLift(scene, l, flat)), ...FERRY_LIFTS.map(ferryOf)];
 // A ferry's docks and boat. The boat rides the water between the two docks (out from each about 14 m), and waits a little at each.
@@ -2622,7 +2626,7 @@ window.bells = bells;
 function ringBell(say = true) {
   const b = PARTS.bell.find(p => p.id === state.build.bell), t = performance.now() / 1000, at = here();
   if (!b || b.id === 'none') { if (railbiking?.on()) railbiking.ring(); else if (say) toast('No bell on this bike: Parts › Cockpit › Bell.', 3); return; }
-  sound.bell(b.pitch); railbiking?.rang(b.pitch);
+  sound.bell(b.pitch); railbiking?.rang(b.pitch); trials?.bell(at.x, at.z);
   bells.ring(t, at.x, at.z, b.pitch, !(sprint || alleycat || activities.racing() || meetups.racing() || dares.run() || atParty() || shower > 0.6 || Math.hypot(bike.vx, bike.vz) > 7));
 }
 function bellFrame() {
@@ -2704,6 +2708,7 @@ const moveChairs = now => {
   machineThings.frame(Math.min(0.1, (now - movedAt) / 1000), camera.position, nightNow, state.wind ? blowing(state.wind) : undefined);
   movedAt = now;
   for (const l of lifts) moveLift(l, now);
+  theBus?.signs();
 };
 // Stood still for want of mending: Wrenchberg's machines (machines.js), or a lift a story order has yet to mend (repairs.js).
 const running = l => l.boat || (liftWorks(l) && !repairs.liftStopped(state, l) && !second?.stopped?.has(l.name));   // (second: the other story has them stopped, src/second/ch9.js)
@@ -2711,7 +2716,15 @@ function moveLift(l, now) {
   // The rope goes round while the lift works, and runs down or picks up over a few seconds when it is stopped or mended (machines.js).
   const dt = Math.min(0.1, (now - (l.seen ?? now)) / 1000), runs = running(l) ? 1 : 0;
   l.seen = now; l.going = l.going === undefined ? runs : l.going + Math.max(-dt / 3, Math.min(dt / 5, runs - l.going)); l.wound = (l.wound ?? now / 1000) + dt * l.going;
-  for (let i = 0; i < (l.count || 0); i++) {
+  if (l.look === 'rail') {                                                         // a hill railway's two cars, one up as the other comes down
+    const yours = liftRide.beside(l), at = carsAt(l, l.wound * LIFT_SPEED, yours), down = l.rope.down(0) - l.rope.run;
+    at.forEach((m, i) => {
+      const p = l.rope.at(i ? down + l.rope.run - m : m), mine = yours && liftRide.near(p, 3);
+      chairAt.position.set(p.x, p.y, p.z); chairAt.rotation.y = p.heading; chairAt.scale.setScalar(mine ? 0 : 1);
+      chairAt.updateMatrix();
+      l.hung.setMatrixAt(i, stepped(l, p, chairAt.matrix));
+    });
+  } else for (let i = 0; i < (l.count || 0); i++) {
     const p = l.rope.at((l.name === FIRST_DAY.lift ? repairMesh.show.lift ?? l.wound * LIFT_SPEED : l.wound * LIFT_SPEED) + i * l.gap);   // a cutscene turns the little lift itself
     chairAt.position.set(p.x, p.y, p.z);
     chairAt.rotation.y = p.heading;
@@ -2870,6 +2883,7 @@ function onward() {
 function followed() {
   if (sprint) { const p = sprint.s.pts; return { goal: `Finish the ${sprint.s.name.replace(/^The /, '')}`, progress: '', target: { x: p[p.length - 2], z: p[p.length - 1] }, race: true }; }
   if (dares.run()) { const { to } = dares.run().d; return { goal: `Race to ${to.n.replace(/^The /, 'the ')}`, progress: '', target: { x: to.x, z: to.z }, race: true }; }
+  if (trials?.run()) return trials.goal();
   if (second?.goalNow()) return second.goalNow();
   const m = state.tracked && missions().find(q => q.id === state.tracked);
   if (m) return { goal: m.title, progress: '', target: m.at };
@@ -3255,6 +3269,17 @@ window.skating = skating;
 const liftRide = createLiftRide({ scene, camera, bike, state, sound, toast: (...a) => toast(...a), setRider: on => { if (!skiing.on() && !horseback.on()) setRider(on); }, bikeMesh: () => bikeMesh, poseBike: (m, b) => skiing.on() ? skiing.stand(b) : horseback.on() ? horseback.lift.stand(b) : poseBike(m, b, false, 0.02), skis: () => skiing.on() ? skiing : horseback.on() ? horseback.lift : null,
   seat: p => activities.liftSeat(p), save: () => save(), done: () => { endRace(); photo.cut(); firstFrame = true; skiing.leaves(); horseback.lift.leaves(); } });
 window.liftRide = liftRide; window.lifts = lifts;
+// The Thursday bus (bus.js): Loch Ring's way round, bike and all. While it carries you, `liftRide.on()` says so and it has the lifts' frame.
+const theBus = !busLine.stops().length ? null : (await import('./busMesh.js')).createBus({ scene, camera, bike, state, toast: (...a) => toast(...a), setRider, bikeMesh: () => bikeMesh, poseBike: (m, b) => poseBike(m, b, false, 0.02), save: () => save(),
+  runs: () => !SECOND && busLine.runs(state), storyBus: on => { repairMesh.show.bus = on ? null : false; }, done: () => { endRace(); photo.cut(); firstFrame = true; } });
+if (theBus) {
+  window.theBus = theBus;
+  const { on, frame, aboard, abandon } = liftRide;
+  Object.assign(liftRide, { on: () => theBus.on() || on(), aboard: () => theBus.on() || aboard(), frame: (...a) => theBus.on() ? theBus.frame(...a) : frame(...a), abandon: () => theBus.on() ? theBus.abandon() : abandon() });
+}
+const busHere = (x, z) => theBus && !SECOND ? busLine.stopAt(state, x, z) : null;
+const takeBus = from => activities.menu(`The ${busLine.NAME}, from ${from.name}`, busLine.stops().filter(q => q !== from).map(q => ({ label: q.name[0].toUpperCase() + q.name.slice(1), note: `${US.far(Math.hypot(q.x - from.x, q.z - from.z))} · ${q.at}`,
+  go() { if (activities.bring()) { activities.cancelRun(); theBus.start(from, q); } } })));
 // The Loop Line's trains (trains.js, railway.js): one going out and back on each line, and a ride on one, sped up, the camera free.
 const trains = createTrains({ scene, camera, bike, setRider, bikeMesh: () => bikeMesh, toast: (...a) => toast(...a), stopped: l => repairs.lineStopped(state, l),
   seat: p => activities.liftSeat(p), carry: (...d) => activities.smoke.carry(...d) });
@@ -4419,6 +4444,9 @@ function placeOnFoot(x, z) {
   const lines = liftsNear(x, z), [line] = lines;
   if (lines.length > 1) return put(`The ${line.l.name}`, `rides it ${lines.every(o => o.i === line.i) ? 'to the stop you pick' : 'or another lift'}, bike and all`, () => activities.menu(`The ${line.l.name}`,
     lines.map(o => ({ label: liftRow(o, lines), note: o.note ?? 'Bike and all', go() { if (activities.bring()) rideLift(o); } }))));
+  if (effieHere(x, z)) return put('Effie', 'asks Effie about the sheep', askEffie);
+  const busStop = busHere(x, z);
+  if (busStop) return put(`The ${busLine.NAME}`, 'takes it to another village, bike and all', () => takeBus(busStop));
   if (line) return carried(`The ${line.l.name}`, `${line.l.boat ? 'takes' : 'rides'} it ${line.way}, bike and all`, () => rideLift(line));
   if (pondlife.turtleHere(x, z)) return put('Box turtle', 'carries it over the trail, the way it was headed', () => pondlife.carry());
   if (shopDog.here(x, z)) return put(`${DOG.name}, the shop dog`, 'gives a pat', () => shopDog.pat());
@@ -5438,9 +5466,31 @@ const dares = createDares({ world, map: MAP_ID, state, say: words => toast(words
 const dominoStreet = DOMINOES ? (await import('./dominoStreetMesh.js')).createDominoStreet({ scene, paths: world.PATHS, camera, sound, state, save, earn: (...a) => earn(...a), height: bareAt }) : null;
 if (dominoStreet) { window.dominoStreet = dominoStreet; dispatchEvent(new Event('extras')); const flew = dares.flew; dares.flew = (d, a, b, ...r) => { dominoStreet.flew(a, b); return flew(d, a, b, ...r); }; }
 window.dares = dares;
+// The sheepdog trials (sheepdog.js), on a map that has them: you on the bike are the dog.
+const trials = !dogTrials.FIELD || SECOND ? null : dogTrials.createTrials({ state, left: why => toast(why, 5), gate: n => { sound.coin(); toast(n < dogTrials.GATES.length ? 'Through the first. Now the other.' : 'Both gates. Now the pen, and slowly.', 4); },
+  won({ t, first, beat, pay, best }) {
+    sound.coin();
+    found('That’ll do', `${dogTrials.clock(t)}, all five in the pen${best && t < best ? `, ${(best - t).toFixed(1)} s better than you were` : ''}${pay ? ` · +${pay} caps` : ''}`);
+    talkCard('Effie', beat ? 'That’s faster than Fly. Don’t tell her. She’s got the tractor.' : first ? 'That’ll do. That’s the highest thing you can say to a dog.' : t < dogTrials.FLY ? 'You’re getting worse at being a person, you know.' : 'That’ll do.');
+    save();
+  } });
+const trialsMesh = trials && (await import('./sheepdogMesh.js')).createTrialsMesh({ scene, trials });
+if (trials) window.trials = trials;
+const effieHere = (x, z) => trials && !trials.run() && Math.hypot(trialsMesh.who.x - x, trialsMesh.who.z - z) < 4.5;
+const askEffie = () => activities.menu('Effie, and five sheep', [
+  { label: trials.best() ? 'Be the dog again' : 'Be the dog', note: `Two gates and a pen. Fly does it in ${dogTrials.clock(dogTrials.FLY)}${trials.best() ? ` · your best is ${dogTrials.clock(trials.best())}` : ''}`, go() { if (activities.bring()) { activities.cancelRun(); trials.start(); sound.go(); toast('They’re up at the far end. Go round behind them.', 5); } } },
+  { label: 'Ask how it is done', note: 'She has done it before', go: () => talkCard('Effie', 'Get round behind them, wide. They’ll go wherever you aren’t. Come up slow and they walk. Come up fast and I’ll see you in Balnain.') },
+  { label: 'Ask where the dog is', note: 'There is a sign up', go: () => talkCard('Effie', 'Fly? Up at Achadh, driving the tractor. She said the money was better.') },
+]);
+function trialsNow(dt, x, z, v) {
+  if (!trials) return;
+  trials.tick(dt, x, z, v);
+  if (trialsMesh.frame(dt, x, z, performance.now())) standing(trialsMesh.who, x, z);
+}
 function daresNow(dt) {
   const w = activities.standing(), game = activities.game(), carried = homeDays?.on() || cozy?.on() || skiing.on() || skating.on() || horseback.on() || liftRide.on() || flying.on() || boating.on() || trains.on() || metro.on() || !!crash, riding = !w && !activities.busy() && !carried;
   dares.tick(dt, w ?? bike, riding ? bike : null);
+  trialsNow(dt, (w ?? bike).x, (w ?? bike).z, w ? 2 : Math.hypot(bike.vx, bike.vz));
   bogs.tick((w ?? bike).x, (w ?? bike).z, dt);
   fairyRing.tick((w ?? bike).x, (w ?? bike).z, game === 'seat', dt);
   appletree.tick(dt);
@@ -5452,7 +5502,7 @@ function daresNow(dt) {
   }
   forage.tick((w ?? bike).x, (w ?? bike).z, dt, !!w && game === 'foot');
   // Riding, on foot, or with something in hand to throw or shoot; not in the middle of a game or up in the air.
-  const s = !sprint && !carried && (riding || w && (!game || ['foot', 'disc', 'shoot'].includes(game))) ? dares.sign(w ?? bike, riding ? bike : null) : null;
+  const s = !sprint && !carried && (riding || w && (!game || ['foot', 'disc', 'shoot'].includes(game))) ? trials?.sign() ?? dares.sign(w ?? bike, riding ? bike : null) : null;
   const words = s ? `${s.title}|${s.text}|${s.now}` : '';
   if (words === dareSaid) return;
   dareSaid = words;
@@ -5596,7 +5646,9 @@ function mapMarks(full) {
     marks.push({ x: r.at ? r.at.walk[0] : r.x, z: r.at ? r.at.walk[1] : r.z, color: r.broken ? '#f97316' : r.at ? '#a3e635' : '#bae6fd', kind: 'riders',
       label: full && (r.broken ? `${r.name}: broken down` : `${r.name}: ${VENUES[r.at.venue]?.name ?? 'hanging out'}`) });
   // Lifts: the full map has the icon and the name at the bottom station and a dot at the others; their lines are drawn by drawLifts (minimap.js).
-  for (const l of world.LIFTS) for (const p of [l.from, l.mid, l.to]) if (p && (full || Math.hypot(p[0] - H.x, p[1] - H.z) < 200)) marks.push({ x: p[0], z: p[1], color: LIFT_COLOR, icon: full && p !== l.from ? undefined : LIFT_ICON[world.liftKind(l)], kind: 'lifts', tag: p === l.from ? l.name : '', label: full && (p === l.to ? `${l.name}, top station: down to ${l.mid ? 'the middle station or ' : ''}the bottom` : `${l.name}${p === l.mid ? `, middle station: up to ${l.top || 'the top'} or down` : `: up to ${l.top || 'the top'}${l.mid ? ' or the middle station' : ''}`}`) });
+  for (const l of world.LIFTS) for (const p of [l.from, l.mid, l.to]) if (p && (full || Math.hypot(p[0] - H.x, p[1] - H.z) < 200)) marks.push({ x: p[0], z: p[1], color: LIFT_COLOR, icon: full && p !== l.from ? undefined : LIFT_ICON[l.look] ?? LIFT_ICON[world.liftKind(l)], kind: 'lifts', tag: p === l.from ? l.name : '', label: full && (p === l.to ? `${l.name}, top station: down to ${l.mid ? 'the middle station or ' : ''}the bottom` : `${l.name}${p === l.mid ? `, middle station: up to ${l.top || 'the top'} or down` : `: up to ${l.top || 'the top'}${l.mid ? ' or the middle station' : ''}`}`) });
+  if (trials && (full || Math.hypot(trialsMesh.who.x - H.x, trialsMesh.who.z - H.z) < 250)) marks.push({ x: trialsMesh.who.x, z: trialsMesh.who.z, color: '#6b8f3a', icon: '🐑', kind: 'places', label: full && `Sheepdog trials: Effie wants a dog${trials.best() ? ` · your best ${dogTrials.clock(trials.best())}` : ''}` });
+  if (theBus && !SECOND && busLine.runs(state)) for (const q of busLine.stops()) if (full || Math.hypot(q.x - H.x, q.z - H.z) < 200) marks.push({ x: q.x, z: q.z, color: '#f2c531', icon: '🚌', kind: 'lifts', label: full && `Bus stop, ${q.name}: the ${busLine.NAME} to every other village, bike and all` });
   if (STATION) marks.push({ x: STATION.x, z: STATION.z, color: '#1f3b5a', icon: '🚂', kind: 'places', label: full && (TRAINS ? `${STATION.name}: trains and ferries to the other islands${LOOP.length ? ', and the Loop Line' : ''}` : STATION.name) });
   if (!SECOND) for (const h of HERDS) if (h.kind === 'horse' && (full ? fog.seen(h.x, h.z) : Math.hypot(h.x - H.x, h.z - H.z) < 200)) marks.push({ x: h.x, z: h.z, color: '#7a4a24', icon: '🐴', kind: 'places', label: full && `Horses, ${h.animals.length} of them: walk up to one and ride it` });
   for (const c of HORSE_PLACES) if (full ? fog.seen(c.x, c.z) : Math.hypot(c.x - H.x, c.z - H.z) < 250) marks.push({ x: c.x, z: c.z, color: state.horse?.shoes[c.id] ? '#d9a62e' : '#5b4630', icon: '🏇', kind: 'places', label: full && `${c.name}: ${state.horse?.shoes[c.id] ? 'you have its golden horseshoe' : 'only a horse gets up there'}` });
@@ -6558,6 +6610,10 @@ function offersHere() {
   const lines = v < 3 ? liftsNear(bike.x, bike.z) : [];
   for (const o of lines) add(`${o.l.boat ? 'take' : 'ride'} the ${o.l.name} ${o.way}`, () => rideLift(o), { direct: true, where: `The ${o.l.name}`, note: lines.length > 1 ? o.note : undefined,
     row: lines.length > 1 && liftRow(o, lines), says: lines.some(q => q !== o && q.i === o.i) && `ride the ${o.l.name} to the stop you pick` });
+  const halt = slow && out && !alleycat && !meetups.racing() && !dares.run() && !skiing.on() && !horseback.on() && busHere(bike.x, bike.z);
+  if (slow && out && !alleycat && !meetups.racing() && !dares.run() && effieHere(bike.x, bike.z)) add('ask Effie about the sheep', askEffie, { where: 'Effie', card: true });
+  if (trials?.run() && slow) add('let the sheep go', () => trials.stop('Effie let the sheep go. They went back to where they were.'));
+  if (halt) add(`take the ${busLine.NAME}`, () => takeBus(halt), { direct: true, where: `${halt.name[0].toUpperCase() + halt.name.slice(1)} bus stop`, note: 'To any village on the island, bike and all' });
   if (slow && out && !alleycat && !meetups.racing() && !SECOND && !bike.walking && !bike.carry && hobbies.mayBoard(state, inStory(state), MAP_ID, !!world.PARKS) && skating.rolls(bike.x, bike.z)) add(`get on your ${skating.name(state.skate?.board ?? 'park').toLowerCase()}`, () => boardOn(), { where: 'Pavement', note: 'The bike waits for you' });
   if (slow && out && !alleycat && !meetups.racing() && skisHere(lines)) add('put skis on', skisOn, { direct: true, where: 'The ski rack', note: 'The lift crew minds the bike' });
   const nag = slow && out && !alleycat && !meetups.racing() && !dares.run() && horseHere(bike.x, bike.z);
