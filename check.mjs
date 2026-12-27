@@ -6860,6 +6860,17 @@ if (world.PARKS) {
   // Butters: held and steered it goes round, let go of it comes down forward or switch, never over, and barely slower; popped, it goes on in the air; the stick drawn back is the tail, but not in a turn.
   for (const press of [1, -1]) for (const T of [0.3, 0.55, 0.8, 1.1, 1.6]) { const { s, ev, has } = go(slope(0.2), 8, 5, t => (t < T ? { press, steer: 1 } : {})), name = ev.find(e => e.kind === 'trick')?.name ?? ''; expect(!has('fall') && !s.press && !s.spun && (T < 0.5 || /butter \d{3}/.test(name)) && speed(s) > 7, `a butter ${press} held ${T} s: ${name || 'nothing'}, ${speed(s).toFixed(1)} m/s`); }
   { const { ev } = go(slope(0.2), 9, 4, t => (t < 0.6 ? { press: 1, steer: 1, hop: t > 0.2 } : { steer: t < 0.9 ? 1 : 0 })), name = ev.find(e => e.kind === 'trick')?.name ?? ''; expect(/Nose butter/.test(name) && ev.some(e => e.kind === 'pop'), `popped out of a butter: ${name}`); }
+  // Finn, 2026-12-27: "if you nose butter off things you should catch air", with no hop; and "sliding control and grip/slip stuff being fun and intuitive is crucial": how far across is the trigger's, let go of
+  // still steering the edges take you off the way the skis point, and let go of altogether they come back in line.
+  { const lips = { jump: z => z < 30 ? 0 : z < 36 ? (z - 30) ** 2 * 0.028 : 0, roll: z => 0.6 * Math.exp(-(((z - 34) / 4) ** 2)), drop: z => z < 34 ? 0 : -Math.min(1.2, (z - 34) * 3), break: z => z < 34 ? 0 : -0.25 * (z - 34), ripples: z => 0.12 * Math.sin(z / 3) };
+    for (const [n, h] of Object.entries(lips)) for (const press of [1, -1]) {
+      const hill = { ...slope(0), height: (x, z) => -0.12 * z + h(z) }, s = newSkier(0, 0, 0, hill); s.vz = 9; s.groomed = true; let air = 0;
+      for (let i = 0; i < 9 / DT && s.z < 70; i++) { stepSki(s, { press: s.z > 22 ? press : 0 }, DT, hill); if (!s.grounded) air = Math.max(air, s.air); }
+      expect(n === 'ripples' ? !air : air > 0.75, `a butter ${press} off a ${n}: ${air.toFixed(2)} s of air`);
+    }
+    const way = s => -Math.atan2(s.vx, s.vz), slide = (steer, after) => { const { s } = go(slope(0.25), 12, 1, t => ({ brake: t < 0.5 ? 1 : 0, steer: t < 0.5 ? steer : after })); return s; };
+    const bit = slide(0.5, 0.5), let2 = slide(0.5, 0); expect(way(bit) > 0.9 && speed(bit) > 7 && Math.abs(let2.swing) < 0.15 && way(let2) < 0.5, `out of a slide: ${(way(bit) * 57).toFixed(0)} degrees round at ${speed(bit).toFixed(1)} m/s still steering, ${(way(let2) * 57).toFixed(0)} let go of`);
+    const end = b => speed(go(slope(0.2), 12, 2, () => ({ brake: b })).s), ends = [0.4, 0.7, 1].map(end); expect(ends[0] > 9 && ends[0] > ends[1] + 1 && ends[1] > ends[2] + 1, `slides at 0.4, 0.7 and 1 of the trigger, after 2 s from 12 m/s: ${ends.map(v => v.toFixed(1))}`); }
   // Finn, 2026-12-26: "butters need work ... nose butter, tail butter, 360's": half of it on the snow, then popped with everything let go of, comes all the way round; a full hop on the flat has room for a 360; and the
   // nose asked for as the snow comes up is a press to land in, not a flip.
   { const name = ev => ev.find(e => e.kind === 'trick')?.name ?? 'nothing';
