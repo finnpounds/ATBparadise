@@ -9,26 +9,26 @@ const wear = (k, l) => ({ kit: kit(k), look: { skin: 2, hair: 'short', hairColor
 // You, by the time of year. The pack goes everywhere.
 const ME = { skin: 3, hair: 'shaggy', hairColor: 'brown', height: 172 };
 export const YOU = {
-  warm: wear({ top: 'tee-mustard', bottoms: 'jorts-knee', shoes: 'vans-old-skool', socks: 'tube-red', carry: 'daypack' }, ME),
+  warm: wear({ top: 'tee-mustard', bottoms: 'jorts-knee', shoes: 'vans-old-skool', socks: 'crew-white', carry: 'daypack' }, ME),
   fall: wear({ top: 'thermal', over: 'chore-coat', bottoms: 'jeans-rolled', shoes: 'vans-old-skool', carry: 'daypack' }, ME),
   wet: wear({ top: 'thermal', over: 'slicker', bottoms: 'jeans-rolled', shoes: 'bean-boots' }, ME),
   cold: wear({ head: 'pom-beanie', top: 'wool-sweater', over: 'mackinaw', bottoms: 'jeans-rolled', shoes: 'bean-boots', hands: 'mittens', carry: 'scarf' }, ME),
 };
 export const SLEEVES = { warm: { sleeve: 0xd9a63a, skin: 0xc98f68, bare: true, tee: 0xd9a63a }, fall: { sleeve: 0x4a5f86, skin: 0xc98f68 }, wet: { sleeve: 0xe3b52e, skin: 0xc98f68 }, cold: { sleeve: 0x9c2f2b, skin: 0xc98f68 } };
 
-export const NOOR = wear({ top: 'thermal', over: 'hoodie-navy', bottoms: 'running-shorts', shoes: 'samba', socks: 'ragg-wool' }, { skin: 4, hair: 'ponytail', hairColor: 'black', height: 157 });
-export const NOOR_COX = wear({ head: 'cap-flipped', top: 'thermal', over: 'windbreaker', bottoms: 'lycra', shoes: 'samba' }, { skin: 4, hair: 'ponytail', hairColor: 'black', height: 157 });
-export const TINY = wear({ top: 'tank-white', bottoms: 'lycra', shoes: 'arizona', socks: 'ragg-wool' }, { skin: 1, hair: 'shaggy', hairColor: 'blond', height: 203 });
-export const FELIX = wear({ top: 'tuxedo-tee', over: 'cardigan', bottoms: 'jeans-rolled', shoes: 'docs', eyes: 'wire-specs', carry: 'bow-tie' }, { skin: 5, hair: 'curly', hairColor: 'black', height: 170 });
-export const LIND = wear({ top: 'argyle-sweater', bottoms: 'work-pants', shoes: 'docs', eyes: 'wire-specs' }, { skin: 1, hair: 'short', hairColor: 'white', beard: 'full', height: 182 });
+export const NOOR = wear({ top: 'thermal', over: 'hoodie-navy', bottoms: 'baggies-navy', shoes: 'samba', socks: 'crew-white' }, { skin: 4, hair: 'ponytail', hairColor: 'black', height: 157 });
+export const NOOR_COX = wear({ head: 'cap-flipped', top: 'thermal', over: 'hoodie-navy', bottoms: 'lycra', shoes: 'samba' }, { skin: 4, hair: 'ponytail', hairColor: 'black', height: 157 });
+export const TINY = wear({ top: 'tank-white', bottoms: 'lycra', shoes: 'arizona', socks: 'crew-white' }, { skin: 1, hair: 'shaggy', hairColor: 'blond', height: 203 });
+export const FELIX = wear({ top: 'tee-cream', over: 'cardigan', bottoms: 'jeans-rolled', shoes: 'docs', eyes: 'wire-specs' }, { skin: 5, hair: 'curly', hairColor: 'black', height: 170 });
+export const LIND = wear({ top: 'wool-sweater', bottoms: 'work-pants', shoes: 'docs', eyes: 'wire-specs' }, { skin: 1, hair: 'short', hairColor: 'white', beard: 'full', height: 182 });
 export const CLERK = wear({ top: 'tee-cream', over: 'cardigan', bottoms: 'work-pants', shoes: 'docs', eyes: 'wire-specs' }, { skin: 4, hair: 'bun', hairColor: 'grey', height: 166 });
-export const GUIDE = wear({ head: 'straw-hat', top: 'rugby', bottoms: 'dickies-khaki', shoes: 'samba', carry: 'neck-bandana' }, { skin: 3, hair: 'short', hairColor: 'black', height: 179 });
+export const GUIDE = wear({ head: 'straw-hat', top: 'pocket-tee-navy', bottoms: 'dickies-khaki', shoes: 'samba' }, { skin: 3, hair: 'short', hairColor: 'black', height: 179 });
 export const GROUP = [
-  wear({ head: 'bucket', top: 'bowling', over: 'none', bottoms: 'cargo', shoes: 'chaco', carry: 'fanny-pack' }, { skin: 1, hair: 'short', hairColor: 'grey', beard: 'moustache', height: 176 }),
+  wear({ head: 'bucket', top: 'tee-cream', over: 'none', bottoms: 'cargo', shoes: 'chaco', carry: 'hip-pack' }, { skin: 1, hair: 'short', hairColor: 'grey', beard: 'moustache', height: 176 }),
   wear({ top: 'fair-isle', bottoms: 'work-pants', shoes: 'samba', carry: 'scarf' }, { skin: 1, hair: 'bun', hairColor: 'white', height: 158 }),
   wear({ top: 'flannel-green', bottoms: 'jeans-rolled', shoes: 'chucks-black', eyes: 'wire-specs' }, { skin: 5, hair: 'short', hairColor: 'black', beard: 'full', height: 185 }),
   wear({ head: 'cap-green', top: 'ringer-red', bottoms: 'jorts-knee', shoes: 'chucks-red' }, { skin: 5, hair: 'curly', hairColor: 'black', height: 124 }),
-  wear({ top: 'tee-sky', over: 'hoodie-orange', bottoms: 'jeans-rolled', shoes: 'vans-old-skool' }, { skin: 2, hair: 'long', hairColor: 'black', height: 163 }),
+  wear({ top: 'tee-sky', over: 'hoodie-grey', bottoms: 'jeans-rolled', shoes: 'vans-old-skool' }, { skin: 2, hair: 'long', hairColor: 'black', height: 163 }),
   wear({ head: 'beret', top: 'breton', bottoms: 'jeans-rolled', shoes: 'docs' }, { skin: 2, hair: 'short', hairColor: 'black', height: 169 }),
   wear({ top: 'snap-t', bottoms: 'musa', shoes: 'boots', carry: 'daypack' }, { skin: 1, hair: 'ponytail', hairColor: 'blond', height: 172 }),
   wear({ head: 'mill-cap', top: 'wool-sweater', bottoms: 'work-pants', shoes: 'boots' }, { skin: 3, hair: 'short', hairColor: 'white', beard: 'stubble', height: 170 }),
@@ -36,7 +36,7 @@ export const GROUP = [
 // People with somewhere to be. n: which, any number. cold: dressed for it.
 export function passer(n, cold = false) {
   const p = (l, k) => l[(n * k + (n >> 2)) % l.length];
-  return wear({ top: p(['tee-cream', 'flannel-red', 'rugby', 'breton', 'thermal', 'tee-sky', 'wool-sweater', 'tee-mustard'], 3), over: cold ? p(['mackinaw', 'chore-coat', 'hoodie-grey', 'cardigan', 'hoodie-navy'], 2) : 'none', bottoms: cold ? p(['jeans-rolled', 'work-pants'], 1) : p(['jeans-rolled', 'dickies-khaki', 'running-shorts', 'jorts-knee', 'work-pants'], 3),
+  return wear({ top: p(['tee-cream', 'flannel-red', 'pocket-tee-brown', 'breton', 'thermal', 'tee-sky', 'wool-sweater', 'tee-mustard'], 3), over: cold ? p(['mackinaw', 'chore-coat', 'hoodie-grey', 'cardigan', 'hoodie-navy'], 2) : 'none', bottoms: cold ? p(['jeans-rolled', 'work-pants'], 1) : p(['jeans-rolled', 'dickies-khaki', 'baggies-navy', 'jorts-knee', 'work-pants'], 3),
     shoes: p(['chucks-black', 'samba', 'docs', 'vans-old-skool', 'boots'], 2), head: cold ? p(['beanie', 'none', 'pom-beanie'], 1) : 'none', carry: p(['daypack', 'none', 'daypack', 'scarf', 'musette'], cold ? 3 : 1), eyes: n % 4 ? 'none' : 'wire-specs' },
   { skin: n * 5 % 7, hair: p(['short', 'long', 'curly', 'ponytail', 'shaggy', 'bun'], 5), hairColor: p(['black', 'brown', 'blond', 'brown'], 3), height: 158 + n * 7 % 28 });
 }
