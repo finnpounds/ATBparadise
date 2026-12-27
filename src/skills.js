@@ -176,7 +176,7 @@ export const BOUGHS = [
     { id: 'cafe', name: 'Coffee outside', at: 'cafe', show: 'sip', task: [1, 'Have a cup, sitting down or not'], enough: 15,
       how: () => 'From the café, the store, your own kitchen or your stove. Anywhere there’s a sky over it',
       ask: 'I ride to the café and back. That’s the ride. It’s the best one there is.', keep: 'Leave the phone in the basket. It takes about four minutes for the birds to forget you’re there.' },
-    { id: 'cat', name: 'Meet a cat', at: 'cafe', show: 'squat', task: [1, 'Let one come and say hello'], enough: 15, read: s => s.catsMet?.length ?? 0,
+    { id: 'cat', name: 'Meet a cat', at: 'cafe', show: 'squat', task: [1, 'Let one come and say hello'], enough: 15, read: s => s.hellos ?? s.catsMet?.length ?? 0,
       how: () => 'Stop by a building and wait. If there’s a cat, it comes over when it’s ready',
       ask: 'You can’t go to the cat. That’s the lesson. That’s nearly the entire lesson.', keep: 'Get down low, hold out a finger, and look at something else. If it blinks at you slowly, blink back.' },
     { id: 'name', name: 'Name a bird', at: 'yard', show: 'point', task: [2, 'Name two birds'], enough: 15,
@@ -274,7 +274,7 @@ const AIR = 3, NIGHT = 1609, FAR = 60;
 const BRAKING = ['brakes', 'levers', 'shifters', 'cassette', 'rearMech', 'frontMech', 'rotors'], NOT_PARTS = ['paint', 'cold', 'mods', 'fit'];
 let last = null;
 export const reset = () => { last = null; heard.length = 0; };
-const reading = s => ({ of: s.skills, n: Object.fromEntries(SKILLS.map(q => [q.id, q.read?.(s) ?? (q.is ? +!!q.is(s) : 0)])), lubed: s.lubed ?? 0, flat: s.trouble?.kind === 'flat', true: s.true ?? 1, boost: s.boost ?? 0, build: { ...s.build }, off: offOf(s).length });
+const reading = s => ({ of: s.skills, n: Object.fromEntries(SKILLS.map(q => [q.id, q.read?.(s) ?? (q.is ? +!!q.is(s) : 0)])), lubed: s.lubed ?? 0, flat: s.trouble?.kind === 'flat', true: s.true ?? 1, coffee: s.coffeeHad ?? 0, build: { ...s.build }, off: offOf(s).length });
 // dark: whether it is night out; metres: ridden since the last tick.
 export function tick(s, dt, { dark = false, metres = 0 } = {}) {
   const T = tree(s), out = [];
@@ -285,7 +285,7 @@ export function tick(s, dt, { dark = false, metres = 0 } = {}) {
   if (last.flat && !now.flat && breaks(s)) up('flat');
   if (last.true < 0.97 && now.true >= 0.99) up('true');
   last.cup += dt;
-  if (now.boost > last.boost + 5) { if (last.cup > 90) up('cafe'); last.cup = 0; }
+  if (now.coffee > last.coffee + 5) { if (last.cup > 90) up('cafe'); last.cup = 0; }
   // The air in the tires, changed by three clicks, and then ridden on.
   const psi = fitOf(s.build).psi;
   if (Math.abs(psi - last.psi) >= AIR) { if (last.psiAt?.psi !== psi) last.psiAt = { psi, odo: s.odo ?? 0 }; else if ((s.odo ?? 0) - last.psiAt.odo > FAR) { up('air'); last.psi = psi; last.psiAt = null; } } else last.psiAt = null;

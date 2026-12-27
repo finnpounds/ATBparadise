@@ -93,12 +93,22 @@ const SIGNALS = {
   find: s => (s.found?.length ?? 0) + (s.dropsGot ?? 0),
   errand: s => (s.jobsDone?.length ?? 0) + (s.helped ?? 0) + sum(s.quests?.done),
   trailwork: s => sum(s.trail),
-  cat: s => s.catsMet?.length ?? 0,
+  cat: s => s.hellos ?? s.catsMet?.length ?? 0,
   boat: s => Math.floor((s.boats?.paddled ?? 0) + (s.boats?.sailed ?? 0)),
   litter: s => s.litter?.length ?? 0,
-  coffee: s => s.boost ?? 0,
+  coffee: s => s.coffeeHad ?? 0,
   buzz: s => s.buzz ?? 0, steady: s => s.steady ?? 0, high: s => s.high ?? 0, lungs: s => s.lungs ?? 0, trip: s => s.trip ?? 0,
 };
+// A cat came over to say hello (animals.js). Every hello counts (`hellos`), so a quest for one can always be done; true when it pays too: once a cat each
+// time the shops restock (`key`). catsMet keeps the last 200 of those keys, so it is no count of anything.
+export function hello(state, key) {
+  const met = state.catsMet ??= [];
+  state.hellos = (state.hellos ?? met.length) + 1;
+  if (met.includes(key)) return false;
+  met.push(key);
+  if (met.length > 200) met.shift();
+  return true;
+}
 const VICE = ['buzz', 'steady', 'high', 'lungs', 'trip'];
 
 // The rider's sheets, made when first wanted. Started fresh, the trophy case counts what the save already shows was done
