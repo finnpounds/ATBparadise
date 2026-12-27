@@ -18,7 +18,7 @@ export const PEOPLE = {
   Dot: wear({ top: 'fair-isle', bottoms: 'jeans-rolled', shoes: 'boots', carry: 'scarf', eyes: 'wire-specs' }, { skin: 4, hair: 'bun', hairColor: 'white', height: 158 }),
   Walt: wear({ head: 'bucket', top: 'flannel-red', bottoms: 'overalls', shoes: 'boots' }, { skin: 1, hair: 'short', hairColor: 'white', beard: 'full', height: 180 }),
   Dee: wear({ head: 'beanie', top: 'snap-t', bottoms: 'jeans-rolled', shoes: 'boots' }, { skin: 4, hair: 'ponytail', hairColor: 'black', height: 168 }),
-  Mo: wear({ top: 'tee-sky', over: 'windbreaker', bottoms: 'g-shorts', shoes: 'chucks-black' }, { skin: 5, hair: 'short', hairColor: 'black', height: 176 }),
+  Mo: wear({ top: 'tee-sky', over: 'trucker-jacket', bottoms: 'g-shorts', shoes: 'chucks-black' }, { skin: 5, hair: 'short', hairColor: 'black', height: 176 }),
   Ines: wear({ top: 'thermal', over: 'transit-coat', bottoms: 'jeans-rolled', shoes: 'boots', eyes: 'wire-specs' }, { skin: 2, hair: 'bun', hairColor: 'grey', height: 166 }),
   Pim: wear({ head: 'cap-flipped', top: 'tee-rust', bottoms: 'g-shorts', shoes: 'chucks-black' }, { skin: 3, hair: 'shaggy', hairColor: 'black', height: 126 }),
 };

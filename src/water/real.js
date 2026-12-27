@@ -9,7 +9,7 @@ import { blanket, wheelmark } from '../study/things.js';
 import { steam } from '../second/props.js';
 
 const PI = Math.PI, JAN = 10.45, AMBER = [1, 0.5, 0.17], NIGHT = 18.6;
-const BATHERS = [['tank-white', 'baggies-orange', 1, 'ponytail', 'blonde'], ['tank-grey', 'trunks', 3, 'short', 'black'], ['tank-flame', 'baggies-pink', 4, 'bun', 'black'], ['tank-white', 'watermelon-trunks', 1, 'short', 'gray'], ['tank-grey', 'baggies-yellow', 2, 'curly', 'brown'], ['tank-white', 'baggies-teal', 2, 'short', 'ginger']].map(([top, bottoms, skin, hair, hairColor], i) => wear({ top, bottoms, shoes: 'teva' }, { skin, hair, hairColor, height: 162 + i * 5 }));
+const BATHERS = [['tank-white', 'baggies-navy', 1, 'ponytail', 'blonde'], ['tank-grey', 'jorts-short', 3, 'short', 'black'], ['tee-faded-black', 'baggies-teal', 4, 'bun', 'black'], ['tank-white', 'g-shorts-olive', 1, 'short', 'gray'], ['tank-grey', 'jorts-black', 2, 'curly', 'brown'], ['tee-cream', 'baggies-navy', 2, 'short', 'ginger']].map(([top, bottoms, skin, hair, hairColor], i) => wear({ top, bottoms, shoes: 'teva' }, { skin, hair, hairColor, height: 162 + i * 5 }));
 const WARM = wear({ head: 'none', top: 'flannel-red', over: 'slicker', bottoms: 'overalls', shoes: 'boots' }, { skin: 1, hair: 'ponytail', hairColor: 'ginger', height: 169 });
 export const rider = { who: YOU, bike: BIKE, mark: null };
 export const start = D => D.P.gate;

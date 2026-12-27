@@ -3275,6 +3275,14 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   console.log(`\nIced out: ${iced.map(s => `${s.cloth ?? s.id} ${s.spot} (${Math.round(s.x)}, ${Math.round(s.z)}), ${Math.round(world.nearestPath(s.x, s.z)[0])} m from a path`).join('; ')}.`);
 }
 
+// Nobody but the player wears the loud things (apparel.js LOUD): not the other riders, and nobody a story dresses by name.
+{
+  const fs = await import('node:fs'), src = new URL('./src/', import.meta.url), A = await import('./src/apparel.js'), named = new RegExp(`'(${A.LOUD.join('|')})'`), draws = ['apparel.js', 'riderMesh.js', 'itemMesh.js', 'localbook.js'];
+  expect(A.LOUD.every(id => A.CLOTH[id]), 'a loud piece is no piece of clothing');
+  for (let n = 0; n < 400; n++) { const id = Object.values(A.someone(n).kit).find(q => q !== 'none' && (!A.CLOTH[q] || A.LOUD.includes(q))); expect(!id, `rider ${n} wears ${id}`); }
+  for (const f of fs.readdirSync(src, { recursive: true }).filter(f => f.endsWith('.js') && !draws.includes(f))) { const m = fs.readFileSync(new URL(f, src), 'utf8').match(named); expect(!m, `${f} dresses somebody in ${m?.[1]} (apparel.js LOUD)`); }
+}
+
 // Your garage, the people who want bikes, the story, the challenges and the alleycat (2026-12-18).
 {
   const G = await import('./src/garage.js'), P = await import('./src/people.js'), S = await import('./src/story.js'), { BOOK } = await import('./src/buildbook.js');

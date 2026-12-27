@@ -5,7 +5,7 @@ import { track, RAILS } from './line.js';
 import { note } from '../second/save.js';
 
 const PI = Math.PI, SHIOSAI = 'Shiosai Halt', ALM = 'Alm Halt';
-const COMPANY = wear({ top: 'argyle-sweater', over: 'windbreaker', bottoms: 'work-pants', shoes: 'docs', eyes: 'wire-specs' }, { skin: 1, hair: 'short', hairColor: 'black', height: 179 }), CARDIGAN = { sleeve: 0x7a6a4a, skin: 0xb07a50 };
+const COMPANY = wear({ top: 'thermal', over: 'detroit-jacket', bottoms: 'work-pants', shoes: 'docs', eyes: 'wire-specs' }, { skin: 1, hair: 'short', hairColor: 'black', height: 179 }), CARDIGAN = { sleeve: 0x7a6a4a, skin: 0xb07a50 };
 export const rider = { who: YOU, bike: null, mark: null };
 export const start = D => D.P.gate;
 

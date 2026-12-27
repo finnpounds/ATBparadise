@@ -11,7 +11,7 @@ import { rideHome } from './ch10ride.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), lerp = (a, b, k) => a + (b - a) * k, smooth = k => k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k), GREEN = 0x7be08a;
 
 // Everybody in what they could find to put on. The ones with no name on the street are from somewhere else.
-const COATS = ['nuptse', 'mackinaw', 'hoodie-orange', 'sherpa-trucker', 'puffer-vest', 'hoodie-navy', 'detroit-jacket', 'varsity'];
+const COATS = ['detroit-jacket', 'mackinaw', 'hoodie-grey', 'sherpa-trucker', 'puffer-vest', 'hoodie-navy', 'chore-coat', 'trucker-jacket'];
 export const warm = (who, i = 0) => ({ ...who, kit: { ...who.kit, over: COATS[i % COATS.length], hands: 'mittens', ...(i % 3 === 1 ? { carry: 'scarf' } : {}), ...(/shorts|jorts/.test(who.kit.bottoms) ? { bottoms: 'jeans-rolled' } : {}) } });
 const EXTRA = [['soup', 176, 'short', 'dark', 2], ['two_left_feet', 170, 'bun', 'auburn', 1], ['halfwheel', 188, 'buzz', 'black', 5], ['probably_dave', 179, 'curly', 'brown', 2], ['snacks', 163, 'long', 'black', 4], ['lost_glove', 172, 'shaggy', 'blond', 1], ['tall_order', 156, 'short', 'auburn', 3], ['mossy', 181, 'afro', 'black', 6]]
   .map(([name, height, hair, hairColor, skin]) => ({ name, kit: PLAIN, look: { ...PLAYERS.wrongshoes.look, beard: 'none', height, hair, hairColor, skin } }));
