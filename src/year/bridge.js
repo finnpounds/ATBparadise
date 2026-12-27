@@ -9,7 +9,9 @@ import { normalise } from '../catalogue.js';
 import { buildFor } from '../completes.js';
 import { DRAWS, ask, stageDraw, stepDraws } from '../drawbridges.js';
 import { cracked, sparks, weld } from './weld.js';
-import { people, yours as island, COAT, note } from './kit.js';
+import { people, yours as island, COAT, HAND, note } from './kit.js';
+import { paper } from '../owners/things.js';
+import { summer } from './harbor.js';
 import { wear } from '../water/kit.js';
 import { EVE, END } from './words.js';
 
@@ -21,7 +23,7 @@ export const rider = { who: COAT, mark: null };
 export const start = D => D.P.gate;
 
 export function steps(D) {
-  const { S, P, V, clamp, ease, sound, input, b, height } = D, K = handy(D), { talk, murmur, folk, fishing, face } = people(D, K, { Pim: PIM }), SKIN = { sleeve: 0x5b6b52 }, M = D.host.mended;
+  const { S, P, V, clamp, ease, sound, input, b, height } = D, K = handy(D), { talk, murmur, folk, fishing, face, read } = people(D, K, { Pim: PIM }), SKIN = { sleeve: 0x5b6b52 }, M = D.host.mended;
   const W = DRAWS.find(q => q.id === 'bascule'), { a: from, ya } = W.br, UP = W.u0;       // UP: where the half you can stand on ends
   ask(() => true);           // it isn't stuck any more, only held (below)
   // On the bridge: u meters along it from the town, v out to sea of its middle (under 0 is the harbor), and up off the deck.
@@ -109,8 +111,15 @@ export function steps(D) {
     S.wide(true); S.dark = 1; S.par(S.fade(0, 0.6)); yield* S.shot([on(58, 15, 2.2), on(36, 0, 3.4), 46], [on(56, 13, 2.2), on(37, 0, 1.6), 44], 6.6); yield* S.fade(1, 0.35); S.wide(false);
     { const p = on(19.8, 0), E = D.eyes({ x: p.x, z: p.z, face: WEST, h: 1.6, pitch: -0.02, turn: [1.1, 0.5], fov: 52 }); K.eyes(E, 0.6); cast.Hal.see(E.at); yield* S.fade(0, 0.4); yield* talk(E, cast, EVE.first); yield* S.fade(1, 0.35); E.shut = true; D.near(false); }
     for (const F of Object.values(cast)) F.see(null); S.par(S.fade(0, 0.6)); const cheered = new Set(); yield* D.rideTo({ way: D.spread(P.over.route), name: EVE.across, within: 5, during: () => { for (const n in cast) if (!cheered.has(n) && Math.hypot(cast[n].want.x - b.x, cast[n].want.z - b.z) < 7) { cheered.add(n); cast[n].do(n.length % 2 ? 'wave' : 'cheer'); } } }); D.hush(); yield* S.fade(1, 0.5); D.show('none');
-    // From over there it is all lamps.
-    const p = { x: -193.5, z: 284.5 }, E = D.eyes({ ...p, face: EAST, h: 1.6, pitch: 0, turn: [1.3, 0.5], fov: 52 }), w = [-190.6, 283.4], hal = folk('Hal', w[0] + 7, w[1] + 2.2, WEST); K.lean(V(-191.8, height(-191.8, 288.4), 288.4), EAST, 0.05); K.eyes(E, 0.6); S.par(hal.walk(...w, 1.7)); yield* S.fade(0, 0.5); yield* S.wait(1.8); hal.see(E.at); yield* talk(E, { Hal: hal }, EVE.over.slice(0, -1)); yield* cut(); E.shut = true; S.par(S.fade(0, 0.8)); S.par(S.shot([on(74, -14, 1.6), on(8, -46, 5), 50], [on(68, -17, 2.2), on(6, -46, 5), 48], 8)); yield* S.wait(1); murmur('Hal', EVE.over.at(-1)); yield* S.line(EVE.over.at(-1)); yield* S.wait(2.6); yield* S.fade(1, 1.4);
+    // On the first post over there, since August: a note.
+    { const p = { x: -193.5, z: 284.5 }, post = [-194.4, 284.9], y = height(...post), L = lantern(); S.add(solid([[B(0.13, 1.7, 0.13), 0x5b3a28, 0, 0.85, 0], [B(0.3, 0.05, 0.3), 0x4e301c, 0, 1.72, 0]])).position.set(post[0], y, post[1]); L.lit(1); S.add(L.root); L.root.position.set(post[0], y + 1.76, post[1]);
+      const letter = (w, h) => { const c = paper(w, h, { px: 600, bg: '#f4efe0', ink: '#27505c', basic: true }); c.draw(EVE.note.map((l, i) => [l, 56, 110 + i * 84, i === 4 ? 66 : 52, { font: HAND, weight: i ? 700 : 400 }])); c.material.side = THREE.DoubleSide; return c; }, small = S.add(letter(0.15, 0.13)), E = D.eyes({ ...p, face: D.toward(p.x, p.z, ...post), h: 1.6, pitch: -0.1, turn: [1.3, 0.5], fov: 50 }), arm = K.hand(SKIN), away = Math.atan2(p.x - post[0], p.z - post[1]); small.position.set(post[0] + Math.sin(away) * 0.1, y + 1.32, post[1] + Math.cos(away) * 0.1); small.rotation.y = away;
+      warmAt(V(p.x, y + 2.4, p.z), 5); K.lean(V(-191.8, height(-191.8, 288.4), 288.4), EAST, 0.05); K.eyes(E, 0.6); yield* S.fade(0, 0.5); yield* K.choose(E, arm, [{ at: small.position.clone(), words: EVE.find }], { near: 0.9, follow: 0.7 }); small.visible = false; yield* read(E, arm, letter(0.2, 0.17), EVE.keep);
+      const w = [-191.6, 283.6], hal = folk('Hal', w[0] + 5, w[1] + 1.4, WEST); S.par(hal.walk(...w, 1.7)); yield* K.turn(E, V(w[0] + 2, y + 1.6, w[1] + 0.6), 0.8); hal.see(E.at); yield* talk(E, { Hal: hal }, EVE.over); murmur('Pim', EVE.look[0]); yield* S.line(EVE.look[0]); yield* S.fade(1, 0.35); E.shut = true; hal.leave(); L.root.visible = false; }
+    // Over the rail, and last summer in the harbor. Pim sees it as well, and knows it; and then Hal does.
+    for (const F of Object.values(cast)) F.leave(); const u = W.gates[1] + 5, p = on(u, -1.72), E = D.eyes({ x: p.x, z: p.z, face: IN, h: 1.6, pitch: -0.33, turn: [0.9, 0.4], fov: 60 }), mid = on(u, -17), kid = on(u - 1.5, -1.45), old = on(u + 1.6, -1.45); mid.y = (W.piece?.y ?? ya - 2) + 0.03; E.at.y = p.y + 1.62;
+    const pim = bearer(folk('Pim', kid.x, kid.z, IN), 1), hal = folk('Hal', old.x, old.z, IN), pair = { Pim: pim, Hal: hal }, H = summer(D, { mid, out: IN }); D.clock(17.75); D.sky('grey', { wind: 0 }); K.eyes(E, 0.5); pim.see(H.at); hal.see(H.at); warmAt(on(u, 1.2, 2.2), 2.5);
+    yield* S.fade(0, 0.7); yield* S.wait(4.2); murmur('Pim', EVE.july[0]); yield* S.line(EVE.july[0]); yield* S.wait(1); yield* K.turn(E, H.at.clone().setY(mid.y - 1.6), 1.2, 24); murmur('Pim', EVE.july[1]); yield* S.line(EVE.july[1]); H.wren.do('wave'); yield* S.wait(3); yield* H.stop(); yield* S.wait(1.2); yield* K.turn(E, on(u, -20, -1), 0.8, 54); yield* talk(E, pair, EVE.gone); yield* S.fade(1, 1.4);
   }
 
   // And the island is yours, with a bridge in it. There is no next chapter yet, and it says so.

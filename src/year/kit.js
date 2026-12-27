@@ -7,7 +7,7 @@ import { STATION } from '../venues.js';
 import { note, noted } from '../second/save.js';
 import { give, turnedAway, requires } from './tools.js';
 import { music } from '../music.js';
-import { LIST as FIRST, LOCKED, POCKETS, MARBLES } from './words.js';
+import { ASK, CALL, LIST as FIRST, LOCKED, POCKETS, MARBLES } from './words.js';
 
 const PI = Math.PI;
 export const HAND = '"Bradley Hand","Segoe Script","Comic Sans MS",cursive';
@@ -30,6 +30,15 @@ export const PEOPLE = {
 };
 const VOICE = { Hal: 105, Walt: 92, Dot: 215, Pim: 330, Dee: 240, Mo: 180, Ines: 200, Edie: 225, Frank: 98, Ferris: 84, Nell: 190 };
 
+// Hal's timetable: the front of it, and on the back, in your own pencil, which month a puddle shows. write(n): so many rows of it, and at the last the one that matters ringed.
+export function timetable(n) {
+  const c = paper(0.15, 0.2, { px: 600, bg: '#efe6cf', ink: '#2f5d46', basic: true }), f = { font: HAND, ink: '#3a3f44' }; c.material.side = THREE.DoubleSide;
+  c.write = k => c.draw(k ? [[CALL.head, 60, 120, 54, { ...f, weight: 700 }], ...CALL.rows.slice(0, k).flatMap(([a, b], i) => [[a, 50, 280 + i * 140, 52, f], [b, 390, 280 + i * 140, 52, { ...f, weight: 700 }]])] : [[ASK.card[0], 60, 130, 66, { weight: 700 }], [ASK.card[1], 60, 200, 36, {}], [ASK.card[2], 110, 640, 60, f]], x => {
+    x.lineCap = 'round'; x.lineWidth = 6; if (!k) { x.strokeStyle = '#2f5d4677'; for (let i = 0; i < 5; i++) { x.beginPath(); x.moveTo(60, 290 + i * 56); x.lineTo(540, 290 + i * 56); x.stroke(); } return; }
+    x.strokeStyle = '#3a3f44'; for (let i = 0; i < Math.min(k, CALL.rows.length); i++) { const y = 262 + i * 140; x.beginPath(); x.moveTo(296, y); x.lineTo(340, y); x.moveTo(327, y - 13); x.lineTo(342, y); x.lineTo(327, y + 13); x.stroke(); }
+    if (k > CALL.rows.length) { x.strokeStyle = '#c8402f'; x.lineWidth = 9; x.beginPath(); x.ellipse(472, 542, 112, 54, -0.06, 0.4, 6.9); x.stroke(); } });
+  c.write(n); return c;
+}
 // as: what somebody has on for this part of the story, by name, where it isn't what they always wear.
 export function people(D, K, as = {}) {
   const { S, V, lerp, clamp, ease, sound } = D;

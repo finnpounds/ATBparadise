@@ -1,10 +1,21 @@
-// The book, read on: chapter three of Standing Water as Story mode has it (docs/story-mode.md), as it stands there (src/water/soup.js) but for some of its words (PLAIN). Don't rename the ids: they are asked for by name (check.mjs looks).
+// The book, read on: chapter three of Standing Water as Story mode has it (docs/story-mode.md), as it stands there (src/water/soup.js) but for some of its words (PLAIN), and for a look at each of the two Walts
+// before the lake. Don't rename the ids: they are asked for by name (check.mjs looks).
 import * as SOUP from '../water/soup.js';
+import { water, WALT, BEA, LEAF } from '../water/kit.js';
+import * as T from '../water/things.js';
 import { retold } from './retold.js';
-import { PLAIN } from './words.js';
+import { PLAIN, TWO } from './words.js';
 
 export const { rider, start } = SOUP;
 export function steps(D) {
-  const all = SOUP.steps(D), run = id => retold(D, PLAIN.soup, all.find(q => q.id === id).run), ask = run('ask'), ride = run('ride'), lake = run('lake'), window = run('window'), home = run('home');
+  const all = SOUP.steps(D), run = id => retold(D, PLAIN.soup, all.find(q => q.id === id).run), ask = run('ask'), ride = run('ride'), window = run('window'), home = run('home'), { S, P, V, off } = D;
+  // One of them comes in to lunch, where somebody is waiting; and the other is at the lake, in the same afternoon.
+  function* lake() {
+    const Q = water(D, { month: 8.9, sides: { nov: { name: 'November', look: 3, sky: 'grey', wind: 6, wet: 0.4, air: [0.3, 0.33, 0.37, 0.92], leaf: LEAF.brown, flip: true, leads: 'here' } } }), p = P.walt; Q.set({ hour: 13.4, side: 'nov' }); Q.quiet(); D.show('none'); Q.chairs({ nov: true }, { nov: true });
+    const from = off(p, 5.2, 1.6), to = off(p, 1.5, 0.75), c = off(p, 0, -0.42), F = D.folk(WALT, from.x, from.z, p.face + Math.PI, { rest: 0, hands: [[-0.16, 1.16, 0.3], null] }), B = D.folk(BEA, c.x, c.z, p.face, { sit: 1, seat: 0.42, feet: [0, 0.42] }), u = S.add(T.umbrella()), h = V(0, 0, 0); let on = true;
+    S.par((function* () { while (on) { F.hand(0, h); u.position.copy(h).y -= 0.06; u.rotation.set(0.06, F.want.face, 0.1); yield; } })()); B.see(F.at().setY(from.y + 1.6)); F.see(c.clone().setY(c.y + 1.1));
+    S.wide(true); S.dark = 1; S.par(S.fade(0, 0.7)); S.par(F.walk(to.x, to.z, 1.0)); S.title(TWO[0]); yield* S.shot([off(p, 5.6, -3.0, 1.7), off(p, 0.8, 0.2, 1), 44], [off(p, 4.7, -2.5, 1.6), off(p, 0.6, 0.1, 0.95), 42], 4.4); S.title(''); yield* S.fade(1, 0.5); on = false; S.wide(false); S.drop(u); u.visible = false; F.leave(); B.leave(); Q.quiet();
+    S.par((function* () { yield* S.wait(0.6); S.title(TWO[1]); yield* S.wait(2.6); S.title(''); })()); yield* run('lake')();
+  }
   return [{ id: 'ask', run: ask }, { id: 'ride', run: ride }, { id: 'lake', run: lake }, { id: 'window', run: window }, { id: 'home', run: home }];
 }

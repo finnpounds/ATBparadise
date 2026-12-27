@@ -49,7 +49,7 @@ export function theBook(BOOK_ = BOOK) {
   const w = 0.125, h = 0.19, t = 0.011, g = new THREE.Group(), left = new THREE.Group(), right = new THREE.Group(), half = s => solid([[B(w, h, t), 0xe9dfc6, s * w / 2, 0, -t / 2 - 0.0005], [B(w + 0.004, h + 0.008, 0.003), 0x27505c, s * (w / 2), 0, -t - 0.002]]);
   const leaf = (s, draw) => { const c = paper(w - 0.002, h - 0.002, { px: 760, bg: PAPER, ink: INK, basic: true }); c.draw(...draw); c.position.set(s * w / 2, 0, 0.0008); return c; };
   const words = (a, y, px = 50) => a.map((l, i) => [l, 78, y + i * px * 1.5, px, { font: SERIF }]);
-  const cover = paper(w + 0.002, h + 0.006, { px: 640, bg: '#27505c', ink: '#efe6cf', basic: true }); cover.draw(BOOK.title.map((l, i) => [l, 70, 250 + i * 100, 82, { font: SERIF, weight: 700 }]), x => { x.strokeStyle = '#efe6cf88'; x.lineWidth = 5; for (const r of [52, 98, 150]) { x.beginPath(); x.ellipse(320, 700, r * 1.5, r * 0.42, 0, 0, 7); x.stroke(); } });
+  const cover = paper(w + 0.002, h + 0.006, { px: 640, bg: '#27505c', ink: '#efe6cf', basic: true }); cover.draw(BOOK.title.map((l, i) => [l, 70, 250 + i * 100, 82, { font: SERIF, weight: 700 }]).concat([[BOOK.by, 70, 440, 50, { font: SERIF }]]), x => { x.strokeStyle = '#efe6cf88'; x.lineWidth = 5; for (const r of [52, 98, 150]) { x.beginPath(); x.ellipse(320, 700, r * 1.5, r * 0.42, 0, 0, 7); x.stroke(); } });
   cover.position.set(-w / 2, 0, -t - 0.0045); cover.rotation.y = PI;
   const first = [[[BOOK.n, 355, 210, 60, { font: SERIF }], [BOOK.name, 220, 330, 70, { font: SERIF }], ...words(BOOK.first, 520)]], last = [[...words(BOOK.last, 330)]], blank = [[]];
   const L = leaf(-1, blank), R = leaf(1, first), R2 = leaf(1, last); R2.visible = false;
@@ -58,7 +58,7 @@ export function theBook(BOOK_ = BOOK) {
 }
 function letter() {
   const c = paper(0.17, 0.215, { px: 700, bg: '#f4efe0', ink: '#23272c', basic: true });
-  c.draw([...LETTER.head.map((l, i) => [l, 60, 96 + i * 50, 42, { font: TYPE, weight: 700 }]), [LETTER.job, 60, 262, 34, { font: TYPE }], ...LETTER.lines.map((l, i) => [l, 60, 372 + i * 72, 42, { font: TYPE }])], x => { x.strokeStyle = '#23272c66'; x.lineWidth = 3; x.beginPath(); x.moveTo(60, 178); x.lineTo(640, 178); x.stroke(); }); c.material.side = THREE.DoubleSide; return c;
+  c.draw([...LETTER.head.map((l, i) => [l, 60, 96 + i * 50, 42, { font: TYPE, weight: 700 }]), [LETTER.job, 60, 262, 34, { font: TYPE }], ...LETTER.lines.map((l, i) => [l, 60, 324 + i * 54, 41, { font: TYPE }])], x => { x.strokeStyle = '#23272c66'; x.lineWidth = 3; x.beginPath(); x.moveTo(60, 178); x.lineTo(640, 178); x.stroke(); }); c.material.side = THREE.DoubleSide; return c;
 }
 // The bag on the seat beside you, its flap back.
 const bag = () => solid([[B(0.36, 0.27, 0.2), 0x7a6a44, 0, 0.135, 0], [B(0.32, 0.02, 0.16), 0x2d2a22, 0, 0.268, 0], [B(0.37, 0.2, 0.02), 0x8a7850, 0, 0.18, 0.105, 0.1], [B(0.3, 0.13, 0.045), 0x857349, 0, 0.09, 0.118], [B(0.04, 0.3, 0.012), 0x4a3a26, -0.1, 0.15, 0.125, 0.06], [B(0.04, 0.3, 0.012), 0x4a3a26, 0.1, 0.15, 0.125, 0.06], [new THREE.TorusGeometry(0.13, 0.012, 6, 18, PI), 0x4a3a26, 0, 0.27, -0.08]]);
