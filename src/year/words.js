@@ -65,14 +65,18 @@ export const DEE = {
 };
 export const MO = {
   hello: ['Dee says ninety.', 'Mo: Ninety? In a row?', 'On a chairlift.', 'Mo: Right. I need to beat somebody. Do you throw?', 'I haven’t got a disc.', 'Mo: I’ve got eleven. That one likes beginners.'],
-  how: 'Your first disc. Throw it from the pad, at the chains.',
+  has: ['Dee says ninety.', 'Mo: Ninety? In a row?', 'On a chairlift.', 'Mo: Right. I need to beat somebody. You’ve got a disc.', 'Mo: Get one in. I’ll watch.'],
+  known: ['Dee says ninety.', 'Mo: Ninety? In a row?', 'On a chairlift.', 'Mo: I need to sit down.', 'Mo: Take these. You look like somebody about to get a flat.'],
+  how: 'Your first disc. Throw it from the pad, at the chains.', go: 'Throw it from the pad, at the chains.',
   mid: ['Mo: Aim left of it. They all go home in the end.'],
   done: ['Mo: That’s in! That counts!', 'Mo: Keep it. It never went in for me.', 'Mo: And take these. You look like somebody about to get a flat.'],
   after: ['Mo: Ninety. On a chairlift.'],
 };
 export const WALT = {
   hello: ['Walt: Hold this a minute.', 'What do I do?', 'Walt: Nothing. That’s most of it.'],
-  how: 'Your first rod. Stop at the edge of the water and cast.',
+  has: ['Walt: Oh good, you’ve brought one.', 'Walt: Two of us not catching anything. That’s a hobby.'],
+  known: ['Walt: You’ve caught one already? Which end of the bridge?', 'Any end.', 'Walt: I’ve been doing it from the middle.'],
+  how: 'Your first rod. Stop at the edge of the water and cast.', go: 'Stop at the edge of the water and cast.',
   mid: ['Walt: You’re doing it very well.'],
   done: ['Walt: I’ve been after that one since August.', 'Walt: You’d better keep the rod. It’s stopped listening to me.'],
   after: ['Walt: I might read that book now. I’ve got a hand free.'],
@@ -87,8 +91,45 @@ export const SIGNAL = {
 };
 export const DAY = {
   goals: { lift: 'Fix the little lift', signal: 'Fix the station signal' }, take: { lift: 'see about the lift', signal: 'open up the signal', mo: 'talk to Mo', walt: 'talk to Walt' },
-  mo: { title: 'Tell Mo about the ninety', note: 'Mo is at the first tee, near your shed' }, walt: { title: 'See how Walt’s doing', note: 'Walt is fishing off half a bridge' },
+  mo: { title: 'Tell Mo about the ninety', note: 'Mo is at the first tee, near your shed', then: 'Get a disc in for Mo', how: 'One hole, any hole. Mo is at the first tee' }, walt: { title: 'See how Walt’s doing', note: 'Walt is fishing off half a bridge', then: 'Land a fish', how: 'Any water will do. Walt is at the drawbridge' },
   list: n => `${n ? 'The little lift, done. ' : ''}${n > 1 ? 'The station signal, done. ' : 'The station signal, not yet. '}${n ? '' : 'The little lift, not yet. '}The harbor drawbridge wants a welder`,
   shop: ['Mended anything?', 'I’ve moved the curtain. I like to know they’re on.', 'Dee was in. Ninety, apparently.'],
 };
-export const END = `That’s everything on this side of a welder. The train to ${MAPS.wheelhouse.name} is the next chapter, and it isn’t built yet. The island’s yours till then.`;
+export const LEAVE = { goal: 'Take the train to ' + MAPS.wheelhouse.name, take: 'take the train', say: 'That’s everything on this side of a welder. The train’s in when you are.' };
+
+// ---- The second train (train.js): October gets on it and December gets off. ----
+export const BOOK2 = { ...BOOK, n: '2', name: 'Night shift', first: ['Gail said there was another', 'shift. She said I’d know it', 'when I saw it. It would be', 'the one with a light on.'], last: ['“Wet, the water takes you', 'home,” Dee said.', '', '“And dry?”', '', '“Further back.”'] };
+export const OVER = {
+  late: [`Conductor: ${MAPS.wheelhouse.name}. We’re running a little behind.`, 'How far behind?', 'Conductor: December.'],
+  chris: ['Chris: You dried out.', 'Mostly. What’s that one?', 'Chris: A western. I’m being careful with it.'],
+  leak: ['Chris: Just the boots, this time.', 'Somebody emptied a bucket on them.', 'Chris: It starts with the boots.'],
+  horse: ['Chris: You don’t need a horse, do you?', 'Where would I put a horse?', 'Chris: That’s what I said.'],
+  stop: [`Conductor: ${MAPS.wheelhouse.name}. Mind the gap, it’s the old one.`],
+};
+// ---- The island of lifts, in December (wren.js). ----
+export const RAIN = {
+  look: ['It’s summer in there.'],
+  edie: ['Edie: Have you lost something?', 'There’s summer in that puddle.', 'Edie: When did you last sleep?', 'October.', 'Edie: Come on. Frank’s warmed your bed.', 'That’s kind of him.', 'Edie: He’s still in it.'],
+};
+export const LIST3 = { head: 'LIFTS', rows: ['The gondola', 'All the other ones'], foot: 'sorry. Edie' };
+export const SNOW = {
+  edie: ['Edie: It snowed.', 'So I see.', 'Edie: Frank wanted to be the one to tell you.'],
+  list: ['Edie: This is everything that’s stopped.'], after: ['Is it all of them?', 'Edie: The bread van goes.', 'Edie: Start with the gondola. It hums.'],
+};
+export const HUM = {
+  hum: ['Edie: Hear that? It wants to go.'], tooth: ['One of the teeth is cracked.', 'Edie: Oh, good. We thought it was Frank.'],
+  ferris: ['Edie: You want Ferris, at the ironworks. Follow the smoke.', 'I don’t see any smoke.', 'Edie: No. That’s the trouble with Ferris.'],
+};
+export const FIRE = {
+  hello: ['Ferris: It isn’t out. It’s resting.', 'Since when?', 'Ferris: What month is it?'], how: ['Ferris: Slowly. You’re waking it up, not winning.'], said: ['Ferris: That’s it. In.', 'Ferris: And out.', 'Ferris: It likes you.'],
+  lit: ['Ferris: There. Good morning.'], weld: ['Ferris: Follow the crack. Don’t look at anything else.'], done: ['Ferris: That’s the strongest part of it now.', 'Is that good?', 'Ferris: It means it’ll be some other part.'],
+  book: ['Ferris: Is that a book?', 'You can’t burn it.', 'Ferris: I wasn’t going to.', 'Ferris: Is it a long one?'], give: ['Ferris: Take the welder. I’ve got a fire now.'],
+};
+export const CABIN = { runs: ['Edie: Frank. FRANK. Get your hat.'], over: ['Edie: Frank read a book once.', 'Did he like it?', 'Edie: He hasn’t said.'], frank: ['Frank: It snowed.'], end: ['Edie: He’s been saving that all day.'] };
+export const WREN = {
+  goals: { hum: 'Look at the gondola’s motor', fire: 'Find Ferris at the ironworks', ride: 'Take the gear back to the gondola' }, take: { hum: 'open up the motor', fire: 'talk to Ferris', ride: 'put the gear back' },
+  notes: { hum: 'It’s down by the lake, and it hums', fire: 'Up the river. There’s no smoke', ride: 'The welded part is the strongest part' },
+  list: n => n > 2 ? 'The gondola, done. All the other ones, not yet' : `The gondola, not yet${n ? ': one tooth of one gear' : ''}. All the other ones, not yet`,
+  book: 'You’ve read two chapters. The next is for the next train',
+};
+export const END = `You’ve got a welder now, and ${TOWN} has a drawbridge that wants one. The train back is the next chapter, and it isn’t built yet. ${MAPS.wheelhouse.name} is yours till then.`;

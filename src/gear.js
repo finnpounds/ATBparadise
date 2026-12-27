@@ -62,6 +62,15 @@ export const SLINGS = {
   peacemaker: { name: 'Umarex Colt Peacemaker', type: 'pistol', look: 'revolver', muzzle: 125, drag: BB, spread: 0.0034, scatter: 0.0022, cock: 0.55, price: 30, shop: true },
   recruit: { name: 'Barnett Recruit crossbow', type: 'crossbow', look: 'crossbow', muzzle: 91, drag: 0.0015, blown: true, spread: 0.0013, scatter: 0.0008, cock: 1.6, price: 42, shop: true },
   blowgun: { name: 'Cold Steel Big Bore blowgun', type: 'blow', look: 'blowgun', muzzle: 85, drag: 0.008, blown: true, spread: 0.0022, scatter: 0.0015, draw: 0.6, price: 12, shop: true },
+  // For shooting as you ride (2026-12-26, Finn: "a charming little variety of shooting devices"): one goes with each of the target runs, which gives it to you
+  // the first time you earn a medal there (mountruns.js PRIZE); the shooting shops sell them too. toy: listed with the toys; hue, big: what flies out of it;
+  // grip: held like that type; says: the shop's line. The bow is a short one, quick to draw. The toys are made faster than the real ones (a Super Soaker 50 or a
+  // snowball blaster is good for about 50 ft), so that they reach what the game has to shoot at. Every number is a guess.
+  skb: { name: 'Samick SKB horse bow', type: 'bow', muzzle: 50, drag: 0.001, blown: true, spread: 0.0036, draw: 0.5, hold: 1.4, price: 20, shop: true, says: 'Horse bow: short enough to swing over a saddle, and at full draw in half a second' },
+  soaker: { name: 'Super Soaker 50', type: 'auto', look: 'soaker', muzzle: 44, drag: 0.004, blown: true, spread: 0.003, scatter: 0.007, cock: 0.11, price: 10, shop: true, toy: true, hue: 0x8fd8ff, big: 1.5, sound: 'puff', says: 'Water gun: hold it and it squirts. Aim high for anything far' },
+  strongarm: { name: 'Nerf Strongarm', type: 'pistol', look: 'dart', muzzle: 48, drag: 0.006, blown: true, spread: 0.0035, scatter: 0.006, cock: 0.22, price: 8, shop: true, toy: true, hue: 0xff7a1a, big: 1.3, sound: 'snap', says: 'Foam darts from a drum of six: a shot each press, as fast as you like' },
+  snowblaster: { name: 'Wham-O Snowball Blaster', type: 'pistol', grip: 'auto', look: 'snow', muzzle: 40, drag: 0.002, blown: true, spread: 0.0025, scatter: 0.003, cock: 0.9, open: 0.02, price: 12, shop: true, toy: true, hue: 0xffffff, big: 3.4, sound: 'snap', says: 'Snowballs, one at a time, in any weather: slow and high, and near is often enough' },
+  flare: { name: 'Orion flare gun', type: 'pistol', look: 'flare', muzzle: 62, drag: 0.002, spread: 0.0035, scatter: 0.0025, cock: 1.5, price: 18, shop: true, toy: true, hue: 0xff3b1f, big: 3.2, bright: true, says: 'One red star at a time, and everybody sees where it went' },
 };
 // Rifles and shotguns (same ask: "a long distance rifle or two ... skeet shooting"; then "absolutely have the rifles travel with you too"),
 // sold only at the shooting shops. One you own rides along and is used anywhere on foot: a rifle on whatever is out there (the brass in brass.js, cans),
@@ -95,18 +104,18 @@ export const shotgunNote = g => ({ pump: 'Pump shotgun: a slide of the hand betw
 export const isGun = g => g.type !== 'sling' && g.type !== 'bow';
 export const isArrow = g => g.type === 'bow' || g.type === 'crossbow';           // what it looses is seen in the air, and stays where it sticks
 export const reloads = g => g.type === 'pistol' || g.type === 'auto';            // the next shot is there by itself, cock seconds on
-export const slingIcon = g => g?.type === 'sling' ? '🪨' : isArrow(g ?? {}) ? '🏹' : g?.type === 'blow' ? '💨' : '🔫';
+export const slingIcon = g => g?.type === 'sling' ? '🪨' : isArrow(g ?? {}) ? '🏹' : g?.type === 'blow' ? '💨' : { soaker: '💦', snow: '❄️', flare: '🎇' }[g?.look] ?? '🔫';
 // The groups discs and things to shoot with are listed in (Finn, 2026-12-22: "inventory subcategories for disks and shooting"): the bag on foot,
 // the Carried tab and the two clubs' counters all ask these. grouped(DISC_GROUPS, ids) is [[name, its ids], ...], groups with nothing in left out.
 const discKind = kind => id => DISCS[id]?.kind === kind;
 export const DISC_GROUPS = [['Putters', discKind('putter')], ['Midranges', discKind('midrange')], ['Fairway drivers', discKind('fairway driver')], ['Distance drivers', discKind('distance driver')]];
 const quiet = g => isArrow(g) || g.type === 'blow';
-export const ARM_GROUPS = [['Slingshots', id => SLINGS[id]?.type === 'sling'], ['BB guns', id => !!SLINGS[id] && SLINGS[id].type !== 'sling' && !quiet(SLINGS[id])],
-  ['Bows and blowguns', id => !!SLINGS[id] && quiet(SLINGS[id])], ['Rifles', id => id in RIFLES], ['Shotguns', id => id in SHOTGUNS]];
+export const ARM_GROUPS = [['Slingshots', id => SLINGS[id]?.type === 'sling'], ['BB guns', id => !!SLINGS[id] && SLINGS[id].type !== 'sling' && !quiet(SLINGS[id]) && !SLINGS[id].toy],
+  ['Bows and blowguns', id => !!SLINGS[id] && quiet(SLINGS[id])], ['Toys and flares', id => !!SLINGS[id]?.toy], ['Rifles', id => id in RIFLES], ['Shotguns', id => id in SHOTGUNS]];
 export const grouped = (groups, ids) => groups.map(([name, has]) => [name, ids.filter(has)]).filter(([, list]) => list.length);
 export const bySpeed = (a, b) => parseFloat(DISCS[a].flight) - parseFloat(DISCS[b].flight);     // discs, slowest first
 // What it says on a shop shelf or a found card.
-export const slingNote = g => g.type === 'bow' ? `${g.compound ? 'Compound' : 'Recurve'} bow: arrows at ${Math.round(g.muzzle * 3.281)} fps${g.compound ? ', and the cams hold the weight for you at full draw' : '; it wants letting go soon after full draw'}`
+export const slingNote = g => g.says ? g.says : g.type === 'bow' ? `${g.compound ? 'Compound' : 'Recurve'} bow: arrows at ${Math.round(g.muzzle * 3.281)} fps${g.compound ? ', and the cams hold the weight for you at full draw' : '; it wants letting go soon after full draw'}`
   : g.type === 'sling' ? `Slingshot: ${Math.round((g.speed - 1) * 100)}% faster stones, ${g.spread < 0.002 ? 'very steady' : g.spread < 0.005 ? 'steadier' : 'a wobbly'} aim`
   : `${g.look === 'revolver' ? 'CO2 BB revolver' : { lever: 'Lever-action BB gun', pump: 'Pump BB gun', pistol: 'CO2 BB pistol', auto: 'CO2 BB submachine gun', crossbow: 'Crossbow', blow: 'Blowgun, five feet of tube' }[g.type]}: ${Math.round(g.muzzle * 3.281)} fps, `
     + { lever: 'work the lever between shots', pump: `pump it up to ${g.pumps} times, more for a flatter shot`, pistol: g.look === 'revolver' ? 'the hammer to thumb back between shots, and true for a pistol' : 'a shot each press, but it sways',
@@ -177,4 +186,4 @@ export function trigger(g, m, { pull, press, loose, ready }, dt, sound) {
 // How far the aim drifts with g in hand (radians), before a beer, a cigarette or the dark: a drawn arm tires.
 export const drift = (g, m, drawn, hold = 1.5) => g.type === 'sling' || g.type === 'bow'
   ? g.spread * (m.armed ? (drawn < 1 ? 1.4 : 0.8) : 1.2) + Math.max(0, m.full - (g.hold ?? hold)) * 0.007 : g.spread;
-export const shotSound = (g, sound) => g.type === 'sling' ? sound.snap() : isArrow(g) ? sound.twang() : g.type === 'blow' ? sound.puff(1) : sound.pop(reloads(g));
+export const shotSound = (g, sound) => g.sound ? sound[g.sound](1) : g.type === 'sling' ? sound.snap() : isArrow(g) ? sound.twang() : g.type === 'blow' ? sound.puff(1) : g.type === 'rifle' ? sound.rifle(g.kick ?? 1) : g.type === 'shotgun' ? sound.shotgun() : sound.pop(reloads(g));

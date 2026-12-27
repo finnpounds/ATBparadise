@@ -359,7 +359,7 @@ export function createCozy(d) {
     if (allowed.phone && ringing && d2(PHONE, 0, 0.9) < 3.4) add('The phone', 'answer the phone', answer);
     return out;
   }
-  const sauna = () => begin('sauna', 'in', {}, { head: 'none', eyes: 'none', mouth: 'none', hands: 'none', over: 'none', top: 'tank-white', bottoms: /baggies|trunks|shorts/.test(state.kit.bottoms) ? state.kit.bottoms : 'trunks', socks: 'none', shoes: 'crocs', cleats: 'none', carry: 'none' }, [...at(SAUNA, 4.2, -1.4), SAUNA.a + 0.2]);
+  const sauna = () => begin('sauna', 'in', {}, { head: 'none', eyes: 'none', mouth: 'none', hands: 'none', over: 'none', top: 'tank-white', bottoms: /baggies|trunks|shorts/.test(state.kit.bottoms) ? state.kit.bottoms : 'trunks', socks: 'none', shoes: 'arizona', cleats: 'none', carry: 'none' }, [...at(SAUNA, 4.2, -1.4), SAUNA.a + 0.2]);
   const bar = () => begin('bar', 'steps', {}, {}, [...at(BAR, 2.3, 3.9), BAR.a + 1.4]);
   const eat = () => begin('eat', 'sit', {}, {}, [...at(MARKET, 3.4, -2.4), MARKET.a + 1.9]);
   const answer = () => {

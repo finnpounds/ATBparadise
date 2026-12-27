@@ -10,16 +10,16 @@ const WHO = {
   keeper: { kit: kit({ top: 'thermal', over: 'none', bottoms: 'overalls', shoes: 'docs' }), look: look({ skin: 5, hair: 'short', hairColor: 'grey', beard: 'goatee', height: 183 }) },
   player: { kit: kit({ head: 'mill-cap', top: 'wool-sweater', bottoms: 'jeans-rolled', shoes: 'docs' }), look: look({ skin: 3, hair: 'long', hairColor: 'dark', height: 170 }) },
   reader: { kit: kit({ top: 'fair-isle', bottoms: 'jeans-rolled', shoes: 'boston-clogs', eyes: 'wire-specs' }), look: look({ skin: 1, hair: 'bun', hairColor: 'auburn', height: 165 }) },
-  pilot: { kit: kit({ head: 'beanie', top: 'wool-sweater', over: 'windbreaker', bottoms: 'work-pants', shoes: 'work-boots' }), look: look({ skin: 4, hair: 'curly', hairColor: 'grey', height: 168 }) },
+  pilot: { kit: kit({ head: 'beanie', top: 'wool-sweater', over: 'detroit-jacket', bottoms: 'work-pants', shoes: 'work-boots' }), look: look({ skin: 4, hair: 'curly', hairColor: 'grey', height: 168 }) },
 };
 const CROWD = [
   { kit: kit({ head: 'bucket', top: 'flannel-green', bottoms: 'jorts-knee', shoes: 'chucks-black' }), look: look({ skin: 3, hair: 'shaggy', hairColor: 'dark', height: 180 }) },
   { kit: kit({ top: 'breton', bottoms: 'overalls', shoes: 'boston-clogs' }), look: look({ skin: 1, hair: 'curly', hairColor: 'auburn', height: 167 }) },
-  { kit: kit({ head: 'cap-red', top: 'tee-cream', bottoms: 'dickies-khaki', shoes: 'crocs' }), look: look({ skin: 5, hair: 'buzz', hairColor: 'black', height: 186 }) },
+  { kit: kit({ head: 'cap-red', top: 'tee-cream', bottoms: 'dickies-khaki', shoes: 'arizona' }), look: look({ skin: 5, hair: 'buzz', hairColor: 'black', height: 186 }) },
   { kit: kit({ top: 'rugby', bottoms: 'jorts-knee', shoes: 'chucks-black' }), look: look({ skin: 4, hair: 'ponytail', hairColor: 'black', height: 164 }) },
   { kit: kit({ head: 'beret', top: 'ringer-red', bottoms: 'jeans-rolled', shoes: 'docs' }), look: look({ skin: 2, hair: 'long', hairColor: 'white', height: 162 }) },
-  { kit: kit({ head: 'mill-cap', top: 'argyle-sweater', bottoms: 'work-pants', shoes: 'work-boots' }), look: look({ skin: 2, hair: 'short', hairColor: 'grey', beard: 'full', height: 177 }) },
-  { kit: kit({ top: 'tee-mustard', bottoms: 'baggies-navy', shoes: 'crocs' }), look: look({ skin: 5, hair: 'afro', hairColor: 'black', height: 172 }) },
+  { kit: kit({ head: 'mill-cap', top: 'flannel-red', bottoms: 'work-pants', shoes: 'work-boots' }), look: look({ skin: 2, hair: 'short', hairColor: 'grey', beard: 'full', height: 177 }) },
+  { kit: kit({ top: 'tee-mustard', bottoms: 'baggies-navy', shoes: 'arizona' }), look: look({ skin: 5, hair: 'afro', hairColor: 'black', height: 172 }) },
   { kit: kit({ head: 'beanie', top: 'fair-isle', bottoms: 'jeans-rolled', shoes: 'boots' }), look: look({ skin: 1, hair: 'shaggy', hairColor: 'brown', beard: 'stubble', height: 181 }) },
 ];
 

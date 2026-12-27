@@ -207,7 +207,7 @@ expect(STASHES.length >= 60 * SNUG, `only ${STASHES.length} stashes could be pla
 // for a shift asked for while coasting, with the ring it is waiting to go to lit. Its arrow points the way to shift, never past the last cog.
 {
   const D = await import('./src/geardial.js'), P = await import('./src/physics.js'), tune = { ...P.NEUTRAL, rings: [24, 36, 46], cogs: [28, 24, 20, 17, 15, 13, 12], shiftTime: 0.5 };
-  const flat = { SURFACES: world.SURFACES, HALF: 9999, height: () => 0, surfaceAt: () => 'road', blocked: () => null }, b = P.createBike(0, 0, 0, flat, tune), c = D.freshChain(), none = { steer: 0, lean: 0, front: 0, rear: 0, brake: 0, stand: 0, hop: 0, hopHeld: 0, walk: 0, shift: 0, shiftFront: 0 };
+  const flat = { SURFACES: world.SURFACES, HALF: 9999, height: () => 0, surfaceAt: () => 'road', blocked: () => null }, b = P.createBike(0, 0, 0, flat, tune), c = D.freshChain(), none = { pedal: 0, steer: 0, lean: 0, front: 0, rear: 0, brake: 0, stand: 0, hop: 0, hopHeld: 0, walk: 0, shift: 0, shiftFront: 0 };
   const ride = (n, i) => { for (let k = 0; k < n; k++) { P.stepBike(b, { ...none, ...i, shift: k ? 0 : i.shift ?? 0, shiftFront: k ? 0 : i.shiftFront ?? 0 }, 1 / 60, flat); D.stepChain(c, b, 1 / 60); } };
   b.auto = false; b.ring = 1; b.cog = 3; b.vz = 7; ride(60, { pedal: 1 });
   expect(c.ring === 1 && c.cog === 3, 'the gear picture does not show the gear you are in');
@@ -215,6 +215,14 @@ expect(STASHES.length >= 60 * SNUG, `only ${STASHES.length} stashes could be pla
   while (b.shifting > 0) ride(1, { pedal: 1 }); expect(c.cog === 4, 'the chain on the gear picture lands after the real one');
   ride(30, { pedal: 0, shiftFront: 1 }); expect(b.ring === 1 && c.ring === 1 && D.asked(b)[0] === 2, 'a shift asked for while coasting is not shown waiting');
   ride(90, { pedal: 1 }); expect(b.ring === 2 && c.ring === 2 && D.asked(b)[0] === 2, 'the shift that waited never landed on the gear picture');
+  // Stopped: one click each way on each lever, however often it is pressed; the chain stays till the cranks turn, then lands there. Rolling, as many as you click.
+  const stop = (ring, cog) => { b.ring = ring; b.cog = cog; b.vx = b.vz = 0; b.shifting = 0; b.queued.rear = b.queued.front = 0; ride(20, {}); }, press = (n, i) => { for (let k = 0; k < n; k++) ride(4, i); };
+  stop(0, 2); press(3, { shift: 1 }); press(3, { shiftFront: 1 });
+  expect(b.cog === 2 && b.ring === 0 && c.cog === 2 && `${D.asked(b)}` === '1,3', 'stopped, the levers should wind on one click each and the chain stay put');
+  press(2, { shift: -1 }); expect(`${D.asked(b)}` === '1,1' && b.queued.rear === -1, 'stopped, the rear lever should go back one the other way');
+  ride(90, { pedal: 1 }); expect(b.ring === 1 && b.cog === 1 && c.ring === 1 && c.cog === 1 && Math.hypot(b.vx, b.vz) > 1, 'the gear picked at a stop is not the one the first pedal strokes shift into');
+  stop(0, 6); press(2, { shift: 1 }); expect(b.queued.rear === 0, 'a click past the last cog should not wait');
+  stop(1, 2); b.vz = 6; press(3, { shift: 1 }); expect(b.queued.rear === 3, 'clicks while coasting should all wait');
   const at = o => D.hint({ tune, vx: 0, vz: 6, ratio: 36 / 17, rpm: 90, gearPower: 1, pedalling: true, ...o });
   expect(at({}) === 0 && at({ rpm: 125 }) === 1 && at({ gearPower: 0.5 }) === -1 && at({ rpm: 125, ratio: 46 / 12 }) === 0 && at({ gearPower: 0.5, walking: true }) === 0, 'the arrow on the gear picture points the wrong way');
 }
@@ -1610,7 +1618,7 @@ console.log('\nRiding moves on flat pavement:');
   // BB guns: every one drops less over 18 m than the best slingshot, and a pump gun pumped three times drops more
   // than at ten (it is sighted in at ten, so a short-pumped shot hits low).
   const dropAt = (g, power = 1) => { const p = launch('stone', 0, 1.5, 0, 0, 0, power, g); let d = null; fly(p, flat, q => { if (d == null && q.z >= 18) d = 1.5 - q.y; }); return d; };
-  const guns = Object.entries(SLINGS).filter(([, g]) => g.type !== 'sling' && g.type !== 'bow'), pump = guns.find(([, g]) => g.type === 'pump')[1];
+  const guns = Object.entries(SLINGS).filter(([, g]) => g.type !== 'sling' && g.type !== 'bow' && !g.toy), pump = guns.find(([, g]) => g.type === 'pump')[1];
   console.log(`  BB guns drop ${guns.map(([id, g]) => `${id} ${(dropAt(g) * 100).toFixed(0)}`).join(', ')} cm at 18 m; the pump gun at 3 pumps ${(dropAt(pump, 0.3) * 100).toFixed(0)} cm`);
   expect(guns.length >= 4 && guns.every(([, g]) => dropAt(g) < Math.min(...drop) && g.scatter > 0) && dropAt(pump, 0.3) > dropAt(pump) * 1.5, 'BB guns do not shoot flatter than a stone, or pumping does nothing');
   // Flight: the disc's numbers shape the flight. On flat calm ground at full power, hyzer finishes left of
@@ -3273,6 +3281,14 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   const c = S.CHALLENGES.find(q => q.id === 'iced'), all = { owned: { frame: { 'iced-out-bust-down': 1 } }, closet: ['grill', 'rolex', 'diamond-socks'] };
   expect(p.frame.bling && t.wheelbase > 1 && c.test(all) && !c.test({ ...all, closet: ['grill', 'rolex'] }), 'the iced-out frame does not build, or the challenge counts wrong');
   console.log(`\nIced out: ${iced.map(s => `${s.cloth ?? s.id} ${s.spot} (${Math.round(s.x)}, ${Math.round(s.z)}), ${Math.round(world.nearestPath(s.x, s.z)[0])} m from a path`).join('; ')}.`);
+}
+
+// Nobody but the player wears the loud things (apparel.js LOUD): not the other riders, and nobody a story dresses by name.
+{
+  const fs = await import('node:fs'), src = new URL('./src/', import.meta.url), A = await import('./src/apparel.js'), named = new RegExp(`'(${A.LOUD.join('|')})'`), draws = ['apparel.js', 'riderMesh.js', 'itemMesh.js', 'localbook.js'];
+  expect(A.LOUD.every(id => A.CLOTH[id]), 'a loud piece is no piece of clothing');
+  for (let n = 0; n < 400; n++) { const id = Object.values(A.someone(n).kit).find(q => q !== 'none' && (!A.CLOTH[q] || A.LOUD.includes(q))); expect(!id, `rider ${n} wears ${id}`); }
+  for (const f of fs.readdirSync(src, { recursive: true }).filter(f => f.endsWith('.js') && !draws.includes(f))) { const m = fs.readFileSync(new URL(f, src), 'utf8').match(named); expect(!m, `${f} dresses somebody in ${m?.[1]} (apparel.js LOUD)`); }
 }
 
 // Your garage, the people who want bikes, the story, the challenges and the alleycat (2026-12-18).
@@ -6886,7 +6902,7 @@ if (world.PARKS) {
 // moves nothing, and takes only trees and shrubs; on made-up hills a carve holds its line, the shape of the turns is what keeps the speed down, a hockey stop stops, and pops, spins, flips
 // and falls do as they say; every run on the map can be skied from top to bottom; and every rail the bike has is slid on skis.
 {
-  const { newSkier, stepSki, newFeet, feetOf } = await import('./src/ski.js'), { cutRuns, pistes, pisteAt, spotOn } = await import('./src/pistes.js'), { at: spot } = await import('./src/grind.js');
+  const { newSkier, stepSki, newFeet, feetOf, triggerOf } = await import('./src/ski.js'), { cutRuns, pistes, pisteAt, spotOn } = await import('./src/pistes.js'), { at: spot } = await import('./src/grind.js');
   const all = () => JSON.stringify([world.STASHES, world.CAPS, world.PLATES, world.SIGHTS, world.ROCKS, world.LOGS, world.BUILDINGS, PATHS.map(p => p.pts), world.GRINDS.length]), had = all(), stood = TREES.length, t0 = performance.now(), cut = cutRuns(world), runs = pistes(world), ms = performance.now() - t0;
   expect(all() === had && cut === stood - TREES.length && cut < stood * 0.03, `cutting the ski runs moved something, or felled too much: ${cut} of ${stood}`);
   const hill = (f, blockedAt = () => null) => ({ height: f, surfaceAt: () => 'dirt', blocked: blockedAt, HALF: 1e5, GRINDS: [] }), slope = p => hill((x, z) => -p * z), speed = s => Math.hypot(s.vx, s.vz);
@@ -6899,6 +6915,12 @@ if (world.PARKS) {
   // Butters: held and steered it goes round, let go of it comes down forward or switch, never over, and barely slower; popped, it goes on in the air; the stick drawn back is the tail, but not in a turn.
   for (const press of [1, -1]) for (const T of [0.3, 0.55, 0.8, 1.1, 1.6]) { const { s, ev, has } = go(slope(0.2), 8, 5, t => (t < T ? { press, steer: 1 } : {})), name = ev.find(e => e.kind === 'trick')?.name ?? ''; expect(!has('fall') && !s.press && !s.spun && (T < 0.5 || /butter \d{3}/.test(name)) && speed(s) > 7, `a butter ${press} held ${T} s: ${name || 'nothing'}, ${speed(s).toFixed(1)} m/s`); }
   { const { ev } = go(slope(0.2), 9, 4, t => (t < 0.6 ? { press: 1, steer: 1, hop: t > 0.2 } : { steer: t < 0.9 ? 1 : 0 })), name = ev.find(e => e.kind === 'trick')?.name ?? ''; expect(/Nose butter/.test(name) && ev.some(e => e.kind === 'pop'), `popped out of a butter: ${name}`); }
+  // Finn, 2026-12-27: "for the nose and tail butter, you can also kind of like turn in them ... nose press up around a corner a little, or ... tail slash".
+  for (const press of [1, -1]) {
+    const turn = way => go(slope(0.2), 9, 2.5, t => t < 2 ? { press, steer: 0.6 * way } : {}), [l, r] = [turn(-1), turn(1)], sl = go(slope(0.2), 9, 2, t => t < 1.2 ? { press, slide: t > 0.3 && t < 1 ? 1 : 0 } : {}), name = e => e.ev.find(q => q.kind === 'trick')?.name ?? 'nothing';
+    expect(l.s.heading > 0.35 && r.s.heading < -0.35 && !l.s.back && !r.s.back && /press/.test(name(l)) && speed(r.s) > 7, `a press ${press} steered round: ${l.s.heading.toFixed(2)} and ${r.s.heading.toFixed(2)} rad, ${name(l)}`);
+    expect(/slash/.test(name(sl)) && Math.abs(sl.s.heading) > 0.2 && !sl.s.press && speed(sl.s) > 6, `a slash on ${press}: ${name(sl)}, ${sl.s.heading.toFixed(2)} rad`);
+  }
   // Finn, 2026-12-27: "if you nose butter off things you should catch air", with no hop; and "sliding control and grip/slip stuff being fun and intuitive is crucial": how far across is the trigger's, let go of
   // still steering the edges take you off the way the skis point, and let go of altogether they come back in line.
   { const lips = { jump: z => z < 30 ? 0 : z < 36 ? (z - 30) ** 2 * 0.028 : 0, roll: z => 0.6 * Math.exp(-(((z - 34) / 4) ** 2)), drop: z => z < 34 ? 0 : -Math.min(1.2, (z - 34) * 3), break: z => z < 34 ? 0 : -0.25 * (z - 34), ripples: z => 0.12 * Math.sin(z / 3) };
@@ -6913,6 +6935,9 @@ if (world.PARKS) {
     const feet = (stick, steer = 0) => { const f = newFeet(), kinds = []; let up = 0; const { s } = go(slope(0.2), 11, 3, (t, s) => { up = Math.max(up, s.y + 0.2 * s.z); const [x, y] = stick(t); return { steer, ...feetOf(f, x, y, true, DT) }; }); return { s, up }; };
     const held = [0.3, 0.6, 1].map(x => go(slope(0.2), 11, 1.5, (f => () => feetOf(f, x, 0, true, DT))(newFeet())).s.swing), L = [1, -1].map(x => feet(t => [t > 0.3 && t < 0.42 ? x : 0, 0]).s), pops = [0.6, 1].map(y => feet(t => [0, t > 0.3 && t < 0.8 ? y : t > 0.83 && t < 0.95 ? -1 : 0]).up), eased = feet(t => [0, t > 0.3 && t < 0.8 ? 1 : 0]).up;
     expect(held[0] > 0.3 && held[1] > held[0] + 0.15 && held[2] > held[1] + 0.15 && L.every(s => s.back && !s.press && speed(s) > 9) && pops[0] > 0.4 && pops[1] > pops[0] + 0.15 && eased < 0.1, `the right stick: slides ${held.map(v => v.toFixed(2))}, flicked round ${L.map(s => s.back)}, hops ${pops.map(v => v.toFixed(2))} m, let up ${eased.toFixed(2)}`);
+    // R2: how far it is pulled is how far across, to the side steered as it was squeezed whatever the stick does then, and with no stick to one side or the other.
+    const pull = (p, steer) => go(slope(0.2), 11, 1.5, (f => (t, s) => ({ steer: steer(t), slide: triggerOf(f, p, steer(t), s) }))({ side: 0 })).s.swing * 57.3, by = [0.05, 0.2, 0.5, 1].map(p => pull(p, t => t < 0.3 ? 0.5 : 0)), kept = pull(0.5, t => t < 0.3 ? -0.5 : 0.5), none = pull(0.5, () => 0);
+    expect(by[0] > 5 && by[0] < 18 && by[1] > by[0] + 4 && by[1] < 30 && by[2] > 32 && by[2] < 55 && by[3] > 65 && kept < -30 && Math.abs(none) > 30, `R2 at 0.05, 0.2, 0.5 and 1 slides ${by.map(v => v.toFixed(0))} degrees; steered the other way since, ${kept.toFixed(0)}; no stick, ${none.toFixed(0)}`);
     const end = b => speed(go(slope(0.2), 12, 2, () => ({ brake: b })).s), ends = [0.4, 0.7, 1].map(end); expect(ends[0] > 9 && ends[0] > ends[1] + 1 && ends[1] > ends[2] + 1, `slides at 0.4, 0.7 and 1 of the trigger, after 2 s from 12 m/s: ${ends.map(v => v.toFixed(1))}`); }
   // Finn, 2026-12-26: "butters need work ... nose butter, tail butter, 360's": half of it on the snow, then popped with everything let go of, comes all the way round; a full hop on the flat has room for a 360; and the
   // nose asked for as the snow comes up is a press to land in, not a flip.
@@ -7321,6 +7346,57 @@ if (!process.env.MAP) {
   for (let n = 3; n <= 16; n++) for (let i = 0; i < n; i++) { const a = i / n * 2 * Math.PI; expect(H.slotAt(n, Math.sin(a), -Math.cos(a)) === i, `quick hands: slot ${i} of ${n} on the wheel is picked wrong`); }
   expect(H.slotAt(8, 0.1, 0.1) === -1 && H.powerAt(0) === H.TAP && H.powerAt(H.FULL) === 1 && H.powerAt(9) === 1 && H.powerAt(0.3) < H.powerAt(0.5), 'quick hands: the throw or the wheel at rest is wrong');
   console.log(`Quick hands: ${shot} shots on foot all go where the crosshair is.`);
+}
+// Shooting from whatever carries you (mountaim.js): from each seat, past the shoulder or from your own eyes, everything there is to shoot with hits what the
+// crosshair is on, up, down and to either side; both hands can reach where they hold it; the buttons it takes are gone from the mount's controller and no others.
+if (!process.env.MAP) {
+  const M = await import('./src/mountaim.js'), H = await import('./src/quickhands.js'), { SLINGS, RIFLES, SHOTGUNS } = await import('./src/gear.js'), { launch, step, passBy } = await import('./src/throws.js'), { paintGun } = await import('./src/paintball.js');
+  const flat = { ...world, height: () => -50, surfaceAt: () => 'grass', blocked: () => null }, eye = [0, 12, 0], wide = [], ids = Object.keys({ ...SLINGS, ...RIFLES, ...SHOTGUNS }), open = () => true; let shot = 0;
+  for (const id of ids) {
+    const g = M.mountGun(id), look = paintGun(id).look;
+    for (const seat in M.SEATS) for (const [yaw, pitch] of [[0, 0], [2.4, -0.5], [-1.6, 0.4]]) for (const far of [8, 25]) {
+      const cam = M.overShoulder(eye, yaw, pitch, M.SEATS[seat], open), dir = M.dirOf(yaw, pitch), mark = cam.map((v, i) => v + dir[i] * (far + M.SEATS[seat].back)), to = H.crosshairOn(cam, dir, 0.6 + M.SEATS[seat].back, (x, y) => y > -49, [[...mark, 0.2]]);
+      const at = H.shotAt(eye, to, g), s = launch('stone', ...eye, at.yaw, at.pitch, 1, g); let near = Infinity;
+      for (let t = 0; t < 4 && !s.done; t += 1 / 240) { const a = [s.x, s.y, s.z]; step(s, 1 / 240, flat); near = Math.min(near, passBy(a, [s.x, s.y, s.z], mark)); }
+      shot++; if (!(near < 0.25)) wide.push(`${id} from the ${seat} at ${far} m: ${near.toFixed(2)} m off`);
+    }
+    for (const drawn of [0, 1]) for (const pitch of [-0.8, 0, 0.8]) { const h = M.holdOf(look, eye, 0, pitch, { drawn }); h.hands.forEach((p, i) => { const sh = [i ? 0.19 : -0.19, eye[1] - 0.27, 0], d = Math.hypot(...p.map((v, k) => v - sh[k])); if (d > 0.82) wide.push(`${id}: the ${i ? 'left' : 'right'} hand is ${d.toFixed(2)} m from its shoulder`); }); }
+  }
+  expect(!wide.length, `shooting as you ride: ${wide.length} wrong of ${shot} shots: ${wide.slice(0, 5).join('; ')}`);
+  const on = { pressed: true, value: 1 }, left = M.without({ pad: { axes: [1, 1, 1, 1], buttons: Array(17).fill(on) } }).pad;
+  expect(left.axes.join() === '1,1,0,0' && left.buttons.every((b, i) => (b.value === 0) === [3, 6, 7, 11].includes(i)), "shooting as you ride: the gun takes other buttons than its own from the mount");
+  console.log(`Shooting as you ride: ${shot} shots from ${Object.keys(M.SEATS).length} kinds of seat go where the crosshair is.`);
+}
+// The target runs and the paintball that is played riding (mountruns.js, mountmatch.js), on every map: each course is the same found twice, its targets stand on
+// open ground, on the water or in clear air, ahead of you one after another and in reach; ridden at a good pace with every one hit it is a gold, and with none it
+// is nothing; and a match with nobody aiming for you stays on its ground, moves nobody faster than their mount goes, and comes to an end.
+{
+  const R = await import('./src/mountruns.js'), { createMountMatch, MATCH, TIME } = await import('./src/mountmatch.js'), { pistes, spotOn } = await import('./src/pistes.js'), { afloat } = await import('./src/boats.js'), { SLINGS } = await import('./src/gear.js');
+  let seed = 7; const { findHerds } = await import('./src/herds.js'), herds = paintHerds ?? findHerds(world), t0 = performance.now(), list = R.courses(herds, pistes(world)), ms = performance.now() - t0, bad = [], said = [], air = c => c.kind === 'air';
+  for (const c of list) {
+    const K = R.KIND[c.kind], say = w => bad.push(`${K.name} at ${c.x.toFixed(0)}, ${c.z.toFixed(0)}: ${w}`);
+    if (c.n < 6 || ![c.x, c.z, c.heading, c.len, ...c.end].every(Number.isFinite)) say('too few targets, or a number missing');
+    for (const [i, m] of c.marks.entries()) {
+      if (air(c) ? m.y - world.height(m.x, m.z) < 6 : c.kind === 'boat' ? !afloat(m.x, m.z) : world.surfaceAt(m.x, m.z) === 'water' || world.blocked(m.x, m.z, 0, undefined, 0.2)) say(`target ${i + 1} is in something`);
+      const o = c.marks[i - 1]; if (o && Math.hypot(o.x - m.x, o.z - m.z) > (air(c) ? 120 : 85)) say(`target ${i + 1} is far from the last`);
+    }
+    const good = c.len / K.per; if (R.result(c, c.kind, good, c.n).medal !== 'gold' || R.result(c, c.kind, good, 0).medal) say('the medals are wrong');
+    if (R.over(c, c, c, 0)) say('over before it starts');
+    if (!(c.kind in MATCH)) continue;
+    world.feetAt(null);
+    const M = createMountMatch({ course: c, rand: () => (seed = seed * 16807 % 2147483647) / 2147483647 }), at = { x: c.x, y: air(c) ? c.y + 2 : world.height(c.x, c.z) + 1.5, z: c.z }, top = { horse: 20, boat: 4, ski: 24, air: 26 }[c.kind]; let s = 0, fast = 0, lost = 0;
+    for (let i = 0; i < (TIME + 1) * 30 && !M.over; i++) {
+      if (c.kind === 'ski') { const o = spotOn(c.piste, s = Math.min(s + 0.3, c.piste.len)); Object.assign(at, { x: o.x, z: o.z, y: world.height(o.x, o.z) + 1.5 }); }
+      if (air(c)) Object.assign(at, { x: at.x + Math.sin(c.heading + i / 200) * 0.36, z: at.z + Math.cos(c.heading + i / 200) * 0.36, y: Math.max(at.y - 0.03, world.height(at.x, at.z) + 20) });
+      M.step(1 / 30, at); M.events.length = 0;
+      for (const p of M.players) if (!p.me) { fast = Math.max(fast, Math.hypot(p.vx, p.vz)); if (!Number.isFinite(p.x + p.y + p.z + p.vy) || Math.hypot(p.x - at.x, p.z - at.z) > (air(c) ? 260 : 140)) lost++; }
+    }
+    if (world.feetAt(null) !== null) say('a paint match leaves the land as somebody else stands on it');
+    if (!M.over) say('a paint match never ends'); if (lost) say('a rider in a paint match is lost'); if (!(fast < top)) say(`a rider in a paint match does ${fast.toFixed(0)} m/s`);
+  }
+  for (const k of Object.keys(R.KIND)) { const n = list.filter(c => c.kind === k).length; if (n) said.push(`${n} ${k}`); if (!SLINGS[R.PRIZE[k]]?.shop) bad.push(`the ${k} run gives nothing there is`); }
+  expect(!bad.length, `target runs: ${bad.slice(0, 6).join('; ')}`);
+  console.log(`Target runs from the saddle, the boat and the air: ${said.join(', ') || 'none'} (found in ${ms.toFixed(0)} ms).`);
 }
 // His hands in the scenes of Second Best Day Ever (src/second/props.js createArm): the back of a hand turned outward is on its own side whichever way he faces,
 // a thumb is never on the wrong side of a left hand, no hold bends the wrist further than a wrist goes, and the forearm ends at the heel of the hand.
@@ -9138,7 +9214,7 @@ if (!process.env.MAP) { // The 8:15 (docs/train.md): its table holds what its ch
 { // Story mode (docs/story-mode.md): its table holds what its parts have, and the ways on this map can be ridden.
   const { YEAR, YEAR_STEPS, YEAR_WRITES } = await import('./src/year/story.js'), { YEAR_PLACES } = await import('./src/year/places.js'), { WATER_PLACES } = await import('./src/water/places.js'), { YEAR_MAPS } = await import('./src/maps.js'), { readFileSync } = await import('fs'), W = await import('./src/world.js'), bad = [], here = YEAR_PLACES[MAP_ID]; let far = 0, ways = 0;
   if (!process.env.MAP) {
-    const file = { out: 'train', in: 'train' };
+    const file = { out: 'train', in: 'train', over: 'train', arrive: 'train' };
     for (const p of YEAR) { if (!YEAR_MAPS[p.id]) bad.push(`${p.id} is on no map`); const src = readFileSync(`src/year/${file[p.id] ?? p.id}.js`, 'utf8'), said = (YEAR_STEPS[p.id] ?? []).map(q => q[0]); if (file[p.id]) { for (const q of said) if (!src.includes(`'${q}'`)) bad.push(`${p.id}.${q} is not in ${file[p.id]}.js`); continue; } const has = [...src.matchAll(/\{ id: '(\w+)', run\b/g)].map(m => m[1]); if (!has.length || has.join() !== said.join()) bad.push(`${p.id}: steps ${has.join()} against ${said.join()} in story.js`); }
     // The tool roll: every tool but the first says who hands it over and where, every job that turns you away names a tool there is, and being given it opens that job.
     const T = await import('./src/year/tools.js'), { MAPS } = await import('./src/maps.js'), { RIDER } = await import('./src/saves.js'), st = {};

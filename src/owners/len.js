@@ -12,9 +12,9 @@ import * as T from './things.js';
 const PI = Math.PI, wear = (k, l) => ({ kit: kit(k), look: { skin: 1, hair: 'short', hairColor: 'brown', beard: 'none', height: 178, ...l } });
 // Both of them as they were in any year, for whoever needs them later.
 export const LEN = y => wear({ top: ['flannel-green', 'tee-heather', 'flannel-red', 'thermal', 'pocket-tee-navy', 'pocket-tee-brown', 'tee-sky', 'flannel-green', 'pocket-tee-navy', 'flannel-red', 'wool-sweater', 'pocket-tee-brown'][y - 1986] ?? 'flannel-green', over: y === 1989 ? 'mackinaw' : 'none', bottoms: y === 1994 ? 'dickies-khaki' : 'jeans-rolled', shoes: 'work-boots', eyes: 'wire-specs' }, { hairColor: y >= 1995 ? 'grey' : 'brown', beard: y >= 1990 ? 'moustache' : 'none' });
-export const TESS = y => wear({ head: y === 1989 ? 'pom-beanie' : 'none', top: { 1989: 'xmas-sweater', 1990: 'tie-dye', 1992: 'ringer-red', 1993: 'wool-sweater', 1994: 'tee-cream' }[y] ?? 'flannel-red', bottoms: y === 1990 || y === 1997 ? 'jorts-knee' : 'jeans-rolled', shoes: y >= 1995 ? 'docs' : 'chucks-red', socks: 'crew-white' }, { hair: 'ponytail', height: TALLS[y] ?? 165 });
+export const TESS = y => wear({ head: y === 1989 ? 'pom-beanie' : 'none', top: { 1989: 'xmas-sweater', 1990: 'tee-sky', 1992: 'ringer-red', 1993: 'wool-sweater', 1994: 'tee-cream' }[y] ?? 'flannel-red', bottoms: y === 1990 || y === 1997 ? 'jorts-knee' : 'jeans-rolled', shoes: y >= 1995 ? 'docs' : 'chucks-red', socks: 'crew-white' }, { hair: 'ponytail', height: TALLS[y] ?? 165 });
 const ANN = wear({ top: 'tee-mustard', bottoms: 'jeans-rolled', shoes: 'chucks-black' }, { skin: 2, hair: 'long', hairColor: 'black', height: 166 });
-const ROSA = wear({ head: 'straw-hat', top: 'aloha', bottoms: 'work-pants', shoes: 'boston-clogs' }, { hair: 'bun', hairColor: 'grey', height: 160 });
+const ROSA = wear({ head: 'straw-hat', top: 'breton', bottoms: 'work-pants', shoes: 'boston-clogs' }, { hair: 'bun', hairColor: 'grey', height: 160 });
 const BUYER = wear({ head: 'cap-green', top: 'rugby', bottoms: 'dickies-khaki', shoes: 'boots', eyes: 'aviators' }, { skin: 2, hair: 'shaggy', hairColor: 'brown', beard: 'full', height: 184 });
 
 export const rider = { who: LEN(1986), bike: BIKES.len, mark: g => mark(g, marksOf('D')) };

@@ -16,7 +16,7 @@ export const loftAt = look => clamp(0.12 + 0.9 * look, -0.6, 0.8);
 export const HOT = 1.3;                              // s a slingshot or gun stays up after the last shot
 export const AIM = { third: 42, first: 40, far: 1.75, side: 0.55 };   // L2 held: how narrow the view, and how close over the shoulder (m)
 // A gun that needs work between shots is worked by itself here: a lever or a crossbow as soon as it has gone off, a pump gun kept pumped.
-export const quickGun = g => g.type === 'pump' ? { ...g, type: 'pistol', cock: 0.8 } : g.type === 'lever' || g.type === 'crossbow' ? { ...g, type: 'pistol' } : g;
+export const quickGun = g => g.type === 'pump' ? { ...g, type: 'pistol', cock: 0.8 } : g.type === 'lever' || g.type === 'crossbow' || g.type === 'rifle' || g.type === 'shotgun' ? { ...g, type: 'pistol' } : g;
 
 // What the crosshair is on: from the camera, cam [x, y, z], along dir (unit), starting `from` metres out so nothing between you and the
 // camera counts. free(x, y, z): nothing there. marks: [[x, y, z, r]] small things to hit, which count if the crosshair is within r of them,

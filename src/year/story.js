@@ -9,6 +9,10 @@ export const YEAR = [
   { id: 'in', name: 'The last stop', kind: 'set', play: async how => (await import('./train.js')).playTrain('in', how) },
   { id: 'dusk', name: 'Little Ringham', kind: 'world', load: () => import('./dusk.js'), fresh: true, cover: cover('', '') },
   { id: 'day', name: 'The other side of the list', kind: 'world', load: () => import('./day.js'), cover: cover('', '') },
+  { id: 'over', name: 'The second train', kind: 'set', play: async how => (await import('./train.js')).playTrain('over', how) },
+  { id: 'nights', name: 'Standing Water, chapter two', kind: 'world', load: () => import('./nights.js'), cover: cover('2', 'Night shift') },
+  { id: 'arrive', name: 'December', kind: 'set', play: async how => (await import('./train.js')).playTrain('arrive', how) },
+  { id: 'wren', name: 'Wrenchberg', kind: 'world', load: () => import('./wren.js'), cover: cover('', '') },
 ];
 // Every step, with its name for watching it again.
 export const YEAR_STEPS = {
@@ -17,5 +21,9 @@ export const YEAR_STEPS = {
   in: [['stop', 'The last stop']],
   dusk: [['platform', 'Hal'], ['lamps', 'The lamps'], ['table', 'Dominoes'], ['stand', 'Make it go'], ['yours', 'The drawbridge'], ['after']],
   day: [['morning', 'The other side'], ['up'], ['lift', 'The little lift'], ['round'], ['signal', 'The station signal'], ['rest']],
+  over: [['late', 'A little behind']],
+  nights: [['light', 'You’ll see it'], ['shift', 'The other shift'], ['dig', 'By the pine'], ['bucket', 'The bucket'], ['pour', 'Eight'], ['sunrise', 'Before the sun']],
+  arrive: [['old', 'The old gap']],
+  wren: [['rain', 'Summer'], ['snow', 'It snowed'], ['out'], ['hum', 'It hums'], ['carry'], ['fire', 'Good morning'], ['back'], ['ride', 'Over the lake'], ['end']],
 };
-export const YEAR_WRITES = { lamps: [['dusk', 'lamps']], bridge: [['dusk', 'yours']], lift: [['day', 'lift']], signal: [['day', 'signal']], mo: [['day', 'round'], ['day', 'rest']], walt: [['day', 'round'], ['day', 'rest']] };
+export const YEAR_WRITES = { lamps: [['dusk', 'lamps']], bridge: [['dusk', 'yours']], lift: [['day', 'lift']], signal: [['day', 'signal']], mo: [['day', 'round'], ['day', 'rest']], walt: [['day', 'round'], ['day', 'rest']], moTold: [['day', 'round'], ['day', 'rest']], waltTold: [['day', 'round'], ['day', 'rest']], gondola: [['wren', 'ride']], ferris: [['wren', 'fire']] };

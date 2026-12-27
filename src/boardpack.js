@@ -12,8 +12,8 @@ const look = (skin, hair, hairColor, beard, height) => ({ skin, hair, hairColor,
 // Marit has skated this road for thirty years. Teo films it. Pip is nine and faster than you. Duncan came for the breakfast.
 export const ROAD_CREW = {
   Marit: { name: 'Marit', kit: kit('thermal', 'work-pants', 'vans-old-skool', { over: 'puffer-vest' }), look: look(1, 'ponytail', 'grey', 'none', 171), goofy: false },
-  Teo: { name: 'Teo', kit: kit('tee-mustard', 'dickies-cutoffs', 'chucks-black', { carry: 'fanny-pack' }), look: look(5, 'curly', 'black', 'stubble', 180), goofy: true },
-  Pip: { name: 'Pip', kit: kit('ringer-red', 'jorts-knee', 'vans-checker', { over: 'windbreaker' }), look: look(3, 'shaggy', 'blond', 'none', 132), goofy: false },
+  Teo: { name: 'Teo', kit: kit('tee-mustard', 'dickies-cutoffs', 'chucks-black', { carry: 'hip-pack' }), look: look(5, 'curly', 'black', 'stubble', 180), goofy: true },
+  Pip: { name: 'Pip', kit: kit('tee-cream', 'jorts-knee', 'vans-old-skool', { over: 'hoodie-navy' }), look: look(3, 'shaggy', 'blond', 'none', 132), goofy: false },
   Duncan: { name: 'Duncan', kit: kit('flannel-green', 'cords', 'samba', { carry: 'daypack' }), look: look(2, 'short', 'ginger', 'full', 187), goofy: true },
 };
 
