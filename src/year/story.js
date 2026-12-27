@@ -22,6 +22,10 @@ export const YEAR = [
   { id: 'white', name: 'One mitten', kind: 'set', play: async how => (await import('./train.js')).playTrain('white', how) },
   { id: 'slope', name: 'All the other ones', kind: 'world', load: () => import('./slope.js'), cover: cover('', '') },
   { id: 'thaw', name: 'The thaw', kind: 'world', load: () => import('./thaw.js'), cover: cover('', '') },
+  { id: 'mild', name: 'The last of the snow', kind: 'set', play: async how => (await import('./train.js')).playTrain('mild', how) },
+  { id: 'real', name: 'Standing Water, chapter five', kind: 'world', load: () => import('./real.js'), cover: cover('5', 'A real one') },
+  { id: 'dry', name: 'Nothing falls out', kind: 'set', play: async how => (await import('./train.js')).playTrain('dry', how) },
+  { id: 'hole', name: 'Not yet', kind: 'world', load: () => import('./hole.js'), cover: cover('', '') },
 ];
 // Every step, with its name for watching it again.
 export const YEAR_STEPS = {
@@ -43,5 +47,9 @@ export const YEAR_STEPS = {
   white: [['mitten', 'One mitten']],
   slope: [['van', 'The bread van'], ['rope', 'It takes two'], ['lifts', 'All seven'], ['up', 'Wren’s skis'], ['down', 'Follow Frank'], ['fire', 'Last chair'], ['glove', 'Lost gloves'], ['rest'], ['ring', 'In July'], ['after']],
   thaw: [['rain', 'Rain in the night'], ['out', 'Wheel to wheel'], ['two', 'The other glove'], ['dry', 'They all saw'], ['rest'], ['ring', 'Nearly spring'], ['after']],
+  mild: [['snow', 'The last of the snow']],
+  real: [['heat', 'Ninety-six'], ['up', 'Snow, coming up'], ['cones', 'Her cones'], ['found', 'Sitting down for a minute'], ['ice', 'Over the ice'], ['july', 'Late']],
+  dry: [['out', 'Nothing falls out']],
+  hole: [['home', 'One left'], ['lane', 'That’s dry'], ['look', 'Not yet'], ['after']],
 };
 export const YEAR_WRITES = { lamps: [['dusk', 'lamps']], bridge: [['dusk', 'yours']], lift: [['day', 'lift']], signal: [['day', 'signal']], mo: [['day', 'round'], ['day', 'rest']], walt: [['day', 'round'], ['day', 'rest']], moTold: [['day', 'round'], ['day', 'rest']], waltTold: [['day', 'round'], ['day', 'rest']], gondola: [['wren', 'ride']], ferris: [['wren', 'fire']], drawn: [['bridge', 'midnight']], lifts: [['slope', 'lifts']] };

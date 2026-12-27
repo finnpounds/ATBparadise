@@ -126,7 +126,7 @@ export function createTrailFx({ scene, world, bike, season = () => ({ fall: 1, t
       ice.opacity = Math.min(0.9, fill * 1.6);
       water.uniforms.fill.value = fill;
       water.uniforms.crowns.value = 0.35 + 0.65 * (season().leaves ?? 1);   // evergreens and bare branches in winter
-      puddles.visible = fill > 0.02;
+      puddles.visible = fill > 0.02 && !api.dry;
     }
     // Riding through a puddle throws water up off both wheels and out to both sides, more the faster and deeper, with a
     // splash as each goes in or a jump lands in it. A back wheel sliding through one throws far more (throwWater).
@@ -260,5 +260,6 @@ export function createTrailFx({ scene, world, bike, season = () => ({ fall: 1, t
     });
     leafMesh.instanceMatrix.needsUpdate = true;
   }
-  return { frame };
+  const api = { frame, dry: false };      // dry: none of the land's own puddles, for a story in which they have gone (year/hole.js)
+  return api;
 }
