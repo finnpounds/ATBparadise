@@ -207,7 +207,7 @@ expect(STASHES.length >= 60 * SNUG, `only ${STASHES.length} stashes could be pla
 // for a shift asked for while coasting, with the ring it is waiting to go to lit. Its arrow points the way to shift, never past the last cog.
 {
   const D = await import('./src/geardial.js'), P = await import('./src/physics.js'), tune = { ...P.NEUTRAL, rings: [24, 36, 46], cogs: [28, 24, 20, 17, 15, 13, 12], shiftTime: 0.5 };
-  const flat = { ...world, height: () => 0, surfaceAt: () => 'road', blocked: () => null }, b = P.createBike(0, 0, 0, flat, tune), c = D.freshChain(), none = { steer: 0, lean: 0, front: 0, rear: 0, brake: 0, stand: 0, hop: 0, hopHeld: 0, walk: 0, shift: 0, shiftFront: 0 };
+  const flat = { SURFACES: world.SURFACES, HALF: 9999, height: () => 0, surfaceAt: () => 'road', blocked: () => null }, b = P.createBike(0, 0, 0, flat, tune), c = D.freshChain(), none = { steer: 0, lean: 0, front: 0, rear: 0, brake: 0, stand: 0, hop: 0, hopHeld: 0, walk: 0, shift: 0, shiftFront: 0 };
   const ride = (n, i) => { for (let k = 0; k < n; k++) { P.stepBike(b, { ...none, ...i, shift: k ? 0 : i.shift ?? 0, shiftFront: k ? 0 : i.shiftFront ?? 0 }, 1 / 60, flat); D.stepChain(c, b, 1 / 60); } };
   b.auto = false; b.ring = 1; b.cog = 3; b.vz = 7; ride(60, { pedal: 1 });
   expect(c.ring === 1 && c.cog === 3, 'the gear picture does not show the gear you are in');
