@@ -171,6 +171,18 @@ Kingpin Pass and Easy Street: one paved hill and one flat street, three boards w
     a 20 inch ledge pressed, 17 in up on the park board, 11 on the cruiser, 5 on the downhill board, and nothing with no press; off a 6 inch kerb 17 in.
     A slide let go at 29 degrees and 29 mph: stick centred you go on 24 degrees round with 86% of the speed; bitten, 41 degrees with 76%, and it is never rough enough to throw you.
   - Guesses, unfelt: all of it. Not built: balance in a manual (you cannot fall out of one), presses on touch, a hand on the snow's twin for boards.
+- **Shoulders, and the slide stick under the thumb (2026-12-27).** Finn: "shoulders are still crazy... watch YouTube trailers and take screenshots", and of
+  the ride with his dials: "It just overall felt a little twitchy where it shouldn't be twitchy. Like twitchy where it should be stable, and stable where
+  I want it to be twitchy and have skill expression in the keys. So yeah, think about controls more."
+  - Shoulders: 21 frames of the Just Downhill trailer, from behind. There the chest is opened to the road, the arms are out to each side at the waist, and
+    the line of the shoulders banks with the body. Here that line lay flat in the board's plane whatever the spine did, so the chest was drawn at one angle
+    and the arms hung from another; it is now square to the spine (boardlook.js). `stand`, the two carves and `air` are opened to 0.6 to 0.7 with a hand out
+    each side, elbows hang down and a little out (they pointed back, which folded an arm held out to the side like a wing), the head no longer cranes
+    forward stood up, and the stood up heelside slide has its arms low in front of it, not straight out. Photographed on all three boards.
+  - The stick: measured at 30 mph, the first fifth of the slide stick was a 30 degree slide at a full g that took 9 mph and turned you 33 degrees off your
+    line, and the top two fifths all did the same thing (72, 86, 90 degrees; 14.7, 15.3, 15.4 mph). `hips()` in board.js is now between the thumb and
+    `slide`: a brush of the stick is nothing, a third over is about 20 degrees, half 39, four fifths 72, right over square. Keys and the computer rider are as they were.
+  - Guesses, unfelt: the power 1.3; all the arm shapes. Not known: whether he rode with the controller or keys, and where it felt twitchy (asked).
 - Not felt by Finn, so open: every number above; whether stick-right is the right way round for a slide; whether easing home is too strict or too kind;
   the poses, though they are now set against video; sound. The steeper hill and grippier wheels have not been ridden by him yet.
 - Later ideas: pumping, manuals, nollies, airs that come back in; more hills; racing a ghost of your best run; rain; cones

@@ -5,7 +5,7 @@
 import './unspeckle.js';
 import * as THREE from 'three';
 import { makeHill, makeStreet, makeLand, HALF, SHOULDER, START } from './boardhill.js';
-import { newBoard, step, speed, angle, switched, heelside, autopilot, WHEELS, FEEL, BOARD, BOARDS } from './board.js';
+import { newBoard, step, speed, angle, switched, heelside, autopilot, hips, WHEELS, FEEL, BOARD, BOARDS } from './board.js';
 import { buildBoard, buildRider, poseAll, buildLines, boardFrame, WHEEL_COLOR, LOOKS } from './boardlook.js';
 const bestKey = () => (set.place === 'street' ? 'street ' : '') + (b?.wheels ?? set.wheels);
 import { createBoardSound } from './boardsound.js';
@@ -315,7 +315,7 @@ function readInput(dt) {
     crouch: Math.max(clamp((ry - 0.2) / 0.7, 0, 1), keyK || (pop && S.full) ? 1 : 0), pop, flick, scoop,
     press: (B(5) > 0.5 || k('KeyX') ? 1 : 0) - (B(4) > 0.5 || k('KeyZ') ? 1 : 0),     // R1 the nose, L1 the tail
     lean: clamp(-dead(pad?.axes[0] ?? 0) + keyLean - touch.lean, -1, 1),
-    slide: popping ? 0 : clamp(-dead(pad?.axes[2] ?? 0, 0.14) + keySlide - touch.slide, -1, 1),
+    slide: popping ? 0 : clamp(hips(-dead(pad?.axes[2] ?? 0, 0.14)) + keySlide - touch.slide, -1, 1),
     tuck: Math.max(B(7), k('KeyW') || k('ArrowUp') ? 1 : 0, touch.tuck),
     brake: Math.max(B(6), k('KeyS') || k('ArrowDown') ? 1 : 0, touch.foot),
     push: B(0) > 0.5 || k('Space') || t('Space'),

@@ -4,7 +4,7 @@
 //
 // `bike` is where you are to the rest of the game, so each frame the skater is written onto it; the bike itself is not stepped and waits where you left it.
 import * as THREE from 'three';
-import { step, speed, bump, WHEELS, BOARDS, FEEL } from './board.js';
+import { step, speed, bump, hips, WHEELS, BOARDS, FEEL } from './board.js';
 import { makeGround, boardAt } from './boardground.js';
 import { buildBoard, buildRider, poseAll, buildLines, WHEEL_COLOR, LOOKS } from './boardlook.js';
 import { createBoardSound } from './boardsound.js';
@@ -80,7 +80,7 @@ export function createSkating({ scene, world, bike, bikeMesh, state, who, rumble
         crouch: Math.max(clamp((ry - 0.2) / 0.7, 0, 1), keyK || (pop && F.full) ? 1 : 0), pop, flick: fl, scoop,
         press: (B(5) > 0.5 || held('KeyX') ? 1 : 0) - (B(4) > 0.5 || held('KeyZ') ? 1 : 0),     // R1 the nose, L1 the tail
         lean: clamp(-dead(ax(0)) + F.kl - (more.lean || 0), -1, 1),
-        slide: popping ? 0 : clamp(-dead(ax(2), 0.14) + F.ks, -1, 1),
+        slide: popping ? 0 : clamp(hips(-dead(ax(2), 0.14)) + F.ks, -1, 1),
         tuck: Math.max(B(7), held('KeyW', 'ArrowUp'), more.tuck || 0),
         brake: Math.max(B(6), held('KeyS', 'ArrowDown'), more.brake || 0),
         push: B(0) > 0.5 || !!held('Space') || !!more.push,
