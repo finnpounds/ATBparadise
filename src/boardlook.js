@@ -72,13 +72,17 @@ export const WHEEL_COLOR = { freeride: 0xf2e8d0, race: 0xe2553a, cruiser: 0xe9a2
 const S = (pelvis, neck, turn, handF, handB, footF, footB, kF, kB) => ({ pelvis, neck, turn: [turn, 0, 0], handF, handB, footF, footB, kF, kB });
 const ROAD = -DECK + 0.02;
 const POSE = {
-  stand: S([0, 0, 0.84], [0.03, 0.05, 1.3], 0.25, [0.22, 0.17, 0.84], [-0.2, 0.19, 0.84], [0.25, 0.02, 0], [-0.25, 0, 0], [0.55, 1, 0.1], [0.05, 1, 0.1]),      // easy, arms hanging, a little forward at the shoulders
+  // Finn, 2026-12-27: "weird body position of the rider". Standing was a plank: legs straight, arms stiff, and the same in a carve as rolling straight.
+  // Now the knees are bent and the chest is opened toward the nose, and a carve has a body of its own each way (carveToe, carveHeel).
+  stand: S([0, 0.02, 0.75], [0.07, 0.1, 1.2], 0.42, [0.27, 0.24, 0.8], [-0.22, 0.2, 0.84], [0.25, 0.02, 0], [-0.25, 0, 0], [0.6, 1, 0.1], [0.2, 1, 0.1]),      // easy: knees soft, shoulders over the toes, the front arm a little ahead
+  carveToe: S([0.01, 0.12, 0.64], [0.1, 0.3, 1.05], 0.5, [0.42, 0.5, 0.78], [-0.38, 0.3, 0.84], [0.25, 0.02, 0], [-0.25, 0, 0], [0.55, 1, 0.1], [0.25, 1, 0.1]),   // down into the knees, hips and shoulders in over the toes, the front hand reaching into the turn
+  carveHeel: S([-0.02, -0.17, 0.62], [0.07, -0.12, 1.05], 0.3, [0.38, 0.12, 0.74], [-0.34, -0.1, 0.78], [0.25, 0.02, 0], [-0.25, 0, 0], [0.55, 1, 0.15], [0.15, 1, 0.15]),   // sat back as into a chair, the arms forward to stay over the board
   crouch: S([-0.03, 0.02, 0.5], [0.1, 0.06, 0.93], 0.3, [0.3, 0.2, 0.62], [-0.3, 0.18, 0.6], [0.25, 0.02, 0], [-0.25, 0, 0], [0.5, 1, 0.2], [-0.5, 1, 0.2]),
   ollie: S([0, 0.02, 0.6], [0.07, 0.05, 1.05], 0.22, [0.44, 0.2, 1.18], [-0.44, 0.16, 1.12], [0.25, 0.02, 0.02], [-0.25, 0, 0.02], [0.6, 1, 0.2], [-0.6, 1, 0.2]),
-  air: S([0, 0, 0.9], [0, 0.02, 1.38], 0.4, [0.2, 0.62, 1.24], [-0.14, -0.6, 1.24], [0.25, 0.02, 0], [-0.25, 0, 0], [0.55, 1, 0.1], [0.05, 1, 0.1]),
-  tuck: S([-0.17, 0, 0.55], [0.27, 0.02, 0.7], 0.92, [-0.3, 0.1, 0.63], [-0.32, -0.08, 0.63], [0.27, 0, 0], [-0.22, 0.03, 0.085], [1, 0.25, 0.3], [1, 0.5, -0.5]),   // the back foot is up on its toes behind the front one
-  heelUp: S([0, -0.38, 0.72], [0.01, -0.6, 1.12], 0.1, [0.4, -0.1, 1.08], [-0.36, -0.86, 1.58], [0.26, 0, 0], [-0.26, 0, 0], [0.45, 1, 0.5], [-0.45, 1, 0.5]),   // a plank leant back up the hill, legs near straight, back arm thrown up, front arm out where it is going
-  toeUp: S([0, 0.28, 0.75], [0.04, 0.6, 1.1], -0.1, [0.26, 0.7, 0.72], [-0.2, 0.74, 0.7], [0.26, 0, 0], [-0.26, 0, 0], [0.4, 1, -0.5], [-0.4, 1, -0.5]),          // leant over the toes, legs near straight, head leading, arms hanging low
+  air: S([0, 0.02, 0.7], [0.1, 0.1, 1.14], 0.5, [0.34, 0.4, 0.86], [-0.3, -0.26, 0.92], [0.25, 0.02, 0], [-0.25, 0, 0], [0.6, 1, 0.1], [0.2, 1, 0.1]),   // stood up at speed: lower, arms a little out to each side (it was bolt upright with both arms straight out)
+  tuck: S([-0.17, 0, 0.55], [0.27, 0.02, 0.7], 0.92, [-0.2, 0.05, 0.66], [-0.2, -0.03, 0.66], [0.27, 0, 0], [-0.22, 0.03, 0.085], [1, 0.25, 0.3], [1, 0.5, -0.5]),   // the back foot is up on its toes behind the front one
+  heelUp: S([-0.02, -0.3, 0.62], [0.04, -0.5, 1.02], 0.15, [0.42, -0.16, 0.96], [-0.44, -0.62, 1.1], [0.26, 0, 0], [-0.26, 0, 0], [0.45, 1, 0.5], [-0.45, 1, 0.5]),   // a plank leant back up the hill, knees bent (they were near straight until Finn found the body weird), back arm up, front arm out where it is going
+  toeUp: S([0, 0.22, 0.64], [0.05, 0.5, 1.0], -0.1, [0.3, 0.68, 0.74], [-0.26, 0.7, 0.8], [0.26, 0, 0], [-0.26, 0, 0], [0.4, 1, -0.5], [-0.4, 1, -0.5]),          // leant over the toes, knees bent, head leading, arms hanging low
   heelGlove: S([-0.02, -0.15, 0.34], [0.1, -0.36, 0.75], 0.3, [0.3, -0.6, ROAD], [-0.16, -0.3, 1.06], [0.24, 0, 0], [-0.24, 0, 0], [0.5, 1, 0.4], [-0.5, 1, 0.4]),   // sat low over the board, the other arm up over the head
   toeGlove: S([0, 0.1, 0.43], [0.08, 0.49, 0.62], 0, [0.32, 0.86, ROAD], [-0.14, 0.82, ROAD], [0.25, 0, 0], [-0.25, 0, 0], [0.5, 1, -0.5], [-0.5, 1, -0.5]),
   foot: S([0.1, 0.05, 0.72], [0.17, 0.09, 1.18], 0.85, [0.34, 0.22, 0.86], [-0.06, 0.34, 0.86], [0.22, 0, 0], [-0.04, 0.27, ROAD], [1, 0.4, 0], [1, 0.4, 0.3]),
@@ -103,7 +107,7 @@ export function buildRider(who) {
   // Slide gloves: a puck on each palm.
   const puck = new THREE.MeshLambertMaterial({ color: 0xf4f1e6 });
   g.userData.pucks = g.userData.limbs.map(L => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.02, 10), puck); m.rotation.x = Math.PI / 2; m.position.z = 0.03; L.hand.add(m); return m; });
-  g.userData.look = { slide: 0, heel: 1, down: 0, sw: 0, push: 0, air: 0, crouch: 0, up: 0, tilt: 0, pf: null, pt: 0, chain: false, sign: 0, signed: '' };
+  g.userData.look = { slide: 0, heel: 1, down: 0, sw: 0, push: 0, air: 0, crouch: 0, up: 0, tilt: 0, carve: 0, pf: null, pt: 0, chain: false, sign: 0, signed: '' };
   return g;
 }
 
@@ -148,6 +152,9 @@ export function poseAll(rider, board, b, hill, dt) {
 
   // The stance, mixed from the ones above.
   let pose = mix(mix(POSE.stand, POSE.air, look.air), POSE.tuck, b.tuck);
+  // A carve: the body goes down and in, one way over the toes and another over the heels, as far as the push asks.
+  ease('carve', b.fall || b.air ? 0 : clamp(sideG * (b.goofy ? 1 : -1) / 0.55, -1, 1), 5);
+  { const c = Math.abs(look.carve) * (1 - 0.7 * b.tuck); if (c > 0.01) pose = mix(pose, look.carve > 0 ? POSE.carveToe : POSE.carveHeel, smooth(0, 1, c)); }
   if (b.foot > 0.02) pose = mix(pose, POSE.foot, b.foot);
   // A push. The back foot steps off the deck to the road beside the front one, sweeps back, and swings up and round: back on to the deck where it
   // stands, or straight on to the next push if the button is still down. (Finn, 2026-12-26: "the foot position after pushing is still broken": the
