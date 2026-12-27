@@ -103,7 +103,7 @@ Finn: "I like the idea of a much better inventory and picking up tools as you go
 
 **Why there are puddles at all** (Finn, 2026-12-27: "why does this whole structure exist in the first place? Like, what, if anything, like, did something open the loop ... does that have, like, a point in the story? Because it'd be cool if it did"; of the answer: "this is good", "build this")
 - The water was always late, but on a road that is kept up it drains away. It stands only where something has been left broken. The last thing on Wren's list was a hole, and filling it meant her year was up; it had been the best summer of her life, so she left it. She stopped mending things, and it spread: that is why everything is broken when you come, and why they needed somebody new.
-- So **every repair closes a door**, and the summer drought is because you have mended nearly everything. That leaves one hole, with her inside. It is found out in the spring, after the thaw. How it ends isn't told to Finn, who hasn't asked.
+- So **every repair closes a door**, and the summer drought is because you have mended nearly everything. That leaves one hole, with her inside. It is found out in the spring, after the thaw. Finn hasn’t been told how it ends.
 - Planted so far, on the second day: the third line of the list's other side, "A hole, Lamp Lane", with "not yet" under it (`LIST2`, never struck out), and Hal on the signal, red since March (`SIGNAL.hal`). Keep the hole on Lamp Lane as it is; nothing else may be called "not yet" lightly.
 
 **Taking a train** (Finn, 2026-12-27: "The area where you press triangle to take the train at Little Ringham Depot to go to Wrenchburg needs to be bigger. I just spent some time like walking around the platform looking for the button to pop up")
