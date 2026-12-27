@@ -959,6 +959,12 @@ export function createSound() {
     tock(vol = 1) { if (prop('tock', 0.34 * vol)) return; blip({ type: 'sine', freq: rnd(420, 480), to: 260, len: 0.09, vol: 0.3 * vol }); blip({ noise: true, freq: 3000, len: 0.025, vol: 0.12 * vol }); },   // the tama going onto the spike: a duller wooden knock
     whip() { blip({ noise: true, freq: 1800, len: 0.06, vol: 0.14 }); blip({ type: 'sine', freq: 300, to: 120, len: 0.07, vol: 0.12 }); },   // a kendama string snapping taut
     meow() { if (prop('meow', 0.085, { rate: rnd(0.92, 1.12) })) return; blip({ type: 'triangle', freq: rnd(560, 680), to: 900, len: 0.12, vol: 0.1 }); blip({ type: 'triangle', at: 0.11, freq: 900, to: rnd(420, 500), len: 0.3, vol: 0.09 }); },   // a cat saying hello
+    // A chirrup, what cats say to somebody they know; one time in four a second one, higher. loud: 1 beside you; pitch: over 1 a smaller cat.
+    chirrup(loud = 1, pitch = 1) {
+      const k = pitch * rnd(0.92, 1.1), two = Math.random() < 0.25;
+      if (prop('chirrup', 0.08 * loud, { rate: k })) { if (two) prop('chirrup', 0.065 * loud, { rate: k * 1.12, at: 0.42 }); return; }
+      for (let i = 0; i < 7; i++) blip({ type: 'triangle', at: i * 0.036, freq: (420 + 9 * i * i) * k, to: (440 + 11 * i * i) * k, len: 0.034, vol: (0.045 + 0.006 * i) * loud });
+    },
     purr() { if (prop('purr', 0.045, { at: 0.45, wet: 0.02 })) return; for (let i = 0; i < 24; i++) blip({ type: 'sawtooth', at: 0.45 + i * 0.045, freq: 70, to: 55, len: 0.035, vol: 0.015 + 0.04 * Math.sin(i / 24 * Math.PI) }); },   // and a purr
     snort() { blip({ noise: true, freq: 650, len: 0.2, vol: 0.13 }); blip({ noise: true, at: 0.28, freq: 520, len: 0.14, vol: 0.08 }); },   // a deer's alarm snort
     honk() { for (let i = 0; i < 5; i++) blip({ type: 'sawtooth', at: i * 0.13 + Math.random() * 0.05, freq: rnd(330, 420), to: 260, len: 0.16, vol: 0.07 }); },   // geese

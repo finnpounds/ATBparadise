@@ -2,6 +2,8 @@
 
 How sounds are made, how loud, Finn's verdicts.
 
+- Cats chirrup (Finn, 2026-12-26: "have the cats chirrup"; `chirrup` in foley.js and sound.js). "Prrrp?": a third of a second, going up, rolled about 27 times a second with the mouth shut; one time in four they say it twice. Every cat, in the world and in the stories, says it where it used to meow
+  (coming over to you, being petted, hopping in and out, leading you on its rounds, in the helicopter). The one meow left is a cat that wanted a treat and you have none. As loud as the meow was. Made in code and measured, not heard by ear.
 - No voices made here (Finn, 2026-12-27, first "maybe sims/okami style voices for the people with different tones", then on a clip of twelve: "no no no, the voices are nightmarish hahaha"). They were nonsense syllables out of a free speech model, pitched up and down and cut to the length of the words.
   Taken out before they went live: people are silent, their words along the bottom. Don't try a made throat again; Finn is seeing what ChatGPT can do.
 - The small sounds of things (Finn, 2026-12-27: "a full re-run through on sound design"; `src/foley.js`). What the pass found: the riding was made with care, but nearly everything else, hundreds of places in the code, was a tone sliding down or a burst of white noise that began at full and reached past hearing, so a gate, a coat and a cup of tea were one hard "tsh".
