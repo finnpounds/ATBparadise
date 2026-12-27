@@ -31,7 +31,7 @@ export async function boot() {
   if (load().part !== 'end') finish();
   if (goingHome()) await new Promise(() => {});
   if (loading) loading.style.display = 'none';
-  if (load().last !== { owners: 'you', study: 'final', water: 'eight', train: 'instead' }[STORY_ID]) await card();   // Seven Owners, Independent Study, Standing Water and The 8:15 are whole, and have had their last picture
+  if (load().last !== { owners: 'you', study: 'final', water: 'eight', train: 'instead', year: 'dusk' }[STORY_ID]) await card();   // Seven Owners, Independent Study, Standing Water and The 8:15 are whole, and have had their last picture
   keep('over');   // once chapter twelve is in, this is where riding on for the fun of it begins, in place of the menu
   leave();
   await new Promise(() => {});
@@ -54,6 +54,7 @@ function outside(loading, part) {
   const mine = JSON.parse(localStorage.getItem(riderKey(SAVE_TAG)) || '{}');
   localStorage.setItem(riderKey(SAVE_TAG), JSON.stringify({ ...mine, settings: { ...settingsOf(), daynight: false, goalLine: 'on' } }));   // with the picture and controls set as they always are
   if (!loading) return;
+  if (part.cover) return void part.cover(loading);     // a part may have a loading screen of its own (Story mode: a page of the book)
   loading.insertAdjacentHTML('afterbegin', '<h1 style="font-size:clamp(34px,8.5vh,92px);margin:0 0 4vh;color:#3a2a1c;text-align:center">' + title() + '</h1>');
   const badge = loading.querySelector('svg.badge');
   if (badge) badge.style.display = 'none';
