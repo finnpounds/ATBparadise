@@ -25,7 +25,7 @@ export function createFeelCard({ state, save, pad }) {
       else if (id !== 'away') { r.querySelector('input').value = v; r.querySelector('b').textContent = `${Math.round(v * 100)}%`; r.classList.toggle('set', v !== 1); }
     });
     const id = rows[at].dataset.row;
-    says.textContent = id === 'compare' ? 'Flip between your settings and how it came, to feel the difference.' : id === 'away' ? 'Your settings stay on. The pause menu brings this back.' : FEELS.find(f => f[0] === id)[4];
+    says.textContent = id === 'compare' ? 'Flip between your settings and how it came, to feel the difference.' : id === 'away' ? 'Your settings stay on. Settings brings this back.' : FEELS.find(f => f[0] === id)[4];
   }
   function set(id, v) {
     const [, , least, most] = FEELS.find(f => f[0] === id);
