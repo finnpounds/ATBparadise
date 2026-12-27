@@ -496,6 +496,10 @@ function sub(b, i, dt, hill, feel) {
 // A computer rider, for the check and for measuring: tucks, looks ahead for the next bend, slides before it if it is coming too fast, holds the inside.
 // skill 0 to 1: how near the wheels' grip it will corner.
 const AMP = 0.9, EASE = 2.2;   // how far over the computer rider puts the slide stick (a touch short of square: with the grip Finn set, past square carries it off its line), and how fast it eases it home
+// The computer rider's line (2026-12-27, for a 20 ft road; all found by running it, on roads down to 17 ft): it moves out wide as soon as a bend ahead will want any slowing
+// (WIDE_AT of a slide's worth; it was 0.12 and left under two seconds to cross the road, so it went into its slide still heading for the grass), to WIDE_IN of the white line;
+// it slides for anything over ST of what a slide takes off (0.45 let it into the hairpins 4 mph too fast on race wheels); in a bend it pulls KP m/s2 back for each metre it is outside its line.
+const WIDE_AT = 0.04, WIDE_IN = 1.8, ST = 0.28, KP = 2, SL = 0.9, SG = 2.5;
 export function autopilot(b, hill, skill = 0.7) {
   const W = WHEELS[b.wheels], v = speed(b), damp = hill.wetAt ? 1 - WET * Math.max(hill.wetAt(b.s + v * 0.3, b.side), hill.wetAt(b.s + v * 0.9, b.side)) : 1, gripAt = u => W.grip * G * damp * Math.min(0.55 + 0.3 * skill, 0.8 * hold(u)), grip = gripAt(v);   // (no more than the lean stick can ask for at that speed)
   // The speed each stretch ahead can be taken at, and the hardest slowing that asks of us now.
@@ -508,9 +512,10 @@ export function autopilot(b, hill, skill = 0.7) {
   }
   // Aim at a point ahead on the inside of the bend that is coming, out wide before it.
   const look = 7 + v * 0.5, q = hill.at(b.s + look);
-  const to = need > W.slide * G * 0.12 && Math.abs(hill.at(b.s).k) < 0.01 ? -bend * 2 : clamp(q.k * 70, -1, 1) * (HALF - 2.3);   // out wide before a bend that needs a slide: the slide carries you in, toward the side the nose points
+  const to = need > W.slide * G * WIDE_AT && Math.abs(hill.at(b.s).k) < 0.01 ? -bend * (HALF - WIDE_IN) : clamp(q.k * 70, -1, 1) * (HALF - 2.3);   // out wide before a bend that needs a slide: the slide carries you in, toward the side the nose points
   const px = q.x + Math.cos(q.h) * to, pz = q.z - Math.sin(q.h) * to;
-  const bearing = Math.atan2(px - b.x, pz - b.z), err = wrap(bearing - b.chi - ((b.turnRate || 0) - v * q.k) * 0.2), pull   /* (less whatever turning it already has that the road is not asking for: the lean takes its time now, and steering on the bearing alone it weaves) */ = 2 * v * v * Math.sin(err) / look;
+  const bearing = Math.atan2(px - b.x, pz - b.z), err = wrap(bearing - b.chi - ((b.turnRate || 0) - v * q.k) * 0.2), pull0   /* (less whatever turning it already has that the road is not asking for: the lean takes its time now, and steering on the bearing alone it weaves) */ = 2 * v * v * Math.sin(err) / look;
+  const here = hill.at(b.s), wide = Math.abs(here.k) > 0.02 ? (b.side - clamp(here.k * 70, -1, 1) * (HALF - 2.3)) * -Math.sign(here.k) : 0, pull = pull0 + Math.sign(here.k) * KP * Math.max(0, wide);
   const out = { lean: clamp(pull / (AUTO * W.grip * G), -1, 1), tuck: 0, slide: 0, brake: 0, push: v < 4 };
   { // (the stick's middle asks for less at speed: push it as much further as gets the same line)
     const a = Math.abs(out.lean), was = a * (0.55 + 0.45 * a * a) * AUTO / hold(v); let lo = 0, hi = 1;      // the push it wants, as a share of what right over gives now
@@ -521,12 +526,12 @@ export function autopilot(b, hill, skill = 0.7) {
   // Slide if the air alone will not get the speed off in time, glove down; then ease the stick home, as it has to be.
   const sliding = W.slide * G * 0.8, was = b.ai || 0;
   let slide = 0;
-  if (Math.abs(was) > 0.02 ? need > 0.8 : need > sliding * 0.45 && v > 6.5) slide = (Math.sign(was) || bend || Math.sign(tight) || 1) * Math.min(AMP, Math.abs(was) + 5 / 60);
+  if (Math.abs(was) > 0.02 ? need > 0.8 : need > sliding * ST && v > 6.5) slide = (Math.sign(was) || bend || Math.sign(tight) || 1) * Math.min(AMP, Math.abs(was) + 5 / 60);
   else if (Math.abs(was) > 0.02) slide = Math.sign(was) * Math.max(0, Math.abs(was) - EASE / 60);
   else out.tuck = need > 0.5 && v < 13.5 ? 0 : 1;       // stood up, the air does it; never stood up at wobbling speed
   b.ai = out.slide = slide;
   if (out.push) out.tuck = 0;
-  if (slide || b.out) { out.tuck = skill < 0.8 ? 1 : 0; out.lean = clamp(1.8 * pull / (W.slide * G), -0.6, 0.6); /* a slide turns as far as it is leaned into: it leans by the turn it needs (it was held to four tenths either way) */ if (!slide) out.lean = clamp(pull / (1.6 * W.grip * G), -0.8, 0.8); }   // and steers to stay on the road as it hooks up   // a glove down, till it is good enough to stand
+  if (slide || b.out) { out.tuck = skill < 0.8 ? 1 : 0; out.lean = clamp(SG * pull / (W.slide * G), -SL, SL); /* a slide turns as far as it is leaned into: it leans by the turn it needs, up to SL */ if (!slide) out.lean = clamp(pull / (1.6 * W.grip * G), -0.8, 0.8); }   // and steers to stay on the road as it hooks up   // a glove down, till it is good enough to stand
   if (b.slideOn && Math.abs(slide) < 0.12) out.lean = 0;          // (it brings every slide back straight: steering as it lets go would carve it out along the nose)
   return out;
 }

@@ -34,7 +34,7 @@ Kingpin Pass and Easy Street: one paved hill and one flat street, three boards w
 - The page: `index.html` loads `src/boarding.js` in place of the game when the address has `?board`, so no island is loaded (it does load the rider's drawing code, about 60 files). Its settings are in `localStorage['altbike.board']` (with `?test`, a key of its own). The rider is the game's own, dressed from
   `altbike.rider` (read, never written), in a Pro-Tec.
 - The hill (`src/boardhill.js`): a list of stretches, each a length, a turn in degrees and a grade. 1.17 miles line to line, 730 ft down, a mean of 11.8%,
-  the steepest 16% (a third steeper since 2026-12-26, the line from above unchanged; it was 556 ft and 9%); 23 ft of road with a 20 inch shoulder, then grass; hay bales outside every bend. Four hairpins and a long right; legs come no nearer
+  the steepest 16% (a third steeper since 2026-12-26, the line from above unchanged; it was 556 ft and 9%); 20 ft of road (23 ft until 2026-12-27) with a 20 inch shoulder, then grass; hay bales outside every bend. Four hairpins and a long right; legs come no nearer
   than 94 ft. Gates: the top, and a run-up to each named bend over 60 degrees (L1 R1, or the menu). △ starts the same gate again at once.
 - The board (`src/board.js`): a deck on two trucks. Tipping the deck steers both axles (tan steer = tan pivot angle x sin lean: Várszegi and Takács's
   paper on the skateboard). Each axle's wheels push only along the axle, by slip angle: up to a peak, then falling to the sliding figure over `ease`.
@@ -260,11 +260,9 @@ The rest of the list Finn approved ("now and next seems good"), as far as it wen
 - **Close to the road** (boarding.js, after the trees): guardrail round the outside of every bend tighter than 360 ft that the hay does not line, trees 5 to
   14 ft off the white line in drifts, and rock where the land stands 5 ft or more over the road. Dice of their own, so nothing placed before moved. Looks
   only: nothing of it is hit (past the shoulder is still grass, which throws you). Five more kinds of instanced mesh, drawn by patch like the rest.
-- **Banking** up to 8% in the bends (it was 6%). **The road was not narrowed**: at 20 or 21 ft, or with 10% banking, the computer rider runs off before the
-  46 ft hairpin (near 1090 m), on either wheels. It rides the last foot of the road into that bend and has no margin; making it kick its slide out to the
-  side it needs moved the fall to 946 m. Narrowing needs its line into a slide rewritten first. Not done.
-- **Gloves**: bare hands get leather work gloves under the pucks on the board's page (the pucks were always there). The helmet is still the skate lid: a
-  full-face needs a head piece the clothes do not have yet.
+- **Banking** was taken to 8% here (it was 6%) and the road left at 23 ft, because the computer rider ran off anything narrower. Both were finished the
+  same night: see "A 20 ft road" below, which holds now (10%, 20 ft).
+- **Gloves**: bare hands get leather work gloves under the pucks on the board's page (the pucks were always there).
 - **Sound**: wind drops 45% and lower in a tuck (it was 25%), and a wet patch hisses a little. Measured only by reading the numbers; unheard. The wheels'
   roar by speed, the slide takes and howl by slip, and the puck were already there.
 - **Replay** (`tape`, `record`, `playReplay`, `startReplay` in boarding.js). Every frame of each slide is kept as it was (a copy of the board's numbers),
@@ -272,3 +270,24 @@ The rest of the list Finn approved ("now and next seems good"), as far as it wen
   tenths speed, from a camera stood at the edge of the road with a long lens that keeps you the same size as you pass; smoke and grit are made again,
   the marks are the ones already on the road. ✕ or Space skips it, a restart ends it. Not in the demo. Nothing is ridden again, so it cannot differ
   from what happened. Seen in headless stills only; unfelt. About 45 small copies a second are made while riding: cost on the Mac not measured.
+
+## A 20 ft road, the computer rider's line, a full-face (2026-12-27, late night)
+
+The two things left over from the list Finn approved ("now and next seems good"): "narrower road with banked hairpins" and "helmet and gloves".
+
+- **The road** on Kingpin Pass is 20 ft between the white lines (`HALF` 3.0 in boardhill.js; it was 3.5) and its bends bank up to 10% (`laid` in
+  `makeHill`, `[2.4, 0.1]`). The skate island was set down from this same road with 6% banking, so `tools/build_dropout.mjs` asks `makeHill` for
+  `[1.4, 0.06]`: run again, it writes the same `src/dropout.js`, byte for byte (checked). Never change that pair.
+- **The computer rider** (`autopilot` in board.js) ran off a narrower road for three reasons, each found by tracing it, each fixed where it was:
+  - It moved out wide for a bend under two seconds before its slide, and went into the slide still heading for the grass (a slide keeps its line). It now
+    moves out as soon as a bend ahead wants any slowing (`WIDE_AT` 0.04 of a slide's worth, was 0.12), to 6 ft inside the white line (`WIDE_IN`).
+  - On race wheels it came into the hairpins about 4 mph too fast: the slowing needed sat just under what made it slide, and standing up was not enough.
+    It slides for anything over `ST` 0.28 of what a slide takes off (was 0.45). More, shorter slides: 11 on freeride wheels (was 9), 8 on race (was 7).
+  - Through a hairpin it drifted out to the far edge with lean in hand. In a bend it now pulls 2 m/s2 harder for each metre it is outside its line (`KP`).
+  - Measured: 2:14.1 on freeride wheels, 2:07.9 on race, 52 and 53 mph, never down, never nearer than 2.5 ft to the white line. The same numbers keep it
+    on roads of 18 ft and 17 ft, so there is room. `tools/boardcheck.mjs` now fails if it comes within 16 inches of the line.
+  - All six numbers are found by running it, not from anything real. It is slower than it was by about 3 s on freeride wheels.
+- **Full-face helmet**: a new head piece, `tsg-pass` (TSG Pass, white, kind `fullface`, `late`, last in its list in apparel.js; the year 2013 is from
+  memory, a guess). Drawn in `hat` in riderMesh.js by eye: shell round head and jaw, dark visor, chin bar with a breath slot, a stripe over the top. Worn
+  down Kingpin Pass on the board's page; Easy Street and the skate island keep the Pro-Tec lid. It is in the clothes like any hat, so it can be found and worn anywhere.
+- Unfelt by Finn: whether 20 ft is the right width to ride (it is 3 ft less to slide in), and how the helmet looks to somebody who has worn one.
