@@ -352,6 +352,10 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/soundwake.js` | The page's one audio context, shared by all that sounds: started by a key or a click, started again if the browser stops it, and the line that asks for a key when only a controller is in use. |
 | `src/soundgate.js` | "Click to start", before a scene that begins by itself on a page the browser keeps silent. Never seen where the sound is allowed. |
 | `src/soundkit.js` | Sounds made from scratch as plain numbers (no Web Audio, so node renders them too): crunch banks per surface (many tiny impacts ringing at a stone's pitch), skids (stick-slip), brake pads on a rim or rotor, landings, rim and pedal strikes, rock knocks, hop pops. sound.js makes them a few a frame after start(). `node tools/soundkit_check.mjs dir` writes each to a WAV. |
+| `src/foley.js` | The small sounds of things as plain numbers: wood, stone, metal, water, cloth, the cat, the menus' mallet. sound.js's `prop` plays them. |
+| `src/voices.js` | People's nonsense voices: who has which, which phrases go with which words, and playing them (`sound.talk`). |
+| `tools/make_voices.py` | Makes `sounds/voices/` with a free speech model that is not in the repository. |
+| `tools/soundshots.mjs` | Measures every one-shot sound: peak, loudness, length, brightness. |
 | `src/tyres.js` | Tyres rolling, from field recordings (`sounds/roll_*.mp3`) played in random overlapping pieces, never looped; and the real cracks cut out of them (`pops`). It plays the chain (`sounds/chain_*.mp3`) the same way. sound.js's `ROLL` says which recording, speed, brightness and loudness each surface gets. |
 | `src/freehub.js` | The wheel clicking round while you don't pedal: real clicks (`sounds/hub_*.wav`) laid round each hub's own ratchet and mixed into short pieces, one audio node each; the clack as the pawls catch. Points, pitch and loudness come from the catalogue. |
 | `tools/make_rolls.py` | Makes those files, the chain's too, from the downloads (`python3 tools/make_rolls.py FOLDER`; names after it make only those). |

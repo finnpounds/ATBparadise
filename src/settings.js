@@ -17,6 +17,7 @@ import { DIALS, LEAST, STEP, strengthOf, dialsOf, measure } from './strength.js'
 import { feelLine } from './feel.js';
 import { PLACES as RADIO } from './radio.js';
 import { sayAt } from './subtitles.js';
+import { talkFrom } from './voices.js';
 import * as US from './units.js';
 import { canFull, isFull, iPhone, fullscreen } from './screen.js';
 import { KEYS, PAD, VIEWS, EYES, SHARPS, FOLLOWS, table } from './settinglists.js';
@@ -145,6 +146,8 @@ export function createSettings({ bike, sound, actions, triggers, feelCard }) {
       <small>One or two things you can eat or smoke make the picture sway. Turn it off if that sort of motion bothers you: the rest of what they do stays.</small></label>
     <label><input type="checkbox" data-opt="discLine"> Disc golf flight line
       <small>Off: a close view over your shoulder with a crosshair, and dashes for the first few yards out of your hand. On: the view from farther back with the disc's whole flight drawn as a line.</small></label>
+    <label><input type="checkbox" data-opt="voices"> Voices
+      <small>People say a few words of nonsense, each in a voice of their own, while what they mean is up along the bottom.</small></label>
     <label>Volume <input type="range" min="0" max="1" step="0.05" data-opt="volume"></label>
     <h3>Time and seasons</h3>
     <label><input type="checkbox" data-opt="daynight"> Day and night
@@ -255,6 +258,7 @@ export function createSettings({ bike, sound, actions, triggers, feelCard }) {
     opt('bending').checked = state.settings.bending !== false;
     opt('reflections').checked = state.settings.reflections !== false;
     opt('volume').value = state.settings.volume;
+    opt('voices').checked = !!state.settings.voices;
     const sd = state.settings.stickDead ?? 0.12, sc = state.settings.stickCurve ?? 1.6;
     opt('stickDead').value = sd; opt('stickCurve').value = sc;
     el.querySelector('.deadNow').textContent = `${Math.round(sd * 100)}%${sd === 0.12 ? ' (as it came)' : ''}`;
@@ -270,7 +274,7 @@ export function createSettings({ bike, sound, actions, triggers, feelCard }) {
     const ss = state.settings.saySize ?? 1;
     opt('saySize').value = ss;
     el.querySelector('.sayNow').textContent = `${Math.round(ss * 100)}%`;
-    sayAt(state.settings);
+    sayAt(state.settings); talkFrom(state.settings);
     opt('view').value = state.settings.view ?? 'normal';
     opt('sharp').value = state.settings.sharp ?? 'full';
     opt('bikeDetail').value = state.settings.bikeDetail ?? 'full';

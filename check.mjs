@@ -9026,6 +9026,17 @@ if (!process.env.MAP) {
     console.log(`\n======== ${MAPS[id].name} (MAP=${id}) ========`);
     failed = spawnSync(process.execPath, [new URL(import.meta.url).pathname], { env: { ...process.env, MAP: id }, stdio: 'inherit' }).status !== 0 || failed;
   }
+  {                           // the small sounds of things and the voices (foley.js, voices.js): made whole, and nobody speaks who shouldn't
+    const { PROPS, make } = await import('./src/foley.js'), V = await import('./src/voices.js'), fs = await import('fs'), bad = [], index = JSON.parse(fs.readFileSync(new URL('./sounds/voices/voices.json', import.meta.url)));
+    for (const k in PROPS) { const x = make(k, 44100, 7); if (x.some(v => !Number.isFinite(v)) || !x.some(v => Math.abs(v) > 0.9) || Math.abs(x.at(-1)) > 0.01) bad.push(`${k} is broken, silent or cut off`); }
+    for (const id of V.VOICES) if (index[id]?.length !== 20 || !fs.existsSync(new URL(`./sounds/voices/${id}.mp3`, import.meta.url))) bad.push(`the voice ${id} is missing`);
+    for (const n of ['onTime_44', 'Guest 7', 'hedge', 'You', 'It says', '', undefined]) if (V.voiceOf(n)) bad.push(`${n} has a voice`);
+    if (V.voiceOf('Hal')?.[0] !== 'grand' || String(V.voiceOf('Verlyn')) !== String(V.voiceOf('Verlyn'))) bad.push('somebody has lost their voice');
+    if (V.spoken('“Too far,” says Cruz. “Now look.”')?.join() !== 'Cruz,Too far, Now look.' || V.spoken('Out. The last one.') || V.spoken('Murph: Where?')?.[1] !== 'Where?') bad.push('who is speaking in a line');
+    for (const w of ['Huh.', 'Where?', 'My saddlebag came off somewhere back down the trail, and everything that I own was in it.']) { const n = V.phrases(w, index.warm).reduce((s, i) => s + index.warm[i][2], 0); if (n < 1 || n > V.MOST + 3) bad.push(`${n} syllables for “${w}”`); }
+    console.log(bad.length ? `\nFAILED, the sounds:\n  ${bad.join('\n  ')}` : `\n${Object.keys(PROPS).length} small sounds made, ${V.VOICES.length} voices in order`);
+    failed ||= bad.length > 0;
+  }
   {                           // the downhill longboard (board.js), which has a hill of its own and no map
     const { checkBoard } = await import('./tools/boardcheck.mjs'), bad = checkBoard();
     console.log(bad.length ? `\nFAILED, the longboard:\n  ${bad.join('\n  ')}` : '\nThe longboard rides as it is meant to (node tools/boardcheck.mjs prints its numbers)');

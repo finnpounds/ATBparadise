@@ -136,6 +136,7 @@ import { housingSet } from './shopkeep.js';
 import { on as breakdownsOn, rideOn, landed, troubled, tubeless, fixes, fix, troubleName, TROUBLE, helps, help, NEEDS, kitOf } from './breakdowns.js';
 import { createPicnics } from './picnics.js';
 import { parts, heard as wordsIn, pieces, readFor, fitTo, sayAt } from './subtitles.js';
+import { talkFrom } from './voices.js';
 import { createRiders, replan, VENUES, groupRoute, ROSTER } from './riders.js';
 import { bikeBox } from './elbows.js';
 import { fromHash, decode, nameOf } from './share.js';
@@ -3075,7 +3076,7 @@ function rideSkills(dt, v) {
 }
 const kept = () => { if (SECOND) rememberSettings(state.settings); };   // what you set in a story is kept in your own save too
 const feelCard = createFeelCard({ state, save: () => { save(); kept(); }, pad: () => padSeen });   // tuning the feel as you ride
-sayAt(state.settings);
+sayAt(state.settings); talkFrom(state.settings);
 const settings = createSettings({ bike, sound, triggers, feelCard, actions: { kept,
   map: () => bigmap.open(here()), parts: () => openParts(), unstick, free: on => workshop.setFree(on),
   onFoot: () => activities.onFoot(), bike: () => activities.backToBike(), friends: () => party.open(), phone: () => phone(), daybook: () => dayPage.open(),
@@ -5301,6 +5302,7 @@ function sayPiece() {
   const { line } = speech, [name, words] = line.say[line.n];
   speech.until = performance.now() + readFor(words) * 1000;
   talked(name, `“${words}”`);
+  if (!line.air) sound.talk(name, words);              // the radio's host has a radio to come out of, not this
   subEl.innerHTML = '<div><small></small><p></p></div>';   // made afresh, so each piece comes up softly (index.html)
   subEl.querySelector('small').textContent = name;
   subEl.querySelector('p').textContent = words;
@@ -5313,7 +5315,7 @@ function fitSay() {
   sayRoom = subEl.clientWidth;
   fitTo(subEl.firstChild, subEl.firstChild);
 }
-function hush() { speech = null; subEl.classList.remove('show', 'more'); }
+function hush() { speech = null; sound.talk(); subEl.classList.remove('show', 'more'); }
 function nextSaid() {
   if (!speech) return;
   if (++speech.line.n < speech.line.say.length) return sayPiece();
