@@ -428,6 +428,8 @@ export function posed(me, P) {
 }
 
 // Seen from their own eyes: no head, once live() has posed them this frame.
+// And no arms, when what you aim with is drawn with hands of its own (aimhands.js).
+export function noArms(me) { for (const b of [LIMB, LIMB + PER]) me.skeleton.boneMatrices.fill(0, (b + UPPER_B) * 16, (b + THUMB_B + 1) * 16); for (const j of [2, 3]) me.skeleton.boneMatrices.fill(0, (JOINT_B + j) * 16, (JOINT_B + j + 1) * 16); me.skeleton.boneTexture.needsUpdate = true; }
 export function noHead(me) { me.skeleton.boneMatrices.fill(0, HEAD * 16, HEAD * 16 + 15); me.skeleton.boneTexture.needsUpdate = true; }
 
 // Shooting a slingshot (a can match, activities.js): the fork held out at eye height in the left hand, the pouch drawn back to the cheek in

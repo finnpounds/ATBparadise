@@ -3,6 +3,7 @@
 // work on an island's own ground through boardground.js. main.js gives it a frame of its own (skateFrame) while you are on one, as it does skis.
 //
 // `bike` is where you are to the rest of the game, so each frame the skater is written onto it; the bike itself is not stepped and waits where you left it.
+import { armsRound } from './mountarms.js';
 import * as THREE from 'three';
 import { step, speed, bump, hips, WHEELS, BOARDS, FEEL } from './board.js';
 import { makeGround, boardAt } from './boardground.js';
@@ -129,6 +130,7 @@ export function createSkating({ scene, world, bike, bikeMesh, state, who, rumble
       write();
       return { tricks: b.fall ? [] : tricks, kick: kick * 0.2, down: !!b.fall };
     },
+    hold(H) { if (out) armsRound(rider, out.joints, H); },   // something to shoot with in both hands (mounted.js)
     posed: () => out,                       // the last pose drawn (hands, feet, head), for tests
     draw(dt, firstPerson = false) {
       out = poseAll(rider, board, b, ground, dt);

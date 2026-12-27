@@ -58,7 +58,7 @@ export function keepDry(g, hull, m = 8) {
 const add = (g, geo, c, at = [0, 0, 0], turn = [0, 0, 0], two = false) => { const o = new THREE.Mesh(geo, mat(c, two)); o.position.set(...at); o.rotation.set(...turn); o.castShadow = true; g.add(o); return o; };
 // A canoe: a 16 ft Old Town, forest green, with ash seats and thwarts.
 // wet: it is going on the water (the ones on the banks need no lid).
-function canoeMesh(wet = false, color = 0x2f6b3a) {
+export function canoeMesh(wet = false, color = 0x2f6b3a) {
   const g = new THREE.Group(), K = BOATS.canoe;
   const hull = add(g, hullGeo(K.len, K.beam, 0.36, 0.2), color, [0, 0, 0], [0, 0, 0], true);
   if (wet) keepDry(g, hull);
@@ -96,7 +96,7 @@ function sailMesh(S) {
   return g;
 }
 // A seated figure from the waist up: [shirt, legs, skin, hair, cap]. Arms are set each frame by reach() (shoulder to hand).
-function person([shirt, legs, skin, hair, cap], k = 1, headItem = null) {
+export function person([shirt, legs, skin, hair, cap], k = 1, headItem = null) {
   const g = new THREE.Group();
   add(g, new THREE.CylinderGeometry(0.16 * k, 0.19 * k, 0.5 * k, 8), shirt, [0, 0.27 * k, 0]);
   add(g, new THREE.BoxGeometry(0.36 * k, 0.14 * k, 0.5 * k), legs, [0, 0.03 * k, 0.22 * k]);                // thighs forward
@@ -111,7 +111,7 @@ function person([shirt, legs, skin, hair, cap], k = 1, headItem = null) {
 }
 // An arm from the shoulder to the hand (both in the figure's own frame).
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
-function reach(arm, from, to) {
+export function reach(arm, from, to) {
   _a.set(...from); _b.copy(to).sub(_a);
   const l = _b.length();
   arm.position.copy(_a).addScaledVector(_b, 0.5);
@@ -119,7 +119,7 @@ function reach(arm, from, to) {
   arm.quaternion.setFromUnitVectors(UP, _b.normalize());
   (arm.userData.hand ??= new THREE.Vector3()).copy(to);   // where the hand is, for a sip or a drag (holdUp)
 }
-function paddleMesh(double) {
+export function paddleMesh(double) {
   const g = new THREE.Group(), L = double ? 2.2 : 1.45;
   add(g, new THREE.CylinderGeometry(0.016, 0.016, L, 6), double ? 0x2b2f33 : 0x9a7a52, [0, 0, 0], [0, 0, Math.PI / 2]);
   for (const s of double ? [-1, 1] : [1]) add(g, new THREE.BoxGeometry(0.42, 0.012, 0.17), double ? 0xf08a24 : 0x9a7a52, [s * (L / 2 - 0.15), 0, 0], [0, 0, 0]);
@@ -344,6 +344,7 @@ export function createBoating({ scene, camera, bike, state, sound, toast, setRid
     cue.textContent = b.sail
       ? `The ${b.sail.S.name}: ${b.sail.point}${b.sail.point === 'in irons' ? ' (head to wind: steer off it)' : ''} · ${pace} · wind ${US.mph(W)} mph\n${pad ? 'Left stick' : 'A D'} steers · ${act}: back into your ${BOATS[b.kind].name}${sip}`
       : `${BOATS[b.kind].name}${b.piece?.body?.name ? ` on ${b.piece.body.name}` : ''} · ${pace}${flow ? ' · with the current' : ''}\n${pad ? input.keeps ? 'Paddling on: ✕ stops' : `Stick or ✕ paddles${b.kind === 'oru' && input.easy ? ', ✕ twice keeps going' : ''}` : 'W S paddle, A D turn'} · ${pad ? '□' : 'Shift'}: fish from the boat${near ? ` · ${act}: climb aboard the ${near.S.name}` : shore ? ` · ${act}: land here` : ' · paddle to a bank to land'}${sip}`;
+    if (document.body.classList.contains('aiming')) cue.textContent = cue.textContent.split('\n')[0];   // something to shoot with up: its buttons are the ones that count
     return null;
   }
   // Paddler, paddle, boats and the bike.
@@ -395,6 +396,15 @@ export function createBoating({ scene, camera, bike, state, sound, toast, setRid
       paddle.updateMatrixWorld(true);
       for (const [k, x] of [[0, 0.32], [1, -0.32]]) reach(u.arms[k], u.shoulder[k], Q.set(x, 0, 0).applyMatrix4(paddle.matrixWorld).applyMatrix4(inv));
     }
+  }
+  function hold(H) {
+    if (!b) return; const u = paddler.userData, c = Math.cos(H ? H.twist * H.k : 0), sn = Math.sin(H ? H.twist * H.k : 0);
+    for (const a of u.arms) a.visible = !(H?.first);
+    if (!b.sail) paddle.visible = !H?.first;
+    if (!H) return;
+    paddler.updateMatrixWorld(true); INV.copy(paddler.matrixWorld).invert();
+    [1, 0].forEach((n, i) => { const [x, y, z] = u.shoulder[n], from = [x * c + z * sn, y, z * c - x * sn], own = u.arms[n].userData.hand; P.set(...H.hands[i]).applyMatrix4(INV); if (own) P.lerp(own, 1 - H.k); reach(u.arms[n], from, P.clone()); });
+    if (!b.sail) { paddle.position.set(0, 0.2, 0.42).applyMatrix4(paddler.matrixWorld); paddle.quaternion.setFromRotationMatrix(M.extractRotation(paddler.matrixWorld)); }
   }
   function camFrame(dt, input) {
     const carrier = b.sail ?? b;
@@ -451,6 +461,8 @@ export function createBoating({ scene, camera, bike, state, sound, toast, setRid
 
   return {
     smokeAt: () => smokeAt,
+    // Shooting from the boat (mounted.js): where your eyes are, and both arms round what is up, the paddle laid across your knees.
+    mount: () => b && !fishing() ? { kind: 'boat', how: b.sail ? 'sail' : b.kind, facing: (b.sail ?? b).heading, speed: Math.abs((b.sail ?? b).u), look: to => { camYaw = to; }, eye: v => paddler.userData.head.getWorldPosition(v).setY(v.y + 0.1), hold } : null,
     on: () => !!b, frame, world: world$, action, abandon, fishSpot, launchHere, takeCanoe, offer, kind: () => b?.kind,
     sailing: () => !!b?.sail,
     hide() { cue.style.display = 'none'; }, show() { if (b) cue.style.display = 'block'; },

@@ -399,6 +399,7 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
       hands = [Math.min(hands[0], 1 - smooth(flare.up, 0.1, 0.55)), Math.min(hands[1], 1 - smooth(flare.up, 0.3, 0.75))];
     }
     const item = !up && flare.up < 0.05 && !(loose > 0) ? input.hand : null;
+    if (held && !up && flare.up < 0.05 && !(loose > 0)) { P.hands = held.hands.map(h => pilot.group.worldToLocal(Q.set(...h)).toArray()); free = [held.k, held.k]; P.look = Math.max(-1, Math.min(1, held.twist)) * held.k; }
     draw(dt, W, P, { lying, hung, item, down: hands, high: 0.6 - 0.2 * flare.up, free });
     heapsNow();
     const falls = f.fall ? Math.hypot(f.v, f.vy) : 0;
@@ -561,7 +562,7 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
     camera.lookAt(hf.x + cx * 8, hf.y + 1.2 + tip * 7, hf.z + cz * 8);
     const agl = Math.max(0, hf.y - world.height(hf.x, hf.z)), wet = world.surfaceAt(hf.x, hf.z) === 'water';
     const out = hf.onGround && Math.abs(hf.v) < 1.5 ? (wet ? 'On the water: find dry ground to get out' : `${input.pad ? 'Triangle or d-pad' : 'Enter'}: get out with the bike`) : '';
-    cue.textContent = `Helicopter · ${US.mph(Math.abs(hf.v))} mph · ${hf.onGround ? 'on the ground' : `${US.feet(agl)} up`}${hf.vy > HELI.climb + 1 ? ' · swooping up' : hf.vy > 0.3 ? ' · climbing' : hf.vy < -HELI.sink - 1 ? ' · diving' : hf.vy < -0.3 ? ' · coming down' : ''}${out ? ' · ' + out : ''}\n${input.pad ? 'Left stick: forward, back, turn · R2 climb · L2 down' : 'W S forward and back · A D turn · Space climb · Shift down'} · ${input.pad ? 'L2 and forward: dive · R2 and back: swoop up' : 'Shift + W dive · Space + S swoop up'} · let go to hover`;
+    cue.textContent = `Helicopter · ${US.mph(Math.abs(hf.v))} mph · ${hf.onGround ? 'on the ground' : `${US.feet(agl)} up`}${hf.vy > HELI.climb + 1 ? ' · swooping up' : hf.vy > 0.3 ? ' · climbing' : hf.vy < -HELI.sink - 1 ? ' · diving' : hf.vy < -0.3 ? ' · coming down' : ''}${out ? ' · ' + out : ''}\n${input.pad ? document.body.classList.contains('aiming') ? 'Left stick: forward, back, turn · R1 climb · L1 down' : 'Left stick: forward, back, turn · R2 climb · L2 down' : 'W S forward and back · A D turn · Space climb · Shift down'} · ${input.pad ? 'L2 and forward: dive · R2 and back: swoop up' : 'Shift + W dive · Space + S swoop up'} · let go to hover`;
   }
   // The action button in the helicopter: out with the bike, if it is sat on dry land and stopped.
   function heliOut() {
@@ -653,8 +654,12 @@ export function createFlying({ scene, camera, bike, state, sound, toast, setRide
       tilted(parked); spun(dt, parked);
     }
   }
+  // Shooting in the air (mounted.js): under the glider both hands leave the bar and the harness holds you; from the helicopter, out of the open door on your own side.
+  let held = null;
+  const mount = () => f && !run && !up && !f.fall && !f.landed && flare.up <= 0 ? { kind: 'glider', facing: f.heading, speed: f.v, look: to => { camYaw = to; }, eye: v => pilot.group.localToWorld(v.copy(pilot.seen.mouth)).setY(v.y + 0.1), hold: H => { held = H; pilot.group.visible = !H?.first; } }
+    : hf ? { kind: 'heli', facing: hf.heading, speed: hf.v, look: to => { camYaw = to; }, eye: v => hm.body.localToWorld(v.set(1.3, 1.85, 0.8)) } : null;
   return {
-    sky, on: () => !!f || !!run || !!hf, frame: (dt, input, now) => hf ? heliFrame(dt, input) : frame(dt, input, now), smokeAt: () => smokeAt, here, world: step,
+    mount, sky, on: () => !!f || !!run || !!hf, frame: (dt, input, now) => hf ? heliFrame(dt, input) : frame(dt, input, now), smokeAt: () => smokeAt, here, world: step,
     jump, gliding: () => !!f || !!run,
     abandon() { if (f || run) finish(true); if (hf) heliAway(); },
     action() { if (hf) heliOut(); },

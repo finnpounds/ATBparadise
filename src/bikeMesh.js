@@ -1776,6 +1776,7 @@ export function poseBike(bike, b, pedalling, dt) {
     limb.thumb.rotation.set(0.25, s * (0.5 - 0.7 * Math.sin(flick * Math.PI)), 0);
     joints.push({ hip, knee, foot, shoulder, grip: hand });
   });
+  u.joints = joints;
   if (u.carryK > 0.002) carryPose(bike, b, u, L, joints, dt);
   if (tail && u.body) {                                  // the rider hangs off the bike, so is turned back by as much as it has gone round
     TAIL.setFromAxisAngle(UPWARD, -tail); u.held = [];
@@ -1874,6 +1875,20 @@ function carryPose(bike, b, u, L, joints, dt) {
 
 // The rider thrown off in a crash (ragdoll.js): the same figure in the same clothes as on the bike (riderMesh.js), stood up
 // straight and then placed every frame from the crash's points. The bike itself is moved with bikeFrame().
+// Both hands off the bars and round something to shoot with (mounted.js), laid on top of the pose just drawn. H: mounted.js's hold, null to let go of it.
+export function holdOnBike(bike, H) {
+  const u = bike.userData; if (!u.limbs || !u.joints?.length) return;
+  bike.updateMatrixWorld(true);
+  const dir = H && v(...H.dir).transformDirection(bike.matrixWorld.clone().invert());
+  u.limbs.forEach((l, i) => {
+    const s = i ? 1 : -1, show = !H?.first; for (const m of [...l.arm, l.elbow, l.hand]) if (u.heldBefore || H) m.visible = show;
+    if (l.own && (u.heldBefore || H)) for (const m of l.own.all) m.visible = !H;
+    if (!H) return; l.grip.visible = false; if (l.fist) l.fist.visible = false; if (l.own?.hand) l.own.hand.visible = false;
+    const { shoulder, grip } = u.joints[i], hand = grip.clone().lerp(bike.worldToLocal(v(...H.hands[i])), H.k).sub(shoulder).clampLength(0, 0.61 * u.k).add(shoulder), elbow = bend(shoulder, hand, 0.3 * u.k, 0.32 * u.k, v(s * 0.6, -1, 0).addScaledVector(dir, -0.2));
+    bone2(l.arm, shoulder, elbow, hand); l.elbow.position.copy(elbow); l.hand.position.copy(hand); l.hand.quaternion.setFromUnitVectors(v(0, 0, 1), hand.clone().sub(elbow).normalize());
+  });
+  u.heldBefore = !!H;
+}
 export function buildRagdoll(who = null) {
   const g = new THREE.Group(), k = riderScale(who?.look?.height), high = 0.48 * k;
   const r = dressRider(g, { hip: [0, 0, 0], shoulder: [0.19 * k, high, 0] }, who, null, k);

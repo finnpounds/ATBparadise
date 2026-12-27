@@ -1610,7 +1610,7 @@ console.log('\nRiding moves on flat pavement:');
   // BB guns: every one drops less over 18 m than the best slingshot, and a pump gun pumped three times drops more
   // than at ten (it is sighted in at ten, so a short-pumped shot hits low).
   const dropAt = (g, power = 1) => { const p = launch('stone', 0, 1.5, 0, 0, 0, power, g); let d = null; fly(p, flat, q => { if (d == null && q.z >= 18) d = 1.5 - q.y; }); return d; };
-  const guns = Object.entries(SLINGS).filter(([, g]) => g.type !== 'sling' && g.type !== 'bow'), pump = guns.find(([, g]) => g.type === 'pump')[1];
+  const guns = Object.entries(SLINGS).filter(([, g]) => g.type !== 'sling' && g.type !== 'bow' && !g.toy), pump = guns.find(([, g]) => g.type === 'pump')[1];
   console.log(`  BB guns drop ${guns.map(([id, g]) => `${id} ${(dropAt(g) * 100).toFixed(0)}`).join(', ')} cm at 18 m; the pump gun at 3 pumps ${(dropAt(pump, 0.3) * 100).toFixed(0)} cm`);
   expect(guns.length >= 4 && guns.every(([, g]) => dropAt(g) < Math.min(...drop) && g.scatter > 0) && dropAt(pump, 0.3) > dropAt(pump) * 1.5, 'BB guns do not shoot flatter than a stone, or pumping does nothing');
   // Flight: the disc's numbers shape the flight. On flat calm ground at full power, hyzer finishes left of
@@ -7321,6 +7321,57 @@ if (!process.env.MAP) {
   for (let n = 3; n <= 16; n++) for (let i = 0; i < n; i++) { const a = i / n * 2 * Math.PI; expect(H.slotAt(n, Math.sin(a), -Math.cos(a)) === i, `quick hands: slot ${i} of ${n} on the wheel is picked wrong`); }
   expect(H.slotAt(8, 0.1, 0.1) === -1 && H.powerAt(0) === H.TAP && H.powerAt(H.FULL) === 1 && H.powerAt(9) === 1 && H.powerAt(0.3) < H.powerAt(0.5), 'quick hands: the throw or the wheel at rest is wrong');
   console.log(`Quick hands: ${shot} shots on foot all go where the crosshair is.`);
+}
+// Shooting from whatever carries you (mountaim.js): from each seat, past the shoulder or from your own eyes, everything there is to shoot with hits what the
+// crosshair is on, up, down and to either side; both hands can reach where they hold it; the buttons it takes are gone from the mount's controller and no others.
+if (!process.env.MAP) {
+  const M = await import('./src/mountaim.js'), H = await import('./src/quickhands.js'), { SLINGS, RIFLES, SHOTGUNS } = await import('./src/gear.js'), { launch, step, passBy } = await import('./src/throws.js'), { paintGun } = await import('./src/paintball.js');
+  const flat = { ...world, height: () => -50, surfaceAt: () => 'grass', blocked: () => null }, eye = [0, 12, 0], wide = [], ids = Object.keys({ ...SLINGS, ...RIFLES, ...SHOTGUNS }), open = () => true; let shot = 0;
+  for (const id of ids) {
+    const g = M.mountGun(id), look = paintGun(id).look;
+    for (const seat in M.SEATS) for (const [yaw, pitch] of [[0, 0], [2.4, -0.5], [-1.6, 0.4]]) for (const far of [8, 25]) {
+      const cam = M.overShoulder(eye, yaw, pitch, M.SEATS[seat], open), dir = M.dirOf(yaw, pitch), mark = cam.map((v, i) => v + dir[i] * (far + M.SEATS[seat].back)), to = H.crosshairOn(cam, dir, 0.6 + M.SEATS[seat].back, (x, y) => y > -49, [[...mark, 0.2]]);
+      const at = H.shotAt(eye, to, g), s = launch('stone', ...eye, at.yaw, at.pitch, 1, g); let near = Infinity;
+      for (let t = 0; t < 4 && !s.done; t += 1 / 240) { const a = [s.x, s.y, s.z]; step(s, 1 / 240, flat); near = Math.min(near, passBy(a, [s.x, s.y, s.z], mark)); }
+      shot++; if (!(near < 0.25)) wide.push(`${id} from the ${seat} at ${far} m: ${near.toFixed(2)} m off`);
+    }
+    for (const drawn of [0, 1]) for (const pitch of [-0.8, 0, 0.8]) { const h = M.holdOf(look, eye, 0, pitch, { drawn }); h.hands.forEach((p, i) => { const sh = [i ? 0.19 : -0.19, eye[1] - 0.27, 0], d = Math.hypot(...p.map((v, k) => v - sh[k])); if (d > 0.82) wide.push(`${id}: the ${i ? 'left' : 'right'} hand is ${d.toFixed(2)} m from its shoulder`); }); }
+  }
+  expect(!wide.length, `shooting as you ride: ${wide.length} wrong of ${shot} shots: ${wide.slice(0, 5).join('; ')}`);
+  const on = { pressed: true, value: 1 }, left = M.without({ pad: { axes: [1, 1, 1, 1], buttons: Array(17).fill(on) } }).pad;
+  expect(left.axes.join() === '1,1,0,0' && left.buttons.every((b, i) => (b.value === 0) === [3, 6, 7, 11].includes(i)), "shooting as you ride: the gun takes other buttons than its own from the mount");
+  console.log(`Shooting as you ride: ${shot} shots from ${Object.keys(M.SEATS).length} kinds of seat go where the crosshair is.`);
+}
+// The target runs and the paintball that is played riding (mountruns.js, mountmatch.js), on every map: each course is the same found twice, its targets stand on
+// open ground, on the water or in clear air, ahead of you one after another and in reach; ridden at a good pace with every one hit it is a gold, and with none it
+// is nothing; and a match with nobody aiming for you stays on its ground, moves nobody faster than their mount goes, and comes to an end.
+{
+  const R = await import('./src/mountruns.js'), { createMountMatch, MATCH, TIME } = await import('./src/mountmatch.js'), { pistes, spotOn } = await import('./src/pistes.js'), { afloat } = await import('./src/boats.js'), { SLINGS } = await import('./src/gear.js');
+  let seed = 7; const { findHerds } = await import('./src/herds.js'), herds = paintHerds ?? findHerds(world), t0 = performance.now(), list = R.courses(herds, pistes(world)), ms = performance.now() - t0, bad = [], said = [], air = c => c.kind === 'air';
+  for (const c of list) {
+    const K = R.KIND[c.kind], say = w => bad.push(`${K.name} at ${c.x.toFixed(0)}, ${c.z.toFixed(0)}: ${w}`);
+    if (c.n < 6 || ![c.x, c.z, c.heading, c.len, ...c.end].every(Number.isFinite)) say('too few targets, or a number missing');
+    for (const [i, m] of c.marks.entries()) {
+      if (air(c) ? m.y - world.height(m.x, m.z) < 6 : c.kind === 'boat' ? !afloat(m.x, m.z) : world.surfaceAt(m.x, m.z) === 'water' || world.blocked(m.x, m.z, 0, undefined, 0.2)) say(`target ${i + 1} is in something`);
+      const o = c.marks[i - 1]; if (o && Math.hypot(o.x - m.x, o.z - m.z) > (air(c) ? 120 : 85)) say(`target ${i + 1} is far from the last`);
+    }
+    const good = c.len / K.per; if (R.result(c, c.kind, good, c.n).medal !== 'gold' || R.result(c, c.kind, good, 0).medal) say('the medals are wrong');
+    if (R.over(c, c, c, 0)) say('over before it starts');
+    if (!(c.kind in MATCH)) continue;
+    world.feetAt(null);
+    const M = createMountMatch({ course: c, rand: () => (seed = seed * 16807 % 2147483647) / 2147483647 }), at = { x: c.x, y: air(c) ? c.y + 2 : world.height(c.x, c.z) + 1.5, z: c.z }, top = { horse: 20, boat: 4, ski: 24, air: 26 }[c.kind]; let s = 0, fast = 0, lost = 0;
+    for (let i = 0; i < (TIME + 1) * 30 && !M.over; i++) {
+      if (c.kind === 'ski') { const o = spotOn(c.piste, s = Math.min(s + 0.3, c.piste.len)); Object.assign(at, { x: o.x, z: o.z, y: world.height(o.x, o.z) + 1.5 }); }
+      if (air(c)) Object.assign(at, { x: at.x + Math.sin(c.heading + i / 200) * 0.36, z: at.z + Math.cos(c.heading + i / 200) * 0.36, y: Math.max(at.y - 0.03, world.height(at.x, at.z) + 20) });
+      M.step(1 / 30, at); M.events.length = 0;
+      for (const p of M.players) if (!p.me) { fast = Math.max(fast, Math.hypot(p.vx, p.vz)); if (!Number.isFinite(p.x + p.y + p.z + p.vy) || Math.hypot(p.x - at.x, p.z - at.z) > (air(c) ? 260 : 140)) lost++; }
+    }
+    if (world.feetAt(null) !== null) say('a paint match leaves the land as somebody else stands on it');
+    if (!M.over) say('a paint match never ends'); if (lost) say('a rider in a paint match is lost'); if (!(fast < top)) say(`a rider in a paint match does ${fast.toFixed(0)} m/s`);
+  }
+  for (const k of Object.keys(R.KIND)) { const n = list.filter(c => c.kind === k).length; if (n) said.push(`${n} ${k}`); if (!SLINGS[R.PRIZE[k]]?.shop) bad.push(`the ${k} run gives nothing there is`); }
+  expect(!bad.length, `target runs: ${bad.slice(0, 6).join('; ')}`);
+  console.log(`Target runs from the saddle, the boat and the air: ${said.join(', ') || 'none'} (found in ${ms.toFixed(0)} ms).`);
 }
 // His hands in the scenes of Second Best Day Ever (src/second/props.js createArm): the back of a hand turned outward is on its own side whichever way he faces,
 // a thumb is never on the wrong side of a left hand, no hold bends the wrist further than a wrist goes, and the forearm ends at the heel of the hand.
