@@ -73,7 +73,8 @@ export function createGearDial(el = document.getElementById('shift')) {
   const g = cv.getContext('2d'); let was = '', clicks = null, off = 0;
   return el.dial = (b, dt) => {
     const going = stepChain(chain, b, dt), way = hint(b), n = b.shifts + b.missed;
-    if (clicks !== null && n !== clicks && !b.auto) { el.classList.add('now'); clearTimeout(off); off = setTimeout(() => el.classList.remove('now'), LIT * 1000); }
+    if (clicks !== null && !b.auto && (n !== clicks || b.queued.rear || b.queued.front)) {   // and for as long as a shift is waiting
+      el.classList.add('now'); clearTimeout(off); off = setTimeout(() => el.classList.remove('now'), LIT * 1000); }
     clicks = n;
     const key = `${b.ring} ${b.cog} ${b.queued.front} ${b.queued.rear} ${way} ${b.auto} ${b.dropped > 0} ${chain.ring} ${chain.cog}`;
     if (key === was && !going && g.tune === b.tune) return;

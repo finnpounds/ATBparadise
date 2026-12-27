@@ -309,7 +309,7 @@ export async function playRoom(which, { settings = {}, from, each, leave }) {
     S.par((function* () { for (let q = 0; !beer.up; q += 0) { q = Math.min(1, q + (yield) * 1.8); hold(b0.clone().lerp(V(b0.x - 0.12, b0.y + 0.02, b0.z + 0.14), 1 - ease(q)), 0.55); } })());
     yield* S.shot(TYPE, [[-1.0, 1.24, -1.05], [-1.2, 0.82, -1.56], 40], 1.4);
     yield* S.press('Open a beer');
-    sound.crack(); input.rumble(0.2, 0.5, 80);
+    sound.can(); input.rumble(0.2, 0.5, 80);
     beer.up = true; hold(b0, 0.55);
     yield* S.wait(0.7);
     // Up for a sip, and back; snow, and the screen thinking.

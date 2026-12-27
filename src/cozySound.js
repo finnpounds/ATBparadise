@@ -87,7 +87,7 @@ export function createCozySound(sound) {
     steam(k = 1) { if (!desk()) return; const t = D.ctx.currentTime; wash('bandpass', 5200, 0.5, t, 2.4 * k, 0.34 * k, { to: 1900, up: 0.05, wet: 0.2 }); wash('highpass', 6800, 0.4, t, 0.7, 0.16 * k, { up: 0.01 }); for (let i = 0; i < 9; i++) wash('bandpass', rnd(1200, 2600), 4, t + rnd(0.02, 0.8), 0.03, 0.12 * k); },
     fire: near => bed('fire', 'bandpass', 520, 0.6, 0.05 * near, { wobble: 0.3 }),
     burner(k) { bed('burner', 'lowpass', 900, 0.7, 0.55 * k, { wobble: 0.08 }); bed('burner2', 'bandpass', 2300, 0.5, 0.2 * k); },
-    crowd(near) { bed('crowd', 'bandpass', 430, 1.4, 0.1 * near, { wobble: 0.35, out: desk()?.world }); bed('crowd2', 'bandpass', 760, 2.4, 0.06 * near, { wobble: -0.4, out: desk()?.world }); },
+    crowd(near) { if (sound.place?.('market_night', near)) near = 0; bed('crowd', 'bandpass', 430, 1.4, 0.1 * near, { wobble: 0.35, out: desk()?.world }); bed('crowd2', 'bandpass', 760, 2.4, 0.06 * near, { wobble: -0.4, out: desk()?.world }); },
     rainBy(k) { bed('pane', 'highpass', 2600, 0.4, 0.045 * k); },
     // An old bell, two notes against each other, struck twenty times a second: two rings and a rest.
     ring(vol) { if (!desk() || vol < 0.01) return; const t = D.ctx.currentTime; for (const b of [0, 0.62]) for (let i = 0; i < 9; i++) { const at = t + b + i * 0.045, v = vol * (0.5 + 0.5 * Math.random() ** 0.5); tone(i % 2 ? 1290 : 1530, at, 0.16, 0.05 * v, { up: 0.002, out: D.world }); tone(i % 2 ? 2710 : 3190, at, 0.07, 0.028 * v, { up: 0.001, out: D.world }); } },

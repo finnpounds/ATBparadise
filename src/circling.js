@@ -151,14 +151,14 @@ export function createCircling({ scene, camera, sound, toast, talked, film, abou
       if (m) {
         kenEvent(o.e, m.J.k, m.S);
         const s = knock(o.e, m.J.k), v = m.K ? hearing(m.K.H) : 0;
-        if (s && v > 0.03) s.s === 'tock' ? sound.tock(v) : sound.clack(s.pitch, v);
+        if (s && v > 0.03) s.ken ? sound.ken(s.ken, s.pitch, v) : sound.tock(v);
         if (o.e.type === 'miss') { gest(m, 'laugh'); m.look = 1.5; }
       } else if (o.call) { for (const m of playing()) m.look = 1.4; say(G.in.get(pick(o.who)), 'call'); pop = `Together: ${o.call}`; }
       else if (o.answer && o.landed) {
         const all = o.landed === o.of && o.of > 1;
         for (const m of playing()) { m.up = 0.9; m.look = 1.4; }
         say(pick(playing()), all || o.of === 1 ? 'all' : 'most');
-        if (all) { sound.go?.(); pop = 'All together!'; }
+        if (all) { sound.go?.(); if (o.of > 2) sound.cheer?.(); pop = 'All together!'; }
       } else if (o.together >= 16 && Math.log2(o.together) % 1 === 0) say(pick(playing()), 'locked');
     }
     return { facing: G.in.size ? G.ring.f : null, pop };

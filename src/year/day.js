@@ -76,7 +76,7 @@ export function steps(D) {
   function lenders() {
     const m = moAt(), mo = folk('Mo', m.x, m.z, toBasket + 0.5), q = set(D, K, P.quay, { exact: true, yaw: P.quay.face }), w = q.at(1.05, 0.55), walt = folk('Walt', w.x, w.z, q.yaw - 0.75), st = D.state; mo.name = 'Mo'; walt.name = 'Walt';
     let pole = (st.fishing?.rods.length ?? 0) > 1 ? null : fishing(walt); walt.want.hands ??= null;
-    S.par(lender({ key: 'mo', F: mo, at: m, W: MO, had: () => st.gear.discs.length > 1, lend: () => { st.gear.discs.push('buzzz'); st.gear.disc = 'buzzz'; st.gear.hand = 'disc'; }, won: holes, keep: () => give(st, 'pump') }));
+    S.par(lender({ key: 'mo', F: mo, at: m, W: MO, had: () => st.gear.discs.length > 1, lend: () => { st.gear.discs.push('buzzz'); st.gear.disc = 'buzzz'; }, won: holes, keep: () => give(st, 'pump') }));
     S.par(lender({ key: 'walt', F: walt, at: { x: w.x, z: w.z }, W: WALT, had: () => st.fishing.rods.length > 1, lend: () => { st.fishing.rods.push('featherlight'); st.fishing.rod = 'featherlight'; if (pole) S.drop(pole); pole = null; walt.want.hands = null; }, won: fish }));
   }
   const roam = function* (run, hour, met = true) { island(D, { list: () => DAY.list(done()), jobs, shop: noted('lift') ? DAY.shop : HAL.shop }); town(); yield* D.free(function* () { town(); if (met) lenders(); yield* run(); D.goal(null); }, { hour, month: OCT }); };

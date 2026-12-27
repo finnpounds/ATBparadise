@@ -1,7 +1,7 @@
 // Horses, cows and (on Highland Isle) sheep, drawn (herds.js says where they graze and which breeds). A cow or a sheep is two meshes, its body and its
 // head and neck, so the head can go down to the grass and come up to look at you; a horse is the one you ride (horseMesh.js), in one skin. They graze, amble about their meadow and
 // lift their heads at a bike coming by; horses canter off from one ridden at them and wander back, cows step out of the way.
-// Nothing blocks the bike, and there is no sound. A herd is made when the bike first comes within 190 m of it. A grown horse can be ridden (horseback.js): it stands
+// Nothing blocks the bike, and what they say is earshot.js's. A herd is made when the bike first comes within 190 m of it. A grown horse can be ridden (horseback.js): it stands
 // for somebody who comes up slowly, is out of the herd while it is ridden, waits where you leave it, and is back in its field once you have gone.
 import * as THREE from '../vendor/three.module.js';
 import { bakeFlat } from './partMesh.js';

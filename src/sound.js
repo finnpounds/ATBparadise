@@ -15,6 +15,7 @@
 // Since 2026-12-20 the textures and hits are made in src/soundkit.js, the way the real thing makes its noise (many tiny
 // impacts for gravel, stick-slip for skids and brake pads), rendered into
 // buffers a few at a time after start() and played back varied. Until each is ready the older made-up sound stands in.
+// Since 2026-12-27 the kendama, animals, pours, thunder, and what places sound like are recordings Finn had ChatGPT make (recorded.js, sounds/made/).
 // If the recordings are missing the game falls back to made-up tyre noise and shift clicks.
 // Browsers only allow sound after a key press or click, so nothing happens until start() is called.
 import * as kit from './soundkit.js';
@@ -23,6 +24,7 @@ import { TAKES, createRoller, pops } from './tyres.js';
 import { PROPS, make as makeProp } from './foley.js';
 import { createAir } from './airsound.js';
 import { FAMILIES, createFreehub, split } from './freehub.js';
+import { ONCE, take, fetchTakes, fetchSoon, createPlaces } from './recorded.js';
 
 // Made-up tyre noise by surface, for when there are no recordings: [pitch of the rumble in Hz, loudness].
 const TYRE = { road: [1400, 0.05], gravel: [750, 0.17], dirt: [450, 0.1], grass: [300, 0.07], mud: [220, 0.1], water: [600, 0.15], rock: [1100, 0.08], sand: [350, 0.09], wetsand: [420, 0.07] };
@@ -75,7 +77,7 @@ export function createSound() {
   const todo = [];                    // soundkit renders still to make, one a frame, so starting the sound never stalls a frame
   let grindRasp, grindRing, skidLoose, skidHard, padRim, padDisc, buffet, rotor, rotorGain, wasGrounded = true, wasWet = 0;
   let roller, chainRun, freehub;      // the tyres on the ground, the chain going round (tyres.js), and the wheel clicking round without it (freehub.js)
-  let volume = 0.6, partyAt = 0, partyStep = 0, partyBus = null, partyEcho = null, partyOn = false, hullBed, hullAt = 0, rotorBed = null, wingAir = null; const engines = {};
+  let volume = 0.6, partyAt = 0, partyStep = 0, partyBus = null, partyEcho = null, partyOn = false, hullBed, hullAt = 0, rotorBed = null, wingAir = null, places = null, passing = null, pouring = null, purrs = 0, pausedNow = false; const engines = {};
 
   // How far ahead of the clock grains, slaps and hub clicks are lined up (s). A frame that takes longer than this leaves a hole in them, and in Safari
   // some take half a second (docs/sound.md). So it is short while the frames are, to follow the riding closely, and grows with the longest one lately.
@@ -126,7 +128,7 @@ export function createSound() {
 
   // ---- Players ----
   // A buffer played once at ctx time t, with its own rate, loudness, place left-right and reverb send.
-  function play(buffer, t, { rate = 1, vol = 0.2, pan = 0, wet = 0.12, filter, to = out } = {}) {
+  function play(buffer, t, { rate = 1, vol = 0.2, pan = 0, wet = 0.12, filter, to = out, from = 0 } = {}) {
     const src = ctx.createBufferSource(), gain = ctx.createGain();
     src.buffer = buffer; src.playbackRate.value = rate;
     gain.gain.value = vol;
@@ -136,7 +138,8 @@ export function createSound() {
     if (pan) { const p = ctx.createStereoPanner(); p.pan.value = pan; tail = tail.connect(p); }
     tail.connect(to);
     if (wet) { const s = ctx.createGain(); s.gain.value = wet; tail.connect(s).connect(verb); }
-    src.start(Math.max(t, ctx.currentTime));
+    src.start(Math.max(t, ctx.currentTime), from);
+    return gain;
   }
   const pick = kind => bank[kind][Math.floor(Math.random() * bank[kind].length)];
   const has = kind => bank[kind]?.length > 0;
@@ -185,6 +188,14 @@ export function createSound() {
     return true;
   }
   const mallet = (freq, vol, at = 0, wet = 0.15) => prop('mallet', vol, { rate: freq / 880, at, wet, spread: 0 });
+  // One of the made recordings (recorded.js), out in the world with its own brightness. False while there is none: what comes after it stands in.
+  // dist, in metres, makes it softer, duller and more of an echo.
+  function made(kind, vol = 1, { rate = 1, spread = 0.03, at = 0, pan = 0, dist = 0, wet = 0.08, skip = 0 } = {}) {
+    const t = ctx && take(ctx, kind); if (!t) return false;
+    const far = Math.min(1, 9 / (dist + 9));
+    return play(t.buffer, ctx.currentTime + at, { from: t.from + skip, rate: rate * rnd(1 - spread, 1 + spread), vol: ONCE[kind][1] * vol * far * rnd(0.9, 1.05), pan, wet: Math.min(0.6, wet + dist / 120),
+      filter: dist > 4 && ['lowpass', Math.max(1200, 14000 * 20 / (dist + 20)), 0.5], to: world });
+  }
   // A crunch from a surface's bank, if it is made yet.
   function crunchAt(t, kind, vol, wet = 0.05, to = out) {
     if (!has('crunch_' + kind)) return false;
@@ -503,6 +514,7 @@ export function createSound() {
       chainRun = createRoller(ctx, ride, [[0.08, 1]]);
       queueKit();
       loadRecordings();
+      places = createPlaces(ctx, world); fetchSoon(ctx);
     },
 
     // Called every frame with the bike, the controls (pedal and brake run from 0 to 1) and the bike's tune.
@@ -696,11 +708,12 @@ export function createSound() {
       if (asleep()) return;
       // Two frames without update(): nobody is riding (a scene has begun, say, in the middle of a skid), whoever took over.
       if (ridden) { ridden = false; idle = 0; } else if (++idle === 2) api.quiet();
-      const now = ctx.currentTime;
+      const now = ctx.currentTime; pausedNow = paused;
       hushNow = (1 - 0.6 * Math.min(1, speed / 9)) * (paused ? 0.2 : 1);
       if (now > birdNext) { if (birdNext && !paused && (env.birds?.length ?? 1)) bird(now + rnd(0, 0.5), (1 - 0.7 * env.open) * hushNow); birdNext = now + rnd(2, 9) / (1.4 - 0.7 * env.open); }
+      if (now < purrs) places.ask('cat_purr', 1, { ease: 0.6 });
       if (now < ambNext) return;
-      ambNext = now + 0.2;
+      ambNext = now + 0.2; places.step(now);
       for (const kind in AMB_VOL) {
         const want = (mix[kind] ?? 0) * (paused ? 0.25 : 1);
         let l = amb[kind];
@@ -713,12 +726,33 @@ export function createSound() {
         if (kind === 'crickets' && l.srcs) for (const s of l.srcs) s.playbackRate.setTargetAtTime(rate, now, 1);
       }
     },
+    // A place, or something that goes on, from recorded.js's PLACES: asked every frame it can be heard, k 0 to 1 how much of it there is. It fades
+    // out by itself. True once it is there. rate: how fast it is played.
+    place(name, k, rate = 1) { return !!ctx && places.ask(name, k, { rate, soft: (places.draws(name) ? hushNow : 1) * (pausedNow && name !== 'room_shop' && name !== 'rain_roof' ? 0.3 : 1), ease: name === 'reel' ? 0.04 : 0.4 }); },
+    // An animal somewhere about (earshot.js): 'cow', 'sheep', 'hen', 'horse_breath', 'horse_whinny'. True if it was heard.
+    beast(kind, pan = 0, dist = 10, rate = 1) { return !!ctx && !!made(kind, (0.4 + 0.6 * hushNow) * (pausedNow ? 0.3 : 1), { pan, dist, rate }); },
+    // A train going by: started once as it comes near, and then its loudness asked for every frame, 0 to 1, for as long as it is about.
+    trainBy(k, start = false) {
+      if (!ctx) return false;
+      if (start) { const g = made('train_pass', 1, { spread: 0, wet: 0.1 }); if (!g) return false; passing = g; passing.gain.value = 0; }
+      if (passing) fed(passing.gain, ONCE.train_pass[1] * k * (0.4 + 0.6 * hushNow) * (pausedNow ? 0.3 : 1), ctx.currentTime, 0.4);
+      return !!passing;
+    },
+    hoofbeat(vol = 1) { return !!ctx && !!made('hoof', vol, { spread: 0.06, wet: 0.03 }); },   // a foot on soft ground (horsesound.js puts the weight under it)
+    tower() { if (ctx) made('lift_tower', 1, { wet: 0.05 }); },              // the chair you ride going over a tower's wheels
+    groan(pan = 0, dist = 20) { if (ctx) made('ice_groan', 1, { pan, dist, wet: 0.3 }); },   // a frozen lake settling
+    cheer(dist = 6) { if (ctx) made('cheer_small', 1, { dist }); },          // a few friends, pleased for you
+    door() { return !!ctx && !!made('door'); }, zip() { return !!ctx && !!made('zip'); }, 
+    // A kettle on a stove, `secs` before it is lifted off: it comes to the boil and whistles, softly.
+    kettle(secs = 4.8) { const g = ctx && made('kettle', 1, { spread: 0, skip: Math.max(0, 4.8 - secs), at: Math.max(0, secs - 4.8) }); if (g) { const t = ctx.currentTime, v = g.gain.value; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + Math.max(0.4, secs - 4.4)); } return !!g; },
+    draught() { return !!ctx && !!made('pour_beer'); },                      // a glass filled at the bar's tap
     // Small things by the water and round the paths (pondlife.js, dog.js, activities.js): pan -1 to 1, dist in metres.
     frog(kind, pan, dist) { nearSound('frog_' + kind, pan, dist, kind === 'bull' ? 0.16 : 0.1); },
     dip(pan, dist, size = 0) { nearSound(size > 0.5 ? 'splashBig' : 'plip', pan, dist, size > 0.5 ? 0.5 : 0.1); },
     // A dog: a woof or two, soft; and the tags on its collar.
     woof(pan = 0, dist = 3) {
       if (!ctx) return;
+      if (made('dog', 1, { pan, dist })) { if (Math.random() < 0.35) made('dog', 0.85, { pan, dist, at: 0.5 }); return; }
       const v = voice(pan, dist, 0.2 * Math.min(1, 6 / (dist + 3)));
       for (let k = 0, t = ctx.currentTime + 0.01, n = Math.random() < 0.4 ? 2 : 1; k < n; k++, t += 0.26) {
         const f = rnd(230, 265);
@@ -939,6 +973,7 @@ export function createSound() {
     rifle(kick = 1) { blip({ noise: true, hard: true, freq: 2600 - 400 * kick, len: 0.05 + 0.03 * kick, vol: 0.2 + 0.07 * kick }); blip({ type: 'sine', freq: 190 - 25 * kick, to: 50, len: 0.06 + 0.05 * kick, vol: 0.12 + 0.09 * kick }); blip({ noise: true, hard: true, at: 0.05, freq: 500, len: 0.25 + 0.2 * kick, vol: 0.03 + 0.025 * kick, wet: 0.5 }); },
     shotgun() { blip({ noise: true, hard: true, freq: 1300, len: 0.11, vol: 0.36 }); blip({ type: 'sine', freq: 130, to: 42, len: 0.18, vol: 0.34 }); blip({ noise: true, hard: true, at: 0.06, freq: 420, len: 0.55, vol: 0.08, wet: 0.5 }); },
     bolt(at = 0) { blip({ type: 'triangle', at, freq: 1100, to: 800, len: 0.03, vol: 0.12 }); blip({ noise: true, at: at + 0.05, freq: 2600, len: 0.05, vol: 0.06 }); blip({ type: 'triangle', at: at + 0.2, freq: 1500, to: 1100, len: 0.03, vol: 0.14 }); },
+    arrow() { if (!ctx || !made('arrow')) this.thunk(); },                    // an arrow home in the straw
     twang() { blip({ type: 'triangle', freq: 210, to: 130, len: 0.16, vol: 0.2 }); blip({ noise: true, freq: 1500, len: 0.07, vol: 0.09 }); },
     thunk() { if (prop('thunk', 0.34)) return; blip({ type: 'sine', freq: 170, to: 80, len: 0.09, vol: 0.3 }); blip({ noise: true, freq: 700, len: 0.06, vol: 0.12 }); },
     clay(at = 0) { for (let i = 0; i < 5; i++) blip({ type: 'triangle', at: at + i * 0.018, freq: rnd(2200, 3600), to: 1500, len: 0.05, vol: 0.07 }); blip({ noise: true, hard: true, at, freq: 3000, len: 0.07, vol: 0.14 }); },
@@ -956,16 +991,18 @@ export function createSound() {
     lever() { blip({ type: 'triangle', freq: 900, to: 600, len: 0.04, vol: 0.14 }); blip({ type: 'triangle', at: 0.22, freq: 1300, to: 1000, len: 0.04, vol: 0.16 }); blip({ noise: true, at: 0.2, freq: 2400, len: 0.03, vol: 0.08 }); },
     pumpStroke() { blip({ noise: true, freq: 500, len: 0.16, vol: 0.1 }); blip({ type: 'triangle', at: 0.15, freq: 700, to: 500, len: 0.03, vol: 0.1 }); },
     clack(pitch = 1, vol = 1) { if (prop('clack', 0.3 * vol, { rate: pitch })) return; blip({ type: 'triangle', freq: rnd(1500, 1900) * pitch, to: 1100 * pitch, len: 0.05, vol: 0.22 * vol }); blip({ type: 'sine', at: 0.01, freq: 700 * pitch, to: 500 * pitch, len: 0.08, vol: 0.12 * vol }); },   // a kendama ball landing in a wooden cup (smaller cups ring higher)
+    // A kendama: the ball in a cup ('cup', pitch by which one), on the spike ('spike'), or missed and swinging on its string ('string'). Pitch under 1 is slower too.
+    ken(what, pitch = 1, vol = 1) { if (ctx && made('ken_' + what, vol, { rate: 0.55 + 0.45 * pitch, spread: 0.02, wet: 0.04 })) return; if (what === 'spike') this.tock(vol); else this.clack(what === 'string' ? 0.6 : pitch, vol); },
     tock(vol = 1) { if (prop('tock', 0.34 * vol)) return; blip({ type: 'sine', freq: rnd(420, 480), to: 260, len: 0.09, vol: 0.3 * vol }); blip({ noise: true, freq: 3000, len: 0.025, vol: 0.12 * vol }); },   // the tama going onto the spike: a duller wooden knock
     whip() { blip({ noise: true, freq: 1800, len: 0.06, vol: 0.14 }); blip({ type: 'sine', freq: 300, to: 120, len: 0.07, vol: 0.12 }); },   // a kendama string snapping taut
-    meow() { if (prop('meow', 0.085, { rate: rnd(0.92, 1.12) })) return; blip({ type: 'triangle', freq: rnd(560, 680), to: 900, len: 0.12, vol: 0.1 }); blip({ type: 'triangle', at: 0.11, freq: 900, to: rnd(420, 500), len: 0.3, vol: 0.09 }); },   // a cat saying hello
+    meow() { if (ctx && made('cat_meow', 1, { spread: 0.08 })) return; if (prop('meow', 0.085, { rate: rnd(0.92, 1.12) })) return; blip({ type: 'triangle', freq: rnd(560, 680), to: 900, len: 0.12, vol: 0.1 }); blip({ type: 'triangle', at: 0.11, freq: 900, to: rnd(420, 500), len: 0.3, vol: 0.09 }); },   // a cat saying hello
     // A chirrup, what cats say to somebody they know; one time in four a second one, higher. loud: 1 beside you; pitch: over 1 a smaller cat.
     chirrup(loud = 1, pitch = 1) {
       const k = pitch * rnd(0.92, 1.1), two = Math.random() < 0.25;
       if (prop('chirrup', 0.08 * loud, { rate: k })) { if (two) prop('chirrup', 0.065 * loud, { rate: k * 1.12, at: 0.42 }); return; }
       for (let i = 0; i < 7; i++) blip({ type: 'triangle', at: i * 0.036, freq: (420 + 9 * i * i) * k, to: (440 + 11 * i * i) * k, len: 0.034, vol: (0.045 + 0.006 * i) * loud });
     },
-    purr() { if (prop('purr', 0.045, { at: 0.45, wet: 0.02 })) return; for (let i = 0; i < 24; i++) blip({ type: 'sawtooth', at: 0.45 + i * 0.045, freq: 70, to: 55, len: 0.035, vol: 0.015 + 0.04 * Math.sin(i / 24 * Math.PI) }); },   // and a purr
+    purr() { if (ctx) { purrs = ctx.currentTime + 4; if (places.ask('cat_purr', 1)) return; } if (prop('purr', 0.045, { at: 0.45, wet: 0.02 })) return; for (let i = 0; i < 24; i++) blip({ type: 'sawtooth', at: 0.45 + i * 0.045, freq: 70, to: 55, len: 0.035, vol: 0.015 + 0.04 * Math.sin(i / 24 * Math.PI) }); },   // and a purr
     snort() { blip({ noise: true, freq: 650, len: 0.2, vol: 0.13 }); blip({ noise: true, at: 0.28, freq: 520, len: 0.14, vol: 0.08 }); },   // a deer's alarm snort
     honk() { for (let i = 0; i < 5; i++) blip({ type: 'sawtooth', at: i * 0.13 + Math.random() * 0.05, freq: rnd(330, 420), to: 260, len: 0.16, vol: 0.07 }); },   // geese
     // Mini golf: the putter's tick, the ball off a timber rail (louder the harder), off a tyre, and into the cup.
@@ -973,7 +1010,7 @@ export function createSound() {
     rail(hard = 0.5) { blip({ type: 'sine', freq: rnd(330, 380), to: 190, len: 0.07, vol: Math.min(0.3, 0.06 + 0.1 * hard) }); blip({ noise: true, freq: 1800, len: 0.02, vol: Math.min(0.12, 0.03 + 0.04 * hard) }); },
     boing() { blip({ type: 'sine', freq: 150, to: 290, len: 0.16, vol: 0.22 }); },
     cup() { if (prop('cup', 0.42)) return; [0, 0.07, 0.12].forEach((at, i) => blip({ type: 'triangle', at, freq: rnd(900, 1100) - i * 120, to: 500, len: 0.06, vol: 0.14 })); blip({ type: 'sine', at: 0.16, freq: 140, to: 90, len: 0.14, vol: 0.3 }); },
-    splash() { if (prop('splash', 0.13)) return; blip({ noise: true, freq: 400, len: 0.4, vol: 0.18 }); },
+    splash() { if (ctx && made('splash_big')) return; if (prop('splash', 0.13)) return; blip({ noise: true, freq: 400, len: 0.4, vol: 0.18 }); },
     // Fishing: a lure landing (bigger, louder), a fish rising, a knock on the rod tip, the drag paying out, a turn of the reel.
     // Paddling (boating.js): the blade going in ('catch') or coming out ('lift'), on the side it is paddled (-1 left, 1
     // right), effort 0 to 1. Until soundkit's are made, a soft low splash stands in.
@@ -1028,7 +1065,7 @@ export function createSound() {
     fishOut(dist = 1) { nearSound('fishy', 0, dist, 0.1); },
     fishIn(dist) { nearSound('fishy', 0, dist, 0.17); },
     drag() { nearSound('pawl', 0.15, 1, 0.035); },
-    reel() { nearSound('crank', 0.1, 1, 0.022); },
+    reel() { if (this.place('reel', 1)) return; nearSound('crank', 0.1, 1, 0.022); },
     // On foot (2026-12-19 sound pass): a footstep by what is underfoot, louder running; the kickstand flicked down or up;
     // a can cracked open; a lighter struck. All made here, no recordings.
     footstep(kind = 'dirt', run = false) {
@@ -1050,6 +1087,7 @@ export function createSound() {
       blip({ type: 'sine', at: 0.01, freq: up ? 2600 : 2300, to: 2200, len: 0.22, vol: 0.03 });   // the spring ringing
       if (!up) blip({ type: 'sine', at: 0.04, freq: 150, to: 80, len: 0.07, vol: 0.08 });          // the foot meeting the ground
     },
+    can() { if (!ctx || !made('can')) this.crack(); },                                           // a can of beer opened; crack() is anything that breaks
     crack() {
       blip({ noise: true, freq: 4200, len: 0.03, vol: 0.26 });                                    // the tab breaking the seal
       blip({ type: 'triangle', freq: 2700, to: 2100, len: 0.03, vol: 0.06 });
@@ -1072,6 +1110,7 @@ export function createSound() {
     // swells three or four times and dies away over 4 to 8 s. Made here, no recordings.
     thunder(at, near) {
       if (!ctx) return;
+      if (made(near > 0.5 ? 'thunder_near' : 'thunder_far', near > 0.5 ? 0.3 + 0.7 * near : 0.4 + 1.2 * near, { at, pan: rnd(-0.4, 0.4), wet: 0.25, spread: 0.08 })) return;
       const t = ctx.currentTime + at, len = 4 + 4 * Math.random() * (1 - 0.4 * near), vol = 0.09 + 0.5 * near;
       if (near > 0.55) for (let i = 0; i < 10; i++) grain(t + i * rnd(0.01, 0.03), 900, 4500, 0.3, (0.12 + 0.2 * near) * (1 - i / 12), { q: 0.4, pan: rnd(-0.4, 0.4), wet: 0.4 });
       const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), f2 = ctx.createBiquadFilter(), g = ctx.createGain(), p = ctx.createStereoPanner();
@@ -1099,7 +1138,13 @@ export function createSound() {
       p.pan.setValueAtTime(rnd(-0.6, 0), t); p.pan.linearRampToValueAtTime(rnd(0, 0.6), t + len);
       src.connect(f).connect(g).connect(p).connect(out); src.start(t, Math.random()); src.stop(t + len + 0.05);
     },
-    trickle() { blip({ noise: true, freq: 1500 + Math.random() * 500, len: 0.42, vol: 0.022 }); blip({ type: 'sine', freq: 420 + Math.random() * 260, to: 700, len: 0.07, vol: 0.012 }); },   // hot water into a cone or an AeroPress
+    // Hot water into a cone or an AeroPress, called every 0.3 s of it: one long pour, let go when the calls stop.
+    trickle() {
+      if (!ctx) return; const now = ctx.currentTime;
+      if (!(pouring?.until > now)) { const g = made('pour_coffee', 1, { spread: 0.02 }); pouring = g ? { gain: g.gain, until: now + 3.4 } : null; }
+      if (pouring) return void fed(pouring.gain, ONCE.pour_coffee[1], now, 0.05, 0.5, 0.08);
+      blip({ noise: true, freq: 1500 + Math.random() * 500, len: 0.42, vol: 0.022 }); blip({ type: 'sine', freq: 420 + Math.random() * 260, to: 700, len: 0.07, vol: 0.012 });
+    },
     hiss() { blip({ noise: true, freq: 4200, len: 0.7, vol: 0.02 }); },   // the air going out of an AeroPress
     stove() { blip({ noise: true, freq: 1800, len: 1.6, vol: 0.05 }); blip({ noise: true, freq: 5000, len: 0.05, vol: 0.15 }); },
 
@@ -1120,7 +1165,7 @@ export function createSound() {
       const t = ctx.currentTime + 0.15, last = master;      // faded out, not cut off: a cut is a click
       last.gain.cancelScheduledValues(0); last.gain.setTargetAtTime(0, ctx.currentTime, 0.02);
       for (const s of going) s.stop(t);
-      setTimeout(() => last.disconnect(), 200); maker?.terminate?.(); todo.length = 0; ctx = null; ended = true;
+      setTimeout(() => last.disconnect(), 200); places.end(); maker?.terminate?.(); todo.length = 0; ctx = null; ended = true;
     },
     recordings: () => ({ shifts: shifts.length, rolls: Object.keys(roller.takes).length, chain: Object.keys(chainRun.takes).length, hub: FAMILIES.filter(k => freehub.takes[k]).length }),
   };

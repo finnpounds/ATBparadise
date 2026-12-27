@@ -71,4 +71,10 @@ Finn: "I like the idea of a much better inventory and picking up tools as you go
 - The words, Edie and Frank's jokes, the puddle's tree and the weld are Claude's; Finn hasn't seen them. Not heard, nor tried on a real controller or a phone.
 - Next: the train back to Little Ringham with the welder, for the drawbridge.
 
+**What is in your hands** (Finn, 2026-12-27, of the row of held things along the bottom on foot: "For story, I don't think we need this menu anymore. If we have R1 for the select thing, and just like maybe build in some lesson in the game where you have to learn that")
+- No row in Story mode (`BARE`); Explore and the told stories keep theirs. R1 held is the wheel as before, D-pad left and right and the number keys still change it.
+- The lesson is one line where the row was, "Hold R1 to choose what's in your hands", from the first time you walk about with something to hold until you have picked something that way once (`unlearned`, `learned` in activities.js; `state.wheelKnown`, which goes with the rider). So it reaches games already under way, and is not tied to a scene.
+- Whoever hands you something puts it in your pocket, not your hand: taking it out is the lesson. Mo's disc is usually the first.
+- The words are Claude's.
+
 **Testing.** `?test&year=PART.STEP`, as `?test&year=dusk.table`. `check.mjs` holds the tables against the files and rides the ways.

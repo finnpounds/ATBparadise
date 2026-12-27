@@ -160,7 +160,7 @@ export function rails(D, base = {}) {
     snore(k = 1) { sound.tone({ type: 'sawtooth', freq: 92, to: 74, len: 0.75, vol: 0.05 * k, noise: 0.6 }); sound.tone({ type: 'sine', freq: 520, to: 330, len: 0.7, vol: 0.012 * k, at: 1.0 }); },
     meow() { sound.chirrup(0.8); },
     // What a horse says to a platform.
-    neigh(k = 1) { const n = 15; for (let i = 0; i < n; i++) { const f = (1050 - 38 * i) * k * (i % 2 ? 1.07 : 1); sound.tone({ type: 'sawtooth', freq: f, to: f * 0.95, at: i * 0.062, len: 0.075, vol: 0.05 * (1 - 0.55 * i / n) }); sound.tone({ type: 'triangle', freq: f / 2, at: i * 0.062, len: 0.075, vol: 0.07 * (1 - 0.5 * i / n) }); } noise.snort(); },
+    neigh(k = 1) { if (sound.beast?.('horse_whinny', 0, 4, 0.55 + 0.35 * k)) return; const n = 15; for (let i = 0; i < n; i++) { const f = (1050 - 38 * i) * k * (i % 2 ? 1.07 : 1); sound.tone({ type: 'sawtooth', freq: f, to: f * 0.95, at: i * 0.062, len: 0.075, vol: 0.05 * (1 - 0.55 * i / n) }); sound.tone({ type: 'triangle', freq: f / 2, at: i * 0.062, len: 0.075, vol: 0.07 * (1 - 0.5 * i / n) }); } noise.snort(); },
     // A white that comes up and goes: out of the dark, into the day.
     white() { const o = document.createElement('div'); o.style.cssText = 'position:absolute;inset:0;background:#fffaf0;opacity:0'; S.root.insertBefore(o, S.el.black); S.later(() => o.remove()); return k => { o.style.opacity = k; }; },
     held(F, o, i = 1, up = 0, turn = 0) { const p = V(0, 0, 0); S.add(o); let on = true; S.par((function* () { while (on) { yield; if (!on) break; F.hand(i, p); o.position.copy(p); o.position.y += up; o.rotation.y = F.want.face + turn; } })()); return { o, let() { on = false; } }; },

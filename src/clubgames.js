@@ -505,7 +505,7 @@ export function createClubGames({ scene, camera, state, save, earn, toast, sound
   // Archery: nine arrows at whichever butt you like, ten in the gold; a farther butt's face is bigger, and an arrow there scores more.
   function stuck(o, s, off) {
     const ring10 = ringScore(off, o.r), pts = ring10 + (ring10 ? { 18: 0, 30: 2, 45: 4 }[o.dist] : 0);
-    G.score += pts; sound.thunk();
+    G.score += pts; sound.arrow();
     if (ring10) { did('shooting'); skill('bow'); }
     say(ring10 === 10 ? `Gold at ${US.yd(o.dist)} yards! +${pts}` : ring10 ? `${ring10} at ${US.yd(o.dist)} yards · +${pts}` : 'In the straw, off the face', ring10 >= 9 ? '#facc15' : ring10 ? '#4ade80' : '#fca5a5', 2.5);
   }

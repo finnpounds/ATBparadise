@@ -382,6 +382,9 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/soundkit.js` | Sounds made from scratch as plain numbers (no Web Audio, so node renders them too): crunch banks per surface (many tiny impacts ringing at a stone's pitch), skids (stick-slip), brake pads on a rim or rotor, landings, rim and pedal strikes, rock knocks, hop pops. sound.js makes them a few a frame after start(). `node tools/soundkit_check.mjs dir` writes each to a WAV. |
 | `src/foley.js` | The small sounds of things as plain numbers: wood, stone, metal, water, cloth, the cat, the menus' mallet. sound.js's `prop` plays them. |
 | `tools/soundshots.mjs` | Measures every one-shot sound: peak, loudness, length, brightness. |
+| `src/recorded.js` | The generated sounds in `sounds/made/`: which there are and how loud (`ONCE`, `PLACES`), fetched when first wanted, loops lapped so they join. sound.js plays them. |
+| `src/earshot.js` | What the places round you sound like: which of `PLACES` are heard and how much, animals calling, the train going by, ice settling. No rendering; main.js's `hearWorld` runs it. |
+| `tools/make_made.py` | Makes `sounds/made/` from the folder of generated sounds: trims, levels, high-passes (`python3 -I tools/make_made.py FOLDER`). |
 | `src/tyres.js` | Tyres rolling, from field recordings (`sounds/roll_*.mp3`) played in random overlapping pieces, never looped; and the real cracks cut out of them (`pops`). It plays the chain (`sounds/chain_*.mp3`) the same way. sound.js's `ROLL` says which recording, speed, brightness and loudness each surface gets. |
 | `src/freehub.js` | The wheel clicking round while you don't pedal: real clicks (`sounds/hub_*.wav`) laid round each hub's own ratchet and mixed into short pieces, one audio node each; the clack as the pawls catch. Points, pitch and loudness come from the catalogue. |
 | `tools/make_rolls.py` | Makes those files, the chain's too, from the downloads (`python3 tools/make_rolls.py FOLDER`; names after it make only those). |
@@ -456,6 +459,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/longroadMoments.js` | The Long Road's five missions as scenes you play, and two after them. Only fetched on High Flange. |
 | `src/board.js`, `src/boardhill.js` | The boards (downhill, Comet Cruiser, park): a deck on two trucks, its wheels, slides, wobbles, ollies, flips and falls, and a computer rider; the paved hill and the flat street they ride, as stretches of length, turn and grade, and the boxes built on the street. No rendering, nothing of the bike's. |
 | `src/boarding.js`, `src/boardlook.js`, `src/boardsound.js` | The longboard's own page (`?board`): scene, controls, menu and feel dials; the board, the rider's stances and the thane lines; its sounds. |
+| `src/boardfx.js` | What a slide throws up on the longboard's page: wheel smoke and grit off a glove, two instanced meshes (longboard.md, "Looking fast"). |
 | `src/boardhand.js` | The beer and the smoke on the house on the longboard's own page: when a sip starts and ends, and its smoke. |
 | `src/boardground.js`, `src/skating.js` | The boards off their own page: any island's land as ground a board rides (slopes, transitions, lips, kerbs, the game's rails); getting on one in the main game where there are skateparks, its controls and trick names. |
 | `tools/boardcheck.mjs` | Rides the longboard for check.mjs: top speeds, each kind of slide, wobbles, a whole run on both sets of wheels. |
