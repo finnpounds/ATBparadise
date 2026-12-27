@@ -36,7 +36,7 @@ const HOW = {
 const TELL = {
   manual: 'Coasting, lean back and hold the front wheel up. No pedalling.', wheelie: 'Lean back and pedal, and keep the front up. The back brake sets it down.', skid: 'All of the back brake, on dirt or gravel, going well.',
   air: 'Off anything big, wheels off the ground for two seconds.', speed: 'A long hill and no brakes.', km: 'From when you start playing until you stop.', climb: 'Every foot up counts, from when you start playing until you stop.',
-  golds: 'A sprint starts at its green gate. Get to the red one before par.', summits: 'There is a cairn on each.', stashes: 'Old riders hid parts in the woods and forgot where.', plates: 'Old number plates, nailed to trees beside the trails.',
+  golds: 'A sprint starts at its green gate. Get to the red one before par.', summits: 'There is a cairn on each.', stashes: 'Old riders left parts in boxes at the places they rode to, and forgot.', plates: 'Old number plates, nailed to trees beside the trails.',
   parcels: "They are on the notice board, on any workshop's Shop tab.", helped: 'Stop by a rider with a bike upside down. Carry a tool roll.', book: 'The kinds are in the Book tab, on the parts screen.', garage: 'Keep them at home, whole.',
   sold: 'The people under People want one built. Keep it in your garage and ride it over.', iced: 'Four pieces, each hidden on some island. They glitter.', cat: "Start one from the co-op's Shop tab.",
 };

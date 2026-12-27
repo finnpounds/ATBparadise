@@ -337,6 +337,6 @@ export const FIRST_DAY = {
   sideSays: {
     tricks: (pad, touch) => `That'll do for quick. Now show me some style: five tricks, wherever you like. Coast and lean back (${B(pad, touch, 'the stick back', 'Lean', 'Z')}) for a manual, ${B(pad, touch, 'Circle', 'Hop', 'Space')} to hop, the back brake hard for a skid, steer in the air for a whip.`,
     coffee: (pad, touch) => `Night comes round, it always does, and it's lovely out there with a light. Coffee first, though. The corner store's just past the café: stop at its door and ${B(pad, touch, 'tap Triangle', 'press Act', 'press Enter')}. Then hop off, and it's in your bag (${B(pad, touch, 'Square', 'Bag', 'Tab')}). Hold the sip to drink. It puts a bit of go in your legs.`,
-    stashes: `Those parts in the woods. I've a fair idea where one is, so follow the star: there's a gold marker, and if you ride up to it, it's yours. Find two.`,
+    stashes: `Old riders put parts by in boxes, at the ends of things: a lookout, a camp. I've a fair idea where one is, so follow the star, stop by it and open it. Two things will do.`,
   },
 };

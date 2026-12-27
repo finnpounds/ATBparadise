@@ -39,7 +39,7 @@ export const ACTS = [
   { id: 'coffee', icon: '☕', name: 'Have a coffee', how: 'A break, a cup to go, the stove or the kitchen', unit: 'coffees', trophy: [[1, 'Coffee outside'], [25, 'Pour-over'], [100, 'Bean counter']] },
   { id: 'birds', icon: '🐦', name: 'Name a bird', how: 'Through the binoculars or in a photo', unit: 'birds named', trophy: [[1, 'Twitcher'], [25, 'Field marks'], [100, 'Big year']] },
   { id: 'photo', icon: '📷', name: 'Take a photo', how: 'The camera from the bag on foot', unit: 'photos', trophy: [[1, 'Snapshot'], [25, 'Roll of film'], [200, 'Contact sheet']] },
-  { id: 'find', icon: '🎁', name: 'Find a stash or a fresh drop', how: 'Parts lying out by the trails', unit: 'finds', trophy: [[1, 'Finders keepers'], [50, 'Picker'], [200, 'Dumpster diver']] },
+  { id: 'find', icon: '🎁', name: 'Open a box', how: 'They stand at the places you ride to', unit: 'finds', trophy: [[1, 'Finders keepers'], [50, 'Picker'], [200, 'Dumpster diver']] },
   { id: 'errand', icon: '📦', name: 'Run an errand', how: 'Deliver a parcel, help a rider broken down, or do a favour', unit: 'errands', trophy: [[1, 'Good egg'], [25, 'Trail angel'], [100, 'Pillar of the community']] },
   { id: 'cat', icon: '🐈', name: 'Say hello to a cat', how: 'Stop by any building: its cat comes over', unit: 'cats', trophy: [[1, 'Psst psst'], [25, 'Cat person'], [100, 'Cat whisperer']] },
   { id: 'boat', icon: '🛶', name: 'Paddle or sail 650 ft', need: 198, per: US.FT, say: m => `${US.far(m).replace('.0 ', ' ')} afloat`, how: 'A canoe at a launch, the Oru, or a sailboat', unit: 'm afloat', trophy: [[US.MI / 2, 'Put-in'], [6 * US.MI, 'Paddle on'], [30 * US.MI, 'Old man and the sea']] },

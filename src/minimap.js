@@ -213,7 +213,7 @@ export const LIFT_COLOR = '#1f3b5a';
 // The shapes that say what a mark is for (Finn, 2026-12-20: "a little star on the map or a special symbol for your story
 // objective, different symbols for the secondary objectives. Like make it not cluttered"): a gold star is what you are
 // doing now (the story's step, or the mission you track), a diamond another mission (gold for the story, silver for the
-// rest), and a ? a stash someone told you of or a bought map showed. Drawn about (0, 0) at radius r; pulse (a time in ms)
+// rest), and a ? a box someone told you of or a bought map showed. Drawn about (0, 0) at radius r; pulse (a time in ms)
 // rings it, to catch the eye. Shared by the minimap and the full map.
 // A work order of the story's is a clipboard (Finn, 2026-12-23: "work orders should have a special icon for them in the map"); the one you
 // are on has the gold star on its paper (m.now) and pulses as the star does.
