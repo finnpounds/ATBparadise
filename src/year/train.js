@@ -10,7 +10,8 @@ import { person, live } from '../peopleMesh.js';
 import { ease } from '../second/stage.js';
 import { MAPS } from '../maps.js';
 import { music } from '../music.js';
-import { LETTER, BOOK, BOOK2, BOOK3, STOP, TOWN, OVER, HOMEWARD, CHRIS as SAYS } from './words.js';
+import { LETTER, BOOK, BOOK2, BOOK3, STOP, TOWN, OVER, HOMEWARD, CHRIS as SAYS, RULES } from './words.js';
+import { rulesPage } from './rules.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => v < a ? a : v > b ? b : v, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), PI = Math.PI;
 const SERIF = 'Georgia,"Times New Roman",serif', TYPE = '"Courier New",Courier,monospace', PAPER = '#efe6cf', INK = '#2c261c';
@@ -52,8 +53,8 @@ export function theBook(BOOK_ = BOOK) {
   const cover = paper(w + 0.002, h + 0.006, { px: 640, bg: '#27505c', ink: '#efe6cf', basic: true }); cover.draw(BOOK.title.map((l, i) => [l, 70, 250 + i * 100, 82, { font: SERIF, weight: 700 }]).concat([[BOOK.by, 70, 440, 50, { font: SERIF }]]), x => { x.strokeStyle = '#efe6cf88'; x.lineWidth = 5; for (const r of [52, 98, 150]) { x.beginPath(); x.ellipse(320, 700, r * 1.5, r * 0.42, 0, 0, 7); x.stroke(); } });
   cover.position.set(-w / 2, 0, -t - 0.0045); cover.rotation.y = PI;
   const first = [[[BOOK.n, 355, 210, 60, { font: SERIF }], [BOOK.name, 220, 330, 70, { font: SERIF }], ...words(BOOK.first, 520)]], last = [[...words(BOOK.last, 330)]], blank = [[]];
-  const L = leaf(-1, blank), R = leaf(1, first), R2 = leaf(1, last); R2.visible = false;
-  left.add(half(-1), cover, L); right.add(half(1), R, R2); g.add(left, right, solid([[B(0.006, h + 0.008, t * 2 + 0.006), 0x1f414b, 0, 0, -t - 0.004]]));
+  const L = leaf(-1, blank), R = leaf(1, first), R2 = leaf(1, last), R3 = rulesPage(w - 0.002, h - 0.002); R3.position.set(w / 2, 0, 0.0008); R2.visible = R3.visible = false;
+  left.add(half(-1), cover, L); right.add(half(1), R, R2, R3); g.back = R3; g.add(left, right, solid([[B(0.006, h + 0.008, t * 2 + 0.006), 0x1f414b, 0, 0, -t - 0.004]]));
   g.open = k => { left.rotation.y = lerp(PI, 0.16, k); right.rotation.y = lerp(0, -0.16, k); left.position.z = lerp(0.001, 0, k); g.children[2].visible = k < 0.5; }; g.end = on => { R.visible = !on; R2.visible = on; }; g.w = w; g.open(0); return g;
 }
 function letter() {
@@ -184,7 +185,9 @@ export async function playTrain(which, { settings = {}, from, each, leave }) {
      P.position.z = WIN.z - left0; let braking = false; S.par((function* () { while (run) { const dt = yield; speed = braking ? Math.max(0, Math.min(speed, Math.sqrt(2 * SLOW * Math.max(0, left0)))) : speed; if (braking && left0 < 0.03) { speed = 0; } if (braking || left0 > HOLD) left0 -= speed * dt; P.position.z = WIN.z - 0.6 - left0; for (const g of out.near) g.visible = left0 > 34 || g.position.z > 0; } })());
     hold = { up: 1, near: 1, open: 1, x: 0 }; inHand(left, book); S.later(() => { hold = null; run = false; }); cream.style.opacity = 1; S.dark = 0;
     S.par((function* () { for (let q = 0; q < 0.9;) { q += yield; cream.style.opacity = 1 - clamp(q / 0.8, 0, 1); } })()); yield* go('near', 0, 1.7); yield* S.wait(1); braking = true; sound.tone({ type: 'sawtooth', freq: 1900, to: 1500, len: 2.6, vol: 0.012 }); sound.tone({ noise: true, freq: 2400, len: 3, vol: 0.03 });
-    yield* S.press('Shut the book'); S.par((function* () { for (let q = 0; q < 0.45;) { q += yield; book.open(1 - ease(q / 0.45)); } })()); yield* go('open', 0, 0.45); sound.tock(0.4); yield* S.wait(0.35);
+    // The last page, where you keep what you know: this chapter's part of it goes on while you look.
+    { const n = third ? 3 : second ? 2 : 1, B = book.back, secs = B.secs(n); yield* S.press(RULES.turn); sound.page(); B.write(n, 0); B.visible = true; yield* go('near', 0.46, 0.6); let due = 0; for (let q = 0; q < secs;) { const dt = yield; q += dt; due -= dt; if (due <= 0) { due = 0.05; B.write(n, Math.min(1, q / secs)); if (Math.sin(q * 9) > -0.5) sound.tone({ noise: true, freq: 3200, len: 0.05, vol: 0.012 }); } } B.write(n); yield* S.wait(0.6); }
+    yield* S.press('Shut the book'); S.par(go('near', 0, 0.45)); S.par((function* () { for (let q = 0; q < 0.45;) { q += yield; book.open(1 - ease(q / 0.45)); } })()); yield* go('open', 0, 0.45); sound.tock(0.4); yield* S.wait(0.35);
     if (third) return yield* stone(arm, left);
     if (second) return yield* old(arm, left);
     // Something runs out of it. Nobody says so.
