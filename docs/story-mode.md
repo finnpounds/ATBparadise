@@ -27,6 +27,14 @@ How it should be to play (Finn, 2026-12-26): "make gameplay and chatting with ch
 - The hours (17:21 at the platform to 18:15 at the bridge) were picked from stills, for faces that can be read against the sunset. Two lights of the story's own help, a violet fill and one warm lamp.
 - Nobody has heard the murmurs, the lamps' notes or the rain. Nobody has played it on a real controller or a phone. A bot played it whole.
 - In a browser with no save at all the game opens straight on Little Ringham with no menu, so Story is first seen on the second visit.
-- Not built: the bag of tools (the roll is found, and has no screen), the next island, the next chapter.
+- Not built: the bag of tools (the roll is found and shows among your pockets, with no screen of its own), the next island, the next chapter.
+
+**What Finn found playing the opening** (2026-12-26, 9:20 to 9:24 pm).
+- "I'm trying to talk to hal (story mission, take the letter to hal) but it only lets me enter the shop": the older story's First Day had begun in this save too, and nothing there can finish it. Now `BARE` (maps.js) is true in Story mode: `repairs.begin` isn't called, `state.work` and `state.tracked` are taken out of saves that have them, and `missions()` lists only `window.yearMissions` (dusk.js `after`), which is the drawbridge. A new thing to do in Story mode goes there.
+- "if you choose to read the book in the first scene does it skip showing the letter?": it did. The letter is now offered first and the book after it.
+- "I have full inventory, I thought I was only going to get access to things like that as I went forward": on foot there is only `POCKETS` (words.js). A disc, a slingshot and a rod show once you own more than every new save starts with; kendama, phone, camera and binoculars never do yet. `bareHands` and `bagPages` in activities.js. The other thread's inventory screen is to take these over.
+- "the "do you read" is a little blunt and out of nowhere": nobody is asked it cold. Hal sees the book in your coat, Walt has the same name as somebody in it, Pim sees your list.
+- "when you go to fix the birdge and needs the welder there's nothing on the map that points you there": the card says the next train goes there, and the bridge is in the mission book saying the same.
+- The new lines are Claude's, not yet judged.
 
 **Testing.** `?test&year=PART.STEP`, as `?test&year=dusk.table`. `check.mjs` holds the tables against the files and rides the ways.

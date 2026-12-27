@@ -9,7 +9,7 @@ import { tallPhone } from './upright.js';
 import * as THREE from 'three';
 import { bakeFlat } from './partMesh.js';
 import * as world from './world.js';
-import { OPEN, MAP_ID } from './maps.js';
+import { OPEN, MAP_ID, BARE } from './maps.js';
 import { HOLES, COURSE_PAR, COURSES, COURSE, useCourse, RANGE, WILD_RANGES, TARGETS, KENDAMA, TABLES, LOST, GOLF_SITES, viewAt, setUpCans } from './venues.js';
 import { BALL_R, METER_SWEEP, heightAt, baseAt, inside, ballAt, ballY, moving, lookFrom, hit as putt, roll } from './minigolf.js';
 import { createGolfLooks } from './golfMesh.js';
@@ -4575,8 +4575,18 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
   addEventListener('wheel', e => { if (hotUp()) hotWheel += Math.sign(e.deltaY); }, { passive: true });
   hotEl.addEventListener('pointerup', e => { const t = e.target.closest?.('[data-h]'); if (t) hotTap = t.dataset.h; });
   // What can be held, in order: empty hands, then each kind of thing you own (the disc and slingshot or gun last picked).
+  // Story mode starts you with nothing (Finn, 2026-12-26: "you shouldn't start with a lot of inventory"): a thing is there once you have got one there, over what every new save holds.
+  const got = { disc: () => gear.discs.length > 1, sling: () => owned().length > 1, rod: () => (state.fishing?.rods?.length ?? 0) > 1 };
+  function bareHands(out) {
+    if (got.disc()) out.push({ id: 'disc', icon: '🥏', name: disc().name, set: () => { gear.hand = 'disc'; } });
+    if (got.sling()) out.push({ id: 'sling', icon: slingIcon(sling()), name: sling().name, set: () => { gear.hand = 'sling'; } });
+    if (got.rod()) out.push({ id: 'rod', icon: '🎣', name: 'Fishing rod' });
+    for (const w of HANDS) if (have(w)) out.push({ id: w, icon: ICON[w], name: HAND[w]() });
+    return out;
+  }
   function hotbar() {
     const out = [{ id: '', icon: '✋', name: 'Hands free' }];
+    if (BARE) return bareHands(out);
     if (hasWing(state)) out.push({ id: 'para', icon: '🪂', name: 'Paraglider', short: 'Glider' });
     if (gear.discs.length) out.push({ id: 'disc', icon: warpOn() ? '🌀' : '🥏', name: warpOn() ? `Teleport: ${disc().name}` : disc().name, short: warpOn() ? 'Teleport' : undefined, set: () => { gear.hand = 'disc'; } });
     if (owned().length) out.push({ id: 'sling', icon: shotWarp() ? '🌀' : slingIcon(sling()), name: shotWarp() ? `Teleport: ${sling().name}` : sling().name, short: shotWarp() ? 'Teleport' : undefined, set: () => { gear.hand = 'sling'; } });
@@ -5655,6 +5665,12 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     bagSub[bagPage] = subs[(subs.indexOf(subNow()) + by + subs.length) % subs.length]; mode.sel = 0; mode.shown = null;
   }
   function bagPages() {
+    const pages = allPages();
+    if (!BARE) return pages;
+    const none = what => ({ icon: '·', name: 'Nothing yet', note: what }), mine = window.yearPockets?.() ?? [];
+    return [mine.length ? mine : [none('Empty, for now')], pages[1].filter(o => o.have || o.hand || o.go), got.disc() ? pages[2] : [], got.sling() ? pages[3] : [], pages[4]].map(p => p.length ? p : [none('Empty, for now')]);
+  }
+  function allPages() {
     const far = id => state.fieldBest?.[id], best = state.kendamaBest;
     const night = state.settings.daynight && sleepy(state.clock, true, state.year) && !mode.seat?.couch;
     return [[
@@ -5719,7 +5735,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     const html = `<nav>${caps(k('L1', 'Q'))}${BAG.map((b, i) => `<button data-do="page${i}" class="${i === bagPage ? 'on' : ''}">${b}</button>`).join('')}${caps(k('R1', 'E'))}</nav>`
       + (subs.length > 1 ? `<nav class="subs">${caps(k('L2', 'Z'))}${subs.map((b, i) => `<button data-do="sub${i}" class="${b === sub ? 'on' : ''}">${b}</button>`).join('')}${caps(k('R2', 'C'))}</nav>` : '') + '<div class="grid">' + items.map((o, i) => `<div data-i="${i}" ${i === mode.sel ? 'data-sel ' : ''}class="${o.go || o.have ? '' : 'none'} ${o.on ? 'on' : ''}"><i>${o.icon}</i>${o.name}</div>`).join('')
       + `</div><div class="about"><b>${it.name}</b><small>${it.note}</small></div>`;
-    const bar = legend([(it.go || !it.hand) && { k: k('✕', 'Space'), what: 'Use it', act: 'use', main: true, off: !it.go }, it.hand && { k: k('△', 'F'), what: it.on ? 'Put it away' : 'Carry it', act: 'carry', main: true },
+    const bar = legend([(it.go || !it.hand && !it.have) && { k: k('✕', 'Space'), what: 'Use it', act: 'use', main: true, off: !it.go }, it.hand && { k: k('△', 'F'), what: it.on ? 'Put it away' : 'Carry it', act: 'carry', main: true },
       !tapping && { k: k('L1 R1', 'Q E'), what: 'Pages' }, !tapping && subs.length > 1 && { k: k('L2 R2', 'Z C'), what: 'Groups' }, !tapping && { k: k('D-pad', 'Arrows'), what: 'Move' }, aim.pad && { k: 'R stick', what: 'Scroll' }, { k: k('◯', 'Esc'), what: 'Close', act: 'close', go: true }]);
     if (bar !== mode.bagBar) bagBar.innerHTML = mode.bagBar = bar;
     if (html !== mode.bagHtml) bagEl.innerHTML = mode.bagHtml = html;   // written only when it changes
@@ -5875,7 +5891,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     if (bit) return bit;
     const shop = doorAt(P.x, P.z);
     if (shop) return { name: shop.sign, say: isOpen(shop) ? 'opens the counter' : 'reads the note on the door', go: () => openStreetShop(shop) };
-    const here = teeHere(P);
+    const here = (!BARE || got.disc()) && teeHere(P);
     if (here) {
       const [c, t] = here;
       return { name: COURSES[c].wild ? COURSES[c].name : `${courseName(c)}, hole ${t + 1}`, say: 'plays disc golf', go() {
@@ -5897,7 +5913,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
         { label: hole ? `Play from hole ${hole + 1}` : `Play the course (par ${course.par})`, note: best != null ? `Best round ${best}` : hole ? 'Aim the arrow, ✕ or Space starts the swing, again to hit' : course.blurb, go: () => startGolf(hole, at) },
         ...(hole ? [{ label: `Play all ${n} from hole 1`, note: 'Only a full round counts as a best', go: () => startGolf(0, at) }] : [])]) };
     }
-    if (KENDAMA && near([KENDAMA.x, KENDAMA.z], 5, P)) return { name: 'The kendama bench', say: 'plays kendama', go: () =>
+    if (!BARE && KENDAMA && near([KENDAMA.x, KENDAMA.z], 5, P)) return { name: 'The kendama bench', say: 'plays kendama', go: () =>
       openMenu('Kendama by the water', [{ label: 'Play', note: `${kendamaDone(state).length}/${TRICKS.length} learned · best line ${state.kendamaBest?.line ?? 0} · best moshikame ${state.kendamaBest?.mosh ?? 0}`, go: () => startKendama() }, ...(club?.riding() ? [{ label: 'Play with your friends', note: 'Everyone on your ride is asked', go: () => club.games('dama') }] : [])]) };
     if (RANGE && near(RANGE.mat, 5, P)) return { name: 'The slingshot range', say: 'shoots', go: () => openGame('Slingshot range', [
       { label: 'Shoot the five targets now', note: 'Practice, no clock', go: () => startShooting(true) },
@@ -6103,7 +6119,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     fishing.start(spot);
   }
   // The start card's fishing option, when stopped within reach of water with a rod.
-  const fishHere = () => speed() < 1.5 ? fishing.offer(bike.x, bike.z, bike.heading) : null;
+  const fishHere = () => speed() < 1.5 && (!BARE || got.rod()) ? fishing.offer(bike.x, bike.z, bike.heading) : null;
   // ---- With the friends on your ride (Finn, 2026-12-21: "play the games with friends"). friendgames.js has the rules, and its
   // referee runs on the host's device; what it last said is fg.S, and fg.next is the next thing it said, waiting until what is
   // in the air here has come down. A throw, a shot, or the kendama in a friend's hand comes straight from them (friendSaw) and
