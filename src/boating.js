@@ -44,7 +44,7 @@ export function hullGeo(len, beam, depth, sheer, { chine = 0, n = 14, m = 8 } = 
 // So a hull afloat has a lid from gunwale to gunwale that is never seen but sets the depth: drawn after everything solid (the
 // inside of the hull, the bike, you) and just before the water, it keeps the water out of whatever is looked at through it.
 const LID = new THREE.MeshBasicMaterial({ colorWrite: false, transparent: true, side: THREE.DoubleSide });
-function keepDry(g, hull, m = 8) {
+export function keepDry(g, hull, m = 8) {
   const p = hull.geometry.attributes.position, pos = [], idx = [], rows = p.count / (m + 1);
   for (let i = 0; i < rows; i++) for (const j of [0, m]) { const k = i * (m + 1) + j; pos.push(p.getX(k), p.getY(k), p.getZ(k)); }
   for (let i = 0; i < rows - 1; i++) { const a = i * 2; idx.push(a, a + 2, a + 1, a + 2, a + 3, a + 1); }

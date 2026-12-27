@@ -227,6 +227,8 @@ export const alwaysWet = (x, z) => { const g = inside(x, z) ? grid[cell(x, z)] :
 export const CAP = MAP.cap ?? null, CRAGS = MAP.crags ?? null, LEDGE = MAP.ledge ?? null, VERGE = MAP.verge ?? 0.75;   // and a map's rock faces (crags.js), its bare ledges, and how dark its road verges are cut (main.js)
 export function capAt(x, z) { return MAP.cap ? Math.max(0, Math.min(1, (ground(x, z) - MAP.cap[0]) / (MAP.cap[1] - MAP.cap[0]))) : 0; }
 export const setFrozen = on => { frozen = Array.isArray(on) ? on.some(Boolean) && on : !!on; };
+// Whatever is laid out once must come out the same whenever the game is opened: f run at high water with no ice, and then both as they were.
+export const asLaidOut = f => { const ice = frozen, out = ebb; frozen = false; setTide(0); try { return f(); } finally { frozen = ice; setTide(out); } };
 export const isFrozen = () => frozen !== false;                             // any of it
 const ROCK = NAMES.indexOf('rock');
 const dry = (x, z) => inside(x, z) && (grid[cell(x, z)] === 0 || grid[cell(x, z)] === ROCK);   // plain ground or bare rock: not water, not a path
@@ -1481,6 +1483,8 @@ export function walkBlocked(x, z, y, body = BODY) {
   if (wall && (!best || wall[2] > best[2])) best = wall;
   const t = towerAt(x, z), rail = t && inTower(t, x, z, (u, v) => stopAt(t.T, u, v, y - height(t.x, t.z), body));
   if (rail && (!best || rail[2] > best[2])) best = [rail[0] * t.c + rail[1] * t.s, rail[1] * t.c - rail[0] * t.s, rail[2]];
+  const deck = decks?.hit(x, z, y, body, STEP_UP);
+  if (deck && (!best || deck[2] > best[2])) best = deck;
   return best;
 }
 // The top of whatever is underfoot at (x, z) that feet at height y can stand on (no more than `reach` over them): the ground or a
@@ -1528,12 +1532,17 @@ export function towerAt(x, z) { for (const t of TOWERS) if (Math.abs(x - t.x) < 
 const inTower = (t, x, z, f) => { const dx = x - t.x, dz = z - t.z; return f(dx * t.c - dz * t.s, dx * t.s + dz * t.c); };
 // The highest of a tower's floors that feet at y can stand on, or null: none, or no tower.
 export function towerFloor(x, z, y, reach = STEP_UP) {
+  const deck = decks?.top(x, z, y, reach) ?? null;
+  if (deck !== null) return deck;
   const t = towerAt(x, z);
   if (!t) return null;
   const y0 = height(t.x, t.z); let top = null;
   inTower(t, x, z, (u, v) => floorsAt(t.T, u, v, h => { if (y0 + h <= y + reach && (top === null || y0 + h > top)) top = y0 + h; }));
   return top;
 }
+// The decks of boats you walk about on (motoring.js), which come and go: { top(x, z, y, reach) as towerFloor, hit(x, z, y, body, step) as walkBlocked }. For feet only, like a tower's floors.
+let decks = null;
+export const setDecks = d => { decks = d; };
 export const inTowerSolid = (x, y, z) => { const t = towerAt(x, z); return !!t && inTower(t, x, z, (u, v) => solidAt(t.T, u, y - height(t.x, t.z), v)); };
 
 // ---- Stashes: parts hidden in the woods, a little way off a trail. condition runs 0 to 1. ----

@@ -9146,6 +9146,64 @@ if (!process.env.MAP) { // The 8:15 (docs/train.md): its table holds what its ch
   console.log(`\nDecks: ${world.BRIDGES.length} bridges, ${bad.length} with something under them that is in the way on top`);
   expect(!bad.length, `something below the deck is in the way on it: ${bad.join('; ')}`);
 }
+// The boats with engines (marinas.js, motors.js; Finn, 2026-12-27): laid last of all and the same whenever the game is opened, a way down to each dock,
+// every boat out to open water and back to its berth, a bank or a dock to get off at, a way out of the water, and a lobster boat's deck to walk about on.
+{
+  const Mo = await import('./src/motors.js'), Ma = await import('./src/marinas.js'), { holes, deep } = await import('./src/swim.js'), Bo = await import('./src/boats.js'), bad = [], { MOTORS } = Mo;
+  const all = () => JSON.stringify([world.STASHES, world.CAPS, world.PLATES, world.SIGHTS, world.ROCKS, world.LOGS, world.BUILDINGS, world.TREES.length, PATHS.map(p => p.pts), Bo.launches().map(l => [l.x, l.z]), holes().map(h => [h.x, h.z])]), had = all();
+  world.setFrozen(true); if (world.TIDE) world.setTide(world.TIDE); Ma.layMarinas(); expect(world.isFrozen(), 'laying the marinas thawed the ice'); world.setFrozen(false); if (world.TIDE) world.setTide(0);
+  expect(all() === had, 'laying the marinas moved something');
+  const seen = [], hulls = m => Ma.MOORED.filter(o => o !== m).map(o => ({ ...o, len: MOTORS[o.kind].len, beam: MOTORS[o.kind].beam }));
+  expect(Ma.MARINAS.length === (Ma.PLACES[MAP_ID] ?? []).length, `${(Ma.PLACES[MAP_ID] ?? []).length} marinas asked for, ${Ma.MARINAS.length} laid`);
+  for (const M of Ma.MARINAS) {
+    const say = s => bad.push(`${M.n}: ${s}`); let was = null;
+    for (let v = M.foot - 1.5; v < M.long - 0.3; v += 0.25) for (const u of [-0.7, 0, 0.7]) {
+      const [x, z] = M.at(u, v), y = height(x, z);
+      if (world.blocked(x, z) || world.walkBlocked(x, z, y)) say(`something is in the way ${v.toFixed(1)} m along`);
+      if (surfaceAt(x, z) === 'water') say(`wet ${v.toFixed(1)} m along`);
+      if (u === 0) { if (was !== null && Math.abs(y - was) > 0.2) say(`a step of ${(y - was).toFixed(2)} m ${v.toFixed(1)} m along`); was = y; }
+    }
+    // Off its end you are swimming, and there is a way back up.
+    const [ex, ez] = M.at(0, M.long + 1.2); if (!deep(ex, ez)) say('its end is not over swimming water'); if (!Mo.upOnto(ex, ez, M.wy)) say('no way up onto it out of the water');
+    for (const [list, r, what] of [[Bo.launches(), 5, 'a canoe'], [world.STASHES, 3, 'a stash'], [world.CAPS, 1.5, 'a cap']]) for (const q of list) { const x = q.x ?? q[0], z = q.z ?? q[1], d = [x - M.x, z - M.z], v = d[0] * Math.sin(M.h) + d[1] * Math.cos(M.h), u = d[0] * Math.cos(M.h) - d[1] * Math.sin(M.h); if (v > M.foot - 1 && v < M.long + 1 && Math.abs(u) < Ma.WIDE / 2 + r) say(`${what} is in its way`); }
+  }
+  for (const b of Ma.MOORED) {
+    const m = Mo.newMotor(b.kind, b.x, b.z, b.heading, b.y), K = MOTORS[b.kind], say = s => bad.push(`the ${b.name ?? K.n ?? b.kind} at ${b.marina.n}: ${s}`), others = hulls(b);
+    if (!Mo.fits(b.kind, b.x, b.z, b.heading, b.y, others)) { say('does not fit its berth'); continue; }
+    const off = (b.x - b.marina.x) * Math.cos(b.marina.h) - (b.z - b.marina.z) * Math.sin(b.marina.h), out = b.tied ? -Math.sign(off) : 0;       // steered off the dock, as there may be another moored ahead
+    let top = 0; for (let i = 0; i < 60 * 14; i++) { Mo.stepMotor(m, { throttle: i < 90 ? 0.6 : 1, steer: i < 90 ? out : i < 150 ? -out * 0.6 : 0 }, 1 / 60, { others }); top = Math.max(top, Math.hypot(m.vx, m.vz)); }
+    const far = Math.hypot(m.x - b.x, m.z - b.z); if (far < 25) say(`only got ${far.toFixed(0)} m out`); if (!Number.isFinite(m.x + m.z + m.heading)) say('came to nothing');
+    if (top > K.top * 1.12) say(`does ${top.toFixed(1)} m/s`);
+    if (far < 60) { m.vx = m.vz = 0; }        // a small pond: it has run up to the far bank by now
+    for (let i = 0; i < 60 * 12; i++) Mo.stepMotor(m, { throttle: 0, steer: 0 }, 1 / 60, { others }); if (!Mo.canLeave(m)) say(`still doing ${Math.hypot(m.vx, m.vz).toFixed(1)} m/s with the throttle shut`);
+    if (!Mo.overboard(m) && !Mo.ashore(m)) say('no way off it where it stopped');
+    if (b.tied && !Mo.ashore({ ...m, x: b.x, z: b.z, heading: b.heading, y: b.y })) say('you cannot step off it at its own dock');
+    seen.push(`${b.kind} ${(top * 2.237).toFixed(0)} mph`);
+    if (b.kind === 'lobster') {
+      // From the wheel to the seats, the crew and the stern, over the deck: a flood of 10 cm steps.
+      const at = { ...b }, got = new Set(), q = [[Math.round(Mo.LOBSTER.helm.u * 10), Math.round(Mo.LOBSTER.helm.v * 10)]], ok = (u, v) => { const [x, z] = Mo.outOf(at, u, v), y = b.y + Mo.SOLE; return Mo.deckTop(at, x, z, y, 0.1) !== null && !Mo.deckHit(at, x, z, y, world.BODY, world.STEP_UP); };
+      if (!ok(Mo.LOBSTER.helm.u, Mo.LOBSTER.helm.v)) say('nowhere to stand at the wheel');
+      while (q.length) { const [u, v] = q.pop(), k = `${u},${v}`; if (got.has(k) || !ok(u / 10, v / 10)) continue; got.add(k); q.push([u + 1, v], [u - 1, v], [u, v + 1], [u, v - 1]); }
+      const near = (p, r = 0.9) => [...got].some(k => { const [u, v] = k.split(',').map(n => n / 10); return Math.hypot(u - p.u, v - p.v) < r; });
+      for (const p of [...Mo.LOBSTER.seats, ...Mo.LOBSTER.crew, { u: -0.35, v: -3.6 }]) if (!near(p)) say(`cannot walk to ${p.n ?? `${p.u}, ${p.v}`} on its deck`);
+      if (got.size < 250 || got.size > 2500) say(`${got.size} squares of deck to walk on`);
+    }
+  }
+  // The same with the tide out, and you down on the water: the dock stands far over your head and is still there to climb, to step onto and to bump into.
+  if (world.TIDE) {
+    world.setTide(world.TIDE);
+    for (const M of Ma.MARINAS) {
+      const [ex, ez] = M.at(0, M.long + 1.2), wy = M.tide, say = s => bad.push(`${M.n} at low tide: ${s}`); world.feetAt(wy - 0.6);
+      if (!Mo.upOnto(ex, ez, wy)) say('no way up onto it out of the water');
+      for (const b of Ma.MOORED) if (b.marina === M && b.tied) { const m = { ...Mo.newMotor(b.kind, b.x, b.z, b.heading, wy) }; if (!Mo.ashore(m)) say(`you cannot step off the ${b.kind}`); if (Mo.fits(b.kind, ...M.at(0, M.long - 2), b.heading, wy)) say(`the ${b.kind} goes under it`); }
+    }
+    world.feetAt(null); world.setTide(0);
+  }
+  for (const k of new Set(Ma.MOORED.filter(b => b.kind === 'lobster').map(b => b.marina))) if (Ma.TRAPS.filter(t => t.marina === k).length < 3) bad.push(`${k.n}: fewer than three traps`);
+  for (const t of Ma.TRAPS) if (!Bo.afloat(t.x, t.z) || !world.alwaysWet(t.x, t.z)) bad.push(`a trap at ${t.x.toFixed(0)}, ${t.z.toFixed(0)} is not on the water`);
+  console.log(`\nBoats with engines: ${Ma.MARINAS.map(M => M.n).join(', ') || 'none here'}; ${seen.join(', ') || 'no boats'}; ${Ma.TRAPS.length} traps`);
+  if (bad.length) fail.push(`the boats with engines: ${[...new Set(bad)].slice(0, 10).join('; ')}`);
+}
 console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, +(process.env.FAILS || 12)).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);
 // Run on its own, the check covers every map there is to ride: Four Winds here, then each other in a fresh process (the second story's own island too).
 let failed = fail.length > 0;
