@@ -15,7 +15,7 @@ const OUT = [
   { on: 'toboggan', slow: 1, kit: kit('pom-beanie', 'fair-isle', 'jeans-rolled'), look: look({ skin: 1, hair: 'long', hairColor: 'auburn', height: 166 }) },
   { on: 'saucer', slow: 1.15, kit: kit('beanie', 'ringer-red', 'overalls'), look: look({ skin: 4, hair: 'shaggy', hairColor: 'dark', height: 143 }) },
   { on: 'shovel', slow: 1.35, kit: kit('mill-cap', 'flannel-green', 'work-pants'), look: look({ skin: 2, hairColor: 'white', beard: 'full', height: 180 }) },
-  { on: 'tray', slow: 1.5, kit: kit('beret', 'argyle-sweater', 'dickies-khaki'), look: look({ skin: 5, hair: 'bun', hairColor: 'black', height: 168 }) },
+  { on: 'tray', slow: 1.5, kit: kit('beret', 'thermal', 'dickies-khaki'), look: look({ skin: 5, hair: 'bun', hairColor: 'black', height: 168 }) },
   { on: 'tube', slow: 1.1, kit: kit('pom-beanie', 'flannel-red', 'work-pants'), look: look({ skin: 3, hair: 'curly', hairColor: 'dark', beard: 'stubble', height: 184 }) },
   { on: 'saucer', slow: 1.05, kit: kit('beanie', 'wool-sweater', 'jeans-rolled'), look: look({ skin: 2, hair: 'shaggy', hairColor: 'brown', height: 138 }) },
   { on: 'bath', slow: 1.7, kit: kit('bucket', 'wool-sweater', 'dickies-khaki', { eyes: 'wire-specs' }), look: look({ skin: 1, hair: 'bun', hairColor: 'grey', height: 163 }) },

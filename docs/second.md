@@ -141,7 +141,7 @@ Four movements: there is no weather (2 to 4). He orders it (5, 6). It does thing
 
 ## The friend he lives with
 
-Finn, 2026-12-24: "you should have, like, a guy that you live with who's your best friend." He is the friend in the wrong shoes from the first day (`TOWN.friend`): lime green clogs. He has the other room, behind the door in the wall behind the desk chair. He is the one person who never plays all day long; he goes outside. He never explains anything and is never there in the power cut.
+Finn, 2026-12-24: "you should have, like, a guy that you live with who's your best friend." He is the friend in the wrong shoes from the first day (`TOWN.friend`): clogs, on a bike. They were lime green, over argyle socks to the knee, until 2026-12-27; now plain taupe ones with gray wool socks (docs/rider-photos.md, "Calmer clothes"). He has the other room, behind the door in the wall behind the desk chair. He is the one person who never plays all day long; he goes outside. He never explains anything and is never there in the power cut.
 
 You mostly don't see him: you see where he has been. `openHome({ friend: { shoes, door, lamp, note } })`, or `H.his({...})` in the middle of a scene: shoes 'in' (his clogs by the front door, so he's out in his boots), 'out' (boots there, he's in his clogs somewhere) or 'both' (home, in bed); his door 0 to 1; his light on under it; a yellow note on the window frame, three short lines at most, `\n` between. `S.folk(who, x, y, z, face)` stands somebody in the room or on the porch. Notes are his whole voice; one a chapter, never about the game being strange.
 

@@ -16,7 +16,7 @@ import { give } from './tools.js';
 import { normalise } from '../catalogue.js';
 import { buildFor } from '../completes.js';
 import { people, yours as island, PEOPLE, COAT, OCT, note, noted } from './kit.js';
-import { MORNING, LIST2, PIM2, DEE, MO, WALT, SIGNAL, DAY, END, HAL } from './words.js';
+import { MORNING, LIST2, PIM2, DEE, MO, WALT, SIGNAL, DAY, LEAVE, HAL } from './words.js';
 
 const PI = Math.PI, STEEL = 0xb9c0c6, IRON = 0x3a3f44, GREEN = 0x3f6b55;
 const PIMS = normalise({ ...buildFor('antelope'), cargo: 'none', bars: 'nitto-b352-albatross' });
@@ -52,17 +52,19 @@ export function steps(D) {
   }
 
   // ---- The island, with a goal on it. Two people with something to lend, for as long as you want to stop. ----
+  const lent = (k, at) => noted('lift') && !noted(k) ? [{ id: k, group: 'People', title: noted(k + 'Told') ? DAY[k].then : DAY[k].title, note: noted(k + 'Told') ? DAY[k].how : DAY[k].note, at }] : [];
   const jobs = () => [...['lift', 'signal'].filter(k => !noted(k) && (k === 'lift' || noted('lift'))).map(k => ({ id: k, group: 'Story', title: DAY.goals[k], note: 'The Authority’s wrenches fit it', at: k === 'lift' ? bay : { x: REPAIRS.signal.x, z: REPAIRS.signal.z } })),
-    ...noted('lift') && !noted('mo') ? [{ id: 'mo', group: 'People', title: DAY.mo.title, note: DAY.mo.note, at: moAt() }] : [], ...noted('lift') && !noted('walt') ? [{ id: 'walt', group: 'People', title: DAY.walt.title, note: DAY.walt.note, at: { x: P.quay.x, z: P.quay.z } }] : []];
+    ...lent('mo', moAt()), ...lent('walt', { x: P.quay.x, z: P.quay.z })];
   const T = HOLES[0].tee, toBasket = Math.atan2(HOLES[0].basket[0] - T[0], HOLES[0].basket[1] - T[1]), moAt = () => ({ x: T[0] + Math.cos(toBasket) * 3.4 - Math.sin(toBasket) * 1, z: T[1] - Math.sin(toBasket) * 3.4 - Math.cos(toBasket) * 1 });
   const chat = function* (name, F, lines) { for (const w of lines) { const at = D.me(); F.see(V(at.x, at.y + 1.5, at.z)); if (w.startsWith(name)) murmur(name, w); yield* S.line(w); } F.see(null); };
   const holes = () => Object.keys(D.state.discHoles ?? {}).length, fish = () => D.state.fishing?.total ?? 0;
-  // Somebody with a thing to lend: they ask, you have it, and once it has gone right it's yours. had(): it has been lent. won(): it has gone right, once; nobody has thrown or caught anything here before.
+  // Somebody with a thing to lend: they ask, you have it, and once it has gone right it's yours. had(): you have one already, lent, bought or found, and they still ask. won(): it has gone right, once; nobody has thrown or caught anything here before.
   function* lender({ key, F, at, W, had, lend, won, keep }) {
     if (!noted(key)) {
-      if (!had()) { yield* D.taken(at, DAY.take[key], 4.5); yield* chat(F.name, F, W.hello); lend(); sound.pickup(); S.say(W.how, 6); }
-      let nudge = 0; while (!won()) { nudge += yield; if (nudge > 45) { nudge = -60; const m = D.me(); if (Math.hypot(m.x - at.x, m.z - at.z) < 25) yield* chat(F.name, F, W.mid); } }
-      note(key); yield* S.wait(1.6); keep?.(); yield* chat(F.name, F, W.done); D.host.save?.();
+      if (!noted(key + 'Told')) { yield* D.taken(at, DAY.take[key], 4.5); const own = had(); yield* chat(F.name, F, own ? W.has : W.hello); if (!own) { lend(); sound.pickup(); } note(key + 'Told', own ? 'own' : 'lent'); S.say(own ? W.go : W.how, 6); }
+      // (Asked again only from close by: a step away the button is for the tee, or the water.)
+      let nudge = 0, asked = false; const off = D.offer(at, DAY.take[key], () => { asked = true; }, 1.8); while (!won()) { nudge += yield; if (asked) { asked = false; nudge = 0; yield* chat(F.name, F, W.mid); } if (nudge > 45) { nudge = -60; const m = D.me(); if (Math.hypot(m.x - at.x, m.z - at.z) < 25) yield* chat(F.name, F, W.mid); } }
+      off(); note(key); yield* S.wait(1.6); keep?.(); yield* chat(F.name, F, noted(key + 'Told') === 'own' ? W.done.filter((w, i) => i !== 1) : W.done); D.host.save?.();
     }
     for (;;) { yield* D.taken(at, DAY.take[key], 4.5); yield* chat(F.name, F, W.after); }
   }
@@ -72,7 +74,7 @@ export function steps(D) {
     S.par(lender({ key: 'mo', F: mo, at: m, W: MO, had: () => st.gear.discs.length > 1, lend: () => { st.gear.discs.push('buzzz'); st.gear.disc = 'buzzz'; }, won: holes, keep: () => give(st, 'pump') }));
     S.par(lender({ key: 'walt', F: walt, at: { x: w.x, z: w.z }, W: WALT, had: () => st.fishing.rods.length > 1, lend: () => { st.fishing.rods.push('featherlight'); st.fishing.rod = 'featherlight'; if (pole) S.drop(pole); pole = null; walt.want.hands = null; }, won: fish }));
   }
-  const roam = function* (run, hour) { island(D, { list: () => DAY.list(done()), jobs, shop: noted('lift') ? DAY.shop : HAL.shop }); town(); yield* D.free(function* () { town(); lenders(); yield* run(); D.goal(null); }, { hour, month: OCT }); };
+  const roam = function* (run, hour) { island(D, { list: () => DAY.list(done()), jobs, shop: noted('lift') ? DAY.shop : HAL.shop }); town(); yield* D.free(function* () { town(); if (noted('lift')) lenders(); yield* run(); D.goal(null); }, { hour, month: OCT }); };
 
   // Over to the lift, with company as far as the corner.
   function* up() {
@@ -141,9 +143,9 @@ export function steps(D) {
     S.wide(false); you.g.visible = false; ines.g.visible = true; const e = p(-0.2, 1.5), E = D.eyes({ x: e.x, z: e.z, face: q.yaw, h: 1.6, pitch: 0, turn: [1.2, 0.5], fov: 48 }), arm = K.hand(SKIN), cast = { Hal: hal, Ines: ines }; ines.see(E.at); hal.see(E.at); { const h = p(1.6, 2.2); Object.assign(hal.want, { x: h.x, z: h.z, face: q.yaw - PI / 2 - 0.4 }); hal.g.userData.life.placed = false; } K.eyes(E, 0.6); S.par(ines.walk(p(-0.9, 3.5).x, p(-0.9, 3.5).z, 1.2)); yield* S.fade(0, 0.4); yield* S.wait(0.9); yield* talk(E, cast, SIGNAL.ines); ines.see(null); S.par(ines.walk(p(-6, 0).x, p(-6, 0).z, 1.4)); yield* S.wait(1.5); yield* talk(E, cast, SIGNAL.end); yield* read(E, arm, listPaper(2, LIST2), 'Fold it up'); yield* S.fade(1, 0.8);
   }
 
-  // All of it mended but the bridge. The next train isn't built yet, and it says so.
+  // All of it mended but the bridge. The train is in, for whenever you are.
   function* rest() {
-    const g = P.gate; D.place(g.x, g.z, g.face); yield* roam(function* () { yield* S.wait(1); S.say(END, 9); for (;;) yield; }, 17.4);
+    const g = P.gate; D.place(g.x, g.z, g.face); yield* roam(function* () { yield* S.wait(1); S.say(LEAVE.say, 6); D.goal(LEAVE.goal, g); yield* S.wait(1.5); yield* D.taken({ x: g.x, z: g.z }, LEAVE.take, 5); }, 17.4); yield* S.fade(1, 0.8);
   }
   return [{ id: 'morning', run: morning }, { id: 'up', run: up }, { id: 'lift', run: lift }, { id: 'round', run: round }, { id: 'signal', run: signal }, { id: 'rest', run: rest }];
 }
