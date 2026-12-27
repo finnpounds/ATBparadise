@@ -14,7 +14,7 @@ export const start = D => D.P.gate;
 export function steps(D) {
   const { S, P, V, lerp, clamp, ease, height, b, off, sound, input } = D, SLEEVE = { sleeve: 0xe3b52e, skin: 0xc98f68 };
   // nov: the same far side as `there`, with the island's own bare trees, for the scenes that are played wholly over there.
-  const Q = water(D, { month: 2.6, sides: { here: { sky: 'sunshower', wind: 6, air: [0.3, 0.42, 0.6, 0.9], leaf: [0.3, 0.5, 0.16] }, there: { look: 3, sky: 'grey', wind: 7, wet: 0.5, air: [0.3, 0.33, 0.37, 0.92], leaf: LEAF.brown }, nov: { look: 3, sky: 'grey', wind: 6, hour: null, wet: 0.4, air: [0.3, 0.33, 0.37, 0.92], leaf: LEAF.brown, flip: true, leads: 'here' } } });
+  const Q = water(D, { month: 2.6, sides: { here: { name: 'May', sky: 'sunshower', wind: 6, air: [0.3, 0.42, 0.6, 0.9], leaf: [0.3, 0.5, 0.16] }, there: { name: 'November', look: 3, sky: 'grey', wind: 7, wet: 0.5, air: [0.3, 0.33, 0.37, 0.92], leaf: LEAF.brown }, nov: { name: 'November', look: 3, sky: 'grey', wind: 6, hour: null, wet: 0.4, air: [0.3, 0.33, 0.37, 0.92], leaf: LEAF.brown, flip: true, leads: 'here' } } });
   const { set, hole, gail, lines, head, move, along } = Q;
   const under = (F, there = {}) => { const u = Q.on(S.add(T.umbrella()), { here: true, there: true, nov: true, ...there }), h = V(0, 0, 0); S.par((function* () { for (;;) { yield; F.hand(0, h); u.position.copy(h).y -= 0.06; u.rotation.set(0.06, F.want.face, 0.1); } })()); return u; };
 
@@ -22,8 +22,8 @@ export function steps(D) {
   function* ask() {
     set({ hour: 12.4 }); hole(P.two); Q.mirrored(P.walt); const c = Q.chairs({ here: true, there: true }, {}), p = c.p, at = off(p, 1.0, 0.95), F = D.folk(WALT, at.x, at.z, p.face - 0.2, { rest: 0, hands: [[-0.16, 1.16, 0.3], null] }), u = under(F); void u;
     const e = off(p, 3.0, 0.55), E = D.eyes({ x: e.x, z: e.z, face: p.face + PI, h: 1.62, pitch: -0.05, turn: [1.3, 0.7], fov: 54 }); Q.eyes(E); const bk = off(p, 2.2, 3.0); Q.lean(bk, p.face - 1.2, 0.05); F.see(E.at); S.title('May'); S.dark = 1; yield* S.fade(0, 1.1); yield* S.wait(1.2); S.title(''); yield* S.wait(0.4);
-    yield* lines('Walt: It’s November in there. I came home, and she said, You’ve had your soup.', 0.6, 'Walt: Not a drop.', 0.8);
-    yield* lines('So who ate it?', 1, 'Walt: I used to sit on the back.', 0.8); F.see(V(P.two.x, height(P.two.x, P.two.z), P.two.z)); yield* S.wait(1.2); F.see(E.at); yield* lines('Walt: Keep me at the lake.', 'Which you?', 'Walt: The one with the fishing rod.', 0.4); yield* S.press('Let him on'); yield* S.fade(1, 0.8);
+    yield* lines('Walt: Last November I came in from the lake. She said, You’ve had your soup.', 0.6, 'Walt: I hadn’t.', 0.8);
+    yield* lines('So who ate it?', 1.2, 'Walt: I think I did.', 0.8); F.see(V(P.two.x, height(P.two.x, P.two.z), P.two.z)); yield* S.wait(1.2); F.see(E.at); yield* lines('Walt: You keep the other me at the lake.', 0.4); yield* S.press('Let him on'); yield* S.fade(1, 0.8);
   }
 
   // ---- Through the town with a man and an umbrella. Off the ground, the umbrella takes some of the weight. ----
@@ -76,8 +76,8 @@ export function steps(D) {
 
   // ---- Once round, and home by the front. ----
   function* home() {
-    Q.SIDE.nov.sky = 'clear'; Q.SIDE.here.hour = 18.9; Q.SIDE.here.sky = 'fair'; Q.SIDE.here.sunset = 'gold'; Q.SIDE.nov.leads = 'here'; Q.SIDE.here.air = [0.75, 0.5, 0.3, 0.92]; set({ month: NOVEMBER, hour: 17.2, side: 'nov', tools: false }); const way = D.spread(P.round.route), H = hole(P.two), F = D.folk(WALT, b.x, b.z, 0), lay = Q.aboard(F, { hands: [[-0.05, 1.0, 0.24], [0.17, 1.12, 0.4]] }), j = S.add(T.jar()), h = V(0, 0, 0); S.par((function* () { for (;;) { yield; F.hand(0, h); j.position.copy(h).y -= 0.02; } })());
-    const talk = along([[0.05, 'Walt: Once round.']]); S.dark = 1; S.par(S.fade(0, 1.2)); let crossed = false;
+    Q.SIDE.nov.sky = 'clear'; Q.SIDE.here.hour = 18.9; Q.SIDE.here.sky = 'fair'; Q.SIDE.here.sunset = 'gold'; Q.SIDE.nov.leads = 'here'; Q.SIDE.here.air = [0.75, 0.5, 0.3, 0.92]; set({ month: NOVEMBER, hour: 17.2, side: 'nov', tools: false }); Q.wet(true); const way = D.spread(P.round.route), H = hole(P.two), F = D.folk(WALT, b.x, b.z, 0), lay = Q.aboard(F, { hands: [[-0.05, 1.0, 0.24], [0.17, 1.12, 0.4]] }), j = S.add(T.jar()), h = V(0, 0, 0); S.par((function* () { for (;;) { yield; F.hand(0, h); j.position.copy(h).y -= 0.02; } })());
+    const talk = along([[0.05, 'Walt: Once round. Before we dry.']]); S.dark = 1; S.par(S.fade(0, 1.2)); let crossed = false;
     yield* Q.into({ way, H, name: 'Walt’s hole', words: 'Lost you. Again, from the pine.', during: (dt, i, k) => { lay(); talk(k); if (!crossed && Q.at === 'here') { crossed = true; Q.wash(1, 1.1); S.dark = 1; D.host.month(2.6); S.par((function* () { yield* S.wait(0.5); yield* S.fade(0, 1.6); })()); } }, after: 1.4 });
     yield* S.fade(1, 0.6); Q.quiet(); Q.set({ hour: 18.9 }); D.clock(18.9); D.sunset('gold'); Q.quiet(); const c = Q.chairs({ here: true, there: true }, { there: true }), p = c.p, W = D.folk(WALT, c.a.x, c.a.z, p.face, { ...c.sat }), B = D.folk(BEA, c.c.x, c.c.z, p.face, { ...c.sat, rest: 1 }), W2 = D.folk(WALT, c.a.x, c.a.z, p.face, { ...c.sat }); F.leave(); S.drop(j); Q.on(W, { here: true }); Q.on(W2, { there: true }); Q.on(B, { there: true }); Q.mirrored(p); hole(P.two); W2.see(head(B)); B.see(head(W2));
     const pot = S.add(T.jar()); pot.position.copy(off(p, 0.05, 0.71, 0.62)); Q.on(pot, { here: true }); const e = off(p, 2.7, -0.7), E = D.eyes({ x: e.x, z: e.z, face: p.face + PI + 0.2, h: 1.6, pitch: -0.2, turn: [1.3, 0.8], fov: 54 }); Q.eyes(E); Q.lean(off(p, 2.4, -3.2), p.face + 1.3, 0.05); W.see(E.at); D.host.freshSky(); yield* S.wait(0.4); yield* S.fade(0, 1); yield* S.wait(1.3);
