@@ -29,6 +29,7 @@ export function createNights({ scene, camera, world, town, state, activities, al
       movie?.frame(dt, w);
       w.film = !!movie && w.hour > 12 && w.hour < 21.5 && movie.tonight({ ...w, hour: 21 }); w.duck = movie?.near(w.you) ?? 0; radio?.frame(dt, w);
     },
+    heard: () => radio?.heard() ?? 0,                      // how loud the nearest radio is, for the little tunes to keep out of its way (music.js)
     offered: (x, z) => radio?.offered(x, z) ?? null,
   };
 }

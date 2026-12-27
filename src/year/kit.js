@@ -5,6 +5,7 @@ import { solid, C } from '../second/solid.js';
 import { wear } from '../water/kit.js';
 import { note, noted } from '../second/save.js';
 import { give, turnedAway, requires } from './tools.js';
+import { music } from '../music.js';
 import { LIST as FIRST, LOCKED, POCKETS } from './words.js';
 
 const PI = Math.PI;
@@ -32,7 +33,7 @@ export function people(D, K) {
   const talk = function* (E, cast, lines, { stay = false } = {}) {
     for (const l of [lines].flat()) {
       const who = /^(\w+): /.exec(l)?.[1], F = cast[who];
-      if (F) { F.see(E.at); F.want.talk = true; murmur(who, l.slice(who.length + 2)); if (!stay) S.par(K.turn(E, face(F), 0.55)); }
+      if (F) { F.see(E.at); F.want.talk = true; music.met(who); murmur(who, l.slice(who.length + 2)); if (!stay) S.par(K.turn(E, face(F), 0.55)); }
       yield* S.line(l); if (F) F.want.talk = false;
     }
   };

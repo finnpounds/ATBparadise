@@ -1,0 +1,48 @@
+// The game's little tunes (Finn, 2026-12-26: "a ton of silly little music for the game that plays in all sorts of conditions ... different characters have their
+// little themes"; docs/music.md). Each is a short recording, sounds/music/<id>.mp3, made by tools/make_music.mjs, played once and never looped: something said
+// in passing, not a soundtrack, because Finn has music of his own on. Nothing here runs each frame, and a tune is fetched only when it is first wanted.
+//
+//   music.use(settings, clear)   whose volume it is, and clear(): false while there is other music about (the radio, a party) or a race on
+//   music.met(name)              somebody speaks to you: their own tune, if they have one
+//   music.cue(id)                something happened: 'rain', 'cat', 'mended'
+//   music.volume()               the settings changed
+import { context, awake } from './soundwake.js';
+
+// who: whose it is, by the name over their words. rest: seconds of no tune at all before this one may start. again: seconds before it is heard a second time.
+const PERSON = { rest: 90, again: 1500 };
+export const CUES = {
+  hal: { who: ['Hal'], ...PERSON }, dominoes: { who: ['Dot', 'Walt'], ...PERSON }, pim: { who: ['Pim'], ...PERSON }, chris: { who: ['Chris'], ...PERSON }, dee: { who: ['Dee'], ...PERSON }, matt: { who: ['Matt'], ...PERSON },
+  rain: { rest: 240, again: 1800 }, cat: { rest: 120, again: 1200 }, mended: { rest: 5, again: 60 },
+};
+export const themeOf = name => Object.keys(CUES).find(id => CUES[id].who?.includes(name)) ?? null;
+// May it start now? now and the times are in seconds; ended: when the last tune was over (it may still be going, and then that is ahead); last: when this one last began.
+export const may = (id, now, ended, last) => !!CUES[id] && now - ended >= CUES[id].rest && now - last >= CUES[id].again;
+
+const LOUD = 0.8;                 // at the usual settings a tune comes to about -43 dBFS: under the radio on a crate (-41), over the tyres (-55). Not heard by ear.
+const LATE = 3;                   // seconds: one that took longer than this to fetch has missed its moment
+export function createMusic() {
+  let settings = {}, clear = () => true, on = null, ended = -Infinity, asking = false;
+  const last = {}, now = () => performance.now() / 1000;
+  const level = () => LOUD * (settings.volume ?? 0.6) ** 2 * (settings.music ?? 0.5) ** 2;      // squared, as the volume is (sound.js loudness)
+  const stop = (fade = 0.6) => { if (!on) return; const { src, g, ctx } = on; on = null; ended = now(); g.gain.cancelScheduledValues(ctx.currentTime); g.gain.setTargetAtTime(0, ctx.currentTime, fade / 3); src.stop(ctx.currentTime + fade * 1.5); };
+  async function cue(id) {
+    const t = now();
+    if (asking || on || level() < 1e-4 || !awake() || !clear() || !may(id, t, ended, last[id] ?? -Infinity)) return false;
+    asking = true;
+    try {
+      const ctx = context(), got = await fetch(`sounds/music/${id}.mp3`); if (!got.ok) return false;
+      const b = await ctx.decodeAudioData(await got.arrayBuffer()); if (now() - t > LATE || !awake() || !clear()) return false;
+      const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = b; g.gain.value = level(); src.connect(g).connect(ctx.destination);
+      const mine = on = { id, src, g, ctx }; last[id] = now(); src.onended = () => { g.disconnect(); if (on === mine) { on = null; ended = now(); } }; src.start();
+      return true;
+    } catch { return false; }                                   // no such file, or no way to it: then there is no tune
+    finally { asking = false; }
+  }
+  return {
+    cue, stop, met: name => { const id = themeOf(name); return id ? cue(id) : Promise.resolve(false); },
+    use(s, free) { settings = s; if (free) clear = free; },
+    volume() { if (level() < 1e-4) stop(0.2); else on?.g.gain.setTargetAtTime(level(), on.ctx.currentTime, 0.05); },
+    playing: () => on?.id ?? null,
+  };
+}
+export const music = createMusic();

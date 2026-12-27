@@ -9295,6 +9295,13 @@ if (!process.env.MAP) {
     console.log(bad.length ? `\nFAILED, the sounds:\n  ${bad.join('\n  ')}` : `\n${Object.keys(PROPS).length} small sounds made`);
     failed ||= bad.length > 0;
   }
+  {                           // the little tunes (music.js): each cue has its recording and its notes, nobody has two, and they keep their distance
+    const { CUES, themeOf, may } = await import('./src/music.js'), { TUNES } = await import('./tools/music/tunes.mjs'), { existsSync } = await import('fs'), bad = [], names = Object.values(CUES).flatMap(c => c.who ?? []);
+    for (const id in CUES) { if (!existsSync(`sounds/music/${id}.mp3`)) bad.push(`${id} has no recording`); if (!TUNES.some(t => t.id === id)) bad.push(`${id} has no notes`); if (may(id, 1000, 1000 - CUES[id].rest + 1, -Infinity) || may(id, 9999, 0, 9999 - CUES[id].again + 1) || !may(id, 9999, 0, -Infinity)) bad.push(`${id} plays when it shouldn't`); }
+    if (new Set(names).size !== names.length || themeOf('Walt') !== themeOf('Dot') || themeOf('Nobody')) bad.push('somebody has the wrong tune');
+    console.log(bad.length ? `\nFAILED, the tunes:\n  ${bad.join('\n  ')}` : `\n${Object.keys(CUES).length} little tunes`);
+    failed ||= bad.length > 0;
+  }
   {                           // the downhill longboard (board.js), which has a hill of its own and no map
     const { checkBoard } = await import('./tools/boardcheck.mjs'), bad = checkBoard();
     console.log(bad.length ? `\nFAILED, the longboard:\n  ${bad.join('\n  ')}` : '\nThe longboard rides as it is meant to (node tools/boardcheck.mjs prints its numbers)');

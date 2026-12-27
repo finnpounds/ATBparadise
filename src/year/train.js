@@ -9,6 +9,7 @@ import { person, live } from '../peopleMesh.js';
 
 import { ease } from '../second/stage.js';
 import { LETTER, BOOK, STOP, TOWN, CHRIS as SAYS } from './words.js';
+import { music } from '../music.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => v < a ? a : v > b ? b : v, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), PI = Math.PI;
 const SERIF = 'Georgia,"Times New Roman",serif', TYPE = '"Courier New",Courier,monospace', PAPER = '#efe6cf', INK = '#2c261c';
@@ -154,7 +155,7 @@ export async function playTrain(which, { settings = {}, from, each, leave }) {
     yield* S.press('Shut the book'); S.par((function* () { for (let q = 0; q < 0.45;) { q += yield; book.open(1 - ease(q / 0.45)); } })()); yield* go('open', 0, 0.45); sound.tock(0.4); yield* S.wait(0.35);
     // Something runs out of it. Nobody says so.
     const wet = S.add(new THREE.Mesh(new THREE.SphereGeometry(0.0042, 8, 6).scale(1, 1.3, 1), new THREE.MeshBasicMaterial({ color: 0xcfe2ea }))), foot = () => book.localToWorld(V(0.03, -0.097, 0.004)); for (let n = 0; n < 3; n++) { const p = foot(); wet.position.copy(p); wet.visible = true; for (let q = 0; q < 0.35;) { q += yield; wet.position.copy(foot()); wet.scale.setScalar(ease(q / 0.35)); } let v = 0; while (wet.position.y > 0.72) { const dt = yield; v += 9.8 * dt; wet.position.y -= v * dt; } wet.visible = false; sound.dip(0, 2, 0); yield* S.wait(0.16 + 0.1 * n); }
-    yield* S.wait(0.2); chris.want.look = [EYE.x, EYE.y, EYE.z]; S.par((function* () { const p0 = E.pitch, y0 = E.yaw; for (let q = 0; q < 0.9;) { q += yield; E.pitch = lerp(p0, -0.06, ease(q / 0.9)); E.yaw = lerp(y0, PI + 0.22, ease(q / 0.9)); } })()); yield* go('up', 0, 0.45); hold = null; book.visible = false; left.hide(); for (const l of SAYS.leak) yield* S.line(l);
+    yield* S.wait(0.2); chris.want.look = [EYE.x, EYE.y, EYE.z]; S.par((function* () { const p0 = E.pitch, y0 = E.yaw; for (let q = 0; q < 0.9;) { q += yield; E.pitch = lerp(p0, -0.06, ease(q / 0.9)); E.yaw = lerp(y0, PI + 0.22, ease(q / 0.9)); } })()); yield* go('up', 0, 0.45); hold = null; book.visible = false; left.hide(); music.met('Chris'); for (const l of SAYS.leak) yield* S.line(l);
     // An orange, out of a pocket. He still has some.
     const orange = S.add(solid([[new THREE.SphereGeometry(0.038, 14, 10), 0xf28a1c], [C(0.006, 0.008, 0.008, 6), 0x4d6b2a, 0, 0.038, 0], [B(0.03, 0.003, 0.014), 0x4f8a3a, 0.014, 0.043, 0, 0, 0.4]])), rest1 = chris.want.hands[1]; chris.busy = true; let out1 = 0, held = true; const palm = V(0, 0, 0);
     S.par((function* () { while (held) { out1 = Math.min(1, out1 + (yield) / 0.6); const e = ease(out1); chris.want.hands[1] = [lerp(rest1[0], 0.3, e), lerp(0.78, 0.98, e), lerp(0.3, 0.52, e)]; const h = chris.g.userData.life.hands[1]; if (h) orange.position.copy(chris.g.localToWorld(palm.copy(h))).add(V(0, 0.045, 0.02)); } })());

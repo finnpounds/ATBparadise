@@ -24,4 +24,6 @@ The freehub (`hub_tick.wav`, `hub_ratchet.wav`), single clicks cut out by `tools
 
 Clicks (`shift_*.wav`): cut from our own ride footage by `tools/cut_sounds.py`.
 
+Little tunes (`music/*.mp3`): written for this game (`tools/music/tunes.mjs`) and played by `tools/make_music.mjs` on the MuseScore_General sound font (MIT licence; S. Christian Collins, Frank Wen, Michael Cowgill and others; its strings are from VSCO 2 Community Edition, CC0).
+
 Everything else in the game is made by its own code (`src/soundkit.js`, `src/foley.js`, `src/sound.js`).

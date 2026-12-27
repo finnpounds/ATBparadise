@@ -208,6 +208,7 @@ import { layMachines, liftWorks, ask as askMachines } from './machines.js';
 import { laySwoops, PILES } from './swoops.js';
 import { layMainStreet } from './mainstreet.js';
 import { MATT, GOSSIP } from './bespoke.js';
+import { music } from './music.js';
 import { buildBench } from './bespokeMesh.js';
 import { layTowns, STREET, TOWNS } from './towns.js';
 import { buildStreet } from './cityMesh.js';
@@ -3035,6 +3036,8 @@ setWaypoint(state.waypoint);
 const sound = createSound();
 window.bike = bike;    // for poking at from the browser console
 sound.setVolume(state.settings.volume);
+// The little tunes (music.js). None in the told stories, which keep their quiet on purpose (docs/second.md), but in Story mode, nor over other music or a race.
+music.use(state.settings, () => (!SECOND || BARE) && !partyNow && !sprint && !alleycat && !activities.racing() && !meetups.racing() && !dares.run() && !(townNights?.heard() > 0.004));
 const triggers = createTriggers();   // the DualSense's adaptive triggers as brake levers (a setting; Chrome and Edge only)
 if (state.settings.leverFeel) triggers.start();
 window.triggers = triggers;
@@ -4093,6 +4096,7 @@ function storyEvents(list) {
       if (e.now) answer(who, who ? e.goal : '', e.text, 11, null, false, more); else mission(who, e.goal, e.text, more);
     }
     else if (e.kind === 'page') {
+      afterScene(() => music.cue('mended'));
       if (e.book) markCame(state, e.book); else markMended(state, e.order);
       if (e.text) speak(`Page ${e.n} of the logbook`, e.text, `Working again: ${e.on}`, 10, null, true); else speak(e.order, 'Working again', e.on, 7);
     }
@@ -4968,6 +4972,7 @@ function weatherNow(dt) {
   const W = state.weather, wetBefore = W.wet, puddlesBefore = W.puddles || 0;
   if (!W.raining && W.next !== undefined) W.next -= dt * (year.showers - 1);
   const turned = stepWeather(W, dt, { start: firstFrame && /rain/.test(location.search), when: whenItIs(state) });
+  if (turned === 'start' && !year.snowing) music.cue('rain');
   if (turned) toast(turned === 'start' ? (year.snowing ? `Snow is coming in: ${rainName(W.kind, true)}. Fresh powder is slow going until the plows and groomers are round: wide tyres float on it.` : `Rain is coming in: ${rainName(W.kind)}. The trails will get slick: knobby tyres help.`)
     : (year.snowing ? 'The snow has stopped.' : 'The rain has stopped. The trails will dry out.') + ({ fog: ' Fog is settling in.', clear: ' The sky is clearing.', grey: ' It stays grey.', broken: ' The sun is breaking through.', mackerel: ' A mackerel sky.' }[W.sky] ?? ''));
   const snowing = W.raining && year.snowing;
@@ -5424,7 +5429,7 @@ const subEl = document.getElementById('subtitle');
 function sayPiece() {
   const { line } = speech, [name, words] = line.say[line.n];
   speech.until = performance.now() + readFor(words) * 1000;
-  talked(name, `“${words}”`);
+  talked(name, `“${words}”`); music.met(name);
   subEl.innerHTML = '<div><small></small><p></p></div>';   // made afresh, so each piece comes up softly (index.html)
   subEl.querySelector('small').textContent = name;
   subEl.querySelector('p').textContent = words;
