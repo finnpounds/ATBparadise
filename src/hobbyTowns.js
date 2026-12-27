@@ -22,7 +22,7 @@ const CUPS = [
   { k: 'bakery', at: -47, ball: 0xe3b23c, h: 3.25 }, { k: 'turner', at: -143, ball: 0xc8553d, h: 3.2 }, { k: 'depot', at: 143, ball: 0x2f6f8f, h: 3.35 }, { k: 'room', at: 106, ball: 0xf0ece0, h: 3 }, { k: 'paint', at: 47, ball: 0x5d8f5a, h: 3.2 },
 ];
 export const ROOM = { inner: 3.35, outer: 3.6, sides: 14 };                                         // the one you can go into: metres; one of its sides is the door
-export const KEN = { arm: 13.5, up: 8.4, rope: 3.9, ball: 1.25 };                            // the big ken's boom reaches over the middle of the square; the ball hangs from it, clear of anybody riding under
+export const KEN = { arm: 13.5, unit: 0.0183, axis: 555, seat: 770, ball: 2.93, a: -0.42 };        // the statue (Finn's picture of a paper one, 2026-12-27): how far from the middle, metres to a unit of that picture, the heights of its crosspiece and of the ball's middle in those units, the ball's radius, the way it is turned
 const LANES = [[[-41, -6], [-40.4, 6], [-37.5, 17], [-34.5, 26]], [[-30, -14.6], [-21, -15.4], [-8, -19], [8, -21], [22.5, -19]], [[-51.6, -20], [-62, -27.5], [-72, -34], [-81, -36.6], [-88, -34.6], [-97, -32]]];
 
 // ---- Topmount ----
@@ -59,7 +59,7 @@ export function layHobbyTowns(world) {
       const [s, c] = dir(h.a + Math.PI); h.table = { x: h.x + s * 2.5, z: h.z + c * 2.5, a: h.a }; world.addSolid(h.table.x, h.table.z, s, c, 0.75, 0.42, 0.78);
       h.door = { x: h.x - s * 3.5, z: h.z - c * 3.5, a: h.a };
     }
-    const ken = { x: C[0], z: C[1] - KEN.arm, y: Math.min(y, bare(C[0], C[1] - KEN.arm)) }; round(ken.x, ken.z, 1.5);
+    const ken = { x: C[0], z: C[1] - KEN.arm, y: Math.min(y, bare(C[0], C[1] - KEN.arm)) }; round(ken.x, ken.z, 1.95);
     const strings = { a: deg(-82) + Math.PI }; [strings.x, strings.z] = off(deg(-82), 13.4); { const [s, c] = dir(strings.a); world.addSolid(strings.x, strings.z, s, c, 2.3, 0.15); }
     const chair = { a: deg(62) + Math.PI, up: 1.7 }; [chair.x, chair.z] = off(deg(62), 9.9); world.addSolid(chair.x, chair.z, ...dir(chair.a), 0.5, 0.5);
     const benches = []; for (const m of [-1, 1]) for (const s of [-1, 1]) { const x = C[0] + m * 6.3, z = C[1] + 3.6 + s * 1.05; benches.push({ x, z, a: s < 0 ? 0 : Math.PI, y }); world.addSolid(x, z, 0, 1, 0.95, 0.24, 0.5); }      // two and two, facing each other
@@ -68,7 +68,7 @@ export function layHobbyTowns(world) {
     const arch = { x: -83.4, z: -39, r: 3.9, look: Math.PI / 2 }; clear.push([-90, -39, -76, -39, 5]);
     const bake = houses[0], [bs, bc] = dir(bake.a);
     HOBBY.cup = { id: 'cup', name: 'Big Cup', at: C, y, r: CUP.r, houses, ken, strings, chair, benches, lamps, lanes: LANES, arch, stage: { x: C[0], z: C[1], r: 8, look: 0 }, room: houses.find(h => h.k === 'room'),
-      ball: { x: C[0], z: C[1], y: y + 3.9, r: KEN.ball },
+      ball: { x: ken.x, z: ken.z, y: ken.y + KEN.seat * KEN.unit, r: KEN.ball }, lain: { x: C[0] + 0.6, z: C[1] - 3.2 },      // the ball on its spike; and where it lies when it has come down
       folk: { judge: { x: chair.x, z: chair.z, y: y + chair.up, a: chair.a }, baker: { x: bake.x + bs * 4.15 + bc * 0.9, z: bake.z + bc * 4.15 - bs * 0.9, y, a: bake.a } } };
   }
 

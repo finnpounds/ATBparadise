@@ -7,7 +7,7 @@ Of the story the same night: "for a video game, we need to rely more on showing.
 
 ## What is there
 
-- **Big Cup** (kendama), between the town's ring and the railway's arches. Five houses, each a turned wooden cup with a ball sitting in it, round a brick square. Over them the big ken, 55 ft tall, whose boom holds a ball on a string over the middle; it swings with the wind.
+- **Big Cup** (kendama), between the town's ring and the railway's arches. Five houses, each a turned wooden cup with a ball sitting in it, round a brick square. By it the statue, 55 ft tall: a kendama folded from paper after the picture Finn sent (2026-12-27, "Kendama statue reference."), flat sided, the gold ball on its spike turning slowly with the wind, the string slack across the front, and the word kendama (剣玉) on the base in plain characters, not the maker's badge in the picture. Its proportions are read off that picture (`KEN` in hobbyTowns.js, `kenStatue`).
   The turner's, the depot ("Kendama Depot", as Finn calls the shop), the paint shop ("Second coat"), the bakery, and a round room you can walk into. A wall of strings by color. Wim, in the tall chair, holds up a card out of ten for a line of your kendama within sight, or your air on the bike, and never speaks. Lotte throws you a roll: catch it with the action button.
 - **Topmount** (longboards), at the top of Long Spoke Road. Five sheds that are decks on trucks and wheels: the roof is the deck, kicked up at the ends. A giant orange wheel on a post, turned by the wind on old decks bolted round it, drives the shaft to the press shed. A wall of wheels, softest at the top. Straw bales.
   Roz spins a wheel by her ear and listens. Ansel walks down the road looking at the pavement, and only ever down.
@@ -18,7 +18,7 @@ Of the story the same night: "for a video game, we need to rely more on showing.
 
 `window.hobbyTowns` (null off High Flange), and `HOBBY` in hobbyTowns.js:
 
-- `set('cup' | 'top' | 'chains', { whole, going })`: the town's big thing. Broken, the ball lies in the square, the wheel stands still, the lift hangs halfway. Nobody mends it by itself, and it isn't saved: a story sets it each time.
+- `set('cup' | 'top' | 'chains', { whole, going })`: the town's big thing. Broken, the ball, 19 ft across, lies in the square (`HOBBY.cup.lain`), the wheel stands still, the lift hangs halfway. Nobody mends it by itself, and it isn't saved: a story sets it each time.
 - `folk(false)` puts everybody away while a scene has the world; `talk(false)` leaves them with nothing to say or offer. `gate(yes)`. `FOLK` has their looks for people.js.
 - Places: each town's `stage` (open ground, and the way to look), `HOBBY.cup.room` (13 by 16 ft inside with a table, `door`, `table`), `HOBBY.cup.arch` (level ground under the arches by the road, 25 ft across), `HOBBY.top.press` (where a bearing press goes, and `stand`, where you stand at it), `HOBBY.top.wheel.stand` (up at the hub).
 
