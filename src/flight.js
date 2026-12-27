@@ -17,7 +17,9 @@ export const rollOn = g => Math.max(0, (g.gx ?? 0) * Math.sin(g.heading) + (g.gz
 // just catch and go"): slower and floatier than the hang glider, 37 km/h hands off at about 9 to 1, 50 with the speed bar
 // (2.3 m/s down), 23 on the brakes. `roll` is how quickly it leans, `flare` the m/s of sink the brakes take off low over the ground.
 // Numbers are an ordinary beginner's wing's, from general knowledge.
-export const PARA = { slow: 6.5, trim: 10.2, fast: 14, sink: 1.05, best: 9, k: 0.05, bank: 0.68, clear: 0, roll: 3, flare: 0.85, dive: 24, steep: 0.75, zoom: 0.8, pull: 2.6 };
+// Finn, 2026-12-27: "a little more up-down control". `quick` and `grip`: how much sooner and harder it noses down or up the further the stick is pushed (hands off it flies
+// as it did); `float`: the share more of any rising air it takes with the stick right back. acro.js has the rolls and loops.
+export const PARA = { slow: 6.5, trim: 10.2, fast: 14, sink: 1.05, best: 9, k: 0.05, bank: 0.68, clear: 0, roll: 3, flare: 0.85, dive: 28, steep: 1.05, zoom: 1.05, pull: 3.2, quick: 4, grip: 0.5, float: 0.5 };
 // How fast the air is going up at a place: the wind's push up (or down) the slope under it, fading out by 90 m over the
 // ground. A hill facing a 5 m/s wind at 20% gives 1 m/s: enough to hold a slow glider up along it.
 export function ridgeLift(wind, x, z, y, height) {
@@ -33,31 +35,37 @@ export const createGlide = (x, z, y, heading, wing = GLIDER) => ({ x, z, y, head
 export function stepGlide(g, dt, input, wind, height, half = Infinity, air = null) {
   if (g.landed) return g;
   const G = g.wing ?? GLIDER, p = Math.max(-1, Math.min(1, input.pitch || 0)), r = Math.max(-1, Math.min(1, input.roll || 0));
-  g.bank += (r * G.bank - g.bank) * Math.min(1, dt * (G.roll ?? 2.5));
+  g.bank += (r * (G.bank + (g.lean ?? 0)) - g.bank) * Math.min(1, dt * (G.roll ?? 2.5));
   // The slope it glides down holding this speed (a sine). In a real dive or a swoop, well off level and going well, most of that drag is let off.
   const c01 = x => Math.max(0, Math.min(1, x)), swooping = c01((Math.abs(g.path ?? 0) - 0.25) / 0.3) * c01((g.v - G.trim) / (G.fast - G.trim));
-  const drag = sinkAt(g.v, G) / Math.cos(g.bank) ** 1.5 / g.v * (1 - 0.75 * swooping);
+  const drag = sinkAt(g.v, G) / Math.max(0.5, Math.cos(g.bank)) ** 1.5 / g.v * (1 - 0.75 * swooping);
   if (g.path === undefined) { g.path = -Math.asin(Math.min(0.9, drag)); g.air = g.vy - g.v * Math.sin(g.path); }   // the kick it set off with dies away in `air`
   // The speed asked for, and the path that brings it there: down to gain it, up to spend it.
   const want = p < 0 ? G.trim + (G.trim - G.slow) * p : p < 0.5 ? G.trim + (G.fast - G.trim) * p * 2 : G.fast + (G.dive - G.fast) * (p * 2 - 1);
-  const aim = Math.asin(Math.max(-0.95, Math.min(0.95, -drag - (0.4 - 0.35 * Math.min(0, p)) * (want - g.v) / 9.81)));
+  const aim = Math.asin(Math.max(-0.95, Math.min(0.95, -drag - (0.4 - 0.35 * Math.min(0, p) + (G.grip ?? 0) * Math.abs(p)) * (want - g.v) / 9.81)));
   const was = g.path, most = G.pull * 9.81 / g.v * dt;
-  g.path += Math.max(-most * 0.7, Math.min(most, (Math.max(-G.steep, Math.min(G.zoom, aim)) - g.path) * Math.min(1, dt * 3)));
+  g.path += Math.max(-most * 0.7, Math.min(most, (Math.max(-G.steep, Math.min(G.zoom, aim)) - g.path) * Math.min(1, dt * (3 + (G.quick ?? 0) * Math.abs(p)))));
   g.v = Math.max(G.slow * 0.8, g.v - 9.81 * (Math.sin(g.path) + drag) * dt);
   // The harder it pulls up the harder a bank turns it: a banked swoop carves round.
-  g.heading -= (9.81 * Math.tan(g.bank) / g.v + Math.max(0, g.path - was) / dt * Math.sin(g.bank)) * dt;
+  g.heading -= (9.81 * Math.max(-2, Math.min(2, Math.tan(g.bank))) / g.v + Math.max(0, g.path - was) / dt * Math.sin(g.bank)) * dt;
   const edge = Math.max(Math.abs(g.x), Math.abs(g.z)) - (half - 60);
   if (edge > 0) {                                       // out by the edge of the map: eased round toward the middle
     const home = Math.atan2(-g.x, -g.z), off = Math.atan2(Math.sin(home - g.heading), Math.cos(home - g.heading));
     g.heading += Math.sign(off) * Math.min(Math.abs(off), dt * Math.min(1.5, edge / 30));
   }
+  return carry(g, dt, [Math.sin(g.heading) * Math.cos(g.path), Math.sin(g.path), Math.cos(g.heading) * Math.cos(g.path)], p, wind, height, half, air);
+}
+// Moves it a step along `way` (a unit vector) at its speed, with the wind and whatever lift there is, and lands it if that is the ground. p: the stick, as above.
+export function carry(g, dt, way, p, wind, height, half = Infinity, air = null) {
+  const G = g.wing ?? GLIDER;
   const ridge = ridgeLift(wind, g.x, g.z, g.y, height), warm = air ? air(g.x, g.z, g.y) : 0;
   const flare = G.flare && p < 0 && g.y - height(g.x, g.z) < 3.5 ? -p * G.flare : 0;   // speed traded for a soft touch
-  const lift = ridge + warm + flare;
+  const rising = Math.max(0, ridge + warm) * (G.float ?? 0) * Math.max(0, -p);
+  const lift = ridge + warm + rising + flare;
   g.lift = ridge; g.warm = warm;
   g.air += (lift - g.air) * Math.min(1, dt * 2);
-  g.vy = g.v * Math.sin(g.path) + g.air;
-  const along = g.v * Math.cos(g.path), vx = Math.sin(g.heading) * along + wind[0], vz = Math.cos(g.heading) * along + wind[1];
+  g.vy = g.v * way[1] + g.air;
+  const vx = g.v * way[0] + wind[0], vz = g.v * way[2] + wind[1];
   g.x = Math.max(-half + 5, Math.min(half - 5, g.x + vx * dt)); g.z = Math.max(-half + 5, Math.min(half - 5, g.z + vz * dt));
   g.y += g.vy * dt;
   g.t += dt; g.dist += Math.hypot(vx, vz) * dt; g.ground = Math.hypot(vx, vz); g.gx = vx; g.gz = vz;

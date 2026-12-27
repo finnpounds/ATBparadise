@@ -1,0 +1,165 @@
+// Story mode's train, on a canvas of its own: the way to the new job (out), with a letter and a book to read, and the last stop, where the book is shut (in). You sit facing the way it goes (-z), the window
+// on your right (+x). Everything outside goes by toward +z. Words: words.js. Everything in it is low-poly and by hand, sizes in meters and guessed.
+import * as THREE from 'three';
+import { openSet, createArm, solid, B, C, sign, dice, mug } from '../second/props.js';
+import { paper } from '../owners/things.js';
+import { handy } from '../owners/scene.js';
+import { kit as dressed } from '../owners/bike.js';
+import { person, live } from '../peopleMesh.js';
+
+import { ease } from '../second/stage.js';
+import { LETTER, BOOK, STOP, TOWN, CHRIS as SAYS } from './words.js';
+
+const V = (x, y, z) => new THREE.Vector3(x, y, z), lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => v < a ? a : v > b ? b : v, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), PI = Math.PI;
+const SERIF = 'Georgia,"Times New Roman",serif', TYPE = '"Courier New",Courier,monospace', PAPER = '#efe6cf', INK = '#2c261c';
+const EYE = V(0.36, 1.2, 0.1), WIN = { x: 0.95, z: -0.78, y: 1.36, w: 1.3, h: 0.92 }, SEAT = 0.46;
+
+// The same carriage every time, and what is outside it and who is in it are told to it: a season (or two, and how far from one to the other: season()), and who sits where. The last ride of the year changes both on
+// the way (Finn, 2026-12-26: "the train goes through a big puddle ... the seasons change and all of a sudden you're alone on the train, or there's just one more person"); it isn't built yet.
+export const SEASONS = {   // sky and fog, the sea, the islands near and far, the stone by the line; sun and its strength; the light in the carriage
+  october: { sky: 0x8597a5, sea: 0x54697a, near: 0x3c5058, far: 0x7e92a0, stone: 0x565e64, sun: 0xb9cad8, day: 1.5, air: 1.5, lamp: 3.6, rain: 1 },
+  dusk: { sky: 0x3a4856, sea: 0x2b3a47, near: 0x18222b, far: 0x2a3947, stone: 0x282e33, sun: 0x6d86a0, day: 0.6, air: 1, lamp: 5.2, rain: 1 },
+  winter: { sky: 0xccd6de, sea: 0x8ea3b0, near: 0xd6dfe6, far: 0xdfe7ec, stone: 0xdde4ea, sun: 0xe6eef6, day: 2, air: 1.9, lamp: 3, rain: 0 },
+  april: { sky: 0xa9cbe0, sea: 0x5d95b0, near: 0x6f9a55, far: 0x9fbfb4, stone: 0x86897c, sun: 0xfff0cf, day: 2.6, air: 2, lamp: 2.4, rain: 0 },
+};
+// Seats on the bench across from yours, from the window in: 0, 1, 2.
+const SEATS = [0.42, -0.1, -0.62], wear = (kit, look) => ({ kit: dressed(kit), look: { skin: 2, hair: 'short', hairColor: 'brown', beard: 'none', height: 172, ...look } });
+const ASLEEP = { seat: 2, asleep: true, who: wear({ head: 'mill-cap', top: 'flannel-red', over: 'chore-coat', bottoms: 'work-pants', shoes: 'boots' }, { hairColor: 'white', beard: 'moustache', skin: 1 }) };
+export const CHRIS = { seat: 1, knits: true, who: wear({ top: 'fair-isle', bottoms: 'jeans-rolled', shoes: 'boots', carry: 'scarf' }, { hair: 'curly', hairColor: 'ginger', beard: 'full', skin: 1, height: 174 }) };
+// Rain on the glass, as seen from inside: beads that sit, and runs that go back along it, faster the faster the train.
+const RAIN = { uniforms: { t: { value: 0 }, slant: { value: 1 }, wet: { value: 1 } }, transparent: true, depthWrite: false, vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+  fragmentShader: `varying vec2 u; uniform float t, slant, wet;
+  float h(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+  vec2 drop(vec2 f, vec2 o, float R){ vec2 d = f - o; float l = length(d); return vec2(1. - smoothstep(R * .75, R, l), clamp(-d.y / R, -1., 1.)); }
+  void main(){ vec2 p = vec2(u.x * 1.41, u.y); float a = 0., g = 0.;
+    for (int i = 0; i < 3; i++) { float k = 20. + 17. * float(i); vec2 q = p * k, c = floor(q); float r = h(c + float(i) * 7.3), age = fract(r * 9. + t * (.03 + .05 * r)); vec2 o = .5 + (vec2(h(c + 2.1), h(c + 5.7)) - .5) * .5; float R = (.09 + .24 * r * r) * smoothstep(0., .1, age) * (1. - smoothstep(.93, 1., age)); vec2 d = drop(fract(q), o, max(R, .001)); if (r > .35 && d.x > a) { a = d.x; g = d.y; } }
+    for (int i = 0; i < 2; i++) { float k = 9. + 5. * float(i); vec2 q = vec2(p.x + (1. - p.y) * slant * -.55, p.y); float col = floor(q.x * k), r = h(vec2(col, 3. + float(i))), y = fract(q.y * .8 + t * (.16 + .3 * r) + r * 5.), x = fract(q.x * k) - .5 + .12 * sin(q.y * 31. + r * 40.); float tail = smoothstep(0., .1, y) * (1. - smoothstep(.1, .55, y)) * (1. - smoothstep(.02, .055, abs(x))) * .55, head = 1. - smoothstep(.07, .1, length(vec2(x, (y - .1) * k * .8))); if (r > .4) { if (tail > a) { a = tail; g = .1; } if (head > a) { a = head; g = -x * 6.; } } }
+    vec3 c = mix(vec3(.17, .21, .27), vec3(.74, .82, .88), clamp(.5 + .5 * g, 0., 1.)); gl_FragColor = vec4(c, a * .62 * wet); }` };
+
+// The book: two halves on a spine, the left folding over the right. Its middle is at the spine, the pages face +z. open(k).
+export function theBook() {
+  const w = 0.125, h = 0.19, t = 0.011, g = new THREE.Group(), left = new THREE.Group(), right = new THREE.Group(), half = s => solid([[B(w, h, t), 0xe9dfc6, s * w / 2, 0, -t / 2 - 0.0005], [B(w + 0.004, h + 0.008, 0.003), 0x27505c, s * (w / 2), 0, -t - 0.002]]);
+  const leaf = (s, draw) => { const c = paper(w - 0.002, h - 0.002, { px: 760, bg: PAPER, ink: INK, basic: true }); c.draw(...draw); c.position.set(s * w / 2, 0, 0.0008); return c; };
+  const words = (a, y, px = 50) => a.map((l, i) => [l, 78, y + i * px * 1.5, px, { font: SERIF }]);
+  const cover = paper(w + 0.002, h + 0.006, { px: 640, bg: '#27505c', ink: '#efe6cf', basic: true }); cover.draw(BOOK.title.map((l, i) => [l, 70, 250 + i * 100, 82, { font: SERIF, weight: 700 }]), x => { x.strokeStyle = '#efe6cf88'; x.lineWidth = 5; for (const r of [52, 98, 150]) { x.beginPath(); x.ellipse(320, 700, r * 1.5, r * 0.42, 0, 0, 7); x.stroke(); } });
+  cover.position.set(-w / 2, 0, -t - 0.0045); cover.rotation.y = PI;
+  const first = [[[BOOK.n, 355, 210, 60, { font: SERIF }], [BOOK.name, 220, 330, 70, { font: SERIF }], ...words(BOOK.first, 520)]], last = [[...words(BOOK.last, 330)]], blank = [[]];
+  const L = leaf(-1, blank), R = leaf(1, first), R2 = leaf(1, last); R2.visible = false;
+  left.add(half(-1), cover, L); right.add(half(1), R, R2); g.add(left, right, solid([[B(0.006, h + 0.008, t * 2 + 0.006), 0x1f414b, 0, 0, -t - 0.004]]));
+  g.open = k => { left.rotation.y = lerp(PI, 0.16, k); right.rotation.y = lerp(0, -0.16, k); left.position.z = lerp(0.001, 0, k); g.children[2].visible = k < 0.5; }; g.end = on => { R.visible = !on; R2.visible = on; }; g.w = w; g.open(0); return g;
+}
+function letter() {
+  const c = paper(0.17, 0.215, { px: 700, bg: '#f4efe0', ink: '#23272c', basic: true });
+  c.draw([...LETTER.head.map((l, i) => [l, 60, 96 + i * 50, 42, { font: TYPE, weight: 700 }]), [LETTER.job, 60, 262, 34, { font: TYPE }], ...LETTER.lines.map((l, i) => [l, 60, 372 + i * 72, 42, { font: TYPE }])], x => { x.strokeStyle = '#23272c66'; x.lineWidth = 3; x.beginPath(); x.moveTo(60, 178); x.lineTo(640, 178); x.stroke(); }); c.material.side = THREE.DoubleSide; return c;
+}
+// The bag on the seat beside you, its flap back.
+const bag = () => solid([[B(0.36, 0.27, 0.2), 0x7a6a44, 0, 0.135, 0], [B(0.32, 0.02, 0.16), 0x2d2a22, 0, 0.268, 0], [B(0.37, 0.2, 0.02), 0x8a7850, 0, 0.18, 0.105, 0.1], [B(0.3, 0.13, 0.045), 0x857349, 0, 0.09, 0.118], [B(0.04, 0.3, 0.012), 0x4a3a26, -0.1, 0.15, 0.125, 0.06], [B(0.04, 0.3, 0.012), 0x4a3a26, 0.1, 0.15, 0.125, 0.06], [new THREE.TorusGeometry(0.13, 0.012, 6, 18, PI), 0x4a3a26, 0, 0.27, -0.08]]);
+
+// What Chris is knitting: two needles, and a scarf that has got as far as the floor.
+const knitting = () => solid([[C(0.004, 0.004, 0.3, 6).rotateZ(1.05), 0xd9c9a0, -0.05, 0.86, 0.36], [C(0.004, 0.004, 0.3, 6).rotateZ(-1.05), 0xd9c9a0, 0.05, 0.86, 0.36], ...Array.from({ length: 14 }, (_, i) => { const low = Math.max(0, (i - 5) / 8); return [B(0.17, 0.018, 0.085), i % 4 < 2 ? 0xe0b13a : 0x3f6f7a, 0, i < 6 ? 0.8 - i * 0.035 : 0.6 - low * 0.56, i < 6 ? 0.36 + i * 0.035 : 0.55, i < 6 ? 0.6 : 1.5]; }), [new THREE.SphereGeometry(0.055, 10, 8), 0xe0b13a, 0.21, 0.52, 0.2]]);
+function carriage(scene) {
+  const L = [], wood = 0x6d4528, dark = 0x4e301c, green = 0x35604f, deep = 0x2a4c40, cream = 0xd8cba8, brass = 0xb98f3e, { x, z, y, w, h } = WIN;
+  L.push([B(2.1, 0.05, 4), 0x3a2c22, -0.1, -0.025, -0.7], [B(2.1, 0.05, 4), cream, -0.1, 2.3, -0.7]);
+  // The wall with the window in it.
+  const z0 = z - w / 2, z1 = z + w / 2, y0 = y - h / 2, y1 = y + h / 2; L.push([B(0.08, y0, 4), wood, x + 0.04, y0 / 2, -0.7], [B(0.08, 2.3 - y1, 4), cream, x + 0.04, (2.3 + y1) / 2, -0.7], [B(0.08, h, z0 + 2.7), wood, x + 0.04, y, (z0 - 2.7) / 2], [B(0.08, h, 1.3 - z1), wood, x + 0.04, y, (z1 + 1.3) / 2]);
+  for (const s of [-1, 1]) L.push([B(0.05, h + 0.12, 0.055), dark, x - 0.01, y, z + s * (w / 2 + 0.01)], [B(0.05, 0.055, w + 0.12), dark, x - 0.01, y + s * (h / 2 + 0.01), z]); L.push([B(0.03, 0.03, w), dark, x + 0.02, y1 - 0.24, z], [B(0.14, 0.03, w + 0.16), dark, x - 0.04, y0 - 0.03, z]);
+  for (let i = 0; i < 9; i++) L.push([B(0.012, y0 - 0.12, 0.012), dark, x - 0.004, y0 / 2 + 0.02, -2.4 + i * 0.44]);
+  // A curtain tied back at each side.
+  for (const s of [-1, 1]) for (let i = 0; i < 4; i++) L.push([C(0.022, 0.026, h + 0.1, 7), i % 2 ? 0x9a4a35 : 0x8a3f2d, x - 0.05, y, z + s * (w / 2 + 0.03 + i * 0.036)]); L.push([C(0.009, 0.009, w + 0.5, 8).rotateX(PI / 2), brass, x - 0.05, y1 + 0.09, z]);
+  // Two benches, facing. Yours is behind the picture; what is seen of it is its edge and the seat beside.
+  for (const [zz, s] of [[0.12, 1], [-1.72, -1]]) { L.push([B(1.75, 0.15, 0.56), green, -0.05, SEAT - 0.075, zz], [B(1.75, 0.32, 0.5), dark, -0.05, 0.16, zz], [B(1.75, 0.86, 0.13), green, -0.05, SEAT + 0.43, zz + s * 0.33, s * 0.1], [B(1.75, 0.07, 0.16), wood, -0.05, SEAT + 0.9, zz + s * 0.38]); for (const xx of [-0.34, 0.24]) L.push([B(0.012, 0.8, 0.134), deep, xx, SEAT + 0.43, zz + s * 0.327, s * 0.1], [B(0.012, 0.152, 0.562), deep, xx, SEAT - 0.075, zz]); for (const xx of [-0.63, -0.05, 0.53]) for (const yy of [0.3, 0.56]) L.push([new THREE.SphereGeometry(0.014, 7, 5), deep, xx, SEAT + yy, zz + s * (0.257 + (yy - 0.43) * 0.1)]); }
+  L.push([B(2.1, 1.0, 0.06), wood, -0.1, 1.85, -2.2], [B(2.1, 1.0, 0.06), wood, -0.1, 0.5, -2.2]);
+  // The rack over the other bench, somebody's hatbox left on it.
+  for (let i = 0; i < 6; i++) L.push([C(0.007, 0.007, 1.7, 6).rotateZ(PI / 2), brass, -0.05, 1.78, -2.12 + i * 0.07]); for (const xx of [-0.8, 0, 0.7]) L.push([B(0.02, 0.05, 0.4), brass, xx, 1.76, -1.96]); L.push([C(0.15, 0.15, 0.17, 18), 0xb5563c, -0.5, 1.87, -1.94], [C(0.156, 0.156, 0.03, 18), 0xe6d7b0, -0.5, 1.96, -1.94]);
+  // The flap table under the window.
+  L.push([B(0.42, 0.025, 0.52), wood, x - 0.22, 0.79, z], [B(0.03, 0.2, 0.03), brass, x - 0.03, 0.68, z, 0, 0, 0.5]);
+  L.push([B(0.05, 2.3, 4), wood, -1.12, 1.15, -0.7]);
+  const g = solid(L, true); scene.add(g);
+  const shade = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.12, 14, 1, true), new THREE.MeshBasicMaterial({ color: 0xffd9a0, side: THREE.DoubleSide })); shade.position.set(-0.05, 2.14, -0.8); scene.add(shade); return g;
+}
+
+// What goes by: the causeway's wall and wires close to, the sea, and islands a long way off with a few lights on.
+function outside(scene, { seed = 4 } = {}) {
+  const d = dice(seed), root = new THREE.Group(), near = [new THREE.Group(), new THREE.Group()], LEN = 144, basic = c => new THREE.MeshBasicMaterial({ color: c }); scene.add(root);
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(900, 1400).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff })); sea.position.set(460, -3.1, 0); root.add(sea);
+  const L = [], c = [0xe2e2e2, 0xc6c6c6, 0xffffff], stone = [], isleMat = []; for (let i = 0; i < 48; i++) L.push([B(0.7, 0.55 + 0.1 * d(), 2.9), c[i % 3], 4.6 + 0.08 * d(), -0.55, -72 + i * 3 + 1.5]); for (let i = 0; i < 260; i++) L.push([new THREE.IcosahedronGeometry(0.18 + 0.4 * d(), 0), c[i % 3], 5.4 + 2.6 * d(), -1.2 - 1.6 * d(), -72 + d() * LEN]); for (let i = 0; i < 4; i++) L.push([C(0.07, 0.1, 6.4, 7), 0x2e2a26, 5.6, 1.9, -54 + i * 36], [B(1.2, 0.09, 0.09), 0x2e2a26, 5.6, 4.5, -54 + i * 36]);
+  L.push([B(3, 0.5, LEN), 0xb4b4b4, 2.6, -1.15, 0]); const block = solid(L, false); block.traverse(o => { if (o.material) stone.push(o.material); }); near[0].add(block); near[1].add(block.clone());
+  const wire = new THREE.Mesh(new THREE.BufferGeometry(), basic(0x20242a)); { const v = [], idx = []; let n = 0; for (const x of [5.1, 6.1]) for (let i = 0; i < 4; i++) for (let k = 0; k <= 12; k++) { const q = k / 12, z = -54 + 36 * (i + q) , y = 4.55 - 1.1 * 4 * q * (1 - q); v.push(x, y - 0.012, z, x, y + 0.012, z); if (k < 12) idx.push(n, n + 1, n + 2, n + 1, n + 3, n + 2); n += 2; } wire.geometry.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); wire.geometry.setIndex(idx); wire.material.side = THREE.DoubleSide; near[0].add(wire); near[1].add(wire.clone()); }
+  root.add(...near);
+  // Islands: each a few lumps, darker the nearer, with its lights low down.
+  const isles = []; for (let i = 0; i < 9; i++) { const g = new THREE.Group(), far = 130 + 210 * d(), k = clamp((far - 130) / 210, 0, 1), col = basic(0xffffff); isleMat.push([col, k * 0.8]); for (let j = 0; j < 5; j++) { const r = 14 + 24 * d(), m = new THREE.Mesh(new THREE.ConeGeometry(r, r * (0.35 + 0.35 * d()), 7), col); m.position.set((d() - 0.5) * 18, m.geometry.parameters.height / 2 - 3.6, (j - 2) * 17 + 8 * d()); m.rotation.y = d() * 3; g.add(m); } for (let j = 0; j < 7; j++) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.55, 0.7), basic(j % 3 ? 0xffc877 : 0xffe2a8)); m.position.set(-26 - 4 * d(), -1.6 + 3 * d(), (d() - 0.5) * 60); g.add(m); } g.position.set(far, 0, -330 + i * 78 + 20 * d()); isles.push(g); root.add(g); }
+  let s = 0; return { root, near, paint(L) { sea.material.color.copy(L.sea); for (const m of stone) m.color.copy(L.stone); for (const [m, k] of isleMat) m.color.copy(L.near).lerp(L.far, k); }, at: () => s, roll(m) { s += m; const q = ((s % LEN) + LEN) % LEN; near[0].position.z = q; near[1].position.z = q - LEN; for (const g of isles) { g.position.z += m; if (g.position.z > 340) g.position.z -= 700; } } };
+}
+// The platform it stops at: boards, a wall with a lit window, lamps, the name. Its middle stands by your window at z = 0.
+function platform() {
+  const L = []; for (let i = 0; i < 40; i++) L.push([B(4.4, 0.16, 0.9), [0x5b5145, 0x544a3f, 0x625748][i % 3], 3.7, 0.0, -18 + i * 0.92]); L.push([B(0.3, 3.2, 14), 0x6b4a3a, 6.1, 1.6, 0], [B(2.2, 0.1, 15), 0x2f3a3c, 5.2, 3.25, 0, 0, 0, 0.12]); for (const z of [-6, 0, 6]) L.push([C(0.06, 0.08, 3.2, 8), 0x2f5d46, 4.2, 1.6, z]); L.push([B(0.5, 0.06, 1.7), 0x7a5a38, 5.5, 0.5, 2.6], [B(0.06, 0.5, 1.7), 0x7a5a38, 5.75, 0.8, 2.6, 0, 0, -0.15], [B(0.4, 0.45, 0.06), 0x33383c, 5.5, 0.25, 1.9], [B(0.4, 0.45, 0.06), 0x33383c, 5.5, 0.25, 3.3]);
+  const g = solid(L, false), name = sign(TOWN.toUpperCase(), 2.3, 0.4, { fg: '#f4f1e6', bg: '#2f5d46', font: '700 {}px system-ui, sans-serif' }); name.position.set(5.9, 2.35, -0.6); name.rotation.y = -PI / 2; const win = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.9), new THREE.MeshBasicMaterial({ color: 0xffca80 })); win.position.set(5.94, 1.7, -3.4); win.rotation.y = -PI / 2; g.add(name, win);
+  for (const z of [-11, 11]) { const o = solid([[C(0.05, 0.07, 3.1, 8), 0x2c3034, 4, 1.55, z], [B(0.3, 0.06, 0.3), 0x2c3034, 4, 3.3, z]]), b = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffe0a0 })); b.position.set(4, 3.15, z); g.add(o, b); } return g;
+}
+
+export async function playTrain(which, { settings = {}, from, each, leave }) {
+  const town = which === 'in', X = openSet({ settings, leave, fov: 58, exposure: 1.05, shadows: false }), { S, scene, camera, sound, input } = X; let t = 0, speed = town ? 15 : 19, beat = 0, glow = 1;
+  scene.fog = new THREE.Fog(0, 60, 420); const air = new THREE.HemisphereLight(0xffffff, 0x4a3626, 1), lamp = new THREE.PointLight(0xffc98a, 1, 7, 1.5), day = new THREE.DirectionalLight(0xffffff, 1); lamp.position.set(-0.05, 1.95, -0.7); day.position.set(6, 3, -2); scene.add(air, lamp, day);
+  carriage(scene); const out = outside(scene, { seed: town ? 9 : 4 }), pane = new THREE.Mesh(new THREE.PlaneGeometry(WIN.w, WIN.h), new THREE.ShaderMaterial({ ...RAIN, uniforms: { t: { value: 0 }, slant: { value: 1 }, wet: { value: 1 } } })); pane.position.set(WIN.x + 0.03, WIN.y, WIN.z); pane.rotation.y = -PI / 2; scene.add(pane);
+  const season = (a, z = a, k = 0) => {
+    const L = {}; for (const n in SEASONS[a]) { const p = SEASONS[a][n], q = SEASONS[z][n]; L[n] = p > 255 ? new THREE.Color(p).lerp(new THREE.Color(q), k) : lerp(p, q, k); }
+    scene.background = L.sky; scene.fog.color.copy(L.sky); air.color.copy(L.sky).lerp(new THREE.Color(0xffffff), 0.35); air.intensity = L.air; day.color.copy(L.sun); day.intensity = L.day; glow = L.lamp; pane.material.uniforms.wet.value = L.rain; out.paint(L);
+  };
+  season(town ? 'dusk' : 'october');
+  const ride = ({ seat, who, asleep, knits }) => { const g = person(who), want = { x: SEATS[seat], y: 0, z: -1.52, face: 0, rest: 0, sit: 1, seat: SEAT + 0.02, feet: [0, 0.46], ...(knits && { hands: [[-0.09, 0.78, 0.3], [0.09, 0.78, 0.3]], look: [SEATS[seat], 0.7, -1.1] }), ...(asleep && { look: [SEATS[seat] + 0.25, 0.1, -1.1] }) }; g.traverse(o => { o.frustumCulled = false; }); scene.add(g); live(g, 0.016, want); const me = { g, want, busy: false }; X.ticks.push(dt => { if (knits && !me.busy) { const q = Math.sin(t * 7); want.hands[0][1] = 0.78 + 0.012 * q; want.hands[1][1] = 0.78 - 0.012 * q; want.hands[1][2] = 0.3 + 0.01 * Math.cos(t * 7); } live(g, dt, want); }); if (knits) g.add(knitting()); return me; };
+  const chris = ride(CHRIS); ride(ASLEEP);
+  const cup = mug(0xe9e2d0); cup.position.set(WIN.x - 0.12, 0.803, WIN.z - 0.19); scene.add(cup); const sack = bag(); sack.position.set(-0.32, SEAT, 0.06); sack.rotation.y = PI + 0.35; scene.add(sack);
+  const drag = { x: 0, y: 0 }, gone = new AbortController(); let finger = null; const at = (e, f) => addEventListener(e, f, { signal: gone.signal }); at('pointerdown', e => { finger = [e.clientX, e.clientY]; }); at('pointermove', e => { if (!finger) return; drag.x += e.clientX - finger[0]; drag.y += e.clientY - finger[1]; finger = [e.clientX, e.clientY]; }); at('pointerup', () => { finger = null; }); at('pointercancel', () => { finger = null; });
+  // The pair of eyes, as outdoors.js has them, sat down.
+  const E = { at: EYE.clone(), yaw: PI, pitch: -0.08, fov: 58, kick: 0, r: V(0, 0, 0), u: V(0, 0, 0), f: V(0, 0, 0), still: false,
+    aim(dt, slow = 1) { const k = E.fov / 58; E.yaw -= clamp(input.stick.x + input.look.x, -1, 1) * 1.4 * k * slow * dt; E.pitch += clamp(input.stick.y - input.look.y, -1, 1) * k * slow * dt; if (input.using === 'touch') { E.yaw += drag.x * 0.0042 * k; E.pitch -= drag.y * 0.0042 * k; } drag.x = drag.y = 0; E.yaw = PI + clamp(wrap(E.yaw - PI), -1.75, 1.15); E.pitch = clamp(E.pitch, -0.95, 0.5); },
+    see() { const p = E.pitch; E.f.set(Math.sin(E.yaw) * Math.cos(p), Math.sin(p), Math.cos(E.yaw) * Math.cos(p)); E.r.set(-Math.cos(E.yaw), 0, Math.sin(E.yaw)); E.u.crossVectors(E.r, E.f); S.look(E.at, E.at.clone().add(E.f), E.fov); },
+    p: (r, u, f) => E.at.clone().addScaledVector(E.r, r).addScaledVector(E.u, u).addScaledVector(E.f, f) };
+  const D = { S, V, lerp, clamp, ease, wrap, input, sound, scene, camera, drag, b: { auto: true }, height: () => 0, near() {}, show() {} }, K = handy(D), hands = { sleeve: 0x5b6b52 };
+  // The train itself: two axles over every joint, the cup and the light with it.
+  X.ticks.push(dt => { t += dt; out.roll(speed * dt); pane.material.uniforms.t.value += dt * lerp(0.45, 1, clamp(speed / 15, 0, 1)); pane.material.uniforms.slant.value = clamp(speed / 14, 0, 1); beat += speed * dt; const k = clamp(speed / 15, 0, 1); if (beat > 21) { beat = 0; for (const [a, v] of [[0, 1], [0.13, 0.8], [0.62, 0.7], [0.75, 0.6]]) sound.tone({ noise: true, freq: 170, len: 0.07, vol: 0.1 * v * k, at: a / Math.max(0.4, k) }); } E.at.y = EYE.y + 0.004 * k * Math.sin(t * 9.1) + 0.003 * k * Math.sin(t * 5.3); cup.rotation.z = 0.012 * k * Math.sin(t * 17); lamp.intensity = glow * (1 + 0.025 * Math.sin(t * 13) * k); });
+  const rain = function* () { for (;;) { sound.tone({ noise: true, freq: 1500, len: 1.1, vol: 0.035 }); yield* S.wait(0.95); } };
+  const cream = Object.assign(document.createElement('div'), { style: `position:absolute;inset:0;background:${PAPER};opacity:0` }); S.root.insertBefore(cream, S.el.black);
+  const nib = V(0, 0, 0); let book = null, hold = null;
+  // The book in your left hand, turned to you. near: 0 at arm's length, 1 all you can see.
+  const inHand = (arm, o) => S.par((function* () { for (;;) { yield; if (!hold) continue; const k = ease(hold.up), n = ease(hold.near); o.position.copy(E.p(lerp(hold.x ?? 0, -0.062, n), lerp(-0.46, -0.05, k) + 0.05 * n, lerp(0.36, 0.085, n))); o.quaternion.copy(camera.quaternion); o.rotateX(lerp(-0.9, -0.12, k) * (1 - n)); if (n < 0.5) { nib.copy(E.p((hold.x ?? 0) - lerp(-0.06, 0.09, hold.open), lerp(-0.46, -0.05, k) - 0.1, 0.35)); arm.grip(nib, E.p(-0.42, -0.62, 0.02), E.r.clone().multiplyScalar(0.4).addScaledVector(E.u, 1), 0.012, 0.6); } else arm.hide(); } })());
+  const go = function* (key, to, secs) { const a = hold[key]; for (let q = 0; q < secs;) { q += yield; hold[key] = lerp(a, to, ease(q / secs)); } };
+
+  function* seat() {
+    const arm = K.hand(hands), left = K.hand({ ...hands, s: 1 }), note = S.add(letter()); note.rotation.set(-PI / 2, 0, -0.35); note.position.set(WIN.x - 0.27, 0.806, WIN.z + 0.06); note.scale.setScalar(0.85);
+    book = S.add(theBook()); book.position.set(-0.34, SEAT + 0.3, 0.03); book.rotation.set(-0.12, PI + 0.35, 0.05); S.par(rain()); E.yaw = PI - 0.8; E.pitch = 0.04; E.still = true; K.eyes(E, 0.7);
+    S.dark = 1; S.title('October'); yield* S.fade(0, 1.6); S.par((function* () { yield* S.wait(1.6); S.title(''); })()); yield* S.wait(2.4); for (let q = 0; q < 1.8;) { q += yield; E.yaw = PI - lerp(0.8, 0.12, ease(q / 1.8)); E.pitch = lerp(0.04, -0.12, ease(q / 1.8)); }
+    const list = [{ o: note, words: 'Read the letter', at: note.position.clone() }, { o: book, words: 'Take out the book', at: book.position.clone() }];
+    for (;;) {
+      const i = yield* K.choose(E, arm, list, { near: 0.8, start: 0 }), it = list[i];
+      if (it.o === note) {
+        list.splice(i, 1); yield* K.get(arm, E, note, { up: 0.004, r: 0.006, axis: V(0, 0, 1), secs: 0.45, reach: 0.35 }); const c = S.add(letter()); let up = 0, down = false, held = true;
+        S.par((function* () { while (held) { up = clamp(up + (yield) * (down ? -2.6 : 2.6), 0, 1); const e = ease(up); c.position.copy(E.p(0.01, lerp(-0.5, -0.005, e), 0.29)); c.quaternion.copy(camera.quaternion); c.rotateX(lerp(-0.9, -0.06, e)); arm.grip(E.p(0.088, lerp(-0.5, -0.005, e) - 0.09, 0.286), E.p(0.42, -0.62, 0.02), E.r.clone().multiplyScalar(-0.4).addScaledVector(E.u, 1), 0.006, 0.7); } })());
+        yield* S.wait(1); yield* S.press('Fold it up'); sound.page(); down = true; yield* S.wait(0.4); held = false; arm.hide(); S.drop(c); for (const l of LETTER.then) yield* S.line(l); E.still = false; continue;
+      }
+      yield* K.get(arm, E, book, { up: 0.07, r: 0.016, secs: 0.6 }); break;
+    }
+    // Yours to look at, then open.
+    book.visible = true; E.still = true; { const y0 = E.yaw, p0 = E.pitch; S.par((function* () { for (let q = 0; q < 0.7;) { q += yield; E.yaw = lerp(y0, PI - 0.12, ease(q / 0.7)); E.pitch = lerp(p0, -0.2, ease(q / 0.7)); } })()); }
+    hold = { up: 0, near: 0, open: 0, x: -0.06 }; inHand(left, book); S.later(() => { hold = null; }); yield* go('up', 1, 0.6); for (const l of BOOK.found) yield* S.line(l);
+    yield* S.press('Open it'); sound.page(); S.par(go('x', 0, 0.8)); S.par((function* () { for (let q = 0; q < 0.8;) { q += yield; book.open(ease(q / 0.8)); } })()); yield* go('open', 1, 0.8); yield* S.wait(2.6);
+    yield* S.press('Read'); sound.page(); S.par((function* () { for (let q = 0; q < 1.5;) { q += yield; cream.style.opacity = clamp((q - 0.75) / 0.65, 0, 1); } })()); yield* go('near', 1, 1.5);
+  }
+  function* stop() {
+    const arm = K.hand(hands), left = K.hand({ ...hands, s: 1 }), P = S.add(platform()); book = S.add(theBook()); book.open(1); book.end(true); P.position.set(0, -0.35, -260); let run = true; S.par(rain()); E.yaw = PI - 0.12; E.pitch = -0.2; E.still = true; K.eyes(E, 0.7);
+    // It comes to a stand with the name outside your window: what is left to go sets how fast it goes.
+    let left0 = 170; P.position.z = WIN.z - left0; let braking = false; S.par((function* () { while (run) { const dt = yield; speed = braking ? Math.max(0, Math.min(speed, Math.sqrt(2 * 1.05 * Math.max(0, left0)))) : speed; if (braking && left0 < 0.03) { speed = 0; } if (braking || left0 > 112) left0 -= speed * dt; P.position.z = WIN.z - 0.6 - left0; for (const g of out.near) g.visible = left0 > 34 || g.position.z > 0; } })());
+    hold = { up: 1, near: 1, open: 1, x: 0 }; inHand(left, book); S.later(() => { hold = null; run = false; }); cream.style.opacity = 1; S.dark = 0;
+    S.par((function* () { for (let q = 0; q < 0.9;) { q += yield; cream.style.opacity = 1 - clamp(q / 0.8, 0, 1); } })()); yield* go('near', 0, 1.7); yield* S.wait(1); braking = true; sound.tone({ type: 'sawtooth', freq: 1900, to: 1500, len: 2.6, vol: 0.012 }); sound.tone({ noise: true, freq: 2400, len: 3, vol: 0.03 });
+    yield* S.press('Shut the book'); S.par((function* () { for (let q = 0; q < 0.45;) { q += yield; book.open(1 - ease(q / 0.45)); } })()); yield* go('open', 0, 0.45); sound.tock(0.4); yield* S.wait(0.35);
+    // Something runs out of it. Nobody says so.
+    const wet = S.add(new THREE.Mesh(new THREE.SphereGeometry(0.0042, 8, 6).scale(1, 1.3, 1), new THREE.MeshBasicMaterial({ color: 0xcfe2ea }))), foot = () => book.localToWorld(V(0.03, -0.097, 0.004)); for (let n = 0; n < 3; n++) { const p = foot(); wet.position.copy(p); wet.visible = true; for (let q = 0; q < 0.35;) { q += yield; wet.position.copy(foot()); wet.scale.setScalar(ease(q / 0.35)); } let v = 0; while (wet.position.y > 0.72) { const dt = yield; v += 9.8 * dt; wet.position.y -= v * dt; } wet.visible = false; sound.dip(0, 2, 0); yield* S.wait(0.16 + 0.1 * n); }
+    yield* S.wait(0.2); chris.want.look = [EYE.x, EYE.y, EYE.z]; S.par((function* () { const p0 = E.pitch, y0 = E.yaw; for (let q = 0; q < 0.9;) { q += yield; E.pitch = lerp(p0, -0.06, ease(q / 0.9)); E.yaw = lerp(y0, PI + 0.22, ease(q / 0.9)); } })()); yield* go('up', 0, 0.45); hold = null; book.visible = false; left.hide(); for (const l of SAYS.leak) yield* S.line(l);
+    // An orange, out of a pocket. He still has some.
+    const orange = S.add(solid([[new THREE.SphereGeometry(0.038, 14, 10), 0xf28a1c], [C(0.006, 0.008, 0.008, 6), 0x4d6b2a, 0, 0.038, 0], [B(0.03, 0.003, 0.014), 0x4f8a3a, 0.014, 0.043, 0, 0, 0.4]])), rest1 = chris.want.hands[1]; chris.busy = true; let out1 = 0, held = true; const palm = V(0, 0, 0);
+    S.par((function* () { while (held) { out1 = Math.min(1, out1 + (yield) / 0.6); const e = ease(out1); chris.want.hands[1] = [lerp(rest1[0], 0.3, e), lerp(0.78, 0.98, e), lerp(0.3, 0.52, e)]; const h = chris.g.userData.life.hands[1]; if (h) orange.position.copy(chris.g.localToWorld(palm.copy(h))).add(V(0, 0.045, 0.02)); } })());
+    yield* S.wait(0.7); yield* K.choose(E, arm, [{ words: SAYS.orange, at: V(SEATS[1] + 0.3, 1.02, -0.98) }], { near: 0.8 }); held = false; yield* K.get(arm, E, orange, { up: 0, r: 0.036, secs: 0.6, reach: 0.3 }); chris.want.hands[1] = rest1; chris.busy = false; chris.want.look = [SEATS[1], 0.7, -1.1]; yield* S.line(STOP[0]); E.still = false; yield* S.until(() => speed < 0.05, 14); sound.tone({ noise: true, freq: 700, len: 0.9, vol: 0.05 }); yield* S.wait(0.4); yield* S.line(STOP[1]);
+    yield* K.choose(E, arm, [{ words: 'Get your bag', at: V(-0.32, SEAT + 0.3, 0.05) }], { near: 0.9 }); E.still = true; { const from = sack.position.clone(); for (let q = 0; q < 0.6;) { q += yield; const k = ease(q / 0.6); sack.position.set(from.x, from.y + 0.3 * k, from.z - 0.12 * k); arm.grip(sack.position.clone().add(V(0, 0.39, 0)), E.p(-0.1, -0.5, 0.05), V(1, 0, 0), 0.014, 0.8); } } sound.tone({ noise: true, freq: 260, len: 0.25, vol: 0.09 }); yield* S.fade(1, 0.7);
+  }
+  try { await X.run(town ? [{ id: 'stop', run: stop }] : [{ id: 'seat', run: seat }], from, each); } finally { gone.abort(); }
+}

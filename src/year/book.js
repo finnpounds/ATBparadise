@@ -1,0 +1,92 @@
+// The book, read: chapter one of Standing Water as Story mode has it (docs/story-mode.md). It is that story's own chapter (src/water/holes.js), its scenes and its words as they stand there, and what is
+// changed is what a first ride needs: each thing about riding is asked for where the scene wants it, in one line, once, and nothing waits for it. Pedal and steer on the way in, the brakes at hole one, the
+// gears and a hop on the climb. The shovel goes once, not three times, and Dee is only seen across the water. Don't rename the ids in holes.js: they are asked for by name here (check.mjs looks).
+import * as T from '../water/things.js';
+import { water, YOU, NOT_YET, WALT, BEA, BIKE } from '../water/kit.js';
+import * as HOLES from '../water/holes.js';
+import { solid, B } from '../second/solid.js';
+
+const PI = Math.PI, JACKET = { sleeve: 0xe3b52e, skin: 0xc98f68 };
+export const rider = { who: YOU, bike: BIKE, mark: null };
+export const start = D => D.P.gate;
+
+// Boards across the road, about 3 in up: ridden over they knock and take a little speed.
+const boards = n => solid([0, 1, 2].map(i => [B(3.6 - 0.2 * ((i + n) % 3), 0.04, 0.26), [0xb08a57, 0xa07b4c, 0xbd9763][(i + n) % 3], 0.12 * Math.sin(i * 2 + n), 0.03 + (i === 1 ? 0.04 : 0), (i - 1) * 0.24, 0, 0.05 * Math.sin(i * 3 + n), 0]));
+// One thing about riding after another, for a ride: each { when(way still to go, in meters, how fast), words(), done(input, dt) }, up till it has been done or `most` seconds are gone.
+export function lessons(D, list) {
+  const { S, b } = D; let n = 0, t = 0, up = false, was = '';
+  return (i, dt, left) => {
+    const o = list[n]; if (!o || !i) return; const v = Math.hypot(b.vx, b.vz);
+    if (!up) { if (o.when(left, v)) { up = true; t = 0; was = ''; o.start?.(); } else return; }
+    t += dt; if (o.done(i, dt, v) || t > (o.most ?? 9)) { up = false; n++; S.hint(); return; }
+    const words = o.words(); if (words !== was) S.hint(was = words);
+  };
+}
+// The same story, but its rides teach: D with a rideTo that has these lessons in it.
+function teaching(D, list) {
+  const L = Object.create(D), left = way => { let k = 0; return () => { let best = Infinity; way.forEach((q, i) => { const d = Math.hypot(q[0] - D.b.x, q[1] - D.b.z); if (d < best) { best = d; k = i; } }); return (way.length - 1 - k) * 2; }; };
+  L.rideTo = function* (o) { const teach = lessons(D, list), far = left(o.way); yield* D.rideTo({ ...o, during: (dt, i, k) => { o.during?.(dt, i, k); teach(i, dt, far()); } }); };
+  return L;
+}
+
+export function steps(D) {
+  const { S, P, V, off, sound, input, b, height } = D, Q = water(D), { set, hole, gail, says, lines, head, move } = Q, step = (id, E = D) => HOLES.steps(E).find(q => q.id === id).run;
+  let turned = 0, held = 0;
+  const PEDAL = { when: () => true, start() { held = 0; }, words: () => S.btn('pedal', 'Pedal'), done: (i, dt, v) => (held += i.pedal > 0.4 ? dt : 0) > 0.8 && v > 2.4, most: 99 };
+  const STEER = { when: left => left < 40, start() { turned = 0; }, words: () => S.btn('stick', 'Steer'), done: (i, dt) => (turned += Math.abs(i.steer) > 0.2 ? dt : 0) > 0.7 };
+  const BRAKE = { when: (left, v) => left < 26 && v > 2.5, words: () => S.btn('brakes', 'Brake'), done: (i, dt, v) => (i.front > 0.2 || i.rear > 0.2) && v < 3.5 || v < 1.4 };
+  // Changing gear by hand turns the bike's own changing off (R3 or G puts it back), so it is put back as the ride ends: nobody who has just learned to pedal should be left in the wrong gear.
+  const GEAR = { when: (left, v) => left < 112 && v > 1, words: () => S.btn('down', 'An easier gear, for the hill'), done: () => !b.auto, most: 8 };
+  const HOP = [0, 1].map(n => ({ when: () => Math.hypot(b.x - P.planks[n].x, b.z - P.planks[n].z) < 13, words: () => S.btn('hop', n ? 'And again' : 'Hop it'), done: () => !b.grounded || b.z < P.planks[n].z - 1.5, most: 12 }));
+
+  // ---- Late, in the rain, and looking for a shed. ----
+  function* road() {
+    set({ hour: 9.0, as: NOT_YET, tools: false }); S.dark = 1; S.par(S.fade(0, 0.9)); const teach = teaching(D, [PEDAL, STEER]);
+    yield* teach.rideTo({ way: D.spread(P.road.route), name: 'The road crew’s shed', within: 5 }); D.hush(); yield* S.fade(1, 0.6); Q.quiet();
+  }
+
+  // ---- Hole one: what is in it, one shovel of gravel, and one go with the tamper. ----
+  function* fill() {
+    set({ hour: 10 }); Q.quiet(); const p = P.one; Q.mirrored(p); const H = hole(p), y = height(p.x, p.z), at = Q.frame(p, 0.15); Q.lean(at(-2.9, 0.6), 0.65, 0.04);
+    const heap = S.add(T.gravel(0.62, 0.36)); heap.position.copy(at(1.95, 0.25)); const patch = Q.flat(S.add(T.gravel(1.36, 0, 5)), p, 0.02); patch.visible = false;
+    const s0 = at(0, -2.35), E = D.eyes({ x: s0.x, z: s0.z, face: 0.15, h: 1.62, pitch: -0.42, turn: [1, 0.6], fov: 60 }); Q.eyes(E); S.dark = 1; yield* S.fade(0, 0.8); yield* S.wait(0.4);
+    yield* S.press('Look in it'); yield* move(E, { ...at(0, -2.0), y: y + 0.92 }, V(p.x, y + 0.02, p.z), 1.4); E.still = true; Q.drip(p.x + 0.5, p.z - 0.3, 0.3); yield* S.wait(1.4);
+    yield* lines('It’s sunny in there.'); yield* gail(0.3, 'Puddles do that.'); yield* S.wait(0.5); yield* move(E, { ...at(0, -1.75), y: y + 1.02 }, at(0, -0.6), 1.2); yield* S.wait(0.7); yield* lines('I’m not in it.', 0.4);
+    yield* move(E, { ...at(0.8, -1.4), y: y + 1.52 }, at(0.85, 0.15), 1, 64);
+    yield* Q.fill(E, H, { from: at(1.6, 0.12, 0.14), to: at(0.35, 0.05, 0.4), heap, patch, n: 1 }); yield* Q.tamp(E, at(0.62, -0.5), { n: 1 });
+    yield* gail('How many’s that?'); yield* lines('One.'); yield* gail('Of eight.', 0.3); yield* S.fade(1, 0.7);
+  }
+
+  // ---- Up to the third: the one climb there is, and two lots of planks somebody left. ----
+  function* climb() {
+    set({ hour: 11.5 }); const wood = P.planks.map((p, n) => { const g = S.add(boards(n)); g.position.copy(D.ground(p.x, p.z)); g.rotation.set(Math.atan2(height(p.x, p.z + 0.5) - height(p.x, p.z - 0.5), 1) * -1, 0, 0); return { ...p, over: false }; });
+    S.dark = 1; S.par(S.fade(0, 0.8)); const teach = teaching(D, [GEAR, ...HOP]), talk = Q.along([[0.08, 'Gail: Three’s up the hill.']]);
+    yield* teach.rideTo({ way: D.spread(P.climb.route), name: 'Hole three', within: 6, during: (dt, i, k) => { talk(k / 66); for (const w of wood) if (!w.over && b.z < w.z) { w.over = true; if (b.grounded && Math.abs(b.x - w.x) < 1.9) { sound.tock(0.9); input.rumble(0.5, 0.4, 90); b.vx *= 0.8; b.vz *= 0.8; } } } });
+    b.auto = D.state.settings.auto !== false; D.hush(); yield* S.fade(1, 0.6); Q.quiet();
+  }
+
+  // ---- On the other side, and the whole hill to ride home down. ----
+  function* down() {
+    set({ hour: 16.6, side: 'there' }); const way = D.spread(P.down.route), last = P.two, two = hole(last), w = porch(); P.holes.map(hole); let n = 0, over = false, missed = false, spare = null, first = true; const s = Math.sin(last.heading), c = Math.cos(last.heading);
+    const past = [0, 0, 'You dropped out.', 'And again.', 'You sound like you’re in a well.']; S.dark = 1; S.par(S.fade(0, 1));
+    for (let go = true; go;) {
+      go = missed = false;
+      yield* D.rideTo({ way: first ? way : way.slice(way.findIndex(a => Math.hypot(a[0] + 29.6, a[1] + 18.2) < 2)), name: 'Walt’s hole', within: 0.5, stop: false, lesson: first ? { after: 0.8, words: () => S.btn('pedal', 'Home is down. Through every one'), done: () => n > 0 } : null, until: () => over || missed, during: (dt, i, k) => {
+        const H = Q.through(two); if (H === two) over = true; else if (H) { n++; if (past[n]) says(past[n]); }
+        if (!spare && first && !Q.there && k / way.length > 0.66 && b.x > -160) spare = hole(P.spare);   // missed one, and so on the wrong side in the street: there is one more
+        const dx = b.x - last.x, dz = b.z - last.z; if (!over && dx * s + dz * c > (first ? 4 : 0) && Math.hypot(dx, dz) < 12) { if (first) missed = true; else { Q.go(two); over = true; } } } });   // sent back once, never twice
+      if (missed || !over) { first = false; two.kind = 3; yield* S.fade(1, 0.4); Q.side(true); two.was = false; S.par(S.fade(0, 0.6)); go = true; }
+    }
+    if (Q.there) Q.side(false); const y = height(last.x, last.z), W0 = P.walt; Q.sheet(V(last.x, y, last.z), { x: (W0.x - last.x) / 3.6, z: (W0.z - last.z) / 3.6 }, 240, 6);
+    for (let t = 0; t < 2.6;) { const dt = yield; t += dt; D.ride(dt, { still: true }); D.chase(dt); } D.hush(); yield* S.fade(1, 0.6);
+    Q.quiet(); const e = off(W0, 2.3, 0.5), E = D.eyes({ x: e.x, z: e.z, face: W0.face + PI - 0.1, h: 1.6, pitch: -0.18, turn: [1, 0.6], fov: 52 }); Q.eyes(E); Q.lean(off({ ...last, face: last.heading }, 3.6, 0.4), last.heading, 0.04); w.see(E.at); yield* S.fade(0, 0.7); yield* S.wait(1);
+    yield* lines('Walt: Was she in the chair?', 0.8, 'Yes.', 1.1); const page = Object.assign(document.createElement('div'), { style: 'position:absolute;inset:0;background:#efe6cf;opacity:0' }); S.root.insertBefore(page, S.el.black); for (let t = 0; t < 1.3;) { t += yield; page.style.opacity = Math.min(1, t / 1.2); }
+  }
+  // Walt in his chair by the second hole, and on the side where there is somebody in it, the other chair.
+  function porch() {
+    const p = P.walt, K = Q.chairs(), seat = { ...K.sat }; Q.mirrored(p); const walt = D.folk(WALT, K.a.x, K.a.z, p.face, { ...seat, hands: [[0.16, 0.86, 0.3], null] }), dry = D.folk(WALT, K.a.x, K.a.z, p.face, seat), bea = D.folk(BEA, K.c.x, K.c.z, p.face, { ...seat, rest: 1 });
+    Q.on(walt, { here: true }); Q.on(dry, { there: true }); Q.on(bea, { there: true }); bea.see(head(dry)); dry.see(head(bea));
+    const u = Q.on(S.add(T.umbrella()), { here: true }), h = V(0, 0, 0); S.par((function* () { for (;;) { yield; walt.hand(0, h); u.position.copy(h).y -= 0.06; u.rotation.set(0.1, p.face, 0.14); } })()); return walt;
+  }
+  return [{ id: 'road', run: road }, { id: 'shed', run: step('shed') }, { id: 'splash', run: step('splash', teaching(D, [BRAKE])) }, { id: 'fill', run: fill }, { id: 'walt', run: step('walt') }, { id: 'climb', run: climb }, { id: 'three', run: step('three') }, { id: 'down', run: down }];
+}

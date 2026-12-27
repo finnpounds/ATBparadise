@@ -53,6 +53,9 @@ export const TRICKS = [
   ['fakiegrind', 'Fakie grind', 'Get on it backwards, out of a 180 or rolling fakie', 'Fakie grind'],
   ['railstall', 'Rail stall', 'Hold both brakes on a rail till you stop, and balance', 'Rail stall'],
   ['ringstall', 'Chainring stall', 'The same out of a chainring slide', 'Chainring stall'],
+  ['wingover', 'Wingover', 'Under the paraglider, throw the stick from side to side in time: each swing goes higher', 'Wingover'],
+  ['barrelroll', 'Barrel roll', 'Under the paraglider, well up, hold hop with the stick to one side; keep holding for another', 'Barrel roll'],
+  ['wingloop', 'Loop', 'Under the paraglider, high up, hold hop with the stick back: over the top of your own wing', 'Loop'],
 ];
 
 // Which trick a payout's words name (the longest start that fits, so "Fakie turnout!" is not "Fakie!").
