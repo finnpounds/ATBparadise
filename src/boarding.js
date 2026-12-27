@@ -43,8 +43,9 @@ for (const [id, , lo, hi] of DIALS) set.feel[id] = clamp(Number(set.feel[id]) ||
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ wheels: set.wheels, goofy: set.goofy, feel: set.feel, settled: 1, best: set.best, volume: set.volume, rumble: set.rumble, marks: set.marks, front: set.front, rear: set.rear, board: set.board, place: set.place })); } catch { /* private window */ } };
 if (settle) keep();
 const feelLine = () => { const off = DIALS.filter(([id]) => set.feel[id] !== 1); return `My longboard feel (${BOARDS[set.board].name}, ${WHEELS[b?.wheels ?? set.wheels].name} wheels, ${set.goofy ? 'goofy' : 'regular'}, trucks ${set.front}/${set.rear}): ${off.length ? off.map(([id, name]) => `${name} ${Math.round(set.feel[id] * 100)}%`).join(', ') + '. The rest at 100%.' : 'everything at 100%, as it came.'}`; };
-// The rider is the one you are in the game: clothes and looks from the save, read and never written. A skate helmet goes on whatever else.
-const who = (() => { try { const r = JSON.parse(localStorage.getItem('altbike.rider') || 'null'); return { kit: { ...r?.kit, head: 'pro-tec', hands: r?.kit?.hands && r.kit.hands !== 'none' ? r.kit.hands : 'work-gloves' }, look: r?.look, now: r?.now };   /* and leather gloves under the pucks, if the hands are bare (2026-12-27) */ } catch { return { kit: { head: 'pro-tec', hands: 'work-gloves' } }; } })();
+// The rider is the one you are in the game: clothes and looks from the save, read and never written. A helmet goes on whatever else: a full-face down the pass (2026-12-27), the skate lid on Easy Street.
+const LID = set.place === 'street' ? 'pro-tec' : 'tsg-pass';
+const who = (() => { try { const r = JSON.parse(localStorage.getItem('altbike.rider') || 'null'); return { kit: { ...r?.kit, head: LID, hands: r?.kit?.hands && r.kit.hands !== 'none' ? r.kit.hands : 'work-gloves' }, look: r?.look, now: r?.now };   /* and leather gloves under the pucks, if the hands are bare (2026-12-27) */ } catch { return { kit: { head: LID, hands: 'work-gloves' } }; } })();
 
 // ---- The page ----
 document.title = set.place === 'street' ? 'AltBike · Easy Street' : 'AltBike · Kingpin Pass';
