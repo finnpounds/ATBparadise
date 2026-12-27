@@ -10,6 +10,7 @@ import { buildBoard, buildRider, poseAll, buildLines, boardFrame, WHEEL_COLOR, L
 const bestKey = () => (set.place === 'street' ? 'street ' : '') + (b?.wheels ?? set.wheels);
 import { createBoardSound } from './boardsound.js';
 import { createBoardHand } from './boardhand.js';
+import { createBoardFx } from './boardfx.js';
 import { MPH, FT, MI } from './units.js';
 import { seen as padSeen } from './pad.js';
 
@@ -246,7 +247,7 @@ const at = (x, y, z, sx = 1, sy = sx, sz = sx, ry = 0) => new THREE.Matrix4().co
 }
 
 let board = buildBoard(set.board);
-const rider = buildRider(who), sip = createBoardHand(scene, who.now), lines = buildLines();
+const rider = buildRider(who), sip = createBoardHand(scene, who.now), lines = buildLines(), fx = createBoardFx(scene);
 scene.add(board, rider, lines.mesh);
 // A soft dark patch under the board keeps it on the road when the sun's shadow is somewhere else.
 const sound = createBoardSound();
@@ -269,7 +270,7 @@ function restart(g = gate) {
   if (board.userData.kind !== set.board) { scene.remove(board); board = buildBoard(set.board); scene.add(board); }
   for (const m of cones.values()) m.rotation.set(0, 0, 0);
   if (gate) b.clock = null;
-  lines.clear(); rider.userData.look.slide = rider.userData.look.down = 0; cam.fresh = true;
+  lines.clear(); fx.clear(); rider.userData.look.slide = rider.userData.look.down = 0; cam.fresh = true;
   board.userData.thane.color.setHex(WHEEL_COLOR[b.wheels]);
   if (STREET) sign(G.name === 'The top' ? 'Easy Street' : G.name, G.name === 'The top' ? `Things to pop onto and over. ${usingPad ? '✕' : 'Space'} to push${b.kit.pop ? `, ${usingPad ? 'right stick back, then flick it forward' : 'hold K and let go'} to ollie` : '. This board has no tail: pick the cruiser or the park board in the menu'}.` : `A push away. ${usingPad ? '△' : 'R'} for another go.`, 4.2);
   else sign(G.name === 'The top' ? 'Kingpin Pass' : G.name, G.name === 'The top' ? `${((hill.finish - START) / MI).toFixed(1)} miles, ${Math.round(hill.drop * FT)} ft down. ${usingPad ? '✕' : 'Space'} to push off.` : 'A run-up, then the bend. △ or R for another go.', 3.4);
@@ -375,24 +376,29 @@ function menuInput(ui) {
 }
 
 // ---- The camera: behind the way you are going, not the way the board points, so a slide is seen from behind as it is. Lower and closer as it gets fast. ----
-const cam = { h: 0, fresh: true, pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 64, roll: 0, shake: 0 };
+const cam = { h: 0, fresh: true, pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 64, roll: 0, shake: 0, slide: 0, low: 0, round: 0, lead: 0 }, WHITE = new THREE.Color(0xffffff);
 function moveCamera(dt) {
   const v = speed(b), fast = clamp(v / 20, 0, 1), F = boardFrame(b, hill, 0), want = v > 1.5 ? b.chi : b.h + (switched(b) && v > 0.3 ? Math.PI : 0);
   if (cam.fresh) cam.h = want;
   cam.h += wrap(want - cam.h) * (1 - Math.exp(-(2.4 + 2.6 * fast) * dt));
   const orbit = window.boarding.orbit || 0, zoom = window.boarding.zoom || 1;                 // for photographs
-  const back = (5.2 - 1.7 * fast) * zoom, up = (2.25 - 1.05 * fast) * (orbit ? 0.6 : 1),   /* lower and closer still at speed, and a wider view below (Finn, 2026-12-26: "it feels too slow") */ sideG = (b.ax * Math.cos(cam.h) - b.az * Math.sin(cam.h)) / 9.81;
-  const to = new THREE.Vector3(b.x - Math.sin(cam.h + orbit) * back, b.y + up, b.z - Math.cos(cam.h + orbit) * back);
-  to.y = Math.max(to.y, land.height(to.x, to.z) + 0.7);
-  const look = F.o.clone().add(new THREE.Vector3(Math.sin(cam.h) * (2 + 3 * fast), 0.75 - 0.25 * b.tuck, Math.cos(cam.h) * (2 + 3 * fast)));
+  // Finn, 2026-12-27: "The longboarding is just kind of not looking awesome." The camera was level, centred and far back: 45 mph looked like 15. Now it is
+  // close and low (8 ft back and 3 ft up at speed, it was 11.5 and 4), leans with the carve, looks into it, and comes down beside you for a slide
+  // on the side your chest faces. (All guesses, unfelt.)
+  const sideG = (b.ax * Math.cos(cam.h) - b.az * Math.sin(cam.h)) / 9.81, ang = angle(b), sliding = b.out && !b.fall ? clamp(Math.abs(ang) / 0.9, 0, 1) : 0, ease = (k, to, r) => { cam[k] += (to - cam[k]) * (1 - Math.exp(-r * dt)); };
+  ease('low', sliding, sliding > cam.low ? 5 : 1.6); ease('round', sliding ? Math.sign(ang) * 0.7 * sliding : 0, sliding ? 4 : 1.4); ease('lead', clamp(-sideG * 0.9, -0.8, 0.8), 2.5);
+  const back = (3.4 - 1.0 * fast - 0.5 * cam.low) * zoom, up = (1.7 - 0.8 * fast - 0.3 * cam.low) * (orbit ? 0.6 : 1), round = cam.h + orbit + (orbit ? 0 : cam.round);
+  const to = new THREE.Vector3(b.x - Math.sin(round) * back, b.y + up, b.z - Math.cos(round) * back);
+  to.y = Math.max(to.y, land.height(to.x, to.z) + 0.45);
+  const ahead = (2 + 3 * fast) * (1 - 0.7 * cam.low), look = F.o.clone().add(new THREE.Vector3(Math.sin(cam.h) * ahead + Math.cos(cam.h) * cam.lead, 0.75 - 0.25 * b.tuck - 0.15 * cam.low, Math.cos(cam.h) * ahead - Math.sin(cam.h) * cam.lead));
   if (orbit) { look.copy(F.o).y += 0.6; cam.fresh = true; }
   if (cam.fresh) { cam.pos.copy(to); cam.look.copy(look); cam.fresh = false; }
   cam.pos.lerp(to, 1 - Math.exp(-9 * dt)); cam.look.lerp(look, 1 - Math.exp(-12 * dt));
-  cam.roll += (clamp(-sideG * 0.05, -0.07, 0.07) - cam.roll) * (1 - Math.exp(-4 * dt));
-  cam.fov += (62 + 23 * fast * fast - cam.fov) * (1 - Math.exp(-3 * dt));
+  cam.roll += (clamp(-sideG * 0.13, -0.17, 0.17) - cam.roll) * (1 - Math.exp(-4 * dt));
+  cam.fov += (60 + 22 * fast * fast - cam.fov) * (1 - Math.exp(-3 * dt));
   camera.position.copy(cam.pos);
   // the wobbles, and rough hook-ups, reach the picture too
-  cam.shake = Math.max(cam.shake * (1 - 9 * dt), Math.min(1, b.shake * 1.1));
+  cam.shake = Math.max(cam.shake * (1 - 9 * dt), Math.min(1, b.shake * 1.1), 0.3 * cam.slide);     // and the wheels chattering in a slide
   camera.position.x += Math.sin(performance.now() * 0.045) * 0.035 * cam.shake; camera.position.y += Math.cos(performance.now() * 0.057) * 0.02 * cam.shake;
   camera.lookAt(cam.look); camera.rotateZ(cam.roll);
   if (Math.abs(camera.fov - cam.fov) > 0.05) { camera.fov = cam.fov; camera.updateProjectionMatrix(); }
@@ -465,7 +471,9 @@ function frame(dt, pad, i, ui) {
     const z = (k ? -0.5 : 0.5) * b.kit.wheelbase, L = LOOKS[b.kind];
     for (const side of [1, -1]) { const p = F.o.clone().addScaledVector(F.f, z).addScaledVector(F.l, side * L.track).addScaledVector(F.up, -L.deck + 0.006); marks.push([p.x, p.y, p.z, b.air ? 0 : hard]); }
   });
-  lines.lay(marks, lineColor.setHex(WHEEL_COLOR[b.wheels]).lerp(new THREE.Color(0xffffff), 0.35));
+  lines.lay(marks, lineColor.setHex(WHEEL_COLOR[b.wheels]).lerp(WHITE, 0.35));
+  fx.frame(dt, marks, out.gloveDown > 0.6 && v > 3 ? out.hands[0] : null, b.vx, b.vz, lineColor);
+  cam.slide = drag;
   sound.update({ v: b.air ? 0 : v, tuck: b.tuck, slide: drag, slip, race: b.wheels === 'race', glove: out.gloveDown, foot: b.foot, wobble: b.shake, down: !!b.fall });
   kick = Math.max(0, kick - 5 * dt);
   rumble(pad, Math.max(kick, b.shake > 0.25 ? 0.25 + 0.6 * b.shake : 0, b.fall ? 0.35 * Math.min(1, v / 6) : 0), Math.max(drag * (0.3 + 0.5 * Math.min(1, slip / 10)), 0.12 * b.foot * Math.min(1, v / 4), 0.5 * kick));

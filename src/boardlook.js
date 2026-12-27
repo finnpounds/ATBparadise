@@ -263,7 +263,7 @@ export function buildLines(n = 5000) {
           // a strip as wide as the wheel's contact, square to the way the wheel is going over the road
           const dx = w[0] - L[0], dz = w[2] - L[2], d = Math.hypot(dx, dz) || 1, nx = -dz / d * 0.024, nz = dx / d * 0.024, o = at * 18, c = at * 24;
           const q = [[L[0] - nx, L[1], L[2] - nz], [L[0] + nx, L[1], L[2] + nz], [w[0] + nx, w[1], w[2] + nz], [L[0] - nx, L[1], L[2] - nz], [w[0] + nx, w[1], w[2] + nz], [w[0] - nx, w[1], w[2] - nz]];
-          q.forEach((p, k) => { pos.set(p, o + k * 3); col.set([color.r, color.g, color.b, 0.55 * (k === 0 || k === 1 || k === 3 ? L[3] : w[3])], c + k * 4); });
+          q.forEach((p, k) => { pos.set(p, o + k * 3); col.set([color.r, color.g, color.b, 0.8 * (k === 0 || k === 1 || k === 3 ? L[3] : w[3])], c + k * 4); });
           at = (at + 1) % n; used = Math.min(n, used + 1); wrote = true;
         }
         last[i] = w;

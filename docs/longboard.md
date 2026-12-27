@@ -218,3 +218,17 @@ with slight presses working out to small slides"; his references https://youtu.b
 - **Unfelt and guessed:** every number here. Not seen: any run named as Norman Plante's (neither link is his by its title); the first link was watched in an
   earlier round only from behind. The stood-up heelside slide is still the stance trusted least. Not checked by Finn: whether R2's side should follow the lean
   through a slide rather than be kept, and whether three tenths is the right share for a slide with the stick centred.
+
+## Looking fast (2026-12-27, later still)
+
+Finn, on the clip of the work above: "The longboarding is just kind of not looking awesome. Just like brainstorm a bunch of ways to make longboarding
+better. And implement the most obvious ones. R2 seems good." R2 stays. The ranked list went to him in the thread; built first, on the board's own page:
+
+- **Camera** (`moveCamera` in boarding.js). It was level, centred and far back. Now about 8 ft back and 3 ft up at speed (it was 11.5 and 4), rolling up to
+  10 degrees with the carve (it was 4), looking a little into the turn (`cam.lead`), and in a slide coming lower and round to the side the chest faces
+  (`cam.low`, `cam.round`, 0.7 rad at a full slide), easing back over about a second. The view widens to 82 degrees at speed. The slide's chatter shakes it.
+- **Slide drama** (`src/boardfx.js`): pale smoke off the sliding wheels (26 puffs a second at most, 90 alive) and grit off a glove on the road (48), two
+  draws in all, nothing made after the start. Thane lines are stronger (0.8, was 0.55).
+- Not built yet from the list: a looser rider between moves, wind streaks and things close to the road, the road itself, sound, plain clothes, replay,
+  things to do. The main game's board camera (Dropout) is the bike's `riding.chase` and is unchanged, and has no smoke.
+- All guesses, unfelt. Frame cost on the Mac not measured (two more draws, up to 138 small instances).
