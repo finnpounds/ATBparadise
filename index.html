@@ -108,6 +108,7 @@
     background: rgba(30, 30, 32, .8); color: #fff; font: 600 15px/1.2 "Avenir Next", "Helvetica Neue", Arial, sans-serif;
     opacity: 0; transition: opacity .5s; pointer-events: none; z-index: 4; }
   #trailsign.show { opacity: 1; }
+  body:not(.on-foot):not(.in-game):not(.touching):not(:has(#subtitle.show)):has(#prompt.show) #trailsign { bottom: 144px; }   /* over what the button does here, not under it */
   #trailsign b { margin-right: 7px; }
   #trailsign span { font-weight: 500; opacity: .75; margin-left: 8px; }
   body.on-foot #trailsign { bottom: auto; top: max(62px, var(--cards, 0px) + 8px); }   /* walking, the hotbar and its prompt are down there */

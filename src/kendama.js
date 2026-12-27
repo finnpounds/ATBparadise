@@ -42,14 +42,14 @@
 // - It all chains, in the order pressed (same message: "hit square from the start and pullup kenflip into juggle"): a swap asked for during a
 //   kenflip, a tap or the swap before it waits for that to come round (k.todo), and the name says each part in turn (k.did).
 // - At rest: hanging, the grip button is the next grip round (ken grip, sara grip, tama grip). Sara grip holds the sarado like a
-//   pen, spike down: centred catches in the base cup, forward the big cup, back the small. Tapped on a cup it tosses the ken onto the
+//   pen, spike down, with the same map: centred the big cup, forward the base cup, left the small. Tapped on a cup it tosses the ken onto the
 //   tama; tapped on a lighthouse, lunar or airplane it trades back to the ken (trade spike): the same swap, begun from rest.
 //   Held on a cup or stall it puts it down and keeps the line's points.
 // - In tama grip the ken flies, and the stick picks the cup that comes down on the tama, the same way it brings that cup up in ken grip (Finn,
 //   2026-12-26: "make it so the stick maps to the cup"): centred the big cup, a lunar; forward the base cup, a lighthouse; left the small cup, an
 //   inward lunar; back the spike, an airplane; right, where the bird is, a stilt. The same from one stall to another, but centred there is "in" (the airplane;
 //   off the airplane, a lunar). The kenflip button turns the ken: from hanging a 1 turn lighthouse and so on, from
-//   a stall back onto it: centred a flip, left a barrel roll, right a tre flip (barrel and shove-it at once), back a
+//   a stall back onto it: centred a flip, to a side a flip to that cup (a barrel roll or a tre flip, barrel and shove-it at once, is asked for by itself: input.trick), back a
 //   flip in. Pressed again in the air: two turns, three.
 // - A stall sits by itself (Finn, 2026-12-21: "the whole lighthouse thing ... it's just not quite"; "have that be kind
 //   of chill"): landed anywhere near straight it rocks once or twice and stands for as long as you like. Only one landed
@@ -105,25 +105,26 @@ const HANG_TOP = 0.28, HANG_HIGH = 0.40;          // how high a toss from hangin
 // you're punching out a fist"): the forearm rolls the fist half a turn from big cup, about the forearm's own line
 // (forward and to the left, from a right hand), so the spike ends up pointing left (GROUND_TRUTH: small cup's spike
 // points to the left) with the small cup up. It used to roll about the ken's own barrel, spike still forward.
-// Base cup (Finn, 2026-12-25: "it's penguin base cup, not real base cup"): the forearm rolls the other way, palm up under the ken, so the
-// spike points down with the big cup out to the right, on the thumb's side (Finn's own clip). Tipped straight forward from big cup, as it was, is a penguin.
+// Base cup (Finn, 2026-12-25: "it's penguin base cup, not real base cup"; 2026-12-27, with a clip of it: "the big cup is facing away"): the forearm rolls the
+// other way, palm up under the ken, spike down, the big cup away from you and the small one toward you. What makes a penguin is the hand over it, not the ken.
 export const FOREARM = [-Math.SQRT1_2, 0, Math.SQRT1_2];   // the forearm's line in the hand's frame, the axis the fist rolls on
+const ACROSS = Math.cos(0.45), BACKWARD = Math.sin(0.45);   // sara grip laid over: how far off straight across the spike points back to you (26 degrees, a guess)
 export const POSES = {
   big:   { x: [0, -1, 0], y: [0, 0, 1], z: [1, 0, 0], local: SEATS.big, name: 'Big cup', grip: 'ken' },
   small: { x: [0, 1, 0], y: [-1, 0, 0], z: [0, 0, -1], local: SEATS.small, name: 'Small cup', grip: 'ken', roll: true },
   spike: { x: [0, 0, 1], y: [0, 1, 0], z: [1, 0, 0], local: SEATS.spike, name: 'Spike', grip: 'ken' },
-  base:  { x: [-1, 0, 0], y: [0, -1, 0], z: [0, 0, -1], local: SEATS.base, name: 'Base cup', grip: 'ken' },
+  base:  { x: [0, 0, -1], y: [0, -1, 0], z: [1, 0, 0], local: SEATS.base, name: 'Base cup', grip: 'ken' },
   // Stalls in ken grip. Bird (GROUND_TRUTH: the hole's rim on the big cup's, the tama leaning on the spike, the cup
   // facing you). Nightingale (little bird, its other name, in the ids): the ken held the same way, the tama on the far side, on the small cup (Finn,
   // 2026-12-24). Handlestall: the ken level, the tama on top of the side of the base cup.
   bird:   { x: [0, -0.21, 0.978], y: [0, 0.978, 0.21], z: [1, 0, 0], local: SEATS.bird, name: 'Bird', grip: 'ken' },
   lbird:  { x: [0, 0.21, 0.978], y: [0, 0.978, -0.21], z: [1, 0, 0], local: SEATS.lbird, name: 'Nightingale', grip: 'ken' },
   handle: { x: [0, -1, 0], y: [0, 0, 1], z: [1, 0, 0], local: SEATS.handle, name: 'Handlestall', grip: 'ken', hold: [0, TIE, 0], reach: 0.1 },
-  // Sara grip: the sarado held like a pen, spike down (GROUND_TRUTH), the base cup up; the wrist tips forward for
-  // the big cup and back for the small one.
+  // Sara grip: the sarado held like a pen, spike down (GROUND_TRUTH), the base cup up. For the two outer cups the ken is laid over, spike to the left, base cup out to the
+  // right and a little ahead (Finn, 2026-12-26: "the spike faces to the left if you are a righty kendama player in Sara Big Cup"; "the base cup should go to the side"), and the forearm rolls it from one to the other.
   sbase:  { x: [0, 0, 1], y: [0, -1, 0], z: [-1, 0, 0], local: SEATS.base, name: 'Sara base cup', grip: 'sara' },
-  sbig:   { x: [0, -1, 0], y: [0, 0, -1], z: [-1, 0, 0], local: SEATS.big, name: 'Sara big cup', grip: 'sara' },
-  ssmall: { x: [0, 1, 0], y: [0, 0, 1], z: [-1, 0, 0], local: SEATS.small, name: 'Sara small cup', grip: 'sara' },
+  sbig:   { x: [0, -1, 0], y: [-ACROSS, 0, -BACKWARD], z: [-BACKWARD, 0, ACROSS], local: SEATS.big, name: 'Sara big cup', grip: 'sara' },
+  ssmall: { x: [0, 1, 0], y: [-ACROSS, 0, -BACKWARD], z: [BACKWARD, 0, -ACROSS], local: SEATS.small, name: 'Sara small cup', grip: 'sara' },
 };
 for (const p of Object.values(POSES)) {
   p.hold ??= p.grip === 'sara' ? [0, TIE, 0] : [0, 0, 0];
@@ -157,7 +158,8 @@ export const poseOf = (x, y) => {
   if (x > 0) { const up = Math.atan2(y, x) * 180 / Math.PI; if (Math.abs(up) < 62) return up > 28 ? 'handle' : up < -28 ? 'lbird' : 'bird'; }
   return Math.abs(y) >= Math.abs(x) ? (y < 0 ? 'spike' : 'base') : 'small';
 };
-export const saraPoseOf = (x, y) => Math.abs(y) < 0.5 || Math.abs(x) > Math.abs(y) ? 'sbase' : y > 0 ? 'sbig' : 'ssmall';
+// Sara grip has the same map: centred the big cup, forward the base cup, left the small (Finn, 2026-12-26: "keep the mappings intuitive"; until then centred was the base cup).
+export const saraPoseOf = (x, y) => y >= 0.5 && y >= Math.abs(x) ? 'sbase' : x <= -0.5 && -x > Math.abs(y) ? 'ssmall' : 'sbig';
 
 export const STATES = {
   ken_grip:  { name: 'Ken grip', grip: 'ken' },
@@ -336,11 +338,11 @@ export const CALLS = [
   { name: 'Swap lighthouse', grip: 'ken', how: '{toss}, then {grip} while it is up, stick {F}' },
   { name: 'Swap airplane', grip: 'ken', how: '{toss}, then {grip} while it is up, stick {B}' },
   { name: 'Toss lighthouse', grip: 'ken', how: 'from a cup, tap {grip} with the stick {F}' },
-  { name: 'Sara base cup', grip: 'sara', how: '{toss}' },
-  { name: 'Sara big cup', grip: 'sara', how: '{toss} and stick {F}' },
-  { name: 'Sara small cup', grip: 'sara', how: '{toss} and stick {B}' },
-  { name: 'Kenflip sara base cup', grip: 'sara', how: '{flip}' },
-  { name: 'Juggle sara base cup', grip: 'sara', how: '{toss}, then {grip} {grip} in the air' },
+  { name: 'Sara base cup', grip: 'sara', how: '{toss} and stick {F}' },
+  { name: 'Sara big cup', grip: 'sara', how: '{toss}' },
+  { name: 'Sara small cup', grip: 'sara', how: '{toss} and stick {L}' },
+  { name: 'Kenflip sara base cup', grip: 'sara', how: '{flip} and stick {F}' },
+  { name: 'Juggle sara base cup', grip: 'sara', how: '{toss}, then {grip} {grip} in the air, stick {F}' },
   { name: 'Lighthouse', grip: 'tama', how: '{toss} and stick {F}' },
   { name: 'Airplane', grip: 'tama', how: '{toss} and stick {B}' },
   { name: 'Lunar', grip: 'tama', how: '{toss}' },
@@ -355,9 +357,12 @@ export const CALLS = [
   { name: 'Stilt', grip: 'tama', how: 'from a lunar, {stall}' },
   { name: 'Inward stilt', grip: 'tama', how: 'from an inward lunar, {stall}' },
   { name: 'Stilt, in', grip: 'tama', how: 'from a stilt, {toss}' },
-  { name: 'Lunar barrel', grip: 'tama', how: 'from a lunar, {flip} with the stick {L}' },
-  { name: 'Lunar tre flip', grip: 'tama', how: 'from a lunar, {flip} with the stick {R}' },
-  { name: 'Stilt barrel', grip: 'tama', how: 'from a stilt, {flip} with the stick {L}' },
+  { name: 'Lunar barrel', grip: 'tama', how: 'from a lunar, {barrel}' },
+  { name: 'Lunar tre flip', grip: 'tama', how: 'from a lunar, {tre}' },
+  { name: 'Stilt barrel', grip: 'tama', how: 'from a stilt, {barrel}' },
+  { name: 'Lunar flip, inward lunar', grip: 'tama', how: 'from a lunar, {flip} with the stick {L}' },
+  { name: 'Juggle inward lunar', grip: 'tama', how: '{toss}, {grip} {grip} in the air, stick {L}' },
+  { name: 'Inward juggle inward lunar', grip: 'tama', how: '{toss}, {grip} {grip} with {in} held, stick {L}' },
   { name: 'Double lunar flip', grip: 'tama', how: 'from a lunar, {flip} {flip}' },
   { name: 'Triple lunar flip', grip: 'tama', how: 'from a lunar, {flip} {flip} {flip}' },
   { name: '1-2-3 lunar flips', grip: 'tama', how: 'on a lunar: one flip, then two, then three' },
@@ -394,13 +399,13 @@ export const CALLS = [
 //   rx, ry: the right stick is the hand (Finn, 2026-12-26: "Skate 3 for kendama"): pulled back it sinks, flicked up from there it throws, as the park board pops (boarding.js).
 //     With a part sitting: straight up a toss, off to the right a kenflip, to the left an inward one. With one in the air: a juggle, off to the right a double, to the left an inward one;
 //     held up there and not let go, you keep what you catch, and it is a swap. The other stick is the wrist, as ever: where it all lands.
-//     On a stall, pushed straight to a side: left a barrel roll, right a tre flip.
+//     On a stall, pushed straight to a side: left a barrel roll, right a tre flip (on keys Z and C: tricks). Only there: a flip with the other stick to a side goes to that cup, straight (Finn, 2026-12-27).
 //   keys: [J, K, L]: grip, kenflip and stall for the right hand, the left being on W A S D.
 // The inward button may be let go before the flip or swap it is for: a tap of it lasts ARMED seconds, or until it is used.
 const PULLED = 0.6, FLICKED = 0.5, SIDE = 0.4, BACK = 0.4, IN_TIME = 0.3, ARMED = 1.2;   // guesses: how far back the right stick is a pull, how far up a flick and how far off to the side counts, how near home is let go, and seconds from the one to the other
 export const newHands = () => ({ side: 0, sided: false, pulled: false, since: 9, up: false, send: [], keep: false, in: false, armed: 0, wasIn: false, using: false, wasGo: false });
 export function hands(h, aim, k, dt) {
-  const rx = aim.rx || 0, ry = aim.ry || 0, out = Math.hypot(rx, ry), [j, kk, l] = aim.keys ?? [], s = STATES[k.state];
+  const rx = aim.rx || 0, ry = aim.ry || 0, out = Math.hypot(rx, ry), [j, kk, l] = aim.keys ?? [], [z, c] = aim.tricks ?? [], s = STATES[k.state];
   if (out < BACK) { h.sided = false; h.side = 0; h.up = false; }
   if (ry > PULLED) { h.pulled = true; h.since = 0; h.up = false; } else h.since += dt;
   if (h.pulled && h.since > IN_TIME) h.pulled = false;
@@ -414,13 +419,14 @@ export function hands(h, aim, k, dt) {
   // Let go: thrown back too. Still held up when that throw is due: kept.
   if (h.keep && !h.send.length) { if (!h.up) { h.send.push('alt', null); h.keep = false; } else if (k.phase !== 'fly') h.keep = false; }
   const now = h.send.length ? h.send.shift() : null;
-  const flip = !!aim.style || !!kk || now === 'flip' || h.side !== 0, alt = !!aim.b || !!j || now === 'alt', go = flip || alt;
+  const trick = h.side < 0 || z ? 'barrel' : h.side > 0 || c ? 'tre' : null;
+  const flip = !!aim.style || !!kk || now === 'flip' || !!trick, alt = !!aim.b || !!j || now === 'alt', go = flip || alt;
   if (aim.inward && !h.wasIn) h.armed = ARMED; else if (!aim.inward) h.armed = Math.max(0, h.armed - dt);
   h.wasIn = !!aim.inward;
   if (go && !h.wasGo) h.using = h.armed > 0 || !!aim.inward;
   else if (!go) { if (h.using) h.armed = 0; h.using = false; }
   h.wasGo = go;
-  return { x: h.side || aim.x, y: h.side ? 0 : aim.y, toss: !!aim.held || !!aim.r2 || now === 'toss', flip, alt, inward: !!aim.inward || h.using || (h.in && !!now), stall: !!aim.stall || !!l, down: !!aim.l2 || !!aim.put };
+  return { x: aim.x, y: aim.y, trick, toss: !!aim.held || !!aim.r2 || now === 'toss', flip, alt, inward: !!aim.inward || h.using || (h.in && !!now), stall: !!aim.stall || !!l, down: !!aim.l2 || !!aim.put };
 }
 
 // Seconds a kenflip needs for the turns it has left, when `n` were asked for.
@@ -639,14 +645,14 @@ export function createKendama({ rand = Math.random } = {}) {
       k.tilt0 = hanging() ? k.swing / Math.PI : STATES[k.state].balance ? k.lean / 6 : (rand() - 0.5) * 0.03;
       if (high) k.flip = k.asked = 1;
     } else {
-      k.dest = tamaDest(own, high);
+      k.dest = tamaDest({ ...own, trick: input.trick }, high);
       apex = KEN_SPOTS[STATES[k.dest].spot].at + (high ? 0.20 : 0.10);
       apex = Math.max(apex, k.y + (high ? 0.16 : 0.07));
       k.tilt0 = STATES[k.state].balance ? k.lean / 8 : k.swing / 5;
       // Where the ken's turn starts, how far it tips over to where it lands, and the whole turns on top.
       k.base = KEN_SPOTS[STATES[k.state].spot]?.hole ?? 0;
       k.turns = k.spinTo = high ? 1 : 0;
-      k.trick = high && !hanging() ? { left: 'barrel', right: 'tre' }[stickWay(own)] ?? 'flip' : 'flip';
+      k.trick = high && !hanging() ? input.trick ?? 'flip' : 'flip';
       k.turnBy = over(k.base, KEN_SPOTS[STATES[k.dest].spot].hole);
       if (k.dir < 0 && k.turnBy > 0 && hanging()) k.turnBy -= 1;       // inward from hanging: over the other way
     }
@@ -706,7 +712,7 @@ export function createKendama({ rand = Math.random } = {}) {
       const s = KEN_SPOTS[STATES[k.dest].spot];
       k.y = level('ken'); k.base = tip; k.turns = k.spinTo = turns - 1;
       if (k.tight) { T = TEMPO.juggle[turns]; k.turnBy = dir * round(tip, POSES[homePose()].tip, dir); k.vy = G * T / 2; k.tilt0 = 0; }
-      else { T = (/lunar|stilt/.test(STATES[k.dest].spot) ? TEMPO.toLunar : TEMPO.toTama) + TEMPO.more * (turns - 1); k.turnBy = dir * round(tip, s.hole, dir); k.vy = (s.at - k.y) / T + G * T / 2; }
+      else { k.turnBy = dir * round(tip, s.hole, dir); T = (Math.abs(k.turnBy) > 1.2 ? TEMPO.toLunar : TEMPO.toTama) + TEMPO.more * (turns - 1); k.vy = (s.at - k.y) / T + G * T / 2; }
     } else {
       k.state = HANGING[k.home]; k.prev = k.pose = homePose(); k.poseT = 1; k.tight = false;
       k.base = 0; k.turnBy = 0; k.turns = k.spinTo = 0;
@@ -730,15 +736,15 @@ export function createKendama({ rand = Math.random } = {}) {
     ev.push({ type: 'turn', n: h.turns });
   }
 
-  // In tama grip, where the ken goes: by the stick (see the top). A flip, barrel or tre flip off a stall comes back to it.
+  // In tama grip, where the ken goes: by the stick (see the top). A flip off a stall with the stick let go comes back to it, and so does a barrel or a tre flip.
   const stickWay = ({ x, y }) => Math.max(Math.abs(x), Math.abs(y)) < 0.5 ? 'centre' : Math.abs(y) >= Math.abs(x) ? (y > 0 ? 'forward' : 'back') : x < 0 ? 'left' : 'right';
   const stickSpot = input => ({ centre: 'lunar_st', forward: 'lh_st', left: 'inward_st', back: 'planed', right: 'stilt_st' })[stickWay(input)];
   function tamaDest(input, high) {
-    const way = stickWay(input), there = stickSpot(input), at = !hanging() && STATES[k.state].spot ? k.state : null;
-    if (k.stall) { const p = high && at && way !== 'back' ? at : k.stay && way === 'centre' ? k.stay : there; return STALLED[p] ?? p; }
+    const way = stickWay(input), there = stickSpot(input), again = !!input.trick || way === 'centre', at = !hanging() && STATES[k.state].spot ? k.state : null;
+    if (k.stall) { const p = high && at && again ? at : k.stay && way === 'centre' ? k.stay : there; return STALLED[p] ?? p; }
     if (k.stay) return way === 'centre' ? k.stay : there;
     if (!at) return there;
-    if (high) return way === 'back' ? 'planed' : k.state;
+    if (high) return again ? k.state : there;
     if (k.state === 'planed') return there === 'planed' ? 'lh_st' : there;
     return way === 'centre' || there === k.state ? 'planed' : there;
   }
