@@ -16,6 +16,7 @@ const INST = {
   horn: { p: [17, 60], swell: true }, cello: { p: [17, 42], swell: true }, strings: { p: [17, 49], swell: true, early: 0.06 }, harmonica: { p: [17, 22], swell: true }, trumpet: { p: [17, 59], swell: true }, tuba: { p: [17, 58], swell: true }, fiddle: { p: [17, 110], swell: true },
   pizz: { p: [0, 45], ring: 1 }, pizzbass: { p: [50, 45], ring: 1 }, bass: { p: [0, 32], ring: 0.1 }, guitar: { p: [0, 24], ring: 1.5 }, ukulele: { p: [8, 24], ring: 0.2 }, mandolin: { p: [16, 25], ring: 0.5 }, banjo: { p: [0, 105], ring: 0.5 }, steel: { p: [0, 25], ring: 1 },
   harp: { p: [0, 46], ring: 2 }, celesta: { p: [0, 8], ring: 2 }, glock: { p: [0, 9], ring: 2 }, box: { p: [0, 10], ring: 2 }, vibes: { p: [0, 11], ring: 0.6 }, kalimba: { p: [0, 108], ring: 1 }, piano: { p: [0, 0], ring: 0.2 }, softpiano: { p: [8, 0], ring: 1.2, soft: 0.62 }, upright: { p: [0, 3], ring: 0.1 },
+  trombone: { p: [17, 57], swell: true }, harpsichord: { p: [0, 6], ring: 0.1 }, koto: { p: [0, 107], ring: 1.5 }, clean: { p: [0, 27], ring: 0.4 }, kit: { drum: 8 },
   rhodes: { p: [0, 4], ring: 0.3 }, steelpan: { p: [0, 114], ring: 0.5 }, tick: { p: [1, 115] }, clack: { p: [0, 115] }, triangle: { drum: 48, key: 81, ring: 3 }, brush: { drum: 40 },
 };
 // What goes on under a tune: [beat, what, beats, how hard] over a bar. r the root, f the fifth (or the next chord's way there), c the chord, 0 to 5 its notes going up, a drum by its number.
@@ -24,6 +25,13 @@ const COMP = {
   habanera: [[0, 'r', 0.5, 1], [1.5, 'c', 0.3, 0.75], [2, 'f', 0.4, 0.9], [3, 'c', 0.35, 0.8]],
   strum: [[0, 'c', 0.45, 0.8], [1, 'c', 0.3, 1], [1.5, 'c', 0.3, 0.6], [2, 'c', 0.45, 0.8], [3, 'c', 0.3, 1], [3.5, 'c', 0.3, 0.6]],
   arp: [[0, 'r', 2, 1], [0.5, 1, 1, 0.6], [1, 2, 1, 0.65], [1.5, 3, 1, 0.75], [2, 'f', 2, 0.85], [2.5, 2, 1, 0.6], [3, 3, 1, 0.65], [3.5, 1, 1, 0.6]],
+  roll: [[0, 'r', 0.9, 1], [0.5, 2, 0.5, 0.6], [1, 3, 0.5, 0.8], [1.5, 1, 0.5, 0.6], [2, 'f', 0.9, 0.9], [2.5, 2, 0.5, 0.6], [3, 3, 0.5, 0.8], [3.5, 1, 0.5, 0.6]],
+  jig: [[0, 'r', 1.8, 1], [2, 'c', 0.7, 0.55], [3, 'f', 1.8, 0.85], [5, 'c', 0.7, 0.55]], jigbass: [[0, 'r', 2, 1], [3, 'f', 2, 0.85]], offbeat: [[1, 'c', 0.35, 0.8], [3, 'c', 0.35, 0.8]],
+  chug: [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5].map(q => [q, 'c', 0.3, q % 2 === 1 ? 0.95 : q % 1 ? 0.5 : 0.7]), eighths: [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5].map(q => [q, 'r', 0.42, q % 2 ? 0.78 : 0.95]),
+  bossa: [[0, 'c', 0.4, 0.8], [1, 'c', 0.4, 0.65], [2.5, 'c', 0.9, 0.85]], habanera2: [[0, 'r', 1.3, 1], [1.5, 'f', 0.45, 0.75], [2, 'f', 1.3, 0.9], [3.5, 'r', 0.45, 0.75]],
+  pad4: [[0, 'c', 4, 0.7]], long: [[0, 'r', 6, 0.8]], drone: [[0, 'r', 4, 0.8], [0, 'f', 4, 0.6]],
+  brushfour: [[0, 36, 0.2, 0.7], [0, 51, 0.2, 0.5], [1, 38, 0.2, 0.7], [1.5, 51, 0.2, 0.4], [2, 36, 0.2, 0.6], [2, 51, 0.2, 0.5], [3, 38, 0.2, 0.75], [3.5, 51, 0.2, 0.4]], brushtrain: [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5].map(q => [q, 38, 0.2, q % 2 === 1 ? 0.75 : q % 1 ? 0.32 : 0.42]),
+  rock: [[0, 36, 0.2, 0.95], [1, 38, 0.2, 0.9], [2, 36, 0.2, 0.85], [2.5, 36, 0.2, 0.75], [3, 38, 0.2, 0.95], ...[0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5].map(q => [q, 42, 0.2, q % 1 ? 0.4 : 0.6])],
   waltz: [[0, 'r', 1, 1], [1, 'c', 0.8, 0.62], [2, 'c', 0.8, 0.55]], slowwaltz: [[0, 'r', 3, 0.9], [1, 'c', 2, 0.6]], pad: [[0, 'c', 3, 0.7]],
   seven: [[0.5, 'c', 0.4, 0.7], [2.5, 'c', 1.2, 0.85], [5, 'c', 0.4, 0.7], [5.5, 'c', 1.2, 0.8]],
   brushseven: [[0, 36, 0.2, 0.7], [0, 51, 0.2, 0.55], [1, 38, 0.2, 0.55], [1.5, 51, 0.2, 0.4], [2, 51, 0.2, 0.55], [2.5, 36, 0.2, 0.45], [3, 38, 0.2, 0.75], [4, 51, 0.2, 0.55], [4, 36, 0.2, 0.6], [5, 38, 0.2, 0.7], [5.5, 51, 0.2, 0.4], [6, 51, 0.2, 0.5], [6.5, 38, 0.2, 0.4]],
@@ -36,16 +44,17 @@ export function notesOf(tune, part) {
   const bars = tune.chords.split('|').map(b => b.trim().split(/\s+/)), total = bars.length * tune.bar, out = [];
   if (part.t) {
     let at = 0;
-    for (const w of part.t.trim().split(/[\s|]+/)) {
+    for (const w of part.t.trim().split(/\s+/)) {
+      if (w === '|') { if (Math.abs(at / tune.bar - Math.round(at / tune.bar)) > 1e-6) throw new Error(`${tune.id}, ${part.i}: a bar line at beat ${at}`); continue; }
       const m = /^([>']*)(?:\{([^}]+)\})?(\[[^\]]+\]|[^/]+)\/([\d.]+)$/.exec(w); if (!m || !(+m[4] > 0)) throw new Error(`${tune.id}: can't read ${w}`);
       if (m[2]) out.push([at, 0.1, midi(m[2]), 0.7, false, true]);
       if (m[3] !== '-') for (const n of m[3].replace(/[[\]]/g, '').split(',')) out.push([at, +m[4], midi(n), m[1].includes('>') ? 1.12 : at % tune.bar === 0 ? 1 : at % 1 ? 0.82 : 0.9, m[1].includes("'"), false, !!m[2]]);
       at += +m[4];
     }
-    if (Math.abs(at - total) > 1e-6) throw new Error(`${tune.id}, ${part.i}: ${at} beats, the chords have ${total}`);
+    if (at > total + 1e-6) throw new Error(`${tune.id}, ${part.i}: ${at} beats, the chords have only ${total}`);
     return out;
   }
-  const drum = !!INST[part.i].drum, base = { guitar: [40, 52], ukulele: [36, 60], harp: [38, 54], strings: [36, 55], softpiano: [36, 52], rhodes: [36, 55], pizzbass: [33, 50] }[part.i] ?? [40, 55];
+  const drum = !!INST[part.i].drum, base = { guitar: [40, 52], ukulele: [36, 60], harp: [38, 54], strings: [36, 55], softpiano: [36, 52], rhodes: [36, 55], pizzbass: [33, 50], bass: [28, 45], tuba: [29, 45], cello: [36, 55], horn: [40, 53], koto: [45, 57], banjo: [43, 55], steel: [40, 52] }[part.i] ?? [40, 55];
   for (let b = part.from ?? 0; b < (part.bars ?? bars.length); b++) for (const [q, what, d, v] of COMP[part.comp].map(e => [e[0], e[1], Math.min(e[2], tune.bar - e[0]), e[3]])) {
     const c = harmony(bars[b][Math.min(bars[b].length - 1, Math.floor(q / tune.bar * bars[b].length))]), at = b * tune.bar + q;
     if (drum) { out.push([at, d, what, v]); continue; }
@@ -113,5 +122,6 @@ export async function render(tune, dir, file) {
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [out = join(dirname(fileURLToPath(import.meta.url)), '../sounds/music'), ...ids] = process.argv.slice(2), dir = mkdtempSync(join(tmpdir(), 'music-')); mkdirSync(out, { recursive: true });
-  for (const t of TUNES) if (!ids.length || ids.includes(t.id)) { const f = join(out, `${t.id}.mp3`), r = await render(t, dir, f); console.log(t.id.padEnd(12), `${r.secs.toFixed(1)} s`, `${Math.round(statSync(f).size / 1024)} KB`, r.stems.map((s, k) => `${t.parts[k].i} ${s.gain.toFixed(0)}`).join(', ')); }
+  const todo = TUNES.filter(t => !ids.length || ids.includes(t.id));
+  await Promise.all([0, 1].map(async () => { for (let t; (t = todo.shift());) { const f = join(out, `${t.id}.mp3`), r = await render(t, dir, f); console.log(t.id.padEnd(12), `${r.secs.toFixed(1)} s`, `${Math.round(statSync(f).size / 1024)} KB`, r.stems.map((s, k) => `${t.parts[k].i} ${s.gain.toFixed(0)}`).join(', ')); } }));
 }

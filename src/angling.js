@@ -20,6 +20,7 @@ import { polarOf } from './apparel.js';
 import { fishMesh, rodMesh, lureMesh, makeArms, augerMesh } from './tackleMesh.js';
 import { CREEL } from './snacks.js';
 import * as US from './units.js';
+import { music } from './music.js';
 const wet = (x, z) => world.surfaceAt(x, z) === 'water';
 
 // ---- Cover in the water (fishing.js coverFor), drawn while you fish: lily pads (with the odd flower), weed beds (a dark bed
@@ -342,7 +343,7 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
     // Up out of the water on the line and into your hands (holdFish), from wherever it was.
     if (!fishShown.visible) fishShown.position.copy(m.lp);
     m.landFrom = fishShown.position.clone(); m.landQ = fishShown.quaternion.clone(); fishShown.visible = true;
-    splashUp(m.landFrom.x, m.wy, m.landFrom.z, 0.5); sound.fishOut();
+    splashUp(m.landFrom.x, m.wy, m.landFrom.z, 0.5); sound.fishOut(); music.cue('fish');
     const head = `${m.fish.lunker ? m.fish.lunker + ', a ' + f.name.toLowerCase() : f.name} · ${F.sayLen(m.fish.inches)} · ${F.sayWeight(m.fish.lb)}`;
     say(head, 999, m.fish.lunker ? '#c084fc' : m.fish.inches >= f.trophy ? '#facc15' : '#fff');
     const msg = `${head}${said.length ? ': ' + said.join(', ') : ''}.`;

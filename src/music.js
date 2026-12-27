@@ -5,23 +5,44 @@
 //   music.use(settings, clear)   whose volume it is, and clear(): false while there is other music about (the radio, a party) or a race on
 //   music.met(name)              somebody speaks to you: their own tune, if they have one
 //   music.cue(id)                something happened: 'rain', 'cat', 'mended'
+//   music.notice(dt, look)       what goes on round you, asked once a second (`noticing`): a tune as something begins, never while it lasts
 //   music.volume()               the settings changed
 import { context, awake } from './soundwake.js';
 
 // who: whose it is, by the name over their words. rest: seconds of no tune at all before this one may start. again: seconds before it is heard a second time.
-const PERSON = { rest: 90, again: 1500 };
+const PERSON = { rest: 90, again: 1500 }, HOUR = { rest: 180, again: 900 }, RIDE = { rest: 60, again: 1500 }, MOMENT = { rest: 20, again: 600 }, ISLAND = { rest: 10, again: 86400 };
 export const CUES = {
   hal: { who: ['Hal'], ...PERSON }, dominoes: { who: ['Dot', 'Walt'], ...PERSON }, pim: { who: ['Pim'], ...PERSON }, chris: { who: ['Chris'], ...PERSON }, dee: { who: ['Dee'], ...PERSON }, matt: { who: ['Matt'], ...PERSON },
   rain: { rest: 240, again: 1800 }, cat: { rest: 120, again: 1200 }, mended: { rest: 5, again: 60 },
+  dana: { who: ['Dana'], ...PERSON }, murph: { who: ['Murph'], ...PERSON }, ferris: { who: ['Ferris'], ...PERSON }, edie: { who: ['Edie', 'Frank'], ...PERSON }, mo: { who: ['Mo'], ...PERSON }, ines: { who: ['Ines'], ...PERSON },
+  longroad: { who: ['Marit', 'Teo', 'Pip', 'Duncan'], ...PERSON },
+  dawn: HOUR, dusk: HOUR, night: HOUR, snow: { rest: 240, again: 1800 }, stopped: { rest: 120, again: 1800 },
+  lift: RIDE, horse: RIDE, glide: RIDE, boat: RIDE, ski: RIDE, train: RIDE,
+  found: MOMENT, fell: { rest: 10, again: 300 }, fish: MOMENT, legend: { rest: 5, again: 30 },
+  // As you come to an island: by the map's id (maps.js).
+  fourwinds: ISLAND, paradise: ISLAND, ridgegap: ISLAND, bridges: ISLAND, tutorial: ISLAND, driftless: ISLAND, fellsisland: ISLAND, highland: ISLAND, redwood: ISLAND, volcano: ISLAND, strade: ISLAND, fattire: ISLAND,
+  wheelhouse: ISLAND, homespoke: ISLAND, harvard: ISLAND, dropout: ISLAND, highflange: ISLAND,
 };
 export const themeOf = name => Object.keys(CUES).find(id => CUES[id].who?.includes(name)) ?? null;
 // May it start now? now and the times are in seconds; ended: when the last tune was over (it may still be going, and then that is ahead); last: when this one last began.
 export const may = (id, now, ended, last) => !!CUES[id] && now - ended >= CUES[id].rest && now - last >= CUES[id].again;
 
+// What has just begun, out of what was so a second ago and what is so now. is: { lift, horse, ... } true while it lasts, and sun, how high it stands (0 at the horizon,
+// 1 overhead), or null with day and night off. The first look only takes note, so opening the game on a horse is not getting on one.
+const LOW = { dusk: 0.1, night: -0.3 };
+export function began(was, is) {
+  if (!was) return null;
+  for (const id in is) if (id !== 'sun' && is[id] && !was[id]) return id;
+  if (is.sun === null || was.sun === null) return null;
+  if (was.sun < 0 && is.sun >= 0) return 'dawn';
+  for (const id of ['night', 'dusk']) if (was.sun >= LOW[id] && is.sun < LOW[id]) return id;
+  return null;
+}
+
 const LOUD = 0.8;                 // at the usual settings a tune comes to about -43 dBFS: under the radio on a crate (-41), over the tyres (-55). Not heard by ear.
 const LATE = 3;                   // seconds: one that took longer than this to fetch has missed its moment
 export function createMusic() {
-  let settings = {}, clear = () => true, on = null, ended = -Infinity, asking = false;
+  let settings = {}, clear = () => true, on = null, ended = -Infinity, asking = false, was = null, since = 0;
   const last = {}, now = () => performance.now() / 1000;
   const level = () => LOUD * (settings.volume ?? 0.6) ** 2 * (settings.music ?? 0.5) ** 2;      // squared, as the volume is (sound.js loudness)
   const stop = (fade = 0.6) => { if (!on) return; const { src, g, ctx } = on; on = null; ended = now(); g.gain.cancelScheduledValues(ctx.currentTime); g.gain.setTargetAtTime(0, ctx.currentTime, fade / 3); src.stop(ctx.currentTime + fade * 1.5); };
@@ -40,6 +61,7 @@ export function createMusic() {
   }
   return {
     cue, stop, met: name => { const id = themeOf(name); return id ? cue(id) : Promise.resolve(false); },
+    notice(dt, look) { if ((since += dt) < 1) return; since = 0; const is = look(), id = began(was, is); was = is; if (id) cue(id); },
     use(s, free) { settings = s; if (free) clear = free; },
     volume() { if (level() < 1e-4) stop(0.2); else on?.g.gain.setTargetAtTime(level(), on.ctx.currentTime, 0.05); },
     playing: () => on?.id ?? null,

@@ -436,7 +436,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/radio.js`, `src/radioset.js` | The tiny radio: its programme, what the host says about your day and when (no drawing, no sound); the sets about town, the one on your bars, the attic it comes from, and playing it. |
 | `src/radiomusic.js`, `src/radiowork.js`, `tools/radiosongs.mjs` | The radio's songs and the movie's piano, as notes, and the made-up instruments that play them; the worker that does it off the main thread; and writing them to WAV to be listened to. |
 | `src/music.js`, `sounds/music/` | The little tunes: which there are (`CUES`), when one may play (`may`), and playing it once at its own volume (docs/music.md). |
-| `tools/make_music.mjs`, `tools/music/tunes.mjs`, `tools/music/clashes.mjs` | The tunes as notes, the tool that plays them on recorded instruments into `sounds/music/`, and one that lists notes that rub. Not needed to run the game. |
+| `tools/make_music.mjs`, `tools/music/tunes.mjs`, `tools/music/more.mjs`, `tools/music/clashes.mjs` | The tunes as notes, the tool that plays them on recorded instruments into `sounds/music/`, and one that lists notes that rub. Not needed to run the game. |
 | `src/skills.js` | The skill tree's rules: the eight branches and 64 skills with their words, what counts as doing one, lessons, apples. No rendering. |
 | `src/treespot.js` | Where the skill tree stands on each island, and where each thing on it is taught, with room to show it. No rendering. |
 | `src/schoolrides.js` | What a teacher does on the bike while you watch: a line out, the move, round and back (`wayBack`), drawn by hand on the real ground. No rendering. |

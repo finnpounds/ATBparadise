@@ -3038,6 +3038,11 @@ window.bike = bike;    // for poking at from the browser console
 sound.setVolume(state.settings.volume);
 // The little tunes (music.js). None in the told stories, which keep their quiet on purpose (docs/second.md), but in Story mode, nor over other music or a race.
 music.use(state.settings, () => (!SECOND || BARE) && !partyNow && !sprint && !alleycat && !activities.racing() && !meetups.racing() && !dares.run() && !(townNights?.heard() > 0.004));
+const goingOn = () => {
+  if (sungFor !== MAP_ID && !cutscene.on()) music.cue(MAP_ID).then(played => { if (played) sessionStorage.setItem('altbike.sung', sungFor = MAP_ID); });   // the island's own, till it is once heard: there is no sound before a key is pressed
+  return { lift: liftRide.aboard?.() ?? false, train: trains.on() || metro.on(), horse: horseback.on(), glide: flying.gliding(), boat: boating.on(), ski: skiing.on(), sun: state.settings.daynight && sceneClock === null ? daylight().elev : null };
+};
+let sungFor = sessionStorage.getItem('altbike.sung');      // kept through a reload, so it is heard as you come to an island or open the game, and not again each time the page is fetched afresh
 const triggers = createTriggers();   // the DualSense's adaptive triggers as brake levers (a setting; Chrome and Edge only)
 if (state.settings.leverFeel) triggers.start();
 window.triggers = triggers;
@@ -4647,7 +4652,7 @@ function legendsNow(dt) {
     const l = LEGEND[s.id];
     if (!seeLegend(state, l.id)) continue;
     speak('A legend', l.name, `${l.say} Get off the bike and take a photograph.`, 10);
-    sound.aura();
+    sound.aura(); music.cue('legend');
     missionsAt = -1;
     save();
   }
@@ -4972,7 +4977,7 @@ function weatherNow(dt) {
   const W = state.weather, wetBefore = W.wet, puddlesBefore = W.puddles || 0;
   if (!W.raining && W.next !== undefined) W.next -= dt * (year.showers - 1);
   const turned = stepWeather(W, dt, { start: firstFrame && /rain/.test(location.search), when: whenItIs(state) });
-  if (turned === 'start' && !year.snowing) music.cue('rain');
+  if (turned) music.cue(turned === 'start' ? year.snowing ? 'snow' : 'rain' : 'stopped');
   if (turned) toast(turned === 'start' ? (year.snowing ? `Snow is coming in: ${rainName(W.kind, true)}. Fresh powder is slow going until the plows and groomers are round: wide tyres float on it.` : `Rain is coming in: ${rainName(W.kind)}. The trails will get slick: knobby tyres help.`)
     : (year.snowing ? 'The snow has stopped.' : 'The rain has stopped. The trails will dry out.') + ({ fog: ' Fog is settling in.', clear: ' The sky is clearing.', grey: ' It stays grey.', broken: ' The sun is breaking through.', mackerel: ' A mackerel sky.' }[W.sky] ?? ''));
   const snowing = W.raining && year.snowing;
@@ -5824,7 +5829,7 @@ function otherHalf(s, id, c, how) {
 // What a stash or a drop holds goes to you, with its card. A part you have already: you keep the better copy and the
 // other's trade-in is paid in caps (Finn, 2026-12-20: "there probably also need to be like duplicate parts too").
 function handOver(s, more = '') {
-    activities.reachDown();               // on foot you bend down for it
+    activities.reachDown(); music.cue('found');   // on foot you bend down for it
     const tier = world.rarity(s);
     const bonus = world.RARITY[tier].caps, paid = (bonus ? ` · ${world.RARITY[tier].name.toLowerCase()} find, +${bonus} caps` : '') + more;
     state.caps += bonus;
@@ -6998,7 +7003,7 @@ renderer.setAnimationLoop(now => {
   if (drawn < 3 && ++drawn === 3) loaded();
   const dt = Math.max(0.001, Math.min((now - last) / 1000, 0.05));   // never zero or negative: the first frame's clock can read earlier than the page's start, and the physics divides by dt
   seeing.took(now - last);
-  feelCard.tick();
+  feelCard.tick(); music.notice(dt, goingOn);
   last = now;
   inTheSaddle = false;
   if (!bag?.isOpen() && second?.frame(dt)) { levers(inTheSaddle); dominoStreet?.away(); return; }        // the story's own frame; in the parts where the game is yours it only watches
@@ -7192,7 +7197,7 @@ renderer.setAnimationLoop(now => {
     if (kind) {
       crash = startCrash(bike, v0, bikeMesh.userData.L, kind, { n: bike.hitN, world });
       crashThud = 0;
-      sound.bonk(); rumble(pad?.pad, 1, 0.8, 300);
+      sound.bonk(); rumble(pad?.pad, 1, 0.8, 300); music.cue('fell');
       tap.hop = 0;
       if (kind === 'hit') toast(`Crashed at ${US.mph(speedBefore)} mph!`, 3);
     }
