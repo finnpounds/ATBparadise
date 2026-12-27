@@ -273,8 +273,32 @@ export function nearestPath(x, z, only = () => true) {
 }
 // The name of the nearest named trail or road within `within` metres, or ''.
 export function trailAt(x, z, within = 12) {
+  const foot = footNames && inside(x, z) && footNames.get(cell(x, z));
+  if (foot) return foot;
   const [d, p] = nearestPath(x, z, p => p.name);
   return d < within ? p.name : '';
+}
+// The footpaths (hikes.js), laid once everything has its place: trodden into the ground where it is bare grass or rock, what grows on
+// them out of the way. They are no paths of this map's: nothing looks for them but the ground and the name on the screen.
+let footNames = null;
+export function treadHikes(hikes) {
+  if (!hikes.length) return;
+  footNames = new Map(); const dirt = NAMES.indexOf('dirt'), bare = new Set();
+  const round = (x, z, r, each) => { for (let cx = x - r; cx <= x + r; cx += 0.5) for (let cz = z - r; cz <= z + r; cz += 0.5) if (Math.hypot(cx - x, cz - z) <= r && inside(cx, cz)) each(cell(cx, cz)); };
+  for (const h of hikes) for (const part of h.parts) for (let i = part.a; i < part.b; i++) {
+    const [ax, az] = h.pts[i], [bx, bz] = h.pts[i + 1], n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.5);
+    for (let k = 0; k <= n; k++) {
+      const x = ax + (bx - ax) * k / n, z = az + (bz - az) * k / n;
+      if (part.k !== 'deck') stamp(grid, x, z, 0.5, dirt, true);
+      round(x, z, 1, c => footNames.set(c, h.n)); round(x, z, part.k === 'deck' ? 2 : 1.25, c => bare.add(c));
+    }
+  }
+  for (const h of hikes) {                               // and round the deck a walk leads to, and down a slide
+    if (h.deck) round(h.deck.x, h.deck.z, 4, c => bare.add(c));
+    if (h.slide) for (const [x, , z] of h.slide.pts) round(x, z, 1.5, c => bare.add(c));
+  }
+  const on = (x, z) => inside(x, z) && bare.has(cell(x, z));
+  dropTrees(on); for (const list of [BUSHES, PLANTS]) { let n = 0; for (const p of list) if (!on(p[0], p[1])) list[n++] = p; list.length = n; }
 }
 // Where to put a bike that is stuck (in a pond, wedged in trees, on a bank too steep to climb): the
 // nearest corner of any path that is dry, clear of trees and rocks, and not on a shoreline. Returns
@@ -1408,6 +1432,11 @@ export function blocked(x, z, up = 0, y, body = BIKE) {
     if (f.over && f.rim && high < 0.3 && -high < f.rim - 0.1) {          // up on it, against the low wall along its side
       const dx = x - f.x, dz = z - f.z, v = dx * f.c - dz * f.s, deep = Math.abs(v) + body - f.hw, side = Math.sign(v);
       if (Math.abs(dx * f.s + dz * f.c) <= f.hd && deep > 0 && deep < body + 0.3) return [-f.c * side, f.s * side, deep];
+    }
+    if (f.rail && high < 0.35 && -high < f.rail - 0.1) {                 // up on a stair or a boardwalk (hikes.js), against its rail; a landing's is open where the flights come to it
+      const dx = x - f.x, dz = z - f.z, u = dx * f.c - dz * f.s;
+      if (f.r) { const d = Math.hypot(dx, dz), deep = d + body - f.r; if (deep > 0 && deep < body + 0.3 && !f.open.some(([ox, oz]) => dx * ox + dz * oz > 0 && Math.abs(dx * oz - dz * ox) < 1.02)) return [-dx / d, -dz / d, deep]; }
+      else { const deep = Math.abs(u) + body - f.hw, side = Math.sign(u); if (Math.abs(dx * f.s + dz * f.c) <= f.hd && deep > 0 && deep < body + 0.3) return [-f.c * side, f.s * side, deep]; }
     }
     if (high <= KERB || high > BELOW || offFloor(f, x, z) >= 0.15) continue;
     const dx = x - f.x, dz = z - f.z;
