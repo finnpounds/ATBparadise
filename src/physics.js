@@ -87,6 +87,9 @@ const DIG_TURN = 0.5, DIG_GRIP = 0.4;   // the shares each gains, fully committe
 // the berm takes over follows the stick: none at a light touch, all of it from three quarters over.
 const RAIL_G = 3;       // g: the hardest a berm holds the bike in
 const HELD = 0.6;       // how much of the berm's carry a bike it has hold of keeps, whatever the stick asks
+// The faster you ride, the harder a berm grips (Finn, 2026-12-27: "make it the amount that berms grip you somehow proportional to your speed"): its whole hold is
+// in proportion to speed, 1 at RAIL_V, about what a trail is ridden at. Slower, more of the turn is the rider's own and it is easier to steer off; faster, it takes hold with less stick.
+const RAIL_V = 8;       // m/s
 const OUT = 0.3;        // on a bank of a run of linked ones (`wide`), how much farther out than it is now a bike makes for (m)
 // Steering in a berm and out of it (Finn, 2026-12-25: "getting out of the berm, it's like hard to turn in the direction that you want to go ...
 // you should be able to steer up and down like a little bit while you're in the berm, but it should hold you").
@@ -540,6 +543,7 @@ export function stepBike(b, input, dt, world) {
   // bike that came in light on the stick going off the top (Finn, 2026-12-22: "it somehow didn't grab enough and launched me over the edge").
   const on = world.bermLine && b.grounded && !walking && !b.fakie && v > 1.5 ? world.bermLine(b.x, b.z, b.railOn) : null;   // (the one that has hold already, where two are close)
   if (on) {
+    const firm = F.play ? v / RAIL_V * Math.min(1, v - 1.5) : 1, full = Math.min(1, firm);   // (fading in from a walk, so it never starts all at once)
     const facing = Math.cos(travel - on.a), way = b.rail > 0.2 && Math.abs(facing) < 0.5 ? b.railWay : facing >= 0 ? 1 : -1;   // along its line or back up it
     const inward = -on.b.side * way;                      // which way the stick goes for the turn
     const left = way > 0 ? on.run - on.s : on.s;
@@ -547,7 +551,7 @@ export function stepBike(b, input, dt, world) {
     // Once it has hold it keeps hold, evenly, till you steer out or the berm ends. It used to let go the moment the bike was turned in and take
     // hold again as it drifted back out, five to eight times a second: with the stick centred the bike twitched from side to side
     // (Finn, 2026-12-23: after a hop "you just like waddle side to side ... very quickly").
-    const up = clamp((soon - 1) / 1.2, 0, 1), grab = b.railHeld ? Math.max(up, HELD * K.hold * clamp((left - 1.5) / 3, 0, 1)) : up;   // (fading out before its end)
+    const up = clamp((soon - 1) / 1.2, 0, 1), grab = Math.min(1, firm * (b.railHeld ? Math.max(up, HELD * K.hold * clamp((left - 1.5) / 3, 0, 1)) : up));   // (fading out before its end)
     b.railLine = b.rail ? (b.railLine || 0) + (clamp(st0 * inward, -OVER, 1) - (b.railLine || 0)) * Math.min(1, dt * CLIMB) : clamp(st0 * inward, -OVER, 1);
     const leave = LEAVE * K.leave, w = b.railLine;                                 // the line the stick asks for, into the turn positive, come to over a third of a second or so
     const leaving = clamp(1.5 - left / Math.max(2, leave * v), 0, 1);   // nothing till near its end, all of it by a third of that way from it
@@ -555,7 +559,7 @@ export function stepBike(b, input, dt, world) {
     if (left > Math.max(3, leave * v * 1.5)) { b.railStick = st0; b.railFree = null; }
     else if (b.railFree !== on.b && !b.rail) b.railStick = st0;
     else if (Math.abs(st0 - b.railStick) > MOVED && (Math.abs(st0) > 0.15 || left < Math.max(2, leave * v / 2))) { b.railFree = on.b; b.railOut = 0; }
-    const out = b.railHeld ? 0.15 + (OVER - 0.15) * (1 - leaving) : 0.15;   // how far out the stick may go and still be held
+    const out = b.railHeld ? 0.15 + (OVER - 0.15) * (1 - leaving) * full : 0.15;   // how far out the stick may go and still be held
     if (b.railFree !== on.b && (st0 * inward > 0 || (grab && st0 * inward > -out)) && Math.abs(facing) > (b.rail > 0.2 ? 0.1 : 0.35)) {
       b.railWay = way;
       // Bank to bank (`wide`: linked turns in carved rock): the high side of the last turn is the inside of this one, and making straight for the line from there
@@ -565,8 +569,8 @@ export function stepBike(b, input, dt, world) {
       const off = Math.atan2(px - b.x, pz - b.z) - travel;
       railYaw = -2 * v * Math.sin(clamp(Math.atan2(Math.sin(off), Math.cos(off)), -1.5, 1.5)) / Math.hypot(px - b.x, pz - b.z);
       if (on.b.wide) railYaw = inward * Math.max(0, railYaw * inward);
-      railing = Math.max(grab, clamp((Math.abs(st0) - 0.15) / 0.6, 0, 1)) * clamp(left / 2, 0, 1);
-      b.railSide = inward;
+      railing = Math.max(grab, Math.min(1, firm * clamp((Math.abs(st0) - 0.15) / 0.6, 0, 1))) * clamp(left / 2, 0, 1);
+      b.railSide = inward; b.railFull = full;
       pressed = left > 6 || Math.max(up, clamp((Math.abs(st0) - 0.15) / 0.6, 0, 1)) > 0.3;   // (only kept hold of, it is let go of over the berm's last few metres, so a jump built there still throws it)
       held = (b.railHeld || up > 0.1 || b.rail > 0.5 && !leaving) && left > 1.5 && on.d > -0.5 && Math.abs(facing) > 0.35;   // (not once it is off the bank or no longer going along it)
     }
@@ -596,8 +600,8 @@ export function stepBike(b, input, dt, world) {
   // wiggle, not a wobble, while a small correction still comes at once.
   const slew = (STEER_EASE + v) * (brisk > 1 ? 2 : 1) * dt;   // (twice as quick just off a berm: the way out is asked for all at once)
   b.steerIn = (b.steerIn || 0) + Math.max(-slew, Math.min(slew, stick - (b.steerIn || 0)));
-  // (while it holds, the stick eased out picks a higher line, above, and doesn't pull against the bank as well)
-  const asks = (rail && b.steerIn * b.railSide < 0 ? 0 : b.steerIn) * Math.min(corner, bermGrip * G * 1.2, v * v * LOCK / WB) / G, want = asks + (clamp(v * railYaw / G, -1.7, 1.7) - asks) * rail;   // tan of the lean asked for
+  // (while it holds, the stick eased out picks a higher line, above, and doesn't pull against the bank as well; slower, where it holds less, it does by as much)
+  const asks = (rail && b.steerIn * b.railSide < 0 ? b.steerIn * (1 - b.railFull) : b.steerIn) * Math.min(corner, bermGrip * G * 1.2, v * v * LOCK / WB) / G, want = asks + (clamp(v * railYaw / G, -1.7, 1.7) - asks) * rail;   // tan of the lean asked for
   const leanWas = b.lean;
   if (b.grounded && !walking && !b.track && !b.foot) {
     // A rolling wheel holds itself upright more the faster it spins, so at speed the bike is slower to
