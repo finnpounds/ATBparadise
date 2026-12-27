@@ -113,7 +113,8 @@ export const holeAt = (x, z, r = 2.4) => holes().find(h => Math.hypot(h.x - x, h
 // Deep enough to swim: water a couple of metres out all round (a brook or the edge is waded).
 export function deep(x, z, r = 1.8) {
   if (world.surfaceAt(x, z) !== 'water') return false;
-  for (let a = 0; a < 6; a++) if (world.surfaceAt(x + r * Math.cos(a * 1.047), z + r * Math.sin(a * 1.047)) !== 'water') return false;
+  // Beside a dock that stands in deep water (marinas.js) you are in over your head right up to its boards.
+  for (let a = 0; a < 6; a++) { const px = x + r * Math.cos(a * 1.047), pz = z + r * Math.sin(a * 1.047); if (world.surfaceAt(px, pz) !== 'water' && !world.onFloor(px, pz)?.marina) return false; }
   return true;
 }
 

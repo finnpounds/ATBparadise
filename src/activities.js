@@ -122,7 +122,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
   }
   // What a footstep on foot lands on: boards on a covered bridge or a skinny, snow, leaves under the trees, else the ground.
   const underfoot = (x, z) => {
-    if (upAt !== null && world.towerFloor(x, z, upAt) !== null) return world.towerAt(x, z).k === 'stonetower' ? 'rock' : 'wood';
+    if (upAt !== null && world.towerFloor(x, z, upAt) !== null) return world.towerAt(x, z)?.k === 'stonetower' ? 'rock' : 'wood';
     const floor = world.onFloor(x, z);
     if (floor) return floor.stone ? 'road' : 'wood';
     for (const B of world.BRIDGES || []) {
@@ -140,7 +140,9 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
   let props = null;   // while set, put() gathers props that never move here, to be baked into one mesh (partMesh.js bakeFlat)
   const put = (geo, color, x, y, z, parent = props ?? scene) => { const m = new THREE.Mesh(geo, flat(color)); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; };
   let upAt = null;                                   // how high your feet are up a lookout tower (footFrame), so whatever you do up there is done up there
-  const ground = (x, z) => (upAt === null ? null : world.towerFloor(x, z, upAt)) ?? world.height(x, z);
+  // Off a harbor the bottom can be ten feet down: in water feet go no deeper than 0.6 m under it, where a swimmer is (swimming(), below).
+  const bed = (x, z, y) => { if (world.surfaceAt(x, z) !== 'water') return y; const q = pieceAt(x, z); return q ? Math.max(y, q.y - 0.6) : y; };
+  const ground = (x, z) => (upAt === null ? null : world.towerFloor(x, z, upAt)) ?? bed(x, z, world.height(x, z));
 
   const under = (x, z) => world.height(x, z, false);      // the ground under a floor (floors.js), which is what one is drawn from
 
@@ -4230,7 +4232,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
   // Walking (footwork.js, footFrame, and with a slingshot raised): the left stick or W A S D, the way the camera looks (yaw).
   // Running is L1 pressed (on until you stop) or Shift held. Returns how you are going, { dx, dz, running }, or null standing still.
   let walker = createWalker();
-  const footing = { stand: world.standOn, blocked: world.walkBlocked, water: false };
+  const footing = { stand: (x, z, y) => bed(x, z, world.standOn(x, z, y)), blocked: world.walkBlocked, water: false };
   function walkOn(aim, yaw, dt, pace = 1) {
     const p = me.position, w = walker, m = Math.min(1, Math.hypot(aim.x, aim.y));
     if (!vault && Math.hypot(w.x - p.x, w.z - p.z) > 0.02) { Object.assign(w, createWalker(p.x, ground(p.x, p.z), p.z), { step: w.step }); }   // put somewhere else since (a seat, the rope, a hangout)
@@ -4242,7 +4244,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     const wet = mode.sink > 0.3, x0 = w.x, z0 = w.z;
     footing.water = wet;
     stepWalker(w, { dx: (fx * aim.y + rx * aim.x) / k, dz: (fz * aim.y + rz * aim.x) / k, m: m > 0.05 ? m : 0, run: running, jump: !!aim.jump && !mode.wasJump && !wet, hold: !!aim.jump }, dt, footing,
-      pace * (wet ? 0.4 : world.surfaceAt(p.x, p.z) === 'water' ? 0.5 : 1));
+      pace * (wet ? 0.4 : upAt === null && world.surfaceAt(p.x, p.z) === 'water' ? 0.5 : 1));
     mode.wasJump = !!aim.jump;
     const edge = world.HALF - 2;
     w.x = Math.max(-edge, Math.min(edge, w.x)); w.z = Math.max(-edge, Math.min(edge, w.z));
@@ -4509,6 +4511,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
   function bikeHere() {
     if (!mode && afoot) toFoot(me.position.x, me.position.z, me.rotation.y);   // picked from a card opened on foot: standing again first, or getting on wouldn't take
     const p = me.position, yaw = me.rotation.y, v = Math.min(5, walker.speed);
+    if (upAt === null && deep(p.x, p.z)) { toast('Swim ashore first.', 1.5); return false; }
     // Where you stand, or a step to one side when a trunk is too close for the bars.
     const tower = world.towerAt(p.x, p.z), foot = tower && p.y > world.height(p.x, p.z) + 0.5 && tower.foot;   // up a lookout tower: at the bottom of its stairs
     let at = null;
@@ -4694,7 +4697,8 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
   const waterTemp = (x, z) => tempOf(pieceAt(x, z)?.body.kind ?? 'lake', state.year);
   let swimT = 0, strokeWas = 0;
   function swimming(dt, walked) {
-    const p = me.position, on = deep(p.x, p.z), o = meDo;
+    const p = me.position, on = upAt === null && !walker.air && !vault && deep(p.x, p.z), o = meDo;      // (a boat's deck is over deep water, and so are you until you land in it)
+    if (on && walker.land > 2.5 && !vault) fallIn(p, Math.min(1, walker.land / 11));
     if (!on && !mode.sink) { o.swim = 0; o.tip = 0; swimT = 0; return; }
     if (on && !mode.swam) {
       const c = Math.round(waterTemp(p.x, p.z));
@@ -4711,6 +4715,12 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     o.tipAt = 0.95; o.tip = (fp() ? 0.35 : 1.05) * o.moving * o.swim;
     const n = Math.floor(o.stroke / Math.PI / 2);
     if (on && n !== strokeWas) { strokeWas = n; if (walked) { sound.paddle?.('catch', 0, 0.35); water?.ripple(p.x, p.y + FLOAT, p.z, 0.9); } }
+  }
+  // Into the water from something higher: a splash, and under for a moment before you come up.
+  function fallIn(p, hard) {
+    const wy = pieceAt(p.x, p.z)?.y ?? p.y + 0.6;
+    water?.splash(p.x, wy, p.z, 0.4 + 0.6 * hard); sound.dip?.(0, 6, 1); sound.splash();
+    mode.sink = Math.max(mode.sink || 0, FLOAT - 0.6 + 0.25 + 0.75 * hard); swimT = 0;
   }
   function takeRope(hole) {
     if (world.iced(hole.body.pieces[0].i)) { toast('The water is frozen hard. Come back when it opens up.', 3); return; }
@@ -5021,8 +5031,8 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     footUI(true, aim);
     hotFrame(aim);
     if (aim.pad && aim.dpx && aim.x === aim.dpx) aim = { ...aim, x: 0 };   // the d-pad picks from the hotbar; the stick walks
-    const p = me.position, floor = world.towerFloor(p.x, p.z, p.y);
-    upAt = floor !== null && floor > world.height(p.x, p.z) + 0.3 ? p.y : null;
+    const p = me.position, fy = vault ? walker.y : p.y, floor = world.towerFloor(vault ? walker.x : p.x, vault ? walker.z : p.z, fy);      // climbing, it is where you will be that counts
+    upAt = floor !== null && floor > world.height(p.x, p.z) + 0.3 ? fy : null;
     const high = p.y > world.height(p.x, p.z) + 2.2 && !!world.towerAt(p.x, p.z), near = !high && toBike() < 2.2;   // up a tower, what is on the ground below is out of reach
     rollBike(dt);
     stoopTick(dt);
@@ -5046,7 +5056,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     if (vault) {                                   // swinging off the bike: from the saddle to the ground beside it
       const u = Math.min(1, (vault.t += dt) / vault.T), e = 1 - (1 - u) ** 2;
       p.x += vault.dx * (1 - e); p.z += vault.dz * (1 - e); p.y += vault.dy * (1 - e) + vault.hop * Math.sin(Math.PI * u);
-      if (u >= 1) vault = null;
+      if (u >= 1) { const wet = vault.water; vault = null; if (wet) { fallIn(p, wet); mode.wait = 0.2; } }
     }
     tumble(dt, loose);
     rightTargets(dt);
@@ -6417,10 +6427,22 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     },
     // Down from it: on foot at { x, z, y, yaw, cam }, the bike where it was left; or, with no place given, on the bike.
     fromHorse(left, to) {
+      if (to?.moved) parkPose(null);               // it has been somewhere since (a boat): it is not to go back to where it was parked
       Object.assign(bike, left, { y: world.height(left.x, left.z), vx: 0, vy: 0, vz: 0, grounded: true, pitch: 0 });
       if (!to) { parkPose(null); setRider(true); return; }
-      footCam = to.cam; footPitch = 0; afoot = true; rolls = vault = null; glideCam(0.4); world.feetAt(to.y); toFoot(to.x, to.z, to.yaw); drawBike(0.02);
+      footCam = to.cam; footPitch = 0; afoot = true; rolls = vault = null; glideCam(0.4); world.feetAt(to.y); toFoot(to.x, to.z, to.yaw); if (to.moved === 'park') parkBike(); drawBike(0.02);
     },
+    // Up onto something, over a rail or in off a side (motoring.js), on foot: from where you are (or `from`) to { x, y, z, yaw } in T seconds, `hop` m over the straight line. water: it ends in it.
+    climb(to, { from = null, T = 0.6, hop = 0.4, water: wet = false, hard = 0.5 } = {}) {
+      if (mode?.kind !== 'foot') return false;
+      if (mode.seat) standUp();
+      const p = me.position, a = from ?? p.clone();
+      mode.sink = 0; mode.swam = false; mode.run = false; Object.assign(meDo, { swim: 0, tip: 0, dance: false });
+      p.set(to.x, to.y, to.z); walker = createWalker(to.x, to.y, to.z); if (to.yaw != null) me.rotation.y = to.yaw;
+      vault = { t: 0, T, dx: a.x - to.x, dy: a.y - to.y, dz: a.z - to.z, hop, water: wet && Math.max(0.05, hard) }; mode.wait = T; upAt = null; snap = false;
+      return true;
+    },
+    parkAt(at) { parkPose(null); Object.assign(bike, at, { y: world.height(at.x, at.z), vx: 0, vy: 0, vz: 0, pitch: 0 }); parkBike(); drawBike(0.02); },      // the bike put down there, while you are on foot
     lifted(y) { if (afoot) { me.position.y = y; walker.y = y; } },   // on the old hoist's platform as it moves
     // Dance where you stand (the party at the bar, hangouts.js): off the bike first if on it; walking off stops it.
     dance() { if (!(mode?.kind === 'foot') && !(this.hopOff())) return false; meDo.dance = true; return true; },

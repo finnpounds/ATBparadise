@@ -536,3 +536,26 @@ export function splash(sr, seed, size = 1) {
   for (let k = 0, m = Math.round(3 + 60 * size); k < m; k++) { const u = r() ** 0.7; bubble(x, Math.floor((0.12 + 0.8 * u * (len - 0.2)) * sr), r.range(900, 3200), r.range(0.003, 0.008), r.range(0.03, 0.16) * (1 - 0.7 * u), sr, 0.12); }
   return normalise(x);
 }
+
+// ---- Engines on the water (motors.js): a loop each, at middling revs, played slower and faster with the throttle (sound.js engine()). ----
+// hz: how often a cylinder fires in it. thud, f0, f1: the exhaust's knock. rasp: noise with each. hum: steady tones, [times hz, how loud]. air: a rush under it, a lowpass at that many Hz.
+// uneven: how unlike each other the cylinders are. All of it is made up by numbers: nobody has listened to one yet.
+export const ENGINES = {
+  skiff: { hz: 46, every: 2, thud: 0.02, f0: 210, f1: 105, rasp: [['lp', 900, 0.8], ['hp', 160, 0.7]], loud: 0.5, hum: [[1, 0.14], [2, 0.1], [3, 0.04]], air: 500, rush: 0.05, uneven: 0.14 },
+  jetski: { hz: 96, every: 3, thud: 0.01, f0: 330, f1: 190, rasp: [['lp', 1500, 0.9], ['hp', 220, 0.7]], loud: 0.45, hum: [[1, 0.14], [2, 0.08], [0.5, 0.08]], air: 1100, rush: 0.14, uneven: 0.08 },
+  airboat: { hz: 72, every: 4, thud: 0.014, f0: 150, f1: 70, rasp: [['lp', 620, 0.8], ['hp', 80, 0.7]], loud: 0.7, hum: [[0.5, 0.18], [1, 0.14], [1.5, 0.05]], air: 620, rush: 0.3, uneven: 0.2 },
+  lobster: { hz: 26, every: 6, thud: 0.036, f0: 120, f1: 58, rasp: [['lp', 480, 0.8], ['hp', 60, 0.7]], loud: 0.5, hum: [[1, 0.1], [2, 0.12], [4, 0.04]], air: 260, rush: 0.05, uneven: 0.3 },
+};
+export function engineLoop(sr, kind, seed = 77) {
+  const E = ENGINES[kind], r = seeded(seed), beats = Math.round(E.hz * 1.2 / E.every) * E.every, len = beats / E.hz, fade = 0.06, x = new Float32Array(Math.ceil((len + fade) * sr)), hiss = new Float32Array(x.length);
+  const own = Array.from({ length: E.every }, () => 1 - E.uneven * r());
+  for (let k = 0; k * sr / E.hz < x.length - 2; k++) {
+    const at = Math.floor(k / E.hz * sr), a = own[k % E.every] * r.range(0.94, 1.04);
+    thump(x, at, E.f0, E.f1, E.thud, 0.7 * a, sr);
+    noiseBurst(x, at, E.thud * 1.3, E.rasp, u => Math.min(1, u * 8) * (1 - u) ** 2, E.loud * a, sr, r);
+  }
+  for (let i = 0; i < x.length; i++) { hiss[i] = r.noise(); for (const [m, a] of E.hum) x[i] += a * Math.sin(TAU * m * E.hz * i / sr); }
+  biquad(hiss, 'lp', E.air, 0.7, sr); biquad(hiss, 'hp', 60, 0.7, sr);
+  for (let i = 0; i < x.length; i++) x[i] += E.rush * 2.2 * hiss[i];
+  return normalise(seamless(x, len, sr));
+}

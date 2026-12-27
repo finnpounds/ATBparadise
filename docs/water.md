@@ -113,3 +113,17 @@ Fishing, canoes, the Oru, sailboats, rope swings, pond life, the shop dog, ambie
   than about 2 m under the water (the outlet of Maple Lake). check.mjs, "Water in its banks". The numbers were picked by eye from pictures; not yet seen by Finn.
 - Where a canoe is put in (`launches()`), its height is that of the water under it. It was the height found from the bank, which on the Sakura River's lower launch was the top pool's, so the canoe began about 700 ft up in the air (2026-12-26). `check.mjs` compares the two on every map.
   The bank there is about 17 ft over the water, more than a boat lands on (2.5 m), so `landing()` also lets you out at any launch within 8 m, the way you put in.
+- Boats with engines (`src/motors.js` rules, `src/marinas.js` where, `src/motorMesh.js` looks, `src/motoring.js` driving and everything aboard; Finn, 2026-12-27: "if there's a fishing
+  town there need to be boats with motors on the back. maybe some of those, a bayou boat, and a jetski? maybe lobster boats that people chill on. boarding and swimming and such should
+  all be fully fleshed out"). "Bayou boat" was read as an airboat: a flat hull with a fan in a cage. An outboard skiff (19 mph), the bayou boat (29, and over mud, flats and ice), a jet ski
+  (38) and a 34 ft lobster boat (11). They are at docks on 17 islands (`PLACES`; Redrock and any island not named there has none), and in Explore and the repairs' story, not the second one.
+  - Driving: R2 / W ahead, L2 / S slows and backs up, left stick steers, right stick looks, ◯ hops the jet ski, □ fishes from the small ones once slow, L3 sips, △ does what is best there. The bike
+    comes along lying in the skiff, the bayou boat or the lobster boat; the jet ski leaves it on the dock. Boats go home once you are 300 m off.
+  - Lobster boats have two made-up people aboard each. You hop on from the dock or out of the water, walk the deck, sit, talk, are handed one beer, take the wheel, and haul traps by the orange floats
+    (3 caps a keeper; two keepers get you a lobster roll). The pay, the 10 minutes a trap soaks and all their words are Claude's.
+  - In and out of the water: off any deck, dock or boat you fall in with a splash and go under for a moment; △ climbs aboard a boat within 1.9 m or up on a dock. Thrown off the jet ski by hitting something
+    hard or landing a hop sideways. Ridden off a dock (`dunk`), you go in and the bike is put back where it was last dry. ◯ does not bring the bike while you swim.
+  - What must not be broken: `layMarinas()` runs last, with no dice, inside `world.asLaidOut` (high water, no ice), or an island opened in January gets no dock and one opened at low tide another. A deck
+    that moves is `world.setDecks`, asked by `towerFloor` and `walkBlocked`. Off a dock the sea bed can be 10 ft down, so on foot `bed()` in activities.js holds your feet 0.6 m under the surface.
+  - `check.mjs`, "Boats with engines": every dock dry, level and clear, every boat out and stopped again with a way off, a way up out of the water, every seat walked to, nothing moved.
+  - Guesses: all handling, how high the jet ski hops, the wakes, camera distances. The engine sounds are made in soundkit.js and have only been measured, not heard. Not felt by Finn yet.
