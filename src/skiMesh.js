@@ -18,12 +18,12 @@ const ease = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, UP = V(0,
 const THIGH = 0.44, SHIN = 0.47, UPPER = 0.31, FORE = 0.34, SPINE = 0.48;   // m, as the thrown rider's
 const ANKLE = 0.145;                                                        // the ankle over the snow: ski, plate and boot sole
 
-// A ski: a strip of cross sections, wide at the tip and tail and narrow under the boot, tip turned up. `bend` presses its middle down (or its ends up).
-const CUTS = [[-0.5, 0.03, 0.05], [-0.46, 0.055, 0.008], [-0.3, 0.05, 0], [0, 0.044, 0], [0.25, 0.05, 0], [0.38, 0.06, 0.004], [0.44, 0.058, 0.03], [0.485, 0.04, 0.085], [0.5, 0.015, 0.105]];
+// A ski: a strip of cross sections, wide at the tip and tail and narrow under the boot, both turned up: twin tips. `bend` presses its middle down (or its ends up).
+const CUTS = [[-0.5, 0.015, 0.092], [-0.486, 0.038, 0.075], [-0.445, 0.055, 0.027], [-0.39, 0.057, 0.004], [-0.27, 0.05, 0], [0, 0.044, 0], [0.25, 0.05, 0], [0.38, 0.06, 0.004], [0.44, 0.058, 0.03], [0.485, 0.04, 0.085], [0.5, 0.015, 0.105]];
 function skiGeometry(top, tipColor) {
   const pos = [], col = [], c = new THREE.Color(), quad = (a, b, d, e, hex) => { c.set(hex); for (const p of [a, b, d, a, d, e]) { pos.push(...p); col.push(c.r, c.g, c.b); } };
   for (let i = 1; i < CUTS.length; i++) {
-    const [z0, w0, y0] = CUTS[i - 1], [z1, w1, y1] = CUTS[i], a = z0 * SKI.length, b = z1 * SKI.length, t = 0.018, shade = i > 5 || i < 2 ? tipColor : top;
+    const [z0, w0, y0] = CUTS[i - 1], [z1, w1, y1] = CUTS[i], a = z0 * SKI.length, b = z1 * SKI.length, t = 0.018, shade = Math.abs(z0 + z1) > 0.76 ? tipColor : top;
     quad([-w0, y0 + t, a], [-w1, y1 + t, b], [w1, y1 + t, b], [w0, y0 + t, a], shade);
     quad([-w0, y0, a], [w0, y0, a], [w1, y1, b], [-w1, y1, b], 0x22262b);
     quad([w0, y0, a], [w0, y0 + t, a], [w1, y1 + t, b], [w1, y1, b], 0xb9bec4);

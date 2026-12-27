@@ -20,9 +20,12 @@ export const PEOPLE = {
   Dee: wear({ head: 'beanie', top: 'snap-t', bottoms: 'jeans-rolled', shoes: 'boots' }, { skin: 4, hair: 'ponytail', hairColor: 'black', height: 168 }),
   Mo: wear({ top: 'tee-sky', over: 'trucker-jacket', bottoms: 'g-shorts', shoes: 'chucks-black' }, { skin: 5, hair: 'short', hairColor: 'black', height: 176 }),
   Ines: wear({ top: 'thermal', over: 'transit-coat', bottoms: 'jeans-rolled', shoes: 'boots', eyes: 'wire-specs' }, { skin: 2, hair: 'bun', hairColor: 'grey', height: 166 }),
+  Edie: wear({ head: 'pom-beanie', top: 'fair-isle', over: 'mackinaw', bottoms: 'jeans-rolled', shoes: 'boots' }, { skin: 1, hair: 'bun', hairColor: 'white', height: 160 }),
+  Frank: wear({ head: 'ushanka', top: 'thermal', over: 'sherpa-trucker', bottoms: 'work-pants', shoes: 'boots', eyes: 'wire-specs' }, { skin: 1, hair: 'short', hairColor: 'white', beard: 'moustache', height: 186 }),
+  Ferris: wear({ top: 'thermal', bottoms: 'overalls', shoes: 'boots', carry: 'neck-bandana' }, { skin: 4, hair: 'short', hairColor: 'white', beard: 'short', height: 190 }),
   Pim: wear({ head: 'cap-flipped', top: 'tee-rust', bottoms: 'g-shorts', shoes: 'chucks-black' }, { skin: 3, hair: 'shaggy', hairColor: 'black', height: 126 }),
 };
-const VOICE = { Hal: 105, Walt: 92, Dot: 215, Pim: 330, Dee: 240, Mo: 180, Ines: 200 };
+const VOICE = { Hal: 105, Walt: 92, Dot: 215, Pim: 330, Dee: 240, Mo: 180, Ines: 200, Edie: 225, Frank: 98, Ferris: 84 };
 
 export function people(D, K) {
   const { S, V, lerp, clamp, ease, sound } = D;
@@ -50,14 +53,14 @@ export function people(D, K) {
 }
 // While the island is yours to ride about on: what is in your pockets, what is on the list of missions, and what Hal says over the counter. `list`: how far the list in your pocket says you are;
 // `jobs`: missions besides the drawbridge; `shop`: Hal's lines, one after another.
-export function yours(D, { list = null, jobs = () => [], shop }) {
-  const st = D.state, need = requires('bridge'), q = D.P.quay, at = { x: q.x, z: q.z }; let said = 0;
+export function yours(D, { list = null, jobs = () => [], shop = null, book = null }) {
+  const st = D.state, need = requires('bridge'), q = D.P.quay, at = q && { x: q.x, z: q.z }; let said = 0;
   give(st, 'hex'); turnedAway(st, 'bridge');      // (said here as well, for a game that was past them before there was a roll)
   const eat = id => { (st.eaten ??= []).push(id); D.sound.tone({ noise: true, freq: 900, len: 0.18, vol: 0.05 }); };
-  window.yearPockets = () => POCKETS.filter(p => !st.eaten?.includes(p[3])).map(([icon, name, note, food], i) => ({ icon, name, note: i === 1 && list ? list() : note, ...food && { go: () => eat(food), use: 'Eat it', stay: true } }));
-  window.yearCounter = w => w === 0 ? shop[said++ % shop.length] : null;
-  window.yearMissions = () => [...jobs(), { id: 'bridge', group: 'Story', title: need.name, note: `${need.needs} ${need.how} ${LOCKED.bridge.when}`, at }];
+  window.yearPockets = () => POCKETS.filter(p => !st.eaten?.includes(p[3])).map(([icon, name, note, food], i) => ({ icon, name, note: i === 1 && list ? list() : i === 0 && book ? book : note, ...food && { go: () => eat(food), use: 'Eat it', stay: true } }));
+  window.yearCounter = w => shop && w === 0 ? shop[said++ % shop.length] : null;
+  window.yearMissions = () => [...jobs(), ...at ? [{ id: 'bridge', group: 'Story', title: need.name, note: `${need.needs} ${need.how} ${LOCKED.bridge.when}`, at }] : []];
   Object.assign(st, { kit: { ...st.kit, ...COAT.kit }, look: { ...st.look, ...COAT.look } });
-  return () => D.offer(at, LOCKED.bridge.look, () => window.yearBag?.open({ show: 'welder' }), 6);
+  return () => at && D.offer(at, LOCKED.bridge.look, () => window.yearBag?.open({ show: 'welder' }), 6);
 }
 export { note, noted };

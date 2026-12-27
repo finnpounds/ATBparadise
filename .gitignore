@@ -1,3 +1,5 @@
 # Downloads the map tool keeps so reruns do not hit the servers (33 MB; rebuilt on demand)
 tools/cache/
 .DS_Store
+# Sounds made for the game, as they came; only the trimmed ones it uses go in sounds/
+gpt-sounds/
