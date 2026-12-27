@@ -2,7 +2,7 @@
 // pushing, and a computer rider down the whole of Kingpin Pass.   node tools/boardcheck.mjs   prints the numbers (docs/longboard.md quotes them);
 // check.mjs runs it once, with the map-less check. What it holds to is how the board is meant to ride, with room to tune inside.
 import { fileURLToPath } from 'node:url';
-import { makeHill, makeStreet, tightest, START } from '../src/boardhill.js';
+import { makeHill, makeStreet, tightest, START, HALF } from '../src/boardhill.js';
 import { newBoard, step, speed, angle, switched, autopilot, hips, trigger, WHEELS, FEEL } from '../src/board.js';
 import { makeGround, boardAt } from '../src/boardground.js';
 import { ready } from '../src/grind.js';
@@ -110,9 +110,10 @@ export function checkBoard(say = () => {}) {
 
   // A computer rider down the whole hill, on each set of wheels: clean, in about two and a half minutes, low forties at the fastest.
   for (const w of ['freeride', 'race']) {
-    const b = newBoard(hill, undefined, 0, { wheels: w }), falls = [];
-    for (let t = 0; t < 420 && b.done === null; t += DT) { step(b, autopilot(b, hill, 0.6), DT, hill); for (const e of b.events) if (e.fall) falls.push(`${e.fall} at ${Math.round(b.s)} m`); }
-    say(`A careful computer rider on ${WHEELS[w].name.toLowerCase()} wheels: ${b.done === null ? 'never got down' : `${Math.floor(b.done / 60)}:${(b.done % 60).toFixed(1).padStart(4, '0')}`}, ${(b.top * MPH).toFixed(0)} mph at the fastest, ${b.slides} slides (the longest ${Math.round(b.longest)} ft)${falls.length ? ', down: ' + falls.join(', ') : ', never down'}`);
+    const b = newBoard(hill, undefined, 0, { wheels: w }), falls = []; let wide = 0;
+    for (let t = 0; t < 420 && b.done === null; t += DT) { step(b, autopilot(b, hill, 0.6), DT, hill); wide = Math.max(wide, Math.abs(b.side)); for (const e of b.events) if (e.fall) falls.push(`${e.fall} at ${Math.round(b.s)} m`); }
+    say(`A careful computer rider on ${WHEELS[w].name.toLowerCase()} wheels: ${b.done === null ? 'never got down' : `${Math.floor(b.done / 60)}:${(b.done % 60).toFixed(1).padStart(4, '0')}`}, ${(b.top * MPH).toFixed(0)} mph at the fastest, ${b.slides} slides (the longest ${Math.round(b.longest)} ft)${falls.length ? ', down: ' + falls.join(', ') : ', never down'}; within ${((HALF - wide) * FT).toFixed(1)} ft of the white line at the nearest`);
+    want(wide < HALF - 0.4, `the computer rider on ${w} wheels runs out to ${wide.toFixed(2)} m on a road ${HALF} m to the white line: a 20 ft road leaves it no room to be sloppy`);
     want(b.done !== null && b.done > 110 && b.done < 190 && !falls.length, `the computer rider on ${w} wheels: ${b.done?.toFixed(0)} s, ${falls.join(', ') || 'no falls'}`);
     want(b.top * MPH > 44 && b.top * MPH < 60, `the hill's top speed is ${(b.top * MPH).toFixed(0)} mph`);
   }

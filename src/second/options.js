@@ -29,6 +29,7 @@ const ROWS = [
   'Words and sound',
   ['saySize', 'Subtitle size', { min: 0.7, max: 1.6, step: 0.1, was: 1 }, '', pct],
   ['volume', 'Volume', { min: 0, max: 1, step: 0.05, was: 0.6 }, '', pct],
+  ['music', 'Music', { min: 0, max: 1, step: 0.05, was: 0.5 }, 'Little tunes now and then. All the way down is off.', pct],
 ];
 const CAME = { follow: 'soft', view: 'normal', sharp: 'full' };
 

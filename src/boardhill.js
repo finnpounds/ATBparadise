@@ -13,7 +13,7 @@ export const COURSE = [
   [104, -78, 12, 'Big Right'], [96, 0, 12], [42, 178, 8, 'Glove Corner'], [124, 0, 13], [38, -168, 8, 'Last Hairpin'],
   [76, 0, 12], [110, 44, 13], [110, -56, 13], [170, 0, 10, 'Runout Straight'], [70, 88, 6, 'Harbor Bend'], [70, 0, 4], [80, 0, 1], [110, 0, -3],
 ];
-export const HALF = 3.5, STEP = 2;      // half the road's width (a 23 ft two-lane road); metres between its samples
+export const HALF = 3.0, STEP = 2;      // half the road's width (a 20 ft mountain road since 2026-12-27, "narrower road"; it was 3.5, 23 ft); metres between its samples
 export const SHOULDER = 0.5;            // paved past the white line, each side
 export const START = 30, PAST = 210;    // where the clock starts, and how much road is left after the finish to stop on
 
@@ -22,7 +22,7 @@ function blur(a, r) {                   // a running mean, twice: a bend comes o
   return a;
 }
 
-export function makeHill(course = COURSE, things = null) {
+export function makeHill(course = COURSE, things = null, laid = [2.4, 0.1]) {     // laid: how hard a bend is banked, and the most. The skate island was set down from this road at [1.4, 0.06] and its tool still asks for that, so its land never moves.
   const k = [], g = [], names = [];
   let at = 0;
   for (const [len, turn, grade, name] of course) {
@@ -35,8 +35,8 @@ export function makeHill(course = COURSE, things = null) {
   const P = [];
   let x = 0, z = 0, h = 0, y = 0;
   for (let i = 0; i < k.length; i++) {
-    // bank: how much the road drops to the left per metre, so a left bend is banked to hold you (up to 8% since 2026-12-27, "banked hairpins"; it was 6%)
-    P.push({ s: i * STEP, x, y, z, h, k: k[i], g: g[i], bank: clamp(k[i] * 1.9, -0.08, 0.08) });
+    // bank: how much the road drops to the left per metre, so a left bend is banked to hold you (up to 10% since 2026-12-27, "banked hairpins"; it was 6%)
+    P.push({ s: i * STEP, x, y, z, h, k: k[i], g: g[i], bank: clamp(k[i] * laid[0], -laid[1], laid[1]) });
     h += k[i] * STEP / 2; x += Math.sin(h) * STEP; z += Math.cos(h) * STEP; h += k[i] * STEP / 2; y -= g[i] * STEP;
   }
   const low = Math.min(...P.map(p => p.y));

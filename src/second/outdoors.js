@@ -26,6 +26,7 @@ import { partOf, after, past } from './story.js';
 import { TOWN, CITY, nameTag } from './cast.js';
 import { createInput } from './input.js';
 import { createStage, ease } from './stage.js';
+import { music } from '../music.js';
 import { freshWind } from '../wind.js';
 import { HIS_BIKE, HIS } from './home.js';
 import { theCat, meow } from './props.js';
@@ -42,7 +43,7 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 export async function playWorld(host, guest = null) {
   const { scene, camera, renderer, sound, touch, state, world, bike: b, clock, air, updateTiles, putBike, near } = host, { height } = world;
   const settings = state.settings, P = ({ owners: OWNERS_PLACES, study: STUDY_PLACES, water: WATER_PLACES, train: TRAIN_PLACES, year: YEAR_PLACES }[STORY_ID] ?? PLACES)[MAP_ID], input = createInput({ settings, touch, hands: host.riding.hands, rumble: host.riding.rumble }), rand = Math.random;
-  const S = createStage({ renderer, scene, camera, sound, input, onMenu: leave, guest: guest?.name, settings, bike: b, kept: name => { if (!guest) remember(settings, [name]); host.save(); if (name === 'volume') sound.setVolume(settings.volume); if (name === 'leverFeel') settings.leverFeel ? host.triggers.start() : host.triggers.off(); } }), gone = new AbortController(), listen = (e, f) => addEventListener(e, f, { signal: gone.signal });
+  const S = createStage({ renderer, scene, camera, sound, input, onMenu: leave, guest: guest?.name, settings, bike: b, kept: name => { if (!guest) remember(settings, [name]); host.save(); if (name === 'volume' || name === 'music') music.volume(); if (name === 'volume') sound.setVolume(settings.volume); if (name === 'leverFeel') settings.leverFeel ? host.triggers.start() : host.triggers.off(); } }), gone = new AbortController(), listen = (e, f) => addEventListener(e, f, { signal: gone.signal });
   const wear = document.createElement('style'); wear.textContent = 'body.second #touch{z-index:62} body.second #touch .top button:not(:last-child){display:none} body.touching #second .count{bottom:auto;top:16vh} #second .go{display:inline-block;background:#14161acc;border-radius:99px;padding:.45em 1em;text-shadow:none} #second .go i{font-style:normal;color:#ffe27a;margin-left:.7em} #second .way{display:inline-block;margin-right:.6em;font-size:1.25em;line-height:1;vertical-align:-.18em}'; document.head.append(wear);
   if (!guest) Object.assign(state.settings, { daynight: false });
   if (!guest) Object.assign(state.weather, { raining: false, kind: null, sky: 'fair', see: 0.9, next: 99999, wet: 0 });
