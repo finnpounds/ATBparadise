@@ -30,8 +30,8 @@ function gear() {
 }
 
 // A tree in June with the sun on it, for the puddle only: it stands in the picture and not on the road.
-export function june() {
-  const blob = (r, c, x, y, z) => [new THREE.IcosahedronGeometry(r, 1), c, x, y, z], g = solid([[C(0.13, 0.2, 2.2, 8), 0x8a5f3a, 0, 1.1, 0], blob(1.15, 0x4f9a35, 0, 3.1, 0), blob(0.9, 0x5fae3c, -1.0, 2.7, -0.2), blob(0.95, 0x458c30, 1.0, 2.75, 0.1), blob(0.85, 0x86cc4e, -0.35, 3.9, -0.3), blob(0.7, 0x9ddb5c, 0.55, 3.7, -0.45), ...[[-0.8, 2.6, -1.05], [0.1, 2.9, -1.12], [0.75, 2.4, -0.85], [-0.3, 3.5, -1.05], [0.9, 3.2, -0.95], [-1.3, 3.0, -0.95]].map(([x, y, z]) => blob(0.1, 0xe0452c, x, y, z)), blob(0.42, 0xfff3b0, 1.9, 4.9, 0.6)]);
+export function june(sun = true) {
+  const blob = (r, c, x, y, z) => [new THREE.IcosahedronGeometry(r, 1), c, x, y, z], g = solid([[C(0.13, 0.2, 2.2, 8), 0x8a5f3a, 0, 1.1, 0], blob(1.15, 0x4f9a35, 0, 3.1, 0), blob(0.9, 0x5fae3c, -1.0, 2.7, -0.2), blob(0.95, 0x458c30, 1.0, 2.75, 0.1), blob(0.85, 0x86cc4e, -0.35, 3.9, -0.3), blob(0.7, 0x9ddb5c, 0.55, 3.7, -0.45), ...[[-0.8, 2.6, -1.05], [0.1, 2.9, -1.12], [0.75, 2.4, -0.85], [-0.3, 3.5, -1.05], [0.9, 3.2, -0.95], [-1.3, 3.0, -0.95]].map(([x, y, z]) => blob(0.1, 0xe0452c, x, y, z)), ...sun ? [blob(0.42, 0xfff3b0, 1.9, 4.9, 0.6)] : []]);
   g.traverse(o => { o.layers.set(MIRROR); if (o.isMesh) { o.castShadow = false; o.material = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }); } }); return g;
 }
 
