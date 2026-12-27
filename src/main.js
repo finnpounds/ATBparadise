@@ -63,7 +63,7 @@ import { wear, knock, wearOff, trickPay, COFFEE_LASTS, tradeIn } from './economy
 import * as drops from './drops.js';
 import { FED_POWER, SMOKES, SUGAR } from './snacks.js';
 import { clearSights } from './sightlines.js';
-import { MAP_ID, MAPS, OPEN, SAVE_TAG, TEST, CAME_FROM, mapKey, chooseMap, SECOND, STORY_ID, AGAIN, goVisit } from './maps.js';
+import { MAP_ID, MAPS, OPEN, SAVE_TAG, TEST, CAME_FROM, mapKey, chooseMap, SECOND, STORY_ID, BARE, AGAIN, goVisit } from './maps.js';
 import * as suitcase from './suitcase.js';
 import { choose } from './cloud.js';
 import { seen as storySeen } from './second/save.js';
@@ -132,7 +132,7 @@ import { bikeName, missing } from './garage.js';
 import { bikes as bikesFor } from './completes.js';
 import { heal, hidden, say as placeName, builds, countStands } from './stand.js';
 import { runFor, plan } from './partsrun.js';
-import { housingSet } from './shopkeep.js';
+import { housingSet, hello } from './shopkeep.js';
 import { on as breakdownsOn, rideOn, landed, troubled, tubeless, fixes, fix, troubleName, TROUBLE, helps, help, NEEDS, kitOf } from './breakdowns.js';
 import { createPicnics } from './picnics.js';
 import { parts, heard as wordsIn, pieces, readFor, fitTo, sayAt } from './subtitles.js';
@@ -182,6 +182,9 @@ import { createSwimHoles } from './swimMesh.js';
 import { SMALL } from './smallPlaces.js';
 import { thermalSun } from './flight.js';
 import { drawLift, createLiftRide, LIFT_SPEED } from './lifts.js';
+import { carsAt, step as stepped } from './liftlooks.js';
+import * as busLine from './bus.js';
+import * as dogTrials from './sheepdog.js';
 import { fitLifts } from './liftlines.js';
 import { createSkiing } from './skiing.js';
 import { createSkating } from './skating.js';
@@ -258,8 +261,10 @@ layField(paintKeep(HERDS));   // and the paintball field, at its stored spot, cl
 const LAIRS = layLegends(world, biomeAt, [...golfKeep(), ...HERDS.map(h => [h.x, h.z, 40]), ...(PAINT ? [[PAINT.x, PAINT.z, 40]] : [])]);   // and where the island's legendary animals live, on ground nothing else has (legends.js)
 layFills();              // what fills Four Winds' empty stretches: humps, skinnies, two sprints, sights and stops (fills.js)
 layBig(bigKeep(HERDS, LAIRS));   // last, the two bigger paintball courses, clear of every bit of it (paintball.js)
+dogTrials.layTrials();   // the hurdles on Loch Ring's trials field (sheepdog.js): they stop a bike, and nothing is told of them
 { const n = TEST && +new URLSearchParams(location.search).get('chapter'); if (n >= 2) { if (n === 3 && !state.chapter) sessionStorage.setItem('altbike.train', ticket('wheelhouse', MAP_ID)); state.chapter ??= n; skipLessons(state); state.pass = true; } }   // ?test&map=wheelhouse&chapter=2: straight to the second chapter; ?test&map=fourwinds&chapter=3 to the third
-repairs.begin(state);    // a brand new game on Starling Island is on the story's first chapter, its things broken (repairs.js)
+if (BARE) { delete state.work; if (state.tracked) delete state.tracked; } else repairs.begin(state);    // (not in Story mode, whose Hal has a list of his own: Finn, 2026-12-26: "trying to talk to hal ... but it only lets me enter the shop")
+// a brand new game on Starling Island is on the story's first chapter, its things broken (repairs.js)
 dress(state);            // and what lies in its stashes is what a story has by now (loot.js)
 layCrossings(repairs.fixed(state, 'bridge') ? null : BRIDGE);          // then the bridges over the gaps, whole and broken: a rope bridge, a log, a trestle (crossings.js)
 layDraws();              // and the bridges that raise and lower are put to work: their boats, their barriers, a bench each side (drawbridges.js)
@@ -1963,7 +1968,7 @@ for (const s of world.SUMMITS) {
 // Lifts (lifts.js draws them, from where world.js's layLifts put their stations, pads and towers): chairs, gondolas, T-bars and
 // bike elevators, ridden from the bottom or a mid station (Enter or d-pad left/right). A ferry (world.FERRIES) is a lift with no
 // line: a dock at each end and a boat going back and forth, taken from either dock.
-const LIFT_ICON = { chair: '🚡', gondola: '🚠', tbar: '🎿', cable: '⏫' };
+const LIFT_ICON = { chair: '🚡', gondola: '🚠', tbar: '🎿', cable: '⏫', rail: '🚞', cask: '🛢️', tractor: '🚜' };
 const FERRY_LIFTS = world.FERRIES.flatMap(f => [{ name: f.name, from: f.a, to: f.b, kind: 'boat', dest: f.to }, { name: f.name, from: f.b, to: f.a, kind: 'boat', dest: f.back, twin: true }]);
 const lifts = [...world.LIFTS.map(l => drawLift(scene, l, flat)), ...FERRY_LIFTS.map(ferryOf)];
 // A ferry's docks and boat. The boat rides the water between the two docks (out from each about 14 m), and waits a little at each.
@@ -2624,7 +2629,7 @@ window.bells = bells;
 function ringBell(say = true) {
   const b = PARTS.bell.find(p => p.id === state.build.bell), t = performance.now() / 1000, at = here();
   if (!b || b.id === 'none') { if (railbiking?.on()) railbiking.ring(); else if (say) toast('No bell on this bike: Parts › Cockpit › Bell.', 3); return; }
-  sound.bell(b.pitch); railbiking?.rang(b.pitch);
+  sound.bell(b.pitch); railbiking?.rang(b.pitch); trials?.bell(at.x, at.z);
   bells.ring(t, at.x, at.z, b.pitch, !(sprint || alleycat || activities.racing() || meetups.racing() || dares.run() || atParty() || shower > 0.6 || Math.hypot(bike.vx, bike.vz) > 7));
 }
 function bellFrame() {
@@ -2706,6 +2711,7 @@ const moveChairs = now => {
   machineThings.frame(Math.min(0.1, (now - movedAt) / 1000), camera.position, nightNow, state.wind ? blowing(state.wind) : undefined);
   movedAt = now;
   for (const l of lifts) moveLift(l, now);
+  theBus?.signs();
 };
 // Stood still for want of mending: Wrenchberg's machines (machines.js), or a lift a story order has yet to mend (repairs.js).
 const running = l => l.boat || (liftWorks(l) && !repairs.liftStopped(state, l) && !second?.stopped?.has(l.name));   // (second: the other story has them stopped, src/second/ch9.js)
@@ -2713,7 +2719,15 @@ function moveLift(l, now) {
   // The rope goes round while the lift works, and runs down or picks up over a few seconds when it is stopped or mended (machines.js).
   const dt = Math.min(0.1, (now - (l.seen ?? now)) / 1000), runs = running(l) ? 1 : 0;
   l.seen = now; l.going = l.going === undefined ? runs : l.going + Math.max(-dt / 3, Math.min(dt / 5, runs - l.going)); l.wound = (l.wound ?? now / 1000) + dt * l.going;
-  for (let i = 0; i < (l.count || 0); i++) {
+  if (l.look === 'rail') {                                                         // a hill railway's two cars, one up as the other comes down
+    const yours = liftRide.beside(l), at = carsAt(l, l.wound * LIFT_SPEED, yours), down = l.rope.down(0) - l.rope.run;
+    at.forEach((m, i) => {
+      const p = l.rope.at(i ? down + l.rope.run - m : m), mine = yours && liftRide.near(p, 3);
+      chairAt.position.set(p.x, p.y, p.z); chairAt.rotation.y = p.heading; chairAt.scale.setScalar(mine ? 0 : 1);
+      chairAt.updateMatrix();
+      l.hung.setMatrixAt(i, stepped(l, p, chairAt.matrix));
+    });
+  } else for (let i = 0; i < (l.count || 0); i++) {
     const p = l.rope.at((l.name === FIRST_DAY.lift ? repairMesh.show.lift ?? l.wound * LIFT_SPEED : l.wound * LIFT_SPEED) + i * l.gap);   // a cutscene turns the little lift itself
     chairAt.position.set(p.x, p.y, p.z);
     chairAt.rotation.y = p.heading;
@@ -2782,6 +2796,7 @@ const aKind = p => `${/^[aeiou]/i.test(p.kind.name) ? 'an' : 'a'} ${p.kind.name.
 function missions(now = performance.now()) {
   if (now - missionsAt < 500) return missionsWere;
   missionsAt = now;
+  if (BARE) return missionsWere = window.yearMissions?.() ?? [];      // Story mode's own (year/dusk.js): nothing of the older story or the locals can be done in it
   const out = [], g = storyNow(state, activities.standing() ?? bike) ?? onward();
   out.push(...meetups.missions());
   if (alleycat) {
@@ -2873,6 +2888,7 @@ function onward() {
 function followed() {
   if (sprint) { const p = sprint.s.pts; return { goal: `Finish the ${sprint.s.name.replace(/^The /, '')}`, progress: '', target: { x: p[p.length - 2], z: p[p.length - 1] }, race: true }; }
   if (dares.run()) { const { to } = dares.run().d; return { goal: `Race to ${to.n.replace(/^The /, 'the ')}`, progress: '', target: { x: to.x, z: to.z }, race: true }; }
+  if (trials?.run()) return trials.goal();
   if (second?.goalNow()) return second.goalNow();
   const m = state.tracked && missions().find(q => q.id === state.tracked);
   if (m) return { goal: m.title, progress: '', target: m.at };
@@ -3258,6 +3274,17 @@ window.skating = skating;
 const liftRide = createLiftRide({ scene, camera, bike, state, sound, toast: (...a) => toast(...a), setRider: on => { if (!skiing.on() && !horseback.on()) setRider(on); }, bikeMesh: () => bikeMesh, poseBike: (m, b) => skiing.on() ? skiing.stand(b) : horseback.on() ? horseback.lift.stand(b) : poseBike(m, b, false, 0.02), skis: () => skiing.on() ? skiing : horseback.on() ? horseback.lift : null,
   seat: p => activities.liftSeat(p), save: () => save(), done: () => { endRace(); photo.cut(); firstFrame = true; skiing.leaves(); horseback.lift.leaves(); } });
 window.liftRide = liftRide; window.lifts = lifts;
+// The Thursday bus (bus.js): Loch Ring's way round, bike and all. While it carries you, `liftRide.on()` says so and it has the lifts' frame.
+const theBus = !busLine.stops().length ? null : (await import('./busMesh.js')).createBus({ scene, camera, bike, state, toast: (...a) => toast(...a), setRider, bikeMesh: () => bikeMesh, poseBike: (m, b) => poseBike(m, b, false, 0.02), save: () => save(),
+  runs: () => !SECOND && busLine.runs(state), storyBus: on => { repairMesh.show.bus = on ? null : false; }, done: () => { endRace(); photo.cut(); firstFrame = true; } });
+if (theBus) {
+  window.theBus = theBus;
+  const { on, frame, aboard, abandon } = liftRide;
+  Object.assign(liftRide, { on: () => theBus.on() || on(), aboard: () => theBus.on() || aboard(), frame: (...a) => theBus.on() ? theBus.frame(...a) : frame(...a), abandon: () => theBus.on() ? theBus.abandon() : abandon() });
+}
+const busHere = (x, z) => theBus && !SECOND ? busLine.stopAt(state, x, z) : null;
+const takeBus = from => activities.menu(`The ${busLine.NAME}, from ${from.name}`, busLine.stops().filter(q => q !== from).map(q => ({ label: q.name[0].toUpperCase() + q.name.slice(1), note: `${US.far(Math.hypot(q.x - from.x, q.z - from.z))} · ${q.at}`,
+  go() { if (activities.bring()) { activities.cancelRun(); theBus.start(from, q); } } })));
 // The Loop Line's trains (trains.js, railway.js): one going out and back on each line, and a ride on one, sped up, the camera free.
 const trains = createTrains({ scene, camera, bike, setRider, bikeMesh: () => bikeMesh, toast: (...a) => toast(...a), stopped: l => repairs.lineStopped(state, l),
   seat: p => activities.liftSeat(p), carry: (...d) => activities.smoke.carry(...d) });
@@ -4410,9 +4437,10 @@ function placeOnFoot(x, z) {
   const G = world.GARAGE;
   if (toHang(state).length && [G.door, G.shed.bench, G.shed.couch].some(([gx, gz]) => Math.hypot(gx - x, gz - z) < 2.6)) return put('Home', `hangs ${legendNames()}`, hangUp);
   const w = talkTo(x, z);
-  if (benchAt(w)) return put(world.WORKSHOPS[w].name, 'talks to Dana', () => activities.menu(world.WORKSHOPS[w].name, [
-    { label: state.trouble ? `Get the ${troubleName(state.trouble)} sorted` : 'The shop', note: 'Parts, whole bikes and everything else', go: () => openParts('shop') }, { ...BENCH_ROW, go: danasBench }]));
-  if (w >= 0) return put(world.WORKSHOPS[w].name, state.trouble ? `gets the ${troubleName(state.trouble)} sorted` : `talks to ${keeperName(w)}`, () => openParts('shop'));
+  if (benchAt(w)) return { ...put(world.WORKSHOPS[w].name, 'talks to Dana', () => activities.menu(world.WORKSHOPS[w].name, [
+    !state.trouble && { label: `Talk to ${keeperName(w)}`, go: () => talkAtCounter(w) },
+    { label: state.trouble ? `Get the ${troubleName(state.trouble)} sorted` : 'The shop', note: 'Parts, whole bikes and everything else', go: () => openParts('shop') }, { ...BENCH_ROW, go: danasBench }].filter(Boolean))), shop: () => openParts('shop') };
+  if (w >= 0) return { ...put(world.WORKSHOPS[w].name, state.trouble ? `gets the ${troubleName(state.trouble)} sorted` : `talks to ${keeperName(w)}`, () => state.trouble ? openParts('shop') : talkAtCounter(w)), shop: () => openParts('shop') };
   const folk = nearFolk(x, z);
   if (folk) return put(folk.name, `talks to ${folk.name}`, () => talk(folk));
   const o = stranger();
@@ -4432,6 +4460,9 @@ function placeOnFoot(x, z) {
   const lines = liftsNear(x, z), [line] = lines;
   if (lines.length > 1) return put(`The ${line.l.name}`, `rides it ${lines.every(o => o.i === line.i) ? 'to the stop you pick' : 'or another lift'}, bike and all`, () => activities.menu(`The ${line.l.name}`,
     lines.map(o => ({ label: liftRow(o, lines), note: o.note ?? 'Bike and all', go() { if (activities.bring()) rideLift(o); } }))));
+  if (effieHere(x, z)) return put('Effie', 'asks Effie about the sheep', askEffie);
+  const busStop = busHere(x, z);
+  if (busStop) return put(`The ${busLine.NAME}`, 'takes it to another village, bike and all', () => takeBus(busStop));
   if (line) return carried(`The ${line.l.name}`, `${line.l.boat ? 'takes' : 'rides'} it ${line.way}, bike and all`, () => rideLift(line));
   if (pondlife.turtleHere(x, z)) return put('Box turtle', 'carries it over the trail, the way it was headed', () => pondlife.carry());
   if (shopDog.here(x, z)) return put(`${DOG.name}, the shop dog`, 'gives a pat', () => shopDog.pat());
@@ -5150,6 +5181,7 @@ function readPad() {
   if (tri && !triWas && triNow - triAt < 350 && !triSlow && !busy && !settings.isOpen() && !sprint && !alleycat && !meetups.racing() && !dares.run() && !activities.racing() && stepOff()) { triWas = tri; triAt = 0; return null; }
   if (tri && !triWas) { triAt = triNow; triSlow = !busy && !settings.isOpen() && !bike.walking && Math.hypot(bike.vx, bike.vz) < 2.5; }
   if (!tri && triWas && triSlow && triNow - triAt <= 250 && !busy && !settings.isOpen() && (!sprint || overSprint()) && !alleycat && !meetups.racing() && !dares.run() && !activities.racing()) doAction();
+  if (nav.square && !busy && !settings.isOpen() && atCounter()) { nav.square = false; openParts('shop'); }   // Square at a counter: the shop
   const walk = tri && (!triSlow || triNow - triAt > 250) ? 1 : 0;
   triWas = tri;
   if ((left || right) && !busy && !settings.isOpen()) {   // d-pad left or right: the action button (doAction)
@@ -5166,7 +5198,16 @@ function readPad() {
 }
 const rumble = createRumble(() => state.settings);
 
-const promptEl = document.getElementById('prompt');
+const promptEl = document.getElementById('prompt'), shopBtn = Object.assign(document.createElement('button'), { onclick: () => atCounter() && openParts('shop') });
+// The prompt's words, and at a counter the shop beside them, on a button of its own (which can be tapped or clicked too).
+let promptWas = '';
+function promptSays(words, shop) {
+  const talking = shop && speech && sayOn(offersHere().list), key = `${words}|${shop && (padSeen ? 'Square' : touch.active ? '' : 'I')}|${talking}`;
+  if (key === promptWas && promptEl.childElementCount === (shop ? 1 : 0)) return;
+  promptWas = key;
+  promptEl.textContent = talking ? '' : words;           // while they talk, the button goes on with that and its name is there
+  if (shop) { shopBtn.textContent = padSeen ? 'Square: shop' : touch.active ? 'Shop' : 'I: shop'; shopBtn.className = talking ? 'solo' : ''; promptEl.append(shopBtn); }
+}
 const legsEl = document.getElementById('legs'), legsFill = legsEl.querySelector('i'), legsGone = legsEl.querySelector('s');
 const powerEl = document.getElementById('power'), powerFill = powerEl.querySelector('i'), shiftEl = document.getElementById('shift');
 const hud = document.getElementById('hud'), info = document.getElementById('info'), toastEl = document.getElementById('toast');
@@ -5451,9 +5492,31 @@ const dares = createDares({ world, map: MAP_ID, state, say: words => toast(words
 const dominoStreet = DOMINOES ? (await import('./dominoStreetMesh.js')).createDominoStreet({ scene, paths: world.PATHS, camera, sound, state, save, earn: (...a) => earn(...a), height: bareAt }) : null;
 if (dominoStreet) { window.dominoStreet = dominoStreet; dispatchEvent(new Event('extras')); const flew = dares.flew; dares.flew = (d, a, b, ...r) => { dominoStreet.flew(a, b); return flew(d, a, b, ...r); }; }
 window.dares = dares;
+// The sheepdog trials (sheepdog.js), on a map that has them: you on the bike are the dog.
+const trials = !dogTrials.FIELD || SECOND ? null : dogTrials.createTrials({ state, left: why => toast(why, 5), gate: n => { sound.coin(); toast(n < dogTrials.GATES.length ? 'Through the first. Now the other.' : 'Both gates. Now the pen, and slowly.', 4); },
+  won({ t, first, beat, pay, best }) {
+    sound.coin();
+    found('That’ll do', `${dogTrials.clock(t)}, all five in the pen${best && t < best ? `, ${(best - t).toFixed(1)} s better than you were` : ''}${pay ? ` · +${pay} caps` : ''}`);
+    talkCard('Effie', beat ? 'That’s faster than Fly. Don’t tell her. She’s got the tractor.' : first ? 'That’ll do. That’s the highest thing you can say to a dog.' : t < dogTrials.FLY ? 'You’re getting worse at being a person, you know.' : 'That’ll do.');
+    save();
+  } });
+const trialsMesh = trials && (await import('./sheepdogMesh.js')).createTrialsMesh({ scene, trials });
+if (trials) window.trials = trials;
+const effieHere = (x, z) => trials && !trials.run() && Math.hypot(trialsMesh.who.x - x, trialsMesh.who.z - z) < 4.5;
+const askEffie = () => activities.menu('Effie, and five sheep', [
+  { label: trials.best() ? 'Be the dog again' : 'Be the dog', note: `Two gates and a pen. Fly does it in ${dogTrials.clock(dogTrials.FLY)}${trials.best() ? ` · your best is ${dogTrials.clock(trials.best())}` : ''}`, go() { if (activities.bring()) { activities.cancelRun(); trials.start(); sound.go(); toast('They’re up at the far end. Go round behind them.', 5); } } },
+  { label: 'Ask how it is done', note: 'She has done it before', go: () => talkCard('Effie', 'Get round behind them, wide. They’ll go wherever you aren’t. Come up slow and they walk. Come up fast and I’ll see you in Balnain.') },
+  { label: 'Ask where the dog is', note: 'There is a sign up', go: () => talkCard('Effie', 'Fly? Up at Achadh, driving the tractor. She said the money was better.') },
+]);
+function trialsNow(dt, x, z, v) {
+  if (!trials) return;
+  trials.tick(dt, x, z, v);
+  if (trialsMesh.frame(dt, x, z, performance.now())) standing(trialsMesh.who, x, z);
+}
 function daresNow(dt) {
   const w = activities.standing(), game = activities.game(), carried = homeDays?.on() || cozy?.on() || skiing.on() || skating.on() || horseback.on() || liftRide.on() || flying.on() || boating.on() || trains.on() || metro.on() || !!crash, riding = !w && !activities.busy() && !carried;
   dares.tick(dt, w ?? bike, riding ? bike : null);
+  trialsNow(dt, (w ?? bike).x, (w ?? bike).z, w ? 2 : Math.hypot(bike.vx, bike.vz));
   bogs.tick((w ?? bike).x, (w ?? bike).z, dt);
   fairyRing.tick((w ?? bike).x, (w ?? bike).z, game === 'seat', dt);
   appletree.tick(dt);
@@ -5465,7 +5528,7 @@ function daresNow(dt) {
   }
   forage.tick((w ?? bike).x, (w ?? bike).z, dt, !!w && game === 'foot');
   // Riding, on foot, or with something in hand to throw or shoot; not in the middle of a game or up in the air.
-  const s = !sprint && !carried && (riding || w && (!game || ['foot', 'disc', 'shoot'].includes(game))) ? dares.sign(w ?? bike, riding ? bike : null) : null;
+  const s = !sprint && !carried && (riding || w && (!game || ['foot', 'disc', 'shoot'].includes(game))) ? trials?.sign() ?? dares.sign(w ?? bike, riding ? bike : null) : null;
   const words = s ? `${s.title}|${s.text}|${s.now}` : '';
   if (words === dareSaid) return;
   dareSaid = words;
@@ -5609,7 +5672,9 @@ function mapMarks(full) {
     marks.push({ x: r.at ? r.at.walk[0] : r.x, z: r.at ? r.at.walk[1] : r.z, color: r.broken ? '#f97316' : r.at ? '#a3e635' : '#bae6fd', kind: 'riders',
       label: full && (r.broken ? `${r.name}: broken down` : `${r.name}: ${VENUES[r.at.venue]?.name ?? 'hanging out'}`) });
   // Lifts: the full map has the icon and the name at the bottom station and a dot at the others; their lines are drawn by drawLifts (minimap.js).
-  for (const l of world.LIFTS) for (const p of [l.from, l.mid, l.to]) if (p && (full || Math.hypot(p[0] - H.x, p[1] - H.z) < 200)) marks.push({ x: p[0], z: p[1], color: LIFT_COLOR, icon: full && p !== l.from ? undefined : LIFT_ICON[world.liftKind(l)], kind: 'lifts', tag: p === l.from ? l.name : '', label: full && (p === l.to ? `${l.name}, top station: down to ${l.mid ? 'the middle station or ' : ''}the bottom` : `${l.name}${p === l.mid ? `, middle station: up to ${l.top || 'the top'} or down` : `: up to ${l.top || 'the top'}${l.mid ? ' or the middle station' : ''}`}`) });
+  for (const l of world.LIFTS) for (const p of [l.from, l.mid, l.to]) if (p && (full || Math.hypot(p[0] - H.x, p[1] - H.z) < 200)) marks.push({ x: p[0], z: p[1], color: LIFT_COLOR, icon: full && p !== l.from ? undefined : LIFT_ICON[l.look] ?? LIFT_ICON[world.liftKind(l)], kind: 'lifts', tag: p === l.from ? l.name : '', label: full && (p === l.to ? `${l.name}, top station: down to ${l.mid ? 'the middle station or ' : ''}the bottom` : `${l.name}${p === l.mid ? `, middle station: up to ${l.top || 'the top'} or down` : `: up to ${l.top || 'the top'}${l.mid ? ' or the middle station' : ''}`}`) });
+  if (trials && (full || Math.hypot(trialsMesh.who.x - H.x, trialsMesh.who.z - H.z) < 250)) marks.push({ x: trialsMesh.who.x, z: trialsMesh.who.z, color: '#6b8f3a', icon: '🐑', kind: 'places', label: full && `Sheepdog trials: Effie wants a dog${trials.best() ? ` · your best ${dogTrials.clock(trials.best())}` : ''}` });
+  if (theBus && !SECOND && busLine.runs(state)) for (const q of busLine.stops()) if (full || Math.hypot(q.x - H.x, q.z - H.z) < 200) marks.push({ x: q.x, z: q.z, color: '#f2c531', icon: '🚌', kind: 'lifts', label: full && `Bus stop, ${q.name}: the ${busLine.NAME} to every other village, bike and all` });
   if (STATION) marks.push({ x: STATION.x, z: STATION.z, color: '#1f3b5a', icon: '🚂', kind: 'places', label: full && (TRAINS ? `${STATION.name}: trains and ferries to the other islands${LOOP.length ? ', and the Loop Line' : ''}` : STATION.name) });
   // The horses, once you have the finder: on the full map every field, and any horse out of its own; on the minimap every horse near by as a dot, and the nearest with a horse's head, at the rim when it is far.
   if (horseJobs?.finder()) {
@@ -5759,18 +5824,32 @@ function pausedStill() {
 // Your parts and the bike build open anywhere. At a workshop you can also buy tune-up kits.
 // Your builds, the last one worked on first, for the card at your shed: [[bike, its place in the garage]].
 const unfinished = () => builds(state).map(b => [b, state.garage.indexOf(b)]);
+// Parcels for this workshop are handed over at the door, whether you came to talk or to shop.
+function handParcels(at) {
+  const here = state.parcels.filter(q => q.to === at);
+  if (!here.length) return;
+  const pay = here.reduce((n, q) => n + q.pay, 0);
+  state.parcels = state.parcels.filter(q => q.to !== at);
+  state.jobsDone.push(...here.map(q => q.key));
+  earn(pay, `Delivered ${here.length === 1 ? 'a parcel' : here.length + ' parcels'} to ${world.WORKSHOPS[at].name}.`);
+}
+// What the shopkeeper says this time (shopkeep.js hello): a story's own people have lines of their own.
+function counterWords(at) { if (repairs.on(state)) { const who = repairs.CHAPTER.counters?.[at]; state.work.counter = who ? { shop: at, text: repairs.chat(state, who, true) } : null; } }
+// Talking to whoever is at the counter, and the shop itself, are two buttons (Finn, 2026-12-26: "the multiple buttons for "talk to hal" and "shop" would be nice").
+// The second is what opens the parts screen or the bag anywhere else: Square, or I on the keys.
+function talkAtCounter(w) {
+  handParcels(w); counterWords(w);
+  const name = keeperName(w), [x, z] = world.WORKSHOPS[w].keeper;
+  answer(name[0].toUpperCase() + name.slice(1), world.WORKSHOPS[w].name, `“${window.yearCounter?.(w) ?? hello(w, state)}”`, 11, { x, z }, false, { spoken: true });
+  save();
+}
+const atCounter = () => talkTo() >= 0 && !activities.busy() && !crash && !sprint && !alleycat && !meetups.racing() && !dares.run() && !activities.racing() && !party.invite() && Math.hypot(bike.vx, bike.vz) < 2.5 && !second?.offered(bike.x, bike.z)?.length;
 function openParts(tab, atHome) {
   if (cozy?.on()) return;                             // the keys look round there
   if (workshop.isOpen()) return workshop.close();
   const me = activities.standing(), at = me ? nearWorkshop(me.x, me.z) : nearWorkshop();   // on foot, the workshop you walked up to
-  const here = state.parcels.filter(q => q.to === at);      // parcels for this workshop are handed over at the door
-  if (here.length) {
-    const pay = here.reduce((n, q) => n + q.pay, 0);
-    state.parcels = state.parcels.filter(q => q.to !== at);
-    state.jobsDone.push(...here.map(q => q.key));
-    earn(pay, `Delivered ${here.length === 1 ? 'a parcel' : here.length + ' parcels'} to ${world.WORKSHOPS[at].name}.`);
-  }
-  if (tab === 'shop' && at >= 0 && repairs.on(state)) { const who = repairs.CHAPTER.counters?.[at]; state.work.counter = who ? { shop: at, text: repairs.chat(state, who, true) } : null; }   // what the shopkeeper says this time (shopkeep.js hello)
+  handParcels(at);
+  if (tab === 'shop' && at >= 0) counterWords(at);
   const home = atHome ?? (me ? nearGarage(8, me.x, me.z) : nearGarage(8));                  // at your garage (or walked up to its workbench): its tab, and the wheel builder
   workshop.open(at >= 0 ? world.WORKSHOPS[at].name : home ? world.GARAGE.name : 'Trailside', at, tab, home, home ? null : pausedStill());
 }
@@ -5885,7 +5964,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyT' && !e.repeat && !offTheBars() && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen()) {   // T rings the bell
     ringBell();
   }
-  if ((e.code === 'KeyB' || e.code === 'KeyI') && !bigmap.isOpen() && !settings.isOpen()) openParts();
+  if ((e.code === 'KeyB' || e.code === 'KeyI') && !bigmap.isOpen() && !settings.isOpen()) openParts(atCounter() && !workshop.isOpen() ? 'shop' : undefined);
   if (e.code === 'Enter' && !e.repeat && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen()) doAction();
   if (bigmap.isOpen() && ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown'].includes(e.code)) { e.preventDefault(); bigmap.step(/Down/.test(e.code) ? (e.code[0] === 'P' ? 5 : 1) : (e.code[0] === 'P' ? -5 : -1)); }   // through the map's missions
   if (bigmap.isOpen() && (e.code === 'Enter' || e.code === 'NumpadEnter') && !e.repeat) bigmap.choose();
@@ -6452,7 +6531,7 @@ function homeFrame(dt, pad, now) {
   renderer.render(scene, camera);
 }
 
-const keeperName = w => repairs.on(state) && repairs.CHAPTER.counters?.[w] || 'the shopkeeper';   // a story game knows them by name
+const keeperName = w => (repairs.on(state) || BARE) && repairs.CHAPTER.counters?.[w] || 'the shopkeeper';   // a story game knows them by name
 // The action button (Enter, or d-pad left/right): talk to the shopkeeper, ride the chairlift up,
 // give up the race being ridden, or open the start card for the minigame here.
 const crewHere = () => !sprint && Math.hypot(bike.vx, bike.vz) < 1.5 && meetups.here(bike.x, bike.z);   // the dig crew, with their beers out
@@ -6486,7 +6565,7 @@ function doAction() {
   if (activities.busy()) return;                      // a card is up, or you're off the bike: Enter is the pick there
   const { list, ask } = offersHere();
   if (sayOn(list)) return nextSaid();   // somebody has more to say
-  if (ask) return activities.menu(list.find(o => o.where)?.where ?? 'Right here', activities.withHop(list.map(o => ({ label: o.row || o.label[0].toUpperCase() + o.label.slice(1), note: o.note, go: o.go }))));
+  if (ask) return activities.menu(list.find(o => o.where)?.where ?? 'Right here', activities.withHop(list.flatMap(o => o.counter ? [o, { label: 'the shop', note: 'Parts, whole bikes and everything else', go: () => openParts('shop') }] : [o]).map(o => ({ label: o.row || o.label[0].toUpperCase() + o.label.slice(1), note: o.note, go: o.go }))));
   if (!list.length) { activities.hopOff(); return; }
   list[0].go();
   if (list[0].card) activities.addHop();
@@ -6577,6 +6656,10 @@ function offersHere() {
   const lines = v < 3 ? liftsNear(bike.x, bike.z) : [];
   for (const o of lines) add(`${o.l.boat ? 'take' : 'ride'} the ${o.l.name} ${o.way}`, () => rideLift(o), { direct: true, where: `The ${o.l.name}`, note: lines.length > 1 ? o.note : undefined,
     row: lines.length > 1 && liftRow(o, lines), says: lines.some(q => q !== o && q.i === o.i) && `ride the ${o.l.name} to the stop you pick` });
+  const halt = slow && out && !alleycat && !meetups.racing() && !dares.run() && !skiing.on() && !horseback.on() && busHere(bike.x, bike.z);
+  if (slow && out && !alleycat && !meetups.racing() && !dares.run() && effieHere(bike.x, bike.z)) add('ask Effie about the sheep', askEffie, { where: 'Effie', card: true });
+  if (trials?.run() && slow) add('let the sheep go', () => trials.stop('Effie let the sheep go. They went back to where they were.'));
+  if (halt) add(`take the ${busLine.NAME}`, () => takeBus(halt), { direct: true, where: `${halt.name[0].toUpperCase() + halt.name.slice(1)} bus stop`, note: 'To any village on the island, bike and all' });
   if (slow && out && !alleycat && !meetups.racing() && !SECOND && !bike.walking && !bike.carry && hobbies.mayBoard(state, inStory(state), MAP_ID, !!world.PARKS) && skating.rolls(bike.x, bike.z)) add(`get on your ${skating.name(state.skate?.board ?? 'park').toLowerCase()}`, () => boardOn(), { where: 'Pavement', note: 'The bike waits for you' });
   if (slow && out && !alleycat && !meetups.racing() && skisHere(lines)) add('put skis on', skisOn, { direct: true, where: 'The ski rack', note: 'The lift crew minds the bike' });
   const nag = slow && out && !alleycat && !meetups.racing() && !dares.run() && horseHere(bike.x, bike.z);
@@ -6585,7 +6668,8 @@ function offersHere() {
   if (sprint && lines.length) return { list: all, ask: all.length > 1 };
   if (sprint && order) return { list: all, ask: false };   // a sprint set off on the way to it (the lift's top to Lookout Hut) doesn't hide it
   if (slow && out && murphHere(bike.x, bike.z)) add('hear what Murph has to say', hearMurph);
-  if (talkTo() >= 0) add(state.trouble ? `get the ${troubleName(state.trouble)} sorted` : `talk to ${keeperName(talkTo())}`, () => openParts('shop'), { note: world.WORKSHOPS[talkTo()].name, direct: true });
+  const till = talkTo();
+  if (till >= 0) add(state.trouble ? `get the ${troubleName(state.trouble)} sorted` : `talk to ${keeperName(till)}`, () => state.trouble ? openParts('shop') : talkAtCounter(till), { note: world.WORKSHOPS[till].name, direct: true, counter: !state.trouble });
   if (benchAt(talkTo())) add(BENCH_ROW.label, danasBench, { note: BENCH_ROW.note, card: true });
   if (alleycat) add('give up the alleycat', () => { toast('Alleycat: given up.'); alleycat = null; });
   if (meetups.racing()) add('give up the alleycat', () => meetups.giveUp());
@@ -7100,9 +7184,9 @@ renderer.setAnimationLoop(now => {
   const trying = input.pedal > 0.3 || input.walk || input.back > 0.3;
   stuckFor = bike.surface === 'water' || (trying && !railed && Math.hypot(bike.vx, bike.vz) < 0.4) ? stuckFor + dt : 0;
   const stuck = stuckFor > 3, offer = offerWords();
-  promptEl.textContent = offer ? `${pad ? ((sprint && !overSprint()) || alleycat || meetups.racing() || dares.run() || activities.racing() ? 'D-pad ◀ ▶' : 'Triangle') : touch.active ? 'Act' : 'Enter'}: ${offer}`
-    : stuck ? `Stuck? ${pad ? 'Options, then “Back to a path”' : touch.active ? 'Unstick, along the top, goes back to the nearest path' : 'Press R to go back to the nearest path'}` : '';
-  promptEl.classList.toggle('show', (!!offer && !(speech && sayOn(offersHere().list))) || stuck);   // the button goes on with what is being said: its name is there
+  promptSays(offer ? `${pad ? ((sprint && !overSprint()) || alleycat || meetups.racing() || dares.run() || activities.racing() ? 'D-pad ◀ ▶' : 'Triangle') : touch.active ? 'Act' : 'Enter'}: ${offer}`
+    : stuck ? `Stuck? ${pad ? 'Options, then “Back to a path”' : touch.active ? 'Unstick, along the top, goes back to the nearest path' : 'Press R to go back to the nearest path'}` : '', !!offer && atCounter());
+  promptEl.classList.toggle('show', (!!offer && (!(speech && sayOn(offersHere().list)) || atCounter())) || stuck);   // the button goes on with what is being said: its name is there
   moveChairs(now);
 
 

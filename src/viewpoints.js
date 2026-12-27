@@ -3,10 +3,12 @@
 // check.mjs, after the last golf course), with no dice, so nothing placed moves. No rendering.
 import * as world from './world.js';
 import * as US from './units.js';
+import { MAP_ID } from './maps.js';
 
 const { SUMMITS, HALF, height, blocked, surfaceAt, woodsAt } = world;
 const RAYS = 24, FAN = 0.45, SEAT = 1.3;               // bearings tried; half the width of the opened view (radians); a sat rider's eyes
 const REACH = 200, CROWN = 9, WORTH = 120;             // metres trees are thinned out to; how high the woods past that stand; the least a view must show
+const KEPT = { highland: [[480, -454]] };                  // a seat that stays put, though what was laid since leaves another a hair better
 const speckle = (x, z) => { const s = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return s - Math.floor(s); };
 
 // How much there is to see from a seat at (x, z) along one bearing (0 = +z): land and water past REACH that nothing nearer hides,
@@ -61,9 +63,11 @@ export function openViews(keep = []) {
 function bestSeat(s, keep) {
   const near = keep.filter(([x, z]) => Math.hypot(x - s.x, z - s.z) < 48 && Math.hypot(x - s.x, z - s.z) > 0.5);
   let best = null, top = WORTH;
+  const kept = KEPT[MAP_ID]?.find(([x, z]) => Math.hypot(x - s.x, z - s.z) < 41);
   for (const r of [3.5, 6, 10, 16, 24, 32, 40]) for (let k = 0; k < 12; k++) {
     const b = k / 12 * Math.PI * 2, x = s.x + Math.sin(b) * r, z = s.z + Math.cos(b) * r, y = height(x, z), name = surfaceAt(x, z);
     if (name !== 'grass' && name !== 'rock') continue;
+    if (kept && Math.hypot(x - kept[0], z - kept[1]) > 0.5) continue;
     if (near.some(([nx, nz, nr]) => Math.hypot(nx - x, nz - z) < Math.min(nr, 6))) continue;
     if ([[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([i, j]) => blocked(x + i, z + j) || Math.abs(height(x + i, z + j) - y) > 0.22)) continue;
     const [gap, path] = world.nearestPath(x, z);

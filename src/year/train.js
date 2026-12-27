@@ -129,11 +129,11 @@ export async function playTrain(which, { settings = {}, from, each, leave }) {
     const arm = K.hand(hands), left = K.hand({ ...hands, s: 1 }), note = S.add(letter()); note.rotation.set(-PI / 2, 0, -0.35); note.position.set(WIN.x - 0.27, 0.806, WIN.z + 0.06); note.scale.setScalar(0.85);
     book = S.add(theBook()); book.position.set(-0.34, SEAT + 0.3, 0.03); book.rotation.set(-0.12, PI + 0.35, 0.05); S.par(rain()); E.yaw = PI - 0.8; E.pitch = 0.04; E.still = true; K.eyes(E, 0.7);
     S.dark = 1; S.title('October'); yield* S.fade(0, 1.6); S.par((function* () { yield* S.wait(1.6); S.title(''); })()); yield* S.wait(2.4); for (let q = 0; q < 1.8;) { q += yield; E.yaw = PI - lerp(0.8, 0.12, ease(q / 1.8)); E.pitch = lerp(0.04, -0.12, ease(q / 1.8)); }
-    const list = [{ o: note, words: 'Read the letter', at: note.position.clone() }, { o: book, words: 'Take out the book', at: book.position.clone() }];
+    const things = [{ o: note, words: 'Read the letter', at: note.position.clone() }, { o: book, words: 'Take out the book', at: book.position.clone() }], list = [things[0]];      // the letter, and then the book: taken the other way round, the letter was never read (Finn, 2026-12-26)
     for (;;) {
       const i = yield* K.choose(E, arm, list, { near: 0.8, start: 0 }), it = list[i];
       if (it.o === note) {
-        list.splice(i, 1); yield* K.get(arm, E, note, { up: 0.004, r: 0.006, axis: V(0, 0, 1), secs: 0.45, reach: 0.35 }); const c = S.add(letter()); let up = 0, down = false, held = true;
+        list.splice(0, 1, things[1]); yield* K.get(arm, E, note, { up: 0.004, r: 0.006, axis: V(0, 0, 1), secs: 0.45, reach: 0.35 }); const c = S.add(letter()); let up = 0, down = false, held = true;
         S.par((function* () { while (held) { up = clamp(up + (yield) * (down ? -2.6 : 2.6), 0, 1); const e = ease(up); c.position.copy(E.p(0.01, lerp(-0.5, -0.005, e), 0.29)); c.quaternion.copy(camera.quaternion); c.rotateX(lerp(-0.9, -0.06, e)); arm.grip(E.p(0.088, lerp(-0.5, -0.005, e) - 0.09, 0.286), E.p(0.42, -0.62, 0.02), E.r.clone().multiplyScalar(-0.4).addScaledVector(E.u, 1), 0.006, 0.7); } })());
         yield* S.wait(1); yield* S.press('Fold it up'); sound.page(); down = true; yield* S.wait(0.4); held = false; arm.hide(); S.drop(c); for (const l of LETTER.then) yield* S.line(l); E.still = false; continue;
       }

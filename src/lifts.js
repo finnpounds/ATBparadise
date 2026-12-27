@@ -11,23 +11,24 @@
 // A ride plays out sped up: getting on (the bike rolled to the load line; the chair comes round behind you), the line up the hill
 // at a few times the real speed (hold ✕ / Space to hurry it), getting off at the top. The camera circles the chair on the right
 // stick, J L I K or a mouse drag. Frame rate: a lift is one mesh for its towers and stations, one for the cables and one
-// instanced mesh for its chairs (as before); a ride adds one chair.
+// instanced mesh for its chairs (as before); a ride adds one chair. A lift with a `look` (liftlooks.js) wears its own shapes.
 import { shown } from './showing.js';
 import * as THREE from '../vendor/three.module.js';
 import * as world from './world.js';
 import { cableY, ropeOf, flat as level } from './liftlines.js';
 import { did } from './awards.js';
+import { LOOKS, carsAt, dressStation, step, track, tractor } from './liftlooks.js';
 
 const WIDE = 1.55;                            // how much wider a chair is with a horse on it
 export const LIFT_SPEED = 2.5;                // m/s, chairs going round
 const GAP = { chair: 14, gondola: 45, tbar: 12, cable: 0 };
 const mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
-// Boxes [w, h, d, colour, x, y, z, turn about y] as one geometry with vertex colours.
+// Boxes [w, h, d, colour, x, y, z, turn about y] as one geometry with vertex colours (or { geo, colour }, a shape of its own).
 export function boxes(list) {
   const pos = [], nor = [], col = [], c = new THREE.Color();
-  for (const [w, h, d, colour, x, y, z, turn = 0] of list) {
-    const g = new THREE.BoxGeometry(w, h, d).toNonIndexed();
-    g.rotateY(turn).translate(x, y, z);
+  for (const it of list) {
+    const [w, h, d, colour, x, y, z, turn = 0] = it.geo ? [0, 0, 0, it.colour] : it;
+    const g = it.geo ? it.geo.index ? it.geo.toNonIndexed() : it.geo : new THREE.BoxGeometry(w, h, d).toNonIndexed().rotateY(turn).translate(x, y, z);
     pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array);
     c.set(colour);
     for (let i = 0; i < g.attributes.position.count; i++) col.push(c.r, c.g, c.b);
@@ -42,19 +43,20 @@ export function boxes(list) {
 // A station, in boxes. u runs up the line, v across it (+v is the side the chairs go up on). The deck is flush with the level pad
 // world.js made (2 cm proud), so you ride straight on; the parts that stand up are the solid ones (world.js SOLIDS), no others.
 function station(l, s, kind, tall) {
-  const { ux, uz, heading } = l, out = [];
+  const { ux, uz, heading } = l, out = [], paint = LOOKS[l.look]?.paint ?? {};
   const put = (w, h, d, colour, u, v, up) => out.push([w, h, d, colour, s.x + ux * u + uz * v, s.y + up, s.z + uz * u - ux * v, heading]);
   const hut = s.hut || [0, 4.9], mid = s.at === 'mid';
   if (kind === 'gondola') {
     put(9, 0.6, 14, 0xa8a49a, 0, 0, -0.28);                                        // the concrete floor
     for (const v of [-4.2, 4.2]) for (const u of [-4, 4]) {                         // the walls, a doorway in the middle of each
-      put(0.4, tall + 0.6, 4, 0xd9d2c3, u, v, (tall + 0.6) / 2);
-      put(0.42, 1.2, 4.02, 0xb43a2c, u, v, 1.6);
+      put(0.4, tall + 0.6, 4, paint.wall ?? 0xd9d2c3, u, v, (tall + 0.6) / 2);
+      put(0.42, 1.2, 4.02, paint.band ?? 0xb43a2c, u, v, 1.6);
     }
-    put(0.4, tall - 2.4, 4, 0xd9d2c3, 0, 4.2, tall - (tall - 2.4) / 2 + 0.6); put(0.4, tall - 2.4, 4, 0xd9d2c3, 0, -4.2, tall - (tall - 2.4) / 2 + 0.6);   // over the doorways
-    put(10, 0.4, 13, 0x4b4f54, 0, 0, tall + 1.1);                                  // the roof over the wheel
-    put(9.4, 1.1, 12.6, 0x7a7d80, 0, 0, tall + 0.4);                               // the wheel house under it
+    put(0.4, tall - 2.4, 4, paint.wall ?? 0xd9d2c3, 0, 4.2, tall - (tall - 2.4) / 2 + 0.6); put(0.4, tall - 2.4, 4, paint.wall ?? 0xd9d2c3, 0, -4.2, tall - (tall - 2.4) / 2 + 0.6);   // over the doorways
+    put(10, 0.4, 13, paint.roof ?? 0x4b4f54, 0, 0, tall + 1.1);                                  // the roof over the wheel
+    put(9.4, 1.1, 12.6, paint.under ?? 0x7a7d80, 0, 0, tall + 0.4);                               // the wheel house under it
     for (const u of [-5.2, 5.2]) put(6, 0.02, 0.2, 0xe8c547, u > 0 ? 0 : 0, 0, 0.03); // where the cabins stop
+    dressStation(l, s, put, out, tall);
     return out;
   }
   if (kind === 'tbar') {
@@ -63,28 +65,29 @@ function station(l, s, kind, tall) {
     const post = s.at === 'from' ? -2.4 : 2.4;
     put(0.6, tall + 0.4, 0.6, 0x5f646b, post, 0, (tall + 0.4) / 2);                // the drive (or return) post
     put(0.4, 0.4, Math.abs(post) + 0.2, 0x5f646b, post / 2, 0, tall + 0.2);        // its arm out to the wheel
-    if (s.at === 'from') { put(1.2, 1.1, 1.4, 0x3f4a45, post - 0.3, 0, 1.1); }     // the motor box on it
+    if (s.at === 'from') { if (l.look === 'tractor') tractor(l, s, put, out, tall); else put(1.2, 1.1, 1.4, 0x3f4a45, post - 0.3, 0, 1.1); }     // the motor box on it
     put(2.2, 2.4, 2.4, 0x6d4a34, hut[0], hut[1], 1.2); put(2.24, 0.7, 1.4, 0x2a3440, hut[0], hut[1], 1.6); put(2.8, 0.2, 3, 0x3f4a45, hut[0], hut[1], 2.5);
     return out;
   }
   // A chair's station (the ends and a mid station alike): a plank deck, yellow load and unload lines, a roof on four posts over
   // the bull wheel (or, mid way, over the line coming down to seat height), the operator's hut with a window and its own roof.
-  put(7, 0.08, 10, 0x8a6a45, 0, 0, 0.0);
+  put(7, 0.08, 10, paint.deck ?? 0x8a6a45, 0, 0, 0.0);
   for (const u of [-2.4, 2.4]) put(6.8, 0.02, 0.18, 0xe8c547, u, 0, 0.05);
-  for (const u of [-3.6, 3.6]) for (const v of [-3.1, 3.1]) put(0.25, tall + 0.9, 0.25, 0x5f646b, u, v, (tall + 0.9) / 2);
-  put(7.6, 0.3, 8.6, 0x3f4a45, 0, 0, tall + 1.05);
+  for (const u of [-3.6, 3.6]) for (const v of [-3.1, 3.1]) put(0.25, tall + 0.9, 0.25, paint.post ?? 0x5f646b, u, v, (tall + 0.9) / 2);
+  put(7.6, 0.3, 8.6, paint.roof ?? 0x3f4a45, 0, 0, tall + 1.05);
   if (mid) put(0.6, 0.6, 7.2, 0x5f646b, 0, 0, tall + 0.6);                         // the sheaves the cable runs over
-  put(2.2, 2.4, 2.4, 0x6d4a34, hut[0], hut[1], 1.2); put(2.24, 0.7, 1.4, 0x2a3440, hut[0], hut[1], 1.6); put(2.8, 0.2, 3, 0x3f4a45, hut[0], hut[1], 2.5);
+  put(2.2, 2.4, 2.4, paint.hut ?? 0x6d4a34, hut[0], hut[1], 1.2); put(2.24, 0.7, 1.4, 0x2a3440, hut[0], hut[1], 1.6); put(2.8, 0.2, 3, paint.roof ?? 0x3f4a45, hut[0], hut[1], 2.5);
   put(0.14, 2.4, 0.14, 0x5f646b, hut[0] - 1.6, hut[1], 1.2); put(0.08, 0.5, 1.5, 0xf4f1e6, hut[0] - 1.6, hut[1], 2.3);   // a sign by the hut
+  dressStation(l, s, put, out, tall);
   return out;
 }
 
 // One lift drawn: { ...l, kind, rope (liftlines.js ropeOf: the cable's way round), count, gap, hung }.
 export function drawLift(scene, l, flat) {
-  const kind = world.liftKind(l), look = world.LIFT_LOOK[kind], { ux, uz, heading, len } = l;
-  const steel = [];
+  const kind = world.liftKind(l), look = world.lookOf(l), { ux, uz, heading, len } = l;
+  const steel = l.look === 'rail' ? track(l) : [];
   if (kind === 'cable') return drawCable(scene, l);
-  for (const tw of l.towers) {
+  if (l.look !== 'rail') for (const tw of l.towers) {
     if (!tw.station) {
       steel.push([0.45, tw.tall, 0.45, 0x5f646b, tw.x, tw.y + tw.tall / 2, tw.z], [look.across * 2 + 0.8, 0.3, 0.3, 0x5f646b, tw.x, tw.y + tw.tall, tw.z, heading]);
     } else if (tw.station !== 'mid') {
@@ -99,7 +102,7 @@ export function drawLift(scene, l, flat) {
   scene.add(frame);
   const ts = l.towers.map(t => t.t), [ax, az] = l.from, [bx, bz] = l.to, sx = uz * look.across, sz = -ux * look.across;
   const at = (t, side) => [ax + (bx - ax) * t + sx * side, cableY(l, t), az + (bz - az) * t + sz * side];   // a point on one side's cable, t from 0 (bottom) to 1
-  for (const side of [1, -1]) {
+  if (l.look !== 'rail') for (const side of [1, -1]) {
     const pts = [];
     for (let k = 0; k <= 60; k++) pts.push(new THREE.Vector3(...at(Math.max(ts[0], Math.min(ts[ts.length - 1], k / 60)), side)));
     for (const t of l.towers) for (const o of t.station ? [-1, 0, 1] : [0]) pts.push(new THREE.Vector3(...at(Math.max(ts[0], Math.min(ts[ts.length - 1], t.t + o * level(l, t))), side)));   // each tower, and where it runs level through a station
@@ -108,8 +111,8 @@ export function drawLift(scene, l, flat) {
   }
   // The chairs (a double, with a hook carrier for a bike behind its back rest), a gondola's red cabins with a bike rack on the
   // side, or a T-bar's bars wound up on their springs: one instanced mesh a lift.
-  const rope = ropeOf(l), count = Math.floor(rope.total / GAP[kind]), gap = rope.total / count;   // evenly round it
-  const hung = new THREE.InstancedMesh(boxes(SHAPES[kind]), mat, count);
+  const rope = ropeOf(l), count = l.look === 'rail' ? 2 : Math.floor(rope.total / GAP[kind]), gap = rope.total / count;   // evenly round it
+  const hung = new THREE.InstancedMesh(boxes(LOOKS[l.look]?.hung ?? SHAPES[kind]), mat, count);
   hung.boundingSphere = new THREE.Sphere(new THREE.Vector3((ax + bx) / 2, (at(0, 0)[1] + at(1, 0)[1]) / 2, (az + bz) / 2), Math.hypot(bx - ax, bz - az, at(1, 0)[1] - at(0, 0)[1]) / 2 + 25);   // round the whole line, wherever the chairs are on it
   hung.castShadow = kind === 'gondola';
   scene.add(hung);
@@ -172,7 +175,7 @@ export function createLiftRide({ scene, camera, bike, state, sound, toast, setRi
   addEventListener('pointermove', e => { if (!r || !drag) return; camYaw -= (e.clientX - drag[0]) * 0.006; camPitch = Math.max(-0.15, Math.min(1.2, camPitch + (e.clientY - drag[1]) * 0.004)); drag = [e.clientX, e.clientY]; });
   addEventListener('pointerup', () => { drag = null; });
   addEventListener('wheel', e => { if (r) dist = Math.max(3.5, Math.min(25, dist * (e.deltaY > 0 ? 1.1 : 0.9))); }, { passive: true });
-  const chair = new THREE.Mesh(boxes(CHAIR), mat), cabin = new THREE.Mesh(boxes(OPEN_CABIN), mat), bar = new THREE.Group(), pole = new THREE.Mesh(boxes([[0.06, 1, 0.06, 0x555555, 0, -0.5, 0]]), mat), tee = new THREE.Mesh(boxes([[0.9, 0.07, 0.07, 0x9aa0a6, 0, 0, 0]]), mat);
+  const chair = new THREE.Mesh(boxes(CHAIR), mat), cabin = new THREE.Mesh(boxes(OPEN_CABIN), mat), plain = { chair: chair.geometry, gondola: cabin.geometry }, worn = {}, bar = new THREE.Group(), pole = new THREE.Mesh(boxes([[0.06, 1, 0.06, 0x555555, 0, -0.5, 0]]), mat), tee = new THREE.Mesh(boxes([[0.9, 0.07, 0.07, 0x9aa0a6, 0, 0, 0]]), mat);
   bar.add(pole, tee); pole.castShadow = tee.castShadow = true;
   const plate = new THREE.Mesh(boxes([[0.14, 0.05, 0.3, 0xf4f1e6, 0, 0.03, 0], [0.05, 0.12, 0.05, 0x8a8f94, 0, -0.04, 0]]), mat);
   for (const m of [chair, cabin, pole, tee, plate]) shown(m, { riding: true });
@@ -224,12 +227,14 @@ export function createLiftRide({ scene, camera, bike, state, sound, toast, setRi
     const go = { from: [bike.x, bike.z, bike.heading], at: b, up: b.up, to, exit: stop.off[b.up ? 'up' : 'down'] };
     const lenUp = Math.abs(stop.t - b.t) * line.len, s0 = line.rope ? line.rope[b.up ? 'up' : 'down'](b.t) : 0;
     const secs = kind === 'cable' ? Math.min(10, 4 + lenUp / 30) : kind === 'tbar' ? Math.min(16, 6 + lenUp / 40) : Math.min(28, Math.max(10, 10 + lenUp / 45));
+    const own = LOOKS[line.look]?.ridden, geo = own ? worn[line.look] ??= boxes(own) : plain[kind];   // a lift with a look of its own: its own seat or cabin to ride in
+    if (kind === 'chair') chair.geometry = geo; if (kind === 'gondola') { cabin.geometry = geo; cabin.matrixAutoUpdate = line.look !== 'rail'; }
     r = { line, kind, ...go, lenUp, s0, secs, phase: 'board', k: 0, u: 0, hurry: 0 };
     camYaw = line.heading + Math.PI + (kind === 'gondola' ? 0 : 0.7); camPitch = kind === 'tbar' || kind === 'cable' ? 0.25 : 0.3; dist = kind === 'gondola' ? 11 : 7.5;   // a gondola's terminal is walled: look in at its open end
     cue.style.display = 'block';
   }
   // The cable point the chair (or cabin, or bar) hangs from at `s` metres along the line from where you got on.
-  const hangAt = s => { const p = ropeAt(r.s0 + s); return [p.x, p.y, p.z, p.heading]; };
+  const hangAt = s => { const p = r.p = ropeAt(r.s0 + s); return [p.x, p.y, p.z, p.heading]; };
   function finish(quiet = false) {
     const l = r.line, k = r.kind;
     chair.visible = cabin.visible = bar.visible = plate.visible = false; chair.scale.x = 1; chair.rotation.z = 0;
@@ -242,7 +247,7 @@ export function createLiftRide({ scene, camera, bike, state, sound, toast, setRi
     r = null;
     done();
     did('lift', 1, name);                           // awards.js
-    if (!quiet) toast(k === 'gondola' ? `Rode the ${name} ${to}${nag ? `, ${nag} taking up most of the cabin` : skied ? '' : ", the bike on the cabin's rack"}.` : k === 'tbar' ? `${up ? 'Pulled' : 'Let'} ${to} on the ${name}. Let go and roll on.`
+    if (!quiet) toast(k === 'gondola' ? `Rode the ${name} ${to}${nag ? `, ${nag} taking up most of the cabin` : skied ? '' : `, the bike on the ${{ cask: 'cask', rail: 'car' }[l.look] ?? 'cabin'}'s rack`}.` : k === 'tbar' ? `${up ? 'Pulled' : 'Let'} ${to} on the ${name}. Let go and roll on.`
       : k === 'cable' ? `The ${name} ${up ? 'pushed you up' : 'eased you down'} the hill.` : `Rode the ${name} ${to}${nag ? `, ${nag} in the other seat` : ''}.`, 4);
     save();
   }
@@ -295,6 +300,7 @@ export function createLiftRide({ scene, camera, bike, state, sound, toast, setRi
       const v = r.lenUp / r.secs * (1 + 2 * r.hurry), into = Math.min(1, r.k / 1.2), out = Math.min(1, Math.max(0.15, (r.lenUp - (r.s || 0)) / (v * 1.2)));
       r.s = Math.min(r.lenUp, (r.s || 0) + v * Math.min(into, out) * dt);
       const c = hangAt(r.s);
+      if (l.look === 'rail' && r.k < 2.5) { camYaw += (h + 2 * Math.PI - 1 - camYaw) * Math.min(1, dt * 2.2); camPitch += (0.6 - camPitch) * Math.min(1, dt * 2.2); }   // out of the station, round to its own side: the track climbs too steeply to look along it
       if (k === 'chair') { placeChair(c[0], c[1], c[2], h); seatOnChair(c, h); hookBike(c, h); focus = [c[0], c[1] - 1.7, c[2]]; }
       else if (k === 'gondola') { placeCabin(c[0], c[1], c[2], h); rackBike(c[0], c[1], c[2], h, 1); inCabin(c, h); focus = [c[0], c[1] - 2.6, c[2]]; }
       else {
@@ -340,7 +346,7 @@ export function createLiftRide({ scene, camera, bike, state, sound, toast, setRi
     poseBike(bikeMesh(), bike);
   }
   function placeChair(x, y, z, h) { chair.visible = true; chair.position.set(x, y, z); chair.rotation.set(0, h, 0); if (skis()?.sits) { chair.scale.x = WIDE; chair.rotation.set(0, h, 0.02 * Math.sin(performance.now() / 700), 'YXZ'); } }
-  function placeCabin(x, y, z, h) { cabin.visible = true; cabin.position.set(x, y, z); cabin.rotation.set(0, h, 0); }
+  function placeCabin(x, y, z, h) { cabin.visible = true; cabin.position.set(x, y, z); cabin.rotation.set(0, h, 0); if (r.line.look === 'rail') { cabin.updateMatrix(); step(r.line, r.p, cabin.matrix); } }
   // A T-bar from the cable down to behind the saddle, its spring paid out to reach.
   function placeBar(x, y, z, px, pz, on) {
     // Hung straight down from the cable, or, pulling, leant down to the T behind the saddle.
@@ -374,7 +380,8 @@ export function createLiftRide({ scene, camera, bike, state, sound, toast, setRi
     facing: () => [Math.sin(r.line.heading), Math.cos(r.line.heading)],
     drift: () => { const v = r.phase === 'up' ? LIFT_SPEED : 0; return [Math.sin(r.line.heading) * v, Math.cos(r.line.heading) * v]; },   // for smoke: at the chairs' own speed, not the hurried one
     // Is p, a place on a rope, within `d` metres of the chair or cabin being ridden?
-    near(p, d) { const m = r.kind === 'gondola' ? cabin : r.kind === 'chair' ? chair : bar; return m.visible && Math.hypot(p.x - m.position.x, p.z - m.position.z) < d && Math.abs(p.y - m.position.y) < 3; },
+    beside: l => r?.line.name === l.name && r.p,                                  // where on its track the car being ridden is, for the other one
+    near(p, d) { if (!r) return false; const m = r.kind === 'gondola' ? cabin : r.kind === 'chair' ? chair : bar; return m.visible && Math.hypot(p.x - m.position.x, p.z - m.position.z) < d && Math.abs(p.y - m.position.y) < 3; },
     abandon() { if (r) finish(true); },
   };
 }

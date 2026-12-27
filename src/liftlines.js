@@ -14,6 +14,8 @@ import { COURSES } from './venues.js';
 export const HANGS = { chair: 4, gondola: 4.6, tbar: 2.4 };
 const LOW = { chair: 2.7, gondola: 3.9, tbar: 2.4 };   // the least of it, at the edge of a station's deck, where the cable comes down to the load line
 const BEHIND = [[1.6, 2.58], [2, 2.38]];               // the bike hung behind a chair: how far back it reaches (and half a metre, for ground looked at by the metre) and how low. It is still over the deck when the chair has left it
+const RAIL_HANGS = 4.1, RAIL_LOW = 3.7, RAIL_OVER = 6.7;   // a hill railway's car: its floor is 3.7 m under its "cable", on rails that may lie close to the ground, or on a trestle over a trail
+const hangs = l => l.look === 'rail' ? RAIL_HANGS : HANGS[world.liftKind(l)];
 const DECK = 6.5, OVER_PATH = 5.6;                     // half a deck's length; and over a trail, a rider and bike pass under a hung bike
 const CLEAR = 0.02, KINK = 0.3, SPAN = 170;                          // a tower that bends the line up more than this (rise over run) stands in a hollow; the longest span left without one
 
@@ -32,7 +34,8 @@ export function cableY(l, t) {
 // The rope's whole way round, `s` metres along it: up one side, round the top station's wheel, down the other, round the
 // bottom's. at(s) is { x, y, z, heading } of a point on the cable; up(t) and down(t) are the s of a place t of the way up, on that side.
 export function ropeOf(l) {
-  const R = world.LIFT_LOOK[world.liftKind(l)].across, T = l.towers, m0 = T[0].t * l.len, m1 = T[T.length - 1].t * l.len, run = m1 - m0, bend = Math.PI * R, total = 2 * (run + bend);
+  if (l.look === 'rail') return trackOf(l);
+  const R = world.lookOf(l).across, T = l.towers, m0 = T[0].t * l.len, m1 = T[T.length - 1].t * l.len, run = m1 - m0, bend = Math.PI * R, total = 2 * (run + bend);
   const spot = (m, v, heading) => { const [x, z] = onLine(l, m, v); return { x, y: cableY(l, Math.max(m0, Math.min(m1, m)) / l.len), z, heading }; };
   const at = s => {
     s = ((s % total) + total) % total;
@@ -46,17 +49,27 @@ export function ropeOf(l) {
   };
   return { total, at, up: t => t * l.len - m0, down: t => run + bend + m1 - t * l.len };
 }
+// A hill railway's has no way round: a track up and a track down beside it, and a car stops at the end of its own. `high(m)`: how high, m metres up from the bottom.
+function trackOf(l) {
+  const R = world.lookOf(l).across, run = l.towers.at(-1).t * l.len - l.towers[0].t * l.len, m0 = l.towers[0].t * l.len, down = 1e6;
+  const high = m => cableY(l, (m0 + Math.max(0, Math.min(run, m))) / l.len);
+  const at = s => {
+    const back = s > down / 2, m = Math.max(0, Math.min(run, back ? run - (s - down) : s)), [x, z] = onLine(l, m0 + m, back ? -R : R);
+    return { x, y: high(m), z, m, way: back ? -1 : 1, heading: back ? l.heading + Math.PI : l.heading };
+  };
+  return { total: 2 * run, run, at, high, up: t => t * l.len - m0, down: t => down + m0 + run - t * l.len };
+}
 const onLine = (l, m, v = 0) => [l.from[0] + l.ux * m + l.uz * v, l.from[1] + l.uz * m - l.ux * v];
 // The lowest the cable may be, metre by metre up a lift: what is under it (ground, a roof, the railway's trains and the roof of its platform) and what
 // hangs from it. -Infinity over the stations' own decks.
 export function floorOf(l) {
-  const kind = world.liftKind(l), across = world.LIFT_LOOK[kind].across, wide = kind === 'gondola' ? 1.3 : 0.7, out = [];
+  const kind = world.liftKind(l), across = world.lookOf(l).across, wide = kind === 'gondola' ? 1.3 : 0.7, out = [];
   const roofs = world.BUILDINGS.filter(b => { const [m, v] = local(l, b.x, b.z), r = Math.hypot(b.w, b.d) / 2 + across + 1; return m > -r && m < l.len + r && Math.abs(v) < r; });
   const rails = RAIL.lines.flatMap(r => r.pts.filter(p => p.kind !== 'tun').map(p => [p.x, p.z, p.y + 3.6, across + (p.s > r.len - PLATFORM ? 5.5 : 3.5)])).filter(([x, z, , r]) => { const [m, v] = local(l, x, z); return m > -5 && m < l.len + 5 && Math.abs(v) < r; });
   for (let m = 0; m <= l.len; m++) {
     const d = Math.min(...l.stops.map(s => Math.abs(s.t * l.len - m)));
     if (d < DECK) { out.push(-Infinity); continue; }
-    const hang = Math.min(HANGS[kind], LOW[kind] + (d - DECK) * 0.15);
+    const hang = Math.min(hangs(l), (l.look === 'rail' ? RAIL_LOW : LOW[kind]) + (d - DECK) * 0.15);
     let y = -Infinity;                                  // (a gondola's bike rack stands out past the cabin)
     for (const v of [-across - wide, -across, 0, across, across + wide]) {
       const [x, z] = onLine(l, m, v);
@@ -65,7 +78,7 @@ export function floorOf(l) {
       for (const b of roofs) if (Math.abs(x - b.x) < b.w / 2 + 0.5 && Math.abs(z - b.z) < b.d / 2 + 0.5) y = Math.max(y, world.height(b.x, b.z) + (b.h || 5) * 1.4 + hang);
     }
     const [x, z] = onLine(l, m), [gap, path] = world.nearestPath(x, z);
-    if (kind !== 'tbar' && d > 14 && path && gap < path.half + across) y = Math.max(y, world.height(x, z) + OVER_PATH);
+    if (kind !== 'tbar' && d > 14 && path && gap < path.half + across) y = Math.max(y, world.height(x, z) + (l.look === 'rail' ? RAIL_OVER : OVER_PATH));
     for (const [a, b, top, r] of rails) if (Math.hypot(a - x, b - z) < r) y = Math.max(y, top + hang);
     out.push(y);
   }
@@ -87,7 +100,7 @@ export function fitLifts() {
   for (const l of world.LIFTS) {
     const kind = world.liftKind(l);
     if (kind === 'cable') continue;
-    const look = world.LIFT_LOOK[kind], floor = floorOf(l), T = l.towers, was = new Set(T);
+    const look = world.lookOf(l), floor = floorOf(l), T = l.towers, was = new Set(T);
     const near = things.filter(([x, z, r]) => { const [m, v] = local(l, x, z); return m > -r && m < l.len + r && Math.abs(v) < r; });
     const room = m => {
       const [x, z] = onLine(l, m), [gap, path] = world.nearestPath(x, z);
@@ -147,8 +160,9 @@ export function fitLifts() {
     for (const t of T) if (!was.has(t)) { world.addSolid(t.x, t.z, l.ux, l.uz, 0.25, 0.25); fitted.added++; }
     for (const t of was) if (!T.includes(t)) { world.dropSolid(t.x, t.z); fitted.gone++; }
   }
+  for (const l of world.LIFTS) if (l.look === 'rail') standTrack(l);
   // Trees that reach up into the chairs, or stand where a new tower does. One with a race plate on it stays.
-  const lines = world.LIFTS.filter(l => world.liftKind(l) !== 'cable').map(l => ({ l, half: world.LIFT_LOOK[world.liftKind(l)].across + 0.7, hang: HANGS[world.liftKind(l)] }));
+  const lines = world.LIFTS.filter(l => world.liftKind(l) !== 'cable').map(l => ({ l, half: world.lookOf(l).across + 0.7, hang: hangs(l) }));
   fitted.felled = world.clearTrees((x, z, t) => lines.some(({ l, half, hang }) => {
     const [m, v] = local(l, x, z);
     if (m < 0 || m > l.len || Math.abs(v) > half + 6) return false;
@@ -156,5 +170,16 @@ export function fitLifts() {
     return hit && !world.PLATES.some(p => Math.hypot(p.x - x, p.z - z) < 1.5);
   }));
   return fitted;
+}
+// A railway's trestles: a pair of legs under each track every 4 m wherever the ground is more than half a metre under it, and none on a trail.
+function standTrack(l) {
+  l.bents = [];
+  const half = world.lookOf(l).across;
+  for (let m = DECK + 1; m < l.len - DECK - 1; m += 4) for (const v of [-half, half]) {
+    const [x, z] = onLine(l, m, v), foot = Math.min(...[-0.55, 0.55].map(o => world.height(...onLine(l, m, v + o)))), [gap, path] = world.nearestPath(x, z);
+    if (cableY(l, m / l.len) - 3.95 - foot < 0.5 || (path && gap < path.half + 1.2)) continue;
+    l.bents.push({ m, v, foot });
+    world.addSolid(x, z, l.ux, l.uz, 0.1, 0.6);
+  }
 }
 const CROWN = [1.5, 2.5, 2.6, 1.2, 0.9], TALL = 10;    // how wide each kind of tree (world.TREES) reaches and how tall it stands, at size 1
