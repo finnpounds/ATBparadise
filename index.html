@@ -164,6 +164,8 @@
   body.in-game #found { top: 66px; }   /* under the game's own line */
   .findcard { width: fit-content; max-width: 380px; margin-top: 8px; background: rgba(30, 30, 32, .9); color: #fff; text-align: center; }
   #prompt { bottom: 96px; padding: 9px 18px; font-weight: 600; font-size: 15px; }
+  #prompt button { pointer-events: auto; cursor: pointer; margin: -5px -10px -5px 14px; padding: 5px 12px; border: 0; border-radius: 8px; background: #facc15; color: #1c1917; font: inherit; }   /* at a counter: the shop, beside talking */
+  #prompt button.solo { margin-left: -10px; }
   #found.show, #prompt.show { opacity: 1; }
   body.off-bike #prompt:not(.show) { transition: none; }   /* a job's own help comes up in the same place: this one is gone at once, not faded through it */
   body.in-workshop #found, body.in-workshop #prompt { display: none; }

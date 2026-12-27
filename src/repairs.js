@@ -184,12 +184,14 @@ function check(s, ev, at) {
 }
 // A few times a second, with where the rider is. Events: 'say', 'done' as story.js's, and 'page' (a logbook page), 'refit' (the bike
 // has changed), 'reveal' { x, z, r }, 'tip' { x, z, who, title }, 'mend' { crossing }, 'ring', 'train', 'scene' { id } (scenes.js).
+// Come to somebody: near them, or stopped (or on foot) as far off as their shop's own button reaches. That button came up first and there was no other (Finn, 2026-12-26).
+const metAt = (k, at, r = 4.5) => { const d = Math.hypot(k.x - at.x, k.z - at.z); return d < r || r === 4.5 && (at.vx === undefined ? d < 7 : d < 12 && Math.hypot(at.vx, at.vz) < 1.2); };
 export function tick(s, at, pad, touch) {
   const ev = [], w = s.work;
   wren.keep(s);
   if (!w.met) {
     const k = CHAPTER.meet.where();
-    if (Math.hypot(k.x - at.x, k.z - at.z) < 4.5) {
+    if (metAt(k, at)) {
       w.met = true;
       const pay = quest(CHAPTER.meet.pay);
       s.caps += pay;
@@ -208,7 +210,7 @@ export function tick(s, at, pad, touch) {
   moves(s, at, ev);
   about(s, at, ev);
   const e = w.met && (closing(s) || !main(s).length) && CHAPTER.after[w.end];
-  if (e && w.said === e.id && e.near && Math.hypot(e.near().x - at.x, e.near().z - at.z) < (e.reach ?? 4.5)) {
+  if (e && w.said === e.id && e.near && metAt(e.near(), at, e.reach)) {
     const pay = quest(e.pay ?? 0);
     s.caps += pay;
     ev.push({ kind: 'done', goal: e.goal, pay });
