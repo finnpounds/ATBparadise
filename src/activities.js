@@ -46,6 +46,7 @@ import { createSmoke } from './smoke.js';
 import { SMOKE_TRICKS, createPicker, trickOf, tricksDone } from './smoketricks.js';
 import { createWalker, stepWalker, gait, behind, drift as lookDrift } from './footwork.js';
 import { makeArmParts, worn, bend, SHOULDER, PAST } from './ownarm.js';
+import { gunShape } from './gunshapes.js';
 import { aimGrip, makeAimHands, raise, kick, flick, atRest, sway } from './aimhands.js';
 import { idle, stance, inAir, swing as swingOff, stoop, STOOP, STOOPED, thrower, throwing, working, kneel, KNEEL, catching, lying, CHEW, biting, chewing, FLING, flinging, CALL, calling } from './bodywork.js';
 import { footFirst } from './views.js';
@@ -336,6 +337,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
   }
   const tint = (g, color) => g.userData.spin.children[0].material.color.setHex(color);
   const discMesh = discLook(0xf2c531);
+  const shotStuffs = {}, shotStuff = g => g.hue == null ? stoneMesh.material : shotStuffs[g.look] ??= new (g.bright ? THREE.MeshBasicMaterial : THREE.MeshLambertMaterial)({ color: g.hue });   // what flies out of a toy is its own colour
   const stoneMesh = put(new THREE.IcosahedronGeometry(0.03, 0), 0x777777, 0, 0, 0);
   discMesh.visible = stoneMesh.visible = false; forFriends(discMesh, { game: false }); forFriends(stoneMesh);
   // Your discs and slingshots (gear.js): what you own and what is in your hand.
@@ -2011,6 +2013,9 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
   const gunBox = (w, h, d, mat, x, y, z, parent = gunGroup) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); parent.add(m); return m; };
   function buildGun(g) {
     gunGroup.clear(); gunMoving = null;
+    if (g.toy) {                                   // the toys and the flare gun are the same shapes as from outside, turned round to point away
+      const q = new THREE.Group(), long = g.grip || g.type === 'auto'; gunShape(q, g.look, g.hue); q.rotation.y = Math.PI; if (long) q.scale.set(0.5, 0.5, 1.25); q.position.set(long ? 0.045 : 0.01, long ? -0.115 : -0.12, long ? -0.46 : -0.64); gunGroup.add(forFriends(q)); return;
+    }
     if (g.look === 'revolver') {                   // the back of the frame and hammer, the cylinder, a long barrel past it
       gunBox(0.016, 0.018, 0.2, gunMats.steel, 0.01, -0.08, -0.82); gunBox(0.036, 0.036, 0.045, gunMats.steel, 0.01, -0.088, -0.69);
       gunBox(0.022, 0.04, 0.03, gunMats.steel, 0.01, -0.088, -0.65); gunBox(0.008, 0.016, 0.01, gunMats.steel, 0.01, -0.062, -0.635);
@@ -2407,7 +2412,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     bandGeo.attributes.position.needsUpdate = true;
     pouch.position.set(0, py, pz);
     if (m.shotT > 0.3) m.pulled = type === 'bow' ? drawn : slung;   // let go, the hand stays back where it was
-    aimHands.show(held.visible ? held : null, aimGrip(g.look === 'revolver' ? 'revolver' : type, { drawn, load: m.load, work: type === 'lever' && m.cockT > 0 ? 1 - m.cockT / g.cock : 0, pump: type === 'pump' ? gunMoving?.rotation.x ?? 0 : 0,
+    aimHands.show(held.visible ? held : null, aimGrip(g.look === 'revolver' ? 'revolver' : g.grip ?? type, { drawn, load: m.load, work: type === 'lever' && m.cockT > 0 ? 1 - m.cockT / g.cock : 0, pump: type === 'pump' ? gunMoving?.rotation.x ?? 0 : 0,
       string: type === 'bow' ? [0.07, -0.045, -1.05 + m.pulled * 0.42] : [0, -0.05 - 0.05 * m.pulled, -0.5 + 0.28 * m.pulled] }));
   }
 
@@ -4093,7 +4098,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
       const s = Object.assign(launch('stone', ...e, at.yaw + r * Math.cos(a), at.pitch + r * Math.sin(a), fire, g), { drawn: fire, from: [p.x, p.z], warp: !mounting && shotWarp() && !shots.some(o => o.s.warp) });
       const mesh = stonePool.pop() ?? forFriends(stoneMesh.clone());
       if (!mesh.parent) scene.add(mesh);
-      mesh.visible = false; mesh.scale.setScalar(g.type === 'sling' ? 1.6 : 0.6);
+      mesh.visible = false; mesh.scale.setScalar(g.type === 'sling' ? 1.6 : g.big ?? 0.6); mesh.material = shotStuff(g);
       shots.push({ s, mesh, arrow: isArrow(g), pts: [] });
       q.shotT = 0;
       shotSound(g, sound);
@@ -4187,7 +4192,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
       if (shaft) { arrow.visible = s.done !== 'can' && s.done !== 'gone'; if (arrow.visible) aimArrow(arrow, s); }
       else { mesh.visible = !s.done; mesh.position.set(s.x, s.y, s.z); }
       if (i === shots.length - 1) {                  // the newest leaves a line
-        stoneTrail.visible = !s.done; stoneTrail.material.color.setHex(s.warp ? WARP : 0xffffff);
+        stoneTrail.visible = !s.done; stoneTrail.material.color.setHex(s.warp ? WARP : s.g?.hue ?? 0xffffff);
         pts.unshift(s.x, s.y, s.z); pts.length = Math.min(pts.length, TRAIL * 3);
         const arr = trailGeo.attributes.position.array;
         for (let k = 0; k < TRAIL * 3; k++) arr[k] = pts[Math.min(k, pts.length - 3 + (k % 3))];
@@ -6380,6 +6385,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     hangOn: () => { if (mode?.kind === 'foot') mode.hang = { a: null }; },   // the same
     perch: () => mode?.kind === 'foot' && me.visible ? dressed?.perch ?? null : null,   // your shoulders on foot, for a cat (animals.js)
     // Where you stand when walking about off the bike (for friends to see), or null on the bike.
+    rideAgain: () => getOn(),                       // called away to somewhere else on the bike (the next leg of a long race)
     standing: () => afoot ? { x: me.position.x, z: me.position.z, yaw: mode?.para?.heading ?? me.rotation.y } : null,
     // You off the bike for a lift (lifts.js): stood at (x, y, z) facing yaw, or sat (a chair's seat 0.46 m up), or put away (null).
     // On a lift (lifts.js): where you are, sat on the chair (p.sit) or stood at the load line. Sitting down and getting up

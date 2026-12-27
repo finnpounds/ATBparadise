@@ -55,7 +55,7 @@ export function holdOf(look, eye, yaw, pitch, { drawn = 0, k = 1, up = 1 } = {})
   const both = (g, h) => ({ grip: at(g[0], g[1] - low, g[2]), hands: h.map(([x, y, z]) => at(g[0] + x, g[1] - low + y, g[2] + z)) });
   if (look === 'sling') return both([0.0, -0.12, 0.52], [[0, 0.09, -0.13 - 0.3 * drawn], [0, -0.03, -0.01]]);
   if (look === 'bow') return both([0.0, -0.1, 0.54], [[0.02, 0, -0.1 - 0.36 * drawn], [0, 0, 0.02]]);
-  if (look === 'pistol' || look === 'revolver') return both([0.05, -0.1, 0.46], [[0, -0.03, -0.02], [-0.035, -0.055, -0.01]]);
+  if (look === 'pistol' || look === 'revolver' || look === 'dart' || look === 'flare') return both([0.05, -0.1, 0.46], [[0, -0.03, -0.02], [-0.035, -0.055, -0.01]]);
   if (look === 'blowgun') return both([0, -0.15, 0.42], [[0, 0.05, -0.12], [0, 0.05, 0.08]]);
   return both([0.1, -0.13, 0.27], [[0, -0.04, -0.03], [0, -0.02, look === 'crossbow' ? 0.2 : 0.25]]);
 }

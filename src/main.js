@@ -187,6 +187,9 @@ import { createSkiing } from './skiing.js';
 import { createSkating } from './skating.js';
 import { createHorseback } from './horseback.js';
 import { createMounted } from './mounted.js';
+import { createMountGames } from './mountgames.js';
+import { courses } from './mountruns.js';
+import { pistes } from './pistes.js';
 import { layHorsePlaces, COURSES as HORSE_PLACES } from './horsecourse.js';
 import { cutRuns, onRun } from './pistes.js';
 import { layMetro, METRO, stationAt, legs as metroLegs } from './metro.js';
@@ -3304,6 +3307,19 @@ const mountNow = () => {
 };
 const mounted = window.mounted = createMounted({ scene, camera, world, state, activities, sound, toast: (...a) => toast(...a), rumble: (...a) => rumble(...a), firstPerson: () => firstPerson(), touching: () => touch.active, mount: mountNow,
   busy: () => workshop.isOpen() || bigmap.isOpen() || settings.isOpen() || jobs.isOpen() || dayPage.isOpen() || !!treeView?.isOpen(), save: () => save() });
+// Target runs and paintball from a mount (mountgames.js), and getting you to the next leg of the big one: there, onto what it is ridden on.
+const mountGames = SECOND ? null : window.mountGames = createMountGames({ scene, world, state, mounted, mount: mountNow, sound, toast: (...a) => toast(...a), earn: (...a) => earn(...a), save: () => save(), padded: () => padSeen, touching: () => touch.active,
+  list: () => courses(HERDS, pistes(world)), snow: c => skiing.season(c.x, c.z), here: () => activities.standing() ? activities.walker().position : bike, clear: () => !learning(state) && !cutscene.on() && !photo.busy() && !moments?.on(),
+  bots: n => { const first = Math.floor(Math.random() * ROSTER.length); return Array.from({ length: n }, (_, i) => { const at = (first + i * 5) % ROSTER.length, who = someone(at + 1); return { name: ROSTER[at].name, who, colours: personLook(who) }; }); },
+  place(c, go) {
+    if (!go.put) { go.put = true; if (mounted.up()) mounted.lower(); if (activities.standing()) activities.rideAgain(); putBike(...(c.kind === 'boat' ? [c.launch.x, c.launch.z, c.launch.yaw] : [c.x, c.z, c.heading])); bike.auto = true; return false; }
+    if (go.t < 1.2 || go.up) return !!go.up;
+    if (c.kind === 'horse') { const h = livestock.herds.filter(h => h.kind === 'horse' && h.beasts).flatMap(h => h.beasts).filter(b => !b.small && !b.ridden).sort((a, b) => Math.hypot(a.x - c.x, a.z - c.z) - Math.hypot(b.x - c.x, b.z - c.z))[0]; if (!h || !horseback.start(h)) return false; horseback.put(c.x, c.z, c.heading); }
+    if (c.kind === 'boat') { boating.takeCanoe(c.launch); if (!boating.on()) return false; }
+    if (c.kind === 'ski') { skiing.start(c.x, c.z, c.heading); firstFrame = true; }
+    if (c.kind === 'air') { const o = flying.here(); if (!o) return false; o.go(); }
+    return go.up = true;
+  } });
 const legends = createLegends({ scene, world, bike, places: LAIRS, light: () => daylight().day }), legendPics = legendWall(scene, world, state);   // the legendary animals, and their pictures up on the garage
 window.legends = legends;
 // Songbirds round the eye (birds.js, songbirds.js): they sing, flush from the bike, and go on the life list seen or heard.
@@ -5602,7 +5618,7 @@ function mapMarks(full) {
   }
   for (const i of state.summits) marks.push({ x: world.SUMMITS[i].x, z: world.SUMMITS[i].z, color: '#6b7280', kind: 'summit', label: full && US.feet(world.SUMMITS[i].asl) });
   if (full) for (const D of DRAWS) if (!D.stuck) marks.push({ x: D.x, z: D.z, color: '#0e7490', icon: '🌉', kind: 'places', label: `${D.name}: opens for the boats` });
-  marks.push(...meetups.marks(full), ...activities.marks(full), ...critters.marks(full), ...trailWork.marks(full), ...party.marks(full));
+  marks.push(...meetups.marks(full), ...activities.marks(full), ...critters.marks(full), ...trailWork.marks(full), ...party.marks(full), ...(full && !learning(state) ? mountGames?.marks() ?? [] : []));
   for (const i of state.revealed) if (!state.found.includes(i)) {
     const s = world.STASHES[i], r = world.RARITY[world.rarity(s)];
     const tip = state.tips?.find(t => t.i === i);
@@ -6204,7 +6220,7 @@ function flyFrame(dt, pad, now) {
   seasonNow(dt);
   moveChairs(now);
   activities.golfTick(dt);
-  mounted.after(dt, { pad: padNow });
+  mounted.after(dt, { pad: padNow }); mountGames?.frame(dt);
   renderer.render(scene, camera);
 }
 // On a lift (lifts.js): the right stick, J L I K or a mouse drag looks round, ✕, Space or Enter held hurries it.
@@ -6348,7 +6364,7 @@ function afterYou(dt, now, marks, speed) {
   activities.golfTick(dt);
   if ((sinceSave += dt) > 10) { sinceSave = 0; save(); }
   minimap.draw(bike, marks, [], bike.wind, stepQuiet(quiet, speed, false, dt));
-  mounted.after(dt, { pad: padNow });
+  mounted.after(dt, { pad: padNow }); mountGames?.frame(dt);
   renderer.render(scene, camera);
 }
 // On skis: the skier in place of the bike, the world going on round you as it does on foot (footWorld).
@@ -6445,7 +6461,7 @@ function boatFrame(dt, pad, now) {
   moveChairs(now);
   activities.golfTick(dt);
   if ((sinceSave += dt) > 10) { sinceSave = 0; save(); }
-  mounted.after(dt, { pad: padNow });
+  mounted.after(dt, { pad: padNow }); mountGames?.frame(dt);
   renderer.render(scene, camera);
 }
 
@@ -6927,7 +6943,7 @@ renderer.setAnimationLoop(now => {
     seasonNow(dt);
     moveChairs(now);                                  // lifts, trains and ferries go on too (they stood still until 2026-12-24)
     if (activities.game() === 'menu') benchPictures();
-    mounted.after(dt, { pad: padNow });
+    mounted.after(dt, { pad: padNow }); mountGames?.frame(dt);
     if (!activities.film.render()) renderer.render(scene, school?.eye(camera) ?? camera);
     activities.cell.draw();
     return;
@@ -7214,7 +7230,7 @@ renderer.setAnimationLoop(now => {
     state.boost > 0 && `coffee ${clock(state.boost).slice(0, -2)}`, state.rested > 0 && `rested ${clock(state.rested).slice(0, -2)}`, state.buzz > 0 && `buzzed ${clock(state.buzz).slice(0, -2)}`, state.steady > 0 && `steady ${clock(state.steady).slice(0, -2)}`, state.high > 0 && `high ${clock(state.high).slice(0, -2)}`, state.fed > 0 && `fed ${clock(state.fed).slice(0, -2)}`, state.parcels.length && `${state.parcels.length} parcel${state.parcels.length > 1 ? 's' : ''}`,
     state.trouble && `⚠ ${troubleName(state.trouble)}`, `caps ${state.caps}`, `kits ${state.kits}`, at >= 0 && world.WORKSHOPS[at].name].filter(Boolean).join(' · ');
   minimap.draw(bike, marks, [sprint && { pts: sprint.s.pts.slice(sprint.k), color: '#38bdf8' }, activities.route(), errand()].filter(Boolean), bike.wind, stepQuiet(quiet, speed, bike.walking, dt));   // the race being ridden, lit up
-  mounted.after(dt, { pad: padNow });
+  mounted.after(dt, { pad: padNow }); mountGames?.frame(dt);
   renderer.render(scene, school?.eye(camera) ?? camera);
 });
 

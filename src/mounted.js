@@ -14,7 +14,7 @@ const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (v, a, b) => Mat
 
 // mount(): what you are on, or null: { kind (SEATS), eye(v), facing, speed, hold(H) draws your arms round it (H null: let go), look(yaw) as it is put away }.
 export function createMounted({ scene, camera, world, state, activities, sound, toast, rumble, firstPerson, touching, mount, busy, save }) {
-  let up = 0, on = false, yaw = 0, pitch = 0, fov = LOOK.fov, was = null, gunId = '', tellT = 0, sat = null, told = 0, last = null, marks = null, forced = null, hand = null, shownOn = false, hintT = 0, hintOn = '';
+  let up = 0, on = false, yaw = 0, pitch = 0, fov = LOOK.fov, was = null, gunId = '', tellT = 0, sat = null, told = 0, last = null, marks = null, forced = null, swapper = null, hand = null, shownOn = false, hintT = 0, hintOn = '';
   const keys = {}, btn = { pull: false, steady: false, swap: false }, eye = new THREE.Vector3(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), T = new THREE.Vector3(), M = new THREE.Matrix4(), UP = new THREE.Vector3(0, 1, 0);
   const group = new THREE.Group(), built = {}; group.visible = false; scene.add(group);
   const cordMat = new THREE.MeshLambertMaterial({ color: 0xe9e2cf }), cords = [0, 1].map(() => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 1, 5), cordMat); m.visible = false; scene.add(m); return m; });
@@ -49,12 +49,12 @@ export function createMounted({ scene, camera, world, state, activities, sound, 
     mount()?.look?.(yaw); if (document.pointerLockElement) document.exitPointerLock?.();
     hush(); sound.click?.();
   }
-  function next(pad, by = 1) { if (forced || mountGuns(state).length < 2) return; state.gear.mount = mountPick(state, by); sound.click?.(); tell(pad); save(); }
+  function next(pad, by = 1) { if (swapper?.(by)) return; if (forced || mountGuns(state).length < 2) return; state.gear.mount = mountPick(state, by); sound.click?.(); tell(pad); save(); }
 
   return {
     up: () => on, yaw: () => yaw, pitch: () => pitch, eye: () => last, raise, lower, toggle: pad => on ? (lower(), true) : raise(pad), mountGun: () => mountGun(id()),
-    // For a run or a match: a function that says what there is to hit, [{ x, y, z, r, name, hit(shot) }], and a thing to shoot with that everybody gets (null: your own).
-    set(o) { marks = o?.marks ?? null; forced = o?.gun ?? null; },
+    // For a run or a match: a function that says what there is to hit, [{ x, y, z, r, name, hit(shot) }], a thing to shoot with that everybody gets (null: your own), and swap(by), which has △ and 2 for as long as it says so.
+    set(o) { marks = o?.marks ?? null; forced = o?.gun ?? null; swapper = o?.swap ?? null; },
     // What the buttons and keys are to the gun, and the rest of them for the mount.
     pad(pad) {
       const b = i => (pad?.pad?.buttons[i]?.value ?? 0) > 0.5, r = b(3);

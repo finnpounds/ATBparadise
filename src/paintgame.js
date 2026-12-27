@@ -214,7 +214,7 @@ export function createPaintGame({ scene, camera, state, toast, sound, panel, sli
     const q = new THREE.Group(); gunShape(q, g.look, color); q.rotation.y = Math.PI; gunG.add(q);   // the camera looks along -z
     round(q, 0.045, 0x23262a, 0, -0.05, 0); stick(q, V(0, -0.06, -0.02), V(-0.06, -0.3, -0.35), 0.04, 0x3c4246);
     handMark(gunG, -1, 0, -0.05, 0);
-    if (!['pistol', 'revolver', 'sling', 'bow', 'blowgun'].includes(g.look)) handMark(gunG, 1, 0, -0.05, -0.26, true), round(q, 0.045, 0x23262a, 0, -0.03, 0.26);
+    if (!['pistol', 'revolver', 'sling', 'bow', 'blowgun', 'dart', 'flare'].includes(g.look)) handMark(gunG, 1, 0, -0.05, -0.26, true), round(q, 0.045, 0x23262a, 0, -0.03, 0.26);
     bake(q, true);
   }
 
