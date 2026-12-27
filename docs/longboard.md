@@ -252,3 +252,20 @@ Finn, on the list: "now and next seems good. Later is correctly named."; then "c
   in a tuck, none in a slide. Stood at speed the arms are back down (they had been put out at shoulder height earlier the same day, and looked stiff).
 - **Wind** (boardfx.js): up to 26 thin streaks past the camera from 27 mph, full by 49. The view now widens to 75 degrees, not 82: wider made the rider tiny.
 - Unfelt, all of it. Not built from "now": things standing close to the road. Not measured: frame cost on the Mac (three draws more than before the day began).
+
+## Real motion from clips
+
+- Finn (2026-12-27), of matching real footage: "just to make the rider sort of, I don't know, look much smoother on the board", and "potentially similar
+  stuff with like skiing ... and maybe even kendama too". So a clip's own motion, not only its look, is to be put on the rider. First: one heelside slide,
+  shown beside the stances as they are, before anything reaches players. **No real clip has been through it yet (2026-12-27).**
+- How: `tools/mocap/track_rider.ipynb` on Google Colab gives a file of numbers and a film with the bones drawn on it; `node tools/mocap/retarget.mjs
+  clip.motion.json clip.poses.json` puts that body on the deck (says heelside or toeside, how far round, when); `node tools/mocap/film.mjs clip.poses.json
+  out.mp4` films it beside the rider as it is now. `node tools/mocap/retarget_check.mjs` tries the middle step on made-up riders: a body shaken by 1.2 cm
+  and thrown off in three places comes back within 2 cm on average, 9 at the worst.
+- In the game: `rider.userData.motion = { pose, w }` in boardlook.js stands a tracked body in for the stance (w 0 to 1). Nothing sets it yet, and with it
+  unset nothing is different. How it keeps time with the physics (kick-out, hold, hook-up) is still to be settled.
+- The tracker is SAM 3D Body (Meta's SAM License, which allows this), the road's slope from Depth Anything V2 Metric Outdoor Small (Apache 2.0). Not
+  GVHMR or anything on SMPL (its license is for non-commercial research), and not MoGe's weights (non-commercial).
+- The tracker does not see the board. Where it points comes from the two ankles, so both feet must be on it, and its angle is measured from where it
+  pointed at the start, seen by a camera that follows: a camera that swings on its own puts that angle off.
+- Clips and the films made from them stay out of this repository: it is public, and they show people.
