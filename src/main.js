@@ -325,7 +325,9 @@ scene.add(rain);
 const SNOW_N = 900, snowPos = new Float32Array(SNOW_N * 3), snowSway = new Float32Array(SNOW_N);
 for (let i = 0; i < SNOW_N; i++) { snowPos.set([(Math.random() - 0.5) * 40, Math.random() * 20, (Math.random() - 0.5) * 40], i * 3); snowSway[i] = Math.random() * 6.28; }
 const snowGeo = new THREE.BufferGeometry(); snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
-const snowfall = new THREE.Points(snowGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.12, transparent: true, opacity: 0 }));
+const flake = document.createElement('canvas'); flake.width = flake.height = 32;   // round: up close a bare point is a white square
+{ const c = flake.getContext('2d'), g = c.createRadialGradient(16, 16, 6, 16, 16, 16); g.addColorStop(0, '#fff'); g.addColorStop(1, '#fff0'); c.fillStyle = g; c.fillRect(0, 0, 32, 32); }
+const snowfall = new THREE.Points(snowGeo, new THREE.PointsMaterial({ color: 0xffffff, map: new THREE.CanvasTexture(flake), size: 0.14, transparent: true, opacity: 0, depthWrite: false }));
 snowfall.frustumCulled = false; snowfall.visible = false;
 scene.add(snowfall);
 const SKY_RAIN = new THREE.Color(0x8c979e), SKY_CLEAR = new THREE.Color(SKY);
