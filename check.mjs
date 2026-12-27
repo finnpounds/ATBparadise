@@ -9070,6 +9070,12 @@ if (!process.env.MAP) {
     console.log(`\n======== ${MAPS[id].name} (MAP=${id}) ========`);
     failed = spawnSync(process.execPath, [new URL(import.meta.url).pathname], { env: { ...process.env, MAP: id }, stdio: 'inherit' }).status !== 0 || failed;
   }
+  {                           // the small sounds of things (foley.js), made whole
+    const { PROPS, make } = await import('./src/foley.js'), bad = [];
+    for (const k in PROPS) { const x = make(k, 44100, 7); if (x.some(v => !Number.isFinite(v)) || !x.some(v => Math.abs(v) > 0.9) || Math.abs(x.at(-1)) > 0.01) bad.push(`${k} is broken, silent or cut off`); }
+    console.log(bad.length ? `\nFAILED, the sounds:\n  ${bad.join('\n  ')}` : `\n${Object.keys(PROPS).length} small sounds made`);
+    failed ||= bad.length > 0;
+  }
   {                           // the downhill longboard (board.js), which has a hill of its own and no map
     const { checkBoard } = await import('./tools/boardcheck.mjs'), bad = checkBoard();
     console.log(bad.length ? `\nFAILED, the longboard:\n  ${bad.join('\n  ')}` : '\nThe longboard rides as it is meant to (node tools/boardcheck.mjs prints its numbers)');

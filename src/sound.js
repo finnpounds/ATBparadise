@@ -20,6 +20,7 @@
 import * as kit from './soundkit.js';
 import { context, awake, fed } from './soundwake.js';
 import { TAKES, createRoller, pops } from './tyres.js';
+import { PROPS, make as makeProp } from './foley.js';
 import { createAir } from './airsound.js';
 import { FAMILIES, createFreehub, split } from './freehub.js';
 
@@ -163,6 +164,7 @@ export function createSound() {
       many(key, 4, i => kit.chainOn(sr, seed + i, climb, front));
     many('paddleCatch', 4, i => kit.paddleCatch(sr, 1500 + i, 0.36));
     many('paddleLift', 4, i => kit.paddleLift(sr, 1510 + i));
+    for (const [kind, [, n]] of Object.entries(PROPS)) many('prop_' + kind, n, i => makeProp(kind, sr, 2000 + 20 * Object.keys(PROPS).indexOf(kind) + i));
     todo.push(() => { hullBed = bed(toBuffer(kit.hullLoop(sr)), 'lowpass', 900, 0.5, out); });
   }
   // The shifter's own clicks (soundkit.js shifter), made when the bike's shifter changes: three of each way, each hand,
@@ -176,6 +178,13 @@ export function createSound() {
     for (const [key, push, front] of [['pushR', true, false], ['letR', false, false], ['pushF', true, true], ['letF', false, true]])
       for (let i = 0; i < 3; i++) todo.push(() => { if (leverKind === kind) bank['lever_' + key].push(toBuffer(kit.shifter(kind, sr, seed + 4 * i + key.length + (front ? 2 : 0), push, front))); });
   }
+  // One of foley.js's small sounds, never quite the same twice. False if it is not made yet (the first second or two): the plain tones after it stand in.
+  function prop(kind, vol, { rate = 1, at = 0, pan = 0, wet = 0.1, spread = 0.04 } = {}) {
+    if (!ctx || !has('prop_' + kind)) return false;
+    play(pick('prop_' + kind), ctx.currentTime + at, { rate: rate * rnd(1 - spread, 1 + spread), vol: vol * rnd(0.88, 1.06), pan, wet });
+    return true;
+  }
+  const mallet = (freq, vol, at = 0, wet = 0.15) => prop('mallet', vol, { rate: freq / 880, at, wet, spread: 0 });
   // A crunch from a surface's bank, if it is made yet.
   function crunchAt(t, kind, vol, wet = 0.05, to = out) {
     if (!has('crunch_' + kind)) return false;
@@ -249,9 +258,12 @@ export function createSound() {
     if (v > 0.001) play(pick(kind), ctx.currentTime, { rate: rnd(0.93, 1.07), vol: v, pan, wet: Math.min(0.7, 0.15 + dist / 60), filter: ['lowpass', Math.max(900, 9000 * 15 / (dist + 15))] });
   }
 
-  // A short burst that fades out: a tone sliding from freq to `to`, or noise above freq.
-  function blip({ at = 0, freq, to, type = 'square', len = 0.04, vol = 0.2, noise = false, wet = 0, soft = 0, via = out, echo = verb }) {   // soft: s it takes to come up, for what is far off
+  // A short burst that fades out: a tone sliding from freq to `to`, or air: noise from freq up to a few times that, darker as it dies, and moving to `to`.
+  // Until 2026-12-27 the noise was everything above freq, up to where only dogs hear it, started at full: every cloth, pour and door was the same hard "tsh".
+  // A long one now comes up over a moment; hard: it starts at full all the same (a shot, a crash). soft: s a tone takes to come up, for what is far off.
+  function blip({ at = 0, freq, to, type = 'square', len = 0.04, vol = 0.2, noise = false, hard = false, wet = 0, soft = 0, via = out, echo = verb }) {
     if (!ctx) return;
+    if (noise && !soft && !hard && len > 0.1) soft = Math.min(0.09, len * 0.22);
     const t = ctx.currentTime + at, gain = ctx.createGain();
     gain.gain.setValueAtTime(soft ? 0.0001 : vol, t);
     if (soft) gain.gain.linearRampToValueAtTime(vol, t + soft);
@@ -259,9 +271,11 @@ export function createSound() {
     gain.connect(via);
     if (wet) { const s = ctx.createGain(); s.gain.value = wet; gain.connect(s).connect(echo); }
     if (noise) {
-      const src = ctx.createBufferSource(), filter = ctx.createBiquadFilter();
-      src.buffer = hiss; filter.type = 'highpass'; filter.frequency.value = freq;
-      src.connect(filter).connect(gain);
+      const src = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), top = ctx.createBiquadFilter(), f = freq * rnd(0.92, 1.08), end = to ? to * f / freq : f, lid = v => Math.min(11000, 1200 + v * 2.6);
+      src.buffer = hiss; filter.type = 'highpass'; filter.frequency.setValueAtTime(f * 0.8, t);
+      top.type = 'lowpass'; top.Q.value = 0.5; top.frequency.setValueAtTime(lid(f), t); top.frequency.exponentialRampToValueAtTime(Math.max(300, lid(end) * 0.6), t + len);
+      if (to) filter.frequency.exponentialRampToValueAtTime(end * 0.8, t + len);
+      src.connect(filter).connect(top).connect(gain);
       src.start(t, Math.random());
       src.stop(t + len + 0.02);
     } else {
@@ -592,7 +606,7 @@ export function createSound() {
         if (splashNext < now) splashNext = now;
         for (; splashNext < soon; splashNext += rnd(0.04, 0.12) / Math.min(1.5, 0.3 + speed / 5) / plough) {
           grain(splashNext, 500 - 150 * (plough - 1), 3000, rnd(0.04, 0.12) * plough, 0.035 * plough * Math.min(1, speed / 5), { q: 0.8, wet: 0.15 });
-          if (Math.random() < 0.25) blip({ at: splashNext - now, type: 'sine', freq: rnd(350, 700), to: rnd(900, 1600), len: 0.03, vol: 0.02, wet: 0.2 });
+          if (Math.random() < 0.25) prop('plop', 0.03, { at: splashNext - now, rate: rnd(0.8, 1.5), wet: 0.15 });
         }
       } else splashNext = 0;
       lastSurface = b.surface;
@@ -809,7 +823,7 @@ export function createSound() {
     bridgeMotor(vol) { blip({ type: 'sawtooth', freq: 58, to: 62, len: 1.1, vol: 0.09 * vol }); for (let i = 0; i < 5; i++) blip({ at: i * 0.21, noise: true, freq: 900, len: 0.05, vol: 0.09 * vol, wet: 0.1 }); },
     horn(vol, low = 1) { for (const f of [196, 247]) blip({ type: 'triangle', freq: f / low, to: f / low * 0.98, len: 1.5, vol: 0.2 * vol, wet: 0.4 }); },
     ratchet() { for (let i = 0; i < 4; i++) blip({ at: i * 0.05, noise: true, freq: 2300, len: 0.02, vol: 0.16 }); blip({ type: 'triangle', freq: 310, to: 240, len: 0.09, vol: 0.07 }); },
-    pickup() { [660, 880, 1320].forEach((freq, i) => blip({ type: 'sine', at: i * 0.09, freq, len: 0.22, vol: 0.2, wet: 0.2 })); },
+    pickup() { if (mallet(660, 0.15)) { mallet(880, 0.15, 0.09); mallet(1320, 0.15, 0.18); return; } [660, 880, 1320].forEach((freq, i) => blip({ type: 'sine', at: i * 0.09, freq, len: 0.22, vol: 0.2, wet: 0.2 })); },
     // Picking (foraging.js): a rustle of leaves, then what you came for: a berry's soft pop, a mushroom's squeak and snap, a nut's knock, a leaf's snip.
     forage(kind = 'berry') {
       const v = () => 0.9 + 0.2 * Math.random();
@@ -862,7 +876,7 @@ export function createSound() {
       blip({ type: 'sine', freq: freq * (box ? 4.02 : 2.76), len: box ? 0.28 : 0.6, vol: vol * (box ? 0.22 : 0.3), wet: 0.3 });
       blip({ type: 'triangle', freq: freq * (box ? 6.3 : 5.4), len: 0.045, vol: vol * 0.25 });
     },
-    creak(vol = 0.5) { [0, 0.09, 0.2].forEach((at, i) => blip({ type: 'sawtooth', at, freq: 210 - i * 28, to: 150 - i * 18, len: 0.1, vol: 0.022 * vol, wet: 0.2 })); },   // rope round a bough, a wooden gate
+    creak(vol = 0.5) { if (prop('creak', 0.03 * vol, { wet: 0.2 })) return; [0, 0.09, 0.2].forEach((at, i) => blip({ type: 'sawtooth', at, freq: 210 - i * 28, to: 150 - i * 18, len: 0.1, vol: 0.022 * vol, wet: 0.2 })); },   // rope round a bough, a wooden gate
     // Somebody else's bell (bells.js), out of sight: pan -1 to 1, dist in metres. The same two strokes, dulled by the way here and mostly echo.
     farBell(pitch, pan, dist, soft = 1) {
       if (!ctx) return;
@@ -896,8 +910,8 @@ export function createSound() {
         blip({ type: 'sine', at: k * 0.13 + 0.03, freq: f * 2.005, len: 0.7, vol: 0.012, wet: 0.5 });
       });
     },
-    ding() { blip({ type: 'sine', freq: 1760, len: 0.16, vol: 0.12, wet: 0.15 }); },   // a stroke of work that landed just right
-    coin() { blip({ type: 'sine', freq: 1320, to: 1980, len: 0.12, vol: 0.16, wet: 0.15 }); },
+    ding() { if (mallet(1760, 0.13)) return; blip({ type: 'sine', freq: 1760, len: 0.16, vol: 0.12, wet: 0.15 }); },   // a stroke of work that landed just right
+    coin() { if (mallet(1320, 0.12)) return void mallet(1980, 0.12, 0.07); blip({ type: 'sine', freq: 1320, to: 1980, len: 0.12, vol: 0.16, wet: 0.15 }); },
     go() { [0, 0.14].forEach(at => blip({ type: 'square', at, freq: 880, len: 0.09, vol: 0.12 })); },
     bonk() {        // riding into something: a thud and the whole bike clanking
       if (ctx && has('knock')) play(pick('knock'), ctx.currentTime, { rate: rnd(0.8, 0.95), vol: 0.4, wet: 0.1 });
@@ -907,53 +921,53 @@ export function createSound() {
     // Off the bike: a disc leaving the hand, a disc in the chains, a stone hitting a tin can, the
     // slingshot's band, a splash, and a camp stove lighting.
     saw(push) { blip({ noise: true, freq: push ? 2600 : 2000, len: 0.24, vol: 0.09 }); blip({ noise: true, at: 0.05, freq: push ? 4200 : 3600, len: 0.14, vol: 0.04 }); },   // a pruning saw's rasp, a bit brighter on the push
-    chop() { blip({ type: 'sine', freq: 150, to: 70, len: 0.1, vol: 0.28 }); blip({ noise: true, freq: 900, len: 0.12, vol: 0.12 }); },   // a McLeod into dirt
-    axe() { blip({ type: 'triangle', freq: rnd(520, 620), to: 300, len: 0.07, vol: 0.22 }); blip({ type: 'sine', freq: 130, to: 75, len: 0.12, vol: 0.26 }); blip({ noise: true, freq: 1400, len: 0.08, vol: 0.1 }); },   // an axe biting into a trunk: a woody tock and the thud
-    timber() { for (let i = 0; i < 7; i++) blip({ noise: true, at: i * 0.11, freq: rnd(500, 1100), len: 0.18, vol: 0.05 + i * 0.012 }); blip({ type: 'sine', at: 0.95, freq: 90, to: 40, len: 0.5, vol: 0.4 }); blip({ noise: true, at: 0.95, freq: 300, len: 0.6, vol: 0.22 }); },   // a tree going over: cracking, then the crash
-    stone() { blip({ type: 'triangle', freq: rnd(700, 900), to: 500, len: 0.06, vol: 0.16 }); blip({ type: 'sine', at: 0.02, freq: 160, to: 90, len: 0.1, vol: 0.2 }); },   // a flat stone set down on another
+    chop() { blip({ type: 'sine', freq: 150, to: 70, len: 0.1, vol: 0.28 }); blip({ noise: true, hard: true, freq: 900, len: 0.12, vol: 0.12 }); },   // a McLeod into dirt
+    axe() { blip({ type: 'triangle', freq: rnd(520, 620), to: 300, len: 0.07, vol: 0.22 }); blip({ type: 'sine', freq: 130, to: 75, len: 0.12, vol: 0.26 }); blip({ noise: true, hard: true, freq: 1400, len: 0.08, vol: 0.1 }); },   // an axe biting into a trunk: a woody tock and the thud
+    timber() { for (let i = 0; i < 7; i++) blip({ noise: true, hard: true, at: i * 0.11, freq: rnd(500, 1100), len: 0.18, vol: 0.05 + i * 0.012 }); blip({ type: 'sine', at: 0.95, freq: 90, to: 40, len: 0.5, vol: 0.4 }); blip({ noise: true, hard: true, at: 0.95, freq: 300, len: 0.6, vol: 0.22 }); },   // a tree going over: cracking, then the crash
+    stone() { if (prop('stone', 0.24)) return; blip({ type: 'triangle', freq: rnd(700, 900), to: 500, len: 0.06, vol: 0.16 }); blip({ type: 'sine', at: 0.02, freq: 160, to: 90, len: 0.1, vol: 0.2 }); },   // a flat stone set down on another
     warp() { [392, 587, 880, 1175].forEach((f, k) => blip({ type: 'sine', at: k * 0.035, freq: f, to: f * 1.5, len: 0.28, vol: 0.09, wet: 0.35 })); blip({ noise: true, freq: 1800, len: 0.3, vol: 0.05 }); },   // the teleport disc: you are there
-    furl() { blip({ noise: true, freq: 1500, len: 0.16, vol: 0.09 }); blip({ noise: true, at: 0.12, freq: 2400, len: 0.12, vol: 0.06 }); blip({ type: 'triangle', at: 0.3, freq: 620, to: 420, len: 0.05, vol: 0.1 }); },   // the hang glider folded: the cloth rolling up, and the strap
+    furl() { if (prop('furl', 0.18)) return void prop('snap', 0.08, { at: 0.42 }); blip({ noise: true, freq: 1500, len: 0.16, vol: 0.09 }); blip({ noise: true, at: 0.12, freq: 2400, len: 0.12, vol: 0.06 }); blip({ type: 'triangle', at: 0.3, freq: 620, to: 420, len: 0.05, vol: 0.1 }); },   // the hang glider folded: the cloth rolling up, and the strap
     unfurl() { blip({ noise: true, freq: 900, len: 0.14, vol: 0.12 }); blip({ type: 'sine', at: 0.2, freq: 130, to: 52, len: 0.2, vol: 0.34 }); blip({ noise: true, at: 0.2, freq: 1700, len: 0.09, vol: 0.2 }); blip({ noise: true, at: 0.28, freq: 500, len: 0.4, vol: 0.08 }); },   // and opened: it runs out, and the cloth fills with a thump
-    whoosh() { blip({ noise: true, freq: 700, len: 0.25, vol: 0.12 }); },
+    whoosh() { if (prop('whoosh', 0.1)) return; blip({ noise: true, freq: 700, len: 0.25, vol: 0.12 }); },
     skip(hard = 1, stony = false) { blip({ type: 'sine', freq: stony ? 330 : 190, to: stony ? 170 : 90, len: 0.06, vol: 0.2 * hard }); blip({ noise: true, freq: stony ? 1900 : 800, len: 0.05, vol: 0.1 * hard }); },   // a disc bouncing on the ground (hard: 0 to 1), or on rock or tarmac
-    chains() { for (let i = 0; i < 9; i++) blip({ at: i * 0.03 + Math.random() * 0.02, freq: rnd(2600, 4200), to: 1800, len: 0.09, vol: 0.06 }); },
-    gong(at = 0) { blip({ type: 'sine', at, freq: rnd(560, 620), to: 520, len: 0.7, vol: 0.2 }); blip({ type: 'triangle', at, freq: rnd(1500, 1700), to: 1400, len: 0.3, vol: 0.07 }); },   // a stone ringing a steel plate
-    clank() { blip({ type: 'triangle', freq: rnd(1100, 1400), to: 700, len: 0.18, vol: 0.2 }); blip({ noise: true, freq: 2500, len: 0.04, vol: 0.12 }); },
-    snap() { blip({ type: 'sine', freq: 240, to: 90, len: 0.08, vol: 0.25 }); },
+    chains() { if (prop('chains', 0.11)) return; for (let i = 0; i < 9; i++) blip({ at: i * 0.03 + Math.random() * 0.02, freq: rnd(2600, 4200), to: 1800, len: 0.09, vol: 0.06 }); },
+    gong(at = 0) { if (prop('gong', 0.36, { at, wet: 0.2 })) return; blip({ type: 'sine', at, freq: rnd(560, 620), to: 520, len: 0.7, vol: 0.2 }); blip({ type: 'triangle', at, freq: rnd(1500, 1700), to: 1400, len: 0.3, vol: 0.07 }); },   // a stone ringing a steel plate
+    clank() { if (prop('clank', 0.2)) return; blip({ type: 'triangle', freq: rnd(1100, 1400), to: 700, len: 0.18, vol: 0.2 }); blip({ noise: true, freq: 2500, len: 0.04, vol: 0.12 }); },
+    snap() { if (prop('snap', 0.34)) return; blip({ type: 'sine', freq: 240, to: 90, len: 0.08, vol: 0.25 }); },
     // The shooting club (clubgames.js): a rifle's crack and the roll after it (kick: 1 for a .22, 3 for a .308), its bolt, a shotgun, a
     // bowstring, an arrow into straw, a clay breaking and the trap's arm. at: seconds until it is heard.
-    rifle(kick = 1) { blip({ noise: true, freq: 2600 - 400 * kick, len: 0.05 + 0.03 * kick, vol: 0.2 + 0.07 * kick }); blip({ type: 'sine', freq: 190 - 25 * kick, to: 50, len: 0.06 + 0.05 * kick, vol: 0.12 + 0.09 * kick }); blip({ noise: true, at: 0.05, freq: 500, len: 0.25 + 0.2 * kick, vol: 0.03 + 0.025 * kick, wet: 0.5 }); },
-    shotgun() { blip({ noise: true, freq: 1300, len: 0.11, vol: 0.36 }); blip({ type: 'sine', freq: 130, to: 42, len: 0.18, vol: 0.34 }); blip({ noise: true, at: 0.06, freq: 420, len: 0.55, vol: 0.08, wet: 0.5 }); },
+    rifle(kick = 1) { blip({ noise: true, hard: true, freq: 2600 - 400 * kick, len: 0.05 + 0.03 * kick, vol: 0.2 + 0.07 * kick }); blip({ type: 'sine', freq: 190 - 25 * kick, to: 50, len: 0.06 + 0.05 * kick, vol: 0.12 + 0.09 * kick }); blip({ noise: true, hard: true, at: 0.05, freq: 500, len: 0.25 + 0.2 * kick, vol: 0.03 + 0.025 * kick, wet: 0.5 }); },
+    shotgun() { blip({ noise: true, hard: true, freq: 1300, len: 0.11, vol: 0.36 }); blip({ type: 'sine', freq: 130, to: 42, len: 0.18, vol: 0.34 }); blip({ noise: true, hard: true, at: 0.06, freq: 420, len: 0.55, vol: 0.08, wet: 0.5 }); },
     bolt(at = 0) { blip({ type: 'triangle', at, freq: 1100, to: 800, len: 0.03, vol: 0.12 }); blip({ noise: true, at: at + 0.05, freq: 2600, len: 0.05, vol: 0.06 }); blip({ type: 'triangle', at: at + 0.2, freq: 1500, to: 1100, len: 0.03, vol: 0.14 }); },
     twang() { blip({ type: 'triangle', freq: 210, to: 130, len: 0.16, vol: 0.2 }); blip({ noise: true, freq: 1500, len: 0.07, vol: 0.09 }); },
-    thunk() { blip({ type: 'sine', freq: 170, to: 80, len: 0.09, vol: 0.3 }); blip({ noise: true, freq: 700, len: 0.06, vol: 0.12 }); },
-    clay(at = 0) { for (let i = 0; i < 5; i++) blip({ type: 'triangle', at: at + i * 0.018, freq: rnd(2200, 3600), to: 1500, len: 0.05, vol: 0.07 }); blip({ noise: true, at, freq: 3000, len: 0.07, vol: 0.14 }); },
+    thunk() { if (prop('thunk', 0.34)) return; blip({ type: 'sine', freq: 170, to: 80, len: 0.09, vol: 0.3 }); blip({ noise: true, freq: 700, len: 0.06, vol: 0.12 }); },
+    clay(at = 0) { for (let i = 0; i < 5; i++) blip({ type: 'triangle', at: at + i * 0.018, freq: rnd(2200, 3600), to: 1500, len: 0.05, vol: 0.07 }); blip({ noise: true, hard: true, at, freq: 3000, len: 0.07, vol: 0.14 }); },
     trap() { blip({ type: 'triangle', freq: 380, to: 210, len: 0.07, vol: 0.18 }); blip({ noise: true, freq: 1200, len: 0.09, vol: 0.09 }); },
     // Paintball (paintgame.js): a marker's puff of air (vol 0 to 1 by how far off, size over 1 for a bigger gun), a ball bursting, one going
     // by your ear, a hit called, feet sliding in the dirt, a hopper shaken and clicked home.
-    puff(vol = 1, size = 1) { blip({ noise: true, freq: 1500 / size, len: 0.05 + 0.03 * size, vol: 0.17 * vol * size }); blip({ type: 'triangle', freq: rnd(330, 380) / size, to: 120, len: 0.05, vol: 0.15 * vol }); },
-    splat(vol = 1) { blip({ noise: true, freq: 700, len: 0.07, vol: 0.2 * vol }); blip({ type: 'sine', freq: rnd(420, 560), to: 130, len: 0.06, vol: 0.16 * vol }); },
+    puff(vol = 1, size = 1) { blip({ noise: true, hard: true, freq: 1500 / size, len: 0.05 + 0.03 * size, vol: 0.17 * vol * size }); blip({ type: 'triangle', freq: rnd(330, 380) / size, to: 120, len: 0.05, vol: 0.15 * vol }); },
+    splat(vol = 1) { blip({ noise: true, hard: true, freq: 700, len: 0.07, vol: 0.2 * vol }); blip({ type: 'sine', freq: rnd(420, 560), to: 130, len: 0.06, vol: 0.16 * vol }); },
     whizz() { blip({ noise: true, freq: 3600, len: 0.09, vol: 0.05 }); },
     tagged() { [0, 0.06].forEach((at, i) => blip({ type: 'sine', at, freq: i ? 1760 : 1320, len: 0.12, vol: 0.13, wet: 0.1 })); },
     slip() { blip({ noise: true, freq: 900, len: 0.45, vol: 0.09 }); },
     reload() { for (let i = 0; i < 6; i++) blip({ noise: true, at: 0.1 + i * 0.05 + Math.random() * 0.02, freq: 2600, len: 0.03, vol: 0.06 }); blip({ type: 'triangle', freq: 800, to: 500, len: 0.04, vol: 0.1 }); },
     // BB guns: a spring gun's twang and puff, a CO2 pistol's sharper crack, the lever going over, a pump stroke.
-    pop(co2 = false) { blip({ noise: true, freq: co2 ? 3200 : 1400, len: co2 ? 0.05 : 0.09, vol: co2 ? 0.3 : 0.24 }); blip({ type: 'triangle', freq: co2 ? 900 : 520, to: 200, len: 0.07, vol: 0.12 }); },
+    pop(co2 = false) { blip({ noise: true, hard: true, freq: co2 ? 3200 : 1400, len: co2 ? 0.05 : 0.09, vol: co2 ? 0.3 : 0.24 }); blip({ type: 'triangle', freq: co2 ? 900 : 520, to: 200, len: 0.07, vol: 0.12 }); },
     lever() { blip({ type: 'triangle', freq: 900, to: 600, len: 0.04, vol: 0.14 }); blip({ type: 'triangle', at: 0.22, freq: 1300, to: 1000, len: 0.04, vol: 0.16 }); blip({ noise: true, at: 0.2, freq: 2400, len: 0.03, vol: 0.08 }); },
     pumpStroke() { blip({ noise: true, freq: 500, len: 0.16, vol: 0.1 }); blip({ type: 'triangle', at: 0.15, freq: 700, to: 500, len: 0.03, vol: 0.1 }); },
-    clack(pitch = 1, vol = 1) { blip({ type: 'triangle', freq: rnd(1500, 1900) * pitch, to: 1100 * pitch, len: 0.05, vol: 0.22 * vol }); blip({ type: 'sine', at: 0.01, freq: 700 * pitch, to: 500 * pitch, len: 0.08, vol: 0.12 * vol }); },   // a kendama ball landing in a wooden cup (smaller cups ring higher)
-    tock(vol = 1) { blip({ type: 'sine', freq: rnd(420, 480), to: 260, len: 0.09, vol: 0.3 * vol }); blip({ noise: true, freq: 3000, len: 0.025, vol: 0.12 * vol }); },   // the tama going onto the spike: a duller wooden knock
+    clack(pitch = 1, vol = 1) { if (prop('clack', 0.3 * vol, { rate: pitch })) return; blip({ type: 'triangle', freq: rnd(1500, 1900) * pitch, to: 1100 * pitch, len: 0.05, vol: 0.22 * vol }); blip({ type: 'sine', at: 0.01, freq: 700 * pitch, to: 500 * pitch, len: 0.08, vol: 0.12 * vol }); },   // a kendama ball landing in a wooden cup (smaller cups ring higher)
+    tock(vol = 1) { if (prop('tock', 0.34 * vol)) return; blip({ type: 'sine', freq: rnd(420, 480), to: 260, len: 0.09, vol: 0.3 * vol }); blip({ noise: true, freq: 3000, len: 0.025, vol: 0.12 * vol }); },   // the tama going onto the spike: a duller wooden knock
     whip() { blip({ noise: true, freq: 1800, len: 0.06, vol: 0.14 }); blip({ type: 'sine', freq: 300, to: 120, len: 0.07, vol: 0.12 }); },   // a kendama string snapping taut
-    meow() { blip({ type: 'triangle', freq: rnd(560, 680), to: 900, len: 0.12, vol: 0.1 }); blip({ type: 'triangle', at: 0.11, freq: 900, to: rnd(420, 500), len: 0.3, vol: 0.09 }); },   // a cat saying hello
-    purr() { for (let i = 0; i < 24; i++) blip({ type: 'sawtooth', at: 0.45 + i * 0.045, freq: 70, to: 55, len: 0.035, vol: 0.015 + 0.04 * Math.sin(i / 24 * Math.PI) }); },   // and a purr
+    meow() { if (prop('meow', 0.085, { rate: rnd(0.92, 1.12) })) return; blip({ type: 'triangle', freq: rnd(560, 680), to: 900, len: 0.12, vol: 0.1 }); blip({ type: 'triangle', at: 0.11, freq: 900, to: rnd(420, 500), len: 0.3, vol: 0.09 }); },   // a cat saying hello
+    purr() { if (prop('purr', 0.045, { at: 0.45, wet: 0.02 })) return; for (let i = 0; i < 24; i++) blip({ type: 'sawtooth', at: 0.45 + i * 0.045, freq: 70, to: 55, len: 0.035, vol: 0.015 + 0.04 * Math.sin(i / 24 * Math.PI) }); },   // and a purr
     snort() { blip({ noise: true, freq: 650, len: 0.2, vol: 0.13 }); blip({ noise: true, at: 0.28, freq: 520, len: 0.14, vol: 0.08 }); },   // a deer's alarm snort
     honk() { for (let i = 0; i < 5; i++) blip({ type: 'sawtooth', at: i * 0.13 + Math.random() * 0.05, freq: rnd(330, 420), to: 260, len: 0.16, vol: 0.07 }); },   // geese
     // Mini golf: the putter's tick, the ball off a timber rail (louder the harder), off a tyre, and into the cup.
     putt(hard = 0.5) { blip({ type: 'triangle', freq: 1250, to: 800, len: 0.05, vol: 0.1 + 0.15 * hard }); blip({ noise: true, freq: 4000, len: 0.02, vol: 0.08 }); },
     rail(hard = 0.5) { blip({ type: 'sine', freq: rnd(330, 380), to: 190, len: 0.07, vol: Math.min(0.3, 0.06 + 0.1 * hard) }); blip({ noise: true, freq: 1800, len: 0.02, vol: Math.min(0.12, 0.03 + 0.04 * hard) }); },
     boing() { blip({ type: 'sine', freq: 150, to: 290, len: 0.16, vol: 0.22 }); },
-    cup() { [0, 0.07, 0.12].forEach((at, i) => blip({ type: 'triangle', at, freq: rnd(900, 1100) - i * 120, to: 500, len: 0.06, vol: 0.14 })); blip({ type: 'sine', at: 0.16, freq: 140, to: 90, len: 0.14, vol: 0.3 }); },
-    splash() { blip({ noise: true, freq: 400, len: 0.4, vol: 0.18 }); },
+    cup() { if (prop('cup', 0.42)) return; [0, 0.07, 0.12].forEach((at, i) => blip({ type: 'triangle', at, freq: rnd(900, 1100) - i * 120, to: 500, len: 0.06, vol: 0.14 })); blip({ type: 'sine', at: 0.16, freq: 140, to: 90, len: 0.14, vol: 0.3 }); },
+    splash() { if (prop('splash', 0.13)) return; blip({ noise: true, freq: 400, len: 0.4, vol: 0.18 }); },
     // Fishing: a lure landing (bigger, louder), a fish rising, a knock on the rod tip, the drag paying out, a turn of the reel.
     // Paddling (boating.js): the blade going in ('catch') or coming out ('lift'), on the side it is paddled (-1 left, 1
     // right), effort 0 to 1. Until soundkit's are made, a soft low splash stands in.
@@ -987,8 +1001,8 @@ export function createSound() {
     // The air past a wing you hang from, called every frame of a flight (airsound.js): speed through the air, m/s, and how: { path, bank }, rad.
     air(speed, how) { if (ctx) (wingAir ??= createAir(ctx, out, hiss, going)).step(speed, how); },
     dial() { [[697, 1209], [770, 1336], [852, 1336]].forEach((f, k) => f.forEach(freq => blip({ type: 'sine', at: k * 0.13, freq, len: 0.08, vol: 0.035 }))); for (const at of [0.7, 1.35]) for (const freq of [440, 480]) blip({ type: 'sine', at, freq, len: 0.4, vol: 0.02 }); },   // three keys and two rings, small, as from a phone at your ear
-    plop(big = 0.5) { blip({ type: 'sine', freq: rnd(500, 700) - big * 200, to: rnd(1100, 1500), len: 0.05 + big * 0.05, vol: 0.06 + big * 0.1, wet: 0.2 }); blip({ noise: true, freq: 900, len: 0.08 + big * 0.2, vol: 0.04 + big * 0.1 }); },
-    tick() { blip({ type: 'triangle', freq: 1800, to: 1200, len: 0.025, vol: 0.1 }); },
+    plop(big = 0.5) { if (prop(big > 0.6 ? 'dunk' : 'plop', 0.05 + big * 0.08, { rate: 1.1 - 0.2 * big, wet: 0.15 })) return; blip({ type: 'sine', freq: rnd(500, 700) - big * 200, to: rnd(1100, 1500), len: 0.05 + big * 0.05, vol: 0.06 + big * 0.1, wet: 0.2 }); blip({ noise: true, freq: 900, len: 0.08 + big * 0.2, vol: 0.04 + big * 0.1 }); },
+    tick() { if (prop('tap', 0.12, { rate: 1.2, wet: 0.03 })) return; blip({ type: 'triangle', freq: 1800, to: 1200, len: 0.025, vol: 0.1 }); },
     // Fishing (angling.js; soundkit.js makes them). tackle() has them made as the rod comes out, so the first cast is heard. Distances in metres.
     tackle() { for (const k of ['swish', 'gulp', 'pawl', 'crank', 'fishy', 'plip']) makeNear(k); },
     castLine(k = 1) { nearSound('swish', 0.15, 1, 0.07 * k); },
@@ -1032,7 +1046,7 @@ export function createSound() {
       blip({ type: 'sine', at: 0.02, freq: rnd(880, 960), to: 760, len: 0.12, vol: 0.05, wet: 0.2 });
       blip({ noise: true, at: 0.05, freq: 5200, len: 1.4, vol: 0.05 });
     },
-    click() { blip({ type: 'square', freq: 2400, len: 0.012, vol: 0.04 }); },
+    click() { if (prop('tap', 0.035, { wet: 0 })) return; blip({ type: 'square', freq: 2400, len: 0.012, vol: 0.04 }); },
     lighter() {
       blip({ noise: true, freq: 3200, len: 0.06, vol: 0.1 });                                     // the wheel on the flint
       if (ctx) grain(ctx.currentTime + 0.05, 300, 700, 0.3, 0.05, { q: 0.6 });                     // and the flame
