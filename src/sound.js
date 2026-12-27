@@ -21,7 +21,6 @@ import * as kit from './soundkit.js';
 import { context, awake, fed } from './soundwake.js';
 import { TAKES, createRoller, pops } from './tyres.js';
 import { PROPS, make as makeProp } from './foley.js';
-import { createVoices, talk } from './voices.js';
 import { createAir } from './airsound.js';
 import { FAMILIES, createFreehub, split } from './freehub.js';
 
@@ -76,7 +75,7 @@ export function createSound() {
   const todo = [];                    // soundkit renders still to make, one a frame, so starting the sound never stalls a frame
   let grindRasp, grindRing, skidLoose, skidHard, padRim, padDisc, buffet, rotor, rotorGain, wasGrounded = true, wasWet = 0;
   let roller, chainRun, freehub;      // the tyres on the ground, the chain going round (tyres.js), and the wheel clicking round without it (freehub.js)
-  let volume = 0.6, partyAt = 0, partyStep = 0, partyBus = null, partyEcho = null, partyOn = false, hullBed, hullAt = 0, rotorBed = null, wingAir = null, voices = null;
+  let volume = 0.6, partyAt = 0, partyStep = 0, partyBus = null, partyEcho = null, partyOn = false, hullBed, hullAt = 0, rotorBed = null, wingAir = null;
 
   // How far ahead of the clock grains, slaps and hub clicks are lined up (s). A frame that takes longer than this leaves a hole in them, and in Safari
   // some take half a second (docs/sound.md). So it is short while the frames are, to follow the riding closely, and grows with the longest one lately.
@@ -863,8 +862,6 @@ export function createSound() {
     },
     // Where the party's music is, as heard now: { beats, period (seconds) }, or null when there is none (the kendama circle keeps to it).
     partyBeat: () => ctx && partyOn ? { beats: (partyStep - (partyAt - ctx.currentTime) / (60 / 116 / 4)) / 4, period: 60 / 116 } : null,
-    // Somebody talking (voices.js): a few words of nonsense in their own voice, over what the last one was saying; talk() with nobody: quiet.
-    talk(name, words = '') { if (!ctx) return; if (!talk.on || !name) return void voices?.hush(); (voices ??= createVoices(ctx, world, verb)).play(name, words); },
     tone(o) { blip(o); },   // one plain sound, for the story's small things (src/second/): { type, freq, to, at, len, vol, noise, wet }
     bell(pitch = 2500) {   // a bicycle bell, struck twice: a ringing fundamental and its bright inharmonic partials (made here, no recording)
       for (const at of [0, 0.22]) {

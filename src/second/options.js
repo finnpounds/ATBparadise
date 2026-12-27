@@ -6,7 +6,6 @@ import { glide, inView } from '../pad.js';
 import { rideFirst, footFirst } from '../views.js';
 import { CARD } from '../cloud.js';
 import { sayAt } from '../subtitles.js';
-import { talkFrom } from '../voices.js';
 import { KEYS, PAD, VIEWS, EYES, SHARPS, FOLLOWS, table } from '../settinglists.js';
 
 const pct = v => `${Math.round(v * 100)}%`;
@@ -29,10 +28,9 @@ const ROWS = [
   ['sharp', 'Sharpness', SHARPS, 'Balanced and Fast are softer and easier to draw.'],
   'Words and sound',
   ['saySize', 'Subtitle size', { min: 0.7, max: 1.6, step: 0.1, was: 1 }, '', pct],
-  ['voices', 'Voices', true, 'People say a few words of nonsense, each in a voice of their own.'],
   ['volume', 'Volume', { min: 0, max: 1, step: 0.05, was: 0.6 }, '', pct],
 ];
-const CAME = { voices: false, follow: 'soft', view: 'normal', sharp: 'full' };
+const CAME = { follow: 'soft', view: 'normal', sharp: 'full' };
 
 const CSS = `${CARD}
 #choose.options button:not(.lit) { border-color: #c9a46a; background: #fffaf0; }
@@ -81,7 +79,7 @@ export function openOptions({ settings, bike = null, using = 'pad', set = () => 
         if (id === 'leverFeel') { el.disabled = !(levers ??= createTriggers()).supported; frame(i).classList.toggle('off', el.disabled); }
         if (of[id][4]) frame(i).querySelector('b').textContent = of[id][4](v);
       });
-      sayAt(settings); talkFrom(settings);
+      sayAt(settings);
     };
     const change = (id, v) => {
       if (id === 'auto') bike.auto = v; else settings[id] = v;

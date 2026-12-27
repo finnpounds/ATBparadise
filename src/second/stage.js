@@ -7,7 +7,6 @@ import { choose } from '../cloud.js';
 import { eyes } from '../ownarm.js';
 import { AGAIN, VISIT } from '../maps.js';
 import { fitTo } from '../subtitles.js';
-import { spoken } from '../voices.js';
 import { seen } from './save.js';
 import { title } from './story.js';
 import { pickScene } from './pick.js';
@@ -83,7 +82,7 @@ export function createStage({ renderer, scene, camera, sound, input, onMenu, gue
     say(text, secs = 0) {
       // Somebody else's words come as "Murph: Where?": the name goes small over them, as people talk everywhere in the game.
       if (text) { const [, who, words] = /^([\w ]{2,16}): ([^]*)$/.exec(text) ?? [0, '', text], name = document.createElement('small'); name.textContent = who; el.say.replaceChildren(...(who ? [name] : []), words); fitTo(el.say, el.say); }
-      el.say.style.opacity = text ? 1 : 0; saying = secs || (text ? 1.3 + text.length * 0.048 : 0); sayT = 0; sound?.talk?.(...(text && spoken(text) || [])); if (text) lines.push(text); },
+      el.say.style.opacity = text ? 1 : 0; saying = secs || (text ? 1.3 + text.length * 0.048 : 0); sayT = 0; if (text) lines.push(text); },
     // A press goes on to the next line, for whoever reads faster than it waits; not while a button is asked for something else, or out on the bike.
     *line(text, secs) {
       S.say(text, secs);

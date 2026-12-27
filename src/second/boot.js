@@ -4,7 +4,6 @@
 import { TEST, SAVE_TAG, AGAIN, VISIT, STORY_ID } from '../maps.js';
 import { clearSave, riderKey } from '../saves.js';
 import { sayAt } from '../subtitles.js';
-import { talkFrom } from '../voices.js';
 import { load, keep, finish, more, leave, goBack, goingHome } from './save.js';
 import { settingsOf } from './prefs.js';
 import { soundGate } from '../soundgate.js';
@@ -16,7 +15,7 @@ export async function boot() {
   const loading = document.getElementById('loading'), ask = TEST ? new URLSearchParams(location.search).get(STORY_ID) : null;   // ?test&second=desk starts there
   if (ask && ask !== '1' && !load().part) keep(...ask.split('.'));
   if (VISIT && !AGAIN && partOf(load().part)?.name !== partOf(VISIT.part).name) keep(VISIT.part);        // one chapter, from the suitcase
-  const settings = settingsOf(); sayAt(settings); talkFrom(settings);
+  const settings = settingsOf(); sayAt(settings);
   for (let part = load().part === 'end' ? null : partOf(load().part) ?? more() ?? story()[0]; part; part = after(part.id)) {   // 'end': outdoors.js has just finished the last there is
     if (load().part === 'over') keep(part.id);
     if (load().part !== part.id) keep(part.id);
