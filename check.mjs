@@ -7327,6 +7327,7 @@ if (!process.env.MAP) {
     const good = c.len / K.per; if (R.result(c, c.kind, good, c.n).medal !== 'gold' || R.result(c, c.kind, good, 0).medal) say('the medals are wrong');
     if (R.over(c, c, c, 0)) say('over before it starts');
     if (!(c.kind in MATCH)) continue;
+    world.feetAt(null);
     const M = createMountMatch({ course: c, rand: () => (seed = seed * 16807 % 2147483647) / 2147483647 }), at = { x: c.x, y: air(c) ? c.y + 2 : world.height(c.x, c.z) + 1.5, z: c.z }, top = { horse: 20, boat: 4, ski: 24, air: 26 }[c.kind]; let s = 0, fast = 0, lost = 0;
     for (let i = 0; i < (TIME + 1) * 30 && !M.over; i++) {
       if (c.kind === 'ski') { const o = spotOn(c.piste, s = Math.min(s + 0.3, c.piste.len)); Object.assign(at, { x: o.x, z: o.z, y: world.height(o.x, o.z) + 1.5 }); }
@@ -7334,6 +7335,7 @@ if (!process.env.MAP) {
       M.step(1 / 30, at); M.events.length = 0;
       for (const p of M.players) if (!p.me) { fast = Math.max(fast, Math.hypot(p.vx, p.vz)); if (!Number.isFinite(p.x + p.y + p.z + p.vy) || Math.hypot(p.x - at.x, p.z - at.z) > (air(c) ? 260 : 140)) lost++; }
     }
+    if (world.feetAt(null) !== null) say('a paint match leaves the land as somebody else stands on it');
     if (!M.over) say('a paint match never ends'); if (lost) say('a rider in a paint match is lost'); if (!(fast < top)) say(`a rider in a paint match does ${fast.toFixed(0)} m/s`);
   }
   for (const k of Object.keys(R.KIND)) { const n = list.filter(c => c.kind === k).length; if (n) said.push(`${n} ${k}`); if (!SLINGS[R.PRIZE[k]]?.shop) bad.push(`the ${k} run gives nothing there is`); }

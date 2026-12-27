@@ -36,7 +36,7 @@ export function createMountMatch({ course: c, skill = 0.4, rand = Math.random, n
     if (c.kind === 'horse' || c.kind === 'boat') {
       let at = null; const ok = c.kind === 'boat' ? afloat : dry;
       for (let r = 14; r < 60 && !at; r += 2) for (let k = 0; k < 10 && !at; k++) { const a = (i / K.n + k / 10) * 6.283, x = me.x + r * Math.sin(a), z = me.z + r * Math.cos(a); if (ok(x, z) && M.players.every(q => Math.hypot(q.x - x, q.z - z) > 6)) at = [x, z]; }
-      at ??= mid; Object.assign(p, { x: at[0], z: at[1], y: 0 }); if (c.kind === 'horse') p.h = newHorse(p.x, p.z, p.heading, world); else p.v = 0;
+      at ??= mid; Object.assign(p, { x: at[0], z: at[1], y: 0 }); if (c.kind === 'horse') { const feet = world.feetAt(null); p.h = newHorse(p.x, p.z, p.heading, world); world.feetAt(feet); } else p.v = 0;
     } else if (c.kind === 'ski') { p.s = 10 + i * 5; p.l = (i % 2 ? 1 : -1) * 3; p.v = 3; const o = spotOn(c.piste, p.s); p.x = o.x - o.uz * p.l; p.z = o.z + o.ux * p.l; p.y = world.height(p.x, p.z); } else { const a = i / K.n * 6.283; Object.assign(p, { x: me.x + 40 * Math.sin(a), y: c.y + 4, z: me.z + 40 * Math.cos(a), v: 11, bank: 0 }); }
     goal(p); M.players.push(p);
   }
@@ -46,7 +46,9 @@ export function createMountMatch({ course: c, skill = 0.4, rand = Math.random, n
     if (c.kind === 'horse') {
       const h = p.h; let a = Math.atan2(p.to[0] - h.x, p.to[1] - h.z), far = Math.hypot(p.to[0] - h.x, p.to[1] - h.z); if (far < 4) goal(p);
       for (const q of [0, 0.6, -0.6, 1.2, -1.2, 2, -2]) if (dry(h.x + 5 * Math.sin(a + q), h.z + 5 * Math.cos(a + q))) { a += q; break; }
+      const feet = world.feetAt(h.y);                    // how high you are is told again afterwards: under a bridge or on it, the land is asked for you, not for them
       stepHorse(h, { dx: Math.sin(a), dz: Math.cos(a), m: far > 12 ? 1 : 0.65, run: far > 18, jump: false, drift: false, move: false, stomp: false }, dt, world);
+      world.feetAt(feet);
       Object.assign(p, { x: h.x, y: h.y, z: h.z, heading: h.heading });
     } else if (c.kind === 'boat') {
       let a = Math.atan2(p.to[0] - p.x, p.to[1] - p.z); if (Math.hypot(p.to[0] - p.x, p.to[1] - p.z) < 3) goal(p);
