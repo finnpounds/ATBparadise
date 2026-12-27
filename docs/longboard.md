@@ -263,7 +263,7 @@ Finn, on the list: "now and next seems good. Later is correctly named."; then "c
 - The easy way: `tools/mocap/track_easy.ipynb` on Google Colab, one cell, RTMW3D through rtmlib (both Apache 2.0, no account). It gives each point's
   place in the picture and its depth from the hips; `lift` in track_easy.py finds how far off the rider is from the length of the bones. Tried only with
   a stand-in for the tracker (within 4 cm on average, 14 at the worst, with noise, lost frames and wrong points put in): **not yet run on a GPU.**
-- By eye: Opus marked the joints on 38 stills of a heelside and a toeside (30 frames a second, 1080p, the rider about 350 pixels tall), and a fit put them
+- By eye: Opus marked the joints on 38 stills of a heelside and a toeside (30 frames a second, 1080p, the rider 280 to 520 pixels tall), and a fit put them
   back in 3D: bones of one length, feet on the deck, near a rough guess of the stance where the picture can't say which hand is nearer. The marks and the
   fitted body agree within 1.2 cm at the middle, 15 at the worst. That says it fits the picture, not that the depth is right. Beside it, the game's stances
   stand too tall, keep the hands too close and, on a toeside, leave the back knee up: on the clip it goes down to the deck.
