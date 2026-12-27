@@ -6,8 +6,8 @@
 import { LAWN, ROAD, BRICK, CONCRETE, PATH } from './city.js';
 
 export const MANY = 34, WALK = 22, NEAR = 58, GONE = 78;       // how many, how many of them walk, and how far off one is put and forgotten, m (guesses)
-const TOPS = ['tee-heather', 'tee-cream', 'breton', 'rugby', 'thermal', 'pocket-tee-navy', 'flannel-red', 'flannel-green', 'wool-sweater', 'argyle-sweater', 'tee-faded-black', 'band-chainsuck'], OVER = ['hoodie-grey', 'hoodie-navy', 'varsity', 'cardigan', 'chore-coat', 'nuptse', 'hoodie-orange', null, null, 'sherpa-trucker'],
-  LEGS = ['jeans-rolled', 'dickies-khaki', 'cords', 'sweatpants', 'work-pants', 'jeans-rolled', 'overalls'], SHOES = ['chucks-black', 'chucks-red', 'samba', 'vans-old-skool', 'docs', 'boston-clogs', 'bean-boots'], HEADS = ['none', 'none', 'none', 'none', 'beanie', 'cap-red', 'pom-beanie', 'beret'], CARRY = ['daypack', 'daypack', 'daypack', null, 'scarf', 'musette'],
+const TOPS = ['tee-heather', 'tee-cream', 'breton', 'pocket-tee-brown', 'thermal', 'pocket-tee-navy', 'flannel-red', 'flannel-green', 'wool-sweater', 'smartwool-tee', 'tee-faded-black', 'band-chainsuck'], OVER = ['hoodie-grey', 'hoodie-navy', 'trucker-jacket', 'cardigan', 'chore-coat', 'detroit-jacket', 'hoodie-grey', null, null, 'sherpa-trucker'],
+  LEGS = ['jeans-rolled', 'dickies-khaki', 'cords', 'sweatpants', 'work-pants', 'jeans-rolled', 'overalls'], SHOES = ['chucks-black', 'chucks-red', 'samba', 'vans-old-skool', 'docs', 'boston-clogs', 'bean-boots'], HEADS = ['none', 'none', 'none', 'none', 'beanie', 'cap-red', 'mill-cap', 'beret'], CARRY = ['daypack', 'daypack', 'daypack', null, 'scarf', 'musette'],
   HAIR = ['short', 'shaggy', 'long', 'curly', 'ponytail', 'bun'];
 
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));

@@ -27,11 +27,11 @@ export const HARU = wear({ head: 'straw-hat', top: 'tee-cream', over: 'happi-coa
 export const RESI = wear({ head: 'alpine-hat', top: 'fair-isle', over: 'chore-coat', bottoms: 'work-pants', shoes: 'boots' }, { skin: 1, hair: 'ponytail', hairColor: 'blond', height: 171 });
 export const INES = wear({ top: 'wool-sweater', over: 'cardigan', bottoms: 'work-pants', shoes: 'wellies' }, { skin: 5, hair: 'long', hairColor: 'black', height: 168 });
 export const RIDERS = [
-  wear({ head: 'beret', top: 'argyle-sweater', bottoms: 'work-pants', shoes: 'docs', eyes: 'wire-specs' }, { skin: 3, hair: 'short', hairColor: 'grey', beard: 'moustache', height: 180 }),
+  wear({ head: 'beret', top: 'thermal', over: 'cardigan', bottoms: 'work-pants', shoes: 'docs', eyes: 'wire-specs' }, { skin: 3, hair: 'short', hairColor: 'grey', beard: 'moustache', height: 180 }),
   wear({ top: 'pocket-tee-navy', over: 'chore-coat', bottoms: 'jeans-rolled', shoes: 'boots', carry: 'musette' }, { skin: 5, hair: 'bun', hairColor: 'black', height: 165 }),
   wear({ head: 'cap-green', top: 'thermal', over: 'puffer-vest', bottoms: 'cargo', shoes: 'boots' }, { skin: 1, hair: 'shaggy', hairColor: 'ginger', beard: 'full', height: 184 }),
   wear({ head: 'pom-beanie', top: 'flannel-red', bottoms: 'overalls', shoes: 'boots' }, { skin: 4, hair: 'long', hairColor: 'brown', height: 160 }),
-  wear({ head: 'bucket', top: 'aloha', bottoms: 'baggies-teal', shoes: 'teva' }, { skin: 2, hair: 'curly', hairColor: 'black', height: 172 }),
+  wear({ head: 'bucket', top: 'tee-sky', bottoms: 'baggies-navy', shoes: 'teva' }, { skin: 2, hair: 'curly', hairColor: 'black', height: 172 }),
 ];
 export const SLEEVE = { sleeve: T.NAVY, skin: 0xb07a50 }, WHITE = [1, 0.93, 0.8], EMBER = [1, 0.5, 0.17];
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), SPARKS = 220;

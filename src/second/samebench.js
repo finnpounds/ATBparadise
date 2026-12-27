@@ -25,7 +25,7 @@ const SAYS = [
   [['I’ve been meaning to sit down since I got here.'], ['I got here this morning.']],
 ];
 const WEAR = {
-  head: ['none', 'none', 'none', 'bucket', 'beanie', 'mill-cap', 'beret'], top: ['breton', 'flannel-green', 'rugby', 'wool-sweater', 'fair-isle', 'argyle-sweater', 'tee-mustard', 'ringer-red', 'pocket-tee-navy'],
+  head: ['none', 'none', 'none', 'bucket', 'beanie', 'mill-cap', 'beret'], top: ['breton', 'flannel-green', 'rugby', 'wool-sweater', 'fair-isle', 'thermal', 'tee-mustard', 'ringer-red', 'pocket-tee-navy'],
   bottoms: ['work-pants', 'jeans-rolled', 'dickies-khaki', 'overalls'], shoes: ['docs', 'work-boots', 'chucks-black', 'boston-clogs'], eyes: ['none', 'none', 'wire-specs'],
 }, LOOK = { skin: [0, 1, 2, 3, 4, 5], hair: ['short', 'buzz', 'curly', 'long', 'bun', 'afro', 'shaggy'], hairColor: ['dark', 'black', 'grey', 'white', 'auburn'], beard: ['none', 'none', 'none', 'full', 'moustache', 'stubble'], height: [158, 164, 169, 174, 179, 186] };
 const dice = seed => () => { seed = seed + 0x6d2b79f5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
