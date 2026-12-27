@@ -2,6 +2,7 @@
 // they throw, the tracks they leave, and the runs' corduroy and bamboo. What the body does comes from ski.js's numbers every frame; nothing here changes how it
 // skis. All the poses are guesses from how people stand on skis, looked at in stills and not yet by Finn.
 import { shown, shownBody } from './showing.js';
+import { createSideHand } from './sidehand.js';
 import { spotOn } from './pistes.js';
 import { spotOnLine } from './powder.js';
 import { rises } from './snowpark.js';
@@ -68,6 +69,7 @@ export function createSkiMesh({ scene, who, world }) {
   const dress = () => { const w = who(), key = JSON.stringify(w ?? null); if (body && key === bodyKey) return; if (body) { group.remove(body); } bodyKey = key; body = buildRagdoll(w); body.traverse(o => { if (o.isMesh) o.castShadow = true; }); group.add(body); };
 
   shownBody(() => body);
+  const sip = createSideHand(scene);                        // a drink, a smoke or a bite, in the left hand
 
   // What the drawing remembers, to move smoothly between one state and another.
   const L = { n: V(0, 1, 0), crouch: 0.3, air: 0, grab: 0, rail: 0, down: 0, plant: 0, plantSide: 1, chest: 0, chestSet: false, tuck: 0, t: 0, lastDown: 0 };
@@ -75,7 +77,7 @@ export function createSkiMesh({ scene, who, world }) {
   const eyes = { updateMatrixWorld() {}, userData: { eye: { getWorldPosition: v => v.copy(eye) } } };
 
   // s: ski.js's skier. hide: drawn from the skier's own eyes. seat: { x, y, z, yaw } sat on a chair instead, the feet hanging.
-  function pose(s, dt, { firstPerson = false } = {}) {
+  function pose(s, dt, { firstPerson = false, hand = null } = {}) {
     dress(); group.visible = true; L.t += dt;
     const k = body.userData.k, soft = r => 1 - Math.exp(-r * dt);
     const h = s.heading, T = V(Math.sin(h), 0, Math.cos(h)), Rr = V(-T.z, 0, T.x);                      // the way it goes, and the right of that
@@ -168,12 +170,16 @@ export function createSkiMesh({ scene, who, world }) {
     place(feet, k);
     poseRagdoll(body, j => { const p = P[j]; return [p.x, p.y, p.z]; });
     body.userData.head.visible = !firstPerson;
+    // Down, or that hand at a ski's tip, what it had is in the pocket till it is free.
+    const busy = s.down > 0 || L.grab > 0.05 && L.grabWas === 'Nose grab', raised = sip.step(body, busy ? null : hand, dt, { shoulder: P.shoulderL, upper: UPPER * k, fore: FORE * k, eyes: firstPerson });
+    if (raised > 0) { P.handL.copy(body.userData.limbs[1].hand.position); P.elbowL.copy(body.userData.limbs[1].elbow.position); }
     eye.copy(head).addScaledVector(look, 0.09).addScaledVector(UP, 0.05);
     hands.forEach((a, i) => {                                                                               // the poles, from the hands: back and down, under the arms in a tuck, planted at a turn
       const K = i ? 'L' : 'R', hand = P['hand' + K], g = poles[i], plant = a.q === L.plantSide && grounded ? Math.sin(Math.PI * L.plant) : 0;
       const d = UP.clone().multiplyScalar(-1).addScaledVector(cf, mix(-0.75, 0.25, plant) - 0.5 * sk * Math.max(0, -beat)).addScaledVector(side, 0.22 * a.q); d.normalize().lerp(cf.clone().multiplyScalar(-1).addScaledVector(UP, 0.05).addScaledVector(side, 0.08 * a.q), Math.max(L.tuck, 0.0)); d.lerp(cf.clone().multiplyScalar(-0.7).addScaledVector(UP, -0.35).addScaledVector(side, 0.7 * a.q), Math.max(L.air, L.rail, bu) * 0.8).normalize();
       if (s.flipped) d.applyAxisAngle(R, s.flipped);
-      g.position.copy(hand); g.quaternion.setFromUnitVectors(V(0, -1, 0), d);
+      if (i && raised > 0) d.lerp(UP.clone().multiplyScalar(-1).addScaledVector(cf, -0.25 * clamp(Math.hypot(s.vx, s.vz) / 12, 0, 1)), raised).normalize();   // let go of, it hangs from the wrist by its strap
+      g.position.copy(hand); if (i) g.position.addScaledVector(d, 0.13 * raised).addScaledVector(side, 0.03 * raised); g.quaternion.setFromUnitVectors(V(0, -1, 0), d);
       if (grounded || s.down > 0) { const end = hand.clone().addScaledVector(d, 1.05), y = world.height(end.x, end.z) - 0.03; if (end.y < y) { const d2 = end.setY(y).sub(hand).normalize(); g.quaternion.setFromUnitVectors(V(0, -1, 0), d2); } }
     });
     L.feet = feet;
@@ -191,7 +197,7 @@ export function createSkiMesh({ scene, who, world }) {
   }
   // Skis on the feet of somebody drawn elsewhere (sat on a chairlift: activities.js liftSeat). footing: [{ p: [x, y, z], yaw, pitch }] right and left.
   function only(footing, bare = false) {
-    dress(); group.visible = true; body.visible = false; for (const p of poles) p.visible = false;
+    dress(); sip.clear(); group.visible = true; body.visible = false; for (const p of poles) p.visible = false;
     footing.forEach((o, i) => {
       Q.setFromEuler(new THREE.Euler(o.pitch || 0, o.yaw, 0, 'YXZ')); skis[i].quaternion.copy(Q); skis[i].position.set(...o.p);
       const up = UP.clone().applyQuaternion(Q), b = boots[i]; b.shell.quaternion.copy(Q); b.shell.position.set(...o.p).addScaledVector(up, 0.1); b.cuff.quaternion.copy(Q); b.cuff.position.set(...o.p).addScaledVector(up, 0.26); b.shell.visible = b.cuff.visible = !bare;
@@ -199,7 +205,7 @@ export function createSkiMesh({ scene, who, world }) {
   }
   return { group, eyes, pose, only,
     whole() { if (body) body.visible = true; for (const p of poles) p.visible = true; for (const b of boots) b.shell.visible = b.cuff.visible = true; },
-    hide() { group.visible = false; },
+    hide() { group.visible = false; sip.clear(); }, smokeAt: sip.smokeAt,
     turned(side) { L.plant = 1; L.plantSide = side; },
     feet: () => L.feet, joints: at };
 }

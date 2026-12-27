@@ -74,7 +74,7 @@ Kingpin Pass and Easy Street: one paved hill and one flat street, three boards w
   forward), sooner with a foot down or switch, later with a lower rear truck (by the root of the tangents; the size is a guess). Stood on a 16% hill the
   downhill board now never gets there (43 mph is all standing gives); the park board shows it at 30 mph and is off at 32; tucking cures it. The same every time.
 - Foot brake (L2): 0.27 g, stops from 16 mph in 31 ft. Grass throws you over 8 mph. Falls are light: a slide on the gloves, up again in two seconds.
-- Controls: left stick lean, R2 tuck (gloves in a slide), L2 foot, right stick left and right slide, ✕ push, △ again, L1 R1 gate, Options menu,
+- Controls: left stick lean, R2 tuck (gloves in a slide), L2 foot, right stick left and right slide, ✕ push, △ again, L1 R1 gate, L3 a sip or a drag (V, N; drinks-smokes.md), Options menu,
   d-pad the feel dials while riding (grip, sliding grip, how it comes back, how easily you stay on, quickness, wobble speed, drag; "Copy my settings
   as text" for sending them). Keys: A D, W, S, J L (Shift for right over), Space. Touch zones exist, untried on a phone.
 - Seen and heard: thane lines in the wheels' colour, a chase camera that follows the way you travel, wider and shakier with speed; `boardsound.js`
