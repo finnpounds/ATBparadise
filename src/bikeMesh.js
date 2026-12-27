@@ -1633,6 +1633,8 @@ export function poseBike(bike, b, pedalling, dt) {
     bike.position.sub(MIDDLE.set(0, FLIP_MIDDLE, 0).applyEuler(bike.rotation));
   }
 
+  if (b.hung) bike.quaternion.premultiply(b.hung);       // under the paraglider, going over in a roll or a loop (paraglide.js), turned about your feet, as the wing's path is
+
   u.carryK = (u.carryK || 0) + ((b.carry ? 1 : 0) - (u.carryK || 0)) * Math.min(1, dt * 6);   // up on the shoulder, 0 to 1
   const rolling = 1 - u.carryK;                 // a carried bike's wheels stop turning
   u.spinF += vf * dt / L.Rf * rolling;
