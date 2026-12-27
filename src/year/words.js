@@ -13,7 +13,7 @@ export const BOOK = { title: ['STANDING', 'WATER'], by: 'Wren', found: ['There w
   first: ['My first day on the road', 'crew it rained, and I was', 'late. Nobody had told me', 'where the shed was.'],
   last: ['“Was she in the chair?”', 'he said.', '', 'I said yes.'] };
 // What you draw on the book's last page, a piece after each chapter (rules.js).
-export const RULES = { turn: 'Turn to the back', head: 'HOW THE WATER WORKS', now: ['Today', ''], half: ['Half a year', 'ago'], year: ['A year', 'ago'], ride: 'Ride in', dry: 'dry', wet: 'wet', two: ['There are two of you in there.', 'Never catch your own eye.'], cross: 'Things can cross.' };
+export const RULES = { turn: 'Turn to the back', head: 'HOW THE WATER WORKS', now: ['Today', ''], half: ['Half a year', 'ago'], year: ['A year', 'ago'], ride: 'Ride in', dry: 'dry', wet: 'wet', two: ['There are two of you in there.', 'Never catch your own eye.'], cross: 'Things can cross.', out: 'People can be got out.' };
 // The passenger across from you on the first train, who knits, and is only a passenger (Finn, 2026-12-27: "a little too on the nose. And the fact that he's on every train ride is a little weird"). You say
 // here, once and outright, what the book does.
 export const CHRIS = { leak: ['Chris: You’re soaked.', 'I was reading. Then I was in the book.', 'Chris: In it?', 'I was riding down a hill. In the rain.', 'Chris: I’ll stick to knitting.', 'Chris: Have an orange.'], orange: 'Take the orange' };
@@ -212,7 +212,22 @@ export const THAW = {
   hello: ['Hal: Station.', 'I saw her. She waved.', 'Hal: How was she?', 'Happy. She had the other glove on.'],
   so: ['Hal: You were wheel to wheel with last August.', 'Edie says she’d forgotten something.', 'Hal: She never came back for it.', 'Hal: Come home. It’s nearly spring.'],
 };
-export const END = `That was February. The island’s yours, and all seven lifts run. Spring isn’t built yet.`;
+export const SPRING = { goal: LEAVE.goal, take: 'take the train', note: 'Hal says come home', say: 'The train’s in whenever you are.' };
+// ---- The train home, and chapter five: somebody is got out. ----
+export const BOOK5 = { ...BOOK, n: '5', name: 'A real one', first: ['It was ninety-six degrees.', 'Then it started snowing.', '', 'So we knew where she was.'], last: ['She’d been sitting there', 'since January.', '', 'We went in and got her.'] };
+export const MILD = { snow: ['Conductor: That’s the last of the snow.', 'When does the rain start?', 'Conductor: Three weeks ago.'], out: ['Nothing fell out.', 'They got her back, though.'], stop: [`Conductor: ${TOWN}. Mind the gap.`, 'Conductor: It’s dry. It’s only a gap.'] };
+// ---- Little Ringham in March (hole.js): every repair has dried up a puddle, and the one that is left is on the list. ----
+export const HOLE = {
+  hal: ['Hal: How was the book?', 'They got somebody out.', 'Hal: Out of a puddle?', 'So we can get Wren out.'],
+  pim: ['Pim: There aren’t any puddles.', 'Pim: You fix a thing, and the puddle by it dries up.', 'Pim: I’ve been counting.'],
+  left: ['Hal: There’s one left. It’s on your list.'], lane: ['Hal: Lamp Lane. She’d never let me fill it.'],
+  race: ['Pim: That one’s dry.', 'Pim: Dry.', 'Pim: That was a GOOD one. Dry.'], name: 'The last puddle',
+  ask: ['Pim: Is she in there?'], look: 'Look in', see: ['That’s September.', 'She left her shovel.'],
+  where: ['Pim: So where is she?', 'Further back. She got dry, and she rode in again.'],
+  fill: ['Hal: I brought the gravel. Fill it and the list’s done.', 'It’s the only way in.', 'Hal: Then it’s the only way out.', 'Hal: What do I put?'], not: 'Not yet', said: ['Not yet.', 'Hal: That’s what she said.'],
+  lamp: 'Leave a light on', so: ['So she can find it.'],
+};
+export const END = `The last hole stays open. The town’s yours. The next island isn’t built yet.`;
 
 // ---- The book itself, put more plainly than Standing Water puts it (retold.js): what a scene says there, and what is said here in its place. ----
 export const TWO = ['Walt, from May', 'Walt, from November'];       // over each of them in turn, once, so that there is no doubt that there are two (Finn, 2026-12-27: "I really don't get the Walt soup thing")
@@ -232,5 +247,8 @@ export const PLAIN = {
   soup: {
     'Walt: Last November I came in from the lake. She said, You’ve had your soup.': ['Walt: Bea died in December.', 'Walt: The month before, I came in for lunch. She said I’d already had it.'], 'Walt: I hadn’t.': null, 'So who ate it?': 'So who ate it?', 'Walt: I think I did.': 'Walt: Me. Today.',
     'Walt: You keep the other me at the lake.': ['Walt: I want one more lunch.', 'Walt: You keep last fall’s me at the lake.', 'What if he sees you?', 'Walt: My cat saw itself in there. There were two cats, then one. It never came home.'],
+  },
+  real: {
+    'Gail: That’s when she went out.': 'Gail: That’s when she went missing.', 'Dee: You wanted one you could hear.': 'Dee: You came in after me.', 'I heard it.': null, 'Dee: On the nail. You needed it.': 'Dee: You’ve got it on.',
   },
 };

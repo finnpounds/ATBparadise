@@ -7,14 +7,14 @@ import * as THREE from 'three';
 import { handy } from '../owners/scene.js';
 import { set } from '../momentStage.js';
 import { LIFTS } from '../world.js';
-import { people, yours as island, COAT } from './kit.js';
+import { people, yours as island, board, platform, COAT } from './kit.js';
 import { phoneBox } from './phone.js';
 import { water, wear, SOMEBODY, BIKE } from '../water/kit.js';
 import { mitten } from '../water/things.js';
 import { BELOW, MIRROR } from '../looks.js';
 import { PLACES, SPOTS, SEATS, FIRE, put } from '../lastchair.js';
 import { june } from './wren.js';
-import { THAW, SLOPE, CALL, END } from './words.js';
+import { THAW, SLOPE, CALL, SPRING } from './words.js';
 
 const PI = Math.PI, SNOWY = 10.9, BARE = 0.2, LEVEL = 66.07, WREN = 0xe3b52e;      // the months it looks like, before the rain and after; and how high the water stands: the town's ground is level to a hand (65.8 to 66.0)
 const BOUNDS = [6, 110, -468, -398];
@@ -113,13 +113,13 @@ export function steps(D) {
     BELOW.alone = false; const E = D.eyes({ x: q.x, z: q.z, face: q.yaw, h: 1.6, pitch: -0.1, turn: [1, 0.5], fov: 52 }); K.eyes(E, 0.6); cast.Edie.see(V(e.x, LEVEL - 0.5, e.z)); yield* S.fade(0, 0.9); yield* S.wait(1.4); cast.Edie.see(E.at); yield* talk(E, cast, THAW.seen); yield* S.wait(0.8); yield* talk(E, cast, THAW.left); yield* S.wait(0.6); yield* S.fade(1, 1.2);
   }
 
-  // The town again, bare and drying, as far as the telephone; and then for as long as you like. Spring is the next chapter.
+  // The town again, bare and drying, as far as the telephone; and then the train home, whenever you like.
   const roam = function* (run, hour, jobs) { island(D, { jobs, list: () => SLOPE.list, book: SLOPE.book, shop: SLOPE.shop }); D.stopped = new Set(); D.skis = true; S.later(() => { D.skis = false; }); yield* D.free(function* () { yield* run(); D.goal(null); }, { hour, month: BARE }); };
   function* rest() {
     const [x, z] = ROUTE.at(-1); D.place(x, z, PI); yield* roam(function* () { D.goal(THAW.goal, D.P.phone); S.par((function* () { yield* S.wait(1); S.say(THAW.say, 4); })()); yield* D.taken(D.P.phone, THAW.at, 6); }, 9, () => [{ id: 'ring', group: 'Story', title: THAW.goal, note: THAW.note, at: D.P.phone }]); yield* S.fade(1, 0.5);
   }
   function* ring() { D.dress(D.state.build, { who: COAT, mark: null }); D.host.month(BARE); D.clock(9.6); D.sky('fair', { wind: 2 }); const { ear, up } = yield* phoneBox(D, K, { murmur, folk }, { ring: CALL.ring, skin: SKIN }); yield* ear(THAW.hello); yield* S.wait(0.6); yield* ear(THAW.so); yield* S.press('Hang up'); sound.tock(0.4); up(); yield* S.fade(1, 0.8); }
-  function* after() { D.place(D.P.phone.x, D.P.phone.z, D.P.phone.face + PI); yield* roam(function* () { yield* S.wait(1); S.say(END, 9); for (;;) yield; }, 10); }
+  function* after() { D.place(D.P.phone.x, D.P.phone.z, D.P.phone.face + PI); yield* roam(function* () { S.par((function* () { yield* S.wait(1); S.say(SPRING.say, 5); })()); yield* board(D, SPRING); }, 10, () => [{ id: 'train', group: 'Story', title: SPRING.goal, note: SPRING.note, at: platform() }]); yield* S.fade(1, 0.8); }
 
   return [{ id: 'rain', run: rain }, { id: 'out', run: out }, { id: 'two', run: two }, { id: 'dry', run: dry }, { id: 'rest', run: rest }, { id: 'ring', run: ring }, { id: 'after', run: after }];
 }
