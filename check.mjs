@@ -9040,6 +9040,20 @@ if (!process.env.MAP) { // The 8:15 (docs/train.md): its table holds what its ch
   if (bad.length) fail.push(`The 8:15: ${bad.slice(0, 6).join('; ')}`);
   console.log(`\nThe 8:15: ${TRAIN.length} chapters, ${Object.values(TRAIN_STEPS).flat().length} steps`);
 }
+{ // Story mode (docs/story-mode.md): its table holds what its parts have, and the ways on this map can be ridden.
+  const { YEAR, YEAR_STEPS, YEAR_WRITES } = await import('./src/year/story.js'), { YEAR_PLACES } = await import('./src/year/places.js'), { WATER_PLACES } = await import('./src/water/places.js'), { YEAR_MAPS } = await import('./src/maps.js'), { readFileSync } = await import('fs'), W = await import('./src/world.js'), bad = [], here = YEAR_PLACES[MAP_ID]; let far = 0, ways = 0;
+  if (!process.env.MAP) {
+    const file = { out: 'train', in: 'train' };
+    for (const p of YEAR) { if (!YEAR_MAPS[p.id]) bad.push(`${p.id} is on no map`); const src = readFileSync(`src/year/${file[p.id] ?? p.id}.js`, 'utf8'), said = (YEAR_STEPS[p.id] ?? []).map(q => q[0]); if (file[p.id]) { for (const q of said) if (!src.includes(`'${q}'`)) bad.push(`${p.id}.${q} is not in ${file[p.id]}.js`); continue; } const has = [...src.matchAll(/\{ id: '(\w+)', run\b/g)].map(m => m[1]); if (!has.length || has.join() !== said.join()) bad.push(`${p.id}: steps ${has.join()} against ${said.join()} in story.js`); }
+    for (const [n, at] of Object.entries(YEAR_WRITES)) for (const [p, q] of at) if (!YEAR_STEPS[p]?.some(x => x[0] === q)) bad.push(`${n} is written in ${p}.${q}, which is not there`);
+  }
+  if (here) {
+    for (const [name, p] of Object.entries(here)) if (p.route && !Object.values(WATER_PLACES[MAP_ID] ?? {}).includes(p)) { ways++; p.route.forEach(([x, z], i) => { if (W.surfaceAt(x, z) === 'water') bad.push(`${name} goes into the water at ${x}, ${z}`); if (!i) return; const [u, v] = p.route[i - 1], d = Math.hypot(x - u, z - v); far += d; if (d > 60) bad.push(`${name} jumps ${d.toFixed(0)} m`); if (Math.abs(W.height(x, z) - W.height(u, v)) > 0.3 * d + 0.3) bad.push(`${name} is a wall at ${x}, ${z}`); for (let k = 0; k < d; k += 0.4) if (W.bikeBlocked(u + (x - u) * k / d, v + (z - v) * k / d, 0)) { bad.push(`${name} goes through something near ${x}, ${z}`); break; } }); }
+    if (here.puddle && Math.min(...here.lamps.route.map(q => Math.hypot(q[0] - here.puddle.x, q[1] - here.puddle.z))) > 6) bad.push('nobody rides past the puddle');
+  }
+  if (bad.length) fail.push(`Story mode: ${bad.slice(0, 6).join('; ')}`);
+  if (!process.env.MAP || here) console.log(`\nStory mode: ${YEAR.length} parts, ${Object.values(YEAR_STEPS).flat().length} steps${here ? `; ${ways} ways, ${(far / 1000).toFixed(1)} km` : ''}`);
+}
 // Nothing below a deck is in the way on top of it (Finn's bridge on Homespoke, 2026-12-26: a river's boulders stopped the bike, measured as if they stood on the boards):
 // every bridge there is by now, over its whole width but for the bike's own room by the walls. A rock up through the boards is seen, and still counts.
 {
