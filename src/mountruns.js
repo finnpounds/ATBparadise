@@ -30,6 +30,7 @@ function horseCourse(h) {
   const G = 13, len = 6 * G, clear = (x, z, a) => {
     let y0 = height(x, z); const sx = Math.sin(a), cz = Math.cos(a);
     for (let s = -4; s <= len + 6; s += 3) { for (const v of [-5, 0, 5]) if (!dry(x + sx * s + cz * v, z + cz * s - sx * v, v ? 0.4 : 1.2)) return false; const y = height(x + sx * s, z + cz * s); if (Math.abs(y - y0) > 1.1) return false; y0 = y; }
+    for (let n = 1; n <= 5; n++) for (const v of [-4.5, 4.5]) if (!dry(x + sx * G * n + cz * v, z + cz * G * n - sx * v, 0.4)) return false;   // and each balloon's own place
     return true;
   };
   for (let r = 0; r <= 70; r += 10) for (let i = 0; i < (r ? 12 : 1); i++) { const x = h.x + r * Math.sin(i * 0.5236), z = h.z + r * Math.cos(i * 0.5236);
