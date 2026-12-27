@@ -287,6 +287,14 @@ The rest of the list Finn approved ("now and next seems good"), as far as it wen
   back in 3D: bones of one length, feet on the deck, near a rough guess of the stance where the picture can't say which hand is nearer. The marks and the
   fitted body agree within 1.2 cm at the middle, 15 at the worst. That says it fits the picture, not that the depth is right. Beside it, the game's stances
   stand too tall, keep the hands too close and, on a toeside, leave the back knee up: on the clip it goes down to the deck.
+- Second pass (Finn, 2026-12-27: "it gets some things right but has to guess where the front leg is a lot and goes for the spaghetti legs. the back leg tuck
+  knee thing is correct though"). The cause: in many stills what was marked as the front knee was only where the shin comes out from under the shorts, so the
+  knee was put too low and swung about. Now that point only gives the line of the shin; the wheels (found by their green) say how far round the board is; and
+  a leg may only bend as one does: the knee over its own toes, never back past the ankle, ahead of the hip, the knees never crossed. The toeside tuck of
+  the back leg is left as seen. The most a front knee swings in one frame went from 18 degrees to 3 (heelside) and 13 to 7 (toeside). Hidden joints are
+  still worked out, not seen. Not yet judged by Finn.
+- A tracked body's shoes stay planted and point one way (`soles` in poseRagdoll, bikeMesh.js), and the back one can come up on its toes (`heelB`, metres,
+  from retarget.mjs). The game's own stances still turn the shoe with the knee, square to the shin.
 - MediaPipe's pose model, tried on the same clips, lost the rider in 3 frames of 10 and often had the legs wrong.
 - The most exact way: `tools/mocap/track_rider.ipynb` on Google Colab gives a file of numbers and a film with the bones drawn on it; `node tools/mocap/retarget.mjs
   clip.motion.json clip.poses.json` puts that body on the deck (says heelside or toeside, how far round, when); `node tools/mocap/film.mjs clip.poses.json

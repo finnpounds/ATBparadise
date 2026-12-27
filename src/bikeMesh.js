@@ -1907,7 +1907,8 @@ export function buildRagdoll(who = null) {
 export function plastered(g) { const [right] = g.userData.limbs; right.hand.visible = false; for (const m of right.arm) if (m.userData.t[1] > 0.5) m.visible = false; }
 
 // at(name) gives a joint's world position as [x, y, z].
-export function poseRagdoll(g, at) {
+// soles, if given: for a side ('L', 'R') which way the shoe points and which way its sole's up is, for a foot stood on something.
+export function poseRagdoll(g, at, soles) {
   const P = g.userData, p = name => V(at(name));
   const pelvis = p('pelvis'), neck = p('neck');
   // The chest's axes: up the spine, across the shoulders (to the left), and forward out of the chest.
@@ -1928,6 +1929,7 @@ export function poseRagdoll(g, at) {
     toe.addScaledVector(shin, -toe.dot(shin));
     if (toe.lengthSq() < 1e-6) toe.copy(fwd);
     toe.normalize();
+    if (soles) { shin.copy(soles[k].up); toe.copy(soles[k].toe); }
     s.shoe.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(shin.clone().cross(toe), shin, toe));
     s.shoe.position.copy(foot).addScaledVector(toe, 0.04).addScaledVector(shin, -0.05);
   });

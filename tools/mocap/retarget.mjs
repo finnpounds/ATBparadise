@@ -53,7 +53,9 @@ export function retarget(m, { front, smooth = 0.035 } = {}) {
   // The way the board is going: as the clip says (`ahead`), or where it pointed at the start.
   const from = m.ahead ? m.ahead : unit(noses.slice(0, first).reduce((a, b) => add(a, b), [0, 0, 0]));
   for (let i = 0; i < n; i++) {
-    const u = ups[i], f = noses[i], t = mul(cross(u, f), side), o = add(mid(J.ankleL[i], J.ankleR[i]), u, -SHOE / K);
+    const u = ups[i], f = noses[i], t = mul(cross(u, f), side), am = mid(J.ankleL[i], J.ankleR[i]), hF = dot(sub(J['ankle' + F][i], am), u), hB = dot(sub(J['ankle' + B][i], am), u);
+    // The deck is a shoe's height under the lower ankle: a back foot up on its toes does not lift it.
+    const lift = Math.max(0, (hB - hF) * K - 0.03), o = add(am, u, (lift ? hF : 0) - SHOE / K);
     const deck = (p, k = K) => { const d = sub(p, o); return [dot(d, f) * k, dot(d, t) * k, dot(d, u) * k]; }, way = v => [dot(v, f), dot(v, t), dot(v, u)];
     const pelvis = deck(mid(J.hipL[i], J.hipR[i])), neck = deck(mid(J.shoulderL[i], J.shoulderR[i]));
     const sh = unit(way(sub(J['shoulder' + F][i], J['shoulder' + B][i]))), hp = unit(way(sub(J['hip' + F][i], J['hip' + B][i])));
@@ -63,12 +65,12 @@ export function retarget(m, { front, smooth = 0.035 } = {}) {
     const ears = mid(J.earL[i], J.earR[i]), c = unit(flat(from, u));
     ang = -Math.atan2(dot(cross(c, f), u), dot(c, f)) * side; turned.push(ang);
     frames.push({ pelvis, neck, shoulders: sh, hips: hp, handF: hand(F), handB: hand(B), kF: bendOf('hip' + F, 'knee' + F, 'ankle' + F), kB: bendOf('hip' + B, 'knee' + B, 'ankle' + B),
-      eF: bendOf('shoulder' + F, 'elbow' + F, 'hand' + F), eB: bendOf('shoulder' + B, 'elbow' + B, 'hand' + B), head: unit(way(sub(ears, mid(J.shoulderL[i], J.shoulderR[i])))), face: unit(way(sub(J.nose[i], ears))) });
+      eF: bendOf('shoulder' + F, 'elbow' + F, 'hand' + F), eB: bendOf('shoulder' + B, 'elbow' + B, 'hand' + B), head: unit(way(sub(ears, mid(J.shoulderL[i], J.shoulderR[i])))), face: unit(way(sub(J.nose[i], ears))), heelB: [lift] });
   }
   // How far round the board has come from the way it is going: + is the toes going to the front (a heelside slide), - the heels.
   for (let i = 1; i < n; i++) { while (turned[i] - turned[i - 1] > Math.PI) turned[i] -= 2 * Math.PI; while (turned[i] - turned[i - 1] < -Math.PI) turned[i] += 2 * Math.PI; }
   const stand = bone('ankleL', 'ankleR') * K;
-  return { fps, front: F, side, stance: +stand.toFixed(3), scale: { legs: +K.toFixed(3), arms: +A.toFixed(3) }, road: good.length, angle: turned.map(v => +v.toFixed(4)), frames: frames.map(f => Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v.map(x => +x.toFixed(4))]))) };
+  return { fps, front: F, side, stance: +stand.toFixed(3), scale: { legs: +K.toFixed(3), arms: +A.toFixed(3) }, road: good.length, angle: turned.map(v => +v.toFixed(4)), frames: frames.map(f => ({ ...Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v.map(x => +x.toFixed(4))])), heelB: +f.heelB[0].toFixed(4) })) };
 }
 
 // Where the slide is in it: from when the board has come round 10 degrees to when it is back under that.

@@ -206,6 +206,15 @@ export function poseAll(rider, board, b, hill, dt) {
   // (Finn, 2026-12-26: "bug with the longboarders foot being off the board").
   if (Math.abs(pitch) > 0.002) { const up = f => [f[0], f[1], f[2] - f[0] * Math.sin(pitch) + half * Math.abs(Math.sin(pitch))]; pose = { ...pose, footF: up(pose.footF), footB: up(pose.footB), pelvis: [pose.pelvis[0] + 0.14 * look.press, pose.pelvis[1], pose.pelvis[2] - 0.04 * Math.abs(look.press)], neck: [pose.neck[0] + 0.1 * look.press, pose.neck[1], pose.neck[2] - 0.04 * Math.abs(look.press)] }; }
   { const shoe = (f, k) => [f[0], f[1] - 0.045 * Math.abs(k[1]) / (Math.hypot(k[0], k[1]) || 1), f[2] + 0.05]; pose = { ...pose, footF: shoe(pose.footF, pose.kF), footB: shoe(pose.footB, pose.kB) }; }
+  // A tracked body's shoes stay where they stand and as they point, whatever the knees do; the back one may come up on its toes (motion.pose.heelB, how far the
+  // ankle is up, metres), turning toward its knee as it does. The ball of the foot, 13 cm ahead of the ankle, does not move.
+  let soles = null;
+  if (M) {
+    const q = Math.asin(clamp((M.pose.heelB || 0) * M.w / 0.13, 0, 0.97)), k = Math.hypot(M.pose.kB[0], M.pose.kB[1]) || 1, t = clamp(q / 0.9, 0, 1), d = [0.3 + (M.pose.kB[0] / k - 0.3) * t, 0.954 + (M.pose.kB[1] / k - 0.954) * t], n = Math.hypot(...d) || 1; d[0] /= n; d[1] /= n;
+    pose.footB = [pose.footB[0] + 0.13 * (1 - Math.cos(q)) * d[0], pose.footB[1] + 0.13 * (1 - Math.cos(q)) * d[1], pose.footB[2] + 0.13 * Math.sin(q)];
+    soles = { front: { d: [0.6, 0.8], q: 0 }, back: { d, q } };
+  }
+
   const goofy = b.goofy ? 1 : -1;                                          // toes are to the right of the nose, for a regular rider
   const toWorld = a => F.o.clone().addScaledVector(F.f, a[0] * K).addScaledVector(F.l, a[1] * K * goofy).addScaledVector(a[2] > 0.2 ? F.up : F.u, a[2] * K);
   // Lean in against the push of a carve: the body goes over as far as the push asks, the feet stay on the deck.
@@ -250,7 +259,11 @@ export function poseAll(rider, board, b, hill, dt) {
     const j = name === 'pelvis' || name === 'neck' || name === 'head' ? J[name] : J[({ shoulder: 'sh', elbow: 'elbow', hand: 'hand', hip: 'hip', knee: 'knee', foot: 'foot' })[part] + (side === nameF ? 'F' : 'B')];
     return [j.x, j.y, j.z];
   };
-  poseRagdoll(rider, at);
+  if (soles) {
+    const sole = ({ d, q }) => { const a = F.f.clone().multiplyScalar(d[0]).addScaledVector(F.l, d[1] * goofy); return { toe: a.clone().multiplyScalar(Math.cos(q)).addScaledVector(F.u, -Math.sin(q)), up: F.u.clone().multiplyScalar(Math.cos(q)).addScaledVector(a, Math.sin(q)) }; };
+    soles = { [nameF]: sole(soles.front), [nameF === 'L' ? 'R' : 'L']: sole(soles.back) };
+  }
+  poseRagdoll(rider, at, M && M.w > 0.5 ? soles : undefined);
   return { frame: F, hands: [J.handF, J.handB], feet: [J.footF, J.footB], head: J.head ?? J.neck, arm: { shoulder: nameF === 'L' ? J.shF : J.shB, upper, fore }, joints: { neck: J.neck, shoulderR: nameF === 'L' ? J.shB : J.shF, shoulderL: nameF === 'L' ? J.shF : J.shB, handR: nameF === 'L' ? J.handB : J.handF, handL: nameF === 'L' ? J.handF : J.handB }, gloveDown: look.slide * b.glove, wheel: W };
 }
 
