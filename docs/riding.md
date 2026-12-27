@@ -59,7 +59,7 @@ Handling, power, brakes, skids, berms as ridden, rocks, logs, wind, carrying, th
   On dirt: 32 km/h flat, 22 up 5%, 15 up a long 10% climb, 44 coasting down 10%. It used to climb 10% at 35 km/h. Cadence is about
   95 rpm (`SPIN`); spinning faster loses power (`spun`: 90% at 110 rpm, 73% at 120, none at 141), and the automatic shifts only
   to a gear that gives 4% more. A power bar over the legs bar (Finn, 2026-12-18: "a little bar that shows power so you kinda know
-  when to shift") shows `b.gearPower`, this gear against the best: amber ▼ too hard, blue ▲ past 110 rpm. Sprint pars come from the physics (`parFor` in world.js: the plain bike flat out along the trail's profile,
+  when to shift") shows `b.gearPower`, this gear against the best: amber too hard, blue past 110 rpm, with an arrow the same color on the gear picture over it (docs/screens.md, "The gears from above"). Sprint pars come from the physics (`parFor` in world.js: the plain bike flat out along the trail's profile,
   braking for tight bends, plus a sixth); the made-up maps' `pace` numbers are no longer used.
   Seated vs standing (Finn, 2026-12-19: "make the stamina decrease way slower for riding, but for standing up it's pretty solid"):
   seated, the rider uses half the surge at half the cost (`SEATED_SURGE`, `SEATED_DRAIN`), so the legs bar falls a quarter as fast

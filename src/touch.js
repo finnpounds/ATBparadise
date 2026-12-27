@@ -58,7 +58,7 @@ const STYLE = `
     body.touching.in-game #found { top: 180px; }
     body.touching :is(#hud, #info) { display: none; }   /* the speed is under the little map */
     body.touching :is(#legs, #power, #shift) { left: 14px; }
-    body.touching #legs { width: 116px; bottom: 164px; } body.touching #power { width: 116px; bottom: 175px; } body.touching #shift { bottom: 188px; }
+    body.touching #legs { width: 116px; bottom: 164px; } body.touching #power { width: 116px; bottom: 175px; } body.touching #shift { width: 116px; bottom: 189px; }
     body.touching #prompt { top: max(186px, var(--cards, 0px) + 7px); }
     body.touching #toast { top: max(230px, var(--cards, 0px) + 50px); }
     body.touching.in-game #toast { top: max(256px, var(--cards, 0px) + 50px); }

@@ -3,7 +3,7 @@
 // is changed about how riding feels is changed here, in physics.js or in ridehands.js, and is then the same everywhere; check.mjs fails if a story
 // steps a bike by itself. What only Explore does with a ride (caps, wear, breakdowns, the thrown rider) stays in main.js.
 //   step(i, dt)    the hands' and legs' input i (ridehands.js) through the physics, the tyres, and what is knocked into: heard, felt, seen
-//   heard(i, dt)   after the bike is drawn: its sounds, the shifts, a landing. Returns the landing, if there was one: { hard, air }
+//   heard(i, dt)   after the bike is drawn: its sounds, the shifts (seen on the dial too, geardial.js), a landing. Returns the landing, if there was one: { hard, air }
 //   chase(dt)      the camera behind it, or from the rider's eyes, and the rumble of the ground
 // No rendering and no page: what it needs is handed in. settings(), feel() and rumble(pad, strong, weak, ms) are asked each time.
 import { stepBike } from './physics.js';
@@ -19,7 +19,7 @@ export const FP = { pitch: -0.5, fov: 90 };   // the first-person gaze below lev
 const KEEP = 0.12;                            // s a hop asked for in the air is kept
 const smooth = (a, b, v) => { const k = Math.max(0, Math.min(1, (v - a) / (b - a))); return k * k * (3 - 2 * k); };
 
-export function createRiding({ bike, camera, world, sound, settings, feel, rumble }) {
+export function createRiding({ bike, camera, world, sound, settings, feel, rumble, dial = null }) {
   let clock = 0, hopKept = -1, shifts = 0, missed = 0, landed = 0, wasDown = true;
   let shelterAt = [Infinity, 0], shelterGoal = 1;
   let swing = 0, tilt = 0, slope = 0, rush = 0, slideBuzz = 0, edgeBuzz = 0;
@@ -85,6 +85,7 @@ export function createRiding({ bike, camera, world, sound, settings, feel, rumbl
       if (bike.shifts !== shifts) { shifts = bike.shifts; sound.shift(bike.shiftedFront, 1 - (bike.tune.shiftTime - 0.06) / 0.5, !bike.auto, bike.shiftedUp); }
       if (bike.missed !== missed) { missed = bike.missed; sound.deadClick(); }
       if (bike.shiftsDone !== landed) { landed = bike.shiftsDone; sound.shiftLand(bike.shiftedFront, bike.shiftedUp); }   // the chain lands when the cranks have brought it round
+      dial?.(bike, dt);
       let down = null;
       if (bike.grounded && !wasDown && R.air > 0.15) {    // a real landing, not a wheel skipping over a lump
         const hard = Math.min(1, bike.impact / 7), give = bike.tune.give;
