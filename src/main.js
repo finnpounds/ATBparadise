@@ -189,6 +189,9 @@ import { createHorseback } from './horseback.js';
 import { createHorseJobs, FINDER, PAY as HORSE_PAY } from './horsejobs.js';
 import { createLetterbox } from './horsepost.js';
 import { layHorsePlaces, COURSES as HORSE_PLACES } from './horsecourse.js';
+import { layHikes, treads, HIKES } from './hikes.js';
+import { createHikes, saysHow } from './hikeMesh.js';
+import { createHiking } from './hiking.js';
 import { cutRuns, onRun } from './pistes.js';
 import { layMetro, METRO, stationAt, legs as metroLegs } from './metro.js';
 import { createMetro } from './metroMesh.js';
@@ -286,6 +289,7 @@ clearSights(MAP_ID, SECOND);   // and whatever still grows in front of a cutscen
 layGrinds(bigKeep(HERDS, LAIRS));   // and last of all the rails, logs and ledges to grind, on ground nothing has wanted (grindspots.js)
 if (!SECOND) cutRuns(world);   // and the ski runs' swaths through the woods beside the lifts are cut, after everything that looks for open ground has found its own (pistes.js)
 if (!SECOND) layHorsePlaces(world);   // then the places only a horse gets up, beside the fields the horses graze in (horsecourse.js)
+if (!SECOND) layHikes(world);   // and last, the footpaths, stairs and boardwalks through the country between the trails (hikes.js)
 world.openLawns();       // and a city's lawns, paved till now so that nothing was put on them, are grass (city.js)
 
 const bareAt = (x, z) => world.height(x, z, false);   // the ground under any floor: what a platform, a porch or a dock is drawn from
@@ -777,7 +781,7 @@ seasonals.push(groundLook);
 
 // How far (x, z) is from the edge of the nearest road or gravel road, and of the nearest trail (groundlook.js).
 const DITCH = new THREE.Color(0x4f3d2b);
-const gapsAt = createGaps(world.PATHS), GAPS = {};
+const gapsAt = createGaps([...world.PATHS, ...treads()]), GAPS = {};
 const roadGap = (x, z) => { gapsAt(x, z, GAPS); return Math.min(GAPS.road, GAPS.gravel); };
 const trailGap = (x, z) => { gapsAt(x, z, GAPS); return Math.min(GAPS.trail, GAPS.rock); };
 // Rock in layers (biomes.js `strata`): `tone` is what shows at a spot, and slickrock wears it faintly. A line carved in it (world.js carveRock)
@@ -3228,7 +3232,12 @@ const activities = createActivities({ glowcap, forage, heliCalls: () => heliCall
 window.activities = activities;   // the same
 // The small places with something to do at them (smallPlay.js): only a map that has any loads it.
 const smallPlay = ourTown && world.PIECES.some(p => SMALL[p[0]]) ? (await import('./smallPlay.js')).createSmallPlay({ scene, state, sound, toast: (...a) => toast(...a), earn: (...a) => earn(...a), save: () => save(), pieces: ourTown.pieces }) : null;
-if (smallPlay) { activities.setSmall(smallPlay); window.smallPlay = smallPlay; }
+// And what there is to do on the footpaths: a register to sign, a cairn, a bell, a slide (hiking.js).
+const hikeMesh = HIKES.length ? createHikes({ scene, world, stones: h => state.hikes?.stones?.[h.id] ?? 0 }) : null;
+const hiking = hikeMesh && createHiking({ state, sound, toast: (...a) => toast(...a), earn: (...a) => earn(...a), save: () => save(), mesh: hikeMesh });
+if (hiking) { activities.seats.push(...HIKES.filter(h => h.deck).map(h => ({ ...h.deck.bench, n: h.n }))); window.hiking = { hiking, mesh: hikeMesh, HIKES }; }
+if (smallPlay) window.smallPlay = smallPlay;
+if (smallPlay || hiking) activities.setSmall({ here: (...a) => smallPlay?.here(...a) ?? hiking?.here(...a) ?? null });
 // Boats (boating.js, boats.js): the canoes by the water, the Oru carried on the bike, the sailboats; afloat, a frame of its own.
 const boating = createBoating({ scene, camera, bike, state, sound, toast: (...a) => toast(...a), setRider, bikeMesh: () => bikeMesh, poseBike: (m, b) => poseBike(m, b, false, 0.02),
   look: () => personLook(state), firstPerson: () => footFirst(state.settings), fishing: () => activities.angling(), save: () => save(), landed: () => { firstFrame = true; hands.cruise = false; } });   // ashore, the pedals don't go on by themselves
@@ -5619,6 +5628,7 @@ function mapMarks(full) {
     if (near) marks.push({ x: near.x, z: near.z, color: '#7a4a24', icon: '🐴', guide: true, kind: 'places' });
   }
   for (const c of HORSE_PLACES) if (full ? fog.seen(c.x, c.z) : Math.hypot(c.x - H.x, c.z - H.z) < 250) marks.push({ x: c.x, z: c.z, color: state.horse?.shoes[c.id] ? '#d9a62e' : '#5b4630', icon: '🏇', kind: 'places', label: full && `${c.name}: ${state.horse?.shoes[c.id] ? 'you have its golden horseshoe' : 'only a horse gets up there'}` });
+  for (const h of HIKES) if (h.deck && (full ? fog.seen(h.deck.x, h.deck.z) || fog.seen(h.pts[0][0], h.pts[0][1]) : Math.hypot(h.deck.x - H.x, h.deck.z - H.z) < 200)) marks.push({ x: h.deck.x, z: h.deck.z, color: hiking.signed(h) ? '#d9a62e' : '#4d6b4a', icon: '🥾', kind: 'places', label: full && `${h.n}, on foot: ${saysHow(h)}${hiking.signed(h) ? '. Signed' : ''}` });
   for (const s of METRO.stations) if (full || Math.hypot(s.x - H.x, s.z - H.z) < 200) marks.push({ x: s.x, z: s.z, color: '#25406b', icon: '🚇', kind: 'places', label: full && `${s.name}: the metro${metro.isOpen(s.id) ? '' : ', closed for repairs'}` });
   for (const l of flying.launches()) if (full || Math.hypot(l.x - H.x, l.z - H.z) < 250) marks.push({ x: l.x, z: l.z, color: '#f08a24', icon: '🪂', kind: 'places', label: full && `${l.name}: a hang glider to fly down` });
   if (flying.parked()) marks.push({ x: flying.parked().x, z: flying.parked().z, color: '#d7263d', icon: '🚁', kind: 'places', label: full && 'The helicopter, parked where you set it down' });
@@ -6848,6 +6858,7 @@ renderer.setAnimationLoop(now => {
   }
   if (photo.busy()) { sound.quiet(); tap.hop = tap.shift = tap.shiftFront = 0; return photo.frame(dt, pad?.raw ?? null, keys); }
   swimHoles.dress(look); swimHoles.frame(dt, camera.position, activities.rope());
+  hikeMesh?.frame(dt, camera.position);
   smallPlay?.frame(dt, { at: here(), eye: camera.position, dark: nightNow, flying: activities.playing() === 'kite' });
   smallLife(dt, now);
   { const at = activities.walker()?.position ?? bike; gapBridges.frame(now / 1000, at.x, at.z, Math.hypot(...(bike.wind ?? [0, 0]))); }   // a rope bridge stirs

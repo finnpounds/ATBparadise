@@ -13,7 +13,7 @@ if (!process.env.MAP) {
   await Promise.all(Array.from({ length: Math.min(4, cpus().length) }, async () => { while (todo.length) await one(todo.shift()); }));
   writeFileSync(new URL('../src/horseplaces.js', import.meta.url), `// Where the places only a horse gets up stand on each island (horsecourse.js): kind, x, z, the way they face, and whether mirrored. Written by tools/horsespots.mjs: change that, not this.\nexport const PLACES = {\n${OPEN.filter(id => out[id].length).map(id => `  ${id}: [${out[id].map(p => `{ kind: '${p.kind}', x: ${p.x}, z: ${p.z}, a: ${p.a}, mirror: ${p.mirror} }`).join(', ')}],`).join('\n')}\n};\n`);
 } else {
-  const HERDS = await land(), world = await import('../src/world.js'), { KINDS, COURSES, frameOf, layHorsePlaces } = await import('../src/horsecourse.js'), { climb } = await import('./horseclimb.mjs');
+  const { land } = await import('./lastland.mjs'), HERDS = await land(), world = await import('../src/world.js'), { KINDS, COURSES, frameOf, layHorsePlaces } = await import('../src/horsecourse.js'), { climb } = await import('./horseclimb.mjs');
   const { bigKeep } = await import('../src/golfkeep.js'), { PATCHES } = await import('../src/forage.js'), { BRASS } = await import('../src/brass.js'), { onRun } = await import('../src/pistes.js');
   const SQ = 16, held = new Map(), key = (i, j) => i * 65536 + j, hold = (x, z, r) => { if (Number.isFinite(x + z + r)) for (let i = Math.floor((x - r) / SQ); i <= Math.floor((x + r) / SQ); i++) for (let j = Math.floor((z - r) / SQ); j <= Math.floor((z + r) / SQ); j++) { const k = key(i, j); held.has(k) ? held.get(k).push([x, z, r]) : held.set(k, [[x, z, r]]); } };
   for (const [x, z, r] of bigKeep([], HERDS.LAIRS)) hold(x, z, Math.min(r, 30));
@@ -62,20 +62,4 @@ if (!process.env.MAP) {
   const turn = +(process.env.TURN ?? 0), want = process.env.MAP === 'fourwinds' ? 3 : herds.length > 2 ? 2 : 1, order = [0, 1, 2].map(i => KEYS[(turn + i) % 3]);
   for (const k of process.env.MAP === 'fourwinds' ? KEYS : order) if (kept.length < want) search(k);
   console.log(`${process.env.MAP}: ${herds.length} fields of horses`); console.log(JSON.stringify(kept));
-}
-
-// The land as main.js lays it, to the last thing before the horses' places.
-async function land() {
-  const from = name => import(`../src/${name}.js`), world = await from('world'), venues = await from('venues'), { CAMPSITES } = await from('camp'), { layLand } = await import('./golfland.mjs'), { golfKeep, paintKeep, bigKeep } = await from('golfkeep');
-  const P = await from('paintball'), { biomeAt } = await from('biomes'), { findHerds, herdsKeepOff } = await from('herds');
-  (await from('flora')).layUndergrowth(); await layLand(CAMPSITES);
-  const HERDS = findHerds(world, biomeAt, herdsKeepOff(venues, CAMPSITES));
-  venues.layGolf(golfKeep()); (await from('viewpoints')).openViews(golfKeep()); P.layField(paintKeep(HERDS));
-  const LAIRS = HERDS.LAIRS = (await from('legends')).layLegends(world, biomeAt, [...golfKeep(), ...HERDS.map(h => [h.x, h.z, 40]), ...(P.PAINT ? [[P.PAINT.x, P.PAINT.z, 40]] : [])]);
-  (await from('fills')).layFills(); P.layBig(bigKeep(HERDS, LAIRS)); (await from('crossings')).layCrossings(null); (await from('drawbridges')).layDraws(); (await from('liftlines')).fitLifts(); world.sprintsOffLifts();
-  (await from('railbike')).layRailbike(world); (await from('metro')).layMetro(); (await from('machines')).layMachines(); (await from('towns')).layTowns({ clock: true }); (await from('mainstreet')).layMainStreet(); world.layTowers();
-  (await from('sinkwater')).sinkWaters(); (await from('cozyPlots')).layCozy(); (await from('swoops')).laySwoops(); (await from('treespot')).layTree(); (await from('clearance')).clearThings(LAIRS); (await from('floors')).layFloors();
-  (await from('bogland')).layBogs(); (await from('forage')).layForage(); (await from('secrets')).layRing(); (await from('brass')).layBrass(); (await from('sightlines')).clearSights(process.env.MAP);
-  (await from('grindspots')).layGrinds(bigKeep(HERDS, LAIRS)); (await from('pistes')).cutRuns(world);
-  return HERDS;
 }
