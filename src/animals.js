@@ -162,11 +162,11 @@ export function createAnimals({ scene, world, bike, state, earn, sound, seat, sh
       state.treats--;
       if (riding) hopOut(riding);
       riding = k; k.on = seat?.() ? 'basket' : 'shoulders'; k.state = 'basket'; k.away = true;
-      sound.meow(); sound.purr(); ride(performance.now());
+      sound.chirrup(); sound.purr(); ride(performance.now());
       const left = state.treats ? `${state.treats} treat${state.treats === 1 ? '' : 's'} left` : 'that was your last treat';
       return k.on === 'basket' ? `${k.c.name} takes the treat and jumps ${seat()?.userData.bed ? 'onto the load bed' : 'in the basket'} (${left}).` : `${k.c.name} takes the treat and climbs up onto your shoulders (${left}).`;
     },
-    letOut() { if (!riding) return ''; const k = riding; hopOut(k); sound.meow(); return `${k.c.name} hops ${k.on === 'basket' ? 'out' : 'down'} and heads home.`; },
+    letOut() { if (!riding) return ''; const k = riding; hopOut(k); sound.chirrup(); return `${k.c.name} hops ${k.on === 'basket' ? 'out' : 'down'} and heads home.`; },
     ride: () => { const out = ride(performance.now()); if (out) toast?.(out); },
     frame(dt, now) {
       const speed = Math.hypot(bike.vx, bike.vz);
@@ -240,7 +240,7 @@ export function createAnimals({ scene, world, bike, state, earn, sound, seat, sh
             turn(k, Math.atan2(bike.x - k.x, bike.z - k.z) + Math.sin(now / 700) * 0.5, 2, dt);   // rubbing round the wheel
             sit = 0.4 + Math.sin(now / 700) * 0.3; tail = 1.4 + Math.sin(now / 250) * 0.1;
             if (!k.meowed) {
-              k.meowed = true; sound.meow(); sound.purr();
+              k.meowed = true; sound.chirrup(); sound.purr();
               const key = `${k.i}:${restock(state)}`;
               if (!met.includes(key)) { met.push(key); if (met.length > 200) met.shift(); earn(1, `${k.c.name} the cat came over to say hello.`); }
             }

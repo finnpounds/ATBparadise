@@ -2,8 +2,11 @@
 
 How sounds are made, how loud, Finn's verdicts.
 
+- Cats chirrup (Finn, 2026-12-26: "have the cats chirrup"; `chirrup` in foley.js and sound.js). "Prrrp?": a third of a second, going up, rolled about 27 times a second with the mouth shut; one time in four they say it twice. Every cat, in the world and in the stories, says it where it used to meow
+  (coming over to you, being petted, hopping in and out, leading you on its rounds, in the helicopter). The one meow left is a cat that wanted a treat and you have none. As loud as the meow was. Made in code and measured, not heard by ear.
 - No voices made here (Finn, 2026-12-27, first "maybe sims/okami style voices for the people with different tones", then on a clip of twelve: "no no no, the voices are nightmarish hahaha"). They were nonsense syllables out of a free speech model, pitched up and down and cut to the length of the words.
-  Taken out before they went live: people are silent, their words along the bottom. Don't try a made throat again; Finn is seeing what ChatGPT can do.
+  Taken out before they went live: people are silent, their words along the bottom. Don't try a made throat again.
+  What Finn wants: "more like sims or okami, no throat at all just slightly musical little sounds that evoke speech somewhat". Clips of little instruments followed: of three, a low clarinet was "a good start", a marimba and an accordion "not good"; five people all on the clarinet were "not quite, I'll have gpt try".
 - The small sounds of things (Finn, 2026-12-27: "a full re-run through on sound design"; `src/foley.js`). What the pass found: the riding was made with care, but nearly everything else, hundreds of places in the code, was a tone sliding down or a burst of white noise that began at full and reached past hearing, so a gate, a coat and a cup of tea were one hard "tsh".
   Now wood (clack, tock, thunk, creak, snap), stone, metal (clank, gong, chains, the golf cup), water (plop, splash: the rising "bloop" is gone here too, and from wading), cloth (whoosh, furl), the cat, and the menus' and prizes' notes, one small mallet on a wooden bar, are made as things struck or moved, several of each (`prop` in sound.js).
   The noise in `blip` (every `sound.tone({ noise })` of the stories) is now a band that darkens as it dies, comes up over a moment when it is long (`hard: true`: a shot, a crash), and moves to `to`, which some places asked for and never got. A pour or a cloth has its weight at about half the pitch it had, and is 1 to 3 dB quieter.

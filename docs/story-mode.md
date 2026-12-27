@@ -47,4 +47,10 @@ Finn: "I like the idea of a much better inventory and picking up tools as you go
 - A new job that wants a tool: a line in `LOCKS`, `turnedAway` where you meet it, and a thing to do there that opens the roll on that loop (`yearBag.open({ show: tool })`, as at the drawbridge).
 - **Which eight tools, whose they are, what they open and all the words are Claude's.** Finn has not seen the screen.
 
+**The dialogue gone over** (Finn, 2026-12-26, 9:56 pm, having played to the drawbridge: "it's good until this drawbridge part", then "make next chapter and improve dialogue in this one").
+- Every line was put to three questions: does it answer the one before, could only this person say it, would you miss it. The book's own few lines stayed.
+- Whether Chris is to be believed is now a joke in three parts: he has oranges left from Portugal; Hal says "He gets them at my shop"; Walt, eating half of it at the drawbridge, says "Hal hasn't had oranges since June". Don't settle it.
+- Each scene's last line sends you to the next: Dot and the customer at your shed, Pim and the bridge's sign that says NO.
+- Claude's words, not yet judged by Finn, who named only "do you read" as weak.
+
 **Testing.** `?test&year=PART.STEP`, as `?test&year=dusk.table`. `check.mjs` holds the tables against the files and rides the ways.

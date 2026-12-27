@@ -70,7 +70,7 @@ export function steps(D) {
     S.par((function* () { for (;;) { frame(); u += yield; } })()); sound.tone({ noise: true, freq: 260, len: 5, vol: 0.12 }); hal.see(face(you));
     S.wide(true); S.dark = 1; S.par(S.fade(0, 1.2)); yield* S.shot([stand(0, -22, 2.1), stand(0, 0, 2.0), 38], [stand(0, -15.5, 2.0), stand(0, 0, 1.9), 36], 9); hal.do('wave'); yield* S.wait(1); yield* S.fade(1, 0.35);
     S.wide(false); you.g.visible = sack.visible = false; at(hal, 0.12, -4.1, 0); const e = q.at(0, -1.9), E = D.eyes({ x: e.x, z: e.z, face: q.yaw + PI, h: 1.6, pitch: 0.02, turn: [0.9, 0.5], fov: 44 }), arm = K.hand(SKIN), cast = { Hal: hal }; hal.see(E.at); { const l = q.v(0.9, 2.5, -2.4); warmAt(l.x, l.y, l.z, 5); } K.eyes(E, 0.6); yield* S.fade(0, 0.4);
-    yield* talk(E, cast, HAL.hello); yield* talk(E, cast, HAL.orange); yield* read(E, arm, listPaper()); yield* talk(E, cast, HAL.read); yield* talk(E, cast, HAL.lamps); yield* S.fade(1, 0.5);
+    yield* talk(E, cast, HAL.hello); yield* talk(E, cast, HAL.orange); yield* talk(E, cast, HAL.list); yield* read(E, arm, listPaper()); yield* talk(E, cast, HAL.rest); yield* talk(E, cast, HAL.read); yield* talk(E, cast, HAL.lamps); yield* S.fade(1, 0.5);
   }
 
   // A lamp comes on: a note up from the one before.
