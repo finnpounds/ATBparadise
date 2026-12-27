@@ -50,7 +50,8 @@ export function retarget(m, { front, smooth = 0.035 } = {}) {
   const noses = eased(J.ankleL.map((_, i) => unit(flat(sub(J['ankle' + F][i], J['ankle' + B][i]), ups[i]))), fps, 0.05).map((v, i) => unit(flat(v, ups[i])));
   const frames = [], turned = [];
   let ang = 0;
-  const from = unit(noses.slice(0, first).reduce((a, b) => add(a, b), [0, 0, 0]));
+  // The way the board is going: as the clip says (`ahead`), or where it pointed at the start.
+  const from = m.ahead ? m.ahead : unit(noses.slice(0, first).reduce((a, b) => add(a, b), [0, 0, 0]));
   for (let i = 0; i < n; i++) {
     const u = ups[i], f = noses[i], t = mul(cross(u, f), side), o = add(mid(J.ankleL[i], J.ankleR[i]), u, -SHOE / K);
     const deck = (p, k = K) => { const d = sub(p, o); return [dot(d, f) * k, dot(d, t) * k, dot(d, u) * k]; }, way = v => [dot(v, f), dot(v, t), dot(v, u)];
@@ -64,7 +65,7 @@ export function retarget(m, { front, smooth = 0.035 } = {}) {
     frames.push({ pelvis, neck, shoulders: sh, hips: hp, handF: hand(F), handB: hand(B), kF: bendOf('hip' + F, 'knee' + F, 'ankle' + F), kB: bendOf('hip' + B, 'knee' + B, 'ankle' + B),
       eF: bendOf('shoulder' + F, 'elbow' + F, 'hand' + F), eB: bendOf('shoulder' + B, 'elbow' + B, 'hand' + B), head: unit(way(sub(ears, mid(J.shoulderL[i], J.shoulderR[i])))), face: unit(way(sub(J.nose[i], ears))) });
   }
-  // How far round the board has come from where it pointed at the start: + is the toes going to the front (a heelside slide), - the heels.
+  // How far round the board has come from the way it is going: + is the toes going to the front (a heelside slide), - the heels.
   for (let i = 1; i < n; i++) { while (turned[i] - turned[i - 1] > Math.PI) turned[i] -= 2 * Math.PI; while (turned[i] - turned[i - 1] < -Math.PI) turned[i] += 2 * Math.PI; }
   const stand = bone('ankleL', 'ankleR') * K;
   return { fps, front: F, side, stance: +stand.toFixed(3), scale: { legs: +K.toFixed(3), arms: +A.toFixed(3) }, road: good.length, angle: turned.map(v => +v.toFixed(4)), frames: frames.map(f => Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v.map(x => +x.toFixed(4))]))) };

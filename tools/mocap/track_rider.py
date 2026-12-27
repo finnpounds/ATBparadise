@@ -43,7 +43,12 @@ def follow(found, pick=0):
             if len(big) > pick: boxes[i] = last = np.array(big[pick][0], float)
             continue
         fit = max(people, key=lambda p: overlap(p[0], last), default=None)
-        if fit is not None and overlap(fit[0], last) > 0.25: boxes[i] = last = np.array(fit[0], float)
+        if fit is None: continue
+        if overlap(fit[0], last) <= 0.25:                     # gone too far since: whoever is nearest and about as big, no more than a body away
+            mid, tall = lambda b: np.array([b[0] + b[2], b[1] + b[3]]) / 2, last[3] - last[1]
+            fit = min(people, key=lambda p: np.linalg.norm(mid(p[0]) - mid(last)))
+            if np.linalg.norm(mid(fit[0]) - mid(last)) > tall or not 0.5 < (fit[0][3] - fit[0][1]) / tall < 2: continue
+        boxes[i] = last = np.array(fit[0], float)
     known = [i for i, b in enumerate(boxes) if b is not None]
     if not known: raise SystemExit('No rider was found in this stretch.')
     seen = np.array([b is not None for b in boxes])

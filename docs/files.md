@@ -465,6 +465,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/boardhand.js` | The beer and the smoke on the house on the longboard's own page: when a sip starts and ends, and its smoke. |
 | `src/boardground.js`, `src/skating.js` | The boards off their own page: any island's land as ground a board rides (slopes, transitions, lips, kerbs, the game's rails); getting on one in the main game where there are skateparks, its controls and trick names. |
 | `tools/mocap/track_rider.ipynb`, `tools/mocap/track_rider.py` | A Colab notebook (rented GPU) that finds a rider's body in 3D in every frame of a clip, and what it runs (longboard.md, "Real motion from clips"). |
+| `tools/mocap/track_easy.ipynb`, `tools/mocap/track_easy.py` | The same by a tracker that needs no account (RTMW3D): one cell, choose the clips, a zip comes back (longboard.md, "Real motion from clips"). |
 | `tools/mocap/retarget.mjs`, `tools/mocap/retarget_check.mjs` | Turns what was tracked into the game's poses on the deck, and finds the slide in it; tries that on made-up riders. |
 | `tools/mocap/stage.html`, `tools/mocap/film.mjs` | Films the stances as they are beside a tracked body through the same slide. |
 | `tools/boardcheck.mjs` | Rides the longboard for check.mjs: top speeds, each kind of slide, wobbles, a whole run on both sets of wheels. |
