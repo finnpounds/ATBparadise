@@ -302,9 +302,13 @@ The rest of the list Finn approved ("now and next seems good"), as far as it wen
 - **In the game** (2026-12-27): both slides are what the rider does in a slide with the hands off the road, on every board and on Dropout. `src/boardmoves.js` finds the
   moment of the clip from the board's own numbers: the kick-out follows how far the board has come round, the hold runs on at the clip's speed and then breathes,
   the ride-out starts when the wheels hook up and fades into standing after half a second. The board comes round about 85 degrees in the game and 45 to 55 in
-  the clips, so the chest and arms turn back toward the way you are going by half the difference. Goofy and switch are mirrored. With a glove down (tucked
-  into the slide), in a 180, in the air, pushing or with a foot out, the stances by eye show as before. No riding changed. It reads only plain fields of the
+  the clips, so the chest and arms turn back toward the way you are going by half the difference. Goofy and switch are mirrored. With a glove down toeside,
+  in a 180, in the air, pushing or with a foot out, the stances by eye show as before. No riding changed. It reads only plain fields of the
   board, so the slow motion replay shows it too. Its moments and rates are guesses; Finn has not ridden it.
+- Heelside with a glove down (Finn, 2026-12-27: "imagine I just put my front hand down with a puck on the ground and kick out with that rear leg and knee cocked
+  forward"; "Both knees are very much bent, but you're down in the turn very much in a way that is represented in some of that Opus ascertainment"): the deepest
+  moment of Finn's own heelside (2.4 s in), let down on to the front hand. `HEELDOWN` in boardmoves.js holds what was set by eye for it; the way out is the clip's.
+  The hand is held on the road however the deck tips. "Knee" was read as the rear one. Not yet seen by Finn.
 - After a 180 the rider's hands and feet were swapped end for end as well as turned round, which crossed the arms and legs all the time you rode switch.
   Mended (2026-12-27): F is the leading hand and foot, the stance is mirrored along the board, and the hand-over at the turn takes a quarter of a second.
 - A tracked body's shoes stay planted and point one way (`soles` in poseRagdoll, bikeMesh.js), and the back one can come up on its toes (`heelB`, metres,

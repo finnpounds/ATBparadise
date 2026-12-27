@@ -241,6 +241,8 @@ export function poseAll(rider, board, b, hill, dt) {
   const tilt = (1 - look.slide) * look.tilt;
   const J = {};
   for (const k of ['pelvis', 'neck', 'handF', 'handB', 'footF', 'footB']) { J[k] = toWorld(pose[k]); if (pose[k][2] > 0.2) J[k].addScaledVector(F.l, tilt * pose[k][2] * K); }
+  // The hand that is down is on the road, however the deck is tipped.
+  if (M?.down > 0.01) { const h = J.handF.clone().sub(F.o).dot(F.up); J.handF.addScaledVector(F.up, (0.045 - (LOOKS[b.kind]?.deck ?? DECK) - h) * M.down); }
   if (look.down > 0.01) {
     // Down: sat on the road, sliding on shorts and gloves, feet first the way it is going.
     const cx = Math.sin(b.chi), cz = Math.cos(b.chi), base = V(b.x, b.y + (hill.free ? b.alt : 0) + DECK, b.z).addScaledVector(V(cz, 0, -cx), 0.5 * goofy);
