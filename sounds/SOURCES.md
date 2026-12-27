@@ -24,4 +24,4 @@ The freehub (`hub_tick.wav`, `hub_ratchet.wav`), single clicks cut out by `tools
 
 Clicks (`shift_*.wav`): cut from our own ride footage by `tools/cut_sounds.py`.
 
-Everything else in the game is made by its own code (`src/soundkit.js`, `src/sound.js`).
+Everything else in the game is made by its own code (`src/soundkit.js`, `src/foley.js`, `src/sound.js`).
