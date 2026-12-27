@@ -114,7 +114,7 @@ Walking, first person, using places on foot, towers, teleport disc, and the firs
   (a bonked rider's snack; Kai's climb brings the bike), a cat saying hello, and a trail job. A game walked up to starts there and ends
   with you on foot, and leaves the bike where you left it (`park` is skipped while afoot); the biathlon brings the bike. While you walk,
   the world goes on as when riding (`footWorld` in main.js: riders, hangouts, the group ride, favours, the messenger, animals, birds,
-  yards built as you near them), and stashes, drops, caps, litter, plates, summits, Pete's bag, hidden workshops and the map's fog
+  yards built as you near them), and caps, litter, plates, summits, Pete's bag, hidden workshops and the map's fog
   are picked up or cleared where you walk (`collect`, shared with riding). A start card on foot whose choice starts nothing leaves you
   standing.
 - Lookout towers to climb (Finn, 2026-12-23: "make the lookout towers have little stairs that you can walk up as the player. You get off your bike and walk up the lookout tower. Or maybe a little ladder or something"): all six, by walking, no button: the fire towers on

@@ -9376,6 +9376,55 @@ if (!process.env.MAP) { // The 8:15 (docs/train.md): its table holds what its ch
   console.log(`\nBoats with engines: ${Ma.MARINAS.map(M => M.n).join(', ') || 'none here'}; ${seen.join(', ') || 'no boats'}; ${Ma.TRAPS.length} traps`);
   if (bad.length) fail.push(`the boats with engines: ${[...new Set(bad)].slice(0, 10).join('; ')}`);
 }
+// The boxes (boxes.js, boxspots.js; Finn, 2026-12-27: "loot should be positioned in destinations that you go to ... not necessarily the journeys between them"): everything there is to
+// find is in one, none is on the way past, each can be got to, nothing else has moved, and every key can be had.
+{
+  const { layBoxes } = await import('./src/boxspots.js'), X = await import('./src/boxes.js'), D = await import('./src/drops.js'), Hi = await import('./src/hikes.js'), { treeIn } = await import('./src/clearance.js'), { MARINAS } = await import('./src/marinas.js');
+  const all = () => JSON.stringify([world.CAPS, world.PLATES, world.SIGHTS, world.LITTER, world.WEEDS, world.ROCKS, world.LOGS, world.BUILDINGS, world.TREES, PATHS.map(p => p.pts), world.GRINDS.length]), what = () => JSON.stringify(world.STASHES.map(({ x, z, spot, ...s }) => s)), iced = world.STASHES.filter(s => s.bling).map(s => [s, s.x, s.z]);
+  const had = all(), held = what(), t0 = performance.now(), boxes = layBoxes(), ms = performance.now() - t0, bad = [], off = [], at = b => `${X.nameOf(b)} ${b.n} (${b.x.toFixed(0)}, ${b.z.toFixed(0)})`;
+  if (all() !== had) bad.push('laying them moved something else');
+  if (what() !== held) bad.push('what a find is, or its number, changed: saves count by both');
+  const times = world.STASHES.map((_, i) => boxes.filter(b => b.holds.includes(i)).length); if (times.some(n => n !== 1)) bad.push(`${times.filter(n => n !== 1).length} finds are in no box, or in two`);
+  for (const [s, x, z] of iced) if (Math.hypot(s.x - x, s.z - z) > 9) bad.push(`${s.id ?? s.cloth} moved from where it is told of`);
+  // Got to: over open ground and boards, no step higher than a foot can take, from a trail or a footpath.
+  const way = b => {
+    const from = [[Math.round(b.x), Math.round(b.z), height(b.x, b.z)]], seen = new Set([from[0][0] * 9999 + from[0][1]]);
+    for (let n = 0; n < from.length && n < 30000; n++) { const [x, z, y] = from[n], [d, p, i] = world.nearestPath(x, z); if (p && d < world.halfAt(p, i) + 0.5 || Hi.HIKES.some(h => h.pts?.some(q => Math.abs(q[0] - x) < 1 && Math.abs(q[1] - z) < 1))) return true;
+      for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const u = x + i, v = z + j, k = u * 9999 + v; if (seen.has(k) || world.blocked(u, v)) continue; const h = height(u, v); if (Math.abs(h - y) > 1.3 || world.waterAt(u, v) > 0.6) continue; seen.add(k); from.push([u, v, h]); } }
+    return false;
+  };
+  const kinds = {};
+  for (const b of [...boxes, ...world.DROP_SPOTS.map(d => ({ ...d, n: d.spot, style: 'parcel', holds: [1] }))]) {
+    const [d, p, i] = world.nearestPath(b.x, b.z), gap = p ? d - world.halfAt(p, i) : 99, y = height(b.x, b.z); kinds[b.kind ?? 'parcel'] = (kinds[b.kind ?? 'parcel'] ?? 0) + 1;
+    if (b.style !== 'parcel') off.push(gap);
+    if (gap < 1.5 && !b.deck && b.kind !== 'iced') bad.push(`${at(b)} is ${gap.toFixed(1)} m off a trail`);
+    if (!b.deck && b.kind !== 'iced' && (world.waterAt(b.x, b.z) >= 0 || world.blocked(b.x, b.z))) bad.push(`${at(b)} is in water or in something`);
+    if (b.deck && !(Math.abs(y - Hi.HIKES.find(h => h.deck && Math.hypot(h.deck.x - b.x, h.deck.z - b.z) < 4)?.deck.y) < 0.3)) bad.push(`${at(b)} is not on the boards`);
+    if (b.kind !== 'iced' && world.TREES.some(t => Math.abs(t[0] - b.x) < 12 && Math.abs(t[1] - b.z) < 12 && treeIn(t, [{ x: b.x, z: b.z, s: 0, c: 1, hw: 0.4, hd: 0.3, y0: y, y1: y + 0.7 }]))) bad.push(`a tree grows through ${at(b)}`);
+    if (!b.lock && !b.holds.length) bad.push(`${at(b)} is empty`);
+    for (const M of MARINAS) if (Math.hypot(...['x', 'z'].map(k => M[k] - b[k])) < 3) bad.push(`${at(b)} is in the way at ${M.n}`);
+    if (b.kind !== 'iced' && b.kind !== 'horse' && !way(b)) bad.push(`no way to ${at(b)}`);
+  }
+  boxes.forEach((b, k) => { if (boxes.some((q, j) => j > k && Math.hypot(q.x - b.x, q.z - b.z) < 5)) bad.push(`two boxes at ${at(b)}`); });
+  if (boxes.length < 60 * SNUG || world.DROP_SPOTS.length % D.DROPS || world.DROP_SPOTS.length < 2 * D.DROPS) bad.push(`${boxes.length} boxes and ${world.DROP_SPOTS.length} places for parcels`);
+  if (D.live(5000).some(d => !world.DROP_SPOTS.some(q => q.x === d.x && q.z === d.z))) bad.push('a parcel is somewhere else than its place');
+  // Told of, opened, locked: on a save of its own.
+  const s = { found: [], revealed: [], unlocked: [], quests: { done: {} }, jobsDone: [] }, tip = X.untold(s, 0, 0)[0], tins = boxes.filter(b => b.lock);
+  X.reveal(s, tip.i); if (tip.b.holds.some(i => !s.revealed.includes(i)) || X.untold(s, 0, 0).some(o => o.b === tip.b)) bad.push('a box somebody marks is not marked whole, or is told of twice');
+  s.found.push(...boxes.flatMap(b => b.holds)); if (X.untold(s, 0, 0).length || boxes.some(b => !b.lock && (!X.emptied(s, b) || X.left(s, b).length))) bad.push('with everything found, a box still has something in it or is told of');
+  if (boxes.some(b => b.lock && b.holds.length)) bad.push('something that counts as a find is behind a lock');
+  for (const b of tins) {
+    if (!X.locked(s, b) || !X.lockOf(b).say(s) || !X.lockOf(b).who) bad.push(`${at(b)} is open from the start, or nobody has its key`);
+    for (const h of X.haul(b)) if (!h.kits && (!PARTS[h.slot]?.some(q => q.id === h.id) || PARTS[h.slot].find(q => q.id === h.id).bling)) bad.push(`${at(b)} holds ${h.slot} ${h.id}, which there isn't`);
+    if (JSON.stringify(X.haul(b)) !== JSON.stringify(X.haul(b))) bad.push(`${at(b)} holds something else each time`);
+  }
+  s.quests.done = { part: 3 }; s.jobsDone = ['a', 'b', 'c', 'd', 'e'];
+  const key = X.newKeys(s); if (key.length !== tins.filter(b => b.lock.by !== 'local').length || X.newKeys(s).length) bad.push('the keys for favors and parcels do not come, or come twice');
+  s.passport = { [MAP_ID]: Object.fromEntries(tins.filter(b => b.lock.area).map(b => [b.lock.area.id, 1])) }; if (tins.some(b => X.locked(s, b))) bad.push('a stamp does not open the box by whoever gives it');
+  off.sort((a, b) => a - b);
+  console.log(`\nBoxes: ${boxes.length} (${tins.length} locked), with ${world.STASHES.length} finds in them; ${world.DROP_SPOTS.length} places for parcels; half stand more than ${off[off.length >> 1].toFixed(0)} m off any trail; laid in ${ms.toFixed(0)} ms\n  ${Object.entries(kinds).map(([k, n]) => `${n} ${k}`).join(', ')}`);
+  if (bad.length) fail.push(`the boxes: ${[...new Set(bad)].slice(0, 12).join('; ')}`);
+}
 console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, +(process.env.FAILS || 12)).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);
 // Run on its own, the check covers every map there is to ride: Four Winds here, then each other in a fresh process (the second story's own island too).
 let failed = fail.length > 0;

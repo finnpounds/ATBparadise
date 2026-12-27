@@ -1563,7 +1563,7 @@ const LOOT = [
   ['kit', 3], ['frame', 'schwinn-high-sierra-86', 0.4], ['saddle', 'selle-anatomica-x1', 0.9], ['tyres', 'panaracer-dart', 0.7],
 ];
 export const STASHES = [];   // { x, z, slot, id, condition } or { x, z, kits }
-// A stash goes on the minimap within STASH_SEEN metres; check.mjs holds every scattered one that close to a trail.
+// What check.mjs holds the scattered finds to as they are first laid, before they go into boxes (boxspots.js): this near a trail, in metres.
 export const STASH_SEEN = 150;
 (() => {
   const trails = PATHS.filter(p => p.surface !== 'road');

@@ -1046,6 +1046,7 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
   // and chat; if they carry a smoke or a beer you're out of, they hand you one. ✕ by them opens the sesh card (seshCard). Walk off, or
   // get back on, and they ride on.
   let cored = null;                  // main.js: an apple eaten down to the core
+  let boxBy = null;                  // main.js: (x, z) => what opens the box at your feet (boxes.js), before anything else that is there
   let nearby = null;                 // main.js: (x, z) => { name, go(x, z, yaw) } for a rider you could hang out with here
   let crowd = null;                  // main.js: (x, z) => { name, folk } at a hangout here, the riders within a few metres, or null
   let askBike = () => null;          // main.js: r => the row that shows you their bike
@@ -5126,13 +5127,13 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
     const free = !high && (!versus || versus.hub); // with someone at a hangout, everything else there is still open to you
     // Right up to a small thing (the telescope, a depot's crate, Dot's crossword), it comes before the shop, the game or the person by it.
     const small = smallFirst(state, p.x, p.z), told = free && window.day?.offered?.(p.x, p.z).length ? nearby?.(p.x, p.z) : null;   // what a told story wants of you here comes first, at a tee or a range as well (on the bike it does: offersHere)
-    const ven = free && !small && !told && venueAt(p), spot = free && (told ? told : ven ? { ...ven, place: true } : atStore(p.x, p.z, 3.2) && !small ? null : nearby?.(p.x, p.z)), pal = spot && (spot.place || !near) ? spot : null;
+    const chest = free && !small && !told ? boxBy?.(p.x, p.z) : null, ven = free && !small && !told && !chest && venueAt(p), spot = free && (told ? told : chest ? chest : ven ? { ...ven, place: true } : atStore(p.x, p.z, 3.2) && !small ? null : nearby?.(p.x, p.z)), pal = spot && (spot.place || !near) ? spot : null;
     // Your shed yard, walked into (2026-12-19): up to the workbench, the stand or the crates, △ works on your bikes; up to the
     // couch, the drum or the cooler, it sits you down by the fire.
     const S = fixed(state, 'shed') && world.GARAGE?.shed, shed = !near && !pal && S && [['work', S.bench], ['work', S.stand], ['work', S.crates], ['work', S.frames], ['couch', S.couch], ['couch', S.drum], ['couch', S.cooler]]
       .map(([what, at]) => [what, Math.hypot(p.x - at[0], p.z - at[1])]).filter(([, d]) => d < 1.6).sort((a, b) => a[1] - b[1])[0]?.[0];
     const tub = !near && !pal && !shed ? tubBy(p.x, p.z) : null, bench = benchBy(p.x, p.z);
-    const upTo = bench && pal?.name !== 'A work order' && Math.hypot(bench.x - p.x, bench.z - p.z) < 1;   // right up to a bench: it comes before whoever stands by it, and the bike
+    const upTo = bench && !chest && pal?.name !== 'A work order' && Math.hypot(bench.x - p.x, bench.z - p.z) < 1;   // right up to a bench: it comes before whoever stands by it, and the bike
     const seatBy = upTo || (!near && !pal && !shed && !tub) ? bench : null;
     const crop = !pal?.place && !shed && !high && !mode.sink ? forage?.near(p.x, p.z, 1.7) : null;   // something to pick at your feet (foraging.js): it comes before the bike left by it
     const inWater = mode.sink > 0.3, rope = !pal && !inWater ? holeAt(p.x, p.z) : null;   // by a swimming hole's stand: the rope comes before the bike left by it
@@ -6516,7 +6517,7 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
     home: sitOnCouch,              // the couch in your shed yard (main.js's home card)
     bothy: b => { if (mode?.kind === 'foot') standUp(); else if (mode) getOn(); startBothy(b); },   // a night at a bothy (main.js)
     room: m => { if (mode?.kind === 'foot') standUp(); else if (mode) getOn(); startRoom(m); },   // a night in a room at a motel (main.js)
-    setPicnics: q => { picnics = q; }, sitAtPicnic, hangOnFoot, setNearby: f => { nearby = f; }, setCored: f => { cored = f; }, setCrowd: f => { crowd = f; }, setFires: f => { otherFire = f; }, setRides: f => { askRides = f; }, setBike: f => { askBike = f; }, setHang: f => { hangEnds = f; },
+    setPicnics: q => { picnics = q; }, sitAtPicnic, hangOnFoot, setNearby: f => { nearby = f; }, setBox: f => { boxBy = f; }, setCored: f => { cored = f; }, setCrowd: f => { crowd = f; }, setFires: f => { otherFire = f; }, setRides: f => { askRides = f; }, setBike: f => { askBike = f; }, setHang: f => { hangEnds = f; },
     hanging: () => (mode?.kind === 'foot' && (!!mode.hangout || !!mode.seat)) || !!mode?.who || mode?.kind === 'break' || mode?.kind === 'brew',
     circle: jam, setCircle: o => { circleAbout = o; },
     film, filming: () => mode?.kind === 'film' || !!mode?.filmed,   // with a rider, one of you behind the camera

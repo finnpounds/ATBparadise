@@ -42,6 +42,7 @@ import { packed, bagsOn, nextPlace, packAt, placeName, summary, dropOff, loadWor
 import { outlook as forecast } from './outlook.js';
 import { DARES, PAY, SIDE_PAY } from './dares.js';
 import { courses, records, faultWords } from './runs.js';
+import { untold, reveal } from './boxes.js';
 import { WORKSHOPS, STASHES, PLATES, PLATE_SET, GRAILS, LITTER, LITTER_EVERY, LITTER_SET, rarity, RARITY, SIGHTS, LIFTS, GLIDERS } from './world.js';
 import { summary as daySummary, trophies, trophyList, DAILY, STEPS as DAY_STEPS, ACTS, CLIFFORD } from './awards.js';
 import { DISCS, SLINGS, RIFLES, SHOTGUNS, locker, inUse, rifleNote, shotgunNote, sellsGear, slingIcon, slingNote, DISC_GROUPS, ARM_GROUPS, grouped, bySpeed } from './gear.js';
@@ -661,10 +662,10 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       + head('Finds')
       + ['iced', 'legendary', 'rare', 'common'].map(t => {
         const all = STASHES.map((st, i) => [st, i]).filter(([st]) => rarity(st) === t), got = all.filter(([, i]) => state.found.includes(i));
-        return li(`${RARITY[t].name} stashes · ${got.length}/${all.length}`, t === 'iced'
+        return li(`${RARITY[t].name} finds · ${got.length}/${all.length}`, t === 'iced'
           ? 'An iced-out bike, a bust-down grill, a Rolex and diamond socks: one on the highest summit, one past the trail that ends farthest from town, one in the deepest woods, one on the farthest bank. No map shows them'
-          + (got.length ? ': found ' + got.map(([st]) => st.spot).join(', ') : '') : t === 'legendary' ? 'Grail frames, hidden near the trails farthest from town'
-          + (got.length ? ': ' + got.map(([st]) => title(PARTS.frame.find(f => f.id === st.id))).join(', ') : '') : t === 'rare' ? 'Frames, hubs, rims and lost gear' : 'Parts lying in the woods', got.length === all.length);
+          + (got.length ? ': found ' + got.map(([st]) => st.spot).join(', ') : '') : t === 'legendary' ? 'Grail frames, in boxes at the places farthest from town'
+          + (got.length ? ': ' + got.map(([st]) => title(PARTS.frame.find(f => f.id === st.id))).join(', ') : '') : t === 'rare' ? 'Frames, hubs, rims and lost gear' : 'Parts and kits, in boxes at the places you ride to', got.length === all.length);
       }).join('')
       + li(`Race plates · ${state.plates.length}/${PLATES.length}`, `Old number plates nailed to trees beside the trails. The whole set pays ${PLATE_SET} caps`
         + (state.plates.length ? ': ' + state.plates.map(i => `#${PLATES[i].n} ${PLATES[i].race}`).join(', ') : ''), state.plates.length === PLATES.length)
@@ -675,8 +676,8 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         + (Object.keys(state.dares ?? {}).length ? ': ' + DARES[MAP_ID].filter(d => state.dares[d[0]]).map(d => d[2]).join(', ') : ''), Object.keys(state.dares ?? {}).length === DARES[MAP_ID].length) : '')
       + li(`Litter picked up · ${(state.litter ?? []).length}/${LITTER.length}`, `Cans, bottles and wrappers just off the trails. A cap for every ${LITTER_EVERY}th, ${LITTER_SET} more for the lot`
         + (state.empties ? ` · ${state.empties} empty can${state.empties > 1 ? 's' : ''} in the bag, to set up and shoot` : ''), (state.litter ?? []).length === LITTER.length)
-      + li(`Fresh drops picked up · ${state.dropsGot ?? 0}`, `Besides the stashes, ${DROPS} parts, kits and spares lie out by the trails at any time. Every ${US.feet(EVERY / DROPS)} you ride, one moves on to somewhere else with something else, so the woods are always worth a look. A part you have already pays the worse copy's trade-in in caps`, null)
-      + li(`Closet · ${(state.closet ?? []).length}/${CLOTHES.length}`, 'Clothes found in the woods, from the co-op\'s thrift rack and the bike shop. Wear them on the Rider tab.', (state.closet ?? []).length === CLOTHES.length)
+      + li(`Cardboard boxes opened · ${state.dropsGot ?? 0}`, `Besides the boxes, ${DROPS} cardboard ones stand about the island at any time, with a part, a kit or a spare in each. Every ${US.feet(EVERY / DROPS)} you ride, one moves on to somewhere else with something else, so going back somewhere is always worth a look. A part you have already pays the worse copy's trade-in in caps`, null)
+      + li(`Closet · ${(state.closet ?? []).length}/${CLOTHES.length}`, 'Clothes found in boxes, from the co-op\'s thrift rack and the bike shop. Wear them on the Rider tab.', (state.closet ?? []).length === CLOTHES.length)
       + head('Trail work')
       + Object.entries(tally(state)).filter(([k, [, of]]) => k !== 'draw' || of).map(([k, [done, of]]) => li(`${{ deadfall: 'Deadfall cleared', mud: 'Mud holes armoured', dig: 'Jumps dug', berm: 'Berms built', rollers: 'Rollers dug', bridge: 'Bridges mended', draw: 'Drawbridges freed' }[k]} · ${done}/${of}`,
         { deadfall: `Trees down across the trails. A ${TOOLS.saw.name} saws them out; ${JOBS.deadfall.pay} caps each`,
@@ -976,7 +977,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       }).join('');
     };
     const shopList = () => {
-      const W = WORKSHOPS[shop], bin = inPlace(freeBin(shop, state)), left = STASHES.some((st, i) => !st.bling && !state.found.includes(i) && !state.revealed.includes(i));
+      const W = WORKSHOPS[shop], bin = inPlace(freeBin(shop, state)), left = untold(state, 0, 0).length > 0;
       const waits = runNow(), going = S.builds(state), run = forStand ? waits : null, list = waits ? plan(state, waits.at, shop) : [], best = new Set(run ? list.filter(q => q.offer).map(q => q.offer.key) : []);
       // Whether a part goes on the bike you are shopping for, said first on its tile: ✓, or ✗ and why.
       const fits = o => {
@@ -1057,7 +1058,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
           + Object.entries(BINOCULARS).filter(([id, g]) => g.price && !glassesOf(state).includes(id))
           .map(([id, g]) => item(`data-glass="${id}"`, `Buy · ${g.price}`, state.caps >= g.price, g.name, `Binoculars: ${g.kind}. From the bag on foot, hold a bird in the middle to name it for your life list`)).join('') : '')
         + Object.entries(TOOLS).filter(([id]) => !state.tools?.[id]).map(([id, t]) => item(`data-supply="tool" data-tool="${id}"`, `Buy · ${t.price}`, state.caps >= t.price, t.name, `Trail tool, kept for good. ${t.note}`)).join('')
-        + (W.maps ? item('data-supply="map"', `Buy · ${MAP_PRICE}`, state.caps >= MAP_PRICE && left, 'Stash map', 'Marks the five nearest stashes you have not found') : '');
+        + (W.maps ? item('data-supply="map"', `Buy · ${MAP_PRICE}`, state.caps >= MAP_PRICE && left, 'Box map', 'Marks the five nearest boxes you have not opened') : '');
       // The bike in your stand: what it still needs that is here, all of it at one press, and where the rest is.
       const runAisle = () => {
         const mine = wanted(waits), can = afford(mine), cost = l => l.reduce((n, o) => n + o.price, 0), name = esc(waits.bike.name), elsewhere = list.filter(q => q.offer && q.shop !== shop), have = list.filter(q => q.have), none_ = list.filter(q => !q.offer && !q.have);
@@ -2355,10 +2356,10 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       if (d.supply === 'sugar') { state.caps -= SUGAR.price; state.sugar = (state.sugar || 0) + SUGAR.n; }
       if (d.supply === 'treats') { state.caps -= TREATS.price; state.treats = (state.treats || 0) + TREATS.n; }
       if (d.supply === 'weed') { state.caps -= EIGHTH.price; addWeed(state, EIGHTH.g, shop * 5 + restock(state) * 2 + 13); }   // the strain this shed has this restock
-      if (d.supply === 'map') {             // the five nearest stashes not yet found or shown
+      if (d.supply === 'map') {             // the five nearest boxes not yet opened or shown
         state.caps -= MAP_PRICE;
-        const W = WORKSHOPS[shop], far = i => Math.hypot(STASHES[i].x - W.x, STASHES[i].z - W.z);
-        state.revealed.push(...STASHES.map((st, i) => i).filter(i => !STASHES[i].bling && !state.found.includes(i) && !state.revealed.includes(i)).sort((a, b) => far(a) - far(b)).slice(0, 5));
+        const W = WORKSHOPS[shop];
+        for (const o of untold(state, W.x, W.z).slice(0, 5)) reveal(state, o.i);
       }
       if (d.job) { const j = jobs(shop, state).find(q => q.key === d.job); state.parcels.push({ key: j.key, to: j.to, size: j.size, pay: j.pay }); onJob(j); }
       if (d.sell) { const [of, id] = d.sell.split('|'); state.caps += tradeIn(of, state.owned[of][id]); lose(state, of, id); }

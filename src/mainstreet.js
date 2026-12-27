@@ -5,6 +5,7 @@
 // SHOPS: by the name over the door, { say, stock(state) }; stock is a list of { name, note, price, give(state), key? } or
 // { part: [slot, id], price, key } for something that goes on a bike. What has a `key` is one of a kind until the next restock
 // (`state.bought`). A brewery or a farm whose machine stands still (machines.js) is shut.
+import { untold, reveal, best } from './boxes.js';
 import * as world from './world.js';
 import { MAP_ID } from './maps.js';
 import { front, works } from './machines.js';
@@ -69,9 +70,9 @@ export const SHOPS = {
     ...Object.entries(CAMERAS).filter(([id, c]) => c.price && !camerasOf(s).includes(id)).map(([id, c]) => ({ name: c.name, note: c.kind, price: c.price, give: q => { camerasOf(q).push(id); q.gear.cam = id; } })),
     ...Object.entries(BINOCULARS).filter(([id, c]) => c.price && !glassesOf(s).includes(id)).map(([id, c]) => ({ name: c.name, note: c.kind, price: c.price, give: q => { glassesOf(q).push(id); q.gear.bino = id; } }))] },
   'Spoke & Word Books': { say: 'Maps in the front, everything else in piles', stock: s => {
-    const hid = world.STASHES.map((t, i) => i).filter(i => !world.STASHES[i].bling && !s.found.includes(i) && !s.revealed.includes(i)), D = DOORS.find(d => d.sign === 'Spoke & Word Books');
+    const D = DOORS.find(d => d.sign === 'Spoke & Word Books'), hid = untold(s, D.x, D.z);
     return [
-      ...(hid.length ? [{ name: 'Stash map', note: 'Marks five hidden parts near here', price: MAP_PRICE, give: q => { const far = i => Math.hypot(world.STASHES[i].x - D.x, world.STASHES[i].z - D.z); q.revealed.push(...hid.sort((a, b) => far(a) - far(b)).slice(0, 5)); } }] : []),
+      ...(hid.length ? [{ name: 'Box map', note: 'Marks the five nearest boxes nobody has opened', price: MAP_PRICE, give: q => { for (const o of hid.slice(0, 5)) reveal(q, o.i); } }] : []),
       ...(!s.walked ? [{ name: "The Walker's Map of Wrenchberg", note: 'Every street and trail on the island drawn in: no more grey on your map', price: 8, chart: true, give: q => { q.walked = true; } }] : [])];
   } },
   'The Patch Kit': { say: 'For the flat you will have on Thursday', stock: s => [
@@ -110,11 +111,10 @@ export const HOLLIS = {
   'The Other Big Ring': { say: 'Boiled, then baked. The hole is free', stock: () => [...['everything', 'sesame', 'lox'].map(id => eat(id)), cup('coldbrew')] },
   'Burnt Caramel': { say: 'It is meant to taste like that', stock: () => ['caramel', 'grapenut', 'blackberry'].map(id => eat(id)) },
   'Big Ring Books': { say: 'New in front, used upstairs, maps in the drawer', stock: s => {
-    const D = DOORS.find(d => d.sign === 'Big Ring Books'), far = i => Math.hypot(world.STASHES[i].x - D.x, world.STASHES[i].z - D.z);
-    const hid = world.STASHES.map((t, i) => i).filter(i => !world.STASHES[i].bling && !s.found.includes(i) && !s.revealed.includes(i)), good = hid.filter(i => world.rarity(world.STASHES[i]) === 'rare');
+    const D = DOORS.find(d => d.sign === 'Big Ring Books'), hid = untold(s, D.x, D.z), good = hid.filter(o => best(s, o.b) === 'rare');
     return [
-      ...(hid.length ? [{ name: 'Stash map', note: 'Marks five hidden parts near here', price: MAP_PRICE, give: q => { q.revealed.push(...hid.sort((a, b) => far(a) - far(b)).slice(0, 5)); } }] : []),
-      ...(good.length ? [{ name: 'A survey map with a pencil cross', note: 'Somebody marked one good thing on it, and not the nearest', price: 6, give: q => { q.revealed.push(good.sort((a, b) => far(a) - far(b))[Math.floor(good.length / 3)]); } }] : [])];
+      ...(hid.length ? [{ name: 'Box map', note: 'Marks the five nearest boxes nobody has opened', price: MAP_PRICE, give: q => { for (const o of hid.slice(0, 5)) reveal(q, o.i); } }] : []),
+      ...(good.length ? [{ name: 'A survey map with a pencil cross', note: 'Somebody marked one good thing on it, and not the nearest', price: 6, give: q => { reveal(q, good[Math.floor(good.length / 3)].i); } }] : [])];
   } },
   'Hollis News': { say: 'Every paper, and coffee as black as the ink', stock: s => [cup('dunkin'), eat('donut'), eat('clif'), ...['papers', 'papers.mid', 'papers.king', 'tips'].map(off)] },
   'The Jockey Wheel': { say: 'Derailleurs in glass cases, like watches', stock: s => parts('The Jockey Wheel', s, ['rearMech', 'frontMech'], 9) },

@@ -1,6 +1,7 @@
 // Runs the things the riders do together (weekend.js has the rules, weekendMesh.js the looks): the weekend's crew dig, bike show and
 // swap meet, the alleycat against other riders, and following a local down their favourite trail. main.js makes one, calls frame()
 // while you ride or walk, and asks it for its missions, map marks, prompts and cards.
+import { untold, reveal } from './boxes.js';
 import * as world from './world.js';
 import * as W from './weekend.js';
 import { HUBS, MEET } from './hangouts.js';
@@ -230,10 +231,10 @@ export function createMeetups(d) {
     follow = null; d.track(null);
     const up = bond(state, r.id, first ? 3 : 1), [ex, ez] = t.pts[t.pts.length - 1];
     d.earn(first ? W.TRAIL_PAY : 1, `Rode ${t.name} on ${r.name}'s wheel. ${Object.keys(state.locals).length} of ${riders.riders.length} locals' trails here.${up ? ` You two: ${up.toLowerCase()}.` : ''}`);
-    const k = first ? world.STASHES.map((s, i) => ({ i, s, far: Math.hypot(s.x - ex, s.z - ez) })).filter(o => !state.found.includes(o.i) && !state.revealed.includes(o.i) && o.far < 350).sort((a, b) => a.far - b.far)[0] : null;
+    const k = first ? untold(state, ex, ez, 0, 350)[0] : null;
     if (k) {
-      state.revealed.push(k.i); (state.tips ??= []).push({ i: k.i, who: r.name });
-      after(3, () => d.speak(r.name, `The bottom of ${t.name}`, `“You kept up. So: there's something stashed ${US.said(k.far)} from here. I've put it on your map.”`, 8));
+      reveal(state, k.i); (state.tips ??= []).push({ i: k.i, who: r.name });
+      after(3, () => d.speak(r.name, `The bottom of ${t.name}`, `“You kept up. So: there's a box ${k.b.n}, ${US.said(k.d)} from here. I've put it on your map.”`, 8));
     }
     d.save();
   }
