@@ -183,6 +183,7 @@ const MID = 0.7;                                     // how much of a turn the f
 const hold = v => 0.9 - 0.35 * clamp((v - 4.5) / 13.5, 0, 1);
 const shape = (x, v) => { const m = MID - CALM * clamp((v - 9) / 14, 0, 1); return x * (m + (1 - m) * x * x); };      // the stick's curve: at speed its middle asks for less
 const AUTO = 1.1;
+const WET = 0.38;                 // how much of their hold the wheels lose on a wet patch (guess: wet urethane on asphalt loses a third to a half)
 const KEEP = 0.3, INTO = -1;     // a slide's own turning with the lean stick centred; which way the lean stick counts as into it                                    // the computer rider reckons its line as it did when right over was 1.1 times the grip
 const BITE = 42 * D;                                 // the steepest a slide can be and still be carved out of by letting go (guess)
 const CALM = 0.27;                                   // how much of the stick's middle is taken away by 50 mph (guess)
@@ -409,13 +410,14 @@ function sub(b, i, dt, hill, feel) {
   // The wheels. Each axle is steered by the lean, and pushes along itself against being dragged that way. Your weight sits between the trucks by its share
   // on each, and the front wheels take a touch more slip to give their all, so the board pushes wide before it spins: it is steady by itself.
   let Fx = 0, Fz = 0, torque = 0, slipping = 0;
+  const dry = 1 - WET * (b.wet = !free && hill.wetAt && !b.air ? hill.wetAt(b.s, b.side) : 0);
   const weight = B.mass * G * (b.unweight > 0 ? 0.45 : 1) * (free && b.air ? 0 : p.load ?? 1), share0 = 0.5 + 0.08 * b.tuck, share = share0 + (1 - share0) * Math.max(0, b.press) - share0 * Math.max(0, -b.press);
   for (let k = 0; k < 2; k++) {
     const at = (k ? -share : 1 - share) * B.wheelbase, peak = W.peak * (k ? 1 : SOFT), steer = (k ? -1 : 1) * Math.atan(Math.tan(k ? B.rear : B.front) * sinLean);
     const cs = Math.cos(steer), sn = Math.sin(steer), wl = w + b.r * at;
     const rolling = Math.abs(u * cs + wl * sn) + 0.6, slip = -u * sn + wl * cs, a = Math.atan2(Math.abs(slip), rolling);
     const beyond = Math.max(0, Math.abs(slip) - rolling * Math.tan(peak));
-    const mu = W.slide * feel.slide + (W.grip * feel.grip - W.slide * feel.slide) * Math.exp(-beyond / W.ease);
+    const mu = (W.slide * feel.slide + (W.grip * feel.grip - W.slide * feel.slide) * Math.exp(-beyond / W.ease)) * dry;
     const used = a < peak ? Math.sin(Math.PI / 2 * a / peak) : 1, load = weight * (k ? 1 - share : share);
     const F = -Math.sign(slip) * mu * used * load, nx = -fx * sn + lx * cs, nz = -fz * sn + lz * cs;
     Fx += F * nx; Fz += F * nz; torque += at * F * cs;
@@ -495,7 +497,7 @@ function sub(b, i, dt, hill, feel) {
 // skill 0 to 1: how near the wheels' grip it will corner.
 const AMP = 0.9, EASE = 2.2;   // how far over the computer rider puts the slide stick (a touch short of square: with the grip Finn set, past square carries it off its line), and how fast it eases it home
 export function autopilot(b, hill, skill = 0.7) {
-  const W = WHEELS[b.wheels], v = speed(b), gripAt = u => W.grip * G * Math.min(0.55 + 0.3 * skill, 0.8 * hold(u)), grip = gripAt(v);   // (no more than the lean stick can ask for at that speed)
+  const W = WHEELS[b.wheels], v = speed(b), damp = hill.wetAt ? 1 - WET * Math.max(hill.wetAt(b.s + v * 0.3, b.side), hill.wetAt(b.s + v * 0.9, b.side)) : 1, gripAt = u => W.grip * G * damp * Math.min(0.55 + 0.3 * skill, 0.8 * hold(u)), grip = gripAt(v);   // (no more than the lean stick can ask for at that speed)
   // The speed each stretch ahead can be taken at, and the hardest slowing that asks of us now.
   let need = 0, tight = 0, bend = 0;
   for (let d = 4; d < 30 + v * 3.2; d += 4) {
