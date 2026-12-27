@@ -48,18 +48,19 @@ This file is loaded into every session, so it holds only what every change needs
 | [archipelago](docs/archipelago.md) | Which maps there are, their names, how islands join up, one bike on every map. |
 | [islands](docs/islands.md) | What a new map needs; how Homespoke was made and what is on it. |
 | [other-islands](docs/other-islands.md) | The same for every other map but Four Winds. |
-| [square-taper](docs/square-taper.md) | The island with the real Harvard Square on it: where its shapes come from, how the city is drawn and ridden, places for the student's story. |
-| [dropout](docs/dropout.md) | The skate island: its skateparks, ditch, paved downhills and ski runs, and how exact shapes are laid on the land. |
+| [square-taper](docs/square-taper.md) | The island with the real Harvard Square on it: where its shapes come from, how the city is drawn and ridden. |
+| [dropout](docs/dropout.md) | The skate island: skateparks, ditch, paved downhills, ski runs, how exact shapes are laid on the land. |
 | [high-flange](docs/high-flange.md) | The hub island: its hill, the railway on arches you can ride, the nine drawn holes, what each place hands on to, the ground kept for cutscenes. |
 | [crews](docs/crews.md) | High Flange's crews: the lamps that slow the 4:10, how a crew is made, the first one (longboards, five missions). |
-| [hobby-towns](docs/hobby-towns.md) | High Flange's kendama, longboard and disc towns: their places and people, what a story can switch. |
-| [slack-line](docs/slack-line.md) | Old Chainstay's fishing town: its frame, people, casting the post, what a story can call. |
+| [hobby-towns](docs/hobby-towns.md) | Its kendama, longboard and disc towns. |
+| [slack-line](docs/slack-line.md) | Old Chainstay's fishing town. |
 | [homespoke-desert](docs/homespoke-desert.md) | The Slabs on Homespoke: its lines of linked banks, dry lake, mesa, rain hollows, piles and ridges. |
 | [four-winds](docs/four-winds.md) | The flagship map: its country, railway, station yards, towns, sights, what fills it, dares. |
 | [trails](docs/trails.md) | Benching, width and corners, bike parks, pump tracks, flow zones, sprints, trail work, bridges, platforms, trees near buildings. |
 | [lifts](docs/lifts.md) | Chairlifts, gondolas, T-bars, bike lifts: stations, lines, riding one. |
 | [flying](docs/flying.md) | Hang glider, helicopter, paraglider. |
 | [skiing](docs/skiing.md) | Skis in winter: how they ride, the runs beside the lifts, lifts on skis, sliding the game's rails, `?ski`. |
+| [ski-town](docs/ski-town.md) | Last Chair, the ski town on Wrenchberg. |
 | [hikes](docs/hikes.md) | Footpaths, stairs, lookouts and slides on every island. |
 | [horses](docs/horses.md) | Riding the horses, and the places only a horse gets up. |
 | [railbike](docs/railbike.md) | The rail bike on Homespoke, its railway and quarry, and the echo (which the game never explains). |
@@ -70,7 +71,7 @@ This file is loaded into every session, so it holds only what every change needs
 | [garage-shops](docs/garage-shops.md) | Workshops, shelves, parts runs, complete bikes, the stand and frame pile at home, frame papers, sharing, looking at other people's bikes. |
 | [finds-bags](docs/finds-bags.md) | Stashes, drops, the ruler, racks and bags, what you carry, mail home, unlimited inventory. |
 | [awards-passport](docs/awards-passport.md) | What keeps count of what you do, and what it pays. |
-| [on-foot](docs/on-foot.md) | Walking, first person, using places on foot, towers, teleport disc, and the first off-the-bike games' shared rules. |
+| [on-foot](docs/on-foot.md) | Walking, first person, using places on foot, towers, teleport disc, the first off-the-bike games. |
 | [shooting](docs/shooting.md) | Slingshots, BB guns, clubs, skeet, archery, paintball, disc shops, the lone holes and stands in the woods, gear. |
 | [golf](docs/golf.md) | How discs fly and land, throwing, the mini golf ball and courses, the dominoes table. |
 | [kendama](docs/kendama.md) | States, grips, swaps, juggles, stalls; riders filming each other. The basics are in on-foot.md, "Off the bike". The glowcap mushroom. |
@@ -92,7 +93,7 @@ This file is loaded into every session, so it holds only what every change needs
 | [keys](docs/keys.md) | The Seven Keys: the outer islands' chapters in the repairs' story, and how to add one. |
 | [four-ten](docs/four-ten.md) | The 4:10: the suitcase that joins the stories, and playing a chapter of a told story from your own game. |
 | [second](docs/second.md) | Second Best Day Ever, the other story: how its chapters are built, added to and tested. |
-| [second-played](docs/second-played.md) | What Finn found playing it, and what was changed: marked ways, holds, the wishes, the typed sky, the ending. |
+| [second-played](docs/second-played.md) | What Finn found playing it, what changed. |
 | [owners](docs/owners.md) | Seven Owners, the story of one bike from 1974 to now: its chapters, what they must agree on, its bike and scratches. |
 | [study](docs/study.md) | Independent Study, the Harvard student's year: its chapters, rules for its words, how it is told. |
 | [water-story](docs/water-story.md) | Standing Water, the story in the reflections: its rules, how the other side of a puddle is made, chapter one. |

@@ -5299,7 +5299,7 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
   // Benches: the ones at the summits' viewpoints (viewpoints.js) and any that is a sight. On foot, △ or E sits down on it, looking
   // where it looks.
   const BENCH_Y = 0.56, BENCH_OUT = 0.13, BENCHES = [...VIEWS, ...DRAWS.flatMap(D => D.benches), ...STREET.benches.map(([x, z, a]) => ({ x, z, a, n: 'the street' })), ...(world.SIGHTS || []).filter(s => s.k === 'bench' || s.k === 'liftchairs')];
-  const benchBy = (x, z) => BENCHES.find(s => Math.hypot(s.x - x, s.z - z) < 2) || window.ownTown?.seatBy(x, z) || null;     // (or a seat of our own buildings: ownBuildings.js, with its height)
+  const benchBy = (x, z) => BENCHES.find(s => Math.hypot(s.x - x, s.z - z) < 2) || window.ownTown?.seatBy(x, z) || window.lastChair?.seatBy(x, z) || null;     // (or a seat of our own buildings: ownBuildings.js, with its height)
   function sitOnBench(b) {
     if (mode?.kind !== 'foot' || mode.seat) return;
     const own = b.y != null, out = own ? 0 : BENCH_OUT, x = b.x + Math.sin(b.a) * out, z = b.z + Math.cos(b.a) * out;   // forward of its middle, or your back goes through the back rest
