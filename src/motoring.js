@@ -11,6 +11,7 @@ import { MARINAS, MOORED, TRAPS } from './marinas.js';
 import { motorMesh, dockMesh, buoys, looseTrap, lobsterMesh, createWake } from './motorMesh.js';
 import { pieceAt } from './fishing.js';
 import { afloat, BOATS } from './boats.js';
+import { deep } from './swim.js';
 import { person, live, act, noHead, noArms, smokeAt as lips } from './peopleMesh.js';
 import { shown, shownBody } from './showing.js';
 import { addTo, addBeer } from './snacks.js';
@@ -31,6 +32,12 @@ const CREW = {
   'Slow Leak': [
     { n: 'Hank', kit: kit({ head: 'bucket', top: 'flannel-green', bottoms: 'jorts-knee', shoes: 'chucks-black' }), look: look({ skin: 3, hair: 'shaggy', hairColor: 'dark', beard: 'stubble', height: 182 }), say: ['It’s just a name. Mostly.', 'She pumps herself out. Usually.', 'Anywhere you like. We’re in no hurry.'] },
     { n: 'Moss', kit: kit({ head: 'beanie', top: 'fair-isle', bottoms: 'jeans-rolled' }), look: look({ skin: 1, hair: 'bun', hairColor: 'auburn', height: 170 }), say: ['Fog’s nice. You should see it with a coffee.', 'Two shorts for every keeper, that’s the sea for you.', 'Ladder? No ladder. Just grab the rail.'] }],
+  'Long Story': [
+    { n: 'Posy', kit: kit({ head: 'souwester', top: 'wool-sweater', bottoms: 'overalls' }), look: look({ skin: 2, hair: 'curly', hairColor: 'grey', height: 164 }), say: ['Lobsters. In a lake. I know.', 'So who’s eating the bait?', 'Sit, sit. Not on the crackers.'] },
+    { n: 'Ansel', kit: kit({ head: 'wax-beanie', top: 'flannel-red', bottoms: 'work-pants', shoes: 'work-boots' }), look: look({ skin: 4, hair: 'long', hairColor: 'dark', beard: 'full', height: 185 }), say: ['Six traps. Zero lobsters. Great crackers.', 'Orange floats. Haul one. Surprise us.', 'Off the back is the good jump.'] }],
+  'Fresh Fran': [
+    { n: 'Fran', kit: kit({ head: 'cap-green', top: 'breton', bottoms: 'jeans-rolled', shoes: 'arizona' }), look: look({ skin: 5, hair: 'bun', hairColor: 'black', height: 170 }), say: ['Take her out. I’m napping.', 'She pulls left. So do I.', 'Bring her back. Or don’t. It’s a lake.'] },
+    { n: 'Rudi', kit: kit({ head: 'bucket', top: 'tee-sky', bottoms: 'jorts-knee', shoes: 'chucks-black' }), look: look({ skin: 1, hair: 'shaggy', hairColor: 'ginger', beard: 'stubble', height: 180 }), say: ['I only came to look at it.', 'That was August.', 'Beer’s in the cooler. So’s my hat.'] }],
   'Low Tide Clyde': [
     { n: 'Clyde', kit: kit({ head: 'cap-red', top: 'rugby', bottoms: 'work-pants', shoes: 'work-boots' }), look: look({ skin: 4, hair: 'short', hairColor: 'grey', beard: 'full', height: 175 }), say: ['I ran aground one time. One time.', 'Take her out. Mind the bottom.', 'Quiet, isn’t it? That’s the good part.'] },
     { n: 'June', kit: kit({ top: 'breton', bottoms: 'overalls', shoes: 'boston-clogs' }), look: look({ skin: 2, hair: 'ponytail', hairColor: 'dark', height: 168 }), say: ['Clyde’s telling the truth. It was one time a week.', 'Water’s lovely. Go on, off the rail.', 'There’s always one more in the cooler.'] }],
@@ -122,7 +129,7 @@ export function createMotoring({ scene, camera, bike, state, sound, activities, 
   function dunk() {
     if (cur || activities.standing()) return false;
     if (bike.surface !== 'water') { if (bike.grounded && (!dry || Math.hypot(dry.x - bike.x, dry.z - bike.z) > 1.5)) dry = { x: bike.x, z: bike.z, heading: bike.heading, was: dry && { x: dry.x, z: dry.z, heading: dry.heading } }; return false; }
-    const q = pieceAt(bike.x, bike.z); if (!q || !dry || bike.y > q.y - 0.25 || q.y - world.height(bike.x, bike.z) < 1.2 || !afloat(bike.x, bike.z) || Math.hypot(dry.x - bike.x, dry.z - bike.z) > 40) return false;
+    const q = pieceAt(bike.x, bike.z); if (!q || !dry || bike.y > q.y - 0.25 || q.y - world.height(bike.x, bike.z) < 1.2 && !(world.onFloor(dry.x, dry.z)?.marina && deep(bike.x, bike.z)) || !afloat(bike.x, bike.z) || Math.hypot(dry.x - bike.x, dry.z - bike.z) > 40) return false;
     const from = V(bike.x, q.y + 0.1, bike.z), at = { x: bike.x, z: bike.z, y: q.y - 0.6, yaw: bike.heading }, v = Math.hypot(bike.vx, bike.vz);
     Object.assign(bike, { vx: 0, vy: 0, vz: 0, grounded: true });      // you can't step off one that is moving
     if (!activities.toHorse()) return false;
