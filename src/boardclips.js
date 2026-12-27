@@ -1,4 +1,4 @@
-// Written by tools/mocap/pack.mjs: change that, not this. Two of Finn's own slides, read off film by eye (docs/longboard.md, "Real motion from clips").
+// Written by tools/mocap/pack.mjs: change that, not this. Two of Finn's own slides, read off film by eye (docs/board-rider.md).
 // A row is a tenth of a second: pelvis, neck, shoulders, hips, handF, handB, kF, kB, eF, eB, head (three numbers each: toward the nose, toward the toes, up from the deck; metres at 1.78 m tall, or a way),
 // then how far the back heel is up, how round the back is (metres), and how far round the board was, radians.
 export const KEYS = ["pelvis","neck","shoulders","hips","handF","handB","kF","kB","eF","eB","head"];

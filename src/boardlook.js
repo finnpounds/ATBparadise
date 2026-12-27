@@ -195,6 +195,11 @@ export function poseAll(rider, board, b, hill, dt) {
   // Riding switch, the tail leads: the stance is laid out the other way along the board, and F is still the leading hand and foot (the two were swapped over
   // as well, and the slides not turned round at all, which crossed your arms and legs after every 180). The feet stand where this board has them.
   if (look.sw) { const m = {}, ft = LOOKS[b.kind].feet, r = -ft[1] / ft[0]; for (const k of KEYS) m[k] = [-pose[k][0], pose[k][1], pose[k][2]]; m.footF[0] *= r; m.footB[0] /= r; pose = { ...m, turn: pose.turn }; }
+  // The body a slide starts from is the one you had as the wheels let go: the tuck and the carve ease off by themselves, and you rose with them before going down again.
+  if (sliding && !look.loose) { look.entry = look.move.w < 0.05 ? look.was : null; look.held = 1; look.tuck0 = b.tuck; look.low = b.tuck > 0.4 || Math.abs(look.carve) > 0.3; }
+  look.loose = sliding;
+  if (look.entry) { if (!sliding || b.fall || b.air || look.move.w > 0.98) look.held -= dt * 5; if (look.held <= 0 || b.round || b.fall) look.entry = null; else pose = mix(pose, { ...pose, ...look.entry }, look.held); }
+  const tuck = look.entry ? Math.max(b.tuck, look.tuck0 * look.held * (1 - look.move.w)) : b.tuck;      // how tucked the head, the elbows and the lean still are
   // The moment the other end takes the lead, F and B are the other hand and foot: what they were doing is carried over and let go of in a quarter of a second.
   const crossed = p => ({ ...p, handF: p.handB, handB: p.handF, footF: p.footB, footB: p.footF, kF: p.kB, kB: p.kF, turn: [-p.turn[0], 0, 0] });
   if (look.was && look.swWas !== look.sw && !b.fall) look.turnover = { pose: crossed(look.was), t: 0 };
@@ -203,7 +208,7 @@ export function poseAll(rider, board, b, hill, dt) {
   look.was = pose;
   // A body tracked from a real clip (tools/mocap): it stands in for the stance, whole or in part (w), and brings its own shoulders, hips, knees, elbows and head.
   // Slides stood up are Finn's own two (boardmoves.js); `rider.userData.motion` puts any other one there, for the filming tools.
-  const move = playMove(look.move, { on: sliding && Math.abs(ang) > 0.25, ang: Math.abs(ang), heel: heelside(b), sw: look.sw, round: !!b.round, glove: Math.max(b.glove, look.glove), off: !!(b.fall || b.air || b.pushT > 0) || b.foot > 0.2 }, dt);
+  const move = playMove(look.move, { on: sliding && Math.abs(ang) > 0.12, low: look.low, ang: Math.abs(ang), heel: heelside(b), sw: look.sw, round: !!b.round, glove: b.glove, off: !!(b.fall || b.air || b.pushT > 0) || b.foot > 0.2 }, dt);
   const M0 = rider.userData.motion ?? move, M = M0?.w > 0.001 ? { ...M0 } : null;
   if (M) {
     const lead = M.sw ?? look.sw; let p = M.pose;
@@ -237,12 +242,12 @@ export function poseAll(rider, board, b, hill, dt) {
   // Lean in against the push of a carve: the body goes over as far as the push asks, the feet stay on the deck.
   // Stood up there is more of you above the deck, and the same angle carried your head twice as far to the side as in a tuck (Finn, 2026-12-26:
   // "the character leans too much out of tuck"). Stood up it is now a little over half the tuck's angle, and it comes on over a fifth of a second.
-  ease('tilt', clamp(sideG, -0.9, 0.9) * (0.4 + 0.35 * b.tuck), 6);
+  ease('tilt', clamp(sideG, -0.9, 0.9) * (0.4 + 0.35 * tuck), 6);
   const tilt = (1 - look.slide) * look.tilt;
   const J = {};
   for (const k of ['pelvis', 'neck', 'handF', 'handB', 'footF', 'footB']) { J[k] = toWorld(pose[k]); if (pose[k][2] > 0.2) J[k].addScaledVector(F.l, tilt * pose[k][2] * K); }
   // The hand that is down is on the road, however the deck is tipped.
-  if (M?.down > 0.01) { const h = J.handF.clone().sub(F.o).dot(F.up); J.handF.addScaledVector(F.up, (0.045 - (LOOKS[b.kind]?.deck ?? DECK) - h) * M.down); }
+  if (M?.down > 0.01) { const hand = J[(M.sw ?? look.sw) === look.sw ? M.hand : M.hand === 'handF' ? 'handB' : 'handF'], h = hand.clone().sub(F.o).dot(F.up); hand.addScaledVector(F.up, (0.045 - (LOOKS[b.kind]?.deck ?? DECK) - h) * M.down); }
   if (look.down > 0.01) {
     // Down: sat on the road, sliding on shorts and gloves, feet first the way it is going.
     const cx = Math.sin(b.chi), cz = Math.cos(b.chi), base = V(b.x, b.y + (hill.free ? b.alt : 0) + DECK, b.z).addScaledVector(V(cz, 0, -cx), 0.5 * goofy);
@@ -264,13 +269,13 @@ export function poseAll(rider, board, b, hill, dt) {
   J.hipF = J.pelvis.clone().addScaledVector(hips, hip); J.hipB = J.pelvis.clone().addScaledVector(hips, -hip);
   // The head looks where you are going, which in a slide is not where the board points.
   const go = v > 1 ? V(Math.sin(b.chi), 0, Math.cos(b.chi)) : F.f.clone(), spine = J.neck.clone().sub(J.pelvis).normalize();
-  J.head = J.neck.clone().add(spine.multiplyScalar(0.6).addScaledVector(go, 0.22 + 0.83 * b.tuck).add(V(0, 0.55 - 0.25 * b.tuck, 0)).normalize().multiplyScalar(0.2 * K));
+  J.head = J.neck.clone().add(spine.multiplyScalar(0.6).addScaledVector(go, 0.22 + 0.83 * tuck).add(V(0, 0.55 - 0.25 * tuck, 0)).normalize().multiplyScalar(0.2 * K));
   if (M) J.head.lerp(J.neck.clone().addScaledVector(real(M.pose.head), 0.2 * K), M.w);
   const pole = a => F.f.clone().multiplyScalar(a[0]).addScaledVector(F.l, a[1] * goofy).addScaledVector(F.u, a[2]);
   const thigh = 0.44 * K, shin = 0.46 * K, upper = 0.29 * K, fore = 0.27 * K;
   J.kneeF = bend(J.hipF, J.footF, thigh, shin, look.down > 0.5 ? V(0, 1, 0) : pole(pose.kF)); J.kneeB = bend(J.hipB, J.footB, thigh, shin, look.down > 0.5 ? V(0, 1, 0) : pole(pose.kB));
   // Elbows hang down and a little out from the chest: pointed back as well, an arm held out to the side folded up like a wing.
-  const elbow = side => V(0, -1, 0).addScaledVector(go, -0.2 - 0.3 * b.tuck).addScaledVector(across, side * 0.35);
+  const elbow = side => V(0, -1, 0).addScaledVector(go, -0.2 - 0.3 * tuck).addScaledVector(across, side * 0.35);
   const arm = (side, k) => M ? elbow(side).normalize().lerp(real(M.pose[k]), M.w) : elbow(side);
   J.elbowF = bend(J.shF, J.handF, upper, fore, arm(1, 'eF')); J.elbowB = bend(J.shB, J.handB, upper, fore, arm(-1, 'eB'));
   const at = name => {
