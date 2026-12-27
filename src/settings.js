@@ -63,12 +63,12 @@ function stampSVG({ id, name, who, at }, i, page) {
 const mayGo = id => id === MAP_ID || isOpen(state, id, story(state));   // in a story game, only the islands open by now
 export function createSettings({ bike, sound, actions, triggers, feelCard }) {
   const el = document.getElementById('settings');
-  // Two cards: the pause menu (Esc or Options: resume, the map, missions, parts, settings, out of trouble) and the settings.
+  // Two cards: the pause menu (Esc or Options; what you read now and then is a page further in, the notebook) and the settings.
   el.innerHTML = `<div class="paused">
     <h2>Paused</h2>
     <p class="now"></p>
-    <div class="menu"><button data-do="close">Resume</button><button data-do="missions">Missions</button><button data-do="map">Map</button><button data-do="parts">Parts</button><button data-do="passport">Passport</button><button data-do="tree">Skill tree</button><button data-do="tricks">Learn tricks</button><button data-do="daybook">Day book</button>
-      <button data-do="feel"></button><button data-do="phone">Phone</button><button data-do="friends">Ride with friends</button><button data-do="settings">Settings and controls</button><button data-do="fullscreen">Full screen</button><button data-do="unstick">Stuck? Back to a path</button><button data-do="mainMenu">Main menu</button><button data-do="skip">Skip the first-ride lessons</button></div>
+    <div class="menu"><button data-do="close">Resume</button><button data-do="map">Map</button><button data-do="missions">Missions</button><button data-do="parts"></button><button data-do="notes">Notebook</button><button data-do="phone">Phone</button><button data-do="friends">Ride with friends</button><button data-do="settings">Settings</button><button data-do="fullscreen">Full screen</button><button data-do="unstick">Stuck? Back to a path</button><button data-do="mainMenu">Main menu</button><button data-do="skip">Skip the first-ride lessons</button></div>
+    <div class="menu notes" hidden><button data-do="tree">Skill tree</button><button data-do="tricks">Learn tricks</button><button data-do="passport">Passport</button><button data-do="daybook">Day book</button><button data-do="pause">Back</button></div>
     <small class="fulltip" hidden></small>
     <small class="tally"></small>
   </div><div class="passport" hidden>
@@ -114,6 +114,8 @@ export function createSettings({ bike, sound, actions, triggers, feelCard }) {
     <label><input type="checkbox" data-opt="swapBrakes"> Swap brake levers
       <small>Front brake on R2 and rear on L2, as bikes are set up in Britain, Australia and Japan.</small></label>
     <h3>View and sound</h3>
+    <button data-do="fullscreen">Full screen</button>
+    <small class="fulltip" hidden></small>
     <label>Objective line <select data-opt="goalLine"><option value="on">Always there</option><option value="fade">Fades while you ride</option><option value="off">Off</option></select></label>
     <label>The tiny radio <select data-opt="radio">${Object.entries(RADIO).map(([id, name]) => `<option value="${id}">${name}</option>`).join('')}</select>
       <small>In Homespoke. The box on the library steps lends one for the bike.</small></label>
@@ -188,7 +190,8 @@ export function createSettings({ bike, sound, actions, triggers, feelCard }) {
     <small>On the controller: D-pad up and down to move, L1 and R1 jump between the headings, Cross to choose, left and right for the rider strength and stick sliders, volume, view distance, seasons, month, time of day, day length and month length, Circle or Options to close.</small>
   </div>`;
   const status = el.querySelector('.pad'), pauseEl = el.querySelector('.paused'), fullEl = el.querySelector('.full'), passEl = el.querySelector('.passport');
-  const all = { pause: [...pauseEl.querySelectorAll('button')], full: [...fullEl.querySelectorAll('[data-opt], button')], passport: [...passEl.querySelectorAll('button')] };
+  const menuEl = pauseEl.querySelector('.menu'), notesEl = pauseEl.querySelector('.notes'), shown = box => [...box.querySelectorAll('button')].filter(b => !b.hidden);
+  const all = { pause: shown(menuEl), notes: shown(notesEl), full: [...fullEl.querySelectorAll('[data-opt], button')], passport: [...passEl.querySelectorAll('button')] };
   const unstickBtns = el.querySelectorAll('[data-do="unstick"]');
   const opt = name => el.querySelector(`[data-opt=${name}]`);
   let open = false, focus = 0, view = 'pause', rows = all.pause, picking = false;   // picking: the list of scenes is over the settings, and has the buttons
@@ -210,18 +213,21 @@ export function createSettings({ bike, sound, actions, triggers, feelCard }) {
     el.querySelector('[data-do="newGame"]').hidden = SECOND;      // the story is started again from the main menu, under Stories
     const map = fullEl.querySelector('[data-opt="map"]'); map.hidden = map.closest('label').hidden = SECOND;   // and so are the other islands
     all.full = [...fullEl.querySelectorAll('[data-opt], button')].filter(b => !b.hidden);
-    view = v; rows = all[v]; pauseEl.hidden = v !== 'pause'; fullEl.hidden = v !== 'full'; passEl.hidden = v !== 'passport';
+    view = v; rows = all[v]; pauseEl.hidden = v !== 'pause' && v !== 'notes'; menuEl.hidden = v === 'notes'; notesEl.hidden = v !== 'notes'; pauseEl.querySelector('h2').textContent = v === 'notes' ? 'Notebook' : 'Paused'; fullEl.hidden = v !== 'full'; passEl.hidden = v !== 'passport';
     if (v === 'passport') { leaf = Math.max(0, passport(state).findIndex(p => p.map === MAP_ID)); drawPage(); }
     const skip = pauseEl.querySelector('[data-do="skip"]');
     skip.hidden = !actions.learning?.();
     pauseEl.querySelector('[data-do="tree"]').hidden = !actions.hasTree?.();
     pauseEl.querySelector('[data-do="passport"]').hidden = SECOND;   // Explore's, like the other islands (Finn, 2026-12-25)
     pauseEl.querySelector('[data-do="tricks"]').hidden = !actions.toLearn?.();
-    pauseEl.querySelector('[data-do="fullscreen"]').hidden = isFull() || !canFull() && !iPhone();   // nothing to offer a page already filling the screen
-    pauseEl.querySelector('.fulltip').hidden = true;
-    all.pause = [...pauseEl.querySelectorAll('button')].filter(b => !b.hidden);
-    if (v === 'pause') rows = all.pause;
-    if (v === 'pause') {
+    const filled = isFull() || !canFull() && !iPhone();
+    fullEl.querySelector('[data-do="fullscreen"]').hidden = filled; menuEl.querySelector('[data-do="fullscreen"]').hidden = filled || !document.body.classList.contains('touching');   // nothing to offer a page already filling the screen
+    pauseEl.querySelector('[data-do="parts"]').textContent = actions.bagName?.() ?? 'Bike and parts';
+    for (const t of el.querySelectorAll('.fulltip')) t.hidden = true;
+    all.pause = shown(menuEl); all.notes = shown(notesEl);
+    all.full = [...fullEl.querySelectorAll('[data-opt], button')].filter(b => !b.hidden);
+    if (v !== 'passport') rows = all[v];
+    if (v === 'pause' || v === 'notes') {
       pauseEl.querySelector('.now').textContent = actions.objective?.() ?? '';
       pauseEl.querySelector('.tally').textContent = actions.tally?.() ?? '';
     }
@@ -288,7 +294,7 @@ export function createSettings({ bike, sound, actions, triggers, feelCard }) {
     el.querySelector('.dayNow').textContent = `${dm} min`;
     el.querySelector('.monthNow').textContent = `${monthDaysName(md)} (a year is ${+(dm * md / 5).toFixed(1)} hours)`;
     el.querySelector('.clockNow').textContent = state.settings.daynight ? `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')} (on ${MAPS[MAP_ID].name} the sun is up ${hhmm(sunTimes(state.year).rise)} to ${hhmm(sunTimes(state.year).set)})` : 'off (always just after noon)';
-    for (const r of [...all.pause, ...all.full, ...all.passport]) (r.closest('label') || r).classList.toggle('focus', r === rows[focus]);
+    for (const r of [...all.pause, ...all.notes, ...all.full, ...all.passport]) (r.closest('label') || r).classList.toggle('focus', r === rows[focus]);
   };
   // What those legs do on the bike you are on, ridden for real (strength.js); a moment after the last change, so a drag stays smooth.
   let legsWait = 0;
@@ -365,7 +371,7 @@ export function createSettings({ bike, sound, actions, triggers, feelCard }) {
         if (next !== undefined) { focus = next; show(); (heads[firsts.indexOf(next)] ?? rows[focus]).scrollIntoView({ block: 'start', behavior: 'smooth' }); }
         return;
       }
-      if (n.circle) { if (view === 'full') return act('pause'); return api.close(); }   // from the settings, back to the pause menu
+      if (n.circle) { if (view === 'full' || view === 'notes') return act('pause'); return api.close(); }   // from the settings, back to the pause menu
       if (n.cross && row.dataset.do) return act(row.dataset.do);
       if (n.cross && name === 'map') { save(); const open = OPEN.filter(mayGo); chooseMap(open[(open.indexOf(MAP_ID) + 1) % open.length]); }
       else if ((n.cross || n.left || n.right) && name === 'view') {   // Cross or right steps on, left steps back
@@ -474,7 +480,9 @@ export function createSettings({ bike, sound, actions, triggers, feelCard }) {
     if (what === 'scenes') { picking = true; save(); return void actions.scenes.pick().then(play => { picking = false; if (play) { api.close(); play(); } else show(); }); }   // play: what starts the one picked, if it is on this island
     if (what === 'passport') { showView('passport'); focus = 1; return show(); }
     if (what === 'pageBack' || what === 'pageOn') { leaf += what === 'pageOn' ? 1 : -1; focus = what === 'pageOn' ? 1 : 0; drawPage(); return show(); }
-    if (what === 'pause') { const from = view === 'full' ? 'settings' : 'passport'; showView('pause'); focus = Math.max(0, rows.findIndex(b => b.dataset.do === from)); return show(); }
+    if (what === 'pause') { if (view === 'passport') { showView('notes'); focus = Math.max(0, rows.findIndex(b => b.dataset.do === 'passport')); return show(); }
+      const from = view === 'full' ? 'settings' : 'notes'; showView('pause'); focus = Math.max(0, rows.findIndex(b => b.dataset.do === from)); return show(); }
+    if (what === 'notes') { showView('notes'); focus = 0; return show(); }
     if (what === 'settings') { showView('full'); focus = 0; legsShow(); return show(); }
     if (what === 'feel') { feelCard.open(!feelCard.on()); return api.close(); }
     if (what === 'feelReset') { feelCard.reset(); return show(); }
@@ -485,7 +493,7 @@ export function createSettings({ bike, sound, actions, triggers, feelCard }) {
     if (what === 'legsReset') { delete state.settings.strength; keep(); legsShow(); return show(); }
     if (what === 'wear') { const faq = el.querySelector('.wearfaq'); faq.hidden = !faq.hidden; if (!faq.hidden) faq.scrollIntoView({ block: 'nearest' }); return; }
     if (what === 'fullscreen') {
-      const tip = el.querySelector('.fulltip');
+      const tip = (view === 'full' ? fullEl : pauseEl).querySelector('.fulltip');
       if (!canFull()) { tip.hidden = false; tip.textContent = 'On an iPhone, Safari can\'t fill the screen for a page. Tap Share, then Add to Home Screen, and open AltBike from there: no browser round it. It keeps a save of its own, so Export save here (Settings) and Import it there.'; return; }
       fullscreen().then(ok => { if (ok) return api.close(); tip.hidden = false; tip.textContent = 'Tap Full screen on the screen itself: the browser only allows it from a tap or a click, not a controller.'; });
       return;
@@ -502,7 +510,7 @@ export function createSettings({ bike, sound, actions, triggers, feelCard }) {
     }
     if (!open || picking) return;
     if (view === 'full' && e.target.matches?.('select, input[type=range]') && e.code.startsWith('Arrow')) return;   // clicked with the mouse: its own keys
-    const n = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Enter: 'cross', NumpadEnter: 'cross', PageUp: 'l1', PageDown: 'r1' }[e.code] ?? (view === 'full' && e.code === 'Escape' && 'circle');
+    const n = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Enter: 'cross', NumpadEnter: 'cross', PageUp: 'l1', PageDown: 'r1' }[e.code] ?? ((view === 'full' || view === 'notes') && e.code === 'Escape' && 'circle');
     if (!n) return;
     e.preventDefault(); e.stopImmediatePropagation();
     if (!e.repeat || n !== 'cross' && n !== 'circle') press({ [n]: true });
