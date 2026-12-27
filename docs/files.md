@@ -215,6 +215,11 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/year/harbor.js` | Last summer's fireworks in the harbor at New Year, and Wren in the boat, in the water's reflection only (docs/story-mode.md). |
 | `src/year/weld.js` | Welding: a crack and its bead, sparks, the torch that follows your stick. |
 | `src/year/bridge.js` | New Year's Eve on Little Ringham: the drawbridge welded and wound up, the boat let out, first across. |
+| `src/year/asked.js` | Standing Water's chapter four (`src/water/asked.js`) as Story mode has it. |
+| `src/year/slope.js` | Wrenchberg in January: Wendell's rope, all seven lifts, up and down on skis, the lanterns, Wren's glove. |
+| `src/year/splice.js` | The rope on Wendell's bench: its strands, opening and tucking them. |
+| `src/year/skiers.js` | People skiing down a run in a story: where the run goes, turns, poles. |
+| `src/year/phone.js` | The telephone at the station: the box, the receiver, a talk with Hal in it. |
 | `src/year/dusk.js` | The first evening on Little Ringham: the platform, the lamps, the dominoes, the kid's bike, the drawbridge. |
 | `src/train/story.js`, `src/train/places.js`, `src/train/line.js`, `src/train/kit.js`, `src/train/things.js` | The 8:15 (docs/train.md), told by the machinery in src/second/: its chapters and steps, where it starts, the rules of a horse on rails (no rendering), what every chapter uses, and its props. |
 | `src/train/ontime.js`, `src/train/obstruction.js`, `src/train/quiet.js`, `src/train/turn.js`, `src/train/snow.js`, `src/train/instead.js` | Its six chapters, in order. |

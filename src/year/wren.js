@@ -14,6 +14,7 @@ import { MIRROR } from '../looks.js';
 import { water } from '../water/kit.js';
 import { give } from './tools.js';
 import { cracked, sparks, weld } from './weld.js';
+import { phoneBox } from './phone.js';
 import { people, yours as island, COAT, timetable, board, platform, note, noted } from './kit.js';
 import { CALL, RAIN, SNOW, LIST3, HUM, FIRE, CABIN, WREN, LEAVE2 } from './words.js';
 
@@ -29,13 +30,13 @@ function gear() {
 }
 
 // A tree in June with the sun on it, for the puddle only: it stands in the picture and not on the road.
-function june() {
+export function june() {
   const blob = (r, c, x, y, z) => [new THREE.IcosahedronGeometry(r, 1), c, x, y, z], g = solid([[C(0.13, 0.2, 2.2, 8), 0x8a5f3a, 0, 1.1, 0], blob(1.15, 0x4f9a35, 0, 3.1, 0), blob(0.9, 0x5fae3c, -1.0, 2.7, -0.2), blob(0.95, 0x458c30, 1.0, 2.75, 0.1), blob(0.85, 0x86cc4e, -0.35, 3.9, -0.3), blob(0.7, 0x9ddb5c, 0.55, 3.7, -0.45), ...[[-0.8, 2.6, -1.05], [0.1, 2.9, -1.12], [0.75, 2.4, -0.85], [-0.3, 3.5, -1.05], [0.9, 3.2, -0.95], [-1.3, 3.0, -0.95]].map(([x, y, z]) => blob(0.1, 0xe0452c, x, y, z)), blob(0.42, 0xfff3b0, 1.9, 4.9, 0.6)]);
   g.traverse(o => { o.layers.set(MIRROR); if (o.isMesh) { o.castShadow = false; o.material = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }); } }); return g;
 }
 
 export function steps(D) {
-  const { S, P, V, lerp, clamp, ease, sound, input, b, height } = D, K = handy(D), { talk, murmur, folk, listPaper, read, face } = people(D, K), SKIN = { sleeve: 0x5b6b52 };
+  const { S, P, V, lerp, clamp, ease, sound, input, b, height } = D, K = handy(D), { talk, murmur, folk, listPaper, read, face } = people(D, K), SKIN = { sleeve: 0x2f56a8 };
   const l = LIFTS.find(q => q.name === 'Lake Gondola'), rope = ropeOf(l), G = GAP.gondola, gap = rope.total / Math.floor(rope.total / G), box = machine('lake-gondola').spots.breaker, iron = machine('ironworks').spots.hammer, bay = { x: box.at[0], z: box.at[1] }, fire = { x: iron.at[0] - 2.8, z: iron.at[1] };   // beside the big hammer, which stands at its spot
   // What is stopped: every lift there is, till the gondola goes; and no fire at the ironworks till it is lit.
   const stopped = () => { D.stopped = new Set(LIFTS.map(q => q.name).filter(n => n !== l.name || !noted('gondola'))); ask(id => id === 'ironworks' ? !!noted('ferris') : id === 'lake-gondola' ? !!noted('gondola') : true); };
@@ -137,17 +138,10 @@ export function steps(D) {
 
   // The phone on the platform: when August comes round.
   function* call() {
-    held(16.9, 'broken'); D.sunset('rose'); const s = P.phone, q = set(D, K, s, { exact: true, yaw: s.face }), cradle = q.v(0, 1.42, 0.62), box3 = q.put(solid([[B(0.12, 1.3, 0.12), 0x5b3a28, 0, 0.65, 0.08], [B(0.42, 0.56, 0.16), 0x7a5232, 0, 1.44, 0.08], [B(0.5, 0.05, 0.3), 0x4e301c, 0, 1.75, 0.02], [B(0.3, 0.42, 0.03), 0x23272c, 0.03, 1.43, -0.015], [C(0.07, 0.07, 0.02, 20).rotateX(PI / 2), 0xe6dcc0, 0.05, 1.4, -0.035], [C(0.035, 0.035, 0.03, 16).rotateX(PI / 2), BRASS, 0.05, 1.4, -0.04], ...[-0.05, 0.15].map(x => [new THREE.SphereGeometry(0.024, 12, 8), BRASS, x, 1.6, -0.03]), [B(0.05, 0.02, 0.06), BRASS, -0.17, 1.47, -0.03]]), 0, 0, 0.75);
-    const phone = S.add(solid([[C(0.013, 0.015, 0.17, 10), 0x1f2226, 0, 0, 0], [C(0.034, 0.024, 0.04, 14).rotateX(PI / 2), 0x1f2226, 0, 0.085, -0.018], [C(0.034, 0.024, 0.04, 14).rotateX(PI / 2), 0x1f2226, 0, -0.085, -0.018]])); q.put(phone, -0.17, 1.42, 0.7); void box3; K.lean(q.v(1.7, 0, -0.5), q.yaw + 0.4, 0.05);
-    const warm = S.add(new THREE.PointLight(0xffc27a, 5, 7, 1.2)); warm.position.copy(q.v(-0.7, 2.3, -0.3));
-    const you = folk('You', q.x, q.z, q.yaw); you.see(cradle); S.wide(true); S.dark = 1; S.par(S.fade(0, 0.8)); const mid = q.v(0.2, 1.2, 0.3); yield* q.shot(q.cam(3.4, 1.7, -4.2, mid), mid, 42, 3); yield* S.fade(1, 0.35); you.g.visible = false; S.wide(false);
-    const E = D.eyes({ x: q.x, z: q.z, face: q.yaw, h: 1.6, pitch: -0.1, turn: [1.1, 0.5], fov: 50 }), arm = K.hand(SKIN); K.eyes(E, 0.6); yield* S.fade(0, 0.4); yield* K.choose(E, arm, [{ at: phone.position.clone(), words: CALL.ring }], { near: 0.9, follow: 0.6 }); yield* K.get(arm, E, phone, { up: 0, r: 0.016, secs: 0.4, reach: 0.3, gone: false });
-    // At your right ear, the edge of it in the picture; it rings twice at Hal's end.
-    let on = true; S.par((function* () { while (on) { phone.position.copy(E.p(0.2, -0.1, 0.34)); phone.quaternion.copy(D.camera.quaternion); phone.rotateY(-0.9); phone.rotateZ(-0.35); arm.grip(phone.position, E.p(0.42, -0.6, 0.02), E.u.clone(), 0.017, 0.7); yield; } })()); for (let i = 0; i < 2; i++) { for (const f of [425, 450]) sound.tone({ type: 'sine', freq: f, len: 0.8, vol: 0.025 }); yield* S.wait(1.3); } sound.tock(0.3);
-    const ear = function* (lines) { for (const w of lines) yield* say(w); }; yield* ear(CALL.hello);
+    held(16.9, 'broken'); D.sunset('rose'); const { E, ear, up } = yield* phoneBox(D, K, { murmur, folk }, { ring: CALL.ring, skin: SKIN }); yield* ear(CALL.hello);
     // The timetable against the box, and a pencil: October's was April, December's is June.
     yield* S.press(CALL.pencil); let k = 0; const c = S.add(timetable(0)); const put = () => { c.position.copy(E.p(-0.02, 0, 0.32)); c.quaternion.copy(D.camera.quaternion); }; S.par((function* () { while (c.parent) { put(); yield; } })()); sound.page(); for (k = 1; k <= CALL.rows.length; k++) { yield* S.wait(0.7); c.write(k); sound.tone({ noise: true, freq: 3200, len: 0.35, vol: 0.02 }); } yield* S.wait(0.9); c.write(4); sound.tone({ noise: true, freq: 2600, len: 0.5, vol: 0.03 }); yield* S.wait(1.2);
-    yield* ear(CALL.so); yield* S.press('Put it in the book'); S.drop(c); sound.page(); on = false; arm.hide(); phone.visible = false; yield* S.fade(1, 0.8);
+    yield* ear(CALL.so); yield* S.press('Put it in the book'); S.drop(c); sound.page(); up(); yield* S.fade(1, 0.8);
   }
   return [{ id: 'rain', run: rain }, { id: 'snow', run: snow }, { id: 'out', run: out }, { id: 'hum', run: hum }, { id: 'carry', run: carry }, { id: 'fire', run: works }, { id: 'back', run: back }, { id: 'ride', run: ride }, { id: 'end', run: end }, { id: 'call', run: call }];
 }

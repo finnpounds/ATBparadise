@@ -106,6 +106,15 @@ Finn: "I like the idea of a much better inventory and picking up tools as you go
 - So **every repair closes a door**, and the summer drought is because you have mended nearly everything. That leaves one hole, with her inside. It is found out in the spring, after the thaw. Finn hasn’t been told how it ends.
 - Planted so far, on the second day: the third line of the list's other side, "A hole, Lamp Lane", with "not yet" under it (`LIST2`, never struck out), and Hal on the signal, red since March (`SIGNAL.hal`). Keep the hole on Lamp Lane as it is; nothing else may be called "not yet" lightly.
 
+**January: all the other lifts** (Claude, 2026-12-27, on Finn's "great. full steam" and "build this"; not yet played by Finn)
+- New Year's Eve now ends by going to bed. A save that was left roaming after it gets the same pin and goes on by itself. Then Hal at your door (`bridge.rang`), the train, Standing Water's chapter four on it (`asked.js`), and Dee's mitten comes back with you: "Things can cross." is that chapter's line on the rules page.
+- `slope.js` is the island: Edie's bread van, Wendell's rope (`splice.js`: he opens it, you tuck a strand in as it opens; too early and he says so), all seven lifts seen running, up on the chair with Wren's skis, down behind Frank (`skiers.js`, yours to ski, he waits), the fire and everybody coming down the East Run with a light. The skis stay: from here you may take skis at any lift in Story mode (`second.skis`).
+- **The glove** is where two halves meet. Hers is on the glove tree, wet. You drop it in the puddle under it, where it is July, and it comes out with her "Who's this??" on it. Hal, by phone: she showed him that glove in July. So what you do in a puddle has always happened already, and Wren knew somebody was there. The thaw stands on this; don't contradict it.
+- Where things stand comes from `SPOTS` in lastchair.js. The town's own people are put away while a scene is held (`lastChair.show`).
+- In deep winter a puddle freezes and shows nothing (`puddleIce`). A story's own water is never ice: `full` in water/kit.js. Without it the glove's puddle was blank for anybody who had just skied.
+- `phone.js` is the telephone box for every call. The sleeve you see is now the color of your coat.
+- The words, Wendell, and that the skis and glove were Wren's are Claude's.
+
 **Taking a train** (Finn, 2026-12-27: "The area where you press triangle to take the train at Little Ringham Depot to go to Wrenchburg needs to be bigger. I just spent some time like walking around the platform looking for the button to pop up")
 - It was a circle of 5 m round `P.gate`, on the road 10 m behind the platform, and the pin was there too. Now `board` in kit.js does it for every train: the pin is on the platform, and the button is there all over the station (`AT_STATION`), on foot or on the bike. Use it for the next train as well.
 

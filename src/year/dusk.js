@@ -26,7 +26,7 @@ export const rider = { who: COAT, bike: normalise({ ...buildFor('antelope') }), 
 export const start = D => D.P.gate;
 
 export function steps(D) {
-  const { S, P, V, lerp, clamp, ease, sound, input, b, height, scene } = D, K = handy(D), { talk, murmur, face, folk, listPaper, read } = people(D, K), hands = { sleeve: 0x5b6b52 }, R = REPAIRS.lamps, SKIN = { ...hands };
+  const { S, P, V, lerp, clamp, ease, sound, input, b, height, scene } = D, K = handy(D), { talk, murmur, face, folk, listPaper, read } = people(D, K), hands = { sleeve: 0x2f56a8 }, R = REPAIRS.lamps, SKIN = { ...hands };
   // Two lights of the story's own, so that faces can be read at dusk: a violet fill, and a warm lamp put where people are talking.
   const warm = new THREE.PointLight(0xffc27a, 0, 9, 1.1), warmAt = (x, y, z, i = 9) => { warm.position.set(x, y, z); warm.intensity = i; };
   ask(id => id !== 'bascule');      // the drawbridge is stuck, in the scenes and after them
