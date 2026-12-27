@@ -5675,16 +5675,11 @@ if (OPEN.includes(MAP_ID)) {
     const order = id => R.CHAPTER.orders.find(o => o.id === id), lamp = { owned: { light: { [light.id]: 1 } }, build: { light: 'none', headlamp: 'none' } }, sig = order('signal'), at = sig.where(lamp, {}), put = sig.where({ ...lamp, build: { light: light.id } }, {});
     if (/Get a light/.test(sig.goal(lamp, {})) || at.x !== put.x) stuck.push('the signal, with a light in your bag');
     const s = everything(), p = {}; s.build.pedals = 'mks-sylvan-touring'; order('stand').spots(s, p)[0].do(s, p, []); if (!order('stand').done(s, p)) stuck.push('the repair stand, with its pedals on already');
-    // Story mode's two lenders (year/day.js, which needs a browser: the function read out of it and run). With the thing already yours they still talk, and are still done.
-    const src = (await import('node:fs')).readFileSync(new URL('./src/year/day.js', import.meta.url), 'utf8').match(/  function\* lender\(\{[\s\S]*?\n  \}\n/)?.[0];
-    for (const own of [true, false]) for (const early of [true, false]) {
-      const notes = {}, said = []; let has = own, won = early, silent = false;
-      const W = Object.fromEntries(['hello', 'has', 'mid', 'done', 'after'].map(k => [k, [k, k + 2, k + 3]])), quiet = function* () {};
-      const make = src && new Function('noted', 'note', 'D', 'DAY', 'chat', 'S', 'sound', 'V', 'murmur', `${src}; return lender;`)(k => notes[k], (k, v = true) => { notes[k] = v; },
-        { *taken() { yield; }, offer: () => () => {}, me: () => ({ x: 0, y: 0, z: 0 }), host: {} }, { take: {} }, function* (n, F, lines) { said.push(...lines); }, { wait: quiet, say() {} }, { pickup() {} }, null, () => {});
-      const g = make?.({ key: 'k', F: { name: 'Mo' }, at: { x: 0, z: 0 }, W, had: () => has, lend: () => { has = true; }, won: () => won, keep() {} });
-      for (let k = 0; g && k < 200 && !notes.k; k++) { if (k === 20) { silent = !said.length; won = true; } g.next(0.3); }   // six seconds: stood there, not a word
-      if (!notes.k || silent || !said.length || !has) stuck.push(`Mo and Walt, with ${own ? 'one of your own' : 'nothing'}${early ? ' and it done before' : ''}`);
+    // Story mode's two lenders (year/lend.js): whatever you own and have done, they have something to say, their line is on the list, and it comes off it again.
+    const { lending } = await import('./src/year/lend.js'), W = await import('./src/year/words.js'), says = q => ['MO', 'WALT'].every(k => W[k][q.says]?.length);
+    for (const had of [true, false]) for (const won of [true, false]) {
+      const met = lending({ had, won }), back = lending({ had: true, won, told: true }), after = lending({ had: true, won: true, told: true, done: true });
+      if (![met, back, after].every(says) || met.line !== 'title' || back.line !== 'then' || after.line || met.closes !== won || met.lends !== (!had && !won)) stuck.push(`Mo and Walt, with ${had ? 'one of your own' : 'nothing'}${won ? ' and it done before' : ''}`);
     }
   }
   console.log(`\nNothing waits for what is done already: ${tried} steps, side quests, favours and leads given to a save that has done it all; ${again} want it done once more, and that can be`);
