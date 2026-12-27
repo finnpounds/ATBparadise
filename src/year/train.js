@@ -30,7 +30,7 @@ const SEATS = [0.42, -0.1, -0.62], wear = (kit, look) => ({ kit: dressed(kit), l
 const ASLEEP = { seat: 2, asleep: true, who: wear({ head: 'mill-cap', top: 'flannel-red', over: 'chore-coat', bottoms: 'work-pants', shoes: 'boots' }, { hairColor: 'white', beard: 'moustache', skin: 1 }) };
 export const CHRIS = { seat: 1, knits: true, who: wear({ top: 'fair-isle', bottoms: 'jeans-rolled', shoes: 'boots', carry: 'scarf' }, { hair: 'curly', hairColor: 'ginger', beard: 'full', skin: 1, height: 174 }) };
 // The second train: he has finished the scarf, somebody else has it, and he is a little way into a western.
-const CHRIS2 = { seat: 1, reads: true, who: wear({ head: 'cowboy-hat', top: 'fair-isle', bottoms: 'jeans-rolled', shoes: 'boots' }, { hair: 'curly', hairColor: 'ginger', beard: 'full', skin: 1, height: 174 }) };
+const CHRIS2 = { seat: 1, reads: true, who: wear({ head: 'cowboy-hat', top: 'thermal', over: 'detroit-jacket', bottoms: 'jeans-rolled', shoes: 'boots' }, { hair: 'curly', hairColor: 'ginger', beard: 'full', skin: 1, height: 174 }) };
 const ASLEEP2 = { ...ASLEEP, who: wear({ head: 'mill-cap', top: 'flannel-red', over: 'chore-coat', bottoms: 'work-pants', shoes: 'boots', carry: 'scarf' }, { hairColor: 'white', beard: 'moustache', skin: 1 }) };
 // Rain on the glass, as seen from inside: beads that sit, and runs that go back along it, faster the faster the train.
 const RAIN = { uniforms: { t: { value: 0 }, slant: { value: 1 }, wet: { value: 1 } }, transparent: true, depthWrite: false, vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
