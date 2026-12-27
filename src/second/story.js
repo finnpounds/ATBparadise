@@ -8,6 +8,7 @@ import { OWNERS } from '../owners/story.js';
 import { STUDY } from '../study/story.js';
 import { WATER } from '../water/story.js';
 import { TRAIN } from '../train/story.js';
+import { YEAR } from '../year/story.js';
 
 const SECOND = [
   { id: 'morning', name: 'Chapter 1: The day', kind: 'set', play: async how => (await import('./room.js')).playRoom('morning', how) },
@@ -26,7 +27,7 @@ const SECOND = [
   { id: 'best', name: 'Chapter 12: Best day ever', kind: 'world', load: () => import('./ch12.js') },
 ];
 // The stories told this way, and the one being told (maps.js STORY_ID, which the menu may change: tellStory).
-const TOLD = { second: { title: 'Second Best Day Ever', parts: SECOND }, owners: { title: 'Seven Owners', parts: OWNERS }, study: { title: 'Independent Study', parts: STUDY }, water: { title: 'Standing Water', parts: WATER }, train: { title: 'The 8:15', parts: TRAIN } };
+const TOLD = { second: { title: 'Second Best Day Ever', parts: SECOND }, owners: { title: 'Seven Owners', parts: OWNERS }, study: { title: 'Independent Study', parts: STUDY }, water: { title: 'Standing Water', parts: WATER }, train: { title: 'The 8:15', parts: TRAIN }, year: { title: 'Story', parts: YEAR } };
 export const story = (id = STORY_ID) => TOLD[id].parts, title = (id = STORY_ID) => TOLD[id].title;
 export const told = id => TOLD[id]?.parts ?? null;             // for the suitcase (suitcase.js): a story there is, or null
 export const STORY = SECOND;
