@@ -3,7 +3,8 @@
 #   python3 tools/toproads.py        needs numpy and scipy, and tools/cache/highflange-land.json (about 10 s)
 # Each road below is a line through a few points, seen from above. How high it runs at each step is worked out (a linear
 # program): as near the land as it can be, level with the road it leaves and the road it joins, no steeper than `gmax` going
-# down, no quicker to change grade than `bend`, and high enough over whatever it crosses.
+# down, no quicker to change grade than `bend`, and high enough over whatever it crosses. `gmax` is for the straights: in a
+# corner it is `gbend` (10% if none is given), and that from 80 ft before it (`before`, in metres), so there is room to slow down.
 #   join   [(road, 'a' | 'b')]: at its start or its end it runs out on that road's own ground
 #   over   [(x, z, within, up)]: at least that far over the land there (a trail, water)
 #   above  [(road, within, up, from, to)]: that far over that road, between those metres along
@@ -38,6 +39,9 @@ def curv(xy,S,k=4):
     for i in range(1,n-1):
         a=xy[max(0,i-k)];b=xy[min(n-1,i+k)];p=xy[i];h0=np.arctan2(*(p-a));h1=np.arctan2(*(b-p));dd=(h1-h0+np.pi)%(2*np.pi)-np.pi;K[i]=dd/((S[min(n-1,i+k)]-S[max(0,i-k)])/2)
     return K
+def ease(K,most,bend,h,before):
+    # As steep as `most` where it is straight, `bend` in a corner of 60 ft and less, and that already `before` metres short of it: room to slow down.
+    R=1/np.maximum(np.abs(K),1e-4);g=bend+(most-bend)*np.clip((R-20)/45,0,1);n=len(g);k=max(1,round(before/h));return np.array([g[i:i+k+1].min() for i in range(n-1)])*h
 def solve(r,done):
     xy,S=curve(r['pts']);n=len(xy);h=S[-1]/(n-1);land=H(xy[:,0],xy[:,1]);lo=np.full(n,-1e3);pin={}
     side=np.array([min(H(*(xy[i]+o)) for o in [(0,0)]) for i in range(n)])
@@ -70,7 +74,8 @@ def solve(r,done):
     Aeq=[sp.hstack([I,-I,I,Z])];beq=[land]
     if pin:
         ks=sorted(pin);Aeq.append(sp.csr_matrix((np.ones(len(ks)),(range(len(ks)),ks)),shape=(len(ks),4*n)));beq.append([pin[k] for k in ks])
-    D=sp.diags([1,-1],[0,1],shape=(n-1,n),dtype=float);gm=np.full(n-1,r.get('gmax',.11)*h);gn=np.full(n-1,-r.get('gmin',.02)*h);near_=[k for k in range(n-1) if any(abs(k-j)<9 for j in (min(pin,default=0),)+tuple(pin))];gn[near_]=.03*h
+    D=sp.diags([1,-1],[0,1],shape=(n-1,n),dtype=float);gm=ease(curv(xy,S),r['gmax'],r.get('gbend',.10),h,r.get('before',25));gn=np.full(n-1,-r.get('gmin',.02)*h);near_=[k for k in range(n-1) if any(abs(k-j)<9 for j in (min(pin,default=0),)+tuple(pin))];gn[near_]=.03*h
+    out=[k for k in range(n//2,n-1) if any(abs(k-j)<9 for j in pin)];gm[out]=np.minimum(gm[out],.14*h)     # easing off before it runs in with another road
     for k in range(n-1):
         if k in pin and k+1 in pin: gm[k]=max(gm[k],pin[k]-pin[k+1]+1e-6);gn[k]=max(gn[k],-(pin[k]-pin[k+1])+1e-6)
     C=sp.diags([1,-2,1],[0,1,2],shape=(n-2,n),dtype=float);cv=np.full(n-2,r.get('bend',.0045)*h*h)
@@ -92,20 +97,20 @@ def solve(r,done):
         q=bad[o:o+len(b)];o+=len(b);w=np.where(q>1e-3)[0]
         if len(w):print('   !',r['n'],nm,'over at s',sorted(set(int(S[min(k,n-1)]) for k in w))[:12] if nm!='self' else [rows[k] for k in w][:3],'by',round(q.max(),3))
     y=R.x[:n];sl=R.x[3*n:4*n];K=curv(xy,S);g=-np.diff(y)/h;df=y-land
+    G5=[-(y[min(n-1,i+4)]-y[i])/((min(n-1,i+4)-i)*h)*100 for i in range(0,n-1,4)];print('   ',' '.join(f'{v:.0f}' for v in G5))
     print(f"== {r['n']}: {S[-1]:.0f} m, {y[0]:.1f}->{y[-1]:.1f}, avg {100*(y[0]-y[-1])/S[-1]:.1f}% max {100*g.max():.1f}% min {100*g.min():.1f}%, minR {1/abs(K).max():.0f}, deck {100*(df>2.2).mean():.0f}%, highest {df.max():.1f} deepest {df.min():.1f}, short of clearance {sl.max():.1f}, pinned {len(pin)}")
     return dict(n=r['n'],c=r['c'],P=np.c_[xy,y].tolist(),S=S.tolist(),K=K.tolist(),land=land.tolist(),pin=sorted(pin))
-
 LS='Long Spoke Road'
 ROUTES=[
- dict(n='Non-Drive Side',c='red',gmax=.10,join=[(LS,'a'),(LS,'b')],pts=[(52,-586.5),(34,-585),(18,-589),(2,-590.3),(-22,-588.5),(-44,-593),(-68,-608),(-98,-620),(-134,-622),(-170,-610),(-205,-586),(-245,-548),(-282,-508),(-318,-475),(-342,-446),(-342,-414),(-320,-382),(-280,-363),(-235,-352),(-190,-344),(-155,-334),(-128,-318),(-104,-303)],
+ dict(n='Non-Drive Side',c='red',gmax=.18,before=45,join=[(LS,'a'),(LS,'b')],pts=[(52,-586.5),(34,-585),(18,-589),(2,-590.3),(-22,-588.5),(-44,-593),(-68,-608),(-98,-620),(-134,-622),(-170,-610),(-205,-586),(-245,-548),(-282,-508),(-318,-475),(-342,-446),(-342,-414),(-320,-382),(-280,-363),(-235,-352),(-190,-344),(-155,-334),(-128,-318),(-104,-303)],
   over=[(-205,-586,14,3.6),(-179,-341,10,5),(-216,-349,12,7)]),
- dict(n='Drive Side',c='magenta',gmax=.10,join=[(LS,'a')],pin={-1:99.6},pts=[(96,-587),(125,-592),(155,-610),(190,-632),(228,-636),(262,-618),(288,-585),(304,-545),(315,-510),(328,-482)]),
- dict(n='Quarter Turn',c='orange',gmax=.155,bend=.007,join=[(LS,'a'),('Drive Side','b')],pts=[(176,-569),(210,-560),(248,-551),(282,-536),(304,-514),(317,-498),(328,-482)]),
- dict(n='The Threads',c='red',gmax=.116,join=[('Drive Side','a'),(LS,'b')],pts=[(328,-482),(346,-468),(368,-455),(386,-436),(391,-410),(382,-382),(360,-352),(330,-328),(306,-318)]+[(283.0, -316.0), (263.6, -307.9), (255.5, -288.5), (263.6, -269.1), (283.0, -261.0), (302.4, -269.1), (310.5, -288.5), (302.4, -307.9), (283.0, -316.0), (263.6, -307.9), (255.5, -288.5), (263.6, -269.1), (283.0, -261.0), (302.4, -269.1), (310.5, -288.5), (302.4, -307.9), (283.0, -316.0), (263.6, -307.9), (255.5, -288.5)]+[(255.5,-272),(252,-254),(240,-238),(222,-227),(204,-216.5),(190,-199)],
-  over=[(388,-425,9,5),(362,-458,8,4.6)],above=[(LS,11,5.6,60,600)],selfover=6.2),
- dict(n='Short Spoke',c='purple',gmax=.145,cut=4,join=[(LS,'a'),(LS,'b')],pts=[(140,-579),(165,-566),(172,-543),(155,-520),(128,-501),(104,-478),(84,-452),(56,-428),(22,-424),(-27,-414),(-74,-403),(-104,-396),(-124,-379),(-130.3,-360),(-127.5,-338)],
-  cap=[(-27,-414,6,84)],above=[(LS,12,5.6,100,330)]),
- dict(n='Bottom Bracket',c='orange',gmax=.125,join=[(LS,'a'),('Station Road','b')],pts=[(-122,-328),(-108,-308),(-88,-297),(-64,-286),(-54,-268),(-62,-250),(-86,-241),(-116,-241),(-152,-247),(-184,-252.5),(-210,-251),(-223.4,-245.4),(-229,-232),(-223.4,-218.6),(-210,-213),(-186,-211.5),(-150,-211),(-110,-200),(-84,-172),(-76,-140),(-84,-112)],
+ dict(n='Drive Side',c='magenta',gmax=.18,join=[(LS,'a')],pin={-1:99.6},pts=[(96,-587),(125,-592),(155,-610),(190,-632),(228,-636),(262,-618),(288,-585),(304,-545),(315,-510),(328,-482)]),
+ dict(n='Quarter Turn',c='orange',gmax=.195,bend=.007,join=[(LS,'a'),('Drive Side','b')],pts=[(176,-569),(210,-560),(248,-551),(282,-536),(304,-514),(317,-498),(328,-482)]),
+ dict(n='The Threads',c='red',gmax=.195,gbend=.155,cut=4,join=[('Drive Side','a'),(LS,'b')],pts=[(328,-482),(346,-468),(368,-455),(386,-438),(393,-420),(395,-404),(387,-390),(370,-383),(350,-381),(328,-381.5),(300,-386),(268,-394),(250,-399),(236,-400),(224,-395),(219,-383),(224,-371),(236,-366),(256,-363),(281,-354),(304,-336),(318,-319),(329,-302)],
+  over=[(392,-422,9,4.4),(362,-458,8,4.4)],cap=[(324,-382,7,77.6)]),
+ dict(n='Short Spoke',c='purple',gmax=.195,gbend=.11,cut=4,join=[(LS,'a'),(LS,'b')],pts=[(140,-579),(165,-566),(172,-543),(155,-520),(128,-501),(104,-478),(84,-452),(57,-439),(30,-427),(10,-411),(4,-392),(16,-375),(41,-365),(72,-358),(98,-354),(124,-355),(150,-358.5),(172,-359.5),(199,-359),(214,-358.3)],
+  above=[(LS,12,5.1,100,250)],cap=[(72,-358,9,73.9)]),
+ dict(n='Bottom Bracket',c='orange',gmax=.18,join=[(LS,'a'),('Station Road','b')],pts=[(-122,-328),(-108,-308),(-88,-297),(-64,-286),(-54,-268),(-62,-250),(-86,-241),(-116,-241),(-152,-247),(-184,-252.5),(-210,-251),(-223.4,-245.4),(-229,-232),(-223.4,-218.6),(-210,-213),(-186,-211.5),(-150,-211),(-110,-200),(-84,-172),(-76,-140),(-84,-112)],
   over=[(-122,-206,10,5)]),
 ]
 

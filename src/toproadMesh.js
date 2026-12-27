@@ -1,5 +1,5 @@
 // The roads round Topmount as drawn (toproads.js lays them): asphalt with its lines, decks on pale piers, a painted steel rail along each deck in the road's own
-// colour, lamps down the inside of the spiral, and a board with the names where one road leaves another. A mesh for every PIECE metres. Looks only.
+// colour, lamps round the hairpin, and a board with the names where one road leaves another. A mesh for every PIECE metres. Looks only.
 import * as THREE from 'three';
 import { Kit } from './publicMesh.js';
 import { TOP, SHOULDER, THICK, RAIL, PIER } from './toproads.js';
