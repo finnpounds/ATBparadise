@@ -1,0 +1,19 @@
+# Footpaths, stairs and slides
+
+- **Walking trails on every island (2026-12-27).** Finn: "hiking trails and stairs and stuff filling out all the worlds too." And the same night, of the islands: "they're like too spaced out. Not enough like variation and fun and variety and stuff you can do." So a path is laid only where there
+  was a stretch with nothing in it, it always goes somewhere, and there is something to do at the end. 447 of them, about 49 miles, on all 17 islands (5 on Starling Island, 66 on The Big Ring). Finn has not walked any yet; every number, name and line here is Claude's.
+  - **Two kinds.** A *walk* leaves a trail for a lookout 330 to 1,150 ft off and mostly comes out on another trail; `end` is what stands there (`cairn`, `bell`, `glass`, `tin`, or `falls`, by a waterfall). A *cut* (`end` null) is a way up a bank between two trails, too steep to ride. Which it is
+    is on the signpost where it leaves the trail, with its length and climb.
+  - **What is underfoot** (`planned`, hikes.js) comes from the land, nobody chooses it: trodden earth; logs or stone slabs set in it once it climbs over `STEPS`; a timber stair with landings and a rail where it is steeper than `STEEP`; a boardwalk over wet ground and water. Stairs, boards, decks and
+    slides are floors (`floors.js`' kind of thing, `k: 'hike'`), so feet, bikes and dropped things stand on them. A rail stops you from stepping off a stair; a landing's is open where the flights come in (`open`). You can ride down the stairs, and up what isn't stairs.
+  - **To do** (`hiking.js`, by the action button, on the bike stopped or on foot): sign the register at the end (`quest(1)`, 5 caps, once each; the last one on an island 55), add a stone to the cairn (it grows as you add), ring the bell, take a snack out of the cooler (once a restock), look through the
+    glass (it names the sight it finds and how far), sit on the bench. **Slides**: 28 of them, beside the longest stairs, up to 230 ft and about 20 mph. Leaning forward makes it a little faster. The first ride pays 5 caps, and your best time is kept.
+  - 🥾 on the full map, once you have been near. `trailAt` gives a footpath's name when you are on it.
+  - `state.hikes` goes with the rider: `signed`, `stones`, `tins`, `slides`, `all`, by `island:name`. Renaming or moving a path loses its signature.
+- **How they are found.** `tools/hikespots.mjs` writes `src/hikespots.js` (all islands in about 100 s, or `node tools/hikespots.mjs paradise homespoke`; `MAP=x` prints one). It looks at the finished land for the emptiest places with a view, and for steep banks between trails, keeps off everything
+  already placed, and walks each path both ways (`tools/hikewalk.mjs`), dropping what can't be walked. The words are in the tool. **It is run by hand and not again without need**: running it moves paths, and a moved one loses its signature. If check.mjs says one can't be walked, something new
+  stands in it: run it for that island only.
+- **Nothing that was there moves.** `layHikes` is the last lay but `openLawns`, with no dice. Only trees, bushes and plants in the way go (under 1.2%). Proved on 2026-12-27 by hashing what world.js and venues.js export, before and after, on all 17. Not laid in the told stories (`SECOND`), whose
+  ground is their own.
+- **What they cost.** Two meshes a path, made one a frame: stairs, deck and slide within 1,380 ft, steps, signs and small things within 430 ft. The same views with and without them, headless: 2 to 14 more draw calls out of 190 to 500. Making one path's meshes takes 2 to 5 ms (under 1 frame in 100 going along every path on The Big Ring, 14 ms once, right after loading). Not timed on Finn's Mac.
+- **Not judged by Finn:** how a slide feels and sounds, whether there are too many or too few, whether 5 caps is right, the names. Not built: people out walking on them, a page for them in the passport.

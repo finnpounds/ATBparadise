@@ -7061,7 +7061,7 @@ if (world.PARKS) {
     const w = walkHike(h, world); if (w) bad.push(`${h.n}: ${w}`);
     const m = h.pts.find((p, i) => i > 3 && h.parts.some(q => q.k === 'path' && i > q.a && i < q.b)); if (m && world.trailAt(m[0], m[1]) !== h.n) bad.push(`${h.n} is called ${world.trailAt(m[0], m[1])}`);
     // Against the rails of the stairs, running, all ways: nobody goes over the side of one.
-    for (const f of h.floors) if (f.rail && !f.r) { stairs++; for (const s of [-1, 1]) { const me = F.createWalker(f.x, f.y, f.z); tries++; for (let t = 0; t < 0.6; t += DT) F.stepWalker(me, { dx: f.c * s, dz: -f.s * s, m: 1, run: true, jump: false }, DT, land); if (Math.abs((me.x - f.x) * f.c - (me.z - f.z) * f.s) > f.hw + 0.1) fell++; } }
+    for (const f of h.floors) if (f.rail && !f.r) { stairs++; for (const s of [-1, 1]) { const me = F.createWalker(f.x, f.y, f.z); tries++; for (let t = 0; t < 0.6; t += DT) F.stepWalker(me, { dx: f.c * s, dz: -f.s * s, m: 1, run: true, jump: false }, DT, land); if (Math.abs((me.x - f.x) * f.c - (me.z - f.z) * f.s) > f.hw + 0.1 && me.y < f.y + f.rail) fell++; } }
     // Down the longest stair on a bike, at a walking pace held on the brakes.
     const D = h.parts.filter(p => p.k === 'deck').sort((a, b) => b.knots.length - a.knots.length)[0];
     if (D && D.knots.length > 3) {

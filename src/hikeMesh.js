@@ -26,7 +26,9 @@ function steps(B, h, part, bare, world) {
     const [ax, az] = h.pts[i], [bx, bz] = h.pts[i + 1], l = Math.hypot(bx - ax, bz - az), yaw = Math.atan2(bx - ax, bz - az), up = Math.sign(h.pts[i + 1][2] - h.pts[i][2]) || 1;
     for (let k = 0; k < l; k += 0.12) {
       const x = ax + (bx - ax) * k / l, z = az + (bz - az) * k / l, y = bare(x, z); d += 0.12; if (last === null) last = y;
-      if (Math.abs(y - last) < RISER || d < 0.3) continue; { const [away, p, n] = world.nearestPath(x, z); if (away < world.halfAt(p, n) + 0.7) { last = y; continue; } }   // (none on the trail it leaves) last = y; const n = Math.round(x * 7 + z * 13), cx = Math.cos(yaw) * 0.6, cz = -Math.sin(yaw) * 0.6, lie = Math.atan2(bare(x + cx, z + cz) - bare(x - cx, z - cz), 1.2), turn = yaw + (rough(n) - 0.5) * 0.14;
+      if (Math.abs(y - last) < RISER || d < 0.3) continue; last = y;
+      const [away, path, at] = world.nearestPath(x, z); if (away < world.halfAt(path, at) + 0.7) continue;      // none on the trail it leaves
+      const n = Math.round(x * 7 + z * 13), cx = Math.cos(yaw) * 0.6, cz = -Math.sin(yaw) * 0.6, lie = Math.atan2(bare(x + cx, z + cz) - bare(x - cx, z - cz), 1.2), turn = yaw + (rough(n) - 0.5) * 0.14;
       if (stone) B.box(x, y + 0.01, z, HALF_TREAD * 2 + 0.25 + rough(n, 1) * 0.3, 0.2, 0.36 + rough(n, 2) * 0.12, STONE[Math.floor(rough(n, 4) * 4)], turn, 0, lie * 0.8 + (rough(n, 5) - 0.5) * 0.05);
       else { B.box(x - Math.sin(yaw) * 0.1 * up, y + 0.01, z - Math.cos(yaw) * 0.1 * up, HALF_TREAD * 2 + 0.3 + rough(n, 1) * 0.25, 0.17, 0.17, LOG[Math.floor(rough(n, 4) * 3)], turn, 0, lie * 0.9); }
       d = 0;
@@ -68,7 +70,8 @@ function chute(B, S, bare) {
     if (i % 3 === 1) for (const s of [-1, 1]) { const x = p[0] - uz * s * CHUTE, z = p[2] + ux * s * CHUTE, lo = bare(x, z) - 0.2; if (p[1] > lo + 0.15) B.box(x, (lo + p[1]) / 2, z, 0.07, p[1] - lo, 0.07, 0x7d858b, a); }
   }
   // Where you sit down: two posts and a bar over it to swing off.
-  const [x, y, z] = pts[0]; for (const s of [-1, 1]) B.box(x - uz * s * 0.62, (bare(x - uz * s * 0.62, z + ux * s * 0.62) + y + 1.2) / 2, z + ux * s * 0.62, 0.09, y + 1.4 - bare(x - uz * s * 0.62, z + ux * s * 0.62), 0.09, BRIM, a); B.box(x, y + 1.85, z, 1.34, 0.08, 0.08, BRIM, a);
+  const [x, y, z] = pts[0]; for (const s of [-1, 1]) { const px = x - uz * s * 0.62, pz = z + ux * s * 0.62, lo = bare(px, pz) - 0.2, top = y + 1.89; B.box(px, (lo + top) / 2, pz, 0.09, top - lo, 0.09, BRIM, a); }
+  B.box(x, y + 1.85, z, 1.34, 0.08, 0.08, BRIM, a);
 }
 
 // A signpost's board: the name, how far it goes and how much it climbs.

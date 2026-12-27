@@ -6,7 +6,7 @@ export async function land() {
   const HERDS = findHerds(world, biomeAt, herdsKeepOff(venues, CAMPSITES));
   venues.layGolf(golfKeep()); (await from('viewpoints')).openViews(golfKeep()); P.layField(paintKeep(HERDS));
   const LAIRS = HERDS.LAIRS = (await from('legends')).layLegends(world, biomeAt, [...golfKeep(), ...HERDS.map(h => [h.x, h.z, 40]), ...(P.PAINT ? [[P.PAINT.x, P.PAINT.z, 40]] : [])]);
-  (await from('fills')).layFills(); P.layBig(bigKeep(HERDS, LAIRS)); (await from('crossings')).layCrossings(null); (await from('drawbridges')).layDraws(); (await from('liftlines')).fitLifts(); world.sprintsOffLifts();
+  (await from('fills')).layFills(); P.layBig(bigKeep(HERDS, LAIRS)); (await from('sheepdog')).layTrials(); (await from('crossings')).layCrossings(null); (await from('drawbridges')).layDraws(); (await from('liftlines')).fitLifts(); world.sprintsOffLifts();
   (await from('railbike')).layRailbike(world); (await from('metro')).layMetro(); (await from('machines')).layMachines(); (await from('towns')).layTowns({ clock: true }); (await from('mainstreet')).layMainStreet(); world.layTowers();
   (await from('sinkwater')).sinkWaters(); (await from('cozyPlots')).layCozy(); (await from('swoops')).laySwoops(); (await from('treespot')).layTree(); (await from('clearance')).clearThings(LAIRS); (await from('floors')).layFloors();
   (await from('bogland')).layBogs(); (await from('forage')).layForage(); (await from('secrets')).layRing(); (await from('brass')).layBrass(); (await from('sightlines')).clearSights(process.env.MAP);
