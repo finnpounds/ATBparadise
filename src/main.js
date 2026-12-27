@@ -60,7 +60,7 @@ import { landed as trickLanded, tick as lineTick } from './tricklist.js';
 import { stockUp } from './unlimited.js';
 import { wear, knock, wearOff, trickPay, COFFEE_LASTS, tradeIn } from './economy.js';
 import * as drops from './drops.js';
-import { FED_POWER, SMOKES } from './snacks.js';
+import { FED_POWER, SMOKES, SUGAR } from './snacks.js';
 import { clearSights } from './sightlines.js';
 import { MAP_ID, MAPS, OPEN, SAVE_TAG, TEST, CAME_FROM, mapKey, chooseMap, SECOND, STORY_ID, AGAIN, goVisit } from './maps.js';
 import * as suitcase from './suitcase.js';
@@ -2742,7 +2742,7 @@ const liftsNear = (x, z) => lifts.flatMap((l, i) => (running(l) ? boardsOf(l) : 
 const liftRow = (o, lines) => lines.some(q => q.i !== o.i) ? `${o.l.name}, ${o.way}` : o.way[0].toUpperCase() + o.way.slice(1);
 function rideLift({ i, j, stop, way }) {
   const l = lifts[i];
-  if (!l.boat) { activities.cancelRun(); if (skiing.on()) skiing.boards(); return liftRide.start(l, j, stop, way); }   // ridden up, sped up, in a frame of its own (liftFrame)
+  if (!l.boat) { activities.cancelRun(); if (skiing.on()) skiing.boards(); if (horseback.on()) horseback.lift.boards(world.liftKind(l)); return liftRide.start(l, j, stop, way); }   // ridden up, sped up, in a frame of its own (liftFrame)
   const x = l.to[0] + Math.sin(l.heading) * 6, z = l.to[1] + Math.cos(l.heading) * 6;
   Object.assign(bike, { x, z, y: world.height(x, z), vx: 0, vz: 0, vy: 0, heading: l.heading, wheelie: 0 });
   endRace();
@@ -3216,7 +3216,7 @@ function offerStranger() {
   save();
 }
 const activities = createActivities({ glowcap, forage, heliCalls: () => heliCallable(state), renderer, talked, speech: { more: free => moreSaid(free), next: () => nextSaid(), say: (...a) => talkCard(...a) }, chat: name => repairs.chat(state, name), sat: (x, z) => storyEvents(repairs.sat(state, x, z)), dares: { flew: (...a) => dares.flew(...a), rest: (...a) => dares.rest(...a), touched: (...a) => dares.touched(...a), at: id => { const d = dares.list.find(q => q.id === id); return d && dares.open(d) && asks(d); },
-    marks: (x, z) => dares.list.filter(d => d.kind === 'hit' && Math.hypot(d.at[0] - x, d.at[2] - z) < 90).map(d => [...d.at, 0.6]) }, riderLook: r => personLook(someone(ROSTER.indexOf(r) + 1)), scene, camera, bike, state, save, earn: (...a) => earn(...a), toast: (...a) => toast(...a), sound, setRider, park, drawBike: dt => poseBike(bikeMesh, bike, false, dt), award: (...a) => award(...a), found: (...a) => found(...a), parkPose, takeCamera: (...a) => photo.camera(...a), photoMode: () => photo.photo(), take, chart: () => fog.reveal(0, 0, world.HALF * 1.5), openShed: () => openParts('garage', true), phone: () => phone(), calls: () => calls(), mail: { at: (x, z) => mailAt(x, z), open: spot => openPost(spot) }, boatOffer: (x, z) => boating.offer(x, z), fell: (t, away, done) => fellTreeMesh(t, away, done), water: swimHoles, sky: () => flying.sky });
+    marks: (x, z) => dares.list.filter(d => d.kind === 'hit' && Math.hypot(d.at[0] - x, d.at[2] - z) < 90).map(d => [...d.at, 0.6]) }, riderLook: r => personLook(someone(ROSTER.indexOf(r) + 1)), scene, camera, bike, state, save, earn: (...a) => earn(...a), toast: (...a) => toast(...a), sound, setRider: on => { if (!horseback.on()) setRider(on); }, park, drawBike: dt => poseBike(bikeMesh, bike, false, dt), award: (...a) => award(...a), found: (...a) => found(...a), parkPose, takeCamera: (...a) => photo.camera(...a), photoMode: () => photo.photo(), take, chart: () => fog.reveal(0, 0, world.HALF * 1.5), openShed: () => openParts('garage', true), phone: () => phone(), calls: () => calls(), mail: { at: (x, z) => mailAt(x, z), open: spot => openPost(spot) }, boatOffer: (x, z) => boating.offer(x, z), fell: (t, away, done) => fellTreeMesh(t, away, done), water: swimHoles, sky: () => flying.sky });
 window.activities = activities;   // the same
 // The small places with something to do at them (smallPlay.js): only a map that has any loads it.
 const smallPlay = ourTown && world.PIECES.some(p => SMALL[p[0]]) ? (await import('./smallPlay.js')).createSmallPlay({ scene, state, sound, toast: (...a) => toast(...a), earn: (...a) => earn(...a), save: () => save(), pieces: ourTown.pieces }) : null;
@@ -3247,8 +3247,8 @@ window.skiing = skiing;
 const skating = createSkating({ scene, world, bike, bikeMesh: () => bikeMesh, state, who: () => who(), rumble: (...a) => rumble(...a), toast: (...a) => toast(...a), save: () => save(), volume: () => state.settings.volume ?? 0.7 });
 window.skating = skating;
 // Riding a lift up (lifts.js): getting on, the ride sped up with the camera free to look round, getting off at the top.
-const liftRide = createLiftRide({ scene, camera, bike, state, sound, toast: (...a) => toast(...a), setRider: on => { if (!skiing.on()) setRider(on); }, bikeMesh: () => bikeMesh, poseBike: (m, b) => skiing.on() ? skiing.stand(b) : poseBike(m, b, false, 0.02), skis: () => skiing.on() ? skiing : null,
-  seat: p => activities.liftSeat(p), save: () => save(), done: () => { endRace(); photo.cut(); firstFrame = true; skiing.leaves(); } });
+const liftRide = createLiftRide({ scene, camera, bike, state, sound, toast: (...a) => toast(...a), setRider: on => { if (!skiing.on() && !horseback.on()) setRider(on); }, bikeMesh: () => bikeMesh, poseBike: (m, b) => skiing.on() ? skiing.stand(b) : horseback.on() ? horseback.lift.stand(b) : poseBike(m, b, false, 0.02), skis: () => skiing.on() ? skiing : horseback.on() ? horseback.lift : null,
+  seat: p => activities.liftSeat(p), save: () => save(), done: () => { endRace(); photo.cut(); firstFrame = true; skiing.leaves(); horseback.lift.leaves(); } });
 window.liftRide = liftRide; window.lifts = lifts;
 // The Loop Line's trains (trains.js, railway.js): one going out and back on each line, and a ride on one, sped up, the camera free.
 const trains = createTrains({ scene, camera, bike, setRider, bikeMesh: () => bikeMesh, toast: (...a) => toast(...a), stopped: l => repairs.lineStopped(state, l),
@@ -3275,7 +3275,8 @@ const ghost = createGhost(scene, world, state);
 const watch = createWatch({ mark: (run, b, dt) => recordRun(run, b, dt, world) });   // times the sprints and the trails as you ride by (runs.js)
 const critters = createCritters({ scene, world, bike, state, earn: (...a) => earn(...a), sound });
 const chickens = createChickens({ scene, world, bike });   // hens by the houses that keep them (a building's `hens`)
-const livestock = createLivestock({ scene, world, bike, herds: HERDS });
+const livestock = createLivestock({ scene, world, bike, herds: HERDS, bye: c => toast(`${c.name} has wandered off to graze. Another sugar cube and you are friends again.`, 4) });
+state.sugar ??= SUGAR.first;
 window.livestock = livestock;   // horses and cows out on the open grass (herds.js)
 // Riding one of the horses (horseback.js): got on from the bike or on foot, with a frame of its own (horseFrame); the bike lies where you left it.
 const horseback = createHorseback({ scene, world, camera, bike, state, sound, livestock, activities, who: () => who(), rumble: (...a) => rumble(padNow, ...a), toast: (...a) => toast(...a), earn: (...a) => earn(...a), save: () => save(),
@@ -4407,7 +4408,7 @@ function placeOnFoot(x, z) {
   if (qh) return put('A favour', qh.label, qh.go);
   const y = activities.walker()?.position.y, up = SECOND ? null : horseback.reach(x, y ?? 0, z), nag = horseHere(x, z, y);
   if (up) return put(up.name, up.say, up.go);
-  if (nag) return put(nag.name, `rides ${nag.name}, the ${nag.breed}`, () => rideHorse(nag));
+  if (nag) { const n = nagSays(nag); return put(nag.name, n.say, n.go); }
   const crew = meetups.here(x, z);
   if (crew) return put(crew.name, crew.label, crew.go);
   const lines = liftsNear(x, z), [line] = lines;
@@ -6261,9 +6262,9 @@ if (cozy) {
 function liftFrame(dt, pad, now) {
   // A drag, a sip or a bite on the way, as riding: on a chair or in a cabin from your own hands, on a T-bar or a bike lift on the bike.
   if (pad?.shiftFront) activities.nextHand(-pad.shiftFront);
-  const aboard = liftRide.aboard(), on = aboard ? activities.liftSmoke() : bikeMesh.userData.smokeAt;
+  const aboard = liftRide.aboard(), on = aboard ? activities.liftSmoke() : horseback.on() ? horseback.smokeAt() : bikeMesh.userData.smokeAt;
   const hand = activities.rideSmoke(dt, tap.drag || pad?.drag || null, on && { ...on, vel: liftRide.drift(), dir: liftRide.facing() }, held('KeyN', 'KeyV', 'KeyY', 'KeyT') || !!pad?.l3Held);
-  bike.smoke = aboard ? null : hand;
+  bike.smoke = aboard ? null : hand; horseback.lift.holds(aboard ? null : hand);
   bike.bagCan = aboard ? null : activities.openDrink();
   hud.style.visibility = legsEl.style.visibility = powerEl.style.visibility = shiftEl.style.visibility = 'hidden';
   promptEl.classList.remove('show');
@@ -6439,7 +6440,11 @@ function doAction() {
   if (flying.on()) return flying.action();           // in the helicopter: out, if it is set down (under a glider, nothing)
   if (cozy?.on()) return cozy.action();
   if (liftRide.on() || trains.on() || metro.on()) return;   // on a lift, a train or the metro there is nothing to press (Enter hurries a train: it is not a way off it)
-  if (horseback.on()) { if (!activities.busy()) (horseReach() ?? { go: getDown }).go(); return; }
+  if (horseback.on()) {
+    if (activities.busy()) return;
+    const lines = horseLifts(), c = horseReach(); if (c || !lines.length) return (c ?? { go: getDown }).go();
+    return activities.menu(`On ${horseback.name()}`, [...lines.map(o => ({ label: `Ride the ${o.l.name} ${o.way}`, note: o.note, go: () => rideLift(o) })), { label: `Get down from ${horseback.name()}`, go: getDown }]);
+  }
   if (skiing.on()) {
     if (activities.busy()) return;
     const list = skiOffers();
@@ -6464,6 +6469,15 @@ function doAction() {
 }
 // A horse (horseback.js): ridden from the bike stopped by it, or from beside it on foot. On it the button does what is in reach (a lever, a bell), or gets you down.
 const horseHere = (x, z, y) => !SECOND && !learning(state) ? horseback.near(x, z, y) : null;
+// Not yet your friend, it wants a sugar cube first (livestock.js).
+const nagSays = c => horseback.pal(c) ? { label: horseback.words(c), say: `rides ${c.name}, the ${c.breed}`, go: () => rideHorse(c), note: 'The bike stays here' }
+  : { label: state.sugar > 0 ? `give ${c.name} a sugar cube` : `${c.name} wants a sugar cube`, say: state.sugar > 0 ? 'gives a sugar cube' : 'needs a sugar cube', go: () => feedHorse(c), note: state.sugar > 0 ? `And ${c.name}, the ${c.breed}, is your friend for a while · ${state.sugar} left` : 'The corner store and every workshop sell them' };
+function feedHorse(c) {
+  if (!(state.sugar > 0)) return toast(`${c.name} looks in your empty hand. No sugar cubes: the corner store and every workshop sell them.`, 4);
+  state.sugar--; horseback.feed(c); save();
+  toast(`${c.name} crunches it up. You are friends for a while: ${c.name} comes along, and you can ride. ${state.sugar ? `${state.sugar} sugar cube${state.sugar === 1 ? '' : 's'} left` : 'That was your last sugar cube'}.`, 5);
+}
+const horseLifts = () => horseback.canStop() ? liftsNear(bike.x, bike.z).filter(o => !o.l.boat) : [];
 const horseReach = () => horseback.canStop() ? horseback.reach(bike.x, bike.y, bike.z) : null;
 function rideHorse(c) {
   endRace(); photo.cut(); hands.letGo(); gallop = false;
@@ -6542,7 +6556,7 @@ function offersHere() {
   if (slow && out && !alleycat && !meetups.racing() && !SECOND && !bike.walking && !bike.carry && hobbies.mayBoard(state, inStory(state), MAP_ID, !!world.PARKS) && skating.rolls(bike.x, bike.z)) add(`get on your ${skating.name(state.skate?.board ?? 'park').toLowerCase()}`, () => boardOn(), { where: 'Pavement', note: 'The bike waits for you' });
   if (slow && out && !alleycat && !meetups.racing() && skisHere(lines)) add('put skis on', skisOn, { direct: true, where: 'The ski rack', note: 'The lift crew minds the bike' });
   const nag = slow && out && !alleycat && !meetups.racing() && !dares.run() && horseHere(bike.x, bike.z);
-  if (nag) add(horseback.words(nag), () => rideHorse(nag), { direct: true, where: nag.name, note: 'The bike stays here' });
+  if (nag) { const n = nagSays(nag); add(n.label, n.go, { direct: true, where: nag.name, note: n.note }); }
   const first = lines.length > 1 ? { list: all.slice(), ask: true } : null;   // more than one ride from here always asks, rolling in or racing too
   if (sprint && lines.length) return { list: all, ask: all.length > 1 };
   if (sprint && order) return { list: all, ask: false };   // a sprint set off on the way to it (the lift's top to Lookout Hut) doesn't hide it
@@ -6619,7 +6633,7 @@ function offersHere() {
 }
 // The prompt's words for it: up to two things, and hopping off, which is always there once you've stopped.
 function offerWords() {
-  if (horseback.on()) return horseReach()?.label ?? (horseback.canStop() && bike.vx ** 2 + bike.vz ** 2 < 1 ? `get down from ${horseback.name()}` : '');
+  if (horseback.on()) return horseReach()?.label ?? (horseLifts().length ? `ride the ${horseLifts()[0].l.name} with ${horseback.name()} · get down` : horseback.canStop() && bike.vx ** 2 + bike.vz ** 2 < 1 ? `get down from ${horseback.name()}` : '');
   if (skiing.on()) return skiOffers().map(o => o.label).slice(0, 2).join(' · ');
   if (skating.on()) return skateOffers().map(o => o.label).slice(0, 1).join(' · ');
   if (railbiking?.on()) return railbiking.choices().map(o => o.label).join(' · ');

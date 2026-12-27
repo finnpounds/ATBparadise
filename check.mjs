@@ -1046,7 +1046,7 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
   console.log(`What friends see you do: a box is ${bits.reduce((n, p) => n + p.d.length, 0)} characters once, then ${bytes} bytes a message, ${W.HZ} a second`);
   expect(one.t?.length === 1 && one.k === 0 && W.sane(one) && Math.abs(B.max.z - 0.15) < 0.001 && Math.abs(c.r - box.material.color.r) < 0.02 && !S.next(9).length, 'a thing in your hands should be sent once, and what is hidden or not named not at all');
   expect(Math.abs(mid.t[0][2] / 1000 - (one.t[0][2] + two.t[0][2]) / 2000) < 0.01 && T.at(5000) === null, 'half way between two messages it should be half way, and gone when nothing more comes');
-  { const ride = (x, turn, more = {}) => ({ m: x, o: [0, 1, x * 10, 0, 0, turn, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, x, 7000, 3, 8, 0, 0, 0], ...more }), T = W.createTrack(); T.push(ride(0, 3100), 0); T.push(ride(100, -3100), 100); const o = T.at(50 + W.BEHIND).o;
+  { const ride = (x, turn, more = {}) => ({ m: x, o: [0, 1, x * 10, 0, 0, turn, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, x, 7000, 3, 8, 0, 0, 0, 0], ...more }), T = W.createTrack(); T.push(ride(0, 3100), 0); T.push(ride(100, -3100), 100); const o = T.at(50 + W.BEHIND).o;
     expect(W.sane(ride(0, 0)) && !W.sane({ m: 1, o: [1, 2] }) && o[2] === 500 && Math.abs(Math.abs(o[5]) - 3142) < 3 && o[18] === 3, `a friend's horse, half way: ${o}`); }
   expect(![null, {}, { m: 1, b: [1] }, { m: 1, t: [[1, 2]] }, { m: 1, t: 'x' }, { m: 1, l: [[1, 2, null, 4, 5, 6, 7, 8]] }, { m: 'x' }].some(W.sane) && far.piece('a', { k: 'bad', i: 0, n: 1, d: '@@' }) === undefined && !far.shapes.has('bad'), 'a message that is not one was taken');
 }
@@ -7142,6 +7142,15 @@ if (world.TOWERS.length) {
   console.log(`Story loot: ${seen.join(' | ')}; ${Object.values(O).slice(0, 3).reduce((n, o) => n * Object.keys(o).length, 1)} shapes of home-bent bars go on.`);
 }
 
+if (!process.env.MAP) { // A horse given a sugar cube (Finn, 2026-12-26: "then they're like your friend", "at least for a little bit"): it comes along beside the bike, stands when you do, and has had enough in the end.
+  await drawn(); const T = await import('./vendor/three.module.js'), { createLivestock } = await import('./src/livestock.js'), { PAL, SUGAR } = await import('./src/snacks.js');
+  const flat = { height: () => 0, onFloor: () => null, feetAt: () => null, surfaceAt: () => 'grass', blocked: () => null, HALF: 1e5, inTowerSolid: () => false, SOLIDS: [], LOGS: [] }, b = { x: 0, z: 0, vx: 0, vz: 0 }, gone = [];
+  const L = createLivestock({ scene: new T.Scene(), world: flat, bike: b, herds: [{ kind: 'horse', breed: 0, name: 'bay', x: 0, z: 0, animals: [[2, 0], [30, 30]] }], bye: c => gone.push(c) });
+  const run = (sec, v) => { for (let t = 0; t < sec; t += 1 / 30) { b.vz = v; b.z += v / 30; L.frame(1 / 30, t * 1000); } };
+  run(1, 0); const c = L.horseNear(0, 0, 0), before = !!c && !L.isPal(c); L.befriend(c); run(3, 0); run(20, 9);
+  const beside = [c.x - b.x, c.z - b.z]; run(6, 0); const stood = [c.x, c.z], at = Math.hypot(c.x - b.x, c.z - b.z); run(5, 0); const still = Math.hypot(c.x - stood[0], c.z - stood[1]);
+  expect(before && Math.abs(Math.abs(beside[0]) - 3.4) < 1.2 && Math.abs(beside[1]) < 3 && at < 9 && still < 0.1 && L.isPal(c) && !gone.length, `a horse that is your friend, at 20 mph: ${beside.map(v => v.toFixed(1))} from the bike; ${at.toFixed(1)} m off when you stop, and it moves ${still.toFixed(2)}`);
+  run(PAL, 0); expect(SUGAR.first > 0 && !L.isPal(c) && gone.length === 1, 'a sugar cube should be a friend for a while, not for good'); }
 // For checks that build what the game draws: three.js for node, and a canvas that draws nothing in place of the browser's.
 async function drawn() {
   const { registerHooks } = await import('node:module');

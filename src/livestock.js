@@ -7,7 +7,8 @@ import * as THREE from '../vendor/three.module.js';
 import { bakeFlat } from './partMesh.js';
 import { BREEDS, dice } from './herds.js';
 import { buildHorse, poseHorse, placeHorse } from './horseMesh.js';
-import { STRIDE, gaitOf } from './horse.js';
+import { STRIDE, gaitOf, newHorse, stepHorse } from './horse.js';
+import { PAL } from './snacks.js';
 
 const NAMES = ['Biscuit', 'Clementine', 'Dusty', 'Maple', 'Pickle', 'Juniper', 'Button', 'Rosie', 'Waffles', 'Moss', 'Peaches', 'Banjo', 'Olive', 'Pepper', 'Sunday', 'Hazel', 'Tater', 'Willow', 'Figaro', 'Nutmeg', 'Rocket', 'Daisy', 'Bramble', 'Toast'];   // made up
 
@@ -104,10 +105,10 @@ export function sheep([, fleece, face, look], k, seed) {
   return { g, head, up: -0.3, down: 1.0 };
 }
 
-export function createLivestock({ scene, world, bike, herds: found }) {   // found: findHerds' (herds.js)
+export function createLivestock({ scene, world, bike, herds: found, bye = () => {} }) {   // found: findHerds' (herds.js)
   const herds = found.map((h, hi) => ({ ...h, hi, beasts: null }));
   const dry = (x, z, kind) => { const s = world.surfaceAt(x, z); return (s === 'grass' || kind === 'sheep' && (s === 'road' || s === 'gravel')) && !world.blocked(x, z, 0); };
-  const MAKE = { cow, sheep }, strays = new Set();
+  const MAKE = { cow, sheep }, strays = new Set(), pals = new Set();
   function wake(h) {
     const breed = BREEDS[h.kind][h.breed];
     h.beasts = h.animals.map(([x, z], i) => {
@@ -179,7 +180,7 @@ export function createLivestock({ scene, world, bike, herds: found }) {   // fou
   // A friend's horse (party.js): the same one is in the field on both screens, so only which it is and how it goes are sent, `RIDE` whole numbers, and it is posed here as it is there.
   const friends = new Map(), GAITS = Object.keys(STRIDE), n = (v, k = 1000) => Math.round((v || 0) * k) || 0;
   const pack = (c, h, s) => [c.h.hi, c.h.beasts.indexOf(c), n(h.x), n(h.y), n(h.z), n(h.heading), n(h.pitch), n(h.lean), n(h.flip), h.flipWay[0], h.flipWay[1], h.wall ? 1 : 0, n(h.wall?.nx), n(h.wall?.nz), n(h.vy), n(h.land), n(s.stride), n(s.speed),
-    GAITS.indexOf(s.gait), (s.air ? 1 : 0) | (s.tuck ? 2 : 0) | (s.rail ? 4 : 0) | (h.grounded ? 8 : 0) | (s.stomp ? 16 : 0), n(h.slip), n(h.rear), n(h.spin)];
+    GAITS.indexOf(s.gait), (s.air ? 1 : 0) | (s.tuck ? 2 : 0) | (s.rail ? 4 : 0) | (h.grounded ? 8 : 0) | (s.stomp ? 16 : 0), n(h.slip), n(h.rear), n(h.spin), n(h.sit)];
   function friend(id, o, dt) {
     const had = friends.get(id), H = o && herds[o[0]]; if (H?.kind === 'horse' && !H.beasts) { wake(H); if (!H.shown) for (const c of H.beasts) c.g.visible = false; }
     let c = H?.kind === 'horse' && H.beasts[o[1]] || null; if (c && (c.small || c.ridden && c !== had?.c)) c = null;
@@ -188,8 +189,8 @@ export function createLivestock({ scene, world, bike, herds: found }) {   // fou
     if (!had || had.c !== c) { c.ridden = true; c.stray = false; strays.delete(c); }
     const [x, y, z, heading, pitch, lean, flip] = o.slice(2, 9).map(v => v / 1000), bit = b => !!(o[19] & b), wall = o[11] ? { nx: o[12] / 1000, nz: o[13] / 1000 } : null;
     friends.set(id, { c, at: { x, y, z, yaw: heading, stride: o[16] / 1000 } }); Object.assign(c, { x, y, z, yaw: heading });
-    poseHorse(c.a, { gait: GAITS[o[18]] ?? 'stand', stride: o[16] / 1000, speed: o[17] / 1000, air: bit(1), tuck: bit(2), rail: bit(4), rise: o[14] / 1000, nod: 0, stomp: bit(16), skid: o[20] / 1000, rear: o[21] / 1000 }, dt);
-    placeHorse(c.a, { x, y, z, heading, pitch, lean, flip, flipWay: [o[9], o[10]], wall, vy: o[14] / 1000, land: o[15] / 1000, grounded: bit(8), rail: bit(4), rear: o[21] / 1000, spin: o[22] / 1000 }, dt); c.g.visible = true;
+    poseHorse(c.a, { gait: GAITS[o[18]] ?? 'stand', stride: o[16] / 1000, speed: o[17] / 1000, air: bit(1), tuck: bit(2), rail: bit(4), rise: o[14] / 1000, nod: 0, stomp: bit(16), skid: o[20] / 1000, rear: o[21] / 1000, sit: o[23] / 1000 }, dt);
+    placeHorse(c.a, { x, y, z, heading, pitch, lean, flip, flipWay: [o[9], o[10]], wall, vy: o[14] / 1000, land: o[15] / 1000, grounded: bit(8), rail: bit(4), rear: o[21] / 1000, spin: o[22] / 1000, sit: o[23] / 1000 }, dt); c.g.visible = true;
   }
   // A horse drawn as it goes, or stands: its head round to whoever is near.
   function standing(c, v, dt, dx, dz, db) {
@@ -208,13 +209,39 @@ export function createLivestock({ scene, world, bike, herds: found }) {   // fou
       const was = world.feetAt?.(c.y); standing(c, 0, dt, dx, dz, d); world.feetAt?.(was);
     }
   }
-  return { frame(dt, now, who = bike) { frame(dt, now, who); straying(dt, who); }, herds, pack, friend,
+  // Given a sugar cube a horse is your friend (Finn, 2026-12-26): it comes along wherever you go, on foot or on the bike, by the same rules as when it is ridden (horse.js), keeps level with you a few steps to the side (nearer, and the action button would offer it everywhere),
+  // and lets you on. `pal` is the seconds of it left; they don't run while you are on its back. After that, or left 130 m behind, it is a horse left somewhere, as above.
+  const went = { x: 0, z: 0, vx: 0, vz: 0, way: 0 };           // how you are moving, on foot or on the bike
+  function following(dt, who) {
+    if (!pals.size || !(dt > 0)) return;
+    const mx = who.x - went.x, mz = who.z - went.z, k = Math.min(1, dt * 6), jumped = Math.hypot(mx, mz) > 3; went.x = who.x; went.z = who.z;
+    went.vx += ((jumped ? 0 : mx / dt) - went.vx) * k; went.vz += ((jumped ? 0 : mz / dt) - went.vz) * k;
+    const quick = Math.hypot(went.vx, went.vz), way = went.way = quick > 0.5 ? Math.atan2(went.vx, went.vz) : went.way;
+    let i = 0; for (const c of pals) {
+      if (c.ridden) continue;
+      const h = c.f ??= Object.assign(newHorse(c.x, c.z, c.yaw, world, c.y), { top: c.top }), ux = who.x - h.x, uz = who.z - h.z, off = Math.hypot(ux, uz);
+      // It makes for a place at your side, going as fast as you are and a bit more for every metre it is off it, so it comes up level and out of the camera's way; then it stands until you are off again.
+      if (!c.going) c.side = (ux * Math.cos(way) - uz * Math.sin(way) > 0 ? -1 : 1); const out = (3.4 + 1.7 * i++) * c.side;
+      const px = ux + Math.cos(way) * out, pz = uz - Math.sin(way) * out, d = Math.hypot(px, pz), dx = px * 0.9 + went.vx, dz = pz * 0.9 + went.vz, v = Math.hypot(dx, dz) || 1;
+      if ((c.pal -= dt) <= 0 || off > 130) { unfriend(c); if (off <= 130) bye(c); continue; }
+      c.munch = Math.max(0, (c.munch || 0) - dt); c.going = !c.munch && (c.going ? d > 1 || quick > 1 : off > 6);
+      c.stuck = c.going && h.grounded && h.speed < 0.6 ? (c.stuck || 0) + dt : 0;
+      const was = world.feetAt?.(h.y); stepHorse(h, { dx: dx / v, dz: dz / v, m: !c.going ? 0 : v < 2.9 ? 0.4 : v < 5.5 ? 0.7 : 1, run: c.going && v > 9.5, jump: c.stuck > 0.5 }, dt, world); world.feetAt?.(was);
+      Object.assign(c, { x: h.x, y: h.y, z: h.z, yaw: h.heading, stride: h.stride }); c.still = h.speed > 0.3 ? 0 : (c.still || 0) + dt;
+      const face = Math.atan2(Math.sin(Math.atan2(ux, uz) - h.heading), Math.cos(Math.atan2(ux, uz) - h.heading)), nod = c.munch ? 0.3 + 0.07 * Math.sin(c.munch * 11) : c.still > 9 ? 1 : 0;
+      c.nod += (nod - c.nod) * Math.min(1, dt * 2.5); c.look = (c.look ?? 0) + (Math.max(-1.1, Math.min(1.1, face)) * (1 - 0.8 * Math.min(1, c.nod)) - (c.look ?? 0)) * Math.min(1, dt * 3);
+      poseHorse(c.a, { gait: h.gait, stride: h.stride, speed: h.speed, air: !h.grounded, rise: h.vy, nod: Math.max(0, Math.min(1, c.nod)), look: c.look }, dt); placeHorse(c.a, h, dt); c.g.visible = true;
+    }
+  }
+  function unfriend(c) { pals.delete(c); c.pal = 0; c.f = null; Object.assign(c, { stray: true, state: 'look', t: 6 }); strays.add(c); }
+  return { frame(dt, now, who = bike) { frame(dt, now, who); straying(dt, who); following(dt, who); },
+    befriend(c) { strays.delete(c); Object.assign(c, { pal: PAL, stray: true, f: null, munch: 2.4, state: 'look', still: 0 }); pals.add(c); }, isPal: c => pals.has(c), herds, pack, friend,
     // For horseback.js. The grown horse nearest (x, z) within reach of somebody standing there; one taken out to be ridden; and put down again where it was got off (home: or sent home).
     horseNear(x, z, y, reach = 3) {
       let best = null, far = reach; for (const h of herds) if (h.kind === 'horse' && h.beasts) for (const c of h.beasts) { if (c.small || c.ridden || c.state === 'run') continue; const d = Math.hypot(c.x - x, c.z - z); if (d < far && (y === undefined || Math.abs(c.y - y) < 1.2)) { best = c; far = d; } }
       return best;
     },
-    take(c) { c.ridden = true; c.stray = false; strays.delete(c); c.nod = 0; },
-    leave(c, at, home) { c.ridden = false; Object.assign(c, { x: at.x, y: at.y, z: at.z, yaw: at.heading, stride: at.stride, state: 'look', t: 6, nod: 0 }); if (home) { [c.x, c.z] = c.home; c.y = world.height(c.x, c.z); c.g.visible = false; return; } c.stray = true; strays.add(c); },
+    take(c) { c.ridden = true; c.f = null; c.stray = false; strays.delete(c); c.nod = 0; },
+    leave(c, at, home) { c.ridden = false; Object.assign(c, { x: at.x, y: at.y, z: at.z, yaw: at.heading, stride: at.stride, state: 'look', t: 6, nod: 0 }); if (home) { [c.x, c.z] = c.home; c.y = world.height(c.x, c.z); c.g.visible = false; pals.delete(c); c.pal = 0; return; } c.stray = true; if (pals.has(c)) c.still = 0; else strays.add(c); },
   };
 }

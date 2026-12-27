@@ -4,6 +4,7 @@
 // are; this draws them and runs a ride. Four kinds:
 //   chair:   you sit on the chair; the bike hangs by its front wheel on the hook carrier behind the back rest.
 //   gondola: you sit in the cabin; the bike hangs on the rack on the cabin's outside.
+//            A horse you are riding sits on the chair beside you, or in the cabin (Finn, 2026-12-26: "the horse sits on the chairlift with you").
 //   tbar:    you stay on the bike and a T-bar behind the saddle pulls you up the slope; let go at the top and you roll off.
 //   cable:   a bike elevator in the road (after Trondheim's Trampe): your right foot on a plate that comes up out of the rail and
 //            pushes you up the street.
@@ -17,6 +18,7 @@ import * as world from './world.js';
 import { cableY, ropeOf, flat as level } from './liftlines.js';
 import { did } from './awards.js';
 
+const WIDE = 1.55;                            // how much wider a chair is with a horse on it
 export const LIFT_SPEED = 2.5;                // m/s, chairs going round
 const GAP = { chair: 14, gondola: 45, tbar: 12, cable: 0 };
 const mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
@@ -160,7 +162,7 @@ function drawCable(scene, l) {
 
 // ---- Riding one ----
 export function createLiftRide({ scene, camera, bike, state, sound, toast, setRider, bikeMesh, poseBike, seat: sit, save, done = () => {}, skis = () => null }) {
-  // skis(): on skis, their keeper (skiing.js) instead of the bike: it stands and sits you, and there is no bike to hang.
+  // skis(): on skis, their keeper (skiing.js) instead of the bike: it stands and sits you, and there is no bike to hang. On a horse, its (horseback.js `lift`), whose `sits` puts the horse where the bike would hang.
   const seat = p => { const at = sit(p); if (p && at) skis()?.seated(p, at, p.rack); };
   let r = null, camYaw = 0, camPitch = 0.28, dist = 7.5, drag = null;
   const cue = document.createElement('div');
@@ -209,6 +211,11 @@ export function createLiftRide({ scene, camera, bike, state, sound, toast, setRi
     poseBike(bikeMesh(), bike);
   }
 
+  // A horse got onto the seat beside yours: from stood by it (t 0) up and round onto its rump (t 1), over a hop. (sx, sz) is where it stands, (x, y, z) where it sits.
+  function sitHorse(sx, sz, x, y, z, heading, t) {
+    const e = ease(t), g = world.height(sx, sz); skis().sits(lerp(sx, x, e), lerp(g, y, e) + 0.35 * Math.sin(Math.PI * e), lerp(sz, z, e), heading, e);
+    Object.assign(bike, { x: sx, z: sz, y: world.height(sx, sz), heading, vx: 0, vz: 0, vy: 0 });
+  }
   // From one of its boards to `stop`, a station ahead of it (world.stopsFrom); `to` says where that is.
   function start(line, board, stop, to) {
     const kind = line.kind, b = line.boards[board];
@@ -225,18 +232,18 @@ export function createLiftRide({ scene, camera, bike, state, sound, toast, setRi
   const hangAt = s => { const p = ropeAt(r.s0 + s); return [p.x, p.y, p.z, p.heading]; };
   function finish(quiet = false) {
     const l = r.line, k = r.kind;
-    chair.visible = cabin.visible = bar.visible = plate.visible = false;
+    chair.visible = cabin.visible = bar.visible = plate.visible = false; chair.scale.x = 1; chair.rotation.z = 0;
     seat(null);
     if (r.off) setRider(true);
     const { up, to, exit: e } = r, rolling = k === 'tbar' ? 3 : k === 'cable' ? 2.5 : 0;
     Object.assign(bike, { x: e.x, z: e.z, y: world.height(e.x, e.z), heading: e.heading, vx: Math.sin(e.heading) * rolling, vz: Math.cos(e.heading) * rolling, vy: 0, lean: 0, pitch: 0, wheelie: 0, steer: 0, grounded: true, walking: false });
     cue.style.display = 'none';
-    const name = l.name, skied = !!skis();
+    const name = l.name, skied = !!skis(), nag = skis()?.name?.();
     r = null;
     done();
     did('lift', 1, name);                           // awards.js
-    if (!quiet) toast(k === 'gondola' ? `Rode the ${name} ${to}${skied ? '' : ", the bike on the cabin's rack"}.` : k === 'tbar' ? `${up ? 'Pulled' : 'Let'} ${to} on the ${name}. Let go and roll on.`
-      : k === 'cable' ? `The ${name} ${up ? 'pushed you up' : 'eased you down'} the hill.` : `Rode the ${name} ${to}.`, 4);
+    if (!quiet) toast(k === 'gondola' ? `Rode the ${name} ${to}${nag ? `, ${nag} taking up most of the cabin` : skied ? '' : ", the bike on the cabin's rack"}.` : k === 'tbar' ? `${up ? 'Pulled' : 'Let'} ${to} on the ${name}. Let go and roll on.`
+      : k === 'cable' ? `The ${name} ${up ? 'pushed you up' : 'eased you down'} the hill.` : `Rode the ${name} ${to}${nag ? `, ${nag} in the other seat` : ''}.`, 4);
     save();
   }
 
@@ -332,13 +339,13 @@ export function createLiftRide({ scene, camera, bike, state, sound, toast, setRi
     Object.assign(bike, { x, z, y: world.height(x, z), heading, lean: 0, pitch: 0, wheelie: 0, nose: 0, steer: 0, foot: 0, stand: up ? 1 : 0, vx: Math.sin(heading) * v, vz: Math.cos(heading) * v, vy: 0 });
     poseBike(bikeMesh(), bike);
   }
-  function placeChair(x, y, z, h) { chair.visible = true; chair.position.set(x, y, z); chair.rotation.set(0, h, 0); }
+  function placeChair(x, y, z, h) { chair.visible = true; chair.position.set(x, y, z); chair.rotation.set(0, h, 0); if (skis()?.sits) { chair.scale.x = WIDE; chair.rotation.set(0, h, 0.02 * Math.sin(performance.now() / 700), 'YXZ'); } }
   function placeCabin(x, y, z, h) { cabin.visible = true; cabin.position.set(x, y, z); cabin.rotation.set(0, h, 0); }
   // A T-bar from the cable down to behind the saddle, its spring paid out to reach.
   function placeBar(x, y, z, px, pz, on) {
     // Hung straight down from the cable, or, pulling, leant down to the T behind the saddle.
     bar.visible = true;
-    const h = r.line.heading, tx = on ? px - Math.sin(h) * 0.25 : x, tz = on ? pz - Math.cos(h) * 0.25 : z, ty = on ? world.height(px, pz) + 1.0 : y - 2.2;
+    const h = r.line.heading, back = skis()?.sits ? 1.25 : 0.25, tx = on ? px - Math.sin(h) * back : x, tz = on ? pz - Math.cos(h) * back : z, ty = on ? world.height(px, pz) + 1.0 : y - 2.2;
     A.set(tx - x, ty - y, tz - z);
     const d = Math.max(0.5, A.length());
     bar.position.set(x, y, z);
@@ -347,16 +354,19 @@ export function createLiftRide({ scene, camera, bike, state, sound, toast, setRi
   }
   // Sat on the chair's left seat: the hips 7 cm over the cushion and back against the back rest (they sat in the cushion, Finn
   // 2026-12-21: "the chairs also fit a little low").
-  function seatOnChair(c, h) { seat({ x: c[0] - Math.cos(h) * 0.32 - Math.sin(h) * 0.05, y: c[1] - 1.94 - 0.46 + 0.07, z: c[2] + Math.sin(h) * 0.32 - Math.cos(h) * 0.05, yaw: h, sit: true }); }
+  function seatOnChair(c, h) { const side = skis()?.sits ? 0.68 : 0.32; seat({ x: c[0] - Math.cos(h) * side - Math.sin(h) * 0.05, y: c[1] - 1.94 - 0.46 + 0.07, z: c[2] + Math.sin(h) * side - Math.cos(h) * 0.05, yaw: h, sit: true }); }
   // Stood in the cabin, at its open window.
-  const inCabin = (c, h) => seat({ x: c[0], y: c[1] - 3.68, z: c[2], yaw: h, rack: [c[0] + Math.cos(h) * 1.2 - Math.sin(h) * 0.5, c[1] - 2.75, c[2] - Math.sin(h) * 1.2 - Math.cos(h) * 0.5] });
+  const inCabin = (c, h) => seat({ x: c[0] - (skis()?.sits ? 0.55 * Math.cos(h) : 0), y: c[1] - 3.68, z: c[2] + (skis()?.sits ? 0.55 * Math.sin(h) : 0), yaw: h, rack: [c[0] + Math.cos(h) * 1.2 - Math.sin(h) * 0.5, c[1] - 2.75, c[2] - Math.sin(h) * 1.2 - Math.cos(h) * 0.5] });
   // The bike on the hook behind the chair's right half (t 0 stood beside it, 1 hung).
   function hookBike(c, h, t = 1) {
+    if (skis()?.sits) { const [sx, sz] = [c[0] + Math.cos(h) * 1.75, c[2] - Math.sin(h) * 1.75]; return sitHorse(sx, sz, c[0] + Math.cos(h) * 0.34 + Math.sin(h) * 0.02, c[1] - 1.94 + 0.3, c[2] - Math.sin(h) * 0.34 + Math.cos(h) * 0.02, h, t); }
     const v = 0.32 + 1.1 * (1 - ease(t * 2)), hx = c[0] + Math.cos(h) * v - Math.sin(h) * 0.82, hz = c[2] - Math.sin(h) * v - Math.cos(h) * 0.82;   // stood out of the chair's way, then in under its hook
     hangBike(hx, c[1] - 0.72, hz, h, t, 0.02 * Math.sin(performance.now() / 900));
   }
   // The bike on the cabin's side rack (t 0 stood beside it, 1 hung up).
-  function rackBike(x, y, z, h, t) { hangBike(x + Math.cos(h) * 1.25 + Math.sin(h) * 0.55, y - 1.85, z - Math.sin(h) * 1.25 + Math.cos(h) * 0.55, h, t); }
+  function rackBike(x, y, z, h, t) {
+    if (skis()?.sits) return sitHorse(x + Math.cos(h) * 0.4 - Math.sin(h) * 3.2, z - Math.sin(h) * 0.4 - Math.cos(h) * 3.2, x + Math.cos(h) * 0.38 - Math.sin(h) * 0.45, y - 3.68 + 0.34, z - Math.sin(h) * 0.38 - Math.cos(h) * 0.45, h, t);
+    hangBike(x + Math.cos(h) * 1.25 + Math.sin(h) * 0.55, y - 1.85, z - Math.sin(h) * 1.25 + Math.cos(h) * 0.55, h, t); }
 
   return {
     on: () => !!r, start, frame,
