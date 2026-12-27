@@ -24,6 +24,7 @@ if (!process.env.MAP) {
   const SQ = 16, held = new Map(), hold = (x, z, r) => { if (Number.isFinite(x + z + r)) for (let i = Math.floor((x - r) / SQ); i <= Math.floor((x + r) / SQ); i++) for (let j = Math.floor((z - r) / SQ); j <= Math.floor((z + r) / SQ); j++) { const k = i * 65536 + j; held.has(k) ? held.get(k).push([x, z, r]) : held.set(k, [[x, z, r]]); } };
   for (const [x, z, r] of bigKeep([], HERDS.LAIRS)) hold(x, z, r > 30 ? r * 0.8 : Math.min(r, 10));
   for (const h of HERDS) for (const [x, z] of h.animals) hold(x, z, 6);
+  for (const c of world.CROSSINGS) for (let u = 0; u <= c.len; u += 3) hold(c.a[0] + Math.sin(c.heading) * u, c.a[1] + Math.cos(c.heading) * u, c.w / 2 + 3);   // (a gap's bridge, also one that is still down: mended, it hangs over whatever ran below)
   { const D = await import('../src/sheepdog.js'); if (D.FIELD) hold(...D.toWorld(0, D.DEEP / 2), D.HALF + 12); }   // (and the sheepdog trials' field)
   for (const [x, z, r] of [...world.QUIET, ...world.STILL]) hold(x, z, Math.min(r, 40));
   for (const [x, z, r] of world.ROCKS) hold(x, z, r + 1); for (const q of world.LOGS) hold(q[0], q[1], (q[2] || 1) + 1.5);
