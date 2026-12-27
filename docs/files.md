@@ -201,6 +201,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/year/pockets.js` | What is under the roll: your pockets, the bag's own things by kind, found parts, and your bike. |
 | `src/year/kit.js` | What every part on an island shares: who lives there, how they talk, a page held up to read, what is in your pockets. |
 | `src/year/day.js` | The second day on Little Ringham: the wrenches, the little lift, Mo's disc and Walt's rod, the station signal. |
+| `src/year/lend.js` | What somebody with a thing to lend says, and whether their line on the list is open. Rules only. |
 | `src/year/nights.js` | The book read on: Standing Water's chapter two (`src/water/night.js`) as Story mode has it. |
 | `src/year/wren.js` | Wrenchberg in December: summer in a puddle, the gondola's cracked gear, Ferris's fire and the welder, over the lake with Edie and Frank. |
 | `src/year/dusk.js` | The first evening on Little Ringham: the platform, the lamps, the dominoes, the kid's bike, the drawbridge. |
