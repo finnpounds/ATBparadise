@@ -9,8 +9,8 @@ import { person, live } from '../peopleMesh.js';
 
 import { ease } from '../second/stage.js';
 import { MAPS } from '../maps.js';
-import { LETTER, BOOK, BOOK2, STOP, TOWN, OVER, CHRIS as SAYS } from './words.js';
 import { music } from '../music.js';
+import { LETTER, BOOK, BOOK2, BOOK3, STOP, TOWN, OVER, HOMEWARD, CHRIS as SAYS } from './words.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => v < a ? a : v > b ? b : v, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), PI = Math.PI;
 const SERIF = 'Georgia,"Times New Roman",serif', TYPE = '"Courier New",Courier,monospace', PAPER = '#efe6cf', INK = '#2c261c';
@@ -23,6 +23,7 @@ export const SEASONS = {   // sky and fog, the sea, the islands near and far, th
   dusk: { sky: 0x3a4856, sea: 0x2b3a47, near: 0x18222b, far: 0x2a3947, stone: 0x282e33, sun: 0x6d86a0, day: 0.6, air: 1, lamp: 5.2, rain: 1 },
   november: { sky: 0x6d767c, sea: 0x465158, near: 0x46433e, far: 0x737a7d, stone: 0x4c4e50, sun: 0x9fa9b0, day: 0.9, air: 1.2, lamp: 4.6, rain: 0.8 },
   night: { sky: 0x141c26, sea: 0x111922, near: 0x0a1016, far: 0x141d27, stone: 0x1a2026, sun: 0x46586c, day: 0.35, air: 0.7, lamp: 5.6, rain: 1 },
+  eve: { sky: 0x4a5470, sea: 0x34405a, near: 0x8c93a8, far: 0x5a6480, stone: 0x9aa2b4, sun: 0xd8a0a0, day: 0.7, air: 1, lamp: 5, rain: 0 },
   winter: { sky: 0xccd6de, sea: 0x8ea3b0, near: 0xd6dfe6, far: 0xdfe7ec, stone: 0xdde4ea, sun: 0xe6eef6, day: 2, air: 1.9, lamp: 3, rain: 0 },
   april: { sky: 0xa9cbe0, sea: 0x5d95b0, near: 0x6f9a55, far: 0x9fbfb4, stone: 0x86897c, sun: 0xfff0cf, day: 2.6, air: 2, lamp: 2.4, rain: 0 },
 };
@@ -32,6 +33,8 @@ const ASLEEP = { seat: 2, asleep: true, who: wear({ head: 'mill-cap', top: 'flan
 export const CHRIS = { seat: 1, knits: true, who: wear({ top: 'fair-isle', bottoms: 'jeans-rolled', shoes: 'boots', carry: 'scarf' }, { hair: 'curly', hairColor: 'ginger', beard: 'full', skin: 1, height: 174 }) };
 // The second train: he has finished the scarf, somebody else has it, and he is a little way into a western.
 const CHRIS2 = { seat: 1, reads: true, who: wear({ head: 'cowboy-hat', top: 'thermal', over: 'detroit-jacket', bottoms: 'jeans-rolled', shoes: 'boots' }, { hair: 'curly', hairColor: 'ginger', beard: 'full', skin: 1, height: 174 }) };
+// The train back: the western gave him the hat, and he has moved on to something with no animals in it.
+const CHRIS3 = { seat: 1, reads: 0x35506b, who: wear({ head: 'cowboy-hat', top: 'wool-sweater', bottoms: 'jeans-rolled', shoes: 'boots' }, { hair: 'curly', hairColor: 'ginger', beard: 'full', skin: 1, height: 174 }) };
 const ASLEEP2 = { ...ASLEEP, who: wear({ head: 'mill-cap', top: 'flannel-red', over: 'chore-coat', bottoms: 'work-pants', shoes: 'boots', carry: 'scarf' }, { hairColor: 'white', beard: 'moustache', skin: 1 }) };
 // Rain on the glass, as seen from inside: beads that sit, and runs that go back along it, faster the faster the train.
 const RAIN = { uniforms: { t: { value: 0 }, slant: { value: 1 }, wet: { value: 1 } }, transparent: true, depthWrite: false, vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
@@ -106,16 +109,16 @@ function platform(TOWN) {
 }
 
 export async function playTrain(which, { settings = {}, from, each, leave }) {
-  const second = which === 'over' || which === 'arrive', town = which === 'in' || which === 'arrive', X = openSet({ settings, leave, fov: 58, exposure: 1.05, shadows: false }), { S, scene, camera, sound, input } = X; let t = 0, speed = town ? 15 : 19, beat = 0, glow = 1;
+  const third = which === 'home' || which === 'eve', second = third || which === 'over' || which === 'arrive', town = which === 'in' || which === 'arrive' || which === 'eve', X = openSet({ settings, leave, fov: 58, exposure: 1.05, shadows: false }), { S, scene, camera, sound, input } = X; let t = 0, speed = town ? 15 : 19, beat = 0, glow = 1;
   scene.fog = new THREE.Fog(0, 60, 420); const air = new THREE.HemisphereLight(0xffffff, 0x4a3626, 1), lamp = new THREE.PointLight(0xffc98a, 1, 7, 1.5), day = new THREE.DirectionalLight(0xffffff, 1); lamp.position.set(-0.05, 1.95, -0.7); day.position.set(6, 3, -2); scene.add(air, lamp, day);
-  carriage(scene); const out = outside(scene, { seed: { out: 4, in: 9, over: 6, arrive: 11 }[which] }), pane = new THREE.Mesh(new THREE.PlaneGeometry(WIN.w, WIN.h), new THREE.ShaderMaterial({ ...RAIN, uniforms: { t: { value: 0 }, slant: { value: 1 }, wet: { value: 1 } } })); pane.position.set(WIN.x + 0.03, WIN.y, WIN.z); pane.rotation.y = -PI / 2; scene.add(pane);
+  carriage(scene); const out = outside(scene, { seed: { out: 4, in: 9, over: 6, arrive: 11, home: 8, eve: 12 }[which] }), pane = new THREE.Mesh(new THREE.PlaneGeometry(WIN.w, WIN.h), new THREE.ShaderMaterial({ ...RAIN, uniforms: { t: { value: 0 }, slant: { value: 1 }, wet: { value: 1 } } })); pane.position.set(WIN.x + 0.03, WIN.y, WIN.z); pane.rotation.y = -PI / 2; scene.add(pane);
   const season = (a, z = a, k = 0) => {
     const L = {}; for (const n in SEASONS[a]) { const p = SEASONS[a][n], q = SEASONS[z][n]; L[n] = p > 255 ? new THREE.Color(p).lerp(new THREE.Color(q), k) : lerp(p, q, k); }
     scene.background = L.sky; scene.fog.color.copy(L.sky); air.color.copy(L.sky).lerp(new THREE.Color(0xffffff), 0.35); air.intensity = L.air; day.color.copy(L.sun); day.intensity = L.day; glow = L.lamp; pane.material.uniforms.wet.value = L.rain; out.paint(L);
   };
-  season({ out: 'october', in: 'dusk', over: 'october', arrive: 'night' }[which]);
-  const ride = ({ seat, who, asleep, knits, reads }) => { const g = person(who), want = { x: SEATS[seat], y: 0, z: -1.52, face: 0, rest: 0, sit: 1, seat: SEAT + 0.02, feet: [0, 0.46], ...(knits && { hands: [[-0.09, 0.78, 0.3], [0.09, 0.78, 0.3]], look: [SEATS[seat], 0.7, -1.1] }), ...(reads && { hands: [[-0.09, 0.86, 0.32], [0.09, 0.86, 0.32]], look: [SEATS[seat], 0.8, -1.05] }), ...(asleep && { look: [SEATS[seat] + 0.25, 0.1, -1.1] }) }; g.traverse(o => { o.frustumCulled = false; }); scene.add(g); live(g, 0.016, want); const me = { g, want, busy: false }; X.ticks.push(dt => { if (knits && !me.busy) { const q = Math.sin(t * 7); want.hands[0][1] = 0.78 + 0.012 * q; want.hands[1][1] = 0.78 - 0.012 * q; want.hands[1][2] = 0.3 + 0.01 * Math.cos(t * 7); } live(g, dt, want); }); if (knits) g.add(knitting()); if (reads) { me.book = solid([[B(0.12, 0.17, 0.008), 0xa8452c, -0.058, 0.9, 0.36, -0.55, 0.22], [B(0.12, 0.17, 0.008), 0xa8452c, 0.058, 0.9, 0.36, -0.55, -0.22], [B(0.112, 0.16, 0.012), 0xeadfc4, -0.055, 0.905, 0.352, -0.55, 0.22], [B(0.112, 0.16, 0.012), 0xeadfc4, 0.055, 0.905, 0.352, -0.55, -0.22]]); g.add(me.book); } return me; };
-  const chris = ride(second ? CHRIS2 : CHRIS); ride(second ? ASLEEP2 : ASLEEP);
+  season({ out: 'october', in: 'dusk', over: 'october', arrive: 'night', home: 'winter', eve: 'eve' }[which]);
+  const ride = ({ seat, who, asleep, knits, reads }) => { const g = person(who), want = { x: SEATS[seat], y: 0, z: -1.52, face: 0, rest: 0, sit: 1, seat: SEAT + 0.02, feet: [0, 0.46], ...(knits && { hands: [[-0.09, 0.78, 0.3], [0.09, 0.78, 0.3]], look: [SEATS[seat], 0.7, -1.1] }), ...(reads && { hands: [[-0.09, 0.86, 0.32], [0.09, 0.86, 0.32]], look: [SEATS[seat], 0.8, -1.05] }), ...(asleep && { look: [SEATS[seat] + 0.25, 0.1, -1.1] }) }; g.traverse(o => { o.frustumCulled = false; }); scene.add(g); live(g, 0.016, want); const me = { g, want, busy: false }; X.ticks.push(dt => { if (knits && !me.busy) { const q = Math.sin(t * 7); want.hands[0][1] = 0.78 + 0.012 * q; want.hands[1][1] = 0.78 - 0.012 * q; want.hands[1][2] = 0.3 + 0.01 * Math.cos(t * 7); } live(g, dt, want); }); if (knits) g.add(knitting()); if (reads) { me.book = solid([[B(0.12, 0.17, 0.008), reads === true ? 0xa8452c : reads, -0.058, 0.9, 0.36, -0.55, 0.22], [B(0.12, 0.17, 0.008), reads === true ? 0xa8452c : reads, 0.058, 0.9, 0.36, -0.55, -0.22], [B(0.112, 0.16, 0.012), 0xeadfc4, -0.055, 0.905, 0.352, -0.55, 0.22], [B(0.112, 0.16, 0.012), 0xeadfc4, 0.055, 0.905, 0.352, -0.55, -0.22]]); g.add(me.book); } return me; };
+  const chris = ride(third ? CHRIS3 : second ? CHRIS2 : CHRIS); ride(second ? ASLEEP2 : ASLEEP);
   const cup = mug(0xe9e2d0); cup.position.set(WIN.x - 0.12, 0.803, WIN.z - 0.19); scene.add(cup); const sack = bag(); sack.position.set(-0.32, SEAT, 0.06); sack.rotation.y = PI + 0.35; scene.add(sack);
   const drag = { x: 0, y: 0 }, gone = new AbortController(); let finger = null; const at = (e, f) => addEventListener(e, f, { signal: gone.signal }); at('pointerdown', e => { finger = [e.clientX, e.clientY]; }); at('pointermove', e => { if (!finger) return; drag.x += e.clientX - finger[0]; drag.y += e.clientY - finger[1]; finger = [e.clientX, e.clientY]; }); at('pointerup', () => { finger = null; }); at('pointercancel', () => { finger = null; });
   // The pair of eyes, as outdoors.js has them, sat down.
@@ -145,8 +148,19 @@ export async function playTrain(which, { settings = {}, from, each, leave }) {
     const arm = K.hand(hands), left = K.hand({ ...hands, s: 1 }); book = S.add(theBook(BOOK2)); book.position.set(-0.34, SEAT + 0.3, 0.03); book.rotation.set(-0.12, PI + 0.35, 0.05); S.par(rain()); E.yaw = PI - 0.75; E.pitch = 0; E.still = true; K.eyes(E, 0.7);
     S.dark = 1; S.title('October'); yield* S.fade(0, 1.4); yield* S.wait(1.6); S.title(''); yield* S.wait(0.5); yield* S.line(OVER.late[0]); yield* S.line(OVER.late[1]); yield* S.line(OVER.late[2]);
     S.par((function* () { for (let q = 0; q < 6;) { q += yield; season('october', 'november', ease(q / 6)); } })()); S.title('November'); yield* toward(glass, 0.7); yield* S.wait(3.4); S.title(''); yield* S.wait(1); yield* toward(him); yield* chat(OVER.chris); E.still = false;
+    yield* takeOut(arm, left);
+  }
+  function* takeOut(arm, left) {
     yield* K.choose(E, arm, [{ words: 'Take out the book', at: book.position.clone() }], { near: 0.8 }); yield* K.get(arm, E, book, { up: 0.07, r: 0.016, secs: 0.6 }); book.visible = true; E.still = true; yield* toward(V(EYE.x - 0.1, EYE.y - 0.25, EYE.z - 1), 0.6);
     hold = { up: 0, near: 0, open: 0, x: -0.06 }; inHand(left, book); S.later(() => { hold = null; }); yield* go('up', 1, 0.6); yield* reading();
+  }
+
+  // ---- The third: the last day of the year, and it might be early. ----
+  function* early() {
+    const arm = K.hand(hands), left = K.hand({ ...hands, s: 1 }); book = S.add(theBook(BOOK3)); book.position.set(-0.34, SEAT + 0.3, 0.03); book.rotation.set(-0.12, PI + 0.35, 0.05); E.yaw = PI - 0.75; E.pitch = 0; E.still = true; K.eyes(E, 0.7);
+    S.dark = 1; S.title('December 31'); yield* S.fade(0, 1.4); yield* S.wait(1.6); S.title(''); yield* S.wait(0.5); for (const l of HOMEWARD.early) yield* S.line(l); yield* S.wait(0.4);
+    // Something back there kicks a door.
+    for (const at of [0, 0.22]) sound.tone({ noise: true, freq: 150, len: 0.12, vol: 0.13, at }); yield* S.wait(0.8); yield* toward(him); yield* chat(HOMEWARD.chris); E.still = false; yield* takeOut(arm, left);
   }
 
   function* seat() {
@@ -169,12 +183,13 @@ export async function playTrain(which, { settings = {}, from, each, leave }) {
     yield* reading();
   }
   function* stop() {
-    const arm = K.hand(hands), left = K.hand({ ...hands, s: 1 }), P = S.add(platform(second ? MAPS.wheelhouse.name : TOWN)); book = S.add(theBook(second ? BOOK2 : BOOK)); book.open(1); book.end(true); P.position.set(0, -0.35, -260); let run = true; S.par(rain()); E.yaw = PI - 0.12; E.pitch = -0.2; E.still = true; K.eyes(E, 0.7);
+    const arm = K.hand(hands), left = K.hand({ ...hands, s: 1 }), P = S.add(platform(second && !third ? MAPS.wheelhouse.name : TOWN)); book = S.add(theBook(third ? BOOK3 : second ? BOOK2 : BOOK)); book.open(1); book.end(true); P.position.set(0, -0.35, -260); let run = true; if (!third) S.par(rain()); E.yaw = PI - 0.12; E.pitch = -0.2; E.still = true; K.eyes(E, 0.7);
     // It comes to a stand with the name outside your window: what is left to go sets how fast it goes.
     let left0 = 170; P.position.z = WIN.z - left0; let braking = false; S.par((function* () { while (run) { const dt = yield; speed = braking ? Math.max(0, Math.min(speed, Math.sqrt(2 * 1.05 * Math.max(0, left0)))) : speed; if (braking && left0 < 0.03) { speed = 0; } if (braking || left0 > 112) left0 -= speed * dt; P.position.z = WIN.z - 0.6 - left0; for (const g of out.near) g.visible = left0 > 34 || g.position.z > 0; } })());
     hold = { up: 1, near: 1, open: 1, x: 0 }; inHand(left, book); S.later(() => { hold = null; run = false; }); cream.style.opacity = 1; S.dark = 0;
     S.par((function* () { for (let q = 0; q < 0.9;) { q += yield; cream.style.opacity = 1 - clamp(q / 0.8, 0, 1); } })()); yield* go('near', 0, 1.7); yield* S.wait(1); braking = true; sound.tone({ type: 'sawtooth', freq: 1900, to: 1500, len: 2.6, vol: 0.012 }); sound.tone({ noise: true, freq: 2400, len: 3, vol: 0.03 });
     yield* S.press('Shut the book'); S.par((function* () { for (let q = 0; q < 0.45;) { q += yield; book.open(1 - ease(q / 0.45)); } })()); yield* go('open', 0, 0.45); sound.tock(0.4); yield* S.wait(0.35);
+    if (third) return yield* lit(arm, left);
     if (second) return yield* old(arm, left);
     // Something runs out of it. Nobody says so.
     const wet = S.add(new THREE.Mesh(new THREE.SphereGeometry(0.0042, 8, 6).scale(1, 1.3, 1), new THREE.MeshBasicMaterial({ color: 0xcfe2ea }))), foot = () => book.localToWorld(V(0.03, -0.097, 0.004)); for (let n = 0; n < 3; n++) { const p = foot(); wet.position.copy(p); wet.visible = true; for (let q = 0; q < 0.35;) { q += yield; wet.position.copy(foot()); wet.scale.setScalar(ease(q / 0.35)); } let v = 0; while (wet.position.y > 0.72) { const dt = yield; v += 9.8 * dt; wet.position.y -= v * dt; } wet.visible = false; sound.dip(0, 2, 0); yield* S.wait(0.16 + 0.1 * n); }
@@ -192,8 +207,16 @@ export async function playTrain(which, { settings = {}, from, each, leave }) {
   function* old(arm, left) {
     S.par(go('up', 0, 0.45)); yield* toward(him); hold = null; book.visible = false; left.hide(); yield* chat(OVER.leak); yield* S.wait(0.5); yield* chat(OVER.horse); yield* toward(glass); yield* stood(); yield* S.line(OVER.stop[0]); yield* bagOut(arm);
   }
+  // A light goes round the carriage, and it isn't the island's.
+  function* lit(arm, left) {
+    S.par(go('up', 0, 0.45)); yield* toward(him); hold = null; book.visible = false; left.hide(); yield* chat(HOMEWARD.soup);
+    const from = V(SEATS[1], 0.95, -1.12), beam = S.add(new THREE.PointLight(0xfff0c0, 0, 6, 1.2)), shaft = S.add(new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.16), new THREE.MeshBasicMaterial({ color: 0xfff3cf, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }))); shaft.position.copy(from).y -= 0.02; shaft.rotation.set(-1.1, 0, 0); let on = true, q = 0;
+    S.par((function* () { for (;;) { q += yield; const a = q / 3.4 * PI * 2, k = on ? Math.max(0, Math.cos(a)) ** 5 : 0; beam.position.set(from.x + 0.5 * Math.sin(a), from.y + 0.25, from.z + 0.35); beam.intensity = 9 * k; shaft.material.opacity = 0.15 * (on ? 1 : 0) + 0.8 * k; } })());
+    yield* S.wait(3.6); yield* S.line(HOMEWARD.lamp[0]); yield* chat([HOMEWARD.lamp[1]]); yield* S.wait(0.6); yield* S.line(HOMEWARD.lamp[2]);
+    on = false; sound.page(); if (chris.book) chris.book.visible = false; chris.want.hands = [[-0.05, 0.7, 0.26], [0.05, 0.7, 0.26]]; yield* S.wait(0.7); yield* toward(glass); yield* stood(); yield* S.line(HOMEWARD.stop[0]); yield* bagOut(arm);
+  }
   function* bagOut(arm) {
     yield* K.choose(E, arm, [{ words: 'Get your bag', at: V(-0.32, SEAT + 0.3, 0.05) }], { near: 0.9 }); E.still = true; { const from = sack.position.clone(); for (let q = 0; q < 0.6;) { q += yield; const k = ease(q / 0.6); sack.position.set(from.x, from.y + 0.3 * k, from.z - 0.12 * k); arm.grip(sack.position.clone().add(V(0, 0.39, 0)), E.p(-0.1, -0.5, 0.05), V(1, 0, 0), 0.014, 0.8); } } sound.tone({ noise: true, freq: 260, len: 0.25, vol: 0.09 }); yield* S.fade(1, 0.7);
   }
-  try { await X.run([{ out: { id: 'seat', run: seat }, in: { id: 'stop', run: stop }, over: { id: 'late', run: late }, arrive: { id: 'old', run: stop } }[which]], from, each); } finally { gone.abort(); }
+  try { await X.run([{ out: { id: 'seat', run: seat }, in: { id: 'stop', run: stop }, over: { id: 'late', run: late }, arrive: { id: 'old', run: stop }, home: { id: 'early', run: early }, eve: { id: 'lamp', run: stop } }[which]], from, each); } finally { gone.abort(); }
 }

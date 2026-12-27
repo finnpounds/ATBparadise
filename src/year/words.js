@@ -132,4 +132,36 @@ export const WREN = {
   list: n => n > 2 ? 'The gondola, done. All the other ones, not yet' : `The gondola, not yet${n ? ': one tooth of one gear' : ''}. All the other ones, not yet`,
   book: 'You’ve read two chapters. The next is for the next train',
 };
-export const END = `You’ve got a welder now, and ${TOWN} has a drawbridge that wants one. The train back is the next chapter, and it isn’t built yet. ${MAPS.wheelhouse.name} is yours till then.`;
+export const LEAVE2 = { goal: `Take the train back to ${TOWN}`, take: 'take the train', note: 'You’ve got a welder now, and it has a drawbridge', say: `You’ve got a welder now, and ${TOWN} has a drawbridge that wants one.` };
+
+// ---- The train back, on the last day of the year (train.js). Chris has got hold of a book about a lighthouse. ----
+export const BOOK3 = { ...BOOK, n: '3', name: 'Soup', first: ['Walt was on his porch with', 'his umbrella up. He said it', 'was about his lunch. It was', 'about his lunch last year.'], last: ['“She knew all along,”', 'he said.', '', 'He looked very pleased', 'about it.'] };
+export const HOMEWARD = {
+  early: [`Conductor: ${TOWN}. We may be early.`, 'How early?', 'Conductor: I couldn’t say. It’s never come up.'],
+  chris: ['Did you find somewhere for the horse?', 'Chris: He’s in with the bicycles.', 'What’s that one about?', 'Chris: A lighthouse. One man, one lamp. What could happen?'],
+  soup: ['Chris: You smell of soup.', 'It wanted salt.', 'Chris: It always does.'],
+  lamp: [`Is that ${TOWN}’s lighthouse?`, 'Chris: No. It’s this one.', 'Conductor: Could you shut that, please? The driver keeps slowing down.'],
+  stop: [`Conductor: ${TOWN}. Mind the gap. It’s still quite new.`],
+};
+// ---- New Year’s Eve on half a bridge (bridge.js). ----
+export const EVE = {
+  race: ['Pim: You’re late! It’s nearly midnight!', 'It’s half past four.', 'Pim: We do midnight at five. I’ve got a bedtime.'], follow: ['Pim: Come ON!'], name: 'Midnight',
+  hal: ['Hal: You’re back. Is that the welder?', 'That’s the welder.', 'Hal: I’d been telling people it was bigger.'],
+  nell: ['Nell: I’m Nell. That’s my boat. I came in for bread.', 'When?', 'Nell: August.'],
+  walt: ['Walt: How’s the other Walt?', 'He saw a stone skip eleven times.', 'Walt: I’d like to meet him.'],
+  spot: ['Walt: So you’re going to mend it.', 'It’s on the list.', 'Walt: I’ve got a spot here.', 'Nell: There’s a spot on the back of the boat.', 'Walt: Does it move?', 'Nell: It’s about to.'],
+  dot: ['Dot: You’ve got eleven minutes. No hurry.'],
+  pim: ['Pim: Is it going to explode?', 'No.', 'Pim: Oh.'], ooh: ['Everybody: Ooh.', 'Everybody: Aah.', 'Everybody: Oooooh.'],
+  sparks: ['Dot: Best fireworks we’ve had.', 'What did you have last year?', 'Hal: A candle.', 'Dot: It blew out.'],
+  ready: ['Dot: Right. You turn, we’ll count.'], count: ['Ten!', 'Nine!', 'Eight!', 'Seven!', 'Six!', 'Five!', 'Four!', 'Three!', 'Two!', 'One!'],
+  boat: ['Walt: I’ve got one! I’ve GOT one!', 'Nell: That’s the anchor.'],
+  year: ['Dot: Happy New Year.', 'It’s five o’clock.', 'Dot: Then we’ve got plenty of it left.'],
+  snow: ['Hal: It doesn’t snow here.', 'I think it followed me.'],
+  marble: ['Pim: That’s for the fireworks.'], first: ['Hal: Go on, then. You mended it. You go first.'], across: 'The other side',
+  over: ['Hal: I’d forgotten there was one.', 'What’s over here?', 'Hal: The same, really. But look at it from here.'],
+  goal: 'Go home to bed', bed: 'go to bed', say: 'Happy New Year. Everything on the list is mended, on both sides.',
+  shop: ['Happy New Year. It’s the same bread.', 'I walked across it twice this morning. No reason.', 'Walt’s sent a postcard. It just says PERCH.'],
+  list: 'Both sides of it done. There’s always another side, Hal says', book: 'You’ve read three chapters. The next is for the next train', bridge: 'The harbor drawbridge goes up and down',
+};
+export const MARBLES = ['🔵', 'Two marbles', 'From Pim. One was for the fireworks'];
+export const END = `Happy New Year. The drawbridge works, and ${TOWN} is yours. The next chapter isn’t built yet.`;
