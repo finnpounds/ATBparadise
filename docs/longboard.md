@@ -267,4 +267,8 @@ The rest of the list Finn approved ("now and next seems good"), as far as it wen
   full-face needs a head piece the clothes do not have yet.
 - **Sound**: wind drops 45% and lower in a tuck (it was 25%), and a wet patch hisses a little. Measured only by reading the numbers; unheard. The wheels'
   roar by speed, the slide takes and howl by slip, and the puck were already there.
-- **Not built**: the slow motion replay of the best slide.
+- **Replay** (`tape`, `record`, `playReplay`, `startReplay` in boarding.js). Every frame of each slide is kept as it was (a copy of the board's numbers),
+  with 0.75 s before and 0.9 s after. The best of the run (feet, times 1.3 for a glove down, times how far round) plays 2.4 s after the finish at three
+  tenths speed, from a camera stood at the edge of the road with a long lens that keeps you the same size as you pass; smoke and grit are made again,
+  the marks are the ones already on the road. ✕ or Space skips it, a restart ends it. Not in the demo. Nothing is ridden again, so it cannot differ
+  from what happened. Seen in headless stills only; unfelt. About 45 small copies a second are made while riding: cost on the Mac not measured.
