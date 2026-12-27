@@ -203,6 +203,21 @@ expect(STASHES.length >= 60 * SNUG, `only ${STASHES.length} stashes could be pla
   expect(ride(1.5, 3) === 0 && ride(5, 2) === 1 && ride(1.3, 5) === 1 && ride(0, 0.3) === 1 && ride(0, 2) === 0 && ride(5, 2) === 1 && ride(1.5, 2, true) === 0, 'the minimap goes quiet, or comes back, at the wrong time');
   expect(Q.showing({}, 100, 1) === 0 && Q.showing({}, 100, 0) === 1 && Q.showing({}, 30, 1) === 1 && Q.showing({ guide: true }, 900, 1) === 1 && Q.showing({ keep: true }, 100, 1) === 1, 'the quiet minimap hides the wrong marks');
 }
+// The gears seen from above (geardial.js): the chain on the picture lands when the physics' own shift does, is between two rings meanwhile, and stays put
+// for a shift asked for while coasting, with the ring it is waiting to go to lit. Its arrow points the way to shift, never past the last cog.
+{
+  const D = await import('./src/geardial.js'), P = await import('./src/physics.js'), tune = { ...P.NEUTRAL, rings: [24, 36, 46], cogs: [28, 24, 20, 17, 15, 13, 12], shiftTime: 0.5 };
+  const flat = { SURFACES: world.SURFACES, HALF: 9999, height: () => 0, surfaceAt: () => 'road', blocked: () => null }, b = P.createBike(0, 0, 0, flat, tune), c = D.freshChain(), none = { steer: 0, lean: 0, front: 0, rear: 0, brake: 0, stand: 0, hop: 0, hopHeld: 0, walk: 0, shift: 0, shiftFront: 0 };
+  const ride = (n, i) => { for (let k = 0; k < n; k++) { P.stepBike(b, { ...none, ...i, shift: k ? 0 : i.shift ?? 0, shiftFront: k ? 0 : i.shiftFront ?? 0 }, 1 / 60, flat); D.stepChain(c, b, 1 / 60); } };
+  b.auto = false; b.ring = 1; b.cog = 3; b.vz = 7; ride(60, { pedal: 1 });
+  expect(c.ring === 1 && c.cog === 3, 'the gear picture does not show the gear you are in');
+  ride(6, { pedal: 1, shift: 1 }); expect(b.cog === 4 && c.cog > 3 && c.cog < 4, 'the chain on the gear picture jumps instead of crossing');
+  while (b.shifting > 0) ride(1, { pedal: 1 }); expect(c.cog === 4, 'the chain on the gear picture lands after the real one');
+  ride(30, { pedal: 0, shiftFront: 1 }); expect(b.ring === 1 && c.ring === 1 && D.asked(b)[0] === 2, 'a shift asked for while coasting is not shown waiting');
+  ride(90, { pedal: 1 }); expect(b.ring === 2 && c.ring === 2 && D.asked(b)[0] === 2, 'the shift that waited never landed on the gear picture');
+  const at = o => D.hint({ tune, vx: 0, vz: 6, ratio: 36 / 17, rpm: 90, gearPower: 1, pedalling: true, ...o });
+  expect(at({}) === 0 && at({ rpm: 125 }) === 1 && at({ gearPower: 0.5 }) === -1 && at({ rpm: 125, ratio: 46 / 12 }) === 0 && at({ gearPower: 0.5, walking: true }) === 0, 'the arrow on the gear picture points the wrong way');
+}
 // Fresh drops (Finn, 2026-12-20: "duplicate parts ... some kind of like randomized rotation for where stuff drops"): a pool
 // of spots on open ground near the trails, clear of the stashes; DROPS lie out at once, one moves every EVERY / DROPS m
 // ridden, never two together, never back where it just was; parts turn up more than once; taken ones stay taken until moved.
