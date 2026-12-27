@@ -305,6 +305,8 @@ export const CLOTHES = [
     c('head', 'souwester', 'Fells Harbour', "Sou'wester, yellow", 'souwester', 0xf0c22a, { trim: 0x3a3a3f, price: 5, isle: 'fellsisland' }),
     c('over', 'slicker', 'Fells Harbour', 'Oilskin slicker, yellow', 'robe', 0xf0c22a, { trim: 0x3a3a3f, sleeve: 0.95, price: 9, isle: 'fellsisland' }),
     c('over', 'fringe-jacket', 'Paradise', 'Suede jacket with fringe', 'fringe', 0xa8723a, { trim: 0x8a5a2a, sleeve: 0.95, price: 11, isle: 'paradise' }),
+    // A downhill skater's full-face helmet (Finn, 2026-12-27, said yes to "helmet and gloves" for the longboard): worn down Kingpin Pass, and to be found like any hat. The year is from memory, a guess.
+    c('head', 'tsg-pass', 'TSG', 'Pass full-face helmet, white', 'fullface', 0xf2f2ee, { trim: 0x17181c, year: 2013, price: 16 }),
   ].map(p => ({ ...p, late: true })),
   ...PIECES, ...SHIRTS,                                               // what Matt makes, sold by him alone (bespoke.js)
 ];
