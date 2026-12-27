@@ -44,7 +44,7 @@ const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ wheels: se
 if (settle) keep();
 const feelLine = () => { const off = DIALS.filter(([id]) => set.feel[id] !== 1); return `My longboard feel (${BOARDS[set.board].name}, ${WHEELS[b?.wheels ?? set.wheels].name} wheels, ${set.goofy ? 'goofy' : 'regular'}, trucks ${set.front}/${set.rear}): ${off.length ? off.map(([id, name]) => `${name} ${Math.round(set.feel[id] * 100)}%`).join(', ') + '. The rest at 100%.' : 'everything at 100%, as it came.'}`; };
 // The rider is the one you are in the game: clothes and looks from the save, read and never written. A skate helmet goes on whatever else.
-const who = (() => { try { const r = JSON.parse(localStorage.getItem('altbike.rider') || 'null'); return { kit: { ...r?.kit, head: 'pro-tec' }, look: r?.look, now: r?.now }; } catch { return { kit: { head: 'pro-tec' } }; } })();
+const who = (() => { try { const r = JSON.parse(localStorage.getItem('altbike.rider') || 'null'); return { kit: { ...r?.kit, head: 'pro-tec', hands: r?.kit?.hands && r.kit.hands !== 'none' ? r.kit.hands : 'work-gloves' }, look: r?.look, now: r?.now };   /* and leather gloves under the pucks, if the hands are bare (2026-12-27) */ } catch { return { kit: { head: 'pro-tec', hands: 'work-gloves' } }; } })();
 
 // ---- The page ----
 document.title = set.place === 'street' ? 'AltBike · Easy Street' : 'AltBike · Kingpin Pass';
@@ -241,9 +241,33 @@ const at = (x, y, z, sx = 1, sy = sx, sz = sx, ry = 0) => new THREE.Matrix4().co
     (drift > 0.5 || rnd() < 0.3 ? firs : rounds).push(at(x, y - 0.2, z, sc, sc * (0.9 + rnd() * 0.35), sc, rnd() * 6));
   }
   const cone = (r, h, y, color) => [new THREE.ConeGeometry(r, h, 6), color, at(0, y, 0)];
-  many(fuse([[new THREE.CylinderGeometry(0.16, 0.24, 2.4, 5), 0x6b4a32, at(0, 1.2, 0)], cone(2.1, 3.6, 3.4, 0x3f6b3c), cone(1.6, 3.2, 5.4, 0x477544), cone(1.05, 2.8, 7.3, 0x4f7f4a)]), lambert({ flatShading: true }), firs);
-  many(fuse([[new THREE.CylinderGeometry(0.2, 0.3, 3, 5), 0x6e5238, at(0, 1.5, 0)], [new THREE.IcosahedronGeometry(2.3, 0), 0x86a34a, at(0, 4.6, 0, 1, 0.9, 1)], [new THREE.IcosahedronGeometry(1.5, 0), 0x97b455, at(0.9, 6.0, 0.4)]]), lambert({ flatShading: true }), rounds);
+  const firGeo = fuse([[new THREE.CylinderGeometry(0.16, 0.24, 2.4, 5), 0x6b4a32, at(0, 1.2, 0)], cone(2.1, 3.6, 3.4, 0x3f6b3c), cone(1.6, 3.2, 5.4, 0x477544), cone(1.05, 2.8, 7.3, 0x4f7f4a)]);
+  many(firGeo, lambert({ flatShading: true }), firs);
+  const roundGeo = fuse([[new THREE.CylinderGeometry(0.2, 0.3, 3, 5), 0x6e5238, at(0, 1.5, 0)], [new THREE.IcosahedronGeometry(2.3, 0), 0x86a34a, at(0, 4.6, 0, 1, 0.9, 1)], [new THREE.IcosahedronGeometry(1.5, 0), 0x97b455, at(0.9, 6.0, 0.4)]]);
+  many(roundGeo, lambert({ flatShading: true }), rounds);
   many(fuse([[new THREE.DodecahedronGeometry(0.8, 0), 0x9c9488]]), lambert({ flatShading: true }), rocks);
+  // Close to the road (Finn approved the list, 2026-12-27: "things rushing past"): guardrail round the outside of the bends the hay does not line, trees a
+  // few feet off the white line, and rock where the hill stands over the road. Dice of their own, so nothing above moves. Looks only: nothing here is hit.
+  {
+    const dice = (() => { let q = 20261227; return () => (q = (q * 1664525 + 1013904223) >>> 0) / 4294967296; })();
+    const rails = [], stakes = [], nearFirs = [], nearRounds = [], walls = [];
+    for (let q = 10; q < hill.length - 4; q += 2) {
+      const p = hill.at(q), out = Math.abs(p.k) > 1 / 110 ? -Math.sign(p.k) : 0, hay = hill.haySide(q);
+      if (out && hay !== out) { const [x, y, z, h] = edge(q, out, 0.55); rails.push(at(x, y + 0.55, z, 1, 1, 1, h)); if (q % 4 === 0) stakes.push(at(x, y + 0.3, z, 1, 1, 1, h)); }
+      for (const side of [1, -1]) {
+        if (side === out || side === hay) continue;
+        const [x, , z, h] = edge(q, side, 1.7 + dice() * 2.6), y = land.height(x, z), over = land.height(...edge(q, side, 7).filter((_, i) => i !== 1 && i !== 3)) - p.y;
+        if (over > 1.6 && Math.sin(q * 0.021 + side) > -0.1) { if (dice() < 0.55) walls.push(at(x, y + 0.5, z, 1.3 + dice() * 1.5, 1.2 + dice() * 1.8, 1.3 + dice() * 1.5, dice() * 6)); continue; }
+        if (Math.sin(q * 0.013 + side * 2) + 0.5 * Math.sin(q * 0.051) < 0.15 || dice() > 0.3 || y < 2.2) continue;
+        const sc = 0.7 + dice() * 0.55;
+        (dice() < 0.6 ? nearFirs : nearRounds).push(at(x, y - 0.2, z, sc, sc * (0.9 + dice() * 0.35), sc, dice() * 6));
+      }
+    }
+    many(fuse([[new THREE.BoxGeometry(0.05, 0.3, 2.04), 0xb9bdc2]]), lambert(), rails);
+    many(fuse([[new THREE.BoxGeometry(0.09, 0.75, 0.09), 0x8d9197]]), lambert(), stakes);
+    many(firGeo, lambert({ flatShading: true }), nearFirs); many(roundGeo, lambert({ flatShading: true }), nearRounds);
+    many(fuse([[new THREE.DodecahedronGeometry(0.8, 0), 0x8f887d]]), lambert({ flatShading: true }), walls);
+  }
 }
 
 let board = buildBoard(set.board);
@@ -299,7 +323,7 @@ function restart(g = gate) {
   if (board.userData.kind !== set.board) { scene.remove(board); board = buildBoard(set.board); scene.add(board); }
   for (const m of cones.values()) m.rotation.set(0, 0, 0);
   if (gate) b.clock = null;
-  lines.clear(); fx.clear(); rider.userData.look.slide = rider.userData.look.down = 0; cam.fresh = true;
+  lines.clear(); fx.clear(); tape.ring.length = 0; tape.cur = tape.best = null; tape.due = 0; replay = null; rider.userData.look.slide = rider.userData.look.down = 0; cam.fresh = true;
   board.userData.thane.color.setHex(WHEEL_COLOR[b.wheels]);
   if (STREET) sign(G.name === 'The top' ? 'Easy Street' : G.name, G.name === 'The top' ? `Things to pop onto and over. ${usingPad ? '✕' : 'Space'} to push${b.kit.pop ? `, ${usingPad ? 'right stick back, then flick it forward' : 'hold K and let go'} to ollie` : '. This board has no tail: pick the cruiser or the park board in the menu'}.` : `A push away. ${usingPad ? '△' : 'R'} for another go.`, 4.2);
   else sign(G.name === 'The top' ? 'Kingpin Pass' : G.name, G.name === 'The top' ? `${((hill.finish - START) / MI).toFixed(1)} miles, ${Math.round(hill.drop * FT)} ft down. ${usingPad ? '✕' : 'Space'} to push off.` : 'A run-up, then the bend. △ or R for another go.', 3.4);
@@ -448,6 +472,52 @@ function rumble(pad, strong, weak) {
 // ---- A frame ----
 const lineColor = new THREE.Color();
 let kick = 0, lastSlide = null, drawing = true;
+// Where each wheel is on the road, and how hard it is being dragged (0 to 1).
+function marksOf(b, F) {
+  const W = WHEELS[b.wheels], marks = []; let drag = 0, slip = 0;
+  b.axle.forEach((A, k) => {
+    const hard = b.fall ? 0 : clamp((A.a - W.peak * 1.15) / 0.25, 0, 1) * clamp(Math.abs(A.slip) / 3, 0, 1);
+    drag = Math.max(drag, hard); slip = Math.max(slip, Math.abs(A.slip));
+    const z = (k ? -0.5 : 0.5) * b.kit.wheelbase, L = LOOKS[b.kind];
+    for (const side of [1, -1]) { const p = F.o.clone().addScaledVector(F.f, z).addScaledVector(F.l, side * L.track).addScaledVector(F.up, -L.deck + 0.006); marks.push([p.x, p.y, p.z, b.air ? 0 : hard]); }
+  });
+  return { marks, drag, slip };
+}
+// The replay (Finn approved the list, 2026-12-27: "a slow motion replay of your best slide of the run"). Every frame of each slide is kept as it was, with
+// most of a second each side; the best of the run (longest, more for a glove down and for how far round) plays after the finish at three tenths speed from
+// a camera stood beside the road. ✕ or Space skips it. Nothing is ridden again: the board's own numbers are shown again, so it is what happened.
+const tape = { ring: [], cur: null, best: null, due: 0 };
+let replay = null;
+const snap = b => ({ ...b, axle: b.axle.map(a => ({ ...a })), events: [], skid: b.skid ? { ...b.skid } : null });
+function record(dt) {
+  tape.ring.push({ b: snap(b), dt }); if (tape.ring.length > 45) tape.ring.shift();
+  if (b.out && !b.fall && !tape.cur) tape.cur = { frames: tape.ring.slice(0, -1), after: 0, score: 0 };
+  const c = tape.cur; if (!c) return;
+  c.frames.push(tape.ring[tape.ring.length - 1]);
+  if (!b.out) c.after += dt;
+  if (c.after > 0.9 || c.frames.length > 420 || b.fall) { if (c.score > (tape.best?.score ?? 0)) tape.best = c; tape.cur = null; }
+}
+function playReplay(dt, skip) {
+  const r = replay, slow = dt * 0.3; r.t += slow;
+  while (r.k < r.clip.frames.length && r.t >= r.clip.frames[r.k].dt) { r.t -= r.clip.frames[r.k].dt; r.k++; }
+  if (skip || r.k >= r.clip.frames.length) { replay = null; cam.fresh = true; signUntil = 0; fx.clear(); return; }
+  const f = r.clip.frames[r.k].b, out = poseAll(rider, board, f, hill, slow), { marks } = marksOf(f, out.frame);
+  fx.frame(slow, marks, out.gloveDown > 0.6 ? out.hands[0] : null, f.vx, f.vz, lineColor);
+  camera.position.copy(r.eye); cam.fov = camera.fov = clamp(2 * Math.atan(1.9 / Math.hypot(f.x - r.eye.x, f.z - r.eye.z)) * 180 / Math.PI, 12, 50); camera.updateProjectionMatrix(); camera.lookAt(f.x, f.y + 0.55, f.z);     // a long lens that keeps you the same size as you come past
+  sun.target.position.set(f.x, f.y, f.z); sun.position.copy(sun.target.position).addScaledVector(SUN, 130);
+  renderer.domElement.sky.position.copy(camera.position);
+  hud.speed.innerHTML = `${Math.round(speed(f) * MPH)}<small>MPH</small>`;
+  if (drawing) renderer.render(scene, camera);
+}
+function startReplay() {
+  const clip = tape.best, mid = clip.frames[Math.floor(clip.frames.length * 0.55)].b, side = Math.sign(angle(mid)) || 1;
+  // stood at the edge of the road a little past the middle of the slide, on the side the board's nose swings to if there is room: nothing grows there
+  const lim = HALF + SHOULDER - 0.1, want = clamp(mid.side + side * 4.5, -lim, lim), at = Math.abs(want - mid.side) > 2.4 ? want : clamp(mid.side - side * 4.5, -lim, lim), p = hill.at(mid.s + 4);
+  const eye = new THREE.Vector3(p.x + Math.cos(p.h) * at, p.y - p.bank * at + 0.75, p.z - Math.sin(p.h) * at);
+  let k = 0; while (k < clip.frames.length - 60 && Math.hypot(clip.frames[k].b.x - eye.x, clip.frames[k].b.z - eye.z) > 32 && !clip.frames[k].b.out) k++;    // not the long roll up to it
+  replay = { clip, k, t: 0, eye }; fx.clear();
+  sign('Replay', `Your best slide of the run · ${usingPad ? '✕' : 'Space'} skips`, 60);
+}
 function frame(dt, pad, i, ui) {
   if (ui.menu && !paused) { openMenu(true); return; }
   if (ui.again) restart(gate);
@@ -457,6 +527,8 @@ function frame(dt, pad, i, ui) {
   if (ui.up || ui.down) set.dial = (set.dial + (ui.down ? 1 : -1) + DIALS.length) % DIALS.length;
   if (ui.left || ui.right) { const [id, , lo, hi] = DIALS[set.dial]; set.feel[id] = Math.round(clamp(set.feel[id] + (ui.right ? 0.05 : -0.05), lo, hi) * 100) / 100; keep(); }
   if (DEMO) i = autopilot(b, hill, 0.6);
+  if (replay) { playReplay(dt, i.push || ui.again || ui.next || ui.prev); return; }
+  if (drawing && !DEMO && tape.due > 0 && (tape.due -= dt) <= 0 && tape.best) { startReplay(); return; }
 
   acc = Math.min(acc + dt, 0.1);
   while (acc >= 1 / 120) {
@@ -476,6 +548,7 @@ function frame(dt, pad, i, ui) {
       if (e.fall) { sound[e.fall === 'hay' ? 'hay' : 'fall'](); kick = 1; sign({ hay: 'Into the hay', grass: 'Grass', wobble: 'Speed wobbles', hook: 'Hooked up', slip: 'Slipped out', kerb: 'Caught the edge', flip: 'Not round yet', slam: 'Too far down' }[e.fall], { hook: 'It gripped before you were ready for it. Ease the slide stick home, or put a glove down.', wobble: 'Stood up too fast for the trucks. Tuck, or carve, before it builds.', grass: 'Wheels this small stop dead in it.', slip: 'More than the wheels would hold.', kerb: 'Not enough height: the wheels met it.', flip: 'The board was still turning when you came down. Pop higher, or flick sooner.', slam: 'That is a long way down for knees.' }[e.fall] || '', 2.2); }
       if (e.hooked) {
         const h = e.hooked, name = h.kind === '180' ? `180 ${h.glove ? 'glove down' : 'slide'}` : h.kind === 'check' ? `${h.heel ? 'Heelside' : 'Toeside'} check` : `${h.heel ? 'Heelside' : 'Toeside'} ${h.glove ? 'glove down' : 'stand-up'}`;
+        if (tape.cur) tape.cur.score = h.feet * (h.glove ? 1.3 : 1) * (0.5 + h.steep / 90);
         lastSlide = `${name}<small>${Math.round(h.feet)} ft · ${Math.round(h.steep)}° · took off ${Math.max(0, Math.round(h.shed))} mph</small>`; slideUntil = performance.now() + 2600;
         sound.hook(clamp(b.off / 0.4, 0, 1)); kick = Math.max(kick, clamp(b.off / 0.35, 0.2, 1));
       }
@@ -483,28 +556,22 @@ function frame(dt, pad, i, ui) {
       if (e.finish) {
         const best = set.best[bestKey()], isBest = gate === 0 && (!best || e.finish < best);
         if (isBest) { set.best[bestKey()] = e.finish; keep(); }
-        sound.done();
+        sound.done(); tape.due = 2.4;
         sign(clockText(e.finish), `${isBest ? 'Your best yet. ' : best ? `Best ${clockText(best)}. ` : ''}Top speed ${Math.round(b.top * MPH)} mph · ${b.slides} slide${b.slides === 1 ? '' : 's'}, the longest ${Math.round(b.longest)} ft${b.spins ? ` · ${b.spins} 180${b.spins > 1 ? 's' : ''}` : ''} · ${b.falls ? `down ${b.falls} time${b.falls > 1 ? 's' : ''}` : 'never down'}<br>${usingPad ? '△' : 'R'} to go again`, 12);
       }
     }
   }
 
-  const v = speed(b), out = poseAll(rider, board, b, hill, dt), F = out.frame, W = WHEELS[b.wheels];
+  record(dt);
+  const v = speed(b), out = poseAll(rider, board, b, hill, dt), F = out.frame;
   sip.frame(dt, i.sip ?? null, rider, b, out);
   window.boarding.feet = out.feet.map(p => { const d = p.clone().sub(F.o); return [d.dot(F.f), d.dot(F.l), d.dot(F.u)]; });   // for tests: each foot along, across and over the deck
   // What the wheels leave on the road, and how hard they are being dragged.
-  let drag = 0, slip = 0;
-  const marks = [];
-  b.axle.forEach((A, k) => {
-    const hard = b.fall ? 0 : clamp((A.a - W.peak * 1.15) / 0.25, 0, 1) * clamp(Math.abs(A.slip) / 3, 0, 1);
-    drag = Math.max(drag, hard); slip = Math.max(slip, Math.abs(A.slip));
-    const z = (k ? -0.5 : 0.5) * b.kit.wheelbase, L = LOOKS[b.kind];
-    for (const side of [1, -1]) { const p = F.o.clone().addScaledVector(F.f, z).addScaledVector(F.l, side * L.track).addScaledVector(F.up, -L.deck + 0.006); marks.push([p.x, p.y, p.z, b.air ? 0 : hard]); }
-  });
+  const { marks, drag, slip } = marksOf(b, F);
   lines.lay(marks, lineColor.setHex(WHEEL_COLOR[b.wheels]).lerp(WHITE, 0.35));
   fx.frame(dt, marks, out.gloveDown > 0.6 && v > 3 ? out.hands[0] : null, b.vx, b.vz, lineColor);
   cam.slide = drag;
-  sound.update({ v: b.air ? 0 : v, tuck: b.tuck, slide: drag, slip, race: b.wheels === 'race', glove: out.gloveDown, foot: b.foot, wobble: b.shake, down: !!b.fall });
+  sound.update({ v: b.air ? 0 : v, tuck: b.tuck, slide: drag, slip, race: b.wheels === 'race', glove: out.gloveDown, wet: b.wet || 0, foot: b.foot, wobble: b.shake, down: !!b.fall });
   kick = Math.max(0, kick - 5 * dt);
   rumble(pad, Math.max(kick, b.shake > 0.25 ? 0.25 + 0.6 * b.shake : 0, b.fall ? 0.35 * Math.min(1, v / 6) : 0), Math.max(drag * (0.3 + 0.5 * Math.min(1, slip / 10)), 0.12 * b.foot * Math.min(1, v / 4), 0.5 * kick));
   moveCamera(dt);

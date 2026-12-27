@@ -252,3 +252,50 @@ Finn, on the list: "now and next seems good. Later is correctly named."; then "c
   in a tuck, none in a slide. Stood at speed the arms are back down (they had been put out at shoulder height earlier the same day, and looked stiff).
 - **Wind** (boardfx.js): up to 26 thin streaks past the camera from 27 mph, full by 49. The view now widens to 75 degrees, not 82: wider made the rider tiny.
 - Unfelt, all of it. Not built from "now": things standing close to the road. Not measured: frame cost on the Mac (three draws more than before the day began).
+
+## Close to the road, banking, gloves (2026-12-27, late night)
+
+The rest of the list Finn approved ("now and next seems good"), as far as it went:
+
+- **Close to the road** (boarding.js, after the trees): guardrail round the outside of every bend tighter than 360 ft that the hay does not line, trees 5 to
+  14 ft off the white line in drifts, and rock where the land stands 5 ft or more over the road. Dice of their own, so nothing placed before moved. Looks
+  only: nothing of it is hit (past the shoulder is still grass, which throws you). Five more kinds of instanced mesh, drawn by patch like the rest.
+- **Banking** up to 8% in the bends (it was 6%). **The road was not narrowed**: at 20 or 21 ft, or with 10% banking, the computer rider runs off before the
+  46 ft hairpin (near 1090 m), on either wheels. It rides the last foot of the road into that bend and has no margin; making it kick its slide out to the
+  side it needs moved the fall to 946 m. Narrowing needs its line into a slide rewritten first. Not done.
+- **Gloves**: bare hands get leather work gloves under the pucks on the board's page (the pucks were always there). The helmet is still the skate lid: a
+  full-face needs a head piece the clothes do not have yet.
+- **Sound**: wind drops 45% and lower in a tuck (it was 25%), and a wet patch hisses a little. Measured only by reading the numbers; unheard. The wheels'
+  roar by speed, the slide takes and howl by slip, and the puck were already there.
+- **Replay** (`tape`, `record`, `playReplay`, `startReplay` in boarding.js). Every frame of each slide is kept as it was (a copy of the board's numbers),
+  with 0.75 s before and 0.9 s after. The best of the run (feet, times 1.3 for a glove down, times how far round) plays 2.4 s after the finish at three
+  tenths speed, from a camera stood at the edge of the road with a long lens that keeps you the same size as you pass; smoke and grit are made again,
+  the marks are the ones already on the road. ✕ or Space skips it, a restart ends it. Not in the demo. Nothing is ridden again, so it cannot differ
+  from what happened. Seen in headless stills only; unfelt. About 45 small copies a second are made while riding: cost on the Mac not measured.
+
+## Real motion from clips
+
+- Finn (2026-12-27), of matching real footage: "just to make the rider sort of, I don't know, look much smoother on the board", and "potentially similar
+  stuff with like skiing ... and maybe even kendama too". So a clip's own motion, not only its look, is to be put on the rider. First: one heelside slide,
+  shown beside the stances as they are, before anything reaches players. Finn's own two slides are the first (2026-12-27): see "by eye" below.
+- Finn (2026-12-27): "I want to use like the most easily obtainable open source good thing for this that I can", and "I'm even kind of curious just what
+  Opus itself could do, even with low frame rate."
+- The easy way: `tools/mocap/track_easy.ipynb` on Google Colab, one cell, RTMW3D through rtmlib (both Apache 2.0, no account). It gives each point's
+  place in the picture and its depth from the hips; `lift` in track_easy.py finds how far off the rider is from the length of the bones. Tried only with
+  a stand-in for the tracker (within 4 cm on average, 14 at the worst, with noise, lost frames and wrong points put in): **not yet run on a GPU.**
+- By eye: Opus marked the joints on 38 stills of a heelside and a toeside (30 frames a second, 1080p, the rider 280 to 520 pixels tall), and a fit put them
+  back in 3D: bones of one length, feet on the deck, near a rough guess of the stance where the picture can't say which hand is nearer. The marks and the
+  fitted body agree within 1.2 cm at the middle, 15 at the worst. That says it fits the picture, not that the depth is right. Beside it, the game's stances
+  stand too tall, keep the hands too close and, on a toeside, leave the back knee up: on the clip it goes down to the deck.
+- MediaPipe's pose model, tried on the same clips, lost the rider in 3 frames of 10 and often had the legs wrong.
+- The most exact way: `tools/mocap/track_rider.ipynb` on Google Colab gives a file of numbers and a film with the bones drawn on it; `node tools/mocap/retarget.mjs
+  clip.motion.json clip.poses.json` puts that body on the deck (says heelside or toeside, how far round, when); `node tools/mocap/film.mjs clip.poses.json
+  out.mp4` films it beside the rider as it is now. `node tools/mocap/retarget_check.mjs` tries the middle step on made-up riders: a body shaken by 1.2 cm
+  and thrown off in three places comes back within 2 cm on average, 9 at the worst.
+- In the game: `rider.userData.motion = { pose, w }` in boardlook.js stands a tracked body in for the stance (w 0 to 1). Nothing sets it yet, and with it
+  unset nothing is different. How it keeps time with the physics (kick-out, hold, hook-up) is still to be settled.
+- That one's tracker is SAM 3D Body (Meta's SAM License, which allows this), the road's slope from Depth Anything V2 Metric Outdoor Small (Apache 2.0). Not
+  GVHMR or anything on SMPL (its license is for non-commercial research), and not MoGe's weights (non-commercial).
+- The tracker does not see the board. Where it points comes from the two ankles, so both feet must be on it, and its angle is measured from where it
+  pointed at the start (or from `ahead` in the file, if it says), seen by a camera that follows: a camera that swings on its own puts that angle off.
+- Clips and the films made from them stay out of this repository: it is public, and they show people.
