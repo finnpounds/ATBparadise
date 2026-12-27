@@ -207,7 +207,7 @@ expect(STASHES.length >= 60 * SNUG, `only ${STASHES.length} stashes could be pla
 // for a shift asked for while coasting, with the ring it is waiting to go to lit. Its arrow points the way to shift, never past the last cog.
 {
   const D = await import('./src/geardial.js'), P = await import('./src/physics.js'), tune = { ...P.NEUTRAL, rings: [24, 36, 46], cogs: [28, 24, 20, 17, 15, 13, 12], shiftTime: 0.5 };
-  const flat = { SURFACES: world.SURFACES, HALF: 9999, height: () => 0, surfaceAt: () => 'road', blocked: () => null }, b = P.createBike(0, 0, 0, flat, tune), c = D.freshChain(), none = { steer: 0, lean: 0, front: 0, rear: 0, brake: 0, stand: 0, hop: 0, hopHeld: 0, walk: 0, shift: 0, shiftFront: 0 };
+  const flat = { SURFACES: world.SURFACES, HALF: 9999, height: () => 0, surfaceAt: () => 'road', blocked: () => null }, b = P.createBike(0, 0, 0, flat, tune), c = D.freshChain(), none = { pedal: 0, steer: 0, lean: 0, front: 0, rear: 0, brake: 0, stand: 0, hop: 0, hopHeld: 0, walk: 0, shift: 0, shiftFront: 0 };
   const ride = (n, i) => { for (let k = 0; k < n; k++) { P.stepBike(b, { ...none, ...i, shift: k ? 0 : i.shift ?? 0, shiftFront: k ? 0 : i.shiftFront ?? 0 }, 1 / 60, flat); D.stepChain(c, b, 1 / 60); } };
   b.auto = false; b.ring = 1; b.cog = 3; b.vz = 7; ride(60, { pedal: 1 });
   expect(c.ring === 1 && c.cog === 3, 'the gear picture does not show the gear you are in');
@@ -215,6 +215,14 @@ expect(STASHES.length >= 60 * SNUG, `only ${STASHES.length} stashes could be pla
   while (b.shifting > 0) ride(1, { pedal: 1 }); expect(c.cog === 4, 'the chain on the gear picture lands after the real one');
   ride(30, { pedal: 0, shiftFront: 1 }); expect(b.ring === 1 && c.ring === 1 && D.asked(b)[0] === 2, 'a shift asked for while coasting is not shown waiting');
   ride(90, { pedal: 1 }); expect(b.ring === 2 && c.ring === 2 && D.asked(b)[0] === 2, 'the shift that waited never landed on the gear picture');
+  // Stopped: one click each way on each lever, however often it is pressed; the chain stays till the cranks turn, then lands there. Rolling, as many as you click.
+  const stop = (ring, cog) => { b.ring = ring; b.cog = cog; b.vx = b.vz = 0; b.shifting = 0; b.queued.rear = b.queued.front = 0; ride(20, {}); }, press = (n, i) => { for (let k = 0; k < n; k++) ride(4, i); };
+  stop(0, 2); press(3, { shift: 1 }); press(3, { shiftFront: 1 });
+  expect(b.cog === 2 && b.ring === 0 && c.cog === 2 && `${D.asked(b)}` === '1,3', 'stopped, the levers should wind on one click each and the chain stay put');
+  press(2, { shift: -1 }); expect(`${D.asked(b)}` === '1,1' && b.queued.rear === -1, 'stopped, the rear lever should go back one the other way');
+  ride(90, { pedal: 1 }); expect(b.ring === 1 && b.cog === 1 && c.ring === 1 && c.cog === 1 && Math.hypot(b.vx, b.vz) > 1, 'the gear picked at a stop is not the one the first pedal strokes shift into');
+  stop(0, 6); press(2, { shift: 1 }); expect(b.queued.rear === 0, 'a click past the last cog should not wait');
+  stop(1, 2); b.vz = 6; press(3, { shift: 1 }); expect(b.queued.rear === 3, 'clicks while coasting should all wait');
   const at = o => D.hint({ tune, vx: 0, vz: 6, ratio: 36 / 17, rpm: 90, gearPower: 1, pedalling: true, ...o });
   expect(at({}) === 0 && at({ rpm: 125 }) === 1 && at({ gearPower: 0.5 }) === -1 && at({ rpm: 125, ratio: 46 / 12 }) === 0 && at({ gearPower: 0.5, walking: true }) === 0, 'the arrow on the gear picture points the wrong way');
 }
