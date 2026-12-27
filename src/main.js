@@ -157,6 +157,7 @@ import { createTrailWorkMesh } from './trailworkMesh.js';
 import { plantsFor, inMonths, thin } from './plants.js';
 import { flowersFor } from './flowers.js';
 import { createLivestock } from './livestock.js';
+import { createEarshot } from './earshot.js';
 import { findHerds, herdsKeepOff } from './herds.js';
 import { layClubs } from './clubs.js';
 import { layBrass } from './brass.js';
@@ -196,6 +197,9 @@ import { pistes } from './pistes.js';
 import { createHorseJobs, FINDER, PAY as HORSE_PAY } from './horsejobs.js';
 import { createLetterbox } from './horsepost.js';
 import { layHorsePlaces, COURSES as HORSE_PLACES } from './horsecourse.js';
+import { layBoxes } from './boxspots.js';
+import * as boxes from './boxes.js';
+import { createBoxMesh } from './boxMesh.js';
 import { layHikes, treads, HIKES } from './hikes.js';
 import { createHikes, saysHow } from './hikeMesh.js';
 import { createHiking } from './hiking.js';
@@ -241,11 +245,11 @@ import { layFills, stopAt, stopOffer, useStop, treat } from './fills.js';
 import { createTrains } from './trains.js';
 import { createFog } from './fog.js';
 import { PAY as HELI_PAY, settle as settleHeli } from './helifix.js';
-import { HUBS, WOODS, PARTY, partyOn, beat, createHangouts, beside } from './hangouts.js';
+import { HUBS, WOODS, PARTY, MEET, partyOn, beat, createHangouts, beside } from './hangouts.js';
 import { createHubLooks } from './hubMesh.js';
 import { book as questBook, onNow, ready, start as startQuest, end as endQuest, KINDS as QUEST_KINDS, barkeep, someoneFor, rumour, wantedPart, partName, spare as questSpare,
   PHOTO, photoWant, photoMatches, LOST, lostSpot, bonkTop, BONK_PAY, sunsetTop, RUNS, climb as climbOf, kaiWkg, CLIMB_PAY, LEND_KM, lend, lentBack } from './quests.js';
-import { takeOne, pick as pickSnack, addBeer, HOUSE_BEER, SNACKS } from './snacks.js';
+import { takeOne, pick as pickSnack, addBeer, HOUSE_BEER, SNACKS, hadCoffee } from './snacks.js';
 import { lose as loseSpare } from './spares.js';
 import { layRailbike } from './railbike.js';
 import { layGrinds, railFor } from './grindspots.js';
@@ -275,7 +279,6 @@ dogTrials.layTrials();   // the hurdles on Loch Ring's trials field (sheepdog.js
 { const n = TEST && +new URLSearchParams(location.search).get('chapter'); if (n >= 2) { if (n === 3 && !state.chapter) sessionStorage.setItem('altbike.train', ticket('wheelhouse', MAP_ID)); state.chapter ??= n; skipLessons(state); state.pass = true; } }   // ?test&map=wheelhouse&chapter=2: straight to the second chapter; ?test&map=fourwinds&chapter=3 to the third
 if (BARE) { delete state.work; if (state.tracked) delete state.tracked; } else repairs.begin(state);    // (not in Story mode, whose Hal has a list of his own: Finn, 2026-12-26: "trying to talk to hal ... but it only lets me enter the shop")
 // a brand new game on Starling Island is on the story's first chapter, its things broken (repairs.js)
-dress(state);            // and what lies in its stashes is what a story has by now (loot.js)
 layCrossings(repairs.fixed(state, 'bridge') ? null : BRIDGE);          // then the bridges over the gaps, whole and broken: a rope bridge, a log, a trestle (crossings.js)
 layDraws();              // and the bridges that raise and lower are put to work: their boats, their barriers, a bench each side (drawbridges.js)
 fitLifts();              // and on the finished ground, each lift's towers are fitted to it so no cable, chair or hung bike goes through a hill (liftlines.js)
@@ -301,7 +304,10 @@ clearSights(MAP_ID, SECOND);   // and whatever still grows in front of a cutscen
 layGrinds(bigKeep(HERDS, LAIRS));   // and last of all the rails, logs and ledges to grind, on ground nothing has wanted (grindspots.js)
 if (!SECOND) cutRuns(world);   // and the ski runs' swaths through the woods beside the lifts are cut, after everything that looks for open ground has found its own (pistes.js)
 if (!SECOND) layHorsePlaces(world);   // then the places only a horse gets up, beside the fields the horses graze in (horsecourse.js)
-if (!SECOND) layHikes(world);   // and last, the footpaths, stairs and boardwalks through the country between the trails (hikes.js)
+if (!SECOND) layHikes(world);   // and then the footpaths, stairs and boardwalks through the country between the trails (hikes.js)
+layBoxes();              // and last of all what there is to find goes into boxes at the places you ride to (boxspots.js)
+if (SECOND) boxes.fill(boxes.BOXES.filter(b => !b.lock));   // (no locked ones in a told story or Story mode, which have no favors to earn a key by)
+dress(state);            // and what lies in them is what a story has by now (loot.js)
 world.openLawns();       // and a city's lawns, paved till now so that nothing was put on them, are grass (city.js)
 
 const bareAt = (x, z) => world.height(x, z, false);   // the ground under any floor: what a platform, a porch or a dock is drawn from
@@ -1848,50 +1854,24 @@ function workHere(job) {
   });
 }
 
-// Stashes: the part itself, lying where somebody left it (tune-up kits are a red toolbox). Gone once taken.
-const crates = world.STASHES.map((s, i) => {
-  if (state.found.includes(i)) return null;
-  const item = s.cloth ? buildItem('cloth', CLOTH[s.cloth]) : s.supply ? buildItem('supply', { kind: s.supply }) : buildItem(s.kits ? 'kit' : s.gear ?? s.slot, s.kits ? {} : s.gear ? (s.gear === 'sling' ? SLINGS[s.id] : s.gear === 'rod' ? { id: s.id, ...RODS[s.id] } : {}) : PARTS[s.slot].find(q => q.id === s.id));
-  item.position.set(s.x, world.height(s.x, s.z), s.z);
-  item.rotation.y = i * 2.4;
-  item.traverse(o => { o.updateMatrix(); o.matrixAutoUpdate = false; });   // it lies still: no matrix worked out again
-  scene.add(item);
+// What there is to find is in boxes (boxes.js, boxMesh.js); a thing taken out of one is drawn by itself for a moment.
+const boxMesh = window.boxMesh = createBoxMesh({ scene, world, state, itemFor(s) {
+  const item = s.cloth ? buildItem('cloth', CLOTH[s.cloth]) : s.supply ? buildItem('supply', { kind: s.supply })
+    : buildItem(s.kits ? 'kit' : s.gear ?? s.slot, s.kits ? {} : s.gear ? (s.gear === 'sling' ? SLINGS[s.id] : s.gear === 'rod' ? { id: s.id, ...RODS[s.id] } : {}) : PARTS[s.slot].find(q => q.id === s.id));
+  if (item.userData.stump) item.remove(...item.userData.stump);
   return item;
-});
-// A bright marker turns and bobs over each one, so it can be spotted through the undergrowth, in the
-// colour of what is there (world.RARITY): gold over a common part, blue over a rare one (a frame, hub,
-// rims or gear), violet over a grail frame, red over tune-up kits. Unlit, so it glows even in shade.
-const markerShape = new THREE.OctahedronGeometry(0.42);
-let stashTurn = 0;
-const hovers = world.STASHES.map((s, i) => {
-  if (!crates[i]) return null;
-  const m = new THREE.Mesh(markerShape, new THREE.MeshBasicMaterial({ color: world.RARITY[world.rarity(s)].color }));
-  m.position.set(s.x, world.height(s.x, s.z) + 2.4, s.z);
-  m.userData.y = m.position.y;
-  scene.add(m);
-  return m;
-});
+} });
 
-// Fresh drops (drops.js): drawn like stashes, and redrawn when one moves on or is taken. Returns those lying out now.
-const dropShown = new Map();     // key -> [item, marker]
-let dropSig = '', dropsNow = [];
+// Fresh drops (drops.js) lie in cardboard boxes (never called parcels where you can read it: those are what you carry for the shops), and are drawn anew when one moves on. One you have opened stays till you have gone. Returns those out now, as boxes.
+let dropSig = '', dropsNow = [], parcels = [];
 function showDrops() {
-  const sig = Math.floor((state.odo ?? 0) * drops.DROPS / drops.EVERY) + '|' + (state.drops?.length ?? 0);   // a drop moves every EVERY / DROPS metres
-  if (sig === dropSig) return dropsNow;
+  const at = activities.standing() ?? bike, sig = Math.floor((state.odo ?? 0) * drops.DROPS / drops.EVERY) + '|' + (state.drops?.length ?? 0), gone = parcels.some(p => p.taken && Math.hypot(p.x - at.x, p.z - at.z) > 60);   // a drop moves every EVERY / DROPS metres
+  if (sig === dropSig && !gone) return dropsNow;
   dropSig = sig;
   state.drops = drops.prune(state.odo, state.drops ?? []);
-  dropsNow = drops.live(state.odo, state.drops).map(d => dressDrop(state, d));
-  for (const [key, meshes] of dropShown) if (!dropsNow.some(d => d.key === key)) { scene.remove(...meshes); dropShown.delete(key); }
-  for (const d of dropsNow) if (!dropShown.has(d.key)) {
-    const item = d.cloth ? buildItem('cloth', CLOTH[d.cloth]) : d.supply ? buildItem('supply', { kind: d.supply }) : buildItem(d.kits ? 'kit' : d.slot, d.kits ? {} : PARTS[d.slot].find(q => q.id === d.id));
-    item.position.set(d.x, world.height(d.x, d.z), d.z);
-    item.rotation.y = d.g * 2.4 + d.k;
-    const m = new THREE.Mesh(markerShape, new THREE.MeshBasicMaterial({ color: world.RARITY[world.rarity(d)].color }));
-    m.position.set(d.x, world.height(d.x, d.z) + 2.4, d.z);
-    m.userData.y = m.position.y;
-    scene.add(item, m);
-    dropShown.set(d.key, [item, m]);
-  }
+  parcels = parcels.filter(p => p.taken && Math.hypot(p.x - at.x, p.z - at.z) <= 60);
+  dropsNow = drops.live(state.odo, state.drops).map(d => dressDrop(state, d)).map(d => ({ id: `drop:${d.key}`, no: d.k * 7 + d.g, style: 'parcel', x: d.x, z: d.z, a: d.a ?? 0, spot: `in a cardboard box ${d.spot}`, drop: d, tint: '#' + world.RARITY[world.rarity(d)].color.toString(16).padStart(6, '0') }));
+  boxMesh.show([...boxes.BOXES, ...dropsNow, ...parcels]);
   return dropsNow;
 }
 
@@ -2831,7 +2811,7 @@ function missions(now = performance.now()) {
   if (gang && !gang.dud) out.push({ id: 'group', group: 'Errands', title: gang.riding ? `Ride the ${gang.ride.name} with ${gang.names}` : nextRide(state), note: gang.riding ? 'Stay with the group' : 'Ride to the co-op and press Enter', at: gang.riding ? { x: gang.members[0].x, z: gang.members[0].z } : { x: gang.start[0], z: gang.start[1] } });
   for (const t of state.tips ?? []) if (!state.found.includes(t.i)) {
     const st = world.STASHES[t.i];
-    out.push({ id: `tip:${t.i}`, group: 'Tips', title: t.title ?? `${t.who}'s stash`, note: `${t.who} told you of it: look about where the ? is`, at: { x: st.x, z: st.z } });
+    out.push({ id: `tip:${t.i}`, group: 'Tips', title: t.title ?? `${t.who}'s box`, note: `${t.who} marked it: ${st.spot || 'where the ? is'}`, at: { x: st.x, z: st.z } });
   }
   for (const r of riders.riders) if (r.broken) out.push({ id: `rider:${r.name}`, group: 'Errands', title: `Help ${r.name}`, note: 'Broken down by the trail', at: { x: r.x, z: r.z } });
   for (const [k, b] of builds(state).filter((b, k) => !k || b.stand).entries()) {   // each bike on a stand at home: the shop with the most of what it needs, then home to finish it
@@ -3124,7 +3104,7 @@ const settings = createSettings({ bike, sound, triggers, feelCard, actions: { ke
   missions: () => jobs.open(), tree: () => openTree(), hasTree: () => !!school, tricks: () => jobs.open(MOVES_GROUP), toLearn: () => toLearn(state, padSeen, touch.active).length,
   objective: () => { const g = !alleycat && followed(); return g ? `★ ${g.goal}${g.progress ?? ''}${g.target ? ` · ${US.far(Math.hypot(g.target.x - here().x, g.target.z - here().z))} ${compass(g.target.x - here().x, g.target.z - here().z)}` : ''}` : alleycat ? 'Racing the alleycat' : 'Ride wherever you like.'; },
   learning: () => learning(state), skip: () => { skipLessons(state); save(); toast('Lessons skipped. The story starts at the co-op. Learn tricks, in the notebook on the pause menu, has the rest whenever you like.', 6); },
-  tally: () => SECOND ? `${state.caps} caps · ${US.miles(state.odo ?? 0)} miles ridden` : `${state.caps} caps · ${(t => `${t.got}/${t.of} passport stamps`)(passportTotal(state))} · ${state.found.length}/${world.STASHES.length} stashes · ${US.miles(state.odo ?? 0)} miles ridden`
+  tally: () => SECOND ? `${state.caps} caps · ${US.miles(state.odo ?? 0)} miles ridden` : `${state.caps} caps · ${(t => `${t.got}/${t.of} passport stamps`)(passportTotal(state))} · ${state.found.length}/${world.STASHES.length} finds · ${US.miles(state.odo ?? 0)} miles ridden`
     + (d => ` · Today ${d.n}/${d.all}${d.next ? ` (${d.next.name} at ${d.nextNeed})` : ' 💎'}${d.clifford === 'gone' ? '' : ' · Matt Clifford on'}`)(daySummary(state, awardCan())) } });
 window.sound = sound;
 
@@ -3828,12 +3808,12 @@ function fixMenu() {
 // Another rider at a venue: play a round against them, or sit down for a coffee with them at the café.
 const PLAY = { disc: 'play disc golf with', golf: 'play mini golf with', range: 'race the biathlon against', kendama: 'play kendama with', coffee: 'have a coffee with' };
 const SAYS = { won: 'Nice one. I want a rematch some time.', lost: 'Ha! Better luck next time. Good game, though.', tie: "Can't split us. Next time.", left: 'No worries. See you out there.' };
-const CHAT = ['Best part of the ride, this.', "I found a stash up by the water once. Didn't tell anyone.", 'Light on the trees this time of day, eh?', 'Have you ridden the far side yet? Worth it.', 'Old bikes are just more fun. There, I said it.'];
+const CHAT = ['Best part of the ride, this.', "I found a box up by the water once. Didn't tell anyone.", 'Light on the trees this time of day, eh?', 'Have you ridden the far side yet? Worth it.', 'Old bikes are just more fun. There, I said it.'];
 function joinRider(r) {
   const kind = r.at.venue;
   if (outing?.who.includes(r)) { outing = null; if (state.tracked === 'outing') state.tracked = null; }   // you made it
   if (kind === 'coffee') return activities.menu(`${r.name} is having a coffee`, [{ label: `Sit down with ${r.name}`, note: `They pour you one: ${COFFEE_LASTS / 60} minutes of coffee, on them`, go() {
-    state.boost = Math.max(state.boost, COFFEE_LASTS);
+    hadCoffee(state, COFFEE_LASTS);
     bike.tune = tuneNow();
     riders.join(r, false);
     speak(r.name, 'Coffee outside', `“${bringUp(state, week(state).n, r.id) ?? CHAT[Math.floor(Math.random() * CHAT.length)]}”`, 7);
@@ -3852,7 +3832,7 @@ function joinRider(r) {
     } }, theirBike(r)]);
 }
 // A rider going by while you're stopped: call them over to hang out (activities.hangOnFoot). They pull over and stand facing
-// where you'll stand off the bike. The first time with each of them on a map, they tell you of a stash near by (a waypoint).
+// where you'll stand off the bike. The first time with each of them on a map, they tell you of a box near by (a waypoint).
 const hungAt = new Map();                     // rider id -> when you last hung out, so the same one isn't offered again straight off
 const callable = () => Math.hypot(bike.vx, bike.vz) < 1 && !sprint && !activities.racing() && !activities.busy()
   && riders.passing(bike.x, bike.z, 15, r => !(performance.now() - (hungAt.get(r.id) ?? -1e9) < 180e3));
@@ -3998,6 +3978,7 @@ function picnicking(dt) {
   const at = activities.walker(), p = at?.position ?? bike, h = daylight();
   picnics.step(dt, { x: p.x, z: p.z, look: at ? at.rotation.y : bike.heading }, h.elev > 0.12 && !state.weather.raining && !(state.weather.wet > 0.5) && !year.snowing && !(year.snow > 0.05));
 }
+activities.setBox((x, z) => { const b = boxHere(x, z, boxes.REACH); return b && !b.shut && !orderHere(x, z, true) ? { name: '', say: b.label, place: true, go: b.go } : null; });
 activities.setNearby((x, z) => {               // on foot: a rider going by within 6 m, to hang out with where you stand
   const at = placeOnFoot(x, z);
   if (at) return at;
@@ -4014,8 +3995,8 @@ activities.setNearby((x, z) => {               // on foot: a rider going by with
     activities.hangOnFoot(r, result => hangDone(r, result), x, z);
   } };
 });
-// What is picked up by coming close, riding or on foot (px, pz: the bike, or you walking; v: how fast): stashes, fresh drops,
-// Pete's saddlebag, caps, litter, race plates, summits, hidden workshops, and the full map's fog. Marks for the minimap go in marks.
+// What is picked up by coming close, riding or on foot (px, pz: the bike, or you walking; v: how fast):
+// Pete's saddlebag, caps, litter, race plates, summits, hidden workshops, and the full map's fog. Marks for the minimap, the boxes' too, go in marks.
 function riderEvents(list) {
   for (const e of list) {
     if (meetups.event(e)) continue;
@@ -4114,9 +4095,9 @@ function storyEvents(list) {
     else if (e.kind === 'refit') refit();
     else if (e.kind === 'parts') setTimeout(() => { if (!workshop.isOpen()) openParts('bike'); });      // after this frame's button is let be
     else if (e.kind === 'reveal') fog.reveal(e.x, e.z, e.r);
-    else if (e.kind === 'tip') {                          // the nearest stash not found or told of yet
-      const known = new Set([...state.found, ...state.revealed]), i = world.STASHES.map((s, k) => [Math.hypot(s.x - e.x, s.z - e.z), k]).filter(q => !known.has(q[1])).sort((a, b) => a[0] - b[0])[0]?.[1];
-      if (i !== undefined) { state.revealed.push(i); (state.tips ??= []).push({ i, who: e.who, title: e.title }); }
+    else if (e.kind === 'tip') {                          // the nearest box not opened or told of yet
+      const known = new Set([...state.found, ...state.revealed]), i = boxes.untold({ found: [...known], revealed: [] }, e.x, e.z)[0]?.i;
+      if (i !== undefined) { boxes.reveal(state, i); (state.tips ??= []).push({ i, who: e.who, title: e.title }); }
     }
     else if (e.kind === 'mend') { world.mendCrossing(e.crossing); gapBridges.show(e.crossing, 1); minimap.bridges(); }
     else if (e.kind === 'van') afterScene(() => toast('Bev’s van is here, and it’s going back your way.', 6));
@@ -4280,19 +4261,6 @@ addEventListener('keydown', e => {
 }, true);
 addEventListener('keyup', e => { if (swallow === e.code) swallow = null; }, true);
 addEventListener('pointerdown', e => { if (!cutscene.on()) return; sound.start(); e.preventDefault(); e.stopImmediatePropagation(); cutscene.skip(); }, true);
-function bobMarkers(now) {
-  const bob = h => {                                   // the markers over the crates and drops turn and bob
-    h.rotation.y = now / 650;
-    h.position.y = h.userData.y + Math.sin(now / 480 + h.position.x) * 0.2;
-  };
-  // A stash and its marker past 170 m are a few pixels in the haze: not drawn, a few of them looked at each frame.
-  for (let k = 0; k < 12; k++) {
-    const i = stashTurn = (stashTurn + 1) % hovers.length, h = hovers[i];
-    if (h?.parent) { const near = (h.position.x - camera.position.x) ** 2 + (h.position.z - camera.position.z) ** 2 < (h.visible ? 170 * 170 : 160 * 160); h.visible = crates[i].visible = near; }
-  }
-  for (const h of hovers) if (h?.parent && h.visible) bob(h);
-  for (const [, h] of dropShown.values()) bob(h);
-}
 // What walking shares with riding: the ground drawn round you, the shed, what you carry left at a workshop or home, the story and
 // the tours, the objective line and its pin (they used to wait for you to get back on).
 let footWas = null;               // where you stood the frame before, for how fast you walk
@@ -4304,7 +4272,7 @@ function footHud(dt, now) {
   leaveLoad(dt, w.x, w.z);
   storyFrame(dt, { x: w.x, z: w.z, vx: 0, vz: 0, grounded: !activities.para() });
   { const o = footWas ?? w, k = dt > 0 && Math.hypot(w.x - o.x, w.z - o.z) < 1 ? 1 / dt : 0; ridesFrame(dt, { x: w.x, z: w.z, vx: (w.x - o.x) * k, vz: (w.z - o.z) * k }, false); footWas = { x: w.x, z: w.z }; }
-  bobMarkers(now);
+  boxMesh.frame(dt, now, camera.position.x, camera.position.z);
   goalFrame(now);
   // Your caps and the time go on: they stood still at what they were when you got off (seen 2026-12-26).
   info.textContent = `${dateName(state.year)}${state.settings.daynight ? ` ${timeOfDay()}` : ''} · ${state.caps} caps`;
@@ -4371,25 +4339,11 @@ function walkStudents(px, pz) {
   }
 }
 function collect(px, pz, v, marks = []) {
-  world.STASHES.forEach((s, i) => {
-    if (state.found.includes(i)) return;
-    const far = Math.hypot(s.x - px, s.z - pz);
-    const tier = world.rarity(s), dot = '#' + world.RARITY[tier].color.toString(16).padStart(6, '0');
-    if (far < (s.bling ? world.ICED_SEEN : world.STASH_SEEN)) marks.push({ x: s.x, z: s.z, color: dot });   // on the minimap once it's this close (iced-out pieces closer)
-    if (far > 2.6) return;
-    state.found.push(i);
-    scene.remove(crates[i], hovers[i]);
-    handOver(s);
-  });
-  for (const d of showDrops()) {
-    const far = Math.hypot(d.x - px, d.z - pz);
-    if (far < world.STASH_SEEN) marks.push({ x: d.x, z: d.z, color: '#' + world.RARITY[world.rarity(d)].color.toString(16).padStart(6, '0') });
-    if (far > 2.6) continue;
-    (state.drops ??= []).push(d.key);
-    state.dropsGot = (state.dropsGot ?? 0) + 1;
-    showDrops();
-    handOver(d, ' · a fresh drop: more turn up as you ride');
+  for (const b of boxes.BOXES) {        // the boxes near by not opened yet are on the minimap, and the locked ones once you know of them
+    const far = Math.hypot(b.x - px, b.z - pz);
+    if (far < (b.kind === 'iced' ? world.ICED_SEEN : boxes.SEEN) && !b.lock && !boxes.emptied(state, b)) marks.push({ x: b.x, z: b.z, color: boxes.colour(state, b) });
   }
+  for (const p of showDrops()) if (Math.hypot(p.x - px, p.z - pz) < boxes.SEEN) marks.push({ x: p.x, z: p.z, color: p.tint });
   if (bagMesh?.parent && Math.hypot(BAG.x - px, BAG.z - pz) < 2.6) {
     scene.remove(bagMesh);
     state.pete = 'carried';
@@ -4419,7 +4373,7 @@ function collect(px, pz, v, marks = []) {
     if (Math.hypot(l.x - px, l.z - pz) > 1.6 || v > 5) return;
     state.litter.push(i);
     litter[i].visible = false;
-    activities.reachDown();
+    activities.reachDown(); music.cue('found');
     const n = state.litter.length, all = n === world.LITTER.length, pay = (n % world.LITTER_EVERY === 0 ? 1 : 0) + (all ? world.LITTER_SET : 0);
     if (l.kind === 'can') state.empties = (state.empties || 0) + 1;
     state.caps += pay;
@@ -4430,7 +4384,7 @@ function collect(px, pz, v, marks = []) {
   // And what a good time left behind, where a repair has brought someone (repairs.js): the same, and a cap when the spot is tidy.
   for (const l of repairs.rubbish(state)) if (Math.hypot(l.x - px, l.z - pz) < 1.6 && v < 5) {
     const tidy = repairs.pickUp(state, l);
-    activities.reachDown();
+    activities.reachDown(); music.cue('found');
     toast(`Picked up ${world.LITTER_KINDS[l.kind]}${tidy ? ' · that’s the last of it here · +1 cap' : ''}${l.kind === 'can' ? ' · in the bag to shoot at' : ''}`, 3);
     sound.pickup();
     save();
@@ -4572,6 +4526,8 @@ function placeOnFoot(x, z) {
   if (small) return tiny(small);
   if (taught) return put(taught.name, taught.say, taught.go);
   if (school?.yardHere(x, z)) return put('Your apple tree', 'looks it over', () => openTree(true));
+  const box = boxHere(x, z, boxes.REACH);
+  if (box?.shut) return put('', 'try the strongbox', box.go);
   const last = second?.last;                           // the story's own way out, when nothing else is here (outdoors.js D.last); by the bike the button gets on it
   if (last && Math.hypot(bike.x - x, bike.z - z) > 2.6) return put('', last.words, last.go);
   return null;
@@ -4584,15 +4540,14 @@ function hangDone(r, result) {
     let tip = '';
     if (!state.hung[r.id]) {
       state.hung[r.id] = true;
-      const near = world.STASHES.map((s, i) => ({ s, i, d: Math.hypot(s.x - bike.x, s.z - bike.z) }))
-        .filter(o => !state.found.includes(o.i) && o.d > 60 && o.d < 700).sort((a, b) => a.d - b.d)[0];
+      const near = boxes.untold(state, bike.x, bike.z, 60, 700)[0];
       if (near) {                         // a tip: a ? on the maps, a mission of its own, and tracked at once (the star and the pin)
-        if (!state.revealed.includes(near.i)) state.revealed.push(near.i);
+        boxes.reveal(state, near.i);
         (state.tips ??= []).push({ i: near.i, who: r.name });
         state.tracked = null;
-        pickMission({ id: `tip:${near.i}`, at: { x: near.s.x, z: near.s.z } });
-        tip = ` Oh, and there's something stashed out that way, about ${US.said(near.d)}. I'll mark it for you.`;
-        setTimeout(() => toast(`★ ${r.name}'s stash is marked on your map, ${US.far(near.d)} ${compass(near.s.x - bike.x, near.s.z - bike.z)}. Follow the star.`, 6), 400);
+        pickMission({ id: `tip:${near.i}`, at: { x: near.b.x, z: near.b.z } });
+        tip = ` Oh, and there's a box ${near.b.n}, about ${US.said(near.d)} off, and I don't think anybody's been in it. I'll mark it for you.`;
+        setTimeout(() => toast(`★ ${r.name}'s box is marked on your map, ${US.far(near.d)} ${compass(near.b.x - bike.x, near.b.z - bike.z)}. Follow the star.`, 6), 400);
       }
     }
     const line = result === 'chat' ? bringUp(state, week(state).n, r.id) ?? r.chat[Math.floor(Math.random() * r.chat.length)] : ['Good to see you out here.', 'Right, better get going. Ride safe.', 'That hit the spot. See you round.'][Math.floor(Math.random() * 3)];
@@ -4604,11 +4559,19 @@ function hangDone(r, result) {
 // the lost-and-found board) and takes things handed in; out in the world a bonked rider waits on a summit, a lost kendama or disc
 // lies by a trail, Kai waits at the foot of his climb. Each one on is a mission (Favours) with its place starred when picked.
 const quests = () => questBook(state).on;
+// Somebody you have done something for marks a box on your map (Finn, 2026-12-27: "people will mark them on your map"): the nearest nobody has told you of, not one you can already see.
+function thanks(who) {
+  const at = activities.standing() ?? bike, near = boxes.untold(state, at.x, at.z, 120, 1500)[0];
+  if (!near) return;
+  boxes.reveal(state, near.i);
+  (state.tips ??= []).push({ i: near.i, who });
+  setTimeout(() => toast(`${who} marked a box on your map: ${near.b.n}, ${US.far(near.d)} ${compass(near.b.x - at.x, near.b.z - at.z)}.`, 6), 4500);   // after what it paid
+}
 // A picture taken with the camera: a photo request it answers is paid.
 function questShot(seen) {
   const q = onNow(state, 'photo');
   if (!q || !photoMatches(q.want, seen)) return;
-  endQuest(state, q);
+  endQuest(state, q); thanks(q.who);
   setTimeout(() => { earn(PHOTO[q.want].pay, `Sent ${q.who} the picture of ${PHOTO[q.want].name}.`); speak(q.who, 'Photo request', '“That\'s the one. Going on the cover.”', 6); }, 1500);
 }
 const questRider = id => riders.riders.find(r => r.id === id);
@@ -4739,24 +4702,27 @@ function barMenu() {
   const B = world.BAR, keep = barkeep(), opts = [], h = hourNow(), on = k => onNow(state, k);
   const p = on('part');
   if (p && spareOf(p)) opts.push({ label: `Leave the ${p.name} for ${p.who}`, note: `${keep} pays you ${p.pay} caps for it`, go() {
-    loseSpare(state, p.slot, p.id); endQuest(state, p); earn(p.pay, `${p.who}'s ${p.name}, left behind the bar.`); } });
+    loseSpare(state, p.slot, p.id); endQuest(state, p); thanks(p.who); earn(p.pay, `${p.who}'s ${p.name}, left behind the bar.`); } });
   const l = on('lost');
   if (l?.got) opts.push({ label: `Hand in ${l.who}'s ${l.what}`, note: `${QUEST_KINDS.lost.pay} caps from ${l.who}, left with ${keep}`, go() {
-    endQuest(state, l); earn(QUEST_KINDS.lost.pay, `${l.who} gets the ${l.what} back.`); speak(l.who, 'Lost and found', '“You found it! I owe you one.”', 6); } });
+    endQuest(state, l); thanks(l.who); earn(QUEST_KINDS.lost.pay, `${l.who} gets the ${l.what} back.`); speak(l.who, 'Lost and found', '“You found it! I owe you one.”', 6); } });
   const pr = on('party');
   if (pr?.got) opts.push({ label: `Hand over ${RUNS[pr.run].name}`, note: `${QUEST_KINDS.party.pay} caps and two cold ones`, go() {
-    endQuest(state, pr); addBeer(state, HOUSE_BEER, 2); earn(QUEST_KINDS.party.pay, `${RUNS[pr.run].name[0].toUpperCase()}${RUNS[pr.run].name.slice(1)}, just in time. Two beers on the house.`); } });
+    endQuest(state, pr); thanks(barkeep()); addBeer(state, HOUSE_BEER, 2); earn(QUEST_KINDS.party.pay, `${RUNS[pr.run].name[0].toUpperCase()}${RUNS[pr.run].name.slice(1)}, just in time. Two beers on the house.`); sound.draught?.(); } });
+  // A favour nobody can be sure of doing (a squirrel, a part no shop has, a thing in the grass) can be given up, so the next one gets asked.
+  for (const [q, words] of [[p && !spareOf(p) && p, 'the part'], [on('photo'), 'the photo'], [l && !l.got && l, l?.what]]) if (q) opts.push({ label: `Tell ${q.who} you can't find ${q.kind === 'photo' ? PHOTO[q.want].name : words}`, note: 'Somebody will want something else before long', go() {
+    endQuest(state, q, false); if (state.tracked === `quest:${q.kind}`) state.tracked = null; missionsAt = -1; speak(q.who, 'No harm done', '“Ah well. Thanks for looking.”', 5); save(); } });
   // What's going.
   if (ready(state, 'rumour')) {
     const i = rumour(state), beer = (state.beers || 0) > 0;
     if (i >= 0) opts.push({ label: beer ? `Buy ${keep} a beer for a rumour` : `Buy ${keep} a drink for a rumour (2 caps)`, note: 'Somebody always tells the bartender where the good stuff is', go() {
-      if (beer) takeOne(state, 'beer', pickSnack(state, 'beer')); else if (state.caps < 2) return toast('Not enough caps.', 2); else state.caps -= 2;
+      if (beer) takeOne(state, 'beer', pickSnack(state, 'beer')); else if (state.caps < 2) return toast('Not enough caps.', 2); else { state.caps -= 2; sound.draught?.(); }
       const s = world.STASHES[i], r = world.rarity(s), d = Math.hypot(s.x - bike.x, s.z - bike.z);
-      if (!state.revealed.includes(i)) state.revealed.push(i);
+      boxes.reveal(state, i);
       (state.tips ??= []).push({ i, who: keep, title: `${keep}'s rumour` });
       endQuest(state, { kind: 'rumour' });
       state.tracked = null; pickMission({ id: `tip:${i}`, at: { x: s.x, z: s.z } });
-      mission(keep, 'A rumour', `“${r === 'legendary' ? "Fella in here last week swore there's a real grail frame stashed out there. Swore it." : r === 'rare' ? 'Heard somebody left something good out that way. Proper bits, not junk.' : 'There was talk of a stash out that way.'} About ${US.said(d)} ${compass(s.x - bike.x, s.z - bike.z)}. You didn't hear it from me.”`);
+      mission(keep, 'A rumour', `“${r === 'legendary' ? "Fella in here last week swore there's a real grail frame in a box out there. Swore it." : r === 'rare' ? 'Heard somebody left something good out that way. Proper bits, not junk.' : 'There was talk of a box nobody has opened, out that way.'} About ${US.said(d)} ${compass(s.x - bike.x, s.z - bike.z)}. You didn't hear it from me.”`);
       save();
     } });
   }
@@ -4889,7 +4855,7 @@ function questFrame(dt) {
           q.over = true;
           const first = !(state.quests.done.climbWon > 0), pay = CLIMB_PAY[first ? 0 : 1];
           state.quests.done.climbWon = (state.quests.done.climbWon || 0) + 1;
-          endQuest(state, q); earn(pay, `You beat Kai up the hill in ${clock(q.t).slice(0, -2)}!`);
+          endQuest(state, q); thanks('Kai'); earn(pay, `You beat Kai up the hill in ${clock(q.t).slice(0, -2)}!`);
           speak('Kai', 'Hill climb', `“${first ? 'Huh. OK. Rematch. I\'m going to train.' : 'Again?! Right. Intervals tomorrow.'}”`, 7);
         }
       }
@@ -4931,7 +4897,7 @@ function questHere(x = bike.x, z = bike.z) {
     const id = pickSnack(state, 'snack');
     if (!id) return toast(`No snacks. The corner store and the shops sell them.`, 3);
     takeOne(state, 'snack', id);
-    endQuest(state, b); earn(BONK_PAY, `${b.who} gets your ${SNACKS[id].name}.`);
+    endQuest(state, b); thanks(b.who); earn(BONK_PAY, `${b.who} gets your ${SNACKS[id].name}.`);
     speak(b.who, 'Saved', '“Oh, you legend. Five minutes and I\'ll be good to ride down.”', 7);
     setTimeout(() => letGo(r), 40e3);
   } };
@@ -5320,9 +5286,10 @@ function objectiveLine(g, far) {
   }
 }
 // A find shows at once; the card it covers comes back after it. What somebody is saying, along the bottom, goes on under it.
-function found(name, note) {
+function found(name, note, seconds = 6) {
+  if (opened) return void opened.push([name, note]);
   if (speaking && saying) lines.unshift(saying);
-  lines.unshift({ who: FOUND, heading: name, text: note, seconds: 6, say: [] });
+  lines.unshift({ who: FOUND, heading: name, text: note, seconds, say: [] });
   hideCard();
   nextLine();
 }
@@ -5665,11 +5632,21 @@ function stampCard(r) {
       : `${page.got} of ${page.stamps.length} on the ${page.name} page.`}${r.pay ? ` +${r.pay} caps.` : ''}`, r.page ? 12 : 8);
   sound.pickup();
 }
+// A strongbox whose key has come to you, by a stamp, favors at the bar or parcels carried: said once, and on both maps.
+function keysNow() {
+  const got = boxes.newKeys(state); if (!got.length) return;
+  for (const b of got) boxMesh.unlock(b);
+  sound.pickup(); save();
+  const who = boxes.lockOf(got[0]).who;
+  if (got.length > 1) return speak('Keys', `${got.length} strongboxes to open`, 'Their keys are yours, for what you have already done here. They are on your map.', 8);
+  speak(who, 'You have the key', `The strongbox ${got[0].n} is yours to open. It is on your map.`, 8);
+}
 let sinceLocals = 0;
 function localsNow(dt) {
   if ((sinceLocals += dt) < 0.3) return;
   sinceLocals = 0;
   const at = activities.standing() ?? bike, out = localTick(state, at.x, at.z), first = passStamp(state);
+  keysNow();
   if (first) out.push({ kind: 'local', ...first });
   if (!out.length) return;
   for (const e of out) {
@@ -5737,10 +5714,17 @@ function mapMarks(full) {
   for (const i of state.summits) marks.push({ x: world.SUMMITS[i].x, z: world.SUMMITS[i].z, color: '#6b7280', kind: 'summit', label: full && US.feet(world.SUMMITS[i].asl) });
   if (full) for (const D of DRAWS) if (!D.stuck) marks.push({ x: D.x, z: D.z, color: '#0e7490', icon: '🌉', kind: 'places', label: `${D.name}: opens for the boats` });
   marks.push(...meetups.marks(full), ...activities.marks(full), ...critters.marks(full), ...trailWork.marks(full), ...party.marks(full), ...(full && !learning(state) ? mountGames?.marks() ?? [] : []));
+  const told = new Set();
   for (const i of state.revealed) if (!state.found.includes(i)) {
-    const s = world.STASHES[i], r = world.RARITY[world.rarity(s)];
+    const b = boxes.boxOf(i), s = world.STASHES[i], r = world.RARITY[world.rarity(s)];
     const tip = state.tips?.find(t => t.i === i);
-    marks.push({ x: s.x, z: s.z, color: '#' + r.color.toString(16).padStart(6, '0'), kind: 'stash', shape: 'tip', label: full && `${r.caps ? `${r.name} stash` : 'A stash'}${tip ? `: ${tip.who}'s tip` : ''}` });
+    if (told.has(b)) continue;                       // one mark a box, however much is in it
+    told.add(b);
+    marks.push({ x: s.x, z: s.z, color: b ? boxes.colour(state, b) : '#' + r.color.toString(16).padStart(6, '0'), kind: 'stash', shape: 'tip', label: full && `${b ? boxes.nameOf(b)[0].toUpperCase() + boxes.nameOf(b).slice(1) : 'A box'} ${b?.n ?? ''}${tip ? `: ${tip.who} marked it` : ''}` });
+  }
+  for (const b of boxes.BOXES) if (b.lock && !boxes.emptied(state, b) && (state.tried?.includes(b.id) || state.keysGot?.includes(b.id))) {
+    const shut = boxes.locked(state, b);
+    marks.push({ x: b.x, z: b.z, color: '#d8a93c', icon: shut ? '🔒' : '🔑', kind: 'stash', label: full && (shut ? `Strongbox ${b.n}: ${boxes.lockOf(b).who} has the key` : `Strongbox ${b.n}: you have the key`) });
   }
   // The waypoint, unless it sits on the objective (tracking a mission sets it there): the star says it already.
   const aim = !alleycat && followed(), star = aim?.target;
@@ -5830,8 +5814,9 @@ function otherHalf(s, id, c, how) {
 
 // What a stash or a drop holds goes to you, with its card. A part you have already: you keep the better copy and the
 // other's trade-in is paid in caps (Finn, 2026-12-20: "there probably also need to be like duplicate parts too").
+// Out of a box with several things in it they come together: their cards are kept (`opened`) and shown as one.
+let opened = null;
 function handOver(s, more = '') {
-    activities.reachDown(); music.cue('found');   // on foot you bend down for it
     const tier = world.rarity(s);
     const bonus = world.RARITY[tier].caps, paid = (bonus ? ` · ${world.RARITY[tier].name.toLowerCase()} find, +${bonus} caps` : '') + more;
     state.caps += bonus;
@@ -5877,8 +5862,36 @@ function handOver(s, more = '') {
         `${inStory(state) && SLOTS[s.slot] ? `${TIERS[tierOf(s.slot, s.id, c)]} · ` : ''}${SLOTS[s.slot] ?? 'Whole groupset'} · ${c > 0.85 ? 'clean' : c > 0.5 ? 'worn' : 'rough'}, ${Math.round(c * 100)}%${both ? ` · ${s.slot === 'shifters' ? 'the pair' : 'the full set'}, with the ${both}` : ''}${twice}${paid}`
         + (s.slot === 'frame' ? ` · ${papers(PARTS.frame.find(q => q.id === s.id), state.papers[s.id], tier === 'legendary', c).short}; its papers are on the Book tab` : '') + ' · press I to fit it');
     }
-    sound.pickup();
-    save();
+}
+// The box or parcel in reach that has something in it for you, as what the button would do; one that is locked says who has the key.
+function boxHere(x = bike.x, z = bike.z, reach = 3) {
+  const far = b => Math.hypot(b.x - x, b.z - z), b = [...boxes.BOXES, ...dropsNow].filter(q => far(q) < reach && !q.taken && (q.drop || !boxes.emptied(state, q))).sort((p, q) => far(p) - far(q))[0];
+  return b ? { b, shut: !b.drop && boxes.locked(state, b), label: `open the ${boxes.nameOf(b)}`, go: () => openBox(b) } : null;
+}
+function openBox(b) {
+  activities.reachDown();                 // on foot you bend down to it
+  if (!b.drop && boxes.locked(state, b)) {
+    sound.tock();
+    if (!state.tried?.includes(b.id)) { (state.tried ??= []).push(b.id); save(); }
+    return toast(`Locked. ${boxes.lockOf(b).say(state)}`, 6);
+  }
+  const things = b.drop ? [b.drop] : boxes.left(state, b).map(s => b.lock ? dressDrop(state, s) : s);
+  if (!things.length) return;
+  boxMesh.open(b, things); sound.creak(1); setTimeout(() => sound.pickup(), 380);
+  if (b.drop) { b.taken = true; parcels.push(b); (state.drops ??= []).push(b.drop.key); state.dropsGot = (state.dropsGot ?? 0) + 1; }
+  else if (b.lock) { (state.unlocked ??= []).push(b.id); state.caps += boxes.LOCK_CAPS; }
+  else state.found.push(...b.holds.filter(i => !state.found.includes(i)));
+  const cards = opened = [], was = state.caps;
+  for (const s of things) handOver(s, b.drop ? ' · more turn up as you ride' : '');
+  opened = null;
+  if (cards.length === 1) found(...cards[0]);
+  else {                                  // each with what it is and how good, and the caps for the lot
+    const brief = note => { const w = note.split(' · '), k = w.findIndex(q => q.endsWith('%')); return w.slice(0, k < 0 ? 1 : k + 1).filter(q => !/makes/.test(q)).join(', '); };
+    const caps = state.caps - was + (b.lock ? boxes.LOCK_CAPS : 0), said = cards.map(([n, note]) => { const w = brief(note); return w && w.length < 60 ? `${n} (${w.toLowerCase().replace(/, (\d)/, ' $1')})` : n; });
+    found(`${['', '', 'Two', 'Three', 'Four', 'Five', 'Six'][cards.length] ?? cards.length} things in the ${boxes.nameOf(b)}`, `${said.join(' · ')}${caps ? ` · +${caps} caps` : ''}`, 6 + cards.length * 2);
+  }
+  missionsAt = -1; dropSig = '';
+  save();
 }
 
 // The workshop within reach, if any.
@@ -5916,6 +5929,7 @@ function handParcels(at) {
   state.parcels = state.parcels.filter(q => q.to !== at);
   state.jobsDone.push(...here.map(q => q.key));
   earn(pay, `Delivered ${here.length === 1 ? 'a parcel' : here.length + ' parcels'} to ${world.WORKSHOPS[at].name}.`);
+  if (Math.floor(state.jobsDone.length / 2) > Math.floor((state.jobsDone.length - here.length) / 2)) thanks(BARE ? keeperName(at) : world.WORKSHOPS[at].name);   // every second one
 }
 // What the shopkeeper says this time (shopkeep.js hello): a story's own people have lines of their own.
 function counterWords(at) { if (repairs.on(state)) { const who = repairs.CHAPTER.counters?.[at]; state.work.counter = who ? { shop: at, text: repairs.chat(state, who, true) } : null; } }
@@ -6113,11 +6127,11 @@ function surroundings() {
 // What is within earshot of the camera (ambience.js mixes it): how much wood and how much of it pine, and the water by kind,
 // louder the nearer, with the side it is on. Looked at twice a second wherever you are; the mix itself follows each frame.
 const RINGS = [[4, 1], [12, 0.8], [26, 0.45], [50, 0.2]];
-const heard = { woods: 0, pine: 0, still: 0, stream: 0, sea: 0, side: 0, wind: 0 };
+const heard = { ice: false, woods: 0, pine: 0, still: 0, stream: 0, sea: 0, side: 0, wind: 0 };
 let sinceEnv = 1;
 function listen() {
   const { x, y, z } = camera.position, e = camera.matrixWorld.elements, up = Math.max(0, y - world.height(x, z) - 12), far = 1 / (1 + up / 25);   // from a glider it all falls away
-  let under = 0, side = 0, all = 0;
+  let under = 0, side = 0, all = 0, ice = false;
   for (let a = 0; a < 8; a++) under += world.woodsAt(x + 14 * Math.cos(a * 0.785), z + 14 * Math.sin(a * 0.785)) ? 1 : 0;
   const near = treesNear(x, z, 25), wet = { still: 0, stream: 0, sea: 0 };
   for (const [r, loud] of RINGS) {
@@ -6126,6 +6140,7 @@ function listen() {
       const dx = Math.cos(a * 0.5236), dz = Math.sin(a * 0.5236), px = x + dx * r, pz = z + dz * r, on = world.surfaceAt(px, pz);
       if (on !== 'water' && on !== 'ice') continue;
       const body = pieceAt(px, pz)?.body;
+      if (on === 'ice') ice = true;
       const kind = !body ? 'stream' : isSea(body) ? 'sea' : body.kind === 'brook' || body.kind === 'river' ? 'stream' : 'still';
       here[kind] = Math.min(1, here[kind] + 0.4);
       side += loud * (dx * e[0] + dz * e[2]); all += loud;
@@ -6133,15 +6148,24 @@ function listen() {
     for (const k in wet) wet[k] = Math.max(wet[k], loud * here[k]);
   }
   Object.assign(heard, { woods: under / 8 * far, pine: near.length ? near.filter(n => world.TREES[n][3] === 0).length / near.length : 0,
-    still: wet.still * far, stream: Math.max(wet.stream, roarAt(x, z)) * far, sea: wet.sea * far, side: all ? side / all : 0, wind: Math.hypot(...windAt(state.wind ?? freshWind(), x, z, riding.shelter)) });
+    still: wet.still * far, ice, stream: Math.max(wet.stream, 0.4 * roarAt(x, z)) * far, sea: wet.sea * far, side: all ? side / all : 0, wind: Math.hypot(...windAt(state.wind ?? freshWind(), x, z, riding.shelter)) });
 }
 function hearWorld(dt) {
   if ((sinceEnv += dt) > 0.5) { sinceEnv = 0; listen(); sound.setEnv(surroundings()); }
   const { h, day } = daylight(), off = activities.busy() || crash;
   sound.ambient(dt, { mix: mix({ ...heard, leaves: lookHere.leaves, rain: falling, snowing: year.snowing, frozen: lookHere.frozen, t: year.life, h, dark: 1 - day, speed: off ? 0 : Math.hypot(bike.vx, bike.vz) }),
     side: heard.side, rate: cricketRate(year.life), speed: off ? 0 : Math.hypot(bike.vx, bike.vz), paused: bag?.isOpen() || treeView?.isOpen() || settings.isOpen() || workshop.isOpen() || bigmap.isOpen() || dayPage.isOpen() || jobs.isOpen() || photo.busy() });
+  const p = camera.position, own = secondFire ? [secondFire[0], secondFire[2]] : null, mine = activities.fireAt(), roof = workshop.isOpen() ? 'roof' : activities.under();
+  earshot.frame(Math.min(dt, 0.2), { x: p.x, y: p.y, z: p.z, e: camera.matrixWorld.elements, bike, day, h, rain: year.snowing ? 0 : falling, ice: heard.ice && lookHere.frozen && !workshop.isOpen(), told: !!SECOND,
+    lift: liftRide.on() && !theBus?.on(), train: trains.on() || metro.on(), shop: workshop.isOpen(), roof, folk: world.BAR ? barFolk() : 0,
+    fires: [own, mine && [mine[0], mine[2], mine[3]], ourTown?.fireBy(p.x, p.z, 16), hangouts.fireBy(p.x, p.z, 16, partyNow)].filter(Boolean) });
   townNights?.frame(dt);
 }
+const barFolk = () => ['bar', 'barfire', ...(partyNow ? ['party'] : []), ...(MEET.on ? [MEET.on] : [])].reduce((n, id) => { const h = HUBS.find(o => o.id === id); return n + (h ? hangouts.members(h).length : 0); }, 0);
+// What each place sounds like, and the animals and trains about (earshot.js).
+const earshot = createEarshot({ world, sound, lifts, runs: running, trains: trains.cars ?? [], herds: HERDS, docks: MARINAS.flatMap(M => [M.start, M.end]), roarAt, square: MAP_ID === 'harvard',
+  cafes: [[venues.CAFE.x, venues.CAFE.z], ...world.BUILDINGS.filter(b => /caf[eé]|coffee/i.test(b.sign ?? '') && b.door).map(b => b.door)], tubs: (world.SIGHTS || []).filter(s => s.k === 'tub').map(s => [s.x, s.z]) });
+window.earshot = earshot;
 // The town's outdoor movie and its tiny radio (townNights.js), once the game is running, on a map with a town of its own.
 let townNights = null;
 if (ourTown?.of('library').length) setTimeout(() => import('./townNights.js').then(m => {
@@ -6495,7 +6519,7 @@ function roundYou(dt, pad, now) {
   groupFrame(dt); meetups.frame(dt, now); hubFrame(dt, now); questFrame(dt);
   riderEvents(riders.step(dt, { x: bike.x, z: bike.z, v: Math.hypot(bike.vx, bike.vz), heading: bike.heading }));
   drawRiders(dt); messengerFrame(dt); crewFrame(dt, now);
-  bobMarkers(now);
+  boxMesh.frame(dt, now, camera.position.x, camera.position.z);
   wearOff(state, dt);                                 // the buzz, the calm and the lungs, as riding
   const marks = mapMarks(false), speed = Math.hypot(bike.vx, bike.vz);
   collect(bike.x, bike.z, speed, marks);
@@ -6665,6 +6689,7 @@ const sayOn = list => !sprint && !alleycat && !meetups.racing() && moreSaid(!lis
 function doAction() {
   if (crash) { tap.hop = 1; return; }                 // thrown off: it gets you up, as hop does, and nothing else
   if (performance.now() - upAt < 600) { upAt = performance.now(); return; }   // still being tapped from getting up: you stay on the bike
+  if (boxAstride()) return boxHere().go();
   if (flying.on()) return flying.action();           // in the helicopter: out, if it is set down (under a glider, nothing)
   if (cozy?.on()) return cozy.action();
   if (liftRide.on() || trains.on() || metro.on()) return;   // on a lift, a train or the metro there is nothing to press (Enter hurries a train: it is not a way off it)
@@ -6696,6 +6721,8 @@ function doAction() {
   list[0].go();
   if (list[0].card) activities.addHop();
 }
+// On a horse, on skis or on a board, stopped by a box: it opens from there.
+const boxAstride = () => (horseback.on() || skiing.on() || skating.on()) && !activities.busy() && !liftRide.on() && Math.hypot(bike.vx, bike.vz) < 2.5 && !!boxHere();
 // A horse (horseback.js): ridden from the bike stopped by it, or from beside it on foot. On it the button does what is in reach (a lever, a bell), or gets you down.
 const horseHere = (x, z, y) => !SECOND && !learning(state) ? horseback.near(x, z, y) : null;
 // Not yet your friend, it wants a sugar cube first (livestock.js).
@@ -6777,6 +6804,8 @@ function offersHere() {
   if (slow && out && crewsHere()) for (const o of longRoad?.offers(bike.x, bike.z) ?? []) add(o.label, o.go, { direct: true, where: o.where, note: o.note });
   const taught = !activities.racing() && school?.offer(bike.x, bike.z, slow);
   if (taught && !taught.again) return { list: [{ ...taught, direct: true }], ask: false };
+  const box = v < 2.5 && out && bike.grounded && boxHere();
+  if (box && !box.shut && !all.length) return { list: [{ ...box, direct: true }], ask: false };      // you came for it, and once it is open the button is as it was
   if (slow && cozy) for (const o of cozy.here(bike.x, bike.z)) add(o.label, o.go, { direct: true, where: o.name });
   // In a lift's station the lift comes next, over a sprint too; fishing and the like wait until you are out of it.
   const lines = v < 3 ? liftsNear(bike.x, bike.z) : [];
@@ -6836,6 +6865,7 @@ function offersHere() {
   if (out && atStation() && !party.riding() && (suitcase.has(state) || caseWaits())) add(suitcase.has(state) ? 'look in the suitcase' : 'see whose suitcase that is', openCase, { card: true, note: suitcase.has(state) ? 'The 4:10 goes wherever a tag says' : 'It’s been on the platform all evening' });
   else if (out && haltHere() >= 0) add(departures(MAP_ID, LOOP[haltHere()].name).length ? 'take a train or ferry' : 'take the train', () => loopCard(haltHere()), { card: true });
   else if (out && far >= 0) add(`take the ${FAR[far].kind === 'dock' ? farBoat(FAR[far]) : 'helicopter'} off the island`, () => farCard(far), { card: true });
+  if (box) add(box.shut ? 'try the strongbox' : box.label, box.go, { small: box.shut, direct: true });
   if (sprint) add('give up the race', () => { toast(`${sprint.s.name}: given up.`); endRace(); });
   if (activities.racing()) add('give up the race', () => activities.giveUp());
   if (dares.run()) add('give up the race', () => { toast(`${dares.run().d.title}: given up.`); dares.stop(); });
@@ -6964,8 +6994,8 @@ function levers(on) {
 // What of this world is lent to whoever directs a scene on the stories' stage (second/outdoors.js): the second story, and the repairs' own scenes (moments.js).
 function lendStage() {
   // What lies about to be found is put away while a scene has the world, and out again, as it was, while the game is yours.
-  const loose = [...crates, ...hovers, ...plates, ...litter, ...capAt.map(c => c?.[0]), beam, storyPin].flatMap(o => o?.isObject3D ? [o] : Object.values(o ?? {}).filter(k => k?.isObject3D)), were = new Map();
-  const put = out => { for (const o of loose) if (out) o.visible = were.get(o) ?? o.visible; else { were.set(o, o.visible); o.visible = false; } };
+  const loose = [...plates, ...litter, ...capAt.map(c => c?.[0]), beam, storyPin].flatMap(o => o?.isObject3D ? [o] : Object.values(o ?? {}).filter(k => k?.isObject3D)), were = new Map();
+  const put = out => { boxMesh.away(!out); for (const o of loose) if (out) o.visible = were.get(o) ?? o.visible; else { were.set(o, o.visible); o.visible = false; } };
   // The shops' yards and your own are built by the game while it is yours, and would stand on in the scenes after it: Seven Owners has pictures of its own there.
   const yardsOut = out => { if (STORY_ID !== 'second') for (const g of [...yards.map(y => y?.g), shed?.g]) if (g) g.visible = out; };
   return { put, trains, pools: { list: poolList, water: skyThings.puddle }, scene, camera, renderer, seeing, sound, triggers, touch, state, world, bike, putBike, updateTiles, trailFx, save, speak, refit, activities,
@@ -7059,7 +7089,7 @@ renderer.setAnimationLoop(now => {
       mapCursor.label = t.spot ? `Travel to ${t.spot.name}` : t.clear ? 'Clear the waypoint' : t.mission ? `Waypoint: ${t.mission.title}` : t.shut ? "Set a waypoint. Go there once and you can jump back" : 'Set a waypoint';
     }
     const done = Object.keys(state.best).length;
-    return bigmap.draw(here(), mapMarks(true), state.waypoint, `Stashes ${state.found.length}/${world.STASHES.length} · Summits ${state.summits.length}/${world.SUMMITS.length} · Plates ${state.plates.length}/${world.PLATES.length} · Sprints ${done}/${world.SEGMENTS.length} (${state.golds.length} gold) · Caps ${state.caps}`, pad && mapCursor);
+    return bigmap.draw(here(), mapMarks(true), state.waypoint, `Finds ${state.found.length}/${world.STASHES.length} · Summits ${state.summits.length}/${world.SUMMITS.length} · Plates ${state.plates.length}/${world.PLATES.length} · Sprints ${done}/${world.SEGMENTS.length} (${state.golds.length} gold) · Caps ${state.caps}`, pad && mapCursor);
   }
   if (photo.busy()) { sound.quiet(); tap.hop = tap.shift = tap.shiftFront = 0; return photo.frame(dt, pad?.raw ?? null, keys); }
   swimHoles.dress(look); swimHoles.frame(dt, camera.position, activities.rope());
@@ -7282,8 +7312,8 @@ renderer.setAnimationLoop(now => {
     rode(state, { m: v * dt, climb: ride.climb - climbed, kmh: bike.grounded ? v * 3.6 : 0, trail, rain: state.weather.raining });   // today's page
     if (trail && !ride.trails.includes(trail) && ride.trails.length < 30) ride.trails.push(trail);
   }
-  bobMarkers(now);
-  // Stashes: ride up to a crate to take what is in it, if there is room in the pack.
+  boxMesh.frame(dt, now, camera.position.x, camera.position.z);
+  // The boxes and parcels near by go on the minimap; what lies about is picked up.
   const marks = mapMarks(false);
   collect(bike.x, bike.z, Math.hypot(bike.vx, bike.vz), marks);
   const at = nearWorkshop();

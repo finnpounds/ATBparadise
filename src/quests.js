@@ -50,7 +50,7 @@ export const someoneFor = (state, k = 0) => CROWD[(Math.floor((state.odo ?? 0) /
 const near = (a, x, z) => Math.hypot(a.x - x, a.z - z);
 const hash = n => { const s = Math.sin(n * 12.9898 + 78.233) * 43758.5453; return s - Math.floor(s); };
 
-// ---- Rumours: the bartender's tip for a beer. The best stash not found yet and not already marked: a grail first, then a
+// ---- Rumours: the bartender's tip for a beer. The best thing in a box not opened yet and not already marked: a grail first, then a
 // rare part, then anything, nearest the bar first within each. -1 if there is none.
 const TIER = { legendary: 3, rare: 2, common: 1, kit: 0.5, iced: 0 };
 export function rumour(state) {

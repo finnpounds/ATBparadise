@@ -1,6 +1,6 @@
 // Fresh drops (Finn, 2026-12-20: "there probably also need to be like duplicate parts too ... what happens when you pick
 // up something in the woods? Does it go away? There should be some kind of like randomized rotation for where stuff drops").
-// The stashes are found once and stay gone. Besides them, DROPS things at a time lie at spots from world.DROP_SPOTS, and
+// The boxes are opened once and stay empty. Besides them, DROPS parcels at a time, one thing in each, lie at spots from world.DROP_SPOTS, and
 // each moves on to another spot, with something else, every EVERY metres ridden; they take turns, so one moves every
 // EVERY / DROPS metres. Any part can turn up, again and again, so a part you have can be found twice (game.js `take` keeps
 // the better copy; main.js pays the other's trade-in in caps). No rendering.
@@ -66,7 +66,7 @@ export function drop(k, g) {
   const group = DROP_SPOTS.filter((_, i) => i % DROPS === k);   // each drop has its own spots, so two never lie together
   if (!group.length || g < 0) return null;
   const at = order(k, Math.floor(g / group.length), group.length)[g % group.length], roll = dice(MAP_NO * 1000003 + k * 7919 + g * 104729 + 17);
-  const { x, z, spot } = group[at], base = { key: `${k}:${g}`, k, g, x, z, spot }, r = roll();
+  const { x, z, a, spot } = group[at], base = { key: `${k}:${g}`, k, g, x, z, a, spot }, r = roll();
   const condition = Math.round((0.3 + roll() * 0.65) * 100) / 100;
   const cloth = dropped(k, g);
   if (cloth && !(r >= 0.18 && r < 0.1867)) return { ...base, cloth };   // never in a grail's place

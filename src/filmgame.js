@@ -260,7 +260,7 @@ export function createFilmGame({ scene, camera, renderer, sound, talked, toast, 
   let line = '', lineT = 0;
   const eyeAt = camera.position;
   const vol = p => Math.max(0, Math.min(1, 1.3 / Math.max(1, p.distanceTo(eyeAt)) - 0.1));
-  function hear(m, v = 1) { if (v > 0.03) m.s === 'tock' ? sound.tock(v) : m.s === 'clack' && sound.clack(m.pitch, v); }
+  function hear(m, v = 1) { if (v > 0.03) m.ken || m.s === 'clack' ? sound.ken(m.ken ?? 'cup', m.pitch, v) : sound.tock(v); }
   // The player's go on by a frame, and what they and whoever films make of it.
   function play(a, dt) {
     if (a.wait > 0) { a.wait -= dt; return; }

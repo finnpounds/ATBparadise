@@ -79,7 +79,7 @@ const POSE = {
   carveHeel: S([-0.02, -0.2, 0.54], [0.1, -0.14, 0.94], 0.6, [0.55, -0.3, 0.92], [-0.36, 0.3, 0.86], [0.25, 0.02, 0], [-0.25, 0, 0], [0.55, 1, 0.15], [0.15, 1, 0.15]),   // sat back as into a chair, deep, the front arm out where it is going
   crouch: S([-0.03, 0.02, 0.5], [0.1, 0.06, 0.93], 0.3, [0.3, 0.2, 0.62], [-0.3, 0.18, 0.6], [0.25, 0.02, 0], [-0.25, 0, 0], [0.5, 1, 0.2], [-0.5, 1, 0.2]),
   ollie: S([0, 0.02, 0.6], [0.07, 0.05, 1.05], 0.22, [0.44, 0.2, 1.18], [-0.44, 0.16, 1.12], [0.25, 0.02, 0.02], [-0.25, 0, 0.02], [0.6, 1, 0.2], [-0.6, 1, 0.2]),
-  air: S([0, 0.02, 0.7], [0.08, 0.08, 1.14], 0.7, [0.5, -0.45, 1.08], [-0.4, 0.7, 1.08], [0.25, 0.02, 0], [-0.25, 0, 0], [0.6, 1, 0.1], [0.2, 1, 0.1]),   // stood up at speed: lower, arms a little out to each side (it was bolt upright with both arms straight out)
+  air: S([0, 0.02, 0.7], [0.08, 0.08, 1.14], 0.7, [0.42, -0.3, 0.86], [-0.3, 0.5, 0.88], [0.25, 0.02, 0], [-0.25, 0, 0], [0.6, 1, 0.1], [0.2, 1, 0.1]),   // stood up at speed: lower, arms a little out to each side (it was bolt upright with both arms straight out)
   tuck: S([-0.17, 0, 0.55], [0.27, 0.02, 0.7], 0.92, [-0.2, 0.05, 0.66], [-0.2, -0.03, 0.66], [0.27, 0, 0], [-0.22, 0.03, 0.085], [1, 0.25, 0.3], [1, 0.5, -0.5]),   // the back foot is up on its toes behind the front one
   heelUp: S([-0.02, -0.3, 0.58], [0.05, -0.4, 0.98], 0.25, [0.36, 0.16, 0.8], [-0.3, 0.14, 0.84], [0.26, 0, 0], [-0.26, 0, 0], [0.45, 1, 0.5], [-0.45, 1, 0.5]),   // a plank leant back up the hill, knees bent (they were near straight until Finn found the body weird), back arm up, front arm out where it is going
   toeUp: S([0, 0.22, 0.64], [0.05, 0.46, 1.0], -0.1, [0.44, 0.6, 0.82], [-0.42, 0.58, 0.88], [0.26, 0, 0], [-0.26, 0, 0], [0.4, 1, -0.5], [-0.4, 1, -0.5]),          // leant over the toes, knees bent, head leading, arms hanging low
@@ -180,6 +180,14 @@ export function poseAll(rider, board, b, hill, dt) {
   if (pushFoot) { look.pf = pushFoot; look.pt = 0; }
   else if (look.pf) { look.pt += dt; const t = smooth(0, 0.16, look.pt), h = pose.footB; if (t >= 1 || b.fall) look.pf = null; else pose = { ...pose, footB: [look.pf[0] + (h[0] - look.pf[0]) * t, look.pf[1] + (h[1] - look.pf[1]) * t, look.pf[2] + (h[2] - look.pf[2]) * t + 0.06 * Math.sin(Math.PI * t)] }; }
   if (look.sw) { const m = {}; for (const k of KEYS) m[k] = [-pose[k][0], pose[k][1], pose[k][2]]; pose = { ...m, handF: m.handB, handB: m.handF, footF: m.footB, footB: m.footF, kF: m.kB, kB: m.kF, turn: pose.turn }; }
+  // Never quite still (Finn, 2026-12-27: "not super fluid or steezy"; the list he approved: "a looser rider"): the arms hang and drift, the knees breathe,
+  // and the faster it goes the more the road comes up through the legs. Small, and none of it in a slide or a tuck's locked arms. (Sizes: guesses.)
+  look.t = (look.t || 0) + dt;
+  if (!b.fall && !b.air) {
+    const live = (1 - 0.75 * b.tuck) * (1 - look.slide), w = look.t, buzz = clamp(v / 22, 0, 1), drift = (h, ph) => [h[0] + 0.035 * live * Math.sin(w * 1.3 + ph), h[1] + 0.03 * live * Math.sin(w * 0.9 + ph * 2), h[2] + live * (0.03 * Math.sin(w * 1.7 + ph) - 0.05 * Math.abs(look.carve || 0))];
+    const bob = 0.018 * live * Math.sin(w * 1.1) + 0.006 * buzz * Math.sin(w * 23);
+    pose = { ...pose, handF: drift(pose.handF, 0), handB: drift(pose.handB, 2.1), pelvis: [pose.pelvis[0], pose.pelvis[1], pose.pelvis[2] + bob], neck: [pose.neck[0], pose.neck[1], pose.neck[2] + bob * 0.6] };
+  }
   if (look.slide > 0.01) {
     const g = look.glove, sl = mix(mix(POSE.toeUp, POSE.heelUp, look.heel), mix(POSE.toeGlove, POSE.heelGlove, look.heel), g);
     pose = mix(pose, sl, look.slide);

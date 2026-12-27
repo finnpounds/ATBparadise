@@ -2,7 +2,7 @@
 // close"): the marks farther off than NEAR fade away, and all of them are back when you stop. Rules only; minimap.js draws by them and
 // check.mjs runs them. Every number is a guess, not yet felt by Finn.
 export const ROLL = 1.8, STOP = 1;                   // m/s: quiet from 4 mph, and until you are under 2 mph, so a slow climb doesn't make it flicker
-export const NEAR = 45, GONE = 60;                   // metres: whole within the one, not there beyond the other. Every scattered stash lies nearer a trail than NEAR (check.mjs)
+export const NEAR = 45, GONE = 60;                   // metres: whole within the one, not there beyond the other. A box is on it from boxes.SEEN off when you are stopped, from here when you roll
 const FADE = 0.6, WAIT = 0.5;                        // seconds from one to the other; and how long you are stopped before it starts back
 
 export const freshQuiet = () => ({ on: false, still: 0, k: 0 });

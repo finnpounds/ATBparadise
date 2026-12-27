@@ -31,7 +31,7 @@ const DIALS = [
   ['pop', 'Ollie height', 0.6, 1.6, 'How high the tail pops you. The cruiser and the park board only.'],
 ];
 const saved = (() => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { return {}; } })();
-const set = { wheels: WHEELS[saved.wheels] ? saved.wheels : 'freeride', goofy: !!saved.goofy, feel: { ...FEEL, ...saved.feel }, best: saved.best || {}, dial: 0, volume: saved.volume ?? 0.7, rumble: saved.rumble !== false, board: BOARDS[saved.board] ? saved.board : 'downhill', place: saved.place === 'street' ? 'street' : 'hill', front: saved.front >= 30 && saved.front <= 52 ? saved.front : 46, rear: saved.rear >= 20 && saved.rear <= 52 ? saved.rear : 46 };
+const set = { wheels: WHEELS[saved.wheels] ? saved.wheels : 'freeride', goofy: !!saved.goofy, feel: { ...FEEL, ...saved.feel }, best: saved.best || {}, dial: 0, volume: saved.volume ?? 0.7, rumble: saved.rumble !== false, marks: saved.marks !== false, board: BOARDS[saved.board] ? saved.board : 'downhill', place: saved.place === 'street' ? 'street' : 'hill', front: saved.front >= 30 && saved.front <= 52 ? saved.front : 46, rear: saved.rear >= 20 && saved.rear <= 52 ? saved.rear : 46 };
 const trucks = () => { BOARD.front = set.front * Math.PI / 180; BOARD.rear = set.rear * Math.PI / 180; };
 trucks();
 // Finn's dials of 2026-12-27 are the standard now (board.js), so a dial saved before then is turned back by as much, once: his own come out at 100%,
@@ -40,7 +40,7 @@ const SETTLED = { grip: 1.4, slide: 1.3, back: 1.3, catch: 1.45, quick: 0.6, loo
 const settle = !saved.settled && !!saved.feel;
 if (settle) for (const id in SETTLED) if (Number(saved.feel[id]) && Number(saved.feel[id]) !== 1) set.feel[id] = Math.round(Number(saved.feel[id]) / SETTLED[id] * 20) / 20;
 for (const [id, , lo, hi] of DIALS) set.feel[id] = clamp(Number(set.feel[id]) || 1, lo, hi);
-const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ wheels: set.wheels, goofy: set.goofy, feel: set.feel, settled: 1, best: set.best, volume: set.volume, rumble: set.rumble, front: set.front, rear: set.rear, board: set.board, place: set.place })); } catch { /* private window */ } };
+const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ wheels: set.wheels, goofy: set.goofy, feel: set.feel, settled: 1, best: set.best, volume: set.volume, rumble: set.rumble, marks: set.marks, front: set.front, rear: set.rear, board: set.board, place: set.place })); } catch { /* private window */ } };
 if (settle) keep();
 const feelLine = () => { const off = DIALS.filter(([id]) => set.feel[id] !== 1); return `My longboard feel (${BOARDS[set.board].name}, ${WHEELS[b?.wheels ?? set.wheels].name} wheels, ${set.goofy ? 'goofy' : 'regular'}, trucks ${set.front}/${set.rear}): ${off.length ? off.map(([id, name]) => `${name} ${Math.round(set.feel[id] * 100)}%`).join(', ') + '. The rest at 100%.' : 'everything at 100%, as it came.'}`; };
 // The rider is the one you are in the game: clothes and looks from the save, read and never written. A skate helmet goes on whatever else.
@@ -248,6 +248,35 @@ const at = (x, y, z, sx = 1, sy = sx, sz = sx, ry = 0) => new THREE.Matrix4().co
 
 let board = buildBoard(set.board);
 const rider = buildRider(who), sip = createBoardHand(scene, who.now), lines = buildLines(), fx = createBoardFx(scene);
+// Wet patches (boardhill.js): darker, with a little of the sky in them. One mesh for them all.
+if (hill.wet?.length) {
+  const pos = [], idx = [];
+  for (const w of hill.wet) for (let s = w.s0; s < w.s1; s += 2) {
+    const o = pos.length / 3;
+    for (const at of [s, Math.min(w.s1, s + 2)]) { const p = hill.at(at), ragged = 0.25 * Math.sin(at * 1.7); for (const d of [w.a - ragged, w.b + ragged]) pos.push(p.x + Math.cos(p.h) * d, p.y - p.bank * d + 0.02, p.z - Math.sin(p.h) * d); }
+    idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xaebccb, transparent: true, opacity: 0.34, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2.5, polygonOffsetUnits: -2.5 }));
+  m.renderOrder = 1; scene.add(m);
+}
+// Corner entry (Finn, 2026-12-27: "corner entry please"): a bar across the road where, at the speed you are doing, the slowing down for the next tight
+// bend has to start. It moves toward the bend as you slow, and goes when you are slow enough. `set.marks` turns it off. (Its numbers: guesses, unfelt.)
+const brakeBar = new THREE.Mesh(new THREE.BoxGeometry(2 * HALF, 0.02, 0.9), new THREE.MeshBasicMaterial({ color: 0xffc940, transparent: true, opacity: 0.85, depthWrite: false }));
+brakeBar.visible = false; brakeBar.renderOrder = 1; scene.add(brakeBar); brakeBar.name = 'brakeBar';
+for (const side of [-1, 1]) { const board = new THREE.Mesh(new THREE.BoxGeometry(0.8, 2.4, 0.08), brakeBar.material); board.position.set(side * (HALF + 0.9), 1.2, 0); brakeBar.add(board); }     // and a board each side that shows over a crest, as at a race track
+function cornerEntry(b, v) {
+  brakeBar.visible = false;
+  if (!set.marks || STREET || b.fall || v < 6) return;
+  let s0 = 0, kmax = 0;
+  for (let s = b.s + 4; s < b.s + 170; s += 4) { const k = Math.abs(hill.at(s).k); if (!s0 && k > 1 / 45) s0 = s; if (s0) { if (s > s0 + 50) break; kmax = Math.max(kmax, k); } }
+  if (!s0) return;
+  const W = WHEELS[b.wheels], vc = Math.sqrt(0.62 * W.grip * set.feel.grip * 9.81 / kmax), far = (v * v - vc * vc) / (2 * 4.2);     // a slide takes off about 0.43 g
+  if (far <= 0) return;
+  const at = s0 - far, late = at < b.s + 3, p = hill.at(late ? b.s + 6 : at);
+  brakeBar.position.set(p.x, p.y + 0.03, p.z); brakeBar.rotation.set(0, p.h, 0); brakeBar.visible = true;
+  brakeBar.material.color.setHex(late ? 0xff5a3c : at - b.s < v * 0.8 ? 0xff9a3c : 0xffc940);
+}
 scene.add(board, rider, lines.mesh);
 // A soft dark patch under the board keeps it on the road when the sun's shadow is somewhere else.
 const sound = createBoardSound();
@@ -354,6 +383,7 @@ function buildMenu() {
     { head: 'The rest' },
     { name: 'Sound', value: () => `◂ ${pct(set.volume)} ▸`, turn: way => { set.volume = clamp(Math.round((set.volume + way * 0.1) * 10) / 10, 0, 1); sound.volume(set.volume); keep(); }, says: '' },
     { name: 'Controller rumble', value: () => `◂ ${set.rumble ? 'On' : 'Off'} ▸`, turn: () => { set.rumble = !set.rumble; keep(); }, says: 'The slide in your hands: the wheels letting go, the hook-up, the wobbles.' },
+    { name: 'Braking marks', value: () => `◂ ${set.marks ? 'On' : 'Off'} ▸`, turn: () => { set.marks = !set.marks; keep(); }, says: 'A bar across the road where, at your speed, slowing for the next tight bend has to start. Orange is soon, red is late.' },
     { name: 'Back to AltBike', value: () => '', go: () => { location.search = TEST ? '?test' : ''; }, says: 'The bike game.' },
   ];
 }
@@ -395,7 +425,7 @@ function moveCamera(dt) {
   if (cam.fresh) { cam.pos.copy(to); cam.look.copy(look); cam.fresh = false; }
   cam.pos.lerp(to, 1 - Math.exp(-9 * dt)); cam.look.lerp(look, 1 - Math.exp(-12 * dt));
   cam.roll += (clamp(-sideG * 0.13, -0.17, 0.17) - cam.roll) * (1 - Math.exp(-4 * dt));
-  cam.fov += (60 + 22 * fast * fast - cam.fov) * (1 - Math.exp(-3 * dt));
+  cam.fov += (60 + 15 * fast * fast - cam.fov) * (1 - Math.exp(-3 * dt));
   camera.position.copy(cam.pos);
   // the wobbles, and rough hook-ups, reach the picture too
   cam.shake = Math.max(cam.shake * (1 - 9 * dt), Math.min(1, b.shake * 1.1), 0.3 * cam.slide);     // and the wheels chattering in a slide
@@ -478,6 +508,7 @@ function frame(dt, pad, i, ui) {
   kick = Math.max(0, kick - 5 * dt);
   rumble(pad, Math.max(kick, b.shake > 0.25 ? 0.25 + 0.6 * b.shake : 0, b.fall ? 0.35 * Math.min(1, v / 6) : 0), Math.max(drag * (0.3 + 0.5 * Math.min(1, slip / 10)), 0.12 * b.foot * Math.min(1, v / 4), 0.5 * kick));
   moveCamera(dt);
+  fx.wind(dt, camera, speed(b), b.vx, b.vz); cornerEntry(b, speed(b));
 
   // The numbers.
   const now = performance.now(), a = angle(b), sliding = (b.out || b.skid) && Math.abs(a) > 0.14 && !b.fall;

@@ -1,7 +1,27 @@
 # Finds, bags and mail
 
-Stashes, drops, the ruler, racks and bags, what you carry, mail home, unlimited inventory.
+Boxes and what is in them, fresh drops, the ruler, racks and bags, what you carry, mail home, unlimited inventory.
 
+- **Boxes at the places you ride to** (Finn, 2026-12-27: "the stuff that's positioned just off of a trail. It interrupts your flow ... loot should be positioned in
+  destinations that you go to in the game for any sort of reason, like endpoints, like not necessarily the journeys between them ... you open up little chests or there's
+  boxes ... sometimes a few different things or just one thing or two things, but have them not be distracting and then have them be hidden in a charming way, but also like
+  not hidden ... fairly plentiful ... they get unlocked after quests, or people will mark them on your map"). What was found by riding near it is in a box now, one to three things
+  in each, 51 to 106 boxes an island: on a lookout's deck, by a summit, a camp, a fire, a lift's top, a launch, a rope swing, the last basket, a landmark, behind a shop.
+  - **Where** (`src/boxspots.js`, no dice): `places()` lists every place worth going to and how much of an end it is (`w`); `layBoxes()`, last of the land, finds each clear ground at
+    its far side from the trail and never within 2.2 m of a tread, spreads the kinds out (`most`), then puts each find in the nearest box with room: rods by water, discs by a
+    basket, grails at the places farthest from town. Half stand more than 14 to 21 m from any trail (a scattered find used to be 8 m from the middle of one, in the median).
+  - **Saves hold**: `world.STASHES` has the same things in the same order and `state.found` counts by it; only `x`, `z` and `spot` are written over, so a rumour, a map or a story's star
+    goes to the box by itself. Never add to a box by hand, and never put a find behind a lock: what is counted has to be reachable. The iced-out pieces kept their places, each in a jewelry box.
+  - **Opening one**: stop within 3 m (2.4 on foot) and the action button opens it, before a shop, a bench or a hangout there, after a work order; the lid goes back, what is in it comes up out of it,
+    and one card names it all. On a horse, skis or a board too. It stays there open. Shut ones glint now and then, the nearest three within 55 m, in the color of the best thing left
+    (`RARITY`); nothing hangs in the air any more. On the minimap from 110 m, and only the near ones while you roll (`quiet.js`).
+  - **Strongboxes** (`LOCKS` in boxes.js), 2 to 8 an island and extra to all there was: by each local, whose stamp is the key; at the bar after 3 favors; at the post office after 5 parcels. A frame, two
+    good parts, two kits and 25 caps (`haul`, the same each time). Trying one says who has the key; it goes on the maps with a lock, then a key when it is yours. A lock can carry its own
+    `{ who, open(state), say(state) }`, for a story. None in the told stories or Story mode. `state.tried`, `keysGot`, `unlocked`: per map.
+  - **Marked for you**: a rider the first time you hang out, one you do a favor for, a shop at every second parcel, a rumour, a local whose trail you follow; the box maps shops sell mark the
+    nearest five. `untold` picks the box and `reveal` marks it whole; both skip opened ones.
+  - Guesses, not felt by Finn: how many, 1.6 things a box, 3 m, the glint, the locks' prices and pay. Left by the trails: caps, litter, race plates. A box is not solid.
+  - Frame cost on The Big Ring, headless at 13 places: 0 to 25 draw calls fewer than the parts and markers they replace.
 - More to find (Finn, 2026-12-17: "more of all of that"): about 45 more stashes per map, appended after the rest with their
   own dice (trail dead ends, banks by the water, scattered in the woods, three grail frames near the trails farthest from town),
   four found-only pieces of gear (Zone, Roc3, River discs; Scout slingshot), and 12 race plates nailed to trees by the trails
@@ -9,9 +29,9 @@ Stashes, drops, the ruler, racks and bags, what you carry, mail home, unlimited 
   (frames, hubs, rims, gear, +2 caps), legendary violet (`GRAILS`, +10 caps), kits red. The Book tab counts each tier and the plates.
 - Fresh drops and duplicates (Finn, 2026-12-20: "there probably also need to be like duplicate parts too ... what happens when you
   pick up something in the woods? Does it go away? There should be some kind of like randomized rotation for where stuff drops"):
-  stashes still go for good once found. Besides them, 12 drops (`DROPS` in drops.js) lie out at once at spots from `world.DROP_SPOTS`
-  (96 per map, 5-14 m off a trail, clear of the stashes, placed last with their own dice, not stashes, so nothing moved). Each lies
-  3 km ridden (`EVERY`) and they take turns, so one moves every 250 m to another of its own eight spots (shuffled laps, never back
+  what is in the boxes goes for good once found. Besides them, 12 drops (`DROPS` in drops.js) lie out at once, each in a cardboard box (style `parcel`; the word is kept for what you carry for shops), at `world.DROP_SPOTS`
+  (since 2026-12-27 filled again by `layBoxes` with 48 to 96 of the same sort of places as the boxes'). Each lies
+  3 km ridden (`EVERY`) and they take turns, so one moves every 250 m to another of its own four to eight spots (shuffled laps, never back
   where it just was) with something new: any part (frames one in eight, a grail about one drop in 150), a kit or a tubeless spare.
   What lies where is a pure function of map, drop number and generation (from `state.odo`), so a shared world needs only the
   generation and the taken keys (`state.drops`, per map; `state.dropsGot` counts them on the Book tab). A part you already own,
@@ -20,9 +40,8 @@ Stashes, drops, the ruler, racks and bags, what you carry, mail home, unlimited 
   to the foot, stood upright at the very middle of every map (`world.RULER`, placed last, no dice; no map shows it). It is the same
   ruler on every map: ride or walk into it and the pencil on its back says a little more each time (`PENCIL` in activities.js); the
   last map pays 13 caps. `state.ruler` (rider save) lists the maps; the Book tab shows it once found; one crowd rider mentions it.
-- Stashes show the part itself (small ones on a stump) under a hovering marker; picking one up shows a
-  card naming it. 50 are scattered; 19 more sit in chosen places (summits, spits of land, deep woods,
-  giant trees, behind town buildings) and are added after the scattered ones so stash numbers hold.
+- In world.js the finds are still first laid as they always were (50 scattered, then the chosen places, summits, spits of land, giant trees, each later kind after the last),
+  because their order is their number and everything else was laid round them; the boxes take them up at the very end.
 - Racks, bags and packing (Finn, 2026-12-20: "a rack in the front and the back at the same time, or like a front rack and a rear saddle
   bag ... it's kind of annoying ... to find 3 cranksets and then be like so weighed down ... managed by the basket ... you got a little
   heavier ... see it in the bike, like stack up ... pack things in little bags"): five cargo slots share one list and one owned pile

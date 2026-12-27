@@ -16,7 +16,7 @@ const RIGS = 'altbike.rigs';
 export const riderKey = suffix => 'altbike.rider' + suffix;
 // A new field in the save that belongs to the bike, the parts or the rider (not to a place on one map) must be added here,
 // or it stays behind on the map where it was written.
-export const RIDER = ['build', 'owned', 'true', 'kits', 'free', 'caps', 'settings', 'clock', 'year', 'yearTo', 'odo', 'lube', 'lubed', 'boost', 'stove', 'gear',
+export const RIDER = ['build', 'owned', 'true', 'kits', 'free', 'caps', 'settings', 'clock', 'year', 'yearTo', 'odo', 'lube', 'lubed', 'boost', 'coffeeHad', 'stove', 'gear',   // coffeeHad: seconds of coffee ever drunk (snacks.js)
   'beans', 'beers', 'smokes', 'treats', 'sugar', 'empties', 'buzz', 'steady', 'lungs', 'book', 'journal', 'got', 'records', 'tricks', 'garage', 'off', 'stands', 'aside', 'bin', 'dupes', 'papers', 'wall', 'weather', 'bigsky',   // bigsky: how near the next big night is, and tonight's (bigsky.js)
   'learn', 'learnOn', 'learnBase', 'learnSaid', 'knows', 'kendama', 'kendamaDone', 'kendamaTut', 'kendamaFP', 'kendamaBest', 'tools',
   'wheelsets', 'toolkit', 'trouble', 'troubleAt', 'groupRides', 'groupIn', 'groupN', 'tubeless', 'helped', 'fixed', 'camp', 'rested', 'wood',   // camp: the overnighters' kit and nights (campsite keys carry their map)
@@ -24,7 +24,7 @@ export const RIDER = ['build', 'owned', 'true', 'kits', 'free', 'caps', 'setting
   'kit', 'closet', 'look', 'dirt', 'outfits', 'bespoke',   // the rider's clothes and looks, and the outfits kept in the dresser (apparel.js), and what Matt is making you (bespoke.js)
   'smokeTricks',   // smoke tricks done and the one last picked (smoketricks.js)
   'skills',   // the skill tree (skills.js)
-  'roll', 'wants', 'eaten',   // Story mode's tools, what has asked for one, and what was in your pockets (year/tools.js)
+  'roll', 'wants', 'eaten', 'wheelKnown',   // Story mode's tools, what has asked for one, what was in your pockets (year/tools.js), and whether you have taken something in hand with R1 yet (activities.js)
   'crews',   // who you are in with on High Flange (crews.js)
   'trickList', 'trickLine',   // the trick list and the longest line (tricklist.js)
   'ruler',   // the maps the mysterious ruler was found on (world.RULER, activities.js)
@@ -108,7 +108,7 @@ const union2 = lists => [...new Set(lists.flatMap(l => l ?? []))];
 // since it would point at something else now. The story and side quests stay where they were and count from now; parts, caps
 // and everything the rider has done are the rider's, and are not touched.
 const PLACED = ['found', 'seen', 'capsGot', 'summits', 'plates', 'litter', 'revealed', 'trail', 'weedPicked', 'picked', 'core', 'brewedAt', 'drops', 'sights', 'dares', 'trials', 'glides',
-  'best', 'golds', 'ghosts', 'runs', 'waypoint', 'tracked', 'tips', 'anglerTips', 'quests', 'wild', 'groupRiding', 'parcels', 'gear'];
+  'best', 'golds', 'ghosts', 'runs', 'waypoint', 'tracked', 'tips', 'anglerTips', 'quests', 'wild', 'groupRiding', 'parcels', 'gear', 'unlocked', 'keysGot', 'tried'];
 function relaid(map, land) {
   const kept = Object.fromEntries(Object.entries(map).filter(([k]) => !PLACED.includes(k)));
   if (kept.story) kept.story = { ...kept.story, base: {} };

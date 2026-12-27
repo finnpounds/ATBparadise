@@ -67,7 +67,7 @@ const ORDERS = !R ? [] : [
       p.was = { ...s.build };
       ev.push({ kind: 'find', name: title(PARTS.pedals.find(q => q.id === TRAY)), note: 'Left in the tray. Old, straight, and yours: they are under Bike, This bike, with anything else you have found.' });
     } }],
-    done: (s, p) => p.up && (s.free || Object.keys(p.was).some(k => typeof s.build[k] === 'string' && s.build[k] !== p.was[k] && s.build[k] !== 'none')),
+    done: (s, p) => p.up && (s.free || p.was.pedals === TRAY || Object.keys(p.was).some(k => typeof s.build[k] === 'string' && s.build[k] !== p.was[k] && s.build[k] !== 'none')),
     wall: `Stand, yard. Bolts: some.`, leaf: { where: () => at(R.stand), label: `look under the stand's tray` },
     page: `Stand's loose. Three bolts. Did two. The third can wait for somebody who wants to learn bolts.`,
     pamphlet: 'TWO BOLTS OF THREE', theory: `Three holes. Two bolts, till you came along. A person who leaves one bolt out is coming back. Or is NEVER coming back. It's one of those. I've narrowed it down.` },
@@ -131,7 +131,7 @@ const ORDERS = !R ? [] : [
     pamphlet: 'WHICH FOUR', theory: `“Back by four.” Every day, for years, on a tape. Four what? O'clock? Islands? CATS? There was a cat on the handset when I got here. I'm only reporting.` },
   { id: 'signal', name: 'The station signal', pay: 5, last: true, on: 'The train',
     say: `That's seven. There's only the signal left. The lamp in it is a bike light, always has been. It wants one that's been somewhere. You've got one.`,
-    goal: s => lit(s) ? 'Put your bike light in the station signal' : 'Get a light for the station signal', where: s => lit(s) ? at(R.signal) : keeper(coop),
+    goal: s => lit(s) ? 'Put your bike light in the station signal' : boughtLight(s) ? 'Put your light on: Parts, then Bike, Lights' : 'Get a light for the station signal', where: s => lit(s) || boughtLight(s) ? at(R.signal) : keeper(coop),
     spots: s => lit(s) ? [{ id: 'lamp', ...at(R.signal), label: 'put your light in the signal', job: J(5, 'Fitting your light'), stand: stand(R.signal), do(s, p, ev) {
       const k = (s.build.light ?? 'none') !== 'none' ? 'light' : 'headlamp', id = s.build[k];
       if (!s.free && id && id !== 'none') { lose(s, k, id); s.build[k] = 'none'; }
@@ -337,6 +337,6 @@ export const FIRST_DAY = {
   sideSays: {
     tricks: (pad, touch) => `That'll do for quick. Now show me some style: five tricks, wherever you like. Coast and lean back (${B(pad, touch, 'the stick back', 'Lean', 'Z')}) for a manual, ${B(pad, touch, 'Circle', 'Hop', 'Space')} to hop, the back brake hard for a skid, steer in the air for a whip.`,
     coffee: (pad, touch) => `Night comes round, it always does, and it's lovely out there with a light. Coffee first, though. The corner store's just past the café: stop at its door and ${B(pad, touch, 'tap Triangle', 'press Act', 'press Enter')}. Then hop off, and it's in your bag (${B(pad, touch, 'Square', 'Bag', 'Tab')}). Hold the sip to drink. It puts a bit of go in your legs.`,
-    stashes: `Those parts in the woods. I've a fair idea where one is, so follow the star: there's a gold marker, and if you ride up to it, it's yours. Find two.`,
+    stashes: `Old riders put parts by in boxes, at the ends of things: a lookout, a camp. I've a fair idea where one is, so follow the star, stop by it and open it. Two things will do.`,
   },
 };

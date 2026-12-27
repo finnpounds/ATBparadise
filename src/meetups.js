@@ -1,6 +1,7 @@
 // Runs the things the riders do together (weekend.js has the rules, weekendMesh.js the looks): the weekend's crew dig, bike show and
 // swap meet, the alleycat against other riders, and following a local down their favourite trail. main.js makes one, calls frame()
 // while you ride or walk, and asks it for its missions, map marks, prompts and cards.
+import { untold, reveal } from './boxes.js';
 import * as world from './world.js';
 import * as W from './weekend.js';
 import { HUBS, MEET } from './hangouts.js';
@@ -128,7 +129,7 @@ export function createMeetups(d) {
         state.ribbons ??= [0, 0, 0];
         if (place <= 3) state.ribbons[place - 1]++;
         for (const j of judges) bond(state, j.id, 1);
-        if (place === 1) hangPhoto(state, `Best in show: ${th.name}`);
+        if (place === 1) { d.sound.cheer?.(); hangPhoto(state, `Best in show: ${th.name}`); }
         d.earn(pay, place === 1 ? `Best in show, ${mine.total} out of ${judges.length * 10}! It's on your garage wall.` : `${nth(place)} at the bike show with ${mine.total} out of ${judges.length * 10}. ${win.r.name}'s ${resolve(PRESETS[win.r.rig]).frame.name} won with ${win.total}.`);
         d.save();
       });
@@ -179,7 +180,7 @@ export function createMeetups(d) {
     for (const f of race.field) bond(state, f.r.id, 1);
     const rest = race.home.map(r => r.name);
     race = null; d.track(null);                  // the ones still out finish on their own (event)
-    if (place === 1) { rec.won++; rec.first = (rec.first ?? 0) + 1; }
+    if (place === 1) { d.sound.cheer?.(); rec.won++; rec.first = (rec.first ?? 0) + 1; }
     if (W.FIELD_PAY[place - 1]) d.earn(W.FIELD_PAY[place - 1], place === 1 ? `Won the alleycat in ${t}, ahead of the lot of them!` : `${nth(place)} in the alleycat in ${t}, behind ${names(rest)}.`);
     else { d.toast(`${nth(place)} of ${W.FIELD + 1} in the alleycat, in ${t}. ${rest[0]} won it.`, 6); d.save(); }
   }
@@ -230,10 +231,10 @@ export function createMeetups(d) {
     follow = null; d.track(null);
     const up = bond(state, r.id, first ? 3 : 1), [ex, ez] = t.pts[t.pts.length - 1];
     d.earn(first ? W.TRAIL_PAY : 1, `Rode ${t.name} on ${r.name}'s wheel. ${Object.keys(state.locals).length} of ${riders.riders.length} locals' trails here.${up ? ` You two: ${up.toLowerCase()}.` : ''}`);
-    const k = first ? world.STASHES.map((s, i) => ({ i, s, far: Math.hypot(s.x - ex, s.z - ez) })).filter(o => !state.found.includes(o.i) && !state.revealed.includes(o.i) && o.far < 350).sort((a, b) => a.far - b.far)[0] : null;
+    const k = first ? untold(state, ex, ez, 0, 350)[0] : null;
     if (k) {
-      state.revealed.push(k.i); (state.tips ??= []).push({ i: k.i, who: r.name });
-      after(3, () => d.speak(r.name, `The bottom of ${t.name}`, `“You kept up. So: there's something stashed ${US.said(k.far)} from here. I've put it on your map.”`, 8));
+      reveal(state, k.i); (state.tips ??= []).push({ i: k.i, who: r.name });
+      after(3, () => d.speak(r.name, `The bottom of ${t.name}`, `“You kept up. So: there's a box ${k.b.n}, ${US.said(k.d)} from here. I've put it on your map.”`, 8));
     }
     d.save();
   }

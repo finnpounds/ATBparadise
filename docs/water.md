@@ -56,6 +56,9 @@ Fishing, canoes, the Oru, sailboats, rope swings, pond life, the shop dog, ambie
   Why that pier was hard: `bankNear` looks at the nearest water, which beside the Captain was the quay's corner with the shore 6 ft behind it, so casts landed on the bank. `faceWater` turns you to the most open water and steps you to the edge when what is in front is short, on every map; a lure no longer lands in the water under boards (`castable`). By the Captain △ is "drop a line in" until there is a fish; it was only "talk to the Captain" before. `bankNear` itself is as it was, since anglers and boats are placed by it.
   Fixed with it: facing some ways (a yaw past half a turn), a hooked fish was always held at the edge of the view, as its angle and yours were a full turn apart (`bearing`).
   Played headless with a controller's buttons; the pace of the lesson is a guess, not yet felt by Finn.
+- Calling off a cast (Finn, 2026-12-27: "For fishing, there should be a button to cancel cast. Like, pull back the rod and then not cast"): with the rod back,
+  ◯ / Esc / Menu eases it down again with the lure still on it (`back` in angling.js). It used to pack up the whole outing. It also works for 0.4 s after letting
+  go, since the thumb that holds ✕ is the one that reaches for ◯, and a second press within 0.6 s doesn't pack up, as in golf. Both times are guesses, not yet felt by Finn.
 - Boats (Finn, 2026-12-20: "hop in a canoe with your bike and maybe fish from the canoe or take it downstream ... Should be some boats
   sailing around. And you should be able to get in them. Maybe even like a folding kayak, like the Oru kayak ... find some high alpine lake
   and pop that thing in and boat around and like fly fish ... and then camp"): `src/boats.js` (rules) and `src/boating.js` (drawing,

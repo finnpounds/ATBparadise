@@ -1,10 +1,12 @@
 // Downhill longboarding, the sound: urethane rolling on asphalt, the air, the wheels sliding (a hiss for the freeride set, lower and chattering for the
-// race set, louder the harder they are dragged), a slide glove's puck, a shoe dragged, a push, the hook-up, a fall. All made here from noise: no samples.
+// race set, louder the harder they are dragged), a slide glove's puck, a shoe dragged, a push, the hook-up, a fall. Made here from noise; the rolling and the scrub of
+// a slide are recordings Finn had ChatGPT make (recorded.js), over the noise, which stands in until they have loaded.
 // Kept gentle, as the bike's riding sounds are (Finn, 2026-12-22: a sound to have under your own music). Nothing has been heard by Finn: levels are measured only.
 import { context, fed } from './soundwake.js';
+import { ONCE, take, fetchTakes, createPlaces } from './recorded.js';
 
 export function createBoardSound() {
-  let ac = null, out = null, meter = null, noise = null;
+  let ac = null, out = null, meter = null, noise = null, places = null, sliding = false, scrub = null;
   const beds = {};
   function start() {
     if (ac) return;
@@ -38,6 +40,7 @@ export function createBoardSound() {
     lfo.connect(depth); depth.connect(chop.gain); lfo.start();
     beds.howl.g.disconnect(); beds.howl.g.connect(chop); chop.connect(out);
     beds.lfo = lfo;
+    places = createPlaces(ac, out); fetchTakes(ac, 'board_slide');
   }
   function burst(freq, q, level, secs, type = 'bandpass') {
     if (!ac || ac.state !== 'running') return;
@@ -60,11 +63,17 @@ export function createBoardSound() {
       const t = ac.currentTime, v = s.v, sp = Math.min(1, v / 22);
       const set = (b, level, freq) => { fed(b.g.gain, level, t, 0.05); if (freq) b.f.frequency.setTargetAtTime(freq, t, 0.06); };
       const rolling = s.down ? 0 : 1 - 0.7 * s.slide;
-      set(beds.roll, 0.085 * Math.sqrt(sp) * rolling, 260 + 1500 * sp);
-      set(beds.hum, 0.05 * sp * rolling, 70 + 150 * sp + 14 * s.wobble * Math.sin(t * 21));
+      // The wheels, faster and higher with speed; the made noise stays under them as the grain of the road.
+      const real = places.ask('board_roll', Math.sqrt(sp) * rolling, { rate: 0.75 + 0.5 * sp, ease: 0.08 }) ? 0.35 : 1; places.step(t);
+      set(beds.roll, 0.085 * real * Math.sqrt(sp) * rolling, 260 + 1500 * sp);
+      set(beds.hum, 0.05 * real * sp * rolling, 70 + 150 * sp + 14 * s.wobble * Math.sin(t * 21));
       set(beds.wind, 0.06 * sp * sp * (1 - 0.25 * s.tuck), 500 + 900 * sp);
       const drag = s.down ? 0 : s.slide * Math.min(1, s.slip / 9);
-      set(beds.hiss, (s.race ? 0.05 : 0.11) * Math.sqrt(drag), (s.race ? 1500 : 2100) + 700 * Math.min(1, s.slip / 14));
+      // A slide begun: one of the takes, let go when the wheels grip again.
+      if (drag > 0.12 && !sliding) { sliding = true; const k = take(ac, 'board_slide'); if (k) { const src = ac.createBufferSource(), g = ac.createGain(); src.buffer = k.buffer; src.playbackRate.value = s.race ? 0.85 : 1; g.gain.value = 0; src.connect(g); g.connect(out); src.start(t, k.from); scrub = { g, to: t + k.buffer.duration }; } }
+      else if (drag < 0.04) sliding = false;
+      if (scrub) { fed(scrub.g.gain, sliding ? ONCE.board_slide[1] * Math.sqrt(drag) * 1.6 : 0, t, 0.03); if (t > scrub.to) scrub = null; }
+      set(beds.hiss, (scrub ? 0.6 : 1) * (s.race ? 0.05 : 0.11) * Math.sqrt(drag), (s.race ? 1500 : 2100) + 700 * Math.min(1, s.slip / 14));
       set(beds.howl, s.race ? 0.16 * drag : 0.02 * drag, (s.race ? 760 : 1250) + 260 * Math.min(1, s.slip / 14));
       beds.lfo.frequency.setTargetAtTime(38 + 5 * s.slip, t, 0.05);
       set(beds.puck, 0.05 * s.glove * Math.min(1, v / 8) + (s.down ? 0.05 * Math.min(1, v / 6) : 0), 3000 + 900 * sp);

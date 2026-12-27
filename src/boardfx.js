@@ -7,6 +7,10 @@ export function createBoardFx(scene) {
   const smoke = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshBasicMaterial({ color: 0xf2ece0, transparent: true, opacity: 0.16, depthWrite: false }), N);
   const grit = new THREE.InstancedMesh(new THREE.TetrahedronGeometry(1, 0), new THREE.MeshBasicMaterial({ color: 0xffd9a0 }), M);
   for (const mesh of [smoke, grit]) { mesh.frustumCulled = false; mesh.count = 0; scene.add(mesh); }
+  // Wind (Finn approved the list, 2026-12-27: "now and next seems good"): thin pale streaks rushing past from about 35 mph. One more instanced mesh.
+  const K = 26, wind = new THREE.InstancedMesh(new THREE.BoxGeometry(0.012, 0.012, 1), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.22, depthWrite: false }), K);
+  wind.frustumCulled = false; wind.count = 0; scene.add(wind);
+  const gusts = Array.from({ length: K }, () => ({ x: 0, y: 0, z: 0, t: 9, life: 0 })), look = new THREE.Vector3(), flat = new THREE.Object3D();
   const puffs = [], bits = [];
   let owed = 0, owedG = 0;
   return {
@@ -26,7 +30,19 @@ export function createBoardFx(scene) {
       for (const a of bits) grit.setMatrixAt(n++, m4.compose(p.set(a.x, a.y, a.z), q, s.setScalar(0.018 * (1 - a.t / a.life) + 0.004)));
       grit.count = n; grit.instanceMatrix.needsUpdate = true;
     },
-    clear() { puffs.length = bits.length = 0; smoke.count = grit.count = 0; },
+    // camera: where the streaks are laid round; v: speed (m/s); vx, vz: the way you are going
+    wind(dt, camera, v, vx, vz) {
+      const much = Math.min(1, Math.max(0, (v - 12) / 10));
+      if (!much) { wind.count = 0; return; }
+      const fx = vx / v, fz = vz / v; let n = 0;
+      for (const g of gusts) {
+        g.t += dt;
+        if (g.t > g.life) { if (Math.random() > much * 0.5) continue; const side = Math.random() < 0.5 ? -1 : 1, off = 1.6 + Math.random() * 3.2, far = 10 + Math.random() * 14; g.x = camera.position.x + fx * far + fz * side * off; g.z = camera.position.z + fz * far - fx * side * off; g.y = camera.position.y - 0.9 + Math.random() * 2.2; g.t = 0; g.life = 0.35 + Math.random() * 0.3; }
+        flat.position.set(g.x, g.y, g.z); flat.lookAt(look.set(g.x + fx, g.y, g.z + fz)); flat.scale.set(1, 1, (0.5 + v * 0.05) * Math.sin(Math.PI * g.t / g.life)); flat.updateMatrix(); wind.setMatrixAt(n++, flat.matrix);
+      }
+      wind.count = n; wind.instanceMatrix.needsUpdate = true;
+    },
+    clear() { puffs.length = bits.length = 0; smoke.count = grit.count = 0; wind.count = 0; },
   };
 }
 const WHITE = new THREE.Color(0xffffff);

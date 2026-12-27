@@ -5,7 +5,7 @@ import { createBike, stepBike, NEUTRAL, cruisePedal, WHIP_AIR } from './src/phys
 import { MAPS, OPEN, MAP_ID } from './src/maps.js';
 const SMALL = MAPS[MAP_ID].alone || ['homespoke', 'harvard', 'dropout', 'highflange'].includes(MAP_ID);   // an island made for a small story: fewer puddles and inns than one made for Explore, its station further out, canoes of its own
 import { layUndergrowth } from './src/flora.js';
-import { slamBerms, lightBerms, calmBerms, skidBerms, lineBerms, leaveBerms, flow } from './tools/slam.mjs';
+import { slamBerms, lightBerms, calmBerms, skidBerms, lineBerms, leaveBerms, holdBerms, flow } from './tools/slam.mjs';
 import * as U from './src/unlimited.js';
 import { freshWind, stepWind, windAt, exposure, fromWord } from './src/wind.js';
 import { stepWeather, forecast } from './src/weather.js';
@@ -565,6 +565,10 @@ if (world.LIFTS.some(l => !l.newer)) {                    // (Loch Ring got its 
     console.log(`In a berm at 29 km/h the stick moves the bike ${(up(high) - up(low)).toFixed(1)} m up and down the bank, held on ${Math.round(100 * Math.min(kept(low), kept(high)))}% of them; leaving one, 0.6 s after the stick moves it has turned ${tight.toFixed(0)} degrees tighter or ${away.toFixed(0)} away`);
     expect(up(high) - up(low) > 0.8 && Math.min(kept(low), kept(high)) > 0.8, 'a berm does not let the bike be steered up and down it, or does not hold it');
     expect(tight > 20 && away > 15, 'leaving a berm the bike does not go where it is steered');
+    // The faster, the firmer (Finn, 2026-12-27: "make it the amount that berms grip you somehow proportional to your speed").
+    const grips = [3, 6, 12].map(v => holdBerms(world, P, v, 0));
+    console.log(`  the share of the turn a berm takes with nothing on the stick: ${grips.map((g, i) => `${Math.round(100 * g)}% at ${[11, 22, 43][i]} km/h`).join(', ')}`);
+    expect(Math.abs(grips[1] / grips[0] - 2) < 0.4 && Math.abs(grips[2] / grips[1] - 2) < 0.4, 'how hard a berm grips is not in proportion to speed');
     // The feel card's berm dials (feel.js), at both ends: how far the stick moves you up and down, and how low a firmer hold keeps a bike with nothing on the stick.
     const { feelOf } = await import('./src/feel.js'), felt = feel => ({ stepBike, createBike: (...a) => Object.assign(createBike(...a), { feel: feelOf({ feel }) }) }), at = (feel, stick) => up(lineBerms(world, felt(feel), 8, stick));
     const roams = [0, 1.6].map(roam => at({ roam }, -0.5) - at({ roam }, 1)), holds = [0.5, 1.6].map(hold => at({ hold }, 0));
@@ -5609,7 +5613,7 @@ if (OPEN.includes(MAP_ID)) {
   const quiet = opened.length === 1 && opened[0].kind === 'case' && s.trophies.got.includes('tricks:0') && s.trophies.got.includes('fishing:0');
   const capsAfterCase = s.caps, out = [];
   for (const id of ['discgolf', 'minigolf', 'kendama']) A.did(id, 1, id === 'discgolf' ? 'Hollis Course' : null);
-  s.tricks += 5; s.fishing.total++; s.boost += 300; s.photos = 1; s.odo += 16200; s.litter = [1, 2, 3, 4, 5];
+  s.tricks += 5; s.fishing.total++; s.coffeeHad = 300; s.photos = 1; s.odo += 16200; s.litter = [1, 2, 3, 4, 5];
   s.mates = { a: { met: 1 }, b: { met: 1 }, c: { met: 2 } };
   out.push(...A.tick(s, 1500, can));                          // 25 minutes, 16 km: eight things (disc golf, mini golf, kendama, tricks, a fish, coffee, a photo, hanging out)
   const d = A.summary(s, can), steps = out.filter(e => e.kind === 'step').map(e => e.step.id), daily = out.filter(e => e.kind === 'daily').map(e => e.award.id);
@@ -5632,6 +5636,66 @@ if (OPEN.includes(MAP_ID)) {
   expect(diamond && noLifts && rec?.n === 1 && recAll?.n === 5, 'awards: the True Best Day Ever, a map without lifts or the record by map is wrong');
   expect(new Set(A.trophyList().map(x => x.id)).size === A.TROPHY_COUNT, 'awards: trophy ids must be unique');
   A.reset();
+}
+
+// Nobody waits for what you have done already (Finn, 2026-12-27: "fix everything that would be similar to this Mo situation"; docs/story.md, "Nothing waits
+// for what you have already"). A save that has done everything there is to do here, given each step, side quest, favour and lead in turn: it
+// is done at once, or by doing the thing one more time. A new step that counts something there are only so many of fails here until it is cut down to what is left.
+{
+  const S = await import('./src/story.js'), A = await import('./src/awards.js'), SN = await import('./src/snacks.js'), T = await import('./src/trailwork.js'), L = await import('./src/locals.js'), R = await import('./src/repairs.js'), K = await import('./src/skills.js');
+  const { PEOPLE } = await import('./src/people.js'), { BOOK } = await import('./src/buildbook.js'), { COFFEE_LASTS } = await import('./src/economy.js'), all = l => l.map((q, i) => i), light = PARTS.light.find(q => q.year >= 2005);
+  const everything = (grails = true) => {
+    const s = { learn: 99, learnOn: '', free: false, odo: 90000, caps: 0, kits: 0, build: { ...normalise(STOCK), light: light.id }, owned: Object.fromEntries(Object.keys(SLOTS).map(k => [k, { [STOCKED[k]]: 1 }])), jobsDone: all(Array(30).fill(0)), known: all(WORKSHOPS),
+      found: all(STASHES).filter(i => grails || !STASHES[i].grail), summits: all(SUMMITS), plates: all(world.PLATES), book: BOOK.map(b => b.id), best: Object.fromEntries(SEGMENTS.map(q => [q.name, 1])), golds: SEGMENTS.map(q => q.name), garage: [{ parts: [] }], sold: Object.fromEntries(PEOPLE.map(p => [p.id, {}])), tricks: 900,
+      litter: all(world.LITTER), alleycat: { won: 3 }, settings: {}, areas: {}, boost: COFFEE_LASTS * 2, catsMet: Array.from({ length: 200 }, (_, i) => `${i % 20}:${Math.floor(i / 20)}`), done: { [MAP_ID]: Object.fromEntries([...A.ACTS.map(a => a.id), 'sprint:Pump track lap'].map(id => [id, { n: 200 }])) }, pantry: { coffee: { dunkin: 9 } }, now: {} };
+    for (let j; (j = T.openJobs(s)[0]);) T.trailState(s)[{ deadfall: 'cleared', mud: 'armoured', dig: 'dug', berm: 'bermed', rollers: 'rolled', bridge: 'bridged', draw: 'drawn' }[j.kind]].push(j.i);
+    for (const a of L.locals()) { L.talk(s, a); s.areas[a.id].n = a.leads.length; L.talk(s, a); }
+    return s;
+  };
+  // Doing the thing again, the way the game does it: a cat met before, a coffee on top of all the coffee you can hold.
+  const did = id => s => { A.reset(); A.tick(s, 1); ({ cat: () => A.hello(s, s.catsMet.at(-1)), coffee: () => { SN.openCoffee(s); SN.sipCoffee(s, COFFEE_LASTS); }, tricks: () => { s.tricks += 5; } }[id] ?? (() => A.did(id, id === 'boat' ? 900 : id === 'sprint' ? 1 : 9, id === 'sprint' ? 'Pump track lap' : null)))(); A.tick(s, 1); A.reset(); };
+  const AGAIN = { parcels: s => s.jobsDone.push(99), alleycat: s => s.alleycat.won++, school: s => S.bench(s), ...Object.fromEntries(Object.entries({ coffee: 'coffee', cat: 'cat', hang: 'hangout', tricks: 'tricks', dominoes: 'dominoes', minigolf: 'minigolf', discgolf: 'discgolf', range: 'shooting', biathlon: 'biathlon',
+    pump: 'sprint', fish: 'fishing', kendama: 'kendama', canoe: 'boat', birds: 'birds', photo: 'photo', camp: 'camp' }).map(([id, act]) => [id, did(act)])) };
+  const far = { x: 1e6, z: 1e6 }, ride = { km: 0, climb: 0 }, stuck = [], tick = s => S.tick(s, far, ride);
+  let tried = 0, again = 0;
+  const free = (what, id, s, isDone, act = AGAIN[id]) => { tried++; tick(s); if (isDone()) return; again++; act?.(s); tick(s); if (!isDone()) stuck.push(what); };
+  for (const grails of [true, false]) {
+    S.STORY.forEach((q, i) => {
+      if (q.near) return;                                      // a place to ride to
+      const s = everything(grails); s.story = { step: i, id: q.id, base: {}, said: i };
+      free(`the story's ${q.id}`, q.id, s, () => s.story.step !== i);
+    });
+    for (const q of S.SIDE) { const s = everything(grails); s.story = { step: S.STORY.length, id: '#done', base: {}, said: S.STORY.length }; s.side = { on: { [q.id]: {} }, done: [] }; free(`the side quest ${q.id}`, q.id, s, () => s.side.done.includes(q.id)); }
+    for (const q of R.CHAPTER ? R.ASKS.filter(k => k.count) : []) {
+      const s = everything(grails); s.work = { on: true, met: true, done: R.CHAPTER.orders.map(o => o.id), part: {}, said: null, end: 9 }; S.ask(s, q.id, true, false);
+      free(`the favour ${q.id}`, q.id, s, () => s.side.done.includes(q.id), did(q.count === true ? 'sprint' : q.count));
+    }
+  }
+  // The leads people in the passport give: one that counts something is done by doing it again.
+  for (const a of L.locals()) a.leads.forEach((lead, n) => {
+    if (!lead.act) return;
+    const s = everything(), b = s.areas[a.id]; delete s.passport; b.n = n; b.base = A.doneOn(s, MAP_ID, lead.act)?.n ?? 0; tried++; again++;
+    for (let k = 0; k < 12 && b.n === n; k++) { did(lead.act)(s); L.tick(s, 1e6, 1e6); }
+    if (b.n === n) stuck.push(`${a.name}'s lead, ${lead.act}`);
+  });
+  // A star is on something still to do: with one trail job left, on that one, whatever kind it is.
+  const last = S.SIDE.find(q => q.id === 'trail');
+  if (last) for (const j of T.openJobs({})) { const s = everything(); const t = T.trailState(s), k = { deadfall: 'cleared', mud: 'armoured', dig: 'dug', berm: 'bermed', rollers: 'rolled', bridge: 'bridged', draw: 'drawn' }[j.kind]; t[k] = t[k].filter(i => i !== j.i); const at = last.where(s); if (!at || at.x !== j.x || at.z !== j.z) stuck.push(`the star for the last trail job, a ${j.kind}`); }
+  // The lessons in the apple tree that wait for a cat or a coffee.
+  for (const [id, act] of [['cat', 'cat'], ['cafe', 'coffee']]) { const s = everything(), n = () => (K.tree(s).n?.[id] ?? 0) + (K.tree(s).got?.[id] ?? 0); K.reset(); K.tick(s, 100); const was = JSON.stringify(s.skills); did(act)(s); K.tick(s, 100); if (JSON.stringify(s.skills) === was) stuck.push(`the ${id} lesson`); K.reset(); }
+  if (MAP_ID === 'tutorial') {   // the work orders, with what they give or ask for in your bag from before
+    const order = id => R.CHAPTER.orders.find(o => o.id === id), lamp = { owned: { light: { [light.id]: 1 } }, build: { light: 'none', headlamp: 'none' } }, sig = order('signal'), at = sig.where(lamp, {}), put = sig.where({ ...lamp, build: { light: light.id } }, {});
+    if (/Get a light/.test(sig.goal(lamp, {})) || at.x !== put.x) stuck.push('the signal, with a light in your bag');
+    const s = everything(), p = {}; s.build.pedals = 'mks-sylvan-touring'; order('stand').spots(s, p)[0].do(s, p, []); if (!order('stand').done(s, p)) stuck.push('the repair stand, with its pedals on already');
+    // Story mode's two lenders (year/lend.js): whatever you own and have done, they have something to say, their line is on the list, and it comes off it again.
+    const { lending } = await import('./src/year/lend.js'), W = await import('./src/year/words.js'), says = q => ['MO', 'WALT'].every(k => W[k][q.says]?.length);
+    for (const had of [true, false]) for (const won of [true, false]) {
+      const met = lending({ had, won }), back = lending({ had: true, won, told: true }), after = lending({ had: true, won: true, told: true, done: true });
+      if (![met, back, after].every(says) || met.line !== 'title' || back.line !== 'then' || after.line || met.closes !== won || met.lends !== (!had && !won)) stuck.push(`Mo and Walt, with ${had ? 'one of your own' : 'nothing'}${won ? ' and it done before' : ''}`);
+    }
+  }
+  console.log(`\nNothing waits for what is done already: ${tried} steps, side quests, favours and leads given to a save that has done it all; ${again} want it done once more, and that can be`);
+  expect(!stuck.length, `can never be finished by a save that has done it already: ${[...new Set(stuck)].join('; ')}`);
 }
 
 // The day book (daybook.js): a day's page from what was ridden, found and photographed; its line thinned, written and read back
@@ -7989,6 +8053,13 @@ if (!process.env.MAP) {
         }
       };
       g.start(spot); run(0.6);
+      // Called off (Finn, 2026-12-27: "a button to cancel cast. Like, pull back the rod and then not cast"): with the rod back, or a moment after letting go, ◯ keeps
+      // the lure on the rod; the button still held down starts nothing (the frame ◯ lands on reads as no buttons: main.js), the same press twice doesn't pack up, and a later one does.
+      for (const late of [false, true]) {
+        run(0.7, { held: true, a: true }); if (late) run(0.1, { held: false, a: false });
+        const from = g.phase, off = g.back(), twice = g.back(); run(1 / 60, { held: false, a: false }); run(0.8, { held: !late, a: !late }); const still = g.phase, again = g.back(); run(0.4, { held: false, a: false });
+        expect(from === (late ? 'fly' : 'load') && off && twice && still === 'ready' && !again && g.phase === 'ready' && state.fishing.lures[lure] === 9, `fishing with the ${id}: a cast called off ${late ? 'just after letting go' : 'with the rod back'} went from '${from}' to '${still}'`);
+      }
       run(fly ? 2.55 : 0.85, { held: true, a: true }); run(0.1, { held: false, a: false });
       for (let i = 0; i < 300 && g.phase !== 'fish'; i++) run(1 / 60);
       expect(g.phase === 'fish', `fishing with the ${id}: the cast came to '${g.phase}'`); if (g.phase !== 'fish') continue;
@@ -9305,6 +9376,55 @@ if (!process.env.MAP) { // The 8:15 (docs/train.md): its table holds what its ch
   console.log(`\nBoats with engines: ${Ma.MARINAS.map(M => M.n).join(', ') || 'none here'}; ${seen.join(', ') || 'no boats'}; ${Ma.TRAPS.length} traps`);
   if (bad.length) fail.push(`the boats with engines: ${[...new Set(bad)].slice(0, 10).join('; ')}`);
 }
+// The boxes (boxes.js, boxspots.js; Finn, 2026-12-27: "loot should be positioned in destinations that you go to ... not necessarily the journeys between them"): everything there is to
+// find is in one, none is on the way past, each can be got to, nothing else has moved, and every key can be had.
+{
+  const { layBoxes } = await import('./src/boxspots.js'), X = await import('./src/boxes.js'), D = await import('./src/drops.js'), Hi = await import('./src/hikes.js'), { treeIn } = await import('./src/clearance.js'), { MARINAS } = await import('./src/marinas.js');
+  const all = () => JSON.stringify([world.CAPS, world.PLATES, world.SIGHTS, world.LITTER, world.WEEDS, world.ROCKS, world.LOGS, world.BUILDINGS, world.TREES, PATHS.map(p => p.pts), world.GRINDS.length]), what = () => JSON.stringify(world.STASHES.map(({ x, z, spot, ...s }) => s)), iced = world.STASHES.filter(s => s.bling).map(s => [s, s.x, s.z]);
+  const had = all(), held = what(), t0 = performance.now(), boxes = layBoxes(), ms = performance.now() - t0, bad = [], off = [], at = b => `${X.nameOf(b)} ${b.n} (${b.x.toFixed(0)}, ${b.z.toFixed(0)})`;
+  if (all() !== had) bad.push('laying them moved something else');
+  if (what() !== held) bad.push('what a find is, or its number, changed: saves count by both');
+  const times = world.STASHES.map((_, i) => boxes.filter(b => b.holds.includes(i)).length); if (times.some(n => n !== 1)) bad.push(`${times.filter(n => n !== 1).length} finds are in no box, or in two`);
+  for (const [s, x, z] of iced) if (Math.hypot(s.x - x, s.z - z) > 9) bad.push(`${s.id ?? s.cloth} moved from where it is told of`);
+  // Got to: over open ground and boards, no step higher than a foot can take, from a trail or a footpath.
+  const way = b => {
+    const from = [[Math.round(b.x), Math.round(b.z), height(b.x, b.z)]], seen = new Set([from[0][0] * 9999 + from[0][1]]);
+    for (let n = 0; n < from.length && n < 30000; n++) { const [x, z, y] = from[n], [d, p, i] = world.nearestPath(x, z); if (p && d < world.halfAt(p, i) + 0.5 || Hi.HIKES.some(h => h.pts?.some(q => Math.abs(q[0] - x) < 1 && Math.abs(q[1] - z) < 1))) return true;
+      for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const u = x + i, v = z + j, k = u * 9999 + v; if (seen.has(k) || world.blocked(u, v)) continue; const h = height(u, v); if (Math.abs(h - y) > 1.3 || world.waterAt(u, v) > 0.6) continue; seen.add(k); from.push([u, v, h]); } }
+    return false;
+  };
+  const kinds = {};
+  for (const b of [...boxes, ...world.DROP_SPOTS.map(d => ({ ...d, n: d.spot, style: 'parcel', holds: [1] }))]) {
+    const [d, p, i] = world.nearestPath(b.x, b.z), gap = p ? d - world.halfAt(p, i) : 99, y = height(b.x, b.z); kinds[b.kind ?? 'parcel'] = (kinds[b.kind ?? 'parcel'] ?? 0) + 1;
+    if (b.style !== 'parcel') off.push(gap);
+    if (gap < 1.5 && !b.deck && b.kind !== 'iced') bad.push(`${at(b)} is ${gap.toFixed(1)} m off a trail`);
+    if (!b.deck && b.kind !== 'iced' && (world.waterAt(b.x, b.z) >= 0 || world.blocked(b.x, b.z))) bad.push(`${at(b)} is in water or in something`);
+    if (b.deck && !(Math.abs(y - Hi.HIKES.find(h => h.deck && Math.hypot(h.deck.x - b.x, h.deck.z - b.z) < 4)?.deck.y) < 0.3)) bad.push(`${at(b)} is not on the boards`);
+    if (b.kind !== 'iced' && world.TREES.some(t => Math.abs(t[0] - b.x) < 12 && Math.abs(t[1] - b.z) < 12 && treeIn(t, [{ x: b.x, z: b.z, s: 0, c: 1, hw: 0.4, hd: 0.3, y0: y, y1: y + 0.7 }]))) bad.push(`a tree grows through ${at(b)}`);
+    if (!b.lock && !b.holds.length) bad.push(`${at(b)} is empty`);
+    for (const M of MARINAS) if (Math.hypot(...['x', 'z'].map(k => M[k] - b[k])) < 3) bad.push(`${at(b)} is in the way at ${M.n}`);
+    if (b.kind !== 'iced' && b.kind !== 'horse' && !way(b)) bad.push(`no way to ${at(b)}`);
+  }
+  boxes.forEach((b, k) => { if (boxes.some((q, j) => j > k && Math.hypot(q.x - b.x, q.z - b.z) < 5)) bad.push(`two boxes at ${at(b)}`); });
+  if (boxes.length < 60 * SNUG || world.DROP_SPOTS.length % D.DROPS || world.DROP_SPOTS.length < 2 * D.DROPS) bad.push(`${boxes.length} boxes and ${world.DROP_SPOTS.length} places for parcels`);
+  if (D.live(5000).some(d => !world.DROP_SPOTS.some(q => q.x === d.x && q.z === d.z))) bad.push('a parcel is somewhere else than its place');
+  // Told of, opened, locked: on a save of its own.
+  const s = { found: [], revealed: [], unlocked: [], quests: { done: {} }, jobsDone: [] }, tip = X.untold(s, 0, 0)[0], tins = boxes.filter(b => b.lock);
+  X.reveal(s, tip.i); if (tip.b.holds.some(i => !s.revealed.includes(i)) || X.untold(s, 0, 0).some(o => o.b === tip.b)) bad.push('a box somebody marks is not marked whole, or is told of twice');
+  s.found.push(...boxes.flatMap(b => b.holds)); if (X.untold(s, 0, 0).length || boxes.some(b => !b.lock && (!X.emptied(s, b) || X.left(s, b).length))) bad.push('with everything found, a box still has something in it or is told of');
+  if (boxes.some(b => b.lock && b.holds.length)) bad.push('something that counts as a find is behind a lock');
+  for (const b of tins) {
+    if (!X.locked(s, b) || !X.lockOf(b).say(s) || !X.lockOf(b).who) bad.push(`${at(b)} is open from the start, or nobody has its key`);
+    for (const h of X.haul(b)) if (!h.kits && (!PARTS[h.slot]?.some(q => q.id === h.id) || PARTS[h.slot].find(q => q.id === h.id).bling)) bad.push(`${at(b)} holds ${h.slot} ${h.id}, which there isn't`);
+    if (JSON.stringify(X.haul(b)) !== JSON.stringify(X.haul(b))) bad.push(`${at(b)} holds something else each time`);
+  }
+  s.quests.done = { part: 3 }; s.jobsDone = ['a', 'b', 'c', 'd', 'e'];
+  const key = X.newKeys(s); if (key.length !== tins.filter(b => b.lock.by !== 'local').length || X.newKeys(s).length) bad.push('the keys for favors and parcels do not come, or come twice');
+  s.passport = { [MAP_ID]: Object.fromEntries(tins.filter(b => b.lock.area).map(b => [b.lock.area.id, 1])) }; if (tins.some(b => X.locked(s, b))) bad.push('a stamp does not open the box by whoever gives it');
+  off.sort((a, b) => a - b);
+  console.log(`\nBoxes: ${boxes.length} (${tins.length} locked), with ${world.STASHES.length} finds in them; ${world.DROP_SPOTS.length} places for parcels; half stand more than ${off[off.length >> 1].toFixed(0)} m off any trail; laid in ${ms.toFixed(0)} ms\n  ${Object.entries(kinds).map(([k, n]) => `${n} ${k}`).join(', ')}`);
+  if (bad.length) fail.push(`the boxes: ${[...new Set(bad)].slice(0, 12).join('; ')}`);
+}
 console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, +(process.env.FAILS || 12)).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);
 // Run on its own, the check covers every map there is to ride: Four Winds here, then each other in a fresh process (the second story's own island too).
 let failed = fail.length > 0;
@@ -9328,6 +9448,20 @@ if (!process.env.MAP) {
     for (const raining of [0, 1]) for (const snowing of [0, 1]) for (const fog of [0, 1]) for (const high of [0, 1]) for (const sun of [null, -0.9, 0, 0.9]) for (const id of skies({ raining, snowing, fog, high, sun })) if (!CUES[id]?.long) bad.push(`${id} isn't a long one`);
     if (new Set(names).size !== names.length || themeOf('Walt') !== themeOf('Dot') || themeOf('Nobody')) bad.push('somebody has the wrong tune');
     console.log(bad.length ? `\nFAILED, the tunes:\n  ${bad.join('\n  ')}` : `\n${Object.keys(CUES).length} little tunes`);
+    failed ||= bad.length > 0;
+  }
+  {                           // the generated sounds (recorded.js): each file there, none left over, a loop that joins, a street only where there are houses
+    const fs = await import('fs');
+    const { ONCE, PLACES, lapped } = await import('./src/recorded.js'), { streetAt } = await import('./src/earshot.js'), bad = [];
+    const want = [...Object.entries(ONCE).flatMap(([k, [n]]) => n > 1 ? Array.from({ length: n }, (_, i) => `${k}_${String(i + 1).padStart(2, '0')}.mp3`) : [`${k}.mp3`]), ...Object.keys(PLACES).map(k => `${k}.mp3`)];
+    const have = fs.readdirSync(new URL('sounds/made/', import.meta.url)).filter(f => f.endsWith('.mp3'));
+    for (const f of want) if (!have.includes(f)) bad.push(`sounds/made/${f} is missing`);
+    for (const f of have) if (!want.includes(f)) bad.push(`sounds/made/${f} is played by nothing`);
+    const wave = Float32Array.from({ length: 80000 }, (_, i) => Math.sin(i * 0.0137)), x = lapped(wave, 8000);
+    if (Math.abs(x.at(-1) - x[0]) > 0.03) bad.push('a loop does not join its own start');
+    const houses = n => Array.from({ length: n }, (_, i) => ({ x: i * 4, z: 0 }));
+    if (streetAt(houses(3), 0, 0) !== 0 || streetAt(houses(9), 0, 0) !== 1) bad.push('a street is not where the houses are');
+    console.log(bad.length ? `\nFAILED, the generated sounds:\n  ${bad.join('\n  ')}` : `\n${have.length} generated sounds, all there and all played`);
     failed ||= bad.length > 0;
   }
   {                           // the downhill longboard (board.js), which has a hill of its own and no map
