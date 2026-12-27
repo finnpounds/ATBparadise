@@ -30,6 +30,7 @@ import { kenModel, paintTama, kenPose, kenEvent, poseKen, hangString, springTo }
 import { PARTS } from './catalogue.js';
 import { createFishing } from './angling.js';
 import { createParaglide } from './paraglide.js';
+import { landed as trickLanded, tick as lineTick } from './tricklist.js';
 import { rollOn } from './flight.js';
 import { CLUB, LONG_SHOTS, ENDS, POP_TIME } from './clubs.js';
 import { createClubGames, buildBow, buildArrow, aimArrow } from './clubgames.js';
@@ -994,7 +995,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
   // Gets off the bike and stands at (x, z) facing yaw.
   // Where a game or a break starts: on foot, where you stand, facing the way you face; on the bike, beside it.
   function place(off = 0.9) {
-    if (afoot) return { x: me.position.x, z: me.position.z, yaw: me.rotation.y };
+    if (afoot) return { x: me.position.x, z: me.position.z, yaw: mode?.para?.heading ?? me.rotation.y };
     const side = bike.heading + Math.PI / 2;
     return { x: bike.x + Math.sin(side) * off, z: bike.z + Math.cos(side) * off, yaw: bike.heading };
   }
@@ -4841,6 +4842,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     Object.assign(panel.style, { top: panelTop, bottom: '' });
     paraglide.done(s, gone);
     mode.para = null;
+    bike.hung = null;
     meDo.wing = null; meDo.sit = false; meDo.sitK = meDo.seatY = undefined; meDo.air = 0;
     me.rotation.set(0, s.heading, 0);
     Object.assign(bike, { lean: 0, pitch: 0 });
@@ -4876,7 +4878,9 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
       panel.style.display = 'none';
       if (paraglide.rise(s, dt, p, s.heading) || walker.air) { paraglide.lift(s, p.x, p.y, p.z); s.open = 1; sound.whoosh?.(); }
     } else {
-      const g = paraglide.fly(s, dt, { pitch: aim.y || 0, roll: aim.x || 0 });
+      const g = paraglide.fly(s, dt, { pitch: aim.y || 0, roll: aim.x || 0, trick: aim.jump && s.armed });
+      if (!aim.jump) s.armed = true;                // a jump still held from taking off is not asking for a roll
+      paraTrick(g);
       const act = aim.act && !wasAct, call = aim.bike && !mode.wasCall;
       if (act) paraBike(false); else if (call) paraBike(true);
       mode.wasCall = !!aim.bike;
@@ -4887,14 +4891,15 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
       Object.assign(walker, { x: g.x, z: g.z, y: g.y, vx: 0, vz: 0, vy: 0, speed: 0, up: 0 });
       me.rotation.order = 'YXZ';
       me.rotation.set(0, s.heading, g.bank);
+      if (s.over) me.quaternion.premultiply(s.over);
       // Sat back in the harness, feet out, and up on your feet again to land.
       const sit = Math.max(0, Math.min(1, (s.agl - 1.5) / 3)) * Math.min(1, g.t / 1.2);
       Object.assign(o, { sit: true, sitK: sit, seatY: 0.62, wing: [aim.x || 0, -(aim.y || 0)], moving: 0, air: 0, thud: 0 });
-      if (s.bike) { Object.assign(bike, { x: g.x, z: g.z, y: g.y, heading: s.heading, lean: g.bank, pitch: Math.atan2(g.vy, g.v) * 0.5, wheelie: 0, nose: 0, vx: 0, vz: 0, vy: 0, onStand: false, foot: 0, steer: 0 }); drawBike(dt); }
+      if (s.bike) { Object.assign(bike, { x: g.x, z: g.z, y: g.y, heading: s.heading, lean: g.bank, pitch: g.turn ? 0.5 * g.path * (1 - g.turn.w) : Math.atan2(g.vy, g.v) * 0.5, hung: s.over, wheelie: 0, nose: 0, vx: 0, vz: 0, vy: 0, onStand: false, foot: 0, steer: 0 }); drawBike(dt); }
       me.visible = !s.bike;
       paraView(s, dt);
       const feet = touchy ? 'On foot' : aim.pad ? '△' : 'E', ride = touchy ? 'On bike' : aim.pad ? '◯' : 'B', told = (state.glides?.para ?? 0) < 4;
-      const words = `${s.words}\nLanding ${s.bike ? `on the bike · ${feet}: on foot` : `on your feet · ${ride}: on the bike`}${told ? `\n${touchy ? 'Stick' : aim.pad ? 'Left stick' : 'A D'} turns · ${touchy || aim.pad ? 'forward' : 'W'} dives · ${touchy || aim.pad ? 'back' : 'S'} swoops up, or brakes for a soft landing · circle under a ☁ to climb` : ''}`;
+      const words = `${s.words}\nLanding ${s.bike ? `on the bike · ${feet}: on foot` : `on your feet · ${ride}: on the bike`}${told ? `\n${touchy ? 'Stick' : aim.pad ? 'Left stick' : 'A D'} turns · ${touchy || aim.pad ? 'forward' : 'W'} dives · ${touchy || aim.pad ? 'back' : 'S'} swoops up, or brakes for a soft landing · circle under a ☁ to climb` : ''}${told || !state.trickList?.barrelroll ? `\nHold ${touchy ? 'Roll' : aim.pad ? '✕' : 'Space'} and ${touchy || aim.pad ? 'push the stick to a side' : 'A or D'}: barrel roll · ${touchy || aim.pad ? 'stick back' : 'S'}: loop` : ''}`;
       if (panel.textContent !== words) panel.textContent = words;
       Object.assign(panel.style, { display: 'block', ...(touchy ? {} : LOW) });   // along the bottom, clear of the wing
       if (g.landed) paraDown(s);
@@ -4902,19 +4907,38 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     if (mode) { mode.wasR2 = aim.r2; mode.wasMouse = mouseHeld; mode.wasUse = aim.use; mode.wasR3 = aim.r3; mode.wasPut = aim.r1 || aim.put; mode.wasJump = !!aim.jump; mode.wait = 0.15; }
     wasA = aim.a; wasB = aim.b; wasAct = aim.act; wasBag = true;
   }
+  // A roll, a loop or a first big wingover (acro.js): on the trick list and in the line, as the bike's are; the first of each pays more. One after another without letting go counts up.
+  function paraTrick(g) {
+    if (g.low) { g.low = false; toast('Too low to go over. Get some height first.', 2.5); }
+    const d = g.done;
+    if (!d) return;
+    g.done = null;
+    const words = { roll: 'Barrel roll', loop: 'Loop', wingover: 'Wingover' }[d.kind], more = trickLanded(state, words);
+    earn(1 + more.extra, `${words}${d.row > 1 ? ` ×${d.row}` : ''}!${more.say}`);
+  }
   // Behind and a little over you, the wing in the top of the view; in first person, from your eyes (on the bike, always from behind).
   function paraView(s, dt) {
     // The view tips over with a dive and up with a swoop, a little behind the wing.
     s.tip = (s.tip ?? 0) + ((Math.abs(s.g.path) > 0.2 ? s.g.path - Math.sign(s.g.path) * 0.2 : 0) - (s.tip ?? 0)) * (1 - Math.exp(-3 * dt));
-    const p = me.position, g = footPitch + s.tip * 0.8, fx = Math.sin(footCam), fz = Math.cos(footCam);
+    const T = s.g.turn, p = me.position, g = footPitch + s.tip * 0.8;
     if (fp() && !s.bike) {
-      const e = eye();
-      follow(e.x, e.y, e.z, new THREE.Vector3(e.x + fx * 6, e.y + 6 * Math.tan(g - 0.2 + headTilt()), e.z + fz * 6), dt, true);
+      // Your own eyes: over you go with the harness, the ground coming round overhead.
+      const fx = Math.sin(footCam), fz = Math.cos(footCam), e = new THREE.Vector3(Math.sin(s.heading) * 0.12, 1.64 * (dressed?.k ?? 1), Math.cos(s.heading) * 0.12), at = new THREE.Vector3(fx * 6, 6 * Math.tan(g - 0.2 + headTilt()), fz * 6).add(e);
+      if (s.over) { e.applyQuaternion(s.over); at.applyQuaternion(s.over); camera.up.applyQuaternion(s.over); }
+      follow(p.x + e.x, p.y + e.y, p.z + e.z, at.add(p), dt, true);
+      camera.up.set(0, 1, 0);
       setFov(72, dt * 6);
       return;
     }
-    const back = 10.5 * Math.cos(g), at = new THREE.Vector3(p.x, p.y + 3.1, p.z), y = p.y + 4.2 - 10 * Math.sin(g);
-    const x = p.x - fx * back, z = p.z - fz * back;
+    // Going over, it stands further off and a little to one side, and looks at the middle of the circle, not at you: you swing round it.
+    s.wide = (s.wide ?? 0) + ((T || s.g.ask ? 1 : 0) - (s.wide ?? 0)) * (1 - Math.exp(-(T || s.g.ask ? 2 : 1.2) * dt));
+    if (T) s.off = T.kind === 'loop' ? 0.75 : -0.3 * T.side;
+    s.swung = (s.swung ?? 0) + ((s.off ?? 0) * s.wide - (s.swung ?? 0)) * (1 - Math.exp(-2.5 * dt));
+    const yaw = footCam + s.swung, fx = Math.sin(yaw), fz = Math.cos(yaw), mid = new THREE.Vector3(0, 3.1 + (T ? 2.4 * T.w : 0), 0);
+    if (s.over) mid.applyQuaternion(s.over);
+    const cx = p.x + mid.x, cy = p.y + mid.y - 3.1, cz = p.z + mid.z;
+    const back = (10.5 + 6 * s.wide) * Math.cos(g), at = new THREE.Vector3(cx, cy + 3.1, cz), y = cy + 4.2 - 10 * Math.sin(g);
+    const x = cx - fx * back, z = cz - fz * back;
     unglide();
     // It keeps your speed (a camera that trails by a share of the gap falls metres behind at 40 km/h) and only eases in at the start.
     s.cam = Math.min(1, (s.cam ?? 0) + dt / 1.1);
@@ -4932,6 +4956,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     const roll = rollOn(g), on = s.bike;
     paraOff(false);
     dares.touched(g.x, g.z);
+    if (!on) lineTick(0, false, true);             // feet down: the line is over
     if (on) {
       const at = roomFor(g.x, g.z, true), v = Math.hypot(at[0] - g.x, at[1] - g.z) > 0.1 ? 0 : roll;
       Object.assign(bike, { x: at[0], z: at[1], y: world.height(...at), heading: g.heading, grounded: true, walking: false, carry: false });
@@ -6360,7 +6385,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     hangOn: () => { if (mode?.kind === 'foot') mode.hang = { a: null }; },   // the same
     perch: () => mode?.kind === 'foot' && me.visible ? dressed?.perch ?? null : null,   // your shoulders on foot, for a cat (animals.js)
     // Where you stand when walking about off the bike (for friends to see), or null on the bike.
-    standing: () => afoot ? { x: me.position.x, z: me.position.z, yaw: me.rotation.y } : null,
+    standing: () => afoot ? { x: me.position.x, z: me.position.z, yaw: mode?.para?.heading ?? me.rotation.y } : null,
     // You off the bike for a lift (lifts.js): stood at (x, y, z) facing yaw, or sat (a chair's seat 0.46 m up), or put away (null).
     // On a lift (lifts.js): where you are, sat on the chair (p.sit) or stood at the load line. Sitting down and getting up
     // take a moment (Finn, 2026-12-21: "a slight animation for sitting down"): the knees bend and the hips go back and down

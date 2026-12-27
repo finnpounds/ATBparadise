@@ -3,7 +3,7 @@
 // before any island is made (cloudboot.js), once a visit: a reload, a crossing, a friend's ride or a shared bike goes straight on.
 // Main menu on the pause menu comes back to it. A save is what saves.js keeps under one ending (maps.js slotTag); a pick that isn't
 // what this page loaded for starts the page again, which costs nothing yet. Test tabs have one save and no menu.
-import { MAPS, MAP_ID, TEST, SLOT, SLOTS, slotTag, mapOf, useSlot, SECOND, STORY_ID, STORY_SLOT, SECOND_ON, OWNERS_ON, STUDY_ON, WATER_ON, TRAIN_ON, tellStory } from './maps.js';
+import { MAPS, MAP_ID, TEST, SLOT, SLOTS, slotTag, mapOf, useSlot, SECOND, STORY_ID, STORY_SLOT, SECOND_ON, OWNERS_ON, STUDY_ON, WATER_ON, TRAIN_ON, YEAR_ON, tellStory } from './maps.js';
 import { played, clearSave, clearVisits, riderKey, loadSaves, splitState } from './saves.js';
 import { choose, download, newGame } from './cloud.js';
 import * as US from './units.js';
@@ -43,20 +43,22 @@ export async function menu() {
 async function front() {
   const head = document.querySelector('#loading svg.badge')?.outerHTML ?? '';
   const watched = sessionStorage.getItem('altbike.watched');   // a scene picked here is over: its list again, where it was
-  if (watched) { sessionStorage.removeItem('altbike.watched'); await (await import('./second/pick.js')).pickScene('menu', watched); await stories(); }
+  if (watched) { const [id, scene] = watched.split(':'), was = STORY_ID; sessionStorage.removeItem('altbike.watched'); tellStory(id); await (await import('./second/pick.js')).pickScene('menu', scene); if (id === 'year') { await tale('', true); tellStory(was); } else await stories(); }
   for (;;) {
     const now = has(SLOT) ? SLOT : SLOTS.find(has);
     if (!now) { newGame(slotTag(SLOT)); return SLOT; }   // every save deleted
-    const pick = await choose('', '', [
-      ['Explore', `Carry on with ${nameOf(now)}: ${about(now)}`],
-      ['Saves', 'Play another, start a new one, rename or delete'],
-      ...(SECOND_ON ? [['Stories', TALES.map(t => t[1]).join(', ').replace(/, (?=[^,]*$)/, TALES.length > 2 ? ', and ' : ' and ')]] : []),
-      ['Kingpin Pass', 'Skateboards, a first try: a downhill run with slides, a street to ollie, three boards'],
-      ['Ski Four Winds', 'A winter day on skis: every lift running, a groomed run beside each']], '', { head });
-    if (pick === 0) return now;
-    if (pick === (SECOND_ON ? 3 : 2)) { location.search = '?board'; await new Promise(() => {}); }   // boarding.js, a page to itself (index.html)
-    if (pick === (SECOND_ON ? 4 : 3)) { location.search = '?ski'; await new Promise(() => {}); }   // Explore on a save of its own, held in winter, on skis (main.js)
-    if (pick === 2) { await stories(); continue; }
+    const rows = [['game', 'Explore', `Carry on with ${nameOf(now)}: ${about(now)}`],
+      ...(YEAR_ON ? [['year', 'Story', 'A train, a book and a new job. One big story, from the start']] : []),
+      ['saves', 'Saves', 'Of Explore: play another, start a new one, rename or delete'],
+      ...(SECOND_ON ? [['stories', 'Stories', TALES.map(t => t[1]).join(', ').replace(/, (?=[^,]*$)/, TALES.length > 2 ? ', and ' : ' and ')]] : []),
+      ['board', 'Kingpin Pass', 'Skateboards, a first try: a downhill run with slides, a street to ollie, three boards'],
+      ['ski', 'Ski Four Winds', 'A winter day on skis: every lift running, a groomed run beside each']];
+    const pick = rows[await choose('', '', rows.map(r => r.slice(1)), '', { head })][0];
+    if (pick === 'game') return now;
+    if (pick === 'board') { location.search = '?board'; await new Promise(() => {}); }   // boarding.js, a page to itself (index.html)
+    if (pick === 'ski') { location.search = '?ski'; await new Promise(() => {}); }   // Explore on a save of its own, held in winter, on skis (main.js)
+    if (pick === 'stories') { await stories(); continue; }
+    if (pick === 'year') { const was = STORY_ID; tellStory('year'); await tale('', true); tellStory(was); continue; }   // Story mode (docs/story-mode.md); the others stay the ones the menu speaks of
     const slot = await saves(now);
     if (slot) return slot;
   }
@@ -80,7 +82,8 @@ async function stories() {
     if (TALES.length < 2) return;
   }
 }
-async function tale(about) {
+// quick: with nothing begun it starts at once, no card between.
+async function tale(about, quick = false) {
   const S = await import('./second/save.js'), { chapters } = await import('./second/seen.js'), title = (await import('./second/story.js')).title();
   const said = n => S.begun(n) ? S.reached(n) ?? (S.load(n).part === 'over' ? 'Finished' : 'Just begun') : 'Empty';
   // Which save a new start goes in: an empty one, or the one you say. null for none.
@@ -101,7 +104,7 @@ async function tale(about) {
   };
   let n = S.begun(STORY_SLOT) ? STORY_SLOT : SLOTS.find(S.begun);
   if (!n) {                                                                  // nothing begun, though scenes seen in a save since started over may still be watched
-    const old = S.seen().length, k = await choose(title, about, [['Start'], ...(old ? [['Watch a scene again']] : []), ['Back']], '', { back: old ? 2 : 1 });
+    const old = S.seen().length, k = quick && !old ? 0 : await choose(title, about, [['Start'], ...(old ? [['Watch a scene again']] : []), ['Back']], '', { back: old ? 2 : 1 });
     if (k === 0) { S.restart(STORY_SLOT); await S.play(STORY_SLOT); }
     if (k === 1 && old) await (await import('./second/pick.js')).pickScene('menu');
     return;
