@@ -117,9 +117,10 @@ const dim = (hex, k) => { const c = Array.isArray(hex) ? hex : rgb(hex); return 
 const SNOW = rgb(0xeef3f8), WARM = [1, 0.62, 0.26], MODES = { lit: WARM, green: [0.2, 0.95, 0.42], candle: [0.62, 0.27, 0.07], screen: [0.42, 0.66, 0.95] };
 const dice = seed => { let s = (seed * 7919 + 12345) >>> 0; return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; };
 
+export const SKIN = { BRICK, CLAP, SHINGLE, PAVER, ASHLAR, BOARDS, SEAM, SETT, GRIT };       // the patterns, for whoever else builds with a Kit (hobbyTownMesh.js)
 // The three parts of a building's mesh, in this order: the rooms behind its windows, the building, and flat glass that stands in for the rooms from far off.
 const ROOM = 0, SOLID = 1, FAR = 2;
-class Kit {
+export class Kit {
   constructor(seed = 1) {
     Object.assign(this, { p: [], n: [], c: [], k: [], s: [], up: [], m: new THREE.Matrix4(), panes: [], lamps: [], hands: [], rand: dice(seed), dry: false, good: 0 });
     this.l = []; this.layer = SOLID; this.rooms = [];                         // l: which part of the mesh a corner is in (finish)
