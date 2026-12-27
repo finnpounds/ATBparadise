@@ -50,7 +50,7 @@ export function notesOf(tune, part) {
     if (at > total + 1e-6) throw new Error(`${tune.id}, ${part.i}: ${at} beats, the chords have only ${total}`);
     return out;
   }
-  const drum = !!INST[part.i].drum, base = { guitar: [40, 52], ukulele: [36, 60], harp: [38, 54], strings: [36, 55], softpiano: [36, 52], rhodes: [36, 55], pizzbass: [33, 50], bass: [28, 45], tuba: [29, 45], cello: [36, 55], horn: [40, 53], koto: [45, 57], banjo: [43, 55], steel: [40, 52] }[part.i] ?? [40, 55];
+  const drum = !!INST[part.i].drum, base = { guitar: [40, 52], ukulele: [36, 60], harp: [38, 54], strings: [36, 55], softpiano: [36, 52], rhodes: [36, 55], pizzbass: [33, 50], bass: [28, 45], tuba: [29, 45], cello: [36, 55], horn: [40, 53], koto: [45, 57], kalimba: [48, 60], banjo: [43, 55], steel: [40, 52] }[part.i] ?? [40, 55];
   for (let b = part.from ?? 0; b < (part.bars ?? bars.length); b++) for (const [q, what, d, v] of COMP[part.comp].map(e => [e[0], e[1], Math.min(e[2], tune.bar - e[0]), e[3]])) {
     const c = harmony(bars[b][Math.min(bars[b].length - 1, Math.floor(q / tune.bar * bars[b].length))]), at = b * tune.bar + q;
     if (drum) { out.push([at, d, what, v]); continue; }
@@ -109,7 +109,7 @@ export async function render(tune, dir, file) {
   }));
   // Mixed dry, then all of it put in one small wooden room, so they are all in the same place.
   const chain = stems.map((s, k) => `[${k}]volume=${s.gain.toFixed(2)}dB,stereotools=balance_out=${s.pan}[s${k}]`).join(';'), all = stems.map((_, k) => `[s${k}]`).join('');
-  const room = '[wet]highpass=f=250,lowpass=f=5200,aecho=1:1:23|37|53|71|89|113|149|191:0.34|0.3|0.27|0.23|0.2|0.16|0.12|0.09,aecho=1:0.8:67|101|131:0.25|0.2|0.15,volume=-9dB[w]';
+  const room = `[wet]highpass=f=250,lowpass=f=5200,aecho=1:1:23|37|53|71|89|113|149|191:0.34|0.3|0.27|0.23|0.2|0.16|0.12|0.09,aecho=1:0.8:67|101|131:0.25|0.2|0.15,volume=${tune.room ?? -9}dB[w]`;
   const mix = join(dir, `${tune.id}-mix.wav`);
   await run('ffmpeg', ['-y', '-v', 'error', ...stems.flatMap(s => ['-i', s.wav]), '-filter_complex', `${chain};${all}amix=inputs=${stems.length}:normalize=0,asplit[dry][wet];${room};[dry][w]amix=inputs=2:normalize=0,highpass=f=45,lowpass=f=11000`, '-ar', String(SR), mix]);
   const l = await lufs(mix), secs = clock(tune)(Math.max(...tune.parts.flatMap(p => notesOf(tune, p).map(n => n[0] + (n[4] ? 0.3 : n[1]))))) + 1.7;

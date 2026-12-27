@@ -16,11 +16,11 @@ export const TUNES = [
       { i: 'pizz', db: -3, pan: 0.2, comp: 'oompah', bars: 8 }, { i: 'pizzbass', db: -2, t: `${'-/4 '.repeat(8)} -/2 'F2/.5 -/1.5 | -/4` },
       { i: 'tick', db: -13, pan: 0.35, t: `D4/1 A#3/1 `.repeat(18) + '-/4' }, { i: 'glock', db: -13, pan: 0.3, t: `${'-/4 '.repeat(8)} -/3 C6/1 -/4` },
     ] },
-  { id: 'dominoes', name: 'It’s Always Dominoes Season', who: 'Dot and Walt', bpm: 92, bar: 4, chords: 'G|Em7|C|D|G|Em7|C D|G|G', rit: [6, 1.2],
-    // Dot (clarinet) says it, Walt (cello) says it back lower. They have been saying it for forty years, and end together.
+  { id: 'dominoes', name: 'It’s Always Dominoes Season', who: 'Dot and Walt', bpm: 92, bar: 4, room: -14, chords: 'G|Em7|C|D|G|Em7|C D|G|G', rit: [6, 1.2],
+    // Dot (clarinet) says it, Walt (bassoon) says it back lower. They have been saying it for forty years, and end together.
     parts: [
       { i: 'clarinet', db: 0, pan: -0.25, t: `D4/1 G4/1 B4/1 A4/1 | G4/3 -/1 | -/4 | -/2 F#4/1 A4/1 | B4/1 D5/1 B4/1 A4/1 | G4/2 E4/2 | E4/1 G4/1 F#4/1 A4/1 | G4/4` },
-      { i: 'cello', db: 0, pan: 0.25, t: `-/4 | -/4 | G3/1 C4/1 E4/1 C4/1 | D4/2 A3/2 | G3/2 D3/2 | E3/1 G3/1 B3/2 | C4/2 A3/1 F#3/1 | G3/4` },
+      { i: 'bassoon', db: -1, pan: 0.25, t: `-/4 | -/4 | G3/1 C4/1 E4/1 C4/1 | D4/2 A3/2 | G3/2 D3/2 | E3/1 G3/1 B3/2 | C4/2 A3/1 F#3/1 | G3/4` },
       { i: 'guitar', db: -4, pan: 0.05, comp: 'arp', bars: 7 }, { i: 'guitar', db: -5, pan: 0.05, t: `${'-/4 | '.repeat(7)} [G2,D3,G3,B3]/4` },
     ] },
   { id: 'pim', name: 'Which Corner?', who: 'Pim, who is eight', bpm: 172, bar: 4, chords: 'G|G|C|D|G|Em|A7|D7|G|C|D7|D7|G',
