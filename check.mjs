@@ -9451,6 +9451,34 @@ if (!process.env.MAP) { // The 8:15 (docs/train.md): its table holds what its ch
   console.log(`\nBoxes: ${boxes.length} (${tins.length} locked), with ${world.STASHES.length} finds in them; ${world.DROP_SPOTS.length} places for parcels; half stand more than ${off[off.length >> 1].toFixed(0)} m off any trail; laid in ${ms.toFixed(0)} ms\n  ${Object.entries(kinds).map(([k, n]) => `${n} ${k}`).join(', ')}`);
   if (bad.length) fail.push(`the boxes: ${[...new Set(bad)].slice(0, 12).join('; ')}`);
 }
+// Wrenchberg's ski town (lastchair.js; Finn, 2026-12-27: "a skiing town ... all with their own fun architecture styles and quirky npc's"): laid last of all and
+// moves nothing, clear of every trail, ski run, lift and find; every counter, seat and person can be walked to; the fire looks up the East Run.
+{
+  const L = await import('./src/lastchair.js'), bad = [];
+  const all = () => JSON.stringify([world.STASHES, world.CAPS, world.PLATES, world.SIGHTS, world.ROCKS, world.LOGS, world.BUILDINGS, world.TREES.length, PATHS.map(p => p.pts), world.LIFTS.map(l => [l.from, l.to])]), had = all();
+  const did = L.layLastChair(); if (did !== (MAP_ID === 'wheelhouse')) bad.push(did ? 'it is laid on another island' : 'it was not laid'); if (all() !== had) bad.push('laying it moved something'); if (L.layLastChair()) bad.push('it can be laid twice');
+  if (did) {
+    const boxes = Object.keys(L.SOLID).flatMap(L.boxesOf), far = (b, x, z) => { const dx = x - b.x, dz = z - b.z; return Math.hypot(Math.max(0, Math.abs(dx * b.c - dz * b.s) - b.hw), Math.max(0, Math.abs(dx * b.s + dz * b.c) - b.hd)); };
+    for (const b of boxes) {
+      for (const u of [-1, 0, 1]) for (const v of [-1, 0, 1]) { const x = b.x + u * b.hw * b.c + v * b.hd * b.s, z = b.z - u * b.hw * b.s + v * b.hd * b.c, [d, p, i] = world.nearestPath(x, z); if (p && d - world.halfAt(p, i) < 0.8) bad.push(`its ${b.k} is ${(d - world.halfAt(p, i)).toFixed(1)} m off a trail`); if (surfaceAt(x, z) === 'water') bad.push(`its ${b.k} is in water`); }
+      for (const r of world.PISTES) for (let i = 0; i + 3 < r.pts.length; i += 2) for (let k = 0; k <= 20; k++) if (far(b, r.pts[i] + (r.pts[i + 2] - r.pts[i]) * k / 20, r.pts[i + 1] + (r.pts[i + 3] - r.pts[i + 1]) * k / 20) < r.w) bad.push(`its ${b.k} is on ${r.n}`);
+      for (const l of world.LIFTS) for (const [x, z, r] of [...l.towers.map(t => [t.x, t.z, 1.5]), ...[l.from, l.to, l.mid].filter(Boolean).map(p => [p[0], p[1], 7])]) if (far(b, x, z) < r) bad.push(`its ${b.k} is ${far(b, x, z).toFixed(1)} m from ${l.name ?? l.n ?? 'a lift'}`);
+      for (const [list, r, what] of [[world.STASHES, 1.5, 'a find'], [world.CAPS, 1.2, 'a cap']]) for (const q of list) if (far(b, q.x ?? q[0], q.z ?? q[1]) < r) bad.push(`its ${b.k} is on ${what}`);
+    }
+    // On foot from the open square to all there is to do there, half a metre at a time, no step higher than a foot can take.
+    const N = 2, seen = new Set(), k = (i, j) => `${i},${j}`, q = [[L.FIRE.x * N + 8 | 0, L.FIRE.z * N - 8 | 0]], free = (i, j) => !world.blocked(i / N, j / N) && !world.walkBlocked(i / N, j / N, height(i / N, j / N)); seen.add(k(...q[0]));
+    while (q.length && seen.size < 60000) { const [i, j] = q.pop(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const m = i + a, n = j + b; if (seen.has(k(m, n)) || Math.hypot(m / N - L.FIRE.x, n / N - L.FIRE.z) > 60 || !free(m, n) || Math.abs(height(m / N, n / N) - height(i / N, j / N)) > 0.5) continue; seen.add(k(m, n)); q.push([m, n]); } }
+    const got = (x, z, r) => [...seen].some(s => { const [i, j] = s.split(',').map(Number); return Math.hypot(i / N - x, j / N - z) < r; });
+    for (const [n, s] of Object.entries(L.SPOTS)) { if (!got(s.x, s.z, 0.8) && n !== 'fire') bad.push(`cannot walk to its ${n}`); }
+    for (const s of L.SEATS) if (!got(s.x, s.z, 1.1)) bad.push(`cannot walk to a seat at its ${s.k}`);
+    for (let t = 0.1; t < 1; t += 0.02) { const x = L.FIRE.x + (98 - L.FIRE.x) * t, z = L.FIRE.z + (-440 - L.FIRE.z) * t; for (const b of boxes) if (b.h > 1.2 && far(b, x, z) < 0.5) bad.push(`its ${b.k} stands between the fire and the East Run`); }
+    // Everybody has something to say in snow, without it and after dark, short enough to read at a glance; one goes round to the first again.
+    for (const [id, F] of Object.entries(L.FOLK)) for (const snow of [true, false]) for (const dark of [true, false]) { const w = Array.from({ length: 12 }, (_, i) => L.lineFor(id, i, { snow, dark })); if (w.some(s => !s || s.length > 90)) bad.push(`${F.name} has nothing to say, or too much`); if (dark && !w.some(s => F.says.night.includes(s))) bad.push(`${F.name} says nothing of the night`); }
+    const S = {}; if (L.waxed(S) !== 1) bad.push('skis are waxed from the start'); L.wax(S, 'inge'); const less = L.waxed(S); if (!(less < 1 && less > 0.6)) bad.push('wax does nothing, or far too much'); L.wearWax(S, L.WAX.lasts + 1); if (L.waxed(S) !== 1 || S.ski.wax) bad.push('wax never wears off');
+    console.log(`\nLast Chair: ${boxes.length} solid boxes, ${Object.keys(L.FOLK).length} people, ${L.SEATS.length} seats, ${seen.size / N / N | 0} m2 to walk about on`);
+  }
+  if (bad.length) fail.push(`the ski town: ${[...new Set(bad)].slice(0, 12).join('; ')}`);
+}
 console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, +(process.env.FAILS || 12)).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);
 // Run on its own, the check covers every map there is to ride: Four Winds here, then each other in a fresh process (the second story's own island too).
 let failed = fail.length > 0;
