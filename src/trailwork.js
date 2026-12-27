@@ -65,6 +65,15 @@ export function jobHere(state, x, z) {
   return best;
 }
 
+// Every job still to do here, wherever it is: [{ kind, i, x, z }]. What the story asks for is cut down to these (story.js).
+export function openJobs(state) {
+  const out = [], add = (kind, i, x, z) => { if (!isDone(state, kind, i)) out.push({ kind, i, x, z }); };
+  for (const kind of ['deadfall', 'mud', 'dig', 'berm', 'rollers']) LIST[kind].forEach((o, i) => add(kind, i, o.x, o.z));
+  world.CROSSINGS.forEach((c, i) => { if (c.broken && !c.order) add('bridge', i, ...c.a); });
+  DRAWS.forEach((D, i) => { if (D.stuck && !D.id) add('draw', i, D.br.a[0] + Math.sin(D.br.heading) * D.gates[0], D.br.a[1] + Math.cos(D.br.heading) * D.gates[0]); });
+  return out;
+}
+
 // The job finished: into the save and the world. Returns the caps it pays.
 export function finishJob(state, { kind, i }) {
   if (isDone(state, kind, i)) return 0;

@@ -347,11 +347,18 @@ export function openCoffee(state) {
   state.now.coffee = id; state.cup = 1;
   return true;
 }
+// Coffee drunk any other way: `secs` of it. `boost` runs down and is held to a most, so a cup on top of another may not move it; `coffeeHad` only grows, and is
+// what counts a coffee as had (awards.js, skills.js).
+export function hadCoffee(state, secs) {
+  state.boost = Math.max(state.boost || 0, secs);
+  state.coffeeHad = (state.coffeeHad ?? 0) + secs;
+}
 export function sipCoffee(state, lasts, n = 1) {
   if (!(state.cup > 0)) return false;
   const K = COFFEES[state.now.coffee] ?? COFFEES.dunkin, part = Math.min(state.cup, n / K.sips);
   state.cup = state.cup - part < 1e-6 ? 0 : state.cup - part;
   state.boost = Math.min(lasts * 2, (state.boost || 0) + lasts * K.kick * part);
+  state.coffeeHad = (state.coffeeHad ?? 0) + lasts * K.kick * part;
   return true;
 }
 

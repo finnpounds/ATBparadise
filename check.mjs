@@ -5613,7 +5613,7 @@ if (OPEN.includes(MAP_ID)) {
   const quiet = opened.length === 1 && opened[0].kind === 'case' && s.trophies.got.includes('tricks:0') && s.trophies.got.includes('fishing:0');
   const capsAfterCase = s.caps, out = [];
   for (const id of ['discgolf', 'minigolf', 'kendama']) A.did(id, 1, id === 'discgolf' ? 'Hollis Course' : null);
-  s.tricks += 5; s.fishing.total++; s.boost += 300; s.photos = 1; s.odo += 16200; s.litter = [1, 2, 3, 4, 5];
+  s.tricks += 5; s.fishing.total++; s.coffeeHad = 300; s.photos = 1; s.odo += 16200; s.litter = [1, 2, 3, 4, 5];
   s.mates = { a: { met: 1 }, b: { met: 1 }, c: { met: 2 } };
   out.push(...A.tick(s, 1500, can));                          // 25 minutes, 16 km: eight things (disc golf, mini golf, kendama, tricks, a fish, coffee, a photo, hanging out)
   const d = A.summary(s, can), steps = out.filter(e => e.kind === 'step').map(e => e.step.id), daily = out.filter(e => e.kind === 'daily').map(e => e.award.id);
@@ -5636,6 +5636,66 @@ if (OPEN.includes(MAP_ID)) {
   expect(diamond && noLifts && rec?.n === 1 && recAll?.n === 5, 'awards: the True Best Day Ever, a map without lifts or the record by map is wrong');
   expect(new Set(A.trophyList().map(x => x.id)).size === A.TROPHY_COUNT, 'awards: trophy ids must be unique');
   A.reset();
+}
+
+// Nobody waits for what you have done already (Finn, 2026-12-27: "fix everything that would be similar to this Mo situation"; docs/story.md, "Nothing waits
+// for what you have already"). A save that has done everything there is to do here, given each step, side quest, favour and lead in turn: it
+// is done at once, or by doing the thing one more time. A new step that counts something there are only so many of fails here until it is cut down to what is left.
+{
+  const S = await import('./src/story.js'), A = await import('./src/awards.js'), SN = await import('./src/snacks.js'), T = await import('./src/trailwork.js'), L = await import('./src/locals.js'), R = await import('./src/repairs.js'), K = await import('./src/skills.js');
+  const { PEOPLE } = await import('./src/people.js'), { BOOK } = await import('./src/buildbook.js'), { COFFEE_LASTS } = await import('./src/economy.js'), all = l => l.map((q, i) => i), light = PARTS.light.find(q => q.year >= 2005);
+  const everything = (grails = true) => {
+    const s = { learn: 99, learnOn: '', free: false, odo: 90000, caps: 0, kits: 0, build: { ...normalise(STOCK), light: light.id }, owned: Object.fromEntries(Object.keys(SLOTS).map(k => [k, { [STOCKED[k]]: 1 }])), jobsDone: all(Array(30).fill(0)), known: all(WORKSHOPS),
+      found: all(STASHES).filter(i => grails || !STASHES[i].grail), summits: all(SUMMITS), plates: all(world.PLATES), book: BOOK.map(b => b.id), best: Object.fromEntries(SEGMENTS.map(q => [q.name, 1])), golds: SEGMENTS.map(q => q.name), garage: [{ parts: [] }], sold: Object.fromEntries(PEOPLE.map(p => [p.id, {}])), tricks: 900,
+      litter: all(world.LITTER), alleycat: { won: 3 }, settings: {}, areas: {}, boost: COFFEE_LASTS * 2, catsMet: Array.from({ length: 200 }, (_, i) => `${i % 20}:${Math.floor(i / 20)}`), done: { [MAP_ID]: Object.fromEntries([...A.ACTS.map(a => a.id), 'sprint:Pump track lap'].map(id => [id, { n: 200 }])) }, pantry: { coffee: { dunkin: 9 } }, now: {} };
+    for (let j; (j = T.openJobs(s)[0]);) T.trailState(s)[{ deadfall: 'cleared', mud: 'armoured', dig: 'dug', berm: 'bermed', rollers: 'rolled', bridge: 'bridged', draw: 'drawn' }[j.kind]].push(j.i);
+    for (const a of L.locals()) { L.talk(s, a); s.areas[a.id].n = a.leads.length; L.talk(s, a); }
+    return s;
+  };
+  // Doing the thing again, the way the game does it: a cat met before, a coffee on top of all the coffee you can hold.
+  const did = id => s => { A.reset(); A.tick(s, 1); ({ cat: () => A.hello(s, s.catsMet.at(-1)), coffee: () => { SN.openCoffee(s); SN.sipCoffee(s, COFFEE_LASTS); }, tricks: () => { s.tricks += 5; } }[id] ?? (() => A.did(id, id === 'boat' ? 900 : id === 'sprint' ? 1 : 9, id === 'sprint' ? 'Pump track lap' : null)))(); A.tick(s, 1); A.reset(); };
+  const AGAIN = { parcels: s => s.jobsDone.push(99), alleycat: s => s.alleycat.won++, school: s => S.bench(s), ...Object.fromEntries(Object.entries({ coffee: 'coffee', cat: 'cat', hang: 'hangout', tricks: 'tricks', dominoes: 'dominoes', minigolf: 'minigolf', discgolf: 'discgolf', range: 'shooting', biathlon: 'biathlon',
+    pump: 'sprint', fish: 'fishing', kendama: 'kendama', canoe: 'boat', birds: 'birds', photo: 'photo', camp: 'camp' }).map(([id, act]) => [id, did(act)])) };
+  const far = { x: 1e6, z: 1e6 }, ride = { km: 0, climb: 0 }, stuck = [], tick = s => S.tick(s, far, ride);
+  let tried = 0, again = 0;
+  const free = (what, id, s, isDone, act = AGAIN[id]) => { tried++; tick(s); if (isDone()) return; again++; act?.(s); tick(s); if (!isDone()) stuck.push(what); };
+  for (const grails of [true, false]) {
+    S.STORY.forEach((q, i) => {
+      if (q.near) return;                                      // a place to ride to
+      const s = everything(grails); s.story = { step: i, id: q.id, base: {}, said: i };
+      free(`the story's ${q.id}`, q.id, s, () => s.story.step !== i);
+    });
+    for (const q of S.SIDE) { const s = everything(grails); s.story = { step: S.STORY.length, id: '#done', base: {}, said: S.STORY.length }; s.side = { on: { [q.id]: {} }, done: [] }; free(`the side quest ${q.id}`, q.id, s, () => s.side.done.includes(q.id)); }
+    for (const q of R.CHAPTER ? R.ASKS.filter(k => k.count) : []) {
+      const s = everything(grails); s.work = { on: true, met: true, done: R.CHAPTER.orders.map(o => o.id), part: {}, said: null, end: 9 }; S.ask(s, q.id, true, false);
+      free(`the favour ${q.id}`, q.id, s, () => s.side.done.includes(q.id), did(q.count === true ? 'sprint' : q.count));
+    }
+  }
+  // The leads people in the passport give: one that counts something is done by doing it again.
+  for (const a of L.locals()) a.leads.forEach((lead, n) => {
+    if (!lead.act) return;
+    const s = everything(), b = s.areas[a.id]; delete s.passport; b.n = n; b.base = A.doneOn(s, MAP_ID, lead.act)?.n ?? 0; tried++; again++;
+    for (let k = 0; k < 12 && b.n === n; k++) { did(lead.act)(s); L.tick(s, 1e6, 1e6); }
+    if (b.n === n) stuck.push(`${a.name}'s lead, ${lead.act}`);
+  });
+  // A star is on something still to do: with one trail job left, on that one, whatever kind it is.
+  const last = S.SIDE.find(q => q.id === 'trail');
+  if (last) for (const j of T.openJobs({})) { const s = everything(); const t = T.trailState(s), k = { deadfall: 'cleared', mud: 'armoured', dig: 'dug', berm: 'bermed', rollers: 'rolled', bridge: 'bridged', draw: 'drawn' }[j.kind]; t[k] = t[k].filter(i => i !== j.i); const at = last.where(s); if (!at || at.x !== j.x || at.z !== j.z) stuck.push(`the star for the last trail job, a ${j.kind}`); }
+  // The lessons in the apple tree that wait for a cat or a coffee.
+  for (const [id, act] of [['cat', 'cat'], ['cafe', 'coffee']]) { const s = everything(), n = () => (K.tree(s).n?.[id] ?? 0) + (K.tree(s).got?.[id] ?? 0); K.reset(); K.tick(s, 100); const was = JSON.stringify(s.skills); did(act)(s); K.tick(s, 100); if (JSON.stringify(s.skills) === was) stuck.push(`the ${id} lesson`); K.reset(); }
+  if (MAP_ID === 'tutorial') {   // the work orders, with what they give or ask for in your bag from before
+    const order = id => R.CHAPTER.orders.find(o => o.id === id), lamp = { owned: { light: { [light.id]: 1 } }, build: { light: 'none', headlamp: 'none' } }, sig = order('signal'), at = sig.where(lamp, {}), put = sig.where({ ...lamp, build: { light: light.id } }, {});
+    if (/Get a light/.test(sig.goal(lamp, {})) || at.x !== put.x) stuck.push('the signal, with a light in your bag');
+    const s = everything(), p = {}; s.build.pedals = 'mks-sylvan-touring'; order('stand').spots(s, p)[0].do(s, p, []); if (!order('stand').done(s, p)) stuck.push('the repair stand, with its pedals on already');
+    // Story mode's two lenders (year/lend.js): whatever you own and have done, they have something to say, their line is on the list, and it comes off it again.
+    const { lending } = await import('./src/year/lend.js'), W = await import('./src/year/words.js'), says = q => ['MO', 'WALT'].every(k => W[k][q.says]?.length);
+    for (const had of [true, false]) for (const won of [true, false]) {
+      const met = lending({ had, won }), back = lending({ had: true, won, told: true }), after = lending({ had: true, won: true, told: true, done: true });
+      if (![met, back, after].every(says) || met.line !== 'title' || back.line !== 'then' || after.line || met.closes !== won || met.lends !== (!had && !won)) stuck.push(`Mo and Walt, with ${had ? 'one of your own' : 'nothing'}${won ? ' and it done before' : ''}`);
+    }
+  }
+  console.log(`\nNothing waits for what is done already: ${tried} steps, side quests, favours and leads given to a save that has done it all; ${again} want it done once more, and that can be`);
+  expect(!stuck.length, `can never be finished by a save that has done it already: ${[...new Set(stuck)].join('; ')}`);
 }
 
 // The day book (daybook.js): a day's page from what was ridden, found and photographed; its line thinned, written and read back

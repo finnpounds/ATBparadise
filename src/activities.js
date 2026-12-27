@@ -71,7 +71,7 @@ import { DRAWS } from './drawbridges.js';
 import { EDIBLE, cookable, needWords, recipeOf, recipesWith } from './forage.js';
 import { patchIcon } from './foraging.js';
 import { makeBrewKit } from './brewing.js';
-import { BEERS, SMOKES, SNACKS, COFFEES, HOUSE_BEER, HOUSE_SMOKE, sipsOf, lightWord, STORE as COUNTER, AISLES, BOWL_G, PAPERS, papersOf, weedFor, rolledAs, GROW_G, pantry, addBeer, addSmoke, kinds, count, openSnack, bite as takeBite, openCoffee, sipCoffee, meals, canCook, cook, cookTime, canRoll, BREWERS, hasBrewer, brewStep, spliffTobacco, addWeed, strainOf, roll as rollUp, rollTime, grams } from './snacks.js';
+import { BEERS, SMOKES, SNACKS, COFFEES, HOUSE_BEER, HOUSE_SMOKE, sipsOf, lightWord, STORE as COUNTER, AISLES, BOWL_G, PAPERS, papersOf, weedFor, rolledAs, GROW_G, pantry, addBeer, addSmoke, kinds, count, openSnack, bite as takeBite, openCoffee, sipCoffee, hadCoffee, meals, canCook, cook, cookTime, canRoll, BREWERS, hasBrewer, brewStep, spliffTobacco, addWeed, strainOf, roll as rollUp, rollTime, grams } from './snacks.js';
 import { did } from './awards.js';
 import { hit as skill, kenHits } from './skills.js';
 import * as US from './units.js';
@@ -2810,7 +2810,7 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
     panel.textContent = `Brewing… ${Math.max(0, BREW - mode.t).toFixed(0)} s`;
     if (mode.t < BREW) return;
     const view = mode.view, first = view?.summit != null && !(state.brewedAt ??= []).includes(view.summit);
-    state.boost = COFFEE_LASTS * (view ? 2 : 1.25);
+    hadCoffee(state, COFFEE_LASTS * (view ? 2 : 1.25));
     getOn();
     if (first) { state.brewedAt.push(view.summit); earn(3, `Coffee outside at ${view.name}. Good for ${Math.round(state.boost / 60)} minutes.`); }
     else toast(`Coffee's good. ${Math.round(state.boost / 60)} minutes of it${view ? ', with a view' : ''}.`);
@@ -3198,8 +3198,8 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
     if (press('style') && !mode.cup) {
       const cup = (what, t = 0) => { mode.cup = { what, t }; };
       if (state.beers > 0 && drink(state)) { opening = { what: 'beer', kind: 'drink', t: 0, sound: BEERS[state.now?.beer]?.fizz ? sound.cork : sound.can }; cup('beer', -0.7); toast(`A beer by the fire. ${state.beers} left.`, 3); }
-      else if (mode.home) { cup('coffee'); state.boost = Math.max(state.boost, COFFEE_LASTS * 1.25); toast(`Coffee from the kitchen. ${Math.round(state.boost / 60)} minutes of it.`, 3); }
-      else if (state.stove && state.beans > 0) { cup('coffee'); state.beans--; state.boost = Math.max(state.boost, COFFEE_LASTS * 1.25); toast(`Coffee on the stove. ${Math.round(state.boost / 60)} minutes of it.`, 3); }
+      else if (mode.home) { cup('coffee'); hadCoffee(state, COFFEE_LASTS * 1.25); toast(`Coffee from the kitchen. ${Math.round(state.boost / 60)} minutes of it.`, 3); }
+      else if (state.stove && state.beans > 0) { cup('coffee'); state.beans--; hadCoffee(state, COFFEE_LASTS * 1.25); toast(`Coffee on the stove. ${Math.round(state.boost / 60)} minutes of it.`, 3); }
       else toast('Nothing to drink: beer and coffee beans are at the workshops.', 3);
     }
     // The beer or the mug in hand, brought up for a sip every few seconds, a slow pull at a time, until it is done.
@@ -3251,8 +3251,8 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
     bike.reserve = 1e9;                          // the legs are fresh (physics holds it to what the lungs allow)
     if (s.rain) { W.wet = 1; W.raining = false; W.next = 480; }
     let coffee = '';
-    if (mode.room) { state.boost = Math.max(state.boost, COFFEE_LASTS); coffee = ' Coffee in the lobby.'; }
-    else if (state.stove && state.beans > 0) { state.beans--; state.boost = COFFEE_LASTS * 2; coffee = ` Coffee on the stove: ${Math.round(state.boost / 60)} minutes of it.`; }
+    if (mode.room) { hadCoffee(state, COFFEE_LASTS); coffee = ' Coffee in the lobby.'; }
+    else if (state.stove && state.beans > 0) { state.beans--; hadCoffee(state, COFFEE_LASTS * 2); coffee = ` Coffee on the stove: ${Math.round(state.boost / 60)} minutes of it.`; }
     const said = mode.room ? `${state.settings.daynight ? 'Morning' : 'Up again'} at ${mode.room.name}, clean from top to toe. ${s.rain ? 'It rained in the night; the trails are wet.' : 'A clear night.'} ${Math.round((RESTED_POWER - 1) * 100)}% more power for ${Math.round(state.rested / 60)} minutes of riding.${coffee}`
       : mode.home ? `${state.settings.daynight ? 'Morning' : 'Up again'}, in your own bed. ${s.rain ? 'It rained in the night; the trails are wet.' : 'A clear night.'} Slept 100%: ${Math.round((RESTED_POWER - 1) * 100)}% more power for ${Math.round(state.rested / 60)} minutes of riding.${coffee}`
       : `${state.settings.daynight ? 'Morning' : 'Up again'}${mode.site ? ` at ${mode.site.name}` : ''}. ${s.rain ? `It rained in the night${mode.bothy ? ', drumming on the bothy\'s roof' : shelterOf(mode.shelter).wet >= 1 ? ', but the tent kept you dry' : mode.shelter ? ', and it got in' : ', and you got soaked'}; the trails are wet.` : mode.hammock ? 'A clear night, swinging in the trees.' : mode.shelter ? 'A clear night.' : 'A clear night under the stars.'}`
