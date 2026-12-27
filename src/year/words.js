@@ -47,12 +47,12 @@ export const HOME = { goal: 'Go home to bed', bed: 'go to bed', say: 'That’s e
 export const ROLL = { pad: 'Your tool roll is on Create, and on □ when you’re on foot.', keys: 'Your tool roll is on I.', touch: 'Your tool roll is under Bag, at the top.' };       // said once it is yours to open
 
 // ---- The second day (day.js). ----
-export const LIST2 = { head: 'OTHER SIDE', rows: ['The little lift', 'Station signal'], foot: 'that’s all' };
+export const LIST2 = { head: 'OTHER SIDE', rows: ['The little lift', 'Station signal', 'A hole, Lamp Lane'], foot: 'not yet' };
 export const MORNING = {
   knock: ['Hal: I knocked. Then I felt bad about it.'],
   hal: ['Hal: I could see your lamps from my bed.', 'Hal: I’ve had to put up a curtain.'],
   tools: ['Hal: Here. These came with the job.'],
-  list: ['Hal: Now turn your list over.'], after: ['Hal: Fix the signal and you can take a train to that welder.', 'Hal: But do the lift first. Dee’s stuck on it.'],
+  list: ['Hal: Now turn your list over.'], after: ['What’s this one? It says “not yet”.', 'Hal: She said that every time I asked.', 'Hal: Fix the signal and you can take a train to that welder.', 'Hal: But do the lift first. Dee’s stuck on it.'],
 };
 export const PIM2 = ['Pim: Race you to the corner!', 'Pim: Which corner?'];
 export const DEE = {
@@ -80,7 +80,7 @@ export const WALT = {
   after: ['Walt: I’ve got a hand free now. I don’t know what to do with it.'],
 };
 export const SIGNAL = {
-  hal: ['Hal: It’s been red since March.', 'Hal: Nothing leaves till it’s green.'],
+  hal: ['Hal: It’s been red since March.', 'Didn’t Wren fix it?', 'Hal: She’d stopped fixing things by then.', 'Hal: Nothing leaves till it’s green.'],
   nest: ['There’s a nest in it.', 'It’s made of timetables.', 'Hal: So that’s where winter went.'],
   roof: ['Hal: Put it up on the roof. They’ll want it in spring.'],
   train: ['Hal: It’s on time.', 'Hal: I’ve never had one of those.'],
@@ -189,6 +189,6 @@ export const PLAIN = {
   },
   soup: {
     'Walt: Last November I came in from the lake. She said, You’ve had your soup.': ['Walt: Bea died in December.', 'Walt: The month before, I came in for lunch. She said I’d already had it.'], 'Walt: I hadn’t.': null, 'So who ate it?': 'So who ate it?', 'Walt: I think I did.': 'Walt: Me. Today.',
-    'Walt: You keep the other me at the lake.': ['Walt: I want one more lunch.', 'Walt: You keep last fall’s me at the lake.', 'What if he sees you?', 'Walt: Then there’s just him. I don’t come home.'],
+    'Walt: You keep the other me at the lake.': ['Walt: I want one more lunch.', 'Walt: You keep last fall’s me at the lake.', 'What if he sees you?', 'Walt: My cat saw itself in there. There were two cats, then one. It never came home.'],
   },
 };
