@@ -3,6 +3,7 @@
 //
 // `bike` is where you are to the rest of the game (the map, the riders, what is picked up), so each frame the skier is written onto it: the bike itself is not
 // stepped and none of its own wear, breakdowns, sprints or records run.
+import { waxed, wearWax } from './lastchair.js';
 import { newSkier, newFeet, feetOf, triggerOf, stepSki, snowUnder, startRun } from './ski.js';
 import { createSkiMesh, createSkiSnow, createSkiRuns } from './skiMesh.js';
 import { createSkiSound } from './skisound.js';
@@ -82,7 +83,7 @@ export function createSkiing({ scene, world: land, bike, bikeMesh, state, sound,
       if (line && line.p.name !== onRun && v0() > 1.5) { onRun = line.p.name; if (line.s < line.p.len * 0.4) toast(`${onRun}: deep snow and pillows, ${US.feet(line.p.drop)} down. Weight back to float, over the tips to turn quicker.`, 5); }
       const wood = !here && !line && v0() > 1.5 && gladeAt(s.x, s.z); if (wood && wood.p.name !== onRun) { onRun = wood.p.name; if (wood.s < wood.p.len * 0.4) toast(`${onRun}: down through the woods, ${US.feet(wood.p.drop)}. Look at the gaps, not the trees.`, 5); }
       if (surface === 'water') s.snow = 0;
-      const events = stepSki(s, input, dt, world), tricks = [], v = Math.hypot(s.vx, s.vz);
+      s.wax = waxed(state); const events = stepSki(s, input, dt, world), tricks = [], v = Math.hypot(s.vx, s.vz); if (s.grounded) wearWax(state, v * dt);
       if (!run && v > 2 && !(s.down > 0)) { run = startRun(s); run.on = new Map(); still = 0; }
       if (run && here) {                                  // which run, and how much of it
         const n = here.p.name, o = run.on.get(n); if (o) { o[0] = Math.min(o[0], here.s); o[1] = Math.max(o[1], here.s); } else run.on.set(n, [here.s, here.s, here.p]);

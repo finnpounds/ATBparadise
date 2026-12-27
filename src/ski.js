@@ -206,7 +206,7 @@ function one(s, input, dt, world) {
   // Along them.
   const top = mix(SKI.skate[1], SKI.skate[0], smooth(0.05, 0.2, -up)), fast = smooth(top * 0.75, top, v);
   s.tuck += ((Math.max(go * fast, clamp(input.low || 0, 0, 1) * smooth(1, 3, v)) * (1 - thrown)) - s.tuck) * Math.min(1, 4 * dt);
-  let drag = SKI.friction * g * (ice ? 0.35 : 1);
+  let drag = SKI.friction * (s.wax ?? 1) * g * (ice ? 0.35 : 1);
   drag += s.deep * g * (mix(...SKI.plough, s.float / (s.deep || 1)) + 0.045 * Math.max(0, s.fore));   // soft snow: a plod, till there is speed enough to float
   drag += bare * g * 0.42 + (wetIn ? g * 0.6 : 0);                             // on bare ground, a salted road, or in the water
   drag += g * (thrown * SKI.brake * mix(0.4, 1, thrown) * Math.min(1, 1.03 * Math.abs(Math.sin(s.swing))) + s.wedge * 0.55) * (ice ? 0.35 : 1);

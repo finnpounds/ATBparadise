@@ -58,6 +58,7 @@ This file is loaded into every session, so it holds only what every change needs
 | [lifts](docs/lifts.md) | Chairlifts, gondolas, T-bars, bike lifts: stations, lines, riding one. |
 | [flying](docs/flying.md) | Hang glider, helicopter, paraglider. |
 | [skiing](docs/skiing.md) | Skis in winter: how they ride, the runs beside the lifts, lifts on skis, sliding the game's rails, `?ski`. |
+| [ski-town](docs/ski-town.md) | Last Chair on Wrenchberg: its houses, people, wax, what to keep clear for the story. |
 | [hikes](docs/hikes.md) | Footpaths, stairs, lookouts and slides on every island. |
 | [horses](docs/horses.md) | Riding the horses, and the places only a horse gets up. |
 | [railbike](docs/railbike.md) | The rail bike on Homespoke, its railway and quarry, and the echo (which the game never explains). |
