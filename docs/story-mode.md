@@ -38,4 +38,10 @@ How it should be to play (Finn, 2026-12-26): "make gameplay and chatting with ch
 - Over the co-op's counter afterwards Hal has three lines of his own (`HAL.shop`).
 - The new lines are Claude's, not yet judged.
 
+**The dialogue gone over** (Finn, 2026-12-26, 9:56 pm, having played to the drawbridge: "it's good until this drawbridge part", then "make next chapter and improve dialogue in this one").
+- Every line was put to three questions: does it answer the one before, could only this person say it, would you miss it. The book's own few lines stayed.
+- Whether Chris is to be believed is now a joke in three parts: he has oranges left from Portugal; Hal says "He gets them at my shop"; Walt, eating half of it at the drawbridge, says "Hal hasn't had oranges since June". Don't settle it.
+- Each scene's last line sends you to the next: Dot and the customer at your shed, Pim and the bridge's sign that says NO.
+- Claude's words, not yet judged by Finn, who named only "do you read" as weak.
+
 **Testing.** `?test&year=PART.STEP`, as `?test&year=dusk.table`. `check.mjs` holds the tables against the files and rides the ways.

@@ -63,6 +63,17 @@ const MAKE = {
     }
     for (let i = 0; i < n; i++) { const t = i / n; x[i] *= Math.min(1, t / 0.12) ** 1.4 * Math.min(1, (1 - t) / 0.35) ** 1.5; }
   },
+  // A cat's chirrup, "prrrp?": the mouth shut, the voice going up like a question while the throat rolls under it, and opening only at the very end.
+  chirrup(x, sr, r) {
+    const n = x.length, low = r.range(400, 450), high = r.range(740, 860), roll = r.range(25, 29), turn = r.range(0.62, 0.72), src = new Float32Array(n); let ph = 0, q = 0;
+    for (let i = 0; i < n; i++) {
+      const t = i / n, f = low + (high - low) * t ** 1.9 - 25 * Math.sin(Math.PI * Math.min(1, t * 2)); ph += f / sr; q += (roll + 7 * t) / sr;
+      const p = ph % 1, rolled = 1 - 0.82 * (1 - Math.min(1, Math.max(0, (t - turn) / 0.14))) * (0.5 + 0.5 * Math.cos(TAU * q)) ** 1.5;
+      src[i] = ((p < 0.62 ? Math.sin(Math.PI * p / 0.62) ** 2 : 0) - 0.31 + 0.025 * r.noise()) * rolled;
+    }
+    for (const [f0, f1, g] of [[620, 1250, 1], [1500, 2300, 0.22]]) { let lo = 0, band = 0; for (let i = 0; i < n; i++) { const t = i / n, c = 2 * Math.sin(Math.PI * (f0 + (f1 - f0) * t ** 2.5) / sr), hi = src[i] - lo - 0.3 * band; band += c * hi; lo += c * band; x[i] += g * band; } }
+    for (let i = 0; i < n; i++) { const t = i / n; x[i] *= Math.min(1, t / 0.08) * (0.55 + 0.45 * Math.min(1, t / 0.6)) * Math.min(1, (1 - t) / 0.13) ** 1.3; }
+  },
   // And its purr: about 26 soft knocks of the throat a second, going in and out with the breath, out a little lower and louder.
   purr(x, sr, r) {
     for (let t = 0.02; t < 2.3; t += 1 / (26 + r.range(-0.8, 0.8))) { const out = t % 1.2 < 0.66, b = Math.sin(Math.PI * (out ? (t % 1.2) / 0.66 : ((t % 1.2) - 0.66) / 0.54)) ** 0.7; const i = Math.floor(t * sr);
@@ -75,7 +86,7 @@ const MAKE = {
 };
 // How long each runs, s, and how many of it are made.
 export const PROPS = { tap: [0.05, 4], mallet: [0.9, 1], clack: [0.13, 6], tock: [0.16, 5], thunk: [0.2, 4], whoosh: [0.38, 4], clank: [0.55, 4], plop: [0.4, 4], dunk: [0.7, 3], creak: [0.45, 4], stone: [0.16, 3], snap: [0.12, 3],
-  splash: [1.1, 3], chains: [1, 3], gong: [1.8, 2], cup: [0.4, 2], furl: [0.5, 2], meow: [0.62, 3], purr: [2.4, 1] };
+  splash: [1.1, 3], chains: [1, 3], gong: [1.8, 2], cup: [0.4, 2], furl: [0.5, 2], meow: [0.62, 3], chirrup: [0.36, 5], purr: [2.4, 1] };
 export function make(kind, sr, seed) {
   const r = seeded(seed), x = buf(PROPS[kind][0], sr);
   MAKE[kind](x, sr, r, seed);

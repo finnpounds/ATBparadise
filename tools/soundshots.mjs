@@ -4,7 +4,7 @@
 import http from 'http'; import fs from 'fs'; import path from 'path'; import { createRequire } from 'module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const root = path.resolve(process.argv[2] ?? path.join(path.dirname(new URL(import.meta.url).pathname), '..')), wav = process.argv[3], only = process.argv[4]?.split(',');
-const SHOTS = [['clack'], ['tock'], ['thunk'], ['stone'], ['snap'], ['creak', 1], ['clank'], ['gong'], ['chains'], ['cup'], ['whoosh'], ['furl'], ['unfurl'], ['splash'], ['plop', 0.2], ['plop', 0.9], ['meow'], ['purr'], ['ding'], ['coin'],
+const SHOTS = [['clack'], ['tock'], ['thunk'], ['stone'], ['snap'], ['creak', 1], ['clank'], ['gong'], ['chains'], ['cup'], ['whoosh'], ['furl'], ['unfurl'], ['splash'], ['plop', 0.2], ['plop', 0.9], ['meow'], ['chirrup'], ['purr'], ['ding'], ['coin'],
   ['pickup'], ['click'], ['tick'], ['page'], ['go'], ['crack'], ['cork'], ['lighter'], ['stove'], ['trickle'], ['saw', true], ['axe'], ['chop'], ['timber'], ['rifle', 1], ['shotgun'], ['puff'], ['splat'], ['slip'], ['kickstand'], ['snort'], ['honk'], ['bonk'],
   ['tone', { noise: true, freq: 300, len: 1.4, vol: 0.05 }], ['tone', { noise: true, freq: 900, len: 0.12, vol: 0.05 }], ['tone', { noise: true, freq: 2600, to: 1500, len: 0.24, vol: 0.09 }]].filter(([n]) => !only || only.includes(n));
 const GAP = 3, SR = 44100, FROM = 5;

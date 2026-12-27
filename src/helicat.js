@@ -29,7 +29,7 @@ export function createHeliCat({ sound, rand = Math.random, may = () => !SECOND |
       let yaw = 0.7 * Math.sin(t * 0.43) + 0.25 * Math.sin(t * 1.1);                       // out of this window, out of that one
       if (at && near < 30) yaw = Math.max(-1.25, Math.min(1.25, wrap(Math.atan2(at.x - h.x, at.z - h.z) - h.heading)));   // you, coming
       else if (!at) yaw = yaw * 0.6 - 1.6 * (h.yawRate || 0);                              // into the turn
-      if (at && near < 7 && !said && down) { said = true; sound.meow(); }
+      if (at && near < 7 && !said && down) { said = true; sound.chirrup(); }
       const flat = !down && Math.abs(h.bank || 0) + Math.abs(h.pitch || 0) > 0.5 ? 1 : 0;     // thrown about: down flat on the seat
       q.headYaw = to(q.headYaw, Math.max(-1.3, Math.min(1.3, yaw)), Math.min(1, dt * 3)); q.lie = to(q.lie, flat, Math.min(1, dt * 3)); q.sit = 1 - q.lie;
       q.headDown = 0.18 * q.lie; q.tail = 0.25 + 0.2 * Math.sin(t * 1.7);
