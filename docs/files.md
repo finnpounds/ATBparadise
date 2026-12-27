@@ -172,6 +172,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/ringhamlines.js`, `src/smalltalk.js` | What eight people of Little Ringham say, by when (first, a hint, the hour, rain, before and after each order, your bike, what they like) and a few pairs you overhear; and which line comes next, so none is said twice running (`state.work.talk`). Words and picking only, no rendering. |
 | `src/wrenchberglines.js`, `src/bigringlines.js` | The same for chapters two and three: what everyone there says (`LINES`), pairs overheard (`PAIRS`), and each order's wall card, day book sentence, Murph title and what its logbook page is tucked under (`CARDS`). Words only; thetech.js and theclock.js say where and when. |
 | `src/scenes.js`, `src/cutscene.js` | The story's cutscenes. scenes.js, no rendering: what happens in each (`SCENES`, by work order id or by the id an event names), shot by shot. cutscene.js plays them: camera, black bars and words, the people and props put out for one, skipping. |
+| `src/running.js` | What you mended, seen going again: a few seconds for every repair that has a played scene, before it. No rendering: shots for cutscene.js, by map and order. How to add one: [moments.md](moments.md). |
 | `src/owners/story.js`, `src/owners/places.js`, `src/owners/bike.js`, `src/owners/marks.js`, `src/owners/things.js` | Seven Owners (docs/owners.md), told by the machinery in src/second/: its chapters and steps, where they happen, the bike as each owner had it, the scratches on it, its props. |
 | `src/owners/jo.js` | Chapter one of it: Jo, 1974. |
 | `src/owners/tess.js`, `src/owners/tessShed.js`, `src/owners/tessThings.js` | Chapter four: Tess, 1999: its scenes out of doors; the two in Len's garage; its props (nail, hose, van, poster, the far light). |
@@ -191,6 +192,11 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/year/story.js`, `src/year/places.js`, `src/year/words.js`, `src/year/page.js` | Story mode (docs/story-mode.md), told by the machinery in src/second/: its parts and steps, where its ways and people are, every word said in it, and the page a chapter of the book opens on. |
 | `src/year/train.js` | Its carriage: seasons, passengers, the rain on the glass, the letter and the book; the ride out and the ride in. |
 | `src/year/book.js` | The book's chapter one as it is ridden, with the first lessons in it. |
+| `src/year/tools.js` | The tool roll's rules: which tools there are, which jobs want one, and the two lines that say so. |
+| `src/year/bag.js` | Story mode's one screen for what you have: the roll undone, and a row for each kind of thing. |
+| `src/year/pockets.js` | What is under the roll: your pockets, the bag's own things by kind, found parts, and your bike. |
+| `src/year/kit.js` | What every part on an island shares: who lives there, how they talk, a page held up to read, what is in your pockets. |
+| `src/year/day.js` | The second day on Little Ringham: the wrenches, the little lift, Mo's disc and Walt's rod, the station signal. |
 | `src/year/dusk.js` | The first evening on Little Ringham: the platform, the lamps, the dominoes, the kid's bike, the drawbridge. |
 | `src/train/story.js`, `src/train/places.js`, `src/train/line.js`, `src/train/kit.js`, `src/train/things.js` | The 8:15 (docs/train.md), told by the machinery in src/second/: its chapters and steps, where it starts, the rules of a horse on rails (no rendering), what every chapter uses, and its props. |
 | `src/train/ontime.js`, `src/train/obstruction.js`, `src/train/quiet.js`, `src/train/turn.js`, `src/train/snow.js`, `src/train/instead.js` | Its six chapters, in order. |

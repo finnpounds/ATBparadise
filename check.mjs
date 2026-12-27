@@ -6886,7 +6886,7 @@ if (world.PARKS) {
 // moves nothing, and takes only trees and shrubs; on made-up hills a carve holds its line, the shape of the turns is what keeps the speed down, a hockey stop stops, and pops, spins, flips
 // and falls do as they say; every run on the map can be skied from top to bottom; and every rail the bike has is slid on skis.
 {
-  const { newSkier, stepSki } = await import('./src/ski.js'), { cutRuns, pistes, pisteAt, spotOn } = await import('./src/pistes.js'), { at: spot } = await import('./src/grind.js');
+  const { newSkier, stepSki, newFeet, feetOf } = await import('./src/ski.js'), { cutRuns, pistes, pisteAt, spotOn } = await import('./src/pistes.js'), { at: spot } = await import('./src/grind.js');
   const all = () => JSON.stringify([world.STASHES, world.CAPS, world.PLATES, world.SIGHTS, world.ROCKS, world.LOGS, world.BUILDINGS, PATHS.map(p => p.pts), world.GRINDS.length]), had = all(), stood = TREES.length, t0 = performance.now(), cut = cutRuns(world), runs = pistes(world), ms = performance.now() - t0;
   expect(all() === had && cut === stood - TREES.length && cut < stood * 0.03, `cutting the ski runs moved something, or felled too much: ${cut} of ${stood}`);
   const hill = (f, blockedAt = () => null) => ({ height: f, surfaceAt: () => 'dirt', blocked: blockedAt, HALF: 1e5, GRINDS: [] }), slope = p => hill((x, z) => -p * z), speed = s => Math.hypot(s.vx, s.vz);
@@ -6899,6 +6899,21 @@ if (world.PARKS) {
   // Butters: held and steered it goes round, let go of it comes down forward or switch, never over, and barely slower; popped, it goes on in the air; the stick drawn back is the tail, but not in a turn.
   for (const press of [1, -1]) for (const T of [0.3, 0.55, 0.8, 1.1, 1.6]) { const { s, ev, has } = go(slope(0.2), 8, 5, t => (t < T ? { press, steer: 1 } : {})), name = ev.find(e => e.kind === 'trick')?.name ?? ''; expect(!has('fall') && !s.press && !s.spun && (T < 0.5 || /butter \d{3}/.test(name)) && speed(s) > 7, `a butter ${press} held ${T} s: ${name || 'nothing'}, ${speed(s).toFixed(1)} m/s`); }
   { const { ev } = go(slope(0.2), 9, 4, t => (t < 0.6 ? { press: 1, steer: 1, hop: t > 0.2 } : { steer: t < 0.9 ? 1 : 0 })), name = ev.find(e => e.kind === 'trick')?.name ?? ''; expect(/Nose butter/.test(name) && ev.some(e => e.kind === 'pop'), `popped out of a butter: ${name}`); }
+  // Finn, 2026-12-27: "if you nose butter off things you should catch air", with no hop; and "sliding control and grip/slip stuff being fun and intuitive is crucial": how far across is the trigger's, let go of
+  // still steering the edges take you off the way the skis point, and let go of altogether they come back in line.
+  { const lips = { jump: z => z < 30 ? 0 : z < 36 ? (z - 30) ** 2 * 0.028 : 0, roll: z => 0.6 * Math.exp(-(((z - 34) / 4) ** 2)), drop: z => z < 34 ? 0 : -Math.min(1.2, (z - 34) * 3), break: z => z < 34 ? 0 : -0.25 * (z - 34), ripples: z => 0.12 * Math.sin(z / 3) };
+    for (const [n, h] of Object.entries(lips)) for (const press of [1, -1]) {
+      const hill = { ...slope(0), height: (x, z) => -0.12 * z + h(z) }, s = newSkier(0, 0, 0, hill); s.vz = 9; s.groomed = true; let air = 0;
+      for (let i = 0; i < 9 / DT && s.z < 70; i++) { stepSki(s, { press: s.z > 22 ? press : 0 }, DT, hill); if (!s.grounded) air = Math.max(air, s.air); }
+      expect(n === 'ripples' ? !air : air > 0.75, `a butter ${press} off a ${n}: ${air.toFixed(2)} s of air`);
+    }
+    const way = s => -Math.atan2(s.vx, s.vz), slide = (steer, after) => { const { s } = go(slope(0.25), 12, 1, t => ({ brake: t < 0.5 ? 1 : 0, steer: t < 0.5 ? steer : after })); return s; };
+    const bit = slide(0.5, 0.5), let2 = slide(0.5, 0); expect(way(bit) > 0.9 && speed(bit) > 7 && Math.abs(let2.swing) < 0.15 && way(let2) < 0.5, `out of a slide: ${(way(bit) * 57).toFixed(0)} degrees round at ${speed(bit).toFixed(1)} m/s still steering, ${(way(let2) * 57).toFixed(0)} let go of`);
+    // The right stick as the feet: held is held, flicked over a turn to switch, back and flicked forward a hop as high as it was pulled back, and let up again no hop.
+    const feet = (stick, steer = 0) => { const f = newFeet(), kinds = []; let up = 0; const { s } = go(slope(0.2), 11, 3, (t, s) => { up = Math.max(up, s.y + 0.2 * s.z); const [x, y] = stick(t); return { steer, ...feetOf(f, x, y, true, DT) }; }); return { s, up }; };
+    const held = [0.3, 0.6, 1].map(x => go(slope(0.2), 11, 1.5, (f => () => feetOf(f, x, 0, true, DT))(newFeet())).s.swing), L = [1, -1].map(x => feet(t => [t > 0.3 && t < 0.42 ? x : 0, 0]).s), pops = [0.6, 1].map(y => feet(t => [0, t > 0.3 && t < 0.8 ? y : t > 0.83 && t < 0.95 ? -1 : 0]).up), eased = feet(t => [0, t > 0.3 && t < 0.8 ? 1 : 0]).up;
+    expect(held[0] > 0.3 && held[1] > held[0] + 0.15 && held[2] > held[1] + 0.15 && L.every(s => s.back && !s.press && speed(s) > 9) && pops[0] > 0.4 && pops[1] > pops[0] + 0.15 && eased < 0.1, `the right stick: slides ${held.map(v => v.toFixed(2))}, flicked round ${L.map(s => s.back)}, hops ${pops.map(v => v.toFixed(2))} m, let up ${eased.toFixed(2)}`);
+    const end = b => speed(go(slope(0.2), 12, 2, () => ({ brake: b })).s), ends = [0.4, 0.7, 1].map(end); expect(ends[0] > 9 && ends[0] > ends[1] + 1 && ends[1] > ends[2] + 1, `slides at 0.4, 0.7 and 1 of the trigger, after 2 s from 12 m/s: ${ends.map(v => v.toFixed(1))}`); }
   // Finn, 2026-12-26: "butters need work ... nose butter, tail butter, 360's": half of it on the snow, then popped with everything let go of, comes all the way round; a full hop on the flat has room for a 360; and the
   // nose asked for as the snow comes up is a press to land in, not a flip.
   { const name = ev => ev.find(e => e.kind === 'trick')?.name ?? 'nothing';
@@ -8501,20 +8516,24 @@ if ((await import('./src/repairs.js')).CHAPTER?.n === 4) {
 
 // The story's cutscenes (Finn, 2026-12-22: "make little cutscenes for it"): each played with nothing drawn. The camera is never in the ground or
 // a wall and sees what it looks at, people walk on dry land, and none goes on too long. The mended things are built and moved all along, as a scene turns them, so one that throws is caught. Every work order but the lift's plays one when it is done.
-if (world.REPAIRS || ['wheelhouse', 'fourwinds'].includes(MAP_ID)) {
+const acted = (await import('node:fs')).readFileSync(new URL('./src/moments.js', import.meta.url), 'utf8').match(new RegExp(`^  ${MAP_ID}: .*?has: \\[([^\\]]*)`, 'm'))?.[1].match(/\w+/g) ?? [];   // as text: it needs a browser
+if (world.REPAIRS || acted.length) {
   const first = !!world.REPAIRS, { SCENES, playable, clear, LANDING } = await import('./src/scenes.js'), { FIRST_DAY } = await import('./src/firstday.js'), long = [];
+  // What is mended is seen going before its scene (running.js; Finn, 2026-12-26): one for every order with a scene. Little Ringham's train has the ferry coming in, after the tea.
+  for (const id of acted.filter(id => id !== 'signal')) expect(SCENES[`run.${id}`], `the order "${id}" has a scene in moments.js and nothing in running.js that shows it going`);
   if (first) for (const o of FIRST_DAY.orders.filter(o => !o.extra)) expect(SCENES[o.id], `"${o.name}" has no cutscene`);
   await drawn();
   const { createRepairMesh } = await import('./src/repairMesh.js'), { Group } = await import('./vendor/three.module.js'), game = (await import('./src/saves.js')).loadSaves({ getItem: () => null }, MAP_ID);
-  game.build ??= normalise(STOCK); game.owned ??= {};
+  game.build ??= normalise(STOCK); game.owned ??= {}; game.settings ??= {};
   game.work = { on: true, met: true, done: [], part: {}, said: null, end: 0 };
   const mended = createRepairMesh({ scene: new Group(), state: game, litterMesh: () => new Group() }), { show } = mended;
   for (const [id, scene] of Object.entries(SCENES).filter(([id]) => playable(id))) {
     let wet = 0, you = null;
     const land = (x, z) => { if (surfaceAt(x, z) === 'water' && !world.CROSSINGS.some(c => Math.hypot(c.x - x, c.z - z) < 40)) wet++; }, nothing = () => {};
     const someone = () => ({ along(path, d) { const [x, z] = path.at(d); land(x, z); }, stand: (x, z) => land(x, z), hide: nothing, act: nothing });
-    const thing = () => ({ at: nothing, rock: nothing, ramp: nothing, pull: nothing, lift: nothing, sweep: nothing, walk: nothing });
-    const def = scene({ show, done: 1, here: world.SPAWN, sound: nothing, you: q => { you = q; }, train: nothing, ghost: nothing, draw: nothing, rail: nothing, person: someone, prop: thing }), sum = def?.shots.reduce((a, q) => a + q.s, 0);
+    const thing = () => ({ at: nothing, rock: nothing, ramp: nothing, pull: nothing, lift: nothing, sweep: nothing, walk: nothing, rise: nothing });
+    const def = scene({ show, done: 1, here: world.SPAWN, kits: null, night: false, tide: nothing, sound: nothing, you: q => { you = q; }, train: nothing, ghost: nothing, draw: nothing, rail: nothing, person: someone, prop: thing }), sum = def?.shots.reduce((a, q) => a + q.s, 0);
+    if (!def && id === 'train' && !(await import('./src/railway.js')).RAIL.lines.length) continue;   // the 4:10 needs a railway: Clearanceville has none, and its scene is passed over there
     expect(def, `the cutscene "${id}" can not be set`);
     if (!def) continue;
     long.push(`${id} ${sum.toFixed(0)}`);
@@ -9090,6 +9109,12 @@ if (!process.env.MAP) { // The 8:15 (docs/train.md): its table holds what its ch
   if (!process.env.MAP) {
     const file = { out: 'train', in: 'train' };
     for (const p of YEAR) { if (!YEAR_MAPS[p.id]) bad.push(`${p.id} is on no map`); const src = readFileSync(`src/year/${file[p.id] ?? p.id}.js`, 'utf8'), said = (YEAR_STEPS[p.id] ?? []).map(q => q[0]); if (file[p.id]) { for (const q of said) if (!src.includes(`'${q}'`)) bad.push(`${p.id}.${q} is not in ${file[p.id]}.js`); continue; } const has = [...src.matchAll(/\{ id: '(\w+)', run\b/g)].map(m => m[1]); if (!has.length || has.join() !== said.join()) bad.push(`${p.id}: steps ${has.join()} against ${said.join()} in story.js`); }
+    // The tool roll: every tool but the first says who hands it over and where, every job that turns you away names a tool there is, and being given it opens that job.
+    const T = await import('./src/year/tools.js'), { MAPS } = await import('./src/maps.js'), { RIDER } = await import('./src/saves.js'), st = {};
+    for (const t of T.TOOLS.slice(1)) if (!t.a || !t.by || !t.does || !MAPS[t.map]?.name) bad.push(`nobody says where the ${t.id} comes from`);
+    for (const [id, l] of Object.entries(T.LOCKS)) { if (!T.tool(l.tool)?.by) { bad.push(`${id} wants a tool there isn't`); continue; } const r = T.turnedAway(st, id); T.turnedAway(st, id); if (!/^Requires an? .+\.$|^Requires the .+\.$/.test(r.needs) || !r.how || !T.shut(st, id)) bad.push(`${id} doesn't say what it needs`); if (T.loop(st, T.tool(l.tool)).needs !== r.needs) bad.push(`the roll says nothing of ${id}`); const opens = T.give(st, l.tool); if (!opens.includes(l.name) || T.shut(st, id)) bad.push(`${l.tool} doesn't open ${id}`); }
+    if (st.wants.length !== Object.keys(T.LOCKS).length) bad.push('a job is written down twice');
+    for (const k of ['roll', 'wants', 'eaten']) if (!RIDER.includes(k)) bad.push(`${k} stays on the island it was saved on`);
     for (const [n, at] of Object.entries(YEAR_WRITES)) for (const [p, q] of at) if (!YEAR_STEPS[p]?.some(x => x[0] === q)) bad.push(`${n} is written in ${p}.${q}, which is not there`);
   }
   if (here) {

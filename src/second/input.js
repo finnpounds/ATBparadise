@@ -13,7 +13,7 @@ export function createInput({ settings = {}, touch = null, hands = createRideHan
     on('keyup', e => { keys[e.code] = 0; }),
     on('blur', () => { for (const k in keys) keys[k] = 0; }),
     on('pointerdown', e => {
-      if (e.target.closest?.('#choose, #touch button')) return;
+      if (e.target.closest?.('#choose, #roll, #touch button')) return;
       if (e.pointerType === 'touch') using = 'touch';
       finger = 1; fingerHit = true;
     }),

@@ -282,7 +282,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     <header><h1></h1><p></p></header>
     <div class="tabs"><span></span><nav></nav><span></span></div>
     <aside>
-      <div class="status"><b></b><span class="purse"></span><span class="opts"><label title="Only the parts you have"><input type="checkbox" data-mine>Owned only</label><label title="How worn each part is, on its tile"><input type="checkbox" data-wearpct>Wear %</label><label title="Every part, as new, to try"><input type="checkbox" data-free>Free build</label></span></div>
+      <div class="status"><b></b><span class="purse"></span><span class="opts"><label title="Only the parts you have"><input type="checkbox" data-mine>Owned only</label><label hidden title="How worn each part is, on its tile"><input type="checkbox" data-wearpct>Wear %</label><label hidden title="Every part, as new, to try"><input type="checkbox" data-free>Free build</label></span></div>
       <div class="rigs">
         <select aria-label="My rigs"></select>
         <div><input placeholder="Name this rig" maxlength="30"><button data-do="save">Save</button><button data-do="delete">Delete</button><button data-do="share" title="A link and a picture card of this build, for friends">Share</button></div>
@@ -551,13 +551,16 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         + (left.length ? `<div class="words"><dt>Still to fit</dt><dd>${left.length > 4 ? `${list(left.slice(0, 3))} and ${left.length - 3} more`.replace(' and ', ', ') : list(left)}</dd></div>` : '');
       return;
     }
-    const now = numbers(build, kept ? { ...Object.fromEntries(kept.parts.map(([of, , c]) => [of, c])), true: 1 } : care()), was = next ? numbers(is) : now;
-    el.stats.innerHTML = `<div class="ttl">${guest ? next ? 'Against yours' : 'Just like yours' : kept ? 'Against yours' : peek ? 'Preview' : 'Ride numbers'}</div>` + now.map(([k, n, unit, full, dp = 0], i) => {
-      const by = +n.toFixed(dp) - +was[i][1].toFixed(dp), less = full < 0;   // full: what fills the bar; under 0, less is better (and fills it)
+    const every = !!state.settings?.allNumbers, now = numbers(build, kept ? { ...Object.fromEntries(kept.parts.map(([of, , c]) => [of, c])), true: 1 } : care()), was = next ? numbers(is) : now;
+    el.stats.innerHTML = `<div class="ttl">${guest ? next ? 'Against yours' : 'Just like yours' : kept ? 'Against yours' : peek ? 'Preview' : 'Ride numbers'}<button data-do="numbers">${every ? 'Fewer' : 'All'}</button></div>` + now.map(([k, n, unit, full, dp = 0], i) => {
+      const by = +n.toFixed(dp) - +was[i][1].toFixed(dp), less = full < 0;
+      if (!every && !by && !MAIN_NUMBERS.includes(k)) return '';   // full: what fills the bar; under 0, less is better (and fills it)
       const bar = v => `${Math.round(100 * Math.max(0.03, Math.min(1, less ? 1.15 - v / -full : v / full)))}%`;
       return `<div class="${!by ? '' : (by > 0) !== less ? 'up' : 'down'}"><dt>${k}</dt><dd>${by ? `<em>${by > 0 ? '+' : '−'}${Math.abs(by).toFixed(dp)}</em>` : ''}${n.toFixed(dp)}${unit}</dd>${full ? `<i style="--v:${bar(n)};--was:${bar(was[i][1])}"></i>` : ''}</div>`;
-    }).join('') + words(build).map(([k, v]) => `<div class="words"><dt>${k}</dt><dd>${v}</dd></div>`).join('');
+    }).join('') + (every ? words(build) : []).map(([k, v]) => `<div class="words"><dt>${k}</dt><dd>${v}</dd></div>`).join('');
   }
+  // Five numbers say what a bike is like, and trying a part on shows whichever others it changes; the rest and the words are a press away (All, or the last row of This bike).
+  const MAIN_NUMBERS = ['Road', 'Dirt', 'Dirt grip', 'Steepest climb', 'Comfort'];
   // How worn the parts are: yours as they are; next to somebody else's bike both are taken as new, since it is the builds you are comparing.
   const care = () => guest ? { ...Object.fromEntries(Object.keys(SLOTS).map(of => [of, 1])), true: 1 } : conditions();
   const measured = new Map();             // a build's numbers, kept: it is ridden to get them
@@ -1480,7 +1483,8 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         + none(`${on.length} parts on it · ${state.free ? 'free build: all as new' : worn.length ? `worn under 70%: ${worn.map(of => `${SLOTS[of].toLowerCase()} ${Math.round(state.owned[of][build[of]] * 100)}%`).join(', ')}` : 'nothing worn under 70%'}`
           + ` · wheels ${Math.round(trueNow * 100)}% true${state.lubed > 0 ? ` · chain lubed for ${US.miles(state.lubed)} miles` : ''}.`)
         + (home && !state.free ? none('Take off puts a part in your spares, To the bin in the parts bin. What hangs on it comes off too, into your spares.') : '')
-        + on.map(fittedRow).join('');
+        + on.map(fittedRow).join('')
+        + `<li class="lace" data-do="numbers"><b>Ride numbers</b><small>${state.settings?.allNumbers ? 'Every one, and how it feels in words' : 'The five main ones, and any a part would change'}</small><button data-do="numbers">${state.settings?.allNumbers ? 'Show fewer' : 'Show them all'}</button></li>`;
     };
     // Saved builds: this one to save under its own name (no typing; the box above takes another), yours, then the game's own.
     const rigRows = () => {
@@ -2546,6 +2550,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     if (t.dataset.do === 'look') return setLook(!look);
     if (t.dataset.do === 'undo') return undo();
     if (t.dataset.do === 'fit') return visit('bike', 'fit');
+    if (t.dataset.do === 'numbers') { (state.settings ??= {}).allNumbers = !state.settings.allNumbers; save(); refresh(); return; }
     if (t.dataset.slot) return visit(t.dataset.slot);
     if (t.dataset.part && of === 'paint' && !state.free && getBuild().paint !== t.dataset.part) {   // the paint booth
       if (!payBooth(PAINT_PRICE)) return;

@@ -18,7 +18,7 @@ How it should be to play (Finn, 2026-12-26): "make gameplay and chatting with ch
 - Talk is one thing everywhere (`talk` in dusk.js): your eyes go to whoever speaks, they look at you, any button is the next line, and each has a murmur of their own under the words.
 - When something odd happens somebody says so, kindly. Finn, 2026-12-26: Chris "couldn't get out of portugal for a week", and another says "oh yeah that's chris, he has some crazy stories".
 - A running joke (Finn, 2026-12-26): "you keep asking people if they read, and they keep saying they've been too busy doing other things", "except a few".
-- Something you can't mend yet says so on a card, "Requires ... Get one by ..." (Finn, 2026-12-26: "it will say "requires ___, get one by ____""), and never stands in the story's way. The drawbridge is the first (`LOCKED`).
+- Something you can't mend yet says so on a card, "Requires ... Get one by ..." (Finn, 2026-12-26: "it will say "requires ___, get one by ____""), and never stands in the story's way. The drawbridge is the first (`LOCKS` in tools.js).
 - Held scenes don't draw the island's repairs by themselves. `host.mended` (lendStage in main.js) lends them: `show` says what is broken, `frame()` draws lamps and the drawbridge, `coach()` is the carriage standing at the station, which is hidden so the train can leave.
 - What you mend is seen working (Finn, 2026-12-26, of every repair: "when you fix something, nice little video of it running or being fixed after"): the lane with its last three lamps coming on (the start of `stand`), and the kid riding the bike round in front of your shed.
 - The game's year begins in March: the middle of October is 7.6 (`OCT`).
@@ -27,14 +27,14 @@ How it should be to play (Finn, 2026-12-26): "make gameplay and chatting with ch
 - The hours (17:21 at the platform to 18:15 at the bridge) were picked from stills, for faces that can be read against the sunset. Two lights of the story's own help, a violet fill and one warm lamp.
 - Nobody has heard the murmurs, the lamps' notes or the rain. Nobody has played it on a real controller or a phone. A bot played it whole.
 - In a browser with no save at all the game opens straight on Little Ringham with no menu, so Story is first seen on the second visit.
-- Not built: the bag of tools (the roll is found and shows among your pockets, with no screen of its own), the next island, the next chapter.
+- Not built: the next island, the next chapter, and the seven tools after the first: nobody hands them over yet.
 
 **What Finn found playing the opening** (2026-12-26, 9:20 to 9:24 pm).
 - "I'm trying to talk to hal (story mission, take the letter to hal) but it only lets me enter the shop": the older story's First Day had begun in this save too, and nothing there can finish it. Now `BARE` (maps.js) is true in Story mode: `repairs.begin` isn't called, `state.work` and `state.tracked` are taken out of saves that have them, and `missions()` lists only `window.yearMissions` (dusk.js `after`), which is the drawbridge. A new thing to do in Story mode goes there.
 - "if you choose to read the book in the first scene does it skip showing the letter?": it did. The letter is now offered first and the book after it.
-- "I have full inventory, I thought I was only going to get access to things like that as I went forward": on foot there is only `POCKETS` (words.js). A disc, a slingshot and a rod show once you own more than every new save starts with; kendama, phone, camera and binoculars never do yet. `bareHands` and `bagPages` in activities.js. The other thread's inventory screen is to take these over.
+- "I have full inventory, I thought I was only going to get access to things like that as I went forward": there is only `POCKETS` (words.js). A disc, a slingshot and a rod show once you own more than every new save starts with; kendama, phone, camera and binoculars never do yet. `bareHands` and `bagPages` in activities.js.
 - "the "do you read" is a little blunt and out of nowhere": nobody is asked it cold. Hal sees the book in your coat, Walt has the same name as somebody in it, Pim sees your list.
-- "when you go to fix the birdge and needs the welder there's nothing on the map that points you there": the card says the next train goes there, and the bridge is in the mission book saying the same.
+- "when you go to fix the birdge and needs the welder there's nothing on the map that points you there": the card says the next train goes there, and the bridge is in the mission book saying the same (both from `requires`).
 - Over the co-op's counter afterwards Hal has three lines of his own (`HAL.shop`).
 - The new lines are Claude's, not yet judged.
 
@@ -43,5 +43,23 @@ How it should be to play (Finn, 2026-12-26): "make gameplay and chatting with ch
 - Whether Chris is to be believed is now a joke in three parts: he has oranges left from Portugal; Hal says "He gets them at my shop"; Walt, eating half of it at the drawbridge, says "Hal hasn't had oranges since June". Don't settle it.
 - Each scene's last line sends you to the next: Dot and the customer at your shed, Pim and the bridge's sign that says NO.
 - Claude's words, not yet judged by Finn, who named only "do you read" as weak.
+
+**The tool roll and pockets** (2026-12-26)
+Finn: "I like the idea of a much better inventory and picking up tools as you go, and they let you fix different things. maybe certain things unlock later when you have the tools to fix them. like it will say "requires ___, get one by ____"". And of the whole game: "the interface and everything is also just a little too complicated".
+- One screen for all you have (`bag.js`), with no tabs: the roll of eight loops, and under it a row for each kind of thing (`pockets.js`), each there only once it has something in it. It takes the place of the bag and, away from a workbench or your shed, of the parts screen, which is its last row ("Your bike"). Only when `BARE`; Explore and the told stories never load it.
+- It opens on Create or I on the bike, □, I or Tab on foot, Bag by touch. What can be done with a thing is what the bag does with it; on the bike those say to hop off.
+- A tool you haven't got is a worn place in the canvas. Once a job has asked for it there is a tag on the loop, and the loop says "Requires a welder. Get one by helping Ferris at the ironworks on Wrenchberg."
+- `tools.js` is the rules: `TOOLS`, `LOCKS`, `turnedAway(state, lock)` when something can't be mended (it returns the words for a card), `give(state, tool)` when one is handed over (it returns what that opens), `shut(state, lock)`. Kept in `state.roll`, `state.wants`, `state.eaten`, which go with the rider. To hand one over in a scene: `yearBag.open({ given: 'welder', done })`; the tool drops into its loop and the scene waits.
+- A new job that wants a tool: a line in `LOCKS`, `turnedAway` where you meet it, and a thing to do there that opens the roll on that loop (`yearBag.open({ show: tool })`, as at the drawbridge).
+- **Which eight tools, whose they are, what they open and all the words are Claude's.** Finn has not seen the screen.
+
+**The second day** (2026-12-26; Finn: "it's good until this drawbridge part", "make next chapter"). `src/year/day.js`; what every part on an island shares is in `src/year/kit.js`.
+- The first evening ends when you go home to bed (`after` in dusk.js), so a save that was left at the drawbridge goes on by itself. This part isn't `fresh`: what you own stays.
+- `morning`: Hal, the Authority wrenches (`give(state, 'wrench')`), the other side of the list. `up`: yours, with the lift as the goal and Pim along as far as the corner. `lift`: Dee has been stuck on a chair since nine. `round`: yours, with the signal as the goal. `signal`: a nest made of timetables, a green light, the train on time, and Ines, who has read the book. `rest`: the island, and words that say the next chapter isn't built.
+- **Mo and Walt lend you a disc and a rod** and are in nobody's way. Mo stands at the first tee; once a hole is made it is yours, with a pump and tire levers. Walt is at the drawbridge; once a fish is landed the rod is yours. `lender` in day.js; done is `note('mo')` and `note('walt')`. Whichever you stop for first (Finn: "you have to buy a disc and learn disc, same with kendama fishing"). Nobody lends a kendama yet: that waits for Finn's word on how it feels.
+- What is broken is shown by `host.mended.show`: `lift` holds the chairs still, `breaker` (new) is the step its lever and lamp are at, `signal` red or green. `town()` sets them for scenes and for the free stretches.
+- Dee keeps a kendama here as in Explore, and got to ninety.
+- Every word, the nest and Ines are Claude's; Finn hasn't seen them. Not heard by anybody, nor tried on a real controller or a phone.
+- Next: the train to Wrenchberg and chapter two of the book.
 
 **Testing.** `?test&year=PART.STEP`, as `?test&year=dusk.table`. `check.mjs` holds the tables against the files and rides the ways.

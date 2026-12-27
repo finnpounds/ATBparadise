@@ -3,7 +3,8 @@
 // played on (second/outdoors.js), in the middle of your own game: your bike, your clothes, the island as it is. docs/moments.md says how to write one.
 //
 // Nothing in the save waits on one: what was mended is mended before it starts, and it can be skipped. Whatever a scene does to the hour, the weather, the camera
-// or the bike is put back when it ends. An order with one here has it in place of its cutscene (scenes.js), which can still be watched again from the settings.
+// or the bike is put back when it ends. An order with one here has it in place of its cutscene (scenes.js), which can still be watched again from the settings;
+// before it comes the mended thing itself, going again (running.js): an order added here needs a line there.
 import * as THREE from 'three';
 import { PEOPLE } from './people.js';
 import { anglers } from './fishing.js';

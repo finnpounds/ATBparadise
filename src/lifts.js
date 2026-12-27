@@ -21,7 +21,7 @@ import { LOOKS, carsAt, dressStation, step, track, tractor } from './liftlooks.j
 
 const WIDE = 1.55;                            // how much wider a chair is with a horse on it
 export const LIFT_SPEED = 2.5;                // m/s, chairs going round
-const GAP = { chair: 14, gondola: 45, tbar: 12, cable: 0 };
+export const GAP = { chair: 14, gondola: 45, tbar: 12, cable: 0 };
 const mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
 // Boxes [w, h, d, colour, x, y, z, turn about y] as one geometry with vertex colours (or { geo, colour }, a shape of its own).
 export function boxes(list) {
