@@ -3,8 +3,8 @@
 import * as THREE from 'three';
 import { handy } from '../owners/scene.js';
 import { solid, B, C } from '../second/solid.js';
-import { set, push } from '../momentStage.js';
-import { forge, bellows, motes } from '../momentThings.js';
+import { set } from '../momentStage.js';
+import { forge, bellows } from '../momentThings.js';
 import { machine, ask } from '../machines.js';
 import { STATION } from '../venues.js';
 import { LIFTS, GARAGE } from '../world.js';
@@ -13,8 +13,9 @@ import { GAP, OPEN_CABIN } from '../lifts.js';
 import { MIRROR } from '../looks.js';
 import { water } from '../water/kit.js';
 import { give } from './tools.js';
-import { people, yours as island, COAT, note, noted } from './kit.js';
-import { RAIN, SNOW, LIST3, HUM, FIRE, CABIN, WREN, END } from './words.js';
+import { cracked, sparks, weld } from './weld.js';
+import { people, yours as island, COAT, board, platform, note, noted } from './kit.js';
+import { RAIN, SNOW, LIST3, HUM, FIRE, CABIN, WREN, LEAVE2 } from './words.js';
 
 const PI = Math.PI, STEEL = 0xb9c0c6, IRON = 0x3a3f44, BRASS = 0xc9983e, WET = 9.2, DEC = 9.95;       // the game’s year begins in March: the first of December in the rain, and the end of it with snow lying
 export const rider = { who: COAT, mark: null };
@@ -24,8 +25,7 @@ export const start = D => D.P.gate;
 const CRACK = [[0.225, 0.012], [0.185, -0.012], [0.155, 0.016], [0.12, -0.006], [0.09, 0.008]];
 function gear() {
   const g = solid([[C(0.19, 0.19, 0.035, 28), BRASS], [C(0.055, 0.055, 0.07, 16), IRON], ...Array.from({ length: 14 }, (_, i) => { const a = i / 14 * PI * 2; return [B(0.05, 0.035, 0.05), BRASS, Math.cos(a) * 0.207, 0, Math.sin(a) * 0.207, 0, -a, 0]; }), ...[0, 1, 2, 3, 4].map(i => { const a = i / 5 * PI * 2 + 0.6; return [C(0.024, 0.024, 0.037, 12), IRON, Math.cos(a) * 0.12, 0, Math.sin(a) * 0.12]; })]);
-  const seam = (from, to, color, w) => { const m = new THREE.Mesh(B(1, 0.004, w), new THREE.MeshBasicMaterial({ color })), [x, z] = from, [u, v] = to; m.position.set((x + u) / 2, 0.0185, (z + v) / 2); m.rotation.y = -Math.atan2(v - z, u - x); m.scale.x = Math.hypot(u - x, v - z) + w * 0.5; g.add(m); return m; };
-  g.crack = CRACK.slice(1).map((p, i) => seam(CRACK[i], p, 0x120d08, 0.007)); g.bead = CRACK.slice(1).map((p, i) => { const m = seam(CRACK[i], p, 0xffd27a, 0.014); m.position.y = 0.02; m.visible = false; return m; }); return g;
+  return cracked(g, CRACK, 0.0185);
 }
 
 // A tree in June with the sun on it, for the puddle only: it stands in the picture and not on the road.
@@ -66,7 +66,7 @@ export function steps(D) {
   }
 
   // ---- The island in the snow, with a goal on it. ----
-  const jobs = () => { const k = noted('gondola') ? null : noted('ferris') ? 'ride' : noted('tooth') ? 'fire' : 'hum'; return k ? [{ id: k, group: 'Story', title: WREN.goals[k], note: WREN.notes[k], at: k === 'fire' ? fire : bay }] : []; };
+  const jobs = () => { const k = noted('gondola') ? null : noted('ferris') ? 'ride' : noted('tooth') ? 'fire' : 'hum'; return k ? [{ id: k, group: 'Story', title: WREN.goals[k], note: WREN.notes[k], at: k === 'fire' ? fire : bay }] : [{ id: 'train', group: 'Story', title: LEAVE2.goal, note: LEAVE2.note, at: platform() }]; };
   const roam = function* (run, hour) { island(D, { list: () => WREN.list(noted('gondola') ? 3 : noted('tooth') ? 1 : 0), jobs, book: WREN.book }); if (noted('ferris')) give(D.state, 'welder'); stopped(); yield* D.free(function* () { stopped(); yield* run(); D.goal(null); }, { hour, month: DEC }); };
   const goal = (k, at) => function* () { D.goal(WREN.goals[k], at); yield* D.taken(at, WREN.take[k], 7); };
   // Edie and Frank by the motor, for as long as it doesn't go.
@@ -96,8 +96,8 @@ export function steps(D) {
   function* works() {
     held(16.4, 'clear'); const q = set(D, K, fire, { exact: true, yaw: iron.yaw + PI }), f = forge(), be = bellows(), stand = solid([[C(0.2, 0.24, 0.5, 14), 0x7a5232, 0, 0.25, 0], [B(0.5, 0.05, 0.5), IRON, 0, 0.53, 0]]), g = gear(), h = q.at(0.95, 0.9), ferris = folk('Ferris', h.x, h.z, q.yaw + PI - 0.6), cast = { Ferris: ferris }; let heat = 0.08, air = 0, t = 0, arc = null;
     q.put(f.root, 0, 0, 0.95); q.put(be.root, -0.42, 0.62, 0.55, 2.55); q.put(solid([[C(0.14, 0.17, 0.6, 12), 0x7a5232, 0, -0.3, 0]]), -0.42, 0.6, 0.55); q.put(stand, 0.72, 0, 0.32); g.visible = false; q.put(g, 0.72, 0.585, 0.32, 1.9); f.bar.visible = false; K.lean(q.v(-2.4, 0, -1.6), q.yaw + 0.7, 0.05);
-    const sparks = motes(18, 0xffb050, 0.04), sp = Array.from({ length: 18 }, () => ({ p: V(0, 0, 0), v: V(0, 0, 0), k: 0 })), glow = S.add(motes(1, 0xcfe6ff, 0.16).root), blue = glow.children[0]; blue.material.opacity = 0; S.add(sparks.root); const spray = (n, at, hard = 1) => { for (let i = 0; i < n; i++) { const s = sp.reduce((a, c) => c.k < a.k ? c : a); s.p.copy(at); s.v.set((Math.random() - 0.5) * 1.6 * hard, 0.9 + Math.random() * 1.4 * hard, (Math.random() - 0.5) * 1.6 * hard); s.k = 1; } };
-    S.par((function* () { for (;;) { const dt = yield; t += dt; f.heat(heat, t); be.open(air); const c = q.v(0, 1.35, 0.95); D.host.fire(arc ? [arc.x, arc.y + 0.1, arc.z, 0.9 + 0.5 * Math.random(), true] : [c.x, c.y, c.z, 0.1 + 1.25 * heat]); blue.material.opacity = arc ? 0.7 + 0.3 * Math.random() : 0; if (arc) blue.position.copy(arc); sp.forEach((s, i) => { s.k = Math.max(0, s.k - dt * 1.5); s.v.y -= 3.6 * dt; s.p.addScaledVector(s.v, dt); sparks.set(i, s.p, s.k); }); } })());
+    const { spray, step: fly } = sparks(D);
+    S.par((function* () { for (;;) { const dt = yield; t += dt; f.heat(heat, t); be.open(air); const c = q.v(0, 1.35, 0.95); D.host.fire(arc ? [arc.x, arc.y + 0.1, arc.z, 0.9 + 0.5 * Math.random(), true] : [c.x, c.y, c.z, 0.1 + 1.25 * heat]); fly(dt, arc); } })());
     const mid = q.v(0.4, 1.1, 0.9); ferris.see(f.root.position.clone().setY(q.y + 0.8)); S.wide(true); S.dark = 1; S.par(S.fade(0, 0.7)); S.par(q.shot(q.cam(-2.6, 1.7, -3.6, mid), mid, 46, 7)); yield* S.wait(1.8); yield* say(FIRE.hello[0]); yield* say(FIRE.hello[1]); ferris.see(q.v(0, 1.6, -2)); yield* say(FIRE.hello[2]); yield* S.fade(1, 0.35);
     S.wide(false); const E = q.eyes(-0.05, -0.55, -0.06, { h: 1.5, pitch: -0.5, turn: [1.2, 0.6], fov: 58 }), arm = K.hand(SKIN), el = elbow(E), a = V(0, 0, 0); let blowing = true; K.eyes(E, 0.5); S.par((function* () { while (blowing) { be.root.updateMatrixWorld(true); a.set(0, be.up(air) - 0.02, 0.36); be.root.localToWorld(a); arm.grip(a, el(), V(0, 0, 1).applyQuaternion(be.root.quaternion), 0.026, 0.7); yield; } arm.hide(); })()); ferris.see(f.root.position.clone().setY(q.y + 0.8)); yield* S.fade(0, 0.4); murmur('Ferris', FIRE.how[0]); S.say(FIRE.how[0]);
     // Hold and it fills, let go and it breathes out; a long breath does more than two short ones, and any at all will do in the end.
@@ -106,24 +106,11 @@ export function steps(D) {
     S.hint(); blowing = false; sound.stove(); spray(14, q.v(0, 0.9, 0.95)); yield* S.wait(0.8); yield* talk(E, cast, FIRE.lit);
     // The gear on the block, and the crack in it.
     yield* K.turn(E, stand.position.clone().setY(q.y + 0.6), 0.6, 56); { const p0 = E.at.clone(), to = q.v(0.42, 0, -0.12), top = q.y + 1.42; yield* S.press('Put the gear on the block'); yield* K.put(arm, E, g, g.position.clone(), { secs: 0.7, up: 0.03, r: 0.02 }); sound.clank(); for (let s = 0; s < 0.7;) { s += yield; const k = ease(s / 0.7); E.at.set(lerp(p0.x, to.x, k), lerp(p0.y, top, k), lerp(p0.z, to.z, k)); } }
-    g.updateMatrixWorld(true); const seam = CRACK.map(([x, z]) => g.localToWorld(V(x, 0.02, z))); yield* K.turn(E, seam[2], 0.5, 30); E.still = true; murmur('Ferris', FIRE.weld[0]); S.say(FIRE.weld[0], 4); yield* weld(E, arm, g, seam, q => { arc = q; }, spray); arc = null; yield* S.wait(0.9); E.still = false; note('ferris');
+    g.updateMatrixWorld(true); const seam = CRACK.map(([x, z]) => g.localToWorld(V(x, 0.02, z))); yield* K.turn(E, seam[2], 0.5, 30); E.still = true; murmur('Ferris', FIRE.weld[0]); S.say(FIRE.weld[0], 4); yield* weld(D, E, arm, g, CRACK, seam, q => { arc = q; }, spray); arc = null; yield* S.wait(0.9); E.still = false; note('ferris');
     ferris.see(E.at); yield* talk(E, cast, FIRE.done); yield* S.wait(0.3); yield* talk(E, cast, FIRE.book); yield* S.wait(0.3); ferris.do('give'); yield* talk(E, cast, FIRE.give);
     if (window.yearBag) { let shut = false; window.yearBag.open({ given: 'welder', done: () => { shut = true; } }); while (!shut) yield; } else give(D.state, 'welder');
     // Out of the chimney, and the first smoke in years.
     yield* S.fade(1, 0.4); E.shut = true; D.near(false); g.visible = false; S.wide(true); const you = folk('You', q.at(-0.5, 0.0).x, q.at(-0.5, 0.0).z, q.yaw + 0.2), hot = f.root.position.clone().setY(q.y + 0.95); you.see(hot); ferris.see(hot); for (const F of [you, ferris]) F.want.hands = [[-0.16, 1.02, 0.36], [0.16, 1.02, 0.36]]; const g0 = height(-331, -225), from = V(-332.5, g0 + 2.2, -221), to = V(-332.2, g0 + 2.6, -223); S.par((function* () { yield* S.wait(1.2); yield* S.shot([from, q.v(0.4, 1.3, 0.8), 40], [to, V(-331, g0 + 7.4, -202), 56], 4); })()); S.look(from, q.v(0.4, 1.3, 0.8), 40); yield* S.fade(0, 0.5); yield* S.wait(5.6); yield* S.fade(1, 0.6);
-  }
-  // The torch goes where the stick does, and the crack closes behind it for as long as it is near. Left alone it finds its own way, slowly: nobody is kept here.
-  function* weld(E, arm, g, seam, light, spray) {
-    const lens = seam.slice(1).map((p, i) => p.distanceTo(seam[i])), all = lens.reduce((a, c) => a + c, 0), at = k => { let s = k * all; for (let i = 0; i < lens.length; i++) { if (s <= lens[i] || i === lens.length - 1) return seam[i].clone().lerp(seam[i + 1], clamp(s / lens[i], 0, 1)); s -= lens[i]; } }, tip = seam[0].clone().addScaledVector(E.r, 0.03), rod = S.add(solid([[C(0.004, 0.007, 0.2, 8), STEEL, 0, 0.1, 0], [C(0.014, 0.014, 0.12, 10), 0x22262a, 0, 0.25, 0]])), up = V(0, 1, 0), dir = V(0, 0, 0), px = V(0, 0, 0), py = V(0, 0, 0); let k = 0, idle = 0, fizz = 0;
-    S.hint(`<b>${input.using === 'touch' ? 'Drag' : input.word('stick')}</b>Follow the crack`); D.drag.x = D.drag.y = 0;
-    while (k < 1) {
-      const dt = yield, w = push(D, dt), aim = at(Math.min(1, k + 0.09)); px.copy(E.r).setY(0).normalize(); py.copy(E.f).setY(0).normalize(); D.torch = { x: aim.clone().sub(tip).dot(px), y: aim.clone().sub(tip).dot(py) };
-      tip.addScaledVector(px, w.x * 0.11 * dt).addScaledVector(py, w.y * 0.11 * dt); idle = Math.hypot(w.x, w.y) > 0.3 ? 0 : idle + dt; const pull = aim.clone().sub(tip), d = pull.length(); tip.addScaledVector(pull, Math.min(1, dt * (idle > 5 ? 0.9 : 0.5))); if (tip.distanceTo(aim) > 0.12) tip.addScaledVector(pull, 1 - 0.12 / d);
-      const near = at(k).distanceTo(tip) < 0.03; if (near) k = Math.min(1, k + dt * 0.2); light(near ? tip.clone().add(V(0, 0.01, 0)) : null); if (near && (fizz -= dt) < 0) { fizz = 0.09; sound.tone({ noise: true, freq: 3200 + 1500 * D.rand(), len: 0.09, vol: 0.035 }); spray(2, tip, 0.7); input.rumble(0.12, 0.2, 60); }
-      const done = k * all; let s = 0; lens.forEach((n, i) => { const q = clamp((done - s) / n, 0, 1), bead = g.bead[i], [x, z] = CRACK[i], [u, v] = CRACK[i + 1]; bead.visible = q > 0.02; bead.scale.x = n * q + 0.006; bead.position.x = x + (u - x) * q / 2; bead.position.z = z + (v - z) * q / 2; s += n; });
-      dir.copy(E.r).multiplyScalar(0.55).addScaledVector(up, 0.8).addScaledVector(E.f, -0.25).normalize(); rod.position.copy(tip).addScaledVector(dir, 0.012); rod.quaternion.setFromUnitVectors(up, dir); rod.updateMatrixWorld(); arm.grip(rod.localToWorld(V(0, 0.25, 0)), E.p(0.42, -0.5, 0.02), dir, 0.014, 0.75); S.fill(k);
-    }
-    S.hint(); light(null); sound.hiss(); rod.visible = false; arm.hide(); D.torch = null; S.par((function* () { for (let s = 0; s < 3;) { s += yield; for (const m of g.bead) m.material.color.setHex(0xffd27a).lerp(new THREE.Color(0xa8783a), clamp(s / 3, 0, 1)); } })());
   }
   function* back() { const w = set(D, K, fire, { exact: true, yaw: iron.yaw + PI }), g = w.at(-0.6, -2.6); D.place(g.x, g.z, D.toward(g.x, g.z, bay.x, bay.z)); yield* roam(function* () { const q = motorAt(); motor(q).cog.visible = false; pair(q); yield* goal('ride', bay)(); }, 14.2); }
 
@@ -146,7 +133,7 @@ export function steps(D) {
     yield* near(CABIN.over, edie); free = true; yield* S.wait(2.6); tf = -2.4; frank.see(R.at); yield* S.wait(0.4); free = false; yield* near(CABIN.frank, frank); edie.see(face(frank)); yield* S.wait(1); edie.see(R.at); yield* near(CABIN.end, edie); tf = -0.5; te = 0.5; frank.see(null); edie.see(null); free = true; yield* S.wait(4.5); yield* S.fade(1, 0.9); riding = false;
   }
 
-  // The far shore, and the island yours. There is no next chapter yet, and it says so.
-  function* end() { const o = l.boards.at(-1).stop.off?.up ?? { x: l.to[0], z: l.to[1], heading: l.heading }; D.place(o.x + Math.sin(o.heading) * 7, o.z + Math.cos(o.heading) * 7, o.heading); yield* roam(function* () { yield* S.wait(1); S.say(END, 10); for (;;) yield; }, 15.4); }
+  // The far shore, and the island yours, until you take the train back with the welder (train.js, `home`).
+  function* end() { const o = l.boards.at(-1).stop.off?.up ?? { x: l.to[0], z: l.to[1], heading: l.heading }; D.place(o.x + Math.sin(o.heading) * 7, o.z + Math.cos(o.heading) * 7, o.heading); yield* roam(function* () { yield* S.wait(1); S.say(LEAVE2.say, 6); yield* board(D, LEAVE2); }, 15.4); yield* S.fade(1, 0.8); }
   return [{ id: 'rain', run: rain }, { id: 'snow', run: snow }, { id: 'out', run: out }, { id: 'hum', run: hum }, { id: 'carry', run: carry }, { id: 'fire', run: works }, { id: 'back', run: back }, { id: 'ride', run: ride }, { id: 'end', run: end }];
 }
