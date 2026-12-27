@@ -73,11 +73,13 @@ export function createSkating({ scene, world, bike, bikeMesh, state, who, rumble
       const shift = held('ShiftLeft', 'ShiftRight');
       if (F.key && !keyK) { pop = true; fl = held('KeyJ') - held('KeyL'); scoop = shift ? (fl || 1) : 0; if (scoop && fl) fl = 0; }
       F.key = keyK;
+      const circ = B(1) > 0.5; if (circ && !F.circ && !pop) { pop = true; F.full = true; } else if (!pop) F.full = false; F.circ = circ;   // ○ is a full pop, no stick needed
       const popping = ry > 0.3 || F.back > 0 || keyK || pop || b?.air || b?.rail;
       const keySlide = (held('KeyJ') - held('KeyL')) * (shift ? 1 : 0.74), keyLean = held('KeyA', 'ArrowLeft') - held('KeyD', 'ArrowRight');
       F.ks = (F.ks || 0) + clamp(keySlide - (F.ks || 0), -2.6 * dt, 7 * dt); F.kl = (F.kl || 0) + clamp(keyLean - (F.kl || 0), -6 * dt, 5 * dt);
       return {
-        crouch: Math.max(clamp((ry - 0.2) / 0.7, 0, 1), keyK ? 1 : 0), pop, flick: fl, scoop,
+        crouch: Math.max(clamp((ry - 0.2) / 0.7, 0, 1), keyK || (pop && F.full) ? 1 : 0), pop, flick: fl, scoop,
+        press: (B(5) > 0.5 || held('KeyX') ? 1 : 0) - (B(4) > 0.5 || held('KeyZ') ? 1 : 0),     // R1 the nose, L1 the tail
         lean: clamp(-dead(ax(0)) + F.kl - (more.lean || 0), -1, 1),
         slide: popping ? 0 : clamp(-dead(ax(2), 0.14) + F.ks, -1, 1),
         tuck: Math.max(B(7), held('KeyW', 'ArrowUp'), more.tuck || 0),
@@ -109,6 +111,8 @@ export function createSkating({ scene, world, bike, bikeMesh, state, who, rumble
             if (l.popped && l.secs > 0.25) { K.tricks++; tricks.push([1, `${l.name[0].toUpperCase()}${l.name.slice(1)}${l.high > 14 ? `, ${Math.round(l.high)} in` : ''}`]); did('skate', 1, l.name); }
             else if (l.secs > 0.7) tricks.push([1, `Air, ${l.secs.toFixed(1)} s`]);
           }
+          if (e.press && e.press.feet > 12) tricks.push([1, `${e.press.nose ? 'Nose manual' : 'Manual'}, ${Math.round(e.press.feet)} ft`]);
+          if (e.bite) sound.hook(0.3);
           if (e.hooked) {
             const h = e.hooked; K.slides++; sound.hook(clamp(b.off / 0.4, 0, 1)); kick = Math.max(kick, clamp(b.off / 0.35, 0.2, 1));
             if (h.feet > 8 && h.meant) tricks.push([1, `${h.kind === '180' ? '180 slide' : h.kind === 'check' ? 'Check' : `${h.heel ? 'Heelside' : 'Toeside'} ${h.glove ? 'glove down' : 'stand-up'}`}, ${Math.round(h.feet)} ft`]);

@@ -107,7 +107,7 @@ export function buildRider(who) {
   // Slide gloves: a puck on each palm.
   const puck = new THREE.MeshLambertMaterial({ color: 0xf4f1e6 });
   g.userData.pucks = g.userData.limbs.map(L => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.02, 10), puck); m.rotation.x = Math.PI / 2; m.position.z = 0.03; L.hand.add(m); return m; });
-  g.userData.look = { slide: 0, heel: 1, down: 0, sw: 0, push: 0, air: 0, crouch: 0, up: 0, tilt: 0, carve: 0, pf: null, pt: 0, chain: false, sign: 0, signed: '' };
+  g.userData.look = { slide: 0, heel: 1, down: 0, sw: 0, push: 0, air: 0, crouch: 0, up: 0, tilt: 0, carve: 0, press: 0, pf: null, pt: 0, chain: false, sign: 0, signed: '' };
   return g;
 }
 
@@ -145,6 +145,10 @@ export function poseAll(rider, board, b, hill, dt) {
   board.userData.trucks[0].rotation.y = b.axle[0].steer; board.userData.trucks[1].rotation.y = b.axle[1].steer;
   // Off the ground: the tail goes down and the nose up as it pops, it levels at the top; a flip rolls it, a shove-it turns it round under you.
   ease('crouch', b.fall ? 0 : b.crouch, 18); ease('up', b.air && !b.fall ? 1 : 0, b.air ? 22 : 9);
+  // A press: the board tips up on the truck that is down, the other end a hand's width off the road.
+  ease('press', b.fall || b.air ? 0 : b.press || 0, 14);
+  const pitch = 0.24 * look.press, half = (BOARDS[b.kind].wheelbase ?? BOARD.wheelbase) / 2;      // + is the nose down
+  if (Math.abs(pitch) > 0.002) { board.rotateX(pitch); board.position.addScaledVector(F.up, half * Math.abs(Math.sin(pitch))); }
   if (b.air && b.trick?.pop) { const t = clamp(b.airT / 0.3, 0, 1); board.rotateX(-0.6 * Math.sin(Math.PI * t) * (1 - t * 0.4)); board.position.addScaledVector(F.up, 0.05 * Math.sin(Math.PI * t)); }
   if (b.shoveDir) board.rotateY(Math.PI * b.shove * b.shoveDir);
   if (b.tailFirst) board.rotateY(Math.PI);
@@ -188,6 +192,7 @@ export function poseAll(rider, board, b, hill, dt) {
   // A foot here is its ankle, and the rig's shoe has its sole 5 cm under that and its toe out ahead the way the knee points. So the ankle stands over
   // the deck by that much, and back toward the heel rail when the shoe lies across the board, or the sole is in the deck and the toes are off it
   // (Finn, 2026-12-26: "bug with the longboarders foot being off the board").
+  if (Math.abs(pitch) > 0.002) { const up = f => [f[0], f[1], f[2] - f[0] * Math.sin(pitch) + half * Math.abs(Math.sin(pitch))]; pose = { ...pose, footF: up(pose.footF), footB: up(pose.footB), pelvis: [pose.pelvis[0] + 0.14 * look.press, pose.pelvis[1], pose.pelvis[2] - 0.04 * Math.abs(look.press)], neck: [pose.neck[0] + 0.1 * look.press, pose.neck[1], pose.neck[2] - 0.04 * Math.abs(look.press)] }; }
   { const shoe = (f, k) => [f[0], f[1] - 0.045 * Math.abs(k[1]) / (Math.hypot(k[0], k[1]) || 1), f[2] + 0.05]; pose = { ...pose, footF: shoe(pose.footF, pose.kF), footB: shoe(pose.footB, pose.kB) }; }
   const goofy = b.goofy ? 1 : -1;                                          // toes are to the right of the nose, for a regular rider
   const toWorld = a => F.o.clone().addScaledVector(F.f, a[0] * K).addScaledVector(F.l, a[1] * K * goofy).addScaledVector(a[2] > 0.2 ? F.up : F.u, a[2] * K);
