@@ -2492,7 +2492,7 @@ console.log('\nHandling:');
       return { name, dabbed }; };
     const offOn = footOff(false), offStill = footOff(true);
     const { TRICKS: LIST, which, landed: listLanded, tick: listTick } = await import('./src/tricklist.js');
-    const paid = ['Wheelie, 30 m!', 'Manual, 20 m!', 'Skid, 12 m!', 'Big air, 1.0 s!', 'Tabletop!', 'Whip!', 'Nose-pivot!', 'Backwards, 12 m!', 'Skinny!', 'Log ride!', 'Pedal grind!', 'Chainring slide!', 'Long grind!', 'Fakie grind!', 'Rail stall!', 'Chainring stall!',
+    const paid = ['Wingover!', 'Barrel roll!', 'Loop!', 'Wheelie, 30 m!', 'Manual, 20 m!', 'Skid, 12 m!', 'Big air, 1.0 s!', 'Tabletop!', 'Whip!', 'Nose-pivot!', 'Backwards, 12 m!', 'Skinny!', 'Log ride!', 'Pedal grind!', 'Chainring slide!', 'Long grind!', 'Fakie grind!', 'Rail stall!', 'Chainring stall!',
       ...[...(await import('node:fs')).readFileSync(new URL('./src/physics.js', import.meta.url), 'utf8').matchAll(/'([A-Z0-9][^']*!)'/g)].map(m => m[1])];
     const unlisted = paid.filter(w => !which(w)), unpaid = LIST.filter(t => !paid.some(w => which(w) === t)).map(t => t[1]);
     const save0 = {}, a1 = listLanded(save0, '180!'), a2 = listLanded(save0, 'Fakie!'), a3 = listLanded(save0, 'Half cab!'), a4 = (listTick(1, true, false), listTick(1, false, false), listLanded(save0, '180!')), ended = listTick(1, false, true);
@@ -4724,6 +4724,36 @@ if (OPEN.includes(MAP_ID)) {
     const low = createHeli(0, 0, 200, 0); low.onGround = false; low.v = HELI.fast;
     while (!low.onGround) stepHeli(low, 1 / 60, { pitch: 1, up: -1 }, () => 0);
     expect(low.t > 9 && low.t < 40, 'a helicopter held in a dive should round out and settle');
+  }
+  // Going over (Finn, 2026-12-27: "those swoopy barrel roll things ... that professional paragliders do"; acro.js): a roll and a loop each go right round, over the wing and
+  // back the way they were, and close at the height they began; held on, they go again; let go part way, they still come round; none begins without the height for it;
+  // the stick thrown from side to side swings higher; and no way of doing any of it over and over beats gliding.
+  {
+    const { stepAcro } = await import('./src/acro.js'), DT = 1 / 60, still = [0, 0], flat = () => 0, ROLL = { trick: true, roll: 1 }, LOOP = { trick: true, pitch: -1 };
+    const fly = (ask, secs, y, each = () => {}) => { const g = createGlide(0, 0, y, 0, PARA); for (let t = 0; t < secs && !g.landed; t += DT) { stepAcro(g, DT, ask(t, g), still, flat); each(g, t); } return g; };
+    const told = [];
+    for (const [name, ask] of [['roll', ROLL], ['loop', LOOP], ['roll', { trick: true, roll: -1 }]]) {
+      let from = null, over = 1, slow = 99, jump = 0, was = null, n = 0, shut = 0, once = 0;
+      fly(() => ask, 14, 600, (g, t) => {
+        if (g.turn) { from ??= { t, y: g.y, h: g.heading }; over = Math.min(over, g.turn.u[1]); slow = Math.min(slow, g.v); if (was) jump = Math.max(jump, Math.hypot(...g.turn.u.map((q, i) => q - was[i]))); was = [...g.turn.u]; } else was = null;
+        if (g.done) { n++; once ||= t - from.t; shut = Math.max(shut, Math.abs(g.y - from.y)); expect(Math.abs(g.heading - from.h) < 0.05 && g.done.row === n, `a ${name} should end the way it began`); g.done = null; from = null; was = null; }
+      });
+      told.push(`${name} ${once.toFixed(1)} s, ${n} in 14 s`);
+      expect(n >= 3 && over < -0.6 && slow > 5 && jump < 0.08 && shut < 1.5, `held on, a ${name} should go right over, again and again (${n}; ${over.toFixed(2)}; ${slow.toFixed(1)} m/s; ${jump.toFixed(2)}; ${shut.toFixed(1)} m)`);
+      let went = false, came = false;
+      const g = fly((t, w) => w.turn || went ? (went = true, {}) : ask, 12, 600, w => came ||= !!w.done);
+      expect(went && came && !g.turn && Math.abs(g.path) < 0.4, `a ${name} let go of should come round and fly on`);
+      const least = [10, 15, 20, 25, 30, 40, 50, 60].find(y => { let on = false; const w = fly(() => ask, 9, y, q => { on ||= !!q.turn; expect(!q.landed || !q.turn, `a ${name} from ${y} m went into the ground`); }); return on && w.t > 3; });
+      told.push(`from ${least} m up`);
+      expect(least >= 15 && least <= 60, `a ${name} should want some height, not a mountain (${least} m)`);
+    }
+    let lean = 0; const swing = fly(t => ({ roll: Math.floor(t / 1.3) % 2 ? 1 : -1 }), 12, 600, g => lean = Math.max(lean, Math.abs(g.bank)));
+    expect(lean > 1 && swing.done?.kind === 'wingover', `wingovers should build (${lean.toFixed(2)} rad)`);
+    let one = 0; fly(() => ({ roll: 1 }), 12, 600, g => one = Math.max(one, Math.abs(g.bank))); expect(one <= PARA.bank, 'a plain turn should lean no further than it did');
+    let top = 0; for (const T of [1, 2, 3, 4, 6, 9]) for (const ask of [ROLL, LOOP]) for (const pitch of [0, -1, 1]) top = Math.max(top, fly(t => t % T < T / 2 ? ask : { pitch }, 96, 900).y);
+    for (const T of [0.6, 0.9, 1.3, 1.8]) for (const pitch of [0, -1]) top = Math.max(top, fly(t => ({ pitch, roll: t % (2 * T) < T ? 1 : -1 }), 96, 900).y);
+    expect(top < 900 - 96 * PARA.sink * 0.97, `going over gains height (${top.toFixed(0)} m)`);
+    console.log(`  going over: ${told.join(', ')}; wingovers lean to ${Math.round(lean * 57.3)} degrees; the best of 44 ways of doing it for 96 s loses ${Math.round(900 - top)} m, gliding ${Math.round(96 * PARA.sink)}`);
   }
   let flew = 0, longest = 0;
   for (const s of world.SUMMITS) {
