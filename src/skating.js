@@ -8,6 +8,7 @@ import { step, speed, bump, WHEELS, BOARDS, FEEL } from './board.js';
 import { makeGround, boardAt } from './boardground.js';
 import { buildBoard, buildRider, poseAll, buildLines, WHEEL_COLOR, LOOKS } from './boardlook.js';
 import { createBoardSound } from './boardsound.js';
+import { createSideHand } from './sidehand.js';
 import * as US from './units.js';
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -16,7 +17,8 @@ export const SKATE_BOARDS = Object.keys(BOARDS);
 
 export function createSkating({ scene, world, bike, bikeMesh, state, who, rumble, toast, save, volume = () => 0.7, did = () => {} }) {
   const ground = makeGround(world), lines = buildLines(1500), sound = createBoardSound(), tint = new THREE.Color();
-  let b = null, rider = null, board = null, acc = 0, kick = 0, safe = null, sinceSafe = 0, said = '', saidFor = 0, parked = null, out = null;
+  const sip = createSideHand(scene, { friends: false });      // a drink, a smoke or a bite, in the left hand (friends don't see you on a board yet)
+  let b = null, rider = null, board = null, acc = 0, kick = 0, safe = null, sinceSafe = 0, said = '', saidFor = 0, parked = null, out = null, hand = null;
   const eye = new THREE.Vector3(), eyes = { updateMatrixWorld() {}, userData: { eye: { getWorldPosition: v => v.copy(eye) } } };
   const flick = { back: 0, since: 9, scoop: 0, key: false };
 
@@ -52,10 +54,12 @@ export function createSkating({ scene, world, bike, bikeMesh, state, who, rumble
       write(); Object.assign(bike, { vx: 0, vy: 0, vz: 0, lean: 0, pitch: 0, steer: 0, grounded: true, y: world.height(b.x, b.z), heading: b.h });
       sound.update({ v: 0, tuck: 0, slide: 0, slip: 0, race: false, glove: 0, foot: 0, wobble: 0, down: false });
       scene.remove(rider); scene.remove(board); scene.remove(lines.mesh); rider = null;
-      b = null; bikeMesh().visible = true; save();
+      b = null; hand = null; sip.clear(); bikeMesh().visible = true; save();
     },
     put(x, z, heading, v = 0) { if (!b) return; const kind = b.kind; b = boardAt(ground, x, z, heading, v, { board: kind, wheels: b.wheels, goofy: b.goofy }); safe = { x, z, h: heading }; lines.clear(); write(); },
     eyes,
+    // What is in the left hand (activities.js rideSmoke), or null; whether it is free for one (not with a glove on the road, or down); and where a smoke is.
+    holds(h) { hand = h; }, handFree: () => !!b && !b.fall && !(out?.gloveDown > 0.35), smokeAt() { const a = b && sip.smokeAt(); return a ? { ...a, vel: [b.vx, b.air ? b.vy : 0, b.vz] } : null; },
 
     // What the hands ask for, from the controller as it is (the right stick is the board's: across slides, back and flicked forward pops) or the keys.
     // pad: a Gamepad or null. held: main.js's. Returns board.js's input.
@@ -126,6 +130,7 @@ export function createSkating({ scene, world, bike, bikeMesh, state, who, rumble
       out = poseAll(rider, board, b, ground, dt);
       const F = out.frame, W = WHEELS[b.wheels], v = speed(b);
       eye.copy(out.head).addScaledVector(F.up, 0.08); rider.visible = !firstPerson;
+      sip.step(rider, S.handFree() ? hand : null, dt, { ...out.arm, from: firstPerson && { eye, turn: firstPerson.quaternion } });
       let drag = 0, slip = 0; const marks = [];
       b.axle.forEach((A, k) => {
         const hard = b.fall || b.rail ? 0 : clamp((A.a - W.peak * 1.15) / 0.25, 0, 1) * clamp(Math.abs(A.slip) / 3, 0, 1);

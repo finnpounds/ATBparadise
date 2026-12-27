@@ -219,7 +219,7 @@ export function poseAll(rider, board, b, hill, dt) {
     return [j.x, j.y, j.z];
   };
   poseRagdoll(rider, at);
-  return { frame: F, hands: [J.handF, J.handB], feet: [J.footF, J.footB], head: J.head ?? J.neck, gloveDown: look.slide * b.glove, wheel: W };
+  return { frame: F, hands: [J.handF, J.handB], feet: [J.footF, J.footB], head: J.head ?? J.neck, arm: { shoulder: nameF === 'L' ? J.shF : J.shB, upper, fore }, gloveDown: look.slide * b.glove, wheel: W };
 }
 
 // ---- Thane lines ----

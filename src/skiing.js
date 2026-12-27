@@ -19,7 +19,7 @@ export function createSkiing({ scene, world: land, bike, bikeMesh, state, sound,
   // The land with the powder lines' snow on it, and the jumps and rails built on the runs: only skis know of them.
   const pow = powder(land), park = createPark(pow.world, () => all()), world = park.world;
   const mesh = createSkiMesh({ scene, who, world }), snow = createSkiSnow({ scene, world }), runs = createSkiRuns({ scene, world: land, pow, park, glades }), noise = createSkiSound(sound);
-  let s = null, list = null, run = null, still = 0, lean = 0, onRun = '', aboard = false;
+  let s = null, list = null, run = null, still = 0, lean = 0, onRun = '', aboard = false, hand = null;
   const all = () => list ??= pistes(pow.world);
 
   // The skier, as the rest of the game sees the bike.
@@ -60,11 +60,13 @@ export function createSkiing({ scene, world: land, bike, bikeMesh, state, sound,
     stop() {
       if (!s) return; finish();
       write(); Object.assign(bike, { vx: 0, vy: 0, vz: 0, lean: 0, pitch: 0, steer: 0, grounded: true, y: world.height(s.x, s.z), chatter: 0 });
-      s = null; mesh.hide(); snow.clear(); runs.show(false); bikeMesh().visible = true;
+      s = null; hand = null; mesh.hide(); snow.clear(); runs.show(false); bikeMesh().visible = true;
     },
     // Taken somewhere: set down there, still on skis.
     put(x, z, heading) { if (!s) return; run = null; const at = newSkier(x, z, heading, world); Object.assign(s, at); settle(); snow.lift(); write(); },
-    pose: (dt, more) => mesh.pose(s, dt, more), eyes: mesh.eyes, sound: noise,
+    pose: (dt, more) => mesh.pose(s, dt, { hand, ...more }), eyes: mesh.eyes, sound: noise,
+    // What is in the left hand (activities.js rideSmoke), or null; whether it is free for one; and where a smoke is.
+    holds(h) { hand = h; }, handFree: () => !!s && !(s.down > 0), smokeAt() { const a = s && mesh.smokeAt(); return a ? { ...a, vel: [s.vx, s.vy, s.vz] } : null; },
 
     // One frame of it. input: ski.js's. Returns { tricks: [[caps, name], ...], turned }.
     frame(dt, input, pad) {
@@ -104,7 +106,7 @@ export function createSkiing({ scene, world: land, bike, bikeMesh, state, sound,
       noise.update(s); write();
       return { tricks: s.down > 0 ? [] : tricks, kick, down: s.down > 0 };
     },
-    draw(dt, firstPerson) { const feet = mesh.pose(s, dt, { firstPerson }); snow.frame(dt, s, feet); },
+    draw(dt, firstPerson) { const feet = mesh.pose(s, dt, { firstPerson, hand }); snow.frame(dt, s, feet); },
     snowOnly(dt) { snow.frame(dt, null, null); },
     words() {                                             // for the line of numbers: what you are on, and what you are doing
       const on = s.rail ? s.rail.g.kind : s.surface === 'ice' ? 'ice' : s.snow < 0.3 ? 'bare ground' : s.groomed ? (s.deep > 0.12 ? 'groomed, fresh snow' : 'groomed') : s.deep > 0.8 ? 'deep powder' : 'powder';
@@ -115,7 +117,7 @@ export function createSkiing({ scene, world: land, bike, bikeMesh, state, sound,
     // ---- On a lift (lifts.js) ----
     boards() { finish(); aboard = true; },
     // Stood on skis at (bike.x, bike.z), rolling at the bike's speed: on the load line, behind a T-bar, off at the top.
-    stand(b) { if (!s) return; Object.assign(s, { x: b.x, y: b.y, z: b.z, vx: b.vx, vy: 0, vz: b.vz, heading: b.heading, grounded: true, lean: 0, swing: 0, spun: 0, flipped: 0, back: false, rail: null, down: 0, crouch: 0.3, tuck: 0, skate: 0, wedge: 0, hard: 0, pitch: Math.atan(world.height(b.x + Math.sin(b.heading), b.z + Math.cos(b.heading)) - world.height(b.x, b.z)), roll: 0 }); mesh.whole(); mesh.pose(s, 0.016); },
+    stand(b) { if (!s) return; Object.assign(s, { x: b.x, y: b.y, z: b.z, vx: b.vx, vy: 0, vz: b.vz, heading: b.heading, grounded: true, lean: 0, swing: 0, spun: 0, flipped: 0, back: false, rail: null, down: 0, crouch: 0.3, tuck: 0, skate: 0, wedge: 0, hard: 0, pitch: Math.atan(world.height(b.x + Math.sin(b.heading), b.z + Math.cos(b.heading)) - world.height(b.x, b.z)), roll: 0 }); mesh.whole(); mesh.pose(s, 0.016, { hand }); },
     // Sat on a chair, or stood in a cabin: the person is activities.js's, at `at` (their feet); the skis go on their feet, or in the rack outside.
     seated(p, at, rack = null) {
       if (!s) return;

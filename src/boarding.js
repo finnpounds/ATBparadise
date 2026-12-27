@@ -9,6 +9,7 @@ import { newBoard, step, speed, angle, switched, heelside, autopilot, WHEELS, FE
 import { buildBoard, buildRider, poseAll, buildLines, boardFrame, WHEEL_COLOR, LOOKS } from './boardlook.js';
 const bestKey = () => (set.place === 'street' ? 'street ' : '') + (b?.wheels ?? set.wheels);
 import { createBoardSound } from './boardsound.js';
+import { createBoardHand } from './boardhand.js';
 import { MPH, FT, MI } from './units.js';
 import { seen as padSeen } from './pad.js';
 
@@ -36,7 +37,7 @@ for (const [id, , lo, hi] of DIALS) set.feel[id] = clamp(Number(set.feel[id]) ||
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ wheels: set.wheels, goofy: set.goofy, feel: set.feel, best: set.best, volume: set.volume, rumble: set.rumble, front: set.front, rear: set.rear, board: set.board, place: set.place })); } catch { /* private window */ } };
 const feelLine = () => { const off = DIALS.filter(([id]) => set.feel[id] !== 1); return `My longboard feel (${BOARDS[set.board].name}, ${WHEELS[b?.wheels ?? set.wheels].name} wheels, ${set.goofy ? 'goofy' : 'regular'}, trucks ${set.front}/${set.rear}): ${off.length ? off.map(([id, name]) => `${name} ${Math.round(set.feel[id] * 100)}%`).join(', ') + '. The rest at 100%.' : 'everything at 100%, as it came.'}`; };
 // The rider is the one you are in the game: clothes and looks from the save, read and never written. A skate helmet goes on whatever else.
-const who = (() => { try { const r = JSON.parse(localStorage.getItem('altbike.rider') || 'null'); return { kit: { ...r?.kit, head: 'pro-tec' }, look: r?.look }; } catch { return { kit: { head: 'pro-tec' } }; } })();
+const who = (() => { try { const r = JSON.parse(localStorage.getItem('altbike.rider') || 'null'); return { kit: { ...r?.kit, head: 'pro-tec' }, look: r?.look, now: r?.now }; } catch { return { kit: { head: 'pro-tec' } }; } })();
 
 // ---- The page ----
 document.title = set.place === 'street' ? 'AltBike · Easy Street' : 'AltBike · Kingpin Pass';
@@ -239,7 +240,7 @@ const at = (x, y, z, sx = 1, sy = sx, sz = sx, ry = 0) => new THREE.Matrix4().co
 }
 
 let board = buildBoard(set.board);
-const rider = buildRider(who), lines = buildLines();
+const rider = buildRider(who), sip = createBoardHand(scene, who.now), lines = buildLines();
 scene.add(board, rider, lines.mesh);
 // A soft dark patch under the board keeps it on the road when the sun's shadow is somewhere else.
 const sound = createBoardSound();
@@ -247,7 +248,7 @@ sound.volume(set.volume);
 
 // ---- On screen ----
 const hud = { speed: el('lb-speed'), clock: el('lb-clock'), slide: el('lb-slide'), sign: el('lb-sign'), keys: el('lb-keys'), dial: el('lb-dial'), wobble: el('lb-wobble', 'Speed wobbles. Tuck, or carve it out.') };
-const touchLayer = document.createElement('div'); touchLayer.id = 'lb-touch'; touchLayer.innerHTML = '<i class="l"></i><i class="r"></i><u style="left:24px">Foot</u><u style="right:24px">Tuck</u>'; document.body.append(touchLayer);
+const touchLayer = document.createElement('div'); touchLayer.id = 'lb-touch'; touchLayer.innerHTML = '<i class="l"></i><i class="r"></i><u style="left:24px">Foot</u><u style="right:24px">Tuck</u><u style="left:24px;bottom:220px" data-sip="beer">Sip</u><u style="right:24px;bottom:220px" data-sip="smoke">Drag</u>'; document.body.append(touchLayer);
 const clockText = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
 let signUntil = 0, slideShown = null, slideUntil = 0, usingPad = false, tipsLeft = { slide: true, wobble: true, start: true };
 function sign(text, small = '', secs = 2.6) { hud.sign.innerHTML = `${text}${small ? `<small>${small}</small>` : ''}`; hud.sign.style.opacity = 1; signUntil = performance.now() + secs * 1000; }
@@ -276,7 +277,7 @@ addEventListener('keyup', e => keys.delete(e.code));
 addEventListener('blur', () => keys.clear());
 addEventListener('pointerdown', () => sound.start());
 const touch = { lean: 0, slide: 0, tuck: 0, foot: 0, ids: {} };
-touchLayer.addEventListener('touchstart', e => { document.body.classList.add('touching'); sound.start(); e.preventDefault(); for (const t of e.changedTouches) { const low = t.clientY > innerHeight - 150, left = t.clientX < innerWidth / 2; touch.ids[t.identifier] = { kind: low ? (left ? 'lean' : 'slide') : (left ? 'foot' : 'tuck'), x: t.clientX }; if (!low) touch[left ? 'foot' : 'tuck'] = 1; if (!low && !left && speed(b) < 3) tap.add('Space'); } }, { passive: false });
+touchLayer.addEventListener('touchstart', e => { document.body.classList.add('touching'); sound.start(); e.preventDefault(); for (const t of e.changedTouches) { const have = document.elementFromPoint(t.clientX, t.clientY)?.dataset?.sip; if (have) { touch.sip = have; touch.ids[t.identifier] = { kind: 'sip', x: t.clientX }; continue; } const low = t.clientY > innerHeight - 150, left = t.clientX < innerWidth / 2; touch.ids[t.identifier] = { kind: low ? (left ? 'lean' : 'slide') : (left ? 'foot' : 'tuck'), x: t.clientX }; if (!low) touch[left ? 'foot' : 'tuck'] = 1; if (!low && !left && speed(b) < 3) tap.add('Space'); } }, { passive: false });
 touchLayer.addEventListener('touchmove', e => { e.preventDefault(); for (const t of e.changedTouches) { const o = touch.ids[t.identifier]; if (o && (o.kind === 'lean' || o.kind === 'slide')) touch[o.kind] = clamp((t.clientX - o.x) / 55, -1, 1); } }, { passive: false });
 const touchEnd = e => { for (const t of e.changedTouches) { const o = touch.ids[t.identifier]; if (o) touch[o.kind] = 0; delete touch.ids[t.identifier]; } };
 touchLayer.addEventListener('touchend', touchEnd); touchLayer.addEventListener('touchcancel', touchEnd);
@@ -310,6 +311,7 @@ function readInput(dt) {
     tuck: Math.max(B(7), k('KeyW') || k('ArrowUp') ? 1 : 0, touch.tuck),
     brake: Math.max(B(6), k('KeyS') || k('ArrowDown') ? 1 : 0, touch.foot),
     push: B(0) > 0.5 || k('Space') || t('Space'),
+    sip: k('KeyV') || t('KeyV') ? 'beer' : k('KeyN') || t('KeyN') ? 'smoke' : B(10) > 0.5 ? 'last' : touch.sip || null,      // a sip or a drag (boardhand.js)
   };
   const ui = {
     again: press.triangle || t('KeyR'), menu: press.options || t('Escape') || t('KeyP'), prev: press.l1 || t('BracketLeft'), next: press.r1 || t('BracketRight'),
@@ -349,7 +351,7 @@ function buildMenu() {
 let menuNote = '';
 function drawMenu() {
   const rows = menuRows.filter(r => !r.head), on = rows[menuAt];
-  menuEl.innerHTML = `<div class="card"><h2>${STREET ? 'Easy Street' : 'Kingpin Pass'}</h2><p>${b.kit.pop ? 'Pull the right stick back to crouch and flick it forward to ollie: flicked off to one side the board flips, pulled back to one side first it turns round under you, and the left stick spins you in the air. ' : ''}Lean with the left stick. Hold R2 to tuck. Push the right stick the way you want the nose to go to slide, hold it there, and ease it back to hook up; let it snap back and the board comes back on its own, rougher. Right over and let go for a 180. In a tuck a slide is glove down; stood up it is hands up.</p>${menuRows.map(r => r.head ? `<h3>${r.head}</h3>` : `<div class="row${r === on ? ' on' : ''}${r.isSet?.() ? ' set' : ''}" data-i="${rows.indexOf(r)}"><span>${r.name}</span><b>${r.value()}</b></div>`).join('')}<div class="says">${menuNote || (typeof on.says === 'function' ? on.says() : on.says)}</div></div>`;
+  menuEl.innerHTML = `<div class="card"><h2>${STREET ? 'Easy Street' : 'Kingpin Pass'}</h2><p>${b.kit.pop ? 'Pull the right stick back to crouch and flick it forward to ollie: flicked off to one side the board flips, pulled back to one side first it turns round under you, and the left stick spins you in the air. ' : ''}Lean with the left stick. Hold R2 to tuck. Push the right stick the way you want the nose to go to slide, hold it there, and ease it back to hook up; let it snap back and the board comes back on its own, rougher. Right over and let go for a 180. In a tuck a slide is glove down; stood up it is hands up. L3 is a sip on the house, twice quickly a drag (V and N on the keyboard).</p>${menuRows.map(r => r.head ? `<h3>${r.head}</h3>` : `<div class="row${r === on ? ' on' : ''}${r.isSet?.() ? ' set' : ''}" data-i="${rows.indexOf(r)}"><span>${r.name}</span><b>${r.value()}</b></div>`).join('')}<div class="says">${menuNote || (typeof on.says === 'function' ? on.says() : on.says)}</div></div>`;
   menuEl.querySelector('.row.on')?.scrollIntoView({ block: 'nearest' });
 }
 menuEl.addEventListener('click', e => { const r = e.target.closest('.row'); if (!r) { if (e.target === menuEl) openMenu(false); return; } menuAt = Number(r.dataset.i); const row = menuRows.filter(q => !q.head)[menuAt]; menuNote = ''; if (row.go) row.go(); else row.turn?.(e.clientX < r.getBoundingClientRect().right - 60 ? -1 : 1); if (paused) drawMenu(); });
@@ -444,6 +446,7 @@ function frame(dt, pad, i, ui) {
   }
 
   const v = speed(b), out = poseAll(rider, board, b, hill, dt), F = out.frame, W = WHEELS[b.wheels];
+  sip.frame(dt, i.sip ?? null, rider, b, out);
   window.boarding.feet = out.feet.map(p => { const d = p.clone().sub(F.o); return [d.dot(F.f), d.dot(F.l), d.dot(F.u)]; });   // for tests: each foot along, across and over the deck
   // What the wheels leave on the road, and how hard they are being dragged.
   let drag = 0, slip = 0;
@@ -472,8 +475,8 @@ function frame(dt, pad, i, ui) {
   hud.wobble.style.opacity = b.shake > 0.3 && !b.fall ? 1 : 0;
   const [id, name] = DIALS[set.dial];
   hud.dial.innerHTML = `${name} <b>${pct(set.feel[id])}</b><br><span style="opacity:.8">${usingPad ? 'D-pad ↑ ↓ picks, ← → turns' : '- = turns it, more in the menu'}</span>`;
-  const keysText = usingPad ? 'L stick  lean      R2  tuck      L2  foot down\nR stick  slide: push it over, ease it back\n✕  push      △  again      L1 R1  another bend      Options  menu' + (b.kit.pop ? '\nR stick back, then flick forward  ollie      flick off to a side  flip      back to a side first  shove-it      L stick in the air  spin' : '')
-    : 'A D  lean      W  tuck      S  foot down\nJ L  slide (hold; Shift for right round)      Space  push\nR  again      [ ]  another bend      Esc  menu' + (b.kit.pop ? '\nK  ollie (hold, let go)      K with J or L  flip      K with Shift  shove-it      A D in the air  spin' : '');
+  const keysText = usingPad ? 'L stick  lean      R2  tuck      L2  foot down      L3  a sip, or a drag\nR stick  slide: push it over, ease it back\n✕  push      △  again      L1 R1  another bend      Options  menu' + (b.kit.pop ? '\nR stick back, then flick forward  ollie      flick off to a side  flip      back to a side first  shove-it      L stick in the air  spin' : '')
+    : 'A D  lean      W  tuck      S  foot down      V  a sip      N  a drag\nJ L  slide (hold; Shift for right round)      Space  push\nR  again      [ ]  another bend      Esc  menu' + (b.kit.pop ? '\nK  ollie (hold, let go)      K with J or L  flip      K with Shift  shove-it      A D in the air  spin' : '');
   if (hud.keys.textContent !== keysText) hud.keys.textContent = keysText;
   if (drawing) renderer.render(scene, camera);
 }
@@ -481,7 +484,7 @@ function frame(dt, pad, i, ui) {
 function size() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
 addEventListener('resize', size); size();
 
-window.boarding = { hill, land, set, restart, sound, scene, camera, renderer, level: () => sound.level(), feelLine, frames: 0, input: null };
+window.boarding = { hill, land, set, restart, sound, scene, camera, renderer, level: () => sound.level(), feelLine, frames: 0, input: null, sip };
 restart(0);
 // For tests: ride on for some seconds with these controls (or what a function of the board gives), sixty frames to the second, without drawing them.
 window.boarding.advance = (secs, input) => { drawing = false; for (let t = 0; t < secs; t += 1 / 60) frame(1 / 60, null, typeof input === 'function' ? input(b, t) : { lean: 0, tuck: 0, slide: 0, brake: 0, push: false, ...input }, {}); drawing = true; return { s: b.s, mph: speed(b) * MPH, angle: angle(b) / D, fall: b.fall?.kind ?? null, falls: b.falls, slides: b.slides }; };
