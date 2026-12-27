@@ -66,6 +66,7 @@ export const DEE = {
 export const MO = {
   hello: ['Dee says ninety.', 'Mo: Ninety? In a row?', 'On a chairlift.', 'Mo: Right. I need to beat somebody. Do you throw?', 'I haven’t got a disc.', 'Mo: I’ve got eleven. That one likes beginners.'],
   has: ['Dee says ninety.', 'Mo: Ninety? In a row?', 'On a chairlift.', 'Mo: Right. I need to beat somebody. You’ve got a disc.', 'Mo: Get one in. I’ll watch.'],
+  known: ['Dee says ninety.', 'Mo: Ninety? In a row?', 'On a chairlift.', 'Mo: I need to sit down.', 'Mo: Take these. You look like somebody about to get a flat.'],
   how: 'Your first disc. Throw it from the pad, at the chains.', go: 'Throw it from the pad, at the chains.',
   mid: ['Mo: Aim left of it. They all go home in the end.'],
   done: ['Mo: That’s in! That counts!', 'Mo: Keep it. It never went in for me.', 'Mo: And take these. You look like somebody about to get a flat.'],
@@ -74,6 +75,7 @@ export const MO = {
 export const WALT = {
   hello: ['Walt: Hold this a minute.', 'What do I do?', 'Walt: Nothing. That’s most of it.'],
   has: ['Walt: Oh good, you’ve brought one.', 'Walt: Two of us not catching anything. That’s a hobby.'],
+  known: ['Walt: You’ve caught one already? Which end of the bridge?', 'Any end.', 'Walt: I’ve been doing it from the middle.'],
   how: 'Your first rod. Stop at the edge of the water and cast.', go: 'Stop at the edge of the water and cast.',
   mid: ['Walt: You’re doing it very well.'],
   done: ['Walt: I’ve been after that one since August.', 'Walt: You’d better keep the rod. It’s stopped listening to me.'],

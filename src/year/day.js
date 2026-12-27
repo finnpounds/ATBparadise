@@ -13,6 +13,7 @@ import { GAP } from '../lifts.js';
 import { routeBetween } from '../riders.js';
 import { ask } from '../drawbridges.js';
 import { give } from './tools.js';
+import { lending } from './lend.js';
 import { normalise } from '../catalogue.js';
 import { buildFor } from '../completes.js';
 import { people, yours as island, PEOPLE, COAT, OCT, note, noted } from './kit.js';
@@ -52,7 +53,7 @@ export function steps(D) {
   }
 
   // ---- The island, with a goal on it. Two people with something to lend, for as long as you want to stop. ----
-  const lent = (k, at) => noted('lift') && !noted(k) ? [{ id: k, group: 'People', title: noted(k + 'Told') ? DAY[k].then : DAY[k].title, note: noted(k + 'Told') ? DAY[k].how : DAY[k].note, at }] : [];
+  const lent = (k, at) => { const { line } = lending({ told: noted(k + 'Told'), done: noted(k) }); return noted('lift') && line ? [{ id: k, group: 'People', title: line === 'then' ? DAY[k].then : DAY[k].title, note: line === 'then' ? DAY[k].how : DAY[k].note, at }] : []; };
   const jobs = () => [...['lift', 'signal'].filter(k => !noted(k) && (k === 'lift' || noted('lift'))).map(k => ({ id: k, group: 'Story', title: DAY.goals[k], note: 'The Authority’s wrenches fit it', at: k === 'lift' ? bay : { x: REPAIRS.signal.x, z: REPAIRS.signal.z } })),
     ...lent('mo', moAt()), ...lent('walt', { x: P.quay.x, z: P.quay.z })];
   const T = HOLES[0].tee, toBasket = Math.atan2(HOLES[0].basket[0] - T[0], HOLES[0].basket[1] - T[1]), moAt = () => ({ x: T[0] + Math.cos(toBasket) * 3.4 - Math.sin(toBasket) * 1, z: T[1] - Math.sin(toBasket) * 3.4 - Math.cos(toBasket) * 1 });
@@ -61,7 +62,11 @@ export function steps(D) {
   // Somebody with a thing to lend: they ask, you have it, and once it has gone right it's yours. had(): you have one already, lent, bought or found, and they still ask. won(): it has gone right, once; nobody has thrown or caught anything here before.
   function* lender({ key, F, at, W, had, lend, won, keep }) {
     if (!noted(key)) {
-      if (!noted(key + 'Told')) { yield* D.taken(at, DAY.take[key], 4.5); const own = had(); yield* chat(F.name, F, own ? W.has : W.hello); if (!own) { lend(); sound.pickup(); } note(key + 'Told', own ? 'own' : 'lent'); S.say(own ? W.go : W.how, 6); }
+      if (!noted(key + 'Told')) {
+        yield* D.taken(at, DAY.take[key], 4.5); const q = lending({ had: had(), won: !!won() }); yield* chat(F.name, F, W[q.says]);
+        if (q.closes) { note(key); keep?.(); D.host.save?.(); return yield* lender({ key, F, at, W }); }
+        if (q.lends) { lend(); sound.pickup(); } note(key + 'Told', q.lends ? 'lent' : 'own'); S.say(q.lends ? W.how : W.go, 6);
+      }
       // (Asked again only from close by: a step away the button is for the tee, or the water.)
       let nudge = 0, asked = false; const off = D.offer(at, DAY.take[key], () => { asked = true; }, 1.8); while (!won()) { nudge += yield; if (asked) { asked = false; nudge = 0; yield* chat(F.name, F, W.mid); } if (nudge > 45) { nudge = -60; const m = D.me(); if (Math.hypot(m.x - at.x, m.z - at.z) < 25) yield* chat(F.name, F, W.mid); } }
       off(); note(key); yield* S.wait(1.6); keep?.(); yield* chat(F.name, F, noted(key + 'Told') === 'own' ? W.done.filter((w, i) => i !== 1) : W.done); D.host.save?.();
@@ -74,7 +79,7 @@ export function steps(D) {
     S.par(lender({ key: 'mo', F: mo, at: m, W: MO, had: () => st.gear.discs.length > 1, lend: () => { st.gear.discs.push('buzzz'); st.gear.disc = 'buzzz'; st.gear.hand = 'disc'; }, won: holes, keep: () => give(st, 'pump') }));
     S.par(lender({ key: 'walt', F: walt, at: { x: w.x, z: w.z }, W: WALT, had: () => st.fishing.rods.length > 1, lend: () => { st.fishing.rods.push('featherlight'); st.fishing.rod = 'featherlight'; if (pole) S.drop(pole); pole = null; walt.want.hands = null; }, won: fish }));
   }
-  const roam = function* (run, hour) { island(D, { list: () => DAY.list(done()), jobs, shop: noted('lift') ? DAY.shop : HAL.shop }); town(); yield* D.free(function* () { town(); if (noted('lift')) lenders(); yield* run(); D.goal(null); }, { hour, month: OCT }); };
+  const roam = function* (run, hour, met = true) { island(D, { list: () => DAY.list(done()), jobs, shop: noted('lift') ? DAY.shop : HAL.shop }); town(); yield* D.free(function* () { town(); if (met) lenders(); yield* run(); D.goal(null); }, { hour, month: OCT }); };
 
   // Over to the lift, with company as far as the corner.
   function* up() {
@@ -83,7 +88,7 @@ export function steps(D) {
       const { m } = works(), dee = dees(); onChair(dee, UP, 0); ken(dee); void m;
       if (pts.length > 10) { const kid = D.cyclist(PEOPLE.Pim, PIMS); kid.g.scale.setScalar(0.78); kid.go(pts, { v: 5 }); S.par((function* () { yield* S.wait(0.8); murmur('Pim', PIM2[0]); yield* S.line(PIM2[0]); while (!kid.stopped) yield; const q = D.me(); if (Math.hypot(q.x - kid.x, q.z - kid.z) < 45) { murmur('Pim', PIM2[1]); yield* S.line(PIM2[1]); } yield* S.wait(1); kid.go([...pts].reverse(), { v: 4 }); })()); }
       D.goal(DAY.goals.lift, bay); yield* D.taken(bay, DAY.take.lift, 7);
-    }, 9.2);
+    }, 9.2, false);     // (nobody asks after Dee till you have met her)
   }
 
   // ---- The little lift: one nut, and a chair that has been going nowhere since nine. ----
