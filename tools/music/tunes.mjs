@@ -5,6 +5,7 @@
 // A part: i (an instrument, INST in make_music.mjs), db (how loud against the others), and its notes `t`, or a `comp` over the tune's `chords` (COMP there).
 // A note is NAME/beats: '-' a rest, 'C5 short, >C5 leaned on, {D5}C5 a quick note before it, [C4,E4] together. A bar line must come where a bar ends, which catches a slip; a part may stop before the tune does.
 import { MORE } from './more.mjs';
+import { SKIES } from './skies.mjs';
 
 const TAG = 'G4/.5 C5/.5 E5/1 D5/1';        // "best day ever": the four notes that turn up in many of these
 
@@ -16,12 +17,12 @@ export const TUNES = [
       { i: 'pizz', db: -3, pan: 0.2, comp: 'oompah', bars: 8 }, { i: 'pizzbass', db: -2, t: `${'-/4 '.repeat(8)} -/2 'F2/.5 -/1.5 | -/4` },
       { i: 'tick', db: -13, pan: 0.35, t: `D4/1 A#3/1 `.repeat(18) + '-/4' }, { i: 'glock', db: -13, pan: 0.3, t: `${'-/4 '.repeat(8)} -/3 C6/1 -/4` },
     ] },
-  { id: 'dominoes', name: 'It’s Always Dominoes Season', who: 'Dot and Walt', bpm: 92, bar: 4, room: -14, chords: 'G|Em7|C|D|G|Em7|C D|G|G', rit: [6, 1.2],
-    // Dot (clarinet) says it, Walt (bassoon) says it back lower. They have been saying it for forty years, and end together.
+  { id: 'dominoes', name: 'It’s Always Dominoes Season', who: 'Dot and Walt', bpm: 100, bar: 4, swing: 0.16, room: -14, chords: 'G|E7|A7|D7|G|E7|A7 D7|G|G',
+    // Dot (clarinet) says it, Walt (bassoon) says it back lower, then they both talk at once, and Walt has the last word.
     parts: [
-      { i: 'clarinet', db: 0, pan: -0.25, t: `D4/1 G4/1 B4/1 A4/1 | G4/3 -/1 | -/4 | -/2 F#4/1 A4/1 | B4/1 D5/1 B4/1 A4/1 | G4/2 E4/2 | E4/1 G4/1 F#4/1 A4/1 | G4/4` },
-      { i: 'bassoon', db: -1, pan: 0.25, t: `-/4 | -/4 | G3/1 C4/1 E4/1 C4/1 | D4/2 A3/2 | G3/2 D3/2 | E3/1 G3/1 B3/2 | C4/2 A3/1 F#3/1 | G3/4` },
-      { i: 'guitar', db: -4, pan: 0.05, comp: 'arp', bars: 7 }, { i: 'guitar', db: -5, pan: 0.05, t: `${'-/4 | '.repeat(7)} [G2,D3,G3,B3]/4` },
+      { i: 'clarinet', db: 0, pan: -0.3, t: `B4/.5 D5/.5 >G5/1 E5/.5 D5/.5 'B4/1 | G#4/.5 B4/.5 >E5/1 D5/.5 B4/.5 'G#4/1 | E5/3 -/1 | F#5/.5 E5/.5 D5/2 -/1 | B4/.5 D5/.5 >G5/1 A5/.5 G5/.5 'E5/1 | G#5/1 E5/.5 D5/.5 B4/1.5 -/.5 | C#5/.5 E5/.5 >G5/1 F#5/.5 E5/.5 'C5/1 | B4/.5 D5/.5 G5/1` },
+      { i: 'bassoon', db: 0, pan: 0.3, t: `-/4 | -/4 | C#3/.5 E3/.5 >A3/1 G3/.5 E3/.5 'C#3/1 | D3/.5 F#3/.5 >A3/1 C4/.5 A3/.5 'F#3/1 | G3/1 B3/1 D3/1 G3/1 | E3/1 G#3/1 B3/1 D4/1 | A3/1 C#4/1 C4/1 F#3/1 | -/2 'B2/.5 'D3/.5 G3/1 | -/2 'G2/.5` },
+      { i: 'guitar', db: -4, pan: 0.05, comp: 'oompah', bars: 7 },
     ] },
   { id: 'pim', name: 'Which Corner?', who: 'Pim, who is eight', bpm: 172, bar: 4, chords: 'G|G|C|D|G|Em|A7|D7|G|C|D7|D7|G',
     parts: [
@@ -65,5 +66,5 @@ export const TUNES = [
       { i: 'clarinet', db: -1, pan: -0.2, t: `${TAG} -/1 | D5/.5 'B4/.5 C5/2 -/1 | -/4` }, { i: 'glock', db: -11, pan: 0.3, t: `G5/.5 C6/.5 E6/1 D6/1 -/1 | -/1 C6/1 E6/1 -/1 | -/4` },
       { i: 'pizz', db: -4, pan: 0.15, t: `'[E4,G4]/1 '[E4,G4]/1 '[F4,G4]/1 'B3/1 | '[F4,G4]/1 '[E4,G4,C5]/1 -/2 | -/4` }, { i: 'pizzbass', db: -3, t: `'C3/1 'G2/1 'G2/1 'G2/1 | 'G2/1 'C3/1 -/.5 'C2/.5 -/1 | -/4` },
     ] },
-  ...MORE,
+  ...MORE, ...SKIES,
 ];

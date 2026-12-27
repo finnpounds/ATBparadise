@@ -3038,9 +3038,11 @@ window.bike = bike;    // for poking at from the browser console
 sound.setVolume(state.settings.volume);
 // The little tunes (music.js). None in the told stories, which keep their quiet on purpose (docs/second.md), but in Story mode, nor over other music or a race.
 music.use(state.settings, () => (!SECOND || BARE) && !partyNow && !sprint && !alleycat && !activities.racing() && !meetups.racing() && !dares.run() && !(townNights?.heard() > 0.004));
+const HIGH = world.SUMMITS.length ? 0.7 * Math.max(...world.SUMMITS.map(s => world.height(s.x, s.z))) : Infinity;      // up here you can see a long way
 const goingOn = () => {
   if (sungFor !== MAP_ID && !cutscene.on()) music.cue(MAP_ID).then(played => { if (played) sessionStorage.setItem('altbike.sung', sungFor = MAP_ID); });   // the island's own, till it is once heard: there is no sound before a key is pressed
-  return { lift: liftRide.aboard?.() ?? false, train: trains.on() || metro.on(), horse: horseback.on(), glide: flying.gliding(), boat: boating.on(), ski: skiing.on(), sun: state.settings.daynight && sceneClock === null ? daylight().elev : null };
+  return { lift: liftRide.aboard?.() ?? false, train: trains.on() || metro.on(), horse: horseback.on(), glide: flying.gliding(), boat: boating.on(), ski: skiing.on(), sun: state.settings.daynight && sceneClock === null ? daylight().elev : null,
+    raining: !!state.weather.raining, snowing: year.snowing, fog: state.weather.sky === 'fog', high: bike.y > HIGH };
 };
 let sungFor = sessionStorage.getItem('altbike.sung');      // kept through a reload, so it is heard as you come to an island or open the game, and not again each time the page is fetched afresh
 const triggers = createTriggers();   // the DualSense's adaptive triggers as brake levers (a setting; Chrome and Edge only)
@@ -4977,7 +4979,7 @@ function weatherNow(dt) {
   const W = state.weather, wetBefore = W.wet, puddlesBefore = W.puddles || 0;
   if (!W.raining && W.next !== undefined) W.next -= dt * (year.showers - 1);
   const turned = stepWeather(W, dt, { start: firstFrame && /rain/.test(location.search), when: whenItIs(state) });
-  if (turned) music.cue(turned === 'start' ? year.snowing ? 'snow' : 'rain' : 'stopped');
+  if (turned && !(turned === 'start' && year.snowing)) music.cue(turned === 'start' ? 'rain' : 'stopped');
   if (turned) toast(turned === 'start' ? (year.snowing ? `Snow is coming in: ${rainName(W.kind, true)}. Fresh powder is slow going until the plows and groomers are round: wide tyres float on it.` : `Rain is coming in: ${rainName(W.kind)}. The trails will get slick: knobby tyres help.`)
     : (year.snowing ? 'The snow has stopped.' : 'The rain has stopped. The trails will dry out.') + ({ fog: ' Fog is settling in.', clear: ' The sky is clearing.', grey: ' It stays grey.', broken: ' The sun is breaking through.', mackerel: ' A mackerel sky.' }[W.sky] ?? ''));
   const snowing = W.raining && year.snowing;

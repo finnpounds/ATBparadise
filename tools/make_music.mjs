@@ -15,7 +15,7 @@ const INST = {
   clarinet: { p: [17, 71], swell: true }, oboe: { p: [17, 68], swell: true }, bassoon: { p: [17, 70], swell: true }, flute: { p: [17, 73], swell: true }, recorder: { p: [17, 74], swell: true }, whistle: { p: [17, 78], swell: true },
   horn: { p: [17, 60], swell: true }, cello: { p: [17, 42], swell: true }, strings: { p: [17, 49], swell: true, early: 0.06 }, harmonica: { p: [17, 22], swell: true }, trumpet: { p: [17, 59], swell: true }, tuba: { p: [17, 58], swell: true }, fiddle: { p: [17, 110], swell: true },
   pizz: { p: [0, 45], ring: 1 }, pizzbass: { p: [50, 45], ring: 1 }, bass: { p: [0, 32], ring: 0.1 }, guitar: { p: [0, 24], ring: 1.5 }, ukulele: { p: [8, 24], ring: 0.2 }, mandolin: { p: [16, 25], ring: 0.5 }, banjo: { p: [0, 105], ring: 0.5 }, steel: { p: [0, 25], ring: 1 },
-  harp: { p: [0, 46], ring: 2 }, celesta: { p: [0, 8], ring: 2 }, glock: { p: [0, 9], ring: 2 }, box: { p: [0, 10], ring: 2 }, vibes: { p: [0, 11], ring: 0.6 }, kalimba: { p: [0, 108], ring: 1 }, piano: { p: [0, 0], ring: 0.2 }, softpiano: { p: [8, 0], ring: 1.2, soft: 0.62 }, upright: { p: [0, 3], ring: 0.1 },
+  warm: { p: [0, 89], ring: 2 }, glass: { p: [0, 92], ring: 2 }, harp: { p: [0, 46], ring: 2 }, celesta: { p: [0, 8], ring: 2 }, glock: { p: [0, 9], ring: 2 }, box: { p: [0, 10], ring: 2 }, vibes: { p: [0, 11], ring: 0.6 }, kalimba: { p: [0, 108], ring: 1 }, piano: { p: [0, 0], ring: 0.2 }, softpiano: { p: [8, 0], ring: 1.2, soft: 0.62 }, upright: { p: [0, 3], ring: 0.1 },
   koto: { p: [0, 107], ring: 1.5 }, clean: { p: [0, 27], ring: 0.4 },
   rhodes: { p: [0, 4], ring: 0.3 }, steelpan: { p: [0, 114], ring: 0.5 }, tick: { p: [1, 115] }, clack: { p: [0, 115] }, triangle: { drum: 48, key: 81, ring: 3 }, brush: { drum: 40 },
 };
@@ -24,6 +24,7 @@ const COMP = {
   oompah: [[0, 'r', 0.4, 1], [1, 'c', 0.35, 0.72], [2, 'f', 0.4, 0.9], [3, 'c', 0.35, 0.72]], roots: [[0, 'r', 0.7, 1], [2, 'f', 0.7, 0.9]],
   habanera: [[0, 'r', 0.5, 1], [1.5, 'c', 0.3, 0.75], [2, 'f', 0.4, 0.9], [3, 'c', 0.35, 0.8]],
   strum: [[0, 'c', 0.45, 0.8], [1, 'c', 0.3, 1], [1.5, 'c', 0.3, 0.6], [2, 'c', 0.45, 0.8], [3, 'c', 0.3, 1], [3.5, 'c', 0.3, 0.6]],
+  open: [[0, 'r', 4, 0.8], [1, 1, 3, 0.45], [2.5, 2, 1.5, 0.5]],
   arp: [[0, 'r', 2, 1], [0.5, 1, 1, 0.6], [1, 2, 1, 0.65], [1.5, 3, 1, 0.75], [2, 'f', 2, 0.85], [2.5, 2, 1, 0.6], [3, 3, 1, 0.65], [3.5, 1, 1, 0.6]],
   rowing: [[0, 'r', 3, 0.95], [1, 1, 1, 0.55], [2, 2, 1, 0.6], [3, 'f', 3, 0.8], [4, 1, 1, 0.55], [5, 2, 1, 0.6]],
   pad4: [[0, 'c', 4, 0.7]], long: [[0, 'r', 6, 0.8]], drone: [[0, 'r', 4, 0.8], [0, 'f', 4, 0.6]],
@@ -50,7 +51,7 @@ export function notesOf(tune, part) {
     if (at > total + 1e-6) throw new Error(`${tune.id}, ${part.i}: ${at} beats, the chords have only ${total}`);
     return out;
   }
-  const drum = !!INST[part.i].drum, base = { guitar: [40, 52], ukulele: [36, 60], harp: [38, 54], strings: [36, 55], softpiano: [36, 52], rhodes: [36, 55], pizzbass: [33, 50], bass: [28, 45], tuba: [29, 45], cello: [36, 55], horn: [40, 53], koto: [45, 57], kalimba: [48, 60], banjo: [43, 55], steel: [40, 52] }[part.i] ?? [40, 55];
+  const drum = !!INST[part.i].drum, base = { guitar: [40, 52], ukulele: [36, 60], harp: [38, 54], strings: [36, 55], warm: [36, 53], glass: [48, 60], softpiano: [36, 52], rhodes: [36, 55], pizzbass: [33, 50], bass: [28, 45], tuba: [29, 45], cello: [36, 55], horn: [40, 53], koto: [45, 57], kalimba: [48, 60], banjo: [43, 55], steel: [40, 52] }[part.i] ?? [40, 55];
   for (let b = part.from ?? 0; b < (part.bars ?? bars.length); b++) for (const [q, what, d, v] of COMP[part.comp].map(e => [e[0], e[1], Math.min(e[2], tune.bar - e[0]), e[3]])) {
     const c = harmony(bars[b][Math.min(bars[b].length - 1, Math.floor(q / tune.bar * bars[b].length))]), at = b * tune.bar + q;
     if (drum) { out.push([at, d, what, v]); continue; }
@@ -110,10 +111,17 @@ export async function render(tune, dir, file) {
   // Mixed dry, then all of it put in one small wooden room, so they are all in the same place.
   const chain = stems.map((s, k) => `[${k}]volume=${s.gain.toFixed(2)}dB,stereotools=balance_out=${s.pan}[s${k}]`).join(';'), all = stems.map((_, k) => `[s${k}]`).join('');
   const room = `[wet]highpass=f=250,lowpass=f=5200,aecho=1:1:23|37|53|71|89|113|149|191:0.34|0.3|0.27|0.23|0.2|0.16|0.12|0.09,aecho=1:0.8:67|101|131:0.25|0.2|0.15,volume=${tune.room ?? -9}dB[w]`;
-  const mix = join(dir, `${tune.id}-mix.wav`);
-  await run('ffmpeg', ['-y', '-v', 'error', ...stems.flatMap(s => ['-i', s.wav]), '-filter_complex', `${chain};${all}amix=inputs=${stems.length}:normalize=0,asplit[dry][wet];${room};[dry][w]amix=inputs=2:normalize=0,highpass=f=45,lowpass=f=11000`, '-ar', String(SR), mix]);
-  const l = await lufs(mix), secs = clock(tune)(Math.max(...tune.parts.flatMap(p => notesOf(tune, p).map(n => n[0] + (n[4] ? 0.3 : n[1]))))) + 1.7;
-  await run('ffmpeg', ['-y', '-v', 'error', '-i', mix, '-af', `volume=${(-20 - l.all).toFixed(2)}dB,alimiter=limit=0.8:level=0,atrim=0:${secs.toFixed(2)},afade=t=out:st=${(secs - 1.3).toFixed(2)}:d=1.3`, '-c:a', 'libmp3lame', '-b:a', '64k', '-ar', '32000', file]);
+  const mix = join(dir, `${tune.id}-mix.wav`), files = stems.flatMap(s => ['-i', s.wav]), sum = `${chain};${all}amix=inputs=${stems.length}:normalize=0`, end = 'amix=inputs=2:normalize=0,highpass=f=45,lowpass=f=11000', make = (...a) => run('ffmpeg', ['-y', '-v', 'error', ...a]);
+  if (!tune.hall) await make(...files, '-filter_complex', `${sum},asplit[dry][wet];${room};[dry][w]${end}`, '-ar', String(SR), mix);
+  else {                      // or a big soft hall for the long ones: four seconds of noise dying away, with the tune laid on it, and that brought to 5 LU under the tune itself
+    const hall = join(dir, `${tune.id}-hall.wav`), dry = join(dir, `${tune.id}-dry.wav`), far = join(dir, `${tune.id}-far.wav`), noise = k => `0.1*(random(${k})*2-1)*exp(-1.7*t)*min(1\\,t*25)`;
+    await Promise.all([make(...files, '-filter_complex', `${sum},apad=pad_dur=4`, '-ar', String(SR), dry), make('-f', 'lavfi', '-i', `aevalsrc=exprs='${noise(0)}|${noise(1)}':s=${SR}:d=4`, '-af', 'lowpass=f=3200,highpass=f=220', hall)]);
+    await make('-i', dry, '-i', hall, '-filter_complex', '[0][1]afir=dry=1:wet=1', '-c:a', 'pcm_f32le', far);
+    const by = (await lufs(dry)).all - 5 - (await lufs(far)).all;
+    await make('-i', dry, '-i', far, '-filter_complex', `[1]volume=${by.toFixed(2)}dB[w];[0][w]${end}`, '-ar', String(SR), mix);
+  }
+  const l = await lufs(mix), secs = clock(tune)(Math.max(...tune.parts.flatMap(p => notesOf(tune, p).map(n => n[0] + (n[4] ? 0.3 : n[1]))))) + (tune.hall ? 5 : 1.7);
+  await run('ffmpeg', ['-y', '-v', 'error', '-i', mix, '-af', `volume=${((tune.level ?? -20) - l.all).toFixed(2)}dB,alimiter=limit=0.8:level=0,atrim=0:${secs.toFixed(2)},afade=t=out:st=${(secs - (tune.hall ? 4.5 : 1.3)).toFixed(2)}:d=${tune.hall ? 4.5 : 1.3}`, '-c:a', 'libmp3lame', '-b:a', '64k', '-ar', '32000', file]);
   return { secs, stems };
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
