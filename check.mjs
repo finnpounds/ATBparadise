@@ -7062,6 +7062,37 @@ if (world.PARKS) {
   console.log(`\nHorses: ${laid.length ? laid.map(c => c.name).join(', ') : 'nowhere only a horse gets up'}${laid.length ? `, laid in ${ms.toFixed(0)} ms, ${stood - TREES.length} trees cleared, ridden up in ${times.map(t => t.toFixed(0)).join(', ')} s` : ''}; rails slid ${slid.length - poor.length} of ${slid.length}.`);
 }
 
+// The footpaths, stairs and boardwalks between the trails (hikes.js; Finn, 2026-12-27: "hiking trails and stairs and stuff filling out all the worlds too"): laying them moves nothing; every one is
+// walked both ways, its rails hold, its stairs are ridden down on a bike, its slide comes to its foot, and what is at its end can be reached.
+{
+  const H = await import('./src/hikes.js'), { HIKING } = await import('./src/hikespots.js'), { walkHike } = await import('./tools/hikewalk.mjs'), F = await import('./src/footwork.js');
+  const all = () => JSON.stringify([world.STASHES, world.CAPS, world.PLATES, world.SIGHTS, world.ROCKS, world.LOGS, world.BUILDINGS, PATHS.map(p => p.pts), world.GRINDS.length]), had = all(), stood = TREES.length, t0 = performance.now(), hikes = H.layHikes(world), ms = performance.now() - t0, bad = [];
+  expect(all() === had && stood - TREES.length < Math.max(60, stood * 0.03), `laying the footpaths moved something, or felled too much: ${stood - TREES.length} of ${stood}`);
+  expect(hikes.length === (HIKING[MAP_ID] ?? []).length && hikes.length >= 5 && hikes.filter(h => h.end).length >= 4, `only ${hikes.length} footpaths on ${MAP_ID}`);
+  expect(new Set(hikes.map(h => h.id)).size === hikes.length, 'two footpaths have one name');
+  const land = { stand: world.standOn, blocked: world.walkBlocked }; let stairs = 0, len = 0, fell = 0, tries = 0;
+  for (const h of hikes) {
+    len += h.len; for (const f of h.floors) for (const v of f.r ? [0] : [-f.hd, 0, f.hd]) { const [d, p, n] = world.nearestPath(f.x + f.s * v, f.z + f.c * v); if (d < world.halfAt(p, n) + 0.3) bad.push(`${h.n}: a stair stands out on ${p.name || 'a trail'}`); }
+    const w = walkHike(h, world); if (w) bad.push(`${h.n}: ${w}`);
+    const m = h.pts.find((p, i) => i > 3 && h.parts.some(q => q.k === 'path' && i > q.a && i < q.b)); if (m && world.trailAt(m[0], m[1]) !== h.n) bad.push(`${h.n} is called ${world.trailAt(m[0], m[1])}`);
+    // Against the rails of the stairs, running, all ways: nobody goes over the side of one.
+    for (const f of h.floors) if (f.rail && !f.r) { stairs++; for (const s of [-1, 1]) { const me = F.createWalker(f.x, f.y, f.z); tries++; for (let t = 0; t < 0.6; t += DT) F.stepWalker(me, { dx: f.c * s, dz: -f.s * s, m: 1, run: true, jump: false }, DT, land); if (Math.abs((me.x - f.x) * f.c - (me.z - f.z) * f.s) > f.hw + 0.1 && me.y < f.y + f.rail) fell++; } }
+    // Down the longest stair on a bike, at a walking pace held on the brakes.
+    const D = h.parts.filter(p => p.k === 'deck').sort((a, b) => b.knots.length - a.knots.length)[0];
+    if (D && D.knots.length > 3) {
+      const K = D.knots[0][2] > D.knots.at(-1)[2] ? D.knots : [...D.knots].reverse(), [ax, az] = K[0], b = createBike(ax, az, Math.atan2(K[1][0] - ax, K[1][1] - az), world); b.vx = Math.sin(b.heading) * 2; b.vz = Math.cos(b.heading) * 2; let i = 1, t = 0;
+      for (; t < 60 && i < K.length; t += DT) { const [x, z] = K[i], d = Math.hypot(x - b.x, z - b.z); if (d < 1.1) { i++; continue; } const turn = Math.atan2(Math.sin(Math.atan2(x - b.x, z - b.z) - b.heading), Math.cos(Math.atan2(x - b.x, z - b.z) - b.heading)), v = Math.hypot(b.vx, b.vz); world.feetAt(b.y); stepBike(b, { pedal: v < 2.2 ? 1 : 0, brake: v > 2.8 ? 1 : 0, steer: Math.max(-1, Math.min(1, -turn * 3)), lean: 0, hop: 0 }, DT, world); }
+      world.feetAt(null); if (i < K.length) (h.bike = `${i} of ${K.length - 1} flights`);
+    }
+    if (h.slide) { const q = { d: 0.15, v: 0.8 }; let t = 0; while (t < 40 && H.slideStep(h.slide, q, DT)) t += DT; if (t > 30 || q.v > 14 || h.slide.pts.some(p => p[1] < height(p[0], p[2], false) + 0.05)) bad.push(`the slide on ${h.n}: ${t.toFixed(1)} s, ${q.v.toFixed(1)} m/s`); }
+    if (h.deck) { const D = h.deck, [sx, sz] = D.put(0, -H.DECK.hd - 0.8), me = F.createWalker(sx, height(sx, sz), sz); for (const [x, z] of [[D.x, D.z], D.book, [D.x, D.z], D.thing]) for (let t = 0; t < 3 && Math.hypot(x - me.x, z - me.z) > 0.6; t += DT) { const d = Math.hypot(x - me.x, z - me.z); F.stepWalker(me, { dx: (x - me.x) / d, dz: (z - me.z) / d, m: 0.6, run: false, jump: false }, DT, land); } if (Math.hypot(D.thing[0] - me.x, D.thing[1] - me.z) > 1.2 || Math.abs(me.y - D.y) > 0.1) bad.push(`${h.n}: no way onto the deck at its end`); }
+  }
+  const off = hikes.filter(h => h.bike);
+  expect(!bad.length, `footpaths: ${bad.join('; ')}`); expect(!fell, `${fell} of ${tries} went over a stair's rail`); expect(off.length <= hikes.length * 0.1, `stairs a bike can't be ridden down: ${off.map(h => `${h.n} (${h.bike})`).join('; ')}`);
+  console.log(`\nFootpaths: ${hikes.length} (${hikes.filter(h => h.end).length} to a lookout, ${hikes.filter(h => h.slide).length} with a slide), ${(len / 1609).toFixed(1)} mi, ${stairs} flights with a rail, laid in ${ms.toFixed(0)} ms, ${stood - TREES.length} of ${stood} trees cleared, all walked both ways${off.length ? `; not ridden down: ${off.map(h => h.n).join(', ')}` : ''}.`);
+}
+
+
 // How the body goes on foot (bodywork.js): nothing jumps from one frame to the next, the legs reach where the feet are put, and getting
 // on or off, bending down and standing about all end where the next thing starts.
 {
@@ -9160,6 +9191,12 @@ if (!process.env.MAP) { // The 8:15 (docs/train.md): its table holds what its ch
   if (!process.env.MAP) {
     const file = { out: 'train', in: 'train' };
     for (const p of YEAR) { if (!YEAR_MAPS[p.id]) bad.push(`${p.id} is on no map`); const src = readFileSync(`src/year/${file[p.id] ?? p.id}.js`, 'utf8'), said = (YEAR_STEPS[p.id] ?? []).map(q => q[0]); if (file[p.id]) { for (const q of said) if (!src.includes(`'${q}'`)) bad.push(`${p.id}.${q} is not in ${file[p.id]}.js`); continue; } const has = [...src.matchAll(/\{ id: '(\w+)', run\b/g)].map(m => m[1]); if (!has.length || has.join() !== said.join()) bad.push(`${p.id}: steps ${has.join()} against ${said.join()} in story.js`); }
+    // The tool roll: every tool but the first says who hands it over and where, every job that turns you away names a tool there is, and being given it opens that job.
+    const T = await import('./src/year/tools.js'), { MAPS } = await import('./src/maps.js'), { RIDER } = await import('./src/saves.js'), st = {};
+    for (const t of T.TOOLS.slice(1)) if (!t.a || !t.by || !t.does || !MAPS[t.map]?.name) bad.push(`nobody says where the ${t.id} comes from`);
+    for (const [id, l] of Object.entries(T.LOCKS)) { if (!T.tool(l.tool)?.by) { bad.push(`${id} wants a tool there isn't`); continue; } const r = T.turnedAway(st, id); T.turnedAway(st, id); if (!/^Requires an? .+\.$|^Requires the .+\.$/.test(r.needs) || !r.how || !T.shut(st, id)) bad.push(`${id} doesn't say what it needs`); if (T.loop(st, T.tool(l.tool)).needs !== r.needs) bad.push(`the roll says nothing of ${id}`); const opens = T.give(st, l.tool); if (!opens.includes(l.name) || T.shut(st, id)) bad.push(`${l.tool} doesn't open ${id}`); }
+    if (st.wants.length !== Object.keys(T.LOCKS).length) bad.push('a job is written down twice');
+    for (const k of ['roll', 'wants', 'eaten']) if (!RIDER.includes(k)) bad.push(`${k} stays on the island it was saved on`);
     for (const [n, at] of Object.entries(YEAR_WRITES)) for (const [p, q] of at) if (!YEAR_STEPS[p]?.some(x => x[0] === q)) bad.push(`${n} is written in ${p}.${q}, which is not there`);
   }
   if (here) {

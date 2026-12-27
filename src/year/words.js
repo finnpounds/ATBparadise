@@ -40,10 +40,55 @@ export const TABLE = {
 export const NOTE = ['Make it go', 'where I point it.', '', 'Pim'];
 // Pim, who is eight, and whose bike it is.
 export const PIM = { keys: ['Somebody’s tool roll. Three keys, and room for a lot more.'], wrong: ['Too small.', 'Too big.'], done: ['Pim: Does it go where I point it?', 'Point it.'], back: ['Pim: It DOES.', 'Pim: How much?', 'What have you got?', 'Pim: A marble.', 'Done.'], read: ['Pim: What’s on that paper?', 'What to fix. You can read it.', 'Pim: I only read signs.', 'Pim: The bridge has one. It says NO.'] };
-// What can't be fixed yet: what it needs, and who has it.
-export const LOCKED = { bridge: { name: 'The harbor drawbridge', needs: 'a welder', how: `Get one by helping Ferris at the ironworks on ${MAPS.wheelhouse.name}.`, when: 'That’s where your next train goes.' } };
+// What can't be fixed yet says what it needs and who has it in tools.js; this is what goes after that.
+export const LOCKED = { bridge: { when: 'That’s where your next train goes.', look: 'look at the drawbridge' } };
 export const BRIDGE = { told: ['Walt: I told you. Perch.'], walk: ['Walt: It’s been like that since August.', 'Walt: Half a bridge is a very good place to fish from.'], orange: ['Walt: Where’s this from?', 'Hal’s shop, Hal says.', 'Walt: Hal hasn’t had oranges since June.'] };
-// What is in your pockets, and what is still to do, for the bag and the mission book.
-export const POCKETS = [['📖', 'Standing Water', 'You’ve read chapter one. The next is for the next train'], ['📋', 'The list', `Lamps, done. A bike, done. The harbor drawbridge, not yet: it wants a welder, and there’s one on ${MAPS.wheelhouse.name}`], ['🔧', 'Tool roll', 'Three hex keys, and room for a lot more'], ['🔵', 'A marble', 'From Pim. Paid in full'], ['🍊', 'Half an orange', 'From Portugal, by way of Chris']];
-export const TODO = { title: 'The harbor drawbridge', note: `Requires a welder. Ferris has one, on ${MAPS.wheelhouse.name}, where the next train goes` };
-export const END = 'That’s your first evening. The next train isn’t built yet, so the island is yours.';
+// What is in your pockets, and what is still to do, for the bag and the mission book. What can be eaten has a name for the save (state.eaten).
+export const POCKETS = [['📖', 'Standing Water', 'You’ve read chapter one. The next is for the next train'], ['📋', 'The list', `Lamps, done. A bike, done. The harbor drawbridge, not yet: it wants a welder, and there’s one on ${MAPS.wheelhouse.name}`], ['🔵', 'A marble', 'From Pim. Paid in full'], ['🍊', 'Half an orange', 'From Portugal, by way of Chris', 'orange']];
+export const HOME = { goal: 'Go home to bed', bed: 'go to bed', say: 'That’s enough for one day. Your shed has a bed in it.' };
+export const ROLL = { pad: 'Your tool roll is on Create, and on □ when you’re on foot.', keys: 'Your tool roll is on I.', touch: 'Your tool roll is under Bag, at the top.' };       // said once it is yours to open
+
+// ---- The second day (day.js). ----
+export const LIST2 = { head: 'OTHER SIDE', rows: ['The little lift', 'Station signal'], foot: 'and the rest' };
+export const MORNING = {
+  knock: ['Hal: I knocked. Then I felt bad about it.'],
+  hal: ['Hal: I could see your lamps from my bed.', 'Good.', 'Hal: I’ve had to put up a curtain.'],
+  tools: ['Hal: These came with the job. The last one left them in my freezer.'],
+  list: ['Hal: Did you turn the list over?', 'There’s another side?'], after: ['Hal: There’s always another side.', 'Hal: Start with the lift. Dee’s on it.', 'Riding it?', 'Hal: No. On it.'],
+};
+export const PIM2 = ['Pim: Race you to the corner!', 'Pim: Which corner?'];
+export const DEE = {
+  up: ['Dee: Hello! Are you the fix-it person?', 'How long have you been up there?', 'Dee: Since nine. It’s quite nice, actually.'],
+  trip: ['Dee: It does that.', 'What’s it need?', 'Dee: Big nut, on the wheel. Everybody knows it’s the nut.', 'Dee: Nobody’s got a big enough wrench.'],
+  runs: ['Dee: Oh! I was just getting good at this.'],
+  ride: ['Dee: Is the other side of the list long?', 'Only the signal, at the station.', 'Dee: You’ll go past Mo. Say I got to ninety.', 'Ninety what?', 'Dee: Catches. I’ve had all morning.'],
+};
+export const MO = {
+  hello: ['Dee says ninety.', 'Mo: Ninety? In a row?', 'On a chairlift.', 'Mo: Right. I need to beat somebody. Do you throw?', 'I haven’t got a disc.', 'Mo: I’ve got eleven. That one likes beginners.'],
+  how: 'Your first disc. Throw it from the pad, at the chains.',
+  mid: ['Mo: Aim left of it. They all go home in the end.'],
+  done: ['Mo: That’s in! That counts!', 'Mo: Keep it. It never went in for me.', 'Mo: And take these. You look like somebody about to get a flat.'],
+  after: ['Mo: Ninety. On a chairlift.'],
+};
+export const WALT = {
+  hello: ['Walt: Hold this a minute.', 'What do I do?', 'Walt: Nothing. That’s most of it.'],
+  how: 'Your first rod. Stop at the edge of the water and cast.',
+  mid: ['Walt: You’re doing it very well.'],
+  done: ['Walt: I’ve been after that one since August.', 'Walt: You’d better keep the rod. It’s stopped listening to me.'],
+  after: ['Walt: I might read that book now. I’ve got a hand free.'],
+};
+export const SIGNAL = {
+  hal: ['Hal: It’s been red since March.', 'So how do the trains leave?', 'Hal: They apologize, and go.'],
+  nest: ['There’s a nest in it.', 'Hal: What sort of nest?', 'It’s made of timetables.', 'Hal: Which ones?', 'Winter.', 'Hal: I did wonder.'],
+  roof: ['Hal: Put it up on the roof. They’ll want it in spring.'],
+  train: ['Hal: It’s on time.', 'Hal: I’ve never had one of those.'],
+  ines: ['Ines: Is that Standing Water in your pocket?', 'I’ve only read chapter one.', 'Ines: Have you got to the lake?', 'There’s a lake?', 'Ines: No.'],
+  end: ['Hal: Well, that’s us. All but the bridge.', 'It wants a welder.', 'Hal: Then you want the train. It can leave now.'],
+};
+export const DAY = {
+  goals: { lift: 'Fix the little lift', signal: 'Fix the station signal' }, take: { lift: 'see about the lift', signal: 'open up the signal', mo: 'talk to Mo', walt: 'talk to Walt' },
+  mo: { title: 'Tell Mo about the ninety', note: 'Mo is at the first tee, near your shed' }, walt: { title: 'See how Walt’s doing', note: 'Walt is fishing off half a bridge' },
+  list: n => `${n ? 'The little lift, done. ' : ''}${n > 1 ? 'The station signal, done. ' : 'The station signal, not yet. '}${n ? '' : 'The little lift, not yet. '}The harbor drawbridge wants a welder`,
+  shop: ['Mended anything?', 'I’ve moved the curtain. I like to know they’re on.', 'Dee was in. Ninety, apparently.'],
+};
+export const END = `That’s everything on this side of a welder. The train to ${MAPS.wheelhouse.name} is the next chapter, and it isn’t built yet. The island’s yours till then.`;

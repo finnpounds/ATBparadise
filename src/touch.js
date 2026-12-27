@@ -4,6 +4,7 @@
 // Pump slid up is a hop (Finn picked these, 2026-12-21); the other buttons, and the grid in a game off the bike, are the keyboard's keys, sent as key presses, so every
 // screen that reads the keys (riding, on foot, the start cards, the games) works the same: Hop is Space, Pump is Shift, and so
 // on. The stick also sets W A S D past a third of the way, for walking and aiming. main.js reads steer() for a smooth steer.
+import { BARE } from './maps.js';      // Story mode, where the parts and the bag are one screen
 const STYLE = `
   #touch { position: fixed; inset: 0; z-index: 40; pointer-events: none; display: none; user-select: none; -webkit-user-select: none; }
   #touch.on { display: block; }
@@ -107,7 +108,7 @@ const GAMES = {
   break: [null, null, null, null, null, null, null, ['Another', 'KeyF', 'f'], ['Sip', 'Space', ' ']],
   camp: [null, null, null, null, null, null, ['Beer', 'KeyR', 'r'], ['Wait', 'KeyF', 'f'], ['Sleep', 'Space', ' ']],
 };
-const TOP = [['Map', 'KeyM', 'm'], ['Parts', 'KeyI', 'i'], ['Off bike', 'KeyH', 'h'], ['Bag', 'Tab', 'Tab'], ['Aim', 'KeyG', 'g'], ['Unstick', 'KeyR', 'r'], ['Menu', 'Escape', 'Escape']];
+const TOP = [['Map', 'KeyM', 'm'], ...BARE ? [['Bag', 'KeyI', 'i']] : [['Parts', 'KeyI', 'i']], ['Off bike', 'KeyH', 'h'], ...BARE ? [] : [['Bag', 'Tab', 'Tab'], ['Aim', 'KeyG', 'g']], ['Unstick', 'KeyR', 'r'], ['Menu', 'Escape', 'Escape']];
 
 export function createTouch() {
   const style = document.createElement('style');

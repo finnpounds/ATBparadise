@@ -444,7 +444,7 @@ export function createRepairMesh({ scene, state, litterMesh }) {
       steam.forEach((p, i) => { const k = (t * 0.22 + i / 4) % 1; p.position.set(-1.05 + Math.sin(t * 0.7 + i * 2) * 0.1 * k + k * 0.25, 3.15 + k * 1.5, -0.9); p.scale.setScalar(0.3 + k * 0.8); p.material.opacity = 0.5 * Math.min(1, k * 5) * (1 - k) * (1 - 0.6 * dark); });
       if (shine) shine.material.opacity = 0.45 + 0.5 * dark;
       if (breaker) {
-        const step = !on(state) || fixed(state, 'lift') ? 3 : partOf(state, 'lift').step ?? 0, runs = step === 3;
+        const step = show.breaker ?? (!on(state) || fixed(state, 'lift') ? 3 : partOf(state, 'lift').step ?? 0), runs = step === 3;
         if (thrown === 0 && step === 1) threw = t;
         thrown = step;
         const up = runs || t - threw < 1.5;
