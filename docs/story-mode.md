@@ -20,6 +20,7 @@ How it should be to play (Finn, 2026-12-26): "make gameplay and chatting with ch
 - A running joke (Finn, 2026-12-26): "you keep asking people if they read, and they keep saying they've been too busy doing other things", "except a few".
 - Something you can't mend yet says so on a card, "Requires ... Get one by ..." (Finn, 2026-12-26: "it will say "requires ___, get one by ____""), and never stands in the story's way. The drawbridge is the first (`LOCKED`).
 - Held scenes don't draw the island's repairs by themselves. `host.mended` (lendStage in main.js) lends them: `show` says what is broken, `frame()` draws lamps and the drawbridge, `coach()` is the carriage standing at the station, which is hidden so the train can leave.
+- What you mend is seen working (Finn, 2026-12-26, of every repair: "when you fix something, nice little video of it running or being fixed after"): the lane with its last three lamps coming on (the start of `stand`), and the kid riding the bike round in front of your shed.
 - The game's year begins in March: the middle of October is 7.6 (`OCT`).
 
 **Guesses, and what nobody has judged**

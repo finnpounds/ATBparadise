@@ -115,7 +115,10 @@ export function steps(D) {
 
   // ---- Back up the lane with all of them on, to your shed; and whose the bike is. ----
   function* stand() {
-    set0(18.15, 5); S.dark = 1; S.par(S.fade(0, 0.8)); const light = bikeLight(); yield* D.rideTo({ way: D.spread(P.home.route), name: 'Your shed', within: 4.5, during: () => light() }); D.hush(); yield* S.fade(1, 0.5); D.show('none'); light(false);
+    set0(18.15, 5); S.dark = 1;
+    // What you mended, all of it at once (Finn, 2026-12-26: "when you fix something, nice little video of it running"): the last three come on up the lane towards you, with the town behind.
+    { D.show('none'); S.wide(true); S.par(S.fade(0, 0.7)); S.par((function* () { yield* S.wait(1.1); for (let n = 6; n <= 8; n++) { lampOn(n); yield* S.wait(0.55); } })()); const up = (x, z, h) => V(x, height(x, z) + h, z); yield* S.shot([up(-84, 27, 5), up(-113, 92, 2.5), 40], [up(-85, 29.5, 5), up(-113, 92, 2.5), 40], 4.6); yield* S.fade(1, 0.35); S.wide(false); }
+    S.par(S.fade(0, 0.8)); const light = bikeLight(); yield* D.rideTo({ way: D.spread(P.home.route), name: 'Your shed', within: 4.5, during: () => light() }); D.hush(); yield* S.fade(1, 0.5); D.show('none'); light(false);
     const q = set(D, K, { x: REPAIRS.shed.x, z: REPAIRS.shed.z + 4.1 }, { exact: true, yaw: 0 }), kid = buildBike(PIMS, { rider: false }), u = kid.userData, axis = V(...u.L.steerer).negate().normalize(), top = Object.entries(u.slots).filter(([k]) => !['frame', 'headset', 'tyres', 'rims', 'spokes', 'hubs', 'nipples', 'skewers', 'brakes'].includes(k)).flatMap(([, g]) => g).filter(g => g.parent === u.steer);
     S.add(kid); kid.scale.setScalar(0.78); kid.position.set(q.x, q.y, q.z); kid.rotation.y = 0; const turn = a => { for (const g of top) g.quaternion.setFromAxisAngle(axis, a); }; let off = 0.95; turn(0);
     kid.updateMatrixWorld(true); const box3 = new THREE.Box3(), vt = V(0, 0, 0), ends = [1, -1].map(side => { box3.makeEmpty(); for (const g of u.slots.grips ?? []) g.traverse(o => { const p = o.geometry?.attributes.position; if (p) for (let i = 0; i < p.count; i++) { u.steer.worldToLocal(vt.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld)); if (vt.x * side > 0.05) box3.expandByPoint(vt); } }); return box3.isEmpty() ? V(side * 0.27, 0, 0) : box3.getCenter(V(0, 0, 0)); });      // where the grips are, for your hands
