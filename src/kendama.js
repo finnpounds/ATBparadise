@@ -45,10 +45,11 @@
 //   pen, spike down: centred catches in the base cup, forward the big cup, back the small. Tapped on a cup it tosses the ken onto the
 //   tama; tapped on a lighthouse, lunar or airplane it trades back to the ken (trade spike): the same swap, begun from rest.
 //   Held on a cup or stall it puts it down and keeps the line's points.
-// - In tama grip the ken flies, and the stick picks what it lands on: centred a lighthouse, forward an airplane, left a
-//   lunar, back an inward lunar, right a stilt. The same from one stall to another, and centred is "in" (the airplane;
-//   off the airplane, a lighthouse). The kenflip button turns the ken: from hanging a 1 turn lighthouse and so on, from
-//   a stall back onto it: centred a flip, left a barrel roll, right a tre flip (barrel and shove-it at once), forward a
+// - In tama grip the ken flies, and the stick picks the cup that comes down on the tama, the same way it brings that cup up in ken grip (Finn,
+//   2026-12-26: "make it so the stick maps to the cup"): centred the big cup, a lunar; forward the base cup, a lighthouse; left the small cup, an
+//   inward lunar; back the spike, an airplane; right, where the bird is, a stilt. The same from one stall to another, but centred there is "in" (the airplane;
+//   off the airplane, a lunar). The kenflip button turns the ken: from hanging a 1 turn lighthouse and so on, from
+//   a stall back onto it: centred a flip, left a barrel roll, right a tre flip (barrel and shove-it at once), back a
 //   flip in. Pressed again in the air: two turns, three.
 // - A stall sits by itself (Finn, 2026-12-21: "the whole lighthouse thing ... it's just not quite"; "have that be kind
 //   of chill"): landed anywhere near straight it rocks once or twice and stands for as long as you like. Only one landed
@@ -74,7 +75,7 @@ export const TEMPO = {
   lead: 0.07,                                     // a change of hands: what you hold is let go of this long before the other part is in the hand (the clips: 0.03 to 0.12)
   back: 0.08,                                     // and the tama is thrown back up this long before the ken is caught (the same)
   juggle: [0, 0.36, 0.42, 0.47],                  // seconds the ken is out of the hand in a juggle of one, two and three turns (0.32 to 0.39, 0.32 to 0.40, 0.45)
-  toTama: 0.44, toLunar: 0.60, more: 0.06,        // seconds of a swap to a lighthouse, to a lunar or a stilt (0.43, and 0.56 to 0.64), and for each turn more
+  toTama: 0.44, toLunar: 0.50, more: 0.06,        // seconds of a swap to a lighthouse or an inward lunar, to a lunar or a stilt, which are a third of a turn and more further round (0.43, and 0.56 to 0.64; that long the ken is out of the picture at the top, so it is cut short), and for each turn more
   thrown: 0.48,                                   // seconds the tama is up after it is thrown back (0.44 to 0.68)
   wrists: { 'big base': 0.12, 'base big': 0.12, 'big small': 0.14, 'small base': 0.21, 'base small': 0.21, 'small big': 0.22 },   // seconds from one cup to another, where the clips say; TURN for the rest
   early: 0.25,                                    // turns still to go when the hand has the ken again, after a flip or a swap: the wrist does the rest
@@ -129,18 +130,20 @@ for (const p of Object.values(POSES)) {
   p.tip = Math.atan2(-p.y[2], p.y[1]) / (2 * Math.PI);   // how far the ken is tipped over end to end, in turns: 0 spike up, a quarter spike toward you
   p.at = [0, 1, 2].map(i => p.x[i] * (p.local[0] - p.hold[0]) + p.y[i] * (p.local[1] - p.hold[1]) + p.z[i] * (p.local[2] - p.hold[2]));
 }
-// In tama grip the ken flies over the held tama. For each thing it can land on: hole, the turns it is tipped over by (0 spike
-// up, a half spike down; a lunar's spike points down at an angle), tol how far off it may come in, face which way round it is
-// (radians about U: 0 has the lunar's spike toward you, and the cups fore and aft: a lighthouse's big cup faces you), local where the tama is against the ken, in the ken's own frame, and
+// In tama grip the ken flies over the held tama. For each thing it can land on: hole, the turns it is tipped over by, spike coming toward you (0 spike
+// up, a half spike down; a lunar's spike points down at an angle), tol how far off it may come in, local where the tama is against the ken, in the ken's own frame, and
 // at, how far above the tama the ken's middle comes to rest.
+// All on axis (Finn, 2026-12-26: "keep it on axis"; GROUND_TRUTH: "along the axis of the cups. Like we call that on axis"): the big cup is on your side of a spike-up ken and it only ever
+// goes over end to end, so each is one tip of the same turn. Tipped toward you, it comes down on the big cup, a lunar; away from you, on the small cup, spike away: an inward lunar.
+// (An inward lunar on the big cup, as it was, takes half a barrel roll or a shove-it on the way.) The stilts go the same: the regular on the big cup's rim, spike leaning toward you, the inward on the small one's.
 export const KEN_SPOTS = {
-  lighthouse: { hole: 0, tol: 0.13, face: 0, local: SEATS.base },
-  airplane:   { hole: 0.5, tol: 0.16, face: 0, local: SEATS.spike },
-  lunar:      { hole: 0.31, tol: 0.15, face: 0, local: SEATS.big },
-  inward:     { hole: 0.31, tol: 0.15, face: Math.PI, local: SEATS.big },
-  stilt:      { hole: 0.47, tol: 0.15, face: Math.PI, local: SEATS.bird },
-  instilt:    { hole: 0.47, tol: 0.15, face: 0, local: SEATS.bird },   // GROUND_TRUTH: on the big cup's rim, the spike the other way from a stilt
-  stunt:      { hole: 0, tol: 0.13, face: 0, local: SEATS.spike },            // stuntplane: the ken stands under the tama, its spike up in the hole
+  lighthouse: { hole: 0, tol: 0.13, local: SEATS.base },
+  lunar:      { hole: 0.31, tol: 0.15, local: SEATS.big },
+  stilt:      { hole: 0.47, tol: 0.15, local: SEATS.bird },
+  airplane:   { hole: 0.5, tol: 0.16, local: SEATS.spike },
+  instilt:    { hole: 0.53, tol: 0.15, local: SEATS.lbird },
+  inward:     { hole: 0.69, tol: 0.15, local: SEATS.small },
+  stunt:      { hole: 0, tol: 0.13, local: SEATS.spike },            // stuntplane: the ken stands under the tama, its spike up in the hole
 };
 for (const s of Object.values(KEN_SPOTS)) s.at = -(s.local[0] * Math.sin(2 * Math.PI * s.hole) + s.local[1] * Math.cos(2 * Math.PI * s.hole));
 const MAX_FLIPS = 3;                              // turns a flight can hold: a triple (each swap has its own)
@@ -211,9 +214,9 @@ export const MOVES = {
   inward_in:      { name: 'Inward lunar, in', from: 'inward_st', to: 'planed' },
   stilt_in:       { name: 'Stilt, in', from: 'stilt_st', to: 'planed' },
   instilt_in:     { name: 'Inward stilt, in', from: 'instilt_st', to: 'planed', goal: 'stilt_in' },
-  // Half a shove-it: the ken turned flat, a lunar to an inward one.
-  shove:          { name: 'Shove-it inward lunar', from: 'lunar_st', to: 'inward_st' },
-  shove_back:     { name: 'Shove-it lunar', from: 'inward_st', to: 'lunar_st', goal: 'shove' },
+  // Half a flip, big cup to small cup (GROUND_TRUTH, 14 Dec: "it lands small cup inward lunar"). A shove-it, until 2026-12-26: the ids are the saves'.
+  shove:          { name: 'Half flip inward lunar', from: 'lunar_st', to: 'inward_st' },
+  shove_back:     { name: 'Half flip lunar', from: 'inward_st', to: 'lunar_st', goal: 'shove' },
   bird_in:        { name: 'Bird, in', from: 'on_bird', to: 'spiked' },
   lbird_in:       { name: 'Nightingale, in', from: 'on_lbird', to: 'spiked', goal: 'bird_in' },
   bird_flip:      { name: 'Bird flip', from: 'on_bird', to: 'on_bird' },
@@ -268,7 +271,7 @@ export const GOALS = [
   ['juggle', 'Juggle (swap, and swap back)'], ['juggle2', 'Two juggles in one go'], ['whirlwind', 'Whirlwind'], ['lunar_flip', 'Lunar flip'],
   ['jumping_stick', 'Jumping stick'],
   ['bird', 'Bird'], ['bird_in', 'Bird, in'], ['little_bird', 'Nightingale'], ['handlestall', 'Handlestall'],
-  ['stilt', 'Stilt'], ['inward_lunar', 'Inward lunar'], ['shove', 'Shove-it, lunar to inward lunar'], ['barrel', 'Barrel roll'],
+  ['stilt', 'Stilt'], ['inward_lunar', 'Inward lunar'], ['shove', 'Half flip, lunar to inward lunar'], ['barrel', 'Barrel roll'],
   ['tre', 'Tre flip'], ['triple', 'A triple'], ['one_two_three', '1-2-3 flips'], ['valley', 'Over the valley'],
   ['europe', 'Around Europe'], ['around_bird', 'Around Bird'], ['around_lunar', 'Around Lunar'], ['around_whirlwind', 'Around Whirlwind'],
   ['multi_swap', 'Double swap'], ['inward', 'An inward flip'], ['inward_swap', 'Inward swap'], ['inward_juggle', 'Inward juggle'],
@@ -295,25 +298,25 @@ export const CALLS = [
   { name: 'Inward juggle small cup', grip: 'ken', how: '{toss}, {grip} {grip} with {in} held, stick {L}' },
   { name: 'Double flip juggle base cup', grip: 'ken', how: '{toss}, {grip} {flip}, then {grip} again, stick {F}' },
   { name: 'Triple flip juggle small cup', grip: 'ken', how: '{toss}, {grip} {flip} {flip}, then {grip} again, stick {L}' },
-  { name: 'Swap lunar', grip: 'ken', how: '{toss}, then {grip} while it is up, stick {L}' },
+  { name: 'Swap lunar', grip: 'ken', how: '{toss}, then {grip} while it is up' },
   { name: 'Kenflip juggle big cup', grip: 'ken', how: '{flip}, then {grip} {grip} in the air' },
   { name: 'Kenflip juggle spike', grip: 'ken', how: '{flip}, then {grip} {grip} in the air, stick {B}' },
-  { name: 'Kenflip swap lighthouse', grip: 'ken', how: '{flip}, then {grip} in the air' },
+  { name: 'Kenflip swap lighthouse', grip: 'ken', how: '{flip}, then {grip} in the air, stick {F}' },
   { name: 'Kenflip juggle kenflip juggle big cup', grip: 'ken', how: '{flip} {grip} {grip} {flip} {grip} {grip}' },
-  { name: 'Swap single tap lighthouse', grip: 'ken', how: '{toss}, {grip}, then {toss} while the ken is up' },
-  { name: 'Swap double tap airplane', grip: 'ken', how: '{toss}, {grip}, then {toss} {toss}, stick {F}' },
+  { name: 'Swap single tap lighthouse', grip: 'ken', how: '{toss}, {grip}, then {toss} while the ken is up, stick {F}' },
+  { name: 'Swap double tap airplane', grip: 'ken', how: '{toss}, {grip}, then {toss} {toss}, stick {B}' },
   { name: 'Juggle single tap big cup', grip: 'ken', how: '{toss}, {grip} {grip}, then {toss} while it is up' },
   { name: 'Juggle bird', grip: 'ken', how: '{toss}, then {grip} {grip} {stall} in the air' },
   { name: 'Double flip juggle spike', grip: 'ken', how: '{toss}, {grip} {flip}, then {grip} again, stick {B}' },
-  { name: 'Juggle swap lighthouse', grip: 'ken', how: '{toss}, then {grip} {grip} {grip} in the air' },
-  { name: 'Double swap lighthouse', grip: 'ken', how: '{toss}, then {grip} {flip}' },
-  { name: 'Triple swap lighthouse', grip: 'ken', how: '{toss}, then keep {grip} held' },
-  { name: 'Double swap airplane', grip: 'ken', how: '{toss}, then {grip} {flip}, stick {F}' },
+  { name: 'Juggle swap lighthouse', grip: 'ken', how: '{toss}, then {grip} {grip} {grip} in the air, stick {F}' },
+  { name: 'Double swap lighthouse', grip: 'ken', how: '{toss}, then {grip} {flip}, stick {F}' },
+  { name: 'Triple swap lighthouse', grip: 'ken', how: '{toss}, then keep {grip} held, stick {F}' },
+  { name: 'Double swap airplane', grip: 'ken', how: '{toss}, then {grip} {flip}, stick {B}' },
   { name: 'Inward kenflip big cup', grip: 'ken', how: 'hold {in} and {flip}' },
   { name: 'Inward kenflip spike', grip: 'ken', how: 'hold {in} and {flip}, stick {B}' },
   { name: 'Inward whirlwind', grip: 'ken', how: 'on the spike, hold {in} and {flip}, stick {B}' },
-  { name: 'Inward swap lighthouse', grip: 'ken', how: '{toss}, then {grip} with {in} held' },
-  { name: 'Inward swap lunar', grip: 'ken', how: '{toss}, then {grip} with {in} held, stick {L}' },
+  { name: 'Inward swap lighthouse', grip: 'ken', how: '{toss}, then {grip} with {in} held, stick {F}' },
+  { name: 'Inward swap lunar', grip: 'ken', how: '{toss}, then {grip} with {in} held' },
   { name: 'Inward juggle spike', grip: 'ken', how: '{toss}, {grip} {grip} with {in} held, stick {B}' },
   { name: 'Regular-inward juggle spike', grip: 'ken', how: '{toss}, {grip}, then {grip} with {in} held, stick {B}' },
   { name: 'Earth turn', grip: 'ken', how: 'on the spike, {toss}' },
@@ -326,29 +329,29 @@ export const CALLS = [
   { name: 'Nightingale', grip: 'ken', how: 'from a small cup, {stall}' },
   { name: 'Over the valley', grip: 'ken', how: 'bird to nightingale, {toss} and slant the stick {R} {B}' },
   { name: 'Kenflip bird', grip: 'ken', how: '{flip}, then {stall} while it is up' },
-  { name: 'Toss lunar', grip: 'ken', how: 'from a cup, tap {grip} with the stick {L}' },
-  { name: 'Swap stilt', grip: 'ken', how: '{toss}, then {grip} while it is up, {stall} with the stick {L}' },
+  { name: 'Toss lunar', grip: 'ken', how: 'from a cup, tap {grip}' },
+  { name: 'Swap stilt', grip: 'ken', how: '{toss}, then {grip} {stall} while it is up' },
   { name: 'Around Bird', grip: 'ken', how: 'big cup, bird, small cup, bird, base cup, bird' },
   { name: 'Around Lunar', grip: 'ken', how: 'a lunar after each cup: tap {grip} to go there and back' },
-  { name: 'Swap lighthouse', grip: 'ken', how: '{toss}, then {grip} while it is up' },
-  { name: 'Swap airplane', grip: 'ken', how: '{toss}, then {grip} while it is up, stick {F}' },
-  { name: 'Toss lighthouse', grip: 'ken', how: 'from a cup, tap {grip}' },
+  { name: 'Swap lighthouse', grip: 'ken', how: '{toss}, then {grip} while it is up, stick {F}' },
+  { name: 'Swap airplane', grip: 'ken', how: '{toss}, then {grip} while it is up, stick {B}' },
+  { name: 'Toss lighthouse', grip: 'ken', how: 'from a cup, tap {grip} with the stick {F}' },
   { name: 'Sara base cup', grip: 'sara', how: '{toss}' },
   { name: 'Sara big cup', grip: 'sara', how: '{toss} and stick {F}' },
   { name: 'Sara small cup', grip: 'sara', how: '{toss} and stick {B}' },
   { name: 'Kenflip sara base cup', grip: 'sara', how: '{flip}' },
   { name: 'Juggle sara base cup', grip: 'sara', how: '{toss}, then {grip} {grip} in the air' },
-  { name: 'Lighthouse', grip: 'tama', how: '{toss}' },
-  { name: 'Airplane', grip: 'tama', how: '{toss} and stick {F}' },
-  { name: 'Lunar', grip: 'tama', how: '{toss} and stick {L}' },
+  { name: 'Lighthouse', grip: 'tama', how: '{toss} and stick {F}' },
+  { name: 'Airplane', grip: 'tama', how: '{toss} and stick {B}' },
+  { name: 'Lunar', grip: 'tama', how: '{toss}' },
   { name: 'Fall in', grip: 'tama', how: 'from a lighthouse, {toss}' },
   { name: 'Lunar, in', grip: 'tama', how: 'from a lunar, {toss}' },
-  { name: '1 turn lighthouse', grip: 'tama', how: '{flip}' },
-  { name: '1 turn airplane', grip: 'tama', how: '{flip} and stick {F}' },
+  { name: '1 turn lighthouse', grip: 'tama', how: '{flip} and stick {F}' },
+  { name: '1 turn airplane', grip: 'tama', how: '{flip} and stick {B}' },
   { name: 'Lunar flip', grip: 'tama', how: 'from a lunar, {flip}' },
   { name: 'Lighthouse flip', grip: 'tama', how: 'from a lighthouse, {flip}' },
-  { name: 'Inward lunar', grip: 'tama', how: '{toss} and stick {B}' },
-  { name: 'Shove-it inward lunar', grip: 'tama', how: 'from a lunar, {toss} and stick {B}' },
+  { name: 'Inward lunar', grip: 'tama', how: '{toss} and stick {L}' },
+  { name: 'Half flip inward lunar', grip: 'tama', how: 'from a lunar, {toss} and stick {L}' },
   { name: 'Stilt', grip: 'tama', how: 'from a lunar, {stall}' },
   { name: 'Inward stilt', grip: 'tama', how: 'from an inward lunar, {stall}' },
   { name: 'Stilt, in', grip: 'tama', how: 'from a stilt, {toss}' },
@@ -358,26 +361,26 @@ export const CALLS = [
   { name: 'Double lunar flip', grip: 'tama', how: 'from a lunar, {flip} {flip}' },
   { name: 'Triple lunar flip', grip: 'tama', how: 'from a lunar, {flip} {flip} {flip}' },
   { name: '1-2-3 lunar flips', grip: 'tama', how: 'on a lunar: one flip, then two, then three' },
-  { name: 'Lunar flip, in', grip: 'tama', how: 'from a lunar, {flip} with the stick {F}' },
+  { name: 'Lunar flip, in', grip: 'tama', how: 'from a lunar, {flip} with the stick {B}' },
   { name: 'Jumping stick', grip: 'tama', how: 'from an airplane, {flip}' },
   { name: 'Single tap jumping stick', grip: 'tama', how: 'from an airplane, {flip}, then {toss} while it is up' },
   { name: 'Double tap jumping stick', grip: 'tama', how: 'from an airplane, {flip}, then {toss} {toss}' },
   { name: 'Triple tap jumping stick', grip: 'tama', how: 'from an airplane, {flip}, then {toss} {toss} {toss}' },
   { name: '6 tap jumping stick', grip: 'tama', how: 'from an airplane, {flip}, then {toss} six times' },
-  { name: '6 tap juggle lighthouse', grip: 'tama', how: '{toss}, {toss} six times, then {grip} {grip}' },
+  { name: '6 tap juggle lighthouse', grip: 'tama', how: '{toss}, {toss} six times, then {grip} {grip}, stick {F}' },
   { name: 'Single tap lighthouse flip', grip: 'tama', how: 'from a lighthouse, {flip}, then {toss} while it is up' },
-  { name: 'Single tap lighthouse', grip: 'tama', how: '{toss}, then {toss} while it is up' },
+  { name: 'Single tap lighthouse', grip: 'tama', how: '{toss}, then {toss} while it is up, stick {F}' },
   { name: 'Trade spike', grip: 'tama', how: 'from a lighthouse, tap {grip} with the stick {B}' },
   { name: 'Swap spike', grip: 'tama', how: '{toss}, then {grip} while the ken is up, stick {B}' },
   { name: 'Double swap spike', grip: 'tama', how: '{toss}, then hold {grip} a moment, stick {B}' },
   { name: 'Inward swap spike', grip: 'tama', how: '{toss}, then {grip} with {in} held, stick {B}' },
-  { name: 'Juggle lighthouse', grip: 'tama', how: '{toss}, then {grip} {grip} in the air' },
-  { name: 'Juggle single tap lighthouse', grip: 'tama', how: '{toss}, {grip} {grip}, then {toss} while the ken is up' },
-  { name: 'Single tap juggle lighthouse', grip: 'tama', how: '{toss} {toss}, then {grip} {grip}' },
+  { name: 'Juggle lighthouse', grip: 'tama', how: '{toss}, then {grip} {grip} in the air, stick {F}' },
+  { name: 'Juggle single tap lighthouse', grip: 'tama', how: '{toss}, {grip} {grip}, then {toss} while the ken is up, stick {F}' },
+  { name: 'Single tap juggle lighthouse', grip: 'tama', how: '{toss} {toss}, then {grip} {grip}, stick {F}' },
   { name: 'Single tap swap spike', grip: 'tama', how: '{toss} {toss}, then {grip}, stick {B}' },
-  { name: 'Juggle lunar', grip: 'tama', how: '{toss}, {grip} {grip} in the air, stick {L}' },
-  { name: 'Inward juggle airplane', grip: 'tama', how: '{toss}, {grip} {grip} with {in} held, stick {F}' },
-  { name: 'Inward 1 turn lighthouse', grip: 'tama', how: 'hold {in} and {flip}' },
+  { name: 'Juggle lunar', grip: 'tama', how: '{toss}, {grip} {grip} in the air' },
+  { name: 'Inward juggle airplane', grip: 'tama', how: '{toss}, {grip} {grip} with {in} held, stick {B}' },
+  { name: 'Inward 1 turn lighthouse', grip: 'tama', how: 'hold {in} and {flip}, stick {F}' },
   { name: 'Lunar inward flip', grip: 'tama', how: 'from a lunar, hold {in} and {flip}' },
   { name: 'Stuntplane', grip: 'stunt', how: '{toss}: the ken comes straight up, and you press the hole down on it' },
   { name: 'Stuntplane regrip', grip: 'stunt', how: 'from a stuntplane, {toss}: let it all go and catch the ken' },
@@ -625,7 +628,7 @@ export function createKendama({ rand = Math.random } = {}) {
     if (grip() !== 'sara') k.stall = !!(stall || input.stall);
     if (stall) {
       const here = hanging() ? null : STATES[k.state].pose ?? k.state, aim = held() === 'tama' ? stickSpot(own) : poseOf(own.x, own.y);
-      if (stickWay(own) === 'centre' || (STALLED[aim] ?? aim) === here) k.stay = here ?? (held() === 'tama' ? 'lh_st' : 'big');
+      if (stickWay(own) === 'centre' || (STALLED[aim] ?? aim) === here) k.stay = here ?? (held() === 'tama' ? 'lunar_st' : 'big');
       if (UNSTALLED[k.stay]) { k.stay = UNSTALLED[k.stay]; k.stall = false; }
     }
     k.home = grip() === 'sara' ? 'sara' : 'ken';
@@ -644,7 +647,7 @@ export function createKendama({ rand = Math.random } = {}) {
       k.base = KEN_SPOTS[STATES[k.state].spot]?.hole ?? 0;
       k.turns = k.spinTo = high ? 1 : 0;
       k.trick = high && !hanging() ? { left: 'barrel', right: 'tre' }[stickWay(own)] ?? 'flip' : 'flip';
-      k.turnBy = KEN_SPOTS[STATES[k.dest].spot].hole - k.base;
+      k.turnBy = over(k.base, KEN_SPOTS[STATES[k.dest].spot].hole);
       if (k.dir < 0 && k.turnBy > 0 && hanging()) k.turnBy -= 1;       // inward from hanging: over the other way
     }
     k.vy = Math.sqrt(2 * G * Math.max(0.02, apex - k.y));
@@ -666,6 +669,8 @@ export function createKendama({ rand = Math.random } = {}) {
     k.phase = 'fly'; k.t = 0;
     ev.push({ type: 'pop', from: k.from, high: false, locked: k.locked });
   }
+  // The short way from one tip of the ken to another, either way over.
+  const over = (from, to) => to - from > 0.5 ? to - from - 1 : to - from < -0.5 ? to - from + 1 : to - from;
   // The turns from one tip of the ken round to another, the way it is turning: a whole turn, near enough.
   const round = (from, to, dir, least = LEAST) => { const part = ((dir * (to - from)) % 1 + 1) % 1; return part < least ? part + 1 : part; };
   // A change of hands (Finn, 2026-12-26: "the juggles looked kind of crazy"; then "good animations for juggling and kenflips and swaps ... it all kind of builds on the same stuff").
@@ -701,7 +706,7 @@ export function createKendama({ rand = Math.random } = {}) {
       const s = KEN_SPOTS[STATES[k.dest].spot];
       k.y = level('ken'); k.base = tip; k.turns = k.spinTo = turns - 1;
       if (k.tight) { T = TEMPO.juggle[turns]; k.turnBy = dir * round(tip, POSES[homePose()].tip, dir); k.vy = G * T / 2; k.tilt0 = 0; }
-      else { T = (/lunar|inward|stilt/.test(STATES[k.dest].spot) ? TEMPO.toLunar : TEMPO.toTama) + TEMPO.more * (turns - 1); k.turnBy = dir * round(tip, s.hole, dir); k.vy = (s.at - k.y) / T + G * T / 2; }
+      else { T = (/lunar|stilt/.test(STATES[k.dest].spot) ? TEMPO.toLunar : TEMPO.toTama) + TEMPO.more * (turns - 1); k.turnBy = dir * round(tip, s.hole, dir); k.vy = (s.at - k.y) / T + G * T / 2; }
     } else {
       k.state = HANGING[k.home]; k.prev = k.pose = homePose(); k.poseT = 1; k.tight = false;
       k.base = 0; k.turnBy = 0; k.turns = k.spinTo = 0;
@@ -727,13 +732,13 @@ export function createKendama({ rand = Math.random } = {}) {
 
   // In tama grip, where the ken goes: by the stick (see the top). A flip, barrel or tre flip off a stall comes back to it.
   const stickWay = ({ x, y }) => Math.max(Math.abs(x), Math.abs(y)) < 0.5 ? 'centre' : Math.abs(y) >= Math.abs(x) ? (y > 0 ? 'forward' : 'back') : x < 0 ? 'left' : 'right';
-  const stickSpot = input => ({ centre: 'lh_st', forward: 'planed', left: 'lunar_st', back: 'inward_st', right: 'stilt_st' })[stickWay(input)];
+  const stickSpot = input => ({ centre: 'lunar_st', forward: 'lh_st', left: 'inward_st', back: 'planed', right: 'stilt_st' })[stickWay(input)];
   function tamaDest(input, high) {
     const way = stickWay(input), there = stickSpot(input), at = !hanging() && STATES[k.state].spot ? k.state : null;
-    if (k.stall) { const p = high && at && way !== 'forward' ? at : k.stay && way === 'centre' ? k.stay : there; return STALLED[p] ?? p; }
+    if (k.stall) { const p = high && at && way !== 'back' ? at : k.stay && way === 'centre' ? k.stay : there; return STALLED[p] ?? p; }
     if (k.stay) return way === 'centre' ? k.stay : there;
     if (!at) return there;
-    if (high) return way === 'forward' ? 'planed' : k.state;
+    if (high) return way === 'back' ? 'planed' : k.state;
     if (k.state === 'planed') return there === 'planed' ? 'lh_st' : there;
     return way === 'centre' || there === k.state ? 'planed' : there;
   }

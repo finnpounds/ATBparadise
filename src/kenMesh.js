@@ -235,7 +235,7 @@ export function poseKen(k, S, at, f, dt, { hand = HAND, x = 0 } = {}) {
     if (flying) { const tl = Math.max(back ? k.handIn() : tLeft, 1e-3), c = k.taps || back ? 1 : 1.4; [k.turnBy, k.spinTo].forEach((to, i) => { const rem = to - Q.at[i]; Q.v[i] += (c * rem / Math.max(tl, dt) - Q.v[i]) * (1 - Math.exp(-dt * Math.max(30, 3 / tl))); const by = Q.v[i] * dt; Q.at[i] = tl < 0.05 && by * rem > rem * rem ? to : Q.at[i] + by; }); }
     const [turned, spun] = Q.at, whole = 2 * Math.PI * k.dir * spun;
     const tilt = flying ? k.tilt - k.turned + turned + (k.trick === 'flip' ? k.dir * (spun - k.spun) : 0) : k.tilt;
-    const face = back ? (k.home === 'sara' ? Math.PI : 0) : on?.face ?? KD.KEN_SPOTS.lighthouse.face;
+    const face = back && k.home === 'sara' ? Math.PI : 0;       // the big cup on your side, but for a ken in sara grip
     [S.face, S.faceV] = springTo(S.face, S.faceV, S.face + Math.atan2(Math.sin(face - S.face), Math.cos(face - S.face)), 14, dt);
     const hang = !flying && !on;
     basisQ(KD.POSES.spike, kq);
@@ -247,7 +247,7 @@ export function poseKen(k, S, at, f, dt, { hand = HAND, x = 0 } = {}) {
     else {
       // Where it sits against the tama once it is down; in the air it drifts over that as it falls.
       if (flying) {
-        const end = new THREE.Vector3(...on.local).applyQuaternion(basisQ(KD.POSES.spike, kq2)).applyAxisAngle(R, 2 * Math.PI * on.hole).applyAxisAngle(U, on.face).negate();
+        const end = new THREE.Vector3(...on.local).applyQuaternion(basisQ(KD.POSES.spike, kq2)).applyAxisAngle(R, 2 * Math.PI * on.hole).negate();
         if (back) cross(0, 0, k.handIn()); else drift(end.dot(R) + H.clone().sub(H0).dot(R), end.dot(F) + H.clone().sub(H0).dot(F));
         kenAt = stunt ? hf(H, [S.over[0], k.y, S.over[1]]) : hf(H0, [S.over[0], k.y + S.w * sunk, S.over[1]]);
         if (stunt) { kq.premultiply(kq2.setFromAxisAngle(F, LEANS * Math.sin(Math.PI * Math.min(1, k.t / (k.t + tl))))); kenAt.y += SEATS.spike[1]; }   // leaning, its spike to the hole
@@ -280,8 +280,8 @@ export function poseKen(k, S, at, f, dt, { hand = HAND, x = 0 } = {}) {
   const [roll, tr, tu, tf, curl, drop, out] = S.grasp, z = across([tr, tu, tf], f).normalize(), rad = roll * Math.PI / 180;
   const y = across([Math.cos(rad), -Math.sin(rad), 0], f); y.addScaledVector(z, -y.dot(z)).normalize();
   const palm = { x: new THREE.Vector3().crossVectors(y, z), y, z, curl, at: fist.clone().addScaledVector(y, 0.026).addScaledVector(z, -0.045 - out).addScaledVector(U, -drop) };
-  // How far up your eyes go after what flies: the higher of the two. Through a change of hands not so far, so the hand that is catching stays in the picture.
-  const look = flying ? Math.max(0, Math.max(tamaAt.y, kenAt.y) - H0.y - 0.08) * (S.path || k.hands.length ? 0.4 : 0.85) : 0;
+  // How far up your eyes go after what flies: the higher of the two. Through a change of hands not so far, so the hand that is catching stays in the picture; more as the ken comes down onto the tama, which is all there is to look at.
+  const look = flying ? Math.max(0, Math.max(tamaAt.y, kenAt.y) - H0.y - 0.08) * (tamaHeld && !swapping && k.hands.length ? 0.6 : S.path || k.hands.length ? 0.4 : 0.85) : 0;
   return { look, R, U, F, hf, H0, H, st, tamaHeld, flying, kenAt, kenQ: S.q, tamaAt, tamaQ: tama.q, tie, fist, palm };
 }
 
