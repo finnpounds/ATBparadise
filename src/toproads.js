@@ -93,7 +93,7 @@ export function layTopRoads(world) {
     for (let i = 0; i < deck.length;) { let j = i; while (j < deck.length && deck[j] === deck[i]) j++; if (j - i < 5 && i && j < deck.length) for (let k = i; k < j; k++) deck[k] = deck[i - 1]; i = j; }   // no deck or bank of a few steps
     const fill = deck.map((d, i) => { if (!d) return 1; let k = 0; while (k < 4 && deck[i - k] && deck[i + k]) k++; return deck[i - k] === false || deck[i + k] === false ? [1, 0.75, 0.35, 0.08][Math.max(0, k - 1)] : 0; });
     const T = P.map((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; }), w = { n, half, P, T, S, up, deck, fill }; TOP.ways.push(w);
-    P.forEach((a, i) => { const b = P[i + 1]; if (!b) return; spread(tiles, a[0], a[1], b[0], b[1], half + SHOULDER + SKIRT, [w, i]); if (up[i] < 17) clear.push([a[0], a[1], b[0], b[1], half + (up[i] > 4 ? 2 : 3)]); });
+    P.forEach((a, i) => { const b = P[i + 1]; if (!b) return; spread(tiles, a[0], a[1], b[0], b[1], half + SHOULDER + SKIRT, [w, i]); if (up[i] < 17) clear.push([a[0], a[1], b[0], b[1], half + (up[i] > 4 ? 4.5 : 3)]); });
     for (let i = 0; i < P.length;) { if (deck[i]) { i++; continue; } let j = i; while (j + 1 < P.length && !deck[j + 1]) j++; if (j > i) paved.push({ surface: 'road', half: half + 0.2, pts: P.slice(i, j + 1).flatMap(p => [p[0], p[1]]) }); i = j + 1; }
   }
   layPiers(world, bare);
