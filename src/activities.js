@@ -63,7 +63,7 @@ import { createCell } from './cell.js';
 import { wakeYear } from './clock.js';
 import { buildSights } from './sightMesh.js';
 import { millWorks } from './machines.js';
-import { doorAt, isOpen } from './mainstreet.js';
+import { doorAt, isOpen, DOORS } from './mainstreet.js';
 import { tamaColour } from './bespoke.js';
 import { VIEWS } from './viewpoints.js';
 import { STREET } from './towns.js';
@@ -5176,7 +5176,7 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
       const swap = gear.hand === 'disc' && hasTeleport() ? `${k(CAN)} Teleport ${warpOn() ? 'off' : 'on'}` : '';
       nothing = !aSay;
       if (!offered && speech.more(nothing)) aSay = '';              // the button goes on with what is being said: its name is there
-      chip(quick.on ? '' : [aSay && `${k(X)} ${aSay}`, pal?.shop && `${k(aim.pad ? '□' : fingers() ? 'Bag' : 'I')} Shop`, useSay && `${k(USE)} ${useSay}`, AIMED.includes(gear.hand) && !fingers() && `${k(aim.pad ? 'L2' : 'Q')} Aim`, swap, anyFire(2.5) && `${k(aim.pad ? 'R3' : 'C')} Sit by the fire`].filter(Boolean).join(' &nbsp;·&nbsp; '), fp() || AIMED.includes(gear.hand), fp());
+      chip(quick.on ? '' : [aSay && `${k(X)} ${aSay}`, pal?.shop && `${k(aim.pad ? '□' : fingers() ? 'Bag' : 'I')} ${pal.shopSay ?? 'Shop'}`, useSay && `${k(USE)} ${useSay}`, AIMED.includes(gear.hand) && !fingers() && `${k(aim.pad ? 'L2' : 'Q')} Aim`, swap, anyFire(2.5) && `${k(aim.pad ? 'R3' : 'C')} Sit by the fire`].filter(Boolean).join(' &nbsp;·&nbsp; '), fp() || AIMED.includes(gear.hand), fp());
     }
     const discs = gear.hand === 'disc' && hasTeleport(), aiming = gear.hand === 'sling' && quick.want && hasTeleport(), swap = putDown && (discs || aiming);   // R1 or X is the disc's switch while one is in hand,
     if (swap) (discs ? warpSwitch : shotSwitch)();                          // at once, even in the moment after a throw
@@ -5921,7 +5921,7 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
     const bit = smallAt(P);
     if (bit) return bit;
     const shop = doorAt(P.x, P.z);
-    if (shop) return { name: shop.sign, say: isOpen(shop) ? 'opens the counter' : 'reads the note on the door', go: () => openStreetShop(shop) };
+    if (shop && !(shop.folk && P !== bike)) return { name: shop.sign, say: isOpen(shop) ? 'opens the counter' : 'reads the note on the door', go: () => openStreetShop(shop) };
     const here = (!BARE || got.disc()) && teeHere(P);
     if (here) {
       const [c, t] = here;
@@ -6414,6 +6414,7 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
     para: () => mode?.para ?? null, paraTick: dt => paraglide.tick(dt), paraRiding,   // the paraglider (paraFrame)
     setSmall: s => { small = s; }, playing: () => mode?.play?.name ?? null,   // smallPlay.js
     rope: () => mode?.swing ?? null,   // the rope in hand, for swimMesh.js
+    openShop: sign => { const d = DOORS.find(q => q.sign === sign); if (d) openStreetShop(d); },   // a counter of a street's, by its name (slackfolk.js)
     takeRope: h => { if (mode?.kind === 'foot') takeRope(h); },   // for poking at from the browser console
     discHole: () => mode?.kind === 'disc' ? mode.hole : null,   // which hole of the course is being played, from 0 (the second story's caddie, second/ch6posts.js)
     game: () => mode?.para ? 'para' : mode?.kind === 'foot' && mode.seat ? 'seat' : mode?.kind ?? null,   // touch.js: which game's buttons the on-screen grid shows
