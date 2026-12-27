@@ -4,3 +4,7 @@ tools/cache/
 # Sounds made for the game, as they came; only the trimmed ones it uses go in sounds/
 gpt-sounds/
 gpt-bike-sounds/
+
+# Clips of people riding, for tools/mocap: never published
+longboard-clips/
+__pycache__/

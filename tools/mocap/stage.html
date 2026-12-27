@@ -1,0 +1,30 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Stage</title><style>body{margin:0;background:#b9cfd8}canvas{display:block}</style>
+<!-- Two of the game's longboarders side by side through the same slide: the stances as they are, and a body tracked from a clip (retarget.mjs).
+     Not part of the game (nothing in it loads this). film.mjs opens it, gives it the poses with window.load(), and photographs window.show(i). -->
+<script type="importmap">{"imports":{"three":"../../vendor/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { buildBoard, buildRider, poseAll } from '../../src/boardlook.js';
+const W = innerWidth, H = innerHeight, R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }), S = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, W / H, 0.1, 200);
+R.setSize(W, H); R.toneMapping = THREE.NeutralToneMapping; R.shadowMap.enabled = true; document.body.append(R.domElement);
+S.background = new THREE.Color(0xb9cfd8); S.add(new THREE.HemisphereLight(0xdfeaf5, 0x7a7358, 1.7));
+const sun = new THREE.DirectionalLight(0xfff2dc, 2.4); sun.position.set(6, 12, -6); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); S.add(sun, sun.target);
+const road = new THREE.Mesh(new THREE.PlaneGeometry(60, 60).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x6d6f73 })); road.receiveShadow = true; S.add(road);
+const marks = new THREE.Group(); for (let i = -10; i < 10; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 1.2).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0xe6d9a0 })); m.position.set(0, 0.004, i * 3); marks.add(m); } S.add(marks);
+const flat = { at: s => ({ x: 0, y: 0, z: s, h: 0, g: 0, bank: 0 }), free: true };
+const who = { kit: { head: 'pro-tec', top: 'tee-sky', bottoms: 'jorts-knee', socks: 'tube-red', shoes: 'vans-old-skool' }, look: { skin: 1, hair: 'short', hairColor: 'brown', beard: 'none', height: 178 } };
+const pair = [1.05, -1.05].map(x => { const rider = buildRider(who), board = buildBoard('downhill'); S.add(rider, board); return { x, rider, board }; });
+let clip, V = 11;
+const set = (P, i, real) => {
+  const f = clip.frames[i], a = clip.angle[i], out = Math.abs(a) > 0.17 && i >= clip.phases.start && i <= clip.phases.end, goofy = !!clip.goofy;
+  const b = P.b = { s: 0, x: P.x, y: 0, z: 0, alt: 0, h: a * (goofy ? -1 : 1), chi: 0, vx: 0, vz: V, ax: 0, az: 0, lean: 0, wob: 0, tuck: 0, foot: 0, pushT: 0, crouch: 0, air: false, press: 0, fall: null, off: 0, out, skid: 0, glove: out && clip.hand !== false ? 1 : 0, kind: 'downhill', wheels: 'freeride', goofy, axle: [{ steer: 0 }, { steer: 0 }], flip: 0, shove: 0 };
+  P.rider.userData.motion = real ? { pose: f, w: 1 } : null;
+  poseAll(P.rider, P.board, b, flat, 1 / clip.fps);
+};
+window.load = (c, o = {}) => { clip = { ...c, ...o }; for (let k = 0; k < 40; k++) pair.forEach((P, j) => set(P, 0, j === 1)); return clip.frames.length; };
+window.show = (i, view = {}) => {
+  pair.forEach((P, j) => set(P, i, j === 1)); marks.position.z = -((i / clip.fps * V) % 3);
+  const { turn = Math.PI, up = 1.5, far = 7.5 } = view; cam.position.set(Math.sin(turn) * far, up, Math.cos(turn) * far); cam.lookAt(0, 0.7, 0); R.render(S, cam);      // turn: pi is from behind, as a follow car has it
+};
+window.ready = true;
+</script>

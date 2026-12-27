@@ -192,6 +192,9 @@ export function poseAll(rider, board, b, hill, dt) {
     const g = look.glove, sl = mix(mix(POSE.toeUp, POSE.heelUp, look.heel), mix(POSE.toeGlove, POSE.heelGlove, look.heel), g);
     pose = mix(pose, sl, look.slide);
   }
+  // A body tracked from a real clip (tools/mocap): it stands in for the stance, whole or in part (motion.w), and brings its own shoulders, hips, knees, elbows and head.
+  const M = rider.userData.motion?.w > 0 ? rider.userData.motion : null;
+  if (M) { pose = { ...pose }; for (const k of ['pelvis', 'neck', 'handF', 'handB', 'kF', 'kB']) pose[k] = pose[k].map((v, i) => v + (M.pose[k][i] - v) * M.w); }
   // A hand signal to whoever is behind (b.sign: 'left', 'right', 'slow'): an arm straight out to that side, or straight up. A regular rider's right is the toe side.
   ease('sign', b.sign && !b.fall ? 1 : 0, 11); if (b.sign) look.signed = b.sign;
   if (look.sign > 0.01) {
@@ -226,18 +229,22 @@ export function poseAll(rider, board, b, hill, dt) {
   // The line of the shoulders is square to the spine, so it banks with a lean and dips with a bend at the waist (Finn, 2026-12-27: "shoulders are
   // still crazy": it lay flat in the board's plane whatever the spine did, so the chest was drawn at one angle and the arms hung from another).
   { const sp = J.neck.clone().sub(J.pelvis).normalize(); across.addScaledVector(sp, -across.dot(sp)).normalize(); }
+  const real = a => F.f.clone().multiplyScalar(a[0]).addScaledVector(F.l, a[1] * goofy).addScaledVector(F.up, a[2]), hips = across.clone();
+  if (M) { across.lerp(real(M.pose.shoulders), M.w).normalize(); hips.lerp(real(M.pose.hips), M.w).normalize(); }
   const sh = 0.19 * K, hip = 0.1 * K;
   J.shF = J.neck.clone().addScaledVector(across, sh); J.shB = J.neck.clone().addScaledVector(across, -sh);
-  J.hipF = J.pelvis.clone().addScaledVector(across, hip); J.hipB = J.pelvis.clone().addScaledVector(across, -hip);
+  J.hipF = J.pelvis.clone().addScaledVector(hips, hip); J.hipB = J.pelvis.clone().addScaledVector(hips, -hip);
   // The head looks where you are going, which in a slide is not where the board points.
   const go = v > 1 ? V(Math.sin(b.chi), 0, Math.cos(b.chi)) : F.f.clone(), spine = J.neck.clone().sub(J.pelvis).normalize();
   J.head = J.neck.clone().add(spine.multiplyScalar(0.6).addScaledVector(go, 0.22 + 0.83 * b.tuck).add(V(0, 0.55 - 0.25 * b.tuck, 0)).normalize().multiplyScalar(0.2 * K));
+  if (M) J.head.lerp(J.neck.clone().addScaledVector(real(M.pose.head), 0.2 * K), M.w);
   const pole = a => F.f.clone().multiplyScalar(a[0]).addScaledVector(F.l, a[1] * goofy).addScaledVector(F.u, a[2]);
   const thigh = 0.44 * K, shin = 0.46 * K, upper = 0.29 * K, fore = 0.27 * K;
   J.kneeF = bend(J.hipF, J.footF, thigh, shin, look.down > 0.5 ? V(0, 1, 0) : pole(pose.kF)); J.kneeB = bend(J.hipB, J.footB, thigh, shin, look.down > 0.5 ? V(0, 1, 0) : pole(pose.kB));
   // Elbows hang down and a little out from the chest: pointed back as well, an arm held out to the side folded up like a wing.
   const elbow = side => V(0, -1, 0).addScaledVector(go, -0.2 - 0.3 * b.tuck).addScaledVector(across, side * 0.35);
-  J.elbowF = bend(J.shF, J.handF, upper, fore, elbow(1)); J.elbowB = bend(J.shB, J.handB, upper, fore, elbow(-1));
+  const arm = (side, k) => M ? elbow(side).normalize().lerp(real(M.pose[k]), M.w) : elbow(side);
+  J.elbowF = bend(J.shF, J.handF, upper, fore, arm(1, 'eF')); J.elbowB = bend(J.shB, J.handB, upper, fore, arm(-1, 'eB'));
   const at = name => {
     const side = name.slice(-1), part = name.slice(0, -1);
     const j = name === 'pelvis' || name === 'neck' || name === 'head' ? J[name] : J[({ shoulder: 'sh', elbow: 'elbow', hand: 'hand', hip: 'hip', knee: 'knee', foot: 'foot' })[part] + (side === nameF ? 'F' : 'B')];
