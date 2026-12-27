@@ -6,7 +6,8 @@
 import { shown } from './showing.js';
 import * as THREE from '../vendor/three.module.js';
 import * as world from './world.js';
-import { PARA, FLIES, sinkAt, opens, varioDue, createGlide, stepGlide, tryPara, paraKick } from './flight.js';
+import { PARA, FLIES, sinkAt, opens, varioDue, createGlide, tryPara, paraKick } from './flight.js';
+import { stepAcro } from './acro.js';
 import { windAt, fromWord } from './wind.js';
 import * as US from './units.js';
 
@@ -14,6 +15,15 @@ const RISE = 0.65, CATCH = 0.4;                    // s for the wing to come up 
 const SHOULDER = 1.42, LINES = 6.1;                // m: where the lines meet over the feet, and up from there to the wing
 const LEVEL = sinkAt(PARA.trim, PARA) / PARA.trim;  // the path down it glides hands off, where the wing sits square overhead
 const ARC = 4.6, WIDE = 1, CHORD = 2.3;            // the canopy's arch: its radius, half its angle, and how deep it is in the middle
+
+// Going over in a roll or a loop (acro.js): `body` and `sail`, how you and the wing hang flying straight, are turned toward the way it has you, by as much as it is drawn (w).
+const FRAME = new THREE.Matrix4(), ROUND = new THREE.Quaternion(), STRAIGHT = new THREE.Quaternion(), LEAN = new THREE.Euler(0, 0, 0, 'YXZ'), ACROSS = new THREE.Vector3(), UP = new THREE.Vector3(), ON = new THREE.Vector3();
+function goOver(T, heading, bank, body, sail) {
+  UP.set(...T.u); ON.set(...T.d); ACROSS.crossVectors(UP, ON);
+  ROUND.setFromRotationMatrix(FRAME.makeBasis(ACROSS, UP, ON));
+  body.copy(STRAIGHT.setFromEuler(LEAN.set(0, heading, bank))).slerp(ROUND, T.w);
+  sail.slerp(ROUND, T.w);
+}
 
 // The canopy: an arched, tapering aerofoil in cells of colour, nose along +z, hung LINES over the origin (the shoulders).
 function wingMesh() {
@@ -51,9 +61,11 @@ function wingMesh() {
 // sky(): the thermals (flying.js `sky`).
 export function createParaglide({ scene, state, sound, sky }) {
   let wing = null, falling = null, seen = { t: -9 };
+  const body = new THREE.Quaternion(), over = new THREE.Quaternion();
   const windHere = (x, z) => state.wind ? windAt(state.wind, x, z, 1) : [0, 0];
   const windWords = wind => { const v = Math.hypot(...wind); return v < 0.8 ? 'hardly any wind' : `wind ${US.mph(v)} mph from the ${fromWord(Math.atan2(-wind[0], wind[1]))}`; };
   // The wing hung from the shoulders at (x, y, z) (the feet's place), leaning with you; open 0 (laid out behind) to 1 (overhead).
+  // s.over: how far from hanging straight you are, going over (a turn in the world, to put on anything that hangs with you), or null.
   function hang(s, x, y, z, heading, bank, nose, open) {
     if (!wing) scene.add(shown(wing = wingMesh()));
     const e = open * open * (3 - 2 * open);
@@ -61,6 +73,12 @@ export function createParaglide({ scene, state, sound, sky }) {
     wing.position.set(x + Math.cos(heading) * -SHOULDER * Math.sin(bank), y + SHOULDER * Math.cos(bank), z + Math.sin(heading) * SHOULDER * Math.sin(bank));
     wing.rotation.set(nose - 1.65 * (1 - e), heading, bank);
     wing.scale.set(0.35 + 0.65 * e, 0.8 + 0.2 * e, 1);
+    s.over = null;
+    if (s.g?.turn) {
+      goOver(s.g.turn, heading, bank, body, wing.quaternion);
+      wing.position.set(0, SHOULDER, 0).applyQuaternion(body).add(ON.set(x, y, z));
+      s.over = over.copy(body).multiply(STRAIGHT.invert());
+    }
     s.hung = [x, y, z, heading];
   }
   // How it would fly from here. from: { x, y, z, heading, air (off the ground already), v, vy }. Returns { ok, heading, wind }.
@@ -103,20 +121,22 @@ export function createParaglide({ scene, state, sound, sky }) {
       hang(s, p.x, p.y, p.z, heading, 0, 0, s.open * 0.85);
       return s.open >= 1;
     },
-    // A frame of flight. input { pitch, roll }. g.landed once down.
+    // A frame of flight. input { pitch, roll, trick (the jump button: acro.js) }. g.landed once down; g.done, a move just finished, and g.low, no room for one, are the caller's to take.
     fly(s, dt, input) {
       const g = s.g, wind = windHere(g.x, g.z);
       dt = Math.min(dt, 0.05);
       s.open = Math.min(1, s.open + dt / CATCH);
       sky().step(dt, wind, g.x, g.z);
-      stepGlide(g, dt, input, wind, world.height, world.HALF, sky().lift);
+      const was = g.turn;
+      stepAcro(g, dt, input, wind, world.height, world.HALF, sky().lift);
+      if (g.turn && !was) sound.whoosh?.();
       s.vario += (g.vy - s.vario) * Math.min(1, dt * 3);
-      const lifted = g.t > 2 && varioDue(s.beep, g, dt);
+      const lifted = !g.turn && g.t > 2 && varioDue(s.beep, g, dt);
       if (lifted) sound.vario?.(lifted);   // as the hang glider's
-      sound.air?.(g.v, g);
+      sound.air?.(g.v, g.turn ? { path: 0.9, bank: 0.7 * g.turn.side } : g);
       hang(s, g.x, g.y, g.z, g.heading, g.bank, -0.6 * (g.path + LEVEL), 0.85 + 0.15 * s.open - 0.5 * (1 - s.open));
       s.agl = Math.max(0, g.y - world.height(g.x, g.z));
-      s.words = `${US.mph(g.ground)} mph · ${US.feet(s.agl)} up · ${g.path < -0.3 ? 'diving ' : g.path > 0.2 ? 'swooping up ' : ''}${s.vario >= 0.05 ? '▲' : '▼'} ${US.climb(s.vario)}${g.warm > 0.3 ? ' · in a thermal: circle tight' : g.lift > 0.3 ? ' · ridge lift' : g.lift + g.warm < -0.3 ? ' · sinking air' : ''} · ${windWords(wind)}`;
+      s.words = `${US.mph(g.ground)} mph · ${US.feet(s.agl)} up · ${g.turn ? `${g.turn.kind === 'loop' ? 'looping' : 'rolling'} ` : g.ask ? 'diving for speed ' : g.path < -0.3 ? 'diving ' : g.path > 0.2 ? 'swooping up ' : ''}${s.vario >= 0.05 ? '▲' : '▼'} ${US.climb(s.vario)}${g.warm > 0.3 ? ' · in a thermal: circle tight' : g.lift > 0.3 ? ' · ridge lift' : g.lift + g.warm < -0.3 ? ' · sinking air' : ''} · ${windWords(wind)}`;
       return g;
     },
     // Down, or put away: the wing folds and drops ahead of where you landed (tick; behind, the camera would come in through it), or is gone at once.
