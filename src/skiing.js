@@ -3,7 +3,7 @@
 //
 // `bike` is where you are to the rest of the game (the map, the riders, what is picked up), so each frame the skier is written onto it: the bike itself is not
 // stepped and none of its own wear, breakdowns, sprints or records run.
-import { newSkier, newFeet, feetOf, stepSki, snowUnder, startRun } from './ski.js';
+import { newSkier, newFeet, feetOf, triggerOf, stepSki, snowUnder, startRun } from './ski.js';
 import { createSkiMesh, createSkiSnow, createSkiRuns } from './skiMesh.js';
 import { createSkiSound } from './skisound.js';
 import { pistes, pisteAt } from './pistes.js';
@@ -29,7 +29,7 @@ export function createSkiing({ scene, world: land, bike, bikeMesh, state, sound,
       hopping: false, hopped: false, trick: '', perch: 0, pump: 0, table: 0, surface: s.surface, pedalling: false, crash: '', past: null });
     if (Array.isArray(bike.combo)) bike.combo = [];
   }
-  const foot = newFeet();
+  const foot = newFeet(), squeeze = { side: 0 };
   const v0 = () => Math.hypot(s.vx, s.vz);
   const settle = () => { s.still = true; s.vx = s.vz = s.vy = 0; };
 
@@ -51,6 +51,8 @@ export function createSkiing({ scene, world: land, bike, bikeMesh, state, sound,
     // Is there snow enough about here, and is there anything for skis to do on this island?
     // Whether the right stick is the feet just now (moving on the snow, or a rail), not the camera and the grabs; and what it asks of them.
     feet: () => !!s && (s.grounded || !!s.rail) && v0() > 1.2, asks: (x, y, dt) => feetOf(foot, x, y, S.feet() || !!s && foot.back > 0 && s.air < 0.2, dt),
+    // R2, pulled this far: { slide } while the skis move on snow, else { brake } (a rail, or all but stopped).
+    squeezed(pull, steer) { if (s && s.grounded && v0() > 1.2) return { slide: triggerOf(squeeze, pull, steer, s), brake: 0 }; squeeze.side = 0; return { slide: 0, brake: pull }; },
     season: (x, z) => Math.max(year().snow ?? 0, world.capAt?.(x, z) ?? 0) >= LEAST && all().length > 0,
     powder: () => pow.list, park, glades,
     start(x = bike.x, z = bike.z, heading = bike.heading) {
