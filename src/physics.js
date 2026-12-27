@@ -145,6 +145,7 @@ const RAIL_FIRM = 2.5;   // a second: how quickly a berm that has hold already t
 const REST = 12;        // J/kg of legs that landing a trick gives back
 export const G_PUSH = { G, PUSH: PUSH * AS_IT_CAME.torque };
 export { RESERVE };
+const STILL = 0.5;                // m/s: slower than this the bike is stopped, for the shifters
 export const NEUTRAL = { rollHard: 1, rollLoose: 1, gripHard: 1, gripLoose: 1, rings: [38],
   cogs: [47.5, 36.63, 28.25, 21.79, 16.81, 12.96, 10], shiftTime: 0, eff: 1, aero: 1, brake: 7,
   quick: 1, lift: 1, wheelbase: WHEELBASE, soft: 1, rimHit: 7, knob: 0.8, bbHeight: 0.29 };
@@ -402,8 +403,12 @@ export function stepBike(b, input, dt, world) {
   }
   if (input.shift || input.shiftFront) {
     b.auto = false;
-    if (input.shift) b.queued.rear = Math.max(-C.length, Math.min(C.length, b.queued.rear + input.shift));
-    else b.queued.front = Math.max(-R.length, Math.min(R.length, b.queued.front + input.shiftFront));
+    // Stopped, the lever goes one click from the gear you are in, front and rear, and the first pedal stroke brings the chain over
+    // (Finn, 2026-12-27: "you should be able to shift like just one left or right on your front and rear derailleur when you're not
+    // moving. And then when you start pedaling, it shifts into that"). More that were clicked while rolling to a stop still count.
+    const still = !cadence && Math.hypot(b.vx, b.vz) < STILL, wind = (q, by, at, n) => { const most = still ? Math.max(1, Math.abs(q)) : n; return Math.max(-most, -at, Math.min(most, n - 1 - at, q + by)); };
+    if (input.shift) b.queued.rear = wind(b.queued.rear, input.shift, b.cog, C.length);
+    else b.queued.front = wind(b.queued.front, input.shiftFront, b.ring, R.length);
     if (!cadence) b.missed++;                          // the lever clicks; the chain waits
   }
   if (cadence && (b.queued.rear || b.queued.front)) {
