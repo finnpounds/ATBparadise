@@ -63,8 +63,11 @@ export const STUDY_ON = true, STUDY_MAP = 'harvard' in MAPS ? 'harvard' : 'fourw
 export const WATER_ON = true;
 // The 8:15 (src/train/, docs/train.md) is the fifth: on The Big Ring. &train (?test&train=ontime.cap). On the menu: TRAIN_ON.
 export const TRAIN_ON = true, TRAIN_MAP = 'fourwinds';
+// Story mode (src/year/, docs/story-mode.md): not one of the Stories but a row of its own on the main menu, told by the same machinery. Each of its parts has an island: a part with no world of its own
+// (the train) has the one that comes after it, so that the page is ready for it. &year (?test&year=dusk.platform). Never played as a visit, so it isn't in TOLD_IDS.
+export const YEAR_ON = 'homespoke' in MAPS, YEAR_MAPS = { out: 'homespoke', book: 'homespoke', in: 'tutorial', dusk: 'tutorial' };
 export const TOLD_IDS = ['second', 'owners', 'study', 'water', 'train'];
-const query = new URLSearchParams(search), TOLD = ['owners', 'study', 'water', 'train'];                 // the stories beside the second one, by the word that asks for them
+const query = new URLSearchParams(search), TOLD = ['owners', 'study', 'water', 'train', 'year'];                 // the stories beside the second one, by the word that asks for them
 export let STORY_ID = TOLD.find(id => query.has(id)) || (!query.has('second') && !TEST && TOLD.find(id => tab?.getItem(SECOND_KEY) === id)) || 'second';
 export const SECOND = page && (query.has('second') || TOLD.some(id => query.has(id)) || (!TEST && !!tab?.getItem(SECOND_KEY)));
 export function playSecond(on) { if (on) tab?.setItem(SECOND_KEY, STORY_ID === 'second' ? '1' : STORY_ID); else tab?.removeItem(SECOND_KEY); }
@@ -91,7 +94,7 @@ export function playAgain(it) { if (it) tab?.setItem(againKey(), JSON.stringify(
 // The menu, which is in no story, speaks of one at a time: which one its saves, scenes and names are of from here on.
 export function tellStory(id) { STORY_ID = id; STORY_SLOT = lastStory(); }
 // The island a part of the story is on.
-export const mapOfPart = part => STORY_ID === 'owners' ? OWNERS_MAPS[part] ?? Object.values(OWNERS_MAPS)[0] : STORY_ID === 'study' ? STUDY_MAP : STORY_ID === 'train' ? TRAIN_MAP : SECOND_MAP;
+export const mapOfPart = part => STORY_ID === 'owners' ? OWNERS_MAPS[part] ?? Object.values(OWNERS_MAPS)[0] : STORY_ID === 'study' ? STUDY_MAP : STORY_ID === 'train' ? TRAIN_MAP : STORY_ID === 'year' ? YEAR_MAPS[part] ?? YEAR_MAPS.out : SECOND_MAP;
 const partNow = () => { try { return JSON.parse(local?.getItem(storyKey(STORY_NOW)))?.part; } catch { return null; } };
 export const SAVE_TAG = SECOND ? storyTag(STORY_NOW) : TEST || slotTag(SLOT);
 export function useSlot(n) { tab?.setItem(SLOT_KEY, n); local?.setItem(SLOT_KEY, n); }
@@ -109,7 +112,7 @@ export function mapOf(tag) {
 }
 const wanted = globalThis.process?.env?.MAP || (page && (new URLSearchParams(search).get('map') || (/[?&]ski\b/.test(search) ? 'fourwinds' : null)));   // ?ski: straight onto skis, in winter (main.js)
 const asked = OPEN.includes(wanted) || MAPS[wanted]?.alone || (!page && wanted in MAPS) ? wanted : null;
-export const MAP_ID = asked ?? (SECOND ? mapOfPart(VISIT && !AGAIN ? partNow() ?? VISIT.part : partNow() ?? query.get('owners')?.split('.')[0]) : mapOf(slotTag(SLOT)));
+export const MAP_ID = asked ?? (SECOND ? mapOfPart(VISIT && !AGAIN ? partNow() ?? VISIT.part : partNow() ?? (query.get('owners') ?? query.get('year'))?.split('.')[0]) : mapOf(slotTag(SLOT)));
 // The retired map this save was last on, if it was: main.js says where they have come to instead.
 const last = local?.getItem(mapKey(slotTag(SLOT)));
 export const CAME_FROM = !TEST && !SECOND && MAPS[last]?.retired ? last : null;

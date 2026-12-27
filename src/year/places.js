@@ -1,0 +1,21 @@
+// Where Story mode happens (meters; face and heading as everywhere, 0 along +z). The book's places are Standing Water's own (src/water/places.js), with two ways more to ride; the town's are its own.
+import { WATER_PLACES } from '../water/places.js';
+
+const W = WATER_PLACES.homespoke;
+export const YEAR_PLACES = {
+  homespoke: { ...W,
+    // Into the square, to where the shed is; and up the hill past Walt's, with something to hop on the way.
+    road: { route: [[-117, 66], [-117, 40], [-121, 31], [-130, 32.5], [-140, 35], [-147, 35]] },
+    climb: { route: [[-158, -21], [-155.5, -28], [-152, -44], [-150, -62], [-150, -80], [-150, -98], [-150, -116], [-148.4, -131], [-146, -146]] },
+    planks: [{ x: -150, z: -97, face: Math.PI }, { x: -149.6, z: -119, face: Math.PI }] },
+  tutorial: { gate: { x: -262, z: 226, face: 1.6 },
+    // Down off the platform, along Harbour Street and down Lamp Lane, past the first five lamps to where the table is.
+    lamps: { route: [[-260, 227], [-256, 220], [-250, 209], [-241, 194], [-230, 181], [-214, 172], [-197, 166], [-180, 161], [-162, 160], [-144, 160], [-131, 159.5], [-126, 156], [-124, 151], [-122.2, 143], [-123, 134], [-125, 126], [-127, 117], [-127, 109], [-125, 101], [-123, 92], [-120, 84], [-116, 77]] },
+    puddle: { x: -126.9, z: 113, heading: Math.PI, a: 1.5, b: 1.15 },
+    table: { x: -115.6, z: 69.4, face: 0.7 },
+    home: { route: [[-117, 78], [-120, 84], [-123, 92], [-125, 101], [-127, 109], [-127, 117], [-125, 126], [-123, 134], [-124, 140], [-130, 142.5], [-138, 142.5], [-145, 142]] },
+    stand: { x: -145.5, z: 137.6, face: 3.1 },
+    bridge: { route: [[-146, 143], [-136, 144], [-124, 144], [-123.5, 151], [-126, 158], [-117, 160.5], [-104, 161.5], [-96.5, 162], [-94, 170], [-92, 179], [-90, 188], [-90, 206], [-91, 223], [-90, 241], [-90, 259], [-91, 268], [-93, 274]] },
+    quay: { x: -98.5, z: 277, face: -1.57 },
+  },
+};

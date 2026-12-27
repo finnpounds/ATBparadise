@@ -3,7 +3,7 @@
 // under the same ending (maps.js storyTag), so no save of Explore's is touched. The first has the keys it had when there was only one.
 // A scene watched again (Finn, the same day: "a cutscene replay feature in settings for ones you've seen") is played in a fourth, `again`: a copy
 // of the save it is from, as things stood then, thrown away as the scene ends (goBack). So nothing done in one can reach the story.
-import { TEST, SLOTS, AGAIN, STORY_SLOT, STORY_NOW, VISIT, keepVisit, storyKey, storyTag, playSecond, useStory, playAgain, MAPS } from '../maps.js';
+import { TEST, STORY_ID, SLOTS, AGAIN, STORY_SLOT, STORY_NOW, VISIT, keepVisit, storyKey, storyTag, playSecond, useStory, playAgain, MAPS } from '../maps.js';
 import { keyFor, riderKey, clearSave } from '../saves.js';
 import { story, partOf, after } from './story.js';
 import { furthest, scenes, at, notesAt } from './seen.js';
@@ -73,7 +73,7 @@ export function goBack() {
   document.body.append(Object.assign(document.createElement('div'), { style: 'position:fixed;inset:0;z-index:99;background:#000' }));
   playAgain(null); clearAgain();
   if (AGAIN.to !== 'story') playSecond(false);
-  if (AGAIN.to === 'menu') { sessionStorage.removeItem('altbike.menu'); sessionStorage.setItem('altbike.watched', `${AGAIN.part}.${AGAIN.step}`); }   // menu.js opens the list again there
+  if (AGAIN.to === 'menu') { sessionStorage.removeItem('altbike.menu'); sessionStorage.setItem('altbike.watched', `${STORY_ID}:${AGAIN.part}.${AGAIN.step}`); }   // menu.js opens the list again there
   location.reload();
   return new Promise(() => {});
 }
