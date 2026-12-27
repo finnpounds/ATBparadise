@@ -4047,7 +4047,7 @@ function ridesFrame(dt, at, onBike) {
 // What the story and its work orders say has happened, shown.
 function storyEvents(list) {
   for (const e of list) {
-    if (e.kind === 'scene') { cupsHome(); if (party.riding()) continue; if (moments?.has(e.id)) moments.play(e.id, e.id === 'signal' ? () => cutscene.play('signal', sceneOver) : sceneOver); else if (cutscene.has(e.id)) cutscene.play(e.id, sceneOver, e.id === 'arrive'); }   // first in its list: the words and the coin wait for it
+    if (e.kind === 'scene') { cupsHome(); if (party.riding()) continue; if (moments?.has(e.id)) mendedScene(e.id); else if (cutscene.has(e.id)) cutscene.play(e.id, sceneOver, e.id === 'arrive'); }   // first in its list: the words and the coin wait for it
     else if (e.kind === 'came') { const k = PEOPLE.findIndex(p => p.id === e.who), n = ANGLERS.findIndex(a => a.name === e.who); if (folks[k]) buildFolk(k); if (anglerMesh[n]) { scene.remove(anglerMesh[n]); buildAngler(n); } if (localMade.has(e.who)) { scene.remove(localMade.get(e.who)); localMade.delete(e.who); } if (e.line) markCame(state, e.line); }
     else if (e.kind === 'left') continue;
     else if (e.kind === 'quiet') { lines.length = 0; hush(); }           // whatever was still being read out: you are there now
@@ -4144,6 +4144,11 @@ const cupsHome = () => { if (moments && MAP_ID !== 'tutorial') bringCups(state, 
 const sceneFree = () => (activities.standing() ? activities.onFoot() : !activities.busy() && bike.grounded) && !sprint && !crash && !skiing.on() && !skating.on() && !horseback.on() && !liftRide.on() && !trains.on() && !metro.on() && !flying.on() && !boating.on() && !motoring.on() && !cozy?.on() && !homeDays?.on() && !photo.busy();
 const sceneHolds = () => cutscene.on() || cutscene.due() || !!moments?.due(), toldAfter = [];
 const afterScene = f => { if (sceneHolds()) toldAfter.push(f); else f(); };
+// A thing mended: a few seconds of it going again (running.js), and then the scene you play about it.
+function mendedScene(id) {
+  const go = () => moments.play(id, id === 'signal' ? () => cutscene.play('signal', sceneOver) : sceneOver);
+  if (cutscene.has(`run.${id}`)) cutscene.play(`run.${id}`, go, false, () => moments.stage?.S.dark >= 1); else go();
+}
 function sceneOver() { for (const f of toldAfter.splice(0)) f(); nextLine(); }
 let sceneRode = false, sceneHid = [], swallow = null;
 // The game's own figures of the people in a scene are put away meanwhile, or there would be two of them. null: all back.
@@ -4158,7 +4163,7 @@ const clockFor = hour => Array.from({ length: 240 }, (_, i) => i / 10).reduce((a
 // The station's train, d meters short of its place (null: none), for a scene.
 function trainAt(d) { if (!coach) return; coach.visible = d !== null; if (d !== null) coach.position.set(Math.cos(STATION.facing) * d, 0, -Math.sin(STATION.facing) * d); }
 const cutscene = createCutscene({ scene, camera, from: {
-  sound, show: repairMesh.show, keeper: () => buildKeeper(APRONS[0], false), here: () => here(), done: () => state.work?.done.length ?? 1,
+  sound, show: repairMesh.show, keeper: () => buildKeeper(APRONS[0], false), here: () => here(), done: () => state.work?.done.length ?? 1, kits: () => repairs.kits(state), night: () => daylight().day < 0.45, tide: k => { sceneTide = k; },
   you(q) {                                             // you on your bike, for the camera only: null puts it back where it is
     if (!q) { if (sceneRode) poseBike(bikeMesh, bike, false, 0.02); sceneRode = false; return; }
     sceneRode = true;
@@ -6451,12 +6456,14 @@ function skiFrame(dt, pad, now) {
   state.wind ??= freshWind(); riding.blow(dt, state.wind);
   // The bike's hands, and what they do on a bike as near as skis have it: the stick back is up on the tail (a manual), or stood still a shuffle backwards; L1 and R1, or Q and E, are the tail and the nose.
   const up = Math.max(held('KeyW', 'ArrowUp'), pad ? Math.max(0, -pad.lean) : 0), down = Math.max(held('KeyS', 'ArrowDown'), pad?.back || 0), pressed = k => pad?.pad.buttons[k]?.pressed ? 1 : 0;
-  const got = skiing.frame(dt, { steer: i.steer, tuck: i.pedal, brake: Math.max(i.brake, i.front, i.rear), back: down, press: Math.max(held('KeyE'), pressed(5)) - Math.max(held('KeyQ', 'KeyZ'), pressed(4)), legs: i.stand, hop: i.hopHeld || i.hop, pitch: down - up, fore: pad ? -pad.lean : 0, lookX: pad?.lookX || 0, lookY: -(pad?.lookY || 0) }, pad?.pad);
+  // The right stick is the feet while they are on the snow (J and L on the keys slide), and looks round and picks the grab when they are not; R2 tucks. As the boards have it (boarding.js).
+  const feet = skiing.feet(), low = pad?.pad.buttons[7]?.value ?? 0, asks = skiing.asks(pad?.pad.axes[2] || 0, pad?.pad.axes[3] || 0, dt), look = feet ? 0 : 1;
+  const got = skiing.frame(dt, { steer: i.steer, tuck: i.pedal, low, brake: Math.max(i.brake, i.front, low > 0.05 ? 0 : i.rear), slide: Math.max(-1, Math.min(1, asks.slide + held('KeyL') - held('KeyJ'))), flick: asks.flick, ease: asks.ease, back: down, press: Math.max(held('KeyE'), pressed(5)) - Math.max(held('KeyQ', 'KeyZ'), pressed(4)), legs: i.stand, hop: Math.max(+(i.hopHeld || i.hop), asks.hop), pitch: down - up, fore: pad ? -pad.lean : 0, lookX: pad?.lookX || 0, lookY: -(pad?.lookY || 0) }, pad?.pad);
   if (got.tricks.length) tricks(got.tricks);
   riding.kick = Math.max(riding.kick, got.kick);
   skiing.draw(dt, firstPerson());
   const { marks, speed } = roundYou(dt, pad, now);
-  riding.chase(dt, { pad: pad?.pad, lookX: pad?.lookX || 0, lookY: pad?.lookY || 0, eyes: firstPerson() ? skiing.eyes : null, fresh: firstFrame });
+  riding.chase(dt, { pad: pad?.pad, lookX: look * (pad?.lookX || 0), lookY: look * (pad?.lookY || 0), eyes: firstPerson() ? skiing.eyes : null, fresh: firstFrame });
   firstFrame = false;
   hud.textContent = `${US.mph(speed)} mph · skis · ${skiing.words()}`;
   afterYou(dt, now, marks, speed);
@@ -6641,9 +6648,9 @@ function getDown() { if (horseback.canStop()) { horseback.stop(); firstFrame = t
 const skisHere = lines => !SECOND && (lines.some(o => !o.l.boat && o.l.kind !== 'cable') || nearGarage() || talkTo() >= 0) && skiing.season(bike.x, bike.z);
 // How to ski, said once with keys and once with a controller: the first time each is used on skis.
 function skiWords() {
-  const how = padSeen ? 3 : 2; if ((state.ski?.told ?? 0) >= how) return;
+  const how = padSeen ? 5 : 4; if ((state.ski?.told ?? 0) >= how) return;
   (state.ski ??= { runs: 0, fell: 0, top: 0, best: {} }).told = how;
-  toast(padSeen ? 'On skis. Left stick turns; hold ✕ to skate, then tuck; L2 or R2 stops. Hold L1 or R1 to butter on the tail or the nose, and steer to spin. Hold ◯ and let go to jump. L3 is a drink or a smoke.' : 'On skis. A and D turn, W skates, then tucks, S stops. Hold Q or E to butter on the tail or the nose, and steer to spin. Hold Space and let go to jump. V, N, Y or T: a drink, a smoke, a bite.', 11);
+  toast(padSeen ? 'On skis. Left stick turns; ✕ skates, R2 tucks, L2 stops. Right stick across slides: let go still steering and the edges bite. Right stick back, then flicked forward, jumps (so does ◯). Hold L1 or R1 to butter on the tail or the nose: over any lip it throws you up.' : 'On skis. A and D turn, W skates, then tucks, S stops, J and L slide: let go still turning and the edges bite. Hold Q or E to butter on the tail or the nose: over any lip it throws you up. Hold Space and let go to jump.', 11);
 }
 function skisOn() {
   endRace(); photo.cut(); hands.letGo();
@@ -6660,7 +6667,7 @@ function boardOn(kind) {
   endRace(); photo.cut(); hands.letGo();
   const first = !state.skate;
   skating.start(kind); firstFrame = true;
-  if (first) toast(padSeen ? 'On a board. Left stick leans it; ✕ pushes; R2 tucks, L2 drags a foot. Right stick across slides; pulled back and flicked forward it ollies. L3 is a drink or a smoke. △ gets you off.' : 'On a board. A and D lean it, Space pushes, W tucks, S drags a foot. J and L slide; hold K and let go to ollie. V, N, Y or T: a drink, a smoke, a bite. Enter gets you off.', 10);
+  if (first) toast(padSeen ? 'On a board. Left stick leans it; ✕ pushes; R2 tucks, L2 drags a foot. Right stick across slides; pulled back and flicked forward it ollies, and so does ○. L1 presses the tail, R1 the nose: over an edge that springs you up. L3 is a drink or a smoke. △ gets you off.' : 'On a board. A and D lean it, Space pushes, W tucks, S drags a foot. J and L slide; hold K and let go to ollie. Z and X press the tail and nose. V, N, Y or T: a drink, a smoke, a bite. Enter gets you off.', 10);
 }
 function boardOff() {
   if (!skating.still()) return;
