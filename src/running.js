@@ -83,7 +83,7 @@ export function running({ ground, clear, by, seat: clearSeat, dial, railAt, old,
     s0 = Math.max(40, Math.min(l.len - 40, s0));
     const p = railAt(l, s0), a = p.heading + PI / 2, look = [p.x, p.y + 1.4, p.z], from = seat(look, side, high, a + 0.3, 5), end = railAt(l, s0 + ahead);
     from[1] = Math.max(from[1], p.y + 2.4);
-    return { sun: S.night ? 17.4 : undefined, shots: [{ s: 4.4, from, look: [railAt(l, s0 - 10).x, p.y + 1.2, railAt(l, s0 - 10).z], lookTo: [end.x, end.y + 1.2, end.z], near: 7, fov: 54, start: () => S.sound('bell', 620), frame: t => S.rail({ name, s: s0 - 26 + t * 9, dir: 1 }) }] };
+    return { sun: S.night ? 17.4 : undefined, shots: [{ s: 5.2, from, look: [railAt(l, s0 - 10).x, p.y + 1.2, railAt(l, s0 - 10).z], lookTo: [end.x, end.y + 1.2, end.z], near: 7, fov: 54, start: () => S.sound('bell', 620), frame: t => S.rail({ name, s: s0 - 26 + t * 9, dir: 1 }) }] };
   };
   // The clock's face i, going again since a piece of it was sent there.
   const face = i => S => { const d = again(['rack', 'rope', 'mesa', 'light'][i], [0])(S); return d && { shots: [d.shots[0]] }; };
