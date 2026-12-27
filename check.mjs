@@ -9440,6 +9440,16 @@ if (!process.env.MAP) {
     console.log(bad.length ? `\nFAILED, the sounds:\n  ${bad.join('\n  ')}` : `\n${Object.keys(PROPS).length} small sounds made`);
     failed ||= bad.length > 0;
   }
+  {                           // the little tunes (music.js): each cue has its recording and its notes, nobody has two, and they keep their distance
+    const { CUES, themeOf, may, began, skies } = await import('./src/music.js'), { TUNES } = await import('./tools/music/tunes.mjs'), { existsSync } = await import('fs'), bad = [], names = Object.values(CUES).flatMap(c => c.who ?? []);
+    for (const id in CUES) { if (!existsSync(`sounds/music/${id}.mp3`)) bad.push(`${id} has no recording`); if (!TUNES.some(t => t.id === id)) bad.push(`${id} has no notes`); if (may(id, 1000, 1000 - CUES[id].rest + 1, -Infinity) || may(id, 9999, 0, 9999 - CUES[id].again + 1) || !may(id, 9999, 0, -Infinity)) bad.push(`${id} plays when it shouldn't`); }
+    for (const id of (await import('./src/maps.js')).OPEN) if (!CUES[id]) bad.push(`${id} has no tune to arrive to`);
+    if (began(null, { horse: true, sun: 1 }) || began({ horse: true, sun: 1 }, { horse: true, sun: 1 }) || began({ horse: false, sun: 1 }, { horse: true, sun: 1 }) !== 'horse' || began({ sun: -0.01 }, { sun: 0.01 }) !== 'dawn' || began({ sun: 0.11 }, { sun: 0.09 }) !== 'dusk' || began({ sun: 0.11 }, { sun: 0.09, raining: true }) || began({ sun: null }, { sun: 1 })) bad.push('a tune begins when nothing did');
+    for (const raining of [0, 1]) for (const snowing of [0, 1]) for (const fog of [0, 1]) for (const high of [0, 1]) for (const sun of [null, -0.9, 0, 0.9]) for (const id of skies({ raining, snowing, fog, high, sun })) if (!CUES[id]?.long) bad.push(`${id} isn't a long one`);
+    if (new Set(names).size !== names.length || themeOf('Walt') !== themeOf('Dot') || themeOf('Nobody')) bad.push('somebody has the wrong tune');
+    console.log(bad.length ? `\nFAILED, the tunes:\n  ${bad.join('\n  ')}` : `\n${Object.keys(CUES).length} little tunes`);
+    failed ||= bad.length > 0;
+  }
   {                           // the generated sounds (recorded.js): each file there, none left over, a loop that joins, a street only where there are houses
     const fs = await import('fs');
     const { ONCE, PLACES, lapped } = await import('./src/recorded.js'), { streetAt } = await import('./src/earshot.js'), bad = [];

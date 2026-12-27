@@ -16,6 +16,7 @@ import { rideFirst, footFirst } from './views.js';
 import { DIALS, LEAST, STEP, strengthOf, dialsOf, measure } from './strength.js';
 import { feelLine } from './feel.js';
 import { PLACES as RADIO } from './radio.js';
+import { music } from './music.js';
 import { sayAt } from './subtitles.js';
 import * as US from './units.js';
 import { canFull, isFull, iPhone, fullscreen } from './screen.js';
@@ -23,7 +24,7 @@ import { KEYS, PAD, VIEWS, EYES, SHARPS, FOLLOWS, table } from './settinglists.j
 
 const CALLS = { skate: 'Skate style (Circle anywhere)', hold: 'Held (L2 or B)', walk: 'Walk back to it' };   // activities.js callMode
 const SEASONS = { turn: 'The year turns as you ride', spring: 'Always spring (mud season)', summer: 'Always summer', autumn: 'Always autumn', winter: 'Always winter (snow and ice)' };
-const SLIDERS = /^(stickDead|stickCurve|cardSize|saySize|strength-\w+)$/;   // the plain sliders: left and right move them a step
+const SLIDERS = /^(stickDead|stickCurve|music|cardSize|saySize|strength-\w+)$/;   // the plain sliders: left and right move them a step
 
 // bike is the physics bike (for its automatic gears); sound has setVolume(); actions has map(), parts(), free(on)
 // and unstick(), for the buttons at the top that the controller can reach. Returns
@@ -148,6 +149,8 @@ export function createSettings({ bike, sound, actions, triggers, feelCard }) {
     <label><input type="checkbox" data-opt="discLine"> Disc golf flight line
       <small>Off: a close view over your shoulder with a crosshair, and dashes for the first few yards out of your hand. On: the view from farther back with the disc's whole flight drawn as a line.</small></label>
     <label>Volume <input type="range" min="0" max="1" step="0.05" data-opt="volume"></label>
+    <label>Music <input type="range" min="0" max="1" step="0.05" data-opt="music">
+      <small>Little tunes now and then: somebody you meet, rain coming in, something mended. All the way down is off.</small></label>
     <h3>Time and seasons</h3>
     <label><input type="checkbox" data-opt="daynight"> Day and night
       <small>The sun goes down and comes up again: a day takes 30 minutes, the nights the quickest part of it. After dark you ride by moonlight and your bike light (Parts › Cockpit › Light).</small></label>
@@ -260,7 +263,7 @@ export function createSettings({ bike, sound, actions, triggers, feelCard }) {
     opt('speedCam').checked = state.settings.speedCam !== false;
     opt('bending').checked = state.settings.bending !== false;
     opt('reflections').checked = state.settings.reflections !== false;
-    opt('volume').value = state.settings.volume;
+    opt('volume').value = state.settings.volume; opt('music').value = state.settings.music ?? 0.5;
     const sd = state.settings.stickDead ?? 0.12, sc = state.settings.stickCurve ?? 1.6;
     opt('stickDead').value = sd; opt('stickCurve').value = sc;
     el.querySelector('.deadNow').textContent = `${Math.round(sd * 100)}%${sd === 0.12 ? ' (as it came)' : ''}`;
@@ -319,6 +322,7 @@ export function createSettings({ bike, sound, actions, triggers, feelCard }) {
     else if (name === 'clock') { state.clock = ((Number(value) % 24) + 24) % 24; state.settings.daynight = true; }
     else state.settings[name] = value;
     if (name === 'volume') sound.setVolume(value);
+    if (name === 'volume' || name === 'music') music.volume();
     keep();
     show();
   };
