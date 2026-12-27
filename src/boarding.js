@@ -33,8 +33,14 @@ const saved = (() => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'
 const set = { wheels: WHEELS[saved.wheels] ? saved.wheels : 'freeride', goofy: !!saved.goofy, feel: { ...FEEL, ...saved.feel }, best: saved.best || {}, dial: 0, volume: saved.volume ?? 0.7, rumble: saved.rumble !== false, board: BOARDS[saved.board] ? saved.board : 'downhill', place: saved.place === 'street' ? 'street' : 'hill', front: saved.front >= 30 && saved.front <= 52 ? saved.front : 46, rear: saved.rear >= 20 && saved.rear <= 52 ? saved.rear : 46 };
 const trucks = () => { BOARD.front = set.front * Math.PI / 180; BOARD.rear = set.rear * Math.PI / 180; };
 trucks();
+// Finn's dials of 2026-12-27 are the standard now (board.js), so a dial saved before then is turned back by as much, once: his own come out at 100%,
+// and nobody's board changes under them twice. (As settleLegs in saves.js does for the bike's strength.)
+const SETTLED = { grip: 1.4, slide: 1.3, back: 1.3, catch: 1.45, quick: 0.6, loose: 1.35 };
+const settle = !saved.settled && !!saved.feel;
+if (settle) for (const id in SETTLED) if (Number(saved.feel[id]) && Number(saved.feel[id]) !== 1) set.feel[id] = Math.round(Number(saved.feel[id]) / SETTLED[id] * 20) / 20;
 for (const [id, , lo, hi] of DIALS) set.feel[id] = clamp(Number(set.feel[id]) || 1, lo, hi);
-const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ wheels: set.wheels, goofy: set.goofy, feel: set.feel, best: set.best, volume: set.volume, rumble: set.rumble, front: set.front, rear: set.rear, board: set.board, place: set.place })); } catch { /* private window */ } };
+const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ wheels: set.wheels, goofy: set.goofy, feel: set.feel, settled: 1, best: set.best, volume: set.volume, rumble: set.rumble, front: set.front, rear: set.rear, board: set.board, place: set.place })); } catch { /* private window */ } };
+if (settle) keep();
 const feelLine = () => { const off = DIALS.filter(([id]) => set.feel[id] !== 1); return `My longboard feel (${BOARDS[set.board].name}, ${WHEELS[b?.wheels ?? set.wheels].name} wheels, ${set.goofy ? 'goofy' : 'regular'}, trucks ${set.front}/${set.rear}): ${off.length ? off.map(([id, name]) => `${name} ${Math.round(set.feel[id] * 100)}%`).join(', ') + '. The rest at 100%.' : 'everything at 100%, as it came.'}`; };
 // The rider is the one you are in the game: clothes and looks from the save, read and never written. A skate helmet goes on whatever else.
 const who = (() => { try { const r = JSON.parse(localStorage.getItem('altbike.rider') || 'null'); return { kit: { ...r?.kit, head: 'pro-tec' }, look: r?.look, now: r?.now }; } catch { return { kit: { head: 'pro-tec' } }; } })();

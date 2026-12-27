@@ -158,7 +158,7 @@ export function rails(D, base = {}) {
     // Sparks off both rails, for what is on wheels: where the horse's run says, k how hard.
     fling(H, dt, k) { for (const l of [-1, 1]) { const p = H.T.at(H.r.s, l * RAILS); H.brake = k > 0.5 ? 1 : 0; const was = H.spark; H.spark = 0.5 * k; spark(H, dt, p, true, H.r.v); H.spark = was; } H.brake = 0; },
     snore(k = 1) { sound.tone({ type: 'sawtooth', freq: 92, to: 74, len: 0.75, vol: 0.05 * k, noise: 0.6 }); sound.tone({ type: 'sine', freq: 520, to: 330, len: 0.7, vol: 0.012 * k, at: 1.0 }); },
-    meow() { sound.tone({ type: 'sawtooth', freq: 620, to: 880, len: 0.16, vol: 0.035 }); sound.tone({ type: 'sawtooth', freq: 880, to: 520, len: 0.34, vol: 0.035, at: 0.15 }); },
+    meow() { sound.chirrup(0.8); },
     // What a horse says to a platform.
     neigh(k = 1) { const n = 15; for (let i = 0; i < n; i++) { const f = (1050 - 38 * i) * k * (i % 2 ? 1.07 : 1); sound.tone({ type: 'sawtooth', freq: f, to: f * 0.95, at: i * 0.062, len: 0.075, vol: 0.05 * (1 - 0.55 * i / n) }); sound.tone({ type: 'triangle', freq: f / 2, at: i * 0.062, len: 0.075, vol: 0.07 * (1 - 0.5 * i / n) }); } noise.snort(); },
     // A white that comes up and goes: out of the dark, into the day.

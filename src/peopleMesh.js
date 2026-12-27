@@ -226,7 +226,7 @@ export function live(me, dt, want) {
 }
 
 // Sitting: want.sit is a word for the ground ('cross', 'out', 'knees', 'side') or for a wall, a roof or a dock ('edge': y is its top), or a number, 0 to 1, for a seat: the
-// seat want.seat high (0.45 m) over y, the feet want.feet [up from y, ahead] ([0, 0.45]). want.hands are then as low as they are. Each has the hips' height and pitch, the chest's lean; each foot's place and which way its knee
+// seat want.seat high (0.45 m) over y, the feet want.feet [up from y, ahead] ([0, 0.45]), want.apart out to each side (0.13: more, and it is astride something). want.hands are then as low as they are. Each has the hips' height and pitch, the chest's lean; each foot's place and which way its knee
 // goes (x is outward), its toes' pitch and turn; where the hands rest: 'knee', or a place. 'edge' is on a wall or a dock, the legs over it.
 const SITS = {
   cross: { hip: 0.12, tip: -0.08, lean: 0.1, foot: [[-0.13, 0.12, 0.24], [-0.15, 0.075, 0.31]], knee: [1.3, 0.5, 0.4], toe: 0.5, out: -1.0, hand: 'knee' },
@@ -236,9 +236,9 @@ const SITS = {
   edge: { hip: 0.105, tip: 0, lean: 0.06, foot: [[0.1, -0.33, 0.4], [0.1, -0.33, 0.44]], knee: [0.1, 0.5, 1], toe: 0.25, out: 0.1, hand: [0.19, 0.06, 0.12] },
 };
 const knee = V(0, 0, 0);
-function sitting({ sit, seat = 0.45, feet: [down, ahead] = [0, 0.45] }, k) {
+function sitting({ sit, seat = 0.45, feet: [down, ahead] = [0, 0.45], apart = 0.13 }, k) {
   if (typeof sit !== 'number') return SITS[sit] ?? SITS.edge;
-  return { hip: seat / k + 0.1, tip: 0, lean: 0.14, foot: [[0.13, 0.07 + down / k, ahead - 0.04], [0.13, 0.07 + down / k, ahead + 0.05]], knee: [0.12, 1.45, 1], toe: 0, out: 0.12, hand: 'knee' };
+  return { hip: seat / k + 0.1, tip: 0, lean: 0.14, foot: [[apart, 0.07 + down / k, ahead - 0.04], [apart, 0.07 + down / k, ahead + 0.05]], knee: [0.12 + 3 * (apart - 0.13), 1.45, 1], toe: 0, out: 0.12, hand: 'knee' };
 }
 
 // ---- Posing: every bone's matrix, in the figure's own space (+z ahead, +x the left) ----
@@ -426,6 +426,11 @@ export function posed(me, P) {
   me.userData.held.clear();
   lay(me, k);
 }
+
+// Seen from their own eyes: no head, once live() has posed them this frame.
+// And no arms, when what you aim with is drawn with hands of its own (aimhands.js).
+export function noArms(me) { for (const b of [LIMB, LIMB + PER]) me.skeleton.boneMatrices.fill(0, (b + UPPER_B) * 16, (b + THUMB_B + 1) * 16); for (const j of [2, 3]) me.skeleton.boneMatrices.fill(0, (JOINT_B + j) * 16, (JOINT_B + j + 1) * 16); me.skeleton.boneTexture.needsUpdate = true; }
+export function noHead(me) { me.skeleton.boneMatrices.fill(0, HEAD * 16, HEAD * 16 + 15); me.skeleton.boneTexture.needsUpdate = true; }
 
 // Shooting a slingshot (a can match, activities.js): the fork held out at eye height in the left hand, the pouch drawn back to the cheek in
 // the right, draw 0 to 1. One slingshot does for everyone: there is one match at a time.
