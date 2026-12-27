@@ -7318,7 +7318,7 @@ if (!process.env.MAP) {
   });
   console.log(`  onto the tama ${axis.length} ways, how far the ken leaves its axis: ${Math.max(...axis.map(o => o.off)).toFixed(1)} degrees at most (${axis.reduce((a, b) => a.off > b.off ? a : b).lands})`);
   expect(axis.every(o => o.ok), `kendama: thrown onto the tama the ken twists, or the stick does not pick the cup: ${JSON.stringify(axis.filter(o => !o.ok))}`);
-  { const s = KD.POSES.sbig, l = KD.POSES.ssmall; expect(s.y[0] > 0.8 && l.y[0] > 0.8 && s.x[1] < -0.99 && l.x[1] > 0.99, 'kendama: in sara grip the base cup is not out to the side under big cup and small cup'); }
+  { const s = KD.POSES.sbig, l = KD.POSES.ssmall; expect(s.y[0] < -0.8 && l.y[0] < -0.8 && s.x[1] < -0.99 && l.x[1] > 0.99, 'kendama: in sara grip the spike is not to the left, base cup out to the right, under big cup and small cup'); }
   const spike = new T.Vector3(0, 1, 0).applyQuaternion(K.kenQ), big = new T.Vector3(-1, 0, 0).applyQuaternion(K.kenQ).dot(K.F);
   console.log(`  the wrist: ${ways.length} changes go either way round, ${jumps.length} jump; base cup has its spike ${spike.y < -0.99 ? 'down' : 'up'}, the big cup ${big > 0.9 ? 'away from you' : 'elsewhere'}, the palm ${K.palm.y.y < 0 ? 'up' : 'down'}, the thumb ${[K.R, K.U, K.F].map(a => K.palm.x.dot(a).toFixed(1)).join(' ')} (right, up, away)`);
   expect(!ways.length && !jumps.length, `kendama: the ken goes round as you happen to face, or jumps: ${[...ways, ...new Set(jumps)]}`);

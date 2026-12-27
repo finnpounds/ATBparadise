@@ -120,11 +120,11 @@ export const POSES = {
   bird:   { x: [0, -0.21, 0.978], y: [0, 0.978, 0.21], z: [1, 0, 0], local: SEATS.bird, name: 'Bird', grip: 'ken' },
   lbird:  { x: [0, 0.21, 0.978], y: [0, 0.978, -0.21], z: [1, 0, 0], local: SEATS.lbird, name: 'Nightingale', grip: 'ken' },
   handle: { x: [0, -1, 0], y: [0, 0, 1], z: [1, 0, 0], local: SEATS.handle, name: 'Handlestall', grip: 'ken', hold: [0, TIE, 0], reach: 0.1 },
-  // Sara grip: the sarado held like a pen, spike down (GROUND_TRUTH), the base cup up. For the two outer cups the ken is laid over, base cup out to the left and a
-  // little ahead, the spike back by your wrist (Finn, 2026-12-26: "the base cup should go to the side when you're in big cup"), and the forearm rolls it from one to the other.
+  // Sara grip: the sarado held like a pen, spike down (GROUND_TRUTH), the base cup up. For the two outer cups the ken is laid over, spike to the left, base cup out to the
+  // right and a little ahead (Finn, 2026-12-26: "the spike faces to the left if you are a righty kendama player in Sara Big Cup"; "the base cup should go to the side"), and the forearm rolls it from one to the other.
   sbase:  { x: [0, 0, 1], y: [0, -1, 0], z: [-1, 0, 0], local: SEATS.base, name: 'Sara base cup', grip: 'sara' },
-  sbig:   { x: [0, -1, 0], y: [ACROSS, 0, -BACKWARD], z: [-BACKWARD, 0, -ACROSS], local: SEATS.big, name: 'Sara big cup', grip: 'sara' },
-  ssmall: { x: [0, 1, 0], y: [ACROSS, 0, -BACKWARD], z: [BACKWARD, 0, ACROSS], local: SEATS.small, name: 'Sara small cup', grip: 'sara' },
+  sbig:   { x: [0, -1, 0], y: [-ACROSS, 0, -BACKWARD], z: [-BACKWARD, 0, ACROSS], local: SEATS.big, name: 'Sara big cup', grip: 'sara' },
+  ssmall: { x: [0, 1, 0], y: [-ACROSS, 0, -BACKWARD], z: [BACKWARD, 0, -ACROSS], local: SEATS.small, name: 'Sara small cup', grip: 'sara' },
 };
 for (const p of Object.values(POSES)) {
   p.hold ??= p.grip === 'sara' ? [0, TIE, 0] : [0, 0, 0];
