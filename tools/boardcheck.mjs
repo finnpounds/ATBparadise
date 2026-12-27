@@ -3,7 +3,7 @@
 // check.mjs runs it once, with the map-less check. What it holds to is how the board is meant to ride, with room to tune inside.
 import { fileURLToPath } from 'node:url';
 import { makeHill, makeStreet, tightest, START } from '../src/boardhill.js';
-import { newBoard, step, speed, angle, switched, autopilot, hips, WHEELS, FEEL } from '../src/board.js';
+import { newBoard, step, speed, angle, switched, autopilot, hips, trigger, WHEELS, FEEL } from '../src/board.js';
 import { makeGround, boardAt } from '../src/boardground.js';
 import { ready } from '../src/grind.js';
 
@@ -29,8 +29,8 @@ export function checkBoard(say = () => {}) {
   for (const w of ['freeride', 'race']) {
     const slow = carve(w, 8, 0.8), fast = carve(w, 20, 0.8);
     say(`${WHEELS[w].name} wheels carve at ${slow.toFixed(2)} g with the stick four fifths over at 18 mph, ${fast.toFixed(2)} g at 45 mph; they hold ${WHEELS[w].grip} g`);
-    want(fast < slow - 0.05 && fast > slow - 0.24, `${w}: the same stick is ${slow.toFixed(2)} g slow and ${fast.toFixed(2)} g fast (a little calmer fast, not much)`);
-    want(slow > 0.55 * WHEELS[w].grip && slow < WHEELS[w].grip, `${w}: four fifths of the stick is not well into the wheels' grip`);   // (0.7 until the stick right over asked for 1.1 of the grip in place of 1.25)
+    want(fast < slow - 0.15 && fast > slow - 0.5, `${w}: the same stick is ${slow.toFixed(2)} g slow and ${fast.toFixed(2)} g fast (calmer fast: right over is 0.9 of the grip slow and 0.55 at 40 mph)`);   // (within 0.24 until right over stopped asking for more than the wheels hold)
+    want(slow > 0.45 * WHEELS[w].grip && slow < WHEELS[w].grip, `${w}: four fifths of the stick is not well into the wheels' grip`);   // (0.7 until the stick right over asked for 1.1 of the grip in place of 1.25)
   }
 
   // Slides, on 8%. amp: how far the slide stick goes; hold: for how long; ease: seconds taken to bring it home (0: let go).
@@ -168,12 +168,33 @@ export function checkBoard(say = () => {}) {
       want(bit.bite && !straight0.bite && !away.bite && !square.bite, 'the wheels bite when they should not, or do not when steered with the nose');
       want(bit.turned > straight0.turned + 10 && bit.turned > bit.nose && bit.kept > 0.65 && !bit.fell && bit.rough < 0.45, `biting out of a slide: ${bit.turned.toFixed(0)} degrees round (${straight0.turned.toFixed(0)} straightened), ${(bit.kept * 100).toFixed(0)}% kept, roughness ${bit.rough.toFixed(2)}`);
     }
+    // the lean stick alone (Finn, 2026-12-27: "twitchy and weird and kind of out of control"): right over, held, is a carve the wheels hold at every speed
+    {
+      const open = land(() => 0), over = (board, mph) => { const b = boardAt(open, 0, 0, 0, mph / MPH, { board }); let g = 0, off = 0, loose = false, t9 = 0; const gs = []; for (let t = 0; t < 1.5; t += DT) { step(b, { ...NONE, lean: 1 }, DT, open); const a = Math.hypot(b.ax, b.az) / 9.81; gs.push(a); g = Math.max(g, a); off = Math.max(off, Math.abs(angle(b)) / D); if (b.events.some(e => e.loose)) loose = true; } t9 = gs.findIndex(a => a > 0.9 * gs.at(-1)) * DT; return { g: gs.at(-1), peak: g, off, loose, fell: !!b.fall, t9 }; };
+      const rows = ['cruiser', 'downhill'].flatMap(board => [12, 25, 40, 55].map(mph => ({ board, mph, ...over(board, mph) })));
+      say('The lean stick right over, held: ' + rows.map(r => `${r.board} ${r.mph} mph ${r.g.toFixed(2)} g in ${r.t9.toFixed(2)} s`).join('; '));
+      for (const r of rows) want(!r.loose && !r.fell && r.off < 9 && r.peak < r.g + 0.12 && r.g > 0.5 && r.t9 > 0.3 && r.t9 < 1, `${r.board} at ${r.mph} mph with the lean stick right over: ${r.g.toFixed(2)} g (peak ${r.peak.toFixed(2)}), ${r.off.toFixed(0)} degrees off its way${r.loose ? ', wheels let go' : ''}${r.fell ? ', down' : ''}, ${r.t9.toFixed(2)} s to come`);
+      want(rows[3].g < rows[0].g - 0.2 && rows[7].g < rows[4].g - 0.2, 'right over is not a gentler turn fast than slow');
+    }
     // the slide stick under the thumb (Finn, 2026-12-27: "twitchy where it should be stable"): its travel is the board's angle, and a brush of it is nothing
     {
       const held = stick => { const b = newBoard(flat, 20, 13.4), v0 = speed(b); for (let t = 0; t < 1; t += DT) step(b, { ...NONE, slide: hips(stick) }, DT, flat); return { deg: Math.abs(angle(b)) / D, lost: (v0 - speed(b)) * MPH }; };
       const at = [0.15, 0.3, 0.45, 0.6, 0.8].map(held);
       say(`The slide stick held a second at 30 mph: ${[0.15, 0.3, 0.45, 0.6, 0.8].map((x, k) => `${x} over, ${at[k].deg.toFixed(0)} degrees and ${at[k].lost.toFixed(0)} mph off`).join('; ')}`);
       want(at[0].deg < 3 && at[1].deg > 14 && at[1].deg < 27 && at[3].deg > 40 && at[3].deg < 58 && at[4].deg > 62 && at.every((a, k) => !k || a.deg > at[k - 1].deg + 8), `the slide stick is not the angle: ${at.map(a => a.deg.toFixed(0)).join(', ')}`);
+    }
+    // R2 (Finn, 2026-12-27: "even a little r2 to slide could be nice, with slight presses working out to small slides"): its travel is the slide, the lean as it starts is the side
+    {
+      const open = land(() => 0), squeeze = (r2, lean = 0) => { const b = boardAt(open, 0, 0, 0, 13.4, { board: 'downhill' }), st = {}, v0 = speed(b), chi0 = b.chi; let most = 0, fell = false, turned = 0; for (let t = 0; t < 2.2; t += DT) { step(b, { ...NONE, lean: t < 1 ? lean : 0, slide: trigger(st, t < 1 ? r2 : 0, lean, b) }, DT, open); if (t < 1) turned = Math.abs(b.chi - chi0) / D; if (t < 1) most = Math.max(most, Math.abs(angle(b)) / D); if (b.fall) fell = b.fall; } return { deg: most, turned, lost: (v0 - speed(b)) * MPH, fell, end: Math.abs(angle(b)) / D, sw: switched(b) }; };
+      const at = [0.04, 0.2, 0.4, 0.7, 1].map(x => squeeze(x));
+      say(`R2 squeezed for a second at 30 mph: ${[0.04, 0.2, 0.4, 0.7, 1].map((x, k) => `${x} in, ${at[k].deg.toFixed(0)} degrees`).join('; ')}`);
+      want(at[0].deg < 3 && at[1].deg > 10 && at[1].deg < 26 && at[2].deg > at[1].deg + 8 && at[3].deg > at[2].deg + 12 && at[4].deg > 70 && at[4].deg < 89, `R2 is not the size of the slide: ${at.map(a => a.deg.toFixed(0)).join(', ')}`);
+      want(at.every(a => !a.fell && a.end < 4 && !a.sw), `a slide on R2 does not hook back up the way it went in: ${at.map(a => `${a.end.toFixed(0)} ${JSON.stringify(a.fell).slice(0, 60)} ${a.sw}`).join('; ')}`);
+      const line = squeeze(0.4), carved = squeeze(0.4, 0.6);
+      say(`R2 at 0.4 for a second: with the lean stick centred your way turns ${line.turned.toFixed(0)} degrees; leaned into it, ${carved.turned.toFixed(0)}`);
+      want(line.turned < 16 && carved.turned > line.turned + 12, `a slide does not go where you lean: ${line.turned.toFixed(0)} degrees centred, ${carved.turned.toFixed(0)} leaned in`);
+      const way = lean => { const b = boardAt(open, 0, 0, 0, 13.4, { board: 'downhill' }), st = {}; for (let t = 0; t < 0.6; t += DT) step(b, { ...NONE, lean, slide: trigger(st, 0.5, lean, b) }, DT, open); return angle(b); };
+      want(Math.sign(way(0.5)) === -Math.sign(way(-0.5)) && Math.abs(way(0.5)) > 0.2 && Math.abs(way(-0.5)) > 0.2, 'R2 does not slide the way you lean');
     }
     // the game's rails (railslide.js): an ollie beside one and it takes you, along it or square to it as the board lies; it ends, or you pop off
     const rails = land(() => 0, { GRINDS: [ready({ kind: 'rail', solid: true, w: 0.03, pts: [[8, 0.4, 0.4], [16, 0.4, 0.4]] })] });

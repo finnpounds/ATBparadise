@@ -59,7 +59,7 @@ export const BOARD = {
 // longboard 31% less (Heinen and others, Sports Engineering 2023); what a good skater does every time is far under that, so 0.5 m and 0.3 m were the first guesses. Finn, 2026-12-27: "ollies should be higher on all boards too": 0.8 m and 0.5 m, with the stick pulled right back.
 export const BOARDS = {
   downhill: { name: 'Downhill topmount', says: 'Finn\'s: 27 inch wheelbase, 46/46. Fast, steady, slides for ever. No tail, so no ollies.', wheels: ['freeride', 'race'] },
-  cruiser: { name: 'Comet Cruiser', says: '33 inches with a kicktail and soft wheels. Carves tight, pops a low ollie, steady into the 40s.', wheels: ['cruiser'],
+  cruiser: { name: 'Cruiser', says: '33 inches with a kicktail and soft wheels. Carves tight, pops a low ollie, steady into the 40s.', wheels: ['cruiser'],
     wheelbase: 0.51, front: 50 * D, rear: 35 * D, rear0: 35 * D, loose: 20.9, yaw: 2.3, twist: 150, pop: 0.50, spin: 5.2, pushTop: 7.2 },
   park: { name: 'Park board', says: 'A 32 inch popsicle on small hard wheels. Pops highest, flips and spins easily, twitchy past 35 mph.', wheels: ['park'],
     wheelbase: 0.362, front: 48 * D, rear: 48 * D, rear0: 48 * D, leanMax: 0.30, loose: 16.2, yaw: 1.5, twist: 130, pop: 0.80, spin: 7.5, pushTop: 6.8 },
@@ -73,6 +73,15 @@ export const FEEL = { grip: 1, slide: 1, loose: 1, quick: 1, back: 1, catch: 1, 
 // I want it to be twitchy". Until then the first fifth of the stick was already a 30 degree slide at a full g, and the last two fifths all did the same
 // thing. Returns `slide` for step(), which keeps its own curve for the keys and the computer rider. The power is a guess.
 export const hips = stick => Math.sign(stick) * (1 - (1 - Math.min(1, Math.abs(stick)) ** 1.3) ** (1 / 1.6));
+// R2 is the slide with no stick (Finn, 2026-12-27: "even a little r2 to slide could be nice, with slight presses working out to small slides"): how far
+// it is pulled is how far round, the way you are leaning as it starts, or heelside if you are not. It stops short of square, so letting it snap back
+// is never a 180: those are the stick's. st keeps the way it went ({ dir }) until the trigger is let go. Returns `slide` for step().
+export function trigger(st, r2, lean, b) {
+  const a = clamp((r2 - 0.06) / 0.94, 0, 1);
+  if (!a) { st.dir = 0; return 0; }
+  if (!st.dir) st.dir = Math.abs(lean) > 0.15 ? Math.sign(lean) : (b?.goofy ? -1 : 1) * (b && Math.cos(wrap(b.h - b.chi)) < 0 ? -1 : 1);
+  return st.dir * (1 - (1 - (0.1 + 0.78 * a ** 1.2)) ** (1 / 1.6));      // from the first of its travel a drift of 12 degrees, 20 at a fifth, 42 at half, 84 right in (guesses)
+}
 export const LOOSE = 32.4;       // m/s (72 mph: 24, times Finn's dial of 135%, 2026-12-27; it was 34 until Finn, 2026-12-26: "unstable at speed". A rider of his standing keeps the weight on the front truck, and what the shops say starts a wobble is weight too far back) where stood-up trucks begin to wobble; a full tuck is good for twice that (guess; 1.75 times until the hill was steepened). That is with a 46 degree rear truck: a lower one steers less for the same twitch of the deck, and the speed rises as the root of it (a guess at the size; the direction is what every downhill shop says of a split)
 
 export function newBoard(hill, at = START - 14, v = 0, set = {}) {
@@ -164,9 +173,17 @@ export function under(hill, s, side) {
 // Off the top of a steep wall you go up, not out: what was carrying you out over the deck goes into height, and you drift back in to come down on the
 // wall you left. On a real vert ramp that is the ramp's doing; on these walls (about 50 degrees at the top) it is help, the kind Skate gives. Along the lip you keep.
 const SMOOTH = 0.45;                                 // a park's concrete against a street, for rolling drag (guess)
-const TURN = 7.5;                                    // 1/s, how fast your weight goes over into a turn (guess; see where it is used)
-const MID = 0.45;                                    // how much of a turn the first of the stick asks for (0.55 until Finn, 2026-12-27: "too snappy in turns"; right over is as it was)
-const OVER = 1.1;                                    // right over, the stick asks for this much of what the wheels hold: a little more than they have, so it drifts (1.25 until the grip went up by Finn's 140%: it was a turn of 1.5 g, round in ten feet at 15 mph)
+const TURN = 9;                                      // 1/s, how fast your weight goes over into a turn (guess; see where it is used)
+const MID = 0.7;                                     // how much of a turn the first of the stick asks for: near even, now that right over is a turn the wheels hold (0.45 while right over was past their grip, and 0.55 before Finn's "too snappy in turns")
+// Right over, the lean stick asks for this much of what the wheels hold: a hard carve with room in hand, less of one the faster you go, because your
+// own weight cannot be thrown over as far at 40 mph as at 10. Finn, 2026-12-27, a third time: "the boards feel like twitchy and weird and kind of out
+// of control". Measured then: half the stick was 0.36 g and took 0.7 to 1 s to come; right over asked 1.1 times the grip at every speed, so from
+// 25 mph up the wheels let go, the board went 20 degrees sideways and you left the road. All of that lay in the outer half of the stick. Now the lean
+// stick alone never breaks the wheels loose on a dry road: that is the slide stick's doing. 0.9 of the grip up to 10 mph, 0.55 from 40 (guesses).
+const hold = v => 0.9 - 0.35 * clamp((v - 4.5) / 13.5, 0, 1);
+const shape = (x, v) => { const m = MID - CALM * clamp((v - 9) / 14, 0, 1); return x * (m + (1 - m) * x * x); };      // the stick's curve: at speed its middle asks for less
+const AUTO = 1.1;
+const KEEP = 0.3, INTO = -1;     // a slide's own turning with the lean stick centred; which way the lean stick counts as into it                                    // the computer rider reckons its line as it did when right over was 1.1 times the grip
 const BITE = 42 * D;                                 // the steepest a slide can be and still be carved out of by letting go (guess)
 const CALM = 0.27;                                   // how much of the stick's middle is taken away by 50 mph (guess)
 const PUMP = 0.8;                                    // how much of that work reaches the wheels (guess)
@@ -363,7 +380,7 @@ function sub(b, i, dt, hill, feel) {
   // The lean stick asks for a sideways g, not an angle: the deck tips less for the same stick as you go faster, so it is quick when slow and calm when fast.
   // Right over asks for more than the wheels hold.
   const T = Math.tan(B.front) + Math.tan(B.rear), sinMax = Math.sin(B.leanMax), per = B.wheelbase / (Math.max(v, 0.5) ** 2 * T);   // the sine of lean that makes 1 m/s2
-  const ask = clamp(i.lean, -1, 1) * (sw ? -1 : 1), calm = CALM * clamp((v - 9) / 14, 0, 1), curve   /* riding switch, your left is the board's right. At speed the middle of the stick asks for less, so a small hand is a small line change (Finn: "unstable at speed") */ = ask * (MID - calm + (1 - MID + calm) * ask * ask), gMax = OVER * W.grip * feel.grip * G * (b.foot > 0.3 ? 0.5 : 1);
+  const ask = clamp(i.lean, -1, 1) * (sw ? -1 : 1), curve   /* riding switch, your left is the board's right. At speed the middle of the stick asks for less, so a small hand is a small line change (Finn: "unstable at speed") */ = shape(ask, v), gMax = hold(v) * W.grip * feel.grip * G * (b.foot > 0.3 ? 0.5 : 1);
   // (the front wheels run at a little more slip than the rear, which the lean has to make up: at speed that is most of the lean there is)
   const makeUp = 2 / Math.PI * Math.asin(clamp(curve * gMax / (W.grip * feel.grip * G), -1, 1)) * W.peak * (SOFT - 1) / T;
   const leanTo = Math.asin(clamp(curve * gMax * per + makeUp, -sinMax, sinMax));
@@ -372,7 +389,7 @@ function sub(b, i, dt, hill, feel) {
   // off as it arrives (a spring with just enough damping not to overshoot). Finn, 2026-12-27, with lean quickness turned down to 60%: "too snappy in
   // turns". Before, the deck set off at its fastest the moment the stick moved; turning the dial down made that slower and no less sudden.
   // TURN is how fast: the lean is nine tenths there in 3.9 / TURN seconds, half a second stood up and slow, most of a second in a tuck at 50 mph (guesses).
-  const om2 = (TURN - 2 * b.tuck) * (1 - 0.3 * clamp((v - 9) / 14, 0, 1)) * feel.quick;
+  const om2 = (TURN - 1.5 * b.tuck) * (1 - 0.3 * clamp((v - 9) / 14, 0, 1)) * feel.quick;
   b.leanV += (om2 * om2 * (leanTo - b.lean) - 2 * om2 * b.leanV) * dt; b.lean += b.leanV * dt;
 
   // Speed wobbles. The trucks are steady up to a speed, further in a tuck with your weight forward on the front truck; past it, a shake builds by itself,
@@ -405,6 +422,16 @@ function sub(b, i, dt, hill, feel) {
     const A = b.axle[k]; A.a = a; A.slip = slip; A.mu = mu * used; A.load = load; A.steer = steer;
     if (a > W.peak * 1.25 && Math.abs(slip) > 1) slipping = Math.max(slipping, a);
   }
+  // A slide you asked for goes where you lean (Finn, 2026-12-27: "sliding control and grip/slip stuff being fun and intuitive is crucial"; "even a little r2 to
+  // slide could be nice"). Left to the wheels alone, a board held 20 degrees out is a 1 g corner: it left a 20 ft road within a second of the lightest squeeze.
+  // A rider on a straight pushes the board out and keeps their line; into a corner they lean on it and it carves as it drifts. So the part of the wheels' push
+  // that turns your way is kept by how far you lean into the slide: KEEP of it with the lean stick centred, all of it at six tenths over. (A game's rule: guess.)
+  // What throws you (below) is still judged on all of the wheels' push.
+  let lineX = 0, lineZ = 0;
+  if (b.out && !b.bite && v > 2 && !b.air && !offRoad) {
+    const nx = -b.vz / v, nz = b.vx / v, across = Fx * nx + Fz * nz, drop = 1 - (KEEP + (1 - KEEP) * clamp(INTO * Math.sign(across) * i.lean / 0.6, 0, 1));
+    lineX = across * nx * drop / B.mass; lineZ = across * nz * drop / B.mass;
+  }
   if (offRoad) { Fx *= 0.35; Fz *= 0.35; torque *= 0.35; }
   if (b.air) Fx = Fz = torque = 0;                                 // nothing to push on
   if (v < 0.4) torque = 0;
@@ -412,6 +439,7 @@ function sub(b, i, dt, hill, feel) {
   // Everything else that pushes: the hill, the air, the wheels' rolling drag, a foot on the road, a push.
   const area = (b.out ? B.air.stand + (B.air.glove - B.air.stand) * b.glove : B.air.stand + (B.air.tuck - B.air.stand) * b.tuck) * feel.drag;
   let ax = Fx / B.mass + pull * (p.g * tx + p.bank * tz), az = Fz / B.mass + pull * (p.g * tz - p.bank * tx);
+  ax -= lineX; az -= lineZ;
   const air = 0.5 * RHO * area * v / B.mass;
   ax -= air * b.vx; az -= air * b.vz;
   if (v > 0.05) {
@@ -467,11 +495,11 @@ function sub(b, i, dt, hill, feel) {
 // skill 0 to 1: how near the wheels' grip it will corner.
 const AMP = 0.9, EASE = 2.2;   // how far over the computer rider puts the slide stick (a touch short of square: with the grip Finn set, past square carries it off its line), and how fast it eases it home
 export function autopilot(b, hill, skill = 0.7) {
-  const W = WHEELS[b.wheels], v = speed(b), grip = W.grip * G * (0.55 + 0.3 * skill);
+  const W = WHEELS[b.wheels], v = speed(b), gripAt = u => W.grip * G * Math.min(0.55 + 0.3 * skill, 0.8 * hold(u)), grip = gripAt(v);   // (no more than the lean stick can ask for at that speed)
   // The speed each stretch ahead can be taken at, and the hardest slowing that asks of us now.
   let need = 0, tight = 0, bend = 0;
   for (let d = 4; d < 30 + v * 3.2; d += 4) {
-    const q = hill.at(b.s + d), ok = Math.sqrt((grip + G * Math.abs(q.bank)) / Math.max(1e-4, Math.abs(q.k)));
+    const q = hill.at(b.s + d), at = g => Math.sqrt((g + G * Math.abs(q.bank)) / Math.max(1e-4, Math.abs(q.k))), ok = at(gripAt(Math.min(v, at(grip))));
     const slow = (v * v - ok * ok) / (2 * Math.max(3, d - 4 - v * 0.3));
     if (slow > need) { need = slow; bend = Math.sign(q.k); }
     if (d < 26 && Math.abs(q.k) > Math.abs(tight)) tight = q.k;
@@ -481,10 +509,11 @@ export function autopilot(b, hill, skill = 0.7) {
   const to = need > W.slide * G * 0.12 && Math.abs(hill.at(b.s).k) < 0.01 ? -bend * 2 : clamp(q.k * 70, -1, 1) * (HALF - 2.3);   // out wide before a bend that needs a slide: the slide carries you in, toward the side the nose points
   const px = q.x + Math.cos(q.h) * to, pz = q.z - Math.sin(q.h) * to;
   const bearing = Math.atan2(px - b.x, pz - b.z), err = wrap(bearing - b.chi - ((b.turnRate || 0) - v * q.k) * 0.2), pull   /* (less whatever turning it already has that the road is not asking for: the lean takes its time now, and steering on the bearing alone it weaves) */ = 2 * v * v * Math.sin(err) / look;
-  const out = { lean: clamp(pull / (OVER * W.grip * G), -1, 1), tuck: 0, slide: 0, brake: 0, push: v < 4 };
+  const out = { lean: clamp(pull / (AUTO * W.grip * G), -1, 1), tuck: 0, slide: 0, brake: 0, push: v < 4 };
   { // (the stick's middle asks for less at speed: push it as much further as gets the same line)
-    const calm = CALM * clamp((v - 9) / 14, 0, 1), a = Math.abs(out.lean), was = a * (0.55 + 0.45 * a * a); let x = a;
-    for (let n = 0; n < 6; n++) x = clamp(x - (x * (MID - calm + (1 - MID + calm) * x * x) - was) / (MID - calm + 3 * (1 - MID + calm) * x * x), 0, 1);
+    const a = Math.abs(out.lean), was = a * (0.55 + 0.45 * a * a) * AUTO / hold(v); let lo = 0, hi = 1;      // the push it wants, as a share of what right over gives now
+    for (let n = 0; n < 14; n++) { const m = (lo + hi) / 2; if (shape(m, v) < was) lo = m; else hi = m; }
+    const x = (lo + hi) / 2;
     out.lean = Math.sign(out.lean) * x;
   }
   // Slide if the air alone will not get the speed off in time, glove down; then ease the stick home, as it has to be.
@@ -495,7 +524,7 @@ export function autopilot(b, hill, skill = 0.7) {
   else out.tuck = need > 0.5 && v < 13.5 ? 0 : 1;       // stood up, the air does it; never stood up at wobbling speed
   b.ai = out.slide = slide;
   if (out.push) out.tuck = 0;
-  if (slide || b.out) { out.tuck = skill < 0.8 ? 1 : 0; out.lean = clamp(out.lean, -0.4, 0.4); if (!slide) out.lean = clamp(pull / (1.6 * W.grip * G), -0.8, 0.8); }   // and steers to stay on the road as it hooks up   // a glove down, till it is good enough to stand
+  if (slide || b.out) { out.tuck = skill < 0.8 ? 1 : 0; out.lean = clamp(1.8 * pull / (W.slide * G), -0.6, 0.6); /* a slide turns as far as it is leaned into: it leans by the turn it needs (it was held to four tenths either way) */ if (!slide) out.lean = clamp(pull / (1.6 * W.grip * G), -0.8, 0.8); }   // and steers to stay on the road as it hooks up   // a glove down, till it is good enough to stand
   if (b.slideOn && Math.abs(slide) < 0.12) out.lean = 0;          // (it brings every slide back straight: steering as it lets go would carve it out along the nose)
   return out;
 }
