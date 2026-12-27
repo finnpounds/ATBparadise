@@ -202,7 +202,17 @@ export const JULY = {
   hello: ['Hal: Station.', 'I dropped Wren’s glove in a puddle. She sent it back.', 'Hal: That was YOU?', 'Hal: She showed me that glove in July.'],
   so: ['So it had already happened.', 'Hal: And she never knew who it was.', 'Hal: August comes up in February. Be by a puddle.'],
 };
-export const END = `All seven lifts run, and there are skis at every one of them. February isn’t built yet.`;
+export const BED = { goal: 'Go to bed', at: 'go to bed', say: 'Edie lent me a cabin by the fire. It’s getting warm out.', note: 'The cabin by the fire is yours. It’s getting warm out' };
+// ---- February (thaw.js). Nobody speaks till the water is only water again. ----
+export const THAW = {
+  title: 'February', hold: 'Hold up her glove',
+  seen: ['Edie: That was Wren.', 'You saw her?', 'Edie: We all did.'],
+  left: ['Edie: That was the street party. The night she left.', 'Edie: She said she’d forgotten something.'],
+  goal: 'Ring Hal from the station', at: 'use the phone', note: 'You saw her', say: 'Hal will want to know.',
+  hello: ['Hal: Station.', 'I saw her. She waved.', 'Hal: How was she?', 'Happy. She had the other glove on.'],
+  so: ['Hal: You were wheel to wheel with last August.', 'Edie says she’d forgotten something.', 'Hal: She never came back for it.', 'Hal: Come home. It’s nearly spring.'],
+};
+export const END = `That was February. The island’s yours, and all seven lifts run. Spring isn’t built yet.`;
 
 // ---- The book itself, put more plainly than Standing Water puts it (retold.js): what a scene says there, and what is said here in its place. ----
 export const TWO = ['Walt, from May', 'Walt, from November'];       // over each of them in turn, once, so that there is no doubt that there are two (Finn, 2026-12-27: "I really don't get the Walt soup thing")

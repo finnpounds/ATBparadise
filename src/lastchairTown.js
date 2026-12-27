@@ -85,6 +85,8 @@ export function createLastChair(d) {
 
   const api = {
     NAME, SPOTS, FOLK, folk, clumps, fires: [{ x: FIRE.x, y: bare(FIRE.x, FIRE.z) + 0.12, z: FIRE.z, going: lit }], groups: clumps.map(c => c.g),
+    // light(n), 0 to 1: its lamps and windows, at once and out of turn; no number and it goes by the hour again.
+    light(n = null) { if (n === null) was.night = -1; else for (const { g } of clumps) g.userData.night(n); },
     show(on) { shown = !!on; if (!on) people(false); }, fire(on = null) { kept = on; }, get shown() { return shown; }, talk: id => talk(by(id)),
     offers(x, z, add) {
       for (const o of reach(x, z)) add(o.label, o.go, { direct: true, where: o.name });

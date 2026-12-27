@@ -34,7 +34,7 @@ export function rockShape() {
 // What makes it beautiful is the shore's outline, its colours, the sky and the ripples, so those are kept whole, and the
 // mirror saves on what ripples hide: near ground in 2 m squares instead of 1 m, tree trunks without their end caps (`plainer`).
 // What the water shows when it isn't the land as it is (Standing Water): shows is what LIGHT.wlOther is while its picture is drawn, null for the usual.
-export const BELOW = { shows: null };
+export const BELOW = { shows: null, alone: false, turn: null };       // alone: not you, nor your bike, in a puddle; turn(true), turn(false): called before its picture is drawn and after, for a story whose other side has lights and an hour of its own (year/thaw.js)
 export const MIRROR = 3;
 const NEAR = 160, REACH = 220, WOODS = 340, SCALE = 1 / 3, MARGIN = 1.1, CLEAR = new THREE.Color(), POOL = 16, POOL_REACH = 80;
 export function reflections(renderer, scene, camera, sheets, waterMat, on, farLand, lights, land, houses) {
@@ -127,6 +127,7 @@ export function reflections(renderer, scene, camera, sheets, waterMat, on, farLa
     // riders, whatever has just been put up) would else be drawn where it last was.
     s.updateMatrixWorld(); s.matrixWorldAutoUpdate = false;
     if (best) picture(s, cam, target, tm, best.sh.position.y, null);
+    { const w = pool?.fine ? 1280 : 640; if (pool && poolTarget.width !== w) poolTarget.setSize(w, w / 2); }     // (fine: one that fills the view gets four times the picture)
     if (pool) picture(s, cam, poolTarget, poolMat, pool.y, pool);
     render(s, cam);
     s.matrixWorldAutoUpdate = true;
@@ -186,7 +187,7 @@ export function reflections(renderer, scene, camera, sheets, waterMat, on, farLa
     F.z = reach; if (!open) LIGHT.wlMirror.value = reach;
     // The mirror is handed only what it shows (and what holds a light), not the whole scene to look through. The slanted near
     // plane pushes the far one out, so the near land past the reach is left out here too.
-    const mine = pool ? pools.bodies() : [];
+    const mine = pool && !BELOW.alone ? pools.bodies() : [];
     mirror.layers.set(MIRROR); if (pool) mirror.layers.enable(0);
     const far = farLand()?.mesh, all = s.children, lit = new Set(lights.map(l => { while (l.parent && l.parent !== s) l = l.parent; return l; }));
     const cast = all.filter(o => {
@@ -205,7 +206,7 @@ export function reflections(renderer, scene, camera, sheets, waterMat, on, farLa
     const light = [];                         // your bike by the coarser triangles its shadow is drawn with (coarse.js)
     for (const b of mine) b.traverse(o => { const g = o.geometry; if (g?.userData.shade && !g.index) { g.index = g.userData.shade; light.push(g); } });
     s.children = cast;
-    renderer.setRenderTarget(target); render(s, mirror); renderer.setRenderTarget(was);
+    BELOW.turn?.(true); renderer.setRenderTarget(target); render(s, mirror); renderer.setRenderTarget(was); BELOW.turn?.(false);
     for (const g of light) g.index = null;
     s.children = all;
     cast.forEach((o, i) => { if (full[i]) o.geometry = full[i]; });

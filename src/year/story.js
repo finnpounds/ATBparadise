@@ -21,6 +21,7 @@ export const YEAR = [
   { id: 'asked', name: 'Standing Water, chapter four', kind: 'world', load: () => import('./asked.js'), cover: cover('4', 'Requests') },
   { id: 'white', name: 'One mitten', kind: 'set', play: async how => (await import('./train.js')).playTrain('white', how) },
   { id: 'slope', name: 'All the other ones', kind: 'world', load: () => import('./slope.js'), cover: cover('', '') },
+  { id: 'thaw', name: 'The thaw', kind: 'world', load: () => import('./thaw.js'), cover: cover('', '') },
 ];
 // Every step, with its name for watching it again.
 export const YEAR_STEPS = {
@@ -41,5 +42,6 @@ export const YEAR_STEPS = {
   asked: [['first', 'Since Christmas'], ['both', 'Whichever is open'], ['lunch', 'Shift meeting']],
   white: [['mitten', 'One mitten']],
   slope: [['van', 'The bread van'], ['rope', 'It takes two'], ['lifts', 'All seven'], ['up', 'Wren’s skis'], ['down', 'Follow Frank'], ['fire', 'Last chair'], ['glove', 'Lost gloves'], ['rest'], ['ring', 'In July'], ['after']],
+  thaw: [['rain', 'Rain in the night'], ['out', 'Wheel to wheel'], ['two', 'The other glove'], ['dry', 'They all saw'], ['rest'], ['ring', 'Nearly spring'], ['after']],
 };
 export const YEAR_WRITES = { lamps: [['dusk', 'lamps']], bridge: [['dusk', 'yours']], lift: [['day', 'lift']], signal: [['day', 'signal']], mo: [['day', 'round'], ['day', 'rest']], walt: [['day', 'round'], ['day', 'rest']], moTold: [['day', 'round'], ['day', 'rest']], waltTold: [['day', 'round'], ['day', 'rest']], gondola: [['wren', 'ride']], ferris: [['wren', 'fire']], drawn: [['bridge', 'midnight']], lifts: [['slope', 'lifts']] };
