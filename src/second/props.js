@@ -264,7 +264,7 @@ export function holdController(pad, arm, cast, n = 0) {
 }
 
 // ---- Small sounds the game has none of, out of plain tones. ----
-export const meow = (s, vol = 0.05, pitch = 1) => { s.tone({ type: 'triangle', freq: 520 * pitch, to: 830 * pitch, len: 0.16, vol }); s.tone({ type: 'triangle', freq: 830 * pitch, to: 470 * pitch, at: 0.15, len: 0.34, vol: vol * 0.9 }); s.tone({ type: 'sine', freq: 1640 * pitch, to: 960 * pitch, at: 0.14, len: 0.3, vol: vol * 0.25 }); };
+export const meow = (s, vol = 0.05, pitch = 1) => { if (s.chirrup) return s.chirrup(vol / 0.05, pitch); s.tone({ type: 'triangle', freq: 520 * pitch, to: 830 * pitch, len: 0.16, vol }); s.tone({ type: 'triangle', freq: 830 * pitch, to: 470 * pitch, at: 0.15, len: 0.34, vol: vol * 0.9 }); s.tone({ type: 'sine', freq: 1640 * pitch, to: 960 * pitch, at: 0.14, len: 0.3, vol: vol * 0.25 }); };
 export const bloop = (s, vol = 0.09) => { s.tone({ type: 'sine', freq: 330, to: 660, len: 0.13, vol }); s.tone({ type: 'sine', freq: 660, to: 880, at: 0.12, len: 0.2, vol: vol * 0.8 }); };
 export const squeak = (s, k = 1, vol = 0.03) => { s.tone({ type: 'sawtooth', freq: 620 * k, to: 980 * k, len: 0.22, vol: vol * 0.5 }); s.tone({ type: 'triangle', freq: 1240 * k, to: 1900 * k, len: 0.24, vol }); };
 // The cat, moving: at(x, y, z, face), walk(dt, speed) and sit(dt).

@@ -19,9 +19,9 @@ Kingpin Pass and Easy Street: one paved hill and one flat street, three boards w
   Flicked off to one side the board flips (toward your heels a kickflip, toward your toes a heelflip); pulled back to one side first, it is a shove-it
   (the board lands tail first, and is drawn so); both together is both. The left stick in the air turns you and the board: half a turn lands switch.
   Keys: K held and let go, with J or L to flip, with Shift to shove. Slides keep the stick's left and right: they are off while it is back or you are up.
-  A full pop lifts the wheels 20 inches on the park board and 12 on the cruiser (guesses: a simulated best ollie on a popsicle is 0.88 m and a longboard
+  A full pop lifts the wheels 31 inches on the park board and 20 on the cruiser (20 and 12 until Finn, 2026-12-27: "ollies should be higher on all boards too"; guesses: a simulated best ollie on a popsicle is 0.88 m and a longboard
   31% less, Heinen and others, Sports Engineering 2023; an everyday one is far under that). The downhill board has no tail and does not pop.
-  A flip takes 0.40 s and a shove-it 0.36: down before it is round and you are off (`flip`), so a kickflip on the cruiser needs all of its pop.
+  A flip takes 0.40 s and a shove-it 0.36: down before it is round and you are off (`flip`), so a flip needs height; since the ollies were raised even a pop with no crouch in it brings one round.
   Landing is the wheels' business: come down across the way you are going and they bite or slide by the same law as any slide.
 - Easy Street (`makeStreet` in boardhill.js; "Where" in the menu, which reloads the page): 350 m of straight at 2.5% with things on it, each a box
   along the road in `STREET_THINGS`: cones (they go over, no fall), a 5 inch parking block, a 6 inch manual pad, a 12 inch ledge, two pads with a gap,
@@ -39,7 +39,7 @@ Kingpin Pass and Easy Street: one paved hill and one flat street, three boards w
 - The board (`src/board.js`): a deck on two trucks. Tipping the deck steers both axles (tan steer = tan pivot angle x sin lean: Várszegi and Takács's
   paper on the skateboard). Each axle's wheels push only along the axle, by slip angle: up to a peak, then falling to the sliding figure over `ease`.
   The front lets go 6% later than the rear would (`SOFT`), so a carve pushes wide before it spins. The left stick asks for a side force in g, the same
-  at any speed: quick when slow, calm when fast.
+  at any speed: quick when slow, calm when fast. Right over it asks for 1.1 of what the wheels hold (`OVER`), and the deck gets there with a speed of its own (`TURN`): see Finn's third ride.
 - Speed is the hill's. Drag areas (guesses between a skier upright in a wind tunnel at 0.41 m2 and the 91 mph record needing under 0.2): tuck 0.19,
   stood 0.56, glove down 0.38; rolling 0.010; 84 kg. Top speed measured, tucked / stood: 5% 38 / 22 mph, 8% 50 / 29, 10% 57 / 33, 12% 63 / 37.
   Pushes only under 17 mph, 1.5 m/s each, 18 mph on the flat. (Before Finn's second ride: 0.24, 0.62, 0.013, and 12% gave 55 / 34.)
@@ -54,10 +54,10 @@ Kingpin Pass and Easy Street: one paved hill and one flat street, three boards w
 - Staying on: the body expects the push it had a moment ago. Wheels that hook up faster than the body follows throw you over the top (a highside);
   the measure is `b.off` against `stays` (0.38 standing). Eased home, you are with the board until it is straight (`b.with`); only stick let go
   faster than 2.2 a second counts as dumped. Gloves down or soft wheels keep you on too. Dumping the stick from four fifths on race wheels at 47 mph
-  stood up puts you down; the same on freeride wheels does not. Nothing is rolled on dice.
-- Wheels, guesses fitted to what shops say (round lip and stone ground lets go early and smoothly; square lip grips and snaps): freeride grip 0.92,
-  sliding 0.56, peak 8 degrees, ease 2.4; race 1.14, 0.76, 5.5, 0.9. Four fifths of the lean stick carves at 0.74 g and 0.92 g. A held stand-up slide
-  from 34 mph for 1.2 s: freeride 61 ft and 16 mph off, race 56 ft and 24 mph off; a check 38 ft and 5 mph.
+  stood up is one and a half times as rough as easing it home, and since Finn's dials (third ride) you ride it out; with staying on at 70% it puts you down. Nothing is rolled on dice.
+- Wheels, guesses fitted to what shops say (round lip and stone ground lets go early and smoothly; square lip grips and snaps): freeride grip 1.29,
+  sliding 0.73, peak 8 degrees, ease 2.4; race 1.60, 0.99, 5.5, 0.9; cruiser 1.20, 0.78; park 0.87, 0.52 (each 1.4 and 1.3 times what it was before Finn's dials, third ride). Four fifths of the lean stick carves at 0.82 g and 1.03 g. A held stand-up slide
+  from 34 mph for 1.2 s: freeride 53 ft and 20 mph off, race 45 ft and 30 mph off; a check 34 ft and 6 mph.
 - The feet (Finn, 2026-12-26: "bug with the longboarders foot being off the board"): a foot in the stance table is its ankle, and the rig draws the
   shoe's sole 5 cm under that with the toe out the way the knee points. So `poseAll` stands every ankle 5 cm over the deck and 4.5 cm back toward the
   heel rail when the shoe lies across the board; before, soles were in the deck and toes over the rail, and the tuck's back foot went down through it
@@ -70,9 +70,9 @@ Kingpin Pass and Easy Street: one paved hill and one flat street, three boards w
   low; a hand-down slide (2:05) is sat almost on the board with the other arm up over the head. Not taken from it: which rail that hand-down slide was on
   (not clear from behind, drawn on the heelside one), the toeside hand-down slide (none in it), and a low stood-up drift with both arms out wide (1:11),
   which the game has no stance for. Only this one video; his others, and any view from the front or side, are still to look at.
-- Speed wobble: an oscillator at 3.4 Hz that feeds itself past a speed: 54 mph stood up on 46 degree rear trucks (34 before Finn's second ride), twice that tucked (weight
+- Speed wobble: an oscillator at 3.4 Hz that feeds itself past a speed: 72 mph stood up on 46 degree rear trucks (34 at first, 54 after Finn's second ride, then his dial of 135%), twice that tucked (weight
   forward), sooner with a foot down or switch, later with a lower rear truck (by the root of the tangents; the size is a guess). Stood on a 16% hill the
-  downhill board now never gets there (43 mph is all standing gives); the park board shows it at 30 mph and is off at 32; tucking cures it. The same every time.
+  downhill board now never gets there (43 mph is all standing gives); the park board shows it at 38 mph and is not thrown; the cruiser never gets there; tucking cures it. The same every time.
 - Foot brake (L2): 0.27 g, stops from 16 mph in 31 ft. Grass throws you over 8 mph. Falls are light: a slide on the gloves, up again in two seconds.
 - Controls: left stick lean, R2 tuck (gloves in a slide), L2 foot, right stick left and right slide, ✕ push, △ again, L1 R1 gate, L3 a sip or a drag (V, N; drinks-smokes.md), Options menu,
   d-pad the feel dials while riding (grip, sliding grip, how it comes back, how easily you stay on, quickness, wobble speed, drag; "Copy my settings
@@ -81,7 +81,7 @@ Kingpin Pass and Easy Street: one paved hill and one flat street, three boards w
   makes roll, wind, the slide's howl by slip, puck and shoe scrape from noise. About -46 dBFS at 17 mph, -42 at 30: measured, never heard. Rumble
   for the break, the slide, the hook-up and the wobbles: the calls are made, never felt.
 - The check: `node tools/boardcheck.mjs` (check.mjs runs it) rides all of the above and a computer rider down the whole hill on both wheels without
-  falling (freeride 2:14, race 2:07, 54 mph at the fastest; it slides square across, as anything less carries it off its line). In a browser: `?board&test`, `window.boarding.advance(seconds, { lean, tuck, slide, brake, push })`,
+  falling (freeride 2:06, race 1:57, 54 mph at the fastest; it slides a touch short of square, and allows for the time the lean takes or it weaves). In a browser: `?board&test`, `window.boarding.advance(seconds, { lean, tuck, slide, brake, push })`,
   `?board&demo` to watch the computer ride.
 - Frame time on Finn's M3, 2026-12-26, on battery, 2048x1536, frames stepped by hand in the Claude app's browser: 3.4 ms at the top, 3.7 on the way to
   Righty at 34 mph, 2.7 by the harbour; 200 to 370 draw calls, 70,000 to 172,000 triangles. The bike game's islands are 9 to 13 ms.
@@ -134,6 +134,24 @@ Kingpin Pass and Easy Street: one paved hill and one flat street, three boards w
   - Read for it: Guinness and Red Bull on the record runs (89 to 91 mph and more in a tuck), Motion Boardshop and Vandem on wobbles and race set-ups.
     Nobody publishes a rolling drag figure for urethane; 0.010 is still a guess.
   - Guesses, unfelt: all of it. Open: whether "too slow" was the board, the hill (Kingpin Pass is a mean 11.8%) or the sense of speed.
+- **Finn's third ride (2026-12-27).** "My longboard feel (Comet Cruiser, Cruiser wheels, regular, trucks 46/40): Wheel grip 140%, Slide bite 130%,
+  Bring-back 130%, Staying on 145%, Lean quickness 60%, Truck stability 135%. The rest at 100%. too snappy in turns, weird body position of the rider.
+  https://lifesarisk.itch.io/justdownhill look to this for inspiration"; and "ollies should be higher on all boards too".
+  - His dials are the standard, on every board and wheel (he rode only the cruiser; the rest is a guess that they share it): the numbers above are
+    already multiplied. A feel saved before then is divided by the same once (`SETTLED`, `settled` in boarding.js), so his come out at 100%.
+    Grip was at the top of its dial, so he may want more still. The trucks in the menu (his 46/40) only ever turned the downhill board's: the cruiser is 50/35 whatever they say. Not changed.
+  - Snappy: the deck used to set off toward the stick at its fastest at once, so turning quickness down made a turn slower and no less sudden.
+    Now the lean has a speed (a spring damped not to overshoot, `TURN` 7.5 a second, less in a tuck and at speed), the first of the stick asks for less
+    (`MID` 0.45, was 0.55) and right over asks for 1.1 of the grip, not 1.25 (that was a 1.5 g turn, round in ten feet at 15 mph, once grip went up).
+    Measured, half stick on the cruiser at 15 mph, as he rode it against now: a tenth of the turn in 0.05 s / 0.11 s, half in 0.19 / 0.29, nine tenths
+    in 0.46 / 0.58; the fastest it builds 1.5 g a second / 0.9. Right over: 4.5 / 3.1. `TURN` 6.5 is gentler still, but the computer rider then runs off the hill: its steering wants work first.
+  - The body: standing was straight legs and stiff arms, the same in a carve as rolling. Now knees bent and chest opened toward the nose; a carve
+    has its own body each way, mixed in by the sideways push (`carveToe`, `carveHeel`; down into the knees and in over the toes, or sat back with the arms forward); stood up at speed
+    is lower with the arms a little out, not bolt upright with both straight out; in a tuck the hands are behind the back; stand-up slides have bent knees.
+  - Just Downhill cannot be played from here (a paid Windows download). Looked at: its four screenshots and its 46 second trailer, frame by frame. Taken from
+    it: the lean of a carve builds over most of a second, the whole body goes over with the arms spread, a tuck has the chest on the front thigh and
+    the hands behind. Nothing of its art, names or numbers is used.
+  - Guesses, unfelt: all of it.
 - Not felt by Finn, so open: every number above; whether stick-right is the right way round for a slide; whether easing home is too strict or too kind;
   the poses, though they are now set against video; sound. The steeper hill and grippier wheels have not been ridden by him yet.
 - Later ideas: pumping, manuals, nollies, airs that come back in; more hills; racing a ghost of your best run; rain; cones
