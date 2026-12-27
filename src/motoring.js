@@ -81,6 +81,7 @@ export function createMotoring({ scene, camera, bike, state, sound, activities, 
   }
   // A dry spot for it beside (x, z), or right there.
   function bikeSpot(at) {
+    world.feetAt(at.y);                                  // from up there: with the tide out a dock is over the head of whoever is getting out
     for (const r of [0.9, 1.4]) for (let k = 0; k < 8; k++) { const a = at.yaw + k * Math.PI / 4, x = at.x + Math.sin(a) * r, z = at.z + Math.cos(a) * r; if ((world.onFloor(x, z) || world.surfaceAt(x, z) !== 'water') && !world.bikeBlocked(x, z, 0, at.y) && Math.abs(world.height(x, z) - at.y) < 0.4) return { x, z, heading: at.yaw, lean: 0, onStand: false }; }
     return { x: at.x, z: at.z, heading: at.yaw, lean: 0, onStand: false };
   }
@@ -133,7 +134,7 @@ export function createMotoring({ scene, camera, bike, state, sound, activities, 
   function toShore(at) { const { from } = down(at, true); activities.climb(at, { from, T: 0.5, hop: 0.3 }); sound.plop?.(0.3); }
   function toWater(at, hard = 0.4) { const { from } = down({ ...at, y: at.y }, false); activities.climb({ ...at, y: under(at) }, { from, T: 0.42 + 0.2 * hard, hop: 0.5 + 0.5 * hard, water: true, hard }); }
   function thrown(hard) {
-    const b = cur, s = Math.sin(b.heading), c = Math.cos(b.heading), v = 2.6 + 2 * hard; let at = null;
+    world.feetAt(null); const b = cur, s = Math.sin(b.heading), c = Math.cos(b.heading), v = 2.6 + 2 * hard; let at = null;
     for (const [du, dv] of [[0, v], [1.8, v * 0.6], [-1.8, v * 0.6]]) { const x = b.x + s * dv + c * du, z = b.z + c * dv - s * du; if (afloat(x, z) && !world.onFloor(x, z)) { at = { x, z, yaw: b.heading, y: b.y }; break; } }
     at ??= overboard(b) && { ...overboard(b), y: b.y }; if (!at) return;
     rumble(1, 1, 260); toWater(at, 1); toast(['Over the bars and in you go.', 'Swim back to it. It waits for you.', 'That’s one way to cool off.'][told++ % 3], 3);

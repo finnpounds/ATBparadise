@@ -123,6 +123,7 @@ Fishing, canoes, the Oru, sailboats, rope swings, pond life, the shop dog, ambie
     (3 caps a keeper; two keepers get you a lobster roll). The pay, the 6 minutes a trap soaks and all their words are Claude's.
   - In and out of the water: off any deck, dock or boat you fall in with a splash and go under for a moment; △ climbs aboard a boat within 1.9 m or up on a dock. Thrown off the jet ski by hitting something
     hard or landing a hop sideways. Ridden off a dock (`dunk`), you go in and the bike is put back where it was last dry. ◯ does not bring the bike while you swim.
+  - With the tide out a dock stands up to 7 ft over the water: whatever looks for one from down there goes through `fromAbove` in motors.js (world.js leaves out floors far over your head).
   - What must not be broken: `layMarinas()` runs last, with no dice, inside `world.asLaidOut` (high water, no ice), or an island opened in January gets no dock and one opened at low tide another. A deck
     that moves is `world.setDecks`, asked by `towerFloor` and `walkBlocked`. Off a dock the sea bed can be 10 ft down, so on foot `bed()` in activities.js holds your feet 0.6 m under the surface.
   - `check.mjs`, "Boats with engines": every dock dry, level and clear, every boat out and stopped again with a way off, a way up out of the water, every seat walked to, nothing moved.

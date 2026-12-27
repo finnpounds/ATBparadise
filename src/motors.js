@@ -6,6 +6,8 @@ import * as world from './world.js';
 import { afloat, landing } from './boats.js';
 import { pieceAt } from './fishing.js';
 
+// Docks count as built whichever height you are at: with the tide out they stand over your head, where the world would leave them out (world.js feetAt, `beneath`).
+const fromAbove = f => (...a) => { const was = world.feetAt(null); try { return f(...a); } finally { world.feetAt(was); } };
 // top: flat out, m/s. push: how hard it pulls, m/s². turn: rad/s. hold: how soon it stops going sideways, 1/s. hump: the speed it climbs onto its bow wave at,
 // just before it planes. g: the hardest it corners, m/s². bank: how far it leans, rad. tall: what it needs to go under a bridge. draft: its sole or seat pad over
 // the water. All of it is a guess at how a real one of the size goes: nothing here was measured.
@@ -44,14 +46,14 @@ export function touching(kind, x, z, heading, others) {
   return others.find(o => Math.abs(o.x - x) + Math.abs(o.z - z) < 26 && between(me, ends(o.x, o.z, o.heading, o.len, o.beam)) < (K.beam + o.beam) / 2) ?? null;
 }
 // Room for one of these at (x, z) pointing at heading: its outline on open water, off every dock, quay and pile, under any bridge, clear of the other boats.
-export function fits(kind, x, z, heading, y, others = []) {
+export const fits = fromAbove(function fits(kind, x, z, heading, y, others = []) {
   const K = MOTORS[kind], s = Math.sin(heading), c = Math.cos(heading);
   for (const [u, v] of OUTLINE) {
     const px = x + s * v * K.len + c * u * K.beam, pz = z + c * v * K.len - s * u * K.beam;
     if (!floats(K, px, pz) || world.onFloor(px, pz)) return false;
   }
   return !low(x, z, y, K.tall) && !low(x + s * K.len * 0.45, z + c * K.len * 0.45, y, K.tall) && !world.blocked(x, z, 0.3, y + 0.5, K.beam * 0.4) && !world.blocked(x + s * K.len * 0.35, z + c * K.len * 0.35, 0.3, y + 0.5, K.beam * 0.3) && !touching(kind, x, z, heading, others);
-}
+});
 // The way out from whatever it is up against: round about it, where there is room.
 function clearWay(kind, m, others) {
   const K = MOTORS[kind], r = K.len * 0.5 + 0.8; let nx = 0, nz = 0;
@@ -64,10 +66,10 @@ export const nearEdge = m => Math.max(Math.abs(m.x), Math.abs(m.z)) > world.HALF
 
 // One step. input: { throttle (-1 to 1), steer (right positive, as on the bike), hop (pressed now) }. sea: { others: hulls to keep off, chop: how rough (0 to 1),
 // wake: (x, z) => how high a wake is being crossed here, m }. Returns what happened: [{ kind: 'bump' | 'scrape' | 'hop' | 'land' | 'thrown', hard }].
-export function stepMotor(m, input, dt, sea = {}) {
+export const stepMotor = fromAbove(function stepMotor(m, input, dt, sea = {}) {
   const out = []; for (let left = dt; left > 1e-6;) { const h = Math.min(left, 1 / 50); left -= h; step(m, input, h, sea, out); input = { ...input, hop: false }; }
   return out;
-}
+});
 function step(m, input, dt, sea, out) {
   const K = MOTORS[m.kind], others = sea.others ?? [], piece = pieceAt(m.x, m.z) ?? m.piece, was = m.on;
   m.piece = piece;
@@ -141,7 +143,7 @@ export const canLeave = m => Math.hypot(m.vx, m.vz) < 2.2 && m.up < 0.02;
 
 // ---- Getting off, and out of the water ----
 // The top of a dock, a pier or a quay within reach of (x, z), the water at wy: { x, z, y, yaw (in from the edge) } or null. Looked for in rings, nearest first.
-export function upOnto(x, z, wy, reach = 3, high = 2.2) {
+export const upOnto = fromAbove(function upOnto(x, z, wy, reach = 3, high = 2.2) {
   for (let r = 0.4; r <= reach; r += 0.4) for (let a = 0; a < 16; a++) {
     const h = a * Math.PI / 8, s = Math.sin(h), c = Math.cos(h), px = x + s * r, pz = z + c * r, f = world.onFloor(px, pz);
     let y = null;
@@ -152,24 +154,24 @@ export function upOnto(x, z, wy, reach = 3, high = 2.2) {
     for (const k of [0.6, 0.3, 0]) { const qx = px + s * k, qz = pz + c * k; if ((f ? world.onFloor(qx, qz) : world.surfaceAt(qx, qz) !== 'water') && !world.walkBlocked(qx, qz, y, 0.2) && Math.abs(world.height(qx, qz) - y) < 0.3) return { x: qx, z: qz, y: world.height(qx, qz), yaw: h, dock: !!f }; }
   }
   return null;
-}
+});
 // Where you get off a boat of this kind at m: a dock or a quay beside it, or the bank: { x, z, y, yaw, dock }, or null out on the water.
-export function ashore(m) {
+export const ashore = fromAbove(function ashore(m) {
   const K = MOTORS[m.kind], s = Math.sin(m.heading), c = Math.cos(m.heading), all = [];
   for (const v of [0.4, 0.15, -0.15, -0.4]) { const at = upOnto(m.x + s * v * K.len, m.z + c * v * K.len, m.y, K.beam / 2 + 1.9); if (at) all.push([Math.hypot(at.x - m.x, at.z - m.z), at]); }
   if (all.length) return all.sort((a, b) => a[0] - b[0])[0][1];
   for (const v of [0.45, 0, -0.45]) { const x = m.x + s * v * K.len, z = m.z + c * v * K.len, g = landing(x, z, m.y); if (g && Math.hypot(g.edge[0] - x, g.edge[1] - z) < K.beam / 2 + 2.6 && !g.left) return { x: g.x, z: g.z, y: world.height(g.x, g.z), yaw: g.heading, dock: false }; }
   return null;
-}
+});
 // Beside a boat in the water, where you go in: clear of its hull, on whichever side is open: { x, z, yaw } or null.
-export function overboard(m, side = 0) {
+export const overboard = fromAbove(function overboard(m, side = 0) {
   const K = MOTORS[m.kind], s = Math.sin(m.heading), c = Math.cos(m.heading);
   for (const [u, v] of [[side || 1, 0], [side ? -side : -1, 0], [side || 1, -0.3], [side ? -side : -1, -0.3], [0, -1], [0, 1]]) {
     const out = u ? K.beam / 2 + 1.1 : 0, along = u ? v * K.len : v * (K.len / 2 + 1.2), x = m.x + c * u * out + s * along, z = m.z - s * u * out + c * along;
     if (afloat(x, z) && !world.onFloor(x, z)) return { x, z, yaw: m.heading + (u ? u * Math.PI / 2 : v < 0 ? Math.PI : 0) };
   }
   return null;
-}
+});
 
 // ---- Decks you walk about on ----
 // The lobster boat, 34 ft, in its own metres (u to its left, v ahead, up from the water): what there is to stand on and walk into, as boxes { u, v, w (across), d (along), top }.
