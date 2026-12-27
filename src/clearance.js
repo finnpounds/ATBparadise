@@ -164,7 +164,7 @@ export function built() {
     const kind = world.liftKind(l), a = Math.atan2(l.ux, l.uz);
     if (kind === 'cable') continue;
     for (const s of l.stops) { const y = s.y, tall = (l.towers.find(t => t.station && Math.hypot(t.x - s.x, t.z - s.z) < 1)?.tall ?? 3) + 1.6; if (kind === 'gondola') add('lift', s.x, s.z, a, 7, 5.2, y - 1, y + tall); else { add('lift', s.x, s.z, a, 5.1, 3.6, y - 1, y + (kind === 'tbar' ? 2.8 : tall)); } }
-    if (HANGS[kind]) for (let m = 2; m < l.len; m += 4) { const y = cableY(l, m / l.len); add('chairs', l.from[0] + l.ux * m, l.from[1] + l.uz * m, a, world.LIFT_LOOK[kind].across + 0.7, 2, y - HANGS[kind], y + 0.4); }      // the chairs and what hangs from them, all the way up
+    if (HANGS[kind]) for (let m = 2; m < l.len; m += 4) { const y = cableY(l, m / l.len); add('chairs', l.from[0] + l.ux * m, l.from[1] + l.uz * m, a, world.lookOf(l).across + 0.7, 2, y - HANGS[kind], y + 0.4); }      // the chairs and what hangs from them, all the way up
     for (const t of l.towers) add('lift', t.x, t.z, a, kind === 'gondola' ? 2.6 : 1.8, 0.4, t.y + t.tall - 0.8, t.y + t.tall + 0.8), add('lift', t.x, t.z, a, 0.35, 0.35, t.y - 1, t.y + t.tall);
   }
   for (const s of METRO.stations) stand('metro', s.x, s.z, s.yaw, ENTRANCE.w / 2 + 0.7, ENTRANCE.d / 2 + 0.8, 3.8);

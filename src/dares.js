@@ -110,8 +110,40 @@ export const DARES = {
     ['The Fox Shrine', 'E', 'The fox runs to the sea', 'dash', { to: 'The Beach Lantern', par: 120 }, 'Outfoxed.'],
     ['The Founder on his High Wheel', 'E', 'Beat the Founder', 'dash', { to: 'The Common Fountain', par: 50 }, 'He did it in 1887 with no brakes and no chain.'],
   ],
+  // Loch Ring (2026-12-27, Finn: "There's not enough going on"): the lifts drop you at the top of most of them.
+  highland: [
+    // The west: Kilbrae, the machair and the moor.
+    ['The Haar Bell', 'W', 'Ring in the haar', 'hit', { at: [0, 1.85, 0], r: 0.75, from: 60 * FT }, 'A boat answered. There was no boat.'],
+    ['The Coast Road Monster', 'W', 'No photos', 'pace', { kmh: 23 * MPH }, 'She got a blurry picture of you.'],
+    ['The Loneliest Postbox', 'W', 'Last collection', 'trick', { tricks: ['skid'] }, 'Stopped on the stroke of half past four.'],
+    ['The Driftwood Stag', 'W', 'Stag night', 'air', { m: 14 * FT }, 'He did not turn his head. He noticed.'],
+    ['The Games Field', 'W', 'Toss the caber', 'trick', { tricks: ['nosepivot', '180'] }, 'End over end, and down at twelve o’clock. Nearly.'],
+    ['The Bus Shelter', 'W', 'Beat the bus', 'pace', { kmh: 26 * MPH }, 'It is not Thursday, so it was close.'],
+    ['Rubha Light', 'W', 'One flash', 'pace', { kmh: 20 * MPH }, 'Round again before it was.'],
+    ['Dùn Ardmore', 'W', 'Two thousand years', 'trick', { tricks: ['manual', 'wheelie'] }, 'Nobody has done that here since the Picts.'],
+    ['Machair Picnic Table', 'W', 'Table for one', 'air', { m: 18 * FT }, 'You were not asked to clear it. You cleared it.'],
+    ["The Angels' Share", 'W', 'Two per cent', 'dash', { to: 'The Bus Shelter', par: 160 }, 'Nothing evaporated on the way.'],
+    // The south: Balnain, the corrie, Sgùrr Mòr.
+    ['The Top Shelf', 'S', 'Never mind the road', 'dash', { to: 'The Last Biscuit', par: 50 }, 'It was shortbread. It was worth it.'],
+    ['The Halfway Seat', 'S', 'Not sitting down', 'pace', { kmh: 27 * MPH }, 'You did look, though.'],
+    ['The Balnain Library', 'S', 'Overdue', 'air', { m: 18 * FT }, 'The fine is waived.'],
+    ['The Passing Place', 'S', 'After you', 'air', { m: 18 * FT }, 'That is one way to let somebody by.'],
+    ['The Last Biscuit', 'S', 'With a coffee', 'act', { act: 'coffee' }, 'Now it is a proper stop.'],
+    // The red hill, and Camus under it.
+    ['Beinn Ruadh', 'E', 'Down to the boats', 'dash', { to: 'Camus Anchor', par: 57 }, 'The tide was going to wait anyway.'],
+    ['The Highest Creels', 'E', 'Higher than a creel', 'air', { m: 32 * FT }, 'The grouse gave you a nine.'],
+    ['The Brake Stop', 'E', 'The brake stop', 'pace', { kmh: 33 * MPH }, 'That was not the idea of it at all.'],
+    ["The Stalker's Post", 'E', 'Seen off the hill', 'air', { m: 26 * FT }, 'Every deer on the hill put its head up.'],
+    ["The Giant's Chair", 'E', 'His other foot', 'air', { m: 15 * FT }, 'He would have done it in a step.'],
+    ['Camus Anchor', 'E', 'Weigh it', 'hit', { at: [0, 0.9, 0], r: 0.9, from: 80 * FT }, 'It weighs a lot.'],
+    // The north: the moor, and the tractor's hill.
+    ['The Spare Tractor', 'N', 'Make hay', 'pace', { kmh: 26 * MPH }, 'The sun was out and everything.'],
+    ['The Weather Glass', 'N', 'Before the rain', 'dash', { to: 'Achadh Fingerpost', par: 82 }, 'It started as you got there. It always does.'],
+    ['Tobar na Cloiche', 'N', 'Make a wish', 'near', { at: [0, 0, 0], r: 10 * FT, from: 80 * FT }, 'If you say what it was it will not happen.'],
+    ['The Peat Stack', 'N', 'A bit of smoke', 'trick', { tricks: ['manual', 'wheelie'] }, 'The peat has been drying since May and that was the best thing it saw.'],
+  ],
 };
-export const SIDES = { N: 'the north', E: 'the east', S: 'the Slickrock', W: 'the west' };
+export const SIDES = { fourwinds: { N: 'the north', E: 'the east', S: 'the Slickrock', W: 'the west' }, highland: { N: 'the moor', E: 'the red hill', S: 'the corrie and the south shore', W: 'Kilbrae and the coast' } };
 
 // The dares on a map, joined to their landmarks: [{ id, side, title, kind, x, z, r, target, to, ... }].
 export function layDares(world, map) {
@@ -162,7 +194,7 @@ export function createDares({ world, map, state, won, say = () => {} }) {
     const side = list.filter(q => q.side === d.side).every(q => !open(q)), pay = PAY + (side ? SIDE_PAY : 0);
     state.caps += pay;
     note = null; since = 1;
-    won(d, { pay, side: side && SIDES[d.side], n: count(), of: list.length, ...more });
+    won(d, { pay, side: side && SIDES[map][d.side], n: count(), of: list.length, ...more });
   }
   const count = () => list.filter(d => !open(d)).length;
   const each = (kind, f) => { for (const d of list) if (d.kind === kind && open(d)) f(d); };

@@ -76,6 +76,8 @@ export function playSecond(on) { if (on) tab?.setItem(SECOND_KEY, STORY_ID === '
 const slotKey = () => `altbike.${STORY_ID}.slot${TEST}`, againKey = () => `altbike.${STORY_ID}.again${TEST}`;
 const lastStory = () => { const n = +(tab?.getItem(slotKey()) ?? local?.getItem(slotKey()) ?? 1); return SLOTS.includes(n) ? n : 1; };
 export let STORY_SLOT = lastStory();
+// Story mode (docs/story-mode.md): you come with nothing but what it has given you, and none of the older story's errands are on. No other told story is so.
+export const BARE = SECOND && STORY_ID === 'year';
 export const AGAIN = SECOND ? JSON.parse(tab.getItem(againKey())) : null;
 // A visit: a chapter of a told story played from the middle of your own game (suitcase.js), { story, part, thing, from: a test tab's address }, or null. It has a save of its own, `case`,
 // beside the three, so a story you are halfway through from the menu is left where it was; and it ends back where you stood (second/save.js goHome).

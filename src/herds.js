@@ -54,7 +54,10 @@ export function findHerds(world, biomeAt = () => [null, 0], avoid = []) {
   for (const [x, z, r] of world.STILL) keep.push([x, z, r + 34]);      // the spots stored for what is laid after the herds
   keep.push([world.SPAWN.x ?? world.SPAWN[0], world.SPAWN.z ?? world.SPAWN[1], 170]);
   const gap = (x, z) => { const [d, p, i] = world.nearestPath(x, z, p => !p.newer); return d - world.halfAt(p, i); };
-  const ok = (x, z) => Math.max(Math.abs(x), Math.abs(z)) < HALF - 20 && world.surfaceAt(x, z) === 'grass' && !world.capAt(x, z) && !world.woodsAt(x, z) && !world.blocked(x, z, 0);
+  // Loch Ring's trails came after its flocks: their ground still counts as the grass it was, so every flock keeps its place.
+  const grass = (x, z) => { if (world.surfaceAt(x, z) === 'grass') return true; if (MAP_ID !== 'highland') return false; const [d, p, i] = world.nearestPath(x, z); return !!p?.newer && d < world.halfAt(p, i) + 0.5 && gap(x, z) > 0; };
+  const ok = (x, z) => Math.max(Math.abs(x), Math.abs(z)) < HALF - 20 && grass(x, z) && !world.capAt(x, z) && !world.woodsAt(x, z) && !world.blocked(x, z, 0);
+  const off = (x, z) => { if (MAP_ID !== 'highland') return true; const [d, p, i] = world.nearestPath(x, z, p => p.newer); return !p || d - world.halfAt(p, i) > 3; };   // (but none of them stands on one)
   const ring = (x, z, r, n, test) => { let k = 0; for (let i = 0; i < n; i++) if (test(x + r * Math.sin(i / n * 6.2832), z + r * Math.cos(i / n * 6.2832))) k++; return k; };
   const quarters = [[], [], [], []];                                   // north, east, south, west
   for (let gx = -HALF + 40; gx < HALF - 40; gx += 30) for (let gz = -HALF + 40; gz < HALF - 40; gz += 30) {
@@ -84,18 +87,18 @@ export function findHerds(world, biomeAt = () => [null, 0], avoid = []) {
     const animals = [];
     for (let t = 0; t < 80 && animals.length < many; t++) {
       const a = dice(n * 100 + t, 1) * 6.2832, r = 2 + dice(n * 100 + t, 2) * 13, x = c.x + Math.sin(a) * r, z = c.z + Math.cos(a) * r;
-      if (ok(x, z) && gap(x, z) > 3 && animals.every(p => Math.hypot(p[0] - x, p[1] - z) > 2.8)) animals.push([x, z]);
+      if (ok(x, z) && gap(x, z) > 3 && off(x, z) && animals.every(p => Math.hypot(p[0] - x, p[1] - z) > 2.8)) animals.push([x, z]);
     }
     if (animals.length >= 2) herds.push({ x: c.x, z: c.z, kind, breed, name: BREEDS[kind][breed][0], animals });
   }
-  if (hill) herds.push(...roadFlocks(world, keep, herds));
+  if (hill) herds.push(...roadFlocks(world, keep, herds, off));
   return herds;
 }
 
 // Sheep on the road (Highland Isle): flocks standing about on the single-track roads and tracks out of town, as they do on
 // every Hebridean road. A point every 30 m along each road and gravel track, the best one in each 220 m stretch that is
 // open ground either side, well off town and the other herds; the sheep stand on the tread and the verges.
-function roadFlocks(world, keep, herds) {
+function roadFlocks(world, keep, herds, off) {
   const out = [], ok = (x, z) => ['grass', 'road', 'gravel'].includes(world.surfaceAt(x, z)) && !world.woodsAt(x, z) && !world.blocked(x, z, 0);
   for (const p of world.PATHS) {
     if (p.surface !== 'road' && p.surface !== 'gravel') continue;
@@ -115,7 +118,7 @@ function roadFlocks(world, keep, herds) {
       for (let t = 0; t < 60 && animals.length < 3 + Math.floor(dice(n, 13) * 4); t++) {
         const a = dice(n * 100 + t, 1) * 6.2832, r = dice(n * 100 + t, 2) * 9, ax = x + Math.sin(a) * r, az = z + Math.cos(a) * r;
         const [d, q] = world.nearestPath(ax, az);                      // on the road or its verge, not on a trail beside it
-        if (ok(ax, az) && (q.surface === 'road' || q.surface === 'gravel' || d - q.half > 2.5) && animals.every(p => Math.hypot(p[0] - ax, p[1] - az) > 1.6)) animals.push([ax, az]);
+        if (ok(ax, az) && off(ax, az) && (q.surface === 'road' || q.surface === 'gravel' || d - q.half > 2.5) && animals.every(p => Math.hypot(p[0] - ax, p[1] - az) > 1.6)) animals.push([ax, az]);
       }
       const breed = SHEEP_MIX[Math.floor(dice(n, 12) * SHEEP_MIX.length)];
       if (animals.length >= 2) out.push({ x, z, kind: 'sheep', breed, name: SHEEP[breed][0], animals, road: true });

@@ -20,7 +20,7 @@ import { RAIL } from './railway.js';
 export const ROOM_PRICE = { inn: 6, motel: 4 }, SHOWER_PRICE = 1;   // caps
 
 // The town's inn, then the ones out on the roads. `at`: the country a name belongs to (near [x, z]); without it, wherever there
-// is room farthest from the others.
+// is room farthest from the others. `put`: stays exactly where it has always been (the road by it was eased a hand's width when a trail joined it).
 const NAMES = {
   fells: ['The Sheepfold Inn', 'Fellsway Motel', 'Pickerel Motor Inn', 'The Carriage Road Lodge'],
   paradise: ['The Valley House', 'Paradise Motor Court', 'The Lazy Spoke Lodge', 'Sundown Motel'],
@@ -30,7 +30,7 @@ const NAMES = {
   tutorial: ['The Harbour Inn'],
   driftless: ['The Norskedal Hotel', 'Coulee Motel', 'Holstein Motor Lodge', 'The Supper Club Motel'],
   fellsisland: ['The Harbour House', 'Puddingstone Motor Lodge', 'The Ledges Motel', 'Lantern Motor Court'],
-  highland: ['The Kilbrae Hotel', 'Heather Bank Guest House', "The Drovers' Inn", 'Whin Cottage B&B'],
+  highland: ['The Kilbrae Hotel', 'Heather Bank Guest House', { n: "The Drovers' Inn", put: { x: 66, z: 669, face: [-1, 0] } }, 'Whin Cottage B&B'],
   redwood: ['The Tanbark Hotel', 'Big Tree Motor Lodge', 'The Fogcutter Motel', 'Banana Slug Motor Court'],
   volcano: ['The Port Ember Hotel', 'The Lava Lodge', 'Cinder Cone Motel', 'The Steam Vent Inn'],
   strade: ['Albergo del Corso', 'Pensione Girasole', 'Locanda dei Cipressi', 'Agriturismo Vento'],
@@ -167,7 +167,8 @@ export function layMotels(herds = []) {
   }
   const S = SHAPE.motel;
   for (const o of rest) {
-    const { n, at } = typeof o === 'string' ? { n: o } : o;
+    const { n, at, put: stay } = typeof o === 'string' ? { n: o } : o;
+    if (stay) { put('motel', n, stay); continue; }
     const gap = q => Math.min(Math.hypot(q.px - cx, q.pz - cz) * 1.2, ...MOTELS.map(m => Math.hypot(m.x - q.px, m.z - q.pz)));
     const far = spots.map(q => ({ q, g: gap(q) })), score = o => at ? -Math.hypot(o.q.px - at[0], o.q.pz - at[1]) : o.g;
     // Well apart and on ground that falls little; failing that on steeper; failing that nearer each other,

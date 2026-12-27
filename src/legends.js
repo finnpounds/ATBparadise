@@ -91,6 +91,8 @@ export const HERE = LEGENDS.filter(l => l.map === MAP_ID);
 const STILL = new Set(['tinycat', 'bigcat', 'owl', 'crane', 'heron', 'eagle', 'condor', 'flamingo', 'peacock']);
 export const roams = l => !STILL.has(l.kind);     // the rest graze about their patch, and keep a little way off
 
+// Where one lived before a map was given more (Loch Ring's late lifts and trails): it stays there, whatever would suit it better now.
+const KEPT = { morag: [96.7, -745.8], donner: [341.2, 445.8] };
 // Where this map's legends live: [{ ...legend, x, z, yaw, near }], near the trail each is seen from. keep: [x, z, metres] to stay clear of.
 // Ground that is dry, open enough for the animal, fairly level, 6 to 34 m off a path so it is seen from the bike, and well apart.
 export function layLegends(world, biomeAt = () => [null, 0], keep = []) {
@@ -133,7 +135,8 @@ export function layLegends(world, biomeAt = () => [null, 0], keep = []) {
     return best;
   };
   for (const l of LEGENDS) if (l.map === MAP_ID) {
-    const at = (l.biome && look(l, l.biome)) || look(l) || look({ ...l, want: 'open' }) || look({ ...l, want: 'woods' });
+    const kept = KEPT[l.id];
+    const at = (kept && { x: kept[0], z: kept[1], near: world.nearestPath(...kept, p => !!p.name)[1]?.name }) || (l.biome && look(l, l.biome)) || look(l) || look({ ...l, want: 'open' }) || look({ ...l, want: 'woods' });
     if (at) out.push({ ...l, x: at.x, z: at.z, near: at.near, yaw: dice(l.id.length, out.length + 3) * 6.283 });
   }
   return out;
