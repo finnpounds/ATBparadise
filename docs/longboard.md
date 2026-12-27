@@ -234,3 +234,21 @@ better. And implement the most obvious ones. R2 seems good." R2 stays. The ranke
 - All guesses, unfelt. Frame cost on the Mac not measured (two more draws, up to 138 small instances).
 
 - 2026-12-27: Finn, "call comet cruiser just the cruiser". The board is shown as "Cruiser" (`BOARDS.cruiser.name`); its numbers still come from the maker's page.
+
+## Corner entry, wet patches, a looser rider, wind (2026-12-27, night)
+
+Finn, on the list: "now and next seems good. Later is correctly named."; then "corner entry please, and wet patches."
+
+- **Wet patches** (`wet`, `wetAt` in boardhill.js; `WET` 0.38 in board.js). Five on Kingpin Pass, laid by rule with no dice (the first 190 m past the start
+  line, then every 251 to 373 m), 24 to 36 m long, one lane each by turns, so there is always a dry line; none on Easy Street or the islands. On one the
+  wheels hold 38% less, gripping or sliding: the lean stick right over at 13 mph is 1.03 g in the dry, and on a patch 0.79 g with the wheels letting go.
+  Drawn as a pale sheen, one mesh. The computer rider looks ahead for them. One lies in the 46 ft hairpin near 1160 m. (Where and how much: guesses.)
+  The first spacing tried (233 m) put a patch where the computer rider slides into a bend and it ran off: its line there is fragile, check after moving them.
+- **Corner entry** (`cornerEntry` in boarding.js). For the next bend tighter than 150 ft within 560 ft, the speed it can be carved at is taken as 0.62 of
+  the wheels' grip, and a yellow bar across the road with a board each side stands where, at your speed now, a 0.43 g slide has to start to get down
+  to it. It moves toward the bend as you slow and goes when you are slow enough; orange within 0.8 s, red and just ahead when it is already late.
+  "Braking marks" in the menu turns it off (`marks` in the page's save). The boards are there because the bar alone hid behind crests.
+- **A looser rider** (boardlook.js): hands drift a little and drop in a carve, the knees breathe, and the road buzzes up through the legs with speed; less
+  in a tuck, none in a slide. Stood at speed the arms are back down (they had been put out at shoulder height earlier the same day, and looked stiff).
+- **Wind** (boardfx.js): up to 26 thin streaks past the camera from 27 mph, full by 49. The view now widens to 75 degrees, not 82: wider made the rider tiny.
+- Unfelt, all of it. Not built from "now": things standing close to the road. Not measured: frame cost on the Mac (three draws more than before the day began).

@@ -196,6 +196,14 @@ export function checkBoard(say = () => {}) {
       const way = lean => { const b = boardAt(open, 0, 0, 0, 13.4, { board: 'downhill' }), st = {}; for (let t = 0; t < 0.6; t += DT) step(b, { ...NONE, lean, slide: trigger(st, 0.5, lean, b) }, DT, open); return angle(b); };
       want(Math.sign(way(0.5)) === -Math.sign(way(-0.5)) && Math.abs(way(0.5)) > 0.2 && Math.abs(way(-0.5)) > 0.2, 'R2 does not slide the way you lean');
     }
+    // wet patches (Finn, 2026-12-27: "corner entry please, and wet patches"): the same hard turn that holds in the dry lets go in the wet, and the hill has some
+    {
+      const turn = road => { const b = newBoard(road, 20, 6); let loose = false, g = 0; for (let t = 0; t < 1.2; t += DT) { step(b, { ...NONE, lean: 1 }, DT, road); if (b.events.some(e => e.loose)) loose = true; g = Math.max(g, Math.hypot(b.ax, b.az) / 9.81); } return { loose, g }; };
+      const dryT = turn(flat), wetT = turn({ ...flat, wetAt: () => 1 });
+      say(`The lean stick right over at 13 mph: ${dryT.g.toFixed(2)} g in the dry${dryT.loose ? ', loose' : ''}; on a wet patch ${wetT.g.toFixed(2)} g${wetT.loose ? ' and the wheels let go' : ''}. The hill has ${hill.wet.length} wet patches, each in one lane`);
+      want(!dryT.loose && wetT.loose && wetT.g < dryT.g - 0.15, `a wet patch does not cost grip: dry ${dryT.g.toFixed(2)} g, wet ${wetT.g.toFixed(2)} g${wetT.loose ? '' : ', never loose'}`);
+      want(hill.wet.length >= 4 && hill.wet.every(w => w.b - w.a < 5) && hill.wetAt(hill.wet[0].s0 + 5, (hill.wet[0].a + hill.wet[0].b) / 2) === 1 && hill.wetAt(hill.wet[0].s0 + 5, hill.wet[0].a < -1 ? 2.5 : -2.5) === 0, 'the wet patches leave no dry lane, or are not there');
+    }
     // the game's rails (railslide.js): an ollie beside one and it takes you, along it or square to it as the board lies; it ends, or you pop off
     const rails = land(() => 0, { GRINDS: [ready({ kind: 'rail', solid: true, w: 0.03, pts: [[8, 0.4, 0.4], [16, 0.4, 0.4]] })] });
     const grind = spin => { const b = boardAt(rails, 0, 0, Math.PI / 2, 5.5, { board: 'park' }); let popped = false; const seen = roll(rails, b, 4, (t, b) => { const pop = !popped && b.x > 6.6; if (pop) popped = true; return { ...NONE, crouch: b.x > 4 && !popped ? 1 : 0, pop, lean: b.air && !b.rail && Math.abs(b.turned) < 1.3 ? spin : 0 }; }); return seen.ev.find(e => e.railEnd)?.railEnd; };

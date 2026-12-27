@@ -53,6 +53,11 @@ export function makeHill(course = COURSE, things = null) {
     const dx = px - best.x, dz = pz - best.z, sn = Math.sin(best.h), cs = Math.cos(best.h), along = dx * sn + dz * cs, off = dx * cs - dz * sn;
     return { s: clamp(best.s + along / Math.max(0.3, 1 - best.k * off), 0, length), side: off };
   };
+  // Wet patches (Finn, 2026-12-27: "corner entry please, and wet patches"): where a spring runs over the road, the wheels hold less (board.js, WET). One
+  // lane only, by turns the left and the right, so there is always a dry line; on the hill, not the street. Laid by rule, with no dice. (Where: guess.)
+  const wet = [];
+  if (course === COURSE) for (let n = 0, s = START + 190; s < finish - 80; n++, s += 251 + 61 * (n % 3)) wet.push({ s0: s, s1: s + 24 + 6 * (n % 3), a: n % 2 ? -HALF - SHOULDER : -0.4, b: n % 2 ? 0.4 : HALF + SHOULDER });
+  const wetAt = (s, side) => { for (const w of wet) if (s > w.s0 - 2 && s < w.s1 + 2 && side > w.a - 0.4 && side < w.b + 0.4) return Math.max(0, Math.min(1, (s - w.s0 + 2) / 2, (w.s1 + 2 - s) / 2, (side - w.a + 0.4) / 0.4, (w.b + 0.4 - side) / 0.4)); return 0; };
   // Hay bales stand along the outside of every bend tighter than 30 m: runs of [from, to, side].
   const hay = [];
   for (const p of P) {
@@ -64,7 +69,7 @@ export function makeHill(course = COURSE, things = null) {
   // Places to start from, for one corner again and again: the top, then a run-up to each named bend.
   const gates = [{ name: 'The top', s: START - 14, v: 0 }];
   for (const n of names) if (Math.abs(n.turn) > 60) gates.push({ name: n.name, s: Math.max(START, n.s - 95), v: 13 });
-  return { P, at: lerp, find, length, finish, names, hay, haySide, gates, things, drop: lerp(START).y - lerp(finish).y };
+  return { P, at: lerp, find, length, finish, names, hay, haySide, gates, things, wet, wetAt, drop: lerp(START).y - lerp(finish).y };
 }
 
 // Easy Street (Finn, 2026-12-26: "having a comet cruiser and being able to ollie and stuff would be super chill"): a straight, gently falling street to
