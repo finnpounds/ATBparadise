@@ -104,6 +104,19 @@ How each map but Four Winds and Homespoke was made and what is on it. What any n
   `broch`, `phonebox` in sightMesh.js. The other seven maps hash identical to main (world, venues, hangouts, camp, people, herds and a
   7 m grid of height, surface and `blocked`). World and venues load in about 8.3 s in node against Driftless's 5.9 (the bar's search
   runs 66 m out before it finds level ground). Seen headless only; not ridden, felt or heard by Finn.
+- Loch Ring, more to do and more ways up (Finn, 2026-12-27, playing its chapter in Explore: "the lock ring is so boring. There's not enough going on, not enough lifts, not enough like ways to get up things in
+  general. The map is kind of hard to traverse, but cool"). Everything is laid late, so nothing that was there moved (hashed; `tools/fillmoved.mjs`), and `src/highland.js` is as it was. All the choices, places, names and words are Claude's.
+  - Four ways up, `NEW_LIFTS` in world.js (put in `LIFTS` by `clearLiftLines`, `newer`, so no search saw them): the Cask Line (a gondola of whisky casks, Kilbrae by the corrie to Sgùrr Mòr, 2,800 ft long), the Red Hill Railway (two cars on trestles from Loch
+    Tarsuinn up Beinn Ruadh), the Creel Chair (Camus to Beinn Ruadh) and the Tractor Tow (a T-bar run by a grey tractor, driven by a dog, at the end of the Achadh road). Open from the start, in the story too. How they are drawn: docs/lifts.md.
+  - A trail down from each, in `LATE_TRAILS` (found by `tools/latetrail.mjs`): The Long Dram, The Red Thread, Back to the Boats, Fergie's Field; berms, humps, tables, seven sights and a sprint on them are at the end of the island's lists in islandfills.js.
+  - The Thursday bus (`src/bus.js`, `src/busMesh.js`): eight stops, from any to any, bike on the rack at the back, about 14 s. In a story game it runs once the bus repair is mended; in free Explore always. It has the lifts' frame (`liftRide.on()` is true on it). While it carries you the story's
+    parked bus is hidden (`repairMesh.show.bus`). A stop finds its own clear spot by the road (`stops()`); it is told to nothing else.
+  - Sheepdog trials on the machair by the Games Field (`src/sheepdog.js`, `src/sheepdogMesh.js`): the dog is you. Five sheep, two gates, a pen, against Fly's 1:40. Slow is what works: they walk from a bike coming up slowly and scatter from a fast one; the bell frightens them.
+    `state.trials` (the map's save). Tuned on a computer dog (`tools/dogbot.mjs`), so the time and how the sheep move are guesses.
+  - 25 dares (`DARES.highland`), each proved by `tools/dareride.mjs`. `SIDES` is by map now. Three are races straight down a hill off a lift's top.
+  - What is searched for after the late trails would have moved (an inn, two of the legends, two flocks, a bench). It is held where it was: `put` in motels.js, `KEPT` in legends.js and viewpoints.js, `grass` in herds.js, and the rope swing's bank in `PAD_KEEP` (world.js).
+    Hash the finished land, not only the modules as they load, when a trail or lift is added to a map.
+  - Seen headless only, by Claude: not ridden or felt by Finn. The frame rate was not measured on a real GPU.
 - Redwood Coast (Finn, 2026-12-21: "merge and deploy new maps and keep developing new ones from that list"; the pitch: "old-growth
   giants, fern gullies, foggy fire roads up to a ridge lookout, and a lost coast beach"): map id `redwood`, after `highland` in
   `MAPS`, a ferry island off Four Winds' west, past Fog Ridge (`ISLES`; its far station, a dock on the Headlands shore, is the

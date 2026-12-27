@@ -62,7 +62,7 @@ export function normalise(x, to = 1) {
 
 // One small impact added into x at sample `at`: a burst of noise `len` s long through a resonance at f
 // with quality q (a stone rings, dirt doesn't), scaled by a.
-function hit(x, at, f, q, len, a, sr, r) {
+export function hit(x, at, f, q, len, a, sr, r) {
   const n = Math.min(x.length - at, Math.ceil(len * sr));
   if (n <= 8) return;
   const tmp = new Float32Array(n), burst = Math.max(4, Math.floor(sr * 0.0006));
@@ -73,7 +73,7 @@ function hit(x, at, f, q, len, a, sr, r) {
 }
 
 // A modal ring (a metal part's own tones dying away), added into x at sample `at`.
-function ring(x, at, partials, sr, a = 1) {
+export function ring(x, at, partials, sr, a = 1) {
   for (const [f, d, g] of partials) {
     const w = TAU * f / sr, k = Math.exp(-1 / (d * sr)), n = Math.min(x.length - at, Math.ceil(d * 7 * sr));
     for (let i = 0, e = g * a; i < n; i++, e *= k) x[at + i] += e * Math.sin(w * i);
@@ -81,7 +81,7 @@ function ring(x, at, partials, sr, a = 1) {
 }
 
 // A low thump: a sine falling in pitch, as a tyre or a body hits the ground.
-function thump(x, at, f0, f1, len, a, sr) {
+export function thump(x, at, f0, f1, len, a, sr) {
   const n = Math.min(x.length - at, Math.ceil(len * sr));
   let ph = 0;
   for (let i = 0; i < n; i++) {
@@ -91,7 +91,7 @@ function thump(x, at, f0, f1, len, a, sr) {
 }
 
 // Shaped noise: white noise through a list of filters, with an envelope function of t (0 to 1).
-function noiseBurst(x, at, len, filters, env, a, sr, r) {
+export function noiseBurst(x, at, len, filters, env, a, sr, r) {
   const n = Math.min(x.length - at, Math.ceil(len * sr)), tmp = new Float32Array(n);
   for (let i = 0; i < n; i++) tmp[i] = r.noise();
   for (const [type, f, q] of filters) biquad(tmp, type, f, q, sr);
@@ -315,7 +315,7 @@ export function chainOn(sr, seed, climb = true, front = false) {
 // mm) and dies in a few milliseconds, its pitch creeping up only a few percent as it rises (van den Doel's model), over a
 // wash of low, churning noise. So nothing here slides an octave, and most of the sound is soft and low.
 // A bubble added into x at sample `at`: f Hz, d s to die, a loud; the pitch creeps up by `rise` of itself over the bubble.
-function bubble(x, at, f, d, a, sr, rise = 0.06) {
+export function bubble(x, at, f, d, a, sr, rise = 0.06) {
   const n = Math.min(x.length - at, Math.ceil(d * 6 * sr)), k = Math.exp(-1 / (d * sr));
   let ph = 0;
   for (let i = 0, e = a; i < n; i++, e *= k) { ph += TAU * f * (1 + rise * i / n) / sr; x[at + i] += e * Math.sin(ph) * Math.min(1, i / (sr * 0.0008)); }

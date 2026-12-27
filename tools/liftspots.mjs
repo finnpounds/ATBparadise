@@ -36,7 +36,7 @@ const REACH = +(process.env.REACH || 130), ONLY = process.env.LIFT;   // how far
 // steep its trail is there, and how the trail lies by it. Null where it can't stand.
 const taken = new Map(lifts.map(l => [l, l.stops.map(s => [s.x, s.z])]));   // each lift's stations, the new ones once they are picked
 function ground(l, x, z, ux, uz, strict = true) {
-  const [a, b] = world.LIFT_LOOK[world.liftKind(l)].pad, P = (u, v) => [x + ux * u + uz * v, z + uz * u - ux * v];
+  const [a, b] = world.lookOf(l).pad, P = (u, v) => [x + ux * u + uz * v, z + uz * u - ux * v];
   const [d, p, i] = world.nearestPath(x, z, q => !q.link);
   if (!p) return null;
   const px = p.pts[i], pz = p.pts[i + 1], y = N(px, pz);
@@ -98,7 +98,7 @@ for (const l of lifts) {
     if (best && cost > best.cost) continue;
     cost += along(f, ux, uz, len) / 8 + (f.stay && !clear(f.x, f.z) ? 6 : 0) + (t.stay && !clear(t.x, t.z) ? 6 : 0);
     if (mids) {
-      for (let r = 0.3; r <= 0.72; r += 3 / len) {
+      for (let r = 0.3; r <= (l.newer ? 0.84 : 0.72); r += 3 / len) {
         const x = f.x + ux * len * r, z = f.z + uz * len * r, [d, p] = world.nearestPath(x, z);
         if (d - p.half > 14 || !clear(x, z) || N(t.x, t.z) - N(x, z) < 26) continue;
         const g = ground(l, x, z, ux, uz, false);
