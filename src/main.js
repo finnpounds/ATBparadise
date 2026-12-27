@@ -186,6 +186,8 @@ import { fitLifts } from './liftlines.js';
 import { createSkiing } from './skiing.js';
 import { createSkating } from './skating.js';
 import { createHorseback } from './horseback.js';
+import { createHorseJobs, FINDER, PAY as HORSE_PAY } from './horsejobs.js';
+import { createLetterbox } from './horsepost.js';
 import { layHorsePlaces, COURSES as HORSE_PLACES } from './horsecourse.js';
 import { cutRuns, onRun } from './pistes.js';
 import { layMetro, METRO, stationAt, legs as metroLegs } from './metro.js';
@@ -2839,6 +2841,7 @@ function missions(now = performance.now()) {
     out.push({ id: `buyer:${p.id}`, group: 'People who want a bike', title: `${p.name} wants ${aKind(p)}`, note: fit ? `Your ${fit.name} would do: ride it over` : `${p.kind.blurb} Build one and keep it in your garage`, at: { x: p.x, z: p.z }, later: !fit });
   }
   for (const c of CHALLENGES) if (!state.challenges?.includes(c.id)) out.push({ id: `challenge:${c.id}`, group: 'Challenges', title: c.name, note: `Anywhere · ${c.pay} caps`, at: null });
+  if (horseJobs && !learning(state)) out.push(...horseJobs.missions(here(), horseback.on()));
   // The moves to learn (moves.js). Only the one you picked has a place, so its jump is on the map and nobody else's waypoint goes there.
   for (const m of moves(state, padSeen, touch.active)) {
     const id = `move:${m.id}`, on = state.tracked === id;    // one just done stays till moveOn() has gone on from it
@@ -2932,7 +2935,7 @@ function placeStoryPin(now) {
 // The objective line and its pin, from where you are now. Every way of getting about calls this each frame, once its camera is
 // placed: one that doesn't leaves the pin at the size it had when you set off, huge by the time you get there.
 function goalFrame(now) {
-  const g = followed(), H = here();
+  const g = followed(), H = here(); horseWork(H, now);
   objectiveLine(g, g?.target && Math.round(Math.hypot(g.target.x - H.x, g.target.z - H.z)));
   placeStoryPin(now);
   const w = state.waypoint;                          // the beam of a lesson goes out as you reach the one who waits there
@@ -3289,6 +3292,16 @@ window.livestock = livestock;   // horses and cows out on the open grass (herds.
 const horseback = createHorseback({ scene, world, camera, bike, state, sound, livestock, activities, who: () => who(), rumble: (...a) => rumble(padNow, ...a), toast: (...a) => toast(...a), earn: (...a) => earn(...a), save: () => save(),
   setFov: (to, k = 1) => { if (Math.abs(camera.fov - to) > 0.02) { camera.fov += (to - camera.fov) * Math.min(1, k); camera.updateProjectionMatrix(); } } });
 window.horseback = horseback;
+// The horse missions and the horse finder (horsejobs.js): not before the lessons are over, nor in the told stories.
+const horseJobs = SECOND ? null : createHorseJobs({ world, herds: HERDS, courses: HORSE_PLACES, state, stock: livestock,
+  tell: (kind, n) => { missionsAt = -1; sound.coin(); toast(kind === 'post' ? `Letter ${n} in the box, ${3 - n} to go.` : `Showing off: ${n} of 3.`, 3); save(); },
+  done(job, n, finder) {
+    missionsAt = -1; state.caps += HORSE_PAY; sound.coin(); save();
+    if (finder) return speak('Horses', 'You have the horse finder', `That's ${n} horse missions done. From now on every horse shows on your map and minimap, on every island. +${HORSE_PAY} caps`, 11);
+    speak('Horses', `Done: ${job.name}`, `+${HORSE_PAY} caps.${n < FINDER ? ` ${FINDER - n} more horse mission${FINDER - n > 1 ? 's' : ''} and you get the horse finder.` : ''}`, 8);
+  } }), letterbox = horseJobs && createLetterbox(scene, world);
+window.horseJobs = horseJobs;
+function horseWork(H, now) { if (!horseJobs || learning(state) || cutscene.on()) return; horseJobs.tick(H, horseback.on() ? horseback.horse() : null, now); letterbox.show(horseJobs.box()); }
 const legends = createLegends({ scene, world, bike, places: LAIRS, light: () => daylight().day }), legendPics = legendWall(scene, world, state);   // the legendary animals, and their pictures up on the garage
 window.legends = legends;
 // Songbirds round the eye (birds.js, songbirds.js): they sing, flush from the bike, and go on the life list seen or heard.
@@ -5611,7 +5624,13 @@ function mapMarks(full) {
   // Lifts: the full map has the icon and the name at the bottom station and a dot at the others; their lines are drawn by drawLifts (minimap.js).
   for (const l of world.LIFTS) for (const p of [l.from, l.mid, l.to]) if (p && (full || Math.hypot(p[0] - H.x, p[1] - H.z) < 200)) marks.push({ x: p[0], z: p[1], color: LIFT_COLOR, icon: full && p !== l.from ? undefined : LIFT_ICON[world.liftKind(l)], kind: 'lifts', tag: p === l.from ? l.name : '', label: full && (p === l.to ? `${l.name}, top station: down to ${l.mid ? 'the middle station or ' : ''}the bottom` : `${l.name}${p === l.mid ? `, middle station: up to ${l.top || 'the top'} or down` : `: up to ${l.top || 'the top'}${l.mid ? ' or the middle station' : ''}`}`) });
   if (STATION) marks.push({ x: STATION.x, z: STATION.z, color: '#1f3b5a', icon: '🚂', kind: 'places', label: full && (TRAINS ? `${STATION.name}: trains and ferries to the other islands${LOOP.length ? ', and the Loop Line' : ''}` : STATION.name) });
-  if (!SECOND) for (const h of HERDS) if (h.kind === 'horse' && (full ? fog.seen(h.x, h.z) : Math.hypot(h.x - H.x, h.z - H.z) < 200)) marks.push({ x: h.x, z: h.z, color: '#7a4a24', icon: '🐴', kind: 'places', label: full && `Horses, ${h.animals.length} of them: walk up to one and ride it` });
+  // The horses, once you have the finder: on the full map every field, and any horse out of its own; on the minimap every horse near by as a dot, and the nearest with a horse's head, at the rim when it is far.
+  if (horseJobs?.finder()) {
+    const all = livestock.horses().filter(c => !c.ridden), near = !full && !horseback.on() && all.reduce((a, b) => a && Math.hypot(a.x - H.x, a.z - H.z) < Math.hypot(b.x - H.x, b.z - H.z) ? a : b, null);
+    if (full) for (const { h } of horseJobs.fields) marks.push({ x: h.x, z: h.z, color: '#7a4a24', icon: '🐴', kind: 'places', label: `Horses, ${h.animals.length} of them: a sugar cube and you can ride one` });
+    for (const c of all) if (full ? c.away : c !== near && Math.hypot(c.x - H.x, c.z - H.z) < 300) marks.push({ x: c.x, z: c.z, color: '#7a4a24', icon: full ? '🐴' : undefined, kind: 'places', label: full && `${c.name}, out of its field` });
+    if (near) marks.push({ x: near.x, z: near.z, color: '#7a4a24', icon: '🐴', guide: true, kind: 'places' });
+  }
   for (const c of HORSE_PLACES) if (full ? fog.seen(c.x, c.z) : Math.hypot(c.x - H.x, c.z - H.z) < 250) marks.push({ x: c.x, z: c.z, color: state.horse?.shoes[c.id] ? '#d9a62e' : '#5b4630', icon: '🏇', kind: 'places', label: full && `${c.name}: ${state.horse?.shoes[c.id] ? 'you have its golden horseshoe' : 'only a horse gets up there'}` });
   for (const s of METRO.stations) if (full || Math.hypot(s.x - H.x, s.z - H.z) < 200) marks.push({ x: s.x, z: s.z, color: '#25406b', icon: '🚇', kind: 'places', label: full && `${s.name}: the metro${metro.isOpen(s.id) ? '' : ', closed for repairs'}` });
   for (const l of flying.launches()) if (full || Math.hypot(l.x - H.x, l.z - H.z) < 250) marks.push({ x: l.x, z: l.z, color: '#f08a24', icon: '🪂', kind: 'places', label: full && `${l.name}: a hang glider to fly down` });
