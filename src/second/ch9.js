@@ -49,20 +49,21 @@ export function steps(D) {
       S.look(V(3.95, 1.66, 1.02), V(4.7, 1.0, 1.5), 46); yield* S.fade(0, 0.25);
       const hand0 = V(3.95, 0.95, 1.3), grab = k => { const p = hand0.clone().lerp(V(c0.x, c0.y + 0.06, c0.z), smooth(k)); arm.grip(p, V(p.x - 0.22, p.y - 0.14, p.z - 0.3), V(0, 1, 0), 0.034, lerp(0.3, 0.62, smooth(k))); };
       grab(0); yield* S.hold('Take a beer out of the snow', 0.8, k => grab(k)); sound.footstep?.('snow');
-      for (let k = 0; k < 1;) { k = Math.min(1, k + (yield) * 1.1); const p = c0.clone().lerp(V(4.28, 1.33, 1.2), smooth(k)); beer.position.copy(p); beer.rotation.z = 0.12 * Math.sin(k * 3); cap.position.copy(p).y += 0.125; const q = V(p.x, p.y + 0.06, p.z); arm.grip(q, V(q.x - 0.22, q.y - 0.2, q.z - 0.24), V(0, 1, 0), 0.034, 0.62); }
+      for (let k = 0; k < 1;) { k = Math.min(1, k + (yield) * 1.1); const p = c0.clone().lerp(V(4.28, 1.33, 1.2), smooth(k)); S.look(V(3.95, 1.66, 1.02), V(4.7, 1.0, 1.5).lerp(V(4.89, 1.4, 1.52), smooth(k)), 46); beer.position.copy(p); beer.rotation.z = 0.12 * Math.sin(k * 3); cap.position.copy(p).y += 0.125; const q = V(p.x, p.y + 0.06, p.z); arm.grip(q, V(q.x - 0.22, q.y - 0.2, q.z - 0.24), V(0, 1, 0), 0.034, 0.62); }
       yield* S.wait(0.35); { const v = V(0, 0, 0); let puffed = 0; for (let q = 0; q < 0.7;) { const dt = yield; q += dt; if (!puffed) { puffed = 1; sound.tone({ type: 'triangle', freq: 1100, to: 500, len: 0.16, vol: 0.05, noise: 1 }); } v.y -= 6 * dt; cap.position.x += 0.5 * dt; cap.position.y += v.y * dt; } cap.visible = false; }      // he blows the snow off
-      yield* S.wait(0.5); arm.hide(); beer.visible = false; heap.visible = false;
+      yield* S.wait(0.5); yield* S.fade(1, 0.25); arm.hide(); beer.visible = false; heap.visible = false; sound.clack(0.5, 0.5);      // the door is shut in winter: he is through it in the dark
       // Back in. It's done. He doesn't look at what it says; he looks for somewhere to put the can.
-      yield* go([[[3.95, 1.66, 1.02], [2.4, 1.3, 0.55]], [[2.2, 1.64, 0.55], [-0.6, 1.0, -1.4]], [[0.1, 1.6, -0.3], [-0.95, 0.9, -1.7]], [[-0.93, 1.2, -0.98], [-0.93, 0.86, -1.6]]], 3.4);
+      S.look(V(2.2, 1.64, 0.55), V(-0.6, 1.0, -1.4), 52); S.par(S.fade(0, 0.3)); yield* go([[[2.2, 1.64, 0.55], [-0.6, 1.0, -1.4]], [[0.1, 1.6, -0.3], [-0.95, 0.9, -1.7]], [[-0.93, 1.2, -0.98], [-0.93, 0.86, -1.6]]], 2.6);
       beer.visible = true; beer.position.set(-1.3, top, -1.42); sound.clack(0.6, 0.4); yield* S.wait(0.7);
       away = false; year.live = true; const draw = at.l.screen.draw; at.l.screen.draw = () => {}; yield* H.pickUp(at.l, at.arm, at.cast); at.l.screen.draw = draw;
     }, { season: 'winter', friend: { shoes: 'in', note: 'going up\nsaturday.\ncome' } });
   }
-  // The laptop by itself, and the cat. Every leaf on the street goes by; it slows, and stops in January.
+  // The laptop by itself, and the cat. Every leaf on the street goes by; it slows, and stops in January. The street's camera is set by hand, not with look(): that says where
+  // his own eyes are (ownarm.js), and his head went off after them as he picked the controller up.
   function* year(H, G, l) {
     const { S, top, sound } = H, cat = theCat(); S.add(cat.root); cat.root.scale.setScalar(0.88); cat.at(-0.4, top, -1.5, -2.0); cat.q.lie = 1; cat.q.headYaw = 0;
     const eye = ground(66, -37.2, 2.3), aim = ground(14, -30, 2.2), T = { m: SUMMER, on: 1, live: true, t: 0 }; D.b.x = 48; D.b.z = -35; host.updateTiles(48, -35);
-    const ctx = l.screen.ctx, paint = dt => { host.month(T.m % 12); host.clock(12.5); G.air(dt); D.S.look(eye, aim, 50); G.paint(ctx, 0, 0, 1024, 672); l.screen.texture.needsUpdate = true; };
+    const ctx = l.screen.ctx, cam = D.camera, paint = dt => { host.month(T.m % 12); host.clock(12.5); G.air(dt); cam.position.copy(eye); cam.up.set(0, 1, 0); cam.fov = 50; cam.updateProjectionMatrix(); cam.lookAt(aim); G.paint(ctx, 0, 0, 1024, 672); l.screen.texture.needsUpdate = true; };
     let n = 0; year.live = true; S.par((function* () { for (;;) { const dt = yield; T.t += dt; cat.step(dt, 0, T.t); if (year.live && n++ % 2 === 0) paint(dt * 2); } })());
     const glow = S.add(new THREE.PointLight(0xffffff, 0.9, 1.6, 1.5)); glow.position.set(-0.93, top + 0.2, -1.5); paint(0.1);
     S.par(S.shot([[-1.62, 1.12, -0.86], [-0.7, 0.86, -1.72], 40], [[-1.5, 1.08, -0.95], [-0.68, 0.87, -1.72], 36], 15, false)); S.dark = 0;

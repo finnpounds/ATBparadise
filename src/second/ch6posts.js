@@ -122,7 +122,7 @@ export function posts(D) {
     const left = () => want.filter(w => !w.got), words = () => `Ida’s book: ${left().map(w => w[0]).join(', ')}`;
     yield* here(); yield* S.wait(0.8); yield* D.talk(F, ['I’m making a book of what there is.', 'It’s been like this for hours. I think it’s waiting for you.', 'Use mine.']);
     D.goal(words(), at, ' · 0 of 3'); let taken = state.photos ?? 0;
-    const lend = D.offer(() => F.want, 'use Ida’s camera', () => D.host.activities.takePicture(), 4.5);
+    const lend = D.offer(() => F.want, 'use Ida’s camera', () => D.host.activities.takePicture(), 12);
     while (left().length) {
       yield; if ((state.photos ?? 0) <= taken) continue; taken = state.photos; D.camera.getWorldDirection(look);
       const hit = left().filter(w => w[1]()); hit.forEach(w => { w.got = true; }); if (hit.length) S.say(hit.length > 2 ? 'That’s all of it. In one.' : hit.length > 1 ? 'Two in one. I didn’t know you could.' : hit[0][2]); else S.say('That’s a good one. It isn’t in the book yet.');
