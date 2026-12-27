@@ -60,7 +60,8 @@ function lay() {
     const y = wy + DECK, stay = always + (P.gap ?? 1);
     // From dry ground: a ramp from where the bank is no more than a third steeper or lower than the boards.
     const wetEnd = v => [-1, 0, 1].some(u => world.surfaceAt(...at(u, v - 0.4)) === 'water');      // (a bank that runs slantwise)
-    let foot = first - 1; while (foot > first - 9 && (wetEnd(foot) || Math.abs(ground(foot) - y) > 0.34 * (first + 1 - foot))) foot -= 0.5;
+    const steep = v => [0.5, 1, 1.5].some(d => Math.abs(ground(v - d) - ground(v - d + 0.5)) > 0.27);                          // nor off the brow of a bank too steep to ride back up
+    let foot = first - 1; while (foot > first - 9 && (wetEnd(foot) || steep(foot) || Math.abs(ground(foot) - y) > 0.34 * (first + 1 - foot))) foot -= 0.5;
     const boats = []; let long = stay + 3;
     for (const [side, list] of [[1, P.left], [-1, P.right]]) { let v = stay + 1.5; for (const kind of list ?? []) { const K = MOTORS[kind]; boats.push({ kind, u: side * (WIDE / 2 + K.beam / 2 + 0.22), v: v + K.len / 2 }); v += K.len + 1.4; } long = Math.max(long, v - 0.6); }
     const boards = (v0, v1, y0, y1, w = WIDE) => { const [x, z] = at(0, (v0 + v1) / 2); floors.push({ k: 'dock', x, z, s, c, hw: w / 2, hd: (v1 - v0) / 2, y: (y0 + y1) / 2, fall: (y0 - y1) / (v1 - v0), stone: false, marina: true }); return [v0, v1, y0, y1]; };
