@@ -11,7 +11,7 @@ import { MARINAS, MOORED, TRAPS } from './marinas.js';
 import { motorMesh, dockMesh, buoys, looseTrap, lobsterMesh, createWake } from './motorMesh.js';
 import { pieceAt } from './fishing.js';
 import { afloat, BOATS } from './boats.js';
-import { person, live, act, noHead, smokeAt as lips } from './peopleMesh.js';
+import { person, live, act, noHead, noArms, smokeAt as lips } from './peopleMesh.js';
 import { shown, shownBody } from './showing.js';
 import { addTo, addBeer } from './snacks.js';
 import * as US from './units.js';
@@ -59,7 +59,7 @@ export function createMotoring({ scene, camera, bike, state, sound, activities, 
   const place = b => LOBSTER.seats.forEach((s, k) => { const q = (b.seats ??= [])[k] ??= { n: s.n }; [q.x, q.z] = outOf(b, s.u, s.v); q.y = b.y + s.y - 0.1; q.a = b.heading + s.a; });
   for (const b of decks) { place(b); b.seats.forEach(q => activities.seat(q)); }
 
-  let cur = null, left = null, bikeOn = null, ashoreAt = null, pilot = null, pilotKey = '', gone = null, near = [], nearAt = 0, hand = null, smoke = null, yaw = 0, look$ = 0, tip = 0, idle = 9, mx = 0, my = 0, fresh = true, kick = 0, job = null, shake = 0, locked = false, laid = null, t = 0, told = 0;
+  let aimed = null, cur = null, left = null, bikeOn = null, ashoreAt = null, pilot = null, pilotKey = '', gone = null, near = [], nearAt = 0, hand = null, smoke = null, yaw = 0, look$ = 0, tip = 0, idle = 9, mx = 0, my = 0, fresh = true, kick = 0, job = null, shake = 0, locked = false, laid = null, t = 0, told = 0;
   shownBody(() => cur && pilot);
   const drive = e => cur && document.pointerLockElement && Math.abs(e.movementX) + Math.abs(e.movementY) < 200;
   addEventListener('mousemove', e => { if (drive(e)) { mx += e.movementX; my += e.movementY; } });
@@ -293,12 +293,21 @@ export function createMotoring({ scene, camera, bike, state, sound, activities, 
       const s = b.g.userData.seat, e = gone ? 1 - (1 - gone.t) ** 2 : 1, a = 1 - e, [r, l] = POSE[b.kind], turn = (b.steer$ ?? 0), busy = hand && hand.what;
       // Over the side and into the seat; then leaning into what it does.
       const hands = b.kind === 'jetski' ? [busy ? null : [r[0], r[1], r[2] + 0.1 * turn], [l[0], l[1], l[2] - 0.1 * turn]] : b.kind === 'skiff' ? [null, [l[0] + 0.1 * turn, l[1], l[2]]] : b.kind === 'airboat' ? [null, [l[0], l[1], l[2] - 0.12 * turn]] : [null, l];
-      live(pilot, dt, { x: s.x + (gone ? gone.u * a : 0), y: s.y + (gone ? gone.y * a + 0.45 * Math.sin(Math.PI * gone.t) : 0), z: s.z + (gone ? gone.v * a : 0), face: 0, glide: true, look: Math.abs(look$) > 0.3 ? [s.x + 10 * Math.sin(look$), s.y + 1.4, s.z + 10 * Math.cos(look$)] : [s.x - 3 * turn, s.y + 1.2, s.z + 10],
+      if (aimed) { hands[0] = aimed.hands[0]; hands[1] = aimed.hands[1]; }   // both on what you are shooting with (mounted.js)
+      live(pilot, dt, { x: s.x + (gone ? gone.u * a : 0), y: s.y + (gone ? gone.y * a + 0.45 * Math.sin(Math.PI * gone.t) : 0), z: s.z + (gone ? gone.v * a : 0), face: aimed ? aimed.turn : 0, glide: true, look: aimed ? [s.x + 10 * Math.sin(aimed.rel), s.y + 1.2, s.z + 10 * Math.cos(aimed.rel)] : Math.abs(look$) > 0.3 ? [s.x + 10 * Math.sin(look$), s.y + 1.4, s.z + 10 * Math.cos(look$)] : [s.x - 3 * turn, s.y + 1.2, s.z + 10],
         ...(s.stand ? { sit: 0, rest: 1 } : { sit: gone && gone.t < 0.35 ? 0 : 1, seat: s.seat, feet: s.feet, apart: s.apart }), hands: gone ? undefined : hands, ...(busy ? { sesh: { hold: hand.what, id: hand.id, left: hand.left }, lift: hand.lift ?? 0 } : null) });
       pilot.visible = true; smoke = null;
       if (busy && hand.what === 'smoke' && pilot.userData.held.k > 0.9) { b.g.updateMatrixWorld(true); const q = lips(pilot); smoke = { tip: q.tip, mouth: q.mouth, vel: [b.vx, 0, b.vz], dir: q.dir.applyAxisAngle(UP, b.heading) }; }
       if (firstPerson) noHead(pilot);
+      if (aimed?.first) noArms(pilot);
     },
+    // For shooting from it (mounted.js): not while climbing in or hauling a trap. The hands are kept as the boat has them, since it has moved on by the next time it is drawn.
+    mount: () => cur && pilot && !gone && !job ? { kind: 'motor', how: 'motor', facing: cur.heading, speed: Math.hypot(cur.vx, cur.vz), look: to => { look$ = wrap(to - cur.heading); idle = 0; },
+      eye: v => pilot.localToWorld(v.copy(pilot.userData.life.mouthAt)).setY(v.y + 0.09),
+      hold(H) {
+        if (!H || !cur) { aimed = null; return; } const rest = pilot.userData.life.hands, turn = H.twist * H.k * (cur.kind === 'jetski' ? 0.35 : 0.8);      // astride, less of you comes round
+        aimed = { hands: H.hands.map((h, i) => { const q = pilot.worldToLocal(V(...h)); return (rest[i] ? q.lerp(rest[i], 1 - H.k) : q).toArray(); }), turn, rel: wrap(H.yaw - cur.heading), first: H.first };
+      } } : null,
     // Behind it, swinging round after it; or from your own eyes.
     view(dt, firstPerson) {
       const b = cur; if (!b) return; const K = MOTORS[b.kind], v = Math.hypot(b.vx, b.vz), fast = clamp(v / K.top, 0, 1); kick *= Math.exp(-7 * dt); shake *= Math.exp(-6 * dt);

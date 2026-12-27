@@ -215,6 +215,10 @@ export function paintGun(id) {
   if (B?.kind === 'semi-auto') return { id, name: B.name, kind: 'semi', look: 'shotgun', v: 55, gap: 0.34, scatter: 0.05, balls: 5, mag: 6, reload: 2.1, note: 'five balls at once, six times over' };
   if (B) { const pump = B.kind === 'pump'; return { id, name: B.name, kind: 'semi', look: 'shotgun', double: !pump, v: 55, gap: pump ? 0.75 : 0.2, scatter: 0.055, balls: 7, mag: pump ? 5 : 2, reload: pump ? 2 : 1.3, note: 'seven balls at once: get close' }; }
   if (!S) return null;
+  if (S.look === 'soaker') return { id, name: S.name, kind: 'auto', look: 'soaker', v: 30, gap: 0.1, scatter: 0.016, mag: 40, reload: 2.2, note: 'a tank of paint: hold it down, up close' };
+  if (S.look === 'dart') return { id, name: S.name, kind: 'semi', look: 'dart', v: 46, gap: 0.12, scatter: 0.009, mag: 6, reload: 1.1, quiet: true, note: 'six painty darts, and hardly a sound' };
+  if (S.look === 'snow') return { id, name: S.name, kind: 'semi', look: 'snow', v: 36, gap: 0.8, scatter: 0.004, mag: 3, reload: 1.8, splash: 1.7, note: 'three painty snowballs that go everywhere' };
+  if (S.look === 'flare') return { id, name: S.name, kind: 'semi', look: 'flare', v: 60, gap: 0.3, scatter: 0.004, mag: 1, reload: 1.4, splash: 1.5, note: 'one big red one, then load again' };
   if (S.type === 'sling') return { id, name: S.name, kind: 'draw', look: 'sling', v: 34 * S.speed, draw: 0.45, gap: 0.2, scatter: 0.006, splash: 1.15, note: 'a paint balloon: it bursts on what it hits' };
   if (S.type === 'bow') return { id, name: S.name, kind: 'draw', look: 'bow', v: 58, draw: 0.6, gap: 0.2, scatter: 0.002, note: 'a paint-tipped arrow: hold to draw' };
   if (S.type === 'lever') return { id, name: S.name, kind: 'semi', look: 'long', v: 80, gap: 0.5, scatter: 0.004, mag: 8, reload: 1.6, note: 'straight and steady' };

@@ -2,6 +2,7 @@
 // (legendMesh.js), in the breed's own colours and with no glow, put together as one skin on its bones, so a horse is one draw call. How it goes: each foot is set down and
 // carried back under it as fast as the ground goes by, in the order that gait has, and the legs are bent to reach (walk in four beats, trot in pairs, canter in three,
 // gallop in four). The orders are a real horse's; how high, how far and how the rider sits are guesses from looking at stills.
+import { armsRound } from './mountarms.js';
 import { shown, shownBody } from './showing.js';
 import * as THREE from 'three';
 import { horse, coatOf, shaper } from './legendMesh.js';
@@ -150,6 +151,7 @@ export function createRiderOn({ scene, who, behind = 0 }) {     // behind: m bac
   const dress = () => { const w = who(), k = JSON.stringify(w ?? null); if (body && k === key) return; if (body) { group.remove(body); body.userData.limbs[1].fist?.removeFromParent(); } key = k; body = buildRagdoll(w); body.traverse(o => { if (o.isMesh) o.castShadow = true; }); group.add(body); };
   return {
     group, joints: at, smokeAt: () => smokeAt,
+    hold(H) { if (!body) return; armsRound(body, at, H); if (H) for (const r of reins) r.visible = false; },   // something to shoot with in both hands (mounted.js), the reins let go
     up(a) { dress(); on = a; group.visible = true; if (behind) return; a.body.add(rug); a.head.add(halter); },
     off() { group.visible = false; rug.removeFromParent(); halter.removeFromParent(); side?.held.clear(); smokeAt = null; on = null; },
     // s as poseHorse's, and { mount: 0 to 1, getting on; slack; hand: what rideSmoke says is in it (activities.js), or null }. The horse has been put where it is and posed.
@@ -186,7 +188,7 @@ export function createRiderOn({ scene, who, behind = 0 }) {     // behind: m bac
         if (up && side.held.k > 0.9 && side.held.smoking) { space.updateMatrixWorld(true); smokeAt = { tip: space.localToWorld(side.held.tip()), mouth: space.localToWorld(mouth.clone().addScaledVector(sight, 0.05)) }; }
       }
       look.copy(sight).transformDirection(m4); eye.copy(at.head).addScaledVector(look, 0.1).addScaledVector(dn.set(0, 1, 0).transformDirection(m4), 0.05);
-      reins.forEach((r, i) => { const q = i ? -1 : 1, from = at[i || up?.raise > 0.2 ? 'handR' : 'handL'], to = V(q * 0.08, -0.22, 0.31).applyMatrix4(a.head.matrixWorld), d = to.sub(from), l = d.length(); r.visible = m >= 1 && !behind; r.position.copy(from); r.scale.set(1, l, 1); r.quaternion.setFromUnitVectors(UP, d.multiplyScalar(1 / l)); });
+      armsRound(body, at, null); reins.forEach((r, i) => { const q = i ? -1 : 1, from = at[i || up?.raise > 0.2 ? 'handR' : 'handL'], to = V(q * 0.08, -0.22, 0.31).applyMatrix4(a.head.matrixWorld), d = to.sub(from), l = d.length(); r.visible = m >= 1 && !behind; r.position.copy(from); r.scale.set(1, l, 1); r.quaternion.setFromUnitVectors(UP, d.multiplyScalar(1 / l)); });
     },
     eyes: { updateMatrixWorld() {}, userData: { eye: { getWorldPosition: v => v.copy(eye) } } },
   };

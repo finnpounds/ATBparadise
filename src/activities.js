@@ -46,6 +46,7 @@ import { createSmoke } from './smoke.js';
 import { SMOKE_TRICKS, createPicker, trickOf, tricksDone } from './smoketricks.js';
 import { createWalker, stepWalker, gait, behind, drift as lookDrift } from './footwork.js';
 import { makeArmParts, worn, bend, SHOULDER, PAST } from './ownarm.js';
+import { gunShape } from './gunshapes.js';
 import { aimGrip, makeAimHands, raise, kick, flick, atRest, sway } from './aimhands.js';
 import { idle, stance, inAir, swing as swingOff, stoop, STOOP, STOOPED, thrower, throwing, working, kneel, KNEEL, catching, lying, CHEW, biting, chewing, FLING, flinging, CALL, calling } from './bodywork.js';
 import { footFirst } from './views.js';
@@ -338,6 +339,7 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
   }
   const tint = (g, color) => g.userData.spin.children[0].material.color.setHex(color);
   const discMesh = discLook(0xf2c531);
+  const shotStuffs = {}, shotStuff = g => g.hue == null ? stoneMesh.material : shotStuffs[g.look] ??= new (g.bright ? THREE.MeshBasicMaterial : THREE.MeshLambertMaterial)({ color: g.hue });   // what flies out of a toy is its own colour
   const stoneMesh = put(new THREE.IcosahedronGeometry(0.03, 0), 0x777777, 0, 0, 0);
   discMesh.visible = stoneMesh.visible = false; forFriends(discMesh, { game: false }); forFriends(stoneMesh);
   // Your discs and slingshots (gear.js): what you own and what is in your hand.
@@ -2013,6 +2015,9 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
   const gunBox = (w, h, d, mat, x, y, z, parent = gunGroup) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); parent.add(m); return m; };
   function buildGun(g) {
     gunGroup.clear(); gunMoving = null;
+    if (g.toy) {                                   // the toys and the flare gun are the same shapes as from outside, turned round to point away
+      const q = new THREE.Group(), long = g.grip || g.type === 'auto'; gunShape(q, g.look, g.hue); q.rotation.y = Math.PI; if (long) q.scale.set(0.5, 0.5, 1.25); q.position.set(long ? 0.045 : 0.01, long ? -0.115 : -0.12, long ? -0.46 : -0.64); gunGroup.add(forFriends(q)); return;
+    }
     if (g.look === 'revolver') {                   // the back of the frame and hammer, the cylinder, a long barrel past it
       gunBox(0.016, 0.018, 0.2, gunMats.steel, 0.01, -0.08, -0.82); gunBox(0.036, 0.036, 0.045, gunMats.steel, 0.01, -0.088, -0.69);
       gunBox(0.022, 0.04, 0.03, gunMats.steel, 0.01, -0.088, -0.65); gunBox(0.008, 0.016, 0.01, gunMats.steel, 0.01, -0.062, -0.635);
@@ -2083,12 +2088,12 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
   Object.assign(shotNote.style, { position: 'fixed', left: '50%', top: 'calc(50% + 40px)', transform: 'translateX(-50%)', color: '#fff', font: '700 16px system-ui, sans-serif',
     textShadow: '0 0 4px #000', display: 'none', whiteSpace: 'nowrap' });
   document.body.append(shotNote);
-  const note = (text, color = '#fff') => { shotNote.textContent = text; shotNote.style.color = color; shotNote.style.display = 'block'; shotNote.style.top = mode.kind === 'foot' ? 'calc(50% - 78px)' : 'calc(50% + 40px)'; mode.noteT = 1.8; };
+  const note = (text, color = '#fff') => { shotNote.textContent = text; shotNote.style.color = color; shotNote.style.display = 'block'; shotNote.style.top = mounting || mode?.kind === 'foot' ? 'calc(50% - 78px)' : 'calc(50% + 40px)'; (mode ?? quick).noteT = 1.8; };
   // The mouse: once the view is clicked it aims (pointer lock), and a held button draws.
   let mouseDX = 0, mouseDY = 0, mouseHeld = false, mouseAim = false;   // mouseAim: the right button, which aims
   // On foot too (2026-12-20, Finn: "just walk around like a third-person game"): click the view and the mouse looks round, as
   // in Minecraft; a click then uses what is in hand. Esc lets the mouse go (the browser's own).
-  const mouseMode = () => ['shoot', 'club', 'paint', 'film', 'break', 'brew'].includes(mode?.kind) || (mode?.kind === 'camp' && !mode.home && !mode.sleep) || (mode?.kind === 'foot' && !mode.bag) || (mode?.kind === 'disc' && !!mode.quick && !!document.pointerLockElement);
+  const mouseMode = () => !!mounting || ['shoot', 'club', 'paint', 'film', 'break', 'brew'].includes(mode?.kind) || (mode?.kind === 'camp' && !mode.home && !mode.sleep) || (mode?.kind === 'foot' && !mode.bag) || (mode?.kind === 'disc' && !!mode.quick && !!document.pointerLockElement);
   addEventListener('mousemove', e => {   // a jump of hundreds of pixels comes with taking the lock in some browsers: not a real move
     if (mouseMode() && document.pointerLockElement && Math.abs(e.movementX) + Math.abs(e.movementY) < 200) { mouseDX += e.movementX; mouseDY += e.movementY; }
   });
@@ -2409,7 +2414,7 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
     bandGeo.attributes.position.needsUpdate = true;
     pouch.position.set(0, py, pz);
     if (m.shotT > 0.3) m.pulled = type === 'bow' ? drawn : slung;   // let go, the hand stays back where it was
-    aimHands.show(held.visible ? held : null, aimGrip(g.look === 'revolver' ? 'revolver' : type, { drawn, load: m.load, work: type === 'lever' && m.cockT > 0 ? 1 - m.cockT / g.cock : 0, pump: type === 'pump' ? gunMoving?.rotation.x ?? 0 : 0,
+    aimHands.show(held.visible ? held : null, aimGrip(g.look === 'revolver' ? 'revolver' : g.grip ?? type, { drawn, load: m.load, work: type === 'lever' && m.cockT > 0 ? 1 - m.cockT / g.cock : 0, pump: type === 'pump' ? gunMoving?.rotation.x ?? 0 : 0,
       string: type === 'bow' ? [0.07, -0.045, -1.05 + m.pulled * 0.42] : [0, -0.05 - 0.05 * m.pulled, -0.5 + 0.28 * m.pulled] }));
   }
 
@@ -3957,6 +3962,7 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
   const aimKey = aim => !!(aim.l2 || mouseAim || (!aim.pad && aim.tilt > 0));
   // draw to load are trigger's and drawArms's (as shootFrame's mode has them); t: how long a throw has been charging; go: how hard the one
   // just let go is; thru: the arm following it; hot: s the thing stays up; ads: 0 to 1 down the sights; sway, slow, pulled2: for the camera.
+  let mounting = null;                                   // shooting from a mount (mounted.js): { x, y, z where your feet would be, speed, first, id, g }
   const quick = { on: false, want: false, was: true, wasWant: true, pull: false, press: false, loose: false, hot: 0, ads: 0, up3: 0, sway: [0, 0], slow: [1, 1], pulled2: 0, time: Math.random() * 9,
     t: null, go: null, thru: 1, since: 0, draw: 0, full: 0, armed: false, cocked: true, cockT: 0, up: 0, shotT: 9, load: 1, bob: 0, pulled: 0, id: null, work: null };
   const shots = [], loosed = [], stonePool = [], discPool = [];   // in the air: { s, mesh }, and discs { d, mesh, trail, from, t }
@@ -4053,21 +4059,22 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
   const viewing = new THREE.Vector3();
   function sightLine() {
     camera.getWorldDirection(viewing);
-    const c = camera.position, dir = [viewing.x, viewing.y, viewing.z], p = me.position;
+    const c = camera.position, dir = [viewing.x, viewing.y, viewing.z], p = mounting ?? me.position;
     return { cam: [c.x, c.y, c.z], dir, from: 0.6 + Math.max(0, (p.x - c.x) * dir[0] + (p.y + EYE - c.y) * dir[1] + (p.z - c.z) * dir[2]) };
   }
   const openAir = (x, y, z) => { const up = y - world.height(x, z); return up > 0.02 && !world.blocked(x, z, up, y, 0.05) && !world.inTowerSolid(x, y, z); };
-  const shotMarks = g => [...gunClub.targets().filter(o => Math.hypot(o.x - me.position.x, o.z - me.position.z) < quickReach(g)).map(o => [o.x, o.y, o.z, o.name === 'can' ? 0.15 : o.r + 0.04]), ...dares.marks(me.position.x, me.position.z)];
+  const targets = () => mounting?.marks ? [...mounting.marks(), ...gunClub.targets()] : gunClub.targets();   // what a run sets up (runs on a mount) counts first
+  const shotMarks = (g, p = mounting ?? me.position) => [...targets().filter(o => Math.hypot(o.x - p.x, o.z - p.z) < quickReach(g)).map(o => [o.x, o.y, o.z, o.name === 'can' ? 0.15 : o.r + 0.04]), ...dares.marks(p.x, p.z)];
   // After the view: the slingshot or gun up, drawn and let off, or the disc charged and thrown. True when a teleport throw went off.
   function handsThen(dt, aim) {
     const q = quick;
     if (!q.on) return false;
     q.time += dt; camAt.idle = 0;
-    if (gear.hand === 'disc') return discHand(dt);
-    if (gear.hand !== 'sling' || q.hot <= 0) { handsDown(); return false; }
-    const g = sling(), G2 = quickGun(g), eyes = fp(), arms = g.type === 'sling' || g.type === 'bow';
-    if (q.id !== slingId()) {                        // up it comes, or another one in its place
-      q.id = slingId();
+    if (gear.hand === 'disc' && !mounting) return discHand(dt);
+    if ((gear.hand !== 'sling' && !mounting) || q.hot <= 0) { handsDown(); return false; }
+    const g = mounting?.g ?? sling(), G2 = quickGun(g), eyes = mounting ? mounting.first : fp(), arms = g.type === 'sling' || g.type === 'bow', id = mounting?.id ?? slingId();
+    if (q.id !== id) {                               // up it comes, or another one in its place
+      q.id = id;
       ticks.forEach(t => t.remove()); ticks = [];
       if (isGun(g)) buildGun({ ...g, id: q.id });
       aimHands.dress(state.kit, state.look);
@@ -4087,13 +4094,13 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
     const by = marks.some(([x, y, z]) => { const v = [x - cam[0], y - cam[1], z - cam[2]], far = Math.hypot(...v); return far > from && (v[0] * dir[0] + v[1] * dir[1] + v[2] * dir[2]) / far > (far < REACH ? 0.9985 : 0.9998); });
     q.slow = [(1 - 0.6 * q.ads) * (by ? 0.55 : 1), 1 - 0.5 * q.ads];
     if (fire != null) {
-      const p = me.position, e = [p.x, p.y + EYE, p.z], at = shotAt(e, crosshairOn(cam, dir, from, openAir, marks), g);
+      const p = mounting ?? me.position, e = [p.x, p.y + EYE, p.z], at = shotAt(e, crosshairOn(cam, dir, from, openAir, marks), g);
       // From the hip a little wilder than down the sights, and wilder on the move (guesses).
-      const r = ((g.scatter ?? 0) + (1 - q.ads) * (0.004 + amp) + 0.001 * walker.speed) * Math.sqrt(Math.random()), a = Math.random() * 6.283;
-      const s = Object.assign(launch('stone', ...e, at.yaw + r * Math.cos(a), at.pitch + r * Math.sin(a), fire, g), { drawn: fire, from: [p.x, p.z], warp: shotWarp() && !shots.some(o => o.s.warp) });
+      const r = ((g.scatter ?? 0) + (1 - q.ads) * (0.004 + amp) + 0.001 * (mounting ? Math.min(6, mounting.speed) : walker.speed)) * Math.sqrt(Math.random()), a = Math.random() * 6.283;
+      const s = Object.assign(launch('stone', ...e, at.yaw + r * Math.cos(a), at.pitch + r * Math.sin(a), fire, g), { drawn: fire, from: [p.x, p.z], warp: !mounting && shotWarp() && !shots.some(o => o.s.warp) });
       const mesh = stonePool.pop() ?? forFriends(stoneMesh.clone());
       if (!mesh.parent) scene.add(mesh);
-      mesh.visible = false; mesh.scale.setScalar(g.type === 'sling' ? 1.6 : 0.6);
+      mesh.visible = false; mesh.scale.setScalar(g.type === 'sling' ? 1.6 : g.big ?? 0.6); mesh.material = shotStuff(g);
       shots.push({ s, mesh, arrow: isArrow(g), pts: [] });
       q.shotT = 0;
       shotSound(g, sound);
@@ -4101,11 +4108,13 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
       q.work = g.type === 'lever' ? 'lever' : g.type === 'crossbow' || g.type === 'pump' ? 'pumpStroke' : null;
     }
     if (q.work && q.shotT > 0.2) { sound[q.work]?.(); q.work = null; }   // worked by itself for the next one
+    q.drawn = drawn;
     fill.style.width = `${drawn * 100}%`;
     const tight = !isGun(g) || g.type === 'blow' ? drawn : q.cocked ? 1 : 0;
     drawRing.style.width = drawRing.style.height = `${(1.9 - 0.9 * tight) * 100}%`;
     drawRing.style.borderColor = !isGun(g) && q.full > (g.hold ?? HOLD) ? '#ef4444' : tight >= 1 ? '#4ade80' : '#facc15';
-    if (eyes) { if (me.visible) { me.visible = tools.visible = false; nearFor(0.1); } drawArms(q, g, drawn, dt, false, true); }
+    if (mounting) { if (eyes) drawArms(q, g, drawn, dt, false, true); else if (aimHands.group.visible) { sightGroup.visible = gunGroup.visible = bowView.group.visible = false; aimHands.hide(); } }
+    else if (eyes) { if (me.visible) { me.visible = tools.visible = false; nearFor(0.1); } drawArms(q, g, drawn, dt, false, true); }
     else {
       if (aimHands.group.visible) { me.visible = true; sightGroup.visible = gunGroup.visible = bowView.group.visible = false; aimHands.hide(); }
       meDo.aims = { sling: arms, drawn, pitch: footPitch - 0.05, up: q.up3 };
@@ -4167,9 +4176,10 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
   }
   // Whatever you have thrown or shot, on its way while you do something else.
   function discsFly(dt) {
-    if (mode.noteT > 0 && (mode.noteT -= dt) <= 0) shotNote.style.display = 'none';
+    const N = mode ?? quick;
+    if (N.noteT > 0 && (N.noteT -= dt) <= 0) shotNote.style.display = 'none';
     if (missPuff.material.opacity > 0) { missPuff.material.opacity = Math.max(0, missPuff.material.opacity - dt * 1.2); missPuff.scale.multiplyScalar(1 + dt * 2); }
-    const things = shots.length ? gunClub.targets() : [];
+    const things = shots.length ? targets() : [];
     let there = null;
     const canIn = (a, b, r) => loose.find(c => !c.userData.down && passBy(a, b, [c.position.x, c.position.y, c.position.z]) < r);
     for (let i = shots.length - 1; i >= 0; i--) {
@@ -4177,14 +4187,14 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
       for (let k = 0; k < 4 && !s.done; k++) {
         const a = [s.x, s.y, s.z];
         step(s, dt / 4, world);
-        const b = [s.x, s.y, s.z], said = dareShot(s, a, b) ?? things.find(o => Math.abs(o.x - b[0]) < 20 && Math.abs(o.z - b[2]) < 20 && passBy(a, b, [o.x, o.y, o.z]) < o.r)?.hit(s);
+        const b = [s.x, s.y, s.z], said = dareShot(s, a, b) ?? things.find(o => Math.abs(o.x - b[0]) < 20 && Math.abs(o.z - b[2]) < 20 && passBy(a, b, [o.x, o.y, o.z]) < o.r + (s.g?.open ? Math.min(0.8, s.g.open * Math.hypot(b[0] - s.from[0], b[2] - s.from[1])) : 0))?.hit(s);
         if (said) { s.done = 'can'; note(said, '#4ade80'); }
         else if (s.warp && s.hitTree) s.done = 'tree';
       }
       if (shaft) { arrow.visible = s.done !== 'can' && s.done !== 'gone'; if (arrow.visible) aimArrow(arrow, s); }
       else { mesh.visible = !s.done; mesh.position.set(s.x, s.y, s.z); }
       if (i === shots.length - 1) {                  // the newest leaves a line
-        stoneTrail.visible = !s.done; stoneTrail.material.color.setHex(s.warp ? WARP : 0xffffff);
+        stoneTrail.visible = !s.done; stoneTrail.material.color.setHex(s.warp ? WARP : s.g?.hue ?? 0xffffff);
         pts.unshift(s.x, s.y, s.z); pts.length = Math.min(pts.length, TRAIL * 3);
         const arr = trailGeo.attributes.position.array;
         for (let k = 0; k < TRAIL * 3; k++) arr[k] = pts[Math.min(k, pts.length - 3 + (k % 3))];
@@ -4571,7 +4581,7 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
     background: 'rgba(20,20,22,.82)', color: '#fff', font: '600 14px system-ui, sans-serif', whiteSpace: 'nowrap', textAlign: 'center', zIndex: 20, pointerEvents: 'none' });
   Object.assign(dotEl.style, { position: 'fixed', left: '50%', top: '50%', width: '6px', height: '6px', margin: '-3px 0 0 -3px', borderRadius: '50%', display: 'none',
     background: '#fff', boxShadow: '0 0 0 1.5px rgba(0,0,0,.55)', zIndex: 20, pointerEvents: 'none' });
-  hotEl.className = chipEl.className = dotEl.className = help.className = 'foot-ui';   // index.html hides them under a screen
+  hotEl.className = chipEl.className = dotEl.className = help.className = 'foot-ui'; panel.classList.add('shoothelp');   // index.html hides them under a screen
   hotEl.id = 'holdbar'; chipEl.id = 'offchip';
   document.body.append(hotEl, chipEl, dotEl);
   let hotHtml = '', hotWheel = 0, hotTap = null, chipText = '';
@@ -5053,7 +5063,7 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
   function footFrame(dt, aim) {
     const bagKey = aim.style || aim.bag;
     discsFly(dt);
-    if (mode.para || mode.bag || mode.seat || mode.swing || mode.play || mode.mount) handsRest();
+    if (mode.para || mode.bag || mode.seat || mode.swing || mode.play || mode.mount) { if (!mounting) handsRest(); }
     if (mode.para) { paraFrame(dt, aim); return; }
     if (mode.bag) { footUI(false); bagFrame(dt, aim, bagKey); return; }
     bagShow(false);
@@ -6402,6 +6412,7 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
     hangOn: () => { if (mode?.kind === 'foot') mode.hang = { a: null }; },   // the same
     perch: () => mode?.kind === 'foot' && me.visible ? dressed?.perch ?? null : null,   // your shoulders on foot, for a cat (animals.js)
     // Where you stand when walking about off the bike (for friends to see), or null on the bike.
+    rideAgain: () => getOn(),                       // called away to somewhere else on the bike (the next leg of a long race)
     standing: () => afoot ? { x: me.position.x, z: me.position.z, yaw: mode?.para?.heading ?? me.rotation.y } : null,
     // You off the bike for a lift (lifts.js): stood at (x, y, z) facing yaw, or sat (a chair's seat 0.46 m up), or put away (null).
     // On a lift (lifts.js): where you are, sat on the chair (p.sit) or stood at the load line. Sitting down and getting up
@@ -6820,6 +6831,25 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
       const what = meDo.liftL > meDo.lift || !meDo.what ? meDo.left : meDo.what;
       return what ? { ...showing(what), lift: Math.max(meDo.lift, meDo.liftL || 0) } : null;
     },
+    // Shooting from a mount (mounted.js; Finn, 2026-12-26: "shoot while skiing, while riding a horse, while flying, all sorts of things"): the same hands as on
+    // foot, sat somewhere else. o: { at: your eyes [x, y, z], id, g (mountaim.js mountGun), pull, steady (held), speed, first, marks: what else there is to
+    // hit }, after the camera is where it looks from; null with nothing up, when only what is already in the air goes on. Returns { drawn, shotT, slow, sway }.
+    mountHands(dt, o) {
+      const q = quick;
+      if (!o) { if (mounting) { mounting = null; handsRest(); mouseHeld = mouseAim = false; } if (shots.length && mode?.kind !== 'foot') discsFly(dt); else if (!mode && q.noteT > 0 && (q.noteT -= dt) <= 0) shotNote.style.display = 'none'; return null; }
+      if (!mounting) { handsRest(); q.was = true; q.id = null; mouseDX = mouseDY = 0; mouseHeld = mouseAim = false; }
+      mounting = { x: o.at[0], y: o.at[1] - EYE, z: o.at[2], speed: o.speed, first: o.first, id: o.id, g: o.g, marks: o.marks };
+      const raw = !!(o.pull || mouseHeld), wasPull = q.pull;
+      q.press = raw && !q.was; q.pull = raw && (q.press || wasPull); q.loose = wasPull && !q.pull; q.was = raw;
+      q.want = !!(o.steady || mouseAim); q.hot = HOT; q.on = true;
+      handsThen(dt, {});
+      if (mode?.kind !== 'foot') discsFly(dt);
+      return { drawn: q.drawn ?? 0, shotT: q.shotT, slow: q.slow, sway: q.sway, scoped: q.want };
+    },
+    // Under the paraglider (paraFrame), which is a walker's frame: your hands leave the brakes for what is up.
+    paraMount: () => { const M = mode?.para; return M && M.phase !== 'run' ? { kind: 'para', bike: M.bike, facing: M.heading, speed: M.g?.v ?? 0, look: to => { footCam = to; camAt.idle = 0; }, eye: v => { const e = eye(); return v.set(e.x, e.y - (fp() ? 0 : 0.24), e.z); },   // hung in the harness, your eyes are that much lower than stood
+      hold: H => { meDo.hands = H ? H.hands.map(h => me.worldToLocal(viewing.set(...h)).toArray()) : null; if (H?.first) me.visible = false; } } : null; },
+    mountMouse: () => gameMouse.move(), shotsUp: () => shots.length,
     smoke,                                          // everybody's smoke (smoke.js), stepped once a frame by main.js
     // A line to light up on the minimap: the way to the flag and back in the biathlon, the line to the basket in disc golf.
     route() {

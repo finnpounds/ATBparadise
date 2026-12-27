@@ -10,6 +10,7 @@ import { CULL } from './farland.js';
 import { BRASS, inSight } from './brass.js';
 import { createBrass } from './brassMesh.js';
 import { MAP_ID } from './maps.js';
+import { gunShape } from './gunshapes.js';
 import { SLINGS, RIFLES, SHOTGUNS, locker, longGuns, inUse, trigger, drift, shotSound, isGun, isArrow, reloads } from './gear.js';
 import { launch, step, sightIn, holdover, passBy, CLAY, patternAt } from './throws.js';
 import * as US from './units.js';
@@ -167,6 +168,7 @@ export function createClubGames({ scene, camera, state, save, earn, toast, sound
       piece(0.034, 0.055, 0.2, g.kind === 'pump' || g.kind === 'semi-auto' ? steel : flat(0xb9bcc0), X, Y - 0.015, -0.4);
       piece(0.032, 0.06, 0.26, g.kind === 'semi-auto' ? black : wood, X, Y - 0.05, -0.18).rotation.x = 0.22;
       piece(0.005, 0.005, 0.005, flat(0xffffff), X, Y + 0.02, -1.22);
+    } else if (g.toy) { const q = new THREE.Group(), long = g.grip || g.type === 'auto'; gunShape(q, g.look, g.hue); q.rotation.y = Math.PI; if (long) q.scale.set(0.5, 0.5, 1.25); q.position.set(long ? X : 0.01, long ? Y - 0.015 : -0.12, long ? -0.46 : -0.64); hands.add(shown(q));
     } else if (g.look === 'blowgun') { tube(0.011, 1.5, 0, -0.075, -0.95, black); tube(0.018, 0.05, 0, -0.075, -0.22, wood);
     } else if (g.look === 'crossbow') {
       piece(0.03, 0.035, 0.6, black, X - 0.04, Y, -0.5); piece(0.034, 0.07, 0.2, black, X - 0.04, Y - 0.025, -0.22);
