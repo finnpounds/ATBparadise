@@ -1,7 +1,7 @@
 // High Flange's three hobby towns as drawn (hobbyTowns.js has where and how big everything is, and why). Looks only, built with publicMesh.js's Kit: a town is one mesh and one draw call, signs, windows,
-// lamps and all, and each thing that moves is one more: the ball over Big Cup, the wheel at Topmount, the basket lift and the gate at Chains.
+// lamps and all, and each thing that moves is one more: the ball on Big Cup's statue, the wheel at Topmount, the basket lift and the gate at Chains.
 //
-// Big Cup is turned wood: every house is a cup with a ball sitting in it, and the tower is a ken stood on its base. Topmount is decks on trucks: floors, roofs and sails. Chains is discs, upside down.
+// Big Cup is turned wood: every house is a cup with a ball sitting in it, and the statue is a kendama folded from paper. Topmount is decks on trucks: floors, roofs and sails. Chains is discs, upside down.
 import * as THREE from 'three';
 import { Kit, SKIN } from './publicMesh.js';
 import { HUT, KEN, LIFT, RAIL, ROOM } from './hobbyTowns.js';
@@ -114,14 +114,17 @@ function openHouse(K, h, bare) {
   });
   return cupRoof(K, h.r, top, trim, h.ball, 'room-attic', 0.6);
 }
-function kenTower(K, low) {
-  // Stood on its base cup, half as high again as the arches. The crosspiece has the big cup to the west, the small one to the east; the spike is a flagpole nobody has found a flag for.
-  const n = 14, q = 1.5, up = 11; K.lathe([[1.7, low], [1.7, 0.3], [1.5, 0.7], [0.95, 1.6], [0.72, 3.2], [0.82, 6], [0.72, 8.6], [0.66, 9.8]], n, BEECH, 0, 0, 0, { snow: 0 }); K.lathe([[1.1, 1.3], [1.14, 1.45], [0.96, 1.6]], n, 0xc8553d, 0, 0, 0, { snow: 0 });
-  K.in(0, up, 0, 0, () => K.lathe([[0, -1.95], [1.12, -2.35], [1.24, -2.2], [1.16, -1.5], [0.78, -0.75], [0.95, -0.3], [0.95, 0.3], [0.72, 0.75], [0.98, 1.45], [1.05, 1.95], [0.96, 2.05], [0, 1.75]].map(([r, h]) => [r * q, h * q]), n, CHERRY, 0, 0, 0, { snow: 0 }), 0, Math.PI / 2);
-  K.lathe([[0.8, up + 1.1], [0.72, up + 2], [0.4, up + 3.8], [0.2, up + 5.2], [0, up + 5.8]], n, BEECH);
-  K.in(0, 0, 1.12, 0, () => door(K, 0.95, 1.9, 0x2f6f8f, CREAM, 'ken-door')); for (const y of [4.3, 6.6]) K.in(0, y, 0.78, 0, () => porthole(K, 0.26, `ken-${y}`, CREAM, 9));
-  // the boom the ball hangs from, and the stay that holds it up
-  K.rod([0, KEN.up - 0.6, 0.7], [0, KEN.up - 0.1, KEN.arm], 0.12, WALNUT, 6); K.rod([0, up + 4.6, 0.2], [0, KEN.up, KEN.arm - 0.1], 0.03, ROPE, 3); K.lathe([[0.16, -0.2], [0.2, 0], [0.16, 0.2]], 8, 0xc9a24a, 0, KEN.up - 0.08, KEN.arm);
+function kenStatue(K, low) {
+  // Finn's reference (2026-12-27, "Kendama statue reference."): a kendama folded from paper, stood on its base with the ball on the spike. Eight flat sides, and the picture's own proportions in units of KEN.unit;
+  // the big cup's mouth turned toward whoever comes in from the south. The two characters on the base are the word kendama.
+  const u = KEN.unit, px = rings => rings.map(([r, h, c]) => [r * u, h * u, c]), flat = { turn: 0.5 }, paper = 0xe9c877, fold = 0xdcb764, deep = 0xc9a050;
+  K.lathe([[98 * u, low], ...px([[98, 0], [103, 55], [86, 75, fold], [76, 185], [92, 200, fold], [94, 235], [66, 285, fold], [47, 470], [44, 560]])], 8, paper, 0, 0, 0, flat);
+  K.in(0, KEN.axis * u, 0, 0, () => K.lathe(px([[0, -150], [70, -165, deep], [104, -222, deep], [120, -218, fold], [120, -185], [98, -115], [62, -72, fold], [52, -40], [52, 40, fold], [62, 72], [90, 115, fold], [101, 150], [97, 185, fold], [86, 222], [74, 222, fold], [48, 180, deep], [0, 172, deep]]), 8, paper, 0, 0, 0, flat), 0, Math.PI / 2);
+  K.lathe(px([[40, KEN.axis + 40], [30, KEN.axis + 90], [13, KEN.axis + 170], [0, KEN.axis + 182]]), 8, paper, 0, 0, 0, flat);                                    // the spike, inside the ball
+  const oval = (a, b, z, c) => K.face(Array.from({ length: 20 }, (_, i) => [a * Math.sin(-i * TAU / 20), b * Math.cos(i * TAU / 20), z]), c, { snow: 0 });
+  K.in(0, 130 * u, 81 * 0.924 * u, 0, () => { oval(37 * u, 52 * u, 0.02, 0xb99a34); oval(32 * u, 46 * u, 0.03, 0x2b2622); K.in(0, 0, 0.04, 0, () => K.sign('\u5263\n\u7389', 38 * u, 68 * u, { bg: 0x2b2622, fg: '#e6d28c', font: '"Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", serif', line: false })); }, -0.09);
+  // the string, slack: out from under the ball, across the front and round behind
+  for (let j = 0; j < 3; j++) { const pts = [[-22, 62, 40], [-20, 30, 62], [-6, -14, 66], [22, -48, 62], [58, -66 - j * 5, 58], [92, -66, 10], [70, -30, -58]].map(([x, h, z]) => [(x + j * 5) * u, (KEN.axis + h - j * 4) * u, z * u]); for (let i = 0; i + 1 < pts.length; i++) K.rod(pts[i], pts[i + 1], 0.05, 0xf1ead8, 5, { snow: 0 }); }
 }
 function drawCup(T, bare) {
   const K = new Kit(71), y = T.y, [X, Z] = T.at;
@@ -143,7 +146,7 @@ function drawCup(T, bare) {
       K.in(2.5, 0, 3.75, 0.62, () => { for (const x of [-0.85, 0.85]) K.box(x - 0.04, 0, -0.04, x + 0.04, 1.75, 0.04, DARK); for (let j = 0; j < 3; j++) { const v = 0.6 + j * 0.5; K.box(-0.9, v, -0.05, 0.9, v + 0.05, 0.05, OAK, { skip: '' }); for (let i = 0; i < 6; i++) { K.rod([-0.75 + i * 0.3, v + 0.05, 0], [-0.75 + i * 0.3, v + 0.18, 0], 0.012, OAK, 3); K.ball(0.1, -0.75 + i * 0.3, v + 0.25, 0, PAINT[(i * 3 + j * 5) % 8], { n: 8, snow: 0 }); } } });
       K.in(-2.3, 0, 3.4, 0, () => { for (const [x, z, c] of [[0, 0, 0xc8553d], [0.42, 0.12, 0x2f6f8f], [0.18, 0.42, 0xe3b23c]]) { K.lathe([[0.17, 0], [0.17, 0.34], [0.14, 0.34], [0.14, 0.28]], 9, 0xc9ccc6, x, 0, z); K.lathe([[0.145, 0.29], [0, 0.29]], 9, c, x, 0, z, { snow: 0 }); } }); }
   });
-  K.in(T.ken.x - X, T.ken.y - y, T.ken.z - Z, 0, () => kenTower(K, -0.4));
+  K.in(T.ken.x - X, T.ken.y - y, T.ken.z - Z, KEN.a, () => kenStatue(K, -0.4));
   // the wall of strings: every colour there is, hung to be picked from
   K.in(T.strings.x - X, 0, T.strings.z - Z, T.strings.a, () => { const low = bare(T.strings.x, T.strings.z) - y - 0.1; for (const x of [-2.3, 0, 2.3]) K.lathe([[0.1, low], [0.08, 0.4], [0.06, 2.3], [0.11, 2.42], [0, 2.6]], 7, WALNUT, x, 0, 0); K.box(-2.3, 2.2, -0.05, 2.3, 2.3, 0.05, WALNUT, { skip: '' }); K.box(-2.5, 2.42, -0.32, 2.5, 2.48, 0.32, CHERRY, { skip: '' });
     const c = new THREE.Color(), n = 58; for (let i = 0; i < n; i++) { const x = -2.2 + 4.4 * (i + 0.5) / n; if (Math.abs(x) < 0.09) continue; c.setHSL((i / n) * 0.95, 0.72, 0.42); const L = 1.35 + 0.28 * Math.sin(i * 2.1), col = [c.r, c.g, c.b]; for (const s of [0, 1]) K.face(s ? [[x + 0.026, 2.2 - L, -0.01], [x - 0.026, 2.2 - L, -0.01], [x - 0.026, 2.2, -0.01], [x + 0.026, 2.2, -0.01]] : [[x - 0.026, 2.2 - L, 0.01], [x + 0.026, 2.2 - L, 0.01], [x + 0.026, 2.2, 0.01], [x - 0.026, 2.2, 0.01]], col, { snow: 0 }); K.ball(0.035, x, 2.2 - L, 0, col, { n: 4, snow: 0 }); } });
@@ -152,12 +155,13 @@ function drawCup(T, bare) {
   for (const l of T.lamps) K.in(l.x - X, 0, l.z - Z, 0, () => { K.lathe([[0.2, 0], [0.09, 0.25], [0.055, 1.2], [0.05, 2.5]], 7, WALNUT); K.in(0, 2.42, 0, 0.4, () => K.lathe([[0.15, -0.26], [0.07, 0], [0.13, 0.22], [0, 0.18]], 7, WALNUT), 0, Math.PI / 2); K.lamp(WARM, () => K.ball(0.2, 0, 2.82, 0, 0xf8e8c4, { n: 9 })); });
   return K.finish();
 }
-// The ball on its rope, hung at the frame's origin; and the same ball let down (or fallen) on the square, with what is left of the rope.
+// The statue's ball, about its own middle: gold paper in twelve sides, the string's knot on top.
 function ballMesh() {
-  const B = new Kit(72), R = KEN.ball, n = 18, rings = []; for (let i = 0; i <= 10; i++) { const a = -Math.PI / 2 + Math.PI * i / 10; rings.push([i % 10 ? R * Math.cos(a) : 0, R * Math.sin(a), i === 5 || i === 6 ? CREAM : 0xc8402f]); }
-  B.lathe(rings, n, 0xc8402f, 0, 0, 0, { snow: 0 }); flatRing(B, 0, 0.2, R + 0.004, 8, DARK); B.in(0, -R - 0.004, 0, 0, () => flatRing(B, 0, 0.42, 0, 10, 0x2a1a14), Math.PI);
-  const W = new Kit(73); W.rod([0, 0, 0], [0, -KEN.rope + R, 0], 0.045, ROPE, 5, { snow: 0 }); const S = new Kit(74); S.rod([0, 0, 0], [0.05, -0.9, 0.03], 0.045, ROPE, 5, { snow: 0 }); for (const [x, z] of [[0.12, 0.05], [-0.06, 0.1], [0.06, -0.09]]) S.rod([0.05, -0.88, 0.03], [x, -1.12, z], 0.016, ROPE, 3, { snow: 0 });
-  return { ball: B.finish(), rope: W.finish(), stub: S.finish() };
+  const B = new Kit(72), R = KEN.ball, gold = [0xb8921a, 0xc49d1d, 0xd0a823, 0xbf9a20, 0xcfa826, 0xdab433, 0xe0bb3a];
+  B.lathe([-90, -62, -37, -12, 12, 37, 62, 90].map((d, i) => { const a = d * TAU / 360; return [Math.abs(d) === 90 ? 0 : R * Math.cos(a), R * Math.sin(a), gold[i - 1]]; }), 12, gold[0]);
+  B.rod([0, R - 0.05, 0], [0.03, R + 0.5, 0], 0.07, 0xf1ead8, 5, { snow: 0 }); B.ball(0.13, 0, R + 0.1, 0, 0xf1ead8, { n: 6, snow: 0 });
+  B.in(0, -R - 0.004, 0, 0, () => flatRing(B, 0, 0.5, 0, 10, 0x2a1a14), Math.PI);
+  return B.finish();
 }
 
 // ---- Topmount ----
@@ -264,7 +268,7 @@ function leafMesh(s) { const K = new Kit(79 + s), n = 7, pts = [[0, 0]]; pts.pus
 // Everything, stood on the land. bare(x, z): the ground under any floor. Each town: { group, still (its own mesh), and what moves }.
 export function drawHobbyTowns(HOBBY, bare) {
   const at = (g, x, y, z) => { g.position.set(x, y, z); return g; }, all = {};
-  { const T = HOBBY.cup, group = new THREE.Group(), b = ballMesh(), hang = new THREE.Group(); hang.position.set(T.ball.x, T.y + KEN.up - 0.3, T.ball.z); b.ball.position.y = -KEN.rope - 0.3; hang.add(b.rope, b.ball); at(b.stub, T.ball.x, T.y + KEN.up - 0.3, T.ball.z); b.stub.visible = false; const lain = new THREE.Group(); group.add(at(drawCup(T, bare), T.at[0], T.y, T.at[1]), hang, b.stub, lain); all.cup = { group, hang, ...b, lain, parts: [group.children[0], b.ball, b.rope, b.stub] }; }
+  { const T = HOBBY.cup, group = new THREE.Group(), ball = at(ballMesh(), T.ball.x, T.ball.y, T.ball.z); group.add(at(drawCup(T, bare), T.at[0], T.y, T.at[1]), ball); all.cup = { group, ball, parts: [group.children[0], ball] }; }
   { const T = HOBBY.top, group = new THREE.Group(), w = at(bigWheel(T), T.wheel.x, T.wheel.y + T.wheel.hub, T.wheel.z); group.add(at(drawTop(T, bare), T.at[0], T.y, T.at[1]), w); all.top = { group, wheel: w, parts: [group.children[0], w] }; }
   { const T = HOBBY.chains, group = new THREE.Group(), L = at(liftMesh(), T.lift.x, T.lift.low, T.lift.z), g = T.gate, gate = at(new THREE.Group(), g.x, g.y, g.z), leaves = [-1, 1].map(s => at(leafMesh(s), s * 1.0, 0, 0)); L.rotation.y = Math.atan2(T.lift.u[0], T.lift.u[1]); gate.rotation.y = g.a; gate.add(...leaves);
     const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1, 5).translate(0, 0.5, 0), new THREE.MeshLambertMaterial({ color: ROPE })); group.add(at(drawChains(T, bare), T.at[0], T.y, T.at[1]), L, gate, cord); all.chains = { group, lift: L, gate, leaves, cord, parts: [group.children[0], L, ...leaves] }; }

@@ -37,15 +37,15 @@ const COMPASS = ['south', 'southeast', 'east', 'northeast', 'north', 'northwest'
 export function createHobbyTown(d) {
   const { scene, bike, state, sound } = d, bare = (x, z) => world.height(x, z, false), M = drawHobbyTowns(HOBBY, bare), { cup, top, chains } = HOBBY, S = (state.hobby ??= {});
   const on = { cup: { whole: true, going: true }, top: { whole: true, going: true }, chains: { whole: true, going: true } }, far = (x, z, e) => Math.hypot(x - e.x, z - e.z);
-  let present = true, talking = true, t = 0, lifted = 0, spin = 0, speed = 0.7, sway = 0, open = S.gate ? 1 : 0, last = {};
+  let present = true, talking = true, t = 0, lifted = 0, spin = 0, speed = 0.7, turned = 0, open = S.gate ? 1 : 0, last = {};
   for (const T of Object.values(M)) { scene.add(T.group); T.group.updateMatrixWorld(true); T.group.traverse(o => { if (o.isMesh && d.mirror !== undefined) o.layers.enable(d.mirror); }); }
   const benches = [...cup.benches.map(b => ({ x: b.x, z: b.z, a: b.a, n: 'a bench in Big Cup' })), ...[[584.6, -80.6, 2.3], [592.4, -86.6, -0.9]].map(([x, z, a]) => ({ x, z, a, n: 'a bench under the bridges' }))]; for (const b of benches) d.activities.seat(b);
 
   // ---- The big things ----
-  const lain = { x: cup.at[0] + 2.6, z: cup.at[1] + 1.4 };
+  const lain = cup.lain;
   function set(id, want) {
     const was = { ...on[id] }; Object.assign(on[id], want); const q = on[id];
-    if (id === 'cup' && q.whole !== was.whole) { const C = M.cup; C.rope.visible = q.whole; C.stub.visible = !q.whole; if (q.whole) { C.hang.add(C.ball); C.ball.position.set(0, -KEN.rope - 0.3, 0); C.ball.rotation.set(0, 0, 0); world.dropSolid(lain.x, lain.z); } else { C.lain.add(C.ball); C.ball.position.set(lain.x, cup.y + KEN.ball, lain.z); C.ball.rotation.set(0.5, 0.4, 2.1); world.addSolid(lain.x, lain.z, 0, 1, 0.9, 0.9); } C.group.updateMatrixWorld(true); }
+    if (id === 'cup' && q.whole !== was.whole) { const B = M.cup.ball; if (q.whole) { B.position.set(cup.ball.x, cup.ball.y, cup.ball.z); B.rotation.set(0, turned, 0); world.dropSolid(lain.x, lain.z); } else { B.position.set(lain.x, cup.y + KEN.ball * 0.96, lain.z); B.rotation.set(0.5, 0.4, 2.1); world.addSolid(lain.x, lain.z, 0, 1, 2.1, 2.1); } B.updateMatrixWorld(true); }
   }
   // The gate: a leaf each side, and one box across while it is shut.
   const g = chains.gate, bar = yes => { world.dropSolid(g.x, g.z); if (!yes) world.addSolid(g.x, g.z, Math.sin(g.a), Math.cos(g.a), 1.05, 0.1, Infinity, g.y + 2.4, g.y); };
@@ -120,7 +120,7 @@ export function createHobbyTown(d) {
         const snow = Math.round(snowAt(T.at[0], T.at[1]) * 10) / 10, was = (last[id] ??= {}); if (away < 900 || was.snow === undefined) { if (snow !== was.snow) { was.snow = snow; for (const p of q.parts) p.userData.snow?.(snow); } if (dark !== was.dark) { was.dark = dark; for (const p of q.parts) p.userData.night?.(dark); } }
         for (const name of WHERE[id]) { const s = folk[name]?.want ?? spot[name], r = far(s.x, s.z, you), here = present && (clock > 6.5 && clock < 21.5 || !state.settings?.daynight); if (!folk[name] && here && r < 95) meet(name); else if (folk[name] && (!here || r > 125)) part(name); }
       }
-      if (near.cup < 400) { const w = Math.hypot(...(bike.wind ?? [1.5, 0])), k = on.cup.going ? 0.035 + Math.min(0.13, w * 0.012) : 0; sway += (k - sway) * Math.min(1, dt); M.cup.hang.rotation.set(sway * Math.sin(t * 1.43), 0, sway * 0.6 * Math.sin(t * 1.43 + 1.1)); }
+      if (near.cup < 400 && on.cup.whole && on.cup.going) { turned += dt * Math.min(0.12, 0.02 + 0.012 * Math.hypot(...(bike.wind ?? [1.5, 0]))); M.cup.ball.rotation.y = turned; }      // the ball goes round on its spike with the wind, as slow as a cloud
       if (near.top < 500) { speed += ((on.top.whole && on.top.going ? 0.55 + 0.25 * Math.sin(t * 0.21) : 0) - speed) * Math.min(1, dt * 0.8); spin -= speed * dt; M.top.wheel.rotation.z = spin; M.top.wheel.rotation.x = on.top.whole ? 0 : 0.05; }
       { const L = chains.lift, run = on.chains.whole && on.chains.going; if (run) lifted += dt; const k = on.chains.whole ? liftAt(lifted) : 0.42, y = L.low + (L.high - L.low) * k; L.floor.y = y; if (near.chains < 420) { M.chains.lift.position.y = y; M.chains.lift.rotation.z = on.chains.whole ? 0 : 0.16; M.chains.cord.position.set(L.x, y + 3.25, L.z); M.chains.cord.scale.y = Math.max(0.1, L.high + 3.75 - y - 3.25); } }
       open += ((S.gate ? 1 : 0) - open) * Math.min(1, dt * 2.2); M.chains.leaves.forEach((q, i) => { q.rotation.y = (i ? 1 : -1) * 1.75 * open; });

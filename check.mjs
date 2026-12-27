@@ -9470,7 +9470,8 @@ if (!process.env.MAP) { // The 8:15 (docs/train.md): its table holds what its ch
     { const w = top.wheel; go('the big wheel', [on(w.x, w.z + 10), on(w.x, w.z + 8.3), [w.x, w.y + w.step, w.z + 2.6]]); if (w.stand.y + 1.7 < w.y + w.hub - 0.5) bad.push('the hub is out of reach'); }
     { const R = cup.room, s = Math.sin(R.a), c = Math.cos(R.a); go('the room at Big Cup', [[cup.at[0], cup.y, cup.at[1]], [R.x + s * 5, cup.y, R.z + c * 5], [R.x - s * 1.4, cup.y, R.z - c * 1.4]], 2); }
     cup.lanes.forEach((l, i) => go(`lane ${i + 1} at Big Cup`, l.map(q => on(...q))));
-    if (cup.ball.y - cup.ball.r - cup.y < 2.4) bad.push('the ball over Big Cup is low enough to hit');
+    if (cup.ball.y - cup.ball.r - cup.y < 8 || Math.hypot(cup.ball.x - cup.ken.x, cup.ball.z - cup.ken.z) > 0.01) bad.push('the ball is not up on the statue');
+    for (const q of [...cup.benches, ...cup.lamps, cup.chair]) if (Math.hypot(q.x - cup.lain.x, q.z - cup.lain.z) < cup.ball.r + 0.9) bad.push('the ball has nowhere to lie');
     const boxes = [...cup.houses.map(h => ({ x: h.x, z: h.z, s: 0, c: 1, hw: h.r, hd: h.r, y0: cup.y, y1: cup.y + 7 })), ...top.sheds.map(q => ({ x: q.x, z: q.z, s: Math.sin(q.a), c: Math.cos(q.a), hw: q.hw, hd: q.hd, y0: q.y, y1: q.y + 3 })), ...chains.huts.map(h => ({ x: h.x, z: h.z, s: 0, c: 1, hw: h.r, hd: h.r, y0: h.y, y1: h.y + 3 }))];
     for (const b of boxes) if (world.TREES.some(t => Math.abs(t[0] - b.x) < 14 && Math.abs(t[1] - b.z) < 14 && treeIn(t, [b]))) bad.push(`a tree grows through a building at (${b.x.toFixed(0)}, ${b.z.toFixed(0)})`);
     for (const [n, f] of Object.entries({ ...cup.folk, ...top.folk, ...chains.folk })) if (world.waterAt(f.x, f.z) >= 0) bad.push(`${n} stands in water`);
