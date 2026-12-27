@@ -17,7 +17,7 @@ const PROFESSOR = wear({ top: 'wool-sweater', over: 'chore-coat', bottoms: 'work
 const BAKER = wear({ head: 'chef-hat', top: 'tee-cream', bottoms: 'work-pants', shoes: 'boston-clogs' }, { skin: 1, hair: 'bun', hairColor: 'grey', height: 163 });
 const MOTHER = wear({ top: 'flannel-red', bottoms: 'jeans-rolled', shoes: 'chucks-black' }, { hair: 'long', hairColor: 'black', height: 168 });
 const SIX = wear({ head: 'crown', top: 'ringer-blue', bottoms: 'work-pants', shoes: 'chucks-red' }, { hair: 'shaggy', hairColor: 'black', height: 116 });
-const KIDS = [['party-hat', 'tie-dye', 'ponytail', 1], ['party-hat', 'tee-mustard', 'short', 4], ['party-hat', 'ringer-red', 'curly', 3], ['party-hat', 'tee-sky', 'shaggy', 0]].map(([head, top, hair, skin], i) => wear({ head, top, bottoms: 'jeans-rolled', shoes: 'chucks-black' }, { skin, hair, height: 112 + 4 * i }));
+const KIDS = [['party-hat', 'tee-cream', 'ponytail', 1], ['party-hat', 'tee-mustard', 'short', 4], ['party-hat', 'ringer-red', 'curly', 3], ['party-hat', 'tee-sky', 'shaggy', 0]].map(([head, top, hair, skin], i) => wear({ head, top, bottoms: 'jeans-rolled', shoes: 'chucks-black' }, { skin, hair, height: 112 + 4 * i }));
 const GIL = wear({ top: 'tee-faded-black', bottoms: 'overalls', shoes: 'work-boots', eyes: 'wire-specs' }, { skin: 1, hair: 'ponytail', hairColor: 'grey', beard: 'moustache', height: 180 });
 const CHEF = wear({ head: 'chef-hat', top: 'tee-cream', bottoms: 'dickies-khaki', shoes: 'boston-clogs' }, { skin: 3, hair: 'short', hairColor: 'black', beard: 'moustache', height: 170 });
 const GROOM = wear({ top: 'tuxedo-tee', bottoms: 'work-pants', shoes: 'boots' }, { skin: 3, hair: 'shaggy', hairColor: 'black', height: 181 });

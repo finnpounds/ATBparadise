@@ -379,7 +379,23 @@ export function postFor(height) {
 }
 
 // Someone else's outfit and looks, for the riders out on the trails: n is any whole number, the same one giving the same
-// rider every time. Everyone wears something from the same racks the player shops from.
+// rider every time. Everyone wears something from the same racks the player shops from, less what is LOUD.
+// Nobody but the player wears these (Finn, 2026-12-27: "the rainbow socks and checkerboard vans look is never to be done again. Go for
+// something a little more chill and reasonable ... with the people and the outfits"). They are still sold. check.mjs reads the stories for them.
+export const LOUD = ['vans-checker', 'tube-rainbow', 'argyle-socks', 'leopard-socks', 'melon-socks', 'pink-crew', 'crocs', 'tie-dye', 'hoodie-tiedye', 'team-jersey', 'argyle-sweater', 'aloha', 'bowling', 'galaxy-tee', 'tank-flame', 'windbreaker',
+  'hoodie-orange', 'satin-bomber', 'leopard-coat', 'cow-pants', 'leopard-lycra', 'watermelon-trunks', 'baggies-pink', 'baggies-yellow', 'propeller', 'fanny-pack', 'boa', 'm-frame', 'giro-90s'];
+// What is dealt instead. The first lot always; the second when they already have something bright on: one bright thing each is plenty.
+const CALM = { 'vans-checker': 'vans-old-skool', 'tie-dye': 'tee-faded-black', 'team-jersey': 'pocket-tee-navy', aloha: 'tee-cream', trunks: 'jorts-black', lycra: 'dickies-cutoffs', 'm-frame': 'gas-station', 'giro-90s': 'modern-helmet', 'tube-red': 'crew-white', 'tube-blue': 'crew-white', 'neck-bandana': 'none' };
+const PLAINER = { torrentshell: 'thermal', 'snap-t': 'wool-sweater', 'tee-mustard': 'tee-heather', 'tee-rust': 'pocket-tee-brown', 'flannel-red': 'tee-faded-black', 'flannel-green': 'smartwool-tee', 'baggies-teal': 'baggies-navy', 'baggies-orange': 'g-shorts', 'baggies-purple': 'jorts-black',
+  cords: 'musa', beanie: 'five-panel', 'bell-visor': 'modern-helmet', 'cap-red': 'cap-flipped', 'cap-green': 'cap-flipped', trucker: 'five-panel', bandana: 'cap-flipped', 'chucks-red': 'chucks-black' };
+function calm(kit) {
+  let bright = false;
+  for (const slot of ['top', 'bottoms', 'head', 'shoes', 'socks', 'eyes', 'carry']) {
+    kit[slot] = CALM[kit[slot]] ?? kit[slot];
+    if (kit[slot] in PLAINER) { if (bright) kit[slot] = PLAINER[kit[slot]]; bright = true; }
+  }
+  return kit;
+}
 export function someone(n) {
   let s = n * 7919 + 17;
   const roll = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
@@ -390,6 +406,7 @@ export function someone(n) {
     const list = inKit(slot).filter(p => !p.bling && !p.tackle && !p.stock && !p.late).map(p => p.id);
     kit[slot] = slot in NONE && roll() < (slot === 'head' ? 0.25 : slot === 'cleats' ? 0.6 : 0.55) ? 'none' : pick(list);
   }
+  calm(kit);                                                              // after the dice, so faces and heights are who they were
   return { kit, look: { skin: Math.floor(roll() * SKIN.length), hair: pick(Object.keys(HAIR)), hairColor: pick(Object.keys(HAIR_COLOR).slice(0, 9)),
     beard: roll() < 0.5 ? 'none' : pick(Object.keys(BEARD)), height: Math.round(160 + roll() * 35) } };
 }
