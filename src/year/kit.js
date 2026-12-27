@@ -26,9 +26,10 @@ export const PEOPLE = {
   Frank: wear({ head: 'ushanka', top: 'thermal', over: 'sherpa-trucker', bottoms: 'work-pants', shoes: 'boots', eyes: 'wire-specs' }, { skin: 1, hair: 'short', hairColor: 'white', beard: 'moustache', height: 186 }),
   Ferris: wear({ top: 'thermal', bottoms: 'overalls', shoes: 'boots', carry: 'neck-bandana' }, { skin: 4, hair: 'short', hairColor: 'white', beard: 'short', height: 190 }),
   Nell: wear({ head: 'beanie', top: 'wool-sweater', bottoms: 'work-pants', shoes: 'boots' }, { skin: 2, hair: 'long', hairColor: 'auburn', height: 172 }),
+  Wendell: wear({ head: 'beanie', top: 'wool-sweater', over: 'detroit-jacket', bottoms: 'jeans-rolled', shoes: 'boots' }, { skin: 5, hair: 'short', hairColor: 'grey', beard: 'full', height: 171 }),
   Pim: wear({ head: 'cap-flipped', top: 'tee-rust', bottoms: 'g-shorts', shoes: 'chucks-black' }, { skin: 3, hair: 'shaggy', hairColor: 'black', height: 126 }),
 };
-const VOICE = { Hal: 105, Walt: 92, Dot: 215, Pim: 330, Dee: 240, Mo: 180, Ines: 200, Edie: 225, Frank: 98, Ferris: 84, Nell: 190 };
+const VOICE = { Hal: 105, Walt: 92, Dot: 215, Pim: 330, Dee: 240, Mo: 180, Ines: 200, Edie: 225, Frank: 98, Ferris: 84, Wendell: 122, Nell: 190 };
 
 // Hal's timetable: the front of it, and on the back, in your own pencil, which month a puddle shows. write(n): so many rows of it, and at the last the one that matters ringed.
 export function timetable(n) {

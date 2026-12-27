@@ -13,7 +13,7 @@ export const BOOK = { title: ['STANDING', 'WATER'], by: 'Wren', found: ['There w
   first: ['My first day on the road', 'crew it rained, and I was', 'late. Nobody had told me', 'where the shed was.'],
   last: ['“Was she in the chair?”', 'he said.', '', 'I said yes.'] };
 // What you draw on the book's last page, a piece after each chapter (rules.js).
-export const RULES = { turn: 'Turn to the back', head: 'HOW THE WATER WORKS', now: ['Today', ''], half: ['Half a year', 'ago'], year: ['A year', 'ago'], ride: 'Ride in', dry: 'dry', wet: 'wet', two: ['There are two of you in there.', 'Never catch your own eye.'] };
+export const RULES = { turn: 'Turn to the back', head: 'HOW THE WATER WORKS', now: ['Today', ''], half: ['Half a year', 'ago'], year: ['A year', 'ago'], ride: 'Ride in', dry: 'dry', wet: 'wet', two: ['There are two of you in there.', 'Never catch your own eye.'], cross: 'Things can cross.' };
 // The passenger across from you on the first train, who knits, and is only a passenger (Finn, 2026-12-27: "a little too on the nose. And the fact that he's on every train ride is a little weird"). You say
 // here, once and outright, what the book does.
 export const CHRIS = { leak: ['Chris: You’re soaked.', 'I was reading. Then I was in the book.', 'Chris: In it?', 'I was riding down a hill. In the rain.', 'Chris: I’ll stick to knitting.', 'Chris: Have an orange.'], orange: 'Take the orange' };
@@ -170,7 +170,39 @@ export const EVE = {
   list: 'Both sides of it, done', book: 'So far: dry goes back, wet comes forward, and never catch your own eye in there. The next chapter is for the next train', bridge: 'The harbor drawbridge goes up and down',
 };
 export const MARBLES = ['🔵', 'Two marbles', 'From Pim. One was for the fireworks'];
-export const END = `Happy New Year. The drawbridge works, and ${TOWN} is yours. The next chapter isn’t built yet.`;
+
+// ---- A morning in January, and the train back to the lifts (bridge.js, train.js). Dee's mitten comes back with you. ----
+export const RANG = {
+  hal: ['Hal: Edie rang. The lifts are stuck again.', 'Which ones?', 'Hal: She said, “All the other ones.”'],
+  goal: LEAVE.goal, take: 'take the train', note: 'Edie rang. All the other ones', say: 'The train’s in whenever you are.', shop: ['She rang twice. The second time was only Frank, breathing.', 'It snowed here once. Everybody still talks about it.'],
+};
+export const BOOK4 = { ...BOOK, n: '4', name: 'Requests', first: ['In June the road down was', 'blocked in seven places.', 'So was hers, in December,', 'but they were other places.'], last: ['Dee dropped a mitten in', 'on her side.', '', 'It came up on mine.'] };
+export const AGAIN = { ontime: [`Conductor: ${MAPS.wheelhouse.name}. We’re on time.`, 'Is that good?', 'Conductor: It’s new.'], mitten: ['That’s Dee’s mitten.', 'It’s still got snow on it.'], stop: [`Conductor: ${MAPS.wheelhouse.name}. Mind the gap. It’s full of snow.`] };
+// ---- All the other lifts (slope.js). Wendell looks after them; the skis were Wren's, and so was the glove. ----
+export const SLOPE = {
+  van: ['Edie: You came back!', 'Edie: Get in. Mind the rolls.'],
+  wendell: ['Edie: This is Wendell. He looks after the lifts.', 'Wendell: I look at them.', 'Wendell: The rope’s worn through. Mending one takes two people.'],
+  how: 'Wendell: I open it, you tuck it in.', early: ['Wendell: Not yet.', 'Wendell: Let it open.', 'Wendell: It knows when.'], said: ['Wendell: That’s one.', null, 'Wendell: It wants to be one rope.'], tuck: 'Tuck it in',
+  done: ['Where’s the join?', 'Wendell: Exactly.'], more: ['Wendell: Six more.'],
+  runs: ['Edie: FRANK! THEY GO!'], give: ['Wendell: Keep the kit. You’re better at it than Frank.'],
+  skis: ['Edie: These were Wren’s. She left them.', 'Edie: Frank’s kept them waxed.'], take: 'Take the skis', ahead: ['Edie: You two go ahead.'],
+  chair: ['Frank: Wren skied this one backward.'], what: ['Edie: WHAT DID HE SAY?', 'HE SAID WREN SKIED IT BACKWARD!', 'Edie: HE TAUGHT HER THAT!'], end: ['Frank: She’ll want those back.', 'I’ll bring them back.'],
+  top: ['Edie: Have you done this before?', 'No.', 'Edie: Follow Frank.'], way: ['Edie: Did I say he was the champion?', 'Edie: Three times!'], wait: 'Edie: He’ll wait. He’s had practice.',
+  goal: 'Follow Frank down', bottom: ['Edie: Look at you! You’re covered in it!'],
+  fire: ['Ferris: I brought the fire.'], last: ['Wendell: LAST CHAIR!', 'Who are all those people?', 'Edie: Everybody. They’ve been walking up it since August.'], light: 'Light the lantern', snow: ['Frank: It’s snowing.'],
+  list: 'All seven lifts, done', book: 'So far: dry goes back, wet comes forward, never catch your own eye, and things can cross. The next chapter is for the next train', shop: ['Skis are by any of the lifts. Mind Frank’s wax.'],
+};
+export const GLOVE = {
+  tree: ['Edie: People hang up the gloves they find.'], take: 'Take the yellow one', wrens: ['Edie: That was Wren’s.', 'It’s wet. Everything else is frozen.'], look: ['It’s July in there.'], drop: 'Drop it in', back: 'Fish it out',
+  tag: ['Who’s', 'this??'], keep: 'Keep it', hand: ['Edie: That’s Wren’s writing.'],
+  goal: 'Ring Hal from the station', at: 'use the phone', note: 'Hal knew Wren. Tell him about the glove', say: 'Hal should hear about this. There’s a phone at the station.',
+};
+// ---- And Hal, by phone: what happened, what it means, what next. ----
+export const JULY = {
+  hello: ['Hal: Station.', 'I dropped Wren’s glove in a puddle. She sent it back.', 'Hal: That was YOU?', 'Hal: She showed me that glove in July.'],
+  so: ['So it had already happened.', 'Hal: And she never knew who it was.', 'Hal: August comes up in February. Be by a puddle.'],
+};
+export const END = `All seven lifts run, and there are skis at every one of them. February isn’t built yet.`;
 
 // ---- The book itself, put more plainly than Standing Water puts it (retold.js): what a scene says there, and what is said here in its place. ----
 export const TWO = ['Walt, from May', 'Walt, from November'];       // over each of them in turn, once, so that there is no doubt that there are two (Finn, 2026-12-27: "I really don't get the Walt soup thing")

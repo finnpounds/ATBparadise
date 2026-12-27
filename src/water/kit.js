@@ -199,7 +199,7 @@ export function water(D, { month = 1.9, sides = {} } = {}) {
     S.par((function* () { for (;;) { const dt = yield; g.visible = wet && !!D.m?.visible; L.forEach((o, i) => { if ((o.wait -= dt) < 0) { o.wait = 0.45 + rand() * 0.4; o.v = 0; o.p.set(b.x + (rand() - 0.5) * 0.7, b.y + 0.5 + rand() * 0.8, b.z + (rand() - 0.5) * 0.7); } o.v += 9.8 * dt; o.p.y -= o.v * dt; const r = o.p.y > b.y ? 0.013 : 0; m.compose(o.p, q, s.set(r, r * 3, r)); g.setMatrixAt(i, m); }); g.instanceMatrix.needsUpdate = true; } })()); return g;
   };
   S.water = Q;   // for the bots that play it
-  const full = () => { W.puddles = b.puddles = 1; b.wet = W.wet; LIGHT.wlOwn.value.set(b.x, b.y + 0.9, b.z); };
+  const full = () => { W.puddles = b.puddles = 1; b.puddleIce = false; b.wet = W.wet; LIGHT.wlOwn.value.set(b.x, b.y + 0.9, b.z); };
   const hiss = () => { sound.tone({ type: 'sawtooth', freq: 2600, to: 2300, len: 0.09, vol: 0.02, noise: 1 }); sound.tone({ type: 'square', freq: 1180, len: 0.03, vol: 0.006, at: 0.09 }); };
   // Shovel and tamper, strapped along the frame.
   const tools = g => { const q = g.userData.body; if (!q) return; const a = T.shovel(), c = T.tamper(); a.position.set(0.1, 0.62, -0.78); a.rotation.set(PI / 2 - 0.08, 0, 0); c.position.set(-0.1, 0.62, -0.72); c.rotation.set(PI / 2 - 0.08, 0, 0); q.add(a, c); };

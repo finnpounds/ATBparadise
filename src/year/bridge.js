@@ -3,19 +3,21 @@
 // in words.js. The bridge and the boat are the game's own (drawbridges.js), held where a scene wants them until the count is over, and left to themselves after it.
 import * as THREE from 'three';
 import { handy } from '../owners/scene.js';
+import { set } from '../momentStage.js';
 import { solid, B, C } from '../second/solid.js';
 import { lantern } from '../momentThings.js';
 import { normalise } from '../catalogue.js';
 import { buildFor } from '../completes.js';
 import { DRAWS, ask, stageDraw, stepDraws } from '../drawbridges.js';
 import { cracked, sparks, weld } from './weld.js';
-import { people, yours as island, COAT, HAND, note } from './kit.js';
+import { people, yours as island, COAT, HAND, note, board, platform } from './kit.js';
 import { paper } from '../owners/things.js';
 import { summer } from './harbor.js';
 import { wear } from '../water/kit.js';
-import { EVE, END } from './words.js';
+import { EVE, RANG } from './words.js';
+import { REPAIRS } from '../world.js';
 
-const PI = Math.PI, STEEL = 0xb9c0c6, IRON = 0x3a3f44, RED = 0xb4372f, EVENING = 9.6, HARBOR = -27;       // as it looks here late in December, before the island’s early spring; and where the boat lies waiting, in meters short of the bridge
+const PI = Math.PI, STEEL = 0xb9c0c6, IRON = 0x3a3f44, RED = 0xb4372f, EVENING = 9.6, JAN = 10.02, HARBOR = -27;       // as it looks here late in December, before the island’s early spring; and where the boat lies waiting, in meters short of the bridge
 const PIMS = normalise({ ...buildFor('antelope'), cargo: 'none', bars: 'nitto-b352-albatross' });
 const CRACK = [[-0.2, 0.012], [-0.13, -0.022], [-0.06, 0.016], [0.02, -0.018], [0.1, 0.02], [0.2, -0.006]];
 const PIM = wear({ head: 'pom-beanie', top: 'wool-sweater', bottoms: 'jeans-rolled', shoes: 'boots' }, { skin: 3, hair: 'shaggy', hairColor: 'black', height: 126 });       // it is December
@@ -23,7 +25,7 @@ export const rider = { who: COAT, mark: null };
 export const start = D => D.P.gate;
 
 export function steps(D) {
-  const { S, P, V, clamp, ease, sound, input, b, height } = D, K = handy(D), { talk, murmur, folk, fishing, face, read } = people(D, K, { Pim: PIM }), SKIN = { sleeve: 0x5b6b52 }, M = D.host.mended;
+  const { S, P, V, clamp, ease, sound, input, b, height } = D, K = handy(D), { talk, murmur, folk, fishing, face, read } = people(D, K, { Pim: PIM }), SKIN = { sleeve: 0x2f56a8 }, M = D.host.mended;
   const W = DRAWS.find(q => q.id === 'bascule'), { a: from, ya } = W.br, UP = W.u0;       // UP: where the half you can stand on ends
   ask(() => true);           // it isn't stuck any more, only held (below)
   // On the bridge: u meters along it from the town, v out to sea of its middle (under 0 is the harbor), and up off the deck.
@@ -122,10 +124,21 @@ export function steps(D) {
     yield* S.fade(0, 0.7); yield* S.wait(4.2); murmur('Pim', EVE.july[0]); yield* S.line(EVE.july[0]); yield* S.wait(1); yield* K.turn(E, H.at.clone().setY(mid.y - 1.6), 1.2, 24); murmur('Pim', EVE.july[1]); yield* S.line(EVE.july[1]); H.wren.do('wave'); yield* S.wait(3); yield* H.stop(); yield* S.wait(1.2); yield* K.turn(E, on(u, -20, -1), 0.8, 54); yield* talk(E, pair, EVE.gone); yield* S.fade(1, 1.4);
   }
 
-  // And the island is yours, with a bridge in it. There is no next chapter yet, and it says so.
+  // And the island is yours, with a bridge in it, until you go to bed.
+  const bed = P.stand, tidy = () => { Object.assign(M.show, { lamps: 8, door: 1, signal: true, lift: null, breaker: 3 }); down(); };
   function* after() {
-    island(D, { list: () => EVE.list, shop: EVE.shop, book: EVE.book }); Object.assign(M.show, { lamps: 8, door: 1, signal: true, lift: null, breaker: 3 }); D.place(-191, 285, EAST); down();
-    yield* D.free(function* () { yield* S.wait(1); S.say(END, 9); for (;;) yield; }, { hour: 17.5, month: EVENING });
+    island(D, { list: () => EVE.list, shop: EVE.shop, book: EVE.book, jobs: () => [{ id: 'bed', group: 'Story', title: EVE.goal, note: 'It has been a long year', at: bed }] }); tidy(); D.place(-191, 285, EAST);
+    yield* D.free(function* () { D.goal(EVE.goal, bed); S.par((function* () { yield* S.wait(1); S.say(EVE.say, 6); })()); yield* D.taken(bed, EVE.bed, 7); D.goal(null); }, { hour: 17.5, month: EVENING }); yield* S.fade(1, 0.8);
   }
-  return [{ id: 'race', run: race }, { id: 'deck', run: deck }, { id: 'weld', run: closing }, { id: 'midnight', run: midnight }, { id: 'over', run: over }, { id: 'after', run: after }];
+  // ---- January, and somebody has rung. ----
+  function* rang() {
+    held(8.9, { rise: 0, s: 60, free: true }); D.host.month(JAN); D.sky('fair', { wind: 2 }); D.sunset('plain'); const q = set(D, K, { x: REPAIRS.shed.x, z: REPAIRS.shed.z + 3.4 }, { exact: true, yaw: 0 }), h = q.at(0.1, 1.5), hal = folk('Hal', h.x, h.z, PI), cast = { Hal: hal }; K.lean(q.v(2.6, 0, -0.8), PI / 2 + 0.2, 0.05);
+    S.wide(true); S.dark = 1; S.title('January'); S.par(S.fade(0, 1)); hal.see(q.v(0, 1.4, -2)); const eye = q.cam(-3.6, 1.8, 8.2, q.v(0, 1.3, 0)); S.par(S.shot([eye, q.v(0, 1.3, 0), 42], [eye.clone().lerp(q.v(0, 1.3, 0), 0.16), q.v(0, 1.2, 0), 41], 6)); yield* S.wait(3.2); S.title(''); yield* S.wait(0.9); yield* S.fade(1, 0.35); S.wide(false);
+    const E = D.eyes({ x: q.x, z: q.z, face: 0, h: 1.6, pitch: -0.04, turn: [0.9, 0.5], fov: 50 }); K.eyes(E, 0.6); hal.see(E.at); yield* S.fade(0, 0.4); yield* S.wait(0.3); yield* talk(E, cast, RANG.hal); yield* S.wait(0.4); yield* S.fade(1, 0.5);
+  }
+  function* go() {
+    island(D, { list: () => EVE.list, shop: RANG.shop, book: EVE.book, jobs: () => [{ id: 'train', group: 'Story', title: RANG.goal, note: RANG.note, at: platform() }] }); tidy(); D.place(bed.x, bed.z, bed.face);
+    yield* D.free(function* () { S.par((function* () { yield* S.wait(1); S.say(RANG.say, 5); })()); yield* board(D, RANG); D.goal(null); }, { hour: 9.4, month: JAN }); yield* S.fade(1, 0.8);
+  }
+  return [{ id: 'race', run: race }, { id: 'deck', run: deck }, { id: 'weld', run: closing }, { id: 'midnight', run: midnight }, { id: 'over', run: over }, { id: 'after', run: after }, { id: 'rang', run: rang }, { id: 'go', run: go }];
 }

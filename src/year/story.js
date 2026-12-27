@@ -17,6 +17,10 @@ export const YEAR = [
   { id: 'soup', name: 'Standing Water, chapter three', kind: 'world', load: () => import('./soup.js'), cover: cover('3', 'Soup') },
   { id: 'eve', name: 'The last day of the year', kind: 'set', play: async how => (await import('./train.js')).playTrain('eve', how) },
   { id: 'bridge', name: 'Midnight', kind: 'world', load: () => import('./bridge.js'), cover: cover('', '') },
+  { id: 'again', name: 'The train in January', kind: 'set', play: async how => (await import('./train.js')).playTrain('again', how) },
+  { id: 'asked', name: 'Standing Water, chapter four', kind: 'world', load: () => import('./asked.js'), cover: cover('4', 'Requests') },
+  { id: 'white', name: 'One mitten', kind: 'set', play: async how => (await import('./train.js')).playTrain('white', how) },
+  { id: 'slope', name: 'All the other ones', kind: 'world', load: () => import('./slope.js'), cover: cover('', '') },
 ];
 // Every step, with its name for watching it again.
 export const YEAR_STEPS = {
@@ -32,6 +36,10 @@ export const YEAR_STEPS = {
   home: [['early', 'A little early']],
   soup: [['ask', 'Lunch'], ['ride', 'Walt on the back'], ['lake', 'Something about Walt'], ['window', 'Two bowls'], ['home', 'Once round']],
   eve: [['lamp', 'A stone comes back']],
-  bridge: [['race', 'Nearly midnight'], ['deck', 'Half a bridge'], ['weld', 'Fireworks'], ['midnight', 'From ten'], ['over', 'First across'], ['after']],
+  bridge: [['race', 'Nearly midnight'], ['deck', 'Half a bridge'], ['weld', 'Fireworks'], ['midnight', 'From ten'], ['over', 'First across'], ['after'], ['rang', 'Edie rang'], ['go']],
+  again: [['ontime', 'On time']],
+  asked: [['first', 'Since Christmas'], ['both', 'Whichever is open'], ['lunch', 'Shift meeting']],
+  white: [['mitten', 'One mitten']],
+  slope: [['van', 'The bread van'], ['rope', 'It takes two'], ['lifts', 'All seven'], ['up', 'Wren’s skis'], ['down', 'Follow Frank'], ['fire', 'Last chair'], ['glove', 'Lost gloves'], ['rest'], ['ring', 'In July'], ['after']],
 };
-export const YEAR_WRITES = { lamps: [['dusk', 'lamps']], bridge: [['dusk', 'yours']], lift: [['day', 'lift']], signal: [['day', 'signal']], mo: [['day', 'round'], ['day', 'rest']], walt: [['day', 'round'], ['day', 'rest']], moTold: [['day', 'round'], ['day', 'rest']], waltTold: [['day', 'round'], ['day', 'rest']], gondola: [['wren', 'ride']], ferris: [['wren', 'fire']], drawn: [['bridge', 'midnight']] };
+export const YEAR_WRITES = { lamps: [['dusk', 'lamps']], bridge: [['dusk', 'yours']], lift: [['day', 'lift']], signal: [['day', 'signal']], mo: [['day', 'round'], ['day', 'rest']], walt: [['day', 'round'], ['day', 'rest']], moTold: [['day', 'round'], ['day', 'rest']], waltTold: [['day', 'round'], ['day', 'rest']], gondola: [['wren', 'ride']], ferris: [['wren', 'fire']], drawn: [['bridge', 'midnight']], lifts: [['slope', 'lifts']] };
