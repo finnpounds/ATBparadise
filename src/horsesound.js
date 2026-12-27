@@ -1,5 +1,5 @@
 // A horse, as heard: a hoofbeat for every foot that comes down, by what it comes down on (a thud on grass, a crunch on gravel, a clop on boards and road, a splash), a snort, the blanket's
-// creak on a landing, and the bell on the Bell Tower. All made here: no samples. Only measured, never heard.
+// creak on a landing, and the bell on the Bell Tower. Made here, but for the feet on soft ground, the snort and the neigh, which are recorded.js's when they have loaded. Only measured, never heard.
 import { fed } from './soundwake.js';
 export function createHorseSound(sound) {
   let ac = null, out = null, noise = null, meter = null, scrape = null;
@@ -22,7 +22,7 @@ export function createHorseSound(sound) {
     if (!start()) return; const v = level * (0.85 + 0.3 * Math.random()), k = 0.93 + 0.14 * Math.random();
     if (on === 'water') { burst('bandpass', 900 * k, 0.7, 0.22 * v, 0.18); burst('lowpass', 300, 0.7, 0.2 * v, 0.12); return; }
     if (on === 'board' || on === 'road' || on === 'rock') { const f = (on === 'board' ? 420 : 1050) * k; burst('bandpass', f, 5, 0.75 * v, 0.07); tone(f * 0.9, f * 0.6, 0.16 * v, 0.06); if (on === 'board') tone(120 * k, 70, 0.3 * v, 0.1); return; }
-    tone(105 * k, 48, 0.42 * v, 0.1); burst('lowpass', 330 * k, 0.7, 0.34 * v, 0.07); if (on === 'gravel') burst('bandpass', 2300 * k, 0.8, 0.16 * v, 0.08);
+    const real = sound.hoofbeat?.(v); tone(105 * k, 48, (real ? 0.25 : 0.42) * v, 0.1); if (!real) burst('lowpass', 330 * k, 0.7, 0.34 * v, 0.07); if (on === 'gravel') burst('bandpass', 2300 * k, 0.8, 0.16 * v, 0.08);
   };
   return {
     hoof,
@@ -35,9 +35,9 @@ export function createHorseSound(sound) {
       if (scrape?.ac !== ac) { const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noise; s.loop = true; f.type = 'bandpass'; f.Q.value = 3; g.gain.value = 0; s.connect(f); f.connect(g); g.connect(out); s.start(); scrape = { ac, f, g }; }
       fed(scrape.g.gain, kind ? 0.16 * Math.min(1, v / 8) : 0, ac.currentTime, 0.03, 0.25); if (kind) scrape.f.frequency.setTargetAtTime(kind === 'dirt' ? 480 : kind === 'log' ? 700 : kind === 'wall' || kind === 'ledge' ? 1300 : 2300 + 60 * v, ac.currentTime, 0.05);
     },
-    snort() { if (start()) for (let i = 0; i < 9; i++) burst('bandpass', 520 - 22 * i, 1.4, 0.16 * (1 - i / 11), 0.045, 0.034 * i); },
+    snort() { if (sound.beast?.('horse_breath', 0, 1)) return; if (start()) for (let i = 0; i < 9; i++) burst('bandpass', 520 - 22 * i, 1.4, 0.16 * (1 - i / 11), 0.045, 0.034 * i); },
     crunch() { if (start()) for (let i = 0; i < 9; i++) burst('bandpass', 1700 + 900 * Math.random(), 1.6, 0.2, 0.05, 0.13 * i + 0.05 * Math.random()); },
-    neigh() { if (!start()) return; for (let i = 0; i < 14; i++) { const u = i / 13, f = 980 - 520 * u + 90 * (i % 2 ? 1 : -1); tone(f, f * 0.93, 0.09 * (1 - 0.7 * u), 0.07, 0.055 * i, 'sawtooth'); burst('bandpass', f * 1.6, 3, 0.05 * (1 - u), 0.06, 0.055 * i); } },
+    neigh() { if (sound.beast?.('horse_whinny', 0, 1) || !start()) return; for (let i = 0; i < 14; i++) { const u = i / 13, f = 980 - 520 * u + 90 * (i % 2 ? 1 : -1); tone(f, f * 0.93, 0.09 * (1 - 0.7 * u), 0.07, 0.055 * i, 'sawtooth'); burst('bandpass', f * 1.6, 3, 0.05 * (1 - u), 0.06, 0.055 * i); } },
     ready(n) { if (start()) { tone(330 * n, 336 * n, 0.07, 0.16); burst('bandpass', 900 + 500 * n, 2, 0.12, 0.1); } },
     stomp() { if (start()) { tone(74, 30, 0.8, 0.4); burst('lowpass', 260, 0.7, 0.7, 0.28); burst('bandpass', 1400, 0.7, 0.14, 0.3, 0.03); } },
     bell() { if (start()) for (const [r, a, s] of [[0.5, 0.2, 5], [1, 0.26, 3.6], [1.19, 0.17, 2.6], [1.5, 0.1, 2], [2, 0.16, 1.7], [2.74, 0.08, 0.9], [3.76, 0.05, 0.5]]) tone(392 * r, 391.4 * r, a, s); },

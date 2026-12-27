@@ -26,4 +26,4 @@ export const YEAR_STEPS = {
   arrive: [['old', 'The old gap']],
   wren: [['rain', 'Summer'], ['snow', 'It snowed'], ['out'], ['hum', 'It hums'], ['carry'], ['fire', 'Good morning'], ['back'], ['ride', 'Over the lake'], ['end']],
 };
-export const YEAR_WRITES = { lamps: [['dusk', 'lamps']], bridge: [['dusk', 'yours']], lift: [['day', 'lift']], signal: [['day', 'signal']], mo: [['day', 'round'], ['day', 'rest']], walt: [['day', 'round'], ['day', 'rest']], gondola: [['wren', 'ride']], ferris: [['wren', 'fire']] };
+export const YEAR_WRITES = { lamps: [['dusk', 'lamps']], bridge: [['dusk', 'yours']], lift: [['day', 'lift']], signal: [['day', 'signal']], mo: [['day', 'round'], ['day', 'rest']], walt: [['day', 'round'], ['day', 'rest']], moTold: [['day', 'round'], ['day', 'rest']], waltTold: [['day', 'round'], ['day', 'rest']], gondola: [['wren', 'ride']], ferris: [['wren', 'fire']] };

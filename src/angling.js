@@ -6,7 +6,7 @@
 // held: let go on the forward stroke). Then hold Cross / Space to reel (tap it to strip a fly in). Square / R sets the
 // hook when a fish takes, and otherwise twitches the lure. In a fight, reel while the fish rests, ease off when it runs
 // (the drag sings), and lean the rod (stick) against the way it swims. Triangle / 2 changes lure, L1 R1 / Q E rod.
-// Circle / Esc reels in, and from the bank packs up.
+// Circle / Esc with the rod back calls the cast off; else it reels in, and from the bank packs up.
 // Fish you can see (Finn, 2026-12-20): a school cruises in front of you (fishing.js createSchool). Bring the right lure,
 // fished right, across in front of one and it follows and takes; with polarized glasses on (apparel.js) you can watch.
 import { shown } from './showing.js';
@@ -240,10 +240,14 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
     camera.fov = 58; camera.updateProjectionMatrix();
     save();
   }
-  // Circle / Esc: reel in, give up a fish, let one go, or (on the bank) pack up. False when there is nothing left to stop.
+  // Circle / Esc: call off a cast, reel in, give up a fish, let one go, or (on the bank) pack up. False when there is nothing left to stop.
   function back() {
     if (!m) return false;
-    if (m.phase === 'ready' || m.phase === 'load' || m.phase === 'drill') return false;
+    // The rod back, or the cast only just let go (a thumb rolling from Cross to Circle lets go first): not thrown after all. The same press
+    // landing twice doesn't pack up, as in golf.
+    if (m.phase === 'load' || (m.phase === 'fly' && m.t < 0.4)) { toReady(); m.offAt = m.clock; m.off = 2; say('Cast called off.', 1.4); return true; }
+    if (m.phase === 'ready' && m.clock - m.offAt < 0.6) return true;
+    if (m.phase === 'ready' || m.phase === 'drill') return false;
     if (m.phase === 'fight') { say('You let it go: the line slack, the hook out.', 2.5); }
     if (m.phase === 'snag' || m.phase === 'weeded') { lose(); say(m.phase === 'weeded' ? 'Broke it off, fish and all.' : 'Broke it off.', 2); }
     if (m.phase === 'landed') release();
@@ -408,7 +412,9 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
         say(`Drag ${Math.round(fs.drag * 100)}%: ${fs.drag >= 0.8 ? 'tight. It turns them, but a head shake can part the line' : fs.drag <= 0.5 ? 'light. Safe, but it takes line, and they reach the weeds' : 'middling'}`, 2.2, '#93c5fd');
       }
     }
-    const held = !!aim.held, heldEdge = held && !m.was.held; m.was.held = held;
+    // After a cast called off the button has to come up before it loads the rod again: for two frames, as the frame Circle is pressed on reads as no buttons at all.
+    if (m.off) m.off = aim.held ? 2 : m.off - 1;
+    const held = !!aim.held && !m.off, heldEdge = held && !m.was.held; m.was.held = held;
     let tension = 0, bendTo = 0, lean = 0;
 
     if (m.phase === 'drill') {
@@ -1072,12 +1078,12 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
   function help(pad) {
     if (!m) return '';
     const R = F.RODS[fishing().rod], Lr = lureId && F.LURES[lureId], k = keysOf(pad);
-    if (lesson() || m.learnt) return m.phase === 'ready' ? `${k.o} pack up` : '';   // the lesson has the rest of it (step)
+    if (lesson() || m.learnt) return m.phase === 'ready' ? `${k.o} pack up` : m.phase === 'load' ? `${k.o} cancel cast` : '';   // the lesson has the rest of it (step)
     if (m.phase === 'drill') return `Hold ${k.a} to drill · ${k.o} pack up`;
     if (m.ice && m.phase === 'ready') return `${k.a} ${Lr?.bait ? 'sets a tip-up' : 'drops it down the hole'} · ${k.t} lure · ${k.lr} rod · ${k.o} pack up`;
     if (m.ice && (m.phase === 'fish' || m.phase === 'take')) return Lr.bait ? `Watch the flag: ${k.s} when the button comes up · hold ${k.a} to pull it up` : `${k.s} lifts it, then let it flutter · ${k.s} sets the hook on a knock · hold ${k.a} to reel up`;
     if (m.phase === 'ready') return `${k.st} aim · hold ${k.a} to ${R.kind === 'fly' ? 'false-cast, let go on the forward stroke' : 'load the rod, let go to cast'} · ${k.t} lure · ${k.lr} rod · ${k.o} pack up`;
-    if (m.phase === 'load') return R.kind === 'fly' ? `Let go of ${k.a} on the forward stroke · each stroke shoots more line` : `Let go of ${k.a} to cast · the gold ring is where it lands`;
+    if (m.phase === 'load') return R.kind === 'fly' ? `Let go of ${k.a} on the forward stroke · each stroke shoots more line · ${k.o} cancel cast` : `Let go of ${k.a} to cast · the gold ring is where it lands · ${k.o} cancel cast`;
     if (m.phase === 'fish' || m.phase === 'take') return Lr.how === 'strip' ? `Tap ${k.a} to strip it in · ${k.s} sets the hook · ${k.o} reel in`
       : Lr.how === 'drift' ? `Let it drift · tap ${k.a} to strip line · ${k.s} sets the hook when it's taken · ${k.o} reel in`
       : Lr.bait ? `Watch the bobber: ${k.s} when the button comes up · hold ${k.a} to reel in`

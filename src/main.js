@@ -157,6 +157,7 @@ import { createTrailWorkMesh } from './trailworkMesh.js';
 import { plantsFor, inMonths, thin } from './plants.js';
 import { flowersFor } from './flowers.js';
 import { createLivestock } from './livestock.js';
+import { createEarshot } from './earshot.js';
 import { findHerds, herdsKeepOff } from './herds.js';
 import { layClubs } from './clubs.js';
 import { layBrass } from './brass.js';
@@ -243,7 +244,7 @@ import { layFills, stopAt, stopOffer, useStop, treat } from './fills.js';
 import { createTrains } from './trains.js';
 import { createFog } from './fog.js';
 import { PAY as HELI_PAY, settle as settleHeli } from './helifix.js';
-import { HUBS, WOODS, PARTY, partyOn, beat, createHangouts, beside } from './hangouts.js';
+import { HUBS, WOODS, PARTY, MEET, partyOn, beat, createHangouts, beside } from './hangouts.js';
 import { createHubLooks } from './hubMesh.js';
 import { book as questBook, onNow, ready, start as startQuest, end as endQuest, KINDS as QUEST_KINDS, barkeep, someoneFor, rumour, wantedPart, partName, spare as questSpare,
   PHOTO, photoWant, photoMatches, LOST, lostSpot, bonkTop, BONK_PAY, sunsetTop, RUNS, climb as climbOf, kaiWkg, CLIMB_PAY, LEND_KM, lend, lentBack } from './quests.js';
@@ -4696,12 +4697,12 @@ function barMenu() {
     endQuest(state, l); thanks(l.who); earn(QUEST_KINDS.lost.pay, `${l.who} gets the ${l.what} back.`); speak(l.who, 'Lost and found', '“You found it! I owe you one.”', 6); } });
   const pr = on('party');
   if (pr?.got) opts.push({ label: `Hand over ${RUNS[pr.run].name}`, note: `${QUEST_KINDS.party.pay} caps and two cold ones`, go() {
-    endQuest(state, pr); thanks(barkeep()); addBeer(state, HOUSE_BEER, 2); earn(QUEST_KINDS.party.pay, `${RUNS[pr.run].name[0].toUpperCase()}${RUNS[pr.run].name.slice(1)}, just in time. Two beers on the house.`); } });
+    endQuest(state, pr); thanks(barkeep()); addBeer(state, HOUSE_BEER, 2); earn(QUEST_KINDS.party.pay, `${RUNS[pr.run].name[0].toUpperCase()}${RUNS[pr.run].name.slice(1)}, just in time. Two beers on the house.`); sound.draught?.(); } });
   // What's going.
   if (ready(state, 'rumour')) {
     const i = rumour(state), beer = (state.beers || 0) > 0;
     if (i >= 0) opts.push({ label: beer ? `Buy ${keep} a beer for a rumour` : `Buy ${keep} a drink for a rumour (2 caps)`, note: 'Somebody always tells the bartender where the good stuff is', go() {
-      if (beer) takeOne(state, 'beer', pickSnack(state, 'beer')); else if (state.caps < 2) return toast('Not enough caps.', 2); else state.caps -= 2;
+      if (beer) takeOne(state, 'beer', pickSnack(state, 'beer')); else if (state.caps < 2) return toast('Not enough caps.', 2); else { state.caps -= 2; sound.draught?.(); }
       const s = world.STASHES[i], r = world.rarity(s), d = Math.hypot(s.x - bike.x, s.z - bike.z);
       boxes.reveal(state, i);
       (state.tips ??= []).push({ i, who: keep, title: `${keep}'s rumour` });
@@ -6111,11 +6112,11 @@ function surroundings() {
 // What is within earshot of the camera (ambience.js mixes it): how much wood and how much of it pine, and the water by kind,
 // louder the nearer, with the side it is on. Looked at twice a second wherever you are; the mix itself follows each frame.
 const RINGS = [[4, 1], [12, 0.8], [26, 0.45], [50, 0.2]];
-const heard = { woods: 0, pine: 0, still: 0, stream: 0, sea: 0, side: 0, wind: 0 };
+const heard = { ice: false, woods: 0, pine: 0, still: 0, stream: 0, sea: 0, side: 0, wind: 0 };
 let sinceEnv = 1;
 function listen() {
   const { x, y, z } = camera.position, e = camera.matrixWorld.elements, up = Math.max(0, y - world.height(x, z) - 12), far = 1 / (1 + up / 25);   // from a glider it all falls away
-  let under = 0, side = 0, all = 0;
+  let under = 0, side = 0, all = 0, ice = false;
   for (let a = 0; a < 8; a++) under += world.woodsAt(x + 14 * Math.cos(a * 0.785), z + 14 * Math.sin(a * 0.785)) ? 1 : 0;
   const near = treesNear(x, z, 25), wet = { still: 0, stream: 0, sea: 0 };
   for (const [r, loud] of RINGS) {
@@ -6124,6 +6125,7 @@ function listen() {
       const dx = Math.cos(a * 0.5236), dz = Math.sin(a * 0.5236), px = x + dx * r, pz = z + dz * r, on = world.surfaceAt(px, pz);
       if (on !== 'water' && on !== 'ice') continue;
       const body = pieceAt(px, pz)?.body;
+      if (on === 'ice') ice = true;
       const kind = !body ? 'stream' : isSea(body) ? 'sea' : body.kind === 'brook' || body.kind === 'river' ? 'stream' : 'still';
       here[kind] = Math.min(1, here[kind] + 0.4);
       side += loud * (dx * e[0] + dz * e[2]); all += loud;
@@ -6131,15 +6133,24 @@ function listen() {
     for (const k in wet) wet[k] = Math.max(wet[k], loud * here[k]);
   }
   Object.assign(heard, { woods: under / 8 * far, pine: near.length ? near.filter(n => world.TREES[n][3] === 0).length / near.length : 0,
-    still: wet.still * far, stream: Math.max(wet.stream, roarAt(x, z)) * far, sea: wet.sea * far, side: all ? side / all : 0, wind: Math.hypot(...windAt(state.wind ?? freshWind(), x, z, riding.shelter)) });
+    still: wet.still * far, ice, stream: Math.max(wet.stream, 0.4 * roarAt(x, z)) * far, sea: wet.sea * far, side: all ? side / all : 0, wind: Math.hypot(...windAt(state.wind ?? freshWind(), x, z, riding.shelter)) });
 }
 function hearWorld(dt) {
   if ((sinceEnv += dt) > 0.5) { sinceEnv = 0; listen(); sound.setEnv(surroundings()); }
   const { h, day } = daylight(), off = activities.busy() || crash;
   sound.ambient(dt, { mix: mix({ ...heard, leaves: lookHere.leaves, rain: falling, snowing: year.snowing, frozen: lookHere.frozen, t: year.life, h, dark: 1 - day, speed: off ? 0 : Math.hypot(bike.vx, bike.vz) }),
     side: heard.side, rate: cricketRate(year.life), speed: off ? 0 : Math.hypot(bike.vx, bike.vz), paused: bag?.isOpen() || treeView?.isOpen() || settings.isOpen() || workshop.isOpen() || bigmap.isOpen() || dayPage.isOpen() || jobs.isOpen() || photo.busy() });
+  const p = camera.position, own = secondFire ? [secondFire[0], secondFire[2]] : null, mine = activities.fireAt(), roof = workshop.isOpen() ? 'roof' : activities.under();
+  earshot.frame(Math.min(dt, 0.2), { x: p.x, y: p.y, z: p.z, e: camera.matrixWorld.elements, bike, day, h, rain: year.snowing ? 0 : falling, ice: heard.ice && lookHere.frozen && !workshop.isOpen(), told: !!SECOND,
+    lift: liftRide.on() && !theBus?.on(), train: trains.on() || metro.on(), shop: workshop.isOpen(), roof, folk: world.BAR ? barFolk() : 0,
+    fires: [own, mine && [mine[0], mine[2], mine[3]], ourTown?.fireBy(p.x, p.z, 16), hangouts.fireBy(p.x, p.z, 16, partyNow)].filter(Boolean) });
   townNights?.frame(dt);
 }
+const barFolk = () => ['bar', 'barfire', ...(partyNow ? ['party'] : []), ...(MEET.on ? [MEET.on] : [])].reduce((n, id) => { const h = HUBS.find(o => o.id === id); return n + (h ? hangouts.members(h).length : 0); }, 0);
+// What each place sounds like, and the animals and trains about (earshot.js).
+const earshot = createEarshot({ world, sound, lifts, runs: running, trains: trains.cars ?? [], herds: HERDS, docks: MARINAS.flatMap(M => [M.start, M.end]), roarAt, square: MAP_ID === 'harvard',
+  cafes: [[venues.CAFE.x, venues.CAFE.z], ...world.BUILDINGS.filter(b => /caf[eé]|coffee/i.test(b.sign ?? '') && b.door).map(b => b.door)], tubs: (world.SIGHTS || []).filter(s => s.k === 'tub').map(s => [s.x, s.z]) });
+window.earshot = earshot;
 // The town's outdoor movie and its tiny radio (townNights.js), once the game is running, on a map with a town of its own.
 let townNights = null;
 if (ourTown?.of('library').length) setTimeout(() => import('./townNights.js').then(m => {
@@ -6741,7 +6752,7 @@ function boardOn(kind) {
   endRace(); photo.cut(); hands.letGo();
   const first = !state.skate;
   skating.start(kind); firstFrame = true;
-  if (first) toast(padSeen ? 'On a board. Left stick leans it; ✕ pushes; R2 tucks, L2 drags a foot. Right stick across slides; pulled back and flicked forward it ollies, and so does ○. L1 presses the tail, R1 the nose: over an edge that springs you up. L3 is a drink or a smoke. △ gets you off.' : 'On a board. A and D lean it, Space pushes, W tucks, S drags a foot. J and L slide; hold K and let go to ollie. Z and X press the tail and nose. V, N, Y or T: a drink, a smoke, a bite. Enter gets you off.', 10);
+  if (first) toast(padSeen ? 'On a board. Left stick leans it; ✕ pushes; L2 tucks, □ drags a foot. R2 slides, as far as you squeeze it; so does the right stick across. That stick pulled back and flicked forward ollies, and so does ○. L1 presses the tail, R1 the nose: over an edge that springs you up. L3 is a drink or a smoke. △ gets you off.' : 'On a board. A and D lean it, Space pushes, W tucks, S drags a foot. J and L slide; hold K and let go to ollie. Z and X press the tail and nose. V, N, Y or T: a drink, a smoke, a bite. Enter gets you off.', 10);
 }
 function boardOff() {
   if (!skating.still()) return;

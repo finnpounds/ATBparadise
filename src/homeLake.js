@@ -10,7 +10,7 @@ const WOOD = 0x6f5a42, PLANK = 0x8a6644, PALE = 0xb08b5e, IRON = 0x2b3033, WHITE
 const kit = o => ({ head: 'none', socks: 'darn-tough', shoes: 'work-boots', gloves: 'none', ...o }), look = o => ({ skin: 2, hair: 'short', hairColor: 'brown', height: 174, ...o });
 const FOLK = {
   cook: { name: 'The man with the pan', kit: kit({ head: 'pom-beanie', top: 'flannel-red', bottoms: 'overalls' }), look: look({ skin: 3, hairColor: 'grey', beard: 'full', height: 180 }) },
-  office: { name: 'The Office', kit: kit({ head: 'beret', top: 'argyle-sweater', bottoms: 'dickies-khaki', eyes: 'wire-specs' }), look: look({ skin: 5, hair: 'bun', hairColor: 'black', height: 167 }) },
+  office: { name: 'The Office', kit: kit({ head: 'beret', top: 'wool-sweater', bottoms: 'dickies-khaki', eyes: 'wire-specs' }), look: look({ skin: 5, hair: 'bun', hairColor: 'black', height: 167 }) },
   skaters: [
     { kit: kit({ head: 'beanie', top: 'fair-isle', bottoms: 'jeans-rolled' }), look: look({ skin: 1, hair: 'long', hairColor: 'auburn', height: 166 }) },
     { kit: kit({ head: 'mill-cap', top: 'wool-sweater', bottoms: 'work-pants' }), look: look({ skin: 4, hairColor: 'white', beard: 'moustache', height: 176 }) },
@@ -201,6 +201,7 @@ export function createHomeLake({ scene, bike, world, state, stage, sound, toast 
       // The thin ice under you.
       const v = Math.hypot(bike.vx, bike.vz), thin = free && !W.held() && !stage.on() ? W.thinAt(p.x, p.z) : 0, was = strain; strain = W.strain(strain, thin, v, dt);
       if (thin > 0.05 && !told) { told = 1; toast('The ice goes dark here, and has started to talk.', 4); } if (!thin) told = 0;
+      if (was <= 0.08 && strain > 0.08) sound.groan?.(0, 8);
       if (strain > 0.08 && (creak -= dt * (0.5 + strain * 2.5)) < 0) { creak = 0.7 + Math.random() * 0.6; sound.tone?.({ type: 'sine', freq: 340 + Math.random() * 260, to: 90, len: 0.32, vol: 0.12 + 0.12 * strain, wet: 0.5 }); sound.snap?.(); }
       if (strain > 0.02 || was > 0.02) built.thin.crack(p.x + Math.sin(bike.heading) * 0.4, p.z + Math.cos(bike.heading) * 0.4, strain);
       if (strain >= 1) { strain = 0; stage.play(dunk); }

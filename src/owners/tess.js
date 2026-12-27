@@ -16,9 +16,9 @@ const wear = (k, l) => ({ kit: kit(k), look: { skin: 1, hair: 'ponytail', hairCo
 const TESS = wear({ head: 'bell-visor', top: 'flannel-red', bottoms: 'jorts-knee', socks: 'crew-white', shoes: 'vans-old-skool' }), BARE = { ...TESS, kit: { ...TESS.kit, head: 'none' } };
 const LEN = LENS(1999);
 // The ones who ride there. Kev talks, Maya rides, Dougie is small.
-const KEV = wear({ head: 'giro-90s', top: 'team-jersey', bottoms: 'lycra', socks: 'crew-white', shoes: 'vans-checker', hands: 'fingerless', eyes: 'm-frame' }, { skin: 0, hair: 'short', hairColor: 'blond', height: 174 });
+const KEV = wear({ head: 'modern-helmet', top: 'wool-jersey', bottoms: 'lycra', socks: 'crew-white', shoes: 'vans-old-skool', hands: 'fingerless', eyes: 'gas-station' }, { skin: 0, hair: 'short', hairColor: 'blond', height: 174 });
 const MAYA = wear({ head: 'trucker', top: 'tee-faded-black', bottoms: 'g-shorts-olive', socks: 'crew-black', shoes: 'vans-old-skool' }, { skin: 4, hair: 'long', hairColor: 'black', height: 169 });
-const DOUG = wear({ head: 'pro-tec', over: 'hoodie-orange', top: 'tee-sky', bottoms: 'cargo', socks: 'crew-white', shoes: 'chucks-black' }, { skin: 1, hair: 'shaggy', hairColor: 'red', height: 147 });
+const DOUG = wear({ head: 'pro-tec', over: 'hoodie-grey', top: 'tee-sky', bottoms: 'cargo', socks: 'crew-white', shoes: 'chucks-black' }, { skin: 1, hair: 'shaggy', hairColor: 'red', height: 147 });
 const XT = { drivetrain: 'shimano-xt-m739', brakes: 'shimano-xt-m739-v', levers: 'shimano-xtr-m950-levers', bars: 'answer-hyperlite', grips: 'oury-black', saddle: 'selle-italia-flite', cargo: 'none', paint: 'factory' };
 const RIDES = { kev: { ...XT, frame: 'gt-zaskar-93', tyres: 'panaracer-fire-xc', pedals: 'time-atac' }, maya: { ...XT, frame: 'bridgestone-mb0-91', tyres: 'panaracer-smoke', brakes: 'shimano-xt-m732-canti', levers: 'shimano-xt-m732-levers', pedals: 'suntour-xc-ii' }, doug: { ...XT, frame: 'trek-830-antelope-93', tyres: 'panaracer-dart', brakes: 'shimano-xt-m732-canti', levers: 'shimano-xt-m732-levers', pedals: 'suntour-xc-ii' } };
 const SEPT = 6.4, OCT = 7.3, NOV = 8.4, WAS = marksOf('L'), NOW = marksOf('T');

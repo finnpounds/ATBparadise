@@ -56,7 +56,7 @@ Finn: "I like the idea of a much better inventory and picking up tools as you go
 **The second day** (2026-12-26; Finn: "it's good until this drawbridge part", "make next chapter"). `src/year/day.js`; what every part on an island shares is in `src/year/kit.js`.
 - The first evening ends when you go home to bed (`after` in dusk.js), so a save that was left at the drawbridge goes on by itself. This part isn't `fresh`: what you own stays.
 - `morning`: Hal, the Authority wrenches (`give(state, 'wrench')`), the other side of the list. `up`: yours, with the lift as the goal and Pim along as far as the corner. `lift`: Dee has been stuck on a chair since nine. `round`: yours, with the signal as the goal. `signal`: a nest made of timetables, a green light, the train on time, and Ines, who has read the book. `rest`: the island, with the train to Wrenchberg in at the station for when you are done with it.
-- **Mo and Walt lend you a disc and a rod** and are in nobody's way. Mo stands at the first tee; once a hole is made it is yours, with a pump and tire levers. Walt is at the drawbridge; once a fish is landed the rod is yours. `lender` in day.js; done is `note('mo')` and `note('walt')`. Whichever you stop for first (Finn: "you have to buy a disc and learn disc, same with kendama fishing"). Nobody lends a kendama yet: that waits for Finn's word on how it feels.
+- **Mo and Walt lend you a disc and a rod** and are in nobody's way. Mo stands at the first tee; once a hole is made it is yours, with a pump and tire levers. Walt is at the drawbridge; once a fish is landed the rod is yours. `lender` in day.js; done is `note('mo')` and `note('walt')`. They ask whatever you have already (Finn, 2026-12-27: "I don't think I can tell Mo about the 90 yet": with a second disc from anywhere Mo had never offered to talk), nobody mentions Dee before you have met her, and once told the list says what is left to do (`moTold`, `waltTold`). Whichever you stop for first (Finn: "you have to buy a disc and learn disc, same with kendama fishing"). Nobody lends a kendama yet: that waits for Finn's word on how it feels.
 - What is broken is shown by `host.mended.show`: `lift` holds the chairs still, `breaker` (new) is the step its lever and lamp are at, `signal` red or green. `town()` sets them for scenes and for the free stretches.
 - Dee keeps a kendama here as in Explore, and got to ninety.
 - Every word, the nest and Ines are Claude's; Finn hasn't seen them. Not heard by anybody, nor tried on a real controller or a phone.
@@ -70,5 +70,11 @@ Finn: "I like the idea of a much better inventory and picking up tools as you go
 - The month is the last days of December (9.95), because the snow lies thin before that; the night you arrive is early in it (9.2), when it still rains.
 - The words, Edie and Frank's jokes, the puddle's tree and the weld are Claude's; Finn hasn't seen them. Not heard, nor tried on a real controller or a phone.
 - Next: the train back to Little Ringham with the welder, for the drawbridge.
+
+**What is in your hands** (Finn, 2026-12-27, of the row of held things along the bottom on foot: "For story, I don't think we need this menu anymore. If we have R1 for the select thing, and just like maybe build in some lesson in the game where you have to learn that")
+- No row in Story mode (`BARE`); Explore and the told stories keep theirs. R1 held is the wheel as before, D-pad left and right and the number keys still change it.
+- The lesson is one line where the row was, "Hold R1 to choose what's in your hands", from the first time you walk about with something to hold until you have picked something that way once (`unlearned`, `learned` in activities.js; `state.wheelKnown`, which goes with the rider). So it reaches games already under way, and is not tied to a scene.
+- Whoever hands you something puts it in your pocket, not your hand: taking it out is the lesson. Mo's disc is usually the first.
+- The words are Claude's.
 
 **Testing.** `?test&year=PART.STEP`, as `?test&year=dusk.table`. `check.mjs` holds the tables against the files and rides the ways.
