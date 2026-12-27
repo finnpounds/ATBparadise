@@ -3451,7 +3451,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
         if (e.clean && e.score > (best.score ?? 0)) { if (e.score >= 8) toast(`Kendama: ${e.score} points in one line (${e.kinds} different moves), your best.`, 4); best.score = e.score; }
       } else if (e.type === 'grip') kSay(e.state === 'tama_grip' ? 'Tama grip: the stick picks the cup that lands. Centred big cup (lunar), forward base cup (lighthouse), left small cup (inward lunar), back spike (airplane), right stilt'
         : e.state === 'stunt_grip' ? 'Stuntplane grip: the tama held from above, hole down. Toss, and it is pressed onto the spike'
-        : e.state === 'sara_grip' ? 'Sara grip: held by the sarado, spike down. Toss for the base cup, tip forward for the big cup, back for the small' : 'Ken grip', 3);
+        : e.state === 'sara_grip' ? 'Sara grip: held by the sarado, spike down. The stick is the same: centred big cup, forward base cup, left small cup' : 'Ken grip', 3);
     }
 
     // Whoever is about comes over and plays too, on your beat (circling.js): not while you are filmed, in a game with friends or against somebody's best.
@@ -3514,7 +3514,7 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     if (mode.popT > 0) cue.textContent = mode.pop;
     else if (tut) {
       cue.style.color = '#fff';
-      cue.textContent = flying ? (judge.ok ? '' : `${stick('Stick', 'Keys')} ${{ big: 'centred', small: 'left', spike: 'back', base: 'forward', bird: 'right', lbird: 'right and back', handle: 'right and forward', sbase: 'centred', sbig: 'forward', ssmall: 'back' }[k.aim]}…`)
+      cue.textContent = flying ? (judge.ok ? '' : `${stick('Stick', 'Keys')} ${{ big: 'centred', small: 'left', spike: 'back', base: 'forward', bird: 'right', lbird: 'right and back', handle: 'right and forward', sbase: 'forward', sbig: 'centred', ssmall: 'left' }[k.aim]}…`)
         : k.phase !== 'rest' ? ''
         : k.state === 'ken_grip' ? `${btn} tosses it up`
         : k.state === 'on_big' ? `${btn}, and tip ${stick('the stick left', 'A')}: small cup`
@@ -3530,14 +3530,14 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     const stallOf = s => { const to = KD.STALLED[s] ?? KD.UNSTALLED[s]; return to ? ` · ${stallKey} ${(KD.STATES[to] ?? KD.POSES[to]).name.toLowerCase()}` : ''; };   // where the stall button goes from here
     const ways = [['lh_st', '▲', 'W', 'lighthouse'], ['inward_st', '◀', 'A', 'inward lunar'], ['planed', '▼', 'S', 'airplane'], ['stilt_st', '▶', 'D', 'stilt']].filter(w => w[0] !== k.state).map(w => `${stick(w[1], w[2])} ${w[3]}`).join(' · ');
     const map = k.state === 'stunted' ? `${btn} lets it go and catches the ken · hold ${gripKey} puts it down` : st.grip === 'stunt' ? `${btn} stuntplane · ${gripKey} next grip`
-      : st.spot ? `${btn} ${k.state === 'planed' ? 'lunar' : 'in'}, or ${ways}\n${flipKey} flips it (again: double, triple) · ${stick('◀', 'A')} barrel · ${stick('▶', 'D')} tre flip${stallOf(k.state)} · tap ${gripKey} trades`
+      : st.spot ? `${btn} ${k.state === 'planed' ? 'lunar' : 'in'}, or ${ways}\n${flipKey} flips it (again: double, triple) · ${stick('right stick ◀ ▶', 'Z, C')} barrel, tre flip${stallOf(k.state)} · tap ${gripKey} trades`
       : st.grip === 'tama' ? `centred lunar · ${ways} · ${flipKey} adds a turn${stallOf('lunar_st')} · ${gripKey} next grip`
-      : st.grip === 'sara' ? `centred base cup · ${stick('▲', 'W')} big cup · ${stick('▼', 'S')} small cup${k.state === 'sara_grip' ? ` · ${gripKey} next grip` : ` · tap ${gripKey} swaps, hold puts it down`}`
+      : st.grip === 'sara' ? `centred big cup · ${stick('▲', 'W')} base cup · ${stick('◀', 'A')} small cup${k.state === 'sara_grip' ? ` · ${gripKey} next grip` : ` · tap ${gripKey} swaps, hold puts it down`}`
       : `${stick('◀', 'A')} small cup · ${stick('▲', 'W')} base cup · ${stick('▼', 'S')} spike · centred big cup${stallOf(st.pose ?? 'big')}${k.state === 'ken_grip' ? ` · ${gripKey} next grip` : ` · tap ${gripKey} swaps, hold puts it down`}`;
     const doing = st.balance && k.phase === 'rest' && Math.abs(k.lean) > 0.3 ? `Tipping: ${stick('stick', 'A D')} toward the way it leans`
       : flying ? `${tamaHeld ? KD.STATES[k.dest].name : KD.POSES[k.pose].name}${k.flip > 0 && !k.hands.length ? ' · flipping' : ''}${st.grip === 'stunt' || k.locked ? '' : ` · ${gripKey} ${k.hands.length % 2 ? 'juggles' : 'swaps hands'}${tamaHeld || k.hands.length ? ` · ${btn} taps` : ''}`}…` : `${st.name} · ${map}`;
     // The trick called out to try, with how it's done in the buttons in use.
-    const how = h => h.replace(/\{(\w+)\}/g, (_, w) => ({ toss: btn, flip: flipKey, grip: gripKey, stall: stallKey, in: inKey, L: stick('◀', 'A'), R: stick('▶', 'D'), F: stick('▲', 'W'), B: stick('▼', 'S') })[w] ?? w);
+    const how = h => h.replace(/\{(\w+)\}/g, (_, w) => ({ toss: btn, flip: flipKey, grip: gripKey, stall: stallKey, in: inKey, barrel: aim.pad ? 'right stick ◀' : 'Z', tre: aim.pad ? 'right stick ▶' : 'C', L: stick('◀', 'A'), R: stick('▶', 'D'), F: stick('▲', 'W'), B: stick('▼', 'S') })[w] ?? w);
     panel.textContent = [mode.saidT > 0 ? mode.said : doing,
       k.call ? `Try: ${k.call.name} (${how(k.call.how)}) +3` : '',
       lineNames.length ? `Line: ${lineNames.slice(-4).join(' › ')}${lineNames.length > 4 ? ` (${lineNames.length})` : ''}${k.mosh > 1 ? ` · moshikame ${k.mosh}` : ''}${k.score ? ` · ${k.score} pts (hold ${gripKey}: bank them)` : ''}` : `Best line ${best.line} · best score ${best.score ?? 0} · best moshikame ${best.mosh}`,
@@ -5062,7 +5062,8 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
     // A shop, a lift, the station and the like (main.js's placeOnFoot, `place`) come before the bike leant by them.
     const free = !high && (!versus || versus.hub); // with someone at a hangout, everything else there is still open to you
     // Right up to a small thing (the telescope, a depot's crate, Dot's crossword), it comes before the shop, the game or the person by it.
-    const small = smallFirst(state, p.x, p.z), ven = free && !small && venueAt(p), spot = free && (ven ? { ...ven, place: true } : atStore(p.x, p.z, 3.2) && !small ? null : nearby?.(p.x, p.z)), pal = spot && (spot.place || !near) ? spot : null;
+    const small = smallFirst(state, p.x, p.z), told = free && window.day?.offered?.(p.x, p.z).length ? nearby?.(p.x, p.z) : null;   // what a told story wants of you here comes first, at a tee or a range as well (on the bike it does: offersHere)
+    const ven = free && !small && !told && venueAt(p), spot = free && (told ? told : ven ? { ...ven, place: true } : atStore(p.x, p.z, 3.2) && !small ? null : nearby?.(p.x, p.z)), pal = spot && (spot.place || !near) ? spot : null;
     // Your shed yard, walked into (2026-12-19): up to the workbench, the stand or the crates, △ works on your bikes; up to the
     // couch, the drum or the cooler, it sits you down by the fire.
     const S = fixed(state, 'shed') && world.GARAGE?.shed, shed = !near && !pal && S && [['work', S.bench], ['work', S.stand], ['work', S.crates], ['work', S.frames], ['couch', S.couch], ['couch', S.drum], ['couch', S.cooler]]
@@ -6268,14 +6269,14 @@ export function createActivities({ glowcap = null, forage = null, heliCalls = ()
       while (q.length && fg.play >= q[0][0] / 1e4) {
         const [ms, on, x, y] = q.shift();
         fg.play -= ms / 1e4;
-        ev.push(...k.step(on & 8 ? 0 : ms / 1e4, { x: x / 20, y: y / 20, toss: !!(on & 1), flip: !!(on & 2), alt: !!(on & 4), inward: !!(on & 16), stall: !!(on & 32), down: !!(on & 64) }));
+        ev.push(...k.step(on & 8 ? 0 : ms / 1e4, { x: x / 20, y: y / 20, toss: !!(on & 1), flip: !!(on & 2), alt: !!(on & 4), inward: !!(on & 16), stall: !!(on & 32), down: !!(on & 64), trick: on & 128 ? 'barrel' : on & 256 ? 'tre' : null }));
       }
       return ev;
     }
     if (fg.sent === S.seq) return k.step(fg.dropped ? stepDt : 0, { x: 0, y: 0, toss: false, flip: false, alt: false });   // done: only a drop finishes falling
-    const ms = Math.max(1, Math.round(dt * 1e4)), x = Math.round(i.x * 20), y = Math.round(i.y * 20), on = i.toss | i.flip << 1 | i.alt << 2 | (stepDt === 0) << 3 | i.inward << 4 | i.stall << 5 | i.down << 6;
+    const ms = Math.max(1, Math.round(dt * 1e4)), x = Math.round(i.x * 20), y = Math.round(i.y * 20), on = i.toss | i.flip << 1 | i.alt << 2 | (stepDt === 0) << 3 | i.inward << 4 | i.stall << 5 | i.down << 6 | (i.trick === 'barrel') << 7 | (i.trick === 'tre') << 8;
     fg.out.push([ms, on, x, y]);
-    ev.push(...k.step(on & 8 ? 0 : ms / 1e4, { x: x / 20, y: y / 20, toss: !!(on & 1), flip: !!(on & 2), alt: !!(on & 4), inward: !!(on & 16), stall: !!(on & 32), down: !!(on & 64) }));
+    ev.push(...k.step(on & 8 ? 0 : ms / 1e4, { x: x / 20, y: y / 20, toss: !!(on & 1), flip: !!(on & 2), alt: !!(on & 4), inward: !!(on & 16), stall: !!(on & 32), down: !!(on & 64), trick: on & 128 ? 'barrel' : on & 256 ? 'tre' : null }));
     if ((fg.outT += dt) >= DAMA_BATCH) flushDama();
     const say = judgeLine(S, k.names, ev);
     if (say.busy) club.send({ a: 'busy', id: S.id, seq: S.seq });

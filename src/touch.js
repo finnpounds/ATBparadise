@@ -42,6 +42,7 @@ const STYLE = `
   body.touching #found { top: 54px; max-width: min(480px, (100vw - 300px) / var(--card, 1)); }   /* right under the top row, clear of the minimap; the prompt goes under it */
   body.touching.in-game #found { top: 140px; }
   /* A phone on its side is under 480 px tall: a game's buttons, from 293 px off the right, reach up beside the card, which is lower there. */
+  @media (max-height: 480px) { body.touching #shift { left: 18px; bottom: 178px; width: 112px; } }   /* over the stick: beside it, it lay by the bike */
   @media (max-height: 480px) { body.touching.in-game #found { max-width: max(200px, calc((100vw - 596px) / var(--card, 1))); } }
   @media (max-width: 700px) { #touch .pad { grid-template-columns: repeat(3, 54px); } #touch .ride { grid-template-columns: repeat(4, 54px); grid-template-rows: repeat(6, 23px); } #touch button { height: 54px; } #touch .stick { width: 124px; height: 124px; } }
   /* A phone held upright (Finn, 2026-12-25): the stick and the buttons side by side along the bottom, words over them, and along the top the map at the right with everything else beside it. */
@@ -58,7 +59,7 @@ const STYLE = `
     body.touching.in-game #found { top: 180px; }
     body.touching :is(#hud, #info) { display: none; }   /* the speed is under the little map */
     body.touching :is(#legs, #power, #shift) { left: 14px; }
-    body.touching #legs { width: 116px; bottom: 164px; } body.touching #power { width: 116px; bottom: 175px; } body.touching #shift { bottom: 188px; }
+    body.touching #legs { width: 116px; bottom: 164px; } body.touching #power { width: 116px; bottom: 175px; } body.touching #shift { width: 116px; bottom: 189px; }
     body.touching #prompt { top: max(186px, var(--cards, 0px) + 7px); }
     body.touching #toast { top: max(230px, var(--cards, 0px) + 50px); }
     body.touching.in-game #toast { top: max(256px, var(--cards, 0px) + 50px); }

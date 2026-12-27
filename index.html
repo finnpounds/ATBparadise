@@ -65,7 +65,13 @@
   #power i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; transition: width .12s, background .2s; }
   #power::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 13px, rgba(0, 0, 0, .55) 13px 15px); }
   #power.coast { opacity: .4; }
-  #shift { position: fixed; left: 172px; bottom: 79px; font: 700 13px/1 ui-monospace, Menlo, monospace; text-shadow: 0 1px 3px rgba(0, 0, 0, .6); }
+  /* The gears seen from above (geardial.js), over the two bars. It stands out for a moment when you shift by hand. */
+  #shift { position: fixed; left: 16px; bottom: 98px; width: 150px; aspect-ratio: 150 / 118; border-radius: 12px; background: rgba(20, 24, 22, .6); opacity: .85;
+    transform-origin: 0 100%; transition: opacity .25s, transform .18s; pointer-events: none; }
+  #shift:empty { display: none; }
+  #shift canvas { width: 100%; height: 100%; }
+  @media (max-width: 1240px) { body:has(#subtitle.show) #shift { opacity: 0; } }   /* a long line reaches it */
+  #shift.now { opacity: 1; transform: scale(1.2); }
   #credit { left: auto; right: 6px; bottom: 2px; font-size: 9px; line-height: 11px; font-weight: 400; opacity: .6; }   /* in the corner, under the minimap */
   #toast { position: fixed; left: 50%; bottom: calc(100% - max(168px, var(--cards, 0px) + 64px)); transform: translateX(-50%); max-width: min(560px, 80vw); padding: 10px 16px; border-radius: 10px;
     background: rgba(30, 30, 32, .88); color: #fff; font: 600 15px/1.35 "Avenir Next", "Helvetica Neue", Arial, sans-serif; text-align: center;
@@ -102,6 +108,7 @@
     background: rgba(30, 30, 32, .8); color: #fff; font: 600 15px/1.2 "Avenir Next", "Helvetica Neue", Arial, sans-serif;
     opacity: 0; transition: opacity .5s; pointer-events: none; z-index: 4; }
   #trailsign.show { opacity: 1; }
+  body:not(.on-foot):not(.in-game):not(.touching):not(:has(#subtitle.show)):has(#prompt.show) #trailsign { bottom: 144px; }   /* over what the button does here, not under it */
   #trailsign b { margin-right: 7px; }
   #trailsign span { font-weight: 500; opacity: .75; margin-left: 8px; }
   body.on-foot #trailsign { bottom: auto; top: max(62px, var(--cards, 0px) + 8px); }   /* walking, the hotbar and its prompt are down there */
@@ -158,7 +165,7 @@
   body.off-bike #prompt:not(.show) { transition: none; }   /* a job's own help comes up in the same place: this one is gone at once, not faded through it */
   body.in-workshop #found, body.in-workshop #prompt { display: none; }
   body.hanging-out #goal { opacity: 0; }
-  body.lesson-eye :is(#hud, #info, #legs, #power, #minimap, #goal, #trailsign, .hud) { visibility: hidden !important; }   /* watching a teacher show you (school.js) */
+  body.lesson-eye :is(#hud, #info, #legs, #power, #shift, #minimap, #goal, #trailsign, .hud) { visibility: hidden !important; }   /* watching a teacher show you (school.js) */
   body.in-workshop #goal, body:has(:is(#bigmap, #settings):not([hidden])) #goal { display: none; }   /* the objective line would sit on the bike's name, and the map's Missions tab says it */
   body.painting #goal, body.painting #info, body.painting #minimap { display: none; }   /* paintball: the view is for seeing who is shooting at you, so other cards stay small at the top */
   body.painting #found, body.touching.painting #found { top: 8px; }
