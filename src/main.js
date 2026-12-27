@@ -199,6 +199,7 @@ import { createLetterbox } from './horsepost.js';
 import { layHorsePlaces, COURSES as HORSE_PLACES } from './horsecourse.js';
 import { layBoxes } from './boxspots.js';
 import { layHobbyTowns, hobbyWays, HOBBY } from './hobbyTowns.js';
+import { layTopRoads, topWays, TOP } from './toproads.js';
 import * as boxes from './boxes.js';
 import { createBoxMesh } from './boxMesh.js';
 import { layHikes, treads, HIKES } from './hikes.js';
@@ -309,6 +310,7 @@ if (!SECOND) cutRuns(world);   // and the ski runs' swaths through the woods bes
 if (!SECOND) layHorsePlaces(world);   // then the places only a horse gets up, beside the fields the horses graze in (horsecourse.js)
 if (!SECOND) layHikes(world);   // and then the footpaths, stairs and boardwalks through the country between the trails (hikes.js)
 layBoxes();              // and last of all what there is to find goes into boxes at the places you ride to (boxspots.js)
+layTopRoads(world);      // the roads round Topmount, over and under each other (toproads.js): last of all, for they grade the ground they lie on
 layHobbyTowns(world);    // but for High Flange's three hobby towns, on ground all of that left empty, in every game there is (hobbyTowns.js)
 if (SECOND) boxes.fill(boxes.BOXES.filter(b => !b.lock));   // (no locked ones in a told story or Story mode, which have no favors to earn a key by)
 dress(state);            // and what lies in them is what a story has by now (loot.js)
@@ -804,7 +806,7 @@ seasonals.push(groundLook);
 
 // How far (x, z) is from the edge of the nearest road or gravel road, and of the nearest trail (groundlook.js).
 const DITCH = new THREE.Color(0x4f3d2b);
-const gapsAt = createGaps([...world.PATHS, ...treads(), ...hobbyWays()]), GAPS = {};
+const gapsAt = createGaps([...world.PATHS, ...treads(), ...hobbyWays(), ...topWays()]), GAPS = {};
 const roadGap = (x, z) => { gapsAt(x, z, GAPS); return Math.min(GAPS.road, GAPS.gravel); };
 const trailGap = (x, z) => { gapsAt(x, z, GAPS); return Math.min(GAPS.trail, GAPS.rock); };
 // Rock in layers (biomes.js `strata`): `tone` is what shows at a spot, and slickrock wears it faintly. A line carved in it (world.js carveRock)
@@ -858,7 +860,7 @@ function* tileSteps(tx, tz, cell) {
     // ice is flat and goes on past the edge, the skirt lies out flat over the next tile's ice instead.
     if (edge && world.isFrozen() && world.surfaceAt(x, z) === 'ice' && world.surfaceAt(Math.min(tx + TILE, Math.max(tx, x)), Math.min(tz + TILE, Math.max(tz, z))) === 'ice') edge = false;
     else if (edge) { x = Math.min(tx + TILE, Math.max(tx, x)); z = Math.min(tz + TILE, Math.max(tz, z)); pos.setX(i, x); pos.setZ(i, z); }
-    pos.setY(i, world.height(x, z, false) - (edge ? 6 : 0) - (world.CITY ? world.CITY.sunk(x, z) * 2 : 0) - (world.PARKS ? world.PARKS.sunk(x, z, cell) : 0));   // the ground, under any bridge deck
+    pos.setY(i, world.height(x, z, false) - (edge ? 6 : 0) - (world.CITY ? world.CITY.sunk(x, z) * 2 : 0) - (world.PARKS ? world.PARKS.sunk(x, z, cell) : 0) - world.roadSunk(x, z, cell));   // the ground, under any bridge deck
     // Average the four surface cells around each corner so path edges blend instead of zigzagging.
     // Plain ground is green only in meadows; in the woods it is leaf litter with patches of moss.
     sum.setRGB(0, 0, 0);
@@ -990,6 +992,7 @@ function* nearSteps(tx, tz) {
       if (dip) { const cut = 0.55 * dip * world.VERGE; sum.lerp(DITCH, cut * (1 - drift)); hue.lerp(DITCH, cut * (1 - drift)); }
       else if (drift > 0 && !combed && name === 'grass' && g.trail > 0.2 && g.trail < 1.4 && keptAt(x, z, 1) === 'trail') up += 0.16 * drift;
       if (world.PARKS) up -= world.PARKS.sunk(x, z, 1);                  // and under a skatepark's (parkMesh.js)
+      up -= world.roadSunk(x, z, 1);                                     // and under the roads round Topmount (toproadMesh.js)
       if (world.CITY) up -= world.CITY.sunk(x, z);                       // under a city's own sheet (squareMesh.js)
       pos.setY(v, up);
       sum.multiplyScalar(tone).toArray(colors, v * 4);
@@ -1464,6 +1467,12 @@ if (world.CITY) {
 if (world.PARKS) {
   const parks = window.parks = (await import('./parkMesh.js')).buildParks({ world, mirror: MIRROR });
   scene.add(parks.group); townLights.push(parks); seasonals.push(parks.dress);
+}
+
+// The roads round Topmount (toproads.js).
+if (TOP.ways.length) {
+  const roads = window.topRoads = (await import('./toproadMesh.js')).buildTopRoads({ world });
+  roads.group.traverse(o => { if (o.isMesh) o.layers.enable(MIRROR); }); scene.add(roads.group); townLights.push(roads); seasonals.push(roads.dress); roads.dress(look);
 }
 
 // Outside each workshop: the shopkeeper, a bike up in the repair stand and one leaning on the wall.

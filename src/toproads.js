@@ -1,0 +1,143 @@
+// The roads round Topmount (Finn, 2026-12-27: "There gotta be way more roads to skate near top mount ... all kind of artfully merge. Bridges and things like
+// that. An interesting chance to experiment with a little bit more verticality"): exact paved ribbons, leant into their bends, that leave Long Spoke Road, cross
+// over it and each other, and join it again. toproadspots.js says where they go (tools/toproads.py works out how high). Where one is near the land the land is
+// graded to it; where it is well over the land it is a deck on piers, there only for whoever is up on it (world.js feetAt), so what is under goes on as before.
+// Laid last of all with no dice (main.js, check.mjs): trees in the way go, nothing else moves. They are not among world.PATHS, so riders and races keep to the old
+// ways. No drawing: toproadMesh.js.
+import { TOP_WAYS } from './toproadspots.js';
+import { MAP_ID } from './maps.js';
+
+export const SHOULDER = 0.6, THICK = 0.55, RAIL = 0.85, PIER = 0.55;       // m: kerb outside the paint; a deck's slab; how high its rail stands; half a pier's width
+const TILE = 8, HIGH = 2.2, SKIRT = 7, KEEP = 2.5, SPAN = 21, BELOW = 2.2;       // a road this far over the land is a deck; how far a bank runs out; how far off an old road its own ground is kept; between piers
+const ease = t => { t = t < 0 ? 0 : t > 1 ? 1 : t; return t * t * (3 - 2 * t); };
+export const TOP = { ways: [], piers: [], paved: [] };   // paved: the stretches on the ground, as paths are given; ways: { n, half, P: [[x, z, y, lean]], T (the way it faces at each), S (metres along), deck, fill (0..1 how much the land comes up to it), up }
+const tiles = new Map(), key = (i, j) => i * 4096 + j, hits = Array.from({ length: 12 }, () => ({}));
+let old = null;                                         // the old roads they join, by tile: [ax, az, bx, bz, half]
+
+// What passes over (x, z) within `reach` of a road's middle: each stretch by itself, so a road that comes round over itself is there twice. Returns how many of `hits`.
+function find(x, z, reach) {
+  const list = tiles.get(key(Math.floor(x / TILE), Math.floor(z / TILE))); if (!list) return 0;
+  let n = 0, last = null, at = -9;
+  for (const [w, i] of list) {
+    // How far between the two points it is, by the way the road faces at each: square off the line at a point is the same spot for the stretch before and after,
+    // so there is no step where they meet, on the inside of a bend either (a step of half an inch throws a board).
+    const a = w.P[i], b = w.P[i + 1], A = w.T[i], B = w.T[i + 1], back = (x - a[0]) * A[0] + (z - a[1]) * A[1], on = (b[0] - x) * B[0] + (b[1] - z) * B[1];
+    if (back < 0 || on < 0 || back + on < 1e-6) continue;
+    const t = back / (back + on), dx = b[0] - a[0], dz = b[1] - a[1], ex = x - a[0] - dx * t, ez = z - a[1] - dz * t, d = Math.hypot(ex, ez), same = last && last.w === w && i - at < 4;
+    if (d > w.half + reach || same && last.d <= d) { if (same) at = i; continue; }
+    const o = same ? last : hits[n < hits.length ? n++ : n - 1];
+    o.w = w; o.i = i; o.t = t; o.d = d; o.side = ex * -dz + ez * dx > 0 ? 1 : -1; o.nx = d ? ex / d : 0; o.nz = d ? ez / d : 0;
+    o.y = a[2] + (b[2] - a[2]) * t + (a[3] + (b[3] - a[3]) * t) * o.side * Math.min(d, w.half + SHOULDER);
+    last = o; at = i;
+  }
+  return n;
+}
+// How much of an old road's own ground is left alone at (x, z): 0 on it, 1 a little way off.
+function clearOf(x, z) {
+  let m = 1; const list = old.get(key(Math.floor(x / TILE), Math.floor(z / TILE))); if (!list) return 1;
+  for (const [ax, az, bx, bz, half] of list) { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); m = Math.min(m, ease((Math.hypot(x - ax - dx * t, z - az - dz * t) - half) / KEEP)); if (!m) return 0; }
+  return m;
+}
+const roads = {
+  // The land at (x, z), h without any of this, graded to whatever road lies on it.
+  ground(x, z, h) {
+    const n = find(x, z, SHOULDER + SKIRT); if (!n) return h;
+    let sum = 0, all = 0, most = 0;
+    for (let k = 0; k < n; k++) {
+      const o = hits[k], w = o.w, f = w.fill[o.i] + (w.fill[o.i + 1] - w.fill[o.i]) * o.t; if (!f) continue;
+      const deck = w.deck[o.i] && w.deck[o.i + 1], y = o.y - (deck ? THICK + 0.05 : 0), out = o.d - w.half - SHOULDER, run = Math.max(1.5, Math.min(SKIRT, Math.abs(y - h) * 2)), by = f * (out <= 0 ? 1 : 1 - ease(out / run));
+      if (by <= 0) continue;
+      const mid = o.d / (w.half + SHOULDER), share = by ** 8 * Math.max(0.05, 1.05 - mid * mid);   // where two run together, by how near the middle of each: no crease, for a crease throws a board
+      most = Math.max(most, by); sum += share * y; all += share;
+    }
+    return all ? h + (sum / all - h) * most * clearOf(x, z) : h;
+  },
+  // The deck there under feet at height `feet` (or whichever is nearest under them), or null. Nobody well below one has it, nor anybody who is somewhere else.
+  deck(x, z, feet, fx, fz) {
+    if (feet === null || fx !== null && Math.abs(x - fx) + Math.abs(z - fz) > 24) return null;
+    let y = null; const n = find(x, z, SHOULDER);
+    for (let k = 0; k < n; k++) { const o = hits[k]; if ((o.w.deck[o.i] || o.w.deck[o.i + 1]) && feet > o.y - BELOW && (y === null || o.y > y)) y = o.y; }
+    return y;
+  },
+  // Up on a deck, its rail; down under one, its piers: [nx, nz, how deep], as world.js `blocked` gives it.
+  wall(x, z, y, body) {
+    const n = find(x, z, SHOULDER + 0.5);
+    for (let k = 0; k < n; k++) {
+      const o = hits[k], w = o.w; if (!w.deck[o.i] || !w.deck[o.i + 1]) continue;
+      const deep = o.d + body - w.half - SHOULDER + 0.12;
+      if (deep > 0 && deep < body + 0.6 && y > o.y - 0.6 && y < o.y + RAIL) return [-o.nx, -o.nz, deep];
+    }
+    for (const p of TOP.piers) {
+      const dx = x - p.x, dz = z - p.z; if (dx > 5 || dx < -5 || dz > 5 || dz < -5 || y > p.y - THICK - 1) continue;
+      const u = dx * p.ux + dz * p.uz, v = dx * p.uz - dz * p.ux, pu = PIER * 0.8 + body - Math.abs(u), pv = p.wide + body - Math.abs(v);
+      if (pu > 0 && pv > 0) return pu < pv ? [p.ux * Math.sign(u || 1), p.uz * Math.sign(u || 1), pu] : [p.uz * Math.sign(v || 1), -p.ux * Math.sign(v || 1), pv];
+    }
+    return null;
+  },
+  // How far the land's own squares, `cell` metres wide, are drawn under the paving.
+  sunk(x, z, cell) { const n = find(x, z, 0); for (let k = 0; k < n; k++) { const o = hits[k]; if (o.w.fill[o.i] > 0.5 && !o.w.deck[o.i] && o.d < o.w.half + SHOULDER - cell * 1.05) return 0.12 + cell * 0.04; } return 0; },
+  // The road a spot is on, for its name on the screen: '' for none.
+  name(x, z) { const n = find(x, z, 2); return n ? hits[0].w.n : ''; },
+};
+
+export function layTopRoads(world) {
+  const list = TOP_WAYS[MAP_ID]; if (!list || TOP.ways.length) return TOP;
+  const was = world.feetAt(null), bare = (x, z) => world.height(x, z, false);
+  old = new Map();
+  for (const p of world.PATHS) if (p.surface === 'road' || p.surface === 'gravel') for (let i = 0; i + 3 < p.pts.length; i += 2) spread(old, p.pts[i], p.pts[i + 1], p.pts[i + 2], p.pts[i + 3], p.half + KEEP + 1, [p.pts[i], p.pts[i + 1], p.pts[i + 2], p.pts[i + 3], p.half]);
+  const paved = TOP.paved, clear = [];
+  for (const { n, half, pts } of list) {
+    const P = [], S = [0]; for (let i = 0; i < pts.length; i += 4) P.push(pts.slice(i, i + 4));
+    for (let i = 1; i < P.length; i++) S.push(S[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+    const up = P.map(([x, z, y]) => y - bare(x, z)), deck = up.map(u => u > HIGH);
+    for (let i = 0; i < deck.length;) { let j = i; while (j < deck.length && deck[j] === deck[i]) j++; if (j - i < 5 && i && j < deck.length) for (let k = i; k < j; k++) deck[k] = deck[i - 1]; i = j; }   // no deck or bank of a few steps
+    const fill = deck.map((d, i) => { if (!d) return 1; let k = 0; while (k < 4 && deck[i - k] && deck[i + k]) k++; return deck[i - k] === false || deck[i + k] === false ? [1, 0.75, 0.35, 0.08][Math.max(0, k - 1)] : 0; });
+    const T = P.map((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; }), w = { n, half, P, T, S, up, deck, fill }; TOP.ways.push(w);
+    P.forEach((a, i) => { const b = P[i + 1]; if (!b) return; spread(tiles, a[0], a[1], b[0], b[1], half + SHOULDER + SKIRT, [w, i]); if (up[i] < 17) clear.push([a[0], a[1], b[0], b[1], half + (up[i] > 4 ? 2 : 3)]); });
+    for (let i = 0; i < P.length;) { if (deck[i]) { i++; continue; } let j = i; while (j + 1 < P.length && !deck[j + 1]) j++; if (j > i) paved.push({ surface: 'road', half: half + 0.2, pts: P.slice(i, j + 1).flatMap(p => [p[0], p[1]]) }); i = j + 1; }
+  }
+  layPiers(world, bare);
+  world.clearLanes(clear); world.treadWays(paved); world.setRoads(roads); world.feetAt(was);
+  return TOP;
+}
+// Those stretches, for whatever colours the ground beside a road (main.js).
+export const topWays = () => TOP.paved;
+function spread(map, ax, az, bx, bz, by, what) {
+  for (let i = Math.floor((Math.min(ax, bx) - by) / TILE); i <= Math.floor((Math.max(ax, bx) + by) / TILE); i++) for (let j = Math.floor((Math.min(az, bz) - by) / TILE); j <= Math.floor((Math.max(az, bz) + by) / TILE); j++) { const k = key(i, j); map.has(k) ? map.get(k).push(what) : map.set(k, [what]); }
+}
+// The point of a road nearest (x, z), among those by its point `by`, for an arm to reach to.
+function nearestOn(w, x, z, by) {
+  let best = null; for (let i = Math.max(1, by - 6); i <= Math.min(w.P.length - 2, by + 6); i++) { const d = Math.hypot(w.P[i][0] - x, w.P[i][1] - z); if (!best || d < best.d) best = { d, i }; }
+  const a = w.P[best.i - 1], b = w.P[best.i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return best.d < w.half + 2.6 && best.d > w.half + SHOULDER + 0.5 ? { at: best.i, y: w.P[best.i][2], ux: (b[0] - a[0]) / l, uz: (b[1] - a[1]) / l, wide: 0.6 } : null;
+}
+// A pier about every SPAN metres, off every trail, road and deck there is below.
+function layPiers(world, bare) {
+  for (const w of TOP.ways) for (let i = 0; i < w.P.length;) {
+    if (!w.deck[i]) { i++; continue; }
+    let j = i; while (j + 1 < w.P.length && w.deck[j + 1]) j++;
+    const spans = Math.max(1, Math.round((w.S[j] - w.S[i]) / SPAN)), used = new Set();
+    for (let k = 1; k < spans || k === 1 && w.S[j] - w.S[i] > 14; k++) {
+      const want = i + Math.round((j - i) * k / Math.max(2, spans)); let best = null;
+      for (let q = -4; q <= 4; q++) {
+        const at = want + q; if (at <= i + 1 || at >= j - 1 || used.has(at)) continue;
+        const [x, z, y] = w.P[at], a = w.P[at - 1], b = w.P[at + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l, wide = 1.5, g = bare(x, z);
+        const [d, p, m] = world.nearestPath(x, z); if (d < world.halfAt(p, m) + wide + 1.4 || world.surfaceAt(x, z) !== 'grass' && world.surfaceAt(x, z) !== 'water' && world.surfaceAt(x, z) !== 'rock') continue;
+        if (y - g < THICK + 1.2 || TOP.ways.some(o => o.P.some((c, m) => (o !== w || Math.abs(m - at) > 12) && c[2] < y - 1 && Math.hypot(c[0] - x, c[1] - z) < o.half + wide + 1.4))) continue;   // (one that would come down through a deck below is left out)
+        if (world.solidsBy(x, z, 2.4).length) continue;
+        if (!best || Math.abs(q) < Math.abs(best.q)) best = { q, at, x, z, y, g, ux, uz, wide, way: w };
+      }
+      if (best) { used.add(best.at); TOP.piers.push(best); continue; }
+      // Over a road or itself: a column stands beside it instead, with an arm in under the slab; where the road comes round again the same column holds that too.
+      for (let q = -4; q <= 4 && !best; q++) for (const side of [1, -1]) {
+        const at = want + q; if (best || at <= i + 1 || at >= j - 1) continue;
+        const [x0, z0, y] = w.P[at], a = w.P[at - 1], b = w.P[at + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l, off = side * (w.half + SHOULDER + 0.95), x = x0 - uz * off, z = z0 + ux * off, g = bare(x, z);
+        const near = TOP.piers.find(p => p.arm && Math.hypot(p.x - x, p.z - z) < 7 && Math.abs(p.y - y) > 4); if (near && q === 0) { const c = nearestOn(w, near.x, near.z, at); if (c) { best = { ...c, q, arm: true, on: near, x: near.x, z: near.z, g: near.g, way: w }; near.y = Math.max(near.y, c.y); continue; } }
+        const [d, p, m] = world.nearestPath(x, z); if (d < world.halfAt(p, m) + 1.6 || world.solidsBy(x, z, 1.4).length || y - g < 3) continue;
+        if (TOP.ways.some(o => o.P.some((c, m) => (o !== w || Math.abs(m - at) > 12) && Math.hypot(c[0] - x, c[1] - z) < o.half + SHOULDER + 0.75))) continue;
+        best = { q, at, x, z, y, g, ux, uz, wide: 0.6, way: w, arm: true };
+      }
+      if (best) TOP.piers.push(best);
+    }
+    i = j + 1;
+  }
+}

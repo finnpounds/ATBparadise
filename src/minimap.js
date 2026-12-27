@@ -3,6 +3,7 @@ import * as world from './world.js';
 import { RAIL } from './railway.js';
 import { ZONE, LEVELS, chillAt, levelAt } from './zones.js';
 import { METRO } from './metro.js';
+import { TOP } from './toproads.js';
 import * as US from './units.js';
 import { showing } from './quiet.js';
 
@@ -56,6 +57,11 @@ export function createMinimap() {
     // The bridges over the gaps that can be ridden (crossings.js): a pale plank line.
     g.strokeStyle = '#d9b98a'; g.lineCap = 'butt'; g.lineWidth = 2.4;
     for (const c of world.CROSSINGS) if (c.open) { g.beginPath(); g.moveTo(...c.a); g.lineTo(...c.b); g.stroke(); }
+    // The roads up on decks round Topmount (toproads.js), the lowest first so the upper one crosses over; what lies on the ground is in the land's own picture.
+    g.lineCap = 'round'; const road = css(colourOf('road', LEVELS >> 1));
+    for (const [a, b] of TOP.ways.flatMap(w => w.P.slice(1).map((b, i) => [w.P[i], b, w.deck[i] || w.deck[i + 1]])).filter(s => s[2]).sort((a, b) => a[0][2] - b[0][2])) for (const [colour, wide, cap] of [['#4a4038', 9, 'butt'], [road, 6.4, 'round']]) {
+      g.strokeStyle = colour; g.lineWidth = wide; g.lineCap = cap; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
+    }
     // The Loop Line's railway (railway.js): a dark red line on its viaducts, dashed where it runs in a tunnel.
     g.strokeStyle = '#7a1f1a'; g.lineCap = 'round';
     for (const l of RAIL.lines) for (let k = 1; k < l.pts.length; k++) {
