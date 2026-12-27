@@ -174,6 +174,13 @@ export const SQUARE = {
     { name: 'Pouch of Gold Shag', note: `The house tobacco · about ${TOBACCO_ROLLS} rolled, or half of a spliff each`, price: 6, give: q => { const p = pantry(q); p.tobacco = (p.tobacco || 0) + TOBACCO_ROLLS; p.shag = true; } },
     ...['papers', 'papers.mid', 'papers.king', 'tips', 'grinder', 'pipe'].map(off).filter(o => !o.once?.(s))] },
 };
+// Slack Line's, on Old Chainstay (slackfolk.js puts the doors in: its huts are not among the map's buildings).
+export const SLACKS = {
+  'Slack & Sons': { say: 'Rods to the left, lures to the ceiling', stock: s => [...rods(s), ...lures(s, 'Slack & Sons', 8, () => true)] },
+  'The Full Creel': { say: 'One pot, no fish in it', stock: () => [eat('knodel'), eat('chowder'), eat('baguette'), cup('choc')] },
+  'Hook, Line & Sweater': { say: 'All knitted here, by lamp', stock: s => cloth(s, 'Hook, Line & Sweater', 9, c => /sweater|beanie|cardigan|knit|mitten|wool|crochet|souwester|slicker/i.test(`${c.name} ${c.id}`)) },
+  'The Smokehouse': { say: 'Everything in here is smoked. Stand back', stock: () => [eat('salmon'), eat('cheese'), eat('jerky')] },
+};
 export const BIG_RING = { ...HOLLIS, ...COUNTRY };
 const TOWN = { wheelhouse: SHOPS, fourwinds: BIG_RING, harvard: SQUARE }[MAP_ID] ?? null;     // this island's
 export const DOORS = [];       // { sign, x, z (where you stand), b (the building), shop }

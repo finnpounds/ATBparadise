@@ -21,7 +21,7 @@ const set = (P, i, real) => {
   P.rider.userData.motion = real ? { pose: f, w: 1 } : null;
   poseAll(P.rider, P.board, b, flat, 1 / clip.fps);
 };
-window.load = (c, o = {}) => { clip = { ...c, ...o }; for (let k = 0; k < 40; k++) pair.forEach((P, j) => set(P, 0, j === 1)); return clip.frames.length; };
+window.load = (c, o = {}) => { clip = { ...c, ...o }; if (o.alone) { pair[0].rider.visible = pair[0].board.visible = false; pair[1].x = 0; } for (let k = 0; k < 40; k++) pair.forEach((P, j) => set(P, 0, j === 1)); return clip.frames.length; };
 window.show = (i, view = {}) => {
   pair.forEach((P, j) => set(P, i, j === 1)); marks.position.z = -((i / clip.fps * V) % 3);
   const { turn = Math.PI, up = 1.5, far = 7.5 } = view; cam.position.set(Math.sin(turn) * far, up, Math.cos(turn) * far); cam.lookAt(0, 0.7, 0); R.render(S, cam);      // turn: pi is from behind, as a follow car has it

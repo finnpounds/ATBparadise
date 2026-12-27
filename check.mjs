@@ -9380,6 +9380,28 @@ if (!process.env.MAP) { // The 8:15 (docs/train.md): its table holds what its ch
   console.log(`\nBoats with engines: ${Ma.MARINAS.map(M => M.n).join(', ') || 'none here'}; ${seen.join(', ') || 'no boats'}; ${Ma.TRAPS.length} traps`);
   if (bad.length) fail.push(`the boats with engines: ${[...new Set(bad)].slice(0, 10).join('; ')}`);
 }
+// Old Chainstay's fishing town (slackline.js), laid with the boats: you can ride in and walk to everybody and everything in it, on dry boards, and every basket is within a cast.
+{
+  const Sl = await import('./src/slackline.js'), { SLACK } = Sl, bad = [];
+  expect(SLACK.on === (MAP_ID === 'bridges'), 'the fishing town is on the wrong map, or not on its own');
+  if (SLACK.on) {
+    const STEP = 0.3, key = (i, j) => `${i},${j}`, flood = (stopped) => {
+      const got = new Set([key(0, 0)]), todo = [[0, 0]], yAt = (i, j) => height(...SLACK.at(i * STEP, -4 + j * STEP));
+      while (todo.length) { const [i, j] = todo.pop(), y0 = yAt(i, j); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = [i + a, j + b], k = key(...n), v = -4 + n[1] * STEP; if (got.has(k) || v < -4 || v > 90 || Math.abs(n[0] * STEP) > 70) continue; const [x, z] = SLACK.at(n[0] * STEP, v), y = height(x, z); if (surfaceAt(x, z) === 'water' || Math.abs(y - y0) > 0.25 || stopped(x, z, y)) continue; got.add(k); todo.push(n); } }
+      return ([u, v], r) => { const n = Math.ceil(r / STEP), i = Math.round(u / STEP), j = Math.round((v + 4) / STEP); for (let a = -n; a <= n; a++) for (let b = -n; b <= n; b++) if (Math.hypot((i + a) * STEP - u, (j + b) * STEP - 4 - v) <= r && got.has(key(i + a, j + b))) return true; return false; };
+    };
+    const walk = flood((x, z, y) => world.blocked(x, z) || world.walkBlocked(x, z, y)), ride = flood((x, z) => world.blocked(x, z)), S = Sl.SPOTS;
+    for (const [id, F] of Object.entries(Sl.FOLK)) { if (!walk(F.at, 2.3)) bad.push(`${id} is out of reach`); if (F.gather && !walk(F.gather, 0.5)) bad.push(`${id} has nowhere to stand at the gathering`); }
+    for (const q of Sl.SEATS) if (!walk(q, 1.2)) bad.push(`the bench at ${q[0]}, ${q[1]} is out of reach`);
+    for (const k of ['square', 'view', 'front', 'door', 'cast', 'entrance']) if (!walk(S[k], 0.45)) bad.push(`you cannot stand at its ${k}`);
+    for (const k of ['bait', 'landlord', 'fish', 'bollard']) if (!walk(S[k], 1.6)) bad.push(`its ${k} is out of reach`);
+    for (const H of Sl.HUTS) if (!walk([H.u, H.v], 0.9)) bad.push(`you cannot walk into ${H.sign ?? H.id}`);
+    for (const k of ['square', 'cast', 'front']) if (!ride(S[k], 0.8)) bad.push(`you cannot ride to its ${k}`);
+    for (const b of Sl.BASKETS) { const far = Math.hypot(b.u - S.cast[0], b.v - S.cast[1]); if (far < 7 || far > 21) bad.push(`the basket at ${b.who} is ${far.toFixed(0)} m off, out of a cast's range`); }
+    console.log(`\nSlack Line: ${Object.keys(Sl.FOLK).length} people, ${Sl.HUTS.length} huts, ${Sl.SEATS.length} benches and ${Sl.BASKETS.length} baskets, ${bad.length} out of reach`);
+    if (bad.length) fail.push(`Slack Line: ${bad.join('; ')}`);
+  }
+}
 // The boxes (boxes.js, boxspots.js; Finn, 2026-12-27: "loot should be positioned in destinations that you go to ... not necessarily the journeys between them"): everything there is to
 // find is in one, none is on the way past, each can be got to, nothing else has moved, and every key can be had.
 {

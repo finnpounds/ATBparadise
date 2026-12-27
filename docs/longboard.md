@@ -294,27 +294,12 @@ The two things left over from the list Finn approved ("now and next seems good")
 
 ## Real motion from clips
 
-- Finn (2026-12-27), of matching real footage: "just to make the rider sort of, I don't know, look much smoother on the board", and "potentially similar
-  stuff with like skiing ... and maybe even kendama too". So a clip's own motion, not only its look, is to be put on the rider. First: one heelside slide,
-  shown beside the stances as they are, before anything reaches players. Finn's own two slides are the first (2026-12-27): see "by eye" below.
-- Finn (2026-12-27): "I want to use like the most easily obtainable open source good thing for this that I can", and "I'm even kind of curious just what
-  Opus itself could do, even with low frame rate."
-- The easy way: `tools/mocap/track_easy.ipynb` on Google Colab, one cell, RTMW3D through rtmlib (both Apache 2.0, no account). It gives each point's
-  place in the picture and its depth from the hips; `lift` in track_easy.py finds how far off the rider is from the length of the bones. Tried only with
-  a stand-in for the tracker (within 4 cm on average, 14 at the worst, with noise, lost frames and wrong points put in): **not yet run on a GPU.**
-- By eye: Opus marked the joints on 38 stills of a heelside and a toeside (30 frames a second, 1080p, the rider 280 to 520 pixels tall), and a fit put them
-  back in 3D: bones of one length, feet on the deck, near a rough guess of the stance where the picture can't say which hand is nearer. The marks and the
-  fitted body agree within 1.2 cm at the middle, 15 at the worst. That says it fits the picture, not that the depth is right. Beside it, the game's stances
-  stand too tall, keep the hands too close and, on a toeside, leave the back knee up: on the clip it goes down to the deck.
-- MediaPipe's pose model, tried on the same clips, lost the rider in 3 frames of 10 and often had the legs wrong.
-- The most exact way: `tools/mocap/track_rider.ipynb` on Google Colab gives a file of numbers and a film with the bones drawn on it; `node tools/mocap/retarget.mjs
-  clip.motion.json clip.poses.json` puts that body on the deck (says heelside or toeside, how far round, when); `node tools/mocap/film.mjs clip.poses.json
-  out.mp4` films it beside the rider as it is now. `node tools/mocap/retarget_check.mjs` tries the middle step on made-up riders: a body shaken by 1.2 cm
-  and thrown off in three places comes back within 2 cm on average, 9 at the worst.
-- In the game: `rider.userData.motion = { pose, w }` in boardlook.js stands a tracked body in for the stance (w 0 to 1). Nothing sets it yet, and with it
-  unset nothing is different. How it keeps time with the physics (kick-out, hold, hook-up) is still to be settled.
-- That one's tracker is SAM 3D Body (Meta's SAM License, which allows this), the road's slope from Depth Anything V2 Metric Outdoor Small (Apache 2.0). Not
-  GVHMR or anything on SMPL (its license is for non-commercial research), and not MoGe's weights (non-commercial).
-- The tracker does not see the board. Where it points comes from the two ankles, so both feet must be on it, and its angle is measured from where it
-  pointed at the start (or from `ahead` in the file, if it says), seen by a camera that follows: a camera that swings on its own puts that angle off.
-- Clips and the films made from them stay out of this repository: it is public, and they show people.
+How the rider's body is taken from real clips and photos, and how it keeps time with the board: [board-rider](board-rider.md).
+
+## Sliding out of a carve (2026-12-27)
+
+Finn, of the tracked slides: "That's good for popping it out straight to 90 degrees, but you want to be able to do it from that compacted stance in the
+turn." The board already does it; nothing in board.js changed. Measured, downhill board at 30 mph, lean held at 0.9, R2 for 1.2 s: with no R2 your way
+turns 43 degrees; 0.3 in, 55 (deck 25 degrees off); 0.6 in, 41 (deck 48); right in, 12 (deck 85). So a light squeeze tightens the turn, half holds it, and
+square across is the speed dump that goes straight (a wheel square to the road has no force left across it). The deck goes the way you lean, with no wait.
+`tools/boardcheck.mjs` holds this. The body for it (starting from the crouch of the carve) is the motion thread's, in boardmoves.js. Unfelt by Finn.

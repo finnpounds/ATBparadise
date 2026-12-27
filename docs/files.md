@@ -70,6 +70,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/tackleMesh.js` | How fishing's things look: the fish (a lofted body in its own colours, wagging in the shader), rods and their reels, lures, your two arms in first person, the ice auger. Shapes only; angling.js moves them. |
 | `src/boats.js`, `src/boating.js` | Boats. boats.js, no rendering: the canoe, the Oru and the daysailer, a boat's step on the water (paddled, a stream's current, the wind's drift, sailed on a polar), canoe launches and the sailboats' rounds (searched for on every map, no dice), landing and putting in. boating.js draws and runs it: main.js's `boatFrame` while afloat. |
 | `src/motors.js`, `src/marinas.js` | Boats with engines, no rendering: how each of the four drives, planes, hops and bumps, getting off and out of the water, the lobster boat's deck to walk on; and where the docks, berths and traps are on each island. |
+| `src/slackline.js`, `src/slacklineMesh.js`, `src/slackfolk.js` | Old Chainstay's fishing town: where everything is and what is solid (no rendering); how it is drawn; who lives there, the bait machine, the rent, casting the post, and what a story can call (`window.slack`). |
 | `src/motorMesh.js`, `src/motoring.js` | The same drawn: the four boats, docks, floats, traps and wakes; and driven: camera, crews, hauling traps, boarding, falling in. |
 | `src/kendama.js` | Kendama rules with no drawing, after Trick Space's model: states, moves between them (Trick Space ids), named lines, the toss, the wrist's poses, kenflips and the catch, goals. activities.js draws it; check.mjs plays it. |
 | `src/kenShape.js` | The kendama's real size and shape as numbers, and where the tama rests on it (`SEATS`), which kendama.js plays by. |
@@ -470,10 +471,12 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/board.js`, `src/boardhill.js` | The boards (downhill, Comet Cruiser, park): a deck on two trucks, its wheels, slides, wobbles, ollies, flips and falls, and a computer rider; the paved hill and the flat street they ride, as stretches of length, turn and grade, and the boxes built on the street. No rendering, nothing of the bike's. |
 | `src/boarding.js`, `src/boardlook.js`, `src/boardsound.js` | The longboard's own page (`?board`): scene, controls, menu and feel dials; the board, the rider's stances and the thane lines; its sounds. |
 | `src/boardfx.js` | What a slide throws up on the longboard's page: wheel smoke and grit off a glove, two instanced meshes (longboard.md, "Looking fast"). |
+| `src/boardmoves.js`, `src/boardclips.js` | Finn's own two slides on the longboard's rider: which moment of a clip a slide is at, from the board's numbers; the clips as data, written by `tools/mocap/pack.mjs`. |
 | `src/boardhand.js` | The beer and the smoke on the house on the longboard's own page: when a sip starts and ends, and its smoke. |
 | `src/boardground.js`, `src/skating.js` | The boards off their own page: any island's land as ground a board rides (slopes, transitions, lips, kerbs, the game's rails); getting on one in the main game where there are skateparks, its controls and trick names. |
 | `tools/mocap/track_rider.ipynb`, `tools/mocap/track_rider.py` | A Colab notebook (rented GPU) that finds a rider's body in 3D in every frame of a clip, and what it runs (longboard.md, "Real motion from clips"). |
 | `tools/mocap/track_easy.ipynb`, `tools/mocap/track_easy.py` | The same by a tracker that needs no account (RTMW3D): one cell, choose the clips, a zip comes back (longboard.md, "Real motion from clips"). |
+| `tools/mocap/pack.mjs` | Writes two clips' poses into `src/boardclips.js` for the game. |
 | `tools/mocap/retarget.mjs`, `tools/mocap/retarget_check.mjs` | Turns what was tracked into the game's poses on the deck, and finds the slide in it; tries that on made-up riders. |
 | `tools/mocap/stage.html`, `tools/mocap/film.mjs` | Films the stances as they are beside a tracked body through the same slide. |
 | `tools/boardcheck.mjs` | Rides the longboard for check.mjs: top speeds, each kind of slide, wobbles, a whole run on both sets of wheels. |

@@ -147,3 +147,7 @@ States, grips, swaps, juggles, stalls; riders filming each other. The basics are
     left small cup (it was centred base cup). Guesses: 26 degrees of the spike toward you, and that small cup goes the same way.
   - Headlamp: "if you wear a headlamp it should illuminate kendama at night". The Exposure's narrow beam went over it. With a kendama out the worn lamp is at least 29 degrees to a side, and dimmed to 9 so it doesn't bleach the tama (main.js `daylight` lamps).
   - Later, Finn: "there should probably be a good tutorial for kendama once the kinks ate ironed out". Not started. None of this is felt by Finn yet; seen in stills and headless.
+- R2 that did nothing with the kendama in hand (Finn, 2026-12-27: "Glitch where I'm pressing R2 to play kendama in Explore mode and it's not going into the kendama view"). Two causes were found headless; which one Finn hit is not known.
+  - On foot a press of R2 (or F, or a click) was only seen on the frame it began. One that began while `mode.wait` ran (0.2 to 0.35 s after getting off, standing up or closing the bag) or with R1's wheel still up was lost, though the prompt said "R2 Play kendama". `mode.asked` in `footFrame` now keeps it till it can be answered, for everything R2 starts (the camera, the axe, the rod too). A trigger still held from riding is still not a press.
+  - Sat down, R2 did nothing. With the kendama in hand it now gets you up and starts, and the line at a seat says so.
+  - On the bike R2 stays the brake: get off first.
