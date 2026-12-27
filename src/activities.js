@@ -4014,7 +4014,7 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
       if (!wheelOn) return t > 0 && t <= WHEEL_HOLD;
       wheelOn = false; wheel.hide();
       const h = hotbar()[wheelAt];
-      if (h && h.id !== (gear.hand ?? '')) hotPick(h.id);
+      if (h && h.id !== (gear.hand ?? '')) { hotPick(h.id); learned(); }
       return false;
     }
     mode.r1T = (mode.r1T || 0) + dt;
@@ -4625,8 +4625,13 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
   function hotKey(code) {
     if (!hotUp()) return;
     const h = hotbar()[HOT_KEYS.indexOf(code === 'Minus' ? '-' : code === 'Equal' ? '=' : code.replace(/^(Digit|Numpad)(?=\d$)/, ''))];
-    if (h) { if (h.id && h.id === gear.hand) nextOf(); else hotPick(h.id); }   // its number again: the next disc or slingshot you own
+    if (h) { if (h.id && h.id === gear.hand) nextOf(); else { hotPick(h.id); learned(); } }   // its number again: the next disc or slingshot you own
   }
+  // Story mode has no row of them (Finn, 2026-12-27: "I don't think we need this menu anymore. If we have R1 for the select thing, and just like maybe build in some lesson in the game where you have to learn that").
+  // Where the row was is one line saying how, from the first time you walk about with something you could hold till you have picked something that way once.
+  const unlearned = () => BARE && !state.wheelKnown && hotbar().length > 1;
+  const lessonSays = aim => !aim.pad ? `Press ${caps('1')} ${hotbar().length > 2 ? 'to' : 'or'} ${caps(HOT_KEYS[hotbar().length - 1])} to choose what’s in your hands` : wheelOn ? `Point at it with the right stick, and let go` : `Hold ${caps('R1')} to choose what’s in your hands`;
+  function learned() { if (!BARE || state.wheelKnown) return; state.wheelKnown = true; sound.pickup?.(); save(); }
   function hotFrame(aim) {
     const list = hotbar(), at = Math.max(0, list.findIndex(h => h.id === (gear.hand ?? '')));
     const step = (aim.pad && aim.dpx && aim.dpx !== mode.wasDpx ? aim.dpx : 0) + hotWheel;
@@ -4634,7 +4639,7 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
     if (step) hotPick(list[(at + Math.sign(step) + list.length) % list.length].id);
     if (hotTap != null) { hotPick(hotTap); hotTap = null; }
     const now = list.findIndex(h => h.id === (gear.hand ?? ''));
-    const html = list.map((h, i) => `<div data-h="${h.id}" style="position:relative;width:46px;height:46px;border-radius:7px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;`
+    const html = BARE ? unlearned() ? `<div style="padding:6px 12px;font-size:17px">${lessonSays(aim)}</div>` : '' : list.map((h, i) => `<div data-h="${h.id}" style="position:relative;width:46px;height:46px;border-radius:7px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;`
       + `background:${i === now ? '#4a3f12' : '#2b2b30'};border:2px solid ${i === now ? '#facc15' : '#45454c'}"><div style="font-size:22px;line-height:1">${h.icon}</div>`
       + `<div style="font-size:9px;opacity:.85;margin-top:2px">${h.short ?? h.name.split(' ')[0].slice(0, 7)}</div>`
       + `${aim.pad || !HOT_KEYS[i] ? '' : `<div style="position:absolute;left:4px;top:2px;font-size:10px;line-height:1;color:${i === now ? '#facc15' : '#b8b8c0'}">${HOT_KEYS[i]}</div>`}</div>`).join('')
@@ -4645,13 +4650,13 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
   let footUIOn = null;
   function footUI(on, aim) {
     const touchOnly = fingers() && !aim?.pad;
-    const show = on && !touchOnly;
+    const show = on && !touchOnly && (!BARE || unlearned());
     if (show !== footUIOn) { footUIOn = show; hotEl.style.display = show ? 'flex' : 'none'; if (!show) { chipEl.style.display = dotEl.style.display = 'none'; chipText = ''; } }
     if (!on && chipText) chip('', false);          // on touch the chip shows with no hotbar, so it is put away by itself
   }
   function chip(text, dot, mid = dot) {              // mid: under the middle of the view, not down over the hotbar
     if (text !== chipText) { chipText = text; chipEl.innerHTML = text; chipEl.style.display = text ? 'block' : 'none'; }
-    const d = dot ? 'block' : 'none', at = mid ? 'calc(50% + 34px)' : 'auto', low = mid ? 'auto' : tallPhone() ? (fingers() ? '212px' : '114px') : help.style.display === 'none' ? '92px' : `${Math.round(innerHeight - help.getBoundingClientRect().top) + 6}px`;   // over the help, however many lines it runs to
+    const d = dot ? 'block' : 'none', at = mid ? 'calc(50% + 34px)' : 'auto', low = mid ? 'auto' : tallPhone() ? (fingers() ? '212px' : '114px') : help.style.display === 'none' ? BARE && !footUIOn ? '28px' : '92px' : `${Math.round(innerHeight - help.getBoundingClientRect().top) + 6}px`;   // over the help, however many lines it runs to
     if (dotEl.style.display !== d) dotEl.style.display = d;
     // In first person right under the dot; in third you stand there, so down over the hotbar.
     if (chipEl.style.top !== at) chipEl.style.top = at;
