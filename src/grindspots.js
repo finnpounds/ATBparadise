@@ -61,7 +61,7 @@ export function layGrinds(keep = []) {
   for (const m of world.MUD) hold(m.x, m.z, m.r + 2);
   for (const b of world.BOGS) hold(b.x, b.z, Math.hypot(b.w, b.d) / 2 + 3);
   const free = (x, z) => !(spots.get(key(x, z)) ?? []).some(q => Math.hypot(x - q[0], z - q[1]) < q[2]);
-  const paths = world.PATHS.filter(p => p.name && ['dirt', 'gravel'].includes(p.surface) && p.pts.length > 12).map(p => {
+  const paths = world.PATHS.filter(p => p.name && !p.after && ['dirt', 'gravel'].includes(p.surface) && p.pts.length > 12).map(p => {
     const s = [0]; for (let i = 2; i < p.pts.length; i += 2) s.push(s.at(-1) + Math.hypot(p.pts[i] - p.pts[i - 2], p.pts[i + 1] - p.pts[i - 1]));
     return { p, s, len: s.at(-1) };
   });
@@ -90,7 +90,7 @@ export function layGrinds(keep = []) {
       if (Math.abs(y - (g0 + fall * u)) > 0.45) return null;                            // no hump or dip in the run at it, either way
       if (Math.abs(y - height(...place(u, off - side * 0.9))) > 0.3) return null;       // nor up on a bank, or down off one
     }
-    if (world.PATHS.some(o => o !== q.p && o.pts.some((v, i) => i % 2 === 0 && Math.hypot(v - a[0], o.pts[i + 1] - a[1]) < L + 6))) return null;   // nor where another way comes in
+    if (world.PATHS.some(o => o !== q.p && !o.after && o.pts.some((v, i) => i % 2 === 0 && Math.hypot(v - a[0], o.pts[i + 1] - a[1]) < L + 6))) return null;   // nor where another way comes in
     const p0 = place(0), p1 = place(L);
     return ready({ kind: kind === 'long' ? 'rail' : kind, laid: true, solid: true, w: K.w, h: K.h, trail: q.p.name, pts: [[p0[0], g0 + K.h, p0[1]], [p1[0], g1 + K.h, p1[1]]], from: d, to: d + L, q, side });
   };

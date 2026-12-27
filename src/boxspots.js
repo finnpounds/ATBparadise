@@ -22,6 +22,7 @@ import { RAIL } from './railway.js';
 import { openGround, treeIn } from './clearance.js';
 import { DROPS } from './drops.js';
 import { fill, BOXES } from './boxes.js';
+const WERE = p => !p.after;     // the trails there were when the boxes were first laid: one that came later moves none of them (world.js LATE_TRAILS)
 
 const PER = 1.6;                           // things to a box, about
 const APART = 26, ROOM = 3;                // m between two boxes (less on a small island); the most a box holds, till they are all full
@@ -37,7 +38,7 @@ export function places() {
   for (const s of world.SUMMITS) add('summit', 'ammo', 9, 'on the summit', s.x, s.z, 3);
   for (const v of VIEWS) add('view', 'lunch', 7, 'by the bench with the view', v.x, v.z, 1.6);
   for (const g of world.GLIDERS) add('launch', 'case', 9, dress(g.n ?? g.name), g.x, g.z, 4);
-  for (const l of world.LIFTS) if (!l.boat && world.liftKind(l) !== 'cable') add('lift', 'toolbox', 8, `at the top of ${l.name.replace(/^The /, 'the ')}`, ...l.to, 7);
+  for (const l of world.LIFTS) if (!l.boat && !l.after && world.liftKind(l) !== 'cable') add('lift', 'toolbox', 8, `at the top of ${l.name.replace(/^The /, 'the ')}`, ...l.to, 7);
   for (const c of CAMPSITES) add('camp', 'trunk', 9, dress(c.name), c.x, c.z, 3.6);
   for (const h of HUBS) if (['woods', 'leanto'].includes(h.kind)) add('fire', 'trunk', 8, dress(h.name), h.x, h.z, 3.6);
   for (const b of world.BOTHIES) add('bothy', 'trunk', 9, dress(b.n), b.x, b.z, 2.6);
@@ -72,13 +73,13 @@ function finder(blockers) {
     for (let a = 0; a < 6; a++) { const px = x + 0.7 * Math.cos(a * 1.047), pz = z + 0.7 * Math.sin(a * 1.047); if (Math.abs(world.height(px, pz) - y) > (steep ? 0.36 : 0.28) || world.waterAt(px, pz) >= 0) return false; }
     let ways = 0; for (let a = 0; a < 8; a++) { const px = x + 1.3 * Math.cos(a * 0.785), pz = z + 1.3 * Math.sin(a * 0.785); if (!world.blocked(px, pz) && world.waterAt(px, pz) < 0) ways++; }
     if (ways < 5) return false;                                                                                // room to walk up to it
-    const [d, p, i] = world.nearestPath(x, z); if (p && d - world.halfAt(p, i) < OFF) return false;
+    const [d, p, i] = world.nearestPath(x, z, WERE); if (p && d - world.halfAt(p, i) < OFF) return false;
     if (about(x, z, 1).some(r => Math.hypot(r[0] - x, r[1] - z) < r[2] * 1.15 + 0.7) || about(x, z, 2).some(l => Math.hypot(l[0] - x, l[1] - z) < 2.6)) return false;
     const b = [{ ...box, x, z, s: 0, c: 1, y0: y - 0.2, y1: y + 1.4 }];
     return !about(x, z, 0).some(t => Math.hypot(t[0] - x, t[1] - z) < 0.9 || treeIn(t, b));
   };
   return (p, clear = () => true) => {
-    const [, path, i] = world.nearestPath(p.x, p.z), away = path ? Math.atan2(p.x - path.pts[i], p.z - path.pts[i + 1]) : 0;
+    const [, path, i] = world.nearestPath(p.x, p.z, WERE), away = path ? Math.atan2(p.x - path.pts[i], p.z - path.pts[i + 1]) : 0;
     for (let r = p.r; r <= p.r + 7; r += 1.1) for (let k = 0; k < 16; k++) {
       const a = away + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * Math.PI / 8, x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r;
       if (clear(x, z) && fine(x, z, p.steep)) return [Math.round(x * 100) / 100, Math.round(z * 100) / 100, Math.atan2(p.x - x, p.z - z)];
@@ -115,7 +116,7 @@ export function layBoxes() {
   // The rest, the ends of rides first. Places spread out over the island, and as many boxes as there are things for.
   const loose = STASHES.map((s, i) => i).filter(i => !STASHES[i].bling), want = Math.ceil(loose.length / PER), spare = [], open = [];
   // (Not at the foot of a cliff with the nearest trail along its top.)
-  const toRide = p => { const [d, path, i] = world.nearestPath(p.x, p.z); return d <= 60 && Math.abs(world.height(path.pts[i], path.pts[i + 1]) - world.height(p.x, p.z)) < 6 + d * 0.55; };
+  const toRide = p => { const [d, path, i] = world.nearestPath(p.x, p.z, WERE); return d <= 60 && Math.abs(world.height(path.pts[i], path.pts[i + 1]) - world.height(p.x, p.z)) < 6 + d * 0.55; };
   const all = places().filter(p => p.deck || toRide(p)).sort((p, q) => q.w - p.w || hash(p.x, p.z) - hash(q.x, q.z));
   // A mix: no more than so many of one kind until every kind has had its turn.
   const most = k => Math.max(3, Math.ceil(want * (k === 'lookout' ? 0.24 : k === 'sight' ? 0.2 : 0.11))), count = {}, waits = [], left = [];

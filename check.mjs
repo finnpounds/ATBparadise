@@ -9451,6 +9451,59 @@ if (!process.env.MAP) { // The 8:15 (docs/train.md): its table holds what its ch
   console.log(`\nBoxes: ${boxes.length} (${tins.length} locked), with ${world.STASHES.length} finds in them; ${world.DROP_SPOTS.length} places for parcels; half stand more than ${off[off.length >> 1].toFixed(0)} m off any trail; laid in ${ms.toFixed(0)} ms\n  ${Object.entries(kinds).map(([k, n]) => `${n} ${k}`).join(', ')}`);
   if (bad.length) fail.push(`the boxes: ${[...new Set(bad)].slice(0, 12).join('; ')}`);
 }
+// The roads round Topmount (toproads.js; Finn, 2026-12-27: "way more roads to skate near top mount ... artfully merge. Bridges and things like that"): laid with nothing placed before moved, only on High Flange, each one
+// joined at both ends to another road, high enough over whatever it crosses, with its piers off every way below, no step a wheel would feel, and ridden from top to bottom by a board and by a bike.
+{
+  const { layTopRoads } = await import('./src/toproads.js'), { makeGround, boardAt } = await import('./src/boardground.js'), { step, speed } = await import('./src/board.js'), bad = [];
+  const placed = () => JSON.stringify([world.CAPS, world.STASHES, world.DROP_SPOTS, world.PLATES, world.SIGHTS, world.WORKSHOPS, world.BUILDINGS, PATHS.map(p => p.pts), world.GRINDS.length]), had = placed();
+  const old = PATHS.filter(p => p.surface === 'road'), flat = (x, z) => world.height(x, z, false), was = world.feetAt(null), before = new Map(old.map(p => [p, Array.from({ length: p.pts.length / 2 }, (_, i) => flat(p.pts[2 * i], p.pts[2 * i + 1]))]));
+  const T = layTopRoads(world); if (placed() !== had) bad.push('laying them moved something');
+  if ((MAP_ID === 'highflange') !== T.ways.length > 0) bad.push('they are on the wrong island');
+  for (const [p, hs] of before) hs.forEach((h, i) => { if (Math.abs(flat(p.pts[2 * i], p.pts[2 * i + 1]) - h) > 0.05) bad.push(`${p.name} is no longer as high as it was`); });
+  const near = (list, x, z) => { let d = Infinity; for (const [ax, az, bx, bz] of list) { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); d = Math.min(d, Math.hypot(ax + dx * t - x, az + dz * t - z)); } return d; };
+  const segs = pts => { const o = []; for (let i = 0; i + 3 < pts.length; i += 2) o.push(pts.slice(i, i + 4)); return o; }, lines = world.PATHS.filter(p => p.pts.length > 3).map(p => [p.name, p.half, segs([...p.pts])]);
+  let long = 0, high = 0, top = 0, steepest = 0;
+  for (const w of T.ways) {
+    const P = w.P, S = w.S, others = [...old.map(p => segs([...p.pts])), ...T.ways.filter(o => o !== w).map(o => segs(o.P.flatMap(p => [p[0], p[1]])))]; long += S.at(-1);
+    for (const [e, x] of [['top', P[0]], ['foot', P.at(-1)]]) if (!others.some(l => near(l, x[0], x[1]) < 4.5)) bad.push(`the ${e} of ${w.n} joins no road`);
+    for (let i = 1; i < P.length; i++) steepest = Math.max(steepest, (P[i - 1][2] - P[i][2]) / (S[i] - S[i - 1]));
+    P.forEach(([x, z, y], i) => {
+      high = Math.max(high, w.up[i]); const clear = y - flat(x, z);
+      if (w.deck[i] && clear < 4) for (const [n, half, l] of lines) if (near(l, x, z) < half + 1 && w.fill[i] === 0) { bad.push(`${w.n} is ${clear.toFixed(1)} m over ${n}`); break; }
+      for (const o of T.ways) o.P.forEach((q, k) => { if ((o !== w || k > i + 12) && Math.hypot(q[0] - x, q[1] - z) < 5 && Math.abs(q[2] - y) > 1 && Math.abs(q[2] - y) < 4.2) bad.push(`${w.n} is ${Math.abs(q[2] - y).toFixed(1)} m from ${o.n} where they cross`); });
+    });
+    // A seam a board would be thrown by: a step within 2 cm of road, over the whole width of it.
+    for (const d of [-3, -1.5, 0, 1.5, 3]) { let y = null; for (let i = 1; i < P.length - 2; i++) for (let f = 0; f < 1; f += 1 / 150) {
+      const x = P[i][0] - w.T[i][1] * d + (P[i + 1][0] - w.T[i + 1][1] * d - P[i][0] + w.T[i][1] * d) * f, z = P[i][1] + w.T[i][0] * d + (P[i + 1][1] + w.T[i + 1][0] * d - P[i][1] - w.T[i][0] * d) * f;
+      world.feetAt(P[i][2] + 0.3, x, z); const h = height(x, z); if (y !== null && Math.abs(h - y) > 0.03) bad.push(`a step of ${((h - y) * 100).toFixed(0)} cm on ${w.n} at ${S[i].toFixed(0)} m`); y = h;
+    } }
+    // Down the middle, slowing for the corners, 36 mph at most.
+    for (const kind of ['downhill', 'cruiser', 'bike']) {
+      const h0 = Math.atan2(P[3][0] - P[1][0], P[3][1] - P[1][1]), bike = kind === 'bike'; world.feetAt(P[1][2] + 0.5, P[1][0], P[1][1]);
+      const g = !bike && makeGround(world), b = bike ? createBike(P[1][0], P[1][1], h0, world) : boardAt(g, P[1][0], P[1][1], h0, 4, { board: kind }); if (bike) { b.vx = Math.sin(h0) * 4; b.vz = Math.cos(h0) * 4; }
+      let at = 1, t = 0, air = 0; const wrong = [];
+      for (; t < 220 && at < P.length - 3 && !wrong.length; t += 1 / 60) {
+        let m = Infinity; for (let k = Math.max(0, at - 2), to = Math.min(P.length, at + 12); k < to; k++) { const d = Math.hypot(P[k][0] - b.x, P[k][1] - b.z); if (d < m) { m = d; at = k; } }
+        const y = bike ? b.y : b.alt, v = Math.hypot(b.vx, b.vz); world.feetAt(y, b.x, b.z); top = Math.max(top, v);
+        let lim = bike ? 13 : 16; for (let k = at; k < Math.min(P.length - 4, at + 16); k += 2) { const a = w.T[k], c = w.T[k + 3], K = Math.abs(a[0] * c[1] - a[1] * c[0]) / 9; lim = Math.min(lim, Math.sqrt(5.2 / Math.max(K, 0.003))); }
+        const to = P[Math.min(P.length - 1, at + 2 + Math.round(v * 0.35))], want = Math.atan2(to[0] - b.x, to[1] - b.z), dir = bike ? b.heading : b.chi, er = Math.atan2(Math.sin(want - dir), Math.cos(want - dir)), brake = v > lim ? Math.min(1, (v - lim) / 2) : 0;
+        if (bike) { stepBike(b, { pedal: v < lim - 1 ? 0.6 : 0, brake, steer: Math.max(-1, Math.min(1, -er * 2.5)) }, 1 / 60, world); air = b.grounded ? 0 : air + 1 / 60; if (b.hit > 0.5) wrong.push('hits something'); }
+        else { step(b, { lean: Math.max(-1, Math.min(1, er * 2.2)), tuck: v < lim - 2 ? 1 : 0, push: v < 3, slide: 0, brake }, 1 / 60, g); air = 0; for (const e of b.events) { if (e.fall) wrong.push(`falls (${e.fall})`); if (e.land?.secs > 0.15) wrong.push('is thrown'); } if (world.blocked(b.x, b.z, b.alt - g.height(b.x, b.z), undefined, 0.22)) wrong.push('hits something'); }
+        if (air > 0.3) wrong.push('is thrown'); if (m > 5) wrong.push('goes off it'); if (Math.abs((bike ? b.y : b.alt) - P[at][2]) > 2.5) wrong.push('is not on it');
+      }
+      if (wrong.length || at < P.length - 3) bad.push(`a ${kind} ${wrong[0] || 'gets no further'} on ${w.n} at ${S[at].toFixed(0)} m`);
+    }
+  }
+  for (const p of T.piers) for (const [n, half, l] of lines) if (near(l, p.x, p.z) < half + 0.6) bad.push(`a pier at ${p.x.toFixed(0)}, ${p.z.toFixed(0)} stands on ${n}`);
+  if (T.ways.length) { const { cableY } = await import('./src/liftlines.js'); for (const l of world.LIFTS) for (const w of T.ways) for (const [x, z, y] of w.P) {
+    const m = (x - l.from[0]) * l.ux + (z - l.from[1]) * l.uz, v = Math.abs((x - l.from[0]) * l.uz - (z - l.from[1]) * l.ux); if (m > 0 && m < l.len && v < 4 && cableY(l, m / l.len) - y < 7) bad.push(`${l.name} hangs ${(cableY(l, m / l.len) - y).toFixed(1)} m over ${w.n}`);
+    if (l.towers.some(t => Math.hypot(t.x - x, t.z - z) < w.half + 1.8)) bad.push(`a tower of ${l.name} stands on ${w.n}`);
+  } }
+  if (T.ways.length && steepest > 0.17) bad.push(`${(steepest * 100).toFixed(0)}% is steeper than a road`);
+  world.feetAt(was);
+  if (T.ways.length) console.log(`\nThe roads round Topmount: ${T.ways.length}, ${(long / 1609).toFixed(2)} miles, up to ${(high * 3.281).toFixed(0)} ft over the land on ${T.piers.length} piers, ${(steepest * 100).toFixed(0)}% at the steepest, ridden at up to ${(top * 2.237).toFixed(0)} mph`);
+  if (bad.length) fail.push(`the roads round Topmount: ${[...new Set(bad)].slice(0, 12).join('; ')}`);
+}
 // High Flange's hobby towns (hobbyTowns.js; Finn, 2026-12-27: "a kendama town, skiing town, shooting town, disc town etc... all with their own fun architecture styles and quirky npc's"): laid last and nothing
 // placed before has moved, every ramp, bridge, porch and lane can be ridden, the room and the wheel can be walked up to, and what they say and hold up adds up.
 {

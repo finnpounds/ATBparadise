@@ -1,0 +1,135 @@
+#!/usr/bin/env python3
+# Writes src/toproadspots.js: the roads round Topmount on High Flange (src/toproads.js lays them; docs/high-flange.md).
+#   python3 tools/toproads.py        needs numpy and scipy, and tools/cache/highflange-land.json (about 10 s)
+# Each road below is a line through a few points, seen from above. How high it runs at each step is worked out (a linear
+# program): as near the land as it can be, level with the road it leaves and the road it joins, no steeper than `gmax` going
+# down, no quicker to change grade than `bend`, and high enough over whatever it crosses.
+#   join   [(road, 'a' | 'b')]: at its start or its end it runs out on that road's own ground
+#   over   [(x, z, within, up)]: at least that far over the land there (a trail, water)
+#   above  [(road, within, up, from, to)]: that far over that road, between those metres along
+#   cap    [(x, z, within, y)]: no higher than that there; selfover: how far apart its own turns are, one over the other
+# The land (all metres) comes from the running game, ?test&map=highflange, with this in the console, its answer saved as that file:
+#   (() => { const w = __world, o = {}; w.setRoads(null); w.feetAt(null);
+#     for (const p of w.PATHS) if (['Long Spoke Road', 'Station Road'].includes(p.name)) { const P = []; for (let i = 0; i + 3 < p.pts.length; i += 2) {
+#       const [ax, az, bx, bz] = p.pts.slice(i, i + 4), n = Math.ceil(Math.hypot(bx - ax, bz - az) / 2); for (let k = 0; k < n; k++) { const x = ax + (bx - ax) * k / n, z = az + (bz - az) * k / n; P.push([x, z, w.height(x, z, false)]); } } o[p.name] = { P }; }
+#     const g = []; for (let z = -860; z <= 60; z += 2) for (let x = -500; x <= 540; x += 2) g.push(+w.height(x, z, false).toFixed(2)); return JSON.stringify({ o, g }); })()
+import json, math, os, sys
+import numpy as np
+from scipy.optimize import linprog
+import scipy.sparse as sp
+HERE=os.path.dirname(os.path.abspath(__file__))
+d=json.load(open(HERE+'/cache/highflange-land.json'));W=521;G=np.array(d['g']).reshape(-1,W)
+def H(x,z):
+    u=(np.asarray(x)+500)/2;v=(np.asarray(z)+860)/2;i=np.floor(u).astype(int);j=np.floor(v).astype(int);a=u-i;b=v-j
+    return (G[j,i]*(1-a)+G[j,i+1]*a)*(1-b)+(G[j+1,i]*(1-a)+G[j+1,i+1]*a)*b
+OLD={k:np.array(v['P']) for k,v in d['o'].items()}
+def curve(c,step=2.5):
+    P=[np.array(q[:2],float) for q in c];P=[2*P[0]-P[1]]+P+[2*P[-1]-P[-2]];f=[]
+    for i in range(1,len(P)-2):
+        a,b,c_,e=P[i-1:i+3];T=lambda p,q:max(np.hypot(*(p-q))**.5,1e-3);t0=0;t1=T(a,b);t2=t1+T(b,c_);t3=t2+T(c_,e)
+        t=np.linspace(t1,t2,60,endpoint=False)[:,None];L=lambda p,q,ta,tb:(p*(tb-t)+q*(t-ta))/(tb-ta)
+        A1,A2,A3=L(a,b,t0,t1),L(b,c_,t1,t2),L(c_,e,t2,t3);f.append(L(L(A1,A2,t0,t2),L(A2,A3,t1,t3),t1,t2))
+    f=np.vstack(f+[P[-2][None]]);s=np.r_[0,np.cumsum(np.hypot(*np.diff(f,axis=0).T))];N=int(round(s[-1]/step));S=np.linspace(0,s[-1],N+1)
+    xy=np.c_[np.interp(S,s,f[:,0]),np.interp(S,s,f[:,1])]
+    for _ in range(6): xy[1:-1]=(xy[:-2]+2*xy[1:-1]+xy[2:])/4       # rounds a kink out
+    S=np.r_[0,np.cumsum(np.hypot(*np.diff(xy,axis=0).T))];return xy,S
+def curv(xy,S,k=4):
+    n=len(xy);K=np.zeros(n)
+    for i in range(1,n-1):
+        a=xy[max(0,i-k)];b=xy[min(n-1,i+k)];p=xy[i];h0=np.arctan2(*(p-a));h1=np.arctan2(*(b-p));dd=(h1-h0+np.pi)%(2*np.pi)-np.pi;K[i]=dd/((S[min(n-1,i+k)]-S[max(0,i-k)])/2)
+    return K
+def solve(r,done):
+    xy,S=curve(r['pts']);n=len(xy);h=S[-1]/(n-1);land=H(xy[:,0],xy[:,1]);lo=np.full(n,-1e3);pin={}
+    side=np.array([min(H(*(xy[i]+o)) for o in [(0,0)]) for i in range(n)])
+    def near(P):
+        D=np.hypot(xy[:,0,None]-P[None,:,0],xy[:,1,None]-P[None,:,1]);k=D.argmin(1);return D.min(1),P[k,2]
+    for nm,which in r.get('join',[]):
+        P=OLD[nm] if nm in OLD else np.array(done[nm]['P']);dd,y=near(P);rng=range(n) if which=='a' else range(n-1,-1,-1)
+        for i in rng:
+            if dd[i]>8.8: break
+            pin[i]=y[i]
+    ks=sorted(pin)
+    if ks:
+        runs=np.split(np.array(ks),np.where(np.diff(ks)>1)[0]+1)
+        for q in runs:
+            if len(q)>4: f=np.polyfit(q,[pin[k] for k in q],2);pin.update({int(k):float(np.polyval(f,k)) for k in q})
+    for i,y in r.get('pin',{}).items(): pin[i%n]=y
+    for x,z,rad,up in r.get('over',[]):
+        q=np.hypot(xy[:,0]-x,xy[:,1]-z)<rad;lo[q]=np.maximum(lo[q],land[q]+up)
+    for nm,rad,up,s0,s1 in r.get('above',[]):
+        P=OLD[nm] if nm in OLD else np.array(done[nm]['P']);dd,y=near(P);q=(dd<rad)&(S>s0)&(S<s1);lo[q]=np.maximum(lo[q],y[q]+up)
+    for x,z,rad,y in r.get('floor',[]):
+        q=np.hypot(xy[:,0]-x,xy[:,1]-z)<rad;lo[q]=np.maximum(lo[q],y)
+    lo=np.maximum(lo,land-r.get('cut',2.5))
+    for i in pin: lo[i]=min(lo[i],pin[i]-.01)
+    hi=np.full(n,1e3)
+    for x,z,rad,y in r.get('cap',[]):
+        q=np.hypot(xy[:,0]-x,xy[:,1]-z)<rad;hi[q]=y;lo[q]=np.minimum(lo[q],y-3)
+    # variables y, e+, e-  ; slack on lo
+    I=sp.identity(n,format='csr');Z=sp.csr_matrix((n,n));c=np.r_[np.zeros(n),np.full(n,1.),np.full(n,2.),np.full(n,60.)]
+    Aeq=[sp.hstack([I,-I,I,Z])];beq=[land]
+    if pin:
+        ks=sorted(pin);Aeq.append(sp.csr_matrix((np.ones(len(ks)),(range(len(ks)),ks)),shape=(len(ks),4*n)));beq.append([pin[k] for k in ks])
+    D=sp.diags([1,-1],[0,1],shape=(n-1,n),dtype=float);gm=np.full(n-1,r.get('gmax',.11)*h);gn=np.full(n-1,-r.get('gmin',.02)*h);near_=[k for k in range(n-1) if any(abs(k-j)<9 for j in (min(pin,default=0),)+tuple(pin))];gn[near_]=.03*h
+    for k in range(n-1):
+        if k in pin and k+1 in pin: gm[k]=max(gm[k],pin[k]-pin[k+1]+1e-6);gn[k]=max(gn[k],-(pin[k]-pin[k+1])+1e-6)
+    C=sp.diags([1,-2,1],[0,1,2],shape=(n-2,n),dtype=float);cv=np.full(n-2,r.get('bend',.0045)*h*h)
+    for k in range(n-2):
+        if all(j in pin for j in (k,k+1,k+2)): cv[k]=max(cv[k],abs(pin[k]-2*pin[k+1]+pin[k+2])+1e-6)
+        elif any(j in pin for j in (k,k+1,k+2)): cv[k]*=4
+    pr=[];pc=[];
+    A_=[D,-D,C,-C];b_=[gm,gn,cv,cv];w_=[400,400,4000,4000]
+    if r.get('selfover'):
+        rows=[(i,j) for i in range(n) for j in range(i+24,n) if np.hypot(*(xy[i]-xy[j]))<9]
+        if rows:A_.append(sp.csr_matrix((np.r_[-np.ones(len(rows)),np.ones(len(rows))],(list(range(len(rows)))*2,[a for a,b in rows]+[b for a,b in rows])),shape=(len(rows),n)));b_.append(np.full(len(rows),-r['selfover']));w_.append(60)
+    M=sp.vstack(A_);m=M.shape[0];cc=np.r_[c,np.concatenate([np.full(a.shape[0],w) for a,w in zip(A_,w_)])]
+    top=sp.hstack([M,sp.csr_matrix((m,3*n)),-sp.identity(m)]);low=sp.hstack([-I,Z,Z,-I,sp.csr_matrix((n,m))])
+    Ae=sp.vstack(Aeq);Ae=sp.hstack([Ae,sp.csr_matrix((Ae.shape[0],m))])
+    R=linprog(cc,A_ub=sp.vstack([top,low]),b_ub=np.r_[np.concatenate(b_),-lo],A_eq=Ae,b_eq=np.concatenate(beq),bounds=[(None,v) for v in hi]+[(0,None)]*(3*n+m),method='highs')
+    if R.status: print(r['n'],R.message);return None
+    bad=R.x[4*n:];o=0
+    for a,b,nm in zip(A_,b_,('steep','up','bend','bend','self')):
+        q=bad[o:o+len(b)];o+=len(b);w=np.where(q>1e-3)[0]
+        if len(w):print('   !',r['n'],nm,'over at s',sorted(set(int(S[min(k,n-1)]) for k in w))[:12] if nm!='self' else [rows[k] for k in w][:3],'by',round(q.max(),3))
+    y=R.x[:n];sl=R.x[3*n:4*n];K=curv(xy,S);g=-np.diff(y)/h;df=y-land
+    print(f"== {r['n']}: {S[-1]:.0f} m, {y[0]:.1f}->{y[-1]:.1f}, avg {100*(y[0]-y[-1])/S[-1]:.1f}% max {100*g.max():.1f}% min {100*g.min():.1f}%, minR {1/abs(K).max():.0f}, deck {100*(df>2.2).mean():.0f}%, highest {df.max():.1f} deepest {df.min():.1f}, short of clearance {sl.max():.1f}, pinned {len(pin)}")
+    return dict(n=r['n'],c=r['c'],P=np.c_[xy,y].tolist(),S=S.tolist(),K=K.tolist(),land=land.tolist(),pin=sorted(pin))
+
+LS='Long Spoke Road'
+ROUTES=[
+ dict(n='Non-Drive Side',c='red',gmax=.10,join=[(LS,'a'),(LS,'b')],pts=[(52,-586.5),(34,-585),(18,-589),(2,-590.3),(-22,-588.5),(-44,-593),(-68,-608),(-98,-620),(-134,-622),(-170,-610),(-205,-586),(-245,-548),(-282,-508),(-318,-475),(-342,-446),(-342,-414),(-320,-382),(-280,-363),(-235,-352),(-190,-344),(-155,-334),(-128,-318),(-104,-303)],
+  over=[(-205,-586,14,3.6),(-179,-341,10,5),(-216,-349,12,7)]),
+ dict(n='Drive Side',c='magenta',gmax=.10,join=[(LS,'a')],pin={-1:99.6},pts=[(96,-587),(125,-592),(155,-610),(190,-632),(228,-636),(262,-618),(288,-585),(304,-545),(315,-510),(328,-482)]),
+ dict(n='Quarter Turn',c='orange',gmax=.155,bend=.007,join=[(LS,'a'),('Drive Side','b')],pts=[(176,-569),(210,-560),(248,-551),(282,-536),(304,-514),(317,-498),(328,-482)]),
+ dict(n='The Threads',c='red',gmax=.116,join=[('Drive Side','a'),(LS,'b')],pts=[(328,-482),(346,-468),(368,-455),(386,-436),(391,-410),(382,-382),(360,-352),(330,-328),(306,-318)]+[(283.0, -316.0), (263.6, -307.9), (255.5, -288.5), (263.6, -269.1), (283.0, -261.0), (302.4, -269.1), (310.5, -288.5), (302.4, -307.9), (283.0, -316.0), (263.6, -307.9), (255.5, -288.5), (263.6, -269.1), (283.0, -261.0), (302.4, -269.1), (310.5, -288.5), (302.4, -307.9), (283.0, -316.0), (263.6, -307.9), (255.5, -288.5)]+[(255.5,-272),(252,-254),(240,-238),(222,-227),(204,-216.5),(190,-199)],
+  over=[(388,-425,9,5),(362,-458,8,4.6)],above=[(LS,11,5.6,60,600)],selfover=6.2),
+ dict(n='Short Spoke',c='purple',gmax=.145,cut=4,join=[(LS,'a'),(LS,'b')],pts=[(140,-579),(165,-566),(172,-543),(155,-520),(128,-501),(104,-478),(84,-452),(56,-428),(22,-424),(-27,-414),(-74,-403),(-104,-396),(-124,-379),(-130.3,-360),(-127.5,-338)],
+  cap=[(-27,-414,6,84)],above=[(LS,12,5.6,100,330)]),
+ dict(n='Bottom Bracket',c='orange',gmax=.125,join=[(LS,'a'),('Station Road','b')],pts=[(-122,-328),(-108,-308),(-88,-297),(-64,-286),(-54,-268),(-62,-250),(-86,-241),(-116,-241),(-152,-247),(-184,-252.5),(-210,-251),(-223.4,-245.4),(-229,-232),(-223.4,-218.6),(-210,-213),(-186,-211.5),(-150,-211),(-110,-200),(-84,-172),(-76,-140),(-84,-112)],
+  over=[(-122,-206,10,5)]),
+]
+
+done={}
+for r in ROUTES:
+    R=solve(r,done)
+    if not R: sys.exit(1)
+    done[r['n']]=R
+def lean(R):
+    S=np.array(R['S']);K=np.array(R['K']);l=np.clip(K*3.2,-.12,.12);n=len(l);pin=set(R['pin'])
+    w=np.array([min([1.]+[abs(i-p)/6 for p in pin]) for i in range(n)]);l=l*w
+    for _ in range(8):l[1:-1]=(l[:-2]+2*l[1:-1]+l[2:])/4
+    return l
+out=[]
+for R in done.values():
+    P=np.array(R['P']);S=np.array(R['S']);L=lean(R);N=round(S[-1]/3);s=np.linspace(0,S[-1],N+1)
+    y=P[:,2].copy()
+    c=[np.interp(s,S,P[:,0]),np.interp(s,S,P[:,1]),np.interp(s,S,y),np.interp(s,S,L)]
+    pts=[]
+    for i in range(N+1): pts+= [f"{c[0][i]:.1f}",f"{c[1][i]:.1f}",f"{c[2][i]:.2f}",f"{c[3][i]:.3f}".replace('0.','.').replace('-0.','-.')]
+    out.append("  { n: '%s', half: 3.6, pts: [%s] },"%(R['n'],', '.join(x if x not in('.000','-.000') else '0' for x in pts)))
+open(HERE+'/../src/toproadspots.js','w').write('''// The roads round Topmount as tools/toproads.py wrote them (toproads.js lays them; docs/high-flange.md): written by that tool, so change the tool and not this.
+// pts: x, z, how high the road is, how far it leans (metres up a metre to its right), every 3 m from the top.
+export const TOP_WAYS = { highflange: [
+'''+'\n'.join(out)+'''
+] };
+''')
