@@ -53,4 +53,13 @@ Finn: "I like the idea of a much better inventory and picking up tools as you go
 - A new job that wants a tool: a line in `LOCKS`, `turnedAway` where you meet it, and a thing to do there that opens the roll on that loop (`yearBag.open({ show: tool })`, as at the drawbridge).
 - **Which eight tools, whose they are, what they open and all the words are Claude's.** Finn has not seen the screen.
 
+**The second day** (2026-12-26; Finn: "it's good until this drawbridge part", "make next chapter"). `src/year/day.js`; what every part on an island shares is in `src/year/kit.js`.
+- The first evening ends when you go home to bed (`after` in dusk.js), so a save that was left at the drawbridge goes on by itself. This part isn't `fresh`: what you own stays.
+- `morning`: Hal, the Authority wrenches (`give(state, 'wrench')`), the other side of the list. `up`: yours, with the lift as the goal and Pim along as far as the corner. `lift`: Dee has been stuck on a chair since nine. `round`: yours, with the signal as the goal. `signal`: a nest made of timetables, a green light, the train on time, and Ines, who has read the book. `rest`: the island, and words that say the next chapter isn't built.
+- **Mo and Walt lend you a disc and a rod** and are in nobody's way. Mo stands at the first tee; once a hole is made it is yours, with a pump and tire levers. Walt is at the drawbridge; once a fish is landed the rod is yours. `lender` in day.js; done is `note('mo')` and `note('walt')`. Whichever you stop for first (Finn: "you have to buy a disc and learn disc, same with kendama fishing"). Nobody lends a kendama yet: that waits for Finn's word on how it feels.
+- What is broken is shown by `host.mended.show`: `lift` holds the chairs still, `breaker` (new) is the step its lever and lamp are at, `signal` red or green. `town()` sets them for scenes and for the free stretches.
+- Dee keeps a kendama here as in Explore, and got to ninety.
+- Every word, the nest and Ines are Claude's; Finn hasn't seen them. Not heard by anybody, nor tried on a real controller or a phone.
+- Next: the train to Wrenchberg and chapter two of the book.
+
 **Testing.** `?test&year=PART.STEP`, as `?test&year=dusk.table`. `check.mjs` holds the tables against the files and rides the ways.

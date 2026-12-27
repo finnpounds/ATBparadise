@@ -91,7 +91,7 @@ export function createBag({ state, rows, still, sound = null, pad = () => false,
     all.querySelector('.sel')?.classList.remove('sel');
     const e = all.querySelector(`[data-at="${at}"]`); e?.classList.add('sel'); e?.scrollIntoView({ block: 'nearest' }); sound?.tock?.(0.2); say();
   }
-  function use() { const o = now(); if (!o?.go || o.off) return; if (!o.stay) { api.close(); return o.go(); } o.go(); list = rows().filter(r => r.things.length); save(); draw(); }
+  function use() { if (!list.length) return api.close(); const o = now(); if (!o?.go || o.off) return; if (!o.stay) { api.close(); return o.go(); } o.go(); list = rows().filter(r => r.things.length); save(); draw(); }
   function carry() { const o = now(); if (!o?.carry || o.off) return; if (o.on) delete state.gear.hand; else o.carry(); sound?.tock?.(0.3); list = rows().filter(r => r.things.length); save(); draw(); }   // in your hand, or put away again
   el.addEventListener('click', e => {
     const b = e.target.closest('[data-do]'); if (b) return { close: api.close, carry }[b.dataset.do]?.() ?? (b.dataset.do === 'use' && use());

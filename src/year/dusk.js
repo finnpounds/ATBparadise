@@ -13,52 +13,23 @@ import { normalise } from '../catalogue.js';
 import { buildFor } from '../completes.js';
 import { ask } from '../drawbridges.js';       // the harbor's, stuck half up
 import { buildBike } from '../bikeMesh.js';
-import { water, wear, SOMEBODY, BIKE } from '../water/kit.js';
+import { water, SOMEBODY, BIKE } from '../water/kit.js';
+import { people, yours as island, PEOPLE, COAT, OCT, HAND } from './kit.js';
 import { label } from '../pad.js';
-import { give, turnedAway, requires } from './tools.js';
-import { HAL, LIST, TABLE, NOTE, PIM, LOCKED, POCKETS, BRIDGE, END, ROLL } from './words.js';
+import { turnedAway } from './tools.js';
+import { HAL, LIST, TABLE, NOTE, PIM, LOCKED, BRIDGE, HOME, ROLL } from './words.js';
 
-const PI = Math.PI, HAND = '"Bradley Hand","Segoe Script","Comic Sans MS",cursive';
-const ME = { skin: 2, hair: 'short', hairColor: 'brown', beard: 'none', height: 174 };
-const OCT = 7.6;       // the middle of October: the game's year begins in March
-export const COAT = wear({ top: 'thermal', over: 'chore-coat', bottoms: 'jeans-rolled', shoes: 'boots' }, ME);
-const PEOPLE = {
-  You: COAT,
-  Hal: wear({ head: 'mill-cap', top: 'thermal', over: 'detroit-jacket', bottoms: 'work-pants', shoes: 'boots' }, { skin: 3, hair: 'short', hairColor: 'grey', beard: 'moustache', height: 184 }),
-  Dot: wear({ top: 'fair-isle', bottoms: 'jeans-rolled', shoes: 'boots', carry: 'scarf', eyes: 'wire-specs' }, { skin: 4, hair: 'bun', hairColor: 'white', height: 158 }),
-  Walt: wear({ head: 'bucket', top: 'flannel-red', bottoms: 'overalls', shoes: 'boots' }, { skin: 1, hair: 'short', hairColor: 'white', beard: 'full', height: 180 }),
-  Pim: wear({ head: 'cap-flipped', top: 'tee-rust', bottoms: 'g-shorts', shoes: 'chucks-black' }, { skin: 3, hair: 'shaggy', hairColor: 'black', height: 126 }),
-};
+const PI = Math.PI;
 const PIMS = normalise({ ...buildFor('antelope'), cargo: 'none', bars: 'nitto-b352-albatross' });
-const VOICE = { Hal: 105, Walt: 92, Dot: 215, Pim: 330 };
 export const rider = { who: COAT, bike: normalise({ ...buildFor('antelope') }), mark: null };
 export const start = D => D.P.gate;
 
 export function steps(D) {
-  const { S, P, V, lerp, clamp, ease, sound, input, b, height, scene } = D, K = handy(D), hands = { sleeve: 0x5b6b52 }, R = REPAIRS.lamps, SKIN = { ...hands };
+  const { S, P, V, lerp, clamp, ease, sound, input, b, height, scene } = D, K = handy(D), { talk, murmur, face, folk, listPaper, read } = people(D, K), hands = { sleeve: 0x5b6b52 }, R = REPAIRS.lamps, SKIN = { ...hands };
   // Two lights of the story's own, so that faces can be read at dusk: a violet fill, and a warm lamp put where people are talking.
   const warm = new THREE.PointLight(0xffc27a, 0, 9, 1.1), warmAt = (x, y, z, i = 9) => { warm.position.set(x, y, z); warm.intensity = i; };
   ask(id => id !== 'bascule');      // the drawbridge is stuck, in the scenes and after them
   const set0 = (hour, lamps = 0) => { D.dress(rider.bike, { who: COAT, mark: null }); D.host.month(OCT); D.clock(hour); D.sky('broken', { wind: 3 }); D.sunset('rose'); D.state.weather.wet = 0.7; const M = D.host.mended; M.show.lamps = lamps; M.show.door = 1; M.show.tick = 0; const fill = new THREE.HemisphereLight(0xd9c2ff, 0x8a6a52, 0.95); S.add(fill); S.add(warm); warm.intensity = 0; const coach = M.coach(); if (coach) { coach.visible = false; S.later(() => { coach.visible = true; }); } S.par((function* () { for (;;) { M.frame(); yield; } })()); };
-  // ---- Talk. The eyes go to whoever is speaking, they look at you, and there is a murmur under the words, each in a voice of their own. ----
-  const murmur = (who, words) => { const f = VOICE[who]; if (!f) return; const n = Math.min(9, 2 + Math.round(words.length / 7)); for (let i = 0; i < n; i++) sound.tone({ type: 'triangle', freq: f * (1 + 0.16 * Math.sin(i * 2.3 + words.length)), to: f * (0.94 + 0.1 * Math.sin(i * 1.7)), len: 0.07, vol: 0.022, at: 0.02 + i * 0.105 }); };
-  const face = F => F.at().add(V(0, 1.5 * (F.high ?? 1), 0));
-  const talk = function* (E, cast, lines, { stay = false } = {}) {
-    for (const l of [lines].flat()) {
-      const who = /^(\w+): /.exec(l)?.[1], F = cast[who];
-      if (F) { F.see(E.at); F.want.talk = true; murmur(who, l.slice(who.length + 2)); if (!stay) S.par(K.turn(E, face(F), 0.55)); }
-      yield* S.line(l); if (F) F.want.talk = false;
-    }
-  };
-  const folk = (name, x, z, face, more) => { const F = D.folk(PEOPLE[name], x, z, face, { rest: 0, ...more }); F.high = PEOPLE[name].look.height / 174; return F; };
-  const listPaper = (done = 0) => { const c = paper(0.17, 0.2, { px: 680, bg: '#f3ecd8', ink: '#24355e', lined: 0, basic: true }); c.material.side = THREE.DoubleSide; const f = { font: HAND }; c.draw([[LIST.head, 60, 110, 64, { ...f, weight: 700 }], ...LIST.rows.map((r, i) => [`${i + 1}  ${r}`, 60, 250 + i * 118, 56, f]), [LIST.foot, 130, 250 + LIST.rows.length * 118 + 30, 46, { ...f, ink: '#24355eaa' }]], x => { x.strokeStyle = '#b8442f'; x.lineWidth = 9; x.lineCap = 'round'; for (let i = 0; i < done; i++) { x.beginPath(); x.moveTo(52, 236 + i * 118); x.quadraticCurveTo(330, 222 + i * 118, 610, 240 + i * 118); x.stroke(); } }); return c; };
-  // Something written, held up in front of you till a button puts it away.
-  const read = function* (E, arm, c, words = 'Fold it up') {
-    S.add(c); let up = 0, down = false, held = true;
-    S.par((function* () { while (held) { up = clamp(up + (yield) * (down ? -2.8 : 2.8), 0, 1); const e = ease(up); c.position.copy(E.p(0.01, lerp(-0.5, 0, e), 0.29)); c.quaternion.copy(D.camera.quaternion); c.rotateX(lerp(-0.9, -0.06, e)); arm.grip(E.p(0.088, lerp(-0.5, 0, e) - 0.085, 0.286), E.p(0.42, -0.62, 0.02), E.r.clone().multiplyScalar(-0.4).addScaledVector(E.u, 1), 0.006, 0.7); } })());
-    sound.page(); yield* S.wait(0.8); yield* S.press(words); sound.page(); down = true; yield* S.wait(0.36); held = false; arm.hide(); S.drop(c);
-  };
-
   // ---- Off the train. ----
   function* platform() {
     set0(17.35); const q = set(D, K, STATION, { exact: true, yaw: STATION.facing }), deck = height(q.at(0, 6.4).x, q.at(0, 6.4).z) + 0.1, cars = ghostCars(scene); S.later(() => cars.forEach(c => c.g.removeFromParent()));
@@ -164,16 +135,10 @@ export function steps(D) {
     // Half an orange.
     const half = S.add(solid([[new THREE.SphereGeometry(0.038, 14, 10), 0xf28a1c]])); let k = 0, on = true; S.par((function* () { while (on) { k = Math.min(1, k + (yield) / 0.5); half.position.copy(E.p(0.1, lerp(-0.6, -0.2, ease(k)), 0.45)); arm.grip(half.position, E.p(0.42, -0.6, 0.02), V(0, 1, 0), 0.036, 0.62); } })()); yield* S.press('Give Walt half the orange'); on = false; arm.hide(); half.visible = false; sound.tone({ noise: true, freq: 900, len: 0.18, vol: 0.05 }); yield* S.wait(0.3); yield* talk(E, cast, BRIDGE.orange); yield* S.fade(1, 0.9);
   }
-  // And the island is yours, the same evening. The next train isn't there yet.
+  // And the island is yours, the same evening, until you go home to bed; the next day is day.js.
   function* after() {
-    const st = D.state, need = requires('bridge'), at = { x: P.quay.x, z: P.quay.z }; give(st, 'hex'); turnedAway(st, 'bridge');      // (said here as well, for a game that was past them before there was a roll)
-    D.host.mended.show.lamps = 8; D.place(P.quay.x + 5, P.quay.z, 0);
-    const eat = id => { (st.eaten ??= []).push(id); sound.tone({ noise: true, freq: 900, len: 0.18, vol: 0.05 }); };
-    window.yearPockets = () => POCKETS.filter(p => !st.eaten?.includes(p[3])).map(([icon, name, note, food]) => ({ icon, name, note, ...food && { go: () => eat(food), use: 'Eat it', stay: true } }));
-    let said = 0; window.yearCounter = w => w === 0 ? HAL.shop[said++ % HAL.shop.length] : null;
-    window.yearMissions = () => [{ id: 'bridge', group: 'Story', title: need.name, note: `${need.needs} ${need.how} ${LOCKED.bridge.when}`, at }];
-    Object.assign(st, { kit: { ...st.kit, ...COAT.kit }, look: { ...st.look, ...COAT.look } });
-    yield* D.free(function* () { yield* S.wait(1); S.say(END, 7); D.offer(at, LOCKED.bridge.look, () => window.yearBag?.open({ show: 'welder' }), 6); yield* S.wait(7.5); S.say(label(ROLL[input.using] ?? ROLL.keys), 6); for (;;) yield; }, { bike: rider.bike, hour: 18.25, month: OCT });
+    const bed = P.stand, look = island(D, { shop: HAL.shop }); D.host.mended.show.lamps = 8; D.place(P.quay.x + 5, P.quay.z, 0);
+    yield* D.free(function* () { D.goal(HOME.goal, bed); look(); S.par((function* () { yield* S.wait(1); S.say(HOME.say, 5); yield* S.wait(5.5); S.say(label(ROLL[input.using] ?? ROLL.keys), 6); })()); yield* D.taken(bed, HOME.bed, 7); D.goal(null); }, { bike: rider.bike, hour: 18.25, month: OCT });
   }
   return [{ id: 'platform', run: platform }, { id: 'lamps', run: lamps }, { id: 'table', run: dominoes }, { id: 'stand', run: stand }, { id: 'yours', run: yours }, { id: 'after', run: after }];
 }

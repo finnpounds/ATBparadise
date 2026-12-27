@@ -1,0 +1,63 @@
+// What every part of Story mode on an island shares (docs/story-mode.md): who lives there and how they look, how people talk, a thing held up to read, and what is in your pockets while the island is yours.
+import * as THREE from 'three';
+import { paper } from '../owners/things.js';
+import { solid, C } from '../second/solid.js';
+import { wear } from '../water/kit.js';
+import { note, noted } from '../second/save.js';
+import { give, turnedAway, requires } from './tools.js';
+import { LIST as FIRST, LOCKED, POCKETS } from './words.js';
+
+const PI = Math.PI;
+export const HAND = '"Bradley Hand","Segoe Script","Comic Sans MS",cursive';
+const ME = { skin: 2, hair: 'short', hairColor: 'brown', beard: 'none', height: 174 };
+export const OCT = 7.6;       // the middle of October: the game's year begins in March
+export const COAT = wear({ top: 'thermal', over: 'chore-coat', bottoms: 'jeans-rolled', shoes: 'boots' }, ME);
+export const PEOPLE = {
+  You: COAT,
+  Hal: wear({ head: 'mill-cap', top: 'thermal', over: 'detroit-jacket', bottoms: 'work-pants', shoes: 'boots' }, { skin: 3, hair: 'short', hairColor: 'grey', beard: 'moustache', height: 184 }),
+  Dot: wear({ top: 'fair-isle', bottoms: 'jeans-rolled', shoes: 'boots', carry: 'scarf', eyes: 'wire-specs' }, { skin: 4, hair: 'bun', hairColor: 'white', height: 158 }),
+  Walt: wear({ head: 'bucket', top: 'flannel-red', bottoms: 'overalls', shoes: 'boots' }, { skin: 1, hair: 'short', hairColor: 'white', beard: 'full', height: 180 }),
+  Dee: wear({ head: 'beanie', top: 'snap-t', bottoms: 'jeans-rolled', shoes: 'boots' }, { skin: 4, hair: 'ponytail', hairColor: 'black', height: 168 }),
+  Mo: wear({ top: 'tee-sky', over: 'windbreaker', bottoms: 'g-shorts', shoes: 'chucks-black' }, { skin: 5, hair: 'short', hairColor: 'black', height: 176 }),
+  Ines: wear({ top: 'thermal', over: 'transit-coat', bottoms: 'jeans-rolled', shoes: 'boots', eyes: 'wire-specs' }, { skin: 2, hair: 'bun', hairColor: 'grey', height: 166 }),
+  Pim: wear({ head: 'cap-flipped', top: 'tee-rust', bottoms: 'g-shorts', shoes: 'chucks-black' }, { skin: 3, hair: 'shaggy', hairColor: 'black', height: 126 }),
+};
+const VOICE = { Hal: 105, Walt: 92, Dot: 215, Pim: 330, Dee: 240, Mo: 180, Ines: 200 };
+
+export function people(D, K) {
+  const { S, V, lerp, clamp, ease, sound } = D;
+  // ---- Talk. The eyes go to whoever is speaking, they look at you, and there is a murmur under the words, each in a voice of their own. ----
+  const murmur = (who, words) => { const f = VOICE[who]; if (!f) return; const n = Math.min(9, 2 + Math.round(words.length / 7)); for (let i = 0; i < n; i++) sound.tone({ type: 'triangle', freq: f * (1 + 0.16 * Math.sin(i * 2.3 + words.length)), to: f * (0.94 + 0.1 * Math.sin(i * 1.7)), len: 0.07, vol: 0.022, at: 0.02 + i * 0.105 }); };
+  const face = F => F.at().add(V(0, 1.5 * (F.high ?? 1), 0));
+  const talk = function* (E, cast, lines, { stay = false } = {}) {
+    for (const l of [lines].flat()) {
+      const who = /^(\w+): /.exec(l)?.[1], F = cast[who];
+      if (F) { F.see(E.at); F.want.talk = true; murmur(who, l.slice(who.length + 2)); if (!stay) S.par(K.turn(E, face(F), 0.55)); }
+      yield* S.line(l); if (F) F.want.talk = false;
+    }
+  };
+  const folk = (name, x, z, face, more) => { const F = D.folk(PEOPLE[name], x, z, face, { rest: 0, ...more }); F.high = PEOPLE[name].look.height / 174; return F; };
+  const listPaper = (done = 0, LIST = FIRST) => { const c = paper(0.17, 0.2, { px: 680, bg: '#f3ecd8', ink: '#24355e', lined: 0, basic: true }); c.material.side = THREE.DoubleSide; const f = { font: HAND }; c.draw([[LIST.head, 60, 110, 64, { ...f, weight: 700 }], ...LIST.rows.map((r, i) => [`${i + 1}  ${r}`, 60, 250 + i * 118, 56, f]), [LIST.foot, 130, 250 + LIST.rows.length * 118 + 30, 46, { ...f, ink: '#24355eaa' }]], x => { x.strokeStyle = '#b8442f'; x.lineWidth = 9; x.lineCap = 'round'; for (let i = 0; i < done; i++) { x.beginPath(); x.moveTo(52, 236 + i * 118); x.quadraticCurveTo(330, 222 + i * 118, 610, 240 + i * 118); x.stroke(); } }); return c; };
+  // Something written, held up in front of you till a button puts it away.
+  const read = function* (E, arm, c, words = 'Fold it up') {
+    S.add(c); let up = 0, down = false, held = true;
+    S.par((function* () { while (held) { up = clamp(up + (yield) * (down ? -2.8 : 2.8), 0, 1); const e = ease(up); c.position.copy(E.p(0.01, lerp(-0.5, 0, e), 0.29)); c.quaternion.copy(D.camera.quaternion); c.rotateX(lerp(-0.9, -0.06, e)); arm.grip(E.p(0.088, lerp(-0.5, 0, e) - 0.085, 0.286), E.p(0.42, -0.62, 0.02), E.r.clone().multiplyScalar(-0.4).addScaledVector(E.u, 1), 0.006, 0.7); } })());
+    sound.page(); yield* S.wait(0.8); yield* S.press(words); sound.page(); down = true; yield* S.wait(0.36); held = false; arm.hide(); S.drop(c);
+  };
+  // A rod in somebody's hand, held out over the water.
+  const fishing = F => { const pole = S.add(solid([[C(0.004, 0.014, 2.6, 8).rotateX(PI / 2), 0x6a4b32, 0, 0, 1.0], [C(0.02, 0.02, 0.24, 8).rotateX(PI / 2), 0x2c2f33, 0, 0, -0.2]])), v = V(0, 0, 0); F.want.hands = [[-0.06, 1.0, 0.36], [0.08, 1.06, 0.42]]; S.par((function* () { while (pole.parent) { F.hand(1, v); pole.position.copy(v); pole.rotation.set(-0.32, F.g.rotation.y, 0, 'YXZ'); yield; } })()); return pole; };
+  return { talk, murmur, face, folk, listPaper, read, fishing };
+}
+// While the island is yours to ride about on: what is in your pockets, what is on the list of missions, and what Hal says over the counter. `list`: how far the list in your pocket says you are;
+// `jobs`: missions besides the drawbridge; `shop`: Hal's lines, one after another.
+export function yours(D, { list = null, jobs = () => [], shop }) {
+  const st = D.state, need = requires('bridge'), q = D.P.quay, at = { x: q.x, z: q.z }; let said = 0;
+  give(st, 'hex'); turnedAway(st, 'bridge');      // (said here as well, for a game that was past them before there was a roll)
+  const eat = id => { (st.eaten ??= []).push(id); D.sound.tone({ noise: true, freq: 900, len: 0.18, vol: 0.05 }); };
+  window.yearPockets = () => POCKETS.filter(p => !st.eaten?.includes(p[3])).map(([icon, name, note, food], i) => ({ icon, name, note: i === 1 && list ? list() : note, ...food && { go: () => eat(food), use: 'Eat it', stay: true } }));
+  window.yearCounter = w => w === 0 ? shop[said++ % shop.length] : null;
+  window.yearMissions = () => [...jobs(), { id: 'bridge', group: 'Story', title: need.name, note: `${need.needs} ${need.how} ${LOCKED.bridge.when}`, at }];
+  Object.assign(st, { kit: { ...st.kit, ...COAT.kit }, look: { ...st.look, ...COAT.look } });
+  return () => D.offer(at, LOCKED.bridge.look, () => window.yearBag?.open({ show: 'welder' }), 6);
+}
+export { note, noted };
