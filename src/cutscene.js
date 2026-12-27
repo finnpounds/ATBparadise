@@ -7,7 +7,7 @@ import { person, live, act } from './peopleMesh.js';
 import { catProp } from './creature.js';
 import { bakeFlat } from './partMesh.js';
 
-const FADE = 0.35, GRACE = 0.7, PATIENCE = 8;      // seconds: to black and back; before a press skips (the last stroke of a repair is not one); waiting for a good moment to start
+const FADE = 0.35, GRACE = 0.7, PATIENCE = 8, BLACK = 2.5;      // seconds: to black and back; before a press skips (the last stroke of a repair is not one); waiting for a good moment to start; the longest black between two scenes
 const flat = color => new THREE.MeshLambertMaterial({ color, flatShading: true });
 const box = (g, w, h, d, color, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), flat(color)); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.castShadow = true; g.add(m); return m; };
 const ease = t => { const k = Math.max(0, Math.min(1, t)); return k * k * (3 - 2 * k); };
@@ -28,6 +28,14 @@ function paper(lines) {
 }
 // Things put out for a scene: each a group with the few moves scenes.js asks of it.
 const PROPS = {
+  // Smoke from a chimney, thick enough to be seen against a bright sky: grey lumps going up, swelling and thinning. at(x, y, z) where from, rise(t) seconds since it was lit.
+  smoke() {
+    const g = new THREE.Group(), lumps = Array.from({ length: 9 }, () => { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshLambertMaterial({ color: 0x9b9995, flatShading: true, transparent: true, depthWrite: false })); g.add(m); return m; });
+    return { g, at(x, y, z) { g.position.set(x, y, z); }, rise(t) {
+      lumps.forEach((m, i) => { const born = i * 0.42, k = ((t - born) % 3.8) / 3.8; m.visible = t > born; if (!m.visible) return;
+        m.position.set(k * k * 2.2 + Math.sin(i * 2.4 + k * 3) * 0.18, k * 4.6, Math.cos(i * 1.7) * 0.2 * k); m.scale.setScalar(0.26 + k * 0.95); m.rotation.set(i, i * 2 + k, 0); m.material.opacity = 0.8 * (1 - k) ** 0.8; });
+    } };
+  },
   // The little ferry, bow toward +z: a white hull with a teal band, a striped awning aft, open forward, and a ramp at the bow.
   ferry() {
     const g = new THREE.Group(), b = new THREE.Group(), ramp = new THREE.Group();
@@ -78,7 +86,7 @@ const PROPS = {
 };
 
 // from: what the game lends (main.js): keeper() a figure of Hal, you(pose | null), train(metres | null), ghost(t | null), draw(id, up, s, closing) (stageDraw, drawbridges.js), rail({ name, s, dir } | null) a Loop Line train (trains.js), show (repairMesh.js),
-// here(), hide(names) people of the game drawn twice otherwise, sound, sun(hour | null), set(on) the screen, view(x, y, z, dt) sky, land and light, busy().
+// here(), kits() what lies opened up at the repairs, night() is it dark, tide(0 to 1 | null) how far out the sea is, hide(names) people of the game drawn twice otherwise, sound, sun(hour | null), set(on) the screen, view(x, y, z, dt) sky, land and light, busy().
 export function createCutscene({ scene, camera, from }) {
   const el = document.getElementById('scene'), dark = el.querySelector('.dark'), titleEl = el.querySelector('.title'), sayEl = el.querySelector('.say');
   let now = null, waiting = null, actors = [], groups = [];
@@ -86,7 +94,7 @@ export function createCutscene({ scene, camera, from }) {
 
   function stage() {
     return {
-      show: from.show, here: from.here(), done: from.done(),
+      show: from.show, here: from.here(), done: from.done(), kits: from.kits(), night: from.night(), tide: from.tide,
       sound: (name, ...args) => from.sound[name]?.(...args),
       you: from.you, train: from.train, ghost: from.ghost, draw: from.draw, rail: from.rail,
       // Someone: 'Hal', or a name and their colours; size under 1 for a child. along() walks or runs them, stand() has them stay, watching q.
@@ -109,8 +117,8 @@ export function createCutscene({ scene, camera, from }) {
       prop(kind, ...args) { const p = PROPS[kind](...args); if (p.g) { scene.add(p.g); groups.push(p.g); } return p; },
     };
   }
-  function begin({ id, then }) {
-    now = { id, then, t: 0, n: -1, shot: null, st: 0, def: null, fov: camera.fov, near: camera.near, opening: SCENES[id].black ? 0 : FADE, end: 0 };
+  function begin({ id, then, into }) {
+    now = { id, then, into, t: 0, n: -1, shot: null, st: 0, def: null, fov: camera.fov, near: camera.near, opening: SCENES[id].black ? 0 : FADE, end: 0 };
     dark.style.transition = 'none'; dark.style.opacity = SCENES[id].black ? 1 : 0;
     el.hidden = false; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
     from.set(true);
@@ -140,26 +148,33 @@ export function createCutscene({ scene, camera, from }) {
     for (const g of groups) { scene.remove(g); g.traverse(o => { o.geometry?.dispose(); o.skeleton?.dispose?.(); for (const m of [o.material].flat()) { m?.map?.dispose(); m?.dispose(); } }); }
     actors = []; groups = [];
     for (const k in from.show) from.show[k] = null;
-    from.you(null); from.train(0); from.ghost(null); from.rail(null); from.hide(null); from.sun(null);
+    from.you(null); from.train(0); from.ghost(null); from.rail(null); from.hide(null); from.sun(null); from.tide(null);
     camera.fov = was.fov; camera.near = was.near; camera.updateProjectionMatrix();
     titleEl.classList.remove('show'); sayEl.classList.remove('show');
     // Cut on black, and the game comes up out of it. It is ridden from the first frame: the fade is only drawn over it.
-    dark.style.transition = 'none'; dark.style.opacity = 1; void dark.offsetWidth; dark.style.transition = `opacity ${FADE + 0.1}s`; dark.style.opacity = 0;
+    dark.style.transition = 'none'; dark.style.opacity = 1; void dark.offsetWidth;
     el.classList.remove('on');
-    setTimeout(() => { if (!now) el.hidden = true; }, 700);
     from.set(false);
     was.then?.();
+    // With another scene to come (`into`), it stays black until that one is, or for BLACK seconds at most: no blink of the game between them.
+    const until = performance.now() + (was.into ? BLACK * 1000 : 0), up = () => {
+      if (now) return;
+      if (was.into && !was.into() && performance.now() < until) return setTimeout(up, 30);
+      dark.style.transition = `opacity ${FADE + 0.1}s`; dark.style.opacity = 0;
+      setTimeout(() => { if (!now) el.hidden = true; }, 700);
+    };
+    up();
   }
   return {
     on: () => !!now,
     due: () => !!waiting,
     has: playable,
     id: () => now?.id ?? null,
-    // Play it as soon as there is a good moment (tick), then `then()`: that is called whether it is seen, skipped or dropped. at_once: now.
-    play(id, then, at_once = false) {
+    // Play it as soon as there is a good moment (tick), then `then()`: that is called whether it is seen, skipped or dropped. at_once: now. into: says when a scene that follows has gone black itself.
+    play(id, then, at_once = false, into = null) {
       if (!(id in SCENES)) return then?.();
       if (now || waiting) { const old = (waiting ?? now).then; (waiting ?? now).then = () => { old?.(); then?.(); }; return; }   // one at a time: its words come after this one's
-      if (at_once) begin({ id, then }); else waiting = { id, then, left: PATIENCE };
+      if (at_once) begin({ id, then, into }); else waiting = { id, then, into, left: PATIENCE };
     },
     // Each frame of the game with no screen open: free, when nothing else is going on.
     tick(dt, free) {

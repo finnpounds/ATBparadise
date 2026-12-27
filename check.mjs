@@ -8516,20 +8516,24 @@ if ((await import('./src/repairs.js')).CHAPTER?.n === 4) {
 
 // The story's cutscenes (Finn, 2026-12-22: "make little cutscenes for it"): each played with nothing drawn. The camera is never in the ground or
 // a wall and sees what it looks at, people walk on dry land, and none goes on too long. The mended things are built and moved all along, as a scene turns them, so one that throws is caught. Every work order but the lift's plays one when it is done.
-if (world.REPAIRS || ['wheelhouse', 'fourwinds'].includes(MAP_ID)) {
+const acted = (await import('node:fs')).readFileSync(new URL('./src/moments.js', import.meta.url), 'utf8').match(new RegExp(`^  ${MAP_ID}: .*?has: \\[([^\\]]*)`, 'm'))?.[1].match(/\w+/g) ?? [];   // as text: it needs a browser
+if (world.REPAIRS || acted.length) {
   const first = !!world.REPAIRS, { SCENES, playable, clear, LANDING } = await import('./src/scenes.js'), { FIRST_DAY } = await import('./src/firstday.js'), long = [];
+  // What is mended is seen going before its scene (running.js; Finn, 2026-12-26): one for every order with a scene. Little Ringham's train has the ferry coming in, after the tea.
+  for (const id of acted.filter(id => id !== 'signal')) expect(SCENES[`run.${id}`], `the order "${id}" has a scene in moments.js and nothing in running.js that shows it going`);
   if (first) for (const o of FIRST_DAY.orders.filter(o => !o.extra)) expect(SCENES[o.id], `"${o.name}" has no cutscene`);
   await drawn();
   const { createRepairMesh } = await import('./src/repairMesh.js'), { Group } = await import('./vendor/three.module.js'), game = (await import('./src/saves.js')).loadSaves({ getItem: () => null }, MAP_ID);
-  game.build ??= normalise(STOCK); game.owned ??= {};
+  game.build ??= normalise(STOCK); game.owned ??= {}; game.settings ??= {};
   game.work = { on: true, met: true, done: [], part: {}, said: null, end: 0 };
   const mended = createRepairMesh({ scene: new Group(), state: game, litterMesh: () => new Group() }), { show } = mended;
   for (const [id, scene] of Object.entries(SCENES).filter(([id]) => playable(id))) {
     let wet = 0, you = null;
     const land = (x, z) => { if (surfaceAt(x, z) === 'water' && !world.CROSSINGS.some(c => Math.hypot(c.x - x, c.z - z) < 40)) wet++; }, nothing = () => {};
     const someone = () => ({ along(path, d) { const [x, z] = path.at(d); land(x, z); }, stand: (x, z) => land(x, z), hide: nothing, act: nothing });
-    const thing = () => ({ at: nothing, rock: nothing, ramp: nothing, pull: nothing, lift: nothing, sweep: nothing, walk: nothing });
-    const def = scene({ show, done: 1, here: world.SPAWN, sound: nothing, you: q => { you = q; }, train: nothing, ghost: nothing, draw: nothing, rail: nothing, person: someone, prop: thing }), sum = def?.shots.reduce((a, q) => a + q.s, 0);
+    const thing = () => ({ at: nothing, rock: nothing, ramp: nothing, pull: nothing, lift: nothing, sweep: nothing, walk: nothing, rise: nothing });
+    const def = scene({ show, done: 1, here: world.SPAWN, kits: null, night: false, tide: nothing, sound: nothing, you: q => { you = q; }, train: nothing, ghost: nothing, draw: nothing, rail: nothing, person: someone, prop: thing }), sum = def?.shots.reduce((a, q) => a + q.s, 0);
+    if (!def && id === 'train' && !(await import('./src/railway.js')).RAIL.lines.length) continue;   // the 4:10 needs a railway: Clearanceville has none, and its scene is passed over there
     expect(def, `the cutscene "${id}" can not be set`);
     if (!def) continue;
     long.push(`${id} ${sum.toFixed(0)}`);
