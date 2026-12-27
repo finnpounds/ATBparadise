@@ -16,7 +16,7 @@ import { give } from './tools.js';
 import { lending } from './lend.js';
 import { normalise } from '../catalogue.js';
 import { buildFor } from '../completes.js';
-import { people, yours as island, PEOPLE, COAT, OCT, note, noted } from './kit.js';
+import { people, yours as island, PEOPLE, COAT, OCT, board, note, noted } from './kit.js';
 import { MORNING, LIST2, PIM2, DEE, MO, WALT, SIGNAL, DAY, LEAVE, HAL } from './words.js';
 
 const PI = Math.PI, STEEL = 0xb9c0c6, IRON = 0x3a3f44, GREEN = 0x3f6b55;
@@ -150,7 +150,7 @@ export function steps(D) {
 
   // All of it mended but the bridge. The train is in, for whenever you are.
   function* rest() {
-    const g = P.gate; D.place(g.x, g.z, g.face); yield* roam(function* () { yield* S.wait(1); S.say(LEAVE.say, 6); D.goal(LEAVE.goal, g); yield* S.wait(1.5); yield* D.taken({ x: g.x, z: g.z }, LEAVE.take, 5); }, 17.4); yield* S.fade(1, 0.8);
+    const g = P.gate; D.place(g.x, g.z, g.face); yield* roam(function* () { yield* S.wait(1); S.say(LEAVE.say, 6); yield* board(D, LEAVE); }, 17.4); yield* S.fade(1, 0.8);
   }
   return [{ id: 'morning', run: morning }, { id: 'up', run: up }, { id: 'lift', run: lift }, { id: 'round', run: round }, { id: 'signal', run: signal }, { id: 'rest', run: rest }];
 }

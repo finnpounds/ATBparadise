@@ -79,6 +79,9 @@ Finn: "I like the idea of a much better inventory and picking up tools as you go
 - Not heard by anybody, nor tried on a real controller or a phone.
 - Next: Wrenchberg's other lifts, or the next island. A save left in `bridge.after` must go on from there by itself.
 
+**Taking a train** (Finn, 2026-12-27: "The area where you press triangle to take the train at Little Ringham Depot to go to Wrenchburg needs to be bigger. I just spent some time like walking around the platform looking for the button to pop up")
+- It was a circle of 5 m round `P.gate`, on the road 10 m behind the platform, and the pin was there too. Now `board` in kit.js does it for every train: the pin is on the platform, and the button is there all over the station (`AT_STATION`), on foot or on the bike. Use it for the next train as well.
+
 **What is in your hands** (Finn, 2026-12-27, of the row of held things along the bottom on foot: "For story, I don't think we need this menu anymore. If we have R1 for the select thing, and just like maybe build in some lesson in the game where you have to learn that")
 - No row in Story mode (`BARE`); Explore and the told stories keep theirs. R1 held is the wheel as before, D-pad left and right and the number keys still change it.
 - The lesson is one line where the row was, "Hold R1 to choose what's in your hands", from the first time you walk about with something to hold until you have picked something that way once (`unlearned`, `learned` in activities.js; `state.wheelKnown`, which goes with the rider). So it reaches games already under way, and is not tied to a scene.

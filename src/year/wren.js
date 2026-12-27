@@ -14,7 +14,7 @@ import { MIRROR } from '../looks.js';
 import { water } from '../water/kit.js';
 import { give } from './tools.js';
 import { cracked, sparks, weld } from './weld.js';
-import { people, yours as island, COAT, note, noted } from './kit.js';
+import { people, yours as island, COAT, board, platform, note, noted } from './kit.js';
 import { RAIN, SNOW, LIST3, HUM, FIRE, CABIN, WREN, LEAVE2 } from './words.js';
 
 const PI = Math.PI, STEEL = 0xb9c0c6, IRON = 0x3a3f44, BRASS = 0xc9983e, WET = 9.2, DEC = 9.95;       // the game’s year begins in March: the first of December in the rain, and the end of it with snow lying
@@ -66,7 +66,7 @@ export function steps(D) {
   }
 
   // ---- The island in the snow, with a goal on it. ----
-  const jobs = () => { const k = noted('gondola') ? null : noted('ferris') ? 'ride' : noted('tooth') ? 'fire' : 'hum'; return k ? [{ id: k, group: 'Story', title: WREN.goals[k], note: WREN.notes[k], at: k === 'fire' ? fire : bay }] : [{ id: 'train', group: 'Story', title: LEAVE2.goal, note: LEAVE2.note, at: { x: P.gate.x, z: P.gate.z } }]; };
+  const jobs = () => { const k = noted('gondola') ? null : noted('ferris') ? 'ride' : noted('tooth') ? 'fire' : 'hum'; return k ? [{ id: k, group: 'Story', title: WREN.goals[k], note: WREN.notes[k], at: k === 'fire' ? fire : bay }] : [{ id: 'train', group: 'Story', title: LEAVE2.goal, note: LEAVE2.note, at: platform() }]; };
   const roam = function* (run, hour) { island(D, { list: () => WREN.list(noted('gondola') ? 3 : noted('tooth') ? 1 : 0), jobs, book: WREN.book }); if (noted('ferris')) give(D.state, 'welder'); stopped(); yield* D.free(function* () { stopped(); yield* run(); D.goal(null); }, { hour, month: DEC }); };
   const goal = (k, at) => function* () { D.goal(WREN.goals[k], at); yield* D.taken(at, WREN.take[k], 7); };
   // Edie and Frank by the motor, for as long as it doesn't go.
@@ -134,6 +134,6 @@ export function steps(D) {
   }
 
   // The far shore, and the island yours, until you take the train back with the welder (train.js, `home`).
-  function* end() { const o = l.boards.at(-1).stop.off?.up ?? { x: l.to[0], z: l.to[1], heading: l.heading }; D.place(o.x + Math.sin(o.heading) * 7, o.z + Math.cos(o.heading) * 7, o.heading); yield* roam(function* () { yield* S.wait(1); S.say(LEAVE2.say, 6); D.goal(LEAVE2.goal, P.gate); yield* S.wait(1.5); yield* D.taken({ x: P.gate.x, z: P.gate.z }, LEAVE2.take, 5); }, 15.4); yield* S.fade(1, 0.8); }
+  function* end() { const o = l.boards.at(-1).stop.off?.up ?? { x: l.to[0], z: l.to[1], heading: l.heading }; D.place(o.x + Math.sin(o.heading) * 7, o.z + Math.cos(o.heading) * 7, o.heading); yield* roam(function* () { yield* S.wait(1); S.say(LEAVE2.say, 6); yield* board(D, LEAVE2); }, 15.4); yield* S.fade(1, 0.8); }
   return [{ id: 'rain', run: rain }, { id: 'snow', run: snow }, { id: 'out', run: out }, { id: 'hum', run: hum }, { id: 'carry', run: carry }, { id: 'fire', run: works }, { id: 'back', run: back }, { id: 'ride', run: ride }, { id: 'end', run: end }];
 }
