@@ -391,7 +391,7 @@ stationTrails.forEach((t, i) => { const v = kicker(t.s); expect(v >= Math.min(ki
 {
   const rows = [];
   for (const l of world.LIFTS) {
-    const kind = world.liftKind(l), side = world.LIFT_LOOK[kind].across, top = l.stops[l.stops.length - 1];
+    const kind = world.liftKind(l), side = world.lookOf(l).across, top = l.stops[l.stops.length - 1];
     for (const q of [l.exit.up, l.exit.down, ...l.boards]) expect(surfaceAt(q.x, q.z) !== 'water' && !blocked(q.x, q.z), `${l.name}: you get on or off at ${q.x.toFixed(0)}, ${q.z.toFixed(0)}, which is wet or blocked`);
     if (l.mid) expect(Math.abs((l.mid[0] - l.from[0]) * (l.to[1] - l.from[1]) - (l.mid[1] - l.from[1]) * (l.to[0] - l.from[0])) / l.len < 8 && (height(...l.to) - height(...l.mid) > 17 || world.LOW_LIFTS), `${l.name}: the mid station is off the line or too near the top`);
     expect(height(top.x, top.z) - height(l.stops[0].x, l.stops[0].z) > (world.LOW_LIFTS ? 12 : kind === 'cable' ? 8 : kind === 'tbar' ? 25 : MAP_ID === 'tutorial' ? 18 : 40), `${l.name} does not climb much`);
@@ -498,7 +498,7 @@ if (JUMPS.length) {
 // chairlift, trails from its top berm their turns and carry jumps. A berm stands up round the outside of its turn,
 // and the bank lets a bike leaning into it at 8 m/s turn harder than full steering on flat dirt can.
 const { BERMS, SKINNIES } = world;
-if (world.LIFTS.length) {
+if (world.LIFTS.some(l => !l.newer)) {                    // (Loch Ring got its lifts long after, and is no bike park)
   const parks = PATHS.filter(p => p.name && p.surface === 'dirt' && world.LIFTS.some(l => Math.hypot(p.pts[0] - l.to[0], p.pts[1] - l.to[1]) < 40) && BERMS.some(b => Math.hypot(b.p[0] - p.pts[0], b.p[1] - p.pts[1]) < 1500 && p.pts.some((v, i) => i % 2 === 0 && Math.hypot(v - b.p[0], p.pts[i + 1] - b.p[1]) < 2)));
   const count = (p, list, at) => list.filter(f => p.pts.some((v, i) => i % 2 === 0 && Math.hypot(v - at(f)[0], p.pts[i + 1] - at(f)[1]) < 2)).length;
   const rows = parks.map(p => [p.name, Math.round(p.pts.length / 2 * 3), count(p, BERMS, b => b.p), count(p, JUMPS, j => j)]);
@@ -5114,7 +5114,7 @@ if (OPEN.includes(MAP_ID)) {
 
 // Late trails (world.layLateTrails, laid before the benching once everything was placed, so nothing placed moved): the way down
 // from the Kasumi Chair, which had only the gravel road. Each is dry dirt with nothing standing on it, clear of lift towers, joins
-// a path at both ends, never climbs much on the way down (the west's winding ones, `newer`, may roll), is no steeper than 22% over any 12 m, and is ridden down and back up on
+// a path (or a lift's top) at both ends, never climbs much on the way down (the west's winding ones, `newer`, may roll), is no steeper than 22% over any 12 m, and is ridden down and back up on
 // the physics at 29 km/h asked for, within 3.5 m of its line, with no crash.
 {
   const { createBike: mk, stepBike: go } = await import('./src/physics.js'), rows = [];
@@ -5132,7 +5132,7 @@ if (OPEN.includes(MAP_ID)) {
       if (i >= 4) worst = Math.max(worst, Math.abs(height(x, z) - height(...L[i - 4])) / Math.hypot(x - L[i - 4][0], z - L[i - 4][1]));
       ok &&= !blocked(x, z) && surfaceAt(x, z) !== 'water' && !world.LIFTS.some(l => l.towers.some(t => Math.hypot(t.x - x, t.z - z) < 3));
     }
-    const drop = height(...L[0]) - height(...L.at(-1)), joins = [L[0], L.at(-1)].every(e => PATHS.some(q => q !== p && world.nearestPath(e[0], e[1], o => o === q)[0] < q.half + 3));
+    const drop = height(...L[0]) - height(...L.at(-1)), joins = [L[0], L.at(-1)].every(e => PATHS.some(q => q !== p && world.nearestPath(e[0], e[1], o => o === q)[0] < q.half + 3) || p.newer && world.LIFTS.some(l => l.stops.some(s => Math.hypot(s.x - e[0], s.z - e[1]) < 16)));   // (or it begins where a lift sets you down)
     expect(ok && joins && (p.newer || up < 8) && worst < 0.22 && PATHS.includes(p) && world.trailInfo(p.name)?.length > (p.grade ? 30 : 100), `${p.name}: ${ok ? '' : 'wet, blocked or on a tower, '}${joins ? '' : 'an end joins nothing, '}${up.toFixed(1)} m of climbing on the way down, ${Math.round(worst * 100)}% at its steepest`);
     const times = [];
     for (const dir of [1, -1]) {
@@ -6051,23 +6051,62 @@ function paintField(B, F, ROSTER) {
   expect(list.every(d => D.asks(d) && !/undefined|NaN/.test(D.asks(d)) && (!d.act || ACT[d.act]) && (d.tricks ?? []).every(t => TRICKS.some(q => q[0] === t))), 'a dare asks for something the game does not know');
   if (list.length) {
     for (const { d, ok, say } of P.prove(world, list, { struck: D.struck, routeBetween, tools: [['disc', DISCS.buzzz], ['stone', SLINGS.stick]] })) expect(ok, `the dare "${d.title}" at ${d.id} can't be done as it stands: ${say}`);
-    const state = { caps: 0, done: {} }, won = [], of = k => list.find(d => d.kind === k), T = D.createDares({ world, map: MAP_ID, state, won: d => won.push(d.id) }), bike = (d, v) => ({ x: d.x, z: d.z, vx: v / 3.6, vz: 0, grounded: true });
-    const pace = of('pace'), air = of('air'), hit = list.find(d => d.kind === 'hit' && !d.n), dash = of('dash'), near = of('near'), land = of('land'), act = of('act');
-    const by = (d, v) => { T.tick(0.3, d, bike(d, v)); T.tick(0.3, d, bike(d, v)); };
-    by(pace, pace.kmh - 3); expect(!won.length, 'a dare is won too slowly');
-    by(pace, pace.kmh + 1); by(pace, pace.kmh + 1);
-    T.jump(air.x, air.z, air.x + air.m - 0.5, air.z); T.jump(air.x, air.z, air.x + air.m + 0.5, air.z);
-    const over = dy => [[hit.at[0] - 3, hit.at[1] + dy, hit.at[2]], [hit.at[0] + 3, hit.at[1] + dy, hit.at[2]]];
-    T.flew({}, ...over(0), [hit.x + hit.from - 5, hit.z], false); T.flew({}, ...over(hit.r + 0.3), [hit.x + hit.from + 5, hit.z], false);
-    expect(won.length === 2, 'a target counts from too near, or missed');
-    T.flew({}, ...over(0), [hit.x + hit.from + 5, hit.z], false);
-    T.rest(near.x + 1, near.z, [near.x + near.from + 2, near.z]);
-    T.touched(land.x + 5, land.z);
-    T.tick(0.3, act, null); T.tick(0.3, act, null); state.done[MAP_ID] = { [act.act]: { n: 1 } }; T.tick(0.3, act, null);
-    T.tick(0.3, dash, null); T.start(dash); const n = 40; for (let i = 0; i <= n; i++) { const at = { x: dash.x + (dash.to.x - dash.x) * i / n, z: dash.z + (dash.to.z - dash.z) * i / n }; T.tick(dash.par * 0.9 / n, at, null); }
-    expect(!T.run() && won.join() === [pace, air, hit, near, land, act, dash].map(d => d.id).join() && state.caps === 7 * D.PAY && T.count() === 7, `dares done are not seen or paid once: ${won.join(', ')}, ${state.caps} caps`);
-    T.start(dash); T.tick(1, dash, null); T.tick(1, { x: dash.x + 200, z: dash.z }, null); expect(!T.run(), 'fast travel goes on with a race between landmarks');
+    if (['pace', 'air', 'hit', 'near', 'land', 'act', 'dash'].every(k => list.some(d => d.kind === k))) {   // (the rules are the same everywhere: tried where there is one of every kind)
+      const state = { caps: 0, done: {} }, won = [], of = k => list.find(d => d.kind === k), T = D.createDares({ world, map: MAP_ID, state, won: d => won.push(d.id) }), bike = (d, v) => ({ x: d.x, z: d.z, vx: v / 3.6, vz: 0, grounded: true });
+      const pace = of('pace'), air = of('air'), hit = list.find(d => d.kind === 'hit' && !d.n), dash = of('dash'), near = of('near'), land = of('land'), act = of('act');
+      const by = (d, v) => { T.tick(0.3, d, bike(d, v)); T.tick(0.3, d, bike(d, v)); };
+      by(pace, pace.kmh - 3); expect(!won.length, 'a dare is won too slowly');
+      by(pace, pace.kmh + 1); by(pace, pace.kmh + 1);
+      T.jump(air.x, air.z, air.x + air.m - 0.5, air.z); T.jump(air.x, air.z, air.x + air.m + 0.5, air.z);
+      const over = dy => [[hit.at[0] - 3, hit.at[1] + dy, hit.at[2]], [hit.at[0] + 3, hit.at[1] + dy, hit.at[2]]];
+      T.flew({}, ...over(0), [hit.x + hit.from - 5, hit.z], false); T.flew({}, ...over(hit.r + 0.3), [hit.x + hit.from + 5, hit.z], false);
+      expect(won.length === 2, 'a target counts from too near, or missed');
+      T.flew({}, ...over(0), [hit.x + hit.from + 5, hit.z], false);
+      T.rest(near.x + 1, near.z, [near.x + near.from + 2, near.z]);
+      T.touched(land.x + 5, land.z);
+      T.tick(0.3, act, null); T.tick(0.3, act, null); state.done[MAP_ID] = { [act.act]: { n: 1 } }; T.tick(0.3, act, null);
+      T.tick(0.3, dash, null); T.start(dash); const n = 40; for (let i = 0; i <= n; i++) { const at = { x: dash.x + (dash.to.x - dash.x) * i / n, z: dash.z + (dash.to.z - dash.z) * i / n }; T.tick(dash.par * 0.9 / n, at, null); }
+      expect(!T.run() && won.join() === [pace, air, hit, near, land, act, dash].map(d => d.id).join() && state.caps === 7 * D.PAY && T.count() === 7, `dares done are not seen or paid once: ${won.join(', ')}, ${state.caps} caps`);
+      T.start(dash); T.tick(1, dash, null); T.tick(1, { x: dash.x + 200, z: dash.z }, null); expect(!T.run(), 'fast travel goes on with a race between landmarks');
+    }
     console.log(`\nDares: ${list.length} at the landmarks, each one possible (${Object.entries(list.reduce((o, d) => (o[d.kind] = (o[d.kind] ?? 0) + 1, o), {})).map(([k, n]) => `${n} ${k}`).join(', ')}).`);
+  }
+}
+
+// Loch Ring's sheepdog trials (sheepdog.js): the field is clear of everything, the hurdles stop a bike, the thing can be done (a computer dog, tools/dogbot.mjs), and it pays the once.
+if (MAP_ID !== 'tutorial') {
+  const D = await import('./src/sheepdog.js');
+  if (D.FIELD) {
+    const inIt = (x, z, m = 3) => { const dx = x - D.FIELD.x, dz = z - D.FIELD.z; return Math.abs(dx) < D.HALF + m && dz > -m && dz < D.DEEP + m; };   // (its heading is 0)
+    const over = [world.STASHES, world.CAPS, world.PLATES, world.SIGHTS, world.DROP_SPOTS, world.MAILBOXES, world.BUILDINGS, world.TREES, world.ROCKS].flatMap(l => l.map(o => Array.isArray(o) ? o : [o.x, o.z])).filter(([x, z]) => inIt(x, z));
+    expect(!over.length && world.PATHS.every(p => p.pts.every((x, i) => i % 2 || !inIt(x, p.pts[i + 1], p.half))), `something stands on the sheepdog trials' field: ${over.slice(0, 3).join(' | ')}`);
+    D.layTrials();
+    const [ha, hb] = D.HURDLES[0], [hx, hz] = D.toWorld((ha + D.HURDLES[0][2]) / 2, hb), [ex, ez] = D.toWorld(D.SHEPHERD.a, D.SHEPHERD.b);
+    expect(world.blocked(hx, hz) && !world.blocked(...D.toWorld(D.GATES[0].a, D.GATES[0].b)) && !world.blocked(ex, ez), 'a hurdle at the trials lets a bike through, or a gate does not');
+    const { runDog } = await import('./tools/dogbot.mjs'), runs = Array.from({ length: 12 }, (_, i) => runDog(i + 50, { top: 4 })), ok = runs.filter(r => r.t);
+    expect(ok.length >= 10 && ok.some(r => r.t < D.FLY), `the sheep can hardly be penned: ${ok.length} of 12, ${ok.map(r => r.t.toFixed(0)).join(' ')} s`);
+    const state = { caps: 0, trials: { n: 1, best: 300 } }, T = D.createTrials({ state }); T.start(); T.flock.forEach(q => { q.pen = true; }); T.tick(0.1, ...D.toWorld(0, 60), 0);
+    expect(T.run() && T.flock.every(q => !q.pen), 'the trials are won without going through the gates');
+    T.run().gate = 2; T.flock.forEach(q => { q.pen = true; }); T.tick(0.1, ...D.toWorld(0, 60), 0); expect(!T.run() && state.caps === D.BEAT && state.trials.n === 2 && state.trials.best < 1, `the trials pay ${state.caps} caps the second time`);
+    T.start(); T.tick(0.1, D.FIELD.x + 130, D.FIELD.z, 5); expect(!T.run(), 'the trials go on after you have ridden off');
+    console.log(`\nSheepdog trials: penned by a careful computer dog ${ok.length} times in 12, in ${Math.min(...ok.map(r => r.t)).toFixed(0)} to ${Math.max(...ok.map(r => r.t)).toFixed(0)} s (Fly ${D.FLY}).`);
+  }
+}
+
+// The Thursday bus (bus.js): every stop found, by its road and clear, the bus with room to drive in and out, and in a story game only once it has found its own stop.
+if (MAP_ID !== 'tutorial') {
+  const B = await import('./src/bus.js'), stops = B.stops();
+  if (B.NAME) {
+    const near = { Kilbrae: [-470, 56], Camus: [782, -190], Balnain: [45, 592] };
+    expect(stops.length === 8, `only ${stops.length} bus stops found a place`);
+    for (const q of stops) {
+      expect(!world.blocked(...q.wait) && !world.blocked(q.x, q.z) && B.runIn(q) > 15 && B.runOut(q) > 15 && (!near[q.name] || Math.hypot(q.x - near[q.name][0], q.z - near[q.name][1]) < 40), `the bus stop at ${q.name} is blocked, short of road or not in its place`);
+      const p = B.busAt(q, 0); expect(Math.hypot(p.x - q.x, p.z - q.z) < 6 && Math.cos(p.heading - q.heading) > 0.9 && (q.x - p.x) * -Math.cos(p.heading) + (q.z - p.z) * Math.sin(p.heading) < 0 === ((q.x - p.x) * Math.cos(p.heading) - (q.z - p.z) * Math.sin(p.heading) > 0), `the bus stops the wrong way round at ${q.name}`);
+      for (let m = 0; m < B.runIn(q); m += 3) { const c = B.busAt(q, m); expect(!world.blocked(c.x, c.z) || world.nearestPath(c.x, c.z)[0] < 3, `the bus drives through something on its way in to ${q.name}`); }
+      expect(B.stopAt({}, ...q.wait) === q, `the bus can't be taken at ${q.name}`);
+    }
+    expect(B.runs({}) && !B.runs({ work: { on: true, done: [] } }) && B.runs({ work: { on: true, done: ['bus'] } }), 'the bus runs in a story game before it has found its stop, or not after');
+    console.log(`\nThe ${B.NAME}: ${stops.length} stops.`);
   }
 }
 
@@ -6255,7 +6294,7 @@ if (world.LIFTS.length) {
   // Every station sits on ground near enough level to hold it (Finn, 2026-12-22: "make sure. It's on a flat section that actually makes sense"):
   // how far its deck was cut into or built up over the land, worst corner. Over the limit: MAP=... node tools/liftspots.mjs finds it a better spot.
   const dug = world.LIFTS.filter(l => world.liftKind(l) !== 'cable').flatMap(l => l.stops.map(s => {
-    const [w, d] = world.LIFT_LOOK[world.liftKind(l)].pad;
+    const [w, d] = world.lookOf(l).pad;
     return { by: Math.max(...[[0, 0], [w, d], [w, -d], [-w, d], [-w, -d]].map(([v, u]) => Math.abs(world.landUnder(s.x + l.ux * u + l.uz * v, s.z + l.uz * u - l.ux * v) - s.y))), name: `${l.name} ${s.at}` };
   })).sort((a, b) => b.by - a.by);
   expect(dug[0].by < 7, `${dug[0].name}: its station is dug ${dug[0].by.toFixed(1)} m into the hillside`);
@@ -6847,7 +6886,7 @@ if (world.PARKS) {
 // moves nothing, and takes only trees and shrubs; on made-up hills a carve holds its line, the shape of the turns is what keeps the speed down, a hockey stop stops, and pops, spins, flips
 // and falls do as they say; every run on the map can be skied from top to bottom; and every rail the bike has is slid on skis.
 {
-  const { newSkier, stepSki } = await import('./src/ski.js'), { cutRuns, pistes, pisteAt, spotOn } = await import('./src/pistes.js'), { at: spot } = await import('./src/grind.js');
+  const { newSkier, stepSki, newFeet, feetOf } = await import('./src/ski.js'), { cutRuns, pistes, pisteAt, spotOn } = await import('./src/pistes.js'), { at: spot } = await import('./src/grind.js');
   const all = () => JSON.stringify([world.STASHES, world.CAPS, world.PLATES, world.SIGHTS, world.ROCKS, world.LOGS, world.BUILDINGS, PATHS.map(p => p.pts), world.GRINDS.length]), had = all(), stood = TREES.length, t0 = performance.now(), cut = cutRuns(world), runs = pistes(world), ms = performance.now() - t0;
   expect(all() === had && cut === stood - TREES.length && cut < stood * 0.03, `cutting the ski runs moved something, or felled too much: ${cut} of ${stood}`);
   const hill = (f, blockedAt = () => null) => ({ height: f, surfaceAt: () => 'dirt', blocked: blockedAt, HALF: 1e5, GRINDS: [] }), slope = p => hill((x, z) => -p * z), speed = s => Math.hypot(s.vx, s.vz);
@@ -6860,6 +6899,21 @@ if (world.PARKS) {
   // Butters: held and steered it goes round, let go of it comes down forward or switch, never over, and barely slower; popped, it goes on in the air; the stick drawn back is the tail, but not in a turn.
   for (const press of [1, -1]) for (const T of [0.3, 0.55, 0.8, 1.1, 1.6]) { const { s, ev, has } = go(slope(0.2), 8, 5, t => (t < T ? { press, steer: 1 } : {})), name = ev.find(e => e.kind === 'trick')?.name ?? ''; expect(!has('fall') && !s.press && !s.spun && (T < 0.5 || /butter \d{3}/.test(name)) && speed(s) > 7, `a butter ${press} held ${T} s: ${name || 'nothing'}, ${speed(s).toFixed(1)} m/s`); }
   { const { ev } = go(slope(0.2), 9, 4, t => (t < 0.6 ? { press: 1, steer: 1, hop: t > 0.2 } : { steer: t < 0.9 ? 1 : 0 })), name = ev.find(e => e.kind === 'trick')?.name ?? ''; expect(/Nose butter/.test(name) && ev.some(e => e.kind === 'pop'), `popped out of a butter: ${name}`); }
+  // Finn, 2026-12-27: "if you nose butter off things you should catch air", with no hop; and "sliding control and grip/slip stuff being fun and intuitive is crucial": how far across is the trigger's, let go of
+  // still steering the edges take you off the way the skis point, and let go of altogether they come back in line.
+  { const lips = { jump: z => z < 30 ? 0 : z < 36 ? (z - 30) ** 2 * 0.028 : 0, roll: z => 0.6 * Math.exp(-(((z - 34) / 4) ** 2)), drop: z => z < 34 ? 0 : -Math.min(1.2, (z - 34) * 3), break: z => z < 34 ? 0 : -0.25 * (z - 34), ripples: z => 0.12 * Math.sin(z / 3) };
+    for (const [n, h] of Object.entries(lips)) for (const press of [1, -1]) {
+      const hill = { ...slope(0), height: (x, z) => -0.12 * z + h(z) }, s = newSkier(0, 0, 0, hill); s.vz = 9; s.groomed = true; let air = 0;
+      for (let i = 0; i < 9 / DT && s.z < 70; i++) { stepSki(s, { press: s.z > 22 ? press : 0 }, DT, hill); if (!s.grounded) air = Math.max(air, s.air); }
+      expect(n === 'ripples' ? !air : air > 0.75, `a butter ${press} off a ${n}: ${air.toFixed(2)} s of air`);
+    }
+    const way = s => -Math.atan2(s.vx, s.vz), slide = (steer, after) => { const { s } = go(slope(0.25), 12, 1, t => ({ brake: t < 0.5 ? 1 : 0, steer: t < 0.5 ? steer : after })); return s; };
+    const bit = slide(0.5, 0.5), let2 = slide(0.5, 0); expect(way(bit) > 0.9 && speed(bit) > 7 && Math.abs(let2.swing) < 0.15 && way(let2) < 0.5, `out of a slide: ${(way(bit) * 57).toFixed(0)} degrees round at ${speed(bit).toFixed(1)} m/s still steering, ${(way(let2) * 57).toFixed(0)} let go of`);
+    // The right stick as the feet: held is held, flicked over a turn to switch, back and flicked forward a hop as high as it was pulled back, and let up again no hop.
+    const feet = (stick, steer = 0) => { const f = newFeet(), kinds = []; let up = 0; const { s } = go(slope(0.2), 11, 3, (t, s) => { up = Math.max(up, s.y + 0.2 * s.z); const [x, y] = stick(t); return { steer, ...feetOf(f, x, y, true, DT) }; }); return { s, up }; };
+    const held = [0.3, 0.6, 1].map(x => go(slope(0.2), 11, 1.5, (f => () => feetOf(f, x, 0, true, DT))(newFeet())).s.swing), L = [1, -1].map(x => feet(t => [t > 0.3 && t < 0.42 ? x : 0, 0]).s), pops = [0.6, 1].map(y => feet(t => [0, t > 0.3 && t < 0.8 ? y : t > 0.83 && t < 0.95 ? -1 : 0]).up), eased = feet(t => [0, t > 0.3 && t < 0.8 ? 1 : 0]).up;
+    expect(held[0] > 0.3 && held[1] > held[0] + 0.15 && held[2] > held[1] + 0.15 && L.every(s => s.back && !s.press && speed(s) > 9) && pops[0] > 0.4 && pops[1] > pops[0] + 0.15 && eased < 0.1, `the right stick: slides ${held.map(v => v.toFixed(2))}, flicked round ${L.map(s => s.back)}, hops ${pops.map(v => v.toFixed(2))} m, let up ${eased.toFixed(2)}`);
+    const end = b => speed(go(slope(0.2), 12, 2, () => ({ brake: b })).s), ends = [0.4, 0.7, 1].map(end); expect(ends[0] > 9 && ends[0] > ends[1] + 1 && ends[1] > ends[2] + 1, `slides at 0.4, 0.7 and 1 of the trigger, after 2 s from 12 m/s: ${ends.map(v => v.toFixed(1))}`); }
   // Finn, 2026-12-26: "butters need work ... nose butter, tail butter, 360's": half of it on the snow, then popped with everything let go of, comes all the way round; a full hop on the flat has room for a 360; and the
   // nose asked for as the snow comes up is a press to land in, not a flip.
   { const name = ev => ev.find(e => e.kind === 'trick')?.name ?? 'nothing';
@@ -9079,6 +9133,64 @@ if (!process.env.MAP) { // The 8:15 (docs/train.md): its table holds what its ch
   }
   console.log(`\nDecks: ${world.BRIDGES.length} bridges, ${bad.length} with something under them that is in the way on top`);
   expect(!bad.length, `something below the deck is in the way on it: ${bad.join('; ')}`);
+}
+// The boats with engines (marinas.js, motors.js; Finn, 2026-12-27): laid last of all and the same whenever the game is opened, a way down to each dock,
+// every boat out to open water and back to its berth, a bank or a dock to get off at, a way out of the water, and a lobster boat's deck to walk about on.
+{
+  const Mo = await import('./src/motors.js'), Ma = await import('./src/marinas.js'), { holes, deep } = await import('./src/swim.js'), Bo = await import('./src/boats.js'), bad = [], { MOTORS } = Mo;
+  const all = () => JSON.stringify([world.STASHES, world.CAPS, world.PLATES, world.SIGHTS, world.ROCKS, world.LOGS, world.BUILDINGS, world.TREES.length, PATHS.map(p => p.pts), Bo.launches().map(l => [l.x, l.z]), holes().map(h => [h.x, h.z])]), had = all();
+  world.setFrozen(true); if (world.TIDE) world.setTide(world.TIDE); Ma.layMarinas(); expect(world.isFrozen(), 'laying the marinas thawed the ice'); world.setFrozen(false); if (world.TIDE) world.setTide(0);
+  expect(all() === had, 'laying the marinas moved something');
+  const seen = [], hulls = m => Ma.MOORED.filter(o => o !== m).map(o => ({ ...o, len: MOTORS[o.kind].len, beam: MOTORS[o.kind].beam }));
+  expect(Ma.MARINAS.length === (Ma.PLACES[MAP_ID] ?? []).length, `${(Ma.PLACES[MAP_ID] ?? []).length} marinas asked for, ${Ma.MARINAS.length} laid`);
+  for (const M of Ma.MARINAS) {
+    const say = s => bad.push(`${M.n}: ${s}`); let was = null;
+    for (let v = M.foot - 1.5; v < M.long - 0.3; v += 0.25) for (const u of [-0.7, 0, 0.7]) {
+      const [x, z] = M.at(u, v), y = height(x, z);
+      if (world.blocked(x, z) || world.walkBlocked(x, z, y)) say(`something is in the way ${v.toFixed(1)} m along`);
+      if (surfaceAt(x, z) === 'water') say(`wet ${v.toFixed(1)} m along`);
+      if (u === 0) { if (was !== null && Math.abs(y - was) > 0.2) say(`a step of ${(y - was).toFixed(2)} m ${v.toFixed(1)} m along`); was = y; }
+    }
+    // Off its end you are swimming, and there is a way back up.
+    const [ex, ez] = M.at(0, M.long + 1.2); if (!deep(ex, ez)) say('its end is not over swimming water'); if (!Mo.upOnto(ex, ez, M.wy)) say('no way up onto it out of the water');
+    for (const [list, r, what] of [[Bo.launches(), 5, 'a canoe'], [world.STASHES, 3, 'a stash'], [world.CAPS, 1.5, 'a cap']]) for (const q of list) { const x = q.x ?? q[0], z = q.z ?? q[1], d = [x - M.x, z - M.z], v = d[0] * Math.sin(M.h) + d[1] * Math.cos(M.h), u = d[0] * Math.cos(M.h) - d[1] * Math.sin(M.h); if (v > M.foot - 1 && v < M.long + 1 && Math.abs(u) < Ma.WIDE / 2 + r) say(`${what} is in its way`); }
+  }
+  for (const b of Ma.MOORED) {
+    const m = Mo.newMotor(b.kind, b.x, b.z, b.heading, b.y), K = MOTORS[b.kind], say = s => bad.push(`the ${b.name ?? K.n ?? b.kind} at ${b.marina.n}: ${s}`), others = hulls(b);
+    if (!Mo.fits(b.kind, b.x, b.z, b.heading, b.y, others)) { say('does not fit its berth'); continue; }
+    const off = (b.x - b.marina.x) * Math.cos(b.marina.h) - (b.z - b.marina.z) * Math.sin(b.marina.h), out = b.tied ? -Math.sign(off) : 0;       // steered off the dock, as there may be another moored ahead
+    let top = 0; for (let i = 0; i < 60 * 14; i++) { Mo.stepMotor(m, { throttle: i < 90 ? 0.6 : 1, steer: i < 90 ? out : i < 150 ? -out * 0.6 : 0 }, 1 / 60, { others }); top = Math.max(top, Math.hypot(m.vx, m.vz)); }
+    const far = Math.hypot(m.x - b.x, m.z - b.z); if (far < 25) say(`only got ${far.toFixed(0)} m out`); if (!Number.isFinite(m.x + m.z + m.heading)) say('came to nothing');
+    if (top > K.top * 1.12) say(`does ${top.toFixed(1)} m/s`);
+    if (far < 60) { m.vx = m.vz = 0; }        // a small pond: it has run up to the far bank by now
+    for (let i = 0; i < 60 * 12; i++) Mo.stepMotor(m, { throttle: 0, steer: 0 }, 1 / 60, { others }); if (!Mo.canLeave(m)) say(`still doing ${Math.hypot(m.vx, m.vz).toFixed(1)} m/s with the throttle shut`);
+    if (!Mo.overboard(m) && !Mo.ashore(m)) say('no way off it where it stopped');
+    if (b.tied && !Mo.ashore({ ...m, x: b.x, z: b.z, heading: b.heading, y: b.y })) say('you cannot step off it at its own dock');
+    seen.push(`${b.kind} ${(top * 2.237).toFixed(0)} mph`);
+    if (b.kind === 'lobster') {
+      // From the wheel to the seats, the crew and the stern, over the deck: a flood of 10 cm steps.
+      const at = { ...b }, got = new Set(), q = [[Math.round(Mo.LOBSTER.helm.u * 10), Math.round(Mo.LOBSTER.helm.v * 10)]], ok = (u, v) => { const [x, z] = Mo.outOf(at, u, v), y = b.y + Mo.SOLE; return Mo.deckTop(at, x, z, y, 0.1) !== null && !Mo.deckHit(at, x, z, y, world.BODY, world.STEP_UP); };
+      if (!ok(Mo.LOBSTER.helm.u, Mo.LOBSTER.helm.v)) say('nowhere to stand at the wheel');
+      while (q.length) { const [u, v] = q.pop(), k = `${u},${v}`; if (got.has(k) || !ok(u / 10, v / 10)) continue; got.add(k); q.push([u + 1, v], [u - 1, v], [u, v + 1], [u, v - 1]); }
+      const near = (p, r = 0.9) => [...got].some(k => { const [u, v] = k.split(',').map(n => n / 10); return Math.hypot(u - p.u, v - p.v) < r; });
+      for (const p of [...Mo.LOBSTER.seats, ...Mo.LOBSTER.crew, { u: -0.35, v: -3.6 }]) if (!near(p)) say(`cannot walk to ${p.n ?? `${p.u}, ${p.v}`} on its deck`);
+      if (got.size < 250 || got.size > 2500) say(`${got.size} squares of deck to walk on`);
+    }
+  }
+  // The same with the tide out, and you down on the water: the dock stands far over your head and is still there to climb, to step onto and to bump into.
+  if (world.TIDE) {
+    world.setTide(world.TIDE);
+    for (const M of Ma.MARINAS) {
+      const [ex, ez] = M.at(0, M.long + 1.2), wy = M.tide, say = s => bad.push(`${M.n} at low tide: ${s}`); world.feetAt(wy - 0.6);
+      if (!Mo.upOnto(ex, ez, wy)) say('no way up onto it out of the water');
+      for (const b of Ma.MOORED) if (b.marina === M && b.tied) { const m = { ...Mo.newMotor(b.kind, b.x, b.z, b.heading, wy) }; if (!Mo.ashore(m)) say(`you cannot step off the ${b.kind}`); if (Mo.fits(b.kind, ...M.at(0, M.long - 2), b.heading, wy)) say(`the ${b.kind} goes under it`); }
+    }
+    world.feetAt(null); world.setTide(0);
+  }
+  for (const k of new Set(Ma.MOORED.filter(b => b.kind === 'lobster').map(b => b.marina))) if (Ma.TRAPS.filter(t => t.marina === k).length < 3) bad.push(`${k.n}: fewer than three traps`);
+  for (const t of Ma.TRAPS) if (!Bo.afloat(t.x, t.z) || !world.alwaysWet(t.x, t.z)) bad.push(`a trap at ${t.x.toFixed(0)}, ${t.z.toFixed(0)} is not on the water`);
+  console.log(`\nBoats with engines: ${Ma.MARINAS.map(M => M.n).join(', ') || 'none here'}; ${seen.join(', ') || 'no boats'}; ${Ma.TRAPS.length} traps`);
+  if (bad.length) fail.push(`the boats with engines: ${[...new Set(bad)].slice(0, 10).join('; ')}`);
 }
 console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, +(process.env.FAILS || 12)).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);
 // Run on its own, the check covers every map there is to ride: Four Winds here, then each other in a fresh process (the second story's own island too).
