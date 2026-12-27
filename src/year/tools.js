@@ -1,6 +1,6 @@
 // The tool roll in Story mode, and what you can't mend yet (docs/story-mode.md). Finn, 2026-12-26: "picking up tools as you go, and they let you fix different things. maybe certain things unlock later
 // when you have the tools to fix them. like it will say "requires ___, get one by ____"". Which tools there are, who has them and what they do are Claude's. No browser in here; bag.js draws it.
-// Kept in the save: state.roll, the ids of the tools you have; state.wants, the ids of the jobs that have turned you away; state.eaten, what was in your pockets and isn't now.
+// Kept in the save, and with the rider (RIDER in saves.js): state.roll, the ids of the tools you have; state.wants, the ids of the jobs that have turned you away; state.eaten, what was in your pockets and isn't now.
 import { MAPS } from '../maps.js';
 
 // In the order of the loops on the roll. a: as it is asked for; by: what you do to be handed one, and map, where. Add at the end: a loop keeps its place.

@@ -5890,13 +5890,18 @@ school = SECOND ? null : createSchool({ state, scene, riders, here, sound, speak
 treeView = school && createTreeView({ state, scene, renderer, camera, tree: school.tree, fresh: school.fresh, still: pausedStill, day: () => daylight().day > 0.35,
   go: { learn: learnSkill, drop: q => { school.drop(); if (state.tracked === `skill:${q.id}`) pickMission({ id: state.tracked, at: null }); missionsAt = -1; }, aside: treeAside, eat: school.eat, why: school.why, where: school.where } });
 window.school = school; window.treeView = treeView;
+// Story mode's tool roll and pockets, in the parts screen's and the bag's place (year/bag.js).
+if (BARE) {
+  const [{ createBag }, { rows }] = await Promise.all([import('./year/bag.js'), import('./year/pockets.js')]);
+  bag = window.yearBag = createBag({ state, still: pausedStill, sound, pad: () => padSeen, save, rows: () => rows({ state, tiles: activities.bagTiles, onFoot: () => activities.onFoot(), bike: () => openParts('bike') }) });
+}
 addEventListener('keydown', e => {
   sound.start();
+  if (bag?.isOpen()) { if (!/^F\d+$/.test(e.code) && !e.metaKey && !e.ctrlKey) e.preventDefault(); e.stopImmediatePropagation(); return bag.key(e); }   // over a scene too, which mustn't hear it
   if (second?.holds || moments?.on()) return;         // the story, or a scene you play, reads the keys itself
   if (e.target.matches?.('input, select')) return;    // typing a rig name is not riding
   if (dayPage.isOpen() && !settings.isOpen()) { if (!/^F\d+$/.test(e.code) && !e.metaKey && !e.ctrlKey) e.preventDefault(); return dayPage.key(e); }
   if (treeView?.isOpen()) { if (!/^F\d+$/.test(e.code) && !e.metaKey && !e.ctrlKey) e.preventDefault(); return treeView.key(e); }
-  if (bag?.isOpen()) { if (!/^F\d+$/.test(e.code) && !e.metaKey && !e.ctrlKey) e.preventDefault(); return bag.key(e); }
   if (jobs.isOpen() && !settings.isOpen()) { if (!/^F\d+$/.test(e.code) && !e.metaKey && !e.ctrlKey) e.preventDefault(); return jobs.key(e); }
   if (e.repeat && (bag?.justClosed() || treeView?.justClosed() || dayPage.justClosed() || jobs.justClosed())) return;
   keys[e.code] = true;
@@ -6831,7 +6836,7 @@ renderer.setAnimationLoop(now => {
   feelCard.tick();
   last = now;
   inTheSaddle = false;
-  if (second?.frame(dt)) { levers(inTheSaddle); dominoStreet?.away(); return; }        // the story's own frame; in the parts where the game is yours it only watches
+  if (!bag?.isOpen() && second?.frame(dt)) { levers(inTheSaddle); dominoStreet?.away(); return; }        // the story's own frame; in the parts where the game is yours it only watches
   if (moments?.frame(dt)) return levers(inTheSaddle);        // a scene you play has the whole frame
   if (now > toastUntil) toastEl.classList.remove('show');
   const pad = readPad();                              // read every frame, so its buttons work in the menus too

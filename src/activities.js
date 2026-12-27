@@ -5613,7 +5613,8 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
   }
   // Back to the bag's smokes, on the tile called name. A card drops the seat you had, so `seated` puts it back first.
   function toBag(name) {
-    openBag(1); bagSub[1] = 'Smokes';
+    openBag(1); if (bagIs()) return;
+    bagSub[1] = 'Smokes';
     mode.sel = Math.max(0, mode.pages[1].filter(o => o.sub === 'Smokes').findIndex(o => o.name === name));
   }
   const seated = seat => { if (!mode) toFoot(me.position.x, me.position.z, me.rotation.y); if (seat && !mode.seat) resit(seat); };
@@ -5667,8 +5668,7 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
   function bagPages() {
     const pages = allPages();
     if (!BARE) return pages;
-    const none = what => ({ icon: '·', name: 'Nothing yet', note: what }), mine = window.yearPockets?.() ?? [];
-    return [mine.length ? mine : [none('Empty, for now')], pages[1].filter(o => o.have || o.hand || o.go), got.disc() ? pages[2] : [], got.sling() ? pages[3] : [], pages[4]].map(p => p.length ? p : [none('Empty, for now')]);
+    return [[], pages[1], got.disc() ? pages[2] : [], got.sling() ? pages[3] : [], pages[4]];   // the first is its pockets (year/pockets.js), which shows the rest
   }
   function allPages() {
     const far = id => state.fieldBest?.[id], best = state.kendamaBest;
@@ -6707,7 +6707,8 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
     phoned: () => { if (mode?.kind === 'foot') { bod.call = 0; } sound.dial?.(); },   // your phone out, dialled and to your ear (main.js's phone)
     reachDown: () => { if (mode?.kind === 'foot') reachDown(); },   // picking something up off the ground as you walk by (main.js)
     poking: () => ({ bod, me, meDo, dressed, mode, startBreak, ownFire, lightFire, gatherWood, chopTree, startCamp, sitHere, startCook, stokeFire, startHammock, hotbar, bikeHere, openBag, putCan, quick, shots, loosed, loose }),     // for poking at from the browser console
-    hotKey, hotUp, bagTiles: () => bagPages(), inHand: () => gear.hand,
+    hotKey, hotUp, bagTiles: () => { const was = mode; mode ??= {}; try { return bagPages(); } finally { mode = was; } },   // as in the bag, on the bike too
+    inHand: () => gear.hand,
     // Smoking while riding (main.js, every riding frame): press is N or L3. The first lights one (the rest of the
     // last one if there is any), each press takes a drag: the left hand comes off the bar to the mouth and back (bikeMesh,
     // from what this returns: { lift, left } or null). It burns down as you ride; the meter shows what is left. at is

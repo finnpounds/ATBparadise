@@ -21,15 +21,15 @@ const ART = {
 };
 const art = id => `<svg viewBox="0 0 100 200" aria-hidden="true">${ART[id]}</svg>`;
 
-// rows(): what else you have, [{ name, things: [{ icon, name, note, go, use, off }] }]: go is what the button does (the screen closes first, unless `stay`), use its words. still(): the place you stopped, blurred.
+// rows(): what else you have, [{ name, things: [{ icon, name, note, go, use, off, stay, carry, on }] }]: go is what the button does (the screen closes first, unless `stay`), use its words. still(): the place you stopped, blurred.
 export function createBag({ state, rows, still, sound = null, pad = () => false, save = () => {} }) {
   document.head.appendChild(document.createElement('style')).textContent = `
     #roll { --foot: 54px; position: fixed; inset: 0; z-index: 6; color: #f3efe4; font: 15px/1.4 "Avenir Next", "Nunito Sans", "Helvetica Neue", Arial, sans-serif; background: #2b2f2a; display: flex; flex-direction: column; padding: 3vh 0 calc(var(--foot) + 10px); box-sizing: border-box; user-select: none; -webkit-user-select: none; }
     #roll[hidden] { display: none; }
     #roll > canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .62; }
-    #roll .all { position: relative; flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; width: min(1080px, 94vw); margin: 0 auto; display: flex; flex-direction: column; }
+    #roll .all { position: relative; flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; width: min(1130px, 100vw); padding: 0 min(25px, 3vw); box-sizing: border-box; margin: 0 auto; display: flex; flex-direction: column; }
     #roll .all::before, #roll .all::after { content: ''; margin: auto; }
-    #roll .cloth { position: relative; flex: none; display: grid; grid-template-columns: repeat(8, 1fr); gap: 0; padding: 16px 26px 20px; border-radius: 5px; margin: 6px 4px 0;
+    #roll .cloth { position: relative; flex: none; display: grid; grid-template-columns: repeat(8, 1fr); gap: 0; padding: 16px 26px 20px; border-radius: 5px; margin: 6px 8px 0 0;
       background: repeating-linear-gradient(0deg, #0000 0 2px, #0000000d 2px 3px), repeating-linear-gradient(90deg, #0000 0 2px, #ffffff0a 2px 3px), linear-gradient(#8d8156, #7a6f48); box-shadow: 0 12px 34px #0009, inset 0 0 0 5px #7a6f48, inset 0 0 0 6.5px #cfc08a88; }
     #roll .cloth::after { content: ''; position: absolute; right: -9px; top: 12%; bottom: 12%; width: 13px; border-radius: 4px; background: #5a3a22; box-shadow: 0 2px 6px #0007; }
     #roll [data-at] { cursor: pointer; }
@@ -37,7 +37,7 @@ export function createBag({ state, rows, still, sound = null, pad = () => false,
     #roll .loop svg { position: absolute; left: 12%; width: 76%; bottom: 10%; height: 86%; overflow: visible; filter: drop-shadow(1px 3px 2px #0006); }
     #roll .loop.gone svg { filter: brightness(0); opacity: .17; }
     #roll .loop.asked svg { opacity: .34; }
-    #roll .loop i { position: absolute; left: 4%; right: 4%; bottom: 0; height: 40%; border-radius: 2px 2px 5px 5px; background: linear-gradient(#94885c, #857a50); box-shadow: 0 -2px 4px #0003, inset 0 0 0 3px #857a50, inset 0 0 0 4px #cfc08a77; }
+    #roll .loop i { position: absolute; left: 4%; right: 4%; bottom: 0; height: 34%; border-radius: 2px 2px 5px 5px; background: linear-gradient(#94885c, #857a50); box-shadow: 0 -2px 4px #0003, inset 0 0 0 3px #857a50, inset 0 0 0 4px #cfc08a77; }
     #roll .loop.asked i::after { content: ''; position: absolute; left: 50%; top: 32%; width: 26%; aspect-ratio: 1.5; transform: translateX(-50%) rotate(-6deg); background: #f3ecd8; border-bottom: 3px solid #b8442f; box-shadow: 0 1px 3px #0005; }
     #roll .sel { outline: 3px solid var(--gold); outline-offset: 1px; border-radius: 7px; }
     #roll .loop.new svg { animation: rolldrop .55s cubic-bezier(.3, .1, .3, 1.25) .35s both; }
@@ -47,13 +47,14 @@ export function createBag({ state, rows, still, sound = null, pad = () => false,
     #roll .row > div { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 8px; }
     #roll .thing { display: flex; align-items: center; gap: 8px; padding: 9px 14px 9px 11px; border-radius: 9px; background: rgba(16, 19, 18, .82); font-weight: 650; font-size: 16px; white-space: nowrap; }
     #roll .thing span { font-size: 21px; line-height: 1; }
+    #roll .thing.on { box-shadow: inset 0 0 0 2px #ff9a62; }
     #roll .thing.off { color: #b3b6ae; }
     #roll .words { position: relative; flex: none; width: min(1080px, 94vw); min-height: 74px; margin: 10px auto 0; padding: 11px 20px 12px; box-sizing: border-box; border-radius: 10px; background: rgba(16, 19, 18, .9); }
     #roll .words b { display: block; font-size: 21px; line-height: 1.2; }
     #roll .words em { font-style: normal; font-weight: 750; color: #ff9a62; }
     #roll .words p { margin: 2px 0 0; font-size: 17px; line-height: 1.35; white-space: pre-line; }
     #roll .legend { position: absolute; }
-    body:has(#roll:not([hidden])) :is(#touch, #goal, #prompt, #found, #subtitle, #dare, #trailsign, #toast, .hud, #legs, #power, #shift, #minimap, #credit) { visibility: hidden; }
+    body:has(#roll:not([hidden])) :is(#second, #touch, #goal, #prompt, #found, #subtitle, #dare, #trailsign, #toast, .hud, #legs, #power, #shift, #minimap, #credit) { visibility: hidden; }
     @media (max-height: 480px) { #roll { --foot: 38px; padding-top: 6px; padding-bottom: 42px; } #roll .cloth { padding: 8px 16px 10px; } #roll .loop { height: 31vh; } #roll .row { margin-top: 7px; } #roll .thing { padding: 5px 10px; font-size: 14px; } #roll .thing span { font-size: 17px; } #roll .words { min-height: 52px; margin-top: 6px; padding: 6px 14px; } #roll .words b { font-size: 16px; } #roll .words p { font-size: 14px; } }
     @media (max-width: 640px) { #roll .cloth { grid-template-columns: repeat(4, 1fr); row-gap: 12px; padding: 14px 14px 16px; } #roll .loop { height: 17vh; } #roll .row { flex-direction: column; align-items: stretch; gap: 5px; } #roll .row > b { width: auto; text-align: left; } #roll .thing { font-size: 15px; } }`;
   const el = document.body.appendChild(document.createElement('div'));
@@ -71,14 +72,14 @@ export function createBag({ state, rows, still, sound = null, pad = () => false,
     const L = lines(); at[0] = Math.max(0, Math.min(L.length - 1, at[0])); at[1] = Math.max(0, Math.min(L[at[0]].length - 1, at[1]));
     const n = L.length - list.length, on = (r, c) => `data-at="${r},${c}"`, sel = (r, c) => r === at[0] && c === at[1] ? ' sel' : '';
     all.innerHTML = `<div class="cloth">${L.slice(0, n).flatMap((line, r) => line.map(({ tool: t }, c) => { const q = loop(state, t); return `<div class="loop${q.have ? '' : q.asked ? ' gone asked' : ' gone'}${fresh === t.id ? ' new' : ''}${sel(r, c)}" ${on(r, c)}>${art(t.id)}<i></i></div>`; })).join('')}</div>`
-      + list.map((r, i) => `<div class="row"><b>${esc(r.name)}</b><div>${r.things.map((o, c) => `<div class="thing${o.off ? ' off' : ''}${sel(n + i, c)}" ${on(n + i, c)}><span>${o.icon}</span>${esc(o.name)}</div>`).join('')}</div></div>`).join('');
+      + list.map((r, i) => `<div class="row"><b>${esc(r.name)}</b><div>${r.things.map((o, c) => `<div class="thing${o.off ? ' off' : ''}${o.on ? ' on' : ''}${sel(n + i, c)}" ${on(n + i, c)}><span>${o.icon}</span>${esc(o.name)}</div>`).join('')}</div></div>`).join('');
     say();
   }
   function say() {
-    const o = now(), K = (p, k) => touch() ? '' : pad() ? p : k; let act = null;
+    const o = now(), K = (p, k) => touch() ? '' : pad() ? p : k; let act = null, hand = null;
     if (o.tool) { const q = loop(state, o.tool), opens = fresh === o.tool.id ? give(state, o.tool.id) : []; words.innerHTML = `<b>${esc(q.name)}</b><p>${q.needs ? `<em>${esc(q.needs)}</em> ` : ''}${esc(q.words)}${opens.length ? `\n<em>You can mend this now:</em> ${esc(opens.join(', '))}.` : ''}</p>`; }
-    else { words.innerHTML = `<b>${esc(o.name)}</b><p>${esc(label(o.note ?? ''))}</p>`; act = o.go && !o.off && (o.use ?? 'Use it'); }
-    foot.innerHTML = legend([act && { k: K('✕', 'Space'), what: act, act: 'use', main: true }, !touch() && { k: K('D-pad', 'Arrows'), what: 'Look through it' }, '|', { k: K('◯', 'Esc'), what: 'Roll it up', act: 'close', go: true }]);
+    else { words.innerHTML = `<b>${esc(o.name)}</b><p>${esc(label(o.note ?? ''))}</p>`; act = o.go && !o.off && (o.use ?? 'Use it'); hand = o.carry && !o.off && (o.on ? 'Put it away' : 'Carry it'); }
+    foot.innerHTML = legend([act && { k: K('✕', 'Space'), what: act, act: 'use', main: true }, hand && { k: K('△', 'F'), what: hand, act: 'carry' }, !touch() && { k: K('D-pad', 'Arrows'), what: 'Look through it' }, '|', { k: K('◯', 'Esc'), what: 'Roll it up', act: 'close', go: true }]);
   }
   function move(dx, dy) {
     const L = lines(), was = `${at}`;
@@ -91,25 +92,26 @@ export function createBag({ state, rows, still, sound = null, pad = () => false,
     const e = all.querySelector(`[data-at="${at}"]`); e?.classList.add('sel'); e?.scrollIntoView({ block: 'nearest' }); sound?.tock?.(0.2); say();
   }
   function use() { const o = now(); if (!o?.go || o.off) return; if (!o.stay) { api.close(); return o.go(); } o.go(); list = rows().filter(r => r.things.length); save(); draw(); }
+  function carry() { const o = now(); if (!o?.carry || o.off) return; if (o.on) delete state.gear.hand; else o.carry(); sound?.tock?.(0.3); list = rows().filter(r => r.things.length); save(); draw(); }   // in your hand, or put away again
   el.addEventListener('click', e => {
-    const b = e.target.closest('[data-do]'); if (b) return b.dataset.do === 'close' ? api.close() : use();
+    const b = e.target.closest('[data-do]'); if (b) return { close: api.close, carry }[b.dataset.do]?.() ?? (b.dataset.do === 'use' && use());
     const o = e.target.closest('[data-at]'); if (!o) return;
     const to = o.dataset.at.split(',').map(Number), same = `${to}` === `${at}`; at = to; if (same) use(); else pick();
   });
 
   const api = {
     isOpen: () => !el.hidden, justClosed: () => performance.now() - closed < 700,
-    // given: a tool just handed to you. It drops into its loop, and the words say what it opens. done(): when it is rolled up.
-    open({ given = null, done = null } = {}) {
+    // show: the loop to begin on. given: a tool just handed to you. It drops into its loop, with nothing else on the screen, and the words say what it opens. done(): when it is rolled up.
+    open({ given = null, show = null, done = null } = {}) {
       if (given) give(state, given);
-      fresh = given; back = done; first = true; list = rows().filter(r => r.things.length); at = [0, 0];
-      const i = TOOLS.indexOf(tool(given)); if (i >= 0) at = [Math.floor(i / wide()), i % wide()];
+      fresh = given; back = done; first = true; list = given ? [] : rows().filter(r => r.things.length); at = [0, 0];
+      const i = TOOLS.indexOf(tool(given ?? show)); if (i >= 0) at = [Math.floor(i / wide()), i % wide()];
       el.querySelector(':scope > canvas')?.remove(); const c = still?.(); if (c) el.prepend(c);
       el.hidden = false; last = pad(); draw(); all.scrollTop = 0; sound?.page?.();
       if (given) setTimeout(() => sound?.tock?.(0.7), 700);
     },
     close() { if (el.hidden) return; el.hidden = true; closed = performance.now(); sound?.page?.(); save(); const f = back; back = null; f?.(); },
-    // keys: { left, right, up, down, cross, close, scroll }, each true on its press; or null. What was held as it opened is not a press.
+    // keys: { left, right, up, down, cross, triangle, close, scroll }, each true on its press; or null. What was held as it opened is not a press.
     frame(keys, dt) {
       if (el.hidden) return;
       if (last !== pad()) { last = pad(); say(); }
@@ -118,13 +120,13 @@ export function createBag({ state, rows, still, sound = null, pad = () => false,
       if (keys.left || keys.right) move(keys.right ? 1 : -1, 0);
       if (keys.up || keys.down) move(0, keys.down ? 1 : -1);
       glide(all, keys.scroll, dt);
-      if (keys.close) api.close(); else if (keys.cross) use();
+      if (keys.close) api.close(); else if (keys.cross) use(); else if (keys.triangle) carry();
     },
     key(e) {
       const k = { ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0], ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1] }[e.code];
       if (k) return move(...k);
       if (e.repeat) return;
-      if (['Escape', 'Tab', 'KeyB', 'KeyI'].includes(e.code)) api.close(); else if (['Space', 'Enter', 'KeyE'].includes(e.code)) use();
+      if (['Escape', 'Tab', 'KeyB', 'KeyI'].includes(e.code)) api.close(); else if (['Space', 'Enter', 'KeyE'].includes(e.code)) use(); else if (e.code === 'KeyF') carry();
     },
   };
   return api;

@@ -9051,6 +9051,12 @@ if (!process.env.MAP) { // The 8:15 (docs/train.md): its table holds what its ch
   if (!process.env.MAP) {
     const file = { out: 'train', in: 'train' };
     for (const p of YEAR) { if (!YEAR_MAPS[p.id]) bad.push(`${p.id} is on no map`); const src = readFileSync(`src/year/${file[p.id] ?? p.id}.js`, 'utf8'), said = (YEAR_STEPS[p.id] ?? []).map(q => q[0]); if (file[p.id]) { for (const q of said) if (!src.includes(`'${q}'`)) bad.push(`${p.id}.${q} is not in ${file[p.id]}.js`); continue; } const has = [...src.matchAll(/\{ id: '(\w+)', run\b/g)].map(m => m[1]); if (!has.length || has.join() !== said.join()) bad.push(`${p.id}: steps ${has.join()} against ${said.join()} in story.js`); }
+    // The tool roll: every tool but the first says who hands it over and where, every job that turns you away names a tool there is, and being given it opens that job.
+    const T = await import('./src/year/tools.js'), { MAPS } = await import('./src/maps.js'), { RIDER } = await import('./src/saves.js'), st = {};
+    for (const t of T.TOOLS.slice(1)) if (!t.a || !t.by || !t.does || !MAPS[t.map]?.name) bad.push(`nobody says where the ${t.id} comes from`);
+    for (const [id, l] of Object.entries(T.LOCKS)) { if (!T.tool(l.tool)?.by) { bad.push(`${id} wants a tool there isn't`); continue; } const r = T.turnedAway(st, id); T.turnedAway(st, id); if (!/^Requires an? .+\.$|^Requires the .+\.$/.test(r.needs) || !r.how || !T.shut(st, id)) bad.push(`${id} doesn't say what it needs`); if (T.loop(st, T.tool(l.tool)).needs !== r.needs) bad.push(`the roll says nothing of ${id}`); const opens = T.give(st, l.tool); if (!opens.includes(l.name) || T.shut(st, id)) bad.push(`${l.tool} doesn't open ${id}`); }
+    if (st.wants.length !== Object.keys(T.LOCKS).length) bad.push('a job is written down twice');
+    for (const k of ['roll', 'wants', 'eaten']) if (!RIDER.includes(k)) bad.push(`${k} stays on the island it was saved on`);
     for (const [n, at] of Object.entries(YEAR_WRITES)) for (const [p, q] of at) if (!YEAR_STEPS[p]?.some(x => x[0] === q)) bad.push(`${n} is written in ${p}.${q}, which is not there`);
   }
   if (here) {
