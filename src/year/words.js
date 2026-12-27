@@ -20,24 +20,28 @@ export const STOP = [`Conductor: ${TOWN}. Last stop.`, 'Conductor: Mind the gap,
 export const HAL = {
   hello: ['Hal: You’re the fix-it person.', 'For a year.', 'Hal: That’s what the last one said.'],
   orange: ['Hal: Where’d you get an orange?', 'Portugal.', 'Hal: Oh, that’s Chris. He has some crazy stories.'],
-  read: ['Do you read, Hal?', 'Hal: Timetables. I never find out how they end.'],
-  lamps: ['Hal: Lamps first. They come on for a bike light.', 'Hal: Everybody’s been waiting for somebody to try it.'],
+  read: ['Hal: Is that a book in your coat?', 'I’m only one chapter in.', 'Hal: I’m on timetables. I never find out how they end.'],
+  lamps: ['Hal: You’d better do the lamps first. They come on for a bike light.', 'Hal: Everybody’s been waiting for somebody to try it.'],
 };
+HAL.shop = ['You did the lamps. I could see it from here.', 'No train yet. It’s on the timetable, though.', 'If you’re after a welder, everybody’s after a welder.'];      // over the co-op's counter, afterwards
 export const LIST = { head: 'TO FIX', rows: ['Lamps, Lamp Lane', 'A bike, at your shed', 'Harbor drawbridge'], foot: 'and the rest' };
 // Dot and Walt, at dominoes in the dark under the sixth lamp. Finn, 2026-12-26: "maybe you keep asking people if they read, and they keep saying they've been too busy doing other things", "except a few".
 export const TABLE = {
   dark: ['Dot: Is that a six?', 'Walt: That’s a hole in the table.'],
   lit: ['Walt: It is a hole in the table.', 'Dot: You’re soaked. Sit down.'],
   puddle: ['Somebody rode through a puddle.', 'Dot: Nobody’s been past but you.'],
-  turn: ['Dot: Your go. We’ve been stuck since Tuesday.'], wrong: ['Dot: Lovely try.', 'Walt: That’s how I do it.'], right: ['Dot: Oh, that’s good.', 'Dot: Oh, that’s annoying.'],
-  read: ['Do either of you read?', 'Walt: I’ve been meaning to. The perch are running.', 'Dot: It’s dominoes season.', 'Walt: It’s always dominoes season.'],
-  walt: ['There’s a Walt in my book.', 'Walt: Does he win?'],
-  home: ['Dot: Your shed’s the one at the bottom. Somebody’s left you something.'],
+  turn: ['Dot: Well, you can have my go. We’ve been stuck since Tuesday.'], wrong: ['Dot: Lovely try.', 'Walt: That’s how I do it.'], right: ['Dot: Oh, that’s good.', 'Dot: Oh, that’s annoying.'],
+  read: ['Walt: Sorry. I’m Walt.', 'There’s a Walt in the book I’m reading.', 'Walt: Does he win?', 'I don’t know yet. Do you want it after me?'],
+  walt: ['Walt: I’ve been meaning to read one. The perch are running.', 'Dot: And it’s dominoes season.', 'Walt: It’s always dominoes season.'],
+  home: ['Dot: If you’re the new fix-it person, your shed’s back down the lane. Somebody’s left you something.'],
 };
 export const NOTE = ['Make it go', 'where I point it.', '', 'Pim'];
 // Pim, who is eight, and whose bike it is.
-export const PIM = { keys: ['Somebody’s tool roll. Three keys, and room for a lot more.'], wrong: ['Too small.', 'Too big.'], done: ['Pim: Does it go where I point it?', 'Point it.'], back: ['Pim: It DOES.', 'Pim: How much?', 'What have you got?', 'Pim: A marble.', 'Done.'], read: ['Do you read, Pim?', 'Pim: Only signs. I’m up to STOP.'] };
+export const PIM = { keys: ['Somebody’s tool roll. Three keys, and room for a lot more.'], wrong: ['Too small.', 'Too big.'], done: ['Pim: Does it go where I point it?', 'Point it.'], back: ['Pim: It DOES.', 'Pim: How much?', 'What have you got?', 'Pim: A marble.', 'Done.'], read: ['Pim: What’s on that paper?', 'Everything that’s broken. You can read it.', 'Pim: I only read signs. I’m up to STOP.'] };
 // What can't be fixed yet: what it needs, and who has it.
-export const LOCKED = { bridge: { name: 'The harbor drawbridge', needs: 'a welder', how: `Get one by helping Ferris at the ironworks on ${MAPS.wheelhouse.name}.` } };
-export const BRIDGE = { told: ['Walt: Told you. Perch.'], walk: ['Walt: Stuck since August.', 'Walt: Half a bridge is a very good place to fish from.'], orange: ['Walt: Where’s this from?', 'Portugal.', 'Walt: Chris.', 'Walt: It’s a good orange, though.'] };
+export const LOCKED = { bridge: { name: 'The harbor drawbridge', needs: 'a welder', how: `Get one by helping Ferris at the ironworks on ${MAPS.wheelhouse.name}.`, when: 'That’s where your next train goes.' } };
+export const BRIDGE = { told: ['Walt: Told you. Perch.'], walk: ['Walt: It’s been like that since August.', 'Walt: Half a bridge is a very good place to fish from.'], orange: ['Walt: Where’s this from?', 'Portugal.', 'Walt: Chris.', 'Walt: It’s a good orange, though.'] };
+// What is in your pockets, and what is still to do, for the bag and the mission book.
+export const POCKETS = [['📖', 'Standing Water', 'You’ve read chapter one. The next is for the next train'], ['📋', 'The list', `Lamps, done. A bike, done. The harbor drawbridge, not yet: it wants a welder, and there’s one on ${MAPS.wheelhouse.name}`], ['🔧', 'Tool roll', 'Three hex keys, and room for a lot more'], ['🔵', 'A marble', 'From Pim. Paid in full'], ['🍊', 'Half an orange', 'From Portugal, by way of Chris']];
+export const TODO = { title: 'The harbor drawbridge', note: `Requires a welder. Ferris has one, on ${MAPS.wheelhouse.name}, where the next train goes` };
 export const END = 'That’s your first evening. The next train isn’t built yet, so the island is yours.';
