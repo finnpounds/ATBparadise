@@ -295,3 +295,11 @@ The two things left over from the list Finn approved ("now and next seems good")
 ## Real motion from clips
 
 How the rider's body is taken from real clips and photos, and how it keeps time with the board: [board-rider](board-rider.md).
+
+## Sliding out of a carve (2026-12-27)
+
+Finn, of the tracked slides: "That's good for popping it out straight to 90 degrees, but you want to be able to do it from that compacted stance in the
+turn." The board already does it; nothing in board.js changed. Measured, downhill board at 30 mph, lean held at 0.9, R2 for 1.2 s: with no R2 your way
+turns 43 degrees; 0.3 in, 55 (deck 25 degrees off); 0.6 in, 41 (deck 48); right in, 12 (deck 85). So a light squeeze tightens the turn, half holds it, and
+square across is the speed dump that goes straight (a wheel square to the road has no force left across it). The deck goes the way you lean, with no wait.
+`tools/boardcheck.mjs` holds this. The body for it (starting from the crouch of the carve) is the motion thread's, in boardmoves.js. Unfelt by Finn.
