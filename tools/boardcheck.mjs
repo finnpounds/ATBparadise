@@ -3,10 +3,11 @@
 // check.mjs runs it once, with the map-less check. What it holds to is how the board is meant to ride, with room to tune inside.
 import { fileURLToPath } from 'node:url';
 import { makeHill, makeStreet, tightest, START, HALF } from '../src/boardhill.js';
-import { newBoard, step, speed, angle, switched, autopilot, hips, trigger, WHEELS, FEEL } from '../src/board.js';
+import { newBoard, step, speed, angle, switched, autopilot, hips, trigger, WHEELS, FEEL, BOARDS } from '../src/board.js';
 import { makeGround, boardAt } from '../src/boardground.js';
 import { ready } from '../src/grind.js';
 import { newMove, playMove } from '../src/boardmoves.js';
+import { PARTS, SLOTS, setupOf, fit, buy, changes } from '../src/boardparts.js';
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), D = Math.PI / 180, MPH = 2.236936, FT = 3.28084, DT = 1 / 60, NONE = { lean: 0, tuck: 0, slide: 0, brake: 0, push: false };
 
@@ -174,6 +175,15 @@ export function checkBoard(say = () => {}) {
       want(bit.bite && !straight0.bite && !away.bite && !square.bite, 'the wheels bite when they should not, or do not when steered with the nose');
       want(bit.turned > straight0.turned + 8 && bit.turned < bit.nose && straight0.turned < 9 && bit.kept > 0.65   /* (a bite took you past the nose, 41 degrees, until Finn, 2026-12-28: hook-ups "change your direction too much") */ && !bit.fell && bit.rough < 0.45, `biting out of a slide: ${bit.turned.toFixed(0)} degrees round (${straight0.turned.toFixed(0)} straightened), ${(bit.kept * 100).toFixed(0)}% kept, roughness ${bit.rough.toFixed(2)}`);
     }
+    // the frame the wheels grip in (2026-12-28): after a big slide on the race wheels it swung your way at up to 435 degrees a second for a frame or two
+    {
+      const open = land(() => 0), fastest = (wheels, lean) => { const b = boardAt(open, 0, 0, 0, 13.4, { board: 'downhill', wheels }), st = {}; let chi = b.chi, pk = 0;
+        for (let t = 0; t < 3.2; t += DT) { step(b, { ...NONE, lean, slide: trigger(st, t > 0.6 && t < 1.6 ? 1 : 0, lean, b) }, DT, open); const d = Math.abs(Math.atan2(Math.sin(b.chi - chi), Math.cos(b.chi - chi))) / DT / D; chi = b.chi; if (t >= 1.6) pk = Math.max(pk, d); }
+        return pk; };
+      const pks = ['race', 'freeride'].flatMap(w => [0, 0.8].map(lean => ({ w, lean, pk: fastest(w, lean) })));
+      say('Letting go of a full R2 slide from 30 mph, the fastest your way swings: ' + pks.map(r => `${r.w} wheels${r.lean ? ', leaning' : ''} ${r.pk.toFixed(0)}`).join('; ') + ' degrees a second');
+      for (const r of pks) want(r.pk < 66, `the ${r.w} wheels gripping after a full slide${r.lean ? ', leaning' : ''} swing you at ${r.pk.toFixed(0)} degrees a second`);
+    }
     // the lean stick alone (Finn, 2026-12-27: "twitchy and weird and kind of out of control"): right over, held, is a carve the wheels hold at every speed
     {
       const open = land(() => 0), over = (board, mph) => { const b = boardAt(open, 0, 0, 0, mph / MPH, { board }); let g = 0, off = 0, loose = false, t9 = 0; const gs = []; for (let t = 0; t < 1.5; t += DT) { step(b, { ...NONE, lean: 1 }, DT, open); const a = Math.hypot(b.ax, b.az) / 9.81; gs.push(a); g = Math.max(g, a); off = Math.max(off, Math.abs(angle(b)) / D); if (b.events.some(e => e.loose)) loose = true; } t9 = gs.findIndex(a => a > 0.9 * gs.at(-1)) * DT; return { g: gs.at(-1), peak: g, off, loose, fell: !!b.fall, t9 }; };
@@ -231,6 +241,42 @@ export function checkBoard(say = () => {}) {
     say(`A rail 16 inches up, 26 ft long: an ollie on to it slides ${along ? (along.run * FT).toFixed(0) : 0} ft along it; turned in the air, ${square?.across ? `${(square.run * FT).toFixed(0)} ft square to it` : 'not square'}`);
     want(along && !along.across && along.run > 5, `an ollie beside a rail: ${along ? `${along.run.toFixed(1)} m` : 'not on it'}`);
     want(square && square.across && square.run > 4, `turned a quarter in the air on to a rail: ${square ? `${square.across ? 'square' : 'along'}, ${square.run.toFixed(1)} m` : 'not on it'}`);
+  }
+  // The parts you can buy (boardparts.js; Finn, 2026-12-28: "have boards and wheels and stuff you can buy"). A board as it came must be exactly the standard, and
+  // no part, nor any wild mix of them, may bring the twitch back: that is held to the span of the four stock sets and to what a stock board does out of a slide.
+  {
+    const open = makeGround({ height: () => 0, surfaceAt: () => 'road', GRINDS: [], HALF: 1e5 }), steep = straight(16);
+    const slid = (board, setup, wheels) => {      // R2 for a second at 30 mph, then nothing: how fast your way swings as it hooks up, and how far. (A mean of four slides: the fastest frame of one is luck)
+      let swing = 0, far = 0, trace = '', fell = null;
+      for (const r2 of [0.35, 0.5, 0.7, 1]) {
+        const b = boardAt(open, 0, 0, 0, 13.4, { board, setup, wheels }), st = {}; let most = 0, was = 0;
+        for (let t = 0; t < 2.2; t += DT) { step(b, { ...NONE, slide: trigger(st, t < 1 ? r2 : 0, 0, b) }, DT, open); if (t < 1) was = b.chi; else most = Math.max(most, Math.abs(b.turnRate) / D); trace += b.x.toFixed(6) + b.h.toFixed(6); }
+        swing += most / 4; far += Math.abs(b.chi - was) / D / 4; fell ??= b.fall;
+      }
+      return { swing, far, trace, fell };
+    };
+    const kinds = ['downhill', 'cruiser', 'park'];
+    for (const k of kinds) want(slid(k).trace === slid(k, {}).trace && changes(k, {}) === null, `${BOARDS[k].name}: a board with nothing bought on it does not ride as the standard`);
+    const held = (board, setup, mph) => { const b = boardAt(open, 0, 0, 0, mph / MPH, { board, setup }); let loose = false; for (let t = 0; t < 1.5; t += DT) { step(b, { ...NONE, lean: 1 }, DT, open); if (b.events.some(e => e.loose)) loose = true; } return !loose; };
+    const wobbles = (board, setup) => { const b = newBoard(steep, 20, 3, { board, setup }); for (let t = 0; t < 40 && !b.fall; t += DT) { step(b, NONE, DT, steep); if (b.shake > 0.3) return speed(b) * MPH; } return 99; };
+    const wild = { downhill: [{ deck: 'rayne-libido', front: 'paris-50', rear: 'caliber-50', wheels: 'cuei-killers' }, { deck: 'landyachtz-evo', front: 'caliber-50', rear: 'rogue-30', wheels: 'speed-vent', bearings: 'bronson-g3' }, { front: 'rogue-30', rear: 'paris-50' }],
+      cruiser: [{ deck: 'landyachtz-dinghy', front: 'paris-50', rear: 'paris-50', wheels: 'snakes', bearings: 'bronson-g3' }], park: [{ deck: 'powell-flight', front: 'independent-ti', rear: 'independent-ti', wheels: 'dragons', bearings: 'bronson-g3' }] };
+    const stock = {}; let n = 0, worst = 0, shakes = 99;
+    for (const k of kinds) for (const setup of [...PARTS.filter(p => p.kinds.includes(k)).map(p => p.slot === 'truck' ? { front: p.id, rear: p.id } : { [p.slot]: p.id }), ...wild[k]]) {
+      const id = `${k}, ${Object.values(setup).join(' + ')}`, b = boardAt(open, 0, 0, 0, 10, { board: k, setup }), W = b.W, s = slid(k, setup), base = stock[k + b.wheels] ??= slid(k, null, b.wheels), shake = wobbles(k, setup); n++;
+      worst = Math.max(worst, s.swing / base.swing); shakes = Math.min(shakes, shake);
+      want(W.ease >= 0.9 && W.ease <= 2.8 && W.peak >= 5.5 * D - 1e-9 && W.peak <= 9 * D + 1e-9 && W.grip >= 0.87 && W.grip <= 1.6 && W.slide >= 0.52 && W.slide <= 0.65 * W.grip && W.roll >= 0.0085 && W.roll <= 0.022, `${id}: wheels outside the span the longboard was tuned in`);
+      want(!s.fell && s.swing < base.swing * 1.25 && s.far < base.far + 2, `${id}: hooks up at ${s.swing.toFixed(0)} degrees a second and ${s.far.toFixed(0)} round, the stock board on such wheels at ${base.swing.toFixed(0)} and ${base.far.toFixed(0)}`);
+      want([18, 40, 55].every(mph => held(k, setup, mph)), `${id}: the lean stick alone breaks the wheels loose`);
+      want(shake >= 35, `${id}: wobbles stood up at ${shake.toFixed(0)} mph`);
+    }
+    say(`Parts to buy: ${PARTS.length}, tried in ${n} set-ups. The quickest hook-up is ${worst.toFixed(2)} times the stock board's on the same kind of wheel; the first wobble stood up at ${shakes.toFixed(0)} mph`);
+    // buying and fitting
+    const st = { caps: 20 }, got = [buy(st, 'stimulus'), buy(st, 'stimulus'), buy(st, 'kegel')];
+    want(got.join() === 'got,have,caps' && st.caps === 3, `buying wheels: ${got.join()}, ${st.caps} caps left of 20`);
+    want(fit(st, 'cruiser', 'wheels', 'stimulus') && !fit(st, 'park', 'wheels', 'stimulus') && !fit(st, 'downhill', 'wheels', 'kegel') && setupOf(st, 'cruiser').wheels === 'stimulus' && !Object.keys(setupOf(st, 'downhill')).length, 'a part goes on a board it does not fit, or before it is yours');
+    fit(st, 'cruiser', 'wheels', null); want(!Object.keys(setupOf(st, 'cruiser')).length && !Object.keys(setupOf({}, 'park')).length, 'the wheels it came with do not go back on');
+    want(new Set(PARTS.map(p => p.id)).size === PARTS.length && PARTS.every(p => p.price > 0 && p.says && p.kinds.length && (p.slot === 'truck' || SLOTS.some(s => s.id === p.slot))), 'a board part has no price, no words or nowhere to go');
   }
   return bad;
 }
