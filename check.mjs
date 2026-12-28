@@ -1362,8 +1362,8 @@ if (!process.env.MAP) {
     const HUB = { 'dottie-rowlock': 'dottie-capstan-hub', 'koronka-lace': 'koronka-spindle-hub', 'kitamori-rainshadow': 'kitamori-rainshadow-hub', 'kitamori-kamoshika': 'kitamori-kamoshika-hub', 'knurl-landslide': 'knurl-landslide-hub', 'kitamori-towpath': 'kitamori-towpath-hub', ...Object.fromEntries([...YEAR_BOXES, ...MORE_BOXES].map(g => [g.id, `${g.id}-hub`])) };
     const DROPS = { frame: 'all-city-space-horse', bars: 'salsa-cowchipper', brakes: 'kitamori-towpath-disc', levers: 'kitamori-towpath-levers', rotors: 'kitamori-towpath-160', rims: 'velocity-cliffhanger' }, told = [];
     for (const g of [...SET_BOXES, ...YEAR_BOXES, ...MORE_BOXES]) {
-      const want = { rims: 'sun-rhyno-lite', ...(g.id === 'kitamori-towpath' && DROPS), hubs: HUB[g.id], ...g.parts }, b = norm({ ...plain, ...want });
-      const q = gears(Object.fromEntries(Object.keys(b).map(s => [s, PARTS[s]?.find(p => p.id === b[s])]))), lost = Object.keys(want).filter(s => b[s] !== want[s]), wrong = q.notes.filter(n => !/^Friction shifting|^The 130 mm hub/.test(n));
+      const want = { rims: 'sun-rhyno-lite', ...(g.id === 'kitamori-towpath' && DROPS), ...(g.id === 'haguruma-banked' && { frame: 'surly-steamroller', rims: 'velocity-deep-v' }), hubs: HUB[g.id], ...g.parts }, b = norm({ ...plain, ...want });
+      const q = gears(Object.fromEntries(Object.keys(b).map(s => [s, PARTS[s]?.find(p => p.id === b[s])]))), lost = Object.keys(want).filter(s => b[s] !== want[s]), wrong = q.notes.filter(n => !/^Friction shifting|^The 130 mm hub|^Fixed gear: no coasting/.test(n));
       told.push(`${g.name} ${q.shift.toFixed(2)}`);
       if (lost.length || wrong.length) bad.push(`${g.name}: ${[...lost.map(s => `${want[s]} (${no(s, PARTS[s].find(p => p.id === want[s]), b)})`), ...wrong].join('; ')}`);
     }
