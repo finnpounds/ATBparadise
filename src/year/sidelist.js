@@ -29,12 +29,25 @@ export const SIDES = {
     { id: 'fish', at: [60, 150, 0.6], frozen: true, open: c => c.part === 'slope' },      // (frozen: out on the lake, and only open while that is ice)
     { id: 'cocoa', at: [128, 30, 2.4], end: [130, 122.6], ice: [60, 150], open: c => c.part !== 'thaw' },      // to Otto: on the shore till the lake freezes, and then out on it (fish)
   ],
+  highflange: [
+    { id: 'sketches3', words: 'sketches', open: () => true, spots: [[62, 8, 5.2], [38, -592, 2.6], [-70, -300, 0.4], [330, 150, 4.6], [612, -62, 4]] },
+    { id: 'posters', at: [30, -12, 0.4], open: () => true, spots: [[-52, 8, 2.4], [72, 22, 4.4], [4, -44, 0.2], [30, 150, 3.6], [-300, 90, 1.7]] },
+    { id: 'lost', at: [600, -96, 5.2], open: () => true, spots: [[575, -62], [545, -75], [565, -120], [612, -52], [628, -108]] },
+    { id: 'road', words: 'road', at: [38, -592, 0.6], end: [335, -271], secs: 115, open: () => true },
+    { id: 'cones', at: [5, -6, 0.4], first: [-3, -14], step: [0.2, -8.5], n: 9, open: () => true },
+    { id: 'pig', at: [66, 34, 3.8], pen: [74, 24, 1.83], loose: [122, 11], open: () => true },
+    { id: 'maypole', at: [15, 68, 3.9], pole: [4, 60], open: () => true },
+    { id: 'express', at: [-486, 162, 2], open: () => true },
+    { id: 'throws', at: [600, -192, 0.6], disc: true, open: () => true, spots: [[608.3, -167.9], [624.5, -156.6], [633.6, -140.8], [626.9, -123.6], [642, -120], [651.8, -99.6]] },
+    { id: 'rolls', at: [40, -62, 0], open: () => true },
+  ],
 };
 // Any THREE of an island's nine send the train on (Finn, 2026-12-27: "make it so that maybe you only have to fill out like 3 things on the tree, but there are 9 to do or something. and they're all really good and you can
 // do them all if you want"). Mo's disc and Walt's rod are two of them (lenders.js: note()d, not kept here). Wren's drawings and Dot's flat are over and above.
 export const THREE_OF = 3, NINE = {
   tutorial: ['race', 'signs', 'gull', 'record', 'mail', 'kite', 'mo', 'walt', 'finn'],
   wheelhouse: ['bread', 'hats', 'wood', 'lamp', 'sled', 'cans', 'fish', 'cocoa', 'bells'],      // (the bells and the fish are January's; the rest are open by the time the train is)
+  highflange: ['posters', 'lost', 'road', 'cones', 'pig', 'maypole', 'express', 'throws', 'rolls'],
 };
 export const isDone = (id, state, noted) => id === 'mo' || id === 'walt' ? !!noted(id) : !!state.sides?.[id]?.done;
 export const hung = (map, state, noted) => (NINE[map] ?? []).filter(id => isDone(id, state, noted));
