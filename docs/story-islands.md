@@ -26,6 +26,24 @@ What holds for all of Story mode is in [story-mode.md](story-mode.md), the water
 - The dominoes rival at Quarry Hill is Elmer, not Walt (Finn: "different names needed for different characters").
 - Looked at in pictures, scene by scene, and all nine jobs done by a bot. Guesses: how far each bucket raises the puddle, what slops and how fast, how long each still of the summer stays. Not tried: a real controller, a phone, the sound, the whole of it in one go. All the words are Claude's.
 
+## The first train, and the first evening, again (2026-12-28): the end
+Two parts: `first` (`first(T, chris)` in `falltrain.js`) and `homeward` (`homeward.js`: `grass`, `through`, `two`, `pothole`, `ticket`, `after`). Hold all of it back from Finn: it is how the story ends.
+- **Seen from behind.** The train is chapter one's, from the seat behind yours: Chris's first two words to you are the same, the water that ran out of the book runs down the floor to your boots, and there is an orange each. The lane is `dusk.js`'s, lamps and "Evening!" and all, from the grass. If either of those changes (the hour, where you ride, what is said), these change with it.
+- **"How many of you are out tonight?" "Three."**: the you who came in October, the you from April in the yellow jacket (`april.js`, `into`), and you.
+- **Why Wren can get home**: Lamp Lane is where she went in, and it was never filled in. It has rained up to the sign, so it is as deep as the train's, a whole year. Nobody says so.
+- **Hal's letter** said goodbye, and Hal wants it back. Then the list's last line, mended by two people, and what was mended is ridden over by Pim.
+- **The ticket home** is good any day, so it is a bookmark. Then there is one more thing on the list. Nobody says you are staying.
+- After that Little Ringham is yours in October, with Wren riding along (`along` in `before.js`).
+- Looked at in pictures from start to finish, played by a bot. Not tried: a real controller, a phone, sound, frame rate. All the words are Claude's.
+
+## The last train, and the night before (2026-12-28)
+Finn's idea, 2026-12-27: "the train goes through a big puddle ... the seasons change and all of a sudden you're alone on the train, or there's just one more person". Two parts: `last` (`last(T)` in `falltrain.js`) and `before` (`before.js`, on Homespoke: `line`, `ride`, `window`, `after`). Hold back from Finn: who the other person is, and all of `before`.
+- **Under four times**: the train dips through the flood, and each time it comes up it is half a year or so earlier (the season `deep` in `train.js`), the pinwheel turns the other way, and there are fewer people aboard. Dot asks "Does anybody mind?" and nobody does: they all go home by it.
+- **Homespoke, a year back.** `OCT` in `before.js` is 7.4: the months here run half a month ahead of the calendar (9.6 is December). Wren rides with you (`along`): in your tracks when far off, and beside you, never behind, when near, because behind you is where you look from.
+- **The loop closes at the window.** The book you were given in chapter one is the one you put in your own envelope. You reach in only while the you inside is packing with his back turned; the rule is never let yourself see you. "It's only the cat." is what you said that night.
+- The bench by the lake can be taken any number of times: `until` runs it as an aside inside the free stretch. An offer's `go` is a plain function; one that returns `D.aside(...)` does nothing at all.
+- Looked at in pictures, played by a bot. Not tried: a real controller, a phone, sound, frame rate. All the words are Claude's.
+
 ## September on The Big Ring (2026-12-28)
 Finn: "and keep building out the story", "I don't want anything rushed", "real world building". Two parts: `sept` (the train, `falltrain.js`) and `winds` (`winds.js`: `still`, `four`, `tower`, `rain`, `after`). Words in `fallwords.js`, props in `windthings.js`, the eleven people in `winders.js`. `carry.after` puts you on the train.
 - **One plain thing**: no wind, so no rain. The vane on Hollis's clock tower has stopped, and four people, one in each corner of the island, each have something of their own that has stopped too: an alphorn in two halves (north, the Alm), a paper carp 43 feet long (east, Pine Beach), Keyhole Arch full of tumbleweed (south), a boat with her sails down (west). Any order. Then the vane, then the rain.
@@ -34,5 +52,5 @@ Finn: "and keep building out the story", "I don't want anything rushed", "real w
 - **The rain**: `flood()` over College Avenue (`AVENUE`), and in it it is March, the way every puddle is half a year back: blossom and kites are `only()` in the water. Nobody says so.
 - The train jumps from July to September with a title and one line, as `over` does from October to November. The pinwheel goes round for as long as the train does, and stops at the platform.
 - Explore's own tours of the island (the gondola, Greta's card) are off in a story (`BARE` in `main.js`).
-- The Big Ring has no nine side things yet, so nothing waits for three of them. The story stops at `after`: the last train isn't built.
+- The Big Ring has no nine side things yet, so nothing waits for three of them. `after` puts you on the last train.
 - Looked at in pictures, scene by scene, played by a bot. Guesses: how fast you must go through the arch (12 mph), how long the horn's three breaths take, the 1.3 s to pull on the rope. Not tried: a real controller, a phone, the sound, the frame rate in the rain. All the words are Claude's.

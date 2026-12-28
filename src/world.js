@@ -306,9 +306,9 @@ export function treadWays(ways) {
     }
   }
 }
-// A road's corners from a on moved late (toproads.js), as many as there were, so that whatever counts along it still counts right: it is looked up and paved where it is now, and what was paving is whatever else runs there, or grass.
+// A road's corners from a on moved late (toproads.js, oldline.js), as many as there were, so that whatever counts along it still counts right: it is looked up and paved where it is now, and what was paving is whatever else runs there, or grass.
 export function moveRoad(p, a, pts) {
-  const was = p.pts.slice(2 * a, 2 * a + pts.length), road = NAMES.indexOf('road'), empty = NAMES.indexOf('grass'); p.pts = [...p.pts]; pts.forEach((v, i) => { p.pts[2 * a + i] = v; });
+  const was = p.pts.slice(2 * a, 2 * a + pts.length), road = NAMES.indexOf(p.surface), empty = NAMES.indexOf('grass'); p.pts = [...p.pts]; pts.forEach((v, i) => { p.pts[2 * a + i] = v; });
   const xs = p.pts.filter((_, i) => i % 2 === 0), zs = p.pts.filter((_, i) => i % 2); BOXES.set(p, [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)]);
   NEAR.clear(); ORDER.clear(); for (const q of PATHS) indexPath(q);
   const by = (line, r, each) => { for (let i = 0; i + 3 < line.length; i += 2) for (let k = 0; k <= 6; k++) { const x = line[i] + (line[i + 2] - line[i]) * k / 6, z = line[i + 1] + (line[i + 3] - line[i + 1]) * k / 6; for (let cx = x - r; cx <= x + r; cx += 0.5) for (let cz = z - r; cz <= z + r; cz += 0.5) if ((cx - x) ** 2 + (cz - z) ** 2 <= r * r && inside(cx, cz) && grid[cell(cx, cz)] < WATER0) each(cx, cz); } };
@@ -999,8 +999,8 @@ export function onFloor(x, z, margin = 0) {
   for (const f of FLOOR_AT?.get(floorKey(x, z)) ?? NONE) if (offFloor(f, x, z) <= margin && !beneath(floorTop(f, x, z), f)) return f;
   return null;
 }
-// Boards, or a lift station's floor: nothing grows there (meadow.js, flowers.js, plants.js).
-export const underFloor = (x, z) => onDeck(x, z) || !!onFloor(x, z, 0.1);
+// Boards, or a lift station's floor: nothing grows there (meadow.js, flowers.js, plants.js), wherever you are standing when it is asked: from the bottom of a hill the floors up it count too.
+export const underFloor = (x, z) => onDeck(x, z) || !!onFloor(x, z, 0.1) || !!FLOOR_AT?.get(floorKey(x, z))?.some(f => !f.over && offFloor(f, x, z) <= 0.1);
 // deck: false gives the ground under a covered bridge or a skinny rather than its deck (the terrain is drawn that way).
 // berms: false gives it without them, null without them or the jumps (what a berm is graded on).
 export function height(x, z, deck = true, berms = true) {
@@ -1089,7 +1089,7 @@ export const FOOTBRIDGES = [];   // the ones layFootbridges (at the end of this 
 export const DRAWBRIDGE_SPOTS = (PLACES.drawbridges || []).map(o => o.a ? { ...o, br: { name: o.bridge, a: o.a, b: o.b, w: o.w, len: Math.hypot(o.b[0] - o.a[0], o.b[1] - o.a[1]), heading: Math.atan2(o.b[0] - o.a[0], o.b[1] - o.a[1]) } } : o);     // a map's own moving bridges (drawbridges.js); one with its own ends (a, b) is a new bridge, put up by layCrossings
 // How high a bridge's side stands over its deck, as main.js, crossingMesh.js and drawbridgeMesh.js draw it: over that there is only air, so a horse or a rider high enough goes over it (Finn, 2026-12-28: "the collision boxes on
 // bridge railings are far too high"). A covered one's is boarded to the roof.
-const SIDES = { river: 0.97, foot: 1.1, boardwalk: 1.02, arch: 0.96, stone: 0.96, span: 1.1, truss: 2.7 };
+const SIDES = { river: 0.97, foot: 1.1, boardwalk: 1.02, arch: 0.96, stone: 0.96, span: 1.1, truss: 2.7, viaduct: 0.92 };
 export const sideOf = br => SIDES[br.style] ?? (br.high || br.draw || DRAWBRIDGE_SPOTS.some(o => o.br === br) ? 1.12 : Infinity);
 export const BRIDGES = (PLACES.bridges || []).map(({ n, a, b, w, style }) => ({ name: n, a, b, w, style, len: Math.hypot(b[0] - a[0], b[1] - a[1]), heading: Math.atan2(b[0] - a[0], b[1] - a[1]) }));
 for (const b of BRIDGES) { b.ya = height(...b.a, false); b.yb = height(...b.b, false); }
@@ -4483,6 +4483,29 @@ export function putUp(box, [x, z, r], clear) {
   BUILDINGS.push(box);
   dropTrees((px, pz) => Math.abs(px - x) < r + 2 && Math.abs(pz - z) < r + 2 && clear(px, pz));
   for (const list of [BUSHES, PLANTS]) for (let i = list.length; i--;) if (Math.abs(list[i][0] - x) < r + 2 && Math.abs(list[i][1] - z) < r + 2 && clear(list[i][0], list[i][1])) list.splice(i, 1);
+}
+
+// Ground cut or filled by hand, last of all (oldline.js): over the box from (x0, z0) to (x1, z1), f(x, z, h) says what a metre's corner becomes, [how much of it, the height], or nothing where it stays.
+export function shapeLand(x0, z0, x1, z1, f) {
+  x0 = Math.floor(x0); z0 = Math.floor(z0); const g = { x0, z0, nx: Math.ceil((x1 - x0) / FLOW_CELL) + 1, nz: Math.ceil((z1 - z0) / FLOW_CELL) + 1, jumps: [] };
+  g.x1 = x0 + (g.nx - 1) * FLOW_CELL; g.z1 = z0 + (g.nz - 1) * FLOW_CELL; g.W = new Float32Array(g.nx * g.nz); g.A = new Float32Array(g.nx * g.nz);
+  for (let j = 0; j < g.nz; j++) for (let i = 0; i < g.nx; i++) {
+    const x = x0 + i * FLOW_CELL, z = z0 + j * FLOW_CELL, q = f(x, z, height(x, z, false)); if (!q) continue;
+    g.W[j * g.nx + i] = q[0]; g.A[j * g.nx + i] = q[0] * q[1];
+  }
+  flowRaster.push(g);
+}
+// A trail that ran over a river on a dam of earth gets a bridge there instead, with the river open under it (oldline.js). br: { name, style, a, b, w, surface }, a and b on the trail. It is as the bridges over the
+// gaps are: `feetAt` says whether you are up on it or down below. `low(x, z, h, deck)` is the ground under it, deck the height of the road there.
+export function layOver(br, low) {
+  const len = Math.hypot(br.b[0] - br.a[0], br.b[1] - br.a[1]), heading = Math.atan2(br.b[0] - br.a[0], br.b[1] - br.a[1]), s = Math.sin(heading), c = Math.cos(heading);
+  Object.assign(br, { len, heading, high: true, sag: 0, ya: height(...br.a, false), yb: height(...br.b, false) });
+  const m = br.room ?? br.w / 2 + 1.6, xs = [br.a[0], br.b[0]], zs = [br.a[1], br.b[1]];
+  shapeLand(Math.min(...xs) - m, Math.min(...zs) - m, Math.max(...xs) + m, Math.max(...zs) + m, (x, z, h) => {
+    const dx = x - br.a[0], dz = z - br.a[1], u = dx * s + dz * c, v = Math.abs(dx * c - dz * s); if (u < 0.6 || u > len - 0.6 || v > m) return null;
+    const y = low(x, z, h, deckAt(br, u), u, v); return y < h ? [1, y] : null;
+  });
+  BRIDGES.push(br); return br;
 }
 
 // ---- Bridges over the gaps (Finn, 2026-12-22: "little rope bridges and various just cool types of bridges across any gap like this ... you should be

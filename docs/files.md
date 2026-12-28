@@ -145,6 +145,10 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/horseMesh.js` | How a horse looks and moves, for the herds and the ridden one, and you on its back. |
 | `src/horsecourse.js`, `src/horseplaces.js`, `src/horsecourseMesh.js` | The places only a horse gets up: the three kinds, laid on the land; the list of where they stand (written by `tools/horsespots.mjs`, never by hand); and how they look. |
 | `src/hikes.js`, `src/hikespots.js` | Footpaths, stairs, boardwalks, lookouts and slides (docs/hikes.md): how each is laid on the land and what of it can be stood on, no rendering; and the list of where they run, written by `tools/hikespots.mjs`. |
+| `src/lightworks.js`, `src/lightspots.js`, `src/lightworksMesh.js` | The light rooms and the vaults over trails (docs/light-rooms.md): their kinds, walls, floors and colours, no rendering; where they stand, written by `tools/lightspots.mjs`; how they look, and sitting in one. |
+| `src/lighthillsMesh.js`, `src/lampwaterMesh.js` | The light rooms that are built into the land, drawn: the stepped room in a hillside, the hills of turf, the one with coloured glass in its roof; and the lamps over still water, with their reflections. |
+| `src/artSign.js` | The small sign beside a sculpture or a light room: title, maker, what it is made of, one line. Both use this one. |
+| `tools/lightspots.mjs`, `tools/lightwalk.mjs` | Finds places for the light rooms and writes `src/lightspots.js`; walks into each and rides each vault, there and for check.mjs. |
 | `src/hikeMesh.js`, `src/hiking.js` | How the footpaths are drawn, made as you come near; and what there is to do on them: registers, cairns, bells, spyglasses, coolers, the ride down a slide. |
 | `tools/hikespots.mjs`, `tools/hikewalk.mjs` | Finds where footpaths run and writes `src/hikespots.js` (all islands in about 100 s; `MAP=paradise` prints one); and the walker sent along each, both ways, there and by check.mjs. |
 | `src/ways.js`, `src/wayspots/`, `src/wayMesh.js` | New trails, short cuts to find and worn paths, on every island (docs/trails.md, "More ways through the country"): laying them and finding them, no rendering; where they go, a file an island; and the painted boards of the short cuts you have found. |
@@ -173,6 +177,9 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/shotspots.js`, `src/shotMesh.js` | The shooting stands of the story's six islands, each a scene of its own, laid last (no rendering; docs/shooting.md); how they look, one draw call a stand. |
 | `src/beachspots.js`, `src/beachMesh.js` | The swimming beach by a rope swing on each of the story's six islands, laid last (no rendering; docs/water.md); how it looks, one draw call. |
 | `src/campspots.js`, `src/campMesh.js` | What somebody built at each camp of the story's six islands, laid last (no rendering; docs/nights.md); how it looks, one draw call a camp. |
+| `src/oldline.js`, `src/oldlineMesh.js`, `src/oldlinePlay.js` | Clearanceville's old railway (docs/old-line.md). oldline.js, no rendering: where everything is along it, the viaduct, how a signal moves; how it looks; the signals clearing for you, the people, what there is to do. |
+| `src/leftThings.js`, `src/leftMesh.js` | What people left on every island: where and what, laid last (no rendering); how it looks, and the letters cut and pencilled. |
+| `tools/leftspots.mjs` | Finds empty ground with a view for what people left (`MAP=redwood node tools/leftspots.mjs`, half a minute); `emptyGround` asks what is within reach of a place, for check.mjs too. |
 | `src/modern.js`, `src/modernspots.js` | The concrete, glass and turf buildings: how big everything in each kind is, what is stood on, ridden and sat on, laid last (no rendering; docs/modern.md); and where they stand, written by `tools/modernspots.mjs`. |
 | `src/modernMesh.js`, `src/modernLife.js` | How those look, one draw call each; their lamps, their snow, and who lives in one. |
 | `tools/modernspots.mjs`, `tools/wholeland.mjs` | What finds their places (what each island gets and why is its `WISH`), and the whole land laid as main.js lays it, read out of main.js, for a tool that puts something down after all the rest. |
@@ -183,7 +190,6 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `tools/tradespots.mjs` | Finds a place for one: level, by a road, clear of everything. |
 | `src/discholes.js`, `src/discMesh.js` | The disc golf courses drawn by hand, a hole at a time, and laid last of all in place of the searched ones (no rendering; docs/golf.md); how every disc golf course looks: tees, signs, baskets, what is in the way. |
 | `src/art.js`, `src/artSpots.js` | The sculptures (docs/art.md): who makes them, what each kind is and what of it is solid, laid last (no rendering); where each stands, written by the tool. |
-| `src/artSign.js` | The small sign beside a sculpture or a light room: title, maker, what it is made of, one line. Both use this one. |
 | `src/artMesh.js`, `src/artWorks.js`, `src/artStone.js`, `src/artMirror.js`, `src/artFigures.js` | The sculptures brought in as you come to them; how each is drawn and the light it throws; polished stone, colored glass, the ruled disc; the mirrors; who sat for the small bronzes. |
 | `src/artFolk.js` | The makers in their yards, the people who come to look, and what you can do at a sculpture. |
 | `tools/artspots.mjs`, `tools/artkeep.mjs` | Finds where the sculptures stand and writes `src/artSpots.js` (about 3 minutes; ids after it do only those islands); the ground the stories need kept clear. |
@@ -203,6 +209,11 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/sheepdog.js`, `src/sheepdogMesh.js`, `tools/dogbot.mjs` | Loch Ring's sheepdog trials: the field, the sheep's minds and the rules; how it looks; and a computer dog that proves it can be done (`MAP=highland node tools/dogbot.mjs`). |
 | `src/liftlines.js` | Where each lift's cable goes (`cableY`) and `fitLifts()`, the last thing laid: a tower on every brow a chair would touch, none in a hollow the cable can span, trees in the chairs' way felled. No rendering. |
 | `src/railway.js`, `src/trains.js` | The Loop Line's railway. railway.js, no rendering: four lines straight out from Hollis Central (over the town's station) to each halt, a height profile found by a search (viaducts, cuttings, tunnels, never low across a trail), rack lines past 8%, piers, portals, the shuttles' timetable (`shuttle`), the legs of a ride (`legs`). trains.js draws the track and trains and runs a ride (main.js's `railFrame`). |
+| `src/profile.js` | The heights a railway takes over the land, found by a search; used by railway.js and stations.js. Knows no map. |
+| `src/stations.js` | Every other island's railway from its station: the way it goes, its height, piers, decks, tunnel mouths, the stage over the sea, Sometime Halt. No rendering (docs/stations.md). |
+| `src/depots.js`, `src/stationKit.js`, `src/stationMesh.js` | What each island's station looks like, one entry an island; the parts they are made of; and what draws them, the line and the coach. |
+| `src/stationLife.js` | The train going out along its line and back, and who waters the flowers at Sometime Halt. |
+| `src/loopMesh.js` | Hollis Central and the Loop Line's halts, drawn. |
 | `src/metro.js`, `src/metroMesh.js` | The Wrenchberg Metro. metro.js, no rendering: five stations, four lines out from Wrenchberg Central, what each step runs through (hall, tunnel, mural, cavern, lanterns, glass under the lake, mouth, open on the lake bridge), the bridge's piers, laid last of all. metroMesh.js draws the ways down, the bridge and its train, the tubes (made on first ride, lit by themselves) and runs a ride from inside the car (main.js's `metroFrame`). |
 | `src/machines.js` | What can stand broken on Wrenchberg (lifts, mills, stations, the clock, brewery, ironworks, farm, lighthouse), the free spots to work at each, and the one question the drawing asks, `works(id)`; the story answers it through `ask(f)`. With no story everything works. No rendering. |
 | `src/machineMesh.js` | What stands at each machine: breaker boxes (green or red lamp), "not running" boards, gear cases, the brewery's chain, the ironworks' hammer and bellows, pumps, chimney smoke, the lighthouse's lamp. Moves while `works(id)`. Made when you first come within 170 m. Looks only. |
@@ -295,7 +306,9 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/year/heat.js` | The three trains of July (docs/story-islands.md). |
 | `src/year/flat.js` | Chapter seven of the book as Story mode plays it (docs/story-islands.md). |
 | `src/year/carry.js` | Back on Little Ringham in July: the last puddle, and everybody with something that holds water (docs/story-islands.md). |
-| `src/year/falltrain.js` | The trains of the fall: September, with a pinwheel in the window (docs/story-islands.md). |
+| `src/year/falltrain.js` | The trains of the fall: September, with a pinwheel in the window, the last one, under the water, and the first one again (docs/story-islands.md). |
+| `src/year/homeward.js` | The last of Story mode: the first evening from the grass, home through the last puddle, and filling it in (docs/story-islands.md). |
+| `src/year/before.js` | Homespoke a year back: the ride through town with Wren, the lake, your own window (docs/story-islands.md). |
 | `src/year/winds.js` | September on The Big Ring: four winds, the vane, the rain (docs/story-islands.md). |
 | `src/year/windthings.js` | The horn, the carp, tumbleweeds, the boat, the vane and ropes, for winds.js. |
 | `src/year/winders.js` | How the people of September look, and where they stand. |

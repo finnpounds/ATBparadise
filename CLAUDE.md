@@ -64,13 +64,16 @@ This file is loaded into every session, so it holds only what every change needs
 | [skiing](docs/skiing.md) | Skis in winter: how they ride, the runs beside the lifts, lifts on skis, sliding the game's rails, `?ski`. |
 | [ski-town](docs/ski-town.md) | Last Chair, the ski town on Wrenchberg. |
 | [modern](docs/modern.md) | Concrete, glass, turf. |
-| [hikes](docs/hikes.md) | Footpaths, stairs, lookouts and slides on every island. |
+| [hikes](docs/hikes.md) | Footpaths, stairs, lookouts, slides. |
+| [stations](docs/stations.md) | Railways. |
+| [light-rooms](docs/light-rooms.md) | Light rooms, vaults. |
 | [horses](docs/horses.md) | Riding them, where only they get up. |
+| [old-line](docs/old-line.md) | Old railway; things left. |
 | [railbike](docs/railbike.md) | The rail bike on Homespoke, its railway and quarry, and the echo (which the game never explains). |
 | [weather-adventures](docs/weather-adventures.md) | Homespoke's low tide road, frozen lake, snow day, fireflies, morning cloud. |
 | [cozy](docs/cozy.md) | Homespoke's sauna, balloon, market, rain bar, leaf piles, movie, Domino Street. |
 | [gardens](docs/gardens.md) | Gardens. |
-| [parts](docs/parts.md) | Frames, wheels, drivetrain, brakes, cables, stems, tyres, colours, framebuilding, paint: the rules and the catalogue. |
+| [parts](docs/parts.md) | Frames and all parts, colours, framebuilding, paint: the rules and the catalogue. |
 | [makers](docs/makers.md), [frames](docs/world-frames.md) | `?brands`. |
 | [bike-looks](docs/bike-looks.md) | How bikes and parts look. |
 | [garage-shops](docs/garage-shops.md) | Workshops, shelves, parts runs, complete bikes, stand and frame pile, frame papers, sharing. |
@@ -91,19 +94,19 @@ This file is loaded into every session, so it holds only what every change needs
 | [art](docs/art.md) | Sculptures. |
 | [scenery](docs/scenery.md) | Sky, clouds, far views, water, trees, plants, view distance, the headlamp. |
 | [wildlife](docs/wildlife.md) | Songbirds, birding, horses, cows, wildflowers. Legends: awards-passport.md; frogs, turtles: water.md. |
-| [speed](docs/speed.md) | Draw calls, triangles, what was measured, what to do with new props. |
+| [speed](docs/speed.md) | Draw calls, triangles, what was measured, new props. |
 | [sound](docs/sound.md) | How sounds are made, how loud. |
-| [music](docs/music.md) | The little tunes people, weather and mended things have: when they play, how one is written. |
+| [music](docs/music.md) | The little tunes: when they play, how one is written. |
 | [skill-tree](docs/skill-tree.md) | The apple tree in the yard: its 64 skills, lessons, teachers, where each is taught. |
 | [story](docs/story.md) | Chapters, cutscenes, loot, what opens when, Dana's bench. |
 | [moments](docs/moments.md) | Scenes you play in the repairs' story when something is mended, the cups in the shed. |
 | [rides](docs/rides.md) | Steps in the repairs' story that are done by riding: chasing, following, carrying level. |
 | [keys](docs/keys.md) | The Seven Keys: the outer islands' chapters in the repairs' story, and how to add one. |
-| [four-ten](docs/four-ten.md) | The 4:10: the suitcase that joins the stories, and playing a chapter of a told story from your own game. |
+| [four-ten](docs/four-ten.md) | The 4:10: the suitcase that joins the stories; a told story's chapter from your own game. |
 | [second](docs/second.md) | Second Best Day Ever, the other story: how its chapters are built, added to and tested. |
 | [second-played](docs/second-played.md) | Finn playing it. |
-| [owners](docs/owners.md) | Seven Owners, the story of one bike from 1974 to now: its chapters, what they must agree on, its bike and scratches. |
-| [study](docs/study.md) | Independent Study, the Harvard student's year: its chapters, rules for its words, how it is told. |
+| [owners](docs/owners.md) | Seven Owners, one bike from 1974 to now: its chapters, what they must agree on, its scratches. |
+| [study](docs/study.md) | Independent Study, the Harvard student's year: chapters, rules for its words. |
 | [water-story](docs/water-story.md) | Standing Water, the story in the reflections: how a puddle is made. |
 | [story-mode](docs/story-mode.md) | Story on the main menu: chapters, side quests, talk, what must not break. |
 | [story-islands](docs/story-islands.md) | Story mode past April. |
