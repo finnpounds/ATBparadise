@@ -848,7 +848,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     };
     // The saddlebag: what is being carried. Parcels take room, set by the rack or basket.
     const carry = roomOf(state, bagRoom(p)), used = state.parcels.reduce((n, q) => n + q.size, 0) + kitRoom(state), pct = c => `${Math.round(c * 100)}% condition`;
-    const partOf = (of, id) => PARTS[of].find(q => q.id === id);
+    const partOf = (of, id) => PARTS[of]?.find(q => q.id === id);
     // A row at the counter; one with a part (of, id) is a tile with its picture.
     const item = (attrs, button, can, name, note, of, id, cond, on) =>
       `<li ${attrs}${of ? lore(partOf(of, id)) : ''} class="${of ? 'tile' : ''} ${can ? '' : 'locked'}">${of ? pic(of, id, on) : ''}${badge(cond)}${button ? `<button ${/ · \d+$/.test(button) ? 'class="price" ' : ''}${can ? '' : 'disabled'}>${button}</button>` : ''}<b>${name}</b><small>${note}</small></li>`;
