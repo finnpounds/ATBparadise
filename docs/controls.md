@@ -122,6 +122,10 @@ Controller, keyboard, touch and phone; the action button; rumble and triggers; g
   the ride pauses and a note asks for a button press once it is back; hiding the page lets go too. Rumble is one effect at a
   time, 0.12 s apart at least (the slide and chatter asked for up to 14 a second), faint buzzes skipped on an iPad or iPhone,
   and given up for the visit after three refusals. Checked with a fake pad in headless Chromium, not on an iPad.
+- **Shifts you can feel** (Finn, 2026-12-28: "a little controller haptic feedback when you shift could be nice. just a little"). A gear you change yourself is one short tick in the controller as the chain moves:
+  0.38 for 35 ms on a shifter with clicks, 0.3 for 28 ms a cog on a friction lever (it was 0.22 for 24), and a little deeper for the front (`SHIFT_FELT`, riding.js, so in every story too). Clicked while coasting, it comes with the chain
+  on the next pedal stroke. The automatic is silent. The tick holds the controller only for its own length (`brief` in `createRumble`), not the usual 0.12 s, so a landing just after a shift is still felt; on an iPad or iPhone the usual gap stays.
+  Goes with the Controller rumble setting. The strengths are guesses, not felt by Finn; tried with a made-up pad only.
 - Stuck (in a pond, in the trees, under a bank): R, or Options › Back to a path, puts the bike on the
   nearest dry, clear path corner (`world.rescue`). A prompt offers it after 3 s in water or going nowhere.
 - Carried by something (the bug audit, 2026-12-26): on a lift, a train, the metro, in a boat or a glider there is no bike under you to get off. △, Enter and d-pad down do nothing on a lift or a train (`doAction`), and H or the phone's "Off bike" (`stepOff`)
