@@ -17,8 +17,8 @@ const DOGS = {
 export const DOG = { name: (DOGS[MAP_ID] ?? DOGS.fells)[0], comes: 1800, time: 420, top: 8.2 };   // how far (m) and how long (s) it comes along; its best run, m/s
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), lerp = (a, b, k) => a + (b - a) * k;
 
-export function buildDog() {
-  const [, coat, pale, cloth] = DOGS[MAP_ID] ?? DOGS.fells, dark = 0x1b1817;
+export function buildDog(look = DOGS[MAP_ID] ?? DOGS.fells) {      // look: [name, coat, pale, bandana]
+  const [, coat, pale, cloth] = look, dark = 0x1b1817;
   const a = skeleton({ hip: 0.4, len: 0.46, w: 0.085, legR: 0.036, leg: coat, foot: pale });
   a.torso.add(blob(0.5, 0.27, 0.29, 0.72, coat, 0, 0.03, 0.22), blob(0.5, 0.29, 0.34, 0.4, coat, 0, 0.0, 0.4), blob(0.13, 0.8, 1, 0.7, pale, 0, -0.02, 0.52));
   a.head.position.y += 0.06;

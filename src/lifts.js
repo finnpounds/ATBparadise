@@ -97,7 +97,7 @@ export function drawLift(scene, l, flat) {
     }
   }
   for (const s of l.stops) steel.push(...station(l, s, kind, look.end));
-  const frame = new THREE.Mesh(boxes(steel), mat);
+  const frame = new THREE.Mesh(boxes(steel), mat); frame.userData.stations = true;
   frame.castShadow = true; frame.receiveShadow = true;
   scene.add(frame);
   const ts = l.towers.map(t => t.t), [ax, az] = l.from, [bx, bz] = l.to, sx = uz * look.across, sz = -ux * look.across;
@@ -156,7 +156,7 @@ function drawCable(scene, l) {
     const [hu, hv] = s.hut, x = s.x + ux * hu + uz * hv, z = s.z + uz * hu - ux * hv, y = world.height(x, z);
     housings.push([0.7, 1.1, 1.4, 0x3d6fa8, x, y + 0.55, z, heading], [0.74, 0.25, 1.44, 0xf4f1e6, x, y + 1.0, z, heading]);
   }
-  const box = new THREE.Mesh(boxes(housings), mat);
+  const box = new THREE.Mesh(boxes(housings), mat); box.userData.stations = true;
   box.castShadow = true;
   scene.add(box);
   const at = t => { const x = ax + ux * t * len + uz * v0, z = az + uz * t * len - ux * v0; return [x, world.height(x, z), z]; };
