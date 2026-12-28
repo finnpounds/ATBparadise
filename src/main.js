@@ -637,6 +637,7 @@ function skyNow(dt, going) {
   }
   if (grand > 0) { const g = grand * smooth(1, -6, sunUp); hemi.color.lerp(big === 'winter' ? VIOLET : ROSY, 0.3 * g); hemi.intensity *= 1 + 0.45 * g; }
   const moonlit = smooth(0.3, 0.1, day);             // nights a little brighter, so the land shows under the stars
+  if (lightworks?.gloom > 0.01) hemi.intensity *= 1 - 0.85 * lightworks.gloom;   // your eyes in the dark: among the lamps over water, and where the sun comes in by coloured glass
   sun.intensity *= 1 + 1.3 * moonlit; hemi.intensity *= 1 + (oldMoon ? 0.6 : 0.8 - 0.1 * moonlight) * moonlit;
   sun.target.position.set(bike.x, bike.y, bike.z);
   // The sea of cloud's colour: white in the sun, pink and gold low, deep blue by the moon, and the fog's own once you are down in it.
@@ -722,7 +723,7 @@ function skyNow(dt, going) {
   for (const t of townLights) t.light(night, state.clock);
   window.parks?.see(camera);
   nightNow = night;
-  lightworks?.frame(dt, { eye: camera.position, you: activities.walker()?.position ?? bike, up: sceneClock !== null || state.settings.daynight ? sunUp : null, dark: smooth(0.75, 0.15, day) });
+  lightworks?.frame(dt, { eye: camera.position, you: activities.walker()?.position ?? bike, up: sceneClock !== null || state.settings.daynight ? sunUp : null, dark: smooth(0.75, 0.15, day), sun: sun.intensity });
   piles?.frame((x, z) => look.at(x, z).snow, camera.position);
   houses?.frame(night, (x, z) => look.at(x, z).snow, camera.position);
   ourTown?.frame(night, sceneClock ?? state.clock, (x, z) => look.at(x, z).snow, camera.position, performance.now() / 1000, (x, z) => look.at(x, z), state.weather.wet || 0, scene.fog);

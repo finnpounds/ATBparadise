@@ -3,6 +3,9 @@
 // as you first come near, one a frame, and hidden far off. Nothing glows at an edge that faces the open: a mouth or a doorway is plain stone, and the light begins inside.
 import * as THREE from 'three';
 import { WORKS, KINDS, HOLES, VAULT, VIEWS, BANKED, MOUND, planOf, wallsOf, sizeOf, insideOf, rampHalf, lightNow, rideHues, along, beside } from './lightworks.js';
+import { hill, turf as green, sieve, nest, glassUniforms, SIEVE_LIGHT, HOLES_MOST, faceAt } from './lighthillsMesh.js';
+import { createLamps, climb } from './lampwaterMesh.js';
+import { signFor } from './artSign.js';
 import { alsoFire, LIGHT } from './sky.js';
 import { quest } from './pay.js';
 import { MAPS, MAP_ID } from './maps.js';
@@ -22,7 +25,8 @@ function gather() {
     col.set(hex); [a, b, c].forEach((p, i) => { P.push(...p); C.push(col.r, col.g, col.b); G.push(...g[i]); N.push(n.x, n.y, n.z); });
   };
   const O = [0, 0], quad = (a, b, c, d, hex, way, g = [O, O, O, O]) => { tri(a, b, c, hex, [g[0], g[1], g[2]], way); tri(a, c, d, hex, [g[0], g[2], g[3]], way); };
-  return { tri, quad, get empty() { return !P.length; }, mesh(mat) { const g = new THREE.BufferGeometry(); for (const [k, A, m] of [['position', P, 3], ['color', C, 3], ['glow', G, 2], ['normal', N, 3]]) g.setAttribute(k, new THREE.Float32BufferAttribute(A, m)); return new THREE.Mesh(g, mat); } };
+  return { tri, quad, bend(f) { for (let i = 0; i < P.length; i += 9) { for (let j = i; j < i + 9; j += 3) { const q = f(P[j], P[j + 1], P[j + 2]); for (let k = 0; k < 3; k++) P[j + k] = q[k]; } e1.set(P[i + 3] - P[i], P[i + 4] - P[i + 1], P[i + 5] - P[i + 2]); e2.set(P[i + 6] - P[i], P[i + 7] - P[i + 1], P[i + 8] - P[i + 2]); n.crossVectors(e1, e2).normalize(); for (let j = i; j < i + 9; j += 3) N.splice(j, 3, n.x, n.y, n.z); } },
+    get empty() { return !P.length; }, mesh(mat) { const g = new THREE.BufferGeometry(); for (const [k, A, m] of [['position', P, 3], ['color', C, 3], ['glow', G, 2], ['normal', N, 3]]) g.setAttribute(k, new THREE.Float32BufferAttribute(A, m)); return new THREE.Mesh(g, mat); } };
 }
 
 const Z2 = [0, 0], Z4 = [Z2, Z2, Z2, Z2];
@@ -31,10 +35,10 @@ const wallTop = (K, v) => K.top ? K.top(v) : K.H + (K.bare ? 0 : 0.34);
 
 // The outside: walls in courses, a lid with the opening cut back from its edge, a foot down into the ground, a ramp, a bench.
 function shell(o, land) {
-  const B = gather(), K = KINDS[o.k], tones = LOOKS[o.look] ?? LOOKS.white, W = wallsOf(o), D = sizeOf(o)[1], up = K.H + (K.bare ? 0 : 0.34), foot = o.low - o.y - 0.5, rows = o.look === 'earth' || o.look === 'timber', big = { stone: 0.55, earth: 0.36, brick: 0.3, timber: 0.28 }[o.look] ?? 0.9, lean = o.k === 'well' ? 0.86 : 1, H = K.H;
+  const B = gather(), K = KINDS[o.k], tones = LOOKS[o.look] ?? LOOKS.white, W = K.hill ? [] : wallsOf(o), D = sizeOf(o)[1], up = K.H + (K.bare ? 0 : 0.34), foot = o.low - o.y - 0.5, rows = o.look === 'earth' || o.look === 'timber', big = { stone: 0.55, earth: 0.36, brick: 0.3, timber: 0.28 }[o.look] ?? 0.9, lean = o.k === 'well' ? 0.86 : 1, H = K.H;
   const at = (p, y) => { const k = lerp(1, lean, Math.max(0, y / up)); return [p[0] * k, y, p[1] * k]; };
   const face = (a, b, y0, ya, way, plain, yb = ya) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = plain || rows && ya === yb ? 1 : Math.max(1, Math.round(l / (big * 1.7))), m = plain ? 1 : Math.max(1, Math.round((Math.max(ya, yb) - y0) / big)); for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const q = t => [lerp(a[0], b[0], t), lerp(a[1], b[1], t)], h = (t, j) => lerp(y0, lerp(ya, yb, t), j / m), A = q(i / n), C = q((i + 1) / n); B.quad(at(A, h(i / n, j)), at(C, h((i + 1) / n, j)), at(C, h((i + 1) / n, j + 1)), at(A, h(i / n, j + 1)), tones[Math.floor((rows ? rough(Math.floor((y0 + (ya - y0) * (j + 0.5) / m) / big), 5) : rough(a[0] * 3 + i + b[1], j + a[1])) * 3)], way); } };
-  const turf = o.k === 'lookout' || o.look === 'timber' && o.k === 'room', earth = (u, v, i) => land(...o.F.out(u, v), 0.9 + 0.2 * rough(u + i, v)), lid = i => turf ? earth(i, 0, 1) : tones[i % 2];
+  const turf = o.k === 'lookout' || o.k === 'nest' || o.look === 'timber' && o.k === 'room', earth = (u, v, i) => { const c = land(...o.F.out(u, v), 0.9 + 0.2 * rough(u + i, v)); return o.k === 'nest' ? green(c, o, rough(v + i, u)) : c; }, lid = i => turf ? earth(i, 0, 1) : tones[i % 2];
   for (const w of W) {
     const way = [w.A[0] + w.B[0] - w.a[0] - w.b[0], 0, w.A[1] + w.B[1] - w.a[1] - w.b[1]], S = w.door;
     face(w.A, w.B, foot, 0, way, true);
@@ -50,13 +54,14 @@ function shell(o, land) {
     if (S && K.bare !== true || o.k === 'ring') continue;
     if (o.k === 'court' && !S) for (const [p, P] of [[w.a, w.A], [w.b, w.B]]) if (p[1] > 0 && Math.abs(Math.abs(p[0]) - K.front.gap) < 1e-4) B.quad([p[0], 0, p[1]], [P[0], 0, P[1]], [P[0], wallTop(K, p[1]), P[1]], [p[0], wallTop(K, p[1]), p[1]], PLASTER, [-p[0], 0, 0]);      // the two ends of its wall
   }
-  if (!K.bare) {                                            // the lid
+  if (K.hill) hill(B, o, land, bareOf, tones);
+  else if (!K.bare) {                                       // the lid
     const R = 48, L = W.map(w => w.A.map(q => q * lean)), hole = o.hole && HOLES[o.hole], ray = t => { const s = Math.sin(t), c = Math.cos(t); let r = 0; for (let i = 0; i < L.length; i++) { const [ax, az] = L[i], [bx, bz] = L[(i + 1) % L.length], dx = bx - ax, dz = bz - az, d = s * dz - c * dx; if (Math.abs(d) < 1e-9) continue; const k = (ax * dz - az * dx) / d, m = (ax * c - az * s) / d; if (k > 0 && m > -1e-6 && m < 1 + 1e-6) r = Math.max(r, k); } return r; };
     if (!hole) L.forEach((p, i) => { const q = L[(i + 1) % L.length]; B.tri([0, up, 0], [p[0], up, p[1]], [q[0], up, q[1]], lid(0), [Z2, Z2, Z2], [0, 1, 0]); B.tri([0, up - 0.1, 0], [p[0], up - 0.1, p[1]], [q[0], up - 0.1, q[1]], SLATE, [Z2, Z2, Z2], [0, -1, 0]); });
     else { const T = [...Array.from({ length: R }, (_, i) => i / R * Math.PI * 2), ...L.map(p => (Math.atan2(p[0], p[1]) + Math.PI * 2) % (Math.PI * 2))].sort((a, b) => a - b); for (let i = 0; i < T.length; i++) { const t = T[i], u = T[(i + 1) % T.length], p = (a, r, y) => [Math.sin(a) * r, y, Math.cos(a) * r]; if (Math.abs(t - u) < 1e-6) continue; const r = a => hole(a) + 0.34;
       B.quad(p(t, r(t), up), p(u, r(u), up), p(u, ray(u), up), p(t, ray(t), up), lid(i), [0, 1, 0]); B.quad(p(t, r(t), up - 0.1), p(u, r(u), up - 0.1), p(u, ray(u) - 0.02, up - 0.1), p(t, ray(t) - 0.02, up - 0.1), SLATE, [0, -1, 0]); B.quad(p(t, hole(t), H), p(u, hole(u), H), p(u, r(u), up), p(t, r(t), up), tones[2], [0, 1, 0]); } }       // cut back all round: from inside there is no edge to see
   }
-  if (o.k === 'lookout') {                                  // earth banked against its sides, up to the roof: from above it is a bit more hill
+  if (o.k === 'lookout' || o.k === 'nest') {                                  // earth banked against its sides, up to the roof: from above it is a bit more hill
     const w = sizeOf(o)[0], n = 4; for (const e of [-1, 1]) { const p = (v, t) => { const u = e * (w + BANKED * t), g = bareOf(...o.F.out(u, v)) - o.y - 0.15; return [u, lerp(Math.max(up, g), g, t ** 0.8), v]; };
       for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) { const v0 = lerp(-D, D - 0.5, i / n), v1 = lerp(-D, D - 0.5, (i + 1) / n); B.quad(p(v0, j / 3), p(v1, j / 3), p(v1, (j + 1) / 3), p(v0, (j + 1) / 3), earth(e * (w + j), v0, i * 3 + j), [e, 1, 0]); }
       for (const [v, s] of [[-D, -1], [D - 0.5, 1]]) for (let j = 0; j < 3; j++) { const a = p(v, j / 3), b = p(v, (j + 1) / 3); B.quad(a, b, [b[0], foot, v], [a[0], foot, v], earth(e * (w + j), v, 20 + j), [0, 0, s]); } }
@@ -65,7 +70,8 @@ function shell(o, land) {
     const w = rampHalf(K), p = (u, n, drop = 0) => [u, r.y - o.y - r.fall * n - drop, r.s * (D + n)]; B.quad(p(-w, 0), p(w, 0), p(w, r.L), p(-w, r.L), tones[1], [0, 1, 0]);
     for (const s of [-1, 1]) B.quad(p(s * w, 0), p(s * w, r.L), p(s * w, r.L, 0.5), p(s * w, 0, r.fall * r.L + 0.5), tones[0], [s, 0, 0]);
   }
-  if (VIEWS[o.k]) { const [u, v] = o.seat, bx = (y0, y1, w, d, hex) => { const q = [[-w, d], [w, d], [w, -d], [-w, -d]].map(([a, b]) => [u + a, v + b]); for (let i = 0; i < 4; i++) { const a = q[i], b = q[(i + 1) % 4]; B.quad([a[0], y0, a[1]], [b[0], y0, b[1]], [b[0], y1, b[1]], [a[0], y1, a[1]], hex, [a[0] + b[0] - 2 * u, 0, a[1] + b[1] - 2 * v]); } B.quad(...q.map(a => [a[0], y1, a[1]]), hex, [0, 1, 0]); }; bx(0, 0.38, 0.7, 0.16, SLATE); bx(0.38, 0.46, 0.9, 0.22, WOOD); }
+  if (VIEWS[o.k] || o.k === 'lamps') { const [u, v] = o.seat, bx = (y0, y1, w, d, hex) => { const q = [[-w, d], [w, d], [w, -d], [-w, -d]].map(([a, b]) => o.k === 'lamps' ? [u + b, v + a] : [u + a, v + b]); for (let i = 0; i < 4; i++) { const a = q[i], b = q[(i + 1) % 4]; B.quad([a[0], y0, a[1]], [b[0], y0, b[1]], [b[0], y1, b[1]], [a[0], y1, a[1]], hex, [a[0] + b[0] - 2 * u, 0, a[1] + b[1] - 2 * v]); } B.quad(...q.map(a => [a[0], y1, a[1]]), hex, [0, 1, 0]); }; bx(0, 0.38, 0.7, 0.16, SLATE); bx(0.38, 0.46, 0.9, 0.22, WOOD); }
+  if (o.k === 'nest') { const [w] = sizeOf(o), G = K.front.gap, h = K.front.head; B.bend((u, y, v) => { const k = Math.max(0, Math.min(1, (v + D) / (2 * D))), a = Math.abs(u), top = Math.min(y, up); return [a > G ? Math.sign(u) * (a - k * 0.55 * (Math.min(a, w) - G)) : u, y > h ? y - k * 0.6 * (top - h) : y, v]; }); }      // it draws in toward its window outside as it does inside, and the turf comes down with it
   return B;
 }
 
@@ -135,18 +141,20 @@ export function createLightworks({ scene, world, state, mirror, toast, earn, sav
   bareOf = (x, z) => world.height(x, z, false);
   const plain = new THREE.MeshLambertMaterial({ vertexColors: true }), ghost = new THREE.MeshLambertMaterial({ vertexColors: true, colorWrite: false, depthWrite: false }), col = () => ({ value: new THREE.Color() });
   const all = WORKS.map(o => ({ o, group: null, on: false, a: col(), b: col(), c: col(), d: col(), you: { value: -9 }, dark: { value: 0 } })), S = () => { const s = state.lights ??= {}; s.seen ??= {}; s.all ??= {}; return s; };
-  let made = false, clock = 0, under = null, hued = false;
+  let made = false, clock = 0, gloom = 0, under = null, hued = false;
   // Lit by the world as anything is, and by its own colours besides. ride: four of them along it, and a swell of light that goes with you. ground: only the light, laid on the trail.
   function material(p, ride, ground) {
     const m = ground ? new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false }) : new THREE.MeshLambertMaterial({ vertexColors: true, dithering: true });
     const hue = ride ? 'float s3 = vGlow.y * 3.0; vec3 lit = mix( mix( glowA, glowB, smoothstep( 0.0, 1.0, s3 ) ), mix( glowC, glowD, smoothstep( 2.0, 3.0, s3 ) ), smoothstep( 1.0, 2.0, s3 ) ) * vGlow.x * ( 0.86 + 0.5 * exp( -pow( ( vGlow.y - you ) * 7.0, 2.0 ) ) );' : 'vec3 lit = vGlow.x * glowA + vGlow.y * glowB;';
+    const glass = p.o.k === 'sieve' && Object.assign(p, { shine: { value: 0 }, sunAt: { value: new THREE.Vector3(0, 1, 0) } }) && { ...glassUniforms(p.o), shine: p.shine, glassSun: p.sunAt };
     m.onBeforeCompile = function (s, r) {
-      THREE.Material.prototype.onBeforeCompile.call(this, s, r); Object.assign(s.uniforms, { glowA: p.a, glowB: p.b, glowC: p.c, glowD: p.d, you: p.you, glowDark: p.dark });
+      THREE.Material.prototype.onBeforeCompile.call(this, s, r); Object.assign(s.uniforms, { glowA: p.a, glowB: p.b, glowC: p.c, glowD: p.d, you: p.you, glowDark: p.dark }, glass || {});
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 glow;\nvarying vec2 vGlow;').replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvGlow = glow;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vGlow;\nuniform vec3 glowA;\nuniform vec3 glowB;\nuniform vec3 glowC;\nuniform vec3 glowD;\nuniform float you;\nuniform float glowDark;')
-        .replace(ground ? '#include <color_fragment>' : '#include <emissivemap_fragment>', ground ? `{ ${hue} diffuseColor.rgb = lit * glowDark; }` : `#include <emissivemap_fragment>\n\t{ ${hue} totalEmissiveRadiance += lit; }`).replace('#include <aomap_fragment>', '#include <aomap_fragment>\n\treflectedLight.directDiffuse *= vec3( 2.3, 2.1, 1.8 );');      // where the sun gets in it lies there bright, a square of it going round the walls all day
+        .replace(ground ? '#include <color_fragment>' : '#include <emissivemap_fragment>', ground ? `{ ${hue} diffuseColor.rgb = lit * glowDark; }` : `#include <emissivemap_fragment>\n\t{ ${hue} totalEmissiveRadiance += lit; }${glass ? SIEVE_LIGHT : ''}`).replace('#include <aomap_fragment>', '#include <aomap_fragment>\n\treflectedLight.directDiffuse *= vec3( 2.3, 2.1, 1.8 );');      // where the sun gets in it lies there bright, a square of it going round the walls all day
+      if (glass) { s.vertexShader = s.vertexShader.replace('attribute vec2 glow;', 'attribute vec2 glow;\nvarying vec3 vAt;\nvarying vec3 vNo;').replace('vGlow = glow;', 'vGlow = glow; vAt = position; vNo = normal;'); s.fragmentShader = s.fragmentShader.replace('varying vec2 vGlow;', `varying vec2 vGlow;\nvarying vec3 vAt;\nvarying vec3 vNo;\nuniform vec4 glassAt[ ${HOLES_MOST} ];\nuniform vec3 glassTint[ ${HOLES_MOST} ];\nuniform vec3 glassSun;\nuniform float shine;`); }
     };
-    m.customProgramCacheKey = () => `lightworks${ride ? 1 : 0}${ground ? 1 : 0}`; return m;
+    m.customProgramCacheKey = () => `lightworks${ride ? 1 : 0}${ground ? 1 : 0}${glass ? 'glass' : ''}`; return m;
   }
   // The little light that falls out of a door on the ground before it, laid along the ground.
   function pool(p) {
@@ -156,15 +164,16 @@ export function createLightworks({ scene, world, state, mirror, toast, earn, sav
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I);
     const q = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false })); q.renderOrder = 3; return q;
   }
+  const insideOfHill = o => { const B = gather(); (o.k === 'sieve' ? sieve : nest)(B, o); return B; };
   function make(p) {
     const { o } = p, g = p.group = new THREE.Group(), was = world.feetAt(o.y), ride = o.k === 'ride'; g.position.set(o.x, o.y, o.z); if (!ride) g.rotation.y = o.a;
-    const [out, inn, floor] = ride ? vault(o, LOOKS[o.look] ?? LOOKS.white, land) : [shell(o, land), inside(o)]; p.shell = out.mesh(plain); p.in = inn.mesh(material(p, ride)); p.shell.castShadow = p.in.castShadow = p.shell.receiveShadow = p.in.receiveShadow = true;      // (the ceiling's underside is what keeps the sun out: a face turned to the light casts nothing)
+    const [out, inn, floor] = ride ? vault(o, LOOKS[o.look] ?? LOOKS.white, land) : [shell(o, land), o.k === 'lamps' ? null : o.k === 'sieve' || o.k === 'nest' ? insideOfHill(o) : inside(o)]; p.shell = out.mesh(plain); if (inn) p.in = inn.mesh(material(p, ride)); else { p.lamps = createLamps(o, faceAt(o), world); p.in = p.lamps.group; } p.shell.castShadow = p.shell.receiveShadow = true; if (inn) p.in.castShadow = p.in.receiveShadow = true;      // (the ceiling's underside is what keeps the sun out: a face turned to the light casts nothing)
     g.add(p.shell, p.in); p.pools = []; if (ride) { p.floor = floor.mesh(material(p, true, true)); p.floor.renderOrder = 3; g.add(p.floor); } else if (o.k === 'room' || o.k === 'well') { p.pools = [pool(p)]; p.pools[0].matrixAutoUpdate = false; scene.add(p.pools[0]); }
     world.feetAt(was); if (mirror !== undefined) for (const m of [g, p.shell, p.in]) m.layers.enable(mirror);
     scene.add(g); g.updateMatrixWorld(true); g.traverse(m => { m.matrixAutoUpdate = false; });
   }
   // Seen: the first time you sit in one, or come out of the far end of a ride.
-  const WORDS = { room: 'The ceiling has a hole in it. After a while it hasn’t: there is only a colour, lying there.', well: 'A long way up, somebody has left a coin of sky.', ring: 'Lie back. The land goes, and the sky comes down to the edges.', court: 'A wall, and the sky over it. You couldn’t say which one changed.', lookout: 'Only the walls change colour. You’d swear it was the hills.', shore: 'The water does most of it. The room just keeps you company.', ride: 'A whole evening, end to end, before you’d got your breath.' };
+  const WORDS = { room: 'The ceiling has a hole in it. After a while it hasn’t: there is only a colour, lying there.', well: 'A long way up, somebody has left a coin of sky.', ring: 'Lie back. The land goes, and the sky comes down to the edges.', court: 'A wall, and the sky over it. You couldn’t say which one changed.', lookout: 'Only the walls change colour. You’d swear it was the hills.', shore: 'The water does most of it. The room just keeps you company.', nest: 'Four steps in, and four hours later at the far end.', sieve: 'Somebody has let the sun in a coin at a time.', lamps: 'They hang as high as the hills do. It’s the island, in the dark, and the water has it twice.', ride: 'A whole evening, end to end, before you’d got your breath.' };
   function saw(o) {
     const s = S(); if (s.seen[o.id]) return; s.seen[o.id] = 1; const n = WORKS.filter(q => s.seen[q.id]).length;
     if (n === WORKS.length && !s.all[MAP_ID]) { s.all[MAP_ID] = 1; earn(quest(FIRST + EVERY), `${o.n}. That is every light room on ${MAPS[MAP_ID].name}, all ${n}.`); } else earn(quest(FIRST), `${o.n}. ${WORDS[o.k]} ${n} of ${WORKS.length} on this island.`);
@@ -172,14 +181,14 @@ export function createLightworks({ scene, world, state, mirror, toast, earn, sav
   }
   // Sat down in one, at the spot it is made for. The camera goes to that view; then you look about as you like, and the time goes by, slowly by itself and faster with the stick pushed forward.
   const sit = (o, [x, z, y, a]) => kit => {
-    const { me, meDo } = kit, K = KINDS[o.k], view = VIEWS[o.k], first = !view, [lx, lz] = [Math.sin(a), Math.cos(a)]; let t = 0, held = true, yaw = 0, tip = 0, on = 0; kit.fromHere(true); me.visible = !first;
+    const { me, meDo } = kit, K = KINDS[o.k], view = VIEWS[o.k], first = !view && o.k !== 'lamps', [lx, lz] = [Math.sin(a), Math.cos(a)]; let t = 0, held = true, yaw = 0, tip = 0, on = 0; kit.fromHere(true); me.visible = !first;
     const rest = () => { me.visible = true; Object.assign(meDo, { sit: false, sitK: undefined, seatY: null, tip: 0, hands: null, moving: 0 }); }, eye = me.position.clone(), at = me.position.clone();
-    const lie = o.k === 'ring', up = lie ? 0.55 : 0.62, level = !first ? 0 : o.k === 'well' ? 1.24 : lie ? 0.78 : Math.atan2(K.H - 0.45 - up, Math.max(1, Math.hypot(x - o.x, z - o.z))) - 0.04;
-    if (first) eye.set(x - lx * (lie ? 0.4 : 0), y + up, z - lz * (lie ? 0.4 : 0)); else { const [X, Z] = o.F.out(0, view[0]); eye.set(X, o.y + view[1], Z); }
+    const lie = o.k === 'ring', up = lie ? 0.55 : 0.62, level = !first ? 0 : o.k === 'sieve' ? 0.02 : o.k === 'well' ? 1.24 : lie ? 0.78 : Math.atan2(K.H - 0.45 - up, Math.max(1, Math.hypot(x - o.x, z - o.z))) - 0.04;
+    if (first) eye.set(x - lx * (lie ? 0.4 : 0), y + up, z - lz * (lie ? 0.4 : 0)); else { const [X, Z] = view ? o.F.out(0, view[0]) : o.F.out(-1.9, 0); eye.set(X, o.y + (view?.[1] ?? 1.5), Z); }
     return {
       name: 'light', stop: rest,
       frame(kit, dt, aim) {
-        t += dt; const go = aim.a || aim.b || aim.act || aim.jump; if (go && !held && t > 0.5) { rest(); const [X, Z] = o.F.out(...{ room: [0, 0], well: [0, 0], ring: [0, 2.2], court: [0, 2.4], lookout: [0, -0.4], shore: [0, -0.4] }[o.k]); me.position.set(X, kit.ground(X, Z), Z); kit.say(''); return false; } held = !!go;
+        t += dt; const go = aim.a || aim.b || aim.act || aim.jump; if (go && !held && t > 0.5) { rest(); const [X, Z] = o.F.out(...{ room: [0, 0], well: [0, 0], ring: [0, 2.2], court: [0, 2.4], lookout: [0, -0.4], shore: [0, -0.4], nest: [0, -2.4], sieve: [0, -1], lamps: [0, 0] }[o.k]); me.position.set(X, kit.ground(X, Z), Z); kit.say(''); return false; } held = !!go;
         yaw -= ((aim.rx || 0) + (aim.cam?.[0] || 0)) * dt * 1.5; tip = Math.max(-0.6 - level, Math.min(1.45 - level, tip + (-(aim.ry || 0) + (aim.cam?.[1] || 0)) * dt * 1.1));
         me.position.set(x, y - 0.5, z); me.rotation.y = a; Object.assign(meDo, { sit: true, sitK: 1, seatY: 0.5, moving: 0, air: 0, what: null, left: null, hands: null });
         const e = level + tip + (first ? 0 : o.k === 'court' ? 0.09 : 0.01), h = a + yaw; at.set(eye.x + Math.sin(h) * Math.cos(e) * 9, eye.y + Math.sin(e) * 9, eye.z + Math.cos(h) * Math.cos(e) * 9); kit.follow(eye.x, eye.y, eye.z, at, dt, t > 2.5);
@@ -193,16 +202,26 @@ export function createLightworks({ scene, world, state, mirror, toast, earn, sav
     for (const o of WORKS) {
       if (o.k === 'ride' || Math.hypot(o.x - x, o.z - z) > 9 + r) continue; const [u, v] = o.F.in(x, z); if (!insideOf(o, u, v, o.k === 'court' ? 0.8 : 0.2)) continue;
       const [su, sv, sa] = o.seat; if (Math.hypot(su - u, sv - v) > (o.k === 'court' ? 3.4 : o.k === 'ring' ? 3 : 9) + r) continue;
-      const [X, Z] = o.F.out(su, sv), lie = o.k === 'ring', at = VIEWS[o.k] ? 'and look' : 'and look up', w = lie ? `lie back ${at}` : `sit down ${at}`; return { name: o.n, say: lie ? 'lies back and looks up' : VIEWS[o.k] ? 'sits down and looks' : 'sits down and looks up', label: w, play: sit(o, [X, Z, o.y + (lie ? 0.3 : 0.45), o.a + sa]) };
+      const [X, Z] = o.F.out(su, sv), lie = o.k === 'ring', at = VIEWS[o.k] || KINDS[o.k].hill ? 'and look' : 'and look up', w = lie ? `lie back ${at}` : `sit down ${at}`; return { name: o.n, say: lie ? 'lies back and looks up' : VIEWS[o.k] || KINDS[o.k].hill ? 'sits down and looks' : 'sits down and looks up', label: w, play: sit(o, [X, Z, o.y + (lie ? 0.3 : 0.45), o.a + sa]) };
     }
     return null;
   }
+  // The little sign outside each (artSign.js; Finn, 2026-12-28: "the art installations should have little signs"): beside the way in, turned to whoever comes, never in the view from the seat.
+  const MADE = { room: 'Plaster, wood, an opening', well: 'Stone and height', ring: 'Earth, turf, one stone', court: 'Plaster on a curve', lookout: 'Plaster, turf, a window', shore: 'Plaster, a window, the water', nest: 'Plaster in four steps, turf', sieve: 'Coloured glass under turf', lamps: 'Paper lamps, still water, a hill', ride: 'A vault, earth, your own speed' };
+  const ASK = { room: 'Sit down. Look up.', well: 'Sit down. Look up.', ring: 'Lie back.', court: 'Stay for the evening.', lookout: 'Stay for the evening.', shore: 'Stay for the evening.', nest: 'Stay for the evening.', sieve: 'Best with the sun out.', lamps: 'Go slowly.', ride: 'Don’t brake.' };
+  function signAt(p) {
+    const { o } = p, K = KINDS[o.k], G = signFor({ title: o.n, by: '', of: MADE[o.k], line: ASK[o.k] }); let x, z, a;
+    if (o.k === 'ride') { const q = o.S[0]; [x, z] = beside(q, q.w[1] + VAULT.T + 0.5); x -= Math.sin(q.h) * 1.2; z -= Math.cos(q.h) * 1.2; a = q.h + Math.PI; }
+    else { const s = K.in, u = K.hill ? K.front.gap + 1.9 : o.k === 'court' ? K.front.gap + 1.1 : rampHalf(K) + 0.7, v = K.hill ? K.hill.r + 0.2 : o.D + 1; [x, z] = o.F.out(u, s * v); a = o.a + (s > 0 ? 0 : Math.PI); }
+    G.position.set(x, bareOf(x, z), z); G.rotation.y = a; scene.add(G); G.updateMatrixWorld(true); G.traverse(m => { m.matrixAutoUpdate = false; }); return G;
+  }
   const gone = new Map();                                // which end of a ride you came in by
   // eye: the camera; you: where you are; up: the sun's height in degrees, or null with day and night off; dark: 0 by day to 1.
-  function frame(dt, { eye, you, up, dark }) {
-    clock += dt; made = false; under = null; let tint = null;
+  function frame(dt, { eye, you, up, dark, sun = 0 }) {
+    clock += dt; made = false; let dim = 0; under = null; let tint = null;
     for (const p of all) {
       const { o } = p, d = Math.hypot(o.x - eye.x, o.z - eye.z); if (d < NEAR && !p.group && !made) { make(p); made = true; } if (!p.group) continue;
+      if (d < 70 && !p.sign && !made) { p.sign = signAt(p); made = true; } else if (d > 90 && p.sign) { p.sign.userData.take(); p.sign = null; }
       const on = d < NEAR + 25; if (on !== p.on || p.group.visible !== on) { p.on = p.group.visible = on; for (const q of p.pools) q.visible = on; } if (!on) continue;
       if (o.k === 'ride') {
         const L = rideHues(o, up); [p.a, p.b, p.c, p.d].forEach((c, i) => c.value.setRGB(...L[i])); p.dark.value = 0.1 + 0.3 * dark;
@@ -213,10 +232,13 @@ export function createLightworks({ scene, world, state, mirror, toast, earn, sav
       }
       const K = KINDS[o.k], L = lightNow(o, up, clock); p.a.value.setRGB(...L.a); p.b.value.setRGB(...L.b); const shine = 0.2 * dark * Math.max(0, 1 - d / 160);
       for (const q of p.pools) { q.visible = shine > 0.01; q.material.color.setRGB(L.a[0] * shine, L.a[1] * shine, L.a[2] * shine); }
-      const [u, v] = o.F.in(you.x, you.z), at = insideOf(o, u, v, 0.1) && Math.abs(you.y - o.y) < 3; if (at) { under = o; tint = [L.a, dark, o.y + Math.min(3, K.H * 0.8)]; }
+      if (p.shine) { p.shine.value = Math.min(1.1, sun / 2.2) + 0.25 * Math.min(1, dark * 1.2); const w = LIGHT.wlSun.value, s = Math.sin(o.a), c = Math.cos(o.a); p.sunAt.value.set(w.x * c - w.z * s, Math.max(0.05, w.y), w.x * s + w.z * c).normalize(); }
+      const [u, v] = o.F.in(you.x, you.z), at = insideOf(o, u, v, 0.1) && Math.abs(you.y - o.y) < 3; if (at) { under = o; dim = o.k === 'lamps' ? 1 : o.k === 'sieve' ? 0.6 : 0; tint = [L.a, dark, o.y + Math.min(3, K.H * 0.8)]; if (o.k === 'lamps') { const h = p.lamps.landAt(u, v); tint = [climb(h).map(q => q * 0.8 + 0.06), 0.9, o.y + 2.6]; } }
+      if (p.lamps) { const show = d < 120; if (p.lamps.group.visible !== show) p.lamps.group.visible = show; if (show) p.lamps.frame(dt, eye, you); }
       // With you inside and the view still out behind you, the near walls are not drawn: the far ones, seen from within, are. Their shadow stays.
       const [eu, ev] = o.F.in(eye.x, eye.z), cut = at && !K.bare && !(insideOf(o, eu, ev, -0.02) && eye.y < o.y + K.H); p.shell.material = cut ? ghost : plain;
     }
+    gloom += (dim - gloom) * Math.min(1, dt * 1.6);
     // Whoever is in one has its colour on them: the light a campfire throws (sky.js), in another hue. Put back as it was on the way out.
     if (tint && tint[1] > 0.05) { LIGHT.wlFireHue.value.set(...tint[0]); hued = true; alsoFire([you.x, tint[2], you.z, tint[1]]); } else if (hued) { hued = false; LIGHT.wlFireHue.value.set(1, 0.4, 0.12); }
   }
@@ -225,5 +247,5 @@ export function createLightworks({ scene, world, state, mirror, toast, earn, sav
     if (o.k === 'ride') return Array.from({ length: Math.floor((o.S.length - 1) / 4) }, (_, i) => { const a = o.S[i * 4], b = o.S[i * 4 + 4], l = Math.hypot(b.x - a.x, b.z - a.z); return { a: [a.x, a.z], ya: a.y + VAULT.H - 4.5, yb: b.y + VAULT.H - 4.5, heading: Math.atan2(b.x - a.x, b.z - a.z), len: l, w: (a.w[0] + a.w[1]) - 1, hole: 0 }; });
     if (KINDS[o.k].bare) return []; const [x, z] = o.F.out(0, -o.D), y = o.y + KINDS[o.k].H - 4.5; return [{ a: [x, z], ya: y, yb: y, heading: o.a, len: o.D * 2, w: o.W * 2 - 1, hole: o.hole ? 1.1 : 0 }];
   });
-  return { here, frame, all, WORKS, roofs, seen: o => !!state.lights?.seen?.[o.id], get under() { return under && under.k !== 'ride' && !KINDS[under.k].bare ? under : null; }, get left() { return WORKS.length - WORKS.filter(o => state.lights?.seen?.[o.id]).length; } };
+  return { here, frame, all, WORKS, roofs, seen: o => !!state.lights?.seen?.[o.id], get under() { return under && under.k !== 'ride' && !KINDS[under.k].bare ? under : null; }, get gloom() { return gloom; }, get left() { return WORKS.length - WORKS.filter(o => state.lights?.seen?.[o.id]).length; } };
 }

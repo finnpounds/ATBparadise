@@ -7,23 +7,23 @@ import { writeFileSync } from 'node:fs';
 const OUT = new URL('../src/lightspots.js', import.meta.url), id = process.env.MAP;
 // Which kinds an island has and what each is called, the most wanted first; `n` how many of them it gets, and its rides besides.
 const NAMES = {
-  tutorial: { n: 3, rides: ['The Long Blink'], room: 'Upstairs Window', lookout: 'The Good Chair', shore: 'Night Light', ring: 'Flat on Your Back', court: 'Clean Sheet' },
-  fourwinds: { n: 6, rides: ['Colour Correction', 'Eleven Minutes Past'], room: 'The Quiet Square', shore: 'The Other Side', well: 'Bottom of the Sky', lookout: 'Hold Still', court: 'No Corners', ring: 'Plate of Sky' },
-  paradise: { n: 4, rides: ['Low Beam', 'Peach Pit'], shore: 'Lake Room', room: 'Six O’Clock Room', lookout: 'Ember Shelf', well: 'The Inkwell', ring: 'Mesa Bowl', court: 'Soft Edges' },
-  ridgegap: { n: 4, rides: ['Second Shift', 'Bobbin'], lookout: 'Third Ridge', well: 'The Dry Stack', room: 'Mill Ceiling', shore: 'Quarry Room', court: 'Lint', ring: 'Third Ridge Bowl' },
-  bridges: { n: 4, rides: ['Uncovered Bridge', 'Mud Season'], shore: 'Ice House', room: 'Meeting House', lookout: 'Hayloft Door', well: 'Sugar Kettle', ring: 'Hay Ring', court: 'Whiteout' },
-  driftless: { n: 4, rides: ['Coulee Run', 'Second Cutting'], lookout: 'Party Line', well: 'The Empty Silo', room: 'Milk Room', shore: 'Spring House', court: 'Butter', ring: 'Pasture Bowl' },
-  fellsisland: { n: 4, rides: ['Rush Hour', 'Orange Line'], shore: 'Reservoir Light', room: 'Puddingstone Room', lookout: 'Glacier’s Pocket', well: 'Standpipe', ring: 'Bear Bowl', court: 'Plain Air' },
-  highland: { n: 4, rides: ['The Gloaming', 'Last Orders'], shore: 'Lochlight', lookout: 'Peat Glow', room: 'The Shieling', well: 'Broch of the Sky', ring: 'Heather Bowl', court: 'Haar' },
-  redwood: { n: 4, rides: ['Understory', 'Growth Ring'], well: 'Heartwood', lookout: 'Nurse Log', shore: 'Lagoon Light', room: 'Fog Room', court: 'Marine Layer', ring: 'Bald Hill Bowl' },
-  volcano: { n: 4, rides: ['Lava Tube', 'Slow Lava'], ring: 'The Little Crater', lookout: 'Hot Pocket', shore: 'Steam Room', well: 'The Vent', room: 'Ash Room', court: 'Ash Wall' },
-  strade: { n: 4, rides: ['Galleria', 'Controluce'], lookout: 'La Loggia', court: 'Tramonto', room: 'La Stanza', shore: 'La Riva', well: 'Il Pozzo', ring: 'L’Aia' },
-  fattire: { n: 4, rides: ['Warm Front', 'Sno Cone'], shore: 'Tide Room', court: 'Out in the Dune', room: 'Cabana Sky', lookout: 'Conch', well: 'Ice Hole', ring: 'Sand Dollar' },
-  wheelhouse: { n: 4, rides: ['True North', 'Chain Reaction'], shore: 'Far Shore', room: 'Hub Room', lookout: 'Saddle Up', well: 'Seat Tube', court: 'Neutral', ring: 'Rim' },
-  homespoke: { n: 4, rides: ['Walk Me Home', 'Hallway Light'], lookout: 'The Porch', shore: 'Bath Night', room: 'The Spare Room', well: 'The Deep End', court: 'Red Slab Red', ring: 'Saucer' },
-  harvard: { n: 3, rides: ['Reading Period'], room: 'Reading Room', shore: 'River Room', court: 'Blank Page', lookout: 'Carrel', well: 'Office Hours', ring: 'The Oval' },
-  dropout: { n: 4, rides: ['Smooth Concrete', 'Coping'], ring: 'Empty Pool', shore: 'Sun Pocket', lookout: 'Lifeguard Chair', room: 'Beach Ceiling', well: 'Lighthouse, Inside Out', court: 'Golden Hour' },
-  highflange: { n: 4, rides: ['Arch Light', 'Night Train'], well: 'Water Tower', lookout: 'Signal Box', room: 'The Four O’Clock', shore: 'Waiting Room', ring: 'Turntable', court: 'Steam' },
+  tutorial: { n: 3, rides: ['The Long Blink'], nest: 'Down the Hall', sieve: 'Pinholes', room: 'Upstairs Window', lookout: 'The Good Chair', shore: 'Night Light', ring: 'Flat on Your Back', court: 'Clean Sheet' },
+  fourwinds: { n: 6, rides: ['Colour Correction', 'Eleven Minutes Past'], nest: 'Five O’Clock Shadow', sieve: 'Colander', lamps: 'The Undersky', room: 'The Quiet Square', shore: 'The Other Side', well: 'Bottom of the Sky', lookout: 'Hold Still', court: 'No Corners', ring: 'Plate of Sky' },
+  paradise: { n: 4, rides: ['Low Beam', 'Peach Pit'], nest: 'Spyglass Hill', sieve: 'Day Stars', shore: 'Lake Room', room: 'Six O’Clock Room', lookout: 'Ember Shelf', well: 'The Inkwell', ring: 'Mesa Bowl', court: 'Soft Edges' },
+  ridgegap: { n: 4, rides: ['Second Shift', 'Bobbin'], nest: 'Drift Mine', sieve: 'Thread Count', lookout: 'Third Ridge', well: 'The Dry Stack', room: 'Mill Ceiling', shore: 'Quarry Room', court: 'Lint', ring: 'Third Ridge Bowl' },
+  bridges: { n: 4, rides: ['Uncovered Bridge', 'Mud Season'], nest: 'Four Farms Deep', sieve: 'Woodpecker', shore: 'Ice House', room: 'Meeting House', lookout: 'Hayloft Door', well: 'Sugar Kettle', ring: 'Hay Ring', court: 'Whiteout' },
+  driftless: { n: 4, rides: ['Coulee Run', 'Second Cutting'], nest: 'Barn Door', sieve: 'Corn Crib', lookout: 'Party Line', well: 'The Empty Silo', room: 'Milk Room', shore: 'Spring House', court: 'Butter', ring: 'Pasture Bowl' },
+  fellsisland: { n: 4, rides: ['Rush Hour', 'Orange Line'], nest: 'Cut Granite', sieve: 'Acorn Cap', shore: 'Reservoir Light', room: 'Puddingstone Room', lookout: 'Glacier’s Pocket', well: 'Standpipe', ring: 'Bear Bowl', court: 'Plain Air' },
+  highland: { n: 4, rides: ['The Gloaming', 'Last Orders'], nest: 'Wee Hours', sieve: 'Midges', lamps: 'The Night Cairn', shore: 'Lochlight', lookout: 'Peat Glow', room: 'The Shieling', well: 'Broch of the Sky', ring: 'Heather Bowl', court: 'Haar' },
+  redwood: { n: 4, rides: ['Understory', 'Growth Ring'], nest: 'Knothole', sieve: 'Root Cellar', well: 'Heartwood', lookout: 'Nurse Log', shore: 'Lagoon Light', room: 'Fog Room', court: 'Marine Layer', ring: 'Bald Hill Bowl' },
+  volcano: { n: 4, rides: ['Lava Tube', 'Slow Lava'], nest: 'Magma Chamber', sieve: 'Pumice', ring: 'The Little Crater', lookout: 'Hot Pocket', shore: 'Steam Room', well: 'The Vent', room: 'Ash Room', court: 'Ash Wall' },
+  strade: { n: 4, rides: ['Galleria', 'Controluce'], nest: 'Cannocchiale', sieve: 'Colapasta', lookout: 'La Loggia', court: 'Tramonto', room: 'La Stanza', shore: 'La Riva', well: 'Il Pozzo', ring: 'L’Aia' },
+  fattire: { n: 4, rides: ['Warm Front', 'Sno Cone'], nest: 'Undertow', sieve: 'Sandpiper', shore: 'Tide Room', court: 'Out in the Dune', room: 'Cabana Sky', lookout: 'Conch', well: 'Ice Hole', ring: 'Sand Dollar' },
+  wheelhouse: { n: 4, rides: ['True North', 'Chain Reaction'], nest: 'Four Stages', sieve: 'Spoke Holes', shore: 'Far Shore', room: 'Hub Room', lookout: 'Saddle Up', well: 'Seat Tube', court: 'Neutral', ring: 'Rim' },
+  homespoke: { n: 4, rides: ['Walk Me Home', 'Hallway Light'], nest: 'Long Exposure', sieve: 'Salt Shaker', lookout: 'The Porch', shore: 'Bath Night', room: 'The Spare Room', well: 'The Deep End', court: 'Red Slab Red', ring: 'Saucer' },
+  harvard: { n: 3, rides: ['Reading Period'], nest: 'Tenure Track', sieve: 'Card Catalogue', room: 'Reading Room', shore: 'River Room', court: 'Blank Page', lookout: 'Carrel', well: 'Office Hours', ring: 'The Oval' },
+  dropout: { n: 4, rides: ['Smooth Concrete', 'Coping'], nest: 'Telephoto', sieve: 'Drain Cover', ring: 'Empty Pool', shore: 'Sun Pocket', lookout: 'Lifeguard Chair', room: 'Beach Ceiling', well: 'Lighthouse, Inside Out', court: 'Golden Hour' },
+  highflange: { n: 4, rides: ['Arch Light', 'Night Train'], nest: 'Light at the End', sieve: 'Punched Ticket', well: 'Water Tower', lookout: 'Signal Box', room: 'The Four O’Clock', shore: 'Waiting Room', ring: 'Turntable', court: 'Steam' },
 };
 const LOOK = { tutorial: 'white', fourwinds: 'concrete', paradise: 'earth', ridgegap: 'brick', bridges: 'timber', driftless: 'stone', fellsisland: 'stone', highland: 'stone', redwood: 'timber', volcano: 'black', strade: 'earth', fattire: 'white', wheelhouse: 'concrete', homespoke: 'timber', harvard: 'brick', dropout: 'concrete', highflange: 'rust' };
 const row = q => '{ ' + Object.entries(q).map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join(', ') + ' }';
@@ -61,8 +61,8 @@ const houses = (x, z) => { let d = 120; for (const b of world.BUILDINGS) d = Mat
 const taken = [];
 // Is all of its ground its own? And the room before a field or a niche.
 const clear = (o, more = 1) => {
-  const F = L.frameOf(o), [w, d] = L.sizeOf(o);
-  for (let i = -Math.ceil(w); i <= Math.ceil(w); i++) for (let j = -Math.ceil(d); j <= Math.ceil(d); j++) { const u = Math.sign(i) * Math.min(Math.abs(i), w) * (1 + more / w), v = Math.sign(j) * Math.min(Math.abs(j), d) * (1 + more / d), [x, z] = F.out(u, v); if (Math.abs(x) > HALF - 12 || Math.abs(z) > HALF - 12 || !H.free(x, z) || wet(x, z) || off(x, z) < 1.8 || H.solid(x, z)) return false; }
+  const F = L.frameOf(o), K = L.KINDS[o.k], [w, d] = K.hill ? [K.hill.r, K.hill.r] : L.sizeOf(o);
+  for (let i = -Math.ceil(w); i <= Math.ceil(w); i++) for (let j = -Math.ceil(d); j <= Math.ceil(d); j++) { const u = Math.sign(i) * Math.min(Math.abs(i), w) * (1 + more / w), v = Math.sign(j) * Math.min(Math.abs(j), d) * (1 + more / d), [x, z] = F.out(u, v); if (Math.abs(x) > HALF - 12 || Math.abs(z) > HALF - 12 || !H.free(x, z) || wet(x, z) || off(x, z) < 1.8 || H.solid(x, z)) return false; if (K.hill && Math.hypot(u, v) < K.hill.r && y(x, z) > o.y + 0.8) return false; }
   if (L.VIEWS[o.k]) for (let n = 1; n < 9; n++) { const [x, z] = F.out(0, d + n); if (o.k === 'court' && n < 5 && wet(x, z) || !wet(x, z) && world.blocked(x, z) && !H.byTree(x, z, 2.6) || y(x, z) > o.y + (o.k === 'court' ? 1 : 0.4)) return false; }
   return true;
 };
@@ -85,19 +85,19 @@ function view(o, S, a) {
   let shut = 0; const s = Math.sin(a), c = Math.cos(a); for (let r = 10; r < 60; r += 10) for (const u of [-0.3, 0, 0.3]) for (const t of T.get(key(o.x + s * r + c * u * r, o.z + c * r - s * u * r)) ?? []) { const dx = t[0] - o.x, dz = t[1] - o.z, v = dx * s + dz * c, w = dx * c - dz * s; if (v > 12 && Math.abs(w) < v * 0.34 && y(t[0], t[1]) + 5 * (t[2] || 1) > eye) shut += 12 / v; }
   return sum / n * 2 + Math.max(0, Math.cos(a - WEST)) - Math.min(2.5, shut * 0.22);
 }
-const SPOKEN = { fourwinds: [[277, 449, 90]] };      // ground somebody else has: the beekeeper's house in the lavender (modernspots.js)
+const SPOKEN = { fourwinds: [[277, 449, 90]], volcano: [[-785, -335, 70]], homespoke: [[-660, 140, 70]] };      // ground somebody else has: the beekeeper's house in the lavender (modernspots.js), sculptures (artSpots.js)
 // It, with its door's paths, if it can stand there.
 function fit(o) {
   o.x = r1(o.x); o.z = r1(o.z); o.a = r2(o.a);
   if ((SPOKEN[id] ?? []).some(q => hyp(q[0] - o.x, q[1] - o.z) < q[2])) return null;
-  { const F = L.frameOf(o), [w, d] = L.sizeOf(o); let lo = 1e9, hi = -1e9; for (const [i, j] of [[0, 0], [1, 1], [1, -1], [-1, 1], [-1, -1], [0, 1], [0, -1]]) { const [x, z] = F.out(i * w, j * d); if (!H.free(x, z) || off(x, z) < 1.8) return null; const h = y(x, z); lo = Math.min(lo, h); hi = Math.max(hi, h); } if (hi - lo > (o.k === 'lookout' ? 2.9 : 1.8)) return null; }      // (the quick look, first)
+  { const F = L.frameOf(o), [w, d] = L.sizeOf(o); let lo = 1e9, hi = -1e9; for (const [i, j] of [[0, 0], [1, 1], [1, -1], [-1, 1], [-1, -1], [0, 1], [0, -1]]) { const [x, z] = F.out(i * w, j * d); if (!H.free(x, z) || off(x, z) < 1.8) return null; const h = y(x, z); lo = Math.min(lo, h); hi = Math.max(hi, h); } if (hi - lo > (o.k === 'lookout' ? 2.9 : o.k === 'nest' ? 3.5 : 1.8)) return null; }      // (the quick look, first)
   const S = L.stood(world, o); if (S.bad) return null; const K = L.KINDS[o.k];
-  if (S.lift > { ring: 1.5, well: 1.3, lookout: 2.8, shore: 1.3 }[o.k] || S.lift > 1 && (o.k === 'room' || o.k === 'court')) return null;
+  if (S.lift > { ring: 1.5, well: 1.3, lookout: 2.8, shore: 1.3, nest: 3.4, sieve: 1.2, lamps: 1.3 }[o.k] || S.lift > 1 && (o.k === 'room' || o.k === 'court')) return null;
   if (!clear({ ...o, y: S.y }, o.k === 'shore' ? 0.5 : 1)) return null;
-  const F = L.frameOf(o), D = L.sizeOf(o)[1], side = K.in, l = S.ramps[0]?.L ?? 0, w = path(...F.out(0, side * (D + l + 0.4)), side > 0 ? o.a : o.a + Math.PI); if (!w) return null;
+  const F = L.frameOf(o), D = L.sizeOf(o)[1], side = K.in, l = S.ramps[0]?.L ?? 0, w = path(...F.out(0, side * Math.max(D + l + 0.4, K.hill ? K.hill.r - 0.4 : 0)), side > 0 ? o.a : o.a + Math.PI); if (!w) return null;
   return { ...o, p: [w], S };
 }
-const STEP = Math.max(7, HALF / 70), best = { room: [], well: [], ring: [], court: [], lookout: [], shore: [], ride: [] }, put = (k, score, o) => best[k].push({ score, o }), mid = [...world.PATHS].length;
+const STEP = Math.max(7, HALF / 70), best = { room: [], well: [], ring: [], court: [], lookout: [], shore: [], nest: [], sieve: [], lamps: [], ride: [] }, put = (k, score, o) => best[k].push({ score, o }), mid = [...world.PATHS].length;
 const base = k => ({ k, plan: Object.keys(L.KINDS[k].loop)[0] }), hs = []; for (let i = 0; i < 400; i++) { const p = world.PATHS[i * 7 % mid]; hs.push(y(p.pts[0], p.pts[1])); } hs.sort((a, b) => a - b); const rank = h => hs.findIndex(v => v > h) < 0 ? 1 : hs.findIndex(v => v > h) / hs.length;
 for (let x = -HALF + 20; x < HALF - 20; x += STEP) for (let z = -HALF + 20; z < HALF - 20; z += STEP) {
   const d = off(x, z); if (d < 5 || d > 52 || !H.free(x, z) || wet(x, z)) continue;
@@ -110,7 +110,10 @@ for (let x = -HALF + 20; x < HALF - 20; x += STEP) for (let z = -HALF + 20; z < 
     if (d > 9 && wood < 14 && (o = fit({ ...base('ring'), x, z, a }))) put('ring', 3 + calm + far + 2 * rank(Y) - slope * 6 - wood * 0.12, o);
     if (wood < 24 && (o = fit({ ...base('court'), x, z, a }))) put('court', 3 + calm + far - slope * 5 - here * 0.2 + 0.7 * view(o, o.S, a + Math.PI), o);
   }
-  if (slope > 0.08) { const a = Math.atan2(-g[0], -g[1]); for (const da of [0, 0.5, -0.5]) { const o = fit({ ...base('lookout'), x, z, a: a + da }); if (o) { const v = view(o, o.S, a + da); if (v > 1) put('lookout', 3 + calm * 0.6 + 1.6 * v - here * 0.2, o); } } }
+  if (slope > 0.08) { const a = Math.atan2(-g[0], -g[1]); for (const da of [0, 0.5, -0.5]) { const o = fit({ ...base('lookout'), x, z, a: a + da }); if (o) { const v = view(o, o.S, a + da); if (v > 1) put('lookout', 3 + calm * 0.6 + 1.6 * v - here * 0.2, o); }
+    const q = slope > 0.12 && fit({ ...base('nest'), x, z, a: a + da }); if (q) { const v = view(q, q.S, a + da); if (v > 1) put('nest', 3 + calm * 0.6 + 1.6 * v + slope * 3 - here * 0.2, q); } } }
+  if (slope < 0.2 && d > 10) for (const da of [0, 0.7, -0.7]) { const o = fit({ ...base('sieve'), x, z, a: toward + da }); if (o) put('sieve', 3 + calm + far + Math.min(1.6, wood * 0.05) - slope * 5 - here * 0.15, o); }
+  if (WANT.lamps && slope < 0.12 && d > 17) { const o = fit({ ...base('lamps'), x, z, a: toward }); if (o) put('lamps', 3 + calm + far - slope * 8 - here * 0.1 - wood * 0.04 - o.S.lift, o); }
 }
 // A shore: from a trail to some water, the room at its edge.
 for (const p of world.PATHS) if (rideable(p)) { let l = STEP * 1.3; for (let i = 0; i + 3 < p.pts.length; i += 2) { l += hyp(p.pts[i + 2] - p.pts[i], p.pts[i + 3] - p.pts[i + 1]); if (l < STEP * 1.3) continue; l = 0;
@@ -132,12 +135,12 @@ for (const l of [...drawn, ...plainOnes]) { const P = l.pts, hd = i => Math.atan
 const PLANS = [['square', 'square'], ['round', 'round'], ['long', 'slot'], ['round', 'oval'], ['square', 'round']], no = Object.keys(NAMES).indexOf(id), done = [], apart0 = Math.max(75, HALF * 0.3);
 // Can somebody walk its path, but for the trees it will take out?
 const { walkHike } = await import('./hikewalk.mjs'), walks = p => { const pts = []; for (let i = 0; i < p.length; i += 2) pts.push([p[i], p[i + 1]]); const e = walkHike({ pts, parts: [{ k: 'path', a: 0, b: pts.length - 1 }] }, world), at = e.match(/at (-?[\d.]+), (-?[\d.]+)/); return !e || !!at && H.byTree(+at[1], +at[2], 2); };
-if (!process.env.FRESH) for (const q of now) { const o = { ...q }; if (q.k === 'ride') continue; const S = L.stood(world, o); if (!S.bad && clear({ ...o, y: S.y }, 0.3) && walks(q.p[0])) { done.push(q); taken.push([q.x, q.z]); } else say(`${q.n} no longer stands clear`); }
+if (!process.env.FRESH) for (const q of now) { const o = { ...q }; if (q.k === 'ride') { done.push(q); taken.push([q.at[24], q.at[25]]); continue; } const S = L.stood(world, o); if (!S.bad && clear({ ...o, y: S.y }, 0.3) && walks(q.p[0])) { done.push(q); taken.push([q.x, q.z]); } else say(`${q.n} no longer stands clear`); }
 const order = Object.keys(WANT).filter(k => k !== 'n' && k !== 'rides' && !done.some(q => q.k === k)); say(Object.entries(best).map(([k, l]) => `${k} ${l.length}`).join(', '));
 for (const l of Object.values(best)) l.sort((a, b) => b.score - a.score);
-for (const k of order) { if (done.length >= WANT.n) break; let got = null; for (const apart of [apart0, apart0 * 0.6, 40]) if (!got) got = best[k].find(({ o }) => taken.every(t => hyp(t[0] - o.x, t[1] - o.z) > apart) && walks(o.p[0])); if (!got) { say(`nowhere for a ${k}`); continue; }
+for (const k of order) { if (!L.KINDS[k].later && done.filter(q => q.k !== 'ride' && !L.KINDS[q.k].later).length >= WANT.n) continue; let got = null; for (const apart of [apart0, apart0 * 0.6, 40]) if (!got) got = best[k].find(({ o }) => taken.every(t => hyp(t[0] - o.x, t[1] - o.z) > apart) && walks(o.p[0])); if (!got) { say(`nowhere for a ${k}`); continue; }
   const { S, ...o } = got.o, i = done.length; taken.push([o.x, o.z]); if (k === 'room') [o.plan, o.hole] = PLANS[no % PLANS.length]; if (k === 'well') o.hole = 'eye'; if (o.plan === 'long') { const f = fit({ ...o }); if (!f) { [o.plan, o.hole] = PLANS[0]; } else o.p = f.p; }
   if (o.plan === 'round' && k === 'room') { const f = fit({ ...o }); if (!f) [o.plan, o.hole] = PLANS[0]; else o.p = f.p; }
   done.push({ k, n: WANT[k], x: o.x, z: o.z, a: o.a, plan: o.plan, ...(o.hole && { hole: o.hole }), look: LOOK[id], hue: (i + no) % L.PALETTES, p: o.p }); say(`   ${WANT[k]} (${k}) at ${o.x}, ${o.z}: score ${got.score.toFixed(1)}, lift ${S.lift.toFixed(2)}, off ${trail(o.x, o.z).p.name}`); }
-{ const rides = []; for (const n of WANT.rides) { let got = null; for (const apart of [Math.max(220, HALF * 0.6), 160, 90]) if (!got) got = best.ride.find(({ o }) => rides.every(r => r.on !== o.on && hyp(r.x - o.x, r.z - o.z) > apart) && taken.every(t => hyp(t[0] - o.x, t[1] - o.z) > 45) && !done.some(q => q.p?.[0].some((v, i, p) => i % 2 === 0 && o.at.some((a, j) => j % 2 === 0 && hyp(a - v, o.at[j + 1] - p[i + 1]) < 9)))); if (!got) { say('nowhere for a ride'); continue; } const { o } = got; rides.push(o); done.push({ k: 'ride', n, look: LOOK[id], hue: (done.length + no) % L.PALETTES, at: o.at }); say(`   ${n} (ride) at ${o.x}, ${o.z}: score ${got.score.toFixed(1)}, on ${o.on}, ${o.turn.toFixed(1)} of bends, ${o.rolls} rollers`); } }
+{ const rides = []; for (const n of WANT.rides) { if (done.some(q => q.n === n)) continue; let got = null; for (const apart of [Math.max(220, HALF * 0.6), 160, 90]) if (!got) got = best.ride.find(({ o }) => rides.every(r => r.on !== o.on && hyp(r.x - o.x, r.z - o.z) > apart) && taken.every(t => hyp(t[0] - o.x, t[1] - o.z) > 45) && !done.some(q => q.p?.[0].some((v, i, p) => i % 2 === 0 && o.at.some((a, j) => j % 2 === 0 && hyp(a - v, o.at[j + 1] - p[i + 1]) < 9)))); if (!got) { say('nowhere for a ride'); continue; } const { o } = got; rides.push(o); done.push({ k: 'ride', n, look: LOOK[id], hue: (done.length + no) % L.PALETTES, at: o.at }); say(`   ${n} (ride) at ${o.x}, ${o.z}: score ${got.score.toFixed(1)}, on ${o.on}, ${o.turn.toFixed(1)} of bends, ${o.rolls} rollers`); } }
 say(`${done.length} in ${((Date.now() - t0) / 1000).toFixed(0)} s`); process.stdout.write('\n' + JSON.stringify(done) + '\n'); process.exit(0);
