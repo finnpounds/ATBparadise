@@ -70,6 +70,7 @@ import { tunable, spools, recable, clipIns, service, serviced, fridge, hello } f
 import { ROLL_PRICE, TUBE_PRICE, PATCH_PRICE, PATCHES_IN, LINK_PRICE, LINKS_IN, SPOKE_PRICE, SPOKES_IN, PLUG_PRICE, PLUGS_IN, TUBELESS_PRICE, SPLIT_PRICE, SEALANT_PRICE, VALVES_PRICE, TOPUP_PRICE, SEALANT_LASTS,
   TROUBLE, troubleName, shopFix, mended, kitOf, tubeless, tubelessKind, setupMissing, setUp, topUp, sellsValves } from './breakdowns.js';
 import * as US from './units.js';
+import { gradeWord } from './brands.js';
 const FRAMER = WORKSHOPS.find(w => w.kind === 'frames');   // the framebuilder, for pointing riders to it
 
 const RIGS_KEY = 'altbike.rigs';
@@ -666,12 +667,12 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         .map(([f, pp]) => li(`${f.year ?? ''} ${title(f)} · ${pp.owners ? `${pp.owners} owner${pp.owners > 1 ? 's' : ''} before you` : 'yours from new'}`.trim(),
           paperLines(pp).map(esc).join('<br>'), null)).join('')
       + head('Finds')
-      + ['iced', 'legendary', 'rare', 'common'].map(t => {
+      + ['iced', 'legendary', 'heirloom', 'rare', 'common', 'bin'].filter(t => RARITY[t]).map(t => {
         const all = STASHES.map((st, i) => [st, i]).filter(([st]) => rarity(st) === t), got = all.filter(([, i]) => state.found.includes(i));
         return li(`${RARITY[t].name} finds · ${got.length}/${all.length}`, t === 'iced'
           ? 'An iced-out bike, a bust-down grill, a Rolex and diamond socks: one on the highest summit, one past the trail that ends farthest from town, one in the deepest woods, one on the farthest bank. No map shows them'
-          + (got.length ? ': found ' + got.map(([st]) => st.spot).join(', ') : '') : t === 'legendary' ? 'Grail frames, in boxes at the places farthest from town'
-          + (got.length ? ': ' + got.map(([st]) => title(PARTS.frame.find(f => f.id === st.id))).join(', ') : '') : t === 'rare' ? 'Frames, hubs, rims and lost gear' : 'Parts and kits, in boxes at the places you ride to', got.length === all.length);
+          + (got.length ? ': found ' + got.map(([st]) => st.spot).join(', ') : '') : t === 'legendary' ? RARITY.bin ? 'Long gone, or one of ten' : 'Grail frames, in boxes at the places farthest from town'
+          + (got.length ? ': ' + got.map(([st]) => title(PARTS[st.slot].find(f => f.id === st.id))).join(', ') : '') : t === 'rare' && !RARITY.bin ? 'Frames, hubs, rims and lost gear' : 'Parts and kits, in boxes at the places you ride to', got.length === all.length);
       }).join('')
       + li(`Race plates · ${state.plates.length}/${PLATES.length}`, `Old number plates nailed to trees beside the trails. The whole set pays ${PLATE_SET} caps`
         + (state.plates.length ? ': ' + state.plates.map(i => `#${PLATES[i].n} ${PLATES[i].race}`).join(', ') : ''), state.plates.length === PLATES.length)
@@ -996,14 +997,14 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       };
       const common = staples(shop, state), extra = gotIn(state, shop), always = new Set(common.map(o => `${o.slot}|${o.id}`));
       const stockNote = o => { const q = partOf(o.slot, o.id), tier = story(state) && o.slot !== 'drivetrain' && tierOf(o.slot, o.id, o.condition);
-        return [tier !== false && `<span style="color:${TIER_COLOUR[tier]}">${TIERS[tier]}</span>`, o.gotIn ? `got in for your build${going.length > 1 ? 's' : ''}` : o.always ? 'always in stock' : '', o.slot === 'drivetrain' ? `new in the box, with ${Object.keys(unpack(o.id)).map(t => SLOTS[t].toLowerCase()).join(', ')}` : pct(o.condition), q.lumens && `${q.lumens} lumens`, q.year ?? 'undated', o.slot === 'brakes' && q.hydraulic && 'needs disc mounts and its own levers'].filter(Boolean).join(' · '); };
+        return [tier === false && o.slot !== 'drivetrain' && gradeWord(o.id), tier !== false && `<span style="color:${TIER_COLOUR[tier]}">${TIERS[tier]}</span>`, o.gotIn ? `got in for your build${going.length > 1 ? 's' : ''}` : o.always ? 'always in stock' : '', o.slot === 'drivetrain' ? `new in the box, with ${Object.keys(unpack(o.id)).map(t => SLOTS[t].toLowerCase()).join(', ')}` : pct(o.condition), q.lumens && `${q.lumens} lumens`, q.year ?? 'undated', o.slot === 'brakes' && q.hydraulic && 'needs disc mounts and its own levers'].filter(Boolean).join(' · '); };
       const sell = o => item(`data-buy="${o.key}"`, `Buy · ${o.price}`, state.caps >= o.price, title(partOf(o.slot, o.id)), fits(o) + stockNote(o), o.slot, o.id).replace('</button>', `</button>${o.slot === 'frame' && !state.free ? NEEDS(o.id) : ''}`);
       const shelfName = of => SHELF[of] ?? SLOTS[of];
       const stock = [...common, ...extra, ...groupsets(shop, state), ...[...shelf(shop, state), ...lightRack(shop, state), ...brakeRack(shop, state), ...dealt(shop, state)].map(inPlace).filter(o => !always.has(`${o.slot}|${o.id}`))];
       const board = (fixed(state, 'phone') ? jobs(shop, state) : []).map(j => item(`data-job="${j.key}"`, 'Take it', used + j.size <= carry,
         `Parcel for ${state.known.includes(j.to) ? WORKSHOPS[j.to].name : 'a shed you have not found yet'}`, `size ${j.size} · pays ${j.pay} caps · ${US.miles(j.metres)} miles away`));
       const mine = Object.keys(SLOTS).filter(of => of !== 'paint' && !TWIN[of]).flatMap(of => Object.keys(state.owned[of]).filter(id => !Object.keys(SLOTS).some(s => (TWIN[s] ?? s) === of && build[s] === id) && id !== 'none')
-        .map(id => item(`data-sell="${of}|${id}"`, `Sell · ${tradeIn(of, state.owned[of][id])}`, true, title(partOf(of, id)), [SLOTS[of], pct(state.owned[of][id]), aside(of, id)].filter(Boolean).join(' · '), of, id)));
+        .map(id => item(`data-sell="${of}|${id}"`, `Sell · ${tradeIn(of, state.owned[of][id], id)}`, true, title(partOf(of, id)), [SLOTS[of], pct(state.owned[of][id]), aside(of, id)].filter(Boolean).join(' · '), of, id)));
       // Cables and housing off the spool, and the clip-in corner (shopkeep.js).
       const reels = spools(shop, state), clips = clipIns(shop, state), svc = service(shop, state);
       const cables = reels.map(o => { const fit = o.on.length > 0, can = state.caps >= (fit ? o.price : o.loose), [of, id] = Object.entries(o.ids)[0];
@@ -1340,11 +1341,11 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     };
     // Duplicates (spares.js): second copies of parts, kept at home. Any workshop buys them, one by one or the lot.
     const dupeRows = selling => {
-      const d = dupes(state), free = S.toSell(state), all = free.reduce((n, [of, , c]) => n + tradeIn(of, c), 0);
+      const d = dupes(state), free = S.toSell(state), all = free.reduce((n, [of, id, c]) => n + tradeIn(of, c, id), 0);
       return head(`Duplicates at home · ${d.length}`)
         + (d.length ? (selling && free.length ? item('data-selldupe="all"', `Sell all · ${all}`, true, `Sell ${free.length < d.length ? `the ${free.length} no build is counting on` : `all ${d.length} duplicates`}`, 'Second copies of parts you have, kept in your garage. A messenger fetches them.') : '')
           + d.map(([of, id, c], k) => [of, id, c, k]).sort((a, b) => Object.keys(SLOTS).indexOf(a[0]) - Object.keys(SLOTS).indexOf(b[0]))
-            .map(([of, id, c, k]) => item(selling ? `data-selldupe="${k}"` : '', selling ? `Sell · ${tradeIn(of, c)}` : '', true, title(partOf(of, id)), `${SLOTS[of]} · ${pct(c)}${selling ? '' : ` · worth ${tradeIn(of, c)} caps at any workshop`}${(n => n && ` · ${n}`)(aside(of, id, ''))}`, of, id, c)).join('')
+            .map(([of, id, c, k]) => item(selling ? `data-selldupe="${k}"` : '', selling ? `Sell · ${tradeIn(of, c, id)}` : '', true, title(partOf(of, id)), `${SLOTS[of]} · ${pct(c)}${selling ? '' : ` · worth ${tradeIn(of, c, id)} caps at any workshop`}${(n => n && ` · ${n}`)(aside(of, id, ''))}`, of, id, c)).join('')
           : none(selling ? 'No duplicates. A second copy of a part you find goes home to your garage, and any workshop buys it.'
             : 'None. A second copy of a part you have comes here; when yours goes onto a kept bike, the duplicate takes its place. Any workshop buys them.'));
     };
@@ -2477,9 +2478,9 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         for (const o of untold(state, W.x, W.z).slice(0, 5)) reveal(state, o.i);
       }
       if (d.job) { const j = jobs(shop, state).find(q => q.key === d.job); state.parcels.push({ key: j.key, to: j.to, size: j.size, pay: j.pay }); onJob(j); }
-      if (d.sell) { const [of, id] = d.sell.split('|'); state.caps += tradeIn(of, state.owned[of][id]); lose(state, of, id); }
+      if (d.sell) { const [of, id] = d.sell.split('|'); state.caps += tradeIn(of, state.owned[of][id], id); lose(state, of, id); }
       if (d.selldupe) {                     // duplicates kept at home (spares.js): one, or the lot
-        const list = dupes(state), gone = d.selldupe === 'all' ? S.toSell(state).map(q => list.splice(list.indexOf(q), 1)[0]) : list.splice(+d.selldupe, 1), got = gone.reduce((n, [of, , c]) => n + tradeIn(of, c), 0);
+        const list = dupes(state), gone = d.selldupe === 'all' ? S.toSell(state).map(q => list.splice(list.indexOf(q), 1)[0]) : list.splice(+d.selldupe, 1), got = gone.reduce((n, [of, id, c]) => n + tradeIn(of, c, id), 0);
         state.caps += got;
         say(gone.length === 1 ? 'Sold a duplicate' : `Sold ${gone.length} duplicates`, `${got} cap${got === 1 ? '' : 's'}`);
       }

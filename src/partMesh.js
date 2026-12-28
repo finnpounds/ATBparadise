@@ -24,6 +24,7 @@ import * as THREE from 'three';
 import { lighten } from './coarse.js';
 import { oneMesh } from './onemesh.js';
 import { TOP_STACK, TOOTH, RING_X, RING_STEP, ARM_X } from './geometry.js';
+import { madeBy } from './makers.js';
 
 const v = (x, y, z) => new THREE.Vector3(x, y, z);
 const UP = v(0, 1, 0);
@@ -2285,7 +2286,7 @@ export function tyreLabels(part, R, w) {
     }
   };
   if (typeof document === 'undefined') return out;
-  label((part.brand ?? '').toUpperCase(), Math.PI / 2, part.brand === 'Maxxis' && !walled ? '#e8c21c' : plain);                       // ahead of the axle when the valve is at the top
+  label((part.brand ?? '').toUpperCase(), Math.PI / 2, madeBy(part) === 'Maxxis' && !walled ? '#e8c21c' : plain);                       // ahead of the axle when the valve is at the top
   label((part.name ?? '').replace(/,.*$/, '').toUpperCase(), -Math.PI / 2);
   return out;
 }

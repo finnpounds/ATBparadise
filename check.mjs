@@ -1318,6 +1318,29 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
   expect(stick.z < -3 && stick.z > -4.2 && stick.backing && brake.z < -3 && rolling.z > 8 && !rolling.backing, 'backing up is wrong');
 }
 
+// The made-up makers (docs/makers.md), which only show with ?brands: every part has a maker and a name of its own, no line is for a part there isn't, no two parts
+// share a name, and with the makers off the parts have the names they always had.
+if (!process.env.MAP) {
+  const { MAKERS, GRADES, BRANDS } = await import('./src/makers.js'), { lineOf, IDS, PLAIN, regroup } = await import('./src/partnames.js'), { PARTS, SLOTS } = await import('./src/catalogue.js');
+  const have = new Set(), lost = [], twice = [], said = new Map(), of = {};
+  for (const slot of Object.keys(SLOTS)) for (const p of PARTS[slot] ?? []) {
+    if (p.base || p.pair || p.id === 'none' || slot === 'paint' || have.has(p.id)) continue;
+    have.add(p.id);
+    const l = lineOf(p.id);
+    if (!l) { if (!(p.id in PLAIN)) lost.push(p.id); continue; }
+    if (!MAKERS[l.by] || l.grade != null && !GRADES[l.grade]) lost.push(p.id);
+    of[l.by] = (of[l.by] ?? 0) + 1;
+    const name = `${slot} ${l.by} ${l.name ?? regroup(p.name)}`;
+    if (said.has(name) && !/chainring bolts|housing/.test(name)) twice.push(`${p.id} and ${said.get(name)}`);
+    said.set(name, p.id);
+  }
+  for (const p of PARTS.drivetrain) have.add(p.id);
+  const astray = [...IDS.keys()].filter(id => !have.has(id)), idle = Object.keys(MAKERS).filter(k => !of[k]);
+  console.log(`\nMade-up makers (?brands only): ${Object.keys(MAKERS).length} of them for ${have.size} parts.`);
+  expect(!lost.length && !twice.length && !astray.length && !idle.length, `made-up makers: no line for ${lost.join(', ') || 'none'}; the same name on ${twice.join(', ') || 'none'}; lines for no part ${astray.join(', ') || 'none'}; makers of nothing ${idle.join(', ') || 'none'}`);
+  expect(BRANDS || PARTS.frame[0].brand === 'GT' && !PARTS.frame[0].real, 'the made-up makers show without ?brands');
+}
+
 // Shops: every workshop has a shelf in its specialty, a free bin and jobs; wear and lube behave.
 {
   const { shelf, freeBin, jobs, wear, price, tradeIn, RESTOCK, sells, lightRack, lightTier, LIGHT_TIERS, brakeRack } = await import('./src/economy.js');
@@ -9595,9 +9618,13 @@ if (!process.env.MAP) { // The 8:15 (docs/train.md): its table holds what its ch
       for (const [map, l] of Object.entries(L.NINE)) { if (l.length !== 9) bad.push(`${map} has ${l.length} things for the tree, not nine`); for (const id of l) if (!shelf.includes(`  ${id}: [`) || !(L.ALL_SIDES.some(q => q.id === id) || Sd.SIDE.lent[id])) bad.push(`nothing hangs on the tree for ${id}`); }
       for (const [id, w] of Object.entries(Sd.SIDE)) for (const k of ['ask', 'done', 'after', 'lost']) if (Array.isArray(w[k]) && w[k].length > 4) bad.push(`SIDE.${id}.${k} goes on for ${w[k].length} lines`);
       for (const b of BOUGHS) { if (!TEACH[b.id]) bad.push(`nobody teaches ${b.id}`); for (const k of b.skills) if (!new RegExp(`\\b${k.id}: \\[|\\['${k.id}', '`).test(hung)) bad.push(`nothing hangs on the tree for ${k.id}`); }
+      { // Where the small trees grow (KEEPERS): each opens an ability there is, and has its words.
+        const { treeOf } = await import('./src/thingtrees.js'), seen = new Set();
+        for (const k of Object.values(L.KEEPERS).flat()) { const w = Sd.KEEP[k.id]; if (!treeOf(k.tree)?.skills.find(q => q.id === k.skill)?.gives) bad.push(`${k.id} teaches nothing`); if (!w?.name || !w.note || !w.take || !w.goal || !w.ask?.length || !w.done?.length) bad.push(`nobody says anything about ${k.id}`); else for (const l of [w.ask, w.done, w.after ?? []]) if (l.length > 4) bad.push(`KEEP.${k.id} goes on for ${l.length} lines`); if (seen.has(k.id)) bad.push(`two places called ${k.id}`); seen.add(k.id); }
+      }
       for (const k of ['sides', 'teachers']) if (!RIDER.includes(k)) bad.push(`${k} stays on the island it was saved on`);
     }
-    for (const q of L.SIDES[MAP_ID] ?? []) for (const [x, z] of [q.at, ...q.spots ?? [], q.end, q.home].filter(Boolean)) {
+    for (const q of [...L.SIDES[MAP_ID] ?? [], ...L.KEEPERS[MAP_ID] ?? []]) for (const [x, z] of [q.at, ...q.spots ?? [], q.end, q.home, q.heap].filter(Boolean)) {
       let clear = 0; for (let a = 0; a < 12; a++) { const u = x + Math.sin(a * Math.PI / 6) * 1.8, v = z + Math.cos(a * Math.PI / 6) * 1.8; if ((q.frozen || W.surfaceAt(u, v) !== 'water') && !W.bikeBlocked(u, v, 0, W.height(u, v))) clear++; }
       if (W.surfaceAt(x, z) === 'water' !== !!q.frozen || clear < 4) bad.push(`${q.id} is hard to get to at ${x}, ${z}`);
     }

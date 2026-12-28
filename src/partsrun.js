@@ -86,7 +86,7 @@ const STAPLES = {
   },
 };
 const partOf = (slot, id) => PARTS[slot].find(p => p.id === id), here = (slot, id) => !WIDE_SHOPS || !WIDE_PART[slot] || WIDE_PART[slot](partOf(slot, id));
-const offer = (shop, slot, id) => { const c = WORKSHOPS[shop].kind === 'coop' ? 0.75 : 1; return { key: `always-${shop}-${slot}-${id}`, always: true, slot, id, condition: c, price: charge(shop, slot, c), dept: deptOf(slot) }; };
+const offer = (shop, slot, id) => { const c = WORKSHOPS[shop].kind === 'coop' ? 0.75 : 1; return { key: `always-${shop}-${slot}-${id}`, always: true, slot, id, condition: c, price: charge(shop, slot, c, undefined, id), dept: deptOf(slot) }; };
 const TOWN = ['coop', 'shop'].map(kind => WORKSHOPS.findIndex(w => w.kind === kind)).filter(i => i >= 0);
 const common = TOWN.map(() => null);
 // Nobody needs a rack to finish a bike, so in a story game (state given) those wait their turn like the rest of the shelves (loot.js).

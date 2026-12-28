@@ -259,7 +259,8 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/year/twice.js` | Chapter six of the book as Story mode tells it. |
 | `src/year/fair.js` | High Flange in May: the wheel, the lift and the ball, twice through the water, the fair open at the end. |
 | `src/year/fairjobs.js` | High Flange's side jobs in Story mode, all of them done by riding. |
-| `src/year/sprout.js` | The first small tree in Story mode, out of your back wheel, and when the others open. |
+| `src/year/sprout.js` | The first small tree in Story mode, out of your back wheel. |
+| `src/year/keepers.js` | The places in Story mode where the other small trees grow, and the people who teach you their first ability there. |
 | `src/year/splice.js` | The rope on Wendell's bench: its strands, opening and tucking them. |
 | `src/year/skiers.js` | People skiing down a run in a story: where the run goes, turns, poles. |
 | `src/year/phone.js` | The telephone at the station: the box, the receiver, a talk with Hal in it. |
@@ -327,6 +328,9 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `tools/cups.mjs` | Finds where a far cup can hang or float on an island and prints its line for farcups.js. |
 | `src/wren.js`, `src/wrenMesh.js` | Where Wren is once all four islands of chapter four are told, how the repairs' story ends: wren.js the spots, the rules and every word, no rendering; wrenMesh.js her, the chairs, rods and tea, made by repairMesh.js. |
 | `src/workorder.js` | An order told as a list of steps (`steps(lender)`: look, fetch a tool, do the job, or just get there), the tools of the trade (`TRADE`, `state.trade`, rider save), and `clear`, a place for people to stand. No rendering. |
+| `src/makers.js` | The made-up bike companies (name, island, town, years, story, usual grade), the five grades, and the switch: only with `?brands` in the address. docs/makers.md. |
+| `src/partnames.js` | What each made-up maker calls its parts, a line a part, and how good each is. |
+| `src/brands.js` | Puts those names and grades on the catalogue, adds the collabs, and says what a grade does to price, wear and drops. |
 | `src/loot.js` | What turns up when in a story game (`story(state)`): tiers, how good things get by island and chapter (`cap`), who sells what (`cut`, `lean`, `dealer`), what is in the boxes (`dress`), what a job gives (`PRIZES`) and what each tool opens at your bench (`can`). Outside a story game it does nothing. No rendering. |
 | `src/ownbars.js` | Handlebars you bend at home: the choices, `makeBars`, `bend`; kept in `state.myBars` and put in `PARTS.bars` through `addBars` (catalogue.js). No rendering. |
 | `src/localbook.js` | The locals as words, no imports: `LOCALS` (56 areas on twelve islands, each with a person, three leads and maybe a collection), `BACKROOMS` (19 kinds of back room), the passport's ink colours. Its header says how a lead is written. |
