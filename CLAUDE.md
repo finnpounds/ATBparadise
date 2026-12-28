@@ -102,8 +102,9 @@ This file is loaded into every session, so it holds only what every change needs
 | [story-water](docs/story-water.md) | Story mode's puddles: the rules underneath. Read before any scene with water. |
 | [train](docs/train.md) | The 8:15, the story where the morning train is a horse: its rules, chapters, and how a horse rides the railway. |
 | [saves-friends](docs/saves-friends.md) | Cloud saves, the main menu and three saves, rides and games with friends. |
-| [longboard](docs/longboard.md) | Downhill longboarding on a page of its own (`?board`): the board's physics, slides, the hill. |
-| [board-rider](docs/board-rider.md) | The longboard rider's body from real clips: reading a clip, the slides in the game, how they are timed. |
+| [longboard](docs/longboard.md) | Downhill longboarding (`?board`): the board's physics, slides, the hill. |
+| [board-parts](docs/board-parts.md) | Board parts to buy, what each does. |
+| [board-rider](docs/board-rider.md) | The longboard rider's body from real clips. |
 
 ## Where things are
 

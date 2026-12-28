@@ -31,8 +31,12 @@ export const PEOPLE = {
   Nell: wear({ head: 'beanie', top: 'wool-sweater', bottoms: 'work-pants', shoes: 'boots' }, { skin: 2, hair: 'long', hairColor: 'auburn', height: 172 }),
   Wendell: wear({ head: 'beanie', top: 'wool-sweater', over: 'detroit-jacket', bottoms: 'jeans-rolled', shoes: 'boots' }, { skin: 5, hair: 'short', hairColor: 'grey', beard: 'full', height: 171 }),
   Pim: wear({ head: 'cap-flipped', top: 'tee-rust', bottoms: 'g-shorts', shoes: 'chucks-black' }, { skin: 3, hair: 'shaggy', hairColor: 'black', height: 126 }),
+  Bo: wear({ head: 'beanie', top: 'ringer-red', bottoms: 'overalls', shoes: 'boots' }, { skin: 4, hair: 'shaggy', hairColor: 'dark', height: 138 }),
+  Junie: wear({ head: 'pom-beanie', top: 'wool-sweater', bottoms: 'jeans-rolled', shoes: 'boots' }, { skin: 2, hair: 'long', hairColor: 'brown', height: 149 }),
+  Tove: wear({ head: 'beanie', top: 'snap-t', bottoms: 'work-pants', shoes: 'boots' }, { skin: 1, hair: 'ponytail', hairColor: 'grey', height: 170 }),
+  Otto: wear({ head: 'mill-cap', top: 'flannel-green', bottoms: 'work-pants', shoes: 'boots', eyes: 'wire-specs' }, { skin: 3, hair: 'short', hairColor: 'white', beard: 'full', height: 172 }),
 };
-const VOICE = { Hal: 105, Walt: 92, Dot: 215, Pim: 330, Dee: 240, Mo: 180, Ines: 200, Edie: 225, Frank: 98, Ferris: 84, Wendell: 122, Nell: 190 };
+const VOICE = { Hal: 105, Walt: 92, Dot: 215, Pim: 330, Dee: 240, Mo: 180, Ines: 200, Edie: 225, Frank: 98, Ferris: 84, Wendell: 122, Nell: 190, Bo: 310, Junie: 270, Tove: 170, Otto: 100 };
 
 // Hal's timetable: the front of it, and on the back, in your own pencil, which month a puddle shows. write(n): so many rows of it, and at the last the one that matters ringed.
 export function timetable(n) {
@@ -93,7 +97,7 @@ export function* board(D, { goal, take }) {
 // The train goes once any three of the island's nine are on your tree (sidelist.js NINE): how many are is the goal till then, and the list of missions has the rest.
 export function* three(D) {
   const n = () => hung(MAP_ID, D.state, noted).length; if (n() >= THREE_OF) return;
-  yield* D.S.wait(6.5); for (const l of TICKET.say) yield* D.S.line(l);
+  yield* D.S.wait(6.5); for (const l of MAP_ID === 'tutorial' ? TICKET.say : TICKET.again) yield* D.S.line(l);
   for (let was = -1; n() < THREE_OF;) { if (n() !== was) D.goal(TICKET.goal, null, `${was = n()} of ${THREE_OF}`); yield* D.S.wait(0.5); }
   yield* D.S.wait(5); D.S.say(TICKET.enough, 4);
 }

@@ -125,6 +125,8 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/birds.js`, `src/songbirds.js` | Songbirds. birds.js, no rendering: 17 real New England birds (where each lives, which months, how it looks, its song in words, field marks), habitat at a spot, perches on the real limbs main.js draws, the dozen birds round the eye (perched, hopping, flying off, gulls and ravens wheeling), the life list (`state.birds`). songbirds.js draws them (nine instanced meshes for all) and runs them: songs through sound.js `song`, heard close by while stopped puts a bird on the list, binoculars and photos (photo.js) by sight. |
 | `src/critters.js` | Geese grazing by the water (they honk and fly off when ridden at; a cap per flock each restock) and squirrels dashing across woodland trails. Looks only. |
 | `src/herds.js`, `src/livestock.js` | Horses and cows: where the herds graze and which breeds (searched for on every made-up map, no rendering), and the animals drawn and moved. A horse can be ridden (horseback.js) and is then out of the herd. |
+| `src/horsetree.js` | The horse's own small skill tree, twelve skills, three of them something new it can do, up to the flaming steed, as plain data. No rendering. |
+| `src/steedfire.js` | The flames, sparks and light the flaming steed leaves, one draw call. |
 | `src/horse.js` | A horse as ridden: gaits, jumps, flips, wall runs. No rendering. |
 | `src/horseback.js`, `src/horsesound.js` | Riding a horse in the game: on and off, the camera, the tally, and what the places only a horse gets up do (lever, hoist, bell, horseshoes); and its sounds. main.js `horseFrame` calls it. |
 | `src/horseMesh.js` | How a horse looks and moves, for the herds and the ridden one, and you on its back. |
@@ -218,6 +220,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/year/sides.js` | The same thirteen as they are played, the counter for them, and the news that somebody will teach you. |
 | `src/year/sketch.js` | Wren's drawings: what is in front of you, drawn in pencil. |
 | `src/year/shelf.js` | The things you get for what you do besides: an island's nine for the string along the top of your tree, the rest for the shelf by your shed. |
+| `src/year/snowjobs.js` | Five of Wrenchberg's side jobs in Story mode: the lamp that went out in June, the sled race, snowballs at cans, a fish with Otto, the cocoa. |
 | `src/year/finn.js` | Finn, the horse on Little Ringham's platform: his stable, the ride home, the whistle, and that he won't step in a puddle. |
 | `src/year/learn.js`, `src/year/teachers.js` | The skill tree in Story mode: who teaches which branch and from when; how they look and what they ride. |
 | `src/treethings.js` | The 64 things that hang in the tree in place of apples (`things` in school.js and treeview.js). |
@@ -229,7 +232,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/year/flood.js` | A sheet of still water over a street or a town, with the other half of the year in it: the first evening's street and the thaw. |
 | `src/year/street.js` | The street under water on Story mode's first evening, and the drain you clear (docs/story-water.md). |
 | `src/year/rules.js` | The last page of the book: how the water works, drawn a piece more after each chapter (docs/story-mode.md). |
-| `src/year/harbor.js` | Last summer's fireworks in the harbor at New Year, and Wren in the boat, in the water's reflection only (docs/story-mode.md). |
+| `src/year/harbor.js` | Last summer's fireworks in the water on the bridge at New Year, and Wren watching them, in the water's reflection only (docs/story-mode.md). |
 | `src/year/weld.js` | Welding: a crack and its bead, sparks, the torch that follows your stick. |
 | `src/year/bridge.js` | New Year's Eve on Little Ringham: the drawbridge welded and wound up, the boat let out, first across. |
 | `src/year/asked.js` | Standing Water's chapter four (`src/water/asked.js`) as Story mode has it. |
@@ -504,6 +507,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/boardfx.js` | What a slide throws up on the longboard's page: wheel smoke and grit off a glove, two instanced meshes (longboard.md, "Looking fast"). |
 | `src/boardmoves.js`, `src/boardclips.js` | Finn's own two slides on the longboard's rider: which moment of a clip a slide is at, from the board's numbers; the clips as data, written by `tools/mocap/pack.mjs`. |
 | `src/boardhand.js` | The beer and the smoke on the house on the longboard's own page: when a sip starts and ends, and its smoke. |
+| `src/boardparts.js`, `src/boardbench.js` | Decks, trucks, wheels and bearings for the boards, no rendering: what there is, what it costs, what is on which board and what that changes; and the screen to buy them and put them on (docs/board-parts.md). |
 | `src/boardground.js`, `src/skating.js` | The boards off their own page: any island's land as ground a board rides (slopes, transitions, lips, kerbs, the game's rails); getting on one in the main game where there are skateparks, its controls and trick names. |
 | `tools/mocap/track_rider.ipynb`, `tools/mocap/track_rider.py` | A Colab notebook (rented GPU) that finds a rider's body in 3D in every frame of a clip, and what it runs (longboard.md, "Real motion from clips"). |
 | `tools/mocap/track_easy.ipynb`, `tools/mocap/track_easy.py` | The same by a tracker that needs no account (RTMW3D): one cell, choose the clips, a zip comes back (longboard.md, "Real motion from clips"). |

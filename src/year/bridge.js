@@ -12,7 +12,7 @@ import { DRAWS, ask, stageDraw, stepDraws } from '../drawbridges.js';
 import { cracked, sparks, weld } from './weld.js';
 import { people, yours as island, COAT, HAND, note, board, platform } from './kit.js';
 import { paper } from '../owners/things.js';
-import { summer } from './harbor.js';
+import { summer, standing } from './harbor.js';
 import { wear } from '../water/kit.js';
 import { EVE, RANG } from './words.js';
 import { REPAIRS } from '../world.js';
@@ -118,10 +118,10 @@ export function steps(D) {
       const letter = (w, h) => { const c = paper(w, h, { px: 600, bg: '#f4efe0', ink: '#27505c', basic: true }); c.draw(EVE.note.map((l, i) => [l, 56, 110 + i * 84, i === 4 ? 66 : 52, { font: HAND, weight: i ? 700 : 400 }])); c.material.side = THREE.DoubleSide; return c; }, small = S.add(letter(0.15, 0.13)), E = D.eyes({ ...p, face: D.toward(p.x, p.z, ...post), h: 1.6, pitch: -0.1, turn: [1.3, 0.5], fov: 50 }), arm = K.hand(SKIN), away = Math.atan2(p.x - post[0], p.z - post[1]); small.position.set(post[0] + Math.sin(away) * 0.1, y + 1.32, post[1] + Math.cos(away) * 0.1); small.rotation.y = away;
       warmAt(V(p.x, y + 2.4, p.z), 5); K.lean(V(-191.8, height(-191.8, 288.4), 288.4), EAST, 0.05); K.eyes(E, 0.6); yield* S.fade(0, 0.5); yield* K.choose(E, arm, [{ at: small.position.clone(), words: EVE.find }], { near: 0.9, follow: 0.7 }); small.visible = false; yield* read(E, arm, letter(0.2, 0.17), EVE.keep);
       const w = [-191.6, 283.6], hal = folk('Hal', w[0] + 5, w[1] + 1.4, WEST); S.par(hal.walk(...w, 1.7)); yield* K.turn(E, V(w[0] + 2, y + 1.6, w[1] + 0.6), 0.8); hal.see(E.at); yield* talk(E, { Hal: hal }, EVE.over); murmur('Pim', EVE.look[0]); yield* S.line(EVE.look[0]); yield* S.fade(1, 0.35); E.shut = true; hal.leave(); L.root.visible = false; }
-    // Over the rail, and last summer in the harbor. Pim sees it as well, and knows it; and then Hal does.
-    for (const F of Object.values(cast)) F.leave(); const u = W.gates[1] + 5, p = on(u, -1.72), E = D.eyes({ x: p.x, z: p.z, face: IN, h: 1.6, pitch: -0.33, turn: [0.9, 0.4], fov: 60 }), mid = on(u, -17), kid = on(u - 1.5, -1.45), old = on(u + 1.6, -1.45); mid.y = (W.piece?.y ?? ya - 2) + 0.03; E.at.y = p.y + 1.62;
-    const pim = bearer(folk('Pim', kid.x, kid.z, IN), 1), hal = folk('Hal', old.x, old.z, IN), pair = { Pim: pim, Hal: hal }, H = summer(D, { mid, out: IN }); D.clock(17.75); D.sky('grey', { wind: 0 }); K.eyes(E, 0.5); pim.see(H.at); hal.see(H.at); warmAt(on(u, 1.2, 2.2), 2.5);
-    yield* S.fade(0, 0.7); yield* S.wait(4.2); murmur('Pim', EVE.july[0]); yield* S.line(EVE.july[0]); yield* S.wait(1); yield* K.turn(E, H.at.clone().setY(mid.y - 1.6), 1.2, 24); murmur('Pim', EVE.july[1]); yield* S.line(EVE.july[1]); H.wren.do('wave'); yield* S.wait(3); yield* H.stop(); yield* S.wait(1.2); yield* K.turn(E, on(u, -20, -1), 0.8, 54); yield* talk(E, pair, EVE.gone); yield* S.fade(1, 1.4);
+    // Rain stands on the half nobody has walked on since August, and last summer is in it. Pim sees it as well, and knows it; and then Hal does.
+    for (const F of Object.values(cast)) F.leave(); const u = W.gates[1] + 19, p = on(u, 0), E = D.eyes({ x: p.x, z: p.z, face: EAST, h: 1.6, pitch: -0.3, turn: [0.9, 0.4], fov: 60 }), mid = on(u - 8.6, 0, 0.035), kid = on(u - 0.7, 1.2), old = on(u - 0.5, -1.25), pool = standing(D, mid, EAST, 7.6, 1.6, Math.atan2(W.br.yb - ya, W.br.len)); E.at.y = p.y + 1.62;
+    const pim = bearer(folk('Pim', kid.x, kid.z, EAST), 1), hal = folk('Hal', old.x, old.z, EAST), pair = { Pim: pim, Hal: hal }, H = summer(D, { mid, out: EAST }); D.clock(17.75); D.sky('grey', { wind: 0 }); K.eyes(E, 0.5); pim.see(H.at); hal.see(H.at); warmAt(on(u, 1.2, 2.2), 2.5);
+    yield* S.fade(0, 0.7); yield* S.wait(4.2); murmur('Pim', EVE.july[0]); yield* S.line(EVE.july[0]); yield* S.wait(1); yield* K.turn(E, H.at.clone().setY(mid.y - 1.4), 1.2, 38); murmur('Pim', EVE.july[1]); yield* S.line(EVE.july[1]); H.wren.do('wave'); yield* S.wait(3); yield* H.stop(); yield* pool.dry(); yield* S.wait(0.6); yield* K.turn(E, on(u - 20, 0, 1), 0.8, 54); yield* talk(E, pair, EVE.gone); yield* S.fade(1, 1.4);
   }
 
   // And the island is yours, with a bridge in it, until you go to bed.
