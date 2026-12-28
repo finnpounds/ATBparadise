@@ -7452,6 +7452,20 @@ if (world.TOWERS.length) {
     console.log(`Super sprint: ${(once.top * 2.237).toFixed(0)} mph without, ${(twice.top * 2.237).toFixed(0)} with; up a 12% hill ${(noUp.y * 3.28).toFixed(0)} ft climbed in 8 s without, ${(up.y * 3.28).toFixed(0)} with. Legs' branch lit twice over: ${(plain.z * 3.28).toFixed(0)} ft up an 8% hill in 20 s, ${(strong.z * 3.28).toFixed(0)} with; switched off, the same to the last digit`);
     const { ableOf } = await import('./src/horsetree.js'); expect(ableOf({}, true).water && !ableOf({ things: { off: ['horse.water'] } }, true).water && ableOf({ things: { off: ['horse.water'] } }, true).air, 'a horse does what is switched off');
   }
+  // The line (flowline.js): a color for each swap made on the move, five at most, none for one made standing, and out after a stop. The sprint back sooner for a pump.
+  // The board that comes under you: a 20 ft drop that slams it otherwise is ridden away from, faster.
+  {
+    const { createLine, stepLine, LINE } = await import('./src/flowline.js'), L = createLine(), go = (kind, v, secs) => { let up = 0; for (let t = 0; t < secs; t += DT) { stepLine(L, kind, v, DT); up += L.up; } return up; };
+    go('bike', 8, 3); expect(L.n === 0, 'the line starts by itself'); expect(go('wing', 11, 4) === 1 && go('bike', 9, 1) === 1 && go('foot', 6, 1) === 0 && go('board', 5, 2) === 1 && L.n === 3, `the line: ${L.n} colors after bike, wing, bike, foot, board`);
+    go('foot', 6, 1); go('board', 6, 1); expect(L.n === 3, 'hopping off and on the same thing is a swap'); go('foot', 5, 0.5); go('warp', 0, DT / 2); go('foot', 6, 0.5); go('horse', 9, 1); expect(L.n === LINE.most, `the line: ${L.n} colors, not five`);
+    go('bike', 8, 1); expect(L.n === LINE.most, 'more than five colors'); go('bike', 0, 3); expect(L.n === 0, 'the line goes on standing still'); go('board', 0, 3); go('bike', 8, 1); expect(L.n === 0, 'a swap made standing still counts');
+    const { createBikeMagic, SPRINT } = await import('./src/bikemagic.js'), W = flat('dirt'), back = (pump, corners) => { const b = createBike(0, 0, 0, W), M = createBikeMagic(b, W); M.rest = SPRINT.rest; let t = 0; for (; M.rest > 0 && t < 20; t += DT) { M.before({}, DT, { sprint: 1, corners }); b.pumping = pump; M.after(DT); } return t; };
+    expect(Math.abs(back(0, 1) - SPRINT.rest) < 0.1 && Math.abs(back(3, 0) - SPRINT.rest) < 0.1 && back(3, 1) < SPRINT.rest / 3, `the sprint back after ${[back(0, 1), back(3, 0), back(3, 1)]} s`);
+    const { makeGround, boardAt } = await import('./src/boardground.js'), { step, speed } = await import('./src/board.js'), g = makeGround({ ...flat('road'), GRINDS: [] });
+    const drop = soft => { const b = boardAt(g, 0, 0, 0, 5, { board: 'cruiser' }); Object.assign(b, { alt: 6, vy: -2, air: true, airT: 0, turned: 0, trick: { from: 0 }, soft }); b.peak = 6; let falls = 0, top = 0; for (let t = 0; t < 4; t += 1 / 120) { step(b, { lean: 0, tuck: 0, slide: 0, brake: 0, push: 0 }, 1 / 120, g); falls += b.events.filter(e => e.fall).length; if (!b.air) top = Math.max(top, speed(b)); } return { falls, top }; };
+    const caught = drop(true), slam = drop(false); expect(!caught.falls && caught.top > 9 && slam.falls === 1, `the board under a fall: ${JSON.stringify([caught, slam])}`);
+    console.log(`The line: five swaps, five colors. A 20 ft fall onto the board at 11 mph is ${(caught.top * 2.237).toFixed(0)} mph on the ground. The sprint is back in ${back(3, 1).toFixed(1)} s pumping, ${SPRINT.rest} without`);
+  }
   // The hoverboard (skating.js, boardground.js): over lumpy grass and a lake with nobody falling, where on its wheels it is thrown on the grass.
   {
     const { makeGround, boardAt } = await import('./src/boardground.js'), { step, speed } = await import('./src/board.js'), lake = (x, z) => z > 30 && z < 90;

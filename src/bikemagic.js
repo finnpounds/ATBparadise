@@ -30,7 +30,7 @@ export function createBikeMagic(bike, world) {
     height: { value: (x, z) => { const h = world.height(x, z); if (!M.skimming) return h; const y = water(x, z); return y == null ? h : Math.max(h, y); } },
     surfaceAt: { value: (x, z) => { const s = world.surfaceAt(x, z); return M.skimming && s === 'water' ? 'dirt' : s; } },
   });
-  // Before the physics. can: { hop2, light, skim, sprint }, what is unlocked and switched on. Takes the press out of the input when it was used.
+  // Before the physics. can: { hop2, light, skim, sprint, corners }, what is unlocked and switched on. Takes the press out of the input when it was used.
   M.before = (input, dt, can) => {
     M.can = can; M.hopped = Math.max(0, M.hopped - dt);
     const v = Math.hypot(bike.vx, bike.vz), was = M.skimming;
@@ -58,7 +58,9 @@ export function createBikeMagic(bike, world) {
     if (M.lit && bike.vy <= G * dt) { bike.vy = G * dt + Math.max(0, Math.min(3, 4 * (OVER - up))); M.light -= dt; M.riding = true; } else M.riding = false;      // just what the physics is about to take away again
   };
   // After it: on the water it is water for the ears, the spray and the words at the top, whatever the tyres were told.
-  M.after = () => { if (M.sprint) bike.reserve = Math.max(bike.reserve, M.legs); M.wet = M.skimming && bike.grounded && water(bike.x, bike.z) != null; if (M.wet) bike.surface = 'water'; };
+  // corners (the manual's skill): what a pump gives (bike.pumping, m/s²) or a berm railed brings the sprint back up to four times as fast.
+  M.after = (dt = 0) => { if (M.rest && M.can.corners && bike.grounded) M.rest = Math.max(dt * 0.5, M.rest - dt * Math.min(3, Math.max(0, bike.pumping || 0) + (bike.rail > 0.4 && Math.hypot(bike.vx, bike.vz) > 4 ? 2 : 0)));
+    if (M.sprint) bike.reserve = Math.max(bike.reserve, M.legs); M.wet = M.skimming && bike.grounded && water(bike.x, bike.z) != null; if (M.wet) bike.surface = 'water'; };
   M.off = () => { M.can = {}; M.lit = M.riding = M.skimming = M.wet = false; M.hopped = M.sprint = 0; };
   return M;
 }

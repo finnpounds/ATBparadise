@@ -1,8 +1,11 @@
 // The bike's abilities, drawn (bikemagic.js): flowers coming up behind the wheels, the ribbon of light under them, and rings on the water and in the air.
 // The hoverboard's line of light is here too. Three instanced meshes at most, each off while there is nothing of its kind to see.
 import * as THREE from 'three';
-const FLOWERS = 420, RINGS = 14, PLANKS = 90, APART = 0.55, STAY = 26;       // STAY: s a flower stands
+import { createSteedFire } from './steedfire.js';
+const FLOWERS = 420, RINGS = 14, PLANKS = 260, APART = 0.55, STAY = 26;       // STAY: s a flower stands
 const PETALS = [0xf2a7c3, 0xf6d860, 0xffffff, 0xb79cf0, 0xf08a5d, 0x8fc7f2];
+
+const LINES = [0xff5d5d, 0xffb03a, 0xffe85a, 0x5fe39a, 0x5cc4ff];       // the line's colors, in the order they come
 
 export function createBikeMagicMesh({ scene, world, bike, magic }) {
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), s = new THREE.Vector3(), col = new THREE.Color();
@@ -22,9 +25,9 @@ export function createBikeMagicMesh({ scene, world, bike, magic }) {
 
   const fade = (list, mesh, life, set) => { let any = false; list.forEach((o, i) => { if (o.t > life + 0.1) return; o.t += dt0; any = true; set(o, Math.max(0, 1 - o.t / life)); mesh.setMatrixAt(i, m4); }); mesh.visible = any; if (any) mesh.instanceMatrix.needsUpdate = true; };
   const lay = (x, y, z, turn, tone, w = 1) => { const long = Math.hypot(x - lastX, z - lastZ); Object.assign(lights[np], { x, y, z, turn, w, long: long < 3 ? Math.max(1, long / 0.45) : 1, t: 0 }); lastX = x; lastZ = z; planks.setColorAt(np, tone); planks.instanceColor.needsUpdate = true; np = (np + 1) % PLANKS; };
-  let dt0 = 0, lastX = 0, lastZ = 0;
+  let run = 0, fire = null, sprung = 0, blaze = 0, dt0 = 0, lastX = 0, lastZ = 0;
   const drawn = dt => {
-    dt0 = dt;
+    dt0 = dt; fire?.frame(dt);
     fade(ripples, rings, 0.8, (o, k) => { const w = k ? o.big * (1.15 - k) : 0; m4.compose(p.set(o.x, o.y, o.z), q.identity(), s.set(w, 1, w)); });
     fade(lights, planks, 1.7, (o, k) => m4.compose(p.set(o.x, o.y, o.z), q.setFromEuler(e.set(0, o.turn, 0)), s.set(k * o.w, 1, k ? o.long : 0)));
   };
@@ -38,6 +41,17 @@ export function createBikeMagicMesh({ scene, world, bike, magic }) {
       }
       drawn(dt);
     },
+    // The line (flowline.js): a thin strip for each color, side by side behind whatever you are on. own: nothing else has moved the light on this frame.
+    line(dt, x, y, z, vx, vz, n, own) {
+      const v = Math.hypot(vx, vz), step = Math.max(0.75, v * dt);
+      if (n && v > 2 && (run -= v * dt) <= 0) {
+        run = 0.75; const a = Math.atan2(vx, vz), sx = Math.sin(a), sz = Math.cos(a);
+        for (let i = 0; i < n; i++) { const o = (i - (n - 1) / 2) * 0.17; lastX = x - sx * (0.9 + step) - sz * o; lastZ = z - sz * (0.9 + step) + sx * o; lay(x - sx * 0.9 - sz * o, y + 0.07 + 0.004 * i, z - sz * 0.9 + sx * o, a, col.setHex(LINES[i]), 0.34); }
+      }
+      if (own) drawn(dt);
+    },
+    glow(dark, now) { fire?.glow(dark, now); },
+    grew(x, y, z, n) { ring(x, y + 0.1, z, 1.6 + 0.3 * n, LINES[n - 1]); },
     // All of it put away: a scene has the world (thingtrees.js hold).
     clear() { for (const b of beds) b.t = 1e9; for (const o of [...ripples, ...lights]) o.t = 9; for (const m of [flowers, rings, planks]) { for (let i = 0; i < m.count; i++) m.setMatrixAt(i, m4.makeScale(0, 0, 0)); m.instanceMatrix.needsUpdate = true; m.visible = false; } alive = 0; from = null; },
     frame(dt, { flowers: bloom = false } = {}) {
@@ -45,13 +59,14 @@ export function createBikeMagicMesh({ scene, world, bike, magic }) {
       // Flowers, a few every APART metres, beside the line and not on it, coming up as you go away.
       if (!from) from = [bike.x, bike.z];
       const gone = Math.hypot(bike.x - from[0], bike.z - from[1]);
-      if (gone > 6 || !bloom) from = [bike.x, bike.z];
-      else if (gone > APART) {
+      const thick = magic.sprint > 0;                                          // a sprint grows them twice as thick, whether or not you have them the rest of the time
+      if (gone > 6 || !bloom && !thick) from = [bike.x, bike.z];
+      else if (gone > (thick ? 0.45 : APART)) {
         from = [bike.x, bike.z];
-        if (bike.grounded && v > 1) for (let k = 0; k < 2; k++) {
-          const side = (k ? 1 : -1) * (0.12 + Math.random() ** 2 * 0.75), x = bike.x - fx * 0.7 + fz * side, z = bike.z - fz * 0.7 - fx * side;
+        if (bike.grounded && v > 1) for (let k = 0; k < (thick ? 5 : 2); k++) {
+          const side = (k % 2 ? 1 : -1) * ((thick ? 0.28 : 0.12) + Math.random() ** 2 * (thick ? 1.1 : 0.75)), x = bike.x - fx * 0.7 + fz * side, z = bike.z - fz * 0.7 - fx * side;
           if (!grows(x, z)) continue;
-          beds[nf] = { t: -Math.random() * 0.25, x, y: world.height(x, z), z, size: 0.75 + Math.random() * 0.7, turn: Math.random() * 6.3, tip: (Math.random() - 0.5) * 0.5 };
+          beds[nf] = { t: -Math.random() * 0.25, x, y: world.height(x, z), z, size: (0.75 + Math.random() * 0.7) * (thick ? 1.45 : 1), turn: Math.random() * 6.3, tip: (Math.random() - 0.5) * 0.5 };
           flowers.setColorAt(nf, col.setHex(PETALS[Math.floor(Math.random() * PETALS.length)])); flowers.instanceColor.needsUpdate = true;
           nf = (nf + 1) % FLOWERS; alive = STAY + 1;
         }
@@ -74,11 +89,15 @@ export function createBikeMagicMesh({ scene, world, bike, magic }) {
       if (magic.hopped > hopWas) ring(bike.x, bike.y + 0.02, bike.z, 1.1, 0xd9c8ff);
       hopWas = magic.hopped;
       // The ribbon: planks of light laid under the wheels, going through the colors.
-      if (magic.sprint && bike.grounded && (plank -= v * dt) <= 0) {     // a super sprint's: two thin lines of it, one each side of the back wheel
-        plank = 0.6; hue = (hue + 0.02) % 1; const a = Math.atan2(bike.vx, bike.vz);
-        const gone = Math.max(0.6, v * dt);
-        for (const side of [-0.2, 0.2]) { lastX = bike.x - fx * 0.75 + fz * side - Math.sin(a) * gone; lastZ = bike.z - fz * 0.75 - fx * side - Math.cos(a) * gone; lay(bike.x - fx * 0.75 + fz * side, bike.y + 0.09, bike.z - fz * 0.75 - fx * side, a, col.setHSL((hue + side + 1) % 1, 0.95, 0.62), 0.42); }
+      // A super sprint leaves fire (Finn, 2026-12-28: "have fire instead of the colored lines, fire and flowers"): the flaming steed's own flames, down the line of the wheels.
+      if (magic.sprint) {
+        fire ??= createSteedFire(scene, 'bikefire');
+        if (sprung <= 0) fire.ring(bike, 18, 5);
+        if (bike.grounded && !(magic.skimming && y != null)) for (blaze += v * dt; blaze > 0.34; blaze -= 0.34) fire.put({ x: bike.x - fx * (0.55 + blaze) + fz * (Math.random() - 0.5) * 0.22, y: bike.y + 0.01, z: bike.z - fz * (0.55 + blaze) - fx * (Math.random() - 0.5) * 0.22 });
+        if (Math.random() < dt * 16) fire.put({ spark: true, x: bike.x - fx * 0.5, y: bike.y + 0.3 + 0.4 * Math.random(), z: bike.z - fz * 0.5, vx: (Math.random() - 0.5) * 1.2 + bike.vx * 0.3, vy: 1 + Math.random(), vz: (Math.random() - 0.5) * 1.2 + bike.vz * 0.3, big: 0.14 + 0.1 * Math.random() });
+        fire.light(bike.x - fx * 0.8, bike.y - 0.7, bike.z - fz * 0.8);
       }
+      sprung = magic.sprint;
       if (magic.riding && (plank -= v * dt) <= 0) {
         plank = 0.42; hue = (hue + 0.03) % 1;
         lay(bike.x, bike.y - 0.02, bike.z, Math.atan2(bike.vx, bike.vz), col.setHSL(hue, 0.9, 0.62));

@@ -101,7 +101,7 @@ export function kendamaDone(state) {
 }
 // Each dominoes table has its regular (TABLES in venues.js): Dot at the café.
 
-export function createActivities({ myGear = () => [], thingTree = null, glowcap = null, bagIs = () => null, forage = null, heliCalls = () => false, renderer, talked = () => {}, speech, chat = () => null, sat = () => {}, dares, riderLook, scene, camera, bike, state, save, earn, toast, sound, setRider, park: parkAt, award, found = (name, note) => toast(`${name}: ${note}`, 8), parkPose = () => {}, takeCamera, photoMode, chart, take, openShed = () => {}, phone, calls = () => [], mail, boatOffer, fell = () => false, water = null, drawBike = () => {}, sky }) {
+export function createActivities({ myGear = () => [], boardUnder = () => false, thingTree = null, glowcap = null, bagIs = () => null, forage = null, heliCalls = () => false, renderer, talked = () => {}, speech, chat = () => null, sat = () => {}, dares, riderLook, scene, camera, bike, state, save, earn, toast, sound, setRider, park: parkAt, award, found = (name, note) => toast(`${name}: ${note}`, 8), parkPose = () => {}, takeCamera, photoMode, chart, take, openShed = () => {}, phone, calls = () => [], mail, boatOffer, fell = () => false, water = null, drawBike = () => {}, sky }) {
   // What can be in the hand (snacks.js): a beer, a smoke (a cigarette, a rollie, a joint or a bowl), a snack, a coffee to go.
   // Each has what is left of the open one (0 to 1) in its own place on the save.
   const HANDS = ['beer', 'smoke', 'snack', 'coffee'];
@@ -1605,6 +1605,8 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
     if (arrive(d.x, d.z, d.done, yaw, from, 'disc comes back')) scout = null;
   }
   // You, put down where a disc or a shot ended, walking. Off the map, past the bike's leash or with no room to stand, you stay where you are.
+  let jumpHeld = false, warped = -1e9;
+  const LEAP = 11;                                   // m/s along the line out of a teleport (a guess)
   function arrive(x, z, done, yaw, from, back) {
     const to = done === 'gone' ? null : landAt(world, x, z), far = Math.hypot(x - from[0], z - from[1]);
     const tied = to && Math.hypot(to.x - bike.x, to.z - bike.z) > leash();
@@ -1620,6 +1622,12 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
     warpRing.position.set(to.x, ground(to.x, to.z) + 0.08, to.z);
     warpT = 0.6;
     if (far >= 100) toast(`${US.feet(far)}.`, 1.5);
+    warped = performance.now();
+    // Its jump held as you come out: a running leap on along the line (thingtrees.js, the disc's `fore`).
+    if (jumpHeld && mode?.kind === 'foot' && done !== 'water' && uses(state, 'disc', 'fore')) {
+      walker = Object.assign(createWalker(to.x, me.position.y, to.z), { vx: Math.sin(yaw) * LEAP, vz: Math.cos(yaw) * LEAP, vy: 5.6, air: true, off: 0.2, hopped: true });
+      mode.wasJump = true; mode.run = true; sound.whoosh?.();
+    }
     return true;
   }
   // ---- Teleport shots (Finn, 2026-12-25: "also maybe teleport with guns"): the same with a rifle, a BB gun, a bow or a slingshot, a switch
@@ -1794,6 +1802,7 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
     }
   }
   function discFrame(dt, aim) {
+    jumpHeld = !!aim.jump;
     const h = mode.field ? null : HOLES[mode.hole], by = h ? ground(...h.basket) : 0;   // in the field there is no basket
     if (mode.friends && friendDisc(dt)) return;     // somebody else's throw, or a moment after yours
     if (aim.b && !mode.wasB && !mode.disc && gear.discs.length > 1) {   // △ or 2: the next disc in the bag
@@ -5194,6 +5203,12 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
     if (wheelOn) aim = { ...aim, rx: 0, ry: 0 };
     if (handsFirst(dt, aim)) return;
     lookAbout(aim, dt, true);
+    jumpHeld = !!aim.jump;
+    // In the air, ✕ again: the board under your feet, if you have that (main.js boardUnder).
+    if (walker.air && walker.off > 0.12 && aim.jump && !mode.wasJump && !(mode.sink > 0.1) && !vault && upAt === null) {
+      const w = walker, way = w.speed > 1 ? Math.atan2(w.vx, w.vz) : footCam;
+      if (boardUnder({ x: w.x, y: w.y, z: w.z, vx: w.vx, vy: w.vy, vz: w.vz, heading: way })) return;
+    }
     const c = footCam, walked = walkOn(quick.want ? { ...aim, run: false, tilt: 0 } : aim, c, dt, quick.want ? 0.5 : 1);
     swimming(dt, walked);
     if (fp()) me.rotation.y = c;
@@ -6534,6 +6549,7 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
     hangOn: () => { if (mode?.kind === 'foot') mode.hang = { a: null }; },   // the same
     perch: () => mode?.kind === 'foot' && me.visible ? dressed?.perch ?? null : null,   // your shoulders on foot, for a cat (animals.js)
     // Where you stand when walking about off the bike (for friends to see), or null on the bike.
+    warpedAt: () => warped, pace: () => mode?.para ? { v: mode.para.v ?? 12, y: me.position.y } : { v: walker.speed, y: me.position.y },      // for the line (flowline.js)
     rideAgain: () => getOn(),                       // called away to somewhere else on the bike (the next leg of a long race)
     standing: () => afoot ? { x: me.position.x, z: me.position.z, yaw: mode?.para?.heading ?? me.rotation.y } : null,
     // You off the bike for a lift (lifts.js): stood at (x, y, z) facing yaw, or sat (a chair's seat 0.46 m up), or put away (null).

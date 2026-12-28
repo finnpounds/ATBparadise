@@ -943,6 +943,7 @@ export function createSound() {
       if (back) return [[0, 990], [0.09, 1320]].forEach(([at, freq]) => blip({ type: 'sine', at, freq, len: 0.16, vol: 0.045, wet: 0.3 }));
       blip({ noise: true, freq: 380, to: 2600, len: 0.9, vol: 0.16 }); blip({ type: 'triangle', freq: 165, to: 660, len: 0.55, vol: 0.07, wet: 0.3 });
     },
+    lineUp(n) { [0, 0.07].forEach((at, i) => blip({ type: 'triangle', at, freq: 392 * 2 ** ([0, 2, 4, 7, 9][n - 1] / 12) * (i ? 2 : 1), len: 0.3, vol: 0.06, wet: 0.4 })); },   // another color in the line, each a step higher (flowline.js)
     whistleUp() { [[0, 880, 1320, 0.22], [0.26, 1320, 1760, 0.34]].forEach(([at, freq, to, len]) => blip({ type: 'sine', at, freq, to, len, vol: 0.09, wet: 0.45 })); },   // two notes, up (paraglide.js)
     aura() {   // a legend near (legends.js): a slow shimmer of high, bell-like notes, rising and hanging in the air
       [523, 784, 1047, 1319, 1568, 2093].forEach((f, k) => {

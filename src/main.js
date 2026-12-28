@@ -101,7 +101,7 @@ import { layCrossings } from './crossings.js';
 import * as repairs from './repairs.js';
 import * as rides from './rides.js';
 import { createRides } from './ridesMesh.js';
-import { reach as reachCup } from './farcups.js';
+import { hasWing, reach as reachCup } from './farcups.js';
 import { createFarCups } from './farcupsMesh.js';
 import { dress, dressDrop, story as inStory, tierOf, TIERS } from './loot.js';
 import { BRIDGE, FIRST_DAY } from './firstday.js';
@@ -236,6 +236,7 @@ import { buildStreet } from './cityMesh.js';
 import { layTree, TREE } from './treespot.js';
 import * as skills from './skills.js';
 import { news as thingNews, litCount, uses, onHold, holding, isOpen as treeOpen } from './thingtrees.js';
+import { createLine, stepLine, lineShove } from './flowline.js';
 import { createBikeMagic, legsOf, SPRINT } from './bikemagic.js';
 import { createBikeMagicMesh } from './bikemagicMesh.js';
 import { createSchool } from './school.js';
@@ -511,7 +512,7 @@ function skyNow(dt, going) {
   if (dt) glowcap.frame(dt);
   firesNow();
   (window.cozy ?? window.slack)?.glow();
-  window.livestock?.glow(nightNow, performance.now());
+  window.livestock?.glow(nightNow, performance.now()); window.magicMesh?.glow(nightNow, performance.now());
   if (state.settings.daynight && !activities.asleep()) {
     // A day of the settings' length, slow while the sun is low and quick in the small hours (clock.js); a party you're at goes on longer.
     const c = state.clock + hoursIn(dt, state.clock, state.year, state.settings, { party: atParty(), grand: SECOND ? 0 : bigSky.amount(state, week(state).n) });
@@ -3237,6 +3238,7 @@ function setRider(on) {
 // First person, on the bike and off it (a setting): the rider's own head is not drawn.
 const magic = createBikeMagic(bike, world), magicMesh = createBikeMagicMesh({ scene, world, bike, magic });      // what the bike's small tree unlocks
 window.bikeMagic = magic;
+window.magicMesh = magicMesh;
 onHold(() => { magic.off(); magicMesh.clear(); skiing?.clear(); });
 const riding = createRiding({ bike, camera, world: magic.world, sound, settings: () => state.settings, feel: () => feelCard.feel(), rumble: (...a) => rumble(...a), dial: createGearDial() });   // the same riding everywhere (riding.js)
 const firstPerson = () => rideFirst(state.settings);   // off the bike, activities.js asks views.js for itself
@@ -3315,7 +3317,7 @@ function offerStranger() {
   speak('', '', `“${o.word}.”`, 3, stranger());
   save();
 }
-const activities = createActivities({ myGear: () => myGear(), thingTree: SECOND && !BARE ? null : (id, skill) => { if (school && !workshop.isOpen() && !bigmap.isOpen()) treeView.things(id, skill); }, glowcap, bagIs: () => bag, forage, heliCalls: () => heliCallable(state), renderer, talked, speech: { more: free => moreSaid(free), next: () => nextSaid(), say: (...a) => talkCard(...a) }, chat: name => repairs.chat(state, name), sat: (x, z) => storyEvents(repairs.sat(state, x, z)), dares: { flew: (...a) => dares.flew(...a), rest: (...a) => dares.rest(...a), touched: (...a) => dares.touched(...a), at: id => { const d = dares.list.find(q => q.id === id); return d && dares.open(d) && asks(d); },
+const activities = createActivities({ myGear: () => myGear(), boardUnder: w => boardUnder(w), thingTree: SECOND && !BARE ? null : (id, skill) => { if (school && !workshop.isOpen() && !bigmap.isOpen()) treeView.things(id, skill); }, glowcap, bagIs: () => bag, forage, heliCalls: () => heliCallable(state), renderer, talked, speech: { more: free => moreSaid(free), next: () => nextSaid(), say: (...a) => talkCard(...a) }, chat: name => repairs.chat(state, name), sat: (x, z) => storyEvents(repairs.sat(state, x, z)), dares: { flew: (...a) => dares.flew(...a), rest: (...a) => dares.rest(...a), touched: (...a) => dares.touched(...a), at: id => { const d = dares.list.find(q => q.id === id); return d && dares.open(d) && asks(d); },
     marks: (x, z) => dares.list.filter(d => d.kind === 'hit' && Math.hypot(d.at[0] - x, d.at[2] - z) < 90).map(d => [...d.at, 0.6]) }, riderLook: r => personLook(someone(ROSTER.indexOf(r) + 1)), scene, camera, bike, state, save, earn: (...a) => earn(...a), toast: (...a) => toast(...a), sound, setRider: on => { if (!horseback.on()) setRider(on); }, park, drawBike: dt => poseBike(bikeMesh, bike, false, dt), award: (...a) => award(...a), found: (...a) => found(...a), parkPose, takeCamera: (...a) => photo.camera(...a), photoMode: () => photo.photo(), take, chart: () => fog.reveal(0, 0, world.HALF * 1.5), openShed: () => openParts('garage', true), phone: () => phone(), calls: () => calls(), mail: { at: (x, z) => mailAt(x, z), open: spot => openPost(spot) }, boatOffer: (x, z) => boating.offer(x, z), fell: (t, away, done) => fellTreeMesh(t, away, done), water: swimHoles, sky: () => flying.sky });
 window.activities = activities;   // the same
 // The small places with something to do at them (smallPlay.js): only a map that has any loads it.
@@ -6852,6 +6854,9 @@ function doAction() {
   }
   if (skating.on()) {
     if (activities.busy()) return;
+    // Off a jump on the board with air under it: the paraglider, as from the bike, which is under you when you come down.
+    const B = skating.board();
+    if (B.air && !B.fall && B.alt - world.height(B.x, B.z) > 2 && hasWing(state)) { const kind = B.kind; skating.leap(); firstFrame = true; if (activities.paraRiding()) return; skating.catch(kind, bike.x, bike.y, bike.z, bike.vx, bike.vy, bike.vz, bike.heading); return; }
     const list = skateOffers();
     return list.length > 1 ? activities.menu('On the board', list.map(o => ({ label: o.label[0].toUpperCase() + o.label.slice(1), note: o.note, go: o.go }))) : list[0]?.go();
   }
@@ -6916,6 +6921,34 @@ function boardOn(kind) {
   skating.start(kind); firstFrame = true;
   if (first) toast(padSeen ? 'On a board. Left stick leans it; ✕ pushes; L2 tucks, □ drags a foot. R2 slides, as far as you squeeze it; so does the right stick across. That stick pulled back and flicked forward ollies, and so does ○. L1 presses the tail, R1 the nose: over an edge that springs you up. L3 is a drink or a smoke. △ gets you off.' : 'On a board. A and D lean it, Space pushes, W tucks, S drags a foot. J and L slide; hold K and let go to ollie. Z and X press the tail and nose. V, N, Y or T: a drink, a smoke, a bite. Enter gets you off.', 10);
 }
+// Falling on foot, and ✕ again: the board under your feet (activities.js footFrame, skating.js catch), where a board is to be had and rolls, once the board's tree has it.
+function boardUnder(w) {
+  if (!mayBoard() || !state.skate || !uses(state, 'board', 'grind') || !unmounted() || alleycat || meetups.racing() || dares.run() || activities.racing()) return false;
+  if (!skating.rolls(w.x, w.z) || w.y - world.height(w.x, w.z) < 0.35 || !activities.bring()) return false;
+  endRace(); photo.cut(); hands.letGo();
+  skating.catch(state.skate.board, w.x, w.y, w.z, w.vx, w.vy, w.vz, w.heading); firstFrame = true;
+  return true;
+}
+// The line (flowline.js): what is under you now, how fast, and the light behind it. In the frame of everything that moves you, once.
+const line = createLine(); let lineAt = [0, 0], warpSeen = -1e9;
+function lineNow(dt) {
+  if (!uses(state, 'bike', 'line') || sprint || alleycat || crash || meetups.racing() || activities.racing() || dares.run() || cutscene.on() || photo.busy()) { if (line.n) stepLine(line, null, 0, dt); magicMesh.line(dt, 0, 0, 0, 0, 0, 0, lineAlone()); return; }
+  if (activities.game() === 'disc') { magicMesh.line(dt, 0, 0, 0, 0, 0, 0, true); return; }      // a disc in the air: the line waits for it
+  const w = activities.standing(), pace = w && activities.pace(), wing = !!activities.para(), h = horseback.on() ? horseback.horse() : null, warped = activities.warpedAt();
+  const kind = liftRide.on() || trains.on() || metro.on() || flying.on() || boating.on() || motoring.on() || railbiking?.on() || cozy?.on() || homeDays?.on() ? null
+    : w ? wing ? 'wing' : warped > warpSeen ? 'warp' : ['foot', 'disc'].includes(activities.game()) ? 'foot' : null : activities.busy() ? null : skating.on() ? 'board' : skiing.on() ? 'ski' : h ? 'horse' : bike.walking || bike.carry ? 'foot' : 'bike';
+  warpSeen = Math.max(warpSeen, warped);
+  const x = w?.x ?? bike.x, y = pace?.y ?? bike.y, z = w?.z ?? bike.z, vx = (x - lineAt[0]) / dt, vz = (z - lineAt[1]) / dt, far = Math.hypot(vx, vz) > 60, v = far ? 0 : Math.hypot(vx, vz); lineAt = [x, z];
+  stepLine(line, kind, v, dt);
+  if (line.up) { sound.lineUp(line.n); magicMesh.grew(x, y, z, line.n); }
+  const dv = lineShove(line, v, dt);
+  if (h) h.keen = 1 + 0.05 * line.n;
+  else if (dv && kind === 'board') skating.push(dv);
+  else if (dv && kind === 'bike' && bike.grounded && bike.pedalling) { bike.vx *= 1 + dv / v; bike.vz *= 1 + dv / v; }
+  if (dt > 0) magicMesh.line(dt, x, y, z, far ? 0 : vx, far ? 0 : vz, line.n, lineAlone());
+}
+// Whether the light behind you is moved on by the bike's own frame or the board's already.
+const lineAlone = () => !!activities.busy() || skiing.on() || horseback.on();
 function boardOff() {
   if (!skating.still()) return;
   skating.stop(); firstFrame = true; setRider(true); toast('Off the board, and it is under your arm. Your bike is here.', 3);
@@ -7155,12 +7188,12 @@ function yourRide(input, dt, pad, drive = null) {
   riding.blow(dt, state.wind);
   // Never against a clock or anybody, nor on rails.
   const plain = !drive && !crash && !sprint && !alleycat && !activities.racing() && !meetups.racing() && !dares.run(), can = id => plain && uses(state, 'bike', id);
-  magic.before(input, dt, { hop2: can('hop2'), light: can('light'), skim: can('skim'), sprint: can('sprint') });
+  magic.before(input, dt, { hop2: can('hop2'), light: can('light'), skim: can('skim'), sprint: can('sprint'), corners: can('manual') });
   bike.legs = legsOf(can);
   if (magic.began) { sound.surge(); rumble(pad, 0.5, 0.7, 260); }
   if (magic.ready) sound.surge(true);
   const was = riding.step(input, dt, { pad, drive });
-  magic.after();
+  magic.after(dt);
   magicMesh.frame(dt, { flowers: can('bloom') });
   sparks(bike, dt);
   if (bike.skid) skidMark(bike.x - Math.sin(bike.heading) * 0.46, bike.z - Math.cos(bike.heading) * 0.46); else markFrom = null;
@@ -7325,6 +7358,7 @@ renderer.setAnimationLoop(now => {
   subtitleFrame(performance.now());
   if (crash) return crashFrame(dt, pad);
   if (skiing.on() || skating.on()) bikeMesh.visible = false;          // whatever a menu or a changed build has done
+  lineNow(dt);
   const offBike = activities.busy();                  // off the bike the riding keys and numbers are not wanted
   if (offBike) { boating.hide(); flying.hide(); watch.drop(); }   // off the bike a run timed as you ride is over
   document.body.classList.toggle('can-aim', touch.active && !!mountNow() && mountNow().kind !== 'bike');

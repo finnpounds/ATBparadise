@@ -10,10 +10,10 @@ function tongue() {
   for (const turn of [0, 1]) rows.forEach(([y, w, off], i) => { c.set(hue[i]); for (const s of [-1, 1]) { const a = off + s * w; P.push(turn ? 0.4 * off : a, y, turn ? a : 0.4 * off); C.push(c.r, c.g, c.b); } if (i) { const k = P.length / 3 - 4; I.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); return g;
 }
-export function createSteedFire(scene) {
+export function createSteedFire(scene, name = 'steedfire') {
   const m = new THREE.InstancedMesh(tongue(), new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.88, depthWrite: false, side: THREE.DoubleSide }), N);
   const list = [], was = new WeakMap(), M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), s = new THREE.Vector3(), c = new THREE.Color(), HOT = new THREE.Color(0xffffff), RED = new THREE.Color(0xd8451a);
-  m.setColorAt(0, c); m.frustumCulled = false; m.count = 0; m.visible = false; m.name = 'steedfire'; m.userData.noMirror = true; scene.add(m);
+  m.setColorAt(0, c); m.frustumCulled = false; m.count = 0; m.visible = false; m.name = name; m.userData.noMirror = true; scene.add(m);
   let nearest = null, best = SEEN;
   const add = o => { if (list.length >= N) list.shift(); list.push({ t: 0, vx: 0, vy: 0, vz: 0, turn: Math.random() * 6.28, ...o }); };
   return {
@@ -30,6 +30,8 @@ export function createSteedFire(scene) {
       }
       if (!wet && Math.random() < dt * (5 + v)) { const up = 1.4 + 0.8 * Math.random(), on = Math.random() < 0.6 ? 0.7 : -0.9; add({ spark: true, x: x + fx * on, y: y + up, z: z + fz * on, vx: (Math.random() - 0.5) * 0.8, vy: 1 + Math.random(), vz: (Math.random() - 0.5) * 0.8, T: 0.7 + 0.7 * Math.random(), big: 0.12 + 0.1 * Math.random() }); }
     },
+    // One flame on the ground (the bike's super sprint, bikemagicMesh.js), and where the light of it is.
+    put(o) { add({ T: 0.9 + 0.8 * Math.random(), big: 0.8 + 0.6 * Math.random(), ...o }); }, light(x, y, z) { nearest = [x, y, z, 1]; best = 0; },
     // A ring of it, running out: under a stomp, and as it comes to you the first time.
     ring({ x, y, z }, n = 26, v = 6) { for (let i = 0; i < n; i++) { const a = i / n * 6.283; add({ x: x + Math.cos(a) * 0.9, y: y + 0.02, z: z + Math.sin(a) * 0.9, vx: Math.cos(a) * v, vz: Math.sin(a) * v, T: 0.7 + 0.4 * Math.random(), big: 1.5 }); } },
     frame(dt) {

@@ -54,6 +54,15 @@ export function createSkating({ scene, world, bike, bikeMesh, state, who, rumble
       sound.start?.(); sound.volume(volume());
       write(); S.draw(0.02);
     },
+    // Falling, and the board is under your feet (the board's small tree, `land`): at the height you are, with the way you were going, and what you land with goes on along the ground.
+    catch(kind, x, y, z, vx, vy, vz, heading) {
+      S.start(kind, x, z, heading); const v = Math.max(2.5, Math.hypot(vx, vz));
+      Object.assign(b, { vx: Math.sin(heading) * v, vz: Math.cos(heading) * v, alt: Math.max(b.alt + 0.05, y), vy: Math.min(0, vy), air: true, airT: 0, turned: 0, soft: true, trick: { from: b.gnd } }); b.peak = b.alt;
+      sound.kick(); write(); S.draw(0.02);
+    },
+    // Off it in the air, onto what comes next (the paraglider): the bike under you, going as the board was.
+    leap() { const g = { x: b.x, y: b.alt, z: b.z, vx: b.vx, vy: b.vy, vz: b.vz }, h = bike.heading; b.air = false; S.stop(); Object.assign(bike, g, { heading: h, grounded: false }); },
+    push(dv) { const v = b && !b.air && !b.fall && !b.rail ? speed(b) : 0; if (v > 1) { b.vx *= 1 + dv / v; b.vz *= 1 + dv / v; } },
     // Off it: the bike again, where you are (the board goes under your arm and the bike is wherever you are; nobody has to walk back for it).
     stop() {
       if (!b) return;
