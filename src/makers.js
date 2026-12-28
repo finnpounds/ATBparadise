@@ -116,6 +116,10 @@ export const MAKERS = {
   kitewright: M('Kitewright', 'ridgegap', 'Clearanceville', 2014, 0, 'Sharp things for soft bikes', 'Two people who used to cut parts for satellites. Put one on your oldest bike and stand back.', 2),
   swann: M('Swann & Spooner', 'highland', 'Kilbrae', 1861, 1958, 'Silver', 'They made teapots until 1946. Then everybody wanted a bicycle, and they made them the only way they knew.', 3),
   koronka: M('Koronka', 'wheelhouse', 'Behind the lace shop', 2009, 0, 'Whatever is left after cutting', 'It is the word for lace. The first machine they had was for curtains, and they never saw a reason to change the drawings.', 3),
+  // Three who each do one thing (smallparts.js).
+  kilnstreet: M('Kiln Street', 'harvard', 'A back yard with a chimney', 2010, 0, 'Enamel', 'Two potters and a wall of small jars. They will do your mugs as well, if you ask while it is hot.', 2),
+  marrow: M('Marrow', 'ridgegap', 'Past the last mailbox', 1994, 0, 'Titanium tube, welded', 'One welder, one bench, no telephone. You write, and some time after that a box comes.', 3),
+  hobday: M('Hobday', 'strade', 'The clock mender\'s, Castelbianco', 2003, 0, 'Brass', 'Mends clocks. Makes bicycle parts on the days that no clocks come in, which is most of them now.', 3),
   // The one-offs.
   shed: M('Shed Special', 'dropout', 'Anybody\'s shed', 0, 0, 'Things with stones on', 'No maker will admit to it.', 4),
 };

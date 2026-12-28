@@ -134,6 +134,9 @@ import { BRANDS, GRADES, MAKERS } from './makers.js';
 import { short, relabel, graded } from './brands.js';
 import { MAKER_PARTS, MAKER_COLOURS } from './makerparts.js';
 import { SET_PARTS, SET_BOXES, SET_COLOURS } from './setparts.js';
+import { YEAR_PARTS, YEAR_BOXES, YEAR_COLOURS } from './yearparts.js';
+import { MORE_PARTS, MORE_BOXES } from './moreparts.js';
+import { SMALL_PARTS, SMALL_COLOURS } from './smallparts.js';
 import { WORLD_FRAMES, WORLD_TYRES } from './worldframes.js';
 
 // Frame geometry, in metres and degrees: stack and reach (bottom bracket to the top of the head tube),
@@ -476,7 +479,7 @@ export const PARTS = {
     { id: 'wtb-kom-light-i25', brand: 'WTB', name: 'KOM Light i25 (disc only)', tubeless: true, year: 2018, sizes: ['650b', '700c'], holes: [28, 32], inner: 25, weight: 470, strength: 1.1, track: false, color: 0x1c1c1e },
     { id: 'stans-flow-mk3', brand: "Stan's NoTubes", name: 'Flow MK3 (disc only)', tubeless: true, year: 2017, sizes: ['26', '650b', '700c'], holes: [32], inner: 29, weight: 480, strength: 1.2, track: false, color: 0x1c1c1e },
     // Narrow rims for skinny tyres (from memory). The Deep V is the fixed-gear rim of the 2000s.
-    { id: 'velocity-deep-v', brand: 'Velocity', name: 'Deep V', year: 1996, sizes: ['700c', '26'], holes: [32, 36], inner: 14, weight: 560, strength: 1.35, color: 0x2a5bc0 },
+    { id: 'velocity-deep-v', brand: 'Velocity', name: 'Deep V', year: 1996, sizes: ['700c', '26'], holes: [32, 36], inner: 14, deep: 30, weight: 560, strength: 1.35, color: 0x2a5bc0 },
     { id: 'mavic-open-pro', brand: 'Mavic', name: 'Open Pro', year: 1994, sizes: ['700c'], holes: [28, 32, 36], inner: 15, weight: 435, strength: 1, color: 0xc9cdd3 },
     // Fat bike rims (2026-12-19): 65 mm wide, too wide for any brake to reach, and only a fat frame has room for them.
     { id: 'surly-large-marge', winter: true, brand: 'Surly', name: 'Large Marge (disc only)', year: 2005, sizes: ['26'], holes: [32], inner: 59, weight: 1100, strength: 1.4, track: false, fat: true, color: 0xb9bdc4 },
@@ -1426,8 +1429,8 @@ const BAR_CLAMP = { 'nitto-noodle': 26, 'crust-rons-ortho': 26, 'crust-towel-rac
 // The made-up makers' own parts (makerparts.js), after everything else in each slot. A maker's name is on them whether the rest are renamed or not.
 // Things a bike went without until 2026-12-28, each with a place of its own: the seatpost (none: the plain one the bike came with), fenders, a bottle, a pump.
 Object.assign(PARTS, { post: [{ id: 'none', brand: '', name: 'The plain post it came with' }], fenders: [{ id: 'none', brand: '', name: 'No fenders' }], bottle: [{ id: 'none', brand: '', name: 'No bottle' }], pump: [{ id: 'none', brand: '', name: 'No pump' }], trailer: [{ id: 'none', brand: '', name: 'No trailer' }] });
-for (const all of [MAKER_PARTS, SET_PARTS]) for (const slot in all) PARTS[slot].push(...all[slot].map(p => ({ brand: short(p.by), late: true, ...p })));
-PARTS.drivetrain.push(...SET_BOXES.map(g => ({ brand: short(g.by), late: true, ...g })));
+for (const all of [MAKER_PARTS, SET_PARTS, YEAR_PARTS, SMALL_PARTS, MORE_PARTS]) for (const slot in all) PARTS[slot].push(...all[slot].map(p => ({ brand: short(p.by), late: true, ...p })));
+PARTS.drivetrain.push(...[...SET_BOXES, ...YEAR_BOXES, ...MORE_BOXES].map(g => ({ brand: short(g.by), late: true, ...g })));
 for (const b of PARTS.bars) b.clamp ??= BAR_CLAMP[b.id] ?? 25.4;
 // Cranks: spindle 'square' for arms bolted onto the bottom bracket's axle (square taper, and Octalink,
 // which takes the same bolt, cap and extractor), 'external' for a spindle fixed to the arm, running in
@@ -1528,7 +1531,7 @@ const CC110 = { Black: 0x1e1e21, Silver: 0xc4c8cf, Red: 0xc0282e, Blue: 0x2457c0
 // part id: [the colour it is as listed, its colours]. The listed one keeps its own colour value. A colour is a
 // colour value, or the fields it changes (a tyre's tread and wall).
 const COLOURWAYS = {
-  ...MAKER_COLOURS, ...SET_COLOURS,
+  ...MAKER_COLOURS, ...SET_COLOURS, ...YEAR_COLOURS, ...SMALL_COLOURS,
   'chris-king-classic': ['Purple', KING, KING_MORE], 'chris-king-iso-disc': ['Red', KING, KING_MORE],
   'chris-king-gripnut': ['Silver', KING, KING_MORE], 'chris-king-nothreadset': ['Silver', { ...KING, Purple: 0x7b3fa0 }, KING_MORE],   // the purple one, from the 90s, was a part of its own before
   'paul-neo-retro': ['Polished', pick(PAUL, 'Polished', 'Black', 'Silver', 'Purple', 'Blue', 'Pewter', 'Orange', 'Red'), pick(PAUL, 'Gold', 'Green')],
@@ -1661,7 +1664,7 @@ export const BODY = { uniglide: 'Uniglide', hg7: '7-speed Hyperglide', hg: 'Hype
   microdrive: 'SunTour MicroDrive', freewheel: 'threaded freewheel', fixed: 'track (fixed-cog)', hubgear: 'internal (one sprocket)' };
 // How much cable a shifter pulls per click. A shifter only indexes a rear derailleur with the same pull.
 export const PULL = { shimano: 'Shimano', suntour: 'SunTour', sram: 'SRAM 1:1', advent: 'Advent X', cues: 'CUES', shimano12: 'Shimano 12-speed',
-  knurl12: 'Knurl 12-speed', dynasys: 'Shimano 10-speed mountain', dynasys11: 'Shimano 11-speed mountain', road11: 'Shimano 11-speed road', friction: 'friction-era', hub: 'hub gear' };
+  knurl12: 'Knurl 12-speed', nobbut12: 'Nobbut 12-speed', dynasys: 'Shimano 10-speed mountain', dynasys11: 'Shimano 11-speed mountain', road11: 'Shimano 11-speed road', friction: 'friction-era', hub: 'hub gear' };
 graded(PARTS);
 const PLUS = ['surly-krampus', 'surly-bridge-club', 'crust-scapegoat', 'rivendell-gus-boots-willsen'];   // sold for 27.5+ or 29+ tyres, from memory
 // The widest tyre the maker says a frame takes, in mm, by wheel size (Finn, 2026-12-22: Crust's and Stridsland's frames should take the
@@ -2213,7 +2216,7 @@ export function detail(slot, p, build) {
     stem: () => [p.year, p.kind, p.cush ? 'sprung' : null, `${p.steerer === 1 ? '1"' : '1⅛"'} steerer`, `${p.clamp} mm bar`, `${p.length} mm`, p.angles ? `${p.angles.map(a => a ? `±${a}°` : '0°').join(' or ')}` : `${p.rise > 0 ? '+' : ''}${p.rise}°`],
     adapter: () => p.id === 'none' ? [] : [`for a ${p.quill === 1 ? '1"' : '1⅛"'} threaded steerer`, `takes ${p.top === 1 ? 'any' : 'a 1⅛"'} threadless stem`],
     hubs: () => [p.year, p.gears ? `${p.gears.length} gears inside` : null, p.kick ? 'kick back to shift' : null, p.coaster ? 'coaster brake' : null, p.eccentric ? 'eccentric' : null, p.body.includes('fixed') ? 'fixed or free' : null, p.disc ? `${p.disc === 'centerlock' ? SPLINED : '6-bolt'} disc` : null, p.points ? `${p.points} clicks a turn` : p.body.includes('freewheel') && !p.body.some(b => b !== 'freewheel' && b !== 'fixed') ? null : 'silent', p.body.map(b => BODY[b]).join(' or '), `${p.holes.join('/')} holes`, `${p.width} mm`],
-    rims: () => [p.year, p.sizes.map(wheelName).join('/'), `${p.holes.join('/')} holes`, `${p.inner} mm inside`, US.ounces(p.weight)],
+    rims: () => [p.year, p.sizes.map(wheelName).join('/'), `${p.holes.join('/')} holes`, `${p.inner} mm inside`, p.deep ? `${p.deep} mm deep` : null, US.ounces(p.weight)],
     spokes: () => [p.gauge[0] === p.gauge[1] ? `plain ${p.gauge[0]} mm` : `butted ${p.gauge.join('/')} mm`],
     brakeHousing: () => [{ brake: 'coiled brake housing', shift: 'compressionless shift housing', both: 'for brakes or gears' }[p.kind], p.sealed ? 'sealed' : null],
     pedals: () => [p.year],
