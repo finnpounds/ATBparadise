@@ -29,6 +29,7 @@ export const RIDER = ['build', 'owned', 'true', 'kits', 'free', 'caps', 'setting
   'roll', 'wants', 'eaten', 'wheelKnown', 'tonight',   // Story mode's tools, what has asked for one, what was in your pockets (year/tools.js), and whether you have taken something in hand with R1 yet (activities.js)
   'made',   // what was made for you in a maker's shed (making.js)
   'known',  // how often the collector has seen you (economy.js `visit`)
+  'days',   // whose days you have seen, and the ways walked together (goingabout.js)
   'crews',   // who you are in with on High Flange (crews.js)
   'trickList', 'trickLine',   // the trick list and the longest line (tricklist.js)
   'ruler',   // the maps the mysterious ruler was found on (world.RULER, activities.js)
