@@ -123,8 +123,8 @@ export function createParaglide({ scene, state, sound, sky }) {
       return s;
     },
     // Off the ground at (x, y, z): vy and v its speed up and along, or left out the kick of the wing catching.
-    lift(s, x, y, z, vy, v = PARA.trim) {
-      const spec = WINGS[s.wing ?? 'own'].spec, g = s.g = createGlide(x, z, y, s.heading, spec);
+    lift(s, x, y, z, vy, v) {
+      const spec = WINGS[s.wing ?? 'own'].spec; v ??= spec.trim; const g = s.g = createGlide(x, z, y, s.heading, spec);
       // Speed to spare (off a jump on the bike) carries it up as it opens.
       Object.assign(g, { v: opens(v, spec), vy: vy == null ? paraKick(windHere(x, z), s.heading) : Math.max(-6, vy) });
       s.phase = 'fly';

@@ -102,7 +102,7 @@ export function varioDue(b, g, dt) {
 export const FLIES = 5;
 // The speed it opens at: yours, or, slower than that, what the wing takes up as it surges forward and catches.
 export const opens = (v, spec = PARA) => Math.max(spec.best, Math.min(spec.dive, v));
-export function tryPara(x, z, y, heading, wind, height, { up = 0, v = PARA.trim, half = Infinity, spec = PARA } = {}) {
+export function tryPara(x, z, y, heading, wind, height, { up = 0, spec = PARA, v = spec.trim, half = Infinity } = {}) {
   let best = { heading, t: 0 };
   for (const off of [0, 0.25, -0.25, 0.5, -0.5]) {
     const g = Object.assign(createGlide(x, z, y, heading + off, spec), { v: opens(v, spec), vy: up });
