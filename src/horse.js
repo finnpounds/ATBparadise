@@ -66,6 +66,7 @@ function one(h, want, dt, world) {
   let v = m < 0.08 ? 0 : want.run ? PACE.gallop * h.top * (h.keen ?? 1) : m < 0.42 ? PACE.walk : m < 0.8 ? PACE.trot : PACE.canter;
   if (h.boost && m > 0.42) v = PACE.gallop * h.top * (h.keen ?? 1) * DRIFT.fast;
   if (wet) v = Math.min(v, 2.8);
+  if (h.laden) v = Math.min(v, want.run ? PACE.canter : PACE.trot);      // with something on its back that spills (year/carry.js)
   const going = Math.hypot(h.vx, h.vz), fx0 = Math.sin(h.heading), fz0 = Math.cos(h.heading);
   let turn = 0, off = 0;
   // Up on its hind legs, for as long as it is asked: standing it is a rear, going it is a manual.
