@@ -24,20 +24,20 @@ export const LOOKS = {
     solid: [box(-2.45, 0, 0.4, 6, 4), box(2.45, 0, 0.4, 6, 4), box(0, -3, 5, 0.25, 4), box(-2.05, 3, 0.9, 0.25, 4), box(2.05, 3, 0.9, 0.25, 4), box(0.7, -1.5, 2, 0.6, 1)] },
   ferrule: { way: 2.0, W: 6, D: 8.4, floor: [2.6, 3.8, 0], at: [1.2, -0.5], keeper: [1.2, -2.6],
     solid: [box(-2.6, 0, 0.6, 7.8, 5), box(2.7, 0, 0.3, 7.8, 5), box(0, -3.9, 5.4, 0.25, 5), box(-2.45, 3.9, 0.6, 0.25, 5), box(2.45, 3.9, 0.6, 0.25, 5), box(1.2, -1.7, 2, 0.6, 1)] },
-  birchall: { way: 2.0, W: 9.4, D: 7.2, floor: [4.3, 3.3, 0], at: [2.8, 1.5], keeper: [2.8, -0.55],
+  birchall: { way: 2.0, W: 9.4, D: 7.2, floor: [4.3, 3.3, 0], at: [2.8, 1.5], keeper: [2.8, -0.7],
     solid: [box(-4.4, 0, 0.3, 6.8, 3), box(4.4, 0, 0.3, 6.8, 3), box(0, -3.4, 8.8, 0.3, 3), box(-3.3, 3.4, 2.3, 0.3, 3), box(3.3, 3.4, 2.3, 0.3, 3), box(2.8, 0.3, 2.2, 0.6, 1), box(-3.15, -2.85, 2.2, 0.7, 0.9), box(-3.6, 0.9, 0.8, 1, 2.1), box(0.2, -2.7, 1.2, 1.2, 0.8)] },
   whetstone: { way: 2.4, W: 11.6, D: 8.2, floor: [5.5, 3.8, 0], at: [3.3, 2.5], keeper: [3.3, 0.45],
     solid: [box(-5.6, 0, 0.3, 7.8, 4), box(5.6, 0, 0.3, 7.8, 4), box(-3.4, -3.9, 4.4, 0.3, 4), box(3.4, -3.9, 4.4, 0.3, 4), box(-4.05, 3.9, 3.1, 0.3, 4), box(4.05, 3.9, 3.1, 0.3, 4), box(3.3, 1.3, 2.4, 0.6, 1), box(-5, -0.6, 0.8, 4.7, 1.4), box(4.2, -2.6, 1.5, 1.3, 2)] },
   apiary: { way: 1.7, W: 8, D: 7.4, floor: [3.2, 3.3, 0], at: [1.75, 1.4], keeper: [1.75, -0.65],
     solid: [...[0, 2, 3, 4, 5].flatMap(i => [1, 3, 5].map(j => { const a = i * Math.PI / 3, b = a + Math.PI / 3, t = j / 6; return box(3.9 * (Math.cos(a) * (1 - t) + Math.cos(b) * t), 3.9 * (Math.sin(a) * (1 - t) + Math.sin(b) * t), 0.9, 0.9, 3); })), box(1.75, 0.2, 2, 0.6, 1), box(-2.75, 0.2, 0.7, 2.2, 1)] },
-  belfry: { way: 2.2, W: 6.2, D: 6.2, floor: [2.9, 2.9, 0], at: [1.4, 1.4], keeper: [1.4, -0.65],
+  belfry: { way: 2.2, W: 6.2, D: 6.2, floor: [2.9, 2.9, 0], at: [1.4, 1.4], keeper: [1.4, -0.8],
     solid: [...[-1, 1].flatMap(a => [-1, 1].map(b => box(a * 2.5, b * 2.5, 0.3, 0.3, 3))), box(1.4, 0.2, 1.8, 0.6, 1), box(-1.9, -1.6, 0.9, 0.9, 0.8), box(-2.1, 0.1, 0.6, 1.6, 0.4)] },
-  grumble: { way: 2.8, W: 10.8, D: 9.8, floor: [5.1, 4.7, 0], at: [2.9, 2.1], keeper: [2.9, 0.05],
+  grumble: { way: 2.8, W: 10.8, D: 9.8, floor: [5.1, 4.7, 0], at: [2.9, 2.1], keeper: [2.9, -0.1],
     solid: [box(-5.05, 0, 0.5, 9.6, 3), box(5.05, 0, 0.5, 9.6, 3), box(-3.3, -4.55, 3.2, 0.3, 3), box(3.3, -4.55, 3.2, 0.3, 3), box(-4.1, 4.55, 2, 0.3, 3), box(4.1, 4.55, 2, 0.3, 3), box(2.9, 0.9, 2.4, 0.6, 1), box(-4.3, -2.4, 0.9, 3, 2), box(-2.5, 1.1, 1.5, 1.1, 1.8), box(3.6, -2.6, 0.9, 1.3, 1.2), box(0.6, -1.7, 0.5, 0.5, 1)] },
   kitamori: { way: 3.4, W: 20, D: 11.8, floor: [9.8, 5.7, 0], at: [6.6, 3.5], keeper: [6.6, 1.45],
     solid: [box(-9.9, 0, 0.3, 11.6, 4), box(9.9, 0, 0.3, 11.6, 4), box(0, -5.8, 19.8, 0.3, 4), box(-6.75, 5.8, 6.3, 0.3, 4), box(6.75, 5.8, 6.3, 0.3, 4), box(6.6, 2.3, 3, 0.6, 1), ...[-7.4, -4.6].map(u => box(u, -0.2, 1.3, 1.2, 2.5)), ...[-6.6, -3.3, 0, 3.3, 6.6].map(u => box(u, -2.95, 1.7, 0.9, 1.4))] },
 };
-const PLACES = {
+export const SPOTS = {
   wheelhouse: [
     { id: 'slowboat', look: 'boat', kind: 'touring', name: 'Slow Boat Cycles', x: -268, z: 50, a: Math.PI,
       keep: { name: 'Merrin', kit: kit({ top: 'wool-sweater', bottoms: 'dickies-khaki', head: 'beanie' }), look: look({ skin: 3, hair: 'curly', hairColor: 'grey', beard: 'full', height: 176 }) } },
@@ -50,9 +50,9 @@ const PLACES = {
   ],
   fourwinds: [
     { id: 'oldstock', look: 'collector', kind: 'collector', name: 'New Old Stock', x: 10, z: 73, a: -1.57,
-      keep: { name: 'Tobiah', kit: kit({ top: 'argyle-sweater', bottoms: 'cords', shoes: 'boston-clogs' }), look: look({ skin: 4, hair: 'short', hairColor: 'grey', beard: 'full', height: 169 }) } },
+      keep: { name: 'Tobiah', kit: kit({ top: 'wool-sweater', bottoms: 'cords', shoes: 'boston-clogs' }), look: look({ skin: 4, hair: 'short', hairColor: 'grey', beard: 'full', height: 169 }) } },
     { id: 'redferrule', look: 'ferrule', kind: 'colours', by: 'redferrule', name: 'Red Ferrule', x: 824, z: 63, a: 2.5,
-      keep: { name: 'Sumi', kit: kit({ top: 'ringer-red', bottoms: 'jeans-rolled', shoes: 'vans-checker' }), look: look({ skin: 2, hair: 'long', hairColor: 'black', height: 164 }) } },
+      keep: { name: 'Sumi', kit: kit({ top: 'ringer-red', bottoms: 'jeans-rolled', shoes: 'samba' }), look: look({ skin: 2, hair: 'long', hairColor: 'black', height: 164 }) } },
     { id: 'kitamori', look: 'kitamori', kind: 'maker', by: 'kitamori', name: 'Kitamori Works', x: 852, z: 124, a: 2.26,
       keep: { name: 'Osamu', kit: kit({ top: 'depot-shirt', bottoms: 'work-pants', shoes: 'work-boots', head: 'mill-cap' }), look: look({ skin: 2, hair: 'short', hairColor: 'grey', height: 170 }) } },
     { id: 'littletemple', look: 'belfry', kind: 'maker', by: 'littletemple', name: 'Little Temple', x: 1158, z: 68, a: 2.72,
@@ -74,15 +74,16 @@ const PLACES = {
     { id: 'grumble', look: 'grumble', kind: 'maker', by: 'grumble', name: 'Grumble', x: 286, z: 173, a: 0,
       keep: { name: 'Magda', kit: kit({ top: 'flannel-red', bottoms: 'carhartt-shorts', shoes: 'work-boots', head: 'bandana' }), look: look({ skin: 3, hair: 'ponytail', hairColor: 'brown', height: 177 }) } },
   ],
-}[MAP_ID] ?? [];
+};
+const PLACES = SPOTS[MAP_ID] ?? [];
 export const place = (P, u, v) => [P.x + Math.cos(P.a) * u + Math.sin(P.a) * v, P.z - Math.sin(P.a) * u + Math.cos(P.a) * v];
 const EVERYTHING = ['frame', 'tyres', 'bars', 'grips', 'drivetrain', 'brakes', 'saddle', 'pedals', 'cargo'];
 
 export const TRADE = [];                                    // those that stand here: { ...place, y, shop: its number in WORKSHOPS }
-export function layTrade(told = false) {
+export function layTrade(told = false, made = BRANDS) {      // made: with the made-up makers' own
   if (told || TRADE.length) return TRADE;
   const was = world.feetAt(null), bare = (x, z) => world.height(x, z, false), floors = [];
-  for (const P of [...PLACES.filter(p => !p.by), ...PLACES.filter(p => p.by && BRANDS)]) {
+  for (const P of [...PLACES.filter(p => !p.by), ...PLACES.filter(p => p.by && made)]) {
     const L = LOOKS[P.look], s = Math.sin(P.a), c = Math.cos(P.a), at = (u, v) => place(P, u, v);
     const [fw, fd] = L.floor, ys = [-1, 0, 1].flatMap(i => [-1, 0, 1].map(j => bare(...at(i * fw, j * fd)))), y = Math.max(...ys) + 0.08;
     world.asLaidOut(() => {
