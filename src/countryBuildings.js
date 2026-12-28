@@ -15,6 +15,7 @@
 // (a power cut); 1, and the big light burns though the place is shut (the lighthouse, running by itself). The big light shows right across the island.
 // A shut outpost's windows stay dark whatever they are set to, and take what they were set to when it opens; of an open one the room behind the front is always lit.
 import * as THREE from 'three';
+import { HYGGE, PANE as ROOMS, paneAt, hash } from './hygge.js';
 import { hutRoom, hutLight, hutFront, hutSpill, HUT_SEATS, HUT_FIRE, lightSpot, idaRoom, lightSpill, LIGHT_SEATS, shackPorch, shackSpill, SHACK_SEATS, SHACK_PORCH, SHACK_WALK } from './outpostNooks.js';
 
 // ---- Sizes, with no drawing in them. floors: { x, z, w, d, y }, a step of a stair is a floor of its own (none is over 0.25 m above the last).
@@ -61,8 +62,9 @@ function material() {
   mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
   mat.onBeforeCompile = function (s, renderer) {
     THREE.Material.prototype.onBeforeCompile.call(this, s, renderer);   // sky.js gives every material the light there, the mist and the haze with it
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 glow;\nvarying vec3 vGlow;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = glow;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vGlow;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vGlow;');
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 glow;\nvarying vec3 vGlow;\n' + ROOMS.vertex).replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = glow;' + ROOMS.set); Object.assign(s.uniforms, HYGGE);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vGlow;\n#define HY_PLAIN\n' + ROOMS.fragment).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      vec3 hyLit = vGlow; if ( vPaneIs.x > 0.5 && vGlow.r > 0.004 && abs( vGlow.g / vGlow.r - 0.626 ) < 0.03 && abs( vGlow.b / vGlow.r - 0.296 ) < 0.03 ) { hyLit = hyRoom( vPaneAt, vPaneIs ) * vGlow.r * 0.88; diffuseColor.rgb *= 1.0 - 0.6 * min( 1.0, vGlow.r ); } totalEmissiveRadiance += hyLit;`);      // lamplight (WARM) in a pane is a room with a lamp in it (hygge.js); a candle, a screen or a green light a story sets is as it was
   };
   mat.customProgramCacheKey = () => 'country-glow';
   return mat;
@@ -94,6 +96,7 @@ function soil(at, start, count) {
 export class Kit {
   constructor(seed = 1) {
     this.pos = []; this.col = []; this.base = []; this.s0 = []; this.s1 = []; this.sc = []; this.dice = dice(seed);
+    this.pane = []; this.rooms = []; this.room = null;                                      // each corner's place in a pane (u, v and which one, from 1), and the panes
     this.f = [[1, 0, 0], [0, 1, 0], [0, 0, 1], [0, 0, 0]];                                 // the frame pieces are put in: x, y, z ways and where
     this.shine = 0; this.flat = false; this.groups = new Map(); this.windows = []; this.flags = []; this.smoke = []; this.dim = 1; this.looks = []; this.drapes = [];
   }
@@ -120,6 +123,7 @@ export class Kit {
     for (const [p, q] of [[a, ca], [b, cb], [c, cc]]) {
       const g = typeof q === 'number' ? rgb(q) : q, d = this.dim;
       this.pos.push(...this.at(p)); this.col.push(g[0] * d, g[1] * d, g[2] * d);
+      const m = this.room; if (m) this.pane.push((p[0] - m.x) / m.w, (p[1] - m.y) / m.h, m.n); else this.pane.push(0, 0, 0);
       const s = this.shine; if (this.flat) this.base.push(s, s, s); else this.base.push(g[0] * s, g[1] * s, g[2] * s);
     }
   }
@@ -270,14 +274,21 @@ export class Kit {
       for (let i = 0; i + 1 < line.length; i++) this.quad([line[i][0], y0, 0], [line[i + 1][0], y0, 0], [line[i + 1][0], line[i + 1][1], 0], [line[i][0], line[i][1], 0], color);
     }
   }
+  // What `draw` adds is a pane of glass, x0 to x1 and y0 to y1 in the frame it is drawn in: lit, there is a room behind it (hygge.js). Throws no dice.
+  glass(x0, x1, y0, y1, draw) {
+    const was = this.room, o = this.at([x0, y0, 0]), w = x1 - x0, h = y1 - y0; this.rooms.push({ w, h, seed: Math.floor(hash(o[0] + o[1] * 3.1 + this.pos.length * 0.013, o[2]) * 250) });
+    this.room = { x: x0, y: y0, w, h, n: this.rooms.length }; draw(); this.room = was;
+  }
   // A window in a wall's frame by its middle: a frame with depth, glass set back in it with the sky in its upper half, bars, a sill.
   window(id, u, v, w, h, o = {}) {
     const t = o.trim ?? WHITE, c = o.wide ?? 0.11, no = 'b';
     if (!o.bare) { this.box(w + c * 2, c, 0.14, t, u, v + h / 2 + c / 2, 0.03, { no, s: 0.05 }); this.box(w + c * 2 + 0.1, 0.07, 0.22, t, u, v - h / 2 - 0.035, 0.07, { no, s: 0.12 }); for (const e of [-1, 1]) this.box(c, h, 0.14, t, u + e * (w / 2 + c / 2), v, 0.03, { no: 'btu' }); }
     const a = [u - w / 2, v - h / 2], b = [u + w / 2, v + h / 2], z = o.z ?? -0.03, m = v + h * 0.08, lean = h * 0.16;
-    this.glow(id, 0.82, () => { this.quad([a[0], a[1], z], [b[0], a[1], z], [b[0], m + lean, z], [a[0], m - lean, z], GLASS); }, true);
-    this.glow(id, 1, () => { this.quad([a[0], m - lean, z], [b[0], m + lean, z], [b[0], b[1], z], [a[0], b[1], z], GLASS, SKYLIT); }, true);
-    if (o.curtain != null) this.glow(id, 0.95, () => { for (const e of [-1, 1]) this.quad(...[[-0.5, 0], [0.5, 0], [0.42, 1], [-0.5, 1]].map(([p, q]) => [u + e * w * 0.36 + p * w * 0.27, a[1] + 0.02 + q * (h - 0.04), z + 0.012]), o.curtain); });
+    this.glass(a[0], b[0], a[1], b[1], () => {
+      this.glow(id, 0.82, () => { this.quad([a[0], a[1], z], [b[0], a[1], z], [b[0], m + lean, z], [a[0], m - lean, z], GLASS); }, true);
+      this.glow(id, 1, () => { this.quad([a[0], m - lean, z], [b[0], m + lean, z], [b[0], b[1], z], [a[0], b[1], z], GLASS, SKYLIT); }, true);
+    });
+    if (o.curtain != null) this.glow(id, 0.5, () => { for (const e of [-1, 1]) this.quad(...[[-0.5, 0], [0.5, 0], [0.42, 1], [-0.5, 1]].map(([p, q]) => [u + e * w * 0.36 + p * w * 0.27, a[1] + 0.02 + q * (h - 0.04), z + 0.012]), o.curtain); });
     const nx = o.cols ?? 2, ny = o.rows ?? 2, bar = 0.045;
     for (let i = 1; i < nx; i++) this.box(bar, h, 0.05, t, a[0] + w * i / nx, v, z + 0.03, { no: 'btu' });
     for (let i = 1; i < ny; i++) this.box(w, bar, 0.05, t, u, a[1] + h * i / ny, z + 0.032, { no: 'blr' });
@@ -296,7 +307,7 @@ export class Kit {
     if (n) for (let i = 0; i < n; i++) this.box(w / n - 0.012, h, 0.06, color, u + (i + 0.5 - n / 2) * w / n, v + h / 2, -0.01, { no: 'btu', by: 0.09 });
     else { this.box(w, h, 0.06, color, u, v + h / 2, -0.01, { no: 'btu' }); for (const e of [-1, 1]) this.box(w * 0.36, h * 0.3, 0.03, color, u + e * w * 0.23, v + h * 0.23, 0.03, { no: 'b', by: 0.1 }); }
     if (n) for (const q of [0.2, 0.78]) this.box(w * 0.9, 0.1, 0.03, o.iron ? IRON : color, u, v + h * q, 0.035, { no: 'b', by: 0.1 });
-    if (o.light) { this.box(w * 0.66, h * 0.36, 0.03, t, u, v + h * 0.68, 0.025, { no: 'b' }); this.glow(o.light, 0.9, () => this.quad(...[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [u + a * w * 0.27, v + h * 0.68 + b * h * 0.145, 0.045]), GLASS, SKYLIT), true); this.box(0.035, h * 0.29, 0.02, t, u, v + h * 0.68, 0.05, { no: 'btu' }); }
+    if (o.light) { this.box(w * 0.66, h * 0.36, 0.03, t, u, v + h * 0.68, 0.025, { no: 'b' }); this.glass(u - w * 0.27, u + w * 0.27, v + h * 0.535, v + h * 0.825, () => this.glow(o.light, 0.9, () => this.quad(...[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [u + a * w * 0.27, v + h * 0.68 + b * h * 0.145, 0.045]), GLASS, SKYLIT), true)); this.box(0.035, h * 0.29, 0.02, t, u, v + h * 0.68, 0.05, { no: 'btu' }); }
     this.lump(0.05, BRASS, u + w * 0.4, v + h * 0.46, 0.07);
     this.box(w + 0.2, 0.08, 0.3, o.sill ?? STONE, u, v + 0.02, 0.1, { no: 'bu' });
   }
@@ -394,6 +405,11 @@ export class Kit {
     });
   }
 
+  panes() {
+    const P = this.pane, n = P.length / 3, out = new Uint16Array(n * 4);
+    for (let i = 0; i < n; i++) { const q = this.rooms[P[i * 3 + 2] - 1]; if (q) out.set(paneAt(P[i * 3], P[i * 3 + 1], q.w, q.h, q.seed), i * 4); }
+    return new THREE.BufferAttribute(out, 4);
+  }
   // keep: windows that are always lit while the place is open.
   done(kind, size = {}, { keep = [] } = {}) {
     // A place of two looks is still one mesh: what is only there open comes first, then what always is, then what is only there shut, and all that changes is
@@ -407,7 +423,7 @@ export class Kit {
         for (const k of arrays) { const was = this[k]; this[k] = new Array(was.length); order.forEach((from, i) => { for (let c = 0; c < 3; c++) this[k][i * 3 + c] = was[from * 3 + c]; }); }
         const at = new Uint32Array(count); order.forEach((from, i) => { at[from] = i; }); return at;
       };
-      const at = sort(n, 'from', 'to', ['pos', 'col', 'base'], cuts), snowAt = sort(this.s0.length / 3, 's0', 's1', ['s0', 's1', 'sc'], snowCuts);
+      const at = sort(n, 'from', 'to', ['pos', 'col', 'base', 'pane'], cuts), snowAt = sort(this.s0.length / 3, 's0', 's1', ['s0', 's1', 'sc'], snowCuts);
       const through = at => (from, to) => { const out = []; for (let i = from; i < to; i++) { const j = at[i]; if (out.length && out.at(-1)[1] === j) out.at(-1)[1]++; else out.push([j, j + 1]); } return out; };
       runs = through(at); snowRuns = through(snowAt);
       for (const [id, list] of this.groups) this.groups.set(id, list.flatMap(q => runs(...q)));
@@ -415,7 +431,7 @@ export class Kit {
     }
     this.runs = runs;
     const g = new THREE.Group(), geo = new THREE.BufferGeometry(), glow = new THREE.Float32BufferAttribute(new Float32Array(n * 3), 3), base = Float32Array.from(this.base), pos = new THREE.Float32BufferAttribute(this.pos, 3);
-    geo.setAttribute('position', pos); geo.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3)); geo.setAttribute('glow', glow); geo.computeVertexNormals(); geo.computeBoundingSphere(); geo.computeBoundingBox();
+    geo.setAttribute('position', pos); geo.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3)); geo.setAttribute('glow', glow); if (this.rooms.length) geo.setAttribute('pane', this.panes()); geo.computeVertexNormals(); geo.computeBoundingSphere(); geo.computeBoundingBox();
     const mesh = new THREE.Mesh(geo, material()); mesh.castShadow = mesh.receiveShadow = true; g.add(mesh); g.name = kind;
     const U = g.userData, { groups, flags } = this, touch = (at, from, to) => soil(at, from * 3, (to - from) * 3);
     const paint = (id, [r, q, b], k = 1) => { for (const [from, to] of groups.get(id) ?? []) { const A = glow.array; for (let i = from * 3; i < to * 3; i += 3) { A[i] = base[i] * r * k; A[i + 1] = base[i + 1] * q * k; A[i + 2] = base[i + 2] * b * k; } touch(glow, from, to); } };

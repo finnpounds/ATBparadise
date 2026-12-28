@@ -1,6 +1,7 @@
 // What Slack Line looks like (slackline.js says where it all is): huts on stilts with boats for roofs, bobbers for lamps, a square with a hole in it. Nearly all of it is one mesh.
 // The town's group stands at its own [u, deck, v]: x is east, y up from the boards, z toward the shore, so a spot (u, v) is (u, 0, -v).
 import * as THREE from 'three';
+import { roomGlass } from './hygge.js';
 import { bakeFlat } from './partMesh.js';
 import { SLACK, RAMP, DECKS, HOLE, HUTS, HOMES, SMOKEHOUSE, EAVE, KEEL, FOLK, SEATS, SPOTS, LEAN, BASKETS, RODS } from './slackline.js';
 
@@ -205,7 +206,7 @@ function heron(g) { const [u, v] = SPOTS.landlord, q = group(g, u, 0, -v, -2.4);
 function leaning(signs) {
   const H = HUTS.find(h => h.id === 'plumb'), g = new THREE.Group(), about = H.u + H.w / 2; g.position.set(about, 0, -H.v); const shell = new THREE.Group(); shell.position.x = -about; shell.position.z = H.v; g.add(shell);
   const mine = { glass: glass.length }; hut(shell, H, { add() {} }); const eye = glass.splice(mine.glass); shell.traverse(o => { o.castShadow = true; }); bakeFlat(shell);
-  const own = new THREE.Mesh(merge(eye), new THREE.MeshBasicMaterial({ color: 0x31475a })); own.position.set(-about, 0, H.v); g.add(own);
+  const own = roomGlass(eye); own.position.set(-about, 0, H.v); g.add(own);
   const s = sheet(); s.add('PLUMB', 'private, but come in', 0x6f7f45, 0xfaf3e0, 2.2, 0.7, H.u - about, EAVE + 0.3, H.d / 2 + 2.45); g.add(s.mesh());
   const r = new THREE.Group(), R = [H.u - about, 0]; r.position.set(R[0], 0, 0); g.add(r); const things = new THREE.Group(); r.add(things); const lift = x => (x) * Math.sin(LEAN.most) ;
   // A table on odd legs, a bed, a shelf of cups, a picture: each level by itself while the hut leans the whole way.
@@ -232,7 +233,7 @@ export function slackMesh() {
   { const [u, v] = [22.4, 24.6]; for (const [x, y, z, s, c] of [[-0.45, 0.2, 0, 0.4, 0xc9a26a], [0.05, 0.16, 0.05, 0.32, 0xb98a55], [0.5, 0.22, 0, 0.44, 0xc9a26a], [-0.2, 0.55, 0, 0.3, 0xc9a26a]]) { box(g, s, s, s, c, u + x, y, -v + z, 0, 0.2); box(g, s + 0.01, s + 0.01, 0.03, RED, u + x, y, -v + z, 0, 0.2); } }
   bakeFlat(g); g.children.forEach(m => { m.castShadow = m.receiveShadow = true; });
   const sm = signs.mesh(); root.add(sm);
-  const glow = new THREE.Mesh(merge(glass), new THREE.MeshBasicMaterial({ color: 0x31475a })); root.add(glow);
+  const glow = roomGlass(glass); root.add(glow);
   const red = [], white = [], ball = [new THREE.SphereGeometry(0.12, 8, 3, 0, 7, 0, Math.PI / 2), new THREE.SphereGeometry(0.12, 8, 3, 0, 7, Math.PI / 2, Math.PI / 2)]; for (const p of bulbs) { red.push(ball[0].clone().translate(...p)); white.push(ball[1].clone().translate(...p)); }
   const lamps = [red, white].map(l => { const m = new THREE.Mesh(merge(l), new THREE.MeshBasicMaterial({ color: 0xffffff })); root.add(m); return m; });
   const line = new THREE.BufferGeometry(); line.setAttribute('position', new THREE.Float32BufferAttribute(wires, 3)); root.add(new THREE.LineSegments(line, new THREE.LineBasicMaterial({ color: 0x2a2f33 })));
@@ -246,8 +247,8 @@ export function slackMesh() {
   const W0 = SLACK.wy - SLACK.y, floats = ['casper', 'tunde', 'enid', 'edda', 'zelda'].map(id => { const [u, v, a] = FOLK[id].at, l = FOLK[id].rod, x = u + Math.sin(a) * (l + 0.2) + 0.22 * Math.cos(a), z = -v + Math.cos(a) * (l + 0.2) - 0.22 * Math.sin(a), q = group(root, x, W0, z); const b = group(q); bobber(b, 0, 0, 0, 0.1); bakeFlat(b); q.b = b; const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints([V(0, 0.16, 0), V(-0.2 * Math.sin(a), 1.5 - W0, -0.2 * Math.cos(a))]), new THREE.LineBasicMaterial({ color: 0xe8eef0 })); q.add(ln); return q; });
   const shadow = new THREE.Group(); { const s = new THREE.Shape(); s.moveTo(3.3, 0); s.bezierCurveTo(2.3, 1.15, -0.4, 1.2, -2.3, 0.22); s.lineTo(-3.6, 1.1); s.lineTo(-3.15, 0); s.lineTo(-3.6, -1.1); s.lineTo(-2.3, -0.22); s.bezierCurveTo(-0.4, -1.2, 2.3, -1.15, 3.3, 0); const m = new THREE.Mesh(new THREE.ShapeGeometry(s, 8).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x06171c, transparent: true, opacity: 0, depthWrite: false })); m.renderOrder = 4; shadow.add(m); shadow.m = m; } shadow.position.y = W0 + 0.05; root.add(shadow);
   const covers = [[root, snows], [plumb.g, hers]].map(([to, list]) => { const m = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(list.flat(2), 3)), lam(0xf4f8fb)); m.geometry.computeVertexNormals(); m.visible = false; to.add(m); return m; });      // snow on the roofs
-  const A = new THREE.Color(0x31475a), B = new THREE.Color(0xffc870), DAY = [new THREE.Color(0xc8402f), new THREE.Color(0xf0e8d8)], LIT = [new THREE.Color(0xff6a3c), new THREE.Color(0xffedb8)];
+  const A = new THREE.Color(0x31475a), DAY = [new THREE.Color(0xc8402f), new THREE.Color(0xf0e8d8)], LIT = [new THREE.Color(0xff6a3c), new THREE.Color(0xffedb8)];
   root.updateMatrixWorld(true);
   return { root, plumb, snow(yes) { for (const m of covers) m.visible = yes; }, floats, shadow, W0,
-    look(night, day) { const k = Math.min(1, Math.max(0, (night - 0.35) / 0.3)); glow.material.color.copy(A).lerp(B, k); plumb.own.material.color.copy(glow.material.color); lamps.forEach((m, i) => { m.material.color.copy(DAY[i]).multiplyScalar(0.35 + 0.65 * day).lerp(LIT[i], k); }); spill.material.opacity = 0.62 * k; spill.visible = k > 0.01; } };
+    look(night, day) { const k = Math.min(1, Math.max(0, (night - 0.35) / 0.3)); for (const m of [glow, plumb.own]) m.userData.light(k, A); lamps.forEach((m, i) => { m.material.color.copy(DAY[i]).multiplyScalar(0.35 + 0.65 * day).lerp(LIT[i], k); }); spill.material.opacity = 0.62 * k; spill.visible = k > 0.01; } };
 }
