@@ -64,7 +64,7 @@ import { wear, knock, wearOff, trickPay, COFFEE_LASTS, tradeIn } from './economy
 import * as drops from './drops.js';
 import { FED_POWER, SMOKES, SUGAR } from './snacks.js';
 import { clearSights } from './sightlines.js';
-import { MAP_ID, MAPS, OPEN, SAVE_TAG, TEST, CAME_FROM, mapKey, chooseMap, SECOND, STORY_ID, BARE, AGAIN, goVisit } from './maps.js';
+import { MAP_ID, MAPS, OPEN, SAVE_TAG, TEST, CAME_FROM, mapKey, chooseMap, SECOND, STORY_ID, BARE, AGAIN, goVisit, JUST_KEN } from './maps.js';
 import * as suitcase from './suitcase.js';
 import { choose } from './cloud.js';
 import { seen as storySeen } from './second/save.js';
@@ -162,6 +162,7 @@ import { createTrailWorkMesh } from './trailworkMesh.js';
 import { plantsFor, inMonths, thin } from './plants.js';
 import { flowersFor } from './flowers.js';
 import { createLivestock } from './livestock.js';
+import { STEED, TREE as HORSE_TREE, ableOf, steedLit } from './horsetree.js';
 import { createEarshot } from './earshot.js';
 import { findHerds, herdsKeepOff } from './herds.js';
 import { layClubs } from './clubs.js';
@@ -204,6 +205,8 @@ import { createLetterbox } from './horsepost.js';
 import { layHorsePlaces, COURSES as HORSE_PLACES } from './horsecourse.js';
 import { layBoxes } from './boxspots.js';
 import { layHobbyTowns, hobbyWays, HOBBY } from './hobbyTowns.js';
+import { layDiscs } from './discholes.js';
+import { layDama } from './damaspots.js';
 import { layTopRoads, topWays, TOP } from './toproads.js';
 import * as boxes from './boxes.js';
 import { createBoxMesh } from './boxMesh.js';
@@ -325,6 +328,8 @@ layTopRoads(world);      // the roads round Topmount, over and under each other 
 layHobbyTowns(world);    // but for High Flange's three hobby towns, on ground all of that left empty, in every game there is (hobbyTowns.js)
 if (!SECOND || IN_STORY) layOut(world);   // the swings, kites, bells and paper boats of the islands made without them (outPlaces.js)
 if (!SECOND || IN_STORY) layWays(world);   // and the new trails, short cuts and worn paths, through what is left (ways.js)
+if (layDiscs(world, venues, SECOND && !BARE).drawn) replan();   // and the disc golf holes drawn by hand take the place of the ones the search found, which all of the above was laid round (discholes.js)
+if (layDama(world, venues, HOBBY.cup?.stage, SECOND && !BARE).spot) replan();   // and the kendama bench's games go where people are, on a floor of their own (damaspots.js)
 if (SECOND) boxes.fill(boxes.BOXES.filter(b => !b.lock));   // (no locked ones in a told story or Story mode, which have no favors to earn a key by)
 dress(state);            // and what lies in them is what a story has by now (loot.js)
 world.openLawns();       // and a city's lawns, paved till now so that nothing was put on them, are grass (city.js)
@@ -499,6 +504,7 @@ function skyNow(dt, going) {
   if (dt) glowcap.frame(dt);
   firesNow();
   (window.cozy ?? window.slack)?.glow();
+  window.livestock?.glow(nightNow, performance.now());
   if (state.settings.daynight && !activities.asleep()) {
     // A day of the settings' length, slow while the sun is low and quick in the small hours (clock.js); a party you're at goes on longer.
     const c = state.clock + hoursIn(dt, state.clock, state.year, state.settings, { party: atParty(), grand: SECOND ? 0 : bigSky.amount(state, week(state).n) });
@@ -3378,7 +3384,7 @@ const livestock = createLivestock({ scene, world, bike, herds: HERDS, bye: c => 
 state.sugar ??= SUGAR.first;
 window.livestock = livestock;   // horses and cows out on the open grass (herds.js)
 // Riding one of the horses (horseback.js): got on from the bike or on foot, with a frame of its own (horseFrame); the bike lies where you left it.
-const horseback = createHorseback({ scene, world, camera, bike, state, sound, livestock, activities, who: () => who(), rumble: (...a) => rumble(padNow, ...a), toast: (...a) => toast(...a), earn: (...a) => earn(...a), save: () => save(),
+const horseback = createHorseback({ scene, world, camera, bike, state, sound, livestock, activities, who: () => who(), able: () => horseCan, rumble: (...a) => rumble(padNow, ...a), toast: (...a) => toast(...a), earn: (...a) => earn(...a), save: () => save(),
   setFov: (to, k = 1) => { if (Math.abs(camera.fov - to) > 0.02) { camera.fov += (to - camera.fov) * Math.min(1, k); camera.updateProjectionMatrix(); } } });
 window.horseback = horseback;
 // Shooting from whatever carries you (mounted.js): what that is just now, or null. Not in the second story, nor with a menu, a scene or a race of its own going on.
@@ -3420,7 +3426,25 @@ const horseJobs = SECOND ? null : createHorseJobs({ world, herds: HERDS, courses
     speak('Horses', `Done: ${job.name}`, `+${HORSE_PAY} caps.${n < FINDER ? ` ${FINDER - n} more horse mission${FINDER - n > 1 ? 's' : ''} and you get the horse finder.` : ''}`, 8);
   } }), letterbox = horseJobs && createLetterbox(scene, world);
 window.horseJobs = horseJobs;
-function horseWork(H, now) { if (!horseJobs || learning(state) || cutscene.on()) return; horseJobs.tick(H, horseback.on() ? horseback.horse() : null, now); letterbox.show(horseJobs.box()); }
+// The horse's tree (horsetree.js): each new thing a horse can do is said once, as it lights, with the button for it. Then the flaming steed, once its small tree is lit: that very moment it comes, burning, and from then on when you whistle, out of the bag (myGear). Explore only.
+let horseCan = null;                 // what a horse under you can do more
+function steedWork() {
+  if (SECOND || learning(state) || cutscene.on() || liftRide.on() || !state.horse || !state.horse.rides) return;
+  horseCan = ableOf(state, horseback.on() && livestock.steed()?.ridden); const jump = touch.active ? 'Jump' : padSeen ? '✕' : 'Space', told = state.horse.can ??= {};
+  for (const [id, how] of [['cloud', `${jump} once more in the air, after a flip, and it flips again, higher still.`], ['float', `Hold ${jump} after the last flip and it floats down.`], ['water', 'At a canter or faster it goes right over water. Slow down and you are swimming.']]) if (!told[id] && steedLit(state, id)) {
+    told[id] = 1; save(); horseback.sound.neigh(); return speak('Horses', HORSE_TREE.skills.find(k => k.id === id).name, `New for every horse you ride. ${how}`, 10);
+  }
+  if (state.horse.steed || !steedLit(state)) return;
+  state.horse.steed = 1; save(); callSteed();
+  speak('Horses', `${STEED.name}, the flaming steed`, `Every horse skill lit, and look what came. ${STEED.name} is faster than any other horse, and it is yours on every island: whistle, from your bag.`, 12);
+}
+function callSteed() { const me = activities.standing(); horseback.sound.whistle(); livestock.whistle({ x: me?.x ?? bike.x, z: me?.z ?? bike.z, heading: horseback.on() ? horseback.yaw() : bike.heading }); horseback.sound.neigh(); horseback.sound.flare(); }
+function steedRow(busy) {
+  if (!state.horse?.steed) return [];
+  const c = livestock.steed(), on = !!c && !c.ridden && livestock.isPal(c), riding = !!c?.ridden;
+  return [{ id: 'steed', icon: '🔥', name: `${STEED.name}, the flaming steed`, on, can: !busy && !riding, note: riding ? 'Under you' : busy ? 'Finish what you are doing first' : on ? 'With you. Send it home, till you whistle again' : 'Whistle, and it comes. No sugar cube needed', go: !busy && !riding && (() => { if (on) { livestock.flare(c, 20, 4); livestock.away(c); toast(`${STEED.name} goes home in a flash. Whistle and it is back.`, 3); } else callSteed(); }) }];
+}
+function horseWork(H, now) { steedWork(); if (!horseJobs || learning(state) || cutscene.on()) return; horseJobs.tick(H, horseback.on() ? horseback.horse() : null, now); letterbox.show(horseJobs.box()); }
 const legends = createLegends({ scene, world, bike, places: LAIRS, light: () => daylight().day }), legendPics = legendWall(scene, world, state);   // the legendary animals, and their pictures up on the garage
 window.legends = legends;
 // Songbirds round the eye (birds.js, songbirds.js): they sing, flush from the bike, and go on the life list seen or heard.
@@ -5677,8 +5701,8 @@ function daresNow(dt) {
 }
 function awardsNow(dt) {
   if (SECOND) { appletree.tick(dt); tally(state); }   // but a core thrown in it has to come down, and its outposts count holes and nights (second/ch6posts.js)
-  if (BARE && (awardT += dt) >= 0.5) { skillsNow(awardT); awardT = 0; }      // the tree is Story mode's too
-  if (!awardsReady || SECOND) return;   // the story keeps its own days: no dares, locals, trophies or day sheet in it
+  if ((BARE || JUST_KEN) && (awardT += dt) >= 0.5) { skillsNow(awardT); awardT = 0; }      // the tree is Story mode's too, and ?kendama's
+  if (!awardsReady || SECOND || JUST_KEN) return;   // the story keeps its own days: no dares, locals, trophies or day sheet in it
   daresNow(dt);
   localsNow(dt);
   legendsNow(dt);
@@ -6881,12 +6905,13 @@ function myGear() {
   if (SECOND) return [];
   const on = skiing.on() ? 'ski' : skating.on() ? 'skate' : null, me = activities.standing(), [x, z] = me ? [me.x, me.z] : [bike.x, bike.z];
   const still = on === 'ski' ? !liftRide.on() && skiing.skier().grounded && Math.hypot(bike.vx, bike.vz) <= 2.5 : on === 'skate' && skating.still();
-  return gearOut(state, { on, board: skating.board()?.kind, still, busy: !on && !((me ? ['foot', null].includes(activities.game()) : !activities.busy() && bike.grounded) && unmounted() && !alleycat && !meetups.racing() && !dares.run()), snow: skiing.lies(x, z), paved: skating.rolls(x, z) }, skating.kinds, skating.name)
+  const busy = !on && !((me ? ['foot', null].includes(activities.game()) : !activities.busy() && bike.grounded) && (unmounted() || horseback.on() && !liftRide.on()) && !alleycat && !meetups.racing() && !dares.run());
+  return [...gearOut(state, { on, board: skating.board()?.kind, still, busy: !on && !((me ? ['foot', null].includes(activities.game()) : !activities.busy() && bike.grounded) && unmounted() && !alleycat && !meetups.racing() && !dares.run()), snow: skiing.lies(x, z), paved: skating.rolls(x, z) }, skating.kinds, skating.name)
     .map(o => ({ ...o, go: o.can && (() => {
       if (o.on) return o.id === 'ski' ? skisOff() : boardOff();
       if (on === 'ski') skisOff(); else if (on) skating.stop(); else if (!activities.bring()) return;   // on foot: the bike to you first, as at a lift
       o.id === 'ski' ? skisOn() : boardOn(o.kind);
-    }) }));
+    }) })), ...steedRow(busy || !!on)];
 }
 function skateOffers() {
   if (!skating.still()) return [];
@@ -7228,6 +7253,7 @@ renderer.setAnimationLoop(now => {
   if (photo.busy()) { sound.quiet(); tap.hop = tap.shift = tap.shiftFront = 0; return photo.frame(dt, pad?.raw ?? null, keys); }
   swimHoles.dress(look); swimHoles.frame(dt, camera.position, activities.rope());
   hikeMesh?.frame(dt, camera.position);
+  activities.dressDiscs(nightNow, (x, z) => look.at(x, z), camera.position);
   if (shortCuts) { const p = here(); shortCuts.frame(dt, p.x, p.z); wayBoards.frame(camera.position); }
   hobbyTowns?.frame(dt, { night: nightNow, clock: state.clock, snowAt: (x, z) => look.at(x, z).snow, eye: camera.position });
   smallPlay?.frame(dt, { at: here(), eye: camera.position, dark: nightNow, flying: activities.playing() === 'kite' });
@@ -7592,8 +7618,22 @@ renderer.setAnimationLoop(now => {
   renderer.render(scene, school?.eye(camera) ?? camera);
 });
 
+// ?steed: straight onto the flaming steed (horsetree.js), on a save of its own, to look at and ride. &map= picks the island, &night the dark.
+if (/[?&]steed\b/.test(location.search) && !SECOND) {
+  skipLessons(state); state.horse ??= { rides: 1, far: 0, flips: 0, wall: 0, shoes: {}, hoists: {} }; state.horse.steed = 1;
+  const o = livestock.herds.find(h => h.kind === 'horse'); if (o) putBike(o.x + 6, o.z, 0);
+  const c = livestock.whistle({ x: bike.x, z: bike.z, heading: bike.heading }); Object.assign(c, { x: bike.x + 2, z: bike.z, y: world.height(bike.x + 2, bike.z), yaw: bike.heading }); rideHorse(c);
+}
 // ?ski (the start menu's "Ski Four Winds", menu.js): winter, on skis, at the top of the longest blue run, clear of the lift's own station.
 if (/[?&]ski\b/.test(location.search)) {
   const runs = skiing.runs(), r = [...runs].sort((a, b) => (b.mark === 'blue') - (a.mark === 'blue') || b.len - a.len)[0];
   if (r) { const i = r.s.findIndex(s => s > 26), [x, z] = r.pts[i], [tx, tz] = r.pts[i + 4]; putBike(x, z, Math.atan2(tx - x, tz - z)); skisOn(); }
+}
+// ?kendama (the start menu's "Kendama", menu.js): a morning in Big Cup, the kendama town, the ken in your hand. You stand at the edge of its square with
+// the statue and Wim's chair before you (he holds up a card for your lines), the bike left behind you.
+if (JUST_KEN && HOBBY.cup) {
+  const { at: [x, z] } = HOBBY.cup, me = { x: x - 5, z: z + 7.5, facing: 2.32 };
+  state.clock = 10; document.body.classList.add('just-kendama');
+  putBike(me.x - 4.2, me.z + 2.2, 0.6);
+  activities.justKendama(me, () => { party.leave(); save(); toMenu(); });
 }

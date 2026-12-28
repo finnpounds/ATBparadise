@@ -90,6 +90,9 @@ for (const c of COURSES) c.par = c.holes.reduce((n, h) => n + h.par, 0);
 // The course being played: HOLES and COURSE_PAR follow useCourse (they are live bindings, so importers see the change).
 export let HOLES = COURSES[0].holes, COURSE_PAR = COURSES[0].par, COURSE = 0;
 export function useCourse(i) { COURSE = i; HOLES = COURSES[i].holes; COURSE_PAR = COURSES[i].par; }
+// Where the best scores of course i are kept: the first course's on the save itself, the others' under their name. A course drawn anew (discholes.js) starts a card of its own,
+// for its hole 1 is not the old hole 1; the old card stays in the save, and state.discHoles still says how many holes were ever played (awards.js, skills.js, the stories).
+export function scoresOf(state, i, make = false) { const c = COURSES[i], k = c.drawn === 'new' ? `${c.name}*` : i ? c.name : null; return k === null ? state : make ? (state.discCourses ??= {})[k] ??= {} : state.discCourses?.[k] ?? {}; }
 function hole(tee, basket) {
   const length = Math.hypot(basket[0] - tee[0], basket[1] - tee[1]);
   return { tee, basket, length, par: length > 70 ? 4 : 3 };

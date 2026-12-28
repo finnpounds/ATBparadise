@@ -172,6 +172,7 @@
   body.hanging-out #goal { opacity: 0; }
   body.lesson-eye :is(#hud, #info, #legs, #power, #shift, #minimap, #goal, #trailsign, .hud) { visibility: hidden !important; }   /* watching a teacher show you (school.js) */
   body.in-workshop #goal, body:has(:is(#bigmap, #settings):not([hidden])) #goal { display: none; }   /* the objective line would sit on the bike's name, and the map's Missions tab says it */
+  body.just-kendama :is(#minimap, #goal, #trailsign, #dare) { display: none !important; }   /* the start menu's Kendama: nowhere to go, so nothing that says where (main.js) */
   body.painting #goal, body.painting #info, body.painting #minimap { display: none; }   /* paintball: the view is for seeing who is shooting at you, so other cards stay small at the top */
   body.painting #found, body.touching.painting #found { top: 8px; }
   body:has(#bigmap:not([hidden])) #prompt, body:has(#settings:not([hidden])) #prompt { display: none; }   /* the hop-off hint is not for the map or the pause menu */

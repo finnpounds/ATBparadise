@@ -26,6 +26,7 @@ export const YEAR = [
   { id: 'real', name: 'Standing Water, chapter five', kind: 'world', load: () => import('./real.js'), cover: cover('5', 'A real one') },
   { id: 'dry', name: 'Nothing falls out', kind: 'set', play: async how => (await import('./train.js')).playTrain('dry', how) },
   { id: 'hole', name: 'Not yet', kind: 'world', load: () => import('./hole.js'), cover: cover('', '') },
+  { id: 'april', name: 'April', kind: 'world', load: () => import('./april.js'), cover: cover('', '') },
 ];
 // Every step, with its name for watching it again.
 export const YEAR_STEPS = {
@@ -51,5 +52,6 @@ export const YEAR_STEPS = {
   real: [['heat', 'Ninety-six'], ['up', 'Snow, coming up'], ['cones', 'Her cones'], ['found', 'Sitting down for a minute'], ['ice', 'Over the ice'], ['july', 'Late']],
   dry: [['out', 'Nothing falls out']],
   hole: [['home', 'One left'], ['lane', 'That’s dry'], ['look', 'Not yet'], ['after']],
+  april: [['light', 'Your light’s gone'], ['in', 'The night you came'], ['behind', 'Don’t let yourself see you'], ['street', 'Further back'], ['wren', 'Nice jacket'], ['back', 'Before it dries up'], ['jacket', 'Who bought it?'], ['after']],
 };
 export const YEAR_WRITES = { tree: [['dusk', 'tree']], lamps: [['dusk', 'lamps']], bridge: [['dusk', 'yours']], lift: [['day', 'lift']], signal: [['day', 'signal']], mo: [['day', 'round'], ['day', 'rest']], walt: [['day', 'round'], ['day', 'rest']], moTold: [['day', 'round'], ['day', 'rest']], waltTold: [['day', 'round'], ['day', 'rest']], gondola: [['wren', 'ride']], ferris: [['wren', 'fire']], drawn: [['bridge', 'midnight']], lifts: [['slope', 'lifts']] };

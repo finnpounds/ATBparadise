@@ -45,6 +45,8 @@ export const LIGHT = {
 // about it costs one test. No shadows: the trunks go dark on their far side, which is most of the look. list: [x, y, z, power],
 // the nearest first. FIRE_REACH: metres.
 const FIRE_REACH = 30;
+// One more, after those the place you are in has set for this frame (the flaming steed's): in the first slot free, or the last.
+export function alsoFire(f) { const l = LIGHT.wlFire.value; (l.find(v => v.w <= 0) ?? l[2]).set(...f); }
 export function setFires(list) { LIGHT.wlFire.value.forEach((v, i) => { const f = list[i]; if (f) v.set(...f); else v.w = 0; }); }
 // The rainbow is a ring of light round the point opposite the sun: the primary bow 40.4-42.6° from it, violet inside and red
 // outside, the sky inside it a little brighter, and a fainter secondary bow at 50.4-53.6° with its colours the other way

@@ -48,7 +48,8 @@ export const BOARD = {
   push: 1.5, pushTop: 7.6,       // m/s a push gives; the speed (17 mph) past which there is nothing to push on (1.15 and 15 mph until Finn found it slow)
   wobble: 3.4,                   // Hz
   loose: 32.4, rear0: 46 * D,      // m/s where stood-up trucks begin to wobble (see LOOSE), with the rear truck at this angle
-  pop: 0,                        // m an ollie lifts the wheels: none, there is no tail to pop
+  pop: 0.2,                      // m an ollie lifts the wheels (Finn, 2026-12-28: "option to ollie and manual on longboard"; none until then). Off a flat deck with no tail: a guess
+  tricks: false,                 // no flips or shove-its: it is not up long enough
   spin: 0,                       // rad/s you can turn in the air
   // rad/s: the fastest the lean stick right over will turn your way (60 degrees a second). The stick asks for a sideways g, which at low speed is a far
   // faster turn for the same thumb: measured 2026-12-28, the stick eight tenths over was 22 degrees a second at 29 mph and, held there through a slide,
@@ -64,11 +65,11 @@ export const BOARD = {
 // The park board is the common popsicle: 32 inches, 14.25 inch wheelbase. Ollie heights: a simulated best ollie on a popsicle lifts the board 0.88 m and a
 // longboard 31% less (Heinen and others, Sports Engineering 2023); what a good skater does every time is far under that, so 0.5 m and 0.3 m were the first guesses. Finn, 2026-12-27: "ollies should be higher on all boards too": 0.8 m and 0.5 m, with the stick pulled right back.
 export const BOARDS = {
-  downhill: { name: 'Downhill topmount', says: 'Finn\'s: 27 inch wheelbase, 46/46. Fast, steady, slides for ever. No tail, so no ollies.', wheels: ['freeride', 'race'] },
+  downhill: { name: 'Downhill topmount', says: 'Finn\'s: 27 inch wheelbase, 46/46. Fast, steady, slides for ever. A low ollie, and a manual on either end.', wheels: ['freeride', 'race'] },
   cruiser: { name: 'Cruiser', says: '33 inches with a kicktail and soft wheels. Carves tight, pops a low ollie, steady into the 40s.', wheels: ['cruiser'],
-    wheelbase: 0.51, front: 50 * D, rear: 35 * D, rear0: 35 * D, loose: 20.9, yaw: 2.3, twist: 150, pop: 0.50, spin: 5.2, pushTop: 7.2, round: 1.3 },
+    wheelbase: 0.51, front: 50 * D, rear: 35 * D, rear0: 35 * D, loose: 20.9, yaw: 2.3, twist: 150, tricks: true, pop: 0.50, spin: 5.2, pushTop: 7.2, round: 1.3 },
   park: { name: 'Park board', says: 'A 32 inch popsicle on small hard wheels. Pops highest, flips and spins easily, twitchy past 35 mph.', wheels: ['park'],
-    wheelbase: 0.362, front: 48 * D, rear: 48 * D, rear0: 48 * D, leanMax: 0.30, loose: 16.2, yaw: 1.5, twist: 130, pop: 0.80, spin: 7.5, pushTop: 6.8, round: 2.4 },
+    wheelbase: 0.362, front: 48 * D, rear: 48 * D, rear0: 48 * D, leanMax: 0.30, loose: 16.2, yaw: 1.5, twist: 130, tricks: true, pop: 0.80, spin: 7.5, pushTop: 6.8, round: 2.4 },
 };
 export const POP = { flip: 0.40, shove: 0.36 };   // s a kickflip or a shove-it takes to come round (guesses: a flip is caught at about the top of an ollie)
 
@@ -262,7 +263,7 @@ function lift(b, i, dt, hill, feel, v) {
     if (i.pop && !b.air && B.pop > 0 && !b.out && !b.fall && b.foot < 0.2) {
       const power = 0.5 + 0.5 * Math.max(b.crouch, clamp(i.crouch || 0, 0, 1));
       b.air = true; b.vy = Math.sqrt(2 * G * B.pop * power * feel.pop) + (free ? Math.max(0, b.vyG) : 0); b.airT = 0; b.peak = b.alt; b.turned = 0; b.unweight = 0;
-      b.flipDir = Math.abs(i.flick || 0) > 0.4 ? Math.sign(i.flick) : 0; b.shoveDir = Math.abs(i.scoop || 0) > 0.4 ? Math.sign(i.scoop) : 0; b.flip = b.shove = 0;
+      b.flipDir = B.tricks !== false && Math.abs(i.flick || 0) > 0.4 ? Math.sign(i.flick) : 0; b.shoveDir = B.tricks !== false && Math.abs(i.scoop || 0) > 0.4 ? Math.sign(i.scoop) : 0; b.flip = b.shove = 0;
       b.trick = { pop: true, flip: b.flipDir, shove: b.shoveDir, from: b.alt };
       if (free) wallAir(b, hill);
       b.events.push({ pop: power, flip: b.flipDir, shove: b.shoveDir });
@@ -386,7 +387,7 @@ function sub(b, i, dt, hill, feel) {
     else if (!want && Math.abs(err) < 0.035 && Math.abs(b.r - b.turnRate) < 0.35) b.out = b.round = false;
   }
   b.unweight = Math.max(0, b.unweight - dt);
-  if (Math.abs(b.press) > 0.3 && !b.out && v > 1) twist += ask0(i, sw) * B.twist * PIVOT * Math.abs(b.press);     // in a press the feet turn the board on the one truck: a butter
+  if (Math.abs(b.press) > 0.3 && !b.out && v > 1) twist += ask0(i, sw) * B.twist * PIVOT * Math.abs(b.press) * clamp((11 - v) / 4, 0, 1);   // (under 16 mph in full, none from 25: fast, a manual is steered like any carve)     // in a press the feet turn the board on the one truck: a butter
 
   // How you stand. The tuck comes up for a slide; low in a slide is a glove on the road.
   b.tuck = near(b.tuck, b.out || i.brake > 0.3 || b.pushT > 0 ? 0 : i.tuck, 5.5, dt);      // up out of it to push, or to put a foot down

@@ -57,7 +57,7 @@ import { EDIBLE, GUIDE, GUIDE_KEYS, GUIDE_STEP, GUIDE_PAY, entry, known } from '
 import { SPECIES as BIRD, IDS as BIRD_IDS, LIST_SET, listCount } from './birds.js';
 import { MONTHS as MONTH_NAMES } from './seasons.js';
 import { TOOLS, JOBS, tally, buyTool } from './trailwork.js';
-import { COURSES, TABLES } from './venues.js';
+import { COURSES, TABLES, scoresOf } from './venues.js';
 import { BACKROOMS } from './localbook.js';
 import { pages as passportPages, total as passportTotal, actsHere, LOCAL_ACTS } from './locals.js';
 import { LEGENDS, HERE as LEGENDS_HERE, stage as legendStage, hungOnes } from './legends.js';
@@ -706,7 +706,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       + SMOKE_TRICKS.map(t => { const n = state.smokeTricks?.done?.[t.id]; return li(t.name + (n ? ` · ${n}` : ''), `${t.note}. Hold a drag (L3 or N), tap □ or R to pick it, let go`, !!n); }).join('')
       + li(`Discs thrown through a big O · ${state.smokeTricks?.through || 0}`, 'Blow one, then throw while it hangs there', !!state.smokeTricks?.through)
       + head('Off the bike')
-      + COURSES.map((c, i) => { const best = i ? state.discCourses?.[c.name]?.discBest : state.discBest; return li(i ? `${c.name} disc golf` : 'Disc golf', best ? `Best full round: ${best} throws (par ${c.par})` : `No full round yet · ${c.holes.length} holes, par ${c.par}`, !!best); }).join('')
+      + COURSES.map((c, i) => { const best = scoresOf(state, i).discBest; return li(c.title ?? (i ? `${c.name} disc golf` : 'Disc golf'), best ? `Best full round: ${best} throws (par ${c.par})` : `No full round yet · ${c.holes.length} holes, par ${c.par}`, !!best); }).join('')
       + li('Biathlon', state.biathlonBest != null ? `Best: ${clock(state.biathlonBest)}` : 'Not ridden yet', state.biathlonBest != null)
       + li('Disc bag', state.gear.discs.map(id => DISCS[id].name).join(', ') + ` · ${Object.keys(DISCS).length - state.gear.discs.length} more to find or buy`, state.gear.discs.length > 1)
       + li('Slingshots, BB guns and bows', state.gear.slings.map(id => SLINGS[id].name).join(', ') + ` · ${Object.keys(SLINGS).length - state.gear.slings.length} more to find, win or buy`, state.gear.slings.length > 1)
@@ -908,7 +908,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       const mine = list.filter(t => onYou(t.at)), theirs = list.filter(t => !onYou(t.at)), bags = bagsOn(p);
       const fill = at => r(list.filter(t => t.at === at).reduce((n, t) => n + t.size, 0));
       const out = outside();
-      return (out.length ? head('Skis and boards') + out.map((o, i) => item(`data-out="${i}"`, o.on ? 'Take off' : o.id === 'ski' ? 'Put on' : 'Get on', !!o.can, `${o.icon} ${esc(o.name)}`, o.note)).join('') : '')
+      return (out.length ? head(out.some(o => o.id === 'steed') ? out.length > 1 ? 'Skis, boards and your steed' : 'Your steed' : 'Skis and boards') + out.map((o, i) => item(`data-out="${i}"`, o.id === 'steed' ? o.on ? 'Send home' : 'Whistle' : o.on ? 'Take off' : o.id === 'ski' ? 'Put on' : 'Get on', !!o.can, `${o.icon} ${esc(o.name)}`, o.note)).join('') : '')
         + head(`On you · ${lb(t => onYou(t.at))}`)
         + (mine.length ? mine.map(thing).join('') : none('Nothing but the phone: it all rides on the bike.'))
         + head(`On the bike · ${lb(t => !onYou(t.at))}`)
