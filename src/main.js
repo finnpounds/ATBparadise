@@ -57,7 +57,7 @@ import { createWorkshop } from './workshop.js';
 import { createSound } from './sound.js';
 import { soundGate } from './soundgate.js';
 import { awake } from './soundwake.js';
-import { state, save, freeze, conditions, take, dayTurnedOn } from './game.js';
+import { owns, state, save, freeze, conditions, take, dayTurnedOn } from './game.js';
 import { start as cloudStart } from './cloud.js';
 import { toMenu } from './menu.js';
 import { landed as trickLanded, tick as lineTick } from './tricklist.js';
@@ -302,6 +302,7 @@ import { buildGrinds, createSparks } from './grindMesh.js';
 import * as US from './units.js';
 import { tallView, tallPhone } from './upright.js';
 import { gradeWord } from './brands.js';
+import { wholeSet, works } from './goeson.js';
 layUndergrowth();         // more grows beside the plants, bushes and trees there are (flora.js): first, so that all that is laid after clears it as it clears the rest
 world.clearLiftLines();   // every module has placed its things round the trees: now the late lifts' lines are cleared (world.js)
 world.layLateTrails();    // trails routed after the map was made (the way down from the Kasumi Chair), before the benching so they get it too
@@ -1976,7 +1977,7 @@ function showDrops() {
   dropSig = sig;
   state.drops = drops.prune(state.odo, state.drops ?? []);
   parcels = parcels.filter(p => p.taken && Math.hypot(p.x - at.x, p.z - at.z) <= 60);
-  dropsNow = drops.live(state.odo, state.drops).map(d => dressDrop(state, d)).map(d => ({ id: `drop:${d.key}`, no: d.k * 7 + d.g, style: 'parcel', x: d.x, z: d.z, a: d.a ?? 0, spot: `in a cardboard box ${d.spot}`, drop: d, tint: '#' + world.RARITY[world.rarity(d)].color.toString(16).padStart(6, '0') }));
+  dropsNow = drops.live(state.odo, state.drops).map(d => dressDrop(state, state.free ? d : drops.suited(d, [state.build, ...(state.garage ?? []).map(b => b.build)], owns))).map(d => ({ id: `drop:${d.key}`, no: d.k * 7 + d.g, style: 'parcel', x: d.x, z: d.z, a: d.a ?? 0, spot: `in a cardboard box ${d.spot}`, drop: d, tint: '#' + world.RARITY[world.rarity(d)].color.toString(16).padStart(6, '0') }));
   boxMesh.show([...boxes.BOXES, ...dropsNow, ...parcels]);
   return dropsNow;
 }
@@ -5322,11 +5323,11 @@ function lightAt(x, y, z) {
   sun.position.copy(sun.target.position).add(off);
   updateTiles(x, z);
 }
-const photo = createPhoto({ scene, camera, renderer, world, state, bike, mesh: () => bikeMesh, poseBike, setRider, save, mapId: MAP_ID, subjects: photoSubjects, lightAt, shot: seen => questShot(seen), legends: (seen, thumb, id) => legendShot(seen, thumb, id), spotted: id => songbirds.spotted(id), kept: p => photographed(state, p.id, p.caption, MAP_ID, bike.x, bike.z),
+const photo = createPhoto({ scene, camera, renderer, world, state, bike, mesh: () => bikeMesh, poseBike, setRider, save, mapId: MAP_ID, subjects: photoSubjects, lightAt, shot: seen => questShot(seen), legends: (seen, thumb, id) => legendShot(seen, thumb, id), spotted: id => songbirds.spotted(id, { snowing: !!year.snowing && !!state.weather.raining }), kept: p => photographed(state, p.id, p.caption, MAP_ID, bike.x, bike.z),
   toast: (...a) => toast(...a), earn: (...a) => earn(...a), credit: () => document.getElementById('credit').textContent,
   live: {                              // the world going on while you walk about with the camera
     tick(dt, x, z) { const now = performance.now(); critters.frame(dt, now); chickens.frame(dt, now); livestock.frame(dt, now, { x, z }); legends.frame(dt, now, { x, z }); birdFrame(dt, { position: camera.position }); animals.frame(dt, now); riders.step(dt, { x: bike.x, z: bike.z, v: 0, heading: bike.heading }); drawRiders(dt); trailFx.frame(dt, { x, z }); skyNow(dt, 0); lightAt(x, world.height(x, z), z); },
-    sky: () => skyNow(0, 0), resume: () => { firstFrame = true; }, scurry: (x, z, yaw) => critters.scurry(x, z, yaw) } });
+    sky: () => skyNow(0, 0), resume: () => { firstFrame = true; }, scurry: (x, z, yaw) => critters.scurry(x, z, yaw), squeak: (x, z) => songbirds.squeak(x, z) } });
 window.renderer = renderer; window.songbirds = songbirds; window.party = party; window.simpleRider = simpleRider; window.scene = scene; window.drawbridges = drawbridges; window.camera = camera; window.animals = animals; window.riders = riders; window.altbike = state; window.photo = photo; window.activities = activities; window.refit = refit; window.workshop = workshop; window.messenger = () => messenger;   // for poking at from the browser console
 
 // Skid marks: short dark strips laid under the back tyre. Once there are 1,500 the oldest are reused.
@@ -6098,6 +6099,7 @@ function otherHalf(s, id, c, how) {
 // Out of a box with several things in it they come together: their cards are kept (`opened`) and shown as one.
 let opened = null;
 function handOver(s, more = '') {
+    if (s.slot === 'levers') { const [slot, id] = wholeSet(s.slot, s.id); s = { ...s, slot, id }; }   // hydraulic levers never lie alone
     const tier = world.rarity(s);
     const bonus = world.RARITY[tier].caps, paid = (bonus ? ` · ${world.RARITY[tier].name.toLowerCase()} find, +${bonus} caps` : '') + more;
     state.caps += bonus;
@@ -6134,13 +6136,13 @@ function handOver(s, more = '') {
     }
     else {                                // straight into your parts; keep the better copy if you already have one
       const had = state.free ? undefined : state.owned[s.slot]?.[s.id], c = s.condition;
-      take(s.slot, s.id, c, true, foundAt(s.spot, world.trailAt(s.x, s.z, 40)));
+      const extra = take(s.slot, s.id, c, true, foundAt(s.spot, world.trailAt(s.x, s.z, 40))), its = extra.filter(([t]) => t === 'levers' || t === 'headset');
       if (had === undefined || c > had) carryHome(state, s.slot, s.id);   // it rides home on the racks (packing.js); a worse copy is only caps
       const both = withSet(s.slot, s.id, c, foundAt(s.spot, world.trailAt(s.x, s.z, 40)));
       const spare = had === undefined ? 0 : tradeIn(s.slot, Math.min(had, c), s.id);   // two of one part: the worse one is kept with the duplicates at home (spares.js), worth its trade-in at any workshop
       const twice = had === undefined ? '' : (c > had ? ` · better than yours (${Math.round(had * 100)}%), which` : ' · you have a better one, so this') + ` goes home with your duplicates: any workshop gives ${spare} cap${spare > 1 ? 's' : ''} for it`;
       found((tier === 'legendary' ? 'Grail! ' : tier === 'iced' ? 'Iced out! ' : '') + title(PARTS[s.slot].find(q => q.id === s.id)),
-        `${!inStory(state) && gradeWord(s.id) ? `${gradeWord(s.id)} · ` : ''}${inStory(state) && SLOTS[s.slot] ? `${TIERS[tierOf(s.slot, s.id, c)]} · ` : ''}${SLOTS[s.slot] ?? 'Whole groupset'} · ${c > 0.85 ? 'clean' : c > 0.5 ? 'worn' : 'rough'}, ${Math.round(c * 100)}%${both ? ` · ${s.slot === 'shifters' ? 'the pair' : 'the full set'}, with the ${both}` : ''}${twice}${paid}`
+        `${!inStory(state) && gradeWord(s.id) ? `${gradeWord(s.id)} · ` : ''}${inStory(state) && SLOTS[s.slot] ? `${TIERS[tierOf(s.slot, s.id, c)]} · ` : ''}${SLOTS[s.slot] ?? 'Whole groupset'} · ${s.slot in SLOTS && works(s.slot, PARTS[s.slot].find(q => q.id === s.id)) ? `${works(s.slot, PARTS[s.slot].find(q => q.id === s.id))} · ` : ''}${c > 0.85 ? 'clean' : c > 0.5 ? 'worn' : 'rough'}, ${Math.round(c * 100)}%${both ? ` · ${s.slot === 'shifters' ? 'the pair' : 'the full set'}, with the ${both}` : ''}${its.length ? ` · with its ${its.map(([t]) => SLOTS[t].toLowerCase()).join(' and ')}` : ''}${twice}${paid}`
         + (s.slot === 'frame' ? `${PARTS.frame.find(q => q.id === s.id).says?.replace(/^/, ' · ') ?? ''} · ${papers(PARTS.frame.find(q => q.id === s.id), state.papers[s.id], tier === 'legendary', c).short}; its papers are on the Book tab` : '') + ' · press I to fit it' + (s.slot !== 'frame' && PARTS[s.slot].find(q => q.id === s.id)?.says ? `<br>${PARTS[s.slot].find(q => q.id === s.id).says}` : ''));
     }
 }
@@ -7690,6 +7692,7 @@ renderer.setAnimationLoop(now => {
     moveChairs(now);                                  // lifts, trains and ferries go on too (they stood still until 2026-12-24)
     if (activities.game() === 'menu') benchPictures();
     mounted.after(dt, { pad: padNow }); mountGames?.frame(dt);
+    photo.stand(dt, activities.walker()?.position ?? null);
     if (!activities.film.render()) renderer.render(scene, school?.eye(camera) ?? camera);
     activities.cell.draw();
     return;
@@ -7982,6 +7985,7 @@ renderer.setAnimationLoop(now => {
     state.trouble && `⚠ ${troubleName(state.trouble)}`, rest(`${state.caps} caps`), at >= 0 && rest(world.WORKSHOPS[at].name)].filter(Boolean).join(' · ');
   minimap.draw(bike, marks, [sprint && { pts: sprint.s.pts.slice(sprint.k), color: '#38bdf8' }, activities.route(), errand()].filter(Boolean), bike.wind, stepQuiet(quiet, speed, bike.walking, dt));   // the race being ridden, lit up
   mounted.after(dt, { pad: padNow }); mountGames?.frame(dt);
+  photo.stand(dt);
   renderer.render(scene, school?.eye(camera) ?? camera);
 });
 

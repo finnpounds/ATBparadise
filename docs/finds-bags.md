@@ -36,6 +36,8 @@ Boxes and what is in them, fresh drops, the ruler, racks and bags, what you carr
   What lies where is a pure function of map, drop number and generation (from `state.odo`), so a shared world needs only the
   generation and the taken keys (`state.drops`, per map; `state.dropsGot` counts them on the Book tab). A part you already own,
   from a drop or a stash, keeps the better copy and pays the other's trade-in in caps (`handOver` in main.js).
+  Since 2026-12-28 (Finn, of "half of finds suit a bike you own" and "fewer pumps and kickstands in the woods": "I like all your ideas") a drop that would not work on any of your bikes (the one you ride and three kept ones) is, half of the time, changed for another of its kind that does (`suited`), one you don't have where there is one.
+  It is settled when the drop comes out, so its box does not change while it lies there. So what a drop holds no longer goes by its number alone: a friend may find something else in the same box. The boxes that are there for good hold what they always did.
 - A mysterious ruler (Finn, 2026-12-20: "Put a mysterious ruler in the game somewhere"): a boxwood folding rule, thirteen inches
   to the foot, stood upright at the very middle of every map (`world.RULER`, placed last, no dice; no map shows it). It is the same
   ruler on every map: ride or walk into it and the pencil on its back says a little more each time (`PENCIL` in activities.js); the
