@@ -3,6 +3,7 @@
 // yours in both, though: the tricks, your bests, your numbers, the kendama's branch of the skill tree and the caps they pay go across to the Explore save the menu was on, and
 // what you knew there comes in here. Both ways the better of the two is kept, so neither page can undo the other. No drawing here: check.mjs plays it.
 import { riderKey } from './saves.js';
+import { freshGear } from './gear.js';
 
 const read = (storage, tag) => { try { return JSON.parse(storage.getItem(riderKey(tag)) || 'null'); } catch { return null; } };
 const union = (a, b) => [...new Set([...(a ?? []), ...(b ?? [])])];
@@ -15,6 +16,7 @@ function better(to, from) {
   if (from.kendamaFP) to.kendamaFP = Math.max(to.kendamaFP ?? 0, from.kendamaFP);
   if (from.kendamaBest) to.kendamaBest = most(to.kendamaBest, from.kendamaBest);
   if (played(from) > played(to)) to.kenStats = structuredClone(from.kenStats);       // your numbers (kenstats.js): the one that has gone on longer, whole, so a run that ended stays ended
+  if (from.gear?.kens && to.gear) to.gear.kens = union(to.gear.kens, from.gear.kens);
   if (from.skills && to.skills) to.skills = { ...to.skills, n: most(to.skills.n, from.skills.n), down: union(to.skills.down, from.skills.down), hung: union(to.skills.hung, from.skills.hung) };   // (a save whose tree nobody has looked at yet starts it from what was done: skills.js seed)
 }
 
@@ -25,6 +27,7 @@ export function bring(storage, state, home, first) {
   caps = state.caps ?? 0;
   if (!r) return;
   if (r.skills) state.skills ??= { ...structuredClone(r.skills), on: null };
+  if (r.gear?.kens) (state.gear ??= freshGear()).ken = r.gear.ken;      // the kendamas you own, and the one in your hand (kendamas.js)
   better(state, r);
   for (const k of ['kit', 'look', 'closet']) if (r[k]) state[k] = structuredClone(r[k]);
   if (r.bespoke?.tama) state.bespoke = { ...state.bespoke, tama: r.bespoke.tama };
