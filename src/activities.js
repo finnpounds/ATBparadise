@@ -3451,6 +3451,14 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
     camera.fov = 55; camera.updateProjectionMatrix();
     if ((state.kendamaFP ?? 0) >= 3) toast('Kendama: toss it up, and tip the stick to bring a cup up before it lands. New: the right stick is your hand. Pull it back and flick it up to toss, and the same again in the air is a juggle. On keys J swaps, K flips, L stalls.', 6);
   }
+  // Opened for the kendama and nothing else (?kendama, justken.js): putting it away asks what now, and never leaves you standing about.
+  let onlyKen = null;                               // back to the main menu, on that page
+  function kenCard() {
+    const at = { x: me.position.x, z: me.position.z, facing: mode.facing }, again = () => startKendama(at), best = state.kendamaBest;
+    getOn();
+    openMenu('Kendama', [{ label: 'Keep playing', note: `${kendamaDone(state).length}/${TRICKS.length} learned · best line ${best.line ?? 0} · best moshikame ${best.mosh ?? 0}`, go: again },
+      { label: 'Main menu', note: 'What you learned is kept', go: onlyKen }], { up: again, back: 'Keep playing' });
+  }
   // What is felt in the hands: [strong, weak, ms]. A turn added while the grip button is held is a tick, so you can feel how many you have.
   const FELT = { land: [0.35, 0.25, 60], tap: [0.25, 0.3, 45], swap: [0, 0.25, 40], turn: [0, 0.5, 35] };
   const buzz = (strong, weak, ms) => { if (state.settings.rumble !== false) for (const p of navigator.getGamepads?.() ?? []) p?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: weak })?.catch?.(() => {}); };
@@ -6615,6 +6623,7 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
     campFire: () => mode?.kind === 'camp' && !mode.home && !mode.room ? { x: fireG.position.x, z: fireG.position.z, sleep: !!mode.sleep, morning: mode.morning } : null,
     bring: () => !afoot || bikeHere(),   // on foot (or picked from a card opened on foot): the bike brought to where you stand and you on it (false if there's no room)
     hangWith,                      // hang out with a rider stopped beside you (riders.js): hangWith(rider, done(result))
+    justKendama(at, leave) { onlyKen = leave; startKendama(at); },   // ?kendama: straight into it at { x, z, facing }, and leave() when they have had enough
     playWith,                      // play a game against another rider (riders.js): playWith(rider, 'disc' | 'golf' | 'range' | 'kendama', done(result))
     rival: () => versus,
     hole: () => (mode?.kind === 'disc' || mode?.kind === 'golf') ? mode.hole : -1,   // the hole being played, for a rider playing along
@@ -6699,6 +6708,7 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
         getOn();
         return true;
       }
+      if (mode.kind === 'kendama' && onlyKen) { kenCard(); return true; }
       if (mode.kind === 'shoot') run = null;
       if (mode.kind === 'disc' && !mode.field) park(me.position.x + 1.5, me.position.z);
       toast(mode.kind === 'disc' ? (mode.field ? 'Disc back in the bag.' : 'Round given up.') : mode.kind === 'shoot' ? (run ? 'Biathlon given up.' : R.free ? 'Cans packed up.' : 'Practice over.') : mode.kind === 'kendama' ? 'Kendama back in the bag.' : 'Packed up the stove.');
