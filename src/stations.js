@@ -8,7 +8,7 @@
 //   seat: how far out along it you can walk or ride, to a stage with a bench }.
 // RAILS, once laid: { pts: [{ s, x, z, y, g, c, ux, uz }], len, open (where the open air ends), portal, seat, works }. y is the ground the sleepers lie on; c how far that is over the land.
 import { MAP_ID } from './maps.js';
-import { profile, STEP } from './railway.js';
+import { profile, STEP } from './profile.js';
 
 export const TRACK_B = 6.4, HALF_WIDE = 1.75;
 export const LINES = {
