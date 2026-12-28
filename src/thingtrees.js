@@ -23,7 +23,7 @@ export const armOf = s => ['arm1', 'arm2', 'arm3'].filter(id => uses(s, 'disc', 
 const DISC = { id: 'disc', name: 'Disc', icon: '🥏', color: '#a78bfa', magic: 'steer', skills: [
   { id: 'throw', name: 'A good throw', say: 'Throw a disc 100 ft', needs: [], got: s => [longest(s), 100], unit: 'ft' },
   { id: 'putt', name: 'Chains', say: 'Sink a putt from 30 ft or more, on any course', needs: ['throw'], got: s => [times(s, 'putt'), 1] },
-  { id: 'warp', name: 'Teleport', say: 'Throw a disc 150 ft', needs: ['throw'], skips: 1, got: s => [longest(s), 150], unit: 'ft', flick: 1, gives: 'Throw it, and you are where it stops', how: (p, t) => `On foot with a disc in hand, ${p ? 'R1' : t ? 'Can' : 'X'} switches it on` },
+  { id: 'warp', name: 'Teleport', say: 'Throw a disc 150 ft', needs: ['throw'], skips: 1, got: s => [longest(s), 150], unit: 'ft', flick: 1, gives: 'Throw it, and you are where it stops', how: (p, t) => `On foot with a disc in hand, ${p ? 'R1' : t ? 'Swap' : 'X'} switches it on` },
   { id: 'fore', name: 'Forehand', say: 'Throw a forehand 120 ft, on any course', needs: ['throw'], got: s => [times(s, 'fore'), 1], flick: 1, gives: 'Come out of a teleport flying: a running leap, the way the disc went', how: (p, t) => `Hold ${p ? '✕' : t ? 'Hop' : 'Space'} as the disc lands` },
   { id: 'round', name: 'A whole round', say: 'Play a disc golf course from the first hole to the last', needs: ['putt'], got: s => [s.discBest || Object.values(s.discCourses ?? {}).some(c => c?.discBest) ? 1 : 0, 1] },
   { id: 'long', name: 'All the way', say: 'Throw a disc 300 ft. A driver helps, and so does a hill', needs: ['fore'], got: s => [longest(s), 300], unit: 'ft' },
@@ -129,7 +129,7 @@ const hits = (s, k) => s.gear?.marks?.[k] ?? 0, yards = m => Math.floor(m * 1.09
 const SLING = { id: 'sling', name: 'Slingshot', icon: '🎯', color: '#8a7be0', magic: 'seek', skills: [
   { id: 'can', name: 'First hit', say: 'Knock down a can or a target', needs: [], got: s => [Math.max(hits(s, 'n'), times(s, 'sling'), s.gear?.warpShot == null ? 0 : 1), 1] },
   { id: 'far', name: '30 yards', say: 'Hit something 30 yards off', needs: ['can'], got: s => [yards(hits(s, 'far')), 30], unit: 'yards' },
-  { id: 'warp', name: 'Teleport shots', say: 'Hit six things', needs: ['can'], skips: 1, got: s => [s.gear?.warpShot == null ? Math.max(hits(s, 'n'), times(s, 'sling')) : 6, 6], flick: 1, gives: 'You go where the shot lands', how: (p, t) => `${p ? 'R1' : t ? 'Can' : 'X'} while you aim switches it` },
+  { id: 'warp', name: 'Teleport shots', say: 'Hit six things', needs: ['can'], skips: 1, got: s => [s.gear?.warpShot == null ? Math.max(hits(s, 'n'), times(s, 'sling')) : 6, 6], flick: 1, gives: 'You go where the shot lands', how: (p, t) => `${p ? 'R1' : t ? 'Swap' : 'X'} while you aim switches it` },
   { id: 'row', name: 'Four in a row', say: 'Hit four things without a miss', needs: ['can'], got: s => [hits(s, 'best'), 4] },
   { id: 'farther', name: '60 yards', say: 'Hit something 60 yards off', needs: ['far'], got: s => [yards(hits(s, 'far')), 60], unit: 'yards' },
   { id: 'many', name: 'Thirty hits', say: 'Hit 30 things in all', needs: ['warp'], got: s => [hits(s, 'n'), 30] },

@@ -15,8 +15,8 @@ function hung(K, color) {
   K.rod([0.03, -0.3, 0.03], [0.07, -0.56, 0.02], 0.005, 0xf3ead6, 3, { snow: 0 });
   K.lathe([[0, -0.72], [0.055, -0.69], [0.078, -0.64], [0.055, -0.585], [0, -0.56]], 8, color, 0.07, 0, 0.02, { snow: 0 });
 }
-export function drawDama(world) {
-  const S = DAMA.spot; if (!S || S.town) return null;
+export const drawDamas = world => [DAMA.spot, ...DAMA.more].filter(S => S && !S.town).map(S => drawDama(world, S));
+function drawDama(world, S) {
   const K = new Kit(57), at = (o, fn) => K.in(o.x - S.x, o.y - S.y, o.z - S.z, o.a, fn), low = S.foot - S.y - 0.25, tint = FLOORS[S.floor], bare = (x, z) => world.height(x, z, false);
   K.in(0, 0, 0, S.look, () => {
     if (S.floor === 'boards') {                                             // planks across, cut to the round, a rim under them

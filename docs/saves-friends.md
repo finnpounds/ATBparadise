@@ -60,9 +60,11 @@ Cloud saves, the main menu and three saves, rides and games with friends.
   every change; players send only what they did (`{ a, id, seq, ... }`). What the others only watch goes player to player as
   `{ show: { k, ... } }`. Never name a field of an action `show`: that is how party.js tells the two apart.
   Disc golf: three holes or the course, a throw at a time, everyone tees off (best on the last hole first), then farthest out; a throw is
-  launched again on every screen and the thrower's own screen says where it lay; picked up at par + 4; 90 s a turn. Kendama, like HORSE:
-  KEN or KENDAMA; set a line of up to six moves and put it down, the others must land the same moves; a miss is a letter, the last letter
-  gets a second try, no line is set twice. The others watch it live: the go's dice are seeded (`seeded(S.seed)`) and the stick and buttons
+  launched again on every screen and the thrower's own screen says where it lay; picked up at par + 4; 90 s a turn. Kendama is
+  KEN (or KENDAMA), by the rules players use (Finn, 2026-12-28: "find rules online"; from Sol Kendamas' games page, From Your First Trick's 2021 and 2025 formats, Sweets and the Romania Open 2026): set a line of up to six moves and put it down,
+  the others must land the same moves in two tries, three on the last letter; whoever sets goes on setting until they miss; no line is set twice. Out of tries you may call a prove-it: whoever set it must land it again, or you keep your letter off.
+  Each has 0 to 3 of them, set as the game is asked for (one to begin with; kept in `state.settings.ken`). Where the sources differ this was chosen by Claude: a prove-it is called once out of tries, and on any letter.
+  The others watch it live: the go's dice are seeded (`seeded(S.seed)`) and the stick and buttons
   go over every 0.1 s rounded the same at both ends, so their kendama does exactly what yours did (about 0.8 KB a second; check.mjs
   plays 24,000 frames both ways). So anything new in kendama.js that rolls dice must use its `rand`. Cans: 60 s, all at once at the same
   cans with the starter's slingshot or gun, a can to whoever the host hears first, stood back up when all are down.

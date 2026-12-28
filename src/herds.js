@@ -93,6 +93,11 @@ export function findHerds(world, biomeAt = () => [null, 0], avoid = []) {
     if (animals.length >= 2) herds.push({ x: c.x, z: c.z, kind, breed, name: BREEDS[kind][breed][0], animals });
   }
   if (hill) herds.push(...roadFlocks(world, keep, herds, off));
+  for (const [i, [x, z, breed, many]] of world.PADDOCKS.entries()) {
+    const animals = [];
+    for (let t = 0; t < 120 && animals.length < many; t++) { const a = dice(9000 + i * 200 + t, 1) * 6.2832, r = 1 + dice(9000 + i * 200 + t, 2) * 11, ax = x + Math.sin(a) * r, az = z + Math.cos(a) * r; if (ok(ax, az) && gap(ax, az) > 2 && animals.every(p => Math.hypot(p[0] - ax, p[1] - az) > 2.8)) animals.push([ax, az]); }
+    if (animals.length) herds.push({ x, z, kind: 'horse', breed, name: HORSES[breed][0], animals });
+  }
   return herds;
 }
 
