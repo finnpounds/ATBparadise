@@ -1321,11 +1321,12 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
 // The made-up makers (docs/makers.md), which only show with ?brands: every part has a maker and a name of its own, no line is for a part there isn't, no two parts
 // share a name, and with the makers off the parts have the names they always had.
 if (!process.env.MAP) {
-  const { MAKERS, GRADES, BRANDS } = await import('./src/makers.js'), { lineOf, IDS, PLAIN, regroup } = await import('./src/partnames.js'), { PARTS, SLOTS } = await import('./src/catalogue.js');
+  const { spawnSync } = await import('child_process'), { WORLD_FRAMES } = await import('./src/worldframes.js'), { MAKERS, GRADES, BRANDS } = await import('./src/makers.js'), { lineOf, IDS, PLAIN, regroup } = await import('./src/partnames.js'), { PARTS, SLOTS } = await import('./src/catalogue.js');
   const have = new Set(), lost = [], twice = [], said = new Map(), of = {};
   for (const slot of Object.keys(SLOTS)) for (const p of PARTS[slot] ?? []) {
     if (p.base || p.pair || p.id === 'none' || slot === 'paint' || have.has(p.id)) continue;
     have.add(p.id);
+    if (WORLD_FRAMES.includes(p)) { of[p.by] = (of[p.by] ?? 0) + 1; continue; }       // the world's own frames bring their own names
     const l = lineOf(p.id);
     if (!l) { if (!(p.id in PLAIN)) lost.push(p.id); continue; }
     if (!MAKERS[l.by] || l.grade != null && !GRADES[l.grade]) lost.push(p.id);
@@ -1339,6 +1340,14 @@ if (!process.env.MAP) {
   console.log(`\nMade-up makers (?brands only): ${Object.keys(MAKERS).length} of them for ${have.size} parts.`);
   expect(!lost.length && !twice.length && !astray.length && !idle.length, `made-up makers: no line for ${lost.join(', ') || 'none'}; the same name on ${twice.join(', ') || 'none'}; lines for no part ${astray.join(', ') || 'none'}; makers of nothing ${idle.join(', ') || 'none'}`);
   expect(BRANDS || PARTS.frame[0].brand === 'GT' && !PARTS.frame[0].real, 'the made-up makers show without ?brands');
+  // The world's own frames (docs/world-frames.md): each has a line under its name and two lines of lore, nobody shares a name, and, with the makers on, clears a 50 mm tire (36 on 700c) by 4 mm.
+  const names = WORLD_FRAMES.map(f => f.name), dumb = WORLD_FRAMES.filter(f => !f.says || f.lore?.length !== 2 || !GRADES[f.grade] || !f.late || names.filter(n => n === f.name).length > 1);
+  const code = `import { PARTS } from './src/catalogue.js'; import { room } from './src/geometry.js'; import { WORLD_FRAMES } from './src/worldframes.js';
+    const on = PARTS.frame.filter(f => WORLD_FRAMES.includes(f)); console.log(JSON.stringify([on.length, on.filter(f => !(room(f) > (f.wheel === '700c' ? 36 : 50) + 4)).map(f => f.name + ' ' + room(f))]))`;
+  const told = spawnSync(process.execPath, ['--input-type=module', '-e', code], { env: { ...process.env, BRANDS: '1' }, cwd: new URL('.', import.meta.url).pathname, encoding: 'utf8' });
+  const [shown, tight] = JSON.parse(told.stdout || '[0,["nothing: it would not load"]]');
+  console.log(`The world's own frames: ${WORLD_FRAMES.length} drawn, ${shown} with a maker to sell them.`);
+  expect(!dumb.length && !tight.length && shown && !PARTS.frame.some(f => !BRANDS && WORLD_FRAMES.includes(f)), `the world's own frames: something missing on ${dumb.map(f => f.name).join(', ') || 'none'}; no room for a tire in ${tight.join(', ') || 'none'}`);
 }
 
 // Shops: every workshop has a shelf in its specialty, a free bin and jobs; wear and lube behave.

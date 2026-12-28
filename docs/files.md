@@ -335,7 +335,9 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/workorder.js` | An order told as a list of steps (`steps(lender)`: look, fetch a tool, do the job, or just get there), the tools of the trade (`TRADE`, `state.trade`, rider save), and `clear`, a place for people to stand. No rendering. |
 | `src/makers.js` | The made-up bike companies (name, island, town, years, story, usual grade), the five grades, and the switch: only with `?brands` in the address. docs/makers.md. |
 | `src/partnames.js` | What each made-up maker calls its parts, a line a part, and how good each is. |
-| `src/brands.js` | Puts those names and grades on the catalogue, adds the collabs, and says what a grade does to price, wear and drops. |
+| `src/brands.js` | Puts those names and grades on the catalogue, adds the collabs, reshapes the frames that still looked like the real bike they came from, and says what a grade does to price, wear and drops. |
+| `src/worldframes.js` | The world's own frames (only with `?brands`): each one's numbers, shape, the line under its name and two lines of lore. docs/world-frames.md. |
+| `src/moretubes.js` | A frame's extra tubes (`look.more`): a straight one between two places on it, or a slim pair of rails back to the axle. bikeMesh.js draws with it. |
 | `src/loot.js` | What turns up when in a story game (`story(state)`): tiers, how good things get by island and chapter (`cap`), who sells what (`cut`, `lean`, `dealer`), what is in the boxes (`dress`), what a job gives (`PRIZES`) and what each tool opens at your bench (`can`). Outside a story game it does nothing. No rendering. |
 | `src/ownbars.js` | Handlebars you bend at home: the choices, `makeBars`, `bend`; kept in `state.myBars` and put in `PARTS.bars` through `addBars` (catalogue.js). No rendering. |
 | `src/localbook.js` | The locals as words, no imports: `LOCALS` (56 areas on twelve islands, each with a person, three leads and maybe a collection), `BACKROOMS` (19 kinds of back room), the passport's ink colours. Its header says how a lead is written. |
