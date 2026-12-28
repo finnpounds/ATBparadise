@@ -94,7 +94,7 @@ export function water(D, { month = 1.9, sides = {} } = {}) {
       S.par((function* () { for (let t = 0; t < 2;) { t += yield; o.style.opacity = Math.min(1, t * 6) * clamp((2 - t) / 0.6); } o.remove(); })()); S.later(() => o.remove());
     },
     // A ride that ends in one: along the way and into H, where the way shown stops too. Ridden round, and it is ridden once more from a little way back; that time
-    // passing it at all is in it, so nobody is sent back twice (Finn, 2026-12-26, at Walt's hole in the ice: "you get trapped in a loop"). easy: how wide of it still
+    // passing it at all is in it, so nobody is sent back twice (Finn, 2026-12-26, at Emil's hole in the ice: "you get trapped in a loop"). easy: how wide of it still
     // counts the first time, in meters. floor: the arrows lie no lower than this. after: how far on it rolls, in seconds, once through.
     *into({ way, H, name, lesson = null, during = null, words = 'In it. Not round it.', after = 0.6, back = 34, set: put = true, change = null, easy = 0, floor = undefined }) {
       let over = false, missed = false, first = true; const { x, z } = H.pd, N = way.length, n = way.reduce((q, a, i) => Math.hypot(a[0] - x, a[1] - z) < Math.hypot(way[q][0] - x, way[q][1] - z) ? i : q, 0), [px, pz] = way[Math.max(0, n - 3)], [qx, qz] = way[Math.min(N - 1, n + 1)], l = Math.hypot(qx - px, qz - pz), s = (qx - px) / l, c = (qz - pz) / l;

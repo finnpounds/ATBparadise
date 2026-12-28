@@ -1,5 +1,5 @@
-// Chapter 3 of Standing Water: Soup. May, and a November afternoon that Walt remembers from the other end. He rides on the back, under his umbrella. Somebody has to keep the
-// other Walt at the lake while he goes in to lunch, and the other Walt isn't slow. What happened in December nobody says, here or in the notes the game shows. Words: Claude's (docs/water-story.md).
+// Chapter 3 of Standing Water: Soup. May, and a November afternoon that Emil remembers from the other end. He rides on the back, under his umbrella. Somebody has to keep the
+// other Emil at the lake while he goes in to lunch, and the other Emil isn't slow. What happened in December nobody says, here or in the notes the game shows. Words: Claude's (docs/water-story.md).
 import * as T from './things.js';
 import { water, YOU, WALT, BEA, BIKE, LEAF } from './kit.js';
 import { pin, BONE } from '../second/statues.js';
@@ -22,15 +22,15 @@ export function steps(D) {
   function* ask() {
     set({ hour: 12.4 }); hole(P.two); Q.mirrored(P.walt); const c = Q.chairs({ here: true, there: true }, {}), p = c.p, at = off(p, 1.0, 0.95), F = D.folk(WALT, at.x, at.z, p.face - 0.2, { rest: 0, hands: [[-0.16, 1.16, 0.3], null] }), u = under(F); void u;
     const e = off(p, 3.0, 0.55), E = D.eyes({ x: e.x, z: e.z, face: p.face + PI, h: 1.62, pitch: -0.05, turn: [1.3, 0.7], fov: 54 }); Q.eyes(E); const bk = off(p, 2.2, 3.0); Q.lean(bk, p.face - 1.2, 0.05); F.see(E.at); S.title('May'); S.dark = 1; yield* S.fade(0, 1.1); yield* S.wait(1.2); S.title(''); yield* S.wait(0.4);
-    yield* lines('Walt: Last November I came in from the lake. She said, You’ve had your soup.', 0.6, 'Walt: I hadn’t.', 0.8);
-    yield* lines('So who ate it?', 1.2, 'Walt: I think I did.', 0.8); F.see(V(P.two.x, height(P.two.x, P.two.z), P.two.z)); yield* S.wait(1.2); F.see(E.at); yield* lines('Walt: You keep the other me at the lake.', 0.4); yield* S.press('Let him on'); yield* S.fade(1, 0.8);
+    yield* lines('Emil: Last November I came in from the lake. She said, You’ve had your soup.', 0.6, 'Emil: I hadn’t.', 0.8);
+    yield* lines('So who ate it?', 1.2, 'Emil: I think I did.', 0.8); F.see(V(P.two.x, height(P.two.x, P.two.z), P.two.z)); yield* S.wait(1.2); F.see(E.at); yield* lines('Emil: You keep the other me at the lake.', 0.4); yield* S.press('Let him on'); yield* S.fade(1, 0.8);
   }
 
   // ---- Through the town with a man and an umbrella. Off the ground, the umbrella takes some of the weight. ----
   function* ride() {
     set({ hour: 12.8, tools: false }); const way = D.spread(P.aboard.route), H = hole(P.pond), F = D.folk(WALT, b.x, b.z, 0), lay = Q.aboard(F, { hands: [[-0.2, 1.42, 0.16], [0.17, 1.12, 0.4]] }), u = under(F); let up = 0, floats = 0, told = 0, t = 0, gust = 0; const gusts = [0.3, 0.55, 0.74];
-    const talk = along([[0.42, 'Walt: She held it. I pedaled.']]);
-    const say = ['Walt: There she goes.']; S.dark = 1; S.par(S.fade(0, 0.9));
+    const talk = along([[0.42, 'Emil: She held it. I pedaled.']]);
+    const say = ['Emil: There she goes.']; S.dark = 1; S.par(S.fade(0, 0.9));
     yield* Q.into({ way, H, name: 'The puddle by the Mill Pond', lesson: { after: 5, words: () => S.btn('hop', 'Hop, with the umbrella up'), done: () => floats > 0 }, during: (dt, i, k) => {
       t += dt; lay(); talk(k); const v = Math.hypot(b.vx, b.vz);
       if (gust < gusts.length && k > gusts[gust] && b.grounded && v > 4) { gust++; b.grounded = false; b.y += 0.05; b.vy = 4.6; sound.whoosh?.(); input.rumble(0.2, 0.5, 200); }
@@ -56,11 +56,11 @@ export function steps(D) {
         if (input.press) { S.hint(); const from = o.position.clone(); S.drop(o); for (let s = 0; s < 0.16;) { s += yield; arm.grip(from.clone().addScaledVector(E.f, 0.2 * s / 0.16).addScaledVector(E.r, -0.3 * s / 0.16), E.p(0.42, -0.42, 0.05), E.f, 0.02, 0.4); } arm.hide(); const n = Math.max(need, clamp(Math.round(9.4 - 13 * Math.abs(q)), 1, 9)); yield* cast(from, n); E.still = false; return n; } } };
     const his = function* (n) { F.want.sit = 0; F.want.hands = null; R.visible = R.visible; yield* S.wait(0.9); F.do('give'); yield* S.wait(0.25); yield* cast(F.at().add(V(0, 0.9, 0)).addScaledVector(V(Math.sin(p.face), 0, Math.cos(p.face)), 0.5), n); };
 
-    S.dark = 1; yield* S.fade(0, 1.1); yield* S.wait(1.4); F.see(E.at); yield* lines('Walt: I could eat.'); F.see(null); yield* S.wait(0.6); yield* lines('Can you skip a stone?', 0.9); F.see(E.at); yield* lines('Walt: Can I.', 0.4); R.rotation.x = -0.15; F.see(bob); yield* his(6);
-    yield* lines('Walt: Six. You.'); const a = yield* mine(); yield* lines(`Walt: ${['None', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'][a]}.`, 0.7, 'Walt: I saw eleven once.', 0.5); yield* mine(4); yield* S.wait(0.4);
+    S.dark = 1; yield* S.fade(0, 1.1); yield* S.wait(1.4); F.see(E.at); yield* lines('Emil: I could eat.'); F.see(null); yield* S.wait(0.6); yield* lines('Can you skip a stone?', 0.9); F.see(E.at); yield* lines('Emil: Can I.', 0.4); R.rotation.x = -0.15; F.see(bob); yield* his(6);
+    yield* lines('Emil: Six. You.'); const a = yield* mine(); yield* lines(`Emil: ${['None', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'][a]}.`, 0.7, 'Emil: I saw eleven once.', 0.5); yield* mine(4); yield* S.wait(0.4);
     // He has worked it out.
-    F.want.face = D.toward(F.want.x, F.want.z, -20, -40); F.see(V(-20, height(-20, -40) + 9, -40)); yield* S.wait(1.6); F.see(E.at); yield* lines('Walt: There’s somebody at my house.', 0.9, 'Yes.', 1.5); F.want.face = p.face; F.see(V(p.x + 6, level, p.z + 40)); yield* lines('Walt: What’s he want?', 0.7, 'Soup.', 2.2, 'Walt: He can have mine.', 2);
-    yield* lines('Walt: Go on, then.', 0.3); S.par((function* () { for (let t = 0; t < 9;) { t += yield; D.clock(13.6 + 2.35 * ease(t / 9)); } })()); yield* mine(11); yield* S.wait(1.2); yield* lines('Walt: Eleven.', 1.8);
+    F.want.face = D.toward(F.want.x, F.want.z, -20, -40); F.see(V(-20, height(-20, -40) + 9, -40)); yield* S.wait(1.6); F.see(E.at); yield* lines('Emil: There’s somebody at my house.', 0.9, 'Yes.', 1.5); F.want.face = p.face; F.see(V(p.x + 6, level, p.z + 40)); yield* lines('Emil: What’s he want?', 0.7, 'Soup.', 2.2, 'Emil: He can have mine.', 2);
+    yield* lines('Emil: Go on, then.', 0.3); S.par((function* () { for (let t = 0; t < 9;) { t += yield; D.clock(13.6 + 2.35 * ease(t / 9)); } })()); yield* mine(11); yield* S.wait(1.2); yield* lines('Emil: Eleven.', 1.8);
     D.clock(15.95); S.wide(true); E.shut = true; yield; const you = D.folk(YOU, p.x, p.z, p.face, { rest: 3 }); you.see(V(p.x + 4, level, p.z + 40)); const from = off(p, -6, 1.6, 1.4), to = off(p, -8.5, 2.2, 2.3), aim = off(p, 6, -0.6); aim.y = level + 0.9; S.par((function* () { yield* S.wait(1.6); F.do('give'); yield* cast(F.at().add(V(0, 0.9, 0)), 7, false); yield* S.wait(1); yield* cast(V(p.x, level + 1.2, p.z), 5, false); })()); yield* S.shot([from, aim, 42], [to, aim, 40], 7.5); yield* S.fade(1, 1.3); S.wide(false); Q.quiet();
   }
 
@@ -68,20 +68,20 @@ export function steps(D) {
   function* window() {
     set({ month: NOVEMBER, hour: 16.35, side: 'nov' }); D.clock(16.35); const way = D.sawn(D.spread(P.dusk.route)); Q.chairs({ nov: true }, { nov: true }); hole(P.two); const p = P.walt, a = off(p, 0, 0.42), c = off(p, 0, -0.42), sat = { sit: 1, seat: 0.42, feet: [0, 0.42] }, W = D.folk(WALT, a.x, a.z, p.face, { ...sat, hands: [[-0.09, 0.72, 0.3], [0.09, 0.74, 0.3]] }), B = D.folk(BEA, c.x, c.z, p.face, { ...sat, hands: [[-0.09, 0.72, 0.3], [0.09, 0.74, 0.3]] });
     const table = S.add(T.crate()); table.position.copy(off(p, 0.78, 0)); table.rotation.y = p.face; const pot = S.add(T.pot()); pot.position.copy(off(p, 0.78, 0, 0.375)); const lamp = Q.lantern(); lamp.root.position.copy(off(p, 0.9, 0.62, 0)); lamp.root.scale.setScalar(1.2); Q.light(v => v.copy(lamp.root.position).add(V(0, 0.55, 0)), () => 0.95, [1, 0.5, 0.17]); const h = V(0, 0, 0), g2 = V(0, 0, 0); for (const F of [W, B]) { const bo = S.add(T.bowl(F === B ? 0xb8863a : 0x3f6f8a)); S.par((function* () { for (;;) { yield; F.hand(0, h); F.hand(1, g2); bo.position.addVectors(h, g2).multiplyScalar(0.5); bo.position.y += 0.03; } })()); } const fog = steam(16, { size: 0.09, opacity: 0.28 }); S.add(fog.root); S.par((function* () { const q = pot.position.clone().add(V(0, 0.18, 0)); for (;;) { const dt = yield; fog.step(dt, q, 6); } })());
-    W.see(head(B)); B.see(head(W)); S.dark = 1; S.par(S.fade(0, 1.2)); yield* D.rideTo({ way, name: 'Walt', within: 5 }); yield* S.fade(1, 0.6); Q.quiet();
+    W.see(head(B)); B.see(head(W)); S.dark = 1; S.par(S.fade(0, 1.2)); yield* D.rideTo({ way, name: 'Emil', within: 5 }); yield* S.fade(1, 0.6); Q.quiet();
     S.wide(true); const mid = off(p, 0.4, 0, 0.86); Q.lean(off(p, 6.4, 5), p.face - 1, 0.04); const seen = [off(p, 7.4, -3.2, 1.35), off(p, 3.6, -0.9, 1.15)]; S.par(S.fade(0, 1.2)); S.par(S.shot([seen[0], mid, 34], [seen[1], mid, 30], 26)); yield* S.wait(2.6);
-    yield* lines('Walt: It wants salt.', 0.4, 'Bea: It does not.', 1.8); B.want.look = undefined; W.see(head(B));
-    yield* lines('Bea: You were a long time at that lake.', 1.1, 'Walt: I was.', 1.8); B.see(head(W)); yield* lines('Bea: Take the jar.', 2); yield* S.fade(1, 1.5); S.wide(false);
+    yield* lines('Emil: It wants salt.', 0.4, 'Bea: It does not.', 1.8); B.want.look = undefined; W.see(head(B));
+    yield* lines('Bea: You were a long time at that lake.', 1.1, 'Emil: I was.', 1.8); B.see(head(W)); yield* lines('Bea: Take the jar.', 2); yield* S.fade(1, 1.5); S.wide(false);
   }
 
   // ---- Once round, and home by the front. ----
   function* home() {
     Q.SIDE.nov.sky = 'clear'; Q.SIDE.here.hour = 18.9; Q.SIDE.here.sky = 'fair'; Q.SIDE.here.sunset = 'gold'; Q.SIDE.nov.leads = 'here'; Q.SIDE.here.air = [0.75, 0.5, 0.3, 0.92]; set({ month: NOVEMBER, hour: 17.2, side: 'nov', tools: false }); Q.wet(true); const way = D.spread(P.round.route), H = hole(P.two), F = D.folk(WALT, b.x, b.z, 0), lay = Q.aboard(F, { hands: [[-0.05, 1.0, 0.24], [0.17, 1.12, 0.4]] }), j = S.add(T.jar()), h = V(0, 0, 0); S.par((function* () { for (;;) { yield; F.hand(0, h); j.position.copy(h).y -= 0.02; } })());
-    const talk = along([[0.05, 'Walt: Once round. Before we dry.']]); S.dark = 1; S.par(S.fade(0, 1.2)); let crossed = false;
-    yield* Q.into({ way, H, name: 'The puddle by Walt’s chair', words: 'Lost you. Again, from the pine.', during: (dt, i, k) => { lay(); talk(k); if (!crossed && Q.at === 'here') { crossed = true; Q.wash(1, 1.1); S.dark = 1; D.host.month(2.6); S.par((function* () { yield* S.wait(0.5); yield* S.fade(0, 1.6); })()); } }, after: 1.4 });
+    const talk = along([[0.05, 'Emil: Once round. Before we dry.']]); S.dark = 1; S.par(S.fade(0, 1.2)); let crossed = false;
+    yield* Q.into({ way, H, name: 'The puddle by Emil’s chair', words: 'Lost you. Again, from the pine.', during: (dt, i, k) => { lay(); talk(k); if (!crossed && Q.at === 'here') { crossed = true; Q.wash(1, 1.1); S.dark = 1; D.host.month(2.6); S.par((function* () { yield* S.wait(0.5); yield* S.fade(0, 1.6); })()); } }, after: 1.4 });
     yield* S.fade(1, 0.6); Q.quiet(); Q.set({ hour: 18.9 }); D.clock(18.9); D.sunset('gold'); Q.quiet(); const c = Q.chairs({ here: true, there: true }, { there: true }), p = c.p, W = D.folk(WALT, c.a.x, c.a.z, p.face, { ...c.sat }), B = D.folk(BEA, c.c.x, c.c.z, p.face, { ...c.sat, rest: 1 }), W2 = D.folk(WALT, c.a.x, c.a.z, p.face, { ...c.sat }); F.leave(); S.drop(j); Q.on(W, { here: true }); Q.on(W2, { there: true }); Q.on(B, { there: true }); Q.mirrored(p); hole(P.two); W2.see(head(B)); B.see(head(W2));
     const pot = S.add(T.jar()); pot.position.copy(off(p, 0.05, 0.71, 0.62)); Q.on(pot, { here: true }); const e = off(p, 2.7, -0.7), E = D.eyes({ x: e.x, z: e.z, face: p.face + PI + 0.2, h: 1.6, pitch: -0.2, turn: [1.3, 0.8], fov: 54 }); Q.eyes(E); Q.lean(off(p, 2.4, -3.2), p.face + 1.3, 0.05); W.see(E.at); D.host.freshSky(); yield* S.wait(0.4); yield* S.fade(0, 1); yield* S.wait(1.3);
-    yield* lines('Walt: Eleven. That was you.', 0.9, 0.8, 'Walt: She knew all along.', 1.5); 
+    yield* lines('Emil: Eleven. That was you.', 0.9, 0.8, 'Emil: She knew all along.', 1.5); 
     // The other chair, out of the shed.
     W.want.sit = 0; W.see(null); yield* S.wait(0.9); const q = off(p, -1.2, -0.9), two = S.add(T.lawnChair(0xc9603f)); Q.on(two, { here: true }); two.visible = false; yield* W.walk(q.x, q.z, 1.1); two.visible = true; const carry = S.par((function* () { for (;;) { yield; two.position.copy(W.at()).add(V(Math.sin(W.want.face) * 0.4, 0.25, Math.cos(W.want.face) * 0.4)); two.rotation.y = W.want.face; } })()); const to = off(p, -0.5, -0.42); yield* W.walk(to.x, to.z, 0.9); W.want.face = p.face; carry.stop?.(); if (!carry.stop) S.par((function* () { for (;;) { yield; two.position.copy(c.c); two.rotation.y = p.face; } })()); sound.footstep('gravel'); yield* S.wait(0.8); const s1 = off(p, -0.5, 0.42); yield* W.walk(s1.x, s1.z, 0.9); W.want.x = c.a.x; W.want.z = c.a.z; W.want.face = p.face; W.want.sit = 1; yield* S.wait(1.2);
     yield* S.wait(1); E.shut = true; yield; S.wide(true); const y = height(P.two.x, P.two.z), aim = V(P.two.x + 0.7, y, P.two.z + 0.9), f1 = V(P.two.x - 1.5, y + 1.7, P.two.z - 2.4), f2 = V(P.two.x - 0.7, y + 1.15, P.two.z - 1.6); B.see(null); yield* S.shot([f1, off(p, 0, 0, 0.6), 46], [f2, aim, 40], 7.5); yield* S.wait(0.8); yield* S.fade(1, 1.8);
