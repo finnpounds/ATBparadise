@@ -68,7 +68,7 @@ This file is loaded into every session, so it holds only what every change needs
 | [horses](docs/horses.md) | Riding the horses, and the places only a horse gets up. |
 | [railbike](docs/railbike.md) | The rail bike on Homespoke, its railway and quarry, and the echo (which the game never explains). |
 | [weather-adventures](docs/weather-adventures.md) | Homespoke's low tide road, frozen lake, snow day, fireflies, and how high the morning cloud lies. |
-| [cozy](docs/cozy.md) | Homespoke's sauna, balloon, market, rain bar, phone box, leaf piles, small places, movie, Domino Street. |
+| [cozy](docs/cozy.md) | Homespoke's sauna, balloon, market, rain bar, phone box, leaf piles, movie, Domino Street. |
 | [gardens](docs/gardens.md) | The planted places. |
 | [parts](docs/parts.md) | Frames, wheels, drivetrain, brakes, cables, stems, tyres, colours, framebuilding, paint: the rules and the catalogue. |
 | [makers](docs/makers.md) | Made-up brands, grades (`?brands`). |
