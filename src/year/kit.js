@@ -99,6 +99,7 @@ export function* board(D, { goal, take }) {
 export function* three(D) {
   const n = () => hung(MAP_ID, D.state, noted).length; if (n() >= THREE_OF) return;
   yield* D.S.wait(6.5); for (const l of MAP_ID === 'tutorial' ? TICKET.say : TICKET.again) yield* D.S.line(l);
+  if (n() < THREE_OF) D.S.say(label(TICKET.where[D.input.using] ?? TICKET.where.keys), 6);
   for (let was = -1; n() < THREE_OF;) { if (n() !== was) D.goal(TICKET.goal, null, `${was = n()} of ${THREE_OF}`); yield* D.S.wait(0.5); }
   yield* D.S.wait(5); D.S.say(TICKET.enough, 4);
 }
