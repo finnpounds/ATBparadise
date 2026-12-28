@@ -9630,9 +9630,13 @@ if (!process.env.MAP) { // The 8:15 (docs/train.md): its table holds what its ch
       for (const [map, l] of Object.entries(L.NINE)) { if (l.length !== 9) bad.push(`${map} has ${l.length} things for the tree, not nine`); for (const id of l) if (!shelf.includes(`  ${id}: [`) || !(L.ALL_SIDES.some(q => q.id === id) || Sd.SIDE.lent[id])) bad.push(`nothing hangs on the tree for ${id}`); }
       for (const [id, w] of Object.entries(Sd.SIDE)) for (const k of ['ask', 'done', 'after', 'lost']) if (Array.isArray(w[k]) && w[k].length > 4) bad.push(`SIDE.${id}.${k} goes on for ${w[k].length} lines`);
       for (const b of BOUGHS) { if (!TEACH[b.id]) bad.push(`nobody teaches ${b.id}`); for (const k of b.skills) if (!new RegExp(`\\b${k.id}: \\[|\\['${k.id}', '`).test(hung)) bad.push(`nothing hangs on the tree for ${k.id}`); }
+      { // Where the small trees grow (KEEPERS): each opens an ability there is, and has its words.
+        const { treeOf } = await import('./src/thingtrees.js'), seen = new Set();
+        for (const k of Object.values(L.KEEPERS).flat()) { const w = Sd.KEEP[k.id]; if (!treeOf(k.tree)?.skills.find(q => q.id === k.skill)?.gives) bad.push(`${k.id} teaches nothing`); if (!w?.name || !w.note || !w.take || !w.goal || !w.ask?.length || !w.done?.length) bad.push(`nobody says anything about ${k.id}`); else for (const l of [w.ask, w.done, w.after ?? []]) if (l.length > 4) bad.push(`KEEP.${k.id} goes on for ${l.length} lines`); if (seen.has(k.id)) bad.push(`two places called ${k.id}`); seen.add(k.id); }
+      }
       for (const k of ['sides', 'teachers']) if (!RIDER.includes(k)) bad.push(`${k} stays on the island it was saved on`);
     }
-    for (const q of L.SIDES[MAP_ID] ?? []) for (const [x, z] of [q.at, ...q.spots ?? [], q.end, q.home].filter(Boolean)) {
+    for (const q of [...L.SIDES[MAP_ID] ?? [], ...L.KEEPERS[MAP_ID] ?? []]) for (const [x, z] of [q.at, ...q.spots ?? [], q.end, q.home, q.heap].filter(Boolean)) {
       let clear = 0; for (let a = 0; a < 12; a++) { const u = x + Math.sin(a * Math.PI / 6) * 1.8, v = z + Math.cos(a * Math.PI / 6) * 1.8; if ((q.frozen || W.surfaceAt(u, v) !== 'water') && !W.bikeBlocked(u, v, 0, W.height(u, v))) clear++; }
       if (W.surfaceAt(x, z) === 'water' !== !!q.frozen || clear < 4) bad.push(`${q.id} is hard to get to at ${x}, ${z}`);
     }
@@ -10108,6 +10112,28 @@ if (!process.env.MAP) { // The 8:15 (docs/train.md): its table holds what its ch
   }
   if (L.length) console.log(`Camps: ${L.map(c => `${c.n} (${c.k})`).join(', ')}`);
   world.feetAt(was); if (bad.length) fail.push(`the beach and the camps: ${[...new Set(bad)].join('; ')}`);
+}
+// The concrete, glass and turf buildings (modern.js), laid last: nothing moved, each clear of the trails, the water and the trees, its way in ridden from the trail, a glass house's front door, court and garden ridden in one line, the waterworks ridden to its top, every seat reached.
+{
+  const M = await import('./src/modern.js'), { treeIn } = await import('./src/clearance.js'), V = await import('./src/venues.js'), { MODERN_SPOTS } = await import('./src/modernspots.js'), bad = [], lifts = world.LIFTS.map(l => [...l.from, ...l.to]);
+  const placed = () => JSON.stringify([world.CAPS, world.STASHES, world.DROP_SPOTS, world.PLATES, world.SIGHTS, world.WORKSHOPS, world.CATS, world.BUILDINGS, PATHS.map(p => p.pts), world.GRINDS.length, V.WILD_RANGES.map(r => r.mat)]), had = placed(), trees = world.TREES.length, floors = world.FLOORS.map(f => [f.x, f.z, f.r ?? Math.hypot(f.hw, f.hd)]), was = world.feetAt(null), list = M.layModern(world).list;
+  if (list.length !== (MODERN_SPOTS[MAP_ID] ?? []).length) bad.push(`${list.length} of them`); if (placed() !== had) bad.push('laying them moved something');
+  const wet = (x, z) => ['water', 'ice'].includes(surfaceAt(x, z)), ride = (n, pts, y0) => { let y = y0; for (const [x, z] of pts) { world.feetAt(y + 0.5); const h = height(x, z); if (blocked(x, z, 0, y)) return bad.push(`${n}: something is in the way at ${x.toFixed(1)}, ${z.toFixed(1)}`); if (Math.abs(h - y) > 0.3) return bad.push(`${n}: a step of ${(h - y).toFixed(2)} m at ${x.toFixed(1)}, ${z.toFixed(1)}`); y = h; } };
+  const line = (...P) => P.slice(1).flatMap((q, i) => { const p = P[i], k = Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 0.25); return Array.from({ length: k }, (_, j) => [p[0] + (q[0] - p[0]) * (j + 1) / k, p[1] + (q[1] - p[1]) * (j + 1) / k]); });
+  for (const B of list) {
+    const { S, at, k } = B, n = `the ${k} at ${B.x}, ${B.z}`, [cu, cv] = S.off, body = M.bodyOf(B); world.feetAt(null);
+    if (B.y - B.foot > S.fall[1] + 1.2) bad.push(`${n} stands ${(B.y - B.foot).toFixed(1)} m out of the ground`);
+    for (let u = -S.w / 2; u <= S.w / 2; u += 1) for (let v = -S.d / 2; v <= S.d / 2; v += 1) { const [x, z] = at(cu + u, cv + v), [d, p, i] = world.nearestPath(x, z); if (p && d < world.halfAt(p, i) + 0.8) bad.push(`${n} is on ${p.name || 'a trail'}`); if (world.waterAt(x, z) >= 0) bad.push(`${n} is in the water`); if (floors.some(f => Math.hypot(f[0] - x, f[1] - z) < f[2])) bad.push(`${n} is on something's floor`); }
+    for (const t of world.TREES) if (Math.hypot(t[0] - body.x, t[1] - body.z) < 40 && treeIn(t, [body], 0) && !world.PLATES.some(p => Math.hypot(p.x - t[0], p.z - t[1]) < 1.5)) bad.push(`a tree grows into ${n}`);
+    for (const [ax, az, bx, bz] of lifts) { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((body.x - ax) * dx + (body.z - az) * dz) / (dx * dx + dz * dz))); if (Math.hypot(body.x - ax - dx * t, body.z - az - dz * t) < B.r + 5) bad.push(`${n} is under a lift`); }
+    if (B.lane) { const P = []; for (let i = 0; i < B.lane.length; i += 2) P.push([B.lane[i], B.lane[i + 1]]); const w = B.ways[0]; ride(`the way to ${n}`, line(...P, ...w ? [at(w.u + w.ou * w.L, w.v + w.ov * w.L), at(w.u - w.ou * 0.8, w.v - w.ov * 0.8)] : []), height(...P[0], false)); if (P.some(p => wet(...p))) bad.push(`the way to ${n} is wet`); }
+    const [f, , b] = [B.ways[0], 0, B.ways.at(-1)]; if (k === 'atrium') ride(`straight through ${n}`, line(at(f.u + f.ou * (f.L + 1), f.v + f.ov * (f.L + 1)), at(f.u, f.v), at(b.u, b.v), at(b.u + b.ou * (b.L + 1), b.v + b.ov * (b.L + 1))), (world.feetAt(null), height(...at(f.u + f.ou * (f.L + 1), f.v + f.ov * (f.L + 1)), false)));
+    if (k === 'works') { world.feetAt(null); const v0 = f.v + f.L + 0.5; ride(`up ${n}`, line(at(0, v0), at(0, f.v), at(0, -5), at(0, -7.4)), height(...at(0, v0), false)); world.feetAt(B.y + 4.3); if (Math.abs(height(...at(0, -7.4)) - B.y - 3.8) > 0.05) bad.push(`${n} has no top`); }
+    if (B.who) { world.feetAt(B.who.y + 0.5); if (blocked(B.who.x, B.who.z, 0, B.who.y)) bad.push(`whoever lives in ${n} stands in something`); if (Math.abs(height(B.who.x, B.who.z) - B.who.y) > 0.05) bad.push(`nobody can stand on the terrace of ${n}`); }
+    for (const s of B.seats) { const y = s.y - 0.45, free = [0, 1.3, -1.3].some(t => { const X = s.x + Math.sin(s.a + t) * 1.05, Z = s.z + Math.cos(s.a + t) * 1.05; world.feetAt(y + 0.5); return !blocked(X, Z, 0, y) && Math.abs(height(X, Z) - y) < 0.35; }); if (!free) bad.push(`no way to a seat of ${n}`); }
+  }
+  if (list.length) console.log(`\nConcrete, glass and turf: ${list.map(B => B.use ?? B.k).join(', ')}; ${trees - world.TREES.length} trees out for them`);
+  world.feetAt(was); if (bad.length) fail.push(`the modern buildings: ${[...new Set(bad)].join('; ')}`);
 }
 console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, +(process.env.FAILS || 12)).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);
 // Run on its own, the check covers every map there is to ride: Four Winds here, then each other in a fresh process (the second story's own island too).
