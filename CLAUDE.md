@@ -65,6 +65,7 @@ This file is loaded into every session, so it holds only what every change needs
 | [ski-town](docs/ski-town.md) | Last Chair, the ski town on Wrenchberg. |
 | [modern](docs/modern.md) | Concrete, glass, turf. |
 | [hikes](docs/hikes.md) | Footpaths, stairs, lookouts and slides on every island. |
+| [light-rooms](docs/light-rooms.md) | Light rooms, vaults. |
 | [horses](docs/horses.md) | Riding them, where only they get up. |
 | [railbike](docs/railbike.md) | The rail bike on Homespoke, its railway and quarry, and the echo (which the game never explains). |
 | [weather-adventures](docs/weather-adventures.md) | Homespoke's low tide road, frozen lake, snow day, fireflies, morning cloud. |
@@ -91,9 +92,9 @@ This file is loaded into every session, so it holds only what every change needs
 | [art](docs/art.md) | Sculptures. |
 | [scenery](docs/scenery.md) | Sky, clouds, far views, water, trees, plants, view distance, the headlamp. |
 | [wildlife](docs/wildlife.md) | Songbirds, birding, horses, cows, wildflowers. Legends: awards-passport.md; frogs, turtles: water.md. |
-| [speed](docs/speed.md) | Draw calls, triangles, what was measured, what to do with new props. |
+| [speed](docs/speed.md) | Draw calls, triangles, what was measured, new props. |
 | [sound](docs/sound.md) | How sounds are made, how loud. |
-| [music](docs/music.md) | The little tunes people, weather and mended things have: when they play, how one is written. |
+| [music](docs/music.md) | The little tunes: when they play, how one is written. |
 | [skill-tree](docs/skill-tree.md) | The apple tree in the yard: its 64 skills, lessons, teachers, where each is taught. |
 | [story](docs/story.md) | Chapters, cutscenes, loot, what opens when, Dana's bench. |
 | [moments](docs/moments.md) | Scenes you play in the repairs' story when something is mended, the cups in the shed. |
