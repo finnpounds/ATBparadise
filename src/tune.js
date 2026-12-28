@@ -42,7 +42,7 @@ export function tuneFor(build, condition = {}) {
   // its line. Climbing: a light front (short stays, slack seat angle) wanders on steep seated climbs, and short
   // stays put weight on the back tyre, so it digs in.
   const metal = p.frame.metal ?? 'steel', tubes = p.frame.fat ?? 1;
-  const flex = clampTo({ steel: 1, titanium: 0.75, aluminium: 0.3 }[metal] / tubes ** 2, 0.08, 1);
+  const flex = clampTo({ steel: 1, titanium: 0.75, aluminium: 0.3 }[metal] / tubes ** 2 * (p.frame.spring ?? 1), 0.08, 1);     // spring: what a braced or a curved frame's shape does to it (worldframes.js)
   const frameKg = p.frame.kg ?? (metal === 'aluminium' ? 1.7 * tubes ** 0.3 : metal === 'titanium' ? 1.5 : 2.3 * tubes ** 0.6);
   // Steering from the geometry (raw), then each frame's difference from the stock Karakoram's made 1.7 times as big (Finn's
   // next batch, 2026-12-20: "if you can't feel the frame differences yet, make them stronger"): most 90s frames sat within 3%

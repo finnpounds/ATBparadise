@@ -56,7 +56,7 @@ This file is loaded into every session, so it holds only what every change needs
 | [hobby-towns](docs/hobby-towns.md) | Kendama, board, disc towns. |
 | [slack-line](docs/slack-line.md) | Old Chainstay's fishing town. |
 | [half-step](docs/half-step.md) | Old Chainstay's square. |
-| [homespoke-desert](docs/homespoke-desert.md) | The Slabs on Homespoke: its lines of linked banks, dry lake, mesa, rain hollows, piles and ridges. |
+| [homespoke-desert](docs/homespoke-desert.md) | The Slabs on Homespoke: linked banks, dry lake, mesa, rain hollows. |
 | [four-winds](docs/four-winds.md) | The flagship map: its country, railway, station yards, towns, sights, what fills it, dares. |
 | [trails](docs/trails.md) | Benching, width and corners, bike parks, pump tracks, flow zones, sprints, trail work, bridges, platforms, trees near buildings. |
 | [lifts](docs/lifts.md) | Chairlifts, gondolas, T-bars, bike lifts. |
@@ -70,7 +70,7 @@ This file is loaded into every session, so it holds only what every change needs
 | [weather-adventures](docs/weather-adventures.md) | Homespoke's low tide road, frozen lake, snow day, fireflies, and how high the morning cloud lies. |
 | [cozy](docs/cozy.md) | Homespoke's sauna, balloon, night market, rain bar, phone box, leaf piles, small places, outdoor movie, radio, Domino Street. |
 | [parts](docs/parts.md) | Frames, wheels, drivetrain, brakes, cables, stems, tyres, colours, framebuilding, paint: the rules and the catalogue. |
-| [makers](docs/makers.md) | Made-up brands, grades (`?brands`). |
+| [makers](docs/makers.md), [frames](docs/world-frames.md) | `?brands`. |
 | [bike-looks](docs/bike-looks.md) | How bikes and parts look. |
 | [garage-shops](docs/garage-shops.md) | Workshops, shelves, parts runs, complete bikes, the stand and frame pile at home, frame papers, sharing, looking at other people's bikes. |
 | [finds-bags](docs/finds-bags.md) | Stashes, drops, the ruler, racks and bags, what you carry, mail home, unlimited inventory. |
@@ -79,9 +79,10 @@ This file is loaded into every session, so it holds only what every change needs
 | [shooting](docs/shooting.md) | Slingshots, BB guns, clubs, skeet, archery, paintball, disc shops, the lone holes and stands in the woods, gear. |
 | [golf](docs/golf.md) | How discs fly and land, throwing, the mini golf ball and courses, the dominoes table. |
 | [kendama](docs/kendama.md) | States, grips, swaps, juggles, stalls; riders filming each other. The basics are in on-foot.md, "Off the bike". The glowcap mushroom. |
-| [water](docs/water.md) | Fishing, canoes, the Oru, sailboats, rope swings, pond life, the shop dog, ambient sound. |
+| [water](docs/water.md) | Fishing, canoes, sailboats, rope swings, pond life, the shop dog, ambient sound. |
 | [drinks-smokes](docs/drinks-smokes.md) | Kinds, effects, rolling, sitting down with one, and how they are held and drawn. |
 | [nights](docs/nights.md) | Camping, inns, sleeping, firelight, cooking. |
+| [routines](docs/routines.md) | The rounds people make in a day. |
 | [people](docs/people.md) | Riders, breakdowns, hangouts and the bar, seshing, favours, group rides, the weekend, how people move. |
 | [rider-photos](docs/rider-photos.md) | What the rider wears; photo mode, replay, cameras. |
 | [weather-seasons](docs/weather-seasons.md) | Day and night, rain and puddles, climates, months, snow, winter crews. |
@@ -104,7 +105,8 @@ This file is loaded into every session, so it holds only what every change needs
 | [story-mode](docs/story-mode.md) | Story on the main menu: chapters, side quests, talk, what must not break. |
 | [story-islands](docs/story-islands.md) | Story mode past April. |
 | [story-water](docs/story-water.md) | Story mode's puddles. Read before any scene with water. |
-| [train](docs/train.md) | The 8:15, the story where the morning train is a horse: its rules, chapters, and how a horse rides the railway. |
+| [train](docs/train.md) | The 8:15, where the morning train is a horse: rules, chapters, riding the rails. |
+| [night-train](docs/night-train.md) | A train to live aboard, Explore. |
 | [saves-friends](docs/saves-friends.md) | Cloud saves, the main menu and three saves, rides and games with friends. |
 | [longboard](docs/longboard.md) | Downhill longboarding (`?board`): the board's physics, slides, the hill. |
 | [board-parts](docs/board-parts.md) | Board parts to buy, what each does. |
@@ -154,4 +156,4 @@ is pretty fun"; drivetrain and brake-lever compatibility, wheels and cables came
 and choosable: lugged frames, cantilever hangers, front hubs. Not now.
 Falling off without the ragdoll setting (Finn, 2026-12-16: "eventually the guy should be able to fall, but for now it's fine that he can't"),
 flats and tubes, jobs other than deliveries (find-a-part requests, rumours),
-more of the Fells, a trick list (the moves exist; a list to work through does not), menus that work from the controller.
+more of the Fells, menus that work from the controller.

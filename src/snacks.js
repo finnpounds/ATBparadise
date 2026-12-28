@@ -283,6 +283,7 @@ export const AISLES = [
   { name: 'Coffee', groups: ['Coffee'] },
   { name: 'Cats and horses', groups: ['For the cats', 'For the horses'] },
   { name: 'Fishing', groups: ['Bait', 'Lures', 'Flies'], tackle: true },
+  { name: 'Kendamas', groups: ['Kendamas'], tackle: true },
 ];
 
 // What one is good for, for the counters.

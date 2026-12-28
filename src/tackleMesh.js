@@ -32,7 +32,8 @@ const alongX = (r, len, n = 10) => new THREE.CylinderGeometry(r, r, len, n).rota
 // ---- Fish: nose to +z, back to +y, `inches` long over all. A body lofted from a side view and a top view, dark back to pale belly, fins with
 // rays, a gill cover, and on the skin the marks that tell them apart. SHAPE: how deep it is for its length, and how thick for its depth. ----
 const SHAPE = { bluegill: [0.5, 0.36], pumpkinseed: [0.5, 0.36], crappie: [0.45, 0.34], rockbass: [0.42, 0.4], largemouth: [0.3, 0.52], smallmouth: [0.28, 0.5],
-  perch: [0.26, 0.55], pickerel: [0.16, 0.65], bullhead: [0.24, 0.85], carp: [0.33, 0.55], fallfish: [0.22, 0.6], brook: [0.23, 0.6], brown: [0.23, 0.6], rainbow: [0.23, 0.6] };
+  perch: [0.26, 0.55], pickerel: [0.16, 0.65], bullhead: [0.24, 0.85], carp: [0.33, 0.55], fallfish: [0.22, 0.6], brook: [0.23, 0.6], brown: [0.23, 0.6], rainbow: [0.23, 0.6],
+  striper: [0.27, 0.5], bluefish: [0.25, 0.42], mackerel: [0.18, 0.7], seabass: [0.36, 0.42], scup: [0.46, 0.32], fluke: [0.42, 0.16] };
 const SIDE = [[0, 0.1], [0.05, 0.4], [0.13, 0.7], [0.25, 0.93], [0.38, 1], [0.55, 0.9], [0.72, 0.6], [0.86, 0.33], [1, 0.24]];   // half its depth, nose to tail
 const TOP = [[0, 0.16], [0.05, 0.5], [0.13, 0.82], [0.25, 1], [0.4, 0.98], [0.6, 0.72], [0.8, 0.34], [1, 0.1]];
 const along = (list, u) => { let i = 1; while (i < list.length - 1 && list[i][0] < u) i++; const [a, p] = list[i - 1], [b, q] = list[i], k = Math.min(1, Math.max(0, (u - a) / (b - a))); return p + (q - p) * k * k * (3 - 2 * k); };
@@ -62,6 +63,7 @@ export function fishMesh(id, inches) {
   const quad = (P, N, K) => { for (const i of [0, 1, 2, 0, 2, 3]) vert(P[i], N[i], K[i]); };
   const shade = (u, a) => {                          // dark along the back, the side's own colour, pale under; the head a touch darker
     const y = Math.cos(a), k = new THREE.Color();
+    if (id === 'fluke') return Math.sin(a) > -0.05 ? k.copy(side).lerp(back, 0.25 + 0.3 * Math.abs(y)) : k.copy(belly);      // a flatfish: brown on the side that lies up, white under
     if (y > 0.15) k.copy(side).lerp(back, Math.min(1, (y - 0.15) / 0.6)); else k.copy(side).lerp(belly, Math.min(1, (0.15 - y) / 0.75));
     return u < 0.2 ? k.lerp(back, 0.18) : k;
   };
@@ -81,7 +83,7 @@ export function fishMesh(id, inches) {
       quad(q.map(([u, a]) => skin(u, a * s, out)), q.map(([u, a]) => normal(u, a * s)), [k, k, k, k]);
     }
   };
-  const spot = (color, u, a, r, out = 0.004, sides = [1, -1], ring = 7) => {
+  const spot = (color, u, a, r, out = 0.004, sides = id === 'fluke' ? [1] : [1, -1], ring = 7) => {
     const k = new THREE.Color(color), R = Math.max(0.02, (high(u) + thick(u)) / 2);
     for (const s of sides) for (let i = 0; i < ring; i++) {
       const at = q => [Math.min(1, Math.max(0, u + Math.cos(q) * r / (HEAD - TAIL))), (a + Math.sin(q) * r / R) * s], p = at(i / ring * Math.PI * 2), q = at((i + 1) / ring * Math.PI * 2);
@@ -101,11 +103,14 @@ export function fishMesh(id, inches) {
   const upright = (u0, u1, rise, sweep, dir = 1, n = 6, ...c2) => fin(spread(n, k => { const u = u0 + (u1 - u0) * k; return [0, dir > 0 ? top(u) : under(u), zOf(u)]; }), spread(n, k => { const u = u0 + (u1 - u0) * k; return [0, (dir > 0 ? top(u) : under(u)) + dir * rise(k), zOf(u) - sweep]; }), ...c2);
   const slim = TROUT[id] || id === 'fallfish' || id === 'pickerel' || id === 'bullhead', orange = TROUT[id] && id === 'brook' ? new THREE.Color(0xe0632c) : undefined;
   if (id === 'pickerel') upright(0.74, 0.9, k => 0.06 * Math.sin((0.2 + 0.8 * k) * Math.PI), 0.03);
+  else if (id === 'fluke') upright(0.14, 0.88, k => 0.075 * Math.sin((0.12 + 0.76 * k) * Math.PI), 0.02, 1, 14);      // one fin the length of its back
+  else if (id === 'mackerel') { upright(0.34, 0.46, k => 0.075 * (1 - 0.7 * k), 0.025, 1, 4); upright(0.62, 0.72, k => 0.05 * (1 - 0.6 * k), 0.025, 1, 3); }
   else if (id === 'carp') upright(0.36, 0.8, k => 0.1 * (1 - k) ** 1.6 + 0.045, 0.03, 1, 9);
   else if (slim) upright(0.4, 0.56, k => 0.095 * (1 - 0.6 * k), 0.035);
   else { upright(0.3, 0.55, k => 0.05 + 0.045 * Math.sin(Math.PI * (0.15 + 0.75 * k)), 0.02, 1, 8); upright(0.55, 0.78, k => 0.1 * Math.sin(Math.PI * (0.25 + 0.65 * k)) + 0.01, 0.045, 1, 6); }   // spines, then the soft part
   if (TROUT[id] || id === 'bullhead') upright(0.8, 0.86, k => 0.03 * (1 - 0.5 * k), 0.03, 1, 2);      // the little one behind
-  upright(0.68, 0.82, k => 0.08 * (1 - 0.55 * k), 0.035, -1, 5, orange);
+  if (id === 'fluke') upright(0.34, 0.88, k => 0.075 * Math.sin((0.12 + 0.76 * k) * Math.PI), 0.02, -1, 12);
+  else upright(0.68, 0.82, k => 0.08 * (1 - 0.55 * k), 0.035, -1, 5, orange);
   for (const s of [1, -1]) {
     const x = skin(0.5, Math.PI * 0.86)[0] * s, y = under(0.5) + 0.01;
     fin(spread(3, k => [x, y, zOf(0.46 + 0.05 * k)]), spread(3, k => [x + s * 0.03, y - 0.06 * (1 - 0.3 * k), zOf(0.53 + 0.05 * k)]), orange);
@@ -113,7 +118,7 @@ export function fishMesh(id, inches) {
     fin(spread(4, k => [px * s, py + 0.012 - 0.024 * k, pz]), spread(4, k => [(px + 0.045) * s, py + 0.02 - 0.075 * k, pz - 0.1 + 0.035 * k * k]), orange);
   }
   // The tail: forked deeper on some than others.
-  const fork = { carp: 0.055, fallfish: 0.06, pickerel: 0.06, brook: 0.012, bullhead: 0.005, brown: 0.015 }[id] ?? 0.035, tall = Math.min(0.125, 0.085 + deep * 0.09);
+  const fork = { carp: 0.055, striper: 0.045, bluefish: 0.065, mackerel: 0.08, scup: 0.055, fluke: -0.02, fallfish: 0.06, pickerel: 0.06, brook: 0.012, bullhead: 0.005, brown: 0.015 }[id] ?? 0.035, tall = Math.min(0.125, 0.085 + deep * 0.09);
   fin(spread(10, k => [0, (0.5 - k) * 2 * 0.024, TAIL + 0.012]), spread(10, k => { const e = (0.5 - k) * 2; return [0, e * tall, TAIL - 0.13 + fork * (1 - Math.abs(e) ** 1.3) + 0.012 * e * e]; }));
   // The face: the mouth, the gill cover's edge, the eye.
   const ink = back.clone().multiplyScalar(0.35), jaw = id === 'largemouth' ? 0.17 : id === 'pickerel' ? 0.16 : id === 'bullhead' ? 0.07 : 0.1;
@@ -130,6 +135,8 @@ export function fishMesh(id, inches) {
   if (f.pattern === 'stripe') { strip(dark, spread(12, k => [0.14 + 0.84 * k, 1.5 + 0.06 * Math.sin(k * 40)]), 0.034); for (let k = 0; k < 9; k++) spot(dark, 0.3 + k * 0.075, 1.5 + 0.12 * (rnd() - 0.5), 0.02 + 0.008 * rnd()); }
   if (f.pattern === 'rainbow') { strip(0xd8708a, spread(12, k => [0.13 + 0.82 * k, 1.5]), 0.036); strip(0xe39aa8, spread(12, k => [0.16 + 0.78 * k, 1.5]), 0.014, 0.004); }
   if (f.pattern === 'chain') for (const [a, off] of [[1.05, 0], [1.75, 0.5]]) strip(dark, spread(26, k => [0.28 + 0.66 * k, a + 0.32 * Math.sin((k * 7 + off) * Math.PI * 2)]), 0.009);
+  if (f.pattern === 'lines') for (let k = 0; k < 7; k++) strip(0x20282c, spread(14, t => [0.24 + 0.72 * t, 0.62 + k * 0.2 + 0.02 * Math.sin(t * 30 + k)]), 0.0085);   // a striper's seven or so
+  if (f.pattern === 'mack') for (let k = 0; k < 15; k++) strip(0x0c2a30, [[0.2 + k * 0.05, 0.1], [0.215 + k * 0.05, 0.5], [0.2 + k * 0.05, 0.8], [0.212 + k * 0.05, 1.1]], 0.013);
   if (f.pattern === 'scales') for (let i = 0; i < 15; i++) for (let j = 0; j < 6; j++) spot(j % 2 ? dark : 0x7a6228, 0.3 + (i + (j % 2) / 2) * 0.042, 0.45 + j * 0.3, 0.0095, 0.003, [1, -1], 4);
   const SPOTS = { spots: [0x26301c], brookie: [0xe8e0a0, 0xe8e0a0, 0xe8e0a0, 0xd83020], brownie: [0x1a1208, 0x1a1208, 0xc83a20], rainbow: [0x181818] }[f.pattern];
   if (SPOTS) for (let k = 0, n = f.pattern === 'spots' ? 26 : 34; k < n; k++) { const u = 0.29 + 0.68 * ((k + rnd()) / n), a = 0.3 + (f.pattern === 'rainbow' ? 0.9 : 1.35) * rnd(), C = SPOTS[k % SPOTS.length]; if (C === 0xd83020 || C === 0xc83a20) spot(0x8fb0c8, u, a, 0.0135); spot(C, u, a, (C === 0xd83020 ? 0.008 : 0.0095) * (0.8 + 0.5 * rnd()), 0.005); }
@@ -144,7 +151,7 @@ export function fishMesh(id, inches) {
 // ---- Rods: a cork grip, the reel (a spincast's nose cone, a spinning reel with its bail, a fly reel, or none) on its seat with a handle that
 // turns, and the blank in eight joints that bend under load, a line guide on each. rod.crank is the handle: { at, r, out } in the rod's own metres.
 const ROD_LOOK = { zebco33: [1.83, 0x1a1a1a, 'spincast', null, 0xb02a24], featherlight: [1.68, 0xd2a628, 'spinning', null, 0x7a1f1a], uglystik: [2.1, 0x1c1c1c, 'spinning', 0xf2f2f2, 0xc23a24], redington: [2.6, 0x2a3a2a, 'fly', null, 0x9a7a3a],
-  fenglass: [2.6, 0xc89a3a, 'fly', null, 0x4a2a1a], tenkara: [3.3, 0x111111, 'none', null, 0x8a1f1f] };
+  surf: [3.35, 0x1f4b57, 'spinning', 0xffb02e, 0xe4572e], fenglass: [2.6, 0xc89a3a, 'fly', null, 0x4a2a1a], tenkara: [3.3, 0x111111, 'none', null, 0x8a1f1f] };
 const CORK = 0xc8a070, CORK2 = 0xb58a5a, METAL = 0x9aa0a6, DARK = 0x26272b;
 export function rodMesh(id) {
   const [len, color, reel, tip, wrap] = ROD_LOOK[id], root = new THREE.Group(), joints = [], N = 8, fly = reel === 'fly' || reel === 'none';
@@ -213,6 +220,22 @@ export function lureMesh(id) {
     if (L.look === 'spider') for (const s of [-1, 1]) for (const z of [-0.004, 0.006]) parts.push([box(0.045, 0.0012, 0.0012), 0xf4f4f4, s * 0.012, 0.001, z]);
   }
   else if (L.look === 'frog') { parts.push([ball(0.017, 10, 7).scale(1, 0.62, 1.35), L.color], [ball(0.0155, 10, 6).scale(1, 0.5, 1.25), 0xe8e2a8, 0, -0.004, 0]); eyes(0.008, 0.009, 0.013, 0.0045); for (const x of [-1, 1]) for (let k = 0; k < 4; k++) parts.push([box(0.0016, 0.0016, 0.045).rotateY(x * 0.08 * k), k % 2 ? 0xf2d22e : L.color, x * (0.008 + k * 0.002), -0.002, -0.042]); hook(-0.016, 0.008, 1.3); }
+  // The sea's: deer hair on a painted lead, a slab of steel with its feather, a long plug, an eel.
+  else if (L.look === 'bucktail') {
+    parts.push([ball(0.011, 10, 7).scale(0.8, 1, 1.2), L.color, 0, 0, 0.02], [alongZ(0.0045, 0.0055, 0.008, 8), 0xd43a2a, 0, 0, 0.006]); eyes(0.008, 0.003, 0.025, 0.003); hook(-0.03, 0.002, 1.6);
+    for (let i = 0; i < 26; i++) { const a = i * 2.4, q = 0.002 + 0.004 * ((i * 7) % 5) / 5; parts.push([box(0.0011, 0.0011, 0.058).rotateX(Math.sin(a) * 0.11).rotateY(-Math.cos(a) * 0.11), i % 6 ? 0xf7f5ea : 0xd43a2a, Math.cos(a) * q, Math.sin(a) * q, -0.022]); }
+  }
+  else if (L.look === 'tin') {
+    parts.push([box(0.016, 0.0065, 0.066), L.color], [box(0.0162, 0.0067, 0.018), 0x2a7f8f, 0, 0, 0.012], [new THREE.TorusGeometry(0.004, 0.0008, 4, 8), METAL, 0, 0, 0.037]); hook(-0.042, 0, 1.4);
+    for (let i = 0; i < 5; i++) parts.push([box(0.0012, 0.0012, 0.028), 0xf2e24a, (i - 2) * 0.002, -0.004, -0.052]);
+  }
+  else if (L.look === 'pencil') {
+    parts.push([alongZ(0.0105, 0.006, 0.05, 12), 0xe4572e, 0, 0, -0.048], [alongZ(0.0045, 0.0105, 0.09, 12), 0xf5f2e6, 0, 0, 0.022], [alongZ(0.0046, 0.0106, 0.09, 12).scale(0.96, 0.7, 1), L.color, 0, 0.0036, 0.0225]); eyes(0.0062, 0.003, 0.045, 0.003); hook(0.005, -0.006, 1.5); hook(-0.066, -0.002, 1.5);
+  }
+  else if (L.look === 'eel') {
+    for (let i = 0; i < 9; i++) { const z = 0.06 - i * 0.019, q = 0.0068 * (1 - i * 0.075); parts.push([alongZ(q, q * 0.96, 0.021, 8).rotateY(0.22 * Math.sin(i * 1.3)), i % 2 ? L.color : 0x26302e, 0.004 * Math.sin(i * 1.1), 0, z]); }
+    parts.push([ball(0.0072, 8, 6).scale(0.95, 0.85, 1.5), L.color, 0, 0, 0.073]); eyes(0.0056, 0.002, 0.077, 0.0016); hook(0.03, -0.004, 1.5);
+  }
   else if (L.look === 'popper') { parts.push([alongZ(0.0155, 0.009, 0.036, 12), L.color], [alongZ(0.013, 0.0155, 0.004, 12), 0xf4f4f4, 0, 0, 0.02], [ball(0.009, 8, 5), L.color, 0, 0, -0.018]); eyes(0.012, 0.005, 0.008); for (let k = 0; k < 7; k++) parts.push([box(0.0012, 0.0012, 0.034).rotateY((k - 3) * 0.09).rotateX((k % 3 - 1) * 0.1), k % 2 ? 0x30c040 : 0xf2d22e, (k - 3) * 0.0016, 0, -0.038]); hook(-0.004, -0.013, 1.2); }
   else if (L.look === 'minnow') { parts.push([ball(0.016, 12, 8).scale(0.5, 0.72, 2.3), L.color], [ball(0.0152, 10, 6).scale(0.5, 0.6, 2.2), 0xf2f0e8, 0, -0.0025, 0], [box(0.012, 0.0012, 0.013).rotateX(0.5), 0xdfeef4, 0, -0.008, 0.04], [box(0.0015, 0.018, 0.012), L.color, 0, 0, -0.04]); eyes(0.0055, 0.002, 0.026); hook(0.006, -0.01, 1.1); hook(-0.03, -0.004, 1.1); }
   else if (L.look === 'spoon') { parts.push([ball(0.018, 12, 6).scale(1, 0.16, 1.9), L.color], [ball(0.012, 10, 5).scale(0.55, 0.2, 2), 0xb52a20, 0.004, 0.0012, 0.002], [new THREE.TorusGeometry(0.004, 0.0008, 4, 8), METAL, 0, 0, 0.037]); hook(-0.04, 0, 1.4); }
