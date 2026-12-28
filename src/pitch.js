@@ -5,6 +5,7 @@
 // steps done, s which shelter.
 import * as world from './world.js';
 import { camp, CHAIRS, SHELTERS, FIRE_WOOD, SIT_GROUND, fireable, firewood, siteAt, hasKit } from './camp.js';
+import { LAMPS, STRING, lampOf, hasString } from './fireside.js';
 
 // How a thing goes up: [id, how, seconds, what you do, times]. hold: the trigger held till it is done (raise sags again if let go); tap: a press
 // each. The seconds are guesses.
@@ -21,20 +22,24 @@ export const LOOKS = {
   log:     { half: [0.75, 0.25], round: [[-0.45, 0, 0.3], [0.45, 0, 0.3]], steep: 0.35, steps: [['drop', 'tap', 0.25, 'Roll it into place', 1]] },
   blanket: { half: [0.8, 1], round: [[0, -0.5, 0.7], [0, 0.5, 0.7]], steep: 0.35, steps: [['shake', 'tap', 0.75, 'Shake it out', 1]] },
   lantern: { half: [0.12, 0.12], round: [[0, 0, 0.14]], steep: 0.5, steps: [['light', 'tap', 0.3, 'Light it', 1]] },
+  // Other lanterns and the string lights (fireside.js): two poles two and a half metres apart, bulbs strung between them well over your head.
+  candle:  { half: [0.1, 0.1], round: [[0, 0, 0.12]], steep: 0.5, steps: [['light', 'tap', 0.3, 'Light it', 1]] },
+  gaslamp: { half: [0.14, 0.14], round: [[0, 0, 0.16]], steep: 0.4, steps: [['pump', 'tap', 0.25, 'Pump it up', 3], ['light', 'tap', 0.3, 'Light it', 1]] },
+  string:  { half: [1.3, 0.12], round: [[-1.25, 0, 0.12], [1.25, 0, 0.12]], steep: 0.4, steps: [['poles', 'tap', 0.35, 'Push in a pole', 2], ['hang', 'hold', 1.2, 'String the bulbs']] },
   chair:   { half: [0.35, 0.35], round: [[0, 0, 0.35]], steep: 0.35, steps: [['open', 'tap', 0.35, 'Snap it open', 1]] },
 };
 // What you can put down, in the order it is offered. most: how many. A shelter you own, or the best bed you have without one.
 export const PIECES = {
   bed: { most: 1, icon: '⛺' }, fire: { most: 1, icon: '🔥', name: 'Fire' }, log: { most: 2, icon: '🪵', name: 'Log seat' },
-  blanket: { most: 1, icon: '🧺', name: 'Blanket' }, lantern: { most: 2, icon: '🏮', name: 'Lantern' }, chair: { most: 1, icon: '🪑' },
+  blanket: { most: 1, icon: '🧺', name: 'Blanket' }, lantern: { most: 2, icon: '🏮', name: 'Lantern' }, chair: { most: 1, icon: '🪑' }, string: { most: 1, icon: '💡', name: STRING.name },
 };
 export const SPREAD = 16;                           // the camp stays within this of its first piece, metres
 const OPEN = 0.7;                                   // clear ground between a bed and a fire
 
 export const bedOf = state => { const c = camp(state), s = c.shelter; return hasKit(state) && !c.left && SHELTERS[s] && !SHELTERS[s].hang ? s : c.bag && !c.left ? 'roll' : 'leaves'; };
-export const lookOf = (k, state) => k === 'bed' ? bedOf(state) : k;
-export const nameOf = (k, state, s = null) => k === 'bed' ? { tent: 'Tent', tarp: 'Tarp', bivy: 'Bivy', roll: 'Sleeping bag', leaves: 'Bed of leaves' }[s ?? bedOf(state)] : k === 'chair' ? CHAIRS[camp(state).chair]?.name ?? 'Chair' : PIECES[k].name;
-export const kinds = state => Object.keys(PIECES).filter(k => k !== 'chair' || CHAIRS[camp(state).chair]);
+export const lookOf = (k, state) => k === 'bed' ? bedOf(state) : k === 'lantern' ? lampOf(state) : k;
+export const nameOf = (k, state, s = null) => k === 'bed' ? { tent: 'Tent', tarp: 'Tarp', bivy: 'Bivy', roll: 'Sleeping bag', leaves: 'Bed of leaves' }[s ?? bedOf(state)] : k === 'chair' ? CHAIRS[camp(state).chair]?.name ?? 'Chair' : k === 'lantern' ? LAMPS[s ?? lampOf(state)]?.name ?? 'Lantern' : PIECES[k].name;
+export const kinds = state => Object.keys(PIECES).filter(k => k === 'chair' ? CHAIRS[camp(state).chair] : k === 'string' ? hasString(state) : true);
 export const look = p => LOOKS[p.s ?? p.k];
 
 // The steps one by one: { id, how, secs, say, of (which of its id), n (how many of them) }.
@@ -101,7 +106,7 @@ const cm = v => Math.round(v * 100) / 100;
 export function putDown(state, map, k, x, z, a, n = 0) {
   const c = camp(state);
   if (c.pitched?.map !== map) c.pitched = { map, pieces: [] };        // one camp at a time: one left on another island is packed up
-  const p = { k, x: cm(x), z: cm(z), a: cm(a), n, ...(k === 'bed' ? { s: bedOf(state) } : {}) };
+  const p = { k, x: cm(x), z: cm(z), a: cm(a), n, ...(k === 'bed' || k === 'lantern' && lampOf(state) !== 'lantern' ? { s: lookOf(k, state) } : {}) };
   c.pitched.pieces.push(p);
   return p;
 }

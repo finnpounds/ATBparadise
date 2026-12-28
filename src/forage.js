@@ -249,7 +249,7 @@ export function useUp(state, needs) {
 }
 const TAG = { berry: 'any berries', blue: 'blueberries or the like', bramble: 'raspberries or the like', sour: 'cranberries, lingonberries or elderberries', nut: 'nuts', apple: 'wild apples or pears', chestnut: 'chestnuts', mushroom: 'any good mushrooms', onion: 'ramps or wild garlic', herb: 'a wild herb', green: 'spring greens', 'green herb': 'wild greens or a herb', tropic: 'mango, guava, banana or coconut', hip: 'rose hips', tea: 'mint, wintergreen or tea leaves', ade: 'sumac', fig: 'figs', truffle: 'a truffle' };
 export const needWords = needs => needs.map(([what, n]) => { const w = what.startsWith('meal.') ? { oats: 'oatmeal', ramen: 'Top Ramen', fish: 'a fish you caught' }[what.slice(5)] : TAG[what] ?? EDIBLE[what].one.toLowerCase(); return n > 1 ? `${n} handfuls of ${w.replace(/^any /, '')}` : w; }).join(' and ');
-setLarder({ takes, useUp, words: needWords });
+setLarder({ takes, useUp, words: needWords, edible: id => !!EDIBLE[id] });
 export const cookable = state => [...Object.entries(RECIPES), ...Object.entries(TEAS)].filter(([, r]) => takes(state, r.needs));
 
 // ---- The field guide ----
