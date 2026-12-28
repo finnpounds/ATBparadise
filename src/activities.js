@@ -10,7 +10,10 @@ import * as THREE from 'three';
 import { bakeFlat } from './partMesh.js';
 import * as world from './world.js';
 import { OPEN, MAP_ID, BARE } from './maps.js';
-import { HOLES, COURSE_PAR, COURSES, COURSE, useCourse, RANGE, WILD_RANGES, TARGETS, KENDAMA, TABLES, LOST, GOLF_SITES, viewAt, setUpCans } from './venues.js';
+import { drawDiscs } from './discMesh.js';
+import { drawDama } from './damaMesh.js';
+import { DAMA } from './damaspots.js';
+import { HOLES, COURSE_PAR, COURSES, COURSE, useCourse, scoresOf, RANGE, WILD_RANGES, TARGETS, KENDAMA, TABLES, LOST, GOLF_SITES, viewAt, setUpCans } from './venues.js';
 import { BALL_R, METER_SWEEP, heightAt, baseAt, inside, ballAt, ballY, moving, lookFrom, hit as putt, roll } from './minigolf.js';
 import { createGolfLooks } from './golfMesh.js';
 import { DISCS, SLINGS, LOST_DISCS, PRIZE_SLING, RIFLES, SHOTGUNS, freshGear, glassOf, isGun, isArrow, reloads, slingIcon, slingNote, rifleNote, shotgunNote, locker, longGuns, inUse, trigger, drift, shotSound, DISC_GROUPS, ARM_GROUPS, grouped, bySpeed } from './gear.js';
@@ -150,24 +153,11 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
 
   const under = (x, z) => world.height(x, z, false);      // the ground under a floor (floors.js), which is what one is drawn from
 
-  // ---- The disc golf courses: a concrete tee pad and a numbered post at each tee, a basket at each hole. ----
-  props = new THREE.Group();
-  for (const course of COURSES) course.holes.forEach((h, i) => {
-    const [tx, tz] = h.tee, [bx, bz] = h.basket, toward = Math.atan2(bx - tx, bz - tz);
-    put(new THREE.BoxGeometry(1.3, 0.1, 2.6), 0xb9b4a8, tx, under(tx, tz) + 0.03, tz).rotation.y = toward;
-    const sign = put(new THREE.BoxGeometry(0.5, 0.35, 0.05), 0x2e7d4f, tx + Math.cos(toward) * 1.3, ground(tx, tz) + 1.1, tz - Math.sin(toward) * 1.3);
-    sign.rotation.y = toward;
-    put(new THREE.BoxGeometry(0.06, 1, 0.06), 0x6b4f33, sign.position.x, ground(tx, tz) + 0.5, sign.position.z);
-    // Little white pips on the sign say which hole it is.
-    for (let k = 0; k <= i; k++) put(new THREE.BoxGeometry(0.05, 0.05, 0.06), 0xffffff, sign.position.x + Math.cos(toward) * (k - i / 2) * 0.08, ground(tx, tz) + 1.12, sign.position.z - Math.sin(toward) * (k - i / 2) * 0.08);
-    const y = ground(bx, bz);
-    put(new THREE.CylinderGeometry(0.03, 0.03, 1.5, 6), 0x9aa0a6, bx, y + 0.75, bz);
-    put(new THREE.CylinderGeometry(0.32, 0.28, 0.2, 12, 1, true), 0xc9ced4, bx, y + 0.62, bz).material.side = THREE.DoubleSide;
-    put(new THREE.CylinderGeometry(0.29, 0.29, 0.02, 12), 0xc9ced4, bx, y + 0.53, bz);
-    put(new THREE.CylinderGeometry(0.3, 0.12, 0.5, 10, 1, true), 0xdfe3e7, bx, y + 1.05, bz).material.wireframe = true;   // the chains
-    put(new THREE.TorusGeometry(0.31, 0.03, 5, 14).rotateX(Math.PI / 2), 0xf2c531, bx, y + 1.32, bz);
-  });
-  scene.add(bakeFlat(props)); props = null;   // tee pads, signs, posts and baskets: one mesh, and what is left (band and chains) loose under it
+  // ---- The disc golf courses: tees, signs and baskets, a mesh a course (discMesh.js). ----
+  const discs = drawDiscs(COURSES, world, under);
+  const dama = drawDama(world); if (dama) discs.push(dama);   // and the kendama spot, lit and snowed on with them (damaMesh.js)
+  for (const q of discs) scene.add(q.group);
+
 
   // ---- The biathlon range: a mat, five targets on posts, and a flag post round the trail. The shooting
   // stands in the woods (WILD_RANGES) have a mat and their own targets the same way. r.meshes: the targets. ----
@@ -210,7 +200,7 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
   }
   // ---- Kendama by the lake: a bench at the water's edge. ----
   if (KENDAMA) {
-    const { x, z, facing } = KENDAMA, y = ground(x, z), cx = Math.cos(facing), cz = -Math.sin(facing);
+    const { x, z, facing } = DAMA.old ?? KENDAMA, y = ground(x, z), cx = Math.cos(facing), cz = -Math.sin(facing);
     put(new THREE.BoxGeometry(1.6, 0.06, 0.4), 0x8a6a45, x - Math.sin(facing) * 0.6, y + 0.45, z - Math.cos(facing) * 0.6).rotation.y = facing;
     for (const k of [-0.65, 0.65]) put(new THREE.BoxGeometry(0.08, 0.45, 0.36), 0x6b4f33, x - Math.sin(facing) * 0.6 + cx * k, y + 0.22, z - Math.cos(facing) * 0.6 + cz * k).rotation.y = facing;
   }
@@ -1031,9 +1021,9 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
   const near = ([x, z], r, P = bike) => Math.hypot(x - P.x, z - P.z) < r;   // P: where you are (the bike, or you on foot)
   // The tee the bike is at, on any course: [course, hole], or null.
   const teeHere = (P = bike) => { for (let c = 0; c < COURSES.length; c++) { const t = COURSES[c].holes.findIndex(h => near(h.tee, 4, P)); if (t >= 0) return [c, t]; } return null; };
-  // Best scores for the course being played: the first course's live on the save as they always have; others under their name.
-  const rec = () => COURSE ? ((state.discCourses ??= {})[COURSES[COURSE].name] ??= {}) : state;
-  const courseName = (c = COURSE) => COURSES[c].wild ? COURSES[c].name : COURSES[c].name ? `${COURSES[c].name} disc golf` : 'Disc golf';
+  // Best scores for the course being played (venues.js scoresOf).
+  const rec = () => scoresOf(state, COURSE, true);
+  const courseName = (c = COURSE) => COURSES[c].title ?? (COURSES[c].wild ? COURSES[c].name : COURSES[c].name ? `${COURSES[c].name} disc golf` : 'Disc golf');
   // A lone hole or shooting stand in the woods done: the part left there, the first time it is made.
   function wildDone(spot, made, said, how) {
     const done = state.wild ??= {};
@@ -1669,7 +1659,7 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
     if (fresh) mode.wind = state.wind ? windAt(state.wind, h.tee[0], h.tee[1], exposure(world, h.tee[0], h.tee[1])) : [0, 0];
     // On each new hole, the camera flies from over the basket back to the tee while the hole's number, length and par show.
     mode.fly = fresh ? { t: 0, len: Math.min(3.6, 2 + h.length / 60) } : null;
-    mode.yaw = Math.atan2(h.basket[0] - mode.lie[0], h.basket[1] - mode.lie[1]);
+    mode.yaw = fresh && h.via ? h.aim : Math.atan2(h.basket[0] - mode.lie[0], h.basket[1] - mode.lie[1]);   // off the tee of a hole that bends, down its fairway
     const putt = Math.hypot(h.basket[0] - mode.lie[0], h.basket[1] - mode.lie[1]) <= PUTT;
     // A putt starts aimed a little above the line from your hand to the middle of the chains, so uphill and downhill putts start right.
     const rise = ground(...h.basket) + 1.05 - (ground(...mode.lie) + 1.25), dist = Math.hypot(h.basket[0] - mode.lie[0], h.basket[1] - mode.lie[1]);
@@ -1690,7 +1680,7 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
   function holed(extra, how) {
     const h = HOLES[mode.hole], n = mode.throws + extra, diff = n - h.par;
     mode.strokes.push(n);
-    (rec().discHoles ??= {})[mode.hole] = Math.min(rec().discHoles[mode.hole] ?? Infinity, n);
+    for (const r of new Set(COURSE ? [rec()] : [rec(), state])) (r.discHoles ??= {})[mode.hole] = Math.min(r.discHoles[mode.hole] ?? Infinity, n);
     did('discgolf', 1, COURSES[COURSE].name || 'Disc golf');   // awards.js: today's sheet, trophies, the record by map
     if (how !== 'tap') sound.chains();
     toast(`${how === 'tap' ? 'Tapped in. ' : how ? `${how} ` : ''}Hole ${mode.hole + 1}: ${n} throw${n > 1 ? 's' : ''}. ${word(n, h.par)}${diff <= 0 ? '!' : '.'}`);
@@ -1984,7 +1974,7 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
     me.visible = true; path.visible = landRing.visible = false; discBar(false);
     meDo.throws = { hand: mode.hand, pull: 0, thru: 0, bank: mode.bank, disc: true };
     cue.style.display = 'block'; cue.style.color = '#fff'; cue.style.transform = 'translate(-50%, -50%) scale(1)';
-    cue.innerHTML = `Hole ${mode.hole + 1}<div style="font:600 18px system-ui,sans-serif;margin-top:4px">${US.feet(h.length)} · par ${h.par}${HOLES.length > 1 ? ` · ${mode.hole + 1} of ${mode.friends ? fg.S.count : HOLES.length}` : ''}</div>`;
+    cue.innerHTML = `${h.n ?? `Hole ${mode.hole + 1}`}<div style="font:600 18px system-ui,sans-serif;margin-top:4px">${US.feet(h.length)} · par ${h.par}${HOLES.length > 1 ? ` · ${mode.hole + 1} of ${mode.friends ? fg.S.count : HOLES.length}` : ''}</div>${h.say ? `<div style="font:500 18px system-ui,sans-serif;margin-top:6px">${h.say}</div>` : ''}`;
     panel.textContent = `${courseName()} · hole ${mode.hole + 1}\n${aim.pad ? 'any button' : 'any key'} to skip`;
     if (u >= 1 || skip) {
       mode.fly = null; cue.style.display = 'none'; snap = true;
@@ -6022,8 +6012,8 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
         { label: hole ? `Play from hole ${hole + 1}` : `Play the course (par ${course.par})`, note: best != null ? `Best round ${best}` : hole ? 'Aim the arrow, ✕ or Space starts the swing, again to hit' : course.blurb, go: () => startGolf(hole, at) },
         ...(hole ? [{ label: `Play all ${n} from hole 1`, note: 'Only a full round counts as a best', go: () => startGolf(0, at) }] : [])]) };
     }
-    if (!BARE && KENDAMA && near([KENDAMA.x, KENDAMA.z], 5, P)) return { name: 'The kendama bench', say: 'plays kendama', go: () =>
-      openMenu('Kendama by the water', [{ label: 'Play', note: `${kendamaDone(state).length}/${TRICKS.length} learned · best line ${state.kendamaBest?.line ?? 0} · best moshikame ${state.kendamaBest?.mosh ?? 0}`, go: () => startKendama() }, ...(club?.riding() ? [{ label: 'Play with your friends', note: 'Everyone on your ride is asked', go: () => club.games('dama') }] : [])]) };
+    if (!BARE && KENDAMA && near([KENDAMA.x, KENDAMA.z], 5, P)) return { name: DAMA.spot?.title ?? 'The kendama bench', say: 'plays kendama', go: () =>
+      openMenu(DAMA.spot ? `Kendama at ${DAMA.spot.title.replace(/^The /, 'the ')}` : 'Kendama by the water', [{ label: 'Play', note: `${kendamaDone(state).length}/${TRICKS.length} learned · best line ${state.kendamaBest?.line ?? 0} · best moshikame ${state.kendamaBest?.mosh ?? 0}`, go: () => startKendama() }, ...(club?.riding() ? [{ label: 'Play with your friends', note: 'Everyone on your ride is asked', go: () => club.games('dama') }] : [])]) };
     if (RANGE && near(RANGE.mat, 5, P)) return { name: 'The slingshot range', say: 'shoots', go: () => openGame('Slingshot range', [
       { label: 'Shoot the five targets now', note: 'Practice, no clock', go: () => startShooting(true) },
       { label: 'Biathlon race', note: `Ride round the red flag and back, then shoot. Each can left standing adds ${MISS} s.${state.biathlonBest != null ? ` Best ${clock(state.biathlonBest)}` : ''}`, go: () => { if (!afoot || bikeHere()) startRun(); } }, ...(club?.riding() ? [{ label: 'Play with your friends', note: 'Everyone on your ride is asked', go: () => club.games('cans') }] : [])]) };
@@ -6794,12 +6784,12 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
     // Markers for the maps, and places to travel to.
     marks(full) {
       const out = [];
-      COURSES.forEach((c, i) => { const h = c.holes[0], best = i ? state.discCourses?.[c.name]?.discBest : state.discBest; if (h && c.wild) out.push({ x: h.tee[0], z: h.tee[1], color: '#65a30d', icon: '🥏', kind: 'woods', label: full && `${c.name}: ${US.feet(h.length)}, par ${c.par}${state.wild?.[c.key] ? ` · made${best ? `, best ${best}` : ''}` : ' · make par for a part'}` }); else if (h) out.push({ x: h.tee[0], z: h.tee[1], color: '#16a34a', icon: '🥏', kind: 'games', label: full && `${courseName(i)}, ${c.holes.length} holes, par ${c.par}${best ? ` (best ${best})` : ''}` }); });
+      COURSES.forEach((c, i) => { const h = c.holes[0], best = scoresOf(state, i).discBest; if (h && c.wild) out.push({ x: h.tee[0], z: h.tee[1], color: '#65a30d', icon: '🥏', kind: 'woods', label: full && `${c.name}: ${US.feet(h.length)}, par ${c.par}${state.wild?.[c.key] ? ` · made${best ? `, best ${best}` : ''}` : ' · make par for a part'}` }); else if (h) out.push({ x: h.tee[0], z: h.tee[1], color: '#16a34a', icon: '🥏', kind: 'games', label: full && `${courseName(i)}, ${c.holes.length} holes, par ${c.par}${best ? ` (best ${best})` : ''}` }); });
       for (const { x, z, course } of GOLF_SITES) out.push({ x, z, color: '#0d9488', icon: '⛳', kind: 'games', label: full && `${course.name}: mini golf, ${course.holes.length} holes, par ${course.par}${golfRec(course).best != null ? ` (best ${golfRec(course).best})` : ''}` });
       if (RANGE) out.push({ x: RANGE.mat[0], z: RANGE.mat[1], color: '#dc2626', icon: '🎯', kind: 'games', label: full && `Slingshot range: practice or biathlon${state.biathlonBest != null ? ` (best ${clock(state.biathlonBest)})` : ''}` });
       for (const r of WILD_RANGES) out.push({ x: r.mat[0], z: r.mat[1], color: '#b45309', icon: '🎯', kind: 'woods', label: full && `${r.name}: ${r.cans.length} targets, ${US.yd(r.dist[0])} to ${US.yd(r.dist[r.dist.length - 1])} yards${state.wild?.[r.key] ? ' · cleaned' : ' · knock them all down for a part'}` });
       for (const h of swimHoles()) out.push({ x: h.x, z: h.z, color: '#0284c7', icon: '🏊', kind: 'games', label: full && `${h.name}${swum(state).holes.includes(h.name) ? '' : ' · not swung yet'}` });
-      if (KENDAMA) out.push({ x: KENDAMA.x, z: KENDAMA.z, color: '#d97706', icon: '🪀', kind: 'games', label: full && `Kendama by the water (${kendamaDone(state).length}/${TRICKS.length})` });
+      if (KENDAMA) out.push({ x: KENDAMA.x, z: KENDAMA.z, color: '#d97706', icon: '🪀', kind: 'games', label: full && `Kendama ${DAMA.spot ? `at ${DAMA.spot.title.replace(/^The /, 'the ')}` : 'by the water'} (${kendamaDone(state).length}/${TRICKS.length})` });
       for (const t of TABLES) out.push({ x: t.x, z: t.z, color: '#7c3aed', icon: '🎲', kind: 'games', label: full && `Dominoes with ${t.rival} at ${t.name}${state.dominoes ? ` (won ${state.dominoes.won}, lost ${state.dominoes.lost})` : ''}` });
       if (SHOP) out.push({ x: SHOP.x, z: SHOP.z, color: '#15803d', icon: '🏪', kind: 'shop', label: full && `${SHOP.name}: beer, cigarettes, snacks, coffee, papers and pipes` });
       for (const c of CAMPSITES) out.push({ x: c.x, z: c.z, color: '#a16207', icon: '⛺', kind: 'camp', label: full && `${c.name}${camp(state).sites.includes(c.key) ? ' · slept here' : ` · first night pays ${SITE_PAY} caps`}` });
@@ -6809,7 +6799,7 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
     },
     spots() {
       const out = [];
-      COURSES.forEach((c, i) => { const h = c.holes[0]; if (h && !c.wild) out.push({ x: h.tee[0] - 2, z: h.tee[1], heading: Math.atan2(h.basket[0] - h.tee[0], h.basket[1] - h.tee[1]), name: i ? `the ${c.name} disc golf course` : 'the disc golf course' }); });
+      COURSES.forEach((c, i) => { const h = c.holes[0]; if (h && !c.wild) out.push({ ...(c.title ? { x: h.tee[0] - Math.sin(h.aim) * 4.5, z: h.tee[1] - Math.cos(h.aim) * 4.5 } : { x: h.tee[0] - 2, z: h.tee[1] }), heading: Math.atan2(h.basket[0] - h.tee[0], h.basket[1] - h.tee[1]), name: c.title ? `${c.title} disc golf` : i ? `the ${c.name} disc golf course` : 'the disc golf course' }); });
       for (const at of GOLF_SITES) { const [x, z] = at.toWorld(0, at.course.holes[0].tee[0], -2.5); out.push({ x, z, heading: at.yaw, name: at.course.name }); }
       if (RANGE) out.push({ x: RANGE.mat[0], z: RANGE.mat[1], heading: RANGE.facing + Math.PI / 2, name: 'the biathlon range' });
       for (const t of TABLES) { const [fx, fz] = fwd(t); out.push({ x: t.x - fx * 2.5, z: t.z - fz * 2.5, heading: t.facing, name: `the dominoes table at ${t.name}` }); }
@@ -6818,6 +6808,17 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
       return out;
     },
     cancelRun() { run = null; },
+    // The disc golf courses as the weather, the night and the year have them. night 0 to 1; look(x, z): { snow, t (the month) }, main.js.
+    dressDiscs(night, look, eye) {
+      const dark = Math.round(night * 20) / 20;
+      for (const q of discs) {
+        const away = Math.hypot(q.x - eye.x, q.z - eye.z) - q.far; q.group.visible = away < 420; if (away > 460 && q.dark !== undefined) continue;
+        const L = look(q.x, q.z), snow = Math.round(L.snow * 10) / 10, oak = q.group.userData.oak?.userData;
+        if (dark !== q.dark) q.mesh.userData.night(q.dark = dark);
+        if (snow !== q.snow) { q.mesh.userData.snow(q.snow = snow); oak?.snow(snow); }
+        if (oak && L.t !== q.month) oak.season({ t: q.month = L.t });
+      }
+    },
     // Your phone out (main.js phone): off the bike first, if you can be. to: a page of it. False when it can't come out here.
     cellOut(to) {
       if (!(mode?.kind === 'foot' || !mode && (afoot || hopOff(true)))) return false;
