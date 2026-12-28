@@ -27,8 +27,8 @@ const rows = (...q) => c => q.map(([y, w]) => [y < 0 ? c + y : y === 1 ? c : y, 
 
 export const more = () => ({
   dusk: {
-    face: 0.0068, boss: 0.0076, look: { fd: 'side', plate: 0x6b3fb4, body: 0x6b3fb4, cage: 0x6b3fb4, pulley: 0xcfd3da, barrel: true, ink: '#e2e5ea' },
-    mech: { profile: 'cross', arm: [[0, 39, 12], [-12, 34, 9.6], [-23, 25, 9.6], [-27, 15, 9]], link: [[-24, 14, 9.6], [15, 7, 9.6]], square: true, barrel: [[-33, 20], [-48, 23], 5.2], plain: true, tongue: [[-6, 5, 5.6], [-6, -7, 5]], p: [[8, 16], [28, 16], [32, 6], [32, -9], [26, -17], [11, -15], [8, -8]], round: 1.6, pbolt: [21, 1], cage: [16, 10, 17.5], loop: 3.4, slab: true },
+    face: 0.0068, boss: 0.0076, look: { fd: 'side', plate: 0x6b3fb4, body: 0x6b3fb4, cage: 0x6b3fb4, both: true, pulley: 0xcfd3da, barrel: true, ink: '#e2e5ea' },
+    mech: { profile: 'cross', arm: [[0, 39, 12], [-12, 34, 9.6], [-23, 25, 9.6], [-27, 15, 9]], link: [[-24, 14, 9.6], [15, 7, 9.6]], square: true, barrel: [[-33, 20], [-48, 23], 5.2], plain: true, tongue: [[-6, 5, 5.6], [-6, -7, 5]], p: [[9, 15], [22, 16], [31, 9], [32.5, -5], [26, -15], [13, -15], [8, -7]], round: 4, pbolt: [21, 1], cage: [16, 10, 17.5], loop: 3.4, slab: true },
     more(g, { M, X, mid, tilt, long, hw }) {                                 // the link: a stepped plate on it, three cuts across that
       const P = (d, q) => [mid[0] + Math.cos(tilt) * d - Math.sin(tilt) * q, mid[1] + Math.sin(tilt) * d + Math.cos(tilt) * q], r = (a, b, w) => [P(a, -w), P(b, -w), P(b, w), P(a, w)], m = M(0x6b3fb4);
       cut(g, m, r(-long * 0.72, long * 0.72, hw * 0.72), 0.0026, 0.0003, 'yz', [X - 0.001, 0, 0], [-0.4, 0, 0.4].map(t => r(long * t - 0.0022, long * t + 0.0022, hw * 0.5))); cut(g, M(PIT), r(-long * 0.7, long * 0.7, hw * 0.7), 0.0004, 0.0001, 'yz', [X - 0.0003, 0, 0]);
@@ -126,7 +126,7 @@ export const more = () => ({
   plenty: {
     ...forged({ rows: rows([0, 0.0188], [0.03, 0.0168], [0.07, 0.014], [-0.03, 0.0126], [1, 0.0138]), deep: 0.0136, bev: 0.0022, sp: [0.0122, 0.0088, 0.006, 0.0014, 0.8], badge: MARK.dot, size: 0.0056, line: 0x1c1c1e, trim: 0x55585e, blades: [[0, 0.0176, 0.0074], [0.2, 0.0146, 0.007], [0.8, 0.0132, 0.0062], [1, 0.0116, 0.0054]], hub: { end: 0.0168, mid: 0.015, band: [0xeadfc6] } }),
     face: 0.0078, boss: 0.0082, look: { fd: 'side', clutch: true, plate: 0x34363a, body: 0x34363a, cage: 0x26282b, ink: '#eadfc6' },
-    mech: { profile: 'pill', arm: [[0, 39, 11.6], [-10, 34, 9.8], [-17, 26, 10]], link: [[-15, 23, 9.8], [15, 8, 9.8]], stop: [[-17, 26, 8], [-29, 29, 6]], barrel: null, tongue: [[-9, 13, 6], [-11, 4, 5]], p: [[6, 17], [20, 21], [31, 14], [34, 0], [28, -14], [15, -17], [6, -7]], round: 5, cage: [15.5, 10.6, 18], loop: 2 },
+    mech: { profile: 'bone', arm: [[0, 39, 11.6], [-10, 34, 9.8], [-17, 26, 10]], link: [[-15, 23, 9.8], [15, 8, 9.8]], stop: [[-17, 26, 8], [-29, 29, 6]], barrel: null, tongue: [[-9, 13, 6], [-11, 4, 5]], p: [[6, 17], [20, 21], [31, 14], [34, 0], [28, -14], [15, -17], [6, -7]], round: 5, cage: [15.5, 10.6, 18], loop: 2 },
     pod(g, o) { trigger(g, o, [[-0.0165, -0.0155], [0.0135, -0.0155], [0.0165, -0.009], [0.0165, 0.012], [0.01, 0.0185], [-0.0135, 0.0185], [-0.0165, 0.012]], { b: 0.003, tip: 0x4a4c51 }); MARK.dot(g, o.M, 0.0042, 'xz', [0, -0.0353, 0.0065]); },
     vee({ g, M, c, s, X, top }) {
       const q = [[0.0465, -0.011, 0.0176, 0.0118], [0.047, 0, 0.0216, 0.0136], [0.0485, 0.02, 0.018, 0.0124], [0.0515, 0.05, 0.0144, 0.0112], [0.051, 0.078, 0.0132, 0.0104], [0.048, top, 0.0108, 0.0094]]; loft(g, c, q.map(([x, y, w, t]) => [v(X(s * x), y, 0.004), w, t]), v(1, 0, 0), 4, 16, 0.2);

@@ -1526,7 +1526,7 @@ const JAG = { Black: 0x1c1c1e, White: 0xe8e8e4, Green: 0x2f8a3e, Orange: 0xe8742
 const NOKON = { Black: 0x1e1e21, Blue: 0x2457c0, Gold: 0xcaa349, Green: 0x3f8a4a, Orange: 0xee7a26, Purple: 0x6b3a9e, Pink: 0xe27aa8, Titanium: 0x8a8a84 };
 const ferr = pal => Object.fromEntries(Object.entries(pal).map(([n, c]) => [n, { color: c, end: c }]));
 const ends = pal => Object.fromEntries(Object.entries(pal).map(([n, c]) => [n, { end: c }]));
-const VELO = { Black: 0x26262a, Silver: 0xc4c8cf, Blue: 0x2a5bc0, Red: 0xb3262e, Green: 0x2f8a3e, Orange: 0xe8742a, Purple: 0x6b3a9e, Gold: 0xc9a24a, White: 0xe8e8e4 };
+const VELO = { Black: 0x26262a, Silver: 0xc4c8cf, Blue: 0x2a5bc0, Red: 0xb3262e, Green: 0x2f8a3e, Orange: 0xe8742a, Purple: 0x6b3a9e, Gold: { color: 0x81684f, finish: 'Bronze' }, White: 0xe8e8e4, Pewter: 0x7b8087 };      // Finn, 2026-12-28: "no yellow rims": the gold ones keep their ids and are a dull bronze
 const OURY = { Red: 0xb3261e, Blue: 0x2f5fb0, Green: 0x2f8a3e, Orange: 0xe8742a, Purple: 0x6b3a9e, Pink: 0xe27aa8, White: 0xe8e8e4, Yellow: 0xe3bf2e, Grey: 0x8a8d90, Brown: 0x5a3b26 };
 const WOLF = { Black: 0x1e1e21, Blue: 0x2457c0, Green: 0x3f8a4a, Orange: 0xee7a26, Silver: 0xc4c8cf, Pink: 0xe27aa8, Teal: 0x1f7f7a, Olive: 0x5f6b34, Espresso: 0x4a3328 };
 const CC110 = { Black: 0x1e1e21, Silver: 0xc4c8cf, Red: 0xc0282e, Blue: 0x2457c0, Purple: 0x6b3a9e, Orange: 0xee7a26, Turquoise: 0x2fa3a2, Gold: 0xcaa349, Green: 0x3f8a4a };
@@ -1617,7 +1617,7 @@ const COLOURWAYS = {
       const [first, palette, more = {}] = way;
       p.finish = first;
       if (typeof palette[first] === 'object') Object.assign(p, palette[first]);   // the listed colour's own fields (a skin)
-      const variant = (finish, look, late) => out.push({ ...p, id: `${p.id}-${slug(finish)}`, ...(typeof look === 'number' ? { color: look } : look), finish, base: p.id, ...(late ? { late } : {}) });
+      const variant = (finish, look, late) => out.push({ ...p, id: `${p.id}-${slug(finish)}`, ...(typeof look === 'number' ? { color: look } : look), finish: look.finish ?? finish, base: p.id, ...(late ? { late } : {}) });
       for (const [finish, look] of Object.entries(palette)) if (finish !== first) variant(finish, look, p.late);
       for (const [finish, look] of Object.entries(more)) if (finish !== first && !(finish in palette)) variant(finish, look, true);
     }

@@ -27,14 +27,14 @@ export const CAGES = {
   // 2019: hardly there. Two thin rails and one bar across.
   rails: S => [{ pts: round([[-14, -7], [-14, 7], [0, 14], [S * 0.4, 10.5], [S - 4, 17], [S + 14, 11], [S + 16, -6], [S + 3, -16], [S * 0.5, -11.5], [2, -14]], 6),
     holes: [round([[11, -8.8], [11, 9.4], [S * 0.4, 7], [S * 0.5, 7.7], [S * 0.5, -8], [S * 0.4, -8.6]], 2.6), round([[S * 0.58, -8.6], [S * 0.58, 8.4], [S - 9, 11.8], [S - 9, -11.4]], 2.6), all([S, 0], 11.8)] }],
-  // Towpath: a barge. Flat along the back, a round belly in front, one long window.
-  barge: S => [{ pts: round([[-13, -9], [-12, 8], [2, 15], [S * 0.35, 19], [S * 0.68, 19], [S + 4, 15], [S + 15, 5], [S + 15, -9], [S + 9, -12.5], [S * 0.5, -12.5], [-6, -12.5]], 7),
-    holes: [slot([S * 0.22, 9.4, 3.2], [S * 0.42, 11.4, 4], [S * 0.62, 11, 4], [S * 0.76, 8, 2.6]), ring([S, 0], 6.6, 11.4, -2.2, 0.8)] }],
+  // Towpath: a barge. A long belly in front, a gentler sheer along the back, one long window.
+  barge: S => [{ pts: round([[-13, -7], [-12, 8], [2, 15], [S * 0.35, 17.6], [S * 0.66, 17], [S + 4, 14.6], [S + 14, 6], [S + 14.5, -5], [S + 7, -13], [S * 0.72, -10], [S * 0.48, -6], [S * 0.24, -8], [4, -13], [-7, -13]], 9),
+    holes: [slot([S * 0.22, 8.6, 2.6], [S * 0.42, 10.6, 3.2], [S * 0.62, 10, 3.2], [S * 0.76, 7.6, 2.2]), ring([S, 0], 6.6, 11, -2.2, 0.8)] }],
   // Tsubame: a swallow. A breast at the top, a waist you could tap, and two tail feathers past the lower wheel.
   swallow: S => [{ pts: strap([[0, 0, 13], [14, 0, 8.6], [S * 0.44, 0, 3.8], [S * 0.72, 0, 5.4], [S, 0, 7]]), holes: [ring([0, 0], 6, 9.6, UP - 1.4, UP + 1.4)] },
     ...[-1, 1].map(e => ({ pts: strap([[S * 0.7, e * 1.6, 3.6], [S - 5, e * 8.4, 4], [S + 7, e * 12.4, 2.8], [S + 17, e * 14.6, 0.9]]) }))],
-  // Kogarashi: a plank with its corners off, one long hole, the same width all the way.
-  plank: S => [{ pts: round([[-13, -5], [-13, 5], [-7.5, 10.4], [S + 6.5, 10.4], [S + 12, 5], [S + 12, -5], [S + 6.5, -10.4], [-7.5, -10.4]], 1.2), holes: [slot([S * 0.26, 0, 5], [S * 0.72, 0, 5])] }],
+  // Kogarashi: the first cold wind, and what it brings down: a willow leaf, with a slot where the middle vein is.
+  leaf: S => [{ pts: strap([[0, 0, 13.6], [12, -2.4, 8.2], [S * 0.36, -4, 8.6], [S * 0.56, -3, 9], [S * 0.8, -0.6, 7.6], [S, 0, 7]]), holes: [ring([0, 0], 6.4, 10, UP - 1.3, UP + 1.3), slot([S * 0.25, -3.6, 0.9], [S * 0.46, -4, 2.5], [S * 0.66, -2, 2.2], [S * 0.82, -0.4, 0.8])] }],
   // Volata: a swift's wing, one long curve swept back to a point.
   wing: S => [{ pts: strap([[-3, 2, 13], [16, 8.6, 11], [S * 0.46, 11, 8.6], [S * 0.76, 7, 7.4], [S, -0.6, 7.4], [S + 10, -7, 3.6], [S + 17, -14, 0.9]]), holes: [slot([S * 0.24, 9, 1.4], [S * 0.46, 11.6, 1.7], [S * 0.68, 9, 1.2])] }],
   // Cavalcata: a straight leg, and a horseshoe round the lower wheel with its heels down.
@@ -45,18 +45,18 @@ export const CAGES = {
   // Landslide: a crooked bolt of black, all corners, with a kink where the hill gave way.
   slip: S => [{ pts: round([[-13, -5], [-10, 11], [9, 16], [S * 0.4, 4.5], [S * 0.62, 14.5], [S + 3, 17], [S + 15, 7], [S + 15, -8], [S + 2, -15.5], [S * 0.64, -4.5], [S * 0.4, -15], [4, -14.5]], 1.3),
     holes: [round([[11, -9], [13.5, 8.6], [S * 0.36, -7.4]], 1), round([[S * 0.66, 1], [S * 0.72, 10.4], [S - 9, 12], [S - 9.5, -6.6]], 1), all([S, 0], 10.8)] }],
-  // Rowlock: an oar.
-  oar: S => [{ pts: strap([[0, 0, 13.6], [11, 0, 9.2], [S * 0.26, 0, 4.1], [S * 0.5, 0, 4.1], [S * 0.6, 0, 4.4]]), holes: [ring([0, 0], 6.4, 10, UP - 1.4, UP + 1.4)] },
-    { pts: round([[S * 0.5, -4], [S * 0.5, 4], [S * 0.68, 11.6], [S + 15, 12.6], [S + 15, -12.6], [S * 0.68, -11.6]], 2.4), holes: [ring([S, 0], 6.6, 9.8, -1.2, 1.2)] }, { pts: strap([[S * 0.44, 0, 1.3], [S - 9, 0, 1.3]], 4), up: true }],
-  // Lace: a girder, triangles all the way down.
-  girder: S => { const n = 4, d = (S - 26) / n; return [{ pts: round([[-13, -7], [-13, 7], [-6, 12.6], [S + 7, 12.6], [S + 14, 7], [S + 14, -7], [S + 7, -12.6], [-6, -12.6]], 4),
-    holes: [...Array.from({ length: n }, (_, i) => { const e = i % 2 ? 1 : -1, s = 13 + d * (i + 0.5); return round([[s - d + 1.8, e * 10], [s + d - 1.8, e * 10], [s, -e * 9]], 0.8); }), ring([S, 0], 6.4, 10.6, -1.3, 1.3)] }]; },
-  // Dusk: two bars crossed, and a hoop at each end, all out of the one plate.
-  cross: S => [{ pts: ring([0, 0], 10.4, 14.6, FWD - 0.5, TAU - FWD + 0.5) }, { pts: ring([S, 0], 11.8, 16.6, -2.1, 2.1) }, ...[-1, 1].flatMap(e => [{ pts: strap([[-1, e * 12, 2.9], [S - 9, -e * 11.8, 2.9]], 4) }, { pts: strap([[0, 0, 5.4], [6, e * 10, 2.4]], 4) }, { pts: strap([[S, 0, 5.6], [S - 6, e * 11.6, 2.4]], 4) }])],
+  // Rowlock: an oar, the old kind, with a blade like a leaf.
+  oar: S => [{ pts: strap([[0, 0, 13.6], [11, 0, 9.2], [S * 0.26, 0, 4.1], [S * 0.46, 0, 4.1], [S * 0.62, 0, 7.4], [S * 0.84, 0, 11.6], [S, 0, 11], [S + 7, 0, 8]]), holes: [ring([0, 0], 6.4, 10, UP - 1.4, UP + 1.4), ring([S, 0], 5.8, 8.2, -1.1, 1.1)] }, { pts: strap([[S * 0.44, 0, 1.3], [S - 9, 0, 1.3]], 4), up: true }],
+  // Lace: a girder, triangles all the way down, drawn in at the waist.
+  girder: S => { const n = 4, d = (S - 26) / n, W = s => 7.2 + 6 * ((s - S * 0.46) / (S * 0.5)) ** 2, side = Array.from({ length: 9 }, (_, i) => { const s = i / 8 * S; return [s, W(s)]; }); return [{ pts: round([...side, [S + 8, 11], [S + 14, 4], [S + 14, -4], [S + 8, -11], ...side.map(([s, o]) => [s, -o]).reverse(), [-10, -8], [-13, 0], [-10, 8]], 3),
+    holes: [...Array.from({ length: n }, (_, i) => { const e = i % 2 ? 1 : -1, s = 13 + d * (i + 0.5), a = s - d + 1.8, b = s + d - 1.8; return round([[a, e * (W(a) - 2.7)], [s, e * (W(s) - 2.7)], [b, e * (W(b) - 2.7)], [s, -e * (W(s) - 3.4)]], 0.7); }), ring([S, 0], 6.4, 10, -1.3, 1.3)] }]; },
+  // Dusk: an hourglass. Two bars that cross at a waist, cut as one, with a long window in each half and a hoop round the lower wheel.
+  cross: S => { const N = S * 0.42, W = s => 3.9 + 11.2 * Math.min(1, Math.abs(s - N) / (S - N)) ** 1.25, up = Array.from({ length: 13 }, (_, i) => { const s = S * i / 12; return [s, W(s)]; }), pane = (a, b, w) => round([[a, 0.7], ...Array.from({ length: 5 }, (_, i) => { const s = a + (b - a) * (i + 1) / 5; return [s, W(s) - w]; }), ...Array.from({ length: 5 }, (_, i) => { const s = b + (a - b) * i / 5; return [s, w - W(s)]; }), [a, -0.7]], 1.2);
+    return [{ pts: round([...up, ...arc([S, 0], 15.1, FWD, -FWD).slice(1, -1), ...up.map(([s, o]) => [s, -o]).reverse(), ...arc([0, 0], 11, -FWD, -UP - FWD).slice(1, -1)], 1), holes: [pane(N * 0.74, 9, 3.2), pane(N + 7, S - 8.5, 3.3), ring([S, 0], 6.4, 11.8, -1.75, 1.75)] }]; },
   // Gritstone: a wedge, wide at the top, with three round holes that shrink as it does.
   wedge: S => [{ pts: round([[-13, -10], [-13, 10], [-2, 16.4], [S + 3, 8.4], [S + 9, 4], [S + 9, -4], [S + 3, -8.4], [-2, -16.4]], 2.6), holes: [circle([S * 0.29, 0], 8.4), circle([S * 0.53, 0], 6.4), circle([S * 0.725, 0], 4.6)] }],
   // Bleuet: a strip of steel with a bend in it. In 1958 that was a cage.
   strip: S => [{ pts: strap([[0, 0, 7.4], [10, 2.4, 4.4], [S * 0.34, 6, 4], [S * 0.62, -4.6, 4], [S - 9, -2.4, 4.4], [S, 0, 7]]) }],
-  // Plenty: a lozenge, stamped, with one rib pressed in it so it won't bend.
-  pill: S => [{ pts: strap([[0, 0, 13.4], [S * 0.5, 0, 13.4], [S, 0, 13.4]]), holes: [] }, { pts: strap([[S * 0.26, 0, 5.2], [S * 0.74, 0, 5.2]], 5), up: true }, { pts: strap([[S * 0.27, 0, 3.1], [S * 0.73, 0, 3.1]], 5), up: 2 }],
+  // Plenty: a dog's bone, stamped, with one rib pressed in it so it won't bend.
+  bone: S => [{ pts: strap([[0, 0, 13.6], [S * 0.24, 0, 9.4], [S * 0.5, 0, 7.8], [S * 0.76, 0, 9.4], [S, 0, 13]]), holes: [] }, { pts: strap([[S * 0.26, 0, 4], [S * 0.74, 0, 4]], 5), up: true }, { pts: strap([[S * 0.27, 0, 2.2], [S * 0.73, 0, 2.2]], 5), up: 2 }],
 };

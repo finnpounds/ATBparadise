@@ -11,6 +11,7 @@
 import * as THREE from 'three';
 import { turned, box, ball, rod, loft, put, discX, strap, isFine } from './partMesh.js';
 import { cut, outline, smooth, circle, poly, along } from './houses.js';
+import { smoothRows } from './perches.js';
 
 export const v = (x, y, z) => new THREE.Vector3(x, y, z), TAU = Math.PI * 2, DARK = 0x1c1c1e, STEEL = 0x8d9096, BRIGHT = 0xe2e5ea, GOLD = 0xc2a25c, PALE = 0xb4bfcb;
 const at2 = (a, r, q = 0) => [Math.cos(a) * r - Math.sin(a) * q, Math.sin(a) * r + Math.cos(a) * q];
@@ -28,11 +29,12 @@ const eyes = () => [-1, 1].map(e => circle(e * 0.25, 0.02, 0.085, 8)), NOSE = [[
 const head = (g, M, size, plane, at, turn = 0, ink = 0x2a2c31) => { const c = Math.cos(turn) * size, s = Math.sin(turn) * size, q = p => p.map(([x, y]) => [x * c - y * s, x * s + y * c]); cut(g, M(ink), q(SEROW), 0.0006, 0.0001, plane, at, [...eyes(), NOSE].map(q)); };
 const bent = (o, at, x0 = 0.006) => { const q = o.geometry.attributes.position; for (let i = 0; i < q.count; i++) { const t = Math.max(0, Math.min(1, (q.getX(i) - x0) / (at(1).x - x0))); q.setY(i, q.getY(i) + at(t).y); } o.geometry.computeVertexNormals(); return o; };
 // A flat bar lever's blade cut from plate: row [how far down it, half its width], holes the same with a side: [[t, k], …].
-export const blade = (g, m, at, row, t, b, holes = []) => {
+export const blade = (g, m, at, rows, t, b, holes = []) => {
+  const row = rows.flatMap(([u, h], i) => { const q = rows[i + 1]; if (!q) return [[u, h]]; const n = Math.max(1, Math.round((q[0] - u) * (isFine() ? 22 : 8))); return Array.from({ length: n }, (_, k) => [u + (q[0] - u) * k / n, h + (q[1] - h) * k / n]); });      // enough of them to follow the bend
   const P = (u, k) => { const p = at(u), q = at(u + 0.01), dx = q.x - p.x, dz = q.z - p.z, l = Math.hypot(dx, dz); return [p.x - dz / l * k, p.z + dx / l * k]; };
   return bent(cut(g, m, [...row.map(([u, h]) => P(u, h)), ...row.map(([u, h]) => P(u, -h)).reverse()], t, b, 'xz', [0, 0, 0], holes.map(h => h.map(([u, k]) => P(u, k))), 2), at);
 };
-export const smoothBlade = (g, m, at, row) => loft(g, m, row.map(([t, w, h]) => [at(t), w, h]), v(0, 0, 1), 2.3, 14, 0.5);
+export const smoothBlade = (g, m, at, row) => smoothRows(g, m, at, row);
 export const upright = pts => pts.map(([a, b]) => [b, a]);                    // crankset counts its bolts round from the top, at2 from the front
 // Spider arms out to the bolt circle as one plate, w half wide at the root and tip.
 export const spider = (g, m, { x, outer, arms }, w0, w1, t, b, waist = 0.8) => { const pts = []; for (let k = 0; k < arms; k++) { const a = k / arms * TAU + 0.3, r0 = w0 / Math.tan(Math.PI / arms) * 1.02; pts.push(at2(a, r0, -w0), at2(a, (r0 + outer) / 2, -(w0 + w1) / 2 * waist), at2(a, outer, -w1)); for (let j = 1; j < 6; j++) { const q = -Math.PI / 2 + j / 6 * Math.PI; pts.push(at2(a, outer + Math.cos(q) * w1, Math.sin(q) * w1)); } pts.push(at2(a, outer, w1), at2(a, (r0 + outer) / 2, (w0 + w1) / 2 * waist), at2(a, r0, w0)); } cut(g, m, upright(pts), t, b, 'yz', [x, 0, 0], [], 3); };

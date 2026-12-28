@@ -27,6 +27,7 @@ import { TOP_STACK, TOOTH, RING_X, RING_STEP, ARM_X } from './geometry.js';
 import { madeBy } from './makers.js';
 import { houseOf } from './houses.js';
 import { gripLook, touchGrip, saddleLook, touchSaddle } from './holds.js';
+import { leverSpec, bladeAt, perch, ownBlade, dimples, triggerSpec, drawTrigger } from './perches.js';
 import { CAGES } from './cages.js';
 import { PATTERNS } from './treads.js';
 
@@ -1104,7 +1105,7 @@ export function rearMech(part, M, { lower = cageTo(part), axleY = 0.065, out = n
   else if (k.form?.cage) k.form.cage(g, { M, part, m: cageM, at, L, a, ru, rw, rl }); else cast(g, cageM, body, -0.0088, -0.0062, 0.0007, wins);      // form: a family that shapes these pieces itself (setlooks.js)
   cast(g, cageM, strap([[0.02, 0.001, 0.0105], [0.008, 0, 0.0085], [0, 0, 0.0058]]), -0.0089, -0.0062, 0.0007);
   if (!small && !cut2) cast(g, st.pulley || k === RD.paul ? cageM : dark, strap([[...at(0.94, -rl * 0.55), 0.0035], [...at(1.02, -rl * 1.12), 0.0026]]), -0.0084, 0.0112, 0.0007);   // the tab that keeps the chain in
-  if (cut2) { for (const { pts, holes, up } of cut2) if (!up) cast(g, st.cage || part.color === 0x26262a ? dark : steel, pts, 0.0089, 0.0107, 0.0004, holes); }
+  if (cut2) { for (const { pts, holes, up } of cut2) if (!up) cast(g, st.both ? cageM : st.cage || part.color === 0x26262a ? dark : steel, pts, 0.0089, 0.0107, 0.0004, holes); }
   else plateYZ(g, st.cage || part.color === 0x26262a ? dark : steel, strap([[...at(-0.02), ru * 0.8], [...at(0.5), rw * 0.75], [...at(1.02), rl * 0.78]]), 0.0098, 0.0018, part.drilled ? [0.3, 0.42, 0.54, 0.66].map(t => [...at(t), rw * 0.4, rw * 0.4, 0]) : []);
   for (const [z, y] of jock) bolt(z, y, -0.0092, 0.0042, bright, null);
   if (k.disc) for (const [z, y] of jock) discX(g, dark, 0.0072, 0.0012, -0.0092, y, z, 16);
@@ -1399,7 +1400,14 @@ export function orient(group, dir, mirror = dir.x < 0, up = UP) {
 // inboard side, a long four-finger blade (two-finger on V-brake levers) that bows out and down and ends in
 // a ball; hydraulic levers carry a master cylinder and a reservoir with a cap on top.
 export function lever(part, M) {
-  const g = new THREE.Group(), c = M(part.color ?? SILVER), dark = M(BLACK), steel = M(STEEL), bright = M(0xd8dbe0);
+  const g = new THREE.Group(), c = M(part.color ?? SILVER), dark = M(BLACK), steel = M(STEEL), bright = M(0xd8dbe0), spec = PAUL[pid(part)] ? null : leverSpec(part);
+  if (spec) perch(g, spec, { M, part, c });                              // a body of its own (perches.js), the blade from its groupset's look
+  if (spec && !part.drilled) {
+    const at = bladeAt(spec, part.pull === 'long'), mine = houseOf(part);
+    if (mine?.blade) { mine.blade(g, { M, part, c, at }); if (spec.dimples && FINE) dimples(g, M, at, 4); } else ownBlade(g, spec, { M, part, c, at });
+    return bake(g);
+  }
+  if (!spec) {
   turned(g, c, [[-0.0072, 0.0114], [-0.0072, 0.0134], [-0.006, 0.0146], [0.006, 0.0146], [0.0072, 0.0134], [0.0072, 0.0114]], [0, 0, 0], 16);   // the band round the bar
   box(g, c, [0.0132, 0.0085, 0.013], [0, -0.0165, 0.003]);                                         // its ears, split, and the clamp bolt up through them
   box(g, dark, [0.0136, 0.0088, 0.0012], [0, -0.0165, 0.0035]);
@@ -1413,6 +1421,7 @@ export function lever(part, M) {
   put(g, bodyG, c);
   rod(g, steel, 0.0046, v(0.006, -0.0132, 0.04), v(0.006, 0.0092, 0.04), 12);                      // the pivot bolt, its head on top
   rod(g, dark, 0.0021, v(0.006, 0.009, 0.04), v(0.006, 0.0095, 0.04), 6);
+  }
   // The blade: a bowed strip, wider at its root, out over the grip and ending in a ball.
   const len = part.pull === 'long' ? 0.085 : 0.11, pts = [];
   // One smooth forged piece: its outline seen from above, swept down a little along its length.
@@ -1441,6 +1450,7 @@ export function lever(part, M) {
   put(g, bg, c);
   ball(g, c, 0.0058, [pts[N].x, pts[N].y, pts[N].z]);
   }
+  if (spec) return bake(g);
   if (part.hose) {                                                                               // master cylinder and reservoir
     put(g, new THREE.CylinderGeometry(0.0075, 0.0075, 0.038, 12), c, [-0.012, 0.012, 0.022], [0, 0, Math.PI / 2]);
     put(g, new THREE.ExtrudeGeometry(new THREE.Shape(softened([[-0.024, 0.008], [0.009, 0.008], [0.009, 0.028], [-0.024, 0.028]].map(p => new THREE.Vector2(...p)), 0.006)), { depth: 0.008, bevelEnabled: true, bevelThickness: 0.001, bevelSize: 0.001, bevelSegments: 2 }).rotateX(Math.PI / 2), c, [0, 0.0275, 0]);
@@ -1560,7 +1570,8 @@ export function shifter(part, M) {
       const a = k / 8 * Math.PI * 2;
       box(g, M(own?.ribs?.[k % own.ribs.length] ?? part.accent ?? 0x3a3a3e), [0.045, 0.004, 0.004], [0.037, Math.cos(a) * 0.02, Math.sin(a) * 0.02], [a, 0, 0]);
     }
-  } else {
+  } else if (triggerSpec(part)) drawTrigger(g, triggerSpec(part), { M, part, c });
+  else {
     hoopX(g, c, 0.0125, 0.0035);
     if (type === 'thumb' && own?.thumb) own.thumb(g, { M, part, c });
     else if (type === 'thumb' && st.thumb === 'suntour') {     // SunTour: a round ratchet dome, a lever with a black tip
@@ -2372,7 +2383,7 @@ export function tyre(part, M, { R = 0.335, w = (Object.values(part.fit ?? {})[0]
 // them on the sidewall between the tread's shoulder and the bead, dark on a tan wall and light on a black one.
 const LABELS = new Map();
 // Coloured sidewalls: tan (gumwall) and grey (Vittoria's anthracite). Black walls are the tread's rubber.
-export const WALLS = { tan: 0xb98a55, grey: 0x5c5f63 };
+export const WALLS = { tan: 0xb98a55, grey: 0x5c5f63, cream: 0xe6dcc2 };
 // The colour of a tyre's walls where they are not its tread's rubber: a black wall under a coloured tread is drawn too.
 export const wallOf = tyre => WALLS[tyre.wall] ?? (tyre.tread != null ? RUBBER : null);
 // A tread's middle in another colour (`stripe`): a band just over the casing (radius w round a circle of radius c), as a lathe's points.
@@ -2393,7 +2404,7 @@ function wordsTexture(text, ink) {
   return { tex, aspect: tex.userData.aspect };
 }
 export function tyreLabels(part, R, w) {
-  const walled = !!WALLS[part.wall], c0 = R - w - (walled ? 0.007 : 0), sx = walled ? 1.07 : 1, plain = part.wall === 'tan' ? '#2a2420' : '#d9d9d4';
+  const walled = !!WALLS[part.wall], c0 = R - w - (walled ? 0.007 : 0), sx = walled ? 1.07 : 1, plain = part.wall === 'tan' || part.wall === 'cream' ? '#2a2420' : '#d9d9d4';
   const out = [];
   const label = (text, at, ink = plain) => {
     const { tex, aspect } = wordsTexture(text, ink);

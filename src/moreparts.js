@@ -21,6 +21,18 @@ export const MORE_PARTS = {
     { by: 'zugvogel', id: 'zugvogel-flotter-otto', name: 'Flotter Otto', year: 2004, knob: 0.1, wall: 'black', grade: 1, fit: { '26': ['26 × 1.25', 32], '700c': ['700 × 32', 32] }, says: 'Otto delivers letters. He has never been late, and he has never been anywhere else.' },
     { by: 'bigpickle', id: 'bigpickle-gherkin', name: 'Gherkin', year: 2012, knob: 0.05, wall: 'black', grade: 0, fit: { '20': ['20 × 1.5', 38], '700c': ['700 × 38', 38] }, says: 'The little one. It is on every folding bike in the shed at the ferry.' },
     { by: 'prickle', id: 'prickle-burr', name: 'Burr', year: 1991, knob: 0.9, wall: 'tan', grade: 2, fit: { '20': ['20 × 2.1', 54], '700c': ['29 × 2.1', 54] }, says: 'Comes home on your socks.' },
+    // Big ones (Finn, 2026-12-28, 21:14Z: "more large tires because they're awesome"). Up to 2.6 for the ordinary bikes with room, plus sizes, and two for the snow and the beach.
+    { by: 'kuma', id: 'kuma-hearth', name: 'Hearth', tubeless: true, year: 2016, knob: 0.94, wall: 'tan', grade: 2, fit: { '26': ['26 × 2.5', 63], '650b': ['27.5 × 2.6', 66], '700c': ['29 × 2.6', 66] }, says: 'An Ember that somebody sat up with all night.' },
+    { by: 'supernormale', id: 'supernormale-doppio', name: 'Doppio', tubeless: true, year: 2024, knob: 0.35, wall: 'tan', grade: 2, fit: { '26': ['26 × 2.35', 60], '650b': ['27.5 × 2.4', 61], '700c': ['29 × 2.4', 61] }, says: 'The same thing twice. The poster folds out.' },
+    { by: 'belleroute', id: 'belleroute-eiderdown-pass', name: 'Eiderdown Pass', tubeless: true, year: 2021, knob: 0, wall: 'tan', grade: 3, fit: { '26': ['26 × 2.6', 66], '650b': ['650b × 60', 60], '700c': ['700 × 60', 60] }, says: 'Eighteen pounds in the back, fifteen in the front, and do not tell the shop.' },
+    { by: 'tasso', id: 'tasso-cinghiale', name: 'Cinghiale', tubeless: true, year: 2020, knob: 0.98, wall: 'grey', grade: 3, fit: { '26': ['26 × 2.6', 66], '650b': ['27.5 × 2.6', 66], '700c': ['29 × 2.6', 66] }, says: 'The wild boar. It does not go round things.' },
+    { by: 'oxcart', id: 'oxcart-hay-wagon', name: 'Hay Wagon', tubeless: true, year: 2021, knob: 0.5, wall: 'tan', grade: 1, fit: { '650b': ['27.5 × 2.8', 71], '700c': ['29 × 2.8', 71] }, says: 'Slow to get going. After that you will need a field to stop in.' },
+    { by: 'prickle', id: 'prickle-thicket', name: 'Thicket', year: 1994, knob: 1, wall: 'tan', grade: 2, fit: { '20': ['20 × 2.4', 61], '26': ['26 × 2.4', 61] }, says: 'They were told that nobody needed one that big. It was 1994. They were early.' },
+    { by: 'zugvogel', id: 'zugvogel-runde-renate', name: 'Runde Renate', year: 2009, knob: 0.1, wall: 'cream', grade: 1, fit: { '20': ['20 × 2.35', 60], '26': ['26 × 2.5', 63], '700c': ['28 × 2.35', 60] }, says: 'Renate has been to the lake. Renate is going to the lake again.' },
+    { by: 'pemberton', id: 'pemberton-balloon', name: 'Balloon', year: 1938, knob: 0.05, wall: 'cream', grade: 1, fit: { '26': ['26 × 2.125', 54], '700c': ['28 × 2.0', 50] }, says: 'Four of them held up a delivery bike, two hams and the boy.' },
+    { by: 'trailmix', id: 'trailmix-boulder-pie', name: 'Boulder Pie', tubeless: true, year: 2016, knob: 1, wall: 'black', grade: 2, fit: { '26': ['26 × 2.8', 71], '650b': ['27.5 × 3.0', 76], '700c': ['29 × 3.0', 76] }, says: 'Chunky.' },
+    { by: 'grumble', id: 'grumble-porridge', name: 'Porridge', tubeless: true, winter: true, year: 2013, knob: 0.5, wall: 'tan', grade: 2, fit: { '26': ['26 × 4.0', 101] }, says: 'Thick, warm, and it is what there is.' },
+    { by: 'bigpickle', id: 'bigpickle-whole-jar', name: 'Whole Jar', tubeless: true, winter: true, year: 2015, knob: 0.15, wall: 'cream', grade: 2, fit: { '26': ['26 × 4.25', 105] }, says: 'For the beach. You will hear it on the pavement before you see it.' },
   ],
   cranks: [
     { ...DUSK, id: 'violet-dusk-cranks', name: 'Dusk crankset, 44/32/22', rings: [44, 32, 22], arms: 5, bcd: 94, inner: 58, saves: 110, says: 'Cut out of one bar by a machine that ran all night. You could hear it from the tattoo place.' },
@@ -106,8 +118,12 @@ export const MORE_BOXES = [
 const GRAY = 0x8a8d90, RED = 0x963a38;
 const TAN = { 'Tan wall': { wall: 'tan' }, 'Tan wall, gray tread': { wall: 'tan', tread: GRAY }, 'Tan wall, red tread': { wall: 'tan', tread: RED } };
 const FOG = { 'Gray wall': { wall: 'grey' }, 'Gray wall, gray tread': { wall: 'grey', tread: GRAY }, Black: { wall: 'black' } };
+const CREAM = { 'Cream wall': { wall: 'cream' }, 'Tan wall': { wall: 'tan' }, Black: { wall: 'black' } };
 export const MORE_COLOURS = {
   'supernormale-bianco': ['Tan wall', TAN], 'supernormale-americano': ['Tan wall', TAN], 'prickle-burr': ['Tan wall', { 'Tan wall': TAN['Tan wall'], 'Tan wall, red tread': TAN['Tan wall, red tread'], Black: FOG.Black }],
+  'supernormale-doppio': ['Tan wall', TAN], 'kuma-hearth': ['Tan wall', { 'Tan wall': TAN['Tan wall'], 'Tan wall, gray tread': TAN['Tan wall, gray tread'], Black: FOG.Black }], 'tasso-cinghiale': ['Gray wall', FOG],
+  'prickle-thicket': ['Tan wall', { 'Tan wall': TAN['Tan wall'], 'Tan wall, red tread': TAN['Tan wall, red tread'], Black: FOG.Black }], 'grumble-porridge': ['Tan wall', { 'Tan wall': TAN['Tan wall'], Black: FOG.Black }],
+  'zugvogel-runde-renate': ['Cream wall', CREAM], 'pemberton-balloon': ['Cream wall', { ...CREAM, 'All cream': { wall: 'cream', tread: 0xe0d6bc } }], 'bigpickle-whole-jar': ['Cream wall', CREAM],
   'kuma-kindling': ['Tan wall', { 'Tan wall': TAN['Tan wall'], 'Tan wall, gray tread': TAN['Tan wall, gray tread'], Black: FOG.Black }],
   'tasso-asfalto': ['Gray wall', FOG], 'tasso-lepre': ['Gray wall', FOG], 'tasso-istrice': ['Gray wall', FOG],
 };
