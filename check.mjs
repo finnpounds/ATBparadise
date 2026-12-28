@@ -9356,11 +9356,12 @@ if (!process.env.MAP) { // The 8:15 (docs/train.md): its table holds what its ch
       const { BOUGHS } = await import('./src/skills.js'), { TEACH } = await import('./src/year/learn.js'), { readFileSync } = await import('fs'), hung = readFileSync('src/treethings.js', 'utf8'), shelf = readFileSync('src/year/shelf.js', 'utf8'), ids = L.ALL_SIDES.map(q => q.id), { RIDER } = await import('./src/saves.js');
       if (new Set(ids).size !== ids.length) bad.push('two side quests under one name');
       for (const q of L.ALL_SIDES) { const w = Sd.SIDE[L.wordsOf(q)]; if (!w?.name || !w.note || !w.take || !w.thing || !w.done) bad.push(`nobody says anything about ${q.id}`); if (!shelf.includes(`  ${q.id}: [`)) bad.push(`nothing on the shelf for ${q.id}`); }
+      for (const [map, l] of Object.entries(L.NINE)) { if (l.length !== 9) bad.push(`${map} has ${l.length} things for the tree, not nine`); for (const id of l) if (!shelf.includes(`  ${id}: [`) || !(L.ALL_SIDES.some(q => q.id === id) || Sd.SIDE.lent[id])) bad.push(`nothing hangs on the tree for ${id}`); }
       for (const [id, w] of Object.entries(Sd.SIDE)) for (const k of ['ask', 'done', 'after', 'lost']) if (Array.isArray(w[k]) && w[k].length > 4) bad.push(`SIDE.${id}.${k} goes on for ${w[k].length} lines`);
       for (const b of BOUGHS) { if (!TEACH[b.id]) bad.push(`nobody teaches ${b.id}`); for (const k of b.skills) if (!new RegExp(`\\b${k.id}: \\[|\\['${k.id}', '`).test(hung)) bad.push(`nothing hangs on the tree for ${k.id}`); }
       for (const k of ['sides', 'teachers']) if (!RIDER.includes(k)) bad.push(`${k} stays on the island it was saved on`);
     }
-    for (const q of L.SIDES[MAP_ID] ?? []) for (const [x, z] of [q.at, ...q.spots ?? [], q.end].filter(Boolean)) {
+    for (const q of L.SIDES[MAP_ID] ?? []) for (const [x, z] of [q.at, ...q.spots ?? [], q.end, q.home].filter(Boolean)) {
       let clear = 0; for (let a = 0; a < 12; a++) { const u = x + Math.sin(a * Math.PI / 6) * 1.8, v = z + Math.cos(a * Math.PI / 6) * 1.8; if (W.surfaceAt(u, v) !== 'water' && !W.bikeBlocked(u, v, 0, W.height(u, v))) clear++; }
       if (W.surfaceAt(x, z) === 'water' || clear < 4) bad.push(`${q.id} is hard to get to at ${x}, ${z}`);
     }
@@ -9659,6 +9660,18 @@ if (!process.env.MAP) { // The 8:15 (docs/train.md): its table holds what its ch
     console.log(`\nLast Chair: ${boxes.length} solid boxes, ${Object.keys(L.FOLK).length} people, ${L.SEATS.length} seats, ${seen.size / N / N | 0} m2 to walk about on`);
   }
   if (bad.length) fail.push(`the ski town: ${[...new Set(bad)].slice(0, 12).join('; ')}`);
+}
+{                             // the puddles that turn the year (seasonPuddles.js): flat, on grass, clear of trails, trees and walls; and half a year twice is where you were
+  const { SPOTS, SIZE, across } = await import('./src/seasonPuddles.js'), spots = SPOTS[MAP_ID] ?? [], bad = [];
+  for (const [x, z] of spots) {
+    const [d, p, i] = world.nearestPath(x, z), ys = Array.from({ length: 12 }, (_, k) => world.height(x + SIZE.a * Math.sin(k * 0.524), z + SIZE.a * Math.cos(k * 0.524))), at = `at ${x}, ${z}`;
+    if (Math.max(...ys) - Math.min(...ys) > 0.4) bad.push(`not flat ${at}`);
+    if (world.surfaceAt(x, z) !== 'grass' || p && d < world.halfAt(p, i) + SIZE.b) bad.push(`on a trail, a road or water ${at}`);
+    if (world.blocked(x, z) || world.TREES.some(t => Math.hypot(t[0] - x, t[1] - z) < SIZE.a)) bad.push(`something stands in it ${at}`);
+  }
+  for (const t of [0.5, 4, 8.9]) for (const h of ['turn', 'spring', 'winter']) { const a = across(t, h), b = across(a.year, a.held); if (Math.abs(b.year - t) > 1e-9 || b.held !== h) bad.push('twice through is not back again'); }
+  if (spots.length) console.log(`${spots.length} puddles that turn the year`);
+  if (bad.length) fail.push(`the season puddles: ${[...new Set(bad)].join('; ')}`);
 }
 // Explore, open (Finn, 2026-12-28: "it should probably just be full archipelago access ... all lifts running and everything"; repairs.js openUp): nothing stands
 // still, nothing is locked, everybody who asks a favour is somewhere to be found, and the long story put by comes back exactly as it was. Moves people, so it is last.

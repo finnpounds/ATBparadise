@@ -15,10 +15,11 @@ import { quest } from '../pay.js';
 import { load, noted } from '../second/save.js';
 import { people, PEOPLE } from './kit.js';
 import { has } from './tools.js';
-import { SIDES, wordsOf } from './sidelist.js';
+import { SIDES, wordsOf, NINE, hung, THREE_OF } from './sidelist.js';
 import { sketch } from './sketch.js';
 import { shelf } from './shelf.js';
 import { teaching } from './learn.js';
+import { finn } from './finn.js';
 import { SIDE, TREE } from './words.js';
 
 const PI = Math.PI, WOOD = 0x8a6640, PALE = 0xb98a52, IRON = 0x3a3f44, PAY = quest(4);
@@ -41,7 +42,7 @@ export function besides(D) {
   const chat = function* (F, lines) { for (const w of lines) { const m = D.me(), n = /^(\w+): /.exec(w)?.[1]; F?.see(V(m.x, m.y + 1.5, m.z)); if (n) kit.murmur(n, w); yield* S.line(w); } F?.see(null); };
   const meet = function* (q, W, F, lines = W.ask) { const s = all[q.id]; if (s.told) return; now[q.id] = { title: W.name, note: W.note, at: spot(F)() ?? { x: F.want.x, z: F.want.z } }; yield* D.taken(spot(F), W.take, 3.4); yield* chat(F, lines); s.told = 1; follow(q.id); keep(); };
   const aim = (q, title, at, note) => { now[q.id] = { title, at, note: note ?? SIDE[wordsOf(q)].then ?? SIDE[wordsOf(q)].note }; };
-  const finish = function* (q, W) { const s = all[q.id]; if (s.done) return; s.done = 1; delete now[q.id]; unfollow(q.id); state.caps += PAY; sound.coin?.(); keep(); S.say(`${W.thing}. It’s on the shelf by your shed. +${PAY} caps`, 4.5); yield* S.wait(1); };
+  const finish = function* (q, W) { const s = all[q.id]; if (s.done) return; s.done = 1; delete now[q.id]; unfollow(q.id); state.caps += PAY; sound.coin?.(); keep(); if (!NINE[MAP_ID]?.includes(q.id)) { S.say(`${W.thing}. It’s on the shelf by your shed. +${PAY} caps`, 4.5); yield* S.wait(1); } };
   const linger = function* (F, W) { if (W.after) for (;;) { yield* D.taken(spot(F), W.take, 3.4); yield* chat(F, W.after); } };
   // Each of some places in any order: made(i) draws what is there; got(i, n) happens at it, and is done with.
   const round = function* (q, title, words, r, made, got) {
@@ -138,6 +139,14 @@ export function besides(D) {
       yield* linger(ines, W);
     },
 
+    // ---- The horse on the platform (finn.js). ----
+    *finn(q, W) {
+      const s = all[q.id];
+      yield* finn(D, q, W, { s, far, stand, keep, chat, evening: c.part === 'dusk', part: c.part, aim: (title, at) => aim(q, title, at), finish: () => finish(q, W),
+        hal: () => c.part === 'dusk' && !(D.about?.Hal && !D.about.Hal.gone) ? who('Hal', [q.at[0] - 1.5, q.at[1] + 1.2, 2]) : null,
+        *meet(at, F, lines) { now[q.id] = { title: W.name, note: W.note, at: at() }; yield* D.taken(at, W.take, 4); yield* chat(F, lines); s.told = 1; follow(q.id); keep(); } });
+    },
+
     // ---- A flat, and the pump that Mo gave you. ----
     *flat(q, W) {
       const s = all[q.id]; if (s.done) return; const [x, z, f] = q.at, dot = who('Dot', q.at), bike = buildBike(bikeFor(), { rider: false }), bx = x + Math.cos(f) * 1.1, bz = z - Math.sin(f) * 1.1; stand(bike, bx, bz, f + 0.3, -0.035); bike.rotation.z = 0.05; now[q.id] = { title: W.name, note: W.note, at: { x, z } };
@@ -205,10 +214,12 @@ export function besides(D) {
 
   // Whoever has begun to teach you since you were last told, said once.
   const news = function* () { const known = state.teachers ??= teaching(noted); for (;;) { if (window.school?.shows?.()) for (const n of teaching(noted)) if (!known.includes(n)) { known.push(n); yield* S.wait(6); yield* hush(); S.say(TREE.opened(n), 4.5); keep(); yield* S.wait(5); } yield* S.wait(2); } };
+  // One more of the island's nine is on your tree: what it is, and how many that makes.
+  const strung = function* () { const seen = new Set(hung(MAP_ID, state, noted)); for (;;) { const l = hung(MAP_ID, state, noted), id = l.find(k => !seen.has(k)); if (id) { seen.add(id); const n = l.length; yield* S.wait(0.6); yield* hush(); S.say(SIDE.strung(SIDE[id]?.thing ?? SIDE.lent[id], n, n < THREE_OF ? THREE_OF : NINE[MAP_ID].length), 5); keep(); yield* S.wait(2); } yield* S.wait(0.5); } };
   const going = new Set();
   S.par((function* () {
-    while (!S.quiet) yield; if (MAP_ID === 'tutorial') shelf(D, all); S.par(news());
+    while (!S.quiet) yield; if (MAP_ID === 'tutorial') shelf(D, all); S.par(news()); if (NINE[MAP_ID]) S.par(strung());
     for (;;) { for (const q of list) if (!going.has(q.id) && (all[q.id]?.done ? q.open(c) && wordsOf(q) !== 'sketches' : q.open(c))) { going.add(q.id); all[q.id] ??= {}; S.par(RUN[q.id](q, SIDE[wordsOf(q)])); } yield* S.wait(1); }
   })());
-  D.sideJobs = () => Object.entries(now).map(([id, o]) => ({ id: `side:${id}`, group: SIDE.group, title: o.title, note: o.note, at: o.at }));
+  D.sideJobs = () => Object.entries(now).map(([id, o]) => ({ id: `side:${id}`, group: NINE[MAP_ID]?.includes(id) ? SIDE.nine : SIDE.group, title: o.title, note: o.note, at: o.at }));
 }

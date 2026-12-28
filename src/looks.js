@@ -138,7 +138,8 @@ export function reflections(renderer, scene, camera, sheets, waterMat, on, farLa
   function nearestPool(cam) {
     const now = performance.now(), dt = Math.min(0.1, (now - poolAt) / 1000); poolAt = now;
     let next = null, d0 = POOL;
-    if (pools.on()) for (const p of pools.list) {
+    const wet = pools.on(); if (wet || pools.always?.()) for (const p of pools.list) {
+      if (!wet && !p.always) continue;
       const dx = p.x - cam.position.x, dz = p.z - cam.position.z;
       if (Math.abs(dx) > POOL + 4 || Math.abs(dz) > POOL + 4) continue;
       const d = Math.max(0, Math.hypot(dx, dz) - p.a) * (p === shown ? 0.7 : 1);
@@ -165,7 +166,7 @@ export function reflections(renderer, scene, camera, sheets, waterMat, on, farLa
     mirror.up.set(0, 1, 0).applyQuaternion(cam.quaternion).reflect(normal);
     mirror.lookAt(look.x, 2 * y0 - look.y, look.z);
     const F = LIGHT.wlFar.value, near0 = F.z, open = F.x > 0.5 && !pool, reach = Math.min(pool ? POOL_REACH : open ? WOODS : REACH, cam.far, near0);   // open: the far land shows
-    mirror.near = cam.near; mirror.far = open ? cam.far : reach; mirror.projectionMatrix.copy(cam.projectionMatrix);
+    mirror.near = cam.near; mirror.far = open || pool?.sky ? cam.far : reach; mirror.projectionMatrix.copy(cam.projectionMatrix);
     const e = mirror.projectionMatrix.elements;
     e[0] /= MARGIN; e[5] /= MARGIN;           // a little wider than the view: ripples look past its edges
     e[10] = -(mirror.far + mirror.near) / (mirror.far - mirror.near); e[14] = -2 * mirror.far * mirror.near / (mirror.far - mirror.near);
@@ -179,7 +180,7 @@ export function reflections(renderer, scene, camera, sheets, waterMat, on, farLa
     q.set((Math.sign(clip.x) + e[8]) / e[0], (Math.sign(clip.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]);
     clip.multiplyScalar(2 / clip.dot(q));
     e[2] = clip.x; e[6] = clip.y; e[10] = clip.z + 1; e[14] = clip.w;
-    const other = LIGHT.wlOther.value; if (BELOW.shows !== null) LIGHT.wlOther.value = BELOW.shows;
+    const other = LIGHT.wlOther.value; const shows = pool?.shows ?? BELOW.shows; if (shows !== null) LIGHT.wlOther.value = shows;
     const auto = renderer.shadowMap.autoUpdate, was = renderer.getRenderTarget(), bg = s.background, alpha = renderer.getClearAlpha();
     renderer.getClearColor(CLEAR);
     renderer.shadowMap.autoUpdate = false;

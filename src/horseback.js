@@ -19,7 +19,7 @@ export const ALL_SHOES = Object.values(PLACES).reduce((n, l) => n + l.length, 0)
 export function createHorseback({ scene, world, camera, bike, state, sound, livestock, activities, who, rumble, toast, earn, save, found = () => {}, setFov }) {
   const rider = createRiderOn({ scene, who }), noise = createHorseSound(sound), tally = () => state.horse ??= { rides: 0, far: 0, flips: 0, wall: 0, shoes: {}, hoists: {} };
   const places = createHorsePlaces({ scene, world, has: (k, c) => !!state.horse?.[k]?.[c.id] }), dust = createDust(scene);
-  let h = null, beast = null, left = null, mount = 1, yaw = 0, pitch = -0.12, idle = 9, at = { x: 0, y: 0, z: 0, far: 6 }, fresh = true, locked = false, told = 0, rose = 0, feet = [0, 0, 0, 0], quiet = 0, mx = 0, my = 0, noLift = null, last = null, hand = null, up = null;
+  let h = null, beast = null, left = null, mount = 1, yaw = 0, pitch = -0.12, idle = 9, at = { x: 0, y: 0, z: 0, far: 6 }, fresh = true, locked = false, told = 0, rose = 0, feet = [0, 0, 0, 0], quiet = 0, mx = 0, my = 0, noLift = null, balk = 0, last = null, hand = null, up = null;
   addEventListener('mousemove', e => { if (h && document.pointerLockElement && Math.abs(e.movementX) + Math.abs(e.movementY) < 200) { mx += e.movementX; my += e.movementY; } });
   addEventListener('mousedown', e => { if (h && !document.pointerLockElement && !document.body.classList.contains('touching') && !e.target.closest?.('button, input, select, #settings, #workshop, #bigmap, #startcard')) document.body.requestPointerLock?.(); });
   const finger = { id: null, x: 0, y: 0 };                // on a phone a finger dragged over the view looks round, as on foot
@@ -78,8 +78,12 @@ export function createHorseback({ scene, world, camera, bike, state, sound, live
       if (locked && !input.jump && !input.run && !input.drift && !input.move && !input.stomp) locked = false;
       if (mount < 1) mount = Math.min(1, mount + dt / MOUNT);
       const lx = input.lookX * 2.7, ly = input.lookY * 1.7; yaw = wrap(yaw - lx * dt - mx * 0.0024); pitch = clamp(pitch + ly * dt - my * 0.0018, -1.05, 0.7); idle = lx || ly || mx || my ? 0 : idle + dt; mx = my = 0;
-      const m = Math.min(1, Math.hypot(input.x, input.z)), way = input.along ? h.heading : yaw, s = Math.sin(way), c = Math.cos(way), wx = s * input.z - c * input.x, wz = c * input.z + s * input.x, l = Math.hypot(wx, wz) || 1, still = mount < 1;
-      const before = h.stride, x0 = h.x, z0 = h.z, ev = stepHorse(h, { dx: wx / l, dz: wz / l, m: still ? 0 : m, run: !!input.run && !locked, jump: !!input.jump && !locked && !still, drift: free && (input.along ? driftAiming(h, input.drift, input.x) : !!input.drift), move: free && !!input.move, stomp: free && !!input.stomp }, dt, world), on = under();
+      const m = Math.min(1, Math.hypot(input.x, input.z)), way = input.along ? h.heading : yaw, s = Math.sin(way), c = Math.cos(way), wx = s * input.z - c * input.x, wz = c * input.z + s * input.x, l = Math.hypot(wx, wz) || 1, still = mount < 1; let no = false;
+      if (B.shy && h.grounded && !h.rail) {                  // one that won't step in a puddle (year/finn.js): over it at a run, and not a step nearer at a walk
+        const v = Math.hypot(h.vx, h.vz), ahead = r => { const u = v > 0.6 ? [h.vx / v, h.vz / v] : [wx / l, wz / l]; return B.shy(h.x + u[0] * r, h.z + u[1] * r); };
+        if (v > 4.5) { if (ahead(0.9 + v * 0.16) && !B.shy(h.x, h.z)) input = { ...input, jump: !h.held }; } else if (m > 0.1 && !B.shy(h.x, h.z) && B.shy(h.x + wx / l * 1.5, h.z + wz / l * 1.5)) { input = { ...input, x: 0, z: 0 }; no = true; if ((balk -= dt) < 0) { balk = 2.4; noise.snort(); } }
+      }
+      const before = h.stride, x0 = h.x, z0 = h.z, ev = stepHorse(h, { dx: wx / l, dz: wz / l, m: still || no ? 0 : m, run: !!input.run && !locked, jump: !!input.jump && !locked && !still, drift: free && (input.along ? driftAiming(h, input.drift, input.x) : !!input.drift), move: free && !!input.move, stomp: free && !!input.stomp }, dt, world), on = under();
       if (h.speed > 1 && idle > 1 && !document.pointerLockElement && !h.wall) yaw = wrap(yaw + drift(yaw, Math.atan2(h.vx, h.vz), h.speed) * Math.min(1, idle - 1) * dt * 1.5);
       t.far += Math.hypot(h.x - x0, h.z - z0);
       for (const e of ev) {

@@ -5,7 +5,8 @@ import { HOLES } from '../venues.js';
 import { give } from './tools.js';
 import { lending } from './lend.js';
 import { people, note, noted } from './kit.js';
-import { MO, WALT, DAY } from './words.js';
+import { MO, WALT, DAY, SIDE } from './words.js';
+import { NINE } from './sidelist.js';
 
 export const BOTH = ['mo', 'walt'];
 export function lenders(D, K) {
@@ -30,7 +31,7 @@ export function lenders(D, K) {
   }
   const at = { mo: moAt(), walt: { x: P.quay.x, z: P.quay.z } };
   return {
-    jobs: (who = BOTH) => who.flatMap(k => { const { line } = lending({ told: noted(k + 'Told'), done: noted(k) }), W = DAY[k]; return line ? [{ id: k, group: 'People', title: line === 'then' ? W.then : !noted('lift') && W.early || W.title, note: line === 'then' ? W.how : W.note, at: at[k] }] : []; }),
+    jobs: (who = BOTH) => who.flatMap(k => { const { line } = lending({ told: noted(k + 'Told'), done: noted(k) }), W = DAY[k]; return line ? [{ id: k, group: NINE.tutorial.includes(k) ? SIDE.nine : 'People', title: line === 'then' ? W.then : !noted('lift') && W.early || W.title, note: line === 'then' ? W.how : W.note, at: at[k] }] : []; }),
     put(who = BOTH) {
       const st = D.state;
       if (who.includes('mo')) {
