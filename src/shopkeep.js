@@ -152,6 +152,8 @@ export function hello(shop, state) {
   if (sky) return sky;
   const worn = (shop + restock(state)) % 2 === 0 && remarkOn(state, restock(state));   // every other restock, what you have on
   if (worn) return worn;
+  const told = p.frame.lore, turn = Math.floor(shop + restock(state));       // one of the world's own frames under you (worldframes.js): something about it, one visit in three
+  if (told && turn % 3 === 0) return `${p.frame.name}! ${told[turn % told.length]}`;
   const own = PRIDE[MAP_ID], lines = !own ? HELLO[kindAt(shop)] : /Screw/.test(WORKSHOPS[shop].name) ? own.hardware : [...own.counter, ...HELLO[kindAt(shop)]];
   return lines[(shop + restock(state)) % lines.length];
 }
