@@ -34,10 +34,10 @@ export function clock(k, x, y, z, c, { r = 0.32, yaw = Math.PI / 2, hang = 0.3, 
     k.ring(r + 0.02, 0.06, 14, c, 0.17);
   });
 }
-export function lampPost(k, x, z, c, { tall = 3.1, y = TOP, arm = 0 } = {}) {
+export function lampPost(k, x, z, c, { tall = 2.45, y = TOP, arm = 0 } = {}) {
   k.rod([x, y, z], [x, y + 0.5, z], 0.11, 0.07, 6, c); k.rod([x, y + 0.5, z], [x, y + tall, z], 0.05, 0.04, 6, c, false);
-  if (arm) { let p = null; for (let i = 0; i <= 5; i++) { const t = i / 5 * Math.PI, q = [x + arm * (1 - Math.cos(t)) / 2, y + tall + 0.35 * Math.sin(t), z]; if (p) k.bar(p, q, 0.045, c); p = q; } k.lamp(x + arm, y + tall - 0.14, z, { size: 0.2, tall: 0.24, hood: c, reach: 5 }); }
-  else k.lamp(x, y + tall + 0.16, z, { size: 0.22, tall: 0.3, hood: c, reach: 5 });
+  if (arm) { let p = null; for (let i = 0; i <= 5; i++) { const t = i / 5 * Math.PI, q = [x + arm * (1 - Math.cos(t)) / 2, y + tall + 0.35 * Math.sin(t), z]; if (p) k.bar(p, q, 0.045, c); p = q; } k.lamp(x + arm, y + tall - 0.14, z, { size: 0.2, tall: 0.24, hood: c, reach: 4.6, power: 1.15 }); }
+  else k.lamp(x, y + tall + 0.16, z, { size: 0.22, tall: 0.3, hood: c, reach: 4.6, power: 1.15 });
 }
 // A bench by the wall, its back to -z.
 export function seat(k, x, z, w, c, iron, { y = TOP, back = true } = {}) {

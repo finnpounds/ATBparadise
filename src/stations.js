@@ -182,7 +182,7 @@ function build(world) {
     R.halt = { ...S, y: y + 0.12, s: h }; floors.push({ k: 'station', x: at(0, 3.2)[0], z: at(0, 3.2)[1], s, c, hw: 4.2, hd: 1.3, y: R.halt.y, fall: 0, stone: true });
   }
   const wide = R.seat ? Math.min(R.seat + 4, near) : near;
-  for (let k = 1; k < R.pts.length && R.pts[k].s <= wide; k++) {
+  for (let k = 1; k < R.pts.length && R.pts[k - 1].s < wide; k++) {
     const a = R.pts[k - 1], b = R.pts[k]; if (a.fall < 0.25 && b.fall < 0.25) continue;
     const l = Math.hypot(b.x - a.x, b.z - a.z), by = R.seat && b.s > R.seat - 5 && a.s < R.seat + 5, high = Math.min(a.fall, b.fall) > 1.2;
     floors.push({ k: 'trestle', x: (a.x + b.x) / 2, z: (a.z + b.z) / 2, s: (b.x - a.x) / l, c: (b.z - a.z) / l, hw: HALF_WIDE, hd: l / 2 + 0.12, y: (a.y + b.y) / 2 + 0.1, fall: (a.y - b.y) / l, over: high, ...(high && !by && { rim: 0.5 }) });

@@ -5,6 +5,7 @@
 // What each island's looks like is in depots.js; what they are made of in stationKit.js. stationFor(id) gives one by itself, for another scene.
 import * as THREE from 'three';
 import { Kit, rgb, IRON, WOOD } from './homeMesh.js';
+import { halos, pools } from './homeCountry.js';
 import { DEPOTS } from './depots.js';
 import { clock, platform, signal, lampPost, seat, flowers } from './stationKit.js';
 import { RAILS, HOUSES, BAYS, BAY, bayOf, TRACK_B, HALF_WIDE, onRails, frameOf, placeOf, levels, floorY } from './stations.js';
@@ -43,8 +44,10 @@ const PORTAL = { redwood: 'log', volcano: 'lava' };
 // at(s): the middle of the line; before 0 it is the straight track past the platform.
 function trackOf(world, STATION, R = RAILS) {
   const bare = (x, z) => world.height(x, z, false), at = frameOf(STATION), e = R.exit, ex = at(e, 0)[0] - at(0, 0)[0], ez = at(e, 0)[1] - at(0, 0)[1];
+  // Into a hill it is drawn over the last of the hill's foot: how far up, at every step of the line, so that rails, sleepers and bed bend together.
+  const lift = R.pts.map((p, k) => { let up = 0; if (R.portal && p.s > R.portal.s - 12 && p.s < R.portal.s + 6) for (let d = -4; d <= 4; d++) { const q = onRails(Math.max(0, p.s + d)); if (p.s + d < R.portal.s + 3) for (const v of [-1.5, 0, 1.5]) up = Math.max(up, bare(q[0] - q[4] * v, q[1] + q[3] * v) - q[2] + 0.04); } return Math.min(0.9, up); });
   return s => {
-    if (s >= 0 && R.pts.length) { const q = onRails(s); if (R.portal && s > R.portal.s - 9 && s < R.portal.s + 2.5) { let up = 0; for (const u of [-2, 0, 2]) for (const v of [-1.5, 0, 1.5]) up = Math.max(up, bare(q[0] + q[3] * u - q[4] * v, q[1] + q[4] * u + q[3] * v) - q[2] + 0.04); q[2] += Math.min(0.9, up); } return q; }     // (into a hill, over the last of its foot)
+    if (s >= 0 && R.pts.length) { const q = onRails(s), f = Math.min(lift.length - 1.001, s / R.step), k = Math.floor(f); q[2] += lift[k] + (lift[k + 1] - lift[k]) * (f - k); return q; }
     const [x, z] = at(e * (BAY.start + s), TRACK_B), y = bare(x, z), f = Math.max(0, 1 + s / 4); return [x, z, y + ((R.pts[0]?.y ?? y) - y) * f, ex, ez];
   };
 }
@@ -88,12 +91,13 @@ function railway(world, STATION, id) {
       }
     }
   };
+  const beside = new Set(); for (let i = 0, j; i < R.pts.length; i = j + 1) { for (j = i; R.pts[j]?.path; j++); if (j - i > 3) for (let k = i; k < j; k++) beside.add(R.pts[k]); }      // where it runs along a way and not over it: sleepers there, no planks
   // The line itself from s0 to s1.
   const line = (s0, s1) => {
     const step = R.step;
     for (let a = s0; a < s1 - 0.01; a += step) {
       const b = Math.min(s1, a + step), p = seg((a + b) / 2), up = a >= 0 && p?.fall > 1.3, stone = R.works === 'stone', fine = a < near;
-      const crossing = a >= 0 && p.path && !up;
+      const crossing = a >= 0 && p.path && !up && !beside.has(p);
       if (up) {
         bar(a, b, -HALF_WIDE - (stone ? 0.25 : 0), HALF_WIDE + (stone ? 0.25 : 0), stone ? -0.32 : -0.06, 0.08, DECK);
         if (R.works === 'timber') for (const v of [-0.85, 0.85]) bar(a, b, v - 0.14, v + 0.14, -0.42, -0.06, W2, {}); else if (R.works === 'iron') for (const v of [-1.5, 1.5]) bar(a, b, v - 0.1, v + 0.1, -0.75, -0.06, W2); else if (R.works === 'concrete') for (const v of [-0.9, 0.9]) bar(a, b, v - 0.3, v + 0.3, -0.75, -0.06, W1);
@@ -220,7 +224,11 @@ export function buildStation(world, STATION, id) {
   for (const q of railway(world, STATION, id)) { parts.push(q); group.add(q); }
   if (RAILS?.halt) { const h = sometimeHalt(world); parts.push(h); group.add(h); }
   group.updateMatrixWorld(true);
-  return { group, parts, night: k => { for (const p of parts) p.userData.night(k); }, snow: k => { for (const p of parts) p.userData.snow(k); } };
+  // The air round each lamp, and the round of light under it, on the platform and the grass (two draw calls for all of them; dark in between, as Finn wants a night).
+  const lamps = parts.flatMap(p => (p.userData.lamps ?? []).map(l => l.at.clone().applyMatrix4(p.matrixWorld))), was = world.feetAt(base + 1.2);
+  const air = halos(lamps.map((l, i) => ({ x: l.x, y: l.y + 0.1, z: l.z, r: 1.0, color: [1, 0.48, 0.11], time: i * 1.9 }))), low = lamps.filter(l => Math.hypot(l.x - STATION.x, l.z - STATION.z) < 45 && l.y - world.height(l.x, l.z) < 4), pool = pools(low.map(l => ({ x: l.x, z: l.z, r: 3.6, color: [0.3, 0.12, 0.026] })), (x, z) => world.height(x, z));
+  world.feetAt(was); group.add(air, pool); const glow = k => { air.userData.light(lamps.map(() => k)); pool.userData.light(low.map(() => k)); }; let lit = -1;
+  return { group, parts, night: k => { for (const p of parts) p.userData.night(k); k = Math.round(k * 32) / 32; if (k !== lit) glow(lit = k); }, snow: k => { for (const p of parts) p.userData.snow(k); } };
 }
 
 // The coach that waits at the platform (BAY.coach), in the station's frame: main.js slides it along the line by the group's position (trainAt).
