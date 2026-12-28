@@ -55,7 +55,8 @@ function modelOf(slot, part) {
     const s = slot === 'shifters' ? 1 : -1, m = shifter(part, mat);
     tube(g, v(0, -0.05, 0), v(0, 0.07, 0), 0.0155, 0x3d5a73);
     m.scale.x = s; m.position.x = s * 0.0165; g.add(m);
-  } else if (slot === 'shifters' || slot === 'frontShifter') onBar(() => shifter(part, mat), 0.03, slot === 'shifters' ? [1] : [-1]);
+  } else if ((slot === 'shifters' || slot === 'frontShifter') && part.type === 'dual') g.add(shifter(part, mat));
+  else if (slot === 'shifters' || slot === 'frontShifter') onBar(() => shifter(part, mat), 0.03, slot === 'shifters' ? [1] : [-1]);
   else if (slot === 'levers') {
     if (part.type === 'road') pair(() => roadLever(part, mat), 0.05);
     else onBar(() => lever(part, mat), 0.03);

@@ -26,7 +26,7 @@ export const BACKROOMS = {
   fixed: { name: 'Track and single-speed', slots: ['cassette', 'hubs', 'cranks', 'rearMech'], fits: p => p.kind === 'fixed' || p.kind === 'cog' || p.kind === 'tensioner' || /track|eno|flip-flop|acs|dicta/.test(p.id) },
   cantis: { name: 'Cantilevers', slots: ['brakes', 'levers'], fits: (p, slot) => slot === 'brakes' ? p.type === 'canti' : p.year < 1995 || /paul/.test(p.id) },
   bars: { name: 'Odd handlebars', slots: ['bars'], fits: p => p.type !== 'drop' },
-  drops: { name: 'Drop bars and bar-ends', slots: ['bars', 'shifters', 'levers'], fits: (p, slot) => slot === 'shifters' ? p.type === 'barend' : p.type === 'drop' || p.type === 'road' },
+  drops: { name: 'Drop bars and bar-ends', slots: ['bars', 'shifters', 'levers'], fits: (p, slot) => slot === 'shifters' ? p.type === 'barend' || p.type === 'dual' : p.type === 'drop' || p.type === 'road' },
   bells: { name: 'Bells and lamps', slots: ['bell', 'tail', 'light'], fits: () => true },
   bags: { name: 'Bags, racks and baskets', slots: ['cargo'], fits: () => true },
   purple: { name: 'Purple anodised everything', slots: ['hubs', 'headset', 'brakes', 'levers', 'ringBolts', 'crankCaps', 'collar', 'skewers', 'nipples', 'pedals', 'rings'], fits: p => /purple|violet/i.test(p.finish ?? ''), colours: true },

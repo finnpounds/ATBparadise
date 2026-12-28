@@ -866,10 +866,10 @@ for (const [slot, id] of [['tyres', 'rene-herse-rat-trap-pass'], ['tyres', 'schw
 }
 // A whole groupset on the stock bike, with a rear hub its cassette fits.
 const hubFor = cassette => PARTS.hubs.find(h => PARTS.cassette.find(c => c.id === cassette).fits.some(b => h.body.includes(b))).id;
-// A fixed-gear group goes on a track frame: there is no tensioning its chain in the stock bike's vertical dropouts.
+// A fixed-gear group goes on a track frame: there is no tensioning its chain in the stock bike's vertical dropouts. Paddles go on drop bars, with levers for the stock brakes.
 const grouped = id => PARTS.cassette.find(c => c.id === unpack(id).cassette).kind === 'fixed'
   ? { ...STOCK, ...unpack(id), frame: 'surly-steamroller', hubs: hubFor(unpack(id).cassette), rims: 'velocity-deep-v', tyres: 'continental-gatorskin' }
-  : { ...STOCK, ...unpack(id), hubs: hubFor(unpack(id).cassette), rims: 'mavic-m231', cold: { [STOCK.frame]: PARTS.hubs.find(h => h.id === hubFor(unpack(id).cassette)).width } };
+  : { ...STOCK, ...unpack(id), ...(PARTS.shifters.find(p => p.id === unpack(id).shifters)?.bar === 'drop' && { bars: 'nitto-noodle', levers: 'tektro-rl340' }), hubs: hubFor(unpack(id).cassette), rims: 'mavic-m231', cold: { [STOCK.frame]: PARTS.hubs.find(h => h.id === hubFor(unpack(id).cassette)).width } };
 for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shimano-deore-m6100', 'single-speed', 'track-fixed']) row('  ' + title(PARTS.drivetrain.find(p => p.id === id)) + ' group', grouped(id));
 
 // Compatibility. Every part can go on some bike, every groupset works on its own, the rigs go
@@ -881,7 +881,7 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
   for (const g of PARTS.drivetrain) {
     for (const [slot, id] of Object.entries(g.parts)) expect(PARTS[slot].some(p => p.id === id), `${title(g)} lists an unknown ${slot}: ${id}`);
     // The 1992 XTR group was sold past its rear derailleur's 33T capacity: the chain sags in small-small.
-    const notes = gearing(resolve(grouped(g.id))).notes.filter(n => !(g.id === 'shimano-xtr-m900' && n.startsWith('More slack')) && !n.startsWith('Fixed gear: no coasting'));
+    const notes = gearing(resolve(grouped(g.id))).notes.filter(n => !(g.id === 'shimano-xtr-m900' && n.startsWith('More slack')) && !n.startsWith('Fixed gear: no coasting') && !(/friction/.test(g.name) && n.startsWith('Friction shifting')));
     expect(!notes.length, `${title(g)} doesn't work as a group: ${notes.join('; ')}`);
   }
   for (const name in PRESETS) {
@@ -1356,6 +1356,22 @@ if (!process.env.MAP) {
   console.log(`\nMade-up makers (?brands only): ${Object.keys(MAKERS).length} of them for ${have.size} parts.`);
   expect(!lost.length && !twice.length && !astray.length && !idle.length, `made-up makers: no line for ${lost.join(', ') || 'none'}; the same name on ${twice.join(', ') || 'none'}; lines for no part ${astray.join(', ') || 'none'}; makers of nothing ${idle.join(', ') || 'none'}`);
   expect(BRANDS || PARTS.frame[0].brand === 'GT' && !PARTS.frame[0].real, 'the made-up makers show without ?brands');
+  // The six groupsets (setparts.js), each on a bike with its own hub: every part of the box goes on, and nothing in it pulls the wrong cable for the rest.
+  {
+    const { SET_BOXES } = await import('./src/setparts.js'), { normalise: norm, why: no, gearing: gears, STOCK: plain } = await import('./src/catalogue.js'), bad = [];
+    const HUB = { 'dottie-rowlock': 'dottie-capstan-hub', 'koronka-lace': 'koronka-spindle-hub', 'kitamori-rainshadow': 'kitamori-rainshadow-hub', 'kitamori-kamoshika': 'kitamori-kamoshika-hub', 'knurl-landslide': 'knurl-landslide-hub', 'kitamori-towpath': 'kitamori-towpath-hub' };
+    const DROPS = { frame: 'all-city-space-horse', bars: 'salsa-cowchipper', brakes: 'kitamori-towpath-disc', levers: 'kitamori-towpath-levers', rotors: 'kitamori-towpath-160', rims: 'velocity-cliffhanger' }, told = [];
+    for (const g of SET_BOXES) {
+      const want = { rims: 'sun-rhyno-lite', ...(g.id === 'kitamori-towpath' && DROPS), hubs: HUB[g.id], ...g.parts }, b = norm({ ...plain, ...want });
+      const q = gears(Object.fromEntries(Object.keys(b).map(s => [s, PARTS[s]?.find(p => p.id === b[s])]))), lost = Object.keys(want).filter(s => b[s] !== want[s]), wrong = q.notes.filter(n => !/^Friction shifting|^The 130 mm hub/.test(n));
+      told.push(`${g.name} ${q.shift.toFixed(2)}`);
+      if (lost.length || wrong.length) bad.push(`${g.name}: ${[...lost.map(s => `${want[s]} (${no(s, PARTS[s].find(p => p.id === want[s]), b)})`), ...wrong].join('; ')}`);
+    }
+    const flat = norm({ ...plain }), paddles = PARTS.shifters.find(p => p.type === 'dual'), hoods = PARTS.levers.find(p => p.id === 'kitamori-towpath-levers');
+    console.log(`Our own groupsets, how well each shifts: ${told.join(', ')}.`);
+    expect(!bad.length, `a groupset does not work with itself: ${bad.join(' | ')}`);
+    expect(no('shifters', paddles, flat) && no('levers', hoods, flat), 'drop bar paddles or hoods go on flat bars');
+  }
   // The world's own frames (docs/world-frames.md): each has a line under its name and two lines of lore, nobody shares a name, and, with the makers on, clears a 50 mm tire (36 on 700c) by 4 mm.
   const names = WORLD_FRAMES.map(f => f.name), dumb = WORLD_FRAMES.filter(f => !f.says || f.lore?.length !== 2 || !GRADES[f.grade] || !f.late || names.filter(n => n === f.name).length > 1);
   const code = `import { PARTS } from './src/catalogue.js'; import { room } from './src/geometry.js'; import { WORLD_FRAMES } from './src/worldframes.js';
