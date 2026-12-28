@@ -5,9 +5,12 @@
 // A tree is plain data, twelve skills at most: { id, name, icon, color, magic, skills: [{ id, name, say, needs, got, gives, unit }] }.
 //   needs: the skills under it, which must be lit first. got(state): [have, need], read off the save, so what you have done already counts.
 //   gives: what it unlocks, in a few words; most only lead on. magic: the id of the one at the top. unit: said after the numbers.
-//   own: the thing itself says when this one is unlocked, so no card here.
-// Earned by doing it, never bought. Explore only: hasTeleport and the like are open in the told stories, which don't come through here.
+//   own: the thing itself says when this one is unlocked, so no card here. flick: it can be switched off on the tree's page.
+//   skips: it skips distance or time, so it is off while a side job wants you to go there (hold('skips')).
+// Earned by doing it, never bought. In Explore every tree is there. In Story mode each is shut till the story opens it (openTree); the other
+// told stories have none. Anything magic asks uses() before it does anything, and nothing else.
 import { FT } from './units.js';
+import { SECOND, BARE } from './maps.js';
 import { DISCS } from './gear.js';
 
 const feet = m => Math.floor(m * FT + 0.5);
@@ -17,21 +20,72 @@ const longest = s => feet(Math.max(0, ...Object.entries(s.fieldBest ?? {}).filte
 const DISC = { id: 'disc', name: 'Disc', icon: '🥏', color: '#a78bfa', magic: 'steer', skills: [
   { id: 'throw', name: 'A good throw', say: 'Throw a disc 100 ft', needs: [], got: s => [longest(s), 100], unit: 'ft' },
   { id: 'putt', name: 'Chains', say: 'Sink a putt from 30 ft or more, on any course', needs: ['throw'], got: s => [times(s, 'putt'), 1] },
-  { id: 'warp', name: 'Teleport', say: 'Throw a disc 150 ft', needs: ['throw'], got: s => [longest(s), 150], unit: 'ft', gives: 'Throw it, and you are where it stops', how: (p, t) => `On foot with a disc in hand, ${p ? 'R1' : t ? 'Can' : 'X'} switches it on` },
+  { id: 'warp', name: 'Teleport', say: 'Throw a disc 150 ft', needs: ['throw'], skips: 1, got: s => [longest(s), 150], unit: 'ft', gives: 'Throw it, and you are where it stops', how: (p, t) => `On foot with a disc in hand, ${p ? 'R1' : t ? 'Can' : 'X'} switches it on` },
   { id: 'fore', name: 'Forehand', say: 'Throw a forehand 120 ft, on any course', needs: ['throw'], got: s => [times(s, 'fore'), 1] },
   { id: 'round', name: 'A whole round', say: 'Play a disc golf course from the first hole to the last', needs: ['putt'], got: s => [s.discBest || Object.values(s.discCourses ?? {}).some(c => c?.discBest) ? 1 : 0, 1] },
   { id: 'long', name: 'All the way', say: 'Throw a disc 300 ft. A driver helps, and so does a hill', needs: ['fore'], got: s => [longest(s), 300], unit: 'ft' },
   { id: 'steer', name: 'Steer it in the air', say: 'Light the three under it', needs: ['round', 'warp', 'long'], got: () => [1, 1], gives: 'On teleport, the stick bends the disc as it flies, with you behind it', how: p => `Left and right to turn it, ${p ? 'up and down' : 'W and S'} to climb and dive` } ] };
 
-export const TREES = [DISC];
+// The bike's (Finn, 2026-12-28: "some for the bike as well"; "skill tree for bike as well"). What it unlocks is in bikemagic.js; how many feet and mph is a guess.
+const best = (s, k) => s.records?.[k] ?? 0, did = (s, ...ids) => ids.some(id => s.trickList?.[id]) ? 1 : 0, MILE = 1609.34;
+const BIKE = { id: 'bike', name: 'Bike', icon: '🚲', color: '#e0722e', magic: 'light', skills: [
+  { id: 'ride', name: 'First mile', say: 'Ride a mile', needs: [], got: s => [Math.floor((s.odo ?? 0) / MILE * 10) / 10, 1] },
+  { id: 'air', name: 'Off the ground', say: 'Get 0.9 seconds of air', needs: ['ride'], got: s => [best(s, 'air') >= 0.9 ? 1 : 0, 1] },
+  { id: 'bloom', name: 'Flowers', say: 'Ride 3 miles in all', needs: ['ride'], got: s => [Math.floor((s.odo ?? 0) / MILE * 10) / 10, 3], unit: 'miles', flick: 1, gives: 'Flowers come up behind your wheels', how: () => 'Look back' },
+  { id: 'wheelie', name: 'Wheelie', say: 'Hold a wheelie for 80 ft', needs: ['ride'], got: s => [feet(best(s, 'wheelie')), 80], unit: 'ft' },
+  { id: 'hop2', name: 'Second hop', say: 'Get 1.4 seconds of air', needs: ['air'], got: s => [best(s, 'air') >= 1.4 ? 1 : 0, 1], flick: 1, gives: 'Hop again while you’re in the air', how: (p, t) => `${p ? '◯' : t ? 'Hop' : 'Space'} once more, well off the ground` },
+  { id: 'fast', name: '25 mph', say: 'Ride 25 mph', needs: ['bloom'], got: s => [Math.floor(best(s, 'speed') / 1.60934), 25], unit: 'mph' },
+  { id: 'manual', name: 'Manual', say: 'Hold a manual for 50 ft', needs: ['wheelie'], got: s => [feet(best(s, 'manual')), 50], unit: 'ft' },
+  { id: 'flip', name: 'Upside down', say: 'Land a backflip or a front flip', needs: ['hop2'], got: s => [did(s, 'backflip', 'frontflip', 'doubleback', 'doublefront'), 1] },
+  { id: 'skim', name: 'Across water', say: 'Ride 35 mph', needs: ['fast'], got: s => [Math.floor(best(s, 'speed') / 1.60934), 35], unit: 'mph', flick: 1, skips: 1, gives: 'Over 13 mph, water holds you up', how: () => 'Ride at a lake and don’t slow down' },
+  { id: 'line', name: 'A line of five', say: 'Five tricks in a row with no foot down', needs: ['manual'], got: s => [s.trickLine ?? 0, 5], unit: 'tricks' },
+  { id: 'light', name: 'Ride on light', say: 'Light the three under it', needs: ['flip', 'skim', 'line'], got: () => [1, 1], flick: 1, gives: 'The second hop lays a road of light under you for 3 seconds', how: (p, t) => `Keep ${p ? '◯' : t ? 'Hop' : 'Space'} held on the second hop` } ] };
+
+export const TREES = [BIKE, DISC];
 export const treeOf = id => TREES.find(t => t.id === id);
 const skillOf = (t, id) => t.skills.find(q => q.id === id);
 
 export function lit(state, tree, id) {
   const t = typeof tree === 'string' ? treeOf(tree) : tree, q = t && skillOf(t, id);
   if (!q) return false;
+  if (state.things?.given?.includes(`${t.id}.${id}`)) return true;
   const [have, need] = q.got(state);
   return have >= need && q.needs.every(n => lit(state, t, n));
+}
+
+// ---- Which trees there are, and what is on. ----
+export const story = { told: SECOND && !BARE, shut: BARE };              // told: no trees at all. shut: each waits to be opened (check.mjs turns these)
+export const isOpen = (state, t) => !story.told && (!story.shut || !!state.things?.open?.includes(t.id));
+export const openTrees = state => TREES.filter(t => isOpen(state, t));
+// The story opens one, with a skill (and those under it) lit already if it likes. As often as you like: the second time changes nothing.
+export function openTree(state, id, skill = null) {
+  const t = treeOf(id);
+  if (!t) return false;
+  const T = state.things ??= { said: [] }, first = !T.open?.includes(id);
+  if (first) { (T.open ??= []).push(id); if (!T.seen?.includes(id)) (T.seen ??= []).push(id); }
+  const give = n => { const key = `${id}.${n}`, q = skillOf(t, n); if (!q || lit(state, t, n)) return; (T.given ??= []).push(key); q.needs.forEach(give); };
+  if (skill) give(skill);
+  if (first || skill) for (const q of t.skills) { const key = `${id}.${q.id}`; if ((first || q.id === skill) && lit(state, t, q.id) && !T.said.includes(key)) T.said.push(key); }     // the scene shows these itself
+  return first;
+}
+// Unlocked, whatever else is going on.
+export const unlocked = (state, id, skill) => { const t = treeOf(id); return !!t && isOpen(state, t) && lit(state, t, skill); };
+// To be used now: unlocked, not switched off, and nothing holding it.
+let held = false;
+const letGo = [];
+export function uses(state, id, skill) {
+  if (held === true || !unlocked(state, id, skill)) return false;
+  return !(held === 'skips' && skillOf(treeOf(id), skill).skips) && !state.things?.off?.includes(`${id}.${skill}`);
+}
+// A scene, a puddle or a timed race has the world: hold(true), and what is drawn is put away (onHold). hold('skips'): only what skips distance
+// or time is off. hold(false) lets go. Never saved.
+export function hold(on = true) { held = on; if (on === true) for (const f of letGo) f(); }
+export const holding = () => held;
+export const onHold = f => { letGo.push(f); };
+export const isOn = (state, id, skill) => !state.things?.off?.includes(`${id}.${skill}`);
+export function flick(state, id, skill) {
+  const T = state.things ??= { said: [] }, key = `${id}.${skill}`, off = T.off ??= [], i = off.indexOf(key);
+  if (i < 0) off.push(key); else off.splice(i, 1);
 }
 export const litCount = (state, t) => t.skills.filter(q => lit(state, t, q.id)).length;
 // The next thing to do in a tree: the first skill not lit whose own needs are. Null when all of it is.
@@ -42,14 +96,15 @@ export function soFar(state, q) {
   return need > 1 ? `${Math.min(need, Math.floor(have)).toLocaleString('en-US')} of ${need.toLocaleString('en-US')}${q.unit ? ` ${q.unit}` : ''}` : '';
 }
 
-// What has been lit since last asked: [{ tree, skill }]. The first time, what a save already holds is only noted, not said one by one.
+// What has been lit since last asked: [{ tree, skill }]. The first time a save meets a tree, what it already holds is not said one by one: that
+// comes as { tree, had: [the skills] }, once.
 export function news(state) {
-  const old = state.things, said = (state.things ??= { said: [] }).said, out = [];
-  for (const t of TREES) for (const q of t.skills) {
-    const key = `${t.id}.${q.id}`;
-    if (said.includes(key) || !lit(state, t, q.id)) continue;
-    said.push(key);
-    if (old && !q.own) out.push({ tree: t, skill: q });
+  const T = state.things ??= { said: [] }, said = T.said, seen = T.seen ??= [], out = [];
+  for (const t of openTrees(state)) {
+    const now = t.skills.filter(q => !said.includes(`${t.id}.${q.id}`) && lit(state, t, q.id));
+    said.push(...now.map(q => `${t.id}.${q.id}`));
+    if (seen.includes(t.id)) out.push(...now.filter(q => !q.own).map(skill => ({ tree: t, skill })));
+    else { seen.push(t.id); if (now.length) out.push({ tree: t, had: now }); }
   }
   return out;
 }

@@ -9,6 +9,7 @@ import { legend, label } from './pad.js';
 import { MAP_ID, MAPS } from './maps.js';
 import * as US from './units.js';
 import { thingName } from './treethings.js';
+import { openTrees } from './thingtrees.js';
 import { createThingView } from './thingview.js';
 
 const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -47,7 +48,7 @@ export function createTreeView({ state, scene, renderer, camera, tree: yard, fre
   const el = document.body.appendChild(document.createElement('div'));
   el.id = 'tree'; el.hidden = true;
   el.innerHTML = `${BOUGHS.map((b, k) => `<div class="b ${side(k) < 0 ? 'l' : 'r'}" data-k="${k}"></div>`).join('')}<i class="now" style="font-style:normal">★</i><div class="ring"></div><div class="tag"></div><div class="card"><div></div><div></div></div><nav class="legend"></nav>`;
-  const pages = go.trees ? createThingView({ state, into: el, back: () => { pages.close(); size = ''; apple(true); words(); }, shut: () => api.close() }) : null;   // a small tree for each thing you use (Explore only)
+  const pages = go.trees ? createThingView({ state, into: el, back: () => { pages.close(); size = ''; apple(true); words(); }, shut: () => api.close(), save: go.save }) : null;   // a small tree for each thing you use
   const names = [...el.querySelectorAll('.b')], [nowEl, ring, tag, card, foot] = [...el.children].slice(8, 13), [left, right] = card.children;
 
   const cam = new THREE.PerspectiveCamera(FOV, 1, 0.1, 6000), veil = new THREE.Mesh(new THREE.PlaneGeometry(80, 40), new THREE.MeshBasicMaterial({ color: VEIL, transparent: true, opacity: 0, depthWrite: false, fog: false }));
@@ -96,7 +97,7 @@ export function createTreeView({ state, scene, renderer, camera, tree: yard, fre
     tag.textContent = go.things && at ? `${q.name}: ${thingName(q.id)}` : q.name;
     const G = (p, k) => touch() ? '' : pad ? p : k, near = beside;
     foot.innerHTML = legend([!touch() && { k: G('L stick', '← →'), what: 'Look round the tree' }, at === 2 && near && !go.things && { k: G('□', 'E'), what: eaten(state, q.id) ? 'Picked. Back tomorrow' : 'Pick it and eat it', act: 'eat', off: eaten(state, q.id) }, '|',
-      pages && { k: G('△', 'T'), what: 'Your things’ own trees', act: 'things' }, { k: G('◯', 'Esc'), what: 'Back', act: 'close' }, mineNow ? { k: G('✕', 'Enter'), what: 'Leave the lesson', act: 'go', main: true } : { k: G('✕', 'Enter'), what: at === 2 ? 'Go over it again' : 'Go and learn it', act: 'go', main: true, go: true, off: !!why }]);
+      pages && openTrees(state).length > 0 && { k: G('△', 'T'), what: 'Your things’ own trees', act: 'things' }, { k: G('◯', 'Esc'), what: 'Back', act: 'close' }, mineNow ? { k: G('✕', 'Enter'), what: 'Leave the lesson', act: 'go', main: true } : { k: G('✕', 'Enter'), what: at === 2 ? 'Go over it again' : 'Go and learn it', act: 'go', main: true, go: true, off: !!why }]);
     moved = true;
   }
   function marks() {
@@ -139,7 +140,7 @@ export function createTreeView({ state, scene, renderer, camera, tree: yard, fre
   const api = {
     // The small trees: over the same blurred picture of where you are, with the apple tree put aside.
     things(id, skill) {
-      if (!pages) return;
+      if (!pages || !openTrees(state).length) return;
       if (el.hidden) api.open(false);
       if (!stage) { const g = yard(); veil.removeFromParent(); setStage(); stage.add(veil); if (g) { mine.position.copy(g.position); mine.quaternion.copy(g.quaternion); } t = 1; aim(); }
       apple(false); pages.open(id, skill);

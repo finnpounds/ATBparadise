@@ -5,13 +5,14 @@
 // the same spot, looking the same way, goes down that line again exactly. No rendering; activities.js draws and runs it.
 
 import { SECOND } from './maps.js';
-import { lit } from './thingtrees.js';
+import { uses, isOpen, treeOf } from './thingtrees.js';
 
 // In Explore it is unlocked on the disc's own small tree, by a throw of 150 ft (Finn, 2026-12-28: "disc you should unlock teleport (maybe not
-// after a ton of play)"; thingtrees.js). The told stories have it from the start.
-export const hasTeleport = state => SECOND || lit(state, 'disc', 'warp');
+// after a ton of play)"; thingtrees.js). The told stories have it from the start, and Story mode
+// till it hands you the disc's tree (openTree).
+export const hasTeleport = state => SECOND && !isOpen(state, treeOf('disc')) || uses(state, 'disc', 'warp');
 // The top of that tree: set to teleport, the stick bends the disc as it flies.
-export const canSteer = state => !SECOND && lit(state, 'disc', 'steer');
+export const canSteer = state => uses(state, 'disc', 'steer');
 const BEND = 0.85, RISE = 7, SLOW = 9;               // rad/s round, m/s² up or down at a full stick, and m/s below which it will not climb (guesses, all three)
 export function steer(d, x, y, dt) {
   if (d.landed || d.slide || d.hitTree || d.done) return false;

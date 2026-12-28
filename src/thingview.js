@@ -2,15 +2,15 @@
 // A sapling with a round for each skill: a bud till it is lit, the thing's own color after, and at the top or on the way the ones that give
 // you something, bigger, with a ring of light. The stick goes from one to the next, L1 and R1 from thing to thing. All of it is one SVG, drawn
 // again only when something changes, so it costs a frame nothing.
-import { TREES, treeOf, lit, litCount, nextIn, soFar, placed } from './thingtrees.js';
+import { TREES, openTrees, treeOf, lit, litCount, nextIn, soFar, placed, unlocked, isOn, flick } from './thingtrees.js';
 import { legend } from './pad.js';
 
 const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const W = 1000, H = 560, FOOT = 520, TOP = 74, SPREAD = 300;
+const W = 1000, TOP = 74, SPREAD = 300, RISE = 125, high = rows => Math.max(560, 184 + RISE * (rows - 1));      // a tall tree is drawn on a taller sheet
 
 // One tree as SVG. at: the skill picked out, or null. Also what a picture of all of them side by side is made with.
 export function drawTree(state, t, at = null) {
-  const { at: spots, rows } = placed(t), rise = (FOOT - 70 - TOP) / Math.max(1, rows - 1);
+  const { at: spots, rows } = placed(t), H = high(rows), FOOT = H - 40, rise = (FOOT - 70 - TOP) / Math.max(1, rows - 1);
   const px = id => [W / 2 + spots[id][0] * SPREAD, FOOT - 70 - spots[id][1] * rise], on = id => lit(state, t, id);
   const bark = '#7a5a3c', dead = '#6d6a60', limb = (a, b, w, live) => {
     const [x0, y0] = a, [x1, y1] = b, m = (y0 + y1) / 2;
@@ -34,7 +34,7 @@ export function drawTree(state, t, at = null) {
 }
 
 // into: the screen it is a page of. back(): to the apple tree; shut(): all of it closed.
-export function createThingView({ state, into, back, shut }) {
+export function createThingView({ state, into, back, shut, save = () => {} }) {
   document.head.appendChild(document.createElement('style')).textContent = `
     #things { position: absolute; inset: 0; cursor: default; background: rgba(16, 21, 19, .5); }
     #things[hidden] { display: none; }
@@ -59,18 +59,18 @@ export function createThingView({ state, into, back, shut }) {
   const touch = () => document.body.classList.contains('touching'), skill = () => T.skills.find(q => q.id === at);
 
   function draw() {
-    const q = skill(), live = lit(state, T, q.id), open = q.needs.every(n => lit(state, T, n)), [have, need] = q.got(state), far = soFar(state, q);
-    tabs.innerHTML = TREES.map(t => `<button data-t="${t.id}" class="${t === T ? 'on' : ''}">${t.icon} ${esc(t.name)}<small>${litCount(state, t)}/${t.skills.length}</small></button>`).join('');
+    const q = skill(), live = lit(state, T, q.id), open = q.needs.every(n => lit(state, T, n)), [have, need] = q.got(state), far = soFar(state, q), all = openTrees(state), can = q.flick && unlocked(state, T.id, q.id), going = isOn(state, T.id, q.id);
+    tabs.innerHTML = all.map(t => `<button data-t="${t.id}" class="${t === T ? 'on' : ''}">${t.icon} ${esc(t.name)}<small>${litCount(state, t)}/${t.skills.length}</small></button>`).join('');
     plot.innerHTML = drawTree(state, T, at);
     const under = q.needs.filter(n => !lit(state, T, n)).map(n => T.skills.find(o => o.id === n).name);
-    card.innerHTML = `<div class="over">${esc(T.name)} · ${live ? q.gives ? 'unlocked' : 'done' : open ? 'next' : 'later'}</div><h2>${esc(q.name)}</h2><p>${esc(q.say)}${!live && !open ? `. First: ${esc(under.join(', '))}` : ''}</p>`
-      + (q.gives ? `<p class="gives">✦ ${esc(q.gives)}</p>` : '') + (!live && far ? `<div class="bar"><i style="width:${Math.min(100, have / need * 100)}%;background:${T.color}"></i></div><p>${esc(far)}</p>` : '');
+    card.innerHTML = `<div class="over">${esc(T.name)} · ${live ? q.gives ? can && !going ? 'switched off' : 'unlocked' : 'done' : open ? 'next' : 'later'}</div><h2>${esc(q.name)}</h2><p>${esc(q.say)}${!live && !open ? `. First: ${esc(under.join(', '))}` : ''}</p>`
+      + (q.gives ? `<p class="gives">✦ ${esc(q.gives)}${live && q.how ? `. ${esc(q.how(pad, touch()))}` : ''}</p>` : '') + (!live && far ? `<div class="bar"><i style="width:${Math.min(100, have / need * 100)}%;background:${T.color}"></i></div><p>${esc(far)}</p>` : '');
     const G = (p, k) => touch() ? '' : pad ? p : k;
-    foot.innerHTML = legend([!touch() && { k: G('L stick', '← →'), what: 'Look round it' }, TREES.length > 1 && !touch() && { k: G('L1 R1', 'Q E'), what: 'Another thing' }, '|',
-      { k: G('◯', 'Esc'), what: 'Back', act: 'close' }, back && { k: G('△', 'T'), what: 'The apple tree', act: 'apple', main: true }]);
+    foot.innerHTML = legend([!touch() && { k: G('L stick', '← →'), what: 'Look round it' }, all.length > 1 && !touch() && { k: G('L1 R1', 'Q E'), what: 'Another thing' }, '|',
+      { k: G('◯', 'Esc'), what: 'Back', act: 'close' }, back && { k: G('△', 'T'), what: 'The apple tree', act: 'apple', main: !can }, can && { k: G('✕', 'Enter'), what: going ? 'Switch it off' : 'Switch it on', act: 'flick', main: true }]);
   }
   function pick(t, id = null) { T = t; at = id ?? (nextIn(state, t) ?? t.skills.find(q => q.id === t.magic)).id; draw(); }
-  const turn = d => pick(TREES[(TREES.indexOf(T) + d + TREES.length) % TREES.length]);
+  const turn = d => { const all = openTrees(state); pick(all[(all.indexOf(T) + d + all.length) % all.length]); };
   // The nearest skill that way: near across counts for more than near along.
   function step(dx, dy) {
     const { at: S } = placed(T), [x, r] = S[at];
@@ -81,7 +81,7 @@ export function createThingView({ state, into, back, shut }) {
     }
     if (best) { at = best; draw(); }
   }
-  function act(what) { if (what === 'close') shut(); else if (what === 'apple') back?.(); }
+  function act(what) { if (what === 'close') shut(); else if (what === 'apple') back?.(); else if (what === 'flick' && skill().flick && unlocked(state, T.id, at)) { flick(state, T.id, at); draw(); save(); } }
   el.addEventListener('click', e => {
     e.stopPropagation();
     const b = e.target.closest('[data-do]'), t = e.target.closest('[data-t]'), q = e.target.closest('[data-q]');
@@ -89,19 +89,19 @@ export function createThingView({ state, into, back, shut }) {
   });
   return {
     isOpen: () => !el.hidden,
-    open(id, skill = null) { el.hidden = false; into.classList.add('things'); pick(treeOf(id) ?? T, skill); },
+    open(id, skill = null) { el.hidden = false; into.classList.add('things'); const all = openTrees(state), t = treeOf(id); pick(all.includes(t) ? t : all.includes(T) ? T : all[0], skill); },
     close() { el.hidden = true; into.classList.remove('things'); },
     frame(nav) {
       if (!!nav !== pad) { pad = !!nav; draw(); }
       if (!nav) return;
       if (nav.left) step(-1, 0); if (nav.right) step(1, 0); if (nav.up) step(0, 1); if (nav.down) step(0, -1);
       if (nav.l1) turn(-1); if (nav.r1) turn(1);
-      if (nav.close) act('close'); else if (nav.triangle) act('apple');
+      if (nav.close) act('close'); else if (nav.triangle) act('apple'); else if (nav.cross) act('flick');
     },
     key(c) {
       if (c === 'ArrowLeft' || c === 'KeyA') step(-1, 0); else if (c === 'ArrowRight' || c === 'KeyD') step(1, 0);
       else if (c === 'ArrowUp' || c === 'KeyW') step(0, 1); else if (c === 'ArrowDown' || c === 'KeyS') step(0, -1);
-      else if (c === 'KeyQ') turn(-1); else if (c === 'KeyE') turn(1); else if (c === 'KeyT') act('apple');
+      else if (c === 'KeyQ') turn(-1); else if (c === 'KeyE') turn(1); else if (c === 'KeyT') act('apple'); else if (c === 'Enter' || c === 'Space') act('flick');
       else if (c === 'Escape' || c === 'Backspace') act('close');
     },
   };
