@@ -4009,6 +4009,7 @@ function hubMenu(h) {
   if (partyNow) opts.push({ label: 'Dance', note: `${folk.filter(r => r.at.dance).length} on the floor already · walk off to stop`, go() { if (activities.dance()) toast(`Dancing at ${world.BAR.name}. Walk off to stop.`, 4); } });
   const P = profile(first, first.i), carry = P.carry.filter(w => w !== 'snack').map(w => ({ beer: 'beers', smoke: 'smokes', weed: 'some weed' }[w]));
   opts.push({ label: `Hang out with ${first.name}`, note: `${levelName(state, first.id)} · ${carry.length ? `has ${carry.join(' and ')} on them` : 'a chat by the fire'}`, go: () => hangHere(first) });
+  activities.matchbook(world.BAR.name);
   activities.menu(`The party at ${world.BAR.name}`, opts);
 }
 // In with them (Finn, 2026-12-21: "instead of sit down by the fire, just do hang out by the fire and have your person be able to just

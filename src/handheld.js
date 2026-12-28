@@ -22,6 +22,7 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z), clamp = (x, a = 0, b = 1) => 
 const SHAPE = {
   can:    { grip: 'wrap', r: 0.033, top: 0.062, lip: 0.024, tip: [0.75, 1.75], pov: [1.15, 1.7] },
   bottle: { grip: 'wrap', r: 0.031, top: 0.142, lip: 0.008, tip: [1.0, 2.0], pov: [1.25, 1.7] },
+  flask:  { grip: 'wrap', r: 0.026, top: 0.083, lip: 0.007, tip: [1.0, 2.0], pov: [1.25, 1.7] },
   fizz:   { grip: 'wrap', r: 0.041, top: 0.215, lip: 0.009, tip: [1.0, 1.95], pov: [1.25, 1.68] },
   iced:   { grip: 'wrap', r: 0.036, top: 0.165, lip: 0.002, lead: 0.075, tip: [0.12, 0.3], pov: [0.35, 0.5] },
   mug:    { grip: 'wrap', r: 0.04, top: 0.046, lip: 0.036, tip: [0.4, 1.35], pov: [0.8, 1.35] },
@@ -45,7 +46,7 @@ const SHAPE = {
 const SMOKING = { cig: 1, rolled: 1, pipe: 1 };
 // Which shape a thing is, and its kind: what is 'beer' | 'smoke' | 'snack' | 'coffee' (a rider's 'joint' is a smoke).
 export function kindOf(what, id) {
-  if (what === 'beer') { const K = BEERS[id] ?? BEERS[HOUSE_BEER]; return { K, shape: K.fizz ? 'fizz' : K.bottle ? 'bottle' : 'can' }; }
+  if (what === 'beer') { const K = BEERS[id] ?? BEERS[HOUSE_BEER]; return { K, shape: K.flask ? 'flask' : K.fizz ? 'fizz' : K.bottle ? 'bottle' : 'can' }; }
   if (what === 'coffee') { const K = COFFEES[id] ?? COFFEES.dunkin; return { K, shape: K.cup }; }
   if (what === 'snack') { const K = SNACKS[id] ?? SNACKS.clif; return { K, shape: SHAPE[K.shape] ? K.shape : 'bar' }; }
   const K = SMOKES[id] ?? SMOKES[what === 'joint' ? 'joint' : HOUSE_SMOKE];
@@ -90,6 +91,8 @@ const MAKE = {
   bottle: B => { const g = bottleGlass(B); return [[turned([[0.0001, -0.07], [0.029, -0.07], [0.031, -0.066], [0.031, 0.038], [0.027, 0.056], [0.0145, 0.082], [0.0125, 0.1], [0.0122, 0.134]], 16), g],
     [cyl(0.0322, 0.0322, 0.062, 16, true), B.band, 0, -0.018], [cyl(0.0328, 0.0328, 0.008, 16, true), shade(B.band, 0.55), 0, 0.004], [cyl(0.0138, 0.0152, 0.02, 12, true), B.band, 0, 0.098],
     [cyl(0.0138, 0.0138, 0.007, 12), shade(g, 1.2), 0, 0.1345], [cyl(0.009, 0.009, 0.001, 10), 0x0c0d0f, 0, 0.1387]]; },
+  flask: B => [[cyl(0.036, 0.036, 0.1, 22).scale(1, 1, 0.42), B.band], [cyl(0.0366, 0.0366, 0.066, 22, true).scale(1, 1, 0.44), B.body, 0, -0.008], [cyl(0.0369, 0.0369, 0.003, 22, true).scale(1, 1, 0.45), shade(B.body, 0.6), 0, 0.02], [cyl(0.0369, 0.0369, 0.003, 22, true).scale(1, 1, 0.45), shade(B.body, 0.6), 0, -0.036],
+    [cyl(0.0095, 0.012, 0.018, 14), shade(B.band, 0.85), 0, 0.059], [cyl(0.0078, 0.0078, 0.014, 12), B.band, 0, 0.075], [cyl(0.0055, 0.0055, 0.001, 10), 0x0c0d0f, 0, 0.0825]],
   fizz: B => [[turned([[0.0001, -0.095], [0.039, -0.095], [0.0415, -0.09], [0.0415, 0.03], [0.037, 0.062], [0.02, 0.108], [0.0165, 0.135]], 18), B.glass], [cyl(0.0427, 0.0427, 0.07, 18, true), B.band, 0, -0.025],
     [cyl(0.0432, 0.0432, 0.01, 18, true), shade(B.band, 0.6), 0, 0.002], [turned([[0.0212, 0.106], [0.0172, 0.14], [0.0155, 0.185], [0.0175, 0.19], [0.0175, 0.2], [0.0145, 0.204]], 14), B.foil], [cyl(0.0125, 0.014, 0.012, 12), shade(B.glass, 1.2), 0, 0.208], [cyl(0.0095, 0.0095, 0.001, 10), 0x0c0d0f, 0, 0.2145]],
   // The coffee goes down in the cup as it's drunk; the ice stays.
@@ -119,8 +122,9 @@ const MAKE = {
   pot: ({ color, wrap }, left) => [[turned([[0.0001, -0.036], [0.05, -0.036], [0.054, -0.03], [0.055, 0.036], [0.0565, 0.037], [0.053, 0.037], [0.051, -0.03]], 18), wrap ?? 0x9aa0a6], [cyl(0.0515, 0.05, 0.002, 16), color, 0, -0.026 + 0.05 * left], [box(0.0075, 0.1, 0.003).rotateZ(-0.35), 0xf97316, 0.03, 0.05, 0.016], [box(0.022, 0.026, 0.004), 0xf97316, 0.01, Math.max(-0.004, 0.05 * left - 0.02), 0.016]],
   // The paper is as long as what is left; ash on the end.
   cig: ({ filter, paper }, left) => { const L = 0.008 + 0.054 * left; return [[along(cyl(0.0042, 0.0042, 0.024, 9)), filter, 0, 0, 0.012], [along(cyl(0.00435, 0.00435, 0.0014, 9)), shade(filter, 0.7), 0, 0, 0.0235], [along(cyl(0.0041, 0.0041, L, 9)), paper, 0, 0, 0.024 + L / 2], [along(cyl(0.0034, 0.0039, 0.006, 8)), 0x8f9094, 0, 0, 0.0275 + L]]; },
-  rolled: ({ filter, paper, weed, long = 1 }, left) => { const L = 0.008 + 0.068 * long * left, r1 = weed ? 0.0062 : 0.0046, R = 0.0034 + (r1 - 0.0034) * left; return [[along(cyl(0.0036, 0.0034, 0.016, 8)), filter, 0, 0, 0.008], [along(cyl(R, 0.0036, L, 8)), paper, 0, 0, 0.016 + L / 2], [along(cyl(R * 0.75, R * 0.97, 0.006, 8)), 0x7f7f7d, 0, 0, 0.0185 + L]]; },
-  pipe: () => [[along(cyl(0.0105, 0.0068, 0.075, 10)), 0x2aa198, 0, 0, 0.0375], [new THREE.SphereGeometry(0.0165, 12, 9), 0x2aa198, 0, 0.001, 0.08], [along(new THREE.TorusGeometry(0.0125, 0.0035, 6, 14)), 0x1f7f8c, 0, 0.0145, 0.08], [new THREE.SphereGeometry(0.0055, 7, 5), 0xf2c14e, 0.0085, 0.001, 0.045], [new THREE.SphereGeometry(0.0045, 7, 5), 0xd9466f, -0.0085, 0.002, 0.03], [cyl(0.0105, 0.0105, 0.002, 10), 0x39421d, 0, 0.0152, 0.08]],
+  rolled: ({ filter, paper, weed, long = 1, thick }, left) => { if (thick) { const L = 0.008 + 0.068 * long * left, R = 0.0043 * thick; return [[along(cyl(R, R * 0.6, 0.016, 12)), filter, 0, 0, 0.008], [along(cyl(R, R, L, 12)), paper, 0, 0, 0.016 + L / 2], ...(left > 0.35 ? [[along(cyl(R * 1.04, R * 1.04, 0.009, 12)), 0xb3261e, 0, 0, 0.03], [along(cyl(R * 1.05, R * 1.05, 0.002, 12)), 0xe2b13c, 0, 0, 0.03]] : []), [along(cyl(R * 0.8, R * 0.98, 0.007, 12)), 0x9a9a96, 0, 0, 0.019 + L]]; }
+     const L = 0.008 + 0.068 * long * left, r1 = weed ? 0.0062 : 0.0046, R = 0.0034 + (r1 - 0.0034) * left; return [[along(cyl(0.0036, 0.0034, 0.016, 8)), filter, 0, 0, 0.008], [along(cyl(R, 0.0036, L, 8)), paper, 0, 0, 0.016 + L / 2], [along(cyl(R * 0.75, R * 0.97, 0.006, 8)), 0x7f7f7d, 0, 0, 0.0185 + L]]; },
+  pipe: ({ bowl, stem }) => bowl ? [[along(cyl(0.0052, 0.0034, 0.05, 10)), stem, 0, 0, 0.025], [along(cyl(0.0062, 0.0055, 0.022, 10)), bowl, 0, -0.001, 0.058], [along(cyl(0.0064, 0.0064, 0.003, 10)), 0xc9a24a, 0, 0, 0.0485], [turned([[0.0001, -0.018], [0.009, -0.0165], [0.0135, -0.008], [0.0145, 0.004], [0.0128, 0.016], [0.0098, 0.0165], [0.0095, 0.012]], 18), bowl, 0, 0, 0.08], [cyl(0.0098, 0.0098, 0.002, 12), 0x3a2414, 0, 0.0128, 0.08]] : [[along(cyl(0.0105, 0.0068, 0.075, 10)), 0x2aa198, 0, 0, 0.0375], [new THREE.SphereGeometry(0.0165, 12, 9), 0x2aa198, 0, 0.001, 0.08], [along(new THREE.TorusGeometry(0.0125, 0.0035, 6, 14)), 0x1f7f8c, 0, 0.0145, 0.08], [new THREE.SphereGeometry(0.0055, 7, 5), 0xf2c14e, 0.0085, 0.001, 0.045], [new THREE.SphereGeometry(0.0045, 7, 5), 0xd9466f, -0.0085, 0.002, 0.03], [cyl(0.0105, 0.0105, 0.002, 10), 0x39421d, 0, 0.0152, 0.08]],
   box: ({ paper, filter }) => [[box(0.026, 0.072, 0.0135), paper, 0, -0.004], [box(0.0265, 0.016, 0.014), shade(paper, 0.6), 0, -0.032], [box(0.017, 0.03, 0.0142), 0x0f1420, 0, 0.0], [box(0.014, 0.008, 0.01), filter, 0, 0.035], [box(0.011, 0.011, 0.007), filter, 0, 0.0445]],
   slab: ({ paper, filter }) => [[box(0.027, 0.1, 0.013), paper, 0, -0.002], [box(0.0274, 0.003, 0.0134), shade(paper, 0.7), 0, 0.044], [box(0.022, 0.006, 0.011), filter, 0, 0.051], [box(0.016, 0.015, 0.0075), filter, 0, 0.0615]],
   stick: ({ paper, filter }) => [[box(0.0125, 0.082, 0.0085), paper, 0, -0.01], [box(0.0105, 0.021, 0.0072), filter, 0, 0.0405], [cyl(0.0026, 0.0026, 0.001, 8).rotateX(Math.PI / 2), 0xe8eef5, 0, -0.004, 0.0044]],

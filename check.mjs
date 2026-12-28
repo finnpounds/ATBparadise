@@ -2336,6 +2336,34 @@ console.log('\nHandling:');
     const list = SN.kinds(kd, 'beer').map(([id, n]) => `${n} ${id}`).join(', ');
     kd.now.want = { beer: 'heady' }; E.open(kd, 'beer'); while (E.sip(kd)); const heady = kd.buzz;
     const plain = { beers: 1 }; E.open(plain, 'beer'); while (E.sip(plain));
+    // Beers with a thing of their own (Finn, 2026-12-28: "a few more different kinds of beer"): each does it, twice where it is best, all are sold somewhere, and one only in September.
+    {
+      const had = (id, at, from = {}) => { const s = { beers: 0, empties: 0, ...from }; SN.addBeer(s, id, 1); E.open(s, 'beer'); let legs = 0, q; while ((q = E.sip(s, 1, at))) legs += q.legs; return { ...s, legs }; }, off = [];
+      for (const [id, B] of Object.entries(SN.BEERS)) {
+        const s = had(id), P = B.pour;
+        if (!P?.clear && Math.abs(s.buzz - Math.min(E.BUZZ_MOST, E.BUZZ_LASTS * SN.pourOf({ empties: 0 }, id).abv / 5)) > 1e-6) off.push(`${id}'s buzz`);
+        if (P && !P.any) for (const k of ['steady', 'boost', 'fed', 'legs']) if (Math.abs((s[k] ?? 0) - (P[k] ?? 0)) > 1e-6) off.push(`${id}'s ${k}`);
+        if (P?.best && had(id, { [P.best]: true }).buzz <= s.buzz) off.push(`${id} where it is best`);
+        if (P && !B.say) off.push(`${id} says nothing`);
+        if (!B.brewed && !B.flask && !SN.STORE.some(o => o.key === `beer.${id}`)) off.push(`${id} is sold nowhere`);
+      }
+      if (E.shake(had('mild')) > 1 || E.shake(had('radler')) > 1 || E.shake(had('nobeer')) !== 1 || had('sour', {}, { buzz: 300 }).buzz >= 300 + E.BUZZ_LASTS * 0.88) off.push('the gentle ones');
+      if (new Set(Array.from({ length: 8 }, (_, n) => SN.pourOf({ empties: n }, 'nolabel'))).size !== 8) off.push('the bottle with no label');
+      if (SN.inSeason({ year: 5.9 }, 'harvest') || !SN.inSeason({ year: 6.5 }, 'harvest') || !SN.inSeason({ year: 18.2 }, 'harvest') || !SN.inSeason({}, 'pbr')) off.push('the harvest ale\'s month');
+      // The flask, the pipes and the cigar: bought once, filled or packed again, no can left behind, and slower and steadier than a cigarette.
+      const q = {}, buy = key => { const o = SN.STORE.find(x => x.key === key); return !o.once?.(q) && (o.give(q), true); };
+      if (!buy('flask') || buy('flask') || buy('fill')) off.push('buying the flask'); q.now.want = { beer: 'flask' }; E.open(q, 'beer'); let nips = 0; while (E.sip(q)) nips++; if (nips !== 3 || q.empties || !buy('fill')) off.push('emptying and filling the flask');
+      if (!/No pipe/.test(SN.canRoll(q, 'cob')) || !buy('cob') || !buy('briar') || !/No tobacco/.test(SN.canRoll(q, 'briar')) || !buy('tobacco')) off.push('buying a pipe');
+      const had2 = q.pantry.tobacco, calm = id => { const s = { smokes: 0 }; SN.addSmoke(s, id, 1); E.open(s, 'smoke'); while (E.drag(s)); return s.steady; };
+      if (!SN.roll(q, 'briar') || q.pantry.tobacco !== had2 - 1 || q.pantry.smoke.briar !== 1) off.push('packing the briar');
+      if (!(calm('briar') > calm('cigar') && calm('cigar') > calm('cob') && calm('cob') > calm('marlboro')) || calm('briar') !== E.STEADY_LASTS * 3) off.push(`how long each steadies you: ${['marlboro', 'cob', 'cigar', 'briar'].map(calm)}`);
+      expect(!off.length, `beers with a thing of their own: ${off.join(', ')}`);
+    }
+    // Matchbooks (matchbooks.js): one a place, whatever its name, and no two places in a row alike.
+    {
+      const MB = await import('./src/matchbooks.js'), s = { year: 3.4 }, names = ['The Tap Room', 'The Harbour Inn', "The Drovers' Inn", 'Whin Cottage B&B', 'Drop Bar Brewing', 'Cable Pull', 'Hotel Hollis'];
+      expect(names.every(n => MB.takeOne(s, n) && !MB.takeOne(s, n) && /^<svg/.test(MB.cover(n)) && !/undefined|NaN/.test(MB.cover(n))) && s.matches['Cable Pull'] === 3 && MB.takeOne(s, undefined) === null && new Set(names.map(n => JSON.stringify(MB.look(n)))).size >= 6, 'matchbooks: one from each place, each its own');
+    }
     const rl = { pantry: { papers: 2, tobacco: 1, weed: 0.6, tips: 1 } };
     const why = SN.canRoll(rl, 'bowl'), rolled = SN.roll(rl, 'rollie') && SN.roll(rl, 'joint'), cantMore = !SN.roll(rl, 'joint');
     rl.now.want = { smoke: 'joint' }; E.open(rl, 'smoke'); while (E.drag(rl));

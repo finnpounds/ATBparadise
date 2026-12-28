@@ -86,6 +86,8 @@ import { DRAWS } from './drawbridges.js';
 import { EDIBLE, cookable, needWords, recipeOf, recipesWith } from './forage.js';
 import { patchIcon } from './foraging.js';
 import { makeBrewKit } from './brewing.js';
+import { MONTHS } from './seasons.js';
+import { matches, takeOne as takeMatches, cover as matchCover } from './matchbooks.js';
 import { BEERS, SMOKES, SNACKS, COFFEES, HOUSE_BEER, HOUSE_SMOKE, sipsOf, lightWord, STORE as COUNTER, AISLES, BOWL_G, PAPERS, papersOf, weedFor, rolledAs, GROW_G, pantry, addBeer, addSmoke, kinds, count, openSnack, bite as takeBite, openCoffee, sipCoffee, hadCoffee, meals, canCook, cook, cookTime, canRoll, BREWERS, hasBrewer, brewStep, spliffTobacco, addWeed, strainOf, roll as rollUp, rollTime, grams } from './snacks.js';
 import { did } from './awards.js';
 import { hit as skill, kenHits } from './skills.js';
@@ -441,11 +443,13 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
   const bud = new THREE.Mesh(new THREE.DodecahedronGeometry(0.012), weedM); rollG.add(bud);
   const splitCig = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.06, 8).rotateZ(Math.PI / 2), paperM); rollG.add(splitCig);
   const bowlPipe = dressProp(propMesh(), 'smoke', 'bowl'); rollG.add(bowlPipe);
+  let pipeAs = 'bowl';                             // whichever pipe is being packed
   // The steps of each, in shares of the time it takes (snacks.js rollTime), and what the panel says for each.
   const ROLL_SAY = { grind: 'Grinding it up', pick: 'Picking the bud apart', split: 'Splitting a cigarette open', paper: 'A paper out', fill: 'Filling the paper', tip: 'The tip in',
     roll: 'Rolling it up', lick: 'Licking the edge', twist: 'Twisting the end', pack: 'Packing the bowl', tamp: 'Pressing it down' };
   function rollSteps(what, size) {
     const p = pantry(state), weed = what !== 'rollie', steps = [];
+    if (SMOKES[what]?.tobacco) return [['pack', 0.6], ['tamp', 0.4]];
     if (what === 'bowl') return [['grind', p.grinder ? 0.3 : 0], ['pick', p.grinder ? 0 : 0.3], ['pack', 0.45], ['tamp', 0.25]].filter(([, w]) => w);
     if (weed) steps.push(p.grinder ? ['grind', 0.18] : ['pick', 0.3]);
     if (what === 'spliff' && spliffTobacco(state, PAPERS[size]?.tobacco) !== 'pouch') steps.push(['split', 0.12]);
@@ -480,7 +484,8 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       const ph = (t * 1.8 + i / falling.length) % 1;
       c.visible = true; c.position.set(fromR.x + (i - 1.5) * 0.004, 0.05 * (1 - ph), 0.004 * Math.sin(i * 2));
     });
-    if (what === 'bowl') {
+    if (SMOKES[what]?.pipe) {
+      if (pipeAs !== what) dressProp(bowlPipe, 'smoke', pipeAs = what);
       bowlPipe.visible = true; bowlPipe.position.set(0.03, 0, -0.02); bowlPipe.rotation.set(0, -Math.PI / 2 - 0.3, 0);
       L = C.clone().add(tilt(0.04, -0.015, -0.015));
       if (step === 'grind' || step === 'pick') return rollPrep(step, f, t, C, L, R);
@@ -1197,12 +1202,12 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     v.pending = null; if (round.o?.r === r) round.o = null;   // whatever they were holding out to you, they put away
     if (beer) state.can = 0; else state.cig = 0;
     mate(state, r.id).passed++;
-    toast(beer ? `You hand ${r.name} the bottle.` : `You pass it to ${r.name}.`, 3);
+    toast(beer ? `You hand ${r.name} the ${BEERS[id]?.flask ? 'flask' : 'bottle'}.` : `You pass it to ${r.name}.`, 3);
     levelUp(r, bond(state, r.id, beer ? 2 : 1));
   }
   function passBack(v, quiet = false) {
     const r = v.r, p = v.pass, what = p.what ?? 'smoke', beer = what === 'beer';
-    const had = beer ? 2 / sipsOf(p.id) : SMOKES[p.id]?.vape ? 2 / SMOKES[p.id].drags : 0.2;      // a couple of swigs or hits
+    const had = beer ? (BEERS[p.id]?.flask ? 1 : 2) / sipsOf(p.id) : SMOKES[p.id]?.vape ? 2 / SMOKES[p.id].drags : 0.2;      // a couple of swigs or hits
     if (!quiet) handOver(r, false, { mine: null });
     const left = !beer && r.sesh?.hold === p.hold && SMOKES[p.id]?.weed ? r.sesh.left : p.left - had;
     v.pass = null; r.sesh = p.was;
@@ -1210,7 +1215,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     state.now[what] = p.id;
     if (beer) state.can = Math.max(0, left); else state.cig = Math.max(0, left);
     if ((beer ? state.can : state.cig) > 0.02) { inHand(what); if (!quiet) toast(`${r.name} passes it back. “${(beer ? ['Oh, fancy.', 'Bubbles! Cheers to that.', 'Best day ever, honestly.'] : SMOKES[p.id]?.vape ? [SMOKES[p.id].flavour === 'unflavoured' ? 'Smooth. No flavour at all.' : 'Ooh, that flavour.', 'Big cloud. Nice.', 'Sweet. Thanks.'] : ['Good stuff.', 'Oh, that is nice.', 'Whew. Thanks.'])[Math.floor(Math.random() * 3)]}”`, 4); }
-    else if (!quiet) { if (beer) state.empties = (state.empties || 0) + 1; toast(`${r.name} ${beer ? 'killed the bottle' : SMOKES[p.id]?.vape ? 'hit it till it was done' : 'cashed it'}. “Oops. My bad.”`, 4); }
+    else if (!quiet) { if (beer && !BEERS[p.id]?.flask) state.empties = (state.empties || 0) + 1; toast(`${r.name} ${beer ? `killed the ${BEERS[p.id]?.flask ? 'flask' : 'bottle'}` : SMOKES[p.id]?.vape ? 'hit it till it was done' : 'cashed it'}. “Oops. My bad.”`, 4); }
   }
   // Something handed round to you (sesh.js handRound), taken with ✕.
   function takeRound(r, o, v) {
@@ -1257,8 +1262,8 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       opts.push({ label: `Pass the ${smokeKind(state).one.replace(/^an? /, '')}`, note: 'Puff, puff, pass: they take a couple of hits and hand it back', go: () => { done(); passJoint(v); } });
     if (going('smoke') && smokeKind(state).vape && P.smoke && !v.pass)
       opts.push({ label: `Pass ${smokeKind(state).one}`, note: `A couple of hits of ${smokeKind(state).flavour}, and they hand it back`, go: () => { done(); passJoint(v); } });
-    if (going('beer') && BEERS[state.now.beer]?.fizz && P.beer && !v.pass)
-      opts.push({ label: `Pass the ${BEERS[state.now.beer].short}`, note: 'A couple of swigs straight from the bottle, and they hand it back', go: () => { done(); passJoint(v, 'beer'); } });
+    if (going('beer') && (BEERS[state.now.beer]?.fizz || BEERS[state.now.beer]?.flask) && P.beer && !v.pass)
+      opts.push({ label: `Pass the ${BEERS[state.now.beer].short}`, note: BEERS[state.now.beer].flask ? 'A small sip, and they hand it back' : 'A couple of swigs straight from the bottle, and they hand it back', go: () => { done(); passJoint(v, 'beer'); } });
     const talking = { label: 'Keep talking', note: `${r.name}, from ${P.from}. Into ${P.into}`, go: () => { done(); v.say = null; again(); } };
     const mine = yours(state).slice(0, 9).map(t => {
       const k = keen(P, t);
@@ -2544,7 +2549,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     } else {
       const K = smokeKind(state), hex = c => '#' + c.toString(16).padStart(6, '0');
       const hits = Math.max(1, Math.round(now * K.drags));
-      meter.innerHTML = K.pipe ? `<div style="font-size:26px">🫧</div>a bowl · ${pct ? `about ${hits} hit${hits > 1 ? 's' : ''} left` : 'cashed'}`
+      meter.innerHTML = K.pipe ? `<div style="font-size:26px">${K.tobacco ? '💨' : '🫧'}</div>${K.tobacco ? K.one : 'a bowl'} · ${pct ? `about ${hits} hit${hits > 1 ? 's' : ''} left` : 'cashed'}`
         // A vape: the device, its mouthpiece and a charge bar for the session; a session's hits, then the next one.
         : K.vape ? `<div style="width:96px;height:16px;margin:0 auto 6px;display:flex;align-items:center">
           <div style="width:12px;height:10px;background:${hex(K.filter)};border-radius:3px 0 0 3px"></div>
@@ -2649,10 +2654,12 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
   const HAND_KEY = { beer: 'V', smoke: 'N', snack: 'Y', coffee: 'T' };
   const NONE = { beer: 'No beer in the bag: six-packs at the co-op, the sheds or the corner store.', smoke: 'Nothing to smoke: packs at the co-op, the sheds or the corner store, or roll your own.',
     snack: 'No snacks: the corner store has them.', coffee: 'No coffee to go: the corner store has it.' };
+  // What some beers are better for (snacks.js `pour`): a fire by you, the sun out, somebody there.
+  const whereNow = () => ({ fire: !!mode?.fire || !!byFire(6), sun: !state.weather?.raining && nightNow() < 0.4, company: !!versus || !!crowd?.(me.position.x, me.position.z)?.folk?.length });
   // Takes one sip, drag or bite of what is open. A bite gives back some of the sprint legs at once.
   function useOne(what, n = 1) {
     if (mode?.kind === 'paint') paint.took(what, n);   // paintball: what it does for you there
-    if (what === 'beer') takeSip(state, n);
+    if (what === 'beer') { const got = takeSip(state, n, whereNow()); if (got.legs) bike.reserve = Math.min(100, (bike.reserve ?? 100) + got.legs * 100); }
     else if (what === 'smoke') takeDrag(state, n);
     else if (what === 'snack') { const back = takeBite(state, n); bike.reserve = Math.min(100, (bike.reserve ?? 100) + back * 100); }
     else sipCoffee(state, COFFEE_LASTS, n);
@@ -3342,6 +3349,9 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     const look = pos.clone().add(V3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(8));
     follow(pos.x, pos.y, pos.z, look, dt, true);
   }
+  // A matchbook off the counter, the first time at each place (matchbooks.js); later: once what else was said has been read.
+  function matchbook(name, later = 0) { const said = takeMatches(state, name); if (!said) return; save(); if (later) setTimeout(() => toast(said, 4), later); else toast(said, 4); }
+  const matchCard = () => openMenu(`Matchbooks · ${Object.keys(matches(state)).length}`, Object.entries(matches(state)).map(([name, m]) => ({ label: `${matchCover(name)}${name}`, note: `Picked up in ${MONTHS[m] ?? 'some month'}`, go: matchCard })), { back: 'Close' });
   function wake() {
     const s = mode.sleep, W = state.weather;
     dusk.style.display = 'none';
@@ -3358,6 +3368,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       + ` Slept ${Math.round(r.rest * 100)}%: ${Math.round((RESTED_POWER - 1) * 100)}% more power for ${Math.round(state.rested / 60)} minutes of riding.${coffee}`
       + (r.firstHere ? ` First night here: ${SITE_PAY} caps.` : '') + (r.firstEver ? ` Your first night out: ${FIRST_NIGHT_PAY} caps.` : '');
     if (r.pay) earn(r.pay, said); else toast(said, 8);
+    if (mode.room) matchbook(mode.room.name, 8500);
     save();
     outOfBed(/Coffee on the stove/.test(coffee));
     if (mode.room) { getOn(); snap = true; }     // checked out: on the bike at the door, or on foot if you walked in
@@ -4628,6 +4639,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
         if (o.part) take(...o.part, 1, true, `bought it at ${d.sign}`); else o.give(state);
         if (o.chart) chart?.();
         sound.pickup?.(); toast(o.part ? `Bought: ${o.name}. In My parts.` : o.done ? o.done : o.note === 'Hop up, two minutes' ? 'Very nice.' : `Bought: ${o.name}.`, 2); save();
+        if (d.shop.pours) matchbook(d.sign, 2200);
       }
       openStreetShop(d, up ? 0 : i, true);
     } })), { sel: Math.max(0, Math.min(at, items.length - 1)), back: up ? 'Something else' : leave, up, talk: afoot ? who : null });   // on the bike there is no walker for the view to come round from
@@ -5727,7 +5739,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     mode.steps ??= rollSteps(mode.what, mode.size);
     meDo.roll = { what: mode.what, long: SMOKES[rolledAs(mode.what, mode.size)].long ?? 1, steps: mode.steps, k, t: mode.t, tip: mode.tip ??= pantry(state).tips > 0 };
     fill.style.width = `${k * 100}%`;
-    const name = { rollie: 'Rolling a cigarette', joint: 'Rolling a joint', spliff: 'Rolling a spliff', bowl: 'Packing a bowl' }[mode.what];
+    const name = { rollie: 'Rolling a cigarette', joint: 'Rolling a joint', spliff: 'Rolling a spliff', bowl: 'Packing a bowl', cob: 'Packing the cob pipe', briar: 'Packing the briar' }[mode.what];
     panel.textContent = `${name}: ${ROLL_SAY[rollStep(mode.steps, k)[0]].toLowerCase()}…`;
     // Close in on the hands: from the eyes in first person, else over the shoulder a metre off.
     const kk = dressed?.k ?? 1, hands = rollG.visible ? rollG.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3(p.x + Math.sin(yaw) * 0.32 * kk, p.y + 1.2 * kk, p.z + Math.cos(yaw) * 0.32 * kk);
@@ -5743,7 +5755,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       getOn();
       if (seat) resit(seat);
       holding = upNext = 'smoke';
-      toast(`${made === 'bowl' ? 'Packed a bowl' : made === 'rollie' ? 'Rolled a cigarette' : `Rolled ${SMOKES[what].one}`}${made === 'rollie' ? '' : ` of ${strainOf(state).name}`}. ${aim0()} lights it.`, 4);
+      toast(`${made === 'bowl' ? 'Packed a bowl' : SMOKES[made]?.tobacco ? `Packed ${SMOKES[made].one}` : made === 'rollie' ? 'Rolled a cigarette' : `Rolled ${SMOKES[what].one}`}${made === 'rollie' || SMOKES[made]?.tobacco ? '' : ` of ${strainOf(state).name}`}. ${aim0()} lights it.`, 4);
       save();
     }
   }
@@ -5783,8 +5795,8 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       if (open && !list.some(([id]) => id === open)) list.unshift([open, 0]);
       for (const [id, n] of list) {
         const K = KINDS[what][id] ?? {}, isOpen = id === open, nm = K.short ?? K.name ?? id;
-        const icon = what === 'beer' && K.fizz ? '🍾' : what === 'beer' && K.bottle ? '🍺' : what === 'smoke' && K.vape ? '💨' : what === 'smoke' && K.pipe ? '🫧' : what === 'smoke' && K.weed ? '🌿' : what === 'snack' && K.foraged ? patchIcon(id) : what === 'snack' && K.shape === 'banana' ? '🍌' : what === 'snack' && K.shape === 'ring' ? '🍩' : what === 'snack' && K.shape === 'slice' ? '🍕' : what === 'coffee' && K.cup === 'can' ? '🥫' : ICON[what];
-        out.push({ sub: SUB[what], icon, name: `${nm}${n ? ` ×${n}` : ''}`, note: `${isOpen ? 'Open now · ' : ''}${K.name ?? nm}${what === 'beer' ? ` · ${K.abv}%` : ''}${K.weed ? ' · gets you high: tricks pay more, snacks count double' : ''}${K.vape ? ` · ${K.drags} hits a session` : ''}${K.fizz ? ` · ${K.sips} sips a bottle` : ''}`,
+        const icon = what === 'beer' && K.flask ? '🥃' : what === 'beer' && K.fizz ? '🍾' : what === 'beer' && K.bottle ? '🍺' : what === 'smoke' && K.vape ? '💨' : what === 'smoke' && K.pipe ? (K.tobacco ? '💨' : '🫧') : what === 'smoke' && K.weed ? '🌿' : what === 'snack' && K.foraged ? patchIcon(id) : what === 'snack' && K.shape === 'banana' ? '🍌' : what === 'snack' && K.shape === 'ring' ? '🍩' : what === 'snack' && K.shape === 'slice' ? '🍕' : what === 'coffee' && K.cup === 'can' ? '🥫' : ICON[what];
+        out.push({ sub: SUB[what], icon, name: `${nm}${n ? ` ×${n}` : ''}`, note: `${isOpen ? 'Open now · ' : ''}${K.name ?? nm}${what === 'beer' ? ` · ${K.abv}%${K.pour ? `, ${K.say}` : ''}` : ''}${K.weed ? ' · gets you high: tricks pay more, snacks count double' : ''}${K.vape ? ` · ${K.drags} hits a session` : ''}${K.fizz ? ` · ${K.sips} sips a bottle` : ''}`,
           go: () => {
             (state.now.want ??= {})[what] = id;
             if (going(what) && !isOpen) {
@@ -5795,28 +5807,32 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
           } });
       }
     }
-    if (!out.length) out.push({ sub: 'Drinks', icon: '🍺', name: 'Beer', note: 'None: six-packs at the co-op, the sheds or the corner store', go: null });
+    if (Object.keys(matches(state)).length) out.push({ sub: 'Smokes', icon: '📕', name: `Matchbooks ×${Object.keys(matches(state)).length}`, note: 'One from each bar and inn you have stopped at', go: matchCard });
+    if (!out.some(o => o.sub === 'Drinks')) out.push({ sub: 'Drinks', icon: '🍺', name: 'Beer', note: 'None: six-packs at the co-op, the sheds or the corner store', go: null });
     return [...out, ...rollTiles().map(o => ({ ...o, sub: 'Smokes' }))];
   }
   // Rolling, among the smokes (Finn, 2026-12-23: "in smokes, the options for roll a spliff and all that should be there if you have the
   // right items ... the pouch of tobacco and the filters and the grinder"): what can be made, then what there is to make it from.
-  const ROLLS = [['joint', '🌿', 'Roll a joint'], ['spliff', '🌿', 'Roll a spliff'], ['bowl', '🫧', 'Pack a bowl'], ['rollie', '📜', 'Roll a cigarette']];
+  const ROLLS = [['joint', '🌿', 'Roll a joint'], ['spliff', '🌿', 'Roll a spliff'], ['bowl', '🫧', 'Pack a bowl'], ['rollie', '📜', 'Roll a cigarette'], ['cob', '🌽', 'Pack the cob pipe'], ['briar', '🟤', 'Pack the briar pipe']];
   const rollSays = what => canRoll(state, what) ?? ({
     joint: `Just weed, ${pantry(state).grinder ? 'ground first' : 'picked apart by hand'} · pick the papers next`,
     spliff: `Weed and tobacco, ${spliffTobacco(state) === 'pouch' ? 'from your pouch' : 'a cigarette split open'} · high and steady both · pick the papers next`,
     bowl: `${BOWL_G} g in the glass pipe: three hits`,
+    cob: `A pinch from your pouch: ${SMOKES.cob.drags} slow draws`, briar: `A pinch from your pouch: ${SMOKES.briar.drags} slow draws, and the steadiest hands there are`,
     rollie: `Tobacco from your pouch and a paper${pantry(state).tips > 0 ? ', with a tip' : ''}` })[what];
   const doRoll = (what, up) => what === 'joint' || what === 'spliff' ? paperCard(what, up) : startRoll(what);
   function rollTiles() {
     const p = pantry(state), sizes = Object.keys(PAPERS).filter(z => papersOf(state, z) > 0), t = strainOf(state);
-    if (!(p.weed > 0 || p.tobacco > 0 || sizes.length || p.tips > 0 || p.grinder || p.pipe)) return [{ icon: '📜', name: 'Roll your own', note: 'Nothing to roll with yet: papers, tobacco, tips and a grinder are at the corner store', go: null }];
+    if (!(p.weed > 0 || p.tobacco > 0 || sizes.length || p.tips > 0 || p.grinder || p.pipe || p.cob || p.briar)) return [{ icon: '📜', name: 'Roll your own', note: 'Nothing to roll with yet: papers, tobacco, tips and a grinder are at the corner store', go: null }];
     return [
-      ...ROLLS.filter(([what]) => what !== 'bowl' || p.pipe).map(([what, icon, name]) => ({ icon, name, note: rollSays(what), go: !canRoll(state, what) && (() => doRoll(what, () => toBag(name))) })),
+      ...ROLLS.filter(([what]) => what === 'cob' || what === 'briar' ? p[what] : what !== 'bowl' || p.pipe).map(([what, icon, name]) => ({ icon, name, note: rollSays(what), go: !canRoll(state, what) && (() => doRoll(what, () => toBag(name))) })),
       p.weed > 0 && { icon: '🌿', name: `${grams(p.weed)} of ${t.name}`, note: `${t.kick >= 1.4 ? 'Heavy stuff. ' : t.kick < 0.7 ? 'Not much to it. ' : ''}Roll it or pack a bowl` },
       p.tobacco > 0 && { icon: '👝', name: p.shag ? 'Gold Shag tobacco' : 'Drum tobacco', note: `Enough to roll about ${p.tobacco} more: cigarettes, or half of a spliff` },
       ...sizes.map(z => ({ icon: '🧻', name: `${PAPERS[z].name} papers ×${papersOf(state, z)}`, note: `${PAPERS[z].box}: ${PAPERS[z].mm} mm long` })),
       p.tips > 0 && { icon: '🧷', name: `Filter tips ×${p.tips}`, note: 'One goes in each thing you roll' },
       p.grinder && { icon: '⚙️', name: 'Grinder', note: 'Joints and spliffs roll in about half the time' },
+      p.cob && { icon: '🌽', name: 'Cob pipe', note: 'Packed from the tobacco pouch, a pinch at a time' },
+      p.briar && { icon: '🟤', name: 'Briar pipe', note: 'Packed from the tobacco pouch. Slower, and the steadiest hands there are' },
       p.pipe && { icon: '🫧', name: 'Glass pipe', note: `Packs a bowl from ${BOWL_G} g` },
     ].filter(Boolean).map(o => 'go' in o ? o : { ...o, go: () => rollCard(o.name) });
   }
@@ -6758,6 +6774,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     // Your camp's fire, for friends who turn up at it (main.js): { x, z, sleep } or null.
     campFire: () => mode?.kind === 'camp' && !mode.home && !mode.room ? { x: fireG.position.x, z: fireG.position.z, sleep: !!mode.sleep, morning: mode.morning } : null,
     bring: () => !afoot || bikeHere(),   // on foot (or picked from a card opened on foot): the bike brought to where you stand and you on it (false if there's no room)
+    matchbook,                     // one from here, if you haven't it: matchbook(place's name)
     hangWith,                      // hang out with a rider stopped beside you (riders.js): hangWith(rider, done(result))
     playKendama(at) { afoot = stays = true; startKendama(at); },   // straight into it at { x, z, facing }, and stood there on foot once it is put away (kenmode.js)
     // Asked while you are playing on your own: a card between two lines, so nothing in the air is spoiled. False when you aren't.

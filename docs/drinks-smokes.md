@@ -126,3 +126,15 @@ Kinds, effects, rolling, sitting down with one, and how they are held and drawn.
   - The longboard page (`?board`, `src/boardhand.js`): that page has no bag and must never write your save, so it is on the house: the beer and the smoke you had last, or a Narragansett and a Marlboro, and a new one when it is done. No buzz, no snacks, no coffee there.
   - On a touch screen skis and boards have a grid of their own now (`ski`, `skate` in touch.js), with Sip, Drag and Bite on it.
   - Left out: the short scenes on Homespoke that ride you along by themselves (the rope boat, the sled). Nothing about how skis or boards ride changed. Claude's own choices, all seen headless only and not felt by Finn: the dangling pole, free ones on the hill, which buttons the touch grids have.
+- Drinks that each do something, a flask, pipes, cigars and matchbooks (Finn, 2026-12-28, of a drawn review of the hobby gear: "Continue just like cooking. Like I want everything that's in the
+  game now to port over. Some things can be thinned, of course, but the categories should all be there. Like the rolling is kind of fun. And a few more different kinds of beer"). Nothing was thinned.
+  **Beers:** eleven more in `BEERS` (snacks.js), each with a `pour`, what the whole can gives besides its buzz, a sip at a time (`sip` in economy.js): `legs` (back in the sprint reserve), `steady`,
+  `boost` and `fed` (seconds of a cigarette's calm, a coffee's power, a meal's strength), `clear` (seconds of buzz it takes away). `best` is where it is worth double: by a fire, in the sun, or handed round in company
+  (`whereNow` in activities.js); `any` counts everywhere. The bag says it in `say`. The stout feeds you too now; the older beers are as they were. Four (`brewed`) are poured only at the Drop Bar, and the
+  harvest ale only in September (`month: 6`, `inSeason`). Names are plain on purpose: no made-up makers until Finn has said yes to them.
+  **Flask:** a hip flask, bought once and full, three sips, filled again at the corner store for 4 caps when it is empty. It leaves no can, and can be handed to somebody by a hangout like a bottle of bubbly.
+  **Pipes and cigars:** a cob and a briar (`tobacco: true`), bought once and packed a pinch at a time from the tobacco pouch, on the rolling screen; cigars come three in a tin. `calm` lets them steady you past a cigarette's five
+  minutes: 8 for the cob, 10 for a cigar, 15 for the briar. Nothing smoked or drunk after shortens what is left of it (`Math.max` in `drag` and `sip`: keep it). The rolling is as it was. Leavitt & Peirce sells all three.
+  **Matchbooks** (matchbooks.js): one free, once, from each inn you sleep at, each island's bar, and each street shop with `pours`, with a cover made from its name. They are in the bag, under smokes, with the month.
+  They do nothing, and the count never says how many there are. A renamed place gives a new one and the old stays.
+  Guesses, not felt by Finn: every price, every number in a `pour`, how long the pipes last, which shops give matchbooks. check.mjs drinks and smokes them all.
