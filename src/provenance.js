@@ -12,6 +12,8 @@
 // 1985-99; the first mountain bike world championships, Durango, 1990; the 24 Hours of Canaan from 1992;
 // Kingdom Trails from 1994; D2R2 from 2005; the Tour Divide from 2008; Rasputitsa from 2013).
 
+import { madeBy } from './makers.js';
+
 const BUILDERS = ['Fat Chance', 'Ritchey', 'Yeti', 'Salsa', 'Merlin', 'Bontrager', 'Breezer', 'Ibis', 'Black Mountain Cycles', 'Tumbleweed'];
 
 const rng = seed => () => {

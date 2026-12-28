@@ -14,7 +14,7 @@ const GROUPS = [
 ];
 // The makers' words for how a thing works.
 export const WORDS = [
-  [/Rapidfire Plus/g, 'Two-Click'], [/Rapidfire/g, 'Click'], [/Grip Shift/g, 'twist shifter'], [/Biopace/g, 'Egg Shaped'], [/MegaRange/g, 'Bailout'], [/Hyperglide/g, 'Glide'], [/\bHG ?(50|200)?\b/g, 'Glide'],
+  [/Rapidfire Plus/g, 'Two-Click'], [/Rapidfire/g, 'Click'], [/Grip Shift/g, 'twist shifter'], [/Biopace/g, 'Egg Shaped'], [/MegaRange/g, 'Bailout'], [/Hyperglide/g, 'Glide'], [/\bHG( ?(50|200))?\b/g, 'Glide'],
   [/Uniglide/g, 'First Glide'], [/Linkglide/g, 'Long Glide'], [/Hollowtech II/g, 'hollow-axle'], [/Shadow Plus/g, 'Quiet'], [/Shadow/g, 'Tuck'], [/V-Brake/g, 'linear-pull brake'], [/Center Lock/g, 'splined'], [/Micro Spline/g, 'Fine Spline'],
   [/Ice-Tech/g, 'Frostfin'], [/\bSPD\b/g, 'clip-in'], [/SIS-SP/g, 'click-true'], [/SunTour MicroDrive|MicroDrive/g, 'Compact'], [/White Industries VBC/g, 'Whetstone two-ring'], [/\bCUES\b/g, 'Commons'], [/Advent X/g, 'Goodenough Ten'], [/Shimano/g, 'Kitamori'], [/SunTour/g, 'Harukaze'], [/SRAM/g, 'Knurl'],
 ];
