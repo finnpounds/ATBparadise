@@ -201,6 +201,7 @@ import { layHorsePlaces, COURSES as HORSE_PLACES } from './horsecourse.js';
 import { layBoxes } from './boxspots.js';
 import { layHobbyTowns, hobbyWays, HOBBY } from './hobbyTowns.js';
 import { layDiscs } from './discholes.js';
+import { layDama } from './damaspots.js';
 import { layTopRoads, topWays, TOP } from './toproads.js';
 import * as boxes from './boxes.js';
 import { createBoxMesh } from './boxMesh.js';
@@ -315,6 +316,7 @@ layBoxes();              // and last of all what there is to find goes into boxe
 layTopRoads(world);      // the roads round Topmount, over and under each other (toproads.js): last of all, for they grade the ground they lie on
 layHobbyTowns(world);    // but for High Flange's three hobby towns, on ground all of that left empty, in every game there is (hobbyTowns.js)
 if (layDiscs(world, venues, SECOND && !BARE).drawn) replan();   // and the disc golf holes drawn by hand take the place of the ones the search found, which all of the above was laid round (discholes.js)
+if (layDama(world, venues, HOBBY.cup?.stage, SECOND && !BARE).spot) replan();   // and the kendama bench's games go where people are, on a floor of their own (damaspots.js)
 if (SECOND) boxes.fill(boxes.BOXES.filter(b => !b.lock));   // (no locked ones in a told story or Story mode, which have no favors to earn a key by)
 dress(state);            // and what lies in them is what a story has by now (loot.js)
 world.openLawns();       // and a city's lawns, paved till now so that nothing was put on them, are grass (city.js)

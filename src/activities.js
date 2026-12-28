@@ -11,6 +11,8 @@ import { bakeFlat } from './partMesh.js';
 import * as world from './world.js';
 import { OPEN, MAP_ID, BARE } from './maps.js';
 import { drawDiscs } from './discMesh.js';
+import { drawDama } from './damaMesh.js';
+import { DAMA } from './damaspots.js';
 import { HOLES, COURSE_PAR, COURSES, COURSE, useCourse, scoresOf, RANGE, WILD_RANGES, TARGETS, KENDAMA, TABLES, LOST, GOLF_SITES, viewAt, setUpCans } from './venues.js';
 import { BALL_R, METER_SWEEP, heightAt, baseAt, inside, ballAt, ballY, moving, lookFrom, hit as putt, roll } from './minigolf.js';
 import { createGolfLooks } from './golfMesh.js';
@@ -152,6 +154,7 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
 
   // ---- The disc golf courses: tees, signs and baskets, a mesh a course (discMesh.js). ----
   const discs = drawDiscs(COURSES, world, under);
+  const dama = drawDama(world); if (dama) discs.push(dama);   // and the kendama spot, lit and snowed on with them (damaMesh.js)
   for (const q of discs) scene.add(q.group);
 
 
@@ -196,7 +199,7 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
   }
   // ---- Kendama by the lake: a bench at the water's edge. ----
   if (KENDAMA) {
-    const { x, z, facing } = KENDAMA, y = ground(x, z), cx = Math.cos(facing), cz = -Math.sin(facing);
+    const { x, z, facing } = DAMA.old ?? KENDAMA, y = ground(x, z), cx = Math.cos(facing), cz = -Math.sin(facing);
     put(new THREE.BoxGeometry(1.6, 0.06, 0.4), 0x8a6a45, x - Math.sin(facing) * 0.6, y + 0.45, z - Math.cos(facing) * 0.6).rotation.y = facing;
     for (const k of [-0.65, 0.65]) put(new THREE.BoxGeometry(0.08, 0.45, 0.36), 0x6b4f33, x - Math.sin(facing) * 0.6 + cx * k, y + 0.22, z - Math.cos(facing) * 0.6 + cz * k).rotation.y = facing;
   }
@@ -6002,8 +6005,8 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
         { label: hole ? `Play from hole ${hole + 1}` : `Play the course (par ${course.par})`, note: best != null ? `Best round ${best}` : hole ? 'Aim the arrow, ✕ or Space starts the swing, again to hit' : course.blurb, go: () => startGolf(hole, at) },
         ...(hole ? [{ label: `Play all ${n} from hole 1`, note: 'Only a full round counts as a best', go: () => startGolf(0, at) }] : [])]) };
     }
-    if (!BARE && KENDAMA && near([KENDAMA.x, KENDAMA.z], 5, P)) return { name: 'The kendama bench', say: 'plays kendama', go: () =>
-      openMenu('Kendama by the water', [{ label: 'Play', note: `${kendamaDone(state).length}/${TRICKS.length} learned · best line ${state.kendamaBest?.line ?? 0} · best moshikame ${state.kendamaBest?.mosh ?? 0}`, go: () => startKendama() }, ...(club?.riding() ? [{ label: 'Play with your friends', note: 'Everyone on your ride is asked', go: () => club.games('dama') }] : [])]) };
+    if (!BARE && KENDAMA && near([KENDAMA.x, KENDAMA.z], 5, P)) return { name: DAMA.spot?.title ?? 'The kendama bench', say: 'plays kendama', go: () =>
+      openMenu(DAMA.spot ? `Kendama at ${DAMA.spot.title.replace(/^The /, 'the ')}` : 'Kendama by the water', [{ label: 'Play', note: `${kendamaDone(state).length}/${TRICKS.length} learned · best line ${state.kendamaBest?.line ?? 0} · best moshikame ${state.kendamaBest?.mosh ?? 0}`, go: () => startKendama() }, ...(club?.riding() ? [{ label: 'Play with your friends', note: 'Everyone on your ride is asked', go: () => club.games('dama') }] : [])]) };
     if (RANGE && near(RANGE.mat, 5, P)) return { name: 'The slingshot range', say: 'shoots', go: () => openGame('Slingshot range', [
       { label: 'Shoot the five targets now', note: 'Practice, no clock', go: () => startShooting(true) },
       { label: 'Biathlon race', note: `Ride round the red flag and back, then shoot. Each can left standing adds ${MISS} s.${state.biathlonBest != null ? ` Best ${clock(state.biathlonBest)}` : ''}`, go: () => { if (!afoot || bikeHere()) startRun(); } }, ...(club?.riding() ? [{ label: 'Play with your friends', note: 'Everyone on your ride is asked', go: () => club.games('cans') }] : [])]) };
@@ -6779,7 +6782,7 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
       if (RANGE) out.push({ x: RANGE.mat[0], z: RANGE.mat[1], color: '#dc2626', icon: '🎯', kind: 'games', label: full && `Slingshot range: practice or biathlon${state.biathlonBest != null ? ` (best ${clock(state.biathlonBest)})` : ''}` });
       for (const r of WILD_RANGES) out.push({ x: r.mat[0], z: r.mat[1], color: '#b45309', icon: '🎯', kind: 'woods', label: full && `${r.name}: ${r.cans.length} targets, ${US.yd(r.dist[0])} to ${US.yd(r.dist[r.dist.length - 1])} yards${state.wild?.[r.key] ? ' · cleaned' : ' · knock them all down for a part'}` });
       for (const h of swimHoles()) out.push({ x: h.x, z: h.z, color: '#0284c7', icon: '🏊', kind: 'games', label: full && `${h.name}${swum(state).holes.includes(h.name) ? '' : ' · not swung yet'}` });
-      if (KENDAMA) out.push({ x: KENDAMA.x, z: KENDAMA.z, color: '#d97706', icon: '🪀', kind: 'games', label: full && `Kendama by the water (${kendamaDone(state).length}/${TRICKS.length})` });
+      if (KENDAMA) out.push({ x: KENDAMA.x, z: KENDAMA.z, color: '#d97706', icon: '🪀', kind: 'games', label: full && `Kendama ${DAMA.spot ? `at ${DAMA.spot.title.replace(/^The /, 'the ')}` : 'by the water'} (${kendamaDone(state).length}/${TRICKS.length})` });
       for (const t of TABLES) out.push({ x: t.x, z: t.z, color: '#7c3aed', icon: '🎲', kind: 'games', label: full && `Dominoes with ${t.rival} at ${t.name}${state.dominoes ? ` (won ${state.dominoes.won}, lost ${state.dominoes.lost})` : ''}` });
       if (SHOP) out.push({ x: SHOP.x, z: SHOP.z, color: '#15803d', icon: '🏪', kind: 'shop', label: full && `${SHOP.name}: beer, cigarettes, snacks, coffee, papers and pipes` });
       for (const c of CAMPSITES) out.push({ x: c.x, z: c.z, color: '#a16207', icon: '⛺', kind: 'camp', label: full && `${c.name}${camp(state).sites.includes(c.key) ? ' · slept here' : ` · first night pays ${SITE_PAY} caps`}` });
