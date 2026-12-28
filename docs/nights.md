@@ -1,6 +1,15 @@
 # Nights out and fires
 
-Camping, inns, sleeping, firelight, cooking.
+Camping, inns, sleeping, firelight, cooking, and how towns are lit after dark.
+
+- **Towns after dark, hygge (2026-12-28, `src/hygge.js`).** Finn: "for lighting at night, think swedish/danish hygge"; of the lantern flood, "a little more sparse and intentional", yellow there, and elsewhere "some of other colors when it's cool". What it is made of is Claude's; Finn has not judged it yet.
+  - A lit window is a room with a lamp in it, not a bright sheet: a hanging lamp, a table lamp on the sill (now and then a red or green shade), three candles, or from late November to mid January a candle arch or a paper star. A shop has a low lamp over each half of its window and its goods dark against it. It is a shader function, `hyRoom`, in the material the window already has: no draw call, no triangle. townMesh.js's panes, every Kit window (homeMesh.js: dressed houses, Homespoke) and Square Taper's painted ones have it. Not the inns' or the outposts' and ski town's.
+  - A Kit window has it only in lamplight. A screen, `candle`, `green` and whatever else a story sets look as they did (told apart by the colour).
+  - Town windows come on one after another in the dusk, all before any lies on the street (0.27 in windowlight.js). Upstairs four in ten stay dark; ground floor ones never do, for theirs is the light on the street.
+  - Outdoors, few and each with a reason: a lantern on the wall by a house's front door, one candle in a tin by the door of places you would sit down in (cafés, bars, bakers, bookshops: a list of words in townMesh.js), a candle on each café table by a harbour or square (harbourMesh.js). Half as many bulbs over the streets. A place that is stopped (`works`) has none.
+  - `createSmallLights` draws all the glows of a map in one call and the jars in another. No real lights. To add one, hand over a `glint` (`{ x, y, z, r, k, jar, pool, ground }`) as townMesh.js does. The colour is `GOLD` in windowlight.js.
+  - Guesses: every strength and size, how many windows are dark, the dates of the stars.
+  - Cost: two draw calls more. Finn's Mac, 2048x1536, Hollis's main street at 9 PM, drawing the town alone: 8.4 ms, 8.3 before.
 
 - Bikepacking overnighters (Finn, 2026-12-19: "bike packing overnighters ... packing a tent and making fires at night"): a shelter
   (Big Agnes Copper Spur UL1 tent, 2 room; MLD Grace tarp or OR Helium bivy, 1) and a sleeping bag and pad (1) are sold under Camping at the
