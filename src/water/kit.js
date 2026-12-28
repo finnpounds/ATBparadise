@@ -69,7 +69,7 @@ export function water(D, { month = 1.9, sides = {} } = {}) {
       at(0, 0, 0); for (const k of rings) for (let i = 0; i < N; i++) { const t = i / N * PI * 2, w = k === 1 ? 1 + 0.05 * Math.sin(t * 3 + p.x) + 0.04 * Math.sin(t * 5 + p.z) : 1; at(Math.cos(t) * p.a * k * w, Math.sin(t) * p.b * k * w, k); }
       for (let i = 0; i < N; i++) { const j = (i + 1) % N; idx.push(0, 1 + j, 1 + i); for (let r = 0; r < rings.length - 1; r++) { const a = 1 + r * N; idx.push(a + i, a + j, a + N + j, a + i, a + N + j, a + N + i); } }
       const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('rim', new THREE.Float32BufferAttribute(rim, 1)); geo.setAttribute('wood', new THREE.Float32BufferAttribute(wood, 1)); geo.setIndex(idx); geo.computeVertexNormals();
-      const m = S.add(new THREE.Mesh(geo, PW.water)), pd = { ...p, y }, off = lendPuddle(pd); m.position.set(p.x, y, p.z); m.receiveShadow = true; PW.list.push(pd);
+      const m = S.add(new THREE.Mesh(geo, PW.water)), pd = { deep: 0.07, ...p, y }, off = lendPuddle(pd); m.position.set(p.x, y, p.z); m.receiveShadow = true; PW.list.push(pd);
       const H = { m, pd, was: true, small: p.small, over: false, size(k) { m.visible = k > 0.02; m.scale.set(k, 1, k); pd.a = Math.max(0.01, p.a * k); pd.b = Math.max(0.01, p.b * k); if (k <= 0.02) H.dry(); }, dry() { if (H.over) return; H.over = true; off(); const i = PW.list.indexOf(pd); if (i >= 0) PW.list.splice(i, 1); Q.holes = Q.holes.filter(h => h !== H); m.visible = false; } };
       S.later(() => { H.dry(); geo.dispose(); }); Q.holes.push(H); return H;
     },

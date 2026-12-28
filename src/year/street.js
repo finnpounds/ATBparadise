@@ -13,9 +13,10 @@ const PI = Math.PI, IRON = 0x3a3f44;
 export const BOUNDS = [-184, -106, 143, 177], LEVEL = 10.76, DRAIN = { x: -133, z: 163.6, face: PI };      // the town is dead level here, at 10.7
 const START = { x: -119, z: 161.5, face: -PI / 2 }, BLOSSOM = [0xf6c6d6, 0xf9dbe4, 0xf1b3c8, 0xfbe9ee];
 
-export function* street(D, K, { talk, folk, face }, { bike, pims, SKIN }) {
+// cross: ridden over by somebody who isn't stopping (april.js): in what, on what, and how the crossing goes, in place of Dot and the drain.
+export function* street(D, K, { talk, folk, face }, { bike, pims, SKIN, who = PEOPLE.You, cross = null }) {
   const { S, V, lerp, clamp, ease, sound, input, b, height } = D; D.show('none');
-  const A = flood(D, { bounds: BOUNDS, level: LEVEL, month: OCT, hour: 18.3, sky: 'rain', air: [0.42, 0.68, 0.98, 0.95], lit: 3.4, sun: 2.4, tint: [1, 0.97, 0.9], far: 70 }); D.dress(bike, { who: PEOPLE.You, mark: null }); D.sunset('rose'); D.host.mended.show.lamps = 8;
+  const A = flood(D, { bounds: BOUNDS, level: LEVEL, month: OCT, hour: 18.3, sky: 'rain', air: [0.42, 0.68, 0.98, 0.95], lit: 3.4, sun: 2.4, tint: [1, 0.97, 0.9], far: 70 }); D.dress(bike, { who, mark: null }); D.sunset('rose'); D.host.mended.show.lamps = 8;
   const fill = new THREE.HemisphereLight(0xd9c2ff, 0x8a6a52, 0.7); S.add(fill); S.par((function* () { for (;;) { D.host.mended.frame(); yield; } })());
   // ---- April, in the water only: trees in blossom, people out on the street, and a kite. ----
   const tree = (x, z, k) => { const o = only(S.add(solid([[C(0.13, 0.2, 2.2, 8), 0x6f4a33, 0, 1.1, 0], ...[[1.15, 0, 3.1, 0], [0.9, -1, 2.7, -0.2], [0.95, 1, 2.75, 0.1], [0.85, -0.35, 3.9, -0.3], [0.7, 0.55, 3.7, -0.45]].map(([r, u, v, w], i) => [new THREE.IcosahedronGeometry(r, 1), BLOSSOM[i % 4], u, v, w])]))); o.position.set(x, height(x, z), z); o.scale.setScalar(k); o.rotation.y = x; };
@@ -30,6 +31,7 @@ export function* street(D, K, { talk, folk, face }, { bike, pims, SKIN }) {
   const q = set(D, K, DRAIN, { exact: true, yaw: DRAIN.face }), dot = folk('Dot', q.at(0.95, 1.5).x, q.at(0.95, 1.5).z, q.yaw + PI + 0.4), cast = { Dot: dot }, mud = q.at(0, 1.15), grate = S.add(solid([[B(0.72, 0.03, 0.52), IRON, 0, 0, 0], ...[-2, -1, 0, 1, 2].map(i => [B(0.07, 0.034, 0.4), 0x15181b, i * 0.13, 0.002, 0])])); grate.position.set(mud.x, height(mud.x, mud.z) + 0.02, mud.z); grate.rotation.y = q.yaw;
   const clump = i => { const o = S.add(solid(Array.from({ length: 16 }, (_, j) => { const r = 0.2 * Math.sqrt((j * 0.618 + i * 0.3) % 1), a = j * 2.4 + i; return [B(0.13, 0.012, 0.09), [0xb5532a, 0x8a4a24, 0xd08a2e, 0x6a3c22][(i + j) % 4], Math.cos(a) * r, 0.03 + (j % 5) * 0.014, Math.sin(a) * r, 0.4 * Math.sin(j), a, 0.4 * Math.cos(j * 2)]; }))), c = q.at((i - 1) * 0.24, 1.15 + (i % 2) * 0.08); o.position.set(c.x, LEVEL - 0.02, c.z); return o; }, leaves = [0, 1, 2].map(clump);
 
+  if (cross) { dot.leave(); return yield* cross(A); }
   // ---- The street; the rain stops; and it's yours to ride about on. ----
   D.place(START.x, START.z, START.face); { const eye = V(-117, LEVEL + 2.1, 166), to = V(-150, LEVEL + 0.4, 157.5); S.wide(true); S.dark = 1; S.par(S.fade(0, 1.2)); S.par((function* () { yield* S.wait(1.6); D.sky('broken', { wind: 1, ease: 1.5 }); })()); S.par(S.shot([eye, to, 48], [eye.clone().lerp(to, 0.13), to, 45], 7)); yield* S.wait(5.6); yield* S.fade(1, 0.4); S.wide(false); }
   D.show('ride'); S.par(S.fade(0, 0.7));
