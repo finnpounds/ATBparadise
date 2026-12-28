@@ -13,7 +13,7 @@ Finn, 2026-12-26: "the islands that go deep on the different hobbies should have
 
 ## Things to do
 
-- Talk; cocoa, a bun, a whoopie pie; a beer, cheese, pie; borrow skis from Berit in ski season (the same as the lift's offer); sit at the fire, the bar, the boot room and the stop. It is `activities.menu` and the talk card, nothing new to learn.
+- Talk; cocoa, a bun, a whoopie pie; a beer, cheese, pie; buy skis at Berit's ski shop, the first pair free (docs/skiing.md, "The ski shop"), or borrow a pair in ski season (the same as the lift's offer); sit at the fire, the bar, the boot room and the stop. It is `activities.menu` and the talk card, nothing new to learn.
 - **Wax**, 3 caps while snow lies: a fifth less friction for two miles on snow (`WAX`; both guesses, not felt by Finn). It is `state.ski.wax`, worn off in skiing.js while the skis are on the snow.
 - **The Flat Tow**, on a bike: eight seconds along the street at 6 mph, and it lets go at exactly the same height.
 - At the bar and the stop a seat is offered only within 0.55 m of it. Wider, and it was offered in place of the person: nobody could talk to Pelle or Ulla on foot.
