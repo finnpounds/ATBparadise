@@ -7017,9 +7017,9 @@ function offerWords() {
     openIsles(state, MAP_ID, inStory(state), repairs.mended(JSON.parse(saved('fourwinds') || '{}')), Object.keys(MAPS).filter(saved));
   }
   // A game from before Explore was opened up is told once what has changed, and where its story went.
-  if (state.roam && !state.settings.openTold && !learning(state)) {
+  if (state.roam && !state.settings.openTold) {
     state.settings.openTold = true;
-    setTimeout(() => speak('Explore', 'Everything is open', `Every island, every lift and every line. The passport, on the pause menu, says what is on each and goes there. ${state.work?.open || state.chapter ? 'The long story is where you left it: Settings has a switch for it. ' : ''}Nothing you have earned has gone.`, 14), 2500);
+    if (!learning(state)) setTimeout(() => speak('Explore', 'Everything is open', `Every island, every lift and every line. The passport, on the pause menu, says what is on each and goes there. ${state.workWas?.met || state.chapter >= 2 || state.story ? 'The long story is where you left it: Settings has a switch for it. ' : ''}Nothing you have earned has gone.`, 14), 2500);
   }
   // This save was last on a map that has been retired: said once, and Four Winds is where it is from now on.
   if (CAME_FROM) {
