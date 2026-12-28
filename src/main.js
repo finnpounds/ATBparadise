@@ -822,6 +822,7 @@ const SNOW_ON = { grass: [SNOW, 1], dirt: [PACKED, 0.85], gravel: [PACKED, 0.8],
 // groomed trail, cut out between low banks.
 const KEPT_ON = { gravel: [PACKED, 0.25], trail: [PACKED, 0.4] };
 const PARCHED = BARE && MAP_ID === 'bridges';      // Old Chainstay in Story mode, where it hasn't rained since April (docs/story-mode.md)
+const OWN = PARCHED ? 0.2 : 1;      // how much of a country's own grass shows (biomes.js): parched, it is all one straw
 const cellColor = new THREE.Color(), bioGrass = new THREE.Color(), bioFloor = new THREE.Color(), bioGround = new THREE.Color();
 function groundLook(look) {
   for (const L of look.all) {
@@ -863,7 +864,7 @@ function landTint(x, z, y, out) {
     const open = !world.woodsAt(x, z);
     out.copy(open ? L.grass : L.litter);
     const own = open ? bio?.grass : bio?.floor;
-    if (own != null) out.lerp(farTint.setHex(own), m);
+    if (own != null) out.lerp(farTint.setHex(own), open ? m * OWN : m);
   } else {
     out.copy(palette[name]);
     if (bio && bio[name] != null) out.lerp(farTint.setHex(bio[name]), much);
@@ -899,7 +900,7 @@ function* tileSteps(tx, tz, cell) {
     const [bio, much] = groundAt(x, z, pos.getY(i));
     if (bio) {
       const m = much * (0.9 - 0.25 * (1 - L.leaves));
-      if (bio.grass != null) grass = bioGrass.setHex(bio.grass).lerp(L.grass, 1 - m);
+      if (bio.grass != null) grass = bioGrass.setHex(bio.grass).lerp(L.grass, 1 - m * OWN);
       if (bio.floor != null) floor = bioFloor.setHex(bio.floor).lerp(floor, 1 - m * 0.9);
     }
     const drift = Math.max(0, Math.min(1, Math.max(L.snow, world.capAt(x, z)) * 1.6 - 0.6 * speckle(x * 0.21, z * 0.19)));   // patchy as it comes and goes
@@ -1009,7 +1010,7 @@ function* nearSteps(tx, tz) {
       const m = much * (0.9 - 0.25 * (1 - L.leaves));
       sum.copy(speckle(x * 0.31, z * 0.27) > 0.82 ? MOSS : L.litter); hue.copy(L.grass);
       if (bio?.floor != null) sum.lerp(bioFloor.setHex(bio.floor), m * 0.9);
-      if (bio?.grass != null) hue.lerp(bioGrass.setHex(bio.grass), m);
+      if (bio?.grass != null) hue.lerp(bioGrass.setHex(bio.grass), m * OWN);
       if (drift > 0) { sum.lerp(SNOW, drift); hue.lerp(SNOW, drift); }
       // A road's edge (Finn, 2026-12-20: "a clear edge to it could be kind of cool"): beside a road or a gravel road the grass dips
       // into a shallow ditch. Looks only: the bike rides world.height, 20 cm over its bottom. In winter the plow has filled it: a low
@@ -3503,6 +3504,7 @@ const motoring = createMotoring({ scene, camera, bike, state, sound, activities,
   setFov: (to, k = 1) => { if (Math.abs(camera.fov - to) > 0.02) { camera.fov += (to - camera.fov) * Math.min(1, k); camera.updateProjectionMatrix(); } }, bikeMesh: () => bikeMesh, poseBike: (m, b) => poseBike(m, b, false, 0.02), sails: () => boating.fleet(), air: activities.smoke, land: () => { firstFrame = true; } });
 motoring.begins(takeMotor);
 window.motoring = motoring;
+if (parched >= 0) motoring.strand(q => world.lakeBed(q.x, q.z), world.bedAt);
 // Old Chainstay's fishing town (slackline.js), laid with the marinas: run through the same hooks as Homespoke's cozy places.
 if (SLACK.on) cozy = window.slack = (await import('./slackfolk.js')).createSlack({ scene, camera, bike, state, sound, activities, water: swimHoles, day: () => daylight(), snowLies: () => year.snow ?? 0, toast: (...a) => toast(...a), speak: (n, words) => talkCard(n, words), earn: (...a) => earn(...a), save: () => save(),
   pad: () => padSeen, touch: () => touch.active, rumble: k => rumble(padNow, k, k * 0.6, 160), done: () => { photo.cut(); firstFrame = true; } });
