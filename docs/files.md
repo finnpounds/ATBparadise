@@ -195,6 +195,9 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/townLooks.js` | How the town shops that go deep on one thing look, and where each kind of stock hangs in them. docs/trade.md. |
 | `src/trading.js` | Their people, the stock on their walls, and a part going through the machines while you watch. |
 | `tools/tradespots.mjs` | Finds a place for one: level, by a road, clear of everything. |
+| `src/bountybook.js`, `src/bounties.js` | The towns' boards of jobs: the words, and the rules (what is up, taking one, steps, time, breakage, what is lost, the trade). No rendering. docs/bounties.md. |
+| `src/bountyMesh.js`, `src/bountyCards.js`, `src/bountyTown.js` | The board and what lies about to be found; the papers close up; and what puts them to work in Explore. |
+| `tools/bountyspots.mjs`, `tools/bountycheck.mjs` | Finds a place for a board; plays every job by the rules on one island. |
 | `src/discholes.js`, `src/discMesh.js` | The disc golf courses drawn by hand, a hole at a time, and laid last of all in place of the searched ones (no rendering; docs/golf.md); how every disc golf course looks: tees, signs, baskets, what is in the way. |
 | `src/art.js`, `src/artSpots.js` | The sculptures (docs/art.md): who makes them, what each kind is and what of it is solid, laid last (no rendering); where each stands, written by the tool. |
 | `src/artMesh.js`, `src/artWorks.js`, `src/artStone.js`, `src/artMirror.js`, `src/artFigures.js` | The sculptures brought in as you come to them; how each is drawn and the light it throws; polished stone, colored glass, the ruled disc; the mirrors; who sat for the small bronzes. |

@@ -6340,9 +6340,11 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
   // d-pad, the stick or W S, and the highlighted one picked with ✕ or Space.
   // The `alt` option (Hop off, placed by withHop) is on △ or 2 in a long list too.
   // `up`: where Esc, ◯ or the back row goes instead of closing the card (a store's aisle goes back to the aisles).
-  function openMenu(title, options, { sel = 0, back, up, talk: who = null } = {}) {
+  // `pins`: the options are papers pinned on cork, as on a town's board (bountyCards.js draws each: `paper(on)`), in rows, moved through sideways too.
+  function openMenu(title, options, { sel = 0, back, up, talk: who = null, pins = null } = {}) {
     const foot = afoot, seat = mode?.kind === 'foot' ? mode.seat : null;
-    getOff('menu', { options, wait: 0.25, sel, wasY: 0, back, foot, seat, up, who });
+    getOff('menu', { options, wait: 0.25, sel, wasY: 0, wasX: 0, back, foot, seat, up, who, pins });
+    menuEl.classList.toggle('pins', !!pins);
     Object.assign(menuEl.style, who ? { left: '20px', top: 'auto', bottom: '20px', transform: 'none', maxHeight: '80vh', width: 'min(400px, 42vw)', boxSizing: 'border-box' } : { left: '50%', width: '', boxSizing: '', top: '50%', bottom: 'auto', transform: 'translate(-50%, -50%)', maxHeight: '82vh' });   // talking to someone: down the left, them on the right
     if (!foot) { me.visible = false; setRider(true); }   // still on the bike while choosing (on foot, still standing there)
     panel.style.display = 'none';
@@ -6357,11 +6359,11 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       if (!mode.seat) me.rotation.y = ease(me.rotation.y, 6) - 0.3 * Math.min(1, dt * 6);
       shoulderView(dt);
     }
-    const list = mode.options.length > 3, back = aim.pad ? '◯' : 'Esc';
+    const list = !!mode.pins || mode.options.length > 3, back = aim.pad ? '◯' : 'Esc';
     const tap = fingers() && !aim.pad;   // on-screen controls: there is no 2 or 3, so the rows say Tap
     const alt = mode.options.findIndex(o => o.alt);
     const glyph = i => list && i === alt && !tap ? (aim.pad ? '△' : '2') : list ? (i === mode.sel ? '▶' : '') : (aim.pad ? ['✕', '△', '□'] : tap ? ['Tap', 'Tap', 'Tap'] : ['Space or 1', '2', '3'])[i];
-    const html = `<div style="font-size:20px;margin-bottom:10px">${mode.title}</div>`
+    const html = mode.pins ? mode.pins(mode.title, mode.options, mode.sel, `<b>${aim.pad ? '✕' : tap ? 'Tap a card' : 'Space'}</b> ${tap ? '' : 'picks'}`, `<b>${tap ? 'Tap' : back}</b> ${mode.back ?? 'Not now'}`) : `<div style="font-size:20px;margin-bottom:10px">${mode.title}</div>`
       + mode.options.map((o, i) => `<div data-i="${i}" ${list && i === mode.sel ? 'data-sel ' : ''}style="cursor:pointer;margin:6px 0;padding:2px 6px;border-radius:8px;${list && i === mode.sel ? 'background:rgba(250,204,21,.16)' : ''}"><b style="display:inline-block;min-width:${list ? 28 : tallPhone() ? 52 : 96}px;color:#facc15">${glyph(i)}</b>${o.label}<div style="font:500 13px system-ui;opacity:.75;margin-left:${list ? 32 : tallPhone() ? 56 : 100}px">${o.note || ''}</div></div>`).join('')
       + (list ? `<div style="margin-top:10px;opacity:.8">${aim.pad ? 'D-pad or stick up and down, ✕ picks' : tap ? 'Tap one (drag to scroll)' : 'W S or the arrows, Space picks'}</div>` : '')
       + `<div data-back style="cursor:pointer;margin-top:${list ? 4 : 10}px;opacity:.8"><b style="display:inline-block;min-width:${list ? 28 : tallPhone() ? 52 : 96}px">${tap ? 'Tap' : back}</b>${mode.back ?? 'Not now'}</div>`;
@@ -6375,8 +6377,13 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     if (tap1 === 'back') { menuUp(); return; }
     let pick = -1;
     if (list) {
-      const y = Math.abs(aim.y) > 0.5 ? Math.sign(aim.y) : 0;           // up is +1
-      if (y && y !== mode.wasY) mode.sel = (mode.sel - y + mode.options.length) % mode.options.length;
+      const y = Math.abs(aim.y) > 0.5 ? Math.sign(aim.y) : 0, n = mode.options.length;           // up is +1
+      if (mode.pins) {                                // rows of papers: up and down by a row, as many as fit across
+        const x = Math.abs(aim.x) > 0.5 ? Math.sign(aim.x) : 0, all = [...menuEl.querySelectorAll('[data-i]')], row = all.filter(c => c.offsetTop === all[0].offsetTop).length || 1;
+        if (x && x !== mode.wasX) mode.sel = (mode.sel + x + n) % n;
+        if (y && y !== mode.wasY && row < n) mode.sel = Math.max(0, Math.min(n - 1, mode.sel - y * row));
+        mode.wasX = x;
+      } else if (y && y !== mode.wasY) mode.sel = (mode.sel - y + n) % n;
       mode.wasY = y;
       if (aim.a && !wasA) pick = mode.sel;
       if (hop) pick = alt;
@@ -7149,7 +7156,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     // start card that is up.
     canHop: () => mode || run || (speed() >= 1 && !afootOk()) ? '' : bike.carry ? 'put the bike down' : 'hop off',
     withHop,
-    addHop() { if (mode?.kind === 'menu' && !mode.foot && !mode.options.some(o => o.alt)) mode.options = withHop(mode.options); },
+    addHop() { if (mode?.kind === 'menu' && !mode.foot && !mode.pins && !mode.options.some(o => o.alt)) mode.options = withHop(mode.options); },
     // The biathlon being ridden, if any: give it up (the action button does this mid-race).
     racing: () => !!run,
     giveUp() { if (!run) return false; run = null; toast('Biathlon given up.'); if (versus?.kind === 'range') forfeit(); return true; },

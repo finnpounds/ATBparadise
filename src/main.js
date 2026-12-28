@@ -227,6 +227,7 @@ import { layBeach } from './beachspots.js';
 import { layCamps } from './campspots.js';
 import { MODERN, layModern, modernWays } from './modern.js';
 import { layTrade, TRADE } from './trade.js';
+import { layBoards } from './bounties.js';
 import { layArt, ART } from './art.js';
 import { createKenMode } from './kenmode.js';
 import { layTopRoads, topWays, TOP } from './toproads.js';
@@ -376,6 +377,7 @@ if (!SECOND || BARE) layLeft(world);   // and last, what people left: a bench, a
 if (SECOND) boxes.fill(boxes.BOXES.filter(b => !b.lock));   // (no locked ones in a told story or Story mode, which have no favors to earn a key by)
 dress(state);            // and what lies in them is what a story has by now (loot.js)
 layStations(world, STATION, SECOND && !BARE);   // and each island's railway goes on from its station, over the sea or into a hill (stations.js)
+if (!SECOND) layBoards();   // and the towns' boards of small jobs (bounties.js)
 world.openLawns();       // and a city's lawns, paved till now so that nothing was put on them, are grass (city.js)
 
 const bareAt = (x, z) => world.height(x, z, false);   // the ground under any floor: what a platform, a porch or a dock is drawn from
@@ -2932,6 +2934,7 @@ function missions(now = performance.now()) {
   const club = state.roam && crewsHere() && hobbies.goal(state, MAP_ID); if (club) out.push({ id: `crew:${club.crew.id}`, group: 'Side quests', title: club.goal, note: club.crew.name, at: club.target });
   if (school) out.push(...school.missions());
   out.push(...sideQuests(state));
+  if (bountyTown && !learning(state)) out.push(...bountyTown.missions());
   for (const a of locals()) {              // the locals: someone to meet, the lead they have you on, or back to them for the stamp
     const w = want(state, a);
     if (w && !(state.roam && w.goal === g?.goal)) out.push({ id: `local:${a.id}`, group: 'Locals', title: w.goal, note: w.lead ? `${a.who} in ${a.name} · ${a.leads.indexOf(w.lead) + 1} of ${a.leads.length}` : w.back ? 'A passport stamp' : 'They know what there is round there',
@@ -3419,6 +3422,10 @@ if (smallPlay) window.smallPlay = smallPlay;
 const hobbyTowns = HOBBY.cup ? (await import('./hobbyTown.js')).createHobbyTown({ scene, bike, state, sound, activities, mirror: MIRROR, toast: (...a) => toast(...a), save: () => save(), fed: () => activities.fed?.(), say: (name, words) => toast(`${name}: “${words}”`, 1.6 + words.length * 0.05),
   me: () => activities.walker()?.position ?? { x: bike.x, y: bike.y, z: bike.z }, riding: () => !activities.standing() && !activities.busy(), way: () => state.waypoint }) : null;
 if (hobbyTowns) window.hobbyTowns = hobbyTowns;
+// The boards in the towns, with small jobs that have you meet what is made on the islands (bountyTown.js).
+const bountyTown = SECOND ? null : (await import('./bountyTown.js')).createBountyTown({ scene, state, sound, station: STATION, menu: (...a) => activities.menu(...a), award: (...a) => award(...a), speak: (...a) => speak(...a), toast: (...a) => toast(...a), save: () => save(),
+  track: (id, again) => { missionsAt = -1; const m = missions().find(q => q.id === id); if (!m) return; if (again) state.tracked = null; if (state.tracked !== id) pickMission(m); } });
+if (bountyTown) window.bountyTown = bountyTown;
 // The concrete, glass and turf buildings, and who lives in one (modernLife.js).
 const modern = MODERN.list.length ? (await import('./modernLife.js')).createModernLife({ scene, activities, mirror: MIRROR, folk: !SECOND, daynight: () => !!state.settings?.daynight, say: (name, words) => toast(`${name}: “${words}”`, 1.6 + words.length * 0.05), me: () => activities.walker()?.position ?? { x: bike.x, y: bike.y, z: bike.z } }) : null;
 if (modern) window.modern = Object.assign(modern, { MODERN });
@@ -4718,6 +4725,8 @@ function placeOnFoot(x, z) {
   if (HOBBY.top && Math.hypot(HOBBY.top.wall.x - x, HOBBY.top.wall.z - z) < 4 && boardShop(x, z)) return put('The board shop', 'looks at boards and wheels', () => boardCounter());
   const townie = (hobbyTowns ?? gapLine)?.here(x, z)[0];
   if (townie) return put(townie.name, townie.say, townie.go);
+  const pins = bountyTown?.here(x, z)[0];
+  if (pins) return put(pins.name, pins.say, pins.go);
   const host = modern?.here(x, z)[0];
   if (host) return put(host.name, host.say, host.go);
   const piece = sculpture?.here(x, z)[0];
@@ -5983,6 +5992,7 @@ function mapMarks(full) {
   if (cozy) marks.push(...cozy.marks());
   if (gardens) marks.push(...gardens.marks().filter(m => full ? fog.seen(m.x, m.z) : Math.hypot(m.x - H.x, m.z - H.z) < 250));
   if (hobbyTowns && !SECOND) marks.push(...hobbyTowns.marks());
+  if (bountyTown && !learning(state)) marks.push(...bountyTown.marks(full, H));
   if (sculpture && full && !SECOND) marks.push(...sculpture.marks());
   if (gapLine && !SECOND) marks.push(...gapLine.marks());
   if (lastChair && full) marks.push(...lastChair.marks());
@@ -7252,6 +7262,7 @@ function offersHere() {
   if (slow && gardens) for (const o of gardens.here(bike.x, bike.z)) add(o.label, o.go, { direct: true, where: o.name });
   if (slow && cozy) for (const o of cozy.here(bike.x, bike.z)) add(o.label, o.go, { direct: true, where: o.name });
   if (slow && out && hobbyTowns) for (const o of hobbyTowns.here(bike.x, bike.z)) add(o.label, o.go, { direct: true, where: o.name });
+  if (slow && out && bountyTown) for (const o of bountyTown.here(bike.x, bike.z)) add(o.label, o.go, { card: true, where: o.name });
   if (slow && out && modern) for (const o of modern.here(bike.x, bike.z)) add(o.label, o.go, { direct: true, where: o.name });
   if (slow && out && sculpture) for (const o of sculpture.here(bike.x, bike.z)) add(o.label, o.go, { direct: true, where: o.name });
   if (slow && out && gapLine) for (const o of gapLine.here(bike.x, bike.z)) add(o.label, o.go, { direct: true, where: o.name });
@@ -7616,6 +7627,7 @@ renderer.setAnimationLoop(now => {
   if (railStation) { railStation.night(nightNow); coach?.userData.night?.(nightNow); railStation.snow(look.at(STATION.x, STATION.z).snow); }
   stationLife?.frame(dt, state.roam && !cutscene.on() && !moments?.on() && !fourTen?.on?.());      // the train on its new line, and who meets it (stationLife.js)
   hobbyTowns?.frame(dt, { night: nightNow, clock: state.clock, snowAt: (x, z) => look.at(x, z).snow, eye: camera.position });
+  if (bountyTown) { const p = here(); bountyTown.frame(dt, p.x, p.z, !cutscene.on() && !moments?.on() && !crash, nightNow); }
   modern?.frame(dt, { night: nightNow, clock: state.clock, snowAt: (x, z) => look.at(x, z).snow, eye: camera.position });
   sculpture?.frame(dt, { eye: camera.position, wind: bike.wind ?? [0, 0], month: look.t, night: nightNow, clock: state.clock, day: state.year, free: !second?.holds, snowAt: (x, z) => look.at(x, z).snow, light: mirrorLight() });
   gapLine?.frame(dt, { night: nightNow, clock: state.clock, snowAt: (x, z) => look.at(x, z).snow, eye: camera.position, month: (state.year + 2) % 12 });
@@ -7798,6 +7810,7 @@ renderer.setAnimationLoop(now => {
   const down = riding.heard(input, dt, { pad: pad?.pad, rails: railed });
   if (down) {
     if (bike.rimStrike) toast('Rim strike! Too soft for that landing.');
+    bountyTown?.thump(bike.impact);
     const before = state.true ?? 1;              // a hard landing (or a rim strike) can knock the wheels out of true
     if (knock(state, bike.impact + (bike.rimStrike ? 2 : 0), bike.tune.wheel) && before >= 0.85 && state.true < 0.85) {
       toast('That landing bent a wheel: it rubs the brakes now. Any workshop can true it.');

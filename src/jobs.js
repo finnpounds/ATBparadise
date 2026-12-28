@@ -16,13 +16,13 @@ import * as US from './units.js';
 // The book's tabs, and which groups of missions go under each, in the order they are listed.
 export const TABS = [
   ['story', 'Story', ['Racing now', 'Story', 'Work orders', 'Side quests', 'For your tree: any three send the train', 'If you like']],
-  ['people', 'People', ['Errands', 'Favours', 'The weekend', 'Locals', 'People who want a bike']],
+  ['people', 'People', ['Errands', 'From the boards', 'Favours', 'The weekend', 'Locals', 'People who want a bike']],
   ['places', 'Places', ['Deliveries', 'Tips', 'Round the map', 'Dares near you', 'Legends', HORSE_GROUP]],
   ['challenges', 'Challenges', ['Skills to learn', 'Challenges', MOVES_GROUP]],
   ['done', 'Done', []],
 ];
 // Explore, open: there is no story to have a tab for. What leads you round is the passport, so the locals are with it, on the first.
-export function openTabs() { TABS[0].splice(1, 2, 'Quests', ['Racing now', 'Passport', 'Side quests', 'Locals']); }
+export function openTabs() { TABS[0].splice(1, 2, 'Quests', ['Racing now', 'Passport', 'From the boards', 'Side quests', 'Locals']); }
 export const tabOf = group => (TABS.find(t => t[2].includes(group)) ?? TABS[1])[0];
 
 const call = (f, ...a) => typeof f === 'function' ? f(...a) : f;
@@ -79,7 +79,8 @@ export function entry(m, { state: s, ride = {}, pad = false, touch = false, orde
     const q = SKILL[id], on = s.skills?.on, trying = on?.step === 'try';
     Object.assign(out, { who: TEACHER[q.bough.who], where: q.bough.name, say: trying ? howTo(q, pad, touch, s) : q.ask, pay: s.skills?.taught?.includes(id) ? 0 : SKILL_PAY, count: trying && q.task[0] > 1 ? [on.got, q.task[0]] : null,
       steps: [[`Meet ${TEACHER[q.bough.who]}`, trying ? 'done' : 'now'], [q.task[1], trying ? 'now' : 'later']] });
-  } else if (m.id.startsWith('dare:')) Object.assign(out, { pay: DARE_PAY, named: id });
+  } else if (m.id.startsWith('bounty:')) Object.assign(out, m.page);   // a job off a town's board (bounties.js)
+  else if (m.id.startsWith('dare:')) Object.assign(out, { pay: DARE_PAY, named: id });
   else if (m.id.startsWith('buyer:')) {                    // what they are after, in a sentence, then what to do about it
     const cut = m.note.indexOf(' Build one and keep');
     if (cut > 0) Object.assign(out, { say: m.note.slice(0, cut), note: m.note.slice(cut + 1) });

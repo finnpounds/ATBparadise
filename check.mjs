@@ -10694,6 +10694,11 @@ const reach = (W, q) => [q.at, ...q.spots ?? [], q.end, q.home, q.boat, q.horse,
   }
   world.feetAt(was); if (bad.length) fail.push(`the station: ${[...new Set(bad)].slice(0, 6).join('; ')}`);
 }
+// The towns' boards of small jobs (bounties.js), laid after all of that: tools/bountycheck.mjs.
+{
+  const V = await import('./src/venues.js'), things = () => JSON.stringify([world.CAPS, world.STASHES, world.DROP_SPOTS, world.PLATES, world.SIGHTS, world.WORKSHOPS, world.CATS, world.BUILDINGS, V.WILD_RANGES.map(r => r.mat)]), had = things(), r = await (await import('./tools/bountycheck.mjs')).checkBoards(world);
+  if (things() !== had) r.bad.push('laying them moved something'); console.log(`\nTown boards: ${r.boards} here, ${r.jobs} jobs on all of them`); if (r.bad.length) fail.push(`the town boards: ${r.bad.slice(0, 8).join('; ')}`);
+}
 { // Story mode's July: what there is to do on the bed of Big Lake, with the water off it (world.js dryLake). Last of all: it is for good.
   const { SIDES, KEEPERS } = await import('./src/year/sidelist.js'), dry = [...SIDES[MAP_ID] ?? [], ...KEEPERS[MAP_ID] ?? []].filter(q => q.dry); if (dry.length) { world.dryLake('Big Lake'); world.setLake(20); const bad = dry.flatMap(q => reach(world, q)); if (bad.length) fail.push(`the dry lake: ${bad.join('; ')}`); console.log(`\nThe dry lake: ${dry.length} things to do on its bed`); }
 }
