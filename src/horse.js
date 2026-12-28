@@ -123,7 +123,8 @@ function one(h, want, dt, world) {
   // What lies in the path is hopped without being asked: a log, a fence, anything it can clear and see past.
   if (h.grounded && !wet && going > 3) {
     const d = 0.7 + going * 0.2, x = h.x + fx * d, z = h.z + fz * d, y = ground(h, world, x, z);
-    if (world.blocked(x, z, 0.02, h.y + LEDGE, 0.3) && Math.abs(y - h.y) < 1 && ![0.6, 1.2, 1.8].some(k => world.blocked(x + fx * k, z + fz * k, 1.15, h.y + 1.15, 0.3)) && !world.blocked(x, z, 1.15, h.y + 1.15, 0.3)) leap(h, JUMP.hop, 1, 'hop');
+    // never over a bridge's side by itself: only if you jump it
+    if (!world.bridgeBy?.(x, z) && world.blocked(x, z, 0.02, h.y + LEDGE, 0.3) && Math.abs(y - h.y) < 1 && ![0.6, 1.2, 1.8].some(k => world.blocked(x + fx * k, z + fz * k, 1.15, h.y + 1.15, 0.3)) && !world.blocked(x, z, 1.15, h.y + 1.15, 0.3)) leap(h, JUMP.hop, 1, 'hop');
   }
   if (!h.grounded) {
     if (h.jumps === 1 && !h.held && h.vy > JUMP.first * 0.42 && !h.hopped) h.vy = JUMP.first * 0.42;    // let go early it is a small one
@@ -174,7 +175,8 @@ function pace(h, dt) {
 
 // Whether what stands at (x, z) with this normal is a wall, flat for a horse's length along the way it goes, and not a trunk or a post.
 function flat(h, world, hit, tx, tz, body = BODY) {
-  const [nx, nz] = hit;
+  if (world.railBy?.(h.x, h.z)) return false;
+  const [nx, nz] = hit, tall = inWay(h, world, h.x - nx * 0.2, h.z - nz * 0.2, h.y + 0.9, body); if (!tall || tall[0] * nx + tall[1] * nz < 0.9) return false;      // as high as its shoulder, or it is a railing and nothing to run on
   return [0.7, 1.4].every(k => { const q = inWay(h, world, h.x + tx * k - nx * 0.2, h.z + tz * k - nz * 0.2, h.y, body); return q && q[0] * nx + q[1] * nz > 0.97; });
 }
 // Jumped along a wall and leaning a little its way, it goes over to it by itself, from WALL.reach away.
