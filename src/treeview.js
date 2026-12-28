@@ -8,6 +8,7 @@ import { along, appleAt, side, WIDE } from './skilltree.js';
 import { legend, label } from './pad.js';
 import { MAP_ID, MAPS } from './maps.js';
 import * as US from './units.js';
+import { thingName } from './treethings.js';
 
 const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const FOV = 48, EYE = [0, 1.42, 5.3], LOOK = [0, 0.84, 0], VEIL = 0x141a18;
@@ -81,17 +82,17 @@ export function createTreeView({ state, scene, renderer, camera, tree: yard, fre
 
   function words() {
     const q = skill(), b = BOUGHS[K], T = tree(state), at = looks(state, q), n = T.n[q.id] ?? 0, lesson = learning(state), mineNow = lesson?.id === q.id, why = go.why(q), where = !why && go.where(q);
-    const says = at === 2 ? 'You’ve got this down.' : at === 1 ? `You’ve done it ${n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`}. Get it down and it turns red.` : 'Not done yet.';
-    left.innerHTML = `<div class="over">${esc(b.name)}${at === 2 ? ' · red' : at === 1 ? ' · green' : ''}</div><h2>${esc(q.name)}</h2><p class="state">${esc(says)}</p><p class="how">${esc(label(howTo(q, pad, touch(), state)))}</p>`;
+    const says = at === 2 ? 'You’ve got this down.' : at === 1 ? `You’ve done it ${n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`}. Get it down and it ${go.things ? 'gets its colors' : 'turns red'}.` : 'Not done yet.';
+    left.innerHTML = `<div class="over">${esc(b.name)}${go.things ? '' : at === 2 ? ' · red' : at === 1 ? ' · green' : ''}</div><h2>${esc(q.name)}</h2><p class="state">${esc(says)}</p><p class="how">${esc(label(howTo(q, pad, touch(), state)))}</p>`;
     const facts = [];
     if (mineNow) facts.push(`<b>★ ${esc(label(lesson.step === 'try' ? `${q.task[1]}${q.task[0] > 1 ? `, ${lesson.got} so far` : ''}` : `${TEACHER[b.who]} is waiting for you${lesson.from && lesson.from[0] !== MAP_ID ? ` on ${MAPS[lesson.from[0]].name}` : ''}`))}</b>`); else facts.push(`<b>${esc(q.task[1])}</b>`);
     if (!(T.taught ?? []).includes(q.id)) facts.push(`<b>${PAY}</b> caps`);
-    if (why) facts.push(esc(why)); else if (where) facts.push(where.d > 40 ? `<b>${US.far(where.d)}</b> ${where.dir}` : 'Right here');
-    right.innerHTML = `<blockquote>${esc(at === 2 ? q.keep : q.ask)}<cite>${TEACHER[b.who]}</cite></blockquote><div class="facts">${facts.map(f => `<span>${f}</span>`).join('')}</div>`;
-    names.forEach((e, k) => { const c = count(state, BOUGHS[k]), r = count(state, BOUGHS[k], 2); e.classList.toggle('on', k === K); e.innerHTML = `<b>${esc(BOUGHS[k].name)}</b><span>${TEACHER[BOUGHS[k].who]} · ${r === 8 ? 'all 8 red' : `${c} of 8`}</span>`; });
-    tag.textContent = q.name;
+    const mute = go.told?.why(q); if (why && !mute) facts.push(esc(why)); else if (where) facts.push(where.d > 40 ? `<b>${US.far(where.d)}</b> ${where.dir}` : 'Right here');
+    right.innerHTML = `<blockquote>${mute ? esc(why) : `${esc(at === 2 ? q.keep : q.ask)}<cite>${TEACHER[b.who]}</cite>`}</blockquote><div class="facts">${facts.map(f => `<span>${f}</span>`).join('')}</div>`;
+    names.forEach((e, k) => { const c = count(state, BOUGHS[k]), r = count(state, BOUGHS[k], 2); e.classList.toggle('on', k === K); e.innerHTML = `<b>${esc(BOUGHS[k].name)}</b><span>${go.told?.why(BOUGHS[k].skills[0]) ? `${TEACHER[BOUGHS[k].who]} · not yet` : `${TEACHER[BOUGHS[k].who]} · ${r === 8 ? go.things ? 'all 8' : 'all 8 red' : `${c} of 8`}`}</span>`; });
+    tag.textContent = go.things && at ? `${q.name}: ${thingName(q.id)}` : q.name;
     const G = (p, k) => touch() ? '' : pad ? p : k, near = beside;
-    foot.innerHTML = legend([!touch() && { k: G('L stick', '← →'), what: 'Look round the tree' }, at === 2 && near && { k: G('□', 'E'), what: eaten(state, q.id) ? 'Picked. Back tomorrow' : 'Pick it and eat it', act: 'eat', off: eaten(state, q.id) }, '|',
+    foot.innerHTML = legend([!touch() && { k: G('L stick', '← →'), what: 'Look round the tree' }, at === 2 && near && !go.things && { k: G('□', 'E'), what: eaten(state, q.id) ? 'Picked. Back tomorrow' : 'Pick it and eat it', act: 'eat', off: eaten(state, q.id) }, '|',
       { k: G('◯', 'Esc'), what: 'Back', act: 'close' }, mineNow ? { k: G('✕', 'Enter'), what: 'Leave the lesson', act: 'go', main: true } : { k: G('✕', 'Enter'), what: at === 2 ? 'Go over it again' : 'Go and learn it', act: 'go', main: true, go: true, off: !!why }]);
     moved = true;
   }
@@ -114,7 +115,7 @@ export function createTreeView({ state, scene, renderer, camera, tree: yard, fre
   function act(what) {
     const q = skill();
     if (what === 'close') return api.close();
-    if (what === 'eat') { if (beside && looks(state, q) === 2 && !eaten(state, q.id)) { go.eat(q); bitten = 1; words(); } return; }
+    if (what === 'eat') { if (beside && !go.things && looks(state, q) === 2 && !eaten(state, q.id)) { go.eat(q); bitten = 1; words(); } return; }
     if (what !== 'go') return;
     if (learning(state)?.id === q.id) { go.drop(q); return words(); }
     if (go.why(q)) return;
@@ -136,7 +137,7 @@ export function createTreeView({ state, scene, renderer, camera, tree: yard, fre
     justClosed: () => performance.now() - closed < 700,
     // near: you are standing by it. id: a skill to open on, or the lesson you are on, or the first on it still to do.
     open(near, id = learning(state)?.id) {
-      const q = BOUGHS.flatMap(b => b.skills).find(q => q.id === id) ?? (moved && K === 0 && I === 0 ? BOUGHS.flatMap(b => b.skills).find(q => !looks(state, q)) : null);
+      const q = BOUGHS.flatMap(b => b.skills).find(q => q.id === id) ?? (moved && K === 0 && I === 0 ? BOUGHS.flatMap(b => b.skills).find(q => !looks(state, q) && !go.told?.why(q)) : null);
       if (q) { K = q.k; I = q.i; }
       beside = !!near; el.hidden = false; go.aside?.(true);
       if (!(near && yard() && day() && innerWidth > innerHeight * 1.2)) setStage();

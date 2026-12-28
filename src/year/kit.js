@@ -7,6 +7,7 @@ import { STATION } from '../venues.js';
 import { note, noted } from '../second/save.js';
 import { give, turnedAway, requires } from './tools.js';
 import { music } from '../music.js';
+import { besides } from './sides.js';
 import { ASK, CALL, LIST as FIRST, LOCKED, POCKETS, MARBLES } from './words.js';
 
 const PI = Math.PI;
@@ -53,7 +54,7 @@ export function people(D, K, as = {}) {
       yield* S.line(l); if (F) F.want.talk = false;
     }
   };
-  const folk = (name, x, z, face, more) => { const F = D.folk(as[name] ?? PEOPLE[name], x, z, face, { rest: 0, ...more }); F.high = PEOPLE[name].look.height / 174; return F; };
+  const folk = (name, x, z, face, more) => { const F = D.folk(as[name] ?? PEOPLE[name], x, z, face, { rest: 0, ...more }); F.high = PEOPLE[name].look.height / 174; F.name = name; (D.about ??= {})[name] = F; return F; };
   const listPaper = (done = 0, LIST = FIRST) => { const c = paper(0.17, 0.2, { px: 680, bg: '#f3ecd8', ink: '#24355e', lined: 0, basic: true }); c.material.side = THREE.DoubleSide; const f = { font: HAND }; c.draw([[LIST.head, 60, 110, 64, { ...f, weight: 700 }], ...LIST.rows.map((r, i) => [`${i + 1}  ${r}`, 60, 250 + i * 118, 56, f]), [LIST.foot, 130, 250 + LIST.rows.length * 118 + 30, 46, { ...f, ink: '#24355eaa' }]], x => { x.strokeStyle = '#b8442f'; x.lineWidth = 9; x.lineCap = 'round'; for (let i = 0; i < done; i++) { x.beginPath(); x.moveTo(52, 236 + i * 118); x.quadraticCurveTo(330, 222 + i * 118, 610, 240 + i * 118); x.stroke(); } }); return c; };
   // Something written, held up in front of you till a button puts it away.
   const read = function* (E, arm, c, words = 'Fold it up') {
@@ -67,15 +68,16 @@ export function people(D, K, as = {}) {
 }
 // While the island is yours to ride about on: what is in your pockets, what is on the list of missions, and what Hal says over the counter. `list`: how far the list in your pocket says you are;
 // `jobs`: missions besides the drawbridge; `shop`: Hal's lines, one after another.
-export function yours(D, { list = null, jobs = () => [], shop = null, book = null }) {
-  const st = D.state, need = requires('bridge'), q = D.P.quay, at = q && !noted('drawn') && { x: q.x, z: q.z };      // (the drawbridge, till it is mended)
+export function yours(D, { list = null, jobs = () => [], shop = null, book = null, bridge = true }) {
+  const st = D.state, need = requires('bridge'), q = D.P.quay, at = bridge && q && !noted('drawn') && { x: q.x, z: q.z };      // (the drawbridge, till it is mended)
   let said = 0;
-  give(st, 'hex'); turnedAway(st, 'bridge');      // (said here as well, for a game that was past them before there was a roll)
+  give(st, 'hex'); if (bridge) turnedAway(st, 'bridge');      // (bridge: false before you have been to look at it. Said here as well, for a game that was past them before there was a roll)
   const eat = id => { (st.eaten ??= []).push(id); D.sound.tone({ noise: true, freq: 900, len: 0.18, vol: 0.05 }); };
   window.yearPockets = () => POCKETS.map((p, i) => i === 2 && noted('drawn') ? MARBLES : p).filter(p => !st.eaten?.includes(p[3])).map(([icon, name, note, food], i) => ({ icon, name, note: i === 1 && list ? list() : i === 0 && book ? book : note, ...food && { go: () => eat(food), use: 'Eat it', stay: true } }));
   window.yearCounter = w => shop && w === 0 ? shop[said++ % shop.length] : null;
-  window.yearMissions = () => [...jobs(), ...at ? [{ id: 'bridge', group: 'Story', title: need.name, note: `${need.needs} ${need.how} ${LOCKED.bridge.when}`, at }] : []];
+  window.yearMissions = () => [...jobs(), ...D.sideJobs?.() ?? [], ...at ? [{ id: 'bridge', group: 'Story', title: need.name, note: `${need.needs} ${need.how} ${LOCKED.bridge.when}`, at }] : []];
   Object.assign(st, { kit: { ...st.kit, ...COAT.kit }, look: { ...st.look, ...COAT.look } });
+  besides(D);
   return () => at && D.offer(at, LOCKED.bridge.look, () => window.yearBag?.open({ show: 'welder' }), 6);
 }
 // The goal is a train: a pin on the platform, and the button from anywhere at the station, on foot or on the bike, the platform end to end and the road behind it (Finn, 2026-12-27: "The area where you press

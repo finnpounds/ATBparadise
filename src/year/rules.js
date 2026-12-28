@@ -1,26 +1,26 @@
 // The last page of the book: how the water works, drawn by you, in pencil, a piece more after each chapter (docs/story-mode.md, "How the water works"). Three puddles, one under another, each half a year
-// further down; dry goes down, wet comes up. Drawn in a space 760 wide. The words are in words.js (RULES).
+// further down: in on the left, if you left something there, and home the same way, on the right. Drawn in a space 760 wide. The words are in words.js (RULES).
 import * as THREE from 'three';
 import { paper } from '../owners/things.js';
 import { RULES as W } from './words.js';
 
-const HAND = '"Bradley Hand","Segoe Script","Comic Sans MS",cursive', LEAD = '#3a3f44', DRY = '#b5562f', WET = '#2f6f8f', X = 380, Y = [225, 505, 785];
+const HAND = '"Bradley Hand","Segoe Script","Comic Sans MS",cursive', LEAD = '#3a3f44', IN = '#b5562f', HOME = '#2f6f8f', X = 380, Y = [225, 505, 785];
 const text = (s, x, y, size, ink = LEAD, align = 'center', weight = 400) => ({ n: 0.35 + s.length * 0.03, go: (c, k) => { c.font = `${weight} ${size}px ${HAND}`; c.textAlign = 'left'; c.fillStyle = ink; const w = c.measureText(s).width; c.fillText(s.slice(0, Math.ceil(s.length * k)), align === 'center' ? x - w / 2 : align === 'right' ? x - w : x, y); } });
 const stroke = (pts, ink, wide = 7) => ({ n: 0.45, go: (c, k) => { c.strokeStyle = ink; c.lineWidth = wide; c.beginPath(); const m = Math.max(1, Math.round((pts.length - 1) * k)); pts.slice(0, m + 1).forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke(); } });
 const ring = (x, y, a, b) => stroke(Array.from({ length: 45 }, (_, i) => { const q = i / 42 * Math.PI * 2 - 2, r = 1 + 0.012 * Math.sin(i * 1.7) + i * 0.0006; return [x + a * r * Math.cos(q), y + b * r * Math.sin(q)]; }), LEAD, 5);
 const puddle = (i, a, b) => [ring(X, Y[i], 205, 66), text(a, X, Y[i] - 2, 38, LEAD, 'center', 700), text(b, X, Y[i] + 38, 34)];
 // An arrow down the left side from puddle i to the next, or up the right.
-const arrow = (i, down) => { const s = down ? -1 : 1, y0 = Y[i] + 34, y1 = Y[i + 1] - 34, x0 = X + s * 214, out = X + s * 318, p = q => { const k = down ? q : 1 - q; return [x0 * (1 - k) ** 2 + 2 * out * k * (1 - k) + x0 * k * k, y0 + (y1 - y0) * k]; }, ink = down ? DRY : WET, tip = p(1), d = down ? -1 : 1; return [stroke(Array.from({ length: 25 }, (_, q) => p(q / 24)), ink, 9), stroke([[tip[0] - 34, tip[1] + d * 14], tip, [tip[0] + (down ? -4 : 4) , tip[1] + d * 40]].map(([x, y], q) => q || down ? [x, y] : [tip[0] + 34, y]), ink, 9)]; };
+const arrow = (i, down) => { const s = down ? -1 : 1, y0 = Y[i] + 34, y1 = Y[i + 1] - 34, x0 = X + s * 214, out = X + s * 318, p = q => { const k = down ? q : 1 - q; return [x0 * (1 - k) ** 2 + 2 * out * k * (1 - k) + x0 * k * k, y0 + (y1 - y0) * k]; }, ink = down ? IN : HOME, tip = p(1), d = down ? -1 : 1; return [stroke(Array.from({ length: 25 }, (_, q) => p(q / 24)), ink, 9), stroke([[tip[0] - 34, tip[1] + d * 14], tip, [tip[0] + (down ? -4 : 4) , tip[1] + d * 40]].map(([x, y], q) => q || down ? [x, y] : [tip[0] + 34, y]), ink, 9)]; };
 // Somebody, standing at the edge of the water.
 const man = (x, y, coat) => [stroke([[x, y], [x + 14, y - 40], [x + 28, y]], LEAD, 6), stroke([[x + 14, y - 40], [x + 14, y - 84]], coat ?? LEAD, coat ? 20 : 7), stroke(Array.from({ length: 16 }, (_, i) => [x + 14 + 15 * Math.cos(i * 0.42), y - 108 + 15 * Math.sin(i * 0.42)]), LEAD, 6)];
 const mid = (Y[0] + Y[1]) / 2 + 10, low = (Y[1] + Y[2]) / 2 + 10;
 // What each chapter adds.
 const ADDS = [
-  [text(W.head, X, 110, 50, LEAD, 'center', 700), ...puddle(0, ...W.now), ...puddle(1, ...W.half), ...arrow(0, true), text(W.ride, 146, mid - 14, 36, DRY, 'left')],
-  [text(W.dry, 146, mid + 24, 36, DRY, 'left', 700), ...arrow(0, false), text(W.ride, 614, mid - 14, 36, WET, 'right'), text(W.wet, 614, mid + 24, 36, WET, 'right', 700), ...puddle(2, ...W.year), ...arrow(1, true), text(W.dry, 146, low + 10, 36, DRY, 'left', 700), ...arrow(1, false), text(W.wet, 614, low + 10, 36, WET, 'right', 700)],
+  [text(W.head, X, 110, 50, LEAD, 'center', 700), ...puddle(0, ...W.now), ...puddle(1, ...W.half), ...arrow(0, true), text(W.ride, 146, mid - 32, 36, IN, 'left')],
+  [...W.left.map((l, i) => text(l, 146, mid + 8 + i * 38, 32, IN, 'left', 700)), ...arrow(0, false), ...W.home.map((l, i) => text(l, 606, mid - 8 + i * 40, 34, HOME, 'right', 700)), ...W.dries.map((l, i) => text(l, 606, low - 8 + i * 40, 34, HOME, 'right', 700)), ...puddle(2, ...W.year), ...arrow(1, true), text(W.further, 146, low + 10, 34, IN, 'left', 700), ...arrow(1, false)],
   [...man(330, Y[1] - 72), ...man(402, Y[1] - 72, '#d9a520'), ...W.two.map((l, i) => text(l, X, 925 + i * 52, 40, LEAD, 'center', i ? 700 : 400))],
   [stroke([[300, 645], [330, 690], [430, 690], [460, 645]], LEAD, 5), stroke([[300, 645], [288, 668]], LEAD, 5), stroke([[300, 645], [322, 660]], LEAD, 5), stroke([[460, 645], [472, 668]], LEAD, 5), stroke([[460, 645], [438, 660]], LEAD, 5), stroke([[358, 676], [356, 634], [366, 612], [386, 610], [398, 630], [400, 650], [414, 634], [424, 642], [402, 676], [358, 676]], '#d9a520', 9), text(W.cross, X, 1029, 40, LEAD, 'center', 700)],
-  [text(W.out, X, 1081, 40, WET, 'center', 700), stroke([[150, 1098], [390, 1104], [612, 1096]], WET, 5)],
+  [text(W.out, X, 1081, 40, HOME, 'center', 700), stroke([[150, 1098], [390, 1104], [612, 1096]], HOME, 5)],
 ];
 const took = A => A.reduce((s, q) => s + q.n, 0);
 export function rulesPage(w, h) {

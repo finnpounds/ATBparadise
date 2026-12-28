@@ -9332,6 +9332,21 @@ if (!process.env.MAP) { // The 8:15 (docs/train.md): its table holds what its ch
     for (const [name, p] of Object.entries(here)) if (p.route && !Object.values(WATER_PLACES[MAP_ID] ?? {}).includes(p)) { ways++; p.route.forEach(([x, z], i) => { if (W.surfaceAt(x, z) === 'water') bad.push(`${name} goes into the water at ${x}, ${z}`); if (!i) return; const [u, v] = p.route[i - 1], d = Math.hypot(x - u, z - v); far += d; if (d > 60) bad.push(`${name} jumps ${d.toFixed(0)} m`); if (Math.abs(W.height(x, z) - W.height(u, v)) > 0.3 * d + 0.3) bad.push(`${name} is a wall at ${x}, ${z}`); for (let k = 0; k < d; k += 0.4) if (W.bikeBlocked(u + (x - u) * k / d, v + (z - v) * k / d, 0)) { bad.push(`${name} goes through something near ${x}, ${z}`); break; } }); }
     if (here.puddle && Math.min(...here.lamps.route.map(q => Math.hypot(q[0] - here.puddle.x, q[1] - here.puddle.z))) > 6) bad.push('nobody rides past the puddle');
   }
+  { // What there is to do besides (year/sidelist.js): each has its words, a thing for the shelf and something to say when it's done; and each spot can be ridden up to. The tree: a thing for every skill, and somebody to teach every branch.
+    const L = await import('./src/year/sidelist.js'), Sd = await import('./src/year/words.js');
+    if (!process.env.MAP) {
+      const { BOUGHS } = await import('./src/skills.js'), { TEACH } = await import('./src/year/learn.js'), { readFileSync } = await import('fs'), hung = readFileSync('src/treethings.js', 'utf8'), shelf = readFileSync('src/year/shelf.js', 'utf8'), ids = L.ALL_SIDES.map(q => q.id), { RIDER } = await import('./src/saves.js');
+      if (new Set(ids).size !== ids.length) bad.push('two side quests under one name');
+      for (const q of L.ALL_SIDES) { const w = Sd.SIDE[L.wordsOf(q)]; if (!w?.name || !w.note || !w.take || !w.thing || !w.done) bad.push(`nobody says anything about ${q.id}`); if (!shelf.includes(`  ${q.id}: [`)) bad.push(`nothing on the shelf for ${q.id}`); }
+      for (const [id, w] of Object.entries(Sd.SIDE)) for (const k of ['ask', 'done', 'after', 'lost']) if (Array.isArray(w[k]) && w[k].length > 4) bad.push(`SIDE.${id}.${k} goes on for ${w[k].length} lines`);
+      for (const b of BOUGHS) { if (!TEACH[b.id]) bad.push(`nobody teaches ${b.id}`); for (const k of b.skills) if (!new RegExp(`\\b${k.id}: \\[|\\['${k.id}', '`).test(hung)) bad.push(`nothing hangs on the tree for ${k.id}`); }
+      for (const k of ['sides', 'teachers']) if (!RIDER.includes(k)) bad.push(`${k} stays on the island it was saved on`);
+    }
+    for (const q of L.SIDES[MAP_ID] ?? []) for (const [x, z] of [q.at, ...q.spots ?? [], q.end].filter(Boolean)) {
+      let clear = 0; for (let a = 0; a < 12; a++) { const u = x + Math.sin(a * Math.PI / 6) * 1.8, v = z + Math.cos(a * Math.PI / 6) * 1.8; if (W.surfaceAt(u, v) !== 'water' && !W.bikeBlocked(u, v, 0, W.height(u, v))) clear++; }
+      if (W.surfaceAt(x, z) === 'water' || clear < 4) bad.push(`${q.id} is hard to get to at ${x}, ${z}`);
+    }
+  }
   if (bad.length) fail.push(`Story mode: ${bad.slice(0, 6).join('; ')}`);
   if (!process.env.MAP || here) console.log(`\nStory mode: ${YEAR.length} parts, ${Object.values(YEAR_STEPS).flat().length} steps${here ? `; ${ways} ways, ${(far / 1000).toFixed(1)} km` : ''}`);
 }

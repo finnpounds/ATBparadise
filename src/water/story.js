@@ -1,7 +1,7 @@
 // The parts of Standing Water, in the order they are played: a job with Homespoke's road crew, and the other half of the year in the holes (docs/water-story.md).
 // As src/second/story.js has it: ids are in people's saves, so add parts and never rename one. No browser in here: check.mjs holds the tables against the chapters' files.
 export const WATER = [
-  { id: 'holes', name: 'Chapter 1: Eight holes', kind: 'world', load: () => import('./holes.js'), fresh: true },
+  { id: 'holes', name: 'Chapter 1: Eight potholes', kind: 'world', load: () => import('./holes.js'), fresh: true },
   { id: 'night', name: 'Chapter 2: Night shift', kind: 'world', load: () => import('./night.js'), fresh: true },
   { id: 'soup', name: 'Chapter 3: Soup', kind: 'world', load: () => import('./soup.js'), fresh: true },
   { id: 'asked', name: 'Chapter 4: Requests', kind: 'world', load: () => import('./asked.js'), fresh: true },
@@ -12,7 +12,7 @@ export const WATER = [
 ];
 // Every step, with its name for watching it again, and which notes are left where (as src/second/seen.js has them for the second story).
 export const WATER_STEPS = {
-  holes: [['shed', 'The jacket'], ['splash', 'Hole one'], ['fill', 'Gravel'], ['walt', 'Hole two'], ['three', 'Hole three'], ['dee', 'Work order'], ['down', 'All the way down']],
+  holes: [['shed', 'The jacket'], ['splash', 'The first pothole'], ['fill', 'Gravel'], ['walt', 'The second pothole'], ['three', 'The third pothole'], ['dee', 'Work order'], ['down', 'All the way down']],
   night: [['light', 'You’ll see it'], ['shift', 'The other shift'], ['dig', 'By the pine'], ['bucket', 'The bucket'], ['pour', 'Eight'], ['sunrise', 'Before the sun'], ['since', 'Since the fall']],
   soup: [['ask', 'Lunch'], ['ride', 'Walt on the back'], ['lake', 'Something about Walt'], ['window', 'Two bowls'], ['home', 'Once round']],
   asked: [['first', 'Since Christmas'], ['both', 'Whichever is open'], ['lunch', 'Shift meeting']],

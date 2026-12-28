@@ -1,15 +1,15 @@
 // The thaw: February on Wrenchberg (docs/story-mode.md). It rains in the night, and in the morning the ski town stands under two inches of still water, every lamp out; and what the water shows is the street
 // party last August, lit up, with somebody riding where your reflection should be. Nobody says a word till it is over.
 //
-// Nothing is drawn twice for it. The water is one big puddle (looks.js), and a puddle's picture is drawn on its own: BELOW.turn gives that picture its lamps, its evening light and its people, and takes them
-// away again before the town itself is drawn. Who is only down there is on the mirror's layer alone, as in harbor.js.
+// The water is flood.js.
 import * as THREE from 'three';
 import { handy } from '../owners/scene.js';
 import { set } from '../momentStage.js';
 import { LIFTS } from '../world.js';
 import { people, yours as island, board, platform, COAT } from './kit.js';
 import { phoneBox } from './phone.js';
-import { water, wear, SOMEBODY, BIKE } from '../water/kit.js';
+import { wear, SOMEBODY, BIKE } from '../water/kit.js';
+import { flood as sheet, only } from './flood.js';
 import { mitten } from '../water/things.js';
 import { BELOW, MIRROR } from '../looks.js';
 import { PLACES, SPOTS, SEATS, FIRE, put } from '../lastchair.js';
@@ -24,7 +24,7 @@ export const rider = { who: COAT, mark: null };
 export const start = D => ({ x: ROUTE[0][0], z: ROUTE[0][1], face: PI / 2 });
 
 // Summer people, plain ones. [clothes, look]
-const PARTY = [
+export const PARTY = [
   wear({ top: 'tee-cream', bottoms: 'baggies-navy', shoes: 'chucks-red' }, { skin: 3, hair: 'curly', hairColor: 'black', height: 168 }), wear({ top: 'tank-white', bottoms: 'jorts-short', shoes: 'samba' }, { skin: 1, hair: 'ponytail', hairColor: 'blonde', height: 171 }),
   wear({ top: 'tee-heather', bottoms: 'dickies-khaki', shoes: 'samba' }, { skin: 5, hair: 'short', hairColor: 'black', beard: 'short', height: 183 }), wear({ top: 'breton', bottoms: 'baggies-teal', shoes: 'samba' }, { skin: 2, hair: 'bun', hairColor: 'brown', height: 165 }),
   wear({ top: 'pocket-tee-navy', bottoms: 'jorts-black', shoes: 'chucks-red' }, { skin: 4, hair: 'long', hairColor: 'black', height: 176 }), wear({ top: 'tee-cream', bottoms: 'jorts-short', shoes: 'samba' }, { skin: 2, hair: 'shaggy', hairColor: 'brown', height: 124 }),
@@ -32,22 +32,11 @@ const PARTY = [
 
 export function steps(D) {
   const { S, V, lerp, clamp, ease, sound, input, b, height, rand } = D, K = handy(D), { talk, murmur, folk, face } = people(D, K), SKIN = { sleeve: 0x2f56a8 };
-  const only = o => { (o.g ?? o).traverse(m => m.layers.set(MIRROR)); return o; }, town = () => window.lastChair, say = function* (w) { const m = /^(\w+): /.exec(w); if (m) murmur(m[1], w); yield* S.line(w); };
-  // The water, and the evening in it. K.k: how much of that evening shows, 0 to 1.
+  const town = () => window.lastChair, say = function* (w) { const m = /^(\w+): /.exec(w); if (m) murmur(m[1], w); yield* S.line(w); };
+  // The water, and the evening in it (flood.js).
   function flood({ hour, sky = 'grey', lit = 3.6 }) {
-    const Q = water(D, { month: BARE, sides: { here: { name: '', sky, wind: 0, hour, wet: 1 }, there: { look: 5, air: [0.13, 0.13, 0.27, 0.95], leaf: null } } }); Q.set({ as: COAT, tools: false, hour });
-    town()?.show(false); town()?.fire(false); D.stopped = new Set(LIFTS.map(l => l.name)); const PW = D.host.pools, [x0, x1, z0, z1] = BOUNDS, w = x1 - x0, d = z1 - z0, mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, g = new THREE.PlaneGeometry(w, d, 52, 35).rotateX(-PI / 2), p = g.attributes.position, rim = new Float32Array(p.count);
-    for (let i = 0; i < p.count; i++) rim[i] = Math.max(0, (Math.max(Math.abs(p.getX(i)) / w, Math.abs(p.getZ(i)) / d) * 2 - 0.9) * 10);
-    g.setAttribute('rim', new THREE.BufferAttribute(rim, 1)); g.setAttribute('wood', new THREE.BufferAttribute(new Float32Array(p.count), 1));
-    const m = S.add(new THREE.Mesh(g, PW.water)), pd = { x: mx, z: mz, heading: 0, a: 62, b: 62, y: LEVEL, fine: true }, U = PW.water.uniforms; m.position.set(mx, LEVEL, mz); PW.list.push(pd); Q.mirrored({ x: mx, z: mz }, 75);
-    const hemi = S.scene.children.find(o => o.isHemisphereLight), sun = S.scene.children.find(o => o.isDirectionalLight), was = {}, A = { Q, m, pd, k: 1, party: [] };
-    BELOW.alone = true; BELOW.turn = on => {
-      if (on) { was.h = hemi.intensity; was.s = sun.intensity; was.c = hemi.color.getHex(); hemi.intensity = lerp(was.h, lit, A.k); hemi.color.setRGB(lerp(1, 1.0, A.k), lerp(1, 0.8, A.k), lerp(1, 0.62, A.k)); sun.intensity = lerp(was.s, 0.25, A.k); town()?.light(A.k); }
-      else { hemi.intensity = was.h; sun.intensity = was.s; hemi.color.setHex(was.c); town()?.light(0); }
-    };
-    S.later(() => { BELOW.alone = false; BELOW.turn = null; town()?.light(); town()?.fire(); town()?.show(true); PW.list.splice(PW.list.indexOf(pd), 1); g.dispose(); D.stopped = new Set(); });
-    // (The puddle nearest the eye is the one that is drawn: this one is wherever you are.)
-    S.par((function* () { for (;;) { yield; const c = D.camera.position; pd.x = c.x; pd.z = c.z; U.ripple.value = 0.12; U.beyond.value.w = 0.95 * A.k; } })()); return A;
+    town()?.show(false); town()?.fire(false); D.stopped = new Set(LIFTS.map(l => l.name)); S.later(() => { town()?.light(); town()?.fire(); town()?.show(true); D.stopped = new Set(); });
+    return sheet(D, { bounds: BOUNDS, level: LEVEL, month: BARE, hour, sky, air: [0.13, 0.13, 0.27, 0.95], lit, turn: k => town()?.light(k) });
   }
   // Everybody who was out on the street that night: on the chairs round the fire, along the bar, at the doors; trees in leaf behind them.
   function party(A) {
