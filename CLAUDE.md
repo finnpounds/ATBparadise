@@ -65,7 +65,7 @@ This file is loaded into every session, so it holds only what every change needs
 | [ski-town](docs/ski-town.md) | Last Chair, the ski town on Wrenchberg. |
 | [modern](docs/modern.md) | Concrete, glass, turf houses. |
 | [hikes](docs/hikes.md) | Footpaths, stairs, lookouts and slides on every island. |
-| [light-rooms](docs/light-rooms.md) | Light rooms; vaults to ride through. |
+| [light-rooms](docs/light-rooms.md) | Light rooms, vaults. |
 | [horses](docs/horses.md) | Riding horses, places only a horse gets up. |
 | [railbike](docs/railbike.md) | The rail bike on Homespoke, its railway and quarry, and the echo (which the game never explains). |
 | [weather-adventures](docs/weather-adventures.md) | Homespoke's low tide road, frozen lake, snow day, fireflies, and how high the morning cloud lies. |
