@@ -213,7 +213,7 @@ export const LOCALS = {
       hi: `Afternoon. If it's on a shelf it's for sale, if it's on the porch it's Earl's. You've the look of someone with nowhere to be. Lucky you.`,
       leads: [
         L('Look at the lake from the water camp', `Then go round to the camp on the far side of Big Lake. That's the side the loons like.`, `Big Lake from the far side. A loon laughs at something.`, 'camp:0'),
-        L('Find the armchair near the Hilltop camp', `West of here on the hilltop there's an armchair. My husband carried it up so he could watch the sunset in comfort. Never carried it down.`, `An armchair, facing exactly west. It's still comfortable.`, 'camp:2', { hide: 'armchair' }),
+        L('Find the armchair near Barn Burner Camp', `West of here on the hilltop there's an armchair. My husband carried it up so he could watch the sunset in comfort. Never carried it down.`, `An armchair, facing exactly west. It's still comfortable.`, 'camp:2', { hide: 'armchair' }),
         L('Play a hole of disc golf', `He did love that chair. Now play a hole of the Links before you go: it's only next door, and Earl keeps the course record on a paper plate.`, `One hole played. Earl gets out the plate.`, 'course:Lakeview Links', { act: 'discgolf' }),
       ],
       bye: `Comfortable, isn't it? He was right about that chair. Big Lake, there you are.` },

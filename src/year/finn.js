@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { solid, B, C } from '../second/solid.js';
 import { paper } from '../owners/things.js';
 import * as world from '../world.js';
+import { roti } from './roti.js';
 
 const PI = Math.PI, WOOD = 0x8a6640, DARK = 0x5f4630, PALE = 0xb98a52, ROOF = 0x4f6f63, HAY = 0xd9b65a;
 // Out of the front (+z): three walls and a roof, a rail either side, a trough, some hay and a board of how he has done.
@@ -20,6 +21,7 @@ export function* finn(D, q, W, H) {
   const [hx, hz, hf] = q.home; stand(stable(W), hx, hz, hf); if (evening) stand(new THREE.PointLight(0xffc27a, 9, 14, 1.1), hx + Math.sin(hf) * 2.6, hz + Math.cos(hf) * 2.6, 0, 2.4); const door = { x: hx + Math.sin(hf) * 3.2, z: hz + Math.cos(hf) * 3.2 };
   // Not home yet, he is on the platform; and there again for the train you come back on.
   const [x, z, f] = !s.done || !['dusk', 'day'].includes(part) ? q.at : [door.x, door.z, hf], c = stock.keep('Finn', 'bay', x, z, f), him = () => R.on() ? null : { x: c.x, z: c.z };
+  S.par(roti(D, c, H));
   // He goes round a puddle, or over it at a run; and stands and thinks about it at a walk.
   R.shy = (u, v) => R.horse() && R.name() === 'Finn' && D.b.puddles > 0.05 && world.puddleAt(u, v) > 0.05;
   S.later(() => { if (R.on()) R.stop(true); R.shy = null; window.yearFinn = null; stock.away(c); });

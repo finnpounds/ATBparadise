@@ -165,6 +165,9 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/boxes.js`, `src/boxspots.js` | The boxes what you find is in (docs/finds-bags.md): what is left in one, who has the key, which to tell you of; and where they stand, laid last on the finished land. No rendering. |
 | `src/toproads.js`, `src/toproadspots.js`, `src/toproadMesh.js` | The roads round Topmount on High Flange, over and under each other (docs/high-flange.md): how the land is graded to them, their decks, rails and piers (no rendering); their points, written by the tool; how they look |
 | `src/damaspots.js`, `src/damaMesh.js` | The kendama spots of the story's six islands, put by hand and laid last (no rendering; docs/kendama.md); how they look, one draw call. |
+| `src/shotspots.js`, `src/shotMesh.js` | The shooting stands of the story's six islands, each a scene of its own, laid last (no rendering; docs/shooting.md); how they look, one draw call a stand. |
+| `src/beachspots.js`, `src/beachMesh.js` | The swimming beach by a rope swing on each of the story's six islands, laid last (no rendering; docs/water.md); how it looks, one draw call. |
+| `src/campspots.js`, `src/campMesh.js` | What somebody built at each camp of the story's six islands, laid last (no rendering; docs/nights.md); how it looks, one draw call a camp. |
 | `src/discholes.js`, `src/discMesh.js` | The disc golf courses drawn by hand, a hole at a time, and laid last of all in place of the searched ones (no rendering; docs/golf.md); how every disc golf course looks: tees, signs, baskets, what is in the way. |
 | `src/hobbyTowns.js`, `src/hobbyTown.js`, `src/hobbyTownMesh.js` | High Flange's three hobby towns (docs/hobby-towns.md): where everything is and what is solid, laid last (no rendering); who is about, what moves and what there is to do; how it looks. |
 | `src/boxMesh.js` | How each sort of box looks (ammo can, camp trunk, lunchbox, strongbox and the rest), its lid opening, what comes up out of it, and the glint on the nearest shut ones. |
@@ -232,6 +235,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/year/sketch.js` | Wren's drawings: what is in front of you, drawn in pencil. |
 | `src/year/shelf.js` | The things you get for what you do besides: an island's nine for the string along the top of your tree, the rest for the shelf by your shed. |
 | `src/year/snowjobs.js` | Five of Wrenchberg's side jobs in Story mode: the lamp that went out in June, the sled race, snowballs at cans, a fish with Otto, the cocoa. |
+| `src/year/roti.js` | Roti, the horse Finn's cat: on his back, down by his nose, petted. |
 | `src/year/finn.js` | Finn, the horse on Little Ringham's platform: his stable, the ride home, the whistle, and that he won't step in a puddle. |
 | `src/year/learn.js`, `src/year/teachers.js` | The skill tree in Story mode: who teaches which branch and from when; how they look and what they ride. |
 | `src/treethings.js` | The 64 things that hang in the tree in place of apples (`things` in school.js and treeview.js). |

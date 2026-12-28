@@ -14,7 +14,7 @@ export const WATER = [
 export const WATER_STEPS = {
   holes: [['shed', 'The jacket'], ['splash', 'The first pothole'], ['fill', 'Gravel'], ['walt', 'The second pothole'], ['three', 'The third pothole'], ['dee', 'Work order'], ['feel', 'Front and back'], ['down', 'All the way down']],
   night: [['light', 'You’ll see it'], ['shift', 'The other shift'], ['dig', 'By the pine'], ['bucket', 'The bucket'], ['pour', 'Eight'], ['sunrise', 'Before the sun'], ['since', 'Since the fall']],
-  soup: [['ask', 'Lunch'], ['ride', 'Walt on the back'], ['lake', 'Something about Walt'], ['window', 'Two bowls'], ['home', 'Once round']],
+  soup: [['ask', 'Lunch'], ['ride', 'Emil on the back'], ['lake', 'Something about Emil'], ['window', 'Two bowls'], ['home', 'Once round']],
   asked: [['first', 'Since Christmas'], ['both', 'Whichever is open'], ['lunch', 'Shift meeting']],
   real: [['heat', 'Ninety-six'], ['up', 'Snow on the shore road'], ['cones', 'Her cones'], ['found', 'The jacket'], ['ice', 'Radio check'], ['july', 'Under the raft']],
   twice: [['dry', 'Same as two'], ['round', 'Out and back'], ['peas', 'Last August'], ['kettle', 'Keeping it wet'], ['rain', 'Weather']],

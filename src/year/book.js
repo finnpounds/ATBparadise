@@ -1,6 +1,6 @@
 // The book, read: chapter one of Standing Water as Story mode has it (docs/story-mode.md). It is that story's own chapter (src/water/holes.js), its scenes as they stand there and some of its words put more plainly (PLAIN in words.js), and what is
 // changed is what a first ride needs: each thing about riding is asked for where the scene wants it, in one line, once, and nothing waits for it. Pedal and steer on the way in, the brakes at hole one, the
-// gears and a hop on the climb. The shovel goes once, not three times, and Dee is only seen across the water. Don't rename the ids in holes.js: they are asked for by name here (check.mjs looks).
+// gears and a hop on the climb. The shovel goes once, not three times, and Joan is only seen across the water. Don't rename the ids in holes.js: they are asked for by name here (check.mjs looks).
 import * as T from '../water/things.js';
 import { water, YOU, NOT_YET, WALT, BEA, BIKE } from '../water/kit.js';
 import * as HOLES from '../water/holes.js';
@@ -82,9 +82,9 @@ export function steps(D) {
     if (Q.there) Q.side(false); const y = height(last.x, last.z), W0 = P.walt; Q.sheet(V(last.x, y, last.z), { x: (W0.x - last.x) / 3.6, z: (W0.z - last.z) / 3.6 }, 240, 6);
     for (let t = 0; t < 2.6;) { const dt = yield; t += dt; D.ride(dt, { still: true }); D.chase(dt); } D.hush(); yield* S.fade(1, 0.6);
     Q.quiet(); const e = off(W0, 2.3, 0.5), E = D.eyes({ x: e.x, z: e.z, face: W0.face + PI - 0.1, h: 1.6, pitch: -0.18, turn: [1, 0.6], fov: 52 }); Q.eyes(E); Q.lean(off({ ...last, face: last.heading }, 3.6, 0.4), last.heading, 0.04); w.see(E.at); yield* S.fade(0, 0.7); yield* S.wait(1);
-    yield* lines('Walt: Was she in the chair?', 0.8, 'Yes.', 1.1); const page = Object.assign(document.createElement('div'), { style: 'position:absolute;inset:0;background:#efe6cf;opacity:0' }); S.root.insertBefore(page, S.el.black); for (let t = 0; t < 1.3;) { t += yield; page.style.opacity = Math.min(1, t / 1.2); }
+    yield* lines('Emil: Was she in the chair?', 0.8, 'Yes.', 1.1); const page = Object.assign(document.createElement('div'), { style: 'position:absolute;inset:0;background:#efe6cf;opacity:0' }); S.root.insertBefore(page, S.el.black); for (let t = 0; t < 1.3;) { t += yield; page.style.opacity = Math.min(1, t / 1.2); }
   }
-  // Walt in his chair by the second hole, and on the side where there is somebody in it, the other chair.
+  // Emil in his chair by the second hole, and on the side where there is somebody in it, the other chair.
   function porch() {
     const p = P.walt, K = Q.chairs(), seat = { ...K.sat }; Q.mirrored(p); const walt = D.folk(WALT, K.a.x, K.a.z, p.face, { ...seat, hands: [[0.16, 0.86, 0.3], null] }), dry = D.folk(WALT, K.a.x, K.a.z, p.face, seat), bea = D.folk(BEA, K.c.x, K.c.z, p.face, { ...seat, rest: 1 });
     Q.on(walt, { here: true }); Q.on(dry, { there: true }); Q.on(bea, { there: true }); bea.see(head(dry)); dry.see(head(bea));

@@ -12,7 +12,7 @@ export const start = D => D.P.gate;
 export function steps(D) {
   const { S, P, V, lerp, clamp, ease, height, b, off, sound, input } = D, Q = water(D), { set, hole, gail, says, lines, face, head, move, along } = Q, SLEEVE = { sleeve: 0xe3b52e, skin: 0xc98f68 };
   const speed = () => Math.hypot(b.vx, b.vz);
-  // Walt by his hole; and who is in the other chair, on the side where there is somebody in it.
+  // Emil by his hole; and who is in the other chair, on the side where there is somebody in it.
   const porch = () => {
     const p = P.walt; Q.mirrored(p); const seat = { sit: 1, seat: 0.42, feet: [0, 0.42] }, chair = (o, q, web, other) => { const c = S.add(T.lawnChair(web, other)); c.position.copy(q); c.rotation.y = p.face; return Q.on(c, o); };
     const there = off(p, 0, 0.42), beside = off(p, 0, -0.42); chair({ here: true, there: true }, there); chair({ there: true }, beside, 0xc9603f);
@@ -32,7 +32,7 @@ export function steps(D) {
     const left = [
       { o: jacket, words: 'Take the jacket', at: at(-0.75, 1.35, -0.4), *go() {
         yield* Q.get(arm, E, jacket, { up: -0.12, r: 0.05 }); for (let i = 0; i < 3; i++) { sound.footstep('leaves'); yield* S.wait(0.22); } arm = wet;
-        yield* lines('It says Dee on it.'); yield* gail('She went out in January. Didn’t come in.'); } },
+        yield* lines('It says Joan on it.'); yield* gail('She went out in January. Didn’t come in.'); } },
       { o: list, words: 'Take the list', at: at(0.6, 1.5, -0.45), *go() {
         yield* Q.get(arm, E, list, { up: -0.1, r: 0.012 }); const c = T.list(); yield* Q.read(E, arm, c, 'Fold it up', { far: 0.4, half: 0.135 });
         yield* lines('I asked for these?'); yield* gail('Clerical.'); } },
@@ -92,9 +92,9 @@ export function steps(D) {
     set({ hour: 10.8 }); hole(P.two); const { walt: w } = porch(), way = D.spread(P.on.route); S.dark = 1; S.par(S.fade(0, 0.8)); yield* D.rideTo({ way, name: 'The second pothole', within: 5 });
     const p = P.two, y = height(p.x, p.z), dx = P.walt.x - p.x, dz = P.walt.z - p.z, l = Math.hypot(dx, dz), ux = dx / l, uz = dz / l, spot = d => V(p.x - ux * d, y, p.z - uz * d); yield* S.fade(1, 0.5);
     Q.quiet(); const bk = off({ ...p, face: p.heading }, -3.4, 0.6); Q.lean(bk, p.heading, 0.04); const e = spot(2.75), E = D.eyes({ x: e.x, z: e.z, face: Math.atan2(ux, uz), h: 1.6, pitch: -0.1, turn: [1, 0.6], fov: 56 }); Q.eyes(E); w.see(E.at); yield* S.fade(0, 0.6); yield* S.wait(0.5);
-    yield* lines('I have to fill that.', 'Walt: Gravel floats.', 0.6); yield* S.wait(0.5); 
+    yield* lines('I have to fill that.', 'Emil: Gravel floats.', 0.6); yield* S.wait(0.5); 
     yield* S.press('Look in it'); w.see(V(p.x, y, p.z)); yield* move(E, { ...spot(2.05), y: y + 1.0 }, V(p.x + ux * 0.15, y, p.z + uz * 0.15), 1.8); E.still = true; yield* S.wait(1.3); yield* move(E, { ...spot(1.7), y: y + 0.92 }, V(p.x + ux * 1.05, y, p.z + uz * 1.05), 2.4, 34); yield* S.wait(2.6); Q.drip(p.x + ux * 0.9, p.z + uz * 0.9, 0.35); yield* S.wait(1.5);
-    yield* move(E, { ...spot(2.6), y: y + 1.5 }, V(P.walt.x, y + 0.95, P.walt.z), 1.5, 50); yield* S.wait(0.8); w.see(E.at); yield* lines('Who’s that?', 0.6, 'Walt: My wife. Last fall.', 1.2); yield* gail('That’s Walt. Do three.', 0.3); yield* S.fade(1, 0.8);
+    yield* move(E, { ...spot(2.6), y: y + 1.5 }, V(P.walt.x, y + 0.95, P.walt.z), 1.5, 50); yield* S.wait(0.8); w.see(E.at); yield* lines('Who’s that?', 0.6, 'Emil: My wife. Last fall.', 1.2); yield* gail('That’s Emil. Do three.', 0.3); yield* S.fade(1, 0.8);
   }
 
   // ---- Hole three, at the foot of the gondola. You can't walk into it. ----
@@ -120,15 +120,15 @@ export function steps(D) {
   function* dee() {
     set({ hour: 15.4, side: 'there' }); hole(P.three); const d = P.dee, e = off(d, 2.3, 0.15), E = D.eyes({ x: e.x, z: e.z, face: d.face + PI, h: 1.6, pitch: -0.05, turn: [1.6, 0.6], fov: 56 }), arm = Q.hand(SLEEVE); Q.eyes(E); const dk = off(d, 2.5, 1.9); Q.lean(dk, d.face + 1.2, 0.05);
     const F = D.folk(DEE, d.x, d.z, d.face, { hands: [[-0.1, 0.92, 0.34], [0.12, 1.22, 0.3]] }), sh = Q.held(F, S.add(T.shovel()), 0.62), lamp = pin(F, BONE.head, T.headlamp(), [0, 0.265, 0.0]); void sh; void lamp; const pit = S.add(T.gravel(0.7, 0.3, 9)); pit.position.copy(off(d, 0.2, -1.6)); face(F, E.at);
-    S.dark = 1; yield* S.fade(0, 1); yield* S.wait(1); yield* lines('Dee: That’s my jacket.', 'It was on the nail.', 0.5, 'Dee: What month have you got?', 'April.', 0.5); F.see(V(d.x + 3, E.at.y + 4, d.z)); yield* S.wait(1.1); F.see(E.at);
-    F.do('give'); yield* S.line('Dee: Read it at home.'); yield* S.press('Take it'); const c = T.slip(); yield* Q.read(E, arm, c, 'Give up'); yield* lines('It’s backward.', 'Dee: You’re backward.', 0.5);
-    F.see(V(P.three.x, height(P.three.x, P.three.z), P.three.z)); yield* S.line('Dee: Yours is drying up.'); F.see(E.at); yield* lines('Dee: Go down from the top. Wet, it takes you home.', 0.6); yield* S.fade(1, 0.9);
+    S.dark = 1; yield* S.fade(0, 1); yield* S.wait(1); yield* lines('Joan: That’s my jacket.', 'It was on the nail.', 0.5, 'Joan: What month have you got?', 'April.', 0.5); F.see(V(d.x + 3, E.at.y + 4, d.z)); yield* S.wait(1.1); F.see(E.at);
+    F.do('give'); yield* S.line('Joan: Read it at home.'); yield* S.press('Take it'); const c = T.slip(); yield* Q.read(E, arm, c, 'Give up'); yield* lines('It’s backward.', 'Joan: You’re backward.', 0.5);
+    F.see(V(P.three.x, height(P.three.x, P.three.z), P.three.z)); yield* S.line('Joan: Yours is drying up.'); F.see(E.at); yield* lines('Joan: Go down from the top. Wet, it takes you home.', 0.6); yield* S.fade(1, 0.9);
   }
 
   // ---- Back down to the road, and what the brakes and the gears do, before the hill is asked of them. ----
   function* feel1() { set({ hour: 15.8, side: 'there' }); yield* feel(D, Q); }
 
-  // ---- From the top of the hill to Walt's hole, and the year changing under you. ----
+  // ---- From the top of the hill to Emil's hole, and the year changing under you. ----
   function* down() {
     set({ hour: 16.6, side: 'there' }); Q.wet(true); const way = D.spread(P.down.route), last = P.two, list = P.holes.map(hole), two = hole(last), { walt: w } = porch(); let n = 0, over = false, missed = false, spare = null; const s = Math.sin(last.heading), c = Math.cos(last.heading);
     const past = [0, 0, 'Gail: You dropped out.'];
@@ -142,11 +142,11 @@ export function steps(D) {
         const dx = b.x - last.x, dz = b.z - last.z; if (!over && dx * s + dz * c > (set0 ? 4 : 0) && Math.hypot(dx, dz) < 12) { if (set0) missed = true; else { Q.go(two); over = true; } } } });   // sent back once, never twice
       if (missed || !over) { set0 = false; two.kind = 3; yield* S.fade(1, 0.4); Q.side(true); two.was = false; S.par(S.fade(0, 0.6)); go = true; }
     }
-    // Out of it, in April, over Walt.
+    // Out of it, in April, over Emil.
     if (Q.there) Q.side(false); const y = height(last.x, last.z), W0 = P.walt; Q.sheet(V(last.x, y, last.z), { x: (W0.x - last.x) / 3.6, z: (W0.z - last.z) / 3.6 }, 240, 6);
     for (let t = 0; t < 2.6;) { const dt = yield; t += dt; D.ride(dt, { still: true }); D.chase(dt); } D.hush(); yield* S.fade(1, 0.6); void list;
     Q.quiet(); const e = off(W0, 2.3, 0.5), E = D.eyes({ x: e.x, z: e.z, face: W0.face + PI - 0.1, h: 1.6, pitch: -0.18, turn: [1, 0.6], fov: 52 }), arm = Q.hand(SLEEVE); Q.eyes(E); const bk = off({ ...last, face: last.heading }, 3.6, 0.4); Q.lean(bk, last.heading, 0.04); w.see(E.at); yield* S.fade(0, 0.7); yield* S.wait(1.2);
-    yield* lines('Walt: Was she in the chair?', 0.8, 'Yes.', 1.2);
+    yield* lines('Emil: Was she in the chair?', 0.8, 'Yes.', 1.2);
     yield* S.press('Read the slip'); yield* Q.read(E, arm, T.slip(), 'Put it with the list'); yield* S.wait(0.9); w.see(V(last.x, y, last.z)); yield* S.wait(0.7);
     yield* gail('How’s two?'); yield* S.wait(0.6); yield* lines('There’s paperwork.'); yield* gail(0.6, 'Copy.', 0.8);
     S.wide(true); const from = off(W0, 7.5, 3.2, 1.7), to = off(W0, 9.5, 4.2, 2.6), aim = off(W0, 0.6, -0.1, 0.55); D.near(false); E.shut = true; yield; const you = D.folk(YOU, e.x, e.z, W0.face + PI); you.see(V(last.x, y, last.z)); Q.on(you, { here: true }); yield* S.shot([from, aim, 40], [to, aim, 38], 6.5); yield* S.fade(1, 1.4); void lerp;
