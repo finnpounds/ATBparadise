@@ -95,7 +95,7 @@ function draw(via, end, stray) {
   for (let i = 1; i <= n; i++) { const t = i / n, a = 2 * t ** 3 - 3 * t * t + 1, b = (t ** 3 - 2 * t * t + t) * m, c = 3 * t * t - 2 * t ** 3, d = (t ** 3 - t * t) * m; P.push([a * from[0] + b * Math.sin(h) + c * end[0] + d * Math.sin(h1), a * from[1] + b * Math.cos(h) + c * end[1] + d * Math.cos(h1)]); }
   return even(P, STEP);
 }
-function judge(P) {
+function judge(P, by) {                        // (by: its heights are given, so what the land does under it is no matter)
   const n = P.length; if (n < (POCKETS || process.env.VIA ? 40 : 60)) return { cost: 1e9 };
   const head = P.map((_, i) => Math.atan2(P[Math.min(n - 1, i + 1)][0] - P[Math.max(0, i - 1)][0], P[Math.min(n - 1, i + 1)][1] - P[Math.max(0, i - 1)][1])), curve = smooth(head.map((_, i) => wrap(head[Math.min(n - 1, i + 1)] - head[Math.max(0, i - 1)]) / (2 * STEP)), 1, 1);
   const gap = P.map(p => get(GAP, ...p)), tight = gap.map(d => d < 5); let cost = 0, turned = 0;
@@ -106,9 +106,9 @@ function judge(P) {
     if (clear < (mouth ? 0.6 : 2.1)) cost += 6 + (2.1 - clear) * 4; else if (clear < 3 && !mouth) cost += 0.4; if (Math.max(Math.abs(P[i][0]), Math.abs(P[i][1])) > HALF - 16) cost += 60;
     if (Math.abs(curve[i]) > 1 / 8.5) cost += 3; if (tight[i] && !mouth) cost += 4; if (tight[i] && Math.abs(curve[i]) > 1 / 40 && !mouth) cost += 3; turned += Math.abs(curve[i]) * STEP;
   }
-  if (cost > 700) return { cost: cost + 1000 };
+  if (cost > 700 && !by) return { cost: cost + 1000 };
   for (let i = 0; i < n; i += 2) for (let j = i + 13; j < n; j += 2) cost += Math.max(0, 15 - hyp(P[i][0] - P[j][0], P[i][1] - P[j][1])) * 1.2;
-  if (cost > 700) return { cost: cost + 1000 };
+  if (cost > 700 && !by) return { cost: cost + 1000 };
   const raw = P.map(p => tall(...p)), pinned = gap.map((d, i) => d < 0.8 || i === 0 || i === n - 1), y = smooth(smooth(raw, 6, 3, pinned), 2, 2, pinned);
   for (let i = 1; i < n; i++) { const g = Math.abs(y[i] - y[i - 1]) / STEP; cost += Math.max(0, g - 0.1) * 90 + Math.max(0, Math.abs(y[i] - raw[i]) - 1.1) * 2; if (i > 1 && i < n - 2) cost += Math.max(0, Math.abs(y[i + 2] - 2 * y[i] + y[i - 2]) / 16 - 0.016) * 300; }
   return { cost: cost + Math.max(0, 1.5 - turned / (n * STEP / 28)) * 50, y, turned, curve, gap };
@@ -145,12 +145,15 @@ function take(got, pa, pb, W) {
 // VIA="x,z;x,z;x,z|x,z;...": trails by hand, each through the places given, from a trail to a trail: swung from side to side as the ground lets it, and eased off what it brushes. For a shelf or a shore too narrow to throw at.
 for (const one of process.env.VIA?.split('|') ?? []) {
   const Q = one.split(';').map(p => p.split(',').map(Number)), pa = onto(...Q[0]), pb = onto(...Q.at(-1)); if (!pa || !pb) { say(`${one}: an end is on no trail`); continue; }
-  Q[0] = [pa.x, pa.z]; Q[Q.length - 1] = [pb.x, pb.z]; const V = even(round(round(even(Q, 9))), STEP), L = long(V); V.push(Q.at(-1)); let got = null;
-  for (const wide of [0, 2, 3, 4, 5, 6.5, 8]) for (const len of [38, 46, 56, 70]) for (let f = 0; f < 6; f++) {
+  Q[0] = [pa.x, pa.z, Q[0][2] && tall(pa.x, pa.z)]; Q[Q.length - 1] = [pb.x, pb.z, Q[0][2] && tall(pb.x, pb.z)]; const high = Q[1].length > 2 ? Q.map(q => [q[2] ?? null, long(Q.slice(0, Q.indexOf(q) + 1))]) : null, V = even(round(round(even(Q, 9))), STEP), L = long(V); V.push(Q.at(-1)); let got = null;
+  for (const wide of high ? [0] : [0, 2, 3, 4, 5, 6.5, 8]) for (const len of [38, 46, 56, 70]) for (let f = 0; f < 6; f++) {
     const R = V.map((p, i) => { const a = V[Math.max(0, i - 2)], b = V[Math.min(V.length - 1, i + 2)], l = hyp(b[0] - a[0], b[1] - a[1]) || 1, d = i * STEP, u = wide * Math.sin(d / len * 6.283 + f * 1.047) * Math.min(1, d / 22, (L - d) / 22) ** 2; return [p[0] + (b[1] - a[1]) / l * u, p[1] - (b[0] - a[0]) / l * u]; });
-    for (const P of [even(R, STEP), ease(even(R, STEP))]) { const r = judge(P); if (!got || r.cost < got.cost) got = { ...r, P, wide, len }; }
+    for (const P of high ? [even(R, STEP)] : [even(R, STEP), ease(even(R, STEP))]) { const r = judge(P, high); if (!got || r.cost < got.cost) got = { ...r, P, wide, len }; }
   }
-  say(`${pa.p.name} to ${pb.p.name} by hand: ${got.P.length * STEP} m, cost ${Math.round(got.cost)}, swung ${got.wide} m over ${got.len}`); if (got.y) take(got, pa, pb, Q);
+  say(`${pa.p.name} to ${pb.p.name} by hand: ${got.P.length * STEP} m, cost ${Math.round(got.cost)}, swung ${got.wide} m over ${got.len}`); if (!got.y) continue;
+  // (heights given: a shelf across a face, not the lie of the land)
+  if (high) { const n = got.P.length, all = high.at(-1)[1], raw = got.P.map((_, i) => { const d = i / (n - 1) * all; let k = 1; while (k < high.length - 1 && high[k][1] < d) k++; const [a, u] = high[k - 1], [b, v] = high[k]; return a + (b - a) * Math.min(1, (d - u) / (v - u)); }); got.y = smooth(raw, 4, 3, raw.map((_, i) => !i || i === n - 1)); say(`   its steepest ${Math.max(...got.y.map((v, i) => i ? Math.abs(v - got.y[i - 1]) / STEP : 0)).toFixed(2)}`); }
+  take(got, pa, pb, Q);
 }
 {
   const want = process.env.VIA ? 0 : +(process.env.LINES ?? Math.round((2 * HALF / 1000) ** 2 * 2 + 1)), ok = (x, z) => { const c = get(OFF, x, z); return c < 2.2 ? 0 : (c < 5 ? 2.2 : 1) * (get(GAP, x, z) < 12 ? 2.4 : get(GAP, x, z) < 22 ? 1.3 : 1); };

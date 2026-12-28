@@ -9549,6 +9549,7 @@ if (!process.env.MAP) { // The 8:15 (docs/train.md): its table holds what its ch
   if (!SHORT.length || (LINES.length < 3 && MAP_ID !== 'harvard')) bad.push(`only ${LINES.length} trails and ${SHORT.length} short cuts`);
   const names = [...LINES.map(l => l.name), ...SHORT.map(w => w.n)]; if (new Set(names).size !== names.length || names.some(n => !n || named.has(n))) bad.push(`two ways have one name: ${names.filter((n, i) => !n || named.has(n) || names.indexOf(n) !== i)}`);
   const { bad: rough, rode } = tryWays(world, P, W, [5, 9]); bad.push(...rough);
+  for (const t of world.LIFTS.flatMap(l => l.towers ?? [])) if (LINES.some(l => l.pts.some(p => Math.hypot(p[0] - t.x, p[1] - t.z) < 3.2))) bad.push(`a trail runs into the lift tower at ${Math.round(t.x)}, ${Math.round(t.z)}`);
   for (const [x, z, r] of KEEP[MAP_ID] ?? []) { const [d, p, i] = world.nearestPath(x, z, p => LINES.some(l => l.name === p.name)); if (p && d - world.halfAt(p, i) < Math.min(r, 3) - 0.6) bad.push(`${p.name} runs ${d.toFixed(1)} m from where a story stands somebody, ${x}, ${z}`); }
   // Found: only from one end right through to the other, once, and the last of them pays more.
   { const state = {}, paid = [], ways = W.createWays({ state, earn: n => paid.push(n), save: () => {}, sound: {} }), ride = pts => { for (let i = 1; i < pts.length; i++) for (let k = 0; k < 8; k++) ways.frame(0.2, pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * k / 8, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * k / 8); ways.frame(0.2, ...pts.at(-1)); };
