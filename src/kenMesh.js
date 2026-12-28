@@ -16,7 +16,7 @@ export { kenModel, paintTama, stringMesh, newRope } from './kenModel.js';
 export const HAND = [0.14, 1.3, 0.44];            // the playing hand: metres to the right, up and ahead of the feet (178 cm)
 
 export const kenPose = () => ({ give: 0, giveV: 0, push: 0, dip: 0, dipV: 0, left: 0, eye: 0, rope: false, q: null, lift: 0, pose: null, prev: null, poseT: 1, grasp: null, graspV: null, turns: 0, turnsV: 0, turning: { at: [0, 0], v: [0, 0] }, flipWas: null,
-  over: [0, 0], overV: [0, 0], oth: [0, 0], othV: [0, 0], path: null, settle: 0, w: 0, up: 0, upV: 0, com: 0, comV: 0, late: false, dy: 0, holdY: 0, tamaY: null, face: 0, faceV: 0, rock: 0, reach: 0, lastF: null, jolt: { ken: true, q: true, tama: true, tq: true, fist: true }, hit: false, knocked: false, roll: false,
+  over: [0, 0], overV: [0, 0], oth: [0, 0], othV: [0, 0], path: null, settle: 0, w: 0, up: 0, upV: 0, com: 0, comV: 0, late: false, dy: 0, holdY: 0, tamaY: null, face: 0, faceV: 0, rock: 0, reach: 0, away: 0, awayV: 0, lock: null, bar: 0, lastF: null, jolt: { ken: true, q: true, tama: true, tq: true, fist: true }, hit: false, knocked: false, roll: false,
   g: { ken: glide(), q: glide(), tama: glide(), tq: glide(), fist: glide() } });
 
 // ---- Nothing jumps (Finn, 2026-12-26: "making the movement more continuous ... with juggles and swaps and stuff, it's very jerky"). ----
@@ -82,9 +82,11 @@ const led = (g, to, dt) => { if (g.at && dt > 0) apart(to, g.at, g.v).divideScal
 export const GIVE = { early: 0.11, catch: 0.85, throw: 0.55, tap: 0.3, ease: 0.025, long: 0.15, eyes: 0.3 };   // ease: seconds a push takes to come on; eyes: how much of it your knees, and so your eyes, take up
 export function kenEvent(e, k, S) {
   const j = S.jolt;
-  if (e.type === 'land') { S.hit = true; if (e.early > 0 || KD.STATES[k.state].spot) j.q = true; if (!KD.STATES[k.state].spot && k.pose !== 'spike') S.roll = true; }   // caught a little short of round, the wrist finishes it; the tama rolls home in the cup, from how it came down
-  else if (e.type === 'pop' && e.locked) j.fist = true;   // opened, not thrown: the hand goes round to the ken
-  else if (e.type === 'pop') { S.push += GIVE.throw; S.dy = S.tamaY != null && KD.STATES[k.state].grip !== 'tama' ? S.tamaY - k.y : 0; }
+  if (e.type === 'land') { S.hit = true; if (k.pose === 'sspike') S.up = S.upV = 0; if (e.early > 0 || KD.STATES[k.state].spot) j.q = true; if (!KD.STATES[k.state].spot && k.pose !== 'spike') S.roll = true; }   // caught a little short of round, the wrist finishes it; the tama rolls home in the cup, from how it came down
+  else if (e.type === 'pop' && e.locked) S.lock = { from: null };       // opened, not thrown: the hand goes round to the other grip (poseKen, "Let go of all at once")
+  else if (e.type === 'end') j.q = true;                // to be caught at its other end
+  else if (e.type === 'pop') { if (e.from === 'downspiked' && k.next) S.up = 2 * (1 - KD.POSES.sspike.hole);
+    S.push += GIVE.throw; S.dy = S.tamaY != null && KD.STATES[k.state].grip !== 'tama' ? S.tamaY - k.y : 0; }
   else if (e.type === 'swap') {
     // What was in the air goes on to the hand; what was in the hand is in the air, from there.
     S.oth = S.over; S.othV = S.overV; S.over = S.path ? [S.path.p[0], S.path.p[2]] : [0, 0]; S.overV = [0, 0];
@@ -131,19 +133,20 @@ export function turned(a, b, t, f, out) {
 // to: the way the fingers point, in the hand's frame, curl, out: how far out on the fingers the handle lies (m), and back: how far the back of the hand is turned to you. From Finn's own hand in the clips; the exact angles are guesses.
 const HOLD = {
   big: { roll: 10, to: [-0.55, 0.1, 0.8], curl: 0.6 }, small: { roll: -115, to: [-0.75, 0.1, 0.65], curl: 0.6 }, base: { roll: 100, to: [-0.8, 0.2, 0.55], curl: 0.45, back: 0.75 },
-  spike: { roll: 0, to: [-0.6, 0.05, 0.8], curl: 0.75 }, sara: { roll: -60, to: [-0.6, -0.35, 0.7], curl: 0.5 }, laid: { roll: -60, to: [-0.6, -0.2, 0.75], curl: 0.35, out: 0.03 }, tama: { roll: 95, to: [-0.4, 0.35, 0.8], curl: 0.4 }, stunt: { roll: -85, to: [-0.5, -0.1, 0.85], curl: 0.55 },
+  spike: { roll: 0, to: [-0.6, 0.05, 0.8], curl: 0.75 }, sara: { roll: -60, to: [-0.6, -0.35, 0.7], curl: 0.5 }, laid: { roll: -60, to: [-0.6, -0.2, 0.75], curl: 0.35, out: 0.03 }, down: { roll: -40, to: [-0.1, -0.1, 0.95], curl: 0.6 }, tama: { roll: 95, to: [-0.4, 0.35, 0.8], curl: 0.4 }, stunt: { roll: -85, to: [-0.5, -0.1, 0.85], curl: 0.55 },
 };
 // A kenflip as drawn: thrown it turns at the rules' speed, and the last quarter, in the hand, slows to a stop from that speed.
 const slowed = (left, fast) => { const u = left / KD.TEMPO.early, r = Math.max(1.5, Math.min(3, fast * KD.TEMPO.wrist / KD.TEMPO.early)); return u >= 1 ? left : KD.TEMPO.early * u * u * (3 - r + (r - 2) * u); };
 const PRESS = 0.135, LEANS = 0.38;                // a stuntplane: seconds the hand takes to press down, and how far the ken leans on the way up (the clip: 20 to 25 degrees)
-const holdOf = p => HOLD[p === 'sbig' || p === 'ssmall' ? 'laid' : p] ?? (p === 'handle' ? HOLD.big : KD.POSES[p]?.grip === 'sara' ? HOLD.sara : HOLD.spike);
+const JAB = 0.16, DRAWN = [0.035, 0.05], ROUND = 0.085;   // a downspike: seconds the hand takes to push the spike in, how far up and back it was drawn, and how far ahead of it the tama comes round (m; guesses)
+const holdOf = p => HOLD[p === 'sbig' || p === 'ssmall' ? 'laid' : p === 'sspike' ? 'down' : p] ?? (p === 'handle' ? HOLD.big : KD.POSES[p]?.grip === 'sara' ? HOLD.sara : HOLD.spike);
 // at: the feet, a Vector3; f: which way they face; o: { hand (HAND), x: the stick, which rocks the hand under a stall }.
 export function poseKen(k, S, at, f, dt, { hand = HAND, x = 0 } = {}) {
   const R = new THREE.Vector3(-Math.cos(f), 0, Math.sin(f)), F = new THREE.Vector3(Math.sin(f), 0, Math.cos(f)), U = new THREE.Vector3(0, 1, 0);   // R: their right (at facing 0 you look along +z, and your right is -x)
   const hf = (v, [r, u, fw]) => v.clone().addScaledVector(R, r).addScaledVector(U, u).addScaledVector(F, fw);   // a point in the hand's frame
   const H0 = hf(at, hand);
   // The hand comes up a little as it tosses and gives as it catches: a spring that never swings past. dip: going down to meet what is coming, by the time it has left.
-  const st = KD.STATES[k.state], flying = k.phase === 'fly', stunt = st.grip === 'stunt', tamaHeld = st.grip === 'tama' || stunt, swapping = !!(k.next || k.other || k.tight), soft = flying && !swapping && !k.locked && !stunt && !k.taps, tLeft = flying ? k.timeLeft() : 0;
+  const st = KD.STATES[k.state], flying = k.phase === 'fly', stunt = st.grip === 'stunt', tamaHeld = st.grip === 'tama' || stunt, swapping = !!(k.next || k.other || k.tight), down = flying && !tamaHeld && !swapping && !k.locked && k.pose === 'sspike', soft = flying && !swapping && !k.locked && !stunt && !down && !k.taps, tLeft = flying ? k.timeLeft() : 0;
   if (S.dip && (!soft || tLeft > S.left)) { S.give += S.dip; S.giveV += S.dipV; S.dip = S.dipV = 0; }
   S.left = tLeft;
   { const on = S.push * (1 - Math.exp(-dt / GIVE.ease)); S.push -= on; [S.give, S.giveV] = springTo(S.give, S.giveV + on, 0, 1 / GIVE.long, dt); }
@@ -155,6 +158,11 @@ export function poseKen(k, S, at, f, dt, { hand = HAND, x = 0 } = {}) {
   S.rock += ((KD.STATES[k.state].balance && k.phase === 'rest' && !k.stale ? 0.03 * x : 0) - S.rock) * Math.min(1, 10 * dt);
   // A handlestall is held farther out, or the tama on the near end of the ken would be under your chin.
   S.reach += ((['tama', 'stunt'].includes(KD.STATES[k.state].grip) ? 0 : KD.POSES[k.pose].reach ?? 0) - S.reach) * Math.min(1, 8 * dt);
+  // A downspike: the tama comes round in front of you and the hand draws back and up from it, till the spike is pushed down into the hole at the end.
+  [S.away, S.awayV] = springTo(S.away, S.awayV, down ? 1 : 0, 16, dt);
+  // It points off to the left (YAW), and the tama turns over that way too: A, what it turns about, is your right for everything else.
+  const slant = KD.YAW * (k.pose === 'sspike' ? 1 : k.prev === 'sspike' ? 1 - ease(k.poseT) : 0), toward = [-Math.sin(slant), Math.cos(slant)], A = R.clone().multiplyScalar(toward[1]).addScaledVector(F, -toward[0]);
+  const jab = down ? S.away * ease(Math.min(1, tLeft / JAB)) : 0;
   // The hand through a change of hands: from place to place, each with a time to be there and a speed to be going.
   if (swapping && !S.path) { S.path = { p: [S.rock, S.give + S.dip, S.reach], v: [0, S.giveV + S.dipV, 0] }; S.give = S.giveV = S.dip = S.dipV = S.push = S.rock = S.reach = 0; }
   if (S.path && !flying) { S.give += S.path.p[1]; S.giveV += S.path.v[1]; S.path = null; }
@@ -167,7 +175,7 @@ export function poseKen(k, S, at, f, dt, { hand = HAND, x = 0 } = {}) {
     [0, 1, 2].forEach(i => { [P.p[i], P.v[i]] = reach(P.p[i], P.v[i], i === 1 || !swapping ? 0 : there[i >> 1], i === 1 && !wait ? toV : 0, wait || left, dt); });
     if (!swapping && left <= dt) S.path = null;
   }
-  const at0 = S.path ? S.path.p : [0, 0, 0], H = hf(H0, [at0[0] + S.rock, at0[1] + S.give + S.dip, at0[2] + S.reach]), sunk = H.y - H0.y;
+  const at0 = S.path ? S.path.p : [0, 0, 0], H = hf(H0, [at0[0] + S.rock - DRAWN[1] * jab * toward[0], at0[1] + S.give + S.dip + DRAWN[0] * jab, at0[2] + S.reach - DRAWN[1] * jab * toward[1]]), sunk = H.y - H0.y;
   const tama = { q: new THREE.Quaternion() }, G = S.g, j = S.jolt, hit = S.hit;
   if (S.lastF != null && Math.abs(Math.atan2(Math.sin(f - S.lastF), Math.cos(f - S.lastF))) > 0.4) S.g = Object.assign(G, { ken: glide(), q: glide(), tama: glide(), tq: glide(), fist: glide() });   // put somewhere else: nothing to go on from
   S.lastF = f;
@@ -180,15 +188,39 @@ export function poseKen(k, S, at, f, dt, { hand = HAND, x = 0 } = {}) {
   const cross = (x, z, left) => [x, z].forEach((to, i) => { [S.over[i], S.overV[i]] = reach(S.over[i], S.overV[i], to, 0, left, dt); });
   if (k.other) (k.other.what === 'tama' ? LANE : [0, 0]).forEach((to, i) => { [S.oth[i], S.othV[i]] = reach(S.oth[i], S.othV[i], to, 0, k.other.left, dt); });
   // The tama goes over half a turn on its way into the hand, hole up, and half a turn on its way back.
-  { const to = tamaHeld || k.next ? 1 : 0, left = k.other ? k.other.left : k.next && !tamaHeld ? k.handIn() : flying && !tamaHeld ? tLeft * 0.85 : 0; [S.up, S.upV] = left > dt ? reach(S.up, S.upV, to, (to - S.up) / left, left, dt) : [to, 0]; }
+  { const to = tamaHeld || k.next ? 1 : flying && k.hands.length && k.pose === 'sspike' ? 2 * (1 - KD.POSES.sspike.hole) : 0, left = k.other ? k.other.left : k.next && !tamaHeld ? k.handIn() : flying && !tamaHeld ? tLeft * 0.85 : 0; [S.up, S.upV] = left > dt ? reach(S.up, S.upV, to, (to - S.up) / left, left, dt) : [to, 0]; }
   // The ken turns about its middle by weight, not about the hand's end of it: how far that puts it from where it would be standing up.
   { const u = flying ? k.t / (k.t + tLeft) : 1, to = k.next || k.tight || k.other?.what === 'ken' ? 1 : tamaHeld && flying && k.hands.length && !k.tapped ? 1 - ease(Math.min(1, u * 1.1)) : 0; [S.com, S.comV] = springTo(S.com, S.comV, to, 25, dt); }
   const about = q => { const y = new THREE.Vector3(0, 1, 0).applyQuaternion(q); return U.clone().multiplyScalar(k.home === 'sara' ? -1 : 1).sub(y).multiplyScalar(COM * S.com); };
   const sits = p => { const d = p.clone().sub(H0); S.over = [d.dot(R), d.dot(F)]; S.overV = [0, 0]; };
   let kenAt, tamaAt;
-  if (!tamaHeld) {
+  // Let go of all at once (kendama.js, REGRIPS): ken and tama go up a little and come down as one, the way up they were, from where they were let go of to where the other grip has them.
+  const L = k.locked ? S.lock ??= { from: null } : S.lock = null;
+  if (L) {
+    const T = k.locked.T, turnR = a => new THREE.Quaternion().setFromAxisAngle(R, a), nearest = (q, n, axis, before) => { const other = q.clone(); before ? other.premultiply(kq2.setFromAxisAngle(axis, Math.PI)) : other.multiply(kq2.setFromAxisAngle(axis, Math.PI)); return Math.abs(other.dot(n)) > Math.abs(q.dot(n)) + 1e-3 ? [other, Math.PI] : [q, 0]; };
+    if (!L.from) {
+      const q0 = (G.q.at ?? new THREE.Quaternion()).clone(), ken0 = G.ken.at?.clone() ?? new THREE.Vector3(), tama0 = G.tama.at?.clone() ?? new THREE.Vector3(), back = q0.clone().invert();
+      Object.assign(L, { from: q0, ken: ken0, seat: tama0.clone().sub(ken0).applyQuaternion(back), tq: (G.tq.at ?? new THREE.Quaternion()).clone(), grip: (G.fist.at?.clone() ?? ken0.clone()).sub(ken0).applyQuaternion(back), hold: S.held ?? 'spike' });
+      if (tamaHeld) {
+        const on = KD.KEN_SPOTS[KD.STATES[k.dest].spot];
+        [L.to, S.face] = nearest(basisQ(KD.POSES.spike, new THREE.Quaternion()).premultiply(turnR(2 * Math.PI * on.hole)), q0, U, true); S.faced = S.face; S.faceV = 0;
+        L.end = L.seat.clone().applyQuaternion(L.to).negate(); L.tq1 = turnR(stunt ? 0 : Math.PI);
+      } else {
+        const p = KD.POSES[k.pose];
+        if (k.locked.up) { L.to = q0; S.bar = 0; } else if (k.pose === 'sspike') [L.to, S.bar] = nearest(basisQ(p, new THREE.Quaternion()), q0, U, false); else { L.to = basisQ(p, new THREE.Quaternion()); S.bar = 0; }
+        S.holdY = p.hold[1]; L.end = new THREE.Vector3(0, -S.holdY, 0).applyQuaternion(L.to); L.tq1 = k.locked.up ? L.tq : new THREE.Quaternion().setFromAxisAngle(A, -2 * Math.PI * p.hole);
+      }
+    }
+    const u = Math.min(1, k.t / T), e = ease(u);
+    S.q = L.from.clone().slerp(L.to, e); tama.q.copy(L.tq).slerp(L.tq1, e);
+    kenAt = L.end.clone().add(H).sub(H0); kenAt.lerpVectors(L.ken, kenAt, e).addScaledVector(U, 4.9 * T * T * u * (1 - u)).add(H0);
+    tamaAt = L.seat.clone().applyQuaternion(S.q).add(kenAt);
+    for (const [g, v] of [['ken', kenAt.clone().sub(H0)], ['tama', tamaAt.clone().sub(H0)], ['q', S.q.clone()], ['tq', tama.q.clone()]]) led(G[g], v, dt);
+    S.up = tamaHeld && !stunt ? 1 : 0; S.upV = 0; S.turning = { at: [0, 0], v: [0, 0] }; S.pose = null; S.turns = 0; S.com = S.comV = 0; sits(tamaHeld ? kenAt : tamaAt);
+  } else if (!tamaHeld) {
     // Ken or sara grip: the wrist turns the ken the way the rules have it, and a kenflip spins it over the hand.
     turned(k.prev, k.pose, ease(k.poseT), f, kq);
+    { const w = k.pose === 'sspike' ? 1 : k.prev === 'sspike' ? 1 - ease(k.poseT) : 0; if (!w) S.bar = 0; else if (S.bar) kq.multiply(kq2.setFromAxisAngle(U, S.bar * w)); }
     // The stick moved on before the wrist was round: on from where it had got to.
     if (S.pose && S.pose !== k.pose && S.poseT < 1 && S.prev !== k.pose) j.q = true;
     S.face = S.faced = st.grip === 'sara' ? Math.PI : 0; S.faceV = 0;   // which way round it is let go of
@@ -202,23 +234,22 @@ export function poseKen(k, S, at, f, dt, { hand = HAND, x = 0 } = {}) {
     S.holdY += (KD.POSES[k.pose].hold[1] - S.holdY) * Math.min(1, 14 * dt);
     kenAt = H.clone().sub(new THREE.Vector3(0, S.holdY, 0).applyQuaternion(S.q));
     if (k.other) kenAt = hf(H0, [S.oth[0], k.other.y, S.oth[1]]).add(about(S.q));
-    if (!k.locked) kenAt = glided('ken', kenAt, { jolt: j.ken, hit: caught });
+    kenAt = glided('ken', kenAt, { jolt: j.ken, hit: caught });
     const target = KD.POSES[k.pose], spotNow = new THREE.Vector3(...target.local).applyQuaternion(S.q).add(kenAt).sub(H0);
     if (flying) {
       // In the air the tama goes up and down; across, it drifts over the cup or spike coming up under it.
-      if (k.next) cross(...LANE, k.handIn()); else if (k.hands.length) cross(...(k.other ? S.over : [spotNow.dot(R), spotNow.dot(F)]), tLeft * 0.8); else drift(spotNow.dot(R), spotNow.dot(F));
+      if (k.next) cross(...LANE, k.handIn()); else if (k.hands.length || down) cross(...(k.other ? S.over : [spotNow.dot(R), spotNow.dot(F)]), tLeft * 0.8); else drift(spotNow.dot(R), spotNow.dot(F));
       S.dy *= Math.exp(-10 * dt);
-      tamaAt = hf(H0, [S.over[0], k.y + S.dy + S.w * sunk, S.over[1]]);
+      tamaAt = hf(H0, [S.over[0] + ROUND * jab * toward[0], k.y + S.dy + S.w * sunk, S.over[1] + ROUND * jab * toward[1]]);
     } else if (st.pose) tamaAt = kenAt.clone().add(new THREE.Vector3(...KD.POSES[st.pose].local).applyQuaternion(S.q));
     else {
       const tie = kenAt.clone().add(new THREE.Vector3(0, KD.TIE, 0).applyQuaternion(S.q));
       tamaAt = tie.clone().addScaledVector(R, Math.sin(k.swing) * KD.STRING).addScaledVector(U, -Math.cos(k.swing) * KD.STRING);
     }
-    if (k.locked) tamaAt = hf(H, [0, k.y, 0]);
     tamaAt = glided('tama', tamaAt, { jolt: j.tama, hit: hit || S.knocked });
-    if (k.locked) { kenAt = tamaAt.clone().sub(new THREE.Vector3(...target.local).applyQuaternion(S.q)); j.ken = false; led(G.ken, kenAt.clone().sub(H0), dt); }   // spike in the hole all the way
     if (!flying) sits(tamaAt);
-    if (flying) tama.q.setFromAxisAngle(R, Math.PI * S.up - 2 * Math.PI * k.tilt);
+    if (flying) tama.q.setFromAxisAngle(A, Math.PI * S.up - 2 * Math.PI * k.tilt);
+    else if (st.pose === 'spike' || st.pose === 'sspike') { const y = new THREE.Vector3(0, 1, 0).applyQuaternion(S.q); tama.q.setFromAxisAngle(A, -Math.atan2(y.dot(F) * toward[1] + y.dot(R) * toward[0], y.dot(U))); }   // on the spike, whichever way that points
     else if (st.pose) tama.q.setFromAxisAngle(F, st.balance ? k.lean : 0);   // hole down, on a cup, the spike or a stall
     else tama.q.setFromAxisAngle(F, -k.swing);
     smooth(G.tq, tama.q, dt, NEAR.tq, { jolt: j.tq || S.roll, round: F });
@@ -275,12 +306,12 @@ export function poseKen(k, S, at, f, dt, { hand = HAND, x = 0 } = {}) {
   // The fist round the handle (or round the tama).
   const fist = tamaHeld ? tamaAt.clone().addScaledVector(U, stunt ? 0.04 : -0.04) : kenAt.clone().add(new THREE.Vector3(0, S.holdY - 0.035 * (1 - S.holdY / KD.TIE), 0).applyQuaternion(S.q));
   if (k.other) fist.copy(H).addScaledVector(U, -0.037);          // empty, on its way to the other part
-  // Let go of over the tama and caught by the ken: the hand goes round by the right.
-  if (k.locked) fist.copy(H).addScaledVector(U, -0.035);
-  if (k.locked) fist.addScaledVector(R, 0.09 * Math.sin(Math.PI * Math.min(1, k.t / (k.t + k.timeLeft()))));
+  // Let go of and caught in another grip: the hand goes round by the right.
+  if (L) { const u = Math.min(1, k.t / k.locked.T); fist.lerpVectors(L.grip.clone().applyQuaternion(S.q).add(kenAt), fist, ease(u)).addScaledVector(R, 0.08 * Math.sin(Math.PI * u)); }
   fist.copy(glided('fist', fist, { jolt: j.fist })); j.fist = false;
   // How that hand is turned: rolled with the forearm, and open and a little below while the ken spins out of it.
-  const parting = (k.next && k.throwIn() < 0.03) || (k.tight && !k.next && k.handIn() < KD.TEMPO.back + 0.03), empty = !!k.other || parting, open = !tamaHeld && !swapping && flying && (S.turns > 0.1 || (k.locked && k.timeLeft() > 0.06)), flat = open || empty || G.fist.place.length() > 0.04;   // flat too till it has got to the other part
+  const parting = (k.next && k.throwIn() < 0.03) || (k.tight && !k.next && k.handIn() < KD.TEMPO.back + 0.03), empty = !!k.other || parting, open = flying && (L ? k.timeLeft() > 0.06 : !tamaHeld && !swapping && S.turns > 0.1), flat = open || empty || G.fist.place.length() > 0.04;   // flat too till it has got to the other part
+  S.held = stunt ? 'stunt' : tamaHeld ? 'tama' : k.pose;
   const g0 = holdOf(stunt ? 'stunt' : tamaHeld ? 'tama' : k.prev), g1 = holdOf(stunt ? 'stunt' : tamaHeld ? 'tama' : k.pose), gt = tamaHeld ? 1 : ease(k.poseT), want = [g0.roll + (g1.roll - g0.roll) * gt, ...g0.to.map((v, i) => v + (g1.to[i] - v) * gt), flat ? 0.1 : g0.curl + (g1.curl - g0.curl) * gt, open ? 0.07 : 0, (g0.out ?? 0) + ((g1.out ?? 0) - (g0.out ?? 0)) * gt, (g0.back ?? 0) + ((g1.back ?? 0) - (g0.back ?? 0)) * gt];
   if (swapping && !stunt) want[0] = k.next && !tamaHeld ? 35 : tamaHeld ? 70 : 55;      // palm to the left as the ken goes, then up under the tama, and up and open for the handle
   if (!S.grasp) { S.grasp = want; S.graspV = want.map(() => 0); }
