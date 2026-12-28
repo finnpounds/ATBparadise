@@ -1,6 +1,11 @@
 // The words of the fall: the four winds of The Big Ring (winds.js). Beside words.js, which has the rest of Story mode's, and lowwords.js, which has July's. All of them are Claude's.
 import { MAPS } from '../maps.js';
 
+// The train there, in a carriage with every window open.
+export const PIN = {
+  title: 'September', august: ['All of August, and not a drop.'], found: ['Conductor: Somebody left this. In March.'], take: 'Take it', stick: 'Stick it in the window',
+  works: ['It works!', 'Conductor: That’s only us.'], stop: `Conductor: ${MAPS.fourwinds?.name ?? 'The Big Ring'}. Hold on to nothing.`,
+};
 export const WINDS = {
   title: 'September', where: MAPS.fourwinds?.name ?? 'The Big Ring',
   vane: ['Augusta: It isn’t pointing at anything.', 'Leopold: It’s pointing at me.', 'What does it usually do?', 'Augusta: Goes round.'],
