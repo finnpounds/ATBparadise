@@ -112,7 +112,7 @@ export const WORLD_FRAMES = [
     look: { slim: 0.92, joins: 'tig', scheme: 'fade', second: 0xc23a63, crown: true, straightFork: true, ink: 0xfff3dc, words: ['CRYPTID'], wordsAt: 0.55, fork: 'segmented' },
     says: 'The fade was meant to look fast in pictures. In every picture, it is leaving.',
     lore: ['Forty people say they saw it win at the north shore. Nobody has the results.', 'The fork is straight and stiff and built like a gate. It is the only part anybody remembers.'],
-    kit: { ...SILVER, hubs: 'phil-wood-touring-135', bars: 'velo-orange-tourist', tyres: 'ritchey-z-max', saddle: 'selle-san-marco-rolls', rims: 'prickle-tub-thumper' } }),
+    kit: { ...SILVER, hubs: 'phil-wood-touring-135', bars: 'velo-orange-tourist', tyres: 'ritchey-z-max', saddle: 'selle-san-marco-rolls', rims: 'prickle-tub-thumper-black' } }),
   F('warm-stone', 'lavalamp', 'Warm Stone', 2023, 3, { ...HILL, size: 'L', stack: 0.628, reach: 0.455, seatTube: 0.55, seatAngle: 73.5, headAngle: 67, headTube: 0.145, drop: 0.034, chainstay: 0.44, bbDrop: 0.058, rake: 0.046, mounts: 'disc', plus: true, color: 0xc65a3a, kg: 2.6, spring: 1.04,
     look: { slim: 0.96, joins: 'tig', crown: true, bosses: { down: 2, fork: 3 }, ink: 0xf6e3c4, words: ['WARM STONE'], wordsAt: 0.6, uni: true },
     says: 'Steep in the seat, slack in front, and fat enough to sit down on the way home.',

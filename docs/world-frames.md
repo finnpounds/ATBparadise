@@ -58,7 +58,7 @@ Frames of our own. Only with `?brands` in the address until Finn says otherwise,
   - **Two crowns Finn asked for** (the same day: "have those 90's mtb straight blade forks where the forks clamp into the crown too. and something like the stridsland barnacle fork."): `clamp`, an aluminum block that grips straight blades
     with pinch bolts (Four Bolts, Loosen Up, Second Opinion; from photos of Tange's Switchblade), and `yoke`, two sloping tubes between blades that stand up past them with flat tops, over plate ends that carry the axle forward (`plateFork`;
     Burr and Teasel, by Rugbrød; from photos of the Barnacle: 400 mm long, 43 mm of rake, room for 3"). The plate's shape, the bolts' number and the names are ours. Finn has not ridden any of them.
-  - **Deep rims** (Finn, the same day: "deep dish rims"): on four of our own bikes as they are sold, each a different one: the Last Stop (cream), Giorno di Festa (polished, a blue line), Blurry Photo (yellow) and Paper Route (silver, drilled).
+  - **Deep rims** (Finn, the same day: "deep dish rims"): on four of our own bikes as they are sold, each a different one: the Last Stop (cream), Giorno di Festa (polished, a blue line), Blurry Photo (black, and brown bronze once that color is in; it was yellow: "no yellow rims. they look bad") and Paper Route (silver, drilled).
     The rims are the parts thread's (`src/setparts.js`). The other kits keep ordinary ones, for variety.
   - **What must not break**: ids, wheel size, brakes, axle spacing and steerer are as they were, and every tire and rim that went on a frame before still goes on, and more besides (about 30,000 pairs compared, old against new, 2026-12-28). A bike somebody
     owns looks and rides differently; it does not come apart.
