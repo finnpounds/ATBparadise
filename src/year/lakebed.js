@@ -16,15 +16,15 @@ export const FAR = { u: 26, v: 104, a: 24, b: 15 };                   // out in 
 export const floorAt = (u, v) => { const [x, z] = SLACK.at(u, v); return { x, z, y: world.bedAt(x, z) }; };
 
 // Every pile the town's own mesh stops short of the bed (slacklineMesh.js decks() draws the first 2.6 m of each), and a brace between some of them.
-function piles() {
-  const L = [], put = [], inside = (u, v, me) => Object.values(DECKS).some(d => d !== me && u > d[0] && u < d[1] && v > d[2] && v < d[3]);
+function piles(but = null) {
+  const L = [], put = but ? [[...but, 0]] : [], inside = (u, v, me) => Object.values(DECKS).some(d => d !== me && u > d[0] && u < d[1] && v > d[2] && v < d[3]);
   const post = (u, v, deck = SLACK.y) => { if (put.some(p => Math.hypot(p[0] - u, p[1] - v) < 0.5)) return; const f = floorAt(u, v), top = deck - 0.2, h = top - f.y + 0.2; if (h < 0.8) return; put.push([u, v, f.y]); L.push([C(0.13, 0.17, h, 8), PILE, f.x, top - h / 2, f.z], [C(0.145, 0.185, h * 0.62, 8), WET, f.x, f.y + h * 0.31 - 0.1, f.z], [C(0.2, 0.2, 0.07, 8), WEED, f.x, f.y + h * 0.62 - 0.12, f.z]); };
   for (const d of Object.values(DECKS)) {
     if (d === DECKS.board) continue; const [a, b, c, e] = d;
     for (const [p, q, nu, nv] of [[[a, c], [b, c], 0, -1], [[a, e], [b, e], 0, 1], [[a, c], [a, e], -1, 0], [[b, c], [b, e], 1, 0]]) { if (inside((p[0] + q[0]) / 2 + nu * 0.3, (p[1] + q[1]) / 2 + nv * 0.3, d)) continue; const n = Math.max(1, Math.round(Math.hypot(q[0] - p[0], q[1] - p[1]) / 3.6)); for (let i = 0; i <= n; i++) post(p[0] + (q[0] - p[0]) * i / n, p[1] + (q[1] - p[1]) * i / n); }
   }
   for (const M of MARINAS) if (world.lakeBed(...M.end)) { const flat = M.parts[1], n = Math.max(2, Math.round((flat[1] - flat[0]) / 3.6)); for (let k = 0; k <= n; k++) for (const e of [-1, 1]) { const [x, z] = M.at(e * 1.16, flat[0] + (flat[1] - flat[0]) * k / n - (k === n ? 0.12 : 0)); post(...SLACK.into(x, z), M.y); } }
-  return { mesh: solid(L), at: put };
+  return { mesh: solid(L), at: but ? put.slice(1) : put };
 }
 // Mud, dried and split: a sheet over the bed, clear but for its cracks, thick in the middle of the lake and gone by the shore.
 function cracks(R = 150, n = 60) {
@@ -59,9 +59,9 @@ export function theFish() {
   return { root, wag(t, k = 1) { tail.rotation.y = 0.5 * k * Math.sin(t * 5); root.rotation.z = 0.06 * k * Math.sin(t * 5 + 1); } };
 }
 let hard = false;
-// far: whether there is still any water out in the middle.
-export function lakebed(D, { far = true } = {}) {
-  const { S } = D, P = piles(), solids = [], boats = aground(solids), out = { posts: P.at, mud: S.add(cracks()), piles: S.add(P.mesh), boats: S.add(boats), pool: S.add(pool()), far: S.add(pool(FAR)) }; out.far.visible = far;
+// far: whether there is still any water out in the middle. but: [u, v] of a pile that a scene draws itself.
+export function lakebed(D, { far = true, but = null } = {}) {
+  const { S } = D, P = piles(but), solids = [], boats = aground(solids), out = { posts: P.at, mud: S.add(cracks()), piles: S.add(P.mesh), boats: S.add(boats), pool: S.add(pool()), far: S.add(pool(FAR)) }; out.far.visible = far;
   if (!hard) { hard = true; for (const [u, v, y] of P.at) { const [x, z] = SLACK.at(u, v); world.addSolid(x, z, 0, 1, 0.16, 0.16, Infinity, SLACK.y - 0.25); } for (const [x, z, s, c, w, d, h] of solids) world.addSolid(x, z, s, c, w, d, Infinity, world.bedAt(x, z) + h); }
   return out;
 }

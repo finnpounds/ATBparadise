@@ -62,6 +62,6 @@ export const YEAR_STEPS = {
   twice: [['dry', 'Five weeks'], ['round', 'Twice round'], ['peas', 'Peas'], ['kettle', 'The list']],
   hub: [['peas', 'Two peas']],
   fair: [['axle', 'No fair'], ['towns', 'Three towns'], ['ball', 'All together'], ['storm', 'The night it came down'], ['before', 'The whole fair'], ['home', 'Before they dry'], ['lift', 'The 4:10'], ['down', 'The long road'], ['after']],
-  low: [['stilts', 'Thirteen feet up'], ['jar', 'A jar on a brick']],
+  low: [['stilts', 'Thirteen feet up'], ['jar', 'A jar on a brick'], ['jobs', 'Good plates'], ['fish', 'There goes the Fish'], ['pool', 'For Hal'], ['summer', 'Just tonight'], ['bag', 'The bottom of the bag'], ['quay'], ['call', 'A dinner plate'], ['buckets', 'Two buckets'], ['fill', 'Kettles, everybody'], ['after']],
 };
 export const YEAR_WRITES = { tree: [['dusk', 'tree']], lamps: [['dusk', 'lamps']], bridge: [['dusk', 'yours']], lift: [['day', 'lift']], signal: [['day', 'signal']], mo: [['day', 'round'], ['day', 'rest']], walt: [['day', 'round'], ['day', 'rest']], moTold: [['day', 'round'], ['day', 'rest']], waltTold: [['day', 'round'], ['day', 'rest']], gondola: [['wren', 'ride']], ferris: [['wren', 'fire']], drawn: [['bridge', 'midnight']], lifts: [['slope', 'lifts']] };

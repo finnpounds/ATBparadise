@@ -37,7 +37,7 @@ export const PEOPLE = {
   Tove: wear({ head: 'beanie', top: 'snap-t', bottoms: 'work-pants', shoes: 'boots' }, { skin: 1, hair: 'ponytail', hairColor: 'grey', height: 170 }),
   Otto: wear({ head: 'mill-cap', top: 'flannel-green', bottoms: 'work-pants', shoes: 'boots', eyes: 'wire-specs' }, { skin: 3, hair: 'short', hairColor: 'white', beard: 'full', height: 172 }),
 };
-const VOICE = { Hal: 105, Walt: 92, Dot: 215, Pim: 330, Dee: 240, Mo: 180, Ines: 200, Edie: 225, Frank: 98, Ferris: 84, Wendell: 122, Nell: 190, Bo: 310, Junie: 270, Tove: 170, Otto: 100, Wim: 112, Lotte: 220, Roz: 195, Ansel: 96, Tilda: 235, Gil: 160, Casper: 94, Tunde: 118, Enid: 210, Edda: 188, Zelda: 320, Wilma: 176, Solange: 182, Vesna: 205, Cosmo: 124, Dorrit: 228, Plumb: 236, Ferro: 88, Lottie: 216 };
+const VOICE = { Hal: 105, Walt: 92, Dot: 215, Pim: 330, Dee: 240, Mo: 180, Ines: 200, Edie: 225, Frank: 98, Ferris: 84, Wendell: 122, Nell: 190, Bo: 310, Junie: 270, Tove: 170, Otto: 100, Wim: 112, Lotte: 220, Roz: 195, Ansel: 96, Tilda: 235, Gil: 160, Casper: 94, Tunde: 118, Enid: 210, Edda: 188, Zelda: 320, Wilma: 176, Solange: 182, Vesna: 205, Cosmo: 124, Dorrit: 228, Plumb: 236, Ferro: 88, Lottie: 216, Perrin: 126, Olive: 208 };
 
 // Hal's timetable: the front of it, and on the back, in your own pencil, which month a puddle shows. write(n): so many rows of it, and at the last the one that matters ringed.
 export function timetable(n) {
