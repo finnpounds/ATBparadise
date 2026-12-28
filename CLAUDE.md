@@ -66,7 +66,7 @@ This file is loaded into every session, so it holds only what every change needs
 | [modern](docs/modern.md) | Concrete, glass, turf houses. |
 | [hikes](docs/hikes.md) | Footpaths, stairs, lookouts, slides. |
 | [stations](docs/stations.md) | Each island's station and railway; Sometime Halt. |
-| [horses](docs/horses.md) | Riding the horses, and the places only a horse gets up. |
+| [horses](docs/horses.md) | Riding them, and the places only a horse gets up. |
 | [railbike](docs/railbike.md) | The rail bike on Homespoke, its railway and quarry, and the echo (which the game never explains). |
 | [weather-adventures](docs/weather-adventures.md) | Homespoke's low tide road, frozen lake, snow day, fireflies, and how high the morning cloud lies. |
 | [cozy](docs/cozy.md) | Homespoke's sauna, balloon, night market, rain bar, phone box, leaf piles, small places, outdoor movie, radio, Domino Street. |
