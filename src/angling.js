@@ -21,6 +21,8 @@ import { fishMesh, rodMesh, lureMesh, makeArms, augerMesh } from './tackleMesh.j
 import { CREEL } from './snacks.js';
 import * as US from './units.js';
 import { music } from './music.js';
+import { uses } from './thingtrees.js';
+import { DARK, FALL, EVERY, STAR, glow, starMesh, fallingStar } from './starfish.js';
 const wet = (x, z) => world.surfaceAt(x, z) === 'water';
 
 // ---- Cover in the water (fishing.js coverFor), drawn while you fish: lily pads (with the odd flower), weed beds (a dark bed
@@ -131,7 +133,28 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
   const holes = [];             // holes drilled this time out, so going back to one needs no drilling
 
   // The cover in front of you, the bugs of a hatch over the water, and a fish swimming off after it is let go.
-  let coverG = null, loose = null;
+  let coverG = null, loose = null, lamp = null, falling = null;   // lamp: the glow on your lure and round a star; falling: a star on its way down (starfish.js)
+  const dark = () => !m.ice && !lesson() && DARK(hour());
+  function stars(dt) {
+    const near = m.phase === 'fish' || m.phase === 'take' || m.phase === 'fight', star = !!m.fish?.star && m.phase !== 'landed';
+    const lit = m.lp && near && !m.ice && (star || uses(state, 'rod', 'lamp') && dark());
+    if (lit && !lamp) { scene.add(lamp = glow(1)); lamp.material.depthTest = false; }
+    if (lamp) { lamp.visible = !!lit; if (lit) { lamp.material.color.setHex(star ? STAR.hue : 0x8affc8); lamp.scale.setScalar((star ? 2.6 : 1.5) * (1 + 0.12 * Math.sin(m.clock * 3)) * farOff(Math.hypot(m.lp.x - m.x, m.lp.z - m.z))); lamp.position.set(m.lp.x, Math.max(m.lp.y, m.wy) + 0.08, m.lp.z); } }
+    if (!falling) {
+      if (m.phase !== 'fish' || !uses(state, 'rod', 'star') || !dark()) return;
+      if ((m.starIn = (m.starIn ?? EVERY[0] + rnd() * (EVERY[1] - EVERY[0])) - dt) > 0) return;
+      m.starIn = undefined; const h = m.look, side = rnd() < 0.5 ? 1 : -1;
+      scene.add(falling = fallingStar()); Object.assign(falling, { t: 0, away: [Math.sin(h), Math.cos(h)], side: [Math.cos(h) * side, -Math.sin(h) * side] }); sound.aura?.();
+    }
+    if (m.phase !== 'fish' && falling.t < FALL * 0.95) { bin(falling); falling = null; return; }   // the line came in, or a fish got there first
+    falling.t += dt; const to = V(m.lp.x + falling.side[0] * 0.8, m.wy, m.lp.z + falling.side[1] * 0.8);
+    falling.at(Math.min(1, falling.t / FALL), to, falling.away, falling.side);
+    if (falling.t < FALL) return;
+    bin(falling); falling = null; ring(to.x, m.wy, to.z, 0.5, 2.6); splashUp(to.x, m.wy, to.z, 1); sound.fishIn(Math.hypot(to.x - m.x, to.z - m.z));
+    const like = bite()[0]?.[0] ?? 'bluegill';       // it takes and fights as one of the fish here would
+    startTake([], { id: like, inches: STAR.inches, lb: STAR.lb }); m.fish.star = true;
+    say('A star! It’s on your lure.', 2, '#ffe9a3');
+  }
   const bugGeo = new THREE.BufferGeometry(), BUGS = 70;
   bugGeo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(BUGS * 3), 3));
   const bugs = new THREE.Points(bugGeo, new THREE.PointsMaterial({ color: 0xe8dcb0, size: 0.07, transparent: true, opacity: 0.9, depthWrite: false }));
@@ -231,6 +254,8 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
     m = null;
     if (coverG) { coverG.removeFromParent(); coverG.traverse(o => o.geometry?.dispose()); coverG = null; }
     if (loose) { bin(loose.g); loose = null; }
+    if (lamp) lamp.visible = false;
+    if (falling) { bin(falling); falling = null; }
     bugs.visible = drops.visible = false;
     dropRod(); dropLure(); arms.dispose(); arms = null; body.removeFromParent();
     if (auger) { cleared(auger); auger = null; }
@@ -338,7 +363,9 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
   }
   function land() {
     const fs = fishing(), f = F.FISH[m.fish.id], where = m.piece.body.name || `a ${F.WATER[m.piece.body.kind].name}`;
-    const learning = lesson(), { caps, said } = F.record(fs, m.fish, where);
+    if (dark()) fs.night = (fs.night ?? 0) + 1;
+    const star = m.fish.star, learning = lesson(), { caps, said } = star ? { caps: fs.stars ? 2 : 10, said: [] } : F.record(fs, m.fish, where);
+    if (star) fs.stars = (fs.stars ?? 0) + 1;
     if (again > 0) again--;
     m.learnt = !!learning && !lesson();
     if (F.RODS[fs.rod].kind !== 'spin') skill('fly');
@@ -348,8 +375,8 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
     if (!fishShown.visible) fishShown.position.copy(m.lp);
     m.landFrom = fishShown.position.clone(); m.landQ = fishShown.quaternion.clone(); fishShown.visible = true;
     splashUp(m.landFrom.x, m.wy, m.landFrom.z, 0.5); sound.fishOut(); music.cue('fish');
-    const head = `${m.fish.lunker ? m.fish.lunker + ', a ' + f.name.toLowerCase() : f.name} · ${F.sayLen(m.fish.inches)} · ${F.sayWeight(m.fish.lb)}`;
-    say(head, 999, m.fish.lunker ? '#c084fc' : m.fish.inches >= f.trophy ? '#facc15' : '#fff');
+    const head = star ? `A star${fs.stars > 1 ? `, your ${fs.stars}${fs.stars % 10 === 2 && fs.stars % 100 !== 12 ? 'nd' : fs.stars % 10 === 3 && fs.stars % 100 !== 13 ? 'rd' : fs.stars % 10 === 1 && fs.stars % 100 !== 11 ? 'st' : 'th'}` : ''}` : `${m.fish.lunker ? m.fish.lunker + ', a ' + f.name.toLowerCase() : f.name} · ${F.sayLen(m.fish.inches)} · ${F.sayWeight(m.fish.lb)}`;
+    say(head, 999, star ? '#ffe9a3' : m.fish.lunker ? '#c084fc' : m.fish.inches >= f.trophy ? '#facc15' : '#fff');
     const msg = `${head}${said.length ? ': ' + said.join(', ') : ''}.`;
     if (caps) earn(caps, msg); else toast(msg, 4);
     sound.pickup?.();
@@ -359,6 +386,7 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
   // as camp food (snacks.js SNACKS.fish), up to CREEL at once. A lunker always goes back.
   function keep() {
     if (!m.fish) return false;
+    if (m.fish.star) { toast('It’s warm, and it hums. It wants to go back up.', 3); return false; }
     const meal = (state.pantry ??= {}).meal ??= {};
     if (m.fish.lunker) { toast(`${m.fish.lunker} goes back: a fish like that is for catching again.`, 3); return false; }
     if ((meal.fish || 0) >= CREEL) { toast(`The bag holds ${CREEL} fish already: cook one over a fire first.`, 3); return false; }
@@ -371,7 +399,7 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
   }
   function release() {
     if (!m.fish) return;
-    letGo(false);
+    const star = m.fish.star; letGo(false); if (star) return void toast('Back up it goes.', 2.5);
     toast(`Back it goes. ${fishing().total} caught all told.`, 2);
   }
 
@@ -533,7 +561,7 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
         else {
           // The fish in front of you come to it (fishing.js stepSchool); ones farther off still take now and then, a third
           // as often. Until it has sunk to where it swims, a lure draws nothing (and a fish already following waits).
-          const ready = m.sink > 0.3 || L.at === 'top', list = ready ? bite() : [], rate = list.reduce((s, [, r]) => s + r, 0) * (m.school ? 0.35 : 1);
+          const ready = m.sink > 0.3 || L.at === 'top', list = ready ? bite() : [], rate = list.reduce((s, [, r]) => s + r, 0) * (m.school ? 0.35 : 1) * (dark() && uses(state, 'rod', 'lamp') ? 2 : 1);
           const learning = lesson(), came = m.school && F.stepSchool(m.school, dt, m.lp, ready && !learning ? F.keenness(list, m.piece.body.kind) : null, rnd);
           m.schooled = true;
           if (learning) { if (ready && m.t > F.LESSON_WAIT) startTake(list, F.lessonFish(m.piece.body.kind, list, fs.rod, rnd)); }
@@ -744,7 +772,7 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
   function showFish() {                              // the one on the line, made once
     if (fishShown?.userData.fish === m.fish) return;
     if (fishShown) bin(fishShown);
-    fishShown = fishMesh(m.fish.id, m.fish.inches); fishShown.userData.fish = m.fish; fishShown.visible = false; scene.add(shown(fishShown));
+    fishShown = m.fish.star ? starMesh() : fishMesh(m.fish.id, m.fish.inches); fishShown.userData.fish = m.fish; fishShown.visible = false; scene.add(shown(fishShown));
   }
   const farOff = d => 1 + Math.max(0, Math.min(1.6, (d - 3) * 0.14));          // a little big, farther off, to be seen
   function riseFish(dt) {                            // its back rolls over the fly and goes down
@@ -809,6 +837,7 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
       g.position.lerpVectors(L.from, to, k); if (t >= L.hold) { bin(g); loose = null; }
       return;
     }
+    if (g.userData.star && t > L.hold) { const s = t - L.hold; g.position.y += (0.6 + 9 * s * s) * dt; g.position.x += f.x * 1.5 * dt; g.position.z += f.z * 1.5 * dt; g.rotation.set(0, t * 5, 0); g.scale.setScalar(1 + s * 1.6); if (s > 3.2) { bin(g); loose = null; } return; }   // a star goes home
     const low = L.low = V(L.from.x + f.x * 0.16, L.from.y - 0.14, L.from.z + f.z * 0.16);
     if (t < L.hold) { g.position.lerpVectors(L.from, low, smooth(t / L.hold)); wag(g, dt, 0.05, 10); return; }
     const u = (t - L.hold) / L.air, nose = L.ice ? 1.35 : 0.75;
@@ -946,6 +975,7 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
 
   // ---- Drawing: the camera at your eyes, the rod in your hands, the line from its tip, rings, HUD. ----
   function draw(dt, aim, tension, bendTo, lean) {
+    stars(dt);
     const fs = fishing(), R = F.RODS[fs.rod], eye = eyeAt();
     // The school: cruising when no lure is fished (frame() stepped it if one was), drawn under the water when polarized
     // glasses cut the glare; a fish that is following comes up toward the lure.
@@ -963,7 +993,7 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
       }
     }
     // The view: looking where the rod points, down at the water; a fish held up pulls the eyes down to it.
-    const lookPitch = m.phase === 'drill' ? -0.8 : m.phase === 'landed' ? -0.32 : loose && !loose.kept ? -0.5 : m.phase === 'fight' ? Math.max(-0.5, Math.atan2((m.lp?.y ?? eye.y) - eye.y, Math.max(1, m.fight.d)) * 0.7 - 0.05) : m.pitch + Math.max(-0.3, Math.min(0.3, (aim.y || 0) * 0.3));
+    const lookPitch = m.phase === 'drill' ? -0.8 : m.phase === 'landed' ? -0.32 : loose?.g.userData.star ? Math.min(0.55, -0.35 + 0.55 * loose.t) : loose && !loose.kept ? -0.5 : m.phase === 'fight' ? Math.max(-0.5, Math.atan2((m.lp?.y ?? eye.y) - eye.y, Math.max(1, m.fight.d)) * 0.7 - 0.05) : m.pitch + Math.max(-0.3, Math.min(0.3, (aim.y || 0) * 0.3));
     m.cp = (m.cp ?? lookPitch) + (lookPitch - (m.cp ?? lookPitch)) * Math.min(1, dt * 4);
     const L = new THREE.Vector3(Math.sin(m.look) * Math.cos(m.cp), Math.sin(m.cp), Math.cos(m.look) * Math.cos(m.cp));
     camera.position.copy(eye); camera.lookAt(eye.clone().add(L));

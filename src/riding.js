@@ -8,7 +8,7 @@
 // No rendering and no page: what it needs is handed in. settings(), feel() and rumble(pad, strong, weak, ms) are asked each time.
 import { stepBike } from './physics.js';
 import { stepTyres } from './tyrespring.js';
-import { strengthOf } from './strength.js';
+import { strengthOf, withLegs } from './strength.js';
 import { windAt, exposure } from './wind.js';
 
 // How hard the chase camera swings back behind the bike (the Camera follow setting; Finn, 2026-12-20: "right now it's like a
@@ -45,6 +45,7 @@ export function createRiding({ bike, camera, world, sound, settings, feel, rumbl
       clock += dt;
       bike.feel = feel();                                 // how it corners, tuned on the feel card
       bike.strength = strengthOf(settings());             // the Rider strength settings: your own legs, nobody else's
+      if (bike.legs) bike.strength = withLegs(bike.strength, bike.legs);   // and what the bike's small tree has earned them (bikemagic.js)
       // A hop asked for in the last 0.12 s of a flight is kept and goes as the wheels touch down (it used to be lost, so
       // hopping again off a landing took a press timed to the frame).
       if (i.hop && !bike.grounded) hopKept = clock;
