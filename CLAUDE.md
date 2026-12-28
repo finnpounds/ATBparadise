@@ -67,7 +67,8 @@ This file is loaded into every session, so it holds only what every change needs
 | [horses](docs/horses.md) | Riding the horses, and the places only a horse gets up. |
 | [railbike](docs/railbike.md) | The rail bike on Homespoke, its railway and quarry, and the echo (which the game never explains). |
 | [weather-adventures](docs/weather-adventures.md) | Homespoke's low tide road, frozen lake, snow day, fireflies, and how high the morning cloud lies. |
-| [cozy](docs/cozy.md) | Homespoke's sauna, balloon, night market, rain bar, phone box and leaf piles; its small places to do something at, the outdoor movie and tiny radio, Domino Street. |
+| [cozy](docs/cozy.md) | Homespoke's sauna, balloon, night market, rain bar, phone box and leaf piles; small places, outdoor movie, tiny radio, Domino Street. |
+| [gardens](docs/gardens.md) | The planted places. |
 | [parts](docs/parts.md) | Frames, wheels, drivetrain, brakes, cables, stems, tyres, colours, framebuilding, paint: the rules and the catalogue. |
 | [makers](docs/makers.md) | Made-up brands, grades (`?brands`). |
 | [bike-looks](docs/bike-looks.md) | How bikes and parts look. |
@@ -85,7 +86,7 @@ This file is loaded into every session, so it holds only what every change needs
 | [rider-photos](docs/rider-photos.md) | What the rider wears; photo mode, replay, cameras. |
 | [weather-seasons](docs/weather-seasons.md) | Day and night, rain and puddles, climates, months, snow, winter crews. |
 | [scenery](docs/scenery.md) | Sky, clouds, far views, water, trees, plants, view distance, the headlamp. |
-| [wildlife](docs/wildlife.md) | Songbirds and birding, horses, cows, wildflowers. Legends are in awards-passport.md, frogs and turtles in water.md. |
+| [wildlife](docs/wildlife.md) | Songbirds and birding, horses, cows, wildflowers. Legends: awards-passport.md; frogs, turtles: water.md. |
 | [speed](docs/speed.md) | Draw calls, triangles, what was measured, what to do with new props. |
 | [sound](docs/sound.md) | How sounds are made, how loud, Finn's verdicts. |
 | [music](docs/music.md) | The little tunes people, weather and mended things have: when they play, how one is written. |
