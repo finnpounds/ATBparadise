@@ -161,6 +161,9 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/boxes.js`, `src/boxspots.js` | The boxes what you find is in (docs/finds-bags.md): what is left in one, who has the key, which to tell you of; and where they stand, laid last on the finished land. No rendering. |
 | `src/toproads.js`, `src/toproadspots.js`, `src/toproadMesh.js` | The roads round Topmount on High Flange, over and under each other (docs/high-flange.md): how the land is graded to them, their decks, rails and piers (no rendering); their points, written by the tool; how they look |
 | `src/damaspots.js`, `src/damaMesh.js` | The kendama spots of the story's six islands, put by hand and laid last (no rendering; docs/kendama.md); how they look, one draw call. |
+| `src/shotspots.js`, `src/shotMesh.js` | The shooting stands of the story's six islands, each a scene of its own, laid last (no rendering; docs/shooting.md); how they look, one draw call a stand. |
+| `src/beachspots.js`, `src/beachMesh.js` | The swimming beach by a rope swing on each of the story's six islands, laid last (no rendering; docs/water.md); how it looks, one draw call. |
+| `src/campspots.js`, `src/campMesh.js` | What somebody built at each camp of the story's six islands, laid last (no rendering; docs/nights.md); how it looks, one draw call a camp. |
 | `src/discholes.js`, `src/discMesh.js` | The disc golf courses drawn by hand, a hole at a time, and laid last of all in place of the searched ones (no rendering; docs/golf.md); how every disc golf course looks: tees, signs, baskets, what is in the way. |
 | `src/hobbyTowns.js`, `src/hobbyTown.js`, `src/hobbyTownMesh.js` | High Flange's three hobby towns (docs/hobby-towns.md): where everything is and what is solid, laid last (no rendering); who is about, what moves and what there is to do; how it looks. |
 | `src/boxMesh.js` | How each sort of box looks (ammo can, camp trunk, lunchbox, strongbox and the rest), its lid opening, what comes up out of it, and the glint on the nearest shut ones. |
@@ -532,5 +535,6 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `tools/mocap/pack.mjs` | Writes two clips' poses into `src/boardclips.js` for the game. |
 | `tools/mocap/retarget.mjs`, `tools/mocap/retarget_check.mjs` | Turns what was tracked into the game's poses on the deck, and finds the slide in it; tries that on made-up riders. |
 | `tools/mocap/stage.html`, `tools/mocap/film.mjs` | Films the stances as they are beside a tracked body through the same slide. |
+| `tools/feetcheck.mjs` | For check.mjs: both soles flat and still on the deck in every move on every board, and skis that run where they point while skating. |
 | `tools/boardcheck.mjs` | Rides the longboard for check.mjs: top speeds, each kind of slide, wobbles, a whole run on both sets of wheels. |
 | `src/unspeckle.js` | Keeps Safari's privacy noise from putting coloured dots in the glows: each canvas goes to WebGL by way of getImageData there. First import of `main.js` and `boarding.js`. |
