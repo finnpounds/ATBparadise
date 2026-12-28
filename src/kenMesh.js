@@ -133,7 +133,7 @@ export function turned(a, b, t, f, out) {
 // to: the way the fingers point, in the hand's frame, curl, out: how far out on the fingers the handle lies (m), and back: how far the back of the hand is turned to you. From Finn's own hand in the clips; the exact angles are guesses.
 const HOLD = {
   big: { roll: 10, to: [-0.55, 0.1, 0.8], curl: 0.6 }, small: { roll: -115, to: [-0.75, 0.1, 0.65], curl: 0.6 }, base: { roll: 100, to: [-0.8, 0.2, 0.55], curl: 0.45, back: 0.75 },
-  spike: { roll: 0, to: [-0.6, 0.05, 0.8], curl: 0.75 }, sara: { roll: -60, to: [-0.6, -0.35, 0.7], curl: 0.5 }, laid: { roll: -60, to: [-0.6, -0.2, 0.75], curl: 0.35, out: 0.03 }, down: { roll: -75, to: [-0.55, -0.35, 0.75], curl: 0.55 }, tama: { roll: 95, to: [-0.4, 0.35, 0.8], curl: 0.4 }, stunt: { roll: -85, to: [-0.5, -0.1, 0.85], curl: 0.55 },
+  spike: { roll: 0, to: [-0.6, 0.05, 0.8], curl: 0.75 }, sara: { roll: -60, to: [-0.6, -0.35, 0.7], curl: 0.5 }, laid: { roll: -60, to: [-0.6, -0.2, 0.75], curl: 0.35, out: 0.03 }, down: { roll: -40, to: [-0.1, -0.1, 0.95], curl: 0.6 }, tama: { roll: 95, to: [-0.4, 0.35, 0.8], curl: 0.4 }, stunt: { roll: -85, to: [-0.5, -0.1, 0.85], curl: 0.55 },
 };
 // A kenflip as drawn: thrown it turns at the rules' speed, and the last quarter, in the hand, slows to a stop from that speed.
 const slowed = (left, fast) => { const u = left / KD.TEMPO.early, r = Math.max(1.5, Math.min(3, fast * KD.TEMPO.wrist / KD.TEMPO.early)); return u >= 1 ? left : KD.TEMPO.early * u * u * (3 - r + (r - 2) * u); };
