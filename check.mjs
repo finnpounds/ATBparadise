@@ -4787,6 +4787,13 @@ if (OPEN.includes(MAP_ID)) {
       told.push(`from ${least} m up`);
       expect(least >= 15 && least <= 60, `a ${name} should want some height, not a mountain (${least} m)`);
     }
+    // Asked for from an ordinary glide it tips over into the dive, it doesn't drop (Finn, 2026-12-28: "when you hit x you drop really fast and it's jarring").
+    for (const [name, ask, far] of [['roll', ROLL, 8], ['loop', LOOP, 13]]) {
+      let y = null, vy = 0, fall = 0, tug = 0, on = false;
+      fly(t => t < 2 ? {} : ask, 6, 600, (g, t) => { if (t >= 2 && !on) { y ??= g.y; fall = Math.min(fall, g.vy); tug = Math.min(tug, (g.vy - vy) / DT); on = !!g.turn; if (on) y -= g.y; } vy = g.vy; });
+      told.push(`into a ${name} ${y.toFixed(1)} m down at ${-fall.toFixed(1)} m/s`);
+      expect(on && y < far && fall > -9.5 && tug > -9.81, `a ${name} should be tipped into gently (${y.toFixed(1)} m, ${fall.toFixed(1)} m/s, ${(tug / 9.81).toFixed(1)} g)`);
+    }
     let lean = 0; const swing = fly(t => ({ roll: Math.floor(t / 1.3) % 2 ? 1 : -1 }), 12, 600, g => lean = Math.max(lean, Math.abs(g.bank)));
     expect(lean > 1 && swing.done?.kind === 'wingover', `wingovers should build (${lean.toFixed(2)} rad)`);
     let one = 0; fly(() => ({ roll: 1 }), 12, 600, g => one = Math.max(one, Math.abs(g.bank))); expect(one <= PARA.bank, 'a plain turn should lean no further than it did');

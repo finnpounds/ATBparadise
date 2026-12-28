@@ -9,9 +9,12 @@
 // it always ends as it began and closes at the height it began, and all it costs is speed, to the air. It can never gain height (check.mjs tries).
 import { PARA, sinkAt, stepGlide, carry } from './flight.js';
 
-// need: the speed one starts at, m/s; r: the size of the circle, m; way: how much of the axis lies along your flight (0 a loop, more is more of a corkscrew). Guesses, but
-// need: at the top there has to be enough speed left to hold the lines tight. most: the quickest it goes round, rad/s. swing: how much further over a wingover leans, rad.
-export const ACRO = { roll: { need: 16, r: 4.5, way: 1 }, loop: { need: 19, r: 7, way: 0 }, most: 3.3, drag: 0.7, swing: 0.55, wing: 7.5, clear: 3, flat: -0.35 };
+// need: the least speed one starts at, m/s; r: the size of the circle at `full` m/s or more, m, and smaller below it, so there is always the speed to get over the top; way: how much of the axis lies along your flight (0 a loop, more is more of a corkscrew). Guesses, but
+// need: at the top there has to be enough speed left to hold the lines tight. nose: how steeply it dives for speed, rad, and over: how long it takes to tip down to that, s (Finn, 2026-12-28, of the
+// dive as it was, 60 degrees down in half a second: "you drop really fast and it's jarring"). ease: how far round it is before it turns at its full rate, rad. most: the quickest it goes round, rad/s. swing: how much further over a wingover leans, rad.
+export const ACRO = { roll: { need: 13.5, full: 16, r: 4, way: 1 }, loop: { need: 16, full: 19, r: 6.3, way: 0 }, nose: 0.55, over: 0.9, ease: 0.8, most: 3.3, drag: 0.7, swing: 0.55, wing: 7.5, clear: 3, flat: -0.35 };
+// The middle of the circle one is going round, from you, m: what the camera watches, for it goes along nearly straight while you swing round it.
+export function middle({ axis, d, r }) { const c = cross(axis, d), n = Math.hypot(...c) || 1; return c.map(q => q / n * r); }
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 // v turned by t about the unit axis a.
 const turned = (v, a, t) => { const c = Math.cos(t), s = Math.sin(t), x = cross(a, v), k = dot(a, v) * (1 - c); return v.map((q, i) => q * c + x[i] * s + a[i] * k); };
@@ -25,13 +28,14 @@ function begin(g, { kind, side }) {
   const h = g.heading, p = g.path, b = g.bank, K = ACRO[kind], right = [-Math.cos(h), 0, Math.sin(h)], up = [-Math.sin(h) * Math.sin(p), Math.cos(p), -Math.cos(h) * Math.sin(p)];
   const d = [Math.sin(h) * Math.cos(p), Math.sin(p), Math.cos(h) * Math.cos(p)], u = up.map((q, i) => q * Math.cos(b) + right[i] * Math.sin(b)), across = cross(d, u);
   const a = across.map((q, i) => i === 1 ? 0 : q + d[i] * side * K.way), n = Math.hypot(...a);
-  g.turn = { kind, side, axis: a.map(q => q / n), d0: d, u0: u, d, u, at: 0, w: 0 };
+  g.turn = { kind, side, axis: a.map(q => q / n), d0: d, u0: u, d, u, at: 0, w: 0, r: K.r * Math.min(1, g.v / K.full) ** 2 };
+  g.dive = null;
 }
 function stepTurn(g, dt, wind, height, half, air) {
   const T = g.turn, out = Math.sqrt(Math.max(0.05, 1 - dot(T.d0, T.axis) ** 2)), TAU = Math.PI * 2;
-  T.at = Math.min(TAU, T.at + Math.min(ACRO.most, g.v * out / ACRO[T.kind].r) * dt);
+  T.at = Math.min(TAU, T.at + Math.min(ACRO.most, g.v * out / T.r) * (0.5 + 0.5 * Math.min(1, T.at / ACRO.ease)) * dt);
   T.d = turned(T.d0, T.axis, T.at); T.u = turned(T.u0, T.axis, T.at);
-  const e = Math.min(1, T.at / 0.7, (TAU - T.at) / 0.8);
+  const e = Math.min(1, T.at / 1.2, (TAU - T.at) / 1.2);
   T.w = e * e * (3 - 2 * e);                              // how much of it is drawn: eased in from, and back to, the way you hang flying straight
   g.v = Math.max(PARA.slow * 0.6, g.v - 9.81 * (T.d[1] + ACRO.drag * sinkAt(g.v, PARA) / g.v) * dt);
   carry(g, dt, T.d, 0, wind, height, half, air);
@@ -43,7 +47,7 @@ function stepTurn(g, dt, wind, height, half, air) {
 }
 // Whether there is the height for one from here: flown ahead, the dive for speed, once round and the pull out, you and the wing staying off the ground.
 export function roomFor(g, ask, wind, height, half) {
-  const t = { ...g, ask, turn: null, done: null, from: [...g.from] }, input = { trick: true, roll: ask.side, pitch: ask.kind === 'loop' ? -1 : 0 };
+  const t = { ...g, ask, turn: null, done: null, dive: null, from: [...g.from] }, input = { trick: true, roll: ask.side, pitch: ask.kind === 'loop' ? -1 : 0 };
   for (let s = 0; s < 14; s += 0.05) {
     if (t.done && t.path > -0.15) return true;
     if (t.done) stepGlide(t, 0.05, {}, wind, height, half); else fly(t, 0.05, input, ask, wind, height, half);
@@ -56,7 +60,9 @@ function fly(g, dt, input, ask, wind, height, half, air) {
   if (!g.turn && g.v >= ACRO[ask.kind].need) { g.pull = true; if (g.path > ACRO.flat) begin(g, ask); }
   if (g.turn) { g.pull = false; return stepTurn(g, dt, wind, height, half, air); }
   if (g.pull && g.v < ACRO[ask.kind].need - 1.5) g.pull = false;
-  return stepGlide(g, dt, { pitch: g.pull ? -1 : 1, roll: ask.side * 0.4 }, wind, height, half, air);
+  g.dive ??= { t: 0, from: Math.max(0, -(g.path ?? 0)) };
+  const k = Math.min(1, (g.dive.t += dt) / ACRO.over), steep = g.dive.from + (ACRO.nose - g.dive.from) * k * k * (3 - 2 * k);
+  return stepGlide(g, dt, { pitch: g.pull ? -1 : 1, roll: ask.side * 0.4, steep }, wind, height, half, air);
 }
 // A step of flight, as stepGlide, with the moves in it. Leaves on g: turn (one going on: d, u, w), done (one just finished: { kind, side, row }, for the caller to take),
 // low (set when one was asked for without the height for it, for the caller to say and clear).
@@ -66,7 +72,7 @@ export function stepAcro(g, dt, input, wind, height, half = Infinity, air = null
   if (g.turn) { g.lean = 0; return stepTurn(g, dt, wind, height, half, air); }
   const want = asked(input);
   if (!want || want.kind !== g.ask?.kind || want.side !== g.ask.side) g.ask = null;
-  if (want && !g.ask && !g.no) { if (roomFor(g, want, wind, height, half)) g.ask = want; else { g.no = true; g.low = !g.row; } }
+  if (want && !g.ask && !g.no) { if (roomFor(g, want, wind, height, half)) { g.ask = want; g.dive = null; } else { g.no = true; g.low = !g.row; } }
   if (g.ask) { g.lean = 0; return fly(g, dt, input, g.ask, wind, height, half, air); }
   // Wingovers: each throw of the stick right across, with the wing still leaning the old way, builds the swing; left alone it dies away.
   const r = input.roll || 0, side = Math.sign(r);
