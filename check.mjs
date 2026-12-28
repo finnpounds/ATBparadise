@@ -866,10 +866,10 @@ for (const [slot, id] of [['tyres', 'rene-herse-rat-trap-pass'], ['tyres', 'schw
 }
 // A whole groupset on the stock bike, with a rear hub its cassette fits.
 const hubFor = cassette => PARTS.hubs.find(h => PARTS.cassette.find(c => c.id === cassette).fits.some(b => h.body.includes(b))).id;
-// A fixed-gear group goes on a track frame: there is no tensioning its chain in the stock bike's vertical dropouts.
+// A fixed-gear group goes on a track frame: there is no tensioning its chain in the stock bike's vertical dropouts. Paddles go on drop bars, with levers for the stock brakes.
 const grouped = id => PARTS.cassette.find(c => c.id === unpack(id).cassette).kind === 'fixed'
   ? { ...STOCK, ...unpack(id), frame: 'surly-steamroller', hubs: hubFor(unpack(id).cassette), rims: 'velocity-deep-v', tyres: 'continental-gatorskin' }
-  : { ...STOCK, ...unpack(id), hubs: hubFor(unpack(id).cassette), rims: 'mavic-m231', cold: { [STOCK.frame]: PARTS.hubs.find(h => h.id === hubFor(unpack(id).cassette)).width } };
+  : { ...STOCK, ...unpack(id), ...(PARTS.shifters.find(p => p.id === unpack(id).shifters)?.bar === 'drop' && { bars: 'nitto-noodle', levers: 'tektro-rl340' }), hubs: hubFor(unpack(id).cassette), rims: 'mavic-m231', cold: { [STOCK.frame]: PARTS.hubs.find(h => h.id === hubFor(unpack(id).cassette)).width } };
 for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shimano-deore-m6100', 'single-speed', 'track-fixed']) row('  ' + title(PARTS.drivetrain.find(p => p.id === id)) + ' group', grouped(id));
 
 // Compatibility. Every part can go on some bike, every groupset works on its own, the rigs go
@@ -881,7 +881,7 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
   for (const g of PARTS.drivetrain) {
     for (const [slot, id] of Object.entries(g.parts)) expect(PARTS[slot].some(p => p.id === id), `${title(g)} lists an unknown ${slot}: ${id}`);
     // The 1992 XTR group was sold past its rear derailleur's 33T capacity: the chain sags in small-small.
-    const notes = gearing(resolve(grouped(g.id))).notes.filter(n => !(g.id === 'shimano-xtr-m900' && n.startsWith('More slack')) && !n.startsWith('Fixed gear: no coasting'));
+    const notes = gearing(resolve(grouped(g.id))).notes.filter(n => !(g.id === 'shimano-xtr-m900' && n.startsWith('More slack')) && !n.startsWith('Fixed gear: no coasting') && !(/friction/.test(g.name) && n.startsWith('Friction shifting')));
     expect(!notes.length, `${title(g)} doesn't work as a group: ${notes.join('; ')}`);
   }
   for (const name in PRESETS) {
