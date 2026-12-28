@@ -451,6 +451,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/countryBuildings.js` | Homespoke's buildings out of town: top hut, lighthouse and Sunrise Shack (each shut or open), barn, farmhouse and the rest. Sizes are copied to `src/ownSizes.js` by `tools/own_sizes.mjs`. |
 | `src/outpostNooks.js` | What there is to stop for at Homespoke's outposts: the hut's room, campfire and chairs, Ida's kitchen and half a boat, the shack's porch. Drawn with countryBuildings.js's Kit. |
 | `src/spill.js` | Light that falls out of windows and doors onto the ground, painted on. Buildings of our own hand over `userData.spill`. |
+| `src/hygge.js` | Night light: the room and lamp drawn in every lit window (a shader function for the window's own material), the small lights by doors and over streets, candles in jars, when the Advent stars go up. |
 | `src/windowlight.js` | Which windows lay light on the street, on every island: a town's, a dressed house's, an inn's, Square Taper's painted ones; how far it goes and what stops it. |
 | `src/groundlook.js` | How the near ground is drawn: its layers with sharp edges (`LAYERS`, `layersFor`), how far a point is from each kind of path (`createGaps`), and the material that draws the edges and the rock's beds (`groundMaterial`). main.js `nearSteps` fills it. |
 | `src/chart.js`, `src/chart.webp` | The chart of every island the full map zooms out to: where each lies (`LAY`), what is at a place on it, the helicopter's ticket (no rendering); its picture, drawn by `tools/chart/`. |

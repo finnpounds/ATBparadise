@@ -179,6 +179,7 @@ import { layBrass } from './brass.js';
 import { layMotels, motelAt, MOTELS, SHOWER_PRICE } from './motels.js';
 import { createMotelLooks } from './motelMesh.js';
 import { createWindowLight } from './windowlight.js';
+import { seasonOf as hyggeSeason } from './hygge.js';
 import { biomeAt, biomeOf, groundAt, strataAt, HOME } from './biomes.js';
 import { sandstone } from './slickrock.js';
 import { freshWind, stepWind, windAt, exposure, fromWord, blowing } from './wind.js';
@@ -722,6 +723,7 @@ function skyNow(dt, going) {
     wornLamp.target.position.copy(lampPos).addScaledVector(lookDir, 10);
   }
   for (const o of bikeMesh.userData.headLenses ?? []) o.material.color.setHex(wornOn ? worn.tint : 0xdfe3e8);
+  hyggeSeason(state.year);
   for (const t of townLights) t.light(night, state.clock);
   window.parks?.see(camera);
   nightNow = night;
@@ -3607,8 +3609,8 @@ riders.about(() => {
 const hangouts = createHangouts(riders), hubLooks = createHubLooks({ scene, world, HUBS, WOODS, ground: bareAt, more: [...ourTown?.fires ?? [], ...lastChair?.fires ?? []] });
 const motelLooks = createMotelLooks({ scene, MOTELS, ground: bareAt });
 // The light every lit window lays on the street, but Homespoke's own houses', which lay theirs themselves (windowlight.js).
-windowLight = createWindowLight([...townLights.flatMap(t => t.spills ?? []), ...(houses?.all ?? []).map(a => Object.assign(a.g, { userData: Object.assign(a.g.userData, { b: a.b }) })), ...motelLooks.spills, ...lastChair?.groups ?? [], ...hobbyTowns?.spills() ?? [], ...modern?.spills() ?? []]);
-scene.add(windowLight.group); window.windowLight = windowLight;
+windowLight = createWindowLight([...townLights.flatMap(t => t.spills ?? []), ...(houses?.all ?? []).map(a => Object.assign(a.g, { userData: Object.assign(a.g.userData, { b: a.b }) })), ...motelLooks.spills, ...lastChair?.groups ?? [], ...hobbyTowns?.spills() ?? [], ...modern?.spills() ?? []], [...townLights, ...harbour].flatMap(t => t.glints ?? []));
+scene.add(windowLight.group, windowLight.small.group); window.windowLight = windowLight;
 const rounds = window.riderRounds = createRounds(riders, { poses, hour: () => goingHour(), on: () => !SECOND && !learning(state) });      // Kai at dawn on a hill, June at the café by seven (rounds.js)
 let hourWas = null;
 function hubFrame(dt, now) {

@@ -480,6 +480,9 @@ export function buildDressed({ height, mirror }) {
     if (b.porch) k.at(0, 0, d / 2, 0, () => porch(k, w, b.h, { ...o, sign: kind === 'shell' }));
     k.box(w - 0.2, 1.6, d - 0.2, 0x7f7a6e, 0, -0.75, 0, 'ud');                                        // what it stands on, where the ground falls away
     for (const q of k.windows) q.evening = q.id === 'door' ? 0 : k.r() < (/^f/.test(q.id) ? 0.7 : 0.35) ? 0.75 + k.r() * 0.25 : 0;
+    // A lantern on the wall by the front door (hygge.js), where the house has none of its own there. It lights the boards round it.
+    const front = kind === 'shell' ? null : k.doors.find(q => q.id === 'door' && q.out.z - q.foot.z > 0.9), near = front && (k.lamps ?? []).some(l => Math.hypot(l.at.x - front.foot.x, l.at.z - front.foot.z) < 2.5);
+    if (front && !near) { const { x, y: up, z } = front.foot, side = n % 2 ? 1 : -1; k.box(0.05, 0.05, 0.2, 0x2f3536, x + side * (front.w / 2 + 0.34), up + 1.98, z + 0.1); k.lamp(x + side * (front.w / 2 + 0.34), up + 1.78, z + 0.2, { size: 0.12, tall: 0.2, reach: 3, power: 0.8 }); }
     const g = k.build(), yaw = Math.atan2(f[0], f[1]);
     g.position.set(b.x, y, b.z); g.rotation.y = yaw; g.updateMatrixWorld(true); g.traverse(q => q.layers.enable(mirror));
     if (k.board) names.push({ ...k.board, g });
