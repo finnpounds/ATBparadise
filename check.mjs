@@ -2168,6 +2168,7 @@ console.log('\nHandling:');
 }
   // Hub gears, coaster brakes, droppers, sprung posts and stems, fenders and the rest (Finn, 2026-12-28: "Yes, please add all those"; docs/parts.md).
   { const part = (slot, id) => PARTS[slot].find(q => q.id === id), mk = o => normalise({ ...STOCK, rearMech: 'none', frontMech: 'none', cranks: 'kite-delta-cranks', ...o }), bad = [], say = [];
+  for (const l of Object.values(PARTS)) for (const p of l) if (p.by) expect(p.grade === undefined || [0, 1, 2, 3, 4].includes(p.grade), `${p.id} is of a grade there is not`);
     const three = mk({ hubs: 'pemberton-lamplighter-3', shifters: 'pemberton-latch-trigger' }), coast = mk({ hubs: 'nabenwerk-feierabend', shifters: 'none', brakes: 'none', levers: 'none' }), tc = tuneFor(coast), hill = s => ({ ...flat('dirt'), height: (x, z) => -z * s });
     const T3 = tuneFor(three), b3 = createBike(0, 0, 0, flat('road'), T3), was = b3.cog; stepBike(b3, { pedal: 0, brake: 0, steer: 0, shift: 1 }, DT, flat('road')); run(b3, { pedal: 0, brake: 0, steer: 0 }, 0.5, flat('road'));
     if (T3.cogs.length !== 3 || Math.abs(b3.cog - was) !== 1 || b3.missed) bad.push('a hub gear does not shift standing still');
@@ -2905,7 +2906,6 @@ console.log('\nHandling:');
       }
     }
     const part = (slot, id) => PARTS[slot].find(p => p.id === id);
-  for (const l of Object.values(PARTS)) for (const p of l) if (p.by) expect(p.grade === undefined || [0, 1, 2, 3, 4].includes(p.grade), `${p.id} is of a grade there is not`);
     expect(why('tyres', part('tyres', 'surly-nate'), STOCK) && why('rims', part('rims', 'surly-marge-lite'), STOCK) && !why('rims', part('rims', 'surly-marge-lite'), fatRig) && !why('tyres', part('tyres', 'surly-nate'), fatRig),
       'fat tyres and rims should go on a fat bike and nothing else');
   }
