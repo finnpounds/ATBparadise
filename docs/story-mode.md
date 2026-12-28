@@ -150,25 +150,7 @@ Finn: "I like the idea of a much better inventory and picking up tools as you go
 - `back`: home the same way, before you clear the drain and before the lane dries. `jacket`: Pim wants to know who bought it. Nobody knows; it goes round. Leave it so.
 - Nobody but you may be seen by you. The words are Claude's. Ridden by a bot from end to end; not felt on a controller, nor heard.
 
-**May: the fair on High Flange** (Claude, 2026-12-28, on Finn's "yes. keep going", "keep churning on the story" and "I don't want anything rushed"; not yet played by Finn)
-- Parts `may` (the train), `twice` (chapter six of the book, `twice.js`), `hub` (the station) and `fair` (`fair.js`, nine scenes). `april.after` sends you to the train once three of nine are done.
-- **Three big things have stopped** and each is mended by hand: the wheel on Topmount (a bearing, and you keep the press: `tools.js`), the lift in the trees at Chains (a link), and the ball off Big Cup's statue. They stand still or go by `hobbyTown.js` `set()`, and may go in either order (`axle`, `towns`). What you mend is seen and heard working from then on.
-- **Lifting the ball dries the puddle under it, so you go in first** (`ball`, `storm`): November, the night it fell. What it falls out of and into leaves a new puddle, and in that one it is May, last year (`before`). That is chapter six's rule, twice in is a whole year.
-- **Wren is there** and can't come home: hers dried up behind her. She asks for her list to stay open, and for rain; she'll be on Old Chainstay. The two Wrens never look at each other, and you never meet yourself. The letter nobody could deliver in the fall (`mail`) is handed over here if you did that job.
-- `home`: back through both, and both of them are smaller than when you came. `lift`: the 4:10 pulls the ball up. `down`: the long road at dusk with four friends, who keep up with you however fast you go. `after`: the fair, open, to wander; `END` says what isn't built.
-- **Nine things to do, any three for the next train** (`fairjobs.js`; the tins are `snowjobs.js`'s cans with discs). They ride on the discs, the arches and the long road that were there already. The kendama is still not lent (Finn hasn't said the feel is right).
-- People up high (Wim in the judge's chair, Mo on the lift) are put there with `F.y`; `F.want.y` is overwritten every frame.
-- Every main scene looked at in pictures and all nine jobs done by a bot. Not tried: a real controller, a phone, the sound, the frame rate with the whole fair up. All the words are Claude's.
-
-**May: the fair on High Flange** (Claude, 2026-12-28, on Finn's "yes. keep going", "keep churning on the story" and "I don't want anything rushed"; not yet played by Finn)
-- Parts `may` (the train), `twice` (chapter six of the book, `twice.js`), `hub` (the station) and `fair` (`fair.js`, nine scenes). `april.after` sends you to the train.
-- **Three big things have stopped** and each is mended by hand: the wheel on Topmount (a bearing, and you keep the press: `tools.js`), the lift in the trees at Chains (a link), and the ball off Big Cup's statue. They stand still or go by `hobbyTown.js` `set()`, and the wheel and the lift may go in either order (`axle`, `towns`). What you mend is seen and heard working from then on.
-- **Lifting the ball dries the puddle under it, so you go in first** (`ball`, `storm`): November, the night it fell. The dent it makes is a new puddle, and in that one it is May, last year (`before`). That is chapter six's rule: twice in is a whole year.
-- **Wren is there** and can't come home: hers dried up behind her. She asks for her list to stay open, and for rain; she'll be on Old Chainstay. The two Wrens never look at each other, and you never meet yourself. The letter nobody could deliver in the fall (`mail`) is handed over here if you did that job.
-- `home`: back through both, each smaller than when you came. `lift`: the 4:10 pulls the ball up. `down`: the long road at dusk with four friends, who keep up however fast you go. `after`: the fair, open, to wander; `END` says what isn't built.
-- **Nine things to do, any three for the next train** (`fairjobs.js`; the tins are `snowjobs.js`'s cans with discs), on the discs, arches and long road that were there already. The kendama is still not lent (Finn hasn't said the feel is right).
-- People up high (Wim in the judge's chair, Mo on the lift) are put there with `F.y`; `F.want.y` is overwritten every frame.
-- Every main scene looked at in pictures and all nine jobs done by a bot. Not tried: a real controller, a phone, the sound, the frame rate with the whole fair up. All the words are Claude's.
+**May and on** (High Flange, Old Chainstay): [story-islands.md](story-islands.md).
 
 **Taking a train** (Finn, 2026-12-27: "The area where you press triangle to take the train at Little Ringham Depot to go to Wrenchburg needs to be bigger. I just spent some time like walking around the platform looking for the button to pop up")
 - It was a circle of 5 m round `P.gate`, on the road 10 m behind the platform, and the pin was there too. Now `board` in kit.js does it for every train: the pin is on the platform, and the button is there all over the station (`AT_STATION`), on foot or on the bike. Use it for the next train as well.
