@@ -388,7 +388,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/houses.js` | How each of those makers' parts are drawn: the shapes you know the maker by. partMesh.js calls it. |
 | `src/partnames.js` | What each made-up maker calls its parts, a line a part, and how good each is. |
 | `src/brands.js` | Puts those names and grades on the catalogue, adds the collabs, reshapes the frames that still looked like the real bike they came from, and says what a grade does to price, wear and drops. |
-| `src/worldframes.js` | The world's own frames (only with `?brands`): each one's numbers, shape, the line under its name and two lines of lore. docs/world-frames.md. |
+| `src/worldframes.js` | The world's own frames (only with `?brands`): each one's numbers, shape, the line under its name and two lines of lore; and two tires for them. docs/world-frames.md. |
 | `src/moretubes.js` | A frame's extra tubes (`look.more`): a straight one between two places on it, or a slim pair of rails back to the axle. bikeMesh.js draws with it. |
 | `src/loot.js` | What turns up when in a story game (`story(state)`): tiers, how good things get by island and chapter (`cap`), who sells what (`cut`, `lean`, `dealer`), what is in the boxes (`dress`), what a job gives (`PRIZES`) and what each tool opens at your bench (`can`). Outside a story game it does nothing. No rendering. |
 | `src/ownbars.js` | Handlebars you bend at home: the choices, `makeBars`, `bend`; kept in `state.myBars` and put in `PARTS.bars` through `addBars` (catalogue.js). No rendering. |

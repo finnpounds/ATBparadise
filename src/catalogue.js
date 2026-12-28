@@ -133,7 +133,7 @@ import * as US from './units.js';
 import { BRANDS, GRADES, MAKERS } from './makers.js';
 import { short, relabel, graded } from './brands.js';
 import { MAKER_PARTS, MAKER_COLOURS } from './makerparts.js';
-import { WORLD_FRAMES } from './worldframes.js';
+import { WORLD_FRAMES, WORLD_TYRES } from './worldframes.js';
 
 // Frame geometry, in metres and degrees: stack and reach (bottom bracket to the top of the head tube),
 // seatTube (centre to centre), the seat and head angles, headTube, chainstay, bbDrop and the fork's rake.
@@ -1397,7 +1397,7 @@ const fill = f => {
   f.threaded ??= threaded;
   return f;
 };
-if (BRANDS) PARTS.frame.push(...WORLD_FRAMES.filter(f => MAKERS[f.by]));      // the made-up makers' own frames, after all the others
+if (BRANDS) { PARTS.frame.push(...WORLD_FRAMES.filter(f => MAKERS[f.by])); PARTS.tyres.push(...WORLD_TYRES); }      // the made-up makers' own frames, after all the others, and two tires
 PARTS.frame.forEach(fill);
 // Frames built for you at the framebuilder (framebuild.js), kept in the rider's save (state.myFrames). They go on the end
 // of the frame list, so every part placed in the world from the list stays where it was; `custom` keeps them out of
