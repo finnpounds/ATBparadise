@@ -514,7 +514,7 @@ function* drawBike(build, { rider = true, who = null, lite = false } = {}) {
   // the steering axis and bend forward to the dropouts (the rake).
   const fork = part('frame', fg), crown = (cargo ? V(cargo.bot) : headBot).clone().addScaledVector(steerer, CROWN - 0.012);   // its underside CROWN down: room() in geometry.js keeps the tyre clear of it
   const forkPaint = iced ? gold : factory && f.forkColor && job.scheme === 'maker' ? gloss(f.forkColor) : coat(scheme === 'sweep' ? headBot : bb, 'fork');   // some frames came with a contrasting fork
-  const uni = !look.crown && (look.joins === 'tig' || look.joins === 'smooth'), capped = look.sweptFork && look.joins === 'fillet';   // capped: the blades run up past a plain round crown, their tops closed flat
+  const uni = look.uni ?? (!look.crown && (look.joins === 'tig' || look.joins === 'smooth')), capped = look.sweptFork && look.joins === 'fillet';   // capped: the blades run up past a plain round crown, their tops closed flat
   if (!uni) {
     // The crown: a bar rounded front and back, a boss round the steerer in the middle, and a socket over each blade (below).
     const cb = shape(fork, new THREE.CylinderGeometry(capped ? 0.0125 : 0.0165, capped ? 0.0125 : 0.0165, sp.blade * 2, 16).rotateZ(Math.PI / 2).scale(1, capped ? 0.95 : 0.72, 1), forkPaint, relF(crown));
@@ -1434,11 +1434,12 @@ function* drawBike(build, { rider = true, who = null, lite = false } = {}) {
       // The main triangle, in from the tubes: under the top tube, behind the head tube, above the down tube, ahead of the seat tube.
       const low = p => p.clone().add(v(0, -0.02 * k, 0)), inDT = t => onDT(t).add(v(0, 0.026 * k, -0.018 * k)), inST = t => along(bb, stepAt ?? cluster, t).add(v(0, 0, 0.022 * k));
       const twinUp = twin && squareTo(dir(...twin), UP), over = t => along(...twin, t).addScaledVector(twinUp, TWIN_R + 0.008);      // with a second top tube it hangs between the two
+      const nook = look.more?.some(e => e.bend);      // a small tube across the back corner (Threecorner): it starts ahead of that
       const tip = look.corner ? 0.62 : 0.9;       // a tube across the front corner (brands.js): the bag stops short of it
-      const pts = (twin ? [over(0.92), inST(0.9), low(onTop(0.08)), low(onTop(0.9)), over(0.1)] : [inST(0.5), inST(0.9), ...(ttCurve ? [0.2, 0.45, 0.7] : [0.08]).map(t => low(onTop(t))), low(onTop(tip)), inDT(look.corner ? 0.7 : 0.86), ...(dtCurve ? [inDT(0.72), inDT(0.57)] : []), inDT(0.42)]).map(p => [p.z, p.y]);
+      const pts = (twin ? [over(0.92), inST(0.9), low(onTop(0.08)), low(onTop(0.9)), over(0.1)] : [inST(0.5), inST(nook ? 0.66 : 0.9), ...(ttCurve ? [0.2, 0.45, 0.7] : [nook ? 0.3 : 0.08]).map(t => low(onTop(t))), low(onTop(tip)), inDT(look.corner ? 0.7 : 0.86), ...(dtCurve ? [inDT(0.72), inDT(0.57)] : []), inDT(0.42)]).map(p => [p.z, p.y]);
       const zipAt = t => { const p = low(onTop(t)); return [p.z, p.y - 0.026]; };
       const dt = dtEnd.clone().sub(bb), tt = t => onTop(t + 0.02).sub(onTop(t - 0.02));
-      frameBag(part('framebag', bike), its('framebag'), mat, { pts, zip: [zipAt(tip - 0.06), zipAt(0.16)], straps: [...[0.2, 0.5, tip - 0.1].map(t => [onTop(t), tt(t), 0.0152 * k]), twin ? [along(...twin, 0.4), dir(...twin), TWIN_R * 1.02] : [onDT(0.7), dtCurve ? dtWay(0.7) : dt, 0.018 * k], [along(bb, stepAt ?? cluster, 0.68), seatDir, 0.0162 * k]] });
+      frameBag(part('framebag', bike), its('framebag'), mat, { pts, zip: [zipAt(tip - 0.06), zipAt(nook ? 0.36 : 0.16)], straps: [...[nook ? 0.36 : 0.2, nook ? 0.6 : 0.5, tip - 0.1].map(t => [onTop(t), tt(t), 0.0152 * k]), twin ? [along(...twin, 0.4), dir(...twin), TWIN_R * 1.02] : [onDT(0.7), dtCurve ? dtWay(0.7) : dt, 0.018 * k], [along(bb, stepAt ?? cluster, 0.68), seatDir, 0.0162 * k]] });
     }
     if (typeOf('saddlebag')) hung = saddleBag(part('seatbag', perch), its('saddlebag'), mat, { c: seat.clone().add(v(0, -0.15, -0.185)), loops: s => seat.clone().add(v(s * 0.045, -0.028, -0.105)) });
     if (typeOf('wedge')) hung = wedge(part('seatbag', perch), its('wedge'), mat, { seat, post });

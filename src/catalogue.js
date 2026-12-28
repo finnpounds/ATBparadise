@@ -1666,6 +1666,21 @@ export const BODY = { uniglide: 'Uniglide', hg7: '7-speed Hyperglide', hg: 'Hype
 export const PULL = { shimano: 'Shimano', suntour: 'SunTour', sram: 'SRAM 1:1', advent: 'Advent X', cues: 'CUES', shimano12: 'Shimano 12-speed',
   knurl12: 'Knurl 12-speed', nobbut12: 'Nobbut 12-speed', dynasys: 'Shimano 10-speed mountain', dynasys11: 'Shimano 11-speed mountain', road11: 'Shimano 11-speed road', friction: 'friction-era', hub: 'hub gear' };
 graded(PARTS);
+const PLUS = ['surly-krampus', 'surly-bridge-club', 'crust-scapegoat', 'rivendell-gus-boots-willsen'];   // sold for 27.5+ or 29+ tyres, from memory
+// The widest tyre the maker says a frame takes, in mm, by wheel size (Finn, 2026-12-22: Crust's and Stridsland's frames should take the
+// likes of the WTB Ranger 2.8). 2.8" is 71, 3.0" 76. From crustbikes.com's page for each frame, and for the Stridslands from C&L Cycle's
+// (Beachcomber: 26 x 2.8 or 27.5 x 2.6) and the 27.5 x 2.8 the Barge is specified with on Bike Insights. The Wombat is built round 2.6s;
+// Crust says a 2.8 goes in but is tight. The Malocchio's 42 is its fork's: Crust says 35 behind, and the game fits both wheels alike.
+// The Scapegoat takes 27.5 x 3.8, more than its geometry here clears, so it stays a plain plus frame. No figure found for the Dreamer.
+// The Feral's 26 x 2.8 is from Crust's page, the Hunqapillar's 2.4 and the Platypus's 50 from Rivendell's charts.
+const TAKES = { 'crust-evasion': { '26': 76, '650b': 71 }, 'crust-noreaster': { '650b': 71 }, 'crust-wombat': { '650b': 71 }, 'crust-bombora': { '650b': 60 },
+  'crust-romanceur': { '650b': 57 }, 'crust-lightning-bolt': { '650b': 48 }, 'crust-malocchio': { '700c': 42 },
+  'stridsland-beachcomber': { '26': 71, '650b': 66 }, 'stridsland-barge': { '650b': 71 },
+  'crust-feral': { '26': 71 }, 'rivendell-hunqapillar': { '26': 61 }, 'rivendell-platypus': { '700c': 50 } };
+PARTS.frame.forEach(f => {
+  if (TAKES[f.id]) f.takes = TAKES[f.id];
+  if (PLUS.includes(f.id) || f.takes?.[f.wheel] > 65) f.plus = true;
+});
 if (BRANDS) relabel(PARTS, BODY, PULL);     // the made-up makers (docs/makers.md): last, once every colour and front shifter is there
 
 const find = (slot, id) => PARTS[slot].find(p => p.id === id);
@@ -1800,21 +1815,6 @@ export const PLUS_MOST = 84;
 // What makes a part one for a wide bike, in the slots where it matters (the shops on Fat Tire Island stock only these there).
 export const WIDE_PART = { frame: p => p.wheel !== '20' && (p.plus || p.fatTyres) && p.mounts && p.mounts !== 'rim', tyres: p => Object.entries(p.fit).some(([size, [, w]]) => w > 65 && size !== '20'), rims: p => p.inner >= 38,
   hubs: p => p.width >= 135 && !!p.disc, brakes: p => p.type === 'disc', rotors: p => p.id !== 'none' };
-const PLUS = ['surly-krampus', 'surly-bridge-club', 'crust-scapegoat', 'rivendell-gus-boots-willsen'];   // sold for 27.5+ or 29+ tyres, from memory
-// The widest tyre the maker says a frame takes, in mm, by wheel size (Finn, 2026-12-22: Crust's and Stridsland's frames should take the
-// likes of the WTB Ranger 2.8). 2.8" is 71, 3.0" 76. From crustbikes.com's page for each frame, and for the Stridslands from C&L Cycle's
-// (Beachcomber: 26 x 2.8 or 27.5 x 2.6) and the 27.5 x 2.8 the Barge is specified with on Bike Insights. The Wombat is built round 2.6s;
-// Crust says a 2.8 goes in but is tight. The Malocchio's 42 is its fork's: Crust says 35 behind, and the game fits both wheels alike.
-// The Scapegoat takes 27.5 x 3.8, more than its geometry here clears, so it stays a plain plus frame. No figure found for the Dreamer.
-// The Feral's 26 x 2.8 is from Crust's page, the Hunqapillar's 2.4 and the Platypus's 50 from Rivendell's charts.
-const TAKES = { 'crust-evasion': { '26': 76, '650b': 71 }, 'crust-noreaster': { '650b': 71 }, 'crust-wombat': { '650b': 71 }, 'crust-bombora': { '650b': 60 },
-  'crust-romanceur': { '650b': 57 }, 'crust-lightning-bolt': { '650b': 48 }, 'crust-malocchio': { '700c': 42 },
-  'stridsland-beachcomber': { '26': 71, '650b': 66 }, 'stridsland-barge': { '650b': 71 },
-  'crust-feral': { '26': 71 }, 'rivendell-hunqapillar': { '26': 61 }, 'rivendell-platypus': { '700c': 50 } };
-PARTS.frame.forEach(f => {
-  if (TAKES[f.id]) f.takes = TAKES[f.id];
-  if (PLUS.includes(f.id) || f.takes?.[f.wheel] > 65) f.plus = true;
-});
 const tooFat = (frame, w, wheel) => w > 65 && !frame.fatTyres && !(frame.plus && w <= (frame.takes?.[wheel] ?? PLUS_MOST));
 // The frame's rear spacing on this build: a workshop may have cold-set it (build.cold, by frame id).
 const rearOf = (frame, build) => +build?.cold?.[frame.id] || frame.rear;
@@ -1955,7 +1955,7 @@ export function why(slot, part, build) {
   if (BAGS.includes(slot) && part.id !== 'none') {
     const at = placeOf(part), set = on('seatbag').type === 'bikepacking' ? on('seatbag') : null;
     if (at !== slot) return `goes ${{ cargo: 'on the front', rack: 'on the back', seatbag: 'under the saddle', framebag: 'in the frame', stembag: 'by the stem' }[at]}`;
-    if ((part.type === 'framebag' || part.type === 'bikepacking') && frame.look?.more && !frame.look.corner) return `the ${frame.name} has something there already`;      // tubes in the way (moretubes.js)
+    if ((part.type === 'framebag' || part.type === 'bikepacking') && frame.look?.more?.some(e => !e.bend) && !frame.look.corner) return `the ${frame.name} has something there already`;      // tubes in the way (moretubes.js)
     if (frame.bed && at === 'cargo') return 'the load bed is where it would go';
     if (set && (part.type === 'framebag' || part.type === 'barroll')) return `the ${set.brand} set has its own ${part.type === 'framebag' ? 'frame bag' : 'handlebar bag'}`;
   }

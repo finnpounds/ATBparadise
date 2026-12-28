@@ -64,11 +64,11 @@ export const MAKERS = {
   roundabout: M('Roundabout Rim Co.', 'ridgegap', 'Clearanceville', 1981, 0, 'Rims', 'They go round.'),
   sealed: M('Sealed Fate', 'bridges', 'Hartwell', 2001, 0, 'Rims that need no tube', 'It was a tape and a bottle of goo, and everybody laughed.', 2),
   // The bike companies.
-  threecorner: M('Threecorner', 'dropout', 'The hill', 1979, 0, 'Bikes with one more triangle', 'If two are strong, they said.'),
+  threecorner: M('Threecorner', 'dropout', 'The hill', 1979, 0, 'Skinny frames, silver lugs', 'Named after the road outside.'),
   particular: M('Particular', 'wheelhouse', 'Wrenchberg', 1974, 0, 'Bikes, lots', 'The first mountain bike you could just go and buy. They have a lawyer who rides.'),
   amble: M('Amble', 'driftless', 'Coulee', 1976, 0, 'Sensible bikes', 'Began in a red barn. Nobody was ever fired for buying an Amble.'),
   archway: M('Archway', 'fourwinds', 'Momiji Corners', 1984, 1994, 'Steel bikes and a very good catalog', 'The catalog had a page on beeswax. They sold ten years of bikes to people who read it twice.', 2),
-  drainpipe: M('Drainpipe', 'bridges', 'Hartwell', 1983, 0, 'Fat aluminum tubes', 'It rings if you knock on it.'),
+  drainpipe: M('Drainpipe', 'bridges', 'Hartwell', 1983, 0, 'Thin tubes, big paint', 'It rings if you knock on it.'),
   lavalamp: M('Lava Lamp Cycles', 'volcano', 'Lava Forge', 1988, 0, 'Steel hardtails that like it steep', 'Two people, a dog, and names off a map they were standing on.'),
   larry: M('Larry Angler', 'redwood', 'Tanbark', 1980, 2010, 'Bikes that pedal themselves up', 'Has invented the mountain bike at every party since 1980.'),
   fogline: M('Fogline', 'redwood', 'Tanbark', 1986, 0, 'Trail bikes named for the trails out back', 'The trails are real. The fog is real. The sasquatch is in the logo meeting.'),
