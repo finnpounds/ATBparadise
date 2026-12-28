@@ -12,6 +12,9 @@ import * as world from '../world.js';
 import { PEOPLE } from './kit.js';
 import { sapling } from './sprout.js';
 import { KEEPERS } from './sidelist.js';
+import { FOLK } from '../hobbyTown.js';
+import { firstBoards } from '../gearout.js';
+import { firstSkis } from '../skishop.js';
 import { KEEP } from './words.js';
 
 const PI = Math.PI, TALL = 2.1, MORE = 0.22;      // how big it is with one lit, and how much bigger for each more (guesses)
@@ -32,7 +35,7 @@ export function* keepers(D, H) {
   // It is yours, wherever you are by then: and the tree is to be seen, when you like. (Its page doesn't come up by itself: you are most likely riding.)
   const grown = (k, P) => { openTree(state, k.tree, k.skill); keep(); P.fresh = k; now[k.id] = { group: KEEP.group, title: KEEP.see, at: { x: k.at[0], z: k.at[1] }, note: treeOf(k.tree).skills.find(q => q.id === k.skill).name }; };
   const beside = (k, a, d) => [k.at[0] + Math.sin(k.at[2] + a) * d, k.at[1] + Math.cos(k.at[2] + a) * d];
-  const keeper = k => who(k.who, [...beside(k, 0.6, 1.2), k.at[2]]), aim = (k, title, at) => { now[k.id] = { group: KEEP.group, title, at, note: how(k) }; };
+  const keeper = k => who(k.who, [...beside(k, 0.6, 1.2), k.at[2]], undefined, FOLK[k.who]), aim = (k, title, at) => { now[k.id] = { group: KEEP.group, title, at, note: how(k) }; };
 
   // ---- A very big pile of leaves. fly(v): what goes up when somebody lands in it. ----
   const heap = ([x, z]) => {
@@ -93,6 +96,83 @@ export function* keepers(D, H) {
       S.say(W.goal + '.', 4); const n = () => state.horse?.caught ?? 0, n0 = n(); let nag = 0;
       while (n() === n0) { nag += yield; if (nag > 6 && nag < 7 && !riding()) { nag = 7; S.say(how(k), 5); } if (nag > 30) nag = 0; }
       delete now[k.id]; chime(988); yield* S.wait(3); yield* hush(); yield* chat(null, W.done); grown(k, P);
+    },
+    // ---- Mo, hanging from a branch by a line, quite content. ----
+    *line(k, W, P) {
+      const [tx, tz] = k.hang, a = Math.atan2(k.at[0] - tx, k.at[1] - tz), x = tx + Math.sin(a) * 1.7, z = tz + Math.cos(a) * 1.7, mo = who('Mo', [x, z, a]), top = V(tx + Math.sin(a) * 1.5, height(x, z) + 5.6, tz + Math.cos(a) * 1.5), rope = S.add(solid([[new THREE.CylinderGeometry(0.012, 0.012, 1, 5), 0xefe6cf, 0, 0.5, 0]])), h = V(0, 0, 0), up = V(0, 1, 0); let t = 0;
+      Object.assign(mo.want, { hands: [[-0.04, 1.95, 0.14], [0.06, 1.88, 0.14]] }); const disc = stand(solid([[new THREE.CylinderGeometry(0.11, 0.12, 0.025, 14), 0xe05a3a, 0, 0, 0]]), top.x + 0.35, top.z, 0); disc.position.y = top.y + 0.15;
+      S.par((function* () { for (;;) { t += yield; const w = 0.35 * Math.sin(t * 1.1); mo.want.x = x + Math.cos(a) * w; mo.want.z = z - Math.sin(a) * w; mo.want.face = a + 0.3 * Math.sin(t * 0.5); mo.y = height(x, z) + 1.35 + 0.1 * Math.abs(w); mo.hand(1, h); rope.position.copy(h); rope.scale.y = h.distanceTo(top); rope.quaternion.setFromUnitVectors(up, h.clone().subVectors(top, h).normalize()); rope.visible = mo.g.visible; } })());
+      const here = () => mo.g.visible ? { x, z } : null;
+      if (!has(k.tree, k.skill)) {
+        aim(k, W.name, { x, z }); now[k.id].note = W.note; yield* D.taken(here, W.take, 4); yield* chat(mo, W.ask); openTree(state, k.tree, k.skill); keep(); aim(k, W.goal, null); S.say(how(k), 5);
+        const n = () => state.things?.lines ?? 0, n0 = n(); let nag = 0; while (n() === n0) { nag += yield; if (nag > 25) { nag = 0; S.say(how(k), 4); } } delete now[k.id]; chime(988); yield* S.wait(1.6); yield* hush(); yield* chat(mo, W.done); grown(k, P);
+      }
+      for (;;) { yield* D.taken(here, W.take, 4); yield* chat(mo, W.after); }
+    },
+    // ---- On the stones, by itself. ----
+    *skim(k, W, P) {
+      if (has(k.tree, k.skill)) return; const at = { x: k.at[0], z: k.at[1] }, M = window.bikeMagic; aim(k, W.name, at); now[k.id].note = W.note; yield* D.taken(at, W.take, 3); yield* chat(null, W.ask); openTree(state, k.tree, k.skill); keep(); aim(k, W.goal, null); S.say(W.goal + '.', 5);
+      let on = 0; while (on < 1.2) { const dt = yield; on = M?.skimming ? on + dt : 0; } delete now[k.id]; chime(988); yield* chat(null, W.done); grown(k, P);
+    },
+    // ---- Ferris, and a lazy fire. ----
+    *puff(k, W, P) {
+      const ferris = keeper(k), M = window.bikeMagic;
+      if (!has(k.tree, k.skill)) {
+        aim(k, W.name, spot(ferris)() ?? { x: k.at[0], z: k.at[1] }); now[k.id].note = W.note; yield* D.taken(spot(ferris), W.take, 4); yield* chat(ferris, W.ask); sound.tone({ noise: true, freq: 420, len: 1.4, vol: 0.1 }); openTree(state, k.tree, k.skill); keep(); aim(k, W.goal, null); S.say(how(k), 5);
+        let on = 0, nag = 0; while (on < 0.9) { const dt = yield; on = M?.sprint > 0 && speed() > 4 ? on + dt : 0; nag += dt; if (nag > 25) { nag = 0; S.say(how(k), 4); } } delete now[k.id]; chime(988); yield* S.wait(1.4); yield* chat(ferris, W.done); grown(k, P);
+      }
+      yield* after(k, ferris, W);
+    },
+    // ---- A long plank over a log, and Junie on a crate at the high end. You are on the low end. ----
+    *plank(k, W, P) {
+      const [x, z, a] = k.plank, s = Math.sin(a), q = Math.cos(a), LEN = 2.3, tip = 0.3, g = new THREE.Group(), board = solid([[new THREE.BoxGeometry(0.5, 0.06, LEN * 2), 0xb98a52, 0, 0.03, 0], [new THREE.BoxGeometry(0.52, 0.03, 0.12), 0x8a6640, 0, 0.07, LEN - 0.2], [new THREE.BoxGeometry(0.52, 0.03, 0.12), 0x8a6640, 0, 0.07, 0.2 - LEN]]); board.position.y = 0.62; board.rotation.x = -tip;
+      g.add(board, solid([[new THREE.CylinderGeometry(0.3, 0.3, 0.9, 12).rotateZ(PI / 2), 0x6f4f34, 0, 0.3, 0], [new THREE.BoxGeometry(0.8, 1.7, 0.8), 0x8a6640, 0, 0.85, LEN + 0.75], [new THREE.BoxGeometry(0.86, 0.08, 0.86), 0xa57b4c, 0, 1.72, LEN + 0.75]])); stand(g, x, z, a);
+      const up = [x + s * (LEN + 0.75), z + q * (LEN + 0.75)], far1 = [x + s * (LEN - 0.35), z + q * (LEN - 0.35)], low = { x: x - s * (LEN - 0.5), z: z - q * (LEN - 0.5) }, junie = who('Junie', [...up, a + PI]), base = height(x, z); junie.want.x = up[0]; junie.want.z = up[1]; junie.y = base + 1.76; let busy = false;
+      const at = () => junie.g.visible ? low : null, lowEnd = () => riding() && b.grounded && Math.hypot(b.x - low.x, b.z - low.z) < 1.1 && speed() < 7;
+      // She jumps, it tips, and up you go. Where you come down is your own business.
+      const fling = function* () {
+        busy = true; for (let t = 0; t < 0.42;) { t += yield; const u = Math.min(1, t / 0.42); junie.want.x = up[0] + (far1[0] - up[0]) * u; junie.want.z = up[1] + (far1[1] - up[1]) * u; junie.y = base + 1.76 + 1.5 * u * (1 - u) * 2 - 0.55 * u; }
+        const on = riding() && Math.hypot(b.x - low.x, b.z - low.z) < 2; sound.land(1); sound.tock(1); input.rumble?.(0.8, 0.8, 160); if (on) { b.vy = 9.6; b.y += 0.1; b.grounded = false; b.vx *= 0.4; b.vz *= 0.4; b.vx -= s * 1.6; b.vz -= q * 1.6; sound.surge?.(true); }
+        for (let t = 0; t < 0.12;) { t += yield; const u = Math.min(1, t / 0.12); board.rotation.x = -tip + 2 * tip * u; junie.y = base + 1.21 - 0.95 * u; }
+        let was = b.y, top = b.y; while (on && !b.grounded) { yield; top = Math.max(top, b.y); } yield* S.wait(0.8); S.par(tween(0.5, u => { board.rotation.x = tip - 2 * tip * u; })); for (let t = 0; t < 0.6;) { t += yield; const u = Math.min(1, t / 0.6); junie.want.x = far1[0] + (up[0] - far1[0]) * u; junie.want.z = far1[1] + (up[1] - far1[1]) * u; junie.y = base + 0.26 + 1.5 * u + 0.8 * u * (1 - u) * 2; } busy = false; return on && top - was > 2;
+      };
+      if (!has(k.tree, k.skill)) {
+        aim(k, W.name, low); now[k.id].note = W.note; yield* D.taken(at, W.take, 4.2); yield* chat(junie, W.ask); openTree(state, k.tree, k.skill); keep(); aim(k, W.goal, low);
+        for (let ok = false; !ok;) { while (!lowEnd()) yield; S.say(W.ready, 0.9); yield* S.wait(0.7); ok = yield* fling(); } delete now[k.id]; chime(988); yield* chat(junie, W.done); grown(k, P);
+      }
+      S.par((function* () { for (;;) { yield; if (busy || !lowEnd()) continue; yield* S.wait(0.35); if (lowEnd()) yield* fling(); } })()); for (;;) { yield* D.taken(() => busy || lowEnd() ? null : at(), W.take, 4.2); yield* chat(junie, W.after); }
+    },
+    // ---- Frank, on the grass, in all his ski things. He is not discouraged. ----
+    *snow(k, W, P) {
+      const frank = keeper(k), f = frank.want, own = stand(solid([-1, 1].flatMap(i => [[new THREE.BoxGeometry(0.09, 0.02, 1.7), 0x3f6b8a, i * 0.13, 0.03, 0.12], [new THREE.BoxGeometry(0.085, 0.02, 0.2), 0xe9dfc6, i * 0.13, 0.07, 1.04, -0.4], [new THREE.CylinderGeometry(0.01, 0.01, 1.15, 5), 0x3a3f44, i * 0.42, 0.57, 0.24, 0.12]])), f.x, f.z, f.face); S.par((function* () { for (;;) { own.visible = frank.g.visible; yield; } })());
+      if (!has(k.tree, k.skill)) {
+        aim(k, W.name, { x: f.x, z: f.z }); now[k.id].note = W.note; yield* D.taken(spot(frank), W.take, 3.6); yield* chat(frank, W.ask); firstSkis(state); openTree(state, k.tree, k.skill); keep(); const from = [b.x, b.z]; D.host.skis(); aim(k, W.goal, null); S.say(how(k), 5);
+        let far0 = 0; while (far0 < 22) { yield; far0 = Math.max(far0, Math.hypot(b.x - from[0], b.z - from[1])); } delete now[k.id]; chime(988); yield* chat(frank, W.done); yield* S.wait(1); S.say(W.bag, 5); grown(k, P);
+      }
+      yield* after(k, frank, W);
+    },
+    // ---- Roz, and a board that hasn't been told. ----
+    *hover(k, W, P) {
+      const roz = keeper(k);
+      if (!has(k.tree, k.skill)) {
+        aim(k, W.name, { x: k.at[0], z: k.at[1] }); now[k.id].note = W.note; yield* D.taken(spot(roz), W.take, 3.6); yield* chat(roz, W.ask); firstBoards(state); if (state.skate) delete state.skate.fresh; openTree(state, k.tree, k.skill); keep(); const from = [b.x, b.z]; D.host.onBoard('cruiser'); aim(k, W.goal, null); S.say(how(k), 5);
+        let far0 = 0; while (far0 < 25) { yield; far0 = Math.max(far0, Math.hypot(b.x - from[0], b.z - from[1])); } delete now[k.id]; chime(988); yield* chat(roz, W.done); yield* S.wait(1); S.say(W.bag, 5); grown(k, P);
+      }
+      yield* after(k, roz, W);
+    },
+    // ---- Gil, who throws, and is there. ----
+    *warp(k, W, P) {
+      const gil = keeper(k), home = { x: gil.want.x, z: gil.want.z };
+      if (!has(k.tree, k.skill)) {
+        aim(k, W.name, { x: k.at[0], z: k.at[1] }); now[k.id].note = W.note; yield* D.taken(spot(gil), W.take, 3.6); yield* chat(gil, W.ask);
+        // He shows you: there, and back again.
+        const a = Math.atan2(D.me().x - gil.want.x, D.me().z - gil.want.z) + PI, there = [home.x + Math.sin(a) * 24, home.z + Math.cos(a) * 24], disc = S.add(solid([[new THREE.CylinderGeometry(0.11, 0.12, 0.025, 14), 0xa78bfa, 0, 0, 0]])), ring = S.add(new THREE.Mesh(new THREE.RingGeometry(0.75, 0.95, 32).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: 0xa78bfa, transparent: true, depthWrite: false, side: THREE.DoubleSide }))); ring.visible = false;
+        const fly = function* (p, q1) { gil.want.face = Math.atan2(q1[0] - p[0], q1[1] - p[1]); yield* S.wait(0.35); disc.visible = true; const y0 = height(...p) + 1.2, y1 = height(...q1) + 0.2; sound.tone({ noise: true, freq: 900, len: 0.4, vol: 0.06 }); for (let t = 0; t < 1.1;) { t += yield; const u = Math.min(1, t / 1.1); disc.position.set(p[0] + (q1[0] - p[0]) * u, y0 + (y1 - y0) * u + 3 * u * (1 - u), p[1] + (q1[1] - p[1]) * u); disc.rotation.y += 0.5; } disc.visible = false; gil.want.x = q1[0]; gil.want.z = q1[1]; sound.warp?.(); ring.visible = true; for (let t = 0; t < 0.6;) { t += yield; const u = t / 0.6; ring.position.set(q1[0], height(...q1) + 0.08, q1[1]); ring.scale.setScalar(0.5 + 2 * u); ring.material.opacity = 0.9 * (1 - u); } ring.visible = false; };
+        yield* fly([home.x, home.z], there); gil.do('wave'); yield* S.wait(1); yield* fly(there, [home.x, home.z]);
+        if (!state.gear.discs.length) state.gear.discs.push('buzzz'); state.gear.disc ??= state.gear.discs[0]; openTree(state, k.tree, k.skill); state.gear.warp = true; state.gear.hand = 'disc'; keep(); aim(k, W.goal, null); S.say(how(k), 6);
+        const n0 = D.host.warped(); let nag = 0; while (D.host.warped() === n0) { nag += yield; if (nag > 25) { nag = 0; S.say(how(k), 5); } } delete now[k.id]; chime(988); yield* S.wait(1); yield* hush(); yield* chat(null, W.done); grown(k, P);
+      }
+      yield* after(k, gil, W);
     },
   };
   const after = function* (k, F, W) { for (;;) { yield* D.taken(spot(F), W.take, 3); yield* chat(F, W.after); } };
