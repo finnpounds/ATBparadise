@@ -108,7 +108,7 @@ export function* ice(D, q, W, H) {
   yield* meet(q, W, hob);
   while (!s.done) {
     if (s.told > 1) { aim(q, W.more, there(hob)); yield* D.taken(spot(hob), W.load, 4); } s.told = 2; let k = 1, drip = 0, warned = false; block.visible = true; aim(q, W.goal, { x: q.end[0], z: q.end[1] });
-    while (far(q.end[0], q.end[1]) > 5 && k > 0.14) { const dt = yield, b = D.b; k -= dt * q.melt; const g = 0.35 + 0.65 * k; block.scale.setScalar(g); block.position.set(b.x - Math.sin(b.heading) * 0.62, b.y + 0.84 + 0.18 * g, b.z - Math.cos(b.heading) * 0.62); block.rotation.y = b.heading; H.tally(`${W.name2}<br><b style="font-size:1.5em">${Math.round(k * 100)}%</b>`); if ((drip -= dt) < 0) { drip = 0.8 + 0.8 * Math.random(); sound.dip?.(0, 2, 0); } if (!warned && k < 0.55) { warned = true; S.say(W.drip, 2.5); } }
+    while ((far(q.end[0], q.end[1]) > 5 || !onBike(D)) && k > 0.14) { const dt = yield, b = D.b; k -= dt * q.melt; const g = 0.35 + 0.65 * k; block.scale.setScalar(g); block.position.set(b.x - Math.sin(b.heading) * 0.62, b.y + 0.84 + 0.18 * g, b.z - Math.cos(b.heading) * 0.62); block.rotation.y = b.heading; H.tally(`${W.name2}<br><b style="font-size:1.5em">${Math.round(k * 100)}%</b>`); if ((drip -= dt) < 0) { drip = 0.8 + 0.8 * Math.random(); sound.dip?.(0, 2, 0); } if (!warned && k < 0.55) { warned = true; S.say(W.drip, 2.5); } }
     H.tally(); if (k <= 0.14) { block.visible = false; S.say(W.gone, 3); yield* S.wait(2); continue; }
     block.visible = false; { const c = S.add(block.clone()); c.visible = true; c.position.set(olive.want.x + 0.7, height(olive.want.x + 0.7, olive.want.z + 0.4) + 0.2, olive.want.z + 0.4); } yield* chat(olive, W.done(Math.round(k * 100))); yield* finish(q, W);
   }

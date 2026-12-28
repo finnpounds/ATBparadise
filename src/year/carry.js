@@ -63,8 +63,9 @@ export function steps(D) {
       // Two of them have brought the bath.
       { let k = 0.5; const tub = S.add(bathtub()), two = [['Frank', 2.05], ['Edie', 3.35]].map(([who, off], i) => { const o = lane(k, off), F = folk(who, o.x, o.z, o.face); F.want.hands = i ? [undefined, [0.34, 0.72, 0.12]] : [[-0.34, 0.72, 0.12], undefined]; F.off = off; return F; }); tub.scale.setScalar(0.72); S.par((function* () { for (;;) { const dt = yield; if (k < 0.92 && far(two[0].want.x, two[0].want.z) < 60) k += 0.7 * dt / (n * 0.8); for (const F of two) { const w = lane(k, F.off); F.want.x += (w.x - F.want.x) * Math.min(1, dt * 3); F.want.z += (w.z - F.want.z) * Math.min(1, dt * 3); F.want.face = w.face; } const o = lane(k, 2.7); tub.position.set(o.x, height(o.x, o.z) + 0.3, o.z); tub.rotation.y = o.face; } })()); }
       void road; S.par(roti(D, c, { far })); let full = 1, y0 = null, told = 0, quiet = 0, swing = 0; const v = V(0, 0, 0), told2 = {};
-      while (!(R.on() && far(p.x, p.z) < 8)) {
-        const dt = yield, h = R.on() ? R.horse() : null, on = !!h;
+      const his = () => R.on() && R.name() === 'Finn';      // (a whistle can bring you another horse, and that one has no water on it)
+      while (!(his() && far(p.x, p.z) < 8)) {
+        const dt = yield, h = his() ? R.horse() : null, on = !!h;
         // A bucket hangs either side of him, upright whatever he does.
         c.a.root.updateWorldMatrix(true, false); c.a.body.updateWorldMatrix(true, false); swing += ((h?.speed ?? 0) * 0.02 - swing) * Math.min(1, dt * 4); pails.forEach((g, i) => { c.a.body.localToWorld(v.set((i ? 1 : -1) * 0.5, 1.02, -0.2)); g.position.copy(v); g.rotation.set(swing * Math.sin((h?.stride ?? 0) * PI * 2 + i), c.a.root.rotation.y, 0, 'YXZ'); g.scale.setScalar(1.35); g.level(full); g.visible = c.g.visible; });
         if (!on) { D.goal(W.on, { x: c.x, z: c.z }); y0 = null; continue; }
