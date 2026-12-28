@@ -229,6 +229,7 @@ import { layTowns, STREET, TOWNS } from './towns.js';
 import { buildStreet } from './cityMesh.js';
 import { layTree, TREE } from './treespot.js';
 import * as skills from './skills.js';
+import { news as thingNews, litCount } from './thingtrees.js';
 import { createSchool } from './school.js';
 import { createTreeView } from './treeview.js';
 import { layCozy } from './cozyPlots.js';
@@ -3113,6 +3114,12 @@ function skillsNow(dt) {
   if (out.some(e => e.kind === 'learnt') && state.tracked?.startsWith('skill:')) pickMission({ id: state.tracked, at: null });   // done: whatever you were on before that is followed again
   missionsAt = -1;
 }
+// The small trees of the things you use (thingtrees.js): what has just been lit on one. What unlocks something gets a card.
+function thingsNow() {
+  const out = SECOND ? [] : thingNews(state);
+  for (const { tree, skill: q } of out) if (q.gives) { speak(tree.name, `✦ ${q.name}`, `${q.gives}.${q.how ? ` ${q.how(padSeen, touch.active)}` : ''}`, 9); sound.coin(); } else awardLines.push(`${tree.icon} ${q.name} ✓ · ${tree.name} ${litCount(state, tree)}/${tree.skills.length}`);
+  if (out.length) save();
+}
 // Dana's questions, for the two skills that are asked and not done (the bench's own, lessons.js).
 function askSkill(no = '') {
   const l = skills.asking(state);
@@ -3290,7 +3297,7 @@ function offerStranger() {
   speak('', '', `“${o.word}.”`, 3, stranger());
   save();
 }
-const activities = createActivities({ myGear: () => myGear(), glowcap, bagIs: () => bag, forage, heliCalls: () => heliCallable(state), renderer, talked, speech: { more: free => moreSaid(free), next: () => nextSaid(), say: (...a) => talkCard(...a) }, chat: name => repairs.chat(state, name), sat: (x, z) => storyEvents(repairs.sat(state, x, z)), dares: { flew: (...a) => dares.flew(...a), rest: (...a) => dares.rest(...a), touched: (...a) => dares.touched(...a), at: id => { const d = dares.list.find(q => q.id === id); return d && dares.open(d) && asks(d); },
+const activities = createActivities({ myGear: () => myGear(), thingTree: SECOND ? null : (id, skill) => { if (school && !workshop.isOpen() && !bigmap.isOpen()) treeView.things(id, skill); }, glowcap, bagIs: () => bag, forage, heliCalls: () => heliCallable(state), renderer, talked, speech: { more: free => moreSaid(free), next: () => nextSaid(), say: (...a) => talkCard(...a) }, chat: name => repairs.chat(state, name), sat: (x, z) => storyEvents(repairs.sat(state, x, z)), dares: { flew: (...a) => dares.flew(...a), rest: (...a) => dares.rest(...a), touched: (...a) => dares.touched(...a), at: id => { const d = dares.list.find(q => q.id === id); return d && dares.open(d) && asks(d); },
     marks: (x, z) => dares.list.filter(d => d.kind === 'hit' && Math.hypot(d.at[0] - x, d.at[2] - z) < 90).map(d => [...d.at, 0.6]) }, riderLook: r => personLook(someone(ROSTER.indexOf(r) + 1)), scene, camera, bike, state, save, earn: (...a) => earn(...a), toast: (...a) => toast(...a), sound, setRider: on => { if (!horseback.on()) setRider(on); }, park, drawBike: dt => poseBike(bikeMesh, bike, false, dt), award: (...a) => award(...a), found: (...a) => found(...a), parkPose, takeCamera: (...a) => photo.camera(...a), photoMode: () => photo.photo(), take, chart: () => fog.reveal(0, 0, world.HALF * 1.5), openShed: () => openParts('garage', true), phone: () => phone(), calls: () => calls(), mail: { at: (x, z) => mailAt(x, z), open: spot => openPost(spot) }, boatOffer: (x, z) => boating.offer(x, z), fell: (t, away, done) => fellTreeMesh(t, away, done), water: swimHoles, sky: () => flying.sky });
 window.activities = activities;   // the same
 // The small places with something to do at them (smallPlay.js): only a map that has any loads it.
@@ -5259,7 +5266,7 @@ function readPad() {
   }
   if (treeView?.isOpen()) {                          // the skill tree
     const sx = pad.axes[0] || 0, sy = pad.axes[1] || 0;
-    return { tree: { left: repeat('left', B(14) > 0.5 || sx < -0.6), right: repeat('right', B(15) > 0.5 || sx > 0.6), up: repeat('up', B(12) > 0.5 || sy < -0.6), down: repeat('down', B(13) > 0.5 || sy > 0.6), cross: hit(0), square: hit(2), close: hit(1) | hit(9) } };
+    return { tree: { left: repeat('left', B(14) > 0.5 || sx < -0.6), right: repeat('right', B(15) > 0.5 || sx > 0.6), up: repeat('up', B(12) > 0.5 || sy < -0.6), down: repeat('down', B(13) > 0.5 || sy > 0.6), cross: hit(0), square: hit(2), triangle: hit(3), l1: hit(4), r1: hit(5), close: hit(1) | hit(9) } };
   }
   if (jobs.isOpen() && !settings.isOpen()) {         // the mission book
     const sy = pad.axes[1] || 0;
@@ -5683,6 +5690,7 @@ function awardsNow(dt) {
   if (pageDue && performance.now() > pageDue && !activities.rising() && !settings.isOpen() && !workshop.isOpen() && !bigmap.isOpen() && !photo.busy()) { pageDue = 0; dayPage.open(true); }
   if ((awardT += dt) < 0.5) return;
   skillsNow(awardT);
+  thingsNow();
   if (!awardCanNow || Math.random() < 0.02) awardCanNow = awardCan();
   const out = awardsTick(state, awardT, awardCanNow);
   awardT = 0;
@@ -6122,7 +6130,7 @@ const yearFolk = BARE ? (await import('./year/teachers.js')).told : null;      /
 school = SECOND && !BARE ? null : createSchool({ story: yearFolk, things: BARE, state, scene, riders, here, sound, speak, lesson, toast, save, talks, compass, pad: () => padSeen, touch: () => touch.active,
   look: (x, z) => ({ t: year.t ?? state.year, ...(ZONE ? seasonHere(lookKey, x, z) : look) }), quiz: () => askSkill(), retune: () => { bike.tune = tuneNow(); }, watching: { skid: b => skidMark(b.x - Math.sin(b.heading) * 0.46, b.z - Math.cos(b.heading) * 0.46), ken: (e, k) => activities.film.hearKen(e, k) } });
 treeView = school && createTreeView({ state, scene, renderer, camera, tree: school.tree, fresh: school.fresh, still: pausedStill, day: () => daylight().day > 0.35,
-  go: { learn: learnSkill, drop: q => { school.drop(); if (state.tracked === `skill:${q.id}`) pickMission({ id: state.tracked, at: null }); missionsAt = -1; }, aside: treeAside, eat: school.eat, told: yearFolk, things: BARE, why: school.why, where: school.where } });
+  go: { learn: learnSkill, drop: q => { school.drop(); if (state.tracked === `skill:${q.id}`) pickMission({ id: state.tracked, at: null }); missionsAt = -1; }, aside: treeAside, eat: school.eat, told: yearFolk, things: BARE, trees: !SECOND, why: school.why, where: school.where } });
 window.school = school; window.treeView = treeView;
 // Story mode's tool roll and pockets, in the parts screen's and the bag's place (year/bag.js).
 if (BARE) {

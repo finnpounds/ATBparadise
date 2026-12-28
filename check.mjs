@@ -7336,6 +7336,29 @@ if (world.TOWERS.length) {
   console.log(`Lookout towers climbed on foot and back down: ${said.join(', ')}.`);
 }
 
+// The small trees of the things you use (thingtrees.js): whole, small, nothing in one needs what comes after it, and the disc's, played through;
+// and the disc bent in the air by the top of it: round to the right, and never for ever.
+{
+  const T = await import('./src/thingtrees.js'), { hasTeleport, canSteer, steer, FLIES } = await import('./src/teleport.js'), { DISCS } = await import('./src/gear.js'), { launch, step } = await import('./src/throws.js');
+  for (const t of T.TREES) {
+    const ids = t.skills.map(q => q.id), blank = {}, { at, rows } = T.placed(t);
+    expect(ids.length <= 12 && new Set(ids).size === ids.length && ids.includes(t.magic) && t.skills.find(q => q.id === t.magic).gives, `${t.name}'s tree: more than twelve skills, two alike, or no magic one`);
+    expect(t.skills.every((q, i) => q.name && q.say && q.needs.every(n => ids.indexOf(n) >= 0 && ids.indexOf(n) < i)), `${t.name}'s tree: a skill with no words, or one that needs a later one`);
+    expect(ids.every(id => !T.lit(blank, t, id)) && t.skills.every(q => q.got(blank).every(Number.isFinite)), `${t.name}'s tree: lit in an empty save`);
+    expect(ids.every((id, i) => ids.every((o, j) => j <= i || at[id][1] !== at[o][1] || Math.abs(at[id][0] - at[o][0]) > 0.4)) && at[t.magic][1] === rows - 1, `${t.name}'s tree: two skills drawn over each other, or the magic one not at the top`);
+  }
+  const s = {}; T.news(s);
+  expect(!hasTeleport(s) && !canSteer(s), 'teleport is open from the start');
+  s.fieldBest = { aviar: 45 }; expect(!hasTeleport(s) && T.news(s).map(o => o.skill.id).join() === 'throw', 'a 148 ft throw opens teleport, or does not light the first skill');
+  s.fieldBest.aviar = 46; expect(hasTeleport(s) && T.news(s).map(o => o.skill.id).join() === 'warp' && !T.news(s).length, 'a 151 ft throw does not open teleport, or says so twice');
+  s.fieldBest.destroyer = 92; s.discBest = 30; expect(!canSteer(s), 'the disc steers before putting and the forehand'); s.skills = { n: { putt: 1, fore: 1 } }; expect(canSteer(s), 'the whole disc tree does not open steering');
+  expect(!T.news({ fieldBest: { aviar: 60 } }).length, 'what an old save already holds is said one by one');
+  const fly = (x, y) => { const d = launch('disc', 0, 1.25, 0, 0, 0.2, 1, DISCS.destroyer), flat = { height: () => 0, blocked: () => false, surfaceAt: () => 'grass', HALF: 1e6 }; d.last = FLIES; let t = 0; for (; t < 60 && !d.done; t += DT) { if (t < 1.5 || y) steer(d, x, y, DT); step(d, DT, flat); } return { x: d.x, z: d.z, t }; };
+  const none = fly(0, 0), right = fly(1, 0), left = fly(-1, 0), up = fly(0, 1);
+  expect(right.x < none.x - 15 && left.x > none.x + 15 && up.t < 25 && Math.hypot(up.x, up.z) > Math.hypot(none.x, none.z), `steering the disc: ${JSON.stringify([none, right, left, up])}`);
+  console.log(`Small trees: ${T.TREES.map(t => `${t.name} ${t.skills.length}`).join(', ')}. A disc full on flat ground: ${(none.z * 3.28).toFixed(0)} ft by itself, ${(Math.hypot(up.x, up.z) * 3.28).toFixed(0)} ft held up, in the air ${up.t.toFixed(0)} s.`);
+}
+
 // The teleport disc (teleport.js): thrown on foot from along this map's trails in every direction, wherever it stops there is somewhere
 // to stand, inside the map, in nothing, from which you can walk off; and a teleport down the scout's line stops where the scout did.
 {

@@ -25,6 +25,7 @@ export const RIDER = ['build', 'owned', 'true', 'kits', 'free', 'caps', 'setting
   'sides', 'teachers',   // Story mode's things to do besides: which you have been told of, and how far each is (year/sidelist.js), and who has said they'll teach you
   'smokeTricks',   // smoke tricks done and the one last picked (smoketricks.js)
   'skills',   // the skill tree (skills.js)
+  'things',   // the small trees of the things you use: which skills you have been told are lit (thingtrees.js)
   'roll', 'wants', 'eaten', 'wheelKnown',   // Story mode's tools, what has asked for one, what was in your pockets (year/tools.js), and whether you have taken something in hand with R1 yet (activities.js)
   'crews',   // who you are in with on High Flange (crews.js)
   'trickList', 'trickLine',   // the trick list and the longest line (tricklist.js)
