@@ -4639,7 +4639,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     if (!again && !sel) sound.door?.();
     const who = d.shop.who, leave = afoot ? 'Back outside' : 'Back on the bike';
     // items: what is on this list; up: back to the list it came from (an item with `more` opens another).
-    const list = (title, items, at, up) => openMenu(`${title} · ${state.caps} caps<div style="font-size:14px;font-weight:400;opacity:.8">${d.shop.say}</div>`, items.map((o, i) => ({ label: `${o.name} · ${o.price} cap${o.price === 1 ? '' : 's'}`, note: o.note, go: () => {
+    const list = (title, items, at, up) => openMenu(`${title} · ${state.caps} caps<div style="font-size:14px;font-weight:400;opacity:.8">${d.shop.say}</div>`, items.map((o, i) => ({ label: o.price ? `${o.name} · ${o.price} cap${o.price === 1 ? '' : 's'}` : o.name, note: o.note, go: () => {
       if (o.more) return list(o.title, o.more(), 0, () => openStreetShop(d, i, true));
       if (o.wait) toast(o.wait, 3);
       else if (state.caps < o.price) toast(`${o.price} caps: you have ${state.caps}.`, 2.5);

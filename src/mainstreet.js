@@ -57,7 +57,7 @@ const cloth = (state, sign, n, fits) => {
 const pack = s => { const c = camp(s), carry = roomOf(s, bagRoom(resolve(s.build))); c.left = kitSize(s) + s.parcels.reduce((n, q) => n + q.size, 0) > carry; };
 // Each sleeping bag but the one you have packed: to buy, or one of yours swapped in for nothing.
 const bags = s => Object.entries(SLEEPING).filter(([id]) => bagId(s) !== id).map(([id, b]) => ({ name: ownsBag(s, id) ? `${b.name}, yours` : b.name, note: ownsBag(s, id) ? 'Pack it in place of the one you have with you' : `${b.note} · takes ${b.room || 'no'} room`,
-  price: ownsBag(s, id) ? 0 : b.price, give: t => { takeBag(t, id); pack(t); } }));
+  price: ownsBag(s, id) ? 0 : b.price, done: ownsBag(s, id) ? 'Packed: ' + b.name + '.' : '', give: t => { takeBag(t, id); pack(t); } }));
 const looks = (state, key, list, word) => list.filter(([id]) => state.look[key] !== id).map(([id, name]) => ({ name: `${word}${name}`, note: 'Hop up, two minutes', price: CUT, give: s => { s.look = { ...s.look, [key]: id }; } }));
 
 export const SHOPS = {
