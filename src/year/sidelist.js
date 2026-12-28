@@ -41,6 +41,19 @@ export const SIDES = {
     { id: 'throws', at: [600, -192, 0.6], disc: true, open: () => true, spots: [[608.3, -167.9], [624.5, -156.6], [633.6, -140.8], [626.9, -123.6], [642, -120], [651.8, -99.6]] },
     { id: 'rolls', at: [40, -62, 0], open: () => true },
   ],
+  // (dry: out on the bed of the lake, which is only there in the story's July)
+  bridges: [
+    { id: 'sketches4', words: 'sketches', open: () => true, spots: [[-62, -36, 1.2], [6, 28, 0.2], [408, -300, 4.4], [330, -560, 2.2], [-112, 772, 4.6]] },
+    { id: 'museum', dry: true, at: [416, -652, 0.5], open: () => true, spots: [[398, -648], [406, -674], [449, -684], [492, -678], [470, -634]] },
+    { id: 'buoys', dry: true, at: [470, -672, 2.6], v: 5.4, open: () => true, spots: [[492, -686], [532, -690], [550, -726], [514, -754], [474, -742], [458, -710]] },
+    { id: 'sail', dry: true, at: [344, -700, 1.6], end: [618, -726], open: () => true },
+    { id: 'ups', at: [446.5, -615.5, 0.3], open: () => true },
+    { id: 'ducks', at: [-78, -34, 0.6], end: [-34, 45], out: [-36, 53], open: () => true },
+    { id: 'ice', at: [160, 179, 5.4], end: [-4, -12, 3.4], melt: 0.0085, open: () => true },
+    { id: 'owls', at: [-19, 31, 2.4], bridges: ['Hartwell Bridge', 'Mirror Brook Bridge', 'West Branch Bridge'], open: () => true },
+    { id: 'tow', at: [-112, -14, 0.6], boat: [-117, -7, 0.5], horse: [-104, -18, 1.2], end: [-79, 41], moored: [-72, 52, 1.4], open: () => true },
+    { id: 'quarry', at: [-251, 789, 1.57], edge: [-240, 793, 1.57], end: [-243, 793], mid: [-181, 792], open: () => true },
+  ],
 };
 // Any THREE of an island's nine send the train on (Finn, 2026-12-27: "make it so that maybe you only have to fill out like 3 things on the tree, but there are 9 to do or something. and they're all really good and you can
 // do them all if you want"). Mo's disc and Walt's rod are two of them (lenders.js: note()d, not kept here). Wren's drawings and Dot's flat are over and above.
@@ -48,6 +61,7 @@ export const THREE_OF = 3, NINE = {
   tutorial: ['race', 'signs', 'gull', 'record', 'mail', 'kite', 'mo', 'walt', 'finn'],
   wheelhouse: ['bread', 'hats', 'wood', 'lamp', 'sled', 'cans', 'fish', 'cocoa', 'bells'],      // (the bells and the fish are January's; the rest are open by the time the train is)
   highflange: ['posters', 'lost', 'road', 'cones', 'pig', 'maypole', 'express', 'throws', 'rolls'],
+  bridges: ['museum', 'buoys', 'sail', 'ups', 'ducks', 'ice', 'owls', 'tow', 'quarry'],
 };
 export const isDone = (id, state, noted) => id === 'mo' || id === 'walt' ? !!noted(id) : !!state.sides?.[id]?.done;
 export const hung = (map, state, noted) => (NINE[map] ?? []).filter(id => isDone(id, state, noted));

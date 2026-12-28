@@ -9495,10 +9495,10 @@ if (!process.env.MAP) { // The 8:15 (docs/train.md): its table holds what its ch
       for (const b of BOUGHS) { if (!TEACH[b.id]) bad.push(`nobody teaches ${b.id}`); for (const k of b.skills) if (!new RegExp(`\\b${k.id}: \\[|\\['${k.id}', '`).test(hung)) bad.push(`nothing hangs on the tree for ${k.id}`); }
       for (const k of ['sides', 'teachers']) if (!RIDER.includes(k)) bad.push(`${k} stays on the island it was saved on`);
     }
-    for (const q of L.SIDES[MAP_ID] ?? []) for (const [x, z] of [q.at, ...q.spots ?? [], q.end, q.home].filter(Boolean)) {
+    for (const q of L.SIDES[MAP_ID] ?? []) { if (q.dry) { W.dryLake('Big Lake'); W.setLake(20); } for (const [x, z] of [q.at, ...q.spots ?? [], q.end, q.home, q.boat, q.horse].filter(Boolean)) {
       let clear = 0; for (let a = 0; a < 12; a++) { const u = x + Math.sin(a * Math.PI / 6) * 1.8, v = z + Math.cos(a * Math.PI / 6) * 1.8; if ((q.frozen || W.surfaceAt(u, v) !== 'water') && !W.bikeBlocked(u, v, 0, W.height(u, v))) clear++; }
       if (W.surfaceAt(x, z) === 'water' !== !!q.frozen || clear < 4) bad.push(`${q.id} is hard to get to at ${x}, ${z}`);
-    }
+    } if (q.dry) W.setLake(0); }
   }
   if (bad.length) fail.push(`Story mode: ${bad.slice(0, 6).join('; ')}`);
   if (!process.env.MAP || here) console.log(`\nStory mode: ${YEAR.length} parts, ${Object.values(YEAR_STEPS).flat().length} steps${here ? `; ${ways} ways, ${(far / 1000).toFixed(1)} km` : ''}`);

@@ -7,7 +7,7 @@ import { set } from '../momentStage.js';
 import { solid, C, B } from '../second/solid.js';
 import { SLACK, FOLK as AT } from '../slackline.js';
 import { WHO } from '../slackfolk.js';
-import { WHO as SQUARE } from '../halfstepfolk.js';
+import { LOCALS } from './locals.js';
 import { can, mitten, jar as jamJar } from '../water/things.js';
 import { lantern, book as aBook } from '../momentThings.js';
 import { people, yours as island, three, board, note, noted, COAT, HAND } from './kit.js';
@@ -23,7 +23,7 @@ const PI = Math.PI, N = PI, JULY = 4.5;
 export const rider = { who: COAT, mark: null };
 export const start = D => D.P.gate;
 // Everybody of Slack Line's by the name they are called, as they are drawn there (slackfolk.js).
-const CAST = Object.fromEntries([...Object.values(WHO), SQUARE.perrin, SQUARE.olive].map(w => [w.n.replace('Mrs. ', ''), { kit: w.kit, look: w.look }]));
+const CAST = LOCALS;
 
 // A jam jar with something rolled up in it, on the brick it was left on.
 export const jarred = () => { const g = new THREE.Group(), glass = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.17, 18, 1, true).translate(0, 0.085, 0), new THREE.MeshLambertMaterial({ color: 0xcfe4e2, transparent: true, opacity: 0.34, depthWrite: false })), lid = solid([[C(0.062, 0.062, 0.024, 18), 0xb8402f, 0, 0.178, 0]]), roll = solid([[C(0.026, 0.026, 0.14, 12), 0xf3ecd8, 0, 0.08, 0, 0, 0, 0.12]]); g.add(roll, glass, lid); g.lid = lid; return g; };
@@ -91,10 +91,10 @@ export function steps(D) {
       for (const id of ['perrin', 'olive']) window.halfstep?.hide(id); P = standing(); let pick = null; const q = P.q, mine = {};
       if (!noted('low-leg')) { T.hide('plumb'); const s = bed(12.7, 43.4); mine.leg = folk('Plumb', s.x, s.z, D.toward(s.x, s.z, spots.leg.x, spots.leg.z)); }
       { const a = q.at(-1.5, 2.1), c = q.at(1.7, 2.5); mine.Perrin = folk('Perrin', a.x, a.z, q.yaw + PI + 0.4); mine.Olive = folk('Olive', c.x, c.z, q.yaw + PI - 0.5); }
-      for (const k of left()) D.offer(spots[k], W.take[k], () => { pick = k; }, 4);
+      const off = Object.fromEntries(left().map(k => [k, D.offer(spots[k], W.take[k], () => { pick = k; }, 4)]));
       while (left().length) {
         const d = k => Math.hypot(spots[k].x - D.me().x, spots[k].z - D.me().z), near = left().sort((a, c) => d(a) - d(c))[0]; D.goal(W.goals[near], spots[near], `${2 - left().length} of 2`);
-        if (pick && !noted(`low-${pick}`)) { const k = pick; pick = null; yield* D.aside(function* () { yield* (k === 'leg' ? leg(G, mine) : water(P, mine)); note(`low-${k}`); }); D.goal(null); if (k === 'leg') { give(state, 'winch'); mine.leg.leave(); T.hide('plumb', false); } } else pick = null;
+        if (pick && !noted(`low-${pick}`)) { const k = pick; pick = null; yield* D.aside(function* () { yield* (k === 'leg' ? leg(G, mine) : water(P, mine)); note(`low-${k}`); off[k](); }); D.goal(null); if (k === 'leg') { give(state, 'winch'); mine.leg.leave(); T.hide('plumb', false); } } else pick = null;
         yield* S.wait(0.3);
       }
       yield* S.wait(1.5);
@@ -102,15 +102,15 @@ export function steps(D) {
   }
   // The leg itself: sawn off a foot and a half short, on a stack of plates; and the steel foot that goes in there instead. drop(k): how far down the house has settled on it.
   const TALL = 0.6, legged = () => {
-    const f = bed(...LEG), done = noted('low-leg'), top = SLACK.y - 0.2, g = S.add(new THREE.Group()), h = top - f.y - TALL, post = solid([[C(0.13, 0.15, h, 10), 0x5a4634, 0, TALL + h / 2, 0], [C(0.152, 0.158, h * 0.5, 10), 0x3b3a2c, 0, TALL + h * 0.25, 0], [C(0.17, 0.17, 0.012, 16), 0xaab2b8, 0, TALL + 0.007, 0]]), hues = [0xf4f1e6, 0xf4f1e6, 0x8fb4c8, 0xf4f1e6, 0xe9c9a0, 0xf4f1e6, 0xc9dcc4], plates = solid([[C(0.24, 0.27, 0.1, 14), 0x6b6458, 0, 0.05, 0], ...Array.from({ length: 13 }, (_, i) => [C(0.17, 0.1, 0.022, 20), hues[(i * 3) % 7], 0.012 * Math.sin(i * 2.4), 0.115 + i * 0.0285, 0.012 * Math.cos(i * 1.7)])]);
+    const f = bed(...LEG), done = !!noted('low-leg'), top = SLACK.y - 0.2, g = S.add(new THREE.Group()), h = top - f.y - TALL, post = solid([[C(0.13, 0.15, h, 10), 0x5a4634, 0, TALL + h / 2, 0], [C(0.152, 0.158, h * 0.5, 10), 0x3b3a2c, 0, TALL + h * 0.25, 0], [C(0.17, 0.17, 0.012, 16), 0xaab2b8, 0, TALL + 0.007, 0]]), hues = [0xf4f1e6, 0xf4f1e6, 0x8fb4c8, 0xf4f1e6, 0xe9c9a0, 0xf4f1e6, 0xc9dcc4], plates = solid([[C(0.24, 0.27, 0.1, 14), 0x6b6458, 0, 0.05, 0], ...Array.from({ length: 13 }, (_, i) => [C(0.17, 0.1, 0.022, 20), hues[(i * 3) % 7], 0.012 * Math.sin(i * 2.4), 0.115 + i * 0.0285, 0.012 * Math.cos(i * 1.7)])]);
     const foot = new THREE.Group(); foot.add(solid([[C(0.3, 0.32, 0.05, 20), 0x4a5a66, 0, 0.025, 0], [C(0.1, 0.1, TALL - 0.08, 14), 0x5d6e7a, 0, TALL / 2, 0], [C(0.25, 0.25, 0.03, 22), 0x7b8a94, 0, TALL - 0.015, 0], ...[0, 1, 2, 3].map(i => [B(0.02, 0.3, 0.14), 0x4a5a66, 0.15 * Math.sin(i * PI / 2 + 0.8), 0.18, 0.15 * Math.cos(i * PI / 2 + 0.8), 0, i * PI / 2 + 0.8, 0])]));
     g.position.set(f.x, f.y, f.z); g.add(post, plates, foot); const G = { g, post, plates, foot, at: V(f.x, f.y, f.z), drop(k) { post.position.y = -0.11 * k; plates.scale.y = 1; } }; plates.visible = !done; foot.visible = done; G.drop(done ? 0 : 1); return G;
   };
   function* leg(G, mine) {
     const p = G.at, she = mine.leg, e = { x: p.x + 1.75, z: p.z + 0.12 }, E = D.eyes({ ...e, face: -PI / 2, h: 1.5, pitch: 0.2, turn: [1.6, 1.1], fov: 58 }), arm = K.hand(SKIN), cast = { Plumb: she, Casper: { see() {}, want: {}, at: () => bed(4, 41.3, 4.6) } }; S.add(new THREE.HemisphereLight(0xfff1dc, 0x9a8258, 0.6)); { const s = bed(11.9, 43); Object.assign(she.want, { x: s.x, z: s.z }); she.see(E.at); } K.eyes(E, 0.6);
-    T.mesh.plumb.lean(1, 0); yield* S.fade(0, 0.4); yield* S.wait(0.5); yield* K.turn(E, bed(9, 41.3, 5.2), 0.9, 62); yield* S.wait(0.5); yield* K.turn(E, p.clone().add(V(0, 0.3, 0)), 0.9, 46); yield* talk(E, cast, W.short, { stay: true });
+    T.mesh.plumb.lean(1, 0); yield* S.fade(0, 0.4); yield* S.wait(0.5); yield* K.turn(E, bed(9, 41.3, 6.0), 0.9, 66); yield* S.wait(0.5); yield* K.turn(E, p.clone().add(V(0, 0.3, 0)), 0.9, 46); yield* talk(E, cast, W.short, { stay: true });
     // Casper has the winch, up on the other side of the house, and pulls when you say.
-    yield* K.turn(E, bed(9, 41.3, 4.4), 0.7, 60); let k = 1; for (const to of [0.62, 0.28, 0]) { yield* S.press(W.pull); sound.creak?.(1); input.rumble(0.4, 0.3, 300); const a = k; for (let t = 0; t < 1.1;) { t += yield; k = lerp(a, to, ease(clamp(t / 1.1))); T.mesh.plumb.lean(k, 0.12 * Math.sin(t * 22) * (1 - t / 1.1)); G.drop(k); if (Math.random() < 0.12) sound.tock?.(0.3); } } T.lean(0, true); yield* talk(E, cast, W.up, { stay: true });
+    yield* K.turn(E, bed(9, 41.3, 5.6), 0.7, 66); let k = 1; for (const to of [0.62, 0.28, 0]) { yield* S.press(W.pull); sound.creak?.(1); input.rumble(0.4, 0.3, 300); const a = k; for (let t = 0; t < 1.1;) { t += yield; k = lerp(a, to, ease(clamp(t / 1.1))); T.mesh.plumb.lean(k, 0.12 * Math.sin(t * 22) * (1 - t / 1.1)); G.drop(k); if (Math.random() < 0.12) sound.tock?.(0.3); } } T.lean(0, true); yield* talk(E, cast, W.up, { stay: true });
     yield* K.turn(E, p.clone().add(V(0, 0.4, 0)), 0.7, 48); yield* K.choose(E, arm, [{ at: p.clone().add(V(0.1, 0.35, 0)), words: W.plates }], { near: 0.9, follow: 0.4 }); { const a = G.plates.position.clone(), to = V(1.0, 0, 0.75); for (let t = 0; t < 0.9;) { t += yield; const q = ease(clamp(t / 0.9)); G.plates.position.lerpVectors(a, to, q); G.plates.position.y += 0.16 * Math.sin(q * PI); arm.grip(G.plates.localToWorld(V(0.16, 0.3, 0)), E.p(0.42, -0.6, 0.02), V(0, 1, 0), 0.02, 0.8); } } sound.clank(); arm.hide();
     yield* S.press(W.foot); G.foot.visible = true; { const a = V(1.1, 0, -0.5); for (let t = 0; t < 0.9;) { t += yield; const q = ease(clamp(t / 0.9)); G.foot.position.lerpVectors(a, V(0, 0, 0), q); arm.grip(G.foot.localToWorld(V(0.1, 0.36, 0)), E.p(0.42, -0.6, 0.02), V(0, 1, 0), 0.05, 0.8); } } sound.clank(); input.rumble(0.6, 0.4, 90); arm.hide(); yield* S.wait(0.3);
     // The bead goes round the near side of it, where the post's shoe sits on the foot's plate.
