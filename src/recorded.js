@@ -10,12 +10,53 @@ export const ONCE = {
   cat_meow: [1, 0.11], dog: [3, 0.2], splash_big: [3, 0.24], arrow: [1, 0.3], lift_tower: [1, 0.1], thunder_near: [2, 0.25], thunder_far: [2, 0.07], train_pass: [1, 0.2], cheer_small: [3, 0.1],
   ice_groan: [3, 0.2], cow: [4, 0.08], sheep: [4, 0.07], hen: [2, 0.07], horse_breath: [2, 0.1], horse_whinny: [1, 0.07], hoof: [8, 0.22], board_slide: [5, 0.14],
 };
+// The bike's own (Finn's second and third lots, 2026-12-28): the same, played through sound.js's `out`, which takes the edge off.
+Object.assign(ONCE, {
+  trigger_pull: [5, 0.5], trigger_release: [5, 0.48], trigger_front_pull: [4, 0.32], trigger_front_release: [4, 0.39], trigger_modern_pull: [4, 0.27], trigger_modern_release: [4, 0.45],
+  thumbie_pull: [5, 0.45], thumbie_release: [5, 0.35], thumbie_front: [4, 0.32], grip_pull: [4, 0.27], grip_release: [4, 0.26], barend_click: [5, 0.2], downtube_click: [4, 0.25],
+  ratchet_pull: [5, 0.36], ratchet_release: [5, 0.28], friction_lever: [5, 0.32],
+  rear_wait_pull: [5, 0.1], rear_wait_release: [5, 0.1], front_wait_pull: [4, 0.1], front_wait_release: [4, 0.1],
+  climb_ramped: [5, 0.17], drop_ramped: [5, 0.27], climb_old: [5, 0.16], drop_old: [4, 0.21], climb_wide: [5, 0.1], front_climb: [5, 0.19], front_drop: [5, 0.27], shift_under_load: [4, 0.16],
+  pedal_after_one: [5, 0.15], pedal_after_many: [4, 0.13], pedal_after_both: [3, 0.12], chain_off: [2, 0.14], chain_back_on: [2, 0.2], chain_slap: [5, 0.1],
+  skid_dirt_start: [1, 0.1], skid_gravel_start: [3, 0.1], skid_pavement_start: [3, 0.1], skid_dirt_end: [3, 0.1], skid_gravel_end: [3, 0.1], skid_dirt_flick: [3, 0.1],
+  brake_rim_grab: [3, 0.06], brake_disc_grab: [3, 0.06], brake_lever_pull: [3, 0.06], brake_lever_release: [3, 0.05], brake_rim_squeal: [3, 0.05], brake_stop: [3, 0.08],
+  land_soft: [5, 0.42], land_mid: [5, 0.42], land_big: [5, 0.42], land_road: [5, 0.42], land_wood: [5, 0.38], land_snow: [4, 0.4], hop_up: [5, 0.08], root_bump: [5, 0.2], stone_ping: [5, 0.03],
+  rim_ding: [4, 0.25], pedal_tap: [5, 0.3], ring_on_log: [4, 0.25], clip_in: [4, 0.22], clip_out: [4, 0.2],
+  bell_brass: [2, 0.17], bell_copper: [2, 0.14], bell_small: [2, 0.2], bell_ping: [2, 0.24], bell_band: [2, 0.15],
+  kick_down: [4, 0.2], kick_up: [4, 0.3], kick_double: [3, 0.15], bike_lean: [4, 0.2], bike_lay: [4, 0.2], bike_pick_up: [4, 0.25],
+  allen_turn: [5, 0.5], torque_click: [4, 0.2], barrel_adjust: [5, 0.15], cassette_on: [2, 0.5], quick_link: [2, 0.5], crank_on: [2, 0.15], stem_set: [2, 0.2], seatpost_slide: [2, 0.2], grip_slide: [2, 0.2],
+  bar_tape: [2, 0.4], skewer_close: [2, 0.2], headset_press: [2, 0.8], stand_clamp: [2, 0.2], wheel_true: [2, 0.6], tire_on: [2, 0.16], cable_cut: [2, 0.7], housing_cut: [2, 0.6], cable_clamp: [2, 0.6],
+  pump_stroke: [5, 0.15], pedal_thread: [2, 0.6],
+});
+// A shifter's [back pulled, back let go, front pulled, front let go], by tune.js `clicks`.
+export const LEVER_TAKES = {
+  trigger: ['trigger_pull', 'trigger_release', 'trigger_front_pull', 'trigger_front_release'], modern: ['trigger_modern_pull', 'trigger_modern_release', 'trigger_front_pull', 'trigger_front_release'],
+  thumb: ['thumbie_pull', 'thumbie_release', 'thumbie_front', 'thumbie_front'], grip: ['grip_pull', 'grip_release', 'grip_pull', 'grip_release'],
+  barend: ['barend_click', 'barend_click', 'friction_lever', 'friction_lever'], downtube: ['downtube_click', 'downtube_click', 'friction_lever', 'friction_lever'],
+  ratchet: ['ratchet_pull', 'ratchet_release', 'ratchet_pull', 'ratchet_release'], friction: ['friction_lever', 'friction_lever', 'friction_lever', 'friction_lever'],
+};
+// A locked tyre on each ground, and how it starts and stops. Ice and water keep the skid the game makes itself.
+export const SKIDS = { dirt: 'skid_dirt', gravel: 'skid_gravel', grass: 'skid_loam', mud: 'skid_mud', sand: 'skid_sand', wetsand: 'skid_sand', rock: 'skid_rock', road: 'skid_pavement' };
+export const BELLS = { 'crane-suzu-riten': 'bell_brass', 'crane-karen': 'bell_copper', 'crane-e-ne': 'bell_ping', 'spurcycle-bell': 'bell_small', 'knog-oi': 'bell_band' };
+// What fitting a part sounds like in the workshop, by its slot; anything else is a hex key.
+export const FITTING = { tyres: 'tire_on', rims: 'wheel_true', spokes: 'wheel_true', nipples: 'wheel_true', hubs: 'skewer_close', skewers: 'skewer_close', cassette: 'cassette_on', chain: 'quick_link', cranks: 'crank_on', pedals: 'pedal_thread',
+  stem: 'stem_set', adapter: 'stem_set', grips: 'grip_slide', headset: 'headset_press', post: 'seatpost_slide', rearMech: 'cable_clamp', frontMech: 'cable_clamp', brakes: 'cable_clamp', shiftHousing: 'housing_cut', brakeHousing: 'housing_cut',
+  ferrules: 'cable_cut', frame: 'stand_clamp' };
+// Those of any ride, and those of a hand on this bike, fetched before they are wanted.
+const RIDING = ['land_soft', 'land_mid', 'hop_up', 'root_bump', 'chain_slap', 'climb_ramped', 'drop_ramped', 'front_climb', 'front_drop', 'rear_wait_pull', 'rear_wait_release', 'front_wait_pull', 'front_wait_release', 'pedal_after_one', 'pedal_after_both',
+  'brake_lever_pull', 'brake_lever_release', 'brake_stop', 'skid_dirt_start', 'skid_gravel_start', 'skid_pavement_start', 'skid_dirt_end'];
+export function forBike(ctx, clicks, cogs) {      // this bike's shifter first, then a kind at a time, so nothing waits behind them
+  if (ctx instanceof OfflineAudioContext) return;
+  [...new Set([...(LEVER_TAKES[clicks] ?? []), `climb_${cogs}`, cogs === 'old' ? 'drop_old' : 'drop_ramped', ...RIDING])].forEach((k, i) => setTimeout(() => fetchTakes(ctx, k), i * 150));
+}
 // Those in your own hands, fetched soon after the start, so the first one is already the real one.
 const SOON = ['ken_cup', 'ken_spike', 'ken_string', 'can', 'pour_coffee', 'cat_meow', 'dog', 'splash_big', 'zip', 'door'];
 // Going on: [how loud with all of it there, whether it draws back while you ride fast, as birds and brooks do].
 export const PLACES = {
   lift_ride: [0.11], lift_station: [0.12, true], train_ride: [0.12], market_night: [0.16, true], room_bar: [0.15, true], room_cafe: [0.14, true], room_shop: [0.12], street_day: [0.12, true], street_square: [0.13, true],
   dock: [0.14, true], fire_camp: [0.15, true], rain_roof: [0.18], rain_tent: [0.24], tub: [0.15, true], falls_near: [0.16, true], park_skate: [0.11, true], cat_purr: [0.24], board_roll: [0.3], reel: [0.09],
+  skid_dirt: [0.17], skid_dirt_soft: [0.17], skid_dirt_hard: [0.17], skid_gravel: [0.17], skid_loam: [0.17], skid_mud: [0.17], skid_sand: [0.17], skid_rock: [0.14], skid_pavement: [0.14], skid_wet_pavement: [0.14], skid_wood: [0.15], skid_snow: [0.17],
+  brake_rim: [0.1], brake_rim_hard: [0.1], brake_rim_wet: [0.1], brake_disc: [0.07], brake_disc_hard: [0.07], brake_disc_wet: [0.07], brake_coaster: [0.1],
 };
 const LAP = 1.5, EDGE = 0.06, KEEP = 60;                 // s: the end lapped into the start; what an mp3 may add at each end; how long a silent one is held on to
 
@@ -50,14 +91,17 @@ export async function fetchLoop(ctx, name) {
 
 // The places as one sound plays them. ask(name, k, rate) every frame it is wanted, k 0 to 1 how much of it there is; nothing asked, it fades out by itself
 // (`fed`). True once it is there to be heard. step(now): the silent ones stopped, and after a minute let go of.
-export function createPlaces(ctx, to) {
+// keep: how long a silent one is held on to (a skid can't be late, so the bike's are kept).
+export function createPlaces(ctx, to, keep = KEEP) {
   const on = {};
+  const load = name => { const p = on[name] ??= { gain: null }; return p.coming ??= fetchLoop(ctx, name).then(b => { p.buffer = b; }).catch(e => console.warn('No sound', name, e.message)); };
   return {
+    load,
     ask(name, k, { rate = 1, soft = 1, ease = 0.4 } = {}) {
       let p = on[name];
       if (!p) {
         if (k < 0.02) return false;
-        p = on[name] = { gain: null }; fetchLoop(ctx, name).then(b => { p.buffer = b; }).catch(e => console.warn('No sound', name, e.message));
+        load(name); p = on[name];
       }
       if (!p.buffer) return false;
       const now = ctx.currentTime;
@@ -73,7 +117,7 @@ export function createPlaces(ctx, to) {
       for (const name in on) {
         const p = on[name], idle = now - (p.idle ?? now); p.idle ??= now;
         if (p.src && idle > 4) { p.src.stop(); p.src = null; }
-        if (p.buffer && idle > KEEP) { p.gain?.disconnect(); delete on[name]; }
+        if (p.buffer && idle > keep) { p.gain?.disconnect(); delete on[name]; }
       }
     },
     draws: name => PLACES[name][1],

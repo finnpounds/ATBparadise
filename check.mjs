@@ -1380,6 +1380,12 @@ if (!process.env.MAP) {
   const [shown, tight] = JSON.parse(told.stdout || '[0,["nothing: it would not load"]]');
   console.log(`The world's own frames: ${WORLD_FRAMES.length} drawn, ${shown} with a maker to sell them.`);
   expect(!dumb.length && !tight.length && shown && !PARTS.frame.some(f => !BRANDS && WORLD_FRAMES.includes(f)), `the world's own frames: something missing on ${dumb.map(f => f.name).join(', ') || 'none'}; no room for a tire in ${tight.join(', ') || 'none'}`);
+  // The frames that came from real bikes, drawn again as our own (ownframes.js): with the makers on every one has a shape, a line and two bits of lore of its own, still room for a tire, and a saddle that goes low enough for a rider of 5'7".
+  const redrawn = `import { PARTS } from './src/catalogue.js'; import { room, lowestPost } from './src/geometry.js'; const on = PARTS.frame.filter(f => !f.id.startsWith('w-') && !f.with);
+    const said = on.flatMap(f => [f.says, ...(f.lore ?? [])]); console.log(JSON.stringify([on.length, said.length - new Set(said).size, on.filter(f => !f.look?.fresh || !f.says || f.lore?.length !== 2 || lowestPost(f) > 25 || !(room(f) >= (f.wheel === '700c' ? 25 : 48))).map(f => f.id)]))`;
+  const [ownFrames, saidTwice, unfinished] = JSON.parse(spawnSync('node', ['--input-type=module', '-e', redrawn], { env: { ...process.env, BRANDS: '1' }, encoding: 'utf8' }).stdout || '[0,0,["it did not run"]]');
+  console.log(`Frames drawn again as our own: ${ownFrames}.`);
+  expect(ownFrames && !saidTwice && !unfinished.length, `frames drawn again: ${saidTwice} lines said twice; something missing on ${unfinished.join(', ') || 'none'}`);
 }
 
 // Shops: every workshop has a shelf in its specialty, a free bin and jobs; wear and lube behave.
@@ -3236,7 +3242,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
       if (!list.length) bad.push(`${W.name} has none at restock ${r}`);
       for (const [k, o] of list.entries()) {
         sold.add(o.id);
-        const mark = (E.KINDS[W.kind] ?? E.BENTS[E.bentOf(i)]).mark, sum = f => o.parts.reduce((t, [s, , c]) => t + f(s, c), 0);
+        const mark = (E.KINDS[W.kind] ?? E.BENTS[E.bentOf(i)]).mark, sum = f => o.parts.reduce((t, [s, id, c]) => t + f(s, c, id), 0);
         priced &&= o.price > sum(E.tradeIn) && o.price < sum(E.price) * mark;
         const st = fresh(r * 4000 + 1), ride = k % 2 === 0, no = C.buyBike(st, o, ride, 'bought it');
         const mine = st.garage[0], held = REAL.filter(s => st.build[s] !== 'none').every(s => st.build[s] in st.owned[s]);
@@ -6354,6 +6360,15 @@ if (MAP_ID === 'homespoke') {
     expect(were > 0 && !alone.length, `the automatic shifted ${were} times and was felt ${alone.length}`);
     expect(rear.length === 1 && rear[0].weakMagnitude < 0.5 && rear[0].duration < 60, `a shift by hand should be one small tick, not ${JSON.stringify(rear)}`);
     expect(b.tune.rings.length < 2 || (front.length === 1 && front[0].strongMagnitude > rear[0].strongMagnitude), `a front shift felt as ${JSON.stringify(front)}`);
+    // Stopped, the lever is heard and felt as it moves, and the chain goes over at the first turn of the pedals with no second tick (Finn, 2026-12-27: "when you start pedaling, it shifts into that").
+    {
+      const said = [], loud = new Proxy(quiet, { get: (t, k) => /^shift(Wait|After)?$|^deadClick$/.test(k) ? (...a) => said.push(k) : t[k] });
+      const c = made(0, 0, 0, flat, tuneFor(STOCK)), S = createRiding({ bike: c, world: flat, sound: loud, settings: () => ({}), feel: () => feelOf({}), rumble: buzz }), on = (n, i) => { for (let k = 0; k < n; k++) { const at = { brake: 0, steer: 0, pedal: 0, ...i, ...(k ? { shift: 0 } : {}) }; S.step(at, 1 / 60); S.heard(at, 1 / 60, { pad }); } };
+      const rest = performance.now() + 60; while (performance.now() < rest);
+      c.auto = false; on(20, {}); felt.splice(0); said.splice(0); on(20, { shift: c.cog > 1 ? -1 : 1 });
+      const lever = `${said.splice(0)} ${felt.splice(0).length}`; on(90, { pedal: 1 }); const over = `${said.splice(0)} ${felt.splice(0).length}`;
+      expect(lever === 'shiftWait 1' && over === 'shiftAfter 0', `a gear picked while stopped: "${lever}" at the lever, "${over}" at the pedals`);
+    }
     const late = performance.now() + 60; while (performance.now() < late);
     buzz(pad, 0, 0.38, 35, true); const soon = performance.now() + 50; while (performance.now() < soon); buzz(pad, 0.8, 0.5, 140); buzz(pad, 0.5, 0.5, 90);
     expect(felt.length === 2, `a tick and then a landing: ${felt.length} felt, not 2`);
@@ -10664,11 +10679,13 @@ if (!process.env.MAP) {
   }
   {                           // the generated sounds (recorded.js): each file there, none left over, a loop that joins, a street only where there are houses
     const fs = await import('fs');
-    const { ONCE, PLACES, lapped } = await import('./src/recorded.js'), { streetAt } = await import('./src/earshot.js'), bad = [];
+    const { ONCE, PLACES, LEVER_TAKES, SKIDS, BELLS, FITTING, lapped } = await import('./src/recorded.js'), { streetAt } = await import('./src/earshot.js'), bad = [];
     const want = [...Object.entries(ONCE).flatMap(([k, [n]]) => n > 1 ? Array.from({ length: n }, (_, i) => `${k}_${String(i + 1).padStart(2, '0')}.mp3`) : [`${k}.mp3`]), ...Object.keys(PLACES).map(k => `${k}.mp3`)];
     const have = fs.readdirSync(new URL('sounds/made/', import.meta.url)).filter(f => f.endsWith('.mp3'));
     for (const f of want) if (!have.includes(f)) bad.push(`sounds/made/${f} is missing`);
     for (const f of have) if (!want.includes(f)) bad.push(`sounds/made/${f} is played by nothing`);
+    for (const k of [...Object.values(LEVER_TAKES).flat(), ...Object.values(BELLS), ...Object.values(FITTING)]) if (!ONCE[k]) bad.push(`${k} is asked for and is no sound`);
+    for (const k of Object.values(SKIDS)) if (!PLACES[k]) bad.push(`${k} is asked for and is no loop`);
     const wave = Float32Array.from({ length: 80000 }, (_, i) => Math.sin(i * 0.0137)), x = lapped(wave, 8000);
     if (Math.abs(x.at(-1) - x[0]) > 0.03) bad.push('a loop does not join its own start');
     const houses = n => Array.from({ length: n }, (_, i) => ({ x: i * 4, z: 0 }));
