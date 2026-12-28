@@ -10239,6 +10239,21 @@ const reach = (W, q) => [q.at, ...q.spots ?? [], q.end, q.home, q.boat, q.horse,
   if (here.length) { bad.push(...await tryGardens(world, P, G)); console.log(`\nGardens: ${Object.keys(G.GARDENS).filter(k => G.GARDENS[k]).join(', ')}`); }
   world.feetAt(was); if (bad.length) fail.push(`the gardens: ${bad.slice(0, 10).join('; ')}`);
 }
+// The sculptures (art.js), laid after all that: nothing moved, every one the plan asks for is there and named, clear of the trails, the water and each other's ground, and its plate and bench to be got to.
+{
+  const A = await import('./src/art.js'), { ARTSPOTS } = await import('./src/artSpots.js'), V = await import('./src/venues.js'), bad = [], was = world.feetAt(null), wet = (x, z) => ['water', 'ice'].includes(surfaceAt(x, z));
+  const placed = () => JSON.stringify([world.CAPS, world.STASHES, world.DROP_SPOTS, world.PLATES, world.SIGHTS, world.WORKSHOPS, world.CATS, world.ROCKS, world.LOGS, V.COURSES, V.WILD_RANGES.map(r => r.mat)]), had = placed(); A.layArt(world); if (placed() !== had) bad.push('laying them moved something');
+  const L = A.ART.all, names = Object.values(ARTSPOTS).flat().map(s => s.n); if (names.some(n => !n || n === 'undefined') || new Set(names).size !== names.length) bad.push('a title is missing or used twice'); if (Object.keys(MAPS).some(id => !MAPS[id].retired && !MAPS[id].alone && !ARTSPOTS[id]) || !L.length) bad.push('an island has none');
+  for (const o of L) {
+    const say = t => bad.push(`“${o.n}” (${o.k}) ${t}`), inIt = o.K.solid(o).map(([u, v]) => o.at(u, v));
+    for (const [x, z] of inIt) { const [d, p, i] = world.nearestPath(x, z); if (p && d < world.halfAt(p, i) + 0.35) say(`stands on ${p.name || 'a trail'}`); if (wet(x, z)) say('stands in water'); }
+    if (o.k === 'day' && (o.on?.length !== 12 || o.on.some(([x, z, a], i) => i && (Math.hypot(x - o.on[i - 1][0], z - o.on[i - 1][1]) > 6 || !Number.isFinite(a))))) say('is not twelve in a row');
+    if (o.on && o.k === 'floats') for (const [x, z, r] of o.on) { const [d, p, i] = world.nearestPath(x, z); if (p && d < world.halfAt(p, i) + r) say('has glass on the trail'); }
+    if (['floats', 'half'].includes(o.k) && world.waterAt(o.x, o.z) < 0) say('is not by water'); if (o.plate && (blocked(o.plate.x, o.plate.z, 0) || wet(o.plate.x, o.plate.z))) say('has a plate you can’t get to');
+    for (const s of o.seats) if (o.bench === s ? blocked(s.x + Math.sin(s.a) * 1.2, s.z + Math.cos(s.a) * 1.2, 0) || wet(s.x, s.z) : wet(s.x, s.z)) say('has a seat you can’t get to'); if (Math.abs(world.height(o.x, o.z, false) - o.y) > 0.01 && !['floats', 'half'].includes(o.k)) say('is not on the ground');
+  }
+  console.log(`\nSculptures: ${A.ART.works.length}${A.ART.yards.length ? `, and ${A.ART.yards[0].n}` : ''}`); world.feetAt(was); if (bad.length) fail.push(`the sculptures: ${[...new Set(bad)].join('; ')}`);
+}
 { // Story mode's July: what there is to do on the bed of Big Lake, with the water off it (world.js dryLake). Last of all: it is for good.
   const { SIDES, KEEPERS } = await import('./src/year/sidelist.js'), dry = [...SIDES[MAP_ID] ?? [], ...KEEPERS[MAP_ID] ?? []].filter(q => q.dry); if (dry.length) { world.dryLake('Big Lake'); world.setLake(20); const bad = dry.flatMap(q => reach(world, q)); if (bad.length) fail.push(`the dry lake: ${bad.join('; ')}`); console.log(`\nThe dry lake: ${dry.length} things to do on its bed`); }
 }
