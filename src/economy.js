@@ -27,7 +27,7 @@ export const STOVE_PRICE = 18, BEANS_PRICE = 5, BEANS_POTS = 3;   // a camp stov
 // The wheel builder: lacing a wheel (any change of rim, spokes, hub or lacing, or the wheel size), truing the wheels.
 // The framebuilder (WORKSHOPS kind 'frames'): cold-setting a steel frame's rear end to a new width, brazing disc tabs on
 // a steel frame and its fork, moving a steel frame's rim brake posts up 12.5 mm for 650b wheels.
-export const BUILD_PRICE = 4, TRUE_PRICE = 1, COLDSET_PRICE = 5, BRAZE_PRICE = 15, POSTS_PRICE = 12;
+export const BUILD_PRICE = 4, TRUE_PRICE = 1, COLDSET_PRICE = 5, BRAZE_PRICE = 15, POSTS_PRICE = 12, DIMPLE_PRICE = 6;
 export const COFFEE_LASTS = 180;    // seconds of extra power from one coffee
 
 // Beer and cigarettes, sold with the other supplies at the co-op and the sheds (shopkeep.js fridge), used when stopped (Enter) or from the

@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import { buildStand, CLAMP } from './itemMesh.js';
 import { BOOK } from './buildbook.js';
 import { TRICKS, kendamaDone } from './activities.js';
-import { SLOTS, TABS, WHEEL, LACING, lacingOf, PARTS, PRESETS, FIT, fitOf, SPACER_COLOURS, psiFor, why, needs, gearing, resolve, withPart, normalise, title, detail, unpack, coloursOf, mostOn650, COAT, SCHEMES, DECALS, coatOf, BAGS, TWIN, placeOf, bagRoom } from './catalogue.js';
+import { SLOTS, TABS, WHEEL, LACING, lacingOf, PARTS, PRESETS, FIT, fitOf, SPACER_COLOURS, psiFor, why, needs, gearing, resolve, withPart, normalise, title, detail, unpack, coloursOf, mostOn650, canDimple, dimpled, COAT, SCHEMES, DECALS, coatOf, BAGS, TWIN, placeOf, bagRoom } from './catalogue.js';
 import * as FB from './framebuild.js';
 import { ROOM, spareBike, store, swap, worth, bikeName, hang, takeDown, WALL, toBin, fromBin, binned, spares, bin, missing, whole, takeOff, putOn, fitsGap, onBike, REAL,
   WHEELSET, WHEELSETS, keepWheels, spareWheels, wheelsOn, wheelsApart, partIn, framePile, buildPlan, buildUp } from './garage.js';
@@ -66,7 +66,7 @@ import { legendRoom } from './legendMesh.js';
 import { COURSES as PAINT_COURSES, recKey } from './paintball.js';
 import { roastOf, addBeans, ROAST_POTS, ISLAND_PRICE } from './roasts.js';
 import { SHELTERS, SLEEPING, bagId, bagOf, ownsBag, takeBag, CHAIRS, CAMPSITES, camp, kitSize, kitRoom } from './camp.js';
-import { WIDE_SHOPS, shelf, bins, shy, known as seenBy, visit as dropIn, backRoom, backOf, groupsets, dealt, rack, RACKS, lightRack, brakeRack, KINDS, BENTS, bentOf, freeBin, jobs, restock, tradeIn, KIT_PRICE, LUBE_PRICE, LUBE_LASTS, COFFEE_PRICE, COFFEE_LASTS, MAP_PRICE, PAINT_PRICE, DECAL_PRICE, BUILD_PRICE, TRUE_PRICE, COLDSET_PRICE, BRAZE_PRICE, POSTS_PRICE, STOVE_PRICE, BEANS_PRICE, BEANS_POTS,
+import { WIDE_SHOPS, shelf, bins, shy, known as seenBy, visit as dropIn, backRoom, backOf, groupsets, dealt, rack, RACKS, lightRack, brakeRack, KINDS, BENTS, bentOf, freeBin, jobs, restock, tradeIn, KIT_PRICE, LUBE_PRICE, LUBE_LASTS, COFFEE_PRICE, COFFEE_LASTS, MAP_PRICE, PAINT_PRICE, DECAL_PRICE, BUILD_PRICE, TRUE_PRICE, COLDSET_PRICE, BRAZE_PRICE, POSTS_PRICE, DIMPLE_PRICE, STOVE_PRICE, BEANS_PRICE, BEANS_POTS,
   BEER_PRICE, BEERS_IN, SMOKES_PRICE, SMOKES_IN, BUZZ_LASTS, STEADY_LASTS, LUNGS_PER } from './economy.js';
 import { tunable, spools, recable, clipIns, service, serviced, fridge, hello } from './shopkeep.js';
 import { ROLL_PRICE, TUBE_PRICE, PATCH_PRICE, PATCHES_IN, LINK_PRICE, LINKS_IN, SPOKE_PRICE, SPOKES_IN, PLUG_PRICE, PLUGS_IN, TUBELESS_PRICE, SPLIT_PRICE, SEALANT_PRICE, VALVES_PRICE, TOPUP_PRICE, SEALANT_LASTS,
@@ -1148,7 +1148,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     // for 650b. Only steel: aluminium and titanium can't be cold-set or brazed. The work stays with the frame on this build.
     const frameWork = () => {
       const f = partOf('frame', build.frame), m = p.frame.mods, steel = f.metal === 'steel';
-      return head('Framebuilder') + (!steel ? none(`The ${title(f)} is ${f.metal}: it can't be cold-set or brazed. A steel frame can.`) : ''
+      return head('Framebuilder') + (!steel ? none(`The ${title(f)} is ${f.metal}: it can't be bent or brazed. A steel frame can.`) : ''
         + [126, 130, 135].filter(w => w !== p.frame.rear).map(w => item(`data-service="cold" data-width="${w}"`, `Bend · ${COLDSET_PRICE}`, state.caps >= COLDSET_PRICE,
           `Cold-set the frame to ${w} mm`, `Bends the steel rear stays from ${p.frame.rear} mm, to take a ${w} mm hub`)).join('')
         + (f.mounts !== 'rim' ? '' : m.disc ? none('Disc tabs brazed on: the frame and fork take disc brakes, and rim brakes still.')
@@ -1157,6 +1157,9 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         + (f.wheel !== '26' || f.mounts === 'disc' ? '' : m.posts ? none('Brake posts moved up 12.5 mm: V-brakes reach 650b rims (not 26" ones); cantilevers reach either.')
           : item('data-service="posts"', `Braze · ${POSTS_PRICE}`, state.caps >= POSTS_PRICE, 'Move the brake posts up for 650b',
             'Cuts the brake posts off the seat stays and fork legs and brazes them back on 12.5 mm higher, so V-brakes reach a 650b rim and cantilever pads sit square. After that a V-brake can\'t reach a 26" rim'))
+        + (!canDimple(f) ? '' : m.dimple ? none('Chainstays dimpled: it takes tires up to 2.8" wide.')
+          : item('data-service="dimple"', `Dimple · ${DIMPLE_PRICE}`, state.caps >= DIMPLE_PRICE, 'Dimple the chainstays',
+            'Squeezes the stays in beside the back tire, with the paint touched up. The fork already has the room, so tires up to 2.8" wide then go on, or about 2.1" on 650b wheels'))
         + none('650b wheels go in under Bike › Wheels and tyres, at any wheel builder.'))
         + bench();
     };
@@ -1284,7 +1287,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       if (f.wheel !== '26' || f.fatTyres) return '';   // a fat bike's frame is built round its own fat wheels
       return head('Wheel size') + `<li class="lace" data-wheel="${now === '26' ? '650b' : '26'}"><b>Wheels</b> ${['26', '650b'].map(w =>
         `<button data-wheel="${w}" class="${now === w ? 'on' : ''}">${w === '26' ? '26"' : '650b'}</button>`).join(' ')}</li>`
-        + none(`A 26" frame takes 650b wheels with tyres up to ${mostOn650(f)} mm (a 650b × 42 stands as tall as a 26 × 2.1). Cantilever pads slide up to reach the rims; V-brakes need a framebuilder to move the posts up; disc brakes don't mind.`);
+        + none(`A 26" frame takes 650b wheels with tyres up to ${mostOn650(dimpled(f, build))} mm (a 650b × 42 stands as tall as a 26 × 2.1). Cantilever pads slide up to reach the rims; V-brakes need a framebuilder to move the posts up; disc brakes don't mind.`);
     };
     // A place's parts, in the order you want them (Finn, 2026-12-22: "I love having a ton of items, but scrolling through all of them is a
     // little redundant"): what goes on this bike, the rest of yours, then what you have not found, folded away until asked for. A part
@@ -2518,12 +2521,12 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       if (d.service === 'full') { const o = service(shop, state); if (o) { serviced(state, o); sound.tuneUp(); say('Full service', 'Good as new. Mind the first corner, the brakes bite'); } }
       if (d.service === 'wash') { state.caps -= WASH_PRICE; state.dirt = 0; }
       if (offer) { rebuild(); say(ours ? `Bought for the ${ours.bike.name} · ${S.toFit(ours.at).length} to go` : d.buy ? `Bought · ${Math.round(offer.condition * 100)}% condition · in your spares` : 'Taken from the free bin', title(PARTS[offer.slot].find(q => q.id === offer.id))); }
-      if (d.service === 'disc' || d.service === 'posts') {   // brazing: the frame takes disc brakes, or its rim brakes reach 650b
-        state.caps -= d.service === 'disc' ? BRAZE_PRICE : POSTS_PRICE;
+      if (d.service === 'disc' || d.service === 'posts' || d.service === 'dimple') {   // brazing: the frame takes disc brakes, or its rim brakes reach 650b; or the stays squeezed in for a wider tire
+        state.caps -= { disc: BRAZE_PRICE, posts: POSTS_PRICE, dimple: DIMPLE_PRICE }[d.service];
         const b = getBuild();
         setBuild(normalise({ ...b, mods: { ...b.mods, [b.frame]: { ...b.mods?.[b.frame], [d.service]: true } } }, owns));
         rebuild();
-        say(d.service === 'disc' ? 'Disc tabs brazed on' : 'Brake posts moved up', d.service === 'disc' ? 'Fit disc brakes, a disc hub and a rotor under Bike › Brakes and Wheels and tyres' : 'V-brakes now reach 650b rims');
+        d.service === 'dimple' ? say('Chainstays dimpled', 'Tires up to 2.8" wide go on now, under Bike › Wheels and tyres') : say(d.service === 'disc' ? 'Disc tabs brazed on' : 'Brake posts moved up', d.service === 'disc' ? 'Fit disc brakes, a disc hub and a rotor under Bike › Brakes and Wheels and tyres' : 'V-brakes now reach 650b rims');
       }
       if (d.service === 'cold') {           // bend the stays: the frame now takes hubs of the new width
         state.caps -= COLDSET_PRICE;

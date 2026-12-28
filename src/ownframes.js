@@ -88,6 +88,8 @@ const OWN = {
 
 // No fat tubes on any of them (Finn, 2026-12-28, of the first pictures of the fat aluminum ones: "these all look really ugly to me, I think the big tubes just aren't my thing").
 const THIN = 1.05;
+// A little more room for tires than the real ones had, in mm (Finn, 2026-12-28: "a little more clearance on old frames (or have the option to bend frame/dimple chainstays)"; the option is DIMPLED in catalogue.js).
+const MORE = 5;
 // How far up the saddle sits, at its lowest, over where a post is drawn (mm, geometry.js lowestPost). A flat top tube makes a tall frame: past this one slopes a little, so that a rider of 5'7" still gets the saddle where the legs want it.
 const LOWEST = 25;
 
@@ -96,7 +98,7 @@ const LOWEST = 25;
 export function redraw(f) {
   const own = OWN[f.id]; if (!own) return;
   const [color, second, mine = {}, look = {}] = own, [house, style] = HOUSE[f.by] ?? [{ keep: true }, {}], { keep, level, lift = 0, ...n } = { ...house, ...mine };
-  const front = q => (clearances(q).front - RIM[q.wheel]) * 1000, had = Math.min(room(f) + 0.5, f.plus || f.fatTyres ? Infinity : f.mounts === 'rim' ? 72 : 76);   // (76: a 65 mm tire on the widest rim, which only disc frames take)
+  const front = q => (clearances(q).front - RIM[q.wheel]) * 1000, had = f.plus || f.fatTyres ? room(f) + 0.5 : Math.min(room(f) + 0.5 + MORE, 76);   // (76: a 2.8" tire on a 30 mm rim, once a framebuilder has dimpled the chainstays)
   if (color != null) f.color = color;
   f.fat = Math.min(f.fat, THIN); delete f.triple; delete f.forkColor; delete f.above;
   if (!keep && f.wheel !== '20') {
@@ -107,6 +109,7 @@ export function redraw(f) {
     while (front(f) < had && f.headTube > 0.08) f.headTube -= 0.0004;
     f.seatTube = (f.stack - f.drop * Math.sin(rad(f.headAngle))) / Math.sin(rad(f.seatAngle)) * level;
     while (lowestPost(f) > LOWEST && f.seatTube > 0.4) f.seatTube -= 0.004;
+    if (f.takes && !f.plus) f.takes = Object.fromEntries(Object.entries(f.takes).map(([w, mm]) => [w, mm + MORE]));
     while (room(f) < Math.floor(had) && f.chainstay < 0.52) f.chainstay += 0.002;
   }
   const [says, ...lore] = TALES[f.id]; f.says = says; f.lore = lore;

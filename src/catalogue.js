@@ -1818,17 +1818,23 @@ const rearOf = (frame, build) => +build?.cold?.[frame.id] || frame.rear;
 // What the framebuilder has done to a frame on this build (build.mods, by frame id): disc tabs brazed on (disc), the rim
 // brake posts moved up 12.5 mm for 650b (posts). Kept with the build, as cold-setting is.
 export const modsOf = (frame, build) => build?.mods?.[frame.id] ?? {};
+// Dimpled chainstays (mods.dimple; Finn, 2026-12-28: "a little more clearance on old frames (or have the option to bend frame/dimple chainstays)"). What stops an old frame at 65 mm is its stays, not its fork, so a
+// framebuilder squeezes them in beside the tire and a steel frame then takes a plus tire, as far as its fork crown lets it (room()). Drawn as a plus frame is: stays pressed flat, and out round the tire.
+// canDimple: whether that would gain it anything. dimpled: the frame as it is on this build. DIMPLE_650: what it gains on 650b wheels in a 26" frame, mm (a guess).
+export const DIMPLE_650 = 7;
+export const canDimple = f => f.metal === 'steel' && !f.plus && !f.fatTyres && !f.bed && !f.takes && f.wheel !== '20' && PARTS.tyres.some(t => t.fit[f.wheel]?.[1] > 65 && t.fit[f.wheel][1] + 2.5 <= room(f));   // (2.5: what it spreads on a 25 mm rim)
+export const dimpled = (frame, build) => modsOf(frame, build).dimple && canDimple(frame) ? { ...frame, plus: true, dimple: true } : frame;
 export const mountsOf = (frame, build) => frame.mounts === 'rim' && modsOf(frame, build).disc ? 'both' : frame.mounts;
 // 650b conversions (Finn, 2026-12-19): a 26" frame can run 650b wheels (build.wheel). A 650b rim (584 mm bead seat) is
 // 25 mm bigger round than a 26" one (559), so the tyre must be 12.5 mm less tall to clear the fork crown, seat-stay bridge
-// and chain stays: a 26" frame here clears about a 26 × 2.2 (56 mm, from memory), so up to a 650b × 43, and a 650b × 42
+// and chain stays: a 26" frame here clears about a 26 × 2.35 (60 mm; 56 until Finn asked for a little more on old frames, 2026-12-28), so up to a 650b × 47, and a 650b × 42
 // stands about as tall as the 26 × 2.1 it replaces. Rim brake pads must sit 12.5 mm higher: cantilever pads slide up
 // their arms' slots (bolted high they bite a little weaker), V-brake pads can't go that far, so V-brakes need the
 // framebuilder to move the posts up, after which they no longer reach a 26" rim. Disc brakes don't care.
-export const CLEAR_26 = 56, LIFT_650 = 12.5;
+export const CLEAR_26 = 60, LIFT_650 = 12.5;
 export const wheelOf = (frame, build) => frame.wheel === '26' && !frame.fatTyres && build?.wheel === '650b' ? '650b' : frame.wheel;   // not a fat bike
 // The widest tyre a 26" frame takes on 650b wheels: what its maker says, where they do, or CLEAR_26 less LIFT_650.
-export const mostOn650 = frame => frame.takes?.['650b'] ?? Math.floor(CLEAR_26 - LIFT_650);
+export const mostOn650 = frame => frame.takes?.['650b'] ?? Math.floor(CLEAR_26 - LIFT_650) + (frame.dimple ? DIMPLE_650 : 0);
 const converted = (frame, build) => wheelOf(frame, build) !== frame.wheel;
 // The spoke count of a wheel: the most holes that the rim and hub both come drilled for.
 export const holesOf = (rim, hub) => Math.max(0, ...rim.holes.filter(h => hub.holes.includes(h)));
@@ -1853,7 +1859,7 @@ const spaced = (frame, rear, hub) => hub.width === rear || (frame.metal === 'ste
 // Whether a stem goes on by way of a quill adapter: a threadless one on a threaded steerer (a Bullmoose bar is its own stem).
 const adapting = (frame, stem, bars) => frame.threaded && stem.kind === 'threadless' && bars.type !== 'bullmoose';
 export function why(slot, part, build) {
-  const on = s => find(s, build[s]) ?? find(s, STOCK[s]), frame = on('frame'), disc = on('brakes').type === 'disc', inch = x => x === 1 ? '1"' : '1⅛"';
+  const on = s => find(s, build[s]) ?? find(s, STOCK[s]), frame = dimpled(on('frame'), build), disc = on('brakes').type === 'disc', inch = x => x === 1 ? '1"' : '1⅛"';
   if (slot === 'brakes') {                    // the frame's mounts; hydraulic levers come only for flat bars here
     if (part.id === 'none') return on('cassette').kind === 'fixed' || on('hubs').coaster ? null : 'no brakes: only a fixed gear or a coaster hub can be slowed by the legs';
     const mounts = mountsOf(frame, build), posts = modsOf(frame, build).posts, v = part.type === 'v' || part.type === 'mini-v';
@@ -1889,7 +1895,7 @@ export function why(slot, part, build) {
     if (frame.wheelF && !part.fit[frame.wheelF]) return `not made in ${wheelName(frame.wheelF)}, for the front wheel`;
     const w = Math.max(part.fit[wheel][1], part.fit[frame.wheelF]?.[1] ?? 0), inner = on('rims').inner, [lo, hi] = tyreRange(inner);
     if (converted(frame, build) && w > mostOn650(frame)) return `too tall for ${frame.takes ? `the ${frame.name}` : 'a 26" frame'} on 650b wheels: it rubs the fork crown (up to ${mostOn650(frame)} mm fits)`;
-    if (tooFat(frame, w, wheel) && !(frame.plus && w <= PLUS_MOST)) return `${part.fit[wheel][0]}: a ${w <= PLUS_MOST ? 'plus' : 'fat'} bike tyre, far too wide for this frame`;
+    if (tooFat(frame, w, wheel) && !(frame.plus && w <= PLUS_MOST)) return `${part.fit[wheel][0]}: a ${w <= PLUS_MOST ? 'plus' : 'fat'} bike tyre, too wide for this frame${canDimple(frame) && w <= room(frame, wheel) ? ' (a framebuilder can dimple the chainstays)' : ''}`;
     if (w > (frame.takes?.[wheel] ?? Infinity)) return `${part.fit[wheel][0]}: wider than ${frame.brand} says the ${frame.name} takes (up to ${frame.takes[wheel]} mm)`;
     const fits = room(frame, wheel), wide = w + 0.4 * (inner - 19);   // as wide as it stands on this rim (resolve)
     if (wide > fits) return `${Math.round(wide)} mm wide on this rim: it rubs the ${frame.name}'s fork crown or tubes (up to ${fits} mm fits)`;
@@ -2028,7 +2034,7 @@ export function needs(build, slot, id, has) {
 export function resolve(build) {
   const b = normalise(build), p = { fit: b.fit, lacing: b.lacing, coat: b.coat ?? COAT };
   for (const slot in SLOTS) p[slot] = find(slot, b[slot]);
-  p.frame = { ...p.frame, rear: rearOf(p.frame, b), wheel: wheelOf(p.frame, b), mounts: mountsOf(p.frame, b), mods: modsOf(p.frame, b), converted: converted(p.frame, b) };
+  p.frame = { ...dimpled(p.frame, b), rear: rearOf(p.frame, b), wheel: wheelOf(p.frame, b), mounts: mountsOf(p.frame, b), mods: modsOf(p.frame, b), converted: converted(p.frame, b) };
   // A tyre measures about 0.4 mm wider for each mm of rim width over the 19 mm it is sized on (Continental).
   const [size, nominal] = p.tyres.fit[p.frame.wheel], width = Math.round((nominal + 0.4 * (p.rims.inner - 19)) * 10) / 10;
   p.tyres = { ...p.tyres, size, width };
@@ -2184,7 +2190,7 @@ export function detail(slot, p, build) {
   const bits = p.id === 'none' ? () => [] : {
     frame: () => [p.year, p.size, mountsOf(p, build) === 'disc' ? 'disc only' : mountsOf(p, build) === 'both' ? 'disc or rim brakes' : null,
       `${wheelName(p.wheel)} ${p.wheelF ? 'back wheel, 20" front' : 'wheels'}${build.frame === p.id && wheelOf(p, build) !== p.wheel ? `, running ${wheelName(wheelOf(p, build))}` : ''}`,
-      modsOf(p, build).disc ? 'disc tabs brazed on' : null, modsOf(p, build).posts ? 'brake posts moved up' : null, p.bed ? `${US.inches(p.bed.l * 100)} × ${US.inches(p.bed.w * 100)} in load bed` : null, `${+build.cold?.[p.id] || p.rear} mm rear`, p.dropout === 'vertical' ? null : `${p.dropout} dropouts`, p.metal === 'steel' ? null : p.metal, `${p.steerer === 1 ? '1"' : '1⅛"'} ${p.threaded ? 'threaded' : 'threadless'}`],
+      modsOf(p, build).disc ? 'disc tabs brazed on' : null, modsOf(p, build).posts ? 'brake posts moved up' : null, modsOf(p, build).dimple ? 'chainstays dimpled' : null, p.bed ? `${US.inches(p.bed.l * 100)} × ${US.inches(p.bed.w * 100)} in load bed` : null, `${+build.cold?.[p.id] || p.rear} mm rear`, p.dropout === 'vertical' ? null : `${p.dropout} dropouts`, p.metal === 'steel' ? null : p.metal, `${p.steerer === 1 ? '1"' : '1⅛"'} ${p.threaded ? 'threaded' : 'threadless'}`],
     tyres: () => [p.fit[wheelOf(frame, build)]?.[0] ?? (p.fit['26'] ?? Object.values(p.fit).at(-1))[0], frame.wheelF && p.fit[frame.wheelF] ? `${p.fit[frame.wheelF][0]} front` : null, p.studs ? 'studded' : null, `${p.wall} wall`],
     bars: () => (p.type === 'drop' ? [`${p.width} mm drop bar`, p.flare ? `${p.flare}° flare` : null]
       : [`${p.width} mm`, `${p.rise} mm rise`, `${p.sweep}° sweep`]).concat(`${p.clamp} mm clamp`),

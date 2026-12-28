@@ -43,10 +43,13 @@ Frames of our own. Only with `?brands` in the address until Finn says otherwise,
     Threecorner then got a small tube back, in the other corner (Finn, the same day: "for threecorner, put that little thing in the middle of the frame between the toptube and seattube, and bend that towards the sear collar a bit. that would
     look nice"): from the top tube to the seat tube, 15 mm thick, bowed toward the seat collar (`more` with `bend`, `moretubes.js`). A frame bag starts ahead of it. Finn has not seen it drawn yet.
     measure is Thistledown: "the thistledown frames look really good" (lugs, `slim` 0.88, cream panels, long stays).
-  - **What must not break**: ids, wheel size, brakes, axle spacing and steerer are as they were, and every tire and rim that went on a frame before still goes on (about 30,000 pairs compared, old against new, 2026-12-28). A bike somebody
+  - **What must not break**: ids, wheel size, brakes, axle spacing and steerer are as they were, and every tire and rim that went on a frame before still goes on, and more besides (about 30,000 pairs compared, old against new, 2026-12-28). A bike somebody
     owns looks and rides differently; it does not come apart.
   - **Each steers as it did**: the first redraw made a third of them quicker or calmer, and the starting bike (the Cordillera) twitchy. `redraw` now keeps every frame's trail and lets the head angle follow the new fork, with at most 10 mm more
     rake than before (Thistledown's keep their long curve). Two of 104 steer more than a tenth differently, both Thistledowns, a little calmer. check.mjs's test loop is what caught it.
+  - **More room for tires** (Finn, the same day: "more large tires because they're awesome. a little more clearance on old frames (or have the option to bend frame/dimple chainstays)"; both): every redrawn frame that isn't a plus or fat bike
+    takes 5 mm more than the real one did (`MORE`), up to 76 mm of fork, and a 26" frame on 650b wheels takes 47 mm, not 43. A framebuilder dimples a steel frame's chainstays (`mods.dimple`, `dimpled` in catalogue.js, 6 caps, kept with the
+    build): it is then a plus frame, so 2.6" and 2.8" tires go on, and 54 mm on 650b. The stays are pressed flat beside the tire as a plus frame's are. Aluminum and titanium can't. Not offered where it would gain nothing.
   - **The saddle still gets low enough**: a flat top tube makes a tall frame, and the first redraw left four Thistledowns too tall for the 5'10" rider the game starts with. `LOWEST` slopes a top tube just enough (the Slugstone 9 degrees, most
     under 3) for anybody from 5'7" up. Below that, 30 of the 104 leave the saddle high; before the redraw it was from 5'5" down.
   - **A guess, unfelt**: the lengths. Longer stays climb and turn a little differently.

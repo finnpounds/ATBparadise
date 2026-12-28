@@ -770,11 +770,15 @@ for (const frame of PARTS.frame) expect(options('tyres', normalise({ frame: fram
   }
   const inners = [...new Set(PARTS.rims.map(r => r.inner))], catalogued = new Set(PARTS.frame);
   let tried = 0, worst = Infinity, tight = Infinity;
-  for (const frame of frames) {
+  const { canDimple, dimpled } = await import('./src/catalogue.js');
+  // canDimple frames go round twice: as they are, and with the chainstays dimpled for a plus tire (mods.dimple).
+  let dimples = 0, gained = 0;
+  for (const [bare, dimple] of frames.flatMap(f => catalogued.has(f) && canDimple(f) ? [[f, false], [f, true]] : [[f, false]])) {
+    const mods = dimple ? { mods: { [bare.id]: { dimple: true } } } : {}, frame = dimpled(bare, mods); let wider = 0;
     const wheels = frame.wheel === '26' && !frame.fatTyres ? ['26', '650b'] : [frame.wheel];
     for (const wheel of wheels) {
       const rim = PARTS.rims.find(r => r.sizes.includes(wheel) && !r.fat) ?? PARTS.rims[0];
-      const build = { ...STOCK, frame: frame.id, rims: rim.id, ...(wheel !== frame.wheel ? { wheel } : {}) };
+      const build = { ...STOCK, frame: frame.id, rims: rim.id, ...mods, ...(wheel !== frame.wheel ? { wheel } : {}) };
       const ok = [];
       for (const t of PARTS.tyres) for (const inner of inners) {
         if (!(wheel in t.fit)) continue;
@@ -782,17 +786,18 @@ for (const frame of PARTS.frame) expect(options('tyres', normalise({ frame: fram
         if (!r) continue;
         const b = { ...build, rims: r.id }, width = t.fit[wheel][1] + 0.4 * (inner - 19);
         // why() finds a frame by id, so the framebuilder's drawings (not in the catalogue) go by room() and the fat tyre and rim rules
-        if (catalogued.has(frame) ? why('tyres', t, b) || why('rims', r, b) : width > room(frame, wheel) || t.fit[wheel][1] > 65 || r.fat) continue;
+        if (catalogued.has(bare) ? why('tyres', t, b) || why('rims', r, b) : width > room(frame, wheel) || t.fit[wheel][1] > 65 || r.fat) continue;
         const g = gaps({ ...frame, wheel }, width);
         expect(g.crown >= 0.0059 && g.down >= 0.0059 && g.seat >= 0.0029,
           `${title(frame)} with the ${title(t)} (${width.toFixed(1)} mm on a ${inner} mm rim) clips: crown ${(g.crown * 1000).toFixed(1)}, down tube ${(g.down * 1000).toFixed(1)}, seat tube ${(g.seat * 1000).toFixed(1)} mm`);
         const air = beside({ ...frame, wheel }, width);
         expect(air >= 0, `${title(frame)} with the ${title(t)} (${width.toFixed(1)} mm) rubs a stay, a fork blade or the chain by ${(-air * 1000).toFixed(1)} mm`);
         worst = Math.min(worst, g.crown, g.down, g.seat); tight = Math.min(tight, air);
-        ok.push(t.id); tried++;
+        ok.push(t.id); tried++; if (dimple && wheel === frame.wheel && t.fit[wheel][1] > 65) wider++;
       }
       if (wheel === frame.wheel) expect(ok.length > 0, `no tyre clears ${title(frame)}`);
     }
+    if (dimple) { dimples++; if (wider) gained++; }
   }
   for (const f of drawn) PARTS.frame.splice(PARTS.frame.findIndex(q => q.id === f.id), 1);
   // Makers' figures (TAKES in catalogue.js): the frames sold for 2.8s take the Ranger 2.8 on a 25 mm rim, the others don't, and nothing goes past a figure.
@@ -800,7 +805,8 @@ for (const frame of PARTS.frame) expect(options('tyres', normalise({ frame: fram
   for (const id of ['crust-noreaster', 'crust-evasion', 'crust-scapegoat', 'crust-wombat', 'crust-feral', 'stridsland-beachcomber', 'stridsland-barge']) expect(ranger(id), `the ${id} does not take a Ranger 2.8`);
   expect(ranger('crust-evasion', '650b') && !ranger('stridsland-beachcomber', '650b'), 'the Evasion takes 27.5 x 2.8, the Beachcomber only 27.5 x 2.6');
   for (const id of ['crust-romanceur', 'crust-bombora', 'crust-lightning-bolt', 'crust-malocchio', 'crust-dreamer']) expect(!ranger(id), `the ${id} takes a Ranger 2.8, which its maker does not allow`);
-  console.log(`Tyre clearance: ${tried} frame, tyre and rim width pairs allowed, all clear (closest ${(worst * 1000).toFixed(1)} mm, beside the stays and blades ${(tight * 1000).toFixed(1)} mm past the knobs)`);
+  console.log(`Tyre clearance: ${tried} frame, tyre and rim width pairs allowed, all clear (closest ${(worst * 1000).toFixed(1)} mm, beside the stays and blades ${(tight * 1000).toFixed(1)} mm past the knobs). ${dimples} frames can have their chainstays dimpled.`);
+  expect(dimples > 40 && gained === dimples, `dimpled chainstays: ${dimples} frames can be, and only ${gained} of them take a wider tire for it`);
 }
 // Colourways: each is its part with only the id, colour (a tyre's tread and wall) and finish changed, rides the same, and is drawn by the same
 // builder; stashes and shelves hold a part's colours no more often than a part in one colour.
