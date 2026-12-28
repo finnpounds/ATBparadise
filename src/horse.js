@@ -63,8 +63,8 @@ function one(h, want, dt, world) {
   h.wallOff += dt;
   if (wet !== h.water) { h.water = wet; if (wet) say(h, 'splash', { hard: Math.min(1, Math.hypot(h.vx, h.vz) / 8) }); }
   // How fast, and which way. It turns on the spot standing, and in a wide sweep at a gallop.
-  let v = m < 0.08 ? 0 : want.run ? PACE.gallop * h.top : m < 0.42 ? PACE.walk : m < 0.8 ? PACE.trot : PACE.canter;
-  if (h.boost && m > 0.42) v = PACE.gallop * h.top * DRIFT.fast;
+  let v = m < 0.08 ? 0 : want.run ? PACE.gallop * h.top * (h.keen ?? 1) : m < 0.42 ? PACE.walk : m < 0.8 ? PACE.trot : PACE.canter;
+  if (h.boost && m > 0.42) v = PACE.gallop * h.top * (h.keen ?? 1) * DRIFT.fast;
   if (wet) v = Math.min(v, 2.8);
   const going = Math.hypot(h.vx, h.vz), fx0 = Math.sin(h.heading), fz0 = Math.cos(h.heading);
   let turn = 0, off = 0;
