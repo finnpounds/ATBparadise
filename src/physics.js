@@ -1117,6 +1117,7 @@ export function stepBike(b, input, dt, world) {
     did();
     // Land still laid over from a tabletop and the bike washes out; land it straight and it's a trick.
     if (Math.abs(b.table) > 0.45 && !b.looped && !b.sure) { b.looped = 1.5; b.crash = 'landed sideways!'; b.vx *= 0.4; b.vz *= 0.4; }
+    else if (Math.abs(b.table) > 0.45 && b.sure) { b.vx *= b.sure.flat; b.vz *= b.sure.flat; }
     else if (b.tableMost > 0.7) b.trick = 'tabletop';
     else if (b.footOff > 0.2 && !input.walk && !won.some(n => /^(No-h|Sup|Can)/.test(n))) b.trick = 'Foot off!';
     b.footOff = 0; b.footOut = false; did();
@@ -1129,7 +1130,7 @@ export function stepBike(b, input, dt, world) {
       b.heading += Math.PI; b.fakie = !b.fakie; b.flip = b.fakie ? Math.PI : 0; b.fakieRun = 0;
       b.trick = b.spun > 7.5 ? '540!' : b.fakie ? '180!' : 'Half cab!';
       if (backward > 0.12) b.landDrift = 0.9;
-    } else if (Math.abs(crossed) > 1 && b.sure) { b.heading -= crossed; b.fakie = false; b.flip = 0; }        // (b.sure: the skill called Rubber bones, tumble.js: it is landed whatever)
+    } else if (Math.abs(crossed) > 1 && b.sure) { b.heading -= crossed; b.fakie = false; b.flip = 0; b.vx *= b.sure.askew; b.vz *= b.sure.askew; }        // (b.sure: the skill called Rubber bones, tumble.js: nothing throws you, but only a landing of your own keeps its speed)
     else if (Math.abs(crossed) > 1 && !b.looped) { b.looped = 1.5; b.crash = 'landed sideways!'; b.vx *= 0.4; b.vz *= 0.4; b.fakie = false; b.flip = 0; }
     else {
       if (Math.abs(crossed) > 0.12) b.landDrift = 0.9;
@@ -1139,7 +1140,7 @@ export function stepBike(b, input, dt, world) {
     did();
     // A flip: all the way round, or near enough, is landed on the wheels; short of that it isn't.
     if (Math.abs(b.flipOver) > Math.PI) { b.flipOver -= Math.sign(b.flipOver) * TURN; if (Math.abs(b.flipOver) < FLIP_NEAR) b.flipped++; }
-    if (Math.abs(b.flipOver) >= FLIP_NEAR && b.sure) b.flipOver = 0;
+    if (Math.abs(b.flipOver) >= FLIP_NEAR && b.sure) { b.flipOver = 0; b.vx *= b.sure.over; b.vz *= b.sure.over; }
     else if (Math.abs(b.flipOver) >= FLIP_NEAR && !b.looped) { b.looped = 1.5; b.crash = Math.abs(b.flipOver) > 2 ? 'landed upside down!' : 'not quite round!'; b.vx *= 0.4; b.vz *= 0.4; }
     else if (b.flipped && !b.looped) b.trick = b.flipLast > 0 ? b.flipped > 1 ? 'Double backflip!' : 'Backflip!' : b.flipped > 1 ? 'Double front flip!' : 'Front flip!';
     did();
