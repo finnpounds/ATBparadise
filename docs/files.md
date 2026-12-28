@@ -57,6 +57,8 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/workshop.js` | The parts screen (inventory, saddlebag, build, rigs, tune-ups, Play build) and, at a workshop, its Shop tab. |
 | `src/economy.js` | Shop rules with no drawing: shelves, free bins, delivery jobs, prices, trade-in, wear and lube, beer and cigarettes. |
 | `src/shopkeep.js` | What a shop does and has beyond its shelves: housing off the roll and recabling, the clip-in corner, the full service, which shops sell beer, what the shopkeeper says. No rendering; workshop.js shows it. |
+| `src/aroundbike.js` | Going round the bike to pick a part (workshop.js "Around the bike"): where on the bike each part is pointed at (`spotAt`), dots kept apart on the screen (`apart`), which part a push of the stick goes to (`toward`). No drawing. |
+| `src/partglow.js` | The gold outline round the part you are on there. |
 | `src/partsrun.js` | Parts runs: a shop's aisles (`AISLES`, every slot sold is in one), a plain sentence for each kind of part (`PLAIN`), the town's common items (`staples`), what the bike in your stand still needs and which shop has it (`plan`), whether a part goes on it (`misfit`), and buying for it (`buyFor`), the sizes and kinds a frame takes (`standards`) and what you lack for one not in the stand (`frameNeeds`). No rendering; workshop.js shows it, main.js makes it a mission. |
 | `src/completes.js` | Complete bikes for sale: the list (28 named builds), which shop can have which, how many and for how much, and buying one. A new bike is a line in `COMPLETES`; check.mjs puts each together. No rendering; workshop.js shows them, main.js stands two in the shop's yard. |
 | `src/venues.js`, `src/throws.js` | Where the disc golf course and biathlon range go on any map (searched for, the same every load), and how a thrown disc or slingshot stone flies. No rendering. |
@@ -241,6 +243,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/year/thaw.js` | Wrenchberg in February: rain in the night, the flooded town with last August in the water, Wren riding under you, her other glove. |
 | `src/year/real.js` | Chapter five of the book as Story mode has it: Standing Water's own scenes, a few lines put more plainly. |
 | `src/year/hole.js` | Little Ringham in March: the puddles have dried up, and the last hole on Wren's list, which stays open. |
+| `src/year/april.js` | Little Ringham in April: into the October evening the story began on, after yourself, and through the flooded green to Wren the April before. |
 | `src/year/splice.js` | The rope on Wendell's bench: its strands, opening and tucking them. |
 | `src/year/skiers.js` | People skiing down a run in a story: where the run goes, turns, poles. |
 | `src/year/phone.js` | The telephone at the station: the box, the receiver, a talk with Hal in it. |

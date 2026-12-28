@@ -7795,6 +7795,18 @@ if (!process.env.MAP) {
 // through a tube. The bike is really built, so three.js and a canvas that draws nothing stand in for the browser. Same on every map.
 if (!process.env.MAP) {
   await drawn();
+  {                                          // going round the bike: from the handlebar the stick gets to every part big enough for it, seen from either side
+    const { spotAt, apart, toward, SMALL, NOT_ON } = await import('./src/aroundbike.js'), wheels = ['tyres', 'rims', 'spokes', 'hubs', 'brakes'];
+    let most = 0;
+    for (const [name, preset] of Object.entries(PRESETS)) for (const side of [1, -1]) {
+      const L = layout(resolve(normalise(preset))), spots = Object.keys(SLOTS).filter(of => !NOT_ON.includes(of) && !SMALL.includes(of)).flatMap(of => (wheels.includes(of) ? [true, false] : [false]).map(front => [of, spotAt(of, front, L, null)])).filter(([, at]) => at);
+      const pts = apart(spots.map(([, at]) => ({ x: at[2] * 550 * side, y: -at[1] * 550 })), 24), got = new Set([spots.findIndex(([of]) => of === 'bars')]);
+      for (const i of got) for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) got.add(toward(pts, i, x, y));
+      most = Math.max(most, spots.length);
+      expect(got.size === spots.length, `${name}: the stick can't get to ${spots.filter((_, i) => !got.has(i)).map(([of]) => of).join(', ')} going round the bike`);
+    }
+    expect(most > 20, 'going round the bike has a point for most parts');
+  }
   const { buildBike, fuse } = await import('./src/bikeMesh.js'), { still } = await import('./src/partMesh.js'), { Line3, Vector3 } = await import('./vendor/three.module.js');
   const rigs = Object.entries(PRESETS), brake = type => PARTS.brakes.find(b => b.type === type).id;
   for (const f of PARTS.frame) for (const type of f.mounts === 'disc' ? ['disc'] : f.mounts === 'both' ? ['canti', 'disc'] : ['canti']) rigs.push([`${f.id} (${type})`, normalise({ ...STOCK, frame: f.id, brakes: brake(type) })]);

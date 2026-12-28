@@ -3155,7 +3155,7 @@ const feelCard = createFeelCard({ state, save: () => { save(); kept(); }, pad: (
 sayAt(state.settings);
 let kenMode = null;                  // the start menu's Kendama (kenmode.js), made at the end of this file
 const settings = createSettings({ bike, sound, triggers, feelCard, actions: { kept,
-  map: () => bigmap.open(here()), parts: () => openParts(), unstick, free: on => workshop.setFree(on),
+  map: () => bigmap.open(here()), parts: () => openParts(), round: () => openParts('round'), canRound: () => !bag || atBench(), unstick, free: on => workshop.setFree(on),
   onFoot: () => activities.onFoot(), bike: () => activities.backToBike(), friends: () => party.open(), phone: () => phone(), daybook: () => dayPage.open(),
   mainMenu: () => { party.leave(); save(); toMenu(); }, ...(JUST_KEN && { ken: () => kenMode?.open() }),
   scenes: { any: () => !AGAIN && (scenesHere().length > 0 || storySeen().length > 0), pick: watchAgain },
@@ -6062,6 +6062,7 @@ function talkAtCounter(w) {
   save();
 }
 const atCounter = () => talkTo() >= 0 && !activities.busy() && !crash && !sprint && !alleycat && !meetups.racing() && !dares.run() && !activities.racing() && !party.invite() && Math.hypot(bike.vx, bike.vz) < 2.5 && !second?.offered(bike.x, bike.z)?.length;
+const atBench = () => { const me = activities.standing(), at = me ? [me.x, me.z] : []; return nearWorkshop(...at) >= 0 || nearGarage(8, ...at); };   // where Story mode lets you at the bike
 function openParts(tab, atHome) {
   if (cozy?.on()) return;                             // the keys look round there
   const by = (q => q ? [q.x, q.z] : [])(activities.standing());
