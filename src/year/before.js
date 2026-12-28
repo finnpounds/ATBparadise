@@ -23,7 +23,7 @@ export function steps(D) {
 
   // She rides where you rode, a few lengths back or beside you, and stops when you do.
   const along = () => {
-    const R = D.cyclist(SOMEBODY, BIKE), trail = []; let side = 1.5, v = 0; const m = D.me(); { const c = Math.cos(b.heading), n = Math.sin(b.heading); R.x = m.x - c * 1.7 + n * 1.4; R.z = m.z + n * 1.7 + c * 1.4; }      // (beside you, a wheel ahead) R.heading = b.heading; R.v = 0; R.lay(0.016, R.heading, false);
+    const R = D.cyclist(SOMEBODY, BIKE), trail = []; let side = 1.5, v = 0; const m = D.me(); { const c = Math.cos(b.heading), n = Math.sin(b.heading); R.x = m.x - c * 1.7 + n * 1.4; R.z = m.z + n * 1.7 + c * 1.4; } R.heading = b.heading; R.v = 0; R.lay(0.016, R.heading, false);
     S.par((function* () { for (;;) { const dt = yield, q = D.me(), was = R.heading, l = trail.at(-1); if (R.hold) continue; if (!l || Math.hypot(q.x - l[0], q.z - l[1]) > 0.7) { trail.push([q.x, q.z]); if (trail.length > 60) trail.shift(); }
       const far = Math.hypot(q.x - R.x, q.z - R.z); if (far > 70) { const p = trail[0]; R.x = p[0]; R.z = p[1]; }      // (you went by train, or down a cliff)
       while (trail.length > 1 && Math.hypot(trail[0][0] - R.x, trail[0][1] - R.z) < 1.4) trail.shift(); const c = Math.cos(b.heading), n = Math.sin(b.heading), by = [q.x - c * 2.1 + n * 0.6, q.z + n * 2.1 + c * 0.6], p = far < 11 ? by : trail[0] ?? [q.x, q.z], gap = far < 11 ? Math.hypot(by[0] - R.x, by[1] - R.z) : far, want = gap > 1.2 ? clamp(1.4 * (gap - 0.5), 0, 14) : 0;      // (never behind you: that is where you look from)
