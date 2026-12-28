@@ -2,6 +2,7 @@
 // the bike on the stand fits one, it goes in the book (main.js pays for it). p is what resolve() gives.
 // example says one build that fits, as parts to put on the stock bike; check.mjs builds it to make sure.
 import { unpack, BAGS, placeOf } from './catalogue.js';
+import { madeBy } from './makers.js';
 
 const yearOf = part => part?.year;
 const flat = p => ['cranks', 'frontMech', 'rearMech', 'shifters', 'brakes'].map(s => p[s]).filter(q => q && q.id !== 'none');
@@ -11,7 +12,7 @@ export const BOOK = [
     test: p => { const years = Object.values(p).map(yearOf).filter(Boolean); return p.frame.year >= 1989 && p.frame.year <= 1994 && years.length >= 6 && years.every(y => y >= 1988 && y <= 1995); },
     example: { frame: 'bridgestone-mb1-93', saddle: 'wtb-sst', pedals: 'shimano-pd-m737', bars: 'answer-hyperlite', grips: 'oury-black' } },
   { id: 'country', name: 'Country bike', blurb: 'Swept-back bars, a leather saddle, flat pedals and something to carry things on.',
-    test: p => p.bars.type === 'sweep' && p.bars.sweep >= 45 && ['Brooks', 'Selle Anatomica', 'Gilles Berthoud'].includes(p.saddle.brand) && !/SPD/.test(p.pedals.name) && p.cargo.id !== 'none',
+    test: p => p.bars.type === 'sweep' && p.bars.sweep >= 45 && ['Brooks', 'Selle Anatomica', 'Gilles Berthoud'].includes(madeBy(p.saddle)) && !/SPD|clip-in/.test(p.pedals.name) && p.cargo.id !== 'none',
     example: { bars: 'nitto-b353-bosco', saddle: 'brooks-b17', pedals: 'mks-sylvan-touring', cargo: 'wald-137' } },
   { id: 'porteur', name: 'Porteur', blurb: 'A flat front rack for the newspapers, and swept bars to steer it.',
     test: p => p.cargo.type === 'porteur' && p.bars.type === 'sweep' && p.bars.sweep >= 30,

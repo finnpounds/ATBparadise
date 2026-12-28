@@ -11,19 +11,21 @@ const PLAN = {
   bridges: 'yard:Ndidi seeds swell bather native bells dew', driftless: 'swell seeds native poise wash shade half', fellsisland: 'spill gap dew native camp through half ruled', highland: 'yard:Magnus lens ember skyline native poise climb half', redwood: 'yard:Cyrus gap dew spill native poise seeds half through', volcano: 'nearly ripple day native poise lens',
   strade: 'yard:Florian day nearly ripple native stand', fattire: 'yard:Fen floats wash bells moon native prism', wheelhouse: 'yard:Thora grass shade native poise jacket ripple half', homespoke: 'jacket camp climb native poise shade moon half', harvard: 'both stand native bells spill through', dropout: 'stand both native grass ember ruled', highflange: 'grass shade native poise nearly both half ruled',
 };
+// A second helping on the islands Story mode comes to first (Finn, 2026-12-28: "also more stuff like that in the early maps in the story"), found after all the others and nearer together, so none of those move. MORE=1: only these.
+const MORE = { tutorial: 'lens prism spill dew', wheelhouse: 'lens prism ember day', highflange: 'lens wash spill moon day' };
 // The titles of each kind, in the order they are given out (native: one for each island's stone). Claude's words, all of them.
 const TITLES = {
   native: ['Grew Up Here', 'Red All the Way Through', 'What the Wind Was Making', 'Blue Monday', 'Snow That Stayed', 'Old Honey', 'Everything in It', 'Deep Pool', 'Fog, Set', 'Still Warm, It Says', 'A Loaf for Later', 'Inside of a Shell', 'This Was a Mine', 'Somebody Sat Here', 'Sidewalk, Originally', 'Skated Once', 'Folded Twice'],
   poise: ['Nobody Sneeze', 'Since the Ice Age, More or Less', 'Almost', 'Old Friends', 'Hold That Thought', 'Don’t Ask Me', 'Still Here', 'One More Winter', 'After You', 'It Only Looks Hard'],
-  lens: ['Every Evening, If You’re Early', 'Window With No House', 'Saved Some for You', 'The Long Way Down'], ember: ['Leave a Light On', 'Four of Us', 'Not Quite Out'], skyline: ['Same Hill, Closer', 'I Only Copied', 'What It Looks Like From Here'],
+  lens: ['Every Evening, If You’re Early', 'Window With No House', 'Saved Some for You', 'The Long Way Down', 'Come Back Around Five', 'The Kitchen Light', 'Kept Warm'], ember: ['Leave a Light On', 'Four of Us', 'Not Quite Out', 'Come In, Sit Down'], skyline: ['Same Hill, Closer', 'I Only Copied', 'What It Looks Like From Here'],
   grass: ['Tall, for the Time of Year', 'It Was Windier Before', 'Seven Opinions', 'Leaning Toward Yes', 'Weather Report'], shade: ['For a Hill With No Tree', 'Noon, Mostly', 'Bring a Sandwich', 'Come In Out of It'],
-  day: ['Up, Over, Down', 'Twelve of Those', 'Before You Know It'], nearly: ['Nearly', 'Any Minute Now', 'Give It Till Three'], ripple: ['First Drop', 'Something Fell In', 'Then It Rained'],
+  day: ['Up, Over, Down', 'Twelve of Those', 'Before You Know It', 'Winter Hours', 'All Day, If You Like'], nearly: ['Nearly', 'Any Minute Now', 'Give It Till Three'], ripple: ['First Drop', 'Something Fell In', 'Then It Rained'],
   seeds: ['Try One On', 'Next Year’s Woods', 'Waiting for a Fire', 'Not Yet'], swell: ['Lie Down, It’s Fine', 'Second Wave'], stand: ['Sit Here', 'It’s Behind the Fence', 'From There It’s a Mess', 'Now Move'], both: ['There and Back', 'You Said It Was Red', 'Depends Which Way', 'We’re Both Right', 'Ask Me on the Way Home'],
   jacket: ['Back in Five', 'Is This Seat Taken', 'Lunch Hour', 'Won’t Be Long'], bather: ['Day Off'], camp: ['One More Night', 'Light On', 'Nobody Knows We’re Here'], climb: ['The Line', 'It Flattens Out Up There', 'Next Tree, Then Stop', 'He’s Only Resting'],
-  floats: ['They Came In on a Tuesday', 'Finders', 'High Tide Mark'], wash: ['Drying Weather', 'Everybody’s Out', 'Monday', 'Good Wind for It'], moon: ['Same One', 'Second Moon', 'The Near Side', 'Left On'], bells: ['On Your Left', 'Excuse Me, Excuse Me', 'Passing Remark', 'Morning, All'],
-  prism: ['White, Taken Apart', 'Seven Ways to Say Sunny', 'Mind the Rainbow'], ruled: ['Blue, or Was It', 'Hub, for a Very Fast Wheel', 'Side B'],
+  floats: ['They Came In on a Tuesday', 'Finders', 'High Tide Mark'], wash: ['Drying Weather', 'Everybody’s Out', 'Monday', 'Good Wind for It', 'Somebody’s Whole Summer'], moon: ['Same One', 'Second Moon', 'The Near Side', 'Left On', 'Closer Than It Was'], bells: ['On Your Left', 'Excuse Me, Excuse Me', 'Passing Remark', 'Morning, All'],
+  prism: ['White, Taken Apart', 'Seven Ways to Say Sunny', 'Mind the Rainbow', 'After the Rain, Without the Rain', 'Plain Light, With Everything In'], ruled: ['Blue, or Was It', 'Hub, for a Very Fast Wheel', 'Side B'],
   half: ['Only When It’s Calm', 'Coming Up', 'The Other Half Is Swimming', 'Whole, From Here', 'Two Mornings', 'Lent by the Lake', 'Don’t Throw Anything', 'Ask the Water', 'Twice as Much'], through: ['You’re Not In It', 'Look Again', 'Vanity, Outdoors', 'After You, After You'],
-  dew: ['Up Before You', 'Somebody Was Busy', 'Six A.M., Kept'], gap: ['The Woods Go On', 'Missing Piece'], spill: ['Loose Change', 'Some of It Got Out', 'Sunday Everywhere', 'Breakage'],
+  dew: ['Up Before You', 'Somebody Was Busy', 'Six A.M., Kept', 'Every One of Them Counted'], gap: ['The Woods Go On', 'Missing Piece'], spill: ['Loose Change', 'Some of It Got Out', 'Sunday Everywhere', 'Breakage', 'Windows, Resting', 'Help Yourself'],
 };
 
 if (!process.env.MAP) {
@@ -31,7 +33,7 @@ if (!process.env.MAP) {
   const one = id => new Promise(done => execFile(process.execPath, [here], { env: { ...process.env, MAP: id }, maxBuffer: 1e8 }, (e, text, err) => { if (e) { console.error(id, err); process.exit(1); } const said = text.trim().split('\n'); out[id] = JSON.parse(said.pop()); console.log(said.join('\n')); done(); }));
   await Promise.all(Array.from({ length: Math.min(4, cpus().length) }, async () => { while (todo.length) await one(todo.shift()); }));
   // A title each, by the plan's order, so an island looked for again keeps its own.
-  const n = {}; for (const id in PLAN) for (const w of PLAN[id].split(' ')) { const [k, by] = w.split(':'); if (k === 'yard') { const s = out[id]?.find(s => s.k === k); if (s) Object.assign(s, { n: `${by}’s yard`, by }); continue; } n[k] = (n[k] ?? -1) + 1; if (!TITLES[k][n[k]]) console.error(`no title left for a ${k} on ${id}`); const s = out[id]?.find(s => s.k === k); if (s) Object.assign(s, { n: TITLES[k][n[k]], v: n[k] }); }
+  const n = {}, seen = {}; for (const [id, words] of [...Object.entries(PLAN), ...Object.entries(MORE)]) for (const w of words.split(' ')) { const [k, by] = w.split(':'); if (k === 'yard') { const s = out[id]?.find(s => s.k === k); if (s) Object.assign(s, { n: `${by}’s yard`, by }); continue; } n[k] = (n[k] ?? -1) + 1; if (!TITLES[k][n[k]]) console.error(`no title left for a ${k} on ${id}`); const s = out[id]?.filter(s => s.k === k)[seen[id + k] ?? 0]; seen[id + k] = (seen[id + k] ?? 0) + 1; if (s) Object.assign(s, { n: TITLES[k][n[k]], v: n[k] }); }
   const row = s => { const { k, n, x, z, a, v = 0, ...rest } = s; return `    ${JSON.stringify({ k, n, x, z, a, v, ...rest }).replace(/"(\w+)":/g, '$1: ').replace(/,(?=[\w[])/g, ', ')},`; };
   writeFileSync(new URL('../src/artSpots.js', import.meta.url), `// The sculptures on each island (art.js): kind, title, where, the way it faces (its bench), which one of its kind (v), its bench b and its plate p, [x, z, the way it looks]; on: each of the suns along a trail or the glass along a shore. Written by tools/artspots.mjs: change that, not this.\nexport const ARTSPOTS = {\n${Object.keys(PLAN).filter(id => out[id]).map(id => `  ${id}: [\n${out[id].map(row).join('\n')}\n  ],`).join('\n')}\n};\n`);
 } else {
@@ -74,10 +76,13 @@ if (!process.env.MAP) {
     if (!best || score > best.score) best = { a, x: bx, z: bz, score, view, water };
   } return best; };
   const label = (x, z, a, u) => { for (const e of [u, -u]) { const px = x + Math.cos(a) * e, pz = z - Math.sin(a) * e; if (!hard(px, pz) && !wet(px, pz) && H.free(px, pz) && off(px, pz) > 0.3) return [r2(px), r2(pz), r2(a)]; } return null; };
-  const far = (x, z, k) => kept.every(q => hyp(q.x - x, q.z - z) > (q.k === 'yard' && k !== 'yard' ? wide * 0.35 : wide));
+  const far = (x, z, k) => kept.every(q => hyp(q.x - x, q.z - z) > (q.k === 'yard' && k !== 'yard' ? wide * 0.35 : wide) * gap);
   const put = (k, s, why) => { kept.push({ k, ...s }); say(k.padEnd(7), r2(s.x), r2(s.z), 'by', world.nearestPath(s.x, s.z)[1]?.name ?? '?', why); };
 
-  for (const word of process.env.KEEP ? [] : PLAN[id].split(' ').sort((a, b) => KIND[b.split(':')[0]].r - KIND[a.split(':')[0]].r)) {
+  const had = process.env.KEEP || process.env.MORE; if (had) kept.push(...(await from('artSpots')).ARTSPOTS[id]); if (process.env.MORE) for (const w of (MORE[id] ?? '').split(' ')) { const i = kept.findLastIndex(o => o.k === w); if (i >= PLAN[id].split(' ').length) kept.splice(i, 1); }
+  let gap = process.env.MORE ? 0.6 : 1; const byRoom = (a, b) => KIND[b.split(':')[0]].r - KIND[a.split(':')[0]].r, words = [...had ? [] : PLAN[id].split(' ').sort(byRoom), ...process.env.KEEP || !MORE[id] ? [] : ['+', ...MORE[id].split(' ').sort(byRoom)]];
+  for (const word of words) {
+    if (word === '+') { gap = 0.6; continue; }
     const k = word.split(':')[0], K = KIND[k], got = [];
     if (K.site === 'trail') {                                                // twelve spots 13 feet apart down one side, the sunrise end toward the east
       for (const p of world.PATHS) if (p.name && !p.gap && !p.bridge) for (const e of [-1, 1]) for (let i = 6; i + 40 < p.pts.length; i += 6) {
@@ -112,7 +117,6 @@ if (!process.env.MAP) {
     const best = got.sort((a, b) => b[0] - a[0])[0]; if (best) put(k, best[1], best[2]); else say(`no place for a ${k}`);
   }
   // A plate that has come too near what is solid of its own piece goes to the nearest ground that is clear. KEEP=1: only this, for the places already in artSpots.js.
-  if (process.env.KEEP) kept.splice(0, kept.length, ...(await from('artSpots')).ARTSPOTS[id]);
   for (const o of kept) {
     if (!o.p || !KIND[o.k].solid) continue; const s = Math.sin(o.a), c = Math.cos(o.a), clear = (x, z) => KIND[o.k].solid(o).every(([u, v, w, d, t = 0]) => { const dx = x - o.x, dz = z - o.z, U = dx * c - dz * s - u, W = dx * s + dz * c - v, C = Math.cos(t), S = Math.sin(t); return hyp(Math.max(0, Math.abs(U * C - W * S) - w), Math.max(0, Math.abs(U * S + W * C) - d)) > 0.75; });
     if (clear(o.p[0], o.p[1])) continue; let to = null; for (let r = 0.2; r < 6 && !to; r += 0.2) for (let i = 0; i < 24 && !to; i++) { const x = o.p[0] + Math.sin(i * Math.PI / 12) * r, z = o.p[1] + Math.cos(i * Math.PI / 12) * r; if (clear(x, z) && !hard(x, z) && !wet(x, z) && H.free(x, z) && off(x, z) > 0.3) to = [r2(x), r2(z), o.p[2]]; }
