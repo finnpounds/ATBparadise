@@ -26,7 +26,7 @@ const smooth = (a, b, v) => { const k = Math.max(0, Math.min(1, (v - a) / (b - a
 const SHIFT_FELT = { click: [0, 0.38, 35], friction: [0, 0.3, 28], front: [0.14, 0.38, 45] };
 
 export function createRiding({ bike, camera, world, sound, settings, feel, rumble, dial = null }) {
-  let clock = 0, hopKept = -1, shifts = 0, missed = 0, landed = 0, wasDown = true;
+  let clock = 0, hopKept = -1, shifts = 0, missed = 0, landed = 0, wasDown = true, waits = [0, 0], off = false;
   let shelterAt = [Infinity, 0], shelterGoal = 1;
   let swing = 0, tilt = 0, slope = 0, rush = 0, slideBuzz = 0, edgeBuzz = 0;
   const R = {
@@ -90,9 +90,24 @@ export function createRiding({ bike, camera, world, sound, settings, feel, rumbl
     // rails: on the rail bike's cart the tyres are off the ground.
     heard(i, dt, { pad = null, rails = false } = {}) {
       sound.update(rails ? Object.create(bike, { grounded: { value: false } }) : bike, i, bike.tune, dt);
-      if (bike.shifts !== shifts) { shifts = bike.shifts; if (!bike.auto) rumble(pad, ...(bike.shiftedFront ? SHIFT_FELT.front : bike.tune.byFeel ? SHIFT_FELT.friction : SHIFT_FELT.click), true); sound.shift(bike.shiftedFront, 1 - (bike.tune.shiftTime - 0.06) / 0.5, !bike.auto, bike.shiftedUp); }
-      if (bike.missed !== missed) { missed = bike.missed; sound.deadClick(); }
+      // waits: a lever moved while stopped is felt and heard then (the derailleur leans on a chain that stands still), and the chain goes over at the first turn of the pedals.
+      const waited = waits[0] || waits[1], tick = front => bike.auto || rumble(pad, ...(front ? SHIFT_FELT.front : bike.tune.byFeel ? SHIFT_FELT.friction : SHIFT_FELT.click), true);
+      if (bike.shifts !== shifts) {
+        shifts = bike.shifts;
+        if (waited) sound.shiftAfter(...waits);
+        else { tick(bike.shiftedFront); sound.shift(bike.shiftedFront, 1 - (bike.tune.shiftTime - 0.06) / 0.5, !bike.auto, bike.shiftedUp); }
+      }
+      if (bike.missed !== missed) {
+        missed = bike.missed;
+        const { rear, front } = bike.queued;
+        if (front !== waits[1]) { tick(true); sound.shiftWait(true, front > waits[1]); }
+        else if (rear !== waits[0]) { tick(false); sound.shiftWait(false, rear > waits[0]); }
+        else sound.deadClick();
+      }
       if (bike.shiftsDone !== landed) { landed = bike.shiftsDone; sound.shiftLand(bike.shiftedFront, bike.shiftedUp); }   // the chain lands when the cranks have brought it round
+      waits = [bike.queued.rear, bike.queued.front];
+      if (!!bike.dropped !== off) { off = !!bike.dropped; sound.chainOff(!off); }
+      if (bike.skid || !wasDown) sound.onWood(!!(world.bridgeBy?.(bike.x, bike.z) || world.onSkinny?.(bike.x, bike.z)));   // boards sound like boards, slid on or landed on
       dial?.(bike, dt);
       let down = null;
       if (bike.grounded && !wasDown && R.air > 0.15) {    // a real landing, not a wheel skipping over a lump
