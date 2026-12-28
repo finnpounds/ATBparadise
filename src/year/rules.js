@@ -21,6 +21,7 @@ const ADDS = [
   [...man(330, Y[1] - 72), ...man(402, Y[1] - 72, '#d9a520'), ...W.two.map((l, i) => text(l, X, 925 + i * 52, 40, LEAD, 'center', i ? 700 : 400))],
   [stroke([[300, 645], [330, 690], [430, 690], [460, 645]], LEAD, 5), stroke([[300, 645], [288, 668]], LEAD, 5), stroke([[300, 645], [322, 660]], LEAD, 5), stroke([[460, 645], [472, 668]], LEAD, 5), stroke([[460, 645], [438, 660]], LEAD, 5), stroke([[358, 676], [356, 634], [366, 612], [386, 610], [398, 630], [400, 650], [414, 634], [424, 642], [402, 676], [358, 676]], '#d9a520', 9), text(W.cross, X, 1029, 40, LEAD, 'center', 700)],
   [text(W.out, X, 1081, 40, HOME, 'center', 700), stroke([[150, 1098], [390, 1104], [612, 1096]], HOME, 5)],
+  [text(W.twice, X, 1144, 36, IN, 'center', 700)],
 ];
 const took = A => A.reduce((s, q) => s + q.n, 0);
 export function rulesPage(w, h) {

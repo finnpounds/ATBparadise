@@ -23,6 +23,7 @@ import { shelf } from './shelf.js';
 import { teaching } from './learn.js';
 import { finn } from './finn.js';
 import { lamp, cans, fish, cocoa, sledding } from './snowjobs.js';
+import { posters, lost, cones, pig, maypole, express, rolls } from './fairjobs.js';
 import { SIDE, TREE } from './words.js';
 
 const PI = Math.PI, WOOD = 0x8a6640, PALE = 0xb98a52, IRON = 0x3a3f44, PAY = quest(4);
@@ -33,7 +34,7 @@ const lerp = (a, b, k) => a + (b - a) * k, ease = k => k * k * (3 - 2 * k);
 export function besides(D) {
   const { S, V, sound, input, state } = D, all = state.sides ??= {}, list = SIDES[MAP_ID] ?? [], now = {}, kit = people(D, null);
   const at = id => load()[id], c = { noted, done: id => !!all[id]?.done, told: id => !!all[id]?.told, tool: id => has(state, id), get part() { return at('part'); }, get step() { return at('step'); } };
-  const hush = function* () { while (+S.el.say.style.opacity > 0) yield; };      // till nobody is speaking
+  const hush = function* () { for (let t = 0; t < 0.8;) { const dt = yield; t = +S.el.say.style.opacity > 0 ? 0 : t + dt; } };      // till nobody is speaking, and not only between two lines
   const tally = html => { Object.assign(S.el.count.style, html ? { right: 'auto', left: '50%', bottom: 'auto', top: '15vh', transform: 'translateX(-50%)', textAlign: 'center' } : {}); S.count(html); };      // up by the goal: the minimap has the corner
   S.later(() => Object.assign(S.el.count.style, { right: '', left: '', bottom: '', top: '', transform: '', textAlign: '' }));
   const keep = () => D.host.save?.(), far = (x, z) => { const m = D.me(); return Math.hypot(m.x - x, m.z - z); }, stand = (o, x, z, turn = 0, up = 0) => { S.add(o); o.position.set(x, height(x, z) + up, z); o.rotation.y = turn; return o; };
@@ -125,17 +126,17 @@ export function besides(D) {
 
     // ---- Down the hill against a time. It starts as you leave the top, as often as you like. ----
     *record(q, W) {
-      const s = all[q.id], dee = who('Dee', [q.at[0] + 2.6, q.at[1] + 1.2, q.at[2]]), [x, z] = q.at, end = { x: q.end[0], z: q.end[1] }; yield* meet(q, W, dee, W.ask(clock(q.secs))); S.say(W.go, 3);
+      const s = all[q.id], dee = who(W.who ?? 'Dee', [q.at[0] + 2.6, q.at[1] + 1.2, q.at[2]]), [x, z] = q.at, end = { x: q.end[0], z: q.end[1] }; yield* meet(q, W, dee, W.ask(clock(q.secs))); S.say(W.go, 3);
       S.later(() => tally()); if (!s.done) S.par(function* () { for (;;) { yield* D.taken(spot(dee), W.take, 3.4); yield* chat(dee, s.done ? W.after : [W.ask(clock(q.secs))[0], W.go]); } }());
       while (!s.done) {
         aim(q, W.name, { x, z }); while (far(x, z) > 12) yield; while (far(x, z) <= 14) yield; aim(q, W.goal, end); hold(true); let t = 0, over = null;
-        while (over === null) { t += yield; tally(`<b style="font-size:1.5em">${clock(t)}</b><br>Dee ${clock(q.secs)}`); if (far(end.x, end.z) < 9) over = t <= q.secs; else if (far(x, z) < 8 && t > 4 || t > q.secs * 2) over = 'again'; }
+        while (over === null) { t += yield; tally(`<b style="font-size:1.5em">${clock(t)}</b><br>${W.who ?? 'Dee'} ${clock(q.secs)}`); if (far(end.x, end.z) < 9) over = t <= q.secs; else if (far(x, z) < 8 && t > 4 || t > q.secs * 2) over = 'again'; }
         hold(false); tally(); if (over === true) { chime(784); yield* chat(null, W.done(clock(t))); yield* finish(q, W); } else if (over === false || t > q.secs) { S.say(W.over, 3); yield* S.wait(1); }
       }
       yield* linger(dee, W);
     },
 
-    // ---- The mail, seven months late. ----
+    // ---- The mail, two months late. ----
     *mail(q, W) {
       const s = all[q.id], ines = who('Ines', q.at); s.got ??= []; const drawn = q.spots.map(([x, z], i) => stand(box(), x, z, i * 1.3)); drawn.forEach((g, i) => { if (s.got.includes(i)) g.flag.rotation.x = 0; }); yield* meet(q, W, ines);
       if (!s.done) { yield* round(q, W.goal, W.drop, 3.4, i => drawn[i], function* (i, n, g) { if (n < 4) { sound.page(); yield* tween(0.4, k => { g.flag.rotation.x = -PI / 2 * (1 - k); }); sound.tock(0.5); } yield* S.line(W.letters[n - 1]); }); yield* chat(null, W.done); yield* finish(q, W); }
@@ -213,10 +214,10 @@ export function besides(D) {
       S.par((function* () { for (;;) { yield* S.wait(38 + 30 * Math.random()); const i = Math.floor(Math.random() * 4), d = far(...q.spots[i]); if (d < 190) ring(i, 0.05 * (1 - d / 200)); } })()); yield* linger(wendell, W);
     },
   };
-  RUN.sketches2 = RUN.sketches;
+  RUN.sketches2 = RUN.sketches3 = RUN.sketches; RUN.road = RUN.record;
   // ---- Wrenchberg's other five (snowjobs.js). ----
   const more = q => ({ s: all[q.id], aim: (_, ...a) => aim(q, ...a), finish, meet, chat, far, stand, keep, who, linger, spot, tween, chime, tally, murmur: kit.murmur, people: PEOPLE, iced: c.part === 'slope', done: c.done, open: id => !!list.find(o => o.id === id)?.open(c) });
-  for (const [id, f] of Object.entries({ lamp, cans, fish, cocoa, sled: sledding })) RUN[id] = (q, W) => f(D, q, W, more(q));
+  for (const [id, f] of Object.entries({ lamp, cans, fish, cocoa, sled: sledding, posters, lost, cones, pig, maypole, express, rolls, throws: cans })) RUN[id] = (q, W) => f(D, q, W, more(q));
 
   // Whoever has begun to teach you since you were last told, said once.
   const news = function* () { const known = state.teachers ??= teaching(noted); for (;;) { if (window.school?.shows?.()) for (const n of teaching(noted)) if (!known.includes(n)) { known.push(n); yield* S.wait(6); yield* hush(); S.say(TREE.opened(n), 4.5); keep(); yield* S.wait(5); } yield* S.wait(2); } };

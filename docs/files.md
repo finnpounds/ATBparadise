@@ -118,6 +118,9 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/grindMesh.js` | Looks only: those rails, logs and ledges, one mesh each, and the sparks off steel. |
 | `src/ragdoll.js` | Ragdoll crashes (a setting, on by default): the thrown rider as points on sticks, the bike as five rigid points, tumbling on the ground and off trees. No rendering; bikeMesh.js draws it, main.js runs it. |
 | `src/tumble.js` | Falling, for the small tree called You: every number, bouncing off a tree, taking a fall back. No rendering. (`falls.js` is waterfalls.) |
+| `src/switches.js` | Which of the small trees' abilities are on: chosen one by one in Explore, on unless switched off in Story mode. No rendering. |
+| `src/slingline.js` | The slingshot's line you hang on in the air: what it can catch, how it pulls. No rendering. |
+| `src/slinglineMesh.js` | The line drawn, and the ring round what it would catch. |
 | `src/lens.js`, `src/photo.js` | Photos with no drawing (what a camera's frame holds, captions, the field guide, the replay's last 30 s), and photo mode, the replay, the camera on foot, the photo album (IndexedDB) and the pictures on the garage wall. |
 | `src/weather.js` | Spells of rain (six kinds) and of dry sky (eight), each chosen from the one before, planned ahead; the forecast's lines. No rendering. |
 | `src/outlook.js` | The forecast as anyone reads it out: weather.js with the clock and the season, tonight's sunset if it is a good one. No rendering. |
@@ -256,6 +259,9 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/year/real.js` | Chapter five of the book as Story mode has it: Standing Water's own scenes, a few lines put more plainly. |
 | `src/year/hole.js` | Little Ringham in March: the puddles have dried up, and the last hole on Wren's list, which stays open. |
 | `src/year/april.js` | Little Ringham in April: into the October evening the story began on, after yourself, and through the flooded green to Wren the April before. |
+| `src/year/twice.js` | Chapter six of the book as Story mode tells it. |
+| `src/year/fair.js` | High Flange in May: the wheel, the lift and the ball, twice through the water, the fair open at the end. |
+| `src/year/fairjobs.js` | High Flange's side jobs in Story mode, all of them done by riding. |
 | `src/year/sprout.js` | The first small tree in Story mode, out of your back wheel, and when the others open. |
 | `src/year/splice.js` | The rope on Wendell's bench: its strands, opening and tucking them. |
 | `src/year/skiers.js` | People skiing down a run in a story: where the run goes, turns, poles. |
