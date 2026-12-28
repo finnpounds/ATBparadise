@@ -36,7 +36,7 @@ export const PEOPLE = {
   Tove: wear({ head: 'beanie', top: 'snap-t', bottoms: 'work-pants', shoes: 'boots' }, { skin: 1, hair: 'ponytail', hairColor: 'grey', height: 170 }),
   Otto: wear({ head: 'mill-cap', top: 'flannel-green', bottoms: 'work-pants', shoes: 'boots', eyes: 'wire-specs' }, { skin: 3, hair: 'short', hairColor: 'white', beard: 'full', height: 172 }),
 };
-const VOICE = { Hal: 105, Walt: 92, Dot: 215, Pim: 330, Dee: 240, Mo: 180, Ines: 200, Edie: 225, Frank: 98, Ferris: 84, Wendell: 122, Nell: 190, Bo: 310, Junie: 270, Tove: 170, Otto: 100 };
+const VOICE = { Hal: 105, Walt: 92, Dot: 215, Pim: 330, Dee: 240, Mo: 180, Ines: 200, Edie: 225, Frank: 98, Ferris: 84, Wendell: 122, Nell: 190, Bo: 310, Junie: 270, Tove: 170, Otto: 100, Wim: 112, Lotte: 220, Roz: 195, Ansel: 96, Tilda: 235, Gil: 160 };
 
 // Hal's timetable: the front of it, and on the back, in your own pencil, which month a puddle shows. write(n): so many rows of it, and at the last the one that matters ringed.
 export function timetable(n) {
@@ -60,7 +60,7 @@ export function people(D, K, as = {}) {
       yield* S.line(l); if (F) F.want.talk = false;
     }
   };
-  const folk = (name, x, z, face, more) => { const F = D.folk(as[name] ?? PEOPLE[name], x, z, face, { rest: 0, ...more }); F.high = PEOPLE[name].look.height / 174; F.name = name; (D.about ??= {})[name] = F; return F; };
+  const folk = (name, x, z, face, more) => { const F = D.folk(as[name] ?? PEOPLE[name], x, z, face, { rest: 0, ...more }); F.high = (as[name] ?? PEOPLE[name]).look.height / 174; F.name = name; (D.about ??= {})[name] = F; return F; };
   const listPaper = (done = 0, LIST = FIRST) => { const c = paper(0.17, 0.2, { px: 680, bg: '#f3ecd8', ink: '#24355e', lined: 0, basic: true }); c.material.side = THREE.DoubleSide; const f = { font: HAND }; c.draw([[LIST.head, 60, 110, 64, { ...f, weight: 700 }], ...LIST.rows.map((r, i) => [`${i + 1}  ${r}`, 60, 250 + i * 118, 56, f]), [LIST.foot, 130, 250 + LIST.rows.length * 118 + 30, 46, { ...f, ink: '#24355eaa' }]], x => { x.strokeStyle = '#b8442f'; x.lineWidth = 9; x.lineCap = 'round'; for (let i = 0; i < done; i++) { x.beginPath(); x.moveTo(52, 236 + i * 118); x.quadraticCurveTo(330, 222 + i * 118, 610, 240 + i * 118); x.stroke(); } }); return c; };
   // Something written, held up in front of you till a button puts it away.
   const read = function* (E, arm, c, words = 'Fold it up') {

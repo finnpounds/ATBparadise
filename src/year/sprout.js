@@ -36,7 +36,7 @@ export function* sprout(D, { hush, keep, part }) {
   const riding = () => { const m = D.me(); return Math.hypot(m.x - b.x, m.z - b.z) < 0.4 && b.grounded && !b.looped && !b.crashed; };
   while (!look) {
     const dt = yield; told += dt; still = riding() && Math.hypot(b.vx, b.vz) < 0.5 && SOFT.includes(surfaceAt(b.x, b.z)) ? still + dt : 0;
-    if (told > AGAIN && +S.el.say.style.opacity <= 0) { told = 0; sound.tone({ noise: true, freq: 2400, len: 0.12, vol: 0.05 }); S.say(W.caught, 5); }
+    if (S.quiet && told > AGAIN && +S.el.say.style.opacity <= 0) { told = 0; sound.tone({ noise: true, freq: 2400, len: 0.12, vol: 0.05 }); S.say(W.caught, 5); }
     if (still > 0.4 && !off) off = D.offer(() => ({ x: b.x, z: b.z }), W.look, () => { look = true; }, 4); else if (!still && off) { off(); off = null; }
   }
   off?.();

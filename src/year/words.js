@@ -252,7 +252,27 @@ export const APRIL = {
   next: ['Hal: Did she say where?', 'High Flange. The best summer there is.', 'Hal: And the letter?', 'She’s keeping it till later.'], end: ['Hal: That’s Wren.'],
   list: 'Every one of them but the last', shop: ['I looked in the lost property. No other jackets.', 'High Flange. She went every summer. I never asked who with.'], book: 'So far: the same place, half a year back, and a puddle in there goes back half a year more',
 };
-export const END = `The train to High Flange isn’t built yet. The town’s yours, and the last puddle stays open.`;
+export const LEAVE3 = { goal: `Take the train to ${MAPS.highflange?.name ?? 'High Flange'}`, take: 'take the train', say: 'It’s May tomorrow. There’s a train to High Flange.' };
+// ---- High Flange in May (fair.js) ----
+export const FAIR = {
+  title: 'High Flange', where: ['Where’s the fair?', 'Wim: You’re looking at it.'], ball: ['Wim: That goes on top.', 'Wim: No ball, no fair.'],
+  look: 'Look in the puddle', there: ['It’s still up, in there.', 'Wim: That’s November. The night it fell.'], who: ['Did Wren come here?', 'Wim: Every May. She never missed one.'],
+  more: ['Dee: What else is broken?', 'Wim: The wheel up the hill. The lift in the trees.', 'Dee: I’ll have the wheel.', 'Mo: I’ll have the trees.'],
+  goals: { top: 'Help Dee with the wheel', chains: 'Help Mo with the lift', ball: 'Back to the ball' }, take: { top: 'help Dee', chains: 'help Mo', ball: 'help with the ball' },
+  notes: { top: 'At the top of the hill, in Topmount', chains: 'In the east woods, up in the trees at Chains', ball: 'Everybody’s in Big Cup, and there’s a rope' },
+  wheel: ['Dee: Listen to that.', 'Dee: One bad bearing.'], knock: 'Knock it out', press: 'Press a new one in', spin: 'Give it a push', hear: ['Dee: Hear that?', 'No.', 'Dee: Nor me.'], keep: ['Dee: Keep the press. You’ll want it.'],
+  lift: ['Mo: It stopped.', 'Can you get down?', 'Mo: I haven’t looked.'], chain: 'Pick up the chain', pin: 'Push the pin in', going: ['Mo: It’s going!', 'Mo: It’s going UP.'],
+  pull: ['Dee: Everybody got some rope?', 'Wim: Pull.'], heave: 'Pull', dry: ['Mo: The puddle’s going.', 'Put it down!'], first: ['I’ve got to go in first.', 'Dee: Is she in there?', 'She never missed one.', 'Dee: Go on. We’ll hold it.'],
+  into: 'Into November', month: 'November', creak: ['What’s that noise?', 'It’s the ball.'], back: 'Get back from it', dent: ['There’s a new one.', 'It’s May in there.'], again: 'Into that one', last: 'May, last year',
+  see: ['There she is.'], after: 'Go after Wren', bell: 'Wren!',
+  wren: ['Wren: Quiet. I’m over there.'], two: ['That’s you?', 'Wren: Last year. Don’t wave.'], letter: ['Wren: I read Hal’s letter.', 'Then come home.', 'Wren: I can’t. Mine dried up behind me.'],
+  list: ['Wren: Is my list done?', 'All but one.', 'Wren: Leave it open. That’s my way home.'], rain: ['Wren: It has to rain first.', 'Wren: When it does, I’ll be on Old Chainstay.'], yours: ['Wren: Is yours drying up?', 'Oh.'],
+  home: 'Back, before it dries up', november: 'Round the ball, and home',
+  found: ['Dee: Did you find her?', 'She’s coming home. When it rains.', 'Wim: It hasn’t rained in five weeks.'], stuck: ['Dee: It won’t go any higher.', 'Mo: We need somebody stronger.'], horn: ['Wim: Ten past four.', 'Dee: Give me that rope.'], hook: 'Throw the rope over', up: ['Wim: Ten.'],
+  top: 'The long road, all of you', ride: ['Mo: Last one down buys the cocoa!'], done: 'The fair’s open.',
+  list0: 'The ball, the wheel and the lift, not yet', list3: 'The ball, the wheel and the lift, done', shop: ['Is there a fair? I’d like to hear it down the phone.', 'Old Chainstay. She’ll want a coat. I’ll look for one.'], book: 'So far: twice in is a whole year, and both of them dry up behind you. The next chapter is for the next train',
+};
+export const END = `The train to Old Chainstay isn’t built yet. The fair’s open, and the last puddle stays open too.`;
 
 // ---- The book itself, put more plainly than Standing Water puts it (retold.js): what a scene says there, and what is said here in its place. ----
 export const TWO = ['Walt, from May', 'Walt, from November'];       // over each of them in turn, once, so that there is no doubt that there are two (Finn, 2026-12-27: "I really don't get the Walt soup thing")
