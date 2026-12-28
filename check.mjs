@@ -1327,7 +1327,7 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
   expect(stick.z < -3 && stick.z > -4.2 && stick.backing && brake.z < -3 && rolling.z > 8 && !rolling.backing, 'backing up is wrong');
 }
 
-// The made-up makers (docs/makers.md), which only show with ?brands: every part has a maker and a name of its own, no line is for a part there isn't, no two parts
+// The made-up makers (docs/makers.md): every part has a maker and a name of its own, no line is for a part there isn't, no two parts
 // share a name, and with the makers off the parts have the names they always had.
 if (!process.env.MAP) {
   await drawn();
