@@ -1,7 +1,7 @@
 // What is said of each frame in ownframes.js, by id: [the line under its name, and two things people say about it, for its papers and the shopkeepers (provenance.js, shopkeep.js)]. All the words are Claude's.
 export const TALES = {
   // Threecorner
-  'gt-karakoram-92': ['Three triangles, because two felt like a guess.', 'The small triangle was drawn to win an argument about the big one.', 'You can hang it up by the corner. Every shop does.'],
+  'gt-karakoram-92': ['Skinny, springy and happy to be out.', 'There was a third triangle once. It came off, and nobody missed it.', 'The shop sits on a road with three corners. They test on all of them.'],
   'gt-zaskar-93': ['Polished until you can see who is behind you.', 'They tumbled it in a barrel of stones for a day. The stones came out nicer too.', 'It has never been painted, only looked at.'],
   // Particular
   'specialized-stumpjumper-92': ['The one your cousin had, and your cousin was right.', 'Hops logs. The brochure had a diagram.', 'The lawyer rides this one.'],
@@ -25,7 +25,7 @@ export const TALES = {
   // Long Shot
   'fat-chance-yo-eddy-91': ['Quick, stiff, blue going pink, and pleased with itself.', 'Murray was the one shouting. Nobody remembers who was riding.', 'The napkin it was drawn on is framed in the boiler room. There is mustard on it.'],
   // Drainpipe
-  'cannondale-m800-92': ['Big yellow tubes. It rings.', 'Knock on it: that note is a G. The factory next door tunes to it.', 'The first one was run over by a van to prove a point. The van needed work.'],
+  'cannondale-m800-92': ['Thin yellow tubes. It rings.', 'Knock on it: that note is a G. The factory next door tunes to it.', 'The first one was run over by a van to prove a point. The van needed work.'],
   'cannondale-beast-of-the-east-91': ['Steep, tight and tall underneath, for woods with too much in them.', 'It was built in the basement and would not fit up the stairs. That is the handlebars’ fault.', 'It goes over logs other bikes go round.'],
   // Ferris Dahl
   'ritchey-p23-91': ['Nineteen fillets, all filed, none signed.', 'Dahl files each joint until it is right and then a little more, for himself.', 'The red stripes hide nothing. That is the point of them.'],

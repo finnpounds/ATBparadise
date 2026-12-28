@@ -8,29 +8,29 @@ const rad = d => d * Math.PI / 180, CREAM = 0xeee4c8, SILVER = 0xc9cdd2;
 // How each maker builds. level: how nearly flat the top tube is (1 is flat; less slopes down to the seat). lift: metres of extra height at the bars. The rest are the frame's own numbers and look
 // (catalogue.js, partMesh.js frameLook). All are guesses by eye, unfelt; a frame's line in OWN says where it differs.
 const HOUSE = {
-  threecorner: [{ level: 0.99, seatAngle: 72.5, headAngle: 71, chainstay: 0.432, rake: 0.044 }, { joins: 'tig', slim: 0.98, more: [{ a: ['tt', 0.72], b: ['dt', 0.8], r: 8.5 }], corner: true, nameAt: 0.4, crown: true }],
+  threecorner: [{ level: 1, seatAngle: 72.5, headAngle: 71, chainstay: 0.436, rake: 0.052 }, { joins: 'lugs', slim: 0.88, lug: SILVER, sweptFork: true, crown: true, nameAt: 0.5 }],
   particular: [{ level: 0.98, seatAngle: 72, headAngle: 70.5, chainstay: 0.436, rake: 0.046 }, { joins: 'tig', slim: 0.95, scheme: 'panels', band: null, crown: true }],
   archway: [{ level: 1, seatAngle: 72.5, headAngle: 71, chainstay: 0.428, rake: 0.05 }, { joins: 'lugs', slim: 0.9, arch: true, sweptFork: true, scheme: 'panels', second: CREAM, band: [0.62, 0.78] }],
   amble: [{ level: 0.97, seatAngle: 72, headAngle: 70, chainstay: 0.445, rake: 0.05 }, { joins: 'tig', slim: 0.95, scheme: 'twotone' }],
-  lavalamp: [{ level: 0.9, seatAngle: 73, headAngle: 70, chainstay: 0.425, rake: 0.042 }, { joins: 'tig', slim: 0.97, scheme: 'fade', straightFork: true, crown: true }],
+  lavalamp: [{ level: 0.9, seatAngle: 73, headAngle: 70, chainstay: 0.425, rake: 0.042 }, { joins: 'tig', slim: 0.92, scheme: 'fade', straightFork: true, crown: true }],
   longshot: [{ level: 0.98, seatAngle: 73, headAngle: 71, chainstay: 0.424, rake: 0.038 }, { joins: 'fillet', slim: 0.95, scheme: 'sweep', crown: true, straightFork: true }],
-  drainpipe: [{ level: 0.97, seatAngle: 72.5, headAngle: 70.5, chainstay: 0.43, rake: 0.045 }, { joins: 'smooth', crown: true, straightFork: true }],
+  drainpipe: [{ level: 1, seatAngle: 72.5, headAngle: 70.5, chainstay: 0.436, rake: 0.052 }, { joins: 'fillet', slim: 0.88, scheme: 'panels', second: CREAM, band: [0.56, 0.74], sweptFork: true, crown: true }],
   ferris: [{ level: 1, seatAngle: 72, headAngle: 70, chainstay: 0.45, rake: 0.055 }, { joins: 'fillet', slim: 0.9, scheme: 'bands', second: 0xe9c84a, sweptFork: true }],
   hibari: [{ level: 1, seatAngle: 72, headAngle: 70.5, chainstay: 0.45, rake: 0.055 }, { joins: 'lugs', slim: 0.9, lug: SILVER, sweptFork: true }],
   burnttoast: [{ level: 1, seatAngle: 72.5, headAngle: 70.5, chainstay: 0.445, rake: 0.058 }, { joins: 'fillet', slim: 0.88, crown: true, sweptFork: true, arch: true }],
-  grumble: [{ level: 0.96, seatAngle: 72.5, headAngle: 70.5, chainstay: 0.44, rake: 0.047 }, { joins: 'tig', slim: 1, straightFork: true, crown: true, more: [{ a: ['ht', 0.96], b: ['dt', 0.86], r: 7 }] }],
+  grumble: [{ level: 0.96, seatAngle: 72.5, headAngle: 70.5, chainstay: 0.44, rake: 0.047 }, { joins: 'tig', slim: 0.92, straightFork: true, crown: true, more: [{ a: ['ht', 0.96], b: ['dt', 0.86], r: 7 }] }],
   thistledown: [{ level: 1, lift: 0.02, seatAngle: 71.5, headAngle: 69.5, chainstay: 0.5, rake: 0.062 }, { joins: 'lugs', slim: 0.88, scheme: 'panels', second: CREAM, band: [0.5, 0.68], sweptFork: true }],
   fogline: [{ level: 0.97, seatAngle: 72, headAngle: 70, chainstay: 0.44, rake: 0.048 }, { joins: 'tig', slim: 0.94, scheme: 'fade', second: 0xdfe3e2, ink: 0x33434a, sweptFork: true, crown: true }],
-  bigtimber: [{ level: 0.95, seatAngle: 72.5, headAngle: 69.5, chainstay: 0.435, rake: 0.044 }, { joins: 'tig', slim: 1.04, scheme: 'splatter', crown: true, straightFork: true }],
+  bigtimber: [{ level: 0.95, seatAngle: 72.5, headAngle: 69.5, chainstay: 0.435, rake: 0.044 }, { joins: 'tig', slim: 0.92, scheme: 'splatter', crown: true, straightFork: true }],
   prairie: [{ level: 1, seatAngle: 71, headAngle: 69, chainstay: 0.46, rake: 0.06 }, { joins: 'lugs', slim: 0.95, scheme: 'panels', second: CREAM, band: null, sweptFork: true }],
-  rattletrap: [{ level: 0.95, seatAngle: 72, headAngle: 70.5, chainstay: 0.432, rake: 0.042 }, { joins: 'tig', slim: 1, scheme: 'bands', straightFork: true, crown: true, more: [{ a: ['ht', 0.9], b: ['dt', 0.84], r: 7 }] }],
-  larry: [{ level: 0.94, seatAngle: 73.5, headAngle: 70.5, chainstay: 0.426, rake: 0.046 }, { joins: 'tig', slim: 0.98, scheme: 'sweep', crown: true }],
-  gross: [{ level: 0.98, seatAngle: 72.5, headAngle: 71, chainstay: 0.426, rake: 0.042 }, { joins: 'smooth', scheme: 'sweep', crown: true, straightFork: true }],
+  rattletrap: [{ level: 0.95, seatAngle: 72, headAngle: 70.5, chainstay: 0.432, rake: 0.042 }, { joins: 'tig', slim: 0.92, scheme: 'bands', straightFork: true, crown: true, more: [{ a: ['ht', 0.9], b: ['dt', 0.84], r: 7 }] }],
+  larry: [{ level: 0.94, seatAngle: 73.5, headAngle: 70.5, chainstay: 0.426, rake: 0.046 }, { joins: 'tig', slim: 0.92, scheme: 'sweep', crown: true }],
+  gross: [{ level: 0.98, seatAngle: 72.5, headAngle: 71, chainstay: 0.426, rake: 0.042 }, { joins: 'smooth', slim: 0.92, scheme: 'sweep', crown: true, straightFork: true }],
   drywash: [{ level: 0.98, seatAngle: 72.5, headAngle: 69, chainstay: 0.455, rake: 0.055 }, { joins: 'tig', slim: 0.95, arc: 0.018, crown: true, bosses: { down: 2, fork: 3 } }],
   kessler: [{ level: 0.92, seatAngle: 72.5, headAngle: 71, chainstay: 0.42, rake: 0.042 }, { joins: 'tig', slim: 0.92, straightFork: true, crown: true, scheme: 'twotone', more: [{ a: ['ht', 0.94], b: ['dt', 0.87], r: 6 }] }],
-  cryptid: [{ level: 0.98, seatAngle: 73, headAngle: 71, chainstay: 0.42, rake: 0.04 }, { joins: 'tig', slim: 1, crown: true, straightFork: true }],
+  cryptid: [{ level: 0.98, seatAngle: 73, headAngle: 71, chainstay: 0.42, rake: 0.04 }, { joins: 'tig', slim: 0.92, crown: true, straightFork: true }],
   hotdish: [{ level: 0.97, seatAngle: 72.5, headAngle: 70, chainstay: 0.44, rake: 0.048 }, { joins: 'fillet', slim: 0.95, scheme: 'twotone', second: CREAM, crown: true }],
-  morgana: [{ level: 0.99, seatAngle: 72.5, headAngle: 70.5, chainstay: 0.43, rake: 0.046 }, { joins: 'tig', crown: true, ink: 0x3c4046 }],
+  morgana: [{ level: 0.99, seatAngle: 72.5, headAngle: 70.5, chainstay: 0.43, rake: 0.046 }, { joins: 'tig', slim: 0.92, crown: true, ink: 0x3c4046 }],
   egret: [{ level: 1, seatAngle: 72, headAngle: 70, chainstay: 0.44, rake: 0.055 }, { joins: 'fillet', slim: 0.88, arch: true, sweptFork: true, badge: 0xc9a24a }],
   marblehill: [{ level: 1, seatAngle: 70.5, headAngle: 68.5, chainstay: 0.46, rake: 0.058 }, { joins: 'fillet', slim: 0.92, sweptFork: true }],
   pample: [{ level: 0.98, seatAngle: 72.5, headAngle: 71, chainstay: 0.45, rake: 0.056 }, { joins: 'lugs', slim: 0.92, lug: SILVER, sweptFork: true }],
@@ -40,10 +40,10 @@ const HOUSE = {
   sigil: [{ level: 1, seatAngle: 72.5, headAngle: 71, chainstay: 0.445, rake: 0.06 }, { joins: 'lugs', lugs: 'fancy', slim: 0.88, sweptFork: true }],
   celestino: [{ level: 1, seatAngle: 74, headAngle: 73.5, chainstay: 0.392, rake: 0.038 }, { joins: 'lugs', slim: 0.9, lug: SILVER, scheme: 'panels', second: 0xf3efe2, band: [0.56, 0.72] }],
   oddduck: [{ level: 0.96, seatAngle: 72, headAngle: 67.5, chainstay: 0.47, rake: 0.066 }, { joins: 'tig', slim: 0.95, crown: true, arch: true, arc: 0.016 }],
-  twodoor: [{ level: 0.94, seatAngle: 73.5, headAngle: 69, chainstay: 0.436, rake: 0.05 }, { joins: 'smooth', scheme: 'twotone', crown: true, straightFork: true }],
-  flatbed: [{ keep: true }, { joins: 'tig', scheme: 'twotone', drop: 0.09 }],
+  twodoor: [{ level: 0.94, seatAngle: 73.5, headAngle: 69, chainstay: 0.436, rake: 0.05 }, { joins: 'smooth', slim: 0.92, scheme: 'twotone', crown: true, straightFork: true }],
+  flatbed: [{ keep: true }, { joins: 'tig', slim: 0.92, scheme: 'twotone', drop: 0.09 }],
   pemberton: [{ level: 1, seatAngle: 72, headAngle: 71.5, chainstay: 0.44, rake: 0.062 }, { joins: 'lugs', slim: 0.92, lugs: 'fancy', lug: 0xc8b26a, scheme: 'panels', second: CREAM, band: [0.56, 0.72], sweptFork: true }],
-  shed: [{ keep: true }, { joins: 'lugs' }],
+  shed: [{ keep: true }, { joins: 'lugs', slim: 0.92 }],
 };
 
 // Every frame's own line, by id: [color, second color or null for the maker's, its own numbers, its own look].
@@ -54,7 +54,7 @@ const OWN = {
   'trek-970-93': [0x8c2f2a, CREAM], 'trek-830-antelope-93': [0xc9a56a, 0x5a3a26], 'trek-8000-93': [0xc3c7cc, 0x8c2f2a, {}, { ink: 0x8c2f2a }],
   'kona-explosif-93': [0xf0b03a, 0xc23a2a], 'kona-cinder-cone-93': [0x6a6a70, 0xe07a3a], 'kona-lava-dome-92': [0xd9482a, 0x3a2030], 'kona-fire-mountain-95': [0x3a3a44, 0xb84a36],
   'fat-chance-yo-eddy-91': [0x3f7fa8, 0xe9a0a8],
-  'cannondale-m800-92': [0xe0c23a, null, {}, { ink: 0x26304a }], 'cannondale-beast-of-the-east-91': [0x5a3a6a],
+  'cannondale-m800-92': [0xe0c23a, null, {}, { ink: 0x26304a }], 'cannondale-beast-of-the-east-91': [0x5a3a6a, 0xd8b06a],
   'ritchey-p23-91': [0xe9e2cf, 0xb8432c, {}, { ink: 0xb8432c }], 'ritchey-outback-89': [0x4a6a3a], 'ritchey-commando-86': [0x3a4048, 0xc9a24a], 'ritchey-outback-20': [0x9a4a30, CREAM],
   'fuji-sundance': [0xc9b7a0, null, {}, { ink: 0x3a4a5a }], 'miyata-ridge-runner-87': [0x3a6a7a], 'univega-alpina-pro-90': [0xb86a7a],
   'crust-romanceur': [0xc97a5a], 'crust-evasion': [0x4a6b6a, null, {}, { doubled: true, nameAt: 0.24 }], 'crust-lightning-bolt': [0xe3bf4a, null, {}, { ink: 0x3a3026 }], 'crust-bombora': [0x8fb0a0], 'crust-scapegoat': [0x7a5a3a, null, {}, { arc: 0.02 }],
@@ -86,13 +86,16 @@ const OWN = {
   'raleigh-super-course-74': [0x3a5a3a], 'iced-out-bust-down': [],
 };
 
+// No fat tubes on any of them (Finn, 2026-12-28, of the first pictures of the fat aluminum ones: "these all look really ugly to me, I think the big tubes just aren't my thing").
+const THIN = 1.05;
+
 // The top tube's height at the seat tube follows from how flat it is; the fork is as short as the widest tire it already took allows (Finn, of the Open Face: "Just make the fork less long").
 export function redraw(f) {
   const own = OWN[f.id]; if (!own) return;
   const [color, second, mine = {}, look = {}] = own, [house, style] = HOUSE[f.by] ?? [{ keep: true }, {}], { keep, level, lift = 0, ...n } = { ...house, ...mine };
   const front = q => (clearances(q).front - RIM[q.wheel]) * 1000, had = Math.min(room(f) + 0.9, f.plus || f.fatTyres ? Infinity : f.mounts === 'rim' ? 72 : 76);   // (76: a 65 mm tire on the widest rim, which only disc frames take)
   if (color != null) f.color = color;
-  delete f.triple; delete f.forkColor; delete f.above;
+  f.fat = Math.min(f.fat, THIN); delete f.triple; delete f.forkColor; delete f.above;
   if (!keep && f.wheel !== '20') {
     Object.assign(f, n); f.stack += lift; f.drop = 0.034; f.headTube = 0.28;
     while (front(f) < had && f.headTube > 0.08) f.headTube -= 0.002;

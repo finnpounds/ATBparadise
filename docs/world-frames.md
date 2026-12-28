@@ -16,8 +16,7 @@ Frames of our own. Only with `?brands` in the address until Finn says otherwise,
     bow (`bow`) its arch runs into, because Finn called the Egret "great" a minute later; Claude's call.
   - **Six more** ("more examples. those first two are awesome. netty appletree is great, and the egret too."): Slow Heron, Wendell Quince, Night Mail, Dry Creek, Porch Light, Mud Season. Of these and the rest, the same day:
     "The frames are getting good. I like them all now. Show me more." Nobody has ridden one.
-  - **Eight more** (after that): King Ridge (fillet brazed, yellow stripes), Giorno di Festa (Italian, lugs, white roads), First Frost (bare titanium, discs), Blurry Photo (a nineties fade, straight fork), Rain Barrel (fat
-    aluminum tubes), Warm Stone (27.5 x 2.8", the slackest one), Last Stop (one gear, purple and pink) and Petit Matin (a mixte with fenders and a rack). Each from a maker that had no frame here yet. Finn has not answered on these.
+  - **Seven more** (after that): King Ridge (fillet brazed, yellow stripes), Giorno di Festa (Italian, lugs, white roads), First Frost (bare titanium, discs), Blurry Photo (a nineties fade, straight fork), Warm Stone (27.5 x 2.8", the slackest one), Last Stop (one gear, purple and pink) and Petit Matin (a mixte with fenders and a rack). Each from a maker that had no frame here yet. Finn has not answered on these.
   - **Not only big tires** (Finn, 2026-12-28, while these were being checked: "I like big tires but also variety is nice. deep dish rims."): the kits run from 25 mm to 2.8", with tan, black and gray sidewalls. Last Stop has deep
     rims. Keep it mixed: a new frame's kit should not reach for the same tan tire as the one before it.
   - **Tires**: `WORLD_TYRES`, beside the frames, with `?brands` only: Long Grass (smooth), Sunday Best (2.4"), Pie Town (2.6"), First Furrow (2.8"), all tan. The kits wear them, and the frames with room for more than 65 mm are `plus`.
@@ -36,9 +35,12 @@ Frames of our own. Only with `?brands` in the address until Finn says otherwise,
     room for a tire, and puts the kit together.
 - **The full re-do** (Finn, 2026-12-28: "I think I want to go for the full parts and frames re-do. keep all the old models and their (real life) names somewhere on this computer so I can use them if I want."): the 104 frames that came from
   real bikes are drawn again as their made-up makers' own, with the makers on. The old models, their numbers and real names are saved on Finn's Mac, and here they are what is drawn with the makers off.
-  - **One style a maker** (`HOUSE` in `src/ownframes.js`): Threecorner's small corner triangle, Archway's arch over the back tire, Ferris Dahl's stripes, Grumble's straight fork and throat brace, Fogline's paint going pale at the top,
+  - **One style a maker** (`HOUSE` in `src/ownframes.js`): Threecorner's silver lugs, Archway's arch over the back tire, Ferris Dahl's stripes, Grumble's straight fork and throat brace, Fogline's paint going pale at the top,
     Thistledown's long stays and cream panels, Dry Wash's bent down tube, and so on. A frame's own line (`OWN`) has its color and what it does differently; what is said of it is in `src/frametales.js`.
   - **Shape**: flat top tubes and short forks, as Finn asked of the Open Face. The seat tube follows from how flat the top tube is, and the head tube is as long as the widest tire lets it be.
+  - **No big tubes** (Finn, the same day, of Drainpipe's fat aluminum tubes: "these all look really ugly to me, I think the big tubes just aren't my thing", and of Threecorner's extra triangle: "same with threecorner. they can be cut", "or
+    fixed"): `THIN` caps every redrawn frame's tubes, the fat bikes' and the two paint shops' too, and both makers are now slim steel-looking bikes with curved forks. The Rain Barrel is gone. The aluminum ones ride a little softer for it. The
+    measure is Thistledown: "the thistledown frames look really good" (lugs, `slim` 0.88, cream panels, long stays).
   - **What must not break**: ids, wheel size, brakes, axle spacing and steerer are as they were, and every tire and rim that went on a frame before still goes on (about 30,000 pairs compared, old against new, 2026-12-28). A bike somebody
     owns looks and rides differently; it does not come apart.
   - **A guess, unfelt**: every angle and length. They change how these frames ride, all in the middle of what was there before.
