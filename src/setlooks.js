@@ -49,11 +49,11 @@ export const trigger = (g, { M, c }, body, { holes = [], tip = null, b = 0.0022,
   paddle([[v(0.006, -0.0285, 0.018), 0.0095, 0.0048], [v(0.009, -0.0315, 0.03), 0.0076, 0.0042], [v(0.013, -0.035, 0.039), 0.0095, 0.0038], [v(0.0175, -0.0378, 0.0465), 0.0125, 0.004], [v(0.0195, -0.0384, 0.0505), 0.009, 0.003]]);
 };
 // Kamoshika, whichever year: ink is the head's color, line the flutes', ring the edge round the crank's bolt.
-export function kamoshika({ ink = 0x2a2c31, line = 0x3a3d43, ring = BRIGHT, plate = 0xdfe2e6 } = {}) {
+export function kamoshika({ profile = 'horn', ink = 0x2a2c31, line = 0x3a3d43, ring = BRIGHT, plate = 0xdfe2e6 } = {}) {
   const serow = (g, M, size, plane, at, turn = 0) => head(g, M, size, plane, at, turn, ink);
   return {
     gold: 0xc2a25c, face: 0.0066, boss: 0.0072, look: { fd: 'old', plate, thumb: 'serow', ink: '#' + plate.toString(16).padStart(6, '0') },
-    mech: { arm: [[0, 39, 12.5], [-11, 33, 10], [-21, 24, 9], [-26, 13, 9]], link: [[-23, 14, 9.4], [-4, 11.5, 11.4], [16, 7, 9.4]], barrel: [[-31, 17], [-46, 18], 4.4], disc: true, plain: true,
+    mech: { profile, arm: [[0, 39, 12.5], [-11, 33, 10], [-21, 24, 9], [-26, 13, 9]], link: [[-23, 14, 9.4], [-4, 11.5, 11.4], [16, 7, 9.4]], barrel: [[-31, 17], [-46, 18], 4.4], disc: true, plain: true,
       tongue: [[-5, 4, 5.2], [-4, -8, 4.8]], p: { strap: [[19, 6, 11], [20, -4, 11.5]] }, pbolt: [20, -2], cage: [16, 9.5, 17], loop: 3.8 },
     more(g, { M, X, mid, tilt }) { serow(g, M, 0.0068, 'yz', [X - 0.0004, mid[1] + 0.0008, mid[0]], tilt);  },
     spider(g, o) { spider(g, o.alloy, o, 0.0112, 0.0076, 0.0052, 0.0014, 0.72); turned(g, o.alloy, [[o.x - 0.0036, 0.012], [o.x - 0.003, 0.0205], [o.x + 0.007, 0.0225]], [0, 0, 0], 26); },
@@ -95,7 +95,7 @@ export function kamoshika({ ink = 0x2a2c31, line = 0x3a3d43, ring = BRIGHT, plat
 export const SETS = {
   rowlock: {
     face: 0.0066, boss: 0.0084, look: { fd: 'old', plate: 0xd3d6db, ink: '#33353a' },
-    mech: { arm: [[0, 39, 12], [-12, 34, 9], [-22, 26, 9], [-28, 16, 9.5]], link: [[-25, 15, 9.6], [-13, 12.5, 6.6], [3, 9.5, 6.6], [16, 6.5, 10.4]], barrel: [[-34, 21], [-52, 25], 5],
+    mech: { profile: 'oar', arm: [[0, 39, 12], [-12, 34, 9], [-22, 26, 9], [-28, 16, 9.5]], link: [[-25, 15, 9.6], [-13, 12.5, 6.6], [3, 9.5, 6.6], [16, 6.5, 10.4]], barrel: [[-34, 21], [-52, 25], 5],
       tongue: [[-6, 7, 6], [-7, -5, 5.4]], p: { strap: [[20, 5, 11.5], [20, -3, 11.5]] }, pbolt: [20, 1], cage: [17, 10, 18], loop: 3.6 },
     more(g, { M, X, e0, e1 }) { for (const [z, y] of [e0, e1]) washer(g, M, 0.0074, X - 0.0008, y, z); },
     star(g, { part, M, x, r, from, arms }) {                                 // five plain spokes, wide where they bolt on
@@ -134,7 +134,7 @@ export const SETS = {
 
   lace: {
     face: 0.0064, look: { fd: 'side', clutch: true },
-    mech: { arm: [[0, 39, 11], [-12, 34, 8], [-22, 27, 8], [-29, 19, 7]], link: [[-22, 20, 8.6], [16, 7, 8.6]], square: true, stop: [[-22, 25, 7], [-33, 28, 4.6]], barrel: null, pierce: [[-0.6, 0.5], [0, 0.56], [0.6, 0.5]],
+    mech: { profile: 'girder', arm: [[0, 39, 11], [-12, 34, 8], [-22, 27, 8], [-29, 19, 7]], link: [[-22, 20, 8.6], [16, 7, 8.6]], square: true, stop: [[-22, 25, 7], [-33, 28, 4.6]], barrel: null, pierce: [[-0.6, 0.5], [0, 0.56], [0.6, 0.5]],
       tongue: [[-7, 12, 5.4], [-9, 4, 4.4]], p: [[7, 17], [19, 20], [30, 14], [33, 2], [28, -11], [17, -16], [8, -10]], cage: [16, 11.5, 19.5], loop: 3.4, truss: true },
     star(g, { part, M, x, r, from }) {                                       // no arms: one web of triangles from the crank to the ring
       const m = M(part.color); cut(g, m, circle(0, 0, r + 0.0045, isFine() ? 60 : 24), 0.0052, 0.0006, 'yz', [x - 0.0026, 0, 0], lace(0.0245, r - 0.0012, 9, 0.0034));
@@ -224,7 +224,7 @@ export const SETS = {
 
   landslide: {
     face: 0.008, look: { fd: 'side', clutch: true, cage: 0x1e1f22, body: 0x2a2b2f, plate: 0x1b1c1f, ink: '#d98a52' },
-    mech: { arm: [[0, 39, 13], [-15, 36, 10.5], [-30, 25, 9.5]], link: [[-26, 20, 10], [17, 7, 10]], square: true, stop: [[-27, 28, 7], [-39, 30, 5]], barrel: null, cover: true,
+    mech: { profile: 'slip', arm: [[0, 39, 13], [-15, 36, 10.5], [-30, 25, 9.5]], link: [[-26, 20, 10], [17, 7, 10]], square: true, stop: [[-27, 28, 7], [-39, 30, 5]], barrel: null, cover: true,
       tongue: [[-8, 11, 6], [-9, 2, 5]], p: [[5, 17], [20, 23], [34, 14], [34, -4], [26, -18], [12, -17], [5, -7]], round: 2.4, cage: [16, 10.5, 18.5], loop: 0, slab: true },
     more(g, { M, part, X, mid, tilt, long, hw }) { const P = (d, q) => [mid[0] + Math.cos(tilt) * d - Math.sin(tilt) * q, mid[1] + Math.sin(tilt) * d + Math.cos(tilt) * q]; cut(g, M(part.accent), [P(-long * 0.96, -hw * 0.94), P(-long * 0.87, -hw * 0.94), P(-long * 0.79, hw * 0.94), P(-long * 0.88, hw * 0.94)], 0.0008, 0.0002, 'yz', [X - 0.0017, 0, 0]); },
     star(g, { part, M, x, r, from }) {                                       // three slabs, each slipped round from the last, and the slots between them
@@ -249,7 +249,7 @@ export const SETS = {
 
   towpath: {
     face: 0.0078, look: { fd: 'side', clutch: true, plate: 0x3a3c40, body: 0x2c2e31, cage: 0x2c2e31, ink: '#aeb1b0' },
-    mech: { arm: [[0, 39, 10], [-9, 34, 8.6], [-15, 26, 9.4]], link: [[-13, 23, 9.4], [2, 16.5, 10], [15, 8, 10.4]], stop: [[-15, 24, 8], [-26, 28, 6], [-33, 29, 4]], barrel: null, cover: true,
+    mech: { profile: 'barge', arm: [[0, 39, 10], [-9, 34, 8.6], [-15, 26, 9.4]], link: [[-13, 23, 9.4], [2, 16.5, 10], [15, 8, 10.4]], stop: [[-15, 24, 8], [-26, 28, 6], [-33, 29, 4]], barrel: null, cover: true,
       tongue: [[-9, 14, 6], [-11, 5, 4.5]], p: [[6, 17], [18, 21], [30, 15], [34, 3], [31, -10], [21, -18], [10, -15], [6, -3]], round: 9, cage: [15, 9.4, 17], loop: 2.4 },
     spider(g, o) {                                                           // four arms in two pairs, wide at the root, so it reads as one closed shape
       const pts = []; for (let k = 0; k < 4; k++) { const a = k / 4 * TAU + 0.3; pts.push(at2(a, 0.026, -0.0165), at2(a, o.outer * 0.78, -0.0094), at2(a, o.outer, -0.0086)); for (let j = 1; j < 6; j++) { const q = -Math.PI / 2 + j / 6 * Math.PI; pts.push(at2(a, o.outer + Math.cos(q) * 0.0086, Math.sin(q) * 0.0086)); } pts.push(at2(a, o.outer, 0.0086), at2(a, o.outer * 0.78, 0.0094), at2(a, 0.026, 0.0165)); }

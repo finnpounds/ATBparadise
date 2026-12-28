@@ -26,6 +26,7 @@ import { oneMesh } from './onemesh.js';
 import { TOP_STACK, TOOTH, RING_X, RING_STEP, ARM_X } from './geometry.js';
 import { madeBy } from './makers.js';
 import { houseOf } from './houses.js';
+import { CAGES } from './cages.js';
 
 const v = (x, y, z) => new THREE.Vector3(x, y, z);
 const UP = v(0, 1, 0);
@@ -262,7 +263,7 @@ function softened(pts, r, n = 3) {
   return out;
 }
 // The same for a plate drawn as [z, y] pairs.
-const soft = (pts, r, n) => softened(pts.map(p => new THREE.Vector2(...p)), r, n).map(p => [p.x, p.y]);
+export const soft = (pts, r, n) => softened(pts.map(p => new THREE.Vector2(...p)), r, n).map(p => [p.x, p.y]);
 
 // A toothed ring with its axis along x, centred on x = 0: chainrings, cogs, jockey wheels.
 // windows cuts round holes in a wide web, like the lightening holes in a big cog.
@@ -1092,10 +1093,13 @@ export function rearMech(part, M, { lower = v(0, -0.08, 0.03), axleY = 0.065, ou
   if (k.slab) wins.push([at(0.24, -rw * 0.5), at(0.34, -rw * 0.5), at(0.66, rw * 0.5), at(0.56, rw * 0.5)].reverse());                                      // one slanting slot
   if (part.drilled) wins.push(...[0.29, 0.38, 0.47, 0.56, 0.64].map(t => ringYZ(...at(t), rw * 0.42)));
   else if (k.slots) wins.push(strap([[...at(0.3), 0.0028], [...at(0.42), 0.0032]], 4), strap([[...at(0.52), 0.003], [...at(0.62), 0.003]], 4));
-  if (k.form?.cage) k.form.cage(g, { M, part, m: cageM, at, L, a, ru, rw, rl }); else cast(g, cageM, body, -0.0088, -0.0062, 0.0007, wins);      // form: a family that shapes these pieces itself (setlooks.js)
+  const cut2 = k.profile && !part.drilled && CAGES[k.profile](len * 1000).map(p => { const turn = q => q.map(([z, y]) => at(z / 1000 / len, y / 1000)); return { up: p.up, pts: turn(p.pts), holes: (p.holes ?? []).map(turn) }; });      // a cage outline of its own (cages.js)
+  if (cut2) for (const { pts, holes, up } of cut2) cast(g, up === 2 ? dark : cageM, pts, up ? -0.0094 - (up === 2 ? 0.0003 : 0) : -0.0088, up ? -0.0086 : -0.0062, 0.0006, holes);
+  else if (k.form?.cage) k.form.cage(g, { M, part, m: cageM, at, L, a, ru, rw, rl }); else cast(g, cageM, body, -0.0088, -0.0062, 0.0007, wins);      // form: a family that shapes these pieces itself (setlooks.js)
   cast(g, cageM, strap([[0.02, 0.001, 0.0105], [0.008, 0, 0.0085], [0, 0, 0.0058]]), -0.0089, -0.0062, 0.0007);
-  if (!small) cast(g, st.pulley || k === RD.paul ? cageM : dark, strap([[...at(0.94, -rl * 0.55), 0.0035], [...at(1.02, -rl * 1.12), 0.0026]]), -0.0084, 0.0112, 0.0007);   // the tab that keeps the chain in
-  plateYZ(g, st.cage || part.color === 0x26262a ? dark : steel, strap([[...at(-0.02), ru * 0.8], [...at(0.5), rw * 0.75], [...at(1.02), rl * 0.78]]), 0.0098, 0.0018, part.drilled ? [0.3, 0.42, 0.54, 0.66].map(t => [...at(t), rw * 0.4, rw * 0.4, 0]) : []);
+  if (!small && !cut2) cast(g, st.pulley || k === RD.paul ? cageM : dark, strap([[...at(0.94, -rl * 0.55), 0.0035], [...at(1.02, -rl * 1.12), 0.0026]]), -0.0084, 0.0112, 0.0007);   // the tab that keeps the chain in
+  if (cut2) { for (const { pts, holes, up } of cut2) if (!up) cast(g, st.cage || part.color === 0x26262a ? dark : steel, pts, 0.0089, 0.0107, 0.0004, holes); }
+  else plateYZ(g, st.cage || part.color === 0x26262a ? dark : steel, strap([[...at(-0.02), ru * 0.8], [...at(0.5), rw * 0.75], [...at(1.02), rl * 0.78]]), 0.0098, 0.0018, part.drilled ? [0.3, 0.42, 0.54, 0.66].map(t => [...at(t), rw * 0.4, rw * 0.4, 0]) : []);
   for (const [z, y] of jock) bolt(z, y, -0.0092, 0.0042, bright, null);
   if (k.disc) for (const [z, y] of jock) discX(g, dark, 0.0072, 0.0012, -0.0092, y, z, 16);
   // The arm on the hanger, with the mounting bolt through its round end.
