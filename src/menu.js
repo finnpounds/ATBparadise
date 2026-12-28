@@ -8,6 +8,8 @@ import { played, clearSave, clearVisits, riderKey, loadSaves, splitState } from 
 import { choose, download, newGame } from './cloud.js';
 import * as US from './units.js';
 
+// The longboard and ski pages are on the menu only on Finn's own computer (Finn, 2026-12-28: "hide longboard and ski simulator links in the site main menu. I'll use localhost for tweaks"). ?board and ?ski open them anywhere.
+const DESK = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 const KEY = 'altbike.menu';   // sessionStorage: this tab is past the menu
 const rider = n => { try { return JSON.parse(localStorage.getItem(riderKey(slotTag(n))) || 'null'); } catch { return null; } };
 const has = n => played(localStorage, slotTag(n));
@@ -53,8 +55,9 @@ async function front() {
       ['saves', 'Saves', 'Of Explore: play another, start a new one, rename or delete'],
       ...(SECOND_ON ? [['stories', 'Stories', TALES.map(t => t[1]).join(', ').replace(/, (?=[^,]*$)/, TALES.length > 2 ? ', and ' : ' and ')]] : []),
       ['kendama', 'Kendama', 'Straight into it, in the kendama town. What you learn counts in Explore too'],
-      ['board', 'Kingpin Pass', 'Skateboards, a first try: a downhill run with slides, a street to ollie, three boards'],
-      ['ski', 'Ski Four Winds', 'A winter day on skis: every lift running, a groomed run beside each']];
+      ...(DESK ? [
+        ['board', 'Kingpin Pass', 'Skateboards, a first try: a downhill run with slides, a street to ollie, three boards'],
+        ['ski', 'Ski Four Winds', 'A winter day on skis: every lift running, a groomed run beside each']] : [])];
     const pick = rows[await choose('', '', rows.map(r => r.slice(1)), '', { head })][0];
     if (pick === 'game') return now;
     if (pick === 'board') { location.search = '?board'; await new Promise(() => {}); }   // boarding.js, a page to itself (index.html)

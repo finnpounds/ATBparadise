@@ -155,5 +155,5 @@ States, grips, swaps, juggles, stalls; riders filming each other. The basics are
   with Wim in his chair in view (he holds up a card for your lines) and riders joining your circle as anywhere. Where, the hour and the words are Claude's. Seen headless with a pad, keys and touch; not played by Finn.
   - It has a save of its own, so where you were in Explore is left alone. The tricks, bests, skill tree counts and the caps they pay go to the Explore save the menu was on with every save, and come in from it as the page opens: the better of the two is kept, never the older (`justken.js`, called by game.js; `JUST_KEN` and `KEN_HOME` in maps.js). Settings come along the first time only.
   - ◯ or Esc asks: Keep playing or Main menu. It never leaves you standing about (`onlyKen` in activities.js). No minimap, goal, day sheet or locals there: `awardsNow` stops short, and `body.just-kendama` hides the rest.
-  - `toMenu` now drops `?ski` and `?kendama` from the address. Before, Main menu on the ski page only started the skiing again. On a window under 880 px tall the menu's badge stands beside the rows, so all seven show.
+  - `toMenu` now drops `?ski` and `?kendama` from the address. Before, Main menu on the ski page only started the skiing again.
   - Test: `?test&kendama` (its tricks go to `?test`'s save).

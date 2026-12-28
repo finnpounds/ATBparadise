@@ -1,6 +1,6 @@
 # Downhill longboarding
 
-Kingpin Pass and Easy Street: one paved hill and one flat street, three boards with their own physics, slides and ollies. A first try, on a page of its own (`?board`, or "Kingpin Pass" on the start menu).
+Kingpin Pass and Easy Street: one paved hill and one flat street, three boards with their own physics, slides and ollies. A first try, on a page of its own (`?board`, or "Kingpin Pass" on the start menu, on localhost only since 2026-12-28).
 
 - What Finn asked for (2026-12-26): "just like prototype me a downhill longboarding mini game"; "I used to be sponsored and dedicated years of myself to
   this, it kinda makes sense for something in a game about all my hobbies"; "nice handling dynamics that let you express the satisfying sensations of

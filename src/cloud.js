@@ -274,7 +274,6 @@ export const CARD = `
   #choose button:disabled { opacity: .55; cursor: default; background: none; border-style: dashed; border-color: #c9a46a; }
   #choose.main { background: #f3dfb8; }
   #choose.main svg { display: block; width: min(230px, 40vh); height: auto; margin: 0 auto 10px; }
-  @media (max-height: 880px) and (min-width: 760px) { #choose.main .card { display: grid; grid-template-columns: auto 1fr; column-gap: 26px; align-items: center; width: min(760px, 94vw); } #choose.main svg { margin: 0; } }   /* a laptop's window: the badge beside the rows, or the last of the seven are under the edge */
   @media (max-height: 480px) { #choose.main .card { display: grid; grid-template-columns: auto 1fr; column-gap: 20px; align-items: center; width: min(720px, 94vw); padding: 14px 18px; } #choose.main svg { margin: 0; } #choose button { padding: 8px 12px; margin-bottom: 8px; } }
 `;
 // A card over the loading screen with a few choices ([label, note, off]: off is shown but can't be picked); resolves to the one
