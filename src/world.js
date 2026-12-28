@@ -2849,9 +2849,9 @@ export function findBar(avoid = []) {
     if (d > 30) return null;
     return { at, side, door };
   };
-  // Where no ground is that level (the Fells, real and bumpy), ground within 0.9 m is taken and levelled: a plot of its own.
+  // Where no ground is that level (the Fells, real and bumpy), ground within 0.9 m is taken and levelled: a plot of its own. (barHere: from the start, so it stands where the map wants it.)
   let spot = null;
-  for (const give of [0.14, 0.9]) for (let r = PLACES.barNear ? 0 : 20; r <= (give < 0.5 ? 320 : 600) && !spot; r += 3) for (let a = 0; a < 36 && !spot; a++) {
+  for (const give of PLACES.barHere ? [0.9] : [0.14, 0.9]) for (let r = PLACES.barNear ? 0 : 20; r <= (give < 0.5 ? 320 : 600) && !spot; r += 3) for (let a = 0; a < 36 && !spot; a++) {
     const x = Math.round(cx + r * Math.cos(a * Math.PI / 18 + 0.41)), z = Math.round(cz + r * Math.sin(a * Math.PI / 18 + 0.41));
     if (Math.hypot(SPAWN.x - x, SPAWN.z - z) < 20 || SEGMENTS.some(s => Math.hypot(s.pts[0] - x, s.pts[1] - z) < 25)) continue;
     if (WORKSHOPS.some(w => Math.hypot(w.x - x, w.z - z) < 20) || [STORE, POST].some(s => s && Math.hypot(s.x - x, s.z - z) < 20)) continue;

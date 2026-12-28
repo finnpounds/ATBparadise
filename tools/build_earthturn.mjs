@@ -452,7 +452,7 @@ const places = {
   town: [0, 0], townFlat: 20, snug: 0.45, mud: 0.015, pads: true, lowLifts: true, buildings: BUILDINGS, pieces: PIECES,
   quiet: [[0, 0, 36], [...sq('cove'), 16], [...sq('camp'), 12], [...sq('bird'), 14]], bare: PIECES.flatMap(p => p[0] === 'greatOak' ? [[p[1], p[2], 9]] : ['boulders', 'picnicTable', 'topFlags', 'overlook', 'hayBales'].includes(p[0]) ? [[p[1], p[2], 4]] : p[4]?.points ? p[4].points.map(([x, z]) => [x, z, 2.2]) : []),
   coop: { name: 'Bearing & String', x: coop.x, z: r1(coop.z + 6.6), door: [coop.x, r1(coop.z + 4.5)], face: S1, sells: ['frame', 'drivetrain', 'brakes', 'tyres'], coffee: true, maps: true },
-  shopName: 'Sticky Clear', framebuilder: 'Tall Ken Frames', framesOwn: 'frameshop', framesNear: [-150, 60], bar: 'The Bevel', barNear: [98, -30], innNear: sq('inn'), golfNear: [120, 60],
+  shopName: 'Sticky Clear', framebuilder: 'Tall Ken Frames', framesOwn: 'frameshop', framesNear: [-150, 60], bar: 'The Bevel', barNear: [86, -28], barHere: true, innNear: sq('inn'), golfNear: [120, 60],
   store: 'Tama Market', storeAt: named('Tama Market'), post: 'Earth Turn Post Office', postAt: named('Post Office'),
   sheds: [['Pull Up Hut', hut.x, hut.z, false, ['tyres', 'brakes'], true, false, sheds[0].own], ['Small Cup Kiosk', kiosk.x, kiosk.z, false, ['bars', 'grips'], false, true, sheds[1].own], ['Camp Shed', -236, -222, true, ['frame', 'saddle']]],
   spawn: { x: 0, z: 40, heading: Math.PI / 2 },
