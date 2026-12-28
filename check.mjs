@@ -7118,6 +7118,8 @@ if (world.PARKS) {
     const off = ride(9, t => ({ drift: t > 3 && t < 4, dx: t > 3 ? 1 : 0, dz: t > 3 ? 0 : 1, m: t < 4 ? 1 : 0 })); expect(off.h.speed < 0.1, `let go of after a drift a horse still does ${off.h.speed.toFixed(1)} m/s`);
     const jump = go(w, 6, t => ({ jump: t > 3 && t < 3.8 })), reared = go(w, 6, t => ({ move: t > 2 && t < 3.1, jump: t > 3 && t < 3.8 })), stomp = go(w, 7, t => ({ jump: t > 3 && t < 3.5 || t > 3.95 && t < 4.7, stomp: t > 3.7 && t < 3.8 })), spin = go(w, 6, t => ({ jump: t > 3 && t < 3.6, move: t > 3.4 && t < 3.5 }));
     expect(reared.has('rear') && reared.has('reared') && reared.top > jump.top + 1 && stomp.has('stomp') && stomp.top > reared.top && stomp.top < 7 && spin.ev.some(e => e.kind === 'land' && e.spins === 1) && spin.top < jump.top + 0.6 && !spin.h.spin, `a horse's jump ${jump.top.toFixed(1)} m, off its hind legs ${reared.top.toFixed(1)}, off a stomp ${stomp.top.toFixed(1)}, with a spin ${spin.top.toFixed(1)}`);
+    const { driftAiming } = await import('./src/horse.js'), aimed = (T, x, l2) => { const h = newHorse(0, 0, 0, w), kinds = new Set(); let slip = 0; for (let t = 0; t < T; t += DT) { const X = x(t), a = h.heading, k = Math.hypot(X, 1); for (const e of stepHorse(h, { dx: (Math.sin(a) - Math.cos(a) * X) / k, dz: (Math.cos(a) + Math.sin(a) * X) / k, m: 1, run: true, drift: driftAiming(h, l2(t), X) }, DT, w)) kinds.add(e.kind); slip = Math.max(slip, Math.abs(h.slip)); } return { h, kinds, slip }; };
+    const over = aimed(7, t => t > 3 && t < 4.6 ? 1 : 0, t => t > 3), ahead = aimed(5, () => 0, t => t > 2); expect(over.slip > 0.8 && over.kinds.has('boost') && !over.h.drift && !ahead.kinds.has('drift'), `aiming, a horse with L2 held and the stick over goes ${over.slip.toFixed(2)} rad sideways, ends ${over.h.drift ? 'still drifting' : 'straight'}; with the stick ahead it ${ahead.kinds.has('drift') ? 'drifts' : 'does not'}`);
     const none = go(flat({ surfaceAt: () => 'water' }), 4, t => ({ drift: true, move: true })); expect(!none.has('drift') && !none.has('rear'), 'a horse drifts or rears in the water'); }
   // The rails that were laid, from both ends, at a canter with a held jump 4.5 m before it (Finn, 2026-12-26: "you should be able to grind rails on the horse somehow").
   const { at: spot } = await import('./src/grind.js'), slid = [], poor = [];
@@ -9338,6 +9340,21 @@ if (!process.env.MAP) { // The 8:15 (docs/train.md): its table holds what its ch
   if (here) {
     for (const [name, p] of Object.entries(here)) if (p.route && !Object.values(WATER_PLACES[MAP_ID] ?? {}).includes(p)) { ways++; p.route.forEach(([x, z], i) => { if (W.surfaceAt(x, z) === 'water') bad.push(`${name} goes into the water at ${x}, ${z}`); if (!i) return; const [u, v] = p.route[i - 1], d = Math.hypot(x - u, z - v); far += d; if (d > 60) bad.push(`${name} jumps ${d.toFixed(0)} m`); if (Math.abs(W.height(x, z) - W.height(u, v)) > 0.3 * d + 0.3) bad.push(`${name} is a wall at ${x}, ${z}`); for (let k = 0; k < d; k += 0.4) if (W.bikeBlocked(u + (x - u) * k / d, v + (z - v) * k / d, 0)) { bad.push(`${name} goes through something near ${x}, ${z}`); break; } }); }
     if (here.puddle && Math.min(...here.lamps.route.map(q => Math.hypot(q[0] - here.puddle.x, q[1] - here.puddle.z))) > 6) bad.push('nobody rides past the puddle');
+  }
+  { // What there is to do besides (year/sidelist.js): each has its words, a thing for the shelf and something to say when it's done; and each spot can be ridden up to. The tree: a thing for every skill, and somebody to teach every branch.
+    const L = await import('./src/year/sidelist.js'), Sd = await import('./src/year/words.js');
+    if (!process.env.MAP) {
+      const { BOUGHS } = await import('./src/skills.js'), { TEACH } = await import('./src/year/learn.js'), { readFileSync } = await import('fs'), hung = readFileSync('src/treethings.js', 'utf8'), shelf = readFileSync('src/year/shelf.js', 'utf8'), ids = L.ALL_SIDES.map(q => q.id), { RIDER } = await import('./src/saves.js');
+      if (new Set(ids).size !== ids.length) bad.push('two side quests under one name');
+      for (const q of L.ALL_SIDES) { const w = Sd.SIDE[L.wordsOf(q)]; if (!w?.name || !w.note || !w.take || !w.thing || !w.done) bad.push(`nobody says anything about ${q.id}`); if (!shelf.includes(`  ${q.id}: [`)) bad.push(`nothing on the shelf for ${q.id}`); }
+      for (const [id, w] of Object.entries(Sd.SIDE)) for (const k of ['ask', 'done', 'after', 'lost']) if (Array.isArray(w[k]) && w[k].length > 4) bad.push(`SIDE.${id}.${k} goes on for ${w[k].length} lines`);
+      for (const b of BOUGHS) { if (!TEACH[b.id]) bad.push(`nobody teaches ${b.id}`); for (const k of b.skills) if (!new RegExp(`\\b${k.id}: \\[|\\['${k.id}', '`).test(hung)) bad.push(`nothing hangs on the tree for ${k.id}`); }
+      for (const k of ['sides', 'teachers']) if (!RIDER.includes(k)) bad.push(`${k} stays on the island it was saved on`);
+    }
+    for (const q of L.SIDES[MAP_ID] ?? []) for (const [x, z] of [q.at, ...q.spots ?? [], q.end].filter(Boolean)) {
+      let clear = 0; for (let a = 0; a < 12; a++) { const u = x + Math.sin(a * Math.PI / 6) * 1.8, v = z + Math.cos(a * Math.PI / 6) * 1.8; if (W.surfaceAt(u, v) !== 'water' && !W.bikeBlocked(u, v, 0, W.height(u, v))) clear++; }
+      if (W.surfaceAt(x, z) === 'water' || clear < 4) bad.push(`${q.id} is hard to get to at ${x}, ${z}`);
+    }
   }
   if (bad.length) fail.push(`Story mode: ${bad.slice(0, 6).join('; ')}`);
   if (!process.env.MAP || here) console.log(`\nStory mode: ${YEAR.length} parts, ${Object.values(YEAR_STEPS).flat().length} steps${here ? `; ${ways} ways, ${(far / 1000).toFixed(1)} km` : ''}`);
