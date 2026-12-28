@@ -23,7 +23,7 @@ export const DRAWN = {
     { n: 'The Step', tee: [-212, -440], basket: [-187, -473], par: 3, say: 'Short, and all uphill.', steps: 2, things: [{ k: 'rock', x: -195, z: -464.5, r: 1.1 }, { k: 'rock', x: -192.2, z: -466.6, r: 0.8 }] },
     { n: 'The Drop', tee: [-180, -490], basket: [-146, -428], par: 3, say: 'It carries further than you think, and the lake is right behind.', deck: true, things: [{ k: 'rock', x: -157, z: -441, r: 1.3 }, { k: 'rock', x: -150, z: -443, r: 0.9 }] },
     { n: 'The Cove', tee: [-139, -440], basket: [-66, -464], par: 3, say: 'Over the water, or the long way up the shore.', ways: [[[[-139, -440], [-66, -464]], 3], [[[-139, -440], [-116, -462], [-90, -466], [-66, -464]], 2.6]] },
-    { n: 'The Corner', tee: [-58, -470], via: [[-12, -471]], basket: [6, -438], par: 4, say: 'Along the wood and down, or cut the corner over the lake.', woods: [[-14, -461, 4.6, 9, 'larch bluespruce'], [9, -466, 5, 9, 'larch bluespruce']] },
+    { n: 'The Corner', tee: [-58, -470], via: [[-16, -470]], basket: [-2, -441], par: 4, steps: 1, say: 'Along the wood and down, or cut the corner over the lake.', woods: [[-19, -459, 4.6, 9, 'larch bluespruce'], [-1, -467, 4, 7, 'larch bluespruce']] },
     { n: 'The Outlet', tee: [-4, -414], basket: [-96, -384], par: 3, say: 'All downhill to the stream. Over it, or up to it?', deck: true },
     { n: 'Home', tee: [-104, -390], basket: [-204, -438], par: 4, say: 'Long. Stay high, there is a wall in front of the basket.', things: [{ k: 'wall', x: -187, z: -430, a: -2.02, len: 13 }] },
   ] },
