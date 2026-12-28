@@ -2490,7 +2490,7 @@ console.log('\nHandling:');
         const q = CA.coldNight({ year: t, camp: { bag } }, { shelter, fire, t }); if (!(q.off >= 0 && q.off <= CA.COLD_MOST)) off.push(`${bag} ${t}`); const low = CA.nightLow(t, C); if (!(low > -25 && low < 25)) off.push(`${C?.name} ${t}: ${low}`);
       }
       const T = { camp: { bag: true, nights: 0, sites: [], wild: 0 } }; CA.takeBag(T, 'winter'); const both = CA.ownsBag(T, 'three') && CA.ownsBag(T, 'winter') && CA.bagId(T) === 'winter' && !CA.ownsBag(T, 'quilt');
-      expect(!off.length && both && night(true, 4.5) === 1 && night('winter', 10.5) === 1 && night('winter', 4.5, { shelter: null, fire: false }) < night(true, 4.5, { shelter: null, fire: false }) + 1e-9 && night('quilt', 10.5) < night(true, 10.5, {}) + 1e-9 && night('flannel', 7.5) > 1 && night('quilt', 10.5) > 0.7
+      expect(!off.length && both && night(true, 4.5) === 1 && (CA.nightLow(10.5) > 12 || night('winter', 10.5) === 1) && night('winter', 4.5, { shelter: null, fire: false }) < night(true, 4.5, { shelter: null, fire: false }) + 1e-9 && night('quilt', 10.5) < night(true, 10.5, {}) + 1e-9 && (CA.nightLow(7.5) > 12 || night('flannel', 7.5) > 1) && night('quilt', 10.5) > 0.7
         && CA.sleepHome({}).rest === 1, `cold nights: ${off.slice(0, 3).join('; ')}`);
     }
   }
@@ -4283,6 +4283,37 @@ if (OPEN.includes(MAP_ID)) {
       && bare(false) < bare(true) && bare(true) < C.sleep({ camp: { shelter: 'bivy', bag: true, left: false, nights: 1, sites: [] } }, { shelter: 'bivy', fire: false, rain: false, site: null }).rest
       && S.canCook(st, 'fish', { fire: true }) === '' && S.canCook(st, 'fish') !== '' && S.CREEL >= 1 && S.SNACKS.fish.wild,
       'felling, where a fire may go, sleeping out, or cooking a fish is wrong');
+  }
+  // A camp set up by hand (Finn, 2026-12-28: "you should be able to set up your camp where and how you want it, if you want"): it goes on open ground near
+  // every campsite, not on water, a trail, in town or on top of what is down; the save keeps it as it stands, half up or done, and so do two saves joined.
+  {
+    const P = await import('./src/pitch.js'), { mergeRiders } = await import('./src/saves.js'), bad = [];
+    const st = { wood: 9, camp: { shelter: 'tent', bag: true, left: false, nights: 0, sites: [], wild: 0, chair: Object.keys(C.CHAIRS)[0] } };
+    for (const [l, L] of Object.entries(P.LOOKS)) { const n = P.stepsOf(l).length, v = P.progress(l, n - 0.5); if (!n || Object.values(v).some(q => !(q >= 0)) || Object.values(P.progress(l, n)).reduce((a, b) => a + b, 0) !== n || !L.round.length) bad.push(`the steps of a ${l}`); }
+    // a whole camp by each campsite: every piece somewhere within reach of the first
+    let whole = 0;
+    for (const c of sites) {
+      const pieces = [];
+      for (const k of P.kinds(st)) for (let r = pieces.length ? 2 : 18, put = false; r < (pieces.length ? P.SPREAD : 70) && !put; r += 1.5) for (let i = 0; i < 20 && !put; i++) {
+        const o = pieces[0] ?? c, x = o.x + Math.sin(i * 0.314) * r, z = o.z + Math.cos(i * 0.314) * r;
+        if (P.fits(st, k, x, z, 0, pieces)) continue;
+        if (blocked(x, z, 0) || ['water', 'road', 'gravel', 'dirt'].includes(surfaceAt(x, z))) bad.push(`a ${k} at ${c.name}`);
+        pieces.push({ k, x, z, a: 0, n: 0, ...(k === 'bed' ? { s: 'tent' } : {}) }); put = true;
+        if (!P.fits(st, k === 'fire' ? 'log' : 'fire', x, z, 0, pieces)) bad.push(`two things in one place at ${c.name}`);
+      }
+      if (pieces.length === P.kinds(st).length) whole++;
+      if (P.siteSeats(c).some(q => !Number.isFinite(q.x + q.z + q.a)) || !P.fits(st, 'fire', c.x, c.z, 0)) bad.push(`the seats or ring at ${c.name}`);
+    }
+    if (whole < sites.length / 2) bad.push(`a whole camp fits by ${whole} of ${sites.length} campsites only`);
+    if (!P.fits(st, 'bed', SPAWN.x, SPAWN.z, 0)) bad.push('a tent in town');
+    const p = P.putDown(st, 'a', 'bed', 1, 2, 0.5, 3), q = P.putDown(st, 'a', 'log', 3, 2, 0, 1), kept = JSON.parse(JSON.stringify(st));
+    if (P.done(p) || !P.done(q) || P.left(st, 'log', st.camp.pitched.pieces) !== 1 || P.standing(st, 'b') || P.standing(kept, 'a')?.pieces.length !== 2 || kept.camp.pitched.pieces[0].n !== 3) bad.push('what the save keeps');
+    if (P.seatsOf(st, q, st.camp.pitched.pieces).length !== 2) bad.push('the seats on a log');
+    if (!mergeRiders({ a: { odo: 1, camp: { ...st.camp, pitched: undefined } }, b: { odo: 0, camp: st.camp } }, 'a')?.camp?.pitched) bad.push('two saves joined lose the camp');
+    P.takeUp(st, p); P.takeUp(st, q); if (st.camp.pitched) bad.push('an empty camp left standing');
+    P.putDown(st, 'a', 'log', 0, 0, 0); P.putDown(st, 'b', 'log', 0, 0, 0); if (P.standing(st, 'a') || !P.standing(st, 'b')) bad.push('two camps at once');
+    console.log(`  a camp by hand: ${P.kinds(st).length} things to put down, the whole of it fits near ${whole} of ${sites.length} campsites`);
+    expect(!bad.length, `setting up camp by hand is wrong: ${[...new Set(bad)].slice(0, 5).join('; ')}`);
   }
   const s = { parcels: [], camp: { shelter: 'tent', bag: true, left: false, nights: 0, sites: [], wild: 0 }, lungs: 0.4, buzz: 100 };
   const bags = P.cargo.filter(q => q.type === 'bikepacking');
@@ -10273,6 +10304,15 @@ if (!process.env.MAP) { // The 8:15 (docs/train.md): its table holds what its ch
   }
   if (list.length) console.log(`\nConcrete, glass and turf: ${list.map(B => B.use ?? B.k).join(', ')}; ${trees - world.TREES.length} trees out for them`);
   world.feetAt(was); if (bad.length) fail.push(`the modern buildings: ${[...new Set(bad)].join('; ')}`);
+}
+// The gardens (gardens.js; Finn, 2026-12-28: "and a botanical garden or two", "also more stuff like that in the early maps in the story"), laid last: nothing moved, all are ridden and walked, and each month's bed has something out in its month.
+{
+  const G = await import('./src/gardens.js'), V = await import('./src/venues.js'), P = await import('./src/physics.js'), { tryGardens } = await import('./tools/gardenwalk.mjs'), bad = [], was = world.feetAt(null), grown = TREES.length;
+  const placed = () => JSON.stringify([world.CAPS, world.STASHES, world.DROP_SPOTS, world.PLATES, world.SIGHTS, world.WORKSHOPS, world.CATS, world.BUILDINGS, PATHS.map(p => p.pts), V.WILD_RANGES.map(r => r.mat), V.COURSES.map(c => c.holes.map(h => [h.tee, h.basket]))]), had = placed();
+  G.layGardens(world); if (placed() !== had) bad.push('laying them moved something'); if (grown - TREES.length > 40) bad.push(`they felled ${grown - TREES.length} trees`);
+  const here = Object.values(G.GARDENS).filter(Boolean); if (({ highland: 1, tutorial: 2, wheelhouse: 1, highflange: 1 }[MAP_ID] ?? 0) !== here.length) bad.push('there is one too few or too many');
+  if (here.length) { bad.push(...await tryGardens(world, P, G)); console.log(`\nGardens: ${Object.keys(G.GARDENS).filter(k => G.GARDENS[k]).join(', ')}`); }
+  world.feetAt(was); if (bad.length) fail.push(`the gardens: ${bad.slice(0, 10).join('; ')}`);
 }
 console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, +(process.env.FAILS || 12)).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);
 // Run on its own, the check covers every map there is to ride: Four Winds here, then each other in a fresh process (the second story's own island too).

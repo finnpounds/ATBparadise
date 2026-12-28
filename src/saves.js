@@ -29,6 +29,7 @@ export const RIDER = ['build', 'owned', 'true', 'kits', 'free', 'caps', 'setting
   'roll', 'wants', 'eaten', 'wheelKnown', 'tonight',   // Story mode's tools, what has asked for one, what was in your pockets (year/tools.js), and whether you have taken something in hand with R1 yet (activities.js)
   'days',   // whose days you have seen, and the ways walked together (goingabout.js)
   'crews',   // who you are in with on High Flange (crews.js)
+  'gardens',   // the year ridden round, and the rain at eleven (gardensMesh.js)
   'trickList', 'trickLine',   // the trick list and the longest line (tricklist.js)
   'ruler',   // the maps the mysterious ruler was found on (world.RULER, activities.js)
   'suitcase',   // what fell off the 4:10, and which of it has been taken back (suitcase.js)
@@ -102,7 +103,8 @@ export function mergeRiders(saves, here) {
   // The camp kit: the best shelter any map's rider had, a sleeping bag if any had one, the nights and campsites of all.
   const camps = list.map(([, s]) => s.camp).filter(Boolean);
   if (camps.length) rider.camp = { shelter: ['tent', 'tarp', 'bivy'].find(k => camps.some(c => c.shelter === k)) ?? null, bag: camps.some(c => c.bag), left: false,
-    nights: camps.reduce((n, c) => n + (c.nights || 0), 0), sites: union2(camps.map(c => c.sites)), wild: camps.reduce((n, c) => n + (c.wild || 0), 0) };
+    nights: camps.reduce((n, c) => n + (c.nights || 0), 0), sites: union2(camps.map(c => c.sites)), wild: camps.reduce((n, c) => n + (c.wild || 0), 0),
+    ...(camps.find(c => c.pitched) ? { pitched: camps.find(c => c.pitched).pitched } : {}) };
   rider.rested = most.rested;
   if (!rider.gear.discs.length) delete rider.gear;
   for (const k in rider) if (rider[k] === undefined) delete rider[k];

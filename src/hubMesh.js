@@ -142,8 +142,9 @@ export function createHubLooks({ scene, world, HUBS, WOODS, ground, more = [] })
   return {
     // t: seconds; dark: 0 by day to 1 at night; on: the party is on; lit(id): that hub has people; beat: 0..1 through the beat;
     // near(x, z): the camera's place, so far fires aren't flickered.
+    // lamps: the lanterns of the camp you set up (pitching.js), [x, y, z] each.
     // own: a fire of your own (activities.js fireAt: [x, y, z, how high it burns]) or null.
-    frame(t, { dark, on, lit, beat, from, own = null }) {
+    frame(t, { dark, on, lit, beat, from, own = null, lamps = [] }) {
       const light = [];
       for (const f of fires) {
         const show = f.going ? f.going() : (on && f.hubs.includes('party')) || f.hubs.some(lit);
@@ -160,6 +161,7 @@ export function createHubLooks({ scene, world, HUBS, WOODS, ground, more = [] })
         if (bare) ownGlow.visible = false; else shine(ownGlow, [x, y, z], d, k, dark);   // bare: light with no halo (its card would cut the ground in a hard line)
         light.push([d, x, y, z, k]);
       } else ownGlow.visible = false;
+      for (const [x, y, z] of lamps) { const d = Math.hypot(x - from.x, y - from.y, z - from.z); if (d < 60 && dark > 0.05) light.push([d + 6, x, y, z, 0.2 * flicker(t, x)]); }      // lanterns in camp: a small light, and a fire comes before them
       // The light itself: the three nearest, as far off as you'd see the trees round one; by day only close by, and faint.
       light.sort((a, b) => a[0] - b[0]);
       setFires(light.filter(([d]) => d < (dark > 0.08 ? 230 : 25)).slice(0, 3).map(([, x, y, z, k]) => [x, y, z, k * (0.25 + 2.35 * dark)]));
