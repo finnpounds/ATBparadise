@@ -7,7 +7,7 @@ import { iceMaterial, goldMaterial, glitter } from './bling.js';
 import { BAGS } from './catalogue.js';
 import { seatpost, postHead, dropLever, fender, scoop, bottleCage, framePump, trailer } from './fitments.js';
 import { cargoAlone } from './cargoMesh.js';
-import { fine, crankset, pedal, cassette, rearMech, frontMech, chainRun, lever, roadLever, shifter, grip, brakeSet, saddle, hub, rotor, stem as stemModel, quillAdapter, orient, lamp, bottleDynamo, tyre, gearGeometry, TOOTH, seatCollar, skewer, bell, tailLight, headset, housingMat, housingTube, cableEnd } from './partMesh.js';
+import { rimHalf, rimWalls, fine, crankset, pedal, cassette, rearMech, frontMech, chainRun, lever, roadLever, shifter, grip, brakeSet, saddle, hub, rotor, stem as stemModel, quillAdapter, orient, lamp, bottleDynamo, tyre, gearGeometry, TOOTH, seatCollar, skewer, bell, tailLight, headset, housingMat, housingTube, cableEnd } from './partMesh.js';
 
 const SILVER = 0xc3c7cc, RUBBER = 0x26262a, TAN = 0xc9a36b, WALL = { tan: TAN, grey: 0x63666a };
 const mats = {};
@@ -116,6 +116,11 @@ function modelOf(slot, part) {
   }
   else if (slot === 'adapter' && part.id !== 'none') g.add(quillAdapter(part, mat, { whole: true }));
   else if (slot === 'rims') {           // a bare hoop, valve hole at the top
+    if (part.deep) {                     // a deep one from its real section
+      const hw = (part.inner + 5) / 2000, half = rimHalf(part, 0.27, hw), geo = new THREE.LatheGeometry([...half, ...half.slice(0, -1).reverse().map(([x, r]) => [-x, r]), [0, 0.267], half[0]].map(([x, r]) => new THREE.Vector2(r, x)).reverse(), 56);
+      geo.rotateZ(-Math.PI / 2); g.add(new THREE.Mesh(geo, mat(part.color ?? SILVER)), rimWalls(part, 0.27, hw, mat));
+      return g;
+    }
     const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.011, 8, 56), mat(part.color ?? SILVER));
     hoop.rotation.y = Math.PI / 2;
     hoop.scale.z = (part.inner + 5) / 22;
