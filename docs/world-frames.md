@@ -45,5 +45,7 @@ Frames of our own. Only with `?brands` in the address until Finn says otherwise,
     owns looks and rides differently; it does not come apart.
   - **Each steers as it did**: the first redraw made a third of them quicker or calmer, and the starting bike (the Cordillera) twitchy. `redraw` now keeps every frame's trail and lets the head angle follow the new fork, with at most 10 mm more
     rake than before (Thistledown's keep their long curve). Two of 104 steer more than a tenth differently, both Thistledowns, a little calmer. check.mjs's test loop is what caught it.
+  - **The saddle still gets low enough**: a flat top tube makes a tall frame, and the first redraw left four Thistledowns too tall for the 5'10" rider the game starts with. `LOWEST` slopes a top tube just enough (the Slugstone 9 degrees, most
+    under 3) for anybody from 5'7" up. Below that, 30 of the 104 leave the saddle high; before the redraw it was from 5'5" down.
   - **A guess, unfelt**: the lengths. Longer stays climb and turn a little differently.
   - Cargo bikes, 20" bikes and the iced-out one keep their old geometry, with new paint. The two-maker frames (`COLLABS` in brands.js) are copies of the new ones.

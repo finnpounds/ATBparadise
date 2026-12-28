@@ -1,6 +1,6 @@
 // The frames that came from real bikes, drawn again as their made-up makers' own (Finn, 2026-12-28: "I think I want to go for the full parts and frames re-do"; docs/world-frames.md).
 // Only while the made-up makers are on. What is said of each is in frametales.js. A frame keeps its id, wheel, brakes, spacing and the widest tire it took, so a bike somebody already owns still goes together. Its shape, paint and words are new.
-import { clearances, room, RIM } from './geometry.js';
+import { clearances, lowestPost, room, RIM } from './geometry.js';
 import { TALES } from './frametales.js';
 
 const rad = d => d * Math.PI / 180, CREAM = 0xeee4c8, SILVER = 0xc9cdd2;
@@ -88,13 +88,15 @@ const OWN = {
 
 // No fat tubes on any of them (Finn, 2026-12-28, of the first pictures of the fat aluminum ones: "these all look really ugly to me, I think the big tubes just aren't my thing").
 const THIN = 1.05;
+// How far up the saddle sits, at its lowest, over where a post is drawn (mm, geometry.js lowestPost). A flat top tube makes a tall frame: past this one slopes a little, so that a rider of 5'7" still gets the saddle where the legs want it.
+const LOWEST = 25;
 
 // Each keeps the trail it had, so it steers as it did: the feel of every frame was tuned (docs/riding.md). The head angle follows from that and the new fork.
 // The top tube's height at the seat tube follows from how flat it is; the fork is as short as the widest tire it already took allows (Finn, of the Open Face: "Just make the fork less long").
 export function redraw(f) {
   const own = OWN[f.id]; if (!own) return;
   const [color, second, mine = {}, look = {}] = own, [house, style] = HOUSE[f.by] ?? [{ keep: true }, {}], { keep, level, lift = 0, ...n } = { ...house, ...mine };
-  const front = q => (clearances(q).front - RIM[q.wheel]) * 1000, had = Math.min(room(f) + 0.9, f.plus || f.fatTyres ? Infinity : f.mounts === 'rim' ? 72 : 76);   // (76: a 65 mm tire on the widest rim, which only disc frames take)
+  const front = q => (clearances(q).front - RIM[q.wheel]) * 1000, had = Math.min(room(f) + 0.5, f.plus || f.fatTyres ? Infinity : f.mounts === 'rim' ? 72 : 76);   // (76: a 65 mm tire on the widest rim, which only disc frames take)
   if (color != null) f.color = color;
   f.fat = Math.min(f.fat, THIN); delete f.triple; delete f.forkColor; delete f.above;
   if (!keep && f.wheel !== '20') {
@@ -102,9 +104,10 @@ export function redraw(f) {
     Object.assign(f, n); f.stack += lift; f.rake = Math.min(f.rake, most);
     for (f.headAngle = 63; f.headAngle < 74.5 && (R * Math.cos(rad(f.headAngle)) - f.rake) / Math.sin(rad(f.headAngle)) > trail;) f.headAngle += 0.05;
     f.drop = 0.034; f.headTube = 0.28;
-    while (front(f) < had && f.headTube > 0.08) f.headTube -= 0.002;
+    while (front(f) < had && f.headTube > 0.08) f.headTube -= 0.0004;
     f.seatTube = (f.stack - f.drop * Math.sin(rad(f.headAngle))) / Math.sin(rad(f.seatAngle)) * level;
-    while (room(f) < had && f.chainstay < 0.52) f.chainstay += 0.002;
+    while (lowestPost(f) > LOWEST && f.seatTube > 0.4) f.seatTube -= 0.004;
+    while (room(f) < Math.floor(had) && f.chainstay < 0.52) f.chainstay += 0.002;
   }
   const [says, ...lore] = TALES[f.id]; f.says = says; f.lore = lore;
   f.look = { fresh: true, ...style, ...(second != null && { second }), ...look };
