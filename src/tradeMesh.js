@@ -2,7 +2,6 @@
 // of its own, and what hangs on its walls is what is for sale there (trading.js), the real parts, as itemMesh.js draws them. Looks only.
 import { Kit, smokes } from './countryBuildings.js';
 import { pools } from './homeCountry.js';
-import { GOLD } from './windowlight.js';
 import { DYES } from './making.js';
 import { CREAM, IRON, STEEL, WOOD, PALE, DARK, BRASS, TILE, post, within, counter, mug, plus, arm, spun } from './tradeKit.js';
 import { DRAWS, SHOWS, MOVING } from './tradeLooks.js';
