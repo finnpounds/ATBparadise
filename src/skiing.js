@@ -3,6 +3,7 @@
 //
 // `bike` is where you are to the rest of the game (the map, the riders, what is picked up), so each frame the skier is written onto it: the bike itself is not
 // stepped and none of its own wear, breakdowns, sprints or records run.
+import { FALLS } from './tumble.js';
 import { waxed, wearWax } from './lastchair.js';
 import { onNow } from './skishop.js';
 import { newSkier, newFeet, feetOf, triggerOf, stepSki, snowUnder, startRun } from './ski.js';
@@ -11,13 +12,15 @@ import { createSkiSound } from './skisound.js';
 import { pistes, pisteAt } from './pistes.js';
 import { powder } from './powder.js';
 import { createPark } from './snowpark.js';
+import { createSkiMagic } from './skiMagic.js';
 import { glades, gladeAt } from './glades.js';
 import * as US from './units.js';
 
 const LEAST = 0.25;                                     // of a season's snow, for the skis to be out
 const MARK = { green: 'a green', blue: 'a blue', black: 'a black diamond' };
 
-export function createSkiing({ scene, world: land, bike, bikeMesh, state, sound, who, rumble, toast, year, save, did = () => {} }) {
+export function createSkiing({ scene, world: land, bike, bikeMesh, state, sound, who, rumble, toast, year, save, did = () => {}, can = () => ({}), took = () => {} }) {
+  let upWas = false;
   // The land with the powder lines' snow on it, and the jumps and rails built on the runs: only skis know of them.
   const pow = powder(land), park = createPark(pow.world, () => all()), world = park.world;
   const mesh = createSkiMesh({ scene, who, world }), snow = createSkiSnow({ scene, world }), runs = createSkiRuns({ scene, world: land, pow, park, glades }), noise = createSkiSound(sound);
@@ -31,6 +34,8 @@ export function createSkiing({ scene, world: land, bike, bikeMesh, state, sound,
       hopping: false, hopped: false, trick: '', perch: 0, pump: 0, table: 0, surface: s.surface, pedalling: false, crash: '', past: null });
     if (Array.isArray(bike.combo)) bike.combo = [];
   }
+  // What the skis' small tree has unlocked (can: { snow, float }): snow of your own where there is none, and in the air a held hop to come down like a flake.
+  const mine = createSkiMagic({ scene, world }), own = (x, z) => can().snow && Math.max(year().snow ?? 0, world.capAt?.(x, z) ?? 0) < LEAST, FLAKE = 2.4;      // m/s down (a guess)
   const foot = newFeet(), squeeze = { side: 0 };
   const v0 = () => Math.hypot(s.vx, s.vz);
   const settle = () => { s.still = true; s.vx = s.vz = s.vy = 0; };
@@ -56,7 +61,7 @@ export function createSkiing({ scene, world: land, bike, bikeMesh, state, sound,
     // R2, pulled this far: { slide } while the skis move on snow, else { brake } (a rail, or all but stopped).
     squeezed(pull, steer) { if (s && s.grounded && v0() > 1.2) return { slide: triggerOf(squeeze, pull, steer, s), brake: 0 }; squeeze.side = 0; return { slide: 0, brake: pull }; },
     season: (x, z) => S.lies(x, z) && all().length > 0,
-    lies: (x, z) => Math.max(year().snow ?? 0, world.capAt?.(x, z) ?? 0) >= LEAST,   // snow enough, runs or not: for your own skis, out of the bag
+    lies: (x, z) => Math.max(year().snow ?? 0, world.capAt?.(x, z) ?? 0) >= LEAST || !!can().snow && world.surfaceAt(x, z) !== 'water',   // snow enough, runs or not: for your own skis, out of the bag
     powder: () => pow.list, park, glades,
     start(x = bike.x, z = bike.z, heading = bike.heading) {
       park.lay();
@@ -68,7 +73,7 @@ export function createSkiing({ scene, world: land, bike, bikeMesh, state, sound,
     stop() {
       if (!s) return; finish();
       write(); Object.assign(bike, { vx: 0, vy: 0, vz: 0, lean: 0, pitch: 0, steer: 0, grounded: true, y: world.height(s.x, s.z), chatter: 0 });
-      s = null; hand = null; mesh.hide(); snow.clear(); runs.show(false); bikeMesh().visible = true;
+      s = null; hand = null; mesh.hide(); snow.clear(); mine.clear(); runs.show(false); bikeMesh().visible = true;
     },
     // Taken somewhere: set down there, still on skis.
     put(x, z, heading) { if (!s) return; run = null; const at = newSkier(x, z, heading, world); Object.assign(s, at); settle(); snow.lift(); write(); },
@@ -80,19 +85,22 @@ export function createSkiing({ scene, world: land, bike, bikeMesh, state, sound,
     frame(dt, input, pad) {
       bikeMesh().visible = false; runs.frame(s.x, s.z);
       const surface = world.surfaceAt(s.x, s.z), here = pisteAt(s.x, s.z, all()), y = year(), depth = Math.max(y.snow ?? 0, world.capAt?.(s.x, s.z) ?? 0);
-      snowUnder(s, { depth, kept: here && surface !== 'road' ? 'trail' : bike.kept, lies: bike.snow, powder: state.weather.powder || 0 }, surface);
+      const made = own(s.x, s.z); s.own = made;
+      if (made) snowUnder(s, { depth: 0.7, kept: null, lies: 0.65, powder: 0 }, surface); else snowUnder(s, { depth, kept: here && surface !== 'road' ? 'trail' : bike.kept, lies: bike.snow, powder: state.weather.powder || 0 }, surface);
       const line = !here && pow.on(s.x, s.z); if (line) { s.deep = Math.max(s.deep, line.k * Math.min(1, depth * 1.6)); s.snow = 1; s.groomed = false; }
       if (line && line.p.name !== onRun && v0() > 1.5) { onRun = line.p.name; if (line.s < line.p.len * 0.4) toast(`${onRun}: deep snow and pillows, ${US.feet(line.p.drop)} down. Weight back to float, over the tips to turn quicker.`, 5); }
       const wood = !here && !line && v0() > 1.5 && gladeAt(s.x, s.z); if (wood && wood.p.name !== onRun) { onRun = wood.p.name; if (wood.s < wood.p.len * 0.4) toast(`${onRun}: down through the woods, ${US.feet(wood.p.drop)}. Look at the gaps, not the trees.`, 5); }
       if (surface === 'water') s.snow = 0;
-      s.wax = waxed(state); s.pair = onNow(state); const events = stepSki(s, input, dt, world), tricks = [], v = Math.hypot(s.vx, s.vz); if (s.grounded) wearWax(state, v * dt);
+      if (can().float && !s.grounded && !s.rail && input.hop >= 0.9 && Math.abs(input.pitch || 0) < 0.4 && Math.abs(s.flipped) < 0.3 && s.vy < -FLAKE) { s.vy = -FLAKE; s.floats = true; } else s.floats = false;
+      s.wax = waxed(state); s.pair = onNow(state); const C = can(), up = input.hop > 0.5; s.sure = C.sure; s.bounces = C.bounce; s.upNow = !!C.up && s.down > 0 && up && !upWas; upWas = up; const events = stepSki(s, input, dt, world), tricks = [], v = Math.hypot(s.vx, s.vz); if (s.grounded) wearWax(state, v * dt);
       if (!run && v > 2 && !(s.down > 0)) { run = startRun(s); run.on = new Map(); still = 0; }
       if (run && here) {                                  // which run, and how much of it
         const n = here.p.name, o = run.on.get(n); if (o) { o[0] = Math.min(o[0], here.s); o[1] = Math.max(o[1], here.s); } else run.on.set(n, [here.s, here.s, here.p]);
         if (n !== onRun && v > 2) { onRun = n; if (here.s < here.p.len * 0.35) toast(`${n}: ${MARK[here.p.mark]}, ${US.feet(here.p.drop)} down${park.on(here.p) ? ', with jumps down one side and rails down the other' : ''}.`, 4); }
       }
       still = v < 0.6 && s.grounded ? still + dt : 0; if (still > 1.3 && run) finish();
-      let kick = 0;
+      let kick = 0; const K = state.ski ??= { runs: 0, fell: 0, top: 0, best: {} };
+      if (s.floats) s.floated = true;
       for (const e of events) {
         if (e.kind === 'turn') { mesh.turned(Math.sign(s.lean) * (s.back ? -1 : 1) || 1); noise.turn(e.kick); noise.pole(); if (e.kick > 0.25) rumble(pad, 0.15 + 0.35 * e.kick, 0.2, 60); }
         if (e.kind === 'stride') { noise.stride(e.hard); rumble(pad, 0.12 * e.hard, 0.3 * e.hard, 60); }
@@ -102,10 +110,14 @@ export function createSkiing({ scene, world: land, bike, bikeMesh, state, sound,
         if (e.kind === 'pop') { noise.pop(e.hard); rumble(pad, 0.2, 0.4 * e.hard, 60); snow.burst(s, 0.05); }
         if (e.kind === 'land') { noise.land(e.hard, s.deep > 0.3); rumble(pad, Math.min(1, e.hard * 1.2), 0.3 + 0.4 * e.hard, 120); kick = Math.max(kick, 0.24 * e.hard); snow.burst(s, 0.15 + e.hard + 0.5 * s.deep); snow.lift();
           if (e.air >= 0.9 && !(s.down > 0)) tricks.push([1, `Big air, ${e.air.toFixed(1)} s!`]); }
-        if (e.kind === 'trick') tricks.push([e.caps, e.name]);
+        if (e.kind === 'trick') { tricks.push([e.caps, e.name]); K.tricks = (K.tricks ?? 0) + 1; }
+        if (e.kind === 'land' && !(s.down > 0) && !s.floated) K.air = Math.max(K.air ?? 0, Math.round(e.air * 10) / 10);
+        if (e.kind === 'land') s.floated = false;
         if (e.kind === 'rail') { sound.grindOn(e.kind2); rumble(pad, 0.5, 0.6, 90); kick = 0.05; snow.lift(); }
         if (e.kind === 'swap') { noise.pole(); rumble(pad, 0.2, 0.4, 50); }
         if (e.kind === 'bump') { sound.bonk(); rumble(pad, 0.4 + 0.4 * e.hard, 0.3, 90); snow.burst(s, 0.1); }
+        if (e.kind === 'land' && (s.from ?? s.y) + (e.high || 0) - s.y > FALLS.drop) took('drops');
+        if (e.kind === 'fall') took('falls'); if (e.kind === 'fall' && e.why === 'hit' || e.off) took('hits');
         if (e.kind === 'fall') { noise.fall(); if (e.why === 'hit') sound.bonk(); rumble(pad, 1, 0.8, 260); snow.burst(s, 1); kick = 0.2; }
       }
       // What the edges say to the hands: a fine buzz while they are dragged, a low hum while they cut.
@@ -114,10 +126,11 @@ export function createSkiing({ scene, world: land, bike, bikeMesh, state, sound,
       noise.update(s); write();
       return { tricks: s.down > 0 ? [] : tricks, kick, down: s.down > 0 };
     },
-    draw(dt, firstPerson) { const feet = mesh.pose(s, dt, { firstPerson, hand }); snow.frame(dt, s, feet); },
+    draw(dt, firstPerson) { const feet = mesh.pose(s, dt, { firstPerson, hand }); snow.frame(dt, s, feet); mine.frame(dt, s, !!s.own); },
+    clear: () => mine.clear(),
     snowOnly(dt) { snow.frame(dt, null, null); },
     words() {                                             // for the line of numbers: what you are on, and what you are doing
-      const on = s.rail ? s.rail.g.kind : s.surface === 'ice' ? 'ice' : s.snow < 0.3 ? 'bare ground' : s.groomed ? (s.deep > 0.12 ? 'groomed, fresh snow' : 'groomed') : s.deep > 0.8 ? 'deep powder' : 'powder';
+      const on = s.rail ? s.rail.g.kind : s.own && s.grounded ? 'your own snow' : s.floats ? 'floating' : s.surface === 'ice' ? 'ice' : s.snow < 0.3 ? 'bare ground' : s.groomed ? (s.deep > 0.12 ? 'groomed, fresh snow' : 'groomed') : s.deep > 0.8 ? 'deep powder' : 'powder';
       const doing = s.down > 0 ? ({ hit: 'down!', 'under-rotated': 'not quite round!' })[s.why] ?? 'down!' : s.rail ? `${s.rail.across ? 'slide' : '50-50'} ${US.feet(s.rail.run)}`
         : !s.grounded ? (Math.abs(s.flipped) > 1 ? 'upside down' : s.grab ? s.grab.toLowerCase() : Math.abs(s.spun) > 1 ? `${Math.round(Math.abs(s.spun) * 57.3 / 90) * 90}` : 'air') : s.press && !s.press.end ? 'round to switch' : s.press ? `${s.press.end > 0 ? 'nose' : 'tail'} butter${Math.abs(s.spun) > 1 ? ` ${Math.round(Math.abs(s.spun) * 57.3 / 90) * 90}` : ''}` : Math.abs(s.swing) > 1.1 ? 'hockey stop' : Math.abs(s.swing) > 0.5 ? 'sliding' : s.tuck > 0.5 ? 'tuck' : s.skate > 0.5 ? 'skating' : s.wedge > 0.4 ? 'snowplow' : s.back ? 'switch' : s.carve > 0.6 && Math.abs(s.lean) > 0.35 ? 'carving' : '';
       return [on, onRun && (pisteAt(s.x, s.z, all()) || pow.on(s.x, s.z)?.p.name === onRun || gladeAt(s.x, s.z)?.p.name === onRun) ? onRun : '', doing].filter(Boolean).join(' · ');
