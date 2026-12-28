@@ -10049,6 +10049,11 @@ if (!process.env.MAP) {
     console.log(bad.length ? `\nFAILED, the longboard:\n  ${bad.join('\n  ')}` : '\nThe longboard rides as it is meant to (node tools/boardcheck.mjs prints its numbers)');
     failed ||= bad.length > 0;
   }
+  {                           // feet that stay where they are stood: on the boards, and skating on skis
+    const { checkFeet } = await import('./tools/feetcheck.mjs'), bad = await checkFeet();
+    console.log(bad.length ? `\nFAILED, the feet:\n  ${bad.join('\n  ')}` : '\nFeet stay flat on the deck and skis go where they point (node tools/feetcheck.mjs prints the numbers)');
+    failed ||= bad.length > 0;
+  }
   if (!process.env.CI) {      // the notes: CLAUDE.md short, everything in docs/ findable; never a reason not to publish the game
     const { checkNotes } = await import('./tools/notes.mjs'), bad = checkNotes();
     console.log(bad.length ? `\nFAILED, the notes:\n  ${bad.join('\n  ')}` : '\nNotes in order');

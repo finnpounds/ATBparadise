@@ -2,7 +2,7 @@
 // same board as you are (boardlook.js), but nobody steps their physics: each is so many metres along the road and so far to one side of it, and says how fast. Everything they lean by is worked out from
 // that. The fifth board has nobody on it.
 import * as THREE from 'three';
-import { speed } from './board.js';
+import { PUSH, speed } from './board.js';
 import { makeGround, boardAt } from './boardground.js';
 import { buildBoard, buildRider, poseAll } from './boardlook.js';
 
@@ -49,7 +49,7 @@ export function skater(world, road, who, { s = 0, side = 0, v = 0, board = 'down
       const W = K.want, was = K.side, foot = b.foot;
       if (K.still) { b.vx = b.vz = 0; } else {
         const push = W.v > K.v + 0.4 && K.v < 7;
-        if (push && b.pushT <= 0 && who) b.pushT = 0.62; else b.pushT = Math.max(0, b.pushT - dt); b.pushAgain = push;
+        if (push && b.pushT <= 0 && who) b.pushT = PUSH; else b.pushT = Math.max(0, b.pushT - dt); b.pushAgain = push;
         K.v += clamp(W.v - K.v, -3.6 * dt, (K.v < 7 ? 2.2 : 3.4) * dt);
         K.s = Math.min(road.long, K.s + K.v * dt); K.side += clamp((W.side - K.side) * 0.9, -2.2, 2.2) * Math.min(dt, 0.1) * Math.min(1, K.v / 3);
       }

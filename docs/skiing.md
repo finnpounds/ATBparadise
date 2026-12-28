@@ -84,3 +84,11 @@
   - They are drawn as long and as wide as their makers say, so the Spatula is widest under the boot. Colours are made up, no logos.
   - **Facts, read 2026-12-28.** Redster S9, atomic.com: 165 cm, 118/68/104 mm, 12.5 m, $1,385 with bindings. Blend, lineskis.com: 175 cm, 129/98/120, 18.5 m, $674.95. Wildcat, momentskis.com: 184 cm, 143/118/133, 26 m, $879. Enforcer 94, skiessentials.com: 179 cm, 127/94/115.5, 17.1 m, $799.99. Spatula, blisterreview.com: 186 cm, 125 mm in the middle, no radius. SCX, Wikipedia: 163 cm, 110/63/105; its 12 m is worked out from the shape. Prices in caps are a quarter of the dollars.
   - **Guesses.** Every share; the SCX's and the Spatula's prices; the Spatula's tip and tail. check.mjs skis every pair and holds that they do what the bars say.
+
+- **A real skating push (2026-12-28).** Finn, of the longboard's feet and push: "same for skate skiing". Not yet seen by Finn. Looks only: speeds and controls are as they were.
+  - Before, each ski pointed out at a fixed angle but was slid straight out and back, so on the snow it went sideways at 4 to 7 mph on average; the hands rocked a little and the poles never took hold.
+  - Now, off film of cross-country skaters ("Three Basic Skate Ski Techniques Explained", youtube.com/watch?v=_KxUZkVcqpk, the V2 at 166 to 185 s; looked at for form, nothing kept): both poles are planted on every stride
+    just after the new ski is stood on, stood tall; the body folds over them and the hands go past the hips; then that leg pushes out to the side with its ski still on the snow, and the hands swing low and forward to the next.
+  - In `skiMesh.js`: `strideAt` is a foot's round (two strides: on the snow for 1.1 of them), `HANDS` where the hands are. A ski's angle comes from how far it goes out for the way it goes on (`splay`, 21 degrees at most), so the V is wide when slow and
+    narrow when fast and the ski runs along itself: 0.1 mph sideways. The weight rides over the ski that glides. A pole's tip stays where it was stuck till the hand has gone by, and drags if it gets too far off.
+  - Hips are brought down if a leg would not reach its boot. `node tools/feetcheck.mjs` holds the skis to it. How far, how high and how deep are guesses by eye off the film; alpine poles are shorter than a skater's, so the hands plant at the chest, not the chin.
