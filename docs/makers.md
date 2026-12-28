@@ -57,7 +57,7 @@ The world's own bike companies, what they call their parts, and how good each pa
   - Every other cog in a cassette is a shade darker, on every cassette, or a big one in one color is a flat disc.
   - **Guesses:** every weight, shift and braking number. Nobody has ridden them, and Finn has only seen the pictures.
 - **The same companies in other years, three very small makers, and deep rims** (Finn, 2026-12-28, 20:16Z: "I like big tires but also variety is nice. deep dish rims. keep trying with components and groupsets. I want there to be different
-  years of the component brands, like in real life. and a few companies that just make cool bespoke stuff"). In the game with or without `?brands`.
+  years of the component brands, like in real life. and a few companies that just make cool bespoke stuff").
   - **Years** (`src/yearparts.js`, drawn in `src/yearlooks.js`): seven boxed groupsets with their brakes, levers and hubs. Kitamori **Kamoshika 1986** (black, the serow in gold, 3x6 and the first that clicked), **Rainshadow 2003** (3x9, discs, darker) and
     **2019** (1x12, nearly black with one pale line); Knurl **Scree 1995** (3x8 twist shifters, molded, light gray, three slashes in blue, gold and red, the cheap one); Rondella **Cavalcata 1989** (3x7 friction, heavy and polished, a horseshoe, a Unicorn; called Mulattiera for an hour);
     Harukaze **Kogarashi 1992** (3x7, gun gray with red, blue or brass grease caps, a color a part: `YEAR_COLOURS`; its last group before it closed in 1994) and **Tsubame 1979** (2x6 friction, silver and gold, a swallow). What a family keeps from year to year is one thing you can name.
