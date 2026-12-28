@@ -220,23 +220,29 @@ export const setRoads = r => { ROADS = r; };
 export const roadSunk = (x, z, cell) => ROADS ? ROADS.sunk(x, z, cell) : 0;
 const onRoadDeck = (x, z) => ROADS !== null && feet !== null && roadDeck(x, z) !== null;   // up there nothing that grows, stands or lies on the land is in the way
 const roadDeck = (x, z) => ROADS ? ROADS.deck(x, z, feet, feetX, feetZ) : null;
-export const surfaceAt = (x, z) => { if (ROADS && roadDeck(x, z) !== null) return 'road'; const up = gaps.length ? gapAt(x, z) : null; if (up) return iced(up.water) ? 'ice' : 'water'; if (feet !== null && CROSSINGS.length && onBridge(x, z)?.bridge.high) return onBridge(x, z).bridge.surface ?? 'dirt'; const g = inside(x, z) ? grid[cell(x, z)] : 0; return g >= WATER0 ? (FLOOR_AT && onFloor(x, z) ? 'dirt' : iced(g - WATER0) ? 'ice' : ebb && bare(WATERS[g - WATER0], x, z) ? 'wetsand' : 'water') : NAMES[g]; };
+export const surfaceAt = (x, z) => { if (ROADS && roadDeck(x, z) !== null) return 'road'; const up = gaps.length ? gapAt(x, z) : null; if (up) return iced(up.water) ? 'ice' : 'water'; if (feet !== null && CROSSINGS.length && onBridge(x, z)?.bridge.high) return onBridge(x, z).bridge.surface ?? 'dirt'; const g = inside(x, z) ? grid[cell(x, z)] : 0; return g >= WATER0 ? (FLOOR_AT && onFloor(x, z) ? 'dirt' : iced(g - WATER0) ? 'ice' : (ebb || LAKE) && bare(WATERS[g - WATER0], x, z) ? (LAKE && ground(x, z) > LAKE.y + 0.5 ? 'dirt' : 'wetsand') : 'water') : NAMES[g]; };
 // The tide (Finn, 2026-12-21: "maybe even the tide that goes up and down"), on a map with one (MAP.tide, how many metres it falls).
 // The world is laid out at high water; only the game, at run time, lets it out: setTide(drop) lowers the tidal waters' own level, so
 // boats, fishing and the drawn sheet follow, and what lies higher than the water is wet sand to ride on. bedAt is the sea floor.
 export const TIDE = MAP.tide ?? 0;
 let ebb = 0;
-export const setTide = drop => { ebb = Math.max(0, Math.min(TIDE, drop)); for (const w of WATERS) if (w.tidal) w.y = w.high - ebb; };
+export const setTide = drop => { ebb = Math.max(0, Math.min(TIDE, drop)); for (const w of WATERS) if (w.tidal && w !== LAKE) w.y = w.high - ebb; };
+// A lake in a dry summer (Story mode's July on Old Chainstay, docs/story-mode.md): dryLake(name) once everything is laid out, for good; and then setLake(drop), how many metres it has gone down. Its bed is there to
+// ride on wherever it is out of the water, as the tide leaves the sand. Nothing is placed by it, and no other game calls it.
+let LAKE = null;
+export const dryLake = name => { LAKE = WATERS.find(w => w.name === name); LAKE.high = LAKE.y; LAKE.tidal = true; return WATERS.indexOf(LAKE); };
+export const setLake = drop => { LAKE.y = LAKE.high - Math.max(0, drop); };
+export const lakeBed = (x, z) => LAKE !== null && inside(x, z) && WATERS[grid[cell(x, z)] - WATER0] === LAKE;
 export const bedAt = (x, z) => ground(x, z);
 const bare = (w, x, z) => w.tidal && ground(x, z) > w.y - 0.2;
 // Water enough for a boat at (x, z) however low the tide.
-export const alwaysWet = (x, z) => { const g = inside(x, z) ? grid[cell(x, z)] : 0; return g >= WATER0 && !(WATERS[g - WATER0].tidal && ground(x, z) > WATERS[g - WATER0].high - TIDE - 0.7); };
+export const alwaysWet = (x, z) => { const g = inside(x, z) ? grid[cell(x, z)] : 0; return g >= WATER0 && WATERS[g - WATER0] !== LAKE && !(WATERS[g - WATER0].tidal && ground(x, z) > WATERS[g - WATER0].high - TIDE - 0.7); };
 // Snow that never melts: a glacier (MAP.cap, the heights it begins at and is whole by). 0 bare to 1 deep, whatever the month.
 export const CAP = MAP.cap ?? null, CRAGS = MAP.crags ?? null, LEDGE = MAP.ledge ?? null, VERGE = MAP.verge ?? 0.75;   // and a map's rock faces (crags.js), its bare ledges, and how dark its road verges are cut (main.js)
 export function capAt(x, z) { return MAP.cap ? Math.max(0, Math.min(1, (ground(x, z) - MAP.cap[0]) / (MAP.cap[1] - MAP.cap[0]))) : 0; }
 export const setFrozen = on => { frozen = Array.isArray(on) ? on.some(Boolean) && on : !!on; };
 // Whatever is laid out once must come out the same whenever the game is opened: f run at high water with no ice, and then both as they were.
-export const asLaidOut = f => { const ice = frozen, out = ebb; frozen = false; setTide(0); try { return f(); } finally { frozen = ice; setTide(out); } };
+export const asLaidOut = f => { const ice = frozen, out = ebb, lake = LAKE?.y; frozen = false; setTide(0); if (LAKE) LAKE.y = LAKE.high; try { return f(); } finally { frozen = ice; setTide(out); if (LAKE) LAKE.y = lake; } };
 export const isFrozen = () => frozen !== false;                             // any of it
 const ROCK = NAMES.indexOf('rock');
 const dry = (x, z) => inside(x, z) && (grid[cell(x, z)] === 0 || grid[cell(x, z)] === ROCK);   // plain ground or bare rock: not water, not a path
@@ -1007,6 +1013,7 @@ export function height(x, z, deck = true, berms = true) {
   if (g >= WATER0) {
     const w = WATERS[g - WATER0];
     if (!w.tidal) return w.y - (iced(g - WATER0) ? 0.05 : 0.6);   // the water is wading depth, or ice
+    if (w === LAKE && !deck) return ground(x, z);
     return Math.max(ground(x, z), deck ? w.y - 0.6 : w.high - TIDE - 2.5);   // tidal: the bed itself where it is shallower (or bare); drawn down to well under low water
   }
   let h = ground(x, z) + lumps(x, z);

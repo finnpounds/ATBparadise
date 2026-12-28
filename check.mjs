@@ -4207,6 +4207,37 @@ if (OPEN.includes(MAP_ID)) {
       && S.canCook(st, 'fish', { fire: true }) === '' && S.canCook(st, 'fish') !== '' && S.CREEL >= 1 && S.SNACKS.fish.wild,
       'felling, where a fire may go, sleeping out, or cooking a fish is wrong');
   }
+  // A camp set up by hand (Finn, 2026-12-28: "you should be able to set up your camp where and how you want it, if you want"): it goes on open ground near
+  // every campsite, not on water, a trail, in town or on top of what is down; the save keeps it as it stands, half up or done, and so do two saves joined.
+  {
+    const P = await import('./src/pitch.js'), { mergeRiders } = await import('./src/saves.js'), bad = [];
+    const st = { wood: 9, camp: { shelter: 'tent', bag: true, left: false, nights: 0, sites: [], wild: 0, chair: Object.keys(C.CHAIRS)[0] } };
+    for (const [l, L] of Object.entries(P.LOOKS)) { const n = P.stepsOf(l).length, v = P.progress(l, n - 0.5); if (!n || Object.values(v).some(q => !(q >= 0)) || Object.values(P.progress(l, n)).reduce((a, b) => a + b, 0) !== n || !L.round.length) bad.push(`the steps of a ${l}`); }
+    // a whole camp by each campsite: every piece somewhere within reach of the first
+    let whole = 0;
+    for (const c of sites) {
+      const pieces = [];
+      for (const k of P.kinds(st)) for (let r = pieces.length ? 2 : 18, put = false; r < (pieces.length ? P.SPREAD : 70) && !put; r += 1.5) for (let i = 0; i < 20 && !put; i++) {
+        const o = pieces[0] ?? c, x = o.x + Math.sin(i * 0.314) * r, z = o.z + Math.cos(i * 0.314) * r;
+        if (P.fits(st, k, x, z, 0, pieces)) continue;
+        if (blocked(x, z, 0) || ['water', 'road', 'gravel', 'dirt'].includes(surfaceAt(x, z))) bad.push(`a ${k} at ${c.name}`);
+        pieces.push({ k, x, z, a: 0, n: 0, ...(k === 'bed' ? { s: 'tent' } : {}) }); put = true;
+        if (!P.fits(st, k === 'fire' ? 'log' : 'fire', x, z, 0, pieces)) bad.push(`two things in one place at ${c.name}`);
+      }
+      if (pieces.length === P.kinds(st).length) whole++;
+      if (P.siteSeats(c).some(q => !Number.isFinite(q.x + q.z + q.a)) || !P.fits(st, 'fire', c.x, c.z, 0)) bad.push(`the seats or ring at ${c.name}`);
+    }
+    if (whole < sites.length / 2) bad.push(`a whole camp fits by ${whole} of ${sites.length} campsites only`);
+    if (!P.fits(st, 'bed', SPAWN.x, SPAWN.z, 0)) bad.push('a tent in town');
+    const p = P.putDown(st, 'a', 'bed', 1, 2, 0.5, 3), q = P.putDown(st, 'a', 'log', 3, 2, 0, 1), kept = JSON.parse(JSON.stringify(st));
+    if (P.done(p) || !P.done(q) || P.left(st, 'log', st.camp.pitched.pieces) !== 1 || P.standing(st, 'b') || P.standing(kept, 'a')?.pieces.length !== 2 || kept.camp.pitched.pieces[0].n !== 3) bad.push('what the save keeps');
+    if (P.seatsOf(st, q, st.camp.pitched.pieces).length !== 2) bad.push('the seats on a log');
+    if (!mergeRiders({ a: { odo: 1, camp: { ...st.camp, pitched: undefined } }, b: { odo: 0, camp: st.camp } }, 'a')?.camp?.pitched) bad.push('two saves joined lose the camp');
+    P.takeUp(st, p); P.takeUp(st, q); if (st.camp.pitched) bad.push('an empty camp left standing');
+    P.putDown(st, 'a', 'log', 0, 0, 0); P.putDown(st, 'b', 'log', 0, 0, 0); if (P.standing(st, 'a') || !P.standing(st, 'b')) bad.push('two camps at once');
+    console.log(`  a camp by hand: ${P.kinds(st).length} things to put down, the whole of it fits near ${whole} of ${sites.length} campsites`);
+    expect(!bad.length, `setting up camp by hand is wrong: ${[...new Set(bad)].slice(0, 5).join('; ')}`);
+  }
   const s = { parcels: [], camp: { shelter: 'tent', bag: true, left: false, nights: 0, sites: [], wild: 0 }, lungs: 0.4, buzz: 100 };
   const bags = P.cargo.filter(q => q.type === 'bikepacking');
   expect(C.packed(s, 1) !== '' && C.packed(s, 3) === '' && bags.every(b => C.packed(s, b.carry) === '') && C.packed({ ...s, camp: { ...s.camp, left: true } }, 6) !== '', 'the camp kit does not take the bags\' room');
@@ -9662,15 +9693,20 @@ if (!process.env.MAP) { // The 8:15 (docs/train.md): its table holds what its ch
   if (bad.length) fail.push(`The 8:15: ${bad.slice(0, 6).join('; ')}`);
   console.log(`\nThe 8:15: ${TRAIN.length} chapters, ${Object.values(TRAIN_STEPS).flat().length} steps`);
 }
+// Can a side quest's spots be ridden up to?
+const reach = (W, q) => [q.at, ...q.spots ?? [], q.end, q.home, q.boat, q.horse, q.heap].filter(Boolean).flatMap(([x, z]) => {
+  let clear = 0; for (let a = 0; a < 12; a++) { const u = x + Math.sin(a * Math.PI / 6) * 1.8, v = z + Math.cos(a * Math.PI / 6) * 1.8; if ((q.frozen || W.surfaceAt(u, v) !== 'water') && !W.bikeBlocked(u, v, 0, W.height(u, v))) clear++; }
+  return W.surfaceAt(x, z) === 'water' !== !!q.frozen || clear < 4 ? [`${q.id} is hard to get to at ${x}, ${z}`] : [];
+});
 { // Story mode (docs/story-mode.md): its table holds what its parts have, and the ways on this map can be ridden.
   const { YEAR, YEAR_STEPS, YEAR_WRITES } = await import('./src/year/story.js'), { YEAR_PLACES } = await import('./src/year/places.js'), { WATER_PLACES } = await import('./src/water/places.js'), { YEAR_MAPS } = await import('./src/maps.js'), { readFileSync } = await import('fs'), W = await import('./src/world.js'), bad = [], here = YEAR_PLACES[MAP_ID]; let far = 0, ways = 0;
   if (!process.env.MAP) {
-    const file = { out: 'train', in: 'train', over: 'train', arrive: 'train', home: 'train', eve: 'train', again: 'train', white: 'train', mild: 'train', dry: 'train', may: 'train', hub: 'train' };
+    const file = { out: 'train', in: 'train', over: 'train', arrive: 'train', home: 'train', eve: 'train', again: 'train', white: 'train', mild: 'train', dry: 'train', may: 'train', hub: 'train', july: 'train', halt: 'train', tank: 'train' };
     for (const p of YEAR) { if (!YEAR_MAPS[p.id]) bad.push(`${p.id} is on no map`); const src = readFileSync(`src/year/${file[p.id] ?? p.id}.js`, 'utf8'), said = (YEAR_STEPS[p.id] ?? []).map(q => q[0]); if (file[p.id]) { for (const q of said) if (!src.includes(`'${q}'`)) bad.push(`${p.id}.${q} is not in ${file[p.id]}.js`); continue; } const has = [...src.matchAll(/\{ id: '(\w+)', run\b/g)].map(m => m[1]); if (!has.length || has.join() !== said.join()) bad.push(`${p.id}: steps ${has.join()} against ${said.join()} in story.js`); }
     // Every line of the book that is put more plainly here is still said by Standing Water, word for word; and nobody goes on for more than four lines (Finn, 2026-12-27: "way too wordy").
-    const SAID = await import('./src/year/words.js'), book = { book: 'holes', nights: 'night', soup: 'soup', real: 'real', twice: 'twice' };
+    const SAID = await import('./src/year/words.js'), book = { book: 'holes', nights: 'night', soup: 'soup', real: 'real', twice: 'twice', flat: 'flat' }, LOWER = await import('./src/year/lowwords.js');
     for (const p in SAID.PLAIN) { const src = readFileSync(`src/water/${book[p]}.js`, 'utf8') + (p === 'book' ? readFileSync('src/year/book.js', 'utf8') : ''); for (const l in SAID.PLAIN[p]) if (!src.includes(l.replace(/^Gail: /, ''))) bad.push(`PLAIN.${p}: nobody says "${l}"`); }
-    for (const [name, scene] of Object.entries(SAID)) if (!['BOOK', 'BOOK2', 'BOOK3', 'PLAIN', 'LETTER', 'CHRIS', 'POCKETS'].includes(name) && !Array.isArray(scene)) for (const k in scene) if (Array.isArray(scene[k]) && k !== 'count' && k !== 'note' && scene[k].length > 4) bad.push(`${name}.${k} goes on for ${scene[k].length} lines`);
+    for (const [name, scene] of Object.entries({ ...SAID, ...LOWER })) if (!['BOOK', 'BOOK7', 'DRAWINGS', 'JULY_SIDE', 'BOOK2', 'BOOK3', 'PLAIN', 'LETTER', 'CHRIS', 'POCKETS'].includes(name) && !Array.isArray(scene)) for (const k in scene) if (Array.isArray(scene[k]) && k !== 'count' && k !== 'note' && k !== 'unpack' && scene[k].length > 4) bad.push(`${name}.${k} goes on for ${scene[k].length} lines`);
     // The tool roll: every tool but the first says who hands it over and where, every job that turns you away names a tool there is, and being given it opens that job.
     const T = await import('./src/year/tools.js'), { MAPS } = await import('./src/maps.js'), { RIDER } = await import('./src/saves.js'), st = {};
     for (const t of T.TOOLS.slice(1)) if (!t.a || !t.by || !t.does || !MAPS[t.map]?.name) bad.push(`nobody says where the ${t.id} comes from`);
@@ -9698,10 +9734,7 @@ if (!process.env.MAP) { // The 8:15 (docs/train.md): its table holds what its ch
       }
       for (const k of ['sides', 'teachers']) if (!RIDER.includes(k)) bad.push(`${k} stays on the island it was saved on`);
     }
-    for (const q of [...L.SIDES[MAP_ID] ?? [], ...L.KEEPERS[MAP_ID] ?? []]) for (const [x, z] of [q.at, ...q.spots ?? [], q.end, q.home, q.heap].filter(Boolean)) {
-      let clear = 0; for (let a = 0; a < 12; a++) { const u = x + Math.sin(a * Math.PI / 6) * 1.8, v = z + Math.cos(a * Math.PI / 6) * 1.8; if ((q.frozen || W.surfaceAt(u, v) !== 'water') && !W.bikeBlocked(u, v, 0, W.height(u, v))) clear++; }
-      if (W.surfaceAt(x, z) === 'water' !== !!q.frozen || clear < 4) bad.push(`${q.id} is hard to get to at ${x}, ${z}`);
-    }
+    for (const q of [...L.SIDES[MAP_ID] ?? [], ...L.KEEPERS[MAP_ID] ?? []].filter(q => !q.dry)) bad.push(...reach(W, q));      // (what lies on the bed of a lake that has gone: at the very end)
   }
   if (bad.length) fail.push(`Story mode: ${bad.slice(0, 6).join('; ')}`);
   if (!process.env.MAP || here) console.log(`\nStory mode: ${YEAR.length} parts, ${Object.values(YEAR_STEPS).flat().length} steps${here ? `; ${ways} ways, ${(far / 1000).toFixed(1)} km` : ''}`);
@@ -10197,6 +10230,15 @@ if (!process.env.MAP) { // The 8:15 (docs/train.md): its table holds what its ch
   if (list.length) console.log(`\nConcrete, glass and turf: ${list.map(B => B.use ?? B.k).join(', ')}; ${trees - world.TREES.length} trees out for them`);
   world.feetAt(was); if (bad.length) fail.push(`the modern buildings: ${[...new Set(bad)].join('; ')}`);
 }
+// The gardens (gardens.js; Finn, 2026-12-28: "and a botanical garden or two", "also more stuff like that in the early maps in the story"), laid last: nothing moved, all are ridden and walked, and each month's bed has something out in its month.
+{
+  const G = await import('./src/gardens.js'), V = await import('./src/venues.js'), P = await import('./src/physics.js'), { tryGardens } = await import('./tools/gardenwalk.mjs'), bad = [], was = world.feetAt(null), grown = TREES.length;
+  const placed = () => JSON.stringify([world.CAPS, world.STASHES, world.DROP_SPOTS, world.PLATES, world.SIGHTS, world.WORKSHOPS, world.CATS, world.BUILDINGS, PATHS.map(p => p.pts), V.WILD_RANGES.map(r => r.mat), V.COURSES.map(c => c.holes.map(h => [h.tee, h.basket]))]), had = placed();
+  G.layGardens(world); if (placed() !== had) bad.push('laying them moved something'); if (grown - TREES.length > 40) bad.push(`they felled ${grown - TREES.length} trees`);
+  const here = Object.values(G.GARDENS).filter(Boolean); if (({ highland: 1, tutorial: 2, wheelhouse: 1, highflange: 1 }[MAP_ID] ?? 0) !== here.length) bad.push('there is one too few or too many');
+  if (here.length) { bad.push(...await tryGardens(world, P, G)); console.log(`\nGardens: ${Object.keys(G.GARDENS).filter(k => G.GARDENS[k]).join(', ')}`); }
+  world.feetAt(was); if (bad.length) fail.push(`the gardens: ${bad.slice(0, 10).join('; ')}`);
+}
 // The bike shops with a stock of their own and the makers' sheds (trade.js), laid last: nothing moved and the workshops before them the same, each clear of the trails, the water, the trees and what was built before it, ridden into from in front, its keeper in the clear;
 // each with its own sort of stock (a maker's parts are only there with BRANDS=1), bins of loose parts at every co-op, a maker's own parts, seconds and orders, and a collector who keeps some back until you're known.
 {
@@ -10225,6 +10267,9 @@ if (!process.env.MAP) { // The 8:15 (docs/train.md): its table holds what its ch
   world.WORKSHOPS.forEach((w, i) => { if (w.kind === 'coop' && E.bins(i, stand(0)).length < 20) bad.push(`${w.name} has ${E.bins(i, stand(0)).length} loose parts in its bins`); });
   if (list.length) console.log(`\nShops and sheds: ${list.map(P => `${P.name} (${P.kind})`).join(', ')}; ${trees - world.TREES.length} trees out for them`);
   world.feetAt(was); if (bad.length) fail.push(`the shops and sheds: ${[...new Set(bad)].join('; ')}`);
+}
+{ // Story mode's July: what there is to do on the bed of Big Lake, with the water off it (world.js dryLake). Last of all: it is for good.
+  const { SIDES } = await import('./src/year/sidelist.js'), dry = (SIDES[MAP_ID] ?? []).filter(q => q.dry); if (dry.length) { world.dryLake('Big Lake'); world.setLake(20); const bad = dry.flatMap(q => reach(world, q)); if (bad.length) fail.push(`the dry lake: ${bad.join('; ')}`); console.log(`\nThe dry lake: ${dry.length} things to do on its bed`); }
 }
 console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, +(process.env.FAILS || 12)).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);
 // Run on its own, the check covers every map there is to ride: Four Winds here, then each other in a fresh process (the second story's own island too).
