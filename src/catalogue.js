@@ -133,6 +133,7 @@ import * as US from './units.js';
 import { BRANDS, GRADES, MAKERS } from './makers.js';
 import { short, relabel, graded } from './brands.js';
 import { MAKER_PARTS, MAKER_COLOURS } from './makerparts.js';
+import { SET_PARTS, SET_BOXES, SET_COLOURS } from './setparts.js';
 import { WORLD_FRAMES, WORLD_TYRES } from './worldframes.js';
 
 // Frame geometry, in metres and degrees: stack and reach (bottom bracket to the top of the head tube),
@@ -1425,7 +1426,8 @@ const BAR_CLAMP = { 'nitto-noodle': 26, 'crust-rons-ortho': 26, 'crust-towel-rac
 // The made-up makers' own parts (makerparts.js), after everything else in each slot. A maker's name is on them whether the rest are renamed or not.
 // Things a bike went without until 2026-12-28, each with a place of its own: the seatpost (none: the plain one the bike came with), fenders, a bottle, a pump.
 Object.assign(PARTS, { post: [{ id: 'none', brand: '', name: 'The plain post it came with' }], fenders: [{ id: 'none', brand: '', name: 'No fenders' }], bottle: [{ id: 'none', brand: '', name: 'No bottle' }], pump: [{ id: 'none', brand: '', name: 'No pump' }], trailer: [{ id: 'none', brand: '', name: 'No trailer' }] });
-for (const slot in MAKER_PARTS) PARTS[slot].push(...MAKER_PARTS[slot].map(p => ({ brand: short(p.by), late: true, ...p })));
+for (const all of [MAKER_PARTS, SET_PARTS]) for (const slot in all) PARTS[slot].push(...all[slot].map(p => ({ brand: short(p.by), late: true, ...p })));
+PARTS.drivetrain.push(...SET_BOXES.map(g => ({ brand: short(g.by), late: true, ...g })));
 for (const b of PARTS.bars) b.clamp ??= BAR_CLAMP[b.id] ?? 25.4;
 // Cranks: spindle 'square' for arms bolted onto the bottom bracket's axle (square taper, and Octalink,
 // which takes the same bolt, cap and extractor), 'external' for a spindle fixed to the arm, running in
@@ -1526,7 +1528,7 @@ const CC110 = { Black: 0x1e1e21, Silver: 0xc4c8cf, Red: 0xc0282e, Blue: 0x2457c0
 // part id: [the colour it is as listed, its colours]. The listed one keeps its own colour value. A colour is a
 // colour value, or the fields it changes (a tyre's tread and wall).
 const COLOURWAYS = {
-  ...MAKER_COLOURS,
+  ...MAKER_COLOURS, ...SET_COLOURS,
   'chris-king-classic': ['Purple', KING, KING_MORE], 'chris-king-iso-disc': ['Red', KING, KING_MORE],
   'chris-king-gripnut': ['Silver', KING, KING_MORE], 'chris-king-nothreadset': ['Silver', { ...KING, Purple: 0x7b3fa0 }, KING_MORE],   // the purple one, from the 90s, was a part of its own before
   'paul-neo-retro': ['Polished', pick(PAUL, 'Polished', 'Black', 'Silver', 'Purple', 'Blue', 'Pewter', 'Orange', 'Red'), pick(PAUL, 'Gold', 'Green')],
@@ -1623,7 +1625,7 @@ const COLOURWAYS = {
 // late, so nothing found in the woods moved.
 const ONE = name => name.replace(/ shifters$/, ' shifter');
 PARTS.frontShifter = [{ id: 'none', brand: '', name: 'No front shifter', front: 0, shift: 1, bar: 'any' },
-  ...PARTS.shifters.filter(p => p.front).map(({ speeds, pull, friction, ...p }) => ({ ...p, id: `${p.id}-front`, name: `${ONE(p.name)}, front`, pair: p.id, ...(p.base && { base: `${p.base}-front` }), index: ['rapidfire', 'trigger'].includes(p.type), late: true }))];
+  ...PARTS.shifters.filter(p => p.front).map(({ speeds, pull, friction, ...p }) => ({ ...p, id: `${p.id}-front`, name: `${ONE(p.name)}, front`, pair: p.id, ...(p.base && { base: `${p.base}-front` }), index: ['rapidfire', 'trigger', 'dual'].includes(p.type), late: true }))];
 for (const p of PARTS.shifters) if (p.front) p.name = `${ONE(p.name)}, rear`;
 // The front half of a pair of shifters ('none' where there isn't one), and the one a build that names none has: its rear
 // shifter's other half, where there is a front derailleur for it. Rigs, old saves and links from before the split read so.
@@ -1659,7 +1661,7 @@ export const BODY = { uniglide: 'Uniglide', hg7: '7-speed Hyperglide', hg: 'Hype
   microdrive: 'SunTour MicroDrive', freewheel: 'threaded freewheel', fixed: 'track (fixed-cog)', hubgear: 'internal (one sprocket)' };
 // How much cable a shifter pulls per click. A shifter only indexes a rear derailleur with the same pull.
 export const PULL = { shimano: 'Shimano', suntour: 'SunTour', sram: 'SRAM 1:1', advent: 'Advent X', cues: 'CUES', shimano12: 'Shimano 12-speed',
-  dynasys: 'Shimano 10-speed mountain', dynasys11: 'Shimano 11-speed mountain', road11: 'Shimano 11-speed road', friction: 'friction-era', hub: 'hub gear' };
+  knurl12: 'Knurl 12-speed', dynasys: 'Shimano 10-speed mountain', dynasys11: 'Shimano 11-speed mountain', road11: 'Shimano 11-speed road', friction: 'friction-era', hub: 'hub gear' };
 graded(PARTS);
 if (BRANDS) relabel(PARTS, BODY, PULL);     // the made-up makers (docs/makers.md): last, once every colour and front shifter is there
 
@@ -1861,7 +1863,8 @@ export function why(slot, part, build) {
     if (part.center && mounts !== 'bolt') return 'centerpull: needs a frame drilled for one, with no brake posts in its way';
     if (v && converted(frame, build) && !posts) return 'V-brake: its pads can\'t reach 12.5 mm up to the 650b rim (cantilevers can, or a framebuilder can move the posts)';
     if (v && posts && !converted(frame, build)) return 'V-brake: the posts were moved up for 650b, and its pads can\'t reach down to a 26" rim';
-    if (part.hydraulic && barKind(on('bars')) === 'drop') return 'hydraulic: its levers are for flat bars';
+    if (part.hydraulic && barKind(on('bars')) === 'drop' && !PARTS.levers.some(l => l.hose === part.hose && l.bar === 'drop')) return 'hydraulic: its levers are for flat bars';
+    if (part.hydraulic && barKind(on('bars')) === 'flat' && !PARTS.levers.some(l => l.hose === part.hose && l.bar === 'flat')) return 'hydraulic: its levers are for drop bars';
     return null;
   }
   if (slot === 'tyres' && (part.bead ?? 0) !== (on('rims').bead ?? 0)) return part.bead ? '27-inch: 8 mm bigger round than a 700c rim' : 'a 27-inch rim: it is 8 mm bigger round than this tire';
@@ -1945,7 +1948,7 @@ export function why(slot, part, build) {
     return null;
   }
   if ((slot === 'shifters' || slot === 'frontShifter') && part.type === 'downtube' && !slimTube(frame)) return `down tube shifters: their bosses or clamp want a slim steel tube, and the ${frame.name}'s is ${frame.metal === 'steel' ? 'too fat' : frame.metal}`;
-  if (slot === 'shifters' || slot === 'frontShifter') return part.bar === 'any' || part.bar === barKind(on('bars')) ? null : 'needs flat or swept bars (on drop bars, use bar-end or down tube shifters)';
+  if (slot === 'shifters' || slot === 'frontShifter') return part.bar === 'any' || part.bar === barKind(on('bars')) ? null : part.bar === 'drop' ? 'paddles: they go behind the brake levers of drop bars' : 'needs flat or swept bars (on drop bars, use paddles, bar-end or down tube shifters)';
   if (BAGS.includes(slot) && part.id !== 'none') {
     const at = placeOf(part), set = on('seatbag').type === 'bikepacking' ? on('seatbag') : null;
     if (at !== slot) return `goes ${{ cargo: 'on the front', rack: 'on the back', seatbag: 'under the saddle', framebag: 'in the frame', stembag: 'by the stem' }[at]}`;
@@ -2065,9 +2068,9 @@ export function gearing(p) {
         shift *= 0.9;
         notes.push(`The front derailleur is shaped for ${fd.top[0]}–${fd.top[1]} big rings, not ${top}: front shifts are rough`);
       }
-      if (fs.index && fd.road) {
+      if (fs.index && !!fd.road !== (fs.type === 'dual')) {
         shift *= 0.85;
-        notes.push('A clicking mountain front shifter pulls the wrong amount of cable for a road front derailleur: the chain rubs (a friction one, a thumb, bar-end or down tube shifter, works)');
+        notes.push(`A clicking ${fd.road ? 'mountain' : 'road'} front shifter pulls the wrong amount of cable for a ${fd.road ? 'road' : 'mountain'} front derailleur: the chain rubs (a friction one, a thumb, bar-end or down tube shifter, works)`);
       }
       while (rings.length > 1 && (rings[rings.length - 1] - rings[0] > fd.capacity || rings.length > fs.front)) lost.push(rings.shift());
       if (lost.length) notes.push(rings.length === fs.front && cranks.rings.length > fs.front ? `The front shifter has ${fs.front} positions: the ${lost.join(' and ')} ring goes unused` : `The ${lost.join(' and ')} ring${lost.length > 1 ? 's are' : ' is'} out of the front derailleur's reach`);
@@ -2082,7 +2085,7 @@ export function gearing(p) {
   else if (fs.id !== 'none') notes.push('The front shifter has nothing to do on a single ring');
 
   // How the shifter sounds (sound.js): its mechanism, or a friction lever's when it is run in friction mode.
-  let lever = { rapidfire: 'trigger', trigger: 'trigger', thumb: 'thumb', grip: 'grip', barend: 'barend', downtube: 'barend' }[n === 1 && sh.id === 'none' && rings.length > 1 ? fs.type : sh.type] ?? null;
+  let lever = { rapidfire: 'trigger', trigger: 'trigger', thumb: 'thumb', grip: 'grip', barend: 'barend', downtube: 'barend', dual: 'trigger' }[n === 1 && sh.id === 'none' && rings.length > 1 ? fs.type : sh.type] ?? null;
   const inside = hubs0.gears;                 // a hub gear: the one sprocket, bigger or smaller by what the hub makes of it, so the rest of the game sees cogs
   if (inside) {
     const cog = cogs[0], hears = hubs0.kick || sh.pull === 'hub' && sh.speeds === inside.length;
@@ -2174,7 +2177,7 @@ export function gearing(p) {
 export const title = p => `${p.brand} ${p.name}${p.finish ? `, ${p.finish}` : ''}`.trim();
 
 const SPLINED = BRANDS ? 'splined' : 'Center Lock';
-const WHERE = { barend: 'bar-end', downtube: 'down tube' };
+const WHERE = { barend: 'bar-end', downtube: 'down tube', dual: 'paddles at the hoods' };
 // One line of detail for the parts list.
 export function detail(slot, p, build) {
   const frame = find('frame', build.frame) ?? find('frame', STOCK.frame);

@@ -1,7 +1,7 @@
 # Made-up makers
 
 The world's own bike companies, what they call their parts, and how good each part is. The new names for the real parts are only on with `?brands` in the address until Finn says otherwise; the three makers with parts of
-their own (the last entry) are in the game for everybody.
+their own and the six groupsets (the last two entries) are in the game for everybody.
 
 - **Our own names for everything** (Finn, 2026-12-28: "the loot system is so awesome, but hilariously imbalanced and constantly using proprietary names. I think this is fun but what if ... we make all new
   names for all items and use that to deepen the loot system. more is better I love loot. I want tiers, lots of stuff for every item class, and to retain all the fun of the bike building experience. maybe have
@@ -40,3 +40,14 @@ their own (the last entry) are in the game for everybody.
     to carry it by. A part has to look as if somebody could have made and sold it.
   - A part here has `by` from the start, `house` (who draws it), `grade` and `says`, a line of what is known about it, shown when you find it and on its card in the parts screen. No line in partnames.js: `relabel` passes it by.
   - **Guesses:** every number, how fast the drilled ones wear, the whistle's pitch and loudness. Nobody has ridden them or heard it.
+- **Six groupsets of our own** (Finn, 2026-12-28, 18:41Z: "more groupsets, one like paul, one that's like garbaruk, one that's like shimano xtr (that blue-ish pewter) and one that's like old shimano deerhead. and a sram type
+  groupset. grx as well. these are the inspirations for the dream world of bike parts I want, among others"). In the game with or without `?brands`. `src/setparts.js` is the data (parts, the boxes they come in, colors), `src/setlooks.js`
+  how each is drawn, in the same shape as a maker in houses.js, whose `HOUSES` they join. Drivetrain, and the brakes, hubs, rotors, pedals and small things that go with it.
+  - **Rowlock**, Dottie Rae (Paul): 1x8 friction, silver plate with square shoulders, big slotted washers, one green stripe. Boat words. **Lace**, Koronka, a maker of its own (Garbaruk): 1x12, triangles cut out of everything, dyed.
+    **Rainshadow**, Kitamori 1995 (XTR): 3x8, smooth blue-gray pewter, V-brakes. **Kamoshika**, Kitamori 1982 (Deerhead): 3x6 friction, polished, a serow's head engraved, the only Unicorns of the six. **Landslide**, Knurl (SRAM):
+    1x12, black slabs, copper cassette and chain. **Towpath**, Kitamori 2020 (GRX): 2x11 for drop bars, charcoal.
+  - **What fits what:** Kitamori's pull is the ordinary one (`shimano`, `road11`, `friction`), so its sets mix with old parts; Lace takes `shimano12`; Landslide has a pull of its own, `knurl12`, and mixes with nothing.
+  - **New with Towpath:** paddle shifters (`type: 'dual'`), drawn behind the blade of any drop-bar brake lever, and hydraulic levers for drop bars. A hydraulic brake goes on a bar if some lever with its hose is made for that bar.
+  - The serow is our own drawing: soft ears, short horns. An early one read as a horned skull.
+  - Every other cog in a cassette is a shade darker, on every cassette, or a big one in one color is a flat disc.
+  - **Guesses:** every weight, shift and braking number. Nobody has ridden them, and Finn has only seen the pictures.

@@ -716,6 +716,7 @@ function* drawBike(build, { rider = true, who = null, lite = false } = {}) {
       part('grips', steer).add(bake(tape));
       if (parts.levers.id !== 'none') fit('levers', steer, roadLever(parts.levers, mat), line[2].clone().add(v(0, 0.008, -0.012))).rotation.x = leverTurn;   // hoods rolled up or down the bend
       leverAt[s] = parts.levers.top ? line[2].clone().add(v(0, 0.036, 0.028)) : line[1].clone().lerp(line[2], 0.6).add(v(0, -0.01, 0));   // road cables run under the tape and come out by the stem
+      if (shiftOf(s).type === 'dual') fit(shiftSlot(s), steer, shifter(shiftOf(s), mat), line[2].clone().add(v(0, 0.008, -0.012))).rotation.x = leverTurn;       // behind the brake lever's blade
       shifterAt[s] = parts.levers.top ? line[1].clone().lerp(line[2], 0.6).add(v(0, -0.01, 0)) : leverAt[s];
     } else {
       const a = line[g0], dir = end.clone().sub(a);
@@ -729,7 +730,7 @@ function* drawBike(build, { rider = true, who = null, lite = false } = {}) {
         lv.quaternion.multiply(turned);
         leverAt[s] = at.at.clone().add(v(-s * 0.01, 0.012, 0.02).applyQuaternion(round));   // the cable leaves the turned barrel adjuster
       }
-      if (sh.id !== 'none' && sh.type !== 'barend' && sh.type !== 'downtube') {
+      if (sh.id !== 'none' && !['barend', 'downtube', 'dual'].includes(sh.type)) {
         const at = back(line, g0, twist ? 0.055 : 0.045);
         fit(shiftSlot(s), steer, orient(shifter(sh, mat), dir, s < 0), at.at);
         shifterAt[s] = at.at.clone().add(v(-s * 0.012, 0.005, 0.015));

@@ -8,14 +8,15 @@
 // Every shape here is made up. What a part does is in its own numbers (catalogue.js); this is only drawing.
 import * as THREE from 'three';
 import { turned, box, ball, rod, loft, put, discX, plateXY, isFine } from './partMesh.js';
+import { SETS } from './setlooks.js';
 
 const v = (x, y, z) => new THREE.Vector3(x, y, z), UP = v(0, 1, 0), TAU = Math.PI * 2;
 const DARK = 0x1c1c1e, STEEL = 0x8d9096;
 const V2 = p => new THREE.Vector2(...p);
-const circle = (x, y, r, n = isFine() ? 18 : 9) => Array.from({ length: n }, (_, i) => [x + Math.cos(i / n * TAU) * r, y + Math.sin(i / n * TAU) * r]);
-const poly = (n, r, turn = 0) => Array.from({ length: n }, (_, i) => [Math.cos(turn + i / n * TAU) * r, Math.sin(turn + i / n * TAU) * r]);
+export const circle = (x, y, r, n = isFine() ? 18 : 9) => Array.from({ length: n }, (_, i) => [x + Math.cos(i / n * TAU) * r, y + Math.sin(i / n * TAU) * r]);
+export const poly = (n, r, turn = 0) => Array.from({ length: n }, (_, i) => [Math.cos(turn + i / n * TAU) * r, Math.sin(turn + i / n * TAU) * r]);
 // A plate cut from bar: pts [u, w] in a plane ('yz': u is z and w is y; 'xy'; 'xz'), t thick about that plane, one broad flat chamfer b round every edge.
-function cut(g, m, pts, t, b, plane, at = [0, 0, 0], holes = [], seg = 1) {
+export function cut(g, m, pts, t, b, plane, at = [0, 0, 0], holes = [], seg = 1) {
   const wound = (q, way) => { const p = q.map(V2); return THREE.ShapeUtils.isClockWise(p) === way ? p : p.reverse(); };      // a hole wound the wrong way comes out filled in
   const sh = new THREE.Shape(wound(pts, false));
   for (const h of holes) sh.holes.push(new THREE.Path(wound(h, true)));
@@ -28,11 +29,11 @@ function cut(g, m, pts, t, b, plane, at = [0, 0, 0], holes = [], seg = 1) {
 const kite = (a, b, w, at = 0.36) => { const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, mx = a[0] + dx * at, my = a[1] + dy * at; return [a, [mx + dy / l * w, my - dx / l * w], b, [mx - dy / l * w, my + dx / l * w]]; };
 const inward = (pts, k) => { const cx = pts.reduce((n, p) => n + p[0], 0) / pts.length, cy = pts.reduce((n, p) => n + p[1], 0) / pts.length; return pts.map(([x, y]) => [cx + (x - cx) * k, cy + (y - cy) * k]); };
 // A crank arm's outline from half its width at places down it, [y, half], with the ends rounded off (round: 1) or cornered (0).
-const outline = (rows, round = 1, n = isFine() ? 9 : 4) => {
+export const outline = (rows, round = 1, n = isFine() ? 9 : 4) => {
   const [y0, w0] = rows[0], [y1, w1] = rows.at(-1), end = (y, r, from) => round ? Array.from({ length: n - 1 }, (_, k) => { const a = from + (k + 1) / n * Math.PI; return [Math.cos(a) * r, y + Math.sin(a) * r]; }) : [[Math.cos(from + 0.9) * r * 0.86, y + Math.sin(from + 0.9) * r * 1.02], [Math.cos(from + Math.PI - 0.9) * r * 0.86, y + Math.sin(from + Math.PI - 0.9) * r * 1.02]];
   return [...rows.map(([y, w]) => [w, y]), ...end(y1, w1, 0), ...rows.map(([y, w]) => [-w, y]).reverse(), ...end(y0, w0, Math.PI)];
 };
-const smooth = (rows, n = isFine() ? 14 : 6) => { const q = new THREE.CatmullRomCurve3(rows.map(([y, w]) => v(w, y, 0)), false, 'catmullrom', 0.3); return Array.from({ length: n + 1 }, (_, i) => { const p = q.getPoint(i / n); return [p.y, p.x]; }); };
+export const smooth = (rows, n = isFine() ? 14 : 6) => { const q = new THREE.CatmullRomCurve3(rows.map(([y, w]) => v(w, y, 0)), false, 'catmullrom', 0.3); return Array.from({ length: n + 1 }, (_, i) => { const p = q.getPoint(i / n); return [p.y, p.x]; }); };
 // Flat-sided: every face shaded by itself.
 const facets = geo => { const f = geo.index ? geo.toNonIndexed() : geo; f.computeVertexNormals(); return f; };
 // Beads in a ring round the x axis (or y with 'y'), as round a teapot's foot.
@@ -51,7 +52,7 @@ export function fluted(g, m, r, a, b, n = 10, deep = 0.0011) {
   return o;
 }
 // Turns a group so its y runs along dir.
-const along = (g, dir, at = v(0, 0, 0)) => { const o = new THREE.Group(); o.quaternion.setFromUnitVectors(UP, dir.clone().normalize()); o.position.copy(at); g.add(o); return o; };
+export const along = (g, dir, at = v(0, 0, 0)) => { const o = new THREE.Group(); o.quaternion.setFromUnitVectors(UP, dir.clone().normalize()); o.position.copy(at); g.add(o); return o; };
 const glow = part => part.accent ?? 0xe8562a;
 // Something in the maker's bright color, down inside a window: the same shape, thinner than what it is cut in.
 const inlay = (g, M, part, pts, t, plane, at) => cut(g, M(glow(part)), inward(pts, 1.04), t, t * 0.2, plane, at);
@@ -226,5 +227,6 @@ export const HOUSES = {
     saddle(g, { M, onHide, wide }) { const m = M(0xe2e5ea); for (const s of [-1, 1]) for (let k = 0; k < 15; k++) { const z = -0.112 + k * 0.0165, x = s * Math.max(0.006, wide(z) * 0.86); ball(g, m, 0.0021, [x, onHide(x, z) + 0.0006, z], 7); } },
     post(g, { m, r, a, b }) { fluted(g, m, r, a, b, 11); const o = along(g, b.clone().sub(a), b); beads(o, m, 16, r + 0.0004, 0.0013, [0, -0.0035, 0], 'y'); },
   },
+  ...SETS,                                                                 // the six groupsets'
 };
 export const houseOf = part => HOUSES[part?.house];
