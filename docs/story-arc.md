@@ -15,3 +15,18 @@ Beside docs/story-mode.md, which has how the scenes are built. Read before writi
 **Not too little said, either** (Finn, 2026-12-28: "For show/tell balance the simplifications earlier on are good, but maybe now too heavy handed. it needs to not lose people.")
 - "Say it once, show the rest" (docs/story-mode.md) stands. What went back is what a new player could not have worked out, each by changing a line: whose the book is and that you are Wren while you read it (`BOOK.found`, `CHRIS.leak`); that Gail is a voice on a radio (`PLAIN.book`); that it is October out here and April in there, and that a thing left broken is what makes such a puddle (`STREET.dot`, which March then says outright); which line of the list says "not yet" and who said so (`MORNING.after`); why you think Wren is in a puddle, and what Hal wants from you (`ASK`: ring if you see any sign of her).
 - Test for a line taken out: does the next scene still make sense to somebody who missed it?
+
+**Failing a little** (Finn, 2026-12-28: "I like the little button prompt scenes, and I don't want them to ever be that annoying. you should probably be able to fail though, a little".)
+- **The rule.** A miss shows, somebody says one line about it, and you go on from where you are. Never a restart, never the same line twice, and after two misses it lets you through whatever you do.
+- `snug` in kit.js: held till it is tight, let go in the green; held past the end it slips back, once ("Too tight."). On Pim's bars, the first thing you ever tighten.
+- `weld` (weld.js) spits when you push right off the crack ("That's the table."). Three quick breaths at the bellows make only smoke (wren.js `fire`). Tuck the rope too soon and your hand is pushed back out (slope.js `rope`). Let go of the drawbridge's wheel and it winds back, never past the last number they counted (bridge.js `midnight`).
+- Already there before: the wrong domino and the wrong key, the horn, the ten-person rope and the brake at Keyhole Arch (winds.js), water that slops (carry.js).
+- Pressing once to do a thing stays as it is: Finn likes those. The numbers (68% of the bar, a third of a second off the crack) are guesses.
+
+**A question for every chapter** (Finn, 2026-12-28, "okay good. do that", to: February to May keep their length and all four chapters, and each gets a question of its own, where all four used to end by sending you on after Wren.)
+- February: is she all right? Hal asks it in January (`JULY.so`), and you tell him in `THAW.hello`.
+- March: then why isn't she back? Asked at the end of February (`THAW.so`), answered at the pothole (`HOLE.where`).
+- April: who rode out of the puddle on your first night? Asked as you look in (`APRIL.you`), answered by riding.
+- May: does she want to come home? Asked at the end of April (`APRIL.end`), answered by Wren (`FAIR.letter`, `FAIR.stay`).
+- The book's chapter seven no longer ends on March's "Not yet": Gail says the one that is left had better be watered, which is what July is about (`PLAIN.flat`).
+- Nothing was cut from the story or the book.

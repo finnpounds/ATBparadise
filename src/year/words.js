@@ -39,7 +39,7 @@ export const TABLE = {
 };
 export const NOTE = ['Make it go', 'where I point it.', '', 'Pim'];
 // Pim, who is eight, and whose bike it is.
-export const PIM = { keys: ['Three keys. One of them fits.'], wrong: ['Too small.', 'Too big.'], done: ['Pim: Does it go where I point it?', 'Point it.'], back: ['Pim: It DOES.', 'Pim: I’ve only got a marble.', 'That’ll do.'], read: ['Pim: What’s next?'] };
+export const PIM = { tight: 'Too tight.', keys: ['Three keys. One of them fits.'], wrong: ['Too small.', 'Too big.'], done: ['Pim: Does it go where I point it?', 'Point it.'], back: ['Pim: It DOES.', 'Pim: I’ve only got a marble.', 'That’ll do.'], read: ['Pim: What’s next?'] };
 // What can't be fixed yet says what it needs and who has it in tools.js; this is what goes after that.
 export const LOCKED = { bridge: { when: 'Till then, nobody gets across the harbor.', look: 'look at the drawbridge' } };
 export const BRIDGE = { told: ['Walt: It’s been stuck since August.', 'Walt: Wren rode over it, and it’s never moved since.', 'Does nobody fix anything here?', 'Walt: I fixed my rod on Monday.'], walk: ['So I need a welder.', `Walt: There’s one on ${MAPS.wheelhouse.name}.`, 'How do I get there?', 'Walt: By train, once somebody fixes the signal.'], orange: ['Walt: Oh, lovely.'] };
@@ -140,6 +140,7 @@ export const HUM = {
 };
 export const FIRE = {
   hello: ['Ferris: The fire isn’t out. It’s resting.', 'Since when?', 'Ferris: What month is it?'], how: ['Ferris: Slowly. You’re waking it up, not winning.'], said: ['Ferris: That’s it. In.', 'Ferris: And out.', 'Ferris: It likes you.'],
+  smoke: ['Ferris: That’s only smoke.', 'Ferris: Longer. It’s not a balloon.'], miss: ['Ferris: That’s the table.', 'Ferris: Back on the crack.'],
   lit: ['Ferris: There. Good morning.'], weld: ['Ferris: Follow the crack.'], done: ['Ferris: That’s the strongest part of it now.'],
   give: ['Can I borrow the welder? There’s a drawbridge.', 'Ferris: Take it. I’ve got a fire now.'],
 };
@@ -168,6 +169,7 @@ export const EVE = {
   dot: ['Dot: Weld the crack, then wind it up. You’ve got eleven minutes.'],
   pim: ['Pim: Is it going to explode?', 'No.', 'Pim: Oh.'], ooh: ['Everybody: Ooh.', 'Everybody: Aah.', 'Everybody: Oooooh.'],
   sparks: ['Dot: Best fireworks we’ve had.', 'Hal: Last year it was a candle.'],
+  miss: ['Pim: You missed!', 'Walt: That was the bit that worked.'], sinks: 'Dot: Don’t let go! It goes back!',
   ready: ['Dot: Right. You turn, we’ll count.'], count: ['Ten!', 'Nine!', 'Eight!', 'Seven!', 'Six!', 'Five!', 'Four!', 'Three!', 'Two!', 'One!'],
   boat: ['Walt: I’ve got one! I’ve GOT one!', 'Nell: That’s the anchor.'],
   year: ['Dot: Happy New Year.', 'It’s five o’clock.', 'Dot: Then we’ve got plenty of it left.'],
@@ -211,7 +213,7 @@ export const GLOVE = {
 // ---- And Hal, by phone: what happened, what it means, what next. ----
 export const JULY = {
   hello: ['Hal: Station.', 'I dropped Wren’s glove in a puddle. She sent it back.', 'Hal: That was YOU?', 'Hal: She showed me that glove in July.'],
-  so: ['So it had already happened.', 'Hal: And she never knew who it was.', 'Hal: August comes up in February. Be by a puddle.'],
+  so: ['So it had already happened.', 'Hal: And she never knew who it was.', 'Hal: August comes up in February. Go and see if she’s all right.'],
 };
 export const BED = { goal: 'Go to bed', at: 'go to bed', say: 'Edie lent me a cabin by the fire. It’s getting warm out.', note: 'The cabin by the fire is yours. It’s getting warm out' };
 // ---- February (thaw.js). Nobody speaks till the water is only water again. ----
@@ -222,7 +224,7 @@ export const THAW = {
   shop: ['The snow’s gone. It went under the door.', 'I waved at Wren for a good minute.'],
   goal: 'Ring Hal from the station', at: 'use the phone', note: 'You saw her', say: 'Hal will want to know.',
   hello: ['Hal: Station.', 'I saw her. She waved.', 'Hal: How was she?', 'Happy. She had the other glove on.'],
-  so: ['She left the party. She’d forgotten something.', 'Hal: So she got the last train here, and rode over the bridge.', 'And then where?', 'Hal: Come home. We’ll look.'],
+  so: ['She left the party. She’d forgotten something.', 'Hal: So she got the last train here, and rode over the bridge.', 'Hal: Then why isn’t she back?', 'Hal: Come home. We’ll look.'],
 };
 export const SPRING = { goal: 'Take the train home', take: 'take the train', note: 'Hal says come home', say: 'The train’s in whenever you are.' };
 // ---- The train home, and chapter five: somebody is got out. ----
@@ -246,7 +248,7 @@ export const HOLE = {
 // April (april.js), and last October in the puddle.
 export const APRIL = {
   bed: HOME.bed, goal: 'Go home to bed', say: 'The last puddle stays open. That’s the list, for tonight.',
-  gone: ['Pim: Your light’s gone.', 'Pim: THAT was here instead.', 'Hal: That’s Wren’s jacket.'], look: 'Look in', there: ['Pim: It’s in THERE.'], you: ['Pim: And that’s YOU.', 'That’s the night I came.'],
+  gone: ['Pim: Your light’s gone.', 'Pim: THAT was here instead.', 'Hal: That’s Wren’s jacket.'], look: 'Look in', there: ['Pim: It’s in THERE.'], you: ['Pim: And that’s YOU.', 'That’s the night I came.', 'Somebody rode out of here that night. I never found out who.'],
   cat: ['Hal: Don’t let yourself see you.', 'Pim: Why not?', 'Hal: In the book, Emil’s cat saw itself.', 'Hal: There were two cats. Then there was one.'],
   give: ['Hal: If you find Wren, that’s for her.', 'What is it?', 'Hal: Goodbye. I never got to say it.'], take: 'Take the letter', coat: ['Pim: It was RAINING that night.'], wear: 'Put the jacket on',
   in: 'The night you came', hello: 'Evening!', me: 'That was me.',
@@ -257,7 +259,7 @@ export const APRIL = {
   letter: ['This is from Hal.', 'Wren: Hal’s right there.', 'It’s for later.'], give2: 'Give Wren the letter', keep: ['Wren: Then I’ll keep it till later.', 'Wren: Do you finish books?', 'I’m trying to finish yours.', 'Wren: Keep reading.'],
   drain: 'I’m about to clear that drain.', home: 'Home, before it dries up', pull: 'Dot: Go on. Pull.', oops: 'There goes the green.',
   bought: ['Hal: Where’s the jacket?', 'I gave it back to Wren.'], who: ['Pim: Where did SHE get it?', 'From me.', 'Pim: Where did YOU get it?', 'From her.'], buy: ['Pim: Then who BOUGHT it?'],
-  next: ['Hal: Did she say where?', 'High Flange. The best summer there is.', 'Hal: And the letter?', 'She’s keeping it till later.'], end: ['Hal: That’s Wren.'],
+  next: ['Hal: Did she say where?', 'High Flange. The best summer there is.', 'Hal: And the letter?', 'She’s keeping it till later.'], end: ['Hal: That’s Wren. Does she want to come home?', 'I couldn’t ask. She hasn’t left yet.', 'Hal: Then ask her.'],
   list: 'Every one of them but the last', shop: ['I looked in the lost property. No other jackets.', 'High Flange. She went every year. I never asked who with.'], book: 'So far: the same place, half a year back, and a puddle in there goes back half a year more',
 };
 export const LEAVE3 = { goal: `Take the train to ${MAPS.highflange?.name ?? 'High Flange'}`, take: 'take the train', say: 'It’s May tomorrow. There’s a train to High Flange.' };
@@ -315,7 +317,7 @@ export const PLAIN = {
   },
   flat: {
     'Gail: Road inspection Friday. Fill them.': 'Gail: Fill them in. All of them.', 'Joan: Everybody’s home. We can close them.': 'Joan: Everybody’s home. They can go.',
-    'Gail: That leaves two.': 'Gail: That leaves Emil’s.', 'Gail: That’s two and six. Seven?': 'Gail: That’s all but one.', 'Not yet.': ['Not that one.', 'Gail: Somebody still in it?', 'Not yet.'], 'Gail: Copy.': null,
+    'Gail: That leaves two.': 'Gail: That leaves Emil’s.', 'Gail: That’s two and six. Seven?': 'Gail: That’s all but one.', 'Not yet.': ['Leave that one. Somebody might want it.', 'Gail: Then somebody had better water it.'], 'Gail: Copy.': null,
   },
 };
 

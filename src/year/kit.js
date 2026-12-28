@@ -18,6 +18,19 @@ const PI = Math.PI;
 export const bag = () => solid([[B(0.36, 0.27, 0.2), 0x7a6a44, 0, 0.135, 0], [B(0.32, 0.02, 0.16), 0x2d2a22, 0, 0.268, 0], [B(0.37, 0.2, 0.02), 0x8a7850, 0, 0.18, 0.105, 0.1], [B(0.3, 0.13, 0.045), 0x857349, 0, 0.09, 0.118], [B(0.04, 0.3, 0.012), 0x4a3a26, -0.1, 0.15, 0.125, 0.06], [B(0.04, 0.3, 0.012), 0x4a3a26, 0.1, 0.15, 0.125, 0.06], [new THREE.TorusGeometry(0.13, 0.012, 6, 18, PI), 0x4a3a26, 0, 0.27, -0.08]]);
 export const HAND = '"Bradley Hand","Segoe Script","Comic Sans MS",cursive';
 const ME = { skin: 2, hair: 'short', hairColor: 'brown', beard: 'none', height: 174 };
+// ---- Missing a little (Finn, 2026-12-28: "I like the little button prompt scenes, and I don't want them to ever be that annoying. you should probably be able to fail though, a little"; docs/story-arc.md) ----
+// Turned till it is tight, and let go while the bar is in the green: held past the end it slips back a bit and you go on from there. Once; the second time it is simply tight.
+export function* snug(D, words, secs, each, slipped = () => {}) {
+  const { S, input, sound } = D; S.hint(S.btn('go', words)); const bar = S.el.hint.querySelector('i'), green = document.createElement('div');
+  green.style.cssText = 'height:8px;margin:.45em 0 -8px;border-radius:2px;background:linear-gradient(90deg,#ffffff2e 68%,#7fb256 68%)'; if (bar) { bar.style.marginTop = 0; bar.style.height = '8px'; bar.style.position = 'relative'; bar.style.opacity = 0.85; bar.before(green); }
+  yield; let t = 0, was = false, slips = 0, to = 0;
+  for (;;) {
+    const dt = yield; if (to) { t = Math.max(to, t - dt * 2.4); if (t === to) to = 0; } else if (input.held) { was = true; t += dt / secs; } else { if (was && t >= 0.68) break; was = false; }
+    if (t >= 1) { t = 1; if (slips++) break; to = 0.4; sound.clank(); input.rumble(0.8, 0.4, 140); slipped(); }
+    S.fill(t); each(t, dt);
+  }
+  S.hint();
+}
 export const OCT = 7.6;       // the middle of October: the game's year begins in March
 export const COAT = wear({ top: 'thermal', over: 'chore-coat', bottoms: 'jeans-rolled', shoes: 'boots' }, ME);
 export const PEOPLE = {
