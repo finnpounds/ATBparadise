@@ -15,7 +15,7 @@ import { lamp, still, bakeFlat } from './partMesh.js';
 import { coveredBridge } from './coveredMesh.js';
 import { buildTown } from './townMesh.js';
 import { buildHarbour } from './harbourMesh.js';
-import { packed, weight, laden, carryHome, dropOff, loadWords, settle } from './packing.js';
+import { packed, lashed, weight, laden, carryHome, dropOff, loadWords, settle } from './packing.js';
 import { tick as postIn } from './mailorder.js';
 import { mailAt, nearestMail, offer as mailOffer, post as mailPost, call as callMessenger, MESSENGER, PRICE as MAIL_PRICE } from './mail.js';
 import { tint } from './riderMesh.js';
@@ -3043,7 +3043,7 @@ function tuneNow() {
 // weighed again only when it changes.
 let loadKey = '', loadCheck = 0;
 function stackLoad(force) {
-  const list = state.free ? [] : packed(state, resolve(state.build)), key = list.map(t => `${t.key}@${t.at}`).join('|');
+  const p = resolve(state.build), list = [...state.free ? [] : packed(state, p), ...lashed(state, p)], key = list.map(t => `${t.key}@${t.at}`).join('|');
   if (!force && key === loadKey) return;
   loadKey = key;
   packLoad(bikeMesh, list);

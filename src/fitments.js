@@ -2,11 +2,12 @@
 // drawn. bikeMesh.js says where on the bike each goes, itemMesh.js lays one on the stump. Their data is in makerparts.js. Every shape is made up; the proportions
 // are a real one's, in metres.
 import * as THREE from 'three';
-import { turned, box, rod, loft, put, discX, bake, isFine, seatpostHead } from './partMesh.js';
+import { turned, ball, box, rod, loft, put, discX, bake, isFine, seatpostHead } from './partMesh.js';
 import { HOUSES, fluted } from './houses.js';
 
 const v = (x, y, z) => new THREE.Vector3(x, y, z), UP = v(0, 1, 0), SILVER = 0xc4c8cf, DARK = 0x1c1c1e, STEEL = 0x8d9096;
 const smooth = t => { const x = Math.max(0, Math.min(1, t)); return x * x * (3 - 2 * x); };
+const TAU = Math.PI * 2;
 const wire = (g, m, r, pts, n = 24) => put(g, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), isFine() ? n * 2 : n, r, isFine() ? 8 : 5), m);
 
 // ---- The seatpost ----
@@ -154,4 +155,62 @@ export function framePump(part, M, long = 0.42) {
   tubeAt(end, -h + 0.012, -h + 0.05, r * 0.86, r * 1.05); tubeAt(end, -h, -h + 0.012, r * 0.5);                                               // the head
   rod(g, end, 0.0062, v(0, -h + 0.022, 0), v(0, -h + 0.022, 0.021), 12);
   return bake(g);
+}
+
+// ---- A trailer ----
+// Origin at the bike's back axle, the bike's forward +z, `high` that axle's height over the ground. userData: wheels (to turn: { o, r }), deck { at, w, l, walls } to stack things on (bikeMesh.js packLoad).
+export function trailer(part, M, high = 0.335) {
+  const g = new THREE.Group(), floor = -high, steel = M(part.color ?? DARK), dark = M(DARK), wood = M(part.wood ?? 0xc79a62), wheels = [], len = part.len, n = isFine() ? 40 : 20;
+  const roll = (x, r, w = 0.034) => {              // one of its wheels, spokes and all
+    const o = new THREE.Group(); o.position.set(x, floor + r, -len);
+    put(o, new THREE.TorusGeometry(r - w / 2, w / 2, 8, n), M(0x26262a), [0, 0, 0], [0, Math.PI / 2, 0]);
+    put(o, new THREE.TorusGeometry(r - w - 0.004, 0.0075, 6, n), M(SILVER), [0, 0, 0], [0, Math.PI / 2, 0]);
+    discX(o, M(SILVER), 0.017, 0.06, 0, 0, 0, 12);
+    for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, s = i % 2 ? 1 : -1; rod(o, M(0xb9bcc2), 0.0011, v(s * 0.024, Math.cos(a + 0.5) * 0.015, Math.sin(a + 0.5) * 0.015), v(0, Math.cos(a) * (r - w - 0.006), Math.sin(a) * (r - w - 0.006)), 4); }
+    bake(o); g.add(o); wheels.push({ o, r });
+  };
+  const still = new THREE.Group(); g.add(still);
+  const pipe = (r, pts, m = steel) => put(still, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => v(...p)), false, 'catmullrom', 0.18), isFine() ? 48 : 18, r, isFine() ? 10 : 6), m);
+  let deck;
+  if (part.style === 'single') {                   // one small wheel, a long low cradle between arms that hold the bike's own axle: it leans when the bike does
+    const r = 0.2, y = floor + 0.15, a = -0.47, z = -(len - r - 0.07), w = 0.15;
+    for (const s of [-1, 1]) {
+      pipe(0.011, [[s * 0.078, 0, 0.012], [s * 0.086, -0.03, -0.12], [s * 0.1, y + 0.12, a + 0.06], [s * w, y + 0.09, a - 0.03], [s * w, y + 0.09, z], [s * 0.09, y + 0.12, z - 0.05], [s * 0.045, floor + r, -len]]);
+      pipe(0.009, [[s * w, y + 0.09, a - 0.03], [s * 0.1, y, a - 0.06], [s * 0.1, y, z + 0.04], [s * w, y + 0.09, z]]);
+      discX(still, M(SILVER), 0.016, 0.012, s * 0.078, 0, 0.004, 14);
+      for (const t of [0.25, 0.5, 0.75]) { const q = a + (z - a) * t; rod(still, steel, 0.006, v(s * w, y + 0.09, q), v(s * 0.1, y, q), 8); }
+    }
+    for (const t of [0.04, 0.25, 0.5, 0.75, 0.97]) { const q = a - 0.05 + (z - a + 0.08) * t; rod(still, steel, 0.0065, v(-0.1, y, q), v(0.1, y, q), 8); }
+    put(still, new THREE.BoxGeometry(0.19, 0.004, a - z - 0.08), M(0x3a3d42), [0, y + 0.008, (a + z) / 2]);          // mesh in the floor of it
+    const arch = Array.from({ length: 9 }, (_, i) => { const q = -0.9 + i / 8 * 2; return [0, floor + r + Math.cos(q) * (r + 0.022), -len - Math.sin(q) * (r + 0.022)]; });
+    for (const x of [-0.022, 0, 0.022]) pipe(0.004, arch.map(([, p, q]) => [x, p, q]));                                                                          // its fender
+    rod(still, dark, 0.004, v(0, floor + r, -len - 0.05), v(0, floor + r + 0.75, -len - 0.16), 6); { const f = new THREE.Shape([[0, 0], [0.2, -0.055], [0, -0.115]].map(p => new THREE.Vector2(...p))); put(still, new THREE.ExtrudeGeometry(f, { depth: 0.003, bevelEnabled: false }).rotateY(Math.PI / 2), M(part.accent ?? 0xe8562a), [0, floor + r + 0.75, -len - 0.155]); }   // a flag on a whip
+    roll(0, r);
+    deck = { at: v(0, y + 0.012, (a + z) / 2), w: 0.2, l: a - z - 0.06, walls: 0.09, narrow: true, clear: 2 * r + 0.045 - 0.162 };   // clear: how high a long thing lies, over the wheel's fender
+  } else {                                        // two wheels and a floor, an arm off the left of the bike's axle
+    const r = part.wheel ?? 0.25, w = part.wide, l = part.long, y = floor + r + 0.055, a = -len + l * 0.56, z = a - l, t = 0.016;
+    pipe(0.0125, [[0.076, 0, 0], [0.13, 0.005, -0.05], [0.165, y * 0.6, -0.26], [0.13, y - 0.022, a + 0.04], [0.06, y - 0.022, a - 0.12], [0.03, y - 0.022, -len]]);
+    discX(still, M(SILVER), 0.018, 0.016, 0.074, 0, 0, 14); ball(still, dark, 0.017, [0.09, 0.001, -0.012], 12);
+    rod(still, steel, 0.011, v(-w / 2 - 0.05, floor + r, -len), v(w / 2 + 0.05, floor + r, -len), 12);
+    for (const s of [-1, 1]) { rod(still, steel, 0.01, v(s * (w / 2 - 0.03), y - 0.02, a), v(s * (w / 2 - 0.03), y - 0.02, z), 8); box(still, steel, [0.012, 0.06, 0.05], [s * (w / 2 - 0.03), floor + r + 0.02, -len]); }
+    if (part.style === 'flat') {                  // boards laid across it, and a low rail
+      const slats = 9; for (let i = 0; i < slats; i++) box(still, i % 3 === 1 ? M(part.wood2 ?? 0xb98a54) : wood, [w, t, l / slats - 0.005], [0, y, a - (i + 0.5) * l / slats]);
+      const up = 0.075, c = 0.03;
+      pipe(0.0085, [[-w / 2 + c, y + up, a - 0.012], [w / 2 - c, y + up, a - 0.012], [w / 2 - 0.01, y + up, a - c], [w / 2 - 0.01, y + up, z + c], [w / 2 - c, y + up, z + 0.012], [-w / 2 + c, y + up, z + 0.012], [-w / 2 + 0.01, y + up, z + c], [-w / 2 + 0.01, y + up, a - c], [-w / 2 + c, y + up, a - 0.012]]);
+      for (const s of [-1, 1]) for (const q of [0.06, 0.36, 0.64, 0.94]) rod(still, steel, 0.0065, v(s * (w / 2 - 0.01), y, a - l * q), v(s * (w / 2 - 0.01), y + up, a - l * q), 8);
+      deck = { at: v(0, y + t / 2, (a + z) / 2), w: w - 0.04, l: l - 0.04, walls: 0.07 };
+    } else {                                       // a deep willow basket on it, wider at the top
+      const h = 0.27, cane = M(part.cane ?? 0xb88b52), cane2 = M(0x9c7340), rows = isFine() ? 15 : 8, rim = (k, out = 0) => { const f = 0.9 + 0.1 * k, x = (w / 2 + out) * f, d = (l / 2 + out) * f, c = 0.05, m = (a + z) / 2, q = y + 0.012 + h * k; return [[-x + c, q, m + d], [x - c, q, m + d], [x, q, m + d - c], [x, q, m - d + c], [x - c, q, m - d], [-x + c, q, m - d], [-x, q, m - d + c], [-x, q, m + d - c]]; };
+      const loop = (k, rr, m, out) => put(still, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rim(k, out).map(p => v(...p)), true, 'catmullrom', 0.12), isFine() ? 80 : 32, rr, 6, true), m);
+      for (let i = 0; i < rows; i++) loop((i + 0.5) / rows, h / rows * 0.56, i % 2 ? cane : cane2, i % 2 ? 0 : 0.0015);
+      loop(1, 0.0125, cane, 0.002); box(still, cane2, [w * 0.88, 0.012, l * 0.88], [0, y + 0.004, (a + z) / 2]);
+      for (let i = 0; i < 26; i++) { const f = i / 26 * 8, j = Math.floor(f), q = f - j, at = k => { const p = rim(k, 0.004); return v(...p[j]).lerp(v(...p[(j + 1) % 8]), q); }; rod(still, cane, 0.0042, at(0.02), at(0.97), 6); }
+      deck = { at: v(0, y + 0.014, (a + z) / 2), w: w * 0.86, l: l * 0.86, walls: h };
+      const seat = new THREE.Object3D(); seat.position.set(0, y + 0.075, (a + z) / 2); seat.userData.basket = seat.userData.trailer = true; put(still, new THREE.SphereGeometry(1, 20, 10).scale(w * 0.4, 0.05, l * 0.4), M(part.accent ?? 0x9c3b34), [0, y + 0.03, (a + z) / 2]); g.add(seat);   // a cushion, for whoever rides in it
+    }
+    for (const s of [-1, 1]) roll(s * (w / 2 + 0.045), r);
+    for (const s of [-1, 1]) box(still, M(0xc8202a), [0.03, 0.022, 0.006], [s * (w / 2 - 0.03), y - 0.02, z - 0.002]);     // reflectors
+  }
+  bake(still); g.userData = { wheels, deck };
+  return g;
 }

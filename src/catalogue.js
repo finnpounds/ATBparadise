@@ -1422,7 +1422,7 @@ const BAR_CLAMP = { 'nitto-noodle': 26, 'crust-rons-ortho': 26, 'crust-towel-rac
   'whisky-milhouse': 31.8, 'whisky-winston': 31.8, 'stooge-tracker-85': 31.8, 'hudski-longhorn': 31.8, 'passchier-gump': 31.8, 'simworks-fun-3': 31.8, 'crust-jungle-runner': 31.8 };
 // The made-up makers' own parts (makerparts.js), after everything else in each slot. A maker's name is on them whether the rest are renamed or not.
 // Things a bike went without until 2026-12-28, each with a place of its own: the seatpost (none: the plain one the bike came with), fenders, a bottle, a pump.
-Object.assign(PARTS, { post: [{ id: 'none', brand: '', name: 'The plain post it came with' }], fenders: [{ id: 'none', brand: '', name: 'No fenders' }], bottle: [{ id: 'none', brand: '', name: 'No bottle' }], pump: [{ id: 'none', brand: '', name: 'No pump' }] });
+Object.assign(PARTS, { post: [{ id: 'none', brand: '', name: 'The plain post it came with' }], fenders: [{ id: 'none', brand: '', name: 'No fenders' }], bottle: [{ id: 'none', brand: '', name: 'No bottle' }], pump: [{ id: 'none', brand: '', name: 'No pump' }], trailer: [{ id: 'none', brand: '', name: 'No trailer' }] });
 for (const slot in MAKER_PARTS) PARTS[slot].push(...MAKER_PARTS[slot].map(p => ({ brand: short(p.by), late: true, ...p })));
 for (const b of PARTS.bars) b.clamp ??= BAR_CLAMP[b.id] ?? 25.4;
 // Cranks: spindle 'square' for arms bolted onto the bottom bracket's axle (square taper, and Octalink,
@@ -1640,14 +1640,14 @@ export const SLOTS = { frame: 'Frame', tyres: 'Tyres', rims: 'Rims', spokes: 'Sp
   cranks: 'Crankset', frontMech: 'Front derailleur', rearMech: 'Rear derailleur', cassette: 'Cassette', chain: 'Chain', shifters: 'Rear shifter', frontShifter: 'Front shifter', shiftHousing: 'Shift housing', stem: 'Stem', headset: 'Headset',
   ringBolts: 'Chainring bolts', crankCaps: 'Crank caps', brakes: 'Brakes', rotors: 'Rotors', levers: 'Brake levers', brakeHousing: 'Brake housing', saddle: 'Saddle', pedals: 'Pedals', cargo: 'Front rack or bag', rack: 'Rear rack', seatbag: 'Under the saddle',
   framebag: 'Frame bag', stembag: 'Stem or top tube bag', kickstand: 'Kickstand', light: 'Light', paint: 'Paint',
-  rings: 'Chainrings', tail: 'Rear light', bell: 'Bell', collar: 'Seatpost clamp', skewers: 'Skewers', ferrules: 'Ferrules and cable ends', nipples: 'Spoke nipples', headlamp: 'Headlamp (worn)', adapter: 'Stem adapter', post: 'Seatpost', fenders: 'Fenders', bottle: 'Bottle and cage', pump: 'Frame pump' };
+  rings: 'Chainrings', tail: 'Rear light', bell: 'Bell', collar: 'Seatpost clamp', skewers: 'Skewers', ferrules: 'Ferrules and cable ends', nipples: 'Spoke nipples', headlamp: 'Headlamp (worn)', adapter: 'Stem adapter', post: 'Seatpost', fenders: 'Fenders', bottle: 'Bottle and cage', pump: 'Frame pump', trailer: 'Trailer' };
 
 // The workshop's tabs. Most hold one slot; Wheels, Drivetrain and Brakes hold several.
 export const TABS = { frame: 'Frame', tyres: 'Wheels', bars: 'Cockpit', grips: 'Grips', drivetrain: 'Drivetrain',
   brakes: 'Brakes', saddle: 'Saddle', pedals: 'Pedals', cargo: 'Cargo', paint: 'Paint' };
 export const GROUPS = { bars: ['bars', 'stem', 'adapter', 'headset', 'light', 'headlamp', 'tail', 'bell'], tyres: ['tyres', 'rims', 'spokes', 'nipples', 'hubs', 'skewers'],
   saddle: ['saddle', 'post', 'collar'], drivetrain: ['cranks', 'rings', 'ringBolts', 'crankCaps', 'frontMech', 'rearMech', 'cassette', 'chain', 'shifters', 'frontShifter', 'shiftHousing'],
-  brakes: ['brakes', 'rotors', 'levers', 'brakeHousing', 'ferrules'], cargo: ['cargo', 'rack', 'seatbag', 'framebag', 'stembag', 'fenders', 'bottle', 'pump', 'kickstand'] };
+  brakes: ['brakes', 'rotors', 'levers', 'brakeHousing', 'ferrules'], cargo: ['cargo', 'rack', 'seatbag', 'framebag', 'stembag', 'trailer', 'fenders', 'bottle', 'pump', 'kickstand'] };
 // The parts a wheel is built from. They are changed only by a wheel builder, at a workshop.
 export const WHEEL = ['rims', 'spokes', 'nipples', 'hubs'];
 export const slotsIn = tab => GROUPS[tab] ?? [tab];
@@ -1672,7 +1672,7 @@ export const STOCK = { frame: 'gt-karakoram-92', tyres: 'panaracer-smoke', bars:
   grips: 'oury-black', pedals: 'suntour-xc-ii', hubs: 'shimano-fh-m550', rims: 'araya-rm-20', spokes: 'plain-14g',
   brakeHousing: 'shimano-brake-housing', shiftHousing: 'shimano-sis-sp', stem: 'kalloy-quill', rotors: 'none', headset: 'tange-passage',
   ringBolts: 'steel-ring-bolts', crankCaps: 'shimano-dust-caps', light: 'none', kickstand: 'none', rack: 'none', seatbag: 'none', framebag: 'none', stembag: 'none',
-  rings: 'none', tail: 'none', bell: 'none', collar: 'frame-binder', skewers: 'shimano-xt-skewers', ferrules: 'steel-ferrules', nipples: 'nickel-brass-nipples', headlamp: 'none', adapter: 'none', post: 'none', fenders: 'none', bottle: 'none', pump: 'none' };
+  rings: 'none', tail: 'none', bell: 'none', collar: 'frame-binder', skewers: 'shimano-xt-skewers', ferrules: 'steel-ferrules', nipples: 'nickel-brass-nipples', headlamp: 'none', adapter: 'none', post: 'none', fenders: 'none', bottle: 'none', pump: 'none', trailer: 'none' };
 
 // Wide bikes (Finn, 2026-12-21, Fat Tire Island: "all the shops pretty much sell like super plus size tire builds ... not all fat
 // bikes, but like stuff up to like, 2.8, 3"): whole bikes the island's shops sell (completes.js) and its riders ride. The first
@@ -2217,6 +2217,7 @@ export function detail(slot, p, build) {
     post: () => p.id === 'none' ? [] : [p.year, { dropper: `goes down ${Math.round((p.drop ?? 0) * 1000)} mm when you get off the saddle`, sprung: 'sprung', linkage: 'sprung, on a linkage' }[p.kind] ?? (p.perch ? 'gives a little' : null)],
     fenders: () => p.id === 'none' ? [] : [p.year, p.style === 'scoop' ? 'clip on: any bike' : 'full, front and back', `keep off ${Math.round(p.keeps * 100)}% of it`],
     bottle: () => p.id === 'none' ? [] : [p.year, p.flask ? 'steel flask' : null, `your sprint comes back ${Math.round(p.drink * 100)}% sooner`],
+    trailer: () => p.id === 'none' ? [] : [p.year, { single: 'one wheel, leans with the bike', flat: 'two wheels and a floor', basket: 'two wheels and a basket, with a cushion' }[p.style], `room for ${p.carry} bags of things`],
     pump: () => p.id === 'none' ? [] : [p.year, 'pumps a flat up with no tool roll'],
     collar: () => [p.year, { binder: 'binder bolt', bolt: 'bolted collar', qr: 'quick release' }[p.style]],
     skewers: () => [p.year, p.style === 'qr' ? 'quick release' : 'bolt-on'],

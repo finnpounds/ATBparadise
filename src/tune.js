@@ -62,6 +62,7 @@ export function tuneFor(build, condition = {}) {
     cogs: gear.cogs,
     // A crisp, clean group shifts in under a tenth of a second; an old gummed-up or mismatched one takes four times that.
     shiftTime: 0.06 + 0.5 * (1 - gear.shift * (0.5 + 0.5 * drive)),
+    byFeel: gear.lever === 'ratchet' ? 1 : gear.lever === 'friction' ? 1.4 : 0,   // no clicks in the back shifter: how far off each gear is first found (physics.js), less with a fine ratchet to hold it
     lever: gear.lever,                                       // for the sound: the shifter's mechanism (soundkit.js LEVERS)
     eff: (p.hubs.eff ?? 1) * (1 - 0.018 * (p.post.perch ?? 0) - 0.008 * (p.stem.cush ?? 0)) * (0.88 + 0.08 * c('chain') + 0.04 * c('cassette')),    // a dirty chain and worn cogs waste effort, and so do a hub gear's little cogs
     aero: 1.15 - 0.3 * (layout(p).lean - 10) / 52,          // sitting upright catches more wind
@@ -102,6 +103,7 @@ export function tuneFor(build, condition = {}) {
     brakeless: p.brakes.id === 'none',                      // a brakeless fixed gear: the brake buttons push and resist the pedals
     hubGears: gear.hubGears,                                 // gears inside the hub: they change without the cranks turning (physics.js), and are counted, not named by their teeth (geardial.js)
     coaster: !!p.hubs.coaster,                               // the back brake is in the hub, worked by pushing back on the pedals
+    tow: p.trailer.len ?? 0,                                 // m from the back axle to a trailer's (towing.js)
     drop: dropOf(p),                                         // m a dropper post lets the saddle down when you are off it (physics.js seatDown)
     dropQuick: p.post.remote ? 7 : 2.5,                      // how fast it goes, a share of its travel a second: with the lever under the saddle you have to reach for it
     perch: p.post.perch ?? 0,                                // how much a sprung post takes off the bumps while you sit, 0 to 1

@@ -680,9 +680,10 @@ export function createSound() {
       const crankRate = Math.max(0, (b.crank - lastCrank) / dt), chain = tune.chain ?? 1;
       lastCrank = b.crank;
       const links = crankRate / (2 * Math.PI) * (tune.rings?.[b.ring] || 38), quicker = clamp01((links - 33) / 10);
-      const chainVol = crankRate > 0.5 ? CHAIN.LOUD * (1 + 0.35 * (1 - chain)) * Math.min(1, crankRate / 8) * (0.75 + 0.25 * (input.pedal || 0)) : 0;
+      const rustle = b.shifting ? 0 : b.trim || 0;   // a friction lever not quite on its gear: the chain brushes the next cog
+      const chainVol = crankRate > 0.5 ? CHAIN.LOUD * (1 + 0.35 * (1 - chain) + 1.4 * rustle) * Math.min(1, crankRate / 8) * (0.75 + 0.25 * (input.pedal || 0)) : 0;
       chainRun.roll([['slow', 1 - quicker], ['quick', quicker]].map(([take, k]) =>
-        [take, take, Math.max(0.75, Math.min(1.35, links / CHAIN[take])), 3200 + 1800 * (1 - chain), chainVol * Math.sqrt(k)]));
+        [take, take, Math.max(0.75, Math.min(1.35, links / CHAIN[take])), 3200 + 1800 * (1 - chain) + 2200 * rustle, chainVol * Math.sqrt(k)]));
       if (crankRate > 0.5 && chain < 0.5 && !env.lubed && b.crank > squeakAt) {
         squeakAt = b.crank + Math.PI * 2 * rnd(0.8, 1.2);
         blip({ type: 'sine', freq: rnd(2600, 3200), to: rnd(3300, 3900), len: 0.06, vol: 0.003 * (1 - chain * 1.5) });

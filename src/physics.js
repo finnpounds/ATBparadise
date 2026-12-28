@@ -66,6 +66,7 @@ const WALK = 1.2;       // m/s: when the bike can't be ridden (too steep, too de
 // the other, so it counts for no more than its rise over the bike's own length. now: the slope over this step; long: over a wheelbase.
 const lipOf = (now, long) => { const sudden = now - long; return sudden < 0.15 ? now : long + 0.15 * Math.max(0, 1 - (sudden - 0.15) / 0.35); };
 const HUG = 0.06;       // m: how far the ground can drop away from a rolling bike before it counts as airborne
+const SWEEP = { wait: 0.32, each: 0.13 };   // s: how long a friction lever is held before it runs on, and then for each cog (guesses)
 const COASTER = 3.4;    // m/s²: the most a cold coaster brake slows you on the flat, about what a back hand brake does (a guess)
 const WADDLE = 1.0;     // m/s: backing up astride the bike, feet on the ground
 const STROLL = 1.8;     // m/s: walking beside the bike on purpose (input.walk), on firm flat ground
@@ -187,6 +188,7 @@ export function createBike(x, z, heading, world, tune = NEUTRAL) {
     table: 0, tableMost: 0,
     whipMost: 0, aloft: 0, landDrift: 0,
     carry: false,       // walking with the bike up on the shoulder
+    trim: 0, sweep: 0, sweepWay: 0,   // a friction shifter: how far off the gear it is still, 0 to 1, and the lever held on past one cog
     seatDown: 0,        // a dropper post (T.drop): 0 up to 1 all the way down
     puddles: 0,         // how full the puddles are, 0 dry to 1 brimming; the game sets it (weather.js)
     puddleIce: false,   // the puddles are frozen (set by the game in deep winter)
@@ -379,6 +381,7 @@ export function stepBike(b, input, dt, world) {
     b.shifting = T.shiftTime * (front ? 1.6 : 1);
     b.shifts++;
     b.shiftedFront = front;
+    b.trim = !front && T.byFeel ? T.byFeel * (0.25 + 0.35 * Math.abs(Math.sin(b.shifts * 2.4))) : front ? b.trim : 0;   // found by feel, so a little past it at first
     b.shiftedUp = by > 0;                               // to a harder gear: a smaller cog, or a bigger ring (for the sound)
   };
   // The chain only moves across while the cranks turn: a shift finishes sooner at a brisk cadence,
@@ -401,7 +404,7 @@ export function stepBike(b, input, dt, world) {
   b.stored = Math.max(0, (b.stored || 0) - 3 * dt);
   const S = b.strength, power1 = POWER * S.power, push1 = PUSH * S.torque, surge1 = SURGE * S.sprint, spring = Math.sqrt(S.hop);   // this rider's (hop is a height, so the speed off the ground is its root)
   const late = F.play && !b.grounded && !b.hopped && b.aloft < LATE && b.vy > -1.5 && !b.stall;   // just off the lip: still in time
-  const hop = input.hop && (b.grounded || late) ? HOP * spring * (F.play && b.pump > 0 ? PRELOAD : 1) * (1 + (0.04 + 0.12 * (T.give ?? 0)) * Math.min(1, b.stored)) : 0;
+  const hop = input.hop && (b.grounded || late) ? HOP * (T.tow ? 0.84 : 1) * spring * (F.play && b.pump > 0 ? PRELOAD : 1) * (1 + (0.04 + 0.12 * (T.give ?? 0)) * Math.min(1, b.stored)) : 0;
   if (b.hopping && !input.hopHeld && !b.grounded && b.vy > 0) { b.vy *= 0.5; b.hopping = false; }
   // A derailleur only moves the chain while it is moving. Click the shifter while coasting and the cable
   // is wound on but nothing happens; the shift comes with the next turn of the cranks, as on a real bike.
@@ -410,7 +413,7 @@ export function stepBike(b, input, dt, world) {
   if (F.play && input.shift && !b.grounded && (b.hopped || b.aloft > 0.25) && !b.looped) {
     const kind = input.shift > 0 ? 'bar' : 'tail', time = kind === 'bar' ? BAR_TIME : TAIL_TIME;
     if (b.twirl) b.twirlNext = kind;
-    else if (airFor(b, time, world)) { b.twirl = kind; b.twirlAt = 0; b.twirlWay = Math.sign(input.steer || 0) || 1; }
+    else if (!(T.tow && kind === 'tail') && airFor(b, time, world)) { b.twirl = kind; b.twirlAt = 0; b.twirlWay = Math.sign(input.steer || 0) || 1; }
     if (b.twirl) input = { ...input, shift: 0 };
   }
   if (input.shift || input.shiftFront) {
@@ -423,6 +426,15 @@ export function stepBike(b, input, dt, world) {
     else if (input.shift) b.queued.rear = wind(b.queued.rear, input.shift, b.cog, C.length);
     else b.queued.front = wind(b.queued.front, input.shiftFront, b.ring, R.length);
     if (!cadence && !(T.hubGears && !input.shiftFront)) b.missed++;                          // the lever clicks; the chain waits
+  }
+  // A friction lever has no clicks to stop at (Finn, 2026-12-28: "Yes, please add all those", of finding the gear by feel): hold the button and it keeps going, the chain
+  // climbing or dropping cog after cog till you let go. Then the thumb settles it: for half a second or so of pedaling the chain rustles and wastes a little. Guesses.
+  if (T.byFeel) {
+    const way = b.grounded && !b.twirl ? input.shiftHeld || 0 : 0;
+    if (input.shift) { b.sweep = -SWEEP.wait; b.sweepWay = Math.sign(input.shift); }
+    else if (!way || way !== b.sweepWay) b.sweepWay = 0;
+    else if (cadence && (b.sweep += dt) >= 0) { b.sweep = -SWEEP.each; if (b.cog + way >= 0 && b.cog + way < C.length) b.queued.rear = way; }
+    if (b.trim && cadence && !b.shifting) b.trim = Math.max(0, b.trim - dt);
   }
   if (cadence && (b.queued.rear || b.queued.front)) {
     if (b.queued.front) change(true, b.queued.front);
@@ -840,7 +852,7 @@ export function stepBike(b, input, dt, world) {
     const drive = !b.skid && !b.dropped && !T.snapped && !(b.nose > 0.08) && vf < b.ratio * SPIN * 1.5
       ? Math.min(full * spun(vf, b.ratio) / Math.max(vf, 1), push1 * (1 + 0.5 * b.stand) * (1 + SHOVE * Math.max(0, 1 - Math.abs(vf) / 3)) / b.ratio,   // off the line the rider throws their weight on the pedal
           grip * G * weight * (b.stand && !hard ? 0.75 : 1) * (pitchGoal > 0.04 ? T.bite ?? 1 : 1) / T.eff)   // out of the saddle the back tyre bites less on loose ground; short stays dig in climbing
-        * T.eff * (b.shifting ? 0.3 : 1)
+        * T.eff * (b.shifting ? 0.3 : 1 - 0.06 * b.trim)
         * (1 - (T.flex ?? 0) * (b.stand ? 0.08 : 0.02)) / (T.mass ?? 1)   // a flexy frame gives under a stomp; a heavy one is slower to get going and up hills
         * (1 + (b.stand ? 0.25 : 0.12) * Math.cos(2 * b.crank)) : 0;   // power comes in two surges per turn of the cranks
     // The shape of the ground under the bike: curvature along the way it points, 1/m, positive in a dip.
@@ -951,7 +963,7 @@ export function stepBike(b, input, dt, world) {
     b.footOut = !!input.walk && !b.looped;
     if (b.footOut) b.footOff = (b.footOff || 0) + dt;
     // A flip (see FLIP_RATE): the hop held with the stick right back or forward, given the air for it.
-    const tuck = !input.hopHeld || input.stand || posing || b.fakie || b.looped || Math.abs(input.steer || 0) > 0.8 ? 0 : weight > 0.7 ? 1 : (b.airArmed || b.fwdFresh) && (weight < -0.7 || input.over) ? -1 : 0;
+    const tuck = T.tow || !input.hopHeld || input.stand || posing || b.fakie || b.looped || Math.abs(input.steer || 0) > 0.8 ? 0 : weight > 0.7 ? 1 : (b.airArmed || b.fwdFresh) && (weight < -0.7 || input.over) ? -1 : 0;
     b.flipAsk = tuck ? b.flipAsk + dt : 0;
     if (!b.flipDir && b.flipAsk > FLIP_ASK && airFor(b, (TURN - FLIP_NEAR) / FLIP_RATE + 0.2, world)) { b.flipDir = b.flipLast = tuck; b.overRate = 0; }
     if (b.flipDir) {

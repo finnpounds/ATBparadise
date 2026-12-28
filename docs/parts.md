@@ -202,3 +202,10 @@ Frames, wheels, drivetrain, brakes, cables, stems, tyres, colours, framebuilding
     catalogue.js); the clip-on scoops go on anything. `src/fitments.js` lays them round the tire that is on the bike.
   - **Bottle cages** (slot `bottle`, `drink`): your legs come back 12 to 20% sooner. **Frame pumps** (slot `pump`): do a floor pump's work at the roadside, quicker than the tool roll's. Neither fits with a frame bag in the way.
   - The four new slots are last in `SLOTS` and a build without them is as it was. They are not among the fresh drops in the woods yet: `SLOTS` in drops.js would have to grow at its end.
+- **Friction shifters, trailers, and more at the top** (Finn, 2026-12-28: "Yes, please add all those", of friction shifters listed as their own thing where you find the gear by feel, a trailer to haul your board, skis or a cat, and the
+  tiers that were thin). Made-up makers' parts in `src/makerparts.js`, all `late`; every number a guess, and none ridden by Finn.
+  - **Friction shifters**: six more with no clicks (`speeds: 0`), under a heading of their own in the parts screen ("Friction: no clicks, you find it by feel"). Any derailleur, any number of cogs. How they shift is in [riding](riding.md). The lever is
+    the maker's own, the one on its quick releases (`handle` in houses.js), or a plain one as wide as `paddle` (`feelLever`, partMesh.js).
+  - **Trailers** (slot `trailer`, last in `SLOTS`): a flatbed on two wheels, a long low one on one wheel that leans with the bike, and a willow cart with a cushion, which is where a cat sits if it rides along. Room for 6 to 10, so what you carry goes
+    there before your backpack. Skis and a board you own are lashed on top (`lashed`, packing.js): looks only, they still come out of your bag anywhere. `src/towing.js` says where it goes, `trailer` in fitments.js draws it.
+  - **The top grade** had no hubs, bars, saddles or pedals: two hubs, three bars, two saddles, two pedals. Three more tail lights, three bells, two headlamps.

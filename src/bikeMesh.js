@@ -9,7 +9,7 @@ import { makeArmParts, worn } from './ownarm.js';
 import { makeSide, layHand, propMesh, dressProp } from './handheld.js';
 import { iceMaterial, goldMaterial, glitter } from './bling.js';
 import { riderScale, CLOTH } from './apparel.js';
-import { seatpost as seatpostMesh, postHead, dropLever, fender, scoop, bottleCage, framePump } from './fitments.js';
+import { seatpost as seatpostMesh, postHead, dropLever, fender, scoop, bottleCage, framePump, trailer as trailerMesh } from './fitments.js';
 import { wallOf, stripeLine, crankset, pedal, eyeFace, pedalOut, cassette, rearMech, frontMech, chainRun, chainLoop, cogX, lever, roadLever, shifter, grip, brakeSet, PAD_UP, CANTI_WIDE, CENTER_YOKE, CENTER_TIP, saddle as saddleMesh, hub as hubMesh, flangeOf, bar, stem as stemMesh, quillAdapter, headset as headsetMesh, tread, orient, bake, TOOTH, tyreLabels, rotor as rotorMesh, discCaliper, ROTOR_X, frameLook, joint, dropout, lamp, bottleDynamo, seatCollar, skewer, bell as bellMesh, tailLight, wireTail, housingMat, housingTube, fine, isFine, creased, rounded } from './partMesh.js';
 import { frontRack, basket, rearRack, pannier, seatPack, barRoll, frameBag, saddleBag, wedge, stemBag, tankBag } from './cargoMesh.js';
 import { oneMesh } from './onemesh.js';
@@ -1389,6 +1389,9 @@ function* drawBike(build, { rider = true, who = null, lite = false } = {}) {
     decks.cargo = { parent: bike, at: v(0, y + 0.003, from + l / 2), w, l, walls: 0 };
     seat.position.set(w / 2 - 0.12, y + 0.003, from + l - 0.24); seat.userData.basket = seat.userData.bed = true; bike.add(seat);
   }
+  // A trailer on the back axle (fitments.js), straight behind till poseBike is told where it goes (b.towed, towing.js).
+  const hauls = parts.trailer?.len ? trailerMesh(parts.trailer, mat, L.rear[1]) : null;
+  if (hauls) { fit('trailer', bike, hauls, rear); hauls.userData.single = parts.trailer.style === 'single'; decks.trailer = { parent: hauls, ...hauls.userData.deck }; }
   const back_ = carriers.find(([s]) => s === 'rack')?.[1];
   if (back_) {                      // a rear rack, with panniers hung off it if they came with it
     const g = part('rack', bike), [w, l] = (back_.deck ?? [130, 340]).map(n => n / 1000), c = v(0, deckY, rear.z - 0.03);
@@ -1451,7 +1454,7 @@ function* drawBike(build, { rider = true, who = null, lite = false } = {}) {
   }
 
   // Merge each slot's meshes per material: a detailed bike in a few dozen draw calls. Pedals turn by themselves, and a kickstand's leg folds.
-  [...pedals, ...kick].forEach(p => { p.userData.keep = true; });
+  [...pedals, ...kick, ...(hauls ? [hauls, ...hauls.userData.wheels.map(w => w.o)] : [])].forEach(p => { p.userData.keep = true; });
   for (const list of Object.values(slots)) list.forEach(g => bake(g));
   // The iced-out frame and fork glisten; so do the grill, the Rolex and the diamond socks (riderMesh.js).
   yield;
@@ -1462,7 +1465,7 @@ function* drawBike(build, { rider = true, who = null, lite = false } = {}) {
   const tails = new Set();
   let headBeam = null; const headLenses = [];
   bike.traverse(o => { if (o.userData.beam) beam = o; if (o.userData.lens) lenses.push(o); if (o.userData.headBeam) headBeam = o; if (o.userData.headLens) headLenses.push(o); if (o.material?.userData?.tailLens) tails.add(o.material); });
-  bike.userData = { L, k: rk, slots, housed, decks, layer, kick, kickMount: ks?.mount, perchG: falls ? perch : null, falls, seatDir, beam, lenses, headBeam, headLenses, tails: [...tails], rearWheel, frontWheel, steer, steerF, rod, crank, pedals, limbs, body, dyed, hide: u.hide, torso: u.torso, eye: u.eye, mouth: u.mouth, perch: u.perch, stemCan, onTube, spinF: 0, spinR: 0, stand: 0, level: 0 };
+  bike.userData = { L, hauls, k: rk, slots, housed, decks, layer, kick, kickMount: ks?.mount, perchG: falls ? perch : null, falls, seatDir, beam, lenses, headBeam, headLenses, tails: [...tails], rearWheel, frontWheel, steer, steerF, rod, crank, pedals, limbs, body, dyed, hide: u.hide, torso: u.torso, eye: u.eye, mouth: u.mouth, perch: u.perch, stemCan, onTube, spinF: 0, spinR: 0, stand: 0, level: 0 };
   // A part under 6 cm across is about a texel of the sun's shadow map (4.4 cm): its shadow can't be seen, so it isn't drawn
   // into the map. About a fifth of a bike's shadow draw calls.
   bike.updateMatrixWorld(true);
@@ -1583,6 +1586,23 @@ function thingMesh(t) {
     add(new THREE.BoxGeometry(0.335, 0.05, 1.075), 0x3a3f44, [0, 0.4, 0]);
     add(new THREE.BoxGeometry(0.05, 0.04, 0.16), 0x1f2226, [0, 0.6, 0]);
     g.scale.setScalar(0.7); h = 0.62 * 0.7;
+  } else if (t.kind === 'skis') {                              // a pair, side by side, tips up, a strap round them
+    const L = t.long * 0.94;
+    for (const s of [-1, 1]) {
+      add(new THREE.BoxGeometry(0.068, 0.012, L * 0.86), t.top, [s * 0.04, 0.012, -L * 0.02]);
+      const tip = add(new THREE.BoxGeometry(0.07, 0.01, L * 0.13), t.tip, [s * 0.04, 0.036, L * 0.46], [-0.42, 0, 0]); tip.scale.x = 0.92;
+      add(new THREE.BoxGeometry(0.052, 0.034, 0.1), 0x1d1f22, [s * 0.04, 0.034, 0.05]); add(new THREE.BoxGeometry(0.056, 0.046, 0.09), 0x1d1f22, [s * 0.04, 0.04, -0.17]);
+    }
+    add(new THREE.BoxGeometry(0.165, 0.03, 0.03), 0xd9a441, [0, 0.012, 0.3]); add(new THREE.BoxGeometry(0.165, 0.03, 0.03), 0xd9a441, [0, 0.012, -0.36]);
+    h = 0.05; flat = true;
+  } else if (t.kind === 'board') {                             // upside down, its wheels in the air
+    add(new THREE.BoxGeometry(0.2, 0.013, 0.5), 0xc99a5b, [0, 0.012, 0]);
+    for (const z of [-1, 1]) {
+      add(new THREE.CylinderGeometry(0.1, 0.1, 0.013, 18, 1, false, -Math.PI / 2, Math.PI), 0xc99a5b, [0, 0.012, z * 0.25], [0, z > 0 ? 0 : Math.PI, 0]);
+      add(new THREE.BoxGeometry(0.13, 0.03, 0.03), 0xb9bcc2, [0, 0.036, z * 0.2]);
+      for (const x of [-1, 1]) add(new THREE.CylinderGeometry(0.029, 0.029, 0.034, 14), 0xf2e8d0, [x * 0.083, 0.046, z * 0.2], [0, 0, Math.PI / 2]);
+    }
+    h = 0.075; flat = true;
   } else if (t.kind === 'rod') { add(new THREE.CylinderGeometry(0.022, 0.022, 0.6, 8), 0x4a4f2a, [0, 0.022, 0], [Math.PI / 2, 0, 0]); h = 0.045; }
   else if (t.kind === 'discs') { for (let i = 0; i < 3; i++) add(new THREE.CylinderGeometry(0.105, 0.105, 0.018, 14), [0xf2c12e, 0xe0482f, 0x3f8fd9][i], [0, 0.01 + i * 0.019, 0]); h = 0.06; }
   else { add(new THREE.BoxGeometry(0.1, 0.05, 0.08), 0x6a5a48, [0, 0.025, 0]); h = 0.05; }
@@ -1602,16 +1622,19 @@ export function packLoad(bike, list) {
     deck.parent.add(pile);
     u.load.push(pile);
     // Four spots across the deck; each thing goes on the lowest, flat things (frames, wheels) across the middle, over everything.
-    const spots = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, z]) => ({ x: x * deck.w / 4, z: z * deck.l / 4, y: 0 }));
+    // A deck narrower than a box takes them in single file, sitting on its rails.
+    const spots = deck.narrow ? [-1, 1].map(z => ({ x: 0, z: z * deck.l / 4, y: deck.walls })) : [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, z]) => ({ x: x * deck.w / 4, z: z * deck.l / 4, y: 0 }));
     if (u.layer?.at === at) {                                    // your layer lies across the bottom, as big as there is room for
       const t = thingMesh(on.shift());
       t.g.scale.setScalar(Math.min(1.1, deck.w / 0.27, deck.l / 0.22));
       pile.add(t.g);
       for (const s of spots) s.y = t.h;
     }
-    const things = on.map(thingMesh).sort((a, b) => a.flat - b.flat);
+    const things = on.map(q => ({ ...thingMesh(q), long: q.kind === 'skis' ? q.long * 0.94 : q.kind === 'board' ? 0.7 : 0 })).sort((a, b) => a.flat - b.flat || b.long - a.long);
     for (const t of things) {
-      if (t.flat) { const y = Math.max(...spots.map(s => s.y), deck.walls * 0.6); t.g.position.set(0, y, 0); spots.forEach(s => { s.y = y + t.h; }); }
+      if (t.long && deck.walls > 0.2) { t.g.rotation.x = 0.14 - Math.PI / 2; t.g.position.set(t.long > 1 ? -0.09 : 0.1, t.long * 0.47, -deck.l / 2 + (t.long > 1 ? 0.12 : 0.08)); }   // skis and a board stand in a deep basket, at the back
+      else if (t.long > 1) { const y = Math.max(...spots.map(s => s.y), deck.walls, deck.clear ?? 0); t.g.rotation.y = Math.PI; t.g.position.set(0, y, deck.l / 2 - t.long / 2 + 0.02); spots.forEach(s => { s.y = y + t.h; }); }   // skis hang off the tail of a flat one, clear of the wheel in front
+      else if (t.flat) { const y = Math.max(...spots.map(s => s.y), deck.walls * 0.6); t.g.position.set(0, y, 0); spots.forEach(s => { s.y = y + t.h; }); }
       else { const s = spots.reduce((a, b) => (b.y < a.y ? b : a)); t.g.position.set(s.x, s.y, s.z); t.g.rotation.y = (s.x > 0 ? 0.3 : -0.2); s.y += t.h; }
       pile.add(t.g);
     }
@@ -1638,6 +1661,15 @@ export function packLoad(bike, list) {
   }
 }
 
+// The trailer where b.towed has it, whatever the bike over the hitch is doing: level from side to side on two wheels, leaning with the bike on one. With nothing towed it stands straight behind.
+const HAUL = new THREE.Quaternion(), HAUL_E = new THREE.Euler(0, 0, 0, 'YXZ');
+function haul(o, bike, b, dt) {
+  const t = b.towed;
+  if (t) o.quaternion.copy(bike.quaternion).invert().multiply(HAUL.setFromEuler(HAUL_E.set(t.tip, t.a, o.userData.single ? b.lean || 0 : 0)));
+  else o.quaternion.identity();
+  const v0 = b.vx * Math.sin(b.heading) + b.vz * Math.cos(b.heading);
+  for (const w of o.userData.wheels) w.o.rotation.x += v0 * dt / w.r;
+}
 const MIDDLE = new THREE.Vector3(), TAIL = new THREE.Quaternion(), UPWARD = new THREE.Vector3(0, 1, 0);
 export function poseBike(bike, b, pedalling, dt) {
   const u = bike.userData, L = u.L;
@@ -1684,6 +1716,7 @@ export function poseBike(bike, b, pedalling, dt) {
   const rolling = 1 - u.carryK;                 // a carried bike's wheels stop turning
   u.spinF += vf * dt / L.Rf * rolling;
   if (!b.skid) u.spinR += vf * dt / L.R * rolling;   // a skidding rear wheel is locked
+  if (u.hauls) haul(u.hauls, bike, b, dt);
   u.frontWheel.rotation.x = u.spinF;
   u.rearWheel.rotation.x = u.spinR;
   turnBars(u, -b.steer + bars - tail);                  // (in a tailwhip the bars and fork stay with the rider)

@@ -2186,6 +2186,21 @@ console.log('\nHandling:');
     if (normalise({ ...STOCK, framebag: PARTS.framebag.find(p => p.type === 'framebag').id, bottle: 'tsuru-nest-cage', pump: 'tsuru-breath-pump' }).bottle !== 'none') bad.push('a bottle inside a frame bag');
     const { soil } = await import('./src/apparel.js'), { fixes } = await import('./src/breakdowns.js'), muddy = k => { const s = { dirt: 0 }; soil(s, 1000, 'mud', 0, false, k); return s.dirt; }; if (!(muddy(1) < muddy(0) * 0.2)) bad.push('fenders keep no mud off');
     const flatOn = pump => fixes({ trouble: { kind: 'flat', burp: true }, build: { ...STOCK, pump }, kit: {}, sundries: {} })[0]; if (flatOn('none').ok || !flatOn('tsuru-breath-pump').ok) bad.push('a frame pump pumps nothing');
+    // Friction shifters: a tap is one cog, held it runs on, and each gear is settled by feel; a lever that clicks does neither.
+    const pull = (id, held) => { const T = tuneFor(normalise({ ...STOCK, shifters: id })), w = flat('road'), b = createBike(0, 0, 0, w, T); b.auto = false; b.cog = 0; b.vz = 6; let off = 0; for (let t = 0; t < 3; t += DT) { stepBike(b, { pedal: 1, brake: 0, steer: 0, shift: t < DT / 2 ? 1 : 0, shiftHeld: t < held ? 1 : 0 }, DT, w); if (b.trim && !b.shifting) off += DT; } return [b.cog, off, b.trim]; };
+    const [one, rustled, left] = pull('kite-rudder-thumb', 0.1), [many] = pull('kite-rudder-thumb', 1), [clicks, none] = pull('shimano-lx-m550-shifters', 1);
+    if (one !== 1 || many < 4 || clicks !== 1 || !(rustled > 0.1 && rustled < 1.2) || left || none) bad.push(`friction shifting: a tap ${one} cog, held 1 s ${many}, a clicking one ${clicks}, settled in ${rustled.toFixed(2)} s`);
+    // A trailer (towing.js): behind you on the straight, inside your line in a corner, on the ground, folded no further than it can be, and there again after you are set down elsewhere.
+    { const { tow } = await import('./src/towing.js'), { packed, things } = await import('./src/packing.js'), { resolve } = await import('./src/catalogue.js');
+      for (const p of PARTS.trailer.slice(1)) {
+        const build = normalise({ ...STOCK, trailer: p.id }), T = tuneFor(build), w = { ...flat('dirt'), height: (x, z) => 0.15 * Math.sin(z * 0.8) }, b = createBike(0, 0, 0, w, T), drag = i => { stepBike(b, { pedal: 0.6, brake: 0, steer: 0, ...i }, DT, w); tow(b, w, DT); };
+        for (let t = 0; t < 4; t += DT) drag({}); const straight = Math.abs(b.towed.a - b.heading); let fold = 0, low = 9;
+        for (let t = 0; t < 4; t += DT) { drag({ steer: 1 }); fold = Math.max(fold, Math.abs(b.towed.a - b.heading)); low = Math.min(low, b.towed.y - w.height(b.towed.x, b.towed.z)); }
+        b.x += 500; tow(b, w, DT);
+        const state = { parcels: [{ key: 'a', size: 3 }], tools: {}, camp: {}, load: [{ slot: 'frame', id: PARTS.frame[0].id }] }, on = packed(state, resolve(build)).filter(t => t.at === 'trailer').length;
+        if (straight > 0.02 || fold < 0.05 || fold > 1.2 || low < -1e-6 || Math.hypot(b.towed.x - b.x, b.towed.z - b.z) > 3 || on < 2) bad.push(`${p.name}: ${straight.toFixed(2)} rad off straight, folds ${fold.toFixed(2)}, ${low.toFixed(2)} m under the ground, ${on} things on it`);
+        if (p === PARTS.trailer[1]) say.push(`a trailer swings ${(fold * 57.3).toFixed(0)}° out in a hard turn, bike and it ${(T.mass * 90 - tuneFor(STOCK).mass * 90).toFixed(1)} kg heavier`);
+      } }
     console.log(`  hub gears, coasters and bolt-ons: ${say.join('; ')}; a 150 mm dropper goes down ${Math.round(drop.drop * 1000)} mm on the stock bike; full fenders fit ${full} of ${PARTS.frame.length} frames in their stock tires`);
     expect(!bad.length, `new kinds of parts: ${bad.join('; ')}`);
   }
