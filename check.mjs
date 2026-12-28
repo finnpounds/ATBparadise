@@ -3242,7 +3242,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
       if (!list.length) bad.push(`${W.name} has none at restock ${r}`);
       for (const [k, o] of list.entries()) {
         sold.add(o.id);
-        const mark = (E.KINDS[W.kind] ?? E.BENTS[E.bentOf(i)]).mark, sum = f => o.parts.reduce((t, [s, , c]) => t + f(s, c), 0);
+        const mark = (E.KINDS[W.kind] ?? E.BENTS[E.bentOf(i)]).mark, sum = f => o.parts.reduce((t, [s, id, c]) => t + f(s, c, id), 0);
         priced &&= o.price > sum(E.tradeIn) && o.price < sum(E.price) * mark;
         const st = fresh(r * 4000 + 1), ride = k % 2 === 0, no = C.buyBike(st, o, ride, 'bought it');
         const mine = st.garage[0], held = REAL.filter(s => st.build[s] !== 'none').every(s => st.build[s] in st.owned[s]);
