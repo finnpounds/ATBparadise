@@ -10243,7 +10243,7 @@ const reach = (W, q) => [q.at, ...q.spots ?? [], q.end, q.home, q.boat, q.horse,
 {
   const A = await import('./src/art.js'), { ARTSPOTS } = await import('./src/artSpots.js'), V = await import('./src/venues.js'), bad = [], was = world.feetAt(null), wet = (x, z) => ['water', 'ice'].includes(surfaceAt(x, z));
   const placed = () => JSON.stringify([world.CAPS, world.STASHES, world.DROP_SPOTS, world.PLATES, world.SIGHTS, world.WORKSHOPS, world.CATS, world.ROCKS, world.LOGS, V.COURSES, V.WILD_RANGES.map(r => r.mat)]), had = placed(); A.layArt(world); if (placed() !== had) bad.push('laying them moved something');
-  const L = A.ART.all, names = Object.values(ARTSPOTS).flat().map(s => s.n); if (names.some(n => !n || n === 'undefined') || new Set(names).size !== names.length) bad.push('a title is missing or used twice'); if (Object.keys(MAPS).some(id => !MAPS[id].retired && !MAPS[id].alone && !ARTSPOTS[id]) || !MAPS[MAP_ID].alone && !L.length) bad.push('an island has none');
+  const L = A.ART.all, names = Object.values(ARTSPOTS).flat().map(s => s.n); if (names.some(n => !n || n === 'undefined') || new Set(names).size !== names.length) bad.push('a title is missing or used twice'); if (Object.keys(MAPS).some(id => !MAPS[id].retired && !MAPS[id].alone && !ARTSPOTS[id]) || !L.length && !MAPS[MAP_ID].alone) bad.push('an island has none');
   for (const o of L) {
     const say = t => bad.push(`“${o.n}” (${o.k}) ${t}`), inIt = o.K.solid(o).map(([u, v]) => o.at(u, v));
     for (const [x, z] of inIt) { const [d, p, i] = world.nearestPath(x, z); if (p && d < world.halfAt(p, i) + 0.35) say(`stands on ${p.name || 'a trail'}`); if (wet(x, z)) say('stands in water'); }
