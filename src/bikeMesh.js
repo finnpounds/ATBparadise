@@ -211,10 +211,8 @@ function* drawBike(build, { rider = true, who = null, lite = false } = {}) {
   const CS_X = stayEnd(f), csLen = bb.distanceTo(rear), ssLen = stayTop.distanceTo(rear);
   const csLine = stayLine(f, 'chain', csLen, CS_X), ssLine = stayLine(f, 'seat', ssLen, STAY_X);
   const ease = (t, a, b) => { const x = Math.max(0, Math.min(1, (t - a) / (b - a))); return x * x * (3 - 2 * x); };
-  // look.curl: a flourish in the stays between the dropout and the brake (m), out and back in again.
-  const curl = t => look.curl && t < 0.52 ? look.curl * Math.sin(t / 0.52 * Math.PI * 2) * Math.sin(t / 0.52 * Math.PI) : 0;
-  const onCS = (s, t) => along(rear, bb, t).add(v(0, (bb.z - rear.z) / csLen, (rear.y - bb.y) / csLen).multiplyScalar(-curl(t) * 0.7)).setX(s * stayOut(csLine, t * csLen)),
-    ssAt = t => along(rear, stayTop, t).add(v(0, (stayTop.z - rear.z) / ssLen, (rear.y - stayTop.y) / ssLen).multiplyScalar((look.bow ?? 0) * Math.sin(Math.PI * t) + curl(t))), onSS = (s, t) => ssAt(t).setX(s * stayOut(ssLine, t * ssLen));   // look.bow: how far back the seat stays bow, seen from the side (m)
+  const onCS = (s, t) => along(rear, bb, t).setX(s * stayOut(csLine, t * csLen)),
+    ssAt = t => along(rear, stayTop, t).add(v(0, (stayTop.z - rear.z) / ssLen, (rear.y - stayTop.y) / ssLen).multiplyScalar((look.bow ?? 0) * Math.sin(Math.PI * t))), onSS = (s, t) => ssAt(t).setX(s * stayOut(ssLine, t * ssLen));   // look.bow: how far back the seat stays bow, seen from the side (m)
   // The paint job (catalogue.js coatOf): 'maker' is the frame's own scheme on its factory paint, solid over a repaint.
   const job = parts.coat ?? COAT, paintOf = id => PARTS.paint.find(q => q.id === id)?.color ?? f.color;
   const scheme = job.scheme === 'maker' ? (factory ? look.scheme : 'solid') : job.scheme;
@@ -364,7 +362,7 @@ function* drawBike(build, { rider = true, who = null, lite = false } = {}) {
     stay(t => onCS(s, t), csR, 0.026 / csLen, s);
     stay(t => onSS(s, t), t => 0.0058 + (STAY_R.seat - 0.0058) * ease(t, 0.05, 0.4) + (0.0078 - STAY_R.seat) * ease(t, 0.8, 1), 0.026 / rear.distanceTo(stayTop));
     const drop = onCS(s, 0);
-    dropout(fr, look.ends != null ? mat(look.ends) : coat(rear, 'stay'), drop, (look.curl ? onCS(1, 0.07).setX(0) : bb.clone()).sub(rear).normalize(), (look.bow || look.curl ? ssAt(0.07) : stayTop.clone()).sub(rear).normalize(), look.dropout, s < 0);
+    dropout(fr, look.ends != null ? mat(look.ends) : coat(rear, 'stay'), drop, bb.clone().sub(rear).normalize(), (look.bow ? ssAt(0.07) : stayTop.clone()).sub(rear).normalize(), look.dropout, s < 0);
   }
   const csb = Math.min(0.97, Math.max(0.83, (L.R + REAR_GAP + 0.006 * k) / csLen));   // the chainstay bridge, ahead of the tyre on short stays
   tube(fr, coat(bb, 'stay'), 0.006 * k, onCS(-1, csb), onCS(1, csb), 8);
