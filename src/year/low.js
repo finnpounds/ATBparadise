@@ -244,7 +244,7 @@ export function steps(D) {
     D.place(-41, 19, PI / 2); standing(); const car = S.add(tankCar()); car.position.set(-31, D.height(-31, 9) + 0.12, 9); legged();
     yield* roam(function* () { yield* S.wait(1); S.say(W.leave, 6); yield* three(D); yield* board(D, { goal: W.goal, take: W.board }); }, 18, { list: W.list1, far: false, pool: 0, but: LEG }); yield* S.fade(1, 0.8);
   }
-  return Object.entries({ stilts, jar, jobs, fish, pool, summer, bag: unpack, quay, call, buckets, fill, after }).map(([id, run]) => ({ id, run }));
+  return [{ id: 'stilts', run: stilts }, { id: 'jar', run: jar }, { id: 'jobs', run: jobs }, { id: 'fish', run: fish }, { id: 'pool', run: pool }, { id: 'summer', run: summer }, { id: 'bag', run: unpack }, { id: 'quay', run: quay }, { id: 'call', run: call }, { id: 'buckets', run: buckets }, { id: 'fill', run: fill }, { id: 'after', run: after }];
 }
 // The room with the round window: where you unpack, and hang the bag up after (carry.js). at: [x, z] of its middle, y its floor, yaw which way its window looks.
 export function roomed(D, { at, y, yaw, ...more }) {

@@ -17,9 +17,9 @@ import { routeBetween } from '../riders.js';
 import { normalise } from '../catalogue.js';
 import { buildFor } from '../completes.js';
 import { water, SOMEBODY, BIKE } from '../water/kit.js';
-import { people, yours as island, note, noted, COAT, PEOPLE } from './kit.js';
+import { people, yours as island, three, board, note, noted, COAT, PEOPLE } from './kit.js';
 import { give } from './tools.js';
-import { FAIR as W, END } from './words.js';
+import { FAIR as W, LEAVE4 } from './words.js';
 
 const PI = Math.PI, MAY = 2.6, IRON = 0x3a4046, STEEL = 0xaab2b8;
 const DEES = normalise({ ...buildFor('antelope') });
@@ -171,6 +171,6 @@ export function steps(D) {
     D.show('none'); D.clock(20.1); D.sky('clear', { wind: 1 }); flags(); crowd(); H.folk(true); for (const p of pals) { S.drop(p.C1.g); S.drop(p.L.root); } b.x = -41; b.z = -4; S.wide(true); music(0.05); S.title(W.done); S.par(S.fade(0, 0.9)); const eye = V(-41.8, cup.y + 3.2, 3), to = V(-40.5, cup.y + 6.4, -24); yield* S.shot([eye, to, 56], [V(-42.5, cup.y + 10, 10), V(-41, cup.y + 6, -20), 54], 7.5); S.title(''); yield* S.fade(1, 1.2);
   }
 
-  function* after() { note('fair-top'); note('fair-chains'); note('fair-ball'); D.place(-37, 0, 0.2); yield* roam(function* () { yield* S.wait(1); S.say(END, 9); for (;;) yield; }, 9.4, W.list3); }
+  function* after() { note('fair-top'); note('fair-chains'); note('fair-ball'); D.place(-37, 0, 0.2); yield* roam(function* () { yield* S.wait(1); S.say(LEAVE4.say, 6); yield* three(D); yield* board(D, LEAVE4); }, 9.4, W.list3); yield* S.fade(1, 0.8); }
   return [{ id: 'axle', run: axle }, { id: 'towns', run: towns }, { id: 'ball', run: ball }, { id: 'storm', run: storm }, { id: 'before', run: before }, { id: 'home', run: home }, { id: 'lift', run: lift }, { id: 'down', run: down }, { id: 'after', run: after }];
 }

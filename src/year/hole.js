@@ -19,13 +19,14 @@ const PI = Math.PI, MARCH = 0.6, PIMS = normalise({ ...buildFor('antelope'), car
 export const rider = { who: COAT, mark: null };
 export const start = D => D.P.gate;
 
+// Where a puddle was: pale mud, cracked at the edge.
+export const mud = (D, x, z, r = 1.3) => { const { S, height } = D, g = new THREE.CircleGeometry(1, 40).rotateX(-PI / 2), m = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, vertexColors: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }), at = g.attributes.position, c = []; for (let i = 0; i < at.count; i++) { const k = i ? 1 : 0; c.push(k ? 0.3 : 0.16, k ? 0.22 : 0.11, k ? 0.14 : 0.07, 0.95); const s = r * (i ? 1 + 0.12 * Math.sin((i - 1) * PI / 10 + x) + 0.07 * Math.sin((i - 1) * 3 * PI / 20 + z) : 0), px = at.getX(i) * s, pz = at.getZ(i) * s * 0.8; at.setXYZ(i, px, height(x + px, z + pz) - height(x, z), pz); } g.setAttribute('color', new THREE.Float32BufferAttribute(c, 4)); g.computeVertexNormals(); const o = S.add(new THREE.Mesh(g, m)); o.position.set(x, height(x, z) + 0.03, z); return o; };
 export function steps(D) {
   const { S, P, V, clamp, height, sound, b } = D, K = handy(D), { talk, murmur, folk, face, listPaper, read } = people(D, K), SKIN = { sleeve: 0x2f56a8 }, M = D.host.mended;
   ask(() => true);
   const town = () => Object.assign(M.show, { lamps: 8, door: 1, signal: true, lift: null, breaker: 3 });
   const held = (hour, sky = 'fair') => { D.dress(D.state.build, { who: COAT, mark: null }); D.host.month(MARCH); D.clock(hour); D.sky(sky, { wind: 4 }); D.state.weather.wet = 0; D.host.trailFx.dry = true; S.later(() => { D.host.trailFx.dry = false; }); town(); S.add(new THREE.HemisphereLight(0xfff1dc, 0x8a7a62, 0.45)); S.par((function* () { for (;;) { M.frame(); yield; } })()); };
-  // Where a puddle was: pale mud, cracked at the edge.
-  const dried = (x, z, r = 1.3) => { const g = new THREE.CircleGeometry(1, 40).rotateX(-PI / 2), m = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, vertexColors: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }), at = g.attributes.position, c = []; for (let i = 0; i < at.count; i++) { const k = i ? 1 : 0; c.push(k ? 0.3 : 0.16, k ? 0.22 : 0.11, k ? 0.14 : 0.07, 0.95); const s = r * (i ? 1 + 0.12 * Math.sin((i - 1) * PI / 10 + x) + 0.07 * Math.sin((i - 1) * 3 * PI / 20 + z) : 0), px = at.getX(i) * s, pz = at.getZ(i) * s * 0.8; at.setXYZ(i, px, height(x + px, z + pz) - height(x, z), pz); } g.setAttribute('color', new THREE.Float32BufferAttribute(c, 4)); g.computeVertexNormals(); const o = S.add(new THREE.Mesh(g, m)); o.position.set(x, height(x, z) + 0.03, z); return o; };
+  const dried = (x, z, r) => mud(D, x, z, r);
 
   // ---- Off the train. Somebody has been counting. ----
   function* home() {
