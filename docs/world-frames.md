@@ -8,7 +8,11 @@ Frames of our own. Only with `?brands` in the address until Finn says otherwise,
   cool. hibari rope bridge is cool. and the dry wash. but the gimmicky ones are bad."
   - **The rule from that**: one good line and the stance to carry it. No jokes made of tubes: rings, plates full of holes, toast racks, organ pipes and trusses were all drawn and are all gone. Don't bring them back.
   - **Then two more** (Finn, 2026-12-28, of the eight: "more frames! these are cool, let me see one that's a 26\" vintage looking, flat toptube, etc with clearance for 2.8\" tires. and then a 27.5\" x  2.6\" build"): Long Acre (26", level
-    top tube, lugs) and Open Face (27.5", bowed down tube and stays, discs). Both are `plus`, or tires that wide are refused. Nobody made a tan tire in those sizes, so `WORLD_TYRES`, beside the frames, has two, with `?brands` only.
+    top tube, lugs) and Open Face (27.5", bowed down tube and stays, discs). Both are `plus`, or tires that wide are refused. Of the first drawings, the same day: "I like the long acre. I think
+    that it could be a little bit of a bigger frame. And then for the open face, make it so the top tube is flatter again. Just make the fork less long. There's clearance for it." So the Long Acre is a 23", the Open Face's top tube is
+    nearly level, and both forks stop closer over the tire (a longer head tube, not a lower one).
+  - **What Finn likes** (the same message): "the Egret Stoop and the Pemberton Curlew and the Hibari and the Thistledown bikes are pretty cool. And the Burnt Toasts are alright too. Just need like some bigger tire options."
+  - **Tires**: `WORLD_TYRES`, beside the frames, with `?brands` only: Long Grass (smooth), Sunday Best (2.4"), Pie Town (2.6"), First Furrow (2.8"), all tan. The kits wear them, and the frames with room for more than 65 mm are `plus`.
   - **The first eight**, in `src/worldframes.js`: Finn's four, Curlew, Stoop, Rope Bridge and Siesta, and four redrawn or new, Barnaby Threepenny (a second top tube), Netty Appletree (a low swoop), Paper Route (a klunker with two slim
     rails) and Marmalade (two thin top tubes that run on as the stays). Nobody has ridden one.
   - **What makes one look right**, from photos of real Rivendell, Crust and Rune bikes (Stridsland's site would not open): slim tubes (`slim` 0.88 is 28.6 and 31.8 mm), a long head tube, long stays, a low raked fork, tan tires, silver
