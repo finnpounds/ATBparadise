@@ -111,6 +111,11 @@ export function* keepers(D, H) {
       for (;;) { yield* D.taken(here, W.take, 4); yield* chat(mo, W.after); }
     },
     // ---- On the stones, by itself. ----
+    // ---- And over the water on Finn, who doesn't like getting his feet wet. ----
+    *gallop(k, W, P) {
+      if (has(k.tree, k.skill)) return; const at = { x: k.at[0], z: k.at[1] }, wet = () => state.horse?.skim ?? 0; aim(k, W.name, at); now[k.id].note = W.note; yield* D.taken(at, W.take, 3); yield* chat(null, W.ask); ((state.horse ??= { rides: 0, far: 0, flips: 0, wall: 0, shoes: {}, hoists: {} }).can ??= {}).water = state.horse.can.swim = 1; openTree(state, k.tree, k.skill); keep(); aim(k, W.goal, null); S.say(W.goal + '.', 5);
+      for (const w0 = wet(); wet() < w0 + 18;) yield; delete now[k.id]; chime(988); yield* chat(null, W.done); grown(k, P);
+    },
     *skim(k, W, P) {
       if (has(k.tree, k.skill)) return; const at = { x: k.at[0], z: k.at[1] }, M = window.bikeMagic; aim(k, W.name, at); now[k.id].note = W.note; yield* D.taken(at, W.take, 3); yield* chat(null, W.ask); openTree(state, k.tree, k.skill); keep(); aim(k, W.goal, null); S.say(W.goal + '.', 5);
       let on = 0; while (on < 1.2) { const dt = yield; on = M?.skimming && world.surfaceAt(b.x, b.z) === 'water' ? on + dt : 0; } delete now[k.id]; chime(988); yield* chat(null, W.done); grown(k, P);

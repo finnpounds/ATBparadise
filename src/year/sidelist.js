@@ -54,6 +54,18 @@ export const SIDES = {
     { id: 'tow', at: [-112, -14, 0.6], boat: [-117, -7, 0.5], horse: [-104, -18, 1.2], end: [-79, 41], moored: [-72, 52, 1.4], open: () => true },
     { id: 'quarry', at: [-251, 789, 1.57], edge: [-240, 793, 1.57], end: [-243, 793], mid: [-181, 792], open: () => true },
   ],
+  // September, and all of them out in the four corners of it, as the winds are (septjobs.js). Nothing here sends a train: that island's leaves by itself.
+  fourwinds: [
+    { id: 'sunny', at: [-328.6, 167.2, -2.2], odd: [-332, 172], end: [-402, 172], open: () => true },
+    { id: 'grapes', at: [314.8, -238.6, 1.6], end: [322, -238], open: () => true },
+    { id: 'apples', at: [533, 262, 1.6], spots: [[540, 256], [542, 265], [535, 271]], open: () => true },
+    { id: 'sit', at: [1168, 781, 3], open: () => true },
+    { id: 'stones', at: [394.4, 983.2, -1.05], end: [392, 984, 0], open: () => true },
+    { id: 'cows', at: [-172.5, -958, 1.6], pen: [-180, -954], end: [43, -934, -0.44], open: () => true },
+    { id: 'skips', at: [-1027.6, 503.1, -0.2], end: [-1028, 505, -1.8], open: () => true },
+    { id: 'cranes', at: [1298, 264.9, 0], end: [1298, 266, 0], open: () => true },
+    { id: 'leaf', at: [1194.6, 108, -2.1], end: [1190, 105], open: () => true },
+  ],
 };
 // Where the small trees grow (Finn, 2026-12-28: "in the story there are people who teach you all these? ... maybe places to go on the map to unpack skills could be cool"; docs/skill-tree.md, "Places and people"): each at a
 // place of its own, looked after by somebody who loves that thing. They do the first ability with you, and the tree opens with it lit. In nobody's way: nothing in the story asks for one. tree, skill: which (thingtrees.js);
@@ -66,6 +78,7 @@ export const KEEPERS = {
     { id: 'catch', tree: 'horse', skill: 'trick', who: null, at: [-287.2, -31.8, -1.571], open: c => c.done('finn') && !evening(c) },
     { id: 'line', tree: 'sling', skill: 'row', who: 'Mo', at: [-104, 23, 2.2], hang: [-100.37, 18.5], open: c => c.part === 'april' },
     { id: 'skim', tree: 'bike', skill: 'skim', who: null, at: [-352, -36, -1.571], open: c => c.part === 'april' && c.tree('bike') },
+    { id: 'gallop', tree: 'horse', skill: 'water', who: null, at: [-352, 25, -1.571], open: c => c.done('finn') && (c.part === 'carry' && c.step === 'after' || c.part === 'homeward') },
   ],
   wheelhouse: [
     { id: 'puff', tree: 'bike', skill: 'sprint', who: 'Ferris', at: [-342, -213, 2.6], open: c => c.done('wood') && c.tree('bike') },
@@ -88,7 +101,9 @@ export const THREE_OF = 3, NINE = {
   wheelhouse: ['bread', 'hats', 'wood', 'lamp', 'sled', 'cans', 'fish', 'cocoa', 'bells'],      // (the bells and the fish are January's; the rest are open by the time the train is)
   highflange: ['posters', 'lost', 'road', 'cones', 'pig', 'maypole', 'express', 'throws', 'rolls'],
   bridges: ['museum', 'buoys', 'sail', 'ups', 'ducks', 'ice', 'owls', 'tow', 'quarry'],
+  fourwinds: ['sunny', 'grapes', 'apples', 'sit', 'stones', 'cows', 'skips', 'cranes', 'leaf'],
 };
+export const sends = map => map !== 'fourwinds';      // whether three of them send the train on: September's has its own way of leaving (winds.js)
 export const isDone = (id, state, noted) => id === 'mo' || id === 'walt' ? !!noted(id) : !!state.sides?.[id]?.done;
 export const hung = (map, state, noted) => (NINE[map] ?? []).filter(id => isDone(id, state, noted));
 export const wordsOf = q => q.words ?? q.id;

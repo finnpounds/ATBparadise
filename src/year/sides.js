@@ -18,7 +18,7 @@ import { quest } from '../pay.js';
 import { load, noted } from '../second/save.js';
 import { people, PEOPLE } from './kit.js';
 import { has } from './tools.js';
-import { SIDES, wordsOf, NINE, hung, THREE_OF } from './sidelist.js';
+import { SIDES, wordsOf, NINE, hung, THREE_OF, sends } from './sidelist.js';
 import { sketch } from './sketch.js';
 import { shelf } from './shelf.js';
 import { teaching } from './learn.js';
@@ -26,6 +26,8 @@ import { finn } from './finn.js';
 import { lamp, cans, fish, cocoa, sledding } from './snowjobs.js';
 import { posters, lost, cones, pig, maypole, express, rolls } from './fairjobs.js';
 import * as JULY from './lowjobs.js';
+import * as SEPT from './septjobs.js';
+import { HARVESTERS } from './septfolk.js';
 import { LOCALS } from './locals.js';
 import { SIDE, TREE } from './words.js';
 
@@ -35,7 +37,7 @@ const clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(
 const lerp = (a, b, k) => a + (b - a) * k, ease = k => k * k * (3 - 2 * k);
 
 export function besides(D) {
-  const { S, V, sound, input, state } = D, all = state.sides ??= {}, list = SIDES[MAP_ID] ?? [], now = {}, kit = people(D, null, LOCALS);
+  const { S, V, sound, input, state } = D, all = state.sides ??= {}, list = SIDES[MAP_ID] ?? [], now = {}, kit = people(D, null, { ...LOCALS, ...HARVESTERS });
   const at = id => load()[id], c = { noted, done: id => !!all[id]?.done, told: id => !!all[id]?.told, tool: id => has(state, id), get part() { return at('part'); }, get step() { return at('step'); } };
   const hush = function* () { for (let t = 0; t < 0.8;) { const dt = yield; t = +S.el.say.style.opacity > 0 ? 0 : t + dt; } };      // till nobody is speaking, and not only between two lines
   const tally = html => { Object.assign(S.el.count.style, html ? { right: 'auto', left: '50%', bottom: 'auto', top: '15vh', transform: 'translateX(-50%)', textAlign: 'center' } : {}); S.count(html); };      // up by the goal: the minimap has the corner
@@ -220,16 +222,16 @@ export function besides(D) {
   RUN.sketches2 = RUN.sketches3 = RUN.sketches4 = RUN.sketches; RUN.road = RUN.record;
   // ---- Wrenchberg's other five (snowjobs.js). ----
   const more = q => ({ s: all[q.id], aim: (_, ...a) => aim(q, ...a), finish, meet, chat, far, stand, keep, who, linger, spot, tween, chime, tally, murmur: kit.murmur, people: PEOPLE, iced: c.part === 'slope', done: c.done, open: id => !!list.find(o => o.id === id)?.open(c) });
-  for (const [id, f] of Object.entries({ lamp, cans, fish, cocoa, sled: sledding, posters, lost, cones, pig, maypole, express, rolls, throws: cans, ...JULY })) RUN[id] = (q, W) => f(D, q, W, more(q));
+  for (const [id, f] of Object.entries({ lamp, cans, fish, cocoa, sled: sledding, posters, lost, cones, pig, maypole, express, rolls, throws: cans, ...JULY, ...SEPT })) RUN[id] = (q, W) => f(D, q, W, more(q));
 
   // Whoever has begun to teach you since you were last told, said once.
   const news = function* () { const known = state.teachers ??= teaching(noted); for (;;) { if (window.school?.shows?.()) for (const n of teaching(noted)) if (!known.includes(n)) { known.push(n); yield* S.wait(6); yield* hush(); S.say(TREE.opened(n), 4.5); keep(); yield* S.wait(5); } yield* S.wait(2); } };
   // One more of the island's nine is on your tree: what it is, and how many that makes.
-  const strung = function* () { const seen = new Set(hung(MAP_ID, state, noted)); for (;;) { const l = hung(MAP_ID, state, noted), id = l.find(k => !seen.has(k)); if (id) { seen.add(id); const n = l.length; yield* S.wait(0.6); yield* hush(); S.say(SIDE.strung(SIDE[id]?.thing ?? SIDE.lent[id], n, n < THREE_OF ? THREE_OF : NINE[MAP_ID].length), 5); keep(); yield* S.wait(2); } yield* S.wait(0.5); } };
+  const strung = function* () { const seen = new Set(hung(MAP_ID, state, noted)); for (;;) { const l = hung(MAP_ID, state, noted), id = l.find(k => !seen.has(k)); if (id) { seen.add(id); const n = l.length; yield* S.wait(0.6); yield* hush(); S.say(SIDE.strung(SIDE[id]?.thing ?? SIDE.lent[id], n, n < THREE_OF && sends(MAP_ID) ? THREE_OF : NINE[MAP_ID].length), 5); keep(); yield* S.wait(2); } yield* S.wait(0.5); } };
   const going = new Set();
   S.par((function* () {
     while (!S.quiet) yield; if (MAP_ID === 'tutorial') shelf(D, all); S.par(news()); S.par(sprout(D, { hush, keep, part: c.part })); S.par(keepers(D, { c, now, who, spot, chat, far, stand, keep, hush, chime, tween, bike: bikeFor })); if (NINE[MAP_ID]) S.par(strung());
     for (;;) { for (const q of list) if (!going.has(q.id) && (all[q.id]?.done ? q.open(c) && wordsOf(q) !== 'sketches' : q.open(c))) { going.add(q.id); all[q.id] ??= {}; S.par(RUN[q.id](q, SIDE[wordsOf(q)])); } yield* S.wait(1); }
   })());
-  D.sideJobs = () => Object.entries(now).map(([id, o]) => ({ id: `side:${id}`, group: o.group ? o.group : NINE[MAP_ID]?.includes(id) ? SIDE.nine : SIDE.group, title: o.title, note: o.note, at: o.at }));
+  D.sideJobs = () => Object.entries(now).map(([id, o]) => ({ id: `side:${id}`, group: o.group ? o.group : NINE[MAP_ID]?.includes(id) ? sends(MAP_ID) ? SIDE.nine : SIDE.tree : SIDE.group, title: o.title, note: o.note, at: o.at }));
 }
