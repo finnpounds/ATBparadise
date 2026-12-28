@@ -632,7 +632,7 @@ export function crankset(part, M, { crank = 0.17, armX = ARM_X, wide = 0, bolts 
   if (direct && own?.star) { const o = new THREE.Group(); own.star(o, { part, M, x: ringX(0) - 0.0014, r: rings[0] * TOOTH - 0.0185, from: -armX + 0.006, arms }); g.add(o); }
   else if (direct) discX(g, cnc ? M(STEEL) : alloy, 0.026, 0.008, sx + 0.004, 0, 0, 16);   // direct mount: the ring bolts to a lockring, no spider
   else {
-    if (own?.spider) own.spider(g, { part, M, alloy, arms, outer, x: n > 1 ? (ringX(0) + ringX(1)) / 2 : ringX(0) + 0.0035 });
+    if (own?.spider) own.spider(g, { part, M, alloy, arms, outer, x: n > 1 ? (ringX(0) + ringX(1)) / 2 : ringX(0) - 0.0006 });     // deeper than the plain one below, so a lone ring sits in the middle of it: farther in and it meets a fat chain stay
     else if (st.arm !== 'cook') {                // the spider, cast in one with the right arm: broad arms tapering out
       const broad = st.arm === 'xtr' || st.arm === 'hollow4', wr = broad ? 0.011 : 0.0095, wt = broad ? 0.0075 : 0.0068, r0 = Math.min(0.021, outer * 0.62);
       const sp = new THREE.Shape(), P = (r, a) => [Math.cos(a) * r, Math.sin(a) * r];
