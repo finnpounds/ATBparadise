@@ -106,6 +106,7 @@ import { createRepairMesh, createGhostTrain } from './repairMesh.js';
 import { createCutscene } from './cutscene.js';
 import { createMoments } from './moments.js';
 import * as hobbies from './crews.js';
+import { gearOut, BOARD_NOTE } from './gearout.js';
 import { bringCups } from './cups.js';
 import { createCrossingMesh } from './crossingMesh.js';
 import { createBells } from './bells.js';
@@ -3189,6 +3190,7 @@ function park(x, z) {
   updateTiles(x, z);
 }
 const workshop = createWorkshop(renderer, {
+  gear: () => myGear(),
   friends: { on: () => party.riding(), list: () => party.friendsBin.list(), put: (...a) => party.friendsBin.put(...a), take: k => party.friendsBin.take(k) },
   getBuild: () => state.build,
   setBuild(next) { state.build = next; refit(); },
@@ -3254,7 +3256,7 @@ function offerStranger() {
   speak('', '', `“${o.word}.”`, 3, stranger());
   save();
 }
-const activities = createActivities({ glowcap, bagIs: () => bag, forage, heliCalls: () => heliCallable(state), renderer, talked, speech: { more: free => moreSaid(free), next: () => nextSaid(), say: (...a) => talkCard(...a) }, chat: name => repairs.chat(state, name), sat: (x, z) => storyEvents(repairs.sat(state, x, z)), dares: { flew: (...a) => dares.flew(...a), rest: (...a) => dares.rest(...a), touched: (...a) => dares.touched(...a), at: id => { const d = dares.list.find(q => q.id === id); return d && dares.open(d) && asks(d); },
+const activities = createActivities({ myGear: () => myGear(), glowcap, bagIs: () => bag, forage, heliCalls: () => heliCallable(state), renderer, talked, speech: { more: free => moreSaid(free), next: () => nextSaid(), say: (...a) => talkCard(...a) }, chat: name => repairs.chat(state, name), sat: (x, z) => storyEvents(repairs.sat(state, x, z)), dares: { flew: (...a) => dares.flew(...a), rest: (...a) => dares.rest(...a), touched: (...a) => dares.touched(...a), at: id => { const d = dares.list.find(q => q.id === id); return d && dares.open(d) && asks(d); },
     marks: (x, z) => dares.list.filter(d => d.kind === 'hit' && Math.hypot(d.at[0] - x, d.at[2] - z) < 90).map(d => [...d.at, 0.6]) }, riderLook: r => personLook(someone(ROSTER.indexOf(r) + 1)), scene, camera, bike, state, save, earn: (...a) => earn(...a), toast: (...a) => toast(...a), sound, setRider: on => { if (!horseback.on()) setRider(on); }, park, drawBike: dt => poseBike(bikeMesh, bike, false, dt), award: (...a) => award(...a), found: (...a) => found(...a), parkPose, takeCamera: (...a) => photo.camera(...a), photoMode: () => photo.photo(), take, chart: () => fog.reveal(0, 0, world.HALF * 1.5), openShed: () => openParts('garage', true), phone: () => phone(), calls: () => calls(), mail: { at: (x, z) => mailAt(x, z), open: spot => openPost(spot) }, boatOffer: (x, z) => boating.offer(x, z), fell: (t, away, done) => fellTreeMesh(t, away, done), water: swimHoles, sky: () => flying.sky });
 window.activities = activities;   // the same
 // The small places with something to do at them (smallPlay.js): only a map that has any loads it.
@@ -4194,7 +4196,8 @@ const crewsHere = () => !SECOND && inStory(state) && !party.riding() && hobbies.
 let longRoad = null;
 let moments = null;                    // the scenes you play when something is mended (moments.js)
 const cupsHome = () => { if (moments && MAP_ID !== 'tutorial') bringCups(state, moments.has, MAP_ID); };   // whoever you had tea with elsewhere: their cup is in the shed when you are next home
-const sceneFree = () => (activities.standing() ? activities.onFoot() : !activities.busy() && bike.grounded) && !sprint && !crash && !skiing.on() && !skating.on() && !horseback.on() && !liftRide.on() && !trains.on() && !metro.on() && !flying.on() && !boating.on() && !motoring.on() && !cozy?.on() && !homeDays?.on() && !photo.busy();
+const unmounted = () => !sprint && !crash && !skiing.on() && !skating.on() && !horseback.on() && !liftRide.on() && !trains.on() && !metro.on() && !flying.on() && !boating.on() && !motoring.on() && !cozy?.on() && !homeDays?.on() && !photo.busy();   // nothing going on but riding or walking
+const sceneFree = () => (activities.standing() ? activities.onFoot() : !activities.busy() && bike.grounded) && unmounted();
 const sceneHolds = () => cutscene.on() || cutscene.due() || !!moments?.due(), toldAfter = [];
 const afterScene = f => { if (sceneHolds()) toldAfter.push(f); else f(); };
 // A thing mended: a few seconds of it going again (running.js), and then the scene you play about it.
@@ -6794,7 +6797,6 @@ function skisOff() {
   skiing.stop(); firstFrame = true; setRider(true); toast('Skis off. The lift crew has brought your bike round.', 3);
 }
 // Skateboards (skating.js): yours is under your arm wherever there is pavement on an island with skateparks. The button gets you on, and off again.
-const BOARD_NOTE = { downhill: 'Long, low and steady: for the paved hills', cruiser: 'Small, with a tail: it ollies, and it carves', park: 'For the parks: pops highest, turns quickest' };
 function boardOn(kind) {
   endRace(); photo.cut(); hands.letGo();
   const first = !state.skate;
@@ -6804,6 +6806,18 @@ function boardOn(kind) {
 function boardOff() {
   if (!skating.still()) return;
   skating.stop(); firstFrame = true; setRider(true); toast('Off the board, and it is under your arm. Your bike is here.', 3);
+}
+// Your own skis and boards, out of the bag anywhere there is snow or pavement (gearout.js). Explore only: a story holds its own out to you.
+function myGear() {
+  if (SECOND) return [];
+  const on = skiing.on() ? 'ski' : skating.on() ? 'skate' : null, me = activities.standing(), [x, z] = me ? [me.x, me.z] : [bike.x, bike.z];
+  const still = on === 'ski' ? !liftRide.on() && skiing.skier().grounded && Math.hypot(bike.vx, bike.vz) <= 2.5 : on === 'skate' && skating.still();
+  return gearOut(state, { on, board: skating.board()?.kind, still, busy: !on && !((me ? ['foot', null].includes(activities.game()) : !activities.busy() && bike.grounded) && unmounted() && !alleycat && !meetups.racing() && !dares.run()), snow: skiing.lies(x, z), paved: skating.rolls(x, z) }, skating.kinds, skating.name)
+    .map(o => ({ ...o, go: o.can && (() => {
+      if (o.on) return o.id === 'ski' ? skisOff() : boardOff();
+      if (on === 'ski') skisOff(); else if (on) skating.stop(); else if (!activities.bring()) return;   // on foot: the bike to you first, as at a lift
+      o.id === 'ski' ? skisOn() : boardOn(o.kind);
+    }) }));
 }
 function skateOffers() {
   if (!skating.still()) return [];
