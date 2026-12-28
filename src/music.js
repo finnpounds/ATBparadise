@@ -19,6 +19,7 @@ export const CUES = {
   stopped: { rest: 120, again: 1800 },
   lift: RIDE, horse: RIDE, glide: RIDE, boat: RIDE, ski: RIDE, train: RIDE,
   found: MOMENT, fell: { rest: 10, again: 300 }, fish: MOMENT, legend: { rest: 5, again: 30 },
+  nighttrain: { rest: 5, again: 240, long: true },      // Casimir, in the night train's dining car (night/train.js)
   // As you come to an island: by the map's id (maps.js).
   fourwinds: ISLAND, paradise: ISLAND, ridgegap: ISLAND, bridges: ISLAND, tutorial: ISLAND, driftless: ISLAND, fellsisland: ISLAND, highland: ISLAND, redwood: ISLAND, volcano: ISLAND, strade: ISLAND, fattire: ISLAND,
   wheelhouse: ISLAND, homespoke: ISLAND, harvard: ISLAND, dropout: ISLAND, highflange: ISLAND,
