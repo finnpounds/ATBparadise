@@ -723,7 +723,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
           + (fs.lunkers.length ? ` · and ${fs.lunkers.join(', ')}` : '') : 'Nothing yet. Stop by any water with a rod and press Enter', kinds.length === FISH_IDS.length)
           + (() => { const got = SOME_IDS.filter(id => fs.caught[id]), left = SOME_IDS.filter(id => FISH[id].here && !got.includes(id));
             return li(`Fish of some islands · ${got.length}/${SOME_IDS.length}`, (got.length ? got.map(id => `${FISH[id].name} ${sayLen(fs.caught[id].best)}${fs.caught[id].trophy ? ' (trophy)' : ''}`).join(', ') : 'None yet')
-              + (left.length ? `. Still to catch on ${MAPS[MAP_ID].name}: ${left.map(id => `${FISH[id].name.toLowerCase()}${FISH[id].run ? ` (${MONTH_NAMES[FISH[id].run[0]]} to ${MONTH_NAMES[FISH[id].run[1]]})` : ''}`).join(', ')}` : ''), got.length === SOME_IDS.length); })()
+              + (left.length ? `. Still to catch on ${MAPS[MAP_ID].name}: ${left.map(id => `${FISH[id].name}${FISH[id].run ? ` (${MONTH_NAMES[FISH[id].run[0]]} to ${MONTH_NAMES[FISH[id].run[1]]})` : ''}`).join(', ')}` : ''), got.length === SOME_IDS.length); })()
           + li('Rods', fs.rods.map(id => RODS[id].name).join(', ') + ` · ${Object.keys(RODS).length - fs.rods.length} more to find or buy`, fs.rods.length > 1);
       })()
       + (() => {                              // birding: the life list, seen or heard (birds.js)
