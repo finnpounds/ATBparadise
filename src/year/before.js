@@ -6,7 +6,7 @@ import { set } from '../momentStage.js';
 import { solid, B, C } from '../second/solid.js';
 import { paper } from '../owners/things.js';
 import { SOMEBODY, BIKE } from '../water/kit.js';
-import { people, yours as island, note, noted, platform, COAT, HAND } from './kit.js';
+import { people, yours as island, note, noted, platform, atStation, COAT, HAND } from './kit.js';
 import { theBook } from './train.js';
 import { roomed } from './low.js';
 import { BEFORE as W } from './fallwords.js';
@@ -17,18 +17,19 @@ export const start = D => D.P.gate;
 // Your house on Spoke Street: where you stand to look in at the window; and the bench of ground by the lake.
 export const BEFORE_SPOTS = { house: { x: -60, z: -17.6, face: PI }, lake: { x: 144, z: 115.4, face: 0.12 } };
 
+// She rides where you rode, a few lengths back or beside you, and stops when you do.
+export const along = D => {
+const { S, b, clamp } = D;
+  const R = D.cyclist(SOMEBODY, BIKE), trail = []; let side = 1.5, v = 0; const m = D.me(); { const c = Math.cos(b.heading), n = Math.sin(b.heading); R.x = m.x - c * 1.7 + n * 1.4; R.z = m.z + n * 1.7 + c * 1.4; } R.heading = b.heading; R.v = 0; R.lay(0.016, R.heading, false);
+  S.par((function* () { for (;;) { const dt = yield, q = D.me(), was = R.heading, l = trail.at(-1); if (R.hold) continue; if (!l || Math.hypot(q.x - l[0], q.z - l[1]) > 0.7) { trail.push([q.x, q.z]); if (trail.length > 60) trail.shift(); }
+    const far = Math.hypot(q.x - R.x, q.z - R.z); if (far > 70) { const p = trail[0]; R.x = p[0]; R.z = p[1]; }      // (you went by train, or down a cliff)
+    while (trail.length > 1 && Math.hypot(trail[0][0] - R.x, trail[0][1] - R.z) < 1.4) trail.shift(); const c = Math.cos(b.heading), n = Math.sin(b.heading), by = [q.x - c * 2.1 + n * 0.6, q.z + n * 2.1 + c * 0.6], p = far < 11 ? by : trail[0] ?? [q.x, q.z], gap = far < 11 ? Math.hypot(by[0] - R.x, by[1] - R.z) : far, want = gap > 1.2 ? clamp(1.4 * (gap - 0.5), 0, 14) : 0;      // (never behind you: that is where you look from)
+     v += clamp(want - v, -9 * dt, 5 * dt); if (v > 0.05) { const a = Math.atan2(p[0] - R.x, p[1] - R.z); R.heading += D.wrap(a - R.heading) * (1 - Math.exp(-dt * 6)); R.x += Math.sin(R.heading) * v * dt; R.z += Math.cos(R.heading) * v * dt; } R.v = v; R.lay(dt, was, v > 1); } })()); return R;
+};
+
 export function steps(D) {
   const { S, V, clamp, lerp, ease, height, sound, input, b, state } = D, K = handy(D), { talk, murmur, folk, face } = people(D, K, { Wren: SOMEBODY }), SKIN = { sleeve: 0x2f56a8 }, H = BEFORE_SPOTS.house, L = BEFORE_SPOTS.lake;
   const held = (hour = 19) => { D.dress(state.build, { who: COAT, mark: null }); D.host.month(OCT); D.clock(hour); D.sky('clear', { wind: 2 }); state.weather.wet = 0.7; S.add(new THREE.HemisphereLight(0x9fb4dc, 0x5a4636, 0.5)); };
-
-  // She rides where you rode, a few lengths back or beside you, and stops when you do.
-  const along = () => {
-    const R = D.cyclist(SOMEBODY, BIKE), trail = []; let side = 1.5, v = 0; const m = D.me(); { const c = Math.cos(b.heading), n = Math.sin(b.heading); R.x = m.x - c * 1.7 + n * 1.4; R.z = m.z + n * 1.7 + c * 1.4; } R.heading = b.heading; R.v = 0; R.lay(0.016, R.heading, false);
-    S.par((function* () { for (;;) { const dt = yield, q = D.me(), was = R.heading, l = trail.at(-1); if (R.hold) continue; if (!l || Math.hypot(q.x - l[0], q.z - l[1]) > 0.7) { trail.push([q.x, q.z]); if (trail.length > 60) trail.shift(); }
-      const far = Math.hypot(q.x - R.x, q.z - R.z); if (far > 70) { const p = trail[0]; R.x = p[0]; R.z = p[1]; }      // (you went by train, or down a cliff)
-      while (trail.length > 1 && Math.hypot(trail[0][0] - R.x, trail[0][1] - R.z) < 1.4) trail.shift(); const c = Math.cos(b.heading), n = Math.sin(b.heading), by = [q.x - c * 2.1 + n * 0.6, q.z + n * 2.1 + c * 0.6], p = far < 11 ? by : trail[0] ?? [q.x, q.z], gap = far < 11 ? Math.hypot(by[0] - R.x, by[1] - R.z) : far, want = gap > 1.2 ? clamp(1.4 * (gap - 0.5), 0, 14) : 0;      // (never behind you: that is where you look from)
-       v += clamp(want - v, -9 * dt, 5 * dt); if (v > 0.05) { const a = Math.atan2(p[0] - R.x, p[1] - R.z); R.heading += D.wrap(a - R.heading) * (1 - Math.exp(-dt * 6)); R.x += Math.sin(R.heading) * v * dt; R.z += Math.cos(R.heading) * v * dt; } R.v = v; R.lay(dt, was, v > 1); } })()); return R;
-  };
 
   // ---- Off the train, and it is a year ago. ----
   function* line() {
@@ -38,7 +39,7 @@ export function steps(D) {
   }
 
   // ---- The evening. One thing to do in it, and no hurry. ----
-  const roam = function* (run, hour, jobs) { island(D, { jobs, list: () => W.list, shop: W.shop, book: W.shelf, bridge: false }); yield* D.free(function* () { state.weather.wet = 0.6; D.sky('clear', { wind: 2 }); yield* run(along()); }, { hour, month: OCT }); };
+  const roam = function* (run, hour, jobs) { island(D, { jobs, list: () => W.list, shop: W.shop, book: W.shelf, bridge: false }); yield* D.free(function* () { state.weather.wet = 0.6; D.sky('clear', { wind: 2 }); yield* run(along(D)); }, { hour, month: OCT }); };
   // Until where you are asked to be is taken; the lake is there meanwhile, any number of times.
   const until = function* (R, hour, at, words, r) {
     let hit = false, sit = false; const off = at && D.offer(at, words, () => { hit = true; }, r); D.offer(L, W.lake.take, () => { sit = true; }, 9);
@@ -81,6 +82,6 @@ export function steps(D) {
     const q = set(D, K, { x: H.x - 9, z: H.z + 6.5 }, { exact: true, yaw: 1.8 }), a = q.at(-0.55, 2.3), c = folk('Wren', a.x, a.z, q.yaw + PI, { rest: 0 }), G = q.eyes(0, 0, 0, { h: 1.6, pitch: -0.05, turn: [1.6, 0.9], fov: 46 }); K.eyes(G, 0.6); c.see(G.at); c.do('laugh'); yield* S.fade(0, 0.5); yield* S.wait(0.8); yield* talk(G, { Wren: c }, W.out); yield* S.wait(1.2); yield* S.fade(1, 0.8);
   }
 
-  function* after() { D.place(H.x - 9, H.z + 6.5, 1.8); yield* roam(function* (R) { yield* S.wait(1); S.say(W.end, 8); yield* until(R, 18.9); }, 18.9, () => []); }
+  function* after() { D.place(H.x - 9, H.z + 6.5, 1.8); yield* roam(function* (R) { yield* S.wait(1); S.say(W.end, 8); D.goal(W.board.goal, platform()); yield* until(R, 18.45, () => { const q = D.me(); return atStation(q.x, q.z) ? q : null; }, W.board.take, 1); D.goal(null); }, 18.45, () => [{ id: 'first', group: 'Story', title: W.board.goal, note: W.board.note, at: platform() }]); yield* S.fade(1, 0.8); }
   return [{ id: 'line', run: line }, { id: 'ride', run: ride }, { id: 'window', run: window_ }, { id: 'after', run: after }];
 }

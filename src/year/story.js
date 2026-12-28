@@ -42,6 +42,7 @@ export const YEAR = [
   { id: 'last', name: 'The last train', kind: 'set', play: async how => (await import('./train.js')).playTrain('last', how) },
   { id: 'before', name: 'The night before', kind: 'world', load: () => import('./before.js'), cover: cover('', '') },
   { id: 'first', name: 'The first train', kind: 'set', play: async how => (await import('./train.js')).playTrain('first', how) },
+  { id: 'homeward', name: 'The first evening', kind: 'world', load: () => import('./homeward.js'), cover: cover('', '') },
 ];
 // Every step, with its name for watching it again.
 export const YEAR_STEPS = {
@@ -83,5 +84,6 @@ export const YEAR_STEPS = {
   last: [['under', 'Does anybody mind?']],
   before: [['line', 'The night before you came'], ['ride', 'In no hurry'], ['window', 'It’s only the cat'], ['after']],
   first: [['papers', 'Two newspapers']],
+  homeward: [['grass', 'From the grass'], ['through', 'Two on a bike'], ['two', 'You’re late'], ['pothole', 'One pothole'], ['ticket', 'Good any day'], ['after']],
 };
 export const YEAR_WRITES = { tree: [['dusk', 'tree']], lamps: [['dusk', 'lamps']], bridge: [['dusk', 'yours']], lift: [['day', 'lift']], signal: [['day', 'signal']], mo: [['day', 'round'], ['day', 'rest']], walt: [['day', 'round'], ['day', 'rest']], moTold: [['day', 'round'], ['day', 'rest']], waltTold: [['day', 'round'], ['day', 'rest']], gondola: [['wren', 'ride']], ferris: [['wren', 'fire']], drawn: [['bridge', 'midnight']], lifts: [['slope', 'lifts']] };
