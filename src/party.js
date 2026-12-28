@@ -219,7 +219,8 @@ export function createParty({ scene, bike, state, world, take, save, toast, foun
     game = S.phase === 'over' ? null : S;
     const you = S.players.some(p => p.id === net?.id), first = was?.id !== S.id;
     if (S.phase === 'lobby') {
-      if (first && S.by !== net?.id) toast(`${clean(who(S.by))} is up for ${what(S)}. ${free() ? 'The action button joins in' : 'Join from the pause menu, Ride with friends'}.`, 8);
+      if (first && S.by !== net?.id && activities.askInKen({ title: `${clean(who(S.by))} is up for ${what(S)}.`, yes: { label: 'Join in', note: 'You are brought to where they are', go: () => say('join') }, no: () => say('pass') })) toast(`${clean(who(S.by))} is up for ${what(S)}. Finish your line.`, 4);
+      else if (first && S.by !== net?.id) toast(`${clean(who(S.by))} is up for ${what(S)}. ${free() ? 'The action button joins in' : 'Join from the pause menu, Ride with friends'}.`, 8);
       else if (!first && S.players.length > was.players.length && S.by === net?.id) toast(`${S.players.at(-1).name} is in.`, 3);
     } else if (S.why === 'nobody' && you) toast('Nobody joined in this time.', 4);
     else if (S.why === 'off' && you) toast('That game is off.', 3);

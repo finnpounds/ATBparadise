@@ -207,6 +207,7 @@ import { layBoxes } from './boxspots.js';
 import { layHobbyTowns, hobbyWays, HOBBY } from './hobbyTowns.js';
 import { layDiscs } from './discholes.js';
 import { layDama } from './damaspots.js';
+import { createKenMode } from './kenmode.js';
 import { layTopRoads, topWays, TOP } from './toproads.js';
 import * as boxes from './boxes.js';
 import { createBoxMesh } from './boxMesh.js';
@@ -3151,10 +3152,11 @@ function rideSkills(dt, v) {
 const kept = () => { if (SECOND) rememberSettings(state.settings); };   // what you set in a story is kept in your own save too
 const feelCard = createFeelCard({ state, save: () => { save(); kept(); }, pad: () => padSeen });   // tuning the feel as you ride
 sayAt(state.settings);
+let kenMode = null;                  // the start menu's Kendama (kenmode.js), made at the end of this file
 const settings = createSettings({ bike, sound, triggers, feelCard, actions: { kept,
   map: () => bigmap.open(here()), parts: () => openParts(), unstick, free: on => workshop.setFree(on),
   onFoot: () => activities.onFoot(), bike: () => activities.backToBike(), friends: () => party.open(), phone: () => phone(), daybook: () => dayPage.open(),
-  mainMenu: () => { party.leave(); save(); toMenu(); },
+  mainMenu: () => { party.leave(); save(); toMenu(); }, ...(JUST_KEN && { ken: () => kenMode?.open() }),
   scenes: { any: () => !AGAIN && (scenesHere().length > 0 || storySeen().length > 0), pick: watchAgain },
   bagName: () => bag ? 'Tools and pockets' : 'Bike and parts',
   missions: () => jobs.open(), tree: () => openTree(), hasTree: () => !!school?.shows(), tricks: () => jobs.open(MOVES_GROUP), toLearn: () => toLearn(state, padSeen, touch.active).length,
@@ -7632,7 +7634,9 @@ if (/[?&]ski\b/.test(location.search)) {
 // the statue and Wim's chair before you (he holds up a card for your lines), the bike left behind you.
 if (JUST_KEN && HOBBY.cup) {
   const { at: [x, z] } = HOBBY.cup, me = { x: x - 5, z: z + 7.5, facing: 2.32 };
-  state.clock = 10; document.body.classList.add('just-kendama');
+  state.clock = 17; document.body.classList.add('just-kendama');
   putBike(me.x - 4.2, me.z + 2.2, 0.6);
-  activities.justKendama(me, () => { party.leave(); save(); toMenu(); });
+  kenMode = createKenMode({ state, activities, party, world, bike, setBuild(b) { state.build = b; refit(); }, putBike, save, toast: (...a) => toast(...a), leave: () => { party.leave(); save(); toMenu(); } });
+  activities.playKendama(me);
+  if (!state.kenTold) { state.kenTold = 1; setTimeout(() => toast('Put the kendama away and the island is yours to ride, walk and fly. The pause menu has a Kendama card: KEN with friends, your numbers, other bikes.', 9), 9000); }
 }

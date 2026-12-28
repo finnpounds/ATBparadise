@@ -48,11 +48,11 @@ const wetAt = (x, z) => lakeD(x, z) < 1.05;
 
 // ---------- squares: every level place, [x, z, half width, half depth, height (null: as the land lies)] ----------
 const SQ = {
-  town: [0, 0, 27, 27, FLOOR], stn: [66, -58, 30, 12, 15.5], top: [0, 262, 17, 15, TOP], low: [-66, 128, 15, 13, null], cove: [-268, 4, 22, 18, 3.4], bird: [358, -8, 20, 20, null],
-  stable: [234, -74, 22, 17, null], light: [4, -356, 15, 14, null], camp: [-214, -204, 17, 15, null], mill: [-216, 206, 15, 14, null], pond: [204, 158, 14, 11, null], shed: [-66, -62, 17, 14, 15.5], inn: [76, 66, 15, 14, null], heli: [120, -150, 11, 11, null], bar: [98, -26, 15, 14, null],
+  town: [0, 0, 27, 27, FLOOR], stn: [66, -58, 30, 12, 15.5], top: [2, 262, 23, 17, TOP], low: [-66, 128, 15, 13, null], cove: [-268, 4, 22, 18, 3.4], bird: [358, -8, 20, 20, null],
+  stable: [234, -74, 22, 17, null], light: [2, -356, 19, 14, null], camp: [-214, -204, 17, 15, null], mill: [-216, 206, 15, 14, null], pond: [204, 158, 14, 11, null], shed: [-66, -62, 17, 14, 15.5], inn: [76, 66, 15, 14, null], heli: [120, -150, 11, 11, null], lake: [17, -207, 7, 7, null], bar: [98, -26, 15, 14, null],
 };
 const e = (k, u, v) => [SQ[k][0] + SQ[k][2] * u, SQ[k][1] + SQ[k][3] * v];
-const LIFTS = [{ n: 'The Pull Up', kind: 'gondola', from: [-62, 124], to: [-11, 258], top: 'The Spike' }];
+const LIFTS = [{ n: 'The Pull Up', kind: 'gondola', from: [-62, 124], to: [-13, 257], top: 'The Spike' }];
 
 // ---------- the ways ----------
 // n name, k kind, w half width, g steepest grade, v the points it goes through (a name: the next point is moved onto that trail); sway, easy bends in the straights; roll, rolling dips; park, a groomed way down.
@@ -71,7 +71,7 @@ const SPEC = [
   { n: 'Depot Street', k: 'gravel', w: 2, g: 0.09, v: ['The Rim', around(-45, 40), [50, -43], [76, -48], [112, -68], [142, -98], LOOP, [160, -132]] },
   { n: 'Bearing Street', k: 'gravel', w: 2, g: 0.09, v: ['The Rim', around(-135, 40), [-50, -46], [-72, -57], [-110, -74], [-154, -98], LOOP, [-206, -124]] },
   // the ways off The Spike: easy round the outside, quick down the front
-  { n: 'Around the World', k: 'gravel', w: 1.9, g: 0.13, v: [e('top', 0.7, 0.4), [44, 268], [72, 290], [52, 318], [4, 320], [-34, 308], [-52, 330], [-10, 350], [50, 346], [100, 326], [124, 290], [112, 250], [140, 226], [174, 204], LOOP, [182, 172]] },
+  { n: 'Around the World', k: 'gravel', w: 1.9, g: 0.13, v: [e('top', 0.86, 0.6), [48, 270], [72, 290], [52, 318], [4, 320], [-34, 308], [-52, 330], [-10, 350], [50, 346], [100, 326], [124, 290], [112, 250], [140, 226], [174, 204], LOOP, [182, 172]] },
   { n: 'Down Spike', k: 'dirt', w: 1.9, g: 0.24, park: 'flow', v: [e('top', 0.2, -0.9), [26, 239], [66, 230], [72, 210], [40, 202], [-10, 208], [-46, 202], [-52, 184], [-20, 176], [40, 182], [68, 172], [56, 156], [20, 156], LOOP, [6, 130]] },
   { n: 'Airplane', k: 'dirt', w: 1.9, g: 0.25, park: 'jump', v: [e('top', -0.9, 0.2), [-40, 266], [-68, 284], [-98, 274], [-92, 246], [-62, 230], [-72, 208], [-104, 212], [-130, 228], [-148, 208], [-136, 184], LOOP, [-150, 154]] },
   // dirt, linking bends, between the four
@@ -378,7 +378,7 @@ const free = b => {
   return !BUILDINGS.some(o => Math.abs(o.x - b.x) < (o.w + b.w) / 2 + 3 && Math.abs(o.z - b.z) < (o.d + b.d) / 2 + 3) && LIFTS.every(l => [l.from, l.to].every(q => Math.hypot(q[0] - b.x, q[1] - b.z) > 22) && segD(b.x, b.z, l.from, l.to) > 8);
 };
 for (const [i, [kind, sign, color, deg]] of [['shopwood', 'Slack String Cafe', 0xe0a04a, -122], ['shopwood', 'Tama Market', 0xe8d9a8, -58], ['shopwood', 'Post Office', 0xe8e2d0, -28], ['shopbrick', 'Tap Tap Noodles', 0, 28], ['shopwood', 'Honed Records', 0xb36aa8, 58], ['shopwood', 'One Turn Tailor', 0x8fb06a, 122], ['shopbrick', 'Second Story Books', 0, 152], ['shopwood', 'Sticky Clear', 0x5f9fb0, -152]].entries()) {
-  let b = null; for (let r = 50; r < 60 && !b; r += 1) for (const t of [0, 4, -4, 8, -8, 12, -12]) { const q = radial(kind, deg + t, r, { sign, ...(color && { color }), seed: 20 + i * 9 }); if (free(q)) { b = q; break; } }
+  let b = null; for (let r = 53; r < 62 && !b; r += 1) for (const t of [0, 4, -4, 8, -8, 12, -12]) { const q = radial(kind, deg + t, r, { sign, ...(color && { color }), seed: 20 + i * 9 }); if (free(q)) { b = q; break; } }
   if (b) BUILDINGS.push(b); else console.log('no room for', sign);
 }
 for (const [i, [kind, x, z]] of [['cottage', -108, -40], ['cape', -118, 34], ['saltbox', 112, 34], ['cottage', 146, -52], ['foursquare', -104, 92], ['cottage', 96, 104], ['cape', 44, -128], ['cottage', -52, -128], ['cottage', -168, 40], ['farmhouse', 262, -44], ['cottage', -244, -70], ['boathouse', 176, 134]].entries()) {
@@ -429,7 +429,7 @@ const solidAs = (q, w, d) => q && (q[4].solids = [[q[1], q[2], w, d, q[3]]]);
 for (const [x, z, yaw, size, seed] of [[-60, 20, 2.2, 1, 5], [330, 34, 0.4, 1.15, 8], [-190, -186, 4.4, 1.1, 12], [196, 176, 1.2, 0.95, 15], [-34, -320, 1, 0.9, 3]]) { const q = place(5, 'greatOak', x, z, yaw, { size, seed }); solidAs(q, 1.4 * size, 1.4 * size); }
 for (const [i, [x, z]] of [[-240, -206], [222, 170], [-76, 144], [340, -44], [-250, 48], [30, -340]].entries()) { const q = place(2.4, 'picnicTable', x, z, i); solidAs(q, 1.9, 1.7); }
 place(4, 'sundownBench', -292, 26, -Math.PI / 2); place(4, 'sundownBench', -290, -28, -Math.PI / 2); place(6, 'hotSpring', -78, -296, 2.6); place(6, 'hotSpring', 330, 62, 0.4); place(5, 'bigSwing', 354, 28, -Math.PI / 2); place(5, 'bigSwing', -58, -350, 0); place(3.5, 'musicMill', -204, 220, 1.2);
-place(4, 'overlook', 12, 278, 3.0); place(4, 'overlook', 374, -22, Math.PI / 2);
+place(4, 'overlook', -4, 277, 3.0); place(4, 'overlook', 374, -22, Math.PI / 2);
 place(3, 'topFlags', -14, 276, 0.35, { wide: 8 }); place(8, 'kites', -236, 190, -0.6, { n: 5, seed: 4 }); place(8, 'gardenPlots', 60, 96, facing([60, 96], [96, 130]));
 PIECES.push(stood('bellFence', 0, 0, 0, { along: 'Right', from: 96, side: 1 }));
 for (const [n, a] of [['Base Cup', 60], ['Slack Pond', 100]]) { const l = LAKES.find(l => l.n === n), q = lk(n, a, 1.5); PIECES.push(stood('lakeDock', ...q, facing(q, [l.x, l.z]), { length: n === 'Base Cup' ? 12 : 9 })); }
@@ -458,13 +458,14 @@ const places = {
   spawn: { x: 0, z: 40, heading: Math.PI / 2 },
   station: { name: 'Earth Turn Halt', x: 66, z: -53, facing: 0, depot: true, own: true },
   lifts: LIFTS.map(l => ({ name: l.n, from: l.from, to: l.to, top: l.top, ...(l.kind && { kind: l.kind }) })),
-  helipad: { name: 'Hop Pad', x: SQ.heli[0], z: SQ.heli[1] }, gliders: [{ name: 'Airplane Launch', x: 13, z: 270 }],
+  paddocks: [[222, -54, 'palomino', 3], [322, 34, 'paint', 4], [-196, 190, 'black', 2], [66, 92, 'bay', 2]],
+  helipad: { name: 'Hop Pad', x: SQ.heli[0], z: SQ.heli[1] }, gliders: [{ name: 'Airplane Launch', x: 14, z: 275 }],
   canoes: LAKES.map((l, i) => { const [x, z] = lk(l.n, [130, 30][i], 3); return { n: l.n, x: r1(x), z: r1(z) }; }),
   courseNear: [-120, -120, 100], hushed: [[0, 0, 70], [-268, 4, 40], [-214, -204, 30], [358, -8, 40], [4, -356, 30], [0, 262, 30]],
   sprints: [['Down Spike', 26], ['Airplane', 26], ['Around the World', 24], ['Lighthouse Flip', 24], ['Stilt', 24], ['Slack Line', 22], ['Inward', 22], [LOOP, 30]],
   sights: [
     ['bench', 'Rim Bench', -30, 34, 0.8, 'The best seat for watching somebody else miss.', { low: 1 }],
-    ['cairn', 'Spike Cairn', -13, 252, 0, 'Everybody who gets up here adds a stone. Nobody has knocked it over yet. Somebody will.'],
+    ['cairn', 'Spike Cairn', -19, 249, 0, 'Everybody who gets up here adds a stone. Nobody has knocked it over yet. Somebody will.'],
     ['lantern', 'Small Cup Lantern', -286, 0, 0, 'It is lit when the sun goes, so nobody has to stop.', { low: 1 }],
     ['signpost', 'The Stick', 34, -36, 0, 'Forward, back, left, right. The hand on it points at you.'],
     ['anchor', 'Bird Anchor', 378, 6, 0, 'It was thrown up here for a bet. The other half of the bet was getting it down.', { low: 1 }],

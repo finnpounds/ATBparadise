@@ -386,6 +386,7 @@ const FELLS = {
   hides: [[708, -930.5, 'behind the co-op'], [722, -889.5, 'behind the general store']],
 };
 const PLACES = MAP.places || FELLS;
+export const PADDOCKS = PLACES.paddocks ?? [];            // [x, z, breed, how many]: horses a map says for itself where to keep (herds.js)
 export const CANOES = PLACES.canoes || [];          // where a map wants a canoe left on the beach (boats.js launches): { n, x, z }
 const TOWN = PLACES.town;
 export const BUILDINGS = PLACES.buildings.map(b => ({ ...b }));

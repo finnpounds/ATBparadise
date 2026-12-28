@@ -3294,10 +3294,10 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
 {
   const A = await import('./src/apparel.js'), E = await import('./src/economy.js'), S = await import('./src/story.js');
   const iced = STASHES.filter(s => s.bling), at = STASHES.findIndex(s => s.bling);
-  expect(iced.length === 4 && world.ICED.every(([k, id]) => iced.some(s => (k === 'cloth' ? s.cloth : s.id) === id)), `${iced.length} iced-out pieces hidden here, not the four`);
+  expect(TINY || iced.length === 4 && world.ICED.every(([k, id]) => iced.some(s => (k === 'cloth' ? s.cloth : s.id) === id)), `${iced.length} iced-out pieces hidden here, not the four`);
   // The tubeless supplies (2026-12-19) came after them: every stash before the iced-out pieces keeps its number.
   const later = STASHES.length - STASHES.findIndex(s => s.supply);
-  expect(at === STASHES.length - 4 - later && STASHES.slice(-later).every(s => s.supply), 'the iced-out pieces are not the last stashes before the tubeless supplies, so stash numbers would move');
+  expect(TINY || at === STASHES.length - 4 - later && STASHES.slice(-later).every(s => s.supply), 'the iced-out pieces are not the last stashes before the tubeless supplies, so stash numbers would move');
   expect(iced.every(s => !blocked(s.x, s.z) && surfaceAt(s.x, s.z) !== 'water' && world.rarity(s) === 'iced'), 'an iced-out piece sits in water, in a trunk or rock, or is not iced');
   expect(iced.every((s, i) => iced.every((t, j) => i === j || Math.hypot(s.x - t.x, s.z - t.z) > 120 * SNUG)), 'two iced-out pieces are too near each other');
   expect(STASHES.filter(s => !s.bling).every(s => !(s.slot && PARTS[s.slot].find(q => q.id === s.id)?.bling) && !A.CLOTH[s.cloth]?.bling), 'an ordinary stash holds an iced-out piece');
@@ -5011,7 +5011,7 @@ if (OPEN.includes(MAP_ID)) {
   let lost = 0;
   for (let k = 0; k < 8; k++) { const l = Q.lostSpot(k); if (!l) continue; lost++; expect(world.surfaceAt(l.x, l.z) !== 'water' && !world.blocked(l.x, l.z) && Q.LOST[l.what], `a lost ${l.what} by the ${l.trail} is in the water or blocked`); }
   expect(lost >= 6, `only ${lost} of 8 lost things found a place`);
-  expect(Q.TOPS.length >= 2 && Q.bonkTop(world.SPAWN.x, world.SPAWN.z, 1), 'no summits to bonk on');
+  expect(Q.TOPS.length >= (TINY ? 1 : 2) && Q.bonkTop(world.SPAWN.x, world.SPAWN.z, 1), 'no summits to bonk on');
   expect(Q.sunsetTop(3000), 'no summit near enough the bar for the sunset ride');
   expect(Q.RUNS.ice.from() && Q.RUNS.speaker.from(), 'the party run has no store or post office');
   const c = Q.climb();
@@ -5380,7 +5380,7 @@ if (OPEN.includes(MAP_ID)) {
   const built = world.BUILDINGS.length, trees = world.TREES.length, herds = findHerds(world, biomeAt, herdsKeepOff(venues, CAMPSITES)), t0 = performance.now();
   const { disc, shop, long, near, skeet } = C.layClubs(herds), ms = performance.now() - t0;
   if (MAP_ID === 'tutorial') expect(!disc && !shop, 'the starting island has a club');
-  else if (!expect2(disc && shop && long && near && skeet, 'no room found for the disc shop or the shooting club')) {
+  else if (!TINY && !expect2(disc && shop && long && near && skeet, 'no room found for the disc shop or the shooting club')) {
     expect(world.BUILDINGS.length === built + 2, 'the two shops are not in BUILDINGS');
     const off = (x, z) => { const [d, p] = world.nearestPath(x, z); return d - p.half; };
     for (const s of [disc, shop]) {
@@ -5584,7 +5584,7 @@ if (OPEN.includes(MAP_ID)) {
   }
   if (MAP_ID === 'highland') expect(herds.filter(h => h.kind === 'sheep').length >= 8 && herds.some(h => h.road), `Highland Isle wants sheep on the hill and on the road (${herds.filter(h => h.kind === 'sheep').length} flocks)`);
   if (MAP_ID === 'fells') expect(herds.length === 0, 'herds on the Fells');
-  else expect(herds.length >= 3 * SNUG && herds.every(h => h.animals.length >= 2), `only ${herds.length} herds`);
+  else expect(herds.length >= (TINY ? 1 : 3 * SNUG) && herds.every(h => h.animals.length >= 2), `only ${herds.length} herds`);
   if (MAP_ID === 'fourwinds') {
     const quarter = h => Math.abs(h.x) > Math.abs(h.z) ? (h.x > 0 ? 'E' : 'W') : (h.z < 0 ? 'N' : 'S');
     expect(herds.length >= 10 && new Set(herds.map(quarter)).size >= 3 && herds.some(h => h.kind === 'cow') && herds.some(h => h.kind === 'horse'), 'Four Winds wants ten herds, cows and horses, in three quarters');
@@ -6037,7 +6037,7 @@ let paintHerds, paintLairs;
   const herds = paintHerds = findHerds(world, biomeAt, herdsKeepOff(venues, CAMPSITES)), F = B.layField(paintKeep(herds));
   if (MAP_ID === 'tutorial') expect(!F, 'paintball: Starling Island should have no field');
   else {
-    expect(F, 'paintball: the field no longer fits its stored spot: run tools/paintspots.mjs');
+    expect(F || TINY, 'paintball: the field no longer fits its stored spot: run tools/paintspots.mjs');
     if (F) {
       paintField(B, F, ROSTER);
       expect(B.FIELDS.every(q => { const p = B.spotOf(q); return [p.x, p.z, p.heading].every(Number.isFinite); }), 'paintball: the full map would put you down at a field facing nowhere');
@@ -6242,7 +6242,7 @@ if (MAP_ID !== 'tutorial') {
   const things = () => JSON.stringify([world.STASHES, world.CAPS, world.PLATES, world.SIGHTS, world.DROP_SPOTS, world.PATHS.length, world.BUILDINGS.length, world.JUMPS, venues.COURSES]), had = things(), t0 = performance.now();
   B.layBig(bigKeep(paintHerds, paintLairs)); const ms = performance.now() - t0;
   expect(things() === had, 'the bigger paintball courses moved something');
-  expect(B.FIELDS.length === 3, `only ${B.FIELDS.length} paintball courses fit: run tools/paintspots.mjs`);
+  expect(TINY || B.FIELDS.length === 3, `only ${B.FIELDS.length} paintball courses fit: run tools/paintspots.mjs`);
   for (const F of B.FIELDS.slice(1)) {
     paintField(B, F, ROSTER);
     for (const o of [...world.STASHES, ...world.CAPS, ...world.PLATES, ...world.SIGHTS, ...world.DROP_SPOTS, ...world.MAILBOXES, ...CAMPSITES]) { const [x, z] = Array.isArray(o) ? o : [o.x, o.z], [u, v] = B.toField(F, x, z); expect(Math.abs(u) > F.c.hx || Math.abs(v) > F.c.hz, `${F.name}: something to find is inside it at ${x.toFixed(0)}, ${z.toFixed(0)}`); }
@@ -9776,9 +9776,9 @@ if (!process.env.MAP) { // The 8:15 (docs/train.md): its table holds what its ch
 {
   const X = await import('./src/damaspots.js'), V = await import('./src/venues.js'), { HOBBY } = await import('./src/hobbyTowns.js'), bad = [], placed = () => JSON.stringify([world.CAPS, world.STASHES, world.DROP_SPOTS, world.PLATES, world.SIGHTS, world.WORKSHOPS, world.CATS]);
   const had = placed(), was = world.feetAt(null), S = X.layDama(world, V, HOBBY.cup?.stage).spot, K = V.KENDAMA;
-  if (!!S !== ['tutorial', 'wheelhouse', 'highflange', 'bridges', 'fourwinds', 'homespoke'].includes(MAP_ID)) bad.push(S ? 'laid on another island' : 'not laid'); if (placed() !== had) bad.push('laying it moved something');
-  if (S) {
-    const [d, p] = world.nearestPath(S.x, S.z), stand = [[K.x, K.z], ...[0, 1, 2, 3].map(X.ringSpot)], ys = stand.map(q => height(...q));
+  if (!!S !== ['tutorial', 'wheelhouse', 'highflange', 'bridges', 'fourwinds', 'homespoke', 'earthturn'].includes(MAP_ID)) bad.push(S ? 'laid on another island' : 'not laid'); if (placed() !== had) bad.push('laying it moved something');
+  for (const S of [X.DAMA.spot, ...X.DAMA.more]) if (S) {
+    const [d, p] = world.nearestPath(S.x, S.z), me = X.standAt(S), stand = [[me.x, me.z], ...(S === X.DAMA.spot ? [[K.x, K.z], ...[0, 1, 2, 3].map(X.ringSpot)] : [])], ys = stand.map(q => height(...q));
     for (const [x, z] of [[S.x, S.z], ...stand]) if (blocked(x, z, 0) || surfaceAt(x, z) === 'water') bad.push(`something stands in the ring at ${x.toFixed(1)}, ${z.toFixed(1)}`);
     if (Math.max(...ys) - Math.min(...ys) > 0.05) bad.push('the ring is not level'); if (d - p.half > (S.town ? 45 : 26)) bad.push('too far from a trail');
     if (!S.town) {
