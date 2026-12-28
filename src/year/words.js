@@ -226,6 +226,7 @@ export const SPRING = { goal: 'Take the train home', take: 'take the train', not
 export const BOOK5 = { ...BOOK, n: '5', name: 'A real one', first: ['It was ninety-six degrees.', 'Then it started snowing.', '', 'So we knew where she was.'], last: ['She’d been sitting there', 'since January.', '', 'We went in and got her.'] };
 export const MILD = { snow: ['Conductor: That’s the last of the snow.', 'When does the rain start?', 'Conductor: Three weeks ago.'], out: ['Nothing fell out.', 'They got her back, though.'], stop: [`Conductor: ${TOWN}. Mind the gap.`, 'Conductor: It’s dry. It’s only a gap.'] };
 export const BOOK6 = { ...BOOK, n: '6', name: 'Twice', first: ['It hadn’t rained in five weeks.', 'One pothole still had water.', '', 'Emil was watering it.'], last: ['We stayed for the peas.', '', 'Then it was drying up,', 'and we rode for it.'] };
+export const BOOK7 = { ...BOOK, n: '7', name: 'Fill', first: ['Everybody was home.', '', 'So we filled them in,', 'the loud one first.'], last: ['We filled them all but one.'] };
 export const MAY = { fair: ['Conductor: Going up for the fair?', 'What sort of fair?', 'Conductor: Every sort. You’ll hear it from here.'], peas: ['Two peas.', 'They’re still warm.'], eat: 'Eat them', stop: [`Conductor: ${MAPS.highflange?.name ?? 'High Flange'}. Mind the gap.`, 'Where’s the fair?', 'Conductor: You ought to be able to hear it.'] };
 // ---- Little Ringham in March (hole.js): every repair has dried up a puddle, and the one that is left is on the list. ----
 export const HOLE = {
@@ -275,7 +276,9 @@ export const FAIR = {
   top: 'The long road, all of you', ride: ['Mo: Last one down buys the cocoa!'], done: 'The fair’s open.',
   list0: 'The ball, the wheel and the lift, not yet', list3: 'The ball, the wheel and the lift, done', shop: ['Is there a fair? I’d like to hear it down the phone.', 'Old Chainstay. She’ll want a coat. I’ll look for one.'], book: 'So far: twice in is a whole year, and both of them dry up behind you. The next chapter is for the next train',
 };
-export const END = `The train to Old Chainstay isn’t built yet. The fair’s open, and the last puddle stays open too.`;
+export const LEAVE4 = { goal: `Take the train to ${MAPS.bridges?.name ?? 'Old Chainstay'}`, take: 'take the train', say: `Wren said ${MAPS.bridges?.name ?? 'Old Chainstay'}. When it rains.` };
+// July is done, and the fall isn't built yet.
+export const END = 'It hasn’t rained yet. The rest isn’t built yet, either. The road’s yours.';
 
 // ---- The book itself, put more plainly than Standing Water puts it (retold.js): what a scene says there, and what is said here in its place. ----
 export const TWO = ['Emil, from May', 'Emil, from November'];       // over each of them in turn, once, so that there is no doubt that there are two (Finn, 2026-12-27: "I really don't get the Walt soup thing")
@@ -303,6 +306,10 @@ export const PLAIN = {
   twice: {      // (nobody has to dry off here: from the other end of it, it goes further back)
     'Gail: Six says, same as two.': 'Gail: There’s one left with anything in it.', 'Joan: Same puddle.': null, 'Emil: She’s gone by then.': 'Emil: She’s gone by February.', 'Joan: Then dry off, and go again. Half a year more.': 'Joan: Then go in again, in there. That’s a whole year.',
     'That’s home. I’m still wet.': 'That’s home, from this side.', 'Dry off': 'Warm up', 'Joan: You’re not on till April!': 'Joan: You don’t start till April!',
+  },
+  flat: {
+    'Gail: Road inspection Friday. Fill them.': 'Gail: Fill them in. All of them.', 'Joan: Everybody’s home. We can close them.': 'Joan: Everybody’s home. They can go.',
+    'Gail: That leaves two.': 'Gail: That leaves Emil’s.', 'Gail: That’s two and six. Seven?': 'Gail: That’s all but one.', 'Not yet.': ['Not that one.', 'Gail: Somebody still in it?', 'Not yet.'], 'Gail: Copy.': null,
   },
 };
 

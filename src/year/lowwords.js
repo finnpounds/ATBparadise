@@ -37,3 +37,9 @@ export const JULY_SIDE = {
   tow: { name: 'Get Vern’s boat to the river', note: 'Vern is in a boat’s worth of grass, west of Half Step', then: 'There’s a horse, and a rope', take: 'talk to Vern', mount: 'Get on Biscuit', hitch: 'Ride Biscuit to the boat', goal: 'Tow it to the river', back: 'Tell Vern', ask: ['Vern: It was by the water in April.', 'The water’s moved.', 'Vern: That’s what Biscuit’s for.'], go: 'Gently, Biscuit.', slip: 'The rope’s come off.', floats: 'It floats!', done: ['Vern: I’m going to sit in it.', 'Where will you go?', 'Vern: Oh, I shouldn’t think I’ll go anywhere.'], after: ['Vern: Fern’s bringing lunch down. And then supper.'], thing: 'A bit of good rope' },
   quarry: { name: 'Jump into the Blue Hole', note: 'Zelda is on the high side of the old quarry', then: 'It’s as deep as ever. Ride in off the high side', take: 'talk to Zelda', goal: 'Off the high side, into the Blue Hole', ask: ['Zelda: It’s forty feet!', 'Down?', 'Zelda: And then forty feet MORE down!'], low: 'Zelda wants the HIGH side.', done: n => [`Zelda: ${n} feet! TEN out of ten!`, 'Zelda: I’m going again. I’m always going again.'], after: ['Zelda: Fourteen times today. My ears are full.'], thing: 'A blue stone from the bottom' },
 };
+// The three trains (heat.js).
+export const HEAT = {
+  title: 'July', pim: 'Pim: Saturday.', take: 'Take the boat', dry: ['It hasn’t rained since April.'],
+  ice: ['Conductor: Ice?', 'That’s the best thing that’s ever happened to me.'], have: 'Take some ice', stop: `Conductor: ${MAPS.bridges?.name ?? 'Old Chainstay'}. Mind the gap.`, boat: 'Put the boat in your bag',
+  night: ['Conductor: This is as fast as she goes. She slops.', 'That’s most of a lake back there.', 'Conductor: It’s been asking when we get in.'], home: `Conductor: ${MAPS.tutorial.name.replace(/ Island$/, '')}. Go easy.`,
+};
