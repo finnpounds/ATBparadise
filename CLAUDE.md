@@ -64,8 +64,8 @@ This file is loaded into every session, so it holds only what every change needs
 | [skiing](docs/skiing.md) | Skis in winter: how they ride, the runs beside the lifts, lifts on skis, sliding the game's rails, `?ski`. |
 | [ski-town](docs/ski-town.md) | Last Chair, the ski town on Wrenchberg. |
 | [hikes](docs/hikes.md) | Footpaths, stairs, lookouts and slides on every island. |
-| [light-rooms](docs/light-rooms.md) | Rooms for looking at light; vaults to ride through. |
-| [horses](docs/horses.md) | Riding the horses, and the places only a horse gets up. |
+| [light-rooms](docs/light-rooms.md) | Light rooms; vaults to ride through. |
+| [horses](docs/horses.md) | Riding horses, places only a horse gets up. |
 | [railbike](docs/railbike.md) | The rail bike on Homespoke, its railway and quarry, and the echo (which the game never explains). |
 | [weather-adventures](docs/weather-adventures.md) | Homespoke's low tide road, frozen lake, snow day, fireflies, and how high the morning cloud lies. |
 | [cozy](docs/cozy.md) | Homespoke's sauna, balloon, night market, rain bar, phone box and leaf piles; its small places to do something at, the outdoor movie and tiny radio, Domino Street. |
@@ -86,7 +86,7 @@ This file is loaded into every session, so it holds only what every change needs
 | [weather-seasons](docs/weather-seasons.md) | Day and night, rain and puddles, climates, months, snow, winter crews. |
 | [scenery](docs/scenery.md) | Sky, clouds, far views, water, trees, plants, view distance, the headlamp. |
 | [wildlife](docs/wildlife.md) | Songbirds and birding, horses, cows, wildflowers. Legends are in awards-passport.md, frogs and turtles in water.md. |
-| [speed](docs/speed.md) | Draw calls, triangles, what was measured, what to do with new props. |
+| [speed](docs/speed.md) | Draw calls, triangles, what was measured, new props. |
 | [sound](docs/sound.md) | How sounds are made, how loud, Finn's verdicts. |
 | [music](docs/music.md) | The little tunes: when they play, how one is written. |
 | [skill-tree](docs/skill-tree.md) | The apple tree in the yard: its 64 skills, lessons, teachers, where each is taught. |
