@@ -76,6 +76,10 @@ export const KEEPERS = {
     { id: 'hover', tree: 'board', skill: 'hover', who: 'Roz', at: [22.5, -602, 0.6], open: c => !!c.noted('fair-top') },
     { id: 'warp', tree: 'disc', skill: 'warp', who: 'Gil', at: [633, -90, 1.9], open: c => !!c.noted('fair-chains') },
   ],
+  bridges: [
+    { id: 'gone', tree: 'wing', skill: 'wind', who: 'Tunde', dry: true, at: [372, -727, 2.6], open: c => c.part === 'low' },
+    { id: 'late', tree: 'rod', skill: 'star', who: 'Enid', at: [-359.6, -253.4, -1.82], open: c => c.part === 'low' && c.step === 'after' },      // (once the Fish is in there)
+  ],
 };
 // Any THREE of an island's nine send the train on (Finn, 2026-12-27: "make it so that maybe you only have to fill out like 3 things on the tree, but there are 9 to do or something. and they're all really good and you can
 // do them all if you want"). Mo's disc and Walt's rod are two of them (lenders.js: note()d, not kept here). Wren's drawings and Dot's flat are over and above.

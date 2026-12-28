@@ -11,6 +11,7 @@ import { label } from '../pad.js';
 import * as world from '../world.js';
 import { PEOPLE } from './kit.js';
 import { sapling } from './sprout.js';
+import { away } from './locals.js';
 import { KEEPERS } from './sidelist.js';
 import { FOLK } from '../hobbyTown.js';
 import { firstBoards } from '../gearout.js';
@@ -173,6 +174,32 @@ export function* keepers(D, H) {
         const n0 = D.host.warped(); let nag = 0; while (D.host.warped() === n0) { nag += yield; if (nag > 25) { nag = 0; S.say(how(k), 5); } } delete now[k.id]; chime(988); yield* S.wait(1); yield* hush(); yield* chat(null, W.done); grown(k, P);
       }
       yield* after(k, gil, W);
+    },
+    // ---- Tunde, on the bed of a lake that has gone somewhere. The ground is hot and the air over it goes up, and you with it. ----
+    *gone(k, W, P) {
+      away(D, 'Tunde'); const tunde = keeper(k), A = D.host.activities; tunde.see(V(k.at[0] + Math.sin(k.at[2]) * 60, height(k.at[0], k.at[1]) + 50, k.at[1] + Math.cos(k.at[2]) * 60));
+      // Up you go, and he stands there and watches. up: how high a whistle took you.
+      const off = function* () { state.gear.hand = 'para'; if (!A.wingUp(k.at[2])) return 0; S.say(how(k), 5); let y0 = null, up = 0; while (A.para()) { yield; const g = A.para()?.g; if (!g) continue; if (A.para().call > 0) y0 ??= g.y; if (y0 !== null) up = Math.max(up, g.y - y0); if (up > 9) return up; } return up; };
+      if (!has(k.tree, k.skill)) {
+        aim(k, W.name, { x: k.at[0], z: k.at[1] }); now[k.id].note = W.note; yield* D.taken(spot(tunde), W.take, 3.6); yield* chat(tunde, W.ask); openTree(state, k.tree, k.skill); keep(); aim(k, W.goal, { x: k.at[0], z: k.at[1] });
+        while ((yield* off()) < 9) { while (A.para()) yield; yield* D.taken(spot(tunde), W.again, 4); }
+        delete now[k.id]; chime(988); yield* S.wait(0.8); yield* chat(null, W.done); grown(k, P); while (A.para()) yield;
+      }
+      for (let n = 0; ; n++) { yield* D.taken(spot(tunde), n ? W.again : W.take, 3.6); if (!n) yield* chat(tunde, W.after); else { yield* off(); while (A.para()) yield; } }
+    },
+    // ---- Enid, who waits till it is dark. ----
+    *late(k, W, P) {
+      away(D, 'Enid'); const enid = keeper(k), A = D.host.activities, x = k.at[0], z = k.at[1], DARK = 21.4, n = () => state.fishing?.stars ?? 0, fishing = () => A.game() === 'fish', gone = () => !fishing() && Math.hypot(D.me().x - x, D.me().z - z) > 45; enid.see(V(x - 40, height(x, z) + 9, z - 10)); let night = false;
+      // The night goes by behind you as you ride away from it.
+      const dawn = function* () { if (!night) return; night = false; for (let t = 0, w = 0; t < 14;) { t += yield; if ((w += 1) % 6 === 0 || t >= 14) D.clock((DARK + (33.4 - DARK) * Math.min(1, t / 14)) % 24); } };
+      if (!has(k.tree, k.skill)) while (!has(k.tree, k.skill) || !n()) {
+        aim(k, W.name, { x, z }); now[k.id].note = W.note; yield* D.taken(spot(enid), W.take, 3.6);
+        yield* D.aside(function* () { const p = beside(k, -1.9, 2.2); D.dress(state.build); D.clock(DARK); D.place(p[0], p[1], k.at[2]); D.show('stand'); yield* S.wait(0.2); }); night = true; yield* chat(enid, W.ask);
+        if ((state.fishing?.rods.length ?? 0) < 2) { state.fishing.rods.push('featherlight'); state.fishing.rod = 'featherlight'; } openTree(state, k.tree, k.skill); keep(); aim(k, W.goal, { x, z }); A.fishAt(D.me().x, D.me().z, true); S.say(how(k), 5);
+        const n0 = n(); while (n() === n0 && !gone()) yield; if (n() === n0) { yield* dawn(); continue; }
+        delete now[k.id]; chime(988); yield* S.wait(2.5); yield* chat(enid, W.done); grown(k, P); while (!gone()) yield; yield* dawn(); break;
+      }
+      yield* after(k, enid, W);
     },
   };
   const after = function* (k, F, W) { for (;;) { yield* D.taken(spot(F), W.take, 3); yield* chat(F, W.after); } };
