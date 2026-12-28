@@ -34,7 +34,7 @@ const globe = (K, r, x, y, z, up) => { K.rod([x, y + r, z], [x, y + up, z], 0.01
 // A sheet of glass w by h, facing +z, its foot's middle at the frame's origin. room: what is behind it, drawn from near by.
 function glass(K, id, w, h, o = {}) {
   const a = w / 2, low = rgb(0x3b4c53), sky = rgb(o.tint ?? 0x8aa6b0);
-  K.pane(id, [0, h / 2, 0, w, h], () => K.face([[-a, 0, 0], [a, 0, 0], [a, h, 0], [-a, h, 0]], low, { cols: [low, low, sky, sky].map(c => c.map((v, i) => v / low[i])), ws: [0.7, 0.7, 1.05, 1.05] }), { shop: o.shop ?? w > 1.5, room: o.room, day: o.day });
+  K.pane(id, [0, h / 2, 0, w, h], () => K.face([[-a, 0, 0], [a, 0, 0], [a, h, 0], [-a, h, 0]], low, { cols: [low, low, sky, sky], ws: [0.7, 0.7, 1.05, 1.05] }), { shop: o.shop ?? w > 1.5, room: o.room, day: o.day });
   if (o.bars) { const n = o.bars, e = o.thick ?? 0.05; for (let i = 0; i <= n; i++) { const x = -a + w * i / n; solid(K, x - e / 2, x + e / 2, -0.03, 0.05, 0, h, o.frame ?? DARK, { snow: 0 }); } solid(K, -a, a, -0.03, 0.05, 0, e, o.frame ?? DARK); solid(K, -a, a, -0.03, 0.05, h - e, h, o.frame ?? DARK); }
 }
 // Books on a wall facing +z, w by h, standing out d.
