@@ -386,6 +386,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/setparts.js`, `src/setlooks.js` | The six groupsets of our own (Rowlock, Lace, Rainshadow, Kamoshika, Landslide, Towpath): the parts, boxes and colors; how each is drawn. docs/makers.md. |
 | `src/yearparts.js`, `src/yearlooks.js` | The same companies' groupsets from other years: the parts and boxes; how each is drawn. docs/makers.md. |
 | `src/smallparts.js`, `src/smalllooks.js` | Three small makers (enamel, titanium, brass): the parts and colors; how each is drawn. docs/makers.md. |
+| `src/moreparts.js`, `src/morelooks.js` | Six more groupsets, 1958 to 2021: the parts and boxes; how each is drawn. docs/makers.md. |
 | `src/fitments.js` | Draws what bolts on round a frame: seatposts (droppers, sprung, linkage), fenders fitted to the tire, bottle cages, frame pumps, trailers. docs/parts.md. |
 | `src/towing.js` | Where a trailer goes behind the bike: rules only. docs/riding.md. |
 | `src/houses.js` | How each of those makers' parts are drawn: the shapes you know the maker by. partMesh.js calls it. |
