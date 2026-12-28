@@ -18,6 +18,8 @@ Frames of our own. Only with `?brands` in the address until Finn says otherwise,
     "The frames are getting good. I like them all now. Show me more." Nobody has ridden one.
   - **Eight more** (after that): King Ridge (fillet brazed, yellow stripes), Giorno di Festa (Italian, lugs, white roads), First Frost (bare titanium, discs), Blurry Photo (a nineties fade, straight fork), Rain Barrel (fat
     aluminum tubes), Warm Stone (27.5 x 2.8", the slackest one), Last Stop (one gear, purple and pink) and Petit Matin (a mixte with fenders and a rack). Each from a maker that had no frame here yet. Finn has not answered on these.
+  - **Not only big tires** (Finn, 2026-12-28, while these were being checked: "I like big tires but also variety is nice. deep dish rims."): the kits run from 25 mm to 2.8", with tan, black and gray sidewalls. Last Stop has deep
+    rims. Keep it mixed: a new frame's kit should not reach for the same tan tire as the one before it.
   - **Tires**: `WORLD_TYRES`, beside the frames, with `?brands` only: Long Grass (smooth), Sunday Best (2.4"), Pie Town (2.6"), First Furrow (2.8"), all tan. The kits wear them, and the frames with room for more than 65 mm are `plus`.
   - **The first eight**, in `src/worldframes.js`: Finn's four, Curlew, Stoop, Rope Bridge and Siesta, and four redrawn or new, Barnaby Threepenny (a second top tube), Netty Appletree (a low swoop), Paper Route (a klunker with two slim
     rails) and Marmalade (two thin top tubes that run on as the stays). Nobody has ridden one.
