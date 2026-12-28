@@ -61,7 +61,7 @@ export function createInput({ settings = {}, touch = null, hands = createRideHan
     },
     // The kendama, as activities.js hands it to kendama.js.
     dama: () => ({ x: I.stick.x, y: I.stick.y, toss: !!(now[0] || now[7] || k('Space')), flip: !!(now[2] || k('KeyR')), alt: !!(now[3] || k('KeyF')), inward: !!(now[4] || k('KeyQ')), stall: !!(now[5] || k('KeyE')), down: !!now[6] }),
-    rumble(strong, weak, ms) { if (using === 'pad') rumble(pad, strong, weak, ms); },
+    rumble(...a) { if (using === 'pad') rumble(pad, ...a); },
     dispose() { for (const f of off) f(); },
   };
   return I;
