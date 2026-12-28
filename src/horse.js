@@ -17,6 +17,9 @@ export const JUMP = { up: 13, down: 19, first: 8.7, flip: 7.4, hop: 5.4, late: 0
 export const WALL = { least: 3.4, speed: 8, lift: 2.6, light: 2.6, heavy: 11, easy: 0.95, most: 1.9, off: 6.2, up: 8, reach: 1.5, draw: 4.5 };    // m/s to catch one, along it, up as it is caught; its gravity while it is easy and after; s; m/s away from it and up, jumping off; m from it that it is drawn over, and at what m/s
 export const BODY = 0.5;
 export const DRIFT = { least: 5, most: 1.25, turn: 5, round: 2.6, keep: 0.86, tiers: [0.6, 1.4, 2.4], boost: [0.7, 1.3, 2], fast: 1.22 };   // m/s to start one; rad it can be sideways; rad/s it turns, and its way over the ground; how much speed it holds; what it takes for each push, s that lasts, and how much faster than flat out
+// With something to shoot up the same button steadies the aim (mounted.js; Finn, 2026-12-28: "You gotta be able to drift the horse"): it drifts with the stick over to a side (x, -1 to 1), and
+// on until it has come straight again; otherwise it is the aim's.
+export const driftAiming = (h, held, x) => !!held && (Math.abs(x) > 0.35 || h.drift && Math.abs(h.slip) > 0.12);
 export const REAR = { up: 5, down: 6.5, jump: 2.4 }, SPIN = { secs: 0.5, lift: 3 }, STOMP = { down: 21, jump: 12, late: 0.3 };              // how fast it goes up and comes down (1/s), m/s more off the hind legs; s round, m/s up from the first; m/s down, m/s of the bounce and s it can be asked for in
 export const RAIL = { reach: 1.9, lift: 0.7, off: 0.3, side: 3.4 };      // m to the side one is caught from, and under its top (legs drawn up); s after one before the next; m/s off sideways, jumping with the stick over
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), H = 1 / 120, LEDGE = 0.45;
