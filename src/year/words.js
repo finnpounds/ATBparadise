@@ -1,5 +1,6 @@
 // Every word Story mode says about the job itself: the letter, the year, the list, what is locked and where its tool is (docs/story-mode.md). They are Claude's, and Finn hasn't said yet that a year's job is the
 // story, so they are all here and nowhere else: change them in this file and the scenes follow. No browser in here.
+import { JULY_SIDE, DRAWINGS } from './lowwords.js';
 import { MAPS } from '../maps.js';
 
 export const TOWN = MAPS.tutorial.name.replace(/ Island$/, '');
@@ -226,6 +227,7 @@ export const SPRING = { goal: 'Take the train home', take: 'take the train', not
 export const BOOK5 = { ...BOOK, n: '5', name: 'A real one', first: ['It was ninety-six degrees.', 'Then it started snowing.', '', 'So we knew where she was.'], last: ['She’d been sitting there', 'since January.', '', 'We went in and got her.'] };
 export const MILD = { snow: ['Conductor: That’s the last of the snow.', 'When does the rain start?', 'Conductor: Three weeks ago.'], out: ['Nothing fell out.', 'They got her back, though.'], stop: [`Conductor: ${TOWN}. Mind the gap.`, 'Conductor: It’s dry. It’s only a gap.'] };
 export const BOOK6 = { ...BOOK, n: '6', name: 'Twice', first: ['It hadn’t rained in five weeks.', 'One pothole still had water.', '', 'Emil was watering it.'], last: ['We stayed for the peas.', '', 'Then it was drying up,', 'and we rode for it.'] };
+export const BOOK7 = { ...BOOK, n: '7', name: 'Fill', first: ['Everybody was home.', '', 'So we filled them in,', 'the loud one first.'], last: ['We filled them all but one.'] };
 export const MAY = { fair: ['Conductor: Going up for the fair?', 'What sort of fair?', 'Conductor: Every sort. You’ll hear it from here.'], peas: ['Two peas.', 'They’re still warm.'], eat: 'Eat them', stop: [`Conductor: ${MAPS.highflange?.name ?? 'High Flange'}. Mind the gap.`, 'I can’t hear a fair.', 'Conductor: No. Nor can I.'] };
 // ---- Little Ringham in March (hole.js): every repair has dried up a puddle, and the one that is left is on the list. ----
 export const HOLE = {
@@ -276,7 +278,9 @@ export const FAIR = {
   top: 'The long road, all of you', ride: ['Mo: Last one down buys the cocoa!'], done: 'The fair’s open.',
   list0: 'The ball, the wheel and the lift, not yet', list3: 'The ball, the wheel and the lift, done', shop: ['No ball, no fair. I’ve sold one bell all week.', 'The ball came down in November. I thought it was the door.'], open: ['The fair’s on. I’m out of bells.', 'Yellow jacket? Every year. She never buys anything. She fixes the door.'], book: 'So far: twice in is a whole year, and both of them dry up behind you. The next chapter is for the next train',
 };
-export const END = `The train to Old Chainstay isn’t built yet. The fair’s open, and the last puddle stays open too.`;
+export const LEAVE4 = { goal: `Take the train to ${MAPS.bridges?.name ?? 'Old Chainstay'}`, take: 'take the train', say: `Wren said ${MAPS.bridges?.name ?? 'Old Chainstay'}. When it rains.` };
+// July is done, and the fall isn't built yet.
+export const END = 'It hasn’t rained yet. The rest isn’t built yet, either. The road’s yours.';
 
 // ---- The book itself, put more plainly than Standing Water puts it (retold.js): what a scene says there, and what is said here in its place. ----
 export const TWO = ['Emil, from May', 'Emil, from November'];       // over each of them in turn, once, so that there is no doubt that there are two (Finn, 2026-12-27: "I really don't get the Walt soup thing")
@@ -306,6 +310,10 @@ export const PLAIN = {
     'Gail: Six says, same as two.': 'Gail: There’s one left with anything in it.', 'Joan: Same puddle.': null, 'Emil: She’s gone by then.': 'Emil: She’s gone by February.', 'Joan: Then dry off, and go again. Half a year more.': 'Joan: Then go in again, in there. That’s a whole year.',
     'That’s home. I’m still wet.': 'That’s home, from this side.', 'Dry off': 'Warm up', 'Joan: You’re not on till April!': 'Joan: You don’t start till April!',
   },
+  flat: {
+    'Gail: Road inspection Friday. Fill them.': 'Gail: Fill them in. All of them.', 'Joan: Everybody’s home. We can close them.': 'Joan: Everybody’s home. They can go.',
+    'Gail: That leaves two.': 'Gail: That leaves Emil’s.', 'Gail: That’s two and six. Seven?': 'Gail: That’s all but one.', 'Not yet.': ['Not that one.', 'Gail: Somebody still in it?', 'Not yet.'], 'Gail: Copy.': null,
+  },
 };
 
 // ---- What there is to do besides (sidelist.js, sides.js). None of it is asked of you: it waits, for as long as the island is yours to ride about on (Finn, 2026-12-27: "the side quests should be relatively
@@ -315,6 +323,7 @@ export const SIDE = {
   sketches: { name: 'Wren’s drawings', note: 'She pinned them up where she drew them', take: 'look at the drawing', keep: 'Leave it there', first: 'It’s a drawing. Of here.', thing: 'Wren’s drawings', count: n => `${n} of 5`,
     done: ['That’s all five.'],
     tutorial: [['April', 'Nobody about. Good.'], ['May', 'Walt waved. I waved back.'], ['June', 'I keep coming up here.'], ['July', 'Fixed nothing today.'], ['August', 'I’d stay, if it stayed.']],
+    bridges: DRAWINGS,
     highflange: [['May', 'You can hear all three towns from here.'], ['May', 'Top of the long road. Don’t look down.'], ['May', 'I could live up here.'], ['May', 'Same fair. Same rain. Same me.'], ['May', 'Next year I’ll stay longer.']],
     wheelhouse: [['December', 'Frank says it will snow.'], ['January', 'It snowed.'], ['January', 'Skied this backward.'], ['February', 'It’s melting.'], ['February', 'There’s summer in the puddles.']] },
   race: { name: 'Race Pim to the pond', note: 'Pim is by your shed, on the bike you fixed', take: 'talk to Pim', again: 'race Pim', goal: 'Beat Pim to the pond', ask: ['Pim: Race you to the pond.'], count: ['Pim: Three!', 'Pim: Two!', 'Pim: Go!'],
@@ -350,6 +359,7 @@ export const SIDE = {
   // The island of hobbies.
   posters: { name: 'Put the posters up', note: 'Ines is outside the station with a roll of paper', then: 'Five boards, with last year’s still on them', take: 'talk to Ines', put: 'put it up', goal: (n, of) => `Put the posters up · ${n} of ${of}`, back: 'Back to Ines', ask: ['Ines: The fair’s on Saturday.', 'There isn’t one.', 'Ines: Then nobody’s told the posters.'], late: ['Ines: These say there’s going to be a fair.', 'There is one. It’s on.', 'Ines: Then we’d better hurry.'], came: ['Ines: Everybody’s here already.', 'Ines: Now they know why.'],
     poster: ['HOBBY', 'FAIR', 'THIS MAY', 'LAST MAY'], two: 'Last year’s. There are two yellow jackets in it.', done: ['Ines: People are packing already.', 'Ines: Now there has to be one.'], after: ['Ines: Somebody asked me which day is best. I said both.'], thing: 'A rolled up poster' },
+  ...JULY_SIDE,
   lost: { name: 'Find the lost discs', note: 'Junie is in the woods by Chains, looking up', then: 'Five of them, in the woods round Chains', take: 'talk to Junie', goal: (n, of) => `Find the lost discs · ${n} of ${of}`, back: 'Take them to Junie', ask: ['Junie: Where do lost discs go?', 'I don’t know.', 'Junie: Nobody does. That’s why there are so many.'],
     blue: 'A blue one. It says TILDA on it.', done: ['Junie: That’s Tilda’s! She lost it eleven years ago.', 'Junie: She’s been looking on the wrong side of the path.'], after: ['Junie: She’s thrown it again. She’s looking now.'], thing: 'Tilda’s blue disc' },
   road: { name: 'Beat Nell down the long road', who: 'Nell', note: 'Nell is at the top of the hill, stretching', then: 'It starts when you leave the top', take: 'talk to Nell', goal: 'Down Long Spoke Road', ask: t => [`Nell: ${t}. That’s the time.`, 'Is that good?', 'Nell: It’s mine.'], go: 'It starts when you do.', over: 'Too slow. Nell’s time still stands.', done: t => [`${t}!`, 'Nell: Who measured it?', 'I did.', 'Nell: Hm.'], after: ['Nell: I had a headwind.'], thing: 'Nell’s sweatband' },
