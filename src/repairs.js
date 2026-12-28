@@ -62,12 +62,40 @@ const ORDERS = CHAPTER?.orders ?? [];
 // A game with nothing in it yet starts on the first chapter; a later one begins the first time you get off on its island with the one
 // before it done (s.chapter, the rider's save). Called once, on load, before anything reads the save.
 // Come early, with the chapter before still going, the island is as it is in Explore, and `early` (the map's save) lets its own begin when its turn comes.
+const newWork = () => ({ on: true, met: false, done: [], part: {}, said: null, end: 0 });
 export function begin(s) {
   if (CHAPTER && from(CHAPTER) > s.chapter && s.work === undefined && !s.story) s.early = true;
-  if (CHAPTER && s.work === undefined && (!s.story || s.early) && (CHAPTER.n ? now(s, CHAPTER) : !s.pass && (s.odo ?? 0) < 300)) s.work = { on: true, met: false, done: [], part: {}, said: null, end: 0 };
+  if (CHAPTER && s.work === undefined && (!s.story || s.early) && (CHAPTER.n ? now(s, CHAPTER) : !s.pass && (s.odo ?? 0) < 300)) s.work = newWork();
   return on(s);
 }
 export const on = s => !!(CHAPTER && s.work?.on);
+// ---- Explore, open (Finn, 2026-12-28: "it should probably just be full archipelago access ... all lifts running and everything") ----
+// The island as it is when its chapter is over: every order done, everybody it lets move out and about with what they ask. The game's own work is put by whole in
+// state.workWas and comes back as it was with the long story (Settings), so nothing done in either is lost. Called on every load, before anything reads the save.
+export function openUp(s) {
+  const first = !!CHAPTER && !CHAPTER.n && !s.story && !s.pass && (s.odo ?? 0) < 300;   // a brand new game
+  const had = s.pass;
+  s.roam = s.pass = true;                                  // the rail pass too: every island from the start
+  if (!CHAPTER) return;
+  if (!s.work?.open) {
+    const w = s.work ?? (first ? newWork() : null);
+    if (!w && !s.story) s.early = true;                    // its chapter can still begin, when the long story is on and gets to it
+    s.workWas = w; s.passWas = had ?? null;
+    s.work = { on: true, open: true, part: JSON.parse(JSON.stringify(w?.part ?? {})), came: { ...w?.came }, talk: w?.talk, cup: w?.cup };
+  }
+  const all = ORDERS.map(o => o.id);                       // again each time: an order added since is done too
+  Object.assign(s.work, { met: true, done: all, end: CHAPTER.after.length, said: 'over', letter: true, arrived: true, train: true, drawer: true, pages: all, tracts: all, noticed: (CHAPTER.finds ?? []).map(f => f.id) });
+}
+export function closeUp(s) {
+  delete s.roam;
+  if (!s.work?.open) return;
+  const asks = Object.entries(s.work.part).filter(([k]) => k.startsWith('ask:')), was = s.workWas;
+  if (was) { for (const [k, p] of asks) was.part[k] = p; s.work = was; } else delete s.work;
+  if (s.passWas == null) delete s.pass; else s.pass = s.passWas;
+  delete s.workWas; delete s.passWas;
+}
+// What has truly been mended in a save, whichever way it is being played.
+export const mended = s => (s?.work?.open ? s.workWas : s?.work)?.done ?? [];
 // Is this thing working? Always, but in a game on the chapter with its order still open.
 export const fixed = (s, id) => !on(s) || s.work.done.includes(id) || !ORDERS.some(o => o.id === id);
 // Standing still for want of mending: a lift, until its order lets it run (its last step is the ride up).
@@ -143,7 +171,7 @@ function step(s, at) {
   if (!w.met) return { ...C.meet, key: 'meet' };
   const o = !closing(s) && lead(s);
   if (o) { const p = partOf(s, o.id); return { key: o.id, who: o.who ?? C.who, chapter: `Work order: ${o.name}`, goal: o.goal(s, p, at), say: o.say, where: () => o.hidden?.(s, p, at) ? null : o.star?.(s, p, at) ?? o.where(s, p, at) }; }
-  const e = C.after[w.end] ?? (wren.here(s) && !wren.found(s) ? wren.STEP : null);      // the last island of all has one more: Wren
+  const e = C.after[w.end] ?? (!s.roam && wren.here(s) && !wren.found(s) ? wren.STEP : null);      // the last island of all has one more: Wren
   return e ? { ...e, key: e.id } : null;
 }
 export function current(s, at) {
@@ -157,7 +185,7 @@ export function missions(s) {
 }
 // The order book, for the shed's wall, the Book tab and any other screen: one entry an order. state is 'shut' (waits for the others), 'open'
 // or 'done'; count [done, of] where it comes in parts; at where it is now; opened who it let move: { who, order, came: [x, z, yaw] | null, ask, asked: null | 'on' | 'done' }.
-export const orderBook = s => !on(s) ? [] : ORDERS.filter(o => heardOf(s, o)).map((o, i) => {
+export const orderBook = s => !on(s) || s.roam ? [] : ORDERS.filter(o => heardOf(s, o)).map((o, i) => {
   const done = s.work.done.includes(o.id), p = s.work.part[o.id] ?? {}, m = MOVES.find(q => q.order === o.id);
   return { n: i + 1, id: o.id, name: o.name, who: o.who ?? CHAPTER.who, done, state: done ? 'done' : isOpen(s, o.id) ? 'open' : 'shut', count: o.count?.(p) ?? null, at: o.where(s, p), on: o.on, say: o.say, wall: o.wall ?? null, page: done && (!o.leaf || s.work.pages?.includes(o.id)) ? o.page : null,
     tract: s.work.tracts?.includes(o.id) ? { title: o.pamphlet ?? o.name, text: o.theory } : null,
@@ -342,7 +370,7 @@ export const passed = (s, id) => { const k = CHAPTER.after4side?.[id] ?? id; ret
 // state.work.came[order] is where they went, so it is the same after a load.
 const MOVES = CHAPTER?.moves ?? [], AWAY = 60, SOON = 350, LATER = 700;
 // CHAPTER.cast: people the chapter brings with it, there from its first day: { id, name, look, line (a string, or of the save), home(s) }.
-const folk = m => PEOPLE.find(p => p.id === m.who) ?? anglers().find(a => a.name === m.who) ?? locals().find(a => a.id === m.who);
+export const folk = m => PEOPLE.find(p => p.id === m.who) ?? anglers().find(a => a.name === m.who) ?? locals().find(a => a.id === m.who);
 const called = p => p?.who ?? p?.name;                    // a local's own name is `who` (localbook.js); `name` is their area's
 const ago = (s, t, far) => !!t && ((s.odo ?? 0) - t[0] > far || (s.day?.k ?? 0) > t[1]);
 const clearOf = (at, x, z) => Math.hypot(at.x - x, at.z - z) > AWAY;
@@ -360,6 +388,7 @@ function put(s, m) {
 export function settle(s) {
   if (!on(s)) return;
   for (const c of CHAPTER.cast ?? []) { const q = !PEOPLE.some(p => p.id === c.id) && c.home(s); if (q) PEOPLE.push({ ...c, role: 'visitor', x: q.x, z: q.z, y: world.height(q.x, q.z), facing: q.stand[2] }); }
+  if (s.roam) for (const m of MOVES) if (!s.work.came[m.order]) { const at = (folk(m) || m.new) && m.spot(s); if (at) s.work.came[m.order] = at; }
   for (const m of MOVES) if (s.work.came?.[m.order]) put(s, m);
 }
 function moves(s, at, ev) {

@@ -9,7 +9,7 @@ import { buildStand } from './itemMesh.js';
 import { person, live } from './peopleMesh.js';
 import { STATION } from './venues.js';
 import { spread } from './bestride.js';
-import { CHAPTER, fixed, on, orderBook, partOf, murph, leavings, rubbish, props, smalls, kits } from './repairs.js';
+import { CHAPTER, fixed, mended, on, orderBook, partOf, murph, leavings, rubbish, props, smalls, kits } from './repairs.js';
 import { westBench, DEPOT, BREAKER, WHEEL } from './firstday.js';
 import { TRAIN } from './scenes.js';
 import { shelf } from './cups.js';
@@ -402,7 +402,7 @@ export function createRepairMesh({ scene, state, litterMesh }) {
   function dress() {
     const p = id => on(state) ? partOf(state, id) : {}, ok = id => fixed(state, id);
     shed?.(ok('shed'));
-    if (rack) cupsOut(show.cups ?? (on(state) ? state.work.done : []), state.cups);
+    if (rack) cupsOut(show.cups ?? (on(state) ? mended(state) : []), state.cups);
     if (wall) { const book = orderBook(state); wall.visible = book.length > 0 && ok('shed'); stamps.forEach((m, i) => { m.visible = !!book[i]?.done; }); }
     stand?.(ok('stand') || !!p('stand').up);
     wheel?.(ok('lift') || (p('lift').step ?? 0) >= 2);

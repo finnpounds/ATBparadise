@@ -47,7 +47,7 @@ async function front() {
   for (;;) {
     const now = has(SLOT) ? SLOT : SLOTS.find(has);
     if (!now) { newGame(slotTag(SLOT)); return SLOT; }   // every save deleted
-    const rows = [['game', 'Explore', `Carry on with ${nameOf(now)}: ${about(now)}`],
+    const rows = [['game', 'Explore', `Every island open, every lift running. ${nameOf(now)}: ${about(now)}`],
       ...(YEAR_ON ? [['year', 'Story', 'A train, a book and a new job. One big story, from the start']] : []),
       ['saves', 'Saves', 'Of Explore: play another, start a new one, rename or delete'],
       ...(SECOND_ON ? [['stories', 'Stories', TALES.map(t => t[1]).join(', ').replace(/, (?=[^,]*$)/, TALES.length > 2 ? ', and ' : ' and ')]] : []),

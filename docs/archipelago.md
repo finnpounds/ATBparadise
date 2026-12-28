@@ -2,6 +2,13 @@
 
 Which maps there are, their names, how islands join up, one bike on every map.
 
+- **Explore, open** (Finn, 2026-12-28: "I know there's a story right now but it should probably just be full archipelago access with honed in UI and you can do all the skills and there are side quests on the islands, maybe the passport style thing could be good. all lifts running and everything. focus on best islands"). Where an older entry says what Explore is, this wins. The plot is Story mode's.
+  - Every game in Explore opens with every island open, the rail pass, every lift, line and bridge running, every shop's parts on its shelves, and everybody the repairs would have moved standing where they went, with their favor to ask. `openUp` in repairs.js does it at each load: `state.roam`, and a `state.work` in which all is done, so what asks `fixed()` needed no change. `story(s)` (loot.js) is false.
+  - **The long story is put by, not lost.** Its true work is in `state.workWas` (and the pass as it was in `passWas`); Settings, "The long story in Explore" (`settings.longStory`), calls `closeUp`, which puts it back exactly as it was left, and favors done meanwhile stay done. A new game's story starts at its start. Ask `mended(s)` what is truly mended, never `work.done`. A game from before is told once, on a card (`settings.openTold`).
+  - In a test the address needs `&long` (or `&chapter=`) for the repairs: `?test&map=wheelhouse&long`.
+  - The passport is the way round (awards-passport.md); the gold line under it is the next stamp on this island, or the next of the best islands from the station. The book's first tab is Quests (`openTabs` in jobs.js): racing now, passport, side quests, locals. High Flange's crews can be met.
+  - `BEST` in isles.js is the order islands are put forward in (passport pages, station card, Settings' Map): The Big Ring, Wrenchberg, High Flange, Homespoke, Little Ringham, Dropout. They have the most to do and the most work in them; the choice is Claude's, not judged by Finn. The rest follow, as open. None is taken away.
+  - Not to be broken: `check.mjs`, "Explore, open", on every map: nothing stands still, every asker has a place, the story comes back identical. Seen headless; not played by Finn.
 - The original Fells is retired (Finn, 2026-12-22: "The original Fells map can get cut"): `retired: true` in `MAPS`. Its line stays there because a
   map's number in `MAPS` seeds what is placed on it, so never take one out. `OPEN` (maps.js) is the maps there are to ride: use it, not `MAPS`,
   for anything that lists or counts them. No menu, station, address (`?map=fells`) or friend's ride goes there; a save last on it opens on Four

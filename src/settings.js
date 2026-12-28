@@ -7,7 +7,7 @@ import * as cloud from './cloud.js';
 import { MAPS, OPEN, MAP_ID, chooseMap, SAVE_TAG, SECOND } from './maps.js';
 import { setUnlimited } from './unlimited.js';
 import { sunTimes, hhmm } from './climate.js';
-import { isOpen } from './isles.js';
+import { isOpen, mayLeave, bestFirst } from './isles.js';
 import { story } from './loot.js';
 import { MONTHS, DAY_MINUTES, MONTH_DAYS, dayMinutes, monthDays, monthDaysName } from './seasons.js';
 import { pages as passport, total as stampTotal, actsHere, LOCAL_ACTS } from './locals.js';
@@ -61,6 +61,7 @@ function stampSVG({ id, name, who, at }, i, page) {
     + `<text x="70" y="${at ? 88 : 86}" font-size="${at ? 8.5 : 10}">${esc(when)}</text></g></svg>`;
 }
 
+const canGo = id => OPEN.includes(id) && mayGo(id) && mayLeave(state, MAP_ID);
 const mayGo = id => id === MAP_ID || isOpen(state, id, story(state));   // in a story game, only the islands open by now
 export function createSettings({ bike, sound, actions, triggers, feelCard }) {
   const el = document.getElementById('settings');
@@ -68,15 +69,16 @@ export function createSettings({ bike, sound, actions, triggers, feelCard }) {
   el.innerHTML = `<div class="paused">
     <h2>Paused</h2>
     <p class="now"></p>
-    <div class="menu"><button data-do="close">Resume</button><button data-do="map">Map</button><button data-do="missions">Missions</button><button data-do="parts"></button><button data-do="notes">Notebook</button><button data-do="phone">Phone</button><button data-do="friends">Ride with friends</button><button data-do="settings">Settings</button><button data-do="fullscreen">Full screen</button><button data-do="unstick">Stuck? Back to a path</button><button data-do="mainMenu">Main menu</button><button data-do="skip">Skip the first-ride lessons</button></div>
-    <div class="menu notes" hidden><button data-do="tree">Skill tree</button><button data-do="tricks">Learn tricks</button><button data-do="passport">Passport</button><button data-do="daybook">Day book</button><button data-do="pause">Back</button></div>
+    <div class="menu"><button data-do="close">Resume</button><button data-do="map">Map</button><button data-do="passport">Passport</button><button data-do="missions">Missions</button><button data-do="tree">Skill tree</button><button data-do="parts"></button><button data-do="notes">Notebook</button><button data-do="phone">Phone</button><button data-do="friends">Ride with friends</button><button data-do="settings">Settings</button><button data-do="fullscreen">Full screen</button><button data-do="unstick">Stuck? Back to a path</button><button data-do="mainMenu">Main menu</button><button data-do="skip">Skip the first-ride lessons</button></div>
+    <div class="menu notes" hidden><button data-do="tricks">Learn tricks</button><button data-do="daybook">Day book</button><button data-do="pause">Back</button></div>
     <small class="fulltip" hidden></small>
     <small class="tally"></small>
   </div><div class="passport" hidden>
     <div class="turn"><button data-do="pageBack" aria-label="The page before">‹</button><h2></h2><button data-do="pageOn" aria-label="The next page">›</button></div>
+    <p class="about"></p>
     <div class="stamps"></div>
     <small class="count"></small>
-    <button data-do="pause">Back</button>
+    <button data-do="goThere"></button><button data-do="pause">Back</button>
   </div><div class="full" hidden>
     <h2>Settings</h2>
     <p class="pad"></p>
@@ -165,6 +167,8 @@ export function createSettings({ bike, sound, actions, triggers, feelCard }) {
     <label>Month length <input type="range" min="0" max="${MONTH_DAYS.length - 1}" step="1" data-opt="monthDays"> <b class="monthNow"></b>
       <small>Days to a month. The month turns over at night, so you wake up to it. At its shortest every day is a new season.</small></label>
     <h3>Parts and inventory</h3>
+    <label><input type="checkbox" data-opt="longStory"> The long story in Explore
+      <small>Explore has every island open and everything on them running. With this on, the story of mending them is back where you left it: what you had not mended yet stands still, and islands open as you go. Turn it on and off as you like, nothing you have done is lost. The page starts again.</small></label>
     <label><input type="checkbox" data-opt="free"> Free build
       <small>Every part unlocked and as new, to try builds out. Off again, the bike keeps only parts you own.</small></label>
     <label><input type="checkbox" data-opt="unlimited"> Unlimited inventory
@@ -178,7 +182,7 @@ export function createSettings({ bike, sound, actions, triggers, feelCard }) {
     <button data-do="wear">How parts wear</button>
     <dl class="wearfaq" hidden>${WEAR_FAQ.map(([t, d]) => `<dt>${t}</dt><dd>${d}</dd>`).join('')}</dl>
     <h3>Map and save</h3>
-    <label>Map <select data-opt="map">${OPEN.map(id => `<option value="${id}"${id === MAP_ID ? ' selected' : ''}>${MAPS[id].name}</option>`).join('')}</select>
+    <label>Map <select data-opt="map">${bestFirst(OPEN).map(id => `<option value="${id}"${id === MAP_ID ? ' selected' : ''}>${MAPS[id].name}</option>`).join('')}</select>
       <small>${MAPS[MAP_ID].blurb} Each map keeps its own progress; switching starts the game again there.</small></label>
     <div class="do"><button data-do="export">Export save</button><button data-do="import">Import save</button><button data-do="newGame">Start a new game</button></div>
     <small class="saves">Progress is kept in this browser, in up to three saves (Main menu, on the pause menu). Export writes this save's progress on every map and your saved rigs to a file, to back up or to load on another computer or browser.</small>
@@ -202,11 +206,14 @@ export function createSettings({ bike, sound, actions, triggers, feelCard }) {
   // the island itself (locals.js). A stamp not got yet is a dashed ring with who to see for it.
   let leaf = 0;
   const drawPage = () => {
-    const all = passport(state), p = all[leaf = (leaf + all.length) % all.length], t = stampTotal(state), here = p.map === MAP_ID;
+    const book = passport(state), p = book[leaf = (leaf + book.length) % book.length], t = stampTotal(state), here = p.map === MAP_ID;
     passEl.querySelector('h2').textContent = p.name;
+    passEl.querySelector('.about').textContent = MAPS[p.map].blurb;
+    const go = passEl.querySelector('[data-do="goThere"]'); go.hidden = here || !canGo(p.map); go.textContent = `Go to ${p.name}`;
+    all.passport = [...passEl.querySelectorAll('button')].filter(b => !b.hidden); if (view === 'passport') { rows = all.passport; focus = rows.length - (go.hidden ? 1 : 2); }
     passEl.querySelector('.stamps').innerHTML = p.stamps.map((q, i) => stampSVG(q, i, p)).join('');
-    passEl.querySelector('.count').textContent = `Page ${leaf + 1} of ${all.length} · ${p.got} of ${p.stamps.length} here · ${t.got} of ${t.of} in the book`
-      + (p.map !== START_ISLE && !p.stamps.at(-1).at ? ` · ${actsHere(state, p.map).length} of ${LOCAL_ACTS} different things done for the island's own stamp` : '') + (here ? ' · you are here' : '');
+    passEl.querySelector('.count').textContent = `Page ${leaf + 1} of ${book.length} · ${p.got} of ${p.stamps.length} here · ${t.got} of ${t.of} in the book`
+      + (!p.stamps.at(-1).at && !MAPS[p.map].retired ? ` · ${actsHere(state, p.map).length} of ${LOCAL_ACTS} different things done for the island's own stamp` : '') + (here ? ' · you are here' : '');
   };
   const showView = v => {
     cloudShow();
@@ -229,7 +236,7 @@ export function createSettings({ bike, sound, actions, triggers, feelCard }) {
     for (const t of el.querySelectorAll('.fulltip')) t.hidden = true;
     all.pause = shown(menuEl); all.notes = shown(notesEl);
     all.full = [...fullEl.querySelectorAll('[data-opt], button')].filter(b => !b.hidden);
-    if (v !== 'passport') rows = all[v];
+    rows = all[v];
     if (v === 'pause' || v === 'notes') {
       pauseEl.querySelector('.now').textContent = actions.objective?.() ?? '';
       pauseEl.querySelector('.tally').textContent = actions.tally?.() ?? '';
@@ -251,6 +258,7 @@ export function createSettings({ bike, sound, actions, triggers, feelCard }) {
     opt('viewFoot').value = footFirst(state.settings) ? 'first' : 'third';
     opt('ragdoll').checked = !!state.settings.ragdoll;
     opt('breakdowns').checked = state.settings.breakdowns !== false;
+    opt('longStory').checked = !!state.settings.longStory; opt('longStory').closest('label').hidden = SECOND;
     opt('free').checked = !!state.free;
     for (const o of opt('map').options) { o.disabled = !mayGo(o.value); o.textContent = `${MAPS[o.value].name}${o.disabled ? ' 🔒 opens as you play the story' : ''}`; }
     opt('ownedOnly').checked = state.settings.ownedOnly !== false;
@@ -322,6 +330,7 @@ export function createSettings({ bike, sound, actions, triggers, feelCard }) {
     else if (name === 'monthDays') state.settings.monthDays = MONTH_DAYS[Math.max(0, Math.min(MONTH_DAYS.length - 1, value))];
     else if (name === 'clock') { state.clock = ((Number(value) % 24) + 24) % 24; state.settings.daynight = true; }
     else state.settings[name] = value;
+    if (name === 'longStory') { save(); return location.reload(); }
     if (name === 'volume') sound.setVolume(value);
     if (name === 'volume' || name === 'music') music.volume();
     keep();
@@ -360,7 +369,7 @@ export function createSettings({ bike, sound, actions, triggers, feelCard }) {
   function press(n) {
       const row = rows[focus], name = row.dataset.opt;
       if (view === 'passport') {      // L1 R1 or left and right turn the page; Circle or Cross goes back
-        if (n.l1 || n.left) act('pageBack'); else if (n.r1 || n.right) act('pageOn'); else if (n.circle || n.cross) act('pause');
+        if (n.l1 || n.left) act('pageBack'); else if (n.r1 || n.right) act('pageOn'); else if (n.circle) act('pause'); else if (n.cross) act(rows[focus]?.dataset.do === 'goThere' ? 'goThere' : 'pause');
         return;
       }
       const box = el.querySelector(':scope > div:not([hidden])');
@@ -378,7 +387,7 @@ export function createSettings({ bike, sound, actions, triggers, feelCard }) {
       }
       if (n.circle) { if (view === 'full' || view === 'notes') return act('pause'); return api.close(); }   // from the settings, back to the pause menu
       if (n.cross && row.dataset.do) return act(row.dataset.do);
-      if (n.cross && name === 'map') { save(); const open = OPEN.filter(mayGo); chooseMap(open[(open.indexOf(MAP_ID) + 1) % open.length]); }
+      if (n.cross && name === 'map') { save(); const open = bestFirst(OPEN).filter(mayGo); chooseMap(open[(open.indexOf(MAP_ID) + 1) % open.length]); }
       else if ((n.cross || n.left || n.right) && name === 'view') {   // Cross or right steps on, left steps back
         const ids = Object.keys(VIEWS), at = ids.indexOf(state.settings.view ?? 'normal');
         set('view', ids[Math.max(0, Math.min(ids.length - 1, n.left ? at - 1 : n.cross && at === ids.length - 1 ? 0 : at + 1))]);
@@ -483,9 +492,10 @@ export function createSettings({ bike, sound, actions, triggers, feelCard }) {
     }
     if (what === 'import') return importFile();
     if (what === 'scenes') { picking = true; save(); return void actions.scenes.pick().then(play => { picking = false; if (play) { api.close(); play(); } else show(); }); }   // play: what starts the one picked, if it is on this island
-    if (what === 'passport') { showView('passport'); focus = 1; return show(); }
-    if (what === 'pageBack' || what === 'pageOn') { leaf += what === 'pageOn' ? 1 : -1; focus = what === 'pageOn' ? 1 : 0; drawPage(); return show(); }
-    if (what === 'pause') { if (view === 'passport') { showView('notes'); focus = Math.max(0, rows.findIndex(b => b.dataset.do === 'passport')); return show(); }
+    if (what === 'passport') { showView('passport'); drawPage(); return show(); }
+    if (what === 'pageBack' || what === 'pageOn') { leaf += what === 'pageOn' ? 1 : -1; drawPage(); return show(); }
+    if (what === 'goThere') { const p = passport(state)[leaf]; if (canGo(p.map)) { save(); chooseMap(p.map); } return; }
+    if (what === 'pause') { if (view === 'passport') { showView('pause'); focus = Math.max(0, rows.findIndex(b => b.dataset.do === 'passport')); return show(); }
       const from = view === 'full' ? 'settings' : 'notes'; showView('pause'); focus = Math.max(0, rows.findIndex(b => b.dataset.do === from)); return show(); }
     if (what === 'notes') { showView('notes'); focus = 0; return show(); }
     if (what === 'settings') { showView('full'); focus = 0; legsShow(); return show(); }
@@ -511,7 +521,7 @@ export function createSettings({ bike, sound, actions, triggers, feelCard }) {
   addEventListener('keydown', e => {
     if (open && !picking && view === 'passport' && ['ArrowLeft', 'ArrowRight', 'Enter', 'Escape', 'Backspace'].includes(e.code)) {
       e.preventDefault(); e.stopImmediatePropagation();
-      return void (e.repeat || act(e.code === 'ArrowLeft' ? 'pageBack' : e.code === 'ArrowRight' ? 'pageOn' : 'pause'));
+      return void (e.repeat || act(e.code === 'ArrowLeft' ? 'pageBack' : e.code === 'ArrowRight' ? 'pageOn' : e.code === 'Enter' && rows[focus]?.dataset.do === 'goThere' ? 'goThere' : 'pause'));
     }
     if (!open || picking) return;
     if (view === 'full' && e.target.matches?.('select, input[type=range]') && e.code.startsWith('Arrow')) return;   // clicked with the mouse: its own keys
