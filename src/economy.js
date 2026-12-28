@@ -218,8 +218,9 @@ export function shelf(shop, state) {
   if (FLOOR[W.kind]) {
     // A house bike's frame must take some rim and tyre this shop stocks (a track frame clears 33 mm, and the shop may have no tyre that slim).
     const wheels = ['rims', 'tyres'].map(slot => cut(state, shop, slot, stock(shop, slot)).filter(p => !(p.id in state.owned[slot])));
+    const disc = WIDE_SHOPS && { brakes: PARTS.brakes.find(p => p.type === 'disc').id };   // the wide rims there are disc only, and the house bike still has its rim brakes when the frame is picked
     const shod = (r, b) => wheels[1].some(t => !why('tyres', t, { ...b, rims: r.id }));   // and its rim some tyre here
-    const rolls = (f, build) => { const b = { ...build, frame: f.id }; return wheels[0].some(r => !why('rims', r, b) && shod(r, b)); };
+    const rolls = (f, build) => { const b = { ...build, frame: f.id, ...disc }; return wheels[0].some(r => !why('rims', r, b) && shod(r, b)); };
     const groups = cutBoxes(state, PARTS.drivetrain.filter(g => K.fits(g))), houses = [0, 1].map(() => ({ build: { ...STOCK }, group: groups.length ? from(groups, roll).parts : {} }));
     for (const [slot, n] of FLOOR[W.kind]) {
       const pool = cut(state, shop, slot, stock(shop, slot)).filter(p => !(p.id in state.owned[slot]));
