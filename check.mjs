@@ -10191,6 +10191,25 @@ if (!process.env.MAP) {
     console.log(bad.length ? `\nFAILED, the tunes:\n  ${bad.join('\n  ')}` : `\n${Object.keys(CUES).length} little tunes`);
     failed ||= bad.length > 0;
   }
+  {                           // the night train (night/line.js): its line keeps off the islands and takes no tight curve, a night calls everywhere once and comes home by morning, and there is a way to walk from one end of it to the other
+    const N = await import('./src/night/line.js'), { LAY } = await import('./src/chart.js'), { WALK } = await import('./src/night/walk.js'), bad = []; let was = null;
+    if (!N.hasLine) bad.push('it calls somewhere with no line');
+    for (let s = 0; s < N.LENGTH; s += 5) {
+      const p = N.placeAt(s); for (const id in LAY) if (Math.hypot(p.x - LAY[id][0] * N.SCALE, p.z - LAY[id][1] * N.SCALE) < N.radius(id) + 15) bad.push(`it runs over ${id}, ${s} m along`);
+      if (was) { const d = Math.atan2(Math.sin(p.yaw - was), Math.cos(p.yaw - was)); if (Math.abs(d) > 5 / 60) bad.push(`a curve too tight, ${s} m along`); } was = p.yaw;
+    }
+    for (const id of N.RING) {
+      const T = N.begin(id, 15), told = N.ahead(T), met = []; if (T.clock !== N.LEAVES) bad.push(`${id}: it doesn't wait for the evening`);
+      let secs = 0; for (; !T.last && secs < 3600; secs += 0.05) if (N.step(T, 0.05) === 'stopped') met.push([N.RING[T.at], T.clock]);
+      if (!T.last || T.clock > 9 || N.step(T, 60) !== null) bad.push(`${id}: the night doesn't end`);
+      if (met.map(m => m[0]).join() !== told.map(q => q.id).join() || met.some((m, i) => Math.abs(m[1] - told[i].clock) > 0.1)) bad.push(`${id}: it isn't where the conductor says, when they say`);
+      if (new Set(met.map(m => m[0])).size < N.RING.length - 1) bad.push(`${id}: it doesn't get to every island`);
+    }
+    for (const clock of [22, 1, 3.9]) if (N.begin('homespoke', clock).clock !== clock || !N.ahead(N.begin('homespoke', clock)).length) bad.push(`no train at ${clock}`);
+    const seen = new Set([0]), touch = (a, b) => Math.min(a[1], b[1]) - Math.max(a[0], b[0]) > 0.2 && Math.min(a[3], b[3]) - Math.max(a[2], b[2]) > 0; for (const i of seen) WALK.forEach((r, j) => { if (touch(WALK[i], r)) seen.add(j); }); if (seen.size !== WALK.length) bad.push('part of it can\'t be walked to');
+    console.log(bad.length ? `\nFAILED, the night train:\n  ${bad.slice(0, 9).join('\n  ')}` : `\nThe night train: ${(N.LENGTH / 1000).toFixed(1)} km round, ${N.RING.length} stops, home by ${N.oclock(N.ahead(N.begin('homespoke', 21)).at(-1).clock)}`);
+    failed ||= bad.length > 0;
+  }
   {                           // the generated sounds (recorded.js): each file there, none left over, a loop that joins, a street only where there are houses
     const fs = await import('fs');
     const { ONCE, PLACES, lapped } = await import('./src/recorded.js'), { streetAt } = await import('./src/earshot.js'), bad = [];

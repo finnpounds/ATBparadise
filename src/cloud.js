@@ -254,7 +254,7 @@ export function newGame(suffix = SAVE_TAG) {
   clearSave(localStorage, suffix); clearVisits(localStorage, suffix);
   if (mine?.settings) localStorage.setItem(riderKey(suffix), JSON.stringify({ settings: mine.settings, ...(mine.saveName && suffix === SAVE_TAG ? { saveName: mine.saveName } : {}) }));
   if (TEST) return;
-  localStorage.setItem(mapKey(suffix), 'tutorial'); sessionStorage.removeItem('altbike.back'); sessionStorage.removeItem('altbike.train');
+  localStorage.setItem(mapKey(suffix), 'tutorial'); for (const k of ['altbike.back', 'altbike.train', 'altbike.night']) sessionStorage.removeItem(k);
   if (session) { session.fresh = true; keep(); }
 }
 
