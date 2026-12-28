@@ -64,6 +64,8 @@ export function tuneFor(build, condition = {}) {
     shiftTime: 0.06 + 0.5 * (1 - gear.shift * (0.5 + 0.5 * drive)),
     byFeel: gear.lever === 'ratchet' ? 1 : gear.lever === 'friction' ? 1.4 : 0,   // no clicks in the back shifter: how far off each gear is first found (physics.js), less with a fine ratchet to hold it
     lever: gear.lever,                                       // for the sound: the shifter's mechanism (soundkit.js LEVERS)
+    clicks: gear.lever === 'barend' && p.shifters.type === 'downtube' ? 'downtube' : gear.lever === 'trigger' && p.shifters.speeds >= 10 ? 'modern' : gear.lever,   // and closer still, for its recording (recorded.js LEVER_TAKES)
+    cogset: p.cassette.kind === 'freewheel' && gear.cogs.length > 1 ? 'old' : Math.max(...gear.cogs) >= 42 ? 'wide' : 'ramped',   // how the chain crosses, for the sound: plain teeth, a dinner plate, or shaped ramps
     eff: (p.hubs.eff ?? 1) * (1 - 0.018 * (p.post.perch ?? 0) - 0.008 * (p.stem.cush ?? 0)) * (0.88 + 0.08 * c('chain') + 0.04 * c('cassette')),    // a dirty chain and worn cogs waste effort, and so do a hub gear's little cogs
     aero: 1.15 - 0.3 * (layout(p).lean - 10) / 52,          // sitting upright catches more wind
     // Mismatched levers lose power, and so do worn pads, a gummed-up cable, a worn rim and a bent wheel.
