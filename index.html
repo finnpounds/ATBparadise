@@ -406,6 +406,7 @@
     padding: 3px 5px; border-radius: 4px; pointer-events: none; }
   /* A rim's wheel sizes, in the corners at the foot of its picture, where the round of the rim leaves room. */
   #workshop span.rim { display: block; position: relative; }
+  #workshop svg.clicks { position: absolute; left: 4px; bottom: 6px; width: 20px; height: 20px; fill: rgba(19, 22, 21, .82); stroke: #fff; stroke-width: 2; pointer-events: none; } #workshop svg.clicks.yes { fill: #8fd694; } #workshop li.fitted svg.clicks { width: 14px; height: 14px; left: 1px; bottom: 1px; }
   #workshop span.sizes { position: absolute; left: 4px; right: 4px; bottom: 6px; display: grid; grid-template-columns: auto auto; justify-content: space-between; gap: 3px; pointer-events: none; }
   #workshop span.sizes em { float: none; margin: 0; justify-self: start; font: 800 11px/1 "Avenir Next", Arial, sans-serif; color: #fff; background: rgba(19, 22, 21, .82); padding: 3px 5px; border-radius: 4px; }
   #workshop span.sizes em:nth-child(even) { justify-self: end; }
@@ -419,7 +420,7 @@
   #workshop li.tile.on::after { content: '✓ On'; position: absolute; left: 50%; top: 0; transform: translate(-50%, -45%); padding: 2px 8px; border-radius: 999px; background: var(--orange); color: #fff; font: 800 10px/1.3 "Avenir Next", Arial, sans-serif; letter-spacing: .05em; text-transform: uppercase; }
   #workshop li.tile.on[data-mark]::after { content: attr(data-mark); white-space: nowrap; }
   #workshop li.locked { opacity: .5; }
-  #workshop small em, #workshop .card small em { float: none; margin: 0; font: inherit; font-weight: 700; } #workshop small em.yes, #workshop .card small em.yes { color: #8fd694; } #workshop small em.no, #workshop .card small em.no { color: #ff9d85; }   /* at a shop: goes on the bike, or not */
+  #workshop small em, #workshop .card small em { float: none; margin: 0; font: inherit; font-weight: 700; } #workshop small em.yes, #workshop .card small em.yes { color: #8fd694; } #workshop small em.no, #workshop .card small em.no { color: #ff9d85; } #workshop small em.but, #workshop .card small em.but { color: #ffc96b; }   /* at a shop: goes on the bike, or not */
   #workshop li.tile.locked { opacity: 1; background: rgba(255, 255, 255, .035); }
   #workshop li.tile.locked img { filter: grayscale(1); opacity: .5; }
   #workshop li.tile.locked b { color: #bdbfb8; } #workshop li.tile.locked small { color: #92968e; }
