@@ -13,3 +13,12 @@ export async function land() {
   (await from('grindspots')).layGrinds(bigKeep(HERDS, LAIRS)); (await from('pistes')).cutRuns(world);
   return HERDS;
 }
+
+// And the rest of the way, to everything there is but what people left (src/leftThings.js, tools/leftspots.mjs); with true that too, with null not the old railway either.
+export async function wholeLand(left = false) {
+  const HERDS = await land(), from = name => import(`../src/${name}.js`), world = await from('world'), venues = await from('venues');
+  (await from('horsecourse')).layHorsePlaces(world); (await from('hikes')).layHikes(world); (await from('boxspots')).layBoxes(); (await from('toproads')).layTopRoads(world); (await from('hobbyTowns')).layHobbyTowns(world); (await from('halfstep')).layHalfStep(world);
+  (await from('outPlaces')).layOut(world); (await from('ways')).layWays(world); (await from('discholes')).layDiscs(world, venues); (await from('damaspots')).layDama(world, venues); (await from('shotspots')).layShots(world, venues);
+  (await from('beachspots')).layBeach(world); (await from('campspots')).layCamps(world); if (left !== null) (await from('oldline')).layOldLine(world); if (left) (await from('leftThings')).layLeft(world); world.openLawns();
+  return HERDS;
+}
