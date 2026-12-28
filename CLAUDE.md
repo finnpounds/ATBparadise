@@ -64,12 +64,12 @@ This file is loaded into every session, so it holds only what every change needs
 | [skiing](docs/skiing.md) | Skis in winter: how they ride, the runs beside the lifts, lifts on skis, sliding the game's rails, `?ski`. |
 | [ski-town](docs/ski-town.md) | Last Chair, the ski town on Wrenchberg. |
 | [hikes](docs/hikes.md) | Footpaths, stairs, lookouts and slides on every island. |
-| [horses](docs/horses.md) | Riding the horses, and the places only a horse gets up. |
+| [horses](docs/horses.md) | Riding them, the places only a horse gets up. |
 | [railbike](docs/railbike.md) | The rail bike on Homespoke, its railway and quarry, and the echo (which the game never explains). |
 | [weather-adventures](docs/weather-adventures.md) | Homespoke's low tide road, frozen lake, snow day, fireflies, and how high the morning cloud lies. |
 | [cozy](docs/cozy.md) | Homespoke's sauna, balloon, night market, rain bar, phone box and leaf piles; its small places to do something at, the outdoor movie and tiny radio, Domino Street. |
 | [parts](docs/parts.md) | Frames, wheels, drivetrain, brakes, cables, stems, tyres, colours, framebuilding, paint: the rules and the catalogue. |
-| [bike-looks](docs/bike-looks.md) | Making bikes and parts look like the real ones. Looks only, for the most part. |
+| [bike-looks](docs/bike-looks.md) | Making bikes and parts look like the real ones. |
 | [garage-shops](docs/garage-shops.md) | Workshops, shelves, parts runs, complete bikes, the stand and frame pile at home, frame papers, sharing, looking at other people's bikes. |
 | [finds-bags](docs/finds-bags.md) | Stashes, drops, the ruler, racks and bags, what you carry, mail home, unlimited inventory. |
 | [awards-passport](docs/awards-passport.md) | What keeps count of what you do, and what it pays. |
@@ -83,6 +83,7 @@ This file is loaded into every session, so it holds only what every change needs
 | [people](docs/people.md) | Riders, breakdowns, hangouts and the bar, seshing, favours, group rides, the weekend, how people move. |
 | [rider-photos](docs/rider-photos.md) | What the rider wears; photo mode, replay, cameras. |
 | [weather-seasons](docs/weather-seasons.md) | Day and night, rain and puddles, climates, months, snow, winter crews. |
+| [art](docs/art.md) | Sculptures, who makes them, mirrors. |
 | [scenery](docs/scenery.md) | Sky, clouds, far views, water, trees, plants, view distance, the headlamp. |
 | [wildlife](docs/wildlife.md) | Songbirds and birding, horses, cows, wildflowers. Legends are in awards-passport.md, frogs and turtles in water.md. |
 | [speed](docs/speed.md) | Draw calls, triangles, what was measured, what to do with new props. |
