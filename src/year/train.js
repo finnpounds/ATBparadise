@@ -43,7 +43,7 @@ const ASLEEP = { seat: 2, asleep: true, who: wear({ head: 'mill-cap', top: 'flan
 export const CHRIS = { seat: 1, knits: true, who: wear({ top: 'fair-isle', bottoms: 'jeans-rolled', shoes: 'boots', carry: 'scarf' }, { hair: 'curly', hairColor: 'ginger', beard: 'full', skin: 1, height: 174 }) };
 // The scarf got finished: on every train after the first the sleeper has it on, and nobody else is there (Finn, 2026-12-27, of Chris: "the fact that he's on every train ride is a little weird").
 const ASLEEP2 = { ...ASLEEP, who: wear({ head: 'mill-cap', top: 'flannel-red', over: 'chore-coat', bottoms: 'work-pants', shoes: 'boots', carry: 'scarf' }, { hairColor: 'white', beard: 'moustache', skin: 1 }) };
-const COOL = { ...ASLEEP, who: wear({ head: 'mill-cap', top: 'tee-cream', bottoms: 'g-shorts', shoes: 'boots' }, { hairColor: 'white', beard: 'moustache', skin: 1 }) };      // July
+const COOL = { ...ASLEEP, who: wear({ head: 'mill-cap', top: 'tee-sky', bottoms: 'g-shorts', shoes: 'boots' }, { hairColor: 'white', beard: 'moustache', skin: 1 }) };      // July
 // Rain on the glass, as seen from inside: beads that sit, and runs that go back along it, faster the faster the train.
 const RAIN = { uniforms: { t: { value: 0 }, slant: { value: 1 }, wet: { value: 1 } }, transparent: true, depthWrite: false, vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
   fragmentShader: `varying vec2 u; uniform float t, slant, wet;
