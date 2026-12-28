@@ -503,7 +503,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     const no = step(id === 'none' ? `Left the ${S.say(of)} off` : `Fitted the ${title(part)}`, () => S.fit(state, of, id));
     if (no) return say('Does not fit', no);
     if (WHEEL.includes(of)) state.true = 1;   // built on your own bench
-    sound.clank?.();
+    sound.fitted?.(of, of === 'grips' && /tape/i.test(part?.name ?? ''));
     stood(id === 'none' ? null : of);
     const left = S.toFit(state).length;
     if (!left) say('Finished', `The ${bikeName(state.build)} is whole. Ride it, or keep changing parts.`);
@@ -2123,7 +2123,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     }
     const k = e.target.dataset.fit;
     if (!k) return;
-    remember(`fit ${k}`);
+    remember(`fit ${k}`); if (k === 'psi') sound.pumpUp?.();
     putBuild({ ...getBuild(), fit: { ...fitOf(getBuild()), [k]: +e.target.value } });
     rebuild();
     showStats(getBuild());                 // pressure changes the ride numbers
@@ -2514,7 +2514,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         state.caps += got;
         say(gone.length === 1 ? 'Sold a duplicate' : `Sold ${gone.length} duplicates`, `${got} cap${got === 1 ? '' : 's'}`);
       }
-      if (d.service === 'true') { state.caps -= TRUE_PRICE; state.true = 1; }
+      if (d.service === 'true') { state.caps -= TRUE_PRICE; state.true = 1; sound.trued?.(); }
       if (d.service === 'full') { const o = service(shop, state); if (o) { serviced(state, o); sound.tuneUp(); say('Full service', 'Good as new. Mind the first corner, the brakes bite'); } }
       if (d.service === 'wash') { state.caps -= WASH_PRICE; state.dirt = 0; }
       if (offer) { rebuild(); say(ours ? `Bought for the ${ours.bike.name} · ${S.toFit(ours.at).length} to go` : d.buy ? `Bought · ${Math.round(offer.condition * 100)}% condition · in your spares` : 'Taken from the free bin', title(PARTS[offer.slot].find(q => q.id === offer.id))); }

@@ -10589,11 +10589,13 @@ if (!process.env.MAP) {
   }
   {                           // the generated sounds (recorded.js): each file there, none left over, a loop that joins, a street only where there are houses
     const fs = await import('fs');
-    const { ONCE, PLACES, lapped } = await import('./src/recorded.js'), { streetAt } = await import('./src/earshot.js'), bad = [];
+    const { ONCE, PLACES, LEVER_TAKES, SKIDS, BELLS, FITTING, lapped } = await import('./src/recorded.js'), { streetAt } = await import('./src/earshot.js'), bad = [];
     const want = [...Object.entries(ONCE).flatMap(([k, [n]]) => n > 1 ? Array.from({ length: n }, (_, i) => `${k}_${String(i + 1).padStart(2, '0')}.mp3`) : [`${k}.mp3`]), ...Object.keys(PLACES).map(k => `${k}.mp3`)];
     const have = fs.readdirSync(new URL('sounds/made/', import.meta.url)).filter(f => f.endsWith('.mp3'));
     for (const f of want) if (!have.includes(f)) bad.push(`sounds/made/${f} is missing`);
     for (const f of have) if (!want.includes(f)) bad.push(`sounds/made/${f} is played by nothing`);
+    for (const k of [...Object.values(LEVER_TAKES).flat(), ...Object.values(BELLS), ...Object.values(FITTING)]) if (!ONCE[k]) bad.push(`${k} is asked for and is no sound`);
+    for (const k of Object.values(SKIDS)) if (!PLACES[k]) bad.push(`${k} is asked for and is no loop`);
     const wave = Float32Array.from({ length: 80000 }, (_, i) => Math.sin(i * 0.0137)), x = lapped(wave, 8000);
     if (Math.abs(x.at(-1) - x[0]) > 0.03) bad.push('a loop does not join its own start');
     const houses = n => Array.from({ length: n }, (_, i) => ({ x: i * 4, z: 0 }));
