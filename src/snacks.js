@@ -11,6 +11,7 @@
 // (state.cig), and of the snack being eaten (state.bite) and the coffee being drunk (state.cup), each 0 to 1 left.
 // Names are real, as text only.
 
+import { FUN_STORE } from './pockets.js';
 import { STOVES, SPOON, FIRESIDE_STORE, hasStove, giveStove, hasCarved, potLuck } from './fireside.js';
 import { TRIP } from './glowcap.js';
 import { ROASTS, ROAST_POTS, MILLS, MUGS, addBeans, useBeans, giveMug } from './roasts.js';
@@ -319,6 +320,7 @@ export const STORE = [
   ...Object.entries(FILMS).filter(([, f]) => f.price).map(([id, f]) => ({ key: `film.${id}`, group: 'Film', name: `${f.name}, a roll of ${EXPOSURES}`, note: f.note, price: f.price, give: s => addRoll(s, id) })),
   ...Object.entries(AMMO).map(([id, a]) => ({ key: `ammo.${id}`, group: 'For the slingshot', name: `${a.name}, ${a.n} in a pouch`, note: a.note, price: a.price, give: s => { const g = s.gear ??= freshGear(); addAmmo(g, id); g.pouch = id; } })),
   ...FIRESIDE_STORE,
+  ...FUN_STORE,
 ];
 
 // The counter's aisles (Finn, 2026-12-21: "categories, so it's not just like all the items at once"; then "have the aisles be

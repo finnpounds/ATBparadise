@@ -37,6 +37,8 @@ import * as KD from './kendama.js';
 import * as KS from './kenstats.js';
 import { createFilmGame } from './filmgame.js';
 import { createCircling } from './circling.js';
+import { createPocketPlay } from './pocketPlay.js';
+import { FUN, funOf, funBest } from './pockets.js';
 import { VIDEO, videosOf, videoOf, theirVideo } from './filming.js';
 import { kenModel, dress, kenPose, kenEvent, poseKen, hangString, springTo } from './kenMesh.js';
 import { PARTS } from './catalogue.js';
@@ -774,11 +776,12 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       if (T && go < 0.1 && !air && !inEyes) { const A = thrower(s, throwS < 0 ? T.hand : 1, T.pull, T.thru, body.rotation.y); foot.set(A.foot[0] * k, A.foot[1], A.foot[2] * k); toe = A.toe; }
       if (W) foot.set(s * 0.17 * k, 0.07, (s > 0 ? 0.14 : -0.12) * k);
       if (sat) { foot.lerp(V(s * 0.15 * k, 0.07, (0.5 + Math.max(0, 0.46 - seatY) * 0.6) * k), sat); toe *= 1 - sat; }   // sat with the feet out in front
+      if (o.kick?.s === s) { foot.lerp(V(o.kick.at[0] * k, o.kick.at[1] * k, o.kick.at[2] * k), o.kick.w); toe *= 1 - o.kick.w; }   // the footbag (pocketPlay.js)
       const flat = bod.lie ? lying(s, bod.lie) : null;
       if (flat) { foot.lerp(V(flat.foot[0] * k, Math.max(0.07, seatY - 0.04), flat.foot[2] * k), flat.legs); toe = flat.toe; }
       if (wet) foot.lerp(V(s * (0.12 + 0.1 * Math.max(0, Math.sin(o.stroke))) * k, 0.1 + 0.12 * o.moving * Math.max(0, Math.sin(o.stroke)), (0.05 - 0.1 * o.moving) * k + 0.12 * k * Math.sin(o.stroke * 2 + (s > 0 ? Math.PI : 0)) * (1 - 0.5 * o.moving)), wet);   // a slow kick
       if (rope) foot.set(s * 0.07 * k, 0.07 + 0.62 * k * (o.tuck || 0), (0.06 + 0.26 * (o.tuck || 0)) * k);
-      const knee = joint(hip, foot, 0.44 * k, 0.47 * k, V(s * 0.1, sat, 1));
+      const knee = joint(hip, foot, 0.44 * k, 0.47 * k, V(s * (0.1 + (o.kick?.s === s ? 1.1 * o.kick.w : 0)), sat, 1));
       bone(L.thigh, hip, knee); bone(L.shin, knee, foot);
       L.knee.position.copy(knee);
       L.shoe.position.set(foot.x, foot.y - 0.05, foot.z + 0.04); L.shoe.rotation.x = toe;
@@ -5111,7 +5114,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
   const smallAt = (P, r) => { const q = small?.here(P.x, P.z, r); return q && { name: q.name, say: q.say, label: q.label, small: true, go: q.play ? () => startSmall(q.play) : q.card ? () => { const c = q.card(startSmall); openGame(c.title, c.rows); } : q.go }; };
   function playFrame(dt, aim) {
     footUI(false); chip('', false); held.visible = false; mouseDX = mouseDY = 0;
-    if (!fingers()) Object.assign(panel.style, { top: 'auto', bottom: '64px' });     // the words low: what is worth looking at is up in the sky
+    if (!fingers() && !mode.play.high) Object.assign(panel.style, { top: 'auto', bottom: '64px' });     // the words low: what is worth looking at is up in the sky
     if (!mode.play.frame(smallKit, dt, aim)) { smallDone(); mode.wait = 0.25; footCam = me.rotation.y; footPitch = 0; me.position.y = ground(me.position.x, me.position.z); walker.vx = walker.vz = walker.vy = 0; snap = true; }
     wasA = aim.a; wasB = aim.b; wasAct = aim.act; wasBag = true;
   }
@@ -5832,6 +5835,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
   }
   function fireTiles() {
     const p = pantry(state), sit = mode?.seat ? '' : 'Sits you down: ', c = p.carved ?? {}, out = [];
+    if (!mode?.seat?.cook) for (const id of funOf(state)) out.push({ icon: FUN[id].icon, name: FUN[id].name, note: `${FUN[id].note}${funBest(state, id) ? `. Your best: ${pocketPlay.best(id)}` : ''}`, go: () => startSmall(pocketPlay[id]) });
     for (const id of tunesOf(state)) out.push({ icon: TUNES[id].icon, name: TUNES[id].name, note: `${sit}${TUNES[id].note}`, go: () => startWork({ kind: 'play', what: id, i: 0, n: 0, stroke: 0, folk: [], view: [0.45, 0.16, 2.1, -0.1, 0.72, 0.1] }) });
     if (p.smores > 0) {
       const why = state.bite > 0 ? `Finish the ${(SNACKS[state.now.snack] ?? SNACKS.clif).name} first` : coals() ? '' : 'It takes a fire that is going, or a twig stove';
@@ -6531,6 +6535,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
   // ---- The kendama circle (circle.js, circling.js): whoever is about joins you while you play. ----
   let circleAbout = { riders: [], hang() {}, leave() {}, busy: () => true, fire: () => null, music: () => null };   // main.js: who is about, and what they are at
   const jam = window.circle = createCircling({ scene, camera, sound, toast, talked, film, about: () => circleAbout });
+  const pocketPlay = createPocketPlay({ scene, state, sound, toast, earn, save, circle: jam });
   function circleOver(was) {
     if (!was?.played.length) return;
     for (const { r, t } of was.played) if (r && t > 20) meetNow(r);              // a while playing together is time spent together

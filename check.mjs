@@ -5309,6 +5309,31 @@ if (OPEN.includes(MAP_ID)) {
   expect(!bad.length, `the field kit: ${bad.join('; ')}`);
 }
 
+// ---- Pocket things (pockets.js, pocketPlay.js): the boomerang comes back in any wind thrown the way the words say, the footbag comes down to a foot, the cards are all there and can be won. ----
+{
+  const K = await import('./src/pockets.js');
+  let worst = 0, wide = 360;
+  for (const blows of [0, 1.5, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 8, 14]) for (const from of [0, 2.1]) {
+    const w = K.boomWind([Math.sin(from) * blows, Math.cos(from) * blows]), { a, d, hard } = K.boomBest(w); worst = Math.max(worst, d);
+    let ok = 0; for (let i = -90; i < 90; i++) if (Math.hypot(...K.boomEnds(a + i * Math.PI / 180, hard, w)) < 6) ok++; wide = Math.min(wide, ok);
+  }
+  expect(worst < 3, `a boomerang thrown the way the words say comes down ${worst.toFixed(1)} m off`);
+  expect(wide >= 30, `only ${wide} degrees of throws bring the boomerang within a short run`);
+  const B = K.newSack(); let kept = 0;
+  for (; kept < 40; kept++) { K.send(B, Math.sin(kept) * 0.4, Math.cos(kept * 2) * 0.4, K.SACK.each); const t = K.due(B); for (let k = 0; k < Math.round(t * 60); k++) K.sackFall(B, 1 / 60); if (!K.touch(B, 0, 0)) break; }
+  expect(kept === 40, `the footbag was not at a foot after ${kept} kicks`);
+  const dice = (s => () => (s = s * 16807 % 2147483647) / 2147483647)(9); let won = 0;
+  for (let n = 0; n < 1000; n++) {
+    const g = K.deal(dice), all = [...g.piles.flat(), g.top, ...g.stock]; if (new Set(all).size !== 52) expect(false, 'a card is missing from the deck');
+    for (;;) { const i = g.piles.findIndex(p => p.length && K.goes(p.at(-1), g.top)); if (i >= 0 ? !K.playPile(g, i) : !K.turnUp(g)) break; }
+    if (!K.cardsLeft(g)) won++; else expect(K.stuck(g), 'the cards stop with a card still to play');
+  }
+  expect(won > 250 && won < 750, `playing the first card that goes wins ${won} of 1000 deals`);
+  const bag = {}; for (const id of Object.keys(K.FUN)) { K.giveFun(bag, id); K.giveFun(bag, id); } expect(K.funOf(bag).length === 4 && K.funScore(bag, 'boom', 3) && !K.funScore(bag, 'boom', 3) && K.funBest(bag, 'boom') === 3, 'the bag of pocket things does not keep them');
+  console.log(`Pocket things: the boomerang comes down ${worst.toFixed(1)} m off at worst, ${wide} degrees of throws within a run of it; cards won ${won} of 1000 by the first that goes`);
+}
+
+
 // Songbirds (birds.js): birds turn up along the trails in every season, sit on a real branch or the ground (never inside it or
 // in the water), fly off from a bike coming at them, and the life list pays once a kind.
 {
