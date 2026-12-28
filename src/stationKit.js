@@ -1,6 +1,6 @@
 // What stations are made of: platforms, iron columns, canopies with pointed boards, clocks, lamps, benches, signals, luggage. For the houses' builder (homeMesh.js Kit), in the platform's frame: x along it,
 // z toward the train, y 0 the ground. depots.js puts them together, a way for each island. Looks only.
-import { rgb, WHITE, IRON, WOOD, STONE, MODES } from './homeMesh.js';
+import { rgb, IRON, WOOD, STONE, MODES } from './homeMesh.js';
 
 export const TOP = 0.25;                                // m: the platform's top over the ground, as it always was (floors.js)
 
@@ -62,13 +62,14 @@ export function signal(k, x, z, c, { tall = 5.2, y = 0, off = true } = {}) {
   k.at(x, y + tall - 0.55, z + 0.13, 0, () => { k.box(1.25, 0.24, 0.03, 0xc23b2c, 0.62, 0, 0); k.box(0.14, 0.245, 0.034, 0xf4efe4, 0.98, 0, 0); k.lamp(-0.18, -0.02, 0.05, { size: 0.12, tall: 0.14, color: MODES.green, reach: 1.4, hang: false }); }, 0, off ? 0.7 : 0);
   for (let i = 0; i < 7; i++) k.box(0.3, 0.03, 0.03, IRON, x, y + 0.5 + i * 0.5, z - 0.14);
 }
-// The platform: 2 m lengths, each at its own level (ys), a dressed edge and a painted line.
-export function platform(k, ys, c, { edge = 0xe8e2d2, line = 0xe8c547, to = 10, joint = 0.9, skirt = rgb(c, 0.75) } = {}) {
-  const n = 10 + Math.max(0, Math.round((to - 10) / 2));
-  for (let i = 0; i < n; i++) {
-    const a = -9 + i * 2, w = i === n - 1 ? to - (a - 1) : 2, x = a - 1 + w / 2, y = (ys[Math.min(9, i)] ?? 0) + TOP;
+// The platform: 2 m lengths from a0, each at its own level (ys), a dressed edge and a painted line. from, to: where it goes on beside the house, at the level of that end.
+export function platform(k, ys, c, { a0 = -10, from = a0, to = a0 + ys.length * 2, edge = 0xe8e2d2, line = 0xe8c547, joint = 0.9, skirt = rgb(c, 0.75) } = {}) {
+  const a1 = a0 + ys.length * 2, parts = ys.map((y, i) => [a0 + i * 2, a0 + i * 2 + 2, y]);
+  for (let a = a1; a < to - 0.01; a += 2) parts.push([a, Math.min(to, a + 2), ys.at(-1)]); for (let a = a0; a > from + 0.01; a -= 2) parts.push([Math.max(from, a - 2), a, ys[0]]);
+  for (const [l, r, y0] of parts) {
+    const w = r - l, x = (l + r) / 2, y = y0 + TOP;
     k.box(w, 1.2, 3.5, skirt, x, y - 0.62, 2.75, 'du');
-    for (let u = 0; u < 2; u++) for (let v = 0; v < 3; v++) { const q = rgb(c, joint + k.r() * (1.08 - joint)); k.quad([x - w / 2 + u * w / 2, y, 1 + (v + 1) * 0.96], [x - w / 2 + (u + 1) * w / 2, y, 1 + (v + 1) * 0.96], [x - w / 2 + (u + 1) * w / 2, y, 1 + v * 0.96], [x - w / 2 + u * w / 2, y, 1 + v * 0.96], q); }
+    for (let u = 0; u < 2; u++) for (let v = 0; v < 3; v++) { const q = rgb(c, joint + k.r() * (1.08 - joint)); k.quad([l + u * w / 2, y, 1 + (v + 1) * 0.96], [l + (u + 1) * w / 2, y, 1 + (v + 1) * 0.96], [l + (u + 1) * w / 2, y, 1 + v * 0.96], [l + u * w / 2, y, 1 + v * 0.96], q); }
     k.box(w - 0.015, 0.16, 0.62, edge, x, y - 0.075, 4.22, 'kd'); k.box(w, 0.012, 0.12, line, x, y + 0.008, 4.02, 'd');
   }
 }
@@ -95,7 +96,7 @@ export function fan(k, id, x, y, r, trim, { full = false, spokes = 7, z = 0.04, 
   if (!full) k.box(r * 2 + rim * 2, 0.12, 0.12, trim, x, y - 0.02, z); k.rod([x, y, z], [x, y, z + 0.1], hub, hub, 10, trim);
 }
 // A row of n round arches on square piers from x0 to x1, standing on z, `deep` thick.
-export function arcade(k, x0, x1, n, z, c, { y0 = TOP, spring = 1.9, top = 3, deep = 0.36, pier = 0.34, cap = rgb(c, 1.12), z2 = null } = {}) {
+export function arcade(k, x0, x1, n, z, c, { y0 = TOP, spring = 1.9, top = 3, deep = 0.36, pier = 0.34, cap = rgb(c, 1.12) } = {}) {
   const w = (x1 - x0 - pier) / n, r = (w - pier) / 2, N = 10, F = z + deep / 2, B = z - deep / 2;
   for (let i = 0; i <= n; i++) { const x = x0 + pier / 2 + i * w; k.box(pier, spring - y0 + 0.6, deep, c, x, (spring + y0 - 0.6) / 2, z, 'ud'); k.box(pier + 0.1, 0.1, deep + 0.1, cap, x, spring - 0.05, z); k.box(pier + 0.08, 0.2, deep + 0.08, cap, x, y0 + 0.1, z, 'd'); }
   for (let i = 0; i < n; i++) {

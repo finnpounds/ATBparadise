@@ -4,6 +4,7 @@
 //
 // The frame, as in main.js: `a` along the platform (-10 to 10), `b` from where you stand toward the train; the platform is b 1 to 4.5, the middle of the track b 6.4.
 // LINES[map]: { exit: which end the rails leave by, 1 or -1; way: [[x, z], ...] the corners it is bent round; end: 'sea' or 'tun'; works: what it stands on; deck: metres over the water;
+//   halt: how far out there is another platform, for nobody (stationLife.js);
 //   seat: how far out along it you can walk or ride, to a stage with a bench }.
 // RAILS, once laid: { pts: [{ s, x, z, y, g, c, ux, uz }], len, open (where the open air ends), portal, seat, works }. y is the ground the sleepers lie on; c how far that is over the land.
 import { MAP_ID } from './maps.js';
@@ -12,7 +13,7 @@ import { profile, STEP } from './railway.js';
 export const TRACK_B = 6.4, HALF_WIDE = 1.75;
 export const LINES = {
   tutorial: { exit: -1, way: [[-278.4, 158], [-330, 118], [-440, 70], [-760, -260], [-1300, -1300]], end: 'sea', works: 'timber', deck: 3.4, seat: 192 },
-  paradise: { exit: -1, way: [[11.4, 240], [60, 305], [170, 330], [300, 372], [430, 395], [570, 400], [700, 470], [840, 540], [1000, 600]], end: 'tun', works: 'timber', deck: 4.4 },
+  paradise: { exit: -1, way: [[11.4, 240], [60, 305], [170, 330], [300, 372], [430, 395], [570, 400], [700, 470], [840, 540], [1000, 600]], end: 'tun', works: 'timber', deck: 4.4, halt: 227 },
   bridges: { exit: 1, way: [[-28.4, 70], [-52, 130], [-20, 210], [60, 300], [150, 400], [200, 460]], end: 'tun', works: 'timber' },
   driftless: { exit: 1, way: [[90, 192.6], [30, 197], [-30, 197], [-110, 190], [-200, 180]], end: 'tun', works: 'stone' },
   fellsisland: { exit: 1, way: [[-575, 111.6], [-680, 100], [-900, 130], [-1700, 420]], end: 'sea', works: 'iron', deck: 4.6, seat: 170 },
@@ -48,7 +49,8 @@ const BAYS_AT = {
   ridgegap: { a: 7.2, b: -7.5, turn: Math.PI / 2, a0: -6, a1: 6, start: 5, back: 6.4, coach: [-0.6, 10] },     // Gap Mills: beside the depot, its nose at the Rail Trail and the tunnel behind it
   dropout: { a: 13.5, b: 0, turn: 0 },                                            // the road runs up to the station and stops: the platform is beside it, and the rails cross its end
 };
-export const BAY = { a0: -10, a1: 10, start: 20, back: 20, coach: [-4, 13], ...BAYS_AT[MAP_ID] };
+export const bayOf = id => ({ a0: -10, a1: 10, start: 20, back: 20, coach: [-4, 13], ...BAYS_AT[id] });
+export const BAY = bayOf(MAP_ID);
 export const ownPlatform = !!BAYS_AT[MAP_ID];
 // The station as it is drawn: where its platform is measured from.
 export const placeOf = S => { if (!ownPlatform) return S; const [x, z] = frameOf(S)(BAY.a, BAY.b); return { ...S, x, z, facing: S.facing + BAY.turn }; };
@@ -117,30 +119,37 @@ export function layStations(world, S0, told = false) {
     };
     const g = W.pts.map(p => p.g), free = g.map(() => null), grade = L.grade ?? (tun ? 0.06 : 0.05);
     const best = profile(g, free, grade, cost);
-    if (!best && globalThis.whyNot) globalThis.whyNot(W.pts, m => profile(g.slice(0, m), free.slice(0, m), grade, cost));   // (a route being tried out: where it can go no further)
     if (best) {
       W.pts.forEach((p, k) => { p.y = best.y[k]; p.c = p.y - p.g; p.fall = p.y - p.low; });
       const in_ = tun ? W.pts.findIndex(p => p.c < -0.12) : -1, deep = in_ < 0 ? -1 : W.pts.findIndex((p, k) => k >= in_ && p.c <= -UNDER + 0.1);
-      RAILS = { ...W, end: L.end, works: L.works, exit: L.exit, open: in_ < 0 ? W.len : W.pts[in_].s, portal: in_ < 0 ? null : { s: W.pts[in_].s, deep: W.pts[deep < 0 ? n : deep].s }, seat: L.seat ?? null };
+      const mouth = in_ < 0 ? W.len : Math.max(1, W.pts[in_].s - 3);           // (it stands a little before the hill does, or the slope would come out of it)
+      RAILS = { ...W, end: L.end, works: L.works, exit: L.exit, open: mouth, portal: in_ < 0 ? null : { s: mouth, deep: W.pts[deep < 0 ? n : deep].s }, seat: L.seat ?? null };
       build(world);
     }
   }
-  const H = HOUSES[MAP_ID];
+  // Nothing grows or lies on the straight track, nor where the house and a platform of our own stand.
+  const H = HOUSES[MAP_ID], e = L?.exit ?? 1, ground = (a0, a1, b0, b1, m) => { world.clearTrees((X, Z) => { const [a, b] = toFrame(STATION, X, Z); return a > a0 - m && a < a1 + m && b > b0 - m && b < b1 + m; }); for (let b = b0 + 0.6; b < b1; b += 1.2) world.clearLanes([[...at(a0, b), ...at(a1, b), 1.2]]); };
+  LANES.push([...at(-e * BAY.back, TRACK_B), ...at(e * BAY.start, TRACK_B), 2.2], ...(RAILS?.pts ?? []).slice(1).filter(p => p.s <= RAILS.open && p.fall < 1.3).map((p, i) => [RAILS.pts[i].x, RAILS.pts[i].z, p.x, p.z, 2.2]));
+  world.clearLanes(LANES.slice(0, 1));
+  for (const [ax, az, bx, bz] of LANES) { const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 2.5); for (let i = 0; i < n; i++) world.MOWN.push([lerp(ax, bx, i / n), lerp(az, bz, i / n), 2.3]); }   // and the long grass keeps off them (meadow.js)
   if (H) {
     const [x, z] = at((H.a0 + H.a1) / 2, (H.b0 + H.b1) / 2), s = Math.sin(STATION.facing), c = Math.cos(STATION.facing), top = floorY(world, STATION, bare) + 0.25;
-    world.clearTrees((X, Z) => { const dx = X - STATION.x, dz = Z - STATION.z, a = dx * c - dz * s, b = dx * s + dz * c; return a > H.a0 - 2.5 && a < H.a1 + 2.5 && b > H.b0 - 2.5 && b < 9; });
+    ground(H.a0, H.a1, H.b0, 4.5, 3); world.MOWN.push([x, z, Math.hypot(H.a1 - H.a0, H.b1 - H.b0) / 2 + 0.6]);
     world.addSolid(x, z, s, c, (H.a1 - H.a0) / 2, (H.b1 - H.b0) / 2);
     const m = H.a0 > 0 ? (BAY.a1 + H.a1) / 2 : (BAY.a0 + H.a0) / 2;
     world.setFloors([{ k: 'station', x: at(m, 2.85)[0], z: at(m, 2.85)[1], s, c, hw: H.a0 > 0 ? (H.a1 - BAY.a1) / 2 : (BAY.a0 - H.a0) / 2, hd: 1.65, y: top, fall: 0, stone: true }]);
   }
   if (ownPlatform && RAILS) {
-    world.clearTrees((X, Z) => { const [a, b] = toFrame(STATION, X, Z); return a > BAY.a0 - 2 && a < BAY.a1 + 2 && b > -1.5 && b < 9.5; });
+    ground(BAY.a0, BAY.a1, 0.6, 8.5, 1.5);
     const s = Math.sin(STATION.facing), c = Math.cos(STATION.facing), ys = levels(world, STATION, bare);
     world.setFloors(ys.map((y, i) => { const [x, z] = at(BAY.a0 + 1 + i * 2, 2.75); return { k: 'station', x, z, s, c, hw: 1, hd: 1.75, y: y + 0.25, fall: 0, stone: true }; }));
   }
   world.feetAt(was);
   return RAILS;
 }
+// On the rails, where they lie on the land: no flowers there (flowers.js).
+const LANES = [];
+export const onTrack = (x, z) => LANES.some(([ax, az, bx, bz, r]) => { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - ax - dx * t, z - az - dz * t) < r; });
 export const toFrame = (S, x, z) => { const fx = Math.sin(S.facing), fz = Math.cos(S.facing), dx = x - S.x, dz = z - S.z; return [dx * fz - dz * fx, dx * fx + dz * fz]; };
 // The ground under each 2 m of the platform, at its highest.
 export const levels = (world, S, bare = (x, z) => world.height(x, z, false)) => { const at = frameOf(S); return Array.from({ length: (BAY.a1 - BAY.a0) / 2 }, (_, i) => { const a = BAY.a0 + 1 + i * 2; return Math.max(...[[a - 1, 1], [a + 1, 1], [a - 1, 4.5], [a + 1, 4.5]].map(p => bare(...at(...p)))); }); };
@@ -163,6 +172,14 @@ function build(world) {
     if (Math.max(Math.abs(x), Math.abs(z)) < world.HALF) world.addSolid(x, z, ux, uz, 1.7, R.works === 'stone' ? 0.9 : 0.35, Infinity, y - 0.4);
   }
   // Its deck, to ride out on: over the land's hollows, and over the water as far as the stage with the bench.
+  // A halt of its own out along the line, on its right going out: { x, z, facing, y } as a station's, its platform a -4.2 to 4.2.
+  const h = LINES[MAP_ID].halt;
+  if (h) {
+    const [x, z, , ux, uz] = onRails(h), facing = Math.atan2(uz, -ux), S = { x: x - uz * TRACK_B, z: z + ux * TRACK_B, facing }, at = frameOf(S), s = Math.sin(facing), c = Math.cos(facing);
+    let y = -Infinity; for (let a = -4.2; a <= 4.2; a += 1.05) for (const b of [1.9, 3.2, 4.5]) y = Math.max(y, world.height(...at(a, b), false));
+    const m = at(0, 3); world.clearTrees((X, Z) => Math.hypot(X - m[0], Z - m[1]) < 8); for (let b = 0.5; b < 6; b += 1.2) world.clearLanes([[...at(-5, b), ...at(5, b), 1.2]]); world.MOWN.push([m[0], m[1], 5.5]);
+    R.halt = { ...S, y: y + 0.12, s: h }; floors.push({ k: 'station', x: at(0, 3.2)[0], z: at(0, 3.2)[1], s, c, hw: 4.2, hd: 1.3, y: R.halt.y, fall: 0, stone: true });
+  }
   const wide = R.seat ? Math.min(R.seat + 4, near) : near;
   for (let k = 1; k < R.pts.length && R.pts[k].s <= wide; k++) {
     const a = R.pts[k - 1], b = R.pts[k]; if (a.fall < 0.25 && b.fall < 0.25) continue;

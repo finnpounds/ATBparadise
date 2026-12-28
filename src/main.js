@@ -2767,7 +2767,7 @@ const chairAt = new THREE.Object3D();
 // Every frame: the trains along their lines (trains.js) and each lift's chairs, cabins or boat.
 let movedAt = 0, fourTen = null;
 const moveChairs = now => {
-  trains.step(now); metro.step(now, nightNow);
+  trains.step(now, nightNow); metro.step(now, nightNow);
   if (viaduct && now > movedAt) (fourTen ??= window.fourTen = viaduct.createFourTen(scene, sound)).frame(Math.min(0.1, (now - movedAt) / 1000), state.clock, activities.standing() ?? bike, hobbies.lamps(state).length);
   if (dead) dead.hang(hobbies.lamps(state), nightNow);
   machineThings.frame(Math.min(0.1, (now - movedAt) / 1000), camera.position, nightNow, state.wind ? blowing(state.wind) : undefined);
@@ -3567,6 +3567,7 @@ riders.about(() => {
   return Math.hypot(bike.vx, bike.vz) < 0.5 ? { ...stoodAbout, bikes: [...stoodAbout.bikes, bikeBox(bike.x, bike.z, bike.heading)] } : stoodAbout;
 });
 // Hangouts (hangouts.js): the crowd go hub to hub, the bar's yard, fires, campsites and porches; some nights a party at the bar.
+const stationLife = window.stationLife = !SECOND && railStation ? (await import('./stationLife.js')).createStationLife({ scene, coach, state, you: () => activities.standing() ?? bike, speak: (n, words) => talkCard(n, words) }) : null;
 const hangouts = createHangouts(riders), hubLooks = createHubLooks({ scene, world, HUBS, WOODS, ground: bareAt, more: [...ourTown?.fires ?? [], ...lastChair?.fires ?? []] });
 const motelLooks = createMotelLooks({ scene, MOTELS, ground: bareAt });
 // The light every lit window lays on the street, but Homespoke's own houses', which lay theirs themselves (windowlight.js).
@@ -4679,7 +4680,7 @@ function placeOnFoot(x, z) {
   const stop = stopHere(x, z);
   if (stop) return put(stop.n, stopOffer(state, stop), () => useStopHere(stop));
   const canoe = boating.launchHere(x, z);
-  let ours = null; homeDays?.offers(x, z, (label, go, more) => { ours ??= { label, go, more }; });      // Homespoke's boat, table, huts and sleds (homeDays.js)
+  let ours = null; for (const o of [homeDays, stationLife]) o?.offers(x, z, (label, go, more) => { ours ??= { label, go, more }; });      // Homespoke's boat, table, huts and sleds (homeDays.js)
   if (ours) return carried(ours.more?.note ?? 'Here', `: ${ours.label}`, ours.go);
   if (canoe) return carried(`A canoe on ${canoe.name}`, 'takes it out', () => boating.takeCanoe(canoe));
   if (groupHere(x, z)) return put(gang.ride.name, `rides with ${gang.names}`, groupMenu);
@@ -7186,6 +7187,7 @@ function offersHere() {
   if (stop) add(stopOffer(state, stop), () => useStopHere(stop), { note: stop.n, direct: true });
   if (inn) add(`${inn.name}: a room or a shower`, () => motelCard(inn), { card: true });
   if (slow && out) homeDays?.offers(bike.x, bike.z, add);
+  if (slow && out) stationLife?.offers(bike.x, bike.z, add);
   if (slow && out) lastChair?.offers(bike.x, bike.z, add);
   if (canoe) add(`take a canoe out on ${canoe.name}`, () => boating.takeCanoe(canoe), { note: 'The bike goes across the thwarts' });
   if (air) add(air.label, air.go, { card: air.card || /helicopter up$/.test(air.label) });
@@ -7490,6 +7492,7 @@ renderer.setAnimationLoop(now => {
   activities.dressDiscs(nightNow, (x, z) => look.at(x, z), camera.position);
   if (shortCuts) { const p = here(); shortCuts.frame(dt, p.x, p.z); wayBoards.frame(camera.position); }
   if (railStation) { railStation.night(nightNow); coach?.userData.night?.(nightNow); railStation.snow(look.at(STATION.x, STATION.z).snow); }
+  stationLife?.frame(dt, state.roam && !cutscene.on() && !moments?.on() && !fourTen?.on?.());      // the train on its new line, and who meets it (stationLife.js)
   hobbyTowns?.frame(dt, { night: nightNow, clock: state.clock, snowAt: (x, z) => look.at(x, z).snow, eye: camera.position });
   smallPlay?.frame(dt, { at: here(), eye: camera.position, dark: nightNow, flying: activities.playing() === 'kite' });
   smallLife(dt, now);

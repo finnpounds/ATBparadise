@@ -1,8 +1,8 @@
 // Each island's own station, in the style of its town (Finn, 2026-12-28: "make them wonderful. styles that match towns"). An entry draws in the platform's frame (x along it, z toward the train, y 0 the ground,
 // the platform's top 0.25) and needs nothing from the world, so another scene can have one: stationMesh.js stationFor(id). H is its HOUSES line (stations.js): the ground the house stands on.
 // { sign: [ground, ink, font], rim: the sign's frame, platform, edge: its stones, coach: [lower, upper, roof], draw(k, H) }. The styles, colours and every name on them are Claude's.
-import { rgb, IRON, WOOD, STONE } from './homeMesh.js';
-import { TOP, walls, valance, column, clock, lampPost, seat, flowers, luggage, canopy, fan, arcade, cypress, palm, furnish } from './stationKit.js';
+import { rgb, IRON, STONE } from './homeMesh.js';
+import { TOP, walls, clock, lampPost, seat, flowers, luggage, canopy, fan, arcade, cypress, palm, furnish } from './stationKit.js';
 
 const WHITEISH = 0xf6f2e8;
 export const DEPOTS = {
@@ -131,7 +131,7 @@ export const DEPOTS = {
       k.at(xm, 0, b1, 0, () => up(a1 - a0, () => e, 0)); k.at(xm, 0, b0, Math.PI, () => up(a1 - a0, () => e, 0));
       for (const [x, yaw] of [[a0, -Math.PI / 2], [a1, Math.PI / 2]]) k.at(x, 0, zm, yaw, () => { const d = (b1 - b0) / 2; up(d * 2, u => r - (r - e) * Math.abs(u) / d - 0.05, 0); fan(k, 'loft' + x, 0, 4.35, 0.62, white, { full: true, spokes: 8 }); for (const u of [-1.3, 1.3]) k.window('s' + x + u, u, 1.85, 0.8, 1.35, { trim: white, over: 2 }); });
       k.gable({ x0: a0, x1: a1, z0: b0, z1: b1, y0: 3, e, r, over: 0.75, rake: 0.55, wall: red, roof: slate, trim: white, foot: null, sides: '', corners: false });
-      const cross = (x, w, id) => k.at(x, TOP, 0.07, 0, () => { k.box(w, 2.35, 0.06, rgb(red, 0.86), 0, 1.18, 0); for (const y of [0.06, 1.2, 2.3]) k.box(w, 0.12, 0.05, white, 0, y, 0.05); for (const s of [-1, 1]) k.box(0.12, 2.35, 0.05, white, s * (w / 2 - 0.06), 1.18, 0.05); k.bar([-w / 2, 0.1, 0.05], [w / 2, 1.15, 0.05], 0.1, white); k.bar([w / 2, 0.1, 0.06], [-w / 2, 1.15, 0.06], 0.1, white); });
+      const cross = (x, w) => k.at(x, TOP, 0.07, 0, () => { k.box(w, 2.35, 0.06, rgb(red, 0.86), 0, 1.18, 0); for (const y of [0.06, 1.2, 2.3]) k.box(w, 0.12, 0.05, white, 0, y, 0.05); for (const s of [-1, 1]) k.box(0.12, 2.35, 0.05, white, s * (w / 2 - 0.06), 1.18, 0.05); k.bar([-w / 2, 0.1, 0.05], [w / 2, 1.15, 0.05], 0.1, white); k.bar([w / 2, 0.1, 0.06], [-w / 2, 1.15, 0.06], 0.1, white); });
       k.at(xm, 0, b1, 0, () => { cross(-2.1, 2.1); k.box(4.4, 0.1, 0.12, IRON, -1.2, 2.72, 0.1); k.door(0.7, TOP, 1, 2.15, white, { trim: white, id: 'door' }); for (const x of [2, 3.4]) k.window('f' + x, x, 1.85, 0.8, 1.35, { trim: white, over: 2, box: white }); });
       k.at(xm, 0, b0, Math.PI, () => { cross(2.4, 2.1); k.door(-0.4, 0.2, 1, 2.15, white, { trim: white, id: 'street' }); for (const x of [-3.4, -2]) k.window('b' + x, x, 1.85, 0.8, 1.35, { trim: white, over: 2, box: white }); k.lamp(0.6, 2.1, 0.22); });
       k.at(xm, r, zm, 0, () => { walls(k, { x0: -0.6, x1: 0.6, z0: -0.6, z1: 0.6, y0: -0.6, e: 0.95, wall: white, foot: null }); for (let i = 0; i < 4; i++) k.at(Math.sin(i * Math.PI / 2) * 0.63, 0.45, Math.cos(i * Math.PI / 2) * 0.63, i * Math.PI / 2, () => { for (let j = 0; j < 5; j++) k.box(0.7, 0.05, 0.05, rgb(red, 0.8), 0, -0.26 + j * 0.14, 0); }); k.hip({ x0: -0.6, x1: 0.6, z0: -0.6, z1: 0.6, e: 0.95, r: 1.7, over: 0.2, roof: slate }); k.bar([0, 1.6, 0], [0, 2.5, 0], 0.04, IRON); k.box(0.7, 0.03, 0.03, IRON, 0, 2.15, 0); k.box(0.62, 0.26, 0.03, 0xc9a24a, 0.05, 2.55, 0); });
@@ -142,14 +142,14 @@ export const DEPOTS = {
   },
   // Norskedal: a stave church of a station. Tarred timber, roof upon roof, a dragon's head at each end of the ridge.
   driftless: {
-    sign: ['#7d2b22', '#f0d9a0', '700 52px Georgia, serif'], rim: 0x4f3524, platform: 0x7d6a55, edge: 0xc2ab82, coach: [0x7d2b22, 0xf0d9a0, 0x3f3a36],
+    sign: ['#7d2b22', '#f0d9a0', '700 52px Georgia, serif'], rim: 0x4f3524, platform: 0x7d6a55, edge: 0xc2ab82, coach: [0x7d2b22, 0xf0d9a0, 0x3f3a36], over: 2.66, out: 0.32,
     draw(k, H) {
       const tar = 0x6a4530, dark = 0x4f3524, shake = 0x574a40, gold = 0xd9a94a, red = 0xa33a2c, green = 0x3f6a55, { a0, a1, b0, b1 } = H, xm = (a0 + a1) / 2, zm = (b0 + b1) / 2, W = (a1 - a0) / 2, D = (b1 - b0) / 2;
       const staves = (w, d, y0, e) => { for (const [z, yaw, len] of [[d, 0, w * 2], [-d, Math.PI, w * 2]]) k.at(xm, 0, zm + z, yaw, () => { const n = Math.round(len / 0.34); for (let i = 0; i < n; i++) k.box(len / n - 0.02, e - y0, 0.07, rgb(tar, 0.88 + (i * 5 % 4) * 0.08), -len / 2 + (i + 0.5) * len / n, (y0 + e) / 2, 0, 'udk'); }); for (const s of [-1, 1]) k.at(xm + s * w, 0, zm, s * Math.PI / 2, () => { const n = Math.round(d * 2 / 0.34); for (let i = 0; i < n; i++) k.box(d * 2 / n - 0.02, e - y0, 0.07, rgb(tar, 0.88 + (i * 5 % 4) * 0.08), -d + (i + 0.5) * d * 2 / n, (y0 + e) / 2, 0, 'udk'); }); for (const x of [-w, w]) for (const z of [-d, d]) k.rod([xm + x, y0 - 0.1, zm + z], [xm + x, e + 0.1, zm + z], 0.17, 0.15, 8, dark); };
       k.box(W * 2 + 0.3, 1.4, D * 2 + 0.3, STONE, xm, TOP - 0.68, zm); staves(W, D, TOP, 2.9);
       k.hip({ x0: a0, x1: a1, z0: b0, z1: b1, e: 2.9, r: 4.35, over: 0.85, roof: shake, trim: dark });
       staves(W - 1.5, D - 1.25, 3.9, 5.1); k.gable({ x0: a0 + 1.5, x1: a1 - 1.5, z0: b0 + 1.25, z1: b1 - 1.25, y0: 5, e: 5.1, r: 7.6, over: 0.55, rake: 0.5, wall: tar, roof: shake, trim: red, foot: null, corners: false, sides: 'lr' });
-      const dragon = (x, y, s, big = 1) => { let p = [x, y, zm]; for (const [u, v, r] of [[0.35, 0.18, 0.11], [0.62, 0.55, 0.1], [0.72, 0.95, 0.09], [1.0, 1.15, 0.08], [1.28, 1.05, 0.03]]) { const q = [x + s * u * big, y + v * big, zm]; k.rod(p, q, r * big * 1.15, r * big, 6, dark); p = q; } k.bar([x + s * 0.95 * big, y + 1.2 * big, zm], [x + s * 0.72 * big, y + 1.42 * big, zm], 0.04, gold); k.bar([x + s * 1.05 * big, y + 1.02 * big, zm], [x + s * 1.2 * big, y + 0.86 * big, zm], 0.05, red); };
+      const dragon = (x, y, s, big = 1) => { let p = [x, y, zm]; for (const [u, v, r] of [[0.28, 0.12, 0.17], [0.46, 0.38, 0.15], [0.5, 0.66, 0.13], [0.68, 0.84, 0.15], [0.98, 0.76, 0.07]]) { const q = [x + s * u * big, y + v * big, zm]; k.rod(p, q, r * big * 1.15, r * big, 6, dark); p = q; } k.bar([x + s * 0.66 * big, y + 0.94 * big, zm], [x + s * 0.42 * big, y + 1.12 * big, zm], 0.07, gold); k.bar([x + s * 0.74 * big, y + 0.72 * big, zm], [x + s * 0.94 * big, y + 0.58 * big, zm], 0.07, red); };
       dragon(a0 + 0.95, 7.65, -1); dragon(a1 - 0.95, 7.65, 1); k.box(0.5, 0.9, 0.5, dark, xm, 7.95, zm); k.hip({ x0: xm - 0.35, x1: xm + 0.35, z0: zm - 0.35, z1: zm + 0.35, e: 8.35, r: 9.9, over: 0.22, roof: shake, trim: dark }); k.bar([xm, 9.8, zm], [xm, 10.7, zm], 0.05, gold);
       for (const s of [-1, 1]) k.at(xm + s * (W - 1.45), 0, zm, s * Math.PI / 2, () => { fan(k, 'high', 0, 5.7, 0.45, gold, { full: true, spokes: 6 }); });
       for (const z of [1, -1]) k.at(xm, 0, zm + z * (D - 1.2), z > 0 ? 0 : Math.PI, () => { for (const x of [-1.8, 0, 1.8]) k.window('up' + x, x, 4.7, 0.5, 0.5, { trim: red, head: false, over: 0 }); });
@@ -163,7 +163,7 @@ export const DEPOTS = {
   },
   // Fells Harbour: rough pink granite and brownstone under one broad low roof, an arch to go in by.
   fellsisland: {
-    sign: ['#5a3a30', '#f1e2c6', '700 48px Georgia, serif'], rim: 0x5a3a30, platform: 0x99938a, edge: 0xd2ccbf, coach: [0x5a3a30, 0xe9d5ad, 0x474a4c],
+    sign: ['#5a3a30', '#f1e2c6', '700 48px Georgia, serif'], rim: 0x5a3a30, platform: 0x99938a, edge: 0xd2ccbf, coach: [0x5a3a30, 0xe9d5ad, 0x474a4c], quiet: true,
     draw(k, H) {
       const granite = 0xb59a8c, brown = 0x7a4a3a, slate = 0x4f5a5c, green = 0x35544a, { a0, a1, b0, b1 } = H, xm = (a0 + a1) / 2, zm = (b0 + b1) / 2, e = 2.9;
       for (const [x, z, yaw, len] of [[xm, b1, 0, a1 - a0], [xm, b0, Math.PI, a1 - a0], [a1, zm, Math.PI / 2, b1 - b0], [a0, zm, -Math.PI / 2, b1 - b0]]) k.at(x, 0, z, yaw, () => { for (let y = -0.4, r = 0; y < e; y += 0.36, r++) { let u = -len / 2; while (u < len / 2 - 0.02) { const w = Math.min(len / 2 - u, 0.45 + k.r() * 0.55), low = y < 0.6; k.box(w - 0.02, 0.345, 0.14, rgb(y > 2.2 && y < 2.6 ? brown : granite, (low ? 0.85 : 0.92) + k.r() * 0.2), u + w / 2, y + 0.18, -0.02 + k.r() * 0.05, 'k'); u += w; } } });
@@ -180,7 +180,7 @@ export const DEPOTS = {
   },
   // Braze Peak: a plantation house of a station, pale green boards, a rust red tin roof, a deep porch all round and hibiscus.
   volcano: {
-    sign: ['#f6e7c0', '#a8432f', '700 50px Georgia, serif'], rim: 0xa8432f, platform: 0x4b4a4c, edge: 0xb9ab8f, coach: [0xc9562f, 0xf6e7c0, 0x5f5a50],
+    sign: ['#f6e7c0', '#a8432f', '700 50px Georgia, serif'], rim: 0xa8432f, platform: 0x4b4a4c, edge: 0xb9ab8f, coach: [0xc9562f, 0xf6e7c0, 0x5f5a50], over: 2.4, out: 0,
     draw(k, H) {
       const wall = 0xa9c9a4, white = 0xf6f0df, tin = 0xa8482f, rust = 0xbd6a3f, teal = 0x3f7f7a, { a0, a1, b0, b1 } = H, xm = (a0 + a1) / 2, zm = (b0 + b1) / 2;
       const x0 = a0 + 1.1, x1 = a1 - 1.1, z0 = b0 + 1.1, z1 = b1 - 1.1, e = 3.2;
@@ -265,7 +265,7 @@ export const DEPOTS = {
       walls(k, { x0: a0, x1: a1, z0: b0, z1: b1, e, wall: y => (y > 3.1 ? stone : brick), step: 0.15, lip: 0.006, corner: stone, foot: 0xa9a196 });
       const P = i => { const t = i / N * 2 - 1; return [zm - t * R, e + 0.05 + 1.15 * (1 - t * t)]; };
       for (let i = 0; i < N; i++) { const [z1, y1] = P(i), [z2, y2] = P(i + 1); for (let j = 0; j < 10; j++) { const u0 = a0 - 0.6 + j * (a1 - a0 + 1.2) / 10, u1 = u0 + (a1 - a0 + 1.2) / 10; k.quad([u0, y1, z1], [u1, y1, z1], [u1, y2, z2], [u0, y2, z2], rgb(copper, 0.92 + ((i + j) % 2) * 0.1)); } k.quad([a0 - 0.6, y2 - 0.1, z2], [a1 + 0.6, y2 - 0.1, z2], [a1 + 0.6, y1 - 0.1, z1], [a0 - 0.6, y1 - 0.1, z1], stone); }
-      for (const [x, s] of [[a0 - 0.6, -1], [a1 + 0.6, 1]]) for (let i = 0; i < N; i++) { const [z1, y1] = P(i), [z2, y2] = P(i + 1); k.bar([x, y1 - 0.05, z1], [x, y2 - 0.05, z2], 0.17, stone); }
+      for (const x of [a0 - 0.6, a1 + 0.6]) for (let i = 0; i < N; i++) { const [z1, y1] = P(i), [z2, y2] = P(i + 1); k.bar([x, y1 - 0.05, z1], [x, y2 - 0.05, z2], 0.17, stone); }
       for (const [x, s] of [[a0, -1], [a1, 1]]) k.at(x, 0, zm, s * Math.PI / 2, () => { k.poly(Array.from({ length: N + 1 }, (_, i) => { const t = 1 - i / N * 2; return [t * (b1 - b0) / 2, e - 0.05 + 1.05 * (1 - t * t), 0.01]; }), stone); fan(k, 'g' + s, 0, 3.55, 0.75, iron, { spokes: 7 }); for (const u of [-1.3, 0, 1.3]) k.window('e' + s + u, u, 1.75, 0.8, 1.7, { trim: stone, sash: WHITEISH, over: 2 }); });
       const side = (id) => { for (const x of [-3.1, -1.8, 1.8, 3.1]) k.window(id + x, x, 1.75, 0.85, 1.7, { trim: stone, sash: WHITEISH, over: 2, box: id === 'b' ? iron : null }); k.door(0, TOP, 1.4, 2.25, iron, { trim: stone, id: id + 'd' }); };
       k.at(xm, 0, b1, 0, () => side('f')); k.at(xm, 0, b0, Math.PI, () => { side('b'); for (const s of [-1, 1]) k.lamp(s * 1.05, 2.2, 0.24); });
@@ -282,7 +282,7 @@ export const DEPOTS = {
       const white = 0xf4ecda, tile = 0xc06a42, blue = 0x3f7f9a, wood = 0x6e4a30, { a0, a1, b0, b1 } = H, xm = (a0 + a1) / 2, zm = (b0 + b1) / 2, e = 3.1;
       walls(k, { x0: a0, x1: a1, z0: b0, z1: b1, e, wall: white, step: 0.8, lip: 0.003, foot: 0xcdbb9a, low: 0.94 }); k.at(0, e, b1, 0, () => k.slope(a0 + 0.3, a1 - 0.3, (b1 - b0) / 2, 1.2, 0.35, tile, { trim: white, rake: false })); k.at(0, e, b0, Math.PI, () => k.slope(-a1 + 0.3, -a0 - 0.3, (b1 - b0) / 2, 1.2, 0.35, tile, { trim: white, rake: false }));
       for (const [x, s] of [[a0, -1], [a1, 1]]) k.at(x, 0, zm, s * Math.PI / 2, () => {                                                                       // the scalloped front, with a bell in an arch at the top
-        const d = (b1 - b0) / 2 + 0.12, O = [[d, 0.4], [d, 3.5], [d - 0.5, 3.6], [d - 0.8, 4.2], [d - 1.4, 4.35], [0.75, 5.0], [0.65, 5.7], [0.35, 6.05], [0, 6.15]], F = [...O, ...O.slice(0, -1).reverse().map(([u, y]) => [-u, y])], f = 0.16;
+        const d = (b1 - b0) / 2 + 0.12, O = [[d, 0.4], [d, 3.5], [d - 0.5, 3.6], [d - 0.8, 4.2], [d - 1.4, 4.35], [0.75, 5.0], [0.65, 5.7], [0.35, 6.05], [0, 6.15]], f = 0.16;
         for (let i = 1; i < O.length; i++) for (const t of [-1, 1]) { const [u0, y0] = O[i - 1], [u1, y1] = O[i], q = [[0, y0, f], [t * u0, y0, f], [t * u1, y1, f], [0, y1, f]], w = q.map(([u, y]) => [u, y, -f]); k.poly(t > 0 ? q : q.slice().reverse(), white); k.poly(t > 0 ? w.reverse() : w, white); const a = [t * u0, y0, f], b = [t * u0, y0, -f], c = [t * u1, y1, -f], g = [t * u1, y1, f]; k.quad(...(t > 0 ? [a, b, c, g] : [g, c, b, a]), rgb(tile, 1.05)); }
         fan(k, 'bell' + s, 0, 4.95, 0.36, tile, { spokes: 1, z: 0.17, hub: 0 }); k.rod([0, 5.12, 0.3], [0, 4.82, 0.3], 0.07, 0.2, 8, 0xc9a24a); k.at(0, 0, 0.17, 0, () => { if (s > 0) { fan(k, 'rose', 0, 2.2, 0.55, blue, { full: true, spokes: 8 }); } else k.window('in', 0, 1.7, 0.9, 1.3, { trim: wood, sash: blue }); }); });
       k.at(xm, 0, b1, 0, () => { k.door(-0.9, TOP, 1.05, 2.15, blue, { trim: wood, id: 'door' }); k.window('f', 1.3, 1.7, 0.9, 1.25, { trim: wood, sash: blue, box: tile }); }); k.at(xm, 0, b0, Math.PI, () => { k.door(0, 0.2, 1.05, 2.15, blue, { trim: wood, id: 'street' }); for (const x of [-1.8, 1.8]) k.window('b' + x, x, 1.7, 0.9, 1.25, { trim: wood, sash: blue, box: tile }); k.lamp(0.9, 2.1, 0.22); });
