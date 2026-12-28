@@ -20,7 +20,7 @@ export async function emptyGround() {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const { wholeLand } = await import('./lastland.mjs'); await wholeLand();
+  const { wholeLand } = await import('./wholeland.mjs'); await wholeLand({ but: ['layLeft('] });
   const { world, MAP_ID, why } = await emptyGround(), bare = (x, z) => world.height(x, z, false), TAU = Math.PI * 2; world.feetAt(null);
   const cell = 12, grid = new Map(); for (const t of world.TREES) { const k = `${Math.floor(t[0] / cell)},${Math.floor(t[1] / cell)}`; (grid.get(k) ?? grid.set(k, []).get(k)).push(t); }
   const woods = (x, z, r) => { let n = 0; for (let i = Math.floor((x - r) / cell); i <= Math.floor((x + r) / cell); i++) for (let j = Math.floor((z - r) / cell); j <= Math.floor((z + r) / cell); j++) for (const t of grid.get(`${i},${j}`) ?? []) if (Math.hypot(t[0] - x, t[1] - z) < r) n++; return n; };

@@ -168,6 +168,12 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/shotspots.js`, `src/shotMesh.js` | The shooting stands of the story's six islands, each a scene of its own, laid last (no rendering; docs/shooting.md); how they look, one draw call a stand. |
 | `src/beachspots.js`, `src/beachMesh.js` | The swimming beach by a rope swing on each of the story's six islands, laid last (no rendering; docs/water.md); how it looks, one draw call. |
 | `src/campspots.js`, `src/campMesh.js` | What somebody built at each camp of the story's six islands, laid last (no rendering; docs/nights.md); how it looks, one draw call a camp. |
+| `src/oldline.js`, `src/oldlineMesh.js`, `src/oldlinePlay.js` | Clearanceville's old railway (docs/old-line.md). oldline.js, no rendering: where everything is along it, the viaduct, how a signal moves; how it looks; the signals clearing for you, the people, what there is to do. |
+| `src/leftThings.js`, `src/leftMesh.js` | What people left on every island: where and what, laid last (no rendering); how it looks, and the letters cut and pencilled. |
+| `tools/leftspots.mjs` | Finds empty ground with a view for what people left (`MAP=redwood node tools/leftspots.mjs`, half a minute); `emptyGround` asks what is within reach of a place, for check.mjs too. |
+| `src/modern.js`, `src/modernspots.js` | The concrete, glass and turf buildings: how big everything in each kind is, what is stood on, ridden and sat on, laid last (no rendering; docs/modern.md); and where they stand, written by `tools/modernspots.mjs`. |
+| `src/modernMesh.js`, `src/modernLife.js` | How those look, one draw call each; their lamps, their snow, and who lives in one. |
+| `tools/modernspots.mjs`, `tools/wholeland.mjs` | What finds their places (what each island gets and why is its `WISH`), and the whole land laid as main.js lays it, read out of main.js, for a tool that puts something down after all the rest. |
 | `src/discholes.js`, `src/discMesh.js` | The disc golf courses drawn by hand, a hole at a time, and laid last of all in place of the searched ones (no rendering; docs/golf.md); how every disc golf course looks: tees, signs, baskets, what is in the way. |
 | `src/hobbyTowns.js`, `src/hobbyTown.js`, `src/hobbyTownMesh.js` | High Flange's three hobby towns (docs/hobby-towns.md): where everything is and what is solid, laid last (no rendering); who is about, what moves and what there is to do; how it looks. |
 | `src/boxMesh.js` | How each sort of box looks (ammo can, camp trunk, lunchbox, strongbox and the rest), its lid opening, what comes up out of it, and the glint on the nearest shut ones. |
@@ -259,7 +265,8 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/year/twice.js` | Chapter six of the book as Story mode tells it. |
 | `src/year/fair.js` | High Flange in May: the wheel, the lift and the ball, twice through the water, the fair open at the end. |
 | `src/year/fairjobs.js` | High Flange's side jobs in Story mode, all of them done by riding. |
-| `src/year/sprout.js` | The first small tree in Story mode, out of your back wheel, and when the others open. |
+| `src/year/sprout.js` | The first small tree in Story mode, out of your back wheel. |
+| `src/year/keepers.js` | The places in Story mode where the other small trees grow, and the people who teach you their first ability there. |
 | `src/year/splice.js` | The rope on Wendell's bench: its strands, opening and tucking them. |
 | `src/year/skiers.js` | People skiing down a run in a story: where the run goes, turns, poles. |
 | `src/year/phone.js` | The telephone at the station: the box, the receiver, a talk with Hal in it. |
