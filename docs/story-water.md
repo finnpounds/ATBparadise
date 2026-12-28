@@ -46,9 +46,12 @@ Pim, Dot, Mo, Dee, Ines, Edie, Frank, Ferris and Wendell have nothing there: the
 
 **Sizes, so that it builds** (Finn liked best the one you ride about in)
 1. A glimpse: Wren's tree, at the foot of yours.
-2. A street: the storm drain on the first island, blocked since August. After the evening's rain one low street stands in water, with last spring under your wheels. Clearing the drain ends it.
+2. A street (built 2026-12-27, `street.js`, after the drawbridge on the first evening): the storm drain on the first island, blocked since August. After the evening's rain the street and the green stand in water, with April under your wheels: blossom, Dot's tulips, people out, a child with a kite on a bike. You ride about as long as you like (up to 100 s; Dot calls you after 25), then pull the leaves off the drain, and it goes, tulips and all. That is rule 1 and its price, shown. The words are Claude's. Not felt by Finn.
 3. A town: the thaw on Wrenchberg, the biggest there is. Nothing earlier may show Wren riding under you, or be as large.
 
 **Does not fit yet**
 - The fireworks at New Year are in the harbor, which is sea. They belong in the water standing on the broken half of the bridge.
-- `rules.js` (the last page of the book) and chapters two, four and five of the book still say wet and dry.
+
+**Out of the book** (2026-12-27): the last page now says "Ride in, if you left something", "Home the same way, before it dries up", "Further back", then the two of you, things crossing, people got out. In chapter two Dee's bucket over your boots is for being late, and Dee says the way home is the way you came (`PLAIN.nights`). Standing Water itself still says wet and dry.
+
+**Kept back, for later** (Claude's; don't tell Finn): the yellow jacket that comes out of the puddle on Lamp Lane on the first evening, says "Evening!" and rides off without a face, is you, next April: in April the puddle there shows October. The spring chapter lets you be the one who does it.

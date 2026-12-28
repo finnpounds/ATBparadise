@@ -32,7 +32,7 @@ export const YEAR_STEPS = {
   out: [['seat', 'The seat by the window']],
   book: [['road', 'The first day'], ['shed', 'The jacket'], ['splash', 'The first pothole'], ['fill', 'Gravel'], ['walt', 'The second pothole'], ['climb', 'Up the hill'], ['three', 'The third pothole'], ['down', 'All the way down']],
   in: [['stop', 'The last stop']],
-  dusk: [['platform', 'Hal'], ['lamps', 'The lamps'], ['table', 'Dominoes'], ['stand', 'Make it go'], ['tree', 'It comes with the job'], ['loose'], ['yours', 'The drawbridge'], ['after']],
+  dusk: [['platform', 'Hal'], ['lamps', 'The lamps'], ['table', 'Dominoes'], ['stand', 'Make it go'], ['tree', 'It comes with the job'], ['loose'], ['yours', 'The drawbridge'], ['street', 'April on the street'], ['after']],
   day: [['morning', 'The other side'], ['up'], ['lift', 'The little lift'], ['round'], ['signal', 'The station signal'], ['rest'], ['ask', 'Before the train']],
   over: [['late', 'A little behind']],
   nights: [['light', 'You’ll see it'], ['shift', 'The other shift'], ['dig', 'By the pine'], ['bucket', 'The bucket'], ['pour', 'Eight'], ['sunrise', 'Before the sun']],

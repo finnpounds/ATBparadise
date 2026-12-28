@@ -40,7 +40,7 @@ This file is loaded into every session, so it holds only what every change needs
 
 | Notes | What is in it |
 |---|---|
-| [files](docs/files.md) | What every source file and tool is, a row each. Search it, don't read it through. |
+| [files](docs/files.md) | What every source file and tool is, a row each. |
 | [riding](docs/riding.md) | Handling, power, brakes, skids, berms as ridden, rocks, logs, wind, carrying, the standard rider and the strength sliders. |
 | [tricks](docs/tricks.md) | Manuals, whips, spins, fakie, stalls, flips, learning tricks, ragdoll crashes. |
 | [controls](docs/controls.md) | Controller, keyboard, touch and phone; the action button; rumble and triggers; getting unstuck. |
