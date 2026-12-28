@@ -26,9 +26,16 @@ export const HOLD_PARTS = {
     { by: 'thistledown', id: 'thistledown-meadow-saddle', name: 'Meadow, waxed cotton', year: 2003, color: 0x7f8a5c, w: 0.165, comfort: 8, look: { saddle: 'meadow' }, grade: 3, says: 'Wax it in spring. It smells of a tent, in a good year.' },
     { by: 'haguruma', id: 'haguruma-banked-saddle', name: 'Banked track saddle', year: 1977, color: 0x1c1c1e, w: 0.132, comfort: 4, look: { saddle: 'banked' }, saves: 60, grade: 2, says: 'Comfortable for four laps. A race is four laps.' },
     { by: 'goodenough', id: 'goodenough-plenty-saddle', name: 'Plenty saddle', year: 2021, color: 0x34363a, w: 0.15, comfort: 6, look: { saddle: 'plenty' }, saves: -30, grade: 0, says: 'The dot is where you sit.' },
-    { by: 'kitewright', id: 'kite-sled-saddle', name: 'Sled', year: 2018, color: 0x2a2c31, accent: 0xe8562a, w: 0.142, comfort: 6, look: { saddle: 'sled' }, saves: 90, grade: 3, says: 'Points where you are going, in case you forget.' },
     { by: 'violet', id: 'violet-dusk-saddle', name: 'Dusk suede saddle', year: 1994, color: 0x5a35a0, w: 0.138, comfort: 5, look: { saddle: 'dusk' }, saves: 50, grade: 4, says: 'You will know who else has one. It comes off on your shorts.' },
-    { by: 'bigtimber', id: 'bigtimber-stump-saddle', name: 'Stump, splatter', year: 1993, color: 0x26262a, w: 0.16, comfort: 7, look: { saddle: 'stump' }, saves: -50, grade: 1, says: 'They had the paint out anyway.' },
+    // The classic black ones, four for the road and four for the woods.
+    { by: 'nonna', id: 'nonna-vigilia-saddle', name: 'Vigilia', year: 1983, color: 0x18181a, w: 0.152, comfort: 7, look: { saddle: 'vigilia' }, saves: -60, grade: 3, says: 'The night before something. Five copper studs, and a lot of foam nobody admits to.' },
+    { by: 'nonna', id: 'nonna-tornante-saddle', name: 'Tornante', year: 1987, color: 0x1d1d20, w: 0.142, comfort: 6, look: { saddle: 'tornante' }, saves: 40, grade: 2, says: 'The high tail is for uphill hairpins. You push back on it and it pushes back.' },
+    { by: 'rondella', id: 'rondella-cavalcata-saddle', name: 'Cavalcata saddle', year: 1985, color: 0x19191b, w: 0.146, comfort: 6, look: { saddle: 'stirrup' }, saves: 30, grade: 3, says: 'Punched down the middle so that it breathes. It does not say whether you do.' },
+    { by: 'knurl', id: 'knurl-overpass-saddle', name: 'Overpass', year: 2020, color: 0x1a1b1d, w: 0.148, comfort: 7, look: { saddle: 'overpass' }, saves: 80, grade: 2, says: 'The groove is there for a reason. The reason was a survey.' },
+    { by: 'trailmix', id: 'trailmix-tailgate-saddle', name: 'Tailgate', year: 1996, color: 0x1e1e21, w: 0.15, comfort: 7, look: { saddle: 'tailgate' }, grade: 1, says: 'Scuff guards on the corners, since that is the part that meets the ground.' },
+    { by: 'kuma', id: 'kuma-nap-saddle', name: 'Nap', year: 1992, color: 0x1c1c1e, w: 0.158, comfort: 8, look: { saddle: 'nap' }, saves: -50, grade: 1, says: 'One paw, pressed in. It came on every third bike in the shop that year.' },
+    { by: 'nobbut', id: 'nobbut-gritstone-saddle', name: 'Gritstone saddle', year: 2008, color: 0x1b1c1e, w: 0.146, comfort: 7, look: { saddle: 'gritstone' }, saves: 45, grade: 2, says: 'Tough cloth on the corners and the nose. The rest is up to you.' },
+    { by: 'bigtimber', id: 'bigtimber-skidder-saddle', name: 'Skidder', year: 1993, color: 0x1f1f22, w: 0.16, comfort: 7, look: { saddle: 'skidder' }, saves: -40, grade: 1, says: 'Sewn by a woman who does tractor seats. Same thread.' },
   ],
   // The words are the ones above the bars in catalogue.js. brace: a tube across, so many metres out along the bar; accent on one of those is its pad.
   bars: [
@@ -49,6 +56,6 @@ export const HOLD_COLOURS = {
   'haguruma-banked-grips': ['Red', { Red: 0xc23a2b, Blue: 0x2f5fb0, Clear: 0xdfe6e8, Yellow: 0xe2b93b }], 'thistledown-twine-grips': ['Amber', { Amber: 0xc79a5a, Natural: 0xe2d4b0, 'Moss and amber': 0x7a7a42 }],
   'palmreader-long-night-tape': ['Slate', { Slate: 0x4a4f57, Tan: 0xb98a56, Rust: 0xa0522d, 'Pine green': 0x3b5a45 }], 'trailmix-gorp-grips': ['Black', { Black: 0x2c2c30, Gum: 0xb07a45, Purple: 0x5c4a8a }],
   'birchall-wren-saddle': ['Honey', { Honey: 0xa8672c, Black: 0x1c1c1e, Green: 0x2d4a36 }], 'thistledown-meadow-saddle': ['Olive', { Olive: 0x7f8a5c, Slate: 0x5b6570, Rust: 0x9a4f30 }],
-  'nonna-merenda-saddle': ['Brown', { Brown: 0x7a4a2a, Cream: 0xe8dcc0, Black: 0x1c1c1e }], 'bigtimber-stump-saddle': ['Black', { Black: 0x26262a, Teal: 0x1f5a5e }],
+  'nonna-merenda-saddle': ['Brown', { Brown: 0x7a4a2a, Cream: 0xe8dcc0, Black: 0x1c1c1e }], 'violet-dusk-saddle': ['Purple', { Purple: 0x5a35a0, Black: 0x1c1c20 }],
   'kite-gull-bar': ['Titanium gray', { 'Titanium gray': 0x9a9ea6, Black: 0x1c1c1e }],
 };

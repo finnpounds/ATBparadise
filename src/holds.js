@@ -127,9 +127,16 @@ export const SADDLES = {
   meadow: { ...LEATHER, on: k => { k.strip(k.M(0x6b4324), edge(0.8, -0.106), 0.0075); for (const s of [-1, 1]) for (let i = 0; i < 9; i++) k.tack(k.M(COPPER), s * 0.8, -0.068 + i * 0.022, 0.0016); } },
   banked: { ...PAD, thin: true, kick: 0.08, nose: 0.88, on: k => { for (const u of [-0.32, 0.32]) k.strip(k.M(CREAM), line(u, u * 0.8, -0.112, 0.112, 18), 0.0011); } },
   plenty: { ...PAD, on: k => k.tack(k.M(CREAM), 0, -0.085, 0.0075, 0.16) },
-  sled: { ...PAD, thin: true, kick: 0.28, nose: 0.9, on: k => { for (let i = 0; i < 3; i++) for (const s of [-1, 1]) k.strip(k.M(i === 1 ? k.accent : k.dark), line(s * 0.86, 0, -0.106 + i * 0.024, -0.06 + i * 0.05), i === 1 ? 0.0028 : 0.0014); } },
   dusk: { ...PAD, thin: true, kick: 0.24, on: k => { for (let i = 0; i < 7; i++) k.strip(k.M(k.dark), line(-0.74 + i * 0.07, 0.74 - i * 0.07, -0.106 + i * 0.012, -0.106 + i * 0.012), 0.0016); } },
-  stump: { ...PAD, kick: 0.2, on: k => { const C = [0xe2574c, 0x3fa7a0, 0xf0c040, 0xf2efe6]; for (let i = 0; i < 46; i++) { const u = (Math.sin(i * 127.1 + 3) * 4375.5 % 1 + 1) % 1 * 1.7 - 0.85, z = -0.112 + (Math.sin(i * 311.7 + 1) * 1375.3 % 1 + 1) % 1 * 0.225; k.tack(k.M(C[i % 4]), u, z, 0.0011 + (i * 7 % 5) * 0.00055, 0.2); } } },
+  // The black ones (Finn, 2026-12-28, 21:37Z: "make sure to have the classic black mtb and road seats too"). deep: how tall the sides are; scoop: how far the middle dips (m); relief: a channel (m deep).
+  vigilia: { ...PAD, kick: 0.12, deep: 1.3, nose: 1.08, on: k => { crease(k, k.dark, 0.7); for (const u of [-0.72, -0.36, 0, 0.36, 0.72]) k.tack(k.M(COPPER), u, -0.106 + u * u * 0.012, 0.0036); } },
+  tornante: { ...PAD, thin: true, kick: 0.62, scoop: 0.004, nose: 0.92, on: k => { for (const u of [-0.5, 0.5]) k.strip(k.M(k.dark), line(u, u * 0.7, -0.112, 0.118, 20), 0.0009); k.strip(k.M(CREAM), line(-0.46, 0.46, -0.106, -0.106), 0.0021); } },
+  stirrup: { ...PAD, thin: true, kick: 0.16, on: k => { crease(k, k.dark, 0.62); const p = []; for (let i = 0; i < 13; i++) for (let j = -2; j <= 2; j++) if ((i + j) % 2 === 0) p.push([j * 0.2, -0.09 + i * 0.0135]); k.dots(0x050506, p, 0.0017); } },
+  overpass: { ...PAD, thin: true, kick: 0.1, nose: 1.3, relief: 0.007, on: k => { k.strip(k.M(0x060607), line(0, 0, -0.112, 0.068, 22), 0.0056, 0.0018); for (const s of [-1, 1]) k.strip(k.M(k.dark), line(s * 0.78, s * 0.86, -0.1, 0.06, 18), 0.0012); } },
+  tailgate: { ...PAD, kick: 0.46, deep: 1.12, relief: 0.0045, on: k => { k.strip(k.M(0x060607), line(0, 0, -0.112, 0.05, 22), 0.0056, 0.0018); for (const s of [-1, 1]) { for (let i = 0; i < 4; i++) k.strip(k.M(k.dark), line(s * 0.34, s * 0.88, -0.108 + i * 0.016, -0.098 + i * 0.013), 0.0011); k.strip(k.M(0x55585e), line(s * 0.93, s * 0.93, -0.106, -0.062), 0.0055, 0.0011); } } },
+  nap: { ...PAD, kick: 0.24, deep: 1.22, nose: 1.15, on: k => { for (const u of [-0.56, -0.28, 0.28, 0.56]) k.strip(k.M(k.dark), line(u, u, -0.108, -0.012, 14), 0.0016); k.strip(k.M(k.dark), line(-0.56, 0.56, -0.012, -0.012), 0.0016); for (const [u, z, r] of [[0, -0.062, 0.0068], [-0.15, -0.046, 0.0026], [-0.055, -0.0425, 0.0028], [0.055, -0.0425, 0.0028], [0.15, -0.046, 0.0026]]) k.tack(k.M(k.dark), u, z, r, 0.12); } },
+  gritstone: { ...PAD, thin: true, kick: 0.3, nose: 1.04, on: k => { for (const s of [-1, 1]) { k.strip(k.M(0x3f4248), line(s * 0.71, s * 0.72, -0.108, -0.03, 12), 0.0088, 0.0007); k.strip(k.M(k.dark), line(s * 0.44, s * 0.42, -0.114, 0.1, 18), 0.0009); } k.strip(k.M(0x3f4248), line(0, 0, 0.1, 0.128, 8), 0.0088, 0.0008); } },
+  skidder: { ...PAD, kick: 0.2, deep: 1.1, on: k => { crease(k, 0x9a9da3, 0.8); for (let i = 0; i < 4; i++) { const z = -0.1 + i * 0.022; k.strip(k.M(k.dark), [...line(-0.72, 0, z, z + 0.02, 6), ...line(0, 0.72, z + 0.02, z, 6)], 0.0016); } } },
 };
 const SADDLE_OF = {
   'selle-italia-flite': 'piuma', 'wtb-sst': 'recliner', 'brooks-b17': 'curate', 'brooks-b17-black': 'curate', 'brooks-c17': 'galosh', 'selle-italia-turbo': 'veloce', 'brooks-b67': 'sprung', 'wtb-rocket-v': 'rocket', 'selle-anatomica-x1': 'hammock', 'selle-san-marco-rolls': 'domenica',
@@ -153,6 +160,11 @@ export function touchSaddle(g, look, { M, part, skin, wide }) {
       return put(g, geo, m);
     },
     tack: (m, u, z, r, flat = 0.6) => { const o = ball(g, m, r, at(u, z, 0.0002).toArray(), 10); o.scale.y *= flat; return o; },
+    dots: (color, pts, r) => {                             // small holes punched in the cover: six-sided, flat, all one shape
+      const pos = [], idx = [];
+      for (const [u, z0] of pts) { const c0 = at(u, z0), n = pos.length / 3; for (let i = 0; i < 6; i++) { const a = -i / 6 * TAU, x = c0.x + Math.cos(a) * r, z = z0 + Math.sin(a) * r; pos.push(x, skin(x, z) + 0.0004, z); } for (let i = 1; i < 5; i++) idx.push(n, n + i, n + i + 1); }
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals(); return put(g, geo, M(color));
+    },
     rope: (m, pts, r) => put(g, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 6, r, 5), m),
     badge: color => { const o = put(g, new THREE.CylinderGeometry(0.5, 0.5, 1, 24), M(color), [0, skin(0, -0.124) - 0.013, -0.1302], [Math.PI / 2, 0, 0]); o.scale.set(0.026, 0.0016, 0.0085); },                  // the maker's oval on the plate at the back
     flower: (u, z, s = 1) => { const p = at(u, z, 0.0012); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, o = ball(g, M(BLUE), 0.0032 * s, [p.x + Math.cos(a) * 0.0046 * s, p.y - 0.0004, p.z + Math.sin(a) * 0.0046 * s], 8); o.scale.y *= 0.4; } ball(g, M(BRASS), 0.0026 * s, p.toArray(), 8); },

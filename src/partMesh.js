@@ -27,6 +27,7 @@ import { TOP_STACK, TOOTH, RING_X, RING_STEP, ARM_X } from './geometry.js';
 import { madeBy } from './makers.js';
 import { houseOf } from './houses.js';
 import { gripLook, touchGrip, saddleLook, touchSaddle } from './holds.js';
+import { PEDALS, LAMPS } from './trimshapes.js';
 import { leverSpec, bladeAt, perch, ownBlade, dimples, triggerSpec, drawTrigger } from './perches.js';
 import { CAGES } from './cages.js';
 import { PATTERNS } from './treads.js';
@@ -192,6 +193,12 @@ function skinTexture(skin) {
       x.strokeStyle = grey(k);
       for (let i = -2; i <= 2; i++) { x.beginPath(); x.moveTo(i * n / 2, s > 0 ? 0 : n); x.lineTo(i * n / 2 + n, s > 0 ? n : 0); x.stroke(); }
     }
+  } else if (skin === 'woven') {      // cotton cord: short stitches leaning both ways, a paler thread now and then
+    x.fillStyle = grey(120); x.fillRect(0, 0, n, n); x.lineWidth = 5; x.lineCap = 'round';
+    for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { x.strokeStyle = grey((i + j) % 4 === 0 ? 255 : 205 - (i * 7 + j * 13) % 3 * 14); const a = i * 8 + 4, b = j * 8 + 4, s = (i + j) % 2 ? 2.4 : -2.4; x.beginPath(); x.moveTo(a - 2, b - s); x.lineTo(a + 2, b + s); x.stroke(); }
+  } else if (skin === 'cane') {       // one red stripe winding round
+    x.fillStyle = '#ffffff'; x.fillRect(0, 0, n, n); x.fillStyle = '#c8202a';
+    for (const o of [-n, 0, n]) { x.beginPath(); x.moveTo(o, 0); x.lineTo(o + n * 0.42, 0); x.lineTo(o + n * 1.42, n); x.lineTo(o + n, n); x.closePath(); x.fill(); }
   } else if (skin === 'coil') {       // rings round the housing (u runs along it, across the canvas)
     x.fillStyle = grey(150); x.fillRect(0, 0, n, n);
     for (let i = 0; i < 4; i++) {
@@ -802,7 +809,9 @@ export function pedal(part, M, s = 1) {
   const reflector = (z, wide, h) => { box(g, dark, [w * wide + 0.004, h + 0.003, 0.003], [0, 0, z]); box(g, M(0xe8871e), [w * wide, h, 0.004], [0, 0, z + Math.sign(z) * 0.0008]); };
   const pin = (x, y, z, f, tall = 0.0045) => put(g, new THREE.CylinderGeometry(0.0013, 0.0015, tall, 6), steel, [x, (y + tall / 2) * f, z]);
   const own = houseOf(part);
-  if (own?.pedal) {
+  if (part.look?.pedal) {
+    PEDALS[part.look.pedal](g, { M, part, c, w, l, s }); discX(g, steel, 0.0058, 0.01, -s * (w / 2 + 0.003), 0, 0, 12);
+  } else if (own?.pedal) {
     own.pedal(g, { M, part, w, l, s });
     discX(g, steel, 0.0065, w * 0.98, 0, 0, 0, 12);
     ends(0.0078, c);
@@ -1863,7 +1872,9 @@ export function saddle(part, M) {
     slot.closePath();
     sh.holes.push(slot);
   }
-  const leather = look.shape !== 'padded', kick = look.kick ?? 0;
+  const leather = look.shape !== 'padded', kick = look.kick ?? 0, deep = look.deep ?? 1, scoop = look.scoop ?? 0;
+  // A channel pressed down the middle of a padded one: `relief` metres deep, from the tail to where the nose starts.
+  const dent = (x, z) => look.relief ? look.relief * Math.exp(-((x / 0.0085) ** 2)) * Math.min(1, Math.max(0, (z + 0.127) / 0.03)) * Math.min(1, Math.max(0, (0.095 - z) / 0.05)) : 0;
   // A leather top is one hide stretched from the cantle plate to the nose: a shallow sag along the middle, the back a little proud, and
   // sides that turn down in one curve into a skirt, deepest beside the thighs (Brooks' B17 side on). Lofted from the outline: at each
   // place along it, a section from one skirt's hem over the top to the other's, with the hide's own thickness.
@@ -1872,20 +1883,20 @@ export function saddle(part, M) {
     for (let i = 1; i < hide.length; i++) { const p = hide[i - 1], q = hide[i]; if ((p.y - z) * (q.y - z) <= 0 && p.y !== q.y) m = Math.max(m, p.x + (q.x - p.x) * (z - p.y) / (q.y - p.y)); }
     return m;
   };
-  const sag = z => leather ? stretch(z) : (z < -0.03 ? (0.03 + z) ** 2 * kick * 9.5 : 0) - (z > 0.05 ? (z - 0.05) ** 2 * 0.95 : 0);      // a padded one's tail kicks up and its nose dips
+  const sag = z => leather ? stretch(z) : (z < -0.03 ? (0.03 + z) ** 2 * kick * 9.5 : 0) - (z > 0.05 ? (z - 0.05) ** 2 * 0.95 : 0) - scoop * Math.max(0, 1 - ((z - 0.01) / 0.095) ** 2) ** 2;      // a padded one's tail kicks up and its nose dips
   const stretch = z => { const t = (z + 0.127) / 0.275; return -0.009 * Math.sin(Math.PI * Math.min(1, t * 1.05)) - 0.012 * Math.max(0, t - 0.86) / 0.14; };
-  const hem = z => { if (!leather) return (look.thin ? 0.019 : 0.0235) - 0.004 * Math.max(0, z) / 0.14; const t = (z + 0.127) / 0.275; return 0.018 + 0.018 * Math.sin(Math.PI * Math.min(1, Math.max(0, (t - 0.12) / 0.86))) ** 0.8; };
+  const hem = z => { if (!leather) return (look.thin ? 0.019 : 0.0235) * deep - 0.004 * Math.max(0, z) / 0.14; const t = (z + 0.127) / 0.275; return 0.018 + 0.018 * Math.sin(Math.PI * Math.min(1, Math.max(0, (t - 0.12) / 0.86))) ** 0.8; };
   // How high the hide is at a point, for the rivets that sit on it.
   const onHide = (x, z) => sag(z) - (1 - Math.cos(Math.asin(Math.min(0.98, Math.abs(x) / wide(z))))) * Math.min(0.011, wide(z) * 0.45);
   {
-    const NZ = FINE || leather ? 22 : 12, NU = FINE || leather ? 16 : 10, tuck = leather ? 0.1 : 0.17, puff = leather ? 0.45 : 0.6, crown = leather ? 0.011 : 0.0135, ring = 2 * (NU + 1), pos = [], idx = [];
+    const NZ = FINE || leather ? 22 : 12, NU = FINE && look.relief ? 26 : FINE || leather ? 16 : 10, tuck = leather ? 0.1 : 0.17, puff = leather ? 0.45 : 0.6, crown = leather ? 0.011 : 0.0135, ring = 2 * (NU + 1), pos = [], idx = [];
     for (let i = 0; i <= NZ; i++) {
       const e = 0.5 - 0.5 * Math.cos(Math.PI * i / NZ), z = -0.1265 + 0.274 * e, w2 = i === 0 ? w * 0.2 : i === NZ ? 0.006 : wide(z), h0 = hem(z);
       const near = Math.min(1, Math.max(0, 1 - Math.min(z + 0.1265, 0.1475 - z) / 0.016)), roll = leather ? 0 : 1 - Math.sqrt(1 - near * near);     // a padded one's foam rolls over at the tail and nose, down to the shell
       const y0 = sag(z) - roll * h0 * 0.5, h = leather ? h0 * (i === 0 || i === NZ ? 0.75 : 1) : h0 * (1 - roll * 0.8);
       for (const inner of [0, 1]) for (let j = 0; j <= NU; j++) {
         const u = (j / NU * 2 - 1) * (inner ? -1 : 1), a = Math.abs(u), over = Math.min(1, a / 0.62), down = Math.max(0, (a - 0.62) / 0.38);   // over the top, then down the skirt
-        const bend = Math.sin(over * Math.PI / 2), x = w2 * (bend - tuck * down * down), y = y0 - (1 - Math.cos(over * Math.PI / 2)) * Math.min(crown, w2 * puff) - down * h * (leather ? 1 : 0.62);
+        const bend = Math.sin(over * Math.PI / 2), x = w2 * (bend - tuck * down * down), y = y0 - (1 - Math.cos(over * Math.PI / 2)) * Math.min(crown, w2 * puff) - down * h * (leather ? 1 : 0.62) - dent(x, z);
         pos.push(Math.sign(u) * Math.max(0, x - inner * 0.0035), y - inner * 0.0035 * (1 - down), z);
       }
     }
@@ -1907,14 +1918,14 @@ export function saddle(part, M) {
   houseOf(part)?.saddle?.(g, { M, part, onHide, wide });
   if (touch) touchSaddle(g, touch, { M, part, wide, skin: (x, z) => {                // the cover as lofted above, rolled ends and all
     const near = leather ? 0 : Math.min(1, Math.max(0, 1 - Math.min(z + 0.1265, 0.1475 - z) / 0.016)), w2 = wide(z);
-    return sag(z) - (1 - Math.sqrt(1 - near * near)) * hem(z) * 0.5 - (1 - Math.sqrt(1 - Math.min(0.98, Math.abs(x) / w2) ** 2)) * Math.min(leather ? 0.011 : 0.0135, w2 * (leather ? 0.45 : 0.6));
+    return sag(z) - (1 - Math.sqrt(1 - near * near)) * hem(z) * 0.5 - (1 - Math.sqrt(1 - Math.min(0.98, Math.abs(x) / w2) ** 2)) * Math.min(leather ? 0.011 : 0.0135, w2 * (leather ? 0.45 : 0.6)) - dent(x, z);
   } });
   if (!leather) {                          // the nylon shell under the cover, showing as a dark lip round the edge
     const shell = new THREE.ExtrudeGeometry(outline(w * 0.96, look.nose), { depth: 0.003, bevelEnabled: false, curveSegments: 6 });
     shell.rotateX(Math.PI / 2);
     shell.scale(1, 1, 0.97);
     const q = shell.attributes.position;
-    for (let i = 0; i < q.count; i++) q.setY(i, q.getY(i) - (look.thin ? 0.0225 : 0.0265) + lift(q.getZ(i)));
+    for (let i = 0; i < q.count; i++) q.setY(i, q.getY(i) - (look.thin ? 0.0225 : 0.0265) - (deep - 1) * 0.013 + lift(q.getZ(i)));
     put(g, shell, M(0x2a2a2e));
     if (!touch && (look.kick ?? 0) >= 0.3) for (const x of [-1, 1]) {   // WTB's scuff patches on the rear corners
       const z = -0.095, o = box(g, M(0x4a4c50), [0.004, 0.011, 0.026], [x * (wide(z) - 0.0015), -0.016 + lift(z), z]);
@@ -2661,7 +2672,8 @@ export function lamp(part, M) {
   const leds = (list, r, z) => { for (const [x, y] of list) round(glass, lens, [[z - 0.002, 0], [z - 0.002, r], [z, r * 0.8], [z + r * 0.35, 0]], x, y, 12); };
   const bend = (o, m, pts, w, t) => loft(o, m, pts.map(p => [p, w, t]), v(1, 0, 0), 7, 8);              // a flat strap along pts
   let front;
-  if (part.style === 'halogen') {            // Cateye's HL-500: a long moulded body, small at the back, opening to an oval lens
+  if (LAMPS[part.style]) front = LAMPS[part.style]({ g, glass, lens, c, steel, dark, round, mount, bend, M, part });
+  else if (part.style === 'halogen') {            // Cateye's HL-500: a long moulded body, small at the back, opening to an oval lens
     const y = 0.043;
     loft(g, c, [[v(0, y - 0.002, -0.052), 0.03, 0.03], [v(0, y - 0.002, -0.046), 0.038, 0.036], [v(0, y - 0.001, 0.0), 0.043, 0.039], [v(0, y, 0.034), 0.058, 0.046], [v(0, y, 0.052), 0.063, 0.05]], v(1, 0, 0), 3, 24, 0.03);
     loft(g, dark, [[v(0, y, 0.049), 0.066, 0.053], [v(0, y, 0.057), 0.066, 0.053]], v(1, 0, 0), 3, 24, 0.02);
