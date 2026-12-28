@@ -50,7 +50,8 @@ This file is loaded into every session, so it holds only what every change needs
 | [other-islands](docs/other-islands.md) | The same for every other map but Four Winds. |
 | [square-taper](docs/square-taper.md) | The island with the real Harvard Square on it: where its shapes come from, how the city is drawn and ridden. |
 | [dropout](docs/dropout.md) | The skate island: skateparks, ditch, paved downhills, ski runs, how exact shapes are laid on the land. |
-| [high-flange](docs/high-flange.md) | The hub island: its hill, the railway on arches you can ride, the nine drawn holes, what each place hands on to, the ground kept for cutscenes. |
+| [earth-turn](docs/earth-turn.md) | The kendama mode. |
+| [high-flange](docs/high-flange.md) | The hub island: its hill, the railway on arches, the nine drawn holes, ground for cutscenes. |
 | [crews](docs/crews.md) | High Flange's crews: the lamps that slow the 4:10, how a crew is made, the first one (longboards, five missions). |
 | [hobby-towns](docs/hobby-towns.md) | Kendama, board, disc towns. |
 | [slack-line](docs/slack-line.md) | Old Chainstay's fishing town. |

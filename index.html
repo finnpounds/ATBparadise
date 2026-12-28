@@ -73,7 +73,7 @@
   @media (max-width: 1240px) { body:has(#subtitle.show) #shift { opacity: 0; } }   /* a long line reaches it */
   #shift.now { opacity: 1; transform: scale(1.2); }
   #credit { left: auto; right: 6px; bottom: 2px; font-size: 9px; line-height: 11px; font-weight: 400; opacity: .6; }   /* in the corner, under the minimap */
-  #toast { position: fixed; left: 50%; bottom: calc(100% - max(168px, var(--cards, 0px) + 64px)); transform: translateX(-50%); max-width: min(560px, 80vw); padding: 10px 16px; border-radius: 10px;
+  #toast { position: fixed; left: 50%; bottom: calc(100% - max(168px, var(--cards, 0px) + 64px, var(--panel, 0px) + 92px)); transform: translateX(-50%); max-width: min(560px, 80vw); padding: 10px 16px; border-radius: 10px;
     background: rgba(30, 30, 32, .88); color: #fff; font: 600 15px/1.35 "Avenir Next", "Helvetica Neue", Arial, sans-serif; text-align: center;
     opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 5; }
   #toast.show { opacity: 1; }

@@ -9784,7 +9784,7 @@ if (!process.env.MAP) { // The 8:15 (docs/train.md): its table holds what its ch
     if (Math.max(...ys) - Math.min(...ys) > 0.05) bad.push('the ring is not level'); if (d - p.half > (S.town ? 45 : 26)) bad.push('too far from a trail');
     if (!S.town) {
       if (d < p.half + X.FLOOR) bad.push(`its floor is on ${p.name || 'a trail'}`); if (S.y - S.foot > 0.95) bad.push(`its floor stands ${(S.y - S.foot).toFixed(2)} m up`);
-      for (const [what, l] of [['a sight', world.SIGHTS], ['a workshop', world.WORKSHOPS], ['a find', world.DROP_SPOTS.map(q => Array.isArray(q) ? { x: q[0], z: q[1] } : q)]]) for (const o of l) if (Math.hypot(o.x - S.x, o.z - S.z) < X.FLOOR + 0.6) bad.push(`${what} (${o.k ?? o.name ?? ''}) is on it`);
+      for (const [what, l] of [['a sight', world.SIGHTS], ['a workshop', world.WORKSHOPS], ['a find', world.DROP_SPOTS.map(q => Array.isArray(q) ? { x: q[0], z: q[1] } : q)]]) for (const o of l) if (Math.hypot(o.x - S.x, o.z - S.z) < X.FLOOR + 0.6) bad.push(`${what} (${o.k ?? o.name ?? `at ${o.x.toFixed(0)}, ${o.z.toFixed(0)}`}) is on ${S.title}`);
     }
     console.log(`\nKendama at ${S.title}: ${(d - p.half).toFixed(1)} m off ${p.name || 'a trail'}${S.town ? '' : `, floor ${(S.y - S.foot).toFixed(2)} m at its highest`}`);
   }

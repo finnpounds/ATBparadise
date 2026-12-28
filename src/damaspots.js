@@ -21,6 +21,7 @@ const SPOTS = {
     { title: 'The Whirlwind Round', x: -219, z: 204, look: -0.9, floor: 'brick', band: 0x7a4fa3 },
   ] },
 };
+export const ROUNDS = SPOTS[MAP_ID]?.also ?? [];                            // laid after the boxes, which keep off them (boxspots.js)
 export const RING = 2, FLOOR = 3.5;                                         // m: from the middle to who stands in it (circling.js R); and the floor's own radius
 const SEATS = [-1.15, 1.15, Math.PI - 0.62, Math.PI + 0.62], SEAT = 4.35;   // the benches, round from the way you look, outside the floor: open ahead to the view, and behind to walk in
 export const roundOf = (x, z, r, t) => [x + Math.sin(t) * r, z + Math.cos(t) * r];

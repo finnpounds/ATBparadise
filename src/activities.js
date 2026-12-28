@@ -1009,6 +1009,7 @@ export function createActivities({ myGear = () => [], glowcap = null, bagIs = ()
   bar.id = 'offpower'; cue.id = 'offcue'; help.id = 'offhelp';   // these too: a phone held upright moves them (index.html)
   panel.id = 'offpanel';   // touch.js moves it clear of its top row of buttons
   document.body.append(panel, bar, cross, help);
+  if (globalThis.ResizeObserver) new ResizeObserver(() => document.body.style.setProperty('--panel', `${Math.round(panel.offsetHeight && panel.offsetTop + panel.offsetHeight)}px`)).observe(panel);   // a toast goes under it (index.html)
 
   // The bike set down by a game: beside the tee, the mat, the ball. On foot it stays where you left it (getting on puts it back there anyway).
   const park = (x, z) => { if (!afoot) parkAt(x, z); };
@@ -6243,6 +6244,7 @@ export function createActivities({ myGear = () => [], glowcap = null, bagIs = ()
     if (S.game === 'cans') syncCans(S, was);
     return true;
   }
+  let stays = false;                               // the kendama mode (kenmode.js): a game put away leaves you standing there, not on the bike
   function startFriends(S) {
     if (mode?.kind === 'menu') { menuEl.style.display = 'none'; mode = null; if (afoot) toFoot(me.position.x, me.position.z, me.rotation.y); }
     if (mode) getOn();                             // walking about: the bike comes too
@@ -6260,6 +6262,7 @@ export function createActivities({ myGear = () => [], glowcap = null, bagIs = ()
       fg.spots = Object.fromEntries(ids.map((id, k) => { const a = yaw + k / n * Math.PI * 2; return [id, { x: x + Math.sin(a) * 1.6, z: z + Math.cos(a) * 1.6, yaw: a + Math.PI }]; }));
       fg.spot = fg.spots[club.me()];
       park(x + (fg.spot.x - x) * 2.3, z + (fg.spot.z - z) * 2.3);
+      if (stays) afoot = true;
       startKendama({ x: fg.spot.x, z: fg.spot.z, facing: fg.spot.yaw });
       mode.friends = true;
       damaTurn(S);
@@ -6628,7 +6631,7 @@ export function createActivities({ myGear = () => [], glowcap = null, bagIs = ()
     campFire: () => mode?.kind === 'camp' && !mode.home && !mode.room ? { x: fireG.position.x, z: fireG.position.z, sleep: !!mode.sleep, morning: mode.morning } : null,
     bring: () => !afoot || bikeHere(),   // on foot (or picked from a card opened on foot): the bike brought to where you stand and you on it (false if there's no room)
     hangWith,                      // hang out with a rider stopped beside you (riders.js): hangWith(rider, done(result))
-    playKendama(at) { afoot = true; startKendama(at); },   // straight into it at { x, z, facing }, and stood there on foot once it is put away (kenmode.js)
+    playKendama(at) { afoot = stays = true; startKendama(at); },   // straight into it at { x, z, facing }, and stood there on foot once it is put away (kenmode.js)
     // Asked while you are playing on your own: a card between two lines, so nothing in the air is spoiled. False when you aren't.
     askInKen(card) { if (mode?.kind !== 'kendama' || mode.friends || mode.watch || versus) return false; mode.asked = card; return true; },
     playWith,                      // play a game against another rider (riders.js): playWith(rider, 'disc' | 'golf' | 'range' | 'kendama', done(result))

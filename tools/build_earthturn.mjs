@@ -393,7 +393,7 @@ const sheds = [hut, kiosk].map(b => { BUILDINGS.splice(BUILDINGS.indexOf(b), 1);
 console.log(BUILDINGS.length, 'buildings', BUILDINGS.slice(0, 4).map(b => b.sign ?? JSON.stringify(b).slice(0, 60)).join(' | '));
 // Every building stands on a level pad, its own height, easing back into the land over 5 m but never under a road.
 const pads = new Map();
-for (const b of [...BUILDINGS, hut, kiosk]) {
+for (const b of [...BUILDINGS, hut, kiosk, { x: -98, z: 16, w: 12, d: 10 }]) {   // (the last is where the framebuilder's shed comes to stand)
   const hx = b.w / 2 + 3.2, hz = b.d / 2 + 3.2, y = Math.round((at(H, b.x, b.z) - lo) * 10), out = 5;
   for (let j = Math.ceil((b.z - hz - out + HALF) / 2); j <= (b.z + hz + out + HALF) / 2; j++) for (let i = Math.ceil((b.x - hx - out + HALF) / 2); i <= (b.x + hx + out + HALF) / 2; i++) {
     const x = i * 2 - HALF, z = j * 2 - HALF, d = Math.hypot(Math.max(0, Math.abs(x - b.x) - hx), Math.max(0, Math.abs(z - b.z) - hz)), w = d ? (1 - ss(d / out)) ** 2 : 1e4, o = pads.get(j * n + i) ?? [0, 0, 0];
@@ -452,7 +452,7 @@ const places = {
   town: [0, 0], townFlat: 20, snug: 0.45, mud: 0.015, pads: true, lowLifts: true, buildings: BUILDINGS, pieces: PIECES,
   quiet: [[0, 0, 36], [...sq('cove'), 16], [...sq('camp'), 12], [...sq('bird'), 14]], bare: PIECES.flatMap(p => p[0] === 'greatOak' ? [[p[1], p[2], 9]] : ['boulders', 'picnicTable', 'topFlags', 'overlook', 'hayBales'].includes(p[0]) ? [[p[1], p[2], 4]] : p[4]?.points ? p[4].points.map(([x, z]) => [x, z, 2.2]) : []),
   coop: { name: 'Bearing & String', x: coop.x, z: r1(coop.z + 6.6), door: [coop.x, r1(coop.z + 4.5)], face: S1, sells: ['frame', 'drivetrain', 'brakes', 'tyres'], coffee: true, maps: true },
-  shopName: 'Sticky Clear', framebuilder: 'Low Flange Frames', framesNear: [-150, 60], bar: 'The Bevel', barNear: [98, -30], innNear: sq('inn'), golfNear: [120, 60],
+  shopName: 'Sticky Clear', framebuilder: 'Tall Ken Frames', framesOwn: 'frameshop', framesNear: [-150, 60], bar: 'The Bevel', barNear: [98, -30], innNear: sq('inn'), golfNear: [120, 60],
   store: 'Tama Market', storeAt: named('Tama Market'), post: 'Earth Turn Post Office', postAt: named('Post Office'),
   sheds: [['Pull Up Hut', hut.x, hut.z, false, ['tyres', 'brakes'], true, false, sheds[0].own], ['Small Cup Kiosk', kiosk.x, kiosk.z, false, ['bars', 'grips'], false, true, sheds[1].own], ['Camp Shed', -236, -222, true, ['frame', 'saddle']]],
   spawn: { x: 0, z: 40, heading: Math.PI / 2 },

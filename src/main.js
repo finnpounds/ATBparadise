@@ -3796,7 +3796,7 @@ function groupFrame(dt) {
     });
     gang = { ...gat, start, route, members, names: members.map(r => r.name).join(', ').replace(/, ([^,]*)$/, ' and $1'), waiting: true };
     if (gat.ride.id === 'best') { const c = bestRide.call(state); speak('The co-op', c.head, `${c.text} ${US.miles(route.length)} miles, with a picnic half way.`, 16); }
-    else speak('Group ride', gat.ride.name, `${gang.names} are at the co-op, leaving ${gat.leaves}: ${US.miles(route.length)} miles with a ${gat.ride.stop} stop. Ride over and press ${padSeen ? 'd-pad ◀ ▶' : 'Enter'} to join.`, 9);
+    else if (!JUST_KEN || activities.game() !== 'kendama') speak('Group ride', gat.ride.name, `${gang.names} are at the co-op, leaving ${gat.leaves}: ${US.miles(route.length)} miles with a ${gat.ride.stop} stop. Ride over and press ${padSeen ? 'd-pad ◀ ▶' : 'Enter'} to join.`, 9);
   }
   if (!gat && gang && !gang.riding) {                 // the time's up and nobody came: they ride off without you
     for (const r of gang.members) riders.join(r, false);
