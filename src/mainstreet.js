@@ -13,6 +13,7 @@ import { PARTS, SLOTS, colourway, title, resolve, bagRoom, placeOf } from './cat
 import { price, dice, restock, TRUE_PRICE, MAP_PRICE, BEANS_PRICE, BEANS_POTS, BEERS_IN } from './economy.js';
 import { TOOLS } from './trailwork.js';
 import { BEERS, inSeason, SNACKS, COFFEES, STORE, TOBACCO_ROLLS, STRAINS, EIGHTH, addBeer, addTo, addWeed, pantry } from './snacks.js';
+import { KIT as FIELD_KIT, hasKit, giveKit } from './fieldkit.js';
 import { CAMERAS, camerasOf, BINOCULARS, glassesOf } from './gear.js';
 import { cut } from './loot.js';
 import { MILLS, MUGS, giveMug } from './roasts.js';
@@ -74,7 +75,8 @@ export const SHOPS = {
   'Camera Depot': { say: 'Cameras, film, and glass for the birds', stock: s => [
     ...STORE.filter(o => o.group === 'Film'),
     ...Object.entries(CAMERAS).filter(([id, c]) => c.price && !camerasOf(s).includes(id)).map(([id, c]) => ({ name: c.name, note: c.kind, price: c.price, give: q => { camerasOf(q).push(id); q.gear.cam = id; } })),
-    ...Object.entries(BINOCULARS).filter(([id, c]) => c.price && !glassesOf(s).includes(id)).map(([id, c]) => ({ name: c.name, note: c.kind, price: c.price, give: q => { glassesOf(q).push(id); q.gear.bino = id; } }))] },
+    ...Object.entries(BINOCULARS).filter(([id, c]) => c.price && !glassesOf(s).includes(id)).map(([id, c]) => ({ name: c.name, note: c.kind, price: c.price, give: q => { glassesOf(q).push(id); q.gear.bino = id; } })),
+    ...Object.entries(FIELD_KIT).filter(([id]) => !hasKit(s, id)).map(([id, k]) => ({ name: k.name, note: k.note, price: k.price, give: q => giveKit(q, id) }))] },
   'Spoke & Word Books': { say: 'Maps in the front, everything else in piles', stock: s => {
     const D = DOORS.find(d => d.sign === 'Spoke & Word Books'), hid = untold(s, D.x, D.z);
     return [

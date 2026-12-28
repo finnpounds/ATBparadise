@@ -105,6 +105,8 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/glowcap.js`, `src/glowcapView.js` | The glowcap, the mushroom that slows the kendama down. glowcap.js, no rendering: how long and how strong, the kendama's pace, the bending of the picture, where the clump grows. glowcapView.js draws the clump, the sky's colours and the bent picture (it wraps `renderer.render`). |
 | `src/tucked.js` | The hobby gear tucked in with one fresh drop in three: what it is and handing it over. Its own dice. Rules only. |
 | `src/roasts.js` | What a pot of coffee is made with: kinds of beans and what each does, the hand mills, the mugs you own. Rules only. |
+| `src/fireside.js`, `src/firesideMesh.js` | An evening by the fire: kinds of stove, the skillet and stew pot, marshmallows, carving, harmonica and ukulele, the camp's lights: rules, then what is held in both hands. |
+| `src/fieldkit.js` | What goes with the cameras and glasses: when the tripod takes its picture, the field notebook and its drawings of the birds. Rules only; photo.js shows them. |
 | `src/film.js` | Rolls of film for the cameras: what each does to the colours, how many pictures are left, which is loaded. Rules only; photo.js shows them. |
 | `src/pouch.js`, `src/stakeMesh.js` | What goes in the slingshot's pouch, and the three things to stake out and shoot at: rules, then the drawing of the targets. |
 | `src/matchbooks.js` | A matchbook from every bar, inn and place that sells something to eat or drink: which you have (`state.matches`), and its cover, drawn from the place's name. |

@@ -5281,6 +5281,61 @@ if (OPEN.includes(MAP_ID)) {
   expect(spots > 0, 'nowhere to stake a target out');
 }
 
+// An evening by the fire (fireside.js; Finn, 2026-12-28): stoves, pans, marshmallows, carving, the harmonica and the ukulele, and lights for the camp.
+{
+  const FS = await import('./src/fireside.js'), SN = await import('./src/snacks.js'), PT = await import('./src/pitch.js'), Bd = await import('./src/birds.js'), bad = [];
+  // Stoves: a save from before has the gas one; the cheapest is a first stove by itself; wet twigs fall back on another you own, and with none say so.
+  const old = { stove: true, beans: 3 }, one = {};
+  if (FS.burnerOf(old) !== 'gas' || FS.burnerOf({}) !== null) bad.push('the stove a save has');
+  SN.STORE.find(o => o.key === 'stove.can').give(one); if (!one.stove || FS.hasStove(one, 'gas') || SN.STORE.find(o => o.key === 'stove').once(one)) bad.push('a soda can as a first stove');
+  FS.giveStove(old, 'twig'); if (FS.lights(old, { rain: true }) !== 'gas' || FS.lights(old, {}) !== 'twig' || FS.lights({ stove: true, pantry: { stoves: ['twig'] } }, { woods: false }) !== null || FS.lights({ stove: true, wood: 1, pantry: { stoves: ['twig'] } }, { woods: false }) !== 'twig') bad.push('twigs in the wet');
+  // What the counter has of it is all in one aisle, and what you can own once goes off the shelf.
+  for (const o of FS.FIRESIDE_STORE) { const s = {}; o.give(s); if (o.key !== 'smores' && !o.once?.(s) || o.key === 'smores' && s.pantry.smores !== FS.SMORES.n || SN.AISLES.filter(k => k.groups.includes(o.group)).length !== 1) bad.push(`${o.name} in the shop`); }
+  // A stew: two things from the bag, four bowls, each accounted for however many are there.
+  for (const folk of [0, 2, 7]) { const s = { stove: true, pantry: { stewpot: true, meal: { fish: 1, ramen: 1 } } }, ok = SN.cook(s, 'stew'), given = FS.stewOut(s, folk); if (!ok || s.now.snack !== 'stew' || 1 + given + (s.pantry.snack.stew ?? 0) !== FS.BOWLS || s.pantry.meal.fish || s.pantry.meal.ramen || SN.canCook({ ...s, bite: 0 }, 'stew') === '') bad.push(`a stew for ${folk}`); }
+  // The skillet and the spoon each keep you going longer, and a bite of something small never shortens what a big meal gave.
+  const fed = pantry => { const s = { stove: true, pantry: { meal: { fish: 1 }, ...pantry } }; SN.cook(s, 'fish'); while (s.bite > 0) SN.bite(s); return s; };
+  const plain = fed({}), pan = fed({ skillet: true }), spoon = fed({ carved: { spoon: true } }), was = pan.fed; pan.pantry.snack.clif = 1; SN.openSnack(pan); SN.bite(pan);
+  if (!(pan.fed >= was && was > plain.fed * 1.4 && spoon.fed > plain.fed * 1.2)) bad.push(`how long a fish lasts: ${plain.fed}, ${was}, ${spoon.fed}`);
+  // A marshmallow goes through every state in order, later on a carved fork, and each is something to eat.
+  const goes = fork => { const l = []; for (let t = 0; t <= FS.TOAST.burnt; t += 0.05) { const id = FS.toastAt(t, fork); if (l.at(-1)?.[0] !== id) l.push([id, t]); } return l; }, bare = goes(false), forked = goes(true);
+  if (bare.map(q => q[0]).join() !== 'smorepale,smore,smoreburnt' || !(forked[2][1] > bare[2][1] + 2) || bare.some(([id]) => !SN.SNACKS[id]) || FS.alight(FS.TOAST.gold) || !FS.alight(FS.TOAST.burnt, true)) bad.push('the marshmallow');
+  const cut = {}; if (!FS.carve(cut, 'bird', 'a') || FS.carve(cut, 'bird', 'a') || !FS.carve(cut, 'bird', 'b') || !FS.carve(cut, 'fork') || !FS.hasCarved(cut, 'fork') || cut.pantry.carved.birds.length !== 2 || Bd.LOCAL_IDS.some(k => !Bd.LOCALS[k].isle)) bad.push('carving');
+  // Every note anybody can play or answer with is in G major, and the stick reaches all eight.
+  const inG = hz => [0, 2, 4, 5, 7, 9, 11].includes(((Math.round(12 * Math.log2(hz / 440)) + 2) % 12 + 12) % 12), notes = [...FS.HARP, ...FS.CHORDS.filter(c => c.name !== 'G7').flatMap(c => c.notes)], blue = FS.CHORDS.findIndex(c => c.name === 'G7');   // a G7 has an F in it by rights
+  for (const what of ['harp', 'uke']) for (let i = 0; i < 8; i++) for (let d = 0; d < 1; d += 0.05) { const a = FS.answer(what, i, d); if (a && !(what === 'uke' && i === blue)) notes.push(a.hz); }
+  const wrong = notes.filter(h => !inG(h)).length, reached = new Set([0, 1, 2, 3, 4, 5, 6, 7].map(i => FS.toward(Math.sin(i * Math.PI / 4), Math.cos(i * Math.PI / 4))));
+  if (wrong || reached.size !== 8 || reached.has(-1) || FS.toward(0.1, 0.1) !== -1) bad.push(`${wrong} notes out of ${notes.length} out of key, ${reached.size} of 8 reached`);
+  // Lights: each kind has a shape to put down, and the save says which it was.
+  const lit = {}; for (const id of ['candle', 'gaslamp', 'string']) FS.giveLamp(lit, id);
+  if (Object.keys(FS.LAMPS).some(l => !PT.LOOKS[l]) || !PT.kinds(lit).includes('string') || PT.kinds({}).includes('string') || PT.putDown(lit, 'a', 'lantern', 0, 0, 0).s !== 'gaslamp' || 's' in PT.putDown({}, 'a', 'lantern', 0, 0, 0)) bad.push('the lights');
+  console.log(`By the fire: ${Object.keys(FS.STOVES).length} stoves, a fish lasts ${Math.round(plain.fed / 60)} min, ${Math.round(was / 60)} from the skillet; a marshmallow is gold from ${bare[1][1].toFixed(0)} to ${bare[2][1].toFixed(1)} s (${forked[2][1].toFixed(0)} on a carved fork); ${notes.length} notes and answers, all in G`);
+  expect(!bad.length, `by the fire: ${bad.join('; ')}`);
+}
+
+// What goes with the cameras and glasses (fieldkit.js; Finn, 2026-12-28): the tripod takes you as you cross its picture and not otherwise, the squeaker brings birds nearer, and the notebook draws every kind there is.
+{
+  const FK = await import('./src/fieldkit.js'), G = await import('./src/gear.js'), LN = await import('./src/lens.js'), Bd = await import('./src/birds.js'), bad = [];
+  // Across a 50 mm picture 7 m out at 5 m/s, there and back at a slant, straight at it, past behind it, and stood in it.
+  const pass = (from, to, v) => { const st = FK.newStand({ x: 0, y: 1.35, z: 0, yaw: 0, pitch: 0 }), len = Math.hypot(to[0] - from[0], to[1] - from[1]), at = []; st.wait = 0;
+    for (let t = 0; t * v < len || (!v && t < 5); t += 1 / 60) { const k = v ? t * v / len : 0, x = from[0] + (to[0] - from[0]) * k, z = from[1] + (to[1] - from[1]) * k, q = FK.inPicture(st, [x, 0.9, z], 1.75, LN.fovFor(50), 1.5); if (FK.standStep(st, 1 / 60, q, v)) at.push(q.across); } return at; };
+  const across = pass([-9, 7], [9, 7], 5), back = pass([9, 11], [-9, 6], 9), behind = pass([-9, -4], [9, -4], 5), stood = pass([1, 6], [1, 6], 0), toward = pass([0.2, 30], [0.2, 1], 6), far = pass([-60, 90], [60, 90], 9);
+  if (across.length !== 1 || Math.abs(across[0]) > 0.1 || back.length !== 1 || Math.abs(back[0]) > 0.12 || behind.length || stood.length !== 1 || toward.length < 1 || far.length) bad.push(`the tripod: ${[across, back, behind, stood, toward, far].map(l => l.map(a => a.toFixed(2)).join() || '-').join(' | ')}`);
+  if (Object.values(G.CAMERAS).some(c => c.shape && !(c.price && c.mm.length && c.kind)) || Object.values(G.BINOCULARS).some(g => !(g.fov > 0 && g.hold > 0))) bad.push('a camera or a glass with something missing');
+  const s = { birds: {} }; Bd.logBird(s, 'robin', 'seen', 'homespoke'); const early = FK.noteBird(s, 'robin', { map: 'homespoke', month: 7, sky: 'rain' });
+  for (const id in FK.KIT) { FK.giveKit(s, id); FK.giveKit(s, id); }
+  const first = FK.noteBird(s, 'robin', { map: 'homespoke', month: 7, sky: 'rain' }), twice = FK.noteBird(s, 'robin', { map: 'paradise', month: 1, sky: 'clear' });
+  if (early || !first || twice || s.gear.kit.length !== 3 || !/, October, in the rain$/.test(FK.noteLine(s.birds.robin.note, (await import('./src/seasons.js')).MONTHS))) bad.push('the notebook');
+  if (Object.values(Bd.SPECIES).some(sp => /NaN|undefined/.test(FK.sketch(sp)))) bad.push('a bird it cannot draw');
+  // The squeaker, at places along the trails: whoever comes is nearer than they were, and on dry land or a branch.
+  let seed = 5, came = 0, nearer = 0, tried = 0; const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647, stops = world.PATHS.filter((_, i) => i % 4 === 0).slice(0, 20);
+  for (const p of stops) { const f = Bd.createBirds({ rnd: rand }), x = p.pts[0], z = p.pts[1]; for (let t = 0; t < 12; t += 0.1) f.step(0.1, { eye: { x, z, heading: 0 }, threats: [], month: 3 });
+    tried++; const n = f.call(x, z); came += n > 0; for (const b of f.birds) if (b.on && b.fly?.to && b.hop === 1 && b.state === 'fly') { const d = Math.hypot(b.fly.to.x - x, b.fly.to.z - z); if (d < 12) nearer++; } }
+  console.log(`Field kit: the tripod takes you ${across.map(a => Math.round(a * 100)).join()} hundredths off the middle; the squeaker brought somebody at ${came} of ${tried} places, ${nearer} birds within 40 ft; ${Object.keys(Bd.SPECIES).length} birds drawn`);
+  if (stops.length > 4 && came < stops.length * 0.25) bad.push(`the squeaker brings nobody: ${came} of ${tried}`);
+  expect(!bad.length, `the field kit: ${bad.join('; ')}`);
+}
+
 // Songbirds (birds.js): birds turn up along the trails in every season, sit on a real branch or the ground (never inside it or
 // in the water), fly off from a bike coming at them, and the life list pays once a kind.
 {
@@ -9406,6 +9461,12 @@ if (world.REPAIRS || acted.length) {
   expect(JSON.parse(readFileSync('src/manifest.webmanifest')).orientation === 'any' && !/lock\?*\.?\(/.test(readFileSync('src/screen.js', 'utf8')), 'the screen is held one way');
 }
 // Everything the game says is imperial (Finn, 2026-12-22: "All units imperial"), through units.js; bike parts keep the sizes they are sold in (mm, a frame's cm). Lines a player could read are looked at, comments left out.
+// Two functions of one name inside another is no error in JavaScript: the later one quietly wins (2026-12-28: the hands' work by the fire took over the trail work's). Looked for in the big ones.
+{
+  const { readFileSync } = await import('node:fs');
+  const twice = [...readFileSync('src/activities.js', 'utf8').matchAll(/^  (?:async )?function (\w+)/gm)].map(m => m[1]).filter((n, i, all) => all.indexOf(n) !== i);
+  expect(!twice.length, `activities.js has two functions called ${twice.join(', ')}`);
+}
 if (MAP_ID === 'fourwinds') {
   const { readdirSync, readFileSync } = await import('node:fs'), at = [];
   for (const f of readdirSync(new URL('./src/', import.meta.url)).filter(f => f.endsWith('.js') && !['fells.js', 'fellsisland.js', 'sky.js'].includes(f))) {

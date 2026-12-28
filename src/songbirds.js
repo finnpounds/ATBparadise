@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { createBirds, monthOf, logBird, listCount, aBird, SPECIES, IDS, HEAR, tally } from './birds.js';
 import { lifeOf } from './climate.js';
+import { noteBird, skyOf } from './fieldkit.js';
 
 // The parts, for a bird 1 m long facing +z; each instance is scaled to its kind (1.5x life, so a chickadee reads at 20 m).
 const SHOW = 1.5;
@@ -145,9 +146,11 @@ export function createSongbirds({ scene, world, state, sound, camera, bike, earn
       }
       return out;
     },
+    squeak(x, z) { sound.squeak?.(); return sim.call(x, z); },
     // A bird seen well (binoculars, a photo): onto the life list, and its caps.
-    spotted(id) {
+    spotted(id, { snowing = false } = {}) {
       const got = logBird(state, id, 'seen', mapId);
+      if (noteBird(state, id, { map: mapId, month: monthOf(lifeOf(state.year)), sky: skyOf({ raining: state.weather?.raining, snowing, hour: state.clock ?? 12 }) })) sound.scratch?.();
       if (got.pay) earn(got.pay, `Life list: ${SPECIES[id].name} ${tally(state, id)}${got.done ? '. The list is complete!' : '.'}`);
       return got;
     },
