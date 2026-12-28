@@ -6,6 +6,7 @@ import { armsRound } from './mountarms.js';
 import { shown, shownBody } from './showing.js';
 import * as THREE from 'three';
 import { horse, coatOf, shaper, clock } from './legendMesh.js';
+import { LIGHT } from './sky.js';
 import { HORSES } from './herds.js';
 import { STRIDE, BODY } from './horse.js';
 import { buildRagdoll, poseRagdoll } from './bikeMesh.js';
@@ -29,7 +30,7 @@ export const heat = { value: 1 }; let F = null;
 function fireCoat() {
   const m = coatOf(0xff4a08), was = m.onBeforeCompile; m.userData.strong.value = 0.7;
   m.onBeforeCompile = (s, r) => {
-    was(s, r); s.uniforms.fireHeat = heat;
+    was(s, r); Object.assign(s.uniforms, LIGHT, { fireHeat: heat });
     s.vertexShader = 'varying float vFlow; varying vec3 vOn;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvFlow = flow; vOn = position;\n\ttransformed += flow * vec3( 0.07 * sin( auraClock * 11.0 + position.z * 9.0 + position.y * 5.0 ), 0.05 * sin( auraClock * 13.0 + position.z * 7.0 ), 0.05 * sin( auraClock * 9.0 + position.y * 8.0 ) );');
     s.fragmentShader = 'uniform float fireHeat; varying float vFlow; varying vec3 vOn;\n' + s.fragmentShader.replace('float edge =', `if ( vFlow > 0.001 ) {
 		float lick = sin( vOn.y * 23.0 - auraClock * 15.0 + vOn.x * 17.0 ) * sin( vOn.z * 19.0 + auraClock * 11.0 + vOn.y * 7.0 ), at = vFlow + 0.24 * lick + 0.55 * ( 1.0 - fireHeat );
