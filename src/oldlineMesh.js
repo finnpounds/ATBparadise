@@ -34,7 +34,7 @@ function viaduct(br) {
   for (const e of [-1, 1]) for (const [a, b] of cols) {
     const open = Math.abs((a + b) / 2 - mid) < R, A = open ? Math.max(arch(a), top - R) : low, B = open ? Math.max(arch(b), top - R) : low, t0 = y(a) - 0.25, t1 = y(b) - 0.25;
     for (let j = 0; ; j++) {
-      const p0 = t0 - j * ROW, p1 = t1 - j * ROW, q0 = Math.min(p0, Math.max(A, p0 - ROW)), q1 = Math.min(p1, Math.max(B, p1 - ROW)); if (p0 <= A && p1 <= B || p0 < low) break;
+      const p0 = Math.max(A, t0 - j * ROW), p1 = Math.max(B, t1 - j * ROW), q0 = Math.max(A, p0 - ROW), q1 = Math.max(B, p1 - ROW); if (p0 <= A && p1 <= B) break;
       const c = stone(j, 1 - 0.18 * Math.min(1, j * ROW / 24)), P = [[e * W, q0, a], [e * W, q1, b], [e * W, p1, b], [e * W, p0, a]]; e > 0 ? k.quad(P[1], P[0], P[3], P[2], c) : k.quad(P[0], P[1], P[2], P[3], c);
     }
   }
