@@ -54,7 +54,8 @@ export function createSkiing({ scene, world: land, bike, bikeMesh, state, sound,
     feet: () => !!s && (s.grounded || !!s.rail) && v0() > 1.2, asks: (x, y, dt) => feetOf(foot, x, y, S.feet() || !!s && foot.back > 0 && s.air < 0.2, dt),
     // R2, pulled this far: { slide } while the skis move on snow, else { brake } (a rail, or all but stopped).
     squeezed(pull, steer) { if (s && s.grounded && v0() > 1.2) return { slide: triggerOf(squeeze, pull, steer, s), brake: 0 }; squeeze.side = 0; return { slide: 0, brake: pull }; },
-    season: (x, z) => Math.max(year().snow ?? 0, world.capAt?.(x, z) ?? 0) >= LEAST && all().length > 0,
+    season: (x, z) => S.lies(x, z) && all().length > 0,
+    lies: (x, z) => Math.max(year().snow ?? 0, world.capAt?.(x, z) ?? 0) >= LEAST,   // snow enough, runs or not: for your own skis, out of the bag
     powder: () => pow.list, park, glades,
     start(x = bike.x, z = bike.z, heading = bike.heading) {
       park.lay();

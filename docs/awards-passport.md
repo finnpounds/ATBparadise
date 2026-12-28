@@ -2,6 +2,7 @@
 
 What keeps count of what you do, and what it pays.
 
+- **The passport leads Explore** (Finn, 2026-12-28: "maybe the passport style thing could be good"; archipelago.md, "Explore, open"). It and the Skill tree are on the pause menu's first page. Each page has a line on the island and "Go to", which takes you there from anywhere; pages turn with L1 and R1 and are in the order of `BEST` (isles.js). Little Ringham's page has a second stamp, its own, for eight different things done there, like the other islands' (its page pays when full, so a book filled before has one more to get). Not judged by Finn.
 - Daily awards and trophies (Finn, 2026-12-21: "the Matt Clifford Award, where you don't drink or smoke for a whole day ... if you do every
   activity that's possible in the game in a day ... true best day ever ... steps for that. Also ... trophies for all the activities"; `src/awards.js`).
   A day is from waking to sleeping (a camp, the hammock, your own bed: `slept()` from camp.js) or two hours of play with no sleep, with day

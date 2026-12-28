@@ -37,7 +37,7 @@ import { PEOPLE, TALK, BAG, BAG_PAY, offer } from './people.js';
 import { createStudents } from './students.js';
 import { createSquareLife } from './squareLife.js';
 import * as tours from './tours.js';
-import { locals, nearLocal, stamped, want, next as nextLocal, talk as talkLocal, tick as localTick, pages as passportPages, total as passportTotal, passStamp } from './locals.js';
+import { locals, nearLocal, stamped, want, next as nextLocal, actsHere, LOCAL_ACTS, talk as talkLocal, tick as localTick, pages as passportPages, total as passportTotal, passStamp } from './locals.js';
 import { START_ISLE } from './localbook.js';
 import { curioMesh, boardMesh } from './localMesh.js';
 import { createMeetups } from './meetups.js';
@@ -72,7 +72,7 @@ import { remember as rememberSettings } from './second/prefs.js';
 import { keyFor } from './saves.js';
 import { STATION, TRACK, PLATFORM, BOARD } from './venues.js';
 import { found as keysFound, supper } from './keys.js';
-import { departures, ticket, readTicket, grantPass, mayLeave, clockOn, PASS_NEEDED, isOpen, openIsles, shutLines, openedWords } from './isles.js';
+import { departures, ticket, readTicket, grantPass, mayLeave, clockOn, PASS_NEEDED, isOpen, openIsles, shutLines, openedWords, bestFirst } from './isles.js';
 import * as venues from './venues.js';
 import { createActivities } from './activities.js';
 import { RESTED_POWER, CAMPSITES } from './camp.js';
@@ -107,6 +107,7 @@ import { createRepairMesh, createGhostTrain } from './repairMesh.js';
 import { createCutscene } from './cutscene.js';
 import { createMoments } from './moments.js';
 import * as hobbies from './crews.js';
+import { gearOut, BOARD_NOTE } from './gearout.js';
 import { bringCups } from './cups.js';
 import { createCrossingMesh } from './crossingMesh.js';
 import { createBells } from './bells.js';
@@ -152,7 +153,7 @@ import { tick as awardsTick, tally, did, summary as daySummary, today, STEPS as 
 import { mark as markPage, rode, photographed, gathered, mended as markMended, came as markCame, pageNow, closePage, worth as pageWorth } from './daybook.js';
 import { createDayPage } from './daypage.js';
 import { createJobBook } from './jobbook.js';
-import { entry as jobEntry, finished, carryOn } from './jobs.js';
+import { entry as jobEntry, finished, carryOn, openTabs } from './jobs.js';
 import { GROUP as MOVES_GROUP, moves, toLearn, moveOf, known, jumpFor } from './moves.js';
 import { createTrailWorkMesh } from './trailworkMesh.js';
 import { plantsFor, inMonths, thin } from './plants.js';
@@ -281,8 +282,11 @@ const LAIRS = layLegends(world, biomeAt, [...golfKeep(), ...HERDS.map(h => [h.x,
 layFills();              // what fills Four Winds' empty stretches: humps, skinnies, two sprints, sights and stops (fills.js)
 layBig(bigKeep(HERDS, LAIRS));   // last, the two bigger paintball courses, clear of every bit of it (paintball.js)
 dogTrials.layTrials();   // the hurdles on Loch Ring's trials field (sheepdog.js): they stop a bike, and nothing is told of them
+// Explore is open (repairs.js openUp) unless the long story is on, in Settings; ?test&long, or a test of a chapter, has it on.
+const LONG = !SECOND && (!!state.settings.longStory || !!TEST && /[?&](long|chapter)\b/.test(location.search));
+if (!SECOND) { if (LONG) repairs.closeUp(state); else { repairs.openUp(state); openTabs(); } }
 { const n = TEST && +new URLSearchParams(location.search).get('chapter'); if (n >= 2) { if (n === 3 && !state.chapter) sessionStorage.setItem('altbike.train', ticket('wheelhouse', MAP_ID)); state.chapter ??= n; skipLessons(state); state.pass = true; } }   // ?test&map=wheelhouse&chapter=2: straight to the second chapter; ?test&map=fourwinds&chapter=3 to the third
-if (BARE) { delete state.work; if (state.tracked) delete state.tracked; } else repairs.begin(state);    // (not in Story mode, whose Hal has a list of his own: Finn, 2026-12-26: "trying to talk to hal ... but it only lets me enter the shop")
+if (BARE) { delete state.work; if (state.tracked) delete state.tracked; } else if (SECOND || LONG) repairs.begin(state);    // (not in Story mode, whose Hal has a list of his own: Finn, 2026-12-26: "trying to talk to hal ... but it only lets me enter the shop")
 // a brand new game on Starling Island is on the story's first chapter, its things broken (repairs.js)
 layCrossings(repairs.fixed(state, 'bridge') ? null : BRIDGE);          // then the bridges over the gaps, whole and broken: a rope bridge, a log, a trestle (crossings.js)
 layDraws();              // and the bridges that raise and lower are put to work: their boats, their barriers, a bench each side (drawbridges.js)
@@ -2216,8 +2220,9 @@ function readBack() { try { return JSON.parse(sessionStorage.getItem('altbike.ba
 function crossings(port) {
   if (!mayLeave(state, MAP_ID)) return [{ label: 'Rail pass needed', note: 'Finish the first rides and the jobs here to earn a pass off the island', go() {} }];
   const back = readBack();
-  const wren = repairs.lookFor(state), next = wren ? [wren] : repairs.headedFor(state), all = departures(MAP_ID, port, back), lines = all.filter(d => isleOpen(d.id)), shut = shutLines(state, all.filter(d => !isleOpen(d.id)).map(d => d.id));
+  const wren = !state.roam && repairs.lookFor(state), next = state.roam ? [] : wren ? [wren] : repairs.headedFor(state), all = departures(MAP_ID, port, back), lines = all.filter(d => isleOpen(d.id)), shut = shutLines(state, all.filter(d => !isleOpen(d.id)).map(d => d.id));
   const high = repairs.CHAPTERS.find(c => c.arrive), first = id => id === high.map && state.chapter === high.n && next.includes(id) && !JSON.parse(localStorage.getItem(keyFor(id, SAVE_TAG)) || '{}').work?.arrived;   // the first time in the story it comes in high up, whichever island you come from
+  if (state.roam) { const at = bestFirst(lines.map(d => d.id)); lines.sort((a, b) => at.indexOf(a.id) - at.indexOf(b.id)); }
   return [...lines.filter(d => next.includes(d.id)), ...lines.filter(d => !next.includes(d.id))].map(d => ({   // where the next work orders are comes first
     label: first(d.id) ? `The mountain railway to ${MAPS[d.id].name}` : d.label, note: first(d.id) ? 'Your next work orders are there. Over the water and in through the Nordkette' : next.includes(d.id) ? `${wren ? 'It’s the picture on the postcards.' : 'Your next work orders are there.'} ${d.note}` : d.note,
     go() {
@@ -2803,19 +2808,20 @@ function missions(now = performance.now()) {
   if (now - missionsAt < 500) return missionsWere;
   missionsAt = now;
   if (BARE) return missionsWere = [...window.yearMissions?.() ?? [], ...school?.missions() ?? []];      // Story mode's own (year/dusk.js): nothing of the older story or the locals can be done in it
-  const out = [], g = storyNow(state, activities.standing() ?? bike) ?? onward();
+  const out = [], g = storyNow(state, activities.standing() ?? bike) ?? onward() ?? (state.roam ? nextPage() : null);
   out.push(...meetups.missions());
   if (alleycat) {
     const left = alleycat.stops.filter(i => !alleycat.got.includes(i)), i = left.length ? left[0] : 0;
     out.push({ id: 'alleycat', group: 'Racing now', title: 'The alleycat', note: left.length ? `${left.length} checkpoint${left.length > 1 ? 's' : ''} to go` : 'Back to the co-op', at: { x: world.WORKSHOPS[i].x, z: world.WORKSHOPS[i].z } });
   }
-  if (g) out.push({ id: 'story', group: 'Story', title: `${g.goal}${g.progress}`, note: [g.chapter, g.who && `with ${g.who}`].filter(Boolean).join(' · '), at: g.target, who: g.who, say: g.say, repair: repairs.isOpen(state, g.id) ? g.id : undefined });
+  if (g) out.push({ id: 'story', group: !state.roam ? 'Story' : learning(state) ? 'Side quests' : 'Passport', title: `${g.goal}${g.progress}`, note: [g.chapter, g.who && `with ${g.who}`].filter(Boolean).join(' · '), at: g.target, who: g.who, say: g.say, repair: repairs.isOpen(state, g.id) ? g.id : undefined });
   if (!learning(state)) out.push(...repairs.missions(state));
+  const club = state.roam && crewsHere() && hobbies.goal(state, MAP_ID); if (club) out.push({ id: `crew:${club.crew.id}`, group: 'Side quests', title: club.goal, note: club.crew.name, at: club.target });
   if (school) out.push(...school.missions());
   out.push(...sideQuests(state));
   for (const a of locals()) {              // the locals: someone to meet, the lead they have you on, or back to them for the stamp
     const w = want(state, a);
-    if (w) out.push({ id: `local:${a.id}`, group: 'Locals', title: w.goal, note: w.lead ? `${a.who} in ${a.name} · ${a.leads.indexOf(w.lead) + 1} of ${a.leads.length}` : w.back ? 'A passport stamp' : 'They know what there is round there',
+    if (w && !(state.roam && w.goal === g?.goal)) out.push({ id: `local:${a.id}`, group: 'Locals', title: w.goal, note: w.lead ? `${a.who} in ${a.name} · ${a.leads.indexOf(w.lead) + 1} of ${a.leads.length}` : w.back ? 'A passport stamp' : 'They know what there is round there',
       at: w.x === undefined ? null : { x: w.x, z: w.z } });
   }
   const pete = PEOPLE.find(p => p.role === 'lost');
@@ -2880,6 +2886,7 @@ function missions(now = performance.now()) {
 // of the course"), else the mission picked, else the story's next step.
 // A chapter told, and the next one waiting on another island: that is the story's next step, until you go.
 function onward() {
+  if (state.roam) return null;
   const club = crewsHere() && hobbies.goal(state, MAP_ID);
   if (club) return { goal: club.goal, progress: '', target: club.target, who: '', chapter: club.crew.name, say: club.mission.name };
   if (gang?.riding && gang.ride.id === 'best') return { goal: `Ride with ${gang.names}`, progress: '', target: { x: gang.members[0].x, z: gang.members[0].z }, who: '', chapter: bestRide.RIDE.name, say: bestRide.RIDE.says };
@@ -2890,6 +2897,13 @@ function onward() {
   if (table?.at) return { goal: table.goal, progress: '', target: table.at, who: '', chapter: 'Six chairs', say: table.say };
   const ids = repairs.on(state) && STATION ? repairs.headedFor(state) : [], name = ids.map(q => MAPS[q].name), to = state.chapter === 3 || ids.length > 2 ? name[0] : name.join(' or ');   // a fork names both
   return ids.length ? { goal: `On to ${to}, from ${STATION.name}`, progress: '', target: { x: STATION.x, z: STATION.z }, who: '', chapter: 'The next chapter', say: `${name[0]} has the next work orders.${ids.length === 2 && to !== name[0] ? ` So has ${name[1]}. Either first.` : ids.length > 1 ? ' So have the other islands. Any of them, any order.' : ''} It goes when you do.` } : table && STATION ? { goal: `Home to ${MAPS.tutorial.name}, from ${STATION.name}`, progress: '', target: { x: STATION.x, z: STATION.z }, who: '', chapter: 'Six chairs', say: 'That’s all six. They’ll be in the yard by now.' } : null;
+}
+// Everybody here has stamped you: the island's own stamp, then the next island with a page to fill.
+function nextPage() {
+  const pages = passportPages(state), here = pages.find(p => p.map === MAP_ID), left = LOCAL_ACTS - actsHere(state).length;
+  if (here && !here.stamps.at(-1).at && left > 0) return { goal: `Do ${left}${left < LOCAL_ACTS ? ' more' : ''} different thing${left > 1 ? 's' : ''} on ${here.name}, for its own stamp`, progress: '', target: null };
+  const next = pages.find(p => p.map !== MAP_ID && !p.full && !MAPS[p.map].retired);
+  return next && STATION ? { goal: `${next.name} next, from ${STATION.name}`, progress: '', target: { x: STATION.x, z: STATION.z } } : null;
 }
 function followed() {
   if (sprint) { const p = sprint.s.pts; return { goal: `Finish the ${sprint.s.name.replace(/^The /, '')}`, progress: '', target: { x: p[p.length - 2], z: p[p.length - 1] }, race: true }; }
@@ -2903,7 +2917,7 @@ function followed() {
   const at = activities.standing() ?? bike, g = storyNow(state, at) ?? onward();
   if (g) return g;
   const n = nextLocal(state, at.x, at.z);                        // the story is told: on to the next stamp
-  return n && { goal: n.goal, progress: '', target: { x: n.x, z: n.z } };
+  return n ? { goal: n.goal, progress: '', target: { x: n.x, z: n.z } } : state.roam ? nextPage() : null;
 }
 // Off the bike with it still rolling: one of the moves to learn, known once done.
 function stepOff() {
@@ -3119,7 +3133,7 @@ const settings = createSettings({ bike, sound, triggers, feelCard, actions: { ke
   bagName: () => bag ? 'Tools and pockets' : 'Bike and parts',
   missions: () => jobs.open(), tree: () => openTree(), hasTree: () => !!school?.shows(), tricks: () => jobs.open(MOVES_GROUP), toLearn: () => toLearn(state, padSeen, touch.active).length,
   objective: () => { const g = !alleycat && followed(); return g ? `★ ${g.goal}${g.progress ?? ''}${g.target ? ` · ${US.far(Math.hypot(g.target.x - here().x, g.target.z - here().z))} ${compass(g.target.x - here().x, g.target.z - here().z)}` : ''}` : alleycat ? 'Racing the alleycat' : 'Ride wherever you like.'; },
-  learning: () => learning(state), skip: () => { skipLessons(state); save(); toast('Lessons skipped. The story starts at the co-op. Learn tricks, in the notebook on the pause menu, has the rest whenever you like.', 6); },
+  learning: () => learning(state), skip: () => { skipLessons(state); save(); toast(`Lessons skipped. ${state.roam ? 'Every island is open: the passport, on the pause menu, goes to any of them.' : 'The story starts at the co-op.'} Learn tricks, in the notebook on the pause menu, has the rest whenever you like.`, 6); },
   tally: () => SECOND ? `${state.caps} caps · ${US.miles(state.odo ?? 0)} miles ridden` : `${state.caps} caps · ${(t => `${t.got}/${t.of} passport stamps`)(passportTotal(state))} · ${state.found.length}/${world.STASHES.length} finds · ${US.miles(state.odo ?? 0)} miles ridden`
     + (d => ` · Today ${d.n}/${d.all}${d.next ? ` (${d.next.name} at ${d.nextNeed})` : ' 💎'}${d.clifford === 'gone' ? '' : ' · Matt Clifford on'}`)(daySummary(state, awardCan())) } });
 window.sound = sound;
@@ -3191,6 +3205,7 @@ function park(x, z) {
   updateTiles(x, z);
 }
 const workshop = createWorkshop(renderer, {
+  gear: () => myGear(),
   friends: { on: () => party.riding(), list: () => party.friendsBin.list(), put: (...a) => party.friendsBin.put(...a), take: k => party.friendsBin.take(k) },
   getBuild: () => state.build,
   setBuild(next) { state.build = next; refit(); },
@@ -3256,7 +3271,7 @@ function offerStranger() {
   speak('', '', `“${o.word}.”`, 3, stranger());
   save();
 }
-const activities = createActivities({ glowcap, bagIs: () => bag, forage, heliCalls: () => heliCallable(state), renderer, talked, speech: { more: free => moreSaid(free), next: () => nextSaid(), say: (...a) => talkCard(...a) }, chat: name => repairs.chat(state, name), sat: (x, z) => storyEvents(repairs.sat(state, x, z)), dares: { flew: (...a) => dares.flew(...a), rest: (...a) => dares.rest(...a), touched: (...a) => dares.touched(...a), at: id => { const d = dares.list.find(q => q.id === id); return d && dares.open(d) && asks(d); },
+const activities = createActivities({ myGear: () => myGear(), glowcap, bagIs: () => bag, forage, heliCalls: () => heliCallable(state), renderer, talked, speech: { more: free => moreSaid(free), next: () => nextSaid(), say: (...a) => talkCard(...a) }, chat: name => repairs.chat(state, name), sat: (x, z) => storyEvents(repairs.sat(state, x, z)), dares: { flew: (...a) => dares.flew(...a), rest: (...a) => dares.rest(...a), touched: (...a) => dares.touched(...a), at: id => { const d = dares.list.find(q => q.id === id); return d && dares.open(d) && asks(d); },
     marks: (x, z) => dares.list.filter(d => d.kind === 'hit' && Math.hypot(d.at[0] - x, d.at[2] - z) < 90).map(d => [...d.at, 0.6]) }, riderLook: r => personLook(someone(ROSTER.indexOf(r) + 1)), scene, camera, bike, state, save, earn: (...a) => earn(...a), toast: (...a) => toast(...a), sound, setRider: on => { if (!horseback.on()) setRider(on); }, park, drawBike: dt => poseBike(bikeMesh, bike, false, dt), award: (...a) => award(...a), found: (...a) => found(...a), parkPose, takeCamera: (...a) => photo.camera(...a), photoMode: () => photo.photo(), take, chart: () => fog.reveal(0, 0, world.HALF * 1.5), openShed: () => openParts('garage', true), phone: () => phone(), calls: () => calls(), mail: { at: (x, z) => mailAt(x, z), open: spot => openPost(spot) }, boatOffer: (x, z) => boating.offer(x, z), fell: (t, away, done) => fellTreeMesh(t, away, done), water: swimHoles, sky: () => flying.sky });
 window.activities = activities;   // the same
 // The small places with something to do at them (smallPlay.js): only a map that has any loads it.
@@ -4203,11 +4218,12 @@ function songNow(dt) {
 // Cutscenes (cutscene.js, scenes.js; Finn, 2026-12-22: "make little cutscenes for it"). While one is on or about to be, whatever anyone has to say
 // waits its turn. A good moment for one: riding or standing about, wheels on the ground, nothing else going on.
 // The crews of High Flange (crews.js, longroad.js): in a story game, by yourself.
-const crewsHere = () => !SECOND && inStory(state) && !party.riding() && hobbies.CREWS.some(c => c.map === MAP_ID);
+const crewsHere = () => !SECOND && (state.roam || inStory(state)) && !party.riding() && hobbies.CREWS.some(c => c.map === MAP_ID);
 let longRoad = null;
 let moments = null;                    // the scenes you play when something is mended (moments.js)
 const cupsHome = () => { if (moments && MAP_ID !== 'tutorial') bringCups(state, moments.has, MAP_ID); };   // whoever you had tea with elsewhere: their cup is in the shed when you are next home
-const sceneFree = () => (activities.standing() ? activities.onFoot() : !activities.busy() && bike.grounded) && !sprint && !crash && !skiing.on() && !skating.on() && !horseback.on() && !liftRide.on() && !trains.on() && !metro.on() && !flying.on() && !boating.on() && !motoring.on() && !cozy?.on() && !homeDays?.on() && !photo.busy();
+const unmounted = () => !sprint && !crash && !skiing.on() && !skating.on() && !horseback.on() && !liftRide.on() && !trains.on() && !metro.on() && !flying.on() && !boating.on() && !motoring.on() && !cozy?.on() && !homeDays?.on() && !photo.busy();   // nothing going on but riding or walking
+const sceneFree = () => (activities.standing() ? activities.onFoot() : !activities.busy() && bike.grounded) && unmounted();
 const sceneHolds = () => cutscene.on() || cutscene.due() || !!moments?.due(), toldAfter = [];
 const afterScene = f => { if (sceneHolds()) toldAfter.push(f); else f(); };
 // A thing mended: a few seconds of it going again (running.js), and then the scene you play about it.
@@ -4257,7 +4273,7 @@ window.cutscene = cutscene;
 // Watching one again, from the settings (Finn, 2026-12-24: "a cutscene replay feature in settings for ones you've seen"): this island's, once what they show is
 // done, and those of Second Best Day Ever (second/pick.js). Gives what plays the one picked, or nothing.
 function scenesHere() {
-  if (SECOND || !repairs.on(state)) return [];
+  if (SECOND || state.roam || !repairs.on(state)) return [];
   const w = state.work;
   return [['arrive', 'The way in', true], ...orders().filter(o => o.done).map(o => [o.id, o.name, true]), ['drawer', 'The drawer', w.drawer], ['train', 'The 4:10', w.train]].filter(q => q[2] && cutscene.has(q[0]));
 }
@@ -5668,7 +5684,7 @@ function awardsNow(dt) {
 // next one, a stamp in the book.
 function stampCard(r) {
   const page = passportPages(state).find(p => p.map === r.map), t = passportTotal(state);
-  if (r.map === START_ISLE) speak('Passport', 'Your first stamp', `The rail pass, stamped. ${t.of - 1} more to get, on ${t.all - 1} islands: the locals give them out. The passport is in the notebook, on the pause menu.`, 9);
+  if (r.map === START_ISLE) speak('Passport', 'Your first stamp', `The rail pass, stamped. ${t.of - 1} more to get, on ${t.all - 1} islands: the locals give them out. The passport is on the pause menu.`, 9);
   else speak('Passport', r.book ? 'The whole passport, stamped' : r.page ? `${page.name}: every stamp` : `Stamped: ${r.stamp}`,
     `${r.book ? `All ${t.of} stamps, on ${t.all} islands. There is nobody out here who doesn't know you.` : r.page ? `The ${page.name} page is full. ${t.got} of ${t.of} stamps in the book.`
       : `${page.got} of ${page.stamps.length} on the ${page.name} page.`}${r.pay ? ` +${r.pay} caps.` : ''}`, r.page ? 12 : 8);
@@ -6807,7 +6823,6 @@ function skisOff() {
   skiing.stop(); firstFrame = true; setRider(true); toast('Skis off. The lift crew has brought your bike round.', 3);
 }
 // Skateboards (skating.js): yours is under your arm wherever there is pavement on an island with skateparks. The button gets you on, and off again.
-const BOARD_NOTE = { downhill: 'Long, low and steady: for the paved hills', cruiser: 'Small, with a tail: it ollies, and it carves', park: 'For the parks: pops highest, turns quickest' };
 function boardOn(kind) {
   endRace(); photo.cut(); hands.letGo();
   const first = !state.skate;
@@ -6817,6 +6832,18 @@ function boardOn(kind) {
 function boardOff() {
   if (!skating.still()) return;
   skating.stop(); firstFrame = true; setRider(true); toast('Off the board, and it is under your arm. Your bike is here.', 3);
+}
+// Your own skis and boards, out of the bag anywhere there is snow or pavement (gearout.js). Explore only: a story holds its own out to you.
+function myGear() {
+  if (SECOND) return [];
+  const on = skiing.on() ? 'ski' : skating.on() ? 'skate' : null, me = activities.standing(), [x, z] = me ? [me.x, me.z] : [bike.x, bike.z];
+  const still = on === 'ski' ? !liftRide.on() && skiing.skier().grounded && Math.hypot(bike.vx, bike.vz) <= 2.5 : on === 'skate' && skating.still();
+  return gearOut(state, { on, board: skating.board()?.kind, still, busy: !on && !((me ? ['foot', null].includes(activities.game()) : !activities.busy() && bike.grounded) && unmounted() && !alleycat && !meetups.racing() && !dares.run()), snow: skiing.lies(x, z), paved: skating.rolls(x, z) }, skating.kinds, skating.name)
+    .map(o => ({ ...o, go: o.can && (() => {
+      if (o.on) return o.id === 'ski' ? skisOff() : boardOff();
+      if (on === 'ski') skisOff(); else if (on) skating.stop(); else if (!activities.bring()) return;   // on foot: the bike to you first, as at a lift
+      o.id === 'ski' ? skisOn() : boardOn(o.kind);
+    }) }));
 }
 function skateOffers() {
   if (!skating.still()) return [];
@@ -6892,7 +6919,7 @@ function offersHere() {
   if (nearGarage() && repairs.fixed(state, 'shed')) add(toHang(state).length ? `hang ${legendNames()}` : 'your shed', () => activities.menu('Your shed', [
     ...(toHang(state).length ? [{ label: `Hang ${legendNames()}`, note: `Up on the wall in a gold frame · ${toHang(state).length * HANG_PAY} caps and a trophy${toHang(state).length > 1 ? ' each' : ''}`, go: hangUp }] : []),
     ...unfinished().map(([b, i]) => ({ label: `Carry on with the ${b.name}`, note: `Half built: still to fit ${missing(b).map(placeName).join(', ')}`, go: () => { openParts('garage'); workshop.carryOn(i); } })),
-    ...(repairs.on(state) ? [{ label: 'The order wall', note: `${state.work.done.length} of ${repairs.orderBook(state).length} work orders done`, go: () => setTimeout(orderWall) }] : []),
+    ...(repairs.orderBook(state).length ? [{ label: 'The order wall', note: `${state.work.done.length} of ${repairs.orderBook(state).length} work orders done`, go: () => setTimeout(orderWall) }] : []),
     { label: 'Your dresser', note: `${state.closet?.length ?? 0} things to wear${state.outfits?.length ? `, ${state.outfits.length} outfit${state.outfits.length > 1 ? 's' : ''} kept` : ''}`, go: () => openParts('kit') },
     { label: 'Work on your bikes', note: `The garage (${state.garage?.length ?? 0} kept), the workbench and the parts bin (${binned(state).length} in it)`, go: () => openParts('garage') },
     { label: 'Sit on the couch', note: 'By the fire drum, with the whole bag: a beer and a smoke, rolling one, the stove, coffee from the kitchen; let the evening go; sleep in your own bed', go: activities.home },
@@ -7000,7 +7027,12 @@ function offerWords() {
   grantPass(state, MAP_ID);
   if (!state.isles) {                                 // a save from before the islands opened one by one keeps everywhere it has been, and all it has mended its way to
     const saved = id => localStorage.getItem(keyFor(id, SAVE_TAG));
-    openIsles(state, MAP_ID, inStory(state), JSON.parse(saved('fourwinds') || '{}').work?.done, Object.keys(MAPS).filter(saved));
+    openIsles(state, MAP_ID, inStory(state), repairs.mended(JSON.parse(saved('fourwinds') || '{}')), Object.keys(MAPS).filter(saved));
+  }
+  // A game from before Explore was opened up is told once what has changed, and where its story went.
+  if (state.roam && !state.settings.openTold) {
+    state.settings.openTold = true;
+    if (!learning(state)) setTimeout(() => speak('Explore', 'Everything is open', `Every island, every lift and every line. The passport, on the pause menu, says what is on each and goes there. ${state.workWas?.met || state.chapter >= 2 || state.story ? 'The long story is where you left it: Settings has a switch for it. ' : ''}Nothing you have earned has gone.`, 14), 2500);
   }
   // This save was last on a map that has been retired: said once, and Four Winds is where it is from now on.
   if (CAME_FROM) {
