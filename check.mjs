@@ -6060,6 +6060,33 @@ if (OPEN.includes(MAP_ID)) {
   expect(got === full && again && deals.length > 0 && S.level(st, 'dez') === 4 && lifts >= 6 && h.left <= 0, 'sesh: stock, swaps, levels or a rider having theirs are wrong');
 }
 
+// What each person likes (likes.js; Finn, 2026-12-28: "npc's sometimes having preferences ... more personality like that"): everybody has a line, all of it real things, no two people like the same
+// three, no two say the same thing, nothing says a brand; giving somebody a thing moves it, the one they never have stays yours, and the next day they say so and have one for you, once.
+{
+  const K = await import('./src/likes.js'), S = await import('./src/sesh.js'), SN = await import('./src/snacks.js'), { LOCALS } = await import('./src/localbook.js'), { ROSTER } = await import('./src/riders.js'), { REGULARS } = await import('./src/routinebook.js');
+  const bad = [], said = new Map(), sets = new Map(), keys = [...ROSTER.map(r => r.id), ...REGULARS.map(r => r.id), ...Object.entries(LOCALS).flatMap(([m, l]) => l.map(a => `${m}:${a.id}`))];
+  for (const k of keys) if (!K.LIKES[k]) bad.push(`${k} has none`);
+  for (const [k, p] of Object.entries(K.LIKES)) {
+    if (!keys.includes(k)) bad.push(`${k} is nobody`);
+    if ((p.beer && !SN.BEERS[p.beer]) || (p.smoke && !SN.SMOKES[p.smoke]) || !SN.SNACKS[p.snack] || !SN.SNACKS[p.never] || p.snack === p.never || SN.SMOKES[p.smoke]?.pipe) bad.push(`${k} likes something that isn't there`);
+    const set = [p.beer, p.smoke, p.snack].join();
+    if (sets.has(set)) bad.push(`${k} likes what ${sets.get(set)} does`); sets.set(set, k);
+    for (const f of ['yes', 'nope', 'no', 'again', 'own', ...(p.beer || p.smoke ? ['cheers'] : [])]) {
+      if (!p[f] || p[f].length > 125 || /Clif|Genny|Pabst|PBR|Heady|Allagash|Camel|Spirit|Marlboro|Newport|Shimano|SRAM|Paul |Chris King|undefined/.test(p[f])) bad.push(`${k}'s ${f}`);
+      if (said.has(p[f])) bad.push(`${k} says what ${said.get(p[f])} says`); said.set(p[f], k);
+    }
+    if (!/\bIT\b/.test(p.again)) bad.push(`${k} doesn't say what it was`);
+  }
+  const st = { pantry: {}, odo: 0, day: { k: 1 } }, me = 'fourwinds:alm', t = { what: 'snack', id: 'schmarrn', n: 1 };
+  SN.addTo(st, 'snack', 'schmarrn', 1); SN.addTo(st, 'snack', 'taffy', 1);
+  const no = S.treat(st, me, { what: 'snack', id: 'taffy', n: 1 }), yes = S.treat(st, me, t), left = SN.kinds(st, 'snack').map(([id]) => id).join(), soon = K.remembers(st, me);
+  st.day.k = 2;
+  const then = K.remembers(st, me), back = K.owed(st, me), twice = K.remembers(st, me) ?? K.owed(st, me);
+  console.log(`\nLikes: ${keys.length} people, ${said.size} lines; Resi on taffy: "${no.line}", on hers: "${yes.line}", next day: "${then}"`);
+  expect(!bad.length, `likes: ${bad.slice(0, 6).join(', ')}`);
+  expect(!no.ok && yes.ok && yes.k === 2 && left === 'taffy' && !soon && /that pancake/i.test(then) && back?.id === 'schmarrn' && !twice, `likes: giving, or remembering it, is wrong (${left}, ${soon}, ${then}, ${back?.id}, ${twice})`);
+}
+
 // Daily awards and trophies (awards.js): a day's sheet from did() and from the save changing, the steps, the Matt Clifford
 // Award at bedtime (not with a beer in the day), the daily extras, trophies paid once, an old save's case opened quietly,
 // and the record by map that the passport reads.

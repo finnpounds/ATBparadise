@@ -11,73 +11,50 @@
 // shot all count, and each level opens more: they hand things round unasked, turn up at your fire, and the named seven each hand
 // over something of their own once you're best mates.
 import { MAP_ID } from './maps.js';
-import { BEERS, SMOKES, SNACKS, HOUSE_BEER, HOUSE_SMOKE, VAPES, STRAINS, JOINT_G, SPLIFF_G, kinds, takeOne, addBeer, addSmoke, addTo, pantry, addWeed } from './snacks.js';
+import { BEERS, SMOKES, SNACKS, HOUSE_BEER, HOUSE_SMOKE, STRAINS, JOINT_G, SPLIFF_G, kinds, takeOne, addBeer, addSmoke, addTo, pantry, addWeed } from './snacks.js';
 import { PRIDE } from './localbook.js';
+import { LIKES, note, remembers } from './likes.js';
 import * as US from './units.js';
 
-// beer, smoke, snack: their favourite of each (an id in snacks.js), or null for one who doesn't drink or smoke. weed: they smoke it;
+// What each likes, turns down and says about it is in likes.js, laid over these (2026-12-28). weed: they smoke it;
 // carry: what they have on them to share ('beer', 'smoke', 'weed', 'snack'). strain: the one they carry (an index in STRAINS).
-// shoot: 0 to 1 with a slingshot. no: what they say turning a beer or a smoke down. fave: said when handed their favourite.
+// shoot: 0 to 1 with a slingshot.
 // friend: what they talk about once you're friends. keep: [slot, part id], handed over once you're best mates.
 const NAMED = {
-  kai: { from: 'Somerville', into: 'racing, intervals and every segment on the map', beer: null, smoke: null, weed: false, snack: 'clif', coffee: true, carry: ['snack'], shoot: 0.7,
-    no: "Can't, I'm in a training block. I'll have a bar though.", fave: 'Clif bar. Fuel. You get it.',
+  kai: { from: 'Somerville', into: 'racing, intervals and every segment on the map', weed: false, coffee: true, carry: ['snack'], shoot: 0.7,
     friend: ["Don't tell anyone, but I took a rest day last week. Felt amazing.", 'I time myself to the café. Every time. It is a sickness.', 'You climb better than you think. Stop sitting down so much.'],
     keep: ['pedals', 'time-atac'], about: 'Rides the XTR race bike flat out everywhere and is weirdly nice about it.' },
-  june: { from: 'Hartwell, born and raised', into: 'the café, the geese and her basket', beer: 'genny', smoke: null, weed: false, snack: 'whoopie', coffee: true, carry: ['beer', 'snack'], shoot: 0.3,
-    no: "Oh, not for me, love. Never took it up.", fave: 'A Genny Cream! My dad drank these. Cheers.',
+  june: { from: 'Hartwell, born and raised', into: 'the café, the geese and her basket', weed: false, coffee: true, carry: ['beer', 'snack'], shoot: 0.3,
     friend: ['I put a whoopie pie in the basket every ride. For emergencies.', 'My granddaughter says I should get a new bike. I said this one has a basket.', 'The geese bit the mailman. I was so proud.'],
     keep: ['bell', 'crane-karen'], about: 'Rides to the café and back on a basket bike and knows everyone.' },
-  dez: { from: 'Worcester', into: 'barn finds, coaster brakes and the old klunker days', beer: 'pbr', smoke: 'camel', weed: true, snack: 'jerky', carry: ['beer', 'smoke', 'weed'], strain: 10, shoot: 0.6,
-    fave: "Pabst! Now you're talking.",
+  dez: { from: 'Worcester', into: 'barn finds, coaster brakes and the old klunker days', weed: true, carry: ['beer', 'smoke', 'weed'], strain: 10, shoot: 0.6,
     friend: ["Got my first klunker for a case of beer. Best trade I ever made.", "I roll 'em fat. Life's short.", 'Somebody should build a jump over the creek. Somebody being us.'],
-    keep: ['pedals', 'onza-ho'], about: 'Rides a forty-dollar barn-find klunker with a coaster brake. Always has a Camel going.' },
-  ola: { from: 'Bergen, by way of Burlington', into: 'touring, the coast and sleeping out', beer: 'allagash', smoke: null, weed: true, snack: 'trailmix', coffee: true, carry: ['beer', 'snack'], shoot: 0.5,
-    no: 'No thanks, never smoked. Pass me the other thing though, if it comes round.', fave: 'Allagash, oh, that is lovely. Thank you.',
+    keep: ['pedals', 'onza-ho'], about: 'Rides a forty-dollar barn-find klunker with a coaster brake. Always has a smoke going.' },
+  ola: { from: 'Bergen, by way of Burlington', into: 'touring, the coast and sleeping out', weed: true, coffee: true, carry: ['beer', 'snack'], shoot: 0.5,
     friend: ['I carry a little stove everywhere. Coffee by a pond beats any café.', 'In Norway we call this kos. Sitting about, warm, with friends.', 'Next summer I go to the coast and keep going. You should come.'],
     keep: ['saddle', 'brooks-b17'], about: 'Tours on a drop-bar bike with wool socks and a stove, and is always going somewhere far.' },
-  remy: { from: 'Burlington', into: 'the park lines, big drops and tubeless everything', beer: 'heady', smoke: null, weed: true, snack: 'chips', carry: ['weed'], strain: 17, shoot: 0.75,
-    no: "Nah, smokes wreck my lungs for the climbs. Got anything green?", fave: 'Heady Topper?! Where did you even find this?',
+  remy: { from: 'Burlington', into: 'the park lines, big drops and tubeless everything', weed: true, carry: ['weed'], strain: 17, shoot: 0.75,
     friend: ['I cased the big table five times before I cleared it. Worth it.', 'Ride the flow lap with me sometime. I will not wait. Kidding.', 'Endo Kush. Named after me, basically.'],
     keep: ['grips', 'odi-ruffian-blue'], about: 'Rides a modern 1×12 ripper and hits everything in the park.' },
-  bea: { from: 'Kingdom Trails country', into: 'kendama, blueberries and the same bike since high school', beer: null, smoke: 'spirit', weed: true, snack: 'banana', carry: ['smoke', 'weed', 'snack'], strain: 25, shoot: 0.55,
-    no: "I don't really drink. I'll smoke with you though.", fave: 'American Spirits! My brand. Thank you.',
+  bea: { from: 'Kingdom Trails country', into: 'kendama, blueberries and the same bike since high school', weed: true, carry: ['smoke', 'weed', 'snack'], strain: 25, shoot: 0.55,
     friend: ["I'll teach you the lunar. It's all wrist.", "Don't tell anyone, but the best blueberries are up by the second summit.", 'This Karakoram has seen things. Mostly me crashing it.'],
     keep: ['pedals', 'suntour-xc-ii'], about: "Has ridden the same '92 Karakoram since high school; kendama is her whole personality." },
-  sam: { from: 'Lowell', into: 'monstercross, gravel and frames found in the woods', beer: 'samadams', smoke: null, weed: false, snack: 'chips', carry: ['beer', 'snack'], shoot: 0.65,
-    no: "Never smoked. Can't stand the stuff, no offence.", fave: 'Sam Adams. A man of taste. Cheers.',
+  sam: { from: 'Lowell', into: 'monstercross, gravel and frames found in the woods', weed: false, carry: ['beer', 'snack'], shoot: 0.65,
     friend: ['I keep a list of every frame I find. Forty-one. Mostly rust.', 'Drop bars off-road is a lifestyle, not a choice.', "That gravel climb out of town? I've got it down to a slow crawl now."],
     keep: ['collar', 'salsa-flip-lock'], about: 'Rides a disc monstercross everywhere and finds frames in the woods.' },
 };
 // The crowd's profiles, made from these lists the same way every load (by their place in riders.js's ROSTER).
 const FROM = ['Medford', 'Malden', 'Stoneham', 'Winchester', 'Melrose', 'Arlington', 'Jamaica Plain', 'Brattleboro', 'Northampton', 'Portsmouth', 'Providence', 'Montpelier', 'Gloucester', 'Keene'];
-const INTO = ['fixing up old bikes', 'night rides', 'birding from the saddle', 'disc golf', 'fishing the ponds', 'trail work', 'photography', 'the café scene', 'kendama', 'camping out', 'mixtapes for the party', 'hunting race plates', 'free bins', 'cats'];
-const CROWD_BEERS = ['pbr', 'gansett', 'highlife', 'genny', 'samadams', 'allagash', 'heady'];
-const CROWD_SMOKES = ['marlboro', 'newport', 'parliament', 'spirit', 'camel', 'rollie'];
-// Some of the crowd have moved on (2026-12-21, with the new drinks and the vapes): every fourth smoker vapes, every sixth drinker has a
-// seltzer, a hard tea or a cider. Taken off the lists above after they pick, so the rest of the crowd still have what they had.
-const CROWD_CANS = ['whiteclaw', 'twisted', 'downeast'];
-const CROWD_SNACKS = ['snickers', 'chips', 'donut', 'slice', 'trailmix', 'jerky', 'banana'];
-const CROWD_FRIEND = [
-  ["Next party night, I'm bringing the speaker.", 'You ride like you mean it. I like that.', 'Come find me at the fire sometime.'],
-  ['I left a six-pack in the creek to keep cold. Somewhere.', "You're alright, you know that?", 'I mapped every free bin on this map. Ask me.'],
-  ["My knees and I have an agreement. They don't talk, I don't climb.", 'Best day ever, every day. That is the rule.', 'Ever slept out on the summit? Do it once.'],
-];
-
 // The profile of rider r (from riders.js ROSTER; i its place there).
 export function profile(r, i = 0) {
   if (r.prof) return r.prof;
-  if (NAMED[r.id]) return (r.prof = { ...NAMED[r.id] });
-  const k = i * 7 + r.id.length, drinks = r.has.includes('beer'), smokes = r.has.includes('smoke'), tokes = (i % 3 === 0) || (smokes && i % 2 === 0);
+  const L = LIKES[r.id], N = NAMED[r.id];
+  if (N) return (r.prof = { ...N, ...L, friend: N.friend });
+  const k = i * 7 + r.id.length, tokes = i % 3 === 0 || (r.has.includes('smoke') && i % 2 === 0);
   return (r.prof = {
-    from: FROM[k % FROM.length], into: INTO[(i * 5 + 3) % INTO.length],
-    beer: drinks || i % 5 === 1 ? (i % 6 === 5 ? CROWD_CANS[Math.floor(i / 6) % CROWD_CANS.length] : CROWD_BEERS[(i * 3) % CROWD_BEERS.length]) : null,
-    smoke: smokes ? (i % 4 === 2 ? VAPES[Math.floor(i / 4) % VAPES.length] : CROWD_SMOKES[(i * 5) % CROWD_SMOKES.length]) : null,
-    weed: tokes, snack: CROWD_SNACKS[(i * 2 + 1) % CROWD_SNACKS.length], coffee: i % 2 === 0,
+    from: FROM[k % FROM.length], ...L, weed: tokes, coffee: i % 2 === 0,
     carry: [...r.has, ...(tokes && i % 2 === 0 ? ['weed'] : []), ...(i % 4 === 3 ? ['snack'] : [])], strain: (i * 11 + 5) % STRAINS.length,
-    shoot: 0.3 + ((i * 29) % 55) / 100, friend: CROWD_FRIEND[i % CROWD_FRIEND.length],
-    no: ['Not for me, thanks.', "I'm good, cheers.", 'Nah, I quit. Doing well, actually.'][i % 3],
-    fave: ['Oh, my favourite! Cheers.', 'You remembered! Legend.', 'That is exactly what I wanted.'][i % 3],
+    shoot: 0.3 + ((i * 29) % 55) / 100,
   });
 }
 
@@ -118,7 +95,7 @@ export const bare = t => word(t).replace(/^an? /, '');
 // How keen a rider is on t: 2 their favourite, 1 happy to, 0 no thanks.
 export function keen(P, t) {
   if (t.what === 'beer') return !P.beer ? 0 : t.id === P.beer || BEERS[t.id]?.fizz ? 2 : 1;   // nobody who drinks says no to bubbly
-  if (t.what === 'snack') return t.id === P.snack ? 2 : 1;
+  if (t.what === 'snack') return t.id === P.never ? 0 : t.id === P.snack ? 2 : 1;
   if (t.what === 'weed') return P.weed ? 2 : 0;
   const K = SMOKES[t.id];
   if (K?.weed) return P.weed ? ((K.base ?? t.id) === 'joint' || (K.base ?? t.id) === 'spliff' && P.smoke ? 2 : 1) : 0;
@@ -145,14 +122,25 @@ const give = (state, t) => {
   else addTo(state, 'snack', t.id, t.n);
 };
 
+const declines = (P, t) => (t.what === 'snack' ? P.nope : P.no) ?? 'No thanks.', pleased = (P, t) => (t.what === 'snack' ? P.yes : P.cheers) ?? 'Cheers!';
+// The same for somebody who isn't a rider, a local or one who walks the island (key: likes.js). Returns { ok, line, k }.
+const TAKES_IT = ['Oh! Thank you.', 'For me? Well, all right.', 'That’s kind of you.', 'I won’t say no.', 'You didn’t have to. I’m glad you did.'];
+export function treat(state, key, t) {
+  const P = LIKES[key], k = keen(P, t);
+  note(state, key, t, k);
+  if (!k) return { ok: false, line: declines(P, t), k };
+  take(state, t);
+  return { ok: true, line: k === 2 && !SMOKES[t.id]?.weed ? pleased(P, t) : TAKES_IT[state.gifts[key].n % TAKES_IT.length], k };
+}
 // You hand rider r one of `t`. Returns { ok, line, up } (up: the new level's name, if it went up).
 export function offer(state, r, t, i = 0) {
   const P = profile(r, i), k = keen(P, t);
-  if (!k) return { ok: false, line: P.no ?? 'No thanks.' };
+  note(state, r.id, t, k);
+  if (!k) return { ok: false, line: declines(P, t) };
   take(state, t);
   const m = mate(state, r.id);
   m.given++;
-  const line = t.what === 'beer' && BEERS[t.id]?.fizz ? ["Champagne?! What are we celebrating?", 'Bubbles in the woods. Fancy.', 'Oh, we are popping bottles now. Love it.'][m.given % 3] : k === 2 ? P.fave : t.what === 'weed' ? "Oh, nice. I'll roll this up later." : t.what === 'snack' ? 'Starving, actually. Thanks!' : ['Cheers!', 'Oh, legend. Thanks.', "Don't mind if I do."][m.given % 3];
+  const line = t.what === 'beer' && BEERS[t.id]?.fizz ? ["Champagne?! What are we celebrating?", 'Bubbles in the woods. Fancy.', 'Oh, we are popping bottles now. Love it.'][m.given % 3] : k === 2 && t.what !== 'weed' && !SMOKES[t.id]?.weed ? pleased(P, t) : t.what === 'weed' ? "Oh, nice. I'll roll this up later." : t.what === 'snack' ? 'Starving, actually. Thanks!' : ['Cheers!', 'Oh, legend. Thanks.', "Don't mind if I do."][m.given % 3];
   return { ok: true, line, up: bond(state, r.id, k === 2 ? 2 : 1), k };
 }
 // You ask rider r for one of what they carry. A stranger hands one over only if you're out of that; mates always.
@@ -200,7 +188,7 @@ export function trade(state, r, deal, i = 0) {
 // about you both (now: { night, rain, fire }), your riding, and more of themselves once you're friends.
 const FIRE_SAYS = ['Best telly there is, a fire.', "Shift over, the smoke's following me.", "I could sit out here till the coffee's on.", "Somebody always says one more log. Tonight it's me."];
 export function talk(state, r, i = 0, now = {}) {
-  const P = profile(r, i), l = level(state, r.id), ridden = Math.round((state.odo ?? 0) / US.MI), out = [...r.chat, `Lately it's all ${P.into} with me.`];
+  const P = profile(r, i), l = level(state, r.id), ridden = Math.round((state.odo ?? 0) / US.MI), out = [...r.chat, `Lately it's all ${P.into} with me.`, P.own];
   if (PRIDE[MAP_ID]) out.push(...PRIDE[MAP_ID].riders);   // proud of where they live
   if (now.fire) out.push(...FIRE_SAYS);
   if (now.night) out.push('Look up. You never see that many stars from the road.', 'I like the ride home in the dark. Just you and the lamp.');
@@ -212,6 +200,8 @@ export function talk(state, r, i = 0, now = {}) {
   out.sort(() => Math.random() - 0.5);
   if (now.wear) out.unshift(now.wear);                     // what you turned up in (apparel.js remarkOn)
   if (now.sky) out.unshift(now.sky);                       // last night's (skytalk.js)
+  const it = remembers(state, r.id);
+  if (it) out.unshift(it);                                 // what you gave them last time (likes.js)
   if (!mate(state, r.id).met) out.unshift(`I'm ${r.name}. ${P.from}, originally. Mostly into ${P.into}.`);
   return out;
 }

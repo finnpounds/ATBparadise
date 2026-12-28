@@ -30,6 +30,7 @@ export const RIDER = ['build', 'owned', 'boxed', 'true', 'kits', 'free', 'caps',
   'roll', 'wants', 'eaten', 'wheelKnown', 'tonight',   // Story mode's tools, what has asked for one, what was in your pockets (year/tools.js), and whether you have taken something in hand with R1 yet (activities.js)
   'made',   // what was made for you in a maker's shed (making.js)
   'known',  // how often the collector has seen you (economy.js `visit`)
+  'gifts',  // what you gave whom, and what you know they like (likes.js)
   'days',   // whose days you have seen, and the ways walked together (goingabout.js)
   'crews',   // who you are in with on High Flange (crews.js)
   'gardens',   // the year ridden round, and the rain at eleven (gardensMesh.js)
