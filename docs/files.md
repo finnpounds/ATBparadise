@@ -116,7 +116,8 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/grind.js` | Grinding: the rules of sliding along a rail, log, ledge or wall (catching it, the slide, the ways off). No rendering; physics.js calls it, world.js asks it what is solid. |
 | `src/grindspots.js` | Where there is something to grind: bridge and quay hand rails and stone walls already there, and the rails, logs and ledges laid beside the trails (`layGrinds`, last of the lay calls). No rendering. |
 | `src/grindMesh.js` | Looks only: those rails, logs and ledges, one mesh each, and the sparks off steel. |
-| `src/ragdoll.js` | Ragdoll crashes (a setting, off by default): the thrown rider as points on sticks, the bike as five rigid points, tumbling on the ground and off trees. No rendering; bikeMesh.js draws it, main.js runs it. |
+| `src/ragdoll.js` | Ragdoll crashes (a setting, on by default): the thrown rider as points on sticks, the bike as five rigid points, tumbling on the ground and off trees. No rendering; bikeMesh.js draws it, main.js runs it. |
+| `src/tumble.js` | Falling, for the small tree called You: every number, bouncing off a tree, taking a fall back. No rendering. (`falls.js` is waterfalls.) |
 | `src/lens.js`, `src/photo.js` | Photos with no drawing (what a camera's frame holds, captions, the field guide, the replay's last 30 s), and photo mode, the replay, the camera on foot, the photo album (IndexedDB) and the pictures on the garage wall. |
 | `src/weather.js` | Spells of rain (six kinds) and of dry sky (eight), each chosen from the one before, planned ahead; the forecast's lines. No rendering. |
 | `src/outlook.js` | The forecast as anyone reads it out: weather.js with the clock and the season, tonight's sunset if it is a good one. No rendering. |
@@ -252,6 +253,9 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/year/real.js` | Chapter five of the book as Story mode has it: Standing Water's own scenes, a few lines put more plainly. |
 | `src/year/hole.js` | Little Ringham in March: the puddles have dried up, and the last hole on Wren's list, which stays open. |
 | `src/year/april.js` | Little Ringham in April: into the October evening the story began on, after yourself, and through the flooded green to Wren the April before. |
+| `src/year/twice.js` | Chapter six of the book as Story mode tells it. |
+| `src/year/fair.js` | High Flange in May: the wheel, the lift and the ball, twice through the water, the fair open at the end. |
+| `src/year/fairjobs.js` | High Flange's side jobs in Story mode, all of them done by riding. |
 | `src/year/sprout.js` | The first small tree in Story mode, out of your back wheel, and when the others open. |
 | `src/year/splice.js` | The rope on Wendell's bench: its strands, opening and tucking them. |
 | `src/year/skiers.js` | People skiing down a run in a story: where the run goes, turns, poles. |
@@ -340,8 +344,12 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/towers.js` | The lookout towers you climb on foot: each kind's stairs, landings, top and rails as floors and stops, in its own metres (`KINDS`; `BUILT` for one that is a building). No rendering; world.js puts them on the ground (`layTowers`, `TOWERS`), sightMesh.js draws the same ones, check.mjs climbs them. |
 | `src/teleport.js` | The teleport disc with no drawing: whether you have it (`hasTeleport`: a 150 ft throw in Explore, always in the stories), bending it in the air (`steer`), where there is room to stand by where a disc stopped (`landAt`), whether you are still on the scout's line (`onLine`). activities.js runs it. |
 | `src/thingtrees.js` | The small skill trees of the things you use, as data: what each skill asks, what it unlocks, whether it is lit. |
+| `src/starfish.js` | The rod's small tree, drawn: the glow on a lure, a star falling into the water, the star in your hands. angling.js runs it. |
+| `src/skiMagic.js` | What the skis' small tree unlocks, drawn: summer snow laid ahead of the tips and melting behind, and its flakes. What it does to the skis is in skiing.js. |
+| `src/kendamaMagic.js` | What the kendama's small tree unlocks, drawn and timed: a tail of light, sparks, ghosts, moons, fireworks, moon gravity. |
 | `src/bikemagic.js` | What the bike's small tree unlocks: a second hop, riding on light, crossing water. Rules only, on top of the physics. |
-| `src/bikemagicMesh.js` | Those drawn, and the flowers behind the wheels. |
+| `src/bikemagicMesh.js` | Those drawn: the flowers behind the wheels, the super sprint's fire and flowers, the light of the line. |
+| `src/flowline.js` | The line: a color for each swap from one way of moving to another without stopping. |
 | `src/thingview.js` | Those trees drawn, as a second page of the skill tree screen. |
 | `src/views.js` | Which view you see from, on the bike (`rideFirst`) and off it (`footFirst`): two settings. |
 | `src/people.js` | People by the trails, placed beside sprint gates: buyers who want a kind of bike from the build book, Mo the racer, Pete and his lost saddlebag. No rendering. |
