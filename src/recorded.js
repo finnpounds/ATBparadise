@@ -17,7 +17,7 @@ Object.assign(ONCE, {
   ratchet_pull: [5, 0.36], ratchet_release: [5, 0.28], friction_lever: [5, 0.32],
   rear_wait_pull: [5, 0.1], rear_wait_release: [5, 0.1], front_wait_pull: [4, 0.1], front_wait_release: [4, 0.1],
   climb_ramped: [5, 0.17], drop_ramped: [5, 0.27], climb_old: [5, 0.16], drop_old: [4, 0.21], climb_wide: [5, 0.1], front_climb: [5, 0.19], front_drop: [5, 0.27], shift_under_load: [4, 0.16],
-  pedal_after_one: [5, 0.15], pedal_after_many: [4, 0.13], pedal_after_both: [3, 0.12], chain_off: [2, 0.14], chain_back_on: [2, 0.2], chain_slap: [5, 0.1],
+  pedal_after_one: [5, 0.15], pedal_after_many: [4, 0.13], pedal_after_both: [3, 0.12], chain_off: [2, 0.14], chain_back_on: [2, 0.2], chain_slap: [5, 0.1], hub_catch: [3, 0.065],
   skid_dirt_start: [1, 0.1], skid_gravel_start: [3, 0.1], skid_pavement_start: [3, 0.1], skid_dirt_end: [3, 0.1], skid_gravel_end: [3, 0.1], skid_dirt_flick: [3, 0.1],
   brake_rim_grab: [3, 0.06], brake_disc_grab: [3, 0.06], brake_lever_pull: [3, 0.06], brake_lever_release: [3, 0.05], brake_rim_squeal: [3, 0.05], brake_stop: [3, 0.08],
   land_soft: [5, 0.42], land_mid: [5, 0.42], land_big: [5, 0.42], land_road: [5, 0.42], land_wood: [5, 0.38], land_snow: [4, 0.4], hop_up: [5, 0.08], root_bump: [5, 0.2], stone_ping: [5, 0.03],
@@ -43,7 +43,7 @@ export const FITTING = { tyres: 'tire_on', rims: 'wheel_true', spokes: 'wheel_tr
   stem: 'stem_set', adapter: 'stem_set', grips: 'grip_slide', headset: 'headset_press', post: 'seatpost_slide', rearMech: 'cable_clamp', frontMech: 'cable_clamp', brakes: 'cable_clamp', shiftHousing: 'housing_cut', brakeHousing: 'housing_cut',
   ferrules: 'cable_cut', frame: 'stand_clamp' };
 // Those of any ride, and those of a hand on this bike, fetched before they are wanted.
-const RIDING = ['land_soft', 'land_mid', 'hop_up', 'root_bump', 'chain_slap', 'climb_ramped', 'drop_ramped', 'front_climb', 'front_drop', 'rear_wait_pull', 'rear_wait_release', 'front_wait_pull', 'front_wait_release', 'pedal_after_one', 'pedal_after_both',
+const RIDING = ['land_soft', 'land_mid', 'hop_up', 'root_bump', 'chain_slap', 'climb_ramped', 'drop_ramped', 'front_climb', 'front_drop', 'hub_catch', 'rear_wait_pull', 'rear_wait_release', 'front_wait_pull', 'front_wait_release', 'pedal_after_one', 'pedal_after_both',
   'brake_lever_pull', 'brake_lever_release', 'brake_stop', 'skid_dirt_start', 'skid_gravel_start', 'skid_pavement_start', 'skid_dirt_end'];
 export function forBike(ctx, clicks, cogs) {      // this bike's shifter first, then a kind at a time, so nothing waits behind them
   if (ctx instanceof OfflineAudioContext) return;

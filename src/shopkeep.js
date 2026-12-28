@@ -35,6 +35,10 @@ const LINES = {
   gore: { name: 'Gore Ride-On, sealed', brake: 'gore-ride-on-brake', shift: 'gore-ride-on-shift', more: 3 },
   flak: { name: 'Avid Flak Jacket and Gore Ride-On, sealed', brake: 'avid-flak-jacket', shift: 'gore-ride-on-shift', more: 3 },
   yokozuna: { name: 'Yokozuna Reaction', brake: 'yokozuna-reaction', shift: 'yokozuna-reaction', more: 2 },
+  plenty: { name: 'Goodenough Plenty', brake: 'goodenough-plenty-housing', shift: 'goodenough-plenty-housing', more: 0 },
+  cotton: { name: 'Noodle cotton', brake: 'noodle-cotton-brake', shift: 'noodle-cotton-shift', more: 3 },
+  cane: { name: 'Red Ferrule candy cane', brake: 'redferrule-candy-cane-housing', shift: 'redferrule-candy-cane-housing', more: 3 },
+  mist: { name: 'Kasumi Morning Mist', brake: 'kasumi-morning-housing', shift: 'kasumi-morning-housing', more: 5 },
 };
 const housing = id => PARTS.brakeHousing.find(p => p.id === id);
 if (BRANDS) for (const L of Object.values(LINES)) L.name = [...new Set([L.brake, L.shift])].map(id => `${housing(id).brand} ${housing(id).name}`.trim()).join(' and ');
@@ -55,9 +59,9 @@ export const LABOUR = 2;               // cutting it all to length and setting i
 // What each kind of shop keeps: [line, how many colours of it]. The co-op has the ends of old spools, the bike shop a wall of
 // colours and the good stuff, the framebuilder what suits a hand-built frame, a shed black and a few colours, a hidden one something rarer.
 const SPOOLS = {
-  coop: () => [['ends', 1], ['jagwire', 3]],
-  shop: roll => [['jagwire', 6], ...some(['simworks', 'braided', 'nokon', 'gore', 'flak', 'yokozuna'], 3, roll).map(l => [l, 2])],
-  frames: () => [['simworks', 2], ['braided', 2], ['nokon', 1]],
+  coop: () => [['ends', 1], ['jagwire', 3], ['plenty', 1]],
+  shop: roll => [['jagwire', 6], ...some(['simworks', 'braided', 'nokon', 'gore', 'flak', 'yokozuna'], 3, roll).map(l => [l, 2]), ['mist', 1]],
+  frames: () => [['simworks', 2], ['braided', 2], ['nokon', 1], ['cotton', 3], ['cane', 1]],
   shed: () => [['jagwire', 3]],
   hidden: roll => [['jagwire', 2], ...some(['simworks', 'braided', 'nokon'], 1, roll).map(l => [l, 2])],
   ...Object.fromEntries(Object.entries(MORE).map(([kind, K]) => [kind, K.spools ?? (() => [])])),

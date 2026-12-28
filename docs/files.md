@@ -393,6 +393,17 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/smallparts.js`, `src/smalllooks.js` | Three small makers (enamel, titanium, brass): the parts and colors; how each is drawn. docs/makers.md. |
 | `src/moreparts.js`, `src/morelooks.js` | Six more groupsets, 1958 to 2021: the parts and boxes; how each is drawn. docs/makers.md. |
 | `src/cages.js` | The outline of each made-up rear derailleur's cage. docs/bike-looks.md. |
+| `src/luggage.js` | Racks, baskets and bags of the made-up makers' own, and how each is trimmed; cargoMesh.js draws them. |
+| `src/trimparts.js` | Pedals, lamps, spokes, nipples, ferrules, bolts, crank caps, kickstands and housing of the made-up makers' own. |
+| `src/trimshapes.js` | How those pedals and lamps are drawn. |
+| `src/oldlooks.js` | How each groupset and crank that used to be a real one is drawn under its made-up name, and which id has which look. docs/bike-looks.md. |
+| `src/oldbits.js` | The same for hubs, disc calipers, linear-pull arms, small cantilevers, stems and headsets. |
+| `src/rotorparts.js` | Disc rotors by maker and year, in their sizes, and the dyed middles. |
+| `src/rotorlooks.js` | How each rotor is cut: its edge, the cuts in its track, its arms, a riveted alloy middle, cooling wings. Points only. |
+| `src/perches.js` | The bodies of brake levers and trigger shifters, a list of what each is made of and the two that build them. docs/bike-looks.md. |
+| `src/holdparts.js` | Grips, tape, saddles and bars of the made-up makers' own |
+| `src/holds.js` | How grips, saddles and the trim on bars look, a shape a model, the renamed ones included |
+| `src/treads.js` | Each made-up tire maker's tread. docs/bike-looks.md. |
 | `src/fitments.js` | Draws what bolts on round a frame: seatposts (droppers, sprung, linkage), fenders fitted to the tire, bottle cages, frame pumps, trailers. docs/parts.md. |
 | `src/towing.js` | Where a trailer goes behind the bike: rules only. docs/riding.md. |
 | `src/houses.js` | How each of those makers' parts are drawn: the shapes you know the maker by. partMesh.js calls it. |
@@ -544,9 +555,9 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/earshot.js` | What the places round you sound like: which of `PLACES` are heard and how much, animals calling, the train going by, ice settling. No rendering; main.js's `hearWorld` runs it. |
 | `tools/make_made.py` | Makes `sounds/made/` from the folder of generated sounds: trims, levels, high-passes (`python3 -I tools/make_made.py FOLDER`). |
 | `src/tyres.js` | Tyres rolling, from field recordings (`sounds/roll_*.mp3`) played in random overlapping pieces, never looped; and the real cracks cut out of them (`pops`). It plays the chain (`sounds/chain_*.mp3`) the same way. sound.js's `ROLL` says which recording, speed, brightness and loudness each surface gets. |
-| `src/freehub.js` | The wheel clicking round while you don't pedal: real clicks (`sounds/hub_*.wav`) laid round each hub's own ratchet and mixed into short pieces, one audio node each; the clack as the pawls catch. Points, pitch and loudness come from the catalogue. |
-| `tools/make_rolls.py` | Makes those files, the chain's too, from the downloads (`python3 tools/make_rolls.py FOLDER`; names after it make only those). |
-| `tools/make_clicks.py` | Cuts the freehub's single clicks out of a free recording (`sounds/SOURCES.md`). |
+| `src/freehub.js` | The wheel clicking round while you don't pedal: generated clicks (`sounds/hub_*.wav`) laid round each hub's own ratchet and mixed into short pieces, one audio node each; the clack as the pawls catch. Points, pitch and loudness come from the catalogue. |
+| `tools/make_rolls.py` | Makes those files from the downloads (`python3 tools/make_rolls.py FOLDER`; names after it make only those). |
+| `tools/make_drive.py` | Makes the chain (`sounds/chain_*.mp3`) and the freehub's single clicks (`sounds/hub_*.wav`) from the folder of generated sounds. |
 | `tools/soundstop.mjs` | Plays each sound that goes on (skid, brakes, tyres, hull, burner, party, records...) and then leaves it alone, offline in headless Chromium: says which are still heard 1.5 s later, and fails if any is. |
 | `tools/soundride.mjs` | Renders a scripted ride of about 3.5 minutes (`tools/soundride.js`: dirt, gravel, skids, road, brakes, rocks, landings, puddle, snow, each songbird, paddling, then twelve places to stand and listen) through sound.js offline in headless Chromium to a WAV, and prints each section's loudness, the audio nodes made a second and update()'s time. Use it before and after any change to the sound. |
 | `sounds/` | Tyre recordings from the web, all CC0 (`SOURCES.md`: whose, where, licence; add a line for any new one), and clicks cut from Finn's ride footage by `tools/cut_sounds.py`. `sounds/index.html` plays them. |

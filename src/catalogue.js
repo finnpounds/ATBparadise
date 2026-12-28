@@ -135,8 +135,12 @@ import { short, relabel, graded } from './brands.js';
 import { MAKER_PARTS, MAKER_COLOURS } from './makerparts.js';
 import { SET_PARTS, SET_BOXES, SET_COLOURS } from './setparts.js';
 import { YEAR_PARTS, YEAR_BOXES, YEAR_COLOURS } from './yearparts.js';
-import { MORE_PARTS, MORE_BOXES } from './moreparts.js';
+import { MORE_PARTS, MORE_BOXES, MORE_COLOURS } from './moreparts.js';
 import { SMALL_PARTS, SMALL_COLOURS } from './smallparts.js';
+import { ROTOR_PARTS, ROTOR_COLOURS } from './rotorparts.js';
+import { HOLD_PARTS, HOLD_COLOURS } from './holdparts.js';
+import { LUGGAGE, LUGGAGE_COLOURS } from './luggage.js';
+import { TRIM_PARTS, TRIM_COLOURS } from './trimparts.js';
 import { WORLD_FRAMES, WORLD_TYRES } from './worldframes.js';
 
 // Frame geometry, in metres and degrees: stack and reach (bottom bracket to the top of the head tube),
@@ -318,7 +322,7 @@ export const PARTS = {
   tyres: [
     { id: 'panaracer-smoke', brand: 'Panaracer', name: 'Smoke Classic', year: 1990, knob: 1, wall: 'tan', fit: { '26': ['26 × 2.1', 53] } },
     { id: 'specialized-ground-control', brand: 'Specialized', name: 'Ground Control', year: 1988, knob: 0.9, wall: 'black', fit: { '26': ['26 × 1.95', 50] } },
-    { id: 'wtb-velociraptor', brand: 'WTB', name: 'VelociRaptor', year: 1994, knob: 1, wall: 'black', fit: { '26': ['26 × 2.1', 53] } },
+    { id: 'wtb-velociraptor', brand: 'WTB', name: 'VelociRaptor', year: 1994, knob: 0.93, wall: 'black', fit: { '26': ['26 × 2.1', 53] } },
     { id: 'schwalbe-billy-bonkers', brand: 'Schwalbe', name: 'Billy Bonkers', tubeless: true, knob: 0.5, wall: 'tan', fit: { '26': ['26 × 2.1', 54], '20': ['20 × 2.0', 50] } },
     { id: 'maxxis-dth', brand: 'Maxxis', name: 'DTH', knob: 0.3, wall: 'tan', fit: { '26': ['26 × 2.15', 54], '20': ['20 × 2.2', 56] } },
     { id: 'rene-herse-rat-trap-pass', brand: 'Rene Herse', name: 'Rat Trap Pass', tubeless: true, knob: 0.05, wall: 'tan', fit: { '26': ['26 × 2.3', 54] } },
@@ -327,7 +331,7 @@ export const PARTS = {
     { id: 'ultradynamico-rose', brand: 'Ultradynamico', name: 'Rosé', tubeless: true, knob: 0.7, wall: 'tan', fit: { '650b': ['650b × 47.99', 48], '700c': ['700 × 42', 42] } },
     { id: 'rene-herse-barlow-pass', brand: 'Rene Herse', name: 'Barlow Pass', tubeless: true, knob: 0.05, wall: 'tan', fit: { '700c': ['700 × 38', 38] } },
     { id: 'irc-mythos-xc', brand: 'IRC', name: 'Mythos XC', year: 1993, knob: 0.95, wall: 'black', fit: { '26': ['26 × 2.1', 53] } },
-    { id: 'ritchey-z-max', brand: 'Ritchey', name: 'Z-Max', year: 1992, knob: 0.9, wall: 'black', fit: { '26': ['26 × 2.1', 53] } },
+    { id: 'ritchey-z-max', brand: 'Ritchey', name: 'Z-Max', year: 1992, knob: 0.8, wall: 'black', fit: { '26': ['26 × 2.1', 53] } },
     { id: 'panaracer-dart', brand: 'Panaracer', name: 'Dart Classic', year: 1990, knob: 0.9, wall: 'tan', fit: { '26': ['26 × 2.1', 53] } },
     { id: 'kenda-small-block-eight', brand: 'Kenda', name: 'Small Block Eight', knob: 0.55, wall: 'black', fit: { '26': ['26 × 2.1', 53] } },
     { id: 'schwalbe-fat-frank', brand: 'Schwalbe', name: 'Fat Frank', knob: 0.1, wall: 'tan', fit: { '26': ['26 × 2.35', 60] } },
@@ -341,11 +345,11 @@ export const PARTS = {
     { id: 'vittoria-mezcal', brand: 'Vittoria', name: 'Mezcal', tubeless: true, year: 2016, knob: 0.5, wall: 'grey', fit: { '26': ['26 × 2.1', 53], '650b': ['27.5 × 2.25', 57], '700c': ['29 × 2.35', 60] } },
     { id: 'vittoria-barzo', brand: 'Vittoria', name: 'Barzo', tubeless: true, year: 2016, knob: 0.8, wall: 'grey', fit: { '650b': ['27.5 × 2.25', 57], '700c': ['29 × 2.35', 60] } },
     { id: 'teravail-sparwood', brand: 'Teravail', name: 'Sparwood', tubeless: true, knob: 0.7, wall: 'tan', fit: { '650b': ['27.5 × 2.1', 53], '700c': ['29 × 2.2', 56] } },
-    { id: 'ritchey-megabite', brand: 'Ritchey', name: 'Megabite', year: 1990, knob: 1, wall: 'black', fit: { '26': ['26 × 2.1', 53] } },
-    { id: 'tioga-psycho', brand: 'Tioga', name: 'Psycho', year: 1991, knob: 0.9, wall: 'black', fit: { '26': ['26 × 2.1', 53] } },
+    { id: 'ritchey-megabite', brand: 'Ritchey', name: 'Megabite', year: 1990, knob: 0.86, wall: 'black', fit: { '26': ['26 × 2.1', 53] } },
+    { id: 'tioga-psycho', brand: 'Tioga', name: 'Psycho', year: 1991, knob: 0.97, wall: 'black', fit: { '26': ['26 × 2.1', 53] } },
     { id: 'irc-kujo', brand: 'IRC', name: 'Kujo', year: 1994, knob: 0.85, wall: 'black', fit: { '26': ['26 × 2.1', 53] } },
     { id: 'onza-porcupine', brand: 'Onza', name: 'Porcupine', year: 1993, knob: 1, wall: 'black', fit: { '26': ['26 × 2.25', 56] } },
-    { id: 'panaracer-fire-xc', brand: 'Panaracer', name: 'Fire XC Pro', year: 1995, knob: 0.95, wall: 'tan', fit: { '26': ['26 × 2.1', 53] } },
+    { id: 'panaracer-fire-xc', brand: 'Panaracer', name: 'Fire XC Pro', year: 1995, knob: 0.88, wall: 'tan', fit: { '26': ['26 × 2.1', 53] } },
     { id: 'wtb-nano', brand: 'WTB', name: 'Nano', tubeless: true, knob: 0.6, wall: 'black', fit: { '26': ['26 × 2.1', 53], '650b': ['27.5 × 2.1', 53], '700c': ['29 × 2.1', 53] } },
     { id: 'schwalbe-smart-sam', brand: 'Schwalbe', name: 'Smart Sam', knob: 0.65, wall: 'black', fit: { '26': ['26 × 2.1', 54], '700c': ['700 × 40', 40] } },
     { id: 'maxxis-ardent', brand: 'Maxxis', name: 'Ardent', tubeless: true, knob: 0.9, wall: 'black', fit: { '26': ['26 × 2.25', 57], '650b': ['27.5 × 2.25', 57], '700c': ['29 × 2.25', 57] } },
@@ -1429,7 +1433,7 @@ const BAR_CLAMP = { 'nitto-noodle': 26, 'crust-rons-ortho': 26, 'crust-towel-rac
 // The made-up makers' own parts (makerparts.js), after everything else in each slot. A maker's name is on them whether the rest are renamed or not.
 // Things a bike went without until 2026-12-28, each with a place of its own: the seatpost (none: the plain one the bike came with), fenders, a bottle, a pump.
 Object.assign(PARTS, { post: [{ id: 'none', brand: '', name: 'The plain post it came with' }], fenders: [{ id: 'none', brand: '', name: 'No fenders' }], bottle: [{ id: 'none', brand: '', name: 'No bottle' }], pump: [{ id: 'none', brand: '', name: 'No pump' }], trailer: [{ id: 'none', brand: '', name: 'No trailer' }] });
-for (const all of [MAKER_PARTS, SET_PARTS, YEAR_PARTS, SMALL_PARTS, MORE_PARTS]) for (const slot in all) PARTS[slot].push(...all[slot].map(p => ({ brand: short(p.by), late: true, ...p })));
+for (const all of [MAKER_PARTS, SET_PARTS, YEAR_PARTS, SMALL_PARTS, MORE_PARTS, HOLD_PARTS, { cargo: LUGGAGE }, TRIM_PARTS, ROTOR_PARTS]) for (const slot in all) PARTS[slot].push(...all[slot].map(p => ({ brand: short(p.by), late: true, ...p })));
 PARTS.drivetrain.push(...[...SET_BOXES, ...YEAR_BOXES, ...MORE_BOXES].map(g => ({ brand: short(g.by), late: true, ...g })));
 for (const b of PARTS.bars) b.clamp ??= BAR_CLAMP[b.id] ?? 25.4;
 // Cranks: spindle 'square' for arms bolted onto the bottom bracket's axle (square taper, and Octalink,
@@ -1491,6 +1495,7 @@ const NISSEN = { 'Clear Black': 0x2b2c30, Clear: 0xc9ccc9, 'Clear Olive': 0x6b6b
 // tan-wall (Performance Bike's listings); the Barzo is listed in anthracite and black.
 const UD = { 'JFF Amber': { wall: 'tan' }, 'JFF Black': { wall: 'black' }, Race: { wall: 'tan', tread: 0x8a8d90 }, Rozzo: { wall: 'grey', tread: 0x8a8d90 }, Robusto: { wall: 'black' } };
 const UD_RED = { 'Race Red': { wall: 'tan', tread: 0x963a38 }, Race: UD.Race };
+const UD_MORE = { 'Race Red': UD_RED['Race Red'] };      // in every size since the tires are our own (Finn, 2026-12-28: "grey tread (or red sometimes)")
 const UD_GREEN = { 'Race Green': { wall: 'tan', tread: 0x35756b, stripe: 0x1c1c1e }, 'Race Green, black wall': { wall: 'black', tread: 0x35756b, stripe: 0x1c1c1e }, Race: { ...UD.Race, stripe: null } };
 const VITTORIA = { Anthracite: { wall: 'grey' }, Black: { wall: 'black' }, Tan: { wall: 'tan' } };
 const pick = (pal, ...names) => Object.fromEntries(names.map(n => [n, pal[n]]));
@@ -1524,14 +1529,14 @@ const JAG = { Black: 0x1c1c1e, White: 0xe8e8e4, Green: 0x2f8a3e, Orange: 0xe8742
 const NOKON = { Black: 0x1e1e21, Blue: 0x2457c0, Gold: 0xcaa349, Green: 0x3f8a4a, Orange: 0xee7a26, Purple: 0x6b3a9e, Pink: 0xe27aa8, Titanium: 0x8a8a84 };
 const ferr = pal => Object.fromEntries(Object.entries(pal).map(([n, c]) => [n, { color: c, end: c }]));
 const ends = pal => Object.fromEntries(Object.entries(pal).map(([n, c]) => [n, { end: c }]));
-const VELO = { Black: 0x26262a, Silver: 0xc4c8cf, Blue: 0x2a5bc0, Red: 0xb3262e, Green: 0x2f8a3e, Orange: 0xe8742a, Purple: 0x6b3a9e, Gold: 0xc9a24a, White: 0xe8e8e4 };
+const VELO = { Black: 0x26262a, Silver: 0xc4c8cf, Blue: 0x2a5bc0, Red: 0xb3262e, Green: 0x2f8a3e, Orange: 0xe8742a, Purple: 0x6b3a9e, Gold: { color: 0x81684f, finish: 'Bronze' }, White: 0xe8e8e4, Pewter: 0x7b8087 };      // Finn, 2026-12-28: "no yellow rims": the gold ones keep their ids and are a dull bronze
 const OURY = { Red: 0xb3261e, Blue: 0x2f5fb0, Green: 0x2f8a3e, Orange: 0xe8742a, Purple: 0x6b3a9e, Pink: 0xe27aa8, White: 0xe8e8e4, Yellow: 0xe3bf2e, Grey: 0x8a8d90, Brown: 0x5a3b26 };
 const WOLF = { Black: 0x1e1e21, Blue: 0x2457c0, Green: 0x3f8a4a, Orange: 0xee7a26, Silver: 0xc4c8cf, Pink: 0xe27aa8, Teal: 0x1f7f7a, Olive: 0x5f6b34, Espresso: 0x4a3328 };
 const CC110 = { Black: 0x1e1e21, Silver: 0xc4c8cf, Red: 0xc0282e, Blue: 0x2457c0, Purple: 0x6b3a9e, Orange: 0xee7a26, Turquoise: 0x2fa3a2, Gold: 0xcaa349, Green: 0x3f8a4a };
 // part id: [the colour it is as listed, its colours]. The listed one keeps its own colour value. A colour is a
 // colour value, or the fields it changes (a tyre's tread and wall).
 const COLOURWAYS = {
-  ...MAKER_COLOURS, ...SET_COLOURS, ...YEAR_COLOURS, ...SMALL_COLOURS,
+  ...MAKER_COLOURS, ...SET_COLOURS, ...YEAR_COLOURS, ...SMALL_COLOURS, ...MORE_COLOURS, ...HOLD_COLOURS, ...LUGGAGE_COLOURS, ...TRIM_COLOURS, ...ROTOR_COLOURS,
   'chris-king-classic': ['Purple', KING, KING_MORE], 'chris-king-iso-disc': ['Red', KING, KING_MORE],
   'chris-king-gripnut': ['Silver', KING, KING_MORE], 'chris-king-nothreadset': ['Silver', { ...KING, Purple: 0x7b3fa0 }, KING_MORE],   // the purple one, from the 90s, was a part of its own before
   'paul-neo-retro': ['Polished', pick(PAUL, 'Polished', 'Black', 'Silver', 'Purple', 'Blue', 'Pewter', 'Orange', 'Red'), pick(PAUL, 'Gold', 'Green')],
@@ -1544,7 +1549,7 @@ const COLOURWAYS = {
   'hope-tech-3-e4': ['Purple', HOPE6, HOPE_MORE], 'hope-tech-3-levers': ['Purple', HOPE6, HOPE_MORE],
   'white-industries-mi5': ['Polished Silver', WI, WI_MORE], 'white-industries-xmr': ['Polished Silver', WI, WI_MORE],
   'phil-wood-track': ['Silver', PHIL, { Gold: 0xcaa349, Orange: 0xee7a26 }],
-  'ultradynamico-rose': ['JFF Amber', UD], 'ultradynamico-mars': ['JFF Amber', UD], 'ultradynamico-cava': ['JFF Amber', UD], 'ultradynamico-brut': ['JFF Amber', UD],
+  'ultradynamico-rose': ['JFF Amber', UD, UD_MORE], 'ultradynamico-mars': ['JFF Amber', UD, UD_MORE], 'ultradynamico-cava': ['JFF Amber', UD, UD_MORE], 'ultradynamico-brut': ['JFF Amber', UD, UD_MORE],
   'ultradynamico-mars-22': ['Race Red', UD_RED], 'ultradynamico-cava-21': ['Race Red', UD_RED], 'ultradynamico-cava-33': ['Race Green', UD_GREEN],
   'vittoria-terreno-dry': ['Anthracite', VITTORIA], 'vittoria-terreno-mix': ['Anthracite', VITTORIA], 'vittoria-terreno-wet': ['Anthracite', VITTORIA],
   'vittoria-mezcal': ['Anthracite', VITTORIA], 'vittoria-barzo': ['Anthracite', pick(VITTORIA, 'Anthracite', 'Black')],
@@ -1615,7 +1620,7 @@ const COLOURWAYS = {
       const [first, palette, more = {}] = way;
       p.finish = first;
       if (typeof palette[first] === 'object') Object.assign(p, palette[first]);   // the listed colour's own fields (a skin)
-      const variant = (finish, look, late) => out.push({ ...p, id: `${p.id}-${slug(finish)}`, ...(typeof look === 'number' ? { color: look } : look), finish, base: p.id, ...(late ? { late } : {}) });
+      const variant = (finish, look, late) => out.push({ ...p, id: `${p.id}-${slug(finish)}`, ...(typeof look === 'number' ? { color: look } : look), finish: look.finish ?? finish, base: p.id, ...(late ? { late } : {}) });
       for (const [finish, look] of Object.entries(palette)) if (finish !== first) variant(finish, look, p.late);
       for (const [finish, look] of Object.entries(more)) if (finish !== first && !(finish in palette)) variant(finish, look, true);
     }
