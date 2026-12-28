@@ -21,7 +21,7 @@ their own and the six groupsets (the last two entries) are in the game for every
   - **Still real, or not done**: people's lines, the logbook, local quests and the told stories say real names; clothes, skis, boards, discs, kendamas, guns, rods, drinks; ids and comments in the code. PDOX, the bikes Finn has owned, and
     real places wait on Finn. No maker has a building yet.
   - **What still points at a real thing without its name**: the colored spokes, if Tizzy & Hush ever get them, and the paint fades: in general use. The frames that did (Threecorner's triangle, Celestino's sky color, the Lump's step-through
-    and brass edges, the Avalon's cream panels, the Dune's black and yellow) were reshaped or repainted on 2026-12-28, with `?brands` only (`RESHAPED` in brands.js; docs/world-frames.md).
+    and brass edges, the Avalon's cream panels, the Dune's black and yellow) were reshaped or repainted on 2026-12-28, with `?brands` only and then every frame was drawn again the same day (`src/ownframes.js`; docs/world-frames.md).
 - **Three makers with a look of their own** (Finn, 2026-12-28: "what would you add?"; "one bike brand that's all drillium parts would be crazy"; "different design aesthetics throughout the different ones, and maybe there's ones of
   different eras, like the older stuff's all more like" silver and drilled; brands "like Paul and White Industries, where everything is like super cool and angular and distinctive, but also like a really nice accent piece on kind of
   like an old bike"). 44 parts, in the game with or without `?brands`: `src/makerparts.js` is the data, `src/houses.js` draws what you know each maker by, and `partMesh.js` the clamps and bearings every such part has.
