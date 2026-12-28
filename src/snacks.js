@@ -13,6 +13,9 @@
 
 import { TRIP } from './glowcap.js';
 import { ROASTS, ROAST_POTS, MILLS, MUGS, addBeans, useBeans, giveMug } from './roasts.js';
+import { FILMS, EXPOSURES, addRoll } from './film.js';
+import { AMMO, addAmmo } from './pouch.js';
+import { freshGear } from './gear.js';
 
 // Beer. abv scales the buzz a can gives (5% is the old can). A bottle is drawn as one; its empty sets up as a target too.
 export const BEERS = {
@@ -306,6 +309,8 @@ export const STORE = [
   ...Object.entries(BREWERS).filter(([, k]) => k.price).map(([id, k]) => ({ key: `brewer.${id}`, group: 'Coffee', name: k.buy, note: brewerSays(id), price: k.price, once: s => s.pantry?.[id], give: s => { pantry(s)[id] = true; } })),
   { key: 'treats', group: 'For the cats', name: `${TREATS.name}, a bag`, note: `${TREATS.n} treats: one gets a cat into your basket, or up on your shoulders with no basket`, price: TREATS.price, give: s => { s.treats = (s.treats || 0) + TREATS.n; } },
   { key: 'sugar', group: 'For the horses', name: `${SUGAR.name}, a box`, note: `${SUGAR.n} cubes: a horse given one is your friend for a while, comes along and lets you ride`, price: SUGAR.price, give: s => { s.sugar = (s.sugar || 0) + SUGAR.n; } },
+  ...Object.entries(FILMS).filter(([, f]) => f.price).map(([id, f]) => ({ key: `film.${id}`, group: 'Film', name: `${f.name}, a roll of ${EXPOSURES}`, note: f.note, price: f.price, give: s => addRoll(s, id) })),
+  ...Object.entries(AMMO).map(([id, a]) => ({ key: `ammo.${id}`, group: 'For the slingshot', name: `${a.name}, ${a.n} in a pouch`, note: a.note, price: a.price, give: s => { const g = s.gear ??= freshGear(); addAmmo(g, id); g.pouch = id; } })),
 ];
 
 // The counter's aisles (Finn, 2026-12-21: "categories, so it's not just like all the items at once"; then "have the aisles be
@@ -320,6 +325,7 @@ export const AISLES = [
   { name: 'Cats and horses', groups: ['For the cats', 'For the horses'] },
   { name: 'Fishing', groups: ['Bait', 'Lures', 'Flies'], tackle: true },
   { name: 'Kendamas', groups: ['Kendamas'], tackle: true },
+  { name: 'Film and marbles', groups: ['Film', 'For the slingshot'] },
 ];
 
 // What one is good for, for the counters.

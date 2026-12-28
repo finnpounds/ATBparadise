@@ -71,7 +71,8 @@ export const SHOPS = {
   'Noodle Depot': { pours: true, say: 'Four bowls, one pot, no menu to speak of', stock: () => ['shoyu', 'udon', 'dandan', 'gyoza'].map(id => eat(id)) },
   'Tandem Tea Room': { pours: true, say: 'Tea for two, or for one with time', stock: () => [...['assam', 'sencha', 'chai', 'mint'].map(cup), eat('scone')] },
   'Velvet Saddle Co.': { say: 'Sit down. No, properly', stock: s => parts('Velvet Saddle Co.', s, ['saddle'], 8) },
-  'Camera Depot': { say: 'Cameras, and glass for the birds', stock: s => [
+  'Camera Depot': { say: 'Cameras, film, and glass for the birds', stock: s => [
+    ...STORE.filter(o => o.group === 'Film'),
     ...Object.entries(CAMERAS).filter(([id, c]) => c.price && !camerasOf(s).includes(id)).map(([id, c]) => ({ name: c.name, note: c.kind, price: c.price, give: q => { camerasOf(q).push(id); q.gear.cam = id; } })),
     ...Object.entries(BINOCULARS).filter(([id, c]) => c.price && !glassesOf(s).includes(id)).map(([id, c]) => ({ name: c.name, note: c.kind, price: c.price, give: q => { glassesOf(q).push(id); q.gear.bino = id; } }))] },
   'Spoke & Word Books': { say: 'Maps in the front, everything else in piles', stock: s => {
