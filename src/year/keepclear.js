@@ -3,13 +3,13 @@
 import { YEAR_PLACES } from './places.js';
 import * as list from './sidelist.js';
 
-const ROOM = 5, LINE = 4;
+const ROOM = 5, LINE = 4, FALL = 15;       // (a heap is ridden into and fallen in)
 export function keepClear(map) {
   const out = [], pair = p => Array.isArray(p) && typeof p[0] === 'number' && typeof p[1] === 'number', add = (x, z, r = ROOM) => out.push([x, z, r]);
   const way = pts => pts.forEach(([x, z], i) => { const [X, Z] = pts[i + 1] ?? [x, z], n = Math.ceil(Math.hypot(X - x, Z - z) / 4) || 1; for (let k = 0; k < n; k++) add(x + (X - x) * k / n, z + (Z - z) * k / n, LINE); });
   const look = (v, key, room) => {
     if (key === 'step') return;                                             // (the cones': how far apart, not where)
-    if (pair(v)) add(v[0], v[1], room);
+    if (pair(v)) add(v[0], v[1], key === 'heap' ? FALL : room);
     else if (Array.isArray(v)) { if (key === 'route') way(v); else for (const q of v) look(q, key, room); }
     else if (v && typeof v === 'object') { if (typeof v.x === 'number' && typeof v.z === 'number') add(v.x, v.z, v.r ?? room); for (const [k, q] of Object.entries(v)) look(q, k, v.r ?? room); }
   };
