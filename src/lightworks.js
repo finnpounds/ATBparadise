@@ -80,6 +80,7 @@ export function stationsOf(world, at) {
   S.forEach((q, i) => { q.w = bank.map(l => { let t = 0, m = 0; for (let k = -4; k <= 4; k++) if (l[i + k] !== undefined) { t += l[i + k]; m++; } return VAULT.slim + (VAULT.wide - VAULT.slim) * Math.min(1, t / m * 1.6); }); q.g = q.w.map((w, k) => world.height(...side(q, (k ? 1 : -1) * w), false)); });
   return S;
 }
+export const MOUND = [3.2, 5.6];                // m: how far out from its walls the earth goes that is thrown up against them, at the least and the most
 export const beside = (q, u) => [q.x + Math.cos(q.h) * u, q.z - Math.sin(q.h) * u];
 // Where (x, z) is in it: { i: the nearest station, s, u: how far to the right of the line }, or null when it is nowhere near.
 export function along(o, x, z, reach = 7) {
@@ -94,7 +95,7 @@ export function layLights(world, list = LIGHTS[MAP_ID] ?? []) {
     const o = { ...q, id: `${MAP_ID}:${q.n}` }, K = KINDS[o.k];
     if (o.k === 'ride') {
       o.S = stationsOf(world, o.at); const m = o.S[o.S.length >> 1]; Object.assign(o, { x: m.x, z: m.z, y: m.y, a: m.h, R: Math.max(...o.S.map(p => Math.hypot(p.x - m.x, p.z - m.z))) });
-      for (let i = 0; i + 4 < o.S.length; i += 4) { const a = o.S[i], b = o.S[i + 4]; lanes.push([a.x, a.z, b.x, b.z, VAULT.wide + 1.4]); } WORKS.push(o); continue;
+      for (let i = 0; i + 4 < o.S.length; i += 4) { const a = o.S[i], b = o.S[i + 4]; lanes.push([a.x, a.z, b.x, b.z, VAULT.wide + 3.8]); } WORKS.push(o); continue;
     }
     const S = stood(world, o), F = frameOf(o), [W, D] = sizeOf(o), s = Math.sin(o.a), c = Math.cos(o.a); Object.assign(o, S, { F, seat: SEATS[o.k](o), W, D });
     if (S.bad) { console.warn(`${o.id}: ${S.bad}`); continue; }
@@ -107,7 +108,8 @@ export function layLights(world, list = LIGHTS[MAP_ID] ?? []) {
   }
   world.clearLanes(lanes); world.treadHikes(paths); PATHS.push(...paths); world.setFloors(floors);
   for (const o of WORKS) {
-    if (o.k === 'ride') { for (const [k, e] of [[0, -1], [1, 1]]) for (let i = 0; i + 2 < o.S.length; i += 2) { const A = o.S[i], B = o.S[i + 2], a = beside(A, e * (A.w[k] + VAULT.T / 2)), b = beside(B, e * (B.w[k] + VAULT.T / 2)), l = Math.hypot(b[0] - a[0], b[1] - a[1]); world.addSolid((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (b[0] - a[0]) / l, (b[1] - a[1]) / l, VAULT.T / 2, l / 2, Infinity, Math.max(A.y, B.y) + VAULT.H); } continue; }
+    if (o.k === 'ride') { for (const [k, e] of [[0, -1], [1, 1]]) for (let i = 0; i + 2 < o.S.length; i += 2) { const A = o.S[i], B = o.S[i + 2], a = beside(A, e * (A.w[k] + VAULT.T / 2)), b = beside(B, e * (B.w[k] + VAULT.T / 2)), l = Math.hypot(b[0] - a[0], b[1] - a[1]); world.addSolid((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (b[0] - a[0]) / l, (b[1] - a[1]) / l, VAULT.T / 2, l / 2, Infinity, Math.max(A.y, B.y) + VAULT.H); { const c = beside(A, e * (A.w[k] + VAULT.T + 0.9)), d = beside(B, e * (B.w[k] + VAULT.T + 0.9)), m = Math.hypot(d[0] - c[0], d[1] - c[1]) || 1; world.addSolid((c[0] + d[0]) / 2, (c[1] + d[1]) / 2, (d[0] - c[0]) / m, (d[1] - c[1]) / m, 0.9, m / 2, Infinity, Math.max(A.y, B.y) + 2); } }      // (and the steep of the earth against it)
+      continue; }
     const K = KINDS[o.k], top = o.y + K.H + 0.4;
     if (o.k === 'lookout') for (const e of [-1, 1]) world.addSolid(...o.F.out(e * (o.W + BANKED / 4), -0.3), Math.sin(o.a), Math.cos(o.a), BANKED / 4, o.D - 0.3, Infinity, o.y + 1.2);      // the earth banked against its sides
     for (const w of wallsOf(o)) if (!w.door || w.door.sill) { const m = [0, 1].map(i => (w.a[i] + w.b[i] + w.A[i] + w.B[i]) / 4), l = Math.max(Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]), Math.hypot(w.B[0] - w.A[0], w.B[1] - w.A[1])), p = o.F.out(...w.a), q = o.F.out(...w.b), n = Math.hypot(q[0] - p[0], q[1] - p[1]); if (n > 0.02) world.addSolid(...o.F.out(...m), (q[0] - p[0]) / n, (q[1] - p[1]) / n, K.T / 2 + (o.k === 'ring' ? 0.5 : K.cove ? 0.35 : 0), l / 2, Infinity, top); }

@@ -2,7 +2,7 @@
 // carries how much of the room's two colours falls on it, and the colours follow the sun (lightNow). A ride has a whole evening along it, and swells a little where you are. Each is two or three meshes, made
 // as you first come near, one a frame, and hidden far off. Nothing glows at an edge that faces the open: a mouth or a doorway is plain stone, and the light begins inside.
 import * as THREE from 'three';
-import { WORKS, KINDS, HOLES, VAULT, VIEWS, BANKED, planOf, wallsOf, sizeOf, insideOf, rampHalf, lightNow, rideHues, along, beside } from './lightworks.js';
+import { WORKS, KINDS, HOLES, VAULT, VIEWS, BANKED, MOUND, planOf, wallsOf, sizeOf, insideOf, rampHalf, lightNow, rideHues, along, beside } from './lightworks.js';
 import { alsoFire, LIGHT } from './sky.js';
 import { quest } from './pay.js';
 import { MAPS, MAP_ID } from './maps.js';
@@ -107,7 +107,7 @@ function inside(o) {
 
 // A ride: the vault outside and in, and the light on the ground. Its places are the world's, less where it stands; `glow` is how much light, and how far along.
 const ARC = 7;
-function vault(o, tone) {
+function vault(o, tone, land) {
   const S = o.S, n = S.length, rows = o.look === 'earth' || o.look === 'timber', out = gather(), inn = gather(), floor = gather(), top = VAULT.H, sl = VAULT.slit;
   // One side's curve from its foot to the slit: steep off the bank, then over.
   const pt = (q, k, t, more) => { const e = k ? 1 : -1, w = q.w[k] + more, a = t * Math.PI / 2, u = sl + (w - sl) * Math.cos(a) ** 0.75, foot = Math.min(q.g[k], q.y + 1.7) - q.y - (more ? 0.8 : 0.15), y = foot + (top + more - foot) * Math.sin(a) ** 0.92, [x, z] = beside(q, e * u); return [x - o.x, q.y + y - o.y, z - o.z]; };
@@ -120,6 +120,10 @@ function vault(o, tone) {
     out.quad(pt(p, k, 1, 0), pt(q, k, 1, 0), pt(q, k, 1, VAULT.T), pt(p, k, 1, VAULT.T), tone[2], [-r[0], 0, -r[2]]);
     for (let j = 0; j < 6; j++) { const f = (s, t) => { const u = s.w[k] * t * 0.93, [x, z] = beside(s, e * u); return [x - o.x, bareOf(x, z) + 0.08 - o.y, z - o.z]; }, g = (s, t) => [near(s) * (0.2 + 0.7 * t * (1 - t)), s.s]; floor.quad(f(p, j / 6), f(q, j / 6), f(q, (j + 1) / 6), f(p, (j + 1) / 6), 0xffffff, [0, 1, 0], [g(p, j / 6), g(q, j / 6), g(q, (j + 1) / 6), g(p, (j + 1) / 6)]); }
   } }
+  // The earth thrown up against it on both sides, nearly to the slit: from outside it is a rise in the ground that the trail goes into. Its foot wanders in and out.
+  const M = 5, wave = i => 0.5 + 0.5 * Math.sin(i * 0.31 + o.x) * Math.cos(i * 0.13 + o.z), hill = (i, k, t) => { const q = S[i], e = k ? 1 : -1, w = q.w[k] + VAULT.T, m = Math.min(1, Math.min(i, n - 1 - i) / 6), T = lerp(0.12, 0.76, m * m * (3 - 2 * m)), a = pt(q, k, T, VAULT.T + 0.04), u0 = sl + (w + 0.04 - sl) * Math.cos(T * Math.PI / 2) ** 0.75, [x, z] = beside(q, e * lerp(u0, w + lerp(MOUND[0], MOUND[1], wave(i + k * 40)), t)), g = bareOf(x, z) - o.y - 0.12; return [x - o.x, Math.max(lerp(a[1], g, t ** (1.2 + 0.5 * m) * (1.25 - 0.25 * t)), g), z - o.z]; };      // (it runs out toward each mouth, so that the arch stands clear of it)
+  for (let i = 0; i + 1 < n; i++) for (const k of [0, 1]) for (let j = 0; j < M; j++) { const P = [hill(i, k, j / M), hill(i + 1, k, j / M), hill(i + 1, k, (j + 1) / M), hill(i, k, (j + 1) / M)], c = P[3]; out.quad(...P, land(c[0] + o.x, c[2] + o.z, 0.9 + 0.2 * rough(i >> 1, j + k * 9)), [0, 1, 0]); }
+  for (const [i, s] of [[0, -1], [n - 1, 1]]) for (const k of [0, 1]) for (let j = 0; j < M; j++) { const q = S[i], a = hill(i, k, j / M), b = hill(i, k, (j + 1) / M), low = p => [p[0], bareOf(p[0] + o.x, p[2] + o.z) - o.y - 0.4, p[2]]; out.quad(a, b, low(b), low(a), tone[0], [Math.sin(q.h) * s, 0, Math.cos(q.h) * s]); }      // cut off at its mouths, and faced with stone
   for (const [q, s] of [[S[0], -1], [S[n - 1], 1]]) for (const k of [0, 1]) for (let j = 0; j < ARC; j++) out.quad(pt(q, k, j / ARC, 0), pt(q, k, j / ARC, VAULT.T), pt(q, k, (j + 1) / ARC, VAULT.T), pt(q, k, (j + 1) / ARC, 0), tone[2], [Math.sin(q.h) * s, 0, Math.cos(q.h) * s]);      // the thickness of its mouths
   return [out, inn, floor];
 }
@@ -154,7 +158,7 @@ export function createLightworks({ scene, world, state, mirror, toast, earn, sav
   }
   function make(p) {
     const { o } = p, g = p.group = new THREE.Group(), was = world.feetAt(o.y), ride = o.k === 'ride'; g.position.set(o.x, o.y, o.z); if (!ride) g.rotation.y = o.a;
-    const [out, inn, floor] = ride ? vault(o, LOOKS[o.look] ?? LOOKS.white) : [shell(o, land), inside(o)]; p.shell = out.mesh(plain); p.in = inn.mesh(material(p, ride)); p.shell.castShadow = p.in.castShadow = p.shell.receiveShadow = p.in.receiveShadow = true;      // (the ceiling's underside is what keeps the sun out: a face turned to the light casts nothing)
+    const [out, inn, floor] = ride ? vault(o, LOOKS[o.look] ?? LOOKS.white, land) : [shell(o, land), inside(o)]; p.shell = out.mesh(plain); p.in = inn.mesh(material(p, ride)); p.shell.castShadow = p.in.castShadow = p.shell.receiveShadow = p.in.receiveShadow = true;      // (the ceiling's underside is what keeps the sun out: a face turned to the light casts nothing)
     g.add(p.shell, p.in); p.pools = []; if (ride) { p.floor = floor.mesh(material(p, true, true)); p.floor.renderOrder = 3; g.add(p.floor); } else if (o.k === 'room' || o.k === 'well') { p.pools = [pool(p)]; p.pools[0].matrixAutoUpdate = false; scene.add(p.pools[0]); }
     world.feetAt(was); if (mirror !== undefined) for (const m of [g, p.shell, p.in]) m.layers.enable(mirror);
     scene.add(g); g.updateMatrixWorld(true); g.traverse(m => { m.matrixAutoUpdate = false; });
