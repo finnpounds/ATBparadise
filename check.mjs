@@ -8414,7 +8414,7 @@ if (!process.env.MAP) {
   }
   console.log(`Crank caps: ${capped} pairs of crank and cap, each cap out where it shows.`);
   const tube = new Line3(), near = new Vector3();
-  let runs = 0, tight = [Infinity], deep = [0], low = [Infinity], lows = 0, forks = 0, away = [0];
+  let runs = 0, tight = [Infinity], deep = [0], low = [Infinity], lows = 0, forks = 0, away = [0], crowns = 0, snug = [Infinity];
   for (const [name, build] of rigs) {
     const bike = buildBike(build, { rider: false, lite: true }), { housed, L } = bike.userData;
     crankCheck(name, build, bike);
@@ -8425,6 +8425,18 @@ if (!process.env.MAP) {
         const air = Math.hypot(Math.hypot(p.y - L.rear[1], p.z - L.rear[2]) - L.rim - tyre, p.x) - tyre - 0.002 - r;
         if (air < low[0]) low = [air, name];
       }
+    }
+    // A crown of its own (forkcrown.js) keeps off the widest tyre the frame takes, as the plain one does.
+    const own = resolve(build).frame;
+    if (own.look?.fork && !own.bed) {
+      const tyre = spread(own).tyre, p = new Vector3(); bike.updateMatrixWorld(true); crowns++;
+      for (const s of bike.userData.slots.frame) s.traverse(o => {
+        const at = o.isMesh && o.geometry.attributes.position;
+        for (let i = 0; i < (at?.count ?? 0); i++) {
+          p.fromBufferAttribute(at, i).applyMatrix4(o.matrixWorld); const far = Math.hypot(p.y - L.front[1], p.z - L.front[2]);
+          if (p.z > L.front[2] - 0.5 && far > L.rim - 0.02) { const air = Math.hypot(far - L.rim - tyre, p.x) - tyre; if (air < snug[0]) snug = [air, `${name}, ${own.look.fork}`]; }
+        }
+      });
     }
     // A front disc's line goes down the fork leg (Finn, 2026-12-22): never in the leg, and beside it from under the crown to where it leaves for the caliper.
     if (housed.fork) {
@@ -8460,6 +8472,7 @@ if (!process.env.MAP) {
   for (const f of bends) PARTS.frame.splice(PARTS.frame.findIndex(q => q.id === f.id), 1);
   expect(lows > 1 && low[0] > 0.002, `a step-through's low stays: ${lows} tried, ${(low[0] * 1000).toFixed(1)} mm off the widest tyre: ${low[1]}`);
   expect(tight[0] > 0.018, `housing bent to ${(tight[0] * 1000).toFixed(0)} mm: ${tight[1]}`);
+  if (crowns) { console.log(`Fork crowns: ${crowns} bikes with one of their own, the tightest ${(snug[0] * 1000).toFixed(1)} mm off the widest tyre (${snug[1]})`); expect(snug[0] > 0.002, `a fork crown ${(snug[0] * 1000).toFixed(1)} mm off the widest tyre: ${snug[1]}`); }
   expect(forks > 30 && away[0] < 0.006, `a front disc's housing ${(away[0] * 1000).toFixed(1)} mm off the fork leg: ${away[1]} (${forks} tried)`);
   expect(deep[0] < 0.002, `housing ${(deep[0] * 1000).toFixed(1)} mm into a tube: ${deep[1]}`);
   console.log(`Cable housing: ${runs} runs on ${rigs.length} bikes, the tightest bend ${(tight[0] * 1000).toFixed(0)} mm (${tight[1]}), at most ${(deep[0] * 1000).toFixed(1)} mm into a tube; ${forks} front disc lines down the fork leg, at most ${(away[0] * 1000).toFixed(1)} mm off it`);

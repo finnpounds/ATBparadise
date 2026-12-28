@@ -5,6 +5,7 @@ import { resolve, LACING, BAGS, placeOf, PARTS, COAT, SPACER_COLOURS } from './c
 import { partModel } from './itemMesh.js';
 import { layout, TOP_STACK, CROWN, REAR_GAP, STAY_R, spread, stayLine, stayOut, stayHalf, stayEnd, crankOut, taut, RING_X, RING_STEP, ARM_X, ABOVE, dropOf } from './geometry.js';
 import { moreTubes, strung } from './moretubes.js';
+import { CROWNS, drawCrown } from './forkcrown.js';
 import { dressRider, bone, bone2, joint as bend, clothMaterial, makeOwnHand } from './riderMesh.js';
 import { makeArmParts, worn } from './ownarm.js';
 import { makeSide, layHand, propMesh, dressProp } from './handheld.js';
@@ -56,7 +57,9 @@ function curved(parent, mat, radius, curve, segments = 24, r1 = radius, sides = 
     const p = geo.attributes.position, c = new THREE.Vector3(), q = new THREE.Vector3();
     for (let i = 0; i < p.count; i++) {
       const ring = Math.floor(i / (sides + 1)), t = ring / segments;
-      curve.getPointAt(t, c); q.fromBufferAttribute(p, i).sub(c).multiplyScalar(rAt(t) / radius).add(c);
+      curve.getPointAt(t, c); const to = rAt(t); q.fromBufferAttribute(p, i).sub(c);
+      if (to.length) { q.x *= to[0] / radius; q.y *= to[1] / radius; q.z *= to[1] / radius; } else q.multiplyScalar(to / radius);   // [across the bike, fore and aft]: an oval one
+      q.add(c);
       p.setXYZ(i, q.x, q.y, q.z);
     }
     geo.computeVertexNormals();
@@ -514,8 +517,11 @@ function* drawBike(build, { rider = true, who = null, lite = false } = {}) {
   // the steering axis and bend forward to the dropouts (the rake).
   const fork = part('frame', fg), crown = (cargo ? V(cargo.bot) : headBot).clone().addScaledVector(steerer, CROWN - 0.012);   // its underside CROWN down: room() in geometry.js keeps the tyre clear of it
   const forkPaint = iced ? gold : factory && f.forkColor && job.scheme === 'maker' ? gloss(f.forkColor) : coat(scheme === 'sweep' ? headBot : bb, 'fork');   // some frames came with a contrasting fork
-  const uni = look.uni ?? (!look.crown && (look.joins === 'tig' || look.joins === 'smooth')), capped = look.sweptFork && look.joins === 'fillet';   // capped: the blades run up past a plain round crown, their tops closed flat
-  if (!uni) {
+  const kind = CROWNS[look.fork] && look.fork, bladeR = look.oval ? t => { const r = 0.0135 - 0.0052 * ease(t, 0.3, 1), o = 1 - ease(t, 0.35, 0.8); return [r * (1 - 0.16 * o), r * (1 + 0.1 * o)]; } : null;   // look.fork: a crown of its own (forkcrown.js)
+  const uni = !kind && (look.uni ?? (!look.crown && (look.joins === 'tig' || look.joins === 'smooth'))), capped = !kind && look.sweptFork && look.joins === 'fillet';   // capped: the blades run up past a plain round crown, their tops closed flat
+  const crownMat = !kind || iced || !jm || !CROWNS[kind].socket && !CROWNS[kind].plates ? forkPaint : jm, ownTop = kind ? drawCrown(kind, { crown: relF(crown), up: steerer.clone().negate(), w: sp.blade, crownMat, bladeMat: forkPaint,
+    put: (g, m, at, q) => { const o = shape(fork, g, m, at); if (q) o.quaternion.copy(q); }, tube: (m, r, a, b, rb) => tube(fork, m, r, a, b, 18, rb), curve: (m, r, c) => curved(fork, m, r, c, 10) }) : 0;
+  if (!uni && !kind) {
     // The crown: a bar rounded front and back, a boss round the steerer in the middle, and a socket over each blade (below).
     const cb = shape(fork, new THREE.CylinderGeometry(capped ? 0.0125 : 0.0165, capped ? 0.0125 : 0.0165, sp.blade * 2, 16).rotateZ(Math.PI / 2).scale(1, capped ? 0.95 : 0.72, 1), forkPaint, relF(crown));
     cb.quaternion.setFromUnitVectors(UP, steerer.clone().negate());
@@ -524,10 +530,14 @@ function* drawBike(build, { rider = true, who = null, lite = false } = {}) {
   }
   const blades = {};                 // each blade's centre line (steer coordinates), for cables run down it
   for (const s of [-1, 1]) {
-    const top = relF(crown).add(bladeSide(s)), tip = relF(front).add(bladeSide(s)), down = steerer.clone();
+    const down = steerer.clone(), top = relF(crown).add(bladeSide(s)).addScaledVector(down, -ownTop), tip = relF(front).add(bladeSide(s));
     blades[s] = new THREE.LineCurve3(top, tip);
-    const along1 = tip.clone().sub(top).dot(down), rakes = Math.min(0.19, along1 - 0.07), bend = top.clone().addScaledVector(down, along1 - rakes);   // a short fork bends over less
+    const along1 = tip.clone().sub(top).dot(down), rakes = Math.min(look.hook ? 0.125 : 0.19, along1 - 0.07), bend = top.clone().addScaledVector(down, along1 - rakes);   // a short fork bends over less
     if (capped) tube(fork, forkPaint, 0.0135, top.clone().addScaledVector(down, -0.017), top, 18);
+    else if (kind) {
+      if (CROWNS[kind].socket) joint(fork, crownMat, 'lugs', top.clone().addScaledVector(down, -0.004), [down], 0.0138, crownMat === forkPaint ? line ?? shade : null, { style: look.lugs ?? 'points', cut: forkPaint });
+      if (kind === 'biplane') tube(fork, crownMat, 0.0155, top.clone().addScaledVector(down, -0.0105), top, 18);
+    }
     else if (!uni) {
       tube(fork, forkPaint, 0.0158, top.clone().addScaledVector(down, -0.0115), top.clone().addScaledVector(down, 0.02), 14);
       tube(fork, forkPaint, 0.0158, top.clone().addScaledVector(down, 0.02), top.clone().addScaledVector(down, 0.04), 14, 0.0136);   // drawn down onto the blade
@@ -541,7 +551,7 @@ function* drawBike(build, { rider = true, who = null, lite = false } = {}) {
     if (look.sweptFork) {          // straight down the steering axis for half its length, then one long sweep forward
       const from = uni ? top.clone().addScaledVector(down, 0.05) : top, sweep = new THREE.CubicBezierCurve3(from, top.clone().addScaledVector(down, along1 * 0.45), top.clone().addScaledVector(down, along1 * 0.85), tip), c = uni ? new THREE.CurvePath() : sweep;
       if (uni) { c.add(new THREE.QuadraticBezierCurve3(relF(crown).setX(-s * 0.006), top, from)); c.add(sweep); }
-      curved(fork, forkPaint, 0.0135, upTo(c, 1 - FORK_END / c.getLength()), uni ? 34 : 28, t => 0.0135 - 0.004 * ease(t, 0.35, 1));
+      curved(fork, forkPaint, 0.0135, upTo(c, 1 - FORK_END / c.getLength()), uni ? 34 : 28, bladeR ?? (t => 0.0135 - 0.004 * ease(t, 0.35, 1)));
       blades[s] = c;
       if (edge) joint(fork, forkPaint, 'fillet', tip, [c.getTangentAt(1).negate()], 0.0105, edge);
     } else {                       // one blade: straight down past the brake, then one long even bend forward to the axle, thinning as it goes
@@ -553,7 +563,7 @@ function* drawBike(build, { rider = true, who = null, lite = false } = {}) {
         c.add(new THREE.LineCurve3(uni ? turn : top, bend));
         c.add(new THREE.QuadraticBezierCurve3(bend, bend.clone().addScaledVector(down, rakes * 0.63), tip));
       }
-      curved(fork, forkPaint, 0.0135, upTo(c, 1 - FORK_END / c.getLength()), uni ? 34 : 28, t => t < 0.45 ? 0.0135 : 0.0135 - 0.0055 * (t - 0.45) / 0.55);
+      curved(fork, forkPaint, 0.0135, upTo(c, 1 - FORK_END / c.getLength()), uni ? 34 : 28, bladeR ?? (t => t < 0.45 ? 0.0135 : 0.0135 - 0.0055 * (t - 0.45) / 0.55));
       blades[s] = c;
     }
     for (let i = 0; i < look.bosses.fork; i++) {     // three-pack bosses on the outside of each blade
@@ -564,6 +574,11 @@ function* drawBike(build, { rider = true, who = null, lite = false } = {}) {
     const dome = ball(fork, forkPaint, look.sweptFork ? 0.0097 : 0.0083, foot);        // the blade's end, closed round over the tab
     dome.scale.y = 1.25; dome.quaternion.setFromUnitVectors(UP, d);
     fork.add(forkEnd(forkPaint, tip, d));
+    if (look.truss) {          // a thin rod ahead of each blade, from the crown's front to the axle: how klunkers and paper bikes were kept from bending
+      const ahead = perpTo(steerer).set(0, -steerer.z, steerer.y); if (ahead.z < 0) ahead.negate();
+      const a = relF(crown).add(v(s * sp.blade * 0.86, 0, 0)).addScaledVector(ahead, 0.026), b = tip.clone().add(v(s * 0.006, 0, 0));
+      tube(fork, metal, 0.0031, a, b, 8); tube(fork, metal, 0.0045, a.clone().addScaledVector(ahead, -0.02), a, 8); ball(fork, metal, 0.0052, a);
+    }
   }
   if (uni) tube(fork, forkPaint, 0.0175, relF(crown).addScaledVector(steerer, -0.0125), relF(crown).addScaledVector(steerer, 0.004), 18);   // the steerer's foot, where the shoulders meet under the crown race
   if (look.badge != null) {          // a head badge on the front of the head tube

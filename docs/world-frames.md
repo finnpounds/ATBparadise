@@ -43,6 +43,11 @@ Frames of our own. Only with `?brands` in the address until Finn says otherwise,
     Threecorner then got a small tube back, in the other corner (Finn, the same day: "for threecorner, put that little thing in the middle of the frame between the toptube and seattube, and bend that towards the sear collar a bit. that would
     look nice"): from the top tube to the seat tube, 15 mm thick, bowed toward the seat collar (`more` with `bend`, `moretubes.js`). A frame bag starts ahead of it. Finn has not seen it drawn yet.
     measure is Thistledown: "the thistledown frames look really good" (lugs, `slim` 0.88, cream panels, long stays).
+  - **Fork crowns and fork types** (Finn, 2026-12-28: "think more about fork crowns and fork types"): three crowns and three blade shapes did for 131 frames, 97 of them with the same rounded crown. Now nine: flat, sloping, twin plate, biplane,
+    box, round, segmented (no crown, cut and welded at the shoulder; `look.fork`, drawn by `src/forkcrown.js`), the unicrown (`uni`) and the rounded one, which only Thistledown keeps, because Finn likes theirs as they are. Blades: `sweptFork`,
+    `straightFork`, the plain curve, `oval` (wide fore and aft at the top, round at the foot, on old lugged ones) and `hook` (straight, then a short bend near the axle). `truss` is a thin rod ahead of each blade, on the Paper Route only.
+    Each maker has the one its kind of bike would have had, and frames that were twins now differ there. Lugged makers' crowns are in the lugs' color. Looks only: they ride as before. Crown sizes are by eye. No suspension forks: not asked for.
+    A crown keeps off the widest tire the frame takes (check.mjs measures it with the names on). Finn has not seen them yet.
   - **What must not break**: ids, wheel size, brakes, axle spacing and steerer are as they were, and every tire and rim that went on a frame before still goes on, and more besides (about 30,000 pairs compared, old against new, 2026-12-28). A bike somebody
     owns looks and rides differently; it does not come apart.
   - **Each steers as it did**: the first redraw made a third of them quicker or calmer, and the starting bike (the Cordillera) twitchy. `redraw` now keeps every frame's trail and lets the head angle follow the new fork, with at most 10 mm more
