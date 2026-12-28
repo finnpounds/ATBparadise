@@ -27,6 +27,10 @@ export const YEAR = [
   { id: 'dry', name: 'Nothing falls out', kind: 'set', play: async how => (await import('./train.js')).playTrain('dry', how) },
   { id: 'hole', name: 'Not yet', kind: 'world', load: () => import('./hole.js'), cover: cover('', '') },
   { id: 'april', name: 'April', kind: 'world', load: () => import('./april.js'), cover: cover('', '') },
+  { id: 'may', name: 'Every sort of fair', kind: 'set', play: async how => (await import('./train.js')).playTrain('may', how) },
+  { id: 'twice', name: 'Standing Water, chapter six', kind: 'world', load: () => import('./twice.js'), cover: cover('6', 'Twice') },
+  { id: 'hub', name: 'Two peas', kind: 'set', play: async how => (await import('./train.js')).playTrain('hub', how) },
+  { id: 'fair', name: 'The fair', kind: 'world', load: () => import('./fair.js'), cover: cover('', '') },
 ];
 // Every step, with its name for watching it again.
 export const YEAR_STEPS = {
