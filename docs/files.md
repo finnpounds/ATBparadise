@@ -210,6 +210,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/study/bach.js` | The prelude the cello plays, by the yard: notes and the bow. |
 | `src/water/story.js`, `src/water/places.js`, `src/water/kit.js`, `src/water/things.js` | Standing Water (docs/water-story.md), told by the machinery in src/second/: its chapters and steps, where its holes and ways are, the two sides and the holes between them, its things. |
 | `src/water/holes.js` | Its first chapter: Eight potholes. |
+| `src/water/feel.js` | The step in it where each brake and the gears are tried, before the hill. |
 | `src/water/night.js`, `src/water/soup.js`, `src/water/asked.js`, `src/water/real.js`, `src/water/twice.js`, `src/water/flat.js`, `src/water/eight.js` | Its chapters two to eight, in order: Night shift, Soup, Requests, A real one, Twice, Fill, Eight. |
 | `src/year/story.js`, `src/year/places.js`, `src/year/words.js`, `src/year/page.js` | Story mode (docs/story-mode.md), told by the machinery in src/second/: its parts and steps, where its ways and people are, every word said in it, and the page a chapter of the book opens on. |
 | `src/year/train.js` | Its carriage: seasons, passengers, the rain on the glass, the letter and the book; the ride out and the ride in. |

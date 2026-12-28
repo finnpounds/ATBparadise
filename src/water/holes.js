@@ -1,6 +1,7 @@
 // Chapter 1 of Standing Water: Eight holes. April, first day on the road crew, in somebody else's jacket. What is in the holes is October, and you are not in it.
 // Words: Claude's (docs/water-story.md).
 import * as T from './things.js';
+import { feel } from './feel.js';
 import { water, YOU, NOT_YET, SOMEBODY, DEE, WALT, BEA, BIKE } from './kit.js';
 import { pin, BONE } from '../second/statues.js';
 
@@ -124,6 +125,9 @@ export function steps(D) {
     F.see(V(P.three.x, height(P.three.x, P.three.z), P.three.z)); yield* S.line('Dee: Yours is drying up.'); F.see(E.at); yield* lines('Dee: Go down from the top. Wet, it takes you home.', 0.6); yield* S.fade(1, 0.9);
   }
 
+  // ---- Back down to the road, and what the brakes and the gears do, before the hill is asked of them. ----
+  function* feel1() { set({ hour: 15.8, side: 'there' }); yield* feel(D, Q); }
+
   // ---- From the top of the hill to Walt's hole, and the year changing under you. ----
   function* down() {
     set({ hour: 16.6, side: 'there' }); Q.wet(true); const way = D.spread(P.down.route), last = P.two, list = P.holes.map(hole), two = hole(last), { walt: w } = porch(); let n = 0, over = false, missed = false, spare = null; const s = Math.sin(last.heading), c = Math.cos(last.heading);
@@ -148,5 +152,5 @@ export function steps(D) {
     S.wide(true); const from = off(W0, 7.5, 3.2, 1.7), to = off(W0, 9.5, 4.2, 2.6), aim = off(W0, 0.6, -0.1, 0.55); D.near(false); E.shut = true; yield; const you = D.folk(YOU, e.x, e.z, W0.face + PI); you.see(V(last.x, y, last.z)); Q.on(you, { here: true }); yield* S.shot([from, aim, 40], [to, aim, 38], 6.5); yield* S.fade(1, 1.4); void lerp;
   }
 
-  return [{ id: 'shed', run: shed }, { id: 'splash', run: splash }, { id: 'fill', run: fill }, { id: 'walt', run: walt }, { id: 'three', run: three }, { id: 'dee', run: dee }, { id: 'down', run: down }];
+  return [{ id: 'shed', run: shed }, { id: 'splash', run: splash }, { id: 'fill', run: fill }, { id: 'walt', run: walt }, { id: 'three', run: three }, { id: 'dee', run: dee }, { id: 'feel', run: feel1 }, { id: 'down', run: down }];
 }
