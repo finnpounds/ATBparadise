@@ -272,6 +272,27 @@ expect(STASHES.length >= 60 * SNUG, `only ${STASHES.length} stashes could be pla
   const one = D.live(10000)[0], after = D.live(10000, [one.key]);
   expect(after.length === D.DROPS - 1 && !after.some(d => d.key === one.key) && D.prune(10000 + D.EVERY, [one.key]).length === 0, 'a taken drop comes back, or its key is never let go');
 }
+// The world of parts makes sense (goeson.js, drops.js suited): what a part comes with goes on with it, nothing is handed out twice, half of the drops are changed for one that works on your bike,
+// the kinds of part turn up by how many there are, every clicking shifter's shape is on some derailleur, and a part that would work badly says so.
+{
+  const G = await import('./src/goeson.js'), D = await import('./src/drops.js'), C = await import('./src/catalogue.js'), at = (s, id) => C.PARTS[s].find(p => p.id === id), stock = C.normalise(C.STOCK);
+  for (const p of C.PARTS.cranks) if (p.id !== 'none') { const b = { ...stock, cranks: p.id }; expect(G.comesWith('cranks', p.id).some(([s, id]) => s === 'crankCaps' && !C.why(s, at(s, id), b)), `the ${p.id} comes with no caps that fit it`); }
+  for (const p of C.PARTS.frame) { const b = { ...stock, frame: p.id }; expect(G.comesWith('frame', p.id).some(([s, id]) => s === 'headset' && !C.why(s, at(s, id), b)), `the ${p.id} comes with no headset that fits it`); }
+  for (const p of C.PARTS.stem) if (p.kind === 'threadless') { const old = C.PARTS.frame.filter(q => q.threaded && q.steerer <= p.steerer); for (const steerer of new Set(old.map(q => q.steerer))) { const b = { ...stock, frame: old.find(q => q.steerer === steerer).id, stem: p.id }; if (!C.why('stem', p, b)) expect(G.comesWith('stem', p.id).some(([s, id]) => !C.why(s, at(s, id), b)), `the ${p.id} has no adapter for a ${steerer}" threaded steerer`); } }
+  for (const p of C.PARTS.brakes) if (p.hydraulic) { const [[s, id] = []] = G.comesWith('brakes', p.id); expect(s === 'levers' && at(s, id)?.hose === p.hose, `the ${p.id} come with no levers`); }
+  for (const p of C.PARTS.levers) { const [s, id] = G.wholeSet('levers', p.id); expect(p.hose ? s === 'brakes' && at(s, id)?.hose === p.hose : id === p.id, `the ${p.id} found alone are not a whole brake`); }
+  const save = { owned: Object.fromEntries(Object.keys(C.SLOTS).map(s => [s, stock[s] === 'none' ? {} : { [stock[s]]: 1 }])) }, count = () => JSON.stringify([save.owned, save.dupes]);
+  G.bring(save, 'cranks', stock.cranks, 0.5); G.settle(save); const once = count(); G.settle(save); G.bring(save, 'cranks', stock.cranks, 0.5);
+  expect(count() === once && !save.dupes?.length, 'the hardware that comes with parts is handed out twice');
+  const has = (s, id) => stock[s] === id, all = Array.from({ length: 1200 }, (_, i) => D.drop(i % D.DROPS, Math.floor(i / D.DROPS))).filter(d => d?.slot && d.slot !== 'frame'), now = all.map(d => D.suited(d, [stock], has)), good = l => l.filter(d => D.suits([stock], d.slot, d.id, has)).length / l.length;
+  const tally = l => l.reduce((n, d) => ({ ...n, [d.slot]: (n[d.slot] ?? 0) + 1 }), {}), kinds = tally(all);
+  console.log(`  of the parts in them, ${Math.round(good(all) * 100)}% work on the stock bike as they lie and ${Math.round(good(now) * 100)}% once half are suited to it; ${kinds.tyres} tyres to ${kinds.pump ?? 0} pumps`);
+  expect(good(now) > good(all) + 0.1 && now.every((d, i) => d.slot === all[i].slot && at(d.slot, d.id)) && JSON.stringify(now) === JSON.stringify(all.map(d => D.suited(d, [stock], has))), 'the drops are not suited to your bike, or change from one look to the next');
+  expect(kinds.tyres > 2 * (kinds.pump ?? 0), 'pumps turn up as often as tyres');
+  for (const p of C.PARTS.shifters) if (p.speeds && p.pull !== 'hub') expect(G.mark('shifters', p, C.PARTS.rearMech.find(r => r.pull === p.pull)).includes('yes'), `the ${p.id} has no shape, or no derailleur has it`);
+  const nine = C.PARTS.shifters.find(p => p.speeds === 9 && p.bar !== 'drop'), brakes = C.PARTS.brakes.find(p => p.type === 'v');
+  expect(/between cogs/.test(G.doing(stock, 'shifters', nine.id, () => true).but) && G.doing(stock, 'brakes', brakes.id, () => true).but && !G.doing(stock, 'saddle', 'brooks-b17', () => true).but, 'a part that works badly does not say so, or a good one does');
+}
 // Finds (Finn, 2026-12-17: "more of all of that"): more stashes in rarity tiers, grail frames far from town, lost
 // gear, and race plates on the trees. Every new find is near enough a trail to show on the minimap; each tier is there;
 // gear is real gear; no part is in two stashes; every plate is on a tree by a trail, with clear ground to ride up to it.
@@ -3857,6 +3878,18 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     const wins = (id, inches, rod, how) => { let n = 0; for (let i = 0; i < 20; i++) { const s = Fi.createFight({ id, inches, lb: Fi.weightOf(id, inches) }, rod, 30, rnd); for (let t = 0; t < 300 && !s.end; t += DT) s.step(DT, how ? { reel: s.run <= 0 && s.tension < 0.8 && s.jump <= 0, lean: -s.side } : { reel: true }); if (s.end === 'landed') n++; } return n; };
     const kept = wins('striper', 42, 'surf', true), lost = wins('striper', 42, 'surf', false);
     console.log(`  a 42" striper on the surf rod: careful lands ${kept} of 20, careless ${lost}`); expect(kept >= 18 && lost <= 6, 'salt water: a big striper is lost by a careful angler, or landed by a careless one'); }
+  // Fish of some islands (2026-12-28): each lives only where it should, every island with water of the right kind has one, each can be caught there in its months on something, and one with a run is gone the rest of the year.
+  { const mine = Fi.SOME_IDS.filter(id => Fi.FISH[id].here), all = [], lost = [];
+    for (const id of Fi.SOME_IDS) { const f = Fi.FISH[id], here = kinds.filter(k => f.lives[k]);
+      if (!f.here && Object.keys(f.lives).length) lost.push(`${id} is here and shouldn't be`);
+      if (!f.isles.every(m => OPEN.includes(m)) || !f.temp || !(f.trophy < f.len[1])) lost.push(`${id} is written wrong`);
+      if (!f.here) continue;
+      if (!here.length) { lost.push(`${id} has no water here`); continue; }
+      let best = 0, off = 0; for (const kind of here) for (const l of Object.keys(Fi.LURES)) for (const hour of [6, 12.5, 23]) for (let month = 0.5; month < 12; month++) { const r = Fi.biters({ kind, lure: l, depth: 4, hour, month }).find(([q]) => q === id)?.[1] ?? 0; if (Fi.isIn(f, month)) best = Math.max(best, r); else off += r; }
+      if (off || !(best > 1 / 150)) lost.push(`${id}: a bite in ${(1 / best).toFixed(0)} s at best${off ? ', and out of its months' : ''}`);
+      all.push(`${f.name} ${(1 / best).toFixed(0)} s`); }
+    console.log(`  fish of this island: ${all.join(', ')} at best`);
+    expect(!lost.length && (mine.length || !OPEN.includes(MAP_ID)), `fish of some islands: ${lost.join('; ') || 'none here'}`); }
   // Each lure's own day (DAYS): every spinning lure and fly is the best thing to have on somewhere, some day, and its day is never so good that fish queue up.
   { const best = new Set(); let quick = 99;
     for (const on of ['spin', 'fly']) { const list = Object.keys(Fi.LURES).filter(l => Fi.LURES[l].on === on);
@@ -5497,6 +5530,22 @@ if (OPEN.includes(MAP_ID)) {
     console.log(`  its own bird, ${sp.name}: about at ${was} of ${near} places it likes (${Object.entries(states).map(([k, n]) => `${k} ${n}`).join(', ')})`);
     expect(near >= 5 && was >= 2 && !other, `${sp.name}: about at ${was} of ${near} places, ${other} wrong`);
   }
+  // The farther birds (2026-12-28): each turns up in its months where it likes it; a swimmer is on open water at the water's level, a swallow clear of trees and walls; no more of a kind than `most`.
+  { const mine = Bd.MORE_IDS.filter(id => Bd.SPECIES[id].isles.includes(MAP_ID)), H = world.HALF * 0.95, spots = [], said = [], wrong = [];
+    for (let k = 0; k < 500; k++) { const x = (rand() * 2 - 1) * H, z = (rand() * 2 - 1) * H; spots.push([x, z, Bd.habitat(x, z)]); }
+    for (const id of mine) { const sp = Bd.SPECIES[id], month = (sp.months[0] + 1) % 12, dark = sp.night ? 1 : 0, one = Bd.createBirds({ rnd: rand });
+      const liked = spots.map(s => [s, Bd.kindsAt(s[0], s[1], month, dark, s[2])]).filter(([, l]) => l.some(([q]) => q === id)).sort((a, b) => (b[1].find(([q]) => q === id)[1]) - (a[1].find(([q]) => q === id)[1])).slice(0, 14);
+      let was = 0;
+      for (const [[x, z]] of liked) { let met = false; one.birds.length = 0;
+        for (let s = 0; s < 400; s++) { one.step(0.1, { eye: { x, z, heading: s / 60 }, month, dark, threats: s % 90 === 89 ? one.birds.filter(b => b.on && b.id === id).slice(0, 1).map(b => ({ x: b.x + 2, z: b.z, y: b.y, vx: 5, vz: 0, v: 5 })) : [] });
+          const up = one.birds.filter(b => b.on && b.id === id); if (up.length) met = true;
+          if (up.length > (sp.most ?? 99)) wrong.push(`${id}: ${up.length} at once`);
+          for (const b of up) if (!Number.isFinite(b.x + b.y + b.z + b.yaw) || (b.state === 'swim' && (world.waterAt(b.x, b.z) < 0 || Math.abs(b.y - world.WATERS[world.waterAt(b.x, b.z)].y) > 0.05)) || (b.state === 'soar' && (b.y < world.height(b.x, b.z) - 0.2 || (sp.low && blocked(b.x, b.z))))) wrong.push(`${id} ${b.state} at ${Math.round(b.x)}, ${Math.round(b.z)}, ${(b.y - world.height(b.x, b.z)).toFixed(1)} up`); }
+        if (met) was++; }
+      said.push(`${id} ${was}/${liked.length}`); if (OPEN.includes(MAP_ID) && !was) wrong.push(`${id}: never seen`); }
+    console.log(`  farther birds: ${said.join(', ')}`);
+    expect(!wrong.length, `farther birds: ${[...new Set(wrong)].slice(0, 6).join('; ')}`);
+    expect(Bd.MORE_IDS.every(id => Bd.SPECIES[id].isles.every(m => OPEN.includes(m)) && Bd.SPECIES[id].marks && Bd.SPECIES[id].song), 'farther birds: one is written wrong'); }
   const all = { birds: Object.fromEntries(Bd.IDS.slice(1).map(id => [id, { seen: 'x' }])) }, last = Bd.logBird(all, Bd.IDS[0], 'seen', 'x');
   expect(last.done && Bd.listCount(all) === Bd.IDS.length && Bd.localCount(all) === 0 && !Bd.logBird(all, 'puffin', 'seen', 'x').done, "songbirds: the islands' own birds got into the life list");
 }

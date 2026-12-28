@@ -112,6 +112,8 @@
 #workshop em.wear.good { background: var(--yes); } #workshop em.wear.fair { background: #8f5c00; } #workshop em.wear.poor { background: var(--no); }
 /* A rim's wheel sizes, in the corners at the foot of its picture, where the round of the rim leaves room. */
 #workshop span.rim { display: block; position: relative; }
+/* The shape of what a clicking shifter or derailleur clicks with (goeson.js mark): green when it goes with your bike's. */
+#workshop svg.clicks { position: absolute; left: 5px; bottom: 5px; width: 20px; height: 20px; fill: var(--ink); stroke: var(--lit); stroke-width: 2; pointer-events: none; } #workshop svg.clicks.yes { fill: var(--yes); } #workshop li.fitted svg.clicks { width: 14px; height: 14px; left: 1px; bottom: 1px; }
 #workshop span.sizes { position: absolute; left: 5px; right: 5px; bottom: 5px; display: grid; grid-template-columns: auto auto; justify-content: space-between; gap: 2px; pointer-events: none; }
 #workshop span.sizes em { justify-self: start; font: 800 12px/1 var(--print); font-style: normal; color: var(--ink); }
 #workshop span.sizes em:nth-child(even) { justify-self: end; }
@@ -129,7 +131,7 @@
 #workshop li.locked:not(.tile) { opacity: .6; }
 #workshop li.tile.locked :is(img, span.rim) { opacity: .45; } #workshop li.tile.locked span.rim img { opacity: 1; }
 #workshop li.tile.locked b { color: var(--soft); }
-#workshop small em { float: none; margin: 0; font: inherit; font-weight: 800; } #workshop small em.yes { color: var(--yes); } #workshop small em.no { color: var(--no); }   /* at a shop: goes on the bike, or not */
+#workshop small em { float: none; margin: 0; font: inherit; font-weight: 800; } #workshop small em.yes { color: var(--yes); } #workshop small em.no { color: var(--no); } #workshop small em.but { color: #8f5c00; }   /* at a shop: goes on the bike, or not */
 #workshop .tier { font-weight: 800; } #workshop .t2 { color: #1d5f96; } #workshop .t3 { color: #7a3aa6; } #workshop .t4 { color: #8a5a00; }   /* loot.js TIER_COLOUR, dark enough for paper */
 /* Where you are: the paper turns white under it, in a line of ink. */
 #workshop li:not(.tile).focus { background: var(--lit); box-shadow: 0 0 0 2.5px var(--ink); z-index: 1; }
@@ -161,7 +163,7 @@
 #workshop .card b { display: block; font: 900 italic clamp(26px, 2.6vw, 38px)/.95 var(--decal); text-transform: uppercase; }
 #workshop .card > em { display: block; margin-bottom: 4px; font-weight: 800; font-style: normal; color: var(--faint); font-variant-numeric: tabular-nums; }
 #workshop .card small { display: block; margin-top: 8px; font-size: 15px; color: var(--cream); }
-#workshop .card small em.no { color: #ffb09e; } #workshop .card small em.yes { color: #a5e0af; } #workshop .card .tier { color: #ffd98a; }
+#workshop .card small em.no { color: #ffb09e; } #workshop .card small em.yes { color: #a5e0af; } #workshop .card small em.but { color: #ffc95e; } #workshop .card .tier { color: #ffd98a; }
 #workshop .card .papers { margin-top: 6px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; font-size: 14px; color: var(--faint); }   /* a frame's papers */
 #workshop .specs { display: flex; flex-wrap: wrap; gap: 5px 0; margin: 9px 0 0 -10.5px; clip-path: inset(0 0 0 10.5px); }   /* a rule between two figures; the one that would start a line is cut off */
 #workshop .specs i { font-style: normal; padding: 0 9px; border-left: 1.5px solid currentColor; line-height: 1.1; }
