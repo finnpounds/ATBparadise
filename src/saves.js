@@ -33,6 +33,7 @@ export const RIDER = ['build', 'owned', 'true', 'kits', 'free', 'caps', 'setting
   'radio',   // the tiny radio: whether one is on your bars, and which of its lines you have heard (radio.js)
   'myFrames',   // frames built for you at a framebuilder (framebuild.js)
   'horse',   // horses ridden, how far, flips, the golden horseshoes found and the hoists set going (horseback.js; both by island)
+  'ways',   // the short cuts you have found, by the cut's id (ways.js)
   'hikes',   // the footpaths' registers signed, stones put on cairns, slides ridden, by the walk's id (hiking.js)
   'ski',   // days on skis: runs, feet down, the fastest, the best time down each run (skiing.js)
   'lent',   // a kept bike out on loan (quests.js)
@@ -245,4 +246,13 @@ export function settleLegs(settings) {
   const was = settings.strength, now = {};
   for (const id of Object.keys(FIRST)) if (Number.isFinite(was?.[id]) && was[id] !== 1 && was[id] !== FIRST[id]) now[id] = was[id] / FIRST[id];
   if (Object.keys(now).length) settings.strength = now; else delete settings.strength;
+}
+
+// The volume, 0 to 1. It is squared now (sound.js loudness): one set before that stays as far under the usual as it was, once a save. One that is missing or no
+// number is the usual: the stories read it so, and Explore was silent at every load with such a save, or couldn't start its sound at all (2026-12-27).
+const VOLUME = 0.6;
+export function settleVolume(settings) {
+  const v = Number.isFinite(settings.volume) ? settings.volume : null;
+  settings.volume = v === null ? VOLUME : settings.volSquared ? v : Math.round(Math.sqrt(0.6 * v) * 100) / 100;
+  settings.volSquared = true;
 }

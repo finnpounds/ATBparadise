@@ -3,7 +3,7 @@
 //
 // As on skis, `bike` is where you are to the rest of the game, so each frame the horse is written onto it. The real bike lies where you got on, drawn there (activities.js toHorse),
 // and has its own place back when you get down.
-import { newHorse, stepHorse, besideHorse, PACE } from './horse.js';
+import { newHorse, stepHorse, besideHorse, PACE, driftAiming } from './horse.js';
 import { createRiderOn, poseHorse, placeHorse, beats } from './horseMesh.js';
 import { createHorsePlaces } from './horsecourseMesh.js';
 import { createHorseSound } from './horsesound.js';
@@ -83,7 +83,7 @@ export function createHorseback({ scene, world, camera, bike, state, sound, live
         const v = Math.hypot(h.vx, h.vz), ahead = r => { const u = v > 0.6 ? [h.vx / v, h.vz / v] : [wx / l, wz / l]; return B.shy(h.x + u[0] * r, h.z + u[1] * r); };
         if (v > 4.5) { if (ahead(0.9 + v * 0.16) && !B.shy(h.x, h.z)) input = { ...input, jump: !h.held }; } else if (m > 0.1 && !B.shy(h.x, h.z) && B.shy(h.x + wx / l * 1.5, h.z + wz / l * 1.5)) { input = { ...input, x: 0, z: 0 }; no = true; if ((balk -= dt) < 0) { balk = 2.4; noise.snort(); } }
       }
-      const before = h.stride, x0 = h.x, z0 = h.z, ev = stepHorse(h, { dx: wx / l, dz: wz / l, m: still || no ? 0 : m, run: !!input.run && !locked, jump: !!input.jump && !locked && !still, drift: free && !!input.drift, move: free && !!input.move, stomp: free && !!input.stomp }, dt, world), on = under();
+      const before = h.stride, x0 = h.x, z0 = h.z, ev = stepHorse(h, { dx: wx / l, dz: wz / l, m: still || no ? 0 : m, run: !!input.run && !locked, jump: !!input.jump && !locked && !still, drift: free && (input.along ? driftAiming(h, input.drift, input.x) : !!input.drift), move: free && !!input.move, stomp: free && !!input.stomp }, dt, world), on = under();
       if (h.speed > 1 && idle > 1 && !document.pointerLockElement && !h.wall) yaw = wrap(yaw + drift(yaw, Math.atan2(h.vx, h.vz), h.speed) * Math.min(1, idle - 1) * dt * 1.5);
       t.far += Math.hypot(h.x - x0, h.z - z0);
       for (const e of ev) {

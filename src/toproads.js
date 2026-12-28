@@ -10,7 +10,7 @@ import { MAP_ID } from './maps.js';
 export const SHOULDER = 0.6, THICK = 0.55, RAIL = 0.85, PIER = 0.55;       // m: kerb outside the paint; a deck's slab; how high its rail stands; half a pier's width
 const TILE = 8, HIGH = 2.2, SKIRT = 7, KEEP = 2.5, SPAN = 21, BELOW = 2.2;       // a road this far over the land is a deck; how far a bank runs out; how far off an old road its own ground is kept; between piers
 const ease = t => { t = t < 0 ? 0 : t > 1 ? 1 : t; return t * t * (3 - 2 * t); };
-export const TOP = { ways: [], piers: [], paved: [] };   // paved: the stretches on the ground, as paths are given; ways: { n, half, P: [[x, z, y, lean]], T (the way it faces at each), S (metres along), deck, fill (0..1 how much the land comes up to it), up }
+export const TOP = { ways: [], piers: [], paved: [], bends: [], later: s => s };   // paved: the stretches on the ground, as paths are given; ways: { n, half, P: [[x, z, y, lean]], T (the way it faces at each), S (metres along), deck, fill (0..1 how much the land comes up to it), up }; bends: Long Spoke Road's own, the same with `on`, from which of its points to which; later(s): how far along that road is now what was s metres along it before
 const tiles = new Map(), key = (i, j) => i * 4096 + j, hits = Array.from({ length: 12 }, () => ({}));
 let old = null;                                         // the old roads they join, by tile: [ax, az, bx, bz, half]
 
@@ -83,22 +83,39 @@ const roads = {
 export function layTopRoads(world) {
   const list = TOP_WAYS[MAP_ID]; if (!list || TOP.ways.length) return TOP;
   const was = world.feetAt(null), bare = (x, z) => world.height(x, z, false);
+  // Long Spoke Road's own bends: the road goes there, point for point. It is one of the island's exact shapes (parks.js), which grades the land to it and draws it, so all that is done here is to move it.
+  const long = world.PATHS.find(p => p.name === 'Long Spoke Road'), oldAt = metres(long.pts);
+  const paved = TOP.paved, clear = [];
+  for (const { n, half, pts, on } of list) if (on) {
+    const way = world.PARKS.ways.find(w => w.n === n), P = evenly(pts, on[1] - on[0]).map((q, i, all) => { const was = way.P[on[0] + i], k = Math.min(1, i / 5, (all.length - 1 - i) / 5); return [q[0], q[1], q[2], was[3] + (q[3] - was[3]) * k]; });
+    world.PARKS.move(way, on[0], P); world.moveRoad(long, on[0], P.flatMap(q => [q[0], q[1]]));
+    P.forEach((a, i) => { const b = P[i + 1]; if (b) clear.push([a[0], a[1], b[0], b[1], half + 3]); });
+    TOP.bends.push({ n, half, on, P, S: along(P), T: facing(P), up: P.map(() => 0), deck: P.map(() => false), fill: P.map(() => 1) });
+  }
+  const newAt = metres(long.pts); TOP.later = s => { let i = 1; while (i < oldAt.length - 1 && oldAt[i] < s) i++; return newAt[i - 1] + (newAt[i] - newAt[i - 1]) * Math.min(1, (s - oldAt[i - 1]) / (oldAt[i] - oldAt[i - 1])); };
   old = new Map();
   for (const p of world.PATHS) if (p.surface === 'road' || p.surface === 'gravel') for (let i = 0; i + 3 < p.pts.length; i += 2) spread(old, p.pts[i], p.pts[i + 1], p.pts[i + 2], p.pts[i + 3], p.half + KEEP + 1, [p.pts[i], p.pts[i + 1], p.pts[i + 2], p.pts[i + 3], p.half]);
-  const paved = TOP.paved, clear = [];
-  for (const { n, half, pts } of list) {
-    const P = [], S = [0]; for (let i = 0; i < pts.length; i += 4) P.push(pts.slice(i, i + 4));
-    for (let i = 1; i < P.length; i++) S.push(S[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
-    const up = P.map(([x, z, y]) => y - bare(x, z)), deck = up.map(u => u > HIGH);
+  for (const { n, half, pts, on } of list) if (!on) {
+    const P = []; for (let i = 0; i < pts.length; i += 4) P.push(pts.slice(i, i + 4));
+    const S = along(P), up = P.map(([x, z, y]) => y - bare(x, z)), deck = up.map(u => u > HIGH);
     for (let i = 0; i < deck.length;) { let j = i; while (j < deck.length && deck[j] === deck[i]) j++; if (j - i < 5 && i && j < deck.length) for (let k = i; k < j; k++) deck[k] = deck[i - 1]; i = j; }   // no deck or bank of a few steps
     const fill = deck.map((d, i) => { if (!d) return 1; let k = 0; while (k < 4 && deck[i - k] && deck[i + k]) k++; return deck[i - k] === false || deck[i + k] === false ? [1, 0.75, 0.35, 0.08][Math.max(0, k - 1)] : 0; });
-    const T = P.map((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; }), w = { n, half, P, T, S, up, deck, fill }; TOP.ways.push(w);
+    const w = { n, half, P, T: facing(P), S, up, deck, fill }; TOP.ways.push(w);
     P.forEach((a, i) => { const b = P[i + 1]; if (!b) return; spread(tiles, a[0], a[1], b[0], b[1], half + SHOULDER + SKIRT, [w, i]); if (up[i] < 17) clear.push([a[0], a[1], b[0], b[1], half + (up[i] > 4 ? 4.5 : 3)]); });
     for (let i = 0; i < P.length;) { if (deck[i]) { i++; continue; } let j = i; while (j + 1 < P.length && !deck[j + 1]) j++; if (j > i) paved.push({ surface: 'road', half: half + 0.2, pts: P.slice(i, j + 1).flatMap(p => [p[0], p[1]]) }); i = j + 1; }
   }
   layPiers(world, bare);
   world.clearLanes(clear); world.treadWays(paved); world.setRoads(roads); world.feetAt(was);
   return TOP;
+}
+// How far along a line each of its points is, which way it faces there, and n + 1 points evenly along it, whatever else each holds going from one to the next with it.
+const along = P => { const s = [0]; for (let i = 1; i < P.length; i++) s.push(s[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); return s; };
+const facing = P => P.map((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; });
+const metres = pts => along(Array.from({ length: pts.length / 2 }, (_, i) => [pts[2 * i], pts[2 * i + 1]]));
+function evenly(pts, n) {
+  const P = [], out = []; for (let i = 0; i < pts.length; i += 4) P.push(pts.slice(i, i + 4)); const s = along(P);
+  for (let k = 0, i = 1; k <= n; k++) { const m = s.at(-1) * k / n; while (i < s.length - 1 && s[i] < m) i++; const t = (m - s[i - 1]) / (s[i] - s[i - 1]); out.push(P[i].map((v, c) => P[i - 1][c] + (v - P[i - 1][c]) * t)); }
+  return out;
 }
 // Those stretches, for whatever colours the ground beside a road (main.js).
 export const topWays = () => TOP.paved;

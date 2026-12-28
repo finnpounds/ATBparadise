@@ -1,5 +1,5 @@
 // What there is to do besides on the islands of Story mode, and when (docs/story-mode.md, "If you like"). Finn, 2026-12-27: "the story feels pretty railroaded overall so far, make it so there are lots of side quests
-// that you can do before progressing in the main story", and "the side quests should be relatively optional, just make the world richer with more to do". So nothing in the story asks for one or waits for one.
+// that you can do before progressing in the main story", and "the side quests should be relatively optional, just make the world richer with more to do". So nothing in the story asks for one, but that any three of an island's nine send the train on (NINE).
 // What is said is in words.js (SIDE); sides.js draws them. No browser in here: check.mjs looks that each place is clear ground and each has its words.
 //
 // at: [x, z, facing]: where it begins. open(c): whether it is there yet; c: { noted(name), done(id), told(id), tool(id), part, step }. Kept in state.sides[id]: { told, got: [which], done }, with the rider. An id is in people's saves: add, never rename.

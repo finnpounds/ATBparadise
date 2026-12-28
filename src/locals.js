@@ -5,8 +5,8 @@
 //
 // Talk to a local and they give you a lead: somewhere to reach. The next comes the moment it is done, with no riding back; after the
 // third, go back to them for the stamp. The passport has a page for each island: a stamp for each of its areas, and one more, the
-// island's own, for doing LOCAL_ACTS different things there (read off awards.js's state.done). Starling Island's one stamp comes
-// with the rail pass. A full page pays, and a full book is the point of the whole game.
+// island's own, for doing LOCAL_ACTS different things there (read off awards.js's state.done). Little Ringham has nobody to stamp it: its first comes
+// with the rail pass, and the island's own. A full page pays, and a full book is the point of the whole game.
 //
 // state.areas (the map's save): { [area id]: { n: leads done, base: the count an act lead started from, seen: told of them } },
 // state.backs (the map's save): the workshops whose back rooms are open. state.passport (the rider's): { [map]: { [stamp]: when } }.
@@ -26,6 +26,7 @@ import { clubGround } from './clubs.js';
 import { ACT, ACTS, doneOn } from './awards.js';
 import { LOCALS, START_ISLE } from './localbook.js';
 import { quest } from './pay.js';
+import { bestFirst } from './isles.js';
 
 export const TALK = 4.5;             // metres from a local at which the action button talks to them
 export const MEET = 130;             // metres at which you are told there is someone to meet
@@ -209,20 +210,20 @@ export function tick(s, x, z) {
     begin(s, a);
     out.push({ kind: 'lead', area: a, lead: l, next: a.leads[b.n] ?? null, pay: LEAD_PAY });
   }
-  if (LOCALS[MAP_ID] && !s.passport?.[MAP_ID]?.local && actsHere(s).length >= LOCAL_ACTS) out.push({ kind: 'local', ...stamp(s, MAP_ID, 'local', LOCAL_PAY) });
+  if ((LOCALS[MAP_ID] || MAP_ID === START_ISLE) && !s.passport?.[MAP_ID]?.local && actsHere(s).length >= LOCAL_ACTS) out.push({ kind: 'local', ...stamp(s, MAP_ID, 'local', LOCAL_PAY) });
   return out;
 }
 
 // ---- The passport ----
 // The different things done on an island (awards.js ACTS).
 export const actsHere = (s, map = MAP_ID) => ACTS.filter(a => doneOn(s, map, a.id)?.n > 0).map(a => a.id);
-// Every page: [{ map, name, stamps: [{ id, name, who?, at (when, or undefined) }], got, full }], in the order the islands are listed, the
-// start first, then Four Winds. A retired map's page is only the stamps already in it, a keepsake: nothing on it is left to get.
+// Every page: [{ map, name, stamps: [{ id, name, who?, at (when, or undefined) }], got, full }], the best islands first (isles.js BEST).
+// A retired map's page is only the stamps already in it, a keepsake: nothing on it is left to get.
 export function pages(s) {
-  const order = [START_ISLE, 'fourwinds', ...Object.keys(MAPS).filter(m => m !== START_ISLE && m !== 'fourwinds')];
+  const order = bestFirst(Object.keys(MAPS));
   return order.filter(m => m === START_ISLE || LOCALS[m]).map(map => {
     const has = s.passport?.[map] ?? {};
-    const list = map === START_ISLE ? [{ id: 'pass', name: 'Rail pass' }] : [...LOCALS[map].map(a => ({ id: a.id, name: a.name, who: a.who })), { id: 'local', name: `${MAPS[map].name} local` }];
+    const list = [...(map === START_ISLE ? [{ id: 'pass', name: 'Rail pass' }] : LOCALS[map].map(a => ({ id: a.id, name: a.name, who: a.who }))), { id: 'local', name: `${MAPS[map].name} local` }];
     const stamps = list.map(q => ({ ...q, at: has[q.id] })).filter(q => q.at || !MAPS[map].retired), got = stamps.filter(q => q.at).length;
     return { map, name: MAPS[map].name, stamps, got, full: got === stamps.length };
   }).filter(p => p.stamps.length);
@@ -235,7 +236,7 @@ export function stamp(s, map, id, pay = 0) {
   if (p[id]) return { stamp: null, pay: 0 };
   p[id] = Date.now();
   const all = pages(s), page = all.find(q => q.map === map), whole = all.every(q => q.full);
-  const sum = pay + (page.full && map !== START_ISLE ? PAGE_PAY : 0) + (whole ? BOOK_PAY : 0);
+  const sum = pay + (page.full ? PAGE_PAY : 0) + (whole ? BOOK_PAY : 0);
   s.caps += sum;
   return { stamp: page.stamps.find(q => q.id === id)?.name, map, pay: sum, page: page.full, book: whole };
 }

@@ -69,5 +69,5 @@ export function without(pad) {
   const g = pad.pad, off = { pressed: false, touched: false, value: 0 };
   return { ...pad, front: 0, rear: 0, lookX: 0, lookY: 0, walk: 0, shiftFront: 0, pad: { id: g.id, mapping: g.mapping, connected: true, vibrationActuator: g.vibrationActuator, axes: [g.axes[0] || 0, g.axes[1] || 0, 0, 0], buttons: g.buttons.map((b, i) => MINE.includes(i) ? off : b) } };
 }
-// And the keys that are: F fires, Q steadies, 2 changes it, G puts it away.
+// And the keys that are: F fires, Q steadies (and drifts a horse), 2 changes it, G puts it away.
 export const GUN_KEYS = ['KeyF', 'KeyQ', 'Digit2', 'KeyG', 'KeyI', 'KeyJ', 'KeyK', 'KeyL'];

@@ -16,30 +16,12 @@ if (!process.env.MAP) {
   writeFileSync(new URL('../src/hikespots.js', import.meta.url), `// The footpaths on each island (hikes.js): name, corners [x, z, ...], and for a walk what is at its end and where, [x, z, the way you look]. Written by tools/hikespots.mjs: change that, not this.\nexport const HIKING = {\n${OPEN.filter(id => out[id]?.length).map(id => `  ${id}: [\n${out[id].map(h => `    ${JSON.stringify(h)},`).join('\n')}\n  ],`).join('\n')}\n};\n`);
 } else {
   const { land } = await import('./lastland.mjs'), HERDS = await land(), world = await import('../src/world.js'), hikes = await import('../src/hikes.js'), { walkHike } = await import('./hikewalk.mjs');
-  const { layHorsePlaces, COURSES } = await import('../src/horsecourse.js'), { bigKeep } = await import('../src/golfkeep.js'), { PATCHES } = await import('../src/forage.js'), { BRASS } = await import('../src/brass.js'), { onRun } = await import('../src/pistes.js'), { falls } = await import('../src/falls.js'), { seen } = await import('../src/viewpoints.js');
+  const { layHorsePlaces } = await import('../src/horsecourse.js'), { onRun } = await import('../src/pistes.js'), { falls } = await import('../src/falls.js'), { seen } = await import('../src/viewpoints.js');
   layHorsePlaces(world);
   const { HALF } = world, C = 4, N = Math.floor(2 * HALF / C), at = i => -HALF + (i + 0.5) * C, say = (...a) => console.log(`${process.env.MAP}:`, ...a);
 
   // ---- What a path keeps off ----
-  const SQ = 16, held = new Map(), hold = (x, z, r) => { if (Number.isFinite(x + z + r)) for (let i = Math.floor((x - r) / SQ); i <= Math.floor((x + r) / SQ); i++) for (let j = Math.floor((z - r) / SQ); j <= Math.floor((z + r) / SQ); j++) { const k = i * 65536 + j; held.has(k) ? held.get(k).push([x, z, r]) : held.set(k, [[x, z, r]]); } };
-  for (const [x, z, r] of bigKeep([], HERDS.LAIRS)) hold(x, z, r > 30 ? r * 0.8 : Math.min(r, 10));
-  for (const h of HERDS) for (const [x, z] of h.animals) hold(x, z, 6);
-  for (const c of world.CROSSINGS) for (let u = 0; u <= c.len; u += 3) hold(c.a[0] + Math.sin(c.heading) * u, c.a[1] + Math.cos(c.heading) * u, c.w / 2 + 3);   // (a gap's bridge, also one that is still down: mended, it hangs over whatever ran below)
-  { const D = await import('../src/sheepdog.js'); if (D.FIELD) hold(...D.toWorld(0, D.DEEP / 2), D.HALF + 12); }   // (and the sheepdog trials' field)
-  for (const [x, z, r] of [...world.QUIET, ...world.STILL]) hold(x, z, Math.min(r, 40));
-  for (const [x, z, r] of world.ROCKS) hold(x, z, r + 1); for (const q of world.LOGS) hold(q[0], q[1], (q[2] || 1) + 1.5);
-  for (const [x, z] of world.ROLLERS ?? []) hold(x, z, 7);
-  for (const s of world.SKINNIES) for (const u of [0, 0.5, 1]) hold(s.a[0] + (s.b[0] - s.a[0]) * u, s.a[1] + (s.b[1] - s.a[1]) * u, 7);
-  for (const m of [...world.PUDDLES, ...world.BERM_SPOTS, ...world.ROLL_SPOTS, ...world.DIGS, ...world.MUD, ...PATCHES, ...BRASS]) hold(m.x, m.z, 4);
-  for (const b of world.BOGS) hold(b.x, b.z, Math.hypot(b.w, b.d) / 2 + 2);
-  for (const f of world.FLOORS) hold(f.x, f.z, (f.r ?? Math.hypot(f.hw, f.hd)) + 2.5);
-  for (const g of world.GRINDS) for (const p of g.pts) hold(p[0], p[2], 3);
-  for (const c of COURSES) hold(c.x, c.z, 40);
-  for (const p of world.PLATES) hold(p.x, p.z, 4);
-  const free = (x, z) => !(held.get(Math.floor(x / SQ) * 65536 + Math.floor(z / SQ)) ?? []).some(q => Math.hypot(x - q[0], z - q[1]) < q[2]);
-  const trunks = new Map(); for (const [x, z] of world.TREES) { const k = Math.floor(x / 4) * 65536 + Math.floor(z / 4); trunks.has(k) ? trunks.get(k).push([x, z]) : trunks.set(k, [[x, z]]); }
-  const byTree = (x, z, r) => { for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) if (trunks.get((Math.floor(x / 4) + i) * 65536 + Math.floor(z / 4) + j)?.some(t => Math.hypot(t[0] - x, t[1] - z) < r)) return true; return false; };
-  const solid = (x, z) => world.blocked(x, z, 0, undefined, 1.1) && !byTree(x, z, 2.6);
+  const { free, byTree, solid } = await (await import('./holds.mjs')).holds(world, HERDS);
 
   // ---- The country in 4 m squares: how high, what it costs to cross, and how far off the nearest trail ----
   const Y = new Float32Array(N * N), COST = new Float32Array(N * N), GAP = new Float32Array(N * N), JOIN = new Uint8Array(N * N);
