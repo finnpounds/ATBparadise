@@ -28,7 +28,7 @@ export const WINDS = {
   going: ['Augusta: It’s pointing at everything.', 'Leopold: It’s SHOWING OFF.'], stuck: ['It’s only the nut.', 'Leopold: So it was the vane.'], loosen: 'Loosen it', round: 'And let it go', drop: ['Leopold: Something hit me.', 'Augusta: What sort of thing?', 'Leopold: A wet thing.'], wait: ['Augusta: Leopold.', 'Augusta: Get my big hat.'],
   // The rain.
   rain: 'Rain', dot: 'Dot: We saw it from the harbor! We got the first train!', pim: 'Pim: It’s going in my BOOTS!', walt: 'Walt: I’ll never say a word against it.', phone: 'Hal’s on the phone.', ring: 'Pick it up',
-  hal: ['Hal: It’s raining on Lamp Lane.', 'How deep is it?', 'Hal: It’s up to the sign.', 'Then she can get home.', 'Hal: There’s one more train tonight.'],
+  hal: ['Hal: It’s raining on Lamp Lane.', 'How deep is it?', 'Hal: It’s up to the sign.', 'Then she can get home.'], tonight: ['Hal: There’s one more train tonight.'],
   shop: ['No wind, no kites. I’ve put them on the bottom shelf.', 'It’ll blow when it’s ready.'], shopLater: ['Hold on to your hat. I’ve sold out of string.'], list: 'Four winds, all stopped. One in each corner of the island', book: 'She said it has to rain first', end: 'There’s one more train tonight.', last: { goal: 'The last train', take: 'take the last train' },
 };
 
