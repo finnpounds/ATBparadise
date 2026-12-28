@@ -135,7 +135,7 @@ import { short, relabel, graded } from './brands.js';
 import { MAKER_PARTS, MAKER_COLOURS } from './makerparts.js';
 import { SET_PARTS, SET_BOXES, SET_COLOURS } from './setparts.js';
 import { YEAR_PARTS, YEAR_BOXES, YEAR_COLOURS } from './yearparts.js';
-import { MORE_PARTS, MORE_BOXES } from './moreparts.js';
+import { MORE_PARTS, MORE_BOXES, MORE_COLOURS } from './moreparts.js';
 import { SMALL_PARTS, SMALL_COLOURS } from './smallparts.js';
 import { WORLD_FRAMES, WORLD_TYRES } from './worldframes.js';
 
@@ -318,7 +318,7 @@ export const PARTS = {
   tyres: [
     { id: 'panaracer-smoke', brand: 'Panaracer', name: 'Smoke Classic', year: 1990, knob: 1, wall: 'tan', fit: { '26': ['26 × 2.1', 53] } },
     { id: 'specialized-ground-control', brand: 'Specialized', name: 'Ground Control', year: 1988, knob: 0.9, wall: 'black', fit: { '26': ['26 × 1.95', 50] } },
-    { id: 'wtb-velociraptor', brand: 'WTB', name: 'VelociRaptor', year: 1994, knob: 1, wall: 'black', fit: { '26': ['26 × 2.1', 53] } },
+    { id: 'wtb-velociraptor', brand: 'WTB', name: 'VelociRaptor', year: 1994, knob: 0.93, wall: 'black', fit: { '26': ['26 × 2.1', 53] } },
     { id: 'schwalbe-billy-bonkers', brand: 'Schwalbe', name: 'Billy Bonkers', tubeless: true, knob: 0.5, wall: 'tan', fit: { '26': ['26 × 2.1', 54], '20': ['20 × 2.0', 50] } },
     { id: 'maxxis-dth', brand: 'Maxxis', name: 'DTH', knob: 0.3, wall: 'tan', fit: { '26': ['26 × 2.15', 54], '20': ['20 × 2.2', 56] } },
     { id: 'rene-herse-rat-trap-pass', brand: 'Rene Herse', name: 'Rat Trap Pass', tubeless: true, knob: 0.05, wall: 'tan', fit: { '26': ['26 × 2.3', 54] } },
@@ -327,7 +327,7 @@ export const PARTS = {
     { id: 'ultradynamico-rose', brand: 'Ultradynamico', name: 'Rosé', tubeless: true, knob: 0.7, wall: 'tan', fit: { '650b': ['650b × 47.99', 48], '700c': ['700 × 42', 42] } },
     { id: 'rene-herse-barlow-pass', brand: 'Rene Herse', name: 'Barlow Pass', tubeless: true, knob: 0.05, wall: 'tan', fit: { '700c': ['700 × 38', 38] } },
     { id: 'irc-mythos-xc', brand: 'IRC', name: 'Mythos XC', year: 1993, knob: 0.95, wall: 'black', fit: { '26': ['26 × 2.1', 53] } },
-    { id: 'ritchey-z-max', brand: 'Ritchey', name: 'Z-Max', year: 1992, knob: 0.9, wall: 'black', fit: { '26': ['26 × 2.1', 53] } },
+    { id: 'ritchey-z-max', brand: 'Ritchey', name: 'Z-Max', year: 1992, knob: 0.8, wall: 'black', fit: { '26': ['26 × 2.1', 53] } },
     { id: 'panaracer-dart', brand: 'Panaracer', name: 'Dart Classic', year: 1990, knob: 0.9, wall: 'tan', fit: { '26': ['26 × 2.1', 53] } },
     { id: 'kenda-small-block-eight', brand: 'Kenda', name: 'Small Block Eight', knob: 0.55, wall: 'black', fit: { '26': ['26 × 2.1', 53] } },
     { id: 'schwalbe-fat-frank', brand: 'Schwalbe', name: 'Fat Frank', knob: 0.1, wall: 'tan', fit: { '26': ['26 × 2.35', 60] } },
@@ -341,11 +341,11 @@ export const PARTS = {
     { id: 'vittoria-mezcal', brand: 'Vittoria', name: 'Mezcal', tubeless: true, year: 2016, knob: 0.5, wall: 'grey', fit: { '26': ['26 × 2.1', 53], '650b': ['27.5 × 2.25', 57], '700c': ['29 × 2.35', 60] } },
     { id: 'vittoria-barzo', brand: 'Vittoria', name: 'Barzo', tubeless: true, year: 2016, knob: 0.8, wall: 'grey', fit: { '650b': ['27.5 × 2.25', 57], '700c': ['29 × 2.35', 60] } },
     { id: 'teravail-sparwood', brand: 'Teravail', name: 'Sparwood', tubeless: true, knob: 0.7, wall: 'tan', fit: { '650b': ['27.5 × 2.1', 53], '700c': ['29 × 2.2', 56] } },
-    { id: 'ritchey-megabite', brand: 'Ritchey', name: 'Megabite', year: 1990, knob: 1, wall: 'black', fit: { '26': ['26 × 2.1', 53] } },
-    { id: 'tioga-psycho', brand: 'Tioga', name: 'Psycho', year: 1991, knob: 0.9, wall: 'black', fit: { '26': ['26 × 2.1', 53] } },
+    { id: 'ritchey-megabite', brand: 'Ritchey', name: 'Megabite', year: 1990, knob: 0.86, wall: 'black', fit: { '26': ['26 × 2.1', 53] } },
+    { id: 'tioga-psycho', brand: 'Tioga', name: 'Psycho', year: 1991, knob: 0.97, wall: 'black', fit: { '26': ['26 × 2.1', 53] } },
     { id: 'irc-kujo', brand: 'IRC', name: 'Kujo', year: 1994, knob: 0.85, wall: 'black', fit: { '26': ['26 × 2.1', 53] } },
     { id: 'onza-porcupine', brand: 'Onza', name: 'Porcupine', year: 1993, knob: 1, wall: 'black', fit: { '26': ['26 × 2.25', 56] } },
-    { id: 'panaracer-fire-xc', brand: 'Panaracer', name: 'Fire XC Pro', year: 1995, knob: 0.95, wall: 'tan', fit: { '26': ['26 × 2.1', 53] } },
+    { id: 'panaracer-fire-xc', brand: 'Panaracer', name: 'Fire XC Pro', year: 1995, knob: 0.88, wall: 'tan', fit: { '26': ['26 × 2.1', 53] } },
     { id: 'wtb-nano', brand: 'WTB', name: 'Nano', tubeless: true, knob: 0.6, wall: 'black', fit: { '26': ['26 × 2.1', 53], '650b': ['27.5 × 2.1', 53], '700c': ['29 × 2.1', 53] } },
     { id: 'schwalbe-smart-sam', brand: 'Schwalbe', name: 'Smart Sam', knob: 0.65, wall: 'black', fit: { '26': ['26 × 2.1', 54], '700c': ['700 × 40', 40] } },
     { id: 'maxxis-ardent', brand: 'Maxxis', name: 'Ardent', tubeless: true, knob: 0.9, wall: 'black', fit: { '26': ['26 × 2.25', 57], '650b': ['27.5 × 2.25', 57], '700c': ['29 × 2.25', 57] } },
@@ -1491,6 +1491,7 @@ const NISSEN = { 'Clear Black': 0x2b2c30, Clear: 0xc9ccc9, 'Clear Olive': 0x6b6b
 // tan-wall (Performance Bike's listings); the Barzo is listed in anthracite and black.
 const UD = { 'JFF Amber': { wall: 'tan' }, 'JFF Black': { wall: 'black' }, Race: { wall: 'tan', tread: 0x8a8d90 }, Rozzo: { wall: 'grey', tread: 0x8a8d90 }, Robusto: { wall: 'black' } };
 const UD_RED = { 'Race Red': { wall: 'tan', tread: 0x963a38 }, Race: UD.Race };
+const UD_MORE = { 'Race Red': UD_RED['Race Red'] };      // in every size since the tires are our own (Finn, 2026-12-28: "grey tread (or red sometimes)")
 const UD_GREEN = { 'Race Green': { wall: 'tan', tread: 0x35756b, stripe: 0x1c1c1e }, 'Race Green, black wall': { wall: 'black', tread: 0x35756b, stripe: 0x1c1c1e }, Race: { ...UD.Race, stripe: null } };
 const VITTORIA = { Anthracite: { wall: 'grey' }, Black: { wall: 'black' }, Tan: { wall: 'tan' } };
 const pick = (pal, ...names) => Object.fromEntries(names.map(n => [n, pal[n]]));
@@ -1531,7 +1532,7 @@ const CC110 = { Black: 0x1e1e21, Silver: 0xc4c8cf, Red: 0xc0282e, Blue: 0x2457c0
 // part id: [the colour it is as listed, its colours]. The listed one keeps its own colour value. A colour is a
 // colour value, or the fields it changes (a tyre's tread and wall).
 const COLOURWAYS = {
-  ...MAKER_COLOURS, ...SET_COLOURS, ...YEAR_COLOURS, ...SMALL_COLOURS,
+  ...MAKER_COLOURS, ...SET_COLOURS, ...YEAR_COLOURS, ...SMALL_COLOURS, ...MORE_COLOURS,
   'chris-king-classic': ['Purple', KING, KING_MORE], 'chris-king-iso-disc': ['Red', KING, KING_MORE],
   'chris-king-gripnut': ['Silver', KING, KING_MORE], 'chris-king-nothreadset': ['Silver', { ...KING, Purple: 0x7b3fa0 }, KING_MORE],   // the purple one, from the 90s, was a part of its own before
   'paul-neo-retro': ['Polished', pick(PAUL, 'Polished', 'Black', 'Silver', 'Purple', 'Blue', 'Pewter', 'Orange', 'Red'), pick(PAUL, 'Gold', 'Green')],
@@ -1544,7 +1545,7 @@ const COLOURWAYS = {
   'hope-tech-3-e4': ['Purple', HOPE6, HOPE_MORE], 'hope-tech-3-levers': ['Purple', HOPE6, HOPE_MORE],
   'white-industries-mi5': ['Polished Silver', WI, WI_MORE], 'white-industries-xmr': ['Polished Silver', WI, WI_MORE],
   'phil-wood-track': ['Silver', PHIL, { Gold: 0xcaa349, Orange: 0xee7a26 }],
-  'ultradynamico-rose': ['JFF Amber', UD], 'ultradynamico-mars': ['JFF Amber', UD], 'ultradynamico-cava': ['JFF Amber', UD], 'ultradynamico-brut': ['JFF Amber', UD],
+  'ultradynamico-rose': ['JFF Amber', UD, UD_MORE], 'ultradynamico-mars': ['JFF Amber', UD, UD_MORE], 'ultradynamico-cava': ['JFF Amber', UD, UD_MORE], 'ultradynamico-brut': ['JFF Amber', UD, UD_MORE],
   'ultradynamico-mars-22': ['Race Red', UD_RED], 'ultradynamico-cava-21': ['Race Red', UD_RED], 'ultradynamico-cava-33': ['Race Green', UD_GREEN],
   'vittoria-terreno-dry': ['Anthracite', VITTORIA], 'vittoria-terreno-mix': ['Anthracite', VITTORIA], 'vittoria-terreno-wet': ['Anthracite', VITTORIA],
   'vittoria-mezcal': ['Anthracite', VITTORIA], 'vittoria-barzo': ['Anthracite', pick(VITTORIA, 'Anthracite', 'Black')],

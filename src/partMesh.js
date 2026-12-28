@@ -2284,7 +2284,7 @@ const block = (x, y, z, top = 0.76) => {
   geo.computeVertexNormals();
   return geo;
 };
-const paler = c => [16, 8, 0].reduce((o, b) => o | Math.min(255, Math.round((c >> b & 255) * 1.22 + 15)) << b, 0);
+const paler = (c, k = c === RUBBER ? 1.22 : 1.06, up = c === RUBBER ? 15 : 5) => [16, 8, 0].reduce((o, b) => o | Math.min(255, Math.round((c >> b & 255) * k + up)) << b, 0);
 // A made-up maker's own pattern (treads.js), as one InstancedMesh: unit knobs stretched to each one's size. Slicks have theirs only where a bike is looked at closely.
 // They are a shade lighter than the casing between them, as knobs worn a little are, or black on black shows nothing.
 function molded(p, k, R, w, m) {
@@ -2309,7 +2309,7 @@ function molded(p, k, R, w, m) {
   return mesh;
 }
 export function tread(tyre, R, w, m, M = null) {
-  if (PATTERNS[tyre.by]) return (tyre.knob ?? 0) < 0.2 && !FINE ? null : molded(PATTERNS[tyre.by], tyre.knob ?? 0, R, w, M ? M(paler(tyre.tread ?? RUBBER)) : m);
+  if (PATTERNS[tyre.by]) return (tyre.knob ?? 0) < 0.2 && !FINE || !tyre.knob && !PATTERNS[tyre.by].file ? null : molded(PATTERNS[tyre.by], tyre.knob ?? 0, R, w, M ? M(paler(tyre.tread ?? RUBBER)) : m);
   const k = tyre.knob ?? 0, o = new THREE.Object3D(), rows = [], fat = w > 0.07, { turn = 0, small = false } = TREAD[tyre.base ?? tyre.id] ?? {}, Y = new THREE.Vector3(0, 1, 0), yaw = new THREE.Quaternion();
   let geo, N, out = 0.003;
   // Each row: how far round the casing from the middle of the tread (radians), how far round the wheel it is staggered. Every

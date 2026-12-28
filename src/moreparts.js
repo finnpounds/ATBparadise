@@ -8,6 +8,20 @@ const BLEU = { by: 'mirabelle', house: 'bleuet', color: 0xd2d4d4, accent: 0x2c56
 const BANK = { by: 'haguruma', house: 'banked', color: 0xd8dbe0, grade: 3, year: 1977 };
 const PLENTY = { by: 'goodenough', house: 'plenty', color: 0x34363a, accent: 0xeadfc6, grade: 1, year: 2021 };
 export const MORE_PARTS = {
+  // Tires for the sizes there were too few of (Finn, 2026-12-28, of skinny to fat: more variety; and "I do like the ultradynamico tanwell with grey tread (or red sometimes), and the vittoria looking grey wall tires.
+  // have things that look like that in there"). knob is the only number that rides; the sizes are ones really sold. Treads: treads.js.
+  tyres: [
+    { by: 'supernormale', id: 'supernormale-bianco', name: 'Bianco', tubeless: true, year: 2022, knob: 0, wall: 'tan', grade: 2, fit: { '26': ['26 × 1.5', 38], '650b': ['650b × 38', 38], '700c': ['700 × 35', 35], '20': ['20 × 1.5', 38] }, says: 'Nothing on it at all. The poster for it was blank too.' },
+    { by: 'supernormale', id: 'supernormale-americano', name: 'Americano', tubeless: true, year: 2023, knob: 0.3, wall: 'tan', grade: 2, fit: { '26': ['26 × 1.75', 44], '650b': ['650b × 50', 50], '700c': ['700 × 45', 45] }, says: 'Half of it is for the road and half is for after.' },
+    { by: 'tasso', id: 'tasso-asfalto', name: 'Asfalto', tubeless: true, year: 2017, knob: 0.05, wall: 'grey', grade: 2, fit: { '700c': ['700 × 26', 26] }, says: 'Between two white roads there is sometimes a black one.' },
+    { by: 'tasso', id: 'tasso-lepre', name: 'Lepre', tubeless: true, year: 2019, knob: 0.5, wall: 'grey', grade: 2, fit: { '26': ['26 × 1.95', 50], '650b': ['650b × 50', 50] }, says: 'Lepre is the hare. The badger has seen it, once, from behind.' },
+    { by: 'tasso', id: 'tasso-istrice', name: 'Istrice', tubeless: true, year: 2021, knob: 0.92, wall: 'grey', grade: 3, fit: { '26': ['26 × 2.1', 54], '650b': ['27.5 × 2.2', 56], '700c': ['29 × 2.2', 56] }, says: 'A porcupine. It walks about at night leaving quills on the road, and so does this.' },
+    { by: 'belleroute', id: 'belleroute-handkerchief-pass', name: 'Handkerchief Pass', year: 2015, knob: 0, wall: 'tan', grade: 3, fit: { '700c': ['700 × 25', 25] }, says: 'Folds up into a pocket. Feels like riding on a pocket.' },
+    { by: 'kuma', id: 'kuma-kindling', name: 'Kindling', year: 1996, knob: 0.62, wall: 'tan', grade: 1, fit: { '26': ['26 × 1.95', 50] }, says: 'Small dry pieces, close together. It is how you start an Ember.' },
+    { by: 'zugvogel', id: 'zugvogel-flotter-otto', name: 'Flotter Otto', year: 2004, knob: 0.1, wall: 'black', grade: 1, fit: { '26': ['26 × 1.25', 32], '700c': ['700 × 32', 32] }, says: 'Otto delivers letters. He has never been late, and he has never been anywhere else.' },
+    { by: 'bigpickle', id: 'bigpickle-gherkin', name: 'Gherkin', year: 2012, knob: 0.05, wall: 'black', grade: 0, fit: { '20': ['20 × 1.5', 38], '700c': ['700 × 38', 38] }, says: 'The little one. It is on every folding bike in the shed at the ferry.' },
+    { by: 'prickle', id: 'prickle-burr', name: 'Burr', year: 1991, knob: 0.9, wall: 'tan', grade: 2, fit: { '20': ['20 × 2.1', 54], '700c': ['29 × 2.1', 54] }, says: 'Comes home on your socks.' },
+  ],
   cranks: [
     { ...DUSK, id: 'violet-dusk-cranks', name: 'Dusk crankset, 44/32/22', rings: [44, 32, 22], arms: 5, bcd: 94, inner: 58, saves: 110, says: 'Cut out of one bar by a machine that ran all night. You could hear it from the tattoo place.' },
     { ...GRIT, id: 'nobbut-gritstone-cranks', name: 'Gritstone crankset, 32', rings: [32], arms: 4, direct: true, spindle: 'external', nw: true, saves: 80, says: 'The lines are off the cutter. They could polish them out. They say why would they.' },
@@ -88,3 +102,12 @@ export const MORE_BOXES = [
   box(BANK, 'haguruma-banked', 'Banked, fixed', { cranks: 'haguruma-banked-cranks', frontMech: 'none', rearMech: 'none', cassette: 'haguruma-banked-cog-16', chain: 'haguruma-banked-chain', shifters: 'none' }),
   box(PLENTY, 'goodenough-plenty', 'Plenty 1×10', { cranks: 'goodenough-plenty-cranks', frontMech: 'none', rearMech: 'goodenough-plenty-rd', cassette: 'goodenough-plenty-11-46', chain: 'kitamori-towpath-chain', shifters: 'goodenough-plenty-trigger' }),
 ];
+// Tan walls under gray or red treads, and gray walls. The tread's gray and red are the ones the renamed tires have.
+const GRAY = 0x8a8d90, RED = 0x963a38;
+const TAN = { 'Tan wall': { wall: 'tan' }, 'Tan wall, gray tread': { wall: 'tan', tread: GRAY }, 'Tan wall, red tread': { wall: 'tan', tread: RED } };
+const FOG = { 'Gray wall': { wall: 'grey' }, 'Gray wall, gray tread': { wall: 'grey', tread: GRAY }, Black: { wall: 'black' } };
+export const MORE_COLOURS = {
+  'supernormale-bianco': ['Tan wall', TAN], 'supernormale-americano': ['Tan wall', TAN], 'prickle-burr': ['Tan wall', { 'Tan wall': TAN['Tan wall'], 'Tan wall, red tread': TAN['Tan wall, red tread'], Black: FOG.Black }],
+  'kuma-kindling': ['Tan wall', { 'Tan wall': TAN['Tan wall'], 'Tan wall, gray tread': TAN['Tan wall, gray tread'], Black: FOG.Black }],
+  'tasso-asfalto': ['Gray wall', FOG], 'tasso-lepre': ['Gray wall', FOG], 'tasso-istrice': ['Gray wall', FOG],
+};
