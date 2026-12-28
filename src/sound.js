@@ -1,5 +1,5 @@
-// The game's sound, on the Web Audio API. Tyres on the ground and the chain over the teeth are real recordings (sounds/roll_*.mp3,
-// chain_*.mp3), never looped: tyres.js plays them in pieces picked at random. The stand-in shift click is cut from ride footage (tools/cut_sounds.py).
+// The game's sound, on the Web Audio API. Tyres on the ground are real recordings (sounds/roll_*.mp3), and like the chain
+// (chain_*.mp3) never looped: tyres.js plays them in pieces picked at random. The stand-in shift click is cut from ride footage (tools/cut_sounds.py).
 // Everything else is made on the spot, the way a sound designer would build a bike from parts:
 //  - small metal sounds (freewheel pawls, the chain slapping the frame, the chain landing on a cog)
 //    are "modal": a handful of decaying tones at a metal part's own frequencies plus a tick of
@@ -16,7 +16,7 @@
 // impacts for gravel, stick-slip for skids and brake pads), rendered into
 // buffers a few at a time after start() and played back varied. Until each is ready the older made-up sound stands in.
 // Since 2026-12-27 the kendama, animals, pours, thunder, and what places sound like are recordings Finn had ChatGPT make (recorded.js, sounds/made/), and
-// since 2026-12-28 so are the shifting, skids, brakes, landings, bells and workshop. Tyres, chain and freehub are still the real ones above.
+// since 2026-12-28 so are the shifting, skids, brakes, landings, bells, workshop, chain and freehub. The tyres are still the real ones above.
 // If the recordings are missing the game falls back to made-up tyre noise and shift clicks.
 // Browsers only allow sound after a key press or click, so nothing happens until start() is called.
 import * as kit from './soundkit.js';
@@ -37,9 +37,9 @@ const ROLL = {
   sand: ['gravel', 0.65, 1500, 0.9], wetsand: ['dirt', 0.8, 1000, 0.7],   // softer where it is wet and firm
   ice: ['road', 0.8, 1300, 0.2],
 };
-// The chain while pedalling: a real one, recorded with this many links a second going over the teeth, and played a little faster or
-// slower to match yours. LOUD keeps it well under the freewheel, new or worn (Finn, 2026-12-24: "less loud than freehub ... by a decent amount").
-const CHAIN = { slow: 28, quick: 50, LOUD: 0.028 };
+// The chain while pedalling: turned easily, pushed hard, and dry, each made for about this many links a second going over the teeth, and
+// played a little faster or slower to match yours. LOUD keeps it well under the freewheel, new or worn (Finn, 2026-12-24: "less loud than freehub ... by a decent amount").
+const CHAIN = { easy: 44, firm: 35, dry: 40, LOUD: 0.02 };
 // Which crunch bank plays on each surface, and how many crunches a metre (each one holds several tiny impacts).
 const CRUNCHES = { gravel: 0.5, dirt: 0.22, rock: 0.2, grass: 0.1, mud: 0.3, ice: 0.15 };
 // Grains laid over the tyre bed, by surface: [grains per metre ridden, lowest and highest pitch in Hz,
@@ -351,7 +351,7 @@ export function createSound() {
         // The real cracks of dirt and stones take the place of soundkit's crunches.
         if (name !== 'road') todo.push(() => { bank['crunch_' + name] = pops(buffer.getChannelData(0), buffer.sampleRate, 24).map(toBuffer); });
       }
-      for (const name of ['slow', 'quick']) chainRun.takes[name] = await get(`chain_${name}.mp3`);
+      for (const name of ['easy', 'firm', 'dry']) chainRun.takes[name] = await get(`chain_${name}.mp3`);
       for (const name of FAMILIES) { const b = await get(`hub_${name}.wav`); freehub.takes[name] = split(b.getChannelData(0), b.sampleRate); }
       const names = await (await fetch('sounds/manifest.json')).json();
       for (const name of names.shift || []) shifts.push(await get(`${name}.wav`));
@@ -761,15 +761,16 @@ export function createSound() {
       squealGain.gain.setTargetAtTime(tune.squeal && speed > 1.5 && !(squealAt && !tune.disc) ? Math.sqrt(pull) * 0.022 * stutter : 0, now, 0.02);
 
       // The drivetrain under power: the chain ticks over the teeth, at the rate they meet it; pushing hard, or worn, it is a
-      // little louder and brighter, and a dry worn one squeaks once a turn until it gets some lube.
+      // little louder and brighter, and a dry worn one has a sound of its own until it gets some lube.
       const crankRate = Math.max(0, (b.crank - lastCrank) / dt), chain = tune.chain ?? 1;
       lastCrank = b.crank;
-      const links = crankRate / (2 * Math.PI) * (tune.rings?.[b.ring] || 38), quicker = clamp01((links - 33) / 10);
+      const links = crankRate / (2 * Math.PI) * (tune.rings?.[b.ring] || 38), dry = chain < 0.5 && !env.lubed ? 1 : 0;
+      const firm = clamp01((7.2 - crankRate) / 1.4) * (input.pedal || 0);   // turning slowly under a full push: setting off, or up a hill (rad/s: 69 turns a minute down to 55)
       const rustle = b.shifting ? 0 : b.trim || 0;   // a friction lever not quite on its gear: the chain brushes the next cog
       const chainVol = crankRate > 0.5 ? CHAIN.LOUD * (1 + 0.35 * (1 - chain) + 1.4 * rustle) * Math.min(1, crankRate / 8) * (0.75 + 0.25 * (input.pedal || 0)) : 0;
-      chainRun.roll([['slow', 1 - quicker], ['quick', quicker]].map(([take, k]) =>
+      chainRun.roll([['easy', (1 - firm) * (1 - dry)], ['firm', firm * (1 - dry)], ['dry', dry]].map(([take, k]) =>
         [take, take, Math.max(0.75, Math.min(1.35, links / CHAIN[take])), 3200 + 1800 * (1 - chain) + 2200 * rustle, chainVol * Math.sqrt(k)]));
-      if (crankRate > 0.5 && chain < 0.5 && !env.lubed && b.crank > squeakAt) {
+      if (dry && !chainRun.takes.dry && crankRate > 0.5 && b.crank > squeakAt) {
         squeakAt = b.crank + Math.PI * 2 * rnd(0.8, 1.2);
         blip({ type: 'sine', freq: rnd(2600, 3200), to: rnd(3300, 3900), len: 0.06, vol: 0.003 * (1 - chain * 1.5) });
       }
@@ -781,7 +782,7 @@ export function createSound() {
       if (bikeIs !== tune) { if (bikeIs?.clicks !== tune.clicks || bikeIs?.cogset !== tune.cogset) forBike(ctx, tune.clicks, tune.cogset); bikeIs = tune; }
       if (coasting || (b.walking && speed > 0.6)) freehub.roll(hub, speed, far + 0.02); else freehub.quiet();
       if (coasting) coastFor += dt;
-      else { if (input.pedal && coastFor > 0.3) freehub.catch(hub); coastFor = 0; }
+      else { if (input.pedal && coastFor > 0.3 && hub.loud && hub.points && !near('hub_catch', Math.pow(hub.loud, 1.25))) freehub.catch(hub); coastFor = 0; }
 
       // Walking the bike: footsteps on whatever is underfoot.
       if (b.walking && speed > 0.3) {

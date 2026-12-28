@@ -832,7 +832,7 @@ for (const frame of PARTS.frame) expect(options('tyres', normalise({ frame: fram
     if (!part.base) { if (part.finish) families++; continue; }
     ways++;
     const base = PARTS[slot].find(q => q.id === part.base), { id, color, tread, stripe, wall, accent, end, skin, finish, base: b, late, pair, ...rest } = part, { id: i0, color: c0, tread: t0, stripe: st0, wall: w0, accent: a0, end: e0, skin: s0, finish: f0, late: l0, pair: p0, ...rest0 } = base;   // pair: the back shifter a front one goes with; stripe: a tread's black middle; accent: a two-tone's second colour; end: a ferrule set's cable ends; skin: a housing's jacket; late: a colour added later
-    expect(JSON.stringify(rest) === JSON.stringify(rest0) && (Number.isInteger(color) || ['tan', 'grey', 'black'].includes(wall)) && finish && finish !== f0, `${title(part)} differs from ${title(base)} in more than its colour`);
+    expect(JSON.stringify(rest) === JSON.stringify(rest0) && (Number.isInteger(color) || ['tan', 'grey', 'black', 'cream'].includes(wall)) && finish && finish !== f0, `${title(part)} differs from ${title(base)} in more than its colour`);
     expect(new Set(coloursOf(slot, part).map(q => q.id)).size === coloursOf(slot, part).length && colourway(slot, base.id, 3) === coloursOf(slot, base)[3 % coloursOf(slot, base).length].id, `${title(base)}'s colours are muddled`);
   }
   const s0 = withPart(STOCK, 'hubs', 'chris-king-classic'), s1 = withPart(STOCK, 'hubs', 'chris-king-classic-matte-mango');
@@ -6572,7 +6572,10 @@ if (MAP_ID === 'homespoke') {
 
 // The freehub (freehub.js): a louder hub is louder whatever its points and speed, none fades as you speed up, Onyx's is silent, and a click keeps its energy at any pitch.
 {
-  const { clickGain, teeth, voiced, ringOf, shimmer } = await import('./src/freehub.js');
+  const { clickGain, teeth, voiced, ringOf, shimmer, FAMILIES, family } = await import('./src/freehub.js'), { existsSync } = await import('node:fs');
+  const gone = [...FAMILIES.map(k => `hub_${k}.wav`), 'chain_easy.mp3', 'chain_firm.mp3', 'chain_dry.mp3'].filter(f => !existsSync(new URL(`./sounds/${f}`, import.meta.url)));
+  expect(!gone.length, `the drivetrain's sounds are missing: ${gone.join(', ')}`);
+  expect(family(tuneFor(PRESETS['Freewheel klunker']).hub) === 'freewheel' && family({ loud: 0.7 }) === 'classic' && family({ loud: 1.5 }) === 'loud', 'a hub does not click like the kind it is');
   const level = (h, v) => clickGain(h, v) * Math.sqrt(v / 2.1 * teeth(h));
   const lx = { points: 16, pitch: 3000, loud: 0.7 }, hope = { points: 44, pitch: 4600, loud: 1.5 }, king = { points: 72, pitch: 5200, loud: 1.2 };
   expect([4, 8, 12].every(v => level(hope, v) > level(king, v) && level(king, v) > level(lx, v)), 'the freehubs are not as loud as each other\'s `loud` says');

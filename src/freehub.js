@@ -1,19 +1,20 @@
-// The freehub: the clicks of a wheel turning while you don't pedal. Real clicks, cut one by one out of a recording of a real
-// freewheel (sounds/hub_*.wav, made by tools/make_clicks.py; whose they are: sounds/SOURCES.md), laid round the hub's own
+// The freehub: the clicks of a wheel turning while you don't pedal. Single clicks Finn had ChatGPT make, three kinds of hub
+// (sounds/hub_*.wav, cut by tools/make_drive.py), laid round the hub's own
 // ratchet. Each tooth keeps its click, its loudness and its place, never quite even, so a slow wheel ticks a pattern that comes
 // round with every turn, and a fine-toothed hub at speed runs together into its buzz by itself: it is still the same clicks.
-//  - basic hubs (Shimano and the like) are a small tick with a faint shimmer after it, well back in the mix; loud ones (`loud` 0.9 and up) a fuller, ringing ratchet
+//  - basic hubs (Shimano and the like) are a small round tick, well back in the mix; a screwed-on freewheel is thinner and drier; loud hubs (`loud` 0.9 and up) snap
 //  - `points`: clicks a turn; `pitch`: how high and bright; `loud`: how loud. 0 is a silent hub (Onyx).
 // The clicks are mixed here into short pieces, one audio node each: a node for every click would be hundreds a second.
-export const FAMILIES = ['tick', 'ratchet'];
-const SLOT = 0.024;                        // seconds each click has in its file (make_clicks.py)
-const RING = { tick: 6900, ratchet: 7000, made: 4200 };   // Hz: where each family's own ring is
+export const FAMILIES = ['classic', 'freewheel', 'loud'];
+const SLOT = 0.06;                         // seconds each click has in its file (make_drive.py)
+const RING = { classic: 3300, freewheel: 3300, loud: 4400, made: 4200 };   // the `pitch` in the catalogue of the hub each was made to be: that one plays it as it came
+const SOFTER = { classic: 0.77, freewheel: 0.75, loud: 0.83, made: 1 };   // they carry lower than the real clicks before them, where the ear hears more of it: as loud as those were, by measuring
 const PIECE = 0.06, AHEAD = 0.1;           // s: how long a piece is, and how far ahead they are lined up if sound.js doesn't say (`reach` there)
 const LOUD = 0.0043, STEEP = 1.25, QUICKER = 0.45;  // the whole of it, set by measuring against the dirt (docs/sound.md); how much more a loud hub stands out than its `loud` alone would make it; how much louder with speed
 const CLICKS = 24;                         // different clicks a hub has
 const ROUND = 2.1;                         // m: the wheel, once round
 
-export const family = hub => hub.loud < 0.9 ? 'tick' : 'ratchet';
+export const family = hub => hub.threaded ? 'freewheel' : hub.loud < 0.9 ? 'classic' : 'loud';
 // A hub with hundreds of points has six pawls taking turns: the ear hears each tooth of the ring go by, not each pawl. (A guess from Industry Nine's 115 teeth x 6.)
 export const teeth = hub => hub.points > 150 ? Math.round(hub.points / 6) : hub.points;
 // How loud one click is: a busier hub's are each quieter, so `loud` alone says how loud a hub is; a little louder the faster you go.
@@ -26,7 +27,7 @@ export function split(x, sr) {
   return out;
 }
 
-// One click, played `rate` times as fast, dulled above `bright` Hz (the recordings were made right at the hub; you sit a metre away), always with the same energy.
+// One click, played `rate` times as fast, dulled above `bright` Hz, always with the same energy.
 export function voiced(x, sr, rate, bright) {
   const n = Math.floor((x.length - 1) / rate), y = new Float32Array(n);
   const w = 2 * Math.PI * Math.min(bright, sr * 0.45) / sr, a = Math.sin(w) / 1.414, c = Math.cos(w), a0 = 1 + a, b = (1 - c) / 2 / a0;
@@ -41,7 +42,7 @@ export function voiced(x, sr, rate, bright) {
   return y;
 }
 
-// A basic hub's click: softer at the front, and a faint ring of the shell, cogs and spokes after it. Each click rings a little
+// A basic hub's made-up click, till the real ones are here: softer at the front, and a faint ring of the shell, cogs and spokes after it. Each click rings a little
 // off the last, and at any speed one is still ringing when the next lands, so together they shimmer instead of holding a note.
 // The ring's pitches and length are guesses; `share` is how much of the click's energy is ring.
 export function shimmer(y, sr, pitch, share = 0.4, random = Math.random) {
@@ -83,8 +84,9 @@ export function createFreehub(ctx, out, verb) {
     if (k !== key) { key = k; clicks = []; ring = ringOf(hub, CLICKS); }
     if (clicks.length === CLICKS) return;                          // one a frame: all at once would hold a frame up
     const rate = Math.sqrt(hub.pitch / RING[kind]);               // half way to the hub's own pitch: all the way slows a real click till it stops sounding like one
-    const y = voiced(from[clicks.length % from.length], sr, rate * (0.95 + 0.1 * Math.random()), hub.pitch * 1.25);   // no two quite one note: together they would whistle
-    clicks.push(family(hub) === 'tick' ? shimmer(y, sr, hub.pitch) : y);
+    const y = voiced(from[clicks.length % from.length], sr, rate * (0.95 + 0.1 * Math.random()), hub.pitch * (kind === 'made' ? 1.25 : 2.2));   // no two quite one note: together they would whistle
+    for (let i = 0; i < y.length; i++) y[i] *= SOFTER[kind];
+    clicks.push(kind === 'made' && hub.loud < 0.9 ? shimmer(y, sr, hub.pitch) : y);
   }
   const start = (x, at, vol) => {
     const src = ctx.createBufferSource(), buffer = ctx.createBuffer(1, x.length, sr);
@@ -94,7 +96,7 @@ export function createFreehub(ctx, out, verb) {
     src.start(at);
   };
   return {
-    takes,                                                         // tick, ratchet: real clicks once they are loaded; made: made-up ones till then
+    takes,                                                         // each family's clicks once they are loaded; made: made-up ones till then
     // Every frame: the wheel turning at `speed` m/s with the pawls clicking.
     roll(hub, speed, ahead = AHEAD) {
       if (!hub.loud || !hub.points) return this.quiet();

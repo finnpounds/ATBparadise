@@ -2282,7 +2282,7 @@ export function digJump(i) {
     t ^= t + Math.imul(t ^ t >>> 7, t | 61);
     return ((t ^ t >>> 14) >>> 0) / 4294967296;
   };
-  const mapNo = Object.keys(MAPS).indexOf(MAP_ID), winter = slot => PARTS[slot].filter(p => p.winter);
+  const mapNo = Object.keys(MAPS).indexOf(MAP_ID), winter = slot => PARTS[slot].filter(p => p.winter && !p.late);
   const fatTyres = winter('tyres').filter(p => p.fit['26']?.[1] > 65), studded = winter('tyres').filter(p => p.studs && !(p.fit['26']?.[1] > 65));
   const hidden = [['frame', 'surly-pugsley'], ['rims', winter('rims')[mapNo % 2].id], ['tyres', fatTyres[mapNo % fatTyres.length].id],
     ['tyres', studded[mapNo % studded.length].id], ['tyres', studded[(mapNo + 2) % studded.length].id]];
@@ -2454,7 +2454,7 @@ await stage(0.43, 'Lighting the framebuilder\'s torch');
     t ^= t + Math.imul(t ^ t >>> 7, t | 61);
     return ((t ^ t >>> 14) >>> 0) / 4294967296;
   };
-  const trails = PATHS.filter(p => p.surface !== 'road' && p.pts.length >= 4), stands = PARTS.kickstand.filter(p => p.id !== 'none');
+  const trails = PATHS.filter(p => p.surface !== 'road' && p.pts.length >= 4), stands = PARTS.kickstand.filter(p => p.id !== 'none' && !p.late);
   for (let k = 0; k < many(3); k++) {
     for (let tries = 0; tries < 400; tries++) {
       const p = trails[Math.floor(dice() * trails.length)], i = 2 * Math.floor(dice() * p.pts.length / 2), a = dice() * 6.283, off = 5 + dice() * 6;
