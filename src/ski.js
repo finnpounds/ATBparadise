@@ -420,6 +420,7 @@ function land(s, ground, world) {
   if (s.air > 0.12) say(s, 'land', { hard: clamp(into / 8 / soft, 0, 1), into, air: s.air, high: s.height });
   s.spin = s.flip = 0; s.hard = clamp(into / 7 / (1 + 0.3 * (s.deep || 0)), 0, 1);
   if (flipOff > 1.5 && Math.abs(s.flipped) > 0.6 && !s.sure) return fall(s, 'under-rotated');   // on your head. However big it was, or however sideways, you ride it out (Finn, of the bike, 2026-12-26: no fall damage)
+  if (flipOff > 1.5 && Math.abs(s.flipped) > 0.6) { s.vx *= s.sure.over; s.vz *= s.sure.over; }      // Rubber bones (tumble.js)
   const was = s.back;
   if (turned % 2) s.back = !s.back;
   s.swing = clamp(wrap(s.spun - turned * Math.PI), -1.2, 1.2);

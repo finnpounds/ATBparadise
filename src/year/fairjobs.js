@@ -6,6 +6,7 @@ import { paper } from '../owners/things.js';
 import { trainMesh } from '../trains.js';
 import { VIA, alongVia } from '../viaduct.js';
 import * as world from '../world.js';
+import { noted } from '../second/save.js';
 
 const PI = Math.PI, { height } = world, WOOD = 0x8a6640, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), HUES = [0xc8402f, 0xe3b23c, 0x2f6f8f, 0x5d8f5a];
 const onBike = D => D.me() === D.b, speed = D => Math.hypot(D.b.vx, D.b.vz);
@@ -15,11 +16,11 @@ export function* posters(D, q, W, H) {
   const { S, sound } = D, { s, aim, finish, meet, chat, far, keep, stand, who, linger, spot } = H, ines = who('Ines', q.at), G = s.got ??= [];
   const sheet = (year, two) => { const p = paper(0.62, 0.86, { px: 420, bg: year === 'NEW' ? '#f6e3a8' : '#e2d6bc', ink: '#8c3b2e', font: 'Georgia,serif', basic: false }); p.draw([[W.poster[0], 60, 110, 74, { weight: 700 }], [W.poster[1], 60, 190, 74, { weight: 700 }], [W.poster[year === 'NEW' ? 2 : 3], 60, 540, 44, {}]], x => { const man = (X, c) => { x.fillStyle = c; x.fillRect(X, 330, 46, 90); x.fillStyle = '#7a4a2c'; x.beginPath(); x.arc(X + 23, 306, 20, 0, 7); x.fill(); x.fillStyle = '#d8b04a'; x.fillRect(X - 10, 284, 66, 9); }; x.fillStyle = '#e3b23c'; x.beginPath(); x.arc(210, 300, 66, 0, 7); x.fill(); x.fillStyle = '#c9a56a'; x.fillRect(196, 360, 28, 90); if (year !== 'NEW') { man(76, '#e8b820'); if (two) man(300, '#e8b820'); } }); return p; };
   const made = q.spots.map(([x, z, a], i) => { const g = new THREE.Group(), old = sheet('OLD', i === q.spots.length - 1), fresh = sheet('NEW'); g.add(solid([[B(0.1, 2.1, 0.1), WOOD, -0.42, 1.05, 0], [B(0.1, 2.1, 0.1), WOOD, 0.42, 1.05, 0], [B(0.98, 1.1, 0.05), 0xb98a52, 0, 1.45, 0]]), old, fresh); old.position.set(0, 1.45, 0.032); fresh.position.set(0, 1.45, 0.04); fresh.visible = G.includes(i); g.fresh = fresh; return stand(g, x, z, a); });
-  yield* meet(q, W, ines);
+  yield* meet(q, W, ines, noted('fair-ball') ? W.late : W.ask);
   if (!s.done) {
     q.spots.forEach(([x, z, a], i) => { if (G.includes(i)) return; const off = D.offer({ x: x + Math.sin(a), z: z + Math.cos(a) }, W.put, () => { off(); G.push(i); keep(); const f = made[i].fresh; f.visible = true; sound.page(); S.par(H.tween(0.35, k => { f.scale.y = 0.05 + 0.95 * k; f.position.y = 1.45 + 0.43 * (1 - k); })); if (i === q.spots.length - 1) S.say(W.two, 3.5); }, 4); });
     while (G.length < q.spots.length) { const n = q.spots.filter((p, i) => !G.includes(i)).sort((a, b) => far(...a) - far(...b))[0]; aim(q, q0(W.goal, G.length, q), { x: n[0], z: n[1] }); yield* S.wait(0.4); }
-    aim(q, W.back, { x: ines.want.x, z: ines.want.z }); yield* D.taken(spot(ines), W.take, 4); yield* chat(ines, W.done); yield* finish(q, W);
+    aim(q, W.back, { x: ines.want.x, z: ines.want.z }); yield* D.taken(spot(ines), W.take, 4); yield* chat(ines, noted('fair-ball') ? W.came : W.done); yield* finish(q, W);
   }
   yield* linger(ines, W);
 }

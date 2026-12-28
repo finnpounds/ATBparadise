@@ -181,4 +181,15 @@ Finn: "I like the idea of a much better inventory and picking up tools as you go
 - Who teaches is `TEACH` in learn.js: Pim, Dot and Hal from the first evening; Mo, Walt, Dee and Ines once you have helped them. Kendama is Dee's and shut: nobody lends one until Finn says the feel is right.
 - Mo and Walt lend from the first evening on (`lenders.js`; before it was the second day). Until you have met Dee, Mo has other words (`MO.early`).
 
+**Read through from the first train to April** (Finn, 2026-12-28: "focus on building well, scan the story with llm not full playthrough"). Every line, goal and trigger was read in order against docs/story-water.md; the new words are Claude's, not judged by Finn. What it settled, so that a new line doesn't undo it:
+- The signal and the train behind it have been stuck since August and it is October: two months, not seven. You came in on the other line, so nothing comes or goes *on that one* (`SIGNAL.hal`); the 71 trains Finn the horse has met came in on yours.
+- The list isn't finished at New Year: the pothole on Lamp Lane says "not yet", and `EVE.say` and the list in your pocket say so. That is what March picks up.
+- The book in Story mode never says wet or dry (`PLAIN`): the last one left, in Soup, is gone.
+- A side quest can be done months later, so what is said in it names no month that will be wrong: the lamp on Wrenchberg is open in January too, when its puddle shows July.
+- What is said over the counter goes with the month: March and the thaw have lines of their own (`HOLE.shop`, `THAW.shop`). They had New Year's and the skis'.
+- When the train waits for three things on your tree there is no pin, so you are told where the list of them is (`TICKET.where`).
+- Her last night, which people tell in pieces (Edie the party, Hal the last train, Walt the bridge), is put in order once, by Hal on the phone after the thaw (`THAW.so`); March finds the rest of it, the pothole.
+- Hal at the note across the bridge: "She never left me one." It leads to Hal's letter in April.
+- **What came in the same night, read against it** (2026-12-28; the skill trees, swapping hands with R1, the kendama's L2, new trails, stands, beaches and camps, fast travel off). Story mode gives nothing away early: a small tree is shut until the story opens it, so nothing on one can be used before; no way off an island is offered but the story's train; Options, Create and □ still open what the hints say. The one clash: a scene that began while you lay fallen off left the thrown rider lying in it, so `game(false)` (main.js) ends a crash first. It matters more once falling off is on for everybody.
+
 **Testing.** `?test&year=PART.STEP`, as `?test&year=dusk.table`. `check.mjs` holds the tables against the files and rides the ways.
