@@ -53,6 +53,16 @@ export function makeBrewKit(parent) {
   const bed = add([[cyl(1, 0.6, 0.004, 20), 0x2c1a0e]], cone);
   const stream = new THREE.Mesh(new THREE.CylinderGeometry(0.0032, 0.0022, 1, 7), new THREE.MeshLambertMaterial({ color: WATER })); parent.add(stream);
 
+  // A hand mill (roasts.js MILLS), held up over the mug by its middle, its crank going round on top.
+  const mill = new THREE.Group(), crank = new THREE.Group(); parent.add(mill); mill.add(crank); mill.visible = false; mill.scale.setScalar(BIG);
+  let millIs = null;
+  function dressMill(M) {
+    if (millIs === M) return; millIs = M;
+    for (const g of [mill, crank]) for (const q of [...g.children]) if (q.isMesh) { q.geometry.dispose(); g.remove(q); }
+    add([[cyl(0.024, 0.024, 0.075, 18), M.color, 0, -0.045], [cyl(0.0252, 0.0252, 0.05, 18), shade(M.color, 0.7), 0, 0.018], [cyl(0.0245, 0.0245, 0.004, 18), STEEL, 0, 0.045]], mill);
+    crank.position.y = 0.047;
+    add([[cyl(0.004, 0.004, 0.02, 8), STEEL, 0, 0.01], [box(0.085, 0.004, 0.012), STEEL, 0.036, 0.021], [cyl(0.0035, 0.0035, 0.02, 8), STEEL, 0.074, 0.032], [turned([[0.0001, 0], [0.008, 0.002], [0.011, 0.014], [0.007, 0.024], [0.0001, 0.026]], 12), M.knob, 0.074, 0.036]], crank);
+  }
   const out = { say: '', lean: 0, 1: { at: V(0, 0, 0), w: 0 }, [-1]: { at: V(0, 0, 0), w: 0 }, hot: V(0, 0.25, 0), pouring: false, pressing: false };
   const inTop = (x, y, z) => V(AT[0] + x * BIG, ROUND + y * BIG, AT[2] + z * BIG);      // a place by the mug, in the stove's frame
   const q = V(0, 0, 0), off = V(0, 0, 0), Z = V(0, 0, 1);
@@ -70,9 +80,10 @@ export function makeBrewKit(parent) {
     const s = off.copy(SPOUT).applyAxisAngle(Z, kettle.rotation.z).add(kettle.position), h = Math.max(0.01, s.y - y);
     stream.scale.set(1, h, 1); stream.position.set(s.x, s.y - h / 2, s.z);
   }
-  const fillMug = left => dressProp(mug, 'coffee', 'stove', left);
+  const fillMug = left => dressProp(mug, 'coffee', kit.mug, left);
 
   const kit = {
+    mug: 'stove',                                                    // which mug is brewed into (handheld.js kindOf)
     // What stands on the stove and by it: a brewer (BREWERS), or a meal in the pot.
     show(what = 'coffee') {
       const by = what === 'aeropress' || what === 'pourover';
@@ -80,6 +91,7 @@ export function makeBrewKit(parent) {
       press.visible = plunger.visible = what === 'aeropress'; cone.visible = what === 'pourover'; paddle.visible = stream.visible = false;
       mug.visible = true; top.position.y = ROUND;
       out[1].w = out[-1].w = out.lean = 0; out.pouring = out.pressing = false; out.hot.set(0, 0.25, 0);
+      mill.visible = false;
       if (by) kit.pose(what, 0, 0);
     },
     // A brew `u` of the way through (0 to 1), t seconds in. { say, lean, hot, pouring, pressing, 1 and -1: the left and right hand's
@@ -131,6 +143,15 @@ export function makeBrewKit(parent) {
       }
       fillMug(cup);
       out.lean = Math.max(L.w, R.w);
+      return out;
+    },
+    // Turning the mill M, u of the way through (0 to 1), before the brew: the left hand round it, the right on the knob.
+    grind(M, u) {
+      const R = out[-1], L = out[1], on = smooth(u / 0.12) * (1 - smooth((u - 0.92) / 0.08)), a = u * M.turns * Math.PI * 2;
+      dressMill(M); mill.visible = u < 1;
+      mill.position.copy(inTop(0, MUG + 0.17, 0)); mill.rotation.z = 0.05 * Math.sin(a); crank.rotation.y = -a;
+      L.at.copy(mill.position).add(q.set(0.03, -0.03, 0)); R.at.copy(mill.position).add(q.set(Math.cos(a) * 0.074 * BIG, 0.13, Math.sin(a) * 0.074 * BIG));
+      L.w = R.w = out.lean = on; out.pouring = out.pressing = stream.visible = false; out.say = 'grinding the beans'; out.hot.set(0, 0.25, 0);
       return out;
     },
     // The mug picked up: what stood on it is set down on the wood.

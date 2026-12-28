@@ -1,7 +1,7 @@
 // Shops, jobs and wear: what each workshop sells, gives away and asks for, what things cost, and
 // how parts wear out. Everything here works on the save (see game.js) and nothing draws, so the
 // check can run it without a browser.
-import { BEERS, SMOKES, HOUSE_BEER, HOUSE_SMOKE, sipsOf, HIGH_LASTS, HIGH_MOST, pick, takeOne, wearOffMore, strainOf } from './snacks.js';
+import { BEERS, SMOKES, HOUSE_BEER, HOUSE_SMOKE, sipsOf, pourOf, HIGH_LASTS, HIGH_MOST, pick, takeOne, wearOffMore, strainOf } from './snacks.js';
 import { PARTS, slotsIn, colourway, BAGS, TWIN, STOCK, why, WIDE_PART } from './catalogue.js';
 import { WORKSHOPS } from './world.js';
 import { CLOTHES, clipless } from './apparel.js';
@@ -21,7 +21,7 @@ export const LUBE_LASTS = 6000;     // metres one application of chain lube last
 const BASE = { frame: 40, hubs: 20, cranks: 14, bars: 15, tyres: 15, rims: 12, brakes: 12, rearMech: 12, saddle: 12, cargo: 12, shifters: 6, frontShifter: 4,
   cassette: 9, frontMech: 7, levers: 7, pedals: 8, stem: 9, spokes: 6, chain: 4, grips: 5, brakeHousing: 3, shiftHousing: 3,
   rotors: 6, headset: 8, ringBolts: 2, crankCaps: 2, adapter: 3, light: 10, kickstand: 5,
-  rings: 5, tail: 4, bell: 3, collar: 3, skewers: 4, ferrules: 2, nipples: 3, headlamp: 10 };
+  rings: 5, tail: 4, bell: 3, collar: 3, skewers: 4, ferrules: 2, nipples: 3, headlamp: 10, post: 9, fenders: 8, bottle: 3, pump: 4, trailer: 30 };
 export const COFFEE_PRICE = 3, MAP_PRICE = 10, PAINT_PRICE = 6, DECAL_PRICE = 2;   // a paint job is paid once a visit to a workshop; decals alone cost less
 export const STOVE_PRICE = 18, BEANS_PRICE = 5, BEANS_POTS = 3;   // a camp stove, once; a bag of beans makes three pots
 // The wheel builder: lacing a wheel (any change of rim, spokes, hub or lacing, or the wheel size), truing the wheels.
@@ -69,22 +69,25 @@ export function open(state, what) {
   state[k] = 1;
   return true;
 }
-// One sip or drag (or n of their worth: a sip held at the lips goes on), true if there was any to have. A can's last sip puts the empty in the bag. A stronger beer buzzes more;
-// a joint or a bowl gets you high instead of steady.
-export function sip(state, n = 1) {
+// One sip or drag (or n of their worth: a sip held at the lips goes on), true if there was any to have. A can's last sip puts the empty in the bag. A stronger beer buzzes more, and
+// some do a thing of their own (`pour`, snacks.js): at says where you are, { fire, sun, company }, and what comes back is the share of the sprint legs it gives. A joint or a bowl gets you high instead of steady.
+export function sip(state, n = 1, at = {}) {
   if (!(state.can > 0)) return false;
-  const part = Math.min(state.can, n / sipsOf(state.now?.beer)), abv = (BEERS[state.now?.beer] ?? BEERS[HOUSE_BEER]).abv;
+  const part = Math.min(state.can, n / sipsOf(state.now?.beer)), B = pourOf(state), P = B.pour ?? {}, k = part * (at[P.best] ? 2 : 1);
   state.can = state.can - part < 1e-6 ? 0 : state.can - part;
-  state.buzz = Math.min(BUZZ_MOST, (state.buzz || 0) + BUZZ_LASTS * part * abv / 5);
-  if (!state.can) state.empties = (state.empties || 0) + 1;
-  return true;
+  state.buzz = Math.min(BUZZ_MOST, Math.max(0, (state.buzz || 0) - (P.clear ?? 0) * part) + BUZZ_LASTS * k * B.abv / 5);
+  if (P.steady) state.steady = Math.max(state.steady || 0, Math.min(STEADY_LASTS, (state.steady || 0) + P.steady * k));
+  if (P.boost) state.boost = Math.max(state.boost || 0, Math.min(COFFEE_LASTS * 2, (state.boost || 0) + P.boost * k));
+  if (P.fed) state.fed = Math.min(900, (state.fed || 0) + P.fed * k);
+  if (!state.can && !B.flask) state.empties = (state.empties || 0) + 1;
+  return { legs: (P.legs ?? 0) * k };
 }
 export const smokeKind = state => SMOKES[state.now?.smoke] ?? SMOKES[HOUSE_SMOKE];
 export function drag(state, n = 1) {
   if (!(state.cig > 0)) return false;
   const K = smokeKind(state), part = Math.min(state.cig, n / K.drags);
   state.cig = state.cig - part < 1e-6 ? 0 : state.cig - part;
-  state.steady = Math.min(STEADY_LASTS, (state.steady || 0) + STEADY_LASTS * part * 2 * K.steady);   // half a cigarette steadies you fully
+  state.steady = Math.max(state.steady || 0, Math.min(STEADY_LASTS * (K.calm ?? 1), (state.steady || 0) + STEADY_LASTS * part * 2 * K.steady));   // half a cigarette steadies you fully
   state.lungs = Math.min(LUNGS_MOST, (state.lungs || 0) + LUNGS_PER * part * K.lungs);
   if (K.high) state.high = Math.min(HIGH_MOST, (state.high || 0) + HIGH_LASTS * part * K.high * strainOf(state).kick);   // the strain: Mids half, Couch Lock 3000 near double
   return true;
@@ -146,8 +149,8 @@ export const DEPTS = [
   ['Drivetrain', ['cranks', 'rings', 'frontMech', 'rearMech', 'cassette', 'chain', 'shifters', 'frontShifter', 'ringBolts', 'crankCaps']],
   ['Brakes', ['brakes', 'levers', 'rotors', 'ferrules']],
   ['Cockpit', ['bars', 'stem', 'adapter', 'headset', 'grips', 'bell', 'tail']],
-  ['Saddles and pedals', ['saddle', 'collar', 'pedals']],
-  ['Bags and racks', ['cargo', 'kickstand']],
+  ['Saddles and pedals', ['saddle', 'post', 'collar', 'pedals']],
+  ['Bags and racks', ['cargo', 'trailer', 'fenders', 'bottle', 'pump', 'kickstand']],
 ];
 export const deptOf = slot => DEPTS.find(([, slots]) => slots.includes(slot))?.[0] ?? 'Other';
 const deptRank = slot => { const d = DEPTS.findIndex(([, slots]) => slots.includes(slot)); return d < 0 ? 99 * 100 : d * 100 + DEPTS[d][1].indexOf(slot); };
@@ -159,10 +162,10 @@ export const FLOOR = {
   shop: [['frame', 3], ['bars', 3], ['brakes', 2], ['levers', 2], ['rims', 2], ['hubs', 2], ['tyres', 4], ['rotors', 1], ['spokes', 1],
     ['skewers', 1], ['cassette', 2], ['rearMech', 2], ['frontMech', 1], ['cranks', 2], ['rings', 1], ['crankCaps', 1], ['chain', 2],
     ['shifters', 2], ['frontShifter', 2], ['ferrules', 1], ['stem', 2], ['headset', 2], ['grips', 3], ['bell', 1],
-    ['tail', 1], ['saddle', 3], ['collar', 1], ['pedals', 3], ['cargo', 2], ['kickstand', 1]],
+    ['tail', 1], ['saddle', 3], ['collar', 1], ['pedals', 3], ['cargo', 2], ['kickstand', 1], ['post', 2], ['fenders', 2], ['bottle', 2], ['pump', 1], ['trailer', 1]],
   coop: [['frame', 2], ['bars', 2], ['brakes', 2], ['levers', 1], ['rims', 2], ['hubs', 2], ['tyres', 3], ...(WIDE_SHOPS ? [['rotors', 1]] : []), ['spokes', 1], ['cassette', 1],
     ['rearMech', 2], ['frontMech', 1], ['cranks', 2], ['chain', 1], ['shifters', 2], ['frontShifter', 2], ['stem', 2], ['headset', 1],
-    ['grips', 2], ['saddle', 3], ['pedals', 2], ['cargo', 2], ['kickstand', 1]],
+    ['grips', 2], ['saddle', 3], ['pedals', 2], ['cargo', 2], ['kickstand', 1], ['post', 1], ['fenders', 1], ['bottle', 1], ['pump', 1], ['trailer', 1]],
 };
 // The sheds in the woods each have a bent (Finn, 2026-12-20: "more fleshed out inventory" at the other shops): what most of
 // their shelf is, how worn and how dear, picked from the shed's name so it is the same every visit. A bent with too little in a
@@ -411,7 +414,7 @@ export function wear(state, metres, { braking = 0, skidding = false, surface = '
     const id = state.build[slot];
     if (id in state.owned[slot]) state.owned[slot][id] = Math.max(0.15, state.owned[slot][id] - perKm * wears(id) * metres / 1000);
   };
-  const grit = surface === 'mud' || surface === 'water' ? 3 : surface === 'road' ? 0.7 : 1;
+  const grit = surface === 'mud' || surface === 'water' ? 3 - 1.2 * (PARTS.fenders.find(p => p.id === state.build.fenders)?.keeps ?? 0) : surface === 'road' ? 0.7 : 1;
   const oil = state.lubed > 0 ? 0.3 : 1;
   rub('chain', 0.02 * grit * oil);
   rub('cassette', 0.006 * grit * oil);

@@ -86,3 +86,5 @@ Making bikes and parts look like the real ones. Looks only, for the most part.
   5 mm and 53 mm are guesses from how real ones look.
 - Down tube shifters are shifted by hand (2026-12-25, Claude's, for [Seven Owners](owners.md), on every bike that has them): the hand comes off the bar, down to the lever and back, in three quarters of a second (`u.dip` in bikeMesh.js poseBike). Not in the air. Centerpull brakes and brake levers with the cable
   out of the top (`top`) are drawn too. Not seen by Finn.
+- **The saddle's clamp sits on its post again** (2026-12-28, seen while drawing seatposts): on every bike the head stood 2 cm behind the top of the post, since the post follows the seat tube's lean and the head was put straight under the saddle.
+  `seatpostHead` (partMesh.js) now starts where the post ends and leans back to the rails, and its bolt is behind.

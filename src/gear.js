@@ -22,7 +22,37 @@ export const DISCS = {
   thunderbird: { name: 'Innova Thunderbird', kind: 'fairway driver', flight: '9 / 5 / 0 / 2', price: 16, shop: true, color: 0x6366f1 },
   saint: { name: 'Latitude 64 Saint', kind: 'fairway driver', flight: '9 / 7 / -1 / 2', price: 18, shop: true, color: 0xf5f5f0 },
   wraith: { name: 'Innova Wraith', kind: 'distance driver', flight: '11 / 5 / -1 / 3', price: 22, shop: true, color: 0xa21caf },
+  // The one that finishes right (2026-12-28): every other long one hooks left. Turned over on a windy day it stands up and rolls. The maker's numbers, from memory.
+  roadrunner: { name: 'Innova Roadrunner', kind: 'fairway driver', flight: '9 / 5 / -4 / 1', price: 15, shop: true, color: 0xff7f6b },
 };
+// ---- Plastics (Finn, 2026-12-28, of a drawn review of the discs: "I like everything that I saw in that note"): a disc you own, made again in another plastic, sold at the disc shops. Each is a disc of its own
+// in the bag, `buzzz~glow`, kept in DISCS where nothing that lists the discs sees it (not enumerable). The disc as you first had it never changes. slick: how the ground grips it (throws.js). worn: a soft one
+// beats in as you throw it, SOFT throws to each step, and turns more and fades less each time: three of the same disc end up flying three ways. All of it is a guess.
+export const PLASTICS = {
+  soft: { name: 'soft plastic', short: 'Soft', more: 2, slick: 1.35, note: `Cheap and grippy: it sits down where it lands, and beats in as you throw it until it turns right` },
+  hard: { name: 'hard plastic', short: 'Hard', more: 6, slick: 0.6, note: 'Flies the same for ever, and skips on a long way after it lands' },
+  glow: { name: 'glow plastic', short: 'Glow', more: 5, slick: 1, note: 'Lit up all night, so you can see where it went' },
+};
+export const SOFT = [40, 110, 220], WORN = ['', ', seasoned', ', beaten in', ', flippy'];
+for (const [id, g] of Object.entries(DISCS)) {
+  const [S, Gl, T, F] = g.flight.split('/').map(Number), model = g.name.split(' ').slice(g.name.startsWith('Latitude 64') ? 2 : 1).join(' '), r1 = v => Math.round(v * 10) / 10;
+  const make = (key, more) => Object.defineProperty(DISCS, `${id}~${key}`, { value: { ...g, found: false, shop: true, of: id, ...more }, enumerable: false });
+  for (const k of ['hard', 'glow']) make(k, { plastic: k, slick: PLASTICS[k].slick, name: `${PLASTICS[k].short} ${model}`, price: (g.price ?? 8) + PLASTICS[k].more, ...(k === 'glow' ? { glow: true, color: 0xc9f2b4 } : {}) });
+  WORN.forEach((w, n) => make(`soft${n}`, { plastic: 'soft', worn: n, slick: PLASTICS.soft.slick, name: `Soft ${model}${w}`, price: Math.max(4, Math.round((g.price ?? 8) / 2) + PLASTICS.soft.more), flight: [S, Gl, r1(T - 0.6 * n), r1(Math.max(0, F - 0.35 * n))].join(' / ') }));
+}
+// The plastics a disc in the bag can be had in and you haven't: their ids.
+export const plasticsFor = (discs, id) => DISCS[id]?.of ? [] : ['soft', 'hard', 'glow'].filter(k => !discs.some(q => DISCS[q]?.of === id && DISCS[q].plastic === k)).map(k => `${id}~${k}${k === 'soft' ? 0 : ''}`);
+// A throw of the disc in hand: a soft one that has had enough of them becomes the next step of itself. Returns its new name then, or null.
+export function threw(state) {
+  const G = state.gear, g = DISCS[G.disc];
+  if (g?.plastic !== 'soft' || g.worn >= SOFT.length) return null;
+  const beat = G.beat ??= {}, n = beat[g.of] = (beat[g.of] ?? 0) + 1;
+  if (n < SOFT[g.worn]) return null;
+  const was = G.disc, id = `${g.of}~soft${g.worn + 1}`;
+  G.discs = G.discs.map(q => q === was ? id : q); G.disc = id;
+  if (state.fieldBest?.[was]) state.fieldBest[id] = state.fieldBest[was];
+  return DISCS[id];
+}
 // Slingshots and BB guns ("slings" in the save, since slingshots came first). Each has a type, which says how it
 // shoots on the range:
 //   sling:  hold to draw (0.7 s to full), let go. A stone: slow and heavy, so it drops a lot; the aim drifts, more

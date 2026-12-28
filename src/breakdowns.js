@@ -110,17 +110,17 @@ export function troubled(tune, t, tl) {
 export function fixes(state) {
   const t = state.trouble, k = kitOf(state), roll = k.roll, out = [];
   if (!t) return out;
-  const need = what => `you need ${what}`;
+  const need = what => `you need ${what}`, big = PARTS.pump.some(p => p.id !== 'none' && p.id === state.build?.pump), quick = m => big ? Math.ceil(m / 2) : m;   // a frame pump on the bike: it does the tool roll's little one's work, in half the time
   if (t.kind === 'flat' && t.burp) {
-    out.push({ id: 'pump', label: 'Pump it back up', minutes: 3, ok: roll, note: roll ? 'The bead burped some air; the sealant reseats it' : need('a tool roll (the pump)') });
+    out.push({ id: 'pump', label: 'Pump it back up', minutes: quick(3), ok: roll || big, note: roll || big ? 'The bead burped some air; the sealant reseats it' : need('a tool roll or a frame pump') });
     return out;
   }
-  if (t.kind === 'flat' && tubeless(state)) out.push({ id: 'plug', label: 'Plug the hole and pump it up', minutes: 4, ok: roll && k.plugs > 0,
-    note: !roll ? need('a tool roll (the pump)') : k.plugs ? `${k.plugs} plug${k.plugs > 1 ? 's' : ''} left · stays tubeless` : need('tyre plugs') });
+  if (t.kind === 'flat' && tubeless(state)) out.push({ id: 'plug', label: 'Plug the hole and pump it up', minutes: quick(4), ok: (roll || big) && k.plugs > 0,
+    note: !roll && !big ? need('a tool roll or a frame pump') : k.plugs ? `${k.plugs} plug${k.plugs > 1 ? 's' : ''} left · stays tubeless` : need('tyre plugs') });
   if (t.kind === 'flat') {
-    out.push({ id: 'tube', label: 'Put in a spare tube', minutes: 8, ok: roll && k.tubes > 0,
+    out.push({ id: 'tube', label: 'Put in a spare tube', minutes: big ? 6 : 8, ok: roll && k.tubes > 0,
       note: !roll ? need('a tool roll (levers and a pump)') : k.tubes ? `${k.tubes} tube${k.tubes > 1 ? 's' : ''} carried` : need('a spare tube') });
-    out.push({ id: 'patch', label: 'Patch the tube', minutes: 15, ok: roll && k.patches > 0,
+    out.push({ id: 'patch', label: 'Patch the tube', minutes: big ? 13 : 15, ok: roll && k.patches > 0,
       note: !roll ? need('a tool roll') : k.patches ? `${k.patches} patches left · slower, but it saves a tube` : need('a patch kit') });
   }
   if (t.kind === 'chain') {

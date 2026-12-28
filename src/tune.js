@@ -1,6 +1,6 @@
 // How a build rides: turns the chosen parts into the numbers the physics uses, and measures the result.
 import { resolve, gearing, wheelStrength, bagRoom } from './catalogue.js';
-import { layout } from './geometry.js';
+import { layout, dropOf } from './geometry.js';
 import { createBike, stepBike, G_PUSH } from './physics.js';
 import { SURFACES } from './surfaces.js';
 import * as US from './units.js';
@@ -62,8 +62,9 @@ export function tuneFor(build, condition = {}) {
     cogs: gear.cogs,
     // A crisp, clean group shifts in under a tenth of a second; an old gummed-up or mismatched one takes four times that.
     shiftTime: 0.06 + 0.5 * (1 - gear.shift * (0.5 + 0.5 * drive)),
+    byFeel: gear.lever === 'ratchet' ? 1 : gear.lever === 'friction' ? 1.4 : 0,   // no clicks in the back shifter: how far off each gear is first found (physics.js), less with a fine ratchet to hold it
     lever: gear.lever,                                       // for the sound: the shifter's mechanism (soundkit.js LEVERS)
-    eff: 0.88 + 0.08 * c('chain') + 0.04 * c('cassette'),    // a dirty chain and worn cogs waste effort
+    eff: (p.hubs.eff ?? 1) * (1 - 0.018 * (p.post.perch ?? 0) - 0.008 * (p.stem.cush ?? 0)) * (0.88 + 0.08 * c('chain') + 0.04 * c('cassette')),    // a dirty chain and worn cogs waste effort, and so do a hub gear's little cogs
     aero: 1.15 - 0.3 * (layout(p).lean - 10) / 52,          // sitting upright catches more wind
     // Mismatched levers lose power, and so do worn pads, a gummed-up cable, a worn rim and a bent wheel.
     // A disc brake's power grows with its rotor (160 mm is the reference); it never touches the rim, and a
@@ -100,10 +101,20 @@ export function tuneFor(build, condition = {}) {
     hub: gear.fixed ? { points: 0, pitch: 0, loud: 0 } : p.cassette.kind === 'freewheel' ? { points: p.cassette.points ?? 18, pitch: p.cassette.pitch ?? 3300, loud: p.cassette.loud ?? 0.85 }
       : { points: p.hubs.points, pitch: p.hubs.pitch, loud: p.hubs.loud },
     brakeless: p.brakes.id === 'none',                      // a brakeless fixed gear: the brake buttons push and resist the pedals
+    hubGears: gear.hubGears,                                 // gears inside the hub: they change without the cranks turning (physics.js), and are counted, not named by their teeth (geardial.js)
+    coaster: !!p.hubs.coaster,                               // the back brake is in the hub, worked by pushing back on the pedals
+    tow: p.trailer.len ?? 0,                                 // m from the back axle to a trailer's (towing.js)
+    drop: dropOf(p),                                         // m a dropper post lets the saddle down when you are off it (physics.js seatDown)
+    dropQuick: p.post.remote ? 7 : 2.5,                      // how fast it goes, a share of its travel a second: with the lever under the saddle you have to reach for it
+    perch: p.post.perch ?? 0,                                // how much a sprung post takes off the bumps while you sit, 0 to 1
+    cush: p.stem.cush ?? 0,                                  // and a sprung stem, for the hands, sitting or standing
+    keeps: p.fenders.keeps ?? 0,                             // mud and wet the fenders catch (apparel.js soil, economy.js), 0 to 1
+    drink: p.bottle.drink ?? 0,                              // a bottle on board: the legs come back that much sooner
     fixed: gear.fixed,                                       // a fixed cog: the cranks turn with the wheel, no coasting
     slack: gear.slack,                                       // a slack chain (vertical dropouts, nothing to tension it): it comes off on hard landings
     tread: { knob: p.tyres.knob, width: p.tyres.width },    // knobby tyres hum on tarmac
     chain: c('chain'),                                      // a worn chain is noisier
+    whistle: clamp01((Object.values(p).filter(q => q?.drilled).length - 7) / 3),   // drilled all over, a bike whistles at speed (sound.js): from eight parts, fully from ten
   };
 }
 
@@ -145,7 +156,7 @@ export function rideStats(build, condition) {
     grip: dirtGrip,                           // sideways g the tyres hold on dirt
     stop: stopper.z,                          // metres to stop from STOP_FROM on pavement
     shift: tune.shiftTime,                    // seconds a rear shift takes
-    comfort: Math.round(p.saddle.comfort * 0.6 + (62 - layout(p).lean) / 52 * 2 + clamp01((p.tyres.width - 32) / 28) * 2 - (p.fit?.psi || 0) / 10 + (tune.flex - 0.5)),   // steel's spring is comfier than stiff aluminium   // out of 10; firm tyres are harsher
+    comfort: Math.round(p.saddle.comfort * 0.6 + (62 - layout(p).lean) / 52 * 2 + clamp01((p.tyres.width - 32) / 28) * 2 - (p.fit?.psi || 0) / 10 + (tune.flex - 0.5) + 2.2 * tune.perch + 1.2 * tune.cush),   // steel's spring is comfier than stiff aluminium   // out of 10; firm tyres are harsher
     carry: bagRoom(p),                        // room in all the racks and bags
     steering: tune.quick,                     // how quickly it tips into a turn: 1 is middling, more is quicker
     trail: tune.trail * 1000,                 // mm

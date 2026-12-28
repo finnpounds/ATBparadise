@@ -79,3 +79,5 @@ Boxes and what is in them, fresh drops, the ruler, racks and bags, what you carr
   `roomOf`) and beers, smokes, coffee beans, tune-up kits, lube, the tool roll (and its tubes, patches, quick links, spokes, plugs) and
   nightcrawlers are topped up to 99 every frame (`stockUp`). Parts, frames and caps are untouched. Turning it on writes what you had to
   `settings.stockWas`; off puts it back.
+- Hobby gear in the fresh drops (2026-12-28, from the drawn review of the hobby gear; Finn: "Continue just like cooking"): one box in four has something small tucked in beside what it always held (`src/tucked.js`): two of a lure,
+  a bag of another island's coffee, a beer, a matchbook from another island, a cigar, or a disc in glow plastic. It is named at the end of the drop's card. Its own dice, so what each drop holds is as it was. How often, and the mix, are guesses.
