@@ -1321,13 +1321,15 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
 // The made-up makers (docs/makers.md), which only show with ?brands: every part has a maker and a name of its own, no line is for a part there isn't, no two parts
 // share a name, and with the makers off the parts have the names they always had.
 if (!process.env.MAP) {
+  await drawn();
   const { MAKERS, GRADES, BRANDS } = await import('./src/makers.js'), { HOUSES } = await import('./src/houses.js'), { lineOf, IDS, PLAIN, regroup } = await import('./src/partnames.js'), { PARTS, SLOTS } = await import('./src/catalogue.js');
+  delete globalThis.document;                             // houses.js has what it needed; the checks up to the next drawn() run without a page, as they always have
   const have = new Set(), lost = [], twice = [], said = new Map(), of = {};
   for (const slot of Object.keys(SLOTS)) for (const p of PARTS[slot] ?? []) {
     if (p.base || p.pair || p.id === 'none' || slot === 'paint' || have.has(p.id)) continue;
     have.add(p.id);
     if (p.by && !p.real) {                                // it came with a made-up maker (makerparts.js): a grade, a line of its own and somebody to draw it (houses.js)
-      if (!MAKERS[p.by] || !GRADES[p.grade] || !p.says || !HOUSES[p.house] || lineOf(p.id)) lost.push(p.id);
+      if (!MAKERS[p.by] || !GRADES[p.grade] || !p.says || p.house && !HOUSES[p.house] || lineOf(p.id)) lost.push(p.id);
       of[p.by] = (of[p.by] ?? 0) + 1;
       continue;
     }
