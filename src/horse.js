@@ -10,6 +10,8 @@
 // "you got to be able to drift on the horse ... maybe like some other moves" (Finn, 2026-12-26): DRIFT, sideways across the ground with its speed kept, and let go it is flung out the way it faces, faster
 // for a moment the longer it was held; REAR, up on its hind legs for as long as you like, going or standing, and a jump out of that is higher; SPIN, once round flat in the air; STOMP, straight
 // down onto all four, and a jump as it lands goes higher still.
+// What a horse can do more, once its tree has it (`h.able`, from horsetree.js; Finn, 2026-12-28: "more skills even. cool abilities"): air, a second flip; water, a gallop goes over water and not into it;
+// glide, the jump button held after the last flip floats it down. A horse nobody has given them has none (friends' horses, bots, the stories).
 import { railUnder, railStep, railSide } from './railslide.js';
 
 export const PACE = { walk: 1.9, trot: 3.9, canter: 7.2, gallop: 18 };
@@ -21,11 +23,12 @@ export const DRIFT = { least: 5, most: 1.25, turn: 5, round: 2.6, keep: 0.86, ti
 // on until it has come straight again; otherwise it is the aim's.
 export const driftAiming = (h, held, x) => !!held && (Math.abs(x) > 0.35 || h.drift && Math.abs(h.slip) > 0.12);
 export const REAR = { up: 5, down: 6.5, jump: 2.4 }, SPIN = { secs: 0.5, lift: 3 }, STOMP = { down: 21, jump: 12, late: 0.3 };              // how fast it goes up and comes down (1/s), m/s more off the hind legs; s round, m/s up from the first; m/s down, m/s of the bounce and s it can be asked for in
+export const GLIDE = { sink: 2.4, least: 0.25 }, SKIM = { on: 6, off: 4.5 };      // m/s down, and s after the last flip; m/s it takes to be up on the water, and to stay up
 export const RAIL = { reach: 1.9, lift: 0.7, off: 0.3, side: 3.4 };      // m to the side one is caught from, and under its top (legs drawn up); s after one before the next; m/s off sideways, jumping with the stick over
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), H = 1 / 120, LEDGE = 0.45;
 
 export const newHorse = (x, z, heading, world, y = world.height(x, z)) => ({ x, z, y, vx: 0, vy: 0, vz: 0, heading, speed: 0, grounded: true, off: 0, asked: 9, jumps: 0, held: false,
-  rail: null, railOff: 9, slid: 0, wall: null, wasWall: null, wallOff: 9, flip: 0, flipT: 0, flipWay: [1, 0], flips: 0, lean: 0, pitch: 0, stride: 0, gait: 'stand', land: 0, drift: false, slip: 0, charge: 0, tier: 0, drifted: 0, boost: 0, rear: 0, reared: 0, rearFar: 0, did: false, spinT: 0, spin: 0, spinWay: 1, spins: 0, stomp: false, bounce: 0, water: false, top: 1, events: [] });
+  rail: null, railOff: 9, slid: 0, wall: null, wasWall: null, wallOff: 9, flip: 0, flipT: 0, flipWay: [1, 0], flips: 0, lean: 0, pitch: 0, stride: 0, gait: 'stand', land: 0, drift: false, slip: 0, charge: 0, tier: 0, drifted: 0, boost: 0, rear: 0, reared: 0, rearFar: 0, did: false, spinT: 0, spin: 0, spinWay: 1, spins: 0, able: null, skim: false, glide: false, floated: 0, more: false, stomp: false, bounce: 0, water: false, top: 1, events: [] });
 
 export const gaitOf = v => v < 0.25 ? 'stand' : v < 2.7 ? 'walk' : v < 5.3 ? 'trot' : v < 9.2 ? 'canter' : 'gallop';
 export const STRIDE = { stand: 1.7, walk: 1.7, trot: 2.7, canter: 3.7, gallop: 5.8 };   // m a whole stride covers
@@ -50,7 +53,8 @@ const ground = (h, world, x = h.x, z = h.z) => {               // what is under 
 const inWay = (h, world, x, z, y = h.y, body = BODY) => { world.feetAt?.(h.y); return world.blocked(x, z, Math.max(0, y - world.height(x, z, false)), y + LEDGE, body); };   // a trunk is as tall as it is from the ground, not from the deck you are on
 
 function one(h, want, dt, world) {
-  const m = clamp(want.m || 0, 0, 1), g0 = ground(h, world), wet = world.surfaceAt(h.x, h.z) === 'water' && h.y < g0 + 0.3;
+  const m = clamp(want.m || 0, 0, 1), g0 = ground(h, world), over = world.surfaceAt(h.x, h.z) === 'water' && h.y < g0 + 0.3;
+  h.skim = over && !!h.able?.water && Math.hypot(h.vx, h.vz) > (h.skim || !h.grounded ? SKIM.off : SKIM.on); const wet = over && !h.skim;
   h.boost = Math.max(0, h.boost - dt); h.bounce = Math.max(0, h.bounce - dt); turnRound(h, dt);
   if (h.wall || h.rail || !h.grounded) { if (h.rear) h.rear = Math.max(0, h.rear - REAR.down * dt); if (h.drift) endDrift(h, false); if (h.reared) letDown(h); }
   if (h.wall) return along(h, want, dt, world);
@@ -108,6 +112,8 @@ function one(h, want, dt, world) {
     const back = v && Math.abs(off) > 1.9; h.flipWay = back ? [-1, 0] : v && Math.abs(off) > 0.7 ? [0, Math.sign(off)] : [1, 0];   // the stick says which: on, back, or a turn round to a side
     h.flips++;
   }
+  // The second flip: asked for while the first is still going round, it follows it.
+  if (h.able?.air && !h.grounded && !h.stomp && h.jumps === 2) { if (h.asked < JUMP.early && h.flipT < JUMP.spin * 0.7) { h.more = true; h.asked = 9; } if (h.more && h.flipT < 0.03) { leap(h, JUMP.flip, 3, 'flip'); h.events.at(-1).cloud = true; h.flipT = JUMP.spin; h.wasWall = null; h.flips++; h.more = false; } } else h.more = false;
   if (!h.grounded && h.moved && h.spinT <= 0 && !h.stomp && h.off > 0.05) {
     const over = m ? Math.sin(Math.atan2(want.dx, want.dz) - h.heading) : 0; if (Math.abs(over) > 0.3) h.spinWay = Math.sign(over);
     if (!h.spins) h.vy = Math.max(h.vy, SPIN.lift); h.spinT = SPIN.secs; h.spins++; h.moved = false; say(h, 'spin');
@@ -121,7 +127,9 @@ function one(h, want, dt, world) {
   }
   if (!h.grounded) {
     if (h.jumps === 1 && !h.held && h.vy > JUMP.first * 0.42 && !h.hopped) h.vy = JUMP.first * 0.42;    // let go early it is a small one
-    h.vy = Math.max(-26, h.vy - (h.vy > 0 ? JUMP.up : JUMP.down) * dt); h.y += h.vy * dt;
+    h.vy = Math.max(-26, h.vy - (h.vy > 0 ? JUMP.up : JUMP.down) * dt);
+    if (h.able?.glide && h.held && !h.stomp && !h.more && h.vy < -GLIDE.sink && h.jumps >= (h.able.air ? 3 : 2)) { h.vy += (-GLIDE.sink - h.vy) * Math.min(1, 14 * dt); if (!h.glide) { h.glide = true; say(h, 'glide'); } h.floated += going * dt; } else h.glide = false;
+    h.y += h.vy * dt;
   }
   if (!h.grounded && h.jumps && want.m > 0.08 && !h.stomp) reach(h, dt, world);
   move(h, want, dt, world);
@@ -155,9 +163,9 @@ function endDrift(h, down) {
 function leap(h, up, jumps, kind, big = false) { h.vy = up; h.grounded = false; h.jumps = jumps; h.asked = 9; h.off = 0.001; h.hopped = kind !== 'jump'; say(h, kind, { big }); }
 function touch(h, g, world) {
   const hard = clamp(-h.vy / 16, 0, 1), flipped = h.flips, ran = h.ran || 0, slid = h.slid, spun = h.spins - (h.spinT > 0.12 ? 1 : 0), stomped = h.stomp;
-  h.y = g; h.grounded = true; h.land = hard; h.vy = 0; h.jumps = 0; h.off = 0; h.wasWall = null; h.flip = h.flipT = 0; h.flips = 0; h.ran = h.slid = h.spins = 0; h.hopped = h.stomp = false;
+  h.y = g; h.grounded = true; h.land = hard; h.vy = 0; h.jumps = 0; h.off = 0; h.wasWall = null; h.flip = h.flipT = 0; h.flips = 0; h.ran = h.slid = h.spins = 0; h.hopped = h.stomp = h.glide = false; const floated = h.floated; h.floated = 0;
   if (stomped) { h.bounce = STOMP.late; h.land = 1; say(h, 'stomp'); }
-  say(h, 'land', { hard, flips: flipped, spins: Math.max(0, spun), ran, slid, stomped });
+  say(h, 'land', { hard, flips: flipped, spins: Math.max(0, spun), ran, slid, stomped, floated });
 }
 function pace(h, dt) {
   h.speed = Math.hypot(h.vx, h.vz); h.land *= Math.exp(-6 * dt);
@@ -202,7 +210,7 @@ function move(h, want, dt, world) {
 function catchRail(h, want, m, world) {
   const v = Math.hypot(h.vx, h.vz), steer = v > 0.1 ? m * (want.dz * h.vx - want.dx * h.vz) / v : 0, on = railUnder(h, { steer, reach: RAIL.reach, lift: RAIL.lift }, world);
   if (!on) return false;
-  h.rail = on; h.flip = h.flipT = 0; h.wasWall = null; h.jumps = 0; h.hopped = true; say(h, 'rail', { of: on.g.kind }); return true;
+  h.rail = on; h.glide = false; h.flip = h.flipT = 0; h.wasWall = null; h.jumps = 0; h.hopped = true; say(h, 'rail', { of: on.g.kind }); return true;
 }
 // Along it by itself, to its end; off it before that by a jump, to the side the stick is over to.
 function grinding(h, want, dt, world) {

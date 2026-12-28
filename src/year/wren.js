@@ -15,7 +15,7 @@ import { water } from '../water/kit.js';
 import { give } from './tools.js';
 import { cracked, sparks, weld } from './weld.js';
 import { phoneBox } from './phone.js';
-import { people, yours as island, COAT, timetable, board, platform, note, noted } from './kit.js';
+import { people, yours as island, COAT, timetable, board, platform, note, noted, three } from './kit.js';
 import { CALL, RAIN, SNOW, LIST3, HUM, FIRE, CABIN, WREN, LEAVE2 } from './words.js';
 
 const PI = Math.PI, STEEL = 0xb9c0c6, IRON = 0x3a3f44, BRASS = 0xc9983e, WET = 9.2, DEC = 9.95;       // the game’s year begins in March: the first of December in the rain, and the end of it with snow lying
@@ -134,7 +134,7 @@ export function steps(D) {
   }
 
   // The far shore, and the island yours, until you take the train back with the welder (train.js, `home`).
-  function* end() { const o = l.boards.at(-1).stop.off?.up ?? { x: l.to[0], z: l.to[1], heading: l.heading }; D.place(o.x + Math.sin(o.heading) * 7, o.z + Math.cos(o.heading) * 7, o.heading); yield* roam(function* () { yield* S.wait(1); S.say(LEAVE2.say, 6); yield* board(D, LEAVE2); }, 15.4); yield* S.fade(1, 0.8); }
+  function* end() { const o = l.boards.at(-1).stop.off?.up ?? { x: l.to[0], z: l.to[1], heading: l.heading }; D.place(o.x + Math.sin(o.heading) * 7, o.z + Math.cos(o.heading) * 7, o.heading); yield* roam(function* () { yield* S.wait(1); S.say(LEAVE2.say, 6); yield* three(D); yield* board(D, LEAVE2); }, 15.4); yield* S.fade(1, 0.8); }
 
   // The phone on the platform: when August comes round.
   function* call() {

@@ -10,7 +10,7 @@ import { MAP_ID } from './maps.js';
 export const SHOULDER = 0.6, THICK = 0.55, RAIL = 0.85, PIER = 0.55;       // m: kerb outside the paint; a deck's slab; how high its rail stands; half a pier's width
 const TILE = 8, HIGH = 2.2, SKIRT = 7, KEEP = 2.5, SPAN = 21, BELOW = 2.2;       // a road this far over the land is a deck; how far a bank runs out; how far off an old road its own ground is kept; between piers
 const ease = t => { t = t < 0 ? 0 : t > 1 ? 1 : t; return t * t * (3 - 2 * t); };
-export const TOP = { ways: [], piers: [], paved: [], bends: [], later: s => s };   // paved: the stretches on the ground, as paths are given; ways: { n, half, P: [[x, z, y, lean]], T (the way it faces at each), S (metres along), deck, fill (0..1 how much the land comes up to it), up }; bends: Long Spoke Road's own, the same with `on`, from which of its points to which; later(s): how far along that road is now what was s metres along it before
+export const TOP = { ways: [], piers: [], paved: [], bends: [], later: s => s };   // paved: the stretches on the ground, as paths are given; ways: { n, half, P: [[x, z, y, lean]], T (the way it faces at each), S (metres along), deck, fill (0..1 how much the land comes up to it), up, open (one lane and no rails) }; bends: Long Spoke Road's own, the same with `on`, from which of its points to which; later(s): how far along that road is now what was s metres along it before
 const tiles = new Map(), key = (i, j) => i * 4096 + j, hits = Array.from({ length: 12 }, () => ({}));
 let old = null;                                         // the old roads they join, by tile: [ax, az, bx, bz, half]
 
@@ -55,17 +55,19 @@ const roads = {
   // The deck there under feet at height `feet` (or whichever is nearest under them), or null. Nobody well below one has it, nor anybody who is somewhere else.
   deck(x, z, feet, fx, fz) {
     if (feet === null || fx !== null && Math.abs(x - fx) + Math.abs(z - fz) > 24) return null;
-    let y = null; const n = find(x, z, SHOULDER);
-    for (let k = 0; k < n; k++) { const o = hits[k]; if ((o.w.deck[o.i] || o.w.deck[o.i + 1]) && feet > o.y - BELOW && (y === null || o.y > y)) y = o.y; }
-    return y;
+    let y = null, sum = 0, all = 0; const n = find(x, z, SHOULDER), on = o => (o.w.deck[o.i] || o.w.deck[o.i + 1]) && feet > o.y - BELOW;
+    for (let k = 0; k < n; k++) { const o = hits[k]; if (on(o) && (y === null || o.y > y)) y = o.y; }
+    if (y === null || n < 2) return y;
+    for (let k = 0; k < n; k++) { const o = hits[k], mid = o.d / (o.w.half + SHOULDER), by = Math.max(0.001, 1 - mid * mid); if (on(o) && y - o.y < 0.5) { sum += by * o.y; all += by; } }      // where one leaves another, by how near the middle of each, as on the ground
+    return sum / all;
   },
-  // Up on a deck, its rail; down under one, its piers: [nx, nz, how deep], as world.js `blocked` gives it.
+  // Up on a deck, its rail (none where another road leaves it); down under one, its piers: [nx, nz, how deep], as world.js `blocked` gives it.
   wall(x, z, y, body) {
     const n = find(x, z, SHOULDER + 0.5);
     for (let k = 0; k < n; k++) {
       const o = hits[k], w = o.w; if (!w.deck[o.i] || !w.deck[o.i + 1]) continue;
       const deep = o.d + body - w.half - SHOULDER + 0.12;
-      if (deep > 0 && deep < body + 0.6 && y > o.y - 0.6 && y < o.y + RAIL) return [-o.nx, -o.nz, deep];
+      if (deep > 0 && deep < body + 0.6 && y > o.y - 0.6 && y < o.y + RAIL && !hits.some((q, m) => m < n && q.w !== w && q.d < q.w.half + SHOULDER && Math.abs(q.y - o.y) < 0.8)) return [-o.nx, -o.nz, deep];
     }
     for (const p of TOP.piers) {
       const dx = x - p.x, dz = z - p.z; if (dx > 5 || dx < -5 || dz > 5 || dz < -5 || y > p.y - THICK - 1) continue;
@@ -95,12 +97,12 @@ export function layTopRoads(world) {
   const newAt = metres(long.pts); TOP.later = s => { let i = 1; while (i < oldAt.length - 1 && oldAt[i] < s) i++; return newAt[i - 1] + (newAt[i] - newAt[i - 1]) * Math.min(1, (s - oldAt[i - 1]) / (oldAt[i] - oldAt[i - 1])); };
   old = new Map();
   for (const p of world.PATHS) if (p.surface === 'road' || p.surface === 'gravel') for (let i = 0; i + 3 < p.pts.length; i += 2) spread(old, p.pts[i], p.pts[i + 1], p.pts[i + 2], p.pts[i + 3], p.half + KEEP + 1, [p.pts[i], p.pts[i + 1], p.pts[i + 2], p.pts[i + 3], p.half]);
-  for (const { n, half, pts, on } of list) if (!on) {
+  for (const { n, half, pts, on, high = HIGH, bare: open } of list) if (!on) {
     const P = []; for (let i = 0; i < pts.length; i += 4) P.push(pts.slice(i, i + 4));
-    const S = along(P), up = P.map(([x, z, y]) => y - bare(x, z)), deck = up.map(u => u > HIGH);
+    const S = along(P), up = P.map(([x, z, y]) => y - bare(x, z)), deck = up.map(u => u > high);
     for (let i = 0; i < deck.length;) { let j = i; while (j < deck.length && deck[j] === deck[i]) j++; if (j - i < 5 && i && j < deck.length) for (let k = i; k < j; k++) deck[k] = deck[i - 1]; i = j; }   // no deck or bank of a few steps
     const fill = deck.map((d, i) => { if (!d) return 1; let k = 0; while (k < 4 && deck[i - k] && deck[i + k]) k++; return deck[i - k] === false || deck[i + k] === false ? [1, 0.75, 0.35, 0.08][Math.max(0, k - 1)] : 0; });
-    const w = { n, half, P, T: facing(P), S, up, deck, fill }; TOP.ways.push(w);
+    const w = { n, half, open, P, T: facing(P), S, up, deck, fill }; TOP.ways.push(w);
     P.forEach((a, i) => { const b = P[i + 1]; if (!b) return; spread(tiles, a[0], a[1], b[0], b[1], half + SHOULDER + SKIRT, [w, i]); if (up[i] < 17) clear.push([a[0], a[1], b[0], b[1], half + (up[i] > 4 ? 4.5 : 3)]); });
     for (let i = 0; i < P.length;) { if (deck[i]) { i++; continue; } let j = i; while (j + 1 < P.length && !deck[j + 1]) j++; if (j > i) paved.push({ surface: 'road', half: half + 0.2, pts: P.slice(i, j + 1).flatMap(p => [p[0], p[1]]) }); i = j + 1; }
   }

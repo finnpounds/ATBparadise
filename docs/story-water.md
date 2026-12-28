@@ -54,7 +54,7 @@ Pim, Dot, Mo, Dee, Ines, Edie, Frank, Ferris and Wendell have nothing there: the
 3. A town: the thaw on Wrenchberg, the biggest there is. Nothing earlier may show Wren riding under you, or be as large.
 
 **Does not fit yet**
-- The fireworks at New Year are in the harbor, which is sea. They belong in the water standing on the broken half of the bridge.
+- The fireworks at New Year were in the harbor, which is sea, until 2026-12-28. They are now in the rain standing on the far half of the bridge, which dries up when they are over: the bridge is mended.
 
 **Out of the book** (2026-12-27): the last page now says "Ride in, if you left something", "Home the same way, before it dries up", "Further back", then the two of you, things crossing, people got out. In chapter two Dee's bucket over your boots is for being late, and Dee says the way home is the way you came (`PLAIN.nights`). Standing Water itself still says wet and dry.
 

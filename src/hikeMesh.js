@@ -27,7 +27,7 @@ function steps(B, h, part, bare, world) {
     for (let k = 0; k < l; k += 0.12) {
       const x = ax + (bx - ax) * k / l, z = az + (bz - az) * k / l, y = bare(x, z); d += 0.12; if (last === null) last = y;
       if (Math.abs(y - last) < RISER || d < 0.3) continue; last = y;
-      const [away, path, at] = world.nearestPath(x, z); if (away < world.halfAt(path, at) + 0.7) continue;      // none on the trail it leaves
+      const [away, path, at] = world.nearestPath(x, z); if (away < world.halfAt(path, at) + 0.7 || world.surfaceAt(x, z) === 'road') continue;      // none on the trail it leaves, nor on a road over it
       const n = Math.round(x * 7 + z * 13), cx = Math.cos(yaw) * 0.6, cz = -Math.sin(yaw) * 0.6, lie = Math.atan2(bare(x + cx, z + cz) - bare(x - cx, z - cz), 1.2), turn = yaw + (rough(n) - 0.5) * 0.14;
       if (stone) B.box(x, y + 0.01, z, HALF_TREAD * 2 + 0.25 + rough(n, 1) * 0.3, 0.2, 0.36 + rough(n, 2) * 0.12, STONE[Math.floor(rough(n, 4) * 4)], turn, 0, lie * 0.8 + (rough(n, 5) - 0.5) * 0.05);
       else { B.box(x - Math.sin(yaw) * 0.1 * up, y + 0.01, z - Math.cos(yaw) * 0.1 * up, HALF_TREAD * 2 + 0.3 + rough(n, 1) * 0.25, 0.17, 0.17, LOG[Math.floor(rough(n, 4) * 3)], turn, 0, lie * 0.9); }
