@@ -5,6 +5,7 @@ import { SECOND } from './maps.js';
 import { catProp } from './creature.js';
 import { music } from './music.js';
 import { quest } from './pay.js';
+import { PET, cat as petted } from './petting.js';
 import { round, createCat, goTo, step, shown } from './catround.js';
 import { load, note } from './second/save.js';
 
@@ -14,7 +15,7 @@ const TAU = Math.PI * 2, SHOW = 90, wrap = a => Math.atan2(Math.sin(a), Math.cos
 export function createRounds({ scene, world, state, sound, earn, save, me, hour, away = () => false }) {
   const cat = catProp('ginger'), root = cat.root, kept = state.rounds ??= { seen: [] };
   const c = createCat(kept.seen), q = { sit: 1, lie: 0, swing: 0, phase: 0, bound: 0, headYaw: 0, headDown: 0, tail: 0.3 };
-  let R = null, out = !SECOND, was = null, yaw = 0, t = 0, said = 0, fresh = true;
+  let R = null, out = !SECOND, was = null, yaw = 0, t = 0, said = 0, fresh = true, pet = null;
   root.visible = false; scene.add(root);
 
   function tick(dt) {
@@ -24,6 +25,15 @@ export function createRounds({ scene, world, state, sound, earn, save, me, hour,
     const way = round(H.month); if (R && R !== way) fresh = true; R = way;                                       // a stop more or less, with the time of year
     if (!R.stops.length) return;
     if (fresh) { fresh = false; goTo(c, R, H.still ? 0 : H.h); if (H.still) c.done = false; }                       // out again: with a stopped clock it begins at the gate
+    if (pet && !(pet.on && you)) pet = null;
+    if (pet) {                                                                                                    // stopped with, on foot, and petted: the round waits
+      was = { x: you.x, z: you.z, v: 0 };
+      const p = petted(pet.t, pet.how), k = dt * 7;
+      yaw += wrap(pet.face - yaw) * Math.min(1, dt * 5);
+      for (const n of ['sit', 'lie', 'tail', 'headYaw', 'headDown', 'swing']) q[n] = ease(q[n], p[n] ?? 0, k);
+      cat.pose({ ...q, pitch: p.pitch }); root.position.set(c.x, world.height(c.x, c.z), c.z); root.rotation.y = yaw;
+      return;
+    }
     const v = you && was ? Math.min(20, Math.hypot(you.x - was.x, you.z - was.z) / dt) : 0;
     was = you && { x: you.x, z: you.z, v: was ? ease(was.v, v, dt * 4) : 0 };
     const x = c.x, z = c.z, ev = step(c, R, dt, was, H.h, H.still), d = you ? Math.hypot(you.x - c.x, you.z - c.z) : Infinity;
@@ -59,6 +69,13 @@ export function createRounds({ scene, world, state, sound, earn, save, me, hour,
   const api = {
     on(yes = true) { out = !!yes; }, get out() { return out; },
     get free() { return !SECOND || load().part === 'over'; },          // the story is over, or this isn't it
+    // On foot, right up to it while it sits: it can be petted as any cat can (activities.js). Not a word about its rounds.
+    petHere: (x, z) => root.visible && !pet && c.how !== 'going' && Math.hypot(c.x - x, c.z - z) < PET.reach ? c : null,
+    pet() {
+      const you = me(), side = Math.atan2(you.x - c.x, you.z - c.z), asleep = c.how === 'home';
+      sound.chirrup(); sound.purr();
+      return pet = { name: 'the cat', body: cat, x: c.x, z: c.z, t: 0, on: true, had: Infinity, how: { asleep }, face: asleep ? yaw : side + (wrap(yaw - side) < 0 ? -1 : 1) * 1.35 };
+    },
     frame: tick, cat: c, root, get way() { return R; },
   };
   window.rounds = api;

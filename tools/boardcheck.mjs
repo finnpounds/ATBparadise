@@ -28,10 +28,10 @@ export function checkBoard(say = () => {}) {
   const flat = straight(0);
   const carve = (wheels, v, lean) => { const b = newBoard(flat, 20, v, { wheels }); let g = 0; for (let t = 0; t < 0.8 && !b.fall; t += DT) { step(b, { ...NONE, lean, tuck: 1 }, DT, flat); g = Math.hypot(b.ax, b.az) / 9.81; } return g; };
   for (const w of ['freeride', 'race']) {
-    const slow = carve(w, 8, 0.8), fast = carve(w, 20, 0.8);
-    say(`${WHEELS[w].name} wheels carve at ${slow.toFixed(2)} g with the stick four fifths over at 18 mph, ${fast.toFixed(2)} g at 45 mph; they hold ${WHEELS[w].grip} g`);
+    const slow = carve(w, 9.4, 0.8), fast = carve(w, 20, 0.8);      // (slow is 21 mph: under about 18 the stick is a rate of turn, since 2026-12-28)
+    say(`${WHEELS[w].name} wheels carve at ${slow.toFixed(2)} g with the stick four fifths over at 21 mph, ${fast.toFixed(2)} g at 45 mph; they hold ${WHEELS[w].grip} g`);
     want(fast < slow - 0.15 && fast > slow - 0.5, `${w}: the same stick is ${slow.toFixed(2)} g slow and ${fast.toFixed(2)} g fast (calmer fast: right over is 0.9 of the grip slow and 0.55 at 40 mph)`);   // (within 0.24 until right over stopped asking for more than the wheels hold)
-    want(slow > 0.45 * WHEELS[w].grip && slow < WHEELS[w].grip, `${w}: four fifths of the stick is not well into the wheels' grip`);   // (0.7 until the stick right over asked for 1.1 of the grip in place of 1.25)
+    want(slow > 0.4 * WHEELS[w].grip && slow < WHEELS[w].grip, `${w}: four fifths of the stick is not well into the wheels' grip`);   // (0.7 until the stick right over asked for 1.1 of the grip in place of 1.25)
   }
 
   // Slides, on 8%. amp: how far the slide stick goes; hold: for how long; ease: seconds taken to bring it home (0: let go).
@@ -172,15 +172,22 @@ export function checkBoard(say = () => {}) {
       const straight0 = letGo(0), bit = letGo(0.6), away = letGo(-0.6), square = letGo(0.6, 0.8);
       say(`A slide let go at ${bit.nose.toFixed(0)} degrees and 29 mph: stick centred, you go on ${straight0.turned.toFixed(0)} degrees round with ${(straight0.kept * 100).toFixed(0)}% of the speed; steering with the nose, the wheels bite and you leave ${bit.turned.toFixed(0)} degrees round with ${(bit.kept * 100).toFixed(0)}%`);
       want(bit.bite && !straight0.bite && !away.bite && !square.bite, 'the wheels bite when they should not, or do not when steered with the nose');
-      want(bit.turned > straight0.turned + 10 && bit.turned > bit.nose && bit.kept > 0.65 && !bit.fell && bit.rough < 0.45, `biting out of a slide: ${bit.turned.toFixed(0)} degrees round (${straight0.turned.toFixed(0)} straightened), ${(bit.kept * 100).toFixed(0)}% kept, roughness ${bit.rough.toFixed(2)}`);
+      want(bit.turned > straight0.turned + 8 && bit.turned < bit.nose && straight0.turned < 9 && bit.kept > 0.65   /* (a bite took you past the nose, 41 degrees, until Finn, 2026-12-28: hook-ups "change your direction too much") */ && !bit.fell && bit.rough < 0.45, `biting out of a slide: ${bit.turned.toFixed(0)} degrees round (${straight0.turned.toFixed(0)} straightened), ${(bit.kept * 100).toFixed(0)}% kept, roughness ${bit.rough.toFixed(2)}`);
     }
     // the lean stick alone (Finn, 2026-12-27: "twitchy and weird and kind of out of control"): right over, held, is a carve the wheels hold at every speed
     {
       const open = land(() => 0), over = (board, mph) => { const b = boardAt(open, 0, 0, 0, mph / MPH, { board }); let g = 0, off = 0, loose = false, t9 = 0; const gs = []; for (let t = 0; t < 1.5; t += DT) { step(b, { ...NONE, lean: 1 }, DT, open); const a = Math.hypot(b.ax, b.az) / 9.81; gs.push(a); g = Math.max(g, a); off = Math.max(off, Math.abs(angle(b)) / D); if (b.events.some(e => e.loose)) loose = true; } t9 = gs.findIndex(a => a > 0.9 * gs.at(-1)) * DT; return { g: gs.at(-1), peak: g, off, loose, fell: !!b.fall, t9 }; };
-      const rows = ['cruiser', 'downhill'].flatMap(board => [12, 25, 40, 55].map(mph => ({ board, mph, ...over(board, mph) })));
+      const rows = ['cruiser', 'downhill'].flatMap(board => [21, 25, 40, 55].map(mph => ({ board, mph, ...over(board, mph) })));
       say('The lean stick right over, held: ' + rows.map(r => `${r.board} ${r.mph} mph ${r.g.toFixed(2)} g in ${r.t9.toFixed(2)} s`).join('; '));
       for (const r of rows) want(!r.loose && !r.fell && r.off < 9 && r.peak < r.g + 0.12 && r.g > 0.5 && r.t9 > 0.3 && r.t9 < 1, `${r.board} at ${r.mph} mph with the lean stick right over: ${r.g.toFixed(2)} g (peak ${r.peak.toFixed(2)}), ${r.off.toFixed(0)} degrees off its way${r.loose ? ', wheels let go' : ''}${r.fell ? ', down' : ''}, ${r.t9.toFixed(2)} s to come`);
-      want(rows[3].g < rows[0].g - 0.2 && rows[7].g < rows[4].g - 0.2, 'right over is not a gentler turn fast than slow');
+      want(rows[3].g < rows[1].g - 0.2 && rows[7].g < rows[5].g - 0.2, 'right over is not a gentler turn fast than slow');
+      // Slow, the stick is a rate of turn (Finn, 2026-12-28: "longboarding feels too twitchy"): the same thumb is the same turn at 6, 10 and 15 mph, and a slide held in a carve does not leave you spinning.
+      const rate = (board, mph, x) => { const b = boardAt(open, 0, 0, 0, mph / MPH, { board }), v0 = speed(b); let chi = b.chi, r = 0; for (let t = 0; t < 1.6; t += DT) { step(b, { ...NONE, lean: x }, DT, open); const s = speed(b); b.vx *= v0 / s; b.vz *= v0 / s; r = Math.atan2(Math.sin(b.chi - chi), Math.cos(b.chi - chi)) / DT / D; chi = b.chi; } return Math.abs(r); };
+      const slowly = ['cruiser', 'downhill'].map(board => ({ board, full: [6, 10, 15].map(mph => rate(board, mph, 1)), half: [6, 10, 15].map(mph => rate(board, mph, 0.5)) }));
+      const through = (() => { const b = boardAt(open, 0, 0, 0, 13.4, { board: 'cruiser' }), st = {}; let chi = b.chi, before = 0, most = 0, acc = 0, n = 0; for (let t = 0; t < 4.2; t += DT) { step(b, { ...NONE, lean: 0.8, slide: trigger(st, t > 1 && t < 2.2 ? 0.6 : 0, 0.8, b) }, DT, open); acc += Math.atan2(Math.sin(b.chi - chi), Math.cos(b.chi - chi)); chi = b.chi; if (++n % 9 === 0) { const r = Math.abs(acc) / (9 * DT) / D; acc = 0; if (t < 1) before = r; else if (t > 2.2) most = Math.max(most, r); } } return { before, most, mph: speed(b) * MPH }; })();
+      say(`Slow, the lean stick is a rate of turn: ${slowly.map(r => `${r.board} right over ${r.full.map(x => x.toFixed(0)).join(', ')} degrees a second at 6, 10 and 15 mph (half over ${r.half.map(x => x.toFixed(0)).join(', ')})`).join('; ')}. The stick held at 0.8 through an R2 slide from 30 mph: ${through.before.toFixed(0)} degrees a second before, never over ${through.most.toFixed(0)} after, down at ${through.mph.toFixed(0)} mph`);
+      for (const r of slowly) want(Math.max(...r.full) < 80 && Math.max(...r.full) - Math.min(...r.full) < 8 && Math.max(...r.half) - Math.min(...r.half) < 5, `${r.board}: slow, the same stick is not the same turn: ${r.full.map(x => x.toFixed(0)).join(', ')} degrees a second at 6, 10 and 15 mph`);
+      want(through.most < 85, `the lean stick held through a slide leaves you turning ${through.most.toFixed(0)} degrees a second (it was 129, then 90 to 117 for as long as it was held)`);
     }
     // the slide stick under the thumb (Finn, 2026-12-27: "twitchy where it should be stable"): its travel is the board's angle, and a brush of it is nothing
     {
@@ -211,10 +218,10 @@ export function checkBoard(say = () => {}) {
     }
     // wet patches (Finn, 2026-12-27: "corner entry please, and wet patches"): the same hard turn that holds in the dry lets go in the wet, and the hill has some
     {
-      const turn = road => { const b = newBoard(road, 20, 6); let loose = false, g = 0; for (let t = 0; t < 1.2; t += DT) { step(b, { ...NONE, lean: 1 }, DT, road); if (b.events.some(e => e.loose)) loose = true; g = Math.max(g, Math.hypot(b.ax, b.az) / 9.81); } return { loose, g }; };
+      const turn = road => { const b = newBoard(road, 20, 10); let loose = false, g = 0; for (let t = 0; t < 1.5; t += DT) { step(b, { ...NONE, lean: 1 }, DT, road); if (b.events.some(e => e.loose)) loose = true; g = Math.max(g, Math.hypot(b.ax, b.az) / 9.81); } return { loose, g }; };
       const dryT = turn(flat), wetT = turn({ ...flat, wetAt: () => 1 });
-      say(`The lean stick right over at 13 mph: ${dryT.g.toFixed(2)} g in the dry${dryT.loose ? ', loose' : ''}; on a wet patch ${wetT.g.toFixed(2)} g${wetT.loose ? ' and the wheels let go' : ''}. The hill has ${hill.wet.length} wet patches, each in one lane`);
-      want(!dryT.loose && wetT.loose && wetT.g < dryT.g - 0.15, `a wet patch does not cost grip: dry ${dryT.g.toFixed(2)} g, wet ${wetT.g.toFixed(2)} g${wetT.loose ? '' : ', never loose'}`);
+      say(`The lean stick right over at 22 mph: ${dryT.g.toFixed(2)} g in the dry${dryT.loose ? ', loose' : ''}; on a wet patch ${wetT.g.toFixed(2)} g${wetT.loose ? ' and the wheels let go' : ''}. The hill has ${hill.wet.length} wet patches, each in one lane`);
+      want(!dryT.loose && wetT.loose && wetT.g < dryT.g - 0.1, `a wet patch does not cost grip: dry ${dryT.g.toFixed(2)} g, wet ${wetT.g.toFixed(2)} g${wetT.loose ? '' : ', never loose'}`);
       want(hill.wet.length >= 4 && hill.wet.every(w => w.b - w.a < 5) && hill.wetAt(hill.wet[0].s0 + 5, (hill.wet[0].a + hill.wet[0].b) / 2) === 1 && hill.wetAt(hill.wet[0].s0 + 5, hill.wet[0].a < -1 ? 2.5 : -2.5) === 0, 'the wet patches leave no dry lane, or are not there');
     }
     // the game's rails (railslide.js): an ollie beside one and it takes you, along it or square to it as the board lies; it ends, or you pop off

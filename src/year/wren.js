@@ -54,8 +54,8 @@ export function steps(D) {
     // Somebody with the lamp of the lifts, who has seen odder.
     const e1 = q.at(-1.5, 6.2), e2 = q.at(-0.75, 3.7), edie = folk('Edie', e1.x, e1.z, q.yaw + PI), cast = { Edie: edie }, lamp = Q.lantern(), hv = V(0, 0, 0); edie.want.hands = [null, [-0.22, 0.95, 0.24]]; S.par((function* () { for (;;) { edie.hand(1, hv); lamp.root.position.copy(hv).y -= 0.3; yield; } })());
     S.par(edie.walk(e2.x, e2.z, 1.5)); yield* Q.move(E, { ...q.at(0.05, 0.2), y: y + 1.62 }, face(edie), 1.2, 50); edie.see(at); murmur('Edie', RAIN.edie[0]); yield* talk(E, cast, RAIN.edie.slice(0, 2)); edie.see(at); yield* K.turn(E, at, 0.7, 54);
-    // They both look. By then it is a puddle.
-    H.dry(); tree.visible = false; sun = 0; glow.copy(lamp.root.position).y += 0.2; Q.SIDE.there.air = [0.02, 0.03, 0.05, 0.9]; Q.side('here'); Q.hole({ ...p }); Q.drip(p.x, p.z, 0.6); yield* S.wait(1.5); yield* talk(E, cast, RAIN.edie.slice(2)); yield* S.wait(0.5); arm.hide(); yield* S.fade(1, 0.9); Q.quiet();
+    // They both look, and Edie puts a foot in it. Anybody can see what is in a puddle; you only get through if there is something in there you are not done with (docs/story-mode.md, "How the water works").
+    { const f = q.at(-0.42, 2.95); yield* edie.walk(f.x, f.z, 0.7); Q.drip(p.x - 0.4, p.z + 0.3, 0.9); Q.drip(p.x - 0.2, p.z + 0.1, 0.6); } yield* S.wait(0.6); edie.see(E.at); yield* talk(E, cast, RAIN.edie.slice(2)); yield* S.wait(0.5); arm.hide(); yield* S.fade(1, 0.9); Q.quiet();
   }
 
   // ---- By the morning it has snowed. ----

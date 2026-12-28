@@ -21,7 +21,7 @@ export function steps(D) {
     set({ hour: 18.9 }); const way = D.spread(P.tofour.route), H = hole(night), y = height(night.x, night.z); Q.SIDE.there.hour = 21.4;
     U(0.55); const L = Q.light(v => v.set(night.x, y + 0.5, night.z), () => 0.2 + 1.3 * dusk, AMBER); let dusk = 0; S.dark = 1; S.title('Night shift'); S.par((function* () { yield* S.fade(0, 1); yield* S.wait(1.6); S.title(''); })());
     const talk = along([[0.1, 'Gail: Four. You’ll see it.']]);
-    yield* Q.into({ way, H, name: 'Hole four', lesson: { after: 1.4, words: () => S.btn('pedal', 'Up to the light'), done: (i, dt) => dt > 0 && b.x > 60 }, words: 'If it’s glowing, it’s that one.', during: (dt, i, k) => { talk(k); if (Q.at !== 'here') return; dusk = clamp((k - 0.15) / 0.65); D.clock(18.9 + 1.25 * clamp(k / 0.9)); U(0.25 + 0.75 * dusk); }, after: 1.4 });
+    yield* Q.into({ way, H, name: 'The fourth pothole', lesson: { after: 1.4, words: () => S.btn('pedal', 'Up to the light'), done: (i, dt) => dt > 0 && b.x > 60 }, words: 'If it’s glowing, it’s that one.', during: (dt, i, k) => { talk(k); if (Q.at !== 'here') return; dusk = clamp((k - 0.15) / 0.65); D.clock(18.9 + 1.25 * clamp(k / 0.9)); U(0.25 + 0.75 * dusk); }, after: 1.4 });
     L.off(); yield* S.fade(1, 0.7); Q.quiet();
   }
   // What the hole at four shows from here: a lantern set down beside it.
@@ -65,8 +65,8 @@ export function steps(D) {
     C.go(side.slice(0, 8), { v: 0 }); C.line = null; C.x = side[2][0]; C.z = side[2][1]; spills.length = 0; let level = 1, jolt = 0, slosh = 0, last = null, lone = 0, owed = 0; const small = [];
     Q.light(v => { v.copy(lamp.root.position); v.y += 0.4; }, () => 0.9, AMBER); S.par((function* () { for (;;) { yield; const s = Math.sin(C.heading), c = Math.cos(C.heading); lamp.root.position.set(C.x + s * 0.72, C.pose.y + 0.72, C.z + c * 0.72); lamp.root.rotation.y = C.heading; } })());
     const drop = () => { const s = Math.sin(b.heading), c = Math.cos(b.heading), o = (small.length % 2 ? 1 : -1) * (0.25 + 0.3 * D.rand()), x = b.x + s * 0.9 + c * o, z = b.z + c * 0.9 - s * o, a = 0.2 + 0.16 * D.rand(), p = { x, z, heading: D.rand() * 3, a, b: a * (0.75 + 0.3 * D.rand()), deep: 0.02, small: true }; small.push(p); spills.push(p); hole(p); Q.drip(x, z, 0.5); sound.dip(0, 1, 0.4); level = Math.max(0.35, level - 0.045); };
-    const talk = along([[0.27, 'Dee: Every drop’s another hole.']]); S.dark = 1; S.par(S.fade(0, 0.9));
-    yield* D.rideTo({ way, name: 'The hole by the pine', within: 5, lesson: { after: 1, words: () => 'Carry it level: easy in the turns, easy on the brakes', done: (i, dt) => (lone += dt) > 5 }, during: (dt, i, k) => {
+    const talk = along([[0.27, 'Dee: Every drop’s another puddle.']]); S.dark = 1; S.par(S.fade(0, 0.9));
+    yield* D.rideTo({ way, name: 'The pothole by the pine', within: 5, lesson: { after: 1, words: () => 'Carry it level: easy in the turns, easy on the brakes', done: (i, dt) => (lone += dt) > 5 }, during: (dt, i, k) => {
       const v = Math.hypot(b.vx, b.vz), at = side[Math.min(side.length - 1, side.reduce((q, a, i) => Math.hypot(a[0] - b.x, a[1] - b.z) < Math.hypot(side[q][0] - b.x, side[q][1] - b.z) ? i : q, 0) + 2)]; talk(k / way.length); C.to(dt, at[0], at[1], v + 2.5);
       if (last) { const s = Math.sin(b.heading), c = Math.cos(b.heading), ax = (b.vx - last.vx) / dt, az = (b.vz - last.vz) / dt, ay = (b.y - last.y) / dt; jolt = Math.hypot(ax * s + az * c, ax * c - az * s) + 1.6 * Math.abs(ay - (last.ay ?? ay)) / Math.max(dt, 0.008) * 0.12; last.ay = ay; } last = { vx: b.vx, vz: b.vz, y: b.y, ay: last?.ay };
       slosh += (Math.min(9, jolt) - slosh) * Math.min(1, dt * 5); owed += Math.max(0, slosh - 2.1) * dt * 0.5 + v * dt * 0.03; if (owed > 1 && small.length < 14 && v > 1.5) { owed = 0; drop(); }
@@ -108,7 +108,7 @@ export function steps(D) {
   function* sunrise() {
     dark(); Q.SIDE.here.air = [0.36, 0.4, 0.44, 0.85]; Q.SIDE.there.hour = 4.55; Q.SIDE.there.sunset = 'gold'; Q.SIDE.here.sunset = null; Q.SIDE.here.hour = 8.4; set({ hour: 8.4, side: 'there' }); Q.wet(true); const way = D.spread(P.sunrise.route), H = hole(night); let sun = 0;
     const talk = along([[0.4, 'Dee: Radio check.'], [0.45, 'Check.']]); S.dark = 1; S.par(S.fade(0, 1.4));
-    yield* Q.into({ way, H, name: 'Hole four, before the sun', lesson: { after: 1.6, words: () => S.btn('pedal', 'Home, before the sun dries you'), done: (i, dt) => (sun += dt) > 5 }, words: 'There’s still some in it.', back: 40, during: (dt, i, k) => { talk(k); if (Q.at !== 'there') return; D.clock(4.55 + 1.35 * k); H.size(1 - 0.25 * ease(k)); }, after: 2.2 });
+    yield* Q.into({ way, H, name: 'The fourth pothole, before the sun', lesson: { after: 1.6, words: () => S.btn('pedal', 'Home, before the sun dries you'), done: (i, dt) => (sun += dt) > 5 }, words: 'There’s still some in it.', back: 40, during: (dt, i, k) => { talk(k); if (Q.at !== 'there') return; D.clock(4.55 + 1.35 * k); H.size(1 - 0.25 * ease(k)); }, after: 2.2 });
     yield* S.fade(1, 0.8); Q.quiet(); Q.SIDE.here.hour = Q.SIDE.there.sunset = Q.SIDE.here.sunset = undefined; D.sunset();
   }
 

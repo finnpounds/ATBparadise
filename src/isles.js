@@ -7,29 +7,29 @@
 import { MAPS } from './maps.js';
 
 // by: how you get there ('ferry' or 'train', over a causeway). port: on Four Winds, the Loop Line halt (the far station) the train
-// or ferry to this island leaves from, and where it comes back in. at: where the island lies on the world map, as a compass word.
+// or ferry to this island leaves from, and where it comes back in. at: where the island lies on the chart (chart.js LAY), in words.
 export const ISLES = {
   fourwinds: { by: 'ferry', at: 'the middle', home: true },
   ridgegap: { by: 'train', at: 'the north', over: 'the long trestle', port: 'Alm Halt', via: 'tunnel' },
-  paradise: { by: 'ferry', at: 'the west', port: 'Driftwood Halt' },
+  paradise: { by: 'ferry', at: 'the south-west', port: 'Driftwood Halt' },
   bridges: { by: 'ferry', at: 'the east', port: 'Shiosai Halt' },
-  tutorial: { by: 'train', at: 'the south', over: 'the causeway', port: 'Hoodoo Halt' },
+  tutorial: { by: 'train', at: 'the south-east', over: 'the causeway', port: 'Hoodoo Halt' },
   driftless: { by: 'train', at: 'the north-west', port: 'Steamboat Landing', via: 'steamer' },
-  fellsisland: { by: 'ferry', at: 'the far west', port: 'Long Wharf', via: 'harbour' },
+  fellsisland: { by: 'ferry', at: 'the far east', port: 'Long Wharf', via: 'harbour' },
   highland: { by: 'ferry', at: 'the far north', port: 'Murmelsee Helipad', via: 'heli' },
-  redwood: { by: 'ferry', at: 'the west, past Fog Ridge', port: 'Fog Cove Landing', via: 'trawler' },
-  volcano: { by: 'ferry', at: 'the far east', port: 'Pine Beach Pier', via: 'launch' },
-  strade: { by: 'train', at: 'the south-west', over: 'the causeway', port: 'Hoodoo Halt' },   // shares Hoodoo Halt's causeway train with Starling
+  redwood: { by: 'ferry', at: 'the far west', port: 'Fog Cove Landing', via: 'trawler' },
+  volcano: { by: 'ferry', at: 'the far south-east, past ' + MAPS.highflange.name, port: 'Pine Beach Pier', via: 'launch' },
+  strade: { by: 'train', at: 'the far south', over: 'the causeway', port: 'Hoodoo Halt' },   // shares Hoodoo Halt's causeway train with Starling
   // Between Starling and Four Winds, but its train comes in the back way, through the Nordkette: the story gets off at the top of the hill, with
   // the whole of Four Winds below and the way down to town in front (Finn, 2026-12-22: "start in a place with a bigger hill, and you ride down it and see everything").
   wheelhouse: { by: 'train', at: 'the south-east, just past ' + MAPS.tutorial.name, over: 'the long trestle', port: 'Alm Halt', via: 'tunnel' },
-  fattire: { by: 'ferry', at: 'the south-east', port: 'Pine Beach Pier', via: 'launch' },   // shares Pine Beach's launch with Volcano Isle
-  // The second story's island. Where it lies is where it always lay for that story's horizon (farland.js place), so its skies are as they were.
-  homespoke: { by: 'train', at: 'the far south-east', over: 'the causeway', port: 'Hoodoo Halt' },
-  // The student's island. No two islands may share a place, or each stands in the middle of the other's sea (farland.js).
-  harvard: { by: 'train', at: 'the far south', over: 'the causeway', port: 'Hoodoo Halt' },
-  dropout: { by: 'ferry', at: 'the north-east', port: 'Shiosai Halt' },   // the skate island, by the same harbour as Hartwell's ferry
-  highflange: { by: 'train', at: 'the far south-west', over: 'the causeway', port: 'Hoodoo Halt' },   // the hub of the big story
+  fattire: { by: 'ferry', at: 'the far south-east', port: 'Pine Beach Pier', via: 'launch' },   // shares Pine Beach's launch with Volcano Isle
+  // The second story's island. That story's horizon keeps to where the islands lay before the chart (farland.js WAS), so its skies are as they were.
+  homespoke: { by: 'train', at: 'the south', over: 'the causeway', port: 'Hoodoo Halt' },
+  // The student's island.
+  harvard: { by: 'train', at: 'the far east, below ' + MAPS.fellsisland.name, over: 'the causeway', port: 'Hoodoo Halt' },
+  dropout: { by: 'ferry', at: 'the west', port: 'Shiosai Halt' },   // the skate island, by the same harbour as Hartwell's ferry
+  highflange: { by: 'train', at: 'the east, below ' + MAPS.bridges.name, over: 'the causeway', port: 'Hoodoo Halt' },   // the hub of the big story
 };
 const isle = id => ISLES[id] ?? { by: 'ferry', at: 'the sea' };
 // One way out per side of Four Winds (Finn, 2026-12-21: "a way to get to each of the other islands off of the ... north, south,
@@ -74,6 +74,9 @@ export const mayLeave = (s, here) => !PASS_NEEDED.has(here) || !!s.pass;
 // An island once open, or once been to, stays open (state.isles, the rider's save), so the way back is never shut.
 const CLOCK = `Opens when the town clock on ${MAPS.fourwinds.name} is going again`;
 const AFTER = `Opens when the work on ${MAPS.wheelhouse.name} is done`;   // the first fork, either first (longway.js FORK)
+// The islands with the most on them, and where Explore sends you first (Claude's pick, 2026-12-28, of Finn's "focus on best islands"); the others are as open, after these.
+export const BEST = ['fourwinds', 'wheelhouse', 'highflange', 'homespoke', 'tutorial', 'dropout'];
+export const bestFirst = ids => [...BEST.filter(id => ids.includes(id)), ...ids.filter(id => !BEST.includes(id))];
 export const OPENS = {
   tutorial: { chapter: 1 },
   wheelhouse: { chapter: 2, when: `Opens when the work on ${MAPS.tutorial.name} is done` },

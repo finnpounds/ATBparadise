@@ -15,12 +15,14 @@ import * as US from './units.js';
 
 // The book's tabs, and which groups of missions go under each, in the order they are listed.
 export const TABS = [
-  ['story', 'Story', ['Racing now', 'Story', 'Work orders', 'Side quests']],
+  ['story', 'Story', ['Racing now', 'Story', 'Work orders', 'Side quests', 'If you like']],
   ['people', 'People', ['Errands', 'Favours', 'The weekend', 'Locals', 'People who want a bike']],
   ['places', 'Places', ['Deliveries', 'Tips', 'Round the map', 'Dares near you', 'Legends', HORSE_GROUP]],
   ['challenges', 'Challenges', ['Skills to learn', 'Challenges', MOVES_GROUP]],
   ['done', 'Done', []],
 ];
+// Explore, open: there is no story to have a tab for. What leads you round is the passport, so the locals are with it, on the first.
+export function openTabs() { TABS[0].splice(1, 2, 'Quests', ['Racing now', 'Passport', 'Side quests', 'Locals']); }
 export const tabOf = group => (TABS.find(t => t[2].includes(group)) ?? TABS[1])[0];
 
 const call = (f, ...a) => typeof f === 'function' ? f(...a) : f;
@@ -48,7 +50,7 @@ export function entry(m, { state: s, ride = {}, pad = false, touch = false, orde
   if (m.id === 'story') {
     if (orders.length) Object.assign(out, { who: m.who || '', say: call(m.say, pad, touch) || '' });
     const k = learning(s) ? -1 : s.story?.step ?? -1, q = STORY[k];
-    if (q && m.group === 'Story' && !orders.length) {
+    if (q && (m.group === 'Story' || m.group === 'Passport') && !orders.length) {
       let from = k;                                       // the chapter's steps so far: a chapter is named on its first step
       while (from > 0 && !call(STORY[from].chapter, s)) from--;
       out.where = call(STORY[from].chapter, s) ?? '';

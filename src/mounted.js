@@ -12,7 +12,7 @@ import { shown } from './showing.js';
 const ON = { horse: 'the horse', ski: 'skis', board: 'the board', boat: 'the boat', motor: 'the boat', glider: 'the glider', para: 'the glider', heli: 'the helicopter' };
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-// mount(): what you are on, or null: { kind (SEATS), eye(v), facing, speed, hold(H) draws your arms round it (H null: let go), look(yaw) as it is put away }.
+// mount(): what you are on, or null: { kind (SEATS), eye(v), facing, speed, sliding (a horse drifting), hold(H) draws your arms round it (H null: let go), look(yaw) as it is put away }.
 export function createMounted({ scene, camera, world, state, activities, sound, toast, rumble, firstPerson, touching, mount, busy, save }) {
   let up = 0, on = false, yaw = 0, pitch = 0, fov = LOOK.fov, was = null, gunId = '', tellT = 0, sat = null, told = 0, last = null, marks = null, forced = null, swapper = null, hand = null, shownOn = false, hintT = 0, hintOn = '';
   const keys = {}, btn = { pull: false, steady: false, swap: false }, eye = new THREE.Vector3(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), T = new THREE.Vector3(), M = new THREE.Matrix4(), UP = new THREE.Vector3(0, 1, 0);
@@ -33,7 +33,7 @@ export function createMounted({ scene, camera, world, state, activities, sound, 
     const g = mountGun(id()), many = !forced && mountGuns(state).length > 1, hold = g.type === 'sling' || g.type === 'bow' || g.type === 'blow' || g.type === 'pump';
     const how = touching() ? 'Drag to aim · Fire' + (hold ? ', held then let go' : '') + ' · Lower puts it away' : pad ? `Right stick aims · R2 ${hold ? 'held draws, let go shoots' : 'fires'} · L2 steadies${many ? ' · △ changes' : ''} · R3 puts it away`
       : `Mouse aims · ${hold ? 'click held draws, let go shoots' : 'click or F fires'} · right click or Q steadies${many ? ' · 2 changes' : ''} · G puts it away`;
-    card.textContent = `${g.name}\n${how}${pad && sat === 'heli' ? '\nR1 climbs · L1 comes down' : ''}`; card.style.display = 'block'; document.body.classList.add('aim-says'); tellT = told++ < 4 ? 7 : 2.2;
+    card.textContent = `${g.name}\n${how}${pad && sat === 'heli' ? '\nR1 climbs · L1 comes down' : ''}${sat === 'horse' ? `\n${touching() ? 'Steady' : pad ? 'L2' : 'Q'} in a turn drifts${touching() ? '' : ` · ${pad ? 'L1' : 'Shift'} gallops`}` : ''}`; card.style.display = 'block'; document.body.classList.add('aim-says'); tellT = told++ < 4 ? 7 : 2.2;
   }
   const hush = () => { card.style.display = 'none'; document.body.classList.remove('aim-says'); };
   const free = (x, y, z) => y - world.height(x, z) > 0.35 && !world.blocked(x, z, Infinity, y, 0.2) && !world.inTowerSolid(x, y, z);
@@ -52,7 +52,7 @@ export function createMounted({ scene, camera, world, state, activities, sound, 
   function next(pad, by = 1) { if (swapper?.(by)) return; if (forced || mountGuns(state).length < 2) return; state.gear.mount = mountPick(state, by); sound.click?.(); tell(pad); save(); }
 
   return {
-    up: () => on, yaw: () => yaw, pitch: () => pitch, eye: () => last, raise, lower, toggle: pad => on ? (lower(), true) : raise(pad), mountGun: () => mountGun(id()),
+    up: () => on, steadying: () => on && !!(btn.steady || keys.KeyQ), yaw: () => yaw, pitch: () => pitch, eye: () => last, raise, lower, toggle: pad => on ? (lower(), true) : raise(pad), mountGun: () => mountGun(id()),
     // For a run or a match: a function that says what there is to hit, [{ x, y, z, r, name, hit(shot) }], a thing to shoot with that everybody gets (null: your own), and swap(by), which has △ and 2 for as long as it says so.
     set(o) { marks = o?.marks ?? null; forced = o?.gun ?? null; swapper = o?.swap ?? null; },
     // What the buttons and keys are to the gun, and the rest of them for the mount.
@@ -85,6 +85,7 @@ export function createMounted({ scene, camera, world, state, activities, sound, 
       up = clamp(up + (on ? dt / 0.22 : -dt / 0.25), 0, 1);
       if (!m || up <= 0) { if (group.visible || last) { group.visible = shaft.visible = cords[0].visible = cords[1].visible = false; last = null; m?.hold?.(null); } activities.mountHands(dt, null); return; }
       build();
+      const steady = (btn.steady || keys.KeyQ) && !m.sliding;         // a horse drifting has that button (horse.js driftAiming), and the view stays wide
       const S = SEATS[m.kind], first = firstPerson() || m.kind === 'heli', g = mountGun(id()), e = [0, 0, 0], k = up * up * (3 - 2 * up);
       m.eye(eye).toArray(e); last = e;
       if (on) {
@@ -95,9 +96,9 @@ export function createMounted({ scene, camera, world, state, activities, sound, 
       const sway = hand?.sway ?? [0, 0], Y = yaw + sway[0], X = pitch + sway[1], at = first ? e : overShoulder(e, Y, X, S, free), d = dirOf(Y, X);
       P.set(...at); T.set(at[0] + d[0], at[1] + d[1], at[2] + d[2]); M.lookAt(P, T, UP); Q.setFromRotationMatrix(M);
       camera.position.lerp(P, k); camera.quaternion.slerp(Q, k);
-      fov += ((btn.steady || keys.KeyQ || hand?.scoped ? LOOK.steady : LOOK.fov) - fov) * (1 - Math.exp(-12 * dt));
+      fov += ((steady || hand?.scoped && !m.sliding ? LOOK.steady : LOOK.fov) - fov) * (1 - Math.exp(-12 * dt));
       camera.fov = was.fov + (fov - was.fov) * k; if (first) camera.near = 0.1; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
-      hand = activities.mountHands(dt, on ? { at: e, id: id(), g, pull: btn.pull || keys.KeyF, steady: btn.steady || keys.KeyQ, speed: m.speed, first, marks } : null);
+      hand = activities.mountHands(dt, on ? { at: e, id: id(), g, pull: btn.pull || keys.KeyF, steady, speed: m.speed, first, marks } : null);
       if (hand && hand.shotT < dt * 1.5) rumble(pad?.pad, 0.25 * (g.kick ?? 0.6), 0.5, 70);
       // In your hands, as anybody else sees it.
       const L = look(), H = holdOf(L, e, yaw, pitch, { drawn: hand?.drawn ?? 0, up: k }), D = dirOf(yaw, pitch), seen = !first;

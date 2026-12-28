@@ -3,6 +3,7 @@
 // apart too, not the color alone). It leafs, blossoms, turns and goes bare with the year; the apples stay on all winter. A finished
 // branch has something of its teacher's hung from its wire. Two draw calls, plus one for the lantern. No rules here.
 import * as THREE from 'three';
+import { hang } from './treethings.js';
 
 const dice = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 export const WIDE = 2.75, TIER = 0.5, LOW = 0.62, TOP = LOW + 3 * TIER;
@@ -26,7 +27,7 @@ export function dressFor(S) {
 }
 
 // got[k][i]: 0 not yet, 1 done, 2 got down, -1 a red one that has been eaten today. hung: which branches have their gift on (k).
-export function treeMesh({ got, leaf, much = 1, snow = 0, blossom = 0, hung = [] }) {
+export function treeMesh({ got, leaf, much = 1, snow = 0, blossom = 0, hung = [], things = null }) {      // things: ids by bough, for a tree hung with one small thing for each skill and no apples (treethings.js)
   const g = new THREE.Group(), rnd = dice(4711), pos = [], nor = [], col = [], C = new THREE.Color();
   const v = new THREE.Vector3(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(), A = new THREE.Vector3(), B = new THREE.Vector3();
   const tri = (a, b, c, r, gg, bb, n) => {
@@ -72,7 +73,8 @@ export function treeMesh({ got, leaf, much = 1, snow = 0, blossom = 0, hung = []
       C.setHex(leaf[Math.floor(rnd() * leaf.length)]);
       tri(p[0], p[1], p[2], C.r, C.g, C.b, nn); tri(p[0], p[2], p[3], C.r, C.g, C.b, nn);
     }
-    if (on) { const [ax, ay, az] = appleAt(k, i); tube([[ax, ay + 0.02, az, 0.003], [ax, ay + 0.1, az - 0.03, 0.004]], 3, 0x4a3a28); }
+    if (things) hang(add, tube, things[k][i], on, x, y, z + 0.06, 0.5 * Math.sin(k * 2.3 + i * 1.9));
+    else if (on) { const [ax, ay, az] = appleAt(k, i); tube([[ax, ay + 0.02, az, 0.003], [ax, ay + 0.1, az - 0.03, 0.004]], 3, 0x4a3a28); }
     if (blossom && on) for (let j = 0; j < Math.round(7 * blossom); j++) add(new THREE.OctahedronGeometry(0.024, 0), j % 3 ? 0xfdf4f2 : 0xf3b8c4, x + (rnd() - 0.5) * 0.2, y + (rnd() - 0.2) * 0.14, z + 0.03 + rnd() * 0.08, 0, 0, 0, 1, 0.6, 1);
   }
   if (snow) for (let k = 0; k < 8; k++) for (let n = 0; n < 20; n++) {
@@ -90,7 +92,7 @@ export function treeMesh({ got, leaf, much = 1, snow = 0, blossom = 0, hung = []
   ag.computeVertexNormals();
   const am = new THREE.InstancedMesh(ag, new THREE.MeshPhongMaterial({ shininess: 42, specular: 0x3a3a3a }), 64), RED = [0xc3281f, 0xb32018, 0xcf3a26], GREEN = [0x9fbf3f, 0x8fb238, 0xaeca50];
   for (let k = 0; k < 8; k++) for (let i = 0; i < 8; i++) {
-    const s = got[k][i], [x, y, z] = appleAt(k, i), r = s === 2 ? 0.056 : s === 1 ? 0.034 : s < 0 ? 0.0001 : 0.013;
+    const s = got[k][i], [x, y, z] = appleAt(k, i), r = things || s < 0 ? 0.0001 : s === 2 ? 0.056 : s === 1 ? 0.034 : 0.013;
     am.setMatrixAt(k * 8 + i, m4.compose(P.set(x, y + (s ? 0 : 0.075), z), q.setFromEuler(e.set((rnd() - 0.5) * 0.5, rnd() * 6, (rnd() - 0.5) * 0.5)), S.set(r, s ? r : r * 1.7, r)));
     am.setColorAt(k * 8 + i, C.set(s === 2 ? RED[(i + k) % 3] : s === 1 ? GREEN[(i + k) % 3] : 0xb98a72));
   }

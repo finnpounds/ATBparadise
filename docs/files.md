@@ -147,6 +147,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/chickens.js` | Hens by the houses that keep them (a building's `hens`): they peck, wander and run from the bike. Looks only. |
 | `src/subtitles.js` | What people say, as subtitles: telling speech from the rest of a line or a toast (`parts`, `heard`), cutting it into pieces of about two lines (`pieces`), how long each stays. No rendering; main.js (`nextLine`, `sayPiece`) shows them. |
 | `src/trailfx.js` | Looks only: dirt, gravel or splash thrown up behind a sliding back tyre, and leaves falling under the trees (`woodsAt` in world.js), lying on the trail and blown up by the bike. Off the bike (games, on foot, lifts, flights, boats, a crash) `frame(dt, at)` keeps them falling round the camera. |
+| `src/petting.js` | Petting a cat on foot, as plain numbers: where the hand goes, what the cat makes of it, how long before it has had enough. No rendering; `petNow` and `petFrame` in activities.js have your body, animals.js and catwalk.js the cats. |
 | `src/animals.js` | Deer herds (`DEER` in venues.js) that graze, look up and bound off with their tails up, a cat by every building (`CATS`: names and seven coats) that loafs, naps, washes, scoots from a fast bike and comes to say hello to a stopped one (a cap per cat each restock, `state.catsMet`), and rabbits on open grass. A cat saying hello by the stopped bike takes a cat treat (Enter or d-pad; `state.treats`, a bag of 10 for 3 caps at the corner store and every workshop, topped up by unlimited inventory; Finn, 2026-12-19 and 2026-12-20) and rides along: on the basket's `userData.basket` spot from bikeMesh.js, or with no basket draped across your shoulders (`perch` from riderMesh.js, on the bike or on foot; not drawn in first person on the bike), until let out (it walks home, or turns up there once out of sight), the basket comes off, the bike goes over, or you start a game off the bike. Looks only. |
 | `src/creature.js` | How the small animals are made and posed (looks only): the frame they share, the cat, and posing. Knows nothing of any map, so a room with no world round it can have a cat. animals.js says what they do. |
 | `src/drops.js` | Fresh drops: which parts, kits and spares lie out now at which of `world.DROP_SPOTS`, from the map, the drop's number and the distance ridden. No rendering; main.js puts them in parcels (boxMesh.js). |
@@ -201,7 +202,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/study/sept.js`, `src/study/oct.js`, `src/study/race.js`, `src/study/nov.js`, `src/study/dec.js`, `src/study/jan.js`, `src/study/april.js`, `src/study/final.js` | Its eight chapters. |
 | `src/study/bach.js` | The prelude the cello plays, by the yard: notes and the bow. |
 | `src/water/story.js`, `src/water/places.js`, `src/water/kit.js`, `src/water/things.js` | Standing Water (docs/water-story.md), told by the machinery in src/second/: its chapters and steps, where its holes and ways are, the two sides and the holes between them, its things. |
-| `src/water/holes.js` | Its first chapter: Eight holes. |
+| `src/water/holes.js` | Its first chapter: Eight potholes. |
 | `src/water/night.js`, `src/water/soup.js`, `src/water/asked.js`, `src/water/real.js`, `src/water/twice.js`, `src/water/flat.js`, `src/water/eight.js` | Its chapters two to eight, in order: Night shift, Soup, Requests, A real one, Twice, Fill, Eight. |
 | `src/year/story.js`, `src/year/places.js`, `src/year/words.js`, `src/year/page.js` | Story mode (docs/story-mode.md), told by the machinery in src/second/: its parts and steps, where its ways and people are, every word said in it, and the page a chapter of the book opens on. |
 | `src/year/train.js` | Its carriage: seasons, passengers, the rain on the glass, the letter and the book; the ride out and the ride in. |
@@ -211,11 +212,20 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/year/pockets.js` | What is under the roll: your pockets, the bag's own things by kind, found parts, and your bike. |
 | `src/year/kit.js` | What every part on an island shares: who lives there, how they talk, a page held up to read, what is in your pockets. |
 | `src/year/day.js` | The second day on Little Ringham: the wrenches, the little lift, Mo's disc and Walt's rod, the station signal. |
+| `src/year/lenders.js` | Mo and Walt on Little Ringham, from the first evening: a first disc and a first rod for whoever stops. |
+| `src/year/sidelist.js` | What there is to do besides on Story mode's islands: where each begins, its spots, and when. Rules only. |
+| `src/year/sides.js` | The same thirteen as they are played, the counter for them, and the news that somebody will teach you. |
+| `src/year/sketch.js` | Wren's drawings: what is in front of you, drawn in pencil. |
+| `src/year/shelf.js` | The shelf by your shed, with a thing on it for each of what you have done besides. |
+| `src/year/learn.js`, `src/year/teachers.js` | The skill tree in Story mode: who teaches which branch and from when; how they look and what they ride. |
+| `src/treethings.js` | The 64 things that hang in the tree in place of apples (`things` in school.js and treeview.js). |
 | `src/year/lend.js` | What somebody with a thing to lend says, and whether their line on the list is open. Rules only. |
 | `src/year/nights.js` | The book read on: Standing Water's chapter two (`src/water/night.js`) as Story mode has it. |
 | `src/year/wren.js` | Wrenchberg in December: summer in a puddle, the gondola's cracked gear, Ferris's fire and the welder, over the lake with Edie and Frank. |
 | `src/year/soup.js` | The same for chapter three (`src/water/soup.js`), whole. |
 | `src/year/retold.js` | Has a scene of Standing Water's say some of its lines more plainly in Story mode, or not at all (`PLAIN` in words.js), while it runs. |
+| `src/year/flood.js` | A sheet of still water over a street or a town, with the other half of the year in it: the first evening's street and the thaw. |
+| `src/year/street.js` | The street under water on Story mode's first evening, and the drain you clear (docs/story-water.md). |
 | `src/year/rules.js` | The last page of the book: how the water works, drawn a piece more after each chapter (docs/story-mode.md). |
 | `src/year/harbor.js` | Last summer's fireworks in the harbor at New Year, and Wren in the boat, in the water's reflection only (docs/story-mode.md). |
 | `src/year/weld.js` | Welding: a crack and its bead, sparks, the torch that follows your stick. |
@@ -377,6 +387,8 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/spill.js` | Light that falls out of windows and doors onto the ground, painted on. Buildings of our own hand over `userData.spill`. |
 | `src/windowlight.js` | Which windows lay light on the street, on every island: a town's, a dressed house's, an inn's, Square Taper's painted ones; how far it goes and what stops it. |
 | `src/groundlook.js` | How the near ground is drawn: its layers with sharp edges (`LAYERS`, `layersFor`), how far a point is from each kind of path (`createGaps`), and the material that draws the edges and the rock's beds (`groundMaterial`). main.js `nearSteps` fills it. |
+| `src/chart.js`, `src/chart.webp` | The chart of every island the full map zooms out to: where each lies (`LAY`), what is at a place on it, the helicopter's ticket (no rendering); its picture, drawn by `tools/chart/`. |
+| `tools/chart/chart.py`, `tools/chart/land.mjs` | Draws `src/chart.webp` from the islands' own land; writes one island's land for it. |
 | `src/farland.js` | Far views: the whole map as one coarse mesh past the near tiles, the open sea and the other islands on the horizon, and the rule that keeps everything else culled where it always was (`CULL`). Looks only. |
 | `src/sky.js` | The sky dome (deep blue overhead, the fog's colour at the horizon, the sun's glow), the sun and moon you can see, the stars, cumulus heaps with flat bellies and their own shading, high cirrus; all ride with the camera, scaled with the view distance. It also patches three's fog and light chunks for every fogged material: drifting cloud shadows and haze lit by the sun (`LIGHT`). Looks only; main.js's `skyNow()` drives it. |
 | `src/onemesh.js` | Other people's bikes, rider and all, as nearly one mesh (`oneMesh`, asked for by `fuse(bike, true)` and `still(g, true)`): each corner says which moving thing it belongs to, and the shader looks up where that is. The things stay in the bike with nothing to draw, so poseBike moves and hides them as ever. Looks only. |
@@ -479,6 +491,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/dropout.js`, `tools/build_dropout.mjs`, `tools/dropout_parks.mjs` | Dropout, the skate island, what writes it (`stat` prints the grades), and the list of its parks. |
 | `src/highflange.js`, `tools/build_highflange.mjs`, `tools/highflange_parks.mjs` | High Flange, the hub island, what writes it (`stat` prints the grades), and the list of its parks. |
 | `src/viaduct.js`, `src/viaductMesh.js` | High Flange's railway on arches: its piers, deck and rails; how it looks, and the 4:10, the one train on it. |
+| `src/gearout.js` | Skis and skateboards out of your own bag as rules, no rendering: which rows there are, which work where you are, and why not. |
 | `src/crews.js` | The crews of High Flange as rules, no rendering: their missions in order, who is in, the lamps and how they slow the 4:10, who may get a board out. |
 | `src/deadPlatform.js` | The platform with no number up on the arches: boards, stair, clock, blank board, eight hooks, and the lamps on them (`crewLamp`, `hookAt`). |
 | `src/longroad.js`, `src/boardpack.js` | The Long Road crew about on High Flange: where they wait and stand, when they come past you. boardpack.js: the four of them, a road as a lane (`lane`), and somebody riding a board along it (`skater`). |

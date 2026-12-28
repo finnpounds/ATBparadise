@@ -22,6 +22,7 @@ export const RIDER = ['build', 'owned', 'true', 'kits', 'free', 'caps', 'setting
   'wheelsets', 'toolkit', 'trouble', 'troubleAt', 'groupRides', 'groupIn', 'groupN', 'tubeless', 'helped', 'fixed', 'camp', 'rested', 'wood',   // camp: the overnighters' kit and nights (campsite keys carry their map)
   'guide', 'photoLook', 'photos', 'fishing', 'boats', 'birds',   // photo.js: the field guide, the film look last used, pictures taken; fishing; boats (boats.js: the Oru, metres paddled and sailed); the birds' life list (birds.js)
   'kit', 'closet', 'look', 'dirt', 'outfits', 'bespoke',   // the rider's clothes and looks, and the outfits kept in the dresser (apparel.js), and what Matt is making you (bespoke.js)
+  'sides', 'teachers',   // Story mode's things to do besides: which you have been told of, and how far each is (year/sidelist.js), and who has said they'll teach you
   'smokeTricks',   // smoke tricks done and the one last picked (smoketricks.js)
   'skills',   // the skill tree (skills.js)
   'roll', 'wants', 'eaten', 'wheelKnown',   // Story mode's tools, what has asked for one, what was in your pockets (year/tools.js), and whether you have taken something in hand with R1 yet (activities.js)
@@ -245,4 +246,13 @@ export function settleLegs(settings) {
   const was = settings.strength, now = {};
   for (const id of Object.keys(FIRST)) if (Number.isFinite(was?.[id]) && was[id] !== 1 && was[id] !== FIRST[id]) now[id] = was[id] / FIRST[id];
   if (Object.keys(now).length) settings.strength = now; else delete settings.strength;
+}
+
+// The volume, 0 to 1. It is squared now (sound.js loudness): one set before that stays as far under the usual as it was, once a save. One that is missing or no
+// number is the usual: the stories read it so, and Explore was silent at every load with such a save, or couldn't start its sound at all (2026-12-27).
+const VOLUME = 0.6;
+export function settleVolume(settings) {
+  const v = Number.isFinite(settings.volume) ? settings.volume : null;
+  settings.volume = v === null ? VOLUME : settings.volSquared ? v : Math.round(Math.sqrt(0.6 * v) * 100) / 100;
+  settings.volSquared = true;
 }

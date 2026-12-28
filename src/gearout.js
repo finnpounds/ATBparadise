@@ -1,0 +1,15 @@
+// Skis and skateboards got out of your own bag, wherever you are (Finn, 2026-12-28: "you should be able to equip skis from inventory once you ski for the first time, same as the board"). Rules only: main.js
+// says how things are and does what is picked; the bag on foot (activities.js) and the parts screen's Carried tab (workshop.js) show the rows.
+export const BOARD_NOTE = { downhill: 'Long, low and steady: for the paved hills', cruiser: 'Small, with a tail: it ollies, and it carves', park: 'For the parks: pops highest, turns quickest' };
+
+// Yours from the first time you were on either, and then on every island (state.ski and state.skate go with the rider). A tin of wax alone (lastchair.js) is not having skied.
+//   at: { on: 'ski', 'skate' or null, board: the kind under you, still, busy, snow, paved }
+// Returns [{ id, kind, icon, name, note, on, can }]: where `can` is false the note says why.
+export function gearOut(state, at, boards, name) {
+  const out = [], first = at.on && !at.still ? 'Stop first' : at.busy ? 'Finish what you are doing first' : '';
+  const add = (o, on, lies, missing, about) => out.push({ ...o, on, can: !first && (on || lies),
+    note: on ? first ? 'Under your feet. Stop first to take them off' : 'Under your feet. Take them off, and the bike is here' : first || (lies ? about : missing) });
+  if (state.ski?.told || state.ski?.runs) add({ id: 'ski', icon: '⛷️', name: 'Skis' }, at.on === 'ski', at.snow, 'No snow here now. They work anywhere it lies: in winter, and all year on a glacier', 'Put them on right here');
+  if (state.skate) for (const kind of boards) add({ id: 'skate', kind, icon: '🛹', name: name(kind) }, at.on === 'skate' && at.board === kind, at.paved, `${BOARD_NOTE[kind]}. It needs pavement under it: there is none right here`, BOARD_NOTE[kind]);
+  return out.map(o => o.id === 'skate' ? { ...o, note: o.note.replace('take them off', 'get off').replace('Take them off', 'Get off') } : o);
+}

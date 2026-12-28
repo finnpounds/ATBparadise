@@ -5,6 +5,7 @@
 // clock, no fail, walk off whenever. A branch all red, and its teacher comes by one evening to hang something on it; all eight, and they
 // all come. skills.js has the rules, treespot.js the places, schoolrides.js the riding, skilltree.js the tree.
 import * as THREE from 'three';
+import { thingName } from './treethings.js';
 import { buildBike, poseBike, disposeBike, fuse } from './bikeMesh.js';
 import { still } from './partMesh.js';
 import { person, keeper, live, act, doing } from './peopleMesh.js';
@@ -45,16 +46,17 @@ const ROUND = [['june', 'Look at it. You can’t see the wires at all.'], ['kai'
   ['remy', 'So what’s next? Kidding. Nothing’s next. That’s the good part.'], ['ola', 'This is kos. This is exactly what I mean when I say it.'], ['sam', 'I brought chips. I ate the chips.'], ['bea', 'Somebody’s going to ask you to teach them now. You know that, right?'],
   ['dez', 'Anyone going to eat those apples? No? Nobody? I’m going to eat one of those apples.']];
 
-export function createSchool({ state, scene, riders, here, sound, speak, lesson, toast, save, day, night, look, talks, pad, touch, menu, quiz, retune, watching, compass }) {
+export function createSchool({ state, scene, riders, here, sound, speak, lesson, toast, save, day, night, look, talks, pad, touch, menu, quiz, retune, watching, compass, story = null, things = false }) {
   const V = (x, y, z) => new THREE.Vector3(x, y, z), T = () => skills.tree(state), L = () => skills.learning(state);
   const cam = tallView(new THREE.PerspectiveCamera(50, 1, 0.1, 6000)), gaze = V(0, 0, 0), at = V(0, 0, 0), low = V(0, 0, 0), m4 = new THREE.Matrix4(), UP = V(0, 1, 0), toQ = new THREE.Quaternion(), stand = V(0, 0, 0);
   const cast = new Map();                                     // who is here: id -> { id, r, me, parked, x, z, face, ... }
   let yard = null, yardKey = '', yardAt = 0, blend = 0, eyeOn = false, fovTo = 50, show = null, seen = null, fire = null, round = null, hung = null, lately = 0, built = false, step = 0, wide = false;
 
+  // story: Story mode's people in the teachers' places, and only those you have helped (year/teachers.js): a branch nobody teaches yet is bare.
   // ---- The tree in the yard ----
   const day0 = () => state.day?.k ?? 0;
-  const apples = () => skills.BOUGHS.map(b => b.skills.map(q => skills.eaten(state, q.id) ? -1 : skills.looks(state, q)));
-  const drawn = () => treeMesh({ got: apples(), hung: T().gifts ?? [], ...dressFor(look(TREE?.x ?? 0, TREE?.z ?? 0)) });
+  const apples = () => skills.BOUGHS.map(b => b.skills.map(q => skills.eaten(state, q.id) || story?.why(q) ? -1 : skills.looks(state, q)));
+  const drawn = () => treeMesh({ things: things && skills.BOUGHS.map(b => b.skills.map(q => q.id)), got: apples(), hung: T().gifts ?? [], ...dressFor(look(TREE?.x ?? 0, TREE?.z ?? 0)) });
   const keyNow = () => JSON.stringify([apples(), T().gifts ?? [], Object.values(dressFor(look(TREE.x, TREE.z))).map(v => typeof v === 'number' ? Math.round(v * 12) : v), day0()]);
   function yardTree(dt, far) {
     if (far > 200) { if (yard) { dispose(yard); yard = null; } return; }
@@ -73,14 +75,16 @@ export function createSchool({ state, scene, riders, here, sound, speak, lesson,
   // With their bike: at `bike`, or leant near by; without it (null) when there are eight of them.
   const lean = p => { for (let k = 0; k < 12; k++) { const a = p.face + Math.PI + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.5, x = p.x + Math.sin(a) * 1.9, z = p.z + Math.cos(a) * 1.9; if (!world.blocked(x, z, 0, ground(x, z), 0.7) && Math.abs(ground(x, z) - ground(p.x, p.z)) < 0.7) return { x, z, heading: a + Math.PI / 2 }; } return null; };
   function bring(id, spot, bike = lean(spot)) {
-    const have = cast.get(id);
+    const have = cast.get(id), as = story?.actor(id);
     if (have) return have;
+    if (as && !as.build) bike = null;
     if (built) return null;                                   // one body a frame
     const i = riders.riders.findIndex(r => r.id === id), r = riders.riders[i] ?? null;
     if (r && (r.group || r.race || r.at?.joined || r.goal === 'race')) return null;   // busy with you, or racing: they come when it's done
     built = true;
-    const me = r ? person(someone(i + 1)) : keeper(0x3f6b4f, false), c = { id, i, r, me, x: spot.x, z: spot.z, face: spot.face ?? 0, parked: null, ride: null, off: null, name: TEACHER[id] };
+    const me = as ? person(as.who) : r ? person(someone(i + 1)) : keeper(0x3f6b4f, false), c = { id, i, r: as ? { as } : r, me, x: spot.x, z: spot.z, face: spot.face ?? 0, parked: null, ride: null, off: null, name: TEACHER[id] };
     scene.add(me); cast.set(id, c);
+    if (as && bike) { c.bike = { ...bike }; c.parkSoon = true; }
     if (r) {
       const b = bike ?? { x: spot.x, z: spot.z, heading: spot.face ?? 0 };
       r.broken = null; riders.gather(r, b.x, b.z, b.heading, [spot.x, spot.z]);
@@ -89,7 +93,7 @@ export function createSchool({ state, scene, riders, here, sound, speak, lesson,
     }
     return c;
   }
-  const bikeOf = (c, rider) => (rider ? fuse : still)(buildBike(PRESETS[c.r.rig], { rider, who: someone(c.i + 1), lite: true }), true);
+  const bikeOf = (c, rider) => { const as = c.r.as, g = (rider ? fuse : still)(buildBike(as?.build ?? PRESETS[c.r.rig], { rider, who: as?.who ?? someone(c.i + 1), lite: true }), true); if (as) g.scale.setScalar(as.k); return g; };
   function park(c) {
     const b = c.bike;
     if (!c.parked) { c.parked = bikeOf(c, false); c.parked.matrixAutoUpdate = true; c.parked.rotation.order = 'YXZ'; scene.add(c.parked); }
@@ -105,7 +109,7 @@ export function createSchool({ state, scene, riders, here, sound, speak, lesson,
     cast.delete(id);
     scene.remove(c.me); c.me.traverse(o => o.geometry?.dispose());
     for (const g of [c.parked, c.ride]) if (g) { scene.remove(g); disposeBike(g); }
-    if (c.r) { c.r.school = null; riders.leave(c.r); }
+    if (c.r && !c.r.as) { c.r.school = null; riders.leave(c.r); }
     if (show?.c === c) { show = null; eyeOn = false; }
     if (seen === c) seen = null;
   }
@@ -246,9 +250,9 @@ export function createSchool({ state, scene, riders, here, sound, speak, lesson,
   }
 
   // ---- Evenings: something for the tree, and everybody round it ----
-  const due = () => TREE ? (T().hung ?? []).map(id => BOUGHS.findIndex(b => b.id === id)).filter(k => k >= 0 && !(T().gifts ?? []).includes(k)) : [];
+  const due = () => TREE && !story ? (T().hung ?? []).map(id => BOUGHS.findIndex(b => b.id === id)).filter(k => k >= 0 && !(T().gifts ?? []).includes(k)) : [];
   const evening = () => { const h = state.clock ?? 12; return !state.settings.daynight || h >= 17 || h < 2; };
-  const party = () => TREE && !due().length && T().all && !T().partied;
+  const party = () => TREE && !story && !due().length && T().all && !T().partied;
   function stepEvening(dt, far) {
     const ks = due(), y = here();
     if (hung || round) {
@@ -365,9 +369,11 @@ export function createSchool({ state, scene, riders, here, sound, speak, lesson,
   // The tree looked at close up: whoever stands before it steps out of the picture.
   function aside(on) { for (const c of cast.values()) if (!on || (TREE && Math.hypot(c.x - TREE.x, c.z - TREE.z) < 7)) { if (c.me.visible !== !on && c !== show?.c) c.me.visible = !on; if (c.parked && c !== show?.c) c.parked.visible = !on; } }
   return {
-    aside, frame, eye, offer, tree: () => yard, fresh: drawn, fire: () => fire?.at ?? null, watching: () => eyeOn, holding: () => !!show && !show.over,
-    yardHere: (x, z, near = 6) => !!TREE && (() => { const s = Math.sin(TREE.face), c = Math.cos(TREE.face), a = x - TREE.x, b = z - TREE.z, v = a * s + b * c, u = a * c - b * s; return Math.abs(u) < 3.2 && v > 0 && v < near; })(),
-    why: q => skills.cant(state, q, has(q, state)),
+    aside, frame, eye, offer, tree: () => yard, plant() { if (TREE) { yardAt = 9; yardTree(1, 0); } },      // plant: drawn now, for a scene that stands by it
+    fresh: drawn, fire: () => fire?.at ?? null, watching: () => eyeOn, holding: () => !!show && !show.over,
+    yardHere: (x, z, near = 6) => !!TREE && (!story || story.on()) && (() => { const s = Math.sin(TREE.face), c = Math.cos(TREE.face), a = x - TREE.x, b = z - TREE.z, v = a * s + b * c, u = a * c - b * s; return Math.abs(u) < 3.2 && v > 0 && v < near; })(),
+    why: q => story?.why(q) || skills.cant(state, q, has(q, state)),
+    story, shows: () => !story || story.on(), here: name => [...cast.values()].some(c => c.name === name), away() { for (const id of [...cast.keys()]) release(id); },
     where(q) { const h = here(), p = placeFor(q, h.x, h.z, state); return p ? { d: Math.hypot(p.x - h.x, p.z - h.z), dir: compass(p.x - h.x, p.z - h.z) } : null; },
     learn(q) {
       const p = here();
@@ -392,8 +398,8 @@ export function createSchool({ state, scene, riders, here, sound, speak, lesson,
     events(list) {
       for (const e of list) {
         const q = e.skill, c = q && cast.get(q.bough.who), who = q && TEACHER[q.bough.who];
-        if (e.kind === 'green') toast(`On your tree: ${q.name}, a small green apple.`, 3.5);
-        if (e.kind === 'red') { toast(`On your tree: ${q.name} has gone red. You’ve got that down.`, 4.5); sound.pickup(); }
+        if (e.kind === 'green') toast(things ? `On your tree: ${thingName(q.id)}, for ${q.name.toLowerCase()}.` : `On your tree: ${q.name}, a small green apple.`, 3.5);
+        if (e.kind === 'red') { toast(things ? `On your tree: ${thingName(q.id)}, painted now. You’ve got ${q.name.toLowerCase()} down.` : `On your tree: ${q.name} has gone red. You’ve got that down.`, 4.5); sound.pickup(); }
         if (e.kind === 'step') { toast(`${q.name}: ${e.got} of ${e.of}`, 2.5); if (c) act(c.me, 'nod'); if (q.quiz) quiz(); }
         if (e.kind === 'learnt') {
           const y = here(), near = c && Math.hypot(c.x - y.x, c.z - y.z) < 60;
@@ -401,7 +407,7 @@ export function createSchool({ state, scene, riders, here, sound, speak, lesson,
           sound.coin(); toast(`${q.name}: learnt.${e.pay ? ` +${e.pay} caps` : ''}`, 4);
           said(q, q.keep, near ? '' : '📱 A text');
         }
-        if (e.kind === 'bough') toast(`Every apple on the ${e.bough.name.toLowerCase()} branch is red. +${e.pay} caps. ${TEACHER[e.bough.who]} says they’ll come by one evening.`, 7);
+        if (e.kind === 'bough') toast(`Every ${things ? 'thing' : 'apple'} on the ${e.bough.name.toLowerCase()} branch is ${things ? 'painted' : 'red'}. +${e.pay} caps. ${TEACHER[e.bough.who]} says they’ll come by one evening.`, 7);
         if (e.kind === 'all') toast(`The whole tree. All 64. +${e.pay} caps.`, 7);
       }
       if (list.length) save();

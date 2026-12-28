@@ -380,7 +380,7 @@ export function tick(s, at, ride, ev = {}, pad = false, touch = false) {
       s.caps += l.pay ?? 0;
       out.push({ kind: 'done', goal: l.goal, pay: l.pay ?? 0 });
       nextLesson(s);
-      if (lessonsDone(s)) out.push({ kind: 'say', who: '', chapter: 'First ride done', goal: 'That is all you need', text: 'Wheelies, spins and flips are under Learn tricks, in the notebook on the pause menu, whenever you feel like it.' });
+      if (lessonsDone(s)) out.push({ kind: 'say', who: '', chapter: 'First ride done', goal: 'That is all you need', text: 'Wheelies, spins and flips are under Learn tricks, in the notebook on the pause menu, whenever you feel like it.' + (s.roam ? ' Every island is open. The passport, on the pause menu, says what is on each and takes you there.' : '') });
       s.learnBase = { odo: s.odo ?? 0 };
       for (const k in ev) ev[k] = 0;        // the next lesson counts from here
     }
@@ -444,6 +444,10 @@ function sideTick(s, st, spoke, pad, touch) {
   if (!list.length) return out;
   sidesDone(s, out);
   const sd = s.side;
+  if (s.roam) {                              // Explore, open: every side quest is there to pick, and nobody calls out about one
+    for (const q of list) if (q.after && !sd.on[q.id] && !sd.done.includes(q.id)) sd.on[q.id] = tally(s);
+    return out;
+  }
   if (spoke && !st) sideWait = Math.max(sideWait, HUSH);
   if (--sideWait > 0 || spoke) return out;
   const next = list.find(q => !sd.on[q.id] && !sd.done.includes(q.id) && q.after && passed(s, st, q.after));
