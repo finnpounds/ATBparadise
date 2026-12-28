@@ -30,6 +30,7 @@ Cloud saves, the main menu and three saves, rides and games with friends.
   (maps.js), no longer `SAVE_TAG === ''`. The account's one row carries all three (`exportAll`: the first as before, the others under
   `slots`), so a row from an old page leaves 2 and 3 alone. Saved rigs are shared by all three; the photo album shows the save's own.
   Export, Import and Start a new game work on the save being played. The Stories design is a doc in the project. Not played by Finn.
+  Since 2026-12-28 it also has Kendama (kendama.md). Kingpin Pass and Ski Four Winds show on localhost only (Finn: "hide longboard and ski simulator links in the site main menu. I'll use localhost for tweaks from here on"; `DESK` in menu.js); `?board` and `?ski` still open them on the site.
 - Riding with friends (Finn, 2026-12-20: "a simple version of this. I want 4 players ... drop items and other people pick them up"):
   Pause menu › Ride with friends › Invite friends hosts a ride on this device and copies a link (`…/#ride=CODE`); friends anywhere open
   it and join (no accounts). The relay (Supabase Realtime broadcast on Finn's `cksim-rooms` project, channel `altbike-CODE`, the
