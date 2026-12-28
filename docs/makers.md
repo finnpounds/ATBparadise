@@ -7,6 +7,8 @@ The world's own bike companies, what they call their parts, and how good each pa
   different companies, like real life, and different groupsets of different ages and all that, and also the full blue lug equivalents of accessories and such. like a hyper real version of atb building. could
   really deepen the world, have factories and workshops for all the brands, collabs, the whole nine yards"). **Live** since 2026-12-28 (Finn, 20:36Z, asked whether the made-up names go live: "yes. go for it.").
   - **Switch**: `BRANDS` in `src/makers.js` is always on. `REALNAMES=1` turns it off for node only, to compare with before. Turning it on moved nothing: with and without, what world.js and venues.js hold on the whole land
+  - **No real frame name is left** (Finn, 2026-12-28: "No more real frame names in the game. Looks are fine"): not Finn's own old bikes either; they keep their looks. An old save, a saved build and a shared link have the old names written in them:
+    `renamed` in brands.js puts the new ones in as they load. A name somebody typed stays. The stories' folders count too: check.mjs reads every file under `src/` for a real name.
     was compared on all 18 maps on 2026-12-28, and only the eight makers' places (docs/trade.md), the plants under them and the drops' colors differ. The game with the real names and the old models is kept on Finn's Mac
     (`Games/AltBike real names`, commit 934d8600), at Finn's wish.
   - **A name is one line.** `src/makers.js` has the makers (name, island, town, years, what they make, their story, their usual grade); `src/partnames.js` has a line a part, `id=New name*grade`. **Ids never change**, so saves,

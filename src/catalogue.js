@@ -1705,10 +1705,10 @@ const WIDE_KIT = { drivetrain: 'shimano-deore-m6100', brakes: 'avid-bb7-mtb', le
 export const WIDE = {
   'Beach 29+': { ...WIDE_KIT, frame: 'surly-krampus', tyres: 'surly-knard', rims: 'surly-rabbit-hole', hubs: 'hope-pro-2-evo', drivetrain: 'shimano-deore-m6000-2x', stem: 'salsa-guide', bars: 'velo-orange-seine' },
   'Dune 27.5+': { ...WIDE_KIT, frame: 'tumbleweed-prospector', tyres: 'wtb-ranger-plus', rims: 'wtb-scraper-i45', hubs: 'dt-swiss-350-boost', stem: 'thomson-elite-x4', bars: 'jones-loop-h-bar', framebag: 'revelate-tangle' },
-  'Snow Pugsley': { ...WIDE_KIT, frame: 'surly-pugsley', tyres: 'surly-nate', rims: 'surly-large-marge', hubs: 'hope-pro-2-evo', drivetrain: 'shimano-deore-m6000-2x', stem: 'thomson-elite-x4', bars: 'jones-h-bar', cargo: 'surly-8-pack' },
+  'Winter Snowplow': { ...WIDE_KIT, frame: 'surly-pugsley', tyres: 'surly-nate', rims: 'surly-large-marge', hubs: 'hope-pro-2-evo', drivetrain: 'shimano-deore-m6000-2x', stem: 'thomson-elite-x4', bars: 'jones-h-bar', cargo: 'surly-8-pack' },
   'Loop bar 29+': { ...WIDE_KIT, frame: 'jones-plus-lwb', tyres: 'teravail-coronado', rims: 'velocity-dually', hubs: 'dt-swiss-350-boost', stem: 'thomson-elite-x4', bars: 'jones-loop-h-bar', cargo: 'revelate-sweetroll' },
-  'Glacier Mukluk': { ...WIDE_KIT, frame: 'salsa-mukluk', tyres: '45nrth-dillinger-4', rims: 'surly-marge-lite', hubs: 'dt-swiss-350-big-ride', stem: 'salsa-guide', bars: 'velo-orange-seine' },
-  'Ice Cream Truck': { ...WIDE_KIT, frame: 'surly-ice-cream-truck', tyres: 'surly-bud', rims: 'surly-marge-lite', hubs: 'hope-fatsno-197', stem: 'thomson-elite-x4', bars: 'sklar-pbj' },
+  'Glacier Long Johns': { ...WIDE_KIT, frame: 'salsa-mukluk', tyres: '45nrth-dillinger-4', rims: 'surly-marge-lite', hubs: 'dt-swiss-350-big-ride', stem: 'salsa-guide', bars: 'velo-orange-seine' },
+  'Popsicle Van': { ...WIDE_KIT, frame: 'surly-ice-cream-truck', tyres: 'surly-bud', rims: 'surly-marge-lite', hubs: 'hope-fatsno-197', stem: 'thomson-elite-x4', bars: 'sklar-pbj' },
 };
 
 // The three "My ..." rigs are read off Finn's photos; parts that couldn't be made out are the closest match.

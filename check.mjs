@@ -1358,11 +1358,14 @@ if (!process.env.MAP) {
   expect(BRANDS && PARTS.frame[0].real === 'GT' && PARTS.frame[0].brand !== 'GT', 'the made-up makers are not on');
   // Nobody says a real maker's name (docs/makers.md): lines of talk, notes and signs. The files left out hold the names from before, which are swapped as the game loads.
   {
-    const REAL = /\b(Shimano|SunTour|Suntour|SRAM|Campagnolo|Rivendell|Surly|Crust (?!birch)|Specialized|Cannondale|Bridgestone|Raleigh|Schwinn|Salsa|Velo Orange|Chris King|White Industries|Phil Wood|Paul Comp|Klampers?|Nitto|Sugino|MKS|Panaracer|Maxxis|Schwalbe|WTB|Rene Herse|Ultradynamico|SimWorks|Mafac|Dia-Compe|Deore|XTR|Dura-Ace|Karakoram|Romanceür|Rockhopper|Stumpjumper|Cross-Check|Blue Lug)\b/;
+    const REAL = /\b(Shimano|SunTour|Suntour|SRAM|Campagnolo|Rivendell|Surly|Crust (?!birch)|Specialized|Cannondale|Bridgestone|Raleigh|Schwinn|Salsa|Velo Orange|Chris King|White Industries|Phil Wood|Paul Comp|Klampers?|Nitto|Sugino|MKS|Panaracer|Maxxis|Schwalbe|WTB|Rene Herse|Ultradynamico|SimWorks|Mafac|Dia-Compe|Deore|XTR|Dura-Ace|Karakoram|Romanceür|Rockhopper|Stumpjumper|Hardrock|Zaskar|Pugsley|Mukluk|XO-1|Mt\. Hood|Crisscross|Hillborne|Atlantis|Cross-Check|Blue Lug)\b/;
     const { readdirSync, readFileSync } = await import('node:fs'), dir = new URL('src/', import.meta.url), says = [];
-    for (const f of readdirSync(dir)) if (f.endsWith('.js') && !/^(catalogue|completes|brands|partnames|shopkeep)\.js$/.test(f))
-      for (const [i, line] of readFileSync(new URL(f, dir), 'utf8').split('\n').entries()) if (line.length < 4000 && !/^\s*(\/\/|\*)/.test(line))
+    for (const f of readdirSync(dir, { recursive: true })) if (f.endsWith('.js') && !/^(catalogue|completes|brands|partnames|shopkeep)\.js$/.test(f))
+      for (const [i, line] of readFileSync(new URL(f, dir), 'utf8').split('\n').entries()) if (line.length < 40000 && !/^\s*(\/\/|\*)/.test(line))
         for (const m of line.replace(/\s\/\/ .*$/, '').matchAll(/'((?:[^'\\]|\\.)*)'|"([^"]*)"|`([^`]*)`/g)) { const s = m[1] ?? m[2] ?? m[3]; if (/\w[\w’',.]* [^\s×]+ \S+/.test(s) && REAL.test(s)) says.push(`${f}:${i + 1} "${s.slice(0, 60)}"`); }
+    // Nor is one left in an old save: a kept bike, a photo and a set of wheels, by their new names; what somebody typed stays.
+    const { renamed } = await import('./src/brands.js'), was = renamed({ garage: [{ name: '1992 GT Karakoram', build: { frame: 'gt-karakoram-92' } }, { name: 'My Hardrock' }], wall: [{ name: '1994 Bridgestone XO-1' }] });
+    expect(was.garage[0].name === '1992 Threecorner Cordillera' && was.garage[0].build.frame === 'gt-karakoram-92' && was.garage[1].name === 'My Hardrock' && was.wall[0].name === '1994 Archway Hugs', `old names in a save: ${JSON.stringify(was)}`);
     expect(!says.length, `a real maker's name is said: ${says.join('; ')}`);
   }
   // The six groupsets (setparts.js) and those of other years (yearparts.js), each on a bike with its own hub: every part of the box goes on, and nothing in it pulls the wrong cable for the rest.
@@ -2375,7 +2378,7 @@ console.log('\nHandling:');
         }
         return [before - after, up, calm, sane];
       };
-      const fat = WIDE['Ice Cream Truck'] ?? Object.values(WIDE).at(-1), thin = PRESETS['My Flirtateür'];
+      const fat = WIDE['Popsicle Van'] ?? Object.values(WIDE).at(-1), thin = PRESETS['My Flirtateür'];
       const [nl, sl, fl] = [thin, STOCK, fat].map(x => over(x, LOG)), [nr, sr, fr] = [thin, STOCK, fat].map(x => over(x, ROCK));
       const still = createBike(0, 0, 0, LOG); for (let t = 0; t < 2; t += DT) { stepBike(still, { pedal: 0, brake: 0, steer: 0 }, DT, LOG); stepTyres(still, DT, LOG); }
       console.log(`  tyres (narrow, stock, fat): over an 18 cm rock at 20 km/h lose ${[nr, sr, fr].map(v => (v[0] * 3.6).toFixed(1)).join(', ')} km/h; past a log they bounce ${[nl, sl, fl].map(v => (v[1] * 100).toFixed(1)).join(', ')} cm and settle in ${[nl, sl, fl].map(v => v[2].toFixed(1)).join(', ')} s; up 25% for a minute, ${w1.shifts - was} shifts in the second half`);

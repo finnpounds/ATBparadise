@@ -301,7 +301,7 @@ import { layGrinds, railFor } from './grindspots.js';
 import { buildGrinds, createSparks } from './grindMesh.js';
 import * as US from './units.js';
 import { tallView, tallPhone } from './upright.js';
-import { gradeWord } from './brands.js';
+import { gradeWord, renamed } from './brands.js';
 layUndergrowth();         // more grows beside the plants, bushes and trees there are (flora.js): first, so that all that is laid after clears it as it clears the rest
 world.clearLiftLines();   // every module has placed its things round the trees: now the late lifts' lines are cleared (world.js)
 world.layLateTrails();    // trails routed after the map was made (the way down from the Kasumi Chair), before the benching so they get it too
@@ -7361,7 +7361,7 @@ function offerWords() {
 
 // A shared build (share.js): a link with #bike= puts it in your rigs (the parts screen's list) and offers to ride it now.
 {
-  const code = fromHash(location.hash), got = code && decode(code);
+  const code = fromHash(location.hash), got = code && renamed(decode(code));
   if (code) history.replaceState(null, '', location.pathname + location.search);
   if (got) {
     const name = `Shared: ${got.name || nameOf(got.build)}`.slice(0, 40), rigs = JSON.parse(localStorage.getItem('altbike.rigs') || '{}');

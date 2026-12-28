@@ -539,7 +539,7 @@ fat-chance-yo-eddy-91=Attaboy Murray!`,
   cryptid: `
 yeti-fro-91=F.R.B.`,
   morgana: `
-merlin-mountain-90=Mountain`,
+merlin-mountain-90=Bare Mountain`,
   egret: `
 ibis-mojo-93=No Regrets`,
   gross: `
