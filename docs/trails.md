@@ -107,6 +107,9 @@ Benching, width and corners, bike parks, pump tracks, flow zones, sprints, trail
   work is a stroke per press of ✕/Space (held, one every 0.45 s): 16 to saw out deadfall (a Silky Pocketboy saw), 22 to armour a mud hole
   with stone (a McLeod; the tread becomes `rock`), 36 to dig a 12 m, 1 m table (`digJump`, drawn by rebuilding the ground tiles). Tools are
   supplies at every workshop, bought once (`state.tools`); jobs pay 3, 2 and 5 caps once and stay done (`state.trail`). Book tab counts them.
+- **A bridge's side is as high as it is drawn (2026-12-28).** Finn: "the collision boxes on bridge railings are far too high". They were solid to the sky. Now (`SIDES`, `sideOf`, world.js) a footbridge, a span, a bridge over a gap and a moving bridge stop you up to about 3 ft 8 in, stone and brick parapets 3 ft 2 in, a boardwalk's
+  rope 3 ft 4 in, an iron truss 9 ft; a covered bridge's boarded sides still to the roof and over. The harbour quay's rail the same, 3 ft 7 in. The bike, a horse, feet and whatever flies all go by it, and the camera; asked about with no height, a side is solid as before, so nothing placed moves. `check.mjs` rides a bike and a horse into every bridge at speed.
+  High enough over one you do come off it: a bike needs 3 ft 8 in of air for that. If a bridge is drawn differently, change its line in `SIDES`.
 - Nothing below a deck is in the way on top of it (2026-12-26, found while making crashes forgiving). Rocks, logs and roots were measured from the deck over them, so a river's boulders
   stopped or lifted a bike up on five bridges (two on Homespoke, two on Little Ringham, one on Wrenchberg). `below` in world.js: what stands on its own ground with its top under the boards is
   not there to the wheels (`bikeBlocked`, `rockUnder`) or the feet (`walkBlocked`, `standOn`); one that comes up through them is, as the 46 cm one in sight on the end of Pond Loop Bridge. `blocked`, which places
