@@ -6773,7 +6773,7 @@ function skateFrame(dt, pad, now) {
   state.wind ??= freshWind(); riding.blow(dt, state.wind);
   const got = boardStep(dt, pad?.pad, held, i);
   if (got.tricks.length) tricks(got.tricks);
-  magicMesh.board(dt, skating.hovering() && !skating.board()?.air && Math.hypot(bike.vx, bike.vz) > 1, skating.shoving);
+  magicMesh.board(dt, skating.hovering() && (!line.n || skating.shoving) && !skating.board()?.air && Math.hypot(bike.vx, bike.vz) > 1, skating.shoving);
   const { marks, speed } = roundYou(dt, pad, now);
   boardView(dt, pad?.pad, held);
   hud.textContent = `${US.mph(speed)} mph · ${skating.words()}`;

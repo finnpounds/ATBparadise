@@ -45,7 +45,7 @@ export function createBikeMagicMesh({ scene, world, bike, magic }) {
     line(dt, x, y, z, vx, vz, n, own) {
       const v = Math.hypot(vx, vz), step = Math.max(0.75, v * dt);
       if (n && v > 2 && (run -= v * dt) <= 0) {
-        run = 0.75; const a = Math.atan2(vx, vz), sx = Math.sin(a), sz = Math.cos(a);
+        run = 0.72; const a = Math.atan2(vx, vz), sx = Math.sin(a), sz = Math.cos(a);
         for (let i = 0; i < n; i++) { const o = (i - (n - 1) / 2) * 0.17; lastX = x - sx * (0.9 + step) - sz * o; lastZ = z - sz * (0.9 + step) + sx * o; lay(x - sx * 0.9 - sz * o, y + 0.07 + 0.004 * i, z - sz * 0.9 + sx * o, a, col.setHex(LINES[i]), 0.34); }
       }
       if (own) drawn(dt);
