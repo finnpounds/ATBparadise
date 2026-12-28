@@ -18,6 +18,8 @@ const feet = m => Math.floor(m * FT + 0.5);
 const times = (s, id) => s.skills?.n?.[id] ?? 0;                          // how often the apple tree has counted something done (skills.js)
 const longest = s => feet(Math.max(0, ...Object.entries(s.fieldBest ?? {}).filter(([id]) => DISCS[id]).map(([, m]) => +m || 0), times(s, 'back') ? 45.7 : 0));
 
+const flown = s => feet(s.things?.flown ?? 0);              // metres every disc you let go of has flown, since 2026-12-28 (activities.js)
+export const armOf = s => ['arm1', 'arm2', 'arm3'].filter(id => uses(s, 'disc', id)).length;      // steps of arm speed (throws.js armMore)
 const DISC = { id: 'disc', name: 'Disc', icon: '🥏', color: '#a78bfa', magic: 'steer', skills: [
   { id: 'throw', name: 'A good throw', say: 'Throw a disc 100 ft', needs: [], got: s => [longest(s), 100], unit: 'ft' },
   { id: 'putt', name: 'Chains', say: 'Sink a putt from 30 ft or more, on any course', needs: ['throw'], got: s => [times(s, 'putt'), 1] },
@@ -25,6 +27,9 @@ const DISC = { id: 'disc', name: 'Disc', icon: '🥏', color: '#a78bfa', magic: 
   { id: 'fore', name: 'Forehand', say: 'Throw a forehand 120 ft, on any course', needs: ['throw'], got: s => [times(s, 'fore'), 1], flick: 1, gives: 'Come out of a teleport flying: a running leap, the way the disc went', how: (p, t) => `Hold ${p ? '✕' : t ? 'Hop' : 'Space'} as the disc lands` },
   { id: 'round', name: 'A whole round', say: 'Play a disc golf course from the first hole to the last', needs: ['putt'], got: s => [s.discBest || Object.values(s.discCourses ?? {}).some(c => c?.discBest) ? 1 : 0, 1] },
   { id: 'long', name: 'All the way', say: 'Throw a disc 300 ft. A driver helps, and so does a hill', needs: ['fore'], got: s => [longest(s), 300], unit: 'ft' },
+  { id: 'arm1', name: 'Arm speed', say: 'Throw discs 2,500 ft in all', needs: ['throw'], got: s => [flown(s), 2500], unit: 'ft', flick: 1, gives: 'A faster arm: full power throws go harder, drivers most of all', how: () => 'Less power gives you your old throws' },
+  { id: 'arm2', name: 'Faster arm', say: 'Throw discs 8,000 ft in all', needs: ['arm1'], got: s => [flown(s), 8000], unit: 'ft', flick: 1, gives: 'Faster again. A fast disc can take it, a putter turns over' },
+  { id: 'arm3', name: 'Cannon arm', say: 'Throw discs 20,000 ft in all', needs: ['arm2'], got: s => [flown(s), 20000], unit: 'ft', flick: 1, gives: 'As fast as the pros: 78 mph with a driver' },
   { id: 'steer', name: 'Steer it in the air', say: 'Light the three under it', needs: ['round', 'warp', 'long'], got: () => [1, 1], flick: 1, gives: 'On teleport, the stick bends the disc as it flies, with you behind it', how: p => `Left and right to turn it, ${p ? 'up and down' : 'W and S'} to climb and dive` } ] };
 
 // The bike's (Finn, 2026-12-28: "some for the bike as well"; "skill tree for bike as well"). What it unlocks is in bikemagic.js; how many feet and mph is a guess.

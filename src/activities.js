@@ -59,6 +59,7 @@ import { hasTeleport, canSteer, steer, landAt, onLine, FLIES } from './teleport.
 import { litCount, nextIn, soFar, treeOf, lit, isOpen as treeOpen, unlocked, uses, onHold } from './thingtrees.js';
 import { createKendamaMagic } from './kendamaMagic.js';
 import { quickReach } from './brass.js';
+import { armOf } from './thingtrees.js';
 import { powerAt, loftAt, HOT, AIM, HOLD as WHEEL_HOLD, FULL, REACH, quickGun, crosshairOn, shotAt, slotAt, makeWheel } from './quickhands.js';
 import { riderScale, remarkOn } from './apparel.js';
 import { loadWords } from './packing.js';
@@ -1581,9 +1582,12 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     save();
   }
   // Lets go of the disc on a line { from, at, yaw, pitch, power, bank, hand, wind }.
+  // Steps of arm speed (thingtrees.js): on your own throws; never in a game with or against anybody, nor on a putt.
+  const armNow = (putt = false) => putt || versus || fg || mode?.friends ? 0 : armOf(state);
+  const flownOn = d => { const T = state.things ??= { said: [] }; T.flown = (T.flown ?? 0) + d; };
   function sendOff(o) {
     mode.from = o.from;
-    mode.disc = launch('disc', ...o.at, o.yaw, o.pitch, o.power, disc(), { bank: o.bank, hand: o.hand, wind: o.wind });
+    mode.disc = launch('disc', ...o.at, o.yaw, o.pitch, o.power, disc(), { bank: o.bank, hand: o.hand, wind: o.wind, arm: o.arm });
     if (mode.field) mode.disc.last = FLIES;
     discMesh.visible = trail.visible = true;
     tint(discMesh, mode.warp ? WARP : disc().color);
@@ -1753,7 +1757,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
   // How a throw with the current line would fly in still air: the points of its flight, and, for short throws,
   // the power (0..1 of the bar) at which it reaches the basket's distance at the height of the middle of the chains.
   function preview(putt, left, fresh) {
-    const p = me.position, h = mode.field ? null : HOLES[mode.hole], scale = putt ? PUTT_POWER : 1, o = { bank: mode.bank + -mode.tip * TIP * mode.hand, hand: mode.hand };
+    const p = me.position, h = mode.field ? null : HOLES[mode.hole], scale = putt ? PUTT_POWER : 1, o = { bank: mode.bank + -mode.tip * TIP * mode.hand, hand: mode.hand, arm: armNow(putt) };
     const chains = h ? ground(...h.basket) + 1.05 : 0;
     let landed = null, passes = null;
     const near = [], [rx, rz, up] = letGo(), short = Math.min(NEAR_LINE, left * 0.4);
@@ -1860,6 +1864,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       if (d.done) {
         mode.disc = null;
         const far = Math.hypot(d.x - mode.from[0], d.z - mode.from[1]);
+        flownOn(far);
         if (d.done === 'ground') dares.rest(d.x, d.z, mode.from);
         if (mode.hand > 0 ? far >= 45.7 : far >= 36.6) skill(mode.hand > 0 ? 'back' : 'fore');   // 150 ft, 120 ft (skills.js)
         if (mode.warp) return warpTo(d);
@@ -1885,7 +1890,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       mode.puttThrow = putt;
       // A little scatter off the aim, more the harder you throw.
       const off = (Math.random() + Math.random() - 1) * SCATTER * pull * (putt ? 0.5 : 1) * shake(state);   // steadier after a cigarette, wilder after a beer
-      const o = { from: [p.x, p.z], at: [rx, p.y + up, rz], yaw: mode.yaw + off, pitch: mode.pitch, power: pull * (putt ? PUTT_POWER : 1), bank, hand: mode.hand, wind: mode.wind };
+      const o = { from: [p.x, p.z], at: [rx, p.y + up, rz], yaw: mode.yaw + off, pitch: mode.pitch, power: pull * (putt ? PUTT_POWER : 1), bank, hand: mode.hand, wind: mode.wind, arm: armNow(putt) };
       sendOff(o);
       if (mode.field) { scout = { ...o, disc: gear.disc, view: [mode.yaw, footPitch], far: 0 }; }
       if (mode.friends) club.send({ show: { k: 'disc', disc: gear.disc, p: [rx, p.y + up, rz, mode.yaw + off, mode.pitch, pull * (putt ? PUTT_POWER : 1), bank, mode.hand] } });
@@ -4222,7 +4227,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     const { cam, dir, from } = sightLine(), k = from + 14;
     const line = power => {
       const [rx, rz, up] = release(p.x, p.z, footCam, 1, false, world), O = smoke.ringOn(cam, dir), to = O ?? [0, 1, 2].map(i => cam[i] + dir[i] * k);   // through a smoke ring, if that is what you look at: it hangs far nearer than k
-      return { from: [p.x, p.z], at: [rx, p.y + up, rz], yaw: Math.atan2(to[0] - rx, to[2] - rz), pitch: O ? Math.atan2(O[1] - p.y - up, Math.hypot(O[0] - rx, O[2] - rz)) : loftAt(footPitch), power, bank: 0, hand: 1,
+      return { from: [p.x, p.z], at: [rx, p.y + up, rz], yaw: Math.atan2(to[0] - rx, to[2] - rz), pitch: O ? Math.atan2(O[1] - p.y - up, Math.hypot(O[0] - rx, O[2] - rz)) : loftAt(footPitch), power, bank: 0, hand: 1, arm: armNow(),
         wind: state.wind ? windAt(state.wind, p.x, p.z, exposure(world, p.x, p.z)) : [0, 0] };
     };
     if (charging) {
@@ -4240,7 +4245,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       scout = { ...o, disc: gear.disc, view: [footCam, footPitch], far: 0 };
       if (warpOn()) { commitLine(o); return true; }
       let L = discPool.pop() ?? (loosed.length < 4 ? { mesh: forFriends(discLook(color)), trail: line3() } : loosed.shift());
-      Object.assign(L, { d: launch('disc', ...o.at, o.yaw, o.pitch, o.power, disc(), { bank: 0, hand: 1, wind: o.wind }), from: o.from, id: gear.disc, scout, t: 2.5, over: false });
+      Object.assign(L, { d: launch('disc', ...o.at, o.yaw, o.pitch, o.power, disc(), { bank: 0, hand: 1, wind: o.wind, arm: o.arm }), from: o.from, id: gear.disc, scout, t: 2.5, over: false });
       L.d.last = FLIES;
       tint(L.mesh, color); setLine(L.trail, [o.at]);
       L.mesh.visible = L.trail.visible = true;
@@ -4254,7 +4259,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
   const line3 = () => line(200, 0xffffff, 0.75);
   // The first of its flight as dashes, red at a trunk; the whole line and where it lands only with the settings' flight line on.
   function showLine(o) {
-    const d = launch('disc', ...o.at, o.yaw, o.pitch, o.power, disc(), { bank: 0, hand: 1 }), whole = lineView(), pts = [], near = [];
+    const d = launch('disc', ...o.at, o.yaw, o.pitch, o.power, disc(), { bank: 0, hand: 1, arm: o.arm }), whole = lineView(), pts = [], near = [];
     let hit = null;
     for (let i = 0; i < 1500 && !step(d, 1 / 120, world) && !d.landed; i++) {
       const out = Math.hypot(d.x - o.at[0], d.z - o.at[2]);
@@ -4312,6 +4317,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
         drawDisc(d, dt, L.mesh, L.trail);
         if (d.done) {
           const far = Math.hypot(d.x - L.from[0], d.z - L.from[1]);
+          flownOn(far);
           L.over = true;
           if (d.done === 'ground') dares.rest(d.x, d.z, L.from);
           L.scout.far = Math.round(far);

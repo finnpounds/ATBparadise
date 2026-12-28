@@ -7400,6 +7400,18 @@ if (world.TOWERS.length) {
   const fly = (x, y) => { const d = launch('disc', 0, 1.25, 0, 0, 0.2, 1, DISCS.destroyer), flat = { height: () => 0, blocked: () => false, surfaceAt: () => 'grass', HALF: 1e6 }; d.last = FLIES; let t = 0; for (; t < 60 && !d.done; t += DT) { if (t < 1.5 || y) steer(d, x, y, DT); step(d, DT, flat); } return { x: d.x, z: d.z, t }; };
   const none = fly(0, 0), right = fly(1, 0), left = fly(-1, 0), up = fly(0, 1);
   expect(right.x < none.x - 15 && left.x > none.x + 15 && up.t < 25 && Math.hypot(up.x, up.z) > Math.hypot(none.x, none.z), `steering the disc: ${JSON.stringify([none, right, left, up])}`);
+  // Arm speed: none of it and a throw is what it always was; a step takes a driver up far more than a putter; eased off, the big arm throws the old throw exactly.
+  {
+    const { armFor, armMore } = await import('./src/throws.js'), F = { height: () => 0, blocked: () => false, surfaceAt: () => 'grass', HALF: 1e6 };
+    const go = (id, power, arm, bank = 0) => { const d = launch('disc', 0, 1.25, 0, 0, 0.17, power, DISCS[id], { arm, bank }), v = Math.hypot(d.vx, d.vy, d.vz); while (!step(d, DT, F)); return { v, z: Math.hypot(d.x, d.z), x: d.x }; };
+    const flown = m => ({ things: { said: [], flown: m } }), off = flown(9000); off.things.off = ['disc.arm1', 'disc.arm2', 'disc.arm3'];
+    off.fieldBest = { aviar: 40 }; const all = { ...flown(9000), fieldBest: { aviar: 40 } }; expect(T.armOf(all) === 3 && T.armOf(off) === 0 && T.armOf({ ...flown(800), fieldBest: { aviar: 40 } }) === 1 && !T.armOf({}), 'arm speed does not follow the tree');
+    const gain = id => go(id, 1, 3).v / go(id, 1, 0).v; expect(JSON.stringify(go('destroyer', 1, 0)) === JSON.stringify(go('destroyer', 1)) && gain('destroyer') > 1.25 && gain('aviar') < 1.1, `arm speed: a driver ${gain('destroyer')}, a putter ${gain('aviar')}`);
+    const S = Number(DISCS.destroyer.flight.split('/')[0]), back = (armFor(S) / (armFor(S) + armMore(S, 3))) ** 2; expect(Math.abs(go('destroyer', back, 3).z - go('destroyer', 1, 0).z) < 0.5, 'the big arm cannot throw the old throw');
+    const best = (id, arm) => Math.max(...[-0.5, -0.3, 0, 0.2, 0.4, 0.6].flatMap(b => [0.7, 0.85, 1].map(p => go(id, p, arm, b).z)));
+    const say = Object.keys(DISCS).filter(id => !DISCS[id].found).map(id => `${DISCS[id].name} ${(best(id, 0) * 3.28).toFixed(0)} to ${(best(id, 3) * 3.28).toFixed(0)}`); expect(best('destroyer', 3) > best('destroyer', 0) * 1.15, 'a cannon arm throws a driver no farther');
+    console.log(`Arm speed, all three steps: a driver leaves at ${(go('destroyer', 1, 3).v * 2.237).toFixed(0)} mph and not ${(go('destroyer', 1, 0).v * 2.237).toFixed(0)}. Farthest on flat ground, ft: ${say.join(', ')}`);
+  }
   // Story mode: a tree is shut till it is opened, opening it twice is as good as once, one skill can come lit, and a scene can hold it all.
   {
     const S = { odo: 50 }, was = { ...T.story }; T.story.told = false; T.story.shut = true;

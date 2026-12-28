@@ -6923,14 +6923,14 @@ function boardOn(kind) {
 }
 // Falling on foot, and ✕ again: the board under your feet (activities.js footFrame, skating.js catch), where a board is to be had and rolls, once the board's tree has it.
 function boardUnder(w) {
-  if (!mayBoard() || !state.skate || !uses(state, 'board', 'grind') || !unmounted() || alleycat || meetups.racing() || dares.run() || activities.racing()) return false;
+  if (SECOND || !(mayBoard() || uses(state, 'board', 'hover')) || !state.skate || !uses(state, 'board', 'grind') || !unmounted() || alleycat || meetups.racing() || dares.run() || activities.racing()) return false;
   if (!skating.rolls(w.x, w.z) || w.y - world.height(w.x, w.z) < 0.35 || !activities.bring()) return false;
   endRace(); photo.cut(); hands.letGo();
   skating.catch(state.skate.board, w.x, w.y, w.z, w.vx, w.vy, w.vz, w.heading); firstFrame = true;
   return true;
 }
 // The line (flowline.js): what is under you now, how fast, and the light behind it. In the frame of everything that moves you, once.
-const line = createLine(); let lineAt = [0, 0], warpSeen = -1e9;
+const line = window.flowLine = createLine(); let lineAt = [0, 0], warpSeen = -1e9;
 function lineNow(dt) {
   if (!uses(state, 'bike', 'line') || sprint || alleycat || crash || meetups.racing() || activities.racing() || dares.run() || cutscene.on() || photo.busy()) { if (line.n) stepLine(line, null, 0, dt); magicMesh.line(dt, 0, 0, 0, 0, 0, 0, lineAlone()); return; }
   if (activities.game() === 'disc') { magicMesh.line(dt, 0, 0, 0, 0, 0, 0, true); return; }      // a disc in the air: the line waits for it
