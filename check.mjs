@@ -1356,14 +1356,14 @@ if (!process.env.MAP) {
   console.log(`\nMade-up makers (?brands only): ${Object.keys(MAKERS).length} of them for ${have.size} parts.`);
   expect(!lost.length && !twice.length && !astray.length && !idle.length, `made-up makers: no line for ${lost.join(', ') || 'none'}; the same name on ${twice.join(', ') || 'none'}; lines for no part ${astray.join(', ') || 'none'}; makers of nothing ${idle.join(', ') || 'none'}`);
   expect(BRANDS || PARTS.frame[0].brand === 'GT' && !PARTS.frame[0].real, 'the made-up makers show without ?brands');
-  // The six groupsets (setparts.js), each on a bike with its own hub: every part of the box goes on, and nothing in it pulls the wrong cable for the rest.
+  // The six groupsets (setparts.js) and those of other years (yearparts.js), each on a bike with its own hub: every part of the box goes on, and nothing in it pulls the wrong cable for the rest.
   {
-    const { SET_BOXES } = await import('./src/setparts.js'), { normalise: norm, why: no, gearing: gears, STOCK: plain } = await import('./src/catalogue.js'), bad = [];
-    const HUB = { 'dottie-rowlock': 'dottie-capstan-hub', 'koronka-lace': 'koronka-spindle-hub', 'kitamori-rainshadow': 'kitamori-rainshadow-hub', 'kitamori-kamoshika': 'kitamori-kamoshika-hub', 'knurl-landslide': 'knurl-landslide-hub', 'kitamori-towpath': 'kitamori-towpath-hub' };
+    const { SET_BOXES } = await import('./src/setparts.js'), { YEAR_BOXES } = await import('./src/yearparts.js'), { MORE_BOXES } = await import('./src/moreparts.js'), { normalise: norm, why: no, gearing: gears, STOCK: plain } = await import('./src/catalogue.js'), bad = [];
+    const HUB = { 'dottie-rowlock': 'dottie-capstan-hub', 'koronka-lace': 'koronka-spindle-hub', 'kitamori-rainshadow': 'kitamori-rainshadow-hub', 'kitamori-kamoshika': 'kitamori-kamoshika-hub', 'knurl-landslide': 'knurl-landslide-hub', 'kitamori-towpath': 'kitamori-towpath-hub', ...Object.fromEntries([...YEAR_BOXES, ...MORE_BOXES].map(g => [g.id, `${g.id}-hub`])) };
     const DROPS = { frame: 'all-city-space-horse', bars: 'salsa-cowchipper', brakes: 'kitamori-towpath-disc', levers: 'kitamori-towpath-levers', rotors: 'kitamori-towpath-160', rims: 'velocity-cliffhanger' }, told = [];
-    for (const g of SET_BOXES) {
-      const want = { rims: 'sun-rhyno-lite', ...(g.id === 'kitamori-towpath' && DROPS), hubs: HUB[g.id], ...g.parts }, b = norm({ ...plain, ...want });
-      const q = gears(Object.fromEntries(Object.keys(b).map(s => [s, PARTS[s]?.find(p => p.id === b[s])]))), lost = Object.keys(want).filter(s => b[s] !== want[s]), wrong = q.notes.filter(n => !/^Friction shifting|^The 130 mm hub/.test(n));
+    for (const g of [...SET_BOXES, ...YEAR_BOXES, ...MORE_BOXES]) {
+      const want = { rims: 'sun-rhyno-lite', ...(g.id === 'kitamori-towpath' && DROPS), ...(g.id === 'haguruma-banked' && { frame: 'surly-steamroller', rims: 'velocity-deep-v' }), hubs: HUB[g.id], ...g.parts }, b = norm({ ...plain, ...want });
+      const q = gears(Object.fromEntries(Object.keys(b).map(s => [s, PARTS[s]?.find(p => p.id === b[s])]))), lost = Object.keys(want).filter(s => b[s] !== want[s]), wrong = q.notes.filter(n => !/^Friction shifting|^The 130 mm hub|^Fixed gear: no coasting/.test(n));
       told.push(`${g.name} ${q.shift.toFixed(2)}`);
       if (lost.length || wrong.length) bad.push(`${g.name}: ${[...lost.map(s => `${want[s]} (${no(s, PARTS[s].find(p => p.id === want[s]), b)})`), ...wrong].join('; ')}`);
     }
@@ -1380,6 +1380,12 @@ if (!process.env.MAP) {
   const [shown, tight] = JSON.parse(told.stdout || '[0,["nothing: it would not load"]]');
   console.log(`The world's own frames: ${WORLD_FRAMES.length} drawn, ${shown} with a maker to sell them.`);
   expect(!dumb.length && !tight.length && shown && !PARTS.frame.some(f => !BRANDS && WORLD_FRAMES.includes(f)), `the world's own frames: something missing on ${dumb.map(f => f.name).join(', ') || 'none'}; no room for a tire in ${tight.join(', ') || 'none'}`);
+  // The frames that came from real bikes, drawn again as our own (ownframes.js): with the makers on every one has a shape, a line and two bits of lore of its own, still room for a tire, and a saddle that goes low enough for a rider of 5'7".
+  const redrawn = `import { PARTS } from './src/catalogue.js'; import { room, lowestPost } from './src/geometry.js'; const on = PARTS.frame.filter(f => !f.id.startsWith('w-') && !f.with);
+    const said = on.flatMap(f => [f.says, ...(f.lore ?? [])]); console.log(JSON.stringify([on.length, said.length - new Set(said).size, on.filter(f => !f.look?.fresh || !f.says || f.lore?.length !== 2 || lowestPost(f) > 25 || !(room(f) >= (f.wheel === '700c' ? 25 : 48))).map(f => f.id)]))`;
+  const [ownFrames, saidTwice, unfinished] = JSON.parse(spawnSync('node', ['--input-type=module', '-e', redrawn], { env: { ...process.env, BRANDS: '1' }, encoding: 'utf8' }).stdout || '[0,0,["it did not run"]]');
+  console.log(`Frames drawn again as our own: ${ownFrames}.`);
+  expect(ownFrames && !saidTwice && !unfinished.length, `frames drawn again: ${saidTwice} lines said twice; something missing on ${unfinished.join(', ') || 'none'}`);
 }
 
 // Shops: every workshop has a shelf in its specialty, a free bin and jobs; wear and lube behave.
@@ -3237,7 +3243,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
       if (!list.length) bad.push(`${W.name} has none at restock ${r}`);
       for (const [k, o] of list.entries()) {
         sold.add(o.id);
-        const mark = (E.KINDS[W.kind] ?? E.BENTS[E.bentOf(i)]).mark, sum = f => o.parts.reduce((t, [s, , c]) => t + f(s, c), 0);
+        const mark = (E.KINDS[W.kind] ?? E.BENTS[E.bentOf(i)]).mark, sum = f => o.parts.reduce((t, [s, id, c]) => t + f(s, c, id), 0);
         priced &&= o.price > sum(E.tradeIn) && o.price < sum(E.price) * mark;
         const st = fresh(r * 4000 + 1), ride = k % 2 === 0, no = C.buyBike(st, o, ride, 'bought it');
         const mine = st.garage[0], held = REAL.filter(s => st.build[s] !== 'none').every(s => st.build[s] in st.owned[s]);
@@ -6479,6 +6485,29 @@ if (MAP_ID === 'homespoke') {
     return at.slice(at.indexOf(true)).some(g => !g);
   };
   expect(!again(null) && again(0.25) && !again(0.9), `a hop kept for the landing: none asked ${again(null)}, just before ${again(0.25)}, long before ${again(0.9)}`);
+  // A gear shifted by hand is one small tick in the controller, the front a little deeper; the automatic is silent, and a landing just after it still gets through.
+  {
+    const { createRumble } = await import('./src/ridehands.js'), felt = [], pad = { vibrationActuator: { playEffect: (_, e) => { felt.push(e); return Promise.resolve('complete'); } } }, buzz = createRumble(() => ({}));
+    const b = made(0, 0, 0, flat, tuneFor(STOCK)), R = createRiding({ bike: b, world: flat, sound: quiet, settings: () => ({}), feel: () => feelOf({}), rumble: buzz }), go = (n, press = {}) => { for (let k = 0; k < n; k++) { const i = { pedal: 1, brake: 0, steer: 0, ...(k ? {} : press) }; R.step(i, 1 / 60); R.heard(i, 1 / 60, { pad }); } return felt.splice(0); };
+    b.auto = true; const alone = go(400), were = b.shifts, way = b.cog > 1 ? -1 : 1, rear = go(40, { shift: way });
+    const until = performance.now() + 60; while (performance.now() < until);   // the pad's own clock is the real one
+    const front = go(60, { shiftFront: b.ring > 0 ? -1 : 1 });
+    expect(were > 0 && !alone.length, `the automatic shifted ${were} times and was felt ${alone.length}`);
+    expect(rear.length === 1 && rear[0].weakMagnitude < 0.5 && rear[0].duration < 60, `a shift by hand should be one small tick, not ${JSON.stringify(rear)}`);
+    expect(b.tune.rings.length < 2 || (front.length === 1 && front[0].strongMagnitude > rear[0].strongMagnitude), `a front shift felt as ${JSON.stringify(front)}`);
+    // Stopped, the lever is heard and felt as it moves, and the chain goes over at the first turn of the pedals with no second tick (Finn, 2026-12-27: "when you start pedaling, it shifts into that").
+    {
+      const said = [], loud = new Proxy(quiet, { get: (t, k) => /^shift(Wait|After)?$|^deadClick$/.test(k) ? (...a) => said.push(k) : t[k] });
+      const c = made(0, 0, 0, flat, tuneFor(STOCK)), S = createRiding({ bike: c, world: flat, sound: loud, settings: () => ({}), feel: () => feelOf({}), rumble: buzz }), on = (n, i) => { for (let k = 0; k < n; k++) { const at = { brake: 0, steer: 0, pedal: 0, ...i, ...(k ? { shift: 0 } : {}) }; S.step(at, 1 / 60); S.heard(at, 1 / 60, { pad }); } };
+      const rest = performance.now() + 60; while (performance.now() < rest);
+      c.auto = false; on(20, {}); felt.splice(0); said.splice(0); on(20, { shift: c.cog > 1 ? -1 : 1 });
+      const lever = `${said.splice(0)} ${felt.splice(0).length}`; on(90, { pedal: 1 }); const over = `${said.splice(0)} ${felt.splice(0).length}`;
+      expect(lever === 'shiftWait 1' && over === 'shiftAfter 0', `a gear picked while stopped: "${lever}" at the lever, "${over}" at the pedals`);
+    }
+    const late = performance.now() + 60; while (performance.now() < late);
+    buzz(pad, 0, 0.38, 35, true); const soon = performance.now() + 50; while (performance.now() < soon); buzz(pad, 0.8, 0.5, 140); buzz(pad, 0.5, 0.5, 90);
+    expect(felt.length === 2, `a tick and then a landing: ${felt.length} felt, not 2`);
+  }
 }
 // One audio context for the whole page (soundwake.js): Safari keeps each new one silent until a key or a click, and a controller's buttons are neither.
 {
@@ -10785,11 +10814,13 @@ if (!process.env.MAP) {
   }
   {                           // the generated sounds (recorded.js): each file there, none left over, a loop that joins, a street only where there are houses
     const fs = await import('fs');
-    const { ONCE, PLACES, lapped } = await import('./src/recorded.js'), { streetAt } = await import('./src/earshot.js'), bad = [];
+    const { ONCE, PLACES, LEVER_TAKES, SKIDS, BELLS, FITTING, lapped } = await import('./src/recorded.js'), { streetAt } = await import('./src/earshot.js'), bad = [];
     const want = [...Object.entries(ONCE).flatMap(([k, [n]]) => n > 1 ? Array.from({ length: n }, (_, i) => `${k}_${String(i + 1).padStart(2, '0')}.mp3`) : [`${k}.mp3`]), ...Object.keys(PLACES).map(k => `${k}.mp3`)];
     const have = fs.readdirSync(new URL('sounds/made/', import.meta.url)).filter(f => f.endsWith('.mp3'));
     for (const f of want) if (!have.includes(f)) bad.push(`sounds/made/${f} is missing`);
     for (const f of have) if (!want.includes(f)) bad.push(`sounds/made/${f} is played by nothing`);
+    for (const k of [...Object.values(LEVER_TAKES).flat(), ...Object.values(BELLS), ...Object.values(FITTING)]) if (!ONCE[k]) bad.push(`${k} is asked for and is no sound`);
+    for (const k of Object.values(SKIDS)) if (!PLACES[k]) bad.push(`${k} is asked for and is no loop`);
     const wave = Float32Array.from({ length: 80000 }, (_, i) => Math.sin(i * 0.0137)), x = lapped(wave, 8000);
     if (Math.abs(x.at(-1) - x[0]) > 0.03) bad.push('a loop does not join its own start');
     const houses = n => Array.from({ length: n }, (_, i) => ({ x: i * 4, z: 0 }));

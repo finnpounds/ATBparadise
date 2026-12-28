@@ -2,7 +2,7 @@
 // so both the 3D model and the ride numbers use the same bike.
 // Bike axes: +z forward, +y up, -x is the rider's right (the drive side). Points are [x, y, z] in metres.
 
-const RIM = { '20': 0.203, '26': 0.2795, '650b': 0.292, '700c': 0.311 };   // rim radius for each wheel size
+export const RIM = { '20': 0.203, '26': 0.2795, '650b': 0.292, '700c': 0.311 };   // rim radius for each wheel size
 export const TOP_STACK = 0.014;   // a threadless headset's top cup and cover, above the head tube
 export const SPACERS_AT = 20;     // mm of spacers under a threadless stem at stem height 0
 const rad = d => d * Math.PI / 180;
@@ -73,7 +73,7 @@ const CROWN_LOW = 0.022, RACE = 0.015, FORK_HEAD = 0.055;   // RACE: the lower c
 export const frontWheelOf = f => f.wheelF ?? f.wheel;
 // How far the front axle is from the crown and the down tube, and the back axle from the seat tube (as drawn, at the
 // chainstay's length), less the tubes' radii: metres the wheel has, rim and tyre together.
-function clearances(f) {
+export function clearances(f) {
   const ha = rad(f.headAngle), sa = rad(f.seatAngle), k = f.fat ?? 1;
   const bb = [-f.bbDrop, 0], rear = [0, -Math.sqrt(f.chainstay ** 2 - f.bbDrop ** 2)];    // [y, z], from the axles' height
   const headTop = [bb[0] + f.stack, bb[1] + f.reach], down = [-Math.sin(ha), Math.cos(ha)];

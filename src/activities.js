@@ -79,7 +79,7 @@ import { createKendamaMagic } from './kendamaMagic.js';
 import { quickReach } from './brass.js';
 import { armOf } from './thingtrees.js';
 import { powerAt, loftAt, HOT, AIM, HOLD as WHEEL_HOLD, SWAP_SHOWN, nextInHand, FULL, REACH, quickGun, crosshairOn, shotAt, slotAt, makeWheel } from './quickhands.js';
-import { riderScale, remarkOn } from './apparel.js';
+import { riderScale, remarkOn, clipless } from './apparel.js';
 import { loadWords } from './packing.js';
 import { LURES, freshFishing, pieceAt, tempOf } from './fishing.js';
 import { BARROW, pushing, woodMax, burnOf, gathered, CAMPSITES, SHELTERS, CHAIRS, SIT_GROUND, RAIN_CHANCE, RESTED_POWER, coldNight, nightLow, bagOf, SITE_PAY, FIRST_NIGHT_PAY, camp, hasKit, packed, campable, firewood, siteAt, tentSpot, sleepy, nightLength, sleep as sleepNight, sleepHome, sleepRoom, HANG, HANG_FT, hangable, STARS, shelterOf, WOOD_MAX, FIRE_WOOD, BURN, GATHER, fellStrokes, fellWood, fellable, fireable } from './camp.js';
@@ -4184,8 +4184,10 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
     if (how === 'down') { const h = bike.heading, x = bike.x - Math.cos(h) * 0.6, z = bike.z + Math.sin(h) * 0.6; if (toBike() < 1.5 && !world.blocked(x, z, 0.3) && Math.abs(world.height(x, z) - bike.y) < 0.25) parkPose({ x, z }); }
     Object.assign(o, { t: 0, from, to: { x: bike.x, z: bike.z, lean: bike.lean } });
     Object.assign(bike, from); drawBike(dt);
-    if (how === 'down') sound.clank?.();
+    if (how !== 'stand') sound.parked?.(how);
+    if (clippedIn()) sound.clip?.(true);
   }
+  const clippedIn = () => clipless(PARTS.pedals.find(p => p.id === state.build.pedals)) && (state.kit?.cleats ?? 'none') !== 'none';
   const parkNow = () => { if (!rolls) return; if (rolls.to) Object.assign(bike, rolls.to); else { bike.vx = bike.vz = 0; parkBike(); } rolls = null; drawBike(0.02); };   // settled at once: a game is starting
   // now: already standing beside it (put there by the map), with no swing off and no glide.
   function hopOff(now = false) {
@@ -4218,7 +4220,7 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
       return 'tree';
     }
     const kick = PARTS.kickstand?.find(p => p.id === state.build.kickstand);
-    if (kick && kick.id !== 'none') { parkPose({ lean: kick.mount === 'double' ? 0 : -0.12, onStand: true }); sound.kickstand?.(); return 'stand'; }
+    if (kick && kick.id !== 'none') { parkPose({ lean: kick.mount === 'double' ? 0 : -0.12, onStand: true }); sound.kickstand?.(false, kick.mount === 'double'); return 'stand'; }
     parkPose({ lean: -1.45, onStand: false });   // drive side up
     return 'down';
   }
@@ -4891,7 +4893,8 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
   function mountUp() {
     const p = me.position, v = Math.max(0, walker.vx * Math.sin(bike.heading) + walker.vz * Math.cos(bike.heading)), was = { x: bike.x, z: bike.z, lean: bike.lean };
     vault = rolls = null;
-    if (bike.onStand) sound.kickstand?.(true);
+    if (bike.onStand) sound.kickstand?.(true); else sound.parked?.('up');
+    if (clippedIn()) sound.clip?.();
     parkPose(null);                                 // stood up off its side, the tree or the stand as you swing over
     const to = { x: bike.x, z: bike.z, lean: 0 }, side = (p.x - bike.x) * Math.cos(bike.heading) - (p.z - bike.z) * Math.sin(bike.heading) < 0 ? -1 : 1;
     Object.assign(bike, was);

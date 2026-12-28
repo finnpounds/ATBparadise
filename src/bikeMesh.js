@@ -11,7 +11,7 @@ import { makeSide, layHand, propMesh, dressProp } from './handheld.js';
 import { iceMaterial, goldMaterial, glitter } from './bling.js';
 import { riderScale, CLOTH } from './apparel.js';
 import { seatpost as seatpostMesh, postHead, dropLever, fender, scoop, bottleCage, framePump, trailer as trailerMesh } from './fitments.js';
-import { wallOf, stripeLine, crankset, pedal, eyeFace, pedalOut, cassette, rearMech, frontMech, chainRun, chainLoop, cogX, lever, roadLever, shifter, grip, brakeSet, PAD_UP, CANTI_WIDE, CENTER_YOKE, CENTER_TIP, saddle as saddleMesh, hub as hubMesh, flangeOf, bar, stem as stemMesh, quillAdapter, headset as headsetMesh, tread, orient, bake, TOOTH, tyreLabels, rotor as rotorMesh, discCaliper, ROTOR_X, frameLook, joint, dropout, lamp, bottleDynamo, seatCollar, skewer, bell as bellMesh, tailLight, wireTail, housingMat, housingTube, fine, isFine, creased, rounded } from './partMesh.js';
+import { rimHalf, rimDeep, rimWalls, wallOf, stripeLine, crankset, pedal, eyeFace, pedalOut, cassette, rearMech, frontMech, chainRun, chainLoop, cogX, lever, roadLever, shifter, grip, brakeSet, PAD_UP, CANTI_WIDE, CENTER_YOKE, CENTER_TIP, saddle as saddleMesh, hub as hubMesh, flangeOf, bar, stem as stemMesh, quillAdapter, headset as headsetMesh, tread, orient, bake, TOOTH, tyreLabels, rotor as rotorMesh, discCaliper, ROTOR_X, frameLook, joint, dropout, lamp, bottleDynamo, seatCollar, skewer, bell as bellMesh, tailLight, wireTail, housingMat, housingTube, fine, isFine, creased, rounded } from './partMesh.js';
 import { frontRack, basket, rearRack, pannier, seatPack, barRoll, frameBag, saddleBag, wedge, stemBag, tankBag } from './cargoMesh.js';
 import { oneMesh } from './onemesh.js';
 import { lighten } from './coarse.js';
@@ -514,7 +514,7 @@ function* drawBike(build, { rider = true, who = null, lite = false } = {}) {
   // the steering axis and bend forward to the dropouts (the rake).
   const fork = part('frame', fg), crown = (cargo ? V(cargo.bot) : headBot).clone().addScaledVector(steerer, CROWN - 0.012);   // its underside CROWN down: room() in geometry.js keeps the tyre clear of it
   const forkPaint = iced ? gold : factory && f.forkColor && job.scheme === 'maker' ? gloss(f.forkColor) : coat(scheme === 'sweep' ? headBot : bb, 'fork');   // some frames came with a contrasting fork
-  const uni = !look.crown && (look.joins === 'tig' || look.joins === 'smooth'), capped = look.sweptFork && look.joins === 'fillet';   // capped: the blades run up past a plain round crown, their tops closed flat
+  const uni = look.uni ?? (!look.crown && (look.joins === 'tig' || look.joins === 'smooth')), capped = look.sweptFork && look.joins === 'fillet';   // capped: the blades run up past a plain round crown, their tops closed flat
   if (!uni) {
     // The crown: a bar rounded front and back, a boss round the steerer in the middle, and a socket over each blade (below).
     const cb = shape(fork, new THREE.CylinderGeometry(capped ? 0.0125 : 0.0165, capped ? 0.0125 : 0.0165, sp.blade * 2, 16).rotateZ(Math.PI / 2).scale(1, capped ? 0.95 : 0.72, 1), forkPaint, relF(crown));
@@ -595,13 +595,14 @@ function* drawBike(build, { rider = true, who = null, lite = false } = {}) {
       return geo;
     };
     const lip = hw - 0.0016, seat = hw * 0.5;
-    const half = [[-hw + 0.0006, R + 0.0045], [-hw, R + 0.0036], [-hw, R - 0.0066], [-hw * 0.96, R - 0.0082], [-hw * 0.78, R - 0.0155], [-hw * 0.4, R - 0.0196], [0, R - 0.0205]];
+    const half = rimHalf(parts.rims, R, hw), deep = rimDeep(parts.rims);
     const well = [[-lip + 0.0002, R + 0.0045], [-lip, R + 0.0022], [-lip + 0.0011, R + 0.0016], [-lip + 0.0011, R], [-seat, R], [-seat * 0.7, R - 0.004], [0, R - 0.0046]];
     const mirror = pts => pts.map(([x, r]) => [-x, r]);
     const section = [...half, ...mirror(half).reverse().slice(1), ...mirror(well), ...well.reverse().slice(1), half[0]];
     const rims = part('rims', spin), rimM = mat(parts.rims.color ?? SILVER);
     shape(rims, lathe(section), rimM, v(0, 0, 0));
-    if (parts.rims.track !== false && brakes.type !== 'disc') {
+    if (parts.rims.deep) rims.add(rimWalls(parts.rims, R, hw, mat, { n: parts.holes, words: !lite }));
+    if (parts.rims.track !== false && !parts.rims.painted && brakes.type !== 'disc') {
       const bright = mat(0xd6d9de), groove = mat(0x55585e);
       for (const sd of [-1, 1]) {
         const x = sd * (hw + 0.00025), band = [[x, R + 0.0034], [x, R - 0.0062]];
@@ -632,16 +633,16 @@ function* drawBike(build, { rider = true, who = null, lite = false } = {}) {
     for (const m of tyreLabels(tyres, outer, w)) g.add(m);
     const knobs = tread(tyres, outer, w * 2, mat(rubber));
     if (knobs) g.add(knobs);
-    const valve = shape(g, new THREE.CylinderGeometry(0.003, 0.003, 0.03, 6), metal, v(0, rim - 0.025, 0));   // valve stem
+    const valve = shape(g, new THREE.CylinderGeometry(0.003, 0.003, 0.03 + deep - 0.0205, 6), metal, v(0, rim - 0.025 - (deep - 0.0205) / 2, 0));   // valve stem, longer through a deep rim
     valve.rotation.x = Math.PI;
     // Spokes, as many as the rim and hub are drilled for, alternately to each hub flange. Crossed
     // lacing leaves the hub at an angle (k crossings: k × 720° / n round from the spoke's rim hole),
     // leading and trailing in turn; radial spokes run straight out.
     const n = parts.holes, cross = LACING[parts.lacing[at === rear ? 'rear' : 'front']].cross, spokes = part('spokes', spin), sm = mat(parts.spokes.color ?? SILVER), nipple = mat(parts.nipples?.color ?? 0xc9ccd2);
     for (let i = 0; i < n; i++) {
-      const a = i * 2 * Math.PI / n, r = rim - 0.012, x = i % 2 ? flange : -flange;
+      const a = i * 2 * Math.PI / n, r = rim - deep + 0.0085, x = i % 2 ? flange : -flange;
       const h = a + (Math.floor(i / 2) % 2 ? 1 : -1) * cross * 4 * Math.PI / n;
-      const from = (parts.hubs.gears || parts.hubs.coaster ? flangeOf(parts.hubs, back) : parts.hubs.flange ?? 0.0275) * 0.8, hubEnd = v(x, Math.cos(h) * from, Math.sin(h) * from), rimEnd = v(Math.sign(x) * 0.004, Math.cos(a) * r, Math.sin(a) * r);
+      const from = (parts.hubs.gears || parts.hubs.coaster ? flangeOf(parts.hubs, back) : parts.hubs.flange ?? 0.0275) * 0.8, hubEnd = v(x, Math.cos(h) * from, Math.sin(h) * from), rimEnd = v(Math.sign(x) * (parts.rims.deep ? 0.0015 : 0.004), Math.cos(a) * r, Math.sin(a) * r);
       tube(spokes, sm, 0.0012, hubEnd, rimEnd, 4);
       const len = rimEnd.distanceTo(hubEnd);
       tube(spokes, nipple, 0.0019, rimEnd.clone().lerp(hubEnd, 0.0155 / len), rimEnd.clone().lerp(hubEnd, 0.004 / len), 6);   // the nipple, standing out of the spoke bed
@@ -1433,11 +1434,12 @@ function* drawBike(build, { rider = true, who = null, lite = false } = {}) {
       // The main triangle, in from the tubes: under the top tube, behind the head tube, above the down tube, ahead of the seat tube.
       const low = p => p.clone().add(v(0, -0.02 * k, 0)), inDT = t => onDT(t).add(v(0, 0.026 * k, -0.018 * k)), inST = t => along(bb, stepAt ?? cluster, t).add(v(0, 0, 0.022 * k));
       const twinUp = twin && squareTo(dir(...twin), UP), over = t => along(...twin, t).addScaledVector(twinUp, TWIN_R + 0.008);      // with a second top tube it hangs between the two
+      const nook = look.more?.some(e => e.bend);      // a small tube across the back corner (Threecorner): it starts ahead of that
       const tip = look.corner ? 0.62 : 0.9;       // a tube across the front corner (brands.js): the bag stops short of it
-      const pts = (twin ? [over(0.92), inST(0.9), low(onTop(0.08)), low(onTop(0.9)), over(0.1)] : [inST(0.5), inST(0.9), ...(ttCurve ? [0.2, 0.45, 0.7] : [0.08]).map(t => low(onTop(t))), low(onTop(tip)), inDT(look.corner ? 0.7 : 0.86), ...(dtCurve ? [inDT(0.72), inDT(0.57)] : []), inDT(0.42)]).map(p => [p.z, p.y]);
+      const pts = (twin ? [over(0.92), inST(0.9), low(onTop(0.08)), low(onTop(0.9)), over(0.1)] : [inST(0.5), inST(nook ? 0.66 : 0.9), ...(ttCurve ? [0.2, 0.45, 0.7] : [nook ? 0.3 : 0.08]).map(t => low(onTop(t))), low(onTop(tip)), inDT(look.corner ? 0.7 : 0.86), ...(dtCurve ? [inDT(0.72), inDT(0.57)] : []), inDT(0.42)]).map(p => [p.z, p.y]);
       const zipAt = t => { const p = low(onTop(t)); return [p.z, p.y - 0.026]; };
       const dt = dtEnd.clone().sub(bb), tt = t => onTop(t + 0.02).sub(onTop(t - 0.02));
-      frameBag(part('framebag', bike), its('framebag'), mat, { pts, zip: [zipAt(tip - 0.06), zipAt(0.16)], straps: [...[0.2, 0.5, tip - 0.1].map(t => [onTop(t), tt(t), 0.0152 * k]), twin ? [along(...twin, 0.4), dir(...twin), TWIN_R * 1.02] : [onDT(0.7), dtCurve ? dtWay(0.7) : dt, 0.018 * k], [along(bb, stepAt ?? cluster, 0.68), seatDir, 0.0162 * k]] });
+      frameBag(part('framebag', bike), its('framebag'), mat, { pts, zip: [zipAt(tip - 0.06), zipAt(nook ? 0.36 : 0.16)], straps: [...[nook ? 0.36 : 0.2, nook ? 0.6 : 0.5, tip - 0.1].map(t => [onTop(t), tt(t), 0.0152 * k]), twin ? [along(...twin, 0.4), dir(...twin), TWIN_R * 1.02] : [onDT(0.7), dtCurve ? dtWay(0.7) : dt, 0.018 * k], [along(bb, stepAt ?? cluster, 0.68), seatDir, 0.0162 * k]] });
     }
     if (typeOf('saddlebag')) hung = saddleBag(part('seatbag', perch), its('saddlebag'), mat, { c: seat.clone().add(v(0, -0.15, -0.185)), loops: s => seat.clone().add(v(s * 0.045, -0.028, -0.105)) });
     if (typeOf('wedge')) hung = wedge(part('seatbag', perch), its('wedge'), mat, { seat, post });

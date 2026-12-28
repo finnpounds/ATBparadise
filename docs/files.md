@@ -58,7 +58,8 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/economy.js` | Shop rules with no drawing: shelves, free bins, delivery jobs, prices, trade-in, wear and lube, beer and cigarettes. |
 | `src/shopkeep.js` | What a shop does and has beyond its shelves: housing off the roll and recabling, the clip-in corner, the full service, which shops sell beer, what the shopkeeper says. No rendering; workshop.js shows it. |
 | `src/aroundbike.js` | Going round the bike to pick a part (workshop.js "Around the bike"): where on the bike each part is pointed at (`spotAt`), dots kept apart on the screen (`apart`), which part a push of the stick goes to (`toward`). No drawing. |
-| `src/partglow.js` | The gold outline round the part you are on there. |
+| `src/partglow.js` | The cream outline round the part you are on there. |
+| `src/workshop.css` | How the parts screen looks (docs/screens.md, "The parts screen as a catalog"). Its letters are in `vendor/fonts` (Barlow, SIL Open Font License, the licence beside them). |
 | `src/partsrun.js` | Parts runs: a shop's aisles (`AISLES`, every slot sold is in one), a plain sentence for each kind of part (`PLAIN`), the town's common items (`staples`), what the bike in your stand still needs and which shop has it (`plan`), whether a part goes on it (`misfit`), and buying for it (`buyFor`), the sizes and kinds a frame takes (`standards`) and what you lack for one not in the stand (`frameNeeds`). No rendering; workshop.js shows it, main.js makes it a mission. |
 | `src/completes.js` | Complete bikes for sale: the list (28 named builds), which shop can have which, how many and for how much, and buying one. A new bike is a line in `COMPLETES`; check.mjs puts each together. No rendering; workshop.js shows them, main.js stands two in the shop's yard. |
 | `src/venues.js`, `src/throws.js` | Where the disc golf course and biathlon range go on any map (searched for, the same every load), and how a thrown disc or slingshot stone flies. No rendering. |
@@ -390,12 +391,17 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/makers.js` | The made-up bike companies (name, island, town, years, story, usual grade), the five grades, and the switch: only with `?brands` in the address. docs/makers.md. |
 | `src/makerparts.js` | The parts that only the made-up makers make: Mostly Air's, Kitewright's, Swann & Spooner's, Kitewright's colors, and the new kinds (hub gears, coasters, droppers, sprung posts and stems, fenders, cages, pumps, friction shifters, trailers). Data only. |
 | `src/setparts.js`, `src/setlooks.js` | The six groupsets of our own (Rowlock, Lace, Rainshadow, Kamoshika, Landslide, Towpath): the parts, boxes and colors; how each is drawn. docs/makers.md. |
+| `src/yearparts.js`, `src/yearlooks.js` | The same companies' groupsets from other years: the parts and boxes; how each is drawn. docs/makers.md. |
+| `src/smallparts.js`, `src/smalllooks.js` | Three small makers (enamel, titanium, brass): the parts and colors; how each is drawn. docs/makers.md. |
+| `src/moreparts.js`, `src/morelooks.js` | Six more groupsets, 1958 to 2021: the parts and boxes; how each is drawn. docs/makers.md. |
+| `src/cages.js` | The outline of each made-up rear derailleur's cage. docs/bike-looks.md. |
 | `src/fitments.js` | Draws what bolts on round a frame: seatposts (droppers, sprung, linkage), fenders fitted to the tire, bottle cages, frame pumps, trailers. docs/parts.md. |
 | `src/towing.js` | Where a trailer goes behind the bike: rules only. docs/riding.md. |
 | `src/houses.js` | How each of those makers' parts are drawn: the shapes you know the maker by. partMesh.js calls it. |
 | `src/partnames.js` | What each made-up maker calls its parts, a line a part, and how good each is. |
-| `src/brands.js` | Puts those names and grades on the catalogue, adds the collabs, reshapes the frames that still looked like the real bike they came from, and says what a grade does to price, wear and drops. |
+| `src/brands.js` | Puts those names and grades on the catalogue, adds the collabs, has the frames drawn again (ownframes.js), and says what a grade does to price, wear and drops. |
 | `src/worldframes.js` | The world's own frames (only with `?brands`): each one's numbers, shape, the line under its name and two lines of lore; and tires for them. docs/world-frames.md. |
+| `src/ownframes.js`, `src/frametales.js` | The frames that came from real bikes, drawn again as their made-up makers' own (with the makers on): each maker's style, each frame's color and differences; and what is said of each. docs/world-frames.md. |
 | `src/moretubes.js` | A frame's extra tubes (`look.more`): a straight one between two places on it, or a slim pair of rails back to the axle. bikeMesh.js draws with it. |
 | `src/loot.js` | What turns up when in a story game (`story(state)`): tiers, how good things get by island and chapter (`cap`), who sells what (`cut`, `lean`, `dealer`), what is in the boxes (`dress`), what a job gives (`PRIZES`) and what each tool opens at your bench (`can`). Outside a story game it does nothing. No rendering. |
 | `src/ownbars.js` | Handlebars you bend at home: the choices, `makeBars`, `bend`; kept in `state.myBars` and put in `PARTS.bars` through `addBars` (catalogue.js). No rendering. |

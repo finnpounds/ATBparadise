@@ -64,11 +64,11 @@ export const MAKERS = {
   roundabout: M('Roundabout Rim Co.', 'ridgegap', 'Clearanceville', 1981, 0, 'Rims', 'They go round.'),
   sealed: M('Sealed Fate', 'bridges', 'Hartwell', 2001, 0, 'Rims that need no tube', 'It was a tape and a bottle of goo, and everybody laughed.', 2),
   // The bike companies.
-  threecorner: M('Threecorner', 'dropout', 'The hill', 1979, 0, 'Bikes with one more triangle', 'If two are strong, they said.'),
+  threecorner: M('Threecorner', 'dropout', 'The hill', 1979, 0, 'Skinny frames, silver lugs', 'Named after the road outside.'),
   particular: M('Particular', 'wheelhouse', 'Wrenchberg', 1974, 0, 'Bikes, lots', 'The first mountain bike you could just go and buy. They have a lawyer who rides.'),
   amble: M('Amble', 'driftless', 'Coulee', 1976, 0, 'Sensible bikes', 'Began in a red barn. Nobody was ever fired for buying an Amble.'),
   archway: M('Archway', 'fourwinds', 'Momiji Corners', 1984, 1994, 'Steel bikes and a very good catalog', 'The catalog had a page on beeswax. They sold ten years of bikes to people who read it twice.', 2),
-  drainpipe: M('Drainpipe', 'bridges', 'Hartwell', 1983, 0, 'Fat aluminum tubes', 'It rings if you knock on it.'),
+  drainpipe: M('Drainpipe', 'bridges', 'Hartwell', 1983, 0, 'Thin tubes, big paint', 'It rings if you knock on it.'),
   lavalamp: M('Lava Lamp Cycles', 'volcano', 'Lava Forge', 1988, 0, 'Steel hardtails that like it steep', 'Two people, a dog, and names off a map they were standing on.'),
   larry: M('Larry Angler', 'redwood', 'Tanbark', 1980, 2010, 'Bikes that pedal themselves up', 'Has invented the mountain bike at every party since 1980.'),
   fogline: M('Fogline', 'redwood', 'Tanbark', 1986, 0, 'Trail bikes named for the trails out back', 'The trails are real. The fog is real. The sasquatch is in the logo meeting.'),
@@ -116,6 +116,10 @@ export const MAKERS = {
   kitewright: M('Kitewright', 'ridgegap', 'Clearanceville', 2014, 0, 'Sharp things for soft bikes', 'Two people who used to cut parts for satellites. Put one on your oldest bike and stand back.', 2),
   swann: M('Swann & Spooner', 'highland', 'Kilbrae', 1861, 1958, 'Silver', 'They made teapots until 1946. Then everybody wanted a bicycle, and they made them the only way they knew.', 3),
   koronka: M('Koronka', 'wheelhouse', 'Behind the lace shop', 2009, 0, 'Whatever is left after cutting', 'It is the word for lace. The first machine they had was for curtains, and they never saw a reason to change the drawings.', 3),
+  // Three who each do one thing (smallparts.js).
+  kilnstreet: M('Kiln Street', 'harvard', 'A back yard with a chimney', 2010, 0, 'Enamel', 'Two potters and a wall of small jars. They will do your mugs as well, if you ask while it is hot.', 2),
+  marrow: M('Marrow', 'ridgegap', 'Past the last mailbox', 1994, 0, 'Titanium tube, welded', 'One welder, one bench, no telephone. You write, and some time after that a box comes.', 3),
+  hobday: M('Hobday', 'strade', 'The clock mender\'s, Castelbianco', 2003, 0, 'Brass', 'Mends clocks. Makes bicycle parts on the days that no clocks come in, which is most of them now.', 3),
   // The one-offs.
   shed: M('Shed Special', 'dropout', 'Anybody\'s shed', 0, 0, 'Things with stones on', 'No maker will admit to it.', 4),
 };
