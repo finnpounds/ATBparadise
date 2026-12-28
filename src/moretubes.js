@@ -20,11 +20,15 @@ export function strung(up, a, b) {
 // list: what the frame says it has (`look.more`). F: the frame as drawn, a function from 0-1 to a point for each tube: ht (from the top), st (from the bottom bracket), tt (from the seat
 // tube), dt (from the bottom bracket), ss (from the axle); side(s, t) a seat stay's own line. Back comes [{ a, b, curve, r }].
 //   { a: ['ht', 0.7], b: ['st', 0.5], r: 10 }                a straight tube between two spots, r mm
+//   { a: ['tt', 0.2], b: ['st', 0.7], r: 8, bend: 0.5 }  the same, bowed this far toward the seat collar
 //   { rail: ['ht', 0.3], to: 0.12, r: 7, bow }               two thin ones from a spot past both sides of the seat tube to this far up the seat stays; bow: how far they rise off the straight (m)
 export function moreTubes(list, F) {
   return list.flatMap(e => {
     const spot = ([on, t]) => F[on](t), r = e.r / 1000 * F.k;
-    if (!e.rail) return [{ a: spot(e.a), b: spot(e.b), r }];
+    if (!e.rail) {
+      const a = spot(e.a), b = spot(e.b); if (!e.bend) return [{ a, b, r }];
+      return [{ a, b, r, curve: new THREE.QuadraticBezierCurve3(a, a.clone().lerp(b, 0.5).lerp(F.st(1), e.bend), b) }];
+    }
     const a = spot(e.rail), b = F.ss(e.to), mid = a.clone().lerp(b, 0.5).addScaledVector(square(b.clone().sub(a).normalize(), UP), e.bow * 2);
     // How far out they run: a string pulled tight from the head tube to the stay, round the seat tube and the tyre.
     const path = new THREE.QuadraticBezierCurve3(a, mid, b), len = path.getLength(), round = F.tyre + 0.006 + r, need = [[0, 0.012 * F.k]];
