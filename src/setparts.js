@@ -33,13 +33,13 @@ export const SET_PARTS = {
     { ...LACE, id: 'koronka-lace-10-52', name: 'Lace 12-speed 10–52', year: 2020, kind: 'cassette', cogs: [10, 12, 14, 16, 18, 21, 24, 28, 33, 39, 45, 52], fits: ['microspline'], saves: 150, says: 'A nine pound block goes in. This comes out. The shavings are sold by weight.' },
     { ...RAIN, id: 'kitamori-rainshadow-11-30', name: 'Rainshadow 8-speed 11–30', kind: 'cassette', cogs: [11, 13, 15, 17, 20, 23, 26, 30], fits: ['hg'], color: 0x98a4b1, saves: 45, says: 'The three big ones are titanium. You are not going to see it, but you know.' },
     { ...SEROW, id: 'kitamori-kamoshika-14-30', name: 'Kamoshika freewheel, 6-speed 14–30', kind: 'freewheel', cogs: [14, 16, 19, 22, 26, 30], fits: ['freewheel'], points: 16, pitch: 3100, loud: 0.8, color: 0xb9a06a, says: 'Gold colored, for no reason they ever wrote down.' },
-    { ...SLIDE, id: 'knurl-landslide-10-52', name: 'Landslide 12-speed 10–52', year: 2020, kind: 'cassette', cogs: [10, 12, 14, 16, 18, 21, 24, 28, 32, 36, 42, 52], fits: ['microspline'], color: 0xc07238, saves: 40, says: 'Copper all the way up. It dulls by August and it is better for it.' },
+    { ...SLIDE, id: 'knurl-landslide-10-52', name: 'Landslide 12-speed 10–52', year: 2020, kind: 'cassette', cogs: [10, 12, 14, 16, 18, 21, 24, 28, 32, 36, 42, 52], fits: ['microspline'], color: 0x2b2c30, big: 0xc07238, saves: 40, says: 'Black, and then the last three are copper. You can see from behind who has run out of gears.' },
     { ...TOW, id: 'kitamori-towpath-11-34', name: 'Towpath 11-speed 11–34', kind: 'cassette', cogs: [11, 13, 15, 17, 19, 21, 23, 25, 27, 30, 34], fits: ['hg11', 'hg'], color: 0x7d8186, says: 'Small steps. You find the one you wanted and stay in it for an hour.' },
   ],
   chain: [
     { ...LACE, id: 'koronka-thread-chain', name: 'Thread chain, 12-speed', year: 2021, speeds: 12, color: 0xc9a24a, says: 'Every plate has a window in it.' },
     { ...RAIN, id: 'kitamori-rainshadow-chain', name: 'Rainshadow chain, 8-speed', speeds: 8, color: 0x98a4b1, says: 'Gray pins. That is how you tell.' },
-    { ...SLIDE, id: 'knurl-landslide-chain', name: 'Landslide chain, 12-speed', year: 2020, speeds: 12, color: 0xb06a38, says: 'Copper, to match. Leaves a line on your calf in the same shade.' },
+    { ...SLIDE, id: 'knurl-landslide-chain', name: 'Landslide chain, 12-speed', year: 2020, speeds: 12, color: 0x3a3c40, says: 'Black to start with. After a month it is chain colored, like all of them.' },
     { ...TOW, id: 'kitamori-towpath-chain', name: 'Towpath chain, 11-speed', speeds: 11, color: 0x85898e, says: 'Runs dry for longer than you should let it.' },
   ],
   shifters: [

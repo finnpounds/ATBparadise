@@ -12,7 +12,7 @@ import * as THREE from 'three';
 import { turned, box, ball, rod, loft, put, discX, strap, isFine } from './partMesh.js';
 import { cut, outline, smooth, circle, poly, along } from './houses.js';
 
-const v = (x, y, z) => new THREE.Vector3(x, y, z), TAU = Math.PI * 2, DARK = 0x1c1c1e, STEEL = 0x8d9096, BRIGHT = 0xe2e5ea;
+const v = (x, y, z) => new THREE.Vector3(x, y, z), TAU = Math.PI * 2, DARK = 0x1c1c1e, STEEL = 0x8d9096, BRIGHT = 0xe2e5ea, GOLD = 0xc2a25c;
 const at2 = (a, r, q = 0) => [Math.cos(a) * r - Math.sin(a) * q, Math.sin(a) * r + Math.cos(a) * q];
 // A big washer with a coin slot, on a part's outer face: s which way it faces along x.
 const washer = (g, M, r, x, y, z, s = -1) => { discX(g, M(BRIGHT), r, 0.0018, x, y, z, 24); discX(g, M(DARK), r * 0.62, 0.0006, x + s * 0.0008, y, z, 20); discX(g, M(BRIGHT), r * 0.56, 0.0014, x + s * 0.0009, y, z, 20); box(g, M(DARK), [0.0004, r * 0.72, r * 0.16], [x + s * 0.0017, y, z], [0.6, 0, 0]); };
@@ -145,7 +145,7 @@ export const SETS = {
   },
 
   serow: {
-    face: 0.0066, boss: 0.0072, look: { fd: 'old', plate: 0xdfe2e6, thumb: 'serow', ink: '#dfe2e6' },
+    gold: 0xc2a25c, face: 0.0066, boss: 0.0072, look: { fd: 'old', plate: 0xdfe2e6, thumb: 'serow', ink: '#dfe2e6' },
     mech: { arm: [[0, 39, 12.5], [-11, 33, 10], [-21, 24, 9], [-26, 13, 9]], link: [[-23, 14, 9.4], [-4, 11.5, 11.4], [16, 7, 9.4]], barrel: [[-31, 17], [-46, 18], 4.4], disc: true, plain: true,
       tongue: [[-5, 4, 5.2], [-4, -8, 4.8]], p: { strap: [[19, 6, 11], [20, -4, 11.5]] }, pbolt: [20, -2], cage: [16, 9.5, 17], loop: 3.8 },
     more(g, { M, X, mid, tilt }) { serow(g, M, 0.0068, 'yz', [X - 0.0004, mid[1] + 0.0008, mid[0]], tilt);  },
@@ -156,10 +156,22 @@ export const SETS = {
       serow(g, M, 0.0088, 'yz', [0.0067, 0.0475, 0], Math.PI);
       turned(g, M(BRIGHT), [[0.0058, 0.0158], [0.0072, 0.0152], [0.0072, 0.0132], [0.0058, 0.0128]], [0, 0, 0], 28);
     },
+    // The brake (Finn, 2026-12-28: "make the cantilevers better"; the first was a flat paddle): a forged arm that starts broad round its pivot, bends over the pad's
+    // clamp and runs out thin to the wire, as they stuck out in 1982. A cap over the pivot's bolt has the head on it, gold round the edge; gold washers on the pad's post.
     canti({ g, M, c, s, boss, tip, eye }) {
-      const u = [boss.x + (tip.x - boss.x) * 0.46 + s * 0.0005, tip.y * 0.46 + 0.001], q = [[boss.x + s * 0.001, -0.005, 0.0125], [u[0] - s * 0.001, u[1], 0.0115], [tip.x - s * 0.0005, tip.y - 0.002, 0.0072]];
-      cut(g, c, strap(s > 0 ? q : q, isFine() ? 8 : 4), 0.0092, 0.0026, 'xy', [0, 0, 0.004], [], 4); rod(g, c, 0.0092, v(eye.x - s * 0.006, eye.y, 0.004), v(eye.x + s * 0.012, eye.y + 0.004, 0.004), 18, 0.0075);
-      serow(g, M, 0.0072, 'xy', [u[0], u[1] + 0.002, 0.0088], -s * 0.32);
+      const f = isFine(), gold = M(GOLD), turnZ = [0, -Math.PI / 2, 0], P = (x, y, z = 0.004) => v(boss.x + s * x, y, z), far = Math.abs(tip.x - boss.x);
+      loft(g, c, [[P(-0.001, -0.0095), 0.0088, 0.0135], [P(0, -0.004), 0.0125, 0.0215], [P(0.0008, 0.005), 0.0132, 0.022], [P(0.0024, 0.015), 0.0122, 0.0172], [P(0.0072, 0.0262), 0.0112, 0.0142], [P(0.0165, 0.0352), 0.0098, 0.0118], [P(far * 0.6, 0.0428), 0.0084, 0.0096], [P(far * 0.86, 0.0478), 0.0076, 0.0086], [P(far, tip.y), 0.0078, 0.0104], [P(far + 0.0046, tip.y + 0.001), 0.0056, 0.006]], v(0, 0, 1), 3, f ? 18 : 8, 0.5);
+      // The flute down the outer run of it, filled black.
+      const run = smooth([[0.0205, 0.0004], [0.025, 0.0017], [far * 0.72, 0.0013], [far * 0.84, 0.0003]], 6), on = x => { const k = (x - 0.0165) / (far - 0.0165); return 0.0356 + (tip.y - 0.0356) * (1 - (1 - k) ** 1.5); };
+      cut(g, M(0x3a3d43), [...run.map(([x, w]) => [boss.x + s * x, on(x) + w]), ...run.map(([x, w]) => [boss.x + s * x, on(x) - w]).reverse()], 0.0004, 0.0001, 'xy', [0, 0, 0.0084]);
+      turned(g, c, [[0.0096, 0], [0.0096, 0.0116], [0.0136, 0.0116], [0.0146, 0.0106], [0.0148, 0]], [boss.x, boss.y, 0], f ? 32 : 16, turnZ);
+      turned(g, gold, [[0.0102, 0.0114], [0.0102, 0.0124], [0.0122, 0.0124], [0.0122, 0.0114]], [boss.x, boss.y, 0], f ? 32 : 16, turnZ);
+      serow(g, M, 0.0078, 'xy', [boss.x, boss.y + 0.0004, 0.0149], 0);
+      if (f) for (const z of [-0.0056, -0.0076]) put(g, new THREE.TorusGeometry(0.0094, 0.0009, 6, 26), M(STEEL), [boss.x, boss.y, z]);     // the spring behind it
+      rod(g, c, 0.0082, v(eye.x - s * 0.0074, eye.y, 0.004), v(eye.x + s * 0.0082, eye.y, 0.004), f ? 22 : 10);                             // the clamp on the pad's post
+      for (const [x, r] of [[-0.0088, 0.0074], [0.0082, 0.0074]]) rod(g, gold, r, v(eye.x + s * x, eye.y, 0.004), v(eye.x + s * (x + 0.0014), eye.y, 0.004), f ? 20 : 8);
+      rod(g, M(BRIGHT), 0.0056, v(eye.x + s * 0.0096, eye.y, 0.004), v(eye.x + s * 0.0142, eye.y, 0.004), 6);
+      turned(g, gold, [[0.0094, 0], [0.0094, 0.0044], [0.0106, 0.0038], [0.0107, 0]], [tip.x - s * 0.001, tip.y - 0.0015, 0], f ? 20 : 8, turnZ);
     },
     blade(g, { M, c, at }) { smoothBlade(g, c, at, [[0, 0.0182, 0.0068], [0.1, 0.0152, 0.0066], [0.35, 0.0114, 0.0058], [0.8, 0.0106, 0.0052], [0.95, 0.0118, 0.0054], [1, 0.0104, 0.005]]); serow(g, M, 0.0068, 'xz', [-0.0008, 0.0142, 0.0215], Math.PI); },
     hub(g, { c, flangeX: f, fr }) { turned(g, c, [[-f * 0.94, 0.0162], [-f * 0.8, 0.0128], [f * 0.8, 0.0128], [f * 0.94, 0.0162]], [0, 0, 0], 28); turned(g, c, [[-f * 0.3, 0.0128], [-f * 0.26, 0.0142], [f * 0.26, 0.0142], [f * 0.3, 0.0128]], [0, 0, 0], 28); for (const x of [-f, f]) { turned(g, c, [[-0.0022, 0.012], [-0.002, fr - 0.0006], [0, fr], [0.002, fr - 0.0006], [0.0022, 0.012]], [x, 0, 0], 34); } },

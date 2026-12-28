@@ -465,7 +465,7 @@ const SADDLE = {
   'wtb-rocket-v': { shape: 'padded', kick: 0.55 }, 'wtb-speed-v': { shape: 'padded', kick: 0.4 },
 };
 // Wide-profile cantilevers stick their arms far out; low-profile ones stand nearly upright.
-const CANTI = { 'paul-neo-retro': 'wide', 'mafac-cantilever': 'wide', 'dia-compe-986': 'wide', 'tektro-cr720': 'wide', 'tektro-oryx': 'wide' };
+const CANTI = { 'paul-neo-retro': 'wide', 'mafac-cantilever': 'wide', 'dia-compe-986': 'wide', 'tektro-cr720': 'wide', 'tektro-oryx': 'wide', 'kitamori-kamoshika-cantis': 'wide' };
 const GRIP = {
   'oury-black': 'ribbed', 'oury-olive': 'ribbed', 'ritchey-true-grip': 'ribbed', 'pdw-whiskey': 'leather', 'brooks-slender': 'leather',
   'esi-chunky-orange': 'chunky', 'cork': 'cork', 'odi-mushroom-red': 'mushroom', 'ergon-gc1': 'wing', 'ergon-gp1': 'wing',
@@ -956,9 +956,9 @@ export function cassette(part, M) {
   const width = Math.min(0.04, n * 0.0045), c = M(part.color ?? SILVER);
   const grey = M(STEEL), carrier = part.color === 0x26262a ? grey : M(0x4a4c52), own = houseOf(part);
   cogs.forEach((t, i) => {
-    const x = cogX(part, t), big = n > 4 && t >= 24 && !part.drilled;
-    put(g, gearGeometry(t, big ? t * TOOTH - 0.0125 : 0.0165, 0.0018, part.drilled ? 'drilled' : 0, FINE && n > 1 ? 'cog' : FINE), (own?.cog ? !big && own.small != null || i % 2 && n > 6 : i % 2 && n > 6) ? own?.cog ? M(big || own.small == null ? shade(part.color) : own.small) : grey : c, [x, 0, 0]);
-    if (big && own?.cog && FINE) own.cog(g, { M, color: i % 2 && n > 6 ? shade(part.color) : part.color, teeth: t, x, TOOTH });                       // a maker's own web
+    const x = cogX(part, t), big = n > 4 && t >= 24 && !part.drilled, tint = part.big != null && i < 3 ? part.big : part.color;       // `big`: the three biggest in a color of their own
+    put(g, gearGeometry(t, big ? t * TOOTH - 0.0125 : 0.0165, 0.0018, part.drilled ? 'drilled' : 0, FINE && n > 1 ? 'cog' : FINE), (own?.cog ? !big && own.small != null || i % 2 && n > 6 : i % 2 && n > 6) ? own?.cog ? M(big || own.small == null ? shade(tint) : own.small) : grey : tint === part.color ? c : M(tint), [x, 0, 0]);
+    if (big && own?.cog && FINE) own.cog(g, { M, color: i % 2 && n > 6 ? shade(tint) : tint, teeth: t, x, TOOTH });                       // a maker's own web
     else if (big) for (let k = 0; k < 5; k++) {       // the big cogs are riveted to the arms of a dark spider
       const a = k / 5 * Math.PI * 2 + i * 0.12, r = t * TOOTH - 0.0105;
       bar(g, carrier, 0.0085, 0.0024, v(x - 0.0006, Math.cos(a) * 0.014, Math.sin(a) * 0.014), v(x - 0.0006, Math.cos(a) * r, Math.sin(a) * r), v(1, 0, 0));
@@ -1683,6 +1683,7 @@ export function brakeSet(part, M, { boss: bossX = 0.045, face = 0.0265, cable = 
     const hl = longPad ? 0.029 : 0.021, follow = (x, w, h, l, ends = 0.72) => [-1, -0.93, -0.45, 0, 0.45, 0.93, 1].map((t, i) => [v(x, padAt.y - 1.8 * (t * l) ** 2, 0.004 + t * l), w * (i % 6 ? 1 : ends), h * (i % 6 ? 1 : ends)]);
     loft(g, paul ? salmon : dark, follow(padAt.x, 0.0074, 0.0112, hl), v(1, 0, 0), 4.5, 12);
     if (longPad) loft(g, bright, follow(padAt.x + s * 0.0046, 0.0046, 0.0128, hl + 0.0015, 0.8), v(1, 0, 0), 4, 12);              // cartridge holder
+    else if (own) loft(g, bright, follow(padAt.x + s * 0.0044, 0.0046, 0.0124, hl + 0.001, 0.8), v(1, 0, 0), 4, 12);              // and the open shoe a cantilever's pad sits in
     const eyeX = paul ? X(s * paul.eye / 1000) : canti ? X(s * (wide ? 0.05 : 0.046)) : X(s * 0.041), post = Math.max(0.012, Math.abs(eyeX - padAt.x) + 0.004);
     rod(g, steel, 0.0025, padAt, padAt.clone().add(v(s * post, 0, 0)), 6);
     for (const k of [0.009, 0.012]) if (k + 0.002 < post) rod(g, bright, 0.0055, padAt.clone().add(v(s * k, 0, 0)), padAt.clone().add(v(s * (k + 0.002), 0, 0)), 10);   // concave washers
@@ -1751,7 +1752,10 @@ export function brakeSet(part, M, { boss: bossX = 0.045, face = 0.0265, cable = 
   const o = bossX - 0.045, L = x => x + o, R = x => x - o;   // the left arm's and the right arm's sideways moves
   if (canti) {
     const y = yokeAt ?? v(0, wide ? 0.11 : 0.12, 0);
-    box(g, steel, [0.014, 0.012, 0.006], [y.x, y.y, y.z]);                  // the straddle yoke
+    // The straddle yoke: a pressed plate with the wire over its lip and the cable pinched under a round-headed bolt.
+    plateXY(g, steel, [[-0.0105, -0.004], [-0.0085, -0.0066], [0.0085, -0.0066], [0.0105, -0.004], [0.005, 0.0078], [-0.005, 0.0078]].map(([a, b]) => [y.x + a, y.y + b]), y.z - 0.002, 0.0032);
+    put(g, new THREE.CylinderGeometry(0.0044, 0.0048, 0.0034, FINE ? 16 : 6), own?.gold ? M(own.gold) : bright, [y.x, y.y + 0.0012, y.z + 0.003], [Math.PI / 2, 0, 0]);
+    put(g, new THREE.CylinderGeometry(0.002, 0.002, 0.0006, 6), dark, [y.x, y.y + 0.0012, y.z + 0.0048], [Math.PI / 2, 0, 0]);
     if (cable) rod(g, wire, 0.0018, y, y.clone().add(v(0, 0.07, 0)), 4);
     if (cap != null) wireTail(g, wire, M(cap), [y.clone().add(v(0.002, -0.004, 0.001)), y.clone().add(v(0.002, -0.008, 0.006)), y.clone().add(v(0.002, -0.009, 0.012))]);   // the tail out of the yoke, cut short and turned clear of the tyre
   } else {
