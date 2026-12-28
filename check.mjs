@@ -9602,6 +9602,24 @@ if (!process.env.MAP) { // The 8:15 (docs/train.md): its table holds what its ch
   if (T.cardFor.ken(0, 0) < 1 || T.cardFor.ken(40, 400) !== 10 || T.cardFor.air(0.2) < 2 || T.cardFor.air(9) !== 10) bad.push('the judge holds up a card there is not');
   if (bad.length) fail.push(`the hobby towns: ${[...new Set(bad)].slice(0, 10).join('; ')}`);
 }
+// Old Chainstay's town square (halfstep.js; Finn, 2026-12-28: "old chainstay should have a harvard square type bit"): laid after the towns, moving nothing; flat, everybody in it within reach, every stroll clear, every mate a mate, and four parts that fit.
+{
+  const Q = await import('./src/halfstep.js'), { legal, matesIn } = await import('./tools/matecheck.mjs'), bad = [], placed = () => JSON.stringify([world.CAPS, world.STASHES, world.DROP_SPOTS, world.PLATES, world.SIGHTS, world.WORKSHOPS, world.BUILDINGS, PATHS.map(p => p.pts), world.GRINDS.length]), had = placed(), H = Q.layHalfStep(world);
+  if (placed() !== had) bad.push('laying it moved something'); if (H.on !== (MAP_ID === 'bridges')) bad.push('it is on the wrong island');
+  for (const [i, P] of Q.MATES.entries()) P.moves.forEach(([a, b], k) => { if (!legal(P.board, a, b)) bad.push(`board ${i + 1}: ${a} to ${b} is no move`); else if (matesIn(P.board, a, b) !== !k) bad.push(`board ${i + 1}: ${a} to ${b} ${k ? 'is mate too' : 'is not mate'}`); });
+  for (const [id, L] of Object.entries(Q.PARTS)) if (L.some(([b, n, l], i) => b + l > Q.BEATS || n < 24 || n > 96 || i && b < L[i - 1][0])) bad.push(`the ${id} part does not fit its bars`);
+  if (H.on) {
+    const { x0, x1, z0, z1 } = Q.BRICK, STEP = 0.3, key = (i, j) => `${i},${j}`, got = new Set(), todo = [[0, 0]], at = (i, j) => [-8 + i * STEP, -13.5 + j * STEP];
+    for (let x = x0; x <= x1; x += 1) for (let z = z0; z <= z1; z += 1) if (Math.abs(height(x, z) - H.y) > 0.05 || height(x, z, false) < H.y - 1) bad.push(`the brick does not lie flat at ${x.toFixed(0)}, ${z.toFixed(0)}`);
+    while (todo.length) { const [i, j] = todo.pop(), k = key(i, j), [x, z] = at(i, j); if (got.has(k) || x < -9 || x > 34 || z < -36 || z > 12 || world.blocked(x, z)) continue; got.add(k); todo.push([i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]); }
+    const near = (x, z, r) => { const n = Math.ceil(r / STEP), i = Math.round((x + 8) / STEP), j = Math.round((z + 13.5) / STEP); for (let a = -n; a <= n; a++) for (let b = -n; b <= n; b++) { const [X, Z] = at(i + a, j + b); if (Math.hypot(X - x, Z - z) <= r && got.has(key(i + a, j + b))) return true; } return false; };
+    for (const [id, [x, z]] of Object.entries(Q.FOLK)) if (!near(x, z, 1.8)) bad.push(`${id} is out of a bike's reach`); for (const s of world.STASHES) if (Math.hypot(s.x - 12, s.z + 32.5) < 1 && !near(s.x, s.z, 1.2)) bad.push('the stash under the steeple is shut in');
+    for (const P of Q.STROLLS) for (let i = 1; i < P.length; i++) for (let k = 0; k <= 40; k++) { const x = P[i - 1][0] + (P[i][0] - P[i - 1][0]) * k / 40, z = P[i - 1][1] + (P[i][1] - P[i - 1][1]) * k / 40; if (world.walkBlocked(x, z, H.y)) bad.push(`somebody strolls into something at ${x.toFixed(1)}, ${z.toFixed(1)}`); for (const [id, [a, b]] of Object.entries(Q.FOLK)) if (Math.hypot(a - x, b - z) < 0.55) bad.push(`somebody strolls through ${id}`); }
+    if (world.TREES.some(([x, z]) => x > x0 && x < x1 && z > z0 && z < z1)) bad.push('a tree stands in it');
+    console.log(`\nHalf Step Square: ${Object.keys(Q.FOLK).length} people, ${Q.STROLLS.length} strolls, ${Q.MATES.length} boards with one mate each`);
+  }
+  if (bad.length) fail.push(`Half Step Square: ${[...new Set(bad)].slice(0, 10).join('; ')}`);
+}
 // More ways through the country (ways.js) and the small places of the islands made without any (outPlaces.js; Finn, 2026-12-28: "the maps still could use a little more detail and world building, more trails, desire paths, etc"):
 // laid last, they move nothing; every new trail and short cut is ridden both ways, every worn path is open, a short cut counts once you come out of its far end, and nothing lies where Story mode has somebody stand.
 {
