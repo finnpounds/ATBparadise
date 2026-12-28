@@ -3,7 +3,7 @@
 // really quick and come back"). What the town's two shops always have, what the bike left half built in your stand still needs and
 // where to get it, which parts go on it, and what each part of a bike does in plain words ("it should be accessible for someone
 // just wanting to kind of play the game"). No rendering, no dice; workshop.js shows it, check.mjs checks it.
-import { PARTS, BAGS, WIDE_PART, PLUS_MOST, BODY, resolve, gearing, wheelOf, mountsOf, mostOn650, slimTube, dimpled } from './catalogue.js';
+import { PARTS, BAGS, WIDE_PART, PLUS_MOST, BODY, resolve, gearing, wheelOf, mountsOf, mostOn650, slimTube, frameOn } from './catalogue.js';
 import { room } from './geometry.js';
 import { WORKSHOPS } from './world.js';
 import { clipless } from './apparel.js';
@@ -22,6 +22,7 @@ export const PLAIN = {
   bars: 'What you hold and steer with. Swept back is upright and easy; drops are low and fast.',
   grips: 'What your hands are on. Any grips go on any bike.',
   bell: 'So people know you are there. Goes on anything.',
+  fork: 'Holds the front wheel. A longer one tips the bike back, and how far it bends forward changes how quick it steers. It has to match the head tube, the wheel and the brakes.',
   brakes: 'What slows the wheels. Rim brakes squeeze the rim, disc brakes a disc in the middle; the frame takes one or the other.',
   levers: 'What you pull to brake. They go with the kind of brakes and the kind of handlebar.',
   rotors: 'The metal discs that disc brakes squeeze. Rim brakes need none.',
@@ -53,13 +54,13 @@ export const PLAIN = {
 // ---- Aisles ----
 // The part of the shop each slot is sold in, and what its shelf is called there.
 export const AISLES = [
-  ['frame', 'Frames', ['frame']], ['wheels', 'Wheels and tyres', ['tyres', 'rims', 'hubs', 'spokes', 'nipples', 'skewers']],
+  ['frame', 'Frames and forks', ['frame', 'fork']], ['wheels', 'Wheels and tyres', ['tyres', 'rims', 'hubs', 'spokes', 'nipples', 'skewers']],
   ['gears', 'Gears and chain', ['drivetrain', 'cranks', 'rings', 'cassette', 'chain', 'rearMech', 'frontMech', 'shifters', 'frontShifter', 'ringBolts', 'crankCaps']],
   ['brakes', 'Brakes', ['brakes', 'levers', 'rotors', 'ferrules']], ['bars', 'Bars and stems', ['bars', 'stem', 'adapter', 'headset', 'grips', 'bell']],
   ['seat', 'Saddles and pedals', ['saddle', 'post', 'pedals', 'collar']], ['lights', 'Lights', ['light', 'headlamp', 'tail']],
   ['bags', 'Racks and bags', ['cargo', 'rack', 'seatbag', 'framebag', 'stembag', 'trailer', 'fenders', 'bottle', 'pump', 'kickstand']],
 ];
-export const SHELF = { frame: 'Frames', bars: 'Handlebars', stem: 'Stems', adapter: 'Stem adapters', headset: 'Headsets', cranks: 'Cranks', cassette: 'Back gears', chain: 'Chains', frontMech: 'Front derailleurs', rearMech: 'Rear derailleurs', shifters: 'Rear shifters', frontShifter: 'Front shifters', saddle: 'Saddles',
+export const SHELF = { frame: 'Frames', fork: 'Forks', bars: 'Handlebars', stem: 'Stems', adapter: 'Stem adapters', headset: 'Headsets', cranks: 'Cranks', cassette: 'Back gears', chain: 'Chains', frontMech: 'Front derailleurs', rearMech: 'Rear derailleurs', shifters: 'Rear shifters', frontShifter: 'Front shifters', saddle: 'Saddles',
   light: 'Bike lights', headlamp: 'Headlamps', tail: 'Rear lights', bell: 'Bells', drivetrain: 'Whole groupsets', cargo: 'Front racks and bags', rack: 'Rear racks', kickstand: 'Kickstands', collar: 'Seatpost clamps', post: 'Seatposts', fenders: 'Fenders', bottle: 'Bottles and cages', pump: 'Frame pumps', trailer: 'Trailers' };
 
 // ---- Common items ----
@@ -186,7 +187,7 @@ export function buyFor(state, slot, id, bike = waiting(state)) {
 // need, like what standards the bike requires that you don't have.") Any frame, yours or not. The sizes and kinds a frame settles, by
 // place, in the sizes parts are sold in; the rules themselves are why() in catalogue.js. A place that isn't here takes any part.
 export function standards({ build }) {
-  const f = dimpled(partOf('frame', build.frame), build), wheel = wheelOf(f, build), name = w => w === '26' || w === '20' ? `${w}"` : w, mounts = mountsOf(f, build), rear = +build.cold?.[f.id] || f.rear;
+  const f = frameOn(partOf('frame', build.frame), build), wheel = wheelOf(f, build), name = w => w === '26' || w === '20' ? `${w}"` : w, mounts = mountsOf(f, build), rear = +build.cold?.[f.id] || f.rear;
   const steerer = f.steerer === 1 ? '1"' : '1⅛"', wheels = f.wheelF ? `${name(wheel)} behind and ${name(f.wheelF)} in front` : name(wheel);
   const most = Math.floor(Math.min(room(f, wheel), f.takes?.[wheel] ?? Infinity, f.fatTyres ? Infinity : f.plus ? PLUS_MOST : 65));
   return {

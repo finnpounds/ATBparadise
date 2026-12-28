@@ -972,7 +972,7 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
   const coldSet = withPart({ ...STOCK, cold: { [STOCK.frame]: 126 } }, 'hubs', 'shimano-deore-freewheel-hub');
   console.log(`  a 130 mm hub in the 135 mm Karakoram goes in: "${sprung}"; cold-set to 126 mm, the frame takes the freewheel hub (${coldSet.hubs === 'shimano-deore-freewheel-hub' ? 'yes' : 'no'})`);
   expect(sprung && coldSet.hubs === 'shimano-deore-freewheel-hub', 'hub spacing: a 5 mm difference should go in with a note, and a cold-set frame should take the hub');
-  // 650b conversions and the framebuilder (Finn, 2026-12-19): a 26" frame on 650b wheels takes tyres up to 43 mm; cantilevers
+  // 650b conversions and the framebuilder (Finn, 2026-12-19): a 26" frame on 650b wheels takes tyres up to 47 mm (43 until 2026-12-28); cantilevers
   // reach (a little weaker), V-brakes need the posts moved; brazed disc tabs let a rim-brake frame take discs.
   {
     const conv = normalise({ ...STOCK, wheel: '650b' }), cp = resolve(conv);
@@ -980,7 +980,7 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
     const vBack = normalise({ ...vPosts, wheel: undefined }), disc = normalise({ ...STOCK, brakes: 'avid-bb7-mtb', mods: { [STOCK.frame]: { disc: true } } });
     const weak = gearing(cp).brake < gearing(resolve(STOCK)).brake;
     console.log(`  650b conversion of the Karakoram: ${cp.rims.brand} ${cp.rims.name}, ${cp.tyres.size}, ${cp.brakes.name}${weak ? ' (cantis set high: weaker)' : ''}; V-brakes ${vOn.brakes === 'shimano-xtr-m950-v' ? 'fit' : 'swapped out'}, with the posts moved ${vPosts.brakes === 'shimano-xtr-m950-v' ? 'fit' : 'swapped out'}, back on 26" ${vBack.brakes === 'shimano-xtr-m950-v' ? 'fit' : 'swapped out'}; brazed tabs take ${disc.brakes} with ${disc.hubs} and ${disc.rotors}`);
-    expect(cp.frame.wheel === '650b' && cp.rims.sizes.includes('650b') && cp.tyres.fit['650b'] && cp.tyres.fit['650b'][1] <= 43, '650b conversion: 650b rim and a tyre that clears');
+    expect(cp.frame.wheel === '650b' && cp.rims.sizes.includes('650b') && cp.tyres.fit['650b'] && cp.tyres.fit['650b'][1] <= 47, '650b conversion: 650b rim and a tyre that clears');
     expect(why('tyres', part('tyres', 'panaracer-gravelking-sk'), conv), '650b conversion: a 48 mm tyre should not clear a 26" frame');
     expect(weak && vOn.brakes !== 'shimano-xtr-m950-v' && vPosts.brakes === 'shimano-xtr-m950-v' && vBack.brakes !== 'shimano-xtr-m950-v', '650b conversion: brake reach rules');
     expect(disc.brakes === 'avid-bb7-mtb' && part('hubs', disc.hubs).disc && disc.rotors !== 'none', 'brazed disc tabs: disc brakes with a disc hub and rotor');
@@ -1389,6 +1389,27 @@ if (!process.env.MAP) {
   // The frames that came from real bikes, drawn again as our own (ownframes.js): with the makers on every one has a shape, a line and two bits of lore of its own, still room for a tire, and a saddle that goes low enough for a rider of 5'7".
   const redrawn = `import { PARTS } from './src/catalogue.js'; import { room, lowestPost } from './src/geometry.js'; const on = PARTS.frame.filter(f => !f.id.startsWith('w-') && !f.with);
     const said = on.flatMap(f => [f.says, ...(f.lore ?? [])]); console.log(JSON.stringify([on.length, said.length - new Set(said).size, on.filter(f => !f.look?.fresh || !f.says || f.lore?.length !== 2 || lowestPost(f) > 25 || !(room(f) >= (f.wheel === '700c' ? 25 : 48))).map(f => f.id)]))`;
+  // Forks to swap (forks.js; Finn, 2026-12-28): sold only with the made-up makers, so asked in a process of its own. Every fork goes on some bike and comes off again, each is as long as it says once it is on,
+  // the bike still stands on both wheels, a threadless one brings its headset and stem with it, the paint takes, and a bike that never had one is as it was.
+  const swapped = `const C = await import('./src/catalogue.js'), F = await import('./src/forks.js'), E = await import('./src/economy.js'), G = await import('./src/tune.js'), w = await import('./src/world.js'), { PARTS, STOCK, withPart, why, resolve, normalise } = C, bad = [];
+    let pairs = 0, turn = 0, wider = 0; const on = {};
+    for (const f of PARTS.frame) { const b = withPart(STOCK, 'frame', f.id), was = resolve(b); if (b.fork !== 'none' || was.frame.forkPart) bad.push(f.id + ' comes with a swapped fork');
+      for (const k of PARTS.fork) { if (k.id === 'none' || why('fork', k, b)) continue;
+        const c = withPart(b, 'fork', k.id), p = resolve(c), g = p.frame; pairs++; on[k.id] = 1;
+        if (c.fork !== k.id) { bad.push(k.id + ' falls off ' + f.id); continue; }
+        if (Math.abs(F.forkLength(g) * 1000 - k.length) > 0.6 || Math.abs(g.headAngle - was.frame.headAngle) > 2 || g.bbDrop > was.frame.bbDrop + 0.02) bad.push(k.id + ' sits wrong on ' + f.id);
+        if (g.threaded !== k.threaded || p.headset.cups !== (k.threaded ? 'threaded' : 'threadless')) bad.push(k.id + ' on ' + f.id + ' keeps the old headset');
+        for (const s of ['headset', 'stem', 'brakes', 'tyres', 'rims', 'hubs']) if (why(s, p[s], c)) bad.push(k.id + ' on ' + f.id + ': the ' + s + ' does not go on, ' + why(s, p[s], c));
+        turn = Math.max(turn, Math.abs(g.headAngle - was.frame.headAngle)); if (pairs % 5) continue;      // the slow ones on every fifth pair
+        if (Object.values(G.rideStats(c)).some(v => typeof v === 'number' && !Number.isFinite(v))) bad.push(k.id + ' on ' + f.id + ' has no ride numbers');
+        if (JSON.stringify(resolve(withPart(c, 'fork', 'none')).frame) !== JSON.stringify(was.frame)) bad.push(f.id + ' is not itself again without ' + k.id); } }
+    for (const k of PARTS.fork) if (k.id !== 'none' && !on[k.id]) bad.push(k.id + ' goes on nothing');
+    const i = w.WORKSHOPS.findIndex(q => q.kind === 'frames'), rack = n => E.forkRack(i, { odo: n * E.RESTOCK, owned: Object.fromEntries(Object.keys(PARTS).map(s => [s, {}])), bought: [] });
+    if (i >= 0 && [0, 1, 2, 3].some(n => rack(n).length !== E.FORK_RACK || rack(n).some(o => !(o.price > 0)))) bad.push('the fork rack is short');
+    console.log(JSON.stringify([PARTS.fork.length - 1, pairs, turn, bad]))`;
+  const [forkKinds, forkPairs, forkTurn, forkBad] = JSON.parse(spawnSync(process.execPath, ['--input-type=module', '-e', swapped], { env: { ...process.env, BRANDS: '1' }, cwd: new URL('.', import.meta.url).pathname, encoding: 'utf8' }).stdout.trim().split('\n').at(-1) || '[0,0,0,["it stopped"]]');
+  console.log(`Forks to swap: ${forkKinds}, ${forkPairs} pairs of frame and fork, the head angle moves ${forkTurn.toFixed(1)} degrees at most`);
+  expect(forkKinds >= 20 && !forkBad.length, `swapped forks: ${forkBad.slice(0, 6).join('; ')}`);
   const [ownFrames, saidTwice, unfinished] = JSON.parse(spawnSync('node', ['--input-type=module', '-e', redrawn], { env: { ...process.env, BRANDS: '1' }, encoding: 'utf8' }).stdout || '[0,0,["it did not run"]]');
   console.log(`Frames drawn again as our own: ${ownFrames}.`);
   expect(ownFrames && !saidTwice && !unfinished.length, `frames drawn again: ${saidTwice} lines said twice; something missing on ${unfinished.join(', ') || 'none'}`);
@@ -8354,6 +8375,10 @@ if (!process.env.MAP) {
   const OB = await import('./src/ownbars.js'), { addBars } = await import('./src/catalogue.js'), own = [];
   for (const width of ['600', '800']) for (const rise of ['0', '90']) for (const sweep of ['8', '35', '65']) own.push(OB.makeBars({ width, rise, sweep }, { id: `own-bars-${width}-${rise}-${sweep}` }));
   addBars(own);
+  for (const k of PARTS.fork) if (k.id !== 'none') for (const type of k.mounts === 'both' ? ['canti', 'disc'] : [k.mounts === 'disc' ? 'disc' : 'canti']) {      // a swapped fork (forks.js), on the first frame that takes it
+    const b = PARTS.frame.filter(f => type === 'disc' ? f.mounts !== 'rim' : f.mounts !== 'disc').map(f => normalise({ ...STOCK, frame: f.id, brakes: brake(type) })).find(b => resolve(b).brakes.type === type && !why('fork', k, b));
+    if (b) rigs.push([`${title(k)} on ${b.frame} (${type})`, withPart(b, 'fork', k.id)]);
+  }
   for (const b of own) rigs.push([`home-bent bars ${b.width}/${b.rise}/${b.sweep}`, normalise({ ...STOCK, bars: b.id })]);
   addFrames(bends);
   for (const r of rigs) if (r[2]) r[1] = normalise({ ...STOCK, frame: r[2].id, brakes: brake(r[3]) });
@@ -8453,7 +8478,7 @@ if (!process.env.MAP) {
     const own = resolve(build).frame;
     if (own.look?.fork && !own.bed) {
       const tyre = spread(own).tyre, p = new Vector3(); bike.updateMatrixWorld(true); crowns++;
-      for (const s of bike.userData.slots.frame) s.traverse(o => {
+      for (const s of [...bike.userData.slots.frame, ...bike.userData.slots.fork]) s.traverse(o => {
         const at = o.isMesh && o.geometry.attributes.position;
         for (let i = 0; i < (at?.count ?? 0); i++) {
           p.fromBufferAttribute(at, i).applyMatrix4(o.matrixWorld); const far = Math.hypot(p.y - L.front[1], p.z - L.front[2]);

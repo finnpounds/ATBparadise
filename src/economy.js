@@ -21,7 +21,7 @@ export const LUBE_LASTS = 6000;     // metres one application of chain lube last
 const BASE = { frame: 40, hubs: 20, cranks: 14, bars: 15, tyres: 15, rims: 12, brakes: 12, rearMech: 12, saddle: 12, cargo: 12, shifters: 6, frontShifter: 4,
   cassette: 9, frontMech: 7, levers: 7, pedals: 8, stem: 9, spokes: 6, chain: 4, grips: 5, brakeHousing: 3, shiftHousing: 3,
   rotors: 6, headset: 8, ringBolts: 2, crankCaps: 2, adapter: 3, light: 10, kickstand: 5,
-  rings: 5, tail: 4, bell: 3, collar: 3, skewers: 4, ferrules: 2, nipples: 3, headlamp: 10, post: 9, fenders: 8, bottle: 3, pump: 4, trailer: 30 };
+  rings: 5, tail: 4, bell: 3, collar: 3, skewers: 4, ferrules: 2, nipples: 3, headlamp: 10, post: 9, fenders: 8, bottle: 3, pump: 4, trailer: 30, fork: 14 };
 export const COFFEE_PRICE = 3, MAP_PRICE = 10, PAINT_PRICE = 6, DECAL_PRICE = 2;   // a paint job is paid once a visit to a workshop; decals alone cost less
 export const STOVE_PRICE = 18, BEANS_PRICE = 5, BEANS_POTS = 3;   // a camp stove, once; a bag of beans makes three pots
 // The wheel builder: lacing a wheel (any change of rim, spokes, hub or lacing, or the wheel size), truing the wheels.
@@ -117,7 +117,7 @@ const from = (list, roll) => list[Math.floor(roll() * list.length)];
 
 export const restock = state => Math.floor(state.odo / RESTOCK);   // how many restocks there have been
 // What a workshop sells: its specialties, with Drivetrain and Brakes meaning all of their parts.
-export const sells = shop => WORKSHOPS[shop].sells.flatMap(slotsIn).filter(s => !BAGS.slice(1).includes(s));   // racks and bags are all one list, sold as cargo
+export const sells = shop => WORKSHOPS[shop].sells.flatMap(slotsIn).filter(s => !BAGS.slice(1).includes(s) && s !== 'fork');   // racks and bags are all one list, sold as cargo; forks hang on a rack of their own (forkRack), so no shelf's dice changed
 // (racks and bags in the other places cost as cargo does)
 // id: the part, for its grade (brands.js), which counts only with ?brands in the address.
 export const price = (slot, condition, id) => Math.max(1, Math.round((BASE[slot] ?? BASE[TWIN[slot]]) * dearer(id) * (0.4 + 0.6 * condition)));
@@ -144,7 +144,7 @@ export const KINDS = {
 };
 // A shop floor's departments, in the order the shelf is shown (the light rack and the brake counter are their own).
 export const DEPTS = [
-  ['Frames', ['frame']],
+  ['Frames', ['frame', 'fork']],
   ['Wheels and tyres', ['tyres', 'rims', 'hubs', 'spokes', 'nipples', 'skewers']],
   ['Drivetrain', ['cranks', 'rings', 'frontMech', 'rearMech', 'cassette', 'chain', 'shifters', 'frontShifter', 'ringBolts', 'crankCaps']],
   ['Brakes', ['brakes', 'levers', 'rotors', 'ferrules']],
@@ -355,6 +355,22 @@ export function brakeRack(shop, state) {
     if (lever && !state.bought.includes(lkey) && !out.some(o => o.key === lkey)) out.push({ key: lkey, slot: 'levers', id: lever.id, condition: 1, price: charge(shop, 'levers', 1, undefined, lever.id) });
   }
   return out;
+}
+
+// The framebuilder's forks (forks.js; Finn, 2026-12-28: "make a fork shop? or have forks in the shops maybe"): FORK_RACK a restock, new or nearly,
+// taken in turn from the different steerer and wheel sizes so there is something for most bikes. [{ key, slot, id, condition, price }]
+export const FORK_RACK = 9;
+export function forkRack(shop, state) {
+  if (WORKSHOPS[shop].kind !== 'frames') return [];
+  const roll = dice(shop * 613 + restock(state) * 9043 + 29), out = [], kinds = new Map();
+  for (const p of cut(state, shop, 'fork', PARTS.fork.filter(p => p.id !== 'none' && !(p.id in state.owned.fork)))) { const k = `${p.wheel}|${p.steerer}`; if (!kinds.has(k)) kinds.set(k, []); kinds.get(k).push([roll(), p]); }
+  const decks = [...kinds.values()].map(l => l.sort((a, b) => a[0] - b[0]).map(q => q[1])).sort((a, b) => b.length - a.length);
+  for (let i = 0; out.length < FORK_RACK && decks.some(d => d.length); i++) {
+    const p = decks[i % decks.length].shift(); if (!p) continue;
+    const condition = Math.round((0.85 + roll() * 0.15) * 100) / 100;
+    out.push({ key: `${restock(state)}-${shop}-fork-${p.id}`, slot: 'fork', id: p.id, condition, price: charge(shop, 'fork', condition, undefined, p.id) });
+  }
+  return out.filter(o => !state.bought.includes(o.key));
 }
 
 // The back room (localbook.js BACKROOMS): a shed whose keeper a local has sent you to (state.backs) has a speciality out the back,

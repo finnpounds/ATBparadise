@@ -5,7 +5,7 @@ import { resolve, LACING, BAGS, placeOf, PARTS, COAT, SPACER_COLOURS } from './c
 import { partModel } from './itemMesh.js';
 import { layout, TOP_STACK, CROWN, REAR_GAP, STAY_R, spread, stayLine, stayOut, stayHalf, stayEnd, crankOut, taut, RING_X, RING_STEP, ARM_X, ABOVE, dropOf } from './geometry.js';
 import { moreTubes, strung } from './moretubes.js';
-import { CROWNS, drawCrown } from './forkcrown.js';
+import { CROWNS, drawCrown, plateEnd, bossAt } from './forkcrown.js';
 import { dressRider, bone, bone2, joint as bend, clothMaterial, makeOwnHand } from './riderMesh.js';
 import { makeArmParts, worn } from './ownarm.js';
 import { makeSide, layHand, propMesh, dressProp } from './handheld.js';
@@ -515,11 +515,11 @@ function* drawBike(build, { rider = true, who = null, lite = false } = {}) {
   // Fork: a flat crown on lugged and fillet frames, a unicrown on welded ones (the blades themselves curving in
   // and up to meet under the headset); blades that run straight down
   // the steering axis and bend forward to the dropouts (the rake).
-  const fork = part('frame', fg), crown = (cargo ? V(cargo.bot) : headBot).clone().addScaledVector(steerer, CROWN - 0.012);   // its underside CROWN down: room() in geometry.js keeps the tyre clear of it
-  const forkPaint = iced ? gold : factory && f.forkColor && job.scheme === 'maker' ? gloss(f.forkColor) : coat(scheme === 'sweep' ? headBot : bb, 'fork');   // some frames came with a contrasting fork
+  const fork = part('fork', fg), crown = (cargo ? V(cargo.bot) : headBot).clone().addScaledVector(steerer, CROWN - 0.012);   // its underside CROWN down: room() in geometry.js keeps the tyre clear of it
+  const forkPaint = iced && !f.forkPart ? gold : PARTS.paint.some(q => q.id === job.fork && q.color != null) ? gloss(paintOf(job.fork)) : f.forkColor && job.fork !== 'match' && (f.forkPart || factory && job.scheme === 'maker') ? gloss(f.forkColor) : coat(scheme === 'sweep' ? headBot : bb, 'fork');   // some frames came with a contrasting fork
   const kind = CROWNS[look.fork] && look.fork, bladeR = look.oval ? t => { const r = 0.0135 - 0.0052 * ease(t, 0.3, 1), o = 1 - ease(t, 0.35, 0.8); return [r * (1 - 0.16 * o), r * (1 + 0.1 * o)]; } : null;   // look.fork: a crown of its own (forkcrown.js)
   const uni = !kind && (look.uni ?? (!look.crown && (look.joins === 'tig' || look.joins === 'smooth'))), capped = !kind && look.sweptFork && look.joins === 'fillet';   // capped: the blades run up past a plain round crown, their tops closed flat
-  const crownMat = !kind || iced || !jm || !CROWNS[kind].socket && !CROWNS[kind].plates ? forkPaint : jm, ownTop = kind ? drawCrown(kind, { crown: relF(crown), up: steerer.clone().negate(), w: sp.blade, crownMat, bladeMat: forkPaint,
+  const alloy = CROWNS[kind]?.metal, crownMat = f.forkPart ? kind && (look.forkLug ?? alloy) != null ? mat(look.forkLug ?? alloy) : forkPaint : alloy != null && !iced ? mat(alloy) : !kind || iced || !jm || !CROWNS[kind].socket && !CROWNS[kind].plates ? forkPaint : jm, ownTop = kind ? drawCrown(kind, { crown: relF(crown), up: steerer.clone().negate(), w: sp.blade, crownMat, bladeMat: forkPaint,
     put: (g, m, at, q) => { const o = shape(fork, g, m, at); if (q) o.quaternion.copy(q); }, tube: (m, r, a, b, rb) => tube(fork, m, r, a, b, 18, rb), curve: (m, r, c) => curved(fork, m, r, c, 10) }) : 0;
   if (!uni && !kind) {
     // The crown: a bar rounded front and back, a boss round the steerer in the middle, and a socket over each blade (below).
@@ -548,7 +548,11 @@ function* drawBike(build, { rider = true, who = null, lite = false } = {}) {
       }
       if (line) shape(fork, new THREE.TorusGeometry(0.0157, 0.0011, 5, 18), line, top.clone().addScaledVector(down, 0.02)).quaternion.setFromUnitVectors(v(0, 0, 1), down);
     }
-    if (look.sweptFork) {          // straight down the steering axis for half its length, then one long sweep forward
+    if (look.plateFork) {          // straight down the steering axis all the way, and a plate out to the axle (forkcrown.js plateEnd)
+      const c = new THREE.LineCurve3(top, top.clone().addScaledVector(down, along1 - 0.01)), way = down.clone(), out = tip.clone().sub(top).addScaledVector(down, -along1).length();
+      curved(fork, forkPaint, 0.0135, c, 28, t => 0.0135 - 0.0035 * ease(t, 0.35, 1)); ball(fork, forkPaint, 0.01, c.getPoint(1)).scale.y = 0.5;
+      blades[s] = c; fork.add(plateEnd(forkPaint, tip, way, out));
+    } else if (look.sweptFork) {          // straight down the steering axis for half its length, then one long sweep forward
       const from = uni ? top.clone().addScaledVector(down, 0.05) : top, sweep = new THREE.CubicBezierCurve3(from, top.clone().addScaledVector(down, along1 * 0.45), top.clone().addScaledVector(down, along1 * 0.85), tip), c = uni ? new THREE.CurvePath() : sweep;
       if (uni) { c.add(new THREE.QuadraticBezierCurve3(relF(crown).setX(-s * 0.006), top, from)); c.add(sweep); }
       curved(fork, forkPaint, 0.0135, upTo(c, 1 - FORK_END / c.getLength()), uni ? 34 : 28, bladeR ?? (t => 0.0135 - 0.004 * ease(t, 0.35, 1)));
@@ -567,9 +571,10 @@ function* drawBike(build, { rider = true, who = null, lite = false } = {}) {
       blades[s] = c;
     }
     for (let i = 0; i < look.bosses.fork; i++) {     // three-pack bosses on the outside of each blade
-      const at = blades[s].getPointAt(0.34 + i * 0.1);
-      tube(fork, metal, 0.0026, at.clone().add(v(s * 0.011, 0, 0)), at.clone().add(v(s * 0.016, 0, 0)), 6);
+      const at = blades[s].getPointAt(bossAt(i, look.bosses.fork));
+      tube(fork, look.bosses.color != null ? mat(look.bosses.color) : metal, 0.0026, at.clone().add(v(s * 0.011, 0, 0)), at.clone().add(v(s * 0.016, 0, 0)), 6);
     }
+    if (look.plateFork) continue;
     const d = blades[s].getTangentAt(1), foot = blades[s].getPointAt(1 - FORK_END / blades[s].getLength());
     const dome = ball(fork, forkPaint, look.sweptFork ? 0.0097 : 0.0083, foot);        // the blade's end, closed round over the tab
     dome.scale.y = 1.25; dome.quaternion.setFromUnitVectors(UP, d);
@@ -1496,7 +1501,7 @@ function* drawBike(build, { rider = true, who = null, lite = false } = {}) {
   for (const list of Object.values(slots)) list.forEach(g => bake(g));
   // The iced-out frame and fork glisten; so do the grill, the Rolex and the diamond socks (riderMesh.js).
   yield;
-  if (iced) slots.frame.forEach(g => glitter(g, 2600, 0.045));
+  if (iced) [...slots.frame, ...(f.forkPart ? [] : slots.fork)].forEach(g => glitter(g, 2600, 0.045));
 
   let beam = null;
   const lenses = [];
@@ -1556,7 +1561,7 @@ export function turnBars(u, a) {
 // What rides on the bike (packing.js packed(): [{ kind, at, part, size }]): stacked on the open front rack or basket and the rear
 // rack, and in a backpack on the rider for whatever the bags don't hold (a frame strapped across it). Built again whenever what is
 // carried changes; the old pile is thrown away. Looks only.
-const PART_DRAWN = ['cranks', 'pedals', 'cassette', 'rearMech', 'frontMech', 'chain', 'shifters', 'frontShifter', 'levers', 'brakes', 'saddle', 'stem', 'hubs', 'light', 'kickstand', 'grips', 'post', 'fenders', 'bottle', 'pump'];
+const PART_DRAWN = ['cranks', 'pedals', 'cassette', 'rearMech', 'frontMech', 'chain', 'shifters', 'frontShifter', 'levers', 'brakes', 'saddle', 'stem', 'hubs', 'light', 'kickstand', 'grips', 'post', 'fenders', 'bottle', 'pump', 'fork'];
 const loadMats = {};
 const lmat = c => loadMats[c] ??= new THREE.MeshLambertMaterial({ color: c });
 // Clothes off the rider: folded, a sleeve hanging loose; or rolled and strapped, the ends of the sleeves hanging.
