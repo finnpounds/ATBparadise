@@ -64,7 +64,7 @@ This file is loaded into every session, so it holds only what every change needs
 | [skiing](docs/skiing.md) | Skis in winter: how they ride, the runs beside the lifts, lifts on skis, sliding the game's rails, `?ski`. |
 | [ski-town](docs/ski-town.md) | Last Chair, the ski town on Wrenchberg. |
 | [modern](docs/modern.md) | Concrete, glass, turf houses. |
-| [hikes](docs/hikes.md) | Footpaths, stairs, lookouts and slides on every island. |
+| [hikes](docs/hikes.md) | Footpaths, stairs, lookouts, slides. |
 | [stations](docs/stations.md) | Each island's station and railway; Sometime Halt. |
 | [horses](docs/horses.md) | Riding the horses, and the places only a horse gets up. |
 | [railbike](docs/railbike.md) | The rail bike on Homespoke, its railway and quarry, and the echo (which the game never explains). |
