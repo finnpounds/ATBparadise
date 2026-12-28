@@ -7,6 +7,7 @@
 // sheds that sell frames by the frame's year and their bent.
 import { PARTS, STOCK, WIDE, normalise, unpack } from './catalogue.js';
 import { WORKSHOPS } from './world.js';
+import { MORE } from './shopkinds.js';
 import { WIDE_SHOPS, KINDS, BENTS, bentOf, dice, restock, price } from './economy.js';
 import { REAL, SHARED, strip, lightsOff, bikeName } from './garage.js';
 import { gain } from './spares.js';
@@ -112,13 +113,14 @@ const partsIn = build => REAL.filter(s => build[s] && build[s] !== 'none');
 // How many a shop has at a time, and what it asks: a share of the parts' price at their shape. Loose, the same shop asks
 // 0.7 (co-op), 1.5 (bike shop) or 1.2 (framebuilder) of it. A full build costs a bit more than the rest.
 const FULL = 1.1;
-export const FLOOR_BIKES = { coop: { n: 3, mark: 0.6 }, shop: { n: 4, mark: 1 }, frames: { n: 2, mark: 0.95 }, shed: { n: 1, mark: 0.75 } };
+export const FLOOR_BIKES = { coop: { n: 3, mark: 0.6 }, shop: { n: 4, mark: 1 }, frames: { n: 2, mark: 0.95 }, shed: { n: 1, mark: 0.75 }, ...Object.fromEntries(Object.entries(MORE).map(([kind, K]) => [kind, K.bikes])) };
 const floorOf = shop => { const W = WORKSHOPS[shop]; return FLOOR_BIKES[W.kind ?? (W.sells.includes('frame') ? 'shed' : '')] ?? null; };
 const SOLD = COMPLETES.filter(c => !c.wide);
 export function stockOf(shop) {
   const W = WORKSHOPS[shop];
   if (!floorOf(shop)) return [];
   if (WIDE_SHOPS) return COMPLETES.filter(c => c.wide);
+  if (MORE[W.kind]) return SOLD.filter(c => MORE[W.kind].bikes.fits(partOf('frame', c.parts.frame)));
   if (W.kind === 'frames') return SOLD.filter(c => c.full && KINDS.frames.fits(partOf('frame', c.parts.frame)));
   if (W.kind) return SOLD.filter(c => partsIn(BUILDS.get(c.id)).every(s => { const p = partOf(s, BUILDS.get(c.id)[s]); return KINDS[W.kind].fits(p) || (W.kind === 'shop' && STILL_MADE.includes(p.base ?? p.id)); }));
   const bent = SOLD.filter(c => BENTS[bentOf(shop)].fits(partOf('frame', c.parts.frame)));

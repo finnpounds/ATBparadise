@@ -1,5 +1,6 @@
 // What Half Step Square looks like (halfstep.js says where it all is). Nearly all of it is one mesh; the brick, the signs, the window glass and the light on the ground are one each, and the clock hands.
 import * as THREE from 'three';
+import { roomGlass } from './hygge.js';
 import { bakeFlat } from './partMesh.js';
 import { put, box, tube, rod, group, merge, shade, hash, sheet } from './slacklineMesh.js';
 import { HALF, BRICK, SHOPS, KIOSK, TOWER, TABLES, BENCHES, LAMPS, HOOPS, BUSKERS, FOLK, caseOf, MATES } from './halfstep.js';
@@ -88,7 +89,7 @@ export function halfStepMesh() {
   const map = new THREE.CanvasTexture(c); map.wrapS = map.wrapT = THREE.RepeatWrapping; map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; const { x0, x1, z0, z1 } = BRICK; map.repeat.set((x1 - x0) / 1.6, (z1 - z0) / 1.6);
   const brick = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-PI / 2).translate((x0 + x1) / 2, 0.02, (z0 + z1) / 2), new THREE.MeshLambertMaterial({ map, polygonOffset: true, polygonOffsetFactor: -1 })); brick.receiveShadow = true; root.add(brick);
   root.add(signs.mesh()); for (const h of hands) root.add(h.m);
-  const faces = glass.filter(p => p.face), panes = glass.filter(p => !p.face), lit = (list, color) => { const m = new THREE.Mesh(merge(list), new THREE.MeshBasicMaterial({ color })); root.add(m); return m; }, win = lit(panes, 0x31475a), dial = lit(faces, 0xf6efdd), lamp = lit(bulbs, 0xf3ead6);
+  const faces = glass.filter(p => p.face), panes = glass.filter(p => !p.face), lit = (list, color) => { const m = new THREE.Mesh(merge(list), new THREE.MeshBasicMaterial({ color })); root.add(m); return m; }, win = roomGlass(panes), dial = lit(faces, 0xf6efdd), lamp = lit(bulbs, 0xf3ead6); root.add(win);
   root.add(new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(wires, 3)), new THREE.LineBasicMaterial({ color: 0x2a2f33 })));
   // Light on the brick, under the lamps and before the windows.
   const k = document.createElement('canvas'); k.width = k.height = 64; { const q = k.getContext('2d'), a = q.createRadialGradient(32, 32, 0, 32, 32, 32); a.addColorStop(0, 'rgba(255,196,110,0.8)'); a.addColorStop(0.5, 'rgba(255,176,90,0.3)'); a.addColorStop(1, 'rgba(255,160,70,0)'); q.fillStyle = a; q.fillRect(0, 0, 64, 64); }
@@ -98,7 +99,7 @@ export function halfStepMesh() {
   const DAY = [0x31475a, 0xf6efdd, 0xf3ead6], LIT = [0xffc870, 0xfff0c4, 0xffd890], A = new THREE.Color(), B = new THREE.Color();
   root.position.y = HALF.y; root.updateMatrixWorld(true);
   return { root,
-    look(night, day) { const e = Math.min(1, Math.max(0, (night - 0.35) / 0.3)); [win, dial, lamp].forEach((m, i) => m.material.color.copy(A.setHex(DAY[i])).multiplyScalar(0.3 + 0.7 * day).lerp(B.setHex(LIT[i]), e)); spill.material.opacity = 0.6 * e; spill.visible = e > 0.01; },
+    look(night, day) { const e = Math.min(1, Math.max(0, (night - 0.35) / 0.3)); win.userData.light(e, A.setHex(DAY[0]).multiplyScalar(0.3 + 0.7 * day)); [dial, lamp].forEach((m, i) => m.material.color.copy(A.setHex(DAY[i + 1])).multiplyScalar(0.3 + 0.7 * day).lerp(B.setHex(LIT[i + 1]), e)); spill.material.opacity = 0.6 * e; spill.visible = e > 0.01; },
     snow(k) { brick.material.color.setScalar(1 + 0.7 * k); },
     clock(h) { for (const { m, hour, off } of hands) { const at = off === null ? 12 : h + off; m.rotation.z = -(hour ? at / 12 : at % 1) * PI * 2; } } };
 }
