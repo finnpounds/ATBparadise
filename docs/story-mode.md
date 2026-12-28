@@ -1,6 +1,6 @@
 # Story mode: a train, a book and a new job
 
-A story of its own on the main menu, between Explore and Stories. Not one of the told stories, and not Explore's repairs. Built as far as March. How the water works underneath is in [story-water.md](story-water.md); read that before any scene with a puddle.
+A story of its own on the main menu, over Explore and Tales. Not one of the told stories, and not Explore's repairs. Built as far as March. How the water works underneath is in [story-water.md](story-water.md); read that before any scene with a puddle.
 Finn, 2026-12-26: "I'm imagining an actual story mode, not stories or explore. something else you can pick from the main menu." You are on the train to a new job as "the island fix it guy", and you read a book on the way.
 How it should be to play (Finn, 2026-12-26): "make gameplay and chatting with characters more intuitive and easy as a game, like okami or something. make sure to consider camera angle for cutscenes, don't have unintentional blockers. keep dialogue short and excellent. memorable. whole thing should have a bit of a ghibli/wes andersen/murakami vibe". And: "not too much strangeness that nobody remarks on. more just fun world details and the magic realism".
 **Everybody's words, the names (Hal and Walt were here already), the list of repairs, the order of scenes and the numbers are Claude's.** Built 2026-12-26; Finn has not played it yet. What the whole year is to be is on the plan page, not here.

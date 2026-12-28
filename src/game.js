@@ -3,8 +3,9 @@
 import { freshGear } from './gear.js';
 import { freshFishing } from './fishing.js';
 import { STOCK, SLOTS, PARTS, BAGS, normalise, unpack, frontOf } from './catalogue.js';
-import { MAP_ID, SAVE_TAG } from './maps.js';
-import { loadSaves, writeSaves, settleLegs, settleVolume, LEGS } from './saves.js';
+import { MAP_ID, SAVE_TAG, JUST_KEN, KEN_HOME } from './maps.js';
+import { bring, send } from './justken.js';
+import { loadSaves, writeSaves, riderKey, settleLegs, settleVolume, LEGS } from './saves.js';
 import { kitOf } from './apparel.js';
 import { note } from './provenance.js';
 import { loadFrames } from './framebuild.js';
@@ -117,6 +118,7 @@ const fresh = () => ({
 });
 
 export const state = { ...fresh(), ...loadSaves(localStorage, MAP_ID, SAVE_TAG) };
+if (JUST_KEN) bring(localStorage, state, KEN_HOME, !localStorage.getItem(riderKey(SAVE_TAG)));   // the kendama you know from Explore (justken.js)
 state.gear = { ...freshGear(), ...state.gear };
 // Day and night came on by default on 2026-12-21 (Finn). A save from before has it off only because that was the default, so it is
 // turned on once; turned off again on the settings screen, it stays off.
@@ -130,7 +132,7 @@ loadFrames(state);   // frames built for you at a framebuilder join the catalogu
 // the page reloads.
 let frozen = false;
 export const freeze = () => { frozen = true; };
-export const save = () => frozen || writeSaves(localStorage, MAP_ID, state, SAVE_TAG);
+export const save = () => { if (frozen) return; writeSaves(localStorage, MAP_ID, state, SAVE_TAG); if (JUST_KEN) send(localStorage, state, KEN_HOME); };
 
 export const owns = (slot, id) => state.free || slot === 'paint' || id === 'none' || id in state.owned[slot];
 
