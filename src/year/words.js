@@ -9,7 +9,7 @@ export const LETTER = {
   head: ['ARCHIPELAGO', 'TRANSIT AUTHORITY'],
   job: 'To our new fix-it person',
   lines: ['You start today, on', `${TOWN}.`, '', 'Wren had the job before', 'you. She left in August.', '', 'Fix what’s broken on', 'every island. Then you', 'can go home.'],
-  then: ['So I’m the fix-it person now.'],
+  then: ['Fix everything, go home. Shouldn’t take long.'],
 };
 export const BOOK = { title: ['STANDING', 'WATER'], by: 'Wren', found: ['There was a book in the envelope, too.', 'It’s by Wren. It’s about this job.'], n: '1', name: 'Eight potholes',
   first: ['My first day on the road', 'crew it rained, and I was', 'late. Nobody had told me', 'where the shed was.'],
@@ -24,7 +24,7 @@ export const STOP = [`Conductor: ${TOWN}. Last stop.`, 'Conductor: Mind the gap.
 export const HAL = {
   hello: ['Hal: You’re the new fix-it person.', 'That’s me. Where did Wren go?', 'Hal: Nobody knows. She rode off one night in August.'],
   list: ['Hal: This was her list. Now it’s yours.'],
-  lamps: ['Hal: Start with the lamps. Ride past one with your light on.'],
+  lamps: ['Nobody’s fixed the lamps since August?', 'Hal: We go to bed earlier. It’s been lovely.', 'Hal: Start with those. Ride past one with your light on.'],
 };
 HAL.shop = ['You did the lamps. I could see it from here.', 'No train yet. It’s on the timetable, though.', 'If you’re after a welder, everybody’s after a welder.'];      // over the co-op's counter, afterwards
 export const LIST = { head: 'WREN’S LIST', rows: ['Lamps, Lamp Lane', 'A bike, at your shed', 'Harbor drawbridge'], foot: 'turn over' };
@@ -34,7 +34,7 @@ export const TABLE = {
   dark: ['Dot: Is that a six?', 'Walt: That’s a hole in the table.'],
   lit: ['Walt: It is a hole in the table.', 'Dot: You’re soaked. Sit down.'],
   puddle: ['Somebody just rode out of a puddle.', 'Dot: Out of it?', 'In a yellow jacket.', 'Dot: Wren had a yellow jacket.'],
-  turn: ['Dot: Have my go. We’ve been stuck since Tuesday.'], wrong: ['Dot: Lovely try.', 'Walt: That’s how I do it.'], right: ['Dot: Oh, that’s good.', 'Dot: Oh, that’s annoying.'],
+  turn: ['Dot: Have my go. We’ve been stuck since Tuesday.', 'I’m working.', 'Dot: So are we.'], wrong: ['Dot: Lovely try.', 'Walt: That’s how I do it.'], right: ['Dot: Oh, that’s good. Do you play?', 'No.', 'Dot: You do now.'],
   home: ['Dot: Your shed’s back up the lane. Somebody’s left you a bike.'],
 };
 export const NOTE = ['Make it go', 'where I point it.', '', 'Pim'];
@@ -42,7 +42,7 @@ export const NOTE = ['Make it go', 'where I point it.', '', 'Pim'];
 export const PIM = { keys: ['Three keys. One of them fits.'], wrong: ['Too small.', 'Too big.'], done: ['Pim: Does it go where I point it?', 'Point it.'], back: ['Pim: It DOES.', 'Pim: I’ve only got a marble.', 'That’ll do.'], read: ['Pim: What’s next?'] };
 // What can't be fixed yet says what it needs and who has it in tools.js; this is what goes after that.
 export const LOCKED = { bridge: { when: 'Till then, nobody gets across the harbor.', look: 'look at the drawbridge' } };
-export const BRIDGE = { told: ['Walt: It’s been stuck since August.', 'Walt: Wren rode over it, and it’s never moved since.'], walk: ['So I need a welder.', `Walt: There’s one on ${MAPS.wheelhouse.name}.`, 'How do I get there?', 'Walt: By train, once somebody fixes the signal.'], orange: ['Walt: Oh, lovely.'] };
+export const BRIDGE = { told: ['Walt: It’s been stuck since August.', 'Walt: Wren rode over it, and it’s never moved since.', 'Does nobody fix anything here?', 'Walt: I fixed my rod on Monday.'], walk: ['So I need a welder.', `Walt: There’s one on ${MAPS.wheelhouse.name}.`, 'How do I get there?', 'Walt: By train, once somebody fixes the signal.'], orange: ['Walt: Oh, lovely.'] };
 // What is in your pockets, and what is still to do, for the bag and the mission book. What can be eaten has a name for the save (state.eaten).
 export const POCKETS = [['📖', 'Standing Water', 'So far: a puddle shows half a year ago. The next chapter is for the next train'], ['📋', 'The list', `Lamps, done. A bike, done. The harbor drawbridge, not yet: it wants a welder, and there’s one on ${MAPS.wheelhouse.name}`], ['🔵', 'A marble', 'From Pim. Paid in full'], ['🍊', 'Half an orange', 'Walt had the other half', 'orange']];
 // The street under water (street.js), on the way home from the drawbridge.
@@ -57,7 +57,8 @@ export const ROLL = { pad: 'Your tool roll is on Create, and on □ when you’r
 export const LIST2 = { head: 'OTHER SIDE', rows: ['The little lift', 'Station signal', 'A pothole, Lamp Lane'], foot: 'not yet' };
 export const MORNING = {
   knock: ['Hal: I knocked. Then I felt bad about it.'],
-  hal: ['Hal: I could see your lamps from my bed.', 'Hal: I’ve had to put up a curtain.'],
+  hal: ['Hal: I could see your lamps from my bed. I’ve had to put up a curtain.'],
+  bag: ['Hal: Your bag’s still packed.', 'I’m only here till the list’s done.'],
   tools: ['Hal: Here. These came with the job.'],
   list: ['Hal: Now turn your list over.'], after: ['This pothole says “not yet”.', 'Hal: Wren said that every time I asked.', 'Hal: Fix the signal and you can take a train to that welder.', 'Hal: But do the lift first. Dee’s stuck on it.'],
 };
@@ -77,7 +78,7 @@ export const MO = {
   done: ['Mo: That’s in!', 'Mo: Keep it. It never went in for me.', 'Mo: And take these. They’re for flats.'],
   after: ['Mo: Ninety. On a chairlift.'],
   // (before you have met Dee: the first evening, and the morning after)
-  early: { hello: ['Mo: See the chains?', 'Mo: Get this in them. I’ve been here since Tuesday.'], has: ['Mo: See the chains?', 'Mo: I’ve been here since Tuesday. You have a go.'], known: ['Mo: You’ve already had one in? I’ve been here since Tuesday.', 'Mo: Here. These are for flats.'], after: ['Mo: Since TUESDAY.'] },
+  early: { hello: ['Mo: See the chains? I’ve been here since Tuesday.', 'I’ve got a list to do.', 'Mo: Put this on it.'], has: ['Mo: See the chains? I’ve been here since Tuesday.', 'I’ve got a list to do.', 'Mo: Put those on it.'], known: ['Mo: You’ve already had one in? I’ve been here since Tuesday.', 'Mo: Here. These are for flats.'], after: ['Mo: Since TUESDAY.'] },
 };
 export const WALT = {
   hello: ['Walt: Hold this a minute.', 'What do I do?', 'Walt: Nothing. That’s most of it.'],
@@ -102,7 +103,7 @@ export const DAY = {
   list: n => `${n ? 'The little lift, done. ' : ''}${n > 1 ? 'The station signal, done. ' : 'The station signal, not yet. '}${n ? '' : 'The little lift, not yet. '}The harbor drawbridge wants a welder`,
   shop: ['Mended anything?', 'I’ve moved the curtain. I like to know they’re on.', 'Dee was in. Ninety, apparently.'],
 };
-export const TICKET = { goal: 'Three things on your tree, then the train', say: ['There’s a rule about this train. It’s on the timetable.', '“Nobody leaves till there are three things on their tree.”'], again: ['Same rule here. Three things.'], where: { pad: 'Press Options, then Missions, to see what there is.', keys: 'Press O to see what there is.', touch: 'The menu, then Missions, to see what there is.' }, enough: 'That’s three. The train will take you now.' };
+export const TICKET = { goal: 'Three things on your tree, then the train', say: ['There’s a rule about this train. It’s on the timetable.', '“Nobody leaves till there are three things on their tree.”', 'I’m going to have to get a hobby.'], again: ['Same rule here. Three things.'], where: { pad: 'Press Options, then Missions, to see what there is.', keys: 'Press O to see what there is.', touch: 'The menu, then Missions, to see what there is.' }, enough: 'That’s three. The train will take you now.' };
 export const LEAVE = { goal: 'Take the train to ' + MAPS.wheelhouse.name, take: 'take the train', say: `The bridge needs a welder, and the welder is on ${MAPS.wheelhouse.name}. The train’s in when you are.` };
 
 // ---- What you think has happened, said to Hal before each train: who it was, what it means, what to do about it (Finn, 2026-12-27: "conversations that just confirm through the story like what is kind of going on"). ----
@@ -131,7 +132,7 @@ export const RAIN = {
 export const LIST3 = { head: 'LIFTS', rows: ['The gondola', 'All the other ones'], foot: 'sorry. Edie' };
 export const SNOW = {
   edie: ['Edie: It snowed.', 'So I see.', 'Edie: Frank wanted to be the one to tell you.'],
-  list: ['I’m here to borrow a welder.', 'Edie: Oh. We were hoping you’d fix the lifts.'], after: ['Edie: Get the gondola going, and we’ll find you that welder.'],
+  list: ['I’m here to borrow a welder.', 'Edie: Oh. We were hoping you’d fix the lifts.'], after: ['And nobody’s fixed them?', 'Edie: We fixed the sleds.', 'Edie: Get the gondola going, and we’ll find you that welder.'],
 };
 export const HUM = {
   hum: ['Edie: Hear that? It wants to go.'], tooth: ['One of the teeth is cracked.', 'Edie: Oh, good. We thought it was Frank.'],
@@ -142,7 +143,7 @@ export const FIRE = {
   lit: ['Ferris: There. Good morning.'], weld: ['Ferris: Follow the crack.'], done: ['Ferris: That’s the strongest part of it now.'],
   give: ['Can I borrow the welder? There’s a drawbridge.', 'Ferris: Take it. I’ve got a fire now.'],
 };
-export const CABIN = { runs: ['Edie: Frank. FRANK. Get your hat.'], frank: ['Frank: It snowed.'], end: ['Edie: He’s been saving that all day.'] };
+export const CABIN = { runs: ['Edie: Frank. FRANK. Get your hat.'], frank: ['Frank: It snowed.'], end: ['Edie: He’s been saving that all day.', 'I should get back to that bridge.', 'Edie: The bridge will keep. Look out of the window.'] };
 export const WREN = {
   goals: { hum: 'Look at the gondola’s motor', fire: 'Find Ferris at the ironworks', ride: 'Take the gear back to the gondola' }, take: { hum: 'open up the motor', fire: 'talk to Ferris', ride: 'put the gear back' },
   notes: { hum: 'It’s down by the lake, and it hums', fire: 'Up the river. There’s no smoke', ride: 'The welded part is the strongest part' },
@@ -198,7 +199,7 @@ export const SLOPE = {
   skis: ['Edie: These were Wren’s. She left them.', 'Edie: Frank’s kept them waxed.'], take: 'Take the skis', ahead: ['Edie: You two go ahead.'],
   chair: ['Frank: Wren skied this one backward.'], what: ['Edie: WHAT DID HE SAY?', 'HE SAID WREN SKIED IT BACKWARD!', 'Edie: HE TAUGHT HER THAT!'], end: ['Frank: She’ll want those back.', 'I’ll bring them back.'],
   top: ['Edie: Have you done this before?', 'No.', 'Edie: Follow Frank.'], way: ['Edie: Did I say he was the champion?', 'Edie: Three times!'], wait: 'Edie: He’ll wait. He’s had practice.',
-  goal: 'Follow Frank down', bottom: ['Edie: Look at you! You’re covered in it!'],
+  goal: 'Follow Frank down', bottom: ['Edie: Look at you! You’re covered in it!', 'Can we go again?'],
   fire: ['Ferris: I brought the fire.'], last: ['Wendell: LAST CHAIR!', 'Who are all those people?', 'Edie: Everybody. They’ve been walking up it since August.'], light: 'Light the lantern', snow: ['Frank: It’s snowing.'],
   list: 'All seven lifts, done', book: 'So far: you only get in if you left something there, you come home the way you went, never catch your own eye, and things can cross. The next chapter is for the next train', shop: ['Skis are by any of the lifts. Mind Frank’s wax.'],
 };
@@ -238,7 +239,7 @@ export const HOLE = {
   race: ['Pim: That one’s dry.', 'Pim: Dry.', 'Pim: That was a GOOD one. Dry.'], name: 'The last puddle',
   ask: ['Pim: Is she in there?'], look: 'Look in', see: ['That’s September.', 'She left her shovel.'],
   where: ['Pim: So where is she?', 'Further back. The summer dried it up behind her, so she rode into the next one.'],
-  fill: ['Hal: I brought the gravel. Fill it and the list’s done.', 'It’s the only way in.', 'Hal: Then it’s the only way out.', 'Hal: What do I put?'], not: 'Not yet', said: ['Not yet.', 'Hal: That’s what she said.'],
+  fill: ['Hal: I brought the gravel. Fill it, and you can go home.', 'It’s the only way in.', 'Hal: Then it’s the only way out.', 'Hal: What do I put?'], not: 'Not yet', said: ['Not yet.', 'Hal: That’s what she said.'],
   lamp: 'Leave a light on', so: ['So she can find it.'],
   shop: ['No puddles. I walked here in a straight line.', 'I can see your light from my bed. I’ve left the curtain open.'],
 };
@@ -377,7 +378,7 @@ export const SIDE = {
 
 // ---- The tree by your shed: who teaches what, and the two things each of them says about it (learn.js). Nobody teaches you till you have helped them. ----
 export const TREE = {
-  first: ['Pim: That’s your tree. It comes with the job.', 'There’s nothing on it.', 'Pim: There was loads on Wren’s.'], hers: 'So there was.', learn: ['Pim: You get something for everything you learn.', 'Pim: I can teach you. You fixed my bike.'], then: 'Help somebody, and they’ll teach you what they know.',
+  first: ['Pim: That’s your tree. It comes with the job.', 'There’s nothing on it.', 'Pim: There was loads on Wren’s.'], hers: 'So there was.', learn: ['Pim: You get something for everything you learn.', 'I’m only here to fix things.', 'Pim: I can teach you. You fixed my bike.'], then: 'Help somebody, and they’ll teach you what they know.',
   shut: { Dee: 'Dee will teach you. Help her with the little lift first', Mo: 'Mo will teach you. Help Mo first', Walt: 'Walt will teach you. Help him first', Ines: 'Ines will teach you. Fix the signal first' }, sea: 'Walt’s on the boat. He’s back in the spring', kendama: `Requires a kendama. Get one on ${MAPS.highflange?.name ?? 'the next island'}`, later: 'Not yet',
   opened: who => `${who} will teach you things now. It’s on your tree.`,
 };

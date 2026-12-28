@@ -10,7 +10,7 @@ import { normalise } from '../catalogue.js';
 import { buildFor } from '../completes.js';
 import { DRAWS, ask, stageDraw, stepDraws } from '../drawbridges.js';
 import { cracked, sparks, weld } from './weld.js';
-import { people, yours as island, COAT, HAND, note, board, platform } from './kit.js';
+import { people, yours as island, COAT, HAND, note, board, platform, bag } from './kit.js';
 import { paper } from '../owners/things.js';
 import { summer, standing } from './harbor.js';
 import { wear } from '../water/kit.js';
@@ -132,7 +132,7 @@ export function steps(D) {
   }
   // ---- January, and somebody has rung. ----
   function* rang() {
-    held(8.9, { rise: 0, s: 60, free: true }); D.host.month(JAN); D.sky('fair', { wind: 2 }); D.sunset('plain'); const q = set(D, K, { x: REPAIRS.shed.x, z: REPAIRS.shed.z + 3.4 }, { exact: true, yaw: 0 }), h = q.at(0.1, 1.5), hal = folk('Hal', h.x, h.z, PI), cast = { Hal: hal }; K.lean(q.v(2.6, 0, -0.8), PI / 2 + 0.2, 0.05);
+    held(8.9, { rise: 0, s: 60, free: true }); D.host.month(JAN); D.sky('fair', { wind: 2 }); D.sunset('plain'); const q = set(D, K, { x: REPAIRS.shed.x, z: REPAIRS.shed.z + 3.4 }, { exact: true, yaw: 0 }), h = q.at(0.1, 1.5), hal = folk('Hal', h.x, h.z, PI), cast = { Hal: hal }; K.lean(q.v(2.6, 0, -0.8), PI / 2 + 0.2, 0.05); q.put(S.add(bag()), -0.95, 0, 1.35, 0.5);
     S.wide(true); S.dark = 1; S.title('January'); S.par(S.fade(0, 1)); hal.see(q.v(0, 1.4, -2)); const eye = q.cam(-3.6, 1.8, 8.2, q.v(0, 1.3, 0)); S.par(S.shot([eye, q.v(0, 1.3, 0), 42], [eye.clone().lerp(q.v(0, 1.3, 0), 0.16), q.v(0, 1.2, 0), 41], 6)); yield* S.wait(3.2); S.title(''); yield* S.wait(0.9); yield* S.fade(1, 0.35); S.wide(false);
     const E = D.eyes({ x: q.x, z: q.z, face: 0, h: 1.6, pitch: -0.04, turn: [0.9, 0.5], fov: 50 }); K.eyes(E, 0.6); hal.see(E.at); yield* S.fade(0, 0.4); yield* S.wait(0.3); yield* talk(E, cast, RANG.hal); yield* S.wait(0.4); yield* S.fade(1, 0.5);
   }

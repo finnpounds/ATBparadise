@@ -117,7 +117,7 @@ export function steps(D) {
         late = sf - you > 40 && you > 9 ? late + dt : 0; if (late > 8 && !told++) S.say(SLOPE.wait, 3);
         if (you > run.len - 13 || Math.hypot(me.x - bottom.x, me.z - bottom.z) < 12) break;
       }
-      D.goal(null); murmur('Edie', SLOPE.bottom[0]); S.say(SLOPE.bottom[0], 3); for (let t = 0; t < 2.6;) { const dt = yield; t += dt; frank.to(sf, dt); edie.to(se, dt); }
+      D.goal(null); murmur('Edie', SLOPE.bottom[0]); S.say(SLOPE.bottom[0], 3); for (let t = 0, asked = false; t < 5.2;) { const dt = yield; t += dt; frank.to(sf, dt); edie.to(se, dt); if (t > 3.2 && !asked) { asked = true; S.say(SLOPE.bottom[1], 2); } }
     }, { hour: 15.4, begin: () => D.host.skis() });
   }
 

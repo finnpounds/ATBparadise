@@ -1,7 +1,7 @@
 // What every part of Story mode on an island shares (docs/story-mode.md): who lives there and how they look, how people talk, a thing held up to read, and what is in your pockets while the island is yours.
 import * as THREE from 'three';
 import { paper } from '../owners/things.js';
-import { solid, C } from '../second/solid.js';
+import { solid, B, C } from '../second/solid.js';
 import { wear } from '../water/kit.js';
 import { STATION } from '../venues.js';
 import { note, noted } from '../second/save.js';
@@ -14,6 +14,8 @@ import { label } from '../pad.js';
 import { ASK, CALL, LIST as FIRST, LOCKED, POCKETS, MARBLES, TICKET, TONIGHT } from './words.js';
 
 const PI = Math.PI;
+// Your bag. It stands packed by every bed you sleep in till July (low.js unpack), and nobody remarks on it but Hal, once (docs/story-mode.md, "An arc of your own").
+export const bag = () => solid([[B(0.36, 0.27, 0.2), 0x7a6a44, 0, 0.135, 0], [B(0.32, 0.02, 0.16), 0x2d2a22, 0, 0.268, 0], [B(0.37, 0.2, 0.02), 0x8a7850, 0, 0.18, 0.105, 0.1], [B(0.3, 0.13, 0.045), 0x857349, 0, 0.09, 0.118], [B(0.04, 0.3, 0.012), 0x4a3a26, -0.1, 0.15, 0.125, 0.06], [B(0.04, 0.3, 0.012), 0x4a3a26, 0.1, 0.15, 0.125, 0.06], [new THREE.TorusGeometry(0.13, 0.012, 6, 18, PI), 0x4a3a26, 0, 0.27, -0.08]]);
 export const HAND = '"Bradley Hand","Segoe Script","Comic Sans MS",cursive';
 const ME = { skin: 2, hair: 'short', hairColor: 'brown', beard: 'none', height: 174 };
 export const OCT = 7.6;       // the middle of October: the game's year begins in March
