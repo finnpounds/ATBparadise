@@ -2752,7 +2752,7 @@ window.bells = bells;
 function ringBell(say = true) {
   const b = PARTS.bell.find(p => p.id === state.build.bell), t = performance.now() / 1000, at = here();
   if (!b || b.id === 'none') { if (railbiking?.on()) railbiking.ring(); else if (say) toast('No bell on this bike: Parts › Cockpit › Bell.', 3); return; }
-  sound.bell(b.pitch); railbiking?.rang(b.pitch); trials?.bell(at.x, at.z);
+  sound.ring(b.id, b.pitch); railbiking?.rang(b.pitch); trials?.bell(at.x, at.z);
   bells.ring(t, at.x, at.z, b.pitch, !(sprint || alleycat || activities.racing() || meetups.racing() || dares.run() || atParty() || shower > 0.6 || Math.hypot(bike.vx, bike.vz) > 7));
 }
 function bellFrame() {

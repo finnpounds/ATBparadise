@@ -26,6 +26,7 @@ import { oneMesh } from './onemesh.js';
 import { TOP_STACK, TOOTH, RING_X, RING_STEP, ARM_X } from './geometry.js';
 import { madeBy } from './makers.js';
 import { houseOf } from './houses.js';
+import { CAGES } from './cages.js';
 
 const v = (x, y, z) => new THREE.Vector3(x, y, z);
 const UP = v(0, 1, 0);
@@ -262,7 +263,7 @@ function softened(pts, r, n = 3) {
   return out;
 }
 // The same for a plate drawn as [z, y] pairs.
-const soft = (pts, r, n) => softened(pts.map(p => new THREE.Vector2(...p)), r, n).map(p => [p.x, p.y]);
+export const soft = (pts, r, n) => softened(pts.map(p => new THREE.Vector2(...p)), r, n).map(p => [p.x, p.y]);
 
 // A toothed ring with its axis along x, centred on x = 0: chainrings, cogs, jockey wheels.
 // windows cuts round holes in a wide web, like the lightening holes in a big cog.
@@ -465,7 +466,7 @@ const SADDLE = {
   'wtb-rocket-v': { shape: 'padded', kick: 0.55 }, 'wtb-speed-v': { shape: 'padded', kick: 0.4 },
 };
 // Wide-profile cantilevers stick their arms far out; low-profile ones stand nearly upright.
-const CANTI = { 'paul-neo-retro': 'wide', 'mafac-cantilever': 'wide', 'dia-compe-986': 'wide', 'tektro-cr720': 'wide', 'tektro-oryx': 'wide' };
+const CANTI = { 'paul-neo-retro': 'wide', 'mafac-cantilever': 'wide', 'dia-compe-986': 'wide', 'tektro-cr720': 'wide', 'tektro-oryx': 'wide', 'kitamori-kamoshika-cantis': 'wide' };
 const GRIP = {
   'oury-black': 'ribbed', 'oury-olive': 'ribbed', 'ritchey-true-grip': 'ribbed', 'pdw-whiskey': 'leather', 'brooks-slender': 'leather',
   'esi-chunky-orange': 'chunky', 'cork': 'cork', 'odi-mushroom-red': 'mushroom', 'ergon-gc1': 'wing', 'ergon-gp1': 'wing',
@@ -956,9 +957,9 @@ export function cassette(part, M) {
   const width = Math.min(0.04, n * 0.0045), c = M(part.color ?? SILVER);
   const grey = M(STEEL), carrier = part.color === 0x26262a ? grey : M(0x4a4c52), own = houseOf(part);
   cogs.forEach((t, i) => {
-    const x = cogX(part, t), big = n > 4 && t >= 24 && !part.drilled;
-    put(g, gearGeometry(t, big ? t * TOOTH - 0.0125 : 0.0165, 0.0018, part.drilled ? 'drilled' : 0, FINE && n > 1 ? 'cog' : FINE), (own?.cog ? !big && own.small != null || i % 2 && n > 6 : i % 2 && n > 6) ? own?.cog ? M(big || own.small == null ? shade(part.color) : own.small) : grey : c, [x, 0, 0]);
-    if (big && own?.cog && FINE) own.cog(g, { M, color: i % 2 && n > 6 ? shade(part.color) : part.color, teeth: t, x, TOOTH });                       // a maker's own web
+    const x = cogX(part, t), big = n > 4 && t >= 24 && !part.drilled, tint = part.big != null && i < 3 ? part.big : part.color;       // `big`: the three biggest in a color of their own
+    put(g, gearGeometry(t, big ? t * TOOTH - 0.0125 : 0.0165, 0.0018, part.drilled ? 'drilled' : 0, FINE && n > 1 ? 'cog' : FINE), (own?.cog ? !big && own.small != null || i % 2 && n > 6 : i % 2 && n > 6) ? own?.cog ? M(big || own.small == null ? shade(tint) : own.small) : grey : tint === part.color ? c : M(tint), [x, 0, 0]);
+    if (big && own?.cog && FINE) own.cog(g, { M, color: i % 2 && n > 6 ? shade(tint) : tint, teeth: t, x, TOOTH });                       // a maker's own web
     else if (big) for (let k = 0; k < 5; k++) {       // the big cogs are riveted to the arms of a dark spider
       const a = k / 5 * Math.PI * 2 + i * 0.12, r = t * TOOTH - 0.0105;
       bar(g, carrier, 0.0085, 0.0024, v(x - 0.0006, Math.cos(a) * 0.014, Math.sin(a) * 0.014), v(x - 0.0006, Math.cos(a) * r, Math.sin(a) * r), v(1, 0, 0));
@@ -1092,15 +1093,18 @@ export function rearMech(part, M, { lower = v(0, -0.08, 0.03), axleY = 0.065, ou
   if (k.slab) wins.push([at(0.24, -rw * 0.5), at(0.34, -rw * 0.5), at(0.66, rw * 0.5), at(0.56, rw * 0.5)].reverse());                                      // one slanting slot
   if (part.drilled) wins.push(...[0.29, 0.38, 0.47, 0.56, 0.64].map(t => ringYZ(...at(t), rw * 0.42)));
   else if (k.slots) wins.push(strap([[...at(0.3), 0.0028], [...at(0.42), 0.0032]], 4), strap([[...at(0.52), 0.003], [...at(0.62), 0.003]], 4));
-  cast(g, cageM, body, -0.0088, -0.0062, 0.0007, wins);
+  const cut2 = k.profile && !part.drilled && CAGES[k.profile](len * 1000).map(p => { const turn = q => q.map(([z, y]) => at(z / 1000 / len, y / 1000)); return { up: p.up, pts: turn(p.pts), holes: (p.holes ?? []).map(turn) }; });      // a cage outline of its own (cages.js)
+  if (cut2) for (const { pts, holes, up } of cut2) cast(g, up === 2 ? dark : cageM, pts, up ? -0.0094 - (up === 2 ? 0.0003 : 0) : -0.0088, up ? -0.0086 : -0.0062, 0.0006, holes);
+  else if (k.form?.cage) k.form.cage(g, { M, part, m: cageM, at, L, a, ru, rw, rl }); else cast(g, cageM, body, -0.0088, -0.0062, 0.0007, wins);      // form: a family that shapes these pieces itself (setlooks.js)
   cast(g, cageM, strap([[0.02, 0.001, 0.0105], [0.008, 0, 0.0085], [0, 0, 0.0058]]), -0.0089, -0.0062, 0.0007);
-  if (!small) cast(g, st.pulley || k === RD.paul ? cageM : dark, strap([[...at(0.94, -rl * 0.55), 0.0035], [...at(1.02, -rl * 1.12), 0.0026]]), -0.0088, 0.0112, 0.0007);   // the tab that keeps the chain in
-  plateYZ(g, st.cage || part.color === 0x26262a ? dark : steel, strap([[...at(-0.02), ru * 0.8], [...at(0.5), rw * 0.75], [...at(1.02), rl * 0.78]]), 0.0098, 0.0018, part.drilled ? [0.3, 0.42, 0.54, 0.66].map(t => [...at(t), rw * 0.4, rw * 0.4, 0]) : []);
+  if (!small && !cut2) cast(g, st.pulley || k === RD.paul ? cageM : dark, strap([[...at(0.94, -rl * 0.55), 0.0035], [...at(1.02, -rl * 1.12), 0.0026]]), -0.0084, 0.0112, 0.0007);   // the tab that keeps the chain in
+  if (cut2) { for (const { pts, holes, up } of cut2) if (!up) cast(g, st.cage || part.color === 0x26262a ? dark : steel, pts, 0.0089, 0.0107, 0.0004, holes); }
+  else plateYZ(g, st.cage || part.color === 0x26262a ? dark : steel, strap([[...at(-0.02), ru * 0.8], [...at(0.5), rw * 0.75], [...at(1.02), rl * 0.78]]), 0.0098, 0.0018, part.drilled ? [0.3, 0.42, 0.54, 0.66].map(t => [...at(t), rw * 0.4, rw * 0.4, 0]) : []);
   for (const [z, y] of jock) bolt(z, y, -0.0092, 0.0042, bright, null);
   if (k.disc) for (const [z, y] of jock) discX(g, dark, 0.0072, 0.0012, -0.0092, y, z, 16);
   // The arm on the hanger, with the mounting bolt through its round end.
   const B = [k.arm[0][0] / 1000, k.arm[0][1] / 1000 + up], rB = k.arm[0][2] / 1000, black = k === RD.campy, ends = black ? dark : c;
-  cast(g, ends, line(k.arm), X + 0.0035, -0.0095, 0.003, k.hole ? [soft(lift(k.hole).map(p => p.slice(0, 2)), 0.002, 2)] : []);
+  if (k.form?.arm) k.form.arm(g, { M, part, m: ends, pts: lift(k.arm), x0: X + 0.0035, x1: -0.0095 }); else cast(g, ends, line(k.arm), X + 0.0035, -0.0095, 0.003, k.hole ? [soft(lift(k.hole).map(p => p.slice(0, 2)), 0.002, 2)] : []);
   discX(g, ends, rB * 0.97, 0.004, X + 0.004, B[1], B[0], 20);
   discX(g, steel, 0.005, 0.014, -0.004, axleY - 0.026, 0, 8);
   bolt(B[0], B[1], X + 0.0015, rB * 0.62);
@@ -1109,7 +1113,7 @@ export function rearMech(part, M, { lower = v(0, -0.08, 0.03), axleY = 0.065, ou
   if (k.ribs) for (const t of [0.3, 0.52, 0.74]) { const p = lift(k.arm), i = t * 3 | 0, f = t * 3 - i, z = p[i][0] + (p[i + 1][0] - p[i][0]) * f, y = p[i][1] + (p[i + 1][1] - p[i][1]) * f; discX(g, c, 0.0098, 0.003, X + 0.0045, y, z, 18); }
   // The front knuckle, over the cage's pivot.
   const P = k.pbolt ? mm([k.pbolt])[0] : [0.02, 0.001];
-  cast(g, ends, outline(k.p), X + 0.002, k.pivot ? -0.014 : -0.0095, 0.0035, k === RD.paul ? [[14, -9], [20, -11], [26, -9]].map(([z, y]) => ringYZ(z / 1000, y / 1000, 0.0016)) : []);
+  if (k.form?.knuckle) k.form.knuckle(g, { M, part, m: ends, P, x0: X + 0.002, x1: -0.0095 }); else cast(g, ends, outline(k.p), X + 0.002, k.pivot ? -0.014 : -0.0095, 0.0035, k === RD.paul ? [[14, -9], [20, -11], [26, -9]].map(([z, y]) => ringYZ(z / 1000, y / 1000, 0.0016)) : []);
   if (k.pbolt) bolt(P[0], P[1], X + 0.0005, 0.0066, bright, black ? steel : null);
   if (k.pivot) {                                                                // a cage pivot of its own, under the linkage
     const [z, y, r] = mm([k.pivot])[0];
@@ -1127,30 +1131,48 @@ export function rearMech(part, M, { lower = v(0, -0.08, 0.03), axleY = 0.065, ou
       cast(g, M(st.gold ? 0xc9a34a : 0x55585e), strap([[0.026, 0.004, 0.003], [0.0345, 0.0135, 0.0024]]), X - 0.0056, X - 0.003, 0.0007);
       discX(g, steel, 0.0024, 0.0008, X - 0.0037, -0.007, 0.0265, 6);
     }
-  } else if (!k.pbolt) for (const [z, y] of [[0.0135, -0.0125], [0.0235, 0.0095]]) discX(g, steel, 0.0021, 0.0014, X + 0.0017, y, z, 8);   // the pins' heads in its face
-  // The linkage: the outer plate with its label or cover, a plainer one behind, the spring between, pins at the ends.
-  const la = lift(k.link), e0 = la[0], e1 = la.at(-1), tilt = Math.atan2(e1[1] - e0[1], e1[0] - e0[0]), nz = -Math.sin(tilt), ny = Math.cos(tilt), mid = [(e0[0] + e1[0]) / 2, (e0[1] + e1[1]) / 2], hw = la[la.length >> 1][2];
+  } else if (!k.pbolt && !k.pivot && !k.form) for (const [z, y] of [[0.0135, -0.0125], [0.0235, 0.0095]]) discX(g, steel, 0.0021, 0.0014, X + 0.0017, y, z, 8);   // the pins' heads in its face
+  // The linkage.
+  const open4 = !small && (k.open ?? !(st.clutch || k.cover)), la = lift(k.link).map(([z, y, r]) => [z, y, open4 ? r * 0.78 : r]), e0 = la[0], e1 = la.at(-1), tilt = Math.atan2(e1[1] - e0[1], e1[0] - e0[0]), nz = -Math.sin(tilt), ny = Math.cos(tilt), mid = [(e0[0] + e1[0]) / 2, (e0[1] + e1[1]) / 2], hw = la[la.length >> 1][2];
   const box4 = (s, l, r) => soft([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([p, q]) => { const h = l * p, w = s * q; return [mid[0] + Math.cos(tilt) * h + nz * w, mid[1] + Math.sin(tilt) * h + ny * w]; }), r, FINE ? 4 : 1);
   const long = Math.hypot(e1[0] - e0[0], e1[1] - e0[1]) / 2, face = k.square ? box4(e0[2], long + 0.006, 0.0022) : strap(la);
   const holes = part.drilled && !small ? [-0.52, 0, 0.52].map(t => ringYZ(mid[0] + (e1[0] - e0[0]) * t / 2, mid[1] + (e1[1] - e0[1]) * t / 2, hw * 0.42)) : (k.pierce ?? []).map(([t, r]) => ringYZ(mid[0] + (e1[0] - e0[0]) * t / 2, mid[1] + (e1[1] - e0[1]) * t / 2, hw * r));
   const x0 = k.cover ? X - 0.0015 : X;
+  // The parallelogram (Finn, 2026-12-28: "Think about like including parallelograms in the derailleur"): two link plates side by side, each on a pin at either end, so the front knuckle swings in under
+  // the wheel without turning. The pins stand across the plates. The inner plate hangs lower, so both are seen from the side with the spring pulled corner to corner between them: with
+  // daylight between on the old ones, tucked up close under a cover or beside a clutch (k.open). The pair is swung out over the smallest cog, where the chain is drawn (k.skew, radians).
+  const swing = new THREE.Group(), skew = small ? 0 : k.skew ?? (st.clutch ? 0.03 : 0.13), axis = v(0, ny, nz), C = v(X + 0.01, mid[1], mid[0]);
+  const drop = small ? 0 : open4 ? hw * 1.6 + 0.0032 : hw * 0.75, xi = -0.0145;
+  swing.quaternion.setFromAxisAngle(axis, -skew); swing.position.copy(C).sub(C.clone().applyQuaternion(swing.quaternion)); swing.position.x -= skew * long * 0.95; g.add(swing);
+  const on = (x, [z, y], w) => v(x, y + ny * w, z + nz * w);                   // a place on a link: how far out, which end, how far across
   if (small) for (const o of [0, 1]) cast(g, c, strap(la.map(([z, y, r]) => [z + (o ? 0.008 : 0) , y + (o ? 0.005 : 0), r])), X + 0.004, X + 0.0075, 0.0008);
   else {
-    cast(g, st.label ? c : plate, face, x0, x0 + 0.008, k.cover ? 0.0034 : 0.0014, holes);
-    cast(g, ends, k.square ? box4(e0[2] * 0.7, long, 0.002) : strap(la.map(([z, y, r]) => [z, y, r * 0.72])), -0.0165, -0.0125, 0.001, holes);
-    if (st.label && !part.drilled) cast(g, st.label === true ? plate : M(st.label), k.square ? box4(e0[2] * 0.68, long * 0.86, 0.0015) : strap([[e0[0] + 0.004, e0[1] - 0.0006, e0[2] * 0.66], ...la.slice(1, -1).map(([z, y, r]) => [z, y, r * 0.72]), [e1[0] - 0.006, e1[1] + 0.0008, e1[2] * 0.66]]), X - 0.0009, X + 0.001, 0.0005);
+    const face1 = k.cover ? 0.0068 : 0.0042, low = la.map(([z, y, r]) => [z - nz * drop, y - ny * drop, r * 0.6]);
+    if (k.form?.link) k.form.link(swing, { M, part, m: plate, la, x0, x1: x0 + face1 }); else cast(swing, st.label ? c : plate, face, x0, x0 + face1, k.cover ? 0.003 : 0.0013, holes);
+    cast(swing, st.label ? c : plate, k.square ? soft(box4(low[0][2], long + 0.004, 0).map(([z, y]) => [z - nz * drop, y - ny * drop]), 0.0018, FINE ? 3 : 1) : strap(low), xi - 0.0018, xi + 0.0018, 0.0008);
+    if (st.label && !part.drilled) cast(swing, st.label === true ? plate : M(st.label), k.square ? box4(e0[2] * 0.68, long * 0.86, 0.0015) : strap([[e0[0] + 0.004, e0[1] - 0.0006, e0[2] * 0.66], ...la.slice(1, -1).map(([z, y, r]) => [z, y, r * 0.72]), [e1[0] - 0.006, e1[1] + 0.0008, e1[2] * 0.66]]), X - 0.0009, X + 0.001, 0.0005);
+    // The knuckles' ends, round which each link turns, and the four pins.
+    const xo = x0 + face1 + 0.0012, pinM = k.blocks ? M(0xb08a3e) : steel, n = FINE ? 14 : 6;
+    for (const e of [e0, e1]) {
+      const w = e[2], wi = w * 0.6;
+      rod(swing, ends, 0.0044, on(xo, e, -w * 0.62), on(xo, e, w * 0.62), n); rod(swing, ends, 0.0038, on(xi, e, -drop - wi * 0.7), on(xi, e, -drop + wi * 0.7), n);
+      rod(swing, pinM, 0.002, on(xo, e, -w - 0.0016), on(xo, e, w + 0.0016), n); if (FINE) for (const t of [-1, 1]) rod(swing, pinM, 0.0031, on(xo, e, t * (w + 0.0002)), on(xo, e, t * (w + 0.0014)), n);
+      rod(swing, pinM, 0.0018, on(xi, e, -drop - wi - 0.0014), on(xi, e, -drop + wi + 0.0014), n);
+      for (const t of [-1, 1]) rod(swing, st.label ? c : plate, 0.0042, on(xo, e, t * w * 0.66), on(xo, e, t * (w - 0.0001)), n);   // the plate's own ears, either side of the knuckle
+    }
+    for (const [e, x] of [[e0, X + 0.0045], [e1, X + 0.0035]]) cast(g, ends, strap([[e[0], e[1], e[2] * 0.95], [e[0] - nz * drop, e[1] - ny * drop, e[2] * 0.78]]), x, xi - 0.0008, 0.0022);   // each knuckle, from the outer plate's end to the inner's
+    // The spring, from the back knuckle's low corner to the front one's high corner.
+    const s0 = on(xi - 0.003, e0, -drop * 0.86), s1 = on(xo + 0.003, e1, -hw * 0.3), sd = s1.clone().sub(s0), turns = FINE ? 13 : 5, q = new THREE.Quaternion().setFromUnitVectors(v(1, 0, 0), sd.clone().normalize());
+    for (let i = 0; i < turns; i++) { const at = s0.clone().addScaledVector(sd, 0.2 + 0.6 * i / (turns - 1)); hoopX(swing, steel, 0.0036, 0.0008, [at.x, at.y, at.z], FINE ? 12 : 7).quaternion.premultiply(q); }
   }
-  const pins = k.blocks ? M(0xb08a3e) : steel, wide = small ? 0.0001 : e0[2] * 0.6;
-  for (const [z, y] of [e0, e1]) for (const s of small ? [0] : [-1, 1]) discX(g, pins, k.blocks ? 0.0027 : 0.002, 0.0016, x0 - 0.0002, y + ny * s * wide, z + nz * s * wide, 10);
-  for (let i = 0; i < (FINE ? 8 : 4); i++) { const t = (i / 7 - 0.5) * 0.9 * (FINE ? 1 : 2.1); hoopX(g, steel, 0.0042, 0.0007, [-0.0195, mid[1] + Math.sin(tilt) * long * t - ny * hw * 0.5, mid[0] + Math.cos(tilt) * long * t - nz * hw * 0.5], 10); }   // the return spring
-  own?.more?.(g, { M, part, X: x0, e0, e1, mid, tilt, long, hw });
-  // The cable's clamp, on a tongue under the linkage.
-  const T = lift(k.tongue ?? [[...k.clamp, 5]]), t1 = T.at(-1);
-  if (k.tongue) cast(g, st.label || k.cover ? plate : k === RD.paul ? plate : c, strap(T), X + 0.0015, X + 0.0065, 0.0012);
-  discX(g, bright, Math.min(0.0046, t1[2]), 0.0014, X + 0.0005, t1[1], t1[0], 14);
-  discX(g, steel, 0.0034, 0.0036, X - 0.0015, t1[1], t1[0], 6);
-  discX(g, dark, 0.0016, 0.0005, X - 0.0034, t1[1], t1[0], 6);
-  if (out) out.anchor = v(X - 0.0005, t1[1] + 0.0004, t1[0] - 0.001);
+  own?.more?.(swing, { M, part, X: x0, e0, e1, mid, tilt, long, hw });
+  // The cable's clamp, on a tongue under the linkage; under the inner plate, if that hangs clear.
+  const hang = open4 ? drop : 0, xt = open4 ? xi - 0.0058 : X, T = lift(k.tongue ?? [[...k.clamp, 5]]).map(([z, y, r]) => [z - nz * hang, y - ny * hang, r]), t1 = T.at(-1);
+  if (k.tongue) cast(g, st.label || k.cover ? plate : k === RD.paul ? plate : c, strap(T), xt + 0.0015, xt + (open4 ? 0.0042 : 0.0065), 0.0012);
+  discX(g, bright, Math.min(0.0046, t1[2]), 0.0014, xt + 0.0005, t1[1], t1[0], 14);
+  discX(g, steel, 0.0034, 0.0036, xt - 0.0015, t1[1], t1[0], 6);
+  discX(g, dark, 0.0016, 0.0005, xt - 0.0034, t1[1], t1[0], 6);
+  if (out) out.anchor = v(xt - 0.0005, t1[1] + 0.0004, t1[0] - 0.001);
   // The barrel adjuster, knurled, at the back of the arm.
   if (k.barrel) {
     const [p, q, r] = k.barrel, [[z0, y0], [z1, y1]] = lift([[...p, 0], [...q, 0]]), xb = X + 0.012, b0 = v(xb, y0, z0), b1 = v(xb, y1, z1), R = r / 1000, bm = k === RD.paul || st.barrel ? steel : r > 5 || k === RD.suntour ? dark : steel;
@@ -1166,12 +1188,13 @@ export function rearMech(part, M, { lower = v(0, -0.08, 0.03), axleY = 0.065, ou
     if (k.wheel) { discX(g, dark, 0.0068, 0.005, X + 0.0115, y, z, 18); bolt(z, y, X + 0.0052, 0.0032, bright, null); if (out) out.barrel = v(X + 0.0115, y + 0.0068, z); }
     else { rod(g, dark, 0.0038, v(X + 0.0115, y, z + 0.004), v(X + 0.0115, y + 0.0006, z - 0.006), 12); if (out) out.barrel = v(X + 0.0115, y + 0.0006, z - 0.006); }
   }
+  swing.updateMatrix();
   const baked = bake(g), name = words && !small && !k.plain && !k.pierce && part.name.replace(/\s*(rear derailleur|, \d+-speed|RD-\S+|\bShadow( Plus)?|titanium|, drilled.*|\(.*\))/gi, '').trim().replace(/(\S) [MU]\d+$/, '$1').toUpperCase();
   if (name && !part.drilled) {                                                // the model's name along the linkage, as plain text
-    const { tex, aspect } = wordsTexture(name, st.ink ?? (st.label || (st.plate ?? part.color) < 0x808080 ? '#e4e6ea' : '#33353a')), h = Math.min(hw * 0.95, long * 1.5 / aspect);
+    const { tex, aspect } = wordsTexture(name, st.ink ?? (st.label || (st.plate ?? part.color) < 0x808080 ? '#e4e6ea' : '#33353a')), h = Math.min(hw * 0.95, long * (k.name ?? 1.5) / aspect);
     const m = new THREE.Mesh(new THREE.PlaneGeometry(h * aspect, h).rotateY(-Math.PI / 2), new THREE.MeshLambertMaterial({ map: tex, transparent: true, polygonOffset: true, polygonOffsetFactor: -2 }));
     const my = k.square || la.length < 3 ? mid[1] : la[1][1] * 0.6 + mid[1] * 0.4;
-    m.position.set(x0 - 0.0012, my, mid[0] - 0.001); m.rotation.x = -tilt;
+    m.position.set(x0 - 0.0012, my, mid[0] - 0.001); m.rotation.x = -tilt; m.applyMatrix4(swing.matrix);
     baked.add(m);
   }
   return baked;
@@ -1180,7 +1203,8 @@ const ringYZ = (z, y, r) => Array.from({ length: FINE ? 14 : 8 }, (_, i, n = FIN
 
 // The front derailleur. Origin at the middle of its cage, over the big ring; clamp is where the seat
 // tube is (offset from the origin), seatDir the way up the seat tube, seatR the tube's radius. The cage
-// plates follow the big ring's curve (its radius comes from tilt: sin(tilt) = 0.012 / ring radius).
+// plates run round the big ring's teeth, just clear of them from end to end (Finn, 2026-12-28: "just slightly up and over the biggest ring ... Match that contour"); the ring's
+// radius comes from tilt: sin(tilt) = 0.012 / ring radius, since the cage sits 12 mm behind the ring's top and 12 above it (bikeMesh.js).
 // Four kinds, from photos: 'old' (Shimano and SunTour of the 80s and 90s: a polished cage hung on a dark upright link, whose
 // lever runs on up to the cable bolt), 'sleek' (the late 90s: the same with a smooth grey cover), 'side' (today's doubles: a
 // broad black cover on a slotted plate against the seat tube, a windowed cage) and 'road' (two plain polished links).
@@ -1190,9 +1214,9 @@ export function frontMech(part, M, { clamp = v(0.06, 0.02, -0.03), seatDir = v(0
   const c = M(part.color ?? SILVER), steel = M(STEEL), dark = M(BLACK), bright = M(0xe2e5ea), side = kind === 'side', road = kind === 'road';
   const shine = black && !st.silver ? c : M(0xd9dce1), back = black && !st.silver ? c : steel, linkM = side || road ? c : M(kind === 'old' ? st.plate ?? BLACK : st.plate ?? 0x6a6e76);
   const cage = new THREE.Group();
-  cage.rotation.x = tilt;
+  cage.rotation.x = -tilt;                                      // back a little, as the ring's edge is there
   g.add(cage);
-  const Rr = 0.012 / Math.max(0.05, Math.sin(tilt)) + 0.003, arc = z => Math.sqrt(Math.max(0, Rr * Rr - z * z)) - Rr;
+  const ring = 0.012 / Math.max(0.05, Math.sin(tilt)), Rr = ring + 0.004 + 0.0016, far = Math.hypot(ring + 0.012, 0.012) - 0.011, arc = z => Math.sqrt(Math.max(0, Rr * Rr - z * z)) - far;   // 11 mm over the plates' bottom edge
   // A cage plate: its bottom edge on the ring's curve, low at the tail, rising to full height over the front, corners rounded.
   const crescent = (z0, z1, h0, h1, sink = 0) => {
     const pts = [], n = FINE ? 14 : 8, z = i => z0 + (z1 - z0) * i / n, base = z => arc(z) - 0.011 - sink;
@@ -1205,7 +1229,7 @@ export function frontMech(part, M, { clamp = v(0.06, 0.02, -0.03), seatDir = v(0
   const holes = part.drilled ? [[-0.022, 0.0032], [-0.008, 0.004], [0.007, 0.0047], [0.022, 0.0052]].map(([z, r]) => ringYZ(z, arc(z) - 0.006 + 0.011 * Math.sin(Math.PI * (z + 0.05) / 0.164), r))
     : side ? [soft([[-0.016, arc(-0.016) + 0.0005], [0.021, arc(0.021) + 0.0015], [0.021, arc(0.021) + 0.008], [0.004, 0.0065]].reverse(), 0.002, 2)] : [];
   cast(cage, shine, crescent(-0.054, 0.036, 0.008, side ? 0.03 : 0.027), -0.0095, -0.0072, 0.0008, holes);           // the outer plate: tall in front, a long tail behind
-  cast(cage, back, crescent(-0.052, 0.034, 0.008, road ? 0.02 : 0.03, road ? 0 : 0.005), 0.0088, 0.0108, 0.0008);      // the inner one: deeper, to push the chain up
+  cast(cage, back, crescent(-0.052, 0.034, 0.008, road ? 0.02 : 0.03, road ? 0 : 0.003), 0.0088, 0.0108, 0.0008);      // the inner one: deeper, to push the chain up
   if (!part.drilled) {
     cast(cage, back, along(-0.045, 0.03, 0.0012, 0.0016, 0.01), -0.0102, -0.009, 0.0004);                             // the lip pressed along the bottom
     if (!side && !road) cast(cage, shine, along(-0.03, 0.028, 0.0095, 0.0022, 0.16), -0.0105, -0.009, 0.0005);        // and the shoulder over it
@@ -1525,10 +1549,10 @@ export function shifter(part, M) {
     ball(g, c, 0.007, [0.02, -0.055, -0.006]);
   } else if (type === 'grip') {
     discX(g, c, 0.021, 0.012, 0.006, 0, 0, 12);                       // the housing
-    discX(g, M(0x3a3a3e), 0.019, 0.05, 0.037, 0, 0, 12);             // the twisting part
+    discX(g, M(0x3a3a3e), 0.019, 0.05, 0.037, 0, 0, 12);             // the twisting part, its ribs in the accent color if it has one
     for (let k = 0; k < 8; k++) {
       const a = k / 8 * Math.PI * 2;
-      box(g, M(0x3a3a3e), [0.045, 0.004, 0.004], [0.037, Math.cos(a) * 0.02, Math.sin(a) * 0.02], [a, 0, 0]);
+      box(g, M(own?.ribs?.[k % own.ribs.length] ?? part.accent ?? 0x3a3a3e), [0.045, 0.004, 0.004], [0.037, Math.cos(a) * 0.02, Math.sin(a) * 0.02], [a, 0, 0]);
     }
   } else {
     hoopX(g, c, 0.0125, 0.0035);
@@ -1683,6 +1707,7 @@ export function brakeSet(part, M, { boss: bossX = 0.045, face = 0.0265, cable = 
     const hl = longPad ? 0.029 : 0.021, follow = (x, w, h, l, ends = 0.72) => [-1, -0.93, -0.45, 0, 0.45, 0.93, 1].map((t, i) => [v(x, padAt.y - 1.8 * (t * l) ** 2, 0.004 + t * l), w * (i % 6 ? 1 : ends), h * (i % 6 ? 1 : ends)]);
     loft(g, paul ? salmon : dark, follow(padAt.x, 0.0074, 0.0112, hl), v(1, 0, 0), 4.5, 12);
     if (longPad) loft(g, bright, follow(padAt.x + s * 0.0046, 0.0046, 0.0128, hl + 0.0015, 0.8), v(1, 0, 0), 4, 12);              // cartridge holder
+    else if (own) loft(g, bright, follow(padAt.x + s * 0.0044, 0.0046, 0.0124, hl + 0.001, 0.8), v(1, 0, 0), 4, 12);              // and the open shoe a cantilever's pad sits in
     const eyeX = paul ? X(s * paul.eye / 1000) : canti ? X(s * (wide ? 0.05 : 0.046)) : X(s * 0.041), post = Math.max(0.012, Math.abs(eyeX - padAt.x) + 0.004);
     rod(g, steel, 0.0025, padAt, padAt.clone().add(v(s * post, 0, 0)), 6);
     for (const k of [0.009, 0.012]) if (k + 0.002 < post) rod(g, bright, 0.0055, padAt.clone().add(v(s * k, 0, 0)), padAt.clone().add(v(s * (k + 0.002), 0, 0)), 10);   // concave washers
@@ -1751,7 +1776,10 @@ export function brakeSet(part, M, { boss: bossX = 0.045, face = 0.0265, cable = 
   const o = bossX - 0.045, L = x => x + o, R = x => x - o;   // the left arm's and the right arm's sideways moves
   if (canti) {
     const y = yokeAt ?? v(0, wide ? 0.11 : 0.12, 0);
-    box(g, steel, [0.014, 0.012, 0.006], [y.x, y.y, y.z]);                  // the straddle yoke
+    // The straddle yoke: a pressed plate with the wire over its lip and the cable pinched under a round-headed bolt.
+    plateXY(g, steel, [[-0.0105, -0.004], [-0.0085, -0.0066], [0.0085, -0.0066], [0.0105, -0.004], [0.005, 0.0078], [-0.005, 0.0078]].map(([a, b]) => [y.x + a, y.y + b]), y.z - 0.002, 0.0032);
+    put(g, new THREE.CylinderGeometry(0.0044, 0.0048, 0.0034, FINE ? 16 : 6), own?.gold ? M(own.gold) : bright, [y.x, y.y + 0.0012, y.z + 0.003], [Math.PI / 2, 0, 0]);
+    put(g, new THREE.CylinderGeometry(0.002, 0.002, 0.0006, 6), dark, [y.x, y.y + 0.0012, y.z + 0.0048], [Math.PI / 2, 0, 0]);
     if (cable) rod(g, wire, 0.0018, y, y.clone().add(v(0, 0.07, 0)), 4);
     if (cap != null) wireTail(g, wire, M(cap), [y.clone().add(v(0.002, -0.004, 0.001)), y.clone().add(v(0.002, -0.008, 0.006)), y.clone().add(v(0.002, -0.009, 0.012))]);   // the tail out of the yoke, cut short and turned clear of the tyre
   } else {
@@ -2355,6 +2383,48 @@ export function tyreLabels(part, R, w) {
   label((part.brand ?? '').toUpperCase(), Math.PI / 2, madeBy(part) === 'Maxxis' && !walled ? '#e8c21c' : plain);                       // ahead of the axle when the valve is at the top
   label((part.name ?? '').replace(/,.*$/, '').toUpperCase(), -Math.PI / 2);
   return out;
+}
+
+// ---- rims ----
+// How deep a rim is from its bead seat to where the spokes go in, in metres: `deep` (mm) in the catalogue, 20.5 for the ordinary ones that don't say.
+export const rimDeep = part => (part?.deep ?? 20.5) / 1000;
+// Half a rim's outside, from its lip round to the middle of the spoke bed, as [across, out from the axle]. A plain one is a box; a deep one's walls run on down to a narrow nose.
+export function rimHalf(part, R, hw) {
+  const top = [[-hw + 0.0006, R + 0.0045], [-hw, R + 0.0036], [-hw, R - 0.0066]];
+  if (!part?.deep) return [...top, [-hw * 0.96, R - 0.0082], [-hw * 0.78, R - 0.0155], [-hw * 0.4, R - 0.0196], [0, R - 0.0205]];
+  const d = rimDeep(part), nose = rimNose(part, hw);
+  return [...top, [-hw * 0.985, R - 0.0088], [-(hw + nose) / 2 - hw * 0.05, R - (0.0088 + d - 0.004) / 2], [-nose, R - d + 0.004], [-nose * 0.72, R - d + 0.0012], [0, R - d]];
+}
+const rimNose = (part, hw) => Math.min(hw * 0.72, part.nose != null ? part.nose / 2000 : 0.0048);
+// What is on a deep rim's walls: its maker's name in plain capitals three times round each side (`ink`), and the holes in one that is drilled through.
+export function rimWalls(part, R, hw, M, { n = 32, words = true } = {}) {
+  const g = new THREE.Group(); if (!part.deep) return g;
+  const d = rimDeep(part), nose = rimNose(part, hw), r0 = R - d + 0.005, r1 = R - 0.0095, wall = r => { const t = (r - (R - d + 0.004)) / (d - 0.0128); return nose + (hw * 0.985 - nose) * t + hw * 0.05 * 4 * t * (1 - t); };
+  if (part.band != null) for (const sd of [-1, 1]) {                       // a stripe round the wall, by the nose
+    const a = [sd * (wall(r0 + 0.0014) + 0.0003), r0 + 0.0014], b = [sd * (wall(r0 + 0.0052) + 0.0003), r0 + 0.0052], geo = new THREE.LatheGeometry((sd < 0 ? [a, b] : [b, a]).map(([x, r]) => new THREE.Vector2(r, x)), 64);
+    geo.rotateZ(-Math.PI / 2); const m = M(part.band); put(g, geo, m);
+  }
+  if (part.holed) for (const sd of [-1, 1]) for (let k = 0; k < n; k++) {  // between the spokes, one in every gap: a dark hole with a bright edge
+    const a = (k + 0.5) / n * Math.PI * 2, r = (r0 + r1) / 2 + 0.0012, h = (r1 - r0) * 0.31, tilt = Math.atan2(wall(r + 0.002) - wall(r - 0.002), 0.004);
+    const o = new THREE.Group(); o.position.set(sd * (wall(r) + 0.0002), Math.cos(a) * r, Math.sin(a) * r); o.rotation.x = a; g.add(o);
+    const q = new THREE.Group(); q.rotation.z = -sd * tilt; o.add(q);
+    discX(q, M(0x9a9ea6), h * 1.16, 0.0003, 0, 0, 0, 14); discX(q, M(BLACK), h, 0.0005, sd * 0.0001, 0, 0, 14);
+  }
+  if (words && typeof document !== 'undefined' && !part.holed) {
+    const { tex, aspect } = wordsTexture((part.brand ?? '').toUpperCase(), part.ink ?? (((part.color >> 16 & 255) + (part.color >> 8 & 255) + (part.color & 255)) > 420 ? '#24262a' : '#e9e9e4'));
+    const lo = r0 + (part.band != null ? 0.0062 : 0.0012), h = r1 - lo, span = Math.min(1.7, h * aspect / ((lo + r1) / 2)), pos = [], uv = [], idx = [], N = 20;
+    for (const sd of [-1, 1]) for (let c = 0; c < 3; c++) {
+      const from = pos.length / 3;
+      for (let i = 0; i <= N; i++) for (let j = 0; j <= 2; j++) {
+        const u = i / N, a = (c + 0.5) / 3 * Math.PI * 2 + (u - 0.5) * span * -sd, r = lo + h * j / 2;
+        pos.push(sd * (wall(r) + 0.0004), Math.cos(a) * r, Math.sin(a) * r); uv.push(u, j / 2);
+      }
+      for (let i = 0; i < N; i++) for (let j = 0; j < 2; j++) { const k = from + i * 3 + j; idx.push(k, k + 3, k + 1, k + 1, k + 3, k + 4); }
+    }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, side: THREE.DoubleSide })); m.userData.keep = true; g.add(m);
+  }
+  return g;
 }
 
 // ---- headset ----
