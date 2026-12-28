@@ -1321,11 +1321,12 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
 // The made-up makers (docs/makers.md), which only show with ?brands: every part has a maker and a name of its own, no line is for a part there isn't, no two parts
 // share a name, and with the makers off the parts have the names they always had.
 if (!process.env.MAP) {
-  const { MAKERS, GRADES, BRANDS } = await import('./src/makers.js'), { lineOf, IDS, PLAIN, regroup } = await import('./src/partnames.js'), { PARTS, SLOTS } = await import('./src/catalogue.js');
+  const { spawnSync } = await import('child_process'), { WORLD_FRAMES } = await import('./src/worldframes.js'), { MAKERS, GRADES, BRANDS } = await import('./src/makers.js'), { lineOf, IDS, PLAIN, regroup } = await import('./src/partnames.js'), { PARTS, SLOTS } = await import('./src/catalogue.js');
   const have = new Set(), lost = [], twice = [], said = new Map(), of = {};
   for (const slot of Object.keys(SLOTS)) for (const p of PARTS[slot] ?? []) {
     if (p.base || p.pair || p.id === 'none' || slot === 'paint' || have.has(p.id)) continue;
     have.add(p.id);
+    if (WORLD_FRAMES.includes(p)) { of[p.by] = (of[p.by] ?? 0) + 1; continue; }       // the world's own frames bring their own names
     const l = lineOf(p.id);
     if (!l) { if (!(p.id in PLAIN)) lost.push(p.id); continue; }
     if (!MAKERS[l.by] || l.grade != null && !GRADES[l.grade]) lost.push(p.id);
@@ -1339,6 +1340,14 @@ if (!process.env.MAP) {
   console.log(`\nMade-up makers (?brands only): ${Object.keys(MAKERS).length} of them for ${have.size} parts.`);
   expect(!lost.length && !twice.length && !astray.length && !idle.length, `made-up makers: no line for ${lost.join(', ') || 'none'}; the same name on ${twice.join(', ') || 'none'}; lines for no part ${astray.join(', ') || 'none'}; makers of nothing ${idle.join(', ') || 'none'}`);
   expect(BRANDS || PARTS.frame[0].brand === 'GT' && !PARTS.frame[0].real, 'the made-up makers show without ?brands');
+  // The world's own frames (docs/world-frames.md): each has a line under its name and two lines of lore, nobody shares a name, and, with the makers on, clears a 50 mm tire (36 on 700c) by 4 mm.
+  const names = WORLD_FRAMES.map(f => f.name), dumb = WORLD_FRAMES.filter(f => !f.says || f.lore?.length !== 2 || !GRADES[f.grade] || !f.late || names.filter(n => n === f.name).length > 1);
+  const code = `import { PARTS } from './src/catalogue.js'; import { room } from './src/geometry.js'; import { WORLD_FRAMES } from './src/worldframes.js';
+    const on = PARTS.frame.filter(f => WORLD_FRAMES.includes(f)); console.log(JSON.stringify([on.length, on.filter(f => !(room(f) > (f.wheel === '700c' ? 36 : 50) + 4)).map(f => f.name + ' ' + room(f))]))`;
+  const told = spawnSync(process.execPath, ['--input-type=module', '-e', code], { env: { ...process.env, BRANDS: '1' }, cwd: new URL('.', import.meta.url).pathname, encoding: 'utf8' });
+  const [shown, tight] = JSON.parse(told.stdout || '[0,["nothing: it would not load"]]');
+  console.log(`The world's own frames: ${WORLD_FRAMES.length} drawn, ${shown} with a maker to sell them.`);
+  expect(!dumb.length && !tight.length && shown && !PARTS.frame.some(f => !BRANDS && WORLD_FRAMES.includes(f)), `the world's own frames: something missing on ${dumb.map(f => f.name).join(', ') || 'none'}; no room for a tire in ${tight.join(', ') || 'none'}`);
 }
 
 // Shops: every workshop has a shelf in its specialty, a free bin and jobs; wear and lube behave.
@@ -3651,7 +3660,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
 {
   const Fi = await import('./src/fishing.js');
   let seed = 9; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  const kinds = [...new Set(Fi.BODIES.map(b => b.kind))];
+  const kinds = [...new Set(Fi.BODIES.map(b => b.fish))];
   const species = k => Object.entries(Fi.FISH).filter(([, f]) => f.lives[k]).map(([id]) => id);
   // A bank for each body: from a point 5 m off its shore, the bank search finds water of that body.
   const banks = Fi.BODIES.filter(b => b.area > 300).map(b => {
@@ -3700,6 +3709,16 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     console.log(`  ${k.padEnd(7)} ${sp.length} kinds of fish · best ${Fi.LURES[best[0]].name} a bite in ${(1 / best[1]).toFixed(0)} s (${(1 / dusk).toFixed(0)} s at dusk) · worm ${(1 / worm).toFixed(0)} s · worst ${Fi.LURES[worst[0]].name} ${worst[1] ? (1 / worst[1]).toFixed(0) + ' s' : 'never'}`);
   expect(Fi.BODIES.length && reachable >= banks.length * 0.8, 'fishing: there is no water, or no bank to stand on beside most of it');
   expect(rows.every(([, sp, best, , worm, dusk]) => sp.length >= 3 && 1 / best[1] > 6 && 1 / best[1] < 60 && 1 / worm < 150 && dusk >= best[1] * 0.95), 'fishing: a kind of water has too few fish, or bites come too fast or too slow');
+  // Salt water (2026-12-28): the sea holds its own fish and none of the ponds', and the ponds none of its; every sea lure has its hour; the tide counts.
+  { const sum = o => Fi.biters({ kind: 'sea', depth: 4, ...o }).reduce((s, [, r]) => s + r, 0), of = (id, o) => Fi.biters({ kind: 'sea', depth: 4, ...o }).find(([f]) => f === id)?.[1] ?? 0, fresh = Object.keys(Fi.WATER).filter(k => k !== 'sea');
+    const both = Object.entries(Fi.FISH).filter(([, f]) => f.lives.sea && fresh.some(k => f.lives[k])).map(([id]) => id), seas = Fi.BODIES.filter(b => b.fish === 'sea');
+    const eel = of('striper', { lure: 'eel', hour: 23 }), day = of('striper', { lure: 'eel', hour: 12.5 }), best = Math.max(...Object.keys(Fi.LURES).filter(l => l !== 'eel').map(l => of('striper', { lure: l, hour: 23 })));
+    console.log(`  salt water: ${seas.map(b => b.name).join(', ') || 'none here'}; a striper to an eel after dark in ${(1 / eel).toFixed(0)} s, at noon ${(1 / day).toFixed(0)} s; clam at high water a bite in ${(1 / sum({ lure: 'clam', tide: 1 })).toFixed(0)} s, at low ${(1 / sum({ lure: 'clam', tide: 0 })).toFixed(0)} s`);
+    expect(!both.length && species('sea').length >= 6 && seas.every(b => !species(b.fish).includes('largemouth')), `salt water: pond fish in the sea, or sea fish in a pond (${both})`);
+    expect(eel > best && eel > 4 * day && sum({ lure: 'clam', tide: 1 }) > 1.4 * sum({ lure: 'clam', tide: 0 }) && of('mackerel', { lure: 'tin' }) >= Math.max(...['pencil', 'bucktail', 'clam', 'eel'].map(l => of('mackerel', { lure: l }))), 'salt water: the eel is no better after dark, the tide makes no difference, or the tin takes no more mackerel');
+    const wins = (id, inches, rod, how) => { let n = 0; for (let i = 0; i < 20; i++) { const s = Fi.createFight({ id, inches, lb: Fi.weightOf(id, inches) }, rod, 30, rnd); for (let t = 0; t < 300 && !s.end; t += DT) s.step(DT, how ? { reel: s.run <= 0 && s.tension < 0.8 && s.jump <= 0, lean: -s.side } : { reel: true }); if (s.end === 'landed') n++; } return n; };
+    const kept = wins('striper', 42, 'surf', true), lost = wins('striper', 42, 'surf', false);
+    console.log(`  a 42" striper on the surf rod: careful lands ${kept} of 20, careless ${lost}`); expect(kept >= 18 && lost <= 6, 'salt water: a big striper is lost by a careful angler, or landed by a careless one'); }
   // Presentation: a worm left still beats one dragged; a spinner reeled at its speed beats one left; a dry fly drifting with the current beats one dragging.
   expect(Fi.presentation('worm', 0, { settled: 4 }) > 3 * Fi.presentation('worm', 0.8) && Fi.presentation('mepps', 0.8) > 3 * Fi.presentation('mepps', 0)
     && Fi.presentation('adams', 0.55, { flow: 0.55 }) > 3 * Fi.presentation('adams', 1.2, { flow: 0.55 }), 'fishing: fishing a lure the right way is no better than the wrong way');
@@ -3752,7 +3771,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   // Fish you can see (Finn, 2026-12-20): a school cruises in front of the bank; the right lure fished right and brought across
   // in front of them draws them in, the wrong one (a dry fly dragged across a pond) hardly ever does. Casts straight out
   // from the bank's spot, retrieved at the lure's own speed; seconds of retrieving per fish that comes to it.
-  const still = Fi.BODIES.filter(b => b.name && ['pond', 'lake'].includes(b.kind)).sort((a, b) => b.area - a.area)[0];
+  const still = Fi.BODIES.filter(b => b.name && ['pond', 'lake'].includes(b.fish)).sort((a, b) => b.area - a.area)[0];
   const school = (lure, speed, casts = 60) => {
     if (!still) return null;
     let took = 0, secs = 0, follows = 0;
@@ -4300,6 +4319,8 @@ if (OPEN.includes(MAP_ID)) {
   const r = JSON.parse(home.m['altbike.rider~2']);
   expect(r.kendamaDone.join() === 'big,small' && r.kendama === 2 && r.kendamaBest.line === 5 && r.kendamaBest.mosh === 30 && r.caps === 42 && r.build.frame === 'x' && r.skills.n.spike === 5 && r.skills.on.id === 'putt' && r.settings.longStory, 'what was learned on the kendama page does not come home, or something else is changed');
   expect(r.kenStats.lands === 9 && r.kenStats.ken.won === 1, 'your kendama numbers do not go home');
+  { const own = store({ 'altbike.rider': JSON.stringify({ gear: { discs: ['aviar'], kens: ['blue'], ken: 'blue' } }) }), k = {}; J.bring(own, k, '', false); k.gear.kens.push('glow'); J.send(own, k, ''); J.send(own, k, '');
+    expect(k.gear.ken === 'blue' && JSON.parse(own.m['altbike.rider']).gear.kens.join() === 'blue,glow', 'a kendama does not come along to the kendama page, or one won there does not come home'); }
   const none = store({}); J.bring(none, here, '', true); J.send(none, here, ''); expect(!Object.keys(none.m).length, 'the kendama page makes a save out of nothing');
 }
 // One bike across every map: old saves (a bike on each map) become one rider the first time, which then rides from map to
@@ -9938,6 +9959,16 @@ const reach = (W, q) => [q.at, ...q.spots ?? [], q.end, q.home, q.boat, q.horse,
   if (T.liftAt(0) !== 0 || T.liftAt(T.LIFTS.stay + T.LIFTS.go + 1) !== 1 || Array.from({ length: 300 }, (_, i) => Math.abs(T.liftAt(i / 10 + 0.1) - T.liftAt(i / 10))).some(d => d > 0.03)) bad.push('the basket lift jumps');
   if (T.throwWords(5) !== 'One putt' || T.throwWords(605) !== 'Seven drives and a putt' || [5, 40, 90, 700, 1500].some(m => /undefined|NaN|No /.test(T.throwWords(m)))) bad.push(`directions in throws: ${[5, 40, 90, 605, 700, 1500].map(T.throwWords).join('; ')}`);
   if (T.cardFor.ken(0, 0) < 1 || T.cardFor.ken(40, 400) !== 10 || T.cardFor.air(0.2) < 2 || T.cardFor.air(9) !== 10) bad.push('the judge holds up a card there is not');
+  // The kendamas (kendamas.js): every one but the last sold somewhere in Big Cup, the last only won; bought once, in your hand from then on, and PDOX's or your first a pick away.
+  {
+    const K = await import('./src/kendamas.js'), B = await import('./src/bespoke.js'), s = { gear: { discs: [], slings: [] } }, ids = Object.keys(K.KENS), sold = ids.filter(id => !K.KENS[id].won);
+    if (K.kenRack(s, 'depot').length !== sold.length || sold.some(id => !K.KENS[id].where.includes('turner') && !K.KENS[id].where.includes('paint')) || !sold.some(id => K.KENS[id].where.includes('store'))) bad.push('a kendama is sold nowhere, or the one that is won is sold');
+    if (ids.some(id => K.KENS[id].wood && !K.WOODS[K.KENS[id].wood]) || K.kenLook(s).c !== B.tamaColour(s) || K.kenLook({}).c !== B.tamaColour({})) bad.push('a kendama has no look');
+    for (const o of K.kenRack(s, 'depot')) o.give(s);
+    if (K.kenRack(s, 'depot').length || K.owned(s).length !== sold.length || K.kenLook(s) !== K.KENS[sold.at(-1)]) bad.push('a kendama bought is not yours, or is sold twice');
+    s.gear.ken = null; if (K.kenLook(s).c !== B.tamaColour(s)) bad.push('your first kendama is gone');
+    if (Array.from({ length: 30 }, (_, i) => T.cardFor.ken(i, i * 2)).every(n => n < K.WIN)) bad.push('Wim never holds the kendama out');
+  }
   if (bad.length) fail.push(`the hobby towns: ${[...new Set(bad)].slice(0, 10).join('; ')}`);
 }
 // Old Chainstay's town square (halfstep.js; Finn, 2026-12-28: "old chainstay should have a harvard square type bit"): laid after the towns, moving nothing; flat, everybody in it within reach, every stroll clear, every mate a mate, and four parts that fit.
@@ -10194,6 +10225,25 @@ if (!process.env.MAP) {
     for (const raining of [0, 1]) for (const snowing of [0, 1]) for (const fog of [0, 1]) for (const high of [0, 1]) for (const sun of [null, -0.9, 0, 0.9]) for (const id of skies({ raining, snowing, fog, high, sun })) if (!CUES[id]?.long) bad.push(`${id} isn't a long one`);
     if (new Set(names).size !== names.length || themeOf('Walt') !== themeOf('Dot') || themeOf('Nobody')) bad.push('somebody has the wrong tune');
     console.log(bad.length ? `\nFAILED, the tunes:\n  ${bad.join('\n  ')}` : `\n${Object.keys(CUES).length} little tunes`);
+    failed ||= bad.length > 0;
+  }
+  {                           // the night train (night/line.js): its line keeps off the islands and takes no tight curve, a night calls everywhere once and comes home by morning, and there is a way to walk from one end of it to the other
+    const N = await import('./src/night/line.js'), { LAY } = await import('./src/chart.js'), { WALK } = await import('./src/night/walk.js'), bad = []; let was = null;
+    if (!N.hasLine) bad.push('it calls somewhere with no line');
+    for (let s = 0; s < N.LENGTH; s += 5) {
+      const p = N.placeAt(s); for (const id in LAY) if (Math.hypot(p.x - LAY[id][0] * N.SCALE, p.z - LAY[id][1] * N.SCALE) < N.radius(id) + 15) bad.push(`it runs over ${id}, ${s} m along`);
+      if (was) { const d = Math.atan2(Math.sin(p.yaw - was), Math.cos(p.yaw - was)); if (Math.abs(d) > 5 / 60) bad.push(`a curve too tight, ${s} m along`); } was = p.yaw;
+    }
+    for (const id of N.RING) {
+      const T = N.begin(id, 15), told = N.ahead(T), met = []; if (T.clock !== N.LEAVES) bad.push(`${id}: it doesn't wait for the evening`);
+      let secs = 0; for (; !T.last && secs < 3600; secs += 0.05) if (N.step(T, 0.05) === 'stopped') met.push([N.RING[T.at], T.clock]);
+      if (!T.last || T.clock > 9 || N.step(T, 60) !== null) bad.push(`${id}: the night doesn't end`);
+      if (met.map(m => m[0]).join() !== told.map(q => q.id).join() || met.some((m, i) => Math.abs(m[1] - told[i].clock) > 0.1)) bad.push(`${id}: it isn't where the conductor says, when they say`);
+      if (new Set(met.map(m => m[0])).size < N.RING.length - 1) bad.push(`${id}: it doesn't get to every island`);
+    }
+    for (const clock of [22, 1, 3.9]) if (N.begin('homespoke', clock).clock !== clock || !N.ahead(N.begin('homespoke', clock)).length) bad.push(`no train at ${clock}`);
+    const seen = new Set([0]), touch = (a, b) => Math.min(a[1], b[1]) - Math.max(a[0], b[0]) > 0.2 && Math.min(a[3], b[3]) - Math.max(a[2], b[2]) > 0; for (const i of seen) WALK.forEach((r, j) => { if (touch(WALK[i], r)) seen.add(j); }); if (seen.size !== WALK.length) bad.push('part of it can\'t be walked to');
+    console.log(bad.length ? `\nFAILED, the night train:\n  ${bad.slice(0, 9).join('\n  ')}` : `\nThe night train: ${(N.LENGTH / 1000).toFixed(1)} km round, ${N.RING.length} stops, home by ${N.oclock(N.ahead(N.begin('homespoke', 21)).at(-1).clock)}`);
     failed ||= bad.length > 0;
   }
   {                           // the generated sounds (recorded.js): each file there, none left over, a loop that joins, a street only where there are houses

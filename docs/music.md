@@ -18,5 +18,6 @@ The game's little tunes: whose they are, when they play, how they are made. The 
   - Not in the told stories, which are quiet on purpose (second.md): `clear` in main.js. Not in a race, at the bar's party, or beside a radio.
   - Its own slider, Music, beside Volume, in the settings and on the stories' pause card (`settings.music`, 0.5 as it comes, 0 is off, and then nothing is even fetched). About -43 dBFS worked out at the usual settings: under a radio on a crate, over the tyres.
   - Nothing heavy runs each frame. A tune is an mp3 of 50 to 220 KB (a long one up to 900), fetched when first wanted; one that takes over 3 s to come (30 for a long one) has missed its moment and isn't played.
+  - One belongs to a place: `nighttrain`, a cello alone, while Casimir plays in the night train's dining car (night-train.md).
 - How one is written (`tools/music/tunes.mjs`, `tools/make_music.mjs`). As notes, played by fluidsynth on real recorded instruments (the MuseScore_General sound font, MIT licence), each part brought to its own loudness and all put in one small room. `node tools/make_music.mjs [folder] [id]` makes the mp3s; `node tools/music/clashes.mjs` lists notes a semitone apart that sound together.
   A new one: a tune in `MORE` (more.mjs) or `SKIES` (skies.mjs), a line in `CUES`, the mp3 in `sounds/music/`.

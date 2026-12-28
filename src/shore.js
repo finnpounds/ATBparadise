@@ -1,14 +1,14 @@
 // The water's edge as small animals see it, with no drawing: the banks frogs sit on, and the fallen logs painted turtles sun
 // on. Found from the finished world with no dice, so nothing placed moved. pondlife.js draws them; check.mjs looks at each log.
 import * as world from './world.js';
-import { BODIES } from './fishing.js';
+import { BODIES, isSea } from './fishing.js';
 import { launches } from './boats.js';
 import { holes } from './swim.js';
 
 const wet = (x, z) => { const s = world.surfaceAt(x, z); return s === 'water' || s === 'ice'; };
 export const hash = (x, z) => { const v = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return v - Math.floor(v); };
 
-export const isSea = b => b.area > 4e5 || /\b(bay|sea|sound|ocean)\b/i.test(b.name);
+export { isSea };
 // The banks, looked up by 40 m square: { x, z, dx, dz (out over the water), y (the water), still }.
 const CELL = 40, cellOf = (x, z) => `${Math.floor(x / CELL)},${Math.floor(z / CELL)}`;
 export function banks() {

@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import * as KD from './kendama.js';
 import { SEATS, TAMA } from './kenShape.js';
 import { drawCord } from './kenModel.js';
-export { kenModel, paintTama, stringMesh, newRope } from './kenModel.js';
+export { kenModel, paintTama, dress, stringMesh, newRope } from './kenModel.js';
 
 export const HAND = [0.14, 1.3, 0.44];            // the playing hand: metres to the right, up and ahead of the feet (178 cm)
 
