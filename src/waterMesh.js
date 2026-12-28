@@ -153,6 +153,8 @@ export function createMovingWater(scene) {
       for (const m of sheets) m.material = world.iced(m.userData.water) ? fallIce : fallMat;
       for (const m of edge) m.visible = !world.iced(m.userData.water);
     },
+    // One lake's own edge, with the lake (world.js setLake).
+    sink(water, drop) { for (const m of edge) if (m.userData.water === water) { m.visible = drop < 0.05; m.position.y = -drop; m.updateMatrix(); } },
     // The tide's surf goes down with it, and out of sight under the sand once the water has drawn back past it.
     ebb(drop) {
       for (const m of edge) if (m.userData.tidal) { m.position.y = -drop; m.updateMatrix(); }

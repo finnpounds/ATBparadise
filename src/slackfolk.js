@@ -22,7 +22,7 @@ const NEAR = 75, REACH = 2.5;                          // m the people are drawn
 const kit = o => ({ head: 'none', socks: 'crew-white', shoes: 'wellies', ...o }), look = o => ({ skin: 2, hair: 'short', hairColor: 'brown', beard: 'none', height: 172, ...o });
 
 // Who they are. say: a line each time you ask, round and round. size: how big the fish is, shown with the hands: [how wide, how tall], meters. Names, clothes and words are made up.
-const WHO = {
+export const WHO = {
   casper: { n: 'Casper', kit: kit({ head: 'mill-cap', top: 'wool-sweater', bottoms: 'work-pants' }), look: look({ hairColor: 'white', beard: 'full', height: 179 }), size: [1.25, 0], say: ['This big.', 'Nineteen years. Any minute now.', 'Winch? Under the bench. Everybody borrows it.'] },
   tunde: { n: 'Tunde', kit: kit({ top: 'tee-cream', over: 'slicker', bottoms: 'jeans-rolled' }), look: look({ skin: 5, hair: 'short', hairColor: 'black', height: 183 }), size: [0.14, 0], say: ['This big. But mean.', 'Casper has never even seen it.'] },
   enid: { n: 'Enid', kit: kit({ head: 'souwester', top: 'thermal', bottoms: 'overalls' }), look: look({ skin: 1, hair: 'bun', hairColor: 'grey', height: 160 }), size: [0.1, 0.62], say: ['It stands up. Like so.', 'There’s no hook on mine. I like the company.'] },
@@ -78,7 +78,8 @@ export function createSlack(d) {
 
   // ---- What goes by under the hole. Now and then, and nobody looks down. ----
   let pass = 0, next = 14, dir = 1;
-  const passes = () => { if (pass <= 0 && !frozen()) { pass = 1; dir = -dir; } };
+  let dried = false;
+  const passes = () => { if (pass <= 0 && !dried && !frozen()) { pass = 1; dir = -dir; } };
   function under(dt) {
     if ((next -= dt) < 0) { next = 26 + Math.random() * 30; passes(); }
     if (pass > 0) pass -= dt / 7; const k = 1 - clamp(pass), q = T.shadow, x = dir * mix(-8.5, 8.5, k); q.visible = pass > 0; q.position.x = x; q.position.z = -27 + 1.1 * Math.sin(k * 5); q.rotation.y = (dir < 0 ? Math.PI : 0) + 0.12 * Math.sin(t * 3); q.m.material.opacity = 0.62 * clamp(Math.min(k, 1 - k) * 6) * (0.45 + 0.55 * d.day().day);
@@ -188,7 +189,7 @@ export function createSlack(d) {
       glow.value.setScalar(0.25 + 0.75 * sky.day); if (f < 150) for (const p of PIPES) if (Math.random() < dt * 0.9) smoke.add(...p, 0.25, 0.6, 0.1, { r0: 0.12, r1: 0.9, len: 4, a: 0.22 }); smoke.step(dt);
     },
     // For a story.
-    lean(k, now = false) { leanTo = clamp(k); if (now) lean = leanTo; return lean; }, leaning: () => lean, gather(yes = true) { gathered = yes; for (const w of folk) if (w.F.gather && w.me) w.me.userData.life.placed = false; }, hide(id, yes = true) { hidden[yes ? 'add' : 'delete'](id); }, who: id => folk.find(w => w.id === id)?.me ?? null, passes, fish: exhibit,
+    lean(k, now = false) { leanTo = clamp(k); if (now) lean = leanTo; return lean; }, leaning: () => lean, gather(yes = true) { gathered = yes; for (const w of folk) if (w.F.gather && w.me) w.me.userData.life.placed = false; }, hide(id, yes = true) { hidden[yes ? 'add' : 'delete'](id); }, who: id => folk.find(w => w.id === id)?.me ?? null, passes, dry(yes = true) { dried = yes; if (yes) pass = 0; }, fish: exhibit,
     post: { start, end, basket, now: () => r, set: (yaw, load) => { if (r) { r.yaw = yaw; r.load = load; } } }, mesh: T, spots: SPOTS, at: P,
   };
   return api;
