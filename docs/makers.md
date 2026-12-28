@@ -45,9 +45,27 @@ their own and the six groupsets (the last two entries) are in the game for every
   how each is drawn, in the same shape as a maker in houses.js, whose `HOUSES` they join. Drivetrain, and the brakes, hubs, rotors, pedals and small things that go with it.
   - **Rowlock**, Dottie Rae (Paul): 1x8 friction, silver plate with square shoulders, big slotted washers, one green stripe. Boat words. **Lace**, Koronka, a maker of its own (Garbaruk): 1x12, triangles cut out of everything, dyed.
     **Rainshadow**, Kitamori 1995 (XTR): 3x8, smooth blue-gray pewter, V-brakes. **Kamoshika**, Kitamori 1982 (Deerhead): 3x6 friction, polished, a serow's head engraved, the only Unicorns of the six. **Landslide**, Knurl (SRAM):
-    1x12, black slabs, copper cassette and chain. **Towpath**, Kitamori 2020 (GRX): 2x11 for drop bars, charcoal.
+    1x12, black slabs, the three biggest cogs copper (`big` on a cassette). **Towpath**, Kitamori 2020 (GRX): 2x11 for drop bars, charcoal.
   - **What fits what:** Kitamori's pull is the ordinary one (`shimano`, `road11`, `friction`), so its sets mix with old parts; Lace takes `shimano12`; Landslide has a pull of its own, `knurl12`, and mixes with nothing.
   - **New with Towpath:** paddle shifters (`type: 'dual'`), drawn behind the blade of any drop-bar brake lever, and hydraulic levers for drop bars. A hydraulic brake goes on a bar if some lever with its hose is made for that bar.
+  - **Finn's verdict** (2026-12-28, 20:16Z): "towpath is good, landslide is good but lose the orange chain, and make just the biggest rings on the cassette orange. kamoshika is awesoe, I like the gold accents. make the cantilevers
+    better. I love all the paul models in the game too. keep them". Done: both; Kamoshika's cantilever is a forged arm of the wide 1982 sort with the head on a gold-rimmed cap; every cantilever's straddle yoke is a pressed plate, and a made-up
+    maker's has a shoe round its pad. **The drawings of Paul's parts stay**, whatever happens to the names.
   - The serow is our own drawing: soft ears, short horns. An early one read as a horned skull.
   - Every other cog in a cassette is a shade darker, on every cassette, or a big one in one color is a flat disc.
   - **Guesses:** every weight, shift and braking number. Nobody has ridden them, and Finn has only seen the pictures.
+- **The same companies in other years, three very small makers, and deep rims** (Finn, 2026-12-28, 20:16Z: "I like big tires but also variety is nice. deep dish rims. keep trying with components and groupsets. I want there to be different
+  years of the component brands, like in real life. and a few companies that just make cool bespoke stuff"). In the game with or without `?brands`.
+  - **Years** (`src/yearparts.js`, drawn in `src/yearlooks.js`): seven boxed groupsets with their brakes, levers and hubs. Kitamori **Kamoshika 1986** (black, the serow in gold, 3x6 and the first that clicked), **Rainshadow 2003** (3x9, discs, darker) and
+    **2019** (1x12, nearly black with one pale line); Knurl **Scree 1995** (3x8 twist shifters, molded, light gray, three slashes in blue, gold and red, the cheap one); Rondella **Cavalcata 1989** (3x7 friction, heavy and polished, a horseshoe, a Unicorn; called Mulattiera for an hour);
+    Harukaze **Kogarashi 1992** (3x7, gun gray with red, blue or brass grease caps, a color a part: `YEAR_COLOURS`; its last group before it closed in 1994) and **Tsubame 1979** (2x6 friction, silver and gold, a swallow). What a family keeps from year to year is one thing you can name.
+    The year is in the name only where another year has the same name. Pulls: `shimano`, `shimano12`, `sram`, `suntour`, `friction`, so each mixes with the old parts of its kind.
+  - **Small makers** (`src/smallparts.js`, `src/smalllooks.js`): **Kiln Street**, enamel in two colors with a bright line where they meet, five pairs of colors; **Marrow**, titanium tube with the weld's straw, violet and blue at every joint;
+    **Hobday**, brass off a lathe, with a band of teeth wherever a hand goes. Accent pieces, no whole groupsets.
+  - **Deep rims** (`rims` in `src/setparts.js`): Soup Bowl 30, Deeper End 43, Catino 36, Tub Thumper, Colander 38, Overburden 45. `deep` on a rim is how far it comes in toward the hub, in mm; the wheel is drawn that deep with shorter spokes and a longer
+    valve (`rimWalls`, `rimHalf` in partMesh.js), and the Deep V that was there before has it too. It changes weight and strength by their own numbers only: no crosswind.
+  - **Finn on those** (2026-12-28, 20:40Z to 20:44Z): "these all look great. make a really good m950-looking derailleur model for the xtr-like groupset. and show me more groupsets"; "make scree like the shimano tricolor colors.";
+    "kogarashi is close, make the red screws a different color sometimes. maybe blue, or brass,I don't know. for mulattiera, make the groupset logo like a horseshoe, and change the name to something equestrian." Done. Scree's three colors are from memory, not from a source.
+  - **Six more** (`src/moreparts.js`, drawn in `src/morelooks.js`): Violet Hour **Dusk 1994** (3x8, cut from the bar, purple, a Unicorn); Nobbut **Gritstone 2018** (1x12, blue with the cutter's lines left on); Rondella **Volata 1986** (2x7 friction for the
+    road, silver, a swift, a Unicorn); Mirabelle **Bleuet 1958** (2x5 friction, a blue enamel cornflower on every pivot); Haguruma **Banked 1977** (track, fixed, gold chain); Goodenough **Plenty 2021** (1x10, black with one cream dot, the cheapest).
+  - **Guesses:** every number. Finn has not ridden any of it.
