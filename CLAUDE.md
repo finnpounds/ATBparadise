@@ -40,7 +40,7 @@ This file is loaded into every session, so it holds only what every change needs
 
 | Notes | What is in it |
 |---|---|
-| [files](docs/files.md) | What every source file and tool is, a row each. |
+| [files](docs/files.md) | Every source file and tool, a row each |
 | [riding](docs/riding.md) | Handling, power, brakes, skids, berms as ridden, rocks, logs, wind, carrying, the standard rider and the strength sliders. |
 | [tricks](docs/tricks.md) | Manuals, whips, spins, fakie, stalls, flips, learning tricks, ragdoll crashes. |
 | [controls](docs/controls.md) | Controller, keyboard, touch and phone; the action button; rumble and triggers; getting unstuck. |
@@ -63,11 +63,12 @@ This file is loaded into every session, so it holds only what every change needs
 | [flying](docs/flying.md) | Hang glider, helicopter, paraglider. |
 | [skiing](docs/skiing.md) | Skis in winter: how they ride, the runs beside the lifts, lifts on skis, sliding the game's rails, `?ski`. |
 | [ski-town](docs/ski-town.md) | Last Chair, the ski town on Wrenchberg. |
+| [modern](docs/modern.md) | Concrete, glass, turf houses. |
 | [hikes](docs/hikes.md) | Footpaths, stairs, lookouts and slides on every island. |
 | [horses](docs/horses.md) | Riding the horses, and the places only a horse gets up. |
 | [railbike](docs/railbike.md) | The rail bike on Homespoke, its railway and quarry, and the echo (which the game never explains). |
 | [weather-adventures](docs/weather-adventures.md) | Homespoke's low tide road, frozen lake, snow day, fireflies, and how high the morning cloud lies. |
-| [cozy](docs/cozy.md) | Homespoke's sauna, balloon, night market, rain bar, phone box and leaf piles; its small places to do something at, the outdoor movie and tiny radio, Domino Street. |
+| [cozy](docs/cozy.md) | Homespoke's sauna, balloon, night market, rain bar, phone box, leaf piles, small places, outdoor movie, radio, Domino Street. |
 | [parts](docs/parts.md) | Frames, wheels, drivetrain, brakes, cables, stems, tyres, colours, framebuilding, paint: the rules and the catalogue. |
 | [makers](docs/makers.md) | Made-up brands, grades (`?brands`). |
 | [bike-looks](docs/bike-looks.md) | How bikes and parts look. |
@@ -85,9 +86,9 @@ This file is loaded into every session, so it holds only what every change needs
 | [rider-photos](docs/rider-photos.md) | What the rider wears; photo mode, replay, cameras. |
 | [weather-seasons](docs/weather-seasons.md) | Day and night, rain and puddles, climates, months, snow, winter crews. |
 | [scenery](docs/scenery.md) | Sky, clouds, far views, water, trees, plants, view distance, the headlamp. |
-| [wildlife](docs/wildlife.md) | Songbirds and birding, horses, cows, wildflowers. Legends are in awards-passport.md, frogs and turtles in water.md. |
+| [wildlife](docs/wildlife.md) | Songbirds, birding, horses, cows, wildflowers. Legends are in awards-passport.md, frogs and turtles in water.md. |
 | [speed](docs/speed.md) | Draw calls, triangles, what was measured, what to do with new props. |
-| [sound](docs/sound.md) | How sounds are made, how loud, Finn's verdicts. |
+| [sound](docs/sound.md) | How sounds are made, how loud. |
 | [music](docs/music.md) | The little tunes people, weather and mended things have: when they play, how one is written. |
 | [skill-tree](docs/skill-tree.md) | The apple tree in the yard: its 64 skills, lessons, teachers, where each is taught. |
 | [story](docs/story.md) | Chapters, cutscenes, loot, what opens when, Dana's bench. |
