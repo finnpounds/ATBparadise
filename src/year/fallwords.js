@@ -31,3 +31,9 @@ export const WINDS = {
   hal: ['Hal: It’s raining on Lamp Lane.', 'How deep is it?', 'Hal: It’s up to the sign.', 'Then she can get home.', 'Hal: There’s one more train tonight.'],
   shop: ['No wind, no kites. I’ve put them on the bottom shelf.', 'It’ll blow when it’s ready.'], shopLater: ['Hold on to your hat. I’ve sold out of string.'], list: 'Four winds, all stopped. One in each corner of the island', book: 'She said it has to rain first', end: 'The last train goes tonight. It isn’t built yet. The rain’s yours.',
 };
+
+// The last train.
+export const LAST = {
+  title: 'The last train', under: ['Conductor: The line’s under water.', 'Conductor: Does anybody mind?', 'Pim: No.'], look: 'Look out', went: ['Hello?'],
+  wave: 'Wave', wren: ['Wren: You said when it rains.', 'YOU said when it rains.', 'Wren: Is there nobody else on this?'], was: ['There was.'], pin: ['Wren: I lost one of those.'], where: ['Wren: Where’s it going?', 'The end of the line. Then home.'],
+};
