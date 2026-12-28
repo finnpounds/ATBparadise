@@ -80,6 +80,7 @@ This file is loaded into every session, so it holds only what every change needs
 | [water](docs/water.md) | Fishing, canoes, the Oru, sailboats, rope swings, pond life, the shop dog, ambient sound. |
 | [drinks-smokes](docs/drinks-smokes.md) | Kinds, effects, rolling, sitting down with one, and how they are held and drawn. |
 | [nights](docs/nights.md) | Camping, inns, sleeping, firelight, cooking. |
+| [routines](docs/routines.md) | The rounds people make in a day. |
 | [people](docs/people.md) | Riders, breakdowns, hangouts and the bar, seshing, favours, group rides, the weekend, how people move. |
 | [rider-photos](docs/rider-photos.md) | What the rider wears; photo mode, replay, cameras. |
 | [weather-seasons](docs/weather-seasons.md) | Day and night, rain and puddles, climates, months, snow, winter crews. |

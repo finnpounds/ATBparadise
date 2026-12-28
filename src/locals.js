@@ -63,7 +63,7 @@ export function place(ref, from = { x: 0, z: 0 }) {
 const dry = (x, z) => surfaceAt(x, z) !== 'water';
 const RING = [[0, 0], [1.4, 0], [-1.4, 0], [0, 1.4], [0, -1.4]];
 // Clear, dry ground with nothing in it, r metres of room, falling no more than `fall` across it.
-function clear(x, z, r, fall) {
+export function clear(x, z, r, fall) {
   if (Math.max(Math.abs(x), Math.abs(z)) > HALF - 16) return false;
   let lo = Infinity, hi = -Infinity;
   for (const [ox, oz] of RING) {
@@ -73,7 +73,7 @@ function clear(x, z, r, fall) {
   }
   return hi - lo < fall && !BUILDINGS.some(b => Math.abs(b.x - x) < b.w / 2 + r + 0.8 && Math.abs(b.z - z) < b.d / 2 + r + 0.8);
 }
-const edge = (x, z) => { const [d, p] = nearestPath(x, z); return d - p.half; };
+export const edge = (x, z) => { const [d, p] = nearestPath(x, z); return d - p.half; };
 // Everything on the map a local, their board or a curio must not stand on top of: [x, z, room].
 let busy = null;
 function crowded(x, z, r) {

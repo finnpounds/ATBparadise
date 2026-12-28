@@ -4826,6 +4826,51 @@ if (OPEN.includes(MAP_ID)) {
   expect(all(day) < 20 && all(night) < 60 && parked(day) + parked(night) < 0.5, 'riders or their bikes are inside one another: node tools/elbows.mjs -w says who and where');
 }
 
+// The days people have (routines.js, routinebook.js, rounds.js; Finn, 2026-12-28: "some routines or loops that they do in the game to varying degrees of traversal"): every place in the book
+// is a real one with somewhere dry to stand and a way there on foot, a whole day goes by with nobody jumping, stood in water or stuck, whoever is asked to stay in is at home, and the
+// seven riders get to where they are said to be.
+{
+  const { createRoutines, ON, WALK } = await import('./src/routines.js'), { DAYS, REGULARS, RIDER_DAYS } = await import('./src/routinebook.js'), { createRounds } = await import('./src/rounds.js'), L = await import('./src/locals.js');
+  const { MAP_ID } = await import('./src/maps.js'), { createRiders, ROSTER } = await import('./src/riders.js'), { LOCALS } = await import('./src/localbook.js'), { PEOPLE } = await import('./src/people.js'), fs = await import('fs');
+  const acts = eval(fs.readFileSync('./src/routineMesh.js', 'utf8').match(/export const ACTS = (\[[^\]]*\])/)[1]), extra = ['kendama'], bad = [], wet = (x, z) => ['water', 'ice'].includes(world.surfaceAt(x, z));
+  const you = { x: 1e6, z: 1e6 }; let stay = false;
+  const R = createRoutines({ still: () => stay }); while (R.work(1000));
+  expect(ON && R.all.length === L.locals().filter(a => DAYS[MAP_ID]?.[a.id]).length + REGULARS.length && L.locals().every(a => DAYS[MAP_ID]?.[a.id]), 'somebody local has no day of their own in routinebook.js');
+  const said = new Set();
+  for (const p of R.all) {
+    if (p.role === 'local' && p.lost.length) bad.push(`${p.name} can’t find ${p.lost}`);
+    if (p.stops.length < 3) bad.push(`${p.name} has only ${p.stops.length} places to go`);
+    if (p.role === 'regular' && [...Object.values(LOCALS).flat().map(l => l.who), ...ROSTER.map(r => r.name), ...PEOPLE.map(q => q.name)].includes(p.name)) bad.push(`there are two people called ${p.name}`);
+    p.stops.forEach((s, i) => {
+      if (!acts.includes(s.act) && !extra.includes(s.act)) bad.push(`${p.name} does "${s.act}", which nobody can`);
+      if (i && s.h <= p.stops[i - 1].h) bad.push(`${p.name}’s day goes back in time at ${s.h}`);
+      if (!s.home && (wet(s.x, s.z) || world.walkBlocked(s.x, s.z, world.height(s.x, s.z)))) bad.push(`${p.name} can’t stand at ${s.ref}`);
+      if (s.say) said.add(s.say);
+    });
+  }
+  // One day, six in the morning to midnight, at the pace of the game's own clock.
+  const legs = new Map(), dt = 0.25; let walked = 0, most = 0, out = 0, spent = 0;
+  for (let h = 6; h < 24; h += dt / 75) {
+    const was = R.all.map(p => [p.x, p.z, p.gone]), t0 = performance.now(), ev = R.step(dt, h, you); spent += performance.now() - t0; R.work(1000);
+    for (const e of ev) if (e.kind === 'there') { legs.set(e.p.id, (legs.get(e.p.id) ?? 0) + 1); most = Math.max(most, e.long); if (e.p.role === 'local' && e.long > 900) bad.push(`${e.p.name} walks ${Math.round(e.long)} m to ${e.stop.ref ?? 'home'}`); }
+    R.all.forEach((p, i) => {
+      const d = Math.hypot(p.x - was[i][0], p.z - was[i][1]);
+      if (h > 6.01 && !p.gone && !was[i][2] && d > p.pace * dt + 1e-3) bad.push(`${p.name} jumps ${d.toFixed(1)} m at ${h.toFixed(1)}`);
+      if (p.way) { out += dt; walked += d; if (Math.floor(p.s) % 3 === 0 && (wet(p.x, p.z) || Math.max(Math.abs(p.x), Math.abs(p.z)) > world.HALF - 3)) bad.push(`${p.name} is in the water on the way to ${p.stops[p.to].ref ?? 'home'}`); }
+    });
+  }
+  for (const p of R.all) if (!((legs.get(p.id) ?? 0) >= 2)) bad.push(`${p.name} goes nowhere all day`);
+  stay = true; R.step(1, 12, you);
+  if (R.all.some(p => p.home ? p.x !== p.home.x || p.z !== p.home.z : !p.gone)) bad.push('asked to stay in, somebody is out');
+  // The riders, on their bikes: a day of it, a little quicker than the clock.
+  let seed = 11, hr = 6; const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647, riders = createRiders(rand), rounds = createRounds(riders, { hour: () => hr }), got = new Set(); rounds.plan();
+  const mine = riders.riders.filter(r => RIDER_DAYS[r.name]), told = mine.reduce((n, r) => n + rounds.days.get(r).filter(Boolean).length, 0);
+  for (; hr < 23.5; hr += 0.1 / 75) { riders.step(0.1, { x: 1e6, z: 1e6, v: 0, heading: 0 }); rounds.step(0.1); for (const r of mine) if (rounds.here(r)) got.add(rounds.here(r).id); }
+  expect(mine.length === Object.keys(RIDER_DAYS).length && got.size >= told * 0.6 && mine.every(r => [...got].some(id => id.startsWith(`day:${r.id}:`))), `of the riders’ ${told} places in a day they got to ${got.size}`);
+  console.log(`\nPeople’s days: ${R.all.length} on rounds of their own, ${[...legs.values()].reduce((a, b) => a + b, 0)} walks in a day, ${(walked / 1609).toFixed(1)} miles between them, the longest ${Math.round(most * 3.281)} ft; ${(out / R.all.length / 18 / 75 * 100).toFixed(0)}% of the day on the way somewhere; ${(spent / (18 * 75 / dt) * 1000).toFixed(0)} µs a step; riders at ${got.size} of ${told} places`);
+  expect(!bad.length, `people’s days: ${[...new Set(bad)].slice(0, 8).join('; ')}`);
+}
+
 // Hangouts (Finn, 2026-12-20: a bar in town, places riders chill, parties at night): the bar stands on level, dry ground clear of the
 // paths with its yard; every hub's stands and the woods' fires are on dry ground off the paths; an hour of the crowd going hub to
 // hub leaves people at some, and a party fills its floor.
