@@ -317,7 +317,8 @@ function afloat(sp, x, z, r = 36) {
 }
 // Where a swallow is on its loop (a figure of eight) at a: [x, z], and whether all of it is clear of trees and walls.
 const loop = (b, a) => [b.cx + Math.sin(a) * b.r, b.cz + Math.sin(a * 2) * b.r * 0.55];
-const clearLoop = b => { for (let a = 0; a < 6.28; a += 0.04) { const [x, z] = loop(b, a); if (world.blocked(x, z) || world.woodsAt(x, z)) return false; } return true; };
+const clearLoop = b => { for (let a = 0; a < 6.28; a += 0.03) { const [x, z] = loop(b, a);   // a wing's room each way, so a thin post between two looks is not missed
+  if (world.woodsAt(x, z) || world.blocked(x, z) || world.blocked(x + 0.35, z + 0.35) || world.blocked(x - 0.35, z - 0.35) || world.blocked(x + 0.35, z - 0.35) || world.blocked(x - 0.35, z + 0.35)) return false; } return true; };
 const over = (x, z) => Math.max(world.height(x, z), level(x, z) ?? -Infinity);
 export function createBirds({ rnd = Math.random, n = N } = {}) {
   const birds = [], HALF = Math.floor(n / 2), farther = b => birds.filter(q => q.on && q !== b && q.sp?.isles).length;
