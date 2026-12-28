@@ -228,6 +228,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/year/sketch.js` | Wren's drawings: what is in front of you, drawn in pencil. |
 | `src/year/shelf.js` | The things you get for what you do besides: an island's nine for the string along the top of your tree, the rest for the shelf by your shed. |
 | `src/year/snowjobs.js` | Five of Wrenchberg's side jobs in Story mode: the lamp that went out in June, the sled race, snowballs at cans, a fish with Otto, the cocoa. |
+| `src/year/roti.js` | Roti, the horse Finn's cat: on his back, down by his nose, petted. |
 | `src/year/finn.js` | Finn, the horse on Little Ringham's platform: his stable, the ride home, the whistle, and that he won't step in a puddle. |
 | `src/year/learn.js`, `src/year/teachers.js` | The skill tree in Story mode: who teaches which branch and from when; how they look and what they ride. |
 | `src/treethings.js` | The 64 things that hang in the tree in place of apples (`things` in school.js and treeview.js). |

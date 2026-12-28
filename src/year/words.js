@@ -46,7 +46,9 @@ export const POCKETS = [['📖', 'Standing Water', 'So far: a puddle shows half 
 // The street under water (street.js), on the way home from the drawbridge.
 export const STREET = { over: 'Dot: Over here, dear!', dot: ['It’s April in there.', 'Dot: It’s been April all week. I had tulips.', 'Dot: It’s that drain. Nobody’s done it since Wren.'], pull: ['Pull out the leaves', 'And some more', 'And the last of it'],
   gone: ['Dot: Oh, good. I can get to the shops.', 'Dot: It’s a shame about the tulips.'] };
-export const HOME = { bridge: 'See about the drawbridge', loose: 'The drawbridge isn’t going anywhere. That’s what’s wrong with it.', goal: 'Bed, whenever you like', bed: 'go to bed', say: 'There’s a bed in your shed, whenever you want it.' };
+export const HOME = { bridge: 'See about the drawbridge', loose: 'The drawbridge isn’t going anywhere. That’s what’s wrong with it.', goal: 'Bed, whenever you like', bed: 'go to bed' };
+// The card that goes with the first evening's bed (kit.js `tonight`): what there is to do besides, and where that is kept.
+export const TONIGHT = { head: 'You don’t have to go to bed yet', open: 'Also on the island:', more: n => `and ${n} more`, safe: 'Sleep if you like. It will all be here tomorrow.', where: { pad: 'Press Options, then Missions, for all of them.', keys: 'Press O for all of them.', touch: 'The menu, then Missions, for all of them.' } };
 export const ROLL = { pad: 'Your tool roll is on Create, and on □ when you’re on foot.', keys: 'Your tool roll is on I.', touch: 'Your tool roll is under Bag, at the top.' };       // said once it is yours to open
 
 // ---- The second day (day.js). ----
@@ -113,7 +115,7 @@ export const CALL = {
   so: ['Wren left in August.', 'Hal: So in February, you’d see where she went.', 'Then I need a puddle in February.'],
 };
 // ---- The second train (train.js): October gets on it and December gets off. ----
-export const BOOK2 = { ...BOOK, n: '2', name: 'Night shift', first: ['Gail said there was another', 'shift. She said I’d know it', 'when I saw it. It would be', 'the one with a light on.'], last: ['“You can’t get in unless', 'you left something there,”', 'Dee said.', '', '“What did I leave?”', '', '“A shift.”'] };
+export const BOOK2 = { ...BOOK, n: '2', name: 'Night shift', first: ['Gail said there was another', 'shift. She said I’d know it', 'when I saw it. It would be', 'the one with a light on.'], last: ['“You can’t get in unless', 'you left something there,”', 'Joan said.', '', '“What did I leave?”', '', '“A shift.”'] };
 export const OVER = {
   late: [`Conductor: ${MAPS.wheelhouse.name}. We’re running a little behind.`, 'How far behind?', 'Conductor: December.'],
   leak: ['My boots are wet.', 'Every time I read it, I end up in it.'],
@@ -148,7 +150,7 @@ export const WREN = {
 export const LEAVE2 = { goal: `Take the train back to ${TOWN}`, take: 'take the train', note: 'You’ve got a welder now, and it has a drawbridge', say: `You’ve got a welder now, and ${TOWN} has a drawbridge that wants one.` };
 
 // ---- The train back, on the last day of the year (train.js). A stone comes back with you. ----
-export const BOOK3 = { ...BOOK, n: '3', name: 'Soup', first: ['Walt was on his porch with', 'his umbrella up. He said it', 'was about his lunch. It was', 'about his lunch last year.'], last: ['“She knew all along,”', 'he said.', '', 'He looked very pleased', 'about it.'] };
+export const BOOK3 = { ...BOOK, n: '3', name: 'Soup', first: ['Emil was on his porch with', 'his umbrella up. He said it', 'was about his lunch. It was', 'about his lunch last year.'], last: ['“She knew all along,”', 'he said.', '', 'He looked very pleased', 'about it.'] };
 export const HOMEWARD = {
   early: [`Conductor: ${TOWN}. We may be early.`, 'How early?', 'Conductor: I couldn’t say. It’s never come up.'],
   stone: ['That’s the stone I skipped.', 'It came back with me.'], keep: 'Keep the stone',
@@ -177,13 +179,13 @@ export const EVE = {
 };
 export const MARBLES = ['🔵', 'Two marbles', 'From Pim. One was for the fireworks'];
 
-// ---- A morning in January, and the train back to the lifts (bridge.js, train.js). Dee's mitten comes back with you. ----
+// ---- A morning in January, and the train back to the lifts (bridge.js, train.js). Joan's mitten comes back with you. ----
 export const RANG = {
   hal: ['Hal: Edie rang. The lifts are stuck again.', 'Which ones?', 'Hal: She said, “All the other ones.”'],
   goal: LEAVE.goal, take: 'take the train', note: 'Edie rang. All the other ones', say: 'The train’s in whenever you are.', shop: ['She rang twice. The second time was only Frank, breathing.', 'It snowed here once. Everybody still talks about it.'],
 };
-export const BOOK4 = { ...BOOK, n: '4', name: 'Requests', first: ['In June the road down was', 'blocked in seven places.', 'So was hers, in December,', 'but they were other places.'], last: ['Dee dropped a mitten in', 'on her side.', '', 'It came up on mine.'] };
-export const AGAIN = { ontime: [`Conductor: ${MAPS.wheelhouse.name}. We’re on time.`, 'Is that good?', 'Conductor: It’s new.'], mitten: ['That’s Dee’s mitten.', 'It’s still got snow on it.'], stop: [`Conductor: ${MAPS.wheelhouse.name}. Mind the gap. It’s full of snow.`] };
+export const BOOK4 = { ...BOOK, n: '4', name: 'Requests', first: ['In June the road down was', 'blocked in seven places.', 'So was hers, in December,', 'but they were other places.'], last: ['Joan dropped a mitten in', 'on her side.', '', 'It came up on mine.'] };
+export const AGAIN = { ontime: [`Conductor: ${MAPS.wheelhouse.name}. We’re on time.`, 'Is that good?', 'Conductor: It’s new.'], mitten: ['That’s Joan’s mitten.', 'It’s still got snow on it.'], stop: [`Conductor: ${MAPS.wheelhouse.name}. Mind the gap. It’s full of snow.`] };
 // ---- All the other lifts (slope.js). Wendell looks after them; the skis were Wren's, and so was the glove. ----
 export const SLOPE = {
   van: ['Edie: You came back!', 'Edie: Get in. Mind the rolls.'],
@@ -237,7 +239,7 @@ export const HOLE = {
 export const APRIL = {
   bed: HOME.bed, goal: 'Go home to bed', say: 'The last puddle stays open. That’s the list, for tonight.',
   gone: ['Pim: Your light’s gone.', 'Pim: THAT was here instead.', 'Hal: That’s Wren’s jacket.'], look: 'Look in', there: ['Pim: It’s in THERE.'], you: ['Pim: And that’s YOU.', 'That’s the night I came.'],
-  cat: ['Hal: Don’t let yourself see you.', 'Pim: Why not?', 'Hal: Walt’s cat saw itself. There were two cats.', 'Hal: Then there was one.'],
+  cat: ['Hal: Don’t let yourself see you.', 'Pim: Why not?', 'Hal: In the book, Emil’s cat saw itself.', 'Hal: There were two cats. Then there was one.'],
   give: ['Hal: If you find Wren, that’s for her.', 'What is it?', 'Hal: Goodbye. I never got to say it.'], take: 'Take the letter', coat: ['Pim: It was RAINING that night.'], wear: 'Put the jacket on',
   in: 'The night you came', hello: 'Evening!', me: 'That was me.',
   later: 'An hour later', behind: 'Don’t let yourself see you', how: 'That’s you, going to see the bridge. When you look round, stop.', stop: 'Stop!', seen: 'Hello?', again: ['Hello? Is somebody there?', 'I remember that. I thought it was a cat.'], rain: 'It rained, that night.',
@@ -253,27 +255,27 @@ export const APRIL = {
 export const END = `The train to High Flange isn’t built yet. The town’s yours, and the last puddle stays open.`;
 
 // ---- The book itself, put more plainly than Standing Water puts it (retold.js): what a scene says there, and what is said here in its place. ----
-export const TWO = ['Walt, from May', 'Walt, from November'];       // over each of them in turn, once, so that there is no doubt that there are two (Finn, 2026-12-27: "I really don't get the Walt soup thing")
+export const TWO = ['Emil, from May', 'Emil, from November'];       // over each of them in turn, once, so that there is no doubt that there are two (Finn, 2026-12-27: "I really don't get the Walt soup thing")
 export const PLAIN = {
   book: {
     'Gail: She went out in January. Didn’t come in.': ['Gail: She had the job before you. She’s missing.'],
     'I asked for these?': 'Eight potholes in the road.', 'Gail: Clerical.': 'Gail: Fill them in. That’s the job.',
     'Somebody in a yellow jacket.': 'Somebody just rode out of that puddle.', 'Gail: You’ve got the yellow jacket.': 'Gail: They do that.', 'I know.': null,
-    'I have to fill that.': 'I have to fill that pothole.', 'Walt: Gravel floats.': 'Walt: Not this one.', 'Who’s that?': 'Who’s that in it?', 'Walt: My wife. Last fall.': 'Walt: My wife. Last fall.', 'Gail: That’s Walt. Do three.': 'Gail: Leave him that one. Do three.',
+    'I have to fill that.': 'I have to fill that pothole.', 'Emil: Gravel floats.': 'Emil: Not this one.', 'Who’s that?': 'Who’s that in it?', 'Emil: My wife. Last fall.': 'Emil: My wife. Last fall.', 'Gail: That’s Emil. Do three.': 'Gail: Leave him that one. Do three.',
     'Gail: Did you step in it?': 'I only got wet.', 'Gail: Everybody goes round. Ride in.': 'Gail: You have to ride in.',
   },
   nights: {
-    'Dee: You’re late. This is nights.': ['You’re Dee. You’re missing.', 'Dee: Not yet. It’s only October.'],
-    'Dee: These are yours.': 'Dee: Here’s your list.', 'I never asked for this.': null, 'Dee: It’s your writing.': null, 'I filled that one.': 'I filled that pothole in April.', 'Dee: Then somebody had better dig it.': 'Dee: Then we’d better dig it.',
-    'Dee: Now water. Off the bridge.': 'Dee: Now it needs water. From the bridge.', 'That’s the one I filled.': null, 'Dee: Not till April.': null,
-    'What’s that for?': 'What was that for?', 'Dee: Wet, the water takes you home.': 'Dee: Being late.', 'And dry?': 'How do I get home?', 'Dee: Further back.': 'Dee: The way you came. Go on, it’s drying up.', 'Home, before the sun dries you': 'Home, before the sun dries it up',
+    'Joan: You’re late. This is nights.': ['You’re Joan. You’re missing.', 'Joan: Not yet. It’s only October.'],
+    'Joan: These are yours.': 'Joan: Here’s your list.', 'I never asked for this.': null, 'Joan: It’s your writing.': null, 'I filled that one.': 'I filled that pothole in April.', 'Joan: Then somebody had better dig it.': 'Joan: Then we’d better dig it.',
+    'Joan: Now water. Off the bridge.': 'Joan: Now it needs water. From the bridge.', 'That’s the one I filled.': null, 'Joan: Not till April.': null,
+    'What’s that for?': 'What was that for?', 'Joan: Wet, the water takes you home.': 'Joan: Being late.', 'And dry?': 'How do I get home?', 'Joan: Further back.': 'Joan: The way you came. Go on, it’s drying up.', 'Home, before the sun dries you': 'Home, before the sun dries it up',
   },
   soup: {
-    'Walt: Last November I came in from the lake. She said, You’ve had your soup.': ['Walt: Bea died in December.', 'Walt: The month before, I came in for lunch. She said I’d already had it.'], 'Walt: I hadn’t.': null, 'So who ate it?': 'So who ate it?', 'Walt: I think I did.': 'Walt: Me. Today.',
-    'Walt: You keep the other me at the lake.': ['Walt: I want one more lunch.', 'Walt: You keep last fall’s me at the lake.', 'What if he sees you?', 'Walt: My cat saw itself in there. There were two cats, then one. It never came home.'],
+    'Emil: Last November I came in from the lake. She said, You’ve had your soup.': ['Emil: Bea died in December.', 'Emil: The month before, I came in for lunch. She said I’d already had it.'], 'Emil: I hadn’t.': null, 'So who ate it?': 'So who ate it?', 'Emil: I think I did.': 'Emil: Me. Today.',
+    'Emil: You keep the other me at the lake.': ['Emil: I want one more lunch.', 'Emil: You keep last fall’s me at the lake.', 'What if he sees you?', 'Emil: My cat saw itself in there. There were two cats, then one. It never came home.'],
   },
   real: {
-    'Gail: That’s when she went out.': 'Gail: That’s when she went missing.', 'Dee: You wanted one you could hear.': 'Dee: You came in after me.', 'I heard it.': null, 'Dee: On the nail. You needed it.': 'Dee: You’ve got it on.',
+    'Gail: That’s when she went out.': 'Gail: That’s when she went missing.', 'Joan: You wanted one you could hear.': 'Joan: You came in after me.', 'I heard it.': null, 'Joan: On the nail. You needed it.': 'Joan: You’ve got it on.',
   },
 };
 
@@ -294,8 +296,8 @@ export const SIDE = {
   record: { name: 'Beat Dee’s time', note: 'Easy Does It, from the top of the little lift', take: 'talk to Dee', goal: 'Down Easy Does It', ask: t => [`Dee: I did Easy Does It in ${t}. One hand.`, 'What was in the other one?', 'Dee: The ball.'], go: 'It starts when you do.', over: 'Too slow. Dee’s still up there.', done: t => ['Dee: HOW LONG?', `${t}!`, 'Dee: I CAN’T HEAR YOU!'], after: ['Dee: I’ve started using both hands.'], thing: 'Dee’s egg timer' },
   mail: { name: 'Deliver the mail', note: 'Ines is outside the station with a bag', then: 'Four huts, four letters', take: 'talk to Ines', drop: 'post it', goal: n => `Deliver the mail · ${n} of 4`, ask: ['Ines: I’ve been on that train since August.', 'Ines: So has the mail.'],
     letters: ['“Come swimming Saturday.”', '“The boat is ready. Come before September.”', '“Sorry I missed your birthday. Which one was it?”', '“To Wren. When are you coming home?”'], done: ['There’s nowhere to post that one.', 'I’ll keep it for her.'], after: ['Ines: Somebody went swimming Saturday. In October.'], thing: 'A letter for Wren' },
-  finn: { name: 'Ride Finn home', note: 'There’s a horse on the station platform', take: 'say hello to him', goal: 'Ride Finn home before dark', ask: ['Hal: That’s Finn. He’s met every train since August.', 'Who’s he waiting for?', 'Hal: He won’t say.', 'Hal: Take him home before dark. He likes to run it.'],
-    tag: ['There’s a tag on him.', '“FINN. Meets the trains. Please ride him home.”'], drift: { pad: 'Hold L2 in a corner and he drifts.', keys: 'Hold Q in a corner and he drifts.', touch: 'Hold Drift in a corner and he drifts.' }, board: ['FINN', 'Trains met   71', 'On time   71'],
+  finn: { name: 'Ride Finn home', note: 'There’s a horse on the station platform', take: 'say hello to him', goal: 'Ride Finn home before dark', ask: ['Hal: That’s Finn. And Roti. They’ve met every train since August.', 'Who are they waiting for?', 'Hal: They won’t say.', 'Hal: Take them home before dark. He likes to run it.'],
+    tag: ['There’s a tag on him.', '“FINN, and ROTI. They meet the trains. Please ride them home.”'], drift: { pad: 'Hold L2 in a corner and he drifts.', keys: 'Hold Q in a corner and he drifts.', touch: 'Hold Drift in a corner and he drifts.' }, board: ['FINN & ROTI', 'Trains met   71', 'On time   71'],
     done: ['Seventy-one trains, and he was on time for all of them.'], call: 'He’ll come if you whistle now. It’s in your pocket.', whistle: 'A whistle', pocket: 'Finn comes when he hears it. He won’t step in a puddle', comes: 'Here he comes.', met: 'He met my train.', thing: 'Finn’s old shoe' },
   flat: { name: 'Help Dot with a flat', note: 'On the way up to the woods. You’ve got a pump now', take: 'help Dot', pump: ['pump', 'pump', 'pump', 'and once more'], ask: ['Dot: It’s only flat at the bottom.'], done: ['Dot: Oh, it’s round! It’s been years.', 'Dot: Take the bell. I shout.'], thing: 'Dot’s bell' },
   kite: { name: 'Get Pim’s kite up', note: 'Pim is on the grass by the pond', take: 'take the string', goal: 'Ride fast enough to get it up', ask: ['Pim: It won’t go up.', 'Pim: I’ve asked it.', 'Pim: Tie it on your bike and GO.'], low: 'Faster!', done: ['Pim: It’s UP! IT’S UP!', 'Pim: How do I get it down?'], after: ['Pim: I live here now.'], thing: 'A bow off Pim’s kite' },
