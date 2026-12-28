@@ -5,11 +5,11 @@
 //   hop2    Circle again in the air: a second hop, once till you touch down
 //   light   that second press kept held: the wheels ride on light, level, till it runs out (LIGHT s; it fills again on the ground)
 //   skim    fast enough, water holds you up
-//   sprint  Square twice (ridehands.js): a super sprint. The legs spin and the bike is shoved along for SPRINT.last s, up to SPRINT.top faster than you
-//           were, uphill too; it comes back in SPRINT.rest s, and a second hop or a landing in the middle of it takes nothing off it
+//   sprint  Square twice, the second one held (ridehands.js): a super sprint. The legs spin and the bike is shoved along for as long as it is held, SPRINT.last s at most, up to
+//           SPRINT.top faster than you were, uphill too; it comes back in SPRINT.rest s, sooner the less of it was used, and a second hop or a landing in the middle of it takes nothing off it
 //   legs    LEGS, steps of stronger legs. They multiply the rider's strength (strength.js), so the bike answers as it does to the dials in Settings
 export const HOP2 = 3.6, LIGHT = 3, SKIM = 5.8;          // m/s up; s; m/s, 13 mph (guesses, all three)
-export const SPRINT = { last: 2.6, rest: 7, push: 7.5, top: 10, most: 25 };       // s; s; m/s²; m/s gained; and never by itself past this, 56 mph (guesses)
+export const SPRINT = { last: 3, least: 0.35, rest: 7, soon: 2, push: 7.5, top: 10, most: 25 };       // s; s; m/s²; m/s gained; and never by itself past this, 56 mph (guesses)
 // What each step of the legs' branch is worth, on top of the last. All guesses, to be felt.
 export const LEGS = { climber: { climb: 1.35, torque: 1.2 }, engine: { power: 1.25, sprint: 1.25 }, tireless: { stamina: 2, recover: 1.8, hop: 1.2 } };
 export function legsOf(can) {
@@ -37,13 +37,14 @@ export function createBikeMagic(bike, world) {
     M.began = false; M.ready = M.rest > 0 && M.rest <= dt && !!can.sprint; M.rest = Math.max(0, M.rest - dt); M.legs = bike.reserve;
     if (input.sprint && can.sprint && !M.sprint && !M.rest && !bike.walking && !bike.carry && !bike.looped && !bike.crashed && !bike.fakie) { M.sprint = SPRINT.last; M.topOut = Math.min(SPRINT.most, v + SPRINT.top); M.began = true; }
     if (M.sprint) {
-      M.sprint = Math.max(0, M.sprint - dt);
+      M.sprint = Math.max(0, M.sprint - dt); const used = SPRINT.last - M.sprint;
+      if (!(input.stand > 0.5) && used > SPRINT.least) M.sprint = 0;      // let go: that was it
       if (!can.sprint || bike.walking || bike.looped || bike.crashed || Math.max(input.brake || 0, input.front || 0, input.rear || 0) > 0.2) M.sprint = 0;
       if (bike.grounded && M.sprint) {
         input.pedal = 1; input.stand = 1;
         const push = SPRINT.push * dt * Math.min(1, Math.max(0, M.topOut - v) / 2); bike.vx += Math.sin(bike.heading) * push; bike.vz += Math.cos(bike.heading) * push;
       }
-      if (!M.sprint) M.rest = SPRINT.rest;
+      if (!M.sprint) M.rest = Math.max(SPRINT.soon, SPRINT.rest * used / SPRINT.last);
     }
     M.skimming = !!can.skim && !bike.walking && !bike.carry && v > (was ? SKIM - 1 : SKIM);
     const up = bike.y - M.world.height(bike.x, bike.z);

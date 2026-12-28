@@ -16,7 +16,7 @@ import * as THREE from 'three';
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), MOUNT = 0.45, SHOE_PAY = quest(4);
 export const ALL_SHOES = Object.values(PLACES).reduce((n, l) => n + l.length, 0);
 
-export function createHorseback({ scene, world, camera, bike, state, sound, livestock, activities, who, rumble, toast, earn, save, found = () => {}, able = () => null, setFov }) {
+export function createHorseback({ scene, world, camera, bike, state, sound, livestock, activities, who, rumble, toast, earn, save, found = () => {}, able = () => null, stomp = null, setFov }) {
   const rider = createRiderOn({ scene, who }), noise = createHorseSound(sound), tally = () => state.horse ??= { rides: 0, far: 0, flips: 0, wall: 0, shoes: {}, hoists: {} };
   const places = createHorsePlaces({ scene, world, has: (k, c) => !!state.horse?.[k]?.[c.id] }), dust = createDust(scene);
   let h = null, beast = null, left = null, mount = 1, yaw = 0, pitch = -0.12, idle = 9, at = { x: 0, y: 0, z: 0, far: 6 }, fresh = true, locked = false, told = 0, rose = 0, feet = [0, 0, 0, 0], quiet = 0, mx = 0, my = 0, noLift = null, balk = 0, swept = false, last = null, hand = null, up = null;
@@ -108,7 +108,7 @@ export function createHorseback({ scene, world, camera, bike, state, sound, live
         if (e.kind === 'rail') { noise.hoof(e.of === 'log' ? 'board' : 'rock', 1.3); rumble(0.5, 0.6, 110); }
         if (e.kind === 'splash') { noise.hoof('water', 1 + e.hard); rumble(0.3, 0.3, 90); }
         if (e.kind === 'bump') { noise.hoof('board', 0.7 * e.hard); rumble(0.5 * e.hard, 0.3, 90); }
-        if (e.kind === 'land' && h.able?.run && e.hard > 0.3) h.boost = Math.max(h.boost || 0, 0.6 + e.hard);      // hit the ground running (tumble.js)
+        if (e.kind === 'land' && h.able?.run && e.hard > 0.3) stomp?.land(() => { if (h) h.boost = Math.max(h.boost || 0, 0.8 + e.hard); });      // hit the ground running (tumble.js)
         if (e.kind === 'land') { noise.land(on, e.hard); rumble(0.25 + 0.75 * e.hard, 0.3 + 0.4 * e.hard, 120); dust.puff(h, 4 + 10 * e.hard, 0.8 + e.hard); rose = Math.max(rose, 0.3 * e.hard);
           if (e.flips && e.spins) t.both = (t.both || 0) + 1; if (e.floated > 6) { t.glide = Math.max(t.glide || 0, e.floated); tricks.push([1, 'Horse glide!']); }
           if (e.flips) tricks.push([1, h.flipWay[1] ? 'Horse barrel roll!' : h.flipWay[0] < 0 ? 'Horse backflip!' : 'Horse front flip!']); if (e.spins) tricks.push([1, e.spins > 1 ? `Horse ${e.spins * 360}!` : 'Horse 360!']); if (e.slid > 3) { t.rails = (t.rails || 0) + e.slid; tricks.push([1, 'Horse grind!']); } if (e.ran > 6) { t.wall += e.ran; tricks.push([1, 'Wall run!']); } }
