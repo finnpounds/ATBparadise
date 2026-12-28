@@ -60,7 +60,7 @@ export function createThingView({ state, into, back, shut, save = () => {} }) {
 
   function draw() {
     const q = skill(), live = lit(state, T, q.id), open = q.needs.every(n => lit(state, T, n)), [have, need] = q.got(state), far = soFar(state, q), all = openTrees(state), can = q.flick && unlocked(state, T.id, q.id), going = isOn(state, T.id, q.id);
-    tabs.innerHTML = all.map(t => `<button data-t="${t.id}" class="${t === T ? 'on' : ''}">${t.icon} ${esc(t.name)}<small>${litCount(state, t)}/${t.skills.length}</small></button>`).join('');
+    tabs.innerHTML = all.map(t => `<button data-t="${t.id}" title="${esc(t.name)}" class="${t === T ? 'on' : ''}">${t.icon}${all.length < 7 || t === T ? ` ${esc(t.name)}` : ''}<small>${litCount(state, t)}/${t.skills.length}</small></button>`).join('');
     plot.innerHTML = drawTree(state, T, at);
     const under = q.needs.filter(n => !lit(state, T, n)).map(n => T.skills.find(o => o.id === n).name);
     card.innerHTML = `<div class="over">${esc(T.name)} · ${live ? q.gives ? can && !going ? 'switched off' : 'unlocked' : 'done' : open ? 'next' : 'later'}</div><h2>${esc(q.name)}</h2><p>${esc(q.say)}${!live && !open ? `. First: ${esc(under.join(', '))}` : ''}</p>`
