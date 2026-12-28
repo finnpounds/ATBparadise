@@ -11,7 +11,7 @@ import { makeSide, layHand, propMesh, dressProp } from './handheld.js';
 import { iceMaterial, goldMaterial, glitter } from './bling.js';
 import { riderScale, CLOTH } from './apparel.js';
 import { seatpost as seatpostMesh, postHead, dropLever, fender, scoop, bottleCage, framePump, trailer as trailerMesh } from './fitments.js';
-import { rimHalf, rimDeep, rimWalls, wallOf, stripeLine, crankset, pedal, eyeFace, pedalOut, cassette, rearMech, frontMech, chainRun, chainLoop, cogX, lever, roadLever, shifter, grip, brakeSet, PAD_UP, CANTI_WIDE, CENTER_YOKE, CENTER_TIP, saddle as saddleMesh, hub as hubMesh, flangeOf, bar, stem as stemMesh, quillAdapter, headset as headsetMesh, tread, orient, bake, TOOTH, tyreLabels, rotor as rotorMesh, discCaliper, ROTOR_X, frameLook, joint, dropout, lamp, bottleDynamo, seatCollar, skewer, bell as bellMesh, tailLight, wireTail, housingMat, housingTube, fine, isFine, creased, rounded } from './partMesh.js';
+import { rimHalf, rimDeep, rimWalls, wallOf, stripeLine, crankset, pedal, eyeFace, pedalOut, cassette, rearMech, cageTo, frontMech, chainRun, chainLoop, cogX, lever, roadLever, shifter, grip, brakeSet, PAD_UP, CANTI_WIDE, CENTER_YOKE, CENTER_TIP, saddle as saddleMesh, hub as hubMesh, flangeOf, bar, stem as stemMesh, quillAdapter, headset as headsetMesh, tread, orient, bake, TOOTH, tyreLabels, rotor as rotorMesh, discCaliper, ROTOR_X, frameLook, joint, dropout, lamp, bottleDynamo, seatCollar, skewer, bell as bellMesh, tailLight, wireTail, housingMat, housingTube, fine, isFine, creased, rounded } from './partMesh.js';
 import { frontRack, basket, rearRack, pannier, seatPack, barRoll, frameBag, saddleBag, wedge, stemBag, tankBag } from './cargoMesh.js';
 import { oneMesh } from './onemesh.js';
 import { lighten } from './coarse.js';
@@ -631,7 +631,7 @@ function* drawBike(build, { rider = true, who = null, lite = false } = {}) {
     if (wall != null) casing(outer - w - 0.007, w * 1.07, w, wall);   // a little wider, so it shows on the sidewalls
     if (tyres.stripe != null) shape(g, lathe(stripeLine(outer - w, w).map(p => [-p.y, p.x]), lite ? 36 : 56), mat(tyres.stripe), v(0, 0, 0));
     for (const m of tyreLabels(tyres, outer, w)) g.add(m);
-    const knobs = tread(tyres, outer, w * 2, mat(rubber));
+    const knobs = tread(tyres, outer, w * 2, mat(rubber), mat);
     if (knobs) g.add(knobs);
     const valve = shape(g, new THREE.CylinderGeometry(0.003, 0.003, 0.03 + deep - 0.0205, 6), metal, v(0, rim - 0.025 - (deep - 0.0205) / 2, 0));   // valve stem, longer through a deep rim
     valve.rotation.x = Math.PI;
@@ -861,9 +861,9 @@ function* drawBike(build, { rider = true, who = null, lite = false } = {}) {
   const smallest = Math.min(...(parts.cassette.cogs ?? dt.cogs)), small = smallest * TOOTH, kx = cogX(parts.cassette, smallest) - sp.wide;
   const links = part('chain', bike), ringR = rings[0] * TOOTH, cx = ringX(0);
   const tensioner = parts.rearMech.kind === 'tensioner';
-  const chain = mat(parts.chain.color ?? 0x3a3a3e), cage = parts.rearMech.id !== 'none' && !tensioner ? 0.05 + dt.cogs[1] * 0.0015 : 0;
+  const chain = mat(parts.chain.color ?? 0x3a3a3e), cage = parts.rearMech.id !== 'none' && !tensioner;
   const rdOut = {};                       // where the rear derailleur's cable clamp is, for the wire's tail
-  const upper = rear.clone().add(v(kx, -0.065, 0)), lower = rear.clone().add(v(kx, -0.06 - cage, 0.03)), JOCKEY = 0.0205;
+  const upper = rear.clone().add(v(kx, -0.065, 0)), lower = upper.clone().add(cageTo(parts.rearMech)), JOCKEY = 0.0205;
   const ringW = { at: v(cx, bb.y, bb.z), r: ringR, turn: 1 }, cogW = { at: v(kx, rear.y, rear.z), r: small, turn: 1 };
   if (tensioner) {                       // one jockey wheel pushing up into the bottom run, a little ahead of the cog
     const ring = v(cx, bb.y - ringR, bb.z), cog = v(kx, rear.y - small, rear.z + 0.006), z = rear.z + 0.085;

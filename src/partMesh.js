@@ -27,6 +27,7 @@ import { TOP_STACK, TOOTH, RING_X, RING_STEP, ARM_X } from './geometry.js';
 import { madeBy } from './makers.js';
 import { houseOf } from './houses.js';
 import { CAGES } from './cages.js';
+import { PATTERNS } from './treads.js';
 
 const v = (x, y, z) => new THREE.Vector3(x, y, z);
 const UP = v(0, 1, 0);
@@ -1060,10 +1061,14 @@ const RD = {
 };
 function strapOf(p) { return { strap: p }; }
 
+// How long a rear derailleur's cage is, bolt to bolt, in metres (Finn, 2026-12-28: "different cage lengths proportional to their max chainring size"): from the biggest cog it takes and the slack it can
+// take up between the big rings and the small ones. 2 in for a road double, 3 for a triple, 3 3/4 for one ring and a cog of 52. The ends are from real ones, from memory; the line between them is a guess.
+export const cageLen = part => Math.min(0.096, Math.max(0.049, (((part.capacity ?? 40) * 1.1 + (part.maxCog ?? 32) * 0.7) * 1.35 - 18) / 1000));
+export const cageTo = part => { const l = cageLen(part); return v(0, -0.936 * l, 0.351 * l); };     // from its upper jockey wheel to its lower one, as it hangs
 // The rear derailleur. Origin at the centre of the upper jockey wheel; lower is the lower jockey's offset from it (a Vector3).
 // The hanger is under the rear axle at (0, axleY, 0). out, if given, gets the cable clamp bolt's head (out.anchor), for the
 // wire's tail, and where the housing goes into the barrel (out.barrel) and the way out of it (out.into).
-export function rearMech(part, M, { lower = v(0, -0.08, 0.03), axleY = 0.065, out = null, words = false } = {}) {
+export function rearMech(part, M, { lower = cageTo(part), axleY = 0.065, out = null, words = false } = {}) {
   if (part.kind === 'tensioner') return tensioner(part, M, { to: lower });
   const g = new THREE.Group(), st = look(part), own = houseOf(part), k = own?.mech ?? RD[st.rd ?? (part.cage === 'shadow' ? 'shadow' : 'classic')], c = M(st.body ?? part.color ?? SILVER);
   const dark = M(BLACK), steel = M(STEEL), bright = M(0xe2e5ea), pulley = M(st.pulley ?? BLACK), plate = M(st.plate ?? part.color ?? SILVER), cageM = M(st.cage ?? part.color ?? SILVER);
@@ -2279,7 +2284,32 @@ const block = (x, y, z, top = 0.76) => {
   geo.computeVertexNormals();
   return geo;
 };
-export function tread(tyre, R, w, m) {
+const paler = c => [16, 8, 0].reduce((o, b) => o | Math.min(255, Math.round((c >> b & 255) * 1.22 + 15)) << b, 0);
+// A made-up maker's own pattern (treads.js), as one InstancedMesh: unit knobs stretched to each one's size. Slicks have theirs only where a bike is looked at closely.
+// They are a shade lighter than the casing between them, as knobs worn a little are, or black on black shows nothing.
+function molded(p, k, R, w, m) {
+  const fat = w > 0.07, tall = k >= 0.45, c = w / 2, h = (k < 0.2 ? 0.0022 : 0.0034 + 0.006 * k) * (tall ? p.tall ?? 1 : 1), out = k < 0.2 ? 0.0006 : 0.0018 + 0.0028 * k, gap = 1.16;
+  const cells = Math.round(p.cells * (tall ? 1.12 - 0.12 * k : 1.12) * (R / 0.335)), pitch = Math.PI * 2 * R / cells;
+  const knobs = p.knobs.filter(q => !q[5] || q[5] === (tall ? 'tall' : 'low')), list = knobs.flatMap(q => [[1, q], [-1, q]]);
+  const n = p.shape === 'hex' ? 6 : FINE ? 10 : 5, geo = p.shape ? new THREE.CylinderGeometry(0.4, 0.5, 1, n) : block(1, 1, 1, 0.8), o = new THREE.Object3D(), Y = new THREE.Vector3(0, 1, 0), yaw = new THREE.Quaternion();
+  const under = p.shape ? [n * 9, n * 12] : [18, 24], all = [...geo.index.array];                      // the face against the casing is never seen: a few thousand triangles a bike
+  geo.clearGroups(); geo.setIndex(all.filter((_, i) => i < under[0] || i >= under[1]));
+  const mesh = new THREE.InstancedMesh(geo, m, cells * list.length);
+  let i = 0;
+  for (const [sd, [x, t, kw, l, turn = 0]] of list) for (let j = 0; j < cells; j++) {
+    const a = (j + t + (sd < 0 ? p.step : 0)) / cells * Math.PI * 2, d = c + out - h / 2, r = R - c + Math.cos(x) * d;
+    o.position.set(sd * Math.sin(x) * d, Math.cos(a) * r, Math.sin(a) * r);
+    o.rotation.set(a, 0, -sd * x);
+    if (turn) o.quaternion.multiply(yaw.setFromAxisAngle(Y, sd * turn));
+    o.scale.set(w * kw * gap * (fat ? 0.88 : 1), h, pitch * l * gap);
+    o.updateMatrix();
+    mesh.setMatrixAt(i++, o.matrix);
+  }
+  mesh.castShadow = true;
+  return mesh;
+}
+export function tread(tyre, R, w, m, M = null) {
+  if (PATTERNS[tyre.by]) return (tyre.knob ?? 0) < 0.2 && !FINE ? null : molded(PATTERNS[tyre.by], tyre.knob ?? 0, R, w, M ? M(paler(tyre.tread ?? RUBBER)) : m);
   const k = tyre.knob ?? 0, o = new THREE.Object3D(), rows = [], fat = w > 0.07, { turn = 0, small = false } = TREAD[tyre.base ?? tyre.id] ?? {}, Y = new THREE.Vector3(0, 1, 0), yaw = new THREE.Quaternion();
   let geo, N, out = 0.003;
   // Each row: how far round the casing from the middle of the tread (radians), how far round the wheel it is staggered. Every
@@ -2325,7 +2355,7 @@ export function tyre(part, M, { R = 0.335, w = (Object.values(part.fit ?? {})[0]
   const wall = wallOf(part);
   if (wall != null) ring(R - w - 0.007, wall, 1.07);
   if (part.stripe != null) put(g, new THREE.LatheGeometry(stripeLine(R - w, w), 72), M(part.stripe), [0, 0, 0], [0, 0, Math.PI / 2]);
-  const knobs = tread(part, R, w * 2, rubber);
+  const knobs = tread(part, R, w * 2, rubber, M);
   if (knobs) g.add(knobs);
   for (const m of tyreLabels(part, R, w)) g.add(m);
   return g;

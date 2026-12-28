@@ -388,6 +388,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/smallparts.js`, `src/smalllooks.js` | Three small makers (enamel, titanium, brass): the parts and colors; how each is drawn. docs/makers.md. |
 | `src/moreparts.js`, `src/morelooks.js` | Six more groupsets, 1958 to 2021: the parts and boxes; how each is drawn. docs/makers.md. |
 | `src/cages.js` | The outline of each made-up rear derailleur's cage. docs/bike-looks.md. |
+| `src/treads.js` | Each made-up tire maker's tread. docs/bike-looks.md. |
 | `src/fitments.js` | Draws what bolts on round a frame: seatposts (droppers, sprung, linkage), fenders fitted to the tire, bottle cages, frame pumps, trailers. docs/parts.md. |
 | `src/towing.js` | Where a trailer goes behind the bike: rules only. docs/riding.md. |
 | `src/houses.js` | How each of those makers' parts are drawn: the shapes you know the maker by. partMesh.js calls it. |
