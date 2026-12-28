@@ -18,6 +18,8 @@ import { drawBeach } from './beachMesh.js';
 import { BEACH } from './beachspots.js';
 import { drawCamps } from './campMesh.js';
 import { CAMPS } from './campspots.js';
+import { createPitching } from './pitching.js';
+import { siteSeats, standing as campHere, strike, woodBy } from './pitch.js';
 import { SHOTS } from './shotspots.js';
 import { HOLES, COURSE_PAR, COURSES, COURSE, useCourse, scoresOf, RANGE, WILD_RANGES, TARGETS, KENDAMA, TABLES, LOST, GOLF_SITES, viewAt, setUpCans } from './venues.js';
 import { BALL_R, METER_SWEEP, heightAt, baseAt, inside, ballAt, ballY, moving, lookFrom, hit as putt, roll } from './minigolf.js';
@@ -660,7 +662,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     bod.t += pdt;
     const wantsLie = o.lie && o.sit;               // back onto the ground once sat down, and sat up again before getting up
     bod.lie = settle ? +!!wantsLie : wantsLie ? (bod.sit > 0.97 ? Math.min(1, bod.lie + pdt / 1.25) : bod.lie) : Math.max(0, bod.lie - pdt / 1.0);
-    const kneeling = bod.kneel ? kneel(bod.kneel.t) : 0, petting = bod.pet && onFootNow() ? soft(bod.pet.k) : 0;
+    const kneeling = Math.max(bod.kneel ? kneel(bod.kneel.t) : 0, mode?.pitch ? bod.crouch || 0 : 0), petting = bod.pet && onFootNow() ? soft(bod.pet.k) : 0;
     const seatY = bod.seatY, sat = o.sitK != null ? bod.sit : inEyes ? 0 : soft(bod.sit);
     bod.sink = inEyes ? (HIP * k - seatY) * soft(bod.sit) + (bod.stoop ? 0.3 * stoop(bod.stoop.t) : 0) + 0.5 * kneeling + PET.sink * petting : 0;
     bod.ahead = inEyes ? PET.ahead * petting : 0;
@@ -675,8 +677,9 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     // Bent at the hips by a, the knees giving by drop: the hips stay over the feet.
     const bow = (a, drop = 0, z = 0) => { body.rotation.x += a; body.position.y += HIP * k * (1 - Math.cos(a)) - drop * k; body.position.z += (z - HIP * Math.sin(a)) * k; };
     if (sat) bow((seatY < 0.2 ? -0.22 : -0.12) * sat * (1 - soft(bod.lie)) + lying(1, bod.lie).lean + 0.45 * Math.sin(Math.PI * sat) * (o.sitK != null ? 0 : 1));   // leaning out over the feet on the way down and up
-    const brewed = mode?.seat?.cook?.hands ? o.brew : null;
+    const brewed = mode?.seat?.cook?.hands || mode?.pitch ? o.brew : null;
     if (sat && brewed) bow((fp() ? 0.3 : 0.55) * brewed.lean * sat);     // over the coffee you are making
+    if (brewed && !sat && !inEyes) bow(0.95 * brewed.lean, 0.26 * brewed.lean);     // stooped to the tent you are raising (pitching.js)
     // A bite of something: the head goes down to it, and it is chewed when the hand comes away (biting, chewing in bodywork.js).
     const bite = o.what === 'snack' ? o.lift || 0 : 0;
     if (bod.bite > 0.9 && bite <= 0.9 && !settle) bod.chew = 0; else bod.chew += pdt;
@@ -834,7 +837,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
           const R = heldR.out, c = heldR.top(), up2 = soft((o.lift || 0) * 1.5) * soft(heldR.k * 2 - 1);
           both = up2; hand.lerp(V(2 * c.x - R.at.x, R.at.y, R.at.z), up2);
           lighter.show(null);
-        } else if (kneeling > 0.4 && !what) {        // to the wood: in the right hand (KNEEL), out in front of the fingers
+        } else if (bod.kneel && kneeling > 0.4 && !what) {        // to the wood: in the right hand (KNEEL), out in front of the fingers
           const K = V(...KNEEL.hand[-1]).multiplyScalar(k); if (inEyes) K.set(-0.07 * k, 1.34 * k, 0.56 * k);
           lighter.show(K.add(V(0.015, 0.05, 0.05)), bod.kneel.t > KNEEL.flick && bod.kneel.t < KNEEL.shut, pdt);
         } else lighter.show(null);
@@ -929,7 +932,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     rod: g => { put(new THREE.CylinderGeometry(0.012, 0.012, 0.26, 7).rotateX(Math.PI / 2), 0xb98a52, 0, 0, 0.02, g); put(new THREE.CylinderGeometry(0.003, 0.007, 1.5, 6).rotateX(Math.PI / 2), 0x3a4a3c, 0, 0, 0.88, g); put(new THREE.CylinderGeometry(0.026, 0.026, 0.03, 10), 0x4b5563, -0.035, 0, 0.0, g); },
   };
   const handTool = () => {
-    if (meDo.left || !handName() || meDo.throws) return null;
+    if (meDo.left || !handName() || meDo.throws || mode?.pitch) return null;
     const h = gear.hand;
     return h === 'sling' ? (sling().type === 'sling' ? 'sling' : sling().type === 'bow' ? 'bow' : 'gun') : h === 'rifle' || h === 'shotgun' ? 'gun' : makeTool[h] ? h : null;
   };
@@ -1348,6 +1351,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     Object.assign(bike, { vx: 0, vz: 0, vy: 0 });  // off the bike, it stays where it is left
     tools.visible = false;
     handsOff();
+    if (mode?.pitch) pitchOver();
     if (kind !== 'foot') { hideCard(); parkNow(); vault = null; chairG.visible = false; if (mode?.kind === 'foot') setFov(58); }
     setRider(false);
     charge = 0; rising = true; wasHeld = true;   // a button still held from getting off does not throw
@@ -1363,6 +1367,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
   function getOn() {
     if (mode?.play) { mode.play.stop(); smallDone(); }   // called away off the swing or a kite
     if (bod.stoop?.fn) bod.stoop.fn();             // what you were bending down for is done
+    if (mode?.pitch) pitchOver();
     petDone(); bod.stoop = bod.slide = bod.kneel = bod.pet = null; bod.lie = 0;
     if (fg && mode?.friends) { const id = fg.S.id; friendsDone(); club.send({ a: 'leave', id }); }   // walked out of a game with friends
     if (mode?.para) paraAway();                  // taken out of the air (back to the bike, fast travel): the wing is gone
@@ -2954,20 +2959,28 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
   fireG.visible = false;
   scene.add(forFriends(fireG)); flames.forEach(f => forFriends(f)); embers.forEach(e => forFriends(e, { when: () => false }));     // embers drift: left out of the fire's shape
   // Shelters, each built along +z with its door at +z, toward the fire.
-  const ridge = (w, h, l, color, ends) => {   // an A-frame: two sloping sides, and the end triangles if it is closed
-    const p = [], q = (a, b, c) => p.push(...a, ...b, ...c), W = w / 2, L = l / 2;
-    const A = [-W, 0, -L], B = [W, 0, -L], C = [W, 0, L], D = [-W, 0, L], R1 = [0, h, -L], R2 = [0, h, L];
-    q(A, R1, R2); q(A, R2, D); q(B, C, R2); q(B, R2, R1);
-    if (ends) { q(A, B, R1); q(D, R2, C); }
-    const geo = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
-    geo.computeVertexNormals();
-    const m = new THREE.Mesh(geo, flat(color)); m.material.side = THREE.DoubleSide; m.castShadow = true; return m;
-  };
-  const shelters = {
-    tent: (() => { const g = new THREE.Group(); g.add(ridge(1.15, 0.95, 2.1, 0xc9a24a, true)); put(new THREE.CircleGeometry(0.3, 3).rotateZ(Math.PI / 2), 0x3a3426, 0, 0.3, 1.052, g); tubeTo(g, 0x9aa0a6, 0.012, V3(0, 0, 1.15), V3(0, 1, 1.05)); tubeTo(g, 0x9aa0a6, 0.012, V3(0, 0, -1.15), V3(0, 1, -1.05)); return g; })(),
-    tarp: (() => { const g = new THREE.Group(); g.add(ridge(1.7, 0.95, 2.4, 0x7c8466, false)); tubeTo(g, 0x6b4f33, 0.02, V3(0, 0, 1.2), V3(0, 0.98, 1.2)); tubeTo(g, 0x6b4f33, 0.02, V3(0, 0, -1.2), V3(0, 0.98, -1.2)); put(new THREE.CylinderGeometry(0.22, 0.2, 1.8, 8).rotateX(Math.PI / 2), 0xd9602a, 0, 0.12, 0, g); return g; })(),
-    bivy: (() => { const g = new THREE.Group(); const m = put(new THREE.SphereGeometry(1, 12, 8), 0x55603a, 0, 0.08, 0, g); m.scale.set(0.38, 0.22, 1.05); tubeTo(g, 0x9aa0a6, 0.01, V3(-0.3, 0, 0.6), V3(0, 0.3, 0.6)); tubeTo(g, 0x9aa0a6, 0.01, V3(0.3, 0, 0.6), V3(0, 0.3, 0.6)); return g; })(),
-  };
+  // They are the same shapes you put up by hand (pitching.js), and go up from the bundle while you watch.
+  const pitching = createPitching({ scene, state, map: MAP_ID, sound, toast, save, me, get meDo() { return meDo; }, bod, ground, fromHere, reachDown, chip: t => chip(t, false), fp: () => fp(), glide: glideCam, buzz: (...a) => buzz(...a), walker: () => walker, mode: () => mode,
+    blocked: (x, z, y) => world.walkBlocked(x, z, y, 0.28), yaw: () => footCam, idle: () => camAt.idle, mouse: () => mouseHeld,
+    // Your eyes go to what your hands are doing, until you look elsewhere.
+    turnTo(yaw, pitch, dt) { const k = 1 - Math.exp(-6 * dt); footCam += Math.atan2(Math.sin(yaw - footCam), Math.cos(yaw - footCam)) * k; footPitch += (pitch - footPitch) * k; },
+    waits: dt => { const w = (mode.wait -= dt) > 0; return w; },
+    words: aim => aim.pad ? { use: 'R2', act: '△', skip: 'R1', turn: 'L1 R1', done: '◯', pick: 'd-pad ← →' } : fingers() ? { use: 'Put', act: 'Move', skip: 'Turn ▶', turn: '', done: '', pick: 'Tap' } : { use: 'F or click', act: 'E', skip: 'X', turn: 'Z X', done: 'Esc', pick: 'The wheel or a number:' },
+    flick(aim) { const step = (aim.pad && aim.dpx && aim.dpx !== mode.wasDpx ? aim.dpx : 0) + Math.sign(hotWheel), tap = pitchTap; mode.wasDpx = aim.dpx; hotWheel = 0; pitchTap = null; return { step, tap }; },
+    look: (aim, dt) => lookAbout(aim, dt), view: dt => shoulderView(dt),
+    still() { Object.assign(meDo, { moving: 0, speed: 0, bank: 0, air: 0, thud: 0 }); },
+    walk(dt, aim) {
+      lookAbout(aim, dt, true);
+      if (aim.pad && aim.dpx && aim.x === aim.dpx) aim = { ...aim, x: 0 };
+      const went = walkOn({ ...aim, tilt: 0 }, footCam, dt, 0.8);
+      if (fp()) me.rotation.y = footCam; else if (went) { const t = Math.atan2(went.dx, went.dz) - me.rotation.y; me.rotation.y += Math.atan2(Math.sin(t), Math.cos(t)) * (1 - Math.exp(-13 * dt)); }
+      swimming(dt, went);
+      if (mode.sink > 0.3) pitchOver();
+    },
+    putOut: p => { if (ownFire && Math.hypot(ownFire.x - p.x, ownFire.z - p.z) < 1) putOutFire(); },
+    kindle: p => kindle(p.x, p.z, { spend: true }), bedUp: T => { if (T.l !== 'roll' && T.l !== 'leaves') skill('pitch'); did('camp', 1, siteAt(T.p.x, T.p.z, 14)?.name); }, finish: () => pitchOver() });
+  let pitchTap = null;                             // a number key pressed while setting up: which tile
+  const shelters = Object.fromEntries(['tent', 'tarp', 'bivy'].map(k => [k, pitching.shelter(k)]));
   shelters.hammock = new THREE.Group();          // made again for each pitch, between the two trees picked (hangHammock)
   // No shelter: the sleeping bag rolled out on its pad by the fire (no bag, nothing: you lie on the leaves).
   const bedroll = new THREE.Group();
@@ -3075,11 +3088,14 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
   }
   // A shelter that can go up from here, or null for a night under the stars (no kit, or it doesn't fit the bags, or a hammock).
   const pitchable = () => hasKit(state) && !packed(state, carry()) && !SHELTERS[camp(state).shelter]?.hang ? camp(state).shelter : null;
+  // Your standing camp somewhere else comes down when you make another.
+  function strikeOld() { if (!camp(state).pitched) return; strike(state); pitching.clear(); }
   function startCamp({ stars = false, lent = null } = {}) {      // lent: a shelter somebody hands you there, whatever your bags hold
     const kit = stars ? null : lent ?? pitchable();
     const why = !stars && !kit ? packed(state, carry()) : '', spot = !why && campSpot(undefined, !!kit);
     if (why || spot.why) { toast(why || spot.why, 5); return; }
     if (kit) skill('pitch');
+    if (!lent) strikeOld();
     if (spot.wood) skill('fire');
     did('camp', 1, siteAt(bike.x, bike.z, 14)?.name);   // awards.js
     // The camp's fire: dead wood about, or the wood you carry (FIRE_WOOD of it), or your own fire already going.
@@ -3096,9 +3112,8 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     flames.forEach(f => { f.visible = spot.wood; });
     const sh = kit && shelters[kit];
     if (sh) {
-      sh.position.set(tx, ground(tx, tz), tz);
-      sh.rotation.y = Math.atan2(fx - tx, fz - tz);
-      sh.visible = true;
+      sh.userData.lie(tx, tz, Math.atan2(fx - tx, fz - tz));
+      sh.userData.raise(); sh.visible = true;
       if (kit === 'tent' || kit === 'bivy') sound.zip?.();
     } else if (camp(state).bag) { bedroll.position.set(tx, ground(tx, tz), tz); bedroll.rotation.y = Math.atan2(fx - tx, fz - tz); bedroll.visible = true; tuck(false); }
     else { leafBed.position.set(tx, ground(tx, tz), tz); leafBed.rotation.y = Math.atan2(fx - tx, fz - tz); leafBed.visible = true; }
@@ -3116,6 +3131,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
   function startHammock(a, b) {
     const why = packed(state, carry()) || hangable(a, b);
     if (why) { toast(why, 5); return; }
+    strikeOld();
     did('camp', 1, 'hammock'); skill('hammock');
     const { mid, side, dir } = hangHammock(a, b);
     // The fire 2.6 m off the hammock's middle, on whichever side is clear and dry.
@@ -3217,10 +3233,10 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       mode.turns = [() => strollTo(bx, bz, out), there, () => { swivel(x, z, out); meDo.seatY = seatY; return meDo.sit = true; }, () => bod.sit >= 0.98 && !bod.slide,
         () => swivel(x - Math.sin(a) * 0.18, z - Math.cos(a) * 0.18, a), () => !bod.slide, () => meDo.lie = true, () => bod.lie >= 1, done];
     } else if (B || mode.shelter === 'tent') {
-      const yaw = B ? Math.atan2(-B.face[0], -B.face[1]) : Math.atan2(tx - p.x, tz - p.z), [x, z] = B ? [B.x, B.z] : [tx - Math.sin(yaw) * 1.25, tz - Math.cos(yaw) * 1.25];
-      mode.turns = [() => strollTo(x, z, yaw), there, () => { me.visible = false; if (!B) sound.zip?.(); return true; }, done];
+      const yaw = B ? Math.atan2(-B.face[0], -B.face[1]) : mode.door != null ? mode.door + Math.PI : Math.atan2(tx - p.x, tz - p.z), [x, z] = B ? [B.x, B.z] : [tx - Math.sin(yaw) * 1.6, tz - Math.cos(yaw) * 1.6];
+      mode.turns = [() => strollTo(x, z, yaw), () => there() && (B || mode.kept || shelters.tent.userData.up()), () => { me.visible = false; if (!B) { sound.zip?.(); pitching.glow(true); } return true; }, () => (mode.inside = (mode.inside || 0) + 1) > 50, done];
     } else {
-      const yaw = Math.atan2(p.x - tx, p.z - tz);
+      const yaw = mode.door ?? Math.atan2(p.x - tx, p.z - tz);
       s.bed = mode.shelter === 'tarp' ? null : [tx - Math.sin(yaw) * 0.75, tz - Math.cos(yaw) * 0.75];
       mode.turns = [() => strollTo(tx, tz, yaw), ...down(!mode.shelter && camp(state).bag ? 0.17 : 0.13)];
     }
@@ -3232,7 +3248,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     meDo.lie = false; mode.turnT = 0;
     const G = mode.hammock && mode.hang;
     mode.turns = [() => bod.lie <= 0, ...(G ? [() => G.swivel(G.x, G.z, G.out), () => !bod.slide, () => G.swivel(G.bx, G.bz, G.out)] : []), () => { tuck(false); meDo.sit = false; return true; }, () => bod.sit < 0.05, () => { fromHere(true); me.position.copy(sitter.position); me.rotation.y = sitter.rotation.y; return true; }, there,
-      () => { meDo.seatY = null; meDo.sit = true; if (coffee && !mode.cup) mode.cup = { what: 'coffee', t: -0.8 }; return true; }];
+      () => { meDo.seatY = mode.up ?? null; meDo.sit = true; if (coffee && !mode.cup) mode.cup = { what: 'coffee', t: -0.8 }; return true; }];
   }
   // The sleeping bag over you up to the chest, or lying flat.
   function tuck(on) { if (on !== bagOn) sound.zip?.(); bagOn = on; }
@@ -3253,6 +3269,8 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     mode.t += dt;
     const t = mode.t, night = nightNow(), k = mode.keys, press = n => aim[n] && !k[n];
     bagTick(dt);
+    if (mode.sleep && mode.sleep.t > 6 || mode.morning) pitching.glow(false);
+    shelters[mode.shelter]?.userData.tick?.(dt);
     // The fire: flames dance, embers float up and fade, smoke drifts; the light is a glow by day and the whole world by night.
     fireTick(t, mode.morning ? 0.25 : catching(t + (mode.lit ?? 99)), mode.fire, night);
     // The stick turns the view round the fire, and it stays there. Asleep, it lifts to the sky.
@@ -3268,7 +3286,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       const [cx, cz] = world.GARAGE.shed.couch;
       follow(p.x + Math.sin(mode.yaw) * 4.5, p.y + 1.2, p.z + Math.cos(mode.yaw) * 4.5, V3((p.x + cx) / 2, p.y + 0.2, (p.z + cz) / 2), dt);
     } else follow(p.x + Math.sin(mode.yaw) * 6.5, p.y + 2.3 - 2.4 * (mode.pitch ?? 0), p.z + Math.cos(mode.yaw) * 6.5, V3(p.x, p.y + 0.7, p.z), dt);
-    const where = mode.room ? mode.room.name : mode.home ? 'Your shed' : mode.site ? mode.site.name : 'Wild camp', time = state.settings.daynight ? ` · ${hhmm(state.clock)}` : '';
+    const where = mode.room ? mode.room.name : mode.home ? 'Your shed' : mode.site ? mode.site.name : mode.kept ? 'Your camp' : 'Wild camp', time = state.settings.daynight ? ` · ${hhmm(state.clock)}` : '';
     if (mode.sleep && !abed) {                    // on your way to bed; pressed again, you're there
       if (press('a')) { mode.turns = null; mode.sleep.abed = true; }
       k.a = aim.a; k.style = aim.style;
@@ -3288,6 +3306,8 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       if (u >= 1) wake();
       return;
     }
+    if (mode.morning && mode.kept !== undefined && !mode.turns && (press('a') || aim.act && !k.act)) { wasA = wasAct = true; leaveCamp(); return; }   // up, and the camp stands
+    k.act = aim.act;
     if (press('a')) {
       if (mode.morning) toast(mode.home ? 'You have slept. ◯ or Esc gets up.' : 'You have slept. ◯ or Esc packs up camp.', 3);
       else if (sleepy(state.clock, state.settings.daynight, state.year)) goToSleep();
@@ -3312,7 +3332,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       if (n >= SIPS_BY_FIRE) { mode.cup = null; meDo.what = null; meDo.lift = 0; }
     }
     k.a = aim.a; k.style = aim.style;
-    panel.textContent = `${where}${time}${mode.morning ? '\nMorning. Pack up when you are ready.' : mode.fire ? '\nThe fire is going.' : ''}`;
+    panel.textContent = `${where}${time}${mode.kept !== undefined && mode.morning ? `\nMorning. ${aim.pad ? '✕' : fingers() ? 'Sleep' : 'Space'} gets up.` : mode.morning ? '\nMorning. Pack up when you are ready.' : mode.fire ? '\nThe fire is going.' : ''}`;
   }
   // Asleep (Finn, 2026-12-20: "it pans up to the sky and then just fast forwards to the morning, like to the sunrise. And
   // you should be able to look around in that as well"): the view comes in to where you lie and tips up to the stars over
@@ -3362,7 +3382,16 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     outOfBed(/Coffee on the stove/.test(coffee));
     if (mode.room) { getOn(); snap = true; }     // checked out: on the bike at the door, or on foot if you walked in
   }
+  // A night in the camp you set up, or at a campsite's fire (turnIn): up in the morning, it still stands.
+  function leaveCamp() {
+    for (const s of Object.values(shelters)) s.visible = false;
+    bedroll.visible = leafBed.visible = fireG.visible = sitter.visible = false; dusk.style.display = 'none';
+    pitching.glow(false); if (mode.kept) pitching.hide(mode.kept, false);
+    getOn();
+  }
   function packUp() {
+    if (mode.kept !== undefined) { leaveCamp(); return; }
+    pitching.glow(false);
     for (const s of Object.values(shelters)) s.visible = false;
     bedroll.visible = leafBed.visible = false;
     fireG.visible = sitter.visible = false; dusk.style.display = 'none';
@@ -3405,8 +3434,20 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     toast(`A fire going, ${Math.round(ownFire.left / 60)} minutes of it. Sit by it (${'C or R3'}): the bag cooks a fish you kept, and sleeps here at night.`, 5);
     save();
   }
+  // A fire laid in a ring, yours or a campsite's: it burns as long as you are by it, with nothing to feed. spend: it takes wood from the bag if there is none about.
+  function kindle(x, z, { spend = false, seated = false } = {}) {
+    if (spend && !woodBy(x, z)) { if ((state.wood || 0) < FIRE_WOOD) { toast('No dead wood by here, and none in the bag. Sticks lie under the trees.', 3.5); return false; } state.wood -= FIRE_WOOD; }
+    skill('fire');
+    ownFire = { x, z, left: Infinity, kept: true, t: seated ? KNEEL.takes - 0.3 : 0 };
+    fireG.position.set(x, ground(x, z), z); fireG.visible = true; ownRing.visible = false;
+    flames.forEach(f => { f.visible = true; });
+    if (seated) { sound.lighter?.(); sound.stove?.(); } else bod.kneel = { t: 0, back: null };
+    save();
+    return true;
+  }
+  const lit = (x, z) => ownFire && Math.hypot(ownFire.x - x, ownFire.z - z) < 1;
   function stokeFire() {
-    if (!ownFire || !(state.wood > 0)) return;
+    if (!ownFire || ownFire.kept || !(state.wood > 0)) return;
     state.wood--; ownFire.left += BURN;
     const f = ownFire, seated = !!mode?.seat;
     const toss = () => { const y = me.rotation.y; tossed.t = seated ? -FLING.go : 0; tossed.held = seated; tossed.to = f; tossed.from.copy(me.position).add(V(Math.sin(y) * 0.5, seated ? 0.62 : 0.45, Math.cos(y) * 0.5)); };
@@ -3450,6 +3491,60 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     ownFire.flare = Math.max(0, (ownFire.flare || 0) - dt / 1.6);
     const burn = Math.min(1, 0.35 + ownFire.left / (FIRE_WOOD * BURN)) * catching(ownFire.t) * (1 + 0.45 * ownFire.flare);
     fireTick(ownFire.t, burn, true, nightNow());
+  }
+  // ---- The camp you set up by hand, and the campsites (Finn, 2026-12-28: "the chill campsites should be chill"). Up to a fire, a seat or a
+  // lantern of it, △ does what it is for. Sat there, there is nothing to manage: △ held lets the evening go by, and at bed time △ turns in. ----
+  const setCamp = on => { if (mode?.kind !== 'foot') return; if (mode.seat) standUp(); handsRest(); mode.hang = null; firstStrap.visible = false; mode.pitch = true; mode.wait = 0.2; if (camAt.idle < 2) camAt.idle = 2; pitching.start(on); };
+  function pitchOver() { if (mode) mode.pitch = false; pitching.stop(); hotEl.style.visibility = ''; }
+  const bedtime = () => sleepy(state.clock, state.settings.daynight, state.year);
+  // What of a camp is in reach: { say, go, d }, or null. near: how close counts, over what it reaches by itself.
+  function campBy(x, z) {
+    const b = pitching.near(), site = siteAt(x, z, 4), r = site && Math.hypot(site.x - x, site.z - z);
+    if (b && (!site || b.d < r - 1)) {
+      const { p, T, d } = b, name = p.k;
+      if (!b.done) return { d, say: 'Go on setting up', go: () => setCamp(T) };
+      if (name === 'lantern') return { d, say: p.off ? 'Light the lantern' : 'Put the lantern out', go: () => pitching.toggle(T) };
+      if (name === 'fire') return lit(p.x, p.z) ? { d, say: 'Sit by the fire', go: () => sitCamp(x, z) } : { d, say: 'Light the fire', go: () => kindle(p.x, p.z, { spend: true }) };
+      if (name === 'bed') return bedtime() ? { d, say: 'Turn in for the night', go: () => turnIn() } : { d, say: 'Move camp about', go: () => setCamp() };
+      return { d, say: 'Sit down', go: () => sitCamp(x, z) };
+    }
+    return site && r < 2.8 ? { d: r - 1.2, say: 'Sit by the fire', go: () => sitCamp(x, z) } : null;
+  }
+  // The nearest seat of the camp here, or the ground by its fire.
+  function sitCamp(x, z) {
+    const site = siteAt(x, z, 14), f = site ?? pitching.fire(), all = [...pitching.seats().filter(s => Math.hypot(s.x - x, s.z - z) < 14), ...(site ? siteSeats(site) : [])];
+    all.sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z));
+    let s = all[0];
+    if (!s || (f && !site && Math.hypot(s.x - x, s.z - z) > 5)) { const a = Math.atan2(x - f.x, z - f.z); s = { x: f.x + Math.sin(a) * 1.7, z: f.z + Math.cos(a) * 1.7, a: a + Math.PI, up: SIT_GROUND }; }
+    if (mode?.kind !== 'foot' || mode.seat) return;
+    if (site && !lit(site.x, site.z)) kindle(site.x, site.z, { seated: true });       // laid ready, from the woodpile
+    fromHere(true);
+    me.position.set(s.x, ground(s.x, s.z), s.z); me.rotation.y = footCam = s.a; footPitch = 0;
+    resit({ bench: site?.name ?? 'Your camp', camp: true, seatY: s.up, chair: null, stove: false, cook: null, t: 0, held: 0 });
+    mode.wait = 0.25; snap = true;
+  }
+  // From the bike at a campsite: off it, and down by the fire.
+  function sitAtSite() { if (mode && mode.kind !== 'foot') return; if (!mode) hopDown(); vault = null; sitCamp(me.position.x, me.position.z); }
+  // To bed: in your own camp, the bed you put down; at a campsite with none, the shelter you carry goes up behind the ring as you walk over to it.
+  function turnIn() {
+    const p = me.position, site = siteAt(p.x, p.z, 14), bed = pitching.bed(), mine = bed && Math.hypot(bed.x - p.x, bed.z - p.z) < 20 ? bed : null, seat = mode.seat ? { x: p.x, z: p.z, a: me.rotation.y, up: meDo.seatY } : null;
+    const f = pitching.fire() ?? site, fire = f && lit(f.x, f.z), kit = mine ? { tent: 'tent', tarp: 'tarp', bivy: 'bivy' }[mine.s] ?? null : pitchable();
+    if (!mine && !site) { startCamp({ stars: !pitchable() }); return; }
+    if (mode.seat) { meDo.brew = null; mode.seat = null; stove.visible = spit.visible = chairG.visible = false; }
+    const [tx, tz] = mine ? [mine.x, mine.z] : tentSpot(site), door = mine ? mine.a : site.facing, [fx, fz] = f ? [f.x, f.z] : [tx + Math.sin(door) * 2.4, tz + Math.cos(door) * 2.4];
+    const from = seat ?? [...pitching.seats(), ...(site ? siteSeats(site) : [])][0] ?? { x: fx + Math.cos(door) * 1.7, z: fz - Math.sin(door) * 1.7, a: door - Math.PI / 2, up: SIT_GROUND };
+    if (!mine) { if (kit) strikeOld(); did('camp', 1, site.name); if (kit) skill('pitch'); }
+    const burning = ownFire;
+    ownFire = null; chairG.visible = stove.visible = spit.visible = false;
+    getOff('camp', { t: burning?.t ?? 0, site, fire: !!fire, lit: 99, tent: [tx, tz], door, yaw: door + 0.9, sleep: null, morning: false, shelter: kit, kept: mine, up: from.up, keys: { a: true, style: true } });
+    fireG.position.set(fx, ground(fx, fz), fz); fireG.visible = !!fire; ownRing.visible = false; flames.forEach(q => { q.visible = !!fire; });
+    if (mine && (kit === null)) pitching.hide(mine, true);                                     // the bag that is drawn with you in it
+    if (kit && !mine) { const sh = shelters[kit]; sh.userData.lie(tx, tz, door); sh.userData.raise(); sh.visible = true; sound.zip?.(); }
+    if (!kit) { const b = mine ? mine.s === 'roll' : camp(state).bag, bedG = b ? bedroll : leafBed; bedG.position.set(tx, ground(tx, tz), tz); bedG.rotation.y = door; bedG.visible = true; tuck(false); }
+    sitter.position.set(from.x, ground(from.x, from.z), from.z); sitter.rotation.y = from.a; sitter.children.forEach(c => { c.visible = false; }); sitter.visible = true;
+    held.visible = false; me.visible = true; meDo.sit = false; meDo.seatY = null;
+    snap = true;
+    goToSleep();
   }
   // Sticks picked up under the trees by hand: a few stoops, an armful or two.
   function gatherWood() {
@@ -4375,7 +4470,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
   // Walking (footwork.js, footFrame, and with a slingshot raised): the left stick or W A S D, the way the camera looks (yaw).
   // Running is L1 pressed (on until you stop) or Shift held. Returns how you are going, { dx, dz, running }, or null standing still.
   let walker = createWalker();
-  const footing = { stand: (x, z, y) => bed(x, z, world.standOn(x, z, y)), blocked: world.walkBlocked, water: false };
+  const footing = { stand: (x, z, y) => bed(x, z, world.standOn(x, z, y)), blocked: (x, z, y) => world.walkBlocked(x, z, y) || pitching.solid(x, z), water: false };
   function walkOn(aim, yaw, dt, pace = 1) {
     const p = me.position, w = walker, m = Math.min(1, Math.hypot(aim.x, aim.y));
     if (!vault && Math.hypot(w.x - p.x, w.z - p.z) > 0.02) { Object.assign(w, createWalker(p.x, ground(p.x, p.z), p.z), { step: w.step }); }   // put somewhere else since (a seat, the rope, a hangout)
@@ -4771,6 +4866,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
   const hotUp = () => mode?.kind === 'foot' && !cellUI.up && !(mode.bag || mode.seat || mode.para || mode.swing || mode.play || mode.mount);   // walking about: the numbers are the hotbar's
   function hotKey(code) {
     if (!hotUp()) return;
+    if (mode.pitch) { pitchTap = HOT_KEYS.indexOf(code.replace(/^(Digit|Numpad)(?=\d$)/, '')); return; }
     const h = hotbar()[HOT_KEYS.indexOf(code === 'Minus' ? '-' : code === 'Equal' ? '=' : code.replace(/^(Digit|Numpad)(?=\d$)/, ''))];
     if (h) { if (h.id && h.id === gear.hand) nextOf(); else { hotPick(h.id); learned(); } }   // its number again: the next disc or slingshot you own
   }
@@ -5173,7 +5269,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
   const actKey = aim => aim.pad ? '△' : fingers() ? 'Act' : 'E';
   // Behind you (footwork.js, behind): close, a little to the right, looking exactly where you look, its height easing over rocks and
   // steps, and pulled in by walls and banks (quickly) and let out again (slowly). In first person, from your eyes.
-  const camAt = { x: 0, y: 0, z: 0, far: 3.6, idle: 0 };
+  const camAt = { x: 0, y: 0, z: 0, far: 3.6, idle: 0, camp: 0 };
   const camFree = (x, y, z) => y > world.height(x, z) + 0.3 && !world.blocked(x, z, Infinity, y, 0.25) && !world.inTowerSolid(x, y, z);
   function shoulderView(dt) {
     const p = me.position, q = quick, c = footCam + q.sway[0], fx = Math.sin(c), fz = Math.cos(c), look0 = footPitch + q.sway[1], ads = q.ads;
@@ -5197,9 +5293,10 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     }
     camAt.x += (p.x - camAt.x) * h; camAt.z += (p.z - camAt.z) * h; camAt.y += (p.y - camAt.y) * (1 - Math.exp(-k));
     const low = bod.pet ? soft(bod.pet.k) : 0;       // down with a cat, the view comes in and down to it
-    const g = look0 - 0.16 - 0.14 * low, side = 0.42 + (AIM.side - 0.42) * ads, at = { x: camAt.x - Math.cos(c) * side, y: camAt.y + 1.5 - 0.55 * low, z: camAt.z + Math.sin(c) * side };
+    camAt.camp += ((mode?.pitch ? pitching.S.T ? 1 : 0.7 : 0) - camAt.camp) * (1 - Math.exp(-3 * dt));   // setting up camp, it stands back and up, to see the ground and your hands
+    const wideC = camAt.camp, g = look0 - 0.16 - 0.14 * low - 0.2 * wideC, side = 0.42 + (AIM.side - 0.42) * ads + 0.3 * wideC, at = { x: camAt.x - Math.cos(c) * side, y: camAt.y + 1.5 - 0.55 * low - 0.1 * wideC, z: camAt.z + Math.sin(c) * side };
     if (!camFree(at.x, at.y, at.z)) { at.x = camAt.x; at.z = camAt.z; }   // no room at your shoulder: from over your head
-    const spot = behind(at, c, g, (3.5 + 0.9 * run - 1.4 * low) * (1 - ads) + AIM.far * ads, camFree);
+    const spot = behind(at, c, g, (3.5 + 0.9 * run - 1.4 * low + 0.9 * wideC) * (1 - ads) + AIM.far * ads, camFree);
     camAt.far += (spot.far - camAt.far) * (1 - Math.exp(-(spot.far < camAt.far ? 30 : 3.5) * dt));
     const far = Math.min(camAt.far, spot.far + 0.25), r = spot.far > 0.01 ? far / spot.far : 1;
     unglide();
@@ -5241,7 +5338,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     if (mode.swing) { swingFrame(dt, aim); return; }
     if (mode.play) { playFrame(dt, aim); return; }
     footUI(true, aim);
-    hotFrame(aim);
+    if (!mode.pitch) hotFrame(aim);                // setting up camp, the d-pad and the wheel pick what to put down (pitching.js)
     if (aim.pad && aim.dpx && aim.x === aim.dpx) aim = { ...aim, x: 0 };   // the d-pad picks from the hotbar; the stick walks
     const p = me.position, fy = vault ? walker.y : p.y, floor = world.towerFloor(vault ? walker.x : p.x, vault ? walker.z : p.z, fy);      // climbing, it is where you will be that counts
     upAt = floor !== null && floor > world.height(p.x, p.z) + 0.3 ? fy : null;
@@ -5251,6 +5348,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     if (chairG.visible && !mode.seat && bod.sit < 0.45) chairG.visible = false;   // the chair is folded away once you are up out of it
     if (mode.mount) { mountFrame(dt); return; }
     if (bod.pet && petFrame(dt, aim)) return;
+    if (mode.pitch && !vault) { hotEl.style.visibility = 'hidden'; pitching.frame(dt, aim); return; }
     if (swapT && !wheelOn) swapT -= dt;
     const tapR1 = wheelFrame(dt, aim);
     if (wheelOn) aim = { ...aim, rx: 0, ry: 0 };
@@ -5304,7 +5402,8 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     const tub = !near && !pal && !shed ? tubBy(p.x, p.z) : null, bench = benchBy(p.x, p.z);
     const upTo = bench && !chest && pal?.name !== 'A work order' && Math.hypot(bench.x - p.x, bench.z - p.z) < 1;   // right up to a bench: it comes before whoever stands by it, and the bike
     const seatBy = upTo || (!near && !pal && !shed && !tub) ? bench : null;
-    const crop = !pal?.place && !shed && !high && !mode.sink ? forage?.near(p.x, p.z, 1.7) : null;   // something to pick at your feet (foraging.js): it comes before the bike left by it
+    const tent = free && !pal?.place && !mode.hang ? campBy(p.x, p.z) : null, yours = tent && (tent.d < 0.9 || !(near || pal || upTo || seatBy || shed || tub)) ? tent : null;   // your camp, or a campsite's fire: right up to it, before the bike left by it
+    const crop = !pal?.place && !yours && !shed && !high && !mode.sink ? forage?.near(p.x, p.z, 1.7) : null;   // something to pick at your feet (foraging.js): it comes before the bike left by it
     const inWater = mode.sink > 0.3, rope = !pal && !inWater ? holeAt(p.x, p.z) : null;   // by a swimming hole's stand: the rope comes before the bike left by it
     const store = !pal && !shed && atStore(p.x, p.z, 3.2);
     const post = !pal && !shed && !store && !near && mail?.at(p.x, p.z, 2.4);   // the store's door comes before the bike leant by it (Esc or ◯ still gets on)
@@ -5341,7 +5440,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     mode.wasR3 = aim.r3;
     let nothing = true;                            // that ✕ would do here
     {                                              // the chip under the middle of the view: what ✕ does here, and what the hand does
-      let aSay = offered ? `Take it · ${offered.o.label}` : chat && !(tree && tree !== hang?.a) ? `Talk to ${chat.name}` : tree && tree !== hang?.a ? 'Tie a strap round this tree' : upTo ? 'Sit down and look' : pal?.place ? bid(pal.say) : store ? `Go into ${SHOP.name}` : post ? 'Mail your finds home'
+      let aSay = offered ? `Take it · ${offered.o.label}` : chat && !(tree && tree !== hang?.a) ? `Talk to ${chat.name}` : tree && tree !== hang?.a ? 'Tie a strap round this tree' : yours ? yours.say : upTo ? 'Sit down and look' : pal?.place ? bid(pal.say) : store ? `Go into ${SHOP.name}` : post ? 'Mail your finds home'
         : rope ? 'Take the rope' : crop ? `Pick ${forage.words(crop)}` : near ? 'Get on the bike' : pal ? `Hang out with ${pal.name}` : shed === 'work' ? 'Work on your bikes' : shed === 'couch' ? 'Sit by the fire' : tub ? 'Get in for a soak' : seatBy ? 'Sit down and look' : by ? `Pet ${by.name}` : '';
       const reach = gear.hand === 'axe' ? treeInReach(p.x, p.z, 1.6) : null;
       const useSay = gear.hand === 'para' ? paraglide.say(paraFrom()).words : gear.hand === 'axe' ? (reach ? (fellable(reach) ? 'Fell this tree' : '') : '') : gear.hand === 'disc' ? (!warpOn() ? `Throw the ${disc().name}` : scouted() ? `Teleport down that line, ${US.feet(scouted().far)}` : 'Throw it and go there') : gear.hand === 'sling' ? `Shoot the ${sling().name}` : TAKE_KEY[gear.hand] ? (have(gear.hand) ? `${gear.hand === 'smoke' ? 'Take a drag' : gear.hand === 'snack' ? 'Take a bite' : 'Take a sip'}, held for more` : '') : gear.hand === 'rifle' && myRifle() ? `Raise the ${myRifle().name}` : gear.hand === 'shotgun' && myShotgun() ? `Raise the ${myShotgun().name}` : gear.hand === 'kendama' ? 'Play kendama'
@@ -5359,13 +5458,14 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     else if (mode.picking && !bod.stoop && wasAct) { if (crop) pickNow(crop); else mode.picking = false; }   // held, one handful after another
     if (tapR1) { /* that was the press */ }
     else if (inWater && !(use && discs && warpOn()) && !(act && pal?.wet) && (act || sitPress || use || (bagKey && !wasBag))) toast('Swim ashore first.', 1.5);   // both hands are swimming
-    else if (sitPress) bench ? sitOnBench(bench) : sitHere();
+    else if (sitPress) bench ? sitOnBench(bench) : yours && /^Sit/.test(yours.say) ? yours.go() : sitHere();
     else if (act && !offered && speech.more(nothing)) speech.next();
     else if (act) {
       if (versus?.hub && !offered && !chat && (pal || store || post || rope || shed || tub || seatBy)) dropHang();   // on to something else here
       if (offered) { if (offered.v) offered.v.pending = null; else round.o = null; takeRound(offered.r, offered.o, offered.v); }
       else if (tree && tree !== hang.a) tieStrap(tree);
       else if (chat) talkWith(chat);
+      else if (yours) yours.go();
       else if (upTo) sitOnBench(bench);
       else if (pal?.place) pal.go(p.x, p.z, me.rotation.y); else if (store) openStore(); else if (post) mail.open(post); else if (rope) takeRope(rope); else if (crop) pickNow(crop); else if (near) mountUp(); else if (pal) pal.go(p.x, p.z, me.rotation.y); else if (shed === 'work') openShed(); else if (shed === 'couch') sitOnCouch(); else if (tub) soak(tub); else if (seatBy) sitOnBench(seatBy); else if (by) petNow(by.take()); else if (walker.speed > 3.5) horseUnder(false);
     }
@@ -5602,7 +5702,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       ...mealTiles(),
       state.stove && !food.some(([id]) => id !== 'fish') && { icon: '🍜', name: 'Camp food', note: 'None in the bag: ramen, oatmeal, chili and mac and cheese at the corner store', go: null },
       ...(s.couch ? [] : [!ownFire && { icon: '🔥', name: 'Make a fire', note: (state.wood || 0) >= FIRE_WOOD ? `${FIRE_WOOD} armfuls of your ${state.wood}` : `It takes ${FIRE_WOOD} armfuls of wood: you have ${state.wood || 0}`, go: (state.wood || 0) >= FIRE_WOOD && lightFire },
-        ownFire && byFire(6) && { icon: '🪵', name: 'Put wood on the fire', note: state.wood > 0 ? `${Math.round(ownFire.left / 60)} min of fire left · ${woodSay()}` : 'No wood in the bag', go: state.wood > 0 && stokeFire }]),
+        ownFire && !ownFire.kept && byFire(6) && { icon: '🪵', name: 'Put wood on the fire', note: state.wood > 0 ? `${Math.round(ownFire.left / 60)} min of fire left · ${woodSay()}` : 'No wood in the bag', go: state.wood > 0 && stokeFire }]),
     ].filter(Boolean);
   }
   // Coffee made by hand, this frame: where the hands go, in your own frame; what they held is put by while they are at it.
@@ -5661,6 +5761,10 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       fireTick(s.t, 1, true, nightNow());
       if (aim.b && state.settings.daynight && !sleepy(state.clock, true, state.year)) state.clock = Math.min(nightHours(state.year).bed, state.clock + dt * 0.5);
     }
+    if (s.camp) {                                    // sat in camp: △ held lets the evening go by, and at bed time it turns in
+      s.held = (aim.act && wasAct || aim.b) && !mateBy && !offered ? (s.held || 0) + dt : 0;
+      if (s.held > 0.35 && state.settings.daynight && !sleepy(state.clock, true, state.year)) state.clock = Math.min(nightHours(state.year).bed, state.clock + dt * 0.5);
+    }
     // An AeroPress or a pour over: the kettle, the plunger and your hands, as far as it has got (brewing.js).
     if (s.cook?.hands) handBrew(s.cook, dt); else meDo.brew = null;
     if (s.rise > 0) { s.rise -= dt; if (fp()) footPitch += (-0.05 - footPitch) * (1 - Math.exp(-6 * dt)); }
@@ -5690,8 +5794,13 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     const both = second === 'smoke' && going(holding) ? `${HAND_WORD[holding][0].toUpperCase() + HAND_WORD[holding].slice(1)} and ${smokeKind(state).one}` : going(holding) ? HAND_WORD[holding][0].toUpperCase() + HAND_WORD[holding].slice(1) : '';
     panel.textContent = `${s.couch ? 'On the couch by the fire drum' : s.tub ? `Soaking in ${s.tub.replace(/^The /, 'the ')}` : s.bench ? s.bench : s.picnic ? 'At the picnic' : s.chair ? `In your ${CHAIRS[s.chair].name}` : 'Sat on the ground'}${state.settings.daynight ? ` · ${hhmm(state.clock)}` : ''}`
       + (s.cook ? ` · ${BREWERS[s.cook.what] ? `${BREWERS[s.cook.what].name}: ${brewStep(s.cook.what, s.cook.t / s.cook.T) && BREWERS[s.cook.what].steps.find(q => q[0] === brewStep(s.cook.what, s.cook.t / s.cook.T)[0])[2]}` : `${(SNACKS[s.cook.what] ?? COFFEES[s.cook.what]).name} cooking`}… ${Math.ceil(s.cook.T - s.cook.t)} s` : '')
-      + (both ? ` · ${both} in hand` : '') + (offered ? ` · ${offered.o.label}: ${X} takes it` : mateBy ? ` · ${X} talks to ${mateBy.r.name}${rest}` : ` · ${gear.hand === 'kendama' && !s.cook && !fingers() ? `${aim.pad ? 'R2' : 'F'} plays kendama · ` : ''}${BAG} the bag${fingers() ? '' : ` · ${aim.pad ? 'd-pad ←' : 'G'} your phone`}${rest}`);
-    panel.style.display = cellUI.up ? 'none' : 'block';
+      + (both ? ` · ${both} in hand` : '') + (s.camp && !offered && !mateBy ? ` · ${X} ${bedtime() ? 'turns in for the night' : 'held lets the evening go by'}` : '') + (offered ? ` · ${offered.o.label}: ${X} takes it` : mateBy ? ` · ${X} talks to ${mateBy.r.name}${rest}` : ` · ${gear.hand === 'kendama' && !s.cook && !fingers() ? `${aim.pad ? 'R2' : 'F'} plays kendama · ` : ''}${BAG} the bag${fingers() ? '' : ` · ${aim.pad ? 'd-pad ←' : 'G'} your phone`}${rest}`);
+    if (s.camp) {                                    // in camp the words go after a while, and come back at bed time or when you touch something
+      const bed = bedtime(), still = !aim.act && !aim.r3 && !bagKey && !offered && !mateBy && !s.cook;
+      s.quiet = still && bed === s.bed ? (s.quiet || 0) + dt : 0; s.bed = bed;
+      panel.textContent = s.cook || offered || mateBy ? panel.textContent : `${s.bench}${state.settings.daynight ? ` · ${hhmm(state.clock)}` : ''} · ${X} ${bed ? 'turns in for the night' : 'held lets the evening go by'} · ${BAG} the bag${fingers() ? '' : ` · ${aim.pad ? '✕' : 'Space'} gets up`}`;
+    }
+    panel.style.display = cellUI.up || s.quiet > 7 ? 'none' : 'block';
     const act = aim.act && !wasAct, up = aim.a && !wasA, play = gear.hand === 'kendama' && !s.cook && ((aim.r2 && !mode.wasR2) || (aim.use && !mode.wasUse));   // sat down with the kendama in hand: up you get, and play
     mode.wasR2 = aim.r2; mode.wasUse = aim.use;
     if (aim.pad && aim.dpx < 0 && !(mode.wasDpx < 0) && phone && !s.cook?.hands) { mode.wasDpx = aim.dpx; phone(); return; }
@@ -5703,7 +5812,8 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     if (act && offered) { if (offered.v) offered.v.pending = null; else round.o = null; takeRound(offered.r, offered.o, offered.v); }
     else if (act && speech.more(!mateBy)) speech.next();
     else if (act && mateBy) talkWith(mateBy.r);
-    else if (up) { if (s.cook) toast('Something is on the stove: it is done in a moment.', 2); else { standUp(); toast('Up again.', 1.5); } }
+    else if (act && s.camp && bedtime()) { if (s.cook) toast('Something is on the stove: it is done in a moment.', 2); else { wasA = wasAct = true; turnIn(); return; } }
+    else if (up) { if (s.cook) toast('Something is on the stove: it is done in a moment.', 2); else { const quiet = s.camp; standUp(); if (!quiet) toast('Up again.', 1.5); } }
     else if (bagKey && !wasBag) openBag();
     wasA = aim.a; wasB = aim.b; wasAct = aim.act; wasBag = bagKey;
     mode.wasJump = !!aim.jump;
@@ -5849,11 +5959,16 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
   function nightTiles() {
     const p = me.position, kit = pitchable(), night = sleepy(state.clock, state.settings.daynight, state.year) && state.settings.daynight;
     const tent = kit && campSpot(), stars = campSpot(undefined, false), site = siteAt(p.x, p.z, 14);
+    const own = campHere(state, MAP_ID), here = own && own.pieces.some(q => Math.hypot(q.x - p.x, q.z - p.z) < 20);
     const out = [
-      kit && { icon: '⛺', name: 'Make camp', note: tent.why || `${site?.name ?? 'Right here'}: pitch the ${SHELTERS[kit].name}${tent.wood ? ', a fire going' : ''}, sleep till morning`, go: !tent.why && (() => startCamp()) },
+      (here && pitching.bed() || (site && mode?.seat?.camp)) && night && { icon: '🌙', name: 'Turn in', note: 'To bed in your camp, till morning', go: turnIn },
+      { icon: '🏕️', name: here ? 'Move camp about' : 'Set up camp', note: here ? 'Pick things up, put them down somewhere better, or add to it' : `By hand, where you like: ${pitching.pieces().length ? 'the camp you left standing is packed up when you put the first thing down' : 'tent, fire, log, blanket, lantern'}. It stays up till you pack it`, go: () => { if (own && !here) { strikeOld(); save(); } setCamp(); } },
+      own && { icon: '🎒', name: 'Pack up camp', note: here ? 'All of it, back in the bags' : 'The camp you left standing on this island', go: () => pitching.packUp() },
+      kit && { icon: '⛺', name: 'Quick camp', note: tent.why || `${site?.name ?? 'Right here'}: pitch the ${SHELTERS[kit].name}${tent.wood ? ', a fire going' : ''}, sleep till morning`, go: !tent.why && (() => startCamp()) },
+      !kit && hasKit(state) && packed(state, carry()) && { icon: '⛺', name: 'Quick camp', note: `${packed(state, carry())} By hand you can still set it up` },
       { icon: '🌌', name: 'Sleep under the stars', note: stars.why || `${camp(state).bag ? 'In your sleeping bag' : 'On a bed of leaves'} by ${stars.own ? 'your fire' : stars.wood ? 'a fire' : 'no fire (no wood)'}: a rougher night than a tent`, go: !stars.why && (() => startCamp({ stars: true })) },
       !ownFire && { icon: '🔥', name: 'Make a fire', note: (state.wood || 0) >= FIRE_WOOD ? `${FIRE_WOOD} armfuls of your ${state.wood}, in front of you · ${fireable(p.x + Math.sin(me.rotation.y) * 1.5, p.z + Math.cos(me.rotation.y) * 1.5) || 'sit by it to cook a fish and sleep'}` : `It takes ${FIRE_WOOD} armfuls of wood: you have ${state.wood || 0}`, go: (state.wood || 0) >= FIRE_WOOD && lightFire },
-      ownFire && byFire(6) && { icon: '🪵', name: 'Put wood on the fire', note: state.wood > 0 ? `${Math.round(ownFire.left / 60)} min of fire left · ${woodSay()}` : 'No wood in the bag', go: state.wood > 0 && stokeFire },
+      ownFire && !ownFire.kept && byFire(6) && { icon: '🪵', name: 'Put wood on the fire', note: state.wood > 0 ? `${Math.round(ownFire.left / 60)} min of fire left · ${woodSay()}` : 'No wood in the bag', go: state.wood > 0 && stokeFire },
       ownFire && byFire(6) && { icon: '💧', name: 'Put the fire out', note: 'Drowned and stirred: leave no trace', go: () => putOutFire('Fire out, drowned and stirred.') },
       { icon: '🌿', name: 'Pick up sticks', note: (state.wood || 0) >= WOOD_MAX ? `The bag is full of wood (${WOOD_MAX})` : firewood(p.x, p.z) ? `Dead wood under the trees: ${GATHER.wood} armfuls · ${woodSay()} now` : 'None here: sticks lie under the trees', go: firewood(p.x, p.z) && (state.wood || 0) < WOOD_MAX && gatherWood },
       state.tools?.axe && { icon: '🪓', name: 'Axe', note: 'In hand, walk up to a tree and use it (R2, F or a click) to fell it for firewood', hand: () => { gear.hand = 'axe'; }, on: gear.hand === 'axe', go: () => { gear.hand = 'axe'; chopTree(); } },
@@ -6626,7 +6741,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     openShop: sign => { const d = DOORS.find(q => q.sign === sign); if (d) openStreetShop(d); },   // a counter of a street's, by its name (slackfolk.js)
     takeRope: h => { if (mode?.kind === 'foot') takeRope(h); },   // for poking at from the browser console
     discHole: () => mode?.kind === 'disc' ? mode.hole : null,   // which hole of the course is being played, from 0 (the second story's caddie, second/ch6posts.js)
-    game: () => mode?.para ? 'para' : mode?.kind === 'foot' && mode.seat ? 'seat' : mode?.kind ?? null,   // touch.js: which game's buttons the on-screen grid shows
+    game: () => mode?.para ? 'para' : mode?.kind === 'foot' && mode.seat ? 'seat' : mode?.pitch ? 'pitch' : mode?.kind ?? null,   // touch.js: which game's buttons the on-screen grid shows
     rollOne: what => startRoll(what),   // for poking at from the browser console
     seat: b => { BENCHES.push(b); return () => { const i = BENCHES.indexOf(b); if (i >= 0) BENCHES.splice(i, 1); }; },   // one more bench to sit on, { x, z, a, n }, for as long as it is there (second/samebench.js); returns what takes it away
     hangOn: () => { if (mode?.kind === 'foot') mode.hang = { a: null }; },   // the same
@@ -6756,7 +6871,8 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     under: () => mode?.kind !== 'camp' || !mode.sleep?.abed ? null : mode.room || mode.bothy || mode.home ? 'roof' : ['tent', 'bivy', 'tarp'].includes(mode.shelter) ? 'tent' : null,
     fireAt: () => fireG.visible && fireBurn > 0 ? [fireG.position.x, fireG.position.y + 0.7, fireG.position.z, fireBurn] : null,
     // Your camp's fire, for friends who turn up at it (main.js): { x, z, sleep } or null.
-    campFire: () => mode?.kind === 'camp' && !mode.home && !mode.room ? { x: fireG.position.x, z: fireG.position.z, sleep: !!mode.sleep, morning: mode.morning } : null,
+    lamps: () => pitching.lamps(),               // your lanterns, for their light (main.js firesNow)
+    campFire: () => mode?.kind === 'foot' && mode.seat?.camp && ownFire ? { x: ownFire.x, z: ownFire.z, sleep: false, morning: false } : mode?.kind === 'camp' && !mode.home && !mode.room ? { x: fireG.position.x, z: fireG.position.z, sleep: !!mode.sleep, morning: mode.morning } : null,
     bring: () => !afoot || bikeHere(),   // on foot (or picked from a card opened on foot): the bike brought to where you stand and you on it (false if there's no room)
     hangWith,                      // hang out with a rider stopped beside you (riders.js): hangWith(rider, done(result))
     playKendama(at) { afoot = stays = true; startKendama(at); },   // straight into it at { x, z, facing }, and stood there on foot once it is put away (kenmode.js)
@@ -6780,8 +6896,9 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       const fish = fishHere(), oru = speed() < 1.5 ? boatOffer?.(bike.x, bike.z) : null;
       if (fish) out.push({ label: 'go fishing', note: fish.note, where: `Off the bike: ${fish.where}`, go: () => startFishing(fish.spot) });
       if (oru) out.push({ label: 'launch the Oru', note: oru.note, where: `Off the bike: ${oru.where}`, go: oru.go });
-      const site = speed() < 1 && !hasKit(state) && siteAt(bike.x, bike.z, 14);
-      if (site) out.push({ label: `read the sign at ${site.name}`, note: 'Campers welcome. Bring a shelter and a sleeping bag: the co-op and the workshops with coffee sell them', go: () => toast(`${site.name}: a fire ring, benches and a woodpile. Bring a tent, tarp or bivy and a sleeping bag, and room in your bags to carry them.`, 7) });
+      const site = speed() < 1 && siteAt(bike.x, bike.z, 14);
+      if (site) out.push({ label: `sit by the fire at ${site.name}`, note: 'It is laid ready. Nothing to bring', where: 'Off the bike', go: sitAtSite });
+      if (site && !hasKit(state)) out.push({ label: `read the sign at ${site.name}`, note: 'Campers welcome. Bring a shelter and a sleeping bag: the co-op and the workshops with coffee sell them', go: () => toast(`${site.name}: a fire ring, benches and a woodpile. Bring a tent, tarp or bivy and a sleeping bag, and room in your bags to carry them.`, 7) });
       return out;
     },
     // Hopping off, as words for the prompt ('' while rolling), as a card's row (always on Triangle or 2), and added to the
@@ -6810,6 +6927,8 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       if (mode.kind === 'foot' && mode.bag) { mode.bag = false; bagShow(false); return true; }
       if (mode.kind === 'foot') {                // by the bike: on it. Away from it, Skate 3 style, it comes to you (a setting)
         if (mode.mount) return true;
+        if (mode.pitch) { pitchOver(); return true; }
+        if (mode.seat?.camp && !mode.seat.cook) { standUp(); return true; }
         if (toBike() < 2.2) { mountUp(); return true; }
         if (callMode() === 'skate' && call) return callBike(), true;   // ◯ on a controller (Esc stays the settings; B tapped does it on keys)
         toast(`Walk back to the bike to get on: it's ${US.far(toBike())} off.${callMode() === 'hold' ? ` Or hold B, or L2 with your hands free, to bring it here.` : ''} Or Settings › Back to the bike.`, 3);
@@ -6888,13 +7007,13 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       if (cellUI.up && cellAway()) cellUI.hide();
       if (cellUI.up) { mouseHeld = mouseAim = false; aim = cellUI.frame(dt, aim); wasDpy = aim.dpy; } else aim = handTakes(handPad(aim));
       if (tricks.step(!!aim.style, !!dragNow())) aim = { ...aim, style: false };   // during a drag, □ or R is the smoke tricks'
-      let words = mode.room ? '' : mode.kind === 'work' ? workHelp(aim.pad, fingers()) : mode.kind === 'golf' ? golfHelp(aim.pad, fingers()) : mode.kind === 'fish' ? fishing.help(aim.pad) : mode.kind === 'club' ? gunClub.help(aim.pad, fingers()) : mode.kind === 'paint' ? paint.help(aim.pad, fingers()) : mode.kind === 'film' ? film.help(aim.pad) : mode.kind === 'shoot' ? shootHelp(aim.pad, sling().type, owned().length > 1, fingers()) : (CONTROLS[mode.kind === 'foot' && mode.seat ? 'sit' : mode.kind]?.[aim.pad ? 1 : fingers() ? 2 : 0] ?? CONTROLS[mode.kind]?.[0] ?? '').replace('packs up camp', mode.home ? 'gets up' : 'packs up camp');
+      let words = mode.room || mode.kept !== undefined ? '' : mode.kind === 'work' ? workHelp(aim.pad, fingers()) : mode.kind === 'golf' ? golfHelp(aim.pad, fingers()) : mode.kind === 'fish' ? fishing.help(aim.pad) : mode.kind === 'club' ? gunClub.help(aim.pad, fingers()) : mode.kind === 'paint' ? paint.help(aim.pad, fingers()) : mode.kind === 'film' ? film.help(aim.pad) : mode.kind === 'shoot' ? shootHelp(aim.pad, sling().type, owned().length > 1, fingers()) : (CONTROLS[mode.kind === 'foot' && mode.seat ? 'sit' : mode.kind]?.[aim.pad ? 1 : fingers() ? 2 : 0] ?? CONTROLS[mode.kind]?.[0] ?? '').replace('packs up camp', mode.home ? 'gets up' : 'packs up camp');
       if (words && SIDE_GAMES.includes(mode.kind) && HANDS.some(have))
         words += aim.pad ? ` · L3 ${handNow() === 'smoke' ? 'drag' : handNow() === 'snack' ? 'bite' : 'sip'} (held: more)${HANDS.filter(going).length > 1 ? ' · d-pad ↑ ↓: the other one' : ''}` : fingers() ? `${have('beer') ? ' · Sip' : ''}${have('smoke') ? ' · Drag' : ''}${have('snack') ? ' · Bite' : ''} (held for more)` : `${HANDS.some(have) ? ' · held, a sip or drag goes on' : ''}${have('beer') ? ' · V sip' : ''}${have('smoke') ? ' · N drag' : ''}${have('snack') ? ' · Y bite' : ''}${have('coffee') ? ' · T coffee' : ''}`;
       if (help.textContent !== words) help.textContent = words;   // written only when it changes: a new text node every frame is a layout every frame
       // On a touch screen the buttons say what they do and the line lies across a small view: it goes after twelve seconds of a game. The kendama's goes on any: it lies over the hand that catches the tama.
       if (helpOf !== mode.kind) { if (mode.kind === 'foot' && helpOf !== 'work') state.settings.footTold = (state.settings.footTold || 0) + 1; helpAge = mode.kind === 'foot' && helpOf === 'work' ? 99 : 0; helpOf = mode.kind; } else helpAge += dt;   // on foot, only for a few seconds, the first few times
-      help.style.display = help.textContent && !(mode.kind === 'foot' && (mode.bag || mode.hangout || mode.para || mode.play)) && !((fingers() && !aim.pad || mode.kind === 'paint' || mode.kind === 'kendama' || mode.kind === 'foot' || gunClub.field()) && helpAge > (mode.kind === 'foot' ? ((state.settings.footTold || 0) > 5 ? 0 : 9) : 12)) ? 'block' : 'none';   // the open bag has its own keys
+      help.style.display = help.textContent && !(mode.kind === 'foot' && (mode.bag || mode.hangout || mode.para || mode.play || mode.pitch || mode.seat?.camp)) && !((fingers() && !aim.pad || mode.kind === 'paint' || mode.kind === 'kendama' || mode.kind === 'foot' || gunClub.field()) && helpAge > (mode.kind === 'foot' ? ((state.settings.footTold || 0) > 5 ? 0 : 9) : 12)) ? 'block' : 'none';   // the open bag has its own keys
       turnMills(dt);
       if (mode.kind !== 'golf') { golfClock += dt; golfLooks.frame(golfClock, dt, camera.position); }
       if (mode.kind !== 'foot') footUI(false);
@@ -6918,6 +7037,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       if (mode && SIDE_GAMES.includes(mode.kind)) sideFrame(dt, aim);   // L3 sips or drags everywhere; on foot L1 runs
       else if (mode?.kind !== 'break') meter.style.display = 'none';
       fireNow(dt);
+      pitching.tick(dt, nightNow());
       if (mode && me.visible) {
         poseMe(); wispAt(me, meSmoke?.tip, dt);
         if (hotMug > 0) {                          // a mug just off the stove steams for a while
@@ -6939,6 +7059,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       if (KENDAMA) out.push({ x: KENDAMA.x, z: KENDAMA.z, color: '#d97706', icon: '🪀', kind: 'games', label: full && `Kendama ${DAMA.spot ? `at ${DAMA.spot.title.replace(/^The /, 'the ')}` : 'by the water'} (${kendamaDone(state).length}/${TRICKS.length})` });
       for (const t of TABLES) out.push({ x: t.x, z: t.z, color: '#7c3aed', icon: '🎲', kind: 'games', label: full && `Dominoes with ${t.rival} at ${t.name}${state.dominoes ? ` (won ${state.dominoes.won}, lost ${state.dominoes.lost})` : ''}` });
       if (SHOP) out.push({ x: SHOP.x, z: SHOP.z, color: '#15803d', icon: '🏪', kind: 'shop', label: full && `${SHOP.name}: beer, cigarettes, snacks, coffee, papers and pipes` });
+      { const own = pitching.where(); if (own) out.push({ x: own.x, z: own.z, color: '#d97706', icon: '🏕️', kind: 'camp', label: full && 'Your camp' }); }
       for (const c of CAMPSITES) out.push({ x: c.x, z: c.z, color: '#a16207', icon: '⛺', kind: 'camp', label: full && `${c.name}${camp(state).sites.includes(c.key) ? ' · slept here' : ` · first night pays ${SITE_PAY} caps`}` });
       out.push(...gunClub.marks(full), ...paint.marks(full));
             if (RANGE && run && !run.turned) out.push({ x: RANGE.turn[0], z: RANGE.turn[1], color: '#dc2626', guide: true, kind: 'goal', label: full && 'Flag' });
@@ -6978,7 +7099,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     cell: cellUI,
     phoned: () => { if (mode?.kind === 'foot') { bod.call = 0; } sound.dial?.(); },   // your phone out, dialled and to your ear (main.js's phone)
     reachDown: () => { if (mode?.kind === 'foot') reachDown(); },   // picking something up off the ground as you walk by (main.js)
-    poking: () => ({ bod, me, meDo, dressed, mode, startBreak, ownFire, lightFire, gatherWood, chopTree, startCamp, sitHere, startCook, stokeFire, startHammock, hotbar, bikeHere, openBag, putCan, quick, shots, loosed, loose }),     // for poking at from the browser console
+    poking: () => ({ pitching, setCamp, turnIn, sitCamp, sitAtSite, bod, me, meDo, dressed, mode, startBreak, ownFire, lightFire, gatherWood, chopTree, startCamp, sitHere, startCook, stokeFire, startHammock, hotbar, bikeHere, openBag, putCan, quick, shots, loosed, loose }),     // for poking at from the browser console
     hotKey, hotUp, bagTiles: () => { const was = mode; mode ??= {}; try { return bagPages(); } finally { mode = was; } },   // as in the bag, on the bike too
     inHand: () => gear.hand,
     // Smoking while riding (main.js, every riding frame): press is N or L3. The first lights one (the rest of the
