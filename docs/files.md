@@ -177,6 +177,9 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/shotspots.js`, `src/shotMesh.js` | The shooting stands of the story's six islands, each a scene of its own, laid last (no rendering; docs/shooting.md); how they look, one draw call a stand. |
 | `src/beachspots.js`, `src/beachMesh.js` | The swimming beach by a rope swing on each of the story's six islands, laid last (no rendering; docs/water.md); how it looks, one draw call. |
 | `src/campspots.js`, `src/campMesh.js` | What somebody built at each camp of the story's six islands, laid last (no rendering; docs/nights.md); how it looks, one draw call a camp. |
+| `src/oldline.js`, `src/oldlineMesh.js`, `src/oldlinePlay.js` | Clearanceville's old railway (docs/old-line.md). oldline.js, no rendering: where everything is along it, the viaduct, how a signal moves; how it looks; the signals clearing for you, the people, what there is to do. |
+| `src/leftThings.js`, `src/leftMesh.js` | What people left on every island: where and what, laid last (no rendering); how it looks, and the letters cut and pencilled. |
+| `tools/leftspots.mjs` | Finds empty ground with a view for what people left (`MAP=redwood node tools/leftspots.mjs`, half a minute); `emptyGround` asks what is within reach of a place, for check.mjs too. |
 | `src/modern.js`, `src/modernspots.js` | The concrete, glass and turf buildings: how big everything in each kind is, what is stood on, ridden and sat on, laid last (no rendering; docs/modern.md); and where they stand, written by `tools/modernspots.mjs`. |
 | `src/modernMesh.js`, `src/modernLife.js` | How those look, one draw call each; their lamps, their snow, and who lives in one. |
 | `tools/modernspots.mjs`, `tools/wholeland.mjs` | What finds their places (what each island gets and why is its `WISH`), and the whole land laid as main.js lays it, read out of main.js, for a tool that puts something down after all the rest. |

@@ -216,6 +216,9 @@ import { createLetterbox } from './horsepost.js';
 import { layHorsePlaces, COURSES as HORSE_PLACES } from './horsecourse.js';
 import { layBoxes } from './boxspots.js';
 import { layHobbyTowns, hobbyWays, HOBBY } from './hobbyTowns.js';
+import { layOldLine, OLD } from './oldline.js';
+import { layLeft, LEFT } from './leftThings.js';
+import { drawLeft } from './leftMesh.js';
 import { layHalfStep, halfStepWays, HALF } from './halfstep.js';
 import { layDiscs } from './discholes.js';
 import { layDama } from './damaspots.js';
@@ -366,7 +369,9 @@ layModern(world, SECOND && !IN_STORY);   // and the glass houses, umbrellas, wat
 layGardens(world, SECOND && !BARE);   // and the gardens (gardens.js)
 layArt(world, SECOND && !IN_STORY);   // and the sculptures, out in the country and seen from the trails (art.js)
 layTrade(SECOND);        // the bike shops with a stock of their own and the makers' sheds, added to the end of WORKSHOPS (trade.js): in Explore
-if (!SECOND || BARE) layLights(world);   // and very last the rooms made for looking at light, and the paths to them (lightworks.js)
+if (!SECOND || BARE) layLights(world);   // and the rooms made for looking at light, and the paths to them (lightworks.js)
+if (!SECOND || BARE) layOldLine(world);   // and Clearanceville's old railway gets back what was left of it: its signals, its stations, its viaduct (oldline.js)
+if (!SECOND || BARE) layLeft(world);   // and last, what people left: a bench, a boot, a doorway (leftThings.js)
 if (SECOND) boxes.fill(boxes.BOXES.filter(b => !b.lock));   // (no locked ones in a told story or Story mode, which have no favors to earn a key by)
 dress(state);            // and what lies in them is what a story has by now (loot.js)
 layStations(world, STATION, SECOND && !BARE);   // and each island's railway goes on from its station, over the sea or into a hill (stations.js)
@@ -3424,6 +3429,11 @@ const sculpture = ART.all.length ? (await import('./artFolk.js')).createArt({ sc
   sound, layer: MIRROR, toast: (...a) => toast(...a), earn: (...a) => earn(...a), save: () => save(), sit: s => activities.seat(s), story: SECOND,
   me: () => activities.walker()?.position ?? bike, sat: () => activities.sat(), ice: (x, z) => { const i = world.waterAt(x, z); return i >= 0 && world.iced(i); } }) : null;
 if (sculpture) { activities.seats.push(...ART.all.flatMap(o => o.seats)); window.sculpture = sculpture; }
+// Clearanceville's old railway (oldlinePlay.js): the signals that clear for you, the people at its stops, what there is to do there.
+const gapLine = OLD.on ? (await import('./oldlinePlay.js')).createOldLine({ scene, state, sound, activities, mirror: MIRROR, toast: (...a) => toast(...a), save: () => save(), say: (name, words) => toast(`${name}: “${words}”`, 1.6 + words.length * 0.05), me: () => activities.walker()?.position ?? bike }, OLD) : null;
+if (gapLine) window.gapLine = gapLine;
+const leftThere = LEFT.list.length ? drawLeft(LEFT, (x, z) => world.height(x, z, false)) : null;   // what people left lying about, on every island
+if (leftThere) { scene.add(leftThere.all); for (const s of LEFT.seats) activities.seats.push(s); window.leftThere = leftThere; }
 // The short cuts people have worn, yours once you have been down one, and their boards (ways.js).
 const shortCuts = SHORT.length ? createWays({ state, sound, toast: (...a) => toast(...a), earn: (...a) => earn(...a), save: () => save() }) : null, wayBoards = shortCuts && createWayBoards({ scene, world, ways: shortCuts });
 if (shortCuts) window.shortCuts = { ways: shortCuts, SHORT, wayBoards };
@@ -3653,7 +3663,7 @@ const stationLife = window.stationLife = !SECOND && railStation ? (await import(
 const hangouts = createHangouts(riders), hubLooks = createHubLooks({ scene, world, HUBS, WOODS, ground: bareAt, more: [...ourTown?.fires ?? [], ...lastChair?.fires ?? []] });
 const motelLooks = createMotelLooks({ scene, MOTELS, ground: bareAt });
 // The light every lit window lays on the street, but Homespoke's own houses', which lay theirs themselves (windowlight.js).
-windowLight = createWindowLight([...townLights.flatMap(t => t.spills ?? []), ...(houses?.all ?? []).map(a => Object.assign(a.g, { userData: Object.assign(a.g.userData, { b: a.b }) })), ...motelLooks.spills, ...lastChair?.groups ?? [], ...hobbyTowns?.spills() ?? [], ...modern?.spills() ?? [], ...railStation ? [railStation.parts[0]] : []], [...townLights, ...harbour, motelLooks].flatMap(t => t.glints ?? []));
+windowLight = createWindowLight([...townLights.flatMap(t => t.spills ?? []), ...(houses?.all ?? []).map(a => Object.assign(a.g, { userData: Object.assign(a.g.userData, { b: a.b }) })), ...motelLooks.spills, ...lastChair?.groups ?? [], ...hobbyTowns?.spills() ?? [], ...modern?.spills() ?? [], ...gapLine?.spills() ?? [], ...railStation ? [railStation.parts[0]] : []], [...townLights, ...harbour, motelLooks].flatMap(t => t.glints ?? []));
 scene.add(windowLight.group, windowLight.small.group); window.windowLight = windowLight;
 const rounds = window.riderRounds = createRounds(riders, { poses, hour: () => goingHour(), on: () => !SECOND && !learning(state) });      // Kai at dawn on a hill, June at the café by seven (rounds.js)
 let hourWas = null;
@@ -3773,10 +3783,10 @@ function smokeNow(dt) {
 const tmpLight = new THREE.Color(), tmpHub = new THREE.Vector3();
 // The riders go on (riders.js), riding or off the bike: the ones by you keep having theirs and the rest ride on.
 function stepRiders(dt) {
-  const was = world.VIADUCT ? world.feetAt(null) : null;   // with you up on the railway, the riders on the lanes under it stay on them
+  const was = world.VIADUCT || OLD.on ? world.feetAt(null) : null;   // with you up on the railway, the riders on the lanes under it stay on them; and with you on the river, the ones on the viaduct over it
   riderEvents(riders.step(dt, { x: bike.x, z: bike.z, v: Math.hypot(bike.vx, bike.vz), heading: bike.heading }));
   drawRiders(dt);
-  if (world.VIADUCT) world.feetAt(was);
+  if (world.VIADUCT || OLD.on) world.feetAt(was);
 }
 // Another rider's whole bike and body, drawn while you ride. In one go it held a frame up by 60 to 70 ms on an M3 (2026-12-26), so it is made
 // one at a time, for BUILD_MS a frame, and what stood for them till then stays up meanwhile. Within 50 ft of you it is made at once.
@@ -4705,7 +4715,7 @@ function placeOnFoot(x, z) {
   const cosy = cozy?.here(x, z)[0] ?? gardens?.here(x, z)[0];
   if (cosy) return { ...put(cosy.name, cosy.say, cosy.go), shop: cosy.shop, shopSay: cosy.shopSay };
   if (HOBBY.top && Math.hypot(HOBBY.top.wall.x - x, HOBBY.top.wall.z - z) < 4 && boardShop(x, z)) return put('The board shop', 'looks at boards and wheels', () => boardCounter());
-  const townie = hobbyTowns?.here(x, z)[0];
+  const townie = (hobbyTowns ?? gapLine)?.here(x, z)[0];
   if (townie) return put(townie.name, townie.say, townie.go);
   const host = modern?.here(x, z)[0];
   if (host) return put(host.name, host.say, host.go);
@@ -5973,6 +5983,7 @@ function mapMarks(full) {
   if (gardens) marks.push(...gardens.marks().filter(m => full ? fog.seen(m.x, m.z) : Math.hypot(m.x - H.x, m.z - H.z) < 250));
   if (hobbyTowns && !SECOND) marks.push(...hobbyTowns.marks());
   if (sculpture && full && !SECOND) marks.push(...sculpture.marks());
+  if (gapLine && !SECOND) marks.push(...gapLine.marks());
   if (lastChair && full) marks.push(...lastChair.marks());
   for (const s of world.SEGMENTS) {
     marks.push({ x: s.pts[0], z: s.pts[1], color: state.golds.includes(s.name) ? '#f2c531' : s.name in state.best ? '#9ca3af' : '#3b82f6', kind: 'sprint',
@@ -7241,6 +7252,7 @@ function offersHere() {
   if (slow && out && hobbyTowns) for (const o of hobbyTowns.here(bike.x, bike.z)) add(o.label, o.go, { direct: true, where: o.name });
   if (slow && out && modern) for (const o of modern.here(bike.x, bike.z)) add(o.label, o.go, { direct: true, where: o.name });
   if (slow && out && sculpture) for (const o of sculpture.here(bike.x, bike.z)) add(o.label, o.go, { direct: true, where: o.name });
+  if (slow && out && gapLine) for (const o of gapLine.here(bike.x, bike.z)) add(o.label, o.go, { direct: true, where: o.name });
   if (slow && out && boardShop(bike.x, bike.z)) add('look at boards and wheels', () => boardCounter(), { where: 'The board shop', note: BENCH_NOTE });
   // In a lift's station the lift comes next, over a sprint too; fishing and the like wait until you are out of it.
   const lines = v < 3 ? liftsNear(bike.x, bike.z) : [];
@@ -7604,6 +7616,8 @@ renderer.setAnimationLoop(now => {
   hobbyTowns?.frame(dt, { night: nightNow, clock: state.clock, snowAt: (x, z) => look.at(x, z).snow, eye: camera.position });
   modern?.frame(dt, { night: nightNow, clock: state.clock, snowAt: (x, z) => look.at(x, z).snow, eye: camera.position });
   sculpture?.frame(dt, { eye: camera.position, wind: bike.wind ?? [0, 0], month: look.t, night: nightNow, clock: state.clock, day: state.year, free: !second?.holds, snowAt: (x, z) => look.at(x, z).snow, light: mirrorLight() });
+  gapLine?.frame(dt, { night: nightNow, clock: state.clock, snowAt: (x, z) => look.at(x, z).snow, eye: camera.position, month: (state.year + 2) % 12 });
+  leftThere?.frame({ eye: camera.position, month: (state.year + 2) % 12, day: week(state).n, night: nightNow, snowAt: (x, z) => look.at(x, z).snow });
   smallPlay?.frame(dt, { at: here(), eye: camera.position, dark: nightNow, flying: activities.playing() === 'kite' });
   smallLife(dt, now);
   { const at = activities.walker()?.position ?? bike; gapBridges.frame(now / 1000, at.x, at.z, Math.hypot(...(bike.wind ?? [0, 0]))); }   // a rope bridge stirs
