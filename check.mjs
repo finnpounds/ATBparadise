@@ -4268,6 +4268,19 @@ if (OPEN.includes(MAP_ID)) {
   expect(wall - 0.55 >= 2.2, 'photos: the garage wall is too narrow for four pictures each side of the door');
 }
 
+// The start menu's Kendama (justken.js): what is learned there is learned in Explore too, the better of the two kept either way, and Explore's save is never made out of nothing.
+{
+  const J = await import('./src/justken.js'), store = m => ({ m, getItem: k => m[k] ?? null, setItem(k, v) { m[k] = v; } });
+  const home = store({ 'altbike.rider~2': JSON.stringify({ caps: 40, build: { frame: 'x' }, kendamaDone: ['big'], kendamaBest: { line: 5, mosh: 2 }, settings: { volume: 0.2, longStory: true }, skills: { n: { spike: 3 }, down: ['spike'], on: { id: 'putt' }, hung: [] } }) });
+  const here = { caps: 7, kendamaDone: [], settings: {} };
+  J.bring(home, here, '~2', true);
+  expect(here.kendamaDone.join() === 'big' && here.kendamaBest.line === 5 && here.settings.volume === 0.2 && !here.settings.longStory && here.skills.n.spike === 3 && !here.skills.on && here.caps === 7, 'the kendama page does not start with what you know');
+  here.kendamaDone.push('small'); here.kendamaBest = { line: 4, mosh: 30 }; here.caps = 9; here.skills.n.spike = 5;
+  J.send(home, here, '~2'); J.send(home, here, '~2');
+  const r = JSON.parse(home.m['altbike.rider~2']);
+  expect(r.kendamaDone.join() === 'big,small' && r.kendama === 2 && r.kendamaBest.line === 5 && r.kendamaBest.mosh === 30 && r.caps === 42 && r.build.frame === 'x' && r.skills.n.spike === 5 && r.skills.on.id === 'putt' && r.settings.longStory, 'what was learned on the kendama page does not come home, or something else is changed');
+  const none = store({}); J.bring(none, here, '', true); J.send(none, here, ''); expect(!Object.keys(none.m).length, 'the kendama page makes a save out of nothing');
+}
 // One bike across every map: old saves (a bike on each map) become one rider the first time, which then rides from map to
 // map while each map keeps what was found on it. And the train stop on this map is somewhere a bike can get to.
 {
