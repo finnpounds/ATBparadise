@@ -175,6 +175,15 @@ export function checkBoard(say = () => {}) {
       want(bit.bite && !straight0.bite && !away.bite && !square.bite, 'the wheels bite when they should not, or do not when steered with the nose');
       want(bit.turned > straight0.turned + 8 && bit.turned < bit.nose && straight0.turned < 9 && bit.kept > 0.65   /* (a bite took you past the nose, 41 degrees, until Finn, 2026-12-28: hook-ups "change your direction too much") */ && !bit.fell && bit.rough < 0.45, `biting out of a slide: ${bit.turned.toFixed(0)} degrees round (${straight0.turned.toFixed(0)} straightened), ${(bit.kept * 100).toFixed(0)}% kept, roughness ${bit.rough.toFixed(2)}`);
     }
+    // the frame the wheels grip in (2026-12-28): after a big slide on the race wheels it swung your way at up to 435 degrees a second for a frame or two
+    {
+      const open = land(() => 0), fastest = (wheels, lean) => { const b = boardAt(open, 0, 0, 0, 13.4, { board: 'downhill', wheels }), st = {}; let chi = b.chi, pk = 0;
+        for (let t = 0; t < 3.2; t += DT) { step(b, { ...NONE, lean, slide: trigger(st, t > 0.6 && t < 1.6 ? 1 : 0, lean, b) }, DT, open); const d = Math.abs(Math.atan2(Math.sin(b.chi - chi), Math.cos(b.chi - chi))) / DT / D; chi = b.chi; if (t >= 1.6) pk = Math.max(pk, d); }
+        return pk; };
+      const pks = ['race', 'freeride'].flatMap(w => [0, 0.8].map(lean => ({ w, lean, pk: fastest(w, lean) })));
+      say('Letting go of a full R2 slide from 30 mph, the fastest your way swings: ' + pks.map(r => `${r.w} wheels${r.lean ? ', leaning' : ''} ${r.pk.toFixed(0)}`).join('; ') + ' degrees a second');
+      for (const r of pks) want(r.pk < 66, `the ${r.w} wheels gripping after a full slide${r.lean ? ', leaning' : ''} swing you at ${r.pk.toFixed(0)} degrees a second`);
+    }
     // the lean stick alone (Finn, 2026-12-27: "twitchy and weird and kind of out of control"): right over, held, is a carve the wheels hold at every speed
     {
       const open = land(() => 0), over = (board, mph) => { const b = boardAt(open, 0, 0, 0, mph / MPH, { board }); let g = 0, off = 0, loose = false, t9 = 0; const gs = []; for (let t = 0; t < 1.5; t += DT) { step(b, { ...NONE, lean: 1 }, DT, open); const a = Math.hypot(b.ax, b.az) / 9.81; gs.push(a); g = Math.max(g, a); off = Math.max(off, Math.abs(angle(b)) / D); if (b.events.some(e => e.loose)) loose = true; } t9 = gs.findIndex(a => a > 0.9 * gs.at(-1)) * DT; return { g: gs.at(-1), peak: g, off, loose, fell: !!b.fall, t9 }; };
