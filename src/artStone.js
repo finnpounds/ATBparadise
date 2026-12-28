@@ -86,11 +86,11 @@ export function ruled() {
   return new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { ...LIT }, vertexShader: `attribute vec3 aMid, aFace; uniform vec3 sunAt, sky; uniform float bright, dark, low; flat varying vec3 vCol; varying float vFar;
 vec3 hue( float x ) { return clamp( vec3( 1.0 - abs( x - 0.82 ) * 3.6 + max( 0.0, 0.5 - abs( x - 0.02 ) * 5.0 ), 1.0 - abs( x - 0.5 ) * 3.4, 1.0 - abs( x - 0.18 ) * 3.6 ), 0.0, 1.0 ); }
 void main() {
-	vec3 m = ( modelMatrix * vec4( aMid, 1.0 ) ).xyz, n = normalize( mat3( modelMatrix ) * aFace ), v = normalize( cameraPosition - m ), r = normalize( mat3( modelMatrix ) * vec3( aMid.xy, 0.0 ) ); if ( dot( v, n ) < 0.0 ) n = - n;
+	vec3 mid = ( modelMatrix * vec4( aMid, 1.0 ) ).xyz, n = normalize( mat3( modelMatrix ) * aFace ), v = normalize( cameraPosition - mid ), r = normalize( mat3( modelMatrix ) * vec3( aMid.xy, 0.0 ) ); if ( dot( v, n ) < 0.0 ) n = - n;
 	float lit = dot( sunAt, n ) > 0.0 ? 1.0 : 0.35, path = abs( dot( r, sunAt ) + dot( r, v ) ) * 3.1, across = dot( cross( n, r ), sunAt ) + dot( cross( n, r ), v ); vec3 c = vec3( 0.0 );
 	for ( int k = 1; k < 4; k ++ ) { float x = ( path / float( k ) - 0.42 ) / 0.36; if ( x > 0.0 && x < 1.0 ) c += hue( x ) / sqrt( float( k ) ); }
 	vec3 base = sky * ( 0.2 + 0.3 * pow( 1.0 - abs( dot( v, n ) ), 2.0 ) ) + vec3( 0.03 ) + bright * 0.12 * max( 0.0, dot( n, sunAt ) );
-	vCol = base + c * ( ( 0.4 + 1.1 * exp( - across * across * 1.6 ) ) * lit * bright + 0.2 * sky * ( 1.0 - bright ) ) * vec3( 1.0, 0.95 - 0.2 * low, 0.95 - 0.35 * low ); vFar = distance( m, cameraPosition ); gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4( position, 1.0 );
+	vCol = base + c * ( ( 0.4 + 1.1 * exp( - across * across * 1.6 ) ) * lit * bright + 0.2 * sky * ( 1.0 - bright ) ) * vec3( 1.0, 0.95 - 0.2 * low, 0.95 - 0.35 * low ); vFar = distance( mid, cameraPosition ); gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4( position, 1.0 );
 }`, fragmentShader: `uniform vec3 sky; flat varying vec3 vCol; varying float vFar; void main() { gl_FragColor = vec4( mix( vCol, sky, smoothstep( 150.0, 1400.0, vFar ) ), 1.0 );
 	#include <tonemapping_fragment>
 	#include <colorspace_fragment>
