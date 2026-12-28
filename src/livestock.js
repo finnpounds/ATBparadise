@@ -267,8 +267,9 @@ export function createLivestock({ scene, world, bike, herds: found, bye = () => 
     steed: () => { const c = steeds.get('me'); return c && !c.gone ? c : null; }, flare: (at, n, v) => fire.ring(at, n, v), glow: (dark, now) => fire.glow(dark, now),
     befriend(c) { strays.delete(c); Object.assign(c, { pal: PAL, stray: true, f: null, munch: 2.4, state: 'look', still: 0 }); pals.add(c); }, isPal: c => pals.has(c), herds, pack, friend,
     // The catch (main.js horseUnder): the horse that comes. One that is your friend, else your steed (if it is yours to call), else the nearest there is on the island; null with none.
-    catcher(x, z, steed) {
-      const near = l => l.filter(c => !c.small && !c.ridden && !c.lost && !c.gone).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0], pal = near([...pals]); if (pal) return pal;
+    catcher(x, z, steed, own = false) {
+      const near = l => l.filter(c => !c.small && !c.ridden && !c.lost && !c.gone).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0], pal = near([...pals].filter(c => !own || c.own)); if (pal) return pal;
+      if (own) return near(herds.filter(h => h.of && h.beasts).flatMap(h => h.beasts)) ?? null;
       if (steed) { const c = steedOf('me', x, z, 0); return c.ridden ? null : c; }
       const at = h => h.kind === 'horse' && !h.of ? Math.hypot(h.x - x, h.z - z) : Infinity, h = herds.reduce((a, b) => at(b) < at(a) ? b : a, herds[0]); if (!h || at(h) === Infinity) return null;
       if (!h.beasts) { wake(h); if (!h.shown) for (const c of h.beasts) c.g.visible = false; }

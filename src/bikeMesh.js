@@ -14,6 +14,7 @@ import { frontRack, basket, rearRack, pannier, seatPack, barRoll, frameBag, sadd
 import { oneMesh } from './onemesh.js';
 import { lighten } from './coarse.js';
 import { FLIP_MIDDLE } from './physics.js';
+import { painted } from './brands.js';
 export { rounded };
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -267,13 +268,14 @@ function* drawBike(build, { rider = true, who = null, lite = false } = {}) {
     const under = fades ? base.clone().lerp(to, 0.45) : base, lum = under.r * 0.3 + under.g * 0.59 + under.b * 0.11, ink = job.ink === 'auto' ? (lum > 0.55 ? 0x1c1c1e : 0xf4f4f0) : paintOf(job.ink);
     const edge = decals === 'retro' ? (job.ink === 'auto' || paintOf(job.ink) === secondColour ? (lum > 0.55 ? 0xf4f4f0 : 0x1c1c1e) : secondColour) : null;
     const nameInk = job.ink === 'auto' && look.ink != null && factory ? look.ink : ink;
-    const words = decals === 'own' ? (job.text || f.brand).toUpperCase() : f.brand.toUpperCase();
+    const [maker, model] = painted(f), words = (decals === 'own' && job.text || maker).toUpperCase();
+    const sides = f.real ? [look.wordsAt === 0.3 ? words : look.serif ? model : model.toUpperCase()] : look.words;     // with made-up makers (brands.js) its new name; the one at 0.3 is its maker's
     // look.words: some makers put only the model's name on the down tube, small (one for each side of the frame, left first).
     if (look.words && decals !== 'own') for (const s of [-1, 1]) {
-      decal(fr, look.words[s < 0 ? look.words.length - 1 : 0], bb, dtEnd, 0.018 * k, look.wordsAt ?? 0.62, v(s, 0, 0), job.ink === 'auto' && look.ink != null ? look.ink : job.ink === 'auto' && lum <= 0.55 ? 0xeee4c8 : ink, look.serif ? 1.3 : look.wordsAt ? 1.05 : 0.62, edge ?? look.serif ?? null, look.serif != null, dtCurve && onDT);
+      decal(fr, sides[s < 0 ? sides.length - 1 : 0], bb, dtEnd, 0.018 * k, look.wordsAt ?? 0.62, v(s, 0, 0), job.ink === 'auto' && look.ink != null ? look.ink : job.ink === 'auto' && lum <= 0.55 ? 0xeee4c8 : ink, look.serif ? 1.3 : look.wordsAt ? 1.05 : 0.62, edge ?? look.serif ?? null, look.serif != null, dtCurve && onDT);
     } else for (const s of [-1, 1]) {
       decal(fr, words, bb, dtEnd, 0.018 * k, 0.56, v(s, 0, 0), nameInk, 1.4, edge, false, dtCurve && onDT);
-      if (!stepAt && decals !== 'own') decal(fr, f.name.toUpperCase(), cluster, ttEnd, 0.015 * k, look.nameAt ?? (f.triple ? 0.6 : 0.52), v(s, 0, 0), nameInk, 0.85, edge, false, ttCurve && onTop);
+      if (!stepAt && decals !== 'own') decal(fr, model.toUpperCase(), cluster, ttEnd, 0.015 * k, look.nameAt ?? (f.triple ? 0.6 : 0.52), v(s, 0, 0), nameInk, 0.85, edge, false, ttCurve && onTop);
     }
   }
   if (ttCurve) btube(0.015 * k, ttCurve);

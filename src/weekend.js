@@ -14,6 +14,7 @@ import { JOBS, isDone } from './trailwork.js';
 import { MAPS, MAP_ID } from './maps.js';
 import * as US from './units.js';
 import { quest } from './pay.js';
+import { madeBy } from './makers.js';
 
 const MAP_NO = Object.keys(MAPS).indexOf(MAP_ID);
 function dice(seed) {
@@ -74,7 +75,7 @@ const POOL = Object.fromEntries(GOODS.map(s => [s, PARTS[s].filter(sellable)]));
 const part = (slot, id) => PARTS[slot].find(p => p.id === id);
 export const worth = (slot, id, c) => {
   const p = part(slot, id);
-  return price(slot, c) * (world.GRAILS.includes(id) ? 2 : p?.base ? 1.25 : 1);
+  return price(slot, c, id) * (world.GRAILS.includes(id) ? 2 : p?.base ? 1.25 : 1);
 };
 const WANTS = [['saddle', 'grips'], ['cranks', 'rings'], ['tyres', 'rims'], ['hubs', 'spokes'], ['brakes', 'levers'], ['bars', 'stem'], ['rearMech', 'cassette'], ['pedals', 'cranks'], ['shifters', 'frontShifter'], ['light', 'tyres']];
 export const wants = (n, i) => WANTS[(n * 3 + i) % WANTS.length];   // the kinds rider i is after at meet n
@@ -157,7 +158,7 @@ export const THEMES = [
   { id: 'nineties', name: 'Made in the nineties', want: 'A frame and parts dated 1988 to 1999, the more of them the better.',
     fit: p => { const y = parts(p).map(q => q.year).filter(Boolean); return 0.4 * (p.frame.year >= 1988 && p.frame.year <= 1999) + 0.6 * clamp(share(y, k => k >= 1986 && k <= 1999) * 1.1); } },
   { id: 'errand', name: 'Best errand bike', want: 'Something to carry things on front and back, swept bars, flat pedals, a bell.',
-    fit: p => clamp(0.4 * (p.cargo.id !== 'none') + 0.2 * BAGS.some(s => s !== 'cargo' && p[s] && p[s].id !== 'none') + 0.2 * (p.bars.type === 'sweep' && p.bars.sweep >= 20) + 0.1 * !/SPD/.test(p.pedals.name) + 0.1 * (p.bell.id !== 'none')) },
+    fit: p => clamp(0.4 * (p.cargo.id !== 'none') + 0.2 * BAGS.some(s => s !== 'cargo' && p[s] && p[s].id !== 'none') + 0.2 * (p.bars.type === 'sweep' && p.bars.sweep >= 20) + 0.1 * !/SPD|clip-in/.test(p.pedals.name) + 0.1 * (p.bell.id !== 'none')) },
   { id: 'matchy', name: 'Matchy matchy', want: 'Small parts in one colour: hubs, headset, bolts, caps, housing, clamps, grips. Six is a full house.',
     fit: p => clamp(bits(p) / 6) },
   { id: 'oneandonly', name: 'One gear is plenty', want: 'Fixed or single speed, and nothing on it that a bike can do without.',
@@ -165,9 +166,9 @@ export const THEMES = [
   { id: 'drops', name: 'Drop bars in the dirt', want: 'Drop bars, with tyres wide enough to mean it (50 mm is plenty).',
     fit: p => clamp(0.6 * (p.bars.type === 'drop') + 0.4 * clamp(((p.tyres.width ?? 40) - 30) / 20)) },
   { id: 'klunker', name: 'Klunkers and cruisers', want: 'An old frame, balloon tyres, high or swept bars and a sprung or leather saddle.',
-    fit: p => clamp(0.3 * clamp((1996 - (p.frame.year ?? 2010)) / 12) + 0.25 * clamp(((p.tyres.width ?? 40) - 40) / 15) + 0.25 * (p.bars.type === 'bullmoose' || (p.bars.sweep ?? 0) >= 25 || (p.bars.rise ?? 0) >= 50) + 0.2 * (p.saddle.comfort >= 8 || LEATHER.includes(p.saddle.brand))) },
+    fit: p => clamp(0.3 * clamp((1996 - (p.frame.year ?? 2010)) / 12) + 0.25 * clamp(((p.tyres.width ?? 40) - 40) / 15) + 0.25 * (p.bars.type === 'bullmoose' || (p.bars.sweep ?? 0) >= 25 || (p.bars.rise ?? 0) >= 50) + 0.2 * (p.saddle.comfort >= 8 || LEATHER.includes(madeBy(p.saddle)))) },
   { id: 'leather', name: 'Steel and leather', want: 'A steel frame, a leather saddle, silver cranks and undated classics on it.',
-    fit: p => clamp(0.35 * (p.frame.metal === 'steel') + 0.35 * LEATHER.includes(p.saddle.brand) + 0.15 * (p.cranks.color != null && !hue(p.cranks.color) && (p.cranks.color >> 8 & 255) > 130) + 0.15 * clamp(share(parts(p), q => !q.year) * 2)) },
+    fit: p => clamp(0.35 * (p.frame.metal === 'steel') + 0.35 * LEATHER.includes(madeBy(p.saddle)) + 0.15 * (p.cranks.color != null && !hue(p.cranks.color) && (p.cranks.color >> 8 & 255) > 130) + 0.15 * clamp(share(parts(p), q => !q.year) * 2)) },
   { id: 'mixtape', name: 'Parts-bin special', want: 'As many makers on one bike as you can manage. Twenty is showing off.',
     fit: p => clamp((new Set(parts(p).map(q => q.brand).filter(Boolean)).size - 8) / 12) },
 ];
@@ -176,7 +177,7 @@ export const theme = n => THEMES[(Math.floor(n / EVENTS.length) * 3 + 5 + MAP_NO
 const TASTES = [
   { like: 'a steel frame', ok: p => p.frame.metal === 'steel', yes: 'Steel. Good.', no: "It'd ride nicer in steel." },
   { like: 'something to carry snacks on', ok: p => BAGS.some(s => p[s] && p[s].id !== 'none'), yes: 'Room for snacks. Full marks from me.', no: 'Where do the snacks go?' },
-  { like: 'a real leather saddle', ok: p => LEATHER.includes(p.saddle.brand), yes: 'That saddle is a proper one.', no: 'Needs a leather saddle.' },
+  { like: 'a real leather saddle', ok: p => LEATHER.includes(madeBy(p.saddle)), yes: 'That saddle is a proper one.', no: 'Needs a leather saddle.' },
   { like: 'fat tyres', ok: p => (p.tyres.width ?? 0) >= 50, yes: 'Look at those tyres.', no: 'Fatter tyres, please.' },
   { like: 'a bit of colour', ok: p => bits(p) >= 2 || hue(p.frame.color), yes: "That colour's lovely.", no: "Could do with some colour." },
   { like: 'an old frame', ok: p => (p.frame.year ?? 2020) < 1998, yes: 'They knew how to build them back then.', no: 'Bit new for my taste.' },

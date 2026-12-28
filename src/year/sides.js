@@ -1,6 +1,7 @@
 // The things to do besides on the islands of Story mode, drawn and played (docs/story-mode.md, "If you like"). Which there are and when is sidelist.js; every word is in words.js (SIDE). They run beside whatever free stretch
 // the story is in (kit.js yours()), and are there again in the next one, as far on as you left them. Each is one plain thing to do, and what you did is seen to have worked.
 import { sprout } from './sprout.js';
+import { keepers } from './keepers.js';
 import { hold } from '../thingtrees.js';
 import * as THREE from 'three';
 import { solid, B, C } from '../second/solid.js';
@@ -225,8 +226,8 @@ export function besides(D) {
   const strung = function* () { const seen = new Set(hung(MAP_ID, state, noted)); for (;;) { const l = hung(MAP_ID, state, noted), id = l.find(k => !seen.has(k)); if (id) { seen.add(id); const n = l.length; yield* S.wait(0.6); yield* hush(); S.say(SIDE.strung(SIDE[id]?.thing ?? SIDE.lent[id], n, n < THREE_OF ? THREE_OF : NINE[MAP_ID].length), 5); keep(); yield* S.wait(2); } yield* S.wait(0.5); } };
   const going = new Set();
   S.par((function* () {
-    while (!S.quiet) yield; if (MAP_ID === 'tutorial') shelf(D, all); S.par(news()); S.par(sprout(D, { hush, keep, part: c.part })); if (NINE[MAP_ID]) S.par(strung());
+    while (!S.quiet) yield; if (MAP_ID === 'tutorial') shelf(D, all); S.par(news()); S.par(sprout(D, { hush, keep, part: c.part })); S.par(keepers(D, { c, now, who, spot, chat, far, stand, keep, hush, chime, tween, bike: bikeFor })); if (NINE[MAP_ID]) S.par(strung());
     for (;;) { for (const q of list) if (!going.has(q.id) && (all[q.id]?.done ? q.open(c) && wordsOf(q) !== 'sketches' : q.open(c))) { going.add(q.id); all[q.id] ??= {}; S.par(RUN[q.id](q, SIDE[wordsOf(q)])); } yield* S.wait(1); }
   })());
-  D.sideJobs = () => Object.entries(now).map(([id, o]) => ({ id: `side:${id}`, group: NINE[MAP_ID]?.includes(id) ? SIDE.nine : SIDE.group, title: o.title, note: o.note, at: o.at }));
+  D.sideJobs = () => Object.entries(now).map(([id, o]) => ({ id: `side:${id}`, group: o.group ? o.group : NINE[MAP_ID]?.includes(id) ? SIDE.nine : SIDE.group, title: o.title, note: o.note, at: o.at }));
 }

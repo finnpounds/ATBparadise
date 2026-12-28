@@ -11,6 +11,8 @@ import { PARTS, colourway } from './catalogue.js';
 import { DROP_SPOTS, GRAILS } from './world.js';
 import { MAPS, MAP_ID } from './maps.js';
 import { CLOTHES } from './apparel.js';
+import { BRANDS } from './makers.js';
+import { turnsUp } from './brands.js';
 
 export const DROPS = 12;          // lying out at once
 export const EVERY = 3000;        // metres ridden that one drop lies before it moves on
@@ -25,7 +27,7 @@ function dice(seed) {
     return ((t ^ t >>> 14) >>> 0) / 4294967296;
   };
 }
-const from = (list, roll) => list[Math.floor(roll() * list.length)];
+const from = (list, roll) => list[Math.floor(roll() * list.length)], any = BRANDS ? turnsUp : from;   // any part, or by how good it is (brands.js)
 
 // What a drop can hold. Frames one part in eight; a grail one drop in about 150; never iced-out pieces, built frames or
 // winter parts (those stay where they were hidden).
@@ -73,9 +75,9 @@ export function drop(k, g) {
   if (r < 0.08) return { ...base, kits: 1 };
   if (r < 0.18) { const [supply, n] = from(SUPPLY, roll); return { ...base, supply, n }; }
   if (r < 0.1867) return { ...base, slot: 'frame', id: from(GRAILS, roll), condition, grail: true };
-  if (r < 0.29) return { ...base, slot: 'frame', id: colourway('frame', from(FRAMES, roll).id, roll() * 97), condition };
+  if (r < 0.29) return { ...base, slot: 'frame', id: colourway('frame', any(FRAMES, roll).id, roll() * 97), condition };
   const slot = from(Object.keys(POOL), roll);
-  return { ...base, slot, id: colourway(slot, from(POOL[slot], roll).id, roll() * 97), condition };
+  return { ...base, slot, id: colourway(slot, any(POOL[slot], roll).id, roll() * 97), condition };
 }
 
 // The drops lying out now, less those taken (keys in the map's save, state.drops).
