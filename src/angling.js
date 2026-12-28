@@ -333,7 +333,10 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
   // ---- A bite: what fish, and the take to watch for. ----
   function bite() {
     const fs = fishing(), L = F.LURES[lureId], flow = F.WATER[m.piece.body.fish].flow;
-    const list = F.biters({ kind: m.piece.body.fish, lure: lureId, depth: m.depth, how: F.presentation(lureId, m.v, { flow: m.ice ? 0 : flow, twitched: m.twitched, settled: m.settled, ice: m.ice }), hour: hour(), rain: state.weather?.raining ? 1 : 0, spooked: m.spooked, ice: m.ice, month: month(), hatch: m.hatch?.h ?? 0, tide: F.tideAt(tideHour()) });
+    const by = !m.ice && m.cover && m.lp ? F.coverNear(m.cover, m.lp.x, m.lp.z) : null;
+    const at = { kind: m.piece.body.fish, hour: hour(), rain: state.weather?.raining ? 1 : 0, ice: m.ice, month: month(), hatch: m.hatch?.h ?? 0, near: by?.patch && by.d < 1.5 ? by.patch.kind : null };
+    if (m.dayFor !== lureId && !lesson() && F.ownDay(lureId, at)) { m.dayFor = lureId; say(`The ${L.name.replace(/ #\d+|,.*$/g, '')} is made for this.`, 2.6, '#ffe08a'); }      // its own day (DAYS): said once
+    const list = F.biters({ ...at, lure: lureId, depth: m.depth, how: F.presentation(lureId, m.v, { flow: m.ice ? 0 : flow, twitched: m.twitched, settled: m.settled, ice: m.ice }), spooked: m.spooked, tide: F.tideAt(tideHour()) });
     if (m.pack?.t > 0) for (const e of list) if (e[0] === m.pack.id) e[1] *= 4;      // the rest of the pack is still out there
     const boost = !m.ice && m.cover && m.lp ? F.coverBoost(m.cover, m.lp.x, m.lp.z) : 1;   // fish hold by cover
     return boost === 1 ? list : list.map(([id, r]) => [id, r * boost]);

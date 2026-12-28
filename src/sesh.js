@@ -128,8 +128,8 @@ export function keen(P, t) {
 // What you have to offer, one of each kind (rolled joints and spliffs are smoke kinds; loose weed half a gram at a time).
 export function yours(state) {
   const out = [];
-  for (const [id] of kinds(state, 'beer')) out.push({ what: 'beer', id, n: 1 });
-  for (const [id] of kinds(state, 'smoke')) if (id !== 'bowl') out.push({ what: 'smoke', id, n: 1 });
+  for (const [id] of kinds(state, 'beer')) if (!BEERS[id]?.flask) out.push({ what: 'beer', id, n: 1 });
+  for (const [id] of kinds(state, 'smoke')) if (!SMOKES[id]?.pipe) out.push({ what: 'smoke', id, n: 1 });
   if ((pantry(state).weed || 0) >= JOINT_G - 1e-9) out.push({ what: 'weed', id: STRAINS.findIndex(s => s.name === pantry(state).strain), n: JOINT_G });
   for (const [id] of kinds(state, 'snack')) out.push({ what: 'snack', id, n: 1 });
   return out;

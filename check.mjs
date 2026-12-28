@@ -260,6 +260,15 @@ expect(STASHES.length >= 60 * SNUG, `only ${STASHES.length} stashes could be pla
   console.log(`Fresh drops: ${DROP_SPOTS.length} spots (${['in the woods', 'by the trail', 'by the water'].map(k => `${DROP_SPOTS.filter(d => d.spot === k).length} ${k}`).join(', ')}); over 60 km, ${seen.size} drops at ${spots.size} spots, moving ${moves} times (${Object.entries(tiers).map(([t, n]) => `${n} ${t}`).join(', ')}), ${twice} of them something that dropped before`);
   expect(moves >= 60000 / (D.EVERY / D.DROPS) - 2 && spots.size >= DROP_SPOTS.length * 0.6 && twice > 0 && tiers.rare > 0 && tiers.kit > 0, 'the drops do not rotate round the map, or never repeat a part');
   expect(clothes > 0, 'no clothes among the drops in 60 km');
+  // Hobby gear tucked in beside it (tucked.js): about one box in four, every kind turns up, and each thing is really handed over.
+  {
+    const T = await import('./src/tucked.js'), all = [...seen.keys()].map(key => key.split(':').map(Number)), more = Array.from({ length: 2400 }, (_, i) => [i % D.DROPS, Math.floor(i / D.DROPS)]);
+    const got = more.map(([k, g]) => T.tucked(k, g)).filter(Boolean), kinds = {};
+    for (const t of got) kinds[t.kind] = (kinds[t.kind] ?? 0) + 1;
+    const share = got.length / more.length, said = got.map(t => { const s = {}, was = JSON.stringify(s), w = T.KINDS[t.kind].give(s, t.id, t.n); return w && !/undefined|NaN/.test(w) && JSON.stringify(s) !== was; });
+    console.log(`  tucked in with ${Math.round(share * 100)}% of them, ${all.filter(([k, g]) => T.tucked(k, g)).length} of those ${all.length}: ${Object.entries(kinds).map(([k, n]) => `${k} ${n}`).join(', ')}`);
+    expect(Math.abs(share - T.CHANCE) < 0.04 && Object.keys(T.KINDS).every(k => kinds[k] > 0) && said.every(Boolean), `the hobby gear in the drops: ${share}, ${JSON.stringify(kinds)}`);
+  }
   const one = D.live(10000)[0], after = D.live(10000, [one.key]);
   expect(after.length === D.DROPS - 1 && !after.some(d => d.key === one.key) && D.prune(10000 + D.EVERY, [one.key]).length === 0, 'a taken drop comes back, or its key is never let go');
 }
@@ -1680,6 +1689,19 @@ console.log('\nRiding moves on flat pavement:');
   console.log(`  discs fly ${far.map(d => d.toFixed(0)).join(', ')} m (found ones: ${side.join(', ')} m); slingshots drop ${drop.map(d => (d * 100).toFixed(0)).join(', ')} cm at 18 m; ${LOST.length} lost discs by holes ${LOST.map(l => l.hole + 1).join(', ')}`);
   expect(far.every((d, i) => !i || d > far[i - 1]) && drop.every((d, i) => !i || d < drop[i - 1]), 'better gear does not do better');
   expect(LOST.length === 2 && LOST.every(l => cleanAt([l.x, l.z])), 'the lost discs are missing or not on clear ground');
+  // The disc that finishes right, and the plastics (gear.js PLASTICS).
+  {
+    const { plasticsFor, threw, SOFT } = await import('./src/gear.js'), { shapeOf } = await import('./src/throws.js'), rr = shapeOf(DISCS.roadrunner);
+    expect(rr.far > 80 && rr.end < -2, `the Roadrunner does not finish right: ${JSON.stringify(rr)}`);
+    const plain = Object.keys(DISCS), s = { gear: { discs: ['buzzz', 'buzzz~soft0'], disc: 'buzzz~soft0' } }, at = [];
+    for (let i = 1; i <= 400; i++) if (threw(s)) at.push(i);
+    const steps = [0, 1, 2, 3].map(n => shapeOf(DISCS[`buzzz~soft${n}`]).end), run = id => { const p = launch('disc', 0, 1.25, 0, 0, 0.12, 0.9, DISCS[id]); fly(p, flat); return Math.hypot(p.x - p.landed[0], p.z - p.landed[1]); };
+    const slid = { soft: run('leopard~soft0'), plain: run('leopard'), hard: run('leopard~hard') };
+    console.log(`  Roadrunner ${(rr.far * 3.281).toFixed(0)} ft; a soft Buzzz is a new disc after ${at.join(', ')} throws, ending ${steps.map(e => (e * 3.281).toFixed(0)).join(', ')} ft across; after landing a Leopard runs on ${Object.entries(slid).map(([k, m]) => `${k} ${(m * 3.281).toFixed(0)}`).join(', ')} ft`);
+    expect(!plain.some(id => id.includes('~')) && plain.every(id => ['soft0', 'soft3', 'hard', 'glow'].every(k => DISCS[`${id}~${k}`]?.name)), 'a plastic is missing, or shows in the list of discs');
+    expect(at.join() === SOFT.join() && s.gear.disc === 'buzzz~soft3' && s.gear.discs[0] === 'buzzz' && plasticsFor(s.gear.discs, 'buzzz').length === 2, 'a soft disc does not beat in, or a plain one does');
+    expect(steps.every((e, i) => !i || e < steps[i - 1]) && slid.soft < slid.plain && slid.plain < slid.hard, `the plastics do not differ: ${steps}, ${JSON.stringify(slid)}`);
+  }
   // BB guns: every one drops less over 18 m than the best slingshot, and a pump gun pumped three times drops more
   // than at ten (it is sighted in at ten, so a short-pumped shot hits low).
   const dropAt = (g, power = 1) => { const p = launch('stone', 0, 1.5, 0, 0, 0, power, g); let d = null; fly(p, flat, q => { if (d == null && q.z >= 18) d = 1.5 - q.y; }); return d; };
@@ -2391,6 +2413,34 @@ console.log('\nHandling:');
     const list = SN.kinds(kd, 'beer').map(([id, n]) => `${n} ${id}`).join(', ');
     kd.now.want = { beer: 'heady' }; E.open(kd, 'beer'); while (E.sip(kd)); const heady = kd.buzz;
     const plain = { beers: 1 }; E.open(plain, 'beer'); while (E.sip(plain));
+    // Beers with a thing of their own (Finn, 2026-12-28: "a few more different kinds of beer"): each does it, twice where it is best, all are sold somewhere, and one only in September.
+    {
+      const had = (id, at, from = {}) => { const s = { beers: 0, empties: 0, ...from }; SN.addBeer(s, id, 1); E.open(s, 'beer'); let legs = 0, q; while ((q = E.sip(s, 1, at))) legs += q.legs; return { ...s, legs }; }, off = [];
+      for (const [id, B] of Object.entries(SN.BEERS)) {
+        const s = had(id), P = B.pour;
+        if (!P?.clear && Math.abs(s.buzz - Math.min(E.BUZZ_MOST, E.BUZZ_LASTS * SN.pourOf({ empties: 0 }, id).abv / 5)) > 1e-6) off.push(`${id}'s buzz`);
+        if (P && !P.any) for (const k of ['steady', 'boost', 'fed', 'legs']) if (Math.abs((s[k] ?? 0) - (P[k] ?? 0)) > 1e-6) off.push(`${id}'s ${k}`);
+        if (P?.best && had(id, { [P.best]: true }).buzz <= s.buzz) off.push(`${id} where it is best`);
+        if (P && !B.say) off.push(`${id} says nothing`);
+        if (!B.brewed && !B.flask && !SN.STORE.some(o => o.key === `beer.${id}`)) off.push(`${id} is sold nowhere`);
+      }
+      if (E.shake(had('mild')) > 1 || E.shake(had('radler')) > 1 || E.shake(had('nobeer')) !== 1 || had('sour', {}, { buzz: 300 }).buzz >= 300 + E.BUZZ_LASTS * 0.88) off.push('the gentle ones');
+      if (new Set(Array.from({ length: 8 }, (_, n) => SN.pourOf({ empties: n }, 'nolabel'))).size !== 8) off.push('the bottle with no label');
+      if (SN.inSeason({ year: 5.9 }, 'harvest') || !SN.inSeason({ year: 6.5 }, 'harvest') || !SN.inSeason({ year: 18.2 }, 'harvest') || !SN.inSeason({}, 'pbr')) off.push('the harvest ale\'s month');
+      // The flask, the pipes and the cigar: bought once, filled or packed again, no can left behind, and slower and steadier than a cigarette.
+      const q = {}, buy = key => { const o = SN.STORE.find(x => x.key === key); return !o.once?.(q) && (o.give(q), true); };
+      if (!buy('flask') || buy('flask') || buy('fill')) off.push('buying the flask'); q.now.want = { beer: 'flask' }; E.open(q, 'beer'); let nips = 0; while (E.sip(q)) nips++; if (nips !== 3 || q.empties || !buy('fill')) off.push('emptying and filling the flask');
+      if (!/No pipe/.test(SN.canRoll(q, 'cob')) || !buy('cob') || !buy('briar') || !/No tobacco/.test(SN.canRoll(q, 'briar')) || !buy('tobacco')) off.push('buying a pipe');
+      const had2 = q.pantry.tobacco, calm = id => { const s = { smokes: 0 }; SN.addSmoke(s, id, 1); E.open(s, 'smoke'); while (E.drag(s)); return s.steady; };
+      if (!SN.roll(q, 'briar') || q.pantry.tobacco !== had2 - 1 || q.pantry.smoke.briar !== 1) off.push('packing the briar');
+      if (!(calm('briar') > calm('cigar') && calm('cigar') > calm('cob') && calm('cob') > calm('marlboro')) || calm('briar') !== E.STEADY_LASTS * 3) off.push(`how long each steadies you: ${['marlboro', 'cob', 'cigar', 'briar'].map(calm)}`);
+      expect(!off.length, `beers with a thing of their own: ${off.join(', ')}`);
+    }
+    // Matchbooks (matchbooks.js): one a place, whatever its name, and no two places in a row alike.
+    {
+      const MB = await import('./src/matchbooks.js'), s = { year: 3.4 }, names = ['The Tap Room', 'The Harbour Inn', "The Drovers' Inn", 'Whin Cottage B&B', 'Drop Bar Brewing', 'Cable Pull', 'Hotel Hollis'];
+      expect(names.every(n => MB.takeOne(s, n) && !MB.takeOne(s, n) && /^<svg/.test(MB.cover(n)) && !/undefined|NaN/.test(MB.cover(n))) && s.matches['Cable Pull'] === 3 && MB.takeOne(s, undefined) === null && new Set(names.map(n => JSON.stringify(MB.look(n)))).size >= 6, 'matchbooks: one from each place, each its own');
+    }
     const rl = { pantry: { papers: 2, tobacco: 1, weed: 0.6, tips: 1 } };
     const why = SN.canRoll(rl, 'bowl'), rolled = SN.roll(rl, 'rollie') && SN.roll(rl, 'joint'), cantMore = !SN.roll(rl, 'joint');
     rl.now.want = { smoke: 'joint' }; E.open(rl, 'smoke'); while (E.drag(rl));
@@ -2466,10 +2516,29 @@ console.log('\nHandling:');
       offer?.give(st);
       const made = SN.cook(st, id); let n = 0; while (SN.sipCoffee(st, 180)) n++;
       expect(made && st.beans === 0 && n === SN.COFFEES[B.makes].sips && (id === 'coffee' ? !offer && !without : offer.once(st) && without) && Math.abs(B.steps.reduce((a, q) => a + q[1], 0) - 1) < 1e-9
-        && B.steps.every(q => q[2]) && SN.brewStep(id, 1)[0] === B.steps.at(-1)[0] && SN.kindNumber('coffee', B.makes) < 128, `making coffee with the ${B.name} should work`);
+        && B.steps.every(q => q[2]) && SN.brewStep(id, 1)[0] === B.steps.at(-1)[0] && SN.kindNumber('coffee', B.makes) < 256, `making coffee with the ${B.name} should work`);
       return `${B.name} ${B.time} s, ${n} sips, ${(st.boost / 60).toFixed(1)} min`;
     });
     console.log(`  coffee: ${brews.join('; ')}`);
+    // Beans, the mill and mugs (roasts.js): each kind of pot counted, the bag never going below nothing, and what each does to the lift.
+    {
+      const R = await import('./src/roasts.js'), pot = (id, mill) => { const s = { stove: true, beans: 0, pantry: mill ? { mill } : {} }; R.addBeans(s, id, 1); const ok = SN.cook(s, 'coffee'); while (SN.sipCoffee(s, 180)); return { s, ok, secs: s.boost, lift: SN.coffeeLift(s) }; };
+      const [house, dark, light, decaf, island, fresh] = [pot('house'), pot('dark'), pot('light'), pot('decaf'), pot('from.paradise'), pot('house', 'mill')];
+      const s = { beans: 2, pantry: {} }; R.addBeans(s, 'dark', 1); s.pantry.roast = 'dark'; const first = R.useBeans(s).roast, second = R.useBeans(s).roast, third = R.useBeans(s).roast;
+      expect([house, dark, light, decaf, island, fresh].every(q => q.ok && q.s.beans === 0 && !R.beansIn(q.s).length) && dark.secs > house.secs && dark.lift < house.lift && light.secs < house.secs && light.lift > house.lift && !decaf.lift && Math.abs(house.lift - 0.12) < 1e-9
+        && fresh.secs > house.secs && /Paradise/.test(R.roastOf('from.paradise').name) && first === 'dark' && second === 'house' && third === 'house' && s.beans === 0, 'each kind of beans should do what its bag says');
+      const m = {}; expect(R.mugNow(m) === 'plain' && R.giveMug(m, 'kuksa') && !R.giveMug(m, 'kuksa') && R.mugNow(m) === 'kuksa' && R.mugsOf(m).length === 2, 'mugs: one of each, and the newest in use');
+    }
+    // Cold nights (camp.js): never more than a smaller bonus in the morning, a bag for each season, and an old save's bag as it was.
+    {
+      const CL = await import('./src/climate.js'), night = (bag, t, o = {}) => CA.sleep({ year: t, camp: { bag, nights: 0, sites: [], wild: 0 } }, { shelter: 'tent', fire: true, rain: false, ...o }).rest, off = [];
+      for (const C of [undefined, ...Object.values(CL.CLIMATES)]) for (let t = 0; t < 12; t += 0.5) for (const bag of [false, true, ...Object.keys(CA.SLEEPING)]) for (const shelter of [null, ...Object.keys(CA.SHELTERS), 'bothy']) for (const fire of [true, false]) {
+        const q = CA.coldNight({ year: t, camp: { bag } }, { shelter, fire, t }); if (!(q.off >= 0 && q.off <= CA.COLD_MOST)) off.push(`${bag} ${t}`); const low = CA.nightLow(t, C); if (!(low > -25 && low < 25)) off.push(`${C?.name} ${t}: ${low}`);
+      }
+      const T = { camp: { bag: true, nights: 0, sites: [], wild: 0 } }; CA.takeBag(T, 'winter'); const both = CA.ownsBag(T, 'three') && CA.ownsBag(T, 'winter') && CA.bagId(T) === 'winter' && !CA.ownsBag(T, 'quilt');
+      expect(!off.length && both && night(true, 4.5) === 1 && (CA.nightLow(10.5) > 12 || night('winter', 10.5) === 1) && night('winter', 4.5, { shelter: null, fire: false }) < night(true, 4.5, { shelter: null, fire: false }) + 1e-9 && night('quilt', 10.5) < night(true, 10.5, {}) + 1e-9 && (CA.nightLow(7.5) > 12 || night('flannel', 7.5) > 1) && night('quilt', 10.5) > 0.7
+        && CA.sleepHome({}).rest === 1, `cold nights: ${off.slice(0, 3).join('; ')}`);
+    }
   }
   // Progressive steering: a gentle weave (a third of the stick) is bars first. The turn starts at once while
   // the lean takes over half a second to come in, at less than half the speed it does for full steer (which goes on leaning as the
@@ -3765,6 +3834,14 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     const wins = (id, inches, rod, how) => { let n = 0; for (let i = 0; i < 20; i++) { const s = Fi.createFight({ id, inches, lb: Fi.weightOf(id, inches) }, rod, 30, rnd); for (let t = 0; t < 300 && !s.end; t += DT) s.step(DT, how ? { reel: s.run <= 0 && s.tension < 0.8 && s.jump <= 0, lean: -s.side } : { reel: true }); if (s.end === 'landed') n++; } return n; };
     const kept = wins('striper', 42, 'surf', true), lost = wins('striper', 42, 'surf', false);
     console.log(`  a 42" striper on the surf rod: careful lands ${kept} of 20, careless ${lost}`); expect(kept >= 18 && lost <= 6, 'salt water: a big striper is lost by a careful angler, or landed by a careless one'); }
+  // Each lure's own day (DAYS): every spinning lure and fly is the best thing to have on somewhere, some day, and its day is never so good that fish queue up.
+  { const best = new Set(); let quick = 99;
+    for (const on of ['spin', 'fly']) { const list = Object.keys(Fi.LURES).filter(l => Fi.LURES[l].on === on);
+      for (const kind of Object.keys(Fi.WATER)) for (let month = 0.5; month < 12; month++) for (const hour of [6, 12.5, 19.5, 23]) for (const rain of [0, 1]) for (const near of [null, kind === 'sea' ? 'rock' : 'pads']) for (const hatch of on === 'fly' ? [0, 1] : [0]) for (const ice of near || rain || hatch ? [false] : [false, true]) {
+        const top = list.map(l => [l, Fi.biters({ kind, lure: l, depth: 3, hour, month, rain, near, hatch, ice, tide: kind === 'sea' ? 0.5 : null }).reduce((s, [, r]) => s + r, 0)]).sort((a, b) => b[1] - a[1])[0]; best.add(top[0]); quick = Math.min(quick, 1 / top[1]); } }
+    const never = Object.keys(Fi.LURES).filter(l => !best.has(l));
+    console.log(`  lures: ${best.size} of ${Object.keys(Fi.LURES).length} are the best one somewhere${never.length ? ` (never: ${never.join(', ')})` : ''}; the fastest a bite in ${quick.toFixed(1)} s`);
+    expect(!Object.keys(Fi.DAYS).some(l => !best.has(l)) && quick > 3.5, `a lure whose own day never comes: ${never}`); }
   // Presentation: a worm left still beats one dragged; a spinner reeled at its speed beats one left; a dry fly drifting with the current beats one dragging.
   expect(Fi.presentation('worm', 0, { settled: 4 }) > 3 * Fi.presentation('worm', 0.8) && Fi.presentation('mepps', 0.8) > 3 * Fi.presentation('mepps', 0)
     && Fi.presentation('adams', 0.55, { flow: 0.55 }) > 3 * Fi.presentation('adams', 1.2, { flow: 0.55 }), 'fishing: fishing a lure the right way is no better than the wrong way');
@@ -6749,7 +6826,7 @@ async function counters() {
     expect(!world.walkBlocked(d.x, d.z, height(d.x, d.z)) && surfaceAt(d.x, d.z) !== 'water' && S.doorAt(d.x, d.z) === d, `${d.sign}: no way to its door`);
     for (let round = 0; round < 3; round++) for (const o of d.shop.stock(shopper).flatMap(q => q.more ? q.more().slice(0, 1) : [q])) {
       wares++;
-      expect(o.price > 0 && o.name && !/undefined|NaN/.test(o.name + o.note), `${d.sign} sells ${o.name} for ${o.price}: ${o.note}`);
+      expect((o.price > 0 || o.price === 0 && o.name.endsWith(', yours')) && o.name && !/undefined|NaN/.test(o.name + o.note), `${d.sign} sells ${o.name} for ${o.price}: ${o.note}`);
       if (o.part) { expect(PARTS[o.part[0]]?.some(q => q.id === o.part[1]), `${d.sign}: no such part as ${o.part}`); shopper.bought.push(o.key); } else o.give?.(shopper);
     }
   }
@@ -8420,7 +8497,7 @@ if (!process.env.MAP) {
     if (!(near < far1[0])) far1 = [near, q.id];
   }
   console.log(`In the hand: ${n - 1} kinds of drink, smoke and snack, all up to the lips (the farthest held ${(far1[0] * 100).toFixed(0)} cm off, ${far1[1]}), never moving more than ${(jump[0] * 100).toFixed(1)} cm a frame (${jump[1]})`);
-  expect(n > 30 && n < 128 && !lost.length && far1[0] < 0.25 && jump[0] < 0.08, `every drink, smoke and snack should come up to the lips without a jump and read back for a friend: ${lost}`);
+  expect(n > 30 && n < 256 && !lost.length && far1[0] < 0.25 && jump[0] < 0.08, `every drink, smoke and snack should come up to the lips without a jump and read back for a friend: ${lost}`);
 
   // The same on a longboard (sidehand.js, which skis use too): regular and goofy, stood up and in a tuck, a sip and a drag come up to the lips, the hand never jumps, and a fall puts it all away.
   {

@@ -137,7 +137,7 @@ function slopeAt(world, x, z) {
 }
 // A disc coming down onto the ground: sets it bouncing, skidding or rolling.
 function touch(p, surf, world) {
-  const [gx, gz] = slopeAt(world, p.x, p.z), n = Math.hypot(gx, 1, gz), h = Math.hypot(p.vx, p.vz) || 1e-6, [grip, spring] = GROUND[surf] ?? GROUND.grass;
+  const [gx, gz] = slopeAt(world, p.x, p.z), n = Math.hypot(gx, 1, gz), h = Math.hypot(p.vx, p.vz) || 1e-6, [g0, spring] = GROUND[surf] ?? GROUND.grass, grip = g0 * (p.g?.slick ?? 1);
   p.landed ??= [p.x, p.z];
   p.down ??= 0;
   p.hits = (p.hits ?? 0) + 1;                                // for the sound of it: how many times it has touched, and how hard this time
@@ -164,7 +164,7 @@ function along(p, dt, world) {
   if (surf === 'water') return p.done = 'water';
   p.down += dt; p.t += dt;
   let h = Math.hypot(p.vx, p.vz) || 1e-6;
-  const grip = (GROUND[surf] ?? GROUND.grass)[0] * (1 + 0.6 * Math.min(1, h / 12)), tired = TIRED * p.down + 10 * TIRED * Math.max(0, p.down - SPENT);
+  const grip = (GROUND[surf] ?? GROUND.grass)[0] * (p.g?.slick ?? 1) * (1 + 0.6 * Math.min(1, h / 12)), tired = TIRED * p.down + 10 * TIRED * Math.max(0, p.down - SPENT);
   if (p.edge) {                                              // up on its edge: hardly any drag, curving more as it slows and tips over
     p.edge = Math.max(0, p.edge - dt * (h < 2.5 ? 4 : 1));
     const a = p.side * dt * 5 * (1.2 - p.edge / EDGE.life) / Math.max(4, h), c = Math.cos(a), s = Math.sin(a);
