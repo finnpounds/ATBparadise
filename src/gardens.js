@@ -106,7 +106,7 @@ export function potted(i) {
 }
 
 // ---- Who keeps them, and what they say. ----
-export const NOE = { n: 'Noe', u: -2.35, v: -0.5, kit: { head: 'bucket', top: 'aloha', bottoms: 'trunks', socks: 'none', shoes: 'docs' }, look: { skin: 4, hair: 'long', hairColor: 'black', beard: 'none', height: 168 } };
+export const NOE = { n: 'Noe', u: -2.35, v: -0.5, kit: { head: 'bucket', top: 'pocket-tee-brown', bottoms: 'trunks', socks: 'none', shoes: 'docs' }, look: { skin: 4, hair: 'long', hairColor: 'black', beard: 'none', height: 168 } };
 export const LORNE = { n: 'Lorne', kit: { head: 'mill-cap', top: 'thermal', over: 'cardigan', bottoms: 'work-pants', socks: 'crew-white', shoes: 'docs', eyes: 'wire-specs' }, look: { skin: 2, hair: 'short', hairColor: 'grey', beard: 'moustache', height: 174 } };
 export const SAYS = {
   noe: home => [`I came over from ${home} for two weeks. I was cold for two weeks.`, 'Someone had ribs and no order for a boat. I had seeds and no roof.', 'It always rains at eleven, at home. Pull the cord.', 'Nothing in here has ever seen a scarf.'],
