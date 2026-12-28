@@ -11,8 +11,8 @@ Fishing, canoes, the Oru, sailboats, rope swings, pond life, the shop dog, ambie
   comes up in the middle and there are 2.5 s to press it (`HOOK_TIME`; Finn, 2026-12-21: "The timing on fishing is brutal ... Just have square
   come up and you can press square"). Pressed early does nothing, and a missed bite never costs the worm. The fight (`createFight`): reel while it rests, not on its runs; the drag gives at 0.7 of the
   line, so a line parts only when you reel into a run or a jump; lean the stick against the run to tire it; two seconds slack and it falls
-  off. Tenkara has no drag or reel and breaks on big fish. Six rods (Zebco 33 to start; Featherlight, Ugly Stik, Redington 4wt sold at
-  odd-numbered workshops; Fenglass 7wt and Tenkara Hane lie by the water on each map), 13 lures and flies, nightcrawlers at every shop.
+  off. Tenkara has no drag or reel and breaks on big fish. Seven rods (Zebco 33 to start; Featherlight, Ugly Stik, Redington 4wt and a surf rod sold at
+  odd-numbered workshops; Fenglass 7wt and Tenkara Hane lie by the water on each map), 22 lures, baits and flies, nightcrawlers at every shop.
   Every fish goes back: 2 caps for a first of its kind, 1 for a personal best, 3 for a trophy, 10 for the map's lunker (one bite in 40 of
   its kind in its water). Bites at noon about every 20-30 s fished right, faster at dawn and dusk and in rain. `state.fishing`; Book tab.
   Ice fishing (with seasons): stopped on frozen water at least 0.7 m deep (`iceAt`), the card offers fishing on the ice. Hold ✕ to drill
@@ -50,6 +50,16 @@ Fishing, canoes, the Oru, sailboats, rope swings, pond life, the shop dog, ambie
   You have two whole arms in your own sleeves. The rod loads behind you and the lure goes off its bending tip, the bobber goes under with a gulp, a trout rolls over a dry fly, the rod bends and pumps in the fight and the left hand turns that reel's own handle or holds the fly line, a hooked fish jumps clear of the rod to its left, and a landed one
   swings up on the line into both hands, kicks now and then, and swims off when let go. On the ice a cranked auger drills the hole. Far fish are drawn up to 2.6 times life size (`farOff`), or nobody would see one jump at 60 ft. The cast, splashes, gulp, reel and drag are made in soundkit.js, quiet (`tackle()` has them made as the rod comes out).
   check.mjs plays an outing with every rod and fails if a hand, the rod's tip or the fish jumps between frames. Nothing placed moved. Seen headless; not felt or heard by Finn, nor measured on a real GPU.
+- Salt water (Finn, 2026-12-28, of the review that proposed it: "The fishing update seems really good. I like everything that I saw in that note"). The sea was a lake to the
+  fish: largemouth bass in the Pacific, on 13 islands of 17. A body now has `fish` beside `kind`: 'sea' for a sea, bay or sound (`isSea`, now in fishing.js), else its kind.
+  `kind` is still 'lake' for the sea, since boats, swimming holes and the shore were placed by it: ask for `fish` when it is about fishing, and change neither. Nothing placed moved.
+  Six fish live there and nowhere else: striped bass (dusk to dawn, `hours: 'dark'`), bluefish (`pack`: one landed and the rest bite 4 times as readily for 45 s; `teeth`: one in five
+  bites the line through unless the lure is `metal`), mackerel (a pack too), black sea bass and fluke (`from`: they keep to deeper water, so cast far or go out in a boat), scup.
+  They follow the tide (`tideAt`, high at 1 and 1 o'clock as main.js moves the water; 1.3 times the bites at high, 0.8 at low; `tideWord` says it as you arrive), on every
+  island with a sea, also where the water isn't seen to move. The sea warms and cools half as much as a pond. No hatches. The lunker of those islands is now a striper, by its old name.
+  For it: a Penn Battalion surf rod (34 caps, casts 144 ft), Spro bucktail, Kastmaster (`cast` 1.25, metal), Gibbs pencil popper, rubber eel (`night`: four times better after dark), clam strips,
+  and a Lefty's Deceiver for the fly rod, sold wherever tackle is. The worms, shiners, Mepps and some others take a few sea fish, so nobody has to buy anything to fish there.
+  Names are real for now and follow whatever is decided for the made-up ones (makers.md). Lengths, weights, trophies, bite rates and the teeth are guesses, not felt by Finn. Not built: a landing net.
 - Learning to fish (Finn, 2026-12-25, at the Captain's harbor in the second story: "it's really hard to catch fish by that pier ... on your first cast, like no matter what, you should catch a fish. Or like those first few ... should always bite. And then it walks you through how to reel the fish in").
   Your first three fish (`LESSONS` in fishing.js, by `state.fishing.total`) bite 2.5 s after any cast lands, whatever is tied on; a learner's cast goes to the nearest water, nothing snags, the bobber stays under until □ is pressed. The first can't be lost (`createFight`'s `sure`: long rests, no parted line, no thrown hook), about 20 s of reeling.
   A card at the left says one step at a time (`step` in angling.js), the button and what to do: hold, let go, wait, "Let go!" while it runs or jumps, hold to reel with the feet to go, let it go. `window.fishing.teach()` starts the lesson over for somebody who has fished before, and hands over worms if there is nothing to tie on: the Captain does. Everywhere, not only in the story; after three it is as it was.

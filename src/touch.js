@@ -105,6 +105,7 @@ const GAMES = {
   work: [null, null, null, null, null, null, null, null, ['Work', 'Space', ' ']],
   little: [null, null, null, null, null, null, null, ['Bike', 'KeyB', 'b'], ['Work', 'Space', ' ']],   // on foot beside a bike, in the second story's small worlds
   rail: [SIP, DRAG, ['Bite', 'KeyY', 'y'], null, null, null, null, ['Be there', 'KeyQ', 'q'], ['Hurry', 'Space', ' ']],   // on the train or the metro
+  night: [null, null, null, null, null, null, null, ['Lamps', 'KeyF', 'f'], ['Act', 'Space', ' ']],   // aboard the night train: the stick walks, a finger on the view looks
   break: [null, null, null, null, null, null, null, ['Another', 'KeyF', 'f'], ['Sip', 'Space', ' ']],
   camp: [null, null, null, null, null, null, ['Beer', 'KeyR', 'r'], ['Wait', 'KeyF', 'f'], ['Sleep', 'Space', ' ']],
 };

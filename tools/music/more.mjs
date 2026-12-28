@@ -55,4 +55,9 @@ export const MORE = [
   T('harvard', 'Square Taper', 'Arriving', 80, 4, 'C|G|Am|Em|F|C|G|C', [p('softpiano', 0, 0.1, `G4/1 C5/1 E5/1 D5/1 | B4/2 D5/2 | C5/1 A4/1 E4/2 | G4/3 -/1 | A4/1 C5/1 F5/2 | E5/1 C5/1 G4/2 | D5/1 B4/1 G4/2 | C5/4`), c('guitar', -3, 0.1, 'arp', 7)], { rit: [6, 1.2] }),
   T('dropout', 'Dropout', 'Arriving', 92, 4, 'Em7|Cadd9|G|D|Em7|Cadd9|D|G', [p('clean', 0, -0.2, `D5/1 G5/1 B5/1 A5/1 | G5/2 E5/2 | D5/1 B4/1 G4/2 | A4/3.5 -/.5 | D5/1 G5/1 B5/1 A5/1 | G5/1 E5/1 C5/2 | A4/1 F#4/1 D4/2 | G4/4`), c('rhodes', -3, 0.25, 'pad4'), c('bass', -2, 0, 'long')], { rit: [6, 1.15] }),
   T('highflange', 'High Flange', 'Arriving', 88, 4, 'A|F#m|D|E|A|F#m|D E|A', [p('vibes', 0, 0.15, `E5/1 A5/1 C#6/1 B5/1 | A5/2 F#5/2 | D5/1 F#5/1 A5/2 | B5/3.5 -/.5 | E5/1 A5/1 C#6/1 E6/1 | C#6/2 A5/2 | F#5/1 A5/1 G#5/1 B5/1 | A5/4`), c('guitar', -3, -0.2, 'arp', 7), last('guitar', -5, -0.2, 4, 7, `[A2,E3,A3,C#4]/4`), c('strings', -12, 0, 'pad4', 8, 4)], { rit: [6, 1.2] }),
+  // ---- On the night train (src/night/): Casimir's cello alone in the dining car, the low notes his own open strings. ----
+  T('nighttrain', 'She Likes the Window', 'Casimir, on the night train', 63, 3, 'G|G|C|G|Em|Am|D|D|G|G|C|G|Am|D|G|G|Em|C|G|D|Em|C|D|G|G', [
+    p('cello', 0, -0.1, `D3/1 G3/1 B3/1 | A3/2.5 -/.5 | E3/1 G3/1 C4/1 | B3/2.5 -/.5 | B3/1.5 A3/.5 G3/1 | {B3}A3/1 E3/2 | F#3/1 A3/1 D4/1 | C4/1.5 A3/1 -/.5 | D3/1 G3/1 B3/1 | D4/2.5 -/.5 | E4/1.5 D4/.5 C4/1 | B3/2 G3/1 | {B3}A3/1.5 G3/.5 E3/1 | F#3/2 A3/1 | G3/3 | -/3 |
+      E4/2 D4/.5 B3/.5 | C4/1 G3/1.5 -/.5 | D4/2 B3/.5 G3/.5 | {B3}A3/2.5 -/.5 | B3/1 G3/1 E3/1 | G3/1 E3/1 C3/1 | D3/1 F#3/1 A3/1 | {A3}G3/3 | -/3`),
+    p('cello', -8, 0.05, `G2/3 | G2/2.5 -/.5 | C2/3 | G2/2.5 -/.5 | E2/3 | A2/2.5 -/.5 | D2/3 | D2/2.5 -/.5 | G2/3 | G2/2.5 -/.5 | C2/3 | G2/2.5 -/.5 | A2/3 | D2/2.5 -/.5 | G2/3 | -/3 | E2/3 | C2/2.5 -/.5 | G2/3 | D2/2.5 -/.5 | E2/3 | C2/3 | D2/3 | [G2,D3]/3 | -/3`)], { rit: [22, 1.25] }),
 ];

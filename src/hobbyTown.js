@@ -6,7 +6,7 @@
 //   Chains     Tilda looks under things for her disc, finds somebody else's, and hangs it on the wall. Gil gives directions in throws. A putt opens the gate.
 //
 // For a story (window.hobbyTowns): set('cup' | 'top' | 'chains', { whole, going }) is each town's big thing, the ball, the wheel, the basket lift: whole by default, and going. folk(false) puts everybody away
-// (a held scene), talk(false) leaves them there with nothing to say or offer. gate(yes) opens or shuts Chains' gate. FOLK has their looks.
+// (a held scene), talk(false) leaves them there with nothing to say or offer, away(name) is somebody a story has of its own. gate(yes) opens or shuts Chains' gate. FOLK has their looks.
 import * as THREE from 'three';
 import * as world from './world.js';
 import { person, live, act } from './peopleMesh.js';
@@ -14,6 +14,9 @@ import { basket as hitBasket } from './throws.js';
 import { lampSpill, spillOf } from './windowlight.js';
 import { drawHobbyTowns } from './hobbyTownMesh.js';
 import { HOBBY, KEN, HUT, ROLL, liftAt, throwWords, cardFor } from './hobbyTowns.js';
+import { DOORS } from './mainstreet.js';
+import { MAP_ID } from './maps.js';
+import { COUNTERS, WIN, KENS, kenRack, owned, getKen } from './kendamas.js';
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), TAU = Math.PI * 2;
 const kit = (top, bottoms, shoes, more = {}) => ({ top, bottoms, shoes, cleats: 'none', socks: 'crew-white', head: 'none', eyes: 'none', hands: 'none', wrist: 'none', carry: 'none', mouth: 'none', over: 'none', layer: 'on', ...more });
@@ -37,9 +40,15 @@ const COMPASS = ['south', 'southeast', 'east', 'northeast', 'north', 'northwest'
 export function createHobbyTown(d) {
   const { scene, bike, state, sound } = d, bare = (x, z) => world.height(x, z, false), M = drawHobbyTowns(HOBBY, bare), { cup, top, chains } = HOBBY, S = (state.hobby ??= {});
   const on = { cup: { whole: true, going: true }, top: { whole: true, going: true }, chains: { whole: true, going: true } }, far = (x, z, e) => Math.hypot(x - e.x, z - e.z);
-  let present = true, talking = true, t = 0, lifted = 0, spin = 0, speed = 0.7, turned = 0, open = S.gate ? 1 : 0, last = {};
+  const lent = new Set(); let present = true, talking = true, t = 0, lifted = 0, spin = 0, speed = 0.7, turned = 0, open = S.gate ? 1 : 0, last = {};
   for (const T of Object.values(M)) { scene.add(T.group); T.group.updateMatrixWorld(true); T.group.traverse(o => { if (o.isMesh && d.mirror !== undefined) o.layers.enable(d.mirror); }); }
   const benches = [...cup.benches.map(b => ({ x: b.x, z: b.z, a: b.a, n: 'a bench in Big Cup' })), ...(chains ? [[584.6, -80.6, 2.3], [592.4, -86.6, -0.9]] : []).map(([x, z, a]) => ({ x, z, a, n: 'a bench under the bridges' }))]; for (const b of benches) d.activities.seat(b);
+
+  // The three houses with something on a peg: a counter each, as on a main street (mainstreet.js). The kendama mode's island has the houses, and nothing to buy.
+  if (MAP_ID !== 'earthturn') for (const h of cup.houses) if (COUNTERS[h.k]) {
+    const x = h.x + Math.sin(h.a) * (h.r + 1), z = h.z + Math.cos(h.a) * (h.r + 1), { sign, say } = COUNTERS[h.k];
+    DOORS.push({ sign, x, z, b: { x: h.x, z: h.z }, shop: { say, stock: s => kenRack(s, h.k) } });
+  }
 
   // ---- The big things ----
   const lain = cup.lain;
@@ -65,9 +74,15 @@ export function createHobbyTown(d) {
 
   // Wim: a card for whatever you did where he can see it. He has a book to look at otherwise.
   const judge = { due: null, up: 0, air: 0, line: 0, score: 0 };
+  // A nine or a ten for the kendama, once: he holds out the one that is never sold (kendamas.js).
+  function prize(n) {
+    if (n < WIN || owned(state).includes('glow')) return;
+    getKen(state, 'glow'); act(folk.Wim.me, 'offer'); sound.pickup?.(); d.save();
+    d.toast(`Wim reaches under his chair and holds one out to you. ${KENS.glow.name}, in the dark.`, 6);
+  }
   function watch(dt, f, you) {
     const seen = far(f.want.x, f.want.z, you) < 21, k = window.kendama, playing = d.activities.game?.() === 'kendama' && k;
-    if (playing && seen) { if (k.line.length) { judge.line = k.line.length; judge.score = k.score ?? 0; } else if (judge.line) { judge.due = cardFor.ken(judge.line, judge.score); judge.line = 0; } } else judge.line = 0;
+    if (playing && seen) { if (k.line.length) { judge.line = k.line.length; judge.score = k.score ?? 0; } else if (judge.line) { judge.due = cardFor.ken(judge.line, judge.score); judge.line = 0; prize(judge.due); } } else judge.line = 0;
     if (d.riding() && seen && !bike.grounded) judge.air += dt; else { if (judge.air > 0.45 && bike.grounded && seen) judge.due = cardFor.air(judge.air); judge.air = 0; }
     if (judge.due !== null) { card.show(judge.due); judge.up = 4.5; judge.due = null; sound.tock?.(0.6); }
     judge.up -= dt; const up = judge.up > 0, e = clamp(up ? (4.5 - judge.up) * 5 : 0), a = f.want.face, s = Math.sin(a), c = Math.cos(a);
@@ -111,14 +126,14 @@ export function createHobbyTown(d) {
   }
 
   const api = {
-    HOBBY, FOLK, set, gate, on: id => ({ ...on[id] }), folk(yes) { present = yes; if (!yes) for (const n of Object.keys(folk)) part(n); }, talk(yes) { talking = yes; }, people: folk, meshes: M,
+    HOBBY, FOLK, set, gate, on: id => ({ ...on[id] }), folk(yes) { present = yes; if (!yes) for (const n of Object.keys(folk)) part(n); }, away(name, yes = true) { yes ? lent.add(name) : lent.delete(name); if (yes) part(name); }, talk(yes) { talking = yes; }, people: folk, meshes: M,
     // Every frame, whatever you are doing. night, clock, snowAt(x, z) as ownBuildings.js; eye: the camera's place.
     frame(dt, { night, clock, snowAt, eye }) {
       t += dt; const you = d.me(), dark = Math.round(night * 20) / 20, near = {};
       for (const id of Object.keys(HOBBY)) {
         const T = HOBBY[id], q = M[id], away = Math.hypot(T.at[0] - eye.x, T.at[1] - eye.z); near[id] = away; q.group.visible = away < (id === 'chains' ? 420 : 900);
         const snow = Math.round(snowAt(T.at[0], T.at[1]) * 10) / 10, was = (last[id] ??= {}); if (away < 900 || was.snow === undefined) { if (snow !== was.snow) { was.snow = snow; for (const p of q.parts) p.userData.snow?.(snow); } if (dark !== was.dark) { was.dark = dark; for (const p of q.parts) p.userData.night?.(dark); } }
-        for (const name of WHERE[id]) { const s = folk[name]?.want ?? spot[name], r = far(s.x, s.z, you), here = present && (clock > 6.5 && clock < 21.5 || !state.settings?.daynight); if (!folk[name] && here && r < 95) meet(name); else if (folk[name] && (!here || r > 125)) part(name); }
+        for (const name of WHERE[id]) { const s = folk[name]?.want ?? spot[name], r = far(s.x, s.z, you), here = present && !lent.has(name) && (clock > 6.5 && clock < 21.5 || !state.settings?.daynight); if (!folk[name] && here && r < 95) meet(name); else if (folk[name] && (!here || r > 125)) part(name); }
       }
       if (near.cup < 400 && on.cup.whole && on.cup.going) { turned += dt * Math.min(0.12, 0.02 + 0.012 * Math.hypot(...(bike.wind ?? [1.5, 0]))); M.cup.ball.rotation.y = turned; }      // the ball goes round on its spike with the wind, as slow as a cloud
       if (near.top < 500) { speed += ((on.top.whole && on.top.going ? 0.55 + 0.25 * Math.sin(t * 0.21) : 0) - speed) * Math.min(1, dt * 0.8); spin -= speed * dt; M.top.wheel.rotation.z = spin; M.top.wheel.rotation.x = on.top.whole ? 0 : 0.05; }

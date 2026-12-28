@@ -8,8 +8,8 @@ import { BELOW, MIRROR } from '../looks.js';
 import { COAT } from './kit.js';
 
 export const only = o => { (o.g ?? o).traverse(m => m.layers.set(MIRROR)); return o; };
-// bounds: [x0, x1, z0, z1]; level: how high it stands; look, air, leaf: the other side (water/kit.js SIDES); lit, sun, tint: that side's light; turn(k): anything else that is only on there. A.k: how much of the other side shows, 0 to 1.
-export function flood(D, { bounds: [x0, x1, z0, z1], level, month, hour, sky, set = {}, look = 5, air, leaf = null, lit, sun: day = 0.25, tint = [1, 0.8, 0.62], far = 75, turn = null }) {
+// bounds: [x0, x1, z0, z1]; level: how high it stands; look, air, leaf: the other side (water/kit.js SIDES); lit, sun, tint: that side's light; brim: how much more it mirrors than water does when you look down into it, 0 to 1; turn(k): anything else that is only on there. A.k: how much of the other side shows, 0 to 1.
+export function flood(D, { bounds: [x0, x1, z0, z1], level, month, hour, sky, set = {}, look = 5, air, leaf = null, lit, sun: day = 0.25, tint = [1, 0.8, 0.62], far = 75, turn = null, brim = 0 }) {
   const { S, lerp } = D, Q = water(D, { month, sides: { here: { name: '', sky, wind: 0, hour, wet: 1 }, there: { look, air, leaf } } }); Q.set({ as: COAT, tools: false, hour, ...set });
   const PW = D.host.pools, w = x1 - x0, d = z1 - z0, mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, g = new THREE.PlaneGeometry(w, d, Math.round(w / 2), Math.round(d / 2)).rotateX(-Math.PI / 2), p = g.attributes.position, rim = new Float32Array(p.count);
   for (let i = 0; i < p.count; i++) rim[i] = Math.max(0, (Math.max(Math.abs(p.getX(i)) / w, Math.abs(p.getZ(i)) / d) * 2 - 0.9) * 10);
@@ -20,7 +20,7 @@ export function flood(D, { bounds: [x0, x1, z0, z1], level, month, hour, sky, se
     if (on) { was.h = hemi.intensity; was.s = sun.intensity; was.c = hemi.color.getHex(); hemi.intensity = lerp(was.h, lit, A.k); hemi.color.setRGB(...tint.map(c => lerp(1, c, A.k))); sun.intensity = lerp(was.s, day, A.k); turn?.(A.k); }
     else { hemi.intensity = was.h; sun.intensity = was.s; hemi.color.setHex(was.c); turn?.(0); }
   };
-  S.later(() => { BELOW.alone = false; BELOW.turn = null; const i = PW.list.indexOf(pd); if (i >= 0) PW.list.splice(i, 1); g.dispose(); });
+  S.later(() => { BELOW.alone = false; BELOW.turn = null; U.brim.value = 0; const i = PW.list.indexOf(pd); if (i >= 0) PW.list.splice(i, 1); g.dispose(); });
   // (The puddle nearest the eye is the one that is drawn: this one is wherever you are.)
-  S.par((function* () { for (;;) { yield; const c = D.camera.position; pd.x = c.x; pd.z = c.z; U.ripple.value = 0.12; U.beyond.value.w = 0.95 * A.k; } })()); return A;
+  S.par((function* () { for (;;) { yield; const c = D.camera.position; pd.x = c.x; pd.z = c.z; U.ripple.value = 0.12; U.beyond.value.w = 0.95 * A.k; U.brim.value = brim * A.k; } })()); return A;
 }

@@ -3,6 +3,7 @@
 // so there is nothing to buy or find; the color of your tama; a way to each place to play; and what your kendama has come to (kenstats.js).
 import { COMPLETES, buildFor } from './completes.js';
 import { KEN_TAMAS, tamaColour } from './bespoke.js';
+import { KENS, owned } from './kendamas.js';
 import { DAMA, standAt } from './damaspots.js';
 import { kendamaDone, TRICKS as GOALS } from './activities.js';
 import * as KS from './kenstats.js';
@@ -22,7 +23,7 @@ export function createKenMode(d) {
     if (!quiet) d.toast(`Riding the ${nameOf()}.`, 3);
   }
   const bikes = () => menu('Your bike', BIKES.map(id => COMPLETES.find(c => c.id === id)).map(c => ({ label: c.name, note: c.id === state.kenBike ? 'The one you are on' : c.blurb, go: () => ride(c.id) })), back);
-  const colors = () => menu('Your tama', Object.entries(KEN_TAMAS).map(([id, [name, c]]) => ({ label: dot(c) + name, go() { state.kenTama = id; d.save(); open(1); } })), back);
+  const colors = () => menu('Your tama', [...owned(state).map(id => ({ label: dot(KENS[id].c) + KENS[id].name, note: 'Your own', go() { delete state.kenTama; state.gear.ken = id; d.save(); open(1); } })), ...Object.entries(KEN_TAMAS).map(([id, [name, c]]) => ({ label: dot(c) + name, go() { state.kenTama = id; d.save(); open(1); } }))], back);
   const times = () => menu('Time of day', TIMES.map(([name, h, note]) => ({ label: name, note, go() { state.clock = h; d.save(); } })), back);
   // To a round, with the bike behind you and the ken in your hand.
   function goTo(S) {
