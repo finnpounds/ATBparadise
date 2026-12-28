@@ -35,3 +35,5 @@ An apple tree in your yard that teaches everything there is to do. Lessons on th
 - Weight: the tree is 9,352 triangles bare; nobody but whoever is teaching is built for it. The party is eight riders and a fire, once.
 - Not felt by Finn, all of it: how close the cameras stand, how long they talk, whether 15 caps is right, how many times is `enough` (guesses, every
   one). Tried in a browser with no graphics card and no sound: not on a real controller or phone, and nobody has heard it.
+- **Things in place of apples** (Finn, 2026-12-27: "that beats apples"): `things: true` in createSchool, passed on to the tree close up. An empty loop, then bare wood, then in color (`treethings.js`, a thing for each skill by its id). On in Story mode, off everywhere else so far. A new skill needs a thing; check.mjs looks.
+- `story` in createSchool: who the teachers are, how they look, why a branch is shut (`src/year/teachers.js`).

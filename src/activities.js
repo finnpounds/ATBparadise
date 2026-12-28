@@ -49,6 +49,7 @@ import { createWalker, stepWalker, gait, behind, drift as lookDrift } from './fo
 import { makeArmParts, worn, bend, SHOULDER, PAST } from './ownarm.js';
 import { gunShape } from './gunshapes.js';
 import { aimGrip, makeAimHands, raise, kick, flick, atRest, sway } from './aimhands.js';
+import { PET, hand as petHand, spine } from './petting.js';
 import { idle, stance, inAir, swing as swingOff, stoop, STOOP, STOOPED, thrower, throwing, working, kneel, KNEEL, catching, lying, CHEW, biting, chewing, FLING, flinging, CALL, calling } from './bodywork.js';
 import { footFirst } from './views.js';
 import { hasTeleport, landAt, onLine, FLIES } from './teleport.js';
@@ -541,8 +542,8 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
   let posedAt = 0;
   // What the body carries from one frame to the next, whatever the game (bodywork.js): t, the clock of standing about; sit, how far
   // down (0 to 1), and the seat's height; head, how far it is turned; slide, a body still on its way to where it has been put;
-  // stoop, down to the ground for something; kneel, on one knee lighting a fire; lie, how far down on your back (0 to 1); sink, how much lower your own eyes and the hands in front of them are for either.
-  const bod = { t: 0, sit: 0, seatY: 0.46, sink: 0, head: 0, slide: null, stoop: null, kneel: null, lie: 0, bite: 0, chew: 9, fling: 9, call: 9 };
+  // stoop, down to the ground for something; kneel, on one knee lighting a fire; lie, how far down on your back (0 to 1); sink, how much lower your own eyes and the hands in front of them are for either. pet: down with a cat (petNow), and ahead, how far your eyes lean over it.
+  const bod = { t: 0, sit: 0, seatY: 0.46, sink: 0, head: 0, slide: null, stoop: null, kneel: null, pet: null, ahead: 0, lie: 0, bite: 0, chew: 9, fling: 9, call: 9 };
   // Drawn still coming from where it was (a walk of a step or two to a bench, up off a seat): call it before me is moved.
   const fromHere = (stroll = false) => { if (me.visible && dressed && (!fp() || mode?.kind === 'camp')) { const p = me.position.clone(), yaw = me.rotation.y; bod.slide = { p, yaw, t: 0, T: 0, stroll }; } };
   // Down for something by your feet: fn happens as the hand gets there.
@@ -567,11 +568,62 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
     if (b.t >= STOOP.touch && b.fn) { const f = b.fn; b.fn = null; f(); }
     if (b.t >= STOOP.T) bod.stoop = null;
   }
+  // Petting a cat (Finn, 2026-12-28: "you should be able to interact with the cats on foot"; petting.js has the hand's way and what the cat makes of it):
+  // down on a knee beside it, your right hand down its back and between its ears, for as long as you like or until it has had enough. The stick, a jump, ◯ or △ gets
+  // up again; △ gives it a treat instead if you have one. cat: what animals.js or catwalk.js lent, or the ones to ask (setCats).
+  let cats = null;
+  const petAt = V(0, 0, 0), petHead = V(0, 0, 0);
+  function petNow(cat) {
+    const p = me.position, from = Math.atan2(p.x - cat.x, p.z - cat.z), stand = (fp() ? PET.standEyes : PET.stand) * (dressed?.k ?? 1), at = a => [cat.x + Math.sin(from + a) * stand, cat.z + Math.cos(from + a) * stand];
+    const round = [0, 0.5, -0.5, 1, -1].find(a => !world.walkBlocked(...at(a), p.y)), [x, z] = round === undefined ? [p.x, p.z] : at(round);   // beside it, or a little way round
+    if (round === undefined) cat.come?.(p.x - Math.sin(from) * stand, p.z - Math.cos(from) * stand);                                         // no room by it: it comes to you
+    handsRest();
+    bod.pet = { cat, k: 0, purr: PET.purr, from: [p.x, p.z], to: [x, z], yaw: from + (round ?? 0) + Math.PI };
+    Object.assign(meDo, { moving: 0, bank: 0, dance: false });
+  }
+  function petDone() { if (bod.pet) bod.pet.cat.on = false; }
+  // A frame of it; true while it has the buttons.
+  function petFrame(dt, aim) {
+    const P = bod.pet, c = P.cat;
+    P.k = Math.max(0, Math.min(1, P.k + (c.on ? dt : -dt * 1.3) / PET.down));
+    if (!c.on) { if (!P.k) bod.pet = null; return false; }
+    const e = soft(P.k), p = me.position, turn = Math.atan2(Math.sin(P.yaw - me.rotation.y), Math.cos(P.yaw - me.rotation.y)), near = 1 - Math.exp(-12 * dt);
+    lookAbout(aim, dt);
+    if (P.k < 1) { p.x = P.from[0] + (P.to[0] - P.from[0]) * e; p.z = P.from[1] + (P.to[1] - P.from[1]) * e; p.y = ground(p.x, p.z); Object.assign(walker, { x: p.x, y: p.y, z: p.z, vx: 0, vz: 0, speed: 0, up: 0 }); }
+    me.rotation.y += turn * near;
+    if (fp() && P.k < 1) { footCam += Math.atan2(Math.sin(P.yaw - footCam), Math.cos(P.yaw - footCam)) * near; footPitch += (-0.8 - footPitch) * near; }   // your eyes go down to it, and then look where you like
+    Object.assign(meDo, { moving: 0, speed: 0, bank: 0, air: 0, thud: 0 });
+    if (P.k === 1) {
+      const was = c.t, h = petHand(c.t += dt);
+      if ((P.purr -= dt) <= 0) { P.purr = PET.purr; sound.purr(); }
+      if (h.on && aim.pad && Math.floor(was * 7) !== Math.floor(c.t * 7)) cats?.purr();   // and you feel it purr
+      if (c.t > c.had) { toast(`That’s enough for ${c.name}.`, 2.5); petDone(); }
+    }
+    shoulderView(dt);
+    const X = actKey(aim), b = s => `<b style="color:#facc15">${s}</b>`, treat = c.treat && state.treats > 0;
+    chip(`${b(X)} ${treat ? `Give ${c.name} a treat` : 'Get up'}`, fp());
+    panel.style.display = 'none'; held.visible = false;
+    const up = Math.hypot(aim.x, aim.y) > 0.35 || (aim.jump && !mode.wasJump) || (aim.b && !wasB) || (aim.bike && !mode.wasCall), act = aim.act && !wasAct && P.k > 0.6;
+    if (act && treat) { const said = c.treat(); petDone(); toast(said, 3); } else if (up || act) petDone();
+    wasA = aim.a; wasB = aim.b; wasAct = aim.act; wasBag = aim.style || aim.bag;
+    Object.assign(mode, { wasJump: !!aim.jump, wasCall: !!aim.bike, wasR2: aim.r2, wasR3: aim.r3, wasMouse: mouseHeld, wasPut: aim.put, wasUse: aim.use, asked: false, wait: Math.max(mode.wait || 0, 0.1) });
+    return true;
+  }
+  // Where the hand goes now, in the figure's own space, a palm's thickness over the fur: whichever way up the cat is.
+  function petHandAt(group) {
+    const { cat } = bod.pet, h = petHand(cat.t), s = spine(h.along), { torso, head } = cat.body;
+    torso.updateWorldMatrix(true, true);
+    petAt.set(0, 0.03, s.z).applyMatrix4(torso.matrixWorld).y += s.r + 0.03 + h.up;
+    if (h.head) { petHead.set(h.side, 0.05, 0.04).applyMatrix4(head.matrixWorld).y += 0.125; petAt.lerp(petHead, h.head); }
+    group.updateWorldMatrix(true, false);
+    return group.worldToLocal(petAt);
+  }
   function pickNow(crop) { mode.picking = true; if (!bod.stoop) reachDown(() => { if (!forage.pick(crop)) mode.picking = false; }); }
   const soft = x => { const u = Math.max(0, Math.min(1, x)); return u * u * (3 - 2 * u); };
   // What a hand has to show (meDo.what, meDo.left), with its kind and what is left of it. A mug is the fire's or the café's.
   const showing = what => what === 'coffee' ? { what, id: COFFEES[state.now?.coffee]?.cup === 'mug' ? state.now.coffee : 'stove', left: meDo.full ?? state.cup ?? 1 }
     : { ...openAs(state, what === 'togo' ? 'coffee' : what), ...(what === 'beer' && meDo.full != null ? { left: meDo.full } : {}) };
+  const onFootNow = () => mode?.kind === 'foot' && !mode.seat;
   function poseMe() {
     reachNow();
     const nowAt = performance.now(), gap = (nowAt - posedAt) / 1000, pdt = Math.min(0.1, gap), settle = gap > 0.5;   // settle: just come into view, so what is in hand is there already
@@ -587,10 +639,11 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
     bod.t += pdt;
     const wantsLie = o.lie && o.sit;               // back onto the ground once sat down, and sat up again before getting up
     bod.lie = settle ? +!!wantsLie : wantsLie ? (bod.sit > 0.97 ? Math.min(1, bod.lie + pdt / 1.25) : bod.lie) : Math.max(0, bod.lie - pdt / 1.0);
-    const kneeling = bod.kneel ? kneel(bod.kneel.t) : 0;
+    const kneeling = bod.kneel ? kneel(bod.kneel.t) : 0, petting = bod.pet && onFootNow() ? soft(bod.pet.k) : 0;
     const seatY = bod.seatY, sat = o.sitK != null ? bod.sit : inEyes ? 0 : soft(bod.sit);
-    bod.sink = inEyes ? (HIP * k - seatY) * soft(bod.sit) + (bod.stoop ? 0.3 * stoop(bod.stoop.t) : 0) + 0.5 * kneeling : 0;
-    d.group.position.y -= bod.sink;
+    bod.sink = inEyes ? (HIP * k - seatY) * soft(bod.sit) + (bod.stoop ? 0.3 * stoop(bod.stoop.t) : 0) + 0.5 * kneeling + PET.sink * petting : 0;
+    bod.ahead = inEyes ? PET.ahead * petting : 0;
+    d.group.position.y -= bod.sink; d.group.position.z += bod.ahead;
     // Walking, jogging, running (gait, footwork.js): the hips drop as the feet part, the body leans in, the shoulders turn
     // against the legs, and it tips into a turn. In first person none of that: the shoulders would come up into the view.
     const air = o.air || 0, go = o.moving * (1 - air), onFoot = mode?.kind === 'foot' && !o.wing && !o.rope, up1 = 1 - sat;
@@ -621,7 +674,7 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
     if (off) bow(off.lean * off.w, off.drop * off.w);
     const low = bod.stoop && onFoot && !o.sit && !inEyes ? stoop(bod.stoop.t) * (1 - 0.6 * go) * (1 - air) : 0;
     if (low) bow(STOOPED.lean * low, STOOPED.drop * low);
-    const down = onFoot && !o.sit && !inEyes ? kneeling : 0;
+    const down = onFoot && !o.sit && !inEyes ? Math.max(kneeling, petting) : 0;
     if (down) bow(KNEEL.lean * down, KNEEL.drop * down);
     const W = mode?.kind === 'work' ? o.work : null;
     if (W) { bow(W.lean, W.drop, W.z); body.rotation.y += W.turn; }
@@ -642,7 +695,7 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
     // An arm swung on foot: `at` radians ahead of straight down at the shoulder, bent `bend` at the elbow. In the air both go out.
     // In first person the hands are set by the view instead: low and out of the way standing, pumping at its lower corners at a
     // run, up when you jump, and what the left one holds kept in sight.
-    const tool = mode?.kind === 'foot' && !o.sit && !dancing && !wet && !rope && !o.wing && !opens && !(inEyes && kneeling > 0.05) ? handTool() : null;
+    const tool = mode?.kind === 'foot' && !o.sit && !dancing && !wet && !rope && !o.wing && !opens && !(inEyes && kneeling > 0.05) && petting < 0.1 ? handTool() : null;
     const toolS = tool === 'kendama' && !o.what ? -1 : 1;   // which hand has it: the kendama is right-handed, unless that hand has a drink or a bite
     const armAt = (s, shoulder, full = tool && s === toolS) => {
       const pump = s * Math.sin(o.step) * go;
@@ -693,7 +746,7 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
       L.shoe.position.set(foot.x, foot.y - 0.05, foot.z + 0.04); L.shoe.rotation.x = toe;
       // Arms: the left one hangs from `arm` (the games swing it). idle is where the hand is with nothing to drink, smoke or eat in it;
       // hold, where it carries one between sips.
-      const shoulder = on(s * 0.19 * k, (HIP + 0.48) * k, 0), H = s > 0 ? heldL : heldR, what = s > 0 ? o.left : o.what;
+      const shoulder = on(s * 0.19 * k, (HIP + 0.48) * k, 0), H = s > 0 ? heldL : heldR, what = s > 0 ? o.left : petting ? null : o.what;   // the hand that pets puts away what it has
       L.from = shoulder; if (s > 0) { arm.position.copy(shoulder); arm.updateMatrix(); }
       const lap = () => knee.clone().add(V(s * 0.01, 0.07, -0.05));
       let hand = dancing && s < 0 ? on(-0.3 * k, (1.42 + 0.12 * Math.sin(Math.PI * 2 * beatNow + 1)) * k, 0.2 * k) : s < 0 || (mode?.kind === 'foot' && !dancing) ? armAt(s, shoulder) : V(0, -0.6 * k, 0.02).applyMatrix4(arm.matrix);
@@ -705,7 +758,10 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
       if (W) hand.sub(shoulder).clampLength(0, 0.98 * (UPPER + FORE) * k).add(shoulder);
       if (sat) hand.lerp(lap(), sat);
       if (flat) hand.lerp(on(flat.belly[0] * k, (HIP + flat.belly[1]) * k, flat.belly[2] * k), flat.arms);
-      if (down) hand.lerp(V(...KNEEL.hand[s]).multiplyScalar(k), down);
+      if (petting) {                               // the right hand on the cat, as far as the arm goes; the other on your knee
+        if (s < 0) hand.lerp(petHandAt(d.group).clone().sub(shoulder).clampLength(0, 0.98 * (UPPER + FORE) * k).add(shoulder), petting);
+        else if (!inEyes) hand.lerp(lap(), petting);
+      } else if (down) hand.lerp(V(...KNEEL.hand[s]).multiplyScalar(k), down);
       else if (inEyes && kneeling) hand.lerp(V(s < 0 ? -0.07 : 0.13, 1.34, 0.56).multiplyScalar(k), kneeling);
       if (F && s < 0) { hand.lerp(shoulder.clone().add(V(...F.at).multiplyScalar(k)), F.w); if (tossed.held) me.localToWorld(tossed.from.copy(hand)); }
       // A slingshot or gun up on foot (handsFirst): the left hand out along the aim with it, the right back at the bands or on the stock.
@@ -780,6 +836,7 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
       L.elbow.position.copy(elbow);
       // The hand (riderMesh.js): along the forearm, its back outward; the fingers round what it holds, half shut on the move, loose at rest.
       const has = s === toolS ? tool : null, fist = has || (F && s < 0 && F.w > 0.3) || s === throwS || rolling || o.wing || work > 0.3 || rings || brewed?.[s].w > 0.5;
+      if (petting > 0.5 && s < 0) { setHand(L, hand, elbow, s, 0.12, 1); return; }   // flat, the palm down
       setHand(L, hand, elbow, s, fist ? 0.95 - 0.35 * (work > 0.3) : wet ? 0.1 : 0.4 + 0.45 * Math.min(1, (o.speed || 0) / 4) * o.moving, mode?.kind !== 'foot' || o.sit || work > 0.3 ? 0.9 : inEyes ? (has === 'sling' || has === 'axe' || has === 'kendama' ? 0.15 : 0.75) : G2 ? 0.05 : fist ? 0.5 : 0);
       if (has) showTool(tool, L);
     });
@@ -1283,7 +1340,7 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
   function getOn() {
     if (mode?.play) { mode.play.stop(); smallDone(); }   // called away off the swing or a kite
     if (bod.stoop?.fn) bod.stoop.fn();             // what you were bending down for is done
-    bod.stoop = bod.slide = bod.kneel = null; bod.lie = 0;
+    petDone(); bod.stoop = bod.slide = bod.kneel = bod.pet = null; bod.lie = 0;
     if (fg && mode?.friends) { const id = fg.S.id; friendsDone(); club.send({ a: 'leave', id }); }   // walked out of a game with friends
     if (mode?.para) paraAway();                  // taken out of the air (back to the bike, fast travel): the wing is gone
     nearFor(0.1);
@@ -5011,6 +5068,7 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
     const p = me.position, q = quick, c = footCam + q.sway[0], fx = Math.sin(c), fz = Math.cos(c), look0 = footPitch + q.sway[1], ads = q.ads;
     if (fp()) {
       const w = walker, k = Math.min(1, w.speed / 4.2) * (w.air ? 0 : 1), e = eye();
+      e.x += fx * bod.ahead; e.z += fz * bod.ahead;                 // over the cat you are down with
       e.y -= bod.sink + 0.13 * w.thud + 0.028 * k * Math.abs(Math.sin(w.step));
       const sway = 0.018 * k * Math.sin(w.step), x = e.x - Math.cos(c) * sway, z = e.z + Math.sin(c) * sway;
       follow(x, e.y, z, new THREE.Vector3(x + fx * 6, e.y + 6 * Math.tan(look0 - 0.12 + headTilt()), z + fz * 6), dt, true);
@@ -5027,9 +5085,10 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
       if (room(0) < 1.6) { const a = [0.5, -0.5, 1, -1, 1.5, -1.5, 2.2, -2.2, Math.PI].find(a => room(a) > 2.4); if (a) { footCam += a; return shoulderView(dt); } }
     }
     camAt.x += (p.x - camAt.x) * h; camAt.z += (p.z - camAt.z) * h; camAt.y += (p.y - camAt.y) * (1 - Math.exp(-k));
-    const g = look0 - 0.16, side = 0.42 + (AIM.side - 0.42) * ads, at = { x: camAt.x - Math.cos(c) * side, y: camAt.y + 1.5, z: camAt.z + Math.sin(c) * side };
+    const low = bod.pet ? soft(bod.pet.k) : 0;       // down with a cat, the view comes in and down to it
+    const g = look0 - 0.16 - 0.14 * low, side = 0.42 + (AIM.side - 0.42) * ads, at = { x: camAt.x - Math.cos(c) * side, y: camAt.y + 1.5 - 0.55 * low, z: camAt.z + Math.sin(c) * side };
     if (!camFree(at.x, at.y, at.z)) { at.x = camAt.x; at.z = camAt.z; }   // no room at your shoulder: from over your head
-    const spot = behind(at, c, g, (3.5 + 0.9 * run) * (1 - ads) + AIM.far * ads, camFree);
+    const spot = behind(at, c, g, (3.5 + 0.9 * run - 1.4 * low) * (1 - ads) + AIM.far * ads, camFree);
     camAt.far += (spot.far - camAt.far) * (1 - Math.exp(-(spot.far < camAt.far ? 30 : 3.5) * dt));
     const far = Math.min(camAt.far, spot.far + 0.25), r = spot.far > 0.01 ? far / spot.far : 1;
     unglide();
@@ -5080,6 +5139,7 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
     stoopTick(dt);
     if (chairG.visible && !mode.seat && bod.sit < 0.45) chairG.visible = false;   // the chair is folded away once you are up out of it
     if (mode.mount) { mountFrame(dt); return; }
+    if (bod.pet && petFrame(dt, aim)) return;
     const tapR1 = wheelFrame(dt, aim);
     if (wheelOn) aim = { ...aim, rx: 0, ry: 0 };
     if (handsFirst(dt, aim)) return;
@@ -5115,7 +5175,8 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
     const free = !high && (!versus || versus.hub); // with someone at a hangout, everything else there is still open to you
     // Right up to a small thing (the telescope, a depot's crate, Dot's crossword), it comes before the shop, the game or the person by it.
     const small = smallFirst(state, p.x, p.z), told = free && window.day?.offered?.(p.x, p.z).length ? nearby?.(p.x, p.z) : null;   // what a told story wants of you here comes first, at a tee or a range as well (on the bike it does: offersHere)
-    const chest = free && !small && !told ? boxBy?.(p.x, p.z) : null, ven = free && !small && !told && !chest && venueAt(p), spot = free && (told ? told : chest ? chest : ven ? { ...ven, place: true } : atStore(p.x, p.z, 3.2) && !small ? null : nearby?.(p.x, p.z)), pal = spot && (spot.place || !near) ? spot : null;
+    const chest = free && !small && !told ? boxBy?.(p.x, p.z) : null, kitty = free && !bod.pet && !(mode.sink > 0.3) ? cats?.by(p.x, p.z, me.rotation.y) : null, puss = kitty?.looked && !small && !told && !chest ? { name: kitty.name, say: `pets ${kitty.name}`, place: true, go: () => petNow(kitty.take()) } : null,   // the cat you are looking at comes before the shop it lives by
+      ven = free && !small && !told && !chest && !puss && venueAt(p), spot = free && (told ? told : chest ? chest : puss ? puss : ven ? { ...ven, place: true } : atStore(p.x, p.z, 3.2) && !small ? null : nearby?.(p.x, p.z)), pal = spot && (spot.place || !near) ? spot : null;
     // Your shed yard, walked into (2026-12-19): up to the workbench, the stand or the crates, △ works on your bikes; up to the
     // couch, the drum or the cooler, it sits you down by the fire.
     const S = fixed(state, 'shed') && world.GARAGE?.shed, shed = !near && !pal && S && [['work', S.bench], ['work', S.stand], ['work', S.crates], ['work', S.frames], ['couch', S.couch], ['couch', S.drum], ['couch', S.cooler]]
@@ -5127,6 +5188,7 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
     const inWater = mode.sink > 0.3, rope = !pal && !inWater ? holeAt(p.x, p.z) : null;   // by a swimming hole's stand: the rope comes before the bike left by it
     const store = !pal && !shed && atStore(p.x, p.z, 3.2);
     const post = !pal && !shed && !store && !near && mail?.at(p.x, p.z, 2.4);   // the store's door comes before the bike leant by it (Esc or ◯ still gets on)
+    const by = kitty && !(pal || store || post || rope || crop || near || shed || tub || seatBy) ? kitty : null;      // one round your feet, with nothing else here
     const X = actKey(aim), USE = aim.pad ? 'R2' : fingers() ? 'Use' : 'F or a click', CAN = aim.pad ? 'R1' : fingers() ? 'Can' : 'X';
     // Hanging the hammock: the tree in reach, its strap tied with ✕; the second tree has to be HANG apart from the first.
     const chat = mateBy && (mateBy.sure || !(pal || store || post || rope || near || shed || tub || seatBy)) ? mateBy.r : null;   // looking right at them, or nothing else here
@@ -5160,7 +5222,7 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
     let nothing = true;                            // that ✕ would do here
     {                                              // the chip under the middle of the view: what ✕ does here, and what the hand does
       let aSay = offered ? `Take it · ${offered.o.label}` : chat && !(tree && tree !== hang?.a) ? `Talk to ${chat.name}` : tree && tree !== hang?.a ? 'Tie a strap round this tree' : upTo ? 'Sit down and look' : pal?.place ? bid(pal.say) : store ? `Go into ${SHOP.name}` : post ? 'Mail your finds home'
-        : rope ? 'Take the rope' : crop ? `Pick ${forage.words(crop)}` : near ? 'Get on the bike' : pal ? `Hang out with ${pal.name}` : shed === 'work' ? 'Work on your bikes' : shed === 'couch' ? 'Sit by the fire' : tub ? 'Get in for a soak' : seatBy ? 'Sit down and look' : '';
+        : rope ? 'Take the rope' : crop ? `Pick ${forage.words(crop)}` : near ? 'Get on the bike' : pal ? `Hang out with ${pal.name}` : shed === 'work' ? 'Work on your bikes' : shed === 'couch' ? 'Sit by the fire' : tub ? 'Get in for a soak' : seatBy ? 'Sit down and look' : by ? `Pet ${by.name}` : '';
       const reach = gear.hand === 'axe' ? treeInReach(p.x, p.z, 1.6) : null;
       const useSay = gear.hand === 'para' ? paraglide.say(paraFrom()).words : gear.hand === 'axe' ? (reach ? (fellable(reach) ? 'Fell this tree' : '') : '') : gear.hand === 'disc' ? (!warpOn() ? `Throw the ${disc().name}` : scouted() ? `Teleport down that line, ${US.feet(scouted().far)}` : 'Throw it and go there') : gear.hand === 'sling' ? `Shoot the ${sling().name}` : TAKE_KEY[gear.hand] ? (have(gear.hand) ? `${gear.hand === 'smoke' ? 'Take a drag' : gear.hand === 'snack' ? 'Take a bite' : 'Take a sip'}, held for more` : '') : gear.hand === 'rifle' && myRifle() ? `Raise the ${myRifle().name}` : gear.hand === 'shotgun' && myShotgun() ? `Raise the ${myShotgun().name}` : gear.hand === 'kendama' ? 'Play kendama'
         : gear.hand === 'camera' ? 'Take a picture' : gear.hand === 'glass' ? 'Look through the binoculars' : gear.hand === 'rod' ? (fishing.offer(p.x, p.z) ? 'Cast from here' : '') : '';
@@ -5185,7 +5247,7 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
       else if (tree && tree !== hang.a) tieStrap(tree);
       else if (chat) talkWith(chat);
       else if (upTo) sitOnBench(bench);
-      else if (pal?.place) pal.go(p.x, p.z, me.rotation.y); else if (store) openStore(); else if (post) mail.open(post); else if (rope) takeRope(rope); else if (crop) pickNow(crop); else if (near) mountUp(); else if (pal) pal.go(p.x, p.z, me.rotation.y); else if (shed === 'work') openShed(); else if (shed === 'couch') sitOnCouch(); else if (tub) soak(tub); else if (seatBy) sitOnBench(seatBy);
+      else if (pal?.place) pal.go(p.x, p.z, me.rotation.y); else if (store) openStore(); else if (post) mail.open(post); else if (rope) takeRope(rope); else if (crop) pickNow(crop); else if (near) mountUp(); else if (pal) pal.go(p.x, p.z, me.rotation.y); else if (shed === 'work') openShed(); else if (shed === 'couch') sitOnCouch(); else if (tub) soak(tub); else if (seatBy) sitOnBench(seatBy); else if (by) petNow(by.take());
     }
     else if (use) { if (!useHand()) toast(`Nothing in hand. ${aim.pad ? 'D-pad ◀ ▶' : fingers() ? 'The bag' : 'A number key or the mouse wheel'} picks something to carry.`, 4); }
     else if (putDown) putCan();
@@ -5706,6 +5768,7 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
       takeCamera && { icon: '🔭', name: 'Binoculars', hand: () => { gear.hand = 'glass'; }, on: gear.hand === 'glass', note: `Birding with the ${glassOf(state).name}: hold a bird in the middle to name it · ${listCount(state)}/${BIRD_IDS.length} on your life list`, go: () => cameraOut({ glass: true }) },
       photoMode && { icon: '🎞️', name: 'Photo mode', note: 'The world stops: fly the camera round, film looks, and the last 30 s of riding to replay', go: () => { mode.wait = 0.3; photoMode(); } },
       (() => { const f = fishing.offer(me.position.x, me.position.z); return f && { icon: '🎣', name: 'Fishing', note: `${f.where}: ${f.note}`, go: () => startFishing(f.spot) }; })(),
+      cats?.aboard() && { icon: '🐈', name: `Let ${cats.aboard()} down`, note: 'Off your shoulders. It finds its own way home', go: () => toast(cats.letDown(), 3) },
       { icon: '🪀', name: 'Kendama', hand: () => { gear.hand = 'kendama'; }, on: gear.hand === 'kendama', note: `${kendamaDone(state).length}/${TRICKS.length} learned${best?.mosh ? ` · moshikame ${best.mosh}` : ''}`, go: () => { const at = place(); startKendama({ x: at.x, z: at.z, facing: at.yaw }); } },
     ], [
       !(mode.seat && state.stove) && { sub: 'Drinks', icon: '☕', name: state.stove ? BREWERS.coffee.name : 'Coffee', note: !state.stove ? 'No stove: the workshops sell them' : state.beans > 0 ? `${state.beans} pot${state.beans > 1 ? 's' : ''} of beans` : 'Out of beans', go: state.stove && state.beans > 0 && startBrew },
@@ -6513,7 +6576,7 @@ export function createActivities({ glowcap = null, bagIs = () => null, forage = 
     home: sitOnCouch,              // the couch in your shed yard (main.js's home card)
     bothy: b => { if (mode?.kind === 'foot') standUp(); else if (mode) getOn(); startBothy(b); },   // a night at a bothy (main.js)
     room: m => { if (mode?.kind === 'foot') standUp(); else if (mode) getOn(); startRoom(m); },   // a night in a room at a motel (main.js)
-    setPicnics: q => { picnics = q; }, sitAtPicnic, hangOnFoot, setNearby: f => { nearby = f; }, setBox: f => { boxBy = f; }, setCored: f => { cored = f; }, setCrowd: f => { crowd = f; }, setFires: f => { otherFire = f; }, setRides: f => { askRides = f; }, setBike: f => { askBike = f; }, setHang: f => { hangEnds = f; },
+    setPicnics: q => { picnics = q; }, sitAtPicnic, hangOnFoot, setNearby: f => { nearby = f; }, setBox: f => { boxBy = f; }, setCats: c => { cats = c; }, petting: () => bod.pet?.cat ?? null, setCored: f => { cored = f; }, setCrowd: f => { crowd = f; }, setFires: f => { otherFire = f; }, setRides: f => { askRides = f; }, setBike: f => { askBike = f; }, setHang: f => { hangEnds = f; },
     hanging: () => (mode?.kind === 'foot' && (!!mode.hangout || !!mode.seat)) || !!mode?.who || mode?.kind === 'break' || mode?.kind === 'brew',
     circle: jam, setCircle: o => { circleAbout = o; },
     film, filming: () => mode?.kind === 'film' || !!mode?.filmed,   // with a rider, one of you behind the camera
