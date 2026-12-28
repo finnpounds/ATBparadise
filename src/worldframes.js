@@ -50,4 +50,20 @@ export const WORLD_FRAMES = [
     says: 'Two thin top tubes, side by side, that go past the seat and down to the wheel without stopping.',
     lore: ['The first batch sold out in nine minutes. Nobody at the shop got one.', 'It shipped with a jar of marmalade. The marmalade is worth more now.'],
     kit: { ...SILVER, hubs: 'phil-wood-touring-135', bars: 'crust-rons-ortho', stem: 'nitto-technomic-26', tyres: 'rene-herse-babyshoe-pass', cargo: 'velo-orange-porteur', grips: 'newbaums-yellow' } }),
+  // Finn, 2026-12-28: "one that's a 26" vintage looking, flat toptube, etc with clearance for 2.8" tires. and then a 27.5" x 2.6" build".
+  F('long-acre', 'prairie', 'Long Acre', 1983, 3, { ...HILL, wheel: '26', size: '21"', stack: 0.545, reach: 0.402, seatTube: 0.523, seatAngle: 70.5, headAngle: 68.5, headTube: 0.146, drop: 0.056, chainstay: 0.47, bbDrop: 0.022, rake: 0.062, rear: 130, threaded: true, steerer: 1, plus: true, color: 0x1f4a50, kg: 2.9, spring: 1.05,
+    look: { slim: 0.9, joins: 'lugs', scheme: 'panels', second: 0xeadfbe, band: [0.5, 0.7], ink: 0xeadfbe, sweptFork: true, words: ['LONG ACRE'], wordsAt: 0.6 },
+    says: 'A top tube as flat as the county it comes from, and room under it for a very fat tire.',
+    lore: ['The welder checked every top tube with the level from his kitchen shelf. The shelf is crooked. The bikes are not.', 'It was sold for riding the fence line. Nobody ever saw one near a fence.'],
+    kit: { ...SILVER, hubs: 'shimano-fh-m730', frontMech: 'none', frontShifter: 'none', bars: 'velo-orange-klunker', tyres: 'world-first-furrow', rims: 'velocity-cliffhanger-silver', cranks: 'swann-ladle-cranks', saddle: 'brooks-b67' } }),
+  F('open-face', 'rugbrod', 'Open Face', 2022, 3, { ...HILL, size: 'L', stack: 0.625, reach: 0.44, seatTube: 0.51, seatAngle: 72.5, headAngle: 68, headTube: 0.145, drop: 0.036, chainstay: 0.445, bbDrop: 0.06, rake: 0.05, mounts: 'disc', plus: true, color: 0x7d2f4c, kg: 2.5, spring: 1.1,
+    look: { slim: 0.95, joins: 'fillet', arc: 0.026, bow: 0.02, crown: true, bosses: { down: 2, fork: 3 }, ink: 0xf0dcc0, words: ['OPEN FACE'], wordsAt: 0.6 },
+    says: 'The down tube bows out of the way of the front tire, and the stays bow back.',
+    lore: ['The color is pickled beet. They sent the painter a jar.', 'You are supposed to eat lunch on it. The top tube is one sandwich wide.'],
+    kit: { ...SILVER, hubs: 'kite-box-disc-hub', frontMech: 'none', frontShifter: 'none', levers: 'paul-love-lever', rotors: 'shimano-sm-rt56-160', bars: 'tumbleweed-persuader', stem: 'kite-spar-stem', cranks: 'white-industries-mr30-polished-silver', brakes: 'paul-klamper', rims: 'velocity-cliffhanger-silver', tyres: 'world-pie-town', grips: 'cork' } }),
+];
+// The two tires they were asked for with, in sizes nobody else here makes: tan walls, and tread low enough to roll. Knob and wear are guesses.
+export const WORLD_TYRES = [
+  { id: 'world-first-furrow', by: 'kuma', name: 'First Furrow', year: 1983, grade: 2, late: true, knob: 0.5, wall: 'tan', fit: { '26': ['26 × 2.8', 70] } },
+  { id: 'world-pie-town', by: 'oxcart', name: 'Pie Town', year: 2021, grade: 2, late: true, knob: 0.6, wall: 'tan', tubeless: true, fit: { '650b': ['27.5 × 2.6', 66] } },
 ];

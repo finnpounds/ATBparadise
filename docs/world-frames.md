@@ -7,8 +7,10 @@ Frames of our own. Only with `?brands` in the address until Finn says otherwise,
   of the bike stuff, just being part of the universe"). Of the first twelve pictures, the same day: "try again with the frames, take inspiration from crust, stridsland, rune, rivendell. the pemberton curlew is nicely stanced. the egret is
   cool. hibari rope bridge is cool. and the dry wash. but the gimmicky ones are bad."
   - **The rule from that**: one good line and the stance to carry it. No jokes made of tubes: rings, plates full of holes, toast racks, organ pipes and trusses were all drawn and are all gone. Don't bring them back.
-  - **There are eight**, in `src/worldframes.js`: Finn's four, Curlew, Stoop, Rope Bridge and Siesta, and four redrawn or new, Barnaby Threepenny (a second top tube), Netty Appletree (a low swoop), Paper Route (a klunker with two slim
-    rails) and Marmalade (two thin top tubes that run on as the stays). Finn has been sent pictures of all eight and has not said which stay. Nobody has ridden one.
+  - **Then two more** (Finn, 2026-12-28, of the eight: "more frames! these are cool, let me see one that's a 26\" vintage looking, flat toptube, etc with clearance for 2.8\" tires. and then a 27.5\" x  2.6\" build"): Long Acre (26", level
+    top tube, lugs) and Open Face (27.5", bowed down tube and stays, discs). Both are `plus`, or tires that wide are refused. Nobody made a tan tire in those sizes, so `WORLD_TYRES`, beside the frames, has two, with `?brands` only.
+  - **The first eight**, in `src/worldframes.js`: Finn's four, Curlew, Stoop, Rope Bridge and Siesta, and four redrawn or new, Barnaby Threepenny (a second top tube), Netty Appletree (a low swoop), Paper Route (a klunker with two slim
+    rails) and Marmalade (two thin top tubes that run on as the stays). Nobody has ridden one.
   - **What makes one look right**, from photos of real Rivendell, Crust and Rune bikes (Stridsland's site would not open): slim tubes (`slim` 0.88 is 28.6 and 31.8 mm), a long head tube, long stays, a low raked fork, tan tires, silver
     parts, a tall quill stem, swept bars above the saddle.
   - **How one is drawn** (`look`, on the entry): `curl`, `wave`, `glide`, `mixte` and `doubled` are read in bikeMesh.js's frame section, where each is explained; `more` is a list of extra tubes (`moretubes.js`). They are looks: the ride
