@@ -991,7 +991,7 @@ void main() {
     // dusk 0 to 1 near sunrise and sunset; shower 0 to 1; horizon: the sky's colour at the horizon (the fog's);
     // light: the colour times the strength of the sun (or moon) lighting the land.
     // wind: m/s over open ground, blowing: [x, z] the way it blows (wind.js).
-    water, puddle,
+    water, puddle, group,
     northern: 0,               // the northern lights put on by a story, 0 to 1, whatever the season
     below(on) { for (const o of [group, aurora, stars]) o.layers[on ? 'enable' : 'disable'](MIRROR); },   // the lights and the stars in a puddle's picture too (one with sky: true, looks.js)
     seaTop: null,              // the height of a sea of cloud's top, metres, for a map or a morning with one of its own (main.js skyNow)
