@@ -84,6 +84,7 @@ import { createSongbirds } from './songbirds.js';
 import { kindsAt, monthOf, treesNear } from './birds.js';
 import { mix, cricketRate } from './ambience.js';
 import { createAnimals } from './animals.js';
+import { PET } from './petting.js';
 import { createPondlife } from './pondlife.js';
 import { createMeadow } from './meadow.js';
 import { createNearTrees, NEAR } from './trees.js';
@@ -3396,7 +3397,7 @@ const basketSeat = () => {
 // Your shoulders, for a cat with no basket to ride in: the rider's on the bike, or yours on foot; none in a game off the bike.
 const shoulders = () => activities.busy() ? activities.perch() : bikeMesh.userData.perch ?? null;
 const animals = createAnimals({ scene, world, bike, state, earn: (...a) => earn(...a), sound, seat: basketSeat, shoulder: shoulders,
-  unseen: () => firstPerson() && !activities.busy(), toast: (...a) => toast(...a) });   // in first person on the bike it sits behind the eye: not drawn
+  unseen: () => firstPerson() && !activities.busy(), toast: (...a) => toast(...a), walker: () => activities.walker() });   // in first person on the bike it sits behind the eye: not drawn
 // Frogs, turtles and fireflies (pondlife.js), and the bike shop's dog (dog.js).
 const pondlife = createPondlife({ scene, bike, state, sound, camera, earn: (...a) => earn(...a), ripple: swimHoles.ripple, walker: () => activities.walker() });
 const shopDog = createDog({ scene, world, bike, state, sound, camera, earn: (...a) => earn(...a), toast: (...a) => toast(...a), walker: () => activities.walker() });
@@ -4005,6 +4006,17 @@ function picnicking(dt) {
   picnics.step(dt, { x: p.x, z: p.z, look: at ? at.rotation.y : bike.heading }, h.elev > 0.12 && !state.weather.raining && !(state.weather.wet > 0.5) && !year.snowing && !(year.snow > 0.05));
 }
 activities.setBox((x, z) => { const b = boxHere(x, z, boxes.REACH); return b && !b.shut && !orderHere(x, z, true) ? { name: '', say: b.label, place: true, go: b.go } : null; });
+// The cats, for petting on foot (activities.js petNow): the nearest in reach of (x, z), and whether it is the one you are looking at, facing yaw.
+activities.setCats({
+  by(x, z, yaw) {
+    const k = animals.petHere(x, z), c = k ?? catRounds?.petHere(x, z);
+    if (!c) return null;
+    const off = Math.atan2(c.x - x, c.z - z) - yaw;
+    return { name: k ? k.c.name : 'the cat', looked: Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) < PET.looks, take: () => k ? animals.pet(k) : catRounds.pet() };
+  },
+  aboard: () => { const k = animals.inBasket(); return k?.on === 'shoulders' ? k.c.name : null; }, letDown: () => animals.letOut(),
+  purr: () => rumble(padNow, 0, 0.32, 60),
+});
 activities.setNearby((x, z) => {               // on foot: a rider going by within 6 m, to hang out with where you stand
   const at = placeOnFoot(x, z);
   if (at) return at;
@@ -4522,8 +4534,6 @@ function placeOnFoot(x, z) {
   if (local) return put(local.name, local.label, local.go);
   const domino = dominoStreet?.offer(x, z);
   if (domino) return put('Domino Street', domino.say, domino.go);
-  const kitty = animals.catHere(x, z);
-  if (kitty) return put(kitty.c.name, state.treats > 0 ? 'gives a treat (up on your shoulders)' : 'says hello', () => toast(animals.toBasket(kitty), 3));
   const job = trailJob(x, z, true);
   if (job) return put(JOBS[job.kind].verb[0].toUpperCase() + JOBS[job.kind].verb.slice(1), 'gets to work', () => workHere(job));
   if (TRAINS && Math.hypot(STATION.x - x, STATION.z - z) < BOARD) return carried(STATION.name, 'takes a train or ferry', trainCard);

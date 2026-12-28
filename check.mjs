@@ -7213,6 +7213,30 @@ if (world.PARKS) {
   console.log('\nYour body on foot: off and on the bike either side, a jump, a throw, bending down, kneeling, lying back, eating, a log on the fire, six tools and a minute of standing about, no jumps.');
 }
 
+// Petting a cat on foot (petting.js, animals.js): the hand and the cat never jump, and a cat minds you, not the bike you left: it comes over, is petted, gets a treat.
+{
+  await drawn(); const T = await import('./vendor/three.module.js'), { createAnimals } = await import('./src/animals.js'), P = await import('./src/petting.js'), said = [];
+  const smooth = (name, at, most) => { let last = at(0), worst = 0; for (let t = 1 / 60; t < 40; t += 1 / 60) { const p = at(t); worst = Math.max(worst, ...p.map((v, i) => Number.isFinite(v) ? Math.abs(v - last[i]) : 99)); last = p; } if (worst > most) said.push(`${name} jumps by ${worst.toFixed(2)}`); };
+  smooth('the hand', t => { const h = P.hand(t); return [h.along * 0.36, h.up, h.head * 0.2, h.side]; }, 0.03);
+  for (const how of [{}, { asleep: true }, { flops: 1 }, { flops: -1 }]) smooth(`a cat (${JSON.stringify(how)})`, t => Object.values(P.cat(t, how)), 0.09);
+  const me = new T.Object3D(), flat = { HALF: 5000, surfaceAt: () => 'grass', height: () => 0, blocked: () => null, openAt: () => false }, b = { x: 0, z: 0, vx: 0, vz: 0, heading: 0 }, st = { caps: 0, treats: 1 }, perch = new T.Object3D(), basket = new T.Object3D();
+  let on = false;
+  const A = createAnimals({ scene: new T.Scene(), world: flat, bike: b, state: st, earn: n => { st.caps += n; }, sound: new Proxy({}, { get: () => () => {} }), seat: () => basket, shoulder: () => perch, walker: () => on ? me : null }), k = A.cats[0];
+  const run = s => { for (let t = 0; t < s; t += DT) A.frame(DT, t * 1000); };
+  for (const c of A.cats) if (c !== k) { c.x = c.c.x = 4000; c.z = c.c.z = 4000; }
+  b.x = k.x + 300; b.z = k.z; me.position.set(k.x + 3, 0, k.z); on = true; run(8);
+  if (!k.a.root.visible || k.state !== 'greet' || Math.hypot(k.x - me.position.x, k.z - me.position.z) > 1.2 || st.caps !== 1) said.push(`stood 3 m from a cat, the bike 300 m off, it is ${k.state} and ${Math.hypot(k.x - me.position.x, k.z - me.position.z).toFixed(1)} m away`);
+  if (A.petHere(me.position.x, me.position.z) !== k) said.push('the cat at your feet can not be petted');
+  else {
+    const pet = A.pet(k), x = k.x, z = k.z; for (let t = 0; t < 5; t += DT) { pet.t += DT; A.frame(DT, 0); }
+    if (k.state !== 'pet' || Math.hypot(k.x - x, k.z - z) > 0.01 || st.hellos !== 1) said.push('a cat being petted does not stay put, or counts as two hellos');
+    pet.on = false; run(0.1); if (k.pet) said.push('a cat is never let go');
+    A.pet(k).treat(); if (A.inBasket() !== k || k.on !== 'shoulders' || st.treats) said.push('a treat on foot does not get the cat on your shoulders');
+  }
+  expect(!said.length, `petting a cat: ${said.join('; ')}`);
+  console.log('\nPetting: a cat comes to you on foot wherever the bike is, is petted without a jump, and a treat gets it on your shoulders.');
+}
+
 // On foot (footwork.js): the walk, the jog, the run and the jump on the flat, then real walking on this map: along its trails, up
 // onto its rocks and logs, straight at trunks and walls, and the camera behind you kept out of the ground and out of buildings.
 {

@@ -77,7 +77,7 @@ export function buildCat(coatName) {
 }
 
 // A cat for a cutscene (cutscene.js), and how to pose it.
-export const catProp = coat => { const a = make('cat-' + coat, () => buildCat(coat)); return { root: a.root, pose: q => pose(a, q) }; };
+export const catProp = coat => { const a = make('cat-' + coat, () => buildCat(coat)); return { root: a.root, torso: a.torso, head: a.head, pose: q => pose(a, q) }; };
 
 const clones = new Map();
 // A copy of an animal sharing its meshes, with its parts found again by name.
