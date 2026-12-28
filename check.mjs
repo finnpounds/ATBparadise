@@ -9579,6 +9579,18 @@ if (!process.env.MAP) { // The 8:15 (docs/train.md): its table holds what its ch
   }
   if (bad.length) fail.push(`the ski town: ${[...new Set(bad)].slice(0, 12).join('; ')}`);
 }
+{                             // the puddles that turn the year (seasonPuddles.js): flat, on grass, clear of trails, trees and walls; and half a year twice is where you were
+  const { SPOTS, SIZE, across } = await import('./src/seasonPuddles.js'), spots = SPOTS[MAP_ID] ?? [], bad = [];
+  for (const [x, z] of spots) {
+    const [d, p, i] = world.nearestPath(x, z), ys = Array.from({ length: 12 }, (_, k) => world.height(x + SIZE.a * Math.sin(k * 0.524), z + SIZE.a * Math.cos(k * 0.524))), at = `at ${x}, ${z}`;
+    if (Math.max(...ys) - Math.min(...ys) > 0.4) bad.push(`not flat ${at}`);
+    if (world.surfaceAt(x, z) !== 'grass' || p && d < world.halfAt(p, i) + SIZE.b) bad.push(`on a trail, a road or water ${at}`);
+    if (world.blocked(x, z) || world.TREES.some(t => Math.hypot(t[0] - x, t[1] - z) < SIZE.a)) bad.push(`something stands in it ${at}`);
+  }
+  for (const t of [0.5, 4, 8.9]) for (const h of ['turn', 'spring', 'winter']) { const a = across(t, h), b = across(a.year, a.held); if (Math.abs(b.year - t) > 1e-9 || b.held !== h) bad.push('twice through is not back again'); }
+  if (spots.length) console.log(`${spots.length} puddles that turn the year`);
+  if (bad.length) fail.push(`the season puddles: ${[...new Set(bad)].join('; ')}`);
+}
 console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, +(process.env.FAILS || 12)).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);
 // Run on its own, the check covers every map there is to ride: Four Winds here, then each other in a fresh process (the second story's own island too).
 let failed = fail.length > 0;

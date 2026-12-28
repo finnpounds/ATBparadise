@@ -27,7 +27,7 @@ export function dressFor(S) {
 }
 
 // got[k][i]: 0 not yet, 1 done, 2 got down, -1 a red one that has been eaten today. hung: which branches have their gift on (k).
-export function treeMesh({ got, leaf, much = 1, snow = 0, blossom = 0, hung = [], things = null }) {      // things: ids by bough, for a tree hung with one small thing for each skill and no apples (treethings.js)
+export function treeMesh({ got, leaf, much = 1, snow = 0, blossom = 0, hung = [], things = null, strung = null }) {      // things: ids by bough, for a tree hung with one small thing for each skill and no apples (treethings.js)
   const g = new THREE.Group(), rnd = dice(4711), pos = [], nor = [], col = [], C = new THREE.Color();
   const v = new THREE.Vector3(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(), A = new THREE.Vector3(), B = new THREE.Vector3();
   const tri = (a, b, c, r, gg, bb, n) => {
@@ -58,7 +58,7 @@ export function treeMesh({ got, leaf, much = 1, snow = 0, blossom = 0, hung = []
   const BARK = 0x7a6450, POST = 0x8a7358;
   tube([[0, -0.25, 0, 0.13], [0, -0.02, 0, 0.11], [0.015, 0.12, 0, 0.085], [-0.02, 0.5, 0.01, 0.07], [0.015, 1, 0, 0.06], [-0.01, 1.5, 0.01, 0.05], [0, TOP - 0.12, 0, 0.042], [0.01, TOP + 0.06, 0, 0.026], [0, TOP + 0.2, 0, 0.008]], 8, BARK);
   for (let k = 0; k < 8; k++) tube(Array.from({ length: 13 }, (_, n) => { const u = n / 12; return [...along(k, u), 0.034 * (1 - u * 0.72)]; }), 5, BARK);
-  for (const x of [-WIDE - 0.22, WIDE + 0.22]) { tube([[x, -0.9, -0.04, 0.045], [x, TOP + 0.32, -0.04, 0.042]], 6, POST); tube([[x, TOP + 0.32, -0.04, 0.05], [x, TOP + 0.35, -0.04, 0.01]], 6, POST); }
+  const HIGH = TOP + (strung ? 0.62 : 0.32); for (const x of [-WIDE - 0.22, WIDE + 0.22]) { tube([[x, -0.9, -0.04, 0.045], [x, HIGH, -0.04, 0.042]], 6, POST); tube([[x, HIGH, -0.04, 0.05], [x, HIGH + 0.03, -0.04, 0.01]], 6, POST); }
   for (let t = 0; t < 4; t++) tube([[-WIDE - 0.2, LOW + t * TIER, -0.05, 0.004], [WIDE + 0.2, LOW + t * TIER, -0.05, 0.004]], 3, 0x9aa0a4);
 
   // Leaves: a few round a spur at every skill learnt, and a thin scatter on the rest of the wood. A leaf is folded along its middle.
@@ -82,6 +82,17 @@ export function treeMesh({ got, leaf, much = 1, snow = 0, blossom = 0, hung = []
     for (const s of [-1, 1]) { const A1 = [a[0], a[1] + h, a[2]], B1 = [b[0], b[1] + h, b[2]], a2 = [a[0], a[1] + 0.012, a[2] + s * w], b2 = [b[0], b[1] + 0.012, b[2] + s * w]; tri(A1, B1, b2, 0.92, 0.94, 0.97); tri(A1, b2, a2, 0.92, 0.94, 0.97); }
   }
   for (const k of hung) gift(k, add, tube);
+  // A string along the top, for a story's tree: strung, a thing (as solid() has it, stood on y 0) or null for each place on it, 18 to a string.
+  if (strung) {
+    const N = 18, X = i => (i % N - (N - 1) / 2) * 0.315 + (i % N < N / 2 ? -0.05 : 0.05), sag = x => HIGH - 0.04 - 0.09 * (1 - (x / (WIDE + 0.22)) ** 2), e1 = new THREE.Matrix4(), box = new THREE.Box3();
+    tube(Array.from({ length: 25 }, (_, i) => { const x = (i / 12 - 1) * (WIDE + 0.22); return [x, sag(x), 0.02, 0.006]; }), 4, 0xe8dfc8);
+    strung.forEach((spec, i) => {
+      const x = X(i), y = sag(x); if (!spec) { add(new THREE.TorusGeometry(0.03, 0.0042, 5, 12), 0xe8dfc8, x, y - 0.036, 0.02); return; }
+      const parts = spec.map(([g, c, a = 0, b = 0, d = 0, rx = 0, ry = 0, rz = 0]) => { const q1 = g.clone().applyMatrix4(e1.makeRotationFromEuler(e.set(rx, ry, rz)).setPosition(a, b, d)); q1.computeBoundingBox(); return [q1, c]; });
+      box.makeEmpty(); for (const [g] of parts) box.union(g.boundingBox); const k = 0.23 / Math.max(0.09, box.max.y - box.min.y, (box.max.x - box.min.x) * 0.9), mx = (box.max.x + box.min.x) / 2;
+      tube([[x, y, 0.02, 0.004], [x, y - 0.06, 0.03, 0.004]], 3, 0xe8dfc8); for (const [g, c] of parts) { g.translate(-mx, -box.max.y, 0); add(g, c, x, y - 0.055, 0.03, 0, 0.25 * Math.sin(i * 1.9), 0, k); }
+    });
+  }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   const wood = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })); wood.castShadow = true; g.add(wood);

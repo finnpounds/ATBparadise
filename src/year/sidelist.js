@@ -8,12 +8,13 @@ export const SIDES = {
   tutorial: [
     { id: 'sketches', open: () => true, spots: [[-292, 196, 1.96], [-40, 34, 1.96], [243, -39, 0.39], [-122, -206, 1.57], [186, 261, 5.11]] },
     { id: 'race', at: [-133, 146, 1.6], end: [-20, 12], open: c => c.step !== 'up' && !(c.done('race') && !evening(c)) },
-    { id: 'signs', at: [-115.6, 69.4, 0.7], open: c => evening(c) || c.part === 'hole' && !c.done('signs') || c.told('signs') && !c.done('signs'),
+    { id: 'signs', at: [-115.6, 69.4, 0.7], open: c => evening(c) || (c.step === 'rest' || c.part === 'hole') && !c.done('signs') || c.told('signs') && !c.done('signs'),
       spots: [[-88, 166, -262, 226], [-24, 16, -96, 276], [168, 252, 112, 4]] },      // each with what it ought to point at
     { id: 'gull', at: [-70, 176, 0.6], open: c => !!c.noted('lift'), spots: [[-58, 190], [-10, 208], [52, 228], [-14, 200]] },
     { id: 'record', at: [226, -62, 2.4], end: [172, 248], secs: 90, open: c => !!c.noted('lift') },
     { id: 'mail', at: [-250, 214, 2.4], open: c => !!c.noted('signal'), spots: [[-43, -10], [156, 270], [342, -187], [243, -57]] },
-    { id: 'flat', at: [-240, 20, 2.2], open: c => c.tool('pump') && !evening(c) && !(c.told('signs') && !c.done('signs')) && !(c.part === 'hole' && !c.done('signs')) },
+    { id: 'finn', at: [-262.5, 219, -0.35], home: [-283, -36, -1.571], open: () => true },      // home: his stable, which way its front looks
+    { id: 'flat', at: [-240, 20, 2.2], open: c => c.tool('pump') && !evening(c) && !(c.told('signs') && !c.done('signs')) && !((c.step === 'rest' || c.part === 'hole') && !c.done('signs')) },
     { id: 'kite', at: [7, 119, 3.6], open: c => c.done('race') && !evening(c) && c.step !== 'up' },
   ],
   wheelhouse: [
@@ -24,5 +25,12 @@ export const SIDES = {
     { id: 'bells', at: [-128, 92, 0.8], open: c => !!c.noted('lifts'), spots: [[72, -94], [-54, -253], [-141, 98], [140, 112]] },
   ],
 };
+// Any THREE of an island's nine send the train on (Finn, 2026-12-27: "make it so that maybe you only have to fill out like 3 things on the tree, but there are 9 to do or something. and they're all really good and you can
+// do them all if you want"). Mo's disc and Walt's rod are two of them (lenders.js: note()d, not kept here). Wren's drawings and Dot's flat are over and above.
+export const THREE_OF = 3, NINE = {
+  tutorial: ['race', 'signs', 'gull', 'record', 'mail', 'kite', 'mo', 'walt', 'finn'],
+};
+export const isDone = (id, state, noted) => id === 'mo' || id === 'walt' ? !!noted(id) : !!state.sides?.[id]?.done;
+export const hung = (map, state, noted) => (NINE[map] ?? []).filter(id => isDone(id, state, noted));
 export const wordsOf = q => q.words ?? q.id;
 export const ALL_SIDES = Object.values(SIDES).flat();

@@ -204,9 +204,10 @@ export function createLivestock({ scene, world, bike, herds: found, bye = () => 
   // The ones left somewhere: they stand and graze there till you are well away, then they are home.
   function straying(dt, who) {
     for (const c of strays) {
+      if (c.own) { const near = Math.hypot(c.x - who.x, c.z - who.z) < 190; c.g.visible = near; if (!near) continue; }        // (a story's own horse stays where it was left)
       const dx = c.x - who.x, dz = c.z - who.z, d = Math.hypot(dx, dz);
       if (d > 130 && c.lost) { [c.x, c.z] = c.lost; c.y = world.height(c.x, c.z); c.g.visible = false; continue; }
-      if (d > 130) { strays.delete(c); Object.assign(c, { stray: false, x: c.home[0], z: c.home[1], state: 'graze', t: 8 }); c.g.visible = false; const h = c.h; h.shown = true; continue; }
+      if (d > 130 && !c.own) { strays.delete(c); Object.assign(c, { stray: false, x: c.home[0], z: c.home[1], state: 'graze', t: 8 }); c.g.visible = false; const h = c.h; h.shown = true; continue; }
       c.t -= dt; const down = d > 5 && c.t < 0 ? 1 : 0; if (c.t < -14) c.t = 5; c.nod += (down - c.nod) * Math.min(1, dt * 2); c.g.visible = true;
       const was = world.feetAt?.(c.y); standing(c, 0, dt, dx, dz, d); world.feetAt?.(was);
     }
@@ -240,9 +241,17 @@ export function createLivestock({ scene, world, bike, herds: found, bye = () => 
     befriend(c) { strays.delete(c); Object.assign(c, { pal: PAL, stray: true, f: null, munch: 2.4, state: 'look', still: 0 }); pals.add(c); }, isPal: c => pals.has(c), herds, pack, friend,
     // For horseback.js. The grown horse nearest (x, z) within reach of somebody standing there; one taken out to be ridden; and put down again where it was got off (home: or sent home).
     horseNear(x, z, y, reach = 3) {
-      let best = null, far = reach; for (const h of herds) if (h.kind === 'horse' && h.beasts) for (const c of h.beasts) { if (c.small || c.ridden || c.state === 'run') continue; const d = Math.hypot(c.x - x, c.z - z); if (d < far && (y === undefined || Math.abs(c.y - y) < 1.2)) { best = c; far = d; } }
+      let best = null, far = reach; for (const h of herds) if (h.kind === 'horse' && h.beasts) for (const c of h.beasts) { if (c.small || c.ridden || c.gone || c.state === 'run') continue; const d = Math.hypot(c.x - x, c.z - z); if (d < far && (y === undefined || Math.abs(c.y - y) < 1.2)) { best = c; far = d; } }
       return best;
     },
+    // A story's own horse (year/finn.js): one there is no herd of, by name, standing at (x, z) till it is ridden, called or put away; the same one each time it is asked for.
+    keep(name, breed, x, z, yaw) {
+      let h = herds.find(h => h.of === name); if (!h) { h = { of: name, x, z, kind: 'horse', breed, name: BREEDS.horse[breed][0], animals: [[x, z]], hi: herds.length, beasts: null }; herds.push(h); wake(h); Object.assign(h.beasts[0], { name, own: true }); }
+      const c = h.beasts[0]; c.gone = false; this.put(c, x, z, yaw); return c;
+    },
+    put(c, x, z, yaw) { pals.delete(c); c.pal = 0; c.f = null; Object.assign(c, { x, z, y: world.height(x, z), yaw, stray: true, state: 'look', t: 6 }); strays.add(c); },
+    join(c) { strays.delete(c); Object.assign(c, { pal: Infinity, stray: true, f: null, munch: 0, still: 0 }); pals.add(c); },
+    away(c) { strays.delete(c); pals.delete(c); c.pal = 0; c.gone = c.stray = true; c.g.visible = false; },
     // The horse missions (horsejobs.js): grown horse `i` of herd `hi` stood lost at p till it is found; its name; and every horse there is, where it is now, for the horse finder.
     nameOf, lose(hi, i, p) {
       const h = herds[hi]; if (!h.beasts) { wake(h); if (!h.shown) for (const c of h.beasts) c.g.visible = false; }

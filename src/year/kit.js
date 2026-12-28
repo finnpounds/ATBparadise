@@ -8,7 +8,9 @@ import { note, noted } from '../second/save.js';
 import { give, turnedAway, requires } from './tools.js';
 import { music } from '../music.js';
 import { besides } from './sides.js';
-import { ASK, CALL, LIST as FIRST, LOCKED, POCKETS, MARBLES } from './words.js';
+import { hung, THREE_OF } from './sidelist.js';
+import { MAP_ID } from '../maps.js';
+import { ASK, CALL, LIST as FIRST, LOCKED, POCKETS, MARBLES, TICKET } from './words.js';
 
 const PI = Math.PI;
 export const HAND = '"Bradley Hand","Segoe Script","Comic Sans MS",cursive';
@@ -73,7 +75,7 @@ export function yours(D, { list = null, jobs = () => [], shop = null, book = nul
   let said = 0;
   give(st, 'hex'); if (bridge) turnedAway(st, 'bridge');      // (bridge: false before you have been to look at it. Said here as well, for a game that was past them before there was a roll)
   const eat = id => { (st.eaten ??= []).push(id); D.sound.tone({ noise: true, freq: 900, len: 0.18, vol: 0.05 }); };
-  window.yearPockets = () => POCKETS.map((p, i) => i === 2 && noted('drawn') ? MARBLES : p).filter(p => !st.eaten?.includes(p[3])).map(([icon, name, note, food], i) => ({ icon, name, note: i === 1 && list ? list() : i === 0 && book ? book : note, ...food && { go: () => eat(food), use: 'Eat it', stay: true } }));
+  window.yearPockets = () => POCKETS.map((p, i) => i === 2 && noted('drawn') ? MARBLES : p).filter(p => !st.eaten?.includes(p[3])).map(([icon, name, note, food], i) => ({ icon, name, note: i === 1 && list ? list() : i === 0 && book ? book : note, ...food && { go: () => eat(food), use: 'Eat it', stay: true } })).concat(window.yearFinn?.() ?? []);
   window.yearCounter = w => shop && w === 0 ? shop[said++ % shop.length] : null;
   window.yearMissions = () => [...jobs(), ...D.sideJobs?.() ?? [], ...at ? [{ id: 'bridge', group: 'Story', title: need.name, note: `${need.needs} ${need.how} ${LOCKED.bridge.when}`, at }] : []];
   Object.assign(st, { kit: { ...st.kit, ...COAT.kit }, look: { ...st.look, ...COAT.look } });
@@ -87,5 +89,12 @@ export const atStation = (x, z) => { const s = Math.sin(STATION.facing), c = Mat
 export const platform = () => ({ x: STATION.x + Math.sin(STATION.facing) * 2.7, z: STATION.z + Math.cos(STATION.facing) * 2.7 });
 export function* board(D, { goal, take }) {
   D.goal(goal, platform()); yield* D.S.wait(1.5); yield* D.taken(() => { const q = D.me(); return atStation(q.x, q.z) ? q : null; }, take, 1);
+}
+// The train goes once any three of the island's nine are on your tree (sidelist.js NINE): how many are is the goal till then, and the list of missions has the rest.
+export function* three(D) {
+  const n = () => hung(MAP_ID, D.state, noted).length; if (n() >= THREE_OF) return;
+  yield* D.S.wait(6.5); for (const l of TICKET.say) yield* D.S.line(l);
+  for (let was = -1; n() < THREE_OF;) { if (n() !== was) D.goal(TICKET.goal, null, `${was = n()} of ${THREE_OF}`); yield* D.S.wait(0.5); }
+  yield* D.S.wait(5); D.S.say(TICKET.enough, 4);
 }
 export { note, noted };

@@ -56,8 +56,8 @@ export function createSchool({ state, scene, riders, here, sound, speak, lesson,
   // ---- The tree in the yard ----
   const day0 = () => state.day?.k ?? 0;
   const apples = () => skills.BOUGHS.map(b => b.skills.map(q => skills.eaten(state, q.id) || story?.why(q) ? -1 : skills.looks(state, q)));
-  const drawn = () => treeMesh({ things: things && skills.BOUGHS.map(b => b.skills.map(q => q.id)), got: apples(), hung: T().gifts ?? [], ...dressFor(look(TREE?.x ?? 0, TREE?.z ?? 0)) });
-  const keyNow = () => JSON.stringify([apples(), T().gifts ?? [], Object.values(dressFor(look(TREE.x, TREE.z))).map(v => typeof v === 'number' ? Math.round(v * 12) : v), day0()]);
+  const drawn = () => treeMesh({ things: things && skills.BOUGHS.map(b => b.skills.map(q => q.id)), got: apples(), strung: story?.strung?.(state) ?? null, hung: T().gifts ?? [], ...dressFor(look(TREE?.x ?? 0, TREE?.z ?? 0)) });
+  const keyNow = () => JSON.stringify([apples(), story?.strung?.(state).map(o => !!o), T().gifts ?? [], Object.values(dressFor(look(TREE.x, TREE.z))).map(v => typeof v === 'number' ? Math.round(v * 12) : v), day0()]);
   function yardTree(dt, far) {
     if (far > 200) { if (yard) { dispose(yard); yard = null; } return; }
     if (far > SEE || (yard && (yardAt += dt) < 0.5)) return;
