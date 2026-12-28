@@ -1,4 +1,4 @@
-// Chapter 4 of Standing Water: Requests. June, and the week before Christmas. The road down is shut on both sides of the year, in different places. Ring your bell, and Dee
+// Chapter 4 of Standing Water: Requests. June, and the week before Christmas. The road down is shut on both sides of the year, in different places. Ring your bell, and Joan
 // digs a way through over there; here it has been a puddle for six months already. Then lunch with the other shift, a hole between you. Words: Claude's (docs/water-story.md).
 import * as T from './things.js';
 import { water, YOU, DEE, BIKE, LEAF } from './kit.js';
@@ -26,10 +26,10 @@ export function steps(D) {
   function* first() {
     set({ hour: 11.2 }); Q.quiet(); const way = D.spread(P.both.route), n = 9, [x, z] = way[n], f = D.toward(...way[n - 2], ...way[n + 2]), at = (r, a, up = 0) => { const s = Math.sin(f), c = Math.cos(f), u = x + s * a - c * r, v = z + c * a + s * r; return V(u, height(u, v) + up, v); }; across(T.trunk(), way, n, 'here');
     const e = at(0.2, -5.2), E = D.eyes({ x: e.x, z: e.z, face: f, h: 1.6, pitch: -0.1, turn: [3.1, 0.7], fov: 58 }); Q.eyes(E); Q.lean(at(1.9, -3.9), f + 0.5, 0.05); S.title('June'); S.dark = 1; yield* S.fade(0, 1.1); yield* S.wait(1.3); S.title('');
-    yield* gail('Shift meeting. Noon, at the bend.'); yield* lines('Dee? There’s a tree across the road.', 'Dee: Not in December there isn’t.', 0.4); S.hint(); yield* S.press('Look behind you');
+    yield* gail('Shift meeting. Noon, at the bend.'); yield* lines('Joan? There’s a tree across the road.', 'Joan: Not in December there isn’t.', 0.4); S.hint(); yield* S.press('Look behind you');
     // It has always been there.
     E.still = true; const h0 = at(0, -10), H = hers(h0.x, h0.z, f, 0); Q.mirrored(h0, 26); const duck = S.add(T.duck()); Q.on(duck, { here: true }); let t0 = 0; S.par((function* () { for (;;) { t0 += yield; duck.position.set(h0.x + 0.6 * Math.cos(t0 * 0.35), height(h0.x, h0.z) + 0.02, h0.z + 0.6 * Math.sin(t0 * 0.35)); duck.rotation.y = -t0 * 0.35; } })());
-    yield* Q.turn(E, V(h0.x, height(h0.x, h0.z) + 0.2, h0.z), 1.6); E.still = false; void H; yield* S.wait(1.8); yield* lines('Dee: I dug you a way through. My hands are killing me.', 0.6); yield* gail('That puddle’s been there since Christmas.', 0.6); yield* lines('Dee: Need another one, ring your bell.', 0.2); yield* S.press('Ring your bell'); ring(); splashAt(h0.x, h0.z); yield* S.wait(1.4); yield* S.fade(1, 0.8);
+    yield* Q.turn(E, V(h0.x, height(h0.x, h0.z) + 0.2, h0.z), 1.6); E.still = false; void H; yield* S.wait(1.8); yield* lines('Joan: I dug you a way through. My hands are killing me.', 0.6); yield* gail('That puddle’s been there since Christmas.', 0.6); yield* lines('Joan: Need another one, ring your bell.', 0.2); yield* S.press('Ring your bell'); ring(); splashAt(h0.x, h0.z); yield* S.wait(1.4); yield* S.fade(1, 0.8);
   }
 
   // ---- All the way down, by whichever side of the year is open. Something in the way, ring, ride in. ----
@@ -37,15 +37,15 @@ export function steps(D) {
     set({ hour: 11.5 }); const way = D.spread(P.both.route), N = way.length, H0 = way[4]; const holes = [hers(H0[0], H0[1], D.toward(...way[2], ...way[6]), 0)]; holes[0].i = 4;
     const OBS = [[9 / N, 'here', () => T.trunk()], [0.25, 'there', () => T.drift(6.8, 4, 6)], [0.41, 'here', cows], [0.57, 'there', row], [0.73, 'here', () => T.closed()], [0.89, 'there', () => T.drift(7, 4, 3)]].map(([k, side, make]) => { const i = Math.round(k * N); return { i, side, g: across(make(), way, i, side), p: way[i] }; });
     let count = 0, cool = 0, hinted = '', crossed = 0, stuck = false, told = false; const hush = w => { if (w !== hinted) { hinted = w; S.hint(w || undefined); } };
-    const orders = ['Dee: Done.', null, 'Dee: Mind the cows.', null, 'Dee: Last one. I’m sitting down.'];
+    const orders = ['Joan: Done.', null, 'Joan: Mind the cows.', null, 'Joan: Last one. I’m sitting down.'];
     S.dark = 1; S.par(S.fade(0, 0.9));
     yield* D.rideTo({ way, clear: false, name: 'The bend, by noon', within: 5, change: i => { if (stuck) { i.pedal = Math.max(i.pedal ?? 0, 0.35); } }, during: (dt, i, k) => {
       cool -= dt; const G = Q.through(); if (G) { crossed++; D.host.freshSky(); }
       const here = OBS.find(o => o.side === Q.at && o.i > k - 4 && Math.hypot(o.p[0] - b.x, o.p[1] - b.z) < 2.6), next = OBS.find(o => o.side === Q.at && o.i > k), far = next ? (next.i - k) * 2 : 1e9, wet = holes.some(H => { const j = H.i; return j > k - 1 && (!next || j < next.i); });
-      stuck = !!here; if (here) { const v = Math.hypot(b.vx, b.vz), q = Math.exp(-dt * 7), lim = 1.7; if (v > lim) { b.vx *= Math.max(lim / v, q); b.vz *= Math.max(lim / v, q); } if (!here.hit) { here.hit = true; sound.footstep(here.side === 'there' ? 'snow' : 'leaves'); if (here.side === 'there') Q.sheet(V(b.x, b.y, b.z), { x: Math.sin(b.heading), z: Math.cos(b.heading) }, 120, 3); input.rumble(0.5, 0.5, 160); S.say('Dee: Or push.'); } }
-      const want = next && far < 74 && !wet && cool <= 0; hush(want ? askWords('Ring for Dee') : crossed ? '' : S.btn('pedal', 'Ride into the puddle'));
+      stuck = !!here; if (here) { const v = Math.hypot(b.vx, b.vz), q = Math.exp(-dt * 7), lim = 1.7; if (v > lim) { b.vx *= Math.max(lim / v, q); b.vz *= Math.max(lim / v, q); } if (!here.hit) { here.hit = true; sound.footstep(here.side === 'there' ? 'snow' : 'leaves'); if (here.side === 'there') Q.sheet(V(b.x, b.y, b.z), { x: Math.sin(b.heading), z: Math.cos(b.heading) }, 120, 3); input.rumble(0.5, 0.5, 160); S.say('Joan: Or push.'); } }
+      const want = next && far < 74 && !wet && cool <= 0; hush(want ? askWords('Ring for Joan') : crossed ? '' : S.btn('pedal', 'Ride into the puddle'));
       const rang = asked(); if (rang) ring(); const late = want && far < 26; if (late && !rang) sound.bell(1870);      // (forgotten: she has been looking out for you)
-      if ((rang || late) && cool <= 0 && !wet) { const v = Math.hypot(b.vx, b.vz), room = next ? next.i - 4 : N - 6, j = Math.min(room, k + Math.round(clamp(v * 1.7, 14, 30) / 2)); if (j > k + 2) { const [x, z] = way[j], H = hers(x, z, D.toward(...way[Math.max(0, j - 2)], ...way[Math.min(N - 1, j + 2)]), count + 1); H.i = j; holes.push(H); cool = 1.2; splashAt(x, z); if (late && !rang && !told) { told = true; S.say('Dee: You’re supposed to ring.'); } else if (orders[count]) S.say(orders[count]); count++; } }
+      if ((rang || late) && cool <= 0 && !wet) { const v = Math.hypot(b.vx, b.vz), room = next ? next.i - 4 : N - 6, j = Math.min(room, k + Math.round(clamp(v * 1.7, 14, 30) / 2)); if (j > k + 2) { const [x, z] = way[j], H = hers(x, z, D.toward(...way[Math.max(0, j - 2)], ...way[Math.min(N - 1, j + 2)]), count + 1); H.i = j; holes.push(H); cool = 1.2; splashAt(x, z); if (late && !rang && !told) { told = true; S.say('Joan: You’re supposed to ring.'); } else if (orders[count]) S.say(orders[count]); count++; } }
     } });
     S.hint(); yield* S.wait(0.3); yield* S.fade(1, 0.8); Q.quiet();
   }
@@ -56,19 +56,19 @@ export function steps(D) {
     const q = at(0.1, 1.75), F = D.folk(DEE, q.x, q.z, face + PI, { sit: 'cross' }), hat = S.add(T.gravel(0.01, 0)); void hat; Q.on(F, { there: true }); const e = at(0, -1.75), E = D.eyes({ x: e.x, z: e.z, face, h: 1.3, pitch: -0.58, turn: [1.3, 0.8], fov: 40 }), arm = Q.hand(SLEEVE); Q.eyes(E); F.see(E.at); Q.lean(at(-2.3, 0.9), face + 1.1, 0.05);
     const mid = V(p.x, y + 0.02, p.z), fly = function* (o, a, z, up, secs) { S.add(o); for (let t = 0; t < secs;) { t += yield; const k = Math.min(1, t / secs); o.position.lerpVectors(a, z, k); o.position.y = lerp(a.y, z.y, k) + up * 4 * k * (1 - k); o.rotation.x += 0.12; o.rotation.z += 0.05; } };
     const splash = (hard = 1) => { Q.drip(p.x, p.z, hard); sound.dip(0, 1, 0.8); Q.sheet(mid, { x: 0, z: 0 }, 26, 1); };
-    S.dark = 1; yield* S.fade(0, 1); yield* S.wait(1.2); yield* lines('Popsicle?', 'Dee: What kind?', 'Red.', 0.3); yield* S.press('Drop one in');
+    S.dark = 1; yield* S.fade(0, 1); yield* S.wait(1.2); yield* lines('Popsicle?', 'Joan: What kind?', 'Red.', 0.3); yield* S.press('Drop one in');
     { const o = T.popsicle(); o.scale.setScalar(1.3); const from = E.p(0.14, -0.2, 0.55); E.still = true; for (let t = 0; t < 0.5;) { t += yield; o.position.copy(E.p(0.14, lerp(-0.6, -0.2, ease(t / 0.5)), 0.55)); S.add(o); arm.grip(o.position, E.p(0.42, -0.5, 0.05), V(0, 1, 0), 0.012, 0.7); } yield* S.wait(0.3); arm.hide(); yield* fly(o, from, mid, 0.18, 0.55); S.drop(o); splash(); E.still = false; } yield* S.wait(1.3);
-    yield* lines('Dee: Have one of ours.', 0.2);
+    yield* lines('Joan: Have one of ours.', 0.2);
     // Up it comes, and back it goes. Caught or not, she sends another.
-    E.still = true; { const y0 = E.yaw, p0 = E.pitch; for (let t = 0; t < 0.7;) { t += yield; const k = ease(t / 0.7); E.fov = lerp(44, 58, k); E.yaw = lerp(y0, face, k); E.pitch = lerp(p0, -0.42, k); } } let got = 0, thrown = 0; const quips = ['Dee: Good hands.', null, null, 'Dee: Ow.', 'Dee: Truce.'];
+    E.still = true; { const y0 = E.yaw, p0 = E.pitch; for (let t = 0; t < 0.7;) { t += yield; const k = ease(t / 0.7); E.fov = lerp(44, 58, k); E.yaw = lerp(y0, face, k); E.pitch = lerp(p0, -0.42, k); } } let got = 0, thrown = 0; const quips = ['Joan: Good hands.', null, null, 'Joan: Ow.', 'Joan: Truce.'];
     while (got < 5 && thrown < 11) {
       thrown++; const o = S.add(T.snowball()); o.scale.setScalar(1.5); const side = (D.rand() - 0.5) * 0.24, hand = () => E.p(0.06 + side, -0.12, 0.62), secs = 0.95 - 0.06 * got, a = mid.clone(); splash(0.8); let caught = false, tried = false, t = 0; S.hint(S.btn('go', 'Catch it'));
       for (; t < secs + 0.22;) { const dt = yield; t += dt; const k = t / secs, h = hand(); o.position.lerpVectors(a, h, Math.min(1.25, k)); o.position.y += 0.75 * 4 * k * (1 - k) * 0.6; const near = Math.abs(t - secs) < 0.24; arm.grip(h.clone().addScaledVector(E.u, -0.18 * (1 - clamp(k))), E.p(0.42, -0.5, 0.05), E.r, 0.045, 0.3); if (input.press && !tried) { if (near) { caught = true; break; } if (t > 0.25) tried = true; } }
       S.hint(); if (caught) { got++; sound.footstep('snow'); input.rumble(0.3, 0.5, 80); for (let w = 0; w < 0.45;) { w += yield; const h = hand().addScaledVector(E.u, -0.08 * ease(w / 0.45)); o.position.copy(h); arm.grip(h, E.p(0.42, -0.5, 0.05), E.r, 0.05, 0.75); } yield* S.press('Send it back'); const from = o.position.clone(); S.par((function* () { for (let w = 0; w < 0.2;) { w += yield; arm.grip(E.p(0.1, -0.1 - w, 0.62 + w * 0.8), E.p(0.42, -0.5, 0.05), E.r, 0.05, 0.2); } arm.hide(); })()); yield* fly(o, from, mid, 0.1, 0.36); splash(1); S.drop(o); if (quips[got - 1]) S.say(quips[got - 1]); yield* S.wait(got === 5 ? 1.8 : 0.75); }
-      else { S.drop(o); arm.hide(); sound.footstep('snow'); Q.wash(0.8, 0.7); S.say(thrown % 2 ? 'Dee: Ha!' : 'Dee: Got you.'); yield* S.wait(1); }
+      else { S.drop(o); arm.hide(); sound.footstep('snow'); Q.wash(0.8, 0.7); S.say(thrown % 2 ? 'Joan: Ha!' : 'Joan: Got you.'); yield* S.wait(1); }
     }
-    S.par((function* () { for (let t = 0; t < 1;) { t += yield; E.fov = lerp(58, 46, ease(t)); } })()); E.still = false; arm.hide(); yield* S.wait(0.6); yield* lines('Dee: I had two mittens.', 0.8); { const m = T.mitten(); m.scale.setScalar(1.3); splash(0.7); yield* fly(m, mid, at(0.35, -1.0, 0.03), 0.8, 0.8); m.rotation.set(-PI / 2, 0, 0.4); sound.footstep('leaves'); } yield* S.wait(0.8); yield* lines('Dee: Keep it.', 1.2);
-    yield* lines('You should have your jacket.', 0.5, 'Dee: It’s on the nail. You’ll want it in April.', 1.4); F.see(V(q.x + 9, y + 9, q.z + 6)); yield* lines('Dee: They say it’ll be a real winter.', 1.5); F.see(E.at); yield* lines('Dee: See you January.', 0.7, 'See you in July.', 1);
+    S.par((function* () { for (let t = 0; t < 1;) { t += yield; E.fov = lerp(58, 46, ease(t)); } })()); E.still = false; arm.hide(); yield* S.wait(0.6); yield* lines('Joan: I had two mittens.', 0.8); { const m = T.mitten(); m.scale.setScalar(1.3); splash(0.7); yield* fly(m, mid, at(0.35, -1.0, 0.03), 0.8, 0.8); m.rotation.set(-PI / 2, 0, 0.4); sound.footstep('leaves'); } yield* S.wait(0.8); yield* lines('Joan: Keep it.', 1.2);
+    yield* lines('You should have your jacket.', 0.5, 'Joan: It’s on the nail. You’ll want it in April.', 1.4); F.see(V(q.x + 9, y + 9, q.z + 6)); yield* lines('Joan: They say it’ll be a real winter.', 1.5); F.see(E.at); yield* lines('Joan: See you January.', 0.7, 'See you in July.', 1);
     // She goes, in the water.
     F.want.sit = 0; const w = at(4.5, 6.5); S.par((function* () { yield* S.wait(0.9); yield* F.walk(w.x, w.z, 1.2); })()); E.still = true; yield* move(E, { ...at(0, -1.45), y: y + 1.5 }, V(p.x + Math.sin(face) * 0.45, y, p.z + Math.cos(face) * 0.45), 1.6, 46); yield* S.wait(3.4); yield* S.fade(1, 1.6); void says;
   }

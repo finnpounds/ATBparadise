@@ -46,8 +46,7 @@ The board itself is in [longboard](longboard.md).
   the chest faces in the clip. Not yet seen by Finn. The stances by eye (`toeGlove`, `heelGlove`, `toeUp`, `heelUp`) now show only in 180s and small slips.
 - After a 180 the rider's hands and feet were swapped end for end as well as turned round, which crossed the arms and legs all the time you rode switch.
   Mended (2026-12-27): F is the leading hand and foot, the stance is mirrored along the board, and the hand-over at the turn takes a quarter of a second.
-- A tracked body's shoes stay planted and point one way (`soles` in poseRagdoll, bikeMesh.js), and the back one can come up on its toes (`heelB`, metres,
-  from retarget.mjs). The game's own stances still turn the shoe with the knee, square to the shin.
+- A tracked body's back foot can come up on its toes (`heelB`, metres, from retarget.mjs). Since 2026-12-28 every stance plants its shoes, below.
 - MediaPipe's pose model, tried on the same clips, lost the rider in 3 frames of 10 and often had the legs wrong.
 - The most exact way: `tools/mocap/track_rider.ipynb` on Google Colab gives a file of numbers and a film with the bones drawn on it; `node tools/mocap/retarget.mjs
   clip.motion.json clip.poses.json` puts that body on the deck (says heelside or toeside, how far round, when); `node tools/mocap/film.mjs clip.poses.json
@@ -60,3 +59,35 @@ The board itself is in [longboard](longboard.md).
 - The tracker does not see the board. Where it points comes from the two ankles, so both feet must be on it, and its angle is measured from where it
   pointed at the start (or from `ahead` in the file, if it says), seen by a camera that follows: a camera that swings on its own puts that angle off.
 - Clips and the films made from them stay out of this repository: it is public, and they show people.
+
+## Feet that stay put, and a real push
+
+- Finn, 2026-12-28: "keep the feet on the board better for the skating. better pushing animations as well. same for skate skiing". Read as the longboards everywhere
+  (nobody skates in Standing Water). For the skis see [skiing](skiing.md), "A real skating push". Not yet seen or felt by Finn.
+- **Why they looked loose.** The feet were in the right places, but poseRagdoll drew each shoe square to its shin and pointed by its knee. So in every stance the toes
+  or the heels were 3 to 6 inches down in the deck, and in a slide a shoe swiveled 5 inches in one frame. Only the tracked slides planted theirs.
+- **Now the feet own their places** (`onDeck` in boardlook.js): the ball of each foot at a fixed spot, one way for the toes to point (`TOES`), the sole flat on the deck
+  however it tips, flips or turns. The legs follow, and hips too far off are brought down to the feet. What still moves on purpose: the back foot up on its toes in a tuck,
+  the front foot turning on its ball to point ahead in a push, and on the Cruiser and the park board the back foot stepping to the kicktail for a pop or a manual.
+  Fallen, the shoe goes with the shin as before. The downhill board has no tail, so its ollie tips it less.
+- `node tools/feetcheck.mjs` (check.mjs runs it) holds all of that: every board, every move. Before: every one of them failed. After: 0.0 inches into the deck, no slip in riding,
+  carves or slides, half an inch a frame at most stepping to the tail.
+- **The push** (`pushAt`, and the stances `pushPlant` to `pushAhead`), read off slow motion side-on film of a push (MelonenKacke, "How to Push with both legs on a Longboard",
+  youtube.com/watch?v=IBlSIqnep7w, 128 to 152 s; looked at for form, nothing kept). The front foot points ahead; the pushing foot lands beside it; the front knee bends and the chest goes
+  down over it; the foot stays on the road and goes back at the road's own speed; the leg ends long behind with the foot up about hip high; it swings through under a body stood up again.
+  The arms go against the legs.
+- That needs time, so a push is 0.9 s (`PUSH` in board.js; it was 0.62) and gives 2.18 m/s (it was 1.5). Held down, it gains speed as before, 18 mph at most. **One tap alone now gives
+  about 45% more**, and the shove comes about a tenth of a second after the press. Both are Claude's choice and unfelt.
+
+## Arms that swing
+
+- Finn, of the film of the pushes above (2026-12-28): "better, make the arms better". Read as every move in it, the longboard push first.
+  On the film of these arms, the same day: "it all looks great". Seen on film, not yet ridden.
+- **What was wrong.** A stance said where each hand was, as a point in the air, and the arm folded to reach it; between two stances the hand went in a straight line. So the elbows sat at right angles
+  as if carrying a tray, both hands were up like goalposts in an ollie, and a swing bent in the middle and stopped at every key pose.
+- **Now** an arm that holds on to nothing is said as two directions, upper arm and forearm (`arms` in `S`, boardlook.js), so it turns round its shoulder. The tuck, a hand down, the tracked slides and a hand signal still go to a point.
+- **It has weight** (`swing` in poseAll): it follows a little late, goes a little past, and is left behind when the shoulders drop or rise. The numbers are guesses. In a push the swing is started 0.07 s early to allow for it.
+- **The push**, off the same film as the legs, moment by moment (`ARMS`, degrees). The arm over the standing foot goes with the pushing leg: straight down past the knee as the foot lands, back nearly
+  straight to shoulder height as the leg trails, past the hip, and up in front bent about 60. The other goes against it, lower and less. One curve through them all, with no stops.
+- **The ollie**, off a slow motion one from the side ("Ollie (Slow Motion)", Brad Jensen, youtube.com/watch?v=vlUzHIVdYEQ; form only, nothing kept): hands low in the crouch, thrown out wide as you jump, dropped to the hips by the top. Rolling and carving are by eye.
+- `node tools/feetcheck.mjs` also holds that no hand moves over 6 inches in a frame (3.9 in a push, 4.6 going into a slide).

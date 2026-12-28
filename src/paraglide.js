@@ -4,6 +4,7 @@
 // map: on the ground it comes up behind you as you run a few steps, and off a jump or an edge it catches at once. It says no
 // where it would only put you straight back down. Frame rate: the wing is one mesh and one set of lines, drawn only while it is up.
 import { shown } from './showing.js';
+import { uses } from './thingtrees.js';
 import * as THREE from '../vendor/three.module.js';
 import * as world from './world.js';
 import { PARA, FLIES, sinkAt, opens, varioDue, createGlide, tryPara, paraKick } from './flight.js';
@@ -62,6 +63,20 @@ function wingMesh() {
 export function createParaglide({ scene, state, sound, sky }) {
   let wing = null, falling = null, seen = { t: -9 };
   const body = new THREE.Quaternion(), over = new THREE.Quaternion();
+  // Whistling up wind (Finn, 2026-12-28: "cool abilities"; thingtrees.js, the paraglider's tree): warm air comes up under you and goes with you. A second skill keeps it up for as long as you whistle. Numbers are guesses.
+  const CALL = { up: 4.2, on: 7, wait: 14, top: 320 }, puffs = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.09, 1.9), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide }), 48), M4 = new THREE.Matrix4(), QY = new THREE.Quaternion(), UPY = new THREE.Vector3(0, 1, 0), PV = new THREE.Vector3(), SV = new THREE.Vector3();
+  puffs.frustumCulled = false; puffs.visible = false; scene.add(puffs);
+  const whistleUp = (s, dt, ask) => {
+    const g = s.g; s.callWait = Math.max(0, (s.callWait ?? 0) - dt); s.call = Math.max(0, (s.call ?? 0) - dt);
+    if (uses(state, 'wing', 'wind') && ask) {
+      if (!s.asked && s.callWait <= 0) { s.call = CALL.on; s.callWait = CALL.wait; sound.whistleUp?.(); }
+      else if (s.call > 0 && s.call < 1.2 && uses(state, 'wing', 'hold')) { s.call = 1.2; s.callWait = 1; }
+    }
+    s.asked = ask; s.warm = (s.warm ?? 0) + ((s.call > 0 ? 1 : 0) - (s.warm ?? 0)) * Math.min(1, dt * 1.6);
+    puffs.visible = s.warm > 0.03; if (!puffs.visible) return;
+    for (let i = 0; i < 48; i++) { const a = i * 2.4, r = 2.2 + (i * 1.7) % 4.5, k = ((g.t * (0.5 + (i % 5) * 0.07) + i * 0.37) % 1 + 1) % 1; puffs.setMatrixAt(i, M4.compose(PV.set(g.x + Math.sin(a) * r, g.y - 5 + k * 13, g.z + Math.cos(a) * r), QY.setFromAxisAngle(UPY, a), SV.setScalar(s.warm * Math.sin(k * Math.PI)))); }
+    puffs.instanceMatrix.needsUpdate = true;
+  };
   const windHere = (x, z) => state.wind ? windAt(state.wind, x, z, 1) : [0, 0];
   const windWords = wind => { const v = Math.hypot(...wind); return v < 0.8 ? 'hardly any wind' : `wind ${US.mph(v)} mph from the ${fromWord(Math.atan2(-wind[0], wind[1]))}`; };
   // The wing hung from the shoulders at (x, y, z) (the feet's place), leaning with you; open 0 (laid out behind) to 1 (overhead).
@@ -127,8 +142,9 @@ export function createParaglide({ scene, state, sound, sky }) {
       dt = Math.min(dt, 0.05);
       s.open = Math.min(1, s.open + dt / CATCH);
       sky().step(dt, wind, g.x, g.z);
+      whistleUp(s, dt, !!input.call);
       const was = g.turn;
-      stepAcro(g, dt, input, wind, world.height, world.HALF, sky().lift);
+      stepAcro(g, dt, input, wind, world.height, world.HALF, s.warm > 0.03 ? (x, z, y) => (sky().lift?.(x, z, y) ?? 0) + CALL.up * s.warm * Math.max(0, Math.min(1, (CALL.top - y + world.height(x, z)) / 60)) : sky().lift);
       if (g.turn && !was) sound.whoosh?.();
       s.vario += (g.vy - s.vario) * Math.min(1, dt * 3);
       const lifted = !g.turn && g.t > 2 && varioDue(s.beep, g, dt);
@@ -141,7 +157,7 @@ export function createParaglide({ scene, state, sound, sky }) {
     },
     // Down, or put away: the wing folds and drops ahead of where you landed (tick; behind, the camera would come in through it), or is gone at once.
     done(s, gone = false) {
-      sky().stop();
+      sky().stop(); puffs.visible = false;
       falling = !gone && s.hung ? { t: 0, at: s.hung, s } : null;
       if (!falling && wing) wing.visible = false;
     },

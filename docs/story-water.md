@@ -25,8 +25,8 @@ Finn, 2026-12-27, 10:45 pm ET: "the wet/dry thing is a little weak and hard to k
 | Who | What | Since |
 |---|---|---|
 | Wren | the best summer of her life | Last August, from Lamp Lane. The heat dried it behind her. She could have waited for rain; she rode into the next one, half a year further back, and again each time a summer ended |
-| Walt | one more lunch with Bea | Until it is eaten. Then he is done, and sails |
-| Walt's cat | Bea's lap | It saw itself. One cat |
+| Emil | one more lunch with Bea | Until it is eaten. Then he is done, and sails |
+| Emil's cat | Bea's lap | It saw itself. One cat |
 | You | the list, once you have taken it on, and each job after | |
 | Hal | a goodbye | Could, and doesn't |
 
@@ -56,6 +56,6 @@ Pim, Dot, Mo, Dee, Ines, Edie, Frank, Ferris and Wendell have nothing there: the
 **Does not fit yet**
 - The fireworks at New Year were in the harbor, which is sea, until 2026-12-28. They are now in the rain standing on the far half of the bridge, which dries up when they are over: the bridge is mended.
 
-**Out of the book** (2026-12-27): the last page now says "Ride in, if you left something", "Home the same way, before it dries up", "Further back", then the two of you, things crossing, people got out. In chapter two Dee's bucket over your boots is for being late, and Dee says the way home is the way you came (`PLAIN.nights`). Standing Water itself still says wet and dry.
+**Out of the book** (2026-12-27): the last page now says "Ride in, if you left something", "Home the same way, before it dries up", "Further back", then the two of you, things crossing, people got out. In chapter two Joan's bucket over your boots is for being late, and Joan says the way home is the way you came (`PLAIN.nights`). Standing Water itself still says wet and dry.
 
 **Kept back, for later** (Claude's; don't tell Finn): the yellow jacket that comes out of the puddle on Lamp Lane on the first evening, says "Evening!" and rides off without a face, is you, next April: in April the puddle there shows October. The spring chapter lets you be the one who does it.

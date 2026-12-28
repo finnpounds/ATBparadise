@@ -10,8 +10,8 @@ const W = 1000, TOP = 74, SPREAD = 300, RISE = 125, high = rows => Math.max(560,
 
 // One tree as SVG. at: the skill picked out, or null. Also what a picture of all of them side by side is made with.
 export function drawTree(state, t, at = null) {
-  const { at: spots, rows } = placed(t), H = high(rows), FOOT = H - 40, rise = (FOOT - 70 - TOP) / Math.max(1, rows - 1);
-  const px = id => [W / 2 + spots[id][0] * SPREAD, FOOT - 70 - spots[id][1] * rise], on = id => lit(state, t, id);
+  const { at: spots, rows, most } = placed(t), H = high(rows), FOOT = H - 40, rise = (FOOT - 70 - TOP) / Math.max(1, rows - 1);
+  const px = id => [W / 2 + spots[id][0] * SPREAD * (most > 3 ? 1.2 : 1), FOOT - 70 - spots[id][1] * rise], on = id => lit(state, t, id);
   const bark = '#7a5a3c', dead = '#6d6a60', limb = (a, b, w, live) => {
     const [x0, y0] = a, [x1, y1] = b, m = (y0 + y1) / 2;
     return `<path d="M${x0} ${y0} C${x0} ${m} ${x1} ${m} ${x1} ${y1}" fill="none" stroke="${live ? bark : dead}" stroke-width="${w}" stroke-linecap="round" opacity="${live ? 1 : 0.55}"${live ? '' : ' stroke-dasharray="2 13"'}/>`;
@@ -22,15 +22,15 @@ export function drawTree(state, t, at = null) {
   limbs += limb([W / 2, FOOT], root, 17, true);
   for (const q of t.skills) for (const n of q.needs) limbs += limb(px(n), px(q.id), q.gives ? 10 : 8, on(q.id));
   for (const q of t.skills) {
-    const [x, y] = px(q.id), live = on(q.id), open = !live && q.needs.every(on), r = q.gives ? 37 : 25, big = q.gives;
+    const [x, y] = px(q.id), live = on(q.id), rest = live && q.flick && !isOn(state, t.id, q.id), open = !live && q.needs.every(on), r = q.gives ? 37 : 25, big = q.gives;
     if (live) leaves += [-155, -28, 152, 27].map((a, i) => leaf(x + Math.cos(a * Math.PI / 180) * r * 0.8, y + Math.sin(a * Math.PI / 180) * r * 0.8, a, 24 + (i % 2) * 6)).join('');
     rounds += `<g data-q="${q.id}" style="cursor:pointer">${big ? `<circle cx="${x}" cy="${y}" r="${r + 15}" fill="${t.color}" opacity="${live ? 0.32 : 0.1}"/>` : ''}
-      <circle cx="${x}" cy="${y}" r="${r}" fill="${live ? t.color : '#232826'}" stroke="${live ? '#fff' : open ? t.color : '#7c7f78'}" stroke-width="${open ? 4 : 3}"/>
-      <text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" font-size="${big ? 33 : 21}" fill="${live ? '#fff' : open ? '#f3efe4' : '#8d9089'}">${big ? '✦' : live ? '✓' : '•'}</text>
+      <circle cx="${x}" cy="${y}" r="${r}" fill="${rest ? '#3b403d' : live ? t.color : '#232826'}" stroke="${live ? '#fff' : open ? t.color : '#7c7f78'}" stroke-width="${open ? 4 : 3}"/>
+      <text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" font-size="${big ? 33 : 21}" fill="${live ? '#fff' : open ? '#f3efe4' : '#8d9089'}">${rest ? '✕' : big ? '✦' : live ? '✓' : '•'}</text>
       ${at === q.id ? `<circle cx="${x}" cy="${y}" r="${r + 9}" fill="none" stroke="var(--gold, #f2c531)" stroke-width="4"/>` : ''}
       <text x="${x}" y="${y + r + (big ? 33 : 27)}" text-anchor="middle" class="nm" font-size="${big ? 24 : 20}" font-weight="${big ? 800 : 650}" fill="${big ? '#fff' : '#eceade'}">${esc(q.name)}</text></g>`;
   }
-  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet"><ellipse cx="${W / 2}" cy="${FOOT + 8}" rx="120" ry="15" fill="#4a3a2a"/>${limbs}${leaves}${rounds}</svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" style="overflow:visible"><ellipse cx="${W / 2}" cy="${FOOT + 8}" rx="120" ry="15" fill="#4a3a2a"/>${limbs}${leaves}${rounds}</svg>`;
 }
 
 // into: the screen it is a page of. back(): to the apple tree; shut(): all of it closed.
@@ -60,7 +60,7 @@ export function createThingView({ state, into, back, shut, save = () => {} }) {
 
   function draw() {
     const q = skill(), live = lit(state, T, q.id), open = q.needs.every(n => lit(state, T, n)), [have, need] = q.got(state), far = soFar(state, q), all = openTrees(state), can = q.flick && unlocked(state, T.id, q.id), going = isOn(state, T.id, q.id);
-    tabs.innerHTML = all.map(t => `<button data-t="${t.id}" class="${t === T ? 'on' : ''}">${t.icon} ${esc(t.name)}<small>${litCount(state, t)}/${t.skills.length}</small></button>`).join('');
+    tabs.innerHTML = all.map(t => `<button data-t="${t.id}" title="${esc(t.name)}" class="${t === T ? 'on' : ''}">${t.icon}${all.length < 7 || t === T ? ` ${esc(t.name)}` : ''}<small>${litCount(state, t)}/${t.skills.length}</small></button>`).join('');
     plot.innerHTML = drawTree(state, T, at);
     const under = q.needs.filter(n => !lit(state, T, n)).map(n => T.skills.find(o => o.id === n).name);
     card.innerHTML = `<div class="over">${esc(T.name)} · ${live ? q.gives ? can && !going ? 'switched off' : 'unlocked' : 'done' : open ? 'next' : 'later'}</div><h2>${esc(q.name)}</h2><p>${esc(q.say)}${!live && !open ? `. First: ${esc(under.join(', '))}` : ''}</p>`

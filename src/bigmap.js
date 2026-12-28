@@ -12,7 +12,7 @@ import { drawIcon, drawLifts, drawShape, LIFT_COLOR, shapePicture, SHAPES } from
 import { careWord } from './plows.js';
 import { legend } from './pad.js';
 import * as US from './units.js';
-import { MAPS, MAP_ID } from './maps.js';
+import { MAPS, MAP_ID, mayTravel } from './maps.js';
 import { LAY, PICTURE, SHEET, apart, isleAt, onSheet } from './chart.js';
 
 // The kinds of mark, most important first (drawn on top, named first). Goals (the waypoint, the story, races) can't be hidden.
@@ -366,7 +366,7 @@ export function createBigMap(map, onClick, prefs = () => ({}), quests = { list: 
       const lit = tab === 'missions' ? missions()[sel] : null, off2 = tab === 'key' && ksel && hidden().has(ksel);
       const barNow = legend([
         pad && { k: '✕', what: cursor.label ?? '', main: true },
-        !pad && { what: touch ? 'Tap a mark to travel, anywhere else for a waypoint' : 'Click a mark to travel, anywhere else for a waypoint' },
+        !pad && { what: mayTravel(prefs()) ? `${touch ? 'Tap' : 'Click'} a mark to travel, anywhere else for a waypoint` : `${touch ? 'Tap' : 'Click'} for a waypoint` },
         beside && !touch && { k: k2('□', 'Enter'), what: tab === 'key' ? (off2 ? 'Show it' : 'Hide it') : lit && lit.id === on ? 'Stop tracking' : 'Track it', act: 'choose', main: true, off: tab === 'key' ? !ksel : !lit && !pad },
         '|',
         { k: k2('R3', 'O'), what: 'Mission book', act: 'book' },

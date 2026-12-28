@@ -31,6 +31,8 @@ export const MAPS = {
   harvard: { name: 'Square Taper', file: './harvard.js', blurb: 'The real Harvard Square at its real size, brick by brick from the city\'s own map, on an island where the streets run out into hills, woods and river fields.' },
   dropout: { name: 'Dropout', file: './dropout.js', blurb: 'Golden hills, a beach town and a lot of smooth concrete: a mile and a third of paved mountain road, skateparks, a ditch to the sea, pools with no water in them, and ski runs when it snows.' },
   highflange: { name: 'High Flange', file: './highflange.js', blurb: 'A round town with its lanes like spokes, under a railway on arches. One hill for the skis, the bike and the longboard, a gravel loop with nine holes of disc golf strung along it, and wherever something ends, something else begins.' },
+  // The kendama mode's own island (docs/earth-turn.md): the menu's Kendama opens it (JUST_KEN below), and nothing else does.
+  earthturn: { name: 'Earth Turn', alone: true, file: './earthturn.js', blurb: 'The kendama island, laid out like a kendama: Big Cup in the middle, the lighthouse ahead, the sunset to the left, a cliff of birds to the right and the spike behind you.' },
 };
 export const OPEN = Object.keys(MAPS).filter(id => !MAPS[id].retired && !MAPS[id].alone);
 
@@ -77,6 +79,8 @@ const slotKey = () => `altbike.${STORY_ID}.slot${TEST}`, againKey = () => `altbi
 const lastStory = () => { const n = +(tab?.getItem(slotKey()) ?? local?.getItem(slotKey()) ?? 1); return SLOTS.includes(n) ? n : 1; };
 export let STORY_SLOT = lastStory();
 // Story mode (docs/story-mode.md): you come with nothing but what it has given you, and none of the older story's errands are on. No other told story is so.
+// Whether the map jumps you to a place. In Story mode only once it is switched on in Settings (Finn, 2026-12-28: "fast travel should also be off by default", "in story", "not explore").
+export const mayTravel = settings => !BARE || !!settings?.storyTravel;
 export const BARE = SECOND && STORY_ID === 'year';
 export const AGAIN = SECOND ? JSON.parse(tab.getItem(againKey())) : null;
 // A visit: a chapter of a told story played from the middle of your own game (suitcase.js), { story, part, thing, from: a test tab's address }, or null. It has a save of its own, `case`,
@@ -115,7 +119,7 @@ export function mapOf(tag) {
   const picked = local.getItem(mapKey(tag));
   return OPEN.includes(picked) || MAPS[picked]?.alone ? picked : !local.getItem('altbike.save' + tag) && !local.getItem('altbike.rider' + tag) ? 'tutorial' : 'fourwinds';
 }
-const wanted = globalThis.process?.env?.MAP || (page && (new URLSearchParams(search).get('map') || (/[?&]ski\b/.test(search) ? 'fourwinds' : JUST_KEN ? 'highflange' : null)));   // ?ski: straight onto skis, in winter; ?kendama: into the kendama town (main.js)
+const wanted = globalThis.process?.env?.MAP || (page && (new URLSearchParams(search).get('map') || (/[?&]ski\b/.test(search) ? 'fourwinds' : JUST_KEN ? 'earthturn' : null)));   // ?ski: straight onto skis, in winter; ?kendama: into the kendama town (main.js)
 const asked = OPEN.includes(wanted) || MAPS[wanted]?.alone || (!page && wanted in MAPS) ? wanted : null;
 export const MAP_ID = asked ?? (SECOND ? mapOfPart(VISIT && !AGAIN ? partNow() ?? VISIT.part : partNow() ?? (query.get('owners') ?? query.get('year'))?.split('.')[0]) : mapOf(slotTag(SLOT)));
 // The retired map this save was last on, if it was: main.js says where they have come to instead.

@@ -17,12 +17,12 @@ export function basket(K, band = BAND, n = 10) {
   for (let i = 0; i < n; i++) { const a = (i + 0.5) * TAU / n, x = Math.sin(a), z = Math.cos(a); K.rod([0.3 * x, 1.28, 0.3 * z], [0.12 * x, 0.86, 0.12 * z], 0.009, 0xd5dade, 3, { snow: 0 }); K.rod([0.12 * x, 0.86, 0.12 * z], [0.04 * x, 0.62, 0.04 * z], 0.009, 0xd5dade, 3, { snow: 0 }); }
 }
 // A number on a small board.
-const digit = (K, n, w, h, bg) => K.sign(n, w, h, { bg, key: 'digit', paint: g => { g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 100px Georgia, serif'; g.translate(w / 2, h * 0.54); g.scale(h * 0.0095, h * 0.0095); g.fillText(n, 0, 0); } });
+export const digit = (K, n, w, h, bg) => K.sign(n, w, h, { bg, key: 'digit', paint: g => { g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 100px Georgia, serif'; g.translate(w / 2, h * 0.54); g.scale(h * 0.0095, h * 0.0095); g.fillText(n, 0, 0); } });
 function bench(K) { for (const z of [-0.14, 0.03, 0.2]) K.box(-0.9, 0.42, z - 0.075, 0.9, 0.47, z + 0.075, OAK, { skip: 'd' }); for (const s of [-0.7, 0.7]) K.box(s - 0.05, -0.15, -0.2, s + 0.05, 0.42, 0.26, DARK); }
 // A round bale lying on its side, its ends along the frame's z.
-function bale(K, r, x, y, turn) { K.in(x, y, 0, 0, () => { K.lathe([[0, -0.6], [r * 0.7, -0.62, 0xc9a552], [r, -0.56, 0xb8923f], [r, 0.56, 0xd0ab57], [r * 0.7, 0.62, 0xb8923f], [0, 0.6, 0xc9a552]], 11, 0xc9a552, 0, 0, 0, { turn }); }, Math.PI / 2); }
+export function bale(K, r, x, y, turn) { K.in(x, y, 0, 0, () => { K.lathe([[0, -0.6], [r * 0.7, -0.62, 0xc9a552], [r, -0.56, 0xb8923f], [r, 0.56, 0xd0ab57], [r * 0.7, 0.62, 0xb8923f], [0, 0.6, 0xc9a552]], 11, 0xc9a552, 0, 0, 0, { turn }); }, Math.PI / 2); }
 // An old rowing boat, keel up on two trestles.
-function boat(K, color) {
+export function boat(K, color) {
   const at = t => { const w = 0.66 * Math.sqrt(Math.max(0, 1 - Math.abs(t) ** 2.6)), z = t * 2.05; return [[-w, 0.52, z], [-w * 0.72, 0.92, z], [0, 1.16 - 0.1 * t * t, z], [w * 0.72, 0.92, z], [w, 0.52, z]]; }, n = 8;
   for (let i = 0; i < n; i++) { const a = at(-1 + 2 * i / n), b = at(-1 + 2 * (i + 1) / n); for (let k = 0; k < 4; k++) K.face([a[k + 1], a[k], b[k], b[k + 1]], k === 0 || k === 3 ? color : CREAM); }
   K.rod([0, 1.17, -1.7], [0, 1.17, 1.7], 0.035, DARK, 4);

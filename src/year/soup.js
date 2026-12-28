@@ -1,4 +1,4 @@
-// The book, read on: chapter three of Standing Water as Story mode has it (docs/story-mode.md), as it stands there (src/water/soup.js) but for some of its words (PLAIN), and for a look at each of the two Walts
+// The book, read on: chapter three of Standing Water as Story mode has it (docs/story-mode.md), as it stands there (src/water/soup.js) but for some of its words (PLAIN), and for a look at each of the two Emils
 // before the lake. Don't rename the ids: they are asked for by name (check.mjs looks).
 import * as SOUP from '../water/soup.js';
 import { water, WALT, BEA, LEAF } from '../water/kit.js';

@@ -14,7 +14,7 @@ import { MAPS, MAP_ID } from './maps.js';
 
 const { PATHS, HALF, BUILDINGS, TREES, SPAWN, SNUG, many, height, surfaceAt, blocked, woodsAt } = world;
 
-// A hub: { id, name, kind: 'bar' | 'barfire' | 'party' | 'meet' | 'camp' | 'porch' | 'woods' | 'leanto', x, z, fire: [x, z] | null,
+// A hub: { id, name, kind: 'bar' | 'barfire' | 'party' | 'meet' | 'camp' | 'porch' | 'woods' | 'leanto' | 'beach', x, z, fire: [x, z] | null,
 //   stands: [[x, z, facing]], bikes: [[x, z, heading]], night: how much more it draws after dark, day: by day, dance: stands that dance }
 export const HUBS = [];
 const ring = (cx, cz, r, n, start = 0) => [...Array(n).keys()].map(i => { const a = start + i / n * Math.PI * 2, x = cx + Math.sin(a) * r, z = cz + Math.cos(a) * r; return [x, z, Math.atan2(cx - x, cz - z)]; });
@@ -146,6 +146,7 @@ export function wanted(h, hour, party) {
   if ((party || MEET.on) && (h.kind === 'bar' || h.kind === 'barfire')) return 0;     // everyone's in the yard
   const dark = hour >= 19 || hour < 5, late = hour >= 1.5 && hour < 6;
   if (h.kind === 'bar' && (hour >= 2 && hour < 11)) return 0;              // shut
+  if (h.kind === 'beach' && (dark || late || hour < 9 || !h.warm())) return 0;       // beachspots.js: by day, while the water is warm
   if (late) return h.kind === 'camp' || h.kind === 'woods' || h.kind === 'leanto' ? Math.round(h.night * 0.6) : 0;
   return Math.min(h.stands.length, Math.round(dark ? h.night : h.day));
 }
@@ -173,7 +174,7 @@ export function createHangouts(riders, rand = Math.random) {
     const spot = room(h);
     if (!spot) return false;
     const s = h.stands[spot.si], b = h.bikes[spot.bi] ?? [s[0] + 2.5, s[1] + 2.5, 0];
-    riders.settle(r, { hub: h.id, standI: spot.si, bikeI: spot.bi, stand: [s[0], s[1]], facing: s[2], bike: [b[0], b[1]], heading: b[2], keep: keep(h),
+    riders.settle(r, { hub: h.id, standI: spot.si, bikeI: spot.bi, stand: [s[0], s[1]], via: s[3], facing: s[2], bike: [b[0], b[1]], heading: b[2], keep: keep(h),
       lie: !h.show && (spot.bi * 7 + r.name.length) % 3 === 0, dance: !!h.dance && spot.si < h.dance });
     r.at.stay = then;
     return true;
@@ -188,21 +189,23 @@ export function createHangouts(riders, rand = Math.random) {
     return null;
   }
   // The start: each hub with the people it wants now, from the crowd, so the world is already lived in.
-  function fill(hour, party, player) {
-    for (const h of HUBS) {
+  function fill(hour, party, player, hubs = HUBS) {
+    for (const h of hubs) {
       let need = wanted(h, hour, party) - members(h).length;
       for (const r of folk) {
         if (need <= 0) break;
         // The party takes people from the other hubs and from on their way to one too: everyone goes.
-        const ok = free(r) || (big(h) && ((r.at?.hub && hub(r.at.hub) && !big(hub(r.at.hub)) && !r.at.leaving) || (!r.at && !r.broken && !r.group && !r.race && VENUES[r.goal]?.hub)));
+        const ok = free(r) || (big(h) && ((r.at?.hub && hub(r.at.hub) && !big(hub(r.at.hub)) && !r.at.leaving) || (!r.at && !r.broken && !r.group && !r.race && VENUES[r.goal]?.hub)))
+          || (h.kind === 'beach' && r.at?.hub && !r.at.leaving && ['woods', 'leanto', 'camp'].includes(hub(r.at.hub)?.kind));      // a warm day: who was at a fire in the woods is at the beach
         if (!ok || Math.hypot(r.x - player.x, r.z - player.z) < 150 || (!big(h) && Math.hypot(h.x - player.x, h.z - player.z) < 150)) continue;   // a party fills in front of you: a day goes by in minutes
         const was = r.at;
-        if (big(h)) { r.at = null; r.goal = null; }
+        if (big(h) || h.kind === 'beach') { r.at = null; r.goal = null; }
         if (seat(r, h)) need--; else r.at = was;
       }
     }
   }
   let started = false;
+  const beach = HUBS.filter(h => h.kind === 'beach');
   // dt seconds; hour; party on; player { x, z }.
   function step(dt, hour, party, player) {
     clock += dt;
@@ -210,6 +213,7 @@ export function createHangouts(riders, rand = Math.random) {
     if ((tick -= dt) > 0) return;
     tick = 1;
     if (party || MEET.on) fill(hour, party, player);           // a party or a meet fills up from out of sight too
+    else if (beach.length) fill(hour, party, player, beach);   // and the beach, from who is out on the trails: nobody is there first thing, when the rest is filled
     for (const h of HUBS) {
       const here = members(h), want = wanted(h, hour, party);
       // Too many: the one who has been longest goes (by party's end, all of them, one every few seconds, so they aren't all at the gate at once).
