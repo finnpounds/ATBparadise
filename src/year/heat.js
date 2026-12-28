@@ -31,7 +31,7 @@ export function* ice(T, arm, left) {
   yield* T.toward(V(-0.45, 1.12, -0.75), 0.9); yield* S.line(W.ice[0]); yield* K.choose(E, arm, [{ words: W.have, at: V(-0.42, 1.08, -0.72) }], { near: 0.9 }); const one = S.add(solid([[B(0.05, 0.05, 0.05), 0xdff2f8, 0, 0, 0]])); one.position.copy(pail.position).y += 0.25; yield* K.get(arm, E, one, { up: 0.02, r: 0.026, secs: 0.6, reach: 0.4 }); sound.tone({ type: 'sine', freq: 1900, to: 1500, len: 0.05, vol: 0.05 }); yield* S.wait(0.4); yield* S.line(W.ice[1]); yield* T.toward(T.glass, 0.9); yield* T.halted(); yield* S.line(W.stop);
   yield* K.choose(E, arm, [{ words: W.boat, at: boat.position.clone().add(V(0, 0.05, 0)) }], { near: 0.9 }); yield* K.get(arm, E, boat, { up: 0.05, r: 0.02, secs: 0.6, reach: 0.4 }); sound.page(); yield* T.bagOut(arm);
 }
-const CONDUCTOR = { kit: { ...PEOPLE.Hal.kit, over: 'none', top: 'tee-cream' }, look: { ...PEOPLE.Hal.look, skin: 5, hair: 'short', hairColor: 'white', beard: 'none', height: 176 } };
+export const CONDUCTOR = { kit: { ...PEOPLE.Hal.kit, over: 'none', top: 'tee-cream' }, look: { ...PEOPLE.Hal.look, skin: 5, hair: 'short', hairColor: 'white', beard: 'none', height: 176 } };
 
 // ---- And home. Seen from beside the line first: what it is that is so slow. ----
 export function* tank(T) {

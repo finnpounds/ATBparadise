@@ -26,5 +26,7 @@ export const YEAR_PLACES = {
   // High Flange: in Big Cup's square, looking at what came down in it (hobbyTowns.js).
   highflange: { gate: { x: -39, z: -8, face: Math.PI } },
   // Old Chainstay: on the bank, where the Long Plank begins (slackline.js).
+  // The Big Ring: out of the station and up to College Avenue.
+  fourwinds: { gate: { x: -20, z: 50, face: Math.PI } },
   bridges: { gate: { x: 440, z: -617, face: Math.PI }, phone: { x: 445.6, z: -619.4, face: Math.PI } },
 };
