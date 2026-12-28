@@ -22,7 +22,7 @@ Finn, 2026-12-28: "have boards and wheels and stuff you can buy". Before that, 2
 - Bearings and big wheels: roll, never under 0.0085.
 - Never: the lean's speed, the stick's curve, the feel dials, the twist's strength.
 
-**Measured** (2026-12-28, by script, not felt by anybody): a slide on R2 at half for a second from 30 mph is 47 ft on stock wheels, 42 on Cuei Killers. A slide right over takes off 20 mph on stock and 25 on the Cueis. Rolling from 13 mph goes 354 ft on stock, 389 on Bronsons. Kingpin Pass takes the computer rider 135 s as it came, 127 on Cueis or Kegels, 139 on Snakes. The Libido is sideways 25 to 35 thousandths of a second sooner. A Dinghy on 50s wobbles stood up at 36 mph.
+**Measured** (2026-12-28, by script with that night's calmer hook-ups in, not felt by anybody): R2 at half for a second from 30 mph slides 54 ft on stock wheels, 49 on Cuei Killers. Right over, a slide takes off 18 mph on stock and 23 on the Cueis. Rolling from 13 mph goes 354 ft on stock, 389 on Bronsons. Kingpin Pass takes the computer rider 133 s as it came, 125 on Cueis, 136 on Snakes. The Libido is sideways 25 to 35 thousandths of a second sooner. A Dinghy on 50s wobbles stood up at 36 mph.
 
 **What must not be broken.** A part's `id` never changes: saves hold them. The computer rider's two runs in boardcheck stay on standard parts. The price of a new part is a quarter of its price in dollars.
 
