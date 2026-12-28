@@ -34,7 +34,9 @@ vec3 hyRoom( vec2 uv, vec2 is ) {
     vec2 q = vec2( p.x - S.x * ( r < 0.48 ? 0.32 : 0.68 ), p.y );
     glow = exp( -dot( q - vec2( 0.0, 0.26 ), q - vec2( 0.0, 0.26 ) ) * 4.2 );
     dark = hyIn( max( abs( q.x ) - 0.016, q.y - 0.17 ), a ); core = 0.8 * hyIn( max( abs( q.x ) - 0.13 + ( q.y - 0.17 ) * 0.42, abs( q.y - 0.255 ) - 0.085 ), a );
+#ifndef HY_PLAIN
     float t = hyH( seed + 3.3 ); hot = t < 0.16 ? vec3( 0.95, 0.2, 0.07 ) : t < 0.3 ? vec3( 0.28, 0.62, 0.24 ) : hot;      // a red shade here and there, or a green one
+#endif
   } else if ( hyYule > 0.5 && r > 0.84 ) {               // a paper star
     vec2 q = vec2( p.x - S.x * 0.5, p.y - S.y * 0.6 ); float t = atan( q.x, q.y ), f = abs( fract( t * 7.0 / 6.28318 ) - 0.5 ) * 2.0, R = mix( 0.2, 0.085, 1.0 - f );
     glow = exp( -dot( q, q ) * 4.5 ); core = hyIn( length( q ) - R, a ) * ( 0.6 + 0.4 * f );
