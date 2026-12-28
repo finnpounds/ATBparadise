@@ -16,6 +16,7 @@ export const COWS = {
 };
 export const HORSES = {
   bay: ['bay', 0x6e3b1f, 0x16120f, 'blaze'], chestnut: ['chestnut', 0x9a5226, 0xb0703a, 'plain'], grey: ['grey', 0xb9b6ae, 0x8a8780, 'plain'],
+  flame: ['flaming steed', 0x1d1311, 0xff8a1e, 'fire'],       // in no field: earned (horsetree.js)
   black: ['black', 0x1c1a19, 0x100f0e, 'plain'], garron: ['Highland pony', 0x8d8676, 0x3a332c, 'plain'], palomino: ['palomino', 0xd0a45a, 0xf0e6cc, 'blaze'], paint: ['paint', 0x7a4424, 0xf1efe8, 'paint'], haflinger: ['Haflinger', 0xb5743a, 0xefe2c4, 'blaze'],
 };
 // Sheep (Highland Isle only): [name, fleece, face and legs, look]. 'horns': curled horns.

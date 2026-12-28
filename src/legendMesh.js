@@ -115,7 +115,10 @@ export function horse(M, look, heavy) {              // look: one of those, or c
   const N = shaper(), H = shaper(), T = shaper(), k = heavy ? 1.2 : 1;
   N.tube([[0, -0.2, -0.1, .15 * k, .27], [0, -0.1, 0.05, .165 * k, .32], [0, 0.06, 0.2, .13 * k, .265 * k], [0, 0.25, 0.34, .1 * k, .2 * k], [0, 0.42, 0.45, .082 * k, .15 * k], [0, 0.55, 0.53, .074, .122], [0, 0.6, 0.57, .04, .06]], (x, y, z) => c.coat(x, y + 1.3, z), 14);
   // The mane: locks off the crest, falling to one side and streaming; the forelock.
-  for (let i = 0; i < 34; i++) {
+  if (c.fire) for (let i = 0; i < 46; i++) {               // or flames off it (horseMesh.js fireCoat), up and back, turned every way so there is fire from any side
+    const t = (i % 23) / 22, crest = .3 - .16 * t, y = -.08 + t * .68 + crest * .62, z = -.02 + t * .56 - crest * .78, out = i % 2 ? 1 : -1;
+    N.lock(out * .025, y - .07, z + .1, out * (.12 + .2 * (i % 3) / 2), .8, -.75, .42 + .12 * (i % 4) - .1 * t, .075, c.mane[i % 2], -.5, 0, i % 3 ? [0, .7, .7] : [1, 0, 0]);
+  } else for (let i = 0; i < 34; i++) {
     const t = i / 33, crest = .3 - .16 * t, y = -.08 + t * .68 + crest * .62, z = -.02 + t * .56 - crest * .78, out = i % 4 ? 1 : -1;
     N.lock(out * .02, y - .06, z + .1, out * (.55 + .1 * (i % 2)), .12, -.4, .4 + .07 * (i % 3) - .1 * t, .05, c.mane[i % 2], 2.8, 0, [0, .75, .65]);
   }
@@ -126,11 +129,17 @@ export function horse(M, look, heavy) {              // look: one of those, or c
   for (let i = 0; i < 5; i++) H.lock((i - 2) * 0.018, 0.115, -0.02, (i - 2) * 0.14, 0.12, 1, 0.27, 0.03, c.mane[i % 2], 2.6);
   a.add(a.head, H);
   a.tail = group(a.inner, 0, 1.42, -0.9);
-  for (let i = 0; i < 24; i++) { const t = (i % 6) / 5 - 0.5; T.lock(t * 0.08, 0, 0, t * 0.35, 0.32 - 0.12 * (i % 4), -1, 0.85 + 0.09 * (i % 5), 0.075, c.mane[i % 2], 2.7); }
+  if (c.fire) for (let i = 0; i < 30; i++) { const t = (i % 6) / 5 - 0.5; T.lock(t * 0.09, 0, 0, t * 0.5, 0.25 - 0.2 * (i % 5), -1, 0.75 + 0.12 * (i % 5), 0.095, c.mane[i % 2], -1.1, 0, i % 2 ? [0, 1, 0] : [1, 0, 0]); }
+  else for (let i = 0; i < 24; i++) { const t = (i % 6) / 5 - 0.5; T.lock(t * 0.08, 0, 0, t * 0.35, 0.32 - 0.12 * (i % 4), -1, 0.85 + 0.09 * (i % 5), 0.075, c.mane[i % 2], 2.7); }
   a.add(a.tail, T);
   const coat = (x, y, z) => c.coat(x, y + 1.1, z), R = heavy ? [.15, .085, .066, .085] : [.115, .062, .043, .055];
   for (const s of [-1, 1]) a.leg(s * .14 * w, 0.5, 1.1, 0.53, R, 0.085, coat, c.low, { feather: c.feather && 0.24, hair: c.feather });
   for (const s of [-1, 1]) a.leg(s * .14 * w, -0.6, 1.18, 0.55, [R[0] * 1.2, R[1], R[2], R[3]], 0.085, coat, c.low, { back: 0.09, feather: c.feather && 0.24, hair: c.feather });
+  if (c.fire) for (const l of a.legs) {                    // and round each hoof
+    const S = shaper(), y = 0.12 - (l.front ? 0.53 : 0.55), z = l.front ? 0.03 : 0.075;
+    for (let i = 0; i < 12; i++) { const t = i / 12 * 6.283; S.lock(Math.cos(t) * .045, y, z + Math.sin(t) * .05, Math.cos(t) * .5, 1, Math.sin(t) * .4 - .55, .2 + .07 * (i % 3), .05, c.mane[i % 2], -.6, 0, i % 2 ? [0, 0, 1] : [1, 0, 0]); }
+    a.add(l.knee, S);
+  }
   a.scale = heavy ? 1.16 : 1.04; a.graze = [1.05, 0.75]; a.up = [-0.12, 0.05]; a.gait = heavy ? 5.2 : 7.5; a.show = 'rear';
   return a;
 }

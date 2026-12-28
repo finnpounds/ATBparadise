@@ -27,6 +27,7 @@ export function createHorseback({ scene, world, camera, bike, state, sound, live
   addEventListener('pointermove', e => { if (h && e.pointerId === finger.id) { mx += (e.clientX - finger.x) * 2; my += (e.clientY - finger.y) * 2; finger.x = e.clientX; finger.y = e.clientY; } });
   for (const k of ['pointerup', 'pointercancel']) addEventListener(k, e => { if (e.pointerId === finger.id) finger.id = null; });
 
+  const burns = () => beast?.breed === 'flaming steed';
   const under = () => { const s = world.surfaceAt(h.x, h.z); if (h.water) return 'water'; world.feetAt(h.y); const f = world.onFloor(h.x, h.z); return f && Math.abs(h.y - world.height(h.x, h.z, false)) > 0.1 ? (f.stone ? 'grass' : 'board') : s; };
   function write() {
     Object.assign(bike, { x: h.x, y: h.y, z: h.z, vx: h.vx, vy: h.vy, vz: h.vz, heading: h.heading, grounded: h.grounded, lean: 0, pitch: h.pitch, steer: 0, impact: 0, hit: 0, chatter: 0, wheelie: 0, wheelieRate: 0, nose: 0, noseRate: 0, looped: 0, skid: false, slide: 0, drift: 0, fakie: false,
@@ -47,14 +48,14 @@ export function createHorseback({ scene, world, camera, bike, state, sound, live
     words: c => `ride ${c.name}, the ${c.breed}`,
     start(c) {
       const back = activities.toHorse(); if (!back) return false;
-      left = back; beast = c; livestock.take(c); h = newHorse(c.x, c.z, c.yaw, world, c.y); h.top = c.top; mount = 0; locked = true; quiet = 0; feet = [0, 0, 0, 0]; idle = 9; mx = my = 0;
+      left = back; beast = c; livestock.take(c); h = c.now = newHorse(c.x, c.z, c.yaw, world, c.y); h.top = c.top; mount = 0; locked = true; quiet = 0; feet = [0, 0, 0, 0]; idle = 9; mx = my = 0;
       yaw = Math.atan2(h.x - camera.position.x, h.z - camera.position.z); if (Math.hypot(h.x - camera.position.x, h.z - camera.position.z) < 1) yaw = h.heading; pitch = -0.14; fresh = false; Object.assign(at, { x: h.x, y: h.y, z: h.z, far: Math.min(6, camera.position.distanceTo(new THREE.Vector3(h.x, h.y + 1.8, h.z))) });
       rider.up(c.a); noise.snort(); write(); tally().rides++; save();
       return true;
     },
     // Down beside it, on foot; or (away) taken somewhere else: back on the bike, and the horse goes home.
     stop(away = false) {
-      if (!h) return; up = null; const [x, z] = besideHorse(h, world), was = h; noise.slide(null, 0); rider.off(); world.feetAt(was.y); setFov(58); h = null;
+      if (!h) return; up = null; beast.now = null; const [x, z] = besideHorse(h, world), was = h; noise.slide(null, 0); rider.off(); world.feetAt(was.y); setFov(58); h = null;
       last = null; livestock.leave(beast, was, away); activities.fromHorse(left, away ? null : { x, z, y: was.y, yaw: Math.atan2(was.x - x, was.z - z), cam: yaw }); beast = null; if (!away) save();
     },
     pal: c => livestock.isPal(c), feed(c) { livestock.befriend(c); noise.crunch(); rumble(0.1, 0.3, 90); setTimeout(() => noise.snort(), 900); },
@@ -92,12 +93,12 @@ export function createHorseback({ scene, world, camera, bike, state, sound, live
         if (e.kind === 'flip') { noise.flip(); rumble(0.1, 0.6, 90); t.flips++; }
         if (e.kind === 'spin') { noise.flip(); rumble(0.1, 0.5, 80); t.spins = (t.spins || 0) + 1; }
         if (e.kind === 'dive') { noise.flip(); rumble(0.1, 0.8, 120); }
-        if (e.kind === 'stomp') { noise.stomp(); rumble(1, 0.8, 260); dust.ring(h); rose = 0.75; t.stomps = (t.stomps || 0) + 1; }
+        if (e.kind === 'stomp') { noise.stomp(); rumble(1, 0.8, 260); dust.ring(h); if (burns()) { noise.flare(); livestock.flare(h, 30, 7); } rose = 0.75; t.stomps = (t.stomps || 0) + 1; }
         if (e.kind === 'rear') { if (e.going < 1.5) noise.neigh(); else noise.snort(); rumble(0.2, 0.3, 90); }
         if (e.kind === 'reared') { noise.hoof(on, 1.2); rumble(0.5, 0.3, 90); if (e.far > 12) tricks.push([1, 'Horse manual!']); }
         if (e.kind === 'drift') rumble(0.3, 0.4, 90);
         if (e.kind === 'tier') { noise.ready(e.n); rumble(0.2 + 0.2 * e.n, 0.5, 80); dust.puff(h, 6, 1.2); }
-        if (e.kind === 'boost') { noise.snort(); noise.jump(); rumble(0.5, 0.7, 160); dust.puff(h, 8 + 4 * e.n, 1.1); }
+        if (e.kind === 'boost') { noise.snort(); noise.jump(); if (burns()) { noise.flare(); livestock.flare(h, 14, 3); } rumble(0.5, 0.7, 160); dust.puff(h, 8 + 4 * e.n, 1.1); }
         if (e.kind === 'drifted' && e.n) { t.drift = (t.drift || 0) + e.far; tricks.push([1, 'Horse drift!']); }
         if (e.kind === 'wall') { noise.hoof('board', 1.2); rumble(0.4, 0.5, 90); }
         if (e.kind === 'kick') { noise.hoof('board', 1.4); noise.jump(); rumble(0.5, 0.5, 90); }
@@ -111,6 +112,7 @@ export function createHorseback({ scene, world, camera, bike, state, sound, live
       if (h.grounded || h.wall) for (const [foot, k] of beats(h.gait, before, h.stride)) { noise.hoof(h.wall ? 'board' : on, k); if (h.speed > 6 && foot < 2) dust.puff(h, 1, 0.55); if (h.speed > 8) rumble(0.1, 0.16, 40); }
       const skids = h.drift && Math.abs(h.slip) > 0.15; if (skids) { dust.puff(h, Math.random() < 0.55 * h.speed / 12 * dt * 60 ? 1 : 0, 0.8 + 0.3 * h.tier); rumble(0.1 + 0.1 * h.tier, 0.22, 40); }
       noise.slide(h.rail ? h.rail.g.kind : skids ? 'dirt' : null, h.speed); if (h.rail) rumble(0.12, 0.3, 40);
+      if (burns()) noise.fire(clamp(h.speed / 18, 0, 1));
       quiet = h.speed < 0.4 ? quiet + dt : 0; if (quiet > 9 + 7 * Math.sin(h.x)) { quiet = 0; noise.snort(); }
       if (bike.x !== h.x || bike.z !== h.z || bike.y !== h.y) write();
       return { tricks };
