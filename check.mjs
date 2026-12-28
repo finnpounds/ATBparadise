@@ -1321,11 +1321,12 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
 // The made-up makers (docs/makers.md), which only show with ?brands: every part has a maker and a name of its own, no line is for a part there isn't, no two parts
 // share a name, and with the makers off the parts have the names they always had.
 if (!process.env.MAP) {
-  const { MAKERS, GRADES, BRANDS } = await import('./src/makers.js'), { lineOf, IDS, PLAIN, regroup } = await import('./src/partnames.js'), { PARTS, SLOTS } = await import('./src/catalogue.js');
+  const { spawnSync } = await import('child_process'), { WORLD_FRAMES } = await import('./src/worldframes.js'), { MAKERS, GRADES, BRANDS } = await import('./src/makers.js'), { lineOf, IDS, PLAIN, regroup } = await import('./src/partnames.js'), { PARTS, SLOTS } = await import('./src/catalogue.js');
   const have = new Set(), lost = [], twice = [], said = new Map(), of = {};
   for (const slot of Object.keys(SLOTS)) for (const p of PARTS[slot] ?? []) {
     if (p.base || p.pair || p.id === 'none' || slot === 'paint' || have.has(p.id)) continue;
     have.add(p.id);
+    if (WORLD_FRAMES.includes(p)) { of[p.by] = (of[p.by] ?? 0) + 1; continue; }       // the world's own frames bring their own names
     const l = lineOf(p.id);
     if (!l) { if (!(p.id in PLAIN)) lost.push(p.id); continue; }
     if (!MAKERS[l.by] || l.grade != null && !GRADES[l.grade]) lost.push(p.id);
@@ -1339,6 +1340,14 @@ if (!process.env.MAP) {
   console.log(`\nMade-up makers (?brands only): ${Object.keys(MAKERS).length} of them for ${have.size} parts.`);
   expect(!lost.length && !twice.length && !astray.length && !idle.length, `made-up makers: no line for ${lost.join(', ') || 'none'}; the same name on ${twice.join(', ') || 'none'}; lines for no part ${astray.join(', ') || 'none'}; makers of nothing ${idle.join(', ') || 'none'}`);
   expect(BRANDS || PARTS.frame[0].brand === 'GT' && !PARTS.frame[0].real, 'the made-up makers show without ?brands');
+  // The world's own frames (docs/world-frames.md): each has a line under its name and two lines of lore, nobody shares a name, and, with the makers on, clears a 50 mm tire (36 on 700c) by 4 mm.
+  const names = WORLD_FRAMES.map(f => f.name), dumb = WORLD_FRAMES.filter(f => !f.says || f.lore?.length !== 2 || !GRADES[f.grade] || !f.late || names.filter(n => n === f.name).length > 1);
+  const code = `import { PARTS } from './src/catalogue.js'; import { room } from './src/geometry.js'; import { WORLD_FRAMES } from './src/worldframes.js';
+    const on = PARTS.frame.filter(f => WORLD_FRAMES.includes(f)); console.log(JSON.stringify([on.length, on.filter(f => !(room(f) > (f.wheel === '700c' ? 36 : 50) + 4)).map(f => f.name + ' ' + room(f))]))`;
+  const told = spawnSync(process.execPath, ['--input-type=module', '-e', code], { env: { ...process.env, BRANDS: '1' }, cwd: new URL('.', import.meta.url).pathname, encoding: 'utf8' });
+  const [shown, tight] = JSON.parse(told.stdout || '[0,["nothing: it would not load"]]');
+  console.log(`The world's own frames: ${WORLD_FRAMES.length} drawn, ${shown} with a maker to sell them.`);
+  expect(!dumb.length && !tight.length && shown && !PARTS.frame.some(f => !BRANDS && WORLD_FRAMES.includes(f)), `the world's own frames: something missing on ${dumb.map(f => f.name).join(', ') || 'none'}; no room for a tire in ${tight.join(', ') || 'none'}`);
 }
 
 // Shops: every workshop has a shelf in its specialty, a free bin and jobs; wear and lube behave.
@@ -10203,6 +10212,25 @@ if (!process.env.MAP) {
     for (const raining of [0, 1]) for (const snowing of [0, 1]) for (const fog of [0, 1]) for (const high of [0, 1]) for (const sun of [null, -0.9, 0, 0.9]) for (const id of skies({ raining, snowing, fog, high, sun })) if (!CUES[id]?.long) bad.push(`${id} isn't a long one`);
     if (new Set(names).size !== names.length || themeOf('Walt') !== themeOf('Dot') || themeOf('Nobody')) bad.push('somebody has the wrong tune');
     console.log(bad.length ? `\nFAILED, the tunes:\n  ${bad.join('\n  ')}` : `\n${Object.keys(CUES).length} little tunes`);
+    failed ||= bad.length > 0;
+  }
+  {                           // the night train (night/line.js): its line keeps off the islands and takes no tight curve, a night calls everywhere once and comes home by morning, and there is a way to walk from one end of it to the other
+    const N = await import('./src/night/line.js'), { LAY } = await import('./src/chart.js'), { WALK } = await import('./src/night/walk.js'), bad = []; let was = null;
+    if (!N.hasLine) bad.push('it calls somewhere with no line');
+    for (let s = 0; s < N.LENGTH; s += 5) {
+      const p = N.placeAt(s); for (const id in LAY) if (Math.hypot(p.x - LAY[id][0] * N.SCALE, p.z - LAY[id][1] * N.SCALE) < N.radius(id) + 15) bad.push(`it runs over ${id}, ${s} m along`);
+      if (was) { const d = Math.atan2(Math.sin(p.yaw - was), Math.cos(p.yaw - was)); if (Math.abs(d) > 5 / 60) bad.push(`a curve too tight, ${s} m along`); } was = p.yaw;
+    }
+    for (const id of N.RING) {
+      const T = N.begin(id, 15), told = N.ahead(T), met = []; if (T.clock !== N.LEAVES) bad.push(`${id}: it doesn't wait for the evening`);
+      let secs = 0; for (; !T.last && secs < 3600; secs += 0.05) if (N.step(T, 0.05) === 'stopped') met.push([N.RING[T.at], T.clock]);
+      if (!T.last || T.clock > 9 || N.step(T, 60) !== null) bad.push(`${id}: the night doesn't end`);
+      if (met.map(m => m[0]).join() !== told.map(q => q.id).join() || met.some((m, i) => Math.abs(m[1] - told[i].clock) > 0.1)) bad.push(`${id}: it isn't where the conductor says, when they say`);
+      if (new Set(met.map(m => m[0])).size < N.RING.length - 1) bad.push(`${id}: it doesn't get to every island`);
+    }
+    for (const clock of [22, 1, 3.9]) if (N.begin('homespoke', clock).clock !== clock || !N.ahead(N.begin('homespoke', clock)).length) bad.push(`no train at ${clock}`);
+    const seen = new Set([0]), touch = (a, b) => Math.min(a[1], b[1]) - Math.max(a[0], b[0]) > 0.2 && Math.min(a[3], b[3]) - Math.max(a[2], b[2]) > 0; for (const i of seen) WALK.forEach((r, j) => { if (touch(WALK[i], r)) seen.add(j); }); if (seen.size !== WALK.length) bad.push('part of it can\'t be walked to');
+    console.log(bad.length ? `\nFAILED, the night train:\n  ${bad.slice(0, 9).join('\n  ')}` : `\nThe night train: ${(N.LENGTH / 1000).toFixed(1)} km round, ${N.RING.length} stops, home by ${N.oclock(N.ahead(N.begin('homespoke', 21)).at(-1).clock)}`);
     failed ||= bad.length > 0;
   }
   {                           // the generated sounds (recorded.js): each file there, none left over, a loop that joins, a street only where there are houses

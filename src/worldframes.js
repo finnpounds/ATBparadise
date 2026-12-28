@@ -1,0 +1,53 @@
+// Frames of the world's own (Finn, 2026-12-28: "a world of frames. Keeping inspiration from real life, but being imaginative"; and on the first try, "take inspiration from crust, stridsland, rune,
+// rivendell ... the gimmicky ones are bad"). Only with the made-up makers on (makers.js BRANDS): catalogue.js adds them after its own. What was decided, and how to add one: docs/world-frames.md.
+//
+// Each has one good line and the stance to carry it. Its numbers are set beside real frames of its sort; its shape (`look`: partMesh.js frameLook, moretubes.js) is looks only, except `kg`, and
+// `spring`, how much more or less than its tubing alone it gives (tune.js flex). Both are guesses.
+// says: the line under its name. lore: what else there is to know, a line at a time (frame papers, shopkeepers). kit: how somebody who loved it would build it, sold as a whole bike (completes.js).
+const F = (id, by, name, year, grade, rest) => ({ id: `w-${id}`, by, name, year, grade, late: true, fat: 1, ...rest });
+const HILL = { wheel: '650b', size: '55 cm', stack: 0.603, reach: 0.4, seatTube: 0.525, seatAngle: 72, headAngle: 70.5, headTube: 0.185, drop: 0.036, chainstay: 0.5, bbDrop: 0.066, rake: 0.06 };
+const ROAD = { wheel: '700c', size: '56 cm', stack: 0.583, reach: 0.386, seatTube: 0.545, seatAngle: 72.5, headAngle: 72, headTube: 0.148, drop: 0.03, chainstay: 0.445, bbDrop: 0.072, rake: 0.055 };
+const SLIM = 0.88;                       // 28.6 mm top and seat tubes and a 31.8 mm down tube, as on a lugged steel frame
+const SILVER = { frontMech: 'shimano-xt-m737-fd', cranks: 'rivendell-silver1-double', pedals: 'mks-sylvan-touring', stem: 'nitto-technomic', brakes: 'paul-touring-canti', rims: 'sun-cr18', levers: 'dia-compe-ss5', shifters: 'rivendell-silver2-thumb', saddle: 'brooks-b17', grips: 'cork' };
+
+export const WORLD_FRAMES = [
+  F('curlew', 'pemberton', 'Curlew', 1937, 4, { ...ROAD, stack: 0.56, reach: 0.392, headTube: 0.128, seatAngle: 72, headAngle: 71.5, rake: 0.06, chainstay: 0.452, bbDrop: 0.068, rear: 120, dropout: 'horizontal', color: 0x23402f, fat: 0.94, spring: 1.12,
+    look: { slim: 0.93, joins: 'lugs', lugs: 'fancy', lug: 0xc8b26a, curl: 0.014, scheme: 'panels', second: 0xe8dcb8, band: [0.5, 0.72], ink: 0xc8b26a, sweptFork: true },
+    says: 'The stays are curled like the bird\'s beak. Some say for comfort, some say so you could tell it from across a field.',
+    lore: ['Racers were not allowed the maker\'s name on the tubes that year. So Pemberton put it in the shape.', 'The bending jig was melted for the war. Nobody has got the curl quite right since.'],
+    kit: { ...SILVER, cranks: 'sugino-75-track', hubs: 'formula-flip-flop', cassette: 'white-industries-eno-freewheel-18', chain: 'izumi-standard-track', frontMech: 'none', rearMech: 'none', shifters: 'none', frontShifter: 'none', bars: 'raleigh-north-road', saddle: 'brooks-team-pro', tyres: 'rene-herse-barlow-pass' } }),
+  F('stoop', 'egret', 'Stoop', 2003, 4, { ...HILL, threaded: true, steerer: 1, color: 0xe9e6da, spring: 1.15, look: { slim: SLIM, joins: 'fillet', glide: 0.03, bow: 0.022, badge: 0xc9a24a, sweptFork: true, ink: 0x3b4a4c, nameAt: 0.6 },
+    says: 'One line from the head tube to the axle, the way a bird comes down.',
+    lore: ['The tubes were bent round a barrel in the yard. The barrel is not for sale either.', 'The tiny bird is under the bottom bracket. You did not hear it here.'],
+    kit: { ...SILVER, hubs: 'phil-wood-touring-135', bars: 'rivendell-billie', tyres: 'teravail-rutland', saddle: 'brooks-b17' } }),
+  F('rope-bridge', 'hibari', 'Rope Bridge', 1976, 3, { ...ROAD, wheel: '650b', stack: 0.575, reach: 0.38, headTube: 0.165, chainstay: 0.465, bbDrop: 0.06, dropout: 'horizontal', color: 0x7fb3c9, fat: 0.95, spring: 1.1,
+    look: { slim: 0.92, joins: 'lugs', step: 0.5, level: true, lowStays: 0.13, mixte: true, scheme: 'panels', second: 0xf3efe2, band: null, ink: 0xf3efe2, words: ['HIBARI'], wordsAt: 0.55 },
+    says: 'Two thin tubes from the front of the bike to the back, with you in the middle.',
+    lore: ['Made for a town with a rope bridge and a dress code.', 'Shopkeepers rode them. Then everyone\'s mother. Then everyone.'],
+    kit: { ...SILVER, hubs: 'shimano-deore-freewheel-hub', cassette: 'suntour-winner-pro-6', bars: 'nitto-b352-albatross', tyres: 'rene-herse-babyshoe-pass', saddle: 'brooks-b67', cargo: 'wald-137' } }),
+  F('siesta', 'drywash', 'Siesta', 2020, 3, { ...ROAD, stack: 0.615, reach: 0.402, seatTube: 0.5, headTube: 0.165, headAngle: 69.5, rake: 0.055, chainstay: 0.458, bbDrop: 0.068, mounts: 'disc', color: 0xd8a45a, spring: 1.1,
+    look: { slim: 0.95, crown: true, wave: [[0.25, -0.032], [0.5, -0.044], [0.75, -0.03]], bosses: { down: 2, fork: 3 }, ink: 0x6a2e1c },
+    says: 'The top tube hangs like a hammock. So will you.',
+    lore: ['The dip was measured off a real one, with a real person in it, who did not wake up.', 'It gives a little on washboard. That is the hammock too.'],
+    kit: { ...SILVER, hubs: 'hope-pro-2-evo-silver', frontMech: 'none', frontShifter: 'none', levers: 'paul-love-lever', rotors: 'shimano-sm-rt56-160', bars: 'crust-jungle-runner', stem: 'thomson-elite-x4', cranks: 'white-industries-mr30-polished-silver', brakes: 'paul-klamper', tyres: 'rene-herse-snoqualmie-pass', grips: 'newbaums-yellow', saddle: 'brooks-c17' } }),
+  F('threepenny', 'thistledown', 'Barnaby Threepenny', 2019, 3, { ...HILL, size: '59 cm', stack: 0.655, reach: 0.415, seatTube: 0.56, headTube: 0.236, chainstay: 0.53, threaded: true, steerer: 1, color: 0x8a3b2e, kg: 2.6, spring: 0.92,
+    look: { slim: SLIM, joins: 'lugs', scheme: 'panels', second: 0xeadfbe, band: [0.5, 0.68], ink: 0xeadfbe, more: [{ a: ['ht', 0.6], b: ['st', 0.8], r: 11.5 }], words: ['THREEPENNY'], wordsAt: 0.6 },
+    says: 'A second top tube, for a big frame and a loaded week. The gap is one mitten wide.',
+    lore: ['Every lug is filed by hand. There are ten, and you can hear the builder sigh at eight.', 'The two tubes run side by side and never meet. The newsletter had a poem about it.'],
+    kit: { ...SILVER, hubs: 'phil-wood-touring-135', bars: 'nitto-b353-bosco', tyres: 'teravail-sparwood', cargo: 'wald-137', seatbag: 'carradice-camper' } }),
+  F('low-gate', 'thistledown', 'Netty Appletree', 2016, 3, { ...HILL, stack: 0.625, reach: 0.415, headTube: 0.205, chainstay: 0.52, threaded: true, steerer: 1, color: 0x6f9a86, spring: 1.1,
+    look: { slim: SLIM, joins: 'lugs', step: 0.45, lowStays: 0.16, arc: 0.016, scheme: 'panels', second: 0xeadfbe, band: [0.56, 0.74], ink: 0xeadfbe, words: ['NETTY APPLETREE'], wordsAt: 0.55 },
+    says: 'Low in the middle, so you can get off and look at things.',
+    lore: ['The two long tubes are bent on the same wheel, one after the other, so they always agree.', 'Netty picks the color each year from whatever is out in the orchard.'],
+    kit: { ...SILVER, hubs: 'phil-wood-touring-135', bars: 'nitto-b352-albatross', tyres: 'teravail-rutland', cargo: 'wald-139', saddle: 'brooks-b67' } }),
+  F('paper-route', 'marblehill', 'Paper Route', 1978, 4, { ...HILL, wheel: '26', size: '19"', stack: 0.56, reach: 0.4, seatTube: 0.475, seatAngle: 70.5, headAngle: 68.5, headTube: 0.15, chainstay: 0.465, bbDrop: 0.03, rake: 0.055, dropout: 'horizontal', color: 0xa92a22, kg: 3.0, spring: 1.05,
+    look: { slim: 0.92, joins: 'fillet', glide: 0.03, bow: 0.02, ink: 0xf0e4c4, more: [{ rail: ['ht', 0.56], to: 0.12, r: 7.5, bow: 0.04 }] },
+    says: 'Copied from a paperboy\'s bike, because the paperboy\'s was the only one still in one piece.',
+    lore: ['The two lower bars held the paper bag up. On the mountain they turned out to hold up everything else.', 'The rust under the paint is original. They will show you a letter.'],
+    kit: { ...SILVER, hubs: 'shimano-deore-freewheel-hub', cassette: 'suntour-winner-pro-6', bars: 'velo-orange-klunker', tyres: 'schwalbe-fat-frank', saddle: 'brooks-b67', rims: 'velocity-cliffhanger-silver' } }),
+  F('marmalade', 'burnttoast', 'Marmalade', 2021, 3, { ...ROAD, wheel: '650b', stack: 0.6, reach: 0.385, bbDrop: 0.064, headAngle: 72, headTube: 0.172, seatTube: 0.55, chainstay: 0.45, rake: 0.062, threaded: true, steerer: 1, color: 0xe58a3a, spring: 1.1,
+    look: { slim: SLIM, joins: 'fillet', crown: true, scheme: 'fade', second: 0xe9cfa0, doubled: true, bosses: { down: 2, fork: 3 }, ink: 0x6a2a14 },
+    says: 'Two thin top tubes, side by side, that go past the seat and down to the wheel without stopping.',
+    lore: ['The first batch sold out in nine minutes. Nobody at the shop got one.', 'It shipped with a jar of marmalade. The marmalade is worth more now.'],
+    kit: { ...SILVER, hubs: 'phil-wood-touring-135', bars: 'crust-rons-ortho', stem: 'nitto-technomic-26', tyres: 'rene-herse-babyshoe-pass', cargo: 'velo-orange-porteur', grips: 'newbaums-yellow' } }),
+];

@@ -33,7 +33,7 @@ export async function menu() {
   let slot = SLOT;
   if (SLOTS.some(has) && !linked && !(sessionStorage.getItem(KEY) && begun)) slot = await front();
   sessionStorage.setItem(KEY, '1');
-  if (slot !== SLOT) for (const k of ['altbike.back', 'altbike.train']) sessionStorage.removeItem(k);   // the other save's crossing
+  if (slot !== SLOT) for (const k of ['altbike.back', 'altbike.train', 'altbike.night']) sessionStorage.removeItem(k);   // the other save's crossing
   useSlot(slot);
   // This page was loaded for another save, or for an island that the save (or the account's, just brought down) isn't on.
   if (slot !== SLOT || (!location.search && mapOf(slotTag(slot)) !== MAP_ID)) {

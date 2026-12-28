@@ -12,8 +12,10 @@ import { wear, SOMEBODY, BIKE } from '../water/kit.js';
 import { flood as sheet, only } from './flood.js';
 import { mitten } from '../water/things.js';
 import { BELOW, MIRROR } from '../looks.js';
+import { LIGHT, setFires } from '../sky.js';
 import { PLACES, SPOTS, SEATS, FIRE, put } from '../lastchair.js';
 import { june } from './wren.js';
+import { lamps } from './lamps.js';
 import { THAW, SLOPE, CALL, SPRING } from './words.js';
 
 const PI = Math.PI, SNOWY = 10.9, BARE = 0.2, LEVEL = 66.07, WREN = 0xe3b52e;      // the months it looks like, before the rain and after; and how high the water stands: the town's ground is level to a hand (65.8 to 66.0)
@@ -33,10 +35,14 @@ export const PARTY = [
 export function steps(D) {
   const { S, V, lerp, clamp, ease, sound, input, b, height, rand } = D, K = handy(D), { talk, murmur, folk, face } = people(D, K), SKIN = { sleeve: 0x2f56a8 };
   const town = () => window.lastChair, say = function* (w) { const m = /^(\w+): /.exec(w); if (m) murmur(m[1], w); yield* S.line(w); };
+  // Every lamp in the town, out (lamps.js). The same ones are lit in the water.
+  const hang = () => { const houses = []; S.scene.traverse(o => { if (o.isMesh && !o.isSkinnedMesh && !o.isInstancedMesh && (o.parent?.name === 'lastchair' && !o.name || o.userData.stations)) houses.push(o); }); return lamps(S, { bounds: BOUNDS, level: LEVEL, way: D.spread(ROUTE), meshes: houses }); };
   // The water, and the evening in it (flood.js).
-  function flood({ hour, sky = 'grey', lit = 3.6, up = 0.75 }) {
+  function flood({ hour, sky = 'grey', lit = 3.6, up = 0.45, glow: hue = 0xffbe68, tint = [0.09, 0.11, 0.26] }) {
     town()?.show(false); town()?.fire(false); D.stopped = new Set(LIFTS.map(l => l.name)); S.later(() => { town()?.light(); town()?.fire(); town()?.show(true); D.stopped = new Set(); });
-    const A = sheet(D, { bounds: BOUNDS, level: LEVEL, month: BARE, hour, sky, air: [0.012, 0.018, 0.045, 0.95], lit, turn: k => town()?.light(k) });
+    const lights = hang(), near = lights.middles; let fires = []; const flame = new THREE.Vector3(), HUE = LIGHT.wlFireHue.value; const warm = new THREE.Color(hue), ground = new THREE.Color(), hemi = S.scene.children.find(o => o.isHemisphereLight);
+    const A = sheet(D, { bounds: BOUNDS, level: LEVEL, month: BARE, hour, sky, air: [0.013, 0.011, 0.02, 0.95], lit, brim: 0.6, tint, turn: k => {
+      town()?.light(k); if (k) { fires = LIGHT.wlFire.value.map(v => v.toArray()); const c = D.camera.position; near.sort((p, q) => Math.hypot(p[0] - c.x, p[2] - c.z) - Math.hypot(q[0] - c.x, q[2] - c.z)); setFires(near.slice(0, 3).map(([x, y, z]) => [x, y, z, 5 * k])); flame.copy(HUE); HUE.set(1, 0.6, 0.2); ground.copy(hemi.groundColor); hemi.groundColor.lerp(warm, k); } else { hemi.groundColor.copy(ground); setFires(fires); HUE.copy(flame); } lights.show(k); } });
     // With every lamp out, what there is to see by comes up out of the water.
     const glow = S.add(new THREE.HemisphereLight(0x39456e, 0xffa65c, 0)); S.par((function* () { for (;;) { glow.intensity = up * (0.25 + 0.75 * A.k); yield; } })()); return A;
   }
@@ -45,24 +51,20 @@ export function steps(D) {
     const at = (x, z, a, i, more = {}) => { const F = only(D.folk(PARTY[i % PARTY.length], x, z, a, { rest: i % 3, ...more })); F.g.castShadow = false; A.party.push(F); return F; };
     SEATS.filter(s => s.k === 'fire').forEach((s, i) => { if (i % 4 !== 3) at(s.x, s.z, s.a, i, { sit: 1, seat: s.y, feet: [0, 0.46] }); }); SEATS.filter(s => s.k === 'bar').forEach((s, i) => { if (i !== 2) at(s.x, s.z, s.a + PI, i + 2, { sit: 1, seat: 0.62, feet: [0, 0.4] }); });
     for (const [k, u, v, i] of [['hut', -1.2, 4.2, 1], ['mug', -0.9, 3.0, 3], ['mug', -0.1, 3.2, 5], ['boots', 1.4, 3.2, 4], ['cabin2', 0.9, 4.4, 0]]) { const [x, z] = put(PLACES[k], u, v); at(x, z, PLACES[k].a + 0.3 * i, i); }
-    for (const [x, z] of [[40, -443.5], [66, -444], [82, -434], [57, -423.5], [30, -426]]) { const t = S.add(june(false)); t.traverse(o => o.isMesh && o.material.color.setHex(0xa9a48c)); t.position.set(x, height(x, z), z); t.scale.setScalar(1.5); }
-    // Paper lanterns over her whole way, on strings from side to side: only in there.
-    const way = D.spread(ROUTE), hues = [0xffb45a, 0xff8a4a, 0xffd98a, 0xff6f61, 0xffc46b], L = []; for (let i = 1; i < way.length - 2; i += Math.max(1, Math.round(3.6 / Math.hypot(way[1][0] - way[0][0], way[1][1] - way[0][1])))) { const [ax, az] = way[i - 1], [cx, cz] = way[i + 1], l = Math.hypot(cx - ax, cz - az) || 1, nx = (cz - az) / l, nz = -(cx - ax) / l; for (let j = -3; j <= 3; j++) L.push([way[i][0] + nx * j * 1.3, LEVEL + 4.1 + 0.11 * j * j, way[i][1] + nz * j * 1.3, hues[(i + j + 30) % 5]]); }
-    const lamps = only(S.add(new THREE.InstancedMesh(new THREE.SphereGeometry(0.21, 8, 6).scale(1, 0.85, 1), new THREE.MeshBasicMaterial({ fog: false }), L.length))), m4 = new THREE.Matrix4(), hue = new THREE.Color(); lamps.frustumCulled = false; L.forEach(([x, y, z, c], i) => { lamps.setMatrixAt(i, m4.setPosition(x, y, z)); lamps.setColorAt(i, hue.setHex(c)); });
-    const halo = only(S.add(new THREE.InstancedMesh(new THREE.SphereGeometry(0.42, 10, 7), new THREE.MeshBasicMaterial({ color: 0xff9a40, transparent: true, opacity: 0.12, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }), L.length))); halo.frustumCulled = false; L.forEach(([x, y, z], i) => halo.setMatrixAt(i, m4.setPosition(x, y, z))); A.lamps = lamps;
+    for (const [x, z] of [[40, -443.5], [66, -444], [82, -434], [57, -423.5], [30, -426]]) { const t = S.add(june(false)); t.traverse(o => o.isMesh && o.material.color.setHex(0x464b34)); t.position.set(x, height(x, z), z); t.scale.setScalar(1.5); }
     const fire = only(S.add(new THREE.Mesh(new THREE.ConeGeometry(0.5, 1.5, 7), new THREE.MeshBasicMaterial({ color: 0xffb43c, fog: false })))); fire.position.set(FIRE.x, height(FIRE.x, FIRE.z) + 0.85, FIRE.z); S.par((function* () { for (let t = 0; ;) { t += yield; fire.scale.set(1, 0.9 + 0.15 * Math.sin(t * 9) + 0.08 * Math.sin(t * 23), 1); } })());
   }
 
   // ---- In the night: it rains, and the snow goes, and the lamps, and then you are out in it. ----
   function* rain() {
-    D.dress(D.state.build, { who: COAT, mark: null }); D.show('none'); D.host.month(SNOWY); D.clock(18.1); D.sky('snow', { wind: 2 }); town()?.show(false); S.later(() => { town()?.light(); town()?.fire(); town()?.show(true); }); const eye = V(32.5, LEVEL + 3.4, -442.8), to = V(62, LEVEL + 2, -424); D.place(40, -436, 0); D.show('none');
+    D.dress(D.state.build, { who: COAT, mark: null }); D.show('none'); D.host.month(SNOWY); D.clock(18.1); D.sky('snow', { wind: 2 }); town()?.show(false); const lights = hang(); lights.light(1); S.later(() => { town()?.light(); town()?.fire(); town()?.show(true); }); const eye = V(32.5, LEVEL + 3.4, -442.8), to = V(62, LEVEL + 2, -424); D.place(40, -436, 0); D.show('none');
     S.wide(true); S.dark = 1; S.title(THAW.title); S.par(S.fade(0, 1.4)); S.par(S.shot([eye, to, 46], [eye.clone().lerp(to, 0.07), to, 44], 13)); yield* S.wait(3); S.title(''); D.sky('rain', { wind: 3, ease: 1.5 }); yield* S.wait(1.6);
-    let n = 1; S.par((function* () { for (;;) { yield; town()?.light(n); } })()); for (let t = 0; t < 4.6;) { t += yield; const k = clamp(t / 4.2); D.host.month(k < 0.96 ? lerp(SNOWY, 11.99, k) : BARE); n = t > 2.6 && !(t > 2.9 && t < 3.05) && !(t > 3.3 && t < 3.4) ? 0 : 1; } town()?.fire(false); sound.tone({ type: 'triangle', freq: 95, to: 50, len: 0.6, vol: 0.05 }); yield* S.wait(1.6); yield* S.fade(1, 1.4);
+    let n = 1; S.par((function* () { for (;;) { yield; town()?.light(n); lights.light(n); } })()); for (let t = 0; t < 4.6;) { t += yield; const k = clamp(t / 4.2); D.host.month(k < 0.96 ? lerp(SNOWY, 11.99, k) : BARE); n = t > 2.6 && !(t > 2.9 && t < 3.05) && !(t > 3.3 && t < 3.4) ? 0 : 1; } town()?.fire(false); sound.tone({ type: 'triangle', freq: 95, to: 50, len: 0.6, vol: 0.05 }); yield* S.wait(1.6); yield* S.fade(1, 1.4);
   }
 
   // ---- Out on it. Nobody rides under you, and then somebody does. She leads; you keep to her. ----
   function* out() {
-    const A = flood({ hour: 21.6, sky: 'rain', lit: 3.6 }); party(A); const W = D.cyclist(SOMEBODY, BIKE), way = D.spread(ROUTE); only(W); W.g.visible = false; const [sx, sz] = ROUTE[0], face0 = Math.atan2(ROUTE[1][0] - sx, ROUTE[1][1] - sz);
+    const A = flood({ hour: 21.6, sky: 'rain', lit: 4 }); party(A); const W = D.cyclist(SOMEBODY, BIKE), way = D.spread(ROUTE); only(W); W.g.visible = false; const [sx, sz] = ROUTE[0], face0 = Math.atan2(ROUTE[1][0] - sx, ROUTE[1][1] - sz);
     D.place(sx - 6, sz - 0.4, face0); D.show('none');
     { const eye = V(33, LEVEL + 1.5, -444), to = V(62, LEVEL + 0.7, -425); S.wide(true); S.dark = 1; S.par(S.fade(0, 1.6)); S.par(S.shot([eye, to, 46], [eye.clone().lerp(to, 0.12), to, 44], 7)); yield* S.wait(5.6); yield* S.fade(1, 0.4); S.wide(false); }
     D.show('ride'); S.par(S.fade(0, 0.8));
@@ -88,7 +90,7 @@ export function steps(D) {
 
   // ---- She looks down, and there you are. ----
   function* two() {
-    const A = flood({ hour: 22, lit: 11 }), Q0 = A.Q; party(A); D.show('none'); const [x, z] = ROUTE.at(-1), q = set(D, K, { x, z }, { exact: true, yaw: -PI / 2 - 0.35 }), w = q.at(0, 1.15), her = only(D.folk(SOMEBODY, w.x, w.z, q.yaw + PI)), k = q.at(0.9, 1.5), bike = D.cyclist(SOMEBODY, BIKE); her.y = LEVEL + 0.01; Object.assign(bike, { x: k.x, z: k.z, heading: q.yaw + 1.2, v: 0 }); only(bike); bike.g.visible = false;
+    const A = flood({ hour: 22, lit: 3.4, glow: 0xffd9a8, tint: [0.7, 0.68, 0.72] }), Q0 = A.Q; party(A); D.show('none'); const [x, z] = ROUTE.at(-1), q = set(D, K, { x, z }, { exact: true, yaw: -PI / 2 - 0.35 }), w = q.at(0, 1.15), her = only(D.folk(SOMEBODY, w.x, w.z, q.yaw + PI)), k = q.at(0.9, 1.5), bike = D.cyclist(SOMEBODY, BIKE); her.y = LEVEL + 0.01; Object.assign(bike, { x: k.x, z: k.z, heading: q.yaw + 1.2, v: 0 }); only(bike); bike.g.visible = false;
  const E = D.eyes({ x: q.x, z: q.z, face: q.yaw, h: 1.5, pitch: -0.5, turn: [0.5, 0.35], fov: 54 }), arm = K.hand(SKIN), G = mitten(WREN), at = V(w.x, LEVEL - 0.95, w.z), hers = only(S.add(mitten(WREN))), hv = V(0, 0, 0); K.eyes(E, 0.6); G.scale.setScalar(1.2); hers.scale.setScalar(1.9); S.add(G); G.visible = false;
     S.par((function* () { for (;;) { yield; her.hand(1, hv); hers.position.copy(hv).y -= 0.05; hers.rotation.set(her.want.hands ? 0 : PI, her.want.face, 0); her.see(V(E.at.x, 2 * LEVEL - E.at.y, E.at.z)); } })());
     yield* S.fade(0, 0.8); E.still = true; yield* Q0.move(E, { ...q.at(0, 0.1), y: LEVEL + 1.05 }, at, 1.6, 46); yield* S.wait(1.6); her.do('wave'); yield* S.wait(1.4);
