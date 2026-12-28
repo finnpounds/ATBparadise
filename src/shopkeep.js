@@ -13,6 +13,7 @@ import { CLOTHES, clipless, remarkOn } from './apparel.js';
 import { gain } from './spares.js';
 import { ofLastNight } from './skytalk.js';
 import { dice, restock, charge, NEW_FROM, OLD_BEFORE, LUBE_LASTS } from './economy.js';
+import { BRANDS } from './makers.js';
 
 const HOUSING = ['brakeHousing', 'shiftHousing'];
 export const tunable = slot => !HOUSING.includes(slot);
@@ -34,6 +35,7 @@ const LINES = {
   yokozuna: { name: 'Yokozuna Reaction', brake: 'yokozuna-reaction', shift: 'yokozuna-reaction', more: 2 },
 };
 const housing = id => PARTS.brakeHousing.find(p => p.id === id);
+if (BRANDS) for (const L of Object.values(LINES)) L.name = [...new Set([L.brake, L.shift])].map(id => `${housing(id).brand} ${housing(id).name}`.trim()).join(' and ');
 // Every colour of a line that both halves come in: [{ line, finish, brake, shift, more }].
 const colours = line => {
   const L = LINES[line], shift = coloursOf('shiftHousing', housing(L.shift));
@@ -72,7 +74,7 @@ export function spools(shop, state) {
     list.unshift({ ...(set ?? { ...now, more: Math.max(0, ...on.map(slot => moreOf(now[half[slot]]))) }), again: true });
   }
   return list.filter(o => o.again || !same(o)).map(o => {
-    const ids = Object.fromEntries(HOUSING.map(slot => [slot, o[half[slot]]])), metres = HOUSING.reduce((n, slot) => n + Math.max(1, charge(shop, slot, 1) + o.more), 0);
+    const ids = Object.fromEntries(HOUSING.map(slot => [slot, o[half[slot]]])), metres = HOUSING.reduce((n, slot) => n + Math.max(1, charge(shop, slot, 1, undefined, ids[slot]) + o.more), 0);
     return { key: `spool-${shop}-${o.brake}-${o.shift}`, again: !!o.again, ids, on, name: o.line ? LINES[o.line].name + (o.finish ? `, ${o.finish.toLowerCase()}` : '') : 'The same as is on it now',
       build: { ...state.build, ...Object.fromEntries(on.map(slot => [slot, ids[slot]])) }, price: metres + LABOUR, loose: metres };
   });
@@ -98,7 +100,7 @@ export function clipIns(shop, state) {
   const era = q => kind === 'coop' ? !(q.year >= OLD_BEFORE) : kind === 'shop' ? q.year == null || q.year >= NEW_FROM : true;
   const key = (slot, id) => `${restock(state)}-${shop}-${slot}-${id}`, open = k => !state.bought.includes(k);
   const cond = () => kind === 'shop' ? 1 : Math.round((kind === 'coop' ? 0.4 + roll() * 0.4 : 0.6 + roll() * 0.4) * 100) / 100;
-  const pedals = some(PARTS.pedals.filter(q => !q.base && clipless(q) && era(q)), town ? 4 : 1, roll).map(q => { const c = cond(); return { key: key('pedals', q.id), slot: 'pedals', id: q.id, condition: c, price: charge(shop, 'pedals', c) }; });
+  const pedals = some(PARTS.pedals.filter(q => !q.base && clipless(q) && era(q)), town ? 4 : 1, roll).map(q => { const c = cond(); return { key: key('pedals', q.id), slot: 'pedals', id: q.id, condition: c, price: charge(shop, 'pedals', c, undefined, q.id) }; });
   const all = CLOTHES.filter(c => c.slot === 'cleats' && !c.bling), mark = { coop: 0.6, shop: 1.3 }[kind] ?? 0.8;
   const shoes = some(town && all.some(era) ? all.filter(era) : all, town ? 4 : 1, roll).map(c => ({ key: key('cloth', c.id), id: c.id, price: Math.max(1, Math.round(c.price * mark)) }));
   return { pedals: pedals.filter(o => open(o.key) && !(o.id in state.owned.pedals)), shoes: shoes.filter(o => open(o.key) && !state.closet?.includes(o.id)) };
@@ -112,7 +114,7 @@ export function service(shop, state) {
   if (state.free || !['coop', 'shop'].includes(kindAt(shop))) return null;
   const parts = SERVICED.filter(slot => state.build[slot] !== 'none' && (state.owned[slot][state.build[slot]] ?? 1) < 0.95), bent = (state.true ?? 1) < 0.95;
   if (!parts.length && !bent) return null;
-  const worth = parts.reduce((n, slot) => n + charge(shop, slot, 1, 1) - charge(shop, slot, state.owned[slot][state.build[slot]], 1), 0);
+  const worth = parts.reduce((n, slot) => n + charge(shop, slot, 1, 1, state.build[slot]) - charge(shop, slot, state.owned[slot][state.build[slot]], 1, state.build[slot]), 0);
   return { parts, bent, price: Math.max(1, Math.round((worth + SERVICE_LABOUR) * (kindAt(shop) === 'shop' ? 1.5 : 1))) };
 }
 export function serviced(state, o) {

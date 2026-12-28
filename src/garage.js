@@ -19,7 +19,7 @@ export const onBike = state => partsOf(state.build).filter(([s]) => !state.off?.
 export const bikeName = build => { const f = resolve(build).frame; return [f.year, title(f)].filter(Boolean).join(' '); };
 
 // What a bike is worth to someone who wants it: its parts at their shape, new price.
-export const worth = bike => bike.parts.reduce((n, [s, , c]) => n + price(s, c), 0);
+export const worth = bike => bike.parts.reduce((n, [s, id, c]) => n + price(s, c, id), 0);
 
 // The parts off the bike being ridden, taken out of your parts: [[slot, id, condition]].
 export function strip(state, build) {

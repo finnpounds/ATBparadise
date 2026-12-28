@@ -12,6 +12,7 @@ import { REAL, SHARED, strip, lightsOff, bikeName } from './garage.js';
 import { gain } from './spares.js';
 import { note } from './provenance.js';
 import { cutBikes } from './loot.js';
+import { rebadge } from './brands.js';
 
 const WIDE_BLURB = {
   'Beach 29+': 'Three-inch Knards on big wheels. Rolls the flats all day.',
@@ -93,6 +94,7 @@ export const COMPLETES = [
   ...Object.entries(WIDE).map(([name, parts]) => ({ id: `wide-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`, name, wide: true, blurb: WIDE_BLURB[name], parts })),
 ];
 
+rebadge(COMPLETES);
 const partOf = (s, id) => PARTS[s].find(p => p.id === id);
 // The whole build, on the stock bike's odds and ends. drivetrain names a groupset, as in a rig; parts named beside it win.
 // The front shifter is the rear one's other half unless one is named (normalise).
@@ -136,7 +138,7 @@ export function bikes(shop, state) {
     if (state.bought.includes(key)) { left--; continue; }
     if (mine(build.frame)) continue;
     const parts = partsIn(build).map(s => [s, build[s], base === 1 ? 1 : Math.round(Math.max(0.3, Math.min(1, base + (r() - 0.5) * 0.16)) * 100) / 100]);
-    const worth = parts.reduce((n, [s, , q]) => n + price(s, q), 0);
+    const worth = parts.reduce((n, [s, id, q]) => n + price(s, q, id), 0);
     out.push({ key, id: c.id, name: c.name, blurb: c.blurb, full: !!c.full, build, parts, condition: parts.reduce((n, [, , q]) => n + q, 0) / parts.length, price: Math.round(worth * F.mark * (c.full ? FULL : 1)) });
     left--;
   }

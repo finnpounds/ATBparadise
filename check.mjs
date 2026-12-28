@@ -1318,6 +1318,29 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
   expect(stick.z < -3 && stick.z > -4.2 && stick.backing && brake.z < -3 && rolling.z > 8 && !rolling.backing, 'backing up is wrong');
 }
 
+// The made-up makers (docs/makers.md), which only show with ?brands: every part has a maker and a name of its own, no line is for a part there isn't, no two parts
+// share a name, and with the makers off the parts have the names they always had.
+if (!process.env.MAP) {
+  const { MAKERS, GRADES, BRANDS } = await import('./src/makers.js'), { lineOf, IDS, PLAIN, regroup } = await import('./src/partnames.js'), { PARTS, SLOTS } = await import('./src/catalogue.js');
+  const have = new Set(), lost = [], twice = [], said = new Map(), of = {};
+  for (const slot of Object.keys(SLOTS)) for (const p of PARTS[slot] ?? []) {
+    if (p.base || p.pair || p.id === 'none' || slot === 'paint' || have.has(p.id)) continue;
+    have.add(p.id);
+    const l = lineOf(p.id);
+    if (!l) { if (!(p.id in PLAIN)) lost.push(p.id); continue; }
+    if (!MAKERS[l.by] || l.grade != null && !GRADES[l.grade]) lost.push(p.id);
+    of[l.by] = (of[l.by] ?? 0) + 1;
+    const name = `${slot} ${l.by} ${l.name ?? regroup(p.name)}`;
+    if (said.has(name) && !/chainring bolts|housing/.test(name)) twice.push(`${p.id} and ${said.get(name)}`);
+    said.set(name, p.id);
+  }
+  for (const p of PARTS.drivetrain) have.add(p.id);
+  const astray = [...IDS.keys()].filter(id => !have.has(id)), idle = Object.keys(MAKERS).filter(k => !of[k]);
+  console.log(`\nMade-up makers (?brands only): ${Object.keys(MAKERS).length} of them for ${have.size} parts.`);
+  expect(!lost.length && !twice.length && !astray.length && !idle.length, `made-up makers: no line for ${lost.join(', ') || 'none'}; the same name on ${twice.join(', ') || 'none'}; lines for no part ${astray.join(', ') || 'none'}; makers of nothing ${idle.join(', ') || 'none'}`);
+  expect(BRANDS || PARTS.frame[0].brand === 'GT' && !PARTS.frame[0].real, 'the made-up makers show without ?brands');
+}
+
 // Shops: every workshop has a shelf in its specialty, a free bin and jobs; wear and lube behave.
 {
   const { shelf, freeBin, jobs, wear, price, tradeIn, RESTOCK, sells, lightRack, lightTier, LIGHT_TIERS, brakeRack } = await import('./src/economy.js');
