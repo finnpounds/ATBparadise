@@ -9924,6 +9924,50 @@ if (!process.env.MAP) { // The 8:15 (docs/train.md): its table holds what its ch
   }
   world.feetAt(was); if (bad.length) fail.push(`the kendama spot: ${[...new Set(bad)].join('; ')}`);
 }
+// The shooting stands of the story's six islands, each a scene of its own (shotspots.js), laid last: nothing moved, every target can be shot from the mat, and nobody, no trail and no footpath in the line of fire.
+{
+  const X = await import('./src/shotspots.js'), V = await import('./src/venues.js'), bad = [], placed = () => JSON.stringify([world.CAPS, world.STASHES, world.DROP_SPOTS, world.PLATES, world.SIGHTS, world.WORKSHOPS, world.CATS, V.WILD_RANGES.map(r => [r.key, r.prize])]);
+  const { HUBS, WOODS } = await import('./src/hangouts.js'), { CAMPSITES } = await import('./src/camp.js'), { PEOPLE } = await import('./src/people.js'), { HIKES } = await import('./src/hikes.js'), { SHORT, SPURS } = await import('./src/ways.js');
+  const had = placed(), was = world.feetAt(null), { stands, range } = X.layShots(world, V);
+  if ((stands.length > 0) !== ['tutorial', 'wheelhouse', 'highflange', 'bridges', 'fourwinds', 'homespoke'].includes(MAP_ID)) bad.push(stands.length ? 'laid on another island' : 'not laid'); if (placed() !== had) bad.push('laying them moved something');
+  if (stands.length && stands.length !== V.WILD_RANGES.length) bad.push('a stand has no scene');
+  const walks = [...HIKES, ...SHORT, ...SPURS].map(h => [h.n ?? 'a footpath', h.pts]), folk = [...HUBS, ...WOODS, ...CAMPSITES, ...PEOPLE].filter(o => Number.isFinite(o.x));
+  for (const r of [...stands, range].filter(Boolean)) {
+    const [mx, mz] = r.mat, s = Math.sin(r.facing), c = Math.cos(r.facing), eye = [mx, height(mx, mz) + 1.55, mz], ahead = (x, z) => [(x - mx) * s + (z - mz) * c, Math.abs((x - mx) * c - (z - mz) * s)], say = t => bad.push(`${r.title} at ${mx | 0}, ${mz | 0}: ${t}`);
+    if (blocked(mx, mz, 0) || surfaceAt(mx, mz) === 'water') say('something stands on the mat');
+    if (r !== range) r.cans.forEach((q, i) => { if (!V.shootable(eye, q, r.dist[i], V.TARGETS[r.kind[i]].hit)) say(`target ${i + 1} is behind something`); if (surfaceAt(q[0], q[2]) === 'water') say(`target ${i + 1} is over water`); });
+    if (r === range) continue;                                                // the one near town was looked for with all that in mind (venues.js)
+    for (let o = 2; o < 32; o += 1.5) for (const u of [-3, 0, 3]) { const [d, p] = world.nearestPath(mx + s * o + c * u, mz + c * o - s * u); if (d < p.half) say(`${p.name || 'a trail'} runs through it`); }
+    for (const [n, pts] of walks) for (let i = 1; i < pts.length; i++) for (let k = 0; k < 1; k += 0.1) { const [o, a] = ahead(pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * k, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * k); if (o > 1 && o < 32 && a < 3) say(`${n} runs through it`); }
+    for (const f of folk) { const [o, a] = ahead(f.x, f.z); if (o > -1 && o < 45 && a < 4 + o * 0.18) say(`it points at ${f.name ?? 'somebody'}`); }
+  }
+  if (stands.length) console.log(`\nShooting stands: ${stands.map(r => r.title).join(', ')}`);
+  world.feetAt(was); if (bad.length) fail.push(`the shooting stands: ${[...new Set(bad)].join('; ')}`);
+}
+// The swimming beach and the camps of the story's six islands (beachspots.js, campspots.js), laid last: nothing moved, a dock you can walk out on that keeps clear of the swing, seats and stands you can get to, and nothing in a trail, the water or something else.
+{
+  const B = await import('./src/beachspots.js'), C = await import('./src/campspots.js'), { CAMPSITES } = await import('./src/camp.js'), { HUBS, wanted } = await import('./src/hangouts.js'), V = await import('./src/venues.js'), bad = [], STORY = ['tutorial', 'wheelhouse', 'highflange', 'bridges', 'fourwinds', 'homespoke'].includes(MAP_ID);
+  const placed = () => JSON.stringify([world.CAPS, world.STASHES, world.DROP_SPOTS, world.PLATES, world.SIGHTS, world.WORKSHOPS, world.CATS, V.WILD_RANGES.map(r => r.mat), CAMPSITES, HUBS.filter(h => h.id !== 'beach').map(h => [h.id, h.x, h.z])]), had = placed(), was = world.feetAt(null);
+  const S = B.layBeach(world).spot, L = C.layCamps(world).list, wet = (x, z) => ['water', 'ice'].includes(surfaceAt(x, z));
+  if (!!S !== STORY || L.length !== (STORY ? CAMPSITES.length : 0)) bad.push(`${S ? 'a beach' : 'no beach'} and ${L.length} of ${CAMPSITES.length} camps`); if (placed() !== had) bad.push('laying them moved something');
+  if (S) {
+    const D = B.DOCK, on = v => S.at(S.dock, v), clear = Math.abs(S.dock) - D.head;
+    if (clear < 5.5) bad.push('the dock is where the rope swing comes down'); if (S.hub.stands.length < 4 || S.hub.bikes.length < 3) bad.push('no room for people');
+    let y = height(...on(S.from - 1.5)); for (let v = S.from - 1.5; v < S.out + D.deep - 0.2; v += 0.25) { const h = height(...on(v)); if (blocked(...on(v), 0) || Math.abs(h - y) > 0.45) { bad.push(`the dock can't be walked at ${(v - S.from).toFixed(1)} m`); break; } y = h; }
+    if (Math.abs(height(...on(S.end)) - S.deck) > 0.01 || S.deck < S.wy + 0.3) bad.push('its end is not over the water'); for (const v of [3, 5]) if (!wet(...on(S.out + D.deep + v))) bad.push('no water off the end');
+    for (const k of ['hut', 'chairs', 'sign', 'towel']) if (!S.things.some(t => t.k === k)) bad.push(`no ${k}`);
+    for (const t of S.things) { const [d, p] = world.nearestPath(t.x, t.z); if (wet(t.x, t.z) || d < p.half + 0.4) bad.push(`its ${t.k} is ${wet(t.x, t.z) ? 'in the water' : `on ${p.name || 'a trail'}`}`); }
+    for (const [x, z] of S.hub.stands.slice(2)) if (blocked(x, z, 0)) bad.push('somebody stands in something');
+    if (!wanted(S.hub, 13, false) || wanted(S.hub, 22, false) || wanted(S.hub, 7, false) || (S.hub.warm = () => false, wanted(S.hub, 13, false))) bad.push('people come at the wrong time');
+    console.log(`\n${S.title}: a dock ${(S.out + D.deep - S.bank).toFixed(1)} m out, ${S.things.length} things on the bank`);
+  }
+  for (const c of L) {
+    const [d, p] = world.nearestPath(c.x, c.z), far = Math.hypot(c.x - c.camp.x, c.z - c.camp.z); if (d < p.half + 1 || wet(c.x, c.z)) bad.push(`${c.n}: its ${c.k} is on ${wet(c.x, c.z) ? 'water' : p.name || 'a trail'}`); if (far < 3.2 || far > 11) bad.push(`${c.n}: its ${c.k} is ${far.toFixed(1)} m from the fire`);
+    if (c.y - c.foot > 0.8) bad.push(`${c.n}: its ${c.k} is on a slope`); for (const s of c.seats) if (blocked(s.x + Math.sin(s.a) * (c.k === 'table' ? -1 : 1.4), s.z + Math.cos(s.a) * (c.k === 'table' ? -1 : 1.4), 0)) bad.push(`${c.n}: no way to a seat`);
+  }
+  if (L.length) console.log(`Camps: ${L.map(c => `${c.n} (${c.k})`).join(', ')}`);
+  world.feetAt(was); if (bad.length) fail.push(`the beach and the camps: ${[...new Set(bad)].join('; ')}`);
+}
 console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, +(process.env.FAILS || 12)).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);
 // Run on its own, the check covers every map there is to ride: Four Winds here, then each other in a fresh process (the second story's own island too).
 let failed = fail.length > 0;
