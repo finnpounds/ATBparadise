@@ -93,7 +93,7 @@ Riders, breakdowns, hangouts and the bar, seshing, favours, group rides, the wee
   brews smokes spliffs etc. make chilling and seshing well developed ... offer spliff, offer cigarette, offer beer ... compete at can
   shooting ... Develop the players a little bit more"; `src/sesh.js` rules). Every rider has a profile
   (`profile`: the seven named ones written out, with where they're from, what they're into, their beer, smoke, weed, snack and coffee,
-  what they turn down, how well they shoot and a keepsake part; the 21 crowd riders made from lists) and carries a few of their own a
+  what they turn down, how well they shoot and a keepsake part; what each likes is since 2026-12-28 in likes.js, last entry here) and carries a few of their own a
   restock (`stock`). Riders stood about (hangs, hubs, the woods' fires) hold their own can, cigarette, joint or snack in a hand of their
   own (peopleMesh.js) and lift it to the mouth (`sip`), smoke puffing off it
   (smoke.js). On foot with a rider (✕/Space), the sesh card: pass a joint (puff, puff, pass: they take two and hand it
