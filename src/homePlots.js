@@ -97,7 +97,7 @@ export function lanternsAlong(world, name, more = {}) {
 
 // Those with something to do at them are in smallPlaces.js. LAID: the ones laid along a trail, in the world's own metres; everything else stands at a spot.
 export const PLOTS = { lanternWood, sundownBench, hotSpring, gardenPlots, hedge, stile, gate, ...SMALL };
-export const LAID = { lanternWood: (world, o) => lanternsAlong(world, o.along), bellFence: (world, o) => bellsAlong(world, o.along, { from: o.from, side: o.side }) };
+export const LAID = { lanternWood: (world, o) => lanternsAlong(world, o.along), bellFence: (world, o) => bellsAlong(world, o.along, { from: o.from, side: o.side, at: o.at }) };
 
 // Puts a thing's solid boxes in the world, or takes them out again: a bench that isn't there must not stop a bike. The answer is called with true or false.
 export function solidly(world, x, z, a, solids) {

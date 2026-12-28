@@ -84,7 +84,7 @@ const ease = x => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2
 // onJob(job) is called when a delivery is taken, so the game can point the way.
 // meetups: { race(), board() }: an alleycat against other riders, and what's on at the weekend (meetups.js).
 // onAlleycat(race) is called when an alleycat is started from the co-op's Shop tab.
-export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = () => {}, changed, sound, onJob, onAlleycat, meetups = null, friends = null, hand = null }) {   // hand: a sip or a drag while you build (main.js): { frame(dt, pad, at), press(), word(), look(), done() }
+export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = () => {}, changed, sound, onJob, onAlleycat, meetups = null, friends = null, hand = null, gear: outside = () => [] }) {   // hand: a sip or a drag while you build (main.js): { frame(dt, pad, at), press(), word(), look(), done() }
   useRenderer(renderer);   // the tiles' pictures are drawn by the game's renderer (thumbs.js)
   // Undo (Finn, 2026-12-20: "an option to like undo ... undo step"): each change to the bike, the garage, the wheel rack
   // or the parts bin keeps how things were just before, while the parts screen is open. Undo puts the bike, the garage,
@@ -901,7 +901,9 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       };
       const mine = list.filter(t => onYou(t.at)), theirs = list.filter(t => !onYou(t.at)), bags = bagsOn(p);
       const fill = at => r(list.filter(t => t.at === at).reduce((n, t) => n + t.size, 0));
-      return head(`On you · ${lb(t => onYou(t.at))}`)
+      const out = outside();
+      return (out.length ? head('Skis and boards') + out.map((o, i) => item(`data-out="${i}"`, o.on ? 'Take off' : o.id === 'ski' ? 'Put on' : 'Get on', !!o.can, `${o.icon} ${esc(o.name)}`, o.note)).join('') : '')
+        + head(`On you · ${lb(t => onYou(t.at))}`)
         + (mine.length ? mine.map(thing).join('') : none('Nothing but the phone: it all rides on the bike.'))
         + head(`On the bike · ${lb(t => !onYou(t.at))}`)
         + (bags.length ? none(bags.map(b => `${title(b.part)} ${fill(b.slot)}/${b.room}`).join(' · ')) + (theirs.map(thing).join('') || none('Nothing in the bags.'))
@@ -2210,6 +2212,8 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       return;
     }
     if (e.target.closest('[data-roll]')) { api.close(); if (!open) hand.roll(); return; }
+    const wear = e.target.closest('[data-out]');           // skis or a board, out where you are
+    if (wear) { const o = outside()[+wear.dataset.out]; if (o?.go) { api.close(); if (!open) o.go(); } else if (o) say(o.name, o.note); return; }
     const use = e.target.closest('[data-carry]');
     if (use) {
       const [what, id] = use.dataset.carry.split('|'), g = state.gear, fs = state.fishing ??= freshFishing();

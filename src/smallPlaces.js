@@ -40,8 +40,9 @@ export function bellSpots(pts, { half = 1, from = 0, side = 1, out = 0.75, tune 
 }
 const rows = new Map();
 export function bellsAlong(world, name, o = {}) {
-  const key = `${name} ${o.from ?? 0}`; if (rows.has(key)) return rows.get(key);
-  const p = world.PATHS.find(q => q.name === name), spots = p ? bellSpots(p.pts, { half: p.half, ...o }) : [];
+  const key = `${name} ${o.from ?? 0} ${o.at ?? ''}`; if (rows.has(key)) return rows.get(key);
+  const far = q => { let d = Infinity; for (let i = 0; i < q.pts.length; i += 2) d = Math.min(d, Math.hypot(q.pts[i] - o.at[0], q.pts[i + 1] - o.at[1])); return d; };      // (`at`: a trail in several pieces, the one that passes there)
+  const own = world.PATHS.filter(q => q.name === name), p = o.at ? own.sort((a, b) => far(a) - far(b))[0] : own[0], spots = p ? bellSpots(p.pts, { half: p.half, ...o }) : [];
   rows.set(key, spots); return spots;
 }
 // Riding by. Call `pass` each frame with where you are and the time (s): it gives back the bells just rung, by number, and when the last of a whole run is rung,

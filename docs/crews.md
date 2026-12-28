@@ -10,7 +10,7 @@ there's some intersection"; "you can spec into any of the many, many fun things"
 - Get in with a crew and it hangs a lamp on its hook. The 4:10 goes past at 58% of its speed for one lamp, 28% for two, and for any three it stops for 45 s and goes on (`past`, `STOPS`; `createFourTen` in viaductMesh.js). What happens when it stops is not built and not told here.
 - A crew is a line in `CREWS`: its missions in order (counted in `state.crews[id].n`, so add at the end), its hook, its lamp's colour. A mission starts by itself on a stretch of road (`road`) or from the action button (`offer`). **Skipping one counts as doing it.** Every crew only
   ever counts once, and which three is up to you: no crew may be needed for the main story.
-- **Story games only** (`crewsHere` in main.js, never with friends riding along). In Explore nobody waits for you and nothing changed.
+- `crewsHere` in main.js: never with friends riding along. They were story games' only till 2026-12-28; now they are met in Explore, open, too (archipelago.md).
 - Nobody recruits you: they cross your path. A crew gives you its thing on every island, a lamp, and people who turn up in your days.
 
 ## The first: The Long Road (longboards)
