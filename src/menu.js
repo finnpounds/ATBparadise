@@ -54,7 +54,7 @@ async function front() {
     const rows = [...(YEAR_ON ? [['year', 'Story', 'A train, a book and a new job. One big story, from the start']] : []),
       ['game', 'Explore', `Every island open, every lift running. ${nameOf(now)}: ${about(now)}`],
       ...(SECOND_ON ? [['stories', 'Tales', TALES.map(t => t[1]).join(', ').replace(/, (?=[^,]*$)/, TALES.length > 2 ? ', and ' : ' and ')]] : []),
-      ['kendama', 'Kendama', 'Straight into it, in the kendama town. What you learn counts in Explore too'],
+      ['kendama', 'Kendama', 'An island for it. Play on your own, or KEN with friends'],
       ...[['saves', 'Saves'], ...(DESK ? [['board', 'Kingpin Pass'], ['ski', 'Ski Four Winds']] : [])].map(([id, label]) => [id, label, '', false, true])];
     const pick = rows[await choose('', '', rows.map(r => r.slice(1)), '', { head, start: rows.findIndex(r => r[0] === 'game') })][0];
     if (pick === 'game') return now;

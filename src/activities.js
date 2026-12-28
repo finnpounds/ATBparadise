@@ -11,8 +11,8 @@ import { bakeFlat } from './partMesh.js';
 import * as world from './world.js';
 import { OPEN, MAP_ID, BARE } from './maps.js';
 import { drawDiscs } from './discMesh.js';
-import { drawDama } from './damaMesh.js';
-import { DAMA } from './damaspots.js';
+import { drawDamas } from './damaMesh.js';
+import { DAMA, standAt } from './damaspots.js';
 import { HOLES, COURSE_PAR, COURSES, COURSE, useCourse, scoresOf, RANGE, WILD_RANGES, TARGETS, KENDAMA, TABLES, LOST, GOLF_SITES, viewAt, setUpCans } from './venues.js';
 import { BALL_R, METER_SWEEP, heightAt, baseAt, inside, ballAt, ballY, moving, lookFrom, hit as putt, roll } from './minigolf.js';
 import { createGolfLooks } from './golfMesh.js';
@@ -26,6 +26,7 @@ import { week } from './weekend.js';
 import { roomOf } from './unlimited.js';
 import { caps, glide, legend } from './pad.js';
 import * as KD from './kendama.js';
+import * as KS from './kenstats.js';
 import { createFilmGame } from './filmgame.js';
 import { createCircling } from './circling.js';
 import { VIDEO, videosOf, videoOf, theirVideo } from './filming.js';
@@ -156,7 +157,7 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
 
   // ---- The disc golf courses: tees, signs and baskets, a mesh a course (discMesh.js). ----
   const discs = drawDiscs(COURSES, world, under);
-  const dama = drawDama(world); if (dama) discs.push(dama);   // and the kendama spot, lit and snowed on with them (damaMesh.js)
+  discs.push(...drawDamas(world));   // and the kendama spot, lit and snowed on with them (damaMesh.js)
   for (const q of discs) scene.add(q.group);
 
 
@@ -1010,6 +1011,7 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
   bar.id = 'offpower'; cue.id = 'offcue'; help.id = 'offhelp';   // these too: a phone held upright moves them (index.html)
   panel.id = 'offpanel';   // touch.js moves it clear of its top row of buttons
   document.body.append(panel, bar, cross, help);
+  if (globalThis.ResizeObserver) new ResizeObserver(() => document.body.style.setProperty('--panel', `${Math.round(panel.offsetHeight && panel.offsetTop + panel.offsetHeight)}px`)).observe(panel);   // a toast goes under it (index.html)
 
   // The bike set down by a game: beside the tee, the mat, the ball. On foot it stays where you left it (getting on puts it back there anyway).
   const park = (x, z) => { if (!afoot) parkAt(x, z); };
@@ -3452,14 +3454,6 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
     camera.fov = 55; camera.updateProjectionMatrix();
     if ((state.kendamaFP ?? 0) >= 3) toast('Kendama: toss it up, and tip the stick to bring a cup up before it lands. New: the right stick is your hand. Pull it back and flick it up to toss, and the same again in the air is a juggle. On keys J swaps, K flips, L stalls.', 6);
   }
-  // Opened for the kendama and nothing else (?kendama, justken.js): putting it away asks what now, and never leaves you standing about.
-  let onlyKen = null;                               // back to the main menu, on that page
-  function kenCard() {
-    const at = { x: me.position.x, z: me.position.z, facing: mode.facing }, again = () => startKendama(at), best = state.kendamaBest;
-    getOn();
-    openMenu('Kendama', [{ label: 'Keep playing', note: `${kendamaDone(state).length}/${TRICKS.length} learned · best line ${best.line ?? 0} · best moshikame ${best.mosh ?? 0}`, go: again },
-      { label: 'Main menu', note: 'What you learned is kept', go: onlyKen }], { up: again, back: 'Keep playing' });
-  }
   // What is felt in the hands: [strong, weak, ms]. A turn added while the grip button is held is a tick, so you can feel how many you have.
   const FELT = { land: [0.35, 0.25, 60], tap: [0.25, 0.3, 45], swap: [0, 0.25, 40], turn: [0, 0.5, 35] };
   const buzz = (strong, weak, ms) => { if (state.settings.rumble !== false) for (const p of navigator.getGamepads?.() ?? []) p?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: weak })?.catch?.(() => {}); };
@@ -3478,6 +3472,7 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
     if (!mode.friends && glowcap) dt *= glowcap.trip.pace(dt, kdm.phase !== 'rest');   // slow motion (glowcap.js); never in a game with friends, whose clocks have to agree
     if (mode.friends && friendNext(dt, !mode.watch || !fg.q.length)) return;
     const k = kdm, best = state.kendamaBest;
+    if (mode.asked && !k.line.length && k.phase === 'rest') { const c = mode.asked, at = { x: me.position.x, z: me.position.z, facing: mode.facing }; getOn(); return openMenu(c.title, [c.yes, { label: 'Not this time', note: 'Back to what you were doing', go() { c.no(); startKendama(at); } }], { up: () => startKendama(at), back: 'Not now' }); }
     let puff = false;
     // A catch holds everything still for a moment (the input is still read, so a press is not lost).
     const stepDt = mode.pause > 0 ? 0 : dt;
@@ -3485,6 +3480,7 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
     const input = KD.hands(mode.hands ??= KD.newHands(), aim, k, dt);
     const events = mode.friends ? friendDama(dt, stepDt, input) : k.step(stepDt, input);
     if (aim.pad && !mode.watch) for (const e of events) if (FELT[e.type]) buzz(...FELT[e.type]);
+    if (!mode.watch) { const st = KS.statsOf(state); st.secs += Math.min(dt, 0.1); for (const e of events) KS.count(st, e, !!KD.STATES[k.state].balance); }
     for (const e of events) {
       if (!mode.watch) kenHits(e, KD.STATES[k.state].spot ?? KD.STATES[k.state].pose).forEach(id => skill(id));   // skills.js
       kenEvent(e, k, mode);
@@ -3621,7 +3617,7 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
     const withMe = jam.names();
     if (withMe.length) panel.textContent = [mode.saidT > 0 ? mode.said : doing,
       `In the circle: ${withMe.join(', ').replace(/, ([^,]*)$/, ' and $1')}${jam.together() > 3 ? ` · together ×${jam.together()}` : ''}${k.score ? ` · ${k.score} pts` : ''}`].join('\n');
-    if (mode.friends) panel.textContent = damaSays(mode.saidT > 0 ? mode.said : doing, gripKey);
+    if (mode.friends) panel.textContent = damaSays(mode.saidT > 0 ? mode.said : doing, gripKey, aim.pad);
   }
 
   // ---- Dominoes: sat at the café table across from Dot. The game itself (dominoTable.js) loads when you sit. ----
@@ -6035,8 +6031,9 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
         { label: hole ? `Play from hole ${hole + 1}` : `Play the course (par ${course.par})`, note: best != null ? `Best round ${best}` : hole ? 'Aim the arrow, ✕ or Space starts the swing, again to hit' : course.blurb, go: () => startGolf(hole, at) },
         ...(hole ? [{ label: `Play all ${n} from hole 1`, note: 'Only a full round counts as a best', go: () => startGolf(0, at) }] : [])]) };
     }
-    if (!BARE && KENDAMA && near([KENDAMA.x, KENDAMA.z], 5, P)) return { name: DAMA.spot?.title ?? 'The kendama bench', say: 'plays kendama', go: () =>
-      openMenu(DAMA.spot ? `Kendama at ${DAMA.spot.title.replace(/^The /, 'the ')}` : 'Kendama by the water', [{ label: 'Play', note: `${kendamaDone(state).length}/${TRICKS.length} learned · best line ${state.kendamaBest?.line ?? 0} · best moshikame ${state.kendamaBest?.mosh ?? 0}`, go: () => startKendama() }, ...(club?.riding() ? [{ label: 'Play with your friends', note: 'Everyone on your ride is asked', go: () => club.games('dama') }] : [])]) };
+    const ring = BARE || !KENDAMA ? null : near([KENDAMA.x, KENDAMA.z], 5, P) ? { ...KENDAMA, title: DAMA.spot?.title } : DAMA.more.filter(q => near([q.x, q.z], 5, P)).map(q => ({ ...standAt(q), title: q.title }))[0];
+    if (ring) return { name: ring.title ?? 'The kendama bench', say: 'plays kendama', go: () =>
+      openMenu(ring.title ? `Kendama at ${ring.title.replace(/^The /, 'the ')}` : 'Kendama by the water', [{ label: 'Play', note: `${kendamaDone(state).length}/${TRICKS.length} learned · best line ${state.kendamaBest?.line ?? 0} · best moshikame ${state.kendamaBest?.mosh ?? 0}`, go: () => startKendama(ring) }, ...(club?.riding() ? [{ label: 'Play with your friends', note: 'Everyone on your ride is asked', go: () => club.games('dama') }] : [])]) };
     if (RANGE && near(RANGE.mat, 5, P)) return { name: 'The slingshot range', say: 'shoots', go: () => openGame('Slingshot range', [
       { label: 'Shoot the five targets now', note: 'Practice, no clock', go: () => startShooting(true) },
       { label: 'Biathlon race', note: `Ride round the red flag and back, then shoot. Each can left standing adds ${MISS} s.${state.biathlonBest != null ? ` Best ${clock(state.biathlonBest)}` : ''}`, go: () => { if (!afoot || bikeHere()) startRun(); } }, ...(club?.riding() ? [{ label: 'Play with your friends', note: 'Everyone on your ride is asked', go: () => club.games('cans') }] : [])]) };
@@ -6248,7 +6245,7 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
   // is drawn here as it happened; what came of it is theirs to say. ----
   const esc = s => clean(s, 14);
   const palName = id => id === club.me() ? 'You' : fg.S.players.find(p => p.id === id)?.name ?? 'Someone';
-  const scores = () => fg.S.players.map(p => `${palName(p.id)} ${fg.S.game === 'dama' ? fg.S.word.slice(0, fg.S.letters[p.id]).split('').join('-') || '–' : fg.S.game === 'cans' ? fg.S.hits[p.id] : fg.S.score[p.id].reduce((a, b) => a + b, 0)}`).join(' · ');
+  const scores = () => fg.S.players.map(p => `${palName(p.id)} ${fg.S.game === 'dama' ? (fg.S.word.slice(0, fg.S.letters[p.id]).split('').join('-') || '–') + (fg.S.left[p.id] ? ` (prove it${fg.S.left[p.id] > 1 ? ` ×${fg.S.left[p.id]}` : ''})` : '') : fg.S.game === 'cans' ? fg.S.hits[p.id] : fg.S.score[p.id].reduce((a, b) => a + b, 0)}`).join(' · ');
   function friendSend(a, more) { fg.sent = fg.S.seq; club.send({ a, id: fg.S.id, seq: fg.S.seq, ...more }); }
   function friendsDone() { for (const f of fg.stones) scene.remove(f.mesh); fg = null; cue.style.display = 'none'; }
   // From party.js, each time the referee speaks of a game you are in. False if you can't be brought to it.
@@ -6268,6 +6265,7 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
     if (S.game === 'cans') syncCans(S, was);
     return true;
   }
+  let stays = false;                               // the kendama mode (kenmode.js): a game put away leaves you standing there, not on the bike
   function startFriends(S) {
     if (mode?.kind === 'menu') { menuEl.style.display = 'none'; mode = null; if (afoot) toFoot(me.position.x, me.position.z, me.rotation.y); }
     if (mode) getOn();                             // walking about: the bike comes too
@@ -6285,6 +6283,7 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
       fg.spots = Object.fromEntries(ids.map((id, k) => { const a = yaw + k / n * Math.PI * 2; return [id, { x: x + Math.sin(a) * 1.6, z: z + Math.cos(a) * 1.6, yaw: a + Math.PI }]; }));
       fg.spot = fg.spots[club.me()];
       park(x + (fg.spot.x - x) * 2.3, z + (fg.spot.z - z) * 2.3);
+      if (stays) afoot = true;
       startKendama({ x: fg.spot.x, z: fg.spot.z, facing: fg.spot.yaw });
       mode.friends = true;
       damaTurn(S);
@@ -6320,6 +6319,7 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
       park(mode.lie[0] + 1.5 + fg.ids.indexOf(id), mode.lie[1]);
     }
     friendsDone();
+    KS.game(KS.statsOf(state), S, id);
     if (won && beat) { sound.go(); earn(3 + beat, `${said} ${all}.`); } else if (S.game !== 'disc') toast(`${said} ${all}`, 7);   // disc golf's card says it
     getOn();
   }
@@ -6417,14 +6417,26 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
     me.position.set(at.x, ground(at.x, at.z), at.z);
     snap = true;
     camera.fov = mine ? 55 : 42; camera.updateProjectionMatrix();
-    const you = D?.id === id, n = D && palName(D.id);
-    const was = !D ? '' : { set: `${n} set ${line}. `, made: `${n} matched it. `, miss: `${n} missed: ${S.word.slice(0, S.letters[D.id])}. `, out: `${n} spelled ${S.word}: out. `,
-      again: `${n} missed on the last letter: one more try. `, pass: `${n} missed the set. `, left: '' }[D.what] ?? '';
-    toast(was + (mine ? S.set ? `Your try: ${line}.` : 'Your set: land a line the others will have to match, then hold the grip button to put it down.'
-      : you || !D ? `${palName(S.turn)} ${S.set ? 'tries it' : 'sets'}.` : ''), mine ? 6 : 3.5);
+    const you = D?.id === id, n = D && palName(D.id), has = w => you || w === 'You' ? 'have' : 'has', up = palName(S.turn), spelled = p => S.word.slice(0, S.letters[p]).split('').join('-');
+    const was = !D ? '' : { set: `${n} set ${line}. `, made: `${n} matched it. `, out: `${D.by ? `${palName(D.by)} proved it. ` : ''}${n} spelled ${S.word}: out. `, miss: `${D.by ? `${palName(D.by)} proved it. ` : ''}${n} ${has(n)} ${spelled(D.id)}. `,
+      again: `${n} missed. `, spent: '', called: `${n} called it: prove it! `, unproven: `${n} missed it: no letter for ${D.by === id ? 'you' : palName(D.by)}. `, pass: `${n} missed the set. `, left: '' }[D.what] ?? '';
+    const yours = { set: 'Your set, one try: land a line the others have to match, then hold the grip button to put it down.', try: `${S.tries > 1 ? `${S.tries} tries` : 'Last try'}: ${line}.`, choose: 'Out of tries. Call "prove it", or take the letter?', prove: `Land your own line once more: ${line}.` }[S.step];
+    const theirs = { set: `${up} sets.`, try: `${up} tries it${S.tries > 1 ? `, ${S.tries} tries` : ', last try'}.`, choose: `${up} is out of tries. Prove it?`, prove: `${up} has to prove it.` }[S.step];
+    if (D?.what === 'called' || D?.what === 'out') { pop(D.what === 'called' ? 'PROVE IT' : 'K-E-N', 1.6, D.what === 'called' ? '#facc15' : '#f87171'); sound.go(); }
+    fg.choice = null;
+    toast(was + (mine ? yours : theirs), mine ? 6 : 3.5);
+  }
+  // Out of tries, with a prove-it left: the toss button calls it, the grip button takes the letter. Only a fresh press counts.
+  function proveOrTake(dt, i) {
+    const c = fg.choice ??= { t: 0, toss: true, alt: true };
+    c.t += dt;
+    const toss = i.toss && !c.toss, alt = i.alt && !c.alt;
+    c.toss = i.toss; c.alt = i.alt;
+    if (c.t > 0.6 && fg.sent !== fg.S.seq && (toss || alt)) friendSend(toss ? 'prove' : 'miss');
   }
   function friendDama(dt, stepDt, i) {                 // i: KD.hands' input
     const S = fg.S, k = kdm, ev = [];
+    if (S.step === 'choose') { if (!mode.watch) proveOrTake(dt, i); return ev; }
     if (mode.watch) {
       const q = fg.q, late = q.length > 400 ? 9 : q.reduce((n, f) => n + f[0], 0) / 1e4;
       if (!q.length) { fg.play = -DAMA_DELAY; return ev; }
@@ -6448,9 +6460,11 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
     return ev;
   }
   function flushDama() { if (fg.out.length) club.send({ show: { k: 'dama', seq: fg.S.seq, f: fg.out } }); fg.out = []; fg.outT = 0; }
-  function damaSays(doing, gripKey) {
+  function damaSays(doing, gripKey, padIn) {
     const S = fg.S, got = kdm.names, mine = !mode.watch;
-    const top = S.set ? `${mine ? 'Match' : `${palName(S.turn)} to match`}: ${S.set.map((s, i) => i < got.length ? `✓ ${s}` : s).join(' › ')}`
+    const next = S.word[S.letters[S.turn]], P = padIn ? ['✕', '△'] : fingers() ? ['Toss', 'Grip'] : ['Space', 'F'];
+    if (S.step === 'choose') return [mine ? `${P[0]} prove it: ${palName(S.setter)} must land it again, or you keep your letter off\n${P[1]} take the ${next}` : `${palName(S.turn)}: prove it, or take the ${next}?`, S.set.join(' › '), scores()].join('\n');
+    const top = S.set ? `${S.step === 'prove' ? mine ? 'Prove it' : `${palName(S.turn)} to prove it` : `${mine ? 'Match' : `${palName(S.turn)} to match`} (${S.tries > 1 ? `${S.tries} tries` : 'last try'})`}: ${S.set.map((s, i) => i < got.length ? `✓ ${s}` : s).join(' › ')}`
       : `${mine ? 'Your set' : `${palName(S.turn)} is setting`}${got.length ? `: ${got.join(' › ')}${mine ? ` (hold ${gripKey} to set it)` : ''}` : mine ? ': land a line, then put it down' : ''}`;
     return [top, scores(), mine ? doing : ''].filter(Boolean).join('\n');
   }
@@ -6544,7 +6558,7 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
     setClub: c => { club = c; }, friendGame, friendSaw, slingId, slingName: () => sling().name,
     friendsOn: id => !!fg && (!id || fg.S.id === id),
     friendsGone() { if (!fg) return; friendsDone(); if (mode?.friends) { toast('The ride is over, and the game with it.', 4); getOn(); } },
-    ready: () => !fg && (!mode || mode.kind === 'foot' || mode.kind === 'menu') && !run,      // free to be brought to a game
+    ready: () => !fg && (!mode || mode.kind === 'foot' || mode.kind === 'menu' || mode.kind === 'kendama' && !versus && !mode.watch) && !run,      // free to be brought to a game
     shownAt() {                                    // where your friends see you: walking about, or in a game with them
       if (fg && mode?.friends) return mode.kind === 'disc' ? { x: me.position.x, z: me.position.z, yaw: me.rotation.y } : fg.spot;
       return this.standing() ?? (this.showBody() && mode ? { x: me.position.x, z: me.position.z, yaw: me.rotation.y } : null);
@@ -6638,7 +6652,9 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
     campFire: () => mode?.kind === 'camp' && !mode.home && !mode.room ? { x: fireG.position.x, z: fireG.position.z, sleep: !!mode.sleep, morning: mode.morning } : null,
     bring: () => !afoot || bikeHere(),   // on foot (or picked from a card opened on foot): the bike brought to where you stand and you on it (false if there's no room)
     hangWith,                      // hang out with a rider stopped beside you (riders.js): hangWith(rider, done(result))
-    justKendama(at, leave) { onlyKen = leave; startKendama(at); },   // ?kendama: straight into it at { x, z, facing }, and leave() when they have had enough
+    playKendama(at) { afoot = stays = true; startKendama(at); },   // straight into it at { x, z, facing }, and stood there on foot once it is put away (kenmode.js)
+    // Asked while you are playing on your own: a card between two lines, so nothing in the air is spoiled. False when you aren't.
+    askInKen(card) { if (mode?.kind !== 'kendama' || mode.friends || mode.watch || versus) return false; mode.asked = card; return true; },
     playWith,                      // play a game against another rider (riders.js): playWith(rider, 'disc' | 'golf' | 'range' | 'kendama', done(result))
     rival: () => versus,
     hole: () => (mode?.kind === 'disc' || mode?.kind === 'golf') ? mode.hole : -1,   // the hole being played, for a rider playing along
@@ -6723,7 +6739,6 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
         getOn();
         return true;
       }
-      if (mode.kind === 'kendama' && onlyKen) { kenCard(); return true; }
       if (mode.kind === 'shoot') run = null;
       if (mode.kind === 'disc' && !mode.field) park(me.position.x + 1.5, me.position.z);
       toast(mode.kind === 'disc' ? (mode.field ? 'Disc back in the bag.' : 'Round given up.') : mode.kind === 'shoot' ? (run ? 'Biathlon given up.' : R.free ? 'Cans packed up.' : 'Practice over.') : mode.kind === 'kendama' ? 'Kendama back in the bag.' : 'Packed up the stove.');

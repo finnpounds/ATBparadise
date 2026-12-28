@@ -272,8 +272,8 @@ function leafMesh(s) { const K = new Kit(79 + s), n = 7, pts = [[0, 0]]; pts.pus
 export function drawHobbyTowns(HOBBY, bare) {
   const at = (g, x, y, z) => { g.position.set(x, y, z); return g; }, all = {};
   { const T = HOBBY.cup, group = new THREE.Group(), ball = at(ballMesh(), T.ball.x, T.ball.y, T.ball.z); group.add(at(drawCup(T, bare), T.at[0], T.y, T.at[1]), ball); all.cup = { group, ball, parts: [group.children[0], ball] }; }
-  { const T = HOBBY.top, group = new THREE.Group(), w = at(bigWheel(T), T.wheel.x, T.wheel.y + T.wheel.hub, T.wheel.z); group.add(at(drawTop(T, bare), T.at[0], T.y, T.at[1]), w); all.top = { group, wheel: w, parts: [group.children[0], w] }; }
-  { const T = HOBBY.chains, group = new THREE.Group(), L = at(liftMesh(), T.lift.x, T.lift.low, T.lift.z), g = T.gate, gate = at(new THREE.Group(), g.x, g.y, g.z), leaves = [-1, 1].map(s => at(leafMesh(s), s * 1.0, 0, 0)); L.rotation.y = Math.atan2(T.lift.u[0], T.lift.u[1]); gate.rotation.y = g.a; gate.add(...leaves);
+  if (HOBBY.top) { const T = HOBBY.top, group = new THREE.Group(), w = at(bigWheel(T), T.wheel.x, T.wheel.y + T.wheel.hub, T.wheel.z); group.add(at(drawTop(T, bare), T.at[0], T.y, T.at[1]), w); all.top = { group, wheel: w, parts: [group.children[0], w] }; }
+  if (HOBBY.chains) { const T = HOBBY.chains, group = new THREE.Group(), L = at(liftMesh(), T.lift.x, T.lift.low, T.lift.z), g = T.gate, gate = at(new THREE.Group(), g.x, g.y, g.z), leaves = [-1, 1].map(s => at(leafMesh(s), s * 1.0, 0, 0)); L.rotation.y = Math.atan2(T.lift.u[0], T.lift.u[1]); gate.rotation.y = g.a; gate.add(...leaves);
     const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1, 5).translate(0, 0.5, 0), new THREE.MeshLambertMaterial({ color: ROPE })); group.add(at(drawChains(T, bare), T.at[0], T.y, T.at[1]), L, gate, cord); all.chains = { group, lift: L, gate, leaves, cord, parts: [group.children[0], L, ...leaves] }; }
   return all;
 }

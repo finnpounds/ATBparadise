@@ -73,7 +73,7 @@
   @media (max-width: 1240px) { body:has(#subtitle.show) #shift { opacity: 0; } }   /* a long line reaches it */
   #shift.now { opacity: 1; transform: scale(1.2); }
   #credit { left: auto; right: 6px; bottom: 2px; font-size: 9px; line-height: 11px; font-weight: 400; opacity: .6; }   /* in the corner, under the minimap */
-  #toast { position: fixed; left: 50%; bottom: calc(100% - max(168px, var(--cards, 0px) + 64px)); transform: translateX(-50%); max-width: min(560px, 80vw); padding: 10px 16px; border-radius: 10px;
+  #toast { position: fixed; left: 50%; bottom: calc(100% - max(168px, var(--cards, 0px) + 64px, var(--panel, 0px) + 92px)); transform: translateX(-50%); max-width: min(560px, 80vw); padding: 10px 16px; border-radius: 10px;
     background: rgba(30, 30, 32, .88); color: #fff; font: 600 15px/1.35 "Avenir Next", "Helvetica Neue", Arial, sans-serif; text-align: center;
     opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 5; }
   #toast.show { opacity: 1; }
@@ -172,7 +172,7 @@
   body.hanging-out #goal { opacity: 0; }
   body.lesson-eye :is(#hud, #info, #legs, #power, #shift, #minimap, #goal, #trailsign, .hud) { visibility: hidden !important; }   /* watching a teacher show you (school.js) */
   body.in-workshop #goal, body:has(:is(#bigmap, #settings):not([hidden])) #goal { display: none; }   /* the objective line would sit on the bike's name, and the map's Missions tab says it */
-  body.just-kendama :is(#minimap, #goal, #trailsign, #dare) { display: none !important; }   /* the start menu's Kendama: nowhere to go, so nothing that says where (main.js) */
+  body.just-kendama :is(#goal, #dare) { display: none !important; }   /* the start menu's Kendama: no quests (main.js) */
   body.painting #goal, body.painting #info, body.painting #minimap { display: none; }   /* paintball: the view is for seeing who is shooting at you, so other cards stay small at the top */
   body.painting #found, body.touching.painting #found { top: 8px; }
   body:has(#bigmap:not([hidden])) #prompt, body:has(#settings:not([hidden])) #prompt { display: none; }   /* the hop-off hint is not for the map or the pause menu */

@@ -15,7 +15,7 @@ import { spares } from './garage.js';
 import { MAP_ID, MAPS, OPEN, chooseMap } from './maps.js';
 import { encode, decode } from './share.js';
 import { host, join, pack, unpack, fromLink, RATE, MAX } from './net.js';
-import { createReferee, NAMES, ROUND, clean } from './friendgames.js';
+import { createReferee, NAMES, ROUND, PROVES, clean } from './friendgames.js';
 import { COURSES, setUpCans } from './venues.js';
 import { windAt, exposure } from './wind.js';
 
@@ -219,13 +219,14 @@ export function createParty({ scene, bike, state, world, take, save, toast, foun
     game = S.phase === 'over' ? null : S;
     const you = S.players.some(p => p.id === net?.id), first = was?.id !== S.id;
     if (S.phase === 'lobby') {
-      if (first && S.by !== net?.id) toast(`${clean(who(S.by))} is up for ${what(S)}. ${free() ? 'The action button joins in' : 'Join from the pause menu, Ride with friends'}.`, 8);
+      if (first && S.by !== net?.id && activities.askInKen({ title: `${clean(who(S.by))} is up for ${what(S)}.`, yes: { label: 'Join in', note: 'You are brought to where they are', go: () => say('join') }, no: () => say('pass') })) toast(`${clean(who(S.by))} is up for ${what(S)}. Finish your line.`, 4);
+      else if (first && S.by !== net?.id) toast(`${clean(who(S.by))} is up for ${what(S)}. ${free() ? 'The action button joins in' : 'Join from the pause menu, Ride with friends'}.`, 8);
       else if (!first && S.players.length > was.players.length && S.by === net?.id) toast(`${S.players.at(-1).name} is in.`, 3);
     } else if (S.why === 'nobody' && you) toast('Nobody joined in this time.', 4);
     else if (S.why === 'off' && you) toast('That game is off.', 3);
     else if ((you || activities.friendsOn(S.id)) && !activities.friendGame(S, first || was.phase === 'lobby', free())) { toast('The game started without you: you were in the middle of something.', 5); send({ a: 'leave', id: S.id }); }
   }
-  const what = S => S.game === 'disc' ? `disc golf, ${S.count} hole${S.count > 1 ? 's' : ''}` : S.game === 'dama' ? `kendama, like HORSE (${S.word})` : `shooting cans, ${ROUND} seconds`;
+  const what = S => S.game === 'disc' ? `disc golf, ${S.count} hole${S.count > 1 ? 's' : ''}` : S.game === 'dama' ? `${S.word === 'KEN' ? 'a game of KEN' : 'KEN, spelled KENDAMA'}, ${S.proves || 'no'} prove-it${S.proves === 1 ? '' : 's'} each` : `shooting cans, ${ROUND} seconds`;
   function ask(m) {
     if (game) return toast('There is a game on already.', 3);
     if (!riders.size) return toast('Nobody is riding with you yet: invite them first.', 4);
@@ -249,14 +250,23 @@ export function createParty({ scene, bike, state, world, take, save, toast, foun
       if (i != null) for (const n of new Set([Math.min(3, COURSES[i].holes.length), COURSES[i].holes.length]))
         opts.push({ label: `Disc golf: ${n === COURSES[i].holes.length ? `all ${n} holes` : `${n} holes`}`, note: `${COURSES[i].name || 'The course by town'} · a throw at a time, farthest out goes next`, go: () => ask({ game: 'disc', course: i, count: n }) });
     }
-    if (!only || only === 'dama') for (const word of ['KEN', 'KENDAMA'])
-      opts.push({ label: `Kendama, like HORSE: ${word}`, note: `${word === 'KEN' ? 'A quick one' : 'The long one'} · land a line, they have to match it, a miss is a letter`, go: () => ask({ game: 'dama', word, at }) });
+    if (!only || only === 'dama') opts.push({ label: 'Play KEN', note: 'Kendama: match the line or take a letter', go: () => ken(at) });
     if (!only || only === 'cans') opts.push({ label: `Shoot cans: ${ROUND} seconds`, note: `All at once at the same cans, everyone with ${activities.slingName()}. Most cans down wins`, go() {
       const range = setUpCans(...at);
       if (!range) return toast('No room to set up cans here: trees or water all round. Try somewhere more open.', 4);
       ask({ game: 'cans', at, range, sling: activities.slingId() });
     } });
     menu('Play with your friends', opts);
+  }
+  // KEN, and what it is played with: kept for next time.
+  function ken(at, sel = 0) {
+    const how = state.settings.ken ??= { word: 'KEN', proves: PROVES[0] }, turn = (list, v) => list[(list.indexOf(v) + 1) % list.length], again = i => ken(at, i);
+    menu('A game of KEN', [
+      { label: 'Start', note: 'Your friends are asked to join. Two tries to match a line, three on the last letter', go: () => ask({ game: 'dama', word: how.word, proves: how.proves, at }) },
+      { label: `Prove-its: ${how.proves || 'none'}${how.proves ? ' each' : ''}`, note: 'Out of tries, call one: whoever set the line must land it again, or there is no letter', go() { how.proves = turn([0, 1, 2, 3], how.proves); save(); again(1); } },
+      { label: `Playing to: ${how.word}`, note: how.word === 'KEN' ? 'Three letters' : 'Seven letters, a long one', go() { how.word = turn(['KEN', 'KENDAMA'], how.word); save(); again(2); } },
+      { label: 'Who sets', note: 'Whoever asks sets first, and keeps the set until they miss it. No line twice in a game', go: () => again(3) },
+    ], { sel });
   }
   // What the action button does about a game being got together: join in, or (yours) start with who's in. { label, go } or null.
   function invite1() {
@@ -367,7 +377,7 @@ export function createParty({ scene, bike, state, world, take, save, toast, foun
       { label: `Your name: ${name().replace(/[<&]/g, '')}`, note: 'What your friends see over your head', go: rename },
     ]);
     menu(`Ride ${net.code} · ${riders.size + 1} rider${riders.size ? 's' : ''}${net.hosting ? ', hosted here' : ''}`, [
-      ...(!game ? riders.size ? [{ label: 'Play a game together', note: 'Disc golf, kendama like HORSE, or shooting cans', go: () => games() }] : []
+      ...(!game ? riders.size ? [{ label: 'Play a game together', note: 'Disc golf, KEN on the kendama, or shooting cans', go: () => games() }] : []
         : game.phase === 'lobby' && !inGame() ? [{ label: `Join ${clean(who(game.by))}: ${what(game)}`, note: 'You and your bike are brought there', go: () => say('join') }, ...(passed === game.id ? [] : [{ label: 'Not this time', note: 'They start without you', go: () => say('pass') }])]
         : game.phase === 'lobby' ? [...(invite1() ? [{ label: 'Start the game now', note: `${game.players.map(p => p.name).join(', ')}`, go: () => say('start') }] : []), { label: game.by === net.id ? 'Call the game off' : 'Not playing after all', note: 'The ride goes on', go: () => say('leave') }] : []),
       ...(net.hosting ? [{ label: 'Invite more friends', note: 'The link again', go: invite }] : []),
