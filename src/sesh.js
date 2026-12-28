@@ -126,11 +126,11 @@ const declines = (P, t) => (t.what === 'snack' ? P.nope : P.no) ?? 'No thanks.',
 // The same for somebody who isn't a rider, a local or one who walks the island (key: likes.js). Returns { ok, line, k }.
 const TAKES_IT = ['Oh! Thank you.', 'For me? Well, all right.', 'That’s kind of you.', 'I won’t say no.', 'You didn’t have to. I’m glad you did.'];
 export function treat(state, key, t) {
-  const P = LIKES[key], k = keen(P, t);
+  const P = LIKES[key], k = keen(P, t), more = state.gifts?.[key]?.last?.id === t.id;    // more: a second one, the same visit
   note(state, key, t, k);
   if (!k) return { ok: false, line: declines(P, t), k };
   take(state, t);
-  return { ok: true, line: k === 2 && !SMOKES[t.id]?.weed ? pleased(P, t) : TAKES_IT[state.gifts[key].n % TAKES_IT.length], k };
+  return { ok: true, line: more ? 'Another! Twist my arm.' : k === 2 && !SMOKES[t.id]?.weed ? pleased(P, t) : TAKES_IT[state.gifts[key].n % TAKES_IT.length], k };
 }
 // You hand rider r one of `t`. Returns { ok, line, up } (up: the new level's name, if it went up).
 export function offer(state, r, t, i = 0) {
