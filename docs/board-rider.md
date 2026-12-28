@@ -78,3 +78,16 @@ The board itself is in [longboard](longboard.md).
   The arms go against the legs.
 - That needs time, so a push is 0.9 s (`PUSH` in board.js; it was 0.62) and gives 2.18 m/s (it was 1.5). Held down, it gains speed as before, 18 mph at most. **One tap alone now gives
   about 45% more**, and the shove comes about a tenth of a second after the press. Both are Claude's choice and unfelt.
+
+## Arms that swing
+
+- Finn, of the film of the pushes above (2026-12-28): "better, make the arms better". Read as every move in it, the longboard push first.
+  On the film of these arms, the same day: "it all looks great". Seen on film, not yet ridden.
+- **What was wrong.** A stance said where each hand was, as a point in the air, and the arm folded to reach it; between two stances the hand went in a straight line. So the elbows sat at right angles
+  as if carrying a tray, both hands were up like goalposts in an ollie, and a swing bent in the middle and stopped at every key pose.
+- **Now** an arm that holds on to nothing is said as two directions, upper arm and forearm (`arms` in `S`, boardlook.js), so it turns round its shoulder. The tuck, a hand down, the tracked slides and a hand signal still go to a point.
+- **It has weight** (`swing` in poseAll): it follows a little late, goes a little past, and is left behind when the shoulders drop or rise. The numbers are guesses. In a push the swing is started 0.07 s early to allow for it.
+- **The push**, off the same film as the legs, moment by moment (`ARMS`, degrees). The arm over the standing foot goes with the pushing leg: straight down past the knee as the foot lands, back nearly
+  straight to shoulder height as the leg trails, past the hip, and up in front bent about 60. The other goes against it, lower and less. One curve through them all, with no stops.
+- **The ollie**, off a slow motion one from the side ("Ollie (Slow Motion)", Brad Jensen, youtube.com/watch?v=vlUzHIVdYEQ; form only, nothing kept): hands low in the crouch, thrown out wide as you jump, dropped to the hips by the top. Rolling and carving are by eye.
+- `node tools/feetcheck.mjs` also holds that no hand moves over 6 inches in a frame (3.9 in a push, 4.6 going into a slide).

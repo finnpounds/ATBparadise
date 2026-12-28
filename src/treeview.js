@@ -48,7 +48,7 @@ export function createTreeView({ state, scene, renderer, camera, tree: yard, fre
   const el = document.body.appendChild(document.createElement('div'));
   el.id = 'tree'; el.hidden = true;
   el.innerHTML = `${BOUGHS.map((b, k) => `<div class="b ${side(k) < 0 ? 'l' : 'r'}" data-k="${k}"></div>`).join('')}<i class="now" style="font-style:normal">★</i><div class="ring"></div><div class="tag"></div><div class="card"><div></div><div></div></div><nav class="legend"></nav>`;
-  const pages = go.trees ? createThingView({ state, into: el, back: () => { pages.close(); size = ''; apple(true); words(); }, shut: () => api.close(), save: go.save }) : null;   // a small tree for each thing you use
+  const pages = go.trees ? createThingView({ state, into: el, back: () => { pages.close(); size = ''; apple(true); words(); }, shut: () => api.close(), save: go.save, bought: go.bought }) : null;   // a small tree for each thing you use
   const names = [...el.querySelectorAll('.b')], [nowEl, ring, tag, card, foot] = [...el.children].slice(8, 13), [left, right] = card.children;
 
   const cam = new THREE.PerspectiveCamera(FOV, 1, 0.1, 6000), veil = new THREE.Mesh(new THREE.PlaneGeometry(80, 40), new THREE.MeshBasicMaterial({ color: VEIL, transparent: true, opacity: 0, depthWrite: false, fog: false }));

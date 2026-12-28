@@ -91,7 +91,7 @@ This file is loaded into every session, so it holds only what every change needs
 | [music](docs/music.md) | The little tunes people, weather and mended things have: when they play, how one is written. |
 | [skill-tree](docs/skill-tree.md) | The apple tree in the yard: its 64 skills, lessons, teachers, where each is taught. |
 | [story](docs/story.md) | Chapters, cutscenes, loot, what opens when, Dana's bench. |
-| [moments](docs/moments.md) | Scenes you play in the repairs' story when something is mended, the cups in the shed, how to write one. |
+| [moments](docs/moments.md) | Scenes you play in the repairs' story when something is mended, the cups in the shed. |
 | [rides](docs/rides.md) | Steps in the repairs' story that are done by riding: chasing, following, carrying level. |
 | [keys](docs/keys.md) | The Seven Keys: the outer islands' chapters in the repairs' story, and how to add one. |
 | [four-ten](docs/four-ten.md) | The 4:10: the suitcase that joins the stories, and playing a chapter of a told story from your own game. |
@@ -99,9 +99,10 @@ This file is loaded into every session, so it holds only what every change needs
 | [second-played](docs/second-played.md) | What Finn found playing it. |
 | [owners](docs/owners.md) | Seven Owners, the story of one bike from 1974 to now: its chapters, what they must agree on, its bike and scratches. |
 | [study](docs/study.md) | Independent Study, the Harvard student's year: its chapters, rules for its words, how it is told. |
-| [water-story](docs/water-story.md) | Standing Water, the story in the reflections: its rules, how a puddle's other side is made. |
-| [story-mode](docs/story-mode.md) | Story on the main menu: its chapters, side quests, how people talk, what must not break. |
-| [story-water](docs/story-water.md) | Story mode's puddles: the rules underneath. Read before any scene with water. |
+| [water-story](docs/water-story.md) | Standing Water, the story in the reflections: how a puddle is made. |
+| [story-mode](docs/story-mode.md) | Story on the main menu: chapters, side quests, talk, what must not break. |
+| [story-islands](docs/story-islands.md) | Story mode past April. |
+| [story-water](docs/story-water.md) | Story mode's puddles. Read before any scene with water. |
 | [train](docs/train.md) | The 8:15, the story where the morning train is a horse: its rules, chapters, and how a horse rides the railway. |
 | [saves-friends](docs/saves-friends.md) | Cloud saves, the main menu and three saves, rides and games with friends. |
 | [longboard](docs/longboard.md) | Downhill longboarding (`?board`): the board's physics, slides, the hill. |

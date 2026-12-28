@@ -199,7 +199,7 @@ function settle(B, world, isBike, crash, h) {
   }
 }
 
-// Move the crash on by dt, in fixed substeps. Returns true once rider and bike have lain still for 0.6 s (or after 4.5 s).
+// Move the crash on by dt, in fixed substeps. Returns true once rider and bike have lain still for 0.3 s (or after 2.6 s: since 2026-12-28, when it came on for everybody; it was 0.6 and 4.5).
 export function stepCrash(c, dt, world) {
   c.acc = (c.acc || 0) + dt;
   for (; c.acc >= STEP; c.acc -= STEP) {
@@ -215,7 +215,7 @@ export function stepCrash(c, dt, world) {
   c.t += dt;
   const fastest = Math.max(...[...c.rider.pts, ...c.bike.pts].map(pt => len(sub(pt.p, pt.q)) / STEP));
   c.still = fastest < 0.5 ? c.still + dt : 0;
-  return c.still > 0.6 || c.t > 4.5;
+  return c.still > 0.3 || c.t > 2.6;
 }
 
 export const joint = (c, name) => c.rider.pts[JOINTS.indexOf(name)].p;

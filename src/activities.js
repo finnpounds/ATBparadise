@@ -9,7 +9,7 @@ import { tallPhone } from './upright.js';
 import * as THREE from 'three';
 import { bakeFlat } from './partMesh.js';
 import * as world from './world.js';
-import { OPEN, MAP_ID, BARE } from './maps.js';
+import { OPEN, MAP_ID, BARE, SECOND } from './maps.js';
 import { drawDiscs } from './discMesh.js';
 import { drawDamas } from './damaMesh.js';
 import { DAMA, standAt } from './damaspots.js';
@@ -63,8 +63,10 @@ import { PET, hand as petHand, spine } from './petting.js';
 import { idle, stance, inAir, swing as swingOff, stoop, STOOP, STOOPED, thrower, throwing, working, kneel, KNEEL, catching, lying, CHEW, biting, chewing, FLING, flinging, CALL, calling } from './bodywork.js';
 import { footFirst } from './views.js';
 import { hasTeleport, canSteer, steer, landAt, onLine, FLIES } from './teleport.js';
-import { litCount, nextIn, soFar, treeOf, lit, isOpen as treeOpen, unlocked } from './thingtrees.js';
+import { litCount, nextIn, soFar, treeOf, lit, isOpen as treeOpen, unlocked, uses, onHold, isOn, price } from './thingtrees.js';
+import { createKendamaMagic } from './kendamaMagic.js';
 import { quickReach } from './brass.js';
+import { armOf } from './thingtrees.js';
 import { powerAt, loftAt, HOT, AIM, HOLD as WHEEL_HOLD, SWAP_SHOWN, nextInHand, FULL, REACH, quickGun, crosshairOn, shotAt, slotAt, makeWheel } from './quickhands.js';
 import { riderScale, remarkOn } from './apparel.js';
 import { loadWords } from './packing.js';
@@ -107,7 +109,7 @@ export function kendamaDone(state) {
 }
 // Each dominoes table has its regular (TABLES in venues.js): Dot at the café.
 
-export function createActivities({ myGear = () => [], thingTree = null, glowcap = null, bagIs = () => null, forage = null, heliCalls = () => false, renderer, talked = () => {}, speech, chat = () => null, sat = () => {}, dares, riderLook, scene, camera, bike, state, save, earn, toast, sound, setRider, park: parkAt, award, found = (name, note) => toast(`${name}: ${note}`, 8), parkPose = () => {}, takeCamera, photoMode, chart, take, openShed = () => {}, phone, calls = () => [], mail, boatOffer, fell = () => false, water = null, drawBike = () => {}, sky }) {
+export function createActivities({ myGear = () => [], boardUnder = () => false, horseUnder = () => false, cameDown = () => 0, thingTree = null, glowcap = null, bagIs = () => null, forage = null, heliCalls = () => false, renderer, talked = () => {}, speech, chat = () => null, sat = () => {}, dares, riderLook, scene, camera, bike, state, save, earn, toast, sound, setRider, park: parkAt, award, found = (name, note) => toast(`${name}: ${note}`, 8), parkPose = () => {}, takeCamera, photoMode, chart, take, openShed = () => {}, phone, calls = () => [], mail, boatOffer, fell = () => false, water = null, drawBike = () => {}, sky }) {
   // What can be in the hand (snacks.js): a beer, a smoke (a cigarette, a rollie, a joint or a bowl), a snack, a coffee to go.
   // Each has what is left of the open one (0 to 1) in its own place on the save.
   const HANDS = ['beer', 'smoke', 'snack', 'coffee'];
@@ -328,6 +330,7 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
   let fist = null, forearm = null, sleeved = '';
   const dressArm = () => { const w = worn(state); if (w.key === sleeved) return; sleeved = w.key; if (fist) { fist.removeFromParent(); fist.traverse(o => o.geometry?.dispose()); forearm.dispose(); } fist = makeOwnHand(1, ...w.hand); kd.add(fist); forearm = makeArmParts(kd, { ...w.arm, shadow: true }); };
   kd.add(kenG, tamaG, stringLine, ring, ...dust);
+  const kenMagic = createKendamaMagic(kd, camera); onHold(() => kenMagic.clear());        // a tail of light, moons, moon gravity
   kd.visible = false;
   scene.add(kd);
   forFriends(kenG); forFriends(tamaG); forFriends(stringLine, { line: () => rope.map(q => q.p) });
@@ -1594,9 +1597,12 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
     save();
   }
   // Lets go of the disc on a line { from, at, yaw, pitch, power, bank, hand, wind }.
+  // Steps of arm speed (thingtrees.js): on your own throws; never in a game with or against anybody, nor on a putt.
+  const armNow = (putt = false) => putt || versus || fg || mode?.friends ? 0 : armOf(state);
+  const flownOn = d => { const T = state.things ??= { said: [] }; T.flown = (T.flown ?? 0) + d; };
   function sendOff(o) {
     mode.from = o.from;
-    mode.disc = launch('disc', ...o.at, o.yaw, o.pitch, o.power, disc(), { bank: o.bank, hand: o.hand, wind: o.wind });
+    mode.disc = launch('disc', ...o.at, o.yaw, o.pitch, o.power, disc(), { bank: o.bank, hand: o.hand, wind: o.wind, arm: o.arm });
     if (mode.field) mode.disc.last = FLIES;
     discMesh.visible = trail.visible = true;
     tint(discMesh, mode.warp ? WARP : disc().color);
@@ -1618,6 +1624,8 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
     if (arrive(d.x, d.z, d.done, yaw, from, 'disc comes back')) scout = null;
   }
   // You, put down where a disc or a shot ended, walking. Off the map, past the bike's leash or with no room to stand, you stay where you are.
+  let jumpHeld = false, warped = -1e9;
+  const LEAP = 11;                                   // m/s along the line out of a teleport (a guess)
   function arrive(x, z, done, yaw, from, back) {
     const to = done === 'gone' ? null : landAt(world, x, z), far = Math.hypot(x - from[0], z - from[1]);
     const tied = to && Math.hypot(to.x - bike.x, to.z - bike.z) > leash();
@@ -1633,11 +1641,31 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
     warpRing.position.set(to.x, ground(to.x, to.z) + 0.08, to.z);
     warpT = 0.6;
     if (far >= 100) toast(`${US.feet(far)}.`, 1.5);
+    warped = performance.now();
+    // Its jump held as you come out: a running leap on along the line (thingtrees.js, the disc's `fore`).
+    if (jumpHeld && mode?.kind === 'foot' && done !== 'water' && uses(state, 'disc', 'fore')) {
+      walker = Object.assign(createWalker(to.x, me.position.y, to.z), { vx: Math.sin(yaw) * LEAP, vz: Math.cos(yaw) * LEAP, vy: 5.6, air: true, off: 0.2, hopped: true });
+      mode.wasJump = true; mode.run = true; sound.whoosh?.();
+    }
     return true;
   }
   // ---- Teleport shots (Finn, 2026-12-25: "also maybe teleport with guns"): the same with a rifle, a BB gun, a bow or a slingshot, a switch
   // of its own that stays off till you turn it on: R1 or X while you aim, or the bag. The next shot takes you to where it strikes. ----
-  const shotWarp = () => hasTeleport(state) && !!gear.warpShot;
+  const hasShots = () => SECOND && !treeOpen(state, 'sling') || uses(state, 'sling', 'warp');
+  const shotWarp = () => hasShots() && !!gear.warpShot;
+  // Hits, for the slingshot's small tree (thingtrees.js): how many, the farthest (m), the most in a row.
+  function mark(at) {
+    const k = gear.marks ??= { n: 0, far: 0, best: 0, row: 0 };
+    if (at == null) { k.row = 0; return; }
+    k.n++; k.far = Math.max(k.far, Math.round(at * 10) / 10); k.best = Math.max(k.best, ++k.row);
+  }
+  // Its top skill: over its last 20 yards a shot bends toward what it is going to pass close by (sooner, and it would dig into a rise in between). Only in its flight on foot, never in a match or a race.
+  function curveIn(s, things, dt) {
+    const v = Math.hypot(s.vx, s.vy, s.vz); if (v < 5) return; let to = null, most = 0.94;
+    for (const o of things) { const x = o.x - s.x, y = o.y - s.y, z = o.z - s.z, d = Math.hypot(x, y, z), c = (x * s.vx + y * s.vy + z * s.vz) / (d * v); if (d < 18 && c > most) { most = c; to = [x / d, y / d, z / d]; } }
+    if (!to) return; const k = 1 - Math.exp(-14 * dt), a = [s.vx / v + (to[0] - s.vx / v) * k, s.vy / v + (to[1] - s.vy / v) * k, s.vz / v + (to[2] - s.vz / v) * k], n = v / Math.hypot(...a);
+    s.vx = a[0] * n; s.vy = a[1] * n; s.vz = a[2] * n;
+  }
   function shotSwitch(on = !gear.warpShot) {
     gear.warpShot = on;
     sound.click?.();
@@ -1744,7 +1772,7 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
   // How a throw with the current line would fly in still air: the points of its flight, and, for short throws,
   // the power (0..1 of the bar) at which it reaches the basket's distance at the height of the middle of the chains.
   function preview(putt, left, fresh) {
-    const p = me.position, h = mode.field ? null : HOLES[mode.hole], scale = putt ? PUTT_POWER : 1, o = { bank: mode.bank + -mode.tip * TIP * mode.hand, hand: mode.hand };
+    const p = me.position, h = mode.field ? null : HOLES[mode.hole], scale = putt ? PUTT_POWER : 1, o = { bank: mode.bank + -mode.tip * TIP * mode.hand, hand: mode.hand, arm: armNow(putt) };
     const chains = h ? ground(...h.basket) + 1.05 : 0;
     let landed = null, passes = null;
     const near = [], [rx, rz, up] = letGo(), short = Math.min(NEAR_LINE, left * 0.4);
@@ -1793,6 +1821,7 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
     }
   }
   function discFrame(dt, aim) {
+    jumpHeld = !!aim.jump;
     const h = mode.field ? null : HOLES[mode.hole], by = h ? ground(...h.basket) : 0;   // in the field there is no basket
     if (mode.friends && friendDisc(dt)) return;     // somebody else's throw, or a moment after yours
     if (aim.b && !mode.wasB && !mode.disc && gear.discs.length > 1) {   // △ or 2: the next disc in the bag
@@ -1850,6 +1879,7 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
       if (d.done) {
         mode.disc = null;
         const far = Math.hypot(d.x - mode.from[0], d.z - mode.from[1]);
+        flownOn(far);
         if (d.done === 'ground') dares.rest(d.x, d.z, mode.from);
         if (mode.hand > 0 ? far >= 45.7 : far >= 36.6) skill(mode.hand > 0 ? 'back' : 'fore');   // 150 ft, 120 ft (skills.js)
         if (mode.warp) return warpTo(d);
@@ -1875,7 +1905,7 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
       mode.puttThrow = putt;
       // A little scatter off the aim, more the harder you throw.
       const off = (Math.random() + Math.random() - 1) * SCATTER * pull * (putt ? 0.5 : 1) * shake(state);   // steadier after a cigarette, wilder after a beer
-      const o = { from: [p.x, p.z], at: [rx, p.y + up, rz], yaw: mode.yaw + off, pitch: mode.pitch, power: pull * (putt ? PUTT_POWER : 1), bank, hand: mode.hand, wind: mode.wind };
+      const o = { from: [p.x, p.z], at: [rx, p.y + up, rz], yaw: mode.yaw + off, pitch: mode.pitch, power: pull * (putt ? PUTT_POWER : 1), bank, hand: mode.hand, wind: mode.wind, arm: armNow(putt) };
       sendOff(o);
       if (mode.field) { scout = { ...o, disc: gear.disc, view: [mode.yaw, footPitch], far: 0 }; }
       if (mode.friends) club.send({ show: { k: 'disc', disc: gear.disc, p: [rx, p.y + up, rz, mode.yaw + off, mode.pitch, pull * (putt ? PUTT_POWER : 1), bank, mode.hand] } });
@@ -2289,7 +2319,7 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
         cans.forEach((c, i) => {
           if (s.done || c.userData.down || passBy(a, [s.x, s.y, s.z], R.cans[i]) > TARGETS[R.kind[i]].hit) return;
           knock(i, s);
-          did('shooting'); skill('sling');
+          did('shooting'); skill('sling'); mark(R.dist[i]);
           if (mode.hits != null) mode.hits++;      // a match against a rider (canMatch)
           s.done = 'can';
           const standing = cans.filter(q => !q.userData.down).length;
@@ -2304,7 +2334,7 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
         });
       }
       if (s.done && s.done !== 'can') {            // a miss: a puff where it landed, and how far off the target it came nearest
-        missPuff.position.set(s.x, s.y + 0.05, s.z); missPuff.material.opacity = 0.8; missPuff.scale.setScalar(0.5);
+        mark(null); missPuff.position.set(s.x, s.y + 0.05, s.z); missPuff.material.opacity = 0.8; missPuff.scale.setScalar(0.5);
         const off = Object.entries(s.past ?? {}).sort((p, q) => Math.hypot(...p[1]) - Math.hypot(...q[1]))[0];
         if (off) {
           const [i, [up, side]] = off;
@@ -3483,6 +3513,8 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
   const pop = (text, long, color = '#fff') => { mode.pop = text; mode.popT = long; cue.style.color = color; cue.style.transform = 'translate(-50%, -50%) scale(1.25)'; };
   function kendamaFrame(dt, aim) {
     if (!mode.friends && glowcap) dt *= glowcap.trip.pace(dt, kdm.phase !== 'rest');   // slow motion (glowcap.js); never in a game with friends, whose clocks have to agree
+    const magic = id => !mode.friends && !mode.watch && uses(state, 'ken', id);
+    dt *= kenMagic.pace(dt, kdm.phase === 'fly', magic('moon'));
     if (mode.friends && friendNext(dt, !mode.watch || !fg.q.length)) return;
     const k = kdm, best = state.kendamaBest;
     if (mode.asked && !k.line.length && k.phase === 'rest') { const c = mode.asked, at = { x: me.position.x, z: me.position.z, facing: mode.facing }; getOn(); return openMenu(c.title, [c.yes, { label: 'Not this time', note: 'Back to what you were doing', go() { c.no(); startKendama(at); } }], { up: () => startKendama(at), back: 'Not now' }); }
@@ -3552,6 +3584,10 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
     const K = poseKen(k, mode, me.position, f, dt, { x: aim.x }), { R, U, hf, H0, H, st, flying, tamaHeld, kenAt, tamaAt, tie } = K;
     kenG.position.copy(kenAt); kenG.quaternion.copy(K.kenQ);
     tamaG.position.copy(tamaAt); tamaG.quaternion.copy(K.tamaQ);
+    kenMagic.frame(dt, tamaAt, k.phase === 'fly', k.line.length, { comet: magic('comet'), moons: magic('moons'), fire: magic('fast3') });
+    kenMagic.ghost(dt, kenG, tamaG, k.phase === 'fly', magic('bird'));
+    if (puff && magic('spike')) kenMagic.caught(tamaAt, k.line.length);
+    for (const e of events) if (e.type === 'lineEnd' && e.clean && e.moves >= 5 && magic('line')) for (let i = 0, n = kenMagic.party(me.position, f, e.moves); i < n; i++) setTimeout(() => sound.firework?.(), 500 + 240 * i);
     // Your fist, and the arm back to your shoulder.
     layHand(fist, K.palm);
     const mine = hf(me.position, [0, 1.62 + mode.eye, 0]), heel = K.palm.at.clone().addScaledVector(K.palm.z, -0.052), shoulder = hf(mine, [SHOULDER[0], SHOULDER[1], SHOULDER[2]]), pole = hf(heel, [0.2, -0.24, -0.3]).sub(shoulder);
@@ -4222,7 +4258,7 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
     const { cam, dir, from } = sightLine(), k = from + 14;
     const line = power => {
       const [rx, rz, up] = release(p.x, p.z, footCam, 1, false, world), O = smoke.ringOn(cam, dir), to = O ?? [0, 1, 2].map(i => cam[i] + dir[i] * k);   // through a smoke ring, if that is what you look at: it hangs far nearer than k
-      return { from: [p.x, p.z], at: [rx, p.y + up, rz], yaw: Math.atan2(to[0] - rx, to[2] - rz), pitch: O ? Math.atan2(O[1] - p.y - up, Math.hypot(O[0] - rx, O[2] - rz)) : loftAt(footPitch), power, bank: 0, hand: 1,
+      return { from: [p.x, p.z], at: [rx, p.y + up, rz], yaw: Math.atan2(to[0] - rx, to[2] - rz), pitch: O ? Math.atan2(O[1] - p.y - up, Math.hypot(O[0] - rx, O[2] - rz)) : loftAt(footPitch), power, bank: 0, hand: 1, arm: armNow(),
         wind: state.wind ? windAt(state.wind, p.x, p.z, exposure(world, p.x, p.z)) : [0, 0] };
     };
     if (charging) {
@@ -4240,7 +4276,7 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
       scout = { ...o, disc: gear.disc, view: [footCam, footPitch], far: 0 };
       if (warpOn()) { commitLine(o); return true; }
       let L = discPool.pop() ?? (loosed.length < 4 ? { mesh: forFriends(discLook(color)), trail: line3() } : loosed.shift());
-      Object.assign(L, { d: launch('disc', ...o.at, o.yaw, o.pitch, o.power, disc(), { bank: 0, hand: 1, wind: o.wind }), from: o.from, id: gear.disc, scout, t: 2.5, over: false });
+      Object.assign(L, { d: launch('disc', ...o.at, o.yaw, o.pitch, o.power, disc(), { bank: 0, hand: 1, wind: o.wind, arm: o.arm }), from: o.from, id: gear.disc, scout, t: 2.5, over: false });
       L.d.last = FLIES;
       tint(L.mesh, color); setLine(L.trail, [o.at]);
       L.mesh.visible = L.trail.visible = true;
@@ -4254,7 +4290,7 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
   const line3 = () => line(200, 0xffffff, 0.75);
   // The first of its flight as dashes, red at a trunk; the whole line and where it lands only with the settings' flight line on.
   function showLine(o) {
-    const d = launch('disc', ...o.at, o.yaw, o.pitch, o.power, disc(), { bank: 0, hand: 1 }), whole = lineView(), pts = [], near = [];
+    const d = launch('disc', ...o.at, o.yaw, o.pitch, o.power, disc(), { bank: 0, hand: 1, arm: o.arm }), whole = lineView(), pts = [], near = [];
     let hit = null;
     for (let i = 0; i < 1500 && !step(d, 1 / 120, world) && !d.landed; i++) {
       const out = Math.hypot(d.x - o.at[0], d.z - o.at[2]);
@@ -4273,16 +4309,17 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
     const N = mode ?? quick;
     if (N.noteT > 0 && (N.noteT -= dt) <= 0) shotNote.style.display = 'none';
     if (missPuff.material.opacity > 0) { missPuff.material.opacity = Math.max(0, missPuff.material.opacity - dt * 1.2); missPuff.scale.multiplyScalar(1 + dt * 2); }
-    const things = shots.length ? targets() : [];
+    const things = shots.length ? targets() : [], seek = things.length && uses(state, 'sling', 'seek');
     let there = null;
     const canIn = (a, b, r) => loose.find(c => !c.userData.down && passBy(a, b, [c.position.x, c.position.y, c.position.z]) < r);
     for (let i = shots.length - 1; i >= 0; i--) {
       const { s, mesh, arrow: shaft, pts } = shots[i];
       for (let k = 0; k < 4 && !s.done; k++) {
         const a = [s.x, s.y, s.z];
+        if (seek && !s.warp) curveIn(s, things, dt / 4);
         step(s, dt / 4, world);
         const b = [s.x, s.y, s.z], said = dareShot(s, a, b) ?? things.find(o => Math.abs(o.x - b[0]) < 20 && Math.abs(o.z - b[2]) < 20 && passBy(a, b, [o.x, o.y, o.z]) < o.r + (s.g?.open ? Math.min(0.8, s.g.open * Math.hypot(b[0] - s.from[0], b[2] - s.from[1])) : 0))?.hit(s);
-        if (said) { s.done = 'can'; note(said, '#4ade80'); }
+        if (said) { s.done = 'can'; note(said, '#4ade80'); mark(Math.hypot(b[0] - s.from[0], b[2] - s.from[1])); }
         else if (s.warp && s.hitTree) s.done = 'tree';
       }
       if (shaft) { arrow.visible = s.done !== 'can' && s.done !== 'gone'; if (arrow.visible) aimArrow(arrow, s); }
@@ -4295,7 +4332,7 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
         trailGeo.attributes.position.needsUpdate = true;
       }
       if (!s.done) continue;
-      if (s.warp) there = s;
+      if (s.warp) there = s; else if (s.done !== 'can') mark(null);
       if (s.done !== 'can' && s.done !== 'gone') { missPuff.position.set(s.x, s.y + 0.05, s.z); missPuff.material.opacity = 0.8; missPuff.scale.setScalar(0.5); }
       mesh.visible = false; stonePool.push(mesh); shots.splice(i, 1);
     }
@@ -4311,6 +4348,7 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
         drawDisc(d, dt, L.mesh, L.trail);
         if (d.done) {
           const far = Math.hypot(d.x - L.from[0], d.z - L.from[1]);
+          flownOn(far);
           L.over = true;
           if (d.done === 'ground') dares.rest(d.x, d.z, L.from);
           L.scout.far = Math.round(far);
@@ -4349,7 +4387,7 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
     const wet = mode.sink > 0.3, x0 = w.x, z0 = w.z;
     footing.water = wet;
     stepWalker(w, { dx: (fx * aim.y + rx * aim.x) / k, dz: (fz * aim.y + rz * aim.x) / k, m: m > 0.05 ? m : 0, run: running, jump: !!aim.jump && !mode.wasJump && !wet, hold: !!aim.jump }, dt, footing,
-      pace * (wet ? 0.4 : upAt === null && world.surfaceAt(p.x, p.z) === 'water' ? 0.5 : 1));
+      pace * (1 + 0.9 * Math.min(1, mode.fleet || 0)) * (wet ? 0.4 : upAt === null && world.surfaceAt(p.x, p.z) === 'water' ? 0.5 : 1));
     mode.wasJump = !!aim.jump;
     const edge = world.HALF - 2;
     w.x = Math.max(-edge, Math.min(edge, w.x)); w.z = Math.max(-edge, Math.min(edge, w.z));
@@ -4360,6 +4398,7 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
     if (!w.air) w.step += Math.hypot(w.x - x0, w.z - z0) / gait(w.speed).stride * Math.PI;
     if (w.speed < 0.2) w.step += (Math.round(w.step / Math.PI) * Math.PI - w.step) * Math.min(1, dt * 8);   // feet together
     else if (Math.floor(w.step / Math.PI) !== n && !w.air && !wet) sound.footstep?.(over, w.speed > 3);
+    mode.fleet = Math.max(0, (mode.fleet || 0) - dt); if (w.land > 6) { cameDown(w.land * w.land / 38, s => { if (mode?.kind === 'foot' && w.speed > 1.5) { mode.fleet = s; w.vx *= 1.6; w.vz *= 1.6; } }); }      // hit the ground running (tumble.js); 38: how fast you fall on foot, footwork.js DOWN
     if (w.land > 1.5) { sound.footstep?.(over, true); if (w.land > 7) sound.footstep?.(over, true); }
     // For poseMe: how fast, which way against the way the body faces, in the air or just down.
     const q = me.rotation.y, c = Math.cos(q), sn = Math.sin(q), v = Math.max(0.01, w.speed);
@@ -5011,7 +5050,8 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
       panel.style.display = 'none';
       if (paraglide.rise(s, dt, p, s.heading) || walker.air) { paraglide.lift(s, p.x, p.y, p.z); s.open = 1; sound.whoosh?.(); }
     } else {
-      const g = paraglide.fly(s, dt, { pitch: aim.y || 0, roll: aim.x || 0, trick: aim.jump && s.armed });
+      const g = paraglide.fly(s, dt, { pitch: aim.y || 0, roll: aim.x || 0, trick: aim.jump && s.armed, call: s.free && !!(aim.r2 || aim.use || mouseHeld) });
+      if (!(aim.r2 || aim.use || mouseHeld)) s.free = true;   // nor is the button that opened it a whistle
       if (!aim.jump) s.armed = true;                // a jump still held from taking off is not asking for a roll
       paraTrick(g);
       const act = aim.act && !wasAct, call = aim.bike && !mode.wasCall;
@@ -5214,6 +5254,14 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
     if (wheelOn) aim = { ...aim, rx: 0, ry: 0 };
     if (handsFirst(dt, aim)) return;
     lookAbout(aim, dt, true);
+    jumpHeld = !!aim.jump;
+    // In the air, ✕ again: the board under your feet, if you have that (main.js boardUnder).
+    if (walker.air && walker.off > 0.12 && aim.jump && !mode.wasJump && !(mode.sink > 0.1) && !vault && upAt === null) {
+      const w = walker, way = w.speed > 1 ? Math.atan2(w.vx, w.vz) : footCam;
+      if (boardUnder({ x: w.x, y: w.y, z: w.z, vx: w.vx, vy: w.vy, vz: w.vz, heading: way })) return;
+    }
+    // And △ there, or at a run with nothing else in reach (below): a horse (main.js horseUnder).
+    if (walker.air && walker.off > 0.12 && aim.act && !wasAct && !vault && upAt === null && horseUnder(true)) { wasAct = true; return; }
     const c = footCam, walked = walkOn(quick.want ? { ...aim, run: false, tilt: 0 } : aim, c, dt, quick.want ? 0.5 : 1);
     swimming(dt, walked);
     if (fp()) me.rotation.y = c;
@@ -5302,7 +5350,7 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
       if (!offered && speech.more(nothing)) aSay = '';              // the button goes on with what is being said: its name is there
       chip(quick.on ? '' : [aSay && `${k(X)} ${aSay}`, pal?.shop && `${k(aim.pad ? '□' : fingers() ? 'Bag' : 'I')} ${pal.shopSay ?? 'Shop'}`, useSay && `${k(USE)} ${useSay}`, AIMED.includes(gear.hand) && !fingers() && `${k(aim.pad ? 'L2' : 'Q')} Aim`, swap, anyFire(2.5) && `${k(aim.pad ? 'R3' : 'C')} Sit by the fire`].filter(Boolean).join(' &nbsp;·&nbsp; '), fp() || AIMED.includes(gear.hand), fp());
     }
-    const discs = discSwitch(), aiming = gear.hand === 'sling' && quick.want && hasTeleport(state);   // R1 or X is the disc's switch while one is in hand, a gun's while it is aimed, else the next thing,
+    const discs = discSwitch(), aiming = gear.hand === 'sling' && quick.want && hasShots();   // R1 or X is the disc's switch while one is in hand, a gun's while it is aimed, else the next thing,
     if (tapR1) discs ? warpSwitch() : aiming ? shotSwitch() : swapHand();                          // at once, even in the moment after a throw
     if ((mode.wait -= dt) > 0) { wasA = aim.a; wasB = aim.b; wasAct = aim.act; wasBag = bagKey; return; }
     if (!aim.act) mode.picking = false;
@@ -5317,7 +5365,7 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
       else if (tree && tree !== hang.a) tieStrap(tree);
       else if (chat) talkWith(chat);
       else if (upTo) sitOnBench(bench);
-      else if (pal?.place) pal.go(p.x, p.z, me.rotation.y); else if (store) openStore(); else if (post) mail.open(post); else if (rope) takeRope(rope); else if (crop) pickNow(crop); else if (near) mountUp(); else if (pal) pal.go(p.x, p.z, me.rotation.y); else if (shed === 'work') openShed(); else if (shed === 'couch') sitOnCouch(); else if (tub) soak(tub); else if (seatBy) sitOnBench(seatBy); else if (by) petNow(by.take());
+      else if (pal?.place) pal.go(p.x, p.z, me.rotation.y); else if (store) openStore(); else if (post) mail.open(post); else if (rope) takeRope(rope); else if (crop) pickNow(crop); else if (near) mountUp(); else if (pal) pal.go(p.x, p.z, me.rotation.y); else if (shed === 'work') openShed(); else if (shed === 'couch') sitOnCouch(); else if (tub) soak(tub); else if (seatBy) sitOnBench(seatBy); else if (by) petNow(by.take()); else if (walker.speed > 3.5) horseUnder(false);
     }
     else if (use) { if (!useHand()) toast(`Nothing in hand. ${aim.pad ? 'R1' : fingers() ? 'Swap' : 'X'} picks something to carry.`, 4); }
     else if (bagKey && !wasBag) { if (pal?.shop) { wasBag = true; return pal.shop(); } openBag(); }   // at a counter the bag's button is the shop's
@@ -5851,14 +5899,15 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
     ], [
       ...grouped(DISC_GROUPS, [...gear.discs].sort(bySpeed)).flatMap(([sub, ids]) => ids.map(id => ({ sub, icon: '🥏', name: DISCS[id].name, note: `${DISCS[id].kind}${far(id) ? ` · longest ${US.feet(far(id))}` : ''}`, hand: () => { gear.hand = 'disc'; gear.disc = id; }, on: gear.hand === 'disc' && gear.disc === id, go: () => { gear.disc = id; startField(); } }))),
       thingTree && treeOpen(state, 'disc') && gear.discs.length && (() => { const t = treeOf('disc'), q = nextIn(state, t); return { icon: '🌱', name: `Disc skills · ${litCount(state, t)}/${t.skills.length}`, note: q ? `Next: ${q.say}${soFar(state, q) ? ` · ${soFar(state, q)}` : ''}` : 'All of it, done', go: () => thingTree('disc') }; })(),
-      thingTree && treeOpen(state, 'disc') && gear.discs.length && !unlocked(state, 'disc', 'warp') && { icon: '🔒', name: 'Teleport disc', note: `${lit(state, 'disc', 'throw') ? '' : 'First throw one 100 ft. '}Throw a disc 150 ft and it opens: then you are where it stops`, go: () => thingTree('disc', 'warp') },
+      thingTree && treeOpen(state, 'disc') && gear.discs.length && unlocked(state, 'disc', 'warp') && !isOn(state, 'disc', 'warp') && { icon: '🌀', name: 'Teleport disc · off', note: 'Yours, and switched off. Its skill tree switches it on', go: () => thingTree('disc', 'warp') },
+      thingTree && treeOpen(state, 'disc') && gear.discs.length && !unlocked(state, 'disc', 'warp') && { icon: '🔒', name: 'Teleport disc', note: `${lit(state, 'disc', 'throw') ? '' : 'First throw one 100 ft. '}Throw a disc 150 ft and it opens: then you are where it stops${price(state, treeOf('disc'), treeOf('disc').skills.find(q => q.id === 'warp')) ? '. Or buy it with caps' : ''}`, go: () => thingTree('disc', 'warp') },
       hasTeleport(state) && gear.discs.length && { icon: '🌀', name: 'Teleport disc', note: `Throw your ${disc().name} and you are where it stops. ${onPad ? 'R1' : fingers() ? 'Swap' : 'X'} switches it on and off with a disc in hand. A normal throw first is a scout: teleport then goes down the same line`,
         hand: () => { gear.hand = 'disc'; gear.warp = true; }, on: gear.hand === 'disc' && warpOn(), go: () => warpSwitch(true) },
     ], [
       ...grouped(ARM_GROUPS, owned()).flatMap(([sub, ids]) => ids.map(id => ({ sub, icon: slingIcon(SLINGS[id]), name: SLINGS[id].name, note: state.empties ? `set up your ${state.empties} empt${state.empties > 1 ? 'ies' : 'y'}` : 'set up some cans', hand: () => { gear.hand = 'sling'; gear.sling = id; }, on: gear.hand === 'sling' && slingId() === id, go: () => { gear.sling = id; startCans(); } }))),
       ...longGuns(state, RIFLES).map(id => { const pick = () => { gear.hand = 'rifle'; locker(state).rifle = id; }; return { sub: 'Rifles', icon: '🎯', name: RIFLES[id].name, note: 'Comes up where you are looking. Brass out in the country, ranges, cans: anything you can see', hand: pick, on: gear.hand === 'rifle' && myRifle() === RIFLES[id], go: () => { pick(); takeAim('steel'); } }; }),
       ...longGuns(state, SHOTGUNS).map(id => { const pick = () => { gear.hand = 'shotgun'; locker(state).shotgun = id; }; return { sub: 'Shotguns', icon: '🟠', name: SHOTGUNS[id].name, note: `Anything close by, and ${onPad ? 'L2' : fingers() ? 'Zoom' : 'the right button'} throws a clay${gunClub.best().run ? ` · best run ${gunClub.best().run}` : ''}`, hand: pick, on: gear.hand === 'shotgun' && myShotgun() === SHOTGUNS[id], go: () => { pick(); takeAim('clays'); } }; }),
-      hasTeleport(state) && { icon: '🌀', name: `Teleport shots: ${shotWarp() ? 'on' : 'off'}`, note: `With a rifle, BB gun, bow or slingshot, you go where the shot lands.${fingers() ? '' : ` ${onPad ? 'R1' : 'X'} while you aim switches it too`}`, on: shotWarp(), go: () => shotSwitch() },
+      hasShots() && { icon: '🌀', name: `Teleport shots: ${shotWarp() ? 'on' : 'off'}`, note: `With a rifle, BB gun, bow or slingshot, you go where the shot lands.${fingers() ? '' : ` ${onPad ? 'R1' : 'X'} while you aim switches it too`}`, on: shotWarp(), go: () => shotSwitch() },
       { icon: '🥫', name: 'Empties', note: state.empties ? `${state.empties} · set up as targets to shoot at` : 'None yet: drink a beer, or pick up cans', hand: () => { gear.hand = 'can'; }, on: gear.hand === 'can', go: state.empties > 0 && startCans },
     ], [
       ...(night ? nightTiles() : []),
@@ -6574,6 +6623,9 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
     hangOn: () => { if (mode?.kind === 'foot') mode.hang = { a: null }; },   // the same
     perch: () => mode?.kind === 'foot' && me.visible ? dressed?.perch ?? null : null,   // your shoulders on foot, for a cat (animals.js)
     // Where you stand when walking about off the bike (for friends to see), or null on the bike.
+    hangs(how, tip = 0) { Object.assign(meDo, { rope: how, tuck: 0, tipAt: ROPE_HANDS, tip }); },      // both hands up on a line ('hold'), or null
+    walks: () => mode?.kind === 'foot' && afoot && !mode.para && !mode.bag && !vault ? walker : null,      // what moves you walking about (footwork.js), for what throws you through the air (main.js, gripNow)
+    warpedAt: () => warped, pace: () => mode?.para ? { v: mode.para.v ?? 12, y: me.position.y } : { v: walker.speed, y: me.position.y, vx: walker.vx, vy: walker.vy, vz: walker.vz, air: walker.air },      // for the line (flowline.js)
     rideAgain: () => getOn(),                       // called away to somewhere else on the bike (the next leg of a long race)
     standing: () => afoot ? { x: me.position.x, z: me.position.z, yaw: mode?.para?.heading ?? me.rotation.y } : null,
     // You off the bike for a lift (lifts.js): stood at (x, y, z) facing yaw, or sat (a chair's seat 0.46 m up), or put away (null).

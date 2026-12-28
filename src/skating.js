@@ -3,6 +3,7 @@
 // work on an island's own ground through boardground.js. main.js gives it a frame of its own (skateFrame) while you are on one, as it does skis.
 //
 // `bike` is where you are to the rest of the game, so each frame the skater is written onto it; the bike itself is not stepped and waits where you left it.
+import { FALLS, runOut } from './tumble.js';
 import { armsRound } from './mountarms.js';
 import * as THREE from 'three';
 import { step, speed, bump, hips, trigger, BOARDS, FEEL } from './board.js';
@@ -17,10 +18,10 @@ const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const SAID = { grass: 'Off the pavement', wobble: 'Speed wobbles', hook: 'Hooked up', slip: 'Slipped out', kerb: 'Caught an edge', flip: 'Not round yet', slam: 'Too far down' };
 export const SKATE_BOARDS = Object.keys(BOARDS);
 
-export function createSkating({ scene, world, bike, bikeMesh, state, who, rumble, toast, save, volume = () => 0.7, did = () => {}, can = () => ({}) }) {
+export function createSkating({ scene, world, bike, bikeMesh, state, who, rumble, toast, save, volume = () => 0.7, did = () => {}, can = () => ({}), took = () => {}, stomp = null }) {
   const ground = makeGround(world), lines = buildLines(1500), sound = createBoardSound(), tint = new THREE.Color();
   const sip = createSideHand(scene, { friends: false });      // a drink, a smoke or a bite, in the left hand (friends don't see you on a board yet)
-  let b = null, rider = null, board = null, acc = 0, kick = 0, safe = null, sinceSafe = 0, said = '', saidFor = 0, parked = null, out = null, hand = null;
+  let b = null, rider = null, board = null, acc = 0, kick = 0, safe = null, sinceSafe = 0, said = '', saidFor = 0, upWas = false, parked = null, out = null, hand = null;
   const eye = new THREE.Vector3(), eyes = { updateMatrixWorld() {}, userData: { eye: { getWorldPosition: v => v.copy(eye) } } };
   // The hoverboard and its push (can: { hover, boost }, what the board's small tree has unlocked and nothing holds): numbers are guesses.
   const LIFT = 0.13, SHOVE = 5, FLAT_OUT = 20;                 // m over the ground; m/s² and up to m/s with ✕ held
@@ -54,6 +55,17 @@ export function createSkating({ scene, world, bike, bikeMesh, state, who, rumble
       sound.start?.(); sound.volume(volume());
       write(); S.draw(0.02);
     },
+    // Falling, and the board is under your feet (the board's small tree, `land`): at the height you are, with the way you were going, and what you land with goes on along the ground.
+    catch(kind, x, y, z, vx, vy, vz, heading) {
+      S.start(kind, x, z, heading); const v = Math.max(2.5, Math.hypot(vx, vz));
+      Object.assign(b, { vx: Math.sin(heading) * v, vz: Math.cos(heading) * v, alt: Math.max(b.alt + 0.05, y), vy: Math.min(0, vy), air: true, airT: 0, turned: 0, soft: true, trick: { from: b.gnd } }); b.peak = b.alt;
+      sound.kick(); write(); S.draw(0.02);
+    },
+    // Off it in the air, onto what comes next (the paraglider): the bike under you, going as the board was.
+    leap() { const g = { x: b.x, y: b.alt, z: b.z, vx: b.vx, vy: b.vy, vz: b.vz }, h = bike.heading; b.air = false; S.stop(); Object.assign(bike, g, { heading: h, grounded: false }); },
+    // Taking a fall back (tumble.js): on it again, where you were, going as you were.
+    again(p) { S.put(p.x, p.z, p.heading, Math.hypot(p.vx, p.vz)); b.fall = null; }, fell: () => !!b?.fall,
+    push(dv) { const v = b && !b.air && !b.fall && !b.rail ? speed(b) : 0; if (v > 1) { b.vx *= 1 + dv / v; b.vz *= 1 + dv / v; } },
     // Off it: the bike again, where you are (the board goes under your arm and the bike is wherever you are; nobody has to walk back for it).
     stop() {
       if (!b) return;
@@ -101,7 +113,7 @@ export function createSkating({ scene, world, bike, bikeMesh, state, who, rumble
     frame(dt, input, pad) {
       bikeMesh().visible = false;
       const tricks = [], K = state.skate;
-      const C = can(), was = ground.lift;
+      const C = can(), was = ground.lift, up = !!(input.push || input.pop); b.sure = C.sure; b.bounces = C.bounce; b.upNow = !!C.up && !!b.fall && up && !upWas; upWas = up;
       ground.lift = clamp(was + (C.hover ? 1 : -1) * dt * 0.4, 0, LIFT);      // up off its wheels, or down onto them, in a third of a second
       if (!b.air && !b.fall) b.alt += ground.lift - was;
       if (C.boost && C.hover && input.push && !b.air && !b.fall && !b.rail && !b.out) { const v = speed(b), a = v > 0.5 ? b.chi : b.h; if (v < FLAT_OUT) { b.vx += Math.sin(a) * SHOVE * dt; b.vz += Math.cos(a) * SHOVE * dt; } S.shoving = true; } else S.shoving = false;
@@ -130,6 +142,9 @@ export function createSkating({ scene, world, bike, bikeMesh, state, who, rumble
             const h = e.hooked; K.slides++; sound.hook(clamp(b.off / 0.4, 0, 1)); kick = Math.max(kick, clamp(b.off / 0.35, 0.2, 1));
             if (h.feet > 8 && h.meant) tricks.push([1, `${h.kind === '180' ? '180 slide' : h.kind === 'check' ? 'Check' : `${h.heel ? 'Heelside' : 'Toeside'} ${h.glove ? 'glove down' : 'stand-up'}`}, ${Math.round(h.feet)} ft`]);
           }
+          if (e.land) { if (e.land.drop > FALLS.drop) took('drops'); if (C.run) stomp?.land(() => { if (b) S.push(runOut(e.land.down)); }); }
+          if (e.bump > FALLS.hard || e.fall === 'kerb') took('hits');
+          if (e.fall) took('falls');
           if (e.fall) { sound.fall(); kick = 1; say(SAID[e.fall] ?? 'Down', 2.2); }
         }
       }

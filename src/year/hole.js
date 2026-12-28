@@ -13,7 +13,7 @@ import { MIRROR } from '../looks.js';
 import { water } from '../water/kit.js';
 import { gravel, shovel } from '../water/things.js';
 import { people, yours as island, PEOPLE, COAT } from './kit.js';
-import { EVE, HOLE, LIST2, APRIL } from './words.js';
+import { HOLE, LIST2, APRIL } from './words.js';
 
 const PI = Math.PI, MARCH = 0.6, PIMS = normalise({ ...buildFor('antelope'), cargo: 'none', bars: 'nitto-b352-albatross' });
 export const rider = { who: COAT, mark: null };
@@ -60,6 +60,6 @@ export function steps(D) {
     E2.shut = true; S.wide(true); const eye = q.cam(-2.6, 1.5, -3.6, at), up = V(p.x, y + 0.4, p.z); S.par(S.fade(0, 0.6)); yield* S.shot([eye, up, 40], [eye.clone().add(V(0, 5, 3)), V(p.x, y + 1, p.z - 6), 46], 8); yield* S.fade(1, 1.4);
   }
 
-  function* after() { island(D, { list: () => HOLE.left[0].replace('Hal: ', ''), shop: EVE.shop, book: 'So far: people can be got out. The next chapter is for the next train' }); town(); water(D).hole(P.puddle); D.place(-124.5, 126, 0); yield* D.free(function* () { const bed = P.stand; D.goal(APRIL.goal, bed); S.par((function* () { yield* S.wait(1); S.say(APRIL.say, 6); })()); yield* D.taken(bed, APRIL.bed, 7); D.goal(null); }, { hour: 17, month: MARCH }); yield* S.fade(1, 0.8); }
+  function* after() { island(D, { list: () => HOLE.left[0].replace('Hal: ', ''), shop: HOLE.shop, book: 'So far: people can be got out. The next chapter is for the next train' }); town(); water(D).hole(P.puddle); D.place(-124.5, 126, 0); yield* D.free(function* () { const bed = P.stand; D.goal(APRIL.goal, bed); S.par((function* () { yield* S.wait(1); S.say(APRIL.say, 6); })()); yield* D.taken(bed, APRIL.bed, 7); D.goal(null); }, { hour: 17, month: MARCH }); yield* S.fade(1, 0.8); }
   return [{ id: 'home', run: home }, { id: 'lane', run: lane }, { id: 'look', run: look }, { id: 'after', run: after }];
 }
