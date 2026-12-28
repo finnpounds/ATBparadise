@@ -3,7 +3,7 @@
 // Whetstone's come to an edge, Nobbut's are stepped, Tizzy & Hush's flanges are scalloped, Perpetua's are cut like a fan, a Violet Hour hub is a thigh bone.
 // This file only makes functions and numbers when it loads, for the reason setlooks.js gives.
 import * as THREE from 'three';
-import { turned, box, discX, put, isFine } from './partMesh.js';
+import { turned, box, discX, put, rod, loft, isFine } from './partMesh.js';
 import { cut } from './houses.js';
 
 const TAU = Math.PI * 2, at2 = (a, r) => [Math.cos(a) * r, Math.sin(a) * r], n0 = (a, b) => (isFine() ? a : b);
@@ -32,7 +32,34 @@ const blades = (n, half, sweep, pow = 1, twin = 1) => ({ r1, r2 }) => Array.from
 const vee = arm => ({ look: {}, vee: arm });
 const P = (X, s, pts) => pts.map(([x, y]) => [X(s * x), y]);
 
+// ---- Stems ---- secs: [along, 0 the steerer and 1 the bar, width, height] in mm; sq: 2 is an oval, 8 a bar of square stock, 1.3 a diamond; r: the upright's radius on a quill;
+// arch: how far the middle is lifted, mm; extra(o, e): what is on it.
+const neckOf = ({ secs, sq = 2.4, r = 15.6, top: H = 19.5, arch = 0, lid = null, extra = null }) => ({ look: {}, neck(o) {
+  const { g, M, part, c, at, top, neck, axis, side, out } = o, down = side.clone().cross(out).normalize(), e = (t, k = 0) => at(top.clone().lerp(neck, t), down, -(arch * Math.sin(Math.PI * Math.min(1, Math.max(0, t))) + k) / 1000);
+  if (part.kind === 'quill') { rod(g, c, r / 1000, at(top, axis, -0.0235), at(top, axis, H / 1000), n0(24, 12)); if (lid) rod(g, M(lid), r / 1000 + 0.0005, at(top, axis, H / 1000), at(top, axis, H / 1000 + 0.0026), n0(24, 12), r / 1000 - 0.0016); const y = H / 1000 + (lid ? 0.0026 : 0); rod(g, M(0x1b1c1f), 0.0062, at(top, axis, y - 0.001), at(top, axis, y + 0.0004), 12); rod(g, M(0x9a9da3), 0.0036, at(top, axis, y - 0.001), at(top, axis, y + 0.0008), 6); }
+  loft(g, c, secs.map(([t, w, h]) => [e(t), w / 1000, h / 1000]), side, sq, n0(24, 12), 0.12);
+  if (extra) extra({ ...o, down, e });
+} });
+const hoop = ({ g, M, side, e }, t, w, h, col, sq, wide = 0.012) => loft(g, M(col), [[e(t - wide), w / 1000, h / 1000], [e(t + wide), w / 1000, h / 1000]], side, sq, n0(24, 12), 0.03);
+
+// ---- Headsets ---- rows: rings of [up the cup, out past the head tube, half their height, colour or null for the part's own] in mm; the bottom cup gets those marked below too
+const pots = (rows, sides = 0) => ({ look: {}, cups({ M, m, top, bottom, r }) { for (const [y, k, h, col, low] of rows) for (const [o, s] of low ? [[top, 1], [bottom, -0.7]] : [[top, 1]]) { const a = y * s / 1000, q = r + k / 1000, w = h / 1000, b = Math.min(0.0006, w * 0.4); turned(o, col ? M(col) : m, [[a - w, r - 0.004], [a - w, q - b], [a - w + b, q], [a + w - b, q], [a + w, q - b], [a + w, r - 0.004]], [0, 0, 0], sides || n0(30, 14), [0, 0, Math.PI / 2]); } } });
+
 export const bits = () => ({
+  // Stems
+  fencepost: neckOf({ secs: [[0.02, 29, 34], [1.04, 29, 31]], sq: 9, extra: o => { for (const t of [0.3, 0.72]) hoop(o, t, 30.4, 34.4, 0x55585e, 9); } }),                    // square stock, wired twice round
+  woodpecker: neckOf({ secs: [[0.08, 27, 31], [0.4, 18, 22], [0.75, 21, 24], [1.03, 34, 33]], arch: 5, extra: o => hoop(o, 0.42, 19.4, 23.4, 0xb3362c, 2.4, 0.03) }),
+  asap: neckOf({ secs: [[0.02, 27, 35], [0.5, 25, 27], [1.05, 30, 31]], sq: 3.4, extra: ({ g, M, e }) => { for (const t of [0.42, 0.52, 0.62]) rod(g, M(0xc8412f), 0.0012, e(t - 0.03, 14.2), e(t + 0.03, 14.2), 6); } }),
+  shove: neckOf({ secs: [[0.02, 29, 36], [0.35, 27, 30], [0.7, 22, 23], [1.05, 26, 26]], sq: 2.1 }),                                                                              // all its weight at the back
+  potluck: neckOf({ secs: [[0.02, 28, 34], [1.05, 28, 30]], sq: 2.05, lid: 0xe2e5ea, extra: o => { hoop(o, 0.2, 30, 34, 0xe2e5ea, 2.05, 0.01); hoop(o, 0.84, 30, 32, 0xe2e5ea, 2.05, 0.01); } }),
+  ribeye: neckOf({ secs: [[0.02, 14, 38], [0.5, 9, 28], [1.05, 26, 30]], sq: 4, extra: ({ g, c, e, side }) => { for (const k of [-1, 1]) loft(g, c, [[e(0.04, k * 18), 0.029, 0.0052], [e(0.5, k * 13.6), 0.025, 0.0048], [e(1.02, k * 13.6), 0.029, 0.0052]], side, 5, n0(18, 10), 0.1); } }),      // an I-beam, thick at the ends
+  level: neckOf({ secs: [[0.08, 32, 34], [0.3, 28, 30], [0.75, 28, 30], [1.03, 38, 34]], sq: 7, extra: ({ g, M, e, side, at }) => { for (const s of [-1, 1]) rod(g, M(0x3a3d43), 0.0042, at(e(0.52), side, s * 0.0134), at(e(0.52), side, s * 0.0143), n0(18, 10)); rod(g, M(0xb9d46a), 0.0028, e(0.4, 14.4), e(0.64, 14.4), 10); for (const t of [0.49, 0.55]) rod(g, M(0x2a2c31), 0.00295, e(t, 14.4), e(t + 0.008, 14.4), 10); } }),   // with a vial in the top of it
+  corners: neckOf({ secs: [[0.08, 34, 38], [0.4, 32, 36], [0.7, 33, 36], [1.03, 38, 36]], sq: 1.45 }),
+  usher: neckOf({ secs: [[0.08, 30, 34], [0.35, 23, 25], [0.65, 24, 25], [1.03, 38, 32]], sq: 2.8, arch: -3.5 }),
+  vin: neckOf({ secs: [[0.02, 26, 31], [0.16, 25, 27], [0.55, 20, 20], [0.86, 23, 23], [1.04, 32, 31]], sq: 2.05, r: 14.6, extra: o => { for (const t of [0.24, 0.32]) hoop(o, t, 26 - t * 8, 27.4 - t * 10, 0xe2e5ea, 2.05, 0.012); } }),                                                    // the foot of a glass
+  // Headsets
+  queen: pots([[3.9, 5.2, 2.1, null, 1]], 6), evening: pots([[3, 2.2, 1.2, null, 1]]), morning: pots([[2, 2.4, 0.5, 0xe2e5ea, 1], [4.4, 2.4, 0.5, 0xe2e5ea, 1]]),
+  petit: pots([[1.4, 1.8, 0.5, null, 1], [2.8, 2.4, 0.5, null, 1], [4.2, 3, 0.5, null, 1]]), table: pots([[3, 3.2, 1.8, null, 1], [3, 3.5, 0.4, 0x7d2b3f, 1]]), first: pots([[3, 3.8, 0.9, 0xb9bec6, 1]], 8), winks: pots([[2.2, 2.4, 0.4, 0x8b9098, 1], [3.6, 2.4, 0.4, 0x8b9098, 1]]), winters: pots([[1.2, 2.2, 0.35, 0x8b9098, 1], [2.3, 2.5, 0.35, 0x8b9098, 1], [3.4, 2.7, 0.35, 0x8b9098, 1], [4.5, 2.5, 0.35, 0x8b9098, 1], [5.6, 2.2, 0.35, 0x8b9098, 1]]),    // a hundred rings, or five
   apiary: { ...shell({ prof: [[-0.96, 16], [-0.7, 14.6], [-0.5, 13], [0.5, 13], [0.7, 14.6], [0.96, 16]], sides: 6, edge: (q, r) => r - 0.0011 * Math.abs(Math.sin(q * 3)), rings: [[-0.72, 15.4, 0.7], [0.72, 15.4, 0.7]] }) },
   whetHub: shell({ prof: [[-0.96, 18], [-0.05, 9.4], [0.05, 9.4], [0.96, 18]], sides: 8, thick: 0.003 }),
   nobbut: { ...shell({ prof: [[-0.96, 18.6], [-0.66, 18.6], [-0.62, 15.4], [-0.34, 15.4], [-0.3, 12.8], [0.3, 12.8], [0.34, 15.4], [0.62, 15.4], [0.66, 18.6], [0.96, 18.6]], thick: 0.0032 }),      // turned down in steps, no softening
@@ -89,6 +116,9 @@ function wing(g, c, s, boss, tip, eye, w, slot = null, ink = null, bow = 0) {
 
 const all = (house, ...ids) => ids.map(id => [id, house]);
 export const BITS_OF = [
+  ...all('fencepost', 'syncros-cattle-prod'), ...all('woodpecker', 'syncros-hammerhead'), ...all('asap', 'answer-atac'), ...all('shove', 'ritchey-force'), ...all('potluck', 'salsa-moto'), ...all('ribeye', 'tioga-t-bone'), ...all('level', 'thomson-elite-x4', 'thomson-elite-x4-short'), ...all('corners', 'ritchey-4-axis'), ...all('usher', 'salsa-guide'),
+  ...all('vin', 'velo-orange-quill-31', 'velo-orange-threadless', 'velo-orange-threadless-1', 'velo-orange-threadless-26'),
+  ...all('queen', 'chris-king-gripnut', 'chris-king-gripnut-1', 'chris-king-gripnut-1-red', 'chris-king-nothreadset', 'collab-queen-brown'), ...all('evening', 'tange-levin'), ...all('morning', 'tange-passage'), ...all('petit', 'stronglight-a9'), ...all('table', 'velo-orange-grand-cru-threaded'), ...all('first', 'dia-compe-aheadset-1'), ...all('winks', 'cane-creek-40'), ...all('winters', 'cane-creek-110'),
   ...all('apiary', 'chris-king-classic', 'chris-king-iso-disc', 'collab-worker-persimmon'), ...all('whetHub', 'white-industries-mi5', 'white-industries-xmr', 'white-industries-eno-eccentric'), ...all('nobbut', 'hope-pro-4', 'hope-pro-2-evo', 'hope-fatsno-177', 'hope-fatsno-197', 'collab-din-heather', 'hope-tech-3-e4', 'hope-tech-4-v4'),
   ...all('nabenHub', 'dt-swiss-350', 'dt-swiss-350-boost', 'dt-swiss-350-big-ride'), ...all('petal', 'onyx-vesper', 'industry-nine-hydra', 'tizzy-last-word-hub'), ...all('plainHub', 'formula-flip-flop'), ...all('fan', 'phil-wood-track', 'phil-wood-touring-135', 'phil-wood-disc-135', 'perpetua-hand-me-down-hub'), ...all('dame', 'normandy-high-flange'), ...all('tough', 'surly-ultra-new-135'), ...all('mitten', 'salsa-mukluk-177'), ...all('femur', 'ringle-super-bubba-boost'),
   ...all('alp03', 'shimano-xt-m755-disc'), ...all('alp15c', 'shimano-xt-m8000-disc'), ...all('alp19c', 'shimano-xt-m8120'), ...all('basin', 'shimano-mt200'), ...all('marble', 'avid-bb7-mtb', 'avid-bb7-road'), ...all('bigred', 'hayes-mag'), ...all('bailiwick', 'hayes-dominion-a4'),

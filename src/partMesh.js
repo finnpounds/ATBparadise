@@ -2576,7 +2576,7 @@ export function stem(part, M, { top = v(0, 0, 0), clamp = v(0, 0.02, 0.1), axis 
   const bolt = (p, d, r = 0.0032) => { rod(g, steel, r, p, at(p, d, 0.003), 6); rod(g, dark, r * 0.5, at(p, d, 0.0028), at(p, d, 0.0032), 6); };
   if (part.kind === 'quill') {
     const { make = 'welded', bolts = 1, cap, hanger } = STEM[pid(part)] ?? {}, forged = make === 'forged', q = part.steerer === 1 ? 0.0111 : 0.0127;   // the quill's radius: 22.2 or 25.4 mm
-    const neck = at(clamp, out, -barR * 0.8), e = t => top.clone().lerp(neck, t), m = forged || make === 'tube' ? c : M(SILVER);
+    const neck = at(clamp, out, -barR * 0.8), e = t => top.clone().lerp(neck, t), m = forged || make === 'tube' || own?.neck ? c : M(SILVER);
     rod(g, m, q, at(head, axis, -0.01), at(top, axis, -0.012), 14);                                  // the quill, down into the steerer
     if (!headset) rod(g, steel, 0.017, head, at(head, axis, 0.012), 12);                            // headset locknut (the bike draws its own headset)
     const lid = d => { rod(g, dark, 0.0062, at(top, axis, d - 0.001), at(top, axis, d + 0.0004), 12); rod(g, steel, 0.0036, at(top, axis, d - 0.001), at(top, axis, d + 0.0008), 6); };   // the expander bolt in its recess
@@ -2625,7 +2625,7 @@ export function stem(part, M, { top = v(0, 0, 0), clamp = v(0, 0.02, 0.1), axis 
     }
   } else {
     const h = 0.04, big = part.clamp > 30;
-    if (!adapter) rod(g, steel, 0.0145, head, top.clone().addScaledVector(axis, h / 2 + 0.006), 12);              // the steerer, up through the stem
+    if (!adapter) rod(g, steel, 0.0145, head, top.clone().addScaledVector(axis, h / 2 + 0.005), 12);              // the steerer, up through the stem
     if (!headset) for (let k = 0; k < 2; k++) rod(g, dark, 0.017, head.clone().lerp(top, 0.3 + k * 0.3), head.clone().lerp(top, 0.3 + k * 0.3).addScaledVector(axis, 0.008), 12);   // spacers (the bike draws its own)
     rod(g, c, 0.019, top.clone().addScaledVector(axis, -h / 2), top.clone().addScaledVector(axis, h / 2), 14);   // the clamp round the steerer
     rod(g, dark, 0.016, top.clone().addScaledVector(axis, h / 2), top.clone().addScaledVector(axis, h / 2 + 0.006), 12);   // top cap
