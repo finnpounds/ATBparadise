@@ -20,6 +20,11 @@ export const FP = { pitch: -0.5, fov: 90 };   // the first-person gaze below lev
 const KEEP = 0.12;                            // s a hop asked for in the air is kept
 const smooth = (a, b, v) => { const k = Math.max(0, Math.min(1, (v - a) / (b - a))); return k * k * (3 - 2 * k); };
 
+// A gear you shifted yourself, felt in the controller (Finn, 2026-12-28: "a little controller haptic feedback when you shift could be nice. just a little"):
+// strong, weak, ms. A click for a shifter with clicks, softer for a friction lever as each cog goes by, a little deeper for the front. The automatic is silent.
+// Guesses, not felt by Finn. Under 0.3 an iPad or iPhone leaves it out (ridehands.js).
+const SHIFT_FELT = { click: [0, 0.38, 35], friction: [0, 0.3, 28], front: [0.14, 0.38, 45] };
+
 export function createRiding({ bike, camera, world, sound, settings, feel, rumble, dial = null }) {
   let clock = 0, hopKept = -1, shifts = 0, missed = 0, landed = 0, wasDown = true;
   let shelterAt = [Infinity, 0], shelterGoal = 1;
@@ -85,7 +90,7 @@ export function createRiding({ bike, camera, world, sound, settings, feel, rumbl
     // rails: on the rail bike's cart the tyres are off the ground.
     heard(i, dt, { pad = null, rails = false } = {}) {
       sound.update(rails ? Object.create(bike, { grounded: { value: false } }) : bike, i, bike.tune, dt);
-      if (bike.shifts !== shifts) { shifts = bike.shifts; if (bike.tune.byFeel && !bike.auto) rumble(pad, 0, 0.22, 24); sound.shift(bike.shiftedFront, 1 - (bike.tune.shiftTime - 0.06) / 0.5, !bike.auto, bike.shiftedUp); }
+      if (bike.shifts !== shifts) { shifts = bike.shifts; if (!bike.auto) rumble(pad, ...(bike.shiftedFront ? SHIFT_FELT.front : bike.tune.byFeel ? SHIFT_FELT.friction : SHIFT_FELT.click), true); sound.shift(bike.shiftedFront, 1 - (bike.tune.shiftTime - 0.06) / 0.5, !bike.auto, bike.shiftedUp); }
       if (bike.missed !== missed) { missed = bike.missed; sound.deadClick(); }
       if (bike.shiftsDone !== landed) { landed = bike.shiftsDone; sound.shiftLand(bike.shiftedFront, bike.shiftedUp); }   // the chain lands when the cranks have brought it round
       dial?.(bike, dt);

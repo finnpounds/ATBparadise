@@ -236,6 +236,6 @@ Handling, power, brakes, skids, berms as ridden, rocks, logs, wind, carrying, th
   - `check.mjs`, "Hub gears, coaster brakes", measures all of it.
 - **Friction shifting and trailers** (Finn, 2026-12-28: "Yes, please add all those"; guesses, not felt by Finn).
   - **Friction** (`byFeel` in tune.js: any back shifter with no clicks, or run in friction mode): a tap is one cog, as ever. Held 0.32 s the lever runs on, a cog every 0.13 s, so the whole cassette goes by in one push (`SWEEP`, physics.js). Then the thumb
-    settles it: for up to a second of pedaling the chain rustles (sound.js) and the bike loses up to 6% (`trim`), less with a fine ratchet. The controller ticks once a cog. Holding does nothing with shifters that click.
+    settles it: for up to a second of pedaling the chain rustles (sound.js) and the bike loses up to 6% (`trim`), less with a fine ratchet. The controller ticks once a cog ("Shifts you can feel", controls.md). Holding does nothing with shifters that click.
   - **A trailer** (towing.js, called by riding.js after the physics, so every story has it): its wheels are dragged along by the back axle, so it cuts corners, comes round late and folds up if you back into it. It adds its weight, takes 16% off a hop, and
     rules out tailwhips and flips.
