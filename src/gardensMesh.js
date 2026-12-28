@@ -20,12 +20,13 @@ const kindOf = id => GROWN[id] ?? LOW[id], more = (id, y) => ({ kind: kindOf(id)
 const geo = (pos, col) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); if (col) g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); g.computeBoundingSphere(); return g; };
 
 // What stands in Perennial, lit from inside by `glow`: its own colour, warmer.
-const GLOW = { value: 0 };
+// After dark (Finn, 2026-12-28: "for lighting at night, think swedish/danish hygge"): small and low and all one gold, windowlight.js's, with dark between.
+const GLOW = { value: 0 }, gold = k => [k, 0.4 * k, 0.085 * k], AIR = [1, 0.5, 0.16];
 function litInside() {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide });
   m.onBeforeCompile = function (s, r) {
     THREE.Material.prototype.onBeforeCompile.call(this, s, r);                    // sky.js gives every material the light there
-    s.uniforms.gardenGlow = GLOW; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float gardenGlow;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += vColor.rgb * gardenGlow * vec3( 1.0, 0.86, 0.6 );');
+    s.uniforms.gardenGlow = GLOW; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float gardenGlow;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += vColor.rgb * gardenGlow * vec3( 1.0, 0.74, 0.42 );');
   };
   return m;
 }
@@ -49,7 +50,7 @@ function hullMesh() {
   const pane = [], tint = []; const add = (a, b, c, d, n) => { const k = 0.82 + 0.3 * hash(n), col = new THREE.Color(0xc4e2dc).multiplyScalar(k); pane.push(...a, ...b, ...c, ...a, ...c, ...d); for (let i = 0; i < 6; i++) tint.push(col.r, col.g, col.b); };
   for (let i = 0; i < N; i++) for (const s of [-1, 1]) for (let k = 0; k < 5; k++) { const a = skin(i / N, KS[k], s), b = skin((i + 1) / N, KS[k], s), c = skin((i + 1) / N, KS[k + 1], s), d = skin(i / N, KS[k + 1], s); s > 0 ? add(a, d, c, b, i * 7 + k * 3.3) : add(a, b, c, d, i * 5 + k * 2.1); }
   for (const [t, k, s] of ends) { const p = skin(t, KS[k], s), q = skin(t, KS[k + 1], s), f = P => { const c = Math.min(dw / Math.max(1e-3, Math.abs(P[0])), dh / Math.max(1e-3, P[1]), 1); return [P[0] * c, P[1] * c, P[2]]; }; add(p, q, f(q), f(p), t * 9 + k * 1.7 + s); }
-  const glass = new THREE.Mesh(geo(pane, tint), new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, transparent: true, opacity: 0.26, side: THREE.DoubleSide, depthWrite: false, emissive: 0xffb45a, emissiveIntensity: 0 })); glass.renderOrder = 3; root.add(glass);
+  const glass = new THREE.Mesh(geo(pane, tint), new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, transparent: true, opacity: 0.26, side: THREE.DoubleSide, depthWrite: false, emissive: 0xff9c3c, emissiveIntensity: 0 })); glass.renderOrder = 3; root.add(glass);
   // Inside: boards underfoot, the beds in their timber, each with what the island it is from has for earth.
   for (let i = 0; i < 40; i++) { const z = -L / 2 + (i + 0.5) * L / 40, w = Math.abs(z) < HULL.bay ? 3.9 : HULL.way; box(inn, w * 2, 0.06, L / 40 - 0.03, shade(0xa98a62, 0.88 + 0.2 * hash(i)), 0, -0.02, z); }
   for (const [n, B] of BEDS.entries()) {
@@ -67,20 +68,20 @@ function hullMesh() {
   const bulbs = [], LAMPS = [-9.4, -5.6, -1.9, 1.9, 5.6, 9.2]; for (const [i, v] of LAMPS.entries()) { const y = highAt((v + 12) / 24), drop = 1.15 + 0.35 * (i % 2); rod(inn, [0, y - 0.1, v], [0, y - drop, v], 0.012, IRON, 4); bulbs.push(new THREE.IcosahedronGeometry(0.23, 1).translate(0, y - drop - 0.2, v)); tube(inn, 0.05, 0.09, 0.08, IRON, 0, y - drop + 0.02, v, 6); }
   const lamp = new THREE.Mesh(merge(bulbs), new THREE.MeshBasicMaterial({ color: CREAM })); root.add(lamp);
   signs.add('PERENNIAL', 'of Ardmore', CREAM, GREEN, 2.5, 0.62, 0, dh + 0.62, -L / 2 - 0.12, PI); signs.add('PERENNIAL', '', CREAM, GREEN, 1.7, 0.32, 0, dh + 0.32, L / 2 + 0.12, 0);
-  bakeFlat(out); bakeFlat(inn); const inside = litInside(); for (const m of inn.children) { m.material = inside; m.castShadow = true; m.receiveShadow = true; } for (const m of out.children) m.receiveShadow = true; const board = signs.mesh(); board.material.emissive = new THREE.Color(0xffd9a0); board.material.emissiveMap = board.material.map; board.material.emissiveIntensity = 0; root.add(board);
+  bakeFlat(out); bakeFlat(inn); const inside = litInside(); for (const m of inn.children) { m.material = inside; m.castShadow = true; m.receiveShadow = true; } for (const m of out.children) m.receiveShadow = true; const board = signs.mesh(); board.material.emissive = new THREE.Color(0xffc070); board.material.emissiveMap = board.material.map; board.material.emissiveIntensity = 0; root.add(board);
   // The rain that comes when the cord is pulled.
   const drops = new Float32Array(260 * 6), wet = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(drops, 3)), new THREE.LineBasicMaterial({ color: 0xdcecf0, transparent: true, opacity: 0.55 })), D = Array.from({ length: 260 }, (_, i) => { const v = -11 + 22 * hash(i + 0.3), t = (v + 12) / 24; return { v, u: (hash(i * 1.7) * 2 - 1) * widthAt(t) * 0.86, top: highAt(t) * 0.9, at: hash(i * 2.9) * 4 }; });
   for (const q of D) q.top *= Math.sqrt(Math.max(0.2, 1 - (q.u / widthAt((q.v + 12) / 24)) ** 2)); wet.visible = false; wet.frustumCulled = false; root.add(wet);
   // The light it throws on the grass, and round its lamps.
-  const spill = pools([-9, -5, -1, 3, 7].flatMap(v => [-1, 1].map(s => { const [x, z] = hullAt(s * (widthAt((v + 12) / 24) + 1.3), v); return { x, z, r: 8.5, color: [0.1, 0.05, 0.02] }; })).concat([-1, 1].map(e => { const [x, z] = hullAt(0, e * 15); return { x, z, r: 6, color: [0.11, 0.055, 0.02] }; })), (x, z) => world.height(x, z, false));
+  const spill = pools([-9, -5, -1, 3, 7].flatMap(v => [-1, 1].map(s => { const [x, z] = hullAt(s * (widthAt((v + 12) / 24) + 1.3), v); return { x, z, r: 8.5, color: gold(0.12) }; })).concat([-1, 1].map(e => { const [x, z] = hullAt(0, e * 15); return { x, z, r: 6, color: gold(0.13) }; })), (x, z) => world.height(x, z, false));
   spill.material.polygonOffsetFactor = -0.5; spill.material.polygonOffsetUnits = -2;      // (or it shows through the floor from inside)
-  const halo = halos(LAMPS.map((v, i) => { const y = highAt((v + 12) / 24) - 1.35 - 0.35 * (i % 2), [x, z] = hullAt(0, v); return { x, y: H.y + y, z, r: 2.6, color: [1, 0.72, 0.38], drop: 0, time: i }; }));
+  const halo = halos(LAMPS.map((v, i) => { const y = highAt((v + 12) / 24) - 1.35 - 0.35 * (i % 2), [x, z] = hullAt(0, v); return { x, y: H.y + y, z, r: 2.6, color: AIR, drop: 0, time: i }; }));
   const A = new THREE.Color(), B = new THREE.Color(); let who = null;
   return {
     root, more: [spill, halo], inside, wet, plants: () => BEDS.flatMap((_, i) => potted(i).map(([u, v, s, id]) => { const deep = (Math.abs(u) - HULL.way) / (widthAt((v + 12) / 24) - HULL.way); return [...hullAt(u, v), s, id, more(id, H.y + HULL.bed - 0.02 + 0.2 * deep)]; })),
     // Whoever works in there has the light on them too.
     lit(me) { const m = me.material, q = m.clone(); if (Object.hasOwn(m, 'onBeforeCompile')) { q.onBeforeCompile = m.onBeforeCompile; q.customProgramCacheKey = m.customProgramCacheKey; } me.material = q; who = q; },
-    look(night, day) { const e = clamp((night - 0.3) / 0.4); who?.emissive?.setRGB(0.2 * e, 0.13 * e, 0.07 * e); GLOW.value = 1.15 * e; glass.material.opacity = 0.28 - 0.1 * e; glass.material.emissiveIntensity = 0.75 * e; board.material.emissiveIntensity = 0.6 * e; lamp.material.color.copy(A.setHex(CREAM)).multiplyScalar(0.35 + 0.65 * day).lerp(B.setHex(0xffdc9c), e); spill.userData.light(Array(12).fill(e)); halo.userData.light(Array(6).fill(e)); },
+    look(night, day) { const e = clamp((night - 0.3) / 0.4); who?.emissive?.setRGB(0.2 * e, 0.13 * e, 0.07 * e); GLOW.value = 1.15 * e; glass.material.opacity = 0.28 - 0.1 * e; glass.material.emissiveIntensity = 0.75 * e; board.material.emissiveIntensity = 0.6 * e; lamp.material.color.copy(A.setHex(CREAM)).multiplyScalar(0.35 + 0.65 * day).lerp(B.setHex(0xffc266), e); spill.userData.light(Array(12).fill(e)); halo.userData.light(Array(6).fill(e)); },
     rain(t) { wet.visible = t > 0; if (!wet.visible) return; for (let i = 0; i < D.length; i++) { const q = D[i], y = q.top - ((t * 6.5 + q.at * 3) % q.top), k = i * 6; drops[k] = drops[k + 3] = q.u; drops[k + 1] = y; drops[k + 4] = y - 0.28; drops[k + 2] = drops[k + 5] = q.v; } wet.geometry.attributes.position.needsUpdate = true; wet.material.opacity = 0.55; },
     snow() {},
   };
@@ -119,13 +120,13 @@ function ringMesh() {
   const bulbs = [], posts = LANTERNS.map(i => { const [x, z] = lanternAt(i), h = y(x, z); rod(g, [x, h - 0.1, z], [x, h + 1.15, z], 0.035, IRON, 6); tube(g, 0.05, 0.19, 0.12, IRON, x, h + 1.52, z, 6); tube(g, 0.13, 0.13, 0.04, IRON, x, h + 1.16, z, 6); bulbs.push(new THREE.CylinderGeometry(0.1, 0.1, 0.27, 6).translate(x, h + 1.32, z)); return { x, y: h + 1.32, z }; });
   // The seat round the tree, six-sided, looking out over the year; and the board, on two posts.
   for (const q of O.seats) { const s = group(g, q.x, q.y - 0.45, q.z, q.a); box(s, 1.75, 0.07, 0.46, TIMBER, 0, 0.44, 0); for (const e of [-0.6, 0.6]) box(s, 0.09, 0.44, 0.36, DARK, e, 0.21, 0); box(s, 1.45, 0.4, 0.05, TIMBER, 0, 0.78, -0.24, -0.16); }
-  const D = departures(); { const { x, z, a, y: h } = O.board, q = group(g, x, h, z, a); for (const e of [-1.32, 1.32]) { box(q, 0.12, 2.5, 0.12, DARK, e, 1.2, 0); } box(q, 2.6, 1.56, 0.1, GREEN, 0, 1.62, 0); box(q, 3, 0.1, 0.62, GREEN, 0, 2.52, 0, 0.12); for (const e of [0, 1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(2.45, 1.43), new THREE.MeshLambertMaterial({ map: D.map, emissive: 0xffffff, emissiveMap: D.map, emissiveIntensity: 0.12 })); m.position.set(x + Math.sin(a) * (e ? -0.06 : 0.06), h + 1.62, z + Math.cos(a) * (e ? -0.06 : 0.06)); m.rotation.y = a + e * PI; root.add(m); (D.faces ??= []).push(m.material); } }
+  const D = departures(); { const { x, z, a, y: h } = O.board, q = group(g, x, h, z, a); for (const e of [-1.32, 1.32]) { box(q, 0.12, 2.5, 0.12, DARK, e, 1.2, 0); } box(q, 2.6, 1.56, 0.1, GREEN, 0, 1.62, 0); box(q, 3, 0.1, 0.62, GREEN, 0, 2.52, 0, 0.12); for (const e of [0, 1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(2.45, 1.43), new THREE.MeshLambertMaterial({ map: D.map, emissive: 0xffc070, emissiveMap: D.map, emissiveIntensity: 0.12 })); m.position.set(x + Math.sin(a) * (e ? -0.06 : 0.06), h + 1.62, z + Math.cos(a) * (e ? -0.06 : 0.06)); m.rotation.y = a + e * PI; root.add(m); (D.faces ??= []).push(m.material); } }
   { const a = monthAngle(0) + 2.1 / R.edge, [x, z] = ringAt(a, R.edge - 0.2), h = y(x, z); for (const e of [-0.8, 0.8]) rod(g, [x + Math.cos(O.a0) * e, h - 0.1, z - Math.sin(O.a0) * e], [x + Math.cos(O.a0) * e, h + 1.35, z - Math.sin(O.a0) * e], 0.05, DARK, 6); signs.add('ONCE AROUND', 'a garden, by the month', CREAM, GREEN, 1.9, 0.62, x, h + 1.05, z, O.a0, 0, 0, true); }
   bakeFlat(g); for (const m of g.children) m.castShadow = m.receiveShadow = true; const board = signs.mesh(); board.material.side = THREE.DoubleSide; root.add(board);
-  const lamp = new THREE.Mesh(merge(bulbs), new THREE.MeshBasicMaterial({ color: CREAM })), spill = pools(posts.map(p => ({ x: p.x, z: p.z, r: 4.6, color: [0.5, 0.34, 0.15] })), (x, z) => y(x, z) + 0.06), halo = halos(posts.map((p, i) => ({ ...p, r: 1.5, color: [1, 0.72, 0.38], drop: 0, time: i }))); root.add(lamp); const A = new THREE.Color(), B = new THREE.Color();
+  const lamp = new THREE.Mesh(merge(bulbs), new THREE.MeshBasicMaterial({ color: CREAM })), spill = pools(posts.map(p => ({ x: p.x, z: p.z, r: 4.6, color: gold(0.5) })), (x, z) => y(x, z) + 0.06), halo = halos(posts.map((p, i) => ({ ...p, r: 1.5, color: AIR, drop: 0, time: i }))); root.add(lamp); const A = new THREE.Color(), B = new THREE.Color();
   return {
     root, more: [spill, halo], plants: () => YEAR.flatMap((_, i) => planted(i).map(([x, z, s, id]) => [x, z, s, id, more(id, y(x, z) + 0.07)])).concat([[O.x, O.z, MAPLE[1], MAPLE[0], more(MAPLE[0], y(O.x, O.z))]]), board: D,
-    look(night, day) { const e = clamp((night - 0.35) / 0.35); lamp.material.color.copy(A.setHex(CREAM)).multiplyScalar(0.3 + 0.7 * day).lerp(B.setHex(0xffd890), e); spill.userData.light(Array(4).fill(e)); halo.userData.light(Array(4).fill(e)); for (const m of D.faces) m.emissiveIntensity = 0.1 + 0.4 * e; },
+    look(night, day) { const e = clamp((night - 0.35) / 0.35); lamp.material.color.copy(A.setHex(CREAM)).multiplyScalar(0.3 + 0.7 * day).lerp(B.setHex(0xffc266), e); spill.userData.light(Array(4).fill(e)); halo.userData.light(Array(4).fill(e)); for (const m of D.faces) m.emissiveIntensity = 0.1 + 0.4 * e; },
     snow(k) { ground.material.color.setScalar(1 + 0.6 * k); },
   };
 }
@@ -142,12 +143,19 @@ const discOf = (o, rings, n, color, lift = 0.045) => cells(o, (i, j) => { const 
 const things = k => smallPlants(k).map(([x, z, s, id]) => [x, z, s, id, more(id, world.height(x, z, false) + 0.02)]);
 function boardAt(g, signs, o, u, v, a, name, under, w = 1.6) { const [x, z] = o.at(u, v), h = world.height(x, z, false), c = Math.cos(a), s = Math.sin(a); for (const e of [-0.7, 0.7]) rod(g, [x + c * e, h - 0.1, z - s * e], [x + c * e, h + 1.15, z - s * e], 0.045, DARK, 6); signs.add(name, under, CREAM, GREEN, w, 0.5, x, h + 0.92, z, a, 0, 0, true); }
 const done = (g, signs) => { bakeFlat(g); for (const m of g.children) m.castShadow = m.receiveShadow = true; const b = signs.mesh(); b.material.side = THREE.DoubleSide; return b; };
+// Small lanterns stood on the ground, lit at dusk: [x, z] each, over y if they stand on something.
+function lanterns(g, root, at) {
+  const bulbs = at.map(([x, z, y = world.height(x, z, false)]) => { tube(g, 0.09, 0.1, 0.05, IRON, x, y + 0.03, z, 7); tube(g, 0.02, 0.11, 0.08, IRON, x, y + 0.33, z, 7); return new THREE.CylinderGeometry(0.07, 0.08, 0.24, 7).translate(x, y + 0.17, z); }), A = new THREE.Color(), B = new THREE.Color();
+  const lamp = new THREE.Mesh(merge(bulbs), new THREE.MeshBasicMaterial({ color: CREAM })), spill = pools(at.map(([x, z]) => ({ x, z, r: 2.6, color: gold(0.42) })), (x, z) => world.height(x, z, false) + 0.09), halo = halos(at.map(([x, z, y = world.height(x, z, false)], i) => ({ x, y: y + 0.17, z, r: 1.1, color: AIR, drop: 0, time: i }))); root.add(lamp);
+  return { more: [spill, halo], look(night, day) { const e = clamp((night - 0.3) / 0.35); lamp.material.color.copy(A.setHex(CREAM)).multiplyScalar(0.35 + 0.65 * day).lerp(B.setHex(0xffc266), e); for (const m of [spill, halo]) m.userData.light(Array(at.length).fill(e)); } };
+}
 function hoopsMesh() {
   const o = GARDENS.hoops, root = new THREE.Group(), g = new THREE.Group(), signs = sheet(), RIM = [0x9aa2a6, 0xb4b8b8, 0x6f7a80, 0x8a5a44], bells = []; root.add(g);
   for (let i = 0; i < HOOPS.n; i++) { const v = (i - (HOOPS.n - 1) / 2) * HOOPS.gap, [x, z] = o.at(0, v), y = world.height(x, z, false), P = k => { const a = PI * k, [X, Z] = o.at(-Math.cos(a) * HOOPS.w, v); return [X, y + HOOPS.h * Math.sin(a) ** 0.7 - (k % 1 ? 0 : 0.2), Z]; }; for (let k = 0; k < 14; k++) rod(g, P(k / 14), P((k + 1) / 14), 0.04, RIM[i % 4], 5);
     rod(g, [x, y + HOOPS.h, z], [x, y + HOOPS.h - 0.24, z], 0.01, IRON, 4); tube(g, 0.045, 0.085, 0.08, 0xc99a3a, x, y + HOOPS.h - 0.27, z, 8); bells.push(v); }
   boardAt(g, signs, o, 2.6, -HOOPS.n * HOOPS.gap / 2 - 1.6, o.a + PI, 'HOOPS', 'as fast as you like');
-  root.add(done(g, signs)); return { root, more: [], bells, plants: () => [...things('hoops'), ...creeper().map(([x, z, s, h]) => [x, z, s, 'creeper', more('creeper', world.height(x, z, false) + h)])], look() {}, snow() {} };
+  const lit = lanterns(g, root, [-5.25, -1.75, 1.75, 5.25].map((v, i) => o.at((i % 2 ? 1 : -1) * (HOOPS.w - 0.22), v * HOOPS.gap / 1.75)));
+  root.add(done(g, signs)); return { root, ...lit, bells, plants: () => [...things('hoops'), ...creeper().map(([x, z, s, h]) => [x, z, s, 'creeper', more('creeper', world.height(x, z, false) + h)])], snow() {} };
 }
 function thawMesh() {
   const o = GARDENS.thaw, root = new THREE.Group(), g = new THREE.Group(), signs = sheet(), y = (x, z) => world.height(x, z, false), Y = o.y, W = THAW.wide, WARM = [0xc8a884, 0xb89474, 0xd4b896, 0xb08a6e, 0xc09c80]; root.add(g);
@@ -159,16 +167,17 @@ function thawMesh() {
   const bulbs = [], posts = [-2, -1, 0, 1, 2].map(k => { const a = PI + k * 0.42, [x, z] = at(a, THAW.r - 0.42), h = Y + 1.32; box(g, 0.34, 0.05, 0.24, 0x8a6a54, x, h - 0.17, z, 0, o.a + a, 0); bulbs.push(new THREE.CylinderGeometry(0.08, 0.09, 0.26, 7).translate(x, h, z)); tube(g, 0.02, 0.11, 0.08, IRON, x, h + 0.17, z, 7); return { x, y: h, z }; });
   boardAt(g, signs, o, 3.2, 8, o.a, 'FIRST TO THAW', 'sit down, it is warm', 2.3);
   root.add(discOf(o, [0, 1.6, 3.4, THAW.floor, 6, 7.1], 48, (r, a) => r < THAW.floor || Math.abs(a) < 0.27 || Math.abs(a) > 1.32 ? 0xcdb28e : EARTH, 0.05)); root.add(done(g, signs));
-  const lamp = new THREE.Mesh(merge(bulbs), new THREE.MeshBasicMaterial({ color: CREAM })), spill = pools([...posts.map(p => ({ x: p.x, z: p.z, r: 3.2, color: [0.4, 0.23, 0.09] })), { x: o.x, z: o.z, r: 6, color: [0.2, 0.11, 0.045] }], (x, z) => y(x, z) + 0.05), halo = halos(posts.map((p, i) => ({ ...p, r: 1.6, color: [1, 0.68, 0.34], drop: 0, time: i }))), A = new THREE.Color(), B = new THREE.Color(); root.add(lamp);
-  return { root, more: [spill, halo], bare: true, plants: () => things('thaw'), snow() {}, look(night, day) { const e = clamp((night - 0.3) / 0.35); lamp.material.color.copy(A.setHex(CREAM)).multiplyScalar(0.35 + 0.65 * day).lerp(B.setHex(0xffd48a), e); spill.userData.light(Array(6).fill(e)); halo.userData.light(Array(5).fill(e)); } };
+  const lamp = new THREE.Mesh(merge(bulbs), new THREE.MeshBasicMaterial({ color: CREAM })), spill = pools([...posts.map(p => ({ x: p.x, z: p.z, r: 3.2, color: gold(0.42) })), { x: o.x, z: o.z, r: 6, color: gold(0.16) }], (x, z) => y(x, z) + 0.05), halo = halos(posts.map((p, i) => ({ ...p, r: 1.6, color: AIR, drop: 0, time: i }))), A = new THREE.Color(), B = new THREE.Color(); root.add(lamp);
+  return { root, more: [spill, halo], bare: true, plants: () => things('thaw'), snow() {}, look(night, day) { const e = clamp((night - 0.3) / 0.35); lamp.material.color.copy(A.setHex(CREAM)).multiplyScalar(0.35 + 0.65 * day).lerp(B.setHex(0xffc266), e); spill.userData.light(Array(6).fill(e)); halo.userData.light(Array(5).fill(e)); } };
 }
 function woodMesh() {
   const o = GARDENS.wood, root = new THREE.Group(), g = new THREE.Group(), signs = sheet(); root.add(g);
   const [q] = o.seats, s = group(g, q.x, q.y - 0.45, q.z, q.a); box(s, 1.7, 0.1, 0.42, 0xb8a48a, 0, 0.42, 0); for (const e of [-0.6, 0.6]) tube(s, 0.17, 0.19, 0.42, 0xe8e4dc, e, 0.18, 0, 7);      // a plank on two birch logs
   boardAt(g, signs, o, -1.9, -WOOD.r - 0.4, o.a + PI, 'BLUE FLOOR', 'best in May'); const floor = discOf(o, [0, 2, 4, 6, 8, 10, 12, 14, 16, WOOD.r + 0.6], 60, () => 0x4f6a38),
     path = cells(o, (i, j) => { const v = (i / 48 - 0.5) * 2 * (WOOD.r + 0.4); return [windAt(v) + (j - 1) * (0.95 + 0.16 * hash(i * 2.3 + j)), v]; }, 48, 2, () => 0xb39c78, 0.075); path.material.polygonOffsetFactor = -4;
+  const lit = lanterns(g, root, [[...o.at(windAt(3) - 2.6, 4.25)], [...o.at(windAt(-9) + 1.5, -9)], [...o.at(windAt(11) + 1.5, 11)]]);
   root.add(floor, path, done(g, signs));
-  return { root, more: [], plants: () => things('wood'), look() {}, snow(k, t) { path.material.color.setScalar(1 + 1.4 * k); const b = clamp(1 - Math.abs(t - 2.1) / 1.1); floor.material.color.setRGB(1 + 1.4 * k + 0.1 * b, 1 + 1.4 * k - 0.12 * b, 1 + 1.4 * k + 2.4 * b); } };      // (between the flowers, what the eye makes of more of them)
+  return { root, ...lit, plants: () => things('wood'), snow(k, t) { path.material.color.setScalar(1 + 1.4 * k); const b = clamp(1 - Math.abs(t - 2.1) / 1.1); floor.material.color.setRGB(1 + 1.4 * k + 0.1 * b, 1 + 1.4 * k - 0.12 * b, 1 + 1.4 * k + 2.4 * b); } };      // (between the flowers, what the eye makes of more of them)
 }
 
 // Butterflies: two triangles each, one mesh, over whatever is out.
@@ -227,14 +236,14 @@ export function createGardens(d) {
       }
       return out.sort((a, b) => a.q - b.q);
     },
-    // scene: a story's scene has the world, so nobody is out and nothing answers.
-    world(dt, scene = false) {
+    // lent: a story's scene has the world, so nobody is out and nothing answers.
+    world(dt, lent = false) {
       t += dt; const p = you(), sky = d.day(); under = false; if (wet > 0) wet -= dt;
       for (const P of parts) {
         const M = P.M, w = P.who, away = Math.hypot(camera.position.x - P.at.x, camera.position.z - P.at.z), seen = away < FAR; M.root.visible = seen; for (const o of M.more) if (!seen) o.visible = false; if (!seen) continue;
         M.look(1 - sky.day, sky.day); if (away < NEAR) grow(P); if (P.plants) P.plants.visible = away < NEAR + 20; const L = d.look(P.at.x, P.at.z); M.snow(clamp(L.snow ?? 0), L.t);
         P.fly.mesh.visible = away < 45 && !!P.air && !!P.spots && sky.day > 0.35; if (P.fly.mesh.visible) P.fly.fly(t, P.spots, sky.day);
-        if (scene) { if (w?.me) w.me.visible = false; continue; }
+        if (lent) { if (w?.me) w.me.visible = false; continue; }
         if (w) { const near = Math.hypot(w.at[0] - p.x, w.at[1] - p.z), here = near < 70; if (here && !w.me) { w.me = person({ kit: w.kit, look: w.look }); if (P.M.lit) P.M.lit(w.me); scene.add(w.me); } if (w.me) { w.me.visible = here; if (here) { w.talk = Math.max(0, (w.talk ?? 0) - dt); if (near < 6 && !w.met) { w.met = true; act(w.me, 'wave'); } if (near > 30) w.met = false; live(w.me, dt, { x: w.at[0], y: w.y, z: w.at[1], face: w.a, look: near < 6 ? [p.x, (p.y ?? w.y) + 1.5, p.z] : null, talk: w.talk > 0 }); } } }
         if (P.id === 'hull') { const [u, v] = hullIn(camera.position.x, camera.position.z); under = Math.abs(v) < HULL.L / 2 && Math.abs(u) < widthAt((v + 12) / 24); if (wet > 0 || wetWas > 0) M.rain(wet); wetWas = wet; } else if (P.id === 'hoops') chime(P, p); else if (P.id === 'ring') { round(p); const r = Math.hypot(p.x - P.at.x, p.z - P.at.z); if (riding() && (r > R.out0 + 0.8 && r < R.out1 - 0.8 || r > R.in0 + 0.8 && r < R.in1 - 0.8)) { const A = ((Math.atan2(p.x - P.at.x, p.z - P.at.z) - P.at.a0) % (PI * 2) + PI * 2) % (PI * 2), f = A % (PI / 6) * r; if (f > 1.7 && f < PI / 6 * r - 1.7 && !(t < (lap.told ?? 0))) { lap.told = t + 25; say(w, `Mind the ${MONTHS[Math.floor(A / (PI / 6)) % 12]}.`); } } }
       }
