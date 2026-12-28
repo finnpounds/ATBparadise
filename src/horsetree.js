@@ -9,7 +9,7 @@ export const TREE = { id: 'horse', name: 'Horse', magic: 'flame', skills: [
   { id: 'wall', name: 'Wall runner', say: 'Run 300 ft along walls in all.', needs: ['friend'], got: s => [Math.min(300, Math.floor(n(s, 'wall') * FT)), 300] },
   { id: 'shoes', name: 'Three horseshoes', say: 'Find three golden horseshoes, up where only a horse gets.', needs: ['wall'], got: s => [Math.min(3, Object.keys(s.horse?.shoes ?? {}).length), 3] },
   { id: 'far', name: 'Long rider', say: 'Ride five miles on horses.', needs: ['friend'], got: s => [Math.min(5, Math.floor(n(s, 'far') / MILE * 10) / 10), 5] },
-  { id: 'flame', name: 'Flaming steed', say: 'Light the other six.', needs: ['drift', 'shoes', 'far'], got: s => [TREE.skills.filter(k => k.id !== 'flame' && steedLit(s, k.id)).length, 6], gives: 'A flaming steed that comes when you whistle' },
+  { id: 'flame', own: 1, name: 'Flaming steed', say: 'Light the other six.', needs: ['drift', 'shoes', 'far'], got: s => [TREE.skills.filter(k => k.id !== 'flame' && steedLit(s, k.id)).length, 6], gives: 'A flaming steed that comes when you whistle' },
 ] };
 export const STEED = { name: 'Cinder', breed: 'flame', top: 1.15 };       // top: how much faster than an ordinary horse flat out; a guess
 export function steedLit(s, id = 'flame') { const k = TREE.skills.find(k => k.id === id), [have, need] = k.got(s); return have >= need && k.needs.every(o => steedLit(s, o)); }
