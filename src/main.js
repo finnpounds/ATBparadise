@@ -25,6 +25,8 @@ const personLook = ({ kit, look }) => [CLOTH[kit.top]?.pattern ? 0x777777 : CLOT
   SKIN[look.skin], HAIR_COLOR[look.hairColor], kit.head !== 'none' ? CLOTH[kit.head]?.color ?? null : null];
 import { shownBody } from './showing.js';
 import { FALLS, bounceOff, runOut, createWake } from './tumble.js';
+import { LINE, holdFor, catchOn, swingOn } from './slingline.js';
+import { createSlinglineMesh } from './slinglineMesh.js';
 import { startCrash, stepCrash, joint, bikeFrame, getUp, CRASH, thrown } from './ragdoll.js';
 import { createMinimap, LIFT_COLOR } from './minimap.js';
 import { freshQuiet, stepQuiet } from './quiet.js';
@@ -5274,7 +5276,7 @@ function pickPad() {
 }
 let r3Since = 0;
 function readPad() {
-  const pad = pickPad();
+  const pad = gripPad(pickPad());
   padKindSeen(pad);
   if (!pad) return null;
   if (pad.buttons.some(b => b.pressed)) touch.padUsed();   // the on-screen controls make way for a controller as it is used
@@ -6214,6 +6216,7 @@ addEventListener('keydown', e => {
     if (e.code === 'KeyG' && !e.repeat) { const m = mountNow(); if (m && (m.kind !== 'bike' || bike.auto) && mounted.raise(false)) return; }
   }
   keys[e.code] = true;
+  if (e.code === 'KeyG' && grip.air && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen()) { grip.mine = true; return; }      // off the ground, G is the line
   if (photo.busy()) { photo.key(e); if (e.code !== 'F12') e.preventDefault(); return; }
   if (e.code === 'KeyP' && !e.repeat && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen()) {   // photos are taken on foot
     if (activities.onFoot()) return photo.photo();
@@ -6976,6 +6979,50 @@ function wakeNow(dt) {
   const on = !uses(state, 'you', 'back') || !(dt > 0) ? '' : skating.on() ? 'board' : unmounted() && !activities.busy() && !activities.standing() ? 'bike' : crash ? wakeOn : ''; if (on !== wakeOn) { wakeOn = on; wake.clear(); }
   if (on && !crash && !undoing && !(skating.on() && skating.fell()) && !bike.looped) wake.add(dt, { x: bike.x, y: bike.y, z: bike.z, vx: bike.vx, vz: bike.vz, heading: skating.on() ? skating.board().h : bike.heading, lean: bike.lean, pitch: bike.pitch, grounded: skating.on() ? !skating.board().air : bike.grounded });
 }
+// The slingshot's line (slingline.js): in the air, L2 held (G; on a touch screen the front brake's strip, or Use on foot) hangs you on what has the ring round it. The trigger is nobody else's
+// from then until it is let go, so it is not a brake as you land. What moves you is told the new speed and does all the rest by its own rules.
+const grip = window.grip = { on: null, spot: null, air: false, squeeze: 0, mine: false, look: 0, mesh: createSlinglineMesh(scene) }, gripEye = new THREE.Vector3(), OPEN_HAND = { pressed: false, touched: false, value: 0 };
+function gripPad(pad) {
+  const v = pad?.buttons[6]?.value ?? 0; grip.squeeze = v; grip.raw = pad;
+  if (!grip.mine && v > LINE.on && grip.air) grip.mine = true; else if (grip.mine && v < LINE.off && !held('KeyG')) grip.mine = false;
+  return grip.mine && pad ? { id: pad.id, mapping: pad.mapping, connected: true, index: pad.index, vibrationActuator: pad.vibrationActuator, axes: pad.axes, buttons: pad.buttons.map((b, i) => i === 6 ? OPEN_HAND : b) } : pad;
+}
+// What moves you now, and how to put it in the air; null where a line is no use. y: the name of its height.
+function gripBody() {
+  const w = activities.walks(); if (w) return { o: w, y: 'y', air: w.air, up: () => { w.air = true; w.hopped = false; w.off = 9; }, hands: 1.3 };
+  if (activities.busy() || liftRide.on() || trains.on() || metro.on() || flying.on() || boating.on() || motoring.on() || railbiking?.on() || cozy?.on() || homeDays?.on() || caught) return null;
+  if (skating.on()) { const b = skating.board(); return b.fall || b.rail ? null : { o: b, y: 'alt', air: b.air, up: () => { b.air = true; b.airT = 0; b.peak = b.alt; b.turned = 0; b.trick ??= { drop: 0, from: b.alt }; }, hands: 1.4 }; }
+  if (skiing.on()) { const s = skiing.skier(); return s.down > 0 || s.rail ? null : { o: s, y: 'y', air: !s.grounded, up: () => { s.grounded = false; s.air = Math.max(s.air, 0.2); s.from = s.y; }, hands: 1.4 }; }
+  if (horseback.on()) { const h = horseback.horse(); return h.rail || h.wall ? null : { o: h, y: 'y', air: !h.grounded, up: () => { h.grounded = false; h.off = 0.2; h.hopped = true; }, hands: 2.4 }; }
+  return bike.walking || bike.carry || bike.looped || bike.grind || bike.onStand ? null : { o: bike, y: 'y', air: !bike.grounded, up: () => { bike.grounded = false; }, hands: 1.4 };
+}
+const gripAt = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 };
+function gripNow(dt, pad) {
+  const plain = uses(state, 'sling', 'row') && !sprint && !alleycat && !crash && !undoing && !activities.racing() && !meetups.racing() && !dares.run() && !cutscene.on() && !photo.busy() && !mounted.up(), b = plain && dt > 0 ? gripBody() : null;
+  grip.air = !!b?.air;
+  if (!b) { if (grip.hung) activities.hangs(null); grip.hung = false; grip.on = grip.spot = null; grip.mesh.frame(dt, camera, null); return; }
+  const o = b.o; Object.assign(gripAt, { x: o.x, y: o[b.y] + b.hands, z: o.z, vx: o.vx, vy: o.vy || 0, vz: o.vz });
+  const key = held('KeyG') && grip.mine, glass = touch.active ? Math.max(touch.brakes?.()?.front ?? 0, activities.onFoot() && held('KeyF') ? 0.6 : 0) : 0, squeeze = Math.max(grip.mine ? grip.squeeze : 0, key ? held('ShiftLeft', 'ShiftRight') ? 1 : 0.5 : 0, glass);
+  camera.getWorldDirection(gripEye); const cam = Math.atan2(gripEye.x, gripEye.z), v = Math.hypot(o.vx, o.vz), way = Math.atan2(o.vx, o.vz);
+  if (grip.on && squeeze < LINE.off) { grip.on = null; sound.surge(true); }
+  if (!grip.on) {
+    // The ring: in the air only, where you look, or where you are going once that is fast and nearly the same.
+    const near = Math.abs(Math.atan2(Math.sin(way - cam), Math.cos(way - cam))) < 0.6;
+    if (!b.air) grip.spot = null; else if ((grip.look -= dt) <= 0 || !grip.spot) { grip.look = 0.08; grip.spot = holdFor(world, gripAt, v > 6 && near ? way : cam, uses(state, 'sling', 'farther') ? LINE.long : LINE.reach); }
+    if (grip.spot && squeeze > LINE.on) { grip.on = catchOn(grip.spot, gripAt); sound.click?.(); rumble(grip.raw, 0.3, 0.5, 70); state.things ??= { said: [] }; state.things.lines = (state.things.lines || 0) + 1; }
+    else if (grip.spot && (state.things?.lines || 0) < 3) toast(`${grip.raw ? 'L2' : touch.active ? activities.onFoot() ? 'Use' : 'The front brake' : 'G'} held catches the ring. Squeeze to reel in, lean with the stick, let go to fly.`, 2.5);
+  }
+  if (grip.on) {
+    const ax = grip.raw?.axes ?? [0, 0], [tx, tz] = touch.active ? touch.stick?.() ?? [0, 0] : [0, 0], c = hands.curve;
+    const lx = Math.max(-1, Math.min(1, c(ax[0] || 0) + held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft') + tx)), lz = Math.max(-1, Math.min(1, -c(ax[1] || 0) + held('KeyW', 'ArrowUp') - held('KeyS', 'ArrowDown') + tz));
+    const sx = Math.sin(cam), sz = Math.cos(cam); for (let left = dt; left > 1e-6;) { const h = Math.min(left, 1 / 60); left -= h; swingOn(grip.on, gripAt, squeeze, [sx * lz - sz * lx, sz * lz + sx * lx], h, uses(state, 'sling', 'eight')); }
+    o.vx = gripAt.vx; o.vz = gripAt.vz;
+    if (b.air) o.vy = gripAt.vy; else if (gripAt.vy > 0.5) { o.vy = gripAt.vy; b.up(); }
+    if (activities.walks()) { o.flung = true; o.hopped = false; }
+  }
+  const hung = !!(grip.on && activities.walks()); if (hung || grip.hung) activities.hangs(hung ? 'hold' : null, hung ? Math.min(0.5, Math.hypot(grip.on.at.x - o.x, grip.on.at.z - o.z) / 30) : 0); grip.hung = hung;
+  grip.mesh.frame(dt, camera, grip.on?.at ?? grip.spot, grip.on && gripAt, grip.on?.pull);
+}
 // The line (flowline.js): what is under you now, how fast, and the light behind it. In the frame of everything that moves you, once.
 const line = window.flowLine = createLine(); let lineAt = [0, 0], warpSeen = -1e9;
 function lineNow(dt) {
@@ -7238,6 +7285,7 @@ function yourRide(input, dt, pad, drive = null) {
   magic.before(input, dt, { hop2: can('hop2'), light: can('light'), skim: can('skim'), sprint: can('sprint'), corners: can('manual') });
   bike.legs = legsOf(can);
   const F = drive ? {} : fallCan(); bike.sure = F.sure;
+  if (grip.on && !drive) input = { ...input, steer: 0, lean: 0, hopHeld: false };      // the stick leans the swing, not the bike
   if (magic.began) { sound.surge(); rumble(pad, 0.5, 0.7, 260); }
   if (magic.ready) sound.surge(true);
   const was = riding.step(input, dt, { pad, drive });
@@ -7443,7 +7491,7 @@ renderer.setAnimationLoop(now => {
   if (undoing) return undoFrame(dt);
   if (crash) return crashFrame(dt, pad);
   if (skiing.on() || skating.on()) bikeMesh.visible = false;          // whatever a menu or a changed build has done
-  catchNow(dt); lineNow(dt); wakeNow(dt);
+  catchNow(dt); gripNow(dt, pad); lineNow(dt); wakeNow(dt);
   const offBike = activities.busy();                  // off the bike the riding keys and numbers are not wanted
   if (offBike) { boating.hide(); flying.hide(); watch.drop(); }   // off the bike a run timed as you ride is over
   document.body.classList.toggle('can-aim', touch.active && !!mountNow() && mountNow().kind !== 'bike');

@@ -7,6 +7,7 @@
 export const PACE = { stroll: 1.7, jog: 4.2, run: 6.4 };
 const GO = 24, STOP = 30, AIR = 8;                  // m/s²: getting going or turning, stopping, and steering in the air
 const JUMP = 5.2, UP = 13.5, DOWN = 19;             // off the ground at 5.2 m/s, up about a metre, down again quicker than up (0.7 s in all)
+const FLUNG = 10;                                   // m/s²: thrown through the air you fall as things do, not as quick as a jump ends
 const LATE = 0.12, EARLY = 0.14;                    // a jump still goes this long after stepping off an edge, or pressed this long before landing
 
 export const createWalker = (x = 0, y = 0, z = 0) => ({ x, y, z, vx: 0, vz: 0, vy: 0, air: false, off: 0, asked: 9, hopped: false,
@@ -37,13 +38,15 @@ function small(w, want, dt, ground, pace) {
   }
   const tx = want.dx * v, tz = want.dz * v, ax = tx - w.vx, az = tz - w.vz, a = Math.hypot(ax, az);
   const most = (w.air ? AIR * (v ? 1 : 0.35) : v ? GO : STOP) * dt;
-  if (a > most) { w.vx += ax / a * most; w.vz += az / a * most; } else { w.vx = tx; w.vz = tz; }
+  if (!w.air) w.flung = false;
+  if (w.flung) { w.vx += want.dx * AIR * 0.6 * want.m * dt; w.vz += want.dz * AIR * 0.6 * want.m * dt; }      // thrown (slingline.js): the stick leans you and your speed is kept, where a jump would bring you back to a run's
+  else if (a > most) { w.vx += ax / a * most; w.vz += az / a * most; } else { w.vx = tx; w.vz = tz; }
   // The jump: let go early it is a small one.
   w.off = w.air ? w.off + dt : 0;
   if (w.asked < EARLY && !ground.water && (!w.air || (w.off < LATE && !w.hopped))) { w.vy = JUMP; w.air = true; w.hopped = true; w.asked = 9; w.off = 0; }
   if (w.air) {
     if (w.hopped && !want.hold && w.vy > JUMP * 0.45) w.vy = JUMP * 0.45;
-    w.vy -= (w.vy > 0 ? UP : DOWN) * dt;
+    w.vy -= (w.flung ? FLUNG : w.vy > 0 ? UP : DOWN) * dt;
     w.vy = Math.max(-28, w.vy);
     w.y += w.vy * dt;
   }

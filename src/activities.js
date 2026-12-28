@@ -6607,6 +6607,8 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     hangOn: () => { if (mode?.kind === 'foot') mode.hang = { a: null }; },   // the same
     perch: () => mode?.kind === 'foot' && me.visible ? dressed?.perch ?? null : null,   // your shoulders on foot, for a cat (animals.js)
     // Where you stand when walking about off the bike (for friends to see), or null on the bike.
+    hangs(how, tip = 0) { Object.assign(meDo, { rope: how, tuck: 0, tipAt: ROPE_HANDS, tip }); },      // both hands up on a line ('hold'), or null
+    walks: () => mode?.kind === 'foot' && afoot && !mode.para && !mode.bag && !vault ? walker : null,      // what moves you walking about (footwork.js), for what throws you through the air (main.js, gripNow)
     warpedAt: () => warped, pace: () => mode?.para ? { v: mode.para.v ?? 12, y: me.position.y } : { v: walker.speed, y: me.position.y, vx: walker.vx, vy: walker.vy, vz: walker.vz, air: walker.air },      // for the line (flowline.js)
     rideAgain: () => getOn(),                       // called away to somewhere else on the bike (the next leg of a long race)
     standing: () => afoot ? { x: me.position.x, z: me.position.z, yaw: mode?.para?.heading ?? me.rotation.y } : null,

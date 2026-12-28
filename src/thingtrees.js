@@ -131,10 +131,10 @@ const SLING = { id: 'sling', name: 'Slingshot', icon: '🎯', color: '#8a7be0', 
   { id: 'can', name: 'First hit', say: 'Knock down a can or a target', needs: [], got: s => [Math.max(hits(s, 'n'), times(s, 'sling'), s.gear?.warpShot == null ? 0 : 1), 1] },
   { id: 'far', name: '30 yards', say: 'Hit something 30 yards off', needs: ['can'], got: s => [yards(hits(s, 'far')), 30], unit: 'yards' },
   { id: 'warp', cost: 200, name: 'Teleport shots', say: 'Hit six things', needs: ['can'], skips: 1, got: s => [s.gear?.warpShot == null ? Math.max(hits(s, 'n'), times(s, 'sling')) : 6, 6], flick: 1, gives: 'You go where the shot lands', how: (p, t) => `${p ? 'R1' : t ? 'Swap' : 'X'} while you aim switches it` },
-  { id: 'row', name: 'Four in a row', say: 'Hit four things without a miss', needs: ['can'], got: s => [hits(s, 'best'), 4] },
-  { id: 'farther', name: '60 yards', say: 'Hit something 60 yards off', needs: ['far'], got: s => [yards(hits(s, 'far')), 60], unit: 'yards' },
+  { id: 'row', cost: 200, name: 'The line', say: 'Hit four things without a miss', needs: ['can'], got: s => [hits(s, 'best'), 4], flick: 1, gives: 'A line to swing on: trees, roofs, lift towers, cliffs. Let go and you fly', how: (p, t) => `In the air, on anything: ${p ? 'L2' : t ? 'the front brake, or Use on foot,' : 'G'} held. Squeeze to reel in` },
+  { id: 'farther', name: 'Long line', say: 'Hit something 60 yards off', needs: ['far'], got: s => [yards(hits(s, 'far')), 60], unit: 'yards', flick: 1, with: 'row', gives: 'The line reaches 60 yards' },
   { id: 'many', name: 'Thirty hits', say: 'Hit 30 things in all', needs: ['warp'], got: s => [hits(s, 'n'), 30] },
-  { id: 'eight', name: 'Eight in a row', say: 'Hit eight things without a miss', needs: ['row'], got: s => [hits(s, 'best'), 8] },
+  { id: 'eight', name: 'Strong line', say: 'Hit eight things without a miss', needs: ['row'], got: s => [hits(s, 'best'), 8], flick: 1, with: 'row', gives: 'A stronger line: it pulls half as hard again, and flings you faster' },
   { id: 'seek', name: 'Shots that bend', say: 'Light the three under it', needs: ['farther', 'many', 'eight'], got: () => [1, 1], flick: 1, gives: 'A shot that would pass close curves in and hits', how: () => 'Aim near enough' } ] };
 
 // You (Finn, 2026-12-28: "make skills for no fall damage, instant fall reset, etc"): not a thing you use but the one using them, so it goes for all of them. What each does is in tumble.js. Counted since that day (main.js).
