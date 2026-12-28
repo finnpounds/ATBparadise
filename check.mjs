@@ -1778,7 +1778,7 @@ const golfPlot = (site, G) => {
 // before each landing, a kenflip and an earth turn land, a lighthouse stands by itself, every trick the panel calls out can be done as it says, and
 // a turn left too late, a spike pulled with the tama swinging and an unfinished flip are missed.
 if (!process.env.MAP) {
-  const K = await import('./src/kendama.js');
+  const K = await import('./src/kendama.js'), { HOW, GO, play: doStep } = await import('./tools/kenways.mjs');
   let seed = 7;
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const k = K.createKendama({ rand }), events = [];
@@ -1910,45 +1910,17 @@ if (!process.env.MAP) {
   expect(mashMost === 3 && mashed === 'Triple kenflip big cup' && squareAfter && lunar === 'Lunar' && lunarIn === 'Lunar, in', 'kendama: mashing kenflip runs past a triple or leaves the ken turned, or lunar cannot be landed');
   // Every trick called out (CALLS), done the way it says with a calm hand: from the cup or stall it starts on, the buttons pressed,
   // the stick held over and then let go. Stalls are left alone: nobody balances anything (Finn, 2026-12-21: "have that be kind of chill").
-  const GO = { n: [0, 0], L: [-1, 0], R: [1, 0], F: [0, 1], B: [0, -1], RF: [0.71, 0.71], RB: [0.71, -0.71] };
   let g, seen;
   const st = i => { const ev = g.step(DT, { x: 0, y: 0, toss: false, flip: false, alt: false, ...i }); seen.push(...ev); return ev; };
   const rest = s => { for (let t = 0; t < s; t += DT) st({}); };
-  // act: 't' toss, 'f' 'ff' 'fff' kenflips, 'g' the grip button ('H' held a moment, 'K' kept held), 's' the stall button, 'I' inward held from there on:
-  // 'tg' is a toss and a swap, 'tgg' a juggle, 'ftt' a kenflip and two taps.
-  const act = (what, way = 'n') => {
-    const [x, y] = GO[way], press = { t: { toss: true }, f: { flip: true }, g: { alt: true }, H: { alt: true }, K: { alt: true }, s: { stall: true }, b: { flip: true, trick: 'barrel' }, r: { flip: true, trick: 'tre' } }, long = { H: 0.24, K: 0.5 };
-    let inward = false, first = true;
-    for (const b of what) {
-      if (b === 'I') { inward = true; continue; }
-      if (!first) for (let i = 0; i < (b === 'f' ? 2 : 7); i++) st({ x, y, inward });
-      for (let t = 0; t < (long[b] ?? DT); t += DT) st({ x, y, inward, ...press[b] });
-      st({ x, y, inward }); first = false;
-    }
-    for (let i = 0; i < 400 && g.phase === 'fly'; i++) st({ x, y });
-    rest(0.8);
-  };
-  const HOW = { 'Kenflip juggle big cup': 'fgg n', 'Kenflip juggle spike': 'fgg B', 'Kenflip swap lighthouse': 'fg F', 'Kenflip juggle kenflip juggle big cup': 'fggfgg n', 'Swap single tap lighthouse': 'tgt F',
-    'Swap double tap airplane': 'tgtt B', 'Juggle single tap big cup': 'tggt n', 'Juggle single tap lighthouse': 'tggt F', 'Single tap juggle lighthouse': 'ttgg F', 'Single tap swap spike': 'ttg B',
-    'Small cup': 't L', 'Base cup': 't F', Spike: 't B', Moshikame: 't n|t F', 'Kenflip big cup': 'f n', 'Kenflip spike': 'f B', 'Juggle big cup': 'tgg n', 'Juggle spike': 'tgg B',
-    'Juggle bird': 'tggs n', 'Double flip juggle spike': 'tgfg B', 'Juggle swap lighthouse': 'tggg F', 'Double swap lighthouse': 'tgf F', 'Triple swap lighthouse': 'tK F', 'Double swap airplane': 'tgf B',
-    'Inward kenflip big cup': 'If n', 'Inward kenflip spike': 'If B', 'Inward whirlwind': 't B|If B', 'Inward swap lighthouse': 'tIg F', 'Inward swap lunar': 'tIg n', 'Inward juggle spike': 'tIgg B',
-    'Regular-inward juggle spike': 'tgIg B', 'Juggle sara base cup': 'tgg F', 'Inward stilt': 't L|s n', 'Single tap jumping stick': 't B|ft n', 'Double tap jumping stick': 't B|ftt n',
-    'Triple tap jumping stick': 't B|fttt n', '6 tap jumping stick': 't B|ftttttt n', '6 tap juggle lighthouse': 'tttttttgg F', 'Single tap lighthouse flip': 't F|ft n', 'Single tap lighthouse': 'tt F', 'Double swap spike': 'tH B', 'Inward swap spike': 'tIg B', 'Juggle lighthouse': 'tgg F',
-    'Juggle lunar': 'tgg n', 'Inward juggle airplane': 'tIgg B', 'Inward 1 turn lighthouse': 'If F', 'Lunar inward flip': 't n|If n', 'Lighthouse inward flip': 't F|If n',
-    'Earth turn': 't B|t B', Whirlwind: 't B|f B', 'Triple kenflip big cup': 'fff n', Bird: 's n', 'Bird, in': 't R|t B', 'Bird flip': 't R|t R', Handlestall: 't F|s n', Nightingale: 't L|s n',
-    'Over the valley': 't R|t RB', 'Kenflip bird': 'fs n', 'Toss lunar': 't n|g n', 'Swap stilt': 'tgs n', 'Around Bird': 't n|t R|t L|t R|t F|t R', 'Around Lunar': 't n|g n|g L|g n|g F|g n',
-    'Swap lighthouse': 'tg F', 'Swap airplane': 'tg B', 'Toss lighthouse': 't n|g F', 'Sara base cup': 't F', 'Sara big cup': 't n', 'Sara small cup': 't L', 'Kenflip sara base cup': 'f F',
-    Lighthouse: 't F', Airplane: 't B', Lunar: 't n', 'Fall in': 't F|t n', 'Lunar, in': 't n|t n', '1 turn lighthouse': 'f F', '1 turn airplane': 'f B', 'Lunar flip': 't n|f n', 'Lighthouse flip': 't F|f n',
-    'Inward lunar': 't L', 'Half flip inward lunar': 't n|t L', Stilt: 't n|s n', 'Stilt, in': 't R|t n', 'Lunar barrel': 't n|b n', 'Lunar tre flip': 't n|r n', 'Stilt barrel': 't R|b n', 'Lunar flip, inward lunar': 't n|f L', 'Juggle inward lunar': 'tgg L', 'Inward juggle inward lunar': 'Itgg L', 'Double lunar flip': 't n|ff n',
-    'Triple lunar flip': 't n|fff n', '1-2-3 lunar flips': 't n|f n|ff n|fff n', 'Lunar flip, in': 't n|f B', 'Jumping stick': 't B|f n', 'Trade spike': 't F|g B', 'Swap spike': 'tg B', 'Juggle small cup': 'tgg L', 'Inward juggle small cup': 'tIgg L', 'Double flip juggle base cup': 'tgfg F', 'Triple flip juggle small cup': 'tgffg L', 'Swap lunar': 'tg n',
-    Stuntplane: 't n', 'Stuntplane regrip': 't n|t n' };
+  // How each is written: tools/kenways.mjs.
+  const act = step => doStep(step, g, st, DT);
   const cant = [], paid = new Set();
   const run = (grip, how, r) => {
     g = K.createKendama({ rand: r }); seen = [];
     rest(3); for (let i = 0; i < 3 && !g.state.startsWith(grip); i++) { st({ alt: true }); st({}); }
     rest(3);
-    for (const s of how.split('|')) act(...s.split(' '));
+    for (const s of how.split('|')) act(s);
     for (const e of seen) { if (e.type === 'land') { paid.add(e.goal); e.goals.forEach(x => paid.add(x)); } if (e.type === 'line') paid.add(e.id); }
     return seen.filter(e => e.type === 'land' || e.type === 'line' || e.type === 'miss').map(e => e.name ?? e.why);
   };
