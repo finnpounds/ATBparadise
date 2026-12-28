@@ -55,7 +55,8 @@ import { PET, hand as petHand, spine } from './petting.js';
 import { idle, stance, inAir, swing as swingOff, stoop, STOOP, STOOPED, thrower, throwing, working, kneel, KNEEL, catching, lying, CHEW, biting, chewing, FLING, flinging, CALL, calling } from './bodywork.js';
 import { footFirst } from './views.js';
 import { hasTeleport, canSteer, steer, landAt, onLine, FLIES } from './teleport.js';
-import { litCount, nextIn, soFar, treeOf, lit, isOpen as treeOpen, unlocked } from './thingtrees.js';
+import { litCount, nextIn, soFar, treeOf, lit, isOpen as treeOpen, unlocked, uses, onHold } from './thingtrees.js';
+import { createKendamaMagic } from './kendamaMagic.js';
 import { quickReach } from './brass.js';
 import { powerAt, loftAt, HOT, AIM, HOLD as WHEEL_HOLD, FULL, REACH, quickGun, crosshairOn, shotAt, slotAt, makeWheel } from './quickhands.js';
 import { riderScale, remarkOn } from './apparel.js';
@@ -314,6 +315,7 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
   let fist = null, forearm = null, sleeved = '';
   const dressArm = () => { const w = worn(state); if (w.key === sleeved) return; sleeved = w.key; if (fist) { fist.removeFromParent(); fist.traverse(o => o.geometry?.dispose()); forearm.dispose(); } fist = makeOwnHand(1, ...w.hand); kd.add(fist); forearm = makeArmParts(kd, { ...w.arm, shadow: true }); };
   kd.add(kenG, tamaG, stringLine, ring, ...dust);
+  const kenMagic = createKendamaMagic(kd, camera); onHold(() => kenMagic.clear());        // a tail of light, moons, moon gravity
   kd.visible = false;
   scene.add(kd);
   forFriends(kenG); forFriends(tamaG); forFriends(stringLine, { line: () => rope.map(q => q.p) });
@@ -3467,6 +3469,8 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
   const pop = (text, long, color = '#fff') => { mode.pop = text; mode.popT = long; cue.style.color = color; cue.style.transform = 'translate(-50%, -50%) scale(1.25)'; };
   function kendamaFrame(dt, aim) {
     if (!mode.friends && glowcap) dt *= glowcap.trip.pace(dt, kdm.phase !== 'rest');   // slow motion (glowcap.js); never in a game with friends, whose clocks have to agree
+    const magic = id => !mode.friends && !mode.watch && uses(state, 'ken', id);
+    dt *= kenMagic.pace(dt, kdm.phase === 'fly', magic('moon'));
     if (mode.friends && friendNext(dt, !mode.watch || !fg.q.length)) return;
     const k = kdm, best = state.kendamaBest;
     let puff = false;
@@ -3533,6 +3537,7 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
     const K = poseKen(k, mode, me.position, f, dt, { x: aim.x }), { R, U, hf, H0, H, st, flying, tamaHeld, kenAt, tamaAt, tie } = K;
     kenG.position.copy(kenAt); kenG.quaternion.copy(K.kenQ);
     tamaG.position.copy(tamaAt); tamaG.quaternion.copy(K.tamaQ);
+    kenMagic.frame(dt, tamaAt, k.phase === 'fly', k.line.length, { comet: magic('comet'), moons: magic('moons') });
     // Your fist, and the arm back to your shoulder.
     layHand(fist, K.palm);
     const mine = hf(me.position, [0, 1.62 + mode.eye, 0]), heel = K.palm.at.clone().addScaledVector(K.palm.z, -0.052), shoulder = hf(mine, [SHOULDER[0], SHOULDER[1], SHOULDER[2]]), pole = hf(heel, [0.2, -0.24, -0.3]).sub(shoulder);

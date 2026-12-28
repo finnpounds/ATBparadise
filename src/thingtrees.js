@@ -58,7 +58,23 @@ const BOARD = { id: 'board', name: 'Board', icon: '🛹', color: '#3ba7c9', magi
   { id: 'faster', name: '35 mph', say: 'Reach 35 mph on a board', needs: ['hover'], got: s => [mph(deck(s, 'top')), 35], unit: 'mph' },
   { id: 'boost', name: 'It flies', say: 'Light the three under it', needs: ['grind', 'more', 'faster'], got: () => [1, 1], flick: 1, gives: 'Hovering, a held push goes on pushing, uphill too, with every color behind you', how: (p, t) => `Hold ${p ? '✕' : t ? 'Push' : 'Space'}` } ] };
 
-export const TREES = [BIKE, BOARD, DISC, HORSE];
+// The kendama's (Finn, 2026-12-28: "for kendama no moshikame. more skills even. cool abilities"), off the goals the kendama already keeps. What it unlocks is
+// kendamaMagic.js, which never changes what catches. The Story keeps this one shut for now.
+const caught = (...ids) => s => [ids.some(id => s.kendamaDone?.includes?.(id)) ? 1 : 0, 1], moves = n => s => [s.kendamaBest?.line ?? 0, n];
+const KEN = { id: 'ken', name: 'Kendama', icon: '🪀', color: '#e05a5a', magic: 'moon', skills: [
+  { id: 'cup', name: 'Big cup', say: 'Catch it in the big cup', needs: [], got: caught('big_cup') },
+  { id: 'spike', name: 'Spike', say: 'Land it on the spike', needs: ['cup'], got: caught('spike') },
+  { id: 'world', name: 'Around the World', say: 'Big cup, small cup, base cup, spike, in one line', needs: ['cup'], got: caught('world') },
+  { id: 'light', name: 'Lighthouse', say: 'Hold the tama and stand the ken on it', needs: ['cup'], got: caught('lighthouse') },
+  { id: 'comet', name: 'Comet', say: 'A line of four moves, put down and not dropped', needs: ['spike'], got: moves(4), unit: 'moves', flick: 1, gives: 'The ball leaves a tail of light' },
+  { id: 'juggle', name: 'Juggle', say: 'Let go of all of it, and catch it', needs: ['world'], got: caught('juggle') },
+  { id: 'bird', name: 'Bird', say: 'Balance the ball on the edge and the spike', needs: ['light'], got: caught('bird') },
+  { id: 'line', name: 'A line of ten', say: 'Ten moves, put down and not dropped', needs: ['comet'], got: moves(10), unit: 'moves' },
+  { id: 'moons', name: 'Moons', say: 'Land 16 different tricks', needs: ['juggle'], got: s => [s.kendamaDone?.length ?? 0, 16], unit: 'tricks', flick: 1, gives: 'A little moon goes round the ball for every move in your line, up to eight' },
+  { id: 'stilt', name: 'Stilt or lunar', say: 'Hold the tama and balance the ken: a lunar or a stilt', needs: ['bird'], got: caught('stilt', 'lunar') },
+  { id: 'moon', name: 'Moon gravity', say: 'Light the three under it', needs: ['line', 'moons', 'stilt'], got: () => [1, 1], flick: 1, gives: 'What goes up hangs there, as it would on the moon' } ] };
+
+export const TREES = [BIKE, BOARD, DISC, HORSE, KEN];
 export const treeOf = id => TREES.find(t => t.id === id);
 const skillOf = (t, id) => t.skills.find(q => q.id === id);
 
