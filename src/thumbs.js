@@ -9,7 +9,7 @@ import { PARTS, PRESETS } from './catalogue.js';
 import { CLOTH } from './apparel.js';
 import { buildBike, disposeBike, poseBike } from './bikeMesh.js';
 
-const SIZE = 160;
+const SIZE = 240;
 const VIEW = { pressed: [0, 0, 2.9], frame: [-1.9, 0.25, 0.35], bars: [-0.35, 0.9, 1.6], kit: [-0.35, 1.6, 0.75] };   // clothes from above, as they lie   // frames nearly side on, bars from in front and above
 const FAR = { frame: 0.95, bars: 0.95, kit: 1.05, cargo: 0.85, rack: 0.85 };   // how far back, by the part's size: long thin parts need more room
 const done = new Map();      // 'slot|id' -> image URL (a short blob: URL, so lists of them stay small)

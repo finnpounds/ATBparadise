@@ -23,7 +23,7 @@ import { papers } from './provenance.js';
 import { PEOPLE } from './people.js';
 import { STORY, CHALLENGES, current, planAlleycat } from './story.js';
 import { fixed, orderBook } from './repairs.js';
-import { story, can as tooled, dealer, lean, tierOf, TIERS, TIER_COLOUR } from './loot.js';
+import { story, can as tooled, dealer, lean, tierOf, TIERS } from './loot.js';
 import * as OB from './ownbars.js';
 import { buildBike, disposeBike, poseBike } from './bikeMesh.js';
 import { KIT, CLOTH, CLOTHES, clothName, inKit, NONE, SKIN, HAIR, HAIR_COLOR, BEARD, HEIGHT, hasCloth, wearing, clipless, postFor, riderScale, WASH_PRICE, LAYER, sameOutfit, outfitName, saveOutfit, wearOutfit, surprise } from './apparel.js';
@@ -147,6 +147,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     refresh();
     say('Undone', step.what.startsWith('fit') ? 'The fit as it was' : step.what === 'build' ? 'The bike as it was' : step.what);
   }
+  const DIM = 0.34;   // of the backdrop. By eye
   const scene = new THREE.Scene();
   {                               // studio backdrop: light in the middle, darker towards the corners
     const c = document.createElement('canvas');
@@ -171,6 +172,11 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
   const floor = new THREE.Mesh(new THREE.CircleGeometry(8, 48).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 0.22 }));
   floor.receiveShadow = true;
   scene.add(floor);
+  // Away from home the place is dimmed and the bike lit in front of it: a warm lamp from above and a cool one behind, for an edge on black parts.
+  const edge = new THREE.DirectionalLight(0xbfd6ff, 1.6);
+  edge.position.set(2.5, 2.2, -3);
+  scene.add(edge);
+  scene.backgroundIntensity = DIM;
   const camera = new THREE.PerspectiveCamera(30, 1, 0.05, 40);
   // At home (Finn, 2026-12-20: "instead of the menu view, it should be on your stand and you can look around it and it's like
   // illuminated"): the inside of your garage, the bike up in the repair stand under a work lamp, the rest of the room dim.
@@ -269,10 +275,13 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     room.visible = on;
     floor.visible = !on;
     scene.background = on ? homeBg : behind ?? studio;
-    hemi.intensity = on ? 1.1 : 2.2;
+    scene.backgroundIntensity = on ? 1 : DIM;
+    edge.visible = !on;
+    hemi.intensity = on ? 1.1 : 1.5;
     hemi.color.set(on ? 0xffe9cc : 0xffffff);
     hemi.groundColor.set(on ? 0x3a3029 : 0xb9bdb6);
-    lamp.intensity = on ? 0.35 : 2.2;
+    lamp.intensity = on ? 0.35 : 2.6;
+    lamp.color.set(on ? 0xffffff : 0xfff0d8);
     lamp.castShadow = !on;
   }
   const studio = scene.background;
@@ -296,9 +305,9 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       </div>
       <div class="sections"><span></span><div class="subs"></div><span></span></div>
       <ul></ul>
-      <div class="card"></div>
     </aside>
-    <div class="around"><div></div><button data-do="open"></button></div>
+    <div class="card"></div>
+    <div class="around"><div></div><span class="string"></span><span class="eye"></span><button data-do="open"></button></div>
     <div class="chip"><span></span><strong></strong></div>
     <dl></dl>
     <footer class="legend"></footer>`;
@@ -330,20 +339,34 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
   // { build, whose, at, fresh }: at is the part being looked at up close, fresh the frames before a controller is listened to. Opened by api.checkOut, gone when the screen closes.
   let guest = null;
   const spot = () => [needing?.frame, needing?.bike, needing?.loop, slot, slot === 'bike' ? `${area}/${place}` : pages[slot]].join('|');
+  // The Bike tab opens on the bike itself, up close ("Around the bike"); half built in the stand, on the list of what is still to fit.
+  const front = () => standing() ? 'now' : 'round';
   // To a tab, or on the Bike tab to an area's board or a place.
-  function visit(tab, to = 'now', of = '', at = 0) {
+  function visit(tab, to = front(), of = '', at = 0) {
     const was = slot, page = needing;
     needing = null;
     slot = tab; area = to; place = of; focus = at; sub = -1;
     if (peek || page || (was === 'kit') !== (slot === 'kit')) { peek = null; rebuild(); }
     if (near) { near = false; wholeBike(); }
+    ui.classList.toggle('round', rounding());   // before the list is scrolled: a hidden one can't be
     refresh();
     el.parts.scrollTop = 0;
     if (at) rows()[focus]?.scrollIntoView({ block: 'nearest' });
   }
+  // From the bike to the list of everything on it, on the part the cursor was on.
+  function toList() {
+    const of = rounding() && spots?.[lit]?.of;
+    visit('bike', 'now');
+    const at = of ? rows().findIndex(li => li.dataset.place === of) : -1;
+    if (at < 0) return;
+    focus = at; sub = -1;
+    showFocus(false);
+    rows()[focus].scrollIntoView({ block: 'nearest' });
+  }
   // A place's own list, on the part fitted there, or the first that would go on.
   function openPlace(of) {
     const from = rounding() && spots?.[lit];
+    if (from) roundCam = { off: free || ptr ? null : view.off.clone(), zoom: view.zoom, tip: view.tip };
     if (slot !== 'bike' || !place) back = { area: slot === 'bike' ? area : areaOf(of), focus };
     visit('bike', areaOf(of), of);
     const list = rows(), tile = is => list.findIndex(li => li.classList.contains('tile') && is(li)), on = tile(li => li.classList.contains('on'));
@@ -362,6 +385,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       rows()[focus]?.scrollIntoView({ block: 'nearest' });
       return true;
     }
+    if (slot === 'bike' && !place && !guest && area !== front()) { visit('bike'); return true; }   // from the list back to the bike
     if (slot !== 'bike' || !place) return false;
     const of = place, was = ['now', 'round'].includes(back?.area) ? back : null;
     visit('bike', was ? was.area : areaOf(of), '', was?.focus ?? placesIn(areaOf(of)).indexOf(of));
@@ -810,7 +834,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     if (peek?.rest) { peek = null; rebuild(); }
     const build = getBuild(), p = resolve(build), gear = gearing(p);
     showName();
-    el.where.textContent = where;
+    el.where.textContent = needing ? where : slot === 'bike' ? place ? placeLabel(place) : AREAS.find(([id]) => id === area)[1] : { kit: 'Rider', carried: 'Carried', book: 'Book' }[slot] ?? where;
     el.purse.innerHTML = `<span title="Tune-up kits">🔧 ${state.kits} kit${state.kits === 1 ? '' : 's'}</span><span class="caps">${state.caps} caps</span>`;
     el.free.checked = state.free;
     el.wearPct.checked = !!state.settings?.showWear;
@@ -821,6 +845,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       `<button data-slot="${id}" class="${id === slot ? 'on' : ''}">${label}</button>`).join('');
     ui.dataset.tab = slot;
     ui.dataset.page = slot === 'bike' ? area : '';
+    ui.classList.toggle('placed', slot === 'bike' && !!place && !needing);
     showTab();
     // One row of the list. Parts not found yet are greyed out, and so are parts that can't go on this
     // bike (wrong wheel size, hub fitting or bar) or would need another part you haven't found; the
@@ -841,9 +866,9 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       const notes = [when, !stop && but && `<em class="but">Goes on, but not well.</em> ${esc(but)}`, near && (near.from === 'bin' ? 'in the parts bin' : `on the ${esc(state.garage[near.i].name)}${state.garage[near.i].rode ? ' you came on: it gets this back, or a spare, when you leave' : ': comes off that bike'}`), !near && aside(of, part.id), works(of, part), detail(of, part, build), stop || (!have ? (bin(state)[of]?.[part.id] !== undefined ? 'in the parts bin at home' : (state.wheelsets ?? []).some(w => w.parts.some(([s, id]) => s === of && id === part.id)) ? 'on a kept wheelset'
         : (state.garage ?? []).some(g => g.parts.some(([s, id]) => s === of && id === part.id)) ? 'on a bike in your garage' : 'not found yet') : wear < 1 ? `${Math.round(wear * 100)}% condition${tunable(of) ? '' : ': replaced by recabling at a shop'}` : ''), pp && pp.short];
       return `
-      <li data-part="${part.id}" data-in="${of}" data-why="${stop.replace(/"/g, '&quot;')}"${pp ? ` data-papers="${esc(paperLines(pp).map(esc).join('<br>'))}"` : ''}${lore(part)} class="tile ${on ? 'on' : ''} ${have && !stop ? '' : 'locked'}">
+      <li data-part="${part.id}" data-in="${of}" data-why="${stop.replace(/"/g, '&quot;')}" data-spec="${esc([works(of, part), detail(of, part, build)].filter(Boolean).join(' · '))}"${!stop && but ? ` data-but="${esc(but)}"` : ''} data-notes="${esc(notes.filter((q, i) => q && ![1, 4, 5].includes(i)).join(' · '))}"${pp ? ` data-papers="${esc(paperLines(pp).slice(1).map(esc).join('<br>'))}"` : ''}${lore(part)} class="tile ${on ? 'on' : ''} ${have && !stop ? '' : 'locked'}">
         ${of === 'paint' ? `<i style="background:#${(part.color ?? p.frame.color).toString(16).padStart(6, '0')}"></i>` : pic(of, part.id)}
-        ${have && of !== 'paint' && !state.free ? badge(wear) : ''}
+        ${have && of !== 'paint' && !state.free ? badge(wear) + (wear < 1 ? `<em class="cond" style="--c:${Math.round(wear * 100)}%"></em>` : '') : ''}${on ? '<em class="stamp">On the bike</em>' : ''}
         ${have && !near && wear < 1 && tunable(of) ? `<button data-tune="${part.id}" data-in="${of}" ${state.kits ? '' : 'disabled'}>Tune up</button>` : ''}
         <b>${title(part)}</b><small>${notes.filter(Boolean).join(' · ')}</small>
       </li>`;
@@ -1008,7 +1033,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       };
       const common = staples(shop, state), extra = gotIn(state, shop), always = new Set(common.map(o => `${o.slot}|${o.id}`));
       const stockNote = o => { const q = partOf(o.slot, o.id), tier = story(state) && o.slot !== 'drivetrain' && tierOf(o.slot, o.id, o.condition);
-        return [tier === false && o.slot !== 'drivetrain' && gradeWord(o.id), tier !== false && `<span style="color:${TIER_COLOUR[tier]}">${TIERS[tier]}</span>`, o.gotIn ? `got in for your build${going.length > 1 ? 's' : ''}` : o.always ? 'always in stock' : '', o.slot === 'drivetrain' ? `new in the box, with ${Object.keys(unpack(o.id)).map(t => SLOTS[t].toLowerCase()).join(', ')}` : pct(o.condition), q.lumens && `${q.lumens} lumens`, q.year ?? 'undated', q.says, o.slot !== 'drivetrain' && works(o.slot, q), { brakes: 'needs disc mounts, comes with its levers', frame: 'comes with a headset' }[comesWith(o.slot, o.id).some(([t]) => t === 'levers' || t === 'headset') ? o.slot : '']].filter(Boolean).join(' · '); };
+        return [tier === false && o.slot !== 'drivetrain' && gradeWord(o.id), tier !== false && `<span class="tier t${tier}">${TIERS[tier]}</span>`, o.gotIn ? `got in for your build${going.length > 1 ? 's' : ''}` : o.always ? 'always in stock' : '', o.slot === 'drivetrain' ? `new in the box, with ${Object.keys(unpack(o.id)).map(t => SLOTS[t].toLowerCase()).join(', ')}` : pct(o.condition), q.lumens && `${q.lumens} lumens`, q.year ?? 'undated', q.says, o.slot !== 'drivetrain' && works(o.slot, q), { brakes: 'needs disc mounts, comes with its levers', frame: 'comes with a headset' }[comesWith(o.slot, o.id).some(([t]) => t === 'levers' || t === 'headset') ? o.slot : '']].filter(Boolean).join(' · '); };
       const sell = o => shy(shop, state, o) ? item(`data-buy="${o.key}"`, 'Not for sale', false, title(partOf(o.slot, o.id)), `${fits(o)}Not to somebody he’s seen ${seenBy(shop, state) < 2 ? 'once' : 'twice'}`, o.slot, o.id) : item(`data-buy="${o.key}"`, `Buy · ${o.price}`, state.caps >= o.price, title(partOf(o.slot, o.id)), fits(o) + stockNote(o), o.slot, o.id).replace('</button>', `</button>${o.slot === 'frame' && !state.free ? NEEDS(o.id) : ''}`);
       const shelfName = of => SHELF[of] ?? SLOTS[of];
       const stock = [...common, ...extra, ...groupsets(shop, state), ...[...shelf(shop, state), ...lightRack(shop, state), ...brakeRack(shop, state), ...dealt(shop, state)].map(inPlace).filter(o => !always.has(`${o.slot}|${o.id}`))];
@@ -1325,9 +1350,9 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       const part = partOf(of, build[of]), off = away.has(of), on = !off && part && part.id !== 'none', c = state.free || of === 'paint' ? 1 : state.owned[of][build[of]] ?? 1;
       const others = new Set(partsFor(of).filter(q => q.id !== 'none' && q.id !== build[of] && reach(of, q.id)).filter(q => !standOf(of, q).stop).map(q => q.base ?? q.id));
       if (part) others.delete(part.base ?? part.id);
-      return `<li class="tile place ${on ? '' : 'empty'}" data-place="${of}">${of === 'paint' ? `<i style="background:#${(part.color ?? p.frame.color).toString(16).padStart(6, '0')}"></i>` : pic(of, on ? part.id : 'none', p.frame)}
+      return `<li class="tile place ${on ? '' : 'empty'}" data-place="${of}" data-name="${esc(on ? title(part) : off ? 'Still to fit' : 'Nothing on')}" data-spec="${on ? esc(detail(of, part, build)) : ''}" data-more="${others.size ? `${others.size} more ${state.free ? '' : 'of yours '}fit${others.size > 1 ? '' : 's'}` : on ? 'The only one you have that fits' : 'See what goes here'}">${of === 'paint' ? `<i style="background:#${(part.color ?? p.frame.color).toString(16).padStart(6, '0')}"></i>` : pic(of, on ? part.id : 'none', p.frame)}
         ${on && of !== 'paint' && !state.free ? badge(c) : ''}${others.size ? `<em class="more">+${others.size}</em>` : ''}
-        <b>${placeLabel(of)}</b><small>${on ? title(part) : off ? 'Still to fit' : 'Nothing on'}${others.size ? ` · ${others.size} more ${state.free ? '' : 'of yours '}go${others.size > 1 ? '' : 'es'} on` : ''}</small></li>`;
+        <b>${placeLabel(of)}</b><small>${on ? title(part) : off ? 'Still to fit' : 'Nothing on'}</small></li>`;
     };
     const away = S.hidden(S.offOf(state));
     // The paint job: how a second colour goes on, the lugs, the decals and their colour, over the base colour below.
@@ -1543,7 +1568,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     // The Bike tab: This bike, an area's board with what is set there besides parts, or one place.
     const board = () => placesIn(area).map(placeTile).join('') + (area === 'wheels' ? laceRows() + wheelsetRows() : area === 'gears' ? warnings() : area === 'bags' ? packRows() : '');
     const bikeTab = () => area === 'round' ? ROUND.map(placeTile).join('') : area === 'now' ? bikeRows() : area === 'fit' ? fitRows() : area === 'rigs' ? rigRows() : !place ? board()
-      : head(placeLabel(place)) + (PLAIN[place] ? none(PLAIN[place]) : '') + (place === 'paint' ? coatRows() : place === 'stem' ? stemRows() + spacerRow() : '') + slotRows(place);
+      : (PLAIN[place] ? none(PLAIN[place]) : '') + (place === 'paint' ? coatRows() : place === 'stem' ? stemRows() + spacerRow() : '') + slotRows(place);
     el.parts.innerHTML = needing ? 'bike' in needing ? bikePage(needing.bike) : 'loop' in needing ? loopPage(needing.loop) : needRows(needing.frame) : slot === 'kit' ? kitRows() : slot === 'carried' ? carriedRows() + larder() + bag() : slot === 'shop' ? shopList() : slot === 'garage' ? garageList() : slot === 'book' ? bookRows(p) : bikeTab();
     if (!needing && PAGED.includes(slot)) leaf();
     drawnAt = spot();
@@ -1616,9 +1641,13 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     const tile = li?.classList.contains('tile');
     el.card.hidden = !tile;
     const all = tile && by !== 'touch' ? rows() : [], at = all.indexOf(li);
-    if (tile) el.card.innerHTML = (at >= 0 ? `<em>${at + 1} / ${all.length}</em>` : '') + `<b>${li.querySelector('b').innerHTML}</b><small>${li.querySelector('small').innerHTML}</small>`
-      + (li.dataset.papers ? `<div class="papers">${li.dataset.papers}</div>` : '') + (li.dataset.lore ? `<div class="papers">${li.dataset.lore}</div>` : '');
+    if (!tile) return;
+    const d = li.dataset, note = 'spec' in d && 'notes' in d ? d.notes : li.querySelector('small').innerHTML;
+    el.card.innerHTML = `${at >= 0 ? `<em>${at + 1} / ${all.length}</em>` : ''}<b>${d.place ? d.name : li.querySelector('b').innerHTML}</b>${specs(d.spec)}<small>${d.why ? `<em class="no">✗ ${esc(d.why)}</em>` : d.but ? `<em class="but">Goes on, but not well.</em> ${esc(d.but)}` : d.place ? d.more : note}</small>`
+      + (d.papers ? `<div class="papers">${d.papers}</div>` : '') + (d.lore ? `<div class="papers">${d.lore}</div>` : '');
   }
+  // What a part measures, each figure on its own: "580 mm · 5° sweep" as two.
+  const specs = text => text ? `<span class="specs">${esc(text).split(' · ').map(q => `<i>${q}</i>`).join('')}</span>` : '';
   // The mouse moves the highlight too (only when it has moved: the list also scrolls under a mouse lying still).
   el.parts.addEventListener('mousemove', e => {
     if (!e.movementX && !e.movementY) return;
@@ -1758,8 +1787,8 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       return void (el.bar.innerHTML = legend([...how.map(([q, what]) => ({ k: q, what })), '|', sip, own && { k: k('△'), what: 'Next rig', act: 'rig' }, { k: k('□'), what: 'Play build', act: 'play' }, { k: k(pad ? 'R3' : '◯'), what: 'Back to the list', act: 'look', go: true }]));
     }
     const out = { k: k('◯'), what: standing() ? S.came(state) ? 'Pause, ride yours' : 'Leave it' : running() ? 'Ride on' : peek ? 'Ride yours' : 'Ride it', act: 'ride', go: true };
-    if (rounding()) return void (el.bar.innerHTML = legend([!touch && { k: k('✕'), what: 'Change it', act: 'open', main: true }, ...(touch ? [['Tap', 'Pick a part'], ['Drag', 'Look round'], ['Pinch', 'Zoom']] : pad ? [['L stick', 'Part to part'], ['R stick', 'Look round']] : [['Arrows', 'Part to part'], ['Drag', 'Look round'], ['Wheel', 'Zoom']]).map(([q, what]) => ({ k: q, what })),
-      '|', !touch && { k: k('L1 R1'), what: 'Tabs', wide: true }, !touch && { k: k('L2 R2'), what: 'Next part', wide: true }, sip, { k: k('△'), what: 'As a list', act: 'list' }, { k: k('R3'), what: 'Look closer', act: 'look', wide: true }, { k: k('Touchpad'), what: 'Undo', act: 'undo', off: !undos.length }, out]));
+    if (rounding()) return void (el.bar.innerHTML = legend([!touch && { k: k('✕'), what: 'Open', act: 'open', main: true }, ...(touch ? [['Tap', 'Pick a part, again to open'], ['Drag', 'Turn'], ['Pinch', 'Zoom']] : pad ? [['L stick', 'Move'], ['R stick', 'Turn'], ['L2 R2', 'Zoom'], ['D-pad', 'Part to part']] : [['Point', 'Pick a part'], ['Arrows', 'Part to part'], ['Drag', 'Turn'], ['Wheel', 'Zoom']]).map(([q, what]) => ({ k: q, what })),
+      '|', sip, { k: k('△'), what: 'List, fit, saved builds', act: 'list' }, { k: k('R3'), what: 'Whole bike', act: 'whole', wide: true }, { k: k('□'), what: 'Play build', act: 'play', wide: true }, { k: k('Touchpad'), what: 'Undo', act: 'undo', off: !undos.length, wide: true }, out]));
     const d = row?.dataset ?? {}, slider = row?.querySelector('input[type=range]'), tune = row?.querySelector('[data-tune]');
     const button = row?.querySelector('button:not([data-tune])');
     let cross = '';
@@ -1784,7 +1813,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       pad && { k: 'R stick', what: 'Scroll and turn', wide: true },
       sip,
       !pad && own && { k: k('L3'), what: 'Owned only', act: 'mine', lit: place === 'frame' && slot === 'bike' ? state.settings.hideFrames !== false : mineOnly }, { k: k('R3'), what: 'Look closer', act: 'look', lit: !!peek }, { k: k('□'), what: 'Play build', act: 'play' },
-      own && { k: k('Touchpad'), what: 'Undo', act: 'undo', off: !undos.length }, guest ? { k: k('◯'), what: 'Back', act: 'ride', go: true } : !touch && (needing || place && slot === 'bike') ? { k: k('◯'), what: 'Back', act: 'up', go: true } : out,
+      own && { k: k('Touchpad'), what: 'Undo', act: 'undo', off: !undos.length }, guest ? { k: k('◯'), what: 'Back', act: 'ride', go: true } : !touch && (needing || slot === 'bike' && (place || area !== front())) ? { k: k('◯'), what: 'Back', act: 'up', go: true } : out,
     ]);
   }
   // How much there is to drink, smoke and eat, to the quarter: the Carried page is written again when it changes.
@@ -1809,7 +1838,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     if (guest?.fresh > 0) { guest.fresh--; return; }   // the press that picked it off a card is not one in here too
     if (play) { if (n.cross || n.circle) stopPlay(); return; }
     if (look) return steerLook(pad, n, dt);
-    if (rounding()) { turn(-pad.lookX * 2.4 * dt, pad.lookY * 1.8 * dt); return press(n); }
+    if (rounding()) return steerRound(pad, n, dt);
     view.yaw -= pad.lookX * 2.4 * dt;
     glide(el.parts, pad.lookY, dt);       // the right stick, up or down, scrolls the list; the highlight stays where it is
     press(n);
@@ -1897,10 +1926,15 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
   // it, and Back is here again. The list is still written, unseen: a tile a place (ROUND), so the highlight, the names and a press are the list's own.
   // An empty place has a dot when you own something that goes there. aroundbike.js says where each dot is and which one is next; partglow.js draws the outline.
   const ROUND = AREAS.flatMap(([, , all]) => all).filter(of => !NOT_ON.includes(of));
-  const glow = createGlow(renderer), roundBox = $('.around'), dotBox = roundBox.querySelector('div'), tag = roundBox.querySelector('button');
+  const glow = createGlow(renderer), roundBox = $('.around'), dotBox = roundBox.querySelector('div'), eye = roundBox.querySelector('.eye'), string = roundBox.querySelector('.string'), tag = roundBox.querySelector('button');
   // spots: { of, front, box, at (its point), row (its tile's place in the list) }; seen: where they are on the screen; lit: the one you are on; last: that one, kept while its list is open, so Back is on the same wheel; near: the view is up close to one.
-  let spots = null, seen = [], lit = 0, near = false, spotsOf = null, beat = 0, mouse = null, last = null;
+  let spots = null, seen = [], lit = 0, near = false, spotsOf = null, beat = 0, last = null;
   const ROOMY = 0.76;   // with nothing beside it the bike can stand closer: fills the screen under its name. By eye
+  // The cursor (Finn, 2026-12-28: "you use a cursor in the middle of the screen to select what part you want to examine, and then press x"). It stays in the
+  // middle and the left stick moves the view under it; a mouse is its own cursor (ptr). free: it is being moved, so what is under it is picked; let go of, it
+  // settles on the part it was on. roundCam: the view as it was when a part was opened, to come back to.
+  let free = false, ptr = null, roundCam = null, lookedAt = 0, tagAt = null, tagSize = null, offIt = false, wasRound = false;
+  const HOP = 0.62, SNAP = 0.12, FINE = 0.42;   // how close a hop on the d-pad comes; the share of the screen's height a part is found within off the metal; the zoom from which small hardware is found. By eye
   const rounding = () => slot === 'bike' && area === 'round' && !place && !needing && !guest && !look && !play;
   function findSpots() {
     const L = bike.userData.L, lift = bike.position.y, out = [], b3 = new THREE.Box3(), arr = v => [v.x, v.y - lift, v.z], was = last;
@@ -1924,24 +1958,51 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
   }
   function light(i) {
     if (!spots?.[i]) return;
-    lit = i; last = spots[i]; focus = last.row; mouse = null;
+    if (i !== lit) sound.tick?.();
+    lit = i; last = spots[i]; focus = last.row;
     showFocus(false);
   }
   function pressRound(n) {
     const dx = (n.right ? 1 : 0) - (n.left ? 1 : 0), dy = (n.down ? 1 : 0) - (n.up ? 1 : 0), step = (n.r2 ? 1 : 0) - (n.l2 ? 1 : 0);
     if (n.l1 || n.r1) return nextTab(n.r1 ? 1 : -1);
-    if (n.triangle) return visit('bike', 'now');
-    if (n.r3) return setLook(true);
+    if (n.triangle) return toList();
+    if (n.r3) { roundCam = null; free = false; ptr = null; return wholeBike(); }
     if (n.square) return startPlay();
     if (!spots?.length) return;
-    if ((dx || dy) && seen.length) light(toward(seen, lit, dx, dy, i => !SMALL.includes(spots[i].of)));
-    else if (step) light((lit + step + spots.length) % spots.length);
+    if ((dx || dy) && seen.length) hop(toward(seen, lit, dx, dy, i => !SMALL.includes(spots[i].of)));
+    else if (step) hop((lit + step + spots.length) % spots.length);
     if (n.cross) rows()[focus]?.click();
+  }
+  // Straight to a part: it comes to the cursor, and the view a little closer if it was far out.
+  function hop(i) {
+    if (!spots?.[i]) return;
+    free = offIt = false; ptr = null;
+    light(i);
+    settle(1);
+    if (view.zoom > HOP) setZoom(HOP);
+  }
+  const settle = k => view.off.lerp(aim.copy(spots[lit].at).sub(middle(new THREE.Vector3())), k);
+  // The controller on the bike: the left stick moves the cursor over it, slower on a part so that small ones are not run past, the right goes round, R2 and
+  // L2 in and out, and the d-pad from part to part.
+  function steerRound(pad, n, dt) {
+    const B = i => pad.pad?.buttons[i]?.value ?? 0, pull = B(7) - B(6);
+    turn(-pad.lookX * 2.4 * dt, pad.lookY * 1.8 * dt);
+    if (Math.abs(pull) > 0.05) zoomBy(Math.exp(-pull * 1.6 * dt));
+    if ((pad.steer || pad.lean) && ![12, 13, 14, 15].some(i => B(i) > 0.5)) {
+      const q = seen[lit], on = q && Math.hypot(q.x - innerWidth / 2, q.y - innerHeight / 2) < 26, m = (on ? 0.4 : 0.72) * now.zoom * reach() * dt;
+      free = true; ptr = null;
+      slide(pad.steer * m, -pad.lean * m);
+      const away = q ? Math.hypot(q.x - innerWidth / 2, q.y - innerHeight / 2) / (innerHeight * SNAP) - 1 : 0;
+      if (offIt && away > 0) settle(1 - Math.exp(-dt * 9 * away));          // off the bike it is held on a stretchy leash to the nearest part, so the bike is never lost
+      n.up = n.down = n.left = n.right = false;
+    } else if (free && !ptr) free = false;
+    if (!free && !ptr && spots?.[lit]) { const q = seen[lit]; if (q && Math.hypot(q.x - innerWidth / 2, q.y - innerHeight / 2) < innerHeight * SNAP || offIt) settle(1 - Math.exp(-dt * 9)); }
+    press({ ...n, l2: false, r2: false });
   }
   // The part under the pointer: the dot by it, or whatever of the bike it is on. -1 off the bike.
   function under(x, y) {
     let at = -1, least = 20;
-    seen.forEach((q, i) => { const d = Math.hypot(q.x - x, q.y - y); if (d < least) { least = d; at = i; } });
+    seen.forEach((q, i) => { const d = Math.hypot(q.x - x, q.y - y); if (d < least && (now.zoom < FINE || !SMALL.includes(spots[i].of))) { least = d; at = i; } });
     if (at >= 0) return at;
     ray.setFromCamera(new THREE.Vector2(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2), camera);
     const hit = ray.intersectObject(bike, true).find(h => drawn(h.object)), slots = Object.entries(bike.userData.slots);
@@ -1951,24 +2012,62 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     }
     return -1;
   }
+  // What the cursor is on, or, over nothing, the part nearest it.
+  function find(x, y) {
+    const i = under(x, y);
+    offIt = i < 0;
+    if (i >= 0) return i;
+    let at = -1, least = Infinity;
+    seen.forEach((q, j) => { const d = Math.hypot(q.x - x, q.y - y); if (d < least && !SMALL.includes(spots[j].of)) { least = d; at = j; } });
+    return at;
+  }
   // Once a frame, the picture drawn: the outline, the dots over their parts, and what the lit one is.
   function drawRound(dt) {
     const on = rounding();
-    if (on !== ui.classList.contains('round')) {
+    if (on !== wasRound) {
+      wasRound = on;
       ui.classList.toggle('round', on);
-      if (on || !place && !look && !play) wholeBike();
+      if (on && roundCam) { near = false; if (roundCam.off) view.off.copy(roundCam.off); else if (last) view.off.copy(last.at).sub(middle(new THREE.Vector3())); view.zoom = roundCam.zoom; view.tip = roundCam.tip; roundCam = null; }
+      else if (on || !place && !look && !play) wholeBike();
+      tagAt = null;
       if (!on) ui.style.cursor = '';
     }
     if (!on || fly) return;
     if (!spots || spotsOf !== bike) { spotsOf = bike; findSpots(); }
     const v = new THREE.Vector3();
     seen = apart(spots.map(q => (v.copy(q.at).project(camera), { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight })), Math.min(innerWidth, innerHeight) < 500 ? 18 : 24);
-    if (mouse) { const i = under(mouse.x, mouse.y); mouse = null; ui.style.cursor = i >= 0 ? 'pointer' : ''; if (i >= 0 && i !== lit) light(i); }
+    const w = innerWidth, h = innerHeight, cx = ptr?.x ?? w / 2, cy = ptr?.y ?? h / 2;
+    if (free && (beat - lookedAt > 0.05 || beat < lookedAt)) {           // twenty times a second is plenty, and finding it costs a little
+      lookedAt = beat;
+      const i = ptr ? under(cx, cy) : find(cx, cy);
+      if (ptr) { free = false; ui.style.cursor = i >= 0 ? 'pointer' : ''; }
+      if (i >= 0 && i !== lit) light(i);
+    }
     const q = spots[lit], li = rows()[q?.row];
     if (!li) return;
-    [...dotBox.children].forEach((d, i) => { d.style.transform = `translate(${seen[i].x.toFixed(1)}px, ${seen[i].y.toFixed(1)}px)`; d.classList.toggle('on', i === lit); });
-    const says = `<em>${li.querySelector('b').innerHTML}</em><b>${li.querySelector('small').innerHTML.replace(' · ', '</b><small>')}`;
-    if (tag.dataset.says !== says) { tag.dataset.says = says; tag.innerHTML = says; }
+    // Only the dots about the cursor show, so the bike is not covered in them; with a finger there is no cursor, and all of them do.
+    const at = ptr ? seen[lit] : { x: cx, y: cy }, all = by === 'touch', reachPx = Math.min(w, h) * 0.24;
+    [...dotBox.children].forEach((d, i) => {
+      const far = Math.hypot(seen[i].x - at.x, seen[i].y - at.y), small = SMALL.includes(spots[i].of) && now.zoom >= FINE;
+      d.style.transform = `translate(${seen[i].x.toFixed(1)}px, ${seen[i].y.toFixed(1)}px)`;
+      d.style.opacity = i === lit || small || all && spots[i].empty && now.zoom >= FINE ? 0 : all ? 0.85 : Math.max(0, 0.95 - far / reachPx).toFixed(2);
+    });
+    const says = `<em>${li.querySelector('b').innerHTML}</em><b>${li.dataset.name}</b>${specs(li.dataset.spec)}<small>${caps(by === 'touch' ? '' : by === 'pad' ? '✕' : ptr ? '' : 'Enter')}${li.dataset.more}</small>`;
+    if (tag.dataset.says !== says) { tag.dataset.says = says; tag.innerHTML = says; tagSize = null; }
+    tagSize ??= [tag.offsetWidth, tag.offsetHeight];
+    eye.style.transform = `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px)`;
+    eye.classList.toggle('free', free && !ptr);
+    // The tag hangs off the cursor on a string, to its right; on a small screen it lies at the foot (workshop.css).
+    if (w > 720 && h > 480) {
+      const x = Math.min(at.x + 150, w - 24 - tagSize[0]), over = x < at.x + 60, up = over ? at.y - 80 - tagSize[1] : at.y - 90 - tagSize[1] / 2;   // no room beside it: above it, or below
+      const to = { x, y: over && up < 130 ? at.y + 80 : Math.max(130, Math.min(h - 90 - tagSize[1], up)) };
+      const k = tagAt ? 1 - Math.exp(-dt * 16) : 1;
+      tagAt = tagAt ? { x: tagAt.x + (to.x - tagAt.x) * k, y: tagAt.y + (to.y - tagAt.y) * k } : to;
+      tag.style.transform = `translate(${tagAt.x.toFixed(1)}px, ${tagAt.y.toFixed(1)}px)`;
+      const hx = tagAt.x + 13, hy = tagAt.y + tagSize[1] / 2, dx = hx - at.x, dy = hy - at.y, d = Math.hypot(dx, dy) || 1;
+      string.style.width = `${Math.max(0, d - 24).toFixed(1)}px`;
+      string.style.transform = `translate(${(at.x + dx / d * 24).toFixed(1)}px, ${(at.y + dy / d * 24).toFixed(1)}px) rotate(${Math.atan2(dy, dx).toFixed(4)}rad)`;
+    } else tag.style.transform = '';
     const gs = bike.userData.slots[q.of === 'paint' ? 'frame' : q.of] ?? [], others = new Set(Object.values(bike.userData.slots).flat().filter(g => !gs.includes(g)));
     glow.of(gs, others, `${bike.uuid}|${q.of}`);
     glow.draw(camera, beat += dt);
@@ -1977,9 +2076,9 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
   function closeUp(q) {
     if (!q) return near && wholeBike();
     near = true;
-    const big = ['frame', 'paint'].includes(q.of) ? 1.9 : Math.max(1.2, q.box ? q.box.getSize(new THREE.Vector3()).length() * 2 : 0);
+    const big = ['frame', 'paint'].includes(q.of) ? 3.2 : Math.min(1.6, Math.max(1.05, q.box ? q.box.getSize(new THREE.Vector3()).length() * 2 : 0));
     view.off.copy(q.at ?? q.box.getCenter(new THREE.Vector3())).sub(middle(new THREE.Vector3()));
-    if (big > 1.5) view.off.multiplyScalar(0.5);
+    if (['frame', 'paint'].includes(q.of)) view.off.multiplyScalar(0.2);
     setZoom(big / reach());
   }
   function wholeBike() { if (guest) guest.at = ''; view.off.set(0, 0, 0); view.zoom = rounding() ? wide * ROOMY : wide; view.tip = Math.max(0, Math.min(0.6, view.tip)); }
@@ -2003,7 +2102,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     } else if (view.zoom > was) view.off.multiplyScalar(Math.max(0, 1 - (view.zoom - was) / Math.max(0.001, wide - was)));
   }
   const tall = () => innerWidth <= 720 && innerHeight > innerWidth;   // a phone held upright: the list under the bike
-  const drop = () => look || rounding() ? 0 : tall() ? (play ? 0 : -0.17) : innerHeight <= 480 && innerWidth > innerHeight ? 0.09 : 0.03;   // how far under the middle the bike sits (a phone on its side: under the numbers)
+  const drop = () => look || rounding() ? 0 : tall() ? (play ? 0 : -0.17) : innerHeight <= 480 && innerWidth > innerHeight ? 0.02 : onRider ? -0.03 : place && slot === 'bike' ? -0.1 : -0.06;   // how far under the middle the bike sits (a phone on its side: under the numbers)
   const middle = to => to.copy(MID).setY((onRider ? 0.85 : MID.y) + bike.position.y);
   const drawn = o => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
   // A tap or click on the bike goes to that spot, closer each time; off the bike, back to the whole of it.
@@ -2011,7 +2110,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     if (rounding()) {                       // a finger lights a part, and opens it the second time; a click opens what the pointer has lit
       const i = spots ? under(x, y) : -1, again = i === lit || by !== 'touch';
       if (i < 0) return;
-      light(i);
+      if (again) light(i); else hop(i);
       return again ? void rows()[focus]?.click() : undefined;
     }
     ray.setFromCamera(new THREE.Vector2(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2), camera);
@@ -2214,7 +2313,8 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     if (other) { focus = rows().indexOf(other); showFocus(false); return closer(other.dataset.theirs); }
     if (e.target.closest('[data-do=up]')) return up();
     if (e.target.closest('[data-do=open]')) return void rows()[focus]?.click();
-    if (said === 'list') return visit('bike', 'now');
+    if (said === 'list') return toList();
+    if (said === 'whole') return pressRound({ r3: true });
     if (e.target.closest('[data-do=unfound]')) return unfound();
     if (said === 'rig') return nextRig();
     if (e.target.closest('[data-saverig]:not(.locked)')) {
@@ -2796,7 +2896,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
   });
   ui.addEventListener('pointermove', e => {
     const p = down.get(e.pointerId);
-    if (!p && e.pointerType === 'mouse' && rounding()) { if (e.movementX || e.movementY) { using('keys'); mouse = e.target === ui ? { x: e.clientX, y: e.clientY } : null; } return; }
+    if (!p && e.pointerType === 'mouse' && rounding()) { if (e.movementX || e.movementY) { using('keys'); if (e.target === ui) { ptr = { x: e.clientX, y: e.clientY }; free = true; } } return; }
     if (!p) return;
     const dx = e.clientX - p.x, dy = e.clientY - p.y;
     if (tap) { if (Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 6) return; tap = null; }   // a finger is never quite still
@@ -2847,7 +2947,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       setStill(still);
       setHome(garage && atWorkshop < 0);
       if (tab) slot = tab === 'round' ? 'bike' : tab;
-      area = tab === 'round' ? 'round' : 'now'; place = ''; back = null; near = false; spots = last = null; lit = 0;
+      area = guest ? 'now' : front(); place = ''; back = null; near = false; spots = last = null; lit = 0; roundCam = null; free = false; ptr = null;
       delete pages.garage;
       if (shop >= 0) {                       // a shop with parts for the bike in your stand opens on those
         forStand = true;
@@ -2861,7 +2961,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       document.body.classList.add('in-workshop');
       needing = null;
       focus = 0;
-      if (tab === 'round') focus = ROUND.indexOf('bars');
+      if (rounding()) focus = ROUND.indexOf('frame');
       rebuild();
       refresh();
       if (shop >= 0) el.parts.scrollTop = 0;   // a shop opens at the counter, not where the last one was left
@@ -2917,7 +3017,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         if (play.t >= built + 0.4 && play.shown === order.length) { play.shown++; showChip('frame'); }
         if (play.t > built + 3) stopPlay();
       }
-      const w = innerWidth, h = innerHeight, aside = ui.querySelector('aside'), panel = !play && aside.offsetHeight > h * 0.6 ? aside.offsetWidth - (w >= 1100 ? 232 : 0) : 0;   // the list beside the bike, not under it, and the numbers on its other side (--side)
+      const w = innerWidth, h = innerHeight, aside = ui.querySelector('aside'), panel = !play && aside.offsetHeight > h * 0.6 ? aside.offsetWidth : 0;   // the list beside the bike, not under it
       const rider = slot === 'kit' && !play;
       if (rider !== onRider) { onRider = rider; if (!play) wholeBike(); }
       const k = 1 - Math.exp(-dt * 14);

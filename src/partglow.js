@@ -1,5 +1,5 @@
 // The outline round the part you are on, going round the bike (workshop.js, "Around the bike"). The part alone is drawn white on a sheet of its
-// own, and the edge of what is white there is drawn over the picture in gold: so it shows through whatever is in front, and works on a spoke as well
+// own, and the edge of what is white there is drawn over the picture in cream: so it shows through whatever is in front, and works on a spoke as well
 // as a frame. A place still empty on a bike in the stand is outlined where its part would go.
 import * as THREE from 'three';
 
@@ -8,7 +8,7 @@ export function createGlow(renderer) {
   const parts = new THREE.Scene(), white = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, toneMapped: false });
   const sheet = new THREE.WebGLRenderTarget(4, 4, { samples: 4, depthBuffer: false }), size = new THREE.Vector2(), clear = new THREE.Color();
   const over = new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false,
-    uniforms: { sheet: { value: sheet.texture }, px: { value: new THREE.Vector2() }, color: { value: new THREE.Color().setRGB(1, 0.78, 0.25) }, fill: { value: 0.2 } },
+    uniforms: { sheet: { value: sheet.texture }, px: { value: new THREE.Vector2() }, color: { value: new THREE.Color().setRGB(1, 0.93, 0.78) }, fill: { value: 0.2 } },
     vertexShader: 'varying vec2 at; void main() { at = uv; gl_Position = vec4(position.xy, 0., 1.); }',
     fragmentShader: `varying vec2 at; uniform sampler2D sheet; uniform vec2 px; uniform vec3 color; uniform float fill;
       void main() { float on = texture2D(sheet, at).r, near = 0.;
@@ -46,7 +46,7 @@ export function createGlow(renderer) {
       const auto = renderer.autoClear, was = renderer.getRenderTarget(), alpha = renderer.getClearAlpha(), k = WIDTH * renderer.getPixelRatio();
       renderer.getClearColor(clear);
       over.uniforms.px.value.set(k / size.x, k / size.y);
-      over.uniforms.fill.value = 0.2 + 0.1 * Math.sin(beat * 4);
+      over.uniforms.fill.value = 0.05 + 0.04 * Math.sin(beat * 4);   // hardly any: you are looking at the part, and its colour is its own
       renderer.setRenderTarget(sheet);
       renderer.setClearColor(0x000000, 0);
       renderer.clear();
