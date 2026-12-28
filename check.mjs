@@ -1704,9 +1704,9 @@ console.log('\nRiding moves on flat pavement:');
   }
   const flat = { height: () => 0, blocked: () => false, surfaceAt: () => 'grass', HALF: 1e4 };
   // The discs found in the woods are sideways steps (a stable putter, an overstable mid, a glidy fairway), not
-  // rungs on the ladder, so only the ladder must fly farther each time; slingshots are all one ladder.
+  // rungs on the ladder, so only the ladder must fly farther each time; slingshots are all one ladder (a shepherd's sling is not one: it throws far, and is hard to aim).
   const far = Object.values(DISCS).filter(g => !g.found && !g.shop).map(g => { const p = launch('disc', 0, 1.25, 0, 0, 0.12, 1, g); fly(p, flat); return Math.hypot(p.x, p.z); });
-  const drop = Object.values(SLINGS).filter(g => g.type === 'sling').map(g => { const p = launch('stone', 0, 1.5, 0, 0, 0, 1, g); let d = null; fly(p, flat, q => { if (d == null && q.z >= 18) d = 1.5 - q.y; }); return d; });
+  const drop = Object.values(SLINGS).filter(g => g.type === 'sling' && !g.whirl).map(g => { const p = launch('stone', 0, 1.5, 0, 0, 0, 1, g); let d = null; fly(p, flat, q => { if (d == null && q.z >= 18) d = 1.5 - q.y; }); return d; });
   const side = Object.values(DISCS).filter(g => g.found).map(g => { const p = launch('disc', 0, 1.25, 0, 0, 0.12, 1, g); fly(p, flat); return `${g.name} ${Math.hypot(p.x, p.z).toFixed(0)}`; });
   console.log(`  discs fly ${far.map(d => d.toFixed(0)).join(', ')} m (found ones: ${side.join(', ')} m); slingshots drop ${drop.map(d => (d * 100).toFixed(0)).join(', ')} cm at 18 m; ${LOST.length} lost discs by holes ${LOST.map(l => l.hole + 1).join(', ')}`);
   expect(far.every((d, i) => !i || d > far[i - 1]) && drop.every((d, i) => !i || d < drop[i - 1]), 'better gear does not do better');
