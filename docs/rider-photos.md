@@ -55,3 +55,8 @@ What the rider wears and looks like; photo mode, replay, cameras.
   a trunk or the ground (`lineClear`) goes in the field guide once (`state.guide`) and pays caps. Every picture goes in the album (IndexedDB
   `altbike.photos`, not the save): look closer, save to the computer, delete, or hang it in the garage: an entry in `state.wall` (with
   `photo` and a small `thumb`) and the newest eight framed on the garage's front wall by the door.
+- Film you pick (2026-12-28; Finn: "continue with item analysis as well ... cameras, etc etc"): every camera keeps its own film for ever and free. A roll of 36 from the corner store (or Wrenchberg's Camera Depot) goes in whichever camera is in hand:
+  Portra, Tri-X, Velvia, CineStill 800T (sees into the dark, turns day blue) and Aerochrome (infrared: pink woods, blue sky). A roll with no label is only found, tucked in with a drop: magenta, and light leaks in at one side, which shows only in the
+  print. □ in the camera on foot (L on keys; d-pad up or H when it came out off the bike, where □ lays the bike down) goes round the rolls you have. `src/film.js`; `state.film` goes with the rider. The caption says the film.
+  - The new colours are a mix per pixel, on the screen by an SVG filter and in the picture by hand, so they work where a canvas has no filters. They aren't among photo mode's free looks.
+  - Guesses, not seen by Finn: prices, 36 pictures, all the colours.

@@ -16,6 +16,7 @@ import { CAMERAS, camerasOf, glassOf } from './gear.js';
 import { WALL as GARAGE_WALL } from './garage.js';
 import { SPECIES } from './birds.js';
 import { fovFor, framed, lineClear, caption, newEntries, createReplay, GUIDE, GOOD_FILL } from './lens.js';
+import { FILMS, filmLeft, loaded, nextFilm, wound, mixed } from './film.js';
 import * as US from './units.js';
 import { context } from './soundwake.js';
 
@@ -30,6 +31,8 @@ const LOOKS = {                       // film looks: a CSS filter (the screen an
   faded: { name: 'Faded print', filter: 'saturate(0.7) contrast(0.85) brightness(1.1) sepia(0.25)', vignette: 0.3, grain: 0.05 },
 };
 const LOOK_IDS = Object.keys(LOOKS);
+// The films with colours of their own (film.js mix), only from a roll of it: on the screen through a filter of the page's, on the picture pixel by pixel.
+for (const [id, f] of Object.entries(FILMS)) if (f.mix) LOOKS[id] = { name: f.name, filter: `url(#film-${id})`, mix: f.mix, vignette: f.vignette, grain: f.grain, leak: f.leak };
 const CAMS = ['trailside', 'chase', 'circle'], CAM_NAMES = { trailside: 'by the trail', chase: 'chasing', circle: 'circling' };
 const SPEEDS = [0.25, 0.5, 1, 2];
 
@@ -102,6 +105,14 @@ export function createPhoto({ scene, camera, renderer, world, state, bike, mesh,
   }
   let helpShown = true;
 
+  // The filters on the page for the films that need one, made when a camera first comes out.
+  function filters() {
+    if (document.getElementById('films')) return;
+    const at = document.createElement('div');
+    at.innerHTML = `<svg id="films" width="0" height="0" style="position:absolute" aria-hidden="true">${Object.entries(LOOKS).filter(([, L]) => L.mix).map(([id, { mix: m }]) => `<filter id="film-${id}" color-interpolation-filters="sRGB"><feColorMatrix values="${[0, 4, 8].map(i => `${m[i]} ${m[i + 1]} ${m[i + 2]} 0 ${m[i + 3]}`).join(' ')} 0 0 0 1 0"/></filter>`).join('')}</svg>`;
+    document.body.append(at.firstChild);
+  }
+  const filmLook = () => { const id = loaded(state); return id ? FILMS[id].look ?? id : camOf().look; };
   function setLook(id) {
     const L = LOOKS[id] ?? LOOKS.none;
     renderer.domElement.style.filter = L.filter;
@@ -304,7 +315,7 @@ export function createPhoto({ scene, camera, renderer, world, state, bike, mesh,
   }
   function enterCamera() {
     chrome(true);
-    setLook(mode.glass ? 'none' : camOf().look);
+    filters(); setLook(mode.glass ? 'none' : filmLook());
     titleEl.hidden = bar.hidden = seenEl.hidden = false;
     frameEl.hidden = !!mode.glass;
     glassEl.hidden = !mode.glass;
@@ -342,16 +353,22 @@ export function createPhoto({ scene, camera, renderer, world, state, bike, mesh,
     camera.updateProjectionMatrix();
     camera.lookAt(m.x + fx * Math.cos(m.pitch), y + Math.sin(m.pitch), m.z + fz * Math.cos(m.pitch));
     if (I.hit.square && !backTo) { m.laid = !m.laid; putBike(); toast(m.laid ? 'Laid the bike down, drive side up.' : 'Stood the bike up.', 1.5); }
+    // The film: the next roll you have, or the camera's own. (Off the bike □ lays the bike down, so d-pad ▲ does it everywhere.)
+    if (I.hit.up || (I.hit.square && backTo)) {
+      if (!Object.keys(FILMS).some(id => filmLeft(state, id) > 0)) toast('Only the film it came with. The corner stores sell others.', 2.5);
+      else { const id = nextFilm(state); setLook(filmLook()); save(); toast(id ? `${FILMS[id].name} in the camera: ${filmLeft(state, id)} pictures. ${FILMS[id].note}.` : `Its own film again: ${c.kind}.`, 3); }
+    }
     // The viewfinder: the film's frame, the lens, and what would be in the picture.
     const r = filmRect();
     Object.assign(frameEl.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px' });
     const seen = look();
     seenEl.textContent = seen.length ? caption(seen) : '';
-    titleEl.textContent = `${c.name} · ${Math.round(m.mm)} mm${document.pointerLockElement || I.pad ? '' : ' · click the view to look with the mouse'}`;
-    const g = I.pad ? ['✕', '◯', '□', '△', 'L1 R1', 'left stick', 'right stick'] : ['Space', 'Esc', 'L', 'C', 'Z X or wheel', 'W A S D', 'mouse or arrows'];
+    const roll = loaded(state);
+    titleEl.textContent = `${c.name} · ${Math.round(m.mm)} mm${roll ? ` · ${FILMS[roll].name}, ${filmLeft(state, roll)} left` : ''}${document.pointerLockElement || I.pad ? '' : ' · click the view to look with the mouse'}`;
+    const g = I.pad ? ['✕', '◯', '□', '△', 'L1 R1', 'left stick', 'right stick', '▲'] : ['Space', 'Esc', 'L', 'C', 'Z X or wheel', 'W A S D', 'mouse or arrows', 'H'];
     bar.innerHTML = `<b>${g[5]}</b> walk · <b>${g[6]}</b> look${c.mm.length > 1 ? ` · <b>${g[4]}</b> zoom` : ''} · <b>${g[0]}</b> take the picture`
-      + `<br>${backTo ? '' : `<b>${g[2]}</b> ${m.laid ? 'stand the bike up' : 'lay the bike down'} · `}<b>${g[3]}</b> album · <b>${g[1]}</b> ${backTo ? 'put the camera away' : 'back on the bike'}`;
-    if (I.hit.shoot) return shoot({ look: c.look, crop: r, kind: 'camera', seen, camera: c });
+      + `<br>${backTo ? '' : `<b>${g[2]}</b> ${m.laid ? 'stand the bike up' : 'lay the bike down'} · `}<b>${g[backTo ? 2 : 7]}</b> film · <b>${g[3]}</b> album · <b>${g[1]}</b> ${backTo ? 'put the camera away' : 'back on the bike'}`;
+    if (I.hit.shoot) return shoot({ look: filmLook(), crop: r, kind: 'camera', seen, camera: c, film: loaded(state) });
     if (I.hit.triangle || I.hit.down) return openAlbum();
     if (I.hit.back) stopAll();
   }
@@ -405,7 +422,7 @@ export function createPhoto({ scene, camera, renderer, world, state, bike, mesh,
       src.buffer = buf; src.connect(g).connect(ctx.destination); src.start();
     } catch { /* no sound */ }
   }
-  function shoot({ look: lookId, crop, kind, seen = [], camera: cam }) {
+  function shoot({ look: lookId, crop, kind, seen = [], camera: cam, film = null }) {
     renderer.render(scene, camera);     // the picture is drawn now, while the frame is still in the canvas
     const src = renderer.domElement, k = src.width / innerWidth;
     const r = crop ? { x: crop.x * k, y: crop.y * k, w: crop.w * k, h: crop.h * k } : { x: 0, y: 0, w: src.width, h: src.height };
@@ -413,9 +430,15 @@ export function createPhoto({ scene, camera, renderer, world, state, bike, mesh,
     const out = document.createElement('canvas');
     out.width = W; out.height = H;
     const ctx = out.getContext('2d'), L = LOOKS[lookId] ?? LOOKS.none;
-    if ('filter' in ctx) ctx.filter = L.filter || 'none';
+    if ('filter' in ctx) ctx.filter = !L.mix && L.filter || 'none';
     ctx.drawImage(src, r.x, r.y, r.w, r.h, 0, 0, W, H);
     if ('filter' in ctx) ctx.filter = 'none';
+    if (L.mix) { const img = ctx.getImageData(0, 0, W, H), d = img.data; for (let i = 0; i < d.length; i += 4) [d[i], d[i + 1], d[i + 2]] = mixed(L.mix, d[i], d[i + 1], d[i + 2]); ctx.putImageData(img, 0, 0); }
+    if (L.leak) {                       // light got in: a glow off one side, somewhere else every time
+      const s = Math.random() < 0.5, y = H * Math.random(), R = W * (0.25 + Math.random() * 0.35), lg = ctx.createRadialGradient(s ? 0 : W, y, 0, s ? 0 : W, y, R);
+      lg.addColorStop(0, 'rgba(255,190,90,.85)'); lg.addColorStop(0.45, 'rgba(255,90,40,.45)'); lg.addColorStop(1, 'rgba(255,40,40,0)');
+      ctx.globalCompositeOperation = 'screen'; ctx.fillStyle = lg; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = 'source-over';
+    }
     const vg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.hypot(W, H) / 2);
     vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, `rgba(0,0,0,${L.vignette})`);
     ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
@@ -448,9 +471,10 @@ export function createPhoto({ scene, camera, renderer, world, state, bike, mesh,
     const thumb = thumbC.toDataURL('image/jpeg', 0.72);
     legend = legends(seen, thumb, `${now.getTime()}`);
     out.toBlob(blob => {
-      const p = { id: `${now.getTime()}`, t: now.getTime(), map: mapId, caption: words || (kind === 'camera' ? `With the ${cam.name}.` : 'Photo mode.'), blob, thumb };
+      const p = { id: `${now.getTime()}`, t: now.getTime(), map: mapId, caption: (words || (kind === 'camera' ? `With the ${cam.name}.` : 'Photo mode.')) + (film ? ` On ${FILMS[film].short}.` : ''), blob, thumb };
       album.put(p).then(() => { state.photos = (state.photos || 0) + 1; kept(p); save(); }).catch(() => toast('The picture could not be kept: this browser has no room for it.'));
     }, 'image/jpeg', 0.92);
+    if (film && wound(state) <= 0) { setLook(filmLook()); setTimeout(() => toast(`That was the last of ${FILMS[film].name === FILMS.expired.name ? 'it' : `the ${FILMS[film].short}`}. The camera's own film is back in it.`, 3), 2600); }
     if (kind === 'camera') {
       shot?.(seen);                  // main.js: a photo someone asked for (quests.js)
       state.guide ??= {};

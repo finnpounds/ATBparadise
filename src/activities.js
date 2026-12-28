@@ -90,6 +90,8 @@ import { patchIcon } from './foraging.js';
 import { makeBrewKit } from './brewing.js';
 import { MONTHS } from './seasons.js';
 import { MUGS, CAFE_PRICE, millOf, roastOf, roastNext, beansIn, addBeans, useBeans, mugsOf, mugNow, mugLook, giveMug } from './roasts.js';
+import { AMMO, STAKES, ammoLeft, inPouch, addAmmo, withAmmo, spent, stakeSpot } from './pouch.js';
+import { createStakes } from './stakeMesh.js';
 import { matches, takeOne as takeMatches, cover as matchCover } from './matchbooks.js';
 import { BEERS, SMOKES, SNACKS, COFFEES, HOUSE_BEER, HOUSE_SMOKE, sipsOf, lightWord, STORE as COUNTER, AISLES, BOWL_G, PAPERS, papersOf, weedFor, rolledAs, GROW_G, pantry, addBeer, addSmoke, kinds, count, openSnack, bite as takeBite, openCoffee, sipCoffee, hadCoffee, meals, canCook, cook, cookTime, canRoll, BREWERS, hasBrewer, brewStep, spliffTobacco, addWeed, strainOf, roll as rollUp, rollTime, grams } from './snacks.js';
 import { did } from './awards.js';
@@ -2287,6 +2289,21 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
   // What stands about that any shot can knock over, wherever you shoot from: cans you have put down, and the targets of the range and of the
   // stands in the woods, which stand themselves back up after a while. [{ x, y, z, r, name, hit(shot, k) }], hit saying what it did.
   const downed = [];
+  // Things of your own staked out (pouch.js, stakeMesh.js), and the best you have done at them.
+  const stakes = window.stakes = createStakes({ scene, ground, sound, note: (...a) => note(...a), cleared(kind, n) {
+    if (n == null) return null;
+    const B = gear.stakeBest ??= {}, was = B[kind], what = kind === 'stack' ? `All six ${n === 1 ? 'with one' : `in ${n} shots`}` : `All five in ${n.toFixed(1)} s`;
+    if (was != null && n >= was) return `${what}. Your best is ${kind === 'stack' ? was : `${was.toFixed(1)} s`}`;
+    B[kind] = n; save();
+    return `${what}!${was != null ? ' Your best yet' : ''}`;
+  } });
+  function stakeOut(kind) {
+    if (stakes.out(kind)) { stakes.packUp(kind); toast(`${STAKES[kind].name}: back in the bag.`, 2); return; }
+    const at = stakeSpot(me.position.x, me.position.z, footCam ?? me.rotation.y, (x, z) => !world.blocked(x, z) && !/water|ice/.test(world.surfaceAt(x, z)) && stakes.clear(x, z), ground);
+    if (!at) { toast('No room for it there: turn to somewhere more open.', 3); return; }
+    stakes.setUp(kind, at); sound.tock?.(); if (owned().length && !['rifle', 'shotgun'].includes(gear.hand)) gear.hand = 'sling';
+    toast(`${STAKES[kind].name}, ${US.yd(Math.hypot(at.x - me.position.x, at.z - me.position.z))} yards out. ${STAKES[kind].note}.`, 4);
+  }
   function standing() {
     const p = me.position, yards = (c, s) => US.yd(Math.hypot(c.position.x - s.from[0], c.position.z - s.from[1])), out = [];
     for (const c of loose) if (!c.userData.down) out.push({ x: c.position.x, y: c.position.y, z: c.position.z, r: TARGETS.can.hit, name: 'can', hit(s, k) { const d = yards(c, s); fling(c, s, k); sound.clank(); did('shooting'); return `Got it, ${d} yards!`; } });
@@ -2298,6 +2315,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     return out;
   }
   function rightTargets(dt) {
+    stakes.frame(dt, me.position.x, me.position.z);
     if (!downed.length) return;
     tumble(dt, downed.map(o => o.c));
     for (let i = downed.length; i--;) if ((downed[i].t -= dt) <= 0) { const { c, at } = downed[i]; c.position.set(...at); c.rotation.copy(c.userData.rot); Object.assign(c.userData, { down: false, fall: 0, v: null, rest: false }); downed.splice(i, 1); }
@@ -4318,7 +4336,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     q.time += dt; camAt.idle = 0;
     if (gear.hand === 'disc' && !mounting) return discHand(dt);
     if ((gear.hand !== 'sling' && !mounting) || q.hot <= 0) { handsDown(); return false; }
-    const g = mounting?.g ?? sling(), G2 = quickGun(g), eyes = mounting ? mounting.first : fp(), arms = g.type === 'sling' || g.type === 'bow', id = mounting?.id ?? slingId();
+    const g = mounting?.g ?? withAmmo(sling(), inPouch(gear)), G2 = quickGun(g), eyes = mounting ? mounting.first : fp(), arms = g.type === 'sling' || g.type === 'bow', id = mounting?.id ?? slingId();
     if (q.id !== id) {                               // up it comes, or another one in its place
       q.id = id;
       ticks.forEach(t => t.remove()); ticks = [];
@@ -4348,6 +4366,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       if (!mesh.parent) scene.add(mesh);
       mesh.visible = false; mesh.scale.setScalar(g.type === 'sling' ? 1.6 : g.big ?? 0.6); mesh.material = shotStuff(g);
       shots.push({ s, mesh, arrow: isArrow(g), pts: [] });
+      if (g.ammo && spent(gear, g.ammo)) note(`That was the last of the ${AMMO[g.ammo].name.toLowerCase()}: stones again`, '#facc15');
       q.shotT = 0;
       shotSound(g, sound);
       if (isGun(g)) { q.cocked = false; if (reloads(G2)) q.cockT = G2.cock ?? 0.5; }
@@ -4433,7 +4452,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       for (let k = 0; k < 4 && !s.done; k++) {
         const a = [s.x, s.y, s.z];
         if (seek && !s.warp) curveIn(s, things, dt / 4);
-        step(s, dt / 4, world);
+        const hops = s.hops; step(s, dt / 4, world); if (s.hops !== hops) { sound.plop(0.4); note(s.hops === 1 ? 'Skipped it!' : `${s.hops} skips!`, '#93c5fd'); }
         const b = [s.x, s.y, s.z], said = dareShot(s, a, b) ?? things.find(o => Math.abs(o.x - b[0]) < 20 && Math.abs(o.z - b[2]) < 20 && passBy(a, b, [o.x, o.y, o.z]) < o.r + (s.g?.open ? Math.min(0.8, s.g.open * Math.hypot(b[0] - s.from[0], b[2] - s.from[1])) : 0))?.hit(s);
         if (said) { s.done = 'can'; note(said, '#4ade80'); mark(Math.hypot(b[0] - s.from[0], b[2] - s.from[1])); }
         else if (s.warp && s.hitTree) s.done = 'tree';
@@ -4449,7 +4468,8 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       }
       if (!s.done) continue;
       if (s.warp) there = s; else if (s.done !== 'can') mark(null);
-      if (s.done !== 'can' && s.done !== 'gone') { missPuff.position.set(s.x, s.y + 0.05, s.z); missPuff.material.opacity = 0.8; missPuff.scale.setScalar(0.5); }
+      if (s.g?.rings && s.done !== 'gone' && s.done !== 'water') sound.gong(0.02);
+      if ((s.done !== 'can' || s.g?.burst) && s.done !== 'gone') { missPuff.material.color.setHex(s.g?.burst ?? 0xc8b089); missPuff.position.set(s.x, s.y + 0.05, s.z); missPuff.material.opacity = 0.8; missPuff.scale.setScalar(s.g?.burst ? 1 : 0.5); }
       mesh.visible = false; stonePool.push(mesh); shots.splice(i, 1);
     }
     if (there) shotLanded(there, footCam);
@@ -6085,6 +6105,10 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       ...longGuns(state, SHOTGUNS).map(id => { const pick = () => { gear.hand = 'shotgun'; locker(state).shotgun = id; }; return { sub: 'Shotguns', icon: '🟠', name: SHOTGUNS[id].name, note: `Anything close by, and ${onPad ? 'L2' : fingers() ? 'Zoom' : 'the right button'} throws a clay${gunClub.best().run ? ` · best run ${gunClub.best().run}` : ''}`, hand: pick, on: gear.hand === 'shotgun' && myShotgun() === SHOTGUNS[id], go: () => { pick(); takeAim('clays'); } }; }),
       hasShots() && { icon: '🌀', name: `Teleport shots: ${shotWarp() ? 'on' : 'off'}`, note: `With a rifle, BB gun, bow or slingshot, you go where the shot lands.${fingers() ? '' : ` ${onPad ? 'R1' : 'X'} while you aim switches it too`}`, on: shotWarp(), go: () => shotSwitch() },
       { icon: '🥫', name: 'Empties', note: state.empties ? `${state.empties} · set up as targets to shoot at` : 'None yet: drink a beer, or pick up cans', hand: () => { gear.hand = 'can'; }, on: gear.hand === 'can', go: state.empties > 0 && startCans },
+      // What is in the slingshot's pouch, and what you have to stake out (pouch.js).
+      ...(Object.keys(AMMO).some(id => ammoLeft(gear, id)) && owned().some(id => SLINGS[id].type === 'sling') ? [{ icon: '🪨', name: 'Stones in the pouch', note: 'Off the ground, for ever', on: !inPouch(gear), go: () => { gear.pouch = null; save(); toast('Stones in the pouch.', 2); } },
+        ...Object.keys(AMMO).filter(id => ammoLeft(gear, id)).map(id => ({ icon: '🔮', name: `${AMMO[id].name} in the pouch`, note: `${ammoLeft(gear, id)} left · ${AMMO[id].note}`, on: inPouch(gear) === id, go: () => { gear.pouch = id; save(); toast(`${AMMO[id].name} in the pouch.`, 2); } }))] : []),
+      ...Object.entries(STAKES).filter(([id]) => gear.stakes?.includes(id)).map(([id, k]) => ({ icon: k.icon, name: stakes.out(id) ? `Pack up: ${k.name.toLowerCase()}` : k.name, note: stakes.out(id) ? 'Out where you put it' : k.note, on: stakes.out(id), go: () => stakeOut(id) })),
     ], [
       ...(night ? nightTiles() : []),
       ...seatTiles(),
@@ -6497,8 +6521,11 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
   }
   function openCounter() {
     const L = locker(state), mine = id => gear.slings.includes(id) || L.rifles.includes(id) || L.shotguns.includes(id);
-    openGoods(`${CLUB.shop.name} · the counter`, () => grouped(ARM_GROUPS, Object.entries({ ...SLINGS, ...RIFLES, ...SHOTGUNS }).filter(([id, g]) => g.price && !mine(id)).map(([id]) => id)),
-      id => id in SLINGS ? { g: SLINGS[id], note: slingNote(SLINGS[id]), give: () => { gear.slings.push(id); gear.sling = id; } }
+    openGoods(`${CLUB.shop.name} · the counter`, () => [...grouped(ARM_GROUPS, Object.entries({ ...SLINGS, ...RIFLES, ...SHOTGUNS }).filter(([id, g]) => g.price && !mine(id)).map(([id]) => id)),
+        ['For the slingshot', Object.keys(AMMO)], ['Things to stake out and shoot at', Object.keys(STAKES).filter(id => !gear.stakes?.includes(id))]].filter(([, l]) => l.length),
+      id => id in AMMO ? { g: { ...AMMO[id], name: `${AMMO[id].name}, ${AMMO[id].n} in a pouch` }, note: AMMO[id].note, give: () => { addAmmo(gear, id); gear.pouch = id; } }
+        : id in STAKES ? { g: STAKES[id], note: `${STAKES[id].note}. Set up from your bag, anywhere`, give: () => { (gear.stakes ??= []).push(id); } }
+        : id in SLINGS ? { g: SLINGS[id], note: slingNote(SLINGS[id]), give: () => { gear.slings.push(id); gear.sling = id; } }
         : id in RIFLES ? { g: RIFLES[id], note: `${rifleNote(RIFLES[id])}. Shoots steel anywhere, on foot`, give: () => { L.rifles.push(id); L.rifle = id; gear.hand = 'rifle'; } }
         : { g: SHOTGUNS[id], note: `${shotgunNote(SHOTGUNS[id])}. Clays anywhere, on foot`, give: () => { L.shotguns.push(id); L.shotgun = id; gear.hand = 'shotgun'; } },
       { label: 'You own everything on the wall', note: 'Go and shoot it', go: () => openGunShop() }, () => ({ back: 'Back', up: () => openGunShop() }));
