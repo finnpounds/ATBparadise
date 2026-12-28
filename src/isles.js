@@ -74,6 +74,9 @@ export const mayLeave = (s, here) => !PASS_NEEDED.has(here) || !!s.pass;
 // An island once open, or once been to, stays open (state.isles, the rider's save), so the way back is never shut.
 const CLOCK = `Opens when the town clock on ${MAPS.fourwinds.name} is going again`;
 const AFTER = `Opens when the work on ${MAPS.wheelhouse.name} is done`;   // the first fork, either first (longway.js FORK)
+// The islands with the most on them, and where Explore sends you first (Claude's pick, 2026-12-28, of Finn's "focus on best islands"); the others are as open, after these.
+export const BEST = ['fourwinds', 'wheelhouse', 'highflange', 'homespoke', 'tutorial', 'dropout'];
+export const bestFirst = ids => [...BEST.filter(id => ids.includes(id)), ...ids.filter(id => !BEST.includes(id))];
 export const OPENS = {
   tutorial: { chapter: 1 },
   wheelhouse: { chapter: 2, when: `Opens when the work on ${MAPS.tutorial.name} is done` },

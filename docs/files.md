@@ -486,6 +486,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/dropout.js`, `tools/build_dropout.mjs`, `tools/dropout_parks.mjs` | Dropout, the skate island, what writes it (`stat` prints the grades), and the list of its parks. |
 | `src/highflange.js`, `tools/build_highflange.mjs`, `tools/highflange_parks.mjs` | High Flange, the hub island, what writes it (`stat` prints the grades), and the list of its parks. |
 | `src/viaduct.js`, `src/viaductMesh.js` | High Flange's railway on arches: its piers, deck and rails; how it looks, and the 4:10, the one train on it. |
+| `src/gearout.js` | Skis and skateboards out of your own bag as rules, no rendering: which rows there are, which work where you are, and why not. |
 | `src/crews.js` | The crews of High Flange as rules, no rendering: their missions in order, who is in, the lamps and how they slow the 4:10, who may get a board out. |
 | `src/deadPlatform.js` | The platform with no number up on the arches: boards, stair, clock, blank board, eight hooks, and the lamps on them (`crewLamp`, `hookAt`). |
 | `src/longroad.js`, `src/boardpack.js` | The Long Road crew about on High Flange: where they wait and stand, when they come past you. boardpack.js: the four of them, a road as a lane (`lane`), and somebody riding a board along it (`skater`). |
