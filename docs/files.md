@@ -261,6 +261,16 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/year/skiers.js` | People skiing down a run in a story: where the run goes, turns, poles. |
 | `src/year/phone.js` | The telephone at the station: the box, the receiver, a talk with Hal in it. |
 | `src/year/dusk.js` | The first evening on Little Ringham: the platform, the lamps, the dominoes, the kid's bike, the drawbridge. |
+| `src/year/low.js` | Old Chainstay in the dry July: twelve scenes, from the town on stilts with nothing under it to the tank car; and the room with the round window (docs/story-islands.md). |
+| `src/year/lakebed.js` | The bottom of Big Lake once the water is off it: mud, pools, what lies on it, how low it has got, and the big fish (docs/story-islands.md). |
+| `src/year/lowjobs.js` | The nine things to do besides on Old Chainstay in July (docs/story-islands.md). |
+| `src/year/lowthings.js` | Its things: a hand pump, a bath on a trailer, a tank car, what people carry water in, a paper boat, a rowing boat, the room, your bag (docs/story-islands.md). |
+| `src/year/lowwords.js` | Every word of July, there and back (docs/story-islands.md). |
+| `src/year/locals.js` | Slack Line and Half Step people by name, and taking one off the street while a scene has them (docs/story-islands.md). |
+| `src/year/spill.js` | Water that goes over the side when you are thrown about (docs/story-islands.md). |
+| `src/year/heat.js` | The three trains of July (docs/story-islands.md). |
+| `src/year/flat.js` | Chapter seven of the book as Story mode plays it (docs/story-islands.md). |
+| `src/year/carry.js` | Back on Little Ringham in July: the last puddle, and everybody with something that holds water (docs/story-islands.md). |
 | `src/train/story.js`, `src/train/places.js`, `src/train/line.js`, `src/train/kit.js`, `src/train/things.js` | The 8:15 (docs/train.md), told by the machinery in src/second/: its chapters and steps, where it starts, the rules of a horse on rails (no rendering), what every chapter uses, and its props. |
 | `src/train/ontime.js`, `src/train/obstruction.js`, `src/train/quiet.js`, `src/train/turn.js`, `src/train/snow.js`, `src/train/instead.js` | Its six chapters, in order. |
 | `src/second/story.js`, `src/second/cast.js`, `src/second/boot.js`, `src/second/save.js`, `src/second/stage.js`, `src/second/input.js` | The story Second Best Day Ever (docs/story.md), loaded only when it is played. boot.js picks the part he is in; save.js its three saves and watching a scene again; stage.js plays a list of steps written as generators (words, hints, shots, fades, pause); input.js its few buttons on controller, keys and touch. story.js is the list of its parts in order; cast.js everybody in it. How to add a scene: docs/second.md. |
