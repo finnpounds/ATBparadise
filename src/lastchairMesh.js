@@ -16,8 +16,9 @@ function round(k, id, u, v, r, trim, { bars = true, z = 0.03 } = {}) {
   for (let i = 0; i < n; i++) {
     k.quad(p(i, r, z + 0.05), p(i, r + 0.13, z + 0.05), p(i + 1, r + 0.13, z + 0.05), p(i + 1, r, z + 0.05), trim);
     k.quad(p(i, r + 0.13, z + 0.05), p(i, r + 0.13, 0), p(i + 1, r + 0.13, 0), p(i + 1, r + 0.13, z + 0.05), trim);
-    if (id) k.glow(id, 0.95, () => k.tri([u, v, z], p(i, r, z), p(i + 1, r, z), i < n / 2 ? SKYLIT : GLASS), true); else k.tri([u, v, z], p(i, r, z), p(i + 1, r, z), CREAM);
+    if (!id) k.tri([u, v, z], p(i, r, z), p(i + 1, r, z), CREAM);
   }
+  if (id) k.glass(u - r, u + r, v - r, v + r, () => k.glow(id, 0.95, () => { for (let i = 0; i < n; i++) k.tri([u, v, z], p(i, r, z), p(i + 1, r, z), i < n / 2 ? SKYLIT : GLASS); }, true));
   if (bars) { k.box(0.05, r * 2, 0.04, trim, u, v, z + 0.03, { no: 'btu' }); k.box(r * 2, 0.05, 0.04, trim, u, v, z + 0.032, { no: 'blr' }); }
   if (id) { const a = k.at([u, v, 0.05]), w = k.f[2]; k.window1(id, a, r * 1.7, r * 1.7, Math.atan2(w[0], w[2])); }
 }

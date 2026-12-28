@@ -1,6 +1,7 @@
 # Made-up makers
 
-The world's own bike companies, what they call their parts, and how good each part is. Only on with `?brands` in the address until Finn says otherwise.
+The world's own bike companies, what they call their parts, and how good each part is. The new names for the real parts are only on with `?brands` in the address until Finn says otherwise; the three makers with parts of
+their own (the last entry) are in the game for everybody.
 
 - **Our own names for everything** (Finn, 2026-12-28: "the loot system is so awesome, but hilariously imbalanced and constantly using proprietary names. I think this is fun but what if ... we make all new
   names for all items and use that to deepen the loot system. more is better I love loot. I want tiers, lots of stuff for every item class, and to retain all the fun of the bike building experience. maybe have
@@ -21,3 +22,15 @@ The world's own bike companies, what they call their parts, and how good each pa
     real places wait on Finn. No maker has a building yet.
   - **What still points at a real thing without its name**: the colored spokes, if Tizzy & Hush ever get them, and the paint fades: in general use. The frames that did (Threecorner's triangle, Celestino's sky color, the Lump's step-through
     and brass edges, the Avalon's cream panels, the Dune's black and yellow) were reshaped or repainted on 2026-12-28, with `?brands` only (`RESHAPED` in brands.js; docs/world-frames.md).
+- **Three makers with a look of their own** (Finn, 2026-12-28: "what would you add?"; "one bike brand that's all drillium parts would be crazy"; "different design aesthetics throughout the different ones, and maybe there's ones of
+  different eras, like the older stuff's all more like" silver and drilled; brands "like Paul and White Industries, where everything is like super cool and angular and distinctive, but also like a really nice accent piece on kind of
+  like an old bike"). 44 parts, in the game with or without `?brands`: `src/makerparts.js` is the data, `src/houses.js` draws what you know each maker by, and `partMesh.js` the clamps and bearings every such part has.
+  - **Mostly Air** (Dropout, 1979): one person with one drill press. A part in every slot that can take holes, 5 to 100 g lighter each. They wear 1.6 times as fast as their grade says (`FRAIL` in brands.js), and a bike with ten
+    drilled parts on it, anybody's, whistles from about 18 mph (`whistle` in tune.js, `flute` in sound.js; eight parts whistle faintly).
+  - **Kitewright** (Clearanceville, 2014): flat facets, one broad chamfer, kite-shaped windows and one bright color down inside them, in seven colorways. Meant as the one new thing on an old silver bike.
+  - **Swann & Spooner** (Kilbrae, 1861 to 1958): old silver. Slim waists that swell at the end, a goose-necked stem, a fine beaded edge. Heavier than anything near it, and heirlooms.
+  - **One language a maker, the same on every part**, so it can be named from across the room. Every shape is made up; no part is a copy of a real one.
+  - **No joke shapes** (Finn, 2026-12-28, of the first new frames: "the gimmicky ones are bad"). A fourth maker, bronze cast from twigs with leaves on, was drawn and left out for it, and so were a stem with eyes and a pedal with a loop
+    to carry it by. A part has to look as if somebody could have made and sold it.
+  - A part here has `by` from the start, `house` (who draws it), `grade` and `says`, a line of what is known about it, shown when you find it and on its card in the parts screen. No line in partnames.js: `relabel` passes it by.
+  - **Guesses:** every number, how fast the drilled ones wear, the whistle's pitch and loudness. Nobody has ridden them or heard it.

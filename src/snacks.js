@@ -12,6 +12,7 @@
 // Names are real, as text only.
 
 import { TRIP } from './glowcap.js';
+import { ROASTS, ROAST_POTS, MILLS, MUGS, addBeans, useBeans, giveMug } from './roasts.js';
 
 // Beer. abv scales the buzz a can gives (5% is the old can). A bottle is drawn as one; its empty sets up as a target too.
 export const BEERS = {
@@ -32,10 +33,32 @@ export const BEERS = {
   twisted:   { name: 'Twisted Tea Original', short: 'Twisted Tea', abv: 5.0, body: 0x1e3a8a, band: 0xd97706, price: 8 },
   // Brewed in Wrenchberg and sold only over the counter there (mainstreet.js).
   dropbar:   { name: 'Drop Bar House Lager', short: 'House Lager', abv: 4.8, body: 0x2f5d62, band: 0xf3ead6, price: 5, brewed: true, say: 'the one everybody has' },
-  downtube:  { name: 'Down Tube Stout', short: 'Down Tube', abv: 6.4, body: 0x2b1d16, band: 0xc99a3a, price: 7, brewed: true, say: 'dark, and better than lunch' },
+  downtube:  { name: 'Down Tube Stout', short: 'Down Tube', abv: 6.4, body: 0x2b1d16, band: 0xc99a3a, price: 7, brewed: true, pour: { fed: 240 }, say: 'dark, and it counts as lunch' },
   tailwind:  { name: 'Tailwind Pale Ale', short: 'Tailwind', abv: 5.4, body: 0xe0a13a, band: 0x35543a, price: 6, brewed: true, say: 'gone before you know it' },
   downeast:  { name: 'Downeast Original Blend cider', short: 'Downeast', abv: 5.1, body: 0xf5ecd7, band: 0x1f2937, price: 9 },
+  // Eleven more (Finn, 2026-12-28: "a few more different kinds of beer"), each with one thing of its own: `pour`, what a whole one does besides the buzz (economy.js sip).
+  //   legs: share of the sprint given back; boost, fed, steady: seconds of a coffee's lift, a snack's, a cigarette's calm; clear: seconds taken off an old buzz
+  //   best: 'fire', 'sun' or 'company': there, the buzz and all of that count twice; any: it is one of the others, and you find out which
+  // month: the only one it is sold in (0 is March); one: sold one at a time. Plain names: no maker's until Finn says which. Every number is a guess.
+  pilsner:   { name: 'Pilsner', short: 'Pilsner', abv: 4.6, body: 0xf3ead2, band: 0x2f6fb0, price: 8, pour: { legs: 0.4 }, say: 'crisp: your legs come back sooner' },
+  radler:    { name: 'Grapefruit radler', short: 'Radler', abv: 2.2, body: 0xf6a58a, band: 0xf7e9c8, price: 7, pour: { legs: 0.25, steady: 110 }, say: 'half soda: thirst first, no wobble' },
+  wheat:     { name: 'Cloudy wheat', short: 'Cloudy wheat', abv: 4.9, bottle: 'brown', body: 0x4a2a10, band: 0xf6d34a, price: 9, pour: { legs: 0.15, best: 'sun' }, say: 'twice as good in the sun' },
+  sour:      { name: 'Cherry sour', short: 'Cherry sour', abv: 4.4, body: 0xb3264a, band: 0xf7dfe0, price: 10, pour: { boost: 70, clear: 150 }, say: 'wakes you up, and clears some of the last one' },
+  nobeer:    { name: 'Lager with no beer in it', short: 'No-beer beer', abv: 0, body: 0xdfe8ea, band: 0x3f8a7a, price: 6, pour: {}, say: 'all of the hanging out, none of the wobble' },
+  nolabel:   { name: 'Bottle with no label', short: 'No label', abv: 5, bottle: 'brown', body: 0x4a2a10, band: 0x4a2a10, price: 1, one: true, pour: { any: true }, say: 'from the bottom of the ice chest: could be any of them' },
+  farmhouse: { name: 'Farmhouse ale, a big one with a cork', short: 'Farmhouse', abv: 7, bottle: 'sparkling', glass: 0x3a2a14, band: 0xe9d9b0, foil: 0xe9d9b0, sips: 12, pack: 1, price: 9, fizz: true, pour: { fed: 120, best: 'company' }, say: 'does twice as much with company' },
+  mild:      { name: 'Drop Bar Dark Mild', short: 'Dark mild', abv: 3, body: 0x3a2014, band: 0xe9c46a, price: 6, brewed: true, pour: { steady: 144, fed: 60 }, say: 'so gentle your aim never notices' },
+  smoked:    { name: 'Drop Bar Smoked Lager', short: 'Smoked lager', abv: 5.2, body: 0x5a2a18, band: 0xe8b07a, price: 8, brewed: true, pour: { steady: 60, best: 'fire' }, say: 'ordinary here, twice the beer at a campfire' },
+  barley:    { name: 'Drop Bar Barley Wine', short: 'Barley wine', abv: 11, bottle: 'brown', body: 0x4a2a10, band: 0x7a1f2a, price: 16, brewed: true, pour: { fed: 180 }, say: 'very strong, and warm all the way down' },
+  harvest:   { name: 'Drop Bar Harvest Ale', short: 'Harvest ale', abv: 6.2, body: 0x5f8a3a, band: 0xf0d27a, price: 9, brewed: true, month: 6, pour: { legs: 0.2, boost: 60 }, say: 'fresh hops, sold in September only' },
+  // The flask: three sips, and filled again at the corner store for a few caps (STORE). It leaves no empty.
+  flask:     { name: 'Ten year old, in the flask', short: 'Flask', abv: 6, bottle: 'flask', body: 0x8a4a24, band: 0xc9ced3, sips: 3, flask: true, pour: { steady: 150, fed: 60, best: 'fire' }, say: 'three small sips that keep your hands steady, and twice that by a fire' },
 };
+// What a beer does besides the buzz. A bottle with no label is one of the others, the same all the way down.
+const ANY = ['pilsner', 'radler', 'wheat', 'sour', 'mild', 'smoked', 'barley', 'harvest'];
+export const pourOf = (state, id = state.now?.beer) => { const B = BEERS[id] ?? BEERS[HOUSE_BEER]; return B.pour?.any ? BEERS[ANY[(state.empties || 0) % ANY.length]] : B; };
+// Is it sold this month (state.year is months since 1 March)?
+export const inSeason = (state, id) => BEERS[id].month == null || BEERS[id].month === Math.floor(state.year ?? 7.5) % 12;
 // A sparkling wine: the whole bottle in sips; anything else six sips a can (SIPS in economy.js).
 export const sipsOf = id => BEERS[id]?.sips ?? 6;
 // The colour of a bottle's glass: its own, else clear or brown.
@@ -68,6 +91,10 @@ export const SMOKES = {
   spliffmid: { name: '1¼ spliffs', one: 'a 1¼ spliff', base: 'spliff', size: 'mid', drags: 13, steady: 1, lungs: 1, high: 0.7, burn: 0.85, filter: 0xe8e0c8, paper: 0xf3ecd8, rolled: true, weed: true, long: 1.11 },
   spliffking:{ name: 'King size spliffs', one: 'a king size spliff', base: 'spliff', size: 'king', drags: 18, steady: 1.4, lungs: 1.4, high: 1, burn: 0.6, filter: 0xe8e0c8, paper: 0xdcc9a0, rolled: true, weed: true, long: 1.55 },
   jointmid:  { name: '1¼ joints', one: 'a 1¼ joint', base: 'joint', size: 'mid', drags: 14, steady: 0.4, lungs: 0.55, high: 1.4, burn: 0.85, filter: 0xe8e0c8, paper: 0xf3ecd8, rolled: true, weed: true, long: 1.11 },
+  // Slow ones (Finn, 2026-12-28): a cigar, and a pipe that is packed from the tobacco pouch (roll below). calm: how far past a cigarette's five minutes they can steady you, in times that. bowl: the pipe's colour.
+  cigar:     { name: 'Cigars', one: 'a cigar', drags: 26, steady: 2.4, lungs: 0.8, burn: 0.25, calm: 2, filter: 0x5a3a22, paper: 0x6b4528, rolled: true, bought: true, thick: 2.1, long: 1.35 },
+  cob:       { name: 'Cob pipe, packed', one: 'the cob pipe', drags: 12, steady: 1.5, lungs: 0.5, burn: 0.35, calm: 1.6, pipe: true, tobacco: true, bowl: 0xd9b45e, stem: 0x1c1a18 },
+  briar:     { name: 'Briar pipe, packed', one: 'the briar', drags: 16, steady: 3, lungs: 0.5, burn: 0.25, calm: 3, pipe: true, tobacco: true, bowl: 0x5a2616, stem: 0x141312 },
   jointking: { name: 'King size joints', one: 'a king size joint', base: 'joint', size: 'king', drags: 20, steady: 0.6, lungs: 0.8, high: 2, burn: 0.6, filter: 0xe8e0c8, paper: 0xdcc9a0, rolled: true, weed: true, long: 1.55 },
 };
 export const HOUSE_SMOKE = 'marlboro';
@@ -179,9 +206,10 @@ export const COFFEES = {
   horchata: { name: 'Horchata', sips: 6, kick: 0.6, cup: 'iced', color: 0xefe3cb, band: 0xb5653f, price: 2, wild: true, say: 'Six sips · rice, cinnamon, shade' },
   coconut:  { name: 'Coconut water', sips: 5, kick: 0.6, cup: 'iced', color: 0xf4f1e6, band: 0x6b4a32, price: 2, wild: true, say: 'Five sips · opened while you watch' },
   espresso: { name: 'Espresso at the roadside bar', sips: 2, kick: 1.2, cup: 'mug', color: 0xf1eee6, band: 0x7a2f2a, price: 0, wild: true },
-  // Made by hand sat down, from a pot's worth of beans (BREWERS). Last, since a friend's page knows a kind by its number (kindNumber).
+  // Made by hand sat down, from a pot's worth of beans (BREWERS). A friend's page knows a kind by its number (kindNumber).
   aeropress: { name: 'AeroPress coffee', sips: 4, kick: 1.4, cup: 'mug', color: 0xe8e2d4, band: 0x3b2414, price: 0, brewed: true },
   pourover: { name: 'Pour over coffee', sips: 8, kick: 1.6, cup: 'mug', color: 0xe8e2d4, band: 0x3b2414, price: 0, brewed: true },
+  sachet:   { name: 'Instant coffee, in a tin cup', sips: 4, kick: 0.6, cup: 'mug', color: 0xaeb4ba, band: 0x6b4a2c, price: 1 },   // a stick and hot water, drunk standing up
 };
 // Ways to make coffee, sat down with the camp stove (Finn, 2026-12-24: "put an AeroPress in the game in addition to that mocha pot that
 // you have now. And, like, maybe a pour over, just like other coffee setups"). Each makes one pot of beans into a mug of its own kind.
@@ -252,10 +280,15 @@ export const TREATS = { name: 'Temptations cat treats', n: 10, price: 3 };
 
 // The corner store's counter, in order: { key, name, note, price, give(state) }.
 export const STORE = [
-  ...Object.entries(BEERS).filter(([, b]) => !b.fizz && !b.brewed).map(([id, b]) => ({ key: `beer.${id}`, group: 'Beer', name: `${b.name}, a six-pack of ${b.bottle ? 'bottles' : 'cans'}`, note: `${b.abv}% · ${b.abv >= 7 ? 'a strong one: more buzz a can' : 'tricks pay double while buzzed'}`, price: b.price, give: s => addBeer(s, id, 6) })),
-  ...Object.entries(BEERS).filter(([, b]) => b.fizz).map(([id, b]) => ({ key: `beer.${id}`, group: 'Bubbly', name: `${b.name}, a bottle`, note: `${b.abv}% · ${b.sips} sips, popped, not cracked · a bottle's buzz is two or three cans`, price: b.price, give: s => addBeer(s, id, 1) })),
+  ...Object.entries(BEERS).filter(([, b]) => !b.fizz && !b.brewed && !b.flask).map(([id, b]) => ({ key: `beer.${id}`, group: 'Beer', name: b.one ? b.name : `${b.name}, a six-pack of ${b.bottle ? 'bottles' : 'cans'}`, note: `${b.abv}% · ${b.say ?? (b.abv >= 7 ? 'a strong one: more buzz a can' : 'tricks pay double while buzzed')}`, price: b.price, give: s => addBeer(s, id, b.one ? 1 : 6) })),
+  ...Object.entries(BEERS).filter(([, b]) => b.fizz).map(([id, b]) => ({ key: `beer.${id}`, group: 'Bubbly', name: `${b.name}, a bottle`, note: `${b.abv}% · ${b.sips} sips, popped, not cracked · ${b.say ?? "a bottle's buzz is two or three cans"}`, price: b.price, give: s => addBeer(s, id, 1) })),
+  { key: 'flask', group: 'Flask', name: 'Hip flask, leather and steel', note: 'Holds three sips of a ten year old. Full when you buy it', price: 14, once: s => s.pantry?.flask, give: s => { pantry(s).flask = true; addBeer(s, 'flask', 1); } },
+  { key: 'fill', group: 'Flask', name: 'Fill the flask', note: 'Three more sips of the ten year old', price: 4, once: s => !s.pantry?.flask || s.pantry.beer?.flask > 0 || s.can > 0 && s.now?.beer === 'flask', give: s => addBeer(s, 'flask', 1) },
   ...Object.entries(SMOKES).filter(([, k]) => !k.rolled && !k.pipe && !k.vape).map(([id, k]) => ({ key: `smoke.${id}`, group: 'Cigarettes', name: `${k.name}, a pack of ${PACK}`, note: `${k.steady > 1 ? 'steadies more, burns slow' : k.steady < 1 ? 'lighter: steadies less, costs the legs less' : 'a steadier aim; costs a little sprint'}`, price: k.price, give: s => addSmoke(s, id, PACK) })),
   ...Object.entries(SMOKES).filter(([, k]) => k.vape).map(([id, k]) => ({ key: `smoke.${id}`, group: 'Vapes', name: `${k.name}, ${k.unit ?? 'a disposable'}`, note: `${k.pack} sessions of ${k.drags} hits · steadies the aim a little, costs the legs less than a cigarette, a big ${k.flavour} cloud`, price: k.price, give: s => addSmoke(s, id, k.pack) })),
+  { key: 'cigar', group: 'Pipes and cigars', name: 'Cigars, three in a tin', note: `${SMOKES.cigar.drags} drags each: one lasts a whole hangout, and steadies the aim for up to ${5 * SMOKES.cigar.calm} minutes`, price: 9, give: s => addSmoke(s, 'cigar', 3) },
+  { key: 'cob', group: 'Pipes and cigars', name: 'Cob pipe', note: `Packed from a pouch of tobacco, a pinch a time · steadies the aim for up to ${5 * SMOKES.cob.calm} minutes`, price: 3, once: s => s.pantry?.cob, give: s => { pantry(s).cob = true; } },
+  { key: 'briar', group: 'Pipes and cigars', name: 'Briar pipe', note: `Slower, and the steadiest aim there is: up to ${5 * SMOKES.briar.calm} minutes`, price: 28, once: s => s.pantry?.briar, give: s => { pantry(s).briar = true; } },
   { key: 'tobacco', group: 'Roll your own', name: 'Pouch of Drum rolling tobacco', note: `About ${TOBACCO_ROLLS} cigarettes, rolled in the bag with papers`, price: 6, give: s => { s.pantry.tobacco = (s.pantry.tobacco || 0) + TOBACCO_ROLLS; s.pantry.shag = false; } },
   ...Object.entries(PAPERS).map(([size, k]) => ({ key: size === 'single' ? 'papers' : `papers.${size}`, group: 'Roll your own', name: `${k.box}, a booklet`,
     note: `${k.leaves} leaves, ${k.mm} mm long · a spliff of ${SMOKES[rolledAs('spliff', size)].drags} drags or a joint of ${SMOKES[rolledAs('joint', size)].drags}`, price: k.price, give: s => { s.pantry[k.at] = (s.pantry[k.at] || 0) + k.leaves; } })),
@@ -267,6 +300,9 @@ export const STORE = [
   { key: 'stove', group: 'Camp food', name: 'Camp stove, pot and moka pot', note: 'Coffee and camp food wherever you sit down', price: 18, once: s => s.stove, give: s => { s.stove = true; } },
   ...Object.entries(COFFEES).filter(([, k]) => !k.brewed && !k.wild).map(([id, k]) => ({ key: `coffee.${id}`, group: 'Coffee', name: k.name, note: `${k.sips} sips · more power for a few minutes, sipped anywhere`, price: k.price, give: s => addTo(s, 'coffee', id, 1) })),
   { key: 'beans', group: 'Coffee', name: 'Bag of coffee beans', note: 'Three pots on the camp stove', price: 5, give: s => { s.beans = (s.beans || 0) + 3; } },
+  ...['dark', 'light', 'decaf'].map(id => ({ key: `beans.${id}`, group: 'Coffee', name: `${ROASTS[id].name} beans`, note: `${ROAST_POTS} pots · ${ROASTS[id].note}`, price: ROASTS[id].price, give: s => addBeans(s, id) })),
+  { key: 'mill', group: 'Coffee', name: MILLS.mill.name, note: MILLS.mill.note, price: MILLS.mill.price, once: s => s.pantry?.mill, give: s => { pantry(s).mill = 'mill'; } },
+  { key: 'mug.enamel', group: 'Coffee', name: MUGS.enamel.name, note: MUGS.enamel.note, price: MUGS.enamel.price, once: s => s.pantry?.mugs?.includes('enamel'), give: s => { pantry(s); giveMug(s, 'enamel'); } },
   ...Object.entries(BREWERS).filter(([, k]) => k.price).map(([id, k]) => ({ key: `brewer.${id}`, group: 'Coffee', name: k.buy, note: brewerSays(id), price: k.price, once: s => s.pantry?.[id], give: s => { pantry(s)[id] = true; } })),
   { key: 'treats', group: 'For the cats', name: `${TREATS.name}, a bag`, note: `${TREATS.n} treats: one gets a cat into your basket, or up on your shoulders with no basket`, price: TREATS.price, give: s => { s.treats = (s.treats || 0) + TREATS.n; } },
   { key: 'sugar', group: 'For the horses', name: `${SUGAR.name}, a box`, note: `${SUGAR.n} cubes: a horse given one is your friend for a while, comes along and lets you ride`, price: SUGAR.price, give: s => { s.sugar = (s.sugar || 0) + SUGAR.n; } },
@@ -277,8 +313,8 @@ export const STORE = [
 // of its own. Every `group` above is in one. Fishing's things (bait, lures and flies) come from fishing.js, which needs the map,
 // so activities.js puts them in (`tackle`).
 export const AISLES = [
-  { name: 'Beverages', groups: ['Beer', 'Bubbly'] },
-  { name: 'Smokes', groups: ['Cigarettes', 'Vapes', 'Roll your own'] },
+  { name: 'Beverages', groups: ['Beer', 'Bubbly', 'Flask'] },
+  { name: 'Smokes', groups: ['Cigarettes', 'Vapes', 'Pipes and cigars', 'Roll your own'] },
   { name: 'Food', groups: ['Snacks', 'Camp food'] },
   { name: 'Coffee', groups: ['Coffee'] },
   { name: 'Cats and horses', groups: ['For the cats', 'For the horses'] },
@@ -345,20 +381,28 @@ export function openCoffee(state) {
   const id = pick(state, 'coffee');
   if (!id) return false;
   takeOne(state, 'coffee', id);
-  state.now.coffee = id; state.cup = 1;
+  state.now.coffee = id; state.cup = 1; state.now.pot = null;
   return true;
 }
 // Coffee drunk any other way: `secs` of it. `boost` runs down and is held to a most, so a cup on top of another may not move it; `coffeeHad` only grows, and is
 // what counts a coffee as had (awards.js, skills.js).
-export function hadCoffee(state, secs) {
-  state.boost = Math.max(state.boost || 0, secs);
+const PLAIN = { long: 1, power: 1 };
+export const COFFEE_LIFT = 0.12;
+// How much more power the coffee in you is worth now.
+export const coffeeLift = state => state.boost > 0 ? COFFEE_LIFT * (state.now?.lift ?? 1) : 0;
+export function hadCoffee(state, secs, pot = PLAIN) {
+  state.boost = Math.max(state.boost || 0, secs * pot.long);
+  if (state.now && pot.long) state.now.lift = pot.power;
   state.coffeeHad = (state.coffeeHad ?? 0) + secs;
 }
 export function sipCoffee(state, lasts, n = 1) {
   if (!(state.cup > 0)) return false;
   const K = COFFEES[state.now.coffee] ?? COFFEES.dunkin, part = Math.min(state.cup, n / K.sips);
   state.cup = state.cup - part < 1e-6 ? 0 : state.cup - part;
-  state.boost = Math.min(lasts * 2, (state.boost || 0) + lasts * K.kick * part);
+  // A pot of your own has its beans and its grind in it (roasts.js); what is had last says how strong the lift is (coffeeLift).
+  const B = K.brewed && state.now.pot || PLAIN;
+  state.boost = Math.max(state.boost || 0, Math.min(lasts * 2, (state.boost || 0) + lasts * K.kick * part * B.long));
+  if (B.long) state.now.lift = B.power;
   state.coffeeHad = (state.coffeeHad ?? 0) + lasts * K.kick * part;
   return true;
 }
@@ -383,7 +427,7 @@ export function cook(state, what, opts) {
   pantry(state);                                          // a save that has had nothing yet has no `now`
   const R = SNACKS[what]?.needs ?? COFFEES[what]?.needs;
   if (R) { larder.useUp(state, R); if (COFFEES[what]) { state.now.coffee = what; state.cup = 1; } else { state.now.snack = what; state.bite = 1; } }
-  else if (BREWERS[what]) { state.beans--; state.now.coffee = BREWERS[what].makes; state.cup = 1; }
+  else if (BREWERS[what]) { state.now.pot = useBeans(state); state.now.coffee = BREWERS[what].makes; state.cup = 1; }
   else { pantry(state).meal[what]--; state.now.snack = what; state.bite = 1; }
   return true;
 }
@@ -396,7 +440,7 @@ export const cookTime = what => BREWERS[what]?.time ?? SNACKS[what]?.cook ?? COF
 const splittable = (state, n) => kinds(state, 'smoke').find(([id, have]) => have >= n && !SMOKES[id]?.rolled && !SMOKES[id]?.pipe && !SMOKES[id]?.vape)?.[0] ?? null;
 export const spliffTobacco = (state, n = 1) => pantry(state).tobacco >= n ? 'pouch' : splittable(state, n);
 // What one takes in a paper of that size: grams of weed, and rolls of tobacco (or cigarettes split open).
-export const weedFor = (what, size) => what === 'bowl' ? BOWL_G : what === 'rollie' ? 0 : Math.round((what === 'spliff' ? SPLIFF_G : JOINT_G) * PAPERS[size].k * 100) / 100;
+export const weedFor = (what, size) => what === 'bowl' ? BOWL_G : what === 'rollie' || SMOKES[what]?.tobacco ? 0 : Math.round((what === 'spliff' ? SPLIFF_G : JOINT_G) * PAPERS[size].k * 100) / 100;
 export const papersOf = (state, size) => pantry(state)[PAPERS[size].at] || 0;
 const smallest = state => Object.keys(PAPERS).find(z => papersOf(state, z) > 0);
 // Which kind of smoke (SMOKES) it comes out as. A cigarette is the same in any paper.
@@ -404,6 +448,7 @@ export function rolledAs(what, size = 'single') { return Object.keys(SMOKES).fin
 // size: which paper; left out, the smallest you have.
 export function canRoll(state, what, size = smallest(state)) {
   const p = pantry(state);
+  if (SMOKES[what]?.tobacco) return !p[what] ? 'No pipe: the corner store sells them' : !(p.tobacco > 0) ? 'No tobacco: a pouch at the corner store' : null;
   if (what === 'bowl' && !p.pipe) return 'No pipe: the corner store sells glass ones';
   if (what !== 'bowl' && !(size && papersOf(state, size) > 0)) return size && smallest(state) ? `None of these: the corner store sells them, ${PAPERS[size].price} caps a booklet` : 'No papers: the corner store sells them';
   if (what === 'rollie') return !(p.tobacco > 0) ? 'No tobacco: a pouch at the corner store' : null;
@@ -411,10 +456,11 @@ export function canRoll(state, what, size = smallest(state)) {
   if (!((p.weed || 0) >= g - 1e-9)) return p.weed > 0 ? `Only ${grams(p.weed)} left: it takes ${g} g` : 'No weed: it grows wild here and there, and the hidden workshops sell it';
   return what === 'spliff' && !spliffTobacco(state, n) ? `${n > 1 ? 'Not enough tobacco' : 'No tobacco'}: a pouch, or ${n > 1 ? `${n} cigarettes` : 'a pack of cigarettes to split one open'}` : null;
 }
-export const rollTime = (state, what) => (what === 'joint' || what === 'spliff') && !pantry(state).grinder ? ROLL_TIME_HAND : what === 'bowl' ? 2 : ROLL_TIME;
+export const rollTime = (state, what) => (what === 'joint' || what === 'spliff') && !pantry(state).grinder ? ROLL_TIME_HAND : what === 'bowl' || SMOKES[what]?.pipe ? 2 : ROLL_TIME;
 export function roll(state, what, size = smallest(state)) {
   if (canRoll(state, what, size)) return false;
   const p = pantry(state);
+  if (SMOKES[what]?.tobacco) { p.tobacco--; addSmoke(state, what, 1); return true; }
   if (what === 'spliff') {
     const n = PAPERS[size].tobacco, t = spliffTobacco(state, n);
     if (t === 'pouch') p.tobacco -= n; else for (let i = 0; i < n; i++) takeOne(state, 'smoke', t);
@@ -433,6 +479,8 @@ export function wearOffMore(state, dt) {
 }
 
 // Every kind there is as a small number (1 up; 0 is nothing), for a friend's page (net.js).
-const KINDS = [['beer', BEERS], ['smoke', SMOKES], ['snack', SNACKS], ['coffee', COFFEES]].flatMap(([what, list]) => Object.keys(list).map(id => ({ what, id })));
+// Added after pages were already talking to each other: numbered last, so an older page still sees every older kind right. New ones go on the end of this line.
+const LATER = ['pilsner', 'radler', 'wheat', 'sour', 'nobeer', 'nolabel', 'farmhouse', 'mild', 'smoked', 'barley', 'harvest', 'flask', 'cigar', 'cob', 'briar', 'sachet'];
+const KINDS = [['beer', BEERS], ['smoke', SMOKES], ['snack', SNACKS], ['coffee', COFFEES]].flatMap(([what, list]) => Object.keys(list).map(id => ({ what, id }))).sort((a, b) => LATER.indexOf(a.id) - LATER.indexOf(b.id));
 export const kindNumber = (what, id) => KINDS.findIndex(q => q.what === (what === 'joint' ? 'smoke' : what) && q.id === id) + 1;
 export const kindAt = n => KINDS[n - 1] ?? null;

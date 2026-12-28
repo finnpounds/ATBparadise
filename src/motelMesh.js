@@ -3,13 +3,14 @@
 // lot, the name over the door and a sign on a pole by the road. After dark the signs shine and most of the windows are lit.
 // Static pieces are baked into one mesh a material for each place (partMesh.js bake). Looks only: only the building is solid.
 import * as THREE from '../vendor/three.module.js';
-import { bake } from './partMesh.js';
+import { bake, bakeFlat } from './partMesh.js';
+import { roomsFor, hash } from './hygge.js';
 import { townSpill } from './windowlight.js';
 
 export function createMotelLooks({ scene, MOTELS, ground }) {
   const spills = [];                                        // the light its lit windows lay on the lot (windowlight.js)
   const mats = new Map(), mat = hex => mats.get(hex) ?? mats.set(hex, new THREE.MeshLambertMaterial({ color: hex })).get(hex);
-  const GLASS = new THREE.Color(0x3a4a55), LAMP = new THREE.Color(0xffc873), lit = new THREE.MeshBasicMaterial({ color: GLASS.clone() });
+  const GLASS = new THREE.Color(0x3a4a55), rooms = new Map(), glows = [], glints = [];      // glows: the lit panes of each place, a mesh each, a lamp in every room (hygge.js)
   const signs = [];
   // A painted board: the name, and a line under it.
   const board = (w, h, name, under, back, ink, accent) => {
@@ -29,12 +30,12 @@ export function createMotelLooks({ scene, MOTELS, ground }) {
   };
   for (const m of MOTELS) {
     // Its own frame: u along the front, v out from the wall, up from the level plot.
-    const g = new THREE.Group(), front = m.d / 2, inn = m.kind === 'inn', trim = m.box.tiles, panes = [];
+    const g = new THREE.Group(), front = m.d / 2, inn = m.kind === 'inn', trim = m.box.tiles, panes = [], lit = new THREE.Group();
     g.position.set(m.box.x, ground(m.box.x, m.box.z), m.box.z);
     g.rotation.y = Math.atan2(m.face[0], m.face[1]);
     const box = (w, h, d, hex, u, y, v) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), typeof hex === 'number' ? mat(hex) : hex); o.position.set(u, y, front + v); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
     const door = (u, hex) => { box(1.16, 2.16, 0.05, 0xf4f1e8, u, 1.08, 0.02); box(1, 2.05, 0.05, hex, u, 1.03, 0.05); box(0.07, 0.07, 0.07, 0xd9b44a, u + 0.38, 1, 0.1); };
-    const win = (u, y, w, h, on) => { box(w + 0.16, h + 0.16, 0.05, 0xf4f1e8, u, y, 0.02); box(w, h, 0.05, on ? lit : 0x3a4a55, u, y, 0.05); if (on) panes.push({ x: m.box.x + m.side[0] * u + m.face[0] * front, y: g.position.y + y, z: m.box.z + m.side[1] * u + m.face[1] * front, w, h, face: g.rotation.y }); box(0.05, h, 0.05, 0xf4f1e8, u, y, 0.07); };
+    const win = (u, y, w, h, on) => { box(w + 0.16, h + 0.16, 0.05, 0xf4f1e8, u, y, 0.02); if (!on) box(w, h, 0.05, 0x3a4a55, u, y, 0.05); else { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.05), new THREE.MeshLambertMaterial({ color: GLASS, flatShading: true })); o.position.set(u, y, front + 0.05); lit.add(o); rooms.set(o, { w, h, side: 0, seed: Math.floor(hash(m.box.x + u * 3.7, m.box.z + y * 5.3) * 250) }); } if (on) panes.push({ x: m.box.x + m.side[0] * u + m.face[0] * front, y: g.position.y + y, z: m.box.z + m.side[1] * u + m.face[1] * front, w, h, face: g.rotation.y }); box(0.05, h, 0.05, 0xf4f1e8, u, y, 0.07); };
     const sign = (o, u, y, v, turn = 0) => { o.position.set(u, y, front + v); o.rotation.y = turn; o.userData.keep = true; g.add(o); };
     box(m.w, 0.46, m.lot, inn ? 0x9a9184 : 0x56585a, 0, -0.17, m.lot / 2);   // the lot, going down a way: beside a road the ground may fall off a little before its edge
     if (inn) {
@@ -64,14 +65,16 @@ export function createMotelLooks({ scene, MOTELS, ground }) {
     box(0.14, ph + (inn ? sh : 0), 0.14, 0x4b5058, pu, (ph + (inn ? sh : 0)) / 2, pv);
     box(0.12, sh + 0.12, sw + 0.12, trim, pu, ph + sh / 2, pv);
     for (const s of [1, -1]) sign(board(sw, sh, m.name, inn ? 'ROOMS · BIKES WELCOME' : 'VACANCY · HOT SHOWERS', inn ? '#26332f' : '#14323a', '#fff3d6', inn ? '#d9b44a' : '#ff6f61'), pu + s * 0.08, ph + sh / 2, pv, s * Math.PI / 2);
+    if (inn) { box(0.12, 0.1, 0.12, 0x4b5058, 0.82, 0.12, 0.2); glints.push({ x: m.box.x + m.side[0] * 0.82 + m.face[0] * (front + 0.2), y: g.position.y + 0.23, z: m.box.z + m.side[1] * 0.82 + m.face[1] * (front + 0.2), r: 0.75, jar: true, pool: 1.7, ground: g.position.y + 0.06 }); }      // a candle by the door
     bake(g, true);
+    const furnish = roomsFor(lit, rooms); bakeFlat(lit); furnish(); const pane = lit.children[0]; pane.castShadow = false; pane.material.emissive.set(0xffb55a); pane.material.emissiveIntensity = 0; glows.push(pane.material); g.add(lit);
     scene.add(g);
     spills.push(townSpill(m.box, g.position.y, panes));
   }
   // dark: 0 by day to 1 at night.
   function frame(dark) {
-    lit.color.copy(GLASS).lerp(LAMP, Math.min(1, dark * 1.6));
+    const k = Math.min(1, Math.max(0, (dark - 0.25) / 0.35)) * 0.85; for (const m of glows) m.emissiveIntensity = k;      // with the town's (townMesh.js)
     for (const s of signs) s.color.setScalar(0.82 + 0.18 * dark);
   }
-  return { frame, spills };
+  return { frame, spills, glints };
 }

@@ -15,7 +15,7 @@ import { lamp, still, bakeFlat } from './partMesh.js';
 import { coveredBridge } from './coveredMesh.js';
 import { buildTown } from './townMesh.js';
 import { buildHarbour } from './harbourMesh.js';
-import { packed, weight, laden, carryHome, dropOff, loadWords, settle } from './packing.js';
+import { packed, lashed, weight, laden, carryHome, dropOff, loadWords, settle } from './packing.js';
 import { tick as postIn } from './mailorder.js';
 import { mailAt, nearestMail, offer as mailOffer, post as mailPost, call as callMessenger, MESSENGER, PRICE as MAIL_PRICE } from './mail.js';
 import { tint } from './riderMesh.js';
@@ -65,7 +65,8 @@ import { stockUp } from './unlimited.js';
 import { createBoardBench } from './boardbench.js';
 import { wear, knock, wearOff, trickPay, COFFEE_LASTS, tradeIn } from './economy.js';
 import * as drops from './drops.js';
-import { FED_POWER, SMOKES, SUGAR } from './snacks.js';
+import { take as tuckedIn } from './tucked.js';
+import { FED_POWER, SMOKES, SUGAR, coffeeLift } from './snacks.js';
 import { clearSights } from './sightlines.js';
 import { MAP_ID, MAPS, OPEN, SAVE_TAG, TEST, CAME_FROM, mapKey, chooseMap, SECOND, STORY_ID, BARE, mayTravel, AGAIN, goVisit, JUST_KEN } from './maps.js';
 import * as suitcase from './suitcase.js';
@@ -3082,7 +3083,7 @@ function pointTo(p) {
 // How the bike rides right now: its parts, their condition, and a coffee if one is still working.
 function tuneNow() {
   const tune = tuneFor(state.build, conditions());
-  if (state.boost > 0) tune.eff *= 1.12;
+  tune.eff *= 1 + coffeeLift(state);
   if (state.fed > 0) tune.eff *= FED_POWER;          // a snack (snacks.js)
   if (state.rested > 0) tune.eff *= RESTED_POWER;   // a night out under the stars
   return laden(troubled(tune, state.trouble, tubeless(state)), weight(state, resolve(state.build)));   // a flat, a snapped chain, a loose stem; tubeless rolls a little easier; what you carry weighs
@@ -3091,7 +3092,7 @@ function tuneNow() {
 // weighed again only when it changes.
 let loadKey = '', loadCheck = 0;
 function stackLoad(force) {
-  const list = state.free ? [] : packed(state, resolve(state.build)), key = list.map(t => `${t.key}@${t.at}`).join('|');
+  const p = resolve(state.build), list = [...state.free ? [] : packed(state, p), ...lashed(state, p)], key = list.map(t => `${t.key}@${t.at}`).join('|');
   if (!force && key === loadKey) return;
   loadKey = key;
   packLoad(bikeMesh, list);
@@ -3633,7 +3634,7 @@ riders.about(() => {
 const hangouts = createHangouts(riders), hubLooks = createHubLooks({ scene, world, HUBS, WOODS, ground: bareAt, more: [...ourTown?.fires ?? [], ...lastChair?.fires ?? []] });
 const motelLooks = createMotelLooks({ scene, MOTELS, ground: bareAt });
 // The light every lit window lays on the street, but Homespoke's own houses', which lay theirs themselves (windowlight.js).
-windowLight = createWindowLight([...townLights.flatMap(t => t.spills ?? []), ...(houses?.all ?? []).map(a => Object.assign(a.g, { userData: Object.assign(a.g.userData, { b: a.b }) })), ...motelLooks.spills, ...lastChair?.groups ?? [], ...hobbyTowns?.spills() ?? [], ...modern?.spills() ?? []], [...townLights, ...harbour].flatMap(t => t.glints ?? []));
+windowLight = createWindowLight([...townLights.flatMap(t => t.spills ?? []), ...(houses?.all ?? []).map(a => Object.assign(a.g, { userData: Object.assign(a.g.userData, { b: a.b }) })), ...motelLooks.spills, ...lastChair?.groups ?? [], ...hobbyTowns?.spills() ?? [], ...modern?.spills() ?? []], [...townLights, ...harbour, motelLooks].flatMap(t => t.glints ?? []));
 scene.add(windowLight.group, windowLight.small.group); window.windowLight = windowLight;
 const rounds = window.riderRounds = createRounds(riders, { poses, hour: () => goingHour(), on: () => !SECOND && !learning(state) });      // Kai at dawn on a hill, June at the café by seven (rounds.js)
 let hourWas = null;
@@ -3743,13 +3744,14 @@ function smokeNow(dt) {
   smokeSun.map = metro.on() ? null : sun.shadow.map?.depthTexture ?? null;
   smokeSun.dir.copy(sun.position).sub(sun.target.position).normalize(); smokeSun.col.copy(sun.color).multiplyScalar(sun.intensity);
   activities.smoke.lit(smokeSun, LIGHT.wlFire.value, L && smokeLamp);
+  if ((bike.hubHeat ?? 0) > 0.6 && !bike.walking) activities.smoke.steam('hub', tmpHub.set(bike.x - Math.sin(bike.heading) * 0.5, bike.y + 0.36, bike.z - Math.cos(bike.heading) * 0.5), dt, (bike.hubHeat - 0.5) * 1.6);   // a coaster brake held down a long hill
   activities.smoke.frame(dt, (x, z) => {
     if (metro.on()) return [0, 0];
     if (Math.hypot(x - airAt[0], z - airAt[1]) > 4) { airAt = [x, z]; air = exposure(world, x, z); }
     return windAt(state.wind ?? freshWind(), x, z, air);
   }, smokeLight);
 }
-const tmpLight = new THREE.Color();
+const tmpLight = new THREE.Color(), tmpHub = new THREE.Vector3();
 // The riders go on (riders.js), riding or off the bike: the ones by you keep having theirs and the rest ride on.
 function stepRiders(dt) {
   const was = world.VIADUCT ? world.feetAt(null) : null;   // with you up on the railway, the riders on the lanes under it stay on them
@@ -4076,6 +4078,7 @@ function hubMenu(h) {
   if (partyNow) opts.push({ label: 'Dance', note: `${folk.filter(r => r.at.dance).length} on the floor already · walk off to stop`, go() { if (activities.dance()) toast(`Dancing at ${world.BAR.name}. Walk off to stop.`, 4); } });
   const P = profile(first, first.i), carry = P.carry.filter(w => w !== 'snack').map(w => ({ beer: 'beers', smoke: 'smokes', weed: 'some weed' }[w]));
   opts.push({ label: `Hang out with ${first.name}`, note: `${levelName(state, first.id)} · ${carry.length ? `has ${carry.join(' and ')} on them` : 'a chat by the fire'}`, go: () => hangHere(first) });
+  activities.matchbook(world.BAR.name);
   activities.menu(`The party at ${world.BAR.name}`, opts);
 }
 // In with them (Finn, 2026-12-21: "instead of sit down by the fire, just do hang out by the fire and have your person be able to just
@@ -6107,7 +6110,7 @@ function handOver(s, more = '') {
       const twice = had === undefined ? '' : (c > had ? ` · better than yours (${Math.round(had * 100)}%), which` : ' · you have a better one, so this') + ` goes home with your duplicates: any workshop gives ${spare} cap${spare > 1 ? 's' : ''} for it`;
       found((tier === 'legendary' ? 'Grail! ' : tier === 'iced' ? 'Iced out! ' : '') + title(PARTS[s.slot].find(q => q.id === s.id)),
         `${!inStory(state) && gradeWord(s.id) ? `${gradeWord(s.id)} · ` : ''}${inStory(state) && SLOTS[s.slot] ? `${TIERS[tierOf(s.slot, s.id, c)]} · ` : ''}${SLOTS[s.slot] ?? 'Whole groupset'} · ${c > 0.85 ? 'clean' : c > 0.5 ? 'worn' : 'rough'}, ${Math.round(c * 100)}%${both ? ` · ${s.slot === 'shifters' ? 'the pair' : 'the full set'}, with the ${both}` : ''}${twice}${paid}`
-        + (s.slot === 'frame' ? `${PARTS.frame.find(q => q.id === s.id).says?.replace(/^/, ' · ') ?? ''} · ${papers(PARTS.frame.find(q => q.id === s.id), state.papers[s.id], tier === 'legendary', c).short}; its papers are on the Book tab` : '') + ' · press I to fit it');
+        + (s.slot === 'frame' ? `${PARTS.frame.find(q => q.id === s.id).says?.replace(/^/, ' · ') ?? ''} · ${papers(PARTS.frame.find(q => q.id === s.id), state.papers[s.id], tier === 'legendary', c).short}; its papers are on the Book tab` : '') + ' · press I to fit it' + (s.slot !== 'frame' && PARTS[s.slot].find(q => q.id === s.id)?.says ? `<br>${PARTS[s.slot].find(q => q.id === s.id).says}` : ''));
     }
 }
 // The box or parcel in reach that has something in it for you, as what the button would do; one that is locked says who has the key.
@@ -6129,7 +6132,7 @@ function openBox(b) {
   else if (b.lock) { (state.unlocked ??= []).push(b.id); state.caps += boxes.LOCK_CAPS; }
   else state.found.push(...b.holds.filter(i => !state.found.includes(i)));
   const cards = opened = [], was = state.caps;
-  for (const s of things) handOver(s, b.drop ? ' · more turn up as you ride' : '');
+  for (const s of things) handOver(s, b.drop ? `${tuckedIn(state, b.drop)} · more turn up as you ride` : '');
   opened = null;
   if (cards.length === 1) found(...cards[0]);
   else {                                  // each with what it is and how good, and the caps for the lot
@@ -7736,7 +7739,7 @@ renderer.setAnimationLoop(now => {
 
   // Riding wears the parts; the bike's numbers are refreshed every few seconds to match, and the
   // coffee runs down.
-  if (!railed) soil(state, Math.hypot(bike.vx, bike.vz) * dt, bike.surface, state.weather.wet, state.weather.raining);
+  if (!railed) soil(state, Math.hypot(bike.vx, bike.vz) * dt, bike.surface, state.weather.wet, state.weather.raining, bike.tune?.keeps);
   const metres = Math.hypot(bike.vx, bike.vz) * dt;
   if (state.trouble && !breakdownsOn(state)) { state.trouble = null; bike.tune = tuneNow(); }   // turned off in settings, or free build: it's fixed
   wear(state, metres, { braking: Math.max(input.brake, input.front, input.rear), skidding: bike.skid, surface: bike.surface });

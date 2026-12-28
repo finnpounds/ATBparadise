@@ -7,6 +7,7 @@
 //   chase(dt)      the camera behind it, or from the rider's eyes, and the rumble of the ground
 // No rendering and no page: what it needs is handed in. settings(), feel() and rumble(pad, strong, weak, ms) are asked each time.
 import { stepBike } from './physics.js';
+import { tow } from './towing.js';
 import { stepTyres } from './tyrespring.js';
 import { strengthOf, withLegs } from './strength.js';
 import { windAt, exposure } from './wind.js';
@@ -56,6 +57,7 @@ export function createRiding({ bike, camera, world, sound, settings, feel, rumbl
       const was = { grounded: bike.grounded, grind: !!bike.grind, speed: Math.hypot(bike.vx, bike.vz), v: [bike.vx, bike.vy, bike.vz], looped: bike.looped };
       wasDown = bike.grounded;
       if (drive) drive(); else stepBike(bike, i, dt, world);
+      tow(bike, world, dt);                                // a trailer, dragged along behind
       stepTyres(bike, dt, world);                         // the bike as drawn, bouncing on its tyres (tyrespring.js)
       if (bike.bonk) { sound.bonk(); rumble(pad, 0.6, 0.5, 110); hopKept = -1; bike.bonk = 0; }   // pushed off a trunk
       if (bike.hopping) hopKept = -1;                     // a hop just off a lip went: it isn't kept for the landing too
@@ -83,7 +85,7 @@ export function createRiding({ bike, camera, world, sound, settings, feel, rumbl
     // rails: on the rail bike's cart the tyres are off the ground.
     heard(i, dt, { pad = null, rails = false } = {}) {
       sound.update(rails ? Object.create(bike, { grounded: { value: false } }) : bike, i, bike.tune, dt);
-      if (bike.shifts !== shifts) { shifts = bike.shifts; sound.shift(bike.shiftedFront, 1 - (bike.tune.shiftTime - 0.06) / 0.5, !bike.auto, bike.shiftedUp); }
+      if (bike.shifts !== shifts) { shifts = bike.shifts; if (bike.tune.byFeel && !bike.auto) rumble(pad, 0, 0.22, 24); sound.shift(bike.shiftedFront, 1 - (bike.tune.shiftTime - 0.06) / 0.5, !bike.auto, bike.shiftedUp); }
       if (bike.missed !== missed) { missed = bike.missed; sound.deadClick(); }
       if (bike.shiftsDone !== landed) { landed = bike.shiftsDone; sound.shiftLand(bike.shiftedFront, bike.shiftedUp); }   // the chain lands when the cranks have brought it round
       dial?.(bike, dt);
