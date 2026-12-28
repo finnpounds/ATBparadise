@@ -122,6 +122,55 @@ export const FISH = {
   scup: { name: 'Scup', len: [5, 16], k: 0.00062, fight: 1.6, speed: 1.0, jumps: 0, top: 0, hours: 'day', trophy: 14, lives: { sea: 0.9 }, color: [0x7a8a98, 0xc8ccd4, 0xf2f2f0], pattern: 'bars' },
   fluke: { name: 'Fluke', len: [10, 28], k: 0.00038, fight: 1.2, speed: 1.3, jumps: 0, top: 0, hours: 'day', trophy: 24, from: 1.2, lives: { sea: 0.5 }, color: [0x5a4426, 0x8a6c3e, 0xf0ece0], pattern: 'spots' },
 };
+// ---- Fish of some islands only (Finn, 2026-12-28: "more birds and fish if it makes sense"). Every island had New England's fourteen in its fresh water and the same six in its sea, Loch Ring and Braze Peak too. These live on
+// the islands (`isles`) whose country they are really from, beside the rest, and are counted on a line of their own in the Book, so a finished list stays finished. run: the months (from March) they are in, coming up
+// from the sea or in to spawn; the rest of the year there are none. temp and ice: as LIKES_TEMP and WINTER below. bites: what they take, as a lure's `likes`. The islands, sizes and trophies follow the state and
+// national guides; bite rates and how they fight are guesses, set against the fish above. ----
+const SOME = {
+  laketrout: { isles: ['bridges', 'wheelhouse', 'paradise', 'homespoke'], name: 'Lake trout', len: [14, 38], k: 0.00037, fight: 1.2, speed: 1.4, jumps: 0, top: 0.1, hours: 'day', trophy: 30, from: 2, lives: { lake: 0.7, quarry: 0.4 }, color: [0x3a4a48, 0x7c8a80, 0xe8e4d4], pattern: 'pale', temp: [6, 12], ice: 1.3,
+    bites: { dardevle: 1, jig: 1, shiners: 0.9, tin: 0.8, clouser: 0.8, mepps: 0.4, woolly: 0.5, worm: 0.2 } },
+  salmon: { isles: ['highland', 'bridges'], name: 'Atlantic salmon', len: [18, 40], k: 0.00036, fight: 1.6, speed: 2.4, jumps: 0.8, top: 0.7, hours: 'dusk', trophy: 32, run: [3, 7], lives: { river: 0.7, lake: 0.25 }, color: [0x3a4c5a, 0xb8c2c8, 0xf6f6f2], pattern: 'flecks', temp: [8, 16], ice: 0.3,
+    bites: { woolly: 1, deceiver: 0.8, clouser: 0.8, dardevle: 0.7, mepps: 0.7, caddis: 0.5, adams: 0.4, tin: 0.5, worm: 0.3 } },
+  char: { isles: ['highland', 'wheelhouse'], name: 'Arctic char', len: [8, 24], k: 0.00039, fight: 1.6, speed: 1.6, jumps: 0.2, top: 0.4, hours: 'dusk', trophy: 19, lives: { lake: 0.9, pond: 0.7, quarry: 0.5 }, color: [0x2c4a4c, 0x6a8a80, 0xe85a26], pattern: 'pale', temp: [4, 12], ice: 1.4,
+    bites: { jig: 0.8, mepps: 0.8, beetlespin: 0.7, dardevle: 0.6, pheasant: 0.9, woolly: 0.8, clouser: 0.6, adams: 0.6, worm: 0.7, shiners: 0.5 } },
+  pike: { isles: ['highland', 'strade', 'wheelhouse', 'driftless'], name: 'Northern pike', len: [18, 44], k: 0.00025, fight: 1.4, speed: 2.4, jumps: 0.15, top: 0.6, hours: 'day', trophy: 36, lives: { lake: 0.6, pond: 0.5, marsh: 0.8, river: 0.25 }, color: [0x35482a, 0x74884a, 0xece8d0], pattern: 'pike', temp: [10, 20], ice: 1.2,
+    bites: { dardevle: 1, shiners: 1, rapala: 0.8, frog: 0.6, beetlespin: 0.3, clouser: 0.8, deceiver: 0.9, mepps: 0.5, woolly: 0.4, tin: 0.6, jig: 0.5 } },
+  walleye: { isles: ['driftless', 'wheelhouse', 'highflange'], name: 'Walleye', len: [10, 30], k: 0.00036, fight: 1.2, speed: 1.3, jumps: 0, top: 0.1, hours: 'dark', trophy: 25, lives: { river: 0.6, lake: 0.7, pond: 0.4 }, color: [0x4a4420, 0xa8964a, 0xf4f0dc], pattern: 'saddles', temp: [13, 21], ice: 1.3,
+    bites: { jig: 1, shiners: 1, bucktail: 0.9, worm: 0.8, rapala: 0.6, beetlespin: 0.6, clouser: 0.9, woolly: 0.6, mepps: 0.5 } },
+  catfish: { isles: ['driftless', 'fourwinds', 'harvard'], name: 'Channel catfish', len: [11, 34], k: 0.00039, fight: 1.5, speed: 1.2, jumps: 0, top: 0, hours: 'night', trophy: 28, lives: { river: 0.7, lake: 0.4, pond: 0.4 }, color: [0x4a5058, 0x8a929a, 0xeeeee8], pattern: 'dots', temp: [21, 29], ice: 0.1,
+    bites: { worm: 0.9, clam: 0.9, shiners: 0.8, trickworm: 0.2, jig: 0.2, woolly: 0.2 } },
+  cutthroat: { isles: ['paradise', 'redwood'], name: 'Cutthroat trout', len: [6, 21], k: 0.0004, fight: 1.5, speed: 1.6, jumps: 0.3, top: 0.8, hours: 'day', trophy: 18, lives: { brook: 0.35, river: 0.6, lake: 0.6, pond: 0.3 }, color: [0x5a5a30, 0xc8a45a, 0xf0dcb0], pattern: 'cutt', temp: [9, 16], ice: 1,
+    bites: { adams: 0.8, caddis: 0.8, pheasant: 1, woolly: 0.8, mepps: 0.9, worm: 0.7, jig: 0.6, foamspider: 0.6 } },
+  coho: { isles: ['redwood'], name: 'Coho salmon', len: [17, 33], k: 0.0004, fight: 1.6, speed: 2.3, jumps: 0.7, top: 0.4, hours: 'day', trophy: 29, run: [6, 10], lives: { river: 0.9, brook: 0.4 }, color: [0x2c4a44, 0xc03a34, 0x6a5a50], pattern: 'flecks', temp: [8, 15], ice: 0.3,
+    bites: { mepps: 1, dardevle: 0.8, tin: 0.8, woolly: 0.8, clouser: 0.9, deceiver: 0.6, worm: 0.3 } },
+  shad: { isles: ['harvard', 'ridgegap', 'fourwinds'], name: 'American shad', len: [13, 26], k: 0.00039, fight: 1.6, speed: 2.0, jumps: 0.6, top: 0.2, hours: 'dusk', trophy: 23, run: [1, 3], lives: { river: 1, lake: 0.6 }, color: [0x3f6f78, 0xccd6da, 0xfafafa], pattern: 'shoulder', temp: [12, 20], ice: 0,
+    bites: { beetlespin: 1, jig: 0.9, clouser: 0.8, woolly: 0.6, mepps: 0.4, pheasant: 0.4 } },
+  burbot: { isles: ['bridges', 'wheelhouse', 'paradise', 'driftless'], name: 'Burbot', len: [11, 32], k: 0.00026, fight: 0.9, speed: 0.8, jumps: 0, top: 0, hours: 'night', trophy: 26, lives: { lake: 0.6, river: 0.3, quarry: 0.4 }, color: [0x3a3420, 0x7a6a3a, 0xe4d8b0], pattern: 'spots', temp: [1, 7], ice: 2,
+    bites: { shiners: 1, worm: 0.7, jig: 0.9, trickworm: 0.2 } },
+  peacock: { isles: ['volcano', 'fattire'], name: 'Peacock bass', len: [9, 24], k: 0.00055, fight: 2.0, speed: 2.1, jumps: 0.6, top: 1, hours: 'day', trophy: 19, lives: { lake: 0.8, pond: 0.8 }, color: [0x4a6a2a, 0xd8b83a, 0xf0a040], pattern: 'peacock', temp: [22, 30], ice: 0,
+    bites: { rapala: 1, hulapopper: 0.9, clouser: 1, shiners: 1, mepps: 0.6, deceiver: 0.8, frog: 0.4, dardevle: 0.5 } },
+  // The sea's.
+  tautog: { isles: ['tutorial', 'fellsisland', 'harvard', 'highflange'], name: 'Tautog', len: [9, 25], k: 0.00064, fight: 1.8, speed: 1.1, jumps: 0, top: 0, hours: 'day', trophy: 21, lives: { sea: 0.55 }, color: [0x26261f, 0x4c4a3e, 0x9a9686], pattern: 'mottle', temp: [9, 18], ice: 0.5,
+    bites: { clam: 0.9, bucktail: 0.7, jig: 0.3, worm: 0.5, tin: 0.2 } },
+  pollack: { isles: ['highland'], name: 'Pollack', len: [12, 34], k: 0.00036, fight: 1.6, speed: 1.8, jumps: 0, top: 0.4, hours: 'dark', trophy: 28, from: 1.2, lives: { sea: 0.5 }, color: [0x4a4a26, 0xb09a4a, 0xf2ecd8], pattern: 'plain', temp: [7, 15], ice: 0.8,
+    bites: { eel: 1, bucktail: 0.5, tin: 0.7, clouser: 0.8, deceiver: 0.8, jig: 0.6, shiners: 0.5, pencil: 0.7 } },
+  bream: { isles: ['strade'], name: 'Gilthead bream', len: [8, 25], k: 0.00056, fight: 1.8, speed: 1.6, jumps: 0, top: 0, hours: 'dusk', trophy: 20, lives: { sea: 0.6 }, color: [0x6a7880, 0xc8d0d4, 0xfafaf6], pattern: 'gilt', temp: [14, 24], ice: 0.3,
+    bites: { clam: 0.5, worm: 0.7, bucktail: 0.4, clouser: 0.4, jig: 0.2, tin: 0.3, pencil: 0.2 } },
+  surfperch: { isles: ['redwood', 'dropout'], name: 'Redtail surfperch', len: [6, 16], k: 0.00062, fight: 1.4, speed: 1.2, jumps: 0, top: 0, hours: 'day', trophy: 14, pack: true, lives: { sea: 0.6 }, color: [0x7a8a86, 0xd0d6ce, 0xf6f2ec], pattern: 'redfins', temp: [9, 17], ice: 0.6,
+    bites: { clam: 0.5, worm: 0.7, clouser: 0.6, beetlespin: 0.6, jig: 0.3, bucktail: 0.3, tin: 0.3 } },
+  bonefish: { isles: ['fattire', 'volcano'], name: 'Bonefish', len: [12, 30], k: 0.00036, fight: 2.2, speed: 3.0, jumps: 0, top: 0, hours: 'day', trophy: 26, lives: { sea: 0.7 }, color: [0x6a8478, 0xdce4e2, 0xffffff], pattern: 'plain', temp: [21, 29], ice: 0,
+    bites: { clouser: 1, bucktail: 0.4, clam: 0.4, jig: 0.3, woolly: 0.5, deceiver: 0.3, tin: 0.3 } },
+  trevally: { isles: ['volcano', 'fattire'], name: 'Bluefin trevally', len: [10, 34], k: 0.00054, fight: 2.1, speed: 2.7, jumps: 0, top: 0.9, hours: 'dusk', trophy: 28, pack: true, lives: { sea: 0.7 }, color: [0x2468b0, 0x66b4cc, 0xe8f0e8], pattern: 'dots', temp: [21, 29], ice: 0,
+    bites: { pencil: 1, tin: 1, deceiver: 1, rapala: 0.6, shiners: 0.6, bucktail: 0.3, clouser: 0.6, eel: 0.7 } },
+};
+export const EVERYWHERE = Object.keys(FISH), SOME_IDS = Object.keys(SOME);          // the twenty on every island, and those that aren't
+// here: whether it lives on this island. One that doesn't is still known (a friend's catch, the Book), and lives in none of this island's water.
+for (const [id, { bites, ...f }] of Object.entries(SOME)) {
+  FISH[id] = { ...f, here: f.isles.includes(MAP_ID), lives: f.isles.includes(MAP_ID) ? f.lives : {} };
+  for (const l in LURES) LURES[l].likes[id] = bites[l] ?? 0;
+}
+// Whether a fish is in, for the month: all year, but for one that has a run.
+export const isIn = (f, month) => !f.run || month == null || (m => f.run[0] <= f.run[1] ? m >= f.run[0] && m <= f.run[1] : m >= f.run[0] || m <= f.run[1])(((Math.floor(month) % 12) + 12) % 12);
 export const weightOf = (id, inches) => FISH[id].k * inches ** 3;
 export const sayLen = inches => `${Math.floor(inches)}${inches % 1 >= 0.5 ? '½' : ''}"`;
 export const sayWeight = lb => lb < 1 ? `${Math.max(1, Math.round(lb * 16))} oz` : `${Math.floor(lb)} lb${Math.round(lb % 1 * 16) ? ` ${Math.round(lb % 1 * 16)} oz` : ''}`;
@@ -186,10 +235,10 @@ export const DAYS = {
   dardevle:   { say: 'Its day: the cold end of autumn', gain: 2.6, on: c => c.month >= 7.5 && c.month < 10 && !c.ice && !c.rain && c.kind !== 'sea' },
   frog:       { say: 'Its day: any day, over lily pads or weeds', gain: 4.5, on: c => (c.near === 'pads' || c.near === 'weeds') && !c.ice && still(c.kind) },
   hulapopper: { say: 'Its day: warm evenings and first light', gain: 4.6, on: c => warm(c.month) && dim(c.hour) && !c.rain && still(c.kind) },
-  beetlespin: { say: 'Its day: spring, when the crappie and perch come in close', gain: 2.1, on: c => c.month >= 1 && c.month < 2.5 && !c.rain && !c.ice && c.kind !== 'sea' },
+  beetlespin: { say: 'Its day: spring, when the crappie and perch come in close', gain: 2.3, on: c => c.month >= 1 && c.month < 2.5 && !c.rain && !c.ice && c.kind !== 'sea' },
   shiners:    { say: 'Its day: the first weeks of spring, for hungry pickerel', gain: 2, on: c => c.month != null && c.month < 1.2 && !c.ice && !c.rain && still(c.kind) },
   bucktail:   { say: 'Its day: any day, hopped along beside sunken rocks', gain: 1.9, on: c => c.kind === 'sea' && c.near === 'rock' },
-  pencil:     { say: 'Its day: first light and dusk', gain: 2.3, on: c => c.kind === 'sea' && dim(c.hour) && c.hour < 21 },
+  pencil:     { say: 'Its day: first light and dusk', gain: 2.6, on: c => c.kind === 'sea' && dim(c.hour) && c.hour < 21 },
   adams:      { say: 'Its day: a spring hatch', gain: 1.2, on: c => c.hatch > 0 && (c.month ?? 0) < 3 && !c.ice },
   caddis:     { say: 'Its day: a summer hatch', gain: 1.15, on: c => c.hatch > 0 && c.month >= 3 && !c.ice },
   foamspider: { say: 'Its day: summer afternoons, for the sunfish', gain: 2, on: c => warm(c.month) && c.hour >= 9 && c.hour < 18 && !c.rain && still(c.kind) },
@@ -216,6 +265,7 @@ export const tempOf = (kind, month, water = CLIMATE.water ?? WATER_TEMP) => { co
 export const LIKES_TEMP = { bluegill: [20, 27], pumpkinseed: [19, 26], perch: [15, 22], crappie: [15, 23], rockbass: [18, 25], largemouth: [20, 28], smallmouth: [18, 24],
   pickerel: [12, 24], bullhead: [18, 28], carp: [19, 28], fallfish: [13, 22], brook: [9, 16], brown: [11, 19], rainbow: [11, 18],
   striper: [9, 18], bluefish: [14, 24], mackerel: [7, 16], seabass: [10, 20], scup: [13, 22], fluke: [11, 20] };
+for (const id in SOME) { WINTER[id] = SOME[id].ice; LIKES_TEMP[id] = SOME[id].temp; }
 export function seasonFactor(id, kind, month, water) {
   if (month == null) return 1;
   const t = tempOf(kind, month, water), [lo, hi] = LIKES_TEMP[id], off = t < lo ? lo - t : t > hi ? t - hi : 0;
@@ -262,7 +312,7 @@ export function biters({ kind, lure, depth, how = 1, hour = 12.5, rain = 0, spoo
   const L = LURES[lure], W = WATER[kind], day = ownDay(lure, { kind, hour, rain, ice, month, hatch, near })?.gain ?? 1;
   return Object.entries(FISH).map(([id, f]) => {
     const n = f.lives[kind] ?? 0;
-    if (!n) return [id, 0];
+    if (!n || !isIn(f, month)) return [id, 0];
     let like = L.likes[id] ?? L.likes.all ?? 0;
     if (ice) like *= (L.at === 'top' && !L.bait ? 0 : 1) * (WINTER[id] ?? 0.3);   // nothing floats under the ice; the cold slows most fish
     else if (L.at === 'top') like *= f.top;               // something on the surface: only fish that look up
@@ -375,7 +425,7 @@ export function createFight(fish, rod, out, rnd, { drag = 0.7, sure = false } = 
 // lessonFish: a middling one of what lives here, never too much for the rod. ----
 export const LESSONS = 3, LESSON_WAIT = 2.5;
 export function lessonFish(kind, list, rod, rnd) {
-  const here = Object.entries(FISH).filter(([id, f]) => f.lives[kind] && id !== 'carp'), able = list.filter(([id]) => id !== 'carp');
+  const here = Object.entries(FISH).filter(([id, f]) => f.lives[kind] && !f.run && id !== 'carp'), able = list.filter(([id]) => id !== 'carp');
   const pool = able.length ? able : here.map(([id, f]) => [id, f.lives[kind]]);
   let u = rnd() * pool.reduce((s, [, r]) => s + r, 0), id = pool[0][0];
   for (const [f, r] of pool) if ((u -= r) <= 0) { id = f; break; }
@@ -549,8 +599,8 @@ export function iceAt(x, z) {
 // glasses let you see them (angling.js); without, they still follow and take, unseen. No drawing here. ----
 export const NOTICE = 3.5;                         // m: how near a lure has to pass to be seen
 export const SCHOOL = { brook: 4, river: 6, pond: 7, lake: 8, marsh: 6, quarry: 6, sea: 9 };
-function newFish(kind, x0, z0, yaw, near, far, rnd, cover = null) {
-  const pool = Object.entries(FISH).filter(([, f]) => f.lives[kind]), total = pool.reduce((s, [, f]) => s + f.lives[kind], 0);
+function newFish(kind, x0, z0, yaw, near, far, rnd, cover = null, month = null) {
+  const pool = Object.entries(FISH).filter(([, f]) => f.lives[kind] && isIn(f, month)), total = pool.reduce((s, [, f]) => s + f.lives[kind], 0);
   const home = cover?.length && rnd() < 0.6 ? cover[Math.floor(rnd() * cover.length)] : null;   // most of them hold by some cover
   for (let tries = 0; tries < 24; tries++) {
     const a = yaw + (rnd() - 0.5) * 1.8, d = near + rnd() * (far - near);
@@ -564,10 +614,10 @@ function newFish(kind, x0, z0, yaw, near, far, rnd, cover = null) {
   }
   return null;
 }
-export function createSchool(spot, reach, rnd, cover = null) {
+export function createSchool(spot, reach, rnd, cover = null, month = null) {
   const kind = spot.body.fish, fish = [];
-  for (let k = 0; k < SCHOOL[kind]; k++) { const f = newFish(kind, spot.x, spot.z, spot.yaw, 3, reach + 4, rnd, cover); if (f) fish.push(f); }
-  return { kind, x: spot.x, z: spot.z, yaw: spot.yaw, reach, fish, cover };
+  for (let k = 0; k < SCHOOL[kind]; k++) { const f = newFish(kind, spot.x, spot.z, spot.yaw, 3, reach + 4, rnd, cover, month); if (f) fish.push(f); }
+  return { kind, x: spot.x, z: spot.z, yaw: spot.yaw, reach, fish, cover, month };
 }
 // keen: fish id -> how keen it is on the lure as fished just now (0 none, 1 everything right; from keenness()), or null
 // while the lure is still sinking (followers keep on, none new). lure: {x, z} of a lure in the water, or null. Returns
@@ -603,7 +653,7 @@ export function stepSchool(S, dt, lure, keen, rnd) {
 // A fish taken (or one that goes off spooked) is replaced by another coming in from farther out.
 export function restock(S, gone, rnd) {
   S.fish = S.fish.filter(f => f !== gone);
-  const f = newFish(S.kind, S.x, S.z, S.yaw, S.reach * 0.7, S.reach + 6, rnd, S.cover);
+  const f = newFish(S.kind, S.x, S.z, S.yaw, S.reach * 0.7, S.reach + 6, rnd, S.cover, S.month);
   if (f) S.fish.push(f);
 }
 // ---- Cover (Finn, 2026-12-21: "put some real work into the fishing simulator"): what lies in the water in front of a bank,
@@ -701,7 +751,7 @@ export function advice(body, { hour = 12.5, rain = 0, ice = false, n = 0, polar 
   const kind = body.fish, sum = lure => biters({ kind, lure, depth: 1.5, hour, rain, ice, month }).reduce((s, [, r]) => s + r, 0);
   const pick = on => { const l = Object.keys(LURES).filter(l => (LURES[l].on === 'spin') === (on === 'spin') && sum(l) > 0).sort((a, b) => sum(b) - sum(a)); return l[n % Math.min(3, l.length)]; };
   const spin = pick('spin'), fly = pick('fly');
-  const fish = Object.entries(FISH).filter(([, f]) => f.lives[kind] >= 0.5).sort((a, b) => b[1].lives[kind] * hourFactor(b[1].hours, hour) - a[1].lives[kind] * hourFactor(a[1].hours, hour)).slice(0, 2).map(([, f]) => f.name.toLowerCase());
+  const fish = Object.entries(FISH).filter(([, f]) => f.lives[kind] >= 0.5 && isIn(f, month)).sort((a, b) => b[1].lives[kind] * hourFactor(b[1].hours, hour) - a[1].lives[kind] * hourFactor(a[1].hours, hour)).slice(0, 2).map(([, f]) => f.name.toLowerCase());
   const where = body.name ? called(body.name) : `this ${WATER[kind].name}`;
   const top = spin && biters({ kind, lure: spin, depth: 1.5, hour, rain, ice, month }).sort((a, b) => b[1] - a[1])[0]?.[0];
   const lines = [`${fish.length ? `Mostly ${fish.join(' and ')} in ${where}.` : `${where}'s quiet.`} ${ice ? `Through the ice, try ${a(spin)}, ${HOW.jig}.` : `On a spinning rod, ${a(spin)}, ${HOW[LURES[spin].how]}${top ? `: the ${FISH[top].name.toLowerCase()} love it` : ''}.`}`];

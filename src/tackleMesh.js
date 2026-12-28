@@ -33,11 +33,13 @@ const alongX = (r, len, n = 10) => new THREE.CylinderGeometry(r, r, len, n).rota
 // rays, a gill cover, and on the skin the marks that tell them apart. SHAPE: how deep it is for its length, and how thick for its depth. ----
 const SHAPE = { bluegill: [0.5, 0.36], pumpkinseed: [0.5, 0.36], crappie: [0.45, 0.34], rockbass: [0.42, 0.4], largemouth: [0.3, 0.52], smallmouth: [0.28, 0.5],
   perch: [0.26, 0.55], pickerel: [0.16, 0.65], bullhead: [0.24, 0.85], carp: [0.33, 0.55], fallfish: [0.22, 0.6], brook: [0.23, 0.6], brown: [0.23, 0.6], rainbow: [0.23, 0.6],
-  striper: [0.27, 0.5], bluefish: [0.25, 0.42], mackerel: [0.18, 0.7], seabass: [0.36, 0.42], scup: [0.46, 0.32], fluke: [0.42, 0.16] };
+  striper: [0.27, 0.5], bluefish: [0.25, 0.42], mackerel: [0.18, 0.7], seabass: [0.36, 0.42], scup: [0.46, 0.32], fluke: [0.42, 0.16],
+  laketrout: [0.22, 0.6], salmon: [0.22, 0.55], char: [0.23, 0.6], pike: [0.15, 0.7], walleye: [0.21, 0.62], catfish: [0.21, 0.85], cutthroat: [0.23, 0.6], coho: [0.26, 0.5], shad: [0.3, 0.36], burbot: [0.15, 0.85], peacock: [0.33, 0.46],
+  tautog: [0.35, 0.48], pollack: [0.24, 0.55], bream: [0.4, 0.4], surfperch: [0.44, 0.34], bonefish: [0.21, 0.62], trevally: [0.36, 0.36] };
 const SIDE = [[0, 0.1], [0.05, 0.4], [0.13, 0.7], [0.25, 0.93], [0.38, 1], [0.55, 0.9], [0.72, 0.6], [0.86, 0.33], [1, 0.24]];   // half its depth, nose to tail
 const TOP = [[0, 0.16], [0.05, 0.5], [0.13, 0.82], [0.25, 1], [0.4, 0.98], [0.6, 0.72], [0.8, 0.34], [1, 0.1]];
 const along = (list, u) => { let i = 1; while (i < list.length - 1 && list[i][0] < u) i++; const [a, p] = list[i - 1], [b, q] = list[i], k = Math.min(1, Math.max(0, (u - a) / (b - a))); return p + (q - p) * k * k * (3 - 2 * k); };
-const TROUT = { brook: 1, brown: 1, rainbow: 1 };
+const TROUT = { brook: 1, brown: 1, rainbow: 1, laketrout: 1, salmon: 1, char: 1, cutthroat: 1, coho: 1 };
 // The tail and body wag in the vertex shader: userData.wag.value is [how far the tail goes over (share of its length), where in the beat].
 const SWIM = 'wlFish';
 function fishSkin(L) {
@@ -101,15 +103,17 @@ export function fishMesh(id, inches) {
   };
   const spread = (n, fn) => Array.from({ length: n + 1 }, (_, i) => fn(i / n)), top = u => skin(u, 0)[1] - 0.006, under = u => skin(u, Math.PI)[1] + 0.006;
   const upright = (u0, u1, rise, sweep, dir = 1, n = 6, ...c2) => fin(spread(n, k => { const u = u0 + (u1 - u0) * k; return [0, dir > 0 ? top(u) : under(u), zOf(u)]; }), spread(n, k => { const u = u0 + (u1 - u0) * k; return [0, (dir > 0 ? top(u) : under(u)) + dir * rise(k), zOf(u) - sweep]; }), ...c2);
-  const slim = TROUT[id] || id === 'fallfish' || id === 'pickerel' || id === 'bullhead', orange = TROUT[id] && id === 'brook' ? new THREE.Color(0xe0632c) : undefined;
-  if (id === 'pickerel') upright(0.74, 0.9, k => 0.06 * Math.sin((0.2 + 0.8 * k) * Math.PI), 0.03);
+  const slim = TROUT[id] || ['fallfish', 'pickerel', 'pike', 'bullhead', 'catfish', 'shad', 'bonefish'].includes(id), orange = id === 'brook' || id === 'char' ? new THREE.Color(0xe0632c) : id === 'surfperch' ? new THREE.Color(0xc8483a) : id === 'trevally' ? new THREE.Color(0x2f8fe0) : undefined;
+  if (id === 'pickerel' || id === 'pike') upright(0.74, 0.9, k => 0.06 * Math.sin((0.2 + 0.8 * k) * Math.PI), 0.03);
+  else if (id === 'burbot') { upright(0.36, 0.46, () => 0.035, 0.01, 1, 3); upright(0.48, 0.96, k => 0.045 * Math.sin((0.2 + 0.7 * k) * Math.PI), 0.012, 1, 12); }   // a short one, then one nearly to the tail
   else if (id === 'fluke') upright(0.14, 0.88, k => 0.075 * Math.sin((0.12 + 0.76 * k) * Math.PI), 0.02, 1, 14);      // one fin the length of its back
   else if (id === 'mackerel') { upright(0.34, 0.46, k => 0.075 * (1 - 0.7 * k), 0.025, 1, 4); upright(0.62, 0.72, k => 0.05 * (1 - 0.6 * k), 0.025, 1, 3); }
   else if (id === 'carp') upright(0.36, 0.8, k => 0.1 * (1 - k) ** 1.6 + 0.045, 0.03, 1, 9);
   else if (slim) upright(0.4, 0.56, k => 0.095 * (1 - 0.6 * k), 0.035);
   else { upright(0.3, 0.55, k => 0.05 + 0.045 * Math.sin(Math.PI * (0.15 + 0.75 * k)), 0.02, 1, 8); upright(0.55, 0.78, k => 0.1 * Math.sin(Math.PI * (0.25 + 0.65 * k)) + 0.01, 0.045, 1, 6); }   // spines, then the soft part
-  if (TROUT[id] || id === 'bullhead') upright(0.8, 0.86, k => 0.03 * (1 - 0.5 * k), 0.03, 1, 2);      // the little one behind
+  if (TROUT[id] || id === 'bullhead' || id === 'catfish') upright(0.8, 0.86, k => 0.03 * (1 - 0.5 * k), 0.03, 1, 2);      // the little one behind
   if (id === 'fluke') upright(0.34, 0.88, k => 0.075 * Math.sin((0.12 + 0.76 * k) * Math.PI), 0.02, -1, 12);
+  else if (id === 'burbot') upright(0.52, 0.96, k => 0.04 * Math.sin((0.2 + 0.7 * k) * Math.PI), 0.012, -1, 12);
   else upright(0.68, 0.82, k => 0.08 * (1 - 0.55 * k), 0.035, -1, 5, orange);
   for (const s of [1, -1]) {
     const x = skin(0.5, Math.PI * 0.86)[0] * s, y = under(0.5) + 0.01;
@@ -118,15 +122,16 @@ export function fishMesh(id, inches) {
     fin(spread(4, k => [px * s, py + 0.012 - 0.024 * k, pz]), spread(4, k => [(px + 0.045) * s, py + 0.02 - 0.075 * k, pz - 0.1 + 0.035 * k * k]), orange);
   }
   // The tail: forked deeper on some than others.
-  const fork = { carp: 0.055, striper: 0.045, bluefish: 0.065, mackerel: 0.08, scup: 0.055, fluke: -0.02, fallfish: 0.06, pickerel: 0.06, brook: 0.012, bullhead: 0.005, brown: 0.015 }[id] ?? 0.035, tall = Math.min(0.125, 0.085 + deep * 0.09);
+  const fork = { carp: 0.055, striper: 0.045, bluefish: 0.065, mackerel: 0.08, scup: 0.055, fluke: -0.02, fallfish: 0.06, pickerel: 0.06, brook: 0.012, bullhead: 0.005, brown: 0.015,
+    pike: 0.055, salmon: 0.03, laketrout: 0.06, catfish: 0.075, shad: 0.075, burbot: -0.03, tautog: -0.005, bream: 0.06, bonefish: 0.08, trevally: 0.09, surfperch: 0.05, peacock: 0, coho: 0.025 }[id] ?? 0.035, tall = Math.min(0.125, 0.085 + deep * 0.09);
   fin(spread(10, k => [0, (0.5 - k) * 2 * 0.024, TAIL + 0.012]), spread(10, k => { const e = (0.5 - k) * 2; return [0, e * tall, TAIL - 0.13 + fork * (1 - Math.abs(e) ** 1.3) + 0.012 * e * e]; }));
   // The face: the mouth, the gill cover's edge, the eye.
-  const ink = back.clone().multiplyScalar(0.35), jaw = id === 'largemouth' ? 0.17 : id === 'pickerel' ? 0.16 : id === 'bullhead' ? 0.07 : 0.1;
+  const ink = back.clone().multiplyScalar(0.35), jaw = id === 'largemouth' ? 0.17 : id === 'pickerel' || id === 'pike' ? 0.16 : id === 'peacock' ? 0.15 : id === 'bullhead' || id === 'catfish' ? 0.07 : 0.1;
   strip(ink, [[0.0, Math.PI * 0.55], [jaw * 0.5, Math.PI * 0.6], [jaw, Math.PI * 0.68]], 0.007);
   strip(ink, [[0.225, 0.5], [0.262, 0.95], [0.275, 1.5], [0.262, 2.05], [0.225, 2.5]], 0.01);
-  const eyeR = id === 'crappie' || id === 'bluegill' || id === 'pumpkinseed' || id === 'rockbass' ? 0.03 : id === 'bullhead' ? 0.013 : 0.022;
-  spot(id === 'rockbass' || id === 'smallmouth' ? 0xc0392b : 0xe6d27a, 0.115, 1.12, eyeR, 0.005, [1, -1], 10); spot(0x0a0a0a, 0.115, 1.12, eyeR * 0.6, 0.008, [1, -1], 8); spot(0xffffff, 0.108, 1.0, eyeR * 0.18, 0.01, [1, -1], 5);
-  if (id === 'bullhead') for (const s of [1, -1]) for (const [a, w, d] of [[1.3, 0.09, -0.02], [2.1, 0.07, -0.07], [2.6, 0.05, -0.08]]) {     // barbels
+  const eyeR = id === 'crappie' || id === 'bluegill' || id === 'pumpkinseed' || ['rockbass', 'walleye', 'bream'].includes(id) ? 0.03 : ['bullhead', 'catfish', 'burbot'].includes(id) ? 0.013 : 0.022;
+  spot(id === 'rockbass' || id === 'smallmouth' || id === 'peacock' ? 0xc0392b : id === 'walleye' ? 0xdfe8e0 : 0xe6d27a, 0.115, 1.12, eyeR, 0.005, [1, -1], 10); spot(0x0a0a0a, 0.115, 1.12, eyeR * 0.6, 0.008, [1, -1], 8); spot(0xffffff, 0.108, 1.0, eyeR * 0.18, 0.01, [1, -1], 5);
+  if (id === 'bullhead' || id === 'catfish') for (const s of [1, -1]) for (const [a, w, d] of [[1.3, 0.09, -0.02], [2.1, 0.07, -0.07], [2.6, 0.05, -0.08]]) {     // barbels
     const p = skin(0.03, a * s), q = [p[0] + s * w, p[1] + d, p[2] - 0.05], k = ink; for (const v of [p, q, [p[0], p[1] - 0.01, p[2]]]) vert(v, [0, 0, 1], k);
   }
   // Markings, just proud of the skin.
@@ -138,8 +143,16 @@ export function fishMesh(id, inches) {
   if (f.pattern === 'lines') for (let k = 0; k < 7; k++) strip(0x20282c, spread(14, t => [0.24 + 0.72 * t, 0.62 + k * 0.2 + 0.02 * Math.sin(t * 30 + k)]), 0.0085);   // a striper's seven or so
   if (f.pattern === 'mack') for (let k = 0; k < 15; k++) strip(0x0c2a30, [[0.2 + k * 0.05, 0.1], [0.215 + k * 0.05, 0.5], [0.2 + k * 0.05, 0.8], [0.212 + k * 0.05, 1.1]], 0.013);
   if (f.pattern === 'scales') for (let i = 0; i < 15; i++) for (let j = 0; j < 6; j++) spot(j % 2 ? dark : 0x7a6228, 0.3 + (i + (j % 2) / 2) * 0.042, 0.45 + j * 0.3, 0.0095, 0.003, [1, -1], 4);
-  const SPOTS = { spots: [0x26301c], brookie: [0xe8e0a0, 0xe8e0a0, 0xe8e0a0, 0xd83020], brownie: [0x1a1208, 0x1a1208, 0xc83a20], rainbow: [0x181818] }[f.pattern];
-  if (SPOTS) for (let k = 0, n = f.pattern === 'spots' ? 26 : 34; k < n; k++) { const u = 0.29 + 0.68 * ((k + rnd()) / n), a = 0.3 + (f.pattern === 'rainbow' ? 0.9 : 1.35) * rnd(), C = SPOTS[k % SPOTS.length]; if (C === 0xd83020 || C === 0xc83a20) spot(0x8fb0c8, u, a, 0.0135); spot(C, u, a, (C === 0xd83020 ? 0.008 : 0.0095) * (0.8 + 0.5 * rnd()), 0.005); }
+  if (f.pattern === 'pike') for (let k = 0; k < 40; k++) { const u = 0.26 + 0.7 * ((k + rnd()) / 40), a = 0.55 + 1.3 * rnd(); strip(0xe2dc9a, [[u, a], [Math.min(0.97, u + 0.028), a + 0.02]], 0.011); }   // pale dashes on green
+  if (f.pattern === 'saddles') { for (let k = 0; k < 6; k++) strip(dark, [[0.24 + k * 0.12, 0.06], [0.25 + k * 0.12, 0.7], [0.235 + k * 0.12, 1.15]], 0.04); }
+  if (f.pattern === 'peacock') { for (let k = 0; k < 3; k++) strip(0x1c2416, [[0.36 + k * 0.17, 0.1], [0.365 + k * 0.17, 0.9], [0.36 + k * 0.17, 1.6]], 0.045); spot(0xe8d24a, 0.965, 1.4, 0.026, 0.004); spot(0x101010, 0.965, 1.4, 0.017, 0.007); }   // three bars, and an eye by the tail
+  if (f.pattern === 'mottle') for (let k = 0; k < 22; k++) spot(k % 3 ? 0x1a1a15 : 0x74705e, 0.28 + 0.68 * ((k + rnd()) / 22), 0.4 + 1.9 * rnd(), 0.022 + 0.014 * rnd(), 0.003);
+  if (f.pattern === 'shoulder') for (let k = 0; k < 5; k++) spot(0x22343a, 0.29 + k * 0.055, 1.12, 0.012 - 0.0014 * k);          // a row of spots back from the gill
+  if (f.pattern === 'gilt') { strip(0xf0c030, [[0.05, 0.55], [0.065, 0.95]], 0.022, 0.006); spot(0x20262a, 0.28, 1.0, 0.026); spot(0xd89a5a, 0.25, 1.5, 0.018); for (let k = 0; k < 6; k++) strip(0x9aa6ac, spread(12, t => [0.32 + 0.6 * t, 0.6 + k * 0.24]), 0.005); }
+  if (f.pattern === 'redfins') for (let k = 0; k < 8; k++) strip(k % 2 ? 0xb8705a : 0x8a8a74, [[0.32 + k * 0.075, 0.15], [0.325 + k * 0.075, 0.9], [0.32 + k * 0.075, 1.5]], 0.018);
+  if (id === 'cutthroat') for (const a of [2.5]) strip(0xe0401c, [[0.08, a], [0.16, a - 0.06], [0.23, a - 0.12]], 0.022, 0.006);                              // the red slash it is named for
+  const SPOTS = { spots: [0x26301c], brookie: [0xe8e0a0, 0xe8e0a0, 0xe8e0a0, 0xd83020], brownie: [0x1a1208, 0x1a1208, 0xc83a20], rainbow: [0x181818], cutt: [0x1a1510], pale: [0xe4dcb8, 0xd8d8c8], flecks: [0x1c2226], dots: id === 'trevally' ? [0x123a80] : [0x2a2e34] }[f.pattern];
+  if (SPOTS) for (let k = 0, n = f.pattern === 'spots' ? 26 : 34; k < n; k++) { const u = 0.29 + 0.68 * ((k + rnd()) / n), a = 0.3 + (f.pattern === 'rainbow' || f.pattern === 'flecks' ? 0.9 : 1.35) * rnd(), C = SPOTS[k % SPOTS.length]; if (C === 0xd83020 || C === 0xc83a20) spot(0x8fb0c8, u, a, 0.0135); spot(C, u, a, (C === 0xd83020 ? 0.008 : 0.0095) * (0.8 + 0.5 * rnd()), 0.005); }
   if (id === 'pumpkinseed' || id === 'bluegill') { spot(0x101828, 0.285, 1.32, 0.03); if (id === 'pumpkinseed') spot(0xe03a20, 0.31, 1.32, 0.011, 0.006); for (const a of [1.55, 1.85]) strip(0x3f9fb0, [[0.06, a], [0.14, a + 0.05], [0.22, a]], 0.007); }   // the ear flap, the blue on the cheek
   const [mat, wag] = fishSkin(L), mesh = new THREE.Mesh(geometryOf(pos, nor, col), mat), g = new THREE.Group();
   mesh.castShadow = true; g.add(mesh);
