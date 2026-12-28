@@ -28,7 +28,7 @@ export function* sunny(D, q, W, H) {
   yield* linger(fenno, W);
 }
 
-// ---- North of town: a hill's worth of grapes, in a tub wide enough to ride round in. ----
+// ---- Northeast of town: a hill's worth of grapes, in a tub wide enough to ride round in. ----
 export function* grapes(D, q, W, H) {
   const { S, sound, input } = D, { s, aim, finish, meet, chat, stand, who, linger } = H, gh = who('Ghislaine', q.at), [cx, cz] = q.end, R = 5.4, y0 = height(cx, cz), N = 460; D.host.mow(cx, cz, R + 1.5);
   stand(solid([[new THREE.CylinderGeometry(R + 0.12, R + 0.12, 0.34, 40, 1, true), 0x9a6b3c, 0, 0.1, 0], [new THREE.CylinderGeometry(R, R, 0.34, 40, 1, true).scale(-1, 1, 1), 0x7a5230, 0, 0.1, 0], [new THREE.TorusGeometry(R + 0.13, 0.03, 5, 48).rotateX(PI / 2), 0x3a3f44, 0, 0.12, 0], [new THREE.TorusGeometry(R + 0.06, 0.07, 6, 48).rotateX(PI / 2), 0x9a6b3c, 0, 0.27, 0]]), cx, cz);

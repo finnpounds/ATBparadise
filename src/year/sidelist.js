@@ -57,7 +57,7 @@ export const SIDES = {
   // September, and all of them out in the four corners of it, as the winds are (septjobs.js). Nothing here sends a train: that island's leaves by itself.
   fourwinds: [
     { id: 'sunny', at: [-328.6, 167.2, -2.2], odd: [-332, 172], end: [-402, 172], open: () => true },
-    { id: 'grapes', at: [138.6, -326, 1.8], end: [146, -328], open: () => true },
+    { id: 'grapes', at: [314.8, -238.6, 1.6], end: [322, -238], open: () => true },
     { id: 'apples', at: [533, 262, 1.6], spots: [[540, 256], [542, 265], [535, 271]], open: () => true },
     { id: 'sit', at: [1168, 781, 3], open: () => true },
     { id: 'stones', at: [394.4, 983.2, -1.05], end: [392, 984, 0], open: () => true },
