@@ -61,10 +61,11 @@ const inlay = (g, M, part, pts, t, plane, at) => cut(g, M(glow(part)), inward(pt
 export const HOUSES = {
   air: {
     face: 0.0063,
-    arm(g, { part, M, crank }) {
-      const c = M(part.color), rows = smooth([[0, 0.0192], [0.018, 0.0172], [0.05, 0.0138], [crank * 0.6, 0.0116], [crank * 0.86, 0.0116], [crank, 0.0126]]), w = y => { const i = Math.max(1, rows.findIndex(r => r[0] >= y - 1e-6)), [a, b] = [rows[i - 1], rows[i]]; return a[1] + (b[1] - a[1]) * (y - a[0]) / (b[0] - a[0]); }, holes = [];
-      for (let y = 0.029; y < crank - 0.02;) { const r = w(y) * 0.52; holes.push(circle(0, y, r)); y += r * 2.7; }
-      cut(g, c, outline(rows), 0.0125, 0.0022, 'yz', [0, 0, 0], holes, 2);
+    arm(g, { part, M, crank }) {                                            // two long flutes side by side, no holes (Finn): the holes are the rings'
+      const c = M(part.color), rows = smooth([[0, 0.0192], [0.018, 0.0172], [0.05, 0.0138], [crank * 0.6, 0.0116], [crank * 0.86, 0.0116], [crank, 0.0126]]);
+      const flutes = [-1, 1].map(e => { const f = [[0.034, 0.0052, 0.0004], [0.04, 0.0052, 0.0016], [crank * 0.6, 0.0044, 0.0015], [crank - 0.034, 0.0042, 0.0014], [crank - 0.028, 0.0042, 0.0004]]; return [...f.map(([y, x, w]) => [e * x + w, y]), ...f.map(([y, x, w]) => [e * x - w, y]).reverse()]; });
+      cut(g, c, outline(rows), 0.0125, 0.0022, 'yz', [0, 0, 0], flutes, 3);
+      for (const f of flutes) cut(g, c, f, 0.0072, 0.0002, 'yz');
     },
     canti({ g, c, s, boss, tip, eye }) {
       const out = [[boss.x - s * 0.008, -0.011], [boss.x + s * 0.017, -0.004], [tip.x + s * 0.009, tip.y - 0.004], [tip.x - s * 0.002, tip.y + 0.008], [eye.x - s * 0.007, eye.y + 0.012], [eye.x - s * 0.008, eye.y - 0.007]];
@@ -189,14 +190,25 @@ export const HOUSES = {
       put(g, new THREE.TorusGeometry(0.0058, 0.0019, 7, 18, Math.PI * 1.6), c, [tip.x + s * 0.0062, tip.y + 0.0022, 0.004], [0, 0, s > 0 ? -Math.PI * 0.95 : Math.PI * 0.35]);     // its scroll
       rod(g, c, 0.0062, v(eye.x - s * 0.001, eye.y, 0.004), v(eye.x + s * 0.015, eye.y + 0.006, 0.004), 12, 0.004);
     },
-    pedal(g, { M, part, w, l }) {                                           // the old touring kind: two sawn plates, a swelling barrel, a plate at each end
-      const c = M(part.color), a = w / 2, zp = l / 2 - 0.005, n = isFine() ? 11 : 7, top = x => 0.0116 + 0.0022 * (x / a) ** 2;
-      const saw = y => Array.from({ length: n * 2 + 1 }, (_, i) => { const x = -a + i / (n * 2) * w; return [x, y * (top(x) + (i % 2 ? 0.0024 : 0))]; });
-      const slot = (x, h, r) => [...circle(x + h, 0, r, 14).filter(p => p[0] >= x + h - 1e-6).sort((p, q) => p[1] - q[1]), ...circle(x - h, 0, r, 14).filter(p => p[0] <= x - h + 1e-6).sort((p, q) => q[1] - p[1])];
-      for (const z of [-1, 1]) cut(g, c, [...saw(-1), ...saw(1).reverse()], 0.0026, 0.0005, 'xy', [0, 0, z * zp], [slot(-a * 0.6, a * 0.13, 0.0052), slot(0, a * 0.17, 0.0052), slot(a * 0.6, a * 0.13, 0.0052)]);
-      const plate = [[-zp, -0.0062], [-zp * 0.55, -0.0072], [-0.011, -0.0112], [0.011, -0.0112], [zp * 0.55, -0.0072], [zp, -0.0062], [zp, 0.0062], [zp * 0.55, 0.0072], [0.011, 0.0112], [-0.011, 0.0112], [-zp * 0.55, 0.0072], [-zp, 0.0062]];
-      for (const x of [-1, 1]) cut(g, c, plate, 0.0034, 0.0009, 'yz', [x * (a - 0.0052), 0, 0], [circle(zp * 0.55, 0, 0.0034, 12), circle(-zp * 0.55, 0, 0.0034, 12)], 2);
-      turned(g, c, [[-a, 0.0086], [-a * 0.8, 0.0084], [-a * 0.45, 0.0098], [0, 0.0114], [a * 0.45, 0.0098], [a * 0.8, 0.0084], [a, 0.0086]], [0, 0, 0], isFine() ? 24 : 12);
+    pedal(g, { M, part, w, l }) {                                           // a bear trap: a dark sprung cage right round it, long and short teeth in turn, on a silver body with four arms
+      const c = M(part.color), dark = M(0x7d8289), a = w / 2, b = l / 2, r = 0.013, e = a - r, zp = b - 0.0013, n = 9, dip = x => 0.0082 + 0.0026 * (x / e) ** 2;
+      const edge = y => [[-e - 0.0009, y * dip(e)], ...Array.from({ length: n }, (_, i) => { const t = 2 * e / n, x = -e + i * t, tall = i % 2 ? 0.0026 : 0.0056; return [[x + t * 0.16, y * dip(x)], [x + t * 0.42, y * (dip(x + t / 2) + tall)], [x + t * 0.58, y * (dip(x + t / 2) + tall)], [x + t * 0.84, y * dip(x + t)]]; }).flat(), [e + 0.0009, y * dip(e)]];
+      const slot = x => [[x - 0.0052, 0], [x - 0.0036, 0.0028], [x + 0.0036, 0.0028], [x + 0.0052, 0], [x + 0.0036, -0.0028], [x - 0.0036, -0.0028]];
+      for (const z of [-1, 1]) cut(g, dark, [...edge(-1), ...edge(1).reverse()], 0.0026, 0.0004, 'xy', [0, 0, z * zp], [-0.36, 0, 0.36].map(k => slot(k * e)));
+      const m = isFine() ? 6 : 3, H = dip(e);
+      for (const x of [-1, 1]) {                                            // the cage's ends, bent round the corners out of the same strip and drawn in toward the axle
+        const q = [], pos = [], at = [];
+        for (let k = 0; k <= m; k++) { const t = k / m * Math.PI / 2; q.push([e + Math.sin(t) * r, zp - r + Math.cos(t) * r, H - 0.0026 * k / m, Math.sin(t), Math.cos(t)]); }
+        const all = [...q, ...q.map(([X, Z, y, u, d]) => [X, -Z, y, u, -d]).reverse()];
+        for (const [X, Z, y, u, d] of all) at.push([[1, y], [1, -y], [-1, -y], [-1, y]].map(([o, Y]) => [x * (X + u * o * 0.0013), Y, Z + d * o * 0.0013]));
+        for (let k = 1; k < at.length; k++) for (let f = 0; f < 4; f++) { const A = at[k - 1][f], B = at[k - 1][(f + 1) % 4], C = at[k][(f + 1) % 4], D = at[k][f]; pos.push(...(x > 0 ? [A, B, C, A, C, D] : [A, C, B, A, D, C]).flat()); }
+        const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); o.computeVertexNormals(); put(g, o, dark);
+        for (const z of [-1, 1]) {
+          loft(g, c, [[v(x * a * 0.34, 0, z * 0.006), 0.0125, 0.0105], [v(x * a * 0.52, 0, z * b * 0.5), 0.009, 0.0085], [v(x * e * 0.86, 0, z * (zp - 0.0016)), 0.0105, 0.0088]], v(1, 0, 0), 3, 12);
+          put(g, new THREE.CylinderGeometry(0.0031, 0.0031, 0.0016, 12), c, [x * e * 0.86, 0, z * (b + 0.0006)], [Math.PI / 2, 0, 0]);      // the bolt that holds the cage
+        }
+      }
+      turned(g, c, [[-a, 0.0086], [-a * 0.8, 0.0088], [-a * 0.5, 0.0104], [0, 0.0116], [a * 0.5, 0.0104], [a * 0.8, 0.0088], [a, 0.0086]], [0, 0, 0], isFine() ? 24 : 12);
     },
     hub(g, { c, flangeX: f, fr }) {
       turned(g, c, [[-f, 0.0165], [-f * 0.86, 0.0118], [-f * 0.7, 0.0112], [-f * 0.42, 0.0172], [-f * 0.12, 0.0202], [f * 0.12, 0.0202], [f * 0.42, 0.0172], [f * 0.7, 0.0112], [f * 0.86, 0.0118], [f, 0.0165]], [0, 0, 0], 26);

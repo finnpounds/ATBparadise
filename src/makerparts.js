@@ -37,7 +37,7 @@ export const MAKER_PARTS = {
   pedals: [
     { ...AIR, id: 'air-grater-pedals', name: 'Grater pedals', year: 1985, size: [0.096, 0.09], saves: 70, says: 'Grips like nothing else. Do not ride it in socks. Do not grate cheese on it either, there is a notice.' },
     { ...KITE, id: 'kite-sled-pedals', name: 'Sled pedals', year: 2020, size: [0.1, 0.102], saves: 30, says: 'Cut from what is left over when they make cranks.' },
-    { ...SWANN, id: 'swann-toast-rack-pedals', name: 'Fish Knife pedals', year: 1953, size: [0.092, 0.08], saves: -20, grade: 4, says: 'The teeth are the ones off their fish knives. They bite about as hard, which is to say politely.' },
+    { ...SWANN, id: 'swann-toast-rack-pedals', name: 'Fish Knife pedals', year: 1953, size: [0.098, 0.084], saves: -20, grade: 4, says: 'The teeth are the pattern off their fish knives. Shins report they are not table manners.' },
     { by: 'fumi', id: 'fumi-still-water-pedals', name: 'Still Water pedals', year: 1999, size: [0.1, 0.104], color: 0xe3e6ea, thin: { k: 0.02, waist: 0.1, ribs: 1, edge: 0.0088, mid: 0.0165, pins: [[-0.7, 0.88], [-0.24, 0.93], [0.24, 0.93], [0.7, 0.88]] }, saves: 20, grade: 4, says: 'Spin one and go and put the kettle on.' },
     { by: 'violet', id: 'violet-last-batch-pedals', name: 'Last Batch pedals', year: 1997, size: [0.098, 0.1], color: 0x7a3fb8, thin: { k: 0.012, waist: 0.03, ribs: 3, edge: 0.0098, mid: 0.0135, pins: [[-0.84, 0.88], [-0.3, 0.92], [0.3, 0.92], [0.84, 0.88], [0.92, 0.5]] }, saves: 45, grade: 4, says: 'Recalled in the spring of 1997. Not one person sent theirs back.' },
   ],
