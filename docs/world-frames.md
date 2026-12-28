@@ -40,6 +40,8 @@ Frames of our own. Only with `?brands` in the address until Finn says otherwise,
   - **Shape**: flat top tubes and short forks, as Finn asked of the Open Face. The seat tube follows from how flat the top tube is, and the head tube is as long as the widest tire lets it be.
   - **No big tubes** (Finn, the same day, of Drainpipe's fat aluminum tubes: "these all look really ugly to me, I think the big tubes just aren't my thing", and of Threecorner's extra triangle: "same with threecorner. they can be cut", "or
     fixed"): `THIN` caps every redrawn frame's tubes, the fat bikes' and the two paint shops' too, and both makers are now slim steel-looking bikes with curved forks. The Rain Barrel is gone. The aluminum ones ride a little softer for it. The
+    Threecorner then got a small tube back, in the other corner (Finn, the same day: "for threecorner, put that little thing in the middle of the frame between the toptube and seattube, and bend that towards the sear collar a bit. that would
+    look nice"): from the top tube to the seat tube, 15 mm thick, bowed toward the seat collar (`more` with `bend`, `moretubes.js`). A frame bag starts ahead of it. Finn has not seen it drawn yet.
     measure is Thistledown: "the thistledown frames look really good" (lugs, `slim` 0.88, cream panels, long stays).
   - **What must not break**: ids, wheel size, brakes, axle spacing and steerer are as they were, and every tire and rim that went on a frame before still goes on (about 30,000 pairs compared, old against new, 2026-12-28). A bike somebody
     owns looks and rides differently; it does not come apart.

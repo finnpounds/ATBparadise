@@ -8,7 +8,7 @@ const rad = d => d * Math.PI / 180, CREAM = 0xeee4c8, SILVER = 0xc9cdd2;
 // How each maker builds. level: how nearly flat the top tube is (1 is flat; less slopes down to the seat). lift: metres of extra height at the bars. The rest are the frame's own numbers and look
 // (catalogue.js, partMesh.js frameLook). All are guesses by eye, unfelt; a frame's line in OWN says where it differs.
 const HOUSE = {
-  threecorner: [{ level: 1, seatAngle: 72.5, chainstay: 0.436, rake: 0.052 }, { joins: 'lugs', slim: 0.88, lug: SILVER, sweptFork: true, crown: true, nameAt: 0.5 }],
+  threecorner: [{ level: 1, seatAngle: 72.5, chainstay: 0.436, rake: 0.052 }, { joins: 'lugs', slim: 0.88, lug: SILVER, sweptFork: true, crown: true, nameAt: 0.5, more: [{ a: ['tt', 0.24], b: ['st', 0.7], r: 7.5, bend: 0.55 }] }],
   particular: [{ level: 0.98, seatAngle: 72, chainstay: 0.436, rake: 0.046 }, { joins: 'tig', slim: 0.95, scheme: 'panels', band: null, crown: true }],
   archway: [{ level: 1, seatAngle: 72.5, chainstay: 0.428, rake: 0.05 }, { joins: 'lugs', slim: 0.9, arch: true, sweptFork: true, scheme: 'panels', second: CREAM, band: [0.62, 0.78] }],
   amble: [{ level: 0.97, seatAngle: 72, chainstay: 0.445, rake: 0.05 }, { joins: 'tig', slim: 0.95, scheme: 'twotone' }],
@@ -76,7 +76,7 @@ const OWN = {
   'salsa-ala-carte-91': [0x2f6fa0], 'salsa-mukluk': [0x9a2f34],
   'merlin-mountain-90': [0xaaaeb3], 'ibis-mojo-93': [0x7a9a8a, null, {}, { ink: 0xf3efe2 }],
   'breezer-lightning-91': [0xc9b04a], 'breezer-series-1-77': [0x2f4f6a, null, {}, { more: [{ rail: ['ht', 0.45], to: 0.2, r: 7, bow: 0 }] }],
-  'velo-orange-piolet': [0x3f5a4a], 'velo-orange-neutrino': [0xe58f6a],
+  'velo-orange-piolet': [0x3f5a4a], 'velo-orange-neutrino': [0xe58f6a, null, {}, { uni: true }],
   'crumbworks-chunk': [0x8a8f94, null, {}, { hump: 0.014, ink: 0xc9a24a, badge: 0xc9a24a }],
   'stridsland-beachcomber': [0x3f6f73, null, {}, { ink: 0xe9dcb8 }], 'stridsland-barge': [0x7a3a2a], 'stridsland-boom-boat': [0xe9e2cf, null, {}, { ink: 0x3f6f73 }],
   'all-city-space-horse': [0x2a3a4a, 0xf0a98a], 'all-city-gorilla-monsoon': [0x6a7f8a, 0xe8d24a], 'all-city-log-lady': [0x4a5a3a, 0xe58fa8], 'all-city-macho-king': [0xe9c0c8, 0x7a2f4a, {}, { ink: 0x7a2f4a }],
