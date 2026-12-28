@@ -17,6 +17,7 @@ import { sayAt } from '../subtitles.js';
 import { soundGate } from '../soundgate.js';
 import { music } from '../music.js';
 import { createOutside, DOOR } from './outside.js';
+import { stationFor } from '../stationMesh.js';
 import { WALK } from './walk.js';
 import { createCars, BAYS, TABLES, YOURS, MILOS, carAt } from './cars.js';
 import { createPeople, SAYS, lanternsAt } from './people.js';
@@ -41,7 +42,7 @@ export async function board() {
   const X = openSet({ settings, leave() {}, fov: 62, shadows: false, exposure: 1.12 }), { S, scene, camera, renderer, input, sound } = X;
   scene.background = null; renderer.autoClear = false; S.quiet = true;
   let snow = 0; try { snow = state.settings?.daynight ? clamp(seasonAt(state.year).snow ?? 0, 0, 1) : 0; } catch {}
-  const O = createOutside({ snow }), K = createCars(scene), P = createPeople(scene); O.windows(K.spill);
+  const O = createOutside({ snow, lend: id => stationFor(id, { name: nameOf(id) }) }), K = createCars(scene), P = createPeople(scene); O.windows(K.spill);
   hangBikes(scene, state);
   const drag = { x: 0, y: 0 }, gone = new AbortController(); let finger = null; const on = (e, f) => addEventListener(e, f, { signal: gone.signal });
   on('pointerdown', e => { if (!e.target.closest?.('#choose, #touch button, #touch .stick')) finger = [e.clientX, e.clientY, e.pointerId]; }); on('pointermove', e => { if (!finger || e.pointerId !== finger[2]) return; drag.x += e.clientX - finger[0]; drag.y += e.clientY - finger[1]; finger = [e.clientX, e.clientY, e.pointerId]; });

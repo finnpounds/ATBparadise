@@ -52,7 +52,7 @@ export function bake(list) {
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(tint, 3)); return geo;
 }
 
-// ---- The towns' looks, for a plain station and the houses behind it: walls, roof, trim, and the roof's kind. The stations themselves are src/stationMesh.js's once it can lend them. ----
+// ---- The towns' looks, for a plain station and the houses behind it: walls, roof, trim, and the roof's kind. Where stationMesh.js has the island's own, that stands there instead. ----
 const TOWN = {
   fourwinds: [0xd9c7a0, 0x8a4a34, 0x3a4c44, 'gable'], ridgegap: [0x9a4a38, 0x4a4f55, 0xf0ead8, 'gable'], driftless: [0xe6dcc0, 0x5a6a4c, 0x7a3b2c, 'gable'], strade: [0xd8a878, 0xb0583a, 0x6a4a30, 'low'], homespoke: [0xe8e0cc, 0x46627a, 0xb5583a, 'gable'],
   tutorial: [0xf0ead8, 0x5a4a3c, 0x2f5d7a, 'gable'], wheelhouse: [0xc8b48c, 0x5c3a2a, 0x7a2f24, 'steep'], highflange: [0xb06a48, 0x3e4448, 0xe8d8b0, 'gable'], harvard: [0x9c4634, 0x3f4a50, 0xf2ecdc, 'steep'],
@@ -184,11 +184,11 @@ export function createOutside({ snow = 0, lend = null } = {}) {
     solid(bake([...T, ...H])); root.add(glows(u, tl, { under: false })); }
 
   // ---- The stations, on quays off the shore ----
-  const places = {};
+  const places = {}, soft = new THREE.HemisphereLight(0xffffff, 0x3a3026, 1); if (lend) scene.add(soft);      // what falls on a lent one, which is drawn as the island draws it and not by `mat`
   for (const { id, s } of STOPS) {
     const g = new THREE.Group(); placeAt(s, P); g.position.set(P.x, 0, P.z); g.rotation.y = P.yaw; const at = new THREE.Group(); at.position.set(6.4, -0.94, DOOR); at.rotation.y = -PI / 2; g.add(at);
-    const own = lend?.(id), plain = plainStation(id), deck = []; if (own) at.add(own);
-    deck.push([B(27, 4.6, 9), 0x7d776b, 0, -2.32, 0.0], [B(27.6, 0.3, 9.6), 0x8f897c, 0, -0.16, 0.0], [B(9, 4.4, 40), 0x777165, 0, -2.3, -22], ...[-4.1, 4.1].map(x => [B(0.25, 0.8, 38), 0x8f897c, x, 0.3, -22]));
+    const own = lend?.(id), plain = plainStation(id), deck = []; if (own) { own.position.y = 0.65; own.updateMatrix(); own.userData.night(1); own.userData.snow(snow); own.traverse(o => { o.renderOrder = 5; }); at.add(own); }      // (its platform is a foot high; the quay comes up to meet it)
+    const up = own ? 0.65 : 0, wide = own ? 48 : 27, back = own ? -0.7 : 0; deck.push([B(wide, 4.6 + up, 9 - back * 2), 0x7d776b, 0, -2.32 + up / 2, back], [B(wide + 0.6, 0.3, 9.6 - back * 2), 0x8f897c, 0, -0.16 + up, back], [B(9, 4.4, 40), 0x777165, 0, -2.3, -22], ...[-4.1, 4.1].map(x => [B(0.25, 0.8, 38), 0x8f897c, x, 0.3, -22]));
     solid(bake(own ? deck : [...deck, ...plain.list]), at);
     if (!own) { const b = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 0.6), new THREE.MeshBasicMaterial({ map: nameBoard(id) })); b.position.set(0, 3.15, 2.2); b.renderOrder = 5; at.add(b); places[id] = b; at.add(glows(u, plain.lamps.map(([x, y, z]) => [x, y, z, 1, 0.68, 0.34, 1.5]), { under: false })); }
     if (own) places[id] = own;
@@ -216,7 +216,8 @@ export function createOutside({ snow = 0, lend = null } = {}) {
       placeAt(s, P); turn = P.yaw; u.time.value += dt; root.rotation.y = -P.yaw; root.position.set(-(Math.cos(P.yaw) * P.x - Math.sin(P.yaw) * P.z), 0, -(Math.sin(P.yaw) * P.x + Math.cos(P.yaw) * P.z)); u.pose.value.set(P.x, P.z, P.yaw);
       for (const f of track) f(s);
       const n = Math.floor((s + 100) / LAMPS); if (n !== shown) { shown = n; posts.children.forEach((q, low) => { const a = q.geometry.attributes.position; for (let i = 0; i < NL; i++) { placeAt((n - i) * LAMPS, Q); const y = RAIL + 1.38; a.setXYZ(i, Q.x + Math.cos(Q.yaw) * 2.55, low ? 2 * SEA - y : y, Q.z - Math.sin(Q.yaw) * 2.55); } a.needsUpdate = true; }); }
-      const L = lightAt(clock), h = L.h; u.zenith.value.copy(L.zenith); u.horizon.value.copy(L.horizon); u.all.value.copy(L.all); u.key.value.copy(L.key); u.stars.value = L.stars; u.moon.value = L.moon; u.sun.value = L.day; u.lit.value = 1 - 0.35 * L.day;
+      const L = lightAt(clock), h = L.h; u.zenith.value.copy(L.zenith); u.horizon.value.copy(L.horizon); u.all.value.copy(L.all); u.key.value.copy(L.key); u.stars.value = L.stars; u.moon.value = L.moon; u.sun.value = L.day; u.lit.value = 1 - 0.35 * L.day; soft.color.copy(L.all).lerp(L.key, 0.3); soft.intensity = 2.4;
+      for (const { id, s: S } of STOPS) if (places[id]?.userData.night) places[id].visible = gap(S, s) < 900;
       // The moon comes up in the east as the train sets off, and is low in the west by morning; the sun comes up where the moon did.
       const at = (o, az, el, r) => { o.set(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)).applyAxisAngle(up, -P.yaw); return M.copy(o).multiplyScalar(r); }, k = (h - 20) / 11;
       moon.position.copy(at(u.moonDir.value, 1.25 + k * 3.4, 0.13 + 0.2 * Math.sin(clamp(k + 0.08) * PI), 5000)); moon.lookAt(0, 0, 0); moon.material.color.setHex(0xf6efdc).multiplyScalar(clamp(L.moon * 1.3));
