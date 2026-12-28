@@ -5397,6 +5397,7 @@ if (OPEN.includes(MAP_ID)) {
 // ---- A trail of your own (ownTrail.js, 2026-12-28): the spade's kickers throw a bike and let it down, and filled in leave nothing; the branches lie where nobody is stopped; the signs. ----
 {
   const O = await import('./src/ownTrail.js'), { createBike, stepBike } = await import('./src/physics.js'), s = {}, air = {}, got = {}, SPEED = { pop: 6, kick: 7.5, send: 9 };
+  O.layLimbs();   // (and once more after the last thing is laid, as main.js does it)
   let n = 0; const dice = () => { n = (n * 16807 + 11) % 2147483647; return n / 2147483647; }; n = 4242;
   for (const k in O.KICKERS) { air[k] = []; for (let i = 0; i < 6000 && air[k].length < 5; i++) {
     const x = (dice() - 0.5) * 1.7 * HALF, z = (dice() - 0.5) * 1.7 * HALF, a = dice() * 6.283, fx = Math.sin(a), fz = Math.cos(a), was = world.height(x, z);
@@ -10764,6 +10765,10 @@ const reach = (W, q) => [q.at, ...q.spots ?? [], q.end, q.home, q.boat, q.horse,
     console.log(`\n${S0.name}: ${Math.round(R.len * 3.28)} ft of line ${R.end === 'sea' ? 'out over the sea' : `to a tunnel at ${Math.round(R.portal.s * 3.28)} ft`}, up to ${Math.round(Math.max(...R.pts.filter(p => p.s <= R.open).map(p => p.fall)) * 3.28)} ft high on ${R.piers.length} piers`);
   }
   world.feetAt(was); if (bad.length) fail.push(`the station: ${[...new Set(bad)].slice(0, 6).join('; ')}`);
+}
+{ // The branches over the trails, where the trails and everything else lie in the end (main.js lays them last too).
+  const { layLimbs } = await import('./src/ownTrail.js'), l = layLimbs(), was = JSON.stringify(l);
+  expect(l.every(b => !world.blocked(b.x, b.z) && surfaceAt(b.x, b.z) === 'dirt') && JSON.stringify(layLimbs()) === was, 'a branch hangs where nothing should, or somewhere else each time');
 }
 { // Story mode's July: what there is to do on the bed of Big Lake, with the water off it (world.js dryLake). Last of all: it is for good.
   const { SIDES, KEEPERS } = await import('./src/year/sidelist.js'), dry = [...SIDES[MAP_ID] ?? [], ...KEEPERS[MAP_ID] ?? []].filter(q => q.dry); if (dry.length) { world.dryLake('Big Lake'); world.setLake(20); const bad = dry.flatMap(q => reach(world, q)); if (bad.length) fail.push(`the dry lake: ${bad.join('; ')}`); console.log(`\nThe dry lake: ${dry.length} things to do on its bed`); }

@@ -45,15 +45,17 @@ export const signBy = (s, x, z, r = 2.5) => signs(s).find(o => Math.hypot(o.x - 
 export function takeSign(s, o) { const i = signs(s).indexOf(o); if (i < 0) return false; signs(s).splice(i, 1); (s.pantry ??= {}).boards = (s.pantry.boards ?? 0) + 1; return true; }
 
 // ---- Branches hanging into a trail: { x, z, a (along the trail), side, y (over the ground), trail }. No dice: every dirt trail through woods is walked, and each place far enough from
-// the last and clear of the other work gets one. They are in nobody's way: they brush you, that is all. ----
+// the last and clear of the other work gets one. They are in nobody's way: they brush you, that is all. Laid last of all (layLimbs, in main.js and check.mjs): the trails' own lines
+// move as they are opened out (world.js openTrails), and a branch goes where the trail is in the end. ----
 const APART = 130, EACH = 14;
-export const LIMBS = (() => {
+export const LIMBS = [];
+export function layLimbs() {
   const out = [], far = (l, x, z, r) => (l ?? []).every(d => Math.hypot(d.x - x, d.z - z) > r);
   for (const p of world.PATHS) {
     if (p.surface !== 'dirt' || p.groomed || !p.name) continue;
     for (let i = 12; i < p.pts.length - 12 && out.length < 400; i += 6) {
       const x = p.pts[i], z = p.pts[i + 1], a = Math.atan2(p.pts[i + 4] - p.pts[i - 4], p.pts[i + 5] - p.pts[i - 3]), side = (i / 6) % 2 ? 1 : -1;
-      if (!far(out, x, z, APART) || Math.max(Math.abs(x), Math.abs(z)) > world.HALF - 40 || world.surfaceAt(x, z) !== 'dirt') continue;
+      if (!far(out, x, z, APART) || Math.max(Math.abs(x), Math.abs(z)) > world.HALF - 40 || world.surfaceAt(x, z) !== 'dirt' || world.blocked(x, z)) continue;
       const q = [x + Math.cos(a) * side * (p.half + 1.6), z - Math.sin(a) * side * (p.half + 1.6)], w = world.surfaceAt(...q);
       if (!world.woodsAt(...q) || ['water', 'road', 'rock', 'slick', 'dirt', 'gravel'].includes(w) || Math.abs(world.height(...q) - world.height(x, z)) > 1 || !far(world.DEADFALL, x, z, 25) || !far(world.DIGS, x, z, 30) || !far(world.BUILDINGS, x, z, 40)
         || (world.JUMPS ?? []).some(j => Math.hypot(j[0] - x, j[1] - z) < j[3] / 2 + 18)) continue;
@@ -61,5 +63,6 @@ export const LIMBS = (() => {
     }
   }
   // Spread over the island: the same number of each stretch of the list.
-  return out.length <= EACH ? out : Array.from({ length: EACH }, (_, i) => out[Math.floor(i * out.length / EACH)]);
-})();
+  LIMBS.length = 0; LIMBS.push(...(out.length <= EACH ? out : Array.from({ length: EACH }, (_, i) => out[Math.floor(i * out.length / EACH)])));
+  return LIMBS;
+}

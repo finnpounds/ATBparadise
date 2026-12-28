@@ -377,7 +377,8 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
   // The year's stamp on top (giveStamp): a ring and a sun, in the year's color.
   const stamped = (g, y) => {
     let m = g.userData.stamp; if (y == null) { if (m) m.visible = false; return; }
-    if (!m) { const S = new THREE.Shape(); for (let i = 0; i < 24; i++) { const t = i / 24 * 6.2832, r = i % 2 ? 0.02 : 0.038; S[i ? 'lineTo' : 'moveTo'](Math.cos(t) * r, Math.sin(t) * r); } m = g.userData.stamp = new THREE.Group(); const c = new THREE.MeshLambertMaterial({ color: 0xffffff }); m.add(new THREE.Mesh(new THREE.ShapeGeometry(S).rotateX(-Math.PI / 2), c), new THREE.Mesh(new THREE.RingGeometry(0.05, 0.057, 32).rotateX(-Math.PI / 2), c)); m.position.y = 0.0146; g.userData.spin.add(m); }
+    if (!m) { const S = new THREE.Shape(); for (let i = 0; i < 24; i++) { const t = i / 24 * 6.2832, r = i % 2 ? 0.02 : 0.038; S[i ? 'lineTo' : 'moveTo'](Math.cos(t) * r, Math.sin(t) * r); }
+      m = g.userData.stamp = new THREE.Group(); const c = new THREE.MeshLambertMaterial({ color: 0xffffff }); m.add(new THREE.Mesh(new THREE.ShapeGeometry(S).rotateX(-Math.PI / 2), c), new THREE.Mesh(new THREE.RingGeometry(0.05, 0.057, 32).rotateX(-Math.PI / 2), c)); m.position.y = 0.0146; g.userData.spin.add(m); }
     m.visible = true; m.children[0].material.color.setHex(STAMPS[y % STAMPS.length]);
   };
   // Its colour; one in glow plastic lights itself as it gets dark.
