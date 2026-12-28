@@ -23,7 +23,7 @@ A maker's shed sells only its own: **Made here** (new, a little under shop price
 - Saves count workshops by position. `layTrade` adds to the end: those for everybody first, then the makers'. So a shop for everybody added later moves the makers' on by one: harmless while `?brands` is only a look, but once it is live, new places go last whatever they are.
 - Laid last of all (`layTrade`, main.js and check.mjs), in Explore only, no dice; nothing placed moves. `tools/tradespots.mjs` finds a place: level, by a road, off trails, water, golf, footpaths and what else was laid.
 - Their WORKSHOPS entries are `late`: main.js puts no yard round them, trading.js does all of it.
-- A part added to the catalogue is on these shelves the day it fits a line in `shopkinds.js`; a maker's new part is in its shed at once.
+- A part added to the catalogue is on these shelves the day it fits a line in `shopkinds.js`; a maker's new part is in its shed at once. A new kind of part needs a line of its own there: seatposts, fenders, bottles, pumps and trailers got theirs the day they came (most at Slow Boat, droppers at Marginal Gains, old ones at New Old Stock, colored ones at Red Ferrule).
 - You ride straight in. A step of over 0.2 m gets a ramp (a floor with `fall`).
 - After dark: names glow a little, one lantern on a short post by the way in, gold light on the grass in front ("for lighting at night, think swedish/danish hygge", Finn, 2026-12-28). No white, nothing above head height.
 - The upturned fishing boat Slow Boat was drawn as first is the glasshouse's on Loch Ring now: one hull in the game.
