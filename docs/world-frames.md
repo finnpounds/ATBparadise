@@ -31,6 +31,9 @@ Frames of our own. Only with `?brands` in the address until Finn says otherwise,
   - **Whole bikes**: `kit` is how somebody who loved the frame would build it. completes.js sells each one that way, as a full build, with `?brands` only.
   - **Lore comes a line at a time**: `says` under the name on its tile, in a shop and when it is found; one of its two `lore` lines in its papers (provenance.js, by the papers' seed); the other sooner or later from whoever is behind a
     counter you roll up to on it (`hello` in shopkeep.js, one visit in three). Nobody on the trail talks about them yet. All the words are Claude's.
+  - **Four cruisers** (Finn, the same day: "there needs to be a few more cruisers like the old gus boots and chunk. I like those a lot"): Hattie Marigold, Dumpling, Taffy Pier and Low Tide. What makes one: a tall head tube, a top tube that
+    sags off it (`swoop`, or `step` with `lowStays` when it runs on to the back wheel), long stays, fat tan tires and swept bars. The first redraw had given the Gus and the Chunk a rise instead of the sag Finn liked; the sag is back on both.
+    No real frame's name on any of them (Finn, the same day: "No more real frame names in the game"): a first name, Boardwalk, went because it is a real folding bike's.
   - **To add one**: a line in worldframes.js with a new id at the end of the list, a maker that exists (one that is not in `MAKERS` leaves the frame out), `says`, two `lore` and a `kit`. check.mjs asks for the words, a name of its own and
     room for a tire, and puts the kit together.
 - **The full re-do** (Finn, 2026-12-28: "I think I want to go for the full parts and frames re-do. keep all the old models and their (real life) names somewhere on this computer so I can use them if I want."): the 104 frames that came from
@@ -58,6 +61,8 @@ Frames of our own. Only with `?brands` in the address until Finn says otherwise,
   - **Two crowns Finn asked for** (the same day: "have those 90's mtb straight blade forks where the forks clamp into the crown too. and something like the stridsland barnacle fork."): `clamp`, an aluminum block that grips straight blades
     with pinch bolts (Four Bolts, Loosen Up, Second Opinion; from photos of Tange's Switchblade), and `yoke`, two sloping tubes between blades that stand up past them with flat tops, over plate ends that carry the axle forward (`plateFork`;
     Burr and Teasel, by Rugbrød; from photos of the Barnacle: 400 mm long, 43 mm of rake, room for 3"). The plate's shape, the bolts' number and the names are ours. Finn has not ridden any of them.
+  - **Fat bikes' back tires** (Finn, the same day: "fat bike rear tire clearance is too tight"): in slotted dropouts the wheel was drawn as far forward as it would go, 3 mm off the seat tube. A fat or plus bike's is now pulled back for 18 mm more
+    (`BACK` in geometry.js), with chainstays long enough for it (`BEHIND` in ownframes.js, a centimeter or two), and a fat bike's stays and fork stand 9 mm off the knobs, not 3 (`FAT_AIR`). The sizes are by eye.
   - **Deep rims** (Finn, the same day: "deep dish rims"): on four of our own bikes as they are sold, each a different one: the Last Stop (cream), Giorno di Festa (polished, a blue line), Blurry Photo (black, and brown bronze once that color is in; it was yellow: "no yellow rims. they look bad") and Paper Route (silver, drilled).
     The rims are the parts thread's (`src/setparts.js`). The other kits keep ordinary ones, for variety.
   - **What must not break**: ids, wheel size, brakes, axle spacing and steerer are as they were, and every tire and rim that went on a frame before still goes on, and more besides (about 30,000 pairs compared, old against new, 2026-12-28). A bike somebody

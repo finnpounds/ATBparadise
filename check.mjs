@@ -1404,6 +1404,9 @@ if (!process.env.MAP) {
         if (Object.values(G.rideStats(c)).some(v => typeof v === 'number' && !Number.isFinite(v))) bad.push(k.id + ' on ' + f.id + ' has no ride numbers');
         if (JSON.stringify(resolve(withPart(c, 'fork', 'none')).frame) !== JSON.stringify(was.frame)) bad.push(f.id + ' is not itself again without ' + k.id); } }
     for (const k of PARTS.fork) if (k.id !== 'none' && !on[k.id]) bad.push(k.id + ' goes on nothing');
+    const O = await import('./src/geometry.js');      // a fat bike's back tire stands well off its seat tube (Finn, 2026-12-28: "fat bike rear tire clearance is too tight")
+    for (const f of PARTS.frame.filter(f => f.fatTyres)) for (const rim of PARTS.rims.filter(r => r.fat)) for (const t of PARTS.tyres) { const b = normalise({ ...STOCK, frame: f.id, rims: rim.id, tyres: t.id }), p = resolve(b); if (b.tyres !== t.id || b.rims !== rim.id) continue;
+      const L = O.layout(p), d = [L.cluster[1] - L.bb[1], L.cluster[2] - L.bb[2]], air = Math.abs((L.rear[1] - L.bb[1]) * d[1] - (L.rear[2] - L.bb[2]) * d[0]) / Math.hypot(...d) - 0.016 * f.fat - L.R; if (air < 0.015) bad.push(f.id + ' with ' + t.id + ' has ' + (air * 1000).toFixed(0) + ' mm behind the seat tube'); }
     const i = w.WORKSHOPS.findIndex(q => q.kind === 'frames'), rack = n => E.forkRack(i, { odo: n * E.RESTOCK, owned: Object.fromEntries(Object.keys(PARTS).map(s => [s, {}])), bought: [] });
     if (i >= 0 && [0, 1, 2, 3].some(n => rack(n).length !== E.FORK_RACK || rack(n).some(o => !(o.price > 0)))) bad.push('the fork rack is short');
     console.log(JSON.stringify([PARTS.fork.length - 1, pairs, turn, bad]))`;

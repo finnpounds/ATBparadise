@@ -63,7 +63,7 @@ const OWN = {
   'surly-cross-check': [0x4f6f86, null, { level: 1 }, { uni: false, fork: 'sloping' }], 'surly-pack-rat': [0x8a7a5a, null, { level: 1 }, { uni: false, fork: 'flat' }], 'surly-grappler': [0xa33a2c], 'surly-steamroller': [0xd9c9a4, null, { level: 1, chainstay: 0.405 }, { ink: 0x5a2a1e, uni: false, fork: 'twin' }], 'surly-1x1': [0x3f4a50], 'surly-pugsley': [0xc9d3d6, null, {}, { ink: 0x2a3a48 }],
   'surly-ice-cream-truck': [0xf0c8c0, null, {}, { ink: 0x6a3a3a }], 'surly-wednesday': [0x4a5a6a],
   'rivendell-clem-smith-jr': [0x8aa05a, null, {}, { step: 0.62, lowStays: 0.2, level: true }], 'rivendell-appaloosa': [0xc08a4a], 'rivendell-atlantis': [0x6f94a8], 'rivendell-atlantis-650b': [0x4f7a86], 'rivendell-sam-hillborne': [0x5a6b3a],
-  'rivendell-gus-boots-willsen': [0x3f5a78, null, {}, { hump: 0.012 }], 'rivendell-wolbis-slugstone': [0xb87a6a, null, {}, { more: [{ a: ['ht', 0.62], b: ['st', 0.78], r: 11 }] }],
+  'rivendell-gus-boots-willsen': [0x3f5a78, null, {}, { swoop: 0.71 }], 'rivendell-wolbis-slugstone': [0xb87a6a, null, {}, { more: [{ a: ['ht', 0.62], b: ['st', 0.78], r: 11 }] }],
   'rivendell-hunqapillar': [0x6a4a34, 0xd8b06a, {}, { more: [{ a: ['ht', 0.6], b: ['st', 0.6], r: 11.5 }] }], 'rivendell-platypus': [0xb04a3a, null, {}, { step: 0.5, lowStays: 0.16, mixte: true, level: true, band: null }],
   'black-mountain-monstercross': [0x7a5236, null, { chainstay: 0.445 }], 'marin-pine-mountain-90': [0x2f5a4a], 'marin-bear-valley-93': [0x8a4a3a, null, {}, { uni: false, fork: 'round' }], 'marin-eldridge-grade-93': [0x4a5a8a],
   'rocky-mountain-blizzard-92': [0xe6e6e0, 0x2f5d4a, {}, { ink: 0x2f5d4a }], 'rocky-mountain-fusion-92': [0x2a4a3a, 0xe0b23a],
@@ -77,7 +77,7 @@ const OWN = {
   'merlin-mountain-90': [0xaaaeb3], 'ibis-mojo-93': [0x7a9a8a, null, {}, { ink: 0xf3efe2 }],
   'breezer-lightning-91': [0xc9b04a, null, {}, { fork: 'segmented' }], 'breezer-series-1-77': [0x2f4f6a, null, {}, { more: [{ rail: ['ht', 0.45], to: 0.2, r: 7, bow: 0 }] }],
   'velo-orange-piolet': [0x3f5a4a], 'velo-orange-neutrino': [0xe58f6a, null, {}, { fork: null, uni: true }],
-  'crumbworks-chunk': [0x8a8f94, null, {}, { hump: 0.014, ink: 0xc9a24a, badge: 0xc9a24a }],
+  'crumbworks-chunk': [0x8a8f94, null, {}, { step: 0.6, lowStays: 0.33, ink: 0xc9a24a, badge: 0xc9a24a }],
   'stridsland-beachcomber': [0x3f6f73, null, {}, { ink: 0xe9dcb8 }], 'stridsland-barge': [0x7a3a2a], 'stridsland-boom-boat': [0xe9e2cf, null, {}, { ink: 0x3f6f73 }],
   'all-city-space-horse': [0x2a3a4a, 0xf0a98a], 'all-city-gorilla-monsoon': [0x6a7f8a, 0xe8d24a, {}, { fork: 'sloping' }], 'all-city-log-lady': [0x4a5a3a, 0xe58fa8], 'all-city-macho-king': [0xe9c0c8, 0x7a2f4a, {}, { ink: 0x7a2f4a }],
   'rune-knightwood': [0x7a1f2a, null, {}, { lug: 0xc8b26a, ink: 0xc8b26a }], 'bianchi-pista-10': [0x9fc4dc],
@@ -90,6 +90,8 @@ const OWN = {
 const THIN = 1.05;
 // A little more room for tires than the real ones had, in mm (Finn, 2026-12-28: "a little more clearance on old frames (or have the option to bend frame/dimple chainstays)"; the option is DIMPLED in catalogue.js).
 const MORE = 5;
+// Air between the widest tire a fat or plus frame takes and its seat tube, over the 3 mm every frame has, in mm (Finn, 2026-12-28: "fat bike rear tire clearance is too tight"; it was 3 to 12).
+const BEHIND = 16;
 // How far up the saddle sits, at its lowest, over where a post is drawn (mm, geometry.js lowestPost). A flat top tube makes a tall frame: past this one slopes a little, so that a rider of 5'7" still gets the saddle where the legs want it.
 const LOWEST = 25;
 
@@ -111,6 +113,7 @@ export function redraw(f) {
     while (lowestPost(f) > LOWEST && f.seatTube > 0.4) f.seatTube -= 0.004;
     if (f.takes && !f.plus) f.takes = Object.fromEntries(Object.entries(f.takes).map(([w, mm]) => [w, mm + MORE]));
     while (room(f) < Math.floor(had) && f.chainstay < 0.52 && room({ ...f, chainstay: f.chainstay + 0.004 }) > room(f)) f.chainstay += 0.002;   // only where the seat tube is what's in the way
+    if (f.fatTyres || f.plus) while (f.chainstay < 0.52 && (c => c.rear + c.slot)(clearances(f)) < RIM[f.wheel] + (Math.floor(had) + BEHIND) / 1000) f.chainstay += 0.002;
   }
   const [says, ...lore] = TALES[f.id]; f.says = says; f.lore = lore;
   f.look = { fresh: true, ...style, ...(second != null && { second }), ...look };
