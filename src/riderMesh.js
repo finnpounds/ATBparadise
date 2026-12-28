@@ -531,9 +531,12 @@ function hair(g, style, mat, r, hatted) {
   const line = { shaggy: [0.37, 0.42, 0.62, 0.62, 0.74], long: [0.36, 0.42, 0.66, 0.76, 0.86], buzz: [0.35, 0.36, 0.53, 0.5, 0.66] }[style] ?? [0.35, 0.36, 0.57, 0.5, 0.67];
   const [up, tall] = !top ? [0.045, 0] : { buzz: [0.03, 0], shaggy: [0.13, 0.05], long: [0.1, 0.02], ponytail: [0.06, 0], bun: [0.06, 0], curly: [0.05, 0], afro: [0.05, 0] }[style] ?? [0.08, 0.07];
   if (style !== 'afro' || !top) mesh(g, hairShape(r, up, line, tall), mat);
-  if (style === 'curly') for (let i = 0; i < 11; i++) {
+  if (style === 'curly' && !top) for (let i = 0; i < 7; i++) {   // under a hat they show below its edge, from ear to ear round the back (higher up they came through the crown)
+    const a = -0.15 + (Math.PI + 0.3) * i / 6, up = i % 2 ? -0.22 : -0.08; ball(g, mat, r * 0.24, v(Math.cos(a) * r * 0.9, r * up, -Math.sin(a) * r * 0.9 - r * 0.08));
+  }
+  if (style === 'curly' && top) for (let i = 0; i < 11; i++) {
     const a = i * 2.4, up = 0.35 + 0.55 * ((i * 7) % 11) / 11;
-    if (top || up < 0.6) ball(g, mat, r * 0.32, v(Math.cos(a) * r * Math.sqrt(1 - up * up), r * up, Math.sin(a) * r * Math.sqrt(1 - up * up) - r * 0.15));
+    ball(g, mat, r * 0.32, v(Math.cos(a) * r * Math.sqrt(1 - up * up), r * up, Math.sin(a) * r * Math.sqrt(1 - up * up) - r * 0.15));
   }
   if (style === 'afro') ball(g, mat, r * 1.2, v(0, r * 0.42, -r * 0.45));   // off the face: the hairline is above the eyes
   if (style === 'mullet') ball(g, mat, r * 0.5, v(0, -r * 0.75, -r * 0.72), [1.3, 1.6, 0.6]);
