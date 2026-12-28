@@ -330,7 +330,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/thingtrees.js` | The small skill trees of the things you use, as data: what each skill asks, what it unlocks, whether it is lit. |
 | `src/starfish.js` | The rod's small tree, drawn: the glow on a lure, a star falling into the water, the star in your hands. angling.js runs it. |
 | `src/skiMagic.js` | What the skis' small tree unlocks, drawn: summer snow laid ahead of the tips and melting behind, and its flakes. What it does to the skis is in skiing.js. |
-| `src/kendamaMagic.js` | What the kendama's small tree unlocks, drawn and timed: a tail of light, moons, moon gravity. |
+| `src/kendamaMagic.js` | What the kendama's small tree unlocks, drawn and timed: a tail of light, sparks, ghosts, moons, fireworks, moon gravity. |
 | `src/bikemagic.js` | What the bike's small tree unlocks: a second hop, riding on light, crossing water. Rules only, on top of the physics. |
 | `src/bikemagicMesh.js` | Those drawn, and the flowers behind the wheels. |
 | `src/thingview.js` | Those trees drawn, as a second page of the skill tree screen. |

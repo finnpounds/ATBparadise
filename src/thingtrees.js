@@ -76,13 +76,13 @@ const SKI = { id: 'ski', name: 'Skis', icon: '⛷️', color: '#6fb7e8', magic: 
 const caught = (...ids) => s => [ids.some(id => s.kendamaDone?.includes?.(id)) ? 1 : 0, 1], moves = n => s => [s.kendamaBest?.line ?? 0, n];
 const KEN = { id: 'ken', name: 'Kendama', icon: '🪀', color: '#e05a5a', magic: 'moon', skills: [
   { id: 'cup', name: 'Big cup', say: 'Catch it in the big cup', needs: [], got: caught('big_cup') },
-  { id: 'spike', name: 'Spike', say: 'Land it on the spike', needs: ['cup'], got: caught('spike') },
+  { id: 'spike', name: 'Spike', say: 'Land it on the spike', needs: ['cup'], got: caught('spike'), flick: 1, gives: 'Every catch throws sparks, more the longer your line' },
   { id: 'world', name: 'Around the World', say: 'Big cup, small cup, base cup, spike, in one line', needs: ['cup'], got: caught('world') },
   { id: 'light', name: 'Lighthouse', say: 'Hold the tama and stand the ken on it', needs: ['cup'], got: caught('lighthouse') },
   { id: 'comet', name: 'Comet', say: 'A line of four moves, put down and not dropped', needs: ['spike'], got: moves(4), unit: 'moves', flick: 1, gives: 'The ball leaves a tail of light' },
   { id: 'juggle', name: 'Juggle', say: 'Let go of all of it, and catch it', needs: ['world'], got: caught('juggle') },
-  { id: 'bird', name: 'Bird', say: 'Balance the ball on the edge and the spike', needs: ['light'], got: caught('bird') },
-  { id: 'line', name: 'A line of ten', say: 'Ten moves, put down and not dropped', needs: ['comet'], got: moves(10), unit: 'moves' },
+  { id: 'bird', name: 'Bird', say: 'Balance the ball on the edge and the spike', needs: ['light'], got: caught('bird'), flick: 1, gives: 'Three ghosts of the kendama follow every trick, each a little later' },
+  { id: 'line', name: 'A line of ten', say: 'Ten moves, put down and not dropped', needs: ['comet'], got: moves(10), unit: 'moves', flick: 1, gives: 'Put down a line of five or more and fireworks go up, one for each move' },
   { id: 'moons', name: 'Moons', say: 'Land 16 different tricks', needs: ['juggle'], got: s => [s.kendamaDone?.length ?? 0, 16], unit: 'tricks', flick: 1, gives: 'A little moon goes round the ball for every move in your line, up to eight' },
   { id: 'stilt', name: 'Stilt or lunar', say: 'Hold the tama and balance the ken: a lunar or a stilt', needs: ['bird'], got: caught('stilt', 'lunar') },
   { id: 'moon', name: 'Moon gravity', say: 'Light the three under it', needs: ['line', 'moons', 'stilt'], got: () => [1, 1], flick: 1, gives: 'What goes up hangs there, as it would on the moon' } ] };
@@ -111,7 +111,7 @@ const WING = { id: 'wing', name: 'Paraglider', icon: '🪂', color: '#d9a02e', m
   { id: 'long', name: 'Four minutes up', say: 'Stay up for four minutes', needs: ['wind'], got: s => [Math.floor(air(s, 'long') / 6) / 10, 4], unit: 'minutes' },
   { id: 'hold', name: 'As long as you like', say: 'Light the three under it', needs: ['mile', 'roll', 'long'], got: () => [1, 1], flick: 1, gives: 'Warm air holds you up for as long as you whistle', how: (p, t) => `Keep ${p ? 'R2' : t ? 'Use' : 'F'} held` } ] };
 
-// The slingshot's, and any BB gun's, bow's or rifle's (activities.js, mark and bend). Teleport shots were open to all until 2026-12-28 (Finn, 2026-12-25: "also maybe teleport with guns"): a save that had used them keeps them.
+// The slingshot's, and any BB gun's, bow's or rifle's (activities.js, mark and curveIn). Teleport shots were open to all until 2026-12-28 (Finn, 2026-12-25: "also maybe teleport with guns"): a save that had used them keeps them.
 const hits = (s, k) => s.gear?.marks?.[k] ?? 0, yards = m => Math.floor(m * 1.0936);
 const SLING = { id: 'sling', name: 'Slingshot', icon: '🎯', color: '#8a7be0', magic: 'seek', skills: [
   { id: 'can', name: 'First hit', say: 'Knock down a can or a target', needs: [], got: s => [Math.max(hits(s, 'n'), times(s, 'sling'), s.gear?.warpShot == null ? 0 : 1), 1] },

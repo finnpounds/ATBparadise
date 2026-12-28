@@ -1632,7 +1632,7 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
     k.n++; k.far = Math.max(k.far, Math.round(at * 10) / 10); k.best = Math.max(k.best, ++k.row);
   }
   // Its top skill: over its last 20 yards a shot bends toward what it is going to pass close by (sooner, and it would dig into a rise in between). Only in its flight on foot, never in a match or a race.
-  function bend(s, things, dt) {
+  function curveIn(s, things, dt) {
     const v = Math.hypot(s.vx, s.vy, s.vz); if (v < 5) return; let to = null, most = 0.94;
     for (const o of things) { const x = o.x - s.x, y = o.y - s.y, z = o.z - s.z, d = Math.hypot(x, y, z), c = (x * s.vx + y * s.vy + z * s.vz) / (d * v); if (d < 18 && c > most) { most = c; to = [x / d, y / d, z / d]; } }
     if (!to) return; const k = 1 - Math.exp(-14 * dt), a = [s.vx / v + (to[0] - s.vx / v) * k, s.vy / v + (to[1] - s.vy / v) * k, s.vz / v + (to[2] - s.vz / v) * k], n = v / Math.hypot(...a);
@@ -3560,6 +3560,9 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
     kenG.position.copy(kenAt); kenG.quaternion.copy(K.kenQ);
     tamaG.position.copy(tamaAt); tamaG.quaternion.copy(K.tamaQ);
     kenMagic.frame(dt, tamaAt, k.phase === 'fly', k.line.length, { comet: magic('comet'), moons: magic('moons') });
+    kenMagic.ghost(dt, kenG, tamaG, k.phase === 'fly', magic('bird'));
+    if (puff && magic('spike')) kenMagic.caught(tamaAt, k.line.length);
+    for (const e of events) if (e.type === 'lineEnd' && e.clean && e.moves >= 5 && magic('line')) for (let i = 0, n = kenMagic.party(me.position, f, e.moves); i < n; i++) setTimeout(() => sound.firework?.(), 500 + 240 * i);
     // Your fist, and the arm back to your shoulder.
     layHand(fist, K.palm);
     const mine = hf(me.position, [0, 1.62 + mode.eye, 0]), heel = K.palm.at.clone().addScaledVector(K.palm.z, -0.052), shoulder = hf(mine, [SHOULDER[0], SHOULDER[1], SHOULDER[2]]), pole = hf(heel, [0.2, -0.24, -0.3]).sub(shoulder);
@@ -4267,7 +4270,7 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
       const { s, mesh, arrow: shaft, pts } = shots[i];
       for (let k = 0; k < 4 && !s.done; k++) {
         const a = [s.x, s.y, s.z];
-        if (seek && !s.warp) bend(s, things, dt / 4);
+        if (seek && !s.warp) curveIn(s, things, dt / 4);
         step(s, dt / 4, world);
         const b = [s.x, s.y, s.z], said = dareShot(s, a, b) ?? things.find(o => Math.abs(o.x - b[0]) < 20 && Math.abs(o.z - b[2]) < 20 && passBy(a, b, [o.x, o.y, o.z]) < o.r + (s.g?.open ? Math.min(0.8, s.g.open * Math.hypot(b[0] - s.from[0], b[2] - s.from[1])) : 0))?.hit(s);
         if (said) { s.done = 'can'; note(said, '#4ade80'); mark(Math.hypot(b[0] - s.from[0], b[2] - s.from[1])); }
