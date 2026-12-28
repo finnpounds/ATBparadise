@@ -10197,6 +10197,15 @@ if (!process.env.MAP) { // The 8:15 (docs/train.md): its table holds what its ch
   if (list.length) console.log(`\nConcrete, glass and turf: ${list.map(B => B.use ?? B.k).join(', ')}; ${trees - world.TREES.length} trees out for them`);
   world.feetAt(was); if (bad.length) fail.push(`the modern buildings: ${[...new Set(bad)].join('; ')}`);
 }
+// The gardens (gardens.js; Finn, 2026-12-28: "and a botanical garden or two", "also more stuff like that in the early maps in the story"), laid last: nothing moved, all are ridden and walked, and each month's bed has something out in its month.
+{
+  const G = await import('./src/gardens.js'), V = await import('./src/venues.js'), P = await import('./src/physics.js'), { tryGardens } = await import('./tools/gardenwalk.mjs'), bad = [], was = world.feetAt(null), grown = TREES.length;
+  const placed = () => JSON.stringify([world.CAPS, world.STASHES, world.DROP_SPOTS, world.PLATES, world.SIGHTS, world.WORKSHOPS, world.CATS, world.BUILDINGS, PATHS.map(p => p.pts), V.WILD_RANGES.map(r => r.mat), V.COURSES.map(c => c.holes.map(h => [h.tee, h.basket]))]), had = placed();
+  G.layGardens(world); if (placed() !== had) bad.push('laying them moved something'); if (grown - TREES.length > 40) bad.push(`they felled ${grown - TREES.length} trees`);
+  const here = Object.values(G.GARDENS).filter(Boolean); if (({ highland: 1, tutorial: 2, wheelhouse: 1, highflange: 1 }[MAP_ID] ?? 0) !== here.length) bad.push('there is one too few or too many');
+  if (here.length) { bad.push(...await tryGardens(world, P, G)); console.log(`\nGardens: ${Object.keys(G.GARDENS).filter(k => G.GARDENS[k]).join(', ')}`); }
+  world.feetAt(was); if (bad.length) fail.push(`the gardens: ${bad.slice(0, 10).join('; ')}`);
+}
 console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, +(process.env.FAILS || 12)).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);
 // Run on its own, the check covers every map there is to ride: Four Winds here, then each other in a fresh process (the second story's own island too).
 let failed = fail.length > 0;
