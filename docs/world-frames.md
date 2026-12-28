@@ -14,8 +14,10 @@ Frames of our own. Only with `?brands` in the address until Finn says otherwise,
   - **What Finn likes** (the same message): "the Egret Stoop and the Pemberton Curlew and the Hibari and the Thistledown bikes are pretty cool. And the Burnt Toasts are alright too. Just need like some bigger tire options."
   - **No wavy stays** (Finn, the same day: "the wavy chainstays and seatstays aren't hitting for me"): stays are straight. The Curlew's curve is in its fork now, and the code that curled stays is gone. The Stoop keeps the slight
     bow (`bow`) its arch runs into, because Finn called the Egret "great" a minute later; Claude's call.
-  - **Six more** ("more examples. those first two are awesome. netty appletree is great, and the egret too."): Slow Heron, Wendell Quince, Night Mail, Dry Creek, Porch Light, Mud Season. Sent as pictures; no answer yet, and nobody has
-    ridden one.
+  - **Six more** ("more examples. those first two are awesome. netty appletree is great, and the egret too."): Slow Heron, Wendell Quince, Night Mail, Dry Creek, Porch Light, Mud Season. Of these and the rest, the same day:
+    "The frames are getting good. I like them all now. Show me more." Nobody has ridden one.
+  - **Eight more** (after that): King Ridge (fillet brazed, three yellow stripes), Giorno di Festa (Italian, lugs, white roads), First Frost (bare titanium, discs), Blurry Photo (a nineties fade, straight fork), Rain Barrel (fat
+    aluminum tubes), Warm Stone (27.5 x 2.8", the slackest one), Last Stop (one gear, purple and pink) and Petit Matin (a mixte with fenders and a rack). Each from a maker that had no frame here yet. Finn has not answered on these.
   - **Tires**: `WORLD_TYRES`, beside the frames, with `?brands` only: Long Grass (smooth), Sunday Best (2.4"), Pie Town (2.6"), First Furrow (2.8"), all tan. The kits wear them, and the frames with room for more than 65 mm are `plus`.
   - **The first eight**, in `src/worldframes.js`: Finn's four, Curlew, Stoop, Rope Bridge and Siesta, and four redrawn or new, Barnaby Threepenny (a second top tube), Netty Appletree (a low swoop), Paper Route (a klunker with two slim
     rails) and Marmalade (two thin top tubes that run on as the stays). Nobody has ridden one.
