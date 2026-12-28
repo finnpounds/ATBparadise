@@ -23,12 +23,18 @@ export const SIDES = {
     { id: 'hats', at: [-376, 45.6, 0], open: c => !!c.noted('gondola') && c.part !== 'thaw', spots: [[-151, -35], [-240, -13], [-60, 215]] },
     { id: 'wood', at: null, open: c => !!c.noted('ferris'), spots: [[-180, -159], [-364, -218], [-170, -200]] },      // at: the ironworks' own hammer (sides.js)
     { id: 'bells', at: [-128, 92, 0.8], open: c => !!c.noted('lifts'), spots: [[72, -94], [-54, -253], [-141, 98], [140, 112]] },
+    { id: 'lamp', at: [-128, 92, 0.8], open: c => c.part !== 'thaw', spots: [[111, -8.2, -0.24]] },      // (Wendell again, where he stands for the bells)
+    { id: 'sled', at: [18.4, 414.8, 3.8], open: c => c.part !== 'thaw' },
+    { id: 'cans', at: [96, -249.6, 0.3], open: c => c.part !== 'thaw', spots: [[114, -256.6], [136.9, -258.2], [159.8, -255.7], [181.9, -250.8], [200.5, -238.8], [215.3, -218.8]] },
+    { id: 'fish', at: [60, 150, 0.6], open: c => c.part === 'slope' },
+    { id: 'cocoa', at: [128, 30, 2.4], end: [130, 122.6], ice: [60, 150], open: c => c.part !== 'thaw' },      // to Otto: on the shore till the lake freezes, and then out on it (fish)
   ],
 };
 // Any THREE of an island's nine send the train on (Finn, 2026-12-27: "make it so that maybe you only have to fill out like 3 things on the tree, but there are 9 to do or something. and they're all really good and you can
 // do them all if you want"). Mo's disc and Walt's rod are two of them (lenders.js: note()d, not kept here). Wren's drawings and Dot's flat are over and above.
 export const THREE_OF = 3, NINE = {
   tutorial: ['race', 'signs', 'gull', 'record', 'mail', 'kite', 'mo', 'walt', 'finn'],
+  wheelhouse: ['bread', 'hats', 'wood', 'lamp', 'sled', 'cans', 'fish', 'cocoa', 'bells'],      // (the bells and the fish are January's; the rest are open by the time the train is)
 };
 export const isDone = (id, state, noted) => id === 'mo' || id === 'walt' ? !!noted(id) : !!state.sides?.[id]?.done;
 export const hung = (map, state, noted) => (NINE[map] ?? []).filter(id => isDone(id, state, noted));
