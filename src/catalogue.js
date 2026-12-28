@@ -130,6 +130,8 @@
 
 import { room } from './geometry.js';   // the widest tyre a frame takes (why)
 import * as US from './units.js';
+import { BRANDS, GRADES } from './makers.js';
+import { relabel } from './brands.js';
 
 // Frame geometry, in metres and degrees: stack and reach (bottom bracket to the top of the head tube),
 // seatTube (centre to centre), the seat and head angles, headTube, chainstay, bbDrop and the fork's rake.
@@ -1650,6 +1652,7 @@ export const BODY = { uniglide: 'Uniglide', hg7: '7-speed Hyperglide', hg: 'Hype
 // How much cable a shifter pulls per click. A shifter only indexes a rear derailleur with the same pull.
 export const PULL = { shimano: 'Shimano', suntour: 'SunTour', sram: 'SRAM 1:1', advent: 'Advent X', cues: 'CUES', shimano12: 'Shimano 12-speed',
   dynasys: 'Shimano 10-speed mountain', dynasys11: 'Shimano 11-speed mountain', road11: 'Shimano 11-speed road', friction: 'friction-era' };
+if (BRANDS) relabel(PARTS, BODY, PULL);     // the made-up makers (docs/makers.md): last, once every colour and front shifter is there
 
 const find = (slot, id) => PARTS[slot].find(p => p.id === id);
 // The parts in a groupset, by slot ({} for anything else).
@@ -1891,7 +1894,7 @@ export function why(slot, part, build) {
   if (slot === 'crankCaps') return part.spindle === on('cranks').spindle ? null
     : part.spindle === 'square' ? 'for a square-taper crank bolt: this crankset has an external-bearing spindle' : 'for an external-bearing crank: this one bolts onto a square taper';
   if (slot === 'rings' && part.id !== 'none') {   // a ring set goes on a spider with its bolt circle and its number of bolts
-    const crank = on('cranks'), bc = n => n === 'vbc' ? "White Industries' VBC spider" : `a ${n} mm bolt circle`;
+    const crank = on('cranks'), bc = n => n === 'vbc' ? BRANDS ? "Whetstone's two-ring spider" : "White Industries' VBC spider" : `a ${n} mm bolt circle`;
     if (crank.direct || !crank.bcd) return `the ${crank.brand} ${crank.name.replace(/,.*/, '')} takes only its own direct-mount ring`;
     if (part.bcd !== crank.bcd) return `made for ${bc(part.bcd)}: the crankset has ${bc(crank.bcd)}`;
     if ((part.arms ?? 5) !== crank.arms) return `${part.arms ?? 5}-bolt: the crankset's spider has ${crank.arms} arms`;
@@ -2033,7 +2036,7 @@ export function gearing(p) {
   if (rings.length > 1) {                     // the front
     // Rings of different sizes need something to take up the chain between them: a derailleur, or a tensioner made for it.
     const stays = fd.id === 'none' ? 'No front derailleur' : !fs.front ? 'No front shifter' : rd.id === 'none' ? 'No rear derailleur or tensioner to take up the chain'
-      : tensioner && !rd.capacity ? `The ${rd.brand} ${rd.name} is for one ring (the Paul Melvin takes up to 20 teeth between rings)` : null;
+      : tensioner && !rd.capacity ? `The ${rd.brand} ${rd.name} is for one ring (the ${title(find('rearMech', 'paul-melvin'))} takes up to 20 teeth between rings)` : null;
     if (stays) {
       rings = [middle(rings)];
       notes.push(`${stays}: the chain stays on the ${rings[0]} ring`);
@@ -2141,6 +2144,7 @@ export function gearing(p) {
 
 export const title = p => `${p.brand} ${p.name}${p.finish ? `, ${p.finish}` : ''}`.trim();
 
+const SPLINED = BRANDS ? 'splined' : 'Center Lock';
 const WHERE = { barend: 'bar-end', downtube: 'down tube' };
 // One line of detail for the parts list.
 export function detail(slot, p, build) {
@@ -2161,7 +2165,7 @@ export function detail(slot, p, build) {
     frontShifter: () => [p.year, p.index ? `clicks between ${p.front} rings` : 'friction, for 2 or 3 rings', WHERE[p.type] ?? p.type],
     brakes: () => [p.year, { v: 'V-brake', 'mini-v': 'mini V-brake', canti: 'cantilever', disc: p.hydraulic ? 'hydraulic disc' : 'cable disc' }[p.type],
       p.type === 'disc' && !p.hydraulic ? `${p.pull} pull` : null],
-    rotors: () => [p.year, `${p.size} mm`, p.mount === 'centerlock' ? 'Center Lock' : '6-bolt'],
+    rotors: () => [p.year, `${p.size} mm`, p.mount === 'centerlock' ? SPLINED : '6-bolt'],
     headset: () => [p.year, `${p.size === 1 ? '1"' : '1⅛"'} ${p.cups}`],
     ringBolts: () => [p.material === 'alloy' ? 'aluminium' : p.material],
     crankCaps: () => [p.spindle === 'square' ? 'square taper' : 'external bearing', { dust: 'dust cap', extractor: 'self-extracting', bolt: 'preload cap' }[p.style]],
@@ -2170,7 +2174,7 @@ export function detail(slot, p, build) {
     grips: () => [],
     stem: () => [p.year, p.kind, `${p.steerer === 1 ? '1"' : '1⅛"'} steerer`, `${p.clamp} mm bar`, `${p.length} mm`, p.angles ? `${p.angles.map(a => a ? `±${a}°` : '0°').join(' or ')}` : `${p.rise > 0 ? '+' : ''}${p.rise}°`],
     adapter: () => p.id === 'none' ? [] : [`for a ${p.quill === 1 ? '1"' : '1⅛"'} threaded steerer`, `takes ${p.top === 1 ? 'any' : 'a 1⅛"'} threadless stem`],
-    hubs: () => [p.year, p.eccentric ? 'eccentric' : null, p.body.includes('fixed') ? 'fixed or free' : null, p.disc ? `${p.disc === 'centerlock' ? 'Center Lock' : '6-bolt'} disc` : null, p.points ? `${p.points} clicks a turn` : p.body.includes('freewheel') && !p.body.some(b => b !== 'freewheel' && b !== 'fixed') ? null : 'silent', p.body.map(b => BODY[b]).join(' or '), `${p.holes.join('/')} holes`, `${p.width} mm`],
+    hubs: () => [p.year, p.eccentric ? 'eccentric' : null, p.body.includes('fixed') ? 'fixed or free' : null, p.disc ? `${p.disc === 'centerlock' ? SPLINED : '6-bolt'} disc` : null, p.points ? `${p.points} clicks a turn` : p.body.includes('freewheel') && !p.body.some(b => b !== 'freewheel' && b !== 'fixed') ? null : 'silent', p.body.map(b => BODY[b]).join(' or '), `${p.holes.join('/')} holes`, `${p.width} mm`],
     rims: () => [p.year, p.sizes.map(wheelName).join('/'), `${p.holes.join('/')} holes`, `${p.inner} mm inside`, US.ounces(p.weight)],
     spokes: () => [p.gauge[0] === p.gauge[1] ? `plain ${p.gauge[0]} mm` : `butted ${p.gauge.join('/')} mm`],
     brakeHousing: () => [{ brake: 'coiled brake housing', shift: 'compressionless shift housing', both: 'for brakes or gears' }[p.kind], p.sealed ? 'sealed' : null],
@@ -2181,7 +2185,7 @@ export function detail(slot, p, build) {
     light: () => p.id === 'none' ? [] : [p.year, `${p.lumens} lumens`, { bar: 'on the bars', crown: 'on the fork crown' }[p.mount], p.power === 'dynamo' ? 'dynamo: lit only while you ride' : null],
     headlamp: () => p.id === 'none' ? [] : [p.year, `${p.lumens} lumens`, 'worn: shines where you look'],
     kickstand: () => p.id === 'none' ? [] : [p.year, { rear: 'rear mount', center: 'centre mount', double: 'double leg: stands it upright' }[p.mount], US.ounces(p.weight)],
-    rings: () => p.id === 'none' ? [] : [p.year, p.teeth.join('/'), p.bcd === 'vbc' ? 'White Industries VBC' : `${p.bcd}${p.inner && p.inner !== p.bcd ? `/${p.inner}` : ''} mm BCD`, `${p.arms ?? 5}-bolt`, p.nw ? 'narrow-wide' : null],
+    rings: () => p.id === 'none' ? [] : [p.year, p.teeth.join('/'), p.bcd === 'vbc' ? BRANDS ? 'Whetstone two-ring' : 'White Industries VBC' : `${p.bcd}${p.inner && p.inner !== p.bcd ? `/${p.inner}` : ''} mm BCD`, `${p.arms ?? 5}-bolt`, p.nw ? 'narrow-wide' : null],
     tail: () => p.id === 'none' ? [] : [p.year, { post: 'on the seatpost', stay: 'on the seat stay', rack: 'on the rack (or the post)' }[p.mount], p.blink ? 'flashes' : 'steady'],
     bell: () => p.id === 'none' ? [] : [p.year, 'T or R3 rings it'],
     collar: () => [p.year, { binder: 'binder bolt', bolt: 'bolted collar', qr: 'quick release' }[p.style]],
@@ -2190,7 +2194,7 @@ export function detail(slot, p, build) {
     nipples: () => [p.year, 'a wheel build to change'],
     paint: () => [],
   }[TWIN[slot] ?? slot];
-  return [...bits(), p.drilled ? `drilled${p.saves ? `, ${US.ounces(p.saves)} lighter` : ''}` : null].filter(Boolean).join(' · ');
+  return [BRANDS && p.id !== 'none' && GRADES[p.grade]?.name, ...bits(), p.drilled ? `drilled${p.saves ? `, ${US.ounces(p.saves)} lighter` : ''}` : null].filter(Boolean).join(' · ');
 }
 
 // How well a build's wheels hold true, a game number (1 for a sound 36-spoke, 3-cross 90s wheel):

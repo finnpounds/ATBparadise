@@ -22,6 +22,7 @@ import { CLOTHES, KIT, HAIR, HAIR_COLOR, BEARD } from './apparel.js';
 import { MATT, counter, says } from './bespoke.js';
 import { miles } from './units.js';
 import { LURES, RODS, freshFishing } from './fishing.js';
+import { madeBy } from './makers.js';
 
 const CUT = 2;                                             // caps: a haircut, a shave or a colour
 const seed = name => [...name].reduce((n, c) => Math.imul(n, 31) + c.charCodeAt(0) | 0, 7);
@@ -35,7 +36,7 @@ function parts(sign, state, slots, n, fits = () => true) {
     const id = colourway(slot, pool[Math.floor(pick * pool.length)].id, tint), key = `${restock(state)}-${sign}-${slot}-${id}`;
     if (id in (state.owned[slot] ?? {}) || state.bought.includes(key) || out.some(o => o.key === key)) continue;
     const p = PARTS[slot].find(q => q.id === id);
-    out.push({ part: [slot, id], key, name: title(p), note: `${SLOTS[placeOf(p) ?? slot]}${p.year ? ` · ${p.year}` : ''} · new`, price: price(slot, 1) });
+    out.push({ part: [slot, id], key, name: title(p), note: `${SLOTS[placeOf(p) ?? slot]}${p.year ? ` · ${p.year}` : ''} · new`, price: price(slot, 1, id) });
   }
   return out;
 }
@@ -135,7 +136,7 @@ const lures = (state, sign, n, fits) => {
 };
 const rods = state => Object.entries(RODS).filter(([id, r]) => r.price && !state.fishing?.rods.includes(id)).map(([id, r]) => ({ name: r.name, note: r.note, price: r.price, give: s => { (s.fishing ??= freshFishing()).rods.push(id); } }));
 const inPlace = (p, slot) => placeOf(p) === slot;         // racks and bags share one list: only the ones that go in that place
-const makers = names => p => names.includes(p.brand);
+const makers = names => p => names.includes(madeBy(p));
 
 // The Big Ring's smaller towns (towns.js), two to five counters each, and no two on the island the same kind of thing.
 export const COUNTRY = {
