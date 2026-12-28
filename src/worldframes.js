@@ -1,5 +1,5 @@
 // Frames of the world's own (Finn, 2026-12-28: "a world of frames. Keeping inspiration from real life, but being imaginative"; and on the first try, "take inspiration from crust, stridsland, rune,
-// rivendell ... the gimmicky ones are bad"). Only with the made-up makers on (makers.js BRANDS): catalogue.js adds them after its own. What was decided, and how to add one: docs/world-frames.md.
+// rivendell ... the gimmicky ones are bad"). Catalogue.js adds them after its own. What was decided, and how to add one: docs/world-frames.md.
 //
 // Each has one good line and the stance to carry it. Its numbers are set beside real frames of its sort; its shape (`look`: partMesh.js frameLook, moretubes.js) is looks only, except `kg`, and
 // `spring`, how much more or less than its tubing alone it gives (tune.js flex). Both are guesses.

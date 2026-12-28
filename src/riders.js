@@ -19,7 +19,7 @@ const G = 9.8;
 // does: the things off the bike they ride to (VENUES), and skill (0 to 1) how good they are at them, as a rival.
 // has: what they'll share when you stop and hang out with them ('smoke', 'beer'); chat: what they talk about.
 export const ROSTER = [
-  { id: 'kai', name: 'Kai', rig: 'XTR race bike', skill: 0.8, does: ['disc', 'range'], pace: 7.6, likes: { dirt: 3, rock: 3, gravel: 1, road: 0.3 },
+  { id: 'kai', name: 'Kai', rig: 'Summit race bike', skill: 0.8, does: ['disc', 'range'], pace: 7.6, likes: { dirt: 3, rock: 3, gravel: 1, road: 0.3 },
     look: [0x0ea5e9, 0x111827, 0xc68e62, 0x1a1a1a, null], says: ['On your left!', 'Rider back!', "Flow's good today."], has: [], chat: ['I do intervals on this loop. Yeah, I know.', 'Saw a deer on the ridge this morning. Big one.', 'You ever race? You should.'] },
   { id: 'june', name: 'June', rig: 'Basket bike', skill: 0.35, does: ['coffee', 'golf'], pace: 4.6, likes: { road: 2, gravel: 3, dirt: 1, rock: 0.2 },
     look: [0xfbbf24, 0x3b82f6, 0xf1c9a5, 0x7c2d12, 0xe11d48], says: ['Morning!', 'Lovely out, isn\'t it?', 'Mind the geese down by the water.'], has: ['beer'], chat: ['I only ride to the café and back, really. Best ride there is.', 'My basket has carried a whole watermelon.', 'The geese know me now. I bring them nothing and they still come.'] },
@@ -29,7 +29,7 @@ export const ROSTER = [
     look: [0x16a34a, 0x1f2937, 0xe8bf9a, 0xd6b370, null], says: ['Hello there!', "Thirty miles in. Who's counting?", 'Beautiful light today.'], has: ['beer'], chat: ['Riding to the coast next week. Taking the long way.', 'Wool socks. That is the whole secret.', 'Slept out by the pond last month. Loons all night.'] },
   { id: 'remy', name: 'Remy', rig: 'Modern 1×12 ripper', skill: 0.75, does: ['range', 'disc'], pace: 7.2, likes: { rock: 3, dirt: 3, gravel: 0.6, road: 0.2 },
     look: [0xdc2626, 0x0f172a, 0xa86b45, 0x111111, null], says: ['Sick bike, dude.', 'Did you hit the drop back there?', 'Heads up!'], has: [], chat: ['I hit the big drop on the park line. Mostly landed it.', 'Tubeless, man. Never going back.', 'You should get a dropper. Kidding. Sort of.'] },
-  { id: 'bea', name: 'Bea', rig: "Stock '92 Karakoram", skill: 0.65, does: ['kendama', 'golf', 'coffee'], pace: 5.6, likes: { dirt: 2, gravel: 2, road: 1, rock: 1 },
+  { id: 'bea', name: 'Bea', rig: "Stock '92 Cordillera", skill: 0.65, does: ['kendama', 'golf', 'coffee'], pace: 5.6, likes: { dirt: 2, gravel: 2, road: 1, rock: 1 },
     look: [0xf472b6, 0x6b4f2e, 0xd9a47a, 0x9ca3af, 0x2f5d8a], says: ['Same bike!', 'Hiya.', "Don't tell anyone where the blueberries are."], has: ['smoke'], chat: ['Same bike since high school. Never letting it go.', 'Blueberries are up by the summit. Don\'t tell anyone.', 'Kendama by the water is my whole personality now.'] },
   { id: 'sam', name: 'Sam', rig: 'Disc 2× monstercross', skill: 0.7, does: ['disc', 'golf'], pace: 6.8, likes: { gravel: 3, dirt: 2, road: 1, rock: 1 },
     look: [0x65a30d, 0x57534e, 0xf0c8a0, 0xc08a3e, 0x111827], says: ['Morning.', 'Passing on your left.', 'Good day for it.'], has: ['beer'], chat: ['Monstercross is just a mountain bike that lies about it.', 'Found a frame in the woods once. Rusty, but real.', 'That gravel climb out of town gets me every time.'] },
@@ -39,7 +39,7 @@ export const ROSTER = [
 // lists the same way every load, so the trails feel busy. Far off they are drawn as one simple shape (main.js); close up,
 // like the seven above, as a whole bike and rider.
 const CROWD = ['Ari', 'Moss', 'Tess', 'Cal', 'Nina', 'Otis', 'Pia', 'Rob', 'Lou', 'Vic', 'Ida', 'Gus', 'Wren', 'Hank', 'Suki', 'Nell', 'Bo', 'Fern', 'Jules', 'Mack', 'Rue'];
-const CROWD_RIGS = MAP_ID === 'fattire' ? Object.keys(WIDE) : ['My Fuji Sundance', 'My Hardrock', 'My Crust Romanceür', "Stock '92 Karakoram", 'Basket bike', 'Freewheel klunker', 'Drop-bar tourer', 'Singlespeed 1x1', 'Disc 2× monstercross', 'Track fixie', 'Omnium Cargo', 'Neutrino mini velo'];
+const CROWD_RIGS = MAP_ID === 'fattire' ? Object.keys(WIDE) : ['My Moondance', 'My Bedrock', 'My Flirtateür', "Stock '92 Cordillera", 'Basket bike', 'Freewheel klunker', 'Drop-bar tourer', 'Singlespeed One Thing', 'Disc 2× monstercross', 'Track fixie', 'Flatbed Grocer', 'Pip mini velo'];
 const CROWD_SAYS = [['Hey!', 'Nice day for it.', 'Howdy.'], ['Morning!', 'On your left.', 'Good riding!'], ['Yo.', 'Cool bike.', 'Lovely out.']];
 const CROWD_CHAT = [
   ['Just out for a spin. No plan.', 'I come out here to think. Mostly I think about snacks.', 'The light under the oaks this time of day, though.', 'Somebody stuck a ruler in the ground smack in the middle of everything. Who measures the woods?'],

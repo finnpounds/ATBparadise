@@ -222,7 +222,7 @@ function oldChainstay({ scene, state }) {
 const PACE = 7.5;
 function nonni({ scene, state }) {
   const KITS = [['eroica-jersey', 'cap-flipped', 'white', 'moustache'], ['wool-celeste', 'cap-red', 'grey', 'none'], ['wool-jersey', 'cap-green', 'white', 'full'], ['eroica-jersey', 'mill-cap', 'grey', 'moustache'], ['wool-jersey', 'cap-flipped', 'white', 'none'], ['wool-celeste', 'cap-green', 'white', 'moustache'], ['eroica-jersey', 'cap-red', 'grey', 'goatee']];
-  const COLORS = [0xb3262e, 0x7fd0c0, 0x45474c, 0xb3262e, 0x45474c, 0x7fd0c0, 0xb3262e], RIGS = ['My Crust Romanceür', 'Drop-bar tourer', 'Track fixie'], END = rideLength() - 4;
+  const COLORS = [0xb3262e, 0x7fd0c0, 0x45474c, 0xb3262e, 0x45474c, 0x7fd0c0, 0xb3262e], RIGS = ['My Flirtateür', 'Drop-bar tourer', 'Track fixie'], END = rideLength() - 4;
   const men = KITS.map(([shirt, head, hairColor, beard], i) => {
     const far = group(g => {                                      // far off: a shape on two wheels
       for (const z of [-0.5, 0.5]) rod(g, 0.33, 0.04, 0x1c1c1e, 0, 0.34, z, 0, Math.PI / 2, 10);

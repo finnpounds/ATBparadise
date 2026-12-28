@@ -119,7 +119,7 @@ export const restock = state => Math.floor(state.odo / RESTOCK);   // how many r
 // What a workshop sells: its specialties, with Drivetrain and Brakes meaning all of their parts.
 export const sells = shop => WORKSHOPS[shop].sells.flatMap(slotsIn).filter(s => !BAGS.slice(1).includes(s));   // racks and bags are all one list, sold as cargo
 // (racks and bags in the other places cost as cargo does)
-// id: the part, for its grade (brands.js), which counts only with ?brands in the address.
+// id: the part, for its grade (brands.js).
 export const price = (slot, condition, id) => Math.max(1, Math.round((BASE[slot] ?? BASE[TWIN[slot]]) * dearer(id) * (0.4 + 0.6 * condition)));
 export const tradeIn = (slot, condition, id) => Math.max(1, Math.round(price(slot, condition, id) * 0.4));
 

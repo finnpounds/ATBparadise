@@ -14,7 +14,7 @@ import { kitOf, on as breaks, troubleName } from './breakdowns.js';
 import { offOf } from './stand.js';
 
 const B = (pad, touch, a, b, c) => touch ? b : pad ? a : c;
-export const BENCH = normalise(STOCK), BIKE = '’92 Karakoram';
+export const BENCH = normalise(STOCK), BIKE = '’92 Cordillera';
 const AIR = 3;        // clicks of the tyre pressure that count as a change
 const APART = 3;      // parts off the bike at once
 
@@ -65,7 +65,7 @@ export const LESSONS = [
     q: 'It has cantilever brakes, the kind with a wire across the top of the tyre. Which levers go with them?',
     learn: 'A lever pulls a certain length of cable. Cantilevers want a short pull, and V-brakes want a long one. Mix them and you get a weak brake, or a lever that hits the bar before you stop. Disc brakes with a hose use fluid, so they need their own levers.' },
   { id: 'school-clicks', name: 'Which shifters click?', note: 'Speeds, and why brands matter', slot: 'shifters', picks: ['shimano-xt-m737-shifters', 'shimano-xt-m735-shifters', 'sram-esp-9-shifters'], pay: 2,
-    q: 'Seven cogs on the back and a Shimano derailleur. Which shifters land on a gear every click?',
+    q: 'Seven cogs on the back and a Kitamori derailleur. Which shifters land on a gear every click?',
     learn: 'Each click pulls the cable just far enough for one cog. So the shifters want the same number of speeds as the cogs, and they have to pull the way that derailleur expects, which mostly means the same make. Or use friction levers. No clicks, so they work with anything, and you find the gear by feel.' },
   { id: 'school-hill', name: 'Which gear for a hill?', note: 'What the cogs are for', gears: GEARS, pay: 2,
     q: 'Steep hill, and you’re sitting down. Which gear do you want?',

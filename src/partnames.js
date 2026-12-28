@@ -1,4 +1,4 @@
-// What each maker (makers.js) calls its parts, and how good each is. Read only with ?brands in the address. A line is `id=New name*grade`: no name keeps the plain
+// What each maker (makers.js) calls its parts, and how good each is. A line is `id=New name*grade`: no name keeps the plain
 // words the part already has ("track cog, 17"), no grade takes the maker's usual one (GRADES in makers.js: 0 parts bin, 1 everyday, 2 good, 3 heirloom, 4 unicorn).
 // A colour of a part (`base`) and the front half of a pair of shifters go by the line of the part they come from. To rename a thing, change its line: ids never change.
 // Names of parts are only ever text on a tile or a decal, so a new one can break nothing.

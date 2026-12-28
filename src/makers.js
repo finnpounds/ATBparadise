@@ -1,11 +1,10 @@
 // The world's own makers (Finn, 2026-12-28: "we make all new names for all items and use that to deepen the loot system ... maybe have different companies,
-// like real life ... like a hyper real version of atb building"). Only on when the address has ?brands, until Finn has looked at the names (docs/makers.md):
-// with it off nothing reads this file but the switch, and every part has the name it always had.
+// like real life ... like a hyper real version of atb building"). On for everybody since Finn's "yes. go for it." (2026-12-28; docs/makers.md).
 //
 // A maker: [name, island (a map's id), the town or spot on it, founded, closed (0 if still going), what they make, their story, usual tier of their things].
 // What each of them calls its parts is in partnames.js. A maker's new name is one line here. No imports: node and the page both read it first.
-const asked = typeof location !== 'undefined' ? location.search : typeof process !== 'undefined' && process.env.BRANDS ? '?brands' : '';
-export const BRANDS = /[?&]brands\b/.test(asked);
+// Off only for node with REALNAMES=1, to compare with how things were before.
+export const BRANDS = typeof process === 'undefined' || !process.env?.REALNAMES;
 
 const M = (name, isle, town, from, to, makes, says, tier = 1) => ({ name, isle, town, from, to, makes, says, tier });
 export const MAKERS = {

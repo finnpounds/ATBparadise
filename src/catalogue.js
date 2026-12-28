@@ -117,7 +117,7 @@
 // past black. The Maven runs mineral oil, so it takes only its own levers (`hose`).
 //
 // SMALL WHEELS (Finn, 2026-12-22: "Also add mini velos and cargo bikes. I'd like some omniums"): geometry read that day off the
-// makers' own charts: Omnium Cargo and Mini-Max V3 (M, 400 and 622 mm wheels, 298.5 mm forks, 2.15 tyres, beds 83 and 70 x 50 cm),
+// makers' own charts: Flatbed Grocer and Mini-Max V3 (M, 400 and 622 mm wheels, 298.5 mm forks, 2.15 tyres, beds 83 and 70 x 50 cm),
 // Stridsland Boom Boat (L, 20 x 2.8, 148 mm) and Velo Orange Neutrino (ML, sliding 135 mm ends). Omnium's whole bikes weigh about
 // 20 and 19 kg; the frame's share, the bed's height and where it starts (measured off the side-on photos) and its room are
 // guesses. Tyre sizes: Big Ben Plus, Big Apple, Marathon Winter, Billy Bonkers, DTH and Crown Gem in 20" are the makers' own.
@@ -1696,17 +1696,17 @@ export const WIDE = {
 // The three "My ..." rigs are read off Finn's photos; parts that couldn't be made out are the closest match.
 // Thumb shifters can't clamp to the Romanceür's drop bars, so it has bar-end shifters here.
 export const PRESETS = {
-  'My Fuji Sundance': { frame: 'fuji-sundance', tyres: 'specialized-ground-control', bars: 'nitto-b352-albatross', grips: 'oury-black',
+  'My Moondance': { frame: 'fuji-sundance', tyres: 'specialized-ground-control', bars: 'nitto-b352-albatross', grips: 'oury-black',
     drivetrain: 'shimano-deore-lx-m550', brakes: 'shimano-xt-m732-canti', levers: 'shimano-xt-m732-levers', saddle: 'brooks-b17-black', pedals: 'mks-sylvan-touring', cargo: 'wald-137', paint: 'factory' },
-  'My Hardrock': { frame: 'specialized-hardrock', tyres: 'panaracer-smoke', bars: 'answer-hyperlite', grips: 'oury-black',
+  'My Bedrock': { frame: 'specialized-hardrock', tyres: 'panaracer-smoke', bars: 'answer-hyperlite', grips: 'oury-black',
     drivetrain: 'shimano-deore-lx-m550', brakes: 'shimano-xt-m732-canti', levers: 'shimano-xt-m732-levers', saddle: 'selle-italia-flite', pedals: 'suntour-xc-ii', cargo: 'none', paint: 'factory' },
-  'My Crust Romanceür': { frame: 'crust-romanceur', tyres: 'panaracer-gravelking-sk', bars: 'nitto-noodle', grips: 'pdw-whiskey',
+  'My Flirtateür': { frame: 'crust-romanceur', tyres: 'panaracer-gravelking-sk', bars: 'nitto-noodle', grips: 'pdw-whiskey',
     drivetrain: 'shimano-deore-lx-m550', shifters: 'rivendell-silver2-barend', brakes: 'shimano-xt-m732-canti', levers: 'tektro-rl340', saddle: 'selle-italia-flite', pedals: 'suntour-xc-ii', cargo: 'none', paint: 'factory',
     rims: 'velocity-dyad' },
-  "Stock '92 Karakoram": STOCK,
+  "Stock '92 Cordillera": STOCK,
   'Basket bike': { frame: 'bridgestone-mb1-93', tyres: 'maxxis-dth', bars: 'magic-components-moth', drivetrain: 'shimano-xt-m735',
     brakes: 'paul-neo-retro', levers: 'paul-canti-lever', saddle: 'brooks-b17', cargo: 'wald-137', paint: 'factory', grips: 'oury-olive', pedals: 'mks-lambda' },
-  'XTR race bike': { frame: 'fat-chance-yo-eddy-91', tyres: 'wtb-velociraptor', bars: 'answer-hyperlite', drivetrain: 'shimano-xtr-m950', hubs: 'shimano-fh-m950',
+  'Summit race bike': { frame: 'fat-chance-yo-eddy-91', tyres: 'wtb-velociraptor', bars: 'answer-hyperlite', drivetrain: 'shimano-xtr-m950', hubs: 'shimano-fh-m950',
     brakes: 'shimano-xtr-m950-v', levers: 'shimano-xtr-m950-levers', saddle: 'selle-italia-flite', cargo: 'none', paint: 'factory', grips: 'oury-black', pedals: 'shimano-pd-m737',
     rims: 'mavic-m231', spokes: 'dt-swiss-competition', stem: 'syncros-cattle-prod', lacing: { front: 'radial', rear: '3x' }, brakeHousing: 'gore-ride-on-brake', shiftHousing: 'gore-ride-on-shift' },
   'Drop-bar tourer': { frame: 'crust-evasion', tyres: 'rene-herse-rat-trap-pass', bars: 'crust-towel-rack', drivetrain: 'microshift-advent-x', shifters: 'rivendell-silver2-barend',
@@ -1727,13 +1727,13 @@ export const PRESETS = {
   'Brakeless fixie': { frame: 'bianchi-pista-10', tyres: 'continental-gatorskin', rims: 'velocity-deep-v', hubs: 'phil-wood-track', cranks: 'shimano-dura-ace-7600-track-cranks',
     frontMech: 'none', rearMech: 'none', cassette: 'shimano-dura-ace-track-cog-15', chain: 'izumi-standard-track', shifters: 'none', brakes: 'none', levers: 'none',
     bars: 'answer-hyperlite', grips: 'oury-black', saddle: 'selle-italia-flite', pedals: 'mks-sylvan-touring', cargo: 'none', paint: 'factory' },
-  'Singlespeed 1x1': { frame: 'surly-1x1', tyres: 'maxxis-ardent', rims: 'velocity-cliffhanger', hubs: 'surly-ultra-new-135', cranks: 'surly-od-crankset',
+  'Singlespeed One Thing': { frame: 'surly-1x1', tyres: 'maxxis-ardent', rims: 'velocity-cliffhanger', hubs: 'surly-ultra-new-135', cranks: 'surly-od-crankset',
     frontMech: 'none', rearMech: 'none', cassette: 'white-industries-eno-freewheel-18', chain: 'kmc-z510', shifters: 'none', bars: 'answer-hyperlite', grips: 'ergon-gp1',
     brakes: 'paul-motolite', levers: 'paul-love-lever', saddle: 'wtb-speed-v', pedals: 'crank-brothers-stamp', cargo: 'none', paint: 'factory' },
-  'Omnium Cargo': { frame: 'omnium-cargo', tyres: 'schwalbe-big-ben-plus', rims: 'velocity-cliffhanger', hubs: 'hope-pro-2-evo', drivetrain: 'shimano-cues-u6000', bars: 'surly-truck-stop',
+  'Flatbed Grocer': { frame: 'omnium-cargo', tyres: 'schwalbe-big-ben-plus', rims: 'velocity-cliffhanger', hubs: 'hope-pro-2-evo', drivetrain: 'shimano-cues-u6000', bars: 'surly-truck-stop',
     stem: 'salsa-guide', brakes: 'shimano-xt-m8120', levers: 'shimano-xt-m8100-levers', rotors: 'shimano-sm-rt86-180', headset: 'cane-creek-40', saddle: 'brooks-c17', pedals: 'mks-lambda',
     grips: 'ergon-gp1', kickstand: 'ursus-jumbo', cargo: 'none', paint: 'factory' },
-  'Neutrino mini velo': { frame: 'velo-orange-neutrino', tyres: 'schwalbe-big-apple', rims: 'velocity-cliffhanger-silver', hubs: 'hope-pro-2-evo-silver', drivetrain: 'microshift-advent-x',
+  'Pip mini velo': { frame: 'velo-orange-neutrino', tyres: 'schwalbe-big-apple', rims: 'velocity-cliffhanger-silver', hubs: 'hope-pro-2-evo-silver', drivetrain: 'microshift-advent-x',
     bars: 'nitto-b352-albatross', stem: 'velo-orange-threadless', brakes: 'trp-spyre', levers: 'paul-canti-lever', rotors: 'shimano-sm-rt56-160', headset: 'cane-creek-40', saddle: 'brooks-b17',
     pedals: 'mks-lambda', grips: 'cork', cargo: 'wald-137', paint: 'factory' },
   ...WIDE,

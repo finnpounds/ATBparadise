@@ -1,4 +1,4 @@
-// Gives every part its made-up maker, name and grade (makers.js, partnames.js), when the address has ?brands. catalogue.js calls relabel() once, last of all.
+// Gives every part its made-up maker, name and grade (makers.js, partnames.js). catalogue.js calls relabel() once, last of all.
 // A part keeps its id, its numbers and its looks: only `brand` and `name` change, `real` keeps the maker it had (madeBy() reads it, for the rules that go by the
 // maker), and `by` and `grade` are new. No imports of the catalogue: it imports this.
 import { BRANDS, MAKERS, GRADES } from './makers.js';
