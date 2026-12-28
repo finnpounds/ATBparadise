@@ -229,7 +229,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/year/flood.js` | A sheet of still water over a street or a town, with the other half of the year in it: the first evening's street and the thaw. |
 | `src/year/street.js` | The street under water on Story mode's first evening, and the drain you clear (docs/story-water.md). |
 | `src/year/rules.js` | The last page of the book: how the water works, drawn a piece more after each chapter (docs/story-mode.md). |
-| `src/year/harbor.js` | Last summer's fireworks in the harbor at New Year, and Wren in the boat, in the water's reflection only (docs/story-mode.md). |
+| `src/year/harbor.js` | Last summer's fireworks in the water on the bridge at New Year, and Wren watching them, in the water's reflection only (docs/story-mode.md). |
 | `src/year/weld.js` | Welding: a crack and its bead, sparks, the torch that follows your stick. |
 | `src/year/bridge.js` | New Year's Eve on Little Ringham: the drawbridge welded and wound up, the boat let out, first across. |
 | `src/year/asked.js` | Standing Water's chapter four (`src/water/asked.js`) as Story mode has it. |
