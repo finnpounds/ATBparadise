@@ -54,7 +54,7 @@ export function sketch(sp) {
     : mark[0] === 'cap' ? `<path d="M${hx - 10} ${up - 3} a10 10 0 0 1 19 -2z" fill="${hex(mark[1])}"/>` : mark[0] === 'nape' ? `<circle cx="${hx - 8}" cy="${up - 4}" r="3.4" fill="${hex(mark[1])}"/>`
     : mark[0] === 'shoulder' ? `<ellipse cx="57" cy="50" rx="6" ry="4" fill="${hex(mark[1])}"/>` : `<circle cx="${hx + 1}" cy="${up + 3}" r="4" fill="${hex(mark[1])}"/>`;
   return `<svg viewBox="0 0 110 ${Math.round(by + 8)}" aria-hidden="true"><g ${line}>`
-    + `<path d="M44 66 L43 ${by} m-4 0 h9 M54 67 L54 ${by} m-4 0 h9" fill="none"/><path d="M34 55 L6 68 l3 5 L38 64z" fill="${hex(tail)}"/>`
+    + `<path d="M44 66 L43 ${by} h-4 h9 M54 67 L54 ${by} h-4 h9" fill="none"/><path d="M34 55 L6 68 l3 5 L38 64z" fill="${hex(tail)}"/>`
     + (neck > 3 ? `<path d="M58 52 L${hx - 5} ${up} L${hx + 5} ${up + 3} L68 56z" fill="${hex(head)}"/>` : '')
     + `<path d="M30 57 C34 42 56 36 68 44 C76 52 68 68 50 70 C40 70 33 66 30 57z" fill="${hex(back)}"/><path d="M44 68 C58 70 72 62 71 50 C64 60 54 64 42 64z" fill="${hex(breast)}" stroke="none"/>`
     + `<path d="M62 48 C52 44 38 50 24 63 C40 64 56 62 62 48z" fill="${hex(wing)}"/><path d="M${hx + 8} ${up - 2} l${B} 3 l-${B} 3z" fill="${hex(bill)}"/><circle cx="${hx}" cy="${up}" r="10" fill="${hex(head)}"/></g>`
