@@ -35,7 +35,7 @@ export function* keepers(D, H) {
   // It is yours, wherever you are by then: and the tree is to be seen, when you like. (Its page doesn't come up by itself: you are most likely riding.)
   const grown = (k, P) => { openTree(state, k.tree, k.skill); keep(); P.fresh = k; now[k.id] = { group: KEEP.group, title: KEEP.see, at: { x: k.at[0], z: k.at[1] }, note: treeOf(k.tree).skills.find(q => q.id === k.skill).name }; };
   const beside = (k, a, d) => [k.at[0] + Math.sin(k.at[2] + a) * d, k.at[1] + Math.cos(k.at[2] + a) * d];
-  const keeper = k => who(k.who, [...beside(k, 0.6, 1.2), k.at[2]], undefined, FOLK[k.who]), aim = (k, title, at) => { now[k.id] = { group: KEEP.group, title, at, note: how(k) }; };
+  const keeper = k => (FOLK[k.who] && (window.hobbyTowns?.away(k.who), S.later(() => window.hobbyTowns?.away(k.who, false))), who(k.who, [...beside(k, 0.6, 1.2), k.at[2]], undefined, FOLK[k.who])), aim = (k, title, at) => { now[k.id] = { group: KEEP.group, title, at, note: how(k) }; };
 
   // ---- A very big pile of leaves. fly(v): what goes up when somebody lands in it. ----
   const heap = ([x, z]) => {
@@ -112,7 +112,7 @@ export function* keepers(D, H) {
     // ---- On the stones, by itself. ----
     *skim(k, W, P) {
       if (has(k.tree, k.skill)) return; const at = { x: k.at[0], z: k.at[1] }, M = window.bikeMagic; aim(k, W.name, at); now[k.id].note = W.note; yield* D.taken(at, W.take, 3); yield* chat(null, W.ask); openTree(state, k.tree, k.skill); keep(); aim(k, W.goal, null); S.say(W.goal + '.', 5);
-      let on = 0; while (on < 1.2) { const dt = yield; on = M?.skimming ? on + dt : 0; } delete now[k.id]; chime(988); yield* chat(null, W.done); grown(k, P);
+      let on = 0; while (on < 1.2) { const dt = yield; on = M?.skimming && world.surfaceAt(b.x, b.z) === 'water' ? on + dt : 0; } delete now[k.id]; chime(988); yield* chat(null, W.done); grown(k, P);
     },
     // ---- Ferris, and a lazy fire. ----
     *puff(k, W, P) {
@@ -132,7 +132,7 @@ export function* keepers(D, H) {
       // She jumps, it tips, and up you go. Where you come down is your own business.
       const fling = function* () {
         busy = true; for (let t = 0; t < 0.42;) { t += yield; const u = Math.min(1, t / 0.42); junie.want.x = up[0] + (far1[0] - up[0]) * u; junie.want.z = up[1] + (far1[1] - up[1]) * u; junie.y = base + 1.76 + 1.5 * u * (1 - u) * 2 - 0.55 * u; }
-        const on = riding() && Math.hypot(b.x - low.x, b.z - low.z) < 2; sound.land(1); sound.tock(1); input.rumble?.(0.8, 0.8, 160); if (on) { b.vy = 9.6; b.y += 0.1; b.grounded = false; b.vx *= 0.4; b.vz *= 0.4; b.vx -= s * 1.6; b.vz -= q * 1.6; sound.surge?.(true); }
+        const on = riding() && Math.hypot(b.x - low.x, b.z - low.z) < 2; sound.land(1); sound.tock(1); input.rumble?.(0.8, 0.8, 160); if (on) { b.vy = 11.5; b.y += 0.1; b.grounded = false; b.vx *= 0.4; b.vz *= 0.4; b.vx -= s * 1.6; b.vz -= q * 1.6; sound.surge?.(true); }
         for (let t = 0; t < 0.12;) { t += yield; const u = Math.min(1, t / 0.12); board.rotation.x = -tip + 2 * tip * u; junie.y = base + 1.21 - 0.95 * u; }
         let was = b.y, top = b.y; while (on && !b.grounded) { yield; top = Math.max(top, b.y); } yield* S.wait(0.8); S.par(tween(0.5, u => { board.rotation.x = tip - 2 * tip * u; })); for (let t = 0; t < 0.6;) { t += yield; const u = Math.min(1, t / 0.6); junie.want.x = far1[0] + (up[0] - far1[0]) * u; junie.want.z = far1[1] + (up[1] - far1[1]) * u; junie.y = base + 0.26 + 1.5 * u + 0.8 * u * (1 - u) * 2; } busy = false; return on && top - was > 2;
       };
@@ -144,7 +144,7 @@ export function* keepers(D, H) {
     },
     // ---- Frank, on the grass, in all his ski things. He is not discouraged. ----
     *snow(k, W, P) {
-      const frank = keeper(k), f = frank.want, own = stand(solid([-1, 1].flatMap(i => [[new THREE.BoxGeometry(0.09, 0.02, 1.7), 0x3f6b8a, i * 0.13, 0.03, 0.12], [new THREE.BoxGeometry(0.085, 0.02, 0.2), 0xe9dfc6, i * 0.13, 0.07, 1.04, -0.4], [new THREE.CylinderGeometry(0.01, 0.01, 1.15, 5), 0x3a3f44, i * 0.42, 0.57, 0.24, 0.12]])), f.x, f.z, f.face); S.par((function* () { for (;;) { own.visible = frank.g.visible; yield; } })());
+      const frank = keeper(k), f = frank.want, own = stand(solid([-1, 1].flatMap(i => [[new THREE.BoxGeometry(0.09, 0.02, 1.7), 0x3f6b8a, i * 0.13, 0.03, 0.12], [new THREE.BoxGeometry(0.085, 0.02, 0.2), 0xe9dfc6, i * 0.13, 0.07, 1.04, -0.4], [new THREE.CylinderGeometry(0.01, 0.01, 1.15, 5), 0x3a3f44, i * 0.42, 0.57, 0.24, 0.12]])), f.x, f.z, f.face); own.position.y += 0.1; S.par((function* () { for (;;) { own.visible = frank.g.visible; yield; } })());
       if (!has(k.tree, k.skill)) {
         aim(k, W.name, { x: f.x, z: f.z }); now[k.id].note = W.note; yield* D.taken(spot(frank), W.take, 3.6); yield* chat(frank, W.ask); firstSkis(state); openTree(state, k.tree, k.skill); keep(); const from = [b.x, b.z]; D.host.skis(); aim(k, W.goal, null); S.say(how(k), 5);
         let far0 = 0; while (far0 < 22) { yield; far0 = Math.max(far0, Math.hypot(b.x - from[0], b.z - from[1])); } delete now[k.id]; chime(988); yield* chat(frank, W.done); yield* S.wait(1); S.say(W.bag, 5); grown(k, P);
