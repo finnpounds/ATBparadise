@@ -22,6 +22,7 @@ export const RIDER = ['build', 'owned', 'true', 'kits', 'free', 'caps', 'setting
   'wheelsets', 'toolkit', 'trouble', 'troubleAt', 'groupRides', 'groupIn', 'groupN', 'tubeless', 'helped', 'fixed', 'camp', 'rested', 'wood',   // camp: the overnighters' kit and nights (campsite keys carry their map)
   'guide', 'photoLook', 'photos', 'fishing', 'boats', 'birds',   // photo.js: the field guide, the film look last used, pictures taken; fishing; boats (boats.js: the Oru, metres paddled and sailed); the birds' life list (birds.js)
   'kit', 'closet', 'look', 'dirt', 'outfits', 'bespoke',   // the rider's clothes and looks, and the outfits kept in the dresser (apparel.js), and what Matt is making you (bespoke.js)
+  'art',   // the sculptures' plates you have read, and which of their makers you have met (artFolk.js)
   'sides', 'teachers',   // Story mode's things to do besides: which you have been told of, and how far each is (year/sidelist.js), and who has said they'll teach you
   'smokeTricks',   // smoke tricks done and the one last picked (smoketricks.js)
   'skills',   // the skill tree (skills.js)

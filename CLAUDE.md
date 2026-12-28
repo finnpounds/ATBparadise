@@ -63,10 +63,10 @@ This file is loaded into every session, so it holds only what every change needs
 | [flying](docs/flying.md) | Hang glider, helicopter, paraglider. |
 | [skiing](docs/skiing.md) | Skis in winter: how they ride, the runs beside the lifts, lifts on skis, sliding the game's rails, `?ski`. |
 | [ski-town](docs/ski-town.md) | Last Chair, the ski town on Wrenchberg. |
-| [modern](docs/modern.md) | Concrete, glass, turf houses. |
+| [modern](docs/modern.md) | Concrete, glass, turf. |
 | [hikes](docs/hikes.md) | Footpaths, stairs, lookouts and slides on every island. |
 | [light-rooms](docs/light-rooms.md) | Light rooms, vaults. |
-| [horses](docs/horses.md) | Riding horses, places only a horse gets up. |
+| [horses](docs/horses.md) | Riding them, where only they get up. |
 | [railbike](docs/railbike.md) | The rail bike on Homespoke, its railway and quarry, and the echo (which the game never explains). |
 | [weather-adventures](docs/weather-adventures.md) | Homespoke's low tide road, frozen lake, snow day, fireflies, morning cloud. |
 | [cozy](docs/cozy.md) | Homespoke's sauna, balloon, market, rain bar, leaf piles, movie, Domino Street. |
@@ -88,6 +88,7 @@ This file is loaded into every session, so it holds only what every change needs
 | [people](docs/people.md) | Riders, breakdowns, hangouts and the bar, seshing, favours, group rides, the weekend, how people move. |
 | [rider-photos](docs/rider-photos.md) | What the rider wears; photo mode, replay, cameras. |
 | [weather-seasons](docs/weather-seasons.md) | Day and night, rain and puddles, climates, months, snow, winter crews. |
+| [art](docs/art.md) | Sculptures. |
 | [scenery](docs/scenery.md) | Sky, clouds, far views, water, trees, plants, view distance, the headlamp. |
 | [wildlife](docs/wildlife.md) | Songbirds, birding, horses, cows, wildflowers. Legends: awards-passport.md; frogs, turtles: water.md. |
 | [speed](docs/speed.md) | Draw calls, triangles, what was measured, new props. |
