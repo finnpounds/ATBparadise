@@ -9,7 +9,7 @@ import { height } from './world.js';
 import { KIND, UMBRELLAS, WORKS, CRESCENT } from './modern.js';
 
 const { ASHLAR, BOARDS, BRICK, GRIT, PAVER, SHINGLE, FORM, LEDGE } = SKIN, PI = Math.PI, TAU = PI * 2;
-const CEMENT = 0xb9b3a7, SHADE = 0x8f8a80, SLAB = 0xc4beb1, DARK = 0x2d2b28, IVY = [0x4f7a3c, 0x5f8c46, 0x3f6a38, 0x6f9a4c], WARM = [1, 0.72, 0.4], SOFT = [0.34, 0.2, 0.085], GLOBE = [1, 0.86, 0.62];
+const CEMENT = 0xb9b3a7, SHADE = 0x8f8a80, SLAB = 0xc4beb1, DARK = 0x2d2b28, IVY = [0x4f7a3c, 0x5f8c46, 0x3f6a38, 0x6f9a4c], WARM = [1, 0.72, 0.4], SOFT = [0.34, 0.2, 0.085], GLOBE = [0.95, 0.5, 0.15];
 const BOOKS = [0xb8432f, 0x2f5d7c, 0xd2a13c, 0x3f7f5a, 0x6b4a7a, 0xe6dcc2, 0x8a3b4a, 0x2f3b45], TEAK = 0x9a6236, REDWOOD = 0x8c4a30, CREAM = 0xe9dcc0, STONE = 0xa9967c, CHEROKEE = 0x8a2f22, COPPER = 0x6d8f80;
 const rgb = hex => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; }, lit = (hex, k = 1.7) => rgb(hex).map(v => v * k);      // a room is drawn at half its colour by day (Kit.room), and these are open to the day
 const all = { skip: '' }, solid = (K, x0, x1, z0, z1, y0, y1, color, o) => K.box(x0, y0, z0, x1, y1, z1, color, { skip: '', ...o });
@@ -29,7 +29,7 @@ function ivy(K, [x0, z0], [x1, z1], y, drop, thick = 1) {
   } });
 }
 const hedge = (K, x0, x1, z, y, size = 0.3, flowers) => { for (let x = x0; x <= x1; x += size * 1.35) { K.bush(size * (0.8 + K.rand() * 0.5), x, y + size * 0.35, z + (K.rand() - 0.5) * 0.12, IVY[(K.rand() * 4) | 0]); if (flowers && K.rand() < 0.5) K.bloom(0.07, x + 0.1, y + size * 0.95, z + 0.08, flowers, { n: 5 }); } };
-const lamp = (K, r, x, y, z, color = 0xfff6e2) => K.lamp(GLOBE, () => K.ball(r, x, y, z, color, { n: 8 }));
+const lamp = (K, r, x, y, z, color = 0xe8cf9e) => K.lamp(GLOBE, () => K.ball(r, x, y, z, color, { n: 8 }));
 const globe = (K, r, x, y, z, up) => { K.rod([x, y + r, z], [x, y + up, z], 0.012, DARK, 3, { snow: 0 }); lamp(K, r, x, y, z); };
 // A sheet of glass w by h, facing +z, its foot's middle at the frame's origin. room: what is behind it, drawn from near by.
 function glass(K, id, w, h, o = {}) {
@@ -130,7 +130,7 @@ const BUILD = {
     // The closed half: boards, a turquoise door, glass under the roof.
     const part = (x0, x1, z, ry) => K.in(0, 0, z, ry, () => { const e = ry ? -1 : 1, L = [x0 * e, x1 * e].sort((p, q) => p - q); K.face([[L[0], 0, 0], [L[1], 0, 0], [L[1], 2.25, 0], [L[0], 2.25, 0]], side, { tex: BOARDS }); K.pane(`t${x0}${ry}`, [(L[0] + L[1]) / 2, 2.6, 0, L[1] - L[0], 0.6], () => K.face([[L[0], 2.25, 0], [L[1], 2.25, 0], [L[1], high(L[1] * e), 0], [L[0], high(L[0] * e), 0]], 0x7f9aa4)); });
     part(-W, -0.2, z1, 0); part(-W, -0.2, z0, PI); part(-0.2, W, z0, PI); for (const s of [-1, 1]) { const x = s * W, h = high(x), q = [[x, 0, z0], [x, 0, z1], [x, h, z1], [x, h, z0]]; K.face(s > 0 ? [...q].reverse() : q, side, { tex: BOARDS }); }
-    K.in(-1.3, 0, z1 + 0.04, 0, () => { solid(K, -0.5, 0.5, 0, 0.05, 0, 2.1, door); K.lamp(GLOBE, () => K.lathe([[0, 0], [0.13, 0]], 10, 0xfff1d4, 0, 0, 0)); K.ball(0.05, 0.36, 1.05, 0.09, 0xc9a24a, { n: 6 }); }); K.in(-4.2, 1.1, z1 + 0.02, 0, () => glass(K, 'f', 3, 0.9, { bars: 4 })); K.in(-W - 0.02, 0.9, -1.4, -PI / 2, () => glass(K, 's', 3.2, 1.3, { bars: 3 })); globe(K, 0.18, -2.35, 1.95, z1 + 1, 0.62);
+    K.in(-1.3, 0, z1 + 0.04, 0, () => { solid(K, -0.5, 0.5, 0, 0.05, 0, 2.1, door); K.lamp(GLOBE, () => K.lathe([[0, 0], [0.13, 0]], 10, 0xe8cf9e, 0, 0, 0)); K.ball(0.05, 0.36, 1.05, 0.09, 0xc9a24a, { n: 6 }); }); K.in(-4.2, 1.1, z1 + 0.02, 0, () => glass(K, 'f', 3, 0.9, { bars: 4 })); K.in(-W - 0.02, 0.9, -1.4, -PI / 2, () => glass(K, 's', 3.2, 1.3, { bars: 3 })); globe(K, 0.18, -2.35, 1.95, z1 + 1, 0.62);
     // The open half: a room with no front.
     K.room('live', [[3.2, 2.7, -1.2, 6, 1], [1, 2.3, -2.6, 4, 0.8]], () => {
       const o = { tex: 0 }; K.face([[-0.2, 0.025, z1], [W, 0.025, z1], [W, 0.025, z0], [-0.2, 0.025, z0]], lit(0xcbb58e, 1.3), { tex: BOARDS }); K.face([[-0.2, 0, z0 + 0.03], [W, 0, z0 + 0.03], [W, high(W), z0 + 0.03], [-0.2, V, z0 + 0.03]], lit(0xefe6d2), o); K.face([[-0.18, 0, z1], [-0.18, 0, z0], [-0.18, V, z0], [-0.18, V, z1]], lit(REDWOOD, 1.6), { tex: BOARDS }); K.face([[W - 0.03, 0, z0], [W - 0.03, 0, z1], [W - 0.03, high(W), z1], [W - 0.03, high(W), z0]], lit(0xefe6d2), o);
