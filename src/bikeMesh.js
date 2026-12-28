@@ -11,6 +11,7 @@ import { makeSide, layHand, propMesh, dressProp } from './handheld.js';
 import { iceMaterial, goldMaterial, glitter } from './bling.js';
 import { riderScale, CLOTH } from './apparel.js';
 import { seatpost as seatpostMesh, postHead, dropLever, fender, scoop, bottleCage, framePump, trailer as trailerMesh } from './fitments.js';
+import { barTrim } from './holds.js';
 import { rimHalf, rimDeep, rimWalls, wallOf, stripeLine, crankset, pedal, eyeFace, pedalOut, cassette, rearMech, cageTo, frontMech, chainRun, chainLoop, cogX, lever, roadLever, shifter, grip, brakeSet, PAD_UP, CANTI_WIDE, CENTER_YOKE, CENTER_TIP, saddle as saddleMesh, hub as hubMesh, flangeOf, bar, stem as stemMesh, quillAdapter, headset as headsetMesh, tread, orient, bake, TOOTH, tyreLabels, rotor as rotorMesh, discCaliper, ROTOR_X, frameLook, joint, dropout, lamp, bottleDynamo, seatCollar, skewer, bell as bellMesh, tailLight, wireTail, housingMat, housingTube, fine, isFine, creased, rounded } from './partMesh.js';
 import { frontRack, basket, rearRack, pannier, seatPack, barRoll, frameBag, saddleBag, wedge, stemBag, tankBag } from './cargoMesh.js';
 import { oneMesh } from './onemesh.js';
@@ -691,11 +692,12 @@ function* drawBike(build, { rider = true, who = null, lite = false } = {}) {
   const leverAt = {}, shifterAt = {}, onTube = [null, null];   // onTube: where a hand goes to shift on the down tube, right and left       // (down tube shifters: with the gear cables)
   // where each cable leaves the bars, by side, for the cables below
   const barTube = [];   // the bar itself as short straight pieces, for the cables to lie beside; not a drop bar's whose cables run under the tape
+  const bends = {};      // each half of the bar, for its trim
   const leverTurn = (parts.fit.lever ?? 0) * Math.PI / 180;   // the fit's lever angle: positive tips the blades down
   for (const s of [-1, 1]) {
     const line = L.bar.line.map(p => clamp.clone().add(v(s * p[0], p[1], p[2])));
     // One bent tube: as fat as the stem's clamp through the middle, tapering to 22.2 mm where the levers and grips go.
-    const bent = rounded(line, L.bar.cut ?? 0.035), whole = bent.getLength(), fat = Math.max(0.0127, (bars.clamp ?? 25.4) / 2000);
+    const bent = rounded(line, L.bar.cut ?? 0.035), whole = (bends[s] = bent).getLength(), fat = Math.max(0.0127, (bars.clamp ?? 25.4) / 2000);
     const thick = t => 0.0111 + (fat - 0.0111) * (1 - Math.min(1, Math.max(0, (t * whole - (drop ? 0.022 : 0.045)) / (drop ? 0.03 : 0.045))));
     curved(cockpit, barMetal, fat, bent, lite ? 24 : 44, thick);
     if (!drop || parts.levers.top) for (let i = 0; i < 24; i++) barTube.push({ a: bent.getPointAt(i / 24), b: bent.getPointAt((i + 1) / 24), r: thick(i / 24) });
@@ -710,7 +712,8 @@ function* drawBike(build, { rider = true, who = null, lite = false } = {}) {
       const tape = new THREE.Group();
       const wound = line.slice(g0 - 1), in0 = 0.054 - Math.abs(wound[0].x - clamp.x);          // from where the bar has thinned out
       if (in0 > 0) wound[0] = wound[0].clone().addScaledVector(wound[1].clone().sub(wound[0]).normalize(), in0);
-      curved(tape, wrap, 0.013, rounded(wound, 0.035), lite ? 24 : 40);
+      const round = rounded(wound, 0.035), turns = round.getLength() / 0.021;          // each turn lies over the edge of the last
+      if (isFine() && !lite) curved(tape, wrap, 0.0132, round, 108, t => 0.0126 + 0.0011 * (1 - t * turns % 1), 14); else curved(tape, wrap, 0.013, round, lite ? 24 : 40);
       ball(tape, wrap, 0.014, end);
       part('grips', steer).add(bake(tape));
       if (parts.levers.id !== 'none') fit('levers', steer, roadLever(parts.levers, mat), line[2].clone().add(v(0, 0.008, -0.012))).rotation.x = leverTurn;   // hoods rolled up or down the bend
@@ -741,6 +744,7 @@ function* drawBike(build, { rider = true, who = null, lite = false } = {}) {
       shifterAt[s] = end.clone();
     }
   }
+  if (!lite) barTrim(cockpit, bars, mat, barMetal, { fat: Math.max(0.0127, (bars.clamp ?? 25.4) / 2000), at: (s, d) => bends[s].getPointAt(Math.min(1, d / bends[s].getLength())) });
 
   yield;
   // The light: on the bar beside the stem, or a dynamo lamp on the fork crown with its bottle dynamo

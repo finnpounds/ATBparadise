@@ -26,6 +26,7 @@ import { oneMesh } from './onemesh.js';
 import { TOP_STACK, TOOTH, RING_X, RING_STEP, ARM_X } from './geometry.js';
 import { madeBy } from './makers.js';
 import { houseOf } from './houses.js';
+import { gripLook, touchGrip, saddleLook, touchSaddle } from './holds.js';
 import { CAGES } from './cages.js';
 import { PATTERNS } from './treads.js';
 
@@ -1606,7 +1607,8 @@ export function shifter(part, M) {
 
 // A flat-bar grip from x = 0 to x = len, radius r.
 export function grip(part, M, len = 0.13, r = 0.016) {
-  const g = new THREE.Group(), c = M(part.color ?? RUBBER), style = GRIP[pid(part)] ?? 'plain';
+  const g = new THREE.Group(), c = M(part.color ?? RUBBER), style = GRIP[pid(part)] ?? 'plain', own = gripLook(part);
+  if (own) { touchGrip(g, own, part, M, len, r); return bake(g); }
   const N = 14, plug = [[len, r * 0.72], [len - 0.0012, r * 0.66], [len - 0.0012, 0]];          // the end: a rolled lip round a sunk plug
   const solid = (prof, end = len) => turned(g, c, [[0, 0.0112], ...prof, [end - 0.0016, r], [end - 0.0004, r * 0.92], ...plug], [0, 0, 0], N);
   const body = (rr, from = 0, to = len) => discX(g, c, rr, to - from, (from + to) / 2, 0, 0, N);
@@ -1830,8 +1832,8 @@ function centerpull(g, part, { c, dark, steel, wire, bright, M }, { face, cable,
 
 // ---- saddle ----
 // The saddle's top view, nose at +z.
-function outline(w) {
-  const s = new THREE.Shape(), right = [[0.022, 0.13], [0.026, 0.08], [0.034, 0.02], [w * 0.36, -0.03], [w * 0.48, -0.075], [w * 0.46, -0.105], [w * 0.25, -0.123]];
+function outline(w, n = 1) {                      // n: how broad the nose is, beside the usual
+  const s = new THREE.Shape(), right = [[0.022 * n, 0.13], [0.026 * n, 0.08], [0.034 * n, 0.02], [w * 0.36, -0.03], [w * 0.48, -0.075], [w * 0.46, -0.105], [w * 0.25, -0.123]];
   s.moveTo(0, 0.148);
   s.splineThru([...right.map(([x, y]) => new THREE.Vector2(x, y)), new THREE.Vector2(0, -0.127)]);
   s.splineThru([...right.reverse().map(([x, y]) => new THREE.Vector2(-x, y)), new THREE.Vector2(0, 0.148)]);
@@ -1840,9 +1842,9 @@ function outline(w) {
 
 // Origin at the top of the saddle, where the rider sits; nose towards +z.
 export function saddle(part, M) {
-  const g = new THREE.Group(), w = part.w ?? 0.15, look = part.look ?? SADDLE[pid(part)] ?? { shape: 'padded', kick: 0.2 };
+  const g = new THREE.Group(), w = part.w ?? 0.15, touch = saddleLook(part), look = touch ?? part.look ?? SADDLE[pid(part)] ?? { shape: 'padded', kick: 0.2 };
   const top = M(part.color ?? BLACK), steel = M(STEEL), frame = M(look.shape === 'cambium' ? SILVER : 0x2a2a2e);
-  const sh = outline(w);
+  const sh = outline(w, look.nose);
   if (look.slot) {
     const slot = new THREE.Path();
     slot.absarc(0, 0.07, 0.007, 0, Math.PI, false);
@@ -1892,14 +1894,18 @@ export function saddle(part, M) {
   }
   const lift = z => sag(z);
   houseOf(part)?.saddle?.(g, { M, part, onHide, wide });
+  if (touch) touchSaddle(g, touch, { M, part, wide, skin: (x, z) => {                // the cover as lofted above, rolled ends and all
+    const near = leather ? 0 : Math.min(1, Math.max(0, 1 - Math.min(z + 0.1265, 0.1475 - z) / 0.016)), w2 = wide(z);
+    return sag(z) - (1 - Math.sqrt(1 - near * near)) * hem(z) * 0.5 - (1 - Math.sqrt(1 - Math.min(0.98, Math.abs(x) / w2) ** 2)) * Math.min(leather ? 0.011 : 0.0135, w2 * (leather ? 0.45 : 0.6));
+  } });
   if (!leather) {                          // the nylon shell under the cover, showing as a dark lip round the edge
-    const shell = new THREE.ExtrudeGeometry(outline(w * 0.96), { depth: 0.003, bevelEnabled: false, curveSegments: 6 });
+    const shell = new THREE.ExtrudeGeometry(outline(w * 0.96, look.nose), { depth: 0.003, bevelEnabled: false, curveSegments: 6 });
     shell.rotateX(Math.PI / 2);
     shell.scale(1, 1, 0.97);
     const q = shell.attributes.position;
     for (let i = 0; i < q.count; i++) q.setY(i, q.getY(i) - (look.thin ? 0.0225 : 0.0265) + lift(q.getZ(i)));
     put(g, shell, M(0x2a2a2e));
-    if ((look.kick ?? 0) >= 0.3) for (const x of [-1, 1]) {   // WTB's scuff patches on the rear corners
+    if (!touch && (look.kick ?? 0) >= 0.3) for (const x of [-1, 1]) {   // WTB's scuff patches on the rear corners
       const z = -0.095, o = box(g, M(0x4a4c50), [0.004, 0.011, 0.026], [x * (wide(z) - 0.0015), -0.016 + lift(z), z]);
       o.rotation.set(0.25, -x * 0.45, x * 0.12);
     }
@@ -1919,7 +1925,7 @@ export function saddle(part, M) {
     put(g, new THREE.CylinderGeometry(0.004, 0.004, 0.03, 6), steel, [0, -0.026, 0.12], [Math.PI / 2, 0, 0]);   // nose tension bolt
     if (look.rivets) {
       const rm = M(look.rivets === 'steel' ? 0xd8dbe0 : COPPER), r = look.rivets === 'big' ? 0.0055 : 0.0032;
-      for (let k = -2; k <= 2; k++) { const x = k * w * 0.14, z = -0.117 + k * k * 0.0022; ball(g, rm, r, [x, onHide(x, z) + 0.0005, z], 6); };
+      for (let k = -2; k <= 2; k++) { const x = k * w * 0.14, z = -0.117 + k * k * 0.0022; ball(g, rm, r, [x, onHide(x, z) + 0.0005, z], FINE ? 12 : 6); };
       for (const x of [-1, 1]) ball(g, rm, r, [x * 0.009, onHide(0.009, 0.138), 0.138], 6);
       if (look.rivets === 'big') for (const x of [-1, 1]) ball(g, rm, r, [x * w * 0.4, onHide(w * 0.4, -0.07), -0.07], 6);
     }
