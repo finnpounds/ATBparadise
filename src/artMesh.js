@@ -47,7 +47,7 @@ export function createArtMesh({ scene, all, layer, mirror }) {
     // Every frame. eye: the camera's place; wind: [x, z], m/s; month: 0 to 12 from March; night 0 to 1; you: { x, z, sat }; iceAt(x, z), snowAt(x, z).
     frame(dt, { eye, wind, month, night, you, snowAt, iceAt, light, when }) {
       t += dt; let made = false; const L = { dir: [0.4, 0.8, 0.4], strong: 0, low: 0, dusk: 0, rain: 0, wet: 0, moon: 0.5, ...light };
-      LIT.sunAt.value.set(...L.dir); LIT.low.value = L.low; LIT.wet.value = L.wet; LIT.dark.value = night; if (L.sky) LIT.sky.value.copy(L.sky); const blow = Math.hypot(...wind), from = Math.atan2(wind[0], wind[1]) - Math.PI / 2, dark = Math.round(night * 20) / 20;
+      LIT.sunAt.value.set(...L.dir); LIT.low.value = L.low; LIT.wet.value = L.wet; LIT.dark.value = night; LIT.bright.value = L.strong; if (L.sky) LIT.sky.value.copy(L.sky); const blow = Math.hypot(...wind), from = Math.atan2(wind[0], wind[1]) - Math.PI / 2, dark = Math.round(night * 20) / 20;
       for (const q of list) {
         const { o } = q, d = Math.hypot(o.x - eye.x, o.z - eye.z), far = o.K.far;
         if (d < far && !made && (!q.far || o.k === 'yard' && d > 25 && q.step !== eighth(month))) { make(q, month); made = true; }

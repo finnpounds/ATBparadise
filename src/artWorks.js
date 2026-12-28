@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { Kit } from './publicMesh.js';
 import { HELD_OFF } from './artFigures.js';
 import { sunsOf, SUN, boardsOf, EYE, RING, ONCE, KIND } from './art.js';
-import { ROCK, rockAt, stone, polished, glowing, moonglass, patches } from './artStone.js';
+import { ROCK, rockAt, stone, polished, glowing, moonglass, patches, ruled, RAINBOW } from './artStone.js';
 import { MAP_ID } from './maps.js';
 import { sunAt } from './climate.js';
 
@@ -46,16 +46,16 @@ const shade = (x, y, z) => { const v = 0.93 + 0.14 * hash(floor(x * 6) + floor(y
 const native = id => ROCK[id] ?? ROCK.tutorial, toneOf = (id, k = 1) => (x, y, z) => rockAt(native(id), x, y, z, k), plain = (c, k = 0.1) => (x, y, z) => dim(c, 1 - k / 2 + k * hash(floor(x * 7) + floor(y * 7) * 5 + floor(z * 7) * 11));
 
 // ---- What a work lays on the ground ----
-// Faces the sun goes through (or comes off, mirror: true): where each really lands on this land, for the sun there is, as flat patches of color. list: [{ pts: corners, color, n: the way a mirror faces }].
-export function thrown(g, list, { reach = 13, most = 0.55, mirror = false } = {}) {
+// Faces the sun goes through (or comes off, mirror: true): where each really lands on this land, for the sun there is, as flat patches of color. list: [{ pts: corners, color, n: the way a mirror faces; bend: how far down glass turns the light at each corner, radians }].
+export function thrown(g, list, { reach = 13, most = 0.55, mirror = false, every = 0.05 } = {}) {
   const tris = []; for (const f of list) for (let i = 1; i < f.pts.length - 1; i++) tris.push([f, f.pts[0], f.pts[i], f.pts[i + 1]]);
   const G = new THREE.BufferGeometry(), P = new THREE.BufferAttribute(new Float32Array(tris.length * 9), 3), Q = new THREE.BufferAttribute(new Float32Array(tris.length * 12), 4); G.setAttribute('position', P).setAttribute('color', Q);
   const mesh = new THREE.Mesh(G, new THREE.MeshBasicMaterial({ vertexColors: true, blending: mirror ? THREE.AdditiveBlending : THREE.NormalBlending, transparent: true, depthWrite: false, toneMapped: false, fog: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); mesh.frustumCulled = false; mesh.renderOrder = 3; mesh.visible = false;
   let wait = 0; return { mesh, step(dt, near, move) {
-    mesh.visible = near.strong > 0.03 && near.d < 130; wait -= dt; if (!mesh.visible || wait > 0) return; wait = near.d < 45 ? 0.05 : 0.5; const [sx, sy, sz] = near.sun;
+    mesh.visible = near.strong > 0.03 && near.d < 130; wait -= dt; if (!mesh.visible || wait > 0) return; wait = near.d < 45 ? every : 0.7; const [sx, sy, sz] = near.sun;
     tris.forEach(([f, ...c], i) => {
-      let dx = -sx, dy = -sy, dz = -sz, k = near.strong; if (mirror) { const n = f.n, d = n.x * sx + n.y * sy + n.z * sz; if (d <= 0.02) k = 0; else { dx = 2 * d * n.x - sx; dy = 2 * d * n.y - sy; dz = 2 * d * n.z - sz; k *= min(1, d * 2); } } if (dy > -0.07) k = 0;
-      let far = 0; const at = k ? c.map(p => { const [x, y, z] = move ? move(p, f) : p; let l = (y - g(x, z)) / -dy, X = x + dx * l, Z = z + dz * l; l = (y - g(X, Z)) / -dy; X = x + dx * l; Z = z + dz * l; far = max(far, l); return [X, g(X, Z) + 0.045, Z]; }) : null; if (far > reach || far < 0) k = 0; else k *= 1 - pow(far / reach, 3);
+      let dx = -sx, dy = -sy, dz = -sz, k = near.strong; if (mirror) { const n = f.n, d = n.x * sx + n.y * sy + n.z * sz; if (d <= 0.02) k = 0; else { dx = 2 * d * n.x - sx; dy = 2 * d * n.y - sy; dz = 2 * d * n.z - sz; k *= min(1, d * 2); } } if (dy > -0.07 && !f.bend) k = 0;
+      let far = 0; const at = k ? c.map(p => { if (f.bend) { const el = Math.atan2(sy, abs(sz)) + f.bend[f.pts.indexOf(p)], m = hypot(sy, sz); dx = -sx; dy = -m * sin(el); dz = -(sz < 0 ? -1 : 1) * m * cos(el); if (dy > -0.07) { far = 99; dy = -1; } } const [x, y, z] = move ? move(p, f) : p; let l = (y - g(x, z)) / -dy, X = x + dx * l, Z = z + dz * l; l = (y - g(X, Z)) / -dy; X = x + dx * l; Z = z + dz * l; far = max(far, l); return [X, g(X, Z) + 0.045, Z]; }) : null; if (far > reach || far < 0) k = 0; else k *= 1 - pow(far / reach, 3);
       for (let j = 0; j < 3; j++) { P.setXYZ(i * 3 + j, ...(k ? at[j] : [0, -50, 0])); Q.setXYZW(i * 3 + j, ...f.color, k * most); }
     }); P.needsUpdate = Q.needsUpdate = true;
   } };
@@ -89,8 +89,13 @@ const DAY = [0xf3a0a0, 0xf6b68e, 0xf8cf92, 0xf9e3ab, 0xfbf1cf, 0xfdf8ea, 0xfcf3d
 // ---- The works ----
 export const BUILD = {
   native(K, g, s, out) { const id = MAP_ID, C = new Cut(); own(C, id, shade, [0, g(0, 0) - 0.02, 0]); out.nodes.push(C.mesh(polished(native(id)))); const R = new Cut(); rough(R, toneOf(id), [-1.7, g(-1.7, -2.2) + 0.42, -2.2], [0.72, 0.6, 0.55], 5); out.nodes.push(R.mesh(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }))); },
-  // A disc of alabaster on its edge. White stone all day; with a low sun behind it, a lamp.
-  lens(K, g, s, out) { const C = new Cut(), rock = [0xf0e6d6, 0xd8bd9c, 0xfffaf0, [0, 1.1, 0.5, 0, 0.8]], y = g(0, 0); form(C, shade, { at: [0, y + 1.5, 0], r: [1.42, 1.4, 0.32], e: 2.12, box: true, detail: 5, lean: 0.12 }); out.nodes.push(C.mesh(polished(rock, { through: 1.15 }))); K.box(-0.62, g(-0.6, 0) - 0.3, -0.3, 0.62, y + 0.17, 0.3, 0x4c4a48); },
+  // A disc of alabaster on its edge, cut thin at the rim. The light comes through it a little at any hour; with a low sun behind it, it is a lamp, and lays honey on the grass.
+  lens(K, g, s, out) {
+    const C = new Cut(), rock = [0xf3eadb, 0xe2c8a4, 0xfffdf6, [0, 1.25, 0.45, 0, 0.62]], y = g(0, 0), n = 18, L = 5, tilt = 0.06, P = (i, j, e) => { const a = (i + (j % 2) * 0.5) * TAU / n, t = j / L, r = 1.42 * t, z = e * (0.05 + 0.27 * pow(1 - t * t, 0.6)); return [sin(a) * r * (1 + 0.03 * sin(a * 2 + 1)), y + 1.5 + cos(a) * r, z - tilt * cos(a) * r]; };
+    for (const e of [1, -1]) for (let j = 0; j < L; j++) for (let i = 0; i < n; i++) { const o = j % 2, q = j ? [[P(i, j, e), P(i + 1, j, e), P(i + o, j + 1, e)], [P(i + 1, j, e), P(i + 1 + o, j + 1, e), P(i + o, j + 1, e)]] : [[[0, y + 1.5, e * 0.32], P(i + 1, 1, e), P(i, 1, e)]]; for (const f of q) C.face(j ? (e > 0 ? [...f].reverse() : f) : (e > 0 ? [...f] .reverse().reverse() : [...f].reverse()), shade(...f[0])); }
+    for (let i = 0; i < n; i++) C.face([P(i, L, 1), P(i, L, -1), P(i + 1, L, -1), P(i + 1, L, 1)], [1, 1, 1]); const mat = polished(rock, { through: 1 }); mat.transparent = true; mat.opacity = 0.9; mat.side = THREE.DoubleSide; const M = C.mesh(mat); out.nodes.push(M); K.box(-0.5, g(-0.5, 0) - 0.3, -0.24, 0.5, y + 0.16, 0.24, 0x4c4a48);
+    const T = thrown(g, Array.from({ length: n }, (_, i) => ({ color: [1, 0.72, 0.36], pts: [[0, y + 1.5, 0], P(i, L, 0), P(i + 1, L, 0)] })), { reach: 14, most: 0.5, every: 0.4 }); out.nodes.push(T.mesh); out.parts.push({ step(dt, w, t, from, near) { T.step(dt, near); }, push() {} });
+  },
   // Two stones, one asleep on the other.
   poise(K, g, s, out) { const C = new Cut(), low = g(0, 0) - 0.12, a = plain(0x8f8b80, 0.16), v = s.v ?? 0; form(C, a, { at: [0, low + 0.5, 0], r: [0.85, 0.66, 0.78], e: 2.3, detail: 2, rough: 0.09, seed: 3 + v }); form(C, plain([0xb3a893, 0xa99a8e, 0x9aa0a0][v % 3], 0.16), { at: [0.08, low + 2.33, 0], r: [2, 1.22, 1.4], e: 2.3, detail: 3, rough: 0.07, seed: 9 + v * 5, lean: 0.09, turn: 0.5 * v }); out.nodes.push(C.mesh(stone())); },
   // Four stones leaning in on each other, gold on the inside. After sunset the gold is warm, and it warms the grass.
@@ -202,6 +207,18 @@ export const BUILD = {
   // A pebble of steel cut flat, big flats. Each of them puts a piece of the sun down on the grass, and the pieces go round it all day.
   spill(K, g, s, out) {
     const C = new Cut(), y = g(0, 0); form(C, () => [1, 1, 1], { at: [0, y + 1.02, 0], r: [1.05, 1.1, 0.95], e: 2.2, taper: 0.12, detail: 1, lean: 0.1 }); K.lathe([[0.5, g(0, 0) - 0.3], [0.42, g(0, 0) + 0.06], [0, g(0, 0) + 0.07]], 9, 0x55524c); const T = thrown(g, C.faces.map(f => ({ ...f, color: [1, 0.82, 0.45] })), { mirror: true, reach: 15, most: 0.42 }); out.nodes.push(C.mesh(out.shine()), T.mesh); out.parts.push({ step(dt, w, t, from, near) { T.step(dt, near); }, push() {} });
+  },
+  // Three long prisms between two posts. Each takes the sun apart and lays it down on the grass as a ribbon, red to violet, all day, nearer or farther as the sun goes over.
+  prism(K, g, s, out) {
+    const H = [2.55, 1.95, 1.35], half = 1.45, list = [], C = new Cut(); for (const e of [-1, 1]) K.box(e * 1.6 - 0.09, g(e * 1.6, 0) - 0.3, -0.2, e * 1.6 + 0.09, 2.9, 0.2, 0xc9bda6, { skip: '' }); H.forEach((h, b) => {
+      const P = k => { const a = k * TAU / 3 + 0.35 * b; return [cos(a) * 0.23, sin(a) * 0.23]; }; for (let k = 0; k < 3; k++) { const p = P(k), q = P(k + 1); C.face([[-half - 0.06, h + p[1], p[0]], [-half - 0.06, h + q[1], q[0]], [half + 0.06, h + q[1], q[0]], [half + 0.06, h + p[1], p[0]]], [0xe4f3f1, 0xc9e6ea, 0xf3faf6][k]); }
+      for (let i = 0; i < 7; i++) for (let u = 0; u < 3; u++) { const x0 = -half + 2 * half * u / 3, x1 = x0 + 2 * half / 3, d0 = 0.36 + 0.085 * i + 0.06 * b, d1 = d0 + 0.085; list.push({ color: RAINBOW[i], pts: [[x0, h, 0], [x1, h, 0], [x1, h, 1e-6], [x0, h, 1e-6]], bend: [d0, d0, d1, d1] }); } });
+    const mat = glowing({ glass: true, vertexColors: true, side: THREE.DoubleSide }); mat.transparent = true; mat.opacity = 0.72; const T = thrown(g, list, { reach: 11, most: 0.8, every: 0.4 }); out.nodes.push(C.mesh(mat), T.mesh); out.parts.push({ step(dt, w, t, from, near) { T.step(dt, near); }, push() {} });
+  },
+  // A disc ruled as fine as a beetle's back: the colors in it stand still while you do and go round when you go by.
+  ruled(K, g, s, out) {
+    const C = new Cut(), y = g(0, 0) + 1.62, n = 44, R = [0.24, 0.6, 0.94, 1.24, 1.5], P = (i, r, z = 0) => [sin(i * TAU / n) * r, cos(i * TAU / n) * r, z]; for (let j = 0; j < 4; j++) for (let i = 0; i < n; i++) { const o = 0.06 * (j % 2 ? 1 : -1) * 0.25; C.face([P(i, R[j], o), P(i, R[j + 1], -o), P(i + 1, R[j + 1], -o), P(i + 1, R[j], o)], 0xffffff); }
+    const M = C.mesh(ruled()); M.position.set(0, y, 0); M.rotation.x = -0.12; out.nodes.push(M); K.in(0, y, 0, 0, () => { for (const [a, b] of [[1.5, 1.56], [0.18, 0.24]]) for (let i = 0; i < 22; i++) for (const e of [1, -1]) { const q = [P(i * 2, a, 0.03 * e), P(i * 2, b, 0.03 * e), P(i * 2 + 2, b, 0.03 * e), P(i * 2 + 2, a, 0.03 * e)]; K.face(e > 0 ? [...q].reverse() : q, 0x5b554c, { snow: 0 }); } }, -0.12); K.rod([-0.55, g(-0.55, 0.1) - 0.3, 0.1], [-0.5, y - 1.42, 0.17], 0.07, 0x5b554c, 5); K.rod([0.55, g(0.55, 0.1) - 0.3, 0.1], [0.5, y - 1.42, 0.17], 0.07, 0x5b554c, 5);
   },
   // Half a shape standing in still water, which is whole in it: a ring, a sun coming up, a row of leaves.
   half(K, g, s, out) {

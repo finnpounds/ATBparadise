@@ -7,9 +7,9 @@ import { fileURLToPath } from 'node:url';
 const here = fileURLToPath(import.meta.url);
 
 const PLAN = {
-  tutorial: 'yard:Saskia climb camp native both bells half', fourwinds: 'yard:Odette stand both native poise lens grass day wash jacket spill skyline floats moon climb seeds half through', paradise: 'floats wash moon native poise jacket', ridgegap: 'ember skyline lens native poise grass',
-  bridges: 'yard:Ndidi seeds swell bather native bells dew', driftless: 'swell seeds native poise wash shade half', fellsisland: 'spill gap dew native camp through half', highland: 'yard:Magnus lens ember skyline native poise climb half', redwood: 'yard:Cyrus gap dew spill native poise seeds half through', volcano: 'nearly ripple day native poise lens',
-  strade: 'yard:Florian day nearly ripple native stand', fattire: 'yard:Fen floats wash bells moon native', wheelhouse: 'yard:Thora grass shade native poise jacket ripple half', homespoke: 'jacket camp climb native poise shade moon half', harvard: 'both stand native bells spill through', dropout: 'stand both native grass ember', highflange: 'grass shade native poise nearly both half',
+  tutorial: 'yard:Saskia climb camp native both bells half', fourwinds: 'yard:Odette stand both native poise lens grass day wash jacket spill skyline floats moon climb seeds half through prism', paradise: 'floats wash moon native poise jacket prism', ridgegap: 'ember skyline lens native poise grass',
+  bridges: 'yard:Ndidi seeds swell bather native bells dew', driftless: 'swell seeds native poise wash shade half', fellsisland: 'spill gap dew native camp through half ruled', highland: 'yard:Magnus lens ember skyline native poise climb half', redwood: 'yard:Cyrus gap dew spill native poise seeds half through', volcano: 'nearly ripple day native poise lens',
+  strade: 'yard:Florian day nearly ripple native stand', fattire: 'yard:Fen floats wash bells moon native prism', wheelhouse: 'yard:Thora grass shade native poise jacket ripple half', homespoke: 'jacket camp climb native poise shade moon half', harvard: 'both stand native bells spill through', dropout: 'stand both native grass ember ruled', highflange: 'grass shade native poise nearly both half ruled',
 };
 // The titles of each kind, in the order they are given out (native: one for each island's stone). Claude's words, all of them.
 const TITLES = {
@@ -21,7 +21,8 @@ const TITLES = {
   seeds: ['Try One On', 'Next Year’s Woods', 'Waiting for a Fire', 'Not Yet'], swell: ['Lie Down, It’s Fine', 'Second Wave'], stand: ['Sit Here', 'It’s Behind the Fence', 'From There It’s a Mess', 'Now Move'], both: ['There and Back', 'You Said It Was Red', 'Depends Which Way', 'We’re Both Right', 'Ask Me on the Way Home'],
   jacket: ['Back in Five', 'Is This Seat Taken', 'Lunch Hour', 'Won’t Be Long'], bather: ['Day Off'], camp: ['One More Night', 'Light On', 'Nobody Knows We’re Here'], climb: ['The Line', 'It Flattens Out Up There', 'Next Tree, Then Stop', 'He’s Only Resting'],
   floats: ['They Came In on a Tuesday', 'Finders', 'High Tide Mark'], wash: ['Drying Weather', 'Everybody’s Out', 'Monday', 'Good Wind for It'], moon: ['Same One', 'Second Moon', 'The Near Side', 'Left On'], bells: ['On Your Left', 'Excuse Me, Excuse Me', 'Passing Remark', 'Morning, All'],
-  half: ['Only When It’s Calm', 'Coming Up', 'The Other Half Is Swimming', 'Whole, From Here', 'Two Mornings', 'Lent by the Lake', 'Don’t Throw Anything', 'Ask the Water', 'Twice as Much'], through: ['You’re Not In It', 'Look Again', 'Vanity, Outdoors'],
+  prism: ['White, Taken Apart', 'Seven Ways to Say Sunny', 'Mind the Rainbow'], ruled: ['Blue, or Was It', 'Hub, for a Very Fast Wheel', 'Side B'],
+  half: ['Only When It’s Calm', 'Coming Up', 'The Other Half Is Swimming', 'Whole, From Here', 'Two Mornings', 'Lent by the Lake', 'Don’t Throw Anything', 'Ask the Water', 'Twice as Much'], through: ['You’re Not In It', 'Look Again', 'Vanity, Outdoors', 'After You, After You'],
   dew: ['Up Before You', 'Somebody Was Busy', 'Six A.M., Kept'], gap: ['The Woods Go On', 'Missing Piece'], spill: ['Loose Change', 'Some of It Got Out', 'Sunday Everywhere', 'Breakage'],
 };
 

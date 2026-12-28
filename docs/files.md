@@ -170,7 +170,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/campspots.js`, `src/campMesh.js` | What somebody built at each camp of the story's six islands, laid last (no rendering; docs/nights.md); how it looks, one draw call a camp. |
 | `src/discholes.js`, `src/discMesh.js` | The disc golf courses drawn by hand, a hole at a time, and laid last of all in place of the searched ones (no rendering; docs/golf.md); how every disc golf course looks: tees, signs, baskets, what is in the way. |
 | `src/art.js`, `src/artSpots.js` | The sculptures (docs/art.md): who makes them, what each kind is and what of it is solid, laid last (no rendering); where each stands, written by the tool. |
-| `src/artMesh.js`, `src/artFigures.js`, `src/artMirror.js` | How the sculptures look, one mesh each; who sat for the small bronzes; the polished ones, which show what is really round them. |
+| `src/artMesh.js`, `src/artWorks.js`, `src/artStone.js`, `src/artMirror.js`, `src/artFigures.js` | The sculptures brought in as you come to them; how each is drawn and the light it throws; polished stone, colored glass, the ruled disc; the mirrors; who sat for the small bronzes. |
 | `src/artFolk.js` | The makers in their yards, the people who come to look, and what you can do at a sculpture. |
 | `tools/artspots.mjs`, `tools/artkeep.mjs` | Finds where the sculptures stand and writes `src/artSpots.js` (about 3 minutes; ids after it do only those islands); the ground the stories need kept clear. |
 | `src/hobbyTowns.js`, `src/hobbyTown.js`, `src/hobbyTownMesh.js` | High Flange's three hobby towns (docs/hobby-towns.md): where everything is and what is solid, laid last (no rendering); who is about, what moves and what there is to do; how it looks. |
