@@ -2177,6 +2177,11 @@ console.log('\nHandling:');
         expect(JSON.stringify(again) === JSON.stringify(some) && settled({ power: 1.3 }, LEGS).strength.power === 1.3 && !settled(undefined).strength, 'old dials should be turned once only');
         for (const [id, , most] of DIALS) for (const v of [0.5, 0.7, 1.5, id === 'climb' || id === 'stamina' || id === 'recover' ? 3 : 2]) expect(Math.abs(strengthOf(settled({ [id]: v }))[id] - v) < 1e-9, `the ${id} dial at ${v} should still be in reach`);
       }
+      {
+        const { settleVolume } = await import('./src/saves.js'), volume = s => { settleVolume(s); settleVolume(s); return s.volume; };
+        expect([{}, { volSquared: true }, { volume: null, volSquared: true }, { volume: NaN }].every(s => volume(s) === 0.6), 'a save with its volume missing should play at the usual volume, not in silence');
+        expect(volume({ volume: 0, volSquared: true }) === 0 && volume({ volume: 0.35, volSquared: true }) === 0.35 && volume({ volume: 0.6 }) === 0.6 && volume({ volume: 0.15 }) === 0.3, 'a volume that was set should stay as set, and an old one be turned once');
+      }
       const own = k => strengthOf({ strength: k }), base = measure(AS_IT_CAME, T), near = (a, b) => Math.abs(a - b) < 0.03 * Math.abs(b);
       expect(strengthOf({}) === AS_IT_CAME && DIALS.every(([id]) => AS_IT_CAME[id] > 0 && own({ [id]: 1 })[id] === AS_IT_CAME[id]) && Object.keys(AS_IT_CAME).length === DIALS.length, 'every strength dial should start at what the rider came with');
       expect(JSON.stringify(measure(own({ power: 1 }), T)) === JSON.stringify(base), 'dials at 100% should ride exactly as with none set');
