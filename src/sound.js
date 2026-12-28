@@ -15,7 +15,8 @@
 // Since 2026-12-20 the textures and hits are made in src/soundkit.js, the way the real thing makes its noise (many tiny
 // impacts for gravel, stick-slip for skids and brake pads), rendered into
 // buffers a few at a time after start() and played back varied. Until each is ready the older made-up sound stands in.
-// Since 2026-12-27 the kendama, animals, pours, thunder, and what places sound like are recordings Finn had ChatGPT make (recorded.js, sounds/made/).
+// Since 2026-12-27 the kendama, animals, pours, thunder, and what places sound like are recordings Finn had ChatGPT make (recorded.js, sounds/made/), and
+// since 2026-12-28 so are the shifting, skids, brakes, landings, bells and workshop. Tyres, chain and freehub are still the real ones above.
 // If the recordings are missing the game falls back to made-up tyre noise and shift clicks.
 // Browsers only allow sound after a key press or click, so nothing happens until start() is called.
 import * as kit from './soundkit.js';
@@ -24,7 +25,7 @@ import { TAKES, createRoller, pops } from './tyres.js';
 import { PROPS, make as makeProp } from './foley.js';
 import { createAir } from './airsound.js';
 import { FAMILIES, createFreehub, split } from './freehub.js';
-import { ONCE, take, fetchTakes, fetchSoon, createPlaces } from './recorded.js';
+import { ONCE, LEVER_TAKES, SKIDS, BELLS, FITTING, take, fetchTakes, fetchSoon, forBike, createPlaces } from './recorded.js';
 
 // Made-up tyre noise by surface, for when there are no recordings: [pitch of the rumble in Hz, loudness].
 const TYRE = { road: [1400, 0.05], gravel: [750, 0.17], dirt: [450, 0.1], grass: [300, 0.07], mud: [220, 0.1], water: [600, 0.15], rock: [1100, 0.08], sand: [350, 0.09], wetsand: [420, 0.07] };
@@ -77,7 +78,7 @@ export function createSound() {
   const todo = [];                    // soundkit renders still to make, one a frame, so starting the sound never stalls a frame
   let grindRasp, grindRing, skidLoose, skidHard, padRim, padDisc, buffet, rotor, rotorGain, flute, fluteGain, wasGrounded = true, wasWet = 0;
   let roller, chainRun, freehub;      // the tyres on the ground, the chain going round (tyres.js), and the wheel clicking round without it (freehub.js)
-  let volume = 0.6, partyAt = 0, partyStep = 0, partyBus = null, partyEcho = null, partyOn = false, hullBed, hullAt = 0, rotorBed = null, wingAir = null, places = null, passing = null, pouring = null, purrs = 0, pausedNow = false; const engines = {};
+  let volume = 0.6, partyAt = 0, partyStep = 0, partyBus = null, partyEcho = null, partyOn = false, hullBed, hullAt = 0, rotorBed = null, wingAir = null, places = null, passing = null, pouring = null, purrs = 0, pausedNow = false, rubs = null, bikeIs = null, load = 0, snowed = false, woody = false, skidNow = null, skidFrom = 0, skidCool = 0, skidSide = 0, pullFrom = 0, pulled = 0, pullTop = 0, pullCool = 0, squealAt = 0, covered = false, fitted = null, pumpAt = 0; const engines = {};
 
   // How far ahead of the clock grains, slaps and hub clicks are lined up (s). A frame that takes longer than this leaves a hole in them, and in Safari
   // some take half a second (docs/sound.md). So it is short while the frames are, to follow the riding closely, and grows with the longest one lately.
@@ -190,12 +191,16 @@ export function createSound() {
   const mallet = (freq, vol, at = 0, wet = 0.15) => prop('mallet', vol, { rate: freq / 880, at, wet, spread: 0 });
   // One of the made recordings (recorded.js), out in the world with its own brightness. False while there is none: what comes after it stands in.
   // dist, in metres, makes it softer, duller and more of an echo.
-  function made(kind, vol = 1, { rate = 1, spread = 0.03, at = 0, pan = 0, dist = 0, wet = 0.08, skip = 0 } = {}) {
+  function made(kind, vol = 1, { rate = 1, spread = 0.03, at = 0, pan = 0, dist = 0, wet = 0.08, skip = 0, to = world } = {}) {
     const t = ctx && take(ctx, kind); if (!t) return false;
     const far = Math.min(1, 9 / (dist + 9));
     return play(t.buffer, ctx.currentTime + at, { from: t.from + skip, rate: rate * rnd(1 - spread, 1 + spread), vol: ONCE[kind][1] * vol * far * rnd(0.9, 1.05), pan, wet: Math.min(0.6, wet + dist / 120),
-      filter: dist > 4 && ['lowpass', Math.max(1200, 14000 * 20 / (dist + 20)), 0.5], to: world });
+      filter: dist > 4 && ['lowpass', Math.max(1200, 14000 * 20 / (dist + 20)), 0.5], to });
   }
+  // One of the bike's own recordings, close to and with the edge off.
+  const near = (kind, vol = 1, o = {}) => !!made(kind, vol, { to: out, wet: 0.05, spread: 0.04, ...o });
+  // The shifter moved: push is the cable pulled, else let go. True if this bike's shifter has its recording here.
+  const lever = (front, push) => { const k = LEVER_TAKES[bikeIs?.clicks ?? bikeIs?.lever]; return !!k && near(k[(front ? 2 : 0) + (push ? 0 : 1)], 1, { pan: front ? -0.12 : 0.12 }); };
   // A crunch from a surface's bank, if it is made yet.
   function crunchAt(t, kind, vol, wet = 0.05, to = out) {
     if (!has('crunch_' + kind)) return false;
@@ -316,8 +321,10 @@ export function createSound() {
 
   // The chain hitting the frame, sometimes followed by a bounce or two and a rattle of loose bits.
   function slap(t, hard, to = out) {
-    play(pick('slap'), t, { rate: rnd(0.85, 1.15), vol: (0.04 + 0.1 * hard) * rnd(0.7, 1), pan: rnd(-0.1, 0.15), wet: 0.1, to });
-    for (let k = 1, at = t; k <= 2 && Math.random() < 0.3 + 0.4 * hard; k++) { at += rnd(0.03, 0.07); play(pick('slap'), at, { rate: rnd(1, 1.3), vol: (0.03 + 0.06 * hard) / k, wet: 0.08, to }); }
+    const real = take(ctx, 'chain_slap');
+    if (real) play(real.buffer, t, { from: real.from, rate: rnd(0.9, 1.12), vol: ONCE.chain_slap[1] * (0.3 + 0.7 * hard) * rnd(0.7, 1), pan: rnd(-0.1, 0.15), wet: 0.08, to });
+    else play(pick('slap'), t, { rate: rnd(0.85, 1.15), vol: (0.04 + 0.1 * hard) * rnd(0.7, 1), pan: rnd(-0.1, 0.15), wet: 0.1, to });
+    for (let k = 1, at = t; !real && k <= 2 && Math.random() < 0.3 + 0.4 * hard; k++) { at += rnd(0.03, 0.07); play(pick('slap'), at, { rate: rnd(1, 1.3), vol: (0.03 + 0.06 * hard) / k, wet: 0.08, to }); }
     if (Math.random() < 0.35 + 0.5 * hard) for (let k = 0, at = t + rnd(0.005, 0.02); k < 2 + 4 * hard; k++, at += rnd(0.012, 0.03)) play(pick('rattle'), at, { rate: rnd(0.8, 1.3), vol: 0.02 * rnd(0.5, 1) * (0.5 + hard), wet: 0, to });
   }
 
@@ -569,7 +576,7 @@ export function createSound() {
       chainRun = createRoller(ctx, ride, [[0.08, 1]]);
       queueKit();
       loadRecordings();
-      places = createPlaces(ctx, world); fetchSoon(ctx);
+      places = createPlaces(ctx, world); rubs = createPlaces(ctx, out, Infinity); fetchSoon(ctx);
     },
 
     // Called every frame with the bike, the controls (pedal and brake run from 0 to 1) and the bike's tune.
@@ -597,7 +604,7 @@ export function createSound() {
       roller.roll([
         [b.surface, take, rate * (0.8 + 0.35 * quick), bright * (0.4 + 0.45 * quick + 0.15 * bite) , rollVol * (1 + 0.3 * rough * patch)],
         // A locked tyre ploughing loose ground throws up a spray of it.
-        ['skid', b.surface === 'gravel' ? 'gravel' : 'dirt', 1, 2600, loose ? 1.1 * GROUND * Math.min(1, 0.3 + speed / 7) : 0],
+        ['skid', b.surface === 'gravel' ? 'gravel' : 'dirt', 1, 2600, loose && !skidNow ? 1.1 * GROUND * Math.min(1, 0.3 + speed / 7) : 0],
       ]);
 
       // Wind: none at all on a still day, however fast you go (Finn, 2026-12-22: "still too much like wind kind of noise"). When it
@@ -621,7 +628,21 @@ export function createSound() {
       // louder with speed. Until soundkit's loops are made the old band of noise stands in.
       const hardSkid = b.surface === 'road' || b.surface === 'rock' || b.surface === 'ice';
       const skidVol = skidOn ? GROUND * Math.min(1, 0.35 + speed / 7) : 0;
-      if (skidLoose && skidHard) {
+      snowed = (b.snow || 0) > 0.3; load = input.pedal > 0.7 && b.pitch > 0.07 ? 1 : 0;
+      const skidKind = !skidOn || b.surface === 'ice' || b.surface === 'water' ? null : snowed ? 'skid_snow' : woody && b.surface === 'dirt' ? 'skid_wood' : b.surface === 'road' && (b.wet || 0) > 0.3 ? 'skid_wet_pavement' : SKIDS[b.surface] ?? null;
+      if (!skidOn) rubs.load(SKIDS[b.surface] ?? 'skid_dirt');    // here before it is wanted
+      if (skidKind && skidNow?.on !== skidKind) {                 // a skid begins, or slides on to other ground. A dirt one is as hard as the speed it began at
+        const hard = b.surface === 'road' || b.surface === 'rock' || skidKind === 'skid_wood';
+        if (!skidNow && now > skidCool) { near(hard ? 'skid_pavement_start' : b.surface === 'gravel' ? 'skid_gravel_start' : 'skid_dirt_start', 0.5 + 0.5 * Math.min(1, speed / 7)); skidFrom = now; skidSide = 0; }
+        skidNow = { on: skidKind, loop: skidKind === 'skid_dirt' ? speed > 7 ? 'skid_dirt_hard' : speed < 3 ? 'skid_dirt_soft' : skidKind : skidKind, hard };
+      } else if (!skidKind && skidNow) {                          // and it stops: what it threw up settles
+        if (!skidNow.hard && now - skidFrom > 0.2 && now > skidCool && b.grounded && !snowed) near(skidSide > 0.35 ? 'skid_dirt_flick' : skidNow.on === 'skid_gravel' ? 'skid_gravel_end' : 'skid_dirt_end', 0.8);
+        skidNow = null; skidCool = now + 0.35;
+      }
+      if (skidNow) skidSide = Math.max(skidSide, Math.abs(b.slide || 0));
+      const skidReal = skidNow && rubs.ask(skidNow.loop, Math.min(1, 0.3 + speed / 8), { rate: 0.85 + 0.3 * Math.min(1, speed / 10), ease: 0.03 });
+      if (skidReal) for (const l of [skidLoose, skidHard, skid]) l?.gain.gain.setTargetAtTime(0, now, 0.03);
+      else if (skidLoose && skidHard) {
         skidLoose.gain.gain.setTargetAtTime(!hardSkid ? 0.09 * skidVol : 0, now, 0.03);
         skidHard.gain.gain.setTargetAtTime(hardSkid ? (b.surface === 'ice' ? 0.05 : 0.17) * skidVol : 0, now, 0.03);
         for (const l of [skidLoose, skidHard]) l.src.playbackRate.setTargetAtTime(0.75 + 0.45 * Math.min(1, speed / 9), now, 0.1);
@@ -638,13 +659,14 @@ export function createSound() {
       grit.gain.setTargetAtTime(rolling && (stones || snowy) ? 1 : 0, now, 0.01);
       if (stones && rolling) {
         const [perM, lo, hi, len, gv] = stones, kitted = has('crunch_' + b.surface);
-        const per = (kitted ? CRUNCHES[b.surface] : perM) * speed * (b.skid ? 2.5 : 1);
+        const per = (kitted ? CRUNCHES[b.surface] : perM) * speed * (b.skid && !skidReal ? 2.5 : 1);
         if (gritNext < now) gritNext = now + rnd(0, 0.02);
         for (; gritNext < ahead; gritNext += rnd(0.3, 1.7) / per) {
           const v = gv * rnd(0.3, 1) * Math.min(1, 0.4 + speed / 8) * (b.skid ? 1.4 : 1);
           if (!kitted || !crunchAt(gritNext, b.surface, v * 0.85, 0.05, grit)) grain(gritNext, lo, hi, len * rnd(0.6, 1.4), v * GROUND, { to: grit });
         }
       }
+      if (rolling && speed > 3 && (b.surface === 'gravel' || b.surface === 'dirt') && Math.random() < speed * dt / (b.surface === 'gravel' ? 70 : 400)) near('stone_ping', rnd(0.4, 1), { rate: rnd(0.9, 1.15), pan: rnd(-0.2, 0.2) });   // a small stone flicked up at the down tube
       // Snow lying on the trail (winter, seasons.js) packs under the tyres with a squeaky crunch.
       if (snowy && rolling && has('crunch_snow')) {
         if (snowNext < now) snowNext = now + rnd(0, 0.02);
@@ -664,7 +686,7 @@ export function createSound() {
         }
       }
       // A hop or a launch: the tyres unload with a soft pop as the bike leaves the ground.
-      if (wasGrounded && !b.grounded && b.vy > 1.2 && has('hop')) play(pick('hop'), now, { rate: rnd(0.9, 1.1), vol: 0.06 + 0.04 * Math.min(1, b.vy / 4), wet: 0.08 });
+      if (wasGrounded && !b.grounded && b.vy > 1.2 && !near('hop_up', 0.6 + 0.4 * Math.min(1, b.vy / 4)) && has('hop')) play(pick('hop'), now, { rate: rnd(0.9, 1.1), vol: 0.06 + 0.04 * Math.min(1, b.vy / 4), wet: 0.08 });
       wasGrounded = b.grounded;
 
       // Water: splashing grains and the odd bubble while wading; a big splash going in.
@@ -704,14 +726,26 @@ export function createSound() {
 
       // Brakes: every brake rubs, more the harder it is pulled. Glazed pads also squeal: the pitch
       // wanders and climbs with speed, and a light pull makes it stutter.
-      const pull = b.grounded && speed > 1 ? Math.max(input.brake || 0, input.front || 0, input.rear || 0) : 0;
+      const hand = tune.brakeless ? 0 : Math.max(input.brake || 0, input.front || 0, input.rear || 0), wetPads = (b.wet || 0) > 0.3;
+      if (!pulled && hand > 0.12) { pulled = 1; pullFrom = now; pullTop = speed; if (now > pullCool) near('brake_lever_pull', 0.6 + 0.4 * hand); pullCool = now + 0.25; }
+      else if (pulled && hand < 0.06) { pulled = 0; if (now > pullCool) near('brake_lever_release'); pullCool = now + 0.15; }
+      if (pulled === 1 && hand > 0.6) { pulled = 2; if (now - pullFrom < 0.2 && speed > 2 && b.grounded && !tune.coaster) near(tune.disc ? 'brake_disc_grab' : 'brake_rim_grab', Math.min(1, speed / 8)); }
+      if (pulled && pullTop > 2.5 && speed < 0.4 && b.grounded) { pullTop = 0; near('brake_stop'); }                           // pulled up: the bike settles on its tyres
+      const pull = b.grounded && speed > 1 && !(tune.brakeless && !tune.coaster) ? Math.max(input.brake || 0, input.front || 0, input.rear || 0) : 0;
       // A wheel out of true brushes the pads once a turn, brakes on or not.
       rolled += speed * dt;                       // metres rolled; one turn of the wheel is about 2.1 m
       const brush = tune.rub > 0 && speed > 1 ? tune.rub * Math.max(0, Math.sin(rolled / 0.34)) ** 8 : 0;
       // The pads: rim brakes hiss broad and papery, beating with the wheel; discs are thinner and brighter with the
       // rotor's holes buzzing past (about 20 holes; the wheel turns once in 2.1 m). Wet rims grind and hiss more.
       const rub = pull * Math.min(1, speed / 8), wetRim = !tune.disc && (b.wet || 0) > 0.3 ? 1.6 : 1;
-      if (padRim && padDisc) {
+      // The recorded ones: light, or pressed hard, or wet. A locked wheel turns against no pads.
+      const pads = tune.coaster ? 'brake_coaster' : tune.disc ? 'brake_disc' : 'brake_rim', press2 = tune.coaster || wetPads ? 0 : clamp01((pull - 0.4) / 0.45), held = rub * (skidOn ? 0.35 : 1), at2 = { rate: 0.88 + 0.24 * Math.min(1, speed / 11), ease: 0.03 };
+      const soft = tune.coaster || !wetPads ? pads : pads + '_wet';
+      if (speed > 1) { rubs.load(soft); if (!tune.coaster) rubs.load(pads + '_hard'); }
+      const padReal = pull > 0 && rubs.ask(soft, held * Math.sqrt(1 - press2), at2);
+      if (padReal && press2) rubs.ask(pads + '_hard', held * Math.sqrt(press2), at2);
+      if (padReal) { for (const l of [padRim, padDisc]) l?.gain.gain.setTargetAtTime(l === padRim ? brush * 0.05 : 0, now, 0.01); scrub.gain.gain.setTargetAtTime(padRim ? 0 : brush * 0.05, now, 0.01); }
+      else if (padRim && padDisc) {
         padRim.gain.gain.setTargetAtTime(tune.disc ? brush * 0.05 : rub * 0.06 * wetRim + brush * 0.05, now, 0.01);
         padDisc.gain.gain.setTargetAtTime(tune.disc ? rub * 0.045 : 0, now, 0.01);
         padRim.src.playbackRate.setTargetAtTime(0.8 + 0.4 * Math.min(1, speed / 10), now, 0.1);
@@ -719,11 +753,12 @@ export function createSound() {
         scrub.gain.gain.setTargetAtTime(0, now, 0.01);
       } else scrub.gain.gain.setTargetAtTime(rub * 0.06 + brush * 0.05, now, 0.01);
       rotor.frequency.setTargetAtTime(Math.max(20, speed / 2.1 * 20), now, 0.05);
-      rotorGain.gain.setTargetAtTime(tune.disc ? rub * 0.004 : 0, now, 0.02);
+      rotorGain.gain.setTargetAtTime(tune.disc && !padReal ? rub * 0.004 : 0, now, 0.02);
       // Glazed pads squeal: a rim brake's lower, a rotor's a high, wavering howl.
       for (const osc of squeal) osc.frequency.setTargetAtTime((tune.disc ? 2700 + 300 * Math.sin(now * 7) : 1650) + speed * 35 + drift * 120, now, 0.03);
       const stutter = 1 - (1 - pull) * 0.5 * (1 + Math.sin(now * 170));
-      squealGain.gain.setTargetAtTime(tune.squeal && speed > 1.5 ? Math.sqrt(pull) * 0.022 * stutter : 0, now, 0.02);
+      if (tune.squeal && !tune.disc && pull > 0.25 && speed > 1.5 && now > squealAt && near('brake_rim_squeal', Math.sqrt(pull), { rate: rnd(0.94, 1.02) + 0.01 * speed, spread: 0 })) squealAt = now + rnd(0.75, 2.2);   // a honk, now and then
+      squealGain.gain.setTargetAtTime(tune.squeal && speed > 1.5 && !(squealAt && !tune.disc) ? Math.sqrt(pull) * 0.022 * stutter : 0, now, 0.02);
 
       // The drivetrain under power: the chain ticks over the teeth, at the rate they meet it; pushing hard, or worn, it is a
       // little louder and brighter, and a dry worn one squeaks once a turn until it gets some lube.
@@ -743,6 +778,7 @@ export function createSound() {
       // Freewheel: clicks whenever the bike rolls without pedalling (freehub.js), each hub its own. Starting to pedal again
       // after a coast catches the pawls with one louder clack.
       if ((tune.lever ?? null) !== leverKind) levers(tune.lever ?? null);
+      if (bikeIs !== tune) { if (bikeIs?.clicks !== tune.clicks || bikeIs?.cogset !== tune.cogset) forBike(ctx, tune.clicks, tune.cogset); bikeIs = tune; }
       if (coasting || (b.walking && speed > 0.6)) freehub.roll(hub, speed, far + 0.02); else freehub.quiet();
       if (coasting) coastFor += dt;
       else { if (input.pedal && coastFor > 0.3) freehub.catch(hub); coastFor = 0; }
@@ -825,6 +861,8 @@ export function createSound() {
     },
     tags(pan = 0, dist = 3) { if (ctx && has('rattle')) play(pick('rattle'), ctx.currentTime, { rate: rnd(1.7, 2.1), vol: 0.02 * Math.min(1, 3 / (dist + 1)), pan, wet: 0.05 }); },
 
+    // Every recording of the bike's fetched, for the tools that render without a clock to wait on (tools/soundride.html).
+    ready() { for (const k in ONCE) fetchTakes(ctx, k); return Promise.all([...new Set(Object.values(SKIDS)), 'skid_dirt_soft', 'skid_dirt_hard', 'skid_wood', 'skid_snow', 'skid_wet_pavement', 'brake_coaster', ...['rim', 'disc'].flatMap(k => ['', '_hard', '_wet'].map(q => `brake_${k}${q}`))].map(k => rubs.load(k))); },
     // What is around the bike, refreshed every half second by the game: open, 0 to 1, meadow rather than woods; lubed, whether
     // the chain is; birds, the kinds singing about here.
     setEnv(e) { Object.assign(env, e); },
@@ -845,34 +883,57 @@ export function createSound() {
     // 0 is a slow grind, where the chain skates over the teeth a few times before it drops. up: to a harder gear.
     shift(front, crisp, byHand, up = false) {
       if (!ctx) return;
+      covered = false;
       const push = front ? up : !up, key = 'lever_' + (push ? 'push' : 'let') + (front ? 'F' : 'R');
-      if (byHand && leverKind && has(key)) play(pick(key), ctx.currentTime, { rate: rnd(0.96, 1.04), vol: (front ? 0.5 : 0.42) * rnd(0.85, 1.05), pan: front ? -0.12 : 0.12, wet: 0.04 });
+      if (byHand && lever(front, push)) ;
+      else if (byHand && leverKind && has(key)) play(pick(key), ctx.currentTime, { rate: rnd(0.96, 1.04), vol: (front ? 0.5 : 0.42) * rnd(0.85, 1.05), pan: front ? -0.12 : 0.12, wet: 0.04 });
       else if (byHand && shifts.length) click(front ? 0.78 : 1, front ? 0.5 : 0.4);
       else if (byHand) blip({ freq: front ? 900 : 1700, to: front ? 300 : 750, len: 0.03, vol: 0.12 });
       if (crisp < 0.6) for (let i = 0, t = ctx.currentTime + 0.05, n = 2 + Math.round((0.6 - crisp) * 10); i < n; i++, t += rnd(0.03, 0.06))
         play(pick('cog'), t, { rate: rnd(1.2, 1.6), vol: 0.025 * rnd(0.6, 1), wet: 0.05 });
-      if (front) for (let i = 0, t = ctx.currentTime + 0.04; i < 6; i++, t += 0.025) grain(t, 2500, 5000, 0.03, 0.012, { q: 3 });   // the chain brushing the cage
+      if (front && !take(ctx, up ? 'front_climb' : 'front_drop')) for (let i = 0, t = ctx.currentTime + 0.04; i < 6; i++, t += 0.025) grain(t, 2500, 5000, 0.03, 0.012, { q: 3 });   // the chain brushing the cage
     },
     // The chain landing on the new cog or ring, when the shift finishes: riding up the ramps onto a bigger one, dropping
     // onto a smaller one (soundkit.js chainOn), with a bit of chain shiver after it.
     shiftLand(front, up = false) {
       if (!ctx) return;
+      if (covered) { covered = false; return; }
+      const set = bikeIs?.cogset ?? 'ramped';
+      if (!(bikeIs?.hubGears && !front) && (load && !front && near('shift_under_load', 1, { skip: 0.18 })
+        || near(front ? up ? 'front_climb' : 'front_drop' : up ? set === 'old' ? 'drop_old' : 'drop_ramped' : `climb_${set}`, 1, { pan: 0.08, skip: front && up ? 0.12 : !front && !up && set === 'wide' ? 0.22 : 0 }))) return;
       const t = ctx.currentTime, key = (front ? 'ring' : 'chain') + ((front ? up : !up) ? 'Up' : 'Down');
       if (has(key)) play(pick(key), t, { rate: rnd(0.95, 1.05), vol: front ? 0.14 : 0.1, pan: 0.08, wet: 0.1 });
       else play(pick(front ? 'ring' : 'cog'), t, { rate: rnd(0.92, 1.08), vol: front ? 0.11 : 0.075, wet: 0.1 });
       for (let i = 0, at = t + 0.02; i < 2; i++, at += rnd(0.02, 0.04)) play(pick('rattle'), at, { rate: rnd(0.7, 1), vol: 0.012, wet: 0 });
     },
+    // The lever moved with the chain standing still: the derailleur leans on it and waits. And then the first turn of the pedals, taking it over all at once:
+    // back and front are how many clicks were waiting (Finn, 2026-12-27: "when you start pedaling, it shifts into that").
+    shiftWait(front, up) {
+      if (!ctx) return;
+      const push = front ? up : !up;
+      if (!lever(front, push)) { this.shift(front, 1, true, up); return; }
+      near(`${front ? 'front' : 'rear'}_wait_${push ? 'pull' : 'release'}`, 1, { at: 0.07, pan: 0.05 });
+    },
+    shiftAfter(back, front) {
+      if (!ctx || !back || bikeIs?.hubGears || !near(front ? 'pedal_after_both' : Math.abs(back) > 1 ? 'pedal_after_many' : 'pedal_after_one', 1, { skip: 0.2, spread: 0.02 })) return;
+      covered = true;                        // the chain landing is in it
+    },
+    // The chain coming off on a hard landing, and going back on.
+    chainOff(back = false) { if (ctx) near(back ? 'chain_back_on' : 'chain_off'); },
+    onWood(yes) { woody = yes; },            // boards under the wheels: a bridge, a skinny
     land(hard = 0.5) {
       if (!ctx) return;
-      if (has('land')) {     // both tyres thumping down, the fork and headset knocking, the spokes ringing (soundkit.js)
+      const real = near(snowed ? 'land_snow' : woody && lastSurface === 'dirt' ? 'land_wood' : lastSurface === 'road' || lastSurface === 'rock' ? 'land_road' : hard < 0.3 ? 'land_soft' : hard < 0.7 ? 'land_mid' : 'land_big', 0.35 + 0.65 * hard, { rate: 1.03 - 0.08 * hard, wet: 0.1 });
+      if (real) ;
+      else if (has('land')) {     // both tyres thumping down, the fork and headset knocking, the spokes ringing (soundkit.js)
         const l = bank.land, i = Math.min(l.length - 1, Math.round(hard * (l.length - 1) + rnd(-1, 1)));
         play(l[Math.max(0, i)], ctx.currentTime, { rate: rnd(0.92, 1.06) - 0.08 * hard, vol: 0.2 + 0.35 * hard, wet: 0.12 });
       } else {
         blip({ type: 'sine', freq: 110, to: 45, len: 0.16, vol: 0.12 + 0.3 * hard, wet: 0.1 });   // the tyres and the rider's weight
         blip({ noise: true, freq: 900, len: 0.05, vol: 0.04 + 0.1 * hard });
       }
-      scatter(ctx.currentTime + 0.01, lastSurface, 4 + Math.round(8 * hard), 0.05 + 0.1 * hard);                                 // the ground giving under them
-      slap(ctx.currentTime + 0.01, 0.4 + 0.6 * hard);                                            // and everything loose on the bike
+      scatter(ctx.currentTime + 0.01, lastSurface, 4 + Math.round(8 * hard), (0.05 + 0.1 * hard) * (real ? 0.6 : 1));                                 // the ground giving under them
+      if (!real || hard > 0.6) slap(ctx.currentTime + 0.03, 0.4 + 0.6 * hard);                                            // and everything loose on the bike
     },
     // Everything that plays continuously fades out: called while a menu is open and the world is paused.
     // The world round you (ambient, above) goes on by itself.
@@ -889,13 +950,15 @@ export function createSound() {
     // The rim bottoming on a rock under a soft tyre: a ringing tink over a thud.
     rimStrike() {
       if (!ctx) return;
-      if (has('rimStrike')) { play(pick('rimStrike'), ctx.currentTime, { rate: rnd(0.95, 1.05), vol: 0.3, wet: 0.15 }); slap(ctx.currentTime + 0.01, 0.8); }
+      if (near('rim_ding')) ;
+      else if (has('rimStrike')) { play(pick('rimStrike'), ctx.currentTime, { rate: rnd(0.95, 1.05), vol: 0.3, wet: 0.15 }); slap(ctx.currentTime + 0.01, 0.8); }
       else this.bonk();
     },
     // Coming down on something to grind: the pedal's clack, and a steel rail rings after it.
     grindOn(kind) {
       if (!ctx) return;
       const steel = kind === 'rail' || kind === 'ledge';
+      if (kind === 'log' && near('ring_on_log')) return;
       if (has('pedalStrike')) play(pick('pedalStrike'), ctx.currentTime, { rate: steel ? rnd(1.05, 1.2) : rnd(0.7, 0.85), vol: 0.16, wet: 0.1 });
       if (steel) for (const [f, v] of [[640, 0.03], [1730, 0.02], [3380, 0.01]]) blip({ type: 'sine', freq: f * rnd(0.97, 1.03), len: kind === 'rail' ? 0.45 : 0.15, vol: v, wet: 0.2 });
       else if (has('knock')) play(pick('knock'), ctx.currentTime, { rate: kind === 'wall' ? 1.2 : 0.8, vol: 0.2, wet: 0.1 });
@@ -903,14 +966,15 @@ export function createSound() {
     // A pedal clipping the ground in a corner: alloy scraping stone.
     pedalStrike() {
       if (!ctx) return;
-      if (has('pedalStrike')) play(pick('pedalStrike'), ctx.currentTime, { rate: rnd(0.9, 1.1), vol: 0.2, pan: rnd(-0.3, 0.3), wet: 0.08 });
+      if (near('pedal_tap', 1, { pan: rnd(-0.3, 0.3) })) ;
+      else if (has('pedalStrike')) play(pick('pedalStrike'), ctx.currentTime, { rate: rnd(0.9, 1.1), vol: 0.2, pan: rnd(-0.3, 0.3), wet: 0.08 });
       else this.deadClick();
     },
     // A tyre going over a rock or root (physics.js's rockHit, about 0.05 to 0.3): a rubbery thunk, a rattle if it's sharp.
     // `give` is the tyre's (tune.js): fat and soft, it lands lower and duller with less of a rattle.
     rock(k = 0.1, give = 0.33) {
       if (!ctx || !has('knock')) return;
-      play(pick('knock'), ctx.currentTime, { rate: rnd(0.95, 1.2) * (1.12 - 0.36 * give), vol: Math.min(0.3, 0.05 + 0.8 * k), wet: 0.06 });
+      if (k > 0.15 || !near('root_bump', Math.min(1, 0.25 + 4 * k), { rate: rnd(0.95, 1.1) * (1.12 - 0.36 * give) })) play(pick('knock'), ctx.currentTime, { rate: rnd(0.95, 1.2) * (1.12 - 0.36 * give), vol: Math.min(0.3, 0.05 + 0.8 * k), wet: 0.06 });
       if (k > 0.15) slap(ctx.currentTime + 0.01, Math.min(1, k * 2) * (1.2 - 0.7 * give));
     },
     // A drawbridge (drawbridges.js), heard from as far off as vol says, 0 to 1: one stroke of its bell, its motor and gears turning (about a second
@@ -931,6 +995,7 @@ export function createSound() {
     },
     page() { blip({ noise: true, freq: 2600, len: 0.12, vol: 0.06 }); blip({ at: 0.13, type: 'sine', freq: 988, len: 0.18, vol: 0.08, wet: 0.2 }); },   // a leaf turned in the field guide
     tuneUp() {      // a ratchet, then a clean ping
+      if (ctx && near('barrel_adjust')) { near('torque_click', 1, { at: 0.4 }); return void blip({ type: 'sine', at: 1, freq: 1760, len: 0.5, vol: 0.08, wet: 0.2 }); }
       for (let i = 0; i < 7; i++) blip({ at: i * 0.07, noise: true, freq: 3000, len: 0.02, vol: 0.2 });
       blip({ type: 'sine', at: 0.55, freq: 1760, len: 0.5, vol: 0.15, wet: 0.2 });
     },
@@ -959,6 +1024,19 @@ export function createSound() {
     // Where the party's music is, as heard now: { beats, period (seconds) }, or null when there is none (the kendama circle keeps to it).
     partyBeat: () => ctx && partyOn ? { beats: (partyStep - (partyAt - ctx.currentTime) / (60 / 116 / 4)) / 4, period: 60 / 116 } : null,
     tone(o) { blip(o); },   // one plain sound, for the story's small things (src/second/): { type, freq, to, at, len, vol, noise, wet }
+    // Your own bell, by its part's id: each has its own recording, struck once.
+    ring(id, pitch) { if (!(ctx && BELLS[id] && near(BELLS[id], 1, { spread: 0.005, wet: 0.2 }))) this.bell(pitch); },
+    // In the workshop: a part fitted, by its slot; the wheels trued; the tyres pumped. Each cuts the one before it short.
+    fitted(slot, tape = false) {
+      const g = ctx && made(tape ? 'bar_tape' : FITTING[slot] ?? 'allen_turn', 1, { to: out, wet: 0.05 });
+      if (!g) return void this.clank();
+      fitted?.gain.setTargetAtTime(0, ctx.currentTime, 0.05); fitted = g;
+    },
+    trued() { this.fitted('rims'); },
+    pumpUp() { if (ctx && ctx.currentTime > pumpAt && near('pump_stroke')) pumpAt = ctx.currentTime + 0.6; },
+    // Shoes in and out of clip-in pedals; the bike leaned on something, laid down, picked up.
+    clip(out2 = false) { if (ctx) near(out2 ? 'clip_out' : 'clip_in'); },
+    parked(how) { if (!(ctx && near(how === 'tree' ? 'bike_lean' : how === 'up' ? 'bike_pick_up' : 'bike_lay')) && how === 'down') this.clank(); },
     bell(pitch = 2500) {   // a bicycle bell, struck twice: a ringing fundamental and its bright inharmonic partials (made here, no recording)
       for (const at of [0, 0.22]) {
         blip({ type: 'sine', at, freq: pitch, to: pitch * 0.995, len: 1.1, vol: 0.1, wet: 0.3 });
@@ -1150,7 +1228,8 @@ export function createSound() {
       else if (kind === 'snow') { for (let i = 0; i < 6; i++) grain(t + i * rnd(0.012, 0.02), 900, 2600, 0.05, 0.045 * k, { q: 2.2 }); heel(90, 50, 0.03); }
       else { const g = GRIT[kind] || GRIT.dirt; if (!scatter(t, kind, 5, 0.06 * k)) for (let i = 0; i < 4; i++) grain(t + i * 0.012, g[1] * 0.4, g[2] * 0.6, 0.05, 0.04 * k * (1 - i / 5), { q: 0.8 }); heel(120, 60, 0.05); }
     },
-    kickstand(up = false) {
+    kickstand(up = false, double = false) {
+      if (ctx && near(up ? 'kick_up' : double ? 'kick_double' : 'kick_down')) return;
       blip({ type: 'triangle', freq: up ? 1700 : 1300, to: up ? 1100 : 800, len: 0.05, vol: 0.14 });
       blip({ noise: true, freq: 3000, len: 0.02, vol: 0.08 });
       blip({ type: 'sine', at: 0.01, freq: up ? 2600 : 2300, to: 2200, len: 0.22, vol: 0.03 });   // the spring ringing
@@ -1234,7 +1313,7 @@ export function createSound() {
       const t = ctx.currentTime + 0.15, last = master;      // faded out, not cut off: a cut is a click
       last.gain.cancelScheduledValues(0); last.gain.setTargetAtTime(0, ctx.currentTime, 0.02);
       for (const s of going) s.stop(t);
-      setTimeout(() => last.disconnect(), 200); places.end(); maker?.terminate?.(); todo.length = 0; ctx = null; ended = true;
+      setTimeout(() => last.disconnect(), 200); places.end(); rubs.end(); maker?.terminate?.(); todo.length = 0; ctx = null; ended = true;
     },
     recordings: () => ({ shifts: shifts.length, rolls: Object.keys(roller.takes).length, chain: Object.keys(chainRun.takes).length, hub: FAMILIES.filter(k => freehub.takes[k]).length }),
   };

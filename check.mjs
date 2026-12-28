@@ -6327,6 +6327,15 @@ if (MAP_ID === 'homespoke') {
     expect(were > 0 && !alone.length, `the automatic shifted ${were} times and was felt ${alone.length}`);
     expect(rear.length === 1 && rear[0].weakMagnitude < 0.5 && rear[0].duration < 60, `a shift by hand should be one small tick, not ${JSON.stringify(rear)}`);
     expect(b.tune.rings.length < 2 || (front.length === 1 && front[0].strongMagnitude > rear[0].strongMagnitude), `a front shift felt as ${JSON.stringify(front)}`);
+    // Stopped, the lever is heard and felt as it moves, and the chain goes over at the first turn of the pedals with no second tick (Finn, 2026-12-27: "when you start pedaling, it shifts into that").
+    {
+      const said = [], loud = new Proxy(quiet, { get: (t, k) => /^shift(Wait|After)?$|^deadClick$/.test(k) ? (...a) => said.push(k) : t[k] });
+      const c = made(0, 0, 0, flat, tuneFor(STOCK)), S = createRiding({ bike: c, world: flat, sound: loud, settings: () => ({}), feel: () => feelOf({}), rumble: buzz }), on = (n, i) => { for (let k = 0; k < n; k++) { const at = { brake: 0, steer: 0, pedal: 0, ...i, ...(k ? { shift: 0 } : {}) }; S.step(at, 1 / 60); S.heard(at, 1 / 60, { pad }); } };
+      const rest = performance.now() + 60; while (performance.now() < rest);
+      c.auto = false; on(20, {}); felt.splice(0); said.splice(0); on(20, { shift: c.cog > 1 ? -1 : 1 });
+      const lever = `${said.splice(0)} ${felt.splice(0).length}`; on(90, { pedal: 1 }); const over = `${said.splice(0)} ${felt.splice(0).length}`;
+      expect(lever === 'shiftWait 1' && over === 'shiftAfter 0', `a gear picked while stopped: "${lever}" at the lever, "${over}" at the pedals`);
+    }
     const late = performance.now() + 60; while (performance.now() < late);
     buzz(pad, 0, 0.38, 35, true); const soon = performance.now() + 50; while (performance.now() < soon); buzz(pad, 0.8, 0.5, 140); buzz(pad, 0.5, 0.5, 90);
     expect(felt.length === 2, `a tick and then a landing: ${felt.length} felt, not 2`);
@@ -10631,11 +10640,13 @@ if (!process.env.MAP) {
   }
   {                           // the generated sounds (recorded.js): each file there, none left over, a loop that joins, a street only where there are houses
     const fs = await import('fs');
-    const { ONCE, PLACES, lapped } = await import('./src/recorded.js'), { streetAt } = await import('./src/earshot.js'), bad = [];
+    const { ONCE, PLACES, LEVER_TAKES, SKIDS, BELLS, FITTING, lapped } = await import('./src/recorded.js'), { streetAt } = await import('./src/earshot.js'), bad = [];
     const want = [...Object.entries(ONCE).flatMap(([k, [n]]) => n > 1 ? Array.from({ length: n }, (_, i) => `${k}_${String(i + 1).padStart(2, '0')}.mp3`) : [`${k}.mp3`]), ...Object.keys(PLACES).map(k => `${k}.mp3`)];
     const have = fs.readdirSync(new URL('sounds/made/', import.meta.url)).filter(f => f.endsWith('.mp3'));
     for (const f of want) if (!have.includes(f)) bad.push(`sounds/made/${f} is missing`);
     for (const f of have) if (!want.includes(f)) bad.push(`sounds/made/${f} is played by nothing`);
+    for (const k of [...Object.values(LEVER_TAKES).flat(), ...Object.values(BELLS), ...Object.values(FITTING)]) if (!ONCE[k]) bad.push(`${k} is asked for and is no sound`);
+    for (const k of Object.values(SKIDS)) if (!PLACES[k]) bad.push(`${k} is asked for and is no loop`);
     const wave = Float32Array.from({ length: 80000 }, (_, i) => Math.sin(i * 0.0137)), x = lapped(wave, 8000);
     if (Math.abs(x.at(-1) - x[0]) > 0.03) bad.push('a loop does not join its own start');
     const houses = n => Array.from({ length: n }, (_, i) => ({ x: i * 4, z: 0 }));
