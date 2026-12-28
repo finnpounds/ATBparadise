@@ -1,14 +1,14 @@
 # Made-up makers
 
-The world's own bike companies, what they call their parts, and how good each part is. The new names for the real parts are only on with `?brands` in the address until Finn says otherwise; the three makers with parts of
-their own and the six groupsets (the last two entries) are in the game for everybody.
+The world's own bike companies, what they call their parts, and how good each part is. On for everybody since 2026-12-28.
 
 - **Our own names for everything** (Finn, 2026-12-28: "the loot system is so awesome, but hilariously imbalanced and constantly using proprietary names. I think this is fun but what if ... we make all new
   names for all items and use that to deepen the loot system. more is better I love loot. I want tiers, lots of stuff for every item class, and to retain all the fun of the bike building experience. maybe have
   different companies, like real life, and different groupsets of different ages and all that, and also the full blue lug equivalents of accessories and such. like a hyper real version of atb building. could
-  really deepen the world, have factories and workshops for all the brands, collabs, the whole nine yards"). **Not live**: Finn has not yet seen the names or the tiers, and they show everywhere.
-  - **Switch**: `BRANDS` in `src/makers.js`, true with `?brands` in the address (`BRANDS=1` for node). Like anything after a `?` it has a save of its own. Off, everything is as it was: on 2026-12-28 what world.js,
-    venues.js, catalogue.js, completes.js and boxes.js export, 200 generations of drops, and the shelves were hashed on all 18 maps before and after, and none differed. To go live: make `BRANDS` true.
+  really deepen the world, have factories and workshops for all the brands, collabs, the whole nine yards"). **Live** since 2026-12-28 (Finn, 20:36Z, asked whether the made-up names go live: "yes. go for it.").
+  - **Switch**: `BRANDS` in `src/makers.js` is always on. `REALNAMES=1` turns it off for node only, to compare with before. Turning it on moved nothing: with and without, what world.js and venues.js hold on the whole land
+    was compared on all 18 maps on 2026-12-28, and only the eight makers' places (docs/trade.md), the plants under them and the drops' colors differ. The game with the real names and the old models is kept on Finn's Mac
+    (`Games/AltBike real names`, commit 934d8600), at Finn's wish.
   - **A name is one line.** `src/makers.js` has the makers (name, island, town, years, what they make, their story, their usual grade); `src/partnames.js` has a line a part, `id=New name*grade`. **Ids never change**, so saves,
     builds, share links and every rule of what fits are untouched. A new part needs a line there; check.mjs says so.
   - **How** (`src/brands.js`): `relabel` runs at the end of catalogue.js and gives each part `brand`, `name`, `by` (its maker's key), `grade`, and `real`, the maker it had. A rule that goes by the maker must ask `madeBy(p)`, not
@@ -16,15 +16,17 @@ their own and the six groupsets (the last two entries) are in the game for every
   - **Grades** (`GRADES`): Parts bin, Everyday, Good stuff, Heirloom, Unicorn. A grade sets the price (0.6, 1, 2, 4, 8 times), how often a drop is one (24, 41, 25, 8, 2 in 100), how fast it wears (1.3 down to 0.5) and the caps
     that come with a find. It never changes how a part rides: its own numbers do that. The cause of the imbalance: a price went by the slot and the wear alone, so every hub cost the same, and `rarity()` called every hub, rim and frame rare.
     All five sets of numbers are guesses nobody has played.
-  - **Collabs** (`COLLABS`): 24 parts from two makers, a shape already modelled (`looks`) in a colour nobody else gets. In the preview only; they are added to the lists last, and are `late`.
+  - **Collabs** (`COLLABS`): 24 parts from two makers, a shape already modelled (`looks`) in a colour nobody else gets. They are added to the lists last, and are `late`.
   - Names were looked up on the web against real bike brands on 2026-12-28 and the clashes changed (Fettle, Gnarwhal, Snaggletooth, Trigon, Molten, Tanuki). About 60 of the 94 were searched. That is not a trademark search.
-  - **Still real, or not done**: people's lines, the logbook, local quests and the told stories say real names; clothes, skis, boards, discs, kendamas, guns, rods, drinks; ids and comments in the code. PDOX, the bikes Finn has owned, and
-    real places wait on Finn. No maker has a building yet.
+  - **What people say** matches: talk, the local book, lessons, the riders' and ready-made bikes, and bike clothes say the new names. check.mjs fails when a line of talk in `src/` says a real bike maker's name. Finn's own old bikes are
+    renamed too (My Moondance, My Bedrock, My Flirtateür): Claude's call.
+  - **Still real**: PDOX, Harvard Square, the Fells and other real places; clothes that are not for cycling, skis, boards, discs, kendamas, guns, rods, camping things, drinks; ids and comments in the code.
+  - **Prices moved with the grades**: a complete bike at Wrenchberg Cycles was 196 to 277 caps and is 234 to 832, at the co-op 85 to 123 and now 90 to 467. A guess, not played.
   - **What still points at a real thing without its name**: the colored spokes, if Tizzy & Hush ever get them, and the paint fades: in general use. The frames that did (Threecorner's triangle, Celestino's sky color, the Lump's step-through
-    and brass edges, the Avalon's cream panels, the Dune's black and yellow) were reshaped or repainted on 2026-12-28, with `?brands` only (`RESHAPED` in brands.js; docs/world-frames.md).
+    and brass edges, the Avalon's cream panels, the Dune's black and yellow) were reshaped or repainted on 2026-12-28 (`RESHAPED` in brands.js; docs/world-frames.md).
 - **Three makers with a look of their own** (Finn, 2026-12-28: "what would you add?"; "one bike brand that's all drillium parts would be crazy"; "different design aesthetics throughout the different ones, and maybe there's ones of
   different eras, like the older stuff's all more like" silver and drilled; brands "like Paul and White Industries, where everything is like super cool and angular and distinctive, but also like a really nice accent piece on kind of
-  like an old bike"). 44 parts, in the game with or without `?brands`: `src/makerparts.js` is the data, `src/houses.js` draws what you know each maker by, and `partMesh.js` the clamps and bearings every such part has.
+  like an old bike"). 44 parts, `src/makerparts.js` is the data, `src/houses.js` draws what you know each maker by, and `partMesh.js` the clamps and bearings every such part has.
   - **Mostly Air** (Dropout, 1979): one person with one drill press. A part in every slot that can take holes, 5 to 100 g lighter each. They wear 1.6 times as fast as their grade says (`FRAIL` in brands.js), and a bike with ten
     drilled parts on it, anybody's, whistles from about 18 mph (`whistle` in tune.js, `flute` in sound.js; eight parts whistle faintly).
   - **Kitewright** (Clearanceville, 2014): flat facets, one broad chamfer, kite-shaped windows and one bright color down inside them, in seven colorways. Meant as the one new thing on an old silver bike.
@@ -41,7 +43,7 @@ their own and the six groupsets (the last two entries) are in the game for every
   - A part here has `by` from the start, `house` (who draws it), `grade` and `says`, a line of what is known about it, shown when you find it and on its card in the parts screen. No line in partnames.js: `relabel` passes it by.
   - **Guesses:** every number, how fast the drilled ones wear, the whistle's pitch and loudness. Nobody has ridden them or heard it.
 - **Six groupsets of our own** (Finn, 2026-12-28, 18:41Z: "more groupsets, one like paul, one that's like garbaruk, one that's like shimano xtr (that blue-ish pewter) and one that's like old shimano deerhead. and a sram type
-  groupset. grx as well. these are the inspirations for the dream world of bike parts I want, among others"). In the game with or without `?brands`. `src/setparts.js` is the data (parts, the boxes they come in, colors), `src/setlooks.js`
+  groupset. grx as well. these are the inspirations for the dream world of bike parts I want, among others").  `src/setparts.js` is the data (parts, the boxes they come in, colors), `src/setlooks.js`
   how each is drawn, in the same shape as a maker in houses.js, whose `HOUSES` they join. Drivetrain, and the brakes, hubs, rotors, pedals and small things that go with it.
   - **Rowlock**, Dottie Rae (Paul): 1x8 friction, silver plate with square shoulders, big slotted washers, one green stripe. Boat words. **Lace**, Koronka, a maker of its own (Garbaruk): 1x12, triangles cut out of everything, dyed.
     **Rainshadow**, Kitamori 1995 (XTR): 3x8, smooth blue-gray pewter, V-brakes. **Kamoshika**, Kitamori 1982 (Deerhead): 3x6 friction, polished, a serow's head engraved, the only Unicorns of the six. **Landslide**, Knurl (SRAM):

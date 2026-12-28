@@ -381,7 +381,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `tools/cups.mjs` | Finds where a far cup can hang or float on an island and prints its line for farcups.js. |
 | `src/wren.js`, `src/wrenMesh.js` | Where Wren is once all four islands of chapter four are told, how the repairs' story ends: wren.js the spots, the rules and every word, no rendering; wrenMesh.js her, the chairs, rods and tea, made by repairMesh.js. |
 | `src/workorder.js` | An order told as a list of steps (`steps(lender)`: look, fetch a tool, do the job, or just get there), the tools of the trade (`TRADE`, `state.trade`, rider save), and `clear`, a place for people to stand. No rendering. |
-| `src/makers.js` | The made-up bike companies (name, island, town, years, story, usual grade), the five grades, and the switch: only with `?brands` in the address. docs/makers.md. |
+| `src/makers.js` | The made-up bike companies (name, island, town, years, story, usual grade), the five grades and the switch, which is on. docs/makers.md. |
 | `src/makerparts.js` | The parts that only the made-up makers make: Mostly Air's, Kitewright's, Swann & Spooner's, Kitewright's colors, and the new kinds (hub gears, coasters, droppers, sprung posts and stems, fenders, cages, pumps, friction shifters, trailers). Data only. |
 | `src/setparts.js`, `src/setlooks.js` | The six groupsets of our own (Rowlock, Lace, Rainshadow, Kamoshika, Landslide, Towpath): the parts, boxes and colors; how each is drawn. docs/makers.md. |
 | `src/fitments.js` | Draws what bolts on round a frame: seatposts (droppers, sprung, linkage), fenders fitted to the tire, bottle cages, frame pumps, trailers. docs/parts.md. |
@@ -389,7 +389,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/houses.js` | How each of those makers' parts are drawn: the shapes you know the maker by. partMesh.js calls it. |
 | `src/partnames.js` | What each made-up maker calls its parts, a line a part, and how good each is. |
 | `src/brands.js` | Puts those names and grades on the catalogue, adds the collabs, reshapes the frames that still looked like the real bike they came from, and says what a grade does to price, wear and drops. |
-| `src/worldframes.js` | The world's own frames (only with `?brands`): each one's numbers, shape, the line under its name and two lines of lore; and tires for them. docs/world-frames.md. |
+| `src/worldframes.js` | The world's own frames: each one's numbers, shape, the line under its name and two lines of lore; and tires for them. docs/world-frames.md. |
 | `src/moretubes.js` | A frame's extra tubes (`look.more`): a straight one between two places on it, or a slim pair of rails back to the axle. bikeMesh.js draws with it. |
 | `src/loot.js` | What turns up when in a story game (`story(state)`): tiers, how good things get by island and chapter (`cap`), who sells what (`cut`, `lean`, `dealer`), what is in the boxes (`dress`), what a job gives (`PRIZES`) and what each tool opens at your bench (`can`). Outside a story game it does nothing. No rendering. |
 | `src/ownbars.js` | Handlebars you bend at home: the choices, `makeBars`, `bend`; kept in `state.myBars` and put in `PARTS.bars` through `addBars` (catalogue.js). No rendering. |

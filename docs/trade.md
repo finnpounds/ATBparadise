@@ -12,15 +12,14 @@ Finn, 2026-12-28: "It would be kind of cool if the shops had like lots of invent
 | Marginal Gains (Lucio) | Monte Cassetta | The race shop, in a stone barn. The newest there is, 1.6 times the price. |
 | New Old Stock (Tobiah) | The Big Ring | The collector's one small room. Two in five of what is there isn't for sale until you've been in on three deliveries (`shy`, `KNOWN`). |
 | Every co-op there was | everywhere | "The bins": 24 loose parts, worn, at about a third of the price. |
-| Red Ferrule (Sumi), Kitamori Works (Osamu), Little Temple (Kiku) | The Big Ring | With `?brands` only: colors and collabs; the one real factory; bells, one struck every 40 seconds. |
-| Dottie Rae (Dottie), Birchall & Daughters (Orla), Whetstone (Al), Apiary (Bertil), Grumble (Magda) | Wrenchberg, Loch Ring, Clearanceville, Old Chainstay, Driftless | With `?brands` only: brakes, saddles, cranks, hubs, frames. |
+| Red Ferrule (Sumi), Kitamori Works (Osamu), Little Temple (Kiku) | The Big Ring | Colors and collabs; the one real factory; bells, one struck every 40 seconds. |
+| Dottie Rae (Dottie), Birchall & Daughters (Orla), Whetstone (Al), Apiary (Bertil), Grumble (Magda) | Wrenchberg, Loch Ring, Clearanceville, Old Chainstay, Driftless | Brakes, saddles, cranks, hubs, frames. |
 
 A maker's shed sells only its own: **Made here** (new, a little under shop price; thirty at a time if it makes more than forty), **Seconds** (up to four a delivery at 0.45, each with what is wrong with it, and every third delivery one with your name on it, free) and **Have one made** (half as much again, yours at once, then seen going through the machines in about 15 seconds). What was made for you, and what is a second, is remembered by part (`state.made`) and shown where the part is fitted.
 
 ## Rules
 
-- A made-up maker's place only shows with `BRANDS` (makers.js), like the names, until Finn says yes to them. The shops with no maker's name are there for everybody.
-- Saves count workshops by position. `layTrade` adds to the end: those for everybody first, then the makers'. So a shop for everybody added later moves the makers' on by one: harmless while `?brands` is only a look, but once it is live, new places go last whatever they are.
+- **Saves count workshops by position**, and all eleven places are live since 2026-12-28, the makers' last. So whatever comes next goes after all of them, whoever it is for (`SPOTS` in trade.js).
 - Laid last of all (`layTrade`, main.js and check.mjs), in Explore only, no dice; nothing placed moves. `tools/tradespots.mjs` finds a place: level, by a road, off trails, water, golf, footpaths and what else was laid.
 - Their WORKSHOPS entries are `late`: main.js puts no yard round them, trading.js does all of it.
 - A part added to the catalogue is on these shelves the day it fits a line in `shopkinds.js`; a maker's new part is in its shed at once. A new kind of part needs a line of its own there: seatposts, fenders, bottles, pumps and trailers got theirs the day they came (most at Slow Boat, droppers at Marginal Gains, old ones at New Old Stock, colored ones at Red Ferrule).
@@ -28,7 +27,7 @@ A maker's shed sells only its own: **Made here** (new, a little under shop price
 - After dark: names glow a little, one lantern on a short post by the way in, gold light on the grass in front ("for lighting at night, think swedish/danish hygge", Finn, 2026-12-28). No white, nothing above head height.
 - The upturned fishing boat Slow Boat was drawn as first is the glasshouse's on Loch Ring now: one hull in the game.
 - One mesh each, drawn within 520 m; stock is hung when you come near, 4 ms a frame, and taken down when you leave.
-- `check.mjs` rides into every one, and checks the stock. What a maker makes is only there with the names, so check that with `BRANDS=1 MAP=wheelhouse node check.mjs`.
+- `check.mjs` rides into every one, and checks the stock. What a maker makes is only there with the names, so check one with `MAP=wheelhouse node check.mjs`.
 
 ## Not judged by Finn yet
 
