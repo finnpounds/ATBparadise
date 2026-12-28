@@ -324,7 +324,11 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/mountruns.js`, `src/mountgames.js` | The target runs ridden with something up. mountruns.js, no drawing: finding a course on any map (`courses`), medals (`result`), the finish (`over`), what each gives (`PRIZE`). mountgames.js: the flags, targets, count, clock, records, and the race through all five mounts. |
 | `src/mountmatch.js`, `src/mountpaint.js`, `src/mountbots.js` | Paintball from the saddle, the boat, skis or a wing: the rules and the riders, no drawing (`createMountMatch`); the balls, splats, score and mask; the other riders' bodies and mounts. |
 | `src/towers.js` | The lookout towers you climb on foot: each kind's stairs, landings, top and rails as floors and stops, in its own metres (`KINDS`; `BUILT` for one that is a building). No rendering; world.js puts them on the ground (`layTowers`, `TOWERS`), sightMesh.js draws the same ones, check.mjs climbs them. |
-| `src/teleport.js` | The teleport disc with no drawing: whether you have it (`hasTeleport`, always for now), where there is room to stand by where a disc stopped (`landAt`), whether you are still on the scout's line (`onLine`). activities.js runs it. |
+| `src/teleport.js` | The teleport disc with no drawing: whether you have it (`hasTeleport`: a 150 ft throw in Explore, always in the stories), bending it in the air (`steer`), where there is room to stand by where a disc stopped (`landAt`), whether you are still on the scout's line (`onLine`). activities.js runs it. |
+| `src/thingtrees.js` | The small skill trees of the things you use, as data: what each skill asks, what it unlocks, whether it is lit. |
+| `src/bikemagic.js` | What the bike's small tree unlocks: a second hop, riding on light, crossing water. Rules only, on top of the physics. |
+| `src/bikemagicMesh.js` | Those drawn, and the flowers behind the wheels. |
+| `src/thingview.js` | Those trees drawn, as a second page of the skill tree screen. |
 | `src/views.js` | Which view you see from, on the bike (`rideFirst`) and off it (`footFirst`): two settings. |
 | `src/people.js` | People by the trails, placed beside sprint gates: buyers who want a kind of bike from the build book, Mo the racer, Pete and his lost saddlebag. No rendering. |
 | `src/garage.js` | Your garage: whole bikes kept with their parts, swapped out, sold to the people who want them, and the photo wall. No rendering. |
