@@ -30,8 +30,12 @@ if (!process.env.MAP) {
   const ID = process.env.MAP, { wholeLand } = await import('./wholeland.mjs'), { world, HERDS, LAIRS } = await wholeLand({ but: ['layModern'] }); HERDS.LAIRS ??= LAIRS;
   const { KIND, placed } = await import('../src/modern.js'), { holds } = await import('./holds.mjs'), { onRun } = await import('../src/pistes.js'), { YEAR_PLACES } = await import('../src/year/places.js'), { KEEP } = await import('./waykeep.mjs');
   const H = await holds(world, HERDS), say = (...a) => console.log(`${ID}:`, ...a); world.feetAt(null);
+  // The footpaths and the short cuts worn in the grass, which are only drawn and so are in no list of trails.
+  const worn = [...(await import('../src/hikes.js')).treads(), ...(await import('../src/ways.js')).wayTreads(), ...(await import('../src/hobbyTowns.js')).hobbyWays(), ...(await import('../src/toproads.js')).topWays()]; for (const { half, pts } of worn) for (let i = 0; i + 1 < pts.length; i += 2) H.hold(pts[i], pts[i + 1], half + 1.4);
   // Story mode's own places: nothing of ours within sight of a scene's middle, or right by a ride.
   const story = [...Object.values(YEAR_PLACES[ID] ?? {}).flatMap(r => r.route ? r.route.map(([x, z]) => [x, z, 30]) : Number.isFinite(r.x) ? [[r.x, r.z, 60]] : []), ...(KEEP[ID] ?? []).map(([x, z, r]) => [x, z, r + 30])].filter(q => q.every(Number.isFinite));
+  // And the light rooms (lightspots.js), which want the country round them empty; the rides through them less so.
+  const LIGHTS = await import('../src/lightspots.js').then(q => q.LIGHTS, () => ({})); for (const l of LIGHTS[ID] ?? []) if (l.at) { for (let i = 0; i + 1 < l.at.length; i += 8) story.push([l.at[i], l.at[i + 1], 25]); } else story.push([l.x, l.z, 60]);
   const C = 2, N = Math.ceil(2 * world.HALF / C), memo = new Int8Array(N * N);          // one square: 1 free, 2 not
   const free = (x, z) => {
     const i = Math.floor((x + world.HALF) / C), j = Math.floor((z + world.HALF) / C); if (i < 8 || j < 8 || i >= N - 8 || j >= N - 8) return false; const k = j * N + i;
@@ -61,13 +65,15 @@ if (!process.env.MAP) {
       const w0 = at(way.at[0] + way.out[0] * 1.2, way.at[1] + way.out[1] * 1.2), q1 = [tx + nx * half * 0.4, tz + nz * half * 0.4], long = Math.hypot(w0[0] - q1[0], w0[1] - q1[1]), m = Math.ceil(long / 2.5);
       for (let q = 0; q <= m; q++) { const X = q1[0] + (w0[0] - q1[0]) * q / m, Z = q1[1] + (w0[1] - q1[1]) * q / m, h = bare(X, Z); if (Math.hypot(X - tx, Z - tz) > half + 3.4 && q < m - 1 && !free(X, Z)) return null; if (last !== null) steep = Math.max(steep, Math.abs(h - last) / (long / m)); last = h; lane.push(Math.round(X * 10) / 10, Math.round(Z * 10) / 10); }
       if (steep > 0.2) return null;
+    } else {      // (umbrellas have no floor to come up onto: theirs ends in under the three of them)
+      const q0 = [tx + nx * half * 0.4, tz + nz * half * 0.4], q1 = at(-2.4, -1), m = Math.ceil(Math.hypot(q1[0] - q0[0], q1[1] - q0[1]) / 2.5); for (let q = 0; q <= m; q++) lane.push(Math.round((q0[0] + (q1[0] - q0[0]) * q / m) * 10) / 10, Math.round((q0[1] + (q1[1] - q0[1]) * q / m) * 10) / 10);
     }
     const M = placed(world, { k, x, z, a, n }); if (M.ways.some(w => w.drop > w.L * 0.32 + 0.05 || w.L > 5.5)) return null;       // (every way off it comes down to the ground)
     // How good: seen from along the trail, a view of its own, few trees to come out but some behind it.
     let seen = 0; for (const far of [40, 80, 130, 190]) for (const dir of [-1, 1]) { let j = i, g = 0; while (g < far && j + dir * 2 >= 0 && j + dir * 2 + 1 < p.pts.length) { g += Math.hypot(p.pts[j + dir * 2] - p.pts[j], p.pts[j + dir * 2 + 1] - p.pts[j + 1]); j += dir * 2; } if (g >= far * 0.8 && sees(p.pts[j], p.pts[j + 1], bare(p.pts[j], p.pts[j + 1]) + 1.7, mx, mz, M.y + 3)) { let trees = 0; const X = p.pts[j], Z = p.pts[j + 1]; for (let t = 0.1; t < 0.9; t += Math.min(0.15, 6 / far)) trees += treesIn(X + (mx - X) * t, Z + (mz - Z) * t, 2.5); seen += Math.max(0, 1 - trees / 5); } }
     const trees = treesIn(mx, mz, R); let home = Infinity; for (const b of world.BUILDINGS) home = Math.min(home, Math.hypot(b.x - mx, b.z - mz)); if (home < R + 9) return null;
     const round = treesIn(mx, mz, R + 20) - trees;
-    return { k, x: Math.round(x * 10) / 10, z: Math.round(z * 10) / 10, a: Math.round(a * 1000) / 1000, n, ...(way && { lane }), mx, mz, at, y: M.y, p: p.name, seen, home, trees, fall: high - low, good: seen * 0.5 - trees * 0.12 + Math.min(round, 8) * 0.12 - (high - low) * 0.6 - steep * 4 - gap * 0.02 + (/road|gravel|paved|brick/.test(p.surface) ? 0.6 : 0) };
+    return { k, x: Math.round(x * 10) / 10, z: Math.round(z * 10) / 10, a: Math.round(a * 1000) / 1000, n, lane, mx, mz, at, y: M.y, p: p.name, seen, home, trees, fall: high - low, good: seen * 0.5 - trees * 0.12 + Math.min(round, 8) * 0.12 - (high - low) * 0.6 - steep * 4 - gap * 0.02 + (/road|gravel|paved|brick/.test(p.surface) ? 0.6 : 0) };
   }
   const view = (at, y) => { let sum = 0; for (let t = -1; t <= 1.01; t += 0.5) for (const far of [35, 80, 160]) sum += Math.max(-0.5, Math.min(1, (y + 1.6 - bare(...at(Math.sin(t) * far, -Math.cos(t) * far))) / far * 5)); return sum / 15; };
   // Every place along every trail, a step apart.
