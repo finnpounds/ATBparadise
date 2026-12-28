@@ -114,7 +114,7 @@ export const WORLD_FRAMES = [
     lore: ['Forty people say they saw it win at the north shore. Nobody has the results.', 'The fork is straight and stiff and built like a gate. It is the only part anybody remembers.'],
     kit: { ...SILVER, hubs: 'phil-wood-touring-135', bars: 'velo-orange-tourist', tyres: 'ritchey-z-max', saddle: 'selle-san-marco-rolls' } }),
   F('rain-barrel', 'drainpipe', 'Rain Barrel', 1990, 3, { ...HILL, wheel: '26', size: '21"', stack: 0.565, reach: 0.42, seatTube: 0.53, seatAngle: 72, headAngle: 70, headTube: 0.17, drop: 0.042, chainstay: 0.44, bbDrop: 0.028, rake: 0.046, steerer: 1, threaded: true, metal: 'aluminium', plus: true, color: 0x3f7f63, fat: 1.55, kg: 1.9, spring: 1,
-    look: { joins: 'smooth', scheme: 'solid', crown: true, ink: 0xf2ecd8, words: ['DRAINPIPE'], wordsAt: 0.55 },
+    look: { joins: 'smooth', scheme: 'solid', crown: true, straightFork: true, stout: 1.6, ink: 0xf2ecd8, words: ['DRAINPIPE'], wordsAt: 0.55 },
     says: 'Tubes as fat as your arm. Put your ear on it and you can hear the trail.',
     lore: ['The first ones were made from what was left over after a job on a roof. That is what the roofer says.', 'Fat tires were the cure for how stiff it was. Then everybody liked the cure.'],
     kit: { ...SILVER, hubs: 'phil-wood-touring-135', bars: 'velo-orange-klunker', tyres: 'world-pie-town', rims: 'velocity-cliffhanger-silver' } }),

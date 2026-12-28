@@ -38,6 +38,7 @@ Frames of our own. Only with `?brands` in the address until Finn says otherwise,
   real bikes are drawn again as their made-up makers' own, with the makers on. The old models, their numbers and real names are saved on Finn's Mac, and here they are what is drawn with the makers off.
   - **One style a maker** (`HOUSE` in `src/ownframes.js`): Threecorner's small corner triangle, Archway's arch over the back tire, Ferris Dahl's stripes, Grumble's straight fork and throat brace, Fogline's paint going pale at the top,
     Thistledown's long stays and cream panels, Dry Wash's bent down tube, and so on. A frame's own line (`OWN`) has its color and what it does differently; what is said of it is in `src/frametales.js`.
+  - **Drainpipe's forks** (Finn, the same day, of the first pictures: "chunkier forks on the drainpipe builds"): `stout` in a frame's look makes the blades and crown that many times fatter, and stands them out from the tire to match. 1.6 on all three.
   - **Shape**: flat top tubes and short forks, as Finn asked of the Open Face. The seat tube follows from how flat the top tube is, and the head tube is as long as the widest tire lets it be.
   - **What must not break**: ids, wheel size, brakes, axle spacing and steerer are as they were, and every tire and rim that went on a frame before still goes on (about 30,000 pairs compared, old against new, 2026-12-28). A bike somebody
     owns looks and rides differently; it does not come apart.
