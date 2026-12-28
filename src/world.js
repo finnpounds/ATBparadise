@@ -991,8 +991,8 @@ export function onFloor(x, z, margin = 0) {
   for (const f of FLOOR_AT?.get(floorKey(x, z)) ?? NONE) if (offFloor(f, x, z) <= margin && !beneath(floorTop(f, x, z), f)) return f;
   return null;
 }
-// Boards, or a lift station's floor: nothing grows there (meadow.js, flowers.js, plants.js).
-export const underFloor = (x, z) => onDeck(x, z) || !!onFloor(x, z, 0.1);
+// Boards, or a lift station's floor: nothing grows there (meadow.js, flowers.js, plants.js), wherever you are standing when it is asked: from the bottom of a hill the floors up it count too.
+export const underFloor = (x, z) => onDeck(x, z) || !!onFloor(x, z, 0.1) || !!FLOOR_AT?.get(floorKey(x, z))?.some(f => !f.over && offFloor(f, x, z) <= 0.1);
 // deck: false gives the ground under a covered bridge or a skinny rather than its deck (the terrain is drawn that way).
 // berms: false gives it without them, null without them or the jumps (what a berm is graded on).
 export function height(x, z, deck = true, berms = true) {
