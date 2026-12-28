@@ -76,7 +76,7 @@ const money = n => '$' + n.toLocaleString('en-US');
 // f: the frame (catalogue.js); rec: its record in state.papers; grail: one of world.GRAILS; condition: 0 to 1.
 export function papers(f, rec = {}, grail = false, condition = 1) {
   const r = rng((rec.seed ?? 0) ^ hash(f.id)), made = f.year ?? 2000, now = Math.max(made, +(rec.date ?? '').slice(0, 4) || 2026);
-  const yy = String(made).slice(2), builder = BUILDERS.includes(f.brand);
+  const yy = String(made).slice(2), builder = BUILDERS.includes(madeBy(f));
   const serial = builder ? `${yy}-${String(100 + Math.floor(r() * 900)).padStart(4, '0')}`
     : `${String.fromCharCode(65 + r() * 26 | 0)}${String.fromCharCode(65 + r() * 26 | 0)}${String(Math.floor(r() * 9e6) + 1e6)}`;
   const where = builder && r() < 0.5 ? 'on the left dropout' : pick(r, ['under the bottom bracket', 'under the bottom bracket', 'on the head tube, under the badge']);

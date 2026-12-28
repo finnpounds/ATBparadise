@@ -9,6 +9,8 @@ import { MAP_ID } from './maps.js';
 import { LOCALS, inBack } from './localbook.js';
 import { cut, cutBoxes, dealer, lean } from './loot.js';
 import { quest } from './pay.js';
+import { madeBy } from './makers.js';
+import { dearer, wears } from './brands.js';
 
 export const RESTOCK = 4000;        // metres ridden between restocks of every shelf, bin and notice board
 export const KIT_PRICE = 8, LUBE_PRICE = 4;   // caps
@@ -113,8 +115,9 @@ export const restock = state => Math.floor(state.odo / RESTOCK);   // how many r
 // What a workshop sells: its specialties, with Drivetrain and Brakes meaning all of their parts.
 export const sells = shop => WORKSHOPS[shop].sells.flatMap(slotsIn).filter(s => !BAGS.slice(1).includes(s));   // racks and bags are all one list, sold as cargo
 // (racks and bags in the other places cost as cargo does)
-export const price = (slot, condition) => Math.max(1, Math.round((BASE[slot] ?? BASE[TWIN[slot]]) * (0.4 + 0.6 * condition)));
-export const tradeIn = (slot, condition) => Math.max(1, Math.round(price(slot, condition) * 0.4));
+// id: the part, for its grade (brands.js), which counts only with ?brands in the address.
+export const price = (slot, condition, id) => Math.max(1, Math.round((BASE[slot] ?? BASE[TWIN[slot]]) * dearer(id) * (0.4 + 0.6 * condition)));
+export const tradeIn = (slot, condition, id) => Math.max(1, Math.round(price(slot, condition, id) * 0.4));
 
 // The co-op and the bike shop (Finn, 2026-12-18): the co-op in town sells used parts from before 2000 (and the undated
 // odds and ends), worn and cheap; the bike shop across the street sells new parts from 2005 on, and the classics that
@@ -177,7 +180,7 @@ const kindOf = shop => KINDS[WORKSHOPS[shop].kind];
 const suits = (slot, p) => !(slot === 'pedals' && clipless(p));
 const stock = (shop, slot) => PARTS[slot].filter(p => p.id !== 'none' && !p.base && !p.bling && !p.custom && suits(slot, p) && here(slot, p) && (!kindOf(shop) || kindOf(shop).fits(p)));
 const plain = slot => PARTS[slot].filter(p => !p.base && !p.bling && !p.custom && suits(slot, p) && (p.id === 'none' || here(slot, p)));   // the iced-out frame is never sold
-export const charge = (shop, slot, condition, mark = kindOf(shop)?.mark ?? 1) => Math.max(1, Math.round(price(slot, condition) * mark));
+export const charge = (shop, slot, condition, mark = kindOf(shop)?.mark ?? 1, id) => Math.max(1, Math.round(price(slot, condition, id) * mark));
 const shedSlots = shop => sells(shop).filter(slot => !['light', 'headlamp', 'brakeHousing', 'shiftHousing'].includes(slot) && plain(slot).some(p => p.id !== 'none'));   // lights are on their own rack, housing on its spools
 export const bentOf = shop => {
   const W = WORKSHOPS[shop];
@@ -204,7 +207,7 @@ export function shelf(shop, state) {
     const id = colourway(slot, part.id, roll() * 97), key = `${restock(state)}-${shop}-${slot}-${part.id}`;
     if (part.id === 'none' || part.id in state.owned[slot] || id in state.owned[slot] || state.bought.includes(key) || out.some(o => o.key === key)) return false;
     condition = Math.round(Math.min(1, condition) * 100) / 100;
-    out.push({ key, slot, id, condition, price: charge(shop, slot, condition, mark), dept: deptOf(slot) });
+    out.push({ key, slot, id, condition, price: charge(shop, slot, condition, mark, id), dept: deptOf(slot) });
     return true;
   };
   if (FLOOR[W.kind]) {
@@ -247,8 +250,8 @@ export function shelf(shop, state) {
 export function dealt(shop, state) {
   const D = dealer(state, shop);
   if (!D?.open(state)) return [];
-  const turn = restock(state), all = PARTS.frame.filter(p => p.brand === D.brand && !p.base && !(p.id in state.owned.frame));
-  return all.map((p, i) => all[(i + turn) % all.length]).map(p => ({ key: `${turn}-${shop}-dealt-${p.id}`, slot: 'frame', id: p.id, condition: 1, price: charge(shop, 'frame', 1) })).filter(o => !state.bought.includes(o.key)).slice(0, 3);
+  const turn = restock(state), all = PARTS.frame.filter(p => madeBy(p) === D.brand && !p.base && !(p.id in state.owned.frame));
+  return all.map((p, i) => all[(i + turn) % all.length]).map(p => ({ key: `${turn}-${shop}-dealt-${p.id}`, slot: 'frame', id: p.id, condition: 1, price: charge(shop, 'frame', 1, undefined, p.id) })).filter(o => !state.bought.includes(o.key)).slice(0, 3);
 }
 
 // Boxed groupsets at the bike shop: two new ones a restock, of those you don't already have every part of. A box
@@ -260,7 +263,7 @@ export function groupsets(shop, state) {
   for (let tries = 0; out.length < 2 && tries < 20 && boxes.length; tries++) {
     const g = from(boxes, roll), key = `${restock(state)}-${shop}-drivetrain-${g.id}`;
     if (state.bought.includes(key) || out.some(o => o.key === key)) continue;
-    out.push({ key, slot: 'drivetrain', id: g.id, condition: 1, price: Math.round(0.8 * Object.entries(g.parts).reduce((n, [slot]) => n + charge(shop, slot, 1), 0)) });
+    out.push({ key, slot: 'drivetrain', id: g.id, condition: 1, price: Math.round(0.8 * Object.entries(g.parts).reduce((n, [slot, id]) => n + charge(shop, slot, 1, undefined, id), 0)) });
   }
   return out;
 }
@@ -301,7 +304,7 @@ export function lightRack(shop, state) {
     const [slot, p] = from(rack, roll), key = `${restock(state)}-${shop}-${slot}-${p.id}`;
     if (state.bought.includes(key) || out.some(o => o.key === key)) continue;
     const condition = Math.round((K ? K.condition(roll) : 0.7 + roll() * 0.3) * 100) / 100;
-    out.push({ key, slot, id: p.id, condition, price: charge(shop, slot, condition) });
+    out.push({ key, slot, id: p.id, condition, price: charge(shop, slot, condition, undefined, p.id) });
   }
   return out;
 }
@@ -315,10 +318,10 @@ export function brakeRack(shop, state) {
   for (let tries = 0; out.filter(o => o.slot === 'brakes').length < 2 && tries < 20 && pool.length; tries++) {
     const b = from(pool, roll), id = colourway('brakes', b.id, roll() * 97), key = `${restock(state)}-${shop}-brakes-${id}`;
     if (state.bought.includes(key) || out.some(o => o.key === key)) continue;
-    out.push({ key, slot: 'brakes', id, condition: 1, price: charge(shop, 'brakes', 1) });
+    out.push({ key, slot: 'brakes', id, condition: 1, price: charge(shop, 'brakes', 1, undefined, id) });
     const lever = cut(state, shop, 'levers', PARTS.levers.filter(q => q.hose === b.hose && !q.base && !(q.id in state.owned.levers))).sort((a, c) => (c.year ?? 0) - (a.year ?? 0))[0];
     const lkey = lever && `${restock(state)}-${shop}-levers-${lever.id}`;
-    if (lever && !state.bought.includes(lkey) && !out.some(o => o.key === lkey)) out.push({ key: lkey, slot: 'levers', id: lever.id, condition: 1, price: charge(shop, 'levers', 1) });
+    if (lever && !state.bought.includes(lkey) && !out.some(o => o.key === lkey)) out.push({ key: lkey, slot: 'levers', id: lever.id, condition: 1, price: charge(shop, 'levers', 1, undefined, lever.id) });
   }
   return out;
 }
@@ -336,7 +339,7 @@ export function backRoom(shop, state) {
     const slot = slots[tries % slots.length], p = from(pool.filter(q => q[0] === slot), roll)[1], key = `${restock(state)}-${shop}-back-${slot}-${p.id}`;
     if (state.bought.includes(key) || out.some(o => o.key === key)) continue;
     const condition = Math.round((0.75 + roll() * 0.25) * 100) / 100;
-    out.push({ key, slot, id: p.id, condition, price: charge(shop, slot, condition, 1.2) });
+    out.push({ key, slot, id: p.id, condition, price: charge(shop, slot, condition, 1.2, p.id) });
   }
   return out;
 }
@@ -378,7 +381,7 @@ export function wear(state, metres, { braking = 0, skidding = false, surface = '
   if (state.free) return;
   const rub = (slot, perKm) => {
     const id = state.build[slot];
-    if (id in state.owned[slot]) state.owned[slot][id] = Math.max(0.15, state.owned[slot][id] - perKm * metres / 1000);
+    if (id in state.owned[slot]) state.owned[slot][id] = Math.max(0.15, state.owned[slot][id] - perKm * wears(id) * metres / 1000);
   };
   const grit = surface === 'mud' || surface === 'water' ? 3 : surface === 'road' ? 0.7 : 1;
   const oil = state.lubed > 0 ? 0.3 : 1;

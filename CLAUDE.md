@@ -69,6 +69,7 @@ This file is loaded into every session, so it holds only what every change needs
 | [weather-adventures](docs/weather-adventures.md) | Homespoke's low tide road, frozen lake, snow day, fireflies, and how high the morning cloud lies. |
 | [cozy](docs/cozy.md) | Homespoke's sauna, balloon, night market, rain bar, phone box and leaf piles; its small places to do something at, the outdoor movie and tiny radio, Domino Street. |
 | [parts](docs/parts.md) | Frames, wheels, drivetrain, brakes, cables, stems, tyres, colours, framebuilding, paint: the rules and the catalogue. |
+| [makers](docs/makers.md) | The made-up bike companies, part names and loot grades (`?brands`, not live). |
 | [bike-looks](docs/bike-looks.md) | Making bikes and parts look like the real ones. Looks only, for the most part. |
 | [garage-shops](docs/garage-shops.md) | Workshops, shelves, parts runs, complete bikes, the stand and frame pile at home, frame papers, sharing, looking at other people's bikes. |
 | [finds-bags](docs/finds-bags.md) | Stashes, drops, the ruler, racks and bags, what you carry, mail home, unlimited inventory. |
