@@ -34,7 +34,7 @@ export function rockShape() {
 // What makes it beautiful is the shore's outline, its colours, the sky and the ripples, so those are kept whole, and the
 // mirror saves on what ripples hide: near ground in 2 m squares instead of 1 m, tree trunks without their end caps (`plainer`).
 // What the water shows when it isn't the land as it is (Standing Water): shows is what LIGHT.wlOther is while its picture is drawn, null for the usual.
-export const BELOW = { shows: null, alone: false, turn: null };       // alone: not you, nor your bike, in a puddle; turn(true), turn(false): called before its picture is drawn and after, for a story whose other side has lights and an hour of its own (year/thaw.js)
+export const BELOW = { shows: null, alone: false, turn: null };       // alone: not you, nor your bike, in a puddle; turn(true, pool), turn(false, pool), no pool for the sea: called before its picture is drawn and after, for a story whose other side has lights and an hour of its own (year/thaw.js)
 export const MIRROR = 3;
 const NEAR = 160, REACH = 220, WOODS = 340, SCALE = 1 / 3, MARGIN = 1.1, CLEAR = new THREE.Color(), POOL = 16, POOL_REACH = 80;
 export function reflections(renderer, scene, camera, sheets, waterMat, on, farLand, lights, land, houses) {
@@ -207,7 +207,7 @@ export function reflections(renderer, scene, camera, sheets, waterMat, on, farLa
     const light = [];                         // your bike by the coarser triangles its shadow is drawn with (coarse.js)
     for (const b of mine) b.traverse(o => { const g = o.geometry; if (g?.userData.shade && !g.index) { g.index = g.userData.shade; light.push(g); } });
     s.children = cast;
-    BELOW.turn?.(true); renderer.setRenderTarget(target); render(s, mirror); renderer.setRenderTarget(was); BELOW.turn?.(false);
+    BELOW.turn?.(true, pool); renderer.setRenderTarget(target); render(s, mirror); renderer.setRenderTarget(was); BELOW.turn?.(false, pool);
     for (const g of light) g.index = null;
     s.children = all;
     cast.forEach((o, i) => { if (full[i]) o.geometry = full[i]; });

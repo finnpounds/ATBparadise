@@ -217,6 +217,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/year/sides.js` | The same thirteen as they are played, the counter for them, and the news that somebody will teach you. |
 | `src/year/sketch.js` | Wren's drawings: what is in front of you, drawn in pencil. |
 | `src/year/shelf.js` | The things you get for what you do besides: an island's nine for the string along the top of your tree, the rest for the shelf by your shed. |
+| `src/year/snowjobs.js` | Five of Wrenchberg's side jobs in Story mode: the lamp that went out in June, the sled race, snowballs at cans, a fish with Otto, the cocoa. |
 | `src/year/finn.js` | Finn, the horse on Little Ringham's platform: his stable, the ride home, the whistle, and that he won't step in a puddle. |
 | `src/year/learn.js`, `src/year/teachers.js` | The skill tree in Story mode: who teaches which branch and from when; how they look and what they ride. |
 | `src/treethings.js` | The 64 things that hang in the tree in place of apples (`things` in school.js and treeview.js). |
@@ -228,7 +229,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/year/flood.js` | A sheet of still water over a street or a town, with the other half of the year in it: the first evening's street and the thaw. |
 | `src/year/street.js` | The street under water on Story mode's first evening, and the drain you clear (docs/story-water.md). |
 | `src/year/rules.js` | The last page of the book: how the water works, drawn a piece more after each chapter (docs/story-mode.md). |
-| `src/year/harbor.js` | Last summer's fireworks in the harbor at New Year, and Wren in the boat, in the water's reflection only (docs/story-mode.md). |
+| `src/year/harbor.js` | Last summer's fireworks in the water on the bridge at New Year, and Wren watching them, in the water's reflection only (docs/story-mode.md). |
 | `src/year/weld.js` | Welding: a crack and its bead, sparks, the torch that follows your stick. |
 | `src/year/bridge.js` | New Year's Eve on Little Ringham: the drawbridge welded and wound up, the boat let out, first across. |
 | `src/year/asked.js` | Standing Water's chapter four (`src/water/asked.js`) as Story mode has it. |

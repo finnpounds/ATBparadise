@@ -379,6 +379,12 @@ export async function playWorld(host, guest = null) {
     try { if (S.dark) yield* S.fade(0, 0.8); yield* run(); yield* S.fade(1, 0.6); }
     finally { free = S.quiet = false; goal = D.last = null; D.extras(); state.settings.daynight = false; document.body.classList.add('second'); host.game(false); D.dress(state.build); D.buttons(null); camSet = false; S.dark = 1; }
   };
+  // A small scene in the middle of a free stretch: run has the frames, and then the game is yours again where the bike was put (D.place).
+  D.aside = function* (run) {
+    const g = goal; yield* S.fade(1, 0.35); free = S.quiet = false; document.body.classList.add('second'); host.game(false); D.show('none'); S.dark = 1; for (const id of ['shift', 'power', 'legs']) document.getElementById(id)?.style.setProperty('visibility', 'hidden');
+    yield* run(); yield* S.fade(1, 0.4);
+    D.hush(); D.show('none'); D.buttons(null); S.hint(); S.wide(false); near(false); document.getElementById('touch')?.style.removeProperty('display'); free = S.quiet = true; document.body.classList.remove('second'); host.game(true); input.done(); goal = g; yield* S.fade(0, 0.5);
+  };
   // The lost glove (glove.js), on a post a little way along from where he is, beside the nearest road; or at { x, z, face } if a scene says.
   D.glove = (at = null) => {
     const g = S.add(onPost()); let p = at;
