@@ -3,6 +3,7 @@
 // colours, plain shapes, painted windows. All of it is cut into squares CHUNK metres wide, so that what is out of sight costs nothing, and each square is three
 // meshes: the ground, what is painted on the streets, and the houses. The windows are painted by the material and not built, which is what keeps the houses cheap.
 import * as THREE from 'three';
+import { HYGGE, ROOM } from './hygge.js';
 import { PIT, KERB, cityRing, standing, LEFT_OUT } from './city.js';
 import { landmarks } from './squareLandmarks.js';
 import { shopfronts, shopLit } from './squareShops.js';
@@ -73,7 +74,7 @@ function pools(CITY) {
 const patched = (mat, key, vert, frag) => {
   mat.onBeforeCompile = function (s, renderer) {
     THREE.Material.prototype.onBeforeCompile.call(this, s, renderer);        // sky.js gives every material the light there, the mist and the haze
-    Object.assign(s.uniforms, U);
+    Object.assign(s.uniforms, U, HYGGE);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + vert[0]).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + vert[1]);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float sqNight, sqSnow; uniform vec3 sqGrass; uniform sampler2D sqPools; uniform vec4 sqBox;\n' + frag[0]).replace('#include <color_fragment>', '#include <color_fragment>\n' + frag[1]).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + (frag[2] ?? ''));
   };
@@ -91,7 +92,7 @@ const groundMaterial = () => patched(new THREE.MeshLambertMaterial({ vertexColor
   'totalEmissiveRadiance += (diffuseColor.rgb + .02) * vec3(1., .72, .42) * texture2D(sqPools, (vAt - sqBox.xy) / sqBox.zw).r * smoothstep(.2, .75, sqNight) * .75;']);
 // The houses. wall: metres along the wall and up it, how long it is, how high; how: metres from floor to floor, what kind of house, its dice, the shade of its shopfront.
 // Kinds: 0 plain (no windows), 1 a house, 2 a brick college hall, 3 shops with rooms over them, 4 concrete and glass, 5 a hall with tall windows.
-const houseMaterial = far => patched(new THREE.MeshLambertMaterial({ vertexColors: true }), far ? 'sqFar' : 'sqHouse', ['attribute vec4 wall, how; varying vec4 vWall; flat varying vec4 vHow; varying float vUp; varying vec2 vAt; varying float vLow;', 'vLow = 1. - smoothstep(22., 27., position.y); vWall = wall; vHow = how; vUp = normal.y; vAt = position.xz + normal.xz * 1.5;' + (far ? 'transformed.y -= 45. * (1. - smoothstep(.85, .98, distance(position.xz, cameraPosition.xz) / wlFar.z));' : '')], [SOFT + 'varying vec4 vWall; flat varying vec4 vHow; varying float vUp; varying vec2 vAt; varying float vLow; vec3 sqGlow = vec3(0.);', `
+const houseMaterial = far => patched(new THREE.MeshLambertMaterial({ vertexColors: true }), far ? 'sqFar' : 'sqHouse', ['attribute vec4 wall, how; varying vec4 vWall; flat varying vec4 vHow; varying float vUp; varying vec2 vAt; varying float vLow;', 'vLow = 1. - smoothstep(22., 27., position.y); vWall = wall; vHow = how; vUp = normal.y; vAt = position.xz + normal.xz * 1.5;' + (far ? 'transformed.y -= 45. * (1. - smoothstep(.85, .98, distance(position.xz, cameraPosition.xz) / wlFar.z));' : '')], [ROOM + SOFT + 'varying vec4 vWall; flat varying vec4 vHow; varying float vUp; varying vec2 vAt; varying float vLow; vec3 sqGlow = vec3(0.);', `
   if (vHow.y > .5) {
     float u = vWall.x, v = vWall.y, W = vWall.z, H = vWall.w, sh = vHow.x, kd = vHow.y, seed = vHow.z, au = max(fwidth(u) * .6, .002), av = max(fwidth(v) * .6, .002);
     vec3 trim = kd > 3.5 && kd < 4.5 ? vec3(.62, .60, .55) : vec3(.88, .85, .77), glass = vec3(.13, .19, .23);
@@ -103,10 +104,9 @@ const houseMaterial = far => patched(new THREE.MeshLambertMaterial({ vertexColor
     float bars = max(sqIn(x, -.035, .035, au), sqIn(y, (y0 + y1) * .5 - .04, (y0 + y1) * .5 + .04, av)) * step(kd, 3.5);
     float sheen = .75 + .5 * sqH(vec2(k, f) + seed) + .35 * smoothstep(-.1, .1, (x / hw) + (y - y1) * .9 + .6);
     float lit = step(.52, dice) * smoothstep(.35, .7, sqNight);
-    vec3 warm = mix(vec3(1., .46, .14), vec3(1., .62, .28), sqH(vec2(f, k) + seed * 3.));
     diffuseColor.rgb = mix(diffuseColor.rgb, trim, wide);
     diffuseColor.rgb = mix(diffuseColor.rgb, mix(glass * sheen, trim, bars), win);
-    sqGlow += warm * lit * win * (1. - bars) * (.45 + .4 * sqH(vec2(k + 3., f) + seed));
+    if (win * lit > 0.) sqGlow += hyRoom(vec2((x + hw) / (2. * hw), (y - y0) / (y1 - y0)), vec2(min(140., hw * 200.), floor((y1 - y0) * 50.) * 256. + floor(sqH(vec2(k + 3., f) + seed) * 250.))) * lit * win * (1. - bars) * .95;      // a room with a lamp in it (hygge.js)
     if (kd > 5.5) {                                                                // a shopfront by itself (squareShops.js): a stall riser, big panes, a door, a painted board over it
       float m = max(2., floor(W / 2.3)), sw = W / m, c = floor(u / sw), sx = (u / sw - c - .5) * sw, door = 1. - step(.5, abs(c - floor(m * fract(seed * 7.3))));
       vec3 paint = vec3(fract(vHow.w), fract(vHow.w * 256.), fract(vHow.w * 65536.));
@@ -285,7 +285,7 @@ export function buildSquare({ CITY, height, CROSSINGS, deckAt, BUILDINGS, mirror
   for (const l of C.fence) { const r = cityRing(l); let s = 0; for (let i = 0; i + 3 < r.length; i += 2) { const L = Math.hypot(r[i + 2] - r[i], r[i + 3] - r[i + 1]), y0 = high(r[i], r[i + 1]), y1 = high(r[i + 2], r[i + 3]); of(r[i], r[i + 1]).fence.quad([r[i], y0, r[i + 1]], [r[i + 2], y1, r[i + 3]], [r[i + 2], y1 + 1.95, r[i + 3]], [r[i], y0 + 1.95, r[i + 1]], 0x2b2d30, null, [[s, 0], [s + L, 0], [s + L, 1.95], [s, 1.95]]); s += L; } }
   for (const l of C.hedge) { const r = cityRing(l); for (let i = 0; i + 3 < r.length; i += 2) { const L = Math.hypot(r[i + 2] - r[i], r[i + 3] - r[i + 1]), x = (r[i] + r[i + 2]) / 2, z = (r[i + 1] + r[i + 3]) / 2; if (L > 0.3) of(x, z).house.box(x, high(x, z) - 0.1, z, 0.8, 1.05, L, Math.atan2(r[i + 2] - r[i], r[i + 3] - r[i + 1]), 0x4f7a3f); } }
   // Lamps: a black post, a lantern that lights at dusk.
-  for (const [x, z] of C.lamps) { const y = high(x, z) - 0.05, to = of(x, z).house; to.box(x, y, z, 0.26, 0.5, 0.26, 0, 0x26282b); to.box(x, y + 0.5, z, 0.11, 3.1, 0.11, 0.78, 0x26282b); to.box(x, y + 3.6, z, 0.36, 0.5, 0.36, 0, 0xf4e6c0, null, [1.1, 0, 0, 0]); to.box(x, y + 4.1, z, 0.46, 0.14, 0.46, 0, 0x26282b); }
+  for (const [x, z] of C.lamps) { const y = high(x, z) - 0.05, to = of(x, z).house; to.box(x, y, z, 0.26, 0.5, 0.26, 0, 0x26282b); to.box(x, y + 0.5, z, 0.11, 3.1, 0.11, 0.78, 0x26282b); to.box(x, y + 3.6, z, 0.36, 0.5, 0.36, 0, 0xffc878, null, [1.1, 0, 0, 0]); to.box(x, y + 4.1, z, 0.46, 0.14, 0.46, 0, 0x26282b); }
   furniture({ C, high, of });
   pools(CITY);
   const signs = shopfronts({ CITY, high, of, BUILDINGS });
