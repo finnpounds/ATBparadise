@@ -577,3 +577,6 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `tools/feetcheck.mjs` | For check.mjs: both soles flat and still on the deck in every move on every board, and skis that run where they point while skating. |
 | `tools/boardcheck.mjs` | Rides the longboard for check.mjs: top speeds, each kind of slide, wobbles, a whole run on both sets of wheels. |
 | `src/unspeckle.js` | Keeps Safari's privacy noise from putting coloured dots in the glows: each canvas goes to WebGL by way of getImageData there. First import of `main.js` and `boarding.js`. |
+| `src/gardens.js` | The gardens: where each is, what grows in it, what is said, and `layGardens`, which lays them last. No drawing. |
+| `src/gardensMesh.js` | The same drawn and put to work: the plants baked once a season, lamps, butterflies, the hoops' bells, the rain, the people. |
+| `tools/gardenwalk.mjs` | Walks and rides every garden, looks for gaps in walls, and asks that something is out in each bed. `MAP=tutorial node tools/gardenwalk.mjs`; check.mjs runs it. |
