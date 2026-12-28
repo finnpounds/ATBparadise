@@ -11,6 +11,7 @@
 import * as THREE from 'three';
 import { turned, box, ball, rod, loft, put, discX, strap, isFine } from './partMesh.js';
 import { cut, outline, smooth, circle, poly, along } from './houses.js';
+import { smoothRows } from './perches.js';
 
 export const v = (x, y, z) => new THREE.Vector3(x, y, z), TAU = Math.PI * 2, DARK = 0x1c1c1e, STEEL = 0x8d9096, BRIGHT = 0xe2e5ea, GOLD = 0xc2a25c, PALE = 0xb4bfcb;
 const at2 = (a, r, q = 0) => [Math.cos(a) * r - Math.sin(a) * q, Math.sin(a) * r + Math.cos(a) * q];
@@ -28,11 +29,12 @@ const eyes = () => [-1, 1].map(e => circle(e * 0.25, 0.02, 0.085, 8)), NOSE = [[
 const head = (g, M, size, plane, at, turn = 0, ink = 0x2a2c31) => { const c = Math.cos(turn) * size, s = Math.sin(turn) * size, q = p => p.map(([x, y]) => [x * c - y * s, x * s + y * c]); cut(g, M(ink), q(SEROW), 0.0006, 0.0001, plane, at, [...eyes(), NOSE].map(q)); };
 const bent = (o, at, x0 = 0.006) => { const q = o.geometry.attributes.position; for (let i = 0; i < q.count; i++) { const t = Math.max(0, Math.min(1, (q.getX(i) - x0) / (at(1).x - x0))); q.setY(i, q.getY(i) + at(t).y); } o.geometry.computeVertexNormals(); return o; };
 // A flat bar lever's blade cut from plate: row [how far down it, half its width], holes the same with a side: [[t, k], …].
-export const blade = (g, m, at, row, t, b, holes = []) => {
+export const blade = (g, m, at, rows, t, b, holes = []) => {
+  const row = rows.flatMap(([u, h], i) => { const q = rows[i + 1]; if (!q) return [[u, h]]; const n = Math.max(1, Math.round((q[0] - u) * (isFine() ? 22 : 8))); return Array.from({ length: n }, (_, k) => [u + (q[0] - u) * k / n, h + (q[1] - h) * k / n]); });      // enough of them to follow the bend
   const P = (u, k) => { const p = at(u), q = at(u + 0.01), dx = q.x - p.x, dz = q.z - p.z, l = Math.hypot(dx, dz); return [p.x - dz / l * k, p.z + dx / l * k]; };
   return bent(cut(g, m, [...row.map(([u, h]) => P(u, h)), ...row.map(([u, h]) => P(u, -h)).reverse()], t, b, 'xz', [0, 0, 0], holes.map(h => h.map(([u, k]) => P(u, k))), 2), at);
 };
-export const smoothBlade = (g, m, at, row) => loft(g, m, row.map(([t, w, h]) => [at(t), w, h]), v(0, 0, 1), 2.3, 14, 0.5);
+export const smoothBlade = (g, m, at, row) => smoothRows(g, m, at, row);
 export const upright = pts => pts.map(([a, b]) => [b, a]);                    // crankset counts its bolts round from the top, at2 from the front
 // Spider arms out to the bolt circle as one plate, w half wide at the root and tip.
 export const spider = (g, m, { x, outer, arms }, w0, w1, t, b, waist = 0.8) => { const pts = []; for (let k = 0; k < arms; k++) { const a = k / arms * TAU + 0.3, r0 = w0 / Math.tan(Math.PI / arms) * 1.02; pts.push(at2(a, r0, -w0), at2(a, (r0 + outer) / 2, -(w0 + w1) / 2 * waist), at2(a, outer, -w1)); for (let j = 1; j < 6; j++) { const q = -Math.PI / 2 + j / 6 * Math.PI; pts.push(at2(a, outer + Math.cos(q) * w1, Math.sin(q) * w1)); } pts.push(at2(a, outer, w1), at2(a, (r0 + outer) / 2, (w0 + w1) / 2 * waist), at2(a, r0, w0)); } cut(g, m, upright(pts), t, b, 'yz', [x, 0, 0], [], 3); };
@@ -148,7 +150,6 @@ export const SETS = {
     small: 0x4a4d53,                                                        // the little cogs stay steel
     cog(g, { M, color, teeth, x, TOOTH }) { const r1 = teeth * TOOTH - 0.0118; cut(g, M(color), circle(0, 0, r1 + 0.0004, 44), 0.0017, 0.0002, 'yz', [x, 0, 0], [circle(0, 0, 0.0165, 18), ...(r1 > 0.044 ? [...lace(0.0195, 0.0375, 8, 0.0024), ...lace(0.0405, r1 - 0.0015, 12, 0.0022)] : lace(0.0195, r1 - 0.0015, 8, 0.0024))]); },
     pod(g, o) { trigger(g, o, [[-0.0165, -0.012], [-0.009, -0.0185], [0.011, -0.0175], [0.0165, -0.008], [0.0145, 0.0145], [0.004, 0.0195], [-0.0125, 0.0155]], { holes: [[[-0.0105, -0.009], [0.0085, -0.0115], [-0.0065, 0.0035]], [[0.0105, -0.006], [0.0098, 0.0105], [-0.003, 0.0045]], [[-0.0085, 0.0075], [0.006, 0.0125], [-0.0035, 0.0142]]], b: 0.0014 }); },
-    vents: ({ r1, r2 }) => lace(r1, r2 - 0.0005, 9, 0.0032),
     neck({ g, c, at, top, neck, down }) {
       const P = (t, k) => { const q = at(top.clone().lerp(neck, t), down, k); return [q.z, q.y]; };
       cut(g, c, [P(0, -0.0185), P(0.36, -0.0185), P(0.95, -0.0148), P(1.03, 0), P(0.95, 0.0148), P(0.36, 0.0185), P(0, 0.0185)], 0.032, 0.003, 'yz', [0, 0, 0], [[P(0.34, 0.0125), P(0.62, 0.0108), P(0.36, -0.0065)], [P(0.72, 0.0098), P(0.46, -0.0108), P(0.8, -0.009)]], 3);
@@ -237,7 +238,6 @@ export const SETS = {
       cut(g, M(part.accent), [[-0.0056, 0.0505], [-0.0014, 0.0465], [0.0048, c - 0.038], [0.0014, c - 0.033]], 0.004, 0.0002, 'yz');
     },
     cog(g, { M, color, teeth, x, TOOTH }) { const r1 = teeth * TOOTH - 0.0118, n = r1 > 0.05 ? 14 : 10; cut(g, M(color), circle(0, 0, r1 + 0.0004, 40), 0.0017, 0.0002, 'yz', [x, 0, 0], [circle(0, 0, 0.0165, 18), ...Array.from({ length: n }, (_, k) => { const a = k / n * TAU, d = TAU / n * 0.6, l = Math.min(0.5, (r1 - 0.02) * 16); return [at2(a, 0.0205), at2(a + d, 0.0205), at2(a + d + l, r1 - 0.0016), at2(a + l, r1 - 0.0016)]; })]); },
-    vents: ({ r1, r2 }) => Array.from({ length: 9 }, (_, k) => { const a = k / 9 * TAU; return [at2(a, r1), at2(a + 0.36, r1 + 0.001), at2(a + 0.92, r2 - 0.001), at2(a + 0.4, r2)]; }),
     pod(g, o) { trigger(g, o, [[-0.0175, -0.0145], [0.0095, -0.0195], [0.0175, -0.011], [0.0148, 0.0135], [0.0065, 0.0205], [-0.0155, 0.0125]], { holes: [[[-0.0085, -0.013], [-0.0045, -0.0138], [0.0062, 0.0142], [0.0022, 0.015]]], cover: o.M(0x33353a), b: 0.0026, soft: 4 }); },
     blade(g, { M, part, c, at }) { blade(g, c, at, [[0, 0.0104], [0.1, 0.0112], [0.42, 0.0072], [0.9, 0.0076], [1, 0.004]], 0.0076, 0.0022, [[[0.26, -0.0042], [0.32, 0.0004], [0.72, 0.003], [0.66, -0.001]]]); blade(g, M(part.accent), at, [[0.26, 0.0044], [0.7, 0.0032]], 0.0022, 0.0003); },
     caliper(k, { M, part, y }) { for (const e of [-1, 1]) for (const z of [-0.011, 0.001, 0.013]) box(k, M(part.accent), [0.0008, 0.013, 0.0024], [e * 0.0152, y + 0.001, z], [0.42, 0, 0]); },
