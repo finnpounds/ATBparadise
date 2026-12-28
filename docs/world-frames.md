@@ -34,5 +34,12 @@ Frames of our own. Only with `?brands` in the address until Finn says otherwise,
     counter you roll up to on it (`hello` in shopkeep.js, one visit in three). Nobody on the trail talks about them yet. All the words are Claude's.
   - **To add one**: a line in worldframes.js with a new id at the end of the list, a maker that exists (one that is not in `MAKERS` leaves the frame out), `says`, two `lore` and a `kit`. check.mjs asks for the words, a name of its own and
     room for a tire, and puts the kit together.
-- **Frames that still looked like the real bike they came from** (2026-12-28), with `?brands` only: `RESHAPED` in brands.js. Threecorner's third triangle is up at the head tube, not at the seat; the Anello is peach; the Avalon is light with dark
-  panels; the Lump has a lump in its top tube instead of the step-through and brass edges; the Dune is sand and sea green. Without `?brands` all five are as they were.
+- **The full re-do** (Finn, 2026-12-28: "I think I want to go for the full parts and frames re-do. keep all the old models and their (real life) names somewhere on this computer so I can use them if I want."): the 104 frames that came from
+  real bikes are drawn again as their made-up makers' own, with the makers on. The old models, their numbers and real names are saved on Finn's Mac, and here they are what is drawn with the makers off.
+  - **One style a maker** (`HOUSE` in `src/ownframes.js`): Threecorner's small corner triangle, Archway's arch over the back tire, Ferris Dahl's stripes, Grumble's straight fork and throat brace, Fogline's paint going pale at the top,
+    Thistledown's long stays and cream panels, Dry Wash's bent down tube, and so on. A frame's own line (`OWN`) has its color and what it does differently; what is said of it is in `src/frametales.js`.
+  - **Shape**: flat top tubes and short forks, as Finn asked of the Open Face. The seat tube follows from how flat the top tube is, and the head tube is as long as the widest tire lets it be.
+  - **What must not break**: ids, wheel size, brakes, axle spacing and steerer are as they were, and every tire and rim that went on a frame before still goes on (about 30,000 pairs compared, old against new, 2026-12-28). A bike somebody
+    owns looks and rides differently; it does not come apart.
+  - **A guess, unfelt**: every angle and length. They change how these frames ride, all in the middle of what was there before.
+  - Cargo bikes, 20" bikes and the iced-out one keep their old geometry, with new paint. The two-maker frames (`COLLABS` in brands.js) are copies of the new ones.

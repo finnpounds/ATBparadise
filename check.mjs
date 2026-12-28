@@ -1380,6 +1380,12 @@ if (!process.env.MAP) {
   const [shown, tight] = JSON.parse(told.stdout || '[0,["nothing: it would not load"]]');
   console.log(`The world's own frames: ${WORLD_FRAMES.length} drawn, ${shown} with a maker to sell them.`);
   expect(!dumb.length && !tight.length && shown && !PARTS.frame.some(f => !BRANDS && WORLD_FRAMES.includes(f)), `the world's own frames: something missing on ${dumb.map(f => f.name).join(', ') || 'none'}; no room for a tire in ${tight.join(', ') || 'none'}`);
+  // The frames that came from real bikes, drawn again as our own (ownframes.js): with the makers on every one has a shape, a line and two bits of lore of its own, and still room for a tire.
+  const redrawn = `import { PARTS } from './src/catalogue.js'; import { room } from './src/geometry.js'; const on = PARTS.frame.filter(f => !f.id.startsWith('w-') && !f.with);
+    const said = on.flatMap(f => [f.says, ...(f.lore ?? [])]); console.log(JSON.stringify([on.length, said.length - new Set(said).size, on.filter(f => !f.look?.fresh || !f.says || f.lore?.length !== 2 || !(room(f) >= (f.wheel === '700c' ? 28 : 48))).map(f => f.id)]))`;
+  const [own, twice, left] = JSON.parse(spawnSync('node', ['--input-type=module', '-e', redrawn], { env: { ...process.env, BRANDS: '1' }, encoding: 'utf8' }).stdout || '[0,0,["it did not run"]]');
+  console.log(`Frames drawn again as our own: ${own}.`);
+  expect(own && !twice && !left.length, `frames drawn again: ${twice} lines said twice; something missing on ${left.join(', ') || 'none'}`);
 }
 
 // Shops: every workshop has a shelf in its specialty, a free bin and jobs; wear and lube behave.

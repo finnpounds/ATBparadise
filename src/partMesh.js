@@ -2033,7 +2033,7 @@ const FRAMELOOK = {
   'rivendell-platypus': { joins: 'lugs', scheme: 'panels', second: 0xeee4c8, band: null, windows: true, step: 0.49, level: true, lowStays: 0.18, words: ['PLATYPUS'], wordsAt: 0.58, ink: 0xeee4c8, serif: 0x2c3560 },
 };
 export function frameLook(f) {
-  const own = { ...FRAMELOOK[f.id], ...f.look };   // a frame built at the framebuilder carries its own look
+  const own = f.look?.fresh ? f.look : { ...FRAMELOOK[f.id], ...f.look };   // a frame built at the framebuilder carries its own look; a fresh one (ownframes.js) has nothing left of the real bike's
   return { ...own, joins: own.joins ?? 'tig', scheme: own.scheme ?? 'solid', second: own.second ?? 0xffffff, lug: own.lug,
     dropout: own.dropout ?? ((f.year ?? 2000) < 2000 ? 'forged' : 'plate'), bosses: { down: 1, top: 0, fork: 0, ...own.bosses } };
 }
