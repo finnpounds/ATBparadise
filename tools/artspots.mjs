@@ -83,7 +83,7 @@ if (!process.env.MAP) {
   let gap = process.env.MORE ? 0.6 : 1; const byRoom = (a, b) => KIND[b.split(':')[0]].r - KIND[a.split(':')[0]].r, words = [...had ? [] : PLAN[id].split(' ').sort(byRoom), ...process.env.KEEP || !MORE[id] ? [] : ['+', ...MORE[id].split(' ').sort(byRoom)]];
   for (const word of words) {
     if (word === '+') { gap = 0.6; continue; }
-    const k = word.split(':')[0], K = KIND[k], got = [];
+    const k = word.split(':')[0], K = KIND[k], got = []; let nth = -1; count: for (const [i, w] of [...Object.entries(PLAN), ...Object.entries(MORE)]) for (const q of w.split(' ')) if (q.split(':')[0] === k) { nth++; if (i === id) break count; }
     if (K.site === 'trail') {                                                // twelve spots 13 feet apart down one side, the sunrise end toward the east
       for (const p of world.PATHS) if (p.name && !p.gap && !p.bridge) for (const e of [-1, 1]) for (let i = 6; i + 40 < p.pts.length; i += 6) {
         const x0 = p.pts[i], z0 = p.pts[i + 1]; if (!far(x0, z0, k)) continue; const on = []; let left = 0, turn = 0, was = null, ok = true, j = i, X = x0, Z = z0; while (on.length < 12 && ok && j + 3 < p.pts.length) {
@@ -114,7 +114,8 @@ if (!process.env.MAP) {
         got.push([s0 + b.score + rise * 25 - fall * 2 + 24 * sun, { x: r2(q.x), z: r2(q.z), a: r2(b.a), b: [r2(b.x), r2(b.z), r2(b.a + Math.PI)], p: label(b.x, b.z, b.a + Math.PI, 1.5) }, `falls ${r2(fall)}, water ${b.water}, view ${b.view}, sun ${r2(sun)}`]);
       }
     }
-    const best = got.sort((a, b) => b[0] - a[0])[0]; if (best) put(k, best[1], best[2]); else say(`no place for a ${k}`);
+    // The best place with no post of it on a trail.
+    const best = got.sort((a, b) => b[0] - a[0]).find(([, s]) => (K.solid?.({ k, v: nth, ...s }) ?? []).every(([u, v]) => { const x = s.x + u * Math.cos(s.a) + v * Math.sin(s.a), z = s.z - u * Math.sin(s.a) + v * Math.cos(s.a); return off(x, z) > 0.45 && !wet(x, z) || k === 'half' || k === 'floats'; })); if (best) put(k, best[1], best[2]); else say(`no place for a ${k}`);
   }
   // A plate that has come too near what is solid of its own piece goes to the nearest ground that is clear. KEEP=1: only this, for the places already in artSpots.js.
   for (const o of kept) {
