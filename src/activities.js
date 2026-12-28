@@ -35,6 +35,7 @@ import { createFishing } from './angling.js';
 import { createParaglide } from './paraglide.js';
 import { landed as trickLanded, tick as lineTick } from './tricklist.js';
 import { rollOn } from './flight.js';
+import { middle } from './acro.js';
 import { CLUB, LONG_SHOTS, ENDS, POP_TIME } from './clubs.js';
 import { createClubGames, buildBow, buildArrow, aimArrow } from './clubgames.js';
 import { createPaintGame } from './paintgame.js';
@@ -5015,14 +5016,24 @@ export function createActivities({ myGear = () => [], glowcap = null, bagIs = ()
       setFov(72, dt * 6);
       return;
     }
-    // Going over, it stands further off and a little to one side, and looks at the middle of the circle, not at you: you swing round it.
-    s.wide = (s.wide ?? 0) + ((T || s.g.ask ? 1 : 0) - (s.wide ?? 0)) * (1 - Math.exp(-(T || s.g.ask ? 2 : 1.2) * dt));
-    if (T) s.off = T.kind === 'loop' ? 0.75 : -0.3 * T.side;
-    s.swung = (s.swung ?? 0) + ((s.off ?? 0) * s.wide - (s.swung ?? 0)) * (1 - Math.exp(-2.5 * dt));
-    const yaw = footCam + s.swung, fx = Math.sin(yaw), fz = Math.cos(yaw), mid = new THREE.Vector3(0, 3.1 + (T ? 2.4 * T.w : 0), 0);
-    if (s.over) mid.applyQuaternion(s.over);
-    const cx = p.x + mid.x, cy = p.y + mid.y - 3.1, cz = p.z + mid.z;
-    const back = (10.5 + 6 * s.wide) * Math.cos(g), at = new THREE.Vector3(cx, cy + 3.1, cz), y = cy + 4.2 - 10 * Math.sin(g);
+    // Going over, it stands further off and a little to one side, and looks at the middle of the circle, not at you: you swing round it. Everything that moves it is eased in and
+    // out (`calm`), its speed never jumping: it used to lurch up and back as each roll began and ended (Finn, 2026-12-28: "it's jarring").
+    const calm = (k, to, rate, along = false) => {   // critically damped, worked out exactly, so any frame rate gives the same; along: the target moves and it goes with it
+      const q = s[k] ??= { at: to, to, v: 0, fresh: along };
+      if (dt <= 0) return q.at;
+      const go = along ? (to - q.to) / dt : 0; if (q.fresh && go) { q.v = go; q.fresh = false; }
+      const e = q.at - (along ? q.to : to), b = q.v - go + rate * e, x = Math.exp(-rate * dt);
+      q.at = to + (e + b * dt) * x; q.v = go + (b - rate * (e + b * dt)) * x; q.to = to;
+      return q.at;
+    };
+    const over = T ?? s.g.ask;
+    s.wide ??= { at: 0, to: 0, v: 0 }; s.swung ??= { at: 0, to: 0, v: 0 };
+    const wide = calm('wide', over ? 1 : 0, over ? 3.5 : 2.2), swung = calm('swung', over ? over.kind === 'loop' ? 0.75 : -0.3 * over.side : 0, over ? 2.8 : 2.2);
+    const yaw = footCam + calm('yaw', s.heading, 6, true) - s.heading + swung, fx = Math.sin(yaw), fz = Math.cos(yaw), mid = [0, 3.1, 0];
+    if (T) middle(T).forEach((q, i) => mid[i] += (q - mid[i]) * T.w);
+    // It goes along with that point at that point's own speed.
+    const [cx, cy, cz] = [p.x + mid[0], p.y + mid[1] - 3.1, p.z + mid[2]].map((to, i) => calm('mid' + i, to, 6, true));
+    const back = (10.5 + 6 * wide) * Math.cos(g), at = new THREE.Vector3(cx, cy + 3.1, cz), y = cy + 4.2 - 10 * Math.sin(g);
     const x = cx - fx * back, z = cz - fz * back;
     unglide();
     // It keeps your speed (a camera that trails by a share of the gap falls metres behind at 40 km/h) and only eases in at the start.

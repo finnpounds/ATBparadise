@@ -29,7 +29,7 @@ export function ridgeLift(wind, x, z, y, height) {
   return Math.max(-2, Math.min(3, up)) * Math.max(0, 1 - agl / 90);
 }
 export const createGlide = (x, z, y, heading, wing = GLIDER) => ({ x, z, y, heading, wing, v: wing.trim, bank: 0, vy: -1, t: 0, dist: 0, from: [x, z], top: y, landed: false });
-// A step of flight. input: { pitch: -1 (bar out, slow) to 1 (bar in, fast), roll: -1 to 1 (right positive) }; wind [x, z] m/s;
+// A step of flight. input: { pitch: -1 (bar out, slow) to 1 (bar in, fast), roll: -1 to 1 (right positive), steep: the most it noses down, if not the wing's own }; wind [x, z] m/s;
 // height(x, z) the ground; half the map's half-width (the glider is turned back at its edge). Sets g.landed on touching down.
 // air(x, z, y): more lift from elsewhere (thermals), m/s, or none.
 export function stepGlide(g, dt, input, wind, height, half = Infinity, air = null) {
@@ -44,7 +44,7 @@ export function stepGlide(g, dt, input, wind, height, half = Infinity, air = nul
   const want = p < 0 ? G.trim + (G.trim - G.slow) * p : p < 0.5 ? G.trim + (G.fast - G.trim) * p * 2 : G.fast + (G.dive - G.fast) * (p * 2 - 1);
   const aim = Math.asin(Math.max(-0.95, Math.min(0.95, -drag - (0.4 - 0.35 * Math.min(0, p) + (G.grip ?? 0) * Math.abs(p)) * (want - g.v) / 9.81)));
   const was = g.path, most = G.pull * 9.81 / g.v * dt;
-  g.path += Math.max(-most * 0.7, Math.min(most, (Math.max(-G.steep, Math.min(G.zoom, aim)) - g.path) * Math.min(1, dt * (3 + (G.quick ?? 0) * Math.abs(p)))));
+  g.path += Math.max(-most * 0.7, Math.min(most, (Math.max(-(input.steep ?? G.steep), Math.min(G.zoom, aim)) - g.path) * Math.min(1, dt * (3 + (G.quick ?? 0) * Math.abs(p)))));
   g.v = Math.max(G.slow * 0.8, g.v - 9.81 * (Math.sin(g.path) + drag) * dt);
   // The harder it pulls up the harder a bank turns it: a banked swoop carves round.
   g.heading -= (9.81 * Math.max(-2, Math.min(2, Math.tan(g.bank))) / g.v + Math.max(0, g.path - was) / dt * Math.sin(g.bank)) * dt;
