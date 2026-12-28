@@ -5932,8 +5932,13 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       const H = s.cook?.hands ? s.cook : s.work;
       if (H) {                                       // close in front, looking at what your hands are doing; the stick still looks round
         const V = H.view ?? [0.12, 0.42, 1.3, -0.08, 0.46, 0.45];
-        if (H.from == null) { H.from = [c, footPitch]; snap = true; }
-        yaw = s.yaw + (c - H.from[0]) + V[0] + Math.PI; g = (footPitch - H.from[1]) * 0.8 - (s.couch ? V[1] + 0.33 : V[1]); [far, side, up, ahead] = V.slice(2);
+        const first = H.from == null;
+        if (first) { H.from = [c, footPitch]; snap = true; }
+        // Round to whichever side nobody is stood in the way of, and round again when somebody comes to stand there.
+        const near = byYou(), room = a => Math.min(9, ...near.map(r => { const dx = r.at.walk[0] - p.x, dz = r.at.walk[1] - p.z, x = Math.sin(s.yaw + a), z = Math.cos(s.yaw + a), l = Math.max(0, Math.min(V[2] + 0.5, dx * x + dz * z)); return Math.hypot(dx - l * x, dz - l * z); }));
+        if (first || room(H.side) < 0.7) { const ways = [V[0], -V[0], V[0] + 0.7, -V[0] - 0.7, V[0] + 1.4, -V[0] - 1.4]; H.side = ways.find(a => room(a) > 0.85) ?? ways.reduce((m, a) => room(a) > room(m) ? a : m); }
+        H.round = first ? H.side : H.round + (H.side - H.round) * Math.min(1, dt * 2.5);
+        yaw = s.yaw + (c - H.from[0]) + H.round + Math.PI; g = (footPitch - H.from[1]) * 0.8 - (s.couch ? V[1] + 0.33 : V[1]); [far, side, up, ahead] = V.slice(2);
       } else if (s.couch) {
         const out = me.rotation.y;
         footCam = out + Math.max(-1.1, Math.min(1.1, Math.atan2(Math.sin(footCam - out), Math.cos(footCam - out))));
