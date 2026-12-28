@@ -181,6 +181,11 @@ export const SLACKS = {
   'Hook, Line & Sweater': { say: 'All knitted here, by lamp', stock: s => cloth(s, 'Hook, Line & Sweater', 9, c => /sweater|beanie|cardigan|knit|mitten|wool|crochet|souwester|slicker/i.test(`${c.name} ${c.id}`)) },
   'The Smokehouse': { say: 'Everything in here is smoked. Stand back', stock: () => [eat('salmon'), eat('cheese'), eat('jerky')] },
 };
+// Half Step Square's two counters, on the same island (halfstepfolk.js puts the doors in).
+export const HALFSTEPS = {
+  'The Long Move': { say: 'Sit as long as you like. Everybody does', stock: () => [...['doppio', 'cortado', 'choc', 'chai'].map(cup), eat('croissant'), eat('scone')] },
+  'Half a Sandwich': { say: 'You get the other half tomorrow', stock: () => [eat('baguette', 'half of one'), eat('cheese'), cup('lime')].map(o => ({ ...o, price: o.price || 2 })) },
+};
 export const BIG_RING = { ...HOLLIS, ...COUNTRY };
 const TOWN = { wheelhouse: SHOPS, fourwinds: BIG_RING, harvard: SQUARE }[MAP_ID] ?? null;     // this island's
 export const DOORS = [];       // { sign, x, z (where you stand), b (the building), shop }

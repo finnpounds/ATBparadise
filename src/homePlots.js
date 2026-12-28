@@ -17,8 +17,8 @@ const SOAKERS = [1.15, 1.85, 2.6, 3.45, 4.2, 4.95];
 function hotSpring(o = {}, g = flat) {
   const top = poolTop(g), solids = [];
   for (let i = 0; i < 12; i++) { const t = (i + 0.5) / 12 * Math.PI * 2; if (Math.abs(Math.atan2(Math.sin(t), Math.cos(t))) < POOL.gap) continue; const [x, z] = poolEdge(t, 0.28); solids.push({ x, z, w: 0.7, d: 0.7, h: top + 0.3 }); }
-  // Sat on the ledge under the water, up to their necks, looking across the pool.
-  const seats = SOAKERS.map(t => { const [x, z] = poolEdge(t, -0.55); return { x, y: top - 0.72, z, face: Math.atan2(-x, -z + 0.4) }; });
+  // Sat on the ledge under the water, up to their chests (at -0.72 a sitter was right under), looking across the pool.
+  const seats = SOAKERS.map(t => { const [x, z] = poolEdge(t, -0.55); return { x, y: top - 0.36, z, face: Math.atan2(-x, -z + 0.4) }; });
   if (o.kit !== false) solids.push({ x: -3.75, z: 1.2, w: 0.25, d: 1.7, h: 1.3 });                             // the towel rail
   return { w: 8.4, d: 6.6, solids, seats, floors: [], water: top };
 }
@@ -83,13 +83,13 @@ export function lanternSpots(pts, { half = 0.8, trees = [], clear = () => true, 
 const lanternWood = (o = {}) => ({ floors: [], seats: [], solids: (o.spots ?? []).flatMap(s => s.kind === 'pole' ? [[s.x, s.z]] : s.kind === 'cord' ? [s.a, s.b].filter((_, i) => s.posts?.[i]) : []).map(([x, z]) => ({ x, z, w: 0.12, d: 0.12, h: 2.4 })) });
 // The same for a trail by name on the map being played, worked out once: whoever asks first is after the last tree has been felled for a path (floors.js).
 const hung = new Map();
-export function lanternsAlong(world, name, more = {}) {
+export function lanternsAlong(world, name, more) {                 // (`more.pts`: a way that is no trail of the map's, src/outPlaces.js)
   if (hung.has(name)) return hung.get(name);
   const spots = [];
-  for (const p of world.PATHS) if (p.name === name) {
+  for (const p of more?.pts ? [more] : world.PATHS) if (p === more || p.name === name) {
     const q = p.pts, box = [Infinity, -Infinity, Infinity, -Infinity]; for (let i = 0; i < q.length; i += 2) { box[0] = Math.min(box[0], q[i]); box[1] = Math.max(box[1], q[i]); box[2] = Math.min(box[2], q[i + 1]); box[3] = Math.max(box[3], q[i + 1]); }
     const trees = world.TREES.filter(t => t[0] > box[0] - 8 && t[0] < box[1] + 8 && t[1] > box[2] - 8 && t[1] < box[3] + 8);
-    spots.push(...lanternSpots(q, { half: p.half, trees, clear: (x, z) => !world.blocked(x, z) && !['dirt', 'gravel', 'road', 'water'].includes(world.surfaceAt(x, z)), ...more }));
+    spots.push(...lanternSpots(q, { half: p.half, every: p.every, trees, clear: (x, z) => !world.blocked(x, z) && !['dirt', 'gravel', 'road', 'water'].includes(world.surfaceAt(x, z)) }));
   }
   hung.set(name, spots);
   return spots;
@@ -97,7 +97,7 @@ export function lanternsAlong(world, name, more = {}) {
 
 // Those with something to do at them are in smallPlaces.js. LAID: the ones laid along a trail, in the world's own metres; everything else stands at a spot.
 export const PLOTS = { lanternWood, sundownBench, hotSpring, gardenPlots, hedge, stile, gate, ...SMALL };
-export const LAID = { lanternWood: (world, o) => lanternsAlong(world, o.along), bellFence: (world, o) => bellsAlong(world, o.along, { from: o.from, side: o.side, at: o.at }) };
+export const LAID = { lanternWood: (world, o) => lanternsAlong(world, o.along, o.pts && { pts: o.pts, half: o.half, every: o.every }), bellFence: (world, o) => bellsAlong(world, o.along, { from: o.from, side: o.side, at: o.at }) };
 
 // Puts a thing's solid boxes in the world, or takes them out again: a bench that isn't there must not stop a bike. The answer is called with true or false.
 export function solidly(world, x, z, a, solids) {
