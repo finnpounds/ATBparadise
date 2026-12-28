@@ -105,6 +105,8 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/tucked.js` | The hobby gear tucked in with one fresh drop in three: what it is and handing it over. Its own dice. Rules only. |
 | `src/roasts.js` | What a pot of coffee is made with: kinds of beans and what each does, the hand mills, the mugs you own. Rules only. |
 | `src/fireside.js`, `src/firesideMesh.js` | An evening by the fire: kinds of stove, the skillet and stew pot, marshmallows, carving, harmonica and ukulele, the camp's lights: rules, then what is held in both hands. |
+| `src/makings.js` | Food you do something with: corn, a sandwich you build and name, a whole pie. Rules only. |
+| `src/tapes.js` | The tape player's tapes: whose, which tunes, who gives them. |
 | `src/pockets.js`, `src/pocketPlay.js` | Pocket things: the footbag, the boomerang, your own kite, the deck of cards. pockets.js, no rendering: how each goes, what is for sale, your bests. pocketPlay.js: you playing them, out of the bag, as the small places are played. |
 | `src/winterKit.js`, `src/winterPlay.js` | For the water and the snow: what is for sale (raft, inner tube, snowshoes, sled, skates), how a sled and skates move, no rendering; winterPlay.js draws them, the marks they leave and you with them. |
 | `src/fieldkit.js` | What goes with the cameras and glasses: when the tripod takes its picture, the field notebook and its drawings of the birds. Rules only; photo.js shows them. |

@@ -143,6 +143,15 @@ const DRAW = {
   chair(K, v, state) {                             // folded into a stick, then snapped open
     const C = CHAIRS[camp(state).chair] ?? CHAIRS.helinox, u = soft(v.open), h = mix(0.55, C.seat, u), w = mix(0.05, 0.24, u), d = mix(0.05, 0.2, u), low = C.seat < 0.12;
     if (low) { K.box(0, 0.012, 0, 2 * w, 0.045, 0.42 * mix(0.3, 1, u), C.color); K.quad([-w, 0.05, -0.2], [w, 0.05, -0.2], [w, 0.05 + 0.45 * u, -0.2 - 0.14 * u], [-w, 0.05 + 0.45 * u, -0.2 - 0.14 * u], C.color); return; }
+    if (C.rocks) {                                 // opened out: runners, legs, a woven seat and back
+      const cord = 0xe2cfa4, back = -d - 0.17 * u;
+      for (const s of [-1, 1]) {
+        let was = null; for (const z of [-0.46, -0.24, 0, 0.24, 0.42]) { const at = [s * w, 0.018 + z * z * 0.42, z * mix(0.3, 1, u)]; if (was) K.rod(was, at, 0.014, C.color, 5); was = at; }
+        K.rod([s * w, 0.04, d], [s * w, h + 0.2, d], 0.014, C.color, 5); K.rod([s * w, 0.04, -d], [s * w, h + 0.62, back], 0.014, C.color, 5); K.rod([s * w, h + 0.2, d], [s * w, h + 0.21, -d - 0.05 * u], 0.018, C.color, 5);
+      }
+      K.quad([-w, h, -d], [-w, h, d], [w, h, d], [w, h, -d], cord); K.quad([-w, h + 0.08, -d - 0.03 * u], [w, h + 0.08, -d - 0.03 * u], [w, h + 0.58, back], [-w, h + 0.58, back], cord);
+      return;
+    }
     K.quad([-w, h, -d], [-w, h + 0.03, d], [w, h + 0.03, d], [w, h, -d], C.color); K.quad([-w, h, -d], [w, h, -d], [w * 0.92, h + 0.44, -d - 0.13 * u], [-w * 0.92, h + 0.44, -d - 0.13 * u], C.color);
     for (const s of [-1, 1]) { K.rod([s * w * 1.1, 0, d + 0.07 * u], [s * w, h, -d], 0.01, POLE, 4); K.rod([s * w * 1.1, 0, -d - 0.07 * u], [s * w, h + 0.03, d], 0.01, POLE, 4); K.rod([s * w, h, -d], [s * w * 0.92, h + 0.45, -d - 0.13 * u], 0.01, POLE, 4); }
   },

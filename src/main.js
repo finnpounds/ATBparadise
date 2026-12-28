@@ -252,6 +252,8 @@ import { layMachines, liftWorks, ask as askMachines } from './machines.js';
 import { laySwoops, PILES } from './swoops.js';
 import { layMainStreet } from './mainstreet.js';
 import { MATT, GOSSIP } from './bespoke.js';
+import { tapeFrom, TAPES } from './tapes.js';
+import { squash } from './makings.js';
 import { music } from './music.js';
 import { buildBench } from './bespokeMesh.js';
 import { layTowns, STREET, TOWNS } from './towns.js';
@@ -1742,7 +1744,9 @@ function standing(who, px, pz) {
 const eyeY = (x, z) => world.height(x, z) + 1.6;
 // Who is talking just now, by name: whoever the words on screen are from ("Kai: “...”", a card with a quote on it), for as long as they take to say.
 const talkers = new Map(), talks = name => (talkers.get(name) ?? 0) > performance.now();
-function talked(name, text) { const said = /“(.+)”/s.exec(text)?.[1]; if (name && said) talkers.set(name, performance.now() + Math.max(1300, Math.min(6500, said.length * 62))); }
+// Whoever has a tape for you gives it to you a little after they have spoken (tapes.js), once.
+function tapeOf(name) { const id = !SECOND && tapeFrom(state, name); if (id) setTimeout(() => { toast(`${name} gives you a tape: ${TAPES[id].name}. It’s in the bag, with the player.`, 5); sound.pickup?.(); save(); }, 3500); }
+function talked(name, text) { tapeOf(name); const said = /“(.+)”/s.exec(text)?.[1]; if (name && said) talkers.set(name, performance.now() + Math.max(1300, Math.min(6500, said.length * 62))); }
 // The locals (locals.js): each stands by the trail in their part of the map, some beside a board with their collection on it, and
 // what they send you to find lies hidden in the woods. Built as you come near, one thing a frame.
 // Everybody on a round of their own (goingabout.js, routines.js): the locals between a few places, the walkers over the island. With day and night off they keep hours all the same.
@@ -7759,7 +7763,7 @@ renderer.setAnimationLoop(now => {
     if (kind) {
       crash = Object.assign(startCrash(bike, v0, bikeMesh.userData.L, kind, { n: bike.hitN, world }), { v: speedBefore, way: Math.atan2(v0[0], v0[2]), pushed: true }); if (kind === 'hit') took('falls');
       crashThud = 0;
-      sound.bonk(); rumble(pad?.pad, 1, 0.8, 300); music.cue('fell');
+      sound.bonk(); rumble(pad?.pad, 1, 0.8, 300); music.cue('fell'); squash(state);
       tap.hop = 0;
       if (kind === 'hit') toast(`Crashed at ${US.mph(speedBefore)} mph!`, 3);
     }

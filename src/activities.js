@@ -41,6 +41,9 @@ import { createPocketPlay } from './pocketPlay.js';
 import { createWinterPlay, strap } from './winterPlay.js';
 import { WINTER, SNOW, hasWinter, shoePace } from './winterKit.js';
 import { WINGS, wingsOf, wingOf } from './flight.js';
+import { CORN, freshCorn, cornCook, cornReady, cornTurn, cornAs, freshBuild, choices, put as putIn, makeIt, called, usualName, nameIt, dressMine, cutPie, PIE } from './makings.js';
+import { TAPES, tapesOf, tapeIn } from './tapes.js';
+import { music } from './music.js';
 import { FUN, funOf, funBest } from './pockets.js';
 import { VIDEO, videosOf, videoOf, theirVideo } from './filming.js';
 import { kenModel, dress, kenPose, kenEvent, poseKen, hangString, springTo } from './kenMesh.js';
@@ -78,7 +81,7 @@ import { powerAt, loftAt, HOT, AIM, HOLD as WHEEL_HOLD, SWAP_SHOWN, nextInHand, 
 import { riderScale, remarkOn } from './apparel.js';
 import { loadWords } from './packing.js';
 import { LURES, freshFishing, pieceAt, tempOf } from './fishing.js';
-import { CAMPSITES, SHELTERS, CHAIRS, SIT_GROUND, RAIN_CHANCE, RESTED_POWER, coldNight, bagOf, SITE_PAY, FIRST_NIGHT_PAY, camp, hasKit, packed, campable, firewood, siteAt, tentSpot, sleepy, nightLength, sleep as sleepNight, sleepHome, sleepRoom, HANG, HANG_FT, hangable, STARS, shelterOf, WOOD_MAX, FIRE_WOOD, BURN, GATHER, fellStrokes, fellWood, fellable, fireable } from './camp.js';
+import { CAMPSITES, SHELTERS, CHAIRS, SIT_GROUND, RAIN_CHANCE, RESTED_POWER, coldNight, nightLow, bagOf, SITE_PAY, FIRST_NIGHT_PAY, camp, hasKit, packed, campable, firewood, siteAt, tentSpot, sleepy, nightLength, sleep as sleepNight, sleepHome, sleepRoom, HANG, HANG_FT, hangable, STARS, shelterOf, WOOD_MAX, FIRE_WOOD, BURN, GATHER, fellStrokes, fellWood, fellable, fireable } from './camp.js';
 import { windAt, exposure } from './wind.js';
 import { nightHours, sunAt, sunHour, lightAt } from './climate.js';
 import { createCell } from './cell.js';
@@ -100,7 +103,7 @@ import { createStakes } from './stakeMesh.js';
 import { matches, takeOne as takeMatches, cover as matchCover } from './matchbooks.js';
 import { STOVES, BOWLS, CARVINGS, TOAST, TUNES, HARP, CHORDS, LAMPS, JOIN, stovesOf, burnerOf, lights, stewOut, toastAt, alight, carve, carvedOf, hasCarved, tunesOf, toward, answer, lampsOf, lampOf } from './fireside.js';
 import { makeFireside } from './firesideMesh.js';
-import { BEERS, SMOKES, SNACKS, COFFEES, HOUSE_BEER, HOUSE_SMOKE, sipsOf, lightWord, STORE as COUNTER, AISLES, BOWL_G, PAPERS, papersOf, weedFor, rolledAs, GROW_G, pantry, addBeer, addSmoke, kinds, count, openSnack, bite as takeBite, openCoffee, sipCoffee, hadCoffee, meals, canCook, cook, cookTime, canRoll, BREWERS, hasBrewer, brewStep, spliffTobacco, addWeed, strainOf, roll as rollUp, rollTime, grams } from './snacks.js';
+import { setCold, BEERS, SMOKES, SNACKS, COFFEES, HOUSE_BEER, HOUSE_SMOKE, sipsOf, lightWord, STORE as COUNTER, AISLES, BOWL_G, PAPERS, papersOf, weedFor, rolledAs, GROW_G, pantry, addBeer, addSmoke, kinds, count, openSnack, bite as takeBite, openCoffee, sipCoffee, hadCoffee, meals, canCook, cook, cookTime, canRoll, BREWERS, hasBrewer, brewStep, spliffTobacco, addWeed, strainOf, roll as rollUp, rollTime, grams } from './snacks.js';
 import { did } from './awards.js';
 import { hit as skill, kenHits } from './skills.js';
 import * as US from './units.js';
@@ -1385,7 +1388,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     tools.visible = false;
     handsOff();
     if (mode?.pitch) pitchOver();
-    if (kind !== 'foot') { hideCard(); parkNow(); vault = null; chairG.visible = false; if (mode?.kind === 'foot') setFov(58); }
+    if (kind !== 'foot') { me.rotation.x = 0; hideCard(); parkNow(); vault = null; chairG.visible = false; if (mode?.kind === 'foot') setFov(58); }
     setRider(false);
     charge = 0; rising = true; wasHeld = true;   // a button still held from getting off does not throw
     mode = { kind, ...extra };
@@ -5412,6 +5415,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     const high = p.y > world.height(p.x, p.z) + 2.2 && !!world.towerAt(p.x, p.z), near = !high && toBike() < 2.2;   // up a tower, what is on the ground below is out of reach
     rollBike(dt);
     stoopTick(dt);
+    if (!mode.seat && me.rotation.x) me.rotation.x = 0;
     if (chairG.visible && !mode.seat && bod.sit < 0.45) chairG.visible = false;   // the chair is folded away once you are up out of it
     if (mode.mount) { mountFrame(dt); return; }
     if (bod.pet && petFrame(dt, aim)) return;
@@ -5564,6 +5568,17 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       put(new THREE.BoxGeometry(0.42, 0.04, 0.42), C.color, 0, 0.03, 0, chairG);
       put(new THREE.BoxGeometry(0.42, 0.46, 0.04), C.color, 0, 0.27, -0.24, chairG).rotation.x = -0.3;
       for (const x of [-0.2, 0.2]) tubeTo(chairG, 0x1c1917, 0.006, V3(x, 0.47, -0.3), V3(x, 0.05, 0.2), 5);
+      return;
+    }
+    if (C.rocks) {                                 // wood: two bent runners, four legs, arms, and a woven seat and back
+      const cord = 0xe2cfa4, run = s => new THREE.TubeGeometry(new THREE.CatmullRomCurve3([-0.46, -0.24, 0, 0.24, 0.42].map(z => V3(s * 0.25, 0.018 + z * z * 0.42, z))), 14, 0.014, 6);
+      for (const s of [-1, 1]) {
+        put(run(s), C.color, 0, 0, 0, chairG);
+        tubeTo(chairG, C.color, 0.014, V3(s * 0.25, 0.04, 0.2), V3(s * 0.25, h + 0.2, 0.19)); tubeTo(chairG, C.color, 0.014, V3(s * 0.25, 0.04, -0.2), V3(s * 0.24, h + 0.62, -0.36));
+        put(new THREE.BoxGeometry(0.05, 0.018, 0.46), C.color, s * 0.26, h + 0.21, -0.02, chairG);
+      }
+      put(new THREE.BoxGeometry(0.47, 0.025, 0.42), cord, 0, h, 0, chairG); put(new THREE.BoxGeometry(0.45, 0.5, 0.02), cord, 0, h + 0.33, -0.27, chairG).rotation.x = -0.26;
+      for (const y of [0.1, 0.61]) put(new THREE.BoxGeometry(0.5, 0.035, 0.025), C.color, 0, h + y, -0.215 - y * 0.24, chairG);
       return;
     }
     put(new THREE.BoxGeometry(0.48, 0.025, 0.4), C.color, 0, h, 0, chairG);                       // the sling seat
@@ -5803,6 +5818,8 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
   const SEAT_BACK = 5.5, COUCH_BACK = 4.2;         // how far off the camera is while you sit, metres
   // ---- What your hands do by the fire, sat down (fireside.js, firesideMesh.js): play, toast a marshmallow, carve. mode.seat.work is the one going
   // on: { kind, what, t, w (how far the hands have come to it), view (the camera, as in seatFrame) }. ✕ or Space puts it away. ----
+  dressMine(state, SNACKS.mine);                     // the sandwich you built last (makings.js)
+  setCold(() => nightLow(state.year) < 2);           // cold enough out that hot food goes further (snacks.js)
   const fireKit = makeFireside(me), half = {};       // half: seconds a carving has had so far, by what it is
   const woodsHere = () => firewood(me.position.x, me.position.z) || (state.wood || 0) > 0;
   const burnerHere = () => lights(state, { woods: woodsHere(), rain: !!state.weather?.raining });
@@ -5821,7 +5838,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
   notesEl.addEventListener('pointermove', e => { if (noteTap >= 0) { const n = noteAt(e); if (n >= 0) noteTap = n; } });
   for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, () => { noteTap = -1; });
   const noteOf = e => /^(Digit|Numpad)[1-8]$/.test(e.code) ? +e.code.slice(-1) - 1 : -1;
-  addEventListener('keydown', e => { const n = mode?.seat?.work?.kind === 'play' ? noteOf(e) : -1; if (n >= 0 && !noteKeys.includes(n)) noteKeys.push(n); });
+  addEventListener('keydown', e => { const n = /^(play|build)$/.test(mode?.seat?.work?.kind) ? noteOf(e) : -1; if (n >= 0 && !noteKeys.includes(n)) noteKeys.push(n); });
   addEventListener('keyup', e => { const n = noteOf(e); noteKeys = noteKeys.filter(k => k !== n); });
   addEventListener('blur', () => { noteKeys = []; noteTap = -1; });
   function startWork(W) {
@@ -5832,6 +5849,13 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     Object.assign(mode.seat, { work: { t: 0, w: 0, ...W } });
     meDo.what = meDo.left = null; mode.wait = 0.3; noteKeys = []; noteTap = -1;
     wasA = wasAct = true; mode.wasJump = true;
+  }
+  // The sandwich as built goes to your hand (makings.js makeIt).
+  function sandwich(b) {
+    const had = pantry(state).usual?.name; if (!makeIt(state, b)) return;
+    dressMine(state, SNACKS.mine); inHand('snack'); sound.pickup?.(); save();
+    const n = pantry(state).usual.name;
+    toast(`${n || called(b)}. ${HAND_KEY.snack} or L3 takes a bite.${n || had ? '' : ' If you make it again it wants a name: the bag has that.'}`, 4.5);
   }
   function endWork() {
     const W = mode?.seat?.work;
@@ -5852,6 +5876,29 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     if (p.smores > 0) {
       const why = state.bite > 0 ? `Finish the ${(SNACKS[state.now.snack] ?? SNACKS.clif).name} first` : coals() ? '' : 'It takes a fire that is going, or a twig stove';
       out.push({ icon: '🍡', name: `Toast a marshmallow ×${p.smores}`, note: why || `${sit}over the coals, and off when it looks right to you`, go: !why && (() => startWork({ kind: 'toast', back: 1, cook: 0, view: [-0.95, 0.2, 1.5, 0, 0.62, 1.05] })) });
+    }
+    const full = state.bite > 0 ? `Finish the ${(SNACKS[state.now.snack] ?? SNACKS.clif).name} first` : '';
+    if (p.corn > 0) {
+      const why = full || (coals() ? '' : 'It takes a fire that is going, or a twig stove');
+      out.push({ icon: '🌽', name: `Corn on the coals ×${p.corn}`, note: why || `${sit}four sides, and you turn it`, go: !why && (() => startWork({ kind: 'corn', back: 1, corn: freshCorn(), view: [-0.95, 0.2, 1.5, 0, 0.62, 1.05] })) });
+    }
+    if (p.makings > 0) {
+      out.push({ icon: '🥪', name: `Build a sandwich ×${p.makings}`, note: full || `${sit}pick the bread, what goes in, and up to three things on top`, go: !full && (() => startWork({ kind: 'build', b: freshBuild(), i: 0, shut: 0, view: [0.35, 0.95, 1.0, 0, 0.72, 0.3] })) });
+      if (p.usual) out.push({ icon: '🥪', name: `The usual: ${usualName(state)}`, note: full || called(p.usual), go: !full && (() => { endWork(); sandwich({ ...p.usual }); }) });
+    }
+    if (p.usual) out.push({ icon: '✏️', name: p.usual.name ? 'Rename your sandwich' : 'Name your sandwich', note: called(p.usual), go: () => { const n = prompt('What is this one called?', p.usual.name ?? ''); if (n !== null) { nameIt(state, n); dressMine(state, SNACKS.mine); toast(p.usual.name ? `From now on it is the ${p.usual.name}.` : 'No name, then.', 3); save(); } } });
+    if (p.pie) out.push({ icon: '🥧', name: 'Cut the pie', note: full || `${p.pie.squashed ? 'It got squashed on the way. ' : ''}A slice for you and one each for whoever is here. The rest goes in the bag`, go: !full && (() => {
+      const folk = byYou(), flat = p.pie.squashed, n = cutPie(state, folk.length); if (n < 0) return;
+      endWork();
+      for (const r of folk.slice(0, n)) r.gest = 'nod';
+      const who = folk.slice(0, n).map(r => r.name).join(', ').replace(/, ([^,]*)$/, ' and $1'); sound.pickup?.(); inHand('snack'); save();
+      toast(`${flat ? 'It’s more of a crumble now. ' : ''}${n ? `A slice for you, and one for ${who}.` : 'A slice for you.'} ${PIE.slices - 1 - n} more in the bag.`, 5);
+    }) });
+    const tapes = tapesOf(state);
+    if (tapes.length) {
+      const on = music.taping(), now = tapeIn(state);
+      out.push({ icon: '📼', name: on ? 'Take the tape off' : `Play ${TAPES[now].name.replace(/^The /, 'the ')}`, note: on ? TAPES[now].name : 'In one ear. It goes on while you ride', go: () => { sound.click?.(); music.tape(on ? null : TAPES[now].side); if (!on) toast(`${TAPES[now].name}.`, 3); } });
+      if (tapes.length > 1) out.push({ icon: '📼', name: 'Turn to another tape', note: `Next: ${TAPES[after(tapes, now)].name} · you have ${tapes.length} of ${Object.keys(TAPES).length}`, go: () => { p.tape = after(tapes, now); sound.click?.(); if (music.taping()) music.tape(TAPES[p.tape].side); toast(`${TAPES[p.tape].name}.`, 3); save(); } });
     }
     if (p.knife) for (const [id, K] of Object.entries(CARVINGS)) {
       const mine = LOCAL_IDS.find(k => LOCALS[k].isle === MAP_ID);
@@ -5897,6 +5944,39 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       if (html !== W.html) notesEl.innerHTML = W.html = html;
       notesEl.style.display = 'flex';
       say = `${TUNES[W.what].name}${W.folk.length ? ` · with ${W.folk.map(r => r.name).join(' and ')}` : ''} · ${aim.pad ? `the left stick picks, R2 ${W.what === 'harp' ? 'blows' : 'strums'}` : fingers() ? 'tap one' : '1 to 8'} · ${away}`;
+    } else if (W.kind === 'corn') {
+      const at = coals(), C = W.corn;
+      if (!at && !W.off) { over = true; toast('The fire has gone down.', 2.5); }
+      if (press && !W.off && W.back < 0.3) { if (cornReady(C)) W.off = true; else { cornTurn(C); sound.shave?.(); buzz(0.05, 0.12, 50); } }
+      W.back = Math.max(0, Math.min(1, W.back + dt * (W.off ? 2 : -1.3)));
+      if (!W.off && W.back < 0.2 && cornCook(C, dt)) { sound.sizzle?.(); buzz(0.05, 0.2, 80); }
+      const from = new THREE.Vector3(-0.2, mouth.y - 0.4, mouth.z + 0.36), to = at ? me.worldToLocal(new THREE.Vector3(at.x, ground(at.x, at.z) + at.up + 0.34, at.z)) : W.to;
+      if (at) to.z -= 0.22;
+      if (to) { W.to = to; const d = to.clone().sub(from); to.copy(from).add(d.clampLength(0.5, 2.3)); o = fireKit.corn({ from, to, corn: C, back: W.back, w: W.w }); }
+      const side = C.sides[C.down], good = C.sides.filter(t => t >= CORN.gold).length, key = fingers() ? 'Act' : aim.pad ? 'R2' : 'F';
+      say = `Corn: ${good} of 4 sides done · ${side < CORN.gold ? 'this one is cooking' : side < CORN.black ? 'this one is gold' : 'this one is going black'} · ${key} ${cornReady(C) ? 'takes it off' : 'turns it'} · ${away}`;
+      if (W.off && W.back >= 1) {
+        const id = cornAs(C); P.corn--; state.now.snack = id; state.bite = 1; endWork(); inHand('snack'); save();
+        toast(`${id === 'corn' ? 'Corn, gold all the way round.' : 'Corn, a bit black. It still tastes like summer.'} ${HAND_KEY.snack} or L3 takes a bite.`, 4); return;
+      }
+    } else if (W.kind === 'build') {
+      const list = choices(W.b), key = noteTap >= 0 ? noteTap : noteKeys.at(-1) ?? -1, to = toward(aim.x, aim.y);
+      if (to >= 0 && to < list.length) W.i = to;
+      W.i = Math.min(W.i, list.length - 1);
+      if (!W.shut && ready && (key >= 0 && key < list.length && !W.keyed || press)) {
+        if (key >= 0) W.i = key;
+        const id = list[W.i][0], done = putIn(W.b, id); W.i = 0; W.html = null;
+        if (id !== 'done') sound.shave?.(); buzz(0.04, 0.12, 40); if (done) W.shut = 0.01;
+      }
+      W.keyed = key >= 0;
+      if (W.shut) { W.shut = Math.min(1, W.shut + dt * 2.2); notesEl.style.display = 'none'; if (W.shut >= 1 && (W.end = (W.end ?? 0.35) - dt) <= 0) { const b = W.b; endWork(); sandwich(b); return; } }
+      else {
+        const now = choices(W.b), html = now.map(([, n, c], i) => `<div data-n="${i}" style="min-width:58px;height:48px;padding:0 6px;border-radius:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;font-size:12px;background:${i === W.i ? '#4a3f12' : '#2b2b30'};border:2px solid ${i === W.i ? '#facc15' : '#45454c'}"><i style="width:16px;height:10px;border-radius:3px;margin-bottom:3px;background:#${c.toString(16).padStart(6, '0')}"></i>${n}</div>`).join('');
+        if (html !== W.html) notesEl.innerHTML = W.html = html;
+        notesEl.style.display = 'flex';
+      }
+      o = fireKit.build(W.b, { lap, w: W.w, shut: W.shut });
+      say = `${!W.b.bread ? 'Which bread?' : !W.b.fill ? 'What goes in it?' : W.shut ? called(W.b) : `${called(W.b)}. Anything on top?`}${W.shut ? '' : ` · ${aim.pad ? 'the left stick picks, R2 puts it on' : fingers() ? 'tap one' : `1 to ${choices(W.b).length}`} · ${away}`}`;
     } else if (W.kind === 'toast') {
       const fork = hasCarved(state, 'fork'), at = coals(), burning = alight(W.cook, fork);
       if (!at && !W.off) { over = true; toast('The fire has gone down.', 2.5); }
@@ -5925,7 +6005,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       say = done ? W.name : `Carving ${W.what === 'bird' ? `a bird: ${W.name}` : K.one} · ${Math.round(W.u * 100)}% · hold ${fingers() ? 'Act' : aim.pad ? 'R2' : 'F'} to carve · ${away}`;
     }
     if (o) { brewing.lean = o.lean; brewing.down = W.what === 'harp'; for (const h of [1, -1]) { brewing[h].at.copy(o[h].at); brewing[h].w = o[h].w; } meDo.brew = brewing; }
-    if (fp() && W.kind !== 'toast' && W.t < 1.2 && camAt.idle > 0.1) { const k = 1 - Math.exp(-4 * dt); footPitch += (-0.55 - footPitch) * k; }
+    if (fp() && !/toast|corn/.test(W.kind) && W.t < 1.2 && camAt.idle > 0.1) { const k = 1 - Math.exp(-4 * dt); footPitch += (-0.55 - footPitch) * k; }
     panel.textContent = say; panel.style.display = cellUI.up ? 'none' : 'block';
     wasA = aim.a; wasB = aim.b; wasAct = aim.act; wasBag = bagKey; mode.wasJump = !!aim.jump; mode.wasR2 = aim.r2; mode.wasUse = aim.use; mode.wasR3 = aim.r3; mode.wasDpx = aim.dpx;
     if (over) endWork();
@@ -5938,6 +6018,8 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     if (!s.bench) p.y = ground(p.x, p.z);
     meDo.moving = 0;
     s.yaw ??= me.rotation.y;
+    // A rocking chair rocks, and you with it: about the ground under you, slower in first person's eyes than it looks. Still while your hands are busy.
+    if (CHAIRS[s.chair]?.rocks) { me.rotation.order = chairG.rotation.order = 'YXZ'; s.rock = (s.rock ?? 0) + ((s.work || s.cook?.hands ? 0 : 1) - (s.rock ?? 0)) * (1 - Math.exp(-1.5 * dt)); me.rotation.x = chairG.rotation.x = s.rock * (0.075 * Math.sin(s.t * 1.9) - 0.03); } else chairG.rotation.x = 0;
     // R3, C or the View button: first person and back, for as long as you sit here (it starts as the setting says). (Finn, 2026-12-22:
     // "more zoomed out from third person, and then have the option to pop into first person".)
     if (aim.r3 && !mode.wasR3 && !(mode.wait > 0)) {

@@ -5363,6 +5363,31 @@ if (OPEN.includes(MAP_ID)) {
   console.log(`Wings: from 650 ft up they last ${Object.entries(W).map(([id, w]) => `${id} ${w.up.toFixed(0)} s at ${(w.v * 2.237).toFixed(0)} mph`).join(', ')}`);
 }
 
+// ---- Food you do something with (makings.js) and the tape player (tapes.js), 2026-12-28. ----
+{
+  const K = await import('./src/makings.js'), T = await import('./src/tapes.js'), N = await import('./src/snacks.js'), { CUES } = await import('./src/music.js'), { existsSync } = await import('node:fs');
+  // Corn turned as each side comes good is gold; never turned, or left on, it isn't.
+  const corn = f => { const c = K.freshCorn(); for (let t = 0; t < 60 && !K.cornReady(c); t += 0.05) { K.cornCook(c, 0.05); if (f(c)) K.cornTurn(c); } return c; };
+  expect(K.cornAs(corn(c => c.sides[c.down] >= K.CORN.gold)) === 'corn' && K.cornAs(corn(() => false)) === 'cornpale' && K.cornAs(corn(c => c.sides[c.down] >= K.CORN.black + 1)) === 'cornblack', 'corn does not cook as it says');
+  // Every sandwich there is: made, named, in the hand, and never more to pick from than there are keys (8).
+  const s = { bite: 0, pantry: {}, now: {} }, names = new Set(); let made = 0;
+  for (const bread in K.BREADS) for (const fill in K.FILLS) for (const top of [null, ...Object.keys(K.TOPS)]) {
+    s.pantry.makings = 1; s.bite = 0; const b = K.freshBuild(); let over = false;
+    for (const id of [bread, fill, ...(top ? [top] : []), 'done']) { const c = K.choices(b); expect(c.length <= 8 && c.some(q => q[0] === id), `a sandwich can't have ${id}`); over = K.put(b, id); }
+    expect(over && K.makeIt(s, b) && s.now.snack === 'mine' && s.bite === 1 && !s.pantry.makings, 'a sandwich does not get made'); names.add(K.called(b)); made++;
+  }
+  expect(names.size === made, 'two sandwiches read the same');
+  K.nameIt(s, '  <b>The   Long One</b> and then some more '); K.dressMine(s, N.SNACKS.mine); expect(N.SNACKS.mine.name === s.pantry.usual.name && !/[<>]/.test(s.pantry.usual.name) && s.pantry.usual.name.length <= 28, `named ${s.pantry.usual.name}`);
+  const p = { bite: 0, pantry: { pie: { squashed: false } }, now: {} }; expect(K.squash(p) && !K.squash(p) && K.cutPie(p, 3) === 3 && p.pantry.snack.pie === 4 && !p.pantry.pie && K.cutPie(p) === -1, 'a pie does not come to eight slices');
+  // Hot food goes further in the cold.
+  const eat = cold => { N.setCold(() => cold); const e = { fed: 0, bite: 1, now: { snack: 'soup' }, pantry: {} }; N.bite(e, 99); return e.fed; }; expect(eat(true) > eat(false) * 1.4, 'soup is no better in the cold'); N.setCold(() => false);
+  // Tapes: every tune is there, each person has one tape, and it is given once and only with the player.
+  const tunes = Object.values(T.TAPES).flatMap(t => t.side); expect(tunes.every(id => CUES[id] && existsSync(`sounds/music/${id}.mp3`)), `a tape has a tune that isn't there: ${tunes.filter(id => !CUES[id])}`);
+  const h = {}; expect(T.tapeFrom(h, 'Hal') === null, 'a tape with nothing to play it on'); T.TAPES_STORE[0].give(h); expect(T.tapeFrom(h, 'Hal') === 'hal' && T.tapeFrom(h, 'Hal') === null && T.tapesOf(h).length === 2 && T.tapeIn(h) === 'left', 'tapes are not given as they should be');
+  console.log(`Food to make: ${made} sandwiches with one thing on top or none; ${Object.keys(T.TAPES).length} tapes`);
+}
+
+
 
 
 

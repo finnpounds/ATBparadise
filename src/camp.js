@@ -51,6 +51,8 @@ export const CHAIRS = {
   helinox:  { name: 'Helinox Chair One', seat: 0.34, kg: 0.9, price: 16, color: 0x1f2937, note: 'The packable camp chair: a sling on shock-corded poles, with a back' },
   flexlite: { name: 'REI Flexlite Air', seat: 0.3, kg: 0.45, price: 14, color: 0x3f6212, note: 'Half the weight of the Helinox and a little lower' },
   hex:      { name: 'Crazy Creek Hex 2.0', seat: 0.06, kg: 0.6, price: 9, color: 0x9a3412, note: 'A padded seat on the ground with a backrest; folds flat' },
+  // It rocks (activities.js), slowly, for as long as you sit in it. Finn, 2026-12-28, of the drawn page. A guess, all of it.
+  rocker:   { name: 'Porch Rocker', seat: 0.4, kg: 6, price: 44, color: 0x9c6b3f, rocks: true, note: 'Ash and woven cord. Silly to carry, and nobody has ever been sorry they did' },
 };
 export const SIT_GROUND = 0.1;                      // where the hips are sat on the ground, m
 export const SITE_PAY = 5, FIRST_NIGHT_PAY = 3;     // caps: the first night at each campsite; the first night out of all

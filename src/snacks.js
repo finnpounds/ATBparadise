@@ -14,6 +14,8 @@
 import { FUN_STORE } from './pockets.js';
 import { WATER_SNOW_STORE } from './winterKit.js';
 import { WING_STORE } from './flight.js';
+import { MAKINGS_STORE, dressMine } from './makings.js';
+import { TAPES_STORE } from './tapes.js';
 import { STOVES, SPOON, FIRESIDE_STORE, hasStove, giveStove, hasCarved, potLuck } from './fireside.js';
 import { TRIP } from './glowcap.js';
 import { ROASTS, ROAST_POTS, MILLS, MUGS, addBeans, useBeans, giveMug } from './roasts.js';
@@ -190,6 +192,12 @@ export const SNACKS = {
   smoreburnt: { name: "S'more, black outside", bites: 3, legs: 0.25, fed: 240, color: 0x2a1c16, wrap: 0xc68d4c, shape: 'smore', price: 0, wild: true },
   stew:     { name: 'Bowl of stew', bites: 6, legs: 0.55, fed: 840, color: 0x9a5a2c, wrap: 0x8a5f3a, shape: 'pot', price: 0, wild: true, fire: true, cook: 20 },
   panfish:  { name: 'Fish from the skillet', bites: 6, legs: 0.6, fed: 1080, color: 0xc98a3c, wrap: 0x2a2c30, shape: 'pot', price: 0, wild: true },
+  // Food you do something with (makings.js), and a tin of soup, over any fire or the stove. mine: the sandwich you built, its name and looks set as it is made.
+  cornpale: { name: 'Ear of corn, hardly warm', bites: 5, legs: 0.3, fed: 300, color: 0xf6e6a0, wrap: 0x8fae5a, shape: 'cob', price: 0, wild: true },
+  corn:     { name: 'Corn off the coals', bites: 5, legs: 0.45, fed: 560, color: 0xf0b93a, wrap: 0x8fae5a, shape: 'cob', price: 0, wild: true },
+  cornblack: { name: 'Corn, black on two sides', bites: 5, legs: 0.35, fed: 400, color: 0x6e4a1c, wrap: 0x8fae5a, shape: 'cob', price: 0, wild: true },
+  mine:     { name: 'A sandwich you built', bites: 6, legs: 0.55, fed: 660, color: 0xf3e6c8, wrap: 0xb9793a, shape: 'sandwich', price: 0, wild: true },
+  soup:     { name: 'Chicken noodle soup, a tin', bites: 6, legs: 0.45, fed: 600, color: 0xe6c26a, wrap: 0x9aa0a6, shape: 'pot', price: 2, meal: true, fire: true, cook: 7 },
 };
 export const CREEL = 4;                                   // fish kept at once (pantry.meal.fish)
 export const MEALS = Object.fromEntries(Object.entries(SNACKS).filter(([, k]) => k.meal));
@@ -325,6 +333,8 @@ export const STORE = [
   ...FUN_STORE,
   ...WATER_SNOW_STORE,
   ...WING_STORE,
+  ...MAKINGS_STORE,
+  ...TAPES_STORE,
 ];
 
 // The counter's aisles (Finn, 2026-12-21: "categories, so it's not just like all the items at once"; then "have the aisles be
@@ -334,7 +344,7 @@ export const STORE = [
 export const AISLES = [
   { name: 'Beverages', groups: ['Beer', 'Bubbly', 'Flask'] },
   { name: 'Smokes', groups: ['Cigarettes', 'Vapes', 'Pipes and cigars', 'Roll your own'] },
-  { name: 'Food', groups: ['Snacks', 'Camp food'] },
+  { name: 'Food', groups: ['Snacks', 'Camp food', 'To make yourself'] },
   { name: 'Coffee', groups: ['Coffee'] },
   { name: 'Cats and horses', groups: ['For the cats', 'For the horses'] },
   { name: 'Fishing', groups: ['Bait', 'Lures', 'Flies'], tackle: true },
@@ -380,6 +390,11 @@ export function takeOne(state, what, id) {
   if (p[id] > 0) p[id]--;
 }
 
+// Hot food keeps you going longer when it is cold out: anything cooked, half as long again (activities.js says when it is cold).
+export const HOT = 1.5;
+let coldOut = () => false;
+export const setCold = f => { coldOut = f; };
+const hot = K => !!(K.meal || K.fire || K.cook);
 // A snack: open one, take a bite. A bite gives its share of the legs back (`bike.reserve`, through `legs`) and of `fed`.
 export function openSnack(state) {
   if (state.bite > 0) return true;
@@ -393,7 +408,7 @@ export function bite(state, n = 1) {             // n: bites' worth (a bite held
   if (!(state.bite > 0)) return 0;
   const K = SNACKS[state.now.snack] ?? SNACKS.clif, part = Math.min(state.bite, n / K.bites), x = state.high > 0 ? 2 : 1;
   state.bite = state.bite - part < 1e-6 ? 0 : state.bite - part;
-  const spoon = K.shape === 'pot' && hasCarved(state, 'spoon') ? SPOON : 1;      // eaten with the spoon you carved (fireside.js)
+  const spoon = (K.shape === 'pot' && hasCarved(state, 'spoon') ? SPOON : 1) * (hot(K) && coldOut() ? HOT : 1);      // eaten with the spoon you carved (fireside.js)
   state.fed = Math.min(Math.max(900, K.fed * spoon, state.fed || 0), (state.fed || 0) + K.fed * part * x * spoon);
   if (K.trip) state.trip = Math.min(TRIP.most, (state.trip || 0) + TRIP.lasts * part);
   return K.legs * part * x;                               // the share of the reserve it gives back
