@@ -4097,10 +4097,10 @@ activities.setBox((x, z) => { const b = boxHere(x, z, boxes.REACH); return b && 
 // The cats, for petting on foot (activities.js petNow): the nearest in reach of (x, z), and whether it is the one you are looking at, facing yaw.
 activities.setCats({
   by(x, z, yaw) {
-    const k = animals.petHere(x, z), c = k ?? catRounds?.petHere(x, z);
+    const k = animals.petHere(x, z), r = k ? null : window.yearCat?.near(x, z), c = k ?? r ?? catRounds?.petHere(x, z);   // (yearCat: Story mode's own, year/roti.js)
     if (!c) return null;
     const off = Math.atan2(c.x - x, c.z - z) - yaw;
-    return { name: k ? k.c.name : 'the cat', looked: Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) < PET.looks, take: () => k ? animals.pet(k) : catRounds.pet() };
+    return { name: k ? k.c.name : r ? r.name : 'the cat', looked: Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) < PET.looks, take: () => k ? animals.pet(k) : r ? window.yearCat.pet() : catRounds.pet() };
   },
   aboard: () => { const k = animals.inBasket(); return k?.on === 'shoulders' ? k.c.name : null; }, letDown: () => animals.letOut(),
   purr: () => rumble(padNow, 0, 0.32, 60),
