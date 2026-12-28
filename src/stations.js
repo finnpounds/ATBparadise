@@ -121,9 +121,10 @@ export function layStations(world, S0, told = false) {
     const best = profile(g, free, grade, cost);
     if (best) {
       W.pts.forEach((p, k) => { p.y = best.y[k]; p.c = p.y - p.g; p.fall = p.y - p.low; });
-      const in_ = tun ? W.pts.findIndex(p => p.c < -0.12) : -1, deep = in_ < 0 ? -1 : W.pts.findIndex((p, k) => k >= in_ && p.c <= -UNDER + 0.1);
+      const deep = tun ? W.pts.findIndex(p => p.c <= -UNDER + 0.1) : -1;
+      let in_ = deep; while (in_ > 0 && W.pts[in_ - 1].c < -0.12) in_--;       // where it goes into the hill for good: back up from where it is deep (a crossing may lie a hand's breadth under its road)
       const mouth = in_ < 0 ? W.len : Math.max(1, W.pts[in_].s - 3);           // (it stands a little before the hill does, or the slope would come out of it)
-      RAILS = { ...W, end: L.end, works: L.works, exit: L.exit, open: mouth, portal: in_ < 0 ? null : { s: mouth, deep: W.pts[deep < 0 ? n : deep].s }, seat: L.seat ?? null };
+      RAILS = { ...W, end: L.end, works: L.works, exit: L.exit, open: mouth, portal: in_ < 0 ? null : { s: mouth, deep: W.pts[deep].s }, seat: L.seat ?? null };
       build(world);
     }
   }
@@ -151,8 +152,8 @@ export function layStations(world, S0, told = false) {
 const LANES = [];
 export const onTrack = (x, z) => LANES.some(([ax, az, bx, bz, r]) => { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - ax - dx * t, z - az - dz * t) < r; });
 export const toFrame = (S, x, z) => { const fx = Math.sin(S.facing), fz = Math.cos(S.facing), dx = x - S.x, dz = z - S.z; return [dx * fz - dz * fx, dx * fx + dz * fz]; };
-// The ground under each 2 m of the platform, at its highest.
-export const levels = (world, S, bare = (x, z) => world.height(x, z, false)) => { const at = frameOf(S); return Array.from({ length: (BAY.a1 - BAY.a0) / 2 }, (_, i) => { const a = BAY.a0 + 1 + i * 2; return Math.max(...[[a - 1, 1], [a + 1, 1], [a - 1, 4.5], [a + 1, 4.5]].map(p => bare(...at(...p)))); }); };
+// The ground under each 2 m of the platform, at its highest (on a platform of our own the last of them runs on by the house).
+export const levels = (world, S, bare = (x, z) => world.height(x, z, false)) => { const at = frameOf(S), n = (BAY.a1 - BAY.a0) / 2, H = HOUSES[MAP_ID]; return Array.from({ length: n }, (_, i) => { const a = BAY.a0 + 1 + i * 2, b = ownPlatform && H && i === n - 1 ? H.a1 : a + 1; return Math.max(...[[a - 1, 1], [b, 1], [a - 1, 4.5], [b, 4.5]].map(p => bare(...at(...p)))); }); };
 // The level the house stands at: the platform's at that end.
 export const floorY = (world, S, bare) => { const y = levels(world, S, bare); return (HOUSES[MAP_ID]?.a0 ?? 0) < 0 ? y[0] : y.at(-1); };
 
