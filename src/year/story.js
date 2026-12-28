@@ -46,7 +46,7 @@ export const YEAR_STEPS = {
   asked: [['first', 'Since Christmas'], ['both', 'Whichever is open'], ['lunch', 'Shift meeting']],
   white: [['mitten', 'One mitten']],
   slope: [['van', 'The bread van'], ['rope', 'It takes two'], ['lifts', 'All seven'], ['up', 'Wren’s skis'], ['down', 'Follow Frank'], ['fire', 'Last chair'], ['glove', 'Lost gloves'], ['rest'], ['ring', 'In July'], ['after']],
-  thaw: [['rain', 'Rain in the night'], ['out', 'Wheel to wheel'], ['two', 'The other glove'], ['dry', 'They all saw'], ['rest'], ['ring', 'Nearly spring'], ['after']],
+  thaw: [['rain', 'Rain in the night'], ['out', 'Wheel to wheel'], ['two', 'The other glove'], ['lights', 'Nothing but water'], ['dry', 'They all saw'], ['rest'], ['ring', 'Nearly spring'], ['after']],
   mild: [['snow', 'The last of the snow']],
   real: [['heat', 'Ninety-six'], ['up', 'Snow, coming up'], ['cones', 'Her cones'], ['found', 'Sitting down for a minute'], ['ice', 'Over the ice'], ['july', 'Late']],
   dry: [['out', 'Nothing falls out']],

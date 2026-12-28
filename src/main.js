@@ -59,6 +59,7 @@ import { start as cloudStart } from './cloud.js';
 import { toMenu } from './menu.js';
 import { landed as trickLanded, tick as lineTick } from './tricklist.js';
 import { stockUp } from './unlimited.js';
+import { createBoardBench } from './boardbench.js';
 import { wear, knock, wearOff, trickPay, COFFEE_LASTS, tradeIn } from './economy.js';
 import * as drops from './drops.js';
 import { FED_POWER, SMOKES, SUGAR } from './snacks.js';
@@ -124,6 +125,7 @@ import { createGlowcap } from './glowcapView.js';
 import { byCell, createGather } from './gather.js';
 import { createCrags } from './crags.js';
 import { createFarLand, bigWater, FAR as HORIZON, CULL } from './farland.js';
+import { createSeasonPools } from './seasonPools.js';
 import { seasonAt, dateName, news, HOLD, dayMinutes, monthMinutes } from './seasons.js';
 import { hoursIn, minutesTo, turnYear, monthSays } from './clock.js';
 import { ZONE, seasonHere, seasonsAt, frozenNow, endsSay } from './zones.js';
@@ -308,7 +310,7 @@ sinkWaters();            // the ponds and rivers that stood over their banks go 
 layCozy();               // Homespoke's cozy places: the sauna and its dock, the balloon's field, the bar's steps (cozyPlots.js)
 laySwoops();             // Redrock's long lines of banked bends, carved into the slickrock (swoops.js)
 if (!SECOND || BARE && MAP_ID === 'tutorial') layTree();  // (Story mode's is by its first shed only: year/learn.js) the skill tree in your yard, clear of all of it (treespot.js)
-let school = null, treeView = null, bag = null;   // bag: Story mode's tool roll and pockets (year/bag.js); its lessons (school.js), and the tree close up (treeview.js)
+let school = null, treeView = null, bag = null, boardBench = null;   // bag: Story mode's tool roll and pockets (year/bag.js); its lessons (school.js), and the tree close up (treeview.js)
 clearThings(LAIRS);      // then whatever tree, bush or fern grows through any of it comes out (clearance.js)
 layFloors();             // and now that nothing more is to be placed, what is built over the ground is there to stand on (floors.js)
 layBogs();               // the cranberry beds, on ground nothing else wanted (bogland.js)
@@ -734,7 +736,7 @@ world.setFrozen(frozenNow(look));   // with the look, so the ponds freeze as the
 const REDRAW = 3;
 let redraw = null, mapSeason = null, mapOld = false;   // the maps are painted once the night's change is done, not at every step of it
 function* redrawing(L) { for (const f of seasonals) { const more = f(L); if (more?.next) yield* more; yield; } }
-let monthFrom = null, monthNews = null;   // the time of year tonight's change began from; what the morning has to say of it
+let crossed = false, monthFrom = null, monthNews = null;   // the time of year tonight's change began from; what the morning has to say of it
 function seasonNow(dt) {
   const held = heldYear();
   if (state.settings.daynight) {
@@ -749,8 +751,8 @@ function seasonNow(dt) {
   if (key !== lookKey) {
     let said = news(look, seasonAt(key, CLIMATE), CLIMATE);
     if (said?.startsWith('Snow is lying') && skiing.runs().length) said += ' And the lifts have skis out.';
-    if (said && !SECOND && !(state.settings.daynight && (state.yearTo != null || monthNews))) toast(said, 8);
-    lookKey = key; look = seasonsAt(key);
+    if (said && !SECOND && !crossed && !(state.settings.daynight && (state.yearTo != null || monthNews))) toast(said, 8);
+    crossed = false; lookKey = key; look = seasonsAt(key);
     world.setFrozen(frozenNow(look));
     waterSheets.forEach((w, i) => { w.visible = !world.iced(i); });
     movingWater?.freeze();
@@ -3399,7 +3401,7 @@ const mountNow = () => {
   return { kind: 'bike', facing: bike.heading, speed: v, look: to => { riding.yaw = to; }, eye: bikeEye, hold: H => holdOnBike(bikeMesh, H) };
 };
 const mounted = window.mounted = createMounted({ scene, camera, world, state, activities, sound, toast: (...a) => toast(...a), rumble: (...a) => rumble(...a), firstPerson: () => firstPerson(), touching: () => touch.active, mount: mountNow,
-  busy: () => bag?.isOpen() || workshop.isOpen() || bigmap.isOpen() || settings.isOpen() || jobs.isOpen() || dayPage.isOpen() || !!treeView?.isOpen(), save: () => save() });
+  busy: () => bag?.isOpen() || workshop.isOpen() || bigmap.isOpen() || settings.isOpen() || jobs.isOpen() || dayPage.isOpen() || !!treeView?.isOpen() || !!boardBench?.isOpen(), save: () => save() });
 // Target runs and paintball from a mount (mountgames.js), and getting you to the next leg of the big one: there, onto what it is ridden on.
 const mountGames = SECOND ? null : window.mountGames = createMountGames({ scene, world, state, mounted, mount: mountNow, sound, toast: (...a) => toast(...a), earn: (...a) => earn(...a), save: () => save(), padded: () => padSeen, touching: () => touch.active,
   list: () => courses(HERDS, pistes(world)), snow: c => skiing.season(c.x, c.z), here: () => activities.walker()?.position ?? bike, clear: () => !learning(state) && !cutscene.on() && !photo.busy() && !moments?.on(),
@@ -3461,13 +3463,17 @@ function smallLife(dt, now) {
   const { h, day } = daylight();
   pondlife.frame(dt, { t: year.life, h, dark: 1 - day, rain: falling, frozen: lookHere.frozen, lamp: headlamp.visible || wornLamp.visible });
   shopDog.frame(dt, now);
+  seasonPools?.frame(dt, activities.standing() ?? bike);
 }
 const OTHER_SIDE = [null, { fall: 1, turn: 1, leaves: 1, fresh: 0, snow: 0 }, { fall: 0, turn: 1, leaves: 0, fresh: 0, snow: 1 }, { fall: 0.25, turn: 1, leaves: 0.2, fresh: 0, snow: 0 }, { fall: 0, turn: 0, leaves: 1, fresh: 0, snow: 0 }, { fall: 0, turn: 0, leaves: 1, fresh: 1, snow: 0 }];   // what comes down on the far side of a puddle, by how it looks there (Standing Water, sky.js wlOther)
 const trailFx = createTrailFx({ scene, world, bike, season: () => OTHER_SIDE[Math.round(LIGHT.wlOther.value)] ?? lookHere, cherries: world.TREES.filter(isCherry), water: skyThings.puddle });
 const poolList = [
   ...world.PUDDLES.map(p => ({ ...p, y: world.height(p.x, p.z) + 0.02 })), ...(homeDays?.parts.pools.list ?? [])];
 mirrors.puddles({ material: skyThings.puddle, uniforms: skyThings.puddle.uniforms, list: poolList, bodies: () => [bikeMesh],
-  on: () => (bike.puddles > 0.02 || homeDays?.parts.pools.wet()) && !bike.puddleIce && state.settings.reflections !== false });   // the nearest puddle mirrors what stands round it
+  on: () => (bike.puddles > 0.02 || homeDays?.parts.pools.wet()) && !bike.puddleIce && state.settings.reflections !== false, always: () => state.settings.reflections !== false });   // the nearest puddle mirrors what stands round it; the season puddles in any weather
+// Puddles with the other half of the year in them, here and there: through one, and it is (seasonPuddles.js). Explore's only.
+const seasonPools = SECOND ? null : window.seasonPools = createSeasonPools({ scene, world, id: MAP_ID, state, water: skyThings.puddle, list: poolList, sound, rumble: (...a) => rumble(padNow, ...a), may: () => !party.riding(),
+  cross: to => { crossed = true; state.year = to.year; state.settings.seasons = to.held; state.yearTo = monthFrom = monthNews = null; toast(dateName(to.year), 4); save(); } });
 
 // Other riders on the trails (riders.js), drawn within 200 m: riding, a whole bike with its rider in their colours; broken
 // down, the bike laid on its side by the trail and the rider standing over it.
@@ -4534,6 +4540,7 @@ function placeOnFoot(x, z) {
   if (murphHere(x, z)) return put('Murph', 'hears a theory', hearMurph);
   const cosy = cozy?.here(x, z)[0];
   if (cosy) return { ...put(cosy.name, cosy.say, cosy.go), shop: cosy.shop, shopSay: cosy.shopSay };
+  if (HOBBY.top && Math.hypot(HOBBY.top.wall.x - x, HOBBY.top.wall.z - z) < 4 && boardShop(x, z)) return put('The board shop', 'looks at boards and wheels', () => boardBench.open(true));
   const townie = hobbyTowns?.here(x, z)[0];
   if (townie) return put(townie.name, townie.say, townie.go);
   const theirs = bikeAtHand(x, z);
@@ -5256,6 +5263,10 @@ function readPad() {
     const sx = pad.axes[0] || 0, sy = pad.axes[1] || 0, shut = hit(1) | hit(2) | hit(8) | hit(9) | hit(17); viewDone = true;
     return { bag: { left: repeat('left', B(14) > 0.5 || sx < -0.6), right: repeat('right', B(15) > 0.5 || sx > 0.6), up: repeat('up', B(12) > 0.5 || sy < -0.6), down: repeat('down', B(13) > 0.5 || sy > 0.6), cross: hit(0), triangle: hit(3), close: shut, scroll: curve(pad.axes[3] || 0) } };
   }
+  if (boardBench?.isOpen()) {                        // decks, trucks and wheels
+    const sx = pad.axes[0] || 0, sy = pad.axes[1] || 0;
+    return { bench: { left: repeat('left', B(14) > 0.5 || sx < -0.6), right: repeat('right', B(15) > 0.5 || sx > 0.6), up: repeat('up', B(12) > 0.5 || sy < -0.6), down: repeat('down', B(13) > 0.5 || sy > 0.6), l1: hit(4), r1: hit(5), cross: hit(0), close: hit(1) | hit(9) } };
+  }
   if (treeView?.isOpen()) {                          // the skill tree
     const sx = pad.axes[0] || 0, sy = pad.axes[1] || 0;
     return { tree: { left: repeat('left', B(14) > 0.5 || sx < -0.6), right: repeat('right', B(15) > 0.5 || sx > 0.6), up: repeat('up', B(12) > 0.5 || sy < -0.6), down: repeat('down', B(13) > 0.5 || sy > 0.6), cross: hit(0), square: hit(2), close: hit(1) | hit(9) } };
@@ -5516,7 +5527,7 @@ function moreSaid(free) {
 // Once a frame: the next piece when this one has been up long enough (never while a screen hides it), the button's name while it goes on,
 // and the words kept over whatever else is down there: the prompt, the hotbar, a game's own line.
 let subLook = 0;
-const covered = () => bag?.isOpen() || treeView?.isOpen() || workshop.isOpen() || bigmap.isOpen() || settings.isOpen() || jobs.isOpen() || dayPage.isOpen() || photo.busy();
+const covered = () => bag?.isOpen() || treeView?.isOpen() || boardBench?.isOpen() || workshop.isOpen() || bigmap.isOpen() || settings.isOpen() || jobs.isOpen() || dayPage.isOpen() || photo.busy();
 function subtitleFrame(now) {
   if (!speech) return;
   if (covered()) { speech.until = now + readFor(speech.line.say[speech.line.n][1]) * 1000; return; }
@@ -6123,6 +6134,8 @@ school = SECOND && !BARE ? null : createSchool({ story: yearFolk, things: BARE, 
 treeView = school && createTreeView({ state, scene, renderer, camera, tree: school.tree, fresh: school.fresh, still: pausedStill, day: () => daylight().day > 0.35,
   go: { learn: learnSkill, drop: q => { school.drop(); if (state.tracked === `skill:${q.id}`) pickMission({ id: state.tracked, at: null }); missionsAt = -1; }, aside: treeAside, eat: school.eat, told: yearFolk, things: BARE, why: school.why, where: school.where } });
 window.school = school; window.treeView = treeView;
+// Decks, trucks, wheels and bearings for the boards (boardbench.js).
+boardBench = window.boardBench = createBoardBench({ state, renderer, still: pausedStill, sound, save, toast, shopAt: HOBBY.top ? `the wall of wheels in ${HOBBY.top.name}` : world.PARKS ? 'a shop counter' : 'the wall of wheels in Topmount, on High Flange', changed: kind => { if (skating.on() && skating.board().kind === kind) skating.refit(); } });
 // Story mode's tool roll and pockets, in the parts screen's and the bag's place (year/bag.js).
 if (BARE) {
   const [{ createBag }, { rows }] = await Promise.all([import('./year/bag.js'), import('./year/pockets.js')]);
@@ -6135,8 +6148,9 @@ addEventListener('keydown', e => {
   if (e.target.matches?.('input, select')) return;    // typing a rig name is not riding
   if (dayPage.isOpen() && !settings.isOpen()) { if (!/^F\d+$/.test(e.code) && !e.metaKey && !e.ctrlKey) e.preventDefault(); return dayPage.key(e); }
   if (treeView?.isOpen()) { if (!/^F\d+$/.test(e.code) && !e.metaKey && !e.ctrlKey) e.preventDefault(); return treeView.key(e); }
+  if (boardBench?.isOpen()) { if (!/^F\d+$/.test(e.code) && !e.metaKey && !e.ctrlKey) e.preventDefault(); return boardBench.key(e); }
   if (jobs.isOpen() && !settings.isOpen()) { if (!/^F\d+$/.test(e.code) && !e.metaKey && !e.ctrlKey) e.preventDefault(); return jobs.key(e); }
-  if (e.repeat && (bag?.justClosed() || treeView?.justClosed() || dayPage.justClosed() || jobs.justClosed())) return;
+  if (e.repeat && (bag?.justClosed() || boardBench?.justClosed() || treeView?.justClosed() || dayPage.justClosed() || jobs.justClosed())) return;
   if (!workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen()) {     // what is up on a mount has some of the keys (mounted.js); G brings it up, on the bike once the gears are automatic
     if (mounted.key(e, true)) return e.preventDefault();
     if (e.code === 'KeyG' && !e.repeat) { const m = mountNow(); if (m && (m.kind !== 'bike' || bike.auto) && mounted.raise(false)) return; }
@@ -6241,7 +6255,7 @@ function hearWorld(dt) {
   if ((sinceEnv += dt) > 0.5) { sinceEnv = 0; listen(); sound.setEnv(surroundings()); }
   const { h, day } = daylight(), off = activities.busy() || crash;
   sound.ambient(dt, { mix: mix({ ...heard, leaves: lookHere.leaves, rain: falling, snowing: year.snowing, frozen: lookHere.frozen, t: year.life, h, dark: 1 - day, speed: off ? 0 : Math.hypot(bike.vx, bike.vz) }),
-    side: heard.side, rate: cricketRate(year.life), speed: off ? 0 : Math.hypot(bike.vx, bike.vz), paused: bag?.isOpen() || treeView?.isOpen() || settings.isOpen() || workshop.isOpen() || bigmap.isOpen() || dayPage.isOpen() || jobs.isOpen() || photo.busy() });
+    side: heard.side, rate: cricketRate(year.life), speed: off ? 0 : Math.hypot(bike.vx, bike.vz), paused: bag?.isOpen() || boardBench?.isOpen() || treeView?.isOpen() || settings.isOpen() || workshop.isOpen() || bigmap.isOpen() || dayPage.isOpen() || jobs.isOpen() || photo.busy() });
   const p = camera.position, own = secondFire ? [secondFire[0], secondFire[2]] : null, mine = activities.fireAt(), roof = workshop.isOpen() ? 'roof' : activities.under();
   earshot.frame(Math.min(dt, 0.2), { x: p.x, y: p.y, z: p.z, e: camera.matrixWorld.elements, bike, day, h, rain: year.snowing ? 0 : falling, ice: heard.ice && lookHere.frozen && !workshop.isOpen(), told: !!SECOND,
     lift: liftRide.on() && !theBus?.on(), train: trains.on() || metro.on(), shop: workshop.isOpen(), roof, folk: world.BAR ? barFolk() : 0,
@@ -6782,6 +6796,7 @@ function doAction() {
   if (liftRide.on() || trains.on() || metro.on()) return;   // on a lift, a train or the metro there is nothing to press (Enter hurries a train: it is not a way off it)
   if (horseback.on()) {
     if (activities.busy()) return;
+    const told = horseTold(); if (told.length) return told[0].go();
     const lines = horseLifts(), c = horseReach(); if (c || !lines.length) return (c ?? { go: getDown }).go();
     return activities.menu(`On ${horseback.name()}`, [...lines.map(o => ({ label: `Ride the ${o.l.name} ${o.way}`, note: o.note, go: () => rideLift(o) })), { label: `Get down from ${horseback.name()}`, go: getDown }]);
   }
@@ -6811,9 +6826,9 @@ function doAction() {
 // On a horse, on skis or on a board, stopped by a box: it opens from there.
 const boxAstride = () => (horseback.on() || skiing.on() || skating.on()) && !activities.busy() && !liftRide.on() && Math.hypot(bike.vx, bike.vz) < 2.5 && !!boxHere();
 // A horse (horseback.js): ridden from the bike stopped by it, or from beside it on foot. On it the button does what is in reach (a lever, a bell), or gets you down.
-const horseHere = (x, z, y) => !SECOND && !learning(state) ? horseback.near(x, z, y) : null;
+const horseHere = (x, z, y) => { const c = (!SECOND || BARE) && !learning(state) ? horseback.near(x, z, y) : null; return c && (!SECOND || c.own) ? c : null; };      // (in Story mode only its own: year/finn.js)
 // Not yet your friend, it wants a sugar cube first (livestock.js).
-const nagSays = c => horseback.pal(c) ? { label: horseback.words(c), say: `rides ${c.name}, the ${c.breed}`, go: () => rideHorse(c), note: 'The bike stays here' }
+const nagSays = c => c.own || horseback.pal(c) ? { label: c.own ? `ride ${c.name}` : horseback.words(c), say: `rides ${c.name}, the ${c.breed}`, go: () => rideHorse(c), note: 'The bike stays here' }
   : { label: state.sugar > 0 ? `give ${c.name} a sugar cube` : `${c.name} wants a sugar cube`, say: state.sugar > 0 ? 'gives a sugar cube' : 'needs a sugar cube', go: () => feedHorse(c), note: state.sugar > 0 ? `And ${c.name}, the ${c.breed}, is your friend for a while · ${state.sugar} left` : 'The corner store and every workshop sell them' };
 function feedHorse(c) {
   if (!(state.sugar > 0)) return toast(`${c.name} looks in your empty hand. No sugar cubes: the corner store and every workshop sell them.`, 4);
@@ -6821,6 +6836,7 @@ function feedHorse(c) {
   toast(`${c.name} crunches it up. You are friends for a while: ${c.name} comes along, and you can ride. ${state.sugar ? `${state.sugar} sugar cube${state.sugar === 1 ? '' : 's'} left` : 'That was your last sugar cube'}.`, 5);
 }
 const horseLifts = () => horseback.canStop() ? liftsNear(bike.x, bike.z).filter(o => !o.l.boat) : [];
+const horseTold = () => SECOND && Math.hypot(bike.vx, bike.vz) < 3 ? second?.offered(bike.x, bike.z) ?? [] : [];      // what a story wants of you, from the saddle
 const horseReach = () => horseback.canStop() ? horseback.reach(bike.x, bike.y, bike.z) : null;
 function rideHorse(c) {
   endRace(); photo.cut(); hands.letGo(); gallop = false;
@@ -6859,6 +6875,10 @@ function boardOff() {
   if (!skating.still()) return;
   skating.stop(); firstFrame = true; setRider(true); toast('Off the board, and it is under your arm. Your bike is here.', 3);
 }
+// Where parts for the boards are sold: the wall of wheels in Topmount and Roz's shed beside it, and any shop's counter on an island with a skatepark.
+const mayBoard = () => !SECOND && hobbies.mayBoard(state, inStory(state), MAP_ID, !!world.PARKS);
+const boardShop = (x, z) => mayBoard() && ((HOBBY.top && (Math.hypot(HOBBY.top.wall.x - x, HOBBY.top.wall.z - z) < 7 || Math.hypot(HOBBY.top.folk.bearings.x - x, HOBBY.top.folk.bearings.z - z) < 4.6)) || (world.PARKS && talkTo(x, z) >= 0));
+const BENCH_NOTE = 'Decks, trucks, wheels and bearings';
 // Your own skis and boards, out of the bag anywhere there is snow or pavement (gearout.js). Explore only: a story holds its own out to you.
 function myGear() {
   if (SECOND) return [];
@@ -6874,7 +6894,7 @@ function myGear() {
 function skateOffers() {
   if (!skating.still()) return [];
   const on = skating.board().kind;
-  return [{ label: 'get off the board', note: 'And back on the bike', go: boardOff }, ...skating.kinds.filter(k => k !== on).map(k => ({ label: `swap to the ${skating.name(k).toLowerCase()}`, note: BOARD_NOTE[k], go: () => { skating.stop(); boardOn(k); } }))];
+  return [{ label: 'get off the board', note: 'And back on the bike', go: boardOff }, boardShop(bike.x, bike.z) ? { label: 'look at boards and wheels', note: BENCH_NOTE, go: () => boardBench.open(true, on) } : { label: 'set up your board', note: 'Put on any part you own', go: () => boardBench.open(false, on) }, ...skating.kinds.filter(k => k !== on).map(k => ({ label: `swap to the ${skating.name(k).toLowerCase()}`, note: BOARD_NOTE[k], go: () => { skating.stop(); boardOn(k); } }))];
 }
 function skiOffers() {
   const told = second?.offered(bike.x, bike.z); if (told?.length && Math.hypot(bike.vx, bike.vz) < 3) return told.map(o => ({ label: o.words, go: o.go }));      // a story you ski in
@@ -6907,6 +6927,7 @@ function offersHere() {
   if (box && !box.shut && !all.length) return { list: [{ ...box, direct: true }], ask: false };      // you came for it, and once it is open the button is as it was
   if (slow && cozy) for (const o of cozy.here(bike.x, bike.z)) add(o.label, o.go, { direct: true, where: o.name });
   if (slow && out && hobbyTowns) for (const o of hobbyTowns.here(bike.x, bike.z)) add(o.label, o.go, { direct: true, where: o.name });
+  if (slow && out && boardShop(bike.x, bike.z)) add('look at boards and wheels', () => boardBench.open(true), { where: 'The board shop', note: BENCH_NOTE });
   // In a lift's station the lift comes next, over a sprint too; fishing and the like wait until you are out of it.
   const lines = v < 3 ? liftsNear(bike.x, bike.z) : [];
   for (const o of lines) add(`${o.l.boat ? 'take' : 'ride'} the ${o.l.name} ${o.way}`, () => rideLift(o), { direct: true, where: `The ${o.l.name}`, note: lines.length > 1 ? o.note : undefined,
@@ -6915,7 +6936,7 @@ function offersHere() {
   if (slow && out && !alleycat && !meetups.racing() && !dares.run() && effieHere(bike.x, bike.z)) add('ask Effie about the sheep', askEffie, { where: 'Effie', card: true });
   if (trials?.run() && slow) add('let the sheep go', () => trials.stop('Effie let the sheep go. They went back to where they were.'));
   if (halt) add(`take the ${busLine.NAME}`, () => takeBus(halt), { direct: true, where: `${halt.name[0].toUpperCase() + halt.name.slice(1)} bus stop`, note: 'To any village on the island, bike and all' });
-  if (slow && out && !alleycat && !meetups.racing() && !SECOND && !bike.walking && !bike.carry && hobbies.mayBoard(state, inStory(state), MAP_ID, !!world.PARKS) && skating.rolls(bike.x, bike.z)) add(`get on your ${skating.name(state.skate?.board ?? 'park').toLowerCase()}`, () => boardOn(), { where: 'Pavement', note: 'The bike waits for you' });
+  if (slow && out && !alleycat && !meetups.racing() && !bike.walking && !bike.carry && mayBoard() && skating.rolls(bike.x, bike.z)) add(`get on your ${skating.name(state.skate?.board ?? 'park').toLowerCase()}`, () => boardOn(), { where: 'Pavement', note: 'The bike waits for you' });
   if (slow && out && !alleycat && !meetups.racing() && skisHere(lines)) add('put skis on', skisOn, { direct: true, where: 'The ski rack', note: 'The lift crew minds the bike' });
   const nag = slow && out && !alleycat && !meetups.racing() && !dares.run() && horseHere(bike.x, bike.z);
   const motor = slow && !learning(state) && !alleycat && !meetups.racing() && !dares.run() && !bike.carry && motoring.here(bike.x, bike.z);
@@ -7001,7 +7022,7 @@ function offersHere() {
 // The prompt's words for it: up to two things, and hopping off, which is always there once you've stopped.
 function offerWords() {
   if (motoring.on()) return motoring.prompt();
-  if (horseback.on()) return horseReach()?.label ?? (horseLifts().length ? `ride the ${horseLifts()[0].l.name} with ${horseback.name()} · get down` : horseback.canStop() && bike.vx ** 2 + bike.vz ** 2 < 1 ? `get down from ${horseback.name()}` : '');
+  if (horseback.on()) return horseTold()[0]?.words ?? horseReach()?.label ?? (horseLifts().length ? `ride the ${horseLifts()[0].l.name} with ${horseback.name()} · get down` : horseback.canStop() && bike.vx ** 2 + bike.vz ** 2 < 1 ? `get down from ${horseback.name()}` : '');
   if (skiing.on()) return skiOffers().map(o => o.label).slice(0, 2).join(' · ');
   if (skating.on()) return skateOffers().map(o => o.label).slice(0, 1).join(' · ');
   if (railbiking?.on()) return railbiking.choices().map(o => o.label).join(' · ');
@@ -7153,11 +7174,12 @@ renderer.setAnimationLoop(now => {
   padSeen = !!pad; padNow = pad?.pad;
   stockUp(state);                                     // unlimited inventory: nothing carried runs out
   party.frame(dt, now);                               // friends riding with you: sent, drawn, even while paused
-  if (settings.isOpen() || workshop.isOpen() || bigmap.isOpen() || dayPage.isOpen() || jobs.isOpen() || treeView?.isOpen() || bag?.isOpen()) screenWas = true;
-  if (settings.isOpen() || workshop.isOpen() || bigmap.isOpen() || dayPage.isOpen() || jobs.isOpen() || treeView?.isOpen() || bag?.isOpen()) sound.quiet();   // a paused world makes no noise
+  if (settings.isOpen() || workshop.isOpen() || bigmap.isOpen() || dayPage.isOpen() || jobs.isOpen() || treeView?.isOpen() || boardBench?.isOpen() || bag?.isOpen()) screenWas = true;
+  if (settings.isOpen() || workshop.isOpen() || bigmap.isOpen() || dayPage.isOpen() || jobs.isOpen() || treeView?.isOpen() || boardBench?.isOpen() || bag?.isOpen()) sound.quiet();   // a paused world makes no noise
   hearWorld(dt);                                      // but the woods, the water and the weather are heard whatever you are doing
   if (settings.isOpen()) return settings.frame(pad, dt);
   if (treeView?.isOpen()) return treeView.frame(pad?.tree ?? null, dt);
+  if (boardBench?.isOpen()) return boardBench.frame(pad?.bench ?? null, dt);
   if (bag?.isOpen()) return bag.frame(pad?.bag ?? null, dt);
   if (jobs.isOpen()) return jobs.frame(pad?.book ?? null, dt);
   if (dayPage.isOpen()) return dayPage.frame(pad?.page ?? null);   // the world waits while you read
