@@ -7,7 +7,7 @@
 //
 // The searching (a spot to stand, a way there) is done a bit at a time, a job after another: work(ms) from the game's loop, all of it at once from check.mjs.
 import * as world from './world.js';
-import { MAP_ID, SECOND, JUST_KEN } from './maps.js';
+import { MAP_ID, SECOND, BARE, JUST_KEN } from './maps.js';
 import { STATION, CAFE } from './venues.js';
 import { CAMPSITES } from './camp.js';
 import { HUBS, onLog } from './hangouts.js';
@@ -18,8 +18,8 @@ import { locals, place, clear, edge } from './locals.js';
 import { walkOver } from './riders.js';
 import { DAYS, REGULARS } from './routinebook.js';
 
-// Everybody keeps to their round in Explore. In the told stories and in Story mode a chapter says who stands where, so nobody moves: turn it on for one here.
-export const ON = !SECOND && !JUST_KEN;
+// Everybody keeps to their round in Explore, and in Story mode while the island is yours (main.js lendStage puts them away for its scenes). In the told stories a chapter says who stands where.
+export const ON = (!SECOND || BARE) && !JUST_KEN;
 export const STAY = 25;              // seconds they stay at a place at the very least, however late they got there
 export const WALK = 1.3;             // m/s, a local
 export const SEEN = 11;              // metres from which you have seen them at what they do there
@@ -143,9 +143,9 @@ function along(p) {
 
 // ---- Who ----
 // Somewhere to stand by a place: clear, dry, off the trail, not on a shopkeeper's, an angler's or anybody else's spot.
-export function* spotBy(at, taken, room = 3) {
+export function* spotBy(at, taken, room = 3, keep = []) {
   const logs = HUBS.filter(h => h.logs && far(h, at) < 60);
-  const busy = [...WORKSHOPS.map(w => [...w.keeper, 5.4]), ...anglers().map(a => [a.x, a.z, 5]), ...PEOPLE.map(p => [p.x, p.z, 5]), ...taken.map(t => [t.x, t.z, room])];
+  const busy = [...WORKSHOPS.map(w => [...w.keeper, 5.4]), ...anglers().map(a => [a.x, a.z, 5]), ...PEOPLE.map(p => [p.x, p.z, 5]), ...taken.map(t => [t.x, t.z, room]), ...keep.filter(([x, z, q]) => Math.hypot(x - at.x, z - at.z) < 46 + q)];
   for (const [r0, r1, fall] of [[2.4, 14, 0.5], [2.4, 45, 1.2]]) {
     for (let r = r0; r <= r1; r += 1.5) {
       for (let a = 0, n = Math.max(6, Math.round(r * 1.6)); a < n; a++) {
@@ -161,22 +161,22 @@ export function* spotBy(at, taken, room = 3) {
 // One of them: { id, name, role, stops, home, x, z, face, ... }. i: the stop they are at (or left); way, s: where they are on the way to `to`; t: seconds at a stop;
 // ready: all their places are found; gone: turned in for the night; lost: [ref] of places there is no way to.
 const being = (id, name, role, more) => ({ id, name, role, stops: [], x: 0, z: 0, face: 0, i: 0, to: null, way: null, s: 0, t: 0, hold: 0, rest: 0, pace: WALK, ready: false, gone: false, lost: [], with: 0, ...more });
-function* findLocal(p, a, taken) {
+function* findLocal(p, a, taken, keep) {
   for (const [h, ref, act, say] of DAYS[MAP_ID][a.id]) {
     if (ref === 'home') { p.stops.push({ h, act, say: '', x: a.x, z: a.z, face: a.facing, home: true, name: a.name }); continue; }
-    const at = placeAt(ref, a), s = at && (p.stops.find(q => q.ref === ref) ?? (yield* spotBy(at, taken)));
+    const at = placeAt(ref, a), s = at && (p.stops.find(q => q.ref === ref) ?? (yield* spotBy(at, taken, 3, keep)));
     if (!s) { p.lost.push(ref); continue; }
     const [x, z] = Array.isArray(s) ? s : [s.x, s.z];
     p.stops.push({ h, act, say, ref, x, z, face: facing(x, z, at, act, h), name: at.name }); taken.push({ x, z });
   }
   p.ready = true;
 }
-function* findRegular(p, R, taken) {
+function* findRegular(p, R, taken, keep) {
   // (the nearest water can be off on trails of its own: then the next one)
-  for (let n = 0; n < (R.by ? 5 : 1) && p.stops.length < 4; n++) { const had = taken.length, was = { stops: p.stops, lost: p.lost }; Object.assign(p, { stops: [], lost: [] }); yield* roundOf(p, R, taken, n); if (was.stops.length > p.stops.length) Object.assign(p, was); else taken.splice(had - was.stops.length, was.stops.length); }
+  for (let n = 0; n < (R.by ? 5 : 1) && p.stops.length < 4; n++) { const had = taken.length, was = { stops: p.stops, lost: p.lost }; Object.assign(p, { stops: [], lost: [] }); yield* roundOf(p, R, taken, n, keep); if (was.stops.length > p.stops.length) Object.assign(p, was); else taken.splice(had - was.stops.length, was.stops.length); }
   p.ready = p.stops.length > 1;
 }
-function* roundOf(p, R, taken, n) {
+function* roundOf(p, R, taken, n, keep) {
   const used = [], town = [CAFE, world.STORE, STATION, ...WORKSHOPS].filter(Boolean).map(P);
   let from = P(CAFE ?? STATION ?? WORKSHOPS[0]), last = null;
   if (R.by) from = (KINDS[R.by]() ?? []).filter(Boolean).sort((a, b) => far(a, from) - far(b, from))[n] ?? from;     // the part of the island they like: the water nearest town, and the rest of the day round it
@@ -189,7 +189,7 @@ function* roundOf(p, R, taken, n) {
     let best = null;
     for (const at of [...list, ...spare]) {
       if (best && (spare.includes(at) || best.long < Math.max(260, d(at) * 1.3))) break;                                     // nothing further off is going to beat it
-      const s = yield* spotBy(at, taken, 1.6), spot = s && { x: s[0], z: s[1] }, w = spot && (last ? yield* wayTo(last, spot) : { long: d(at) });
+      const s = yield* spotBy(at, taken, 1.6, keep), spot = s && { x: s[0], z: s[1] }, w = spot && (last ? yield* wayTo(last, spot) : { long: d(at) });
       if (w && w.long < most * 1.35 && !(best?.long <= w.long)) best = { at, spot, long: w.long };       // only somewhere there is a way to
     }
     if (!best) { p.lost.push(kind); continue; }
@@ -198,11 +198,18 @@ function* roundOf(p, R, taken, n) {
   }
 }
 
-export function createRoutines({ still = () => false, hidden = () => false } = {}) {
+// The hour for people to go by where the sky's is held still, as in Story mode: on from it and back again, by day or by evening as it was, so that they are never all stood at one place for good.
+export function during(held, hours) {
+  const [lo, hi] = held < 16 ? [Math.min(held, 8), 16.5] : [Math.min(held, 16.5), Math.max(held, 21)], u = (held - lo + hours) % (2 * (hi - lo));
+  return lo + Math.min(u, 2 * (hi - lo) - u);
+}
+
+// keep: [[x, z, metres]]: where none of them is to stop.
+export function createRoutines({ still = () => false, hidden = () => false, keep = [] } = {}) {
   const all = [], jobs = [], taken = [], ways = new Map(), told = [];
   if (ON) {
-    for (const a of locals()) if (DAYS[MAP_ID]?.[a.id]) { const p = being(a.id, a.who, 'local', { x: a.x, z: a.z, face: a.facing, area: a, home: { x: a.x, z: a.z, face: a.facing } }); taken.push({ x: a.x, z: a.z }); all.push(p); jobs.push(findLocal(p, a, taken)); }
-    for (const R of REGULARS) { const p = being(R.id, R.name, 'regular', { ...R, pace: R.gait, gone: true }); delete p.day; all.push(p); jobs.push(findRegular(p, R, taken)); }
+    for (const a of locals()) if (DAYS[MAP_ID]?.[a.id]) { const p = being(a.id, a.who, 'local', { x: a.x, z: a.z, face: a.facing, area: a, home: { x: a.x, z: a.z, face: a.facing } }); taken.push({ x: a.x, z: a.z }); all.push(p); jobs.push(findLocal(p, a, taken, keep)); }
+    for (const R of REGULARS) { const p = being(R.id, R.name, 'regular', { ...R, pace: R.gait, gone: true }); delete p.day; all.push(p); jobs.push(findRegular(p, R, taken, keep)); }
   }
   // A few jobs' worth of looking, no longer than ms.
   function work(ms = 1) {
@@ -231,6 +238,8 @@ export function createRoutines({ still = () => false, hidden = () => false } = {
       // Kept in (`still`): home, or gone, once nobody can see it happen. They come out again the same way.
       if (still(p) && (p.stilled || !p.begun || near > 60 || hidden())) { if (!p.stilled && p.home) { stand(p, Math.max(0, p.stops.findIndex(s => s.home))); Object.assign(p, p.home); } if (!p.home) p.gone = true; p.stilled = true; continue; }
       if (p.stilled && near < 60 && p.home && !hidden()) continue;
+      // Come to while you are looking on: a local is at home and sets off from there, and a walker waits till you have gone by.
+      if (!p.begun && !hidden() && (p.home ? near : far(p.stops[want], you)) < 60) { const i = p.stops.findIndex(s => s.home); if (i >= 0) { p.begun = true; stand(p, i); p.t = STAY; } continue; }
       if (p.stilled || !p.begun || (jump && near > 60 && far(p.stops[want], you) > 60)) { p.stilled = false; p.begun = true; stand(p, want); p.gone = abed(p, h); p.t = STAY; continue; }
       if (p.gone) { if (!abed(p, h) && far(p.stops[want], you) > 45) { p.gone = false; stand(p, want); } continue; }
       if (p.hold > 0) { p.hold -= dt; p.t += dt; if (p.way) continue; }

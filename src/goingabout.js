@@ -20,7 +20,7 @@ const OFF = ['I’m off to PLACE. Come along, if you like.', 'PLACE. There’s a
 export function createGoingAbout(from) {
   const { scene, state, world } = from;
   let on = ON, still = 0, spoke = -60, t = 0, ready = !ON;
-  const R = createRoutines({ still: p => !on || from.still(p), hidden: from.hidden }), seen = p => (state.days ??= {})[p.id] ??= { s: 0, w: 0 }, byArea = new Map(R.all.filter(p => p.area).map(p => [p.area.id, p]));
+  const R = createRoutines({ still: p => !on || from.still(p), hidden: from.hidden, keep: from.keep }), seen = p => (state.days ??= {})[p.id] ??= { s: 0, w: 0 }, byArea = new Map(R.all.filter(p => p.area).map(p => [p.area.id, p]));
   const place = s => s.name || 'the water', noted = new Map();
   function heard(events, you) {
     for (const e of events) {
@@ -81,6 +81,8 @@ export function createGoingAbout(from) {
     routines: R, all: R.all, SEEN,
     // On and off, for a story that wants them for a stretch: off, they go home or turn in when nobody can see it, and come out again the same way.
     set(v) { on = ON && !!v; }, get on() { return on; },
+    // Everybody out of sight at once, for a scene in Story mode; frame() has them back.
+    away() { for (const p of R.all) { if (!p.me) continue; putDown(p.me); p.me.visible = false; if (p.pup) p.pup.a.root.visible = false; } },
     of: area => byArea.get(area.id) ?? null,
     // Every frame of play. you: { x, z, v }.
     frame(dt, you) {

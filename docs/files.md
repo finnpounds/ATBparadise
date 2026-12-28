@@ -231,6 +231,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/year/day.js` | The second day on Little Ringham: the wrenches, the little lift, Mo's disc and Walt's rod, the station signal. |
 | `src/year/lenders.js` | Mo and Walt on Little Ringham, from the first evening: a first disc and a first rod for whoever stops. |
 | `src/year/sidelist.js` | What there is to do besides on Story mode's islands: where each begins, its spots, and when. Rules only. |
+| `src/year/keepclear.js` | Where nobody on a round of their own stops in Story mode (docs/routines.md). |
 | `src/year/sides.js` | The same thirteen as they are played, the counter for them, and the news that somebody will teach you. |
 | `src/year/sketch.js` | Wren's drawings: what is in front of you, drawn in pencil. |
 | `src/year/shelf.js` | The things you get for what you do besides: an island's nine for the string along the top of your tree, the rest for the shelf by your shed. |

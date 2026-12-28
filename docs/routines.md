@@ -27,9 +27,23 @@ The rounds people make: locals between a few places, walkers right over the isla
   placed and no dice are rolled: with `ON` off everybody stands where `locals.js` put them.
 - Nobody is seen to jump. They are put somewhere only when the clock has jumped, or to turn in, and only out of sight (45 to 60 m on foot, 260 m for a rider who is late).
 - A local's `area.x` and `area.z` move with them, so talking to them, the marks and the map all lead to where they are now. Nothing may keep a copy of where a local stands.
-- Staying in (`still`): with the long story on (`repairs.on`), or for a local a chapter has moved, they stand at home as before. In the told stories and Story mode the whole of it is off.
-  `goingAbout.set(false)` sends everybody home the same quiet way, and `true` lets them out: for a story that wants them for a stretch.
+- Staying in (`still`): with the long story on (`repairs.on`), or for a local a chapter has moved, they stand at home as before. In the told stories the whole of it is off.
+  `goingAbout.set(false)` sends everybody home the same quiet way, and `true` lets them out.
+- Whoever is worked out while you are already standing there never pops up: a local sets off from home, a walker waits till you are 60 m from where they would be.
 - `routines.add({ id, name, stops: [{ h, x, z, face, act, say, name }] })` makes one more walker, for anything that wants its own.
+
+## In Story mode
+
+Finn, 2026-12-28: "Will all of this stuff be live by tomorrow if I start the story anew? Like skill trees, people running around, art installations, world building, etc."
+
+- The six walkers are about on every island, and Wrenchberg's locals, whenever the island is yours (`D.free`). The named riders are not. On High Flange its own people stay at home until the fair is up
+  in their square (`noted('fair-chains')`).
+- A scene has none of them: `lendStage().game(false)` calls `goingAbout.away()` and puts the locals away too, so every scene, and every small one in the middle of a stretch (`D.aside`), starts without them. They are back
+  with the game. Nothing in a chapter needs to say so.
+- Nobody stops within 5 m of anything a chapter or a side job uses, nor within 4 m of a way it has you ride: `src/year/keepclear.js` reads `places.js` and `sidelist.js` (a `KEEPERS` there too, and an `r` on a spot for more
+  room). They may walk across one. What the story offers you comes before talking to them in any case.
+- The sky's hour is held there, so theirs goes on from it and back again (`during`): 8:00 to 16:30 by day, 16:30 to 21:00 by evening.
+- Talked to, they say what they are at and that is all: no leads, no stamps. Going along with somebody pays as it does in Explore.
 
 ## What you get out of it
 

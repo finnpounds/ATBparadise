@@ -131,6 +131,7 @@ import { createCrags } from './crags.js';
 import { createFarLand, bigWater, FAR as HORIZON, CULL } from './farland.js';
 import { createSeasonPools } from './seasonPools.js';
 import { seasonAt, dateName, news, HOLD, dayMinutes, monthMinutes } from './seasons.js';
+import { during } from './routines.js';
 import { createGoingAbout } from './goingabout.js';
 import { createRounds } from './rounds.js';
 import * as poses from './routineMesh.js';
@@ -1712,10 +1713,20 @@ function talked(name, text) { const said = /“(.+)”/s.exec(text)?.[1]; if (na
 // what they send you to find lies hidden in the woods. Built as you come near, one thing a frame.
 // Everybody on a round of their own (goingabout.js, routines.js): the locals between a few places, the walkers over the island. With day and night off they keep hours all the same.
 const goingYou = { x: 0, z: 0, v: 0 }; let idleHour = 8;
-const goingHour = () => state.settings.daynight ? state.clock : (idleHour = 6.5 + ((performance.now() / 1000 / 75 + 1.5) % 14.5));
+let heldAt = 0, heldHour = null;                      // (Story mode holds the sky at an hour: theirs goes on from it)
+const goingHour = () => {
+  const t = performance.now() / 1000 / 75;
+  if (state.settings.daynight) return state.clock;
+  if (!BARE || sceneClock === null) return idleHour = 6.5 + ((t + 1.5) % 14.5);
+  if (heldHour !== sceneClock) { heldHour = sceneClock; heldAt = t; }
+  return during(heldHour, t - heldAt);
+};
+// In Story mode they keep off its places, and High Flange's own stay in till the fair is up in their square.
+const yearKeep = BARE ? (await import('./year/keepclear.js')).keepClear(MAP_ID) : [], yearNoted = BARE ? (await import('./second/save.js')).noted : null;
 const goingAbout = window.goingAbout = createGoingAbout({ scene, state, world, hour: goingHour, stand: (who, want, dt) => activities.circle.stand(who, want, dt), talks: name => talks(name), eyeY: (x, z) => eyeY(x, z), toast: (...a) => toast(...a),
-  say: (name, heading, words, at) => speak(name, heading, `“${words}”`, 8, at), earn: (...a) => earn(...a), save: () => save(), quiet: () => !speech && !speaking && !lines.length && !learning(state) && !sprint && !alleycat,
-  hidden: () => !!sceneNames || cutscene.on() || !!moments?.on(), still: p => !!p.area && (repairs.on(state) || !!p.area.moved) });
+  say: (name, heading, words, at) => speak(name, heading, `“${words}”`, 8, at), earn: (...a) => earn(...a), save: () => save(), quiet: () => !speech && !speaking && !lines.length && !learning(state) && !sprint && !alleycat && !(+window.second?.el?.say.style.opacity > 0),
+  hidden: () => !!sceneNames || cutscene.on() || !!moments?.on(), keep: yearKeep,
+  still: p => !!p.area && (repairs.on(state) || !!p.area.moved || BARE && MAP_ID === 'highflange' && !yearNoted('fair-chains')) });
 const localMade = new Map(); let sceneNames = null;      // sceneNames: who is in the scene that is on (hideFolk)
 function buildLocal(px, pz) {
   let built = false;
@@ -6511,6 +6522,7 @@ function talk(p) {
   if (asked) return say(ask.goal, `“${ask.say}”`);   // what they asked, again
   if (p.role === 'visitor') return say(p.name, typeof p.line === 'function' ? p.line(state) : p.line);
   if (p.role === 'local') {
+    if (BARE) { const w = goingAbout.of(p.area); return say(p.name, `“${w?.begun ? goingAbout.tell(w) : 'Lovely day for it. I haven’t decided what it is yet.'}”`); }     // (no leads or stamps in Story mode)
     // What they are at just now comes before a reminder of what they asked, once a place (goingabout.js); never before a hello or a stamp.
     const a = p.area, on = metLocal(state, a) && (stamped(state, a) || want(state, a)?.lead) && goingAbout.fresh(a);
     if (on) return say(a.name, `“${on}”`);
@@ -6874,7 +6886,7 @@ function homeFrame(dt, pad, now) {
   renderer.render(scene, camera);
 }
 
-const keeperName = w => (repairs.on(state) || BARE) && repairs.CHAPTER.counters?.[w] || 'the shopkeeper';   // a story game knows them by name
+const keeperName = w => (repairs.on(state) || BARE) && repairs.CHAPTER?.counters?.[w] || 'the shopkeeper';   // a story game knows them by name
 // The action button (Enter, or d-pad left/right): talk to the shopkeeper, ride the chairlift up,
 // give up the race being ridden, or open the start card for the minigame here.
 const crewHere = () => !sprint && Math.hypot(bike.vx, bike.vz) < 1.5 && meetups.here(bike.x, bike.z);   // the dig crew, with their beers out
@@ -7395,7 +7407,7 @@ function lendStage() {
   return { put, trains, pools: { list: poolList, water: skyThings.puddle }, scene, camera, renderer, seeing, sound, triggers, touch, state, world, bike, putBike, updateTiles, trailFx, save, speak, refit, activities,
     me: () => { const w = activities.standing(); return w ? { ...w, y: activities.walker()?.position.y ?? world.height(w.x, w.z) } : bike; }, month: m => { state.year = m; state.settings.seasons = 'still'; },
     // The game's own bike and finds, there or not. on: a build to be riding, or the one you have.
-    game(on, build = null) { put(on); yardsOut(on); if (on) { camera.fov = FOV0; camera.updateProjectionMatrix(); if (build) state.build = build; bike.onStand = false; refit(); firstFrame = true; hands.cruise = false; } else { endCrash(); treeView?.close(); school?.away(); skiing.stop(); for (let i = 0; i < 4 && activities.busy(); i++) if (!activities.onFoot() || !activities.bring()) activities.quit(); bikeMesh.removeFromParent(); } },   // whatever he was in the middle of (a camp, a round) is packed up, or the next scene starts there
+    game(on, build = null) { put(on); yardsOut(on); if (on) { camera.fov = FOV0; camera.updateProjectionMatrix(); if (build) state.build = build; bike.onStand = false; refit(); firstFrame = true; hands.cruise = false; } else { endCrash(); treeView?.close(); school?.away(); skiing.stop(); for (let i = 0; i < 4 && activities.busy(); i++) if (!activities.onFoot() || !activities.bring()) activities.quit(); bikeMesh.removeFromParent(); goingAbout.away(); if (BARE) for (const g of localMade.values()) g.visible = false; } },   // whatever he was in the middle of (a camp, a round) is packed up, or the next scene starts there
     dark: () => 1 - daylight().day, lifts: () => moveChairs(performance.now()), clock: h => { sceneClock = h; skyFresh = true; }, tide: k => { sceneTide = k; }, fire: f => { secondFire = f; }, sun: f => { sunWrong = f; skyFresh = true; }, flakes: k => { snowFalls = k; }, sunset: k => { sunsetIs = k; }, freshSky: () => { skyFresh = true; }, freshFall: () => { fallFresh = true; }, skyIn: s => { skyIn = s; }, bow: k => { skyThings.bowUp = k; }, dry: dryIn, workDone: job => { finishJob(state, job); trailWork.finished(job); }, parts: () => openParts(undefined, true), building: () => workshop.isOpen(), see: k => seeing.wish(k), near: close => { const n = close ? 0.03 : NEAR0; if (camera.near !== n) { camera.near = n; camera.updateProjectionMatrix(); } },
     // Riding as it is in Explore: step moves the bike (riding.js), heard is its sounds, view the camera behind it or in the eyes of the rider on mesh. fresh: straight behind it.
     riding: { step: yourRide, heard: riding.heard, turning: riding.turning, placed: riding.placed, hands, rumble, head: setHead, first: firstPerson, tune: tuneNow,

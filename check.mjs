@@ -4832,7 +4832,7 @@ if (OPEN.includes(MAP_ID)) {
 // is a real one with somewhere dry to stand and a way there on foot, a whole day goes by with nobody jumping, stood in water or stuck, whoever is asked to stay in is at home, and the
 // seven riders get to where they are said to be.
 {
-  const { createRoutines, ON, WALK } = await import('./src/routines.js'), { DAYS, REGULARS, RIDER_DAYS } = await import('./src/routinebook.js'), { createRounds } = await import('./src/rounds.js'), L = await import('./src/locals.js');
+  const { createRoutines, ON, WALK, during } = await import('./src/routines.js'), { DAYS, REGULARS, RIDER_DAYS } = await import('./src/routinebook.js'), { createRounds } = await import('./src/rounds.js'), L = await import('./src/locals.js');
   const { MAP_ID } = await import('./src/maps.js'), { createRiders, ROSTER } = await import('./src/riders.js'), { LOCALS } = await import('./src/localbook.js'), { PEOPLE } = await import('./src/people.js'), fs = await import('fs');
   const acts = eval(fs.readFileSync('./src/routineMesh.js', 'utf8').match(/export const ACTS = (\[[^\]]*\])/)[1]), extra = ['kendama'], bad = [], wet = (x, z) => ['water', 'ice'].includes(world.surfaceAt(x, z));
   const you = { x: 1e6, z: 1e6 }; let stay = false;
@@ -4864,6 +4864,14 @@ if (OPEN.includes(MAP_ID)) {
   for (const p of R.all) if (!((legs.get(p.id) ?? 0) >= 2)) bad.push(`${p.name} goes nowhere all day`);
   stay = true; R.step(1, 12, you);
   if (R.all.some(p => p.home ? p.x !== p.home.x || p.z !== p.home.z : !p.gone)) bad.push('asked to stay in, somebody is out');
+  // In Story mode: the same people, none of them stopping where a chapter or a side job has something, and the hour going on from where the sky is held without ever jumping.
+  if (['tutorial', 'wheelhouse', 'highflange'].includes(MAP_ID)) {
+    const keep = (await import('./src/year/keepclear.js')).keepClear(MAP_ID), Y = createRoutines({ keep }), told = [...fs.readFileSync('./src/year/kit.js', 'utf8').match(/export const PEOPLE = \{([^]*?)\n\};/)[1].matchAll(/^  (\w+): wear/gm)].map(m => m[1]); while (Y.work(1000));
+    expect(keep.length > 20 && told.length > 10, 'Story mode’s places to keep clear, or its people, were not found');
+    for (const p of Y.all) if (told.includes(p.name)) bad.push(`Story mode has a ${p.name} too`);
+    for (const p of Y.all) { if (p.stops.length < 3) bad.push(`in Story mode ${p.name} has only ${p.stops.length} places to go`); for (const s of p.stops) if (!s.home && keep.some(([x, z, r]) => Math.hypot(x - s.x, z - s.z) < r)) bad.push(`in Story mode ${p.name} stands in the way at ${Math.round(s.x)}, ${Math.round(s.z)}`); }
+  }
+  for (const h of [7, 9.5, 15.9, 17.5, 22]) { if (Math.abs(during(h, 0) - h) > 1e-9) bad.push(`the held hour ${h} begins at ${during(h, 0)}`); for (let t = 0; t < 40; t += 0.1) if (Math.abs(during(h, t + 0.1) - during(h, t)) > 0.11) bad.push(`the held hour ${h} jumps`); }
   // The riders, on their bikes: a day of it, a little quicker than the clock.
   let seed = 11, hr = 6; const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647, riders = createRiders(rand), rounds = createRounds(riders, { hour: () => hr }), got = new Set(); rounds.plan();
   const mine = riders.riders.filter(r => RIDER_DAYS[r.name]), told = mine.reduce((n, r) => n + rounds.days.get(r).filter(Boolean).length, 0);
