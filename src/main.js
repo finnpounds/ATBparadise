@@ -64,7 +64,7 @@ import { wear, knock, wearOff, trickPay, COFFEE_LASTS, tradeIn } from './economy
 import * as drops from './drops.js';
 import { FED_POWER, SMOKES, SUGAR } from './snacks.js';
 import { clearSights } from './sightlines.js';
-import { MAP_ID, MAPS, OPEN, SAVE_TAG, TEST, CAME_FROM, mapKey, chooseMap, SECOND, STORY_ID, BARE, AGAIN, goVisit } from './maps.js';
+import { MAP_ID, MAPS, OPEN, SAVE_TAG, TEST, CAME_FROM, mapKey, chooseMap, SECOND, STORY_ID, BARE, AGAIN, goVisit, JUST_KEN } from './maps.js';
 import * as suitcase from './suitcase.js';
 import { choose } from './cloud.js';
 import { seen as storySeen } from './second/save.js';
@@ -3163,7 +3163,7 @@ const kept = () => { if (SECOND) rememberSettings(state.settings); };   // what 
 const feelCard = createFeelCard({ state, save: () => { save(); kept(); }, pad: () => padSeen });   // tuning the feel as you ride
 sayAt(state.settings);
 const settings = createSettings({ bike, sound, triggers, feelCard, actions: { kept,
-  map: () => bigmap.open(here()), parts: () => openParts(), unstick, free: on => workshop.setFree(on),
+  map: () => bigmap.open(here()), parts: () => openParts(), round: () => openParts('round'), canRound: () => !bag || atBench(), unstick, free: on => workshop.setFree(on),
   onFoot: () => activities.onFoot(), bike: () => activities.backToBike(), friends: () => party.open(), phone: () => phone(), daybook: () => dayPage.open(),
   mainMenu: () => { party.leave(); save(); toMenu(); },
   scenes: { any: () => !AGAIN && (scenesHere().length > 0 || storySeen().length > 0), pick: watchAgain },
@@ -5715,8 +5715,8 @@ function daresNow(dt) {
 }
 function awardsNow(dt) {
   if (SECOND) { appletree.tick(dt); tally(state); }   // but a core thrown in it has to come down, and its outposts count holes and nights (second/ch6posts.js)
-  if (BARE && (awardT += dt) >= 0.5) { skillsNow(awardT); thingsNow(); awardT = 0; }      // the trees are Story mode's too
-  if (!awardsReady || SECOND) return;   // the story keeps its own days: no dares, locals, trophies or day sheet in it
+  if ((BARE || JUST_KEN) && (awardT += dt) >= 0.5) { skillsNow(awardT); if (BARE) thingsNow(); awardT = 0; }      // the trees are Story mode's too, and the apple tree ?kendama's
+  if (!awardsReady || SECOND || JUST_KEN) return;   // the story keeps its own days: no dares, locals, trophies or day sheet in it
   daresNow(dt);
   localsNow(dt);
   legendsNow(dt);
@@ -6074,6 +6074,7 @@ function talkAtCounter(w) {
   save();
 }
 const atCounter = () => talkTo() >= 0 && !activities.busy() && !crash && !sprint && !alleycat && !meetups.racing() && !dares.run() && !activities.racing() && !party.invite() && Math.hypot(bike.vx, bike.vz) < 2.5 && !second?.offered(bike.x, bike.z)?.length;
+const atBench = () => { const me = activities.standing(), at = me ? [me.x, me.z] : []; return nearWorkshop(...at) >= 0 || nearGarage(8, ...at); };   // where Story mode lets you at the bike
 function openParts(tab, atHome) {
   if (cozy?.on()) return;                             // the keys look round there
   const by = (q => q ? [q.x, q.z] : [])(activities.standing());
@@ -7648,4 +7649,12 @@ if (/[?&]steed\b/.test(location.search) && !SECOND) {
 if (/[?&]ski\b/.test(location.search)) {
   const runs = skiing.runs(), r = [...runs].sort((a, b) => (b.mark === 'blue') - (a.mark === 'blue') || b.len - a.len)[0];
   if (r) { const i = r.s.findIndex(s => s > 26), [x, z] = r.pts[i], [tx, tz] = r.pts[i + 4]; putBike(x, z, Math.atan2(tx - x, tz - z)); skisOn(); }
+}
+// ?kendama (the start menu's "Kendama", menu.js): a morning in Big Cup, the kendama town, the ken in your hand. You stand at the edge of its square with
+// the statue and Wim's chair before you (he holds up a card for your lines), the bike left behind you.
+if (JUST_KEN && HOBBY.cup) {
+  const { at: [x, z] } = HOBBY.cup, me = { x: x - 5, z: z + 7.5, facing: 2.32 };
+  state.clock = 10; document.body.classList.add('just-kendama');
+  putBike(me.x - 4.2, me.z + 2.2, 0.6);
+  activities.justKendama(me, () => { party.leave(); save(); toMenu(); });
 }

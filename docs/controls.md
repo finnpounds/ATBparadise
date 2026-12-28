@@ -181,3 +181,19 @@ the roads on the board too, like the slides feel like they slow you down too muc
   moves its land. Top speeds are unchanged: tucked 57 mph on 10%, 71 on 15%, 83 on 20%; stood up 33, 41, 48.
 - All guesses, unfelt: `NOSE`, `SCRUB`, the new `KEEP`.
 
+## The downhill board: a low ollie, and manuals steered at speed (2026-12-28)
+
+Finn, 2026-12-28: "option to ollie and manual on longboard. think about tuna canyon road" (the road is the hobby towns thread's).
+
+- **Ollie.** The downhill board had `pop` 0 ("no tail to pop"). It is now 0.2 m: a full pop lifts the wheels 8 inches for 0.40 s, at any speed
+  (measured clean at 10, 40 and 55 mph). Right stick back then forward, or ○, as on the other boards. `tricks: false` on it: a flick or a scoop is
+  still a plain ollie, because a kickflip takes 0.40 s and it is not up that long. 8 inches is a guess for a flat deck with no tail.
+- **Manual.** It was already there on every board (L1 the tail, R1 the nose, `press` in `board.js`), and straight it held at any speed. But the
+  feet's twist in a press (`PIVOT`, what makes a butter) was the same at every speed: with half the lean stick a manual turned you 121 degrees in
+  2.5 s at 25 mph, and at 40 and 55 mph it threw you off (a hook). The twist is now whole under 16 mph and gone from 25 mph, on all three boards.
+  At 40 mph on the downhill board, half the stick in a manual turns you 10 degrees in 2.5 s (23 rolling) and you stay on; at 55 mph the same.
+  Butters at park speeds are as they were (the park board at 12 mph: 128 degrees in a nose press against 37 rolling).
+- **Must not break:** `boardcheck.mjs`: the downhill ollie between 5 and 11 inches, flicked and still an ollie at 10, 40 and 55 mph; a steered
+  manual at 40 mph stays on. The lines on butters and presses off edges.
+- **Guesses, unfelt:** the height; where the twist fades (16 to 25 mph); that the rider's ollie on this board is drawn as the park board's (tail
+  down, nose up), which a deck with no tail cannot quite do. Nothing counts or pays a manual on Kingpin Pass yet (on Dropout it is named past 12 ft).
