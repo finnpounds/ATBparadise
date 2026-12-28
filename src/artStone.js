@@ -24,7 +24,8 @@ const given = { ...LIT }, need = 'uniform vec3 sunAt, sky; uniform float low, we
 // Polish: the more edge-on you see it the more sky is in it.
 const SHEEN = 'float edgeOn = pow( 1.0 - clamp( abs( dot( normalize( vViewPosition ), normal ) ), 0.0, 1.0 ), 3.0 );\n';
 function patched(mat, uniforms, vertex, { pars, color = '', glow }) {
-  mat.onBeforeCompile = s => {
+  mat.onBeforeCompile = function (s, r) {
+    THREE.Material.prototype.onBeforeCompile.call(this, s, r);   // sky.js gives every material the light there
     Object.assign(s.uniforms, given, uniforms);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOwn, vLand;\n' + (vertex.pars ?? '')).replace('#include <begin_vertex>', `#include <begin_vertex>\nvOwn = position; { vec4 q = vec4( position, 1.0 );\n#ifdef USE_INSTANCING\nq = instanceMatrix * q; vOwn += instanceMatrix[ 3 ].xyz * 0.37;\n#endif\nvLand = ( modelMatrix * q ).xyz; }\n${vertex.main ?? ''}`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vOwn, vLand;\n${need}${pars}`).replace('#include <color_fragment>', `#include <color_fragment>\n${color}`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${SHEEN}${glow}`);
@@ -74,7 +75,7 @@ export function patches(n, stain = false) {
   const p = [], c = [], S = 9; for (let i = 0; i < S; i++) { const a = i * Math.PI * 2 / S, b = (i + 1) * Math.PI * 2 / S, P = (r, t) => [Math.sin(t) * r, 0, Math.cos(t) * r], q = [[P(0, 0), 1], [P(0.72, a), 0.85], [P(0.72, b), 0.85], [P(0.72, a), 0.85], [P(1, a), 0], [P(1, b), 0], [P(0.72, a), 0.85], [P(1, b), 0], [P(0.72, b), 0.85]]; for (const [v, k] of q) { p.push(...v); c.push(k, k, k); } }
   const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); G.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
   const I = new THREE.InstancedMesh(G, new THREE.MeshBasicMaterial({ vertexColors: true, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), n);
-  if (stain) { I.material.blending = THREE.MultiplyBlending; I.material.premultipliedAlpha = true; I.material.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <colorspace_fragment>', '').replace('#include <color_fragment>', 'diffuseColor.rgb = vColor;').replace('#include <opaque_fragment>', 'gl_FragColor = vec4( vColor, 1.0 );'); s.vertexShader = s.vertexShader.replace('#include <color_vertex>', 'vColor = mix( vec3( 1.0 ), instanceColor, color.r );'); }; I.material.customProgramCacheKey = () => 'art stain'; }
+  if (stain) { I.material.blending = THREE.MultiplyBlending; I.material.premultipliedAlpha = true; I.material.onBeforeCompile = function (s, r) { THREE.Material.prototype.onBeforeCompile.call(this, s, r); s.fragmentShader = s.fragmentShader.replace('#include <colorspace_fragment>', '').replace('#include <color_fragment>', 'diffuseColor.rgb = vColor;').replace('#include <opaque_fragment>', 'gl_FragColor = vec4( vColor, 1.0 );'); s.vertexShader = s.vertexShader.replace('#include <color_vertex>', 'vColor = mix( vec3( 1.0 ), instanceColor, color.r );'); }; I.material.customProgramCacheKey = () => 'art stain'; }
   I.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); I.frustumCulled = false; I.renderOrder = 3; return I;
 }
 

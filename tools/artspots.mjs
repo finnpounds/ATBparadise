@@ -77,7 +77,7 @@ if (!process.env.MAP) {
   const far = (x, z, k) => kept.every(q => hyp(q.x - x, q.z - z) > (q.k === 'yard' && k !== 'yard' ? wide * 0.35 : wide));
   const put = (k, s, why) => { kept.push({ k, ...s }); say(k.padEnd(7), r2(s.x), r2(s.z), 'by', world.nearestPath(s.x, s.z)[1]?.name ?? '?', why); };
 
-  for (const word of PLAN[id].split(' ').sort((a, b) => KIND[b.split(':')[0]].r - KIND[a.split(':')[0]].r)) {
+  for (const word of process.env.KEEP ? [] : PLAN[id].split(' ').sort((a, b) => KIND[b.split(':')[0]].r - KIND[a.split(':')[0]].r)) {
     const k = word.split(':')[0], K = KIND[k], got = [];
     if (K.site === 'trail') {                                                // twelve spots 13 feet apart down one side, the sunrise end toward the east
       for (const p of world.PATHS) if (p.name && !p.gap && !p.bridge) for (const e of [-1, 1]) for (let i = 6; i + 40 < p.pts.length; i += 6) {
@@ -110,6 +110,13 @@ if (!process.env.MAP) {
       }
     }
     const best = got.sort((a, b) => b[0] - a[0])[0]; if (best) put(k, best[1], best[2]); else say(`no place for a ${k}`);
+  }
+  // A plate that has come too near what is solid of its own piece goes to the nearest ground that is clear. KEEP=1: only this, for the places already in artSpots.js.
+  if (process.env.KEEP) kept.splice(0, kept.length, ...(await from('artSpots')).ARTSPOTS[id]);
+  for (const o of kept) {
+    if (!o.p || !KIND[o.k].solid) continue; const s = Math.sin(o.a), c = Math.cos(o.a), clear = (x, z) => KIND[o.k].solid(o).every(([u, v, w, d, t = 0]) => { const dx = x - o.x, dz = z - o.z, U = dx * c - dz * s - u, W = dx * s + dz * c - v, C = Math.cos(t), S = Math.sin(t); return hyp(Math.max(0, Math.abs(U * C - W * S) - w), Math.max(0, Math.abs(U * S + W * C) - d)) > 0.75; });
+    if (clear(o.p[0], o.p[1])) continue; let to = null; for (let r = 0.2; r < 6 && !to; r += 0.2) for (let i = 0; i < 24 && !to; i++) { const x = o.p[0] + Math.sin(i * Math.PI / 12) * r, z = o.p[1] + Math.cos(i * Math.PI / 12) * r; if (clear(x, z) && !hard(x, z) && !wet(x, z) && H.free(x, z) && off(x, z) > 0.3) to = [r2(x), r2(z), o.p[2]]; }
+    say(`${o.k}: its plate ${to ? 'moved clear' : 'has no room'}`); if (to) o.p = to;
   }
   console.log(JSON.stringify(kept));
 }

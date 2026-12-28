@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 const pts = [];
 const walk = (v, r) => { if (!v || typeof v !== 'object') return; if (Array.isArray(v)) { if (typeof v[0] === 'number' && typeof v[1] === 'number') pts.push([v[0], v[1], r]); else for (const q of v) walk(q, r); return; } if (typeof v.x === 'number' && typeof v.z === 'number') pts.push([v.x, v.z, r]); for (const q of Object.values(v)) walk(q, r); };
 const BY = {
-  highland: [[-683, 640, 28]], fourwinds: [[238, 442, 31]],                                                                              // the gardens: a glasshouse, a round one
+  highland: [[-683, 640, 28]], fourwinds: [[224, 446, 28]],                                                                              // the gardens: a glasshouse, a round one
   tutorial: [[-255, 222, 32], [-126, 113, 26], [-116, 69, 26], [-140, 142, 24], [-93, 274, 34], [-91, 165, 26], [-196, 284, 26]],            // the station's front, Lamp Lane, the green, the harbor and both ends of the drawbridge
   wheelhouse: [[-380, 60, 46], [-128, 92, 26], [60, 150, 130]],                                                                             // the main street, and the lake in winter
   // Old Chainstay's dry summer: the big lake and its shore, the square, the station, the ice house, Notch Road, the flat shore, the Blue Hole's rim, the covered bridges, and where somebody draws.
