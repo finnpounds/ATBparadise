@@ -28,6 +28,8 @@ import * as OB from './ownbars.js';
 import { buildBike, disposeBike, poseBike } from './bikeMesh.js';
 import { KIT, CLOTH, CLOTHES, clothName, inKit, NONE, SKIN, HAIR, HAIR_COLOR, BEARD, HEIGHT, hasCloth, wearing, clipless, postFor, riderScale, WASH_PRICE, LAYER, sameOutfit, outfitName, saveOutfit, wearOutfit, surprise } from './apparel.js';
 import { createBenchHand } from './benchhand.js';
+import { spotAt, apart, toward, SMALL, NOT_ON } from './aroundbike.js';
+import { createGlow } from './partglow.js';
 import { pressedOf, pressing, PRESSED } from './pressed.js';
 import { picture, want, drawSome, photoOf, pictureOf, useRenderer } from './thumbs.js';
 import { clothMaterial } from './riderMesh.js';
@@ -292,6 +294,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       <ul></ul>
       <div class="card"></div>
     </aside>
+    <div class="around"><div></div><button data-do="open"></button></div>
     <div class="chip"><span></span><strong></strong></div>
     <dl></dl>
     <footer class="legend"></footer>`;
@@ -304,7 +307,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
   // (the strip; AREAS) is a board with a tile a place, showing what is on, and a place (open) lists its parts alone. AREAS go as the
   // shop's aisles do. The long tabs in PAGED show one heading at a time, by the same strip.
   const EXTRA = { frame: ['paint'], gears: ['shiftHousing'], brakes: ['brakeHousing'] };
-  const AREAS = [['now', 'This bike', []], ['fit', 'Bike fit', []], ...AISLES.map(([id, name, of]) => [id, name, [...of.filter(q => q !== 'drivetrain'), ...(EXTRA[id] ?? [])]]), ['rigs', 'Saved builds', []]];
+  const AREAS = [['round', 'Around the bike', []], ['now', 'This bike', []], ['fit', 'Bike fit', []], ...AISLES.map(([id, name, of]) => [id, name, [...of.filter(q => q !== 'drivetrain'), ...(EXTRA[id] ?? [])]]), ['rigs', 'Saved builds', []]];
   // Bike fit is next to This bike and not under Frames (Finn, 2026-12-23: "bike fit should be easier to find in the menu").
   const PAGED = ['garage', 'kit', 'book'];
   let area = 'now', place = '', back = null;   // place: the one opened, or '' on the area's board; back: { area, focus } to go back to from it
@@ -329,12 +332,14 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     needing = null;
     slot = tab; area = to; place = of; focus = at; sub = -1;
     if (peek || page || (was === 'kit') !== (slot === 'kit')) { peek = null; rebuild(); }
+    if (near) { near = false; wholeBike(); }
     refresh();
     el.parts.scrollTop = 0;
     if (at) rows()[focus]?.scrollIntoView({ block: 'nearest' });
   }
   // A place's own list, on the part fitted there, or the first that would go on.
   function openPlace(of) {
+    const from = rounding() && spots?.[lit];
     if (slot !== 'bike' || !place) back = { area: slot === 'bike' ? area : areaOf(of), focus };
     visit('bike', areaOf(of), of);
     const list = rows(), tile = is => list.findIndex(li => li.classList.contains('tile') && is(li)), on = tile(li => li.classList.contains('on'));
@@ -342,6 +347,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     sub = -1;
     showFocus(false);
     list[focus]?.scrollIntoView({ block: 'nearest' });
+    if (back?.area === 'round') closeUp(from?.of === of ? from : stops().find(q => q.of === of));
   }
   // Out of a page (a frame's needs, a kept bike's), or out of a place, to the board it was opened from, on its tile. False when there is none to go back to.
   function up() {
@@ -353,8 +359,8 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       return true;
     }
     if (slot !== 'bike' || !place) return false;
-    const of = place, was = back?.area === 'now' ? back : null;
-    visit('bike', was ? 'now' : areaOf(of), '', was?.focus ?? placesIn(areaOf(of)).indexOf(of));
+    const of = place, was = ['now', 'round'].includes(back?.area) ? back : null;
+    visit('bike', was ? was.area : areaOf(of), '', was?.focus ?? placesIn(areaOf(of)).indexOf(of));
     return true;
   }
   function turnTo(name) { pages[slot] = name; focus = 0; sub = -1; refresh(); el.parts.scrollTop = 0; }
@@ -1511,11 +1517,12 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     };
     // The Bike tab: This bike, an area's board with what is set there besides parts, or one place.
     const board = () => placesIn(area).map(placeTile).join('') + (area === 'wheels' ? laceRows() + wheelsetRows() : area === 'gears' ? warnings() : area === 'bags' ? packRows() : '');
-    const bikeTab = () => area === 'now' ? bikeRows() : area === 'fit' ? fitRows() : area === 'rigs' ? rigRows() : !place ? board()
+    const bikeTab = () => area === 'round' ? ROUND.map(placeTile).join('') : area === 'now' ? bikeRows() : area === 'fit' ? fitRows() : area === 'rigs' ? rigRows() : !place ? board()
       : head(placeLabel(place)) + (PLAIN[place] ? none(PLAIN[place]) : '') + (place === 'paint' ? coatRows() : place === 'stem' ? stemRows() + spacerRow() : '') + slotRows(place);
     el.parts.innerHTML = needing ? 'bike' in needing ? bikePage(needing.bike) : 'loop' in needing ? loopPage(needing.loop) : needRows(needing.frame) : slot === 'kit' ? kitRows() : slot === 'carried' ? carriedRows() + larder() + bag() : slot === 'shop' ? shopList() : slot === 'garage' ? garageList() : slot === 'book' ? bookRows(p) : bikeTab();
     if (!needing && PAGED.includes(slot)) leaf();
     drawnAt = spot();
+    spots = null;
     showStats(build);
     const rigs = { ...PRESETS, ...savedRigs() }, mine = savedRigs();
     const current = Object.keys(rigs).find(n => same(rigs[n], build));
@@ -1643,7 +1650,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       : PAGED.includes(slot) ? leaves.map(name => ['page', name, name, name === pages[slot]]) : null;
     if (strip) {
       el.subs.hidden = false;
-      el.subs.innerHTML = (place && slot === 'bike' ? `<button data-do="up">‹ ${back?.area === 'now' ? 'This bike' : AREAS.find(([id]) => id === area)[1]}</button>` : '')
+      el.subs.innerHTML = (place && slot === 'bike' ? `<button data-do="up">‹ ${AREAS.find(([id]) => id === (['now', 'round'].includes(back?.area) ? back.area : area))[1]}</button>` : '')
         + strip.map(([kind, id, name, on]) => `<button data-${kind}="${esc(id)}" class="${on ? 'on' : ''}">${esc(name)}</button>`).join('');
       return centreSub();
     }
@@ -1723,6 +1730,9 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         : touch ? [['Drag', 'Look round'], ['Pinch', 'Zoom'], ['Tap', 'Go to a part'], ['Two-fingers', 'Move']] : [['Drag', 'Look round'], ['Wheel', 'Zoom'], ['Click', 'Go to a part'], ['Right-drag', 'Move'], ['Q E', 'Next part']];
       return void (el.bar.innerHTML = legend([...how.map(([q, what]) => ({ k: q, what })), '|', sip, own && { k: k('△'), what: 'Next rig', act: 'rig' }, { k: k('□'), what: 'Play build', act: 'play' }, { k: k(pad ? 'R3' : '◯'), what: 'Back to the list', act: 'look', go: true }]));
     }
+    const out = { k: k('◯'), what: standing() ? S.came(state) ? 'Pause, ride yours' : 'Leave it' : running() ? 'Ride on' : peek ? 'Ride yours' : 'Ride it', act: 'ride', go: true };
+    if (rounding()) return void (el.bar.innerHTML = legend([!touch && { k: k('✕'), what: 'Change it', act: 'open', main: true }, ...(touch ? [['Tap', 'Pick a part'], ['Drag', 'Look round'], ['Pinch', 'Zoom']] : pad ? [['L stick', 'Part to part'], ['R stick', 'Look round']] : [['Arrows', 'Part to part'], ['Drag', 'Look round'], ['Wheel', 'Zoom']]).map(([q, what]) => ({ k: q, what })),
+      '|', !touch && { k: k('L1 R1'), what: 'Tabs', wide: true }, !touch && { k: k('L2 R2'), what: 'Next part', wide: true }, sip, { k: k('△'), what: 'As a list', act: 'list' }, { k: k('R3'), what: 'Look closer', act: 'look', wide: true }, { k: k('Touchpad'), what: 'Undo', act: 'undo', off: !undos.length }, out]));
     const d = row?.dataset ?? {}, slider = row?.querySelector('input[type=range]'), tune = row?.querySelector('[data-tune]');
     const button = row?.querySelector('button:not([data-tune])');
     let cross = '';
@@ -1747,7 +1757,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       pad && { k: 'R stick', what: 'Scroll and turn', wide: true },
       sip,
       !pad && own && { k: k('L3'), what: 'Owned only', act: 'mine', lit: place === 'frame' && slot === 'bike' ? state.settings.hideFrames !== false : mineOnly }, { k: k('R3'), what: 'Look closer', act: 'look', lit: !!peek }, { k: k('□'), what: 'Play build', act: 'play' },
-      own && { k: k('Touchpad'), what: 'Undo', act: 'undo', off: !undos.length }, guest ? { k: k('◯'), what: 'Back', act: 'ride', go: true } : !touch && (needing || place && slot === 'bike') ? { k: k('◯'), what: 'Back', act: 'up', go: true } : { k: k('◯'), what: standing() ? S.came(state) ? 'Pause, ride yours' : 'Leave it' : running() ? 'Ride on' : peek ? 'Ride yours' : 'Ride it', act: 'ride', go: true },
+      own && { k: k('Touchpad'), what: 'Undo', act: 'undo', off: !undos.length }, guest ? { k: k('◯'), what: 'Back', act: 'ride', go: true } : !touch && (needing || place && slot === 'bike') ? { k: k('◯'), what: 'Back', act: 'up', go: true } : out,
     ]);
   }
   // How much there is to drink, smoke and eat, to the quarter: the Carried page is written again when it changes.
@@ -1772,6 +1782,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     if (guest?.fresh > 0) { guest.fresh--; return; }   // the press that picked it off a card is not one in here too
     if (play) { if (n.cross || n.circle) stopPlay(); return; }
     if (look) return steerLook(pad, n, dt);
+    if (rounding()) { turn(-pad.lookX * 2.4 * dt, pad.lookY * 1.8 * dt); return press(n); }
     view.yaw -= pad.lookX * 2.4 * dt;
     glide(el.parts, pad.lookY, dt);       // the right stick, up or down, scrolls the list; the highlight stays where it is
     press(n);
@@ -1794,6 +1805,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
   function press(n) {
     if (n.circle) return void (up() || api.close());
     if (n.undo) undo();
+    if (rounding()) return pressRound(n);
     if (n.l3) return unfound();
     const list = rows(), row = list[focus], slider = row?.querySelector('input[type=range]');
     const many = choices(row);
@@ -1852,7 +1864,98 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     else if (peek?.slot) (at => at && goTo(at))(stops().find(q => q.of === peek.slot));   // straight to the part being previewed
     if (by) showBar();
   }
-  function wholeBike() { if (guest) guest.at = ''; view.off.set(0, 0, 0); view.zoom = wide; view.tip = Math.max(0, Math.min(0.6, view.tip)); }
+
+  // Around the bike (Finn, 2026-12-28: "you should be able to scroll around the frame and highlight different pieces to change out. Maybe that would be a
+  // good menu option"): only the bike, a dot on each part, and the stick going from one to the next. Cross opens that place's own list, the bike beside
+  // it, and Back is here again. The list is still written, unseen: a tile a place (ROUND), so the highlight, the names and a press are the list's own.
+  // An empty place has a dot when you own something that goes there. aroundbike.js says where each dot is and which one is next; partglow.js draws the outline.
+  const ROUND = AREAS.flatMap(([, , all]) => all).filter(of => !NOT_ON.includes(of));
+  const glow = createGlow(renderer), roundBox = $('.around'), dotBox = roundBox.querySelector('div'), tag = roundBox.querySelector('button');
+  // spots: { of, front, box, at (its point), row (its tile's place in the list) }; seen: where they are on the screen; lit: the one you are on; last: that one, kept while its list is open, so Back is on the same wheel; near: the view is up close to one.
+  let spots = null, seen = [], lit = 0, near = false, spotsOf = null, beat = 0, mouse = null, last = null;
+  const ROOMY = 0.76;   // with nothing beside it the bike can stand closer: fills the screen under its name. By eye
+  const rounding = () => slot === 'bike' && area === 'round' && !place && !needing && !guest && !look && !play;
+  function findSpots() {
+    const L = bike.userData.L, lift = bike.position.y, out = [], b3 = new THREE.Box3(), arr = v => [v.x, v.y - lift, v.z], was = last;
+    rows().forEach((li, row) => {
+      const of = li.dataset.place, add = (front, box) => { const p = spotAt(of, front, L, box && { min: arr(box.min), max: arr(box.max) }); if (p) out.push({ of, front, box, row, empty: li.classList.contains('empty'), at: new THREE.Vector3(p[0], p[1] + lift, p[2]) }); };
+      const boxes = of === 'paint' ? [] : (bike.userData.slots[of] ?? []).map(g => b3.clone().setFromObject(g)).filter(b => !b.isEmpty()), z = b => (b.min.z + b.max.z) / 2;
+      if (['pedals', 'grips', 'levers'].includes(of)) boxes.length = Math.min(1, boxes.length);   // one of the two: between them is only the crank, or the stem
+      if (of === 'frame') boxes.splice(0, boxes.length, ...boxes.length ? [boxes.reduce((a, b) => a.union(b))] : []);   // and its fork
+      if (!boxes.length) { if (of === 'paint' || li.querySelector('.more')) add(of === 'cargo', null); return; }
+      const ends = [Math.min(...boxes.map(z)), Math.max(...boxes.map(z))], pair = ends[1] - ends[0] > 0.5, half = (ends[0] + ends[1]) / 2, all = list => list.reduce((a, b) => a.clone().union(b));
+      if (!pair) add(z(all(boxes)) > 0.1, all(boxes));
+      else if (/Housing$/.test(of)) add(true, all(boxes.filter(b => z(b) > half)));        // it runs the length of the bike: pointed at up front
+      else { add(true, all(boxes.filter(b => z(b) > half))); add(false, all(boxes.filter(b => z(b) <= half))); }
+    });
+    spots = out.sort((a, b) => b.at.z - a.at.z);             // front to back, for L2 and R2
+    const of = rows()[focus]?.dataset.place, same = spots.findIndex(q => q.of === of && was?.of === of && q.front === was.front);
+    lit = Math.max(0, same >= 0 ? same : spots.findIndex(q => q.of === of));
+    last = spots[lit] ?? null;
+    dotBox.innerHTML = spots.map(q => `<i class="${q.empty ? 'empty' : ''} ${SMALL.includes(q.of) ? 'small' : ''}"></i>`).join('');
+    seen = [];
+  }
+  function light(i) {
+    if (!spots?.[i]) return;
+    lit = i; last = spots[i]; focus = last.row; mouse = null;
+    showFocus(false);
+  }
+  function pressRound(n) {
+    const dx = (n.right ? 1 : 0) - (n.left ? 1 : 0), dy = (n.down ? 1 : 0) - (n.up ? 1 : 0), step = (n.r2 ? 1 : 0) - (n.l2 ? 1 : 0);
+    if (n.l1 || n.r1) return nextTab(n.r1 ? 1 : -1);
+    if (n.triangle) return visit('bike', 'now');
+    if (n.r3) return setLook(true);
+    if (n.square) return startPlay();
+    if (!spots?.length) return;
+    if ((dx || dy) && seen.length) light(toward(seen, lit, dx, dy, i => !SMALL.includes(spots[i].of)));
+    else if (step) light((lit + step + spots.length) % spots.length);
+    if (n.cross) rows()[focus]?.click();
+  }
+  // The part under the pointer: the dot by it, or whatever of the bike it is on. -1 off the bike.
+  function under(x, y) {
+    let at = -1, least = 20;
+    seen.forEach((q, i) => { const d = Math.hypot(q.x - x, q.y - y); if (d < least) { least = d; at = i; } });
+    if (at >= 0) return at;
+    ray.setFromCamera(new THREE.Vector2(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2), camera);
+    const hit = ray.intersectObject(bike, true).find(h => drawn(h.object)), slots = Object.entries(bike.userData.slots);
+    for (let o = hit?.object; o && o !== bike; o = o.parent) {
+      const of = slots.find(([, gs]) => gs.includes(o))?.[0];
+      if (of) return spots.reduce((best, q, i) => q.of === of && (best < 0 || q.at.distanceTo(hit.point) < spots[best].at.distanceTo(hit.point)) ? i : best, -1);
+    }
+    return -1;
+  }
+  // Once a frame, the picture drawn: the outline, the dots over their parts, and what the lit one is.
+  function drawRound(dt) {
+    const on = rounding();
+    if (on !== ui.classList.contains('round')) {
+      ui.classList.toggle('round', on);
+      if (on || !place && !look && !play) wholeBike();
+      if (!on) ui.style.cursor = '';
+    }
+    if (!on || fly) return;
+    if (!spots || spotsOf !== bike) { spotsOf = bike; findSpots(); }
+    const v = new THREE.Vector3();
+    seen = apart(spots.map(q => (v.copy(q.at).project(camera), { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight })), Math.min(innerWidth, innerHeight) < 500 ? 18 : 24);
+    if (mouse) { const i = under(mouse.x, mouse.y); mouse = null; ui.style.cursor = i >= 0 ? 'pointer' : ''; if (i >= 0 && i !== lit) light(i); }
+    const q = spots[lit], li = rows()[q?.row];
+    if (!li) return;
+    [...dotBox.children].forEach((d, i) => { d.style.transform = `translate(${seen[i].x.toFixed(1)}px, ${seen[i].y.toFixed(1)}px)`; d.classList.toggle('on', i === lit); });
+    const says = `<em>${li.querySelector('b').innerHTML}</em><b>${li.querySelector('small').innerHTML.replace(' · ', '</b><small>')}`;
+    if (tag.dataset.says !== says) { tag.dataset.says = says; tag.innerHTML = says; }
+    const gs = bike.userData.slots[q.of === 'paint' ? 'frame' : q.of] ?? [], others = new Set(Object.values(bike.userData.slots).flat().filter(g => !gs.includes(g)));
+    glow.of(gs, others, `${bike.uuid}|${q.of}`);
+    glow.draw(camera, beat += dt);
+  }
+  // Up to a part, as its list opens beside it: near enough to see it change, with the bike round it.
+  function closeUp(q) {
+    if (!q) return near && wholeBike();
+    near = true;
+    const big = ['frame', 'paint'].includes(q.of) ? 1.9 : Math.max(1.2, q.box ? q.box.getSize(new THREE.Vector3()).length() * 2 : 0);
+    view.off.copy(q.at ?? q.box.getCenter(new THREE.Vector3())).sub(middle(new THREE.Vector3()));
+    if (big > 1.5) view.off.multiplyScalar(0.5);
+    setZoom(big / reach());
+  }
+  function wholeBike() { if (guest) guest.at = ''; view.off.set(0, 0, 0); view.zoom = rounding() ? wide * ROOMY : wide; view.tip = Math.max(0, Math.min(0.6, view.tip)); }
   // How far out the camera is at zoom 1: farther on narrow screens, and for the rider.
   const reach = () => (onRider ? 4.94 : 4.36) * Math.max(1, 1.15 / (innerWidth / innerHeight));
   const setZoom = z => { view.zoom = Math.max(NEAREST / reach(), Math.min(1.25, z)); };
@@ -1873,11 +1976,17 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     } else if (view.zoom > was) view.off.multiplyScalar(Math.max(0, 1 - (view.zoom - was) / Math.max(0.001, wide - was)));
   }
   const tall = () => innerWidth <= 720 && innerHeight > innerWidth;   // a phone held upright: the list under the bike
-  const drop = () => look ? 0 : tall() ? (play ? 0 : -0.17) : innerHeight <= 480 && innerWidth > innerHeight ? 0.09 : 0.03;   // how far under the middle the bike sits (a phone on its side: under the numbers)
+  const drop = () => look || rounding() ? 0 : tall() ? (play ? 0 : -0.17) : innerHeight <= 480 && innerWidth > innerHeight ? 0.09 : 0.03;   // how far under the middle the bike sits (a phone on its side: under the numbers)
   const middle = to => to.copy(MID).setY((onRider ? 0.85 : MID.y) + bike.position.y);
   const drawn = o => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
   // A tap or click on the bike goes to that spot, closer each time; off the bike, back to the whole of it.
   function tapped(x, y) {
+    if (rounding()) {                       // a finger lights a part, and opens it the second time; a click opens what the pointer has lit
+      const i = spots ? under(x, y) : -1, again = i === lit || by !== 'touch';
+      if (i < 0) return;
+      light(i);
+      return again ? void rows()[focus]?.click() : undefined;
+    }
     ray.setFromCamera(new THREE.Vector2(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2), camera);
     const hit = ray.intersectObject(bike, true).find(h => drawn(h.object));
     if (!hit) {                          // between the spokes or just past a thin part: the smallest part whose box it goes through
@@ -2077,6 +2186,8 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     const other = e.target.closest('[data-theirs]');
     if (other) { focus = rows().indexOf(other); showFocus(false); return closer(other.dataset.theirs); }
     if (e.target.closest('[data-do=up]')) return up();
+    if (e.target.closest('[data-do=open]')) return void rows()[focus]?.click();
+    if (said === 'list') return visit('bike', 'now');
     if (e.target.closest('[data-do=unfound]')) return unfound();
     if (said === 'rig') return nextRig();
     if (e.target.closest('[data-saverig]:not(.locked)')) {
@@ -2650,6 +2761,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
   });
   ui.addEventListener('pointermove', e => {
     const p = down.get(e.pointerId);
+    if (!p && e.pointerType === 'mouse' && rounding()) { if (e.movementX || e.movementY) { using('keys'); mouse = e.target === ui ? { x: e.clientX, y: e.clientY } : null; } return; }
     if (!p) return;
     const dx = e.clientX - p.x, dy = e.clientY - p.y;
     if (tap) { if (Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 6) return; tap = null; }   // a finger is never quite still
@@ -2699,8 +2811,8 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       down.clear(); tap = null;
       setStill(still);
       setHome(garage && atWorkshop < 0);
-      if (tab) slot = tab;
-      area = 'now'; place = '';
+      if (tab) slot = tab === 'round' ? 'bike' : tab;
+      area = tab === 'round' ? 'round' : 'now'; place = ''; back = null; near = false; spots = last = null; lit = 0;
       delete pages.garage;
       if (shop >= 0) {                       // a shop with parts for the bike in your stand opens on those
         forStand = true;
@@ -2714,6 +2826,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       document.body.classList.add('in-workshop');
       needing = null;
       focus = 0;
+      if (tab === 'round') focus = ROUND.indexOf('bars');
       rebuild();
       refresh();
       if (shop >= 0) el.parts.scrollTop = 0;   // a shop opens at the counter, not where the last one was left
@@ -2788,6 +2901,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       if (home) camera.position.set(Math.max(-5.3, Math.min(5.3, camera.position.x)), Math.min(3.1, camera.position.y), Math.max(-5.3, Math.min(5.3, camera.position.z)));
       camera.lookAt(at);
       renderer.render(scene, camera);
+      drawRound(dt);
       if (!benchHand) return;
       const has = hand.frame(dt, pad, benchHand.at);
       if (has) {                                     // clear of the numbers where they stand at the right, and the meter in the corner by the list
