@@ -22,7 +22,7 @@ export function steps(D) {
   function* gravel() {
     set({ hour: 15.6 }); const way = D.spread(P.shoreway.route).slice(0, -8), C = D.cyclist(DEE, BIKE), side = D.clear(Q.lane(way, -1.9)); C.go(side.slice(0, 8), { v: 0 }); C.line = null; C.x = side[3][0]; C.z = side[3][1]; tow(() => C); const near = () => side.reduce((q, a, i) => Math.hypot(a[0] - b.x, a[1] - b.z) < Math.hypot(side[q][0] - b.x, side[q][1] - b.z) ? i : q, 0);
     const talk = along([[0.05, 'Gail: Road inspection Friday. Fill them.'], [0.6, 'Dee: Everybody’s home. We can close them.']]);
-    S.title('September'); S.dark = 1; S.par((function* () { yield* S.fade(0, 1); yield* S.wait(1.8); S.title(''); })()); let t = 0; yield* D.rideTo({ way, name: 'Hole five, with gravel', within: 7, lesson: { after: 2.6, words: () => S.btn('pedal', 'Go with Dee'), done: (i, dt) => (t += dt) > 6 }, during: (dt, i, k) => { talk(k / way.length); const a = side[Math.min(side.length - 1, near() + 3)]; C.to(dt, a[0], a[1], Math.hypot(b.vx, b.vz) + 2.2); } }); yield* S.fade(1, 0.7); Q.quiet();
+    S.title('September'); S.dark = 1; S.par((function* () { yield* S.fade(0, 1); yield* S.wait(1.8); S.title(''); })()); let t = 0; yield* D.rideTo({ way, name: 'The fifth pothole, with gravel', within: 7, lesson: { after: 2.6, words: () => S.btn('pedal', 'Go with Dee'), done: (i, dt) => (t += dt) > 6 }, during: (dt, i, k) => { talk(k / way.length); const a = side[Math.min(side.length - 1, near() + 3)]; C.to(dt, a[0], a[1], Math.hypot(b.vx, b.vz) + 2.2); } }); yield* S.fade(1, 0.7); Q.quiet();
   }
 
   // ---- Five: what it sounds like, less and less of it. ----
