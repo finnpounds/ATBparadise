@@ -202,7 +202,7 @@ export function* keepers(D, H) {
       yield* after(k, enid, W);
     },
   };
-  const after = function* (k, F, W) { for (;;) { yield* D.taken(spot(F), W.take, 3); yield* chat(F, W.after); } };
+  const after = function* (k, F, W) { for (;;) { yield* D.taken(spot(F), W.back ?? W.take, 3); yield* chat(F, W.after); } };
   // Come back to it and look at what is on it: right by the tree, on foot or stopped beside it. The first time it comes up as you look.
   const pages = function* (at, P) {
     for (;;) {
