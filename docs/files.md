@@ -210,6 +210,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/study/bach.js` | The prelude the cello plays, by the yard: notes and the bow. |
 | `src/water/story.js`, `src/water/places.js`, `src/water/kit.js`, `src/water/things.js` | Standing Water (docs/water-story.md), told by the machinery in src/second/: its chapters and steps, where its holes and ways are, the two sides and the holes between them, its things. |
 | `src/water/holes.js` | Its first chapter: Eight potholes. |
+| `src/water/feel.js` | The step in it where each brake and the gears are tried, before the hill. |
 | `src/water/night.js`, `src/water/soup.js`, `src/water/asked.js`, `src/water/real.js`, `src/water/twice.js`, `src/water/flat.js`, `src/water/eight.js` | Its chapters two to eight, in order: Night shift, Soup, Requests, A real one, Twice, Fill, Eight. |
 | `src/year/story.js`, `src/year/places.js`, `src/year/words.js`, `src/year/page.js` | Story mode (docs/story-mode.md), told by the machinery in src/second/: its parts and steps, where its ways and people are, every word said in it, and the page a chapter of the book opens on. |
 | `src/year/train.js` | Its carriage: seasons, passengers, the rain on the glass, the letter and the book; the ride out and the ride in. |
@@ -245,6 +246,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/year/real.js` | Chapter five of the book as Story mode has it: Standing Water's own scenes, a few lines put more plainly. |
 | `src/year/hole.js` | Little Ringham in March: the puddles have dried up, and the last hole on Wren's list, which stays open. |
 | `src/year/april.js` | Little Ringham in April: into the October evening the story began on, after yourself, and through the flooded green to Wren the April before. |
+| `src/year/sprout.js` | The first small tree in Story mode, out of your back wheel, and when the others open. |
 | `src/year/splice.js` | The rope on Wendell's bench: its strands, opening and tucking them. |
 | `src/year/skiers.js` | People skiing down a run in a story: where the run goes, turns, poles. |
 | `src/year/phone.js` | The telephone at the station: the box, the receiver, a talk with Hal in it. |
@@ -327,7 +329,11 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/mountruns.js`, `src/mountgames.js` | The target runs ridden with something up. mountruns.js, no drawing: finding a course on any map (`courses`), medals (`result`), the finish (`over`), what each gives (`PRIZE`). mountgames.js: the flags, targets, count, clock, records, and the race through all five mounts. |
 | `src/mountmatch.js`, `src/mountpaint.js`, `src/mountbots.js` | Paintball from the saddle, the boat, skis or a wing: the rules and the riders, no drawing (`createMountMatch`); the balls, splats, score and mask; the other riders' bodies and mounts. |
 | `src/towers.js` | The lookout towers you climb on foot: each kind's stairs, landings, top and rails as floors and stops, in its own metres (`KINDS`; `BUILT` for one that is a building). No rendering; world.js puts them on the ground (`layTowers`, `TOWERS`), sightMesh.js draws the same ones, check.mjs climbs them. |
-| `src/teleport.js` | The teleport disc with no drawing: whether you have it (`hasTeleport`, always for now), where there is room to stand by where a disc stopped (`landAt`), whether you are still on the scout's line (`onLine`). activities.js runs it. |
+| `src/teleport.js` | The teleport disc with no drawing: whether you have it (`hasTeleport`: a 150 ft throw in Explore, always in the stories), bending it in the air (`steer`), where there is room to stand by where a disc stopped (`landAt`), whether you are still on the scout's line (`onLine`). activities.js runs it. |
+| `src/thingtrees.js` | The small skill trees of the things you use, as data: what each skill asks, what it unlocks, whether it is lit. |
+| `src/bikemagic.js` | What the bike's small tree unlocks: a second hop, riding on light, crossing water. Rules only, on top of the physics. |
+| `src/bikemagicMesh.js` | Those drawn, and the flowers behind the wheels. |
+| `src/thingview.js` | Those trees drawn, as a second page of the skill tree screen. |
 | `src/views.js` | Which view you see from, on the bike (`rideFirst`) and off it (`footFirst`): two settings. |
 | `src/people.js` | People by the trails, placed beside sprint gates: buyers who want a kind of bike from the build book, Mo the racer, Pete and his lost saddlebag. No rendering. |
 | `src/garage.js` | Your garage: whole bikes kept with their parts, swapped out, sold to the people who want them, and the photo wall. No rendering. |

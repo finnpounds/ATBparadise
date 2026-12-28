@@ -55,7 +55,8 @@ import { aimGrip, makeAimHands, raise, kick, flick, atRest, sway } from './aimha
 import { PET, hand as petHand, spine } from './petting.js';
 import { idle, stance, inAir, swing as swingOff, stoop, STOOP, STOOPED, thrower, throwing, working, kneel, KNEEL, catching, lying, CHEW, biting, chewing, FLING, flinging, CALL, calling } from './bodywork.js';
 import { footFirst } from './views.js';
-import { hasTeleport, landAt, onLine, FLIES } from './teleport.js';
+import { hasTeleport, canSteer, steer, landAt, onLine, FLIES } from './teleport.js';
+import { litCount, nextIn, soFar, treeOf, lit, isOpen as treeOpen, unlocked } from './thingtrees.js';
 import { quickReach } from './brass.js';
 import { powerAt, loftAt, HOT, AIM, HOLD as WHEEL_HOLD, FULL, REACH, quickGun, crosshairOn, shotAt, slotAt, makeWheel } from './quickhands.js';
 import { riderScale, remarkOn } from './apparel.js';
@@ -99,7 +100,7 @@ export function kendamaDone(state) {
 }
 // Each dominoes table has its regular (TABLES in venues.js): Dot at the café.
 
-export function createActivities({ myGear = () => [], glowcap = null, bagIs = () => null, forage = null, heliCalls = () => false, renderer, talked = () => {}, speech, chat = () => null, sat = () => {}, dares, riderLook, scene, camera, bike, state, save, earn, toast, sound, setRider, park: parkAt, award, found = (name, note) => toast(`${name}: ${note}`, 8), parkPose = () => {}, takeCamera, photoMode, chart, take, openShed = () => {}, phone, calls = () => [], mail, boatOffer, fell = () => false, water = null, drawBike = () => {}, sky }) {
+export function createActivities({ myGear = () => [], thingTree = null, glowcap = null, bagIs = () => null, forage = null, heliCalls = () => false, renderer, talked = () => {}, speech, chat = () => null, sat = () => {}, dares, riderLook, scene, camera, bike, state, save, earn, toast, sound, setRider, park: parkAt, award, found = (name, note) => toast(`${name}: ${note}`, 8), parkPose = () => {}, takeCamera, photoMode, chart, take, openShed = () => {}, phone, calls = () => [], mail, boatOffer, fell = () => false, water = null, drawBike = () => {}, sky }) {
   // What can be in the hand (snacks.js): a beer, a smoke (a cigarette, a rollie, a joint or a bowl), a snack, a coffee to go.
   // Each has what is left of the open one (0 to 1) in its own place on the save.
   const HANDS = ['beer', 'smoke', 'snack', 'coffee'];
@@ -1568,7 +1569,7 @@ export function createActivities({ myGear = () => [], glowcap = null, bagIs = ()
   // kept; teleport, you are where the disc stops, and from the scout's spot, looking the same way, it goes down that same line. ----
   const WARP = 0xa78bfa;                             // the disc's colour, and its trail's, while it is set to teleport
   let scout = null;                                  // the last throw on foot: { from, at, yaw, pitch, power, bank, hand, wind, disc, view, far }: from is where you stood, at where the disc left the hand
-  const warpOn = () => hasTeleport() && !!gear.warp;
+  const warpOn = () => hasTeleport(state) && !!gear.warp;
   const scouted = () => onLine(scout, me.position.x, me.position.z, footCam, footPitch, gear.disc) ? scout : null;
   function warpSwitch(on = !gear.warp) {
     gear.warp = on;
@@ -1621,7 +1622,7 @@ export function createActivities({ myGear = () => [], glowcap = null, bagIs = ()
   }
   // ---- Teleport shots (Finn, 2026-12-25: "also maybe teleport with guns"): the same with a rifle, a BB gun, a bow or a slingshot, a switch
   // of its own that stays off till you turn it on: R1 or X while you aim, or the bag. The next shot takes you to where it strikes. ----
-  const shotWarp = () => hasTeleport() && !!gear.warpShot;
+  const shotWarp = () => hasTeleport(state) && !!gear.warpShot;
   function shotSwitch(on = !gear.warpShot) {
     gear.warpShot = on;
     sound.click?.();
@@ -1807,6 +1808,9 @@ export function createActivities({ myGear = () => [], glowcap = null, bagIs = ()
     } else if (mode.disc) {
       const d = mode.disc;
       let inside = false;
+      if (mode.warp && canSteer(state) && Math.hypot(aim.x || 0, aim.y || 0) > 0.12 && steer(d, aim.x || 0, aim.y || 0, dt)) {   // the camera behind it comes round with it
+        const w = Math.atan2(d.vx, d.vz) - mode.yaw; mode.yaw += Math.atan2(Math.sin(w), Math.cos(w)) * Math.min(1, dt * 5);
+      }
       flyOn(d, dt, was => {
         const at = mode.friends ? null : dares.flew(d, was, [d.x, d.y, d.z], mode.from, true);   // a dare's bell, screen or ring (dares.js)
         if (at) { sound.clank(); if (at.kind === 'hit') Object.assign(d, { hitTree: true, slide: false, edge: 0, vx: d.vx * -0.15, vy: Math.min(0, d.vy), vz: d.vz * -0.15 }); }
@@ -5249,12 +5253,12 @@ export function createActivities({ myGear = () => [], glowcap = null, bagIs = ()
       const useSay = gear.hand === 'para' ? paraglide.say(paraFrom()).words : gear.hand === 'axe' ? (reach ? (fellable(reach) ? 'Fell this tree' : '') : '') : gear.hand === 'disc' ? (!warpOn() ? `Throw the ${disc().name}` : scouted() ? `Teleport down that line, ${US.feet(scouted().far)}` : 'Throw it and go there') : gear.hand === 'sling' ? `Shoot the ${sling().name}` : TAKE_KEY[gear.hand] ? (have(gear.hand) ? `${gear.hand === 'smoke' ? 'Take a drag' : gear.hand === 'snack' ? 'Take a bite' : 'Take a sip'}, held for more` : '') : gear.hand === 'rifle' && myRifle() ? `Raise the ${myRifle().name}` : gear.hand === 'shotgun' && myShotgun() ? `Raise the ${myShotgun().name}` : gear.hand === 'kendama' ? 'Play kendama'
         : gear.hand === 'camera' ? 'Take a picture' : gear.hand === 'glass' ? 'Look through the binoculars' : gear.hand === 'rod' ? (fishing.offer(p.x, p.z) ? 'Cast from here' : '') : '';
       const k = s => `<b style="color:#facc15">${s}</b>`;
-      const swap = gear.hand === 'disc' && hasTeleport() ? `${k(CAN)} Teleport ${warpOn() ? 'off' : 'on'}` : '';
+      const swap = gear.hand === 'disc' && hasTeleport(state) ? `${k(CAN)} Teleport ${warpOn() ? 'off' : 'on'}` : '';
       nothing = !aSay;
       if (!offered && speech.more(nothing)) aSay = '';              // the button goes on with what is being said: its name is there
       chip(quick.on ? '' : [aSay && `${k(X)} ${aSay}`, pal?.shop && `${k(aim.pad ? '□' : fingers() ? 'Bag' : 'I')} ${pal.shopSay ?? 'Shop'}`, useSay && `${k(USE)} ${useSay}`, AIMED.includes(gear.hand) && !fingers() && `${k(aim.pad ? 'L2' : 'Q')} Aim`, swap, anyFire(2.5) && `${k(aim.pad ? 'R3' : 'C')} Sit by the fire`].filter(Boolean).join(' &nbsp;·&nbsp; '), fp() || AIMED.includes(gear.hand), fp());
     }
-    const discs = gear.hand === 'disc' && hasTeleport(), aiming = gear.hand === 'sling' && quick.want && hasTeleport(), swap = putDown && (discs || aiming);   // R1 or X is the disc's switch while one is in hand,
+    const discs = gear.hand === 'disc' && hasTeleport(state), aiming = gear.hand === 'sling' && quick.want && hasTeleport(state), swap = putDown && (discs || aiming);   // R1 or X is the disc's switch while one is in hand,
     if (swap) (discs ? warpSwitch : shotSwitch)();                          // at once, even in the moment after a throw
     if ((mode.wait -= dt) > 0) { wasA = aim.a; wasB = aim.b; wasAct = aim.act; wasBag = bagKey; return; }
     if (!aim.act) mode.picking = false;
@@ -5800,13 +5804,15 @@ export function createActivities({ myGear = () => [], glowcap = null, bagIs = ()
       ...mealTiles().map(o => ({ ...o, sub: 'Food' })),
     ], [
       ...grouped(DISC_GROUPS, [...gear.discs].sort(bySpeed)).flatMap(([sub, ids]) => ids.map(id => ({ sub, icon: '🥏', name: DISCS[id].name, note: `${DISCS[id].kind}${far(id) ? ` · longest ${US.feet(far(id))}` : ''}`, hand: () => { gear.hand = 'disc'; gear.disc = id; }, on: gear.hand === 'disc' && gear.disc === id, go: () => { gear.disc = id; startField(); } }))),
-      hasTeleport() && gear.discs.length && { icon: '🌀', name: 'Teleport disc', note: `Throw your ${disc().name} and you are where it stops. ${onPad ? 'R1' : fingers() ? 'Can' : 'X'} switches it on and off with a disc in hand. A normal throw first is a scout: teleport then goes down the same line`,
+      thingTree && treeOpen(state, 'disc') && gear.discs.length && (() => { const t = treeOf('disc'), q = nextIn(state, t); return { icon: '🌱', name: `Disc skills · ${litCount(state, t)}/${t.skills.length}`, note: q ? `Next: ${q.say}${soFar(state, q) ? ` · ${soFar(state, q)}` : ''}` : 'All of it, done', go: () => thingTree('disc') }; })(),
+      thingTree && treeOpen(state, 'disc') && gear.discs.length && !unlocked(state, 'disc', 'warp') && { icon: '🔒', name: 'Teleport disc', note: `${lit(state, 'disc', 'throw') ? '' : 'First throw one 100 ft. '}Throw a disc 150 ft and it opens: then you are where it stops`, go: () => thingTree('disc', 'warp') },
+      hasTeleport(state) && gear.discs.length && { icon: '🌀', name: 'Teleport disc', note: `Throw your ${disc().name} and you are where it stops. ${onPad ? 'R1' : fingers() ? 'Can' : 'X'} switches it on and off with a disc in hand. A normal throw first is a scout: teleport then goes down the same line`,
         hand: () => { gear.hand = 'disc'; gear.warp = true; }, on: gear.hand === 'disc' && warpOn(), go: () => warpSwitch(true) },
     ], [
       ...grouped(ARM_GROUPS, owned()).flatMap(([sub, ids]) => ids.map(id => ({ sub, icon: slingIcon(SLINGS[id]), name: SLINGS[id].name, note: state.empties ? `set up your ${state.empties} empt${state.empties > 1 ? 'ies' : 'y'}` : 'set up some cans', hand: () => { gear.hand = 'sling'; gear.sling = id; }, on: gear.hand === 'sling' && slingId() === id, go: () => { gear.sling = id; startCans(); } }))),
       ...longGuns(state, RIFLES).map(id => { const pick = () => { gear.hand = 'rifle'; locker(state).rifle = id; }; return { sub: 'Rifles', icon: '🎯', name: RIFLES[id].name, note: 'Comes up where you are looking. Brass out in the country, ranges, cans: anything you can see', hand: pick, on: gear.hand === 'rifle' && myRifle() === RIFLES[id], go: () => { pick(); takeAim('steel'); } }; }),
       ...longGuns(state, SHOTGUNS).map(id => { const pick = () => { gear.hand = 'shotgun'; locker(state).shotgun = id; }; return { sub: 'Shotguns', icon: '🟠', name: SHOTGUNS[id].name, note: `Anything close by, and ${onPad ? 'L2' : fingers() ? 'Zoom' : 'the right button'} throws a clay${gunClub.best().run ? ` · best run ${gunClub.best().run}` : ''}`, hand: pick, on: gear.hand === 'shotgun' && myShotgun() === SHOTGUNS[id], go: () => { pick(); takeAim('clays'); } }; }),
-      hasTeleport() && { icon: '🌀', name: `Teleport shots: ${shotWarp() ? 'on' : 'off'}`, note: `With a rifle, BB gun, bow or slingshot, you go where the shot lands.${fingers() ? '' : ` ${onPad ? 'R1' : 'X'} while you aim switches it too`}`, on: shotWarp(), go: () => shotSwitch() },
+      hasTeleport(state) && { icon: '🌀', name: `Teleport shots: ${shotWarp() ? 'on' : 'off'}`, note: `With a rifle, BB gun, bow or slingshot, you go where the shot lands.${fingers() ? '' : ` ${onPad ? 'R1' : 'X'} while you aim switches it too`}`, on: shotWarp(), go: () => shotSwitch() },
       { icon: '🥫', name: 'Empties', note: state.empties ? `${state.empties} · set up as targets to shoot at` : 'None yet: drink a beer, or pick up cans', go: state.empties > 0 && startCans },
     ], [
       ...(night ? nightTiles() : []),

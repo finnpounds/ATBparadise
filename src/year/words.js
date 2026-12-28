@@ -323,6 +323,12 @@ export const TREE = {
   shut: { Dee: 'Dee will teach you. Help her with the little lift first', Mo: 'Mo will teach you. Help Mo first', Walt: 'Walt will teach you. Help him first', Ines: 'Ines will teach you. Fix the signal first' }, sea: 'Walt’s on the boat. He’s back in the spring', kendama: `Requires a kendama. Get one on ${MAPS.highflange?.name ?? 'the next island'}`, later: 'Not yet',
   opened: who => `${who} will teach you things now. It’s on your tree.`,
 };
+// Every thing you use has a small tree of its own (sprout.js).
+export const SPROUT = {
+  caught: 'Something’s caught in your back wheel. Stop on some grass and have a look.', look: 'look at your back wheel', tree: 'It’s a tree. A very small one.', ride: 'Ride on, over the grass.', oh: 'Look behind you.',
+  where: 'Your bike has a tree of its own now, next to yours. Riding makes it grow.', remark: ['Your bike’s leaking flowers.', 'Wren’s did that.'],
+  disc: 'There’s a small tree for your disc now, too. Throwing makes it grow.', horse: 'There’s a small tree for Finn now, too.',
+};
 export const LESSON = {
   // Pim
   keep: ['I never stop pedaling. Ask my mom.', 'Don’t stop in the middle. Stop at the end.'], pump: ['You go down, you squish. You go up, you don’t.', 'Squish going down. That’s all of it.'], log: ['I can hop that. I’m eight.', 'Straight at it. Crooked and you eat bark.'],

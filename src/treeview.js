@@ -9,6 +9,8 @@ import { legend, label } from './pad.js';
 import { MAP_ID, MAPS } from './maps.js';
 import * as US from './units.js';
 import { thingName } from './treethings.js';
+import { openTrees } from './thingtrees.js';
+import { createThingView } from './thingview.js';
 
 const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const FOV = 48, EYE = [0, 1.42, 5.3], LOOK = [0, 0.84, 0], VEIL = 0x141a18;
@@ -46,7 +48,8 @@ export function createTreeView({ state, scene, renderer, camera, tree: yard, fre
   const el = document.body.appendChild(document.createElement('div'));
   el.id = 'tree'; el.hidden = true;
   el.innerHTML = `${BOUGHS.map((b, k) => `<div class="b ${side(k) < 0 ? 'l' : 'r'}" data-k="${k}"></div>`).join('')}<i class="now" style="font-style:normal">★</i><div class="ring"></div><div class="tag"></div><div class="card"><div></div><div></div></div><nav class="legend"></nav>`;
-  const names = [...el.querySelectorAll('.b')], [nowEl, ring, tag, card, foot] = [...el.children].slice(8), [left, right] = card.children;
+  const pages = go.trees ? createThingView({ state, into: el, back: () => { pages.close(); size = ''; apple(true); words(); }, shut: () => api.close(), save: go.save }) : null;   // a small tree for each thing you use
+  const names = [...el.querySelectorAll('.b')], [nowEl, ring, tag, card, foot] = [...el.children].slice(8, 13), [left, right] = card.children;
 
   const cam = new THREE.PerspectiveCamera(FOV, 1, 0.1, 6000), veil = new THREE.Mesh(new THREE.PlaneGeometry(80, 40), new THREE.MeshBasicMaterial({ color: VEIL, transparent: true, opacity: 0, depthWrite: false, fog: false }));
   veil.position.set(0, 1, -0.5);
@@ -69,6 +72,7 @@ export function createTreeView({ state, scene, renderer, camera, tree: yard, fre
     if (stage) { mine?.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); back?.dispose(); }
     stage = mine = back = null;
   }
+  const apple = on => { if (mine) mine.visible = on; };                    // the apple tree out of the picture while another page is up
   function aim() {                                                          // back far enough that both posts show, and the names beside them on a wide screen
     const w = innerWidth, h = innerHeight, asp = w / h, g = on(), far = Math.max(EYE[2], (WIDE + (w > 640 ? 0.75 : 0.35)) / (Math.tan(FOV / 2 * Math.PI / 180) * asp));
     cam.aspect = asp;
@@ -93,7 +97,7 @@ export function createTreeView({ state, scene, renderer, camera, tree: yard, fre
     tag.textContent = go.things && at ? `${q.name}: ${thingName(q.id)}` : q.name;
     const G = (p, k) => touch() ? '' : pad ? p : k, near = beside;
     foot.innerHTML = legend([!touch() && { k: G('L stick', '← →'), what: 'Look round the tree' }, at === 2 && near && !go.things && { k: G('□', 'E'), what: eaten(state, q.id) ? 'Picked. Back tomorrow' : 'Pick it and eat it', act: 'eat', off: eaten(state, q.id) }, '|',
-      { k: G('◯', 'Esc'), what: 'Back', act: 'close' }, mineNow ? { k: G('✕', 'Enter'), what: 'Leave the lesson', act: 'go', main: true } : { k: G('✕', 'Enter'), what: at === 2 ? 'Go over it again' : 'Go and learn it', act: 'go', main: true, go: true, off: !!why }]);
+      pages && openTrees(state).length > 0 && { k: G('△', 'T'), what: 'Your things’ own trees', act: 'things' }, { k: G('◯', 'Esc'), what: 'Back', act: 'close' }, mineNow ? { k: G('✕', 'Enter'), what: 'Leave the lesson', act: 'go', main: true } : { k: G('✕', 'Enter'), what: at === 2 ? 'Go over it again' : 'Go and learn it', act: 'go', main: true, go: true, off: !!why }]);
     moved = true;
   }
   function marks() {
@@ -115,6 +119,7 @@ export function createTreeView({ state, scene, renderer, camera, tree: yard, fre
   function act(what) {
     const q = skill();
     if (what === 'close') return api.close();
+    if (what === 'things') return api.things();
     if (what === 'eat') { if (beside && !go.things && looks(state, q) === 2 && !eaten(state, q.id)) { go.eat(q); bitten = 1; words(); } return; }
     if (what !== 'go') return;
     if (learning(state)?.id === q.id) { go.drop(q); return words(); }
@@ -133,6 +138,13 @@ export function createTreeView({ state, scene, renderer, camera, tree: yard, fre
   });
 
   const api = {
+    // The small trees: over the same blurred picture of where you are, with the apple tree put aside.
+    things(id, skill) {
+      if (!pages || !openTrees(state).length) return;
+      if (el.hidden) api.open(false);
+      if (!stage) { const g = yard(); veil.removeFromParent(); setStage(); stage.add(veil); if (g) { mine.position.copy(g.position); mine.quaternion.copy(g.quaternion); } t = 1; aim(); }
+      apple(false); pages.open(id, skill);
+    },
     isOpen: () => !el.hidden, atHome: () => !stage,
     justClosed: () => performance.now() - closed < 700,
     // near: you are standing by it. id: a skill to open on, or the lesson you are on, or the first on it still to do.
@@ -148,13 +160,15 @@ export function createTreeView({ state, scene, renderer, camera, tree: yard, fre
       t = stage ? 1 : 0;
       aim(); words();
     },
-    close() { if (el.hidden) return; el.hidden = true; go.aside?.(false); closed = performance.now(); drop(); },
+    close() { if (el.hidden) return; pages?.close(); el.hidden = true; go.aside?.(false); closed = performance.now(); drop(); },
     frame(nav, dt) {
+      if (pages?.isOpen()) { pages.frame(nav); if (el.hidden) return; nav = nav && {}; }
       if (!!nav !== pad) { pad = !!nav; words(); }
       if (nav) {
         if (nav.close) return api.close();
         if (nav.left) step(-1, 0); if (nav.right) step(1, 0); if (nav.up) step(0, 1); if (nav.down) step(0, -1);
         if (nav.square) act('eat');
+        if (nav.triangle && pages) return api.things();
         if (nav.cross) { act('go'); if (el.hidden) return; }
       }
       if (bitten && on()) { bitten = 0; moved = true; if (stage) { stage.remove(mine); mine.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); stage.add(mine = fresh()); } }
@@ -170,6 +184,8 @@ export function createTreeView({ state, scene, renderer, camera, tree: yard, fre
     },
     key(e) {
       const c = e.code;
+      if (pages?.isOpen()) { if (!e.repeat || c.startsWith('Arrow')) pages.key(c); return; }
+      if (c === 'KeyT' && !e.repeat && pages) return api.things();
       if (c === 'ArrowLeft' || c === 'KeyA') step(-1, 0);
       else if (c === 'ArrowRight' || c === 'KeyD') step(1, 0);
       else if (c === 'ArrowUp' || c === 'KeyW') step(0, 1);
