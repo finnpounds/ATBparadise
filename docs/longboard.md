@@ -42,7 +42,7 @@ Kingpin Pass and Easy Street: one paved hill and one flat street, three boards w
   at any speed over about 18 mph (slower, it is a rate of turn: controls.md, "The longboard's lean stick"). Right over it asks for nine tenths of what the wheels hold up to 10 mph, easing to 0.55 from 40 mph (`hold`), and the deck gets there with a speed of its own (`TURN`): see "The ride itself".
 - Speed is the hill's. Drag areas (guesses between a skier upright in a wind tunnel at 0.41 m2 and the 91 mph record needing under 0.2): tuck 0.19,
   stood 0.56, glove down 0.38; rolling 0.010; 84 kg. Top speed measured, tucked / stood: 5% 38 / 22 mph, 8% 50 / 29, 10% 57 / 33, 12% 63 / 37.
-  Pushes only under 17 mph, 1.5 m/s each, 18 mph on the flat. (Before Finn's second ride: 0.24, 0.62, 0.013, and 12% gave 55 / 34.)
+  Pushes only under 17 mph, 18 mph on the flat (2.18 m/s in 0.9 s each since 2026-12-28, board-rider.md). (Before Finn's second ride: 0.24, 0.62, 0.013, and 12% gave 55 / 34.)
 - Finn's first verdict, 2026-12-26, after riding the first build: "totally on the right track with mechanics, refine more"; furthest from real was
   "sliding overall, make 180's a little easier, hills steeper, more grip on the wheels". What was changed for it is in the next four entries; the
   numbers before it were freeride 0.80 g and race 1.02 g, a stick whose angle was linear to 112 degrees, and a 180 only if the deck was past square.
@@ -124,8 +124,7 @@ Kingpin Pass and Easy Street: one paved hill and one flat street, three boards w
     sweep ended beside the board at road height and the next frame the foot was on the deck: a jump of 10 to 22 inches in one frame, and 14 more
     forward when the button was held. Now the foot steps off to the road beside the front foot, sweeps, swings up and back on to where it stands, or
     straight on to the next push if ✕ is still down (`chain`); and whatever a push leaves it doing, it is eased home over a sixth of a second. The
-    biggest move in a frame is 5 inches, measured on all three boards on the pass and on Dropout (`skating.posed()`). Stood up, the back foot now
-    lies square across the deck, not turned toward the tail.
+    biggest move in a frame was 5 inches. The push and how the feet stand were redrawn on 2026-12-28: board-rider.md, "Feet that stay put".
   - Faster: the numbers above. The page's camera comes lower and closer at speed and its view opens to 85 degrees (78 before).
   - Steady: what was read says a wobble starts with weight too far back and a loose or steep rear truck, which is a beginner's fall, not his. So the
     downhill board's speed is out of reach on this hill, and the other two boards keep theirs, a little higher. Past 20 mph the middle of the lean
