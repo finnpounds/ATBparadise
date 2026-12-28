@@ -17,7 +17,8 @@ const an = (x, y, z) => { const i = Math.floor(x), j = Math.floor(y), k = Math.f
 const tint = new Map(), rgb = c => { if (!tint.has(c)) tint.set(c, new THREE.Color(c)); return tint.get(c); };
 export function rockAt([a, b, c, [bands, swirl, veins, speckle, fine]], x, y, z, k = 1) {
   const f = fine / k, X = x * f, Y = y * f, Z = z * f, sx = (an(X * 0.9, Y * 0.9, Z * 0.9) - 0.5) * swirl * 2.4, sy = (an(X * 0.9 + 7, Y * 0.9, Z * 0.9) - 0.5) * swirl * 2.4, q = (Y + sy) * 0.85 + (X + sx) * 0.16, band = q - Math.floor(q);
-  let p = rgb(a), m = 0; if (bands > 0.25 && band < 0.42) { p = rgb(b); } else if (swirl > 0.8 && an(X + sx, Y + sy, Z) > 0.6) p = rgb(b); if (veins > 0.15 && Math.abs(an(X * 0.8 + sx + 3, Y * 0.8 + sy, Z * 0.8) - 0.5) < 0.035 * (0.5 + veins)) p = rgb(c); if (speckle > 0 && ah(Math.round(X * 7), Math.round(Y * 7), Math.round(Z * 7)) < speckle * 0.14) p = m++ || ah(Y, X, Z) > 0.5 ? rgb(c) : rgb(b);
+  const soft = p => { const w = rgb(c); return { r: p.r + (w.r - p.r) * 0.3, g: p.g + (w.g - p.g) * 0.3, b: p.b + (w.b - p.b) * 0.3 }; };   // a whole facet in the pale color looked like a hole
+  let p = rgb(a), m = 0; if (bands > 0.25 && band < 0.42) { p = rgb(b); } else if (swirl > 0.8 && an(X + sx, Y + sy, Z) > 0.6) p = rgb(b); if (veins > 0.15 && Math.abs(an(X * 0.8 + sx + 3, Y * 0.8 + sy, Z * 0.8) - 0.5) < 0.035 * (0.5 + veins)) p = soft(p); if (speckle > 0 && ah(Math.round(X * 7), Math.round(Y * 7), Math.round(Z * 7)) < speckle * 0.14) p = m++ || ah(Y, X, Z) > 0.5 ? soft(p) : rgb(b);
   const l = 0.94 + 0.12 * ah(X * 3, Y * 3, Z * 3); return [p.r * l, p.g * l, p.b * l];
 }
 const given = { ...LIT }, need = 'uniform vec3 sunAt, sky; uniform float low, wet, dark, bright;\n';

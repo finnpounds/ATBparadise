@@ -3,9 +3,9 @@ import { existsSync } from 'node:fs';
 const pts = [];
 const walk = (v, r) => { if (!v || typeof v !== 'object') return; if (Array.isArray(v)) { if (typeof v[0] === 'number' && typeof v[1] === 'number') pts.push([v[0], v[1], r]); else for (const q of v) walk(q, r); return; } if (typeof v.x === 'number' && typeof v.z === 'number') pts.push([v.x, v.z, r]); for (const q of Object.values(v)) walk(q, r); };
 const BY = {
-  highland: [[-683, 640, 28]], fourwinds: [[224, 446, 28]],                                                                              // the gardens: a glasshouse, a round one
-  tutorial: [[-255, 222, 32], [-126, 113, 26], [-116, 69, 26], [-140, 142, 24], [-93, 274, 34], [-91, 165, 26], [-196, 284, 26]],            // the station's front, Lamp Lane, the green, the harbor and both ends of the drawbridge
-  wheelhouse: [[-380, 60, 46], [-128, 92, 26], [60, 150, 130]],                                                                             // the main street, and the lake in winter
+  highland: [[-683, 640, 28]], highflange: [[120, 235, 21], [22.5, -602, 13], [633, -90, 13]],                                                                              // the gardens: a glasshouse, a round one
+  tutorial: [[-220, 115, 23], [123, 233, 17], [-108, 95, 16], [-114, 101, 16], [-283, -36, 11], [-124, 52, 11], [-100, 18, 11], [-352, -36, 11], [-98, 277, 11], [-255, 222, 32], [-126, 113, 26], [-116, 69, 26], [-140, 142, 24], [-93, 274, 34], [-91, 165, 26], [-196, 284, 26]],            // the station's front, Lamp Lane, the green, the harbor and both ends of the drawbridge
+  wheelhouse: [[-347, -22, 13], [-342, -213, 13], [20, 410, 13], [-374, 95, 13], [58, -433, 65], [-380, 60, 46], [-128, 92, 26], [60, 150, 130]],                                                                             // the main street, and the lake in winter
   // Old Chainstay's dry summer: the big lake and its shore, the square, the station, the ice house, Notch Road, the flat shore, the Blue Hole's rim, the covered bridges, and where somebody draws.
   bridges: [[517, -725, 260], [-40, 5, 110], [-22, -3, 40], [160, 180, 15], [-362, -255, 35], [-248, 791, 30], [-11, 52, 25], [-450, -170, 25], [-632, -102, 25], [-62, -36, 6], [6, 28, 6], [408, -300, 6], [330, -560, 6], [-112, 772, 6], ...line([160, 180], [-40, 5], 12), ...line([420, -585], [404, -463], 12), ...line([404, -463], [450, 198], 12), ...line([-450, -170], [-632, -102], 12)],
 };
