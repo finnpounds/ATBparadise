@@ -1397,7 +1397,7 @@ const fill = f => {
   f.threaded ??= threaded;
   return f;
 };
-if (BRANDS) { PARTS.frame.push(...WORLD_FRAMES.filter(f => MAKERS[f.by])); PARTS.tyres.push(...WORLD_TYRES); }      // the made-up makers' own frames, after all the others, and two tires
+if (BRANDS) { PARTS.frame.push(...WORLD_FRAMES.filter(f => MAKERS[f.by])); PARTS.tyres.push(...WORLD_TYRES); }      // the made-up makers' own frames and tires, after all the others
 PARTS.frame.forEach(fill);
 // Frames built for you at the framebuilder (framebuild.js), kept in the rider's save (state.myFrames). They go on the end
 // of the frame list, so every part placed in the world from the list stays where it was; `custom` keeps them out of
