@@ -3,6 +3,7 @@
 // really quick and come back"). What the town's two shops always have, what the bike left half built in your stand still needs and
 // where to get it, which parts go on it, and what each part of a bike does in plain words ("it should be accessible for someone
 // just wanting to kind of play the game"). No rendering, no dice; workshop.js shows it, check.mjs checks it.
+import { grumbles } from './goeson.js';
 import { PARTS, BAGS, WIDE_PART, PLUS_MOST, BODY, resolve, gearing, wheelOf, mountsOf, mostOn650, slimTube } from './catalogue.js';
 import { room } from './geometry.js';
 import { WORKSHOPS } from './world.js';
@@ -37,8 +38,8 @@ export const PLAIN = {
   cassette: 'The stack of gears on the back wheel. The bigger its biggest, the easier the hills.',
   chain: 'Joins the cranks to the back wheel. It should have the same number of speeds as the back gears.',
   frontMech: 'Moves the chain between the front gears. With one front gear you need none.',
-  rearMech: 'Moves the chain between the back gears. With one back gear you need none.',
-  shifters: 'The right-hand shifter: it works the back gears. If it clicks, it should have as many speeds as you have cogs.',
+  rearMech: 'Moves the chain between the back gears. With one back gear you need none. The shape on its picture is on the shifters that click with it.',
+  shifters: 'The right-hand shifter: it works the back gears. If it clicks, it should have as many speeds as you have cogs. The shape on its picture should be the same as on your back derailleur: it is green when it is.',
   frontShifter: 'The left-hand shifter: it works the front derailleur. One chainring in front? You don\'t need one.',
   ringBolts: 'The bolts that hold the front gears on. Only for looks.', crankCaps: 'The covers in the middle of the cranks. Only for looks.',
   brakeHousing: 'The outer sleeves the brake cables run in. Worn ones drag.', shiftHousing: 'The outer sleeves the gear cables run in. Worn ones shift slowly.', ferrules: 'The end caps on the cables. Only for looks.',
@@ -128,6 +129,12 @@ const notes = at => {
   const p = resolve({ ...at.build, ...Object.fromEntries(WITHOUT.filter(s => at.off.includes(s)).map(s => [s, 'none'])) }); const said = gearing(p).notes.filter(n => !at.off.some(s => MISSING[s]?.test(n)));
   return said.length + said.filter(n => /between cogs/.test(n)).length + (p.cassette.cogs.length > 1 ? 0 : 5);
 };
+// What goes badly once a part that goes on it is on ('' if nothing does): said before you buy.
+export function badly(at, slot, id) {
+  const next = slot === 'drivetrain' ? null : put(at, slot, id); if (!next) return '';
+  const said = b => grumbles(gearing(resolve({ ...b.build, ...Object.fromEntries(WITHOUT.filter(s => b.off.includes(s)).map(s => [s, 'none'])) }))).filter(n => !b.off.some(s => MISSING[s]?.test(n)));
+  const was = said(at); return said(next).find(n => !was.includes(n)) ?? '';
+}
 // Everything still to fit, in order, and where each comes from: [{ slot, have: id }] for a spare of yours, or [{ slot, offer, shop }] for one to buy, at
 // the shop you are in where it has one that is as good. Each goes with the ones before it, so bought together they all go on. A place
 // no common item suits (a fat bike's wheels, say) is met by the bike shop, which has the plainest part that does go on got in (here for you).

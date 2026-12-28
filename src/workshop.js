@@ -16,7 +16,7 @@ import * as FB from './framebuild.js';
 import { ROOM, spareBike, store, swap, worth, bikeName, hang, takeDown, WALL, toBin, fromBin, binned, spares, bin, missing, whole, takeOff, putOn, fitsGap, onBike, REAL,
   WHEELSET, WHEELSETS, keepWheels, spareWheels, wheelsOn, wheelsApart, partIn, framePile, buildPlan, buildUp } from './garage.js';
 import * as S from './stand.js';
-import { AISLES, SHELF, PLAIN, staples, runFor, misfit, boxed, plan, gotIn, buyFor, frameNeeds } from './partsrun.js';
+import { AISLES, SHELF, PLAIN, staples, runFor, misfit, badly, boxed, plan, gotIn, buyFor, frameNeeds } from './partsrun.js';
 import { bikes as bikesFor, buyBike } from './completes.js';
 import { dupes, lose } from './spares.js';
 import { papers } from './provenance.js';
@@ -74,6 +74,7 @@ import { ROLL_PRICE, TUBE_PRICE, PATCH_PRICE, PATCHES_IN, LINK_PRICE, LINKS_IN, 
   TROUBLE, troubleName, shopFix, mended, kitOf, tubeless, tubelessKind, setupMissing, setUp, topUp, sellsValves } from './breakdowns.js';
 import * as US from './units.js';
 import { gradeWord } from './brands.js';
+import { doing, comesWith, works, mark as clickMark } from './goeson.js';
 const FRAMER = WORKSHOPS.find(w => w.kind === 'frames');   // the framebuilder, for pointing riders to it
 
 const RIGS_KEY = 'altbike.rigs';
@@ -417,7 +418,8 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
   // on: the frame it is on (as resolve() gives it), for a rim: its card then says that wheel's size, not every size it is made in.
   const pic = (of, id, on) => { if (of === 'snap') return `<img alt="" src="${(state.wall ?? []).find(w => w.id === id)?.thumb ?? ''}" style="object-fit:cover">`;   // a picture from the camera (photo.js)
     const key = `${of}|${id}`, src = picture(key), img = `<img data-thumb="${key}" alt=""${src ? ` src="${src}"` : ''}>`;
-    return of === 'rims' && partAt(of, id) ? `<span class="rim">${img}${sizeMarks(partAt(of, id), on)}</span>` : img; };
+    const far = { shifters: 'rearMech', rearMech: 'shifters' }[of], m = far && clickMark(of, partAt(of, id), S.offOf(state).includes(far) ? null : partAt(far, getBuild()[far]));   // which clicks with which (goeson.js)
+    return of === 'rims' && partAt(of, id) ? `<span class="rim">${img}${sizeMarks(partAt(of, id), on)}</span>` : m ? `<span class="rim">${img}${m}</span>` : img; };
   // A rim's wheel sizes, small in the corners of its picture (Finn, 2026-12-23: "show their diameter, like 26, 650B, whatever").
   const sizeMarks = (rim, on) => `<span class="sizes">${['20', '26', '650b', '700c'].filter(w => on ? w === on.wheel || w === on.wheelF : rim.sizes.includes(w)).map(w => `<em>${w.toUpperCase()}</em>`).join('')}</span>`;
   // A frame's papers (provenance.js): its serial, the people who had it before you, and what the years left on it.
@@ -855,19 +857,19 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     const standOf = (of, part) => {
       const near = home && !state.free && of !== 'paint' && !owns(of, part.id) ? S.source(state, of, part.id) : null;   // at home the parts bin and the kept bikes are in reach
       const have = owns(of, part.id) || !!near, on = build[of] === part.id && !S.offOf(state).includes(of), stand = standing() && REAL.includes(of), wear = state.free || of === 'paint' ? 1 : state.owned[of][part.id] ?? (near ? (near.from === 'bin' ? state.bin[near.slot][part.id] : state.garage[near.i].parts.find(([q]) => q === near.slot)[2]) : 1);
-      const misfit = (stand && have && !on ? S.stops(state, of, part.id) : on ? null : why(of, part, build)), lacking = !stand && have && !misfit && build[of] !== part.id ? needs(build, of, part.id, owns) : [];
+      const misfit = (stand && have && !on ? S.stops(state, of, part.id) : on ? null : why(of, part, build)), how = !stand && !on && !misfit && of !== 'paint' && of !== 'frame' ? doing(build, of, part.id, owns) : null, lacking = have ? how?.need ?? (!stand && !misfit && build[of] !== part.id ? needs(build, of, part.id, owns) : []) : [];
       const stop = misfit || (lacking.length ? `needs ${lacking.map(q => SLOTS[q].toLowerCase()).join(' and ')} you haven't found` : '');
-      return { near, have, on, wear, stop };
+      return { near, have, on, wear, stop, but: how?.but };
     };
     // A spare that one of your builds is counting on says so.
     const aside = (of, id, frame = standing() ? build.frame : '') => { const n = !state.free && state.aside?.length && of !== 'paint' && of !== 'frame' && id !== 'none' ? S.asideFor(state, of, id, frame) : ''; return n && `set aside for the ${esc(n)}`; };
     const row = (of, part, when) => {
-      const { near, have, on, wear, stop } = standOf(of, part);
+      const { near, have, on, wear, stop, but } = standOf(of, part);
       const pp = of === 'frame' && have && paperOf(part.id);
-      const notes = [when, near && (near.from === 'bin' ? 'in the parts bin' : `on the ${esc(state.garage[near.i].name)}${state.garage[near.i].rode ? ' you came on: it gets this back, or a spare, when you leave' : ': comes off that bike'}`), !near && aside(of, part.id), detail(of, part, build), stop || (!have ? (bin(state)[of]?.[part.id] !== undefined ? 'in the parts bin at home' : (state.wheelsets ?? []).some(w => w.parts.some(([s, id]) => s === of && id === part.id)) ? 'on a kept wheelset'
+      const notes = [when, !stop && but && `<em class="but">Goes on, but not well.</em> ${esc(but)}`, near && (near.from === 'bin' ? 'in the parts bin' : `on the ${esc(state.garage[near.i].name)}${state.garage[near.i].rode ? ' you came on: it gets this back, or a spare, when you leave' : ': comes off that bike'}`), !near && aside(of, part.id), works(of, part), detail(of, part, build), stop || (!have ? (bin(state)[of]?.[part.id] !== undefined ? 'in the parts bin at home' : (state.wheelsets ?? []).some(w => w.parts.some(([s, id]) => s === of && id === part.id)) ? 'on a kept wheelset'
         : (state.garage ?? []).some(g => g.parts.some(([s, id]) => s === of && id === part.id)) ? 'on a bike in your garage' : 'not found yet') : wear < 1 ? `${Math.round(wear * 100)}% condition${tunable(of) ? '' : ': replaced by recabling at a shop'}` : ''), pp && pp.short];
       return `
-      <li data-part="${part.id}" data-in="${of}" data-why="${stop.replace(/"/g, '&quot;')}" data-spec="${esc(detail(of, part, build))}" data-notes="${esc(notes.filter((q, i) => q && i !== 3).join(' · '))}"${pp ? ` data-papers="${esc(paperLines(pp).slice(1).map(esc).join('<br>'))}"` : ''}${lore(part)} class="tile ${on ? 'on' : ''} ${have && !stop ? '' : 'locked'}">
+      <li data-part="${part.id}" data-in="${of}" data-why="${stop.replace(/"/g, '&quot;')}" data-spec="${esc([works(of, part), detail(of, part, build)].filter(Boolean).join(' · '))}"${!stop && but ? ` data-but="${esc(but)}"` : ''} data-notes="${esc(notes.filter((q, i) => q && ![1, 4, 5].includes(i)).join(' · '))}"${pp ? ` data-papers="${esc(paperLines(pp).slice(1).map(esc).join('<br>'))}"` : ''}${lore(part)} class="tile ${on ? 'on' : ''} ${have && !stop ? '' : 'locked'}">
         ${of === 'paint' ? `<i style="background:#${(part.color ?? p.frame.color).toString(16).padStart(6, '0')}"></i>` : pic(of, part.id)}
         ${have && of !== 'paint' && !state.free ? badge(wear) + (wear < 1 ? `<em class="cond" style="--c:${Math.round(wear * 100)}%"></em>` : '') : ''}${on ? '<em class="stamp">On the bike</em>' : ''}
         ${have && !near && wear < 1 && tunable(of) ? `<button data-tune="${part.id}" data-in="${of}" ${state.kits ? '' : 'disabled'}>Tune up</button>` : ''}
@@ -1028,11 +1030,13 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         if (o.slot === 'frame') return '';
         if (!run && o.slot === 'drivetrain') return '';
         const no = run ? misfit(run.at, o.slot, o.id) : why(o.slot, partOf(o.slot, o.id), build), need = run && !no && run.at.off.includes(o.slot);
-        return no ? `<em class="no">✗ ${esc(no)}</em> · ` : best.has(o.key) ? '<em class="yes">★ The one to get</em> · ' : `<em class="yes">✓ ${need ? 'Goes on, and it needs one' : 'Goes on'}</em> · `;
+        const how = no || run && !run.at.off.includes(o.slot) ? null : run ? { need: [], but: badly(run.at, o.slot, o.id) } : doing(build, o.slot, o.id, owns);
+        const but = how?.need.length ? `Goes on, but needs ${how.need.map(q => SLOTS[q].toLowerCase()).join(' and ')} you don't have</em>` : how?.but && `Goes on, but not well.</em> ${esc(how.but)}`;
+        return no ? `<em class="no">✗ ${esc(no)}</em> · ` : but ? `<em class="but">${but} · ` : best.has(o.key) ? '<em class="yes">★ The one to get</em> · ' : `<em class="yes">✓ ${need ? 'Goes on, and it needs one' : 'Goes on'}</em> · `;
       };
       const common = staples(shop, state), extra = gotIn(state, shop), always = new Set(common.map(o => `${o.slot}|${o.id}`));
       const stockNote = o => { const q = partOf(o.slot, o.id), tier = story(state) && o.slot !== 'drivetrain' && tierOf(o.slot, o.id, o.condition);
-        return [tier === false && o.slot !== 'drivetrain' && gradeWord(o.id), tier !== false && `<span class="tier t${tier}">${TIERS[tier]}</span>`, o.gotIn ? `got in for your build${going.length > 1 ? 's' : ''}` : o.always ? 'always in stock' : '', o.slot === 'drivetrain' ? `new in the box, with ${Object.keys(unpack(o.id)).map(t => SLOTS[t].toLowerCase()).join(', ')}` : pct(o.condition), q.lumens && `${q.lumens} lumens`, q.year ?? 'undated', q.says, o.slot === 'brakes' && q.hydraulic && 'needs disc mounts and its own levers'].filter(Boolean).join(' · '); };
+        return [tier === false && o.slot !== 'drivetrain' && gradeWord(o.id), tier !== false && `<span class="tier t${tier}">${TIERS[tier]}</span>`, o.gotIn ? `got in for your build${going.length > 1 ? 's' : ''}` : o.always ? 'always in stock' : '', o.slot === 'drivetrain' ? `new in the box, with ${Object.keys(unpack(o.id)).map(t => SLOTS[t].toLowerCase()).join(', ')}` : pct(o.condition), q.lumens && `${q.lumens} lumens`, q.year ?? 'undated', q.says, o.slot !== 'drivetrain' && works(o.slot, q), { brakes: 'needs disc mounts, comes with its levers', frame: 'comes with a headset' }[comesWith(o.slot, o.id).some(([t]) => t === 'levers' || t === 'headset') ? o.slot : '']].filter(Boolean).join(' · '); };
       const sell = o => shy(shop, state, o) ? item(`data-buy="${o.key}"`, 'Not for sale', false, title(partOf(o.slot, o.id)), `${fits(o)}Not to somebody he’s seen ${seenBy(shop, state) < 2 ? 'once' : 'twice'}`, o.slot, o.id) : item(`data-buy="${o.key}"`, `Buy · ${o.price}`, state.caps >= o.price, title(partOf(o.slot, o.id)), fits(o) + stockNote(o), o.slot, o.id).replace('</button>', `</button>${o.slot === 'frame' && !state.free ? NEEDS(o.id) : ''}`);
       const shelfName = of => SHELF[of] ?? SLOTS[of];
       const stock = [...common, ...extra, ...groupsets(shop, state), ...[...shelf(shop, state), ...lightRack(shop, state), ...brakeRack(shop, state), ...dealt(shop, state)].map(inPlace).filter(o => !always.has(`${o.slot}|${o.id}`))];
@@ -1643,7 +1647,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     const all = tile && by !== 'touch' ? rows() : [], at = all.indexOf(li);
     if (!tile) return;
     const d = li.dataset, note = 'spec' in d && 'notes' in d ? d.notes : li.querySelector('small').innerHTML;
-    el.card.innerHTML = `${at >= 0 ? `<em>${at + 1} / ${all.length}</em>` : ''}<b>${d.place ? d.name : li.querySelector('b').innerHTML}</b>${specs(d.spec)}<small>${d.why ? `<em class="no">✗ ${esc(d.why)}</em>` : d.place ? d.more : note}</small>`
+    el.card.innerHTML = `${at >= 0 ? `<em>${at + 1} / ${all.length}</em>` : ''}<b>${d.place ? d.name : li.querySelector('b').innerHTML}</b>${specs(d.spec)}<small>${d.why ? `<em class="no">✗ ${esc(d.why)}</em>` : d.but ? `<em class="but">Goes on, but not well.</em> ${esc(d.but)}` : d.place ? d.more : note}</small>`
       + (d.papers ? `<div class="papers">${d.papers}</div>` : '') + (d.lore ? `<div class="papers">${d.lore}</div>` : '');
   }
   // What a part measures, each figure on its own: "580 mm · 5° sweep" as two.

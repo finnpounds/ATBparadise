@@ -272,6 +272,27 @@ expect(STASHES.length >= 60 * SNUG, `only ${STASHES.length} stashes could be pla
   const one = D.live(10000)[0], after = D.live(10000, [one.key]);
   expect(after.length === D.DROPS - 1 && !after.some(d => d.key === one.key) && D.prune(10000 + D.EVERY, [one.key]).length === 0, 'a taken drop comes back, or its key is never let go');
 }
+// The world of parts makes sense (goeson.js, drops.js suited): what a part comes with goes on with it, nothing is handed out twice, half of the drops are changed for one that works on your bike,
+// the kinds of part turn up by how many there are, every clicking shifter's shape is on some derailleur, and a part that would work badly says so.
+{
+  const G = await import('./src/goeson.js'), D = await import('./src/drops.js'), C = await import('./src/catalogue.js'), at = (s, id) => C.PARTS[s].find(p => p.id === id), stock = C.normalise(C.STOCK);
+  for (const p of C.PARTS.cranks) if (p.id !== 'none') { const b = { ...stock, cranks: p.id }; expect(G.comesWith('cranks', p.id).some(([s, id]) => s === 'crankCaps' && !C.why(s, at(s, id), b)), `the ${p.id} comes with no caps that fit it`); }
+  for (const p of C.PARTS.frame) { const b = { ...stock, frame: p.id }; expect(G.comesWith('frame', p.id).some(([s, id]) => s === 'headset' && !C.why(s, at(s, id), b)), `the ${p.id} comes with no headset that fits it`); }
+  for (const p of C.PARTS.stem) if (p.kind === 'threadless') { const old = C.PARTS.frame.filter(q => q.threaded && q.steerer <= p.steerer); for (const steerer of new Set(old.map(q => q.steerer))) { const b = { ...stock, frame: old.find(q => q.steerer === steerer).id, stem: p.id }; if (!C.why('stem', p, b)) expect(G.comesWith('stem', p.id).some(([s, id]) => !C.why(s, at(s, id), b)), `the ${p.id} has no adapter for a ${steerer}" threaded steerer`); } }
+  for (const p of C.PARTS.brakes) if (p.hydraulic) { const [[s, id] = []] = G.comesWith('brakes', p.id); expect(s === 'levers' && at(s, id)?.hose === p.hose, `the ${p.id} come with no levers`); }
+  for (const p of C.PARTS.levers) { const [s, id] = G.wholeSet('levers', p.id); expect(p.hose ? s === 'brakes' && at(s, id)?.hose === p.hose : id === p.id, `the ${p.id} found alone are not a whole brake`); }
+  const save = { owned: Object.fromEntries(Object.keys(C.SLOTS).map(s => [s, stock[s] === 'none' ? {} : { [stock[s]]: 1 }])) }, count = () => JSON.stringify([save.owned, save.dupes]);
+  G.bring(save, 'cranks', stock.cranks, 0.5); G.settle(save); const once = count(); G.settle(save); G.bring(save, 'cranks', stock.cranks, 0.5);
+  expect(count() === once && !save.dupes?.length, 'the hardware that comes with parts is handed out twice');
+  const has = (s, id) => stock[s] === id, all = Array.from({ length: 1200 }, (_, i) => D.drop(i % D.DROPS, Math.floor(i / D.DROPS))).filter(d => d?.slot && d.slot !== 'frame'), now = all.map(d => D.suited(d, [stock], has)), good = l => l.filter(d => D.suits([stock], d.slot, d.id, has)).length / l.length;
+  const tally = l => l.reduce((n, d) => ({ ...n, [d.slot]: (n[d.slot] ?? 0) + 1 }), {}), kinds = tally(all);
+  console.log(`  of the parts in them, ${Math.round(good(all) * 100)}% work on the stock bike as they lie and ${Math.round(good(now) * 100)}% once half are suited to it; ${kinds.tyres} tyres to ${kinds.pump ?? 0} pumps`);
+  expect(good(now) > good(all) + 0.1 && now.every((d, i) => d.slot === all[i].slot && at(d.slot, d.id)) && JSON.stringify(now) === JSON.stringify(all.map(d => D.suited(d, [stock], has))), 'the drops are not suited to your bike, or change from one look to the next');
+  expect(kinds.tyres > 2 * (kinds.pump ?? 0), 'pumps turn up as often as tyres');
+  for (const p of C.PARTS.shifters) if (p.speeds && p.pull !== 'hub') expect(G.mark('shifters', p, C.PARTS.rearMech.find(r => r.pull === p.pull)).includes('yes'), `the ${p.id} has no shape, or no derailleur has it`);
+  const nine = C.PARTS.shifters.find(p => p.speeds === 9 && p.bar !== 'drop'), brakes = C.PARTS.brakes.find(p => p.type === 'v');
+  expect(/between cogs/.test(G.doing(stock, 'shifters', nine.id, () => true).but) && G.doing(stock, 'brakes', brakes.id, () => true).but && !G.doing(stock, 'saddle', 'brooks-b17', () => true).but, 'a part that works badly does not say so, or a good one does');
+}
 // Finds (Finn, 2026-12-17: "more of all of that"): more stashes in rarity tiers, grail frames far from town, lost
 // gear, and race plates on the trees. Every new find is near enough a trail to show on the minimap; each tier is there;
 // gear is real gear; no part is in two stashes; every plate is on a tree by a trail, with clear ground to ride up to it.
