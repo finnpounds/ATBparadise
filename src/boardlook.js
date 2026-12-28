@@ -83,32 +83,37 @@ export const thaneOf = b => lookOn(b).thane ?? WHEEL_COLOR[b.wheels];
 // ---- The stances ----
 // Each joint as [toward the nose, toward your toes, up from the deck], metres, for a rider 1.78 m tall. `turn` is how far the chest has come round from
 // side-on to face the nose; kF kB are which way the knees point.
-const S = (pelvis, neck, turn, handF, handB, footF, footB, kF, kB) => ({ pelvis, neck, turn: [turn, 0, 0], handF, handB, footF, footB, kF, kB });
-const ROAD = -DECK + 0.02;
+// `arms`, where the hands have nothing to hold on to: which way the leading upper arm and forearm point, then the other two. An arm swings round its shoulder; a hand sent in a straight line from
+// one place to the next folds the elbow (Finn, 2026-12-28: "make the arms better"). Without it the hands go to handF and handB (the tuck, a hand down). wF, wB: how far each arm hangs free.
+const NO = [0, 0, 0], S = (pelvis, neck, turn, handF, handB, footF, footB, kF, kB, arms) => ({ pelvis, neck, turn: [turn, 0, 0], handF, handB, footF, footB, kF, kB, uF: arms?.[0] ?? NO, lF: arms?.[1] ?? NO, uB: arms?.[2] ?? NO, lB: arms?.[3] ?? NO, wF: arms ? [0, 0, 1] : NO, wB: arms ? [0, 0, 1] : NO });
+// Both arms of somebody facing the nose, in degrees: [how far the upper arm has swung ahead of hanging straight down, how bent the elbow is, how far out to the side], the leading one first.
+const swung = (F, B) => [[F, -1], [B, 1]].flatMap(([[a, bent, out], side]) => [[a, out], [a + bent, out * 0.4]].map(([x, o]) => { x *= Math.PI / 180; o *= Math.PI / 180; return [Math.sin(x) * Math.cos(o), side * Math.sin(o), -Math.cos(x) * Math.cos(o)]; }));
+const ROAD = -DECK + 0.02, HANG = swung([0, 14, 10], [0, 14, 10]);      // (in a push the arms are ARMS', below)
 const POSE = {
   // Finn, 2026-12-27: "weird body position of the rider". Standing was a plank: legs straight, arms stiff, and the same in a carve as rolling straight.
   // Now the knees are bent and the chest is opened toward the nose, and a carve has a body of its own each way (carveToe, carveHeel).
-  stand: S([0, 0.02, 0.75], [0.06, 0.08, 1.2], 0.7, [0.42, -0.32, 0.86], [-0.26, 0.58, 0.86], [0.25, 0.02, 0], [-0.25, 0, 0], [0.6, 1, 0.1], [0.2, 1, 0.1]),      // easy: knees soft, shoulders over the toes, the front arm a little ahead
-  carveToe: S([0.01, 0.14, 0.56], [0.14, 0.4, 0.9], 0.7, [0.6, 0.5, 0.82], [-0.42, 0.62, 0.98], [0.25, 0.02, 0], [-0.25, 0, 0], [0.55, 1, 0.1], [0.25, 1, 0.1]),   // a hard carve is a deep crouch (Byron Essert's full run): chest down over the toes, the front arm long into the turn, the back one out behind
-  carveHeel: S([-0.02, -0.2, 0.54], [0.1, -0.14, 0.94], 0.6, [0.55, -0.3, 0.92], [-0.36, 0.3, 0.86], [0.25, 0.02, 0], [-0.25, 0, 0], [0.55, 1, 0.15], [0.15, 1, 0.15]),   // sat back as into a chair, deep, the front arm out where it is going
-  crouch: S([-0.03, 0.02, 0.5], [0.1, 0.06, 0.93], 0.3, [0.3, 0.2, 0.62], [-0.3, 0.18, 0.6], [0.25, 0.02, 0], [-0.25, 0, 0], [0.5, 1, 0.2], [-0.5, 1, 0.2]),
-  ollie: S([0, 0.02, 0.6], [0.07, 0.05, 1.05], 0.22, [0.44, 0.2, 1.18], [-0.44, 0.16, 1.12], [0.25, 0.02, 0.02], [-0.25, 0, 0.02], [0.6, 1, 0.2], [-0.6, 1, 0.2]),
-  air: S([0, 0.02, 0.7], [0.08, 0.08, 1.14], 0.7, [0.42, -0.3, 0.86], [-0.3, 0.5, 0.88], [0.25, 0.02, 0], [-0.25, 0, 0], [0.6, 1, 0.1], [0.2, 1, 0.1]),   // stood up at speed: lower, arms a little out to each side (it was bolt upright with both arms straight out)
+  stand: S([0, 0.02, 0.75], [0.06, 0.08, 1.2], 0.7, [0.42, -0.32, 0.86], [-0.26, 0.58, 0.86], [0.25, 0.02, 0], [-0.25, 0, 0], [0.6, 1, 0.1], [0.2, 1, 0.1], [[0.3, -0.26, -0.92], [0.52, -0.2, -0.83], [-0.3, 0.3, -0.9], [-0.1, 0.44, -0.89]]),      // easy: knees soft, shoulders over the toes, the front arm a little ahead
+  carveToe: S([0.01, 0.14, 0.56], [0.14, 0.4, 0.9], 0.7, [0.6, 0.5, 0.82], [-0.42, 0.62, 0.98], [0.25, 0.02, 0], [-0.25, 0, 0], [0.55, 1, 0.1], [0.25, 1, 0.1], [[0.72, 0.3, -0.62], [0.82, 0.4, -0.41], [-0.74, 0.12, -0.66], [-0.7, 0.32, -0.64]]),   // a hard carve is a deep crouch (Byron Essert's full run): chest down over the toes, the front arm long into the turn, the back one out behind
+  carveHeel: S([-0.02, -0.2, 0.54], [0.1, -0.14, 0.94], 0.6, [0.55, -0.3, 0.92], [-0.36, 0.3, 0.86], [0.25, 0.02, 0], [-0.25, 0, 0], [0.55, 1, 0.15], [0.15, 1, 0.15], [[0.7, -0.1, -0.7], [0.84, 0.12, -0.53], [-0.55, 0.36, -0.75], [-0.35, 0.68, -0.64]]),   // sat back as into a chair, deep, the front arm out where it is going
+  crouch: S([-0.03, 0.02, 0.5], [0.1, 0.06, 0.93], 0.3, [0.3, 0.2, 0.62], [-0.3, 0.18, 0.6], [0.25, 0.02, 0], [-0.25, 0, 0], [0.5, 1, 0.2], [-0.5, 1, 0.2], [[0.3, 0.25, -0.92], [0.36, 0.45, -0.82], [-0.45, 0.1, -0.88], [-0.35, 0.36, -0.86]]),
+  ollie: S([0, 0.02, 0.6], [0.07, 0.05, 1.05], 0.22, [0.44, 0.2, 1.18], [-0.44, 0.16, 1.12], [0.25, 0.02, 0.02], [-0.25, 0, 0.02], [0.6, 1, 0.2], [-0.6, 1, 0.2], [[0.88, 0.1, -0.36], [0.95, 0.22, 0.02], [-0.84, 0.12, -0.5], [-0.88, 0.3, -0.3]]),
+  air: S([0, 0.02, 0.7], [0.08, 0.08, 1.14], 0.7, [0.42, -0.3, 0.86], [-0.3, 0.5, 0.88], [0.25, 0.02, 0], [-0.25, 0, 0], [0.6, 1, 0.1], [0.2, 1, 0.1], [[0.5, -0.2, -0.84], [0.72, -0.08, -0.69], [-0.5, 0.3, -0.81], [-0.42, 0.46, -0.78]]),   // stood up at speed: lower, arms a little out to each side (it was bolt upright with both arms straight out)
   tuck: S([-0.17, 0, 0.55], [0.27, 0.02, 0.7], 0.92, [-0.2, 0.05, 0.66], [-0.2, -0.03, 0.66], [0.27, 0, 0], [-0.22, 0.03, 0.085], [1, 0.25, 0.3], [1, 0.5, -0.5]),   // the back foot is up on its toes behind the front one
   heelUp: S([-0.02, -0.3, 0.58], [0.05, -0.4, 0.98], 0.25, [0.36, 0.16, 0.8], [-0.3, 0.14, 0.84], [0.26, 0, 0], [-0.26, 0, 0], [0.45, 1, 0.5], [-0.45, 1, 0.5]),   // a plank leant back up the hill, knees bent (they were near straight until Finn found the body weird), back arm up, front arm out where it is going
   toeUp: S([0, 0.22, 0.64], [0.05, 0.46, 1.0], -0.1, [0.44, 0.6, 0.82], [-0.42, 0.58, 0.88], [0.26, 0, 0], [-0.26, 0, 0], [0.4, 1, -0.5], [-0.4, 1, -0.5]),          // leant over the toes, knees bent, head leading, arms hanging low
   heelGlove: S([-0.05, -0.26, 0.26], [0.1, -0.6, 0.42], 0.3, [0.25, -0.78, ROAD], [-0.25, -0.2, 0.45], [0.24, 0, 0], [-0.24, 0, 0], [0.5, 1, 0.4], [-0.5, 1, 0.4]),   // from the raw runs (docs/longboard.md): hung off the heel edge on a straight arm, hips low between the hand and the board, the legs pushing the board out, the other hand resting by the knee (it was sat over the board with that arm over the head)
   toeGlove: S([0, 0.3, 0.5], [0.14, 0.74, 0.5], 0, [0.3, 0.96, ROAD], [-0.3, 0.34, 0.78], [0.25, 0, 0], [-0.25, 0, 0], [0.5, 1, -0.5], [-0.5, 1, -0.5]),   // from the raw runs: knees driven down toward the road, hips out past the toe edge, chest low over the one hand on the road ahead, the other arm trailing up behind (it was squatted with both hands down)
-  foot: S([0.1, 0.05, 0.72], [0.17, 0.09, 1.18], 0.85, [0.34, 0.22, 0.86], [-0.06, 0.34, 0.86], [0.22, 0, 0], [-0.04, 0.27, ROAD], [1, 0.4, 0], [1, 0.4, 0.3]),
+  foot: S([0.1, 0.05, 0.72], [0.17, 0.09, 1.18], 0.85, [0.34, 0.22, 0.86], [-0.06, 0.34, 0.86], [0.22, 0, 0], [-0.04, 0.27, ROAD], [1, 0.4, 0], [1, 0.4, 0.3], [[0.45, -0.36, -0.82], [0.66, -0.28, -0.7], [-0.3, 0.4, -0.86], [0, 0.5, -0.86]]),
   // A push, as a good one is done (docs/board-rider.md): the weight comes down over the front foot as the other one lands beside it, that leg is pushed out long
   // behind with the chest low over the front knee, and it swings through upright. The arms go against the legs, as in a run.
-  pushPlant: S([0.15, 0.04, 0.63], [0.42, 0.05, 1.02], 0.95, [0.5, -0.3, 0.76], [0.02, 0.44, 0.7], [0.25, 0, 0], [-0.25, 0, 0], [1, 0.3, 0.2], [1, 0.15, 0.2]),
-  pushLong: S([0.22, 0.03, 0.66], [0.56, 0.02, 1.0], 0.85, [0.06, -0.45, 0.76], [0.74, 0.24, 0.84], [0.25, 0, 0], [-0.25, 0, 0], [1, 0.3, 0.2], [1, 0.1, -0.1]),
-  pushBehind: S([0.24, 0.02, 0.72], [0.58, 0.01, 1.05], 0.8, [-0.16, -0.46, 0.88], [0.78, 0.18, 0.94], [0.25, 0, 0], [-0.25, 0, 0], [1, 0.3, 0.2], [1, 0.1, -0.4]),
-  pushThrough: S([0.2, 0.03, 0.79], [0.38, 0.04, 1.25], 0.85, [0.2, -0.36, 0.76], [0.32, 0.36, 0.76], [0.25, 0, 0], [-0.25, 0, 0], [1, 0.3, 0.2], [1, 0.2, 0]),
-  pushAhead: S([0.17, 0.03, 0.79], [0.3, 0.05, 1.25], 0.95, [0.48, -0.24, 0.92], [0, 0.42, 0.74], [0.25, 0, 0], [-0.25, 0, 0], [1, 0.3, 0.2], [1, 0.15, 0.2]),
+  pushPlant: S([0.15, 0.04, 0.63], [0.42, 0.05, 1.02], 0.95, [0.5, -0.3, 0.76], [0.02, 0.44, 0.7], [0.25, 0, 0], [-0.25, 0, 0], [1, 0.3, 0.2], [1, 0.15, 0.2], HANG),
+  pushLong: S([0.22, 0.03, 0.66], [0.56, 0.02, 1.0], 0.85, [0.06, -0.45, 0.76], [0.74, 0.24, 0.84], [0.25, 0, 0], [-0.25, 0, 0], [1, 0.3, 0.2], [1, 0.1, -0.1], HANG),
+  pushBehind: S([0.24, 0.02, 0.72], [0.58, 0.01, 1.05], 0.8, [-0.16, -0.46, 0.88], [0.78, 0.18, 0.94], [0.25, 0, 0], [-0.25, 0, 0], [1, 0.3, 0.2], [1, 0.1, -0.4], HANG),
+  pushThrough: S([0.2, 0.03, 0.79], [0.38, 0.04, 1.25], 0.85, [0.2, -0.36, 0.76], [0.32, 0.36, 0.76], [0.25, 0, 0], [-0.25, 0, 0], [1, 0.3, 0.2], [1, 0.2, 0], HANG),
+  pushAhead: S([0.17, 0.03, 0.79], [0.3, 0.05, 1.25], 0.95, [0.48, -0.24, 0.92], [0, 0.42, 0.74], [0.25, 0, 0], [-0.25, 0, 0], [1, 0.3, 0.2], [1, 0.15, 0.2], HANG),
   down: S([0, 0, ROAD + 0.12], [-0.33, 0, ROAD + 0.46], 1, [-0.4, 0.3, ROAD], [-0.4, -0.3, ROAD], [0.78, 0.14, ROAD + 0.04], [0.74, -0.16, ROAD + 0.04], [0, 0, 1], [0, 0, 1]),
 };
+const FLOWN = [[0.6, 0.14, -0.79], [0.7, 0.3, -0.65], [-0.58, 0.14, -0.8], [-0.62, 0.34, -0.7]];
 const KEYS = Object.keys(POSE.stand), MOVED = ['pelvis', 'neck', 'handF', 'handB', 'kF', 'kB', 'eF', 'eB', 'shoulders', 'hips', 'head'];
 const mix = (a, b, t) => { if (t <= 0) return a; if (t >= 1) return b; const o = {}; for (const k of KEYS) o[k] = [a[k][0] + (b[k][0] - a[k][0]) * t, a[k][1] + (b[k][1] - a[k][1]) * t, a[k][2] + (b[k][2] - a[k][2]) * t]; return o; };
 
@@ -125,11 +130,20 @@ function bend(root, end, a, b, pole) {
 const SOLE = 0.05, BALL = 0.13, TOES = [[0.6, 0.8], [0.2, 0.98]];
 // Where a push is, and what the foot and the body are doing. It lands beside the front foot, stays on the road going back at the road's own speed (so a slow push
 // is long on the ground and a fast one quick), comes up behind, and swings through: on to the deck, or ahead for the next one. (PUSH: board.js, all of it, seconds.)
+// The arms in a push, one swing with no stops in it, as `swung` takes them: at each moment of the push below, the arm over the standing foot and the other. The first goes with the pushing leg, as in
+// a walk: straight down past the knee as the foot lands, back long to shoulder height as the leg trails, past the hip, and up in front bent. The other goes against it, lower and less.
+const ARMS = [[[38, 62, 8], [-24, 10, 14]], [[2, 14, 10], [12, 26, 12]], [[-56, 7, 18], [38, 42, 10]], [[-88, 6, 22], [50, 34, 12]], [[-14, 12, 12], [8, 26, 12]], [[38, 62, 8], [-24, 10, 14]]], ARM_LEAD = 0.07;   // s they are ahead, for the weight they have to be dragged by
 function pushAt(b, v, K) {
   if (!(b.pushT > 0)) return null;
   const t = PUSH - b.pushT, down = 0.14, off = down + 0.7 * K / clamp(v, 2.6, 6), behind = off + 0.16, through = (behind + PUSH) / 2 + 0.02;
   const between = (list, f) => { let i = 0; while (i < list.length - 2 && t > list[i + 1][0]) i++; const [a, x] = list[i], [z, y] = list[i + 1]; return f(x, y, smooth(a, z, t)); };
+  const when = [0, down, off, behind, through, PUSH];
   return { t, through,
+    arms() {
+      const x = Math.min(PUSH, t + ARM_LEAD); let i = 0; while (i < 4 && x > when[i + 1]) i++;
+      const T = when[i + 1] - when[i], u = (x - when[i]) / T, slope = (n, a, k) => { const p = n ? n - 1 : 4, q = n < 5 ? n + 1 : 1, span = (n ? when[n] - when[p] : PUSH - when[4]) + (n < 5 ? when[q] - when[n] : when[1]); return (ARMS[q][a][k] - ARMS[p][a][k]) / span * T; };
+      return swung(...[0, 1].map(a => [0, 1, 2].map(k => { const y = ARMS[i][a][k], z = ARMS[i + 1][a][k], s = slope(i, a, k), e = slope(i + 1, a, k); return y + u * (s + u * (3 * (z - y) - 2 * s - e + u * (2 * (y - z) + s + e))); })));
+    },
     body: mix => between([[0, POSE.pushAhead], [down, POSE.pushPlant], [off, POSE.pushLong], [behind, POSE.pushBehind], [through, POSE.pushThrough], [PUSH, POSE.pushAhead]], mix),
     foot(from, home, again) {
       const end = home.p.map((x, i) => x + ([0.46, 0.25, 0.22][i] - x) * again), P = [[0, from.p], [down, [0.36, 0.26, 0.055]], [off, [-0.34, 0.25, 0.14]], [behind, [-0.5, 0.21, 0.44]], [through, [-0.1, 0.23, 0.33]], [PUSH, end]];
@@ -149,7 +163,7 @@ export function buildRider(who) {
   // Slide gloves: a puck on each palm.
   const puck = new THREE.MeshLambertMaterial({ color: 0xf4f1e6 });
   g.userData.pucks = g.userData.limbs.map(L => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.02, 10), puck); m.rotation.x = Math.PI / 2; m.position.z = 0.03; L.hand.add(m); return m; });
-  g.userData.look = { slide: 0, glove: 0, hook: 9, heel: 1, down: 0, sw: 0, push: 0, again: 0, on: 0, air: 0, crouch: 0, up: 0, tilt: 0, carve: 0, press: 0, pf: null, pt: 0, chain: false, sign: 0, signed: '', move: newMove() };
+  g.userData.look = { slide: 0, glove: 0, hook: 9, heel: 1, down: 0, sw: 0, push: 0, again: 0, on: 0, air: 0, crouch: 0, up: 0, tilt: 0, carve: 0, press: 0, pf: null, pt: 0, chain: false, sign: 0, signed: '', move: newMove(), arms: { F: {}, B: {} }, flown: 0 };
   return g;
 }
 
@@ -207,10 +221,13 @@ export function poseAll(rider, board, b, hill, dt) {
   // A push: the body's part of it. (The foot's is below, with the feet.)
   const kick = pushAt(b, v, rider.userData.k);
   ease('again', b.pushAgain ? 1 : 0, 11); ease('push', kick && (kick.t < kick.through || b.pushAgain) ? 1 : 0, kick ? 11 : 8);
-  if (kick) look.pushPose = kick.body(mix);
+  if (kick) { const [uF, lF, uB, lB] = kick.arms(); look.pushPose = { ...kick.body(mix), uF, lF, uB, lB }; }
   if (look.push > 0.01 && look.pushPose) pose = mix(pose, look.pushPose, look.push);
   if (look.crouch > 0.01) pose = mix(pose, POSE.crouch, look.crouch);
-  if (look.up > 0.01) { pose = mix(pose, POSE.ollie, look.up); }
+  if (look.up > 0.01) {                                                     // the arms are thrown out wide with the jump, and by the top of it have dropped again
+    look.flown = b.air ? look.flown + dt : 0; const t = smooth(0.1, 0.32, look.flown);
+    pose = mix(pose, { ...POSE.ollie, ...Object.fromEntries(['uF', 'lF', 'uB', 'lB'].map((k, j) => [k, POSE.ollie[k].map((x, i) => x + (FLOWN[j][i] - x) * t)])) }, look.up);
+  }
   // Never quite still (Finn, 2026-12-27: "not super fluid or steezy"; the list he approved: "a looser rider"): the arms hang and drift, the knees breathe,
   // and the faster it goes the more the road comes up through the legs. Small, and none of it in a slide or a tuck's locked arms. (Sizes: guesses.)
   look.t = (look.t || 0) + dt;
@@ -232,7 +249,7 @@ export function poseAll(rider, board, b, hill, dt) {
   if (look.entry) { if (!sliding || b.fall || b.air || look.move.w > 0.98) look.held -= dt * 5; if (look.held <= 0 || b.round || b.fall) look.entry = null; else pose = mix(pose, { ...pose, ...look.entry }, look.held); }
   const tuck = look.entry ? Math.max(b.tuck, look.tuck0 * look.held * (1 - look.move.w)) : b.tuck;      // how tucked the head, the elbows and the lean still are
   // The moment the other end takes the lead, F and B are the other hand and foot: what they were doing is carried over and let go of in a quarter of a second.
-  const crossed = p => ({ ...p, handF: p.handB, handB: p.handF, footF: p.footB, footB: p.footF, kF: p.kB, kB: p.kF, turn: [-p.turn[0], 0, 0] });
+  const crossed = p => ({ ...p, handF: p.handB, handB: p.handF, uF: p.uB, lF: p.lB, wF: p.wB, uB: p.uF, lB: p.lF, wB: p.wF, footF: p.footB, footB: p.footF, kF: p.kB, kB: p.kF, turn: [-p.turn[0], 0, 0] });
   if (look.was && look.swWas !== look.sw && !b.fall) look.turnover = { pose: crossed(look.was), t: 0 };
   look.swWas = look.sw;
   if (look.turnover) { look.turnover.t += dt; const t = smooth(0, 0.25, look.turnover.t); if (t >= 1) look.turnover = null; else pose = mix(look.turnover.pose, pose, t); }
@@ -252,7 +269,7 @@ export function poseAll(rider, board, b, hill, dt) {
   ease('sign', b.sign && !b.fall ? 1 : 0, 11); if (b.sign) look.signed = b.sign;
   if (look.sign > 0.01) {
     const n = pose.neck, k = look.sign, to = look.signed === 'slow' ? 0 : (look.signed === 'right' ? 1 : -1) * (b.goofy ? -1 : 1), arm = to > 0 ? 'handF' : 'handB', at = to ? [n[0] + (to > 0 ? 0.1 : -0.1), n[1] + to * 0.62, n[2] + 0.02] : [n[0] - 0.14, n[1], n[2] + 0.6];
-    pose = { ...pose, [arm]: pose[arm].map((v, i) => v + (at[i] - v) * k) };
+    pose = { ...pose, [arm]: pose[arm].map((v, i) => v + (at[i] - v) * k), [arm === 'handF' ? 'wF' : 'wB']: [0, 0, pose[arm === 'handF' ? 'wF' : 'wB'][2] * (1 - k)] };
   }
   if (Math.abs(pitch) > 0.002) { pose = { ...pose, pelvis: [pose.pelvis[0] + 0.14 * look.press, pose.pelvis[1], pose.pelvis[2] - 0.04 * Math.abs(look.press)], neck: [pose.neck[0] + 0.1 * look.press, pose.neck[1], pose.neck[2] - 0.04 * Math.abs(look.press)] }; }
 
@@ -336,7 +353,21 @@ export function poseAll(rider, board, b, hill, dt) {
   // Elbows hang down and a little out from the chest: pointed back as well, an arm held out to the side folded up like a wing.
   const elbow = side => V(0, -1, 0).addScaledVector(go, -0.2 - 0.3 * tuck).addScaledVector(across, side * 0.35);
   const arm = (side, k) => M ? elbow(side).normalize().lerp(real(M.pose[k]), M.w) : elbow(side);
-  J.elbowF = bend(J.shF, J.handF, upper, fore, arm(1, 'eF')); J.elbowB = bend(J.shB, J.handB, upper, fore, arm(-1, 'eB'));
+  // An arm hanging free: turned at the shoulder and the elbow, with a weight of its own. It comes along a little after the body, swings past, and is left behind when the shoulders drop or rise.
+  const swing = (n, side) => {
+    const root = J['sh' + n], w = pose['w' + n][2] * (1 - (M?.w ?? 0)) * (1 - look.down), pole = arm(side, 'e' + n), W = look.arms[n];
+    if (w < 0.01) { W.at = null; return pole; }
+    const el = real(pose['u' + n]).setLength(upper), hand = el.clone().addScaledVector(real(pose['l' + n]).normalize(), fore), off = root.clone().sub(F.o), into = p => [p.dot(F.f), p.dot(F.l), p.dot(F.up)], to = into(hand), sh = into(off);
+    if (!W.at || dt > 0.2 || b.fall) { W.at = to.slice(); W.v = [0, 0, 0]; W.sh = sh; }
+    for (let i = 0; i < 3; i++) { W.at[i] -= 0.4 * clamp(sh[i] - W.sh[i], -0.06, 0.06); W.sh[i] = sh[i]; }
+    for (let m = Math.max(1, Math.ceil(dt * 120 - 1e-6)), j = 0; j < m; j++) for (let i = 0; i < 3; i++) { W.v[i] += ((to[i] - W.at[i]) * 330 - W.v[i] * 22) * dt / m; W.at[i] += W.v[i] * dt / m; }
+    const free = F.f.clone().multiplyScalar(W.at[0]).addScaledVector(F.l, W.at[1]).addScaledVector(F.up, W.at[2]).clampLength(0.3 * (upper + fore), 0.998 * (upper + fore));
+    J['hand' + n].lerp(free.add(root), w);
+    const u = hand.clone().normalize(); el.addScaledVector(u, -el.dot(u));      // which side of the line from the shoulder to the hand its elbow is on
+    return pole.normalize().multiplyScalar(0.02 * (upper + fore)).lerp(el, w);
+  };
+  const poleF = swing('F', 1), poleB = swing('B', -1);
+  J.elbowF = bend(J.shF, J.handF, upper, fore, poleF); J.elbowB = bend(J.shB, J.handB, upper, fore, poleB);
   const at = name => {
     const side = name.slice(-1), part = name.slice(0, -1);
     const j = name === 'pelvis' || name === 'neck' || name === 'head' ? J[name] : J[({ shoulder: 'sh', elbow: 'elbow', hand: 'hand', hip: 'hip', knee: 'knee', foot: 'foot' })[part] + (side === nameF ? 'F' : 'B')];
