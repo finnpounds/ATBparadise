@@ -8,18 +8,20 @@
 #   join   [(road, 'a' | 'b')]: at its start or its end it runs out on that road's own ground
 #   over   [(x, z, within, up)]: at least that far over the land there (a trail, water)
 #   above  [(road, within, up, from, to)]: that far over that road, between those metres along
+#   plane  it leaves the other road in a bend: with that road's lean as well as its height
+#   high   on the ground it may be this far over the land (else 2.2) before it is a deck, with no rails and no line down the middle
 #   cap    [(x, z, within, y)]: no higher than that there; selfover: how far apart its own turns are, one over the other
 # The land (all metres) comes from the running game, ?test&map=highflange, with this in the console, its answer saved as that file:
 #   (() => { const w = __world, o = {}; w.setRoads(null); w.feetAt(null);
 #     for (const p of w.PATHS) if (['Long Spoke Road', 'Station Road'].includes(p.name)) { const P = []; for (let i = 0; i + 3 < p.pts.length; i += 2) {
 #       const [ax, az, bx, bz] = p.pts.slice(i, i + 4), n = Math.ceil(Math.hypot(bx - ax, bz - az) / 2); for (let k = 0; k < n; k++) { const x = ax + (bx - ax) * k / n, z = az + (bz - az) * k / n; P.push([x, z, w.height(x, z, false)]); } } o[p.name] = { P }; }
-#     const g = []; for (let z = -860; z <= 60; z += 2) for (let x = -500; x <= 540; x += 2) g.push(+w.height(x, z, false).toFixed(2)); return JSON.stringify({ o, g }); })()
+#     const g = []; for (let z = -860; z <= 60; z += 2) for (let x = -500; x <= 760; x += 2) g.push(+w.height(x, z, false).toFixed(2)); return JSON.stringify({ o, g, w: 631 }); })()
 import json, math, os, sys
 import numpy as np
 from scipy.optimize import linprog
 import scipy.sparse as sp
 HERE=os.path.dirname(os.path.abspath(__file__))
-d=json.load(open(HERE+'/cache/highflange-land.json'));W=521;G=np.array(d['g']).reshape(-1,W)
+d=json.load(open(HERE+'/cache/highflange-land.json'));W=d.get('w',521);G=np.array(d['g']).reshape(-1,W)
 def H(x,z):
     u=(np.asarray(x)+500)/2;v=(np.asarray(z)+860)/2;i=np.floor(u).astype(int);j=np.floor(v).astype(int);a=u-i;b=v-j
     return (G[j,i]*(1-a)+G[j,i+1]*a)*(1-b)+(G[j+1,i]*(1-a)+G[j+1,i+1]*a)*b
@@ -42,21 +44,38 @@ def curv(xy,S,k=4):
 def ease(K,most,bend,h,before):
     # As steep as `most` where it is straight, `bend` in a corner of 60 ft and less, and that already `before` metres short of it: room to slow down.
     R=1/np.maximum(np.abs(K),1e-4);g=bend+(most-bend)*np.clip((R-20)/45,0,1);n=len(g);k=max(1,round(before/h));return np.array([g[i:i+k+1].min() for i in range(n-1)])*h
+def lean(R):
+    S=np.array(R['S']);K=np.array(R['K']);l=np.clip(K*3.2,-.12,.12);n=len(l);pin=set(R['pin'])-set(R['tilt'])
+    w=np.array([min([1.]+[abs(i-p)/6 for p in pin]) for i in range(n)]);l=l*w
+    for _ in range(8):l[1:-1]=(l[:-2]+2*l[1:-1]+l[2:])/4
+    if R['tilt']:       # with the road it leaves, then over to its own in 12 m
+        k=max(R['tilt']);T=np.array([R['tilt'].get(i,R['tilt'][k]) for i in range(n)]);t=np.clip((np.arange(n)-k)*(S[1]-S[0])/12,0,1);t=t*t*(3-2*t);l=T*(1-t)+l*t
+    return l
+def plane(R,xy):
+    # Another road's top carried on sideways under each point: how high it is there and how it falls across this one, so one that leaves it in a bend leaves with no step.
+    P=np.array(R['P']);L=lean(R)
+    def top(q):
+        a=P[:-1,:2];v=P[1:,:2]-a;l2=(v**2).sum(1);t=np.clip(((q-a)*v).sum(1)/l2,0,1);e=q-a-v*t[:,None];k=np.hypot(*e.T).argmin();m=np.sqrt(l2[k])
+        return P[k,2]+(P[k+1,2]-P[k,2])*t[k]+(L[k]+(L[k+1]-L[k])*t[k])*(-e[k,0]*v[k,1]+e[k,1]*v[k,0])/m
+    t=np.gradient(xy,axis=0);t/=np.hypot(*t.T)[:,None];r=np.c_[-t[:,1],t[:,0]]*2.5
+    return np.array([top(p) for p in xy]),np.array([(top(p+o)-top(p-o))/5 for p,o in zip(xy,r)])
 def solve(r,done):
-    xy,S=curve(r['pts']);n=len(xy);h=S[-1]/(n-1);land=H(xy[:,0],xy[:,1]);lo=np.full(n,-1e3);pin={}
+    xy,S=curve(r['pts']);n=len(xy);h=S[-1]/(n-1);land=H(xy[:,0],xy[:,1]);lo=np.full(n,-1e3);pin={};tilt={}
     side=np.array([min(H(*(xy[i]+o)) for o in [(0,0)]) for i in range(n)])
     def near(P):
         D=np.hypot(xy[:,0,None]-P[None,:,0],xy[:,1,None]-P[None,:,1]);k=D.argmin(1);return D.min(1),P[k,2]
     for nm,which in r.get('join',[]):
         P=OLD[nm] if nm in OLD else np.array(done[nm]['P']);dd,y=near(P);rng=range(n) if which=='a' else range(n-1,-1,-1)
+        if r.get('plane'): y,lp=plane(done[nm],xy)
         for i in rng:
             if dd[i]>8.8 or r.get('on') and min(S[i],S[-1]-S[i])>7: break
             pin[i]=y[i]
+            if r.get('plane'): tilt[i]=lp[i]
     ks=sorted(pin)
     if ks:
         runs=np.split(np.array(ks),np.where(np.diff(ks)>1)[0]+1)
         for q in runs:
-            if len(q)>4: f=np.polyfit(q,[pin[k] for k in q],2);pin.update({int(k):float(np.polyval(f,k)) for k in q})
+            if len(q)>4 and not r.get('plane'): f=np.polyfit(q,[pin[k] for k in q],2);pin.update({int(k):float(np.polyval(f,k)) for k in q})
     for i,y in r.get('pin',{}).items(): pin[i%n]=y
     for x,z,rad,up in r.get('over',[]):
         q=np.hypot(xy[:,0]-x,xy[:,1]-z)<rad;lo[q]=np.maximum(lo[q],land[q]+up)
@@ -100,7 +119,7 @@ def solve(r,done):
     y=R.x[:n];sl=R.x[3*n:4*n];K=curv(xy,S);g=-np.diff(y)/h;df=y-land
     G5=[-(y[min(n-1,i+4)]-y[i])/((min(n-1,i+4)-i)*h)*100 for i in range(0,n-1,4)];print('   ',' '.join(f'{v:.0f}' for v in G5))
     print(f"== {r['n']}: {S[-1]:.0f} m, {y[0]:.1f}->{y[-1]:.1f}, avg {100*(y[0]-y[-1])/S[-1]:.1f}% max {100*g.max():.1f}% min {100*g.min():.1f}%, minR {1/abs(K).max():.0f}, deck {100*(df>2.2).mean():.0f}%, highest {df.max():.1f} deepest {df.min():.1f}, short of clearance {sl.max():.1f}, pinned {len(pin)}")
-    return dict(n=r['n'],c=r['c'],P=np.c_[xy,y].tolist(),S=S.tolist(),K=K.tolist(),land=land.tolist(),pin=sorted(pin))
+    return dict(n=r['n'],c=r['c'],P=np.c_[xy,y].tolist(),S=S.tolist(),K=K.tolist(),land=land.tolist(),pin=sorted(pin),tilt=tilt)
 LS='Long Spoke Road'
 # Long Spoke Road's own long straights, bent: between the road's points `a` and `b` (3 m apart, as src/highflange.js has them) it swings off its old line by each of `by` in turn, metres to the
 # right of the way down (less than 0: left), in even swings. toproads.js puts the road's points there.
@@ -111,6 +130,15 @@ def bent(k,a,b,by):
     x=np.interp(S,s,q[:,0])-t[:,1]*o;z=np.interp(S,s,q[:,1])+t[:,0]*o
     return dict(n=LS+' '+str(k),on=(a,b),half=3.8,c='blue',gmax=.13,gbend=.12,cut=2.2,join=[(LS,'a'),(LS,'b')],pts=[(x[i],z[i]) for i in list(range(0,len(S)-4,8))+[len(S)-1]])
 BENDS=[bent(1,110,156,[-9,8]),bent(2,164,226,[-10,7,-9]),bent(3,290,338,[-9,10]),bent(4,532,566,[-6,5])]
+# Fishmouth Road, after Tuna Canyon above Malibu (docs/high-flange.md): down the sea cliff, where the line follows the height it should be at. fall: [metres east, how high the road is there], swing: [metres east, metres it
+# stands out from the cliff toward the sea there], both smoothed between.
+def cliff(fall,swing,step=6):
+    fx,fy=np.array(fall,float).T;sx,sy=np.array(swing,float).T;out=[]
+    from scipy.interpolate import PchipInterpolator as Pc
+    F=Pc(fx,fy);O=Pc(sx,sy);zs=np.arange(-835,-700,.5)
+    for x in np.arange(fx[0],fx[-1]+.1,step):
+        h=H(np.full(len(zs),x),zs);k=np.argmax(h>=F(x));out.append([x,zs[k]])
+    z=np.array(out)[:,1];z=np.convolve(np.pad(z,3,'edge'),np.ones(7)/7,'valid');return [(o[0],q-float(O(o[0]))) for o,q in zip(out,z)]
 ROUTES=[
  dict(n='Non-Drive Side',c='red',gmax=.18,before=45,join=[(LS,'a'),(LS,'b')],pts=[(52,-586.5),(34,-585),(18,-589),(2,-590.3),(-22,-588.5),(-44,-593),(-68,-608),(-98,-620),(-134,-622),(-172,-615),(-203,-594),(-222,-565),(-244,-541),(-273,-526),(-299,-504),(-317,-476),(-338,-450),(-344,-421),(-327,-390),(-294,-363),(-262,-358),(-232,-366),(-208,-365),(-187,-352.5),(-171,-333),(-150,-319),(-125,-313.5),(-104,-303)],
   over=[(-205,-586,14,3.6),(-179,-341,10,5),(-216,-349,12,7)]),
@@ -122,6 +150,9 @@ ROUTES=[
   above=[(LS,12,5.1,100,250)],cap=[(72,-358,9,73.9)]),
  dict(n='Bottom Bracket',c='orange',gmax=.18,join=[(LS,'a'),('Station Road','b')],pts=[(-122,-328),(-108,-308),(-88,-297),(-64,-286),(-54,-268),(-62,-250),(-86,-239),(-111,-240),(-135,-246.5),(-160,-254),(-185,-255),(-208,-251),(-223.4,-245.4),(-229,-232),(-223.4,-218.6),(-210,-211.5),(-187,-205),(-162,-208),(-136,-208),(-108,-197),(-84,-172),(-76,-140),(-84,-112)],
   over=[(-122,-206,10,5)]),
+ dict(n='Fishmouth Road',c='red',half=2.9,high=5,gmax=.2,gbend=.145,before=12,plane=1,cut=5,bend=.008,join=[('Non-Drive Side','a')],pin={-1:10.6},pts=[(-213,-579),(-217.5,-571),(-222.5,-563.5),(-229.5,-555),(-239,-548),(-250,-549),(-257,-558),(-255,-570),(-245,-578),(-234,-584),(-227,-594),(-232,-605),(-244,-610),(-252,-618),(-251,-630),(-241,-640),(-235,-652),(-239,-665),(-245,-678),(-243,-692),(-234,-703),(-221,-710)]+
+  cliff([(-206,80.5),(-160,73),(-120,66),(-60,57.5),(0,49),(60,41),(110,33),(160,25),(205,16.8),(240,12.6),(268,11.2),(292,10.6)],[(-206,0),(-190,-1),(-168,3),(-140,-4),(-115,3.5),(-88,-4),(-50,1),(-28,-3),(0,3.5),(18,-4),(36,3.5),(75,-2),(112,3),(136,-4),(156,3.5),(174,-4),(205,2),(230,-2),(255,0),(292,0)])),
+ dict(n='The Steerer',c='orange',half=3.1,gmax=.19,gbend=.15,before=8,plane=1,cut=3.5,bend=.007,join=[('The Threads','a')],pin={-1:22.6},pts=[(365,-457),(379,-448.5),(391,-448.5),(400,-456),(410,-461),(419,-456),(422,-444),(421,-430),(424,-418),(433,-411.5),(441.5,-418),(443,-431),(441,-446),(445,-460),(455,-466),(464,-458),(465,-442),(460,-425),(463,-407),(455,-389),(463,-363),(457,-337),(461,-313),(466,-296),(477,-291),(486,-303),(491,-332),(508,-358),(532,-374),(552,-380),(565,-371),(558,-355),(536,-346),(517,-328),(506,-305),(502,-284),(511,-270),(526,-272),(537,-290),(546,-303),(559,-308),(571,-301),(573,-287),(564,-272),(545,-262),(534,-240),(530,-215),(540,-196),(560,-185),(580,-177.5),(593,-173.8),(603.5,-170.5)]),
 ]
 
 done={}
@@ -129,11 +160,6 @@ for r in ROUTES+BENDS:
     R=solve(r,done)
     if not R: sys.exit(1)
     R['r']=r;done[r['n']]=R
-def lean(R):
-    S=np.array(R['S']);K=np.array(R['K']);l=np.clip(K*3.2,-.12,.12);n=len(l);pin=set(R['pin'])
-    w=np.array([min([1.]+[abs(i-p)/6 for p in pin]) for i in range(n)]);l=l*w
-    for _ in range(8):l[1:-1]=(l[:-2]+2*l[1:-1]+l[2:])/4
-    return l
 out=[]
 for R in done.values():
     P=np.array(R['P']);S=np.array(R['S']);L=lean(R);N=round(S[-1]/3);s=np.linspace(0,S[-1],N+1)
@@ -142,7 +168,7 @@ for R in done.values():
     pts=[]
     for i in range(N+1): pts+= [f"{c[0][i]:.1f}",f"{c[1][i]:.1f}",f"{c[2][i]:.2f}",f"{c[3][i]:.3f}".replace('0.','.').replace('-0.','-.')]
     on=R['r'].get('on')
-    out.append("  { n: '%s', half: %s,%s pts: [%s] },"%(LS if on else R['n'],R['r'].get('half',3.6),' on: [%d, %d],'%on if on else '',', '.join(x if x not in('.000','-.000') else '0' for x in pts)))
+    out.append("  { n: '%s', half: %s,%s pts: [%s] },"%(LS if on else R['n'],R['r'].get('half',3.6),' on: [%d, %d],'%on if on else ' high: %g, bare: 1,'%R['r']['high'] if R['r'].get('high') else '',', '.join(x if x not in('.000','-.000') else '0' for x in pts)))
 open(HERE+'/../src/toproadspots.js','w').write('''// The roads round Topmount as tools/toproads.py wrote them (toproads.js lays them; docs/high-flange.md): written by that tool, so change the tool and not this.
 // pts: x, z, how high the road is, how far it leans (metres up a metre to its right), every 3 m from the top.
 export const TOP_WAYS = { highflange: [
