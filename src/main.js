@@ -3455,7 +3455,7 @@ let horseCan = null;                 // what a horse under you can do more
 function steedWork() {
   if (!treeOpen(state, 'horse') || learning(state) || cutscene.on() || liftRide.on() || !state.horse || !state.horse.rides) return;
   horseCan = Object.assign(ableOf(state, horseback.on() && livestock.steed()?.ridden), { run: fallCan().run }); const jump = touch.active ? 'Jump' : padSeen ? '✕' : 'Space', told = state.horse.can ??= {};
-  for (const [id, how] of [['cloud', `${jump} once more in the air, after a flip, and it flips again, higher still.`], ['float', `Hold ${jump} after the last flip and it floats down.`], ['catch', `On foot, at a run or in the air, ${padSeen ? '△' : touch.active ? 'Act' : 'E'} whistles, and the nearest horse gallops up under you. No sugar cube needed.`], ['water', 'At a canter or faster it goes right over water. Slow down and you are swimming.']]) if (!told[id] && steedLit(state, id)) {
+  for (const [id, how] of [['cloud', `${jump} once more in the air, after a flip, and it flips again, higher still.`], ['float', `Hold ${jump} after the last flip and it floats down.`], ['trick', `On foot, at a run or in the air, ${padSeen ? '△' : touch.active ? 'Act' : 'E'} whistles, and the nearest horse gallops up under you. No sugar cube needed.`], ['water', 'At a canter or faster it goes right over water. Slow down and you are swimming.']]) if (!told[id] && steedLit(state, id)) {
     told[id] = 1; save(); horseback.sound.neigh(); return speak('Horses', HORSE_TREE.skills.find(k => k.id === id).name, `New for every horse you ride. ${how}`, 10);
   }
   if (state.horse.steed && !steedOn(state)) { const c = livestock.steed(); if (c && !c.ridden && livestock.isPal(c)) livestock.away(c); }   // switched off on its page: it goes home, and stays there
@@ -6944,7 +6944,7 @@ function boardUnder(w) {
 let caught = null; const CATCH = { from: 15, soon: 0.75, v: 13, back: 1.5 };      // m behind it starts, s it takes on the ground, m/s it goes on at, m over the ground its back is; guesses
 const horseGoes = (x, z) => world.surfaceAt(x, z) !== 'water' && !world.blocked(x, z, 0);
 function horseUnder() {
-  const me = activities.standing(), p = activities.pace(); if (SECOND || caught || !me || !uses(state, 'horse', 'catch') || learning(state) || !unmounted() || alleycat || meetups.racing() || dares.run() || activities.racing()) return false;
+  const me = activities.standing(), p = activities.pace(); if (SECOND || caught || !me || !uses(state, 'horse', 'trick') || learning(state) || !unmounted() || alleycat || meetups.racing() || dares.run() || activities.racing()) return false;
   const v = Math.hypot(p.vx, p.vz), yaw = v > 1 ? Math.atan2(p.vx, p.vz) : me.yaw; if (!horseGoes(me.x, me.z)) return false;
   const c = livestock.catcher(me.x, me.z, !!state.horse?.steed && steedOn(state)); if (!c) return false;
   // From behind you and to a side, and from nearer where something is in the way there.
