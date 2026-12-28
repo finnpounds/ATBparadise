@@ -3405,7 +3405,7 @@ function offerStranger() {
 }
 const stomp = createStomp();
 const activities = createActivities({ myGear: () => myGear(), boardUnder: w => boardUnder(w), horseUnder: air => horseUnder(air), cameDown: (drop, go) => { if (drop > FALLS.drop) took('drops'); if (fallCan().run) stomp.land(() => { go(Math.min(3, drop * 0.5)); stomped(); }); }, thingTree: SECOND && !BARE ? null : (id, skill) => { if (school && !workshop.isOpen() && !bigmap.isOpen()) treeView.things(id, skill); }, glowcap, bagIs: () => bag, forage, heliCalls: () => heliCallable(state), renderer, talked, speech: { more: free => moreSaid(free), next: () => nextSaid(), say: (...a) => talkCard(...a) }, chat: name => repairs.chat(state, name), sat: (x, z) => storyEvents(repairs.sat(state, x, z)), dares: { flew: (...a) => dares.flew(...a), rest: (...a) => dares.rest(...a), touched: (...a) => dares.touched(...a), at: id => { const d = dares.list.find(q => q.id === id); return d && dares.open(d) && asks(d); },
-    marks: (x, z) => dares.list.filter(d => d.kind === 'hit' && Math.hypot(d.at[0] - x, d.at[2] - z) < 90).map(d => [...d.at, 0.6]) }, riderLook: r => personLook(someone(ROSTER.indexOf(r) + 1)), scene, camera, bike, state, save, earn: (...a) => earn(...a), toast: (...a) => toast(...a), sound, setRider: on => { if (!horseback.on()) setRider(on); }, park, drawBike: dt => poseBike(bikeMesh, bike, false, dt), award: (...a) => award(...a), found: (...a) => found(...a), parkPose, takeCamera: (...a) => photo.camera(...a), photoMode: () => photo.photo(), take, chart: () => fog.reveal(0, 0, world.HALF * 1.5), openShed: () => openParts('garage', true), phone: () => phone(), calls: () => calls(), mail: { at: (x, z) => mailAt(x, z), open: spot => openPost(spot) }, boatOffer: (x, z) => boating.offer(x, z), fell: (t, away, done) => fellTreeMesh(t, away, done), water: swimHoles, sky: () => flying.sky });
+    marks: (x, z) => dares.list.filter(d => d.kind === 'hit' && Math.hypot(d.at[0] - x, d.at[2] - z) < 90).map(d => [...d.at, 0.6]) }, riderLook: r => personLook(someone(ROSTER.indexOf(r) + 1)), scene, camera, bike, state, save, earn: (...a) => earn(...a), toast: (...a) => toast(...a), sound, setRider: on => { if (!horseback.on()) setRider(on); }, park, drawBike: dt => poseBike(bikeMesh, bike, false, dt), award: (...a) => award(...a), found: (...a) => found(...a), parkPose, takeCamera: (...a) => photo.camera(...a), photoMode: () => photo.photo(), take, chart: () => fog.reveal(0, 0, world.HALF * 1.5), openShed: () => openParts('garage', true), phone: () => phone(), calls: () => calls(), mail: { at: (x, z) => mailAt(x, z), open: spot => openPost(spot) }, boatOffer: (x, z) => boating.offer(x, z), snowAt: (x, z) => Math.max(year.snow ?? 0, world.capAt?.(x, z) ?? 0), fell: (t, away, done) => fellTreeMesh(t, away, done), water: swimHoles, sky: () => flying.sky });
 window.activities = activities;   // the same
 // The small places with something to do at them (smallPlay.js): only a map that has any loads it.
 const smallPlay = ourTown && world.PIECES.some(p => SMALL[p[0]]) ? (await import('./smallPlay.js')).createSmallPlay({ scene, state, sound, toast: (...a) => toast(...a), earn: (...a) => earn(...a), save: () => save(), pieces: ourTown.pieces }) : null;
@@ -5510,7 +5510,7 @@ function readPad() {
   }
   const ride = hands.pad(pad, bike, { hop: circle, shift: r1 - l1, shiftFront: up - down, walk, busy: busy || settings.isOpen(), off: activities.busy() });
   // Afloat easy pedalling keeps the Oru paddling, flat out (Finn, 2026-12-23), until the stick is pulled back too; in no other boat.
-  if (ride.cruise && boating.on() && (boating.kind() !== 'oru' || boating.sailing() || ride.back > 0)) ride.cruise = hands.cruise = false;
+  if (ride.cruise && boating.on() && (!['oru', 'raft'].includes(boating.kind()) || boating.sailing() || ride.back > 0)) ride.cruise = hands.cruise = false;
   return { ...ride, nav,
     move: [ride.steer + B(15) - B(14), ride.lean + B(13) - B(12)],   // the map cursor: left stick or d-pad
     drag, l3Held: B(10) > 0.5, squareHeld: B(2) > 0.5, pad };
@@ -7626,6 +7626,7 @@ renderer.setAnimationLoop(now => {
   if (dominoStreet) { const at = here(); dominoStreet.frame(dt, { x: at.x, z: at.z, riding: !activities.busy() }); }
   railbiking?.world(dt, daylight().day);
   { const w = activities.standing(), at = w && activities.walker(); motoring.world(dt, at ? { x: w.x, y: at.position.y, z: w.z } : { x: bike.x, y: bike.y, z: bike.z }, 1 - daylight().day, !!at && activities.onFoot(), q => world.iced(q.i)); }   // the boats with engines, their docks and who is aboard
+  window.winterPlay.world(bike.x, bike.z);
   boating.world(dt, now);                             // the canoes on the banks and the sailboats going round
   flying.world(dt, now);
   cozy?.world(dt, now);

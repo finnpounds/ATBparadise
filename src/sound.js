@@ -1002,6 +1002,7 @@ export function createSound() {
     whoosh() { if (prop('whoosh', 0.1)) return; blip({ noise: true, freq: 700, len: 0.25, vol: 0.12 }); },
     // Pocket things (pocketPlay.js): the footbag on a shoe, a boomerang clapped between two hands, cards.
     sackHit(v = 0.5) { blip({ noise: true, freq: rnd(520, 640), len: 0.05, vol: 0.1 + 0.14 * v }); blip({ type: 'sine', freq: 150, to: 95, len: 0.05, vol: 0.1 + 0.12 * v }); },
+    skateCut(v = 0.5) { blip({ noise: true, hard: true, freq: 3400, len: 0.16, vol: 0.05 + 0.06 * v }); blip({ noise: true, freq: 1100, len: 0.12, vol: 0.03 + 0.04 * v }); },
     clap() { blip({ noise: true, hard: true, freq: 1500, len: 0.04, vol: 0.16 }); blip({ type: 'triangle', at: 0.005, freq: 430, to: 300, len: 0.06, vol: 0.16 }); },
     rustle() { blip({ noise: true, freq: 1300, len: 0.12, vol: 0.08 }); blip({ noise: true, at: 0.06, freq: 900, len: 0.14, vol: 0.06 }); },
     boomBeat(v = 1) { blip({ noise: true, freq: 520 + 260 * v, len: 0.09, vol: 0.13 * v }); },

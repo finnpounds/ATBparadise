@@ -12,6 +12,7 @@
 // Names are real, as text only.
 
 import { FUN_STORE } from './pockets.js';
+import { WATER_SNOW_STORE } from './winterKit.js';
 import { STOVES, SPOON, FIRESIDE_STORE, hasStove, giveStove, hasCarved, potLuck } from './fireside.js';
 import { TRIP } from './glowcap.js';
 import { ROASTS, ROAST_POTS, MILLS, MUGS, addBeans, useBeans, giveMug } from './roasts.js';
@@ -321,6 +322,7 @@ export const STORE = [
   ...Object.entries(AMMO).map(([id, a]) => ({ key: `ammo.${id}`, group: 'For the slingshot', name: `${a.name}, ${a.n} in a pouch`, note: a.note, price: a.price, give: s => { const g = s.gear ??= freshGear(); addAmmo(g, id); g.pouch = id; } })),
   ...FIRESIDE_STORE,
   ...FUN_STORE,
+  ...WATER_SNOW_STORE,
 ];
 
 // The counter's aisles (Finn, 2026-12-21: "categories, so it's not just like all the items at once"; then "have the aisles be
@@ -337,6 +339,7 @@ export const AISLES = [
   { name: 'Kendamas', groups: ['Kendamas'], tackle: true },
   { name: 'Film and marbles', groups: ['Film', 'For the slingshot'] },
   { name: 'Round the fire', groups: ['For the evening', 'Stoves and pans', 'Lights for the camp'] },
+  { name: 'Water and snow', groups: ['On the water', 'On the snow'] },
 ];
 
 // What one is good for, for the counters.

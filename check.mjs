@@ -5333,6 +5333,25 @@ if (OPEN.includes(MAP_ID)) {
   console.log(`Pocket things: the boomerang comes down ${worst.toFixed(1)} m off at worst, ${wide} degrees of throws within a run of it; cards won ${won} of 1000 by the first that goes`);
 }
 
+// ---- For the water and the snow (winterKit.js, winterPlay.js, boats.js): the sled goes down and stops, the skates glide, turn and cut an eight, the raft and the tube go in where the kayak does. ----
+{
+  const K = await import('./src/winterKit.js'), Bo = await import('./src/boats.js'), F = await import('./src/fishing.js');
+  const slope = g => ({ height: (x, z) => z < 120 ? -g * z : -g * 120, blocked: () => false }), go = (g, steer = 0) => { const b = K.newSled(0, 0, 0); b.v = K.SLED.push; let t = 0; for (; t < 90 && (b.v > 0 || t < 1); t += 1 / 60) K.stepSled(b, { steer }, 1 / 60, slope(g)); return { b, t }; };
+  const soft = go(0.1), steep = go(0.35), round = go(0.15, 1);
+  expect(soft.b.z > 100 && soft.t < 90, `a sled on an easy hill goes ${soft.b.z.toFixed(0)} m and is ${soft.t < 90 ? 'still' : 'moving'}`);
+  expect(steep.b.top > 9 && steep.b.top < 17, `a sled on a steep hill goes ${steep.b.top.toFixed(1)} m/s`);
+  expect(round.b.h < -0.8, 'the stick to the right does not turn the sled right');
+  { const b = K.newSled(0, 0, 0); b.v = 8; const e = []; for (let i = 0; i < 60; i++) e.push(K.stepSled(b, {}, 1 / 60, { height: () => 0, blocked: (x, z) => z > 3 })); expect(e.includes('bump') && b.z <= 3, 'a sled goes through what is in its way'); }
+  const k = K.newSkate(0, 0, 0), said = []; let top = 0;
+  for (let i = 0; i < 60 * 40; i++) { const t = i / 60, w = t < 4 ? 0 : t < 14 ? 0.9 : -0.9, e = K.stepSkate(k, { x: Math.sin(k.f + w), z: Math.cos(k.f + w) }, 1 / 60, () => true); if (e) said.push(e); top = Math.max(top, k.v); }
+  expect(top > 5 && top < 10 && said.includes('eight'), `skating tops out at ${top.toFixed(1)} m/s and a loop each way ${said.includes('eight') ? 'is' : 'is not'} an eight`);
+  { const b = K.newSkate(0, 0, 0); for (let i = 0; i < 600; i++) K.stepSkate(b, { x: 0, z: 1 }, 1 / 60, (x, z) => z < 6); expect(b.z < 6, 'the skates run off the ice'); }
+  let put = 0, of = 0; for (const body of F.BODIES.slice(0, 40)) for (const p of body.pieces.slice(0, 2)) { const bank = F.bankNear(p.p[0], p.p[1], 14); if (!bank || !Bo.putIn(bank, 'oru')) continue; of++; if (Bo.putIn(bank, 'raft') && Bo.putIn(bank, 'tube')) put++; }
+  expect(put >= of * 0.95, `the raft and the tube go in at ${put} of ${of} places the kayak does`);
+  console.log(`Water and snow: a sled does ${(soft.b.top * 2.237).toFixed(0)} mph on an easy hill, ${(steep.b.top * 2.237).toFixed(0)} on a steep one; skating ${(top * 2.237).toFixed(0)}; the raft and the tube go in at ${put} of ${of} places the kayak does`);
+}
+
+
 
 // Songbirds (birds.js): birds turn up along the trails in every season, sit on a real branch or the ground (never inside it or
 // in the water), fly off from a bike coming at them, and the life list pays once a kind.

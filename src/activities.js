@@ -38,6 +38,8 @@ import * as KS from './kenstats.js';
 import { createFilmGame } from './filmgame.js';
 import { createCircling } from './circling.js';
 import { createPocketPlay } from './pocketPlay.js';
+import { createWinterPlay, strap } from './winterPlay.js';
+import { WINTER, SNOW, hasWinter, shoePace } from './winterKit.js';
 import { FUN, funOf, funBest } from './pockets.js';
 import { VIDEO, videosOf, videoOf, theirVideo } from './filming.js';
 import { kenModel, dress, kenPose, kenEvent, poseKen, hangString, springTo } from './kenMesh.js';
@@ -120,7 +122,7 @@ export function kendamaDone(state) {
 }
 // Each dominoes table has its regular (TABLES in venues.js): Dot at the café.
 
-export function createActivities({ myGear = () => [], boardUnder = () => false, horseUnder = () => false, cameDown = () => 0, thingTree = null, glowcap = null, bagIs = () => null, forage = null, heliCalls = () => false, renderer, talked = () => {}, speech, chat = () => null, sat = () => {}, dares, riderLook, scene, camera, bike, state, save, earn, toast, sound, setRider, park: parkAt, award, found = (name, note) => toast(`${name}: ${note}`, 8), parkPose = () => {}, takeCamera, photoMode, chart, take, openShed = () => {}, phone, calls = () => [], mail, boatOffer, fell = () => false, water = null, drawBike = () => {}, sky }) {
+export function createActivities({ myGear = () => [], boardUnder = () => false, horseUnder = () => false, cameDown = () => 0, thingTree = null, glowcap = null, bagIs = () => null, forage = null, heliCalls = () => false, renderer, talked = () => {}, speech, chat = () => null, sat = () => {}, dares, riderLook, scene, camera, bike, state, save, earn, toast, sound, setRider, park: parkAt, award, found = (name, note) => toast(`${name}: ${note}`, 8), parkPose = () => {}, takeCamera, photoMode, chart, take, openShed = () => {}, phone, calls = () => [], mail, boatOffer, snowAt = () => 0, fell = () => false, water = null, drawBike = () => {}, sky }) {
   // What can be in the hand (snacks.js): a beer, a smoke (a cigarette, a rollie, a joint or a bowl), a snack, a coffee to go.
   // Each has what is left of the open one (0 to 1) in its own place on the save.
   const HANDS = ['beer', 'smoke', 'snack', 'coffee'];
@@ -784,7 +786,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       const knee = joint(hip, foot, 0.44 * k, 0.47 * k, V(s * (0.1 + (o.kick?.s === s ? 1.1 * o.kick.w : 0)), sat, 1));
       bone(L.thigh, hip, knee); bone(L.shin, knee, foot);
       L.knee.position.copy(knee);
-      L.shoe.position.set(foot.x, foot.y - 0.05, foot.z + 0.04); L.shoe.rotation.x = toe;
+      L.shoe.position.set(foot.x, foot.y - 0.05, foot.z + 0.04); L.shoe.rotation.x = toe; strap(L.shoe, o.feet);
       // Arms: the left one hangs from `arm` (the games swing it). idle is where the hand is with nothing to drink, smoke or eat in it;
       // hold, where it carries one between sips.
       const shoulder = on(s * 0.19 * k, (HIP + 0.48) * k, 0), H = s > 0 ? heldL : heldR, what = s > 0 ? o.left : petting ? null : o.what;   // the hand that pets puts away what it has
@@ -4539,7 +4541,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     const wet = mode.sink > 0.3, x0 = w.x, z0 = w.z;
     footing.water = wet;
     stepWalker(w, { dx: (fx * aim.y + rx * aim.x) / k, dz: (fz * aim.y + rz * aim.x) / k, m: m > 0.05 ? m : 0, run: running, jump: !!aim.jump && !mode.wasJump && !wet, hold: !!aim.jump }, dt, footing,
-      pace * (1 + 0.9 * Math.min(1, mode.fleet || 0)) * (wet ? 0.4 : upAt === null && world.surfaceAt(p.x, p.z) === 'water' ? 0.5 : 1));
+      pace * (meDo.feet === 'shoes' ? shoePace(snowAt(p.x, p.z), world.surfaceAt(p.x, p.z)) : 1) * (1 + 0.9 * Math.min(1, mode.fleet || 0)) * (wet ? 0.4 : upAt === null && world.surfaceAt(p.x, p.z) === 'water' ? 0.5 : 1));
     mode.wasJump = !!aim.jump;
     const edge = world.HALF - 2;
     w.x = Math.max(-edge, Math.min(edge, w.x)); w.z = Math.max(-edge, Math.min(edge, w.z));
@@ -4552,6 +4554,9 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     else if (Math.floor(w.step / Math.PI) !== n && !w.air && !wet) sound.footstep?.(over, w.speed > 3);
     mode.fleet = Math.max(0, (mode.fleet || 0) - dt); if (w.land > 6) { cameDown(w.land * w.land / 38, s => { if (mode?.kind === 'foot' && w.speed > 1.5) { mode.fleet = s; w.vx *= 1.6; w.vz *= 1.6; } }); }      // hit the ground running (tumble.js); 38: how fast you fall on foot, footwork.js DOWN
     if (w.land > 1.5) { sound.footstep?.(over, true); if (w.land > 7) sound.footstep?.(over, true); }
+    // Snowshoes go on by themselves where there is snow to walk on, and come off where there isn't.
+    meDo.feet = hasWinter(state, 'shoes') && !state.pantry.shoesOff && !wet && snowAt(p.x, p.z) >= SNOW && upAt === null && !/ice|water/.test(over) ? 'shoes' : null;
+    winterPlay.tread(w.x, w.y, w.z, me.rotation.y, w.step, meDo.feet === 'shoes' && !w.air);
     // For poseMe: how fast, which way against the way the body faces, in the air or just down.
     const q = me.rotation.y, c = Math.cos(q), sn = Math.sin(q), v = Math.max(0.01, w.speed);
     Object.assign(meDo, { step: w.step, moving: w.moving, speed: w.speed, way: [(w.vx * c - w.vz * sn) / v, (w.vx * sn + w.vz * c) / v], vy: w.vy, thud: w.thud, air: (meDo.air || 0) + ((w.air ? 1 : 0) - (meDo.air || 0)) * Math.min(1, dt * 14) });
@@ -5836,6 +5841,11 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
   function fireTiles() {
     const p = pantry(state), sit = mode?.seat ? '' : 'Sits you down: ', c = p.carved ?? {}, out = [];
     if (!mode?.seat?.cook) for (const id of funOf(state)) out.push({ icon: FUN[id].icon, name: FUN[id].name, note: `${FUN[id].note}${funBest(state, id) ? `. Your best: ${pocketPlay.best(id)}` : ''}`, go: () => startSmall(pocketPlay[id]) });
+    if (!mode?.seat?.cook) for (const id of ['sled', 'skates']) if (hasWinter(state, id)) {
+      const q = mode ? me.position : bike, no = id === 'sled' ? snowAt(q.x, q.z) < SNOW : !world.WATERS.some((_, i) => world.iced(i));
+      out.push({ icon: WINTER[id].icon, name: WINTER[id].name, note: no ? id === 'sled' ? 'It wants snow' : 'Nothing is frozen just now' : WINTER[id].note, go: !no && (() => startSmall(winterPlay[id])) });
+    }
+    if (hasWinter(state, 'shoes')) out.push({ icon: WINTER.shoes.icon, name: WINTER.shoes.name, note: p.shoesOff ? 'In the bag. Pick them to wear them when there is snow' : 'On your feet whenever there is snow. Pick them to leave them off', go: () => { p.shoesOff = !p.shoesOff; toast(p.shoesOff ? 'The snowshoes stay in the bag.' : 'The snowshoes go on when there is snow.', 2.5); save(); } });
     for (const id of tunesOf(state)) out.push({ icon: TUNES[id].icon, name: TUNES[id].name, note: `${sit}${TUNES[id].note}`, go: () => startWork({ kind: 'play', what: id, i: 0, n: 0, stroke: 0, folk: [], view: [0.45, 0.16, 2.1, -0.1, 0.72, 0.1] }) });
     if (p.smores > 0) {
       const why = state.bite > 0 ? `Finish the ${(SNACKS[state.now.snack] ?? SNACKS.clif).name} first` : coals() ? '' : 'It takes a fire that is going, or a twig stove';
@@ -6535,7 +6545,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
   // ---- The kendama circle (circle.js, circling.js): whoever is about joins you while you play. ----
   let circleAbout = { riders: [], hang() {}, leave() {}, busy: () => true, fire: () => null, music: () => null };   // main.js: who is about, and what they are at
   const jam = window.circle = createCircling({ scene, camera, sound, toast, talked, film, about: () => circleAbout });
-  const pocketPlay = createPocketPlay({ scene, state, sound, toast, earn, save, circle: jam });
+  const pocketPlay = createPocketPlay({ scene, state, sound, toast, earn, save, circle: jam }), winterPlay = window.winterPlay = createWinterPlay({ scene, state, sound, toast, earn, save, snowAt });
   function circleOver(was) {
     if (!was?.played.length) return;
     for (const { r, t } of was.played) if (r && t > 20) meetNow(r);              // a while playing together is time spent together
@@ -7141,7 +7151,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       if (m) out.push({ label: m.kind === 'post' ? m.name : 'mailbox', note: 'Mail your finds home', go: () => mail.open(m), card: true });
       const fish = fishHere(), oru = speed() < 1.5 ? boatOffer?.(bike.x, bike.z) : null;
       if (fish) out.push({ label: 'go fishing', note: fish.note, where: `Off the bike: ${fish.where}`, go: () => startFishing(fish.spot) });
-      if (oru) out.push({ label: 'launch the Oru', note: oru.note, where: `Off the bike: ${oru.where}`, go: oru.go });
+      for (const o of oru ? [oru, ...(oru.more ?? [])] : []) out.push({ label: o.label[0].toLowerCase() + o.label.slice(1), note: o.note, where: `Off the bike: ${o.where}`, go: o.go });
       const site = speed() < 1 && siteAt(bike.x, bike.z, 14);
       if (site) out.push({ label: `sit by the fire at ${site.name}`, note: 'It is laid ready. Nothing to bring', where: 'Off the bike', go: sitAtSite });
       if (site && !hasKit(state)) out.push({ label: `read the sign at ${site.name}`, note: 'Campers welcome. Bring a shelter and a sleeping bag: the co-op and the workshops with coffee sell them', go: () => toast(`${site.name}: a fire ring, benches and a woodpile. Bring a tent, tarp or bivy and a sleeping bag, and room in your bags to carry them.`, 7) });
