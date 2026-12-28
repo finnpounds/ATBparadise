@@ -281,7 +281,8 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/year/heat.js` | The three trains of July (docs/story-islands.md). |
 | `src/year/flat.js` | Chapter seven of the book as Story mode plays it (docs/story-islands.md). |
 | `src/year/carry.js` | Back on Little Ringham in July: the last puddle, and everybody with something that holds water (docs/story-islands.md). |
-| `src/year/falltrain.js` | The trains of the fall: September, with a pinwheel in the window (docs/story-islands.md). |
+| `src/year/falltrain.js` | The trains of the fall: September, with a pinwheel in the window, and the last one, under the water (docs/story-islands.md). |
+| `src/year/before.js` | Homespoke a year back: the ride through town with Wren, the lake, your own window (docs/story-islands.md). |
 | `src/year/winds.js` | September on The Big Ring: four winds, the vane, the rain (docs/story-islands.md). |
 | `src/year/windthings.js` | The horn, the carp, tumbleweeds, the boat, the vane and ropes, for winds.js. |
 | `src/year/winders.js` | How the people of September look, and where they stand. |

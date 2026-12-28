@@ -29,11 +29,23 @@ export const WINDS = {
   // The rain.
   rain: 'Rain', dot: 'Dot: We saw it from the harbor! We got the first train!', pim: 'Pim: It’s going in my BOOTS!', walt: 'Walt: I’ll never say a word against it.', phone: 'Hal’s on the phone.', ring: 'Pick it up',
   hal: ['Hal: It’s raining on Lamp Lane.', 'How deep is it?', 'Hal: It’s up to the sign.', 'Then she can get home.', 'Hal: There’s one more train tonight.'],
-  shop: ['No wind, no kites. I’ve put them on the bottom shelf.', 'It’ll blow when it’s ready.'], shopLater: ['Hold on to your hat. I’ve sold out of string.'], list: 'Four winds, all stopped. One in each corner of the island', book: 'She said it has to rain first', end: 'The last train goes tonight. It isn’t built yet. The rain’s yours.',
+  shop: ['No wind, no kites. I’ve put them on the bottom shelf.', 'It’ll blow when it’s ready.'], shopLater: ['Hold on to your hat. I’ve sold out of string.'], list: 'Four winds, all stopped. One in each corner of the island', book: 'She said it has to rain first', end: 'There’s one more train tonight.', last: { goal: 'The last train', take: 'take the last train' },
 };
 
 // The last train.
 export const LAST = {
   title: 'The last train', under: ['Conductor: The line’s under water.', 'Conductor: Does anybody mind?', 'Pim: No.'], look: 'Look out', went: ['Hello?'],
   wave: 'Wave', wren: ['Wren: You said when it rains.', 'YOU said when it rains.', 'Wren: Is there nobody else on this?'], was: ['There was.'], pin: ['Wren: I lost one of those.'], where: ['Wren: Where’s it going?', 'The end of the line. Then home.'],
+};
+
+// The night before you came: Homespoke, last October (before.js).
+export const BEFORE = {
+  title: 'Homespoke', month: 'October, last year',
+  here: ['Wren: I know this one.', 'I live here. I’m in there now, packing.', 'Wren: What are you like?', 'Nervous.'],
+  book: ['Somebody put your book in my envelope.', 'Wren: I never did.', 'No. That’s tonight.'],
+  goal: 'Your house, on Spoke Street', note: 'You’re in, packing for tomorrow', take: 'look in at your window',
+  lake: { take: 'sit by the lake with Wren', words: ['Wren: I only stayed for one more swim.', 'How many was that?', 'Wren: All of them.'], after: ['Wren: It’s a good lake.'] },
+  peek: ['Wren: You fold your socks?', 'I did then.'], notyet: ['Wren: It isn’t finished.', 'It’s how I found you.'], give: 'Take the book', creep: 'Reach in while you’re not looking', put: 'Put it in the envelope', who: 'Hello?', heard: ['Hello? Is somebody there?'], cat: 'Miaow',
+  meow: ['Miaow.', 'It’s only the cat.'], out: ['Wren: You’ve got a cat?', 'No. I looked for it for an hour.'],
+  list: 'The night before you came', shop: ['We’re shut. Is that you? You look older.', 'Weren’t you just in here for socks?'], shelf: 'One line left on the list', end: 'The first train’s at six. It isn’t built yet. Tonight is, and Wren’s in no hurry.',
 };

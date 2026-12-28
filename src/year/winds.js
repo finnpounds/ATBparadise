@@ -6,7 +6,7 @@ import { handy } from '../owners/scene.js';
 import { set } from '../momentStage.js';
 import { solid, C, B } from '../second/solid.js';
 import { lantern } from '../momentThings.js';
-import { people, yours as island, note, noted, COAT, PEOPLE } from './kit.js';
+import { people, yours as island, note, noted, board, COAT, PEOPLE } from './kit.js';
 import { flood, only } from './flood.js';
 import { FOLK } from '../hobbyTown.js';
 import { WINDERS } from './winders.js';
@@ -179,6 +179,6 @@ export function steps(D) {
     for (let u = 0; u < 1.2;) { const dt = yield; u += dt; D.ride(dt, { still: true }); D.chase(dt); } D.goal(null); D.hush(); D.buttons(null); yield* S.fade(1, 0.45); D.show('none');
     const E = D.eyes({ x: booth.x + 1.6, z: booth.z - 1.5, face: PI / 2 + 0.2, h: 1.6, pitch: -0.05, turn: [1.4, 0.6], fov: 60 }); K.eyes(E, 0.5); yield* S.fade(0, 0.5); yield* S.press(W.ring); sound.clank(); for (const l of W.hal) { if (/^Hal/.test(l)) murmur('Hal', l); yield* S.line(l); } yield* S.wait(1.2); yield* S.fade(1, 1);
   }
-  function* after() { D.place(-90, 2, PI / 2); note('vane'); yield* roam(function* () { D.sky('drizzle', { wind: 6 }); yield* S.wait(1); S.say(W.end, 8); for (;;) yield; }, 18.2); }
+  function* after() { D.place(-90, 2, PI / 2); note('vane'); yield* roam(function* () { D.sky('drizzle', { wind: 6 }); yield* S.wait(1); S.say(W.end, 6); yield* board(D, W.last); D.goal(null); }, 18.2); yield* S.fade(1, 1); }
   return [{ id: 'still', run: still }, { id: 'four', run: four }, { id: 'tower', run: tower }, { id: 'rain', run: rain }, { id: 'after', run: after }];
 }
