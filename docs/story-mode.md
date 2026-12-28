@@ -135,6 +135,12 @@ Finn: "I like the idea of a much better inventory and picking up tools as you go
 - The land's own puddles are not drawn in these scenes (`trailFx.dry`). In the free stretch after them they come and go with the rain as ever: say so if Finn minds.
 - The words are Claude's.
 
+**A very small tree** (Finn, 2026-12-28, 12:27 am ET: "and have skill tree well introduced in the story"; 12:49 am: "when will skill trees in story be playable"; not yet played by Finn)
+- `sprout.js`, in any free stretch once the big tree is yours, so games already under way get it as well. Something is caught in your back wheel; you stop on grass and look; a sapling comes up beside it; the bike's page opens with Flowers lit; you ride on and they come up behind you. The first person you pass says your bike's leaking flowers, and Wren's did that.
+- The disc's opens when Mo hands you one, the horse's when Finn is home, each with a line and only after the bike's. A game that had its disc before there were trees keeps teleport (`'warp'`).
+- Scenes hold them (`hold`, in `D.free` and `D.aside`), and so do Pim's race and Dee's time. Rod and skis have no tree yet.
+- The words are Claude's. Not felt on a controller, nor heard.
+
 **April: the night you came** (Finn, 2026-12-28, 12:03 am ET: "yes. keep going", told that meant spring and High Flange; not yet played by Finn)
 - March now ends by going home to bed (`hole.after`); a save left roaming there gets the pin and goes on by itself. `april.js`, seven scenes, no train.
 - `light`: the lantern you left by the last puddle is on the other side of it, and a yellow jacket lies there in its place: things cross. In the water is the evening the story began on, and you ride past. Hal gives you a letter for Wren, which is what gets you through (docs/story-water.md, rule 2).
@@ -147,8 +153,8 @@ Finn: "I like the idea of a much better inventory and picking up tools as you go
 - It was a circle of 5 m round `P.gate`, on the road 10 m behind the platform, and the pin was there too. Now `board` in kit.js does it for every train: the pin is on the platform, and the button is there all over the station (`AT_STATION`), on foot or on the bike. Use it for the next train as well.
 
 **What is in your hands** (Finn, 2026-12-27, of the row of held things along the bottom on foot: "For story, I don't think we need this menu anymore. If we have R1 for the select thing, and just like maybe build in some lesson in the game where you have to learn that")
-- No row in Story mode (`BARE`); Explore and the told stories keep theirs. R1 held is the wheel as before, D-pad left and right and the number keys still change it.
-- The lesson is one line where the row was, "Hold R1 to choose what's in your hands", from the first time you walk about with something to hold until you have picked something that way once (`unlearned`, `learned` in activities.js; `state.wheelKnown`, which goes with the rider). So it reaches games already under way, and is not tied to a scene.
+- No row in Story mode (`BARE`); Explore and the told stories keep theirs. R1 tapped is the next thing (2026-12-28, docs/on-foot.md "R1 swaps"), held the wheel as before; D-pad left and right and the number keys still change it.
+- The lesson is one line where the row was, "Tap R1 to change what's in your hands, or hold it to see everything" (with a disc that teleports, "Hold R1", since a tap is its switch), from the first time you walk about with something to hold until you have picked something that way once (`unlearned`, `learned` in activities.js; `state.wheelKnown`, which goes with the rider). So it reaches games already under way, and is not tied to a scene.
 - Whoever hands you something puts it in your pocket, not your hand: taking it out is the lesson. Mo's disc is usually the first.
 - The words are Claude's.
 

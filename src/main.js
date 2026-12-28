@@ -209,6 +209,7 @@ import { layHobbyTowns, hobbyWays, HOBBY } from './hobbyTowns.js';
 import { layHalfStep, halfStepWays, HALF } from './halfstep.js';
 import { layDiscs } from './discholes.js';
 import { layDama } from './damaspots.js';
+import { createKenMode } from './kenmode.js';
 import { layTopRoads, topWays, TOP } from './toproads.js';
 import * as boxes from './boxes.js';
 import { createBoxMesh } from './boxMesh.js';
@@ -235,6 +236,9 @@ import { layTowns, STREET, TOWNS } from './towns.js';
 import { buildStreet } from './cityMesh.js';
 import { layTree, TREE } from './treespot.js';
 import * as skills from './skills.js';
+import { news as thingNews, litCount, uses, onHold, holding, isOpen as treeOpen } from './thingtrees.js';
+import { createBikeMagic } from './bikemagic.js';
+import { createBikeMagicMesh } from './bikemagicMesh.js';
 import { createSchool } from './school.js';
 import { createTreeView } from './treeview.js';
 import { layCozy } from './cozyPlots.js';
@@ -2836,6 +2840,7 @@ const aKind = p => `${/^[aeiou]/i.test(p.kind.name) ? 'an' : 'a'} ${p.kind.name.
 function missions(now = performance.now()) {
   if (now - missionsAt < 500) return missionsWere;
   missionsAt = now;
+  if (JUST_KEN) return missionsWere = [];      // nobody asks anything of you in the kendama mode
   if (BARE) return missionsWere = [...window.yearMissions?.() ?? [], ...school?.missions() ?? []];      // Story mode's own (year/dusk.js): nothing of the older story or the locals can be done in it
   const out = [], g = storyNow(state, activities.standing() ?? bike) ?? onward() ?? (state.roam ? nextPage() : null);
   out.push(...meetups.missions());
@@ -3124,6 +3129,14 @@ function skillsNow(dt) {
   if (out.some(e => e.kind === 'learnt') && state.tracked?.startsWith('skill:')) pickMission({ id: state.tracked, at: null });   // done: whatever you were on before that is followed again
   missionsAt = -1;
 }
+// The small trees of the things you use (thingtrees.js): what has just been lit on one. What unlocks something gets a card.
+function thingsNow() {
+  const out = SECOND && !BARE ? [] : thingNews(state), had = out.filter(o => o.had);
+  // Trees this save had never met, with skills it had earned already: one card for all of them.
+  if (had.length) { const got = had.flatMap(o => o.had.filter(q => q.gives).map(q => q.name)); speak('Your things have skill trees', had.map(o => `${o.tree.icon} ${o.tree.name} ${litCount(state, o.tree)}/${o.tree.skills.length}`).join(' · '), `${got.length ? `You’ve already unlocked ${got.join(', ').replace(/, ([^,]*)$/, ' and $1')}. ` : ''}Pause, Skill tree, then ${padSeen ? '△' : touch.active ? 'Your things’ own trees' : 'T'} shows them all`, 12); }
+  for (const { tree, skill: q } of out.filter(o => o.skill)) if (q.gives) { speak(tree.name, `✦ ${q.name}`, `${q.gives}.${q.how ? ` ${q.how(padSeen, touch.active)}` : ''}`, 9); sound.coin(); } else { const w = `${tree.icon} ${q.name} ✓ · ${tree.name} ${litCount(state, tree)}/${tree.skills.length}`; if (BARE) toast(w, 3.5); else awardLines.push(w); }
+  if (out.length) save();
+}
 // Dana's questions, for the two skills that are asked and not done (the bench's own, lessons.js).
 function askSkill(no = '') {
   const l = skills.asking(state);
@@ -3155,10 +3168,11 @@ function rideSkills(dt, v) {
 const kept = () => { if (SECOND) rememberSettings(state.settings); };   // what you set in a story is kept in your own save too
 const feelCard = createFeelCard({ state, save: () => { save(); kept(); }, pad: () => padSeen });   // tuning the feel as you ride
 sayAt(state.settings);
+let kenMode = null;                  // the start menu's Kendama (kenmode.js), made at the end of this file
 const settings = createSettings({ bike, sound, triggers, feelCard, actions: { kept,
   map: () => bigmap.open(here()), parts: () => openParts(), round: () => openParts('round'), canRound: () => !bag || atBench(), unstick, free: on => workshop.setFree(on),
   onFoot: () => activities.onFoot(), bike: () => activities.backToBike(), friends: () => party.open(), phone: () => phone(), daybook: () => dayPage.open(),
-  mainMenu: () => { party.leave(); save(); toMenu(); },
+  mainMenu: () => { party.leave(); save(); toMenu(); }, ...(JUST_KEN && { ken: () => kenMode?.open() }),
   scenes: { any: () => !AGAIN && (scenesHere().length > 0 || storySeen().length > 0), pick: watchAgain },
   bagName: () => bag ? 'Tools and pockets' : 'Bike and parts',
   missions: () => jobs.open(), tree: () => openTree(), hasTree: () => !!school?.shows(), tricks: () => jobs.open(MOVES_GROUP), toLearn: () => toLearn(state, padSeen, touch.active).length,
@@ -3224,7 +3238,10 @@ function setRider(on) {
   poseBike(bikeMesh, bike, false, 0.02);
 }
 // First person, on the bike and off it (a setting): the rider's own head is not drawn.
-const riding = createRiding({ bike, camera, world, sound, settings: () => state.settings, feel: () => feelCard.feel(), rumble: (...a) => rumble(...a), dial: createGearDial() });   // the same riding everywhere (riding.js)
+const magic = createBikeMagic(bike, world), magicMesh = createBikeMagicMesh({ scene, world, bike, magic });      // what the bike's small tree unlocks
+window.bikeMagic = magic;
+onHold(() => { magic.off(); magicMesh.clear(); });
+const riding = createRiding({ bike, camera, world: magic.world, sound, settings: () => state.settings, feel: () => feelCard.feel(), rumble: (...a) => rumble(...a), dial: createGearDial() });   // the same riding everywhere (riding.js)
 const firstPerson = () => rideFirst(state.settings);   // off the bike, activities.js asks views.js for itself
 window.fp = FP;                           // for poking at from the browser console
 const setHead = (on, mesh = bikeMesh, who = state) => seenByYou(mesh, !on, who);   // mesh and who: another bike of yours, in a story
@@ -3301,7 +3318,7 @@ function offerStranger() {
   speak('', '', `“${o.word}.”`, 3, stranger());
   save();
 }
-const activities = createActivities({ myGear: () => myGear(), glowcap, bagIs: () => bag, forage, heliCalls: () => heliCallable(state), renderer, talked, speech: { more: free => moreSaid(free), next: () => nextSaid(), say: (...a) => talkCard(...a) }, chat: name => repairs.chat(state, name), sat: (x, z) => storyEvents(repairs.sat(state, x, z)), dares: { flew: (...a) => dares.flew(...a), rest: (...a) => dares.rest(...a), touched: (...a) => dares.touched(...a), at: id => { const d = dares.list.find(q => q.id === id); return d && dares.open(d) && asks(d); },
+const activities = createActivities({ myGear: () => myGear(), thingTree: SECOND && !BARE ? null : (id, skill) => { if (school && !workshop.isOpen() && !bigmap.isOpen()) treeView.things(id, skill); }, glowcap, bagIs: () => bag, forage, heliCalls: () => heliCallable(state), renderer, talked, speech: { more: free => moreSaid(free), next: () => nextSaid(), say: (...a) => talkCard(...a) }, chat: name => repairs.chat(state, name), sat: (x, z) => storyEvents(repairs.sat(state, x, z)), dares: { flew: (...a) => dares.flew(...a), rest: (...a) => dares.rest(...a), touched: (...a) => dares.touched(...a), at: id => { const d = dares.list.find(q => q.id === id); return d && dares.open(d) && asks(d); },
     marks: (x, z) => dares.list.filter(d => d.kind === 'hit' && Math.hypot(d.at[0] - x, d.at[2] - z) < 90).map(d => [...d.at, 0.6]) }, riderLook: r => personLook(someone(ROSTER.indexOf(r) + 1)), scene, camera, bike, state, save, earn: (...a) => earn(...a), toast: (...a) => toast(...a), sound, setRider: on => { if (!horseback.on()) setRider(on); }, park, drawBike: dt => poseBike(bikeMesh, bike, false, dt), award: (...a) => award(...a), found: (...a) => found(...a), parkPose, takeCamera: (...a) => photo.camera(...a), photoMode: () => photo.photo(), take, chart: () => fog.reveal(0, 0, world.HALF * 1.5), openShed: () => openParts('garage', true), phone: () => phone(), calls: () => calls(), mail: { at: (x, z) => mailAt(x, z), open: spot => openPost(spot) }, boatOffer: (x, z) => boating.offer(x, z), fell: (t, away, done) => fellTreeMesh(t, away, done), water: swimHoles, sky: () => flying.sky });
 window.activities = activities;   // the same
 // The small places with something to do at them (smallPlay.js): only a map that has any loads it.
@@ -3342,7 +3359,7 @@ window.flying = flying;
 const skiing = createSkiing({ scene, world, bike, bikeMesh: () => bikeMesh, state, sound, who: () => who(), rumble: (...a) => rumble(...a), toast: (...a) => toast(...a), year: () => year, save: () => save(), did });
 window.skiing = skiing;
 // Skateboards, wherever an island has something built to skate (skating.js): on one, a frame of its own (skateFrame).
-const skating = createSkating({ scene, world, bike, bikeMesh: () => bikeMesh, state, who: () => who(), rumble: (...a) => rumble(...a), toast: (...a) => toast(...a), save: () => save(), volume: () => state.settings.volume ?? 0.7 });
+const skating = createSkating({ scene, world, bike, bikeMesh: () => bikeMesh, state, who: () => who(), rumble: (...a) => rumble(...a), toast: (...a) => toast(...a), save: () => save(), volume: () => state.settings.volume ?? 0.7, can: () => ({ hover: uses(state, 'board', 'hover'), boost: uses(state, 'board', 'boost') }) });
 window.skating = skating;
 // Riding a lift up (lifts.js): getting on, the ride sped up with the camera free to look round, getting off at the top.
 const liftRide = createLiftRide({ scene, camera, bike, state, sound, toast: (...a) => toast(...a), setRider: on => { if (!skiing.on() && !horseback.on()) setRider(on); }, bikeMesh: () => bikeMesh, poseBike: (m, b) => skiing.on() ? skiing.stand(b) : horseback.on() ? horseback.lift.stand(b) : poseBike(m, b, false, 0.02), skis: () => skiing.on() ? skiing : horseback.on() ? horseback.lift : null,
@@ -3388,7 +3405,7 @@ const livestock = createLivestock({ scene, world, bike, herds: HERDS, bye: c => 
 state.sugar ??= SUGAR.first;
 window.livestock = livestock;   // horses and cows out on the open grass (herds.js)
 // Riding one of the horses (horseback.js): got on from the bike or on foot, with a frame of its own (horseFrame); the bike lies where you left it.
-const horseback = createHorseback({ scene, world, camera, bike, state, sound, livestock, activities, who: () => who(), able: () => horseCan, rumble: (...a) => rumble(padNow, ...a), toast: (...a) => toast(...a), earn: (...a) => earn(...a), save: () => save(),
+const horseback = createHorseback({ scene, world, camera, bike, state, sound, livestock, activities, who: () => who(), able: () => holding() === true ? null : holding() && horseCan ? { ...horseCan, water: false } : horseCan, rumble: (...a) => rumble(padNow, ...a), toast: (...a) => toast(...a), earn: (...a) => earn(...a), save: () => save(),
   setFov: (to, k = 1) => { if (Math.abs(camera.fov - to) > 0.02) { camera.fov += (to - camera.fov) * Math.min(1, k); camera.updateProjectionMatrix(); } } });
 window.horseback = horseback;
 // Shooting from whatever carries you (mounted.js): what that is just now, or null. Not in the second story, nor with a menu, a scene or a race of its own going on.
@@ -3430,10 +3447,10 @@ const horseJobs = SECOND ? null : createHorseJobs({ world, herds: HERDS, courses
     speak('Horses', `Done: ${job.name}`, `+${HORSE_PAY} caps.${n < FINDER ? ` ${FINDER - n} more horse mission${FINDER - n > 1 ? 's' : ''} and you get the horse finder.` : ''}`, 8);
   } }), letterbox = horseJobs && createLetterbox(scene, world);
 window.horseJobs = horseJobs;
-// The horse's tree (horsetree.js): each new thing a horse can do is said once, as it lights, with the button for it. Then the flaming steed, once its small tree is lit: that very moment it comes, burning, and from then on when you whistle, out of the bag (myGear). Explore only.
+// The horse's tree (horsetree.js): each new thing a horse can do is said once, as it lights, with the button for it. Then the flaming steed, once its small tree is lit: that very moment it comes, burning, and from then on when you whistle, out of the bag (myGear). Explore, and Story mode once it opens the horse's tree.
 let horseCan = null;                 // what a horse under you can do more
 function steedWork() {
-  if (SECOND || learning(state) || cutscene.on() || liftRide.on() || !state.horse || !state.horse.rides) return;
+  if (!treeOpen(state, 'horse') || learning(state) || cutscene.on() || liftRide.on() || !state.horse || !state.horse.rides) return;
   horseCan = ableOf(state, horseback.on() && livestock.steed()?.ridden); const jump = touch.active ? 'Jump' : padSeen ? '✕' : 'Space', told = state.horse.can ??= {};
   for (const [id, how] of [['cloud', `${jump} once more in the air, after a flip, and it flips again, higher still.`], ['float', `Hold ${jump} after the last flip and it floats down.`], ['water', 'At a canter or faster it goes right over water. Slow down and you are swimming.']]) if (!told[id] && steedLit(state, id)) {
     told[id] = 1; save(); horseback.sound.neigh(); return speak('Horses', HORSE_TREE.skills.find(k => k.id === id).name, `New for every horse you ride. ${how}`, 10);
@@ -3800,7 +3817,7 @@ function groupFrame(dt) {
     });
     gang = { ...gat, start, route, members, names: members.map(r => r.name).join(', ').replace(/, ([^,]*)$/, ' and $1'), waiting: true };
     if (gat.ride.id === 'best') { const c = bestRide.call(state); speak('The co-op', c.head, `${c.text} ${US.miles(route.length)} miles, with a picnic half way.`, 16); }
-    else speak('Group ride', gat.ride.name, `${gang.names} are at the co-op, leaving ${gat.leaves}: ${US.miles(route.length)} miles with a ${gat.ride.stop} stop. Ride over and press ${padSeen ? 'd-pad ◀ ▶' : 'Enter'} to join.`, 9);
+    else if (!JUST_KEN || activities.game() !== 'kendama') speak('Group ride', gat.ride.name, `${gang.names} are at the co-op, leaving ${gat.leaves}: ${US.miles(route.length)} miles with a ${gat.ride.stop} stop. Ride over and press ${padSeen ? 'd-pad ◀ ▶' : 'Enter'} to join.`, 9);
   }
   if (!gat && gang && !gang.riding) {                 // the time's up and nobody came: they ride off without you
     for (const r of gang.members) riders.join(r, false);
@@ -4145,7 +4162,7 @@ function storyFrame(dt, at) {
       speak(e.tour.name, e.step.go, `${e.step.say} +${e.pay} caps${e.all ? ': every corner of the map ridden' : e.last ? `. ${e.tour.from} will want to hear about it` : ''}`);
       sound.coin(); missionsAt = -1; save();
     }
-    if (!second) storyEvents(storyTick(state, at, ride, learnEv, padSeen, touch.active));
+    if (!second && !JUST_KEN) storyEvents(storyTick(state, at, ride, learnEv, padSeen, touch.active));
     const isles = openIsles(state, MAP_ID, inStory(state), MAP_ID === 'fourwinds' ? state.work?.done : []);
     if (isles.length) { const w = openedWords(isles, MAP_ID); speak('New on the departures board', w.head, w.text, 8); save(); }
     const keys = !isles.length && inStory(state) && !cutscene.on() && keysFound(state, repairs.outer(state)); if (keys) { speak(keys.who, keys.head, keys.text, 14); save(); }
@@ -5296,7 +5313,7 @@ function readPad() {
   }
   if (treeView?.isOpen()) {                          // the skill tree
     const sx = pad.axes[0] || 0, sy = pad.axes[1] || 0;
-    return { tree: { left: repeat('left', B(14) > 0.5 || sx < -0.6), right: repeat('right', B(15) > 0.5 || sx > 0.6), up: repeat('up', B(12) > 0.5 || sy < -0.6), down: repeat('down', B(13) > 0.5 || sy > 0.6), cross: hit(0), square: hit(2), close: hit(1) | hit(9) } };
+    return { tree: { left: repeat('left', B(14) > 0.5 || sx < -0.6), right: repeat('right', B(15) > 0.5 || sx > 0.6), up: repeat('up', B(12) > 0.5 || sy < -0.6), down: repeat('down', B(13) > 0.5 || sy > 0.6), cross: hit(0), square: hit(2), triangle: hit(3), l1: hit(4), r1: hit(5), close: hit(1) | hit(9) } };
   }
   if (jobs.isOpen() && !settings.isOpen()) {         // the mission book
     const sy = pad.axes[1] || 0;
@@ -5708,7 +5725,7 @@ function daresNow(dt) {
 }
 function awardsNow(dt) {
   if (SECOND) { appletree.tick(dt); tally(state); }   // but a core thrown in it has to come down, and its outposts count holes and nights (second/ch6posts.js)
-  if ((BARE || JUST_KEN) && (awardT += dt) >= 0.5) { skillsNow(awardT); awardT = 0; }      // the tree is Story mode's too, and ?kendama's
+  if ((BARE || JUST_KEN) && (awardT += dt) >= 0.5) { skillsNow(awardT); if (BARE) thingsNow(); kenMode?.tell(); awardT = 0; }      // the trees are Story mode's too, and the big one ?kendama's
   if (!awardsReady || SECOND || JUST_KEN) return;   // the story keeps its own days: no dares, locals, trophies or day sheet in it
   daresNow(dt);
   localsNow(dt);
@@ -5720,6 +5737,7 @@ function awardsNow(dt) {
   if (pageDue && performance.now() > pageDue && !activities.rising() && !settings.isOpen() && !workshop.isOpen() && !bigmap.isOpen() && !photo.busy()) { pageDue = 0; dayPage.open(true); }
   if ((awardT += dt) < 0.5) return;
   skillsNow(awardT);
+  thingsNow();
   if (!awardCanNow || Math.random() < 0.02) awardCanNow = awardCan();
   const out = awardsTick(state, awardT, awardCanNow);
   awardT = 0;
@@ -6160,7 +6178,7 @@ const yearFolk = BARE ? (await import('./year/teachers.js')).told : null;      /
 school = SECOND && !BARE ? null : createSchool({ story: yearFolk, things: BARE, state, scene, riders, here, sound, speak, lesson, toast, save, talks, compass, pad: () => padSeen, touch: () => touch.active,
   look: (x, z) => ({ t: year.t ?? state.year, ...(ZONE ? seasonHere(lookKey, x, z) : look) }), quiz: () => askSkill(), retune: () => { bike.tune = tuneNow(); }, watching: { skid: b => skidMark(b.x - Math.sin(b.heading) * 0.46, b.z - Math.cos(b.heading) * 0.46), ken: (e, k) => activities.film.hearKen(e, k) } });
 treeView = school && createTreeView({ state, scene, renderer, camera, tree: school.tree, fresh: school.fresh, still: pausedStill, day: () => daylight().day > 0.35,
-  go: { learn: learnSkill, drop: q => { school.drop(); if (state.tracked === `skill:${q.id}`) pickMission({ id: state.tracked, at: null }); missionsAt = -1; }, aside: treeAside, eat: school.eat, told: yearFolk, things: BARE, why: school.why, where: school.where } });
+  go: { learn: learnSkill, drop: q => { school.drop(); if (state.tracked === `skill:${q.id}`) pickMission({ id: state.tracked, at: null }); missionsAt = -1; }, aside: treeAside, eat: school.eat, told: yearFolk, things: BARE, trees: !SECOND || BARE, save, why: school.why, where: school.where } });
 window.school = school; window.treeView = treeView;
 // Decks, trucks, wheels and bearings for the boards (boardbench.js).
 boardBench = window.boardBench = createBoardBench({ state, renderer, still: pausedStill, sound, save, toast, shopAt: HOBBY.top ? `the wall of wheels in ${HOBBY.top.name}` : world.PARKS ? 'a shop counter' : 'the wall of wheels in Topmount, on High Flange', changed: kind => { if (skating.on() && skating.board().kind === kind) skating.refit(); } });
@@ -6755,6 +6773,7 @@ function skateFrame(dt, pad, now) {
   state.wind ??= freshWind(); riding.blow(dt, state.wind);
   const got = boardStep(dt, pad?.pad, held, i);
   if (got.tricks.length) tricks(got.tricks);
+  magicMesh.board(dt, skating.hovering() && !skating.board()?.air && Math.hypot(bike.vx, bike.vz) > 1, skating.shoving);
   const { marks, speed } = roundYou(dt, pad, now);
   boardView(dt, pad?.pad, held);
   hud.textContent = `${US.mph(speed)} mph · ${skating.words()}`;
@@ -7136,7 +7155,12 @@ function yourRide(input, dt, pad, drive = null) {
   underWheels(bike);
   state.wind ??= freshWind();
   riding.blow(dt, state.wind);
+  // Never against a clock or anybody, nor on rails.
+  const plain = !drive && !crash && !sprint && !alleycat && !activities.racing() && !meetups.racing() && !dares.run(), can = id => plain && uses(state, 'bike', id);
+  magic.before(input, dt, { hop2: can('hop2'), light: can('light'), skim: can('skim') });
   const was = riding.step(input, dt, { pad, drive });
+  magic.after();
+  magicMesh.frame(dt, { flowers: can('bloom') });
   sparks(bike, dt);
   if (bike.skid) skidMark(bike.x - Math.sin(bike.heading) * 0.46, bike.z - Math.cos(bike.heading) * 0.46); else markFrom = null;
   inTheSaddle = true;
@@ -7452,7 +7476,7 @@ renderer.setAnimationLoop(now => {
     }
     if (landed(state, { impact: bike.impact, rimStrike: bike.rimStrike, rimHit: bike.tune.rimHit, strength: bike.tune.wheel })) broke();
     dares.jump(...takeoff, bike.x, bike.z);
-    record(state, 'air', down.air);
+    if (!magic.used) record(state, 'air', down.air);      // not with a second hop in it
   }
   if (done.length) tricks(done);                      // all that was done in one jump, together
   if (bike.grounded || bike.grind) { takeoff[0] = bike.x; takeoff[1] = bike.z; }   // sliding along a rail is not air
@@ -7528,7 +7552,7 @@ renderer.setAnimationLoop(now => {
   if (!crash && motoring.dunk() && sprint) endRace();      // off a dock, bike and all
   // Stuck: in the water, or trying to go and going nowhere, for a few seconds. Say how to get out.
   const trying = input.pedal > 0.3 || input.walk || input.back > 0.3;
-  stuckFor = bike.surface === 'water' || (trying && !railed && Math.hypot(bike.vx, bike.vz) < 0.4) ? stuckFor + dt : 0;
+  stuckFor = bike.surface === 'water' && !magic.skimming || (trying && !railed && Math.hypot(bike.vx, bike.vz) < 0.4) ? stuckFor + dt : 0;
   const stuck = stuckFor > 3, offer = offerWords();
   promptSays(offer ? `${pad ? ((sprint && !overSprint()) || alleycat || meetups.racing() || dares.run() || activities.racing() ? 'D-pad ◀ ▶' : 'Triangle') : touch.active ? 'Act' : 'Enter'}: ${offer}`
     : stuck ? `Stuck? ${pad ? 'Options, then “Back to a path”' : touch.active ? 'Unstick, along the top, goes back to the nearest path' : 'Press R to go back to the nearest path'}` : '', !!offer && atCounter());
@@ -7554,7 +7578,7 @@ renderer.setAnimationLoop(now => {
     if (end === 'left') toast(`${run.s.name}: left the course.`);
     if (end === 'done') sprintDone(run, true);
   }
-  if (railed) watch.drop();
+  if (railed || magic.used || magic.wet) watch.drop();      // a run with magic in it isn't timed
   else {
     const done = watch.frame(bike, input, dt, sprint?.s), hush = !!(second || sprint || alleycat || meetups.racing() || dares.run());   // something else has the screen: remembered, not said
     for (const r of done) r.kind === 'sprint' ? sprintDone(r.run, false, hush) : trailDone(r, hush);
@@ -7649,7 +7673,8 @@ if (/[?&]ski\b/.test(location.search)) {
 // the statue and Wim's chair before you (he holds up a card for your lines), the bike left behind you.
 if (JUST_KEN && HOBBY.cup) {
   const { at: [x, z] } = HOBBY.cup, me = { x: x - 5, z: z + 7.5, facing: 2.32 };
-  state.clock = 10; document.body.classList.add('just-kendama');
+  state.clock = 17; skipLessons(state); document.body.classList.add('just-kendama');
   putBike(me.x - 4.2, me.z + 2.2, 0.6);
-  activities.justKendama(me, () => { party.leave(); save(); toMenu(); });
+  kenMode = createKenMode({ state, activities, party, world, bike, setBuild(b) { state.build = b; refit(); }, putBike, save, toast: (...a) => toast(...a), leave: () => { party.leave(); save(); toMenu(); } });
+  activities.playKendama(me);
 }

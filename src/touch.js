@@ -84,7 +84,7 @@ const PAD = [['Gear −', 'KeyQ', 'q'], ['Gear +', 'KeyE', 'e'], ['Act', 'Enter'
 // places, each sent as the key the game reads, or left out. Sip and Drag are V and N, which no button had.
 const SIP = ['Sip', 'KeyV', 'v'], DRAG = ['Drag', 'KeyN', 'n'];
 const GAMES = {
-  foot: [SIP, DRAG, ['Bite', 'KeyY', 'y'], ['Sit', 'KeyC', 'c'], ['Can', 'KeyX', 'x'], ['Act', 'Enter', 'Enter'], ['Use', 'KeyF', 'f'], ['Run', 'ShiftLeft', 'Shift'], ['Hop', 'Space', ' ']],   // walking about: the top row stays
+  foot: [SIP, DRAG, ['Bite', 'KeyY', 'y'], ['Sit', 'KeyC', 'c'], ['Swap', 'KeyX', 'x'], ['Act', 'Enter', 'Enter'], ['Use', 'KeyF', 'f'], ['Run', 'ShiftLeft', 'Shift'], ['Hop', 'Space', ' ']],   // walking about: the top row stays
   glide: [SIP, DRAG, ['Bite', 'KeyY', 'y'], null, null, null, null, null, ['Fold / open', 'Space', ' ']],   // under the hang glider, or falling with it folded
   para: [SIP, DRAG, null, null, null, ['Roll', 'Space', ' '], null, ['On foot', 'KeyE', 'e'], ['On bike', 'KeyB', 'b']],   // under the paraglider: Roll with the stick over or back (acro.js), and which way to land
   seat: [SIP, DRAG, ['Bite', 'KeyY', 'y'], ['View', 'KeyC', 'c'], null, ['Act', 'Enter', 'Enter'], ['Wait', 'KeyF', 'f'], null, ['Get up', 'Space', ' ']],   // sat down: Wait lets the evening go by, on the couch
@@ -95,7 +95,7 @@ const GAMES = {
   aim: [null, null, ['Jump', 'Space', ' '], ['Change', 'Digit2', '2'], ['Steady', 'KeyQ', 'q'], ['Act', 'Enter', 'Enter'], ['Lower', 'KeyG', 'g'], ['Gallop', 'ShiftLeft', 'Shift'], ['Fire', 'KeyF', 'f']],   // something to shoot with up on a mount (mounted.js): a finger on the view aims, the stick still steers
   disc: [['Tilt ◀', 'KeyQ', 'q'], ['Tilt ▶', 'KeyE', 'e'], ['Fore / back', 'KeyR', 'r'], ['Step ◀', 'KeyZ', 'z'], ['Step ▶', 'KeyX', 'x'], ['Disc', 'KeyF', 'f'], SIP, DRAG, ['Throw', 'Space', ' ']],
   golf: [['Fine', 'KeyQ', 'q'], ['Preview', 'KeyF', 'f'], ['Center', 'KeyC', 'c'], null, null, null, SIP, DRAG, ['Hit', 'Space', ' ']],
-  kendama: [null, null, null, ['Inward', 'KeyQ', 'q'], ['Stall', 'KeyE', 'e'], ['Grip', 'KeyF', 'f'], null, ['Kenflip', 'KeyR', 'r'], ['Toss', 'Space', ' ']],   // Grip and Kenflip touch Toss: a juggle is Toss, Grip, Grip in half a second
+  kendama: [null, null, null, ['Inward', 'KeyQ', 'q'], ['Stall', 'KeyE', 'e'], ['Grip', 'KeyF', 'f'], ['Regrip', 'KeyX', 'x'], ['Kenflip', 'KeyR', 'r'], ['Toss', 'Space', ' ']],   // Grip and Kenflip touch Toss: a juggle is Toss, Grip, Grip in half a second
   film: [['Wide', 'KeyQ', 'q'], ['Long', 'KeyE', 'e'], ['Lens', 'KeyR', 'r'], ['Focus ◀', 'KeyZ', 'z'], ['Focus ▶', 'KeyX', 'x'], ['Auto', 'KeyF', 'f'], ['Lower', 'KeyU', 'u'], ['Higher', 'KeyO', 'o'], ['Rec', 'Space', ' ']],   // filming a rider on the kendama; watching, Rec stops it
   shoot: [null, null, null, ['Change', 'KeyF', 'f'], null, null, SIP, DRAG, ['Fire', 'Space', ' ']],
   club: [null, null, null, ['Change', 'KeyF', 'f'], ['Zoom', 'KeyR', 'r'], null, SIP, DRAG, ['Fire', 'Space', ' ']],   // the shooting club's ranges

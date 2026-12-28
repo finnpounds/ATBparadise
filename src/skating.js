@@ -17,11 +17,14 @@ const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const SAID = { grass: 'Off the pavement', wobble: 'Speed wobbles', hook: 'Hooked up', slip: 'Slipped out', kerb: 'Caught an edge', flip: 'Not round yet', slam: 'Too far down' };
 export const SKATE_BOARDS = Object.keys(BOARDS);
 
-export function createSkating({ scene, world, bike, bikeMesh, state, who, rumble, toast, save, volume = () => 0.7, did = () => {} }) {
+export function createSkating({ scene, world, bike, bikeMesh, state, who, rumble, toast, save, volume = () => 0.7, did = () => {}, can = () => ({}) }) {
   const ground = makeGround(world), lines = buildLines(1500), sound = createBoardSound(), tint = new THREE.Color();
   const sip = createSideHand(scene, { friends: false });      // a drink, a smoke or a bite, in the left hand (friends don't see you on a board yet)
   let b = null, rider = null, board = null, acc = 0, kick = 0, safe = null, sinceSafe = 0, said = '', saidFor = 0, parked = null, out = null, hand = null;
   const eye = new THREE.Vector3(), eyes = { updateMatrixWorld() {}, userData: { eye: { getWorldPosition: v => v.copy(eye) } } };
+  // The hoverboard and its push (can: { hover, boost }, what the board's small tree has unlocked and nothing holds): numbers are guesses.
+  const LIFT = 0.13, SHOVE = 5, FLAT_OUT = 20;                 // m over the ground; m/s² and up to m/s with ✕ held
+  const floating = () => !!can().hover;
   const flick = { back: 0, since: 9, scoop: 0, key: false };
 
   // The skater, as the rest of the game sees the bike.
@@ -37,11 +40,12 @@ export function createSkating({ scene, world, bike, bikeMesh, state, who, rumble
   const S = {
     on: () => !!b, board: () => b, ground, kinds: SKATE_BOARDS, name: k => BOARDS[k].name,
     // Is this somewhere a board rolls? Paved. Whether one is to be had here at all is mayBoard in crews.js.
-    rolls: (x, z) => ground.hard(x, z),
+    rolls: (x, z) => ground.hard(x, z) || floating() && world.surfaceAt(x, z) !== 'water', hovering: () => ground.lift > 0.01,
     start(kind = state.skate?.board, x = bike.x, z = bike.z, heading = bike.heading) {
       kind = BOARDS[kind] ? kind : 'park';
       (state.skate ??= { board: kind, tricks: 0, slides: 0, grinds: 0, top: 0 }).board = kind;
       parked = { x: bike.x, z: bike.z, heading: bike.heading };
+      ground.lift = floating() ? LIFT : 0;
       b = boardAt(ground, x, z, heading, 0, { board: kind, setup: setupOf(state, kind), goofy: !!state.skate.goofy });
       if (board) scene.remove(board); board = buildBoard(kind, b.setup); scene.add(board);
       if (!rider) rider = buildRider({ kit: { ...who().kit, head: 'pro-tec' }, look: who().look });
@@ -53,6 +57,8 @@ export function createSkating({ scene, world, bike, bikeMesh, state, who, rumble
     // Off it: the bike again, where you are (the board goes under your arm and the bike is wherever you are; nobody has to walk back for it).
     stop() {
       if (!b) return;
+      if (world.surfaceAt(b.x, b.z) === 'water') S.put(safe.x, safe.z, safe.h);        // hovering over it: you get off at the last dry ground
+      ground.lift = 0;
       write(); Object.assign(bike, { vx: 0, vy: 0, vz: 0, lean: 0, pitch: 0, steer: 0, grounded: true, y: world.height(b.x, b.z), heading: b.h });
       sound.update({ v: 0, tuck: 0, slide: 0, slip: 0, race: false, glove: 0, foot: 0, wobble: 0, down: false });
       scene.remove(rider); scene.remove(board); scene.remove(lines.mesh); rider = null;
@@ -95,6 +101,10 @@ export function createSkating({ scene, world, bike, bikeMesh, state, who, rumble
     frame(dt, input, pad) {
       bikeMesh().visible = false;
       const tricks = [], K = state.skate;
+      const C = can(), was = ground.lift;
+      ground.lift = clamp(was + (C.hover ? 1 : -1) * dt * 0.4, 0, LIFT);      // up off its wheels, or down onto them, in a third of a second
+      if (!b.air && !b.fall) b.alt += ground.lift - was;
+      if (C.boost && C.hover && input.push && !b.air && !b.fall && !b.rail && !b.out) { const v = speed(b), a = v > 0.5 ? b.chi : b.h; if (v < FLAT_OUT) { b.vx += Math.sin(a) * SHOVE * dt; b.vz += Math.cos(a) * SHOVE * dt; } S.shoving = true; } else S.shoving = false;
       acc = Math.min(acc + dt, 0.1);
       while (acc >= 1 / 120) {
         acc -= 1 / 120;
@@ -125,8 +135,8 @@ export function createSkating({ scene, world, bike, bikeMesh, state, who, rumble
       }
       // Into the water, or off the island: back to the last good pavement.
       const on = world.surfaceAt(b.x, b.z);
-      if (on === 'water' || Math.abs(b.x) > world.HALF - 4 || Math.abs(b.z) > world.HALF - 4) { S.put(safe.x, safe.z, safe.h); say('Back on the pavement', 2); }
-      else if ((sinceSafe += dt) > 0.5 && !b.air && !b.fall && !b.rail && ground.hard(b.x, b.z)) { sinceSafe = 0; safe = { x: b.x, z: b.z, h: b.h }; }
+      if (on === 'water' && !ground.lift || Math.abs(b.x) > world.HALF - 4 || Math.abs(b.z) > world.HALF - 4) { S.put(safe.x, safe.z, safe.h); say('Back on the pavement', 2); }
+      else if ((sinceSafe += dt) > 0.5 && !b.air && !b.fall && !b.rail && on !== 'water' && ground.hard(b.x, b.z)) { sinceSafe = 0; safe = { x: b.x, z: b.z, h: b.h }; }
       const v = speed(b); if (!b.fall && v > (K.top || 0)) K.top = Math.round(v * 10) / 10;
       if (saidFor > 0) saidFor -= dt;
       kick = Math.max(0, kick - 5 * dt);
@@ -145,20 +155,21 @@ export function createSkating({ scene, world, bike, bikeMesh, state, who, rumble
         const hard = b.fall || b.rail ? 0 : clamp((A.a - W.peak * 1.15) / 0.25, 0, 1) * clamp(Math.abs(A.slip) / 3, 0, 1);
         drag = Math.max(drag, hard); slip = Math.max(slip, Math.abs(A.slip));
         const z = (k ? -0.5 : 0.5) * b.kit.wheelbase, L = board.userData.look;
-        for (const side of [1, -1]) { const p = F.o.clone().addScaledVector(F.f, z).addScaledVector(F.l, side * L.track).addScaledVector(F.up, -L.deck + 0.006); marks.push([p.x, p.y, p.z, b.air ? 0 : hard]); }
+        for (const side of [1, -1]) { const p = F.o.clone().addScaledVector(F.f, z).addScaledVector(F.l, side * L.track).addScaledVector(F.up, -L.deck + 0.006); marks.push([p.x, p.y, p.z, b.air || ground.lift ? 0 : hard]); }
       });
       lines.lay(marks, tint.setHex(thaneOf(b)).lerp(new THREE.Color(0xffffff), 0.35));
       sound.volume(volume());
-      sound.update({ v: b.air ? 0 : b.rail ? v * 0.5 : v, tuck: b.tuck, slide: b.rail ? 0.6 : drag, slip: b.rail ? v : slip, race: false, glove: out.gloveDown, foot: b.foot, wobble: b.shake, down: !!b.fall });
+      board.userData.hover(ground.lift / LIFT);
+      sound.update({ v: b.air || ground.lift ? 0 : b.rail ? v * 0.5 : v, tuck: b.tuck, slide: b.rail ? 0.6 : drag, slip: b.rail ? v : slip, race: false, glove: out.gloveDown, foot: b.foot, wobble: b.shake, down: !!b.fall });
       return { drag, slip };
     },
     // What the trucks and wheels say to the hands.
     hands(pad, feel) { const v = speed(b); rumble(pad, Math.max(kick, b.shake > 0.25 ? 0.25 + 0.6 * b.shake : 0, b.fall ? 0.35 * Math.min(1, v / 6) : 0), Math.max(feel.drag * (0.3 + 0.5 * Math.min(1, feel.slip / 10)), b.rail ? 0.35 : 0, 0.12 * b.foot * Math.min(1, v / 4), 0.5 * kick), 60); },
     words() {
-      const doing = saidFor > 0 ? said : b.fall ? 'down!' : b.rail ? `${b.across ? 'boardslide' : '50-50'} ${US.feet(b.rail.run)}` : b.air ? 'air' : b.out ? 'slide' : b.tuck > 0.5 ? 'tuck' : b.foot > 0.3 ? 'foot down' : b.shake > 0.3 ? 'wobbles!' : '';
+      const doing = saidFor > 0 ? said : b.fall ? 'down!' : b.rail ? `${b.across ? 'boardslide' : '50-50'} ${US.feet(b.rail.run)}` : b.air ? 'air' : b.out ? 'slide' : b.tuck > 0.5 ? 'tuck' : b.foot > 0.3 ? 'foot down' : S.shoving ? 'flying' : ground.lift ? 'hovering' : b.shake > 0.3 ? 'wobbles!' : '';
       return [BOARDS[b.kind].name.toLowerCase(), doing].filter(Boolean).join(' · ');
     },
-    still: () => !b.air && !b.rail && !b.fall && speed(b) < 2.5,
+    shoving: false, still: () => !b.air && !b.rail && !b.fall && speed(b) < 2.5,
   };
   return S;
 }

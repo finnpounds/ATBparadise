@@ -1,5 +1,7 @@
 // The things to do besides on the islands of Story mode, drawn and played (docs/story-mode.md, "If you like"). Which there are and when is sidelist.js; every word is in words.js (SIDE). They run beside whatever free stretch
 // the story is in (kit.js yours()), and are there again in the next one, as far on as you left them. Each is one plain thing to do, and what you did is seen to have worked.
+import { sprout } from './sprout.js';
+import { hold } from '../thingtrees.js';
 import * as THREE from 'three';
 import { solid, B, C } from '../second/solid.js';
 import { paper, table } from '../owners/things.js';
@@ -77,9 +79,9 @@ export function besides(D) {
       for (let tries = s.tries ?? 0; ;) {
         if (!s.done) now[q.id] = { title: W.name, note: W.note, at: home };
         yield* D.taken(there, tries || s.done ? W.again : W.take, 5); if (!tries && !s.done) yield* chat(null, W.ask); s.told = 1; follow(q.id); aim(q, W.goal, end);
-        for (const w of W.count) { kit.murmur('Pim', w); S.say(w, 0.9); sound.tone({ type: 'sine', freq: w === W.count.at(-1) ? 880 : 440, len: 0.3, vol: 0.07 }); yield* S.wait(0.85); }
+        hold(true); for (const w of W.count) { kit.murmur('Pim', w); S.say(w, 0.9); sound.tone({ type: 'sine', freq: w === W.count.at(-1) ? 880 : 440, len: 0.3, vol: 0.07 }); yield* S.wait(0.85); }
         kid.top = Math.max(4.6, 6.4 - tries * 0.6); kid.hold = false; let won = null; while (won === null) { yield; if (far(end.x, end.z) < 7) won = true; else if (Math.hypot(kid.x - end.x, kid.z - end.z) < 3) won = false; else if (far(kid.x, kid.z) > 160) won = false; }
-        s.tries = ++tries; sound.bell(3000); for (let w = 0; won && !kid.stopped && w < 6;) w += yield;
+        hold(false); s.tries = ++tries; sound.bell(3000); for (let w = 0; won && !kid.stopped && w < 6;) w += yield;
         if (won) { yield* chat(null, s.done ? W.done.slice(0, 1) : W.done); yield* finish(q, W); } else yield* chat(null, W.lost); unfollow(q.id); delete now[q.id]; keep();
         kid.go([...way].reverse(), { v: 5.4 }); if (!s.done) now[q.id] = { title: W.name, note: W.note, at: home }; while (!kid.stopped) yield; line();
       }
@@ -126,9 +128,9 @@ export function besides(D) {
       const s = all[q.id], dee = who('Dee', [q.at[0] + 2.6, q.at[1] + 1.2, q.at[2]]), [x, z] = q.at, end = { x: q.end[0], z: q.end[1] }; yield* meet(q, W, dee, W.ask(clock(q.secs))); S.say(W.go, 3);
       S.later(() => tally()); if (!s.done) S.par(function* () { for (;;) { yield* D.taken(spot(dee), W.take, 3.4); yield* chat(dee, s.done ? W.after : [W.ask(clock(q.secs))[0], W.go]); } }());
       while (!s.done) {
-        aim(q, W.name, { x, z }); while (far(x, z) > 12) yield; while (far(x, z) <= 14) yield; aim(q, W.goal, end); let t = 0, over = null;
+        aim(q, W.name, { x, z }); while (far(x, z) > 12) yield; while (far(x, z) <= 14) yield; aim(q, W.goal, end); hold(true); let t = 0, over = null;
         while (over === null) { t += yield; tally(`<b style="font-size:1.5em">${clock(t)}</b><br>Dee ${clock(q.secs)}`); if (far(end.x, end.z) < 9) over = t <= q.secs; else if (far(x, z) < 8 && t > 4 || t > q.secs * 2) over = 'again'; }
-        tally(); if (over === true) { chime(784); yield* chat(null, W.done(clock(t))); yield* finish(q, W); } else if (over === false || t > q.secs) { S.say(W.over, 3); yield* S.wait(1); }
+        hold(false); tally(); if (over === true) { chime(784); yield* chat(null, W.done(clock(t))); yield* finish(q, W); } else if (over === false || t > q.secs) { S.say(W.over, 3); yield* S.wait(1); }
       }
       yield* linger(dee, W);
     },
@@ -222,7 +224,7 @@ export function besides(D) {
   const strung = function* () { const seen = new Set(hung(MAP_ID, state, noted)); for (;;) { const l = hung(MAP_ID, state, noted), id = l.find(k => !seen.has(k)); if (id) { seen.add(id); const n = l.length; yield* S.wait(0.6); yield* hush(); S.say(SIDE.strung(SIDE[id]?.thing ?? SIDE.lent[id], n, n < THREE_OF ? THREE_OF : NINE[MAP_ID].length), 5); keep(); yield* S.wait(2); } yield* S.wait(0.5); } };
   const going = new Set();
   S.par((function* () {
-    while (!S.quiet) yield; if (MAP_ID === 'tutorial') shelf(D, all); S.par(news()); if (NINE[MAP_ID]) S.par(strung());
+    while (!S.quiet) yield; if (MAP_ID === 'tutorial') shelf(D, all); S.par(news()); S.par(sprout(D, { hush, keep, part: c.part })); if (NINE[MAP_ID]) S.par(strung());
     for (;;) { for (const q of list) if (!going.has(q.id) && (all[q.id]?.done ? q.open(c) && wordsOf(q) !== 'sketches' : q.open(c))) { going.add(q.id); all[q.id] ??= {}; S.par(RUN[q.id](q, SIDE[wordsOf(q)])); } yield* S.wait(1); }
   })());
   D.sideJobs = () => Object.entries(now).map(([id, o]) => ({ id: `side:${id}`, group: NINE[MAP_ID]?.includes(id) ? SIDE.nine : SIDE.group, title: o.title, note: o.note, at: o.at }));
