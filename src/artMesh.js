@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { Kit } from './publicMesh.js';
 import { person, live } from './artFigures.js';
 import { BUILD } from './artWorks.js';
+import { signFor, twoParts } from './artSign.js';
 import { LIT } from './artStone.js';
 import { polish, createMirrors } from './artMirror.js';
 
@@ -37,8 +38,8 @@ export function createArtMesh({ scene, all, layer, mirror }) {
   function makeNear(q) {
     const { o } = q, K = new Kit(3), G = new THREE.Group(), w = o.by === 'Ndidi' ? 1 : o.by === 'Magnus' ? 2 : 0;
     if (o.bench) { const b = o.bench, y = b.y - 0.45 - o.y; K.in(...rel(o, b.x, y, b.z), b.a - o.a, () => { if (w === 1) { K.in(-0.95, 0.23, 0, Math.PI / 2, () => K.lathe([[0, 0], [0.2, 0.01], [0.23, 0.1], [0.21, 1.8], [0, 1.9]], 9, 0x86694a), Math.PI / 2); } else { const c = w === 2 ? 0x97948b : 0x9b7d58; for (const u of [-0.62, 0.62]) K.box(u - 0.12, -0.2, -0.17, u + 0.12, 0.38, 0.17, 0x8b8880); K.box(-0.95, 0.38, -0.22, 0.95, 0.45, 0.22, c, { skip: '' }); } }); }
-    if (o.plate) { const p = o.plate; K.in(...rel(o, p.x, p.y - o.y, p.z), p.a - o.a + (o.bench ? Math.PI : 0), () => { K.rod([0, -0.15, 0], [0, 0.92, 0], 0.025, 0x4b5155, 5); K.in(0, 0.96, 0, 0, () => { K.box(-0.34, -0.13, -0.02, 0.34, 0.13, 0, 0x4b5155, { skip: '' }); K.in(0, 0, 0.004, 0, () => K.sign(`${o.n}\n${o.by}`, 0.66, 0.24, { bg: 0xe9e4d6, fg: '#2b2a27', line: false })); }, -0.6); }); }
-    if (K.p.length) G.add(K.finish()); G.position.set(o.x, o.y, o.z); G.rotation.y = o.a; q.near = G; q.nearKit = G.children[0]; scene.add(G);
+    if (o.plate) { const p = o.plate, S = signFor({ title: o.n, by: o.by, ...twoParts(o.K.what) }); S.position.set(...rel(o, p.x, p.y - o.y, p.z)); S.rotation.y = p.a - o.a + (o.bench ? Math.PI : 0); G.add(S); }
+    if (K.p.length) G.add(q.nearKit = K.finish()); G.position.set(o.x, o.y, o.z); G.rotation.y = o.a; q.near = G; scene.add(G);
   }
   const rel = (o, x, y, z) => { const s = sin(o.a), c = cos(o.a), dx = x - o.x, dz = z - o.z; return [dx * c - dz * s, y, dx * s + dz * c]; };
   let t = 0;

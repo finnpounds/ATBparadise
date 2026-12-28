@@ -26,6 +26,7 @@ The first set (moving arms, bent plates, stick nests) was thrown out the same mo
 - **From where you stand:** `stand` (boards that close up into a sun over the sea from the bench), `both` (red one way, blue the other), `skyline` (a dry stone wall whose top is the hills behind it, from the bench: worked out from the land in `layArt`).
 - **Small bronzes:** `jacket`, `bather`, `camp`, `climb`. And `poise`, the balanced stones.
 - **People who like art** (`LOOKERS`): seventeen lots of them go round the islands, one on each every day, and Hester is always on The Big Ring. They sit, sketch, stand or argue at a piece, another one every two hours or so, and only move while you are away.
+- **The sign** (Finn, 2026-12-28: "the art installations should have little signs"): `signFor` in `src/artSign.js`, 20 inches wide on a low post, tipped back: title, maker, what it is made of, one short line (from the kind's `what`, split at its first full stop). The light rooms use the same one. Drawn within 75 m only.
 - Reading a plate the first time pays one cap (`quest(1)`) and puts the piece on the big map; `state.art` keeps it, with the rider. Nothing asks for them or is locked behind them.
 
 ## Where they stand
