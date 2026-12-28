@@ -28,7 +28,7 @@ export function listing(state) {
     const id = colourway(slot, part.id, shade * 97), condition = wear < 0.3 ? 1 : Math.round((0.45 + 0.5 * roll()) * 100) / 100, own = part.id in state.owned[slot] || id in state.owned[slot];
     if (own || coming.some(o => o.slot === slot && o.id === id)) continue;
     const p = PARTS[slot].find(q => q.id === id), kind = condition === 1 ? 'new' : condition > 0.7 ? 'good' : 'worn';
-    out.push({ slot, id, condition, name: title(p), price: Math.max(1, Math.round(price(slot, condition) * MARK)) + POSTAGE, blurb: BLURB[kind][Math.floor(line * 4)], fits: why(slot, p, state.build) });
+    out.push({ slot, id, condition, name: title(p), price: Math.max(1, Math.round(price(slot, condition, id) * MARK)) + POSTAGE, blurb: BLURB[kind][Math.floor(line * 4)], fits: why(slot, p, state.build) });
   }
   return out;
 }
