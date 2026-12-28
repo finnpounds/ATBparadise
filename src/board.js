@@ -190,7 +190,12 @@ const shape = (x, v) => { const m = MID - CALM * clamp((v - 9) / 14, 0, 1); retu
 const AUTO = 1.1;
 const WET = 0.38;                 // how much of their hold the wheels lose on a wet patch (guess: wet urethane on asphalt loses a third to a half)
 const HOOK = 1;                    // (a guess)
-const KEEP = 0.3, INTO = -1;     // a slide's own turning with the lean stick centred; which way the lean stick counts as into it                                    // the computer rider reckons its line as it did when right over was 1.1 times the grip
+// Finn, 2026-12-28: "the hookups out of slides should chill out a bit, they change your direction too much a little". A bite took your way all the way round
+// to the nose (32 degrees of deck was a 50 degree change of direction at 107 degrees a second): now NOSE of the way. And with the lean stick centred a slide keeps
+// 0.15 of its own turning, not 0.3: let go, it swung you 11 to 16 degrees.
+const NOSE = 0.4;
+const SCRUB = 0.45;
+const KEEP = 0.15, INTO = -1;     // a slide's own turning with the lean stick centred; which way the lean stick counts as into it                                    // the computer rider reckons its line as it did when right over was 1.1 times the grip
 const BITE = 42 * D;                                 // the steepest a slide can be and still be carved out of by letting go (guess)
 const CALM = 0.27;                                   // how much of the stick's middle is taken away by 50 mph (guess)
 const PUMP = 0.8;                                    // how much of that work reaches the wheels (guess)
@@ -347,7 +352,7 @@ function sub(b, i, dt, hill, feel) {
   // Let go while you are still steering the way the nose points, and the wheels bite: the slide ends there and the board carries you off along its
   // nose, a carve out of it. (The skis do the same; Finn, 2026-12-27: "sliding control and grip/slip stuff being fun and intuitive is crucial".) Only
   // from a drift's angle: let go square across and steering does not save you from having to bring it back.
-  else if (b.slideOn && b.out && Math.abs(i.lean) > 0.35 && Math.sign(i.lean) * (sw ? -1 : 1) === Math.sign(wrap(beta - b.base)) && Math.abs(wrap(beta - b.base)) > 8 * D && Math.abs(wrap(beta - b.base)) < BITE) { b.bite = b.h; b.round = false; b.home = b.base; b.with = 0.7; b.events.push({ bite: true }); }
+  else if (b.slideOn && b.out && Math.abs(i.lean) > 0.35 && Math.sign(i.lean) * (sw ? -1 : 1) === Math.sign(wrap(beta - b.base)) && Math.abs(wrap(beta - b.base)) > 8 * D && Math.abs(wrap(beta - b.base)) < BITE) { b.bite = b.h - (1 - NOSE) * wrap(beta - b.base); b.round = false; b.home = b.base; b.with = 0.7; b.events.push({ bite: true }); }
   else if (b.slideOn && b.out) { b.round = Math.abs(wrap(beta - b.base)) > 90 * D || (b.most > 0.9 && less0(b, i) > 0.5); b.home = b.round ? wrap(b.base + Math.PI) : b.base; b.with = less0(b, i) > 0.5 && !b.round ? 0 : 0.4; }
   b.slideOn = want;
   // Bringing it back is the half that takes learning. Ease the stick home and you are with the board all the way to where it hooks up; let it snap
@@ -436,12 +441,16 @@ function sub(b, i, dt, hill, feel) {
   // that turns your way is kept by how far you lean into the slide: KEEP of it with the lean stick centred, all of it at six tenths over. (A game's rule: guess.)
   // What throws you (below) is still judged on all of the wheels' push.
   let lineX = 0, lineZ = 0;
-  if (b.out && !b.bite && v > 2 && !b.air && !offRoad) {
-    const nx = -b.vz / v, nz = b.vx / v, across = Fx * nx + Fz * nz, drop = 1 - (KEEP + (1 - KEEP) * clamp(INTO * Math.sign(across) * i.lean / 0.6, 0, 1));
+  if (b.out && v > 2 && !b.air && !offRoad) {
+    const nx = -b.vz / v, nz = b.vx / v, across = Fx * nx + Fz * nz, drop = b.bite != null ? 0 : 1 - (KEEP + (1 - KEEP) * clamp(INTO * Math.sign(across) * i.lean / 0.6, 0, 1));   // (a bite keeps all of it, up to the limit below)
     // And a slide never swings your way round faster than HOOK times the lean stick's fastest turn (2026-12-28): slowed to 10 mph, the wheels coming back
     // into line threw the path round at 129 degrees a second for a third of a second, every hook-up out of a hairpin slide.
     const kept = Math.abs(across) * (1 - drop) / B.mass, most = HOOK * B.round * v, cut = kept > most ? 1 - (1 - drop) * most / kept : drop;
     lineX = across * nx * cut / B.mass; lineZ = across * nz * cut / B.mass;
+    // What a slide takes off your speed, by how far round the deck is (Finn, 2026-12-28: "the slides feel like they slow you down too much"): SCRUB of the
+    // wheels' drag with the deck barely out, all of it from 75 degrees, so a drift is a line change and square across is still the brake. (A game's rule: guess.)
+    const along = (Fx * b.vx + Fz * b.vz) / v, off = Math.abs(Math.sin(wrap(b.h - b.chi))), less = along < 0 ? (1 - SCRUB) * (1 - clamp(off / Math.sin(75 * D), 0, 1) ** 2) : 0;
+    lineX += along * b.vx / v * less / B.mass; lineZ += along * b.vz / v * less / B.mass;
   }
   if (offRoad) { Fx *= 0.35; Fz *= 0.35; torque *= 0.35; }
   if (b.air) Fx = Fz = torque = 0;                                 // nothing to push on
@@ -533,7 +542,7 @@ export function autopilot(b, hill, skill = 0.7) {
     out.lean = Math.sign(out.lean) * x;
   }
   // Slide if the air alone will not get the speed off in time, glove down; then ease the stick home, as it has to be.
-  const sliding = W.slide * G * 0.8, was = b.ai || 0;
+  const sliding = W.slide * G * 0.7   /* (0.8 until small slides scrubbed less, 2026-12-28) */, was = b.ai || 0;
   let slide = 0;
   if (Math.abs(was) > 0.02 ? need > 0.8 : need > sliding * ST && v > 6.5) slide = (Math.sign(was) || bend || Math.sign(tight) || 1) * Math.min(AMP, Math.abs(was) + 5 / 60);
   else if (Math.abs(was) > 0.02) slide = Math.sign(was) * Math.max(0, Math.abs(was) - EASE / 60);

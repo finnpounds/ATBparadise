@@ -152,3 +152,27 @@ Finn, 2026-12-28, a fourth time: "longboarding feels too twitchy, but the body m
   second limit after a slide; its older lines for the stick were moved from 12 and 18 mph to 21 and 22, where the stick is still a g.
 - **Guesses, unfelt:** `round` and `HOOK`, and whether this was the twitch he meant. Not touched: how fast the deck follows the stick (0.45 to 0.9 s to
   nine tenths), which at 40 mph is slow enough that a rider could over-correct and weave. If he says it is at speed, look there next.
+
+## The longboard: calmer hook-ups, slides that keep more speed (2026-12-28)
+
+Finn, having ridden the build from before the entry above went live: "the downhill topmount still handles a little twitchy and the hookups out of slides
+should chill out a bit, they change your direction too much a little"; "the localhost copy feels pretty great honestly"; "you should keep more speed on
+the roads on the board too, like the slides feel like they slow you down too much and the straightaways are often too long". Small touches, then.
+
+- **Hook-ups**, downhill board from 30 mph, a slide held a second and let go; how far your direction turns from letting go until the wheels have gripped:
+  - lean stick centred: 7 to 12 degrees (it was 11 to 16). A centred slide keeps 0.15 of its own turning, not 0.3 (`KEEP`), so R2 at 0.4 for a second
+    with the stick centred turns your way 5 degrees where it was 10.
+  - a small slide let go while steering with the nose (the bite): 24 to 31 degrees at no more than 60 a second (it was 50 to 58 at 107). The bite now
+    takes your way `NOSE` 0.4 of the way round to the nose, not all of it, and is held to the same fastest turn as everything else.
+  - a big slide with the lean held: 29 to 43 degrees (37 to 43 before the entry above, or it never stopped turning). That is the lean stick's own turn
+    for those 0.8 s, not the hook-up. Lowering `HOOK` to 0.7 was tried: the wheels took twice as long to grip and it turned further. Left at 1.
+- **Speed kept.** What a slide takes off is cut by how far round the deck is: `SCRUB` 0.45 of the wheels' drag with the deck barely out, all of it from 75
+  degrees. A second of slide from 30 mph: 20 degrees takes 5 mph (was 7), 34 takes 7 (was 10), 49 takes 9 (was 12), 72 takes 13 (was 14); square across
+  is as it was. The computer rider reckons its slides at 0.7 of the wheels' slide grip, not 0.8, or it ran to within 5 inches of the white line.
+- **The twitch on the downhill board at speed: nothing found.** At 25, 40 and 50 mph it and the Cruiser answer a step, a flick and a left-right of the
+  stick within a tenth of each other; a full flick at 40 mph moves you 4 ft sideways and turns you 3 degrees. Slow, before the entry above, it was the
+  livelier of the two (183 degrees a second at 8 mph), which may be what he felt. Nothing changed for it here.
+- Not done: Kingpin Pass's straights (150 and 170 m, about 7 s each). The skate island is laid from the same list of stretches, so shortening them
+  moves its land. Top speeds are unchanged: tucked 57 mph on 10%, 71 on 15%, 83 on 20%; stood up 33, 41, 48.
+- All guesses, unfelt: `NOSE`, `SCRUB`, the new `KEEP`.
+

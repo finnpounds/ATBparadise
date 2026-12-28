@@ -28,5 +28,5 @@ export const shelf = (done, cup, far = []) => done.some(id => CUPS[id]) ? [EXTRA
 // Two islands have an order called `light`: The Big Ring's cup goes by `point`.
 export const cupOf = (map, id) => map === 'fourwinds' && id === 'light' ? 'point' : id;
 export function bringCups(state, has, map) {
-  for (const id of state.work?.done ?? []) { const c = cupOf(map, id); if (CUPS[c] && has(id) && !state.cups?.includes(c)) (state.cups ??= []).push(c); }
+  for (const id of (state.work?.open ? state.workWas : state.work)?.done ?? []) { const c = cupOf(map, id); if (CUPS[c] && has(id) && !state.cups?.includes(c)) (state.cups ??= []).push(c); }
 }
