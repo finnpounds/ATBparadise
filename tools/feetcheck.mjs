@@ -16,10 +16,10 @@ export async function checkFeet(say = () => {}) {
   // What is done, and which foot is off the deck in it.
   const moves = { riding: () => ({}), carving: t => ({ lean: 0.8 * Math.sin(2 * t) }), sliding: t => t % 3 > 1 && t % 3 < 1.8 ? { slide: 0.6, lean: 0.5 } : {}, 'a tuck': t => ({ tuck: t > 0.5 ? 1 : 0 }), 'a manual': t => ({ press: t > 0.5 ? -1 : 0 }), 'an ollie': t => ({ crouch: t % 2 > 1 && t % 2 < 1.4 ? 1 : 0, pop: Math.abs(t % 2 - 1.4) < 0.009 }), pushing: t => ({ push: t % 6 < 4 }) };
   for (const kind of ['downhill', 'cruiser', 'park']) for (const [name, plan] of Object.entries(moves)) {
-    const b = newBoard(flat, 0, name === 'pushing' ? 0 : 9, { board: kind }), board = buildBoard(kind), rider = buildRider(null), v = new T.Vector3(); let sunk = 0, off = 0, slip = 0, jump = 0, last = null;
+    const b = newBoard(flat, 0, name === 'pushing' ? 0 : 9, { board: kind }), board = buildBoard(kind), rider = buildRider(null), v = new T.Vector3(); let arm = 0, held = null, sunk = 0, off = 0, slip = 0, jump = 0, last = null;
     for (let f = 0; f < 420; f++) {
       step(b, { ...NONE, ...plan(f * DT) }, DT, flat); b.events.length = 0; poseAll(rider, board, b, flat, DT);
-      if (f < 20 || b.fall || rider.userData.look.down > 0.01) { last = null; continue; }
+      if (f < 20 || b.fall || rider.userData.look.down > 0.01) { last = held = null; continue; }
       board.updateMatrixWorld(true); rider.updateMatrixWorld(true); const inv = board.matrixWorld.clone().invert();
       const now = rider.userData.limbs.map(l => [0.13, -0.06].map(z => l.shoe.localToWorld(v.set(0, 0, z)).applyMatrix4(inv).clone()));   // the ball and the heel, as the deck sees them
       now.forEach(([ball, heel], i) => {
@@ -28,9 +28,11 @@ export async function checkFeet(say = () => {}) {
         if (!b.air) { sunk = Math.max(sunk, -Math.min(ball.y, heel.y)); off = Math.max(off, ball.y); }
         if (last) slip = Math.max(slip, Math.hypot(ball.x - last[i][0].x, ball.z - last[i][0].z));
       });
+      const hands = rider.userData.limbs.map(l => l.hand.position.clone().applyMatrix4(inv)); if (held && !b.air) hands.forEach((h, i) => { arm = Math.max(arm, h.distanceTo(held[i])); }); held = hands;
       last = now;
     }
-    say(`${kind}, ${name}: soles ${(sunk * IN).toFixed(1)} in into the deck, ${(off * IN).toFixed(1)} off it, slipping ${(slip * IN).toFixed(2)} a frame; the quickest foot ${(jump * IN).toFixed(1)}`);
+    say(`${kind}, ${name}: soles ${(sunk * IN).toFixed(1)} in into the deck, ${(off * IN).toFixed(1)} off it, slipping ${(slip * IN).toFixed(2)} a frame; the quickest foot ${(jump * IN).toFixed(1)}, hand ${(arm * IN).toFixed(1)}`);
+    if (arm * IN > 6) bad.push(`${kind}, ${name}: a hand moves ${(arm * IN).toFixed(1)} in in one frame`);
     // The back foot steps to the tail for a pop or a manual, and turns on its ball in a push. In a tuck it is up on its toes.
     if (sunk * IN > 0.3 || off * IN > 3 || slip * IN > (name === 'a manual' || name === 'an ollie' ? 0.9 : 0.25) || jump * IN > 8) bad.push(`${kind}, ${name}: a foot is ${(sunk * IN).toFixed(1)} in into the deck, ${(off * IN).toFixed(1)} off it, slips ${(slip * IN).toFixed(2)} and jumps ${(jump * IN).toFixed(1)}`);
   }
