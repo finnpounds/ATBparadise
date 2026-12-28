@@ -885,7 +885,7 @@ void main() {
   // Puddles (trailfx.js lays them): still little mirrors. Each shows the sky (its colours, heaps or a grey deck of cloud, the sun's or
   // moon's glint), broken up by the crowns overhead in the woods (`wood`), with the ground showing through, dark and wet, where you
   // look down into it. Rain puts rings on it. `rim` is 0 in the middle, 1 at the edge; they shrink to their middles as they dry.
-  const puddleU = { ...waterU, fill: { value: 0 }, rain: { value: 0 }, time: { value: 0 }, heapCol: cloudU.top, heapAmt: { value: 0 }, beyond: { value: new THREE.Vector4( 0, 0, 0, 0 ) }, beyondGold: { value: 0 }, beyondLeaf: { value: new THREE.Vector3( 0.62, 0.3, 0.05 ) },   // the sky of the other side, and how much of it a puddle has; and whether its leaves have turned (Standing Water)
+  const puddleU = { ...waterU, fill: { value: 0 }, rain: { value: 0 }, time: { value: 0 }, heapCol: cloudU.top, heapAmt: { value: 0 }, beyond: { value: new THREE.Vector4( 0, 0, 0, 0 ) }, beyondGold: { value: 0 }, brim: { value: 0 }, beyondLeaf: { value: new THREE.Vector3( 0.62, 0.3, 0.05 ) },   // the sky of the other side, and how much of it a puddle has; and whether its leaves have turned (Standing Water)
     deckPale: deckU.pale, deckDark: deckU.dark, deckAmt: { value: 0 }, leafCol: { value: new THREE.Color() }, crowns: { value: 1 },
     wakes: { value: Array.from({ length: 10 }, () => new THREE.Vector4(0, 0, 1, 0)) } };   // the tyres' rings (trailfx.js): x, z, age 0 to 1, strength
   const puddle = new THREE.ShaderMaterial({
@@ -906,7 +906,7 @@ void main() {
     fragmentShader: `#include <common>
 #include <fog_pars_fragment>
 uniform vec3 zenith, horizon, glintDir, glintCol, heapCol, deckPale, deckDark, leafCol, fire;
-uniform float ripple, fill, rain, time, heapAmt, deckAmt, crowns, beyondGold;
+uniform float ripple, fill, rain, time, heapAmt, deckAmt, crowns, beyondGold, brim;
 uniform vec3 beyondLeaf;
 uniform vec4 beyond;
 uniform vec2 drift;
@@ -953,7 +953,7 @@ void main() {
 	sky += fire * smoothstep( 0.04, 0.3, r.y ) * ( 0.4 + lump );
 	float g = max( dot( r, glintDir ), 0.0 );
 	sky += glintCol * wlShade() * ( 6.0 * pow( g, 600.0 ) + 0.35 * pow( g, 60.0 ) );
-	sky = mix( sky, beyond.rgb * ( 1.25 - 0.55 * smoothstep( 0.0, 0.8, r.y ) ) + 0.35 * min( 1.0, 8.0 * beyond.b ) * smoothstep( 0.55, 0.8, lump ), beyond.a );   // (its clouds are dark on a night over there)
+	sky = mix( sky, beyond.rgb * ( 1.25 - 0.55 * smoothstep( 0.0, 0.8, r.y ) ) + 0.35 * min( 1.0, 8.0 * beyond.b ) * smoothstep( 0.55, 0.8, lump ) * ( 1.0 - brim ), beyond.a );   // (its clouds are dark on a night over there)
 	vec3 open = sky;
 	// Crowns overhead, 6 m up: they slide over the water as you pass, low down more of them than straight up.
 	vec2 crown = vW.xz + up * 6.0;
@@ -968,6 +968,7 @@ void main() {
 	}
 	#endif
 	float shine = clamp( 0.34 + 0.8 * pow( 1.0 - max( dot( - v, n ), 0.0 ), 4.0 ), 0.0, 1.0 );
+	shine = mix( shine, 1.0, brim );       // (a story's: how much more of a mirror it is than water is, looking down into it. year/flood.js)
 	gl_FragColor = vec4( sky, 1.0 );
 	#include <tonemapping_fragment>
 	#include <colorspace_fragment>

@@ -27,6 +27,7 @@ const SPOTS = {
 };
 
 import * as THREE from 'three';
+import { HYGGE, PANE as ROOMS, paneAt, hash } from './hygge.js';
 
 // ---- the builder ----
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -43,8 +44,8 @@ const glowing = (more = {}) => {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, ...more });
   m.onBeforeCompile = function (shader, renderer) {
     THREE.Material.prototype.onBeforeCompile.call(this, shader, renderer);          // sky.js gives every material the light there
-    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 glow;\nvarying vec3 vGlow;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = glow;');
-    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vGlow;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vGlow * 1.6;');
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 glow;\nvarying vec3 vGlow;\n' + ROOMS.vertex).replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = glow;' + ROOMS.set); Object.assign(shader.uniforms, HYGGE);
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vGlow;\n' + ROOMS.fragment).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nvec3 hyLit = vGlow * 1.6; if (vPaneIs.x > 0.5 && vGlow.r > 0.03 && vGlow.b < 0.5 * vGlow.r && vGlow.b > 0.13 * vGlow.r) hyLit = hyRoom(vPaneAt, vPaneIs) * vGlow.r * 1.7; totalEmissiveRadiance += hyLit;');      // lamplight is a room with a lamp in it (hygge.js); a screen, a candle or a story's own light stays as it was
   };
   m.customProgramCacheKey = () => 'house-glow';
   m.dispose = () => {};                                // shared by every house
@@ -344,6 +345,12 @@ export class Kit {
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.setAttribute('glow', new THREE.BufferAttribute(glow, 3, true));
     const mesh = new THREE.Mesh(geo, walls()), g = new THREE.Group(); mesh.castShadow = cast; mesh.receiveShadow = true; g.add(mesh); g.userData.doors = this.doors;
     mesh.onBeforeShadow = () => { geo.drawRange.count = solid; }; mesh.onAfterShadow = () => { geo.drawRange.count = Infinity; };
+    if (this.windows.some(w => w.src[0]?.to > w.src[0]?.from)) {
+      const pane = new Uint16Array(n * 4);
+      for (const w of this.windows) { const s = w.src[0]; if (!s || !w.w || !w.h) continue; const c = Math.cos(w.face), q = -Math.sin(w.face), seed = Math.floor(hash(w.x + w.y * 3.1 + n * 0.013, w.z) * 250);
+        for (let i = s.from; i < s.to; i++) pane.set(paneAt(((pos[i * 3] - w.x) * c + (pos[i * 3 + 2] - w.z) * q) / w.w + 0.5, (pos[i * 3 + 1] - w.y) / w.h + 0.5, w.w, w.h, seed), i * 4); }
+      geo.setAttribute('pane', new THREE.BufferAttribute(pane, 4));
+    }
     const lamps = this.lamps ?? [], own = new Uint8Array(n);
     for (const s of [...lamps, ...this.windows.flatMap(w => w.src)]) own.fill(1, s.from, s.to);
     // What a source throws on the corners near it: [corner, r, g, b] four at a time, the corner's own colour already in it.
