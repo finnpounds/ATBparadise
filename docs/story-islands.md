@@ -10,7 +10,7 @@ What holds for all of Story mode is in [story-mode.md](story-mode.md), the water
 - `home`: back through both, and both of them are smaller than when you came. `lift`: the 4:10 pulls the ball up. `down`: the long road at dusk with four friends, who keep up with you however fast you go. `after`: the fair, open, to wander; `END` says what isn't built.
 - **Nine things to do, any three for the next train** (`fairjobs.js`; the tins are `snowjobs.js`'s cans with discs). They ride on the discs, the arches and the long road that were there already. The kendama is still not lent (Finn hasn't said the feel is right).
 - People up high (Wim in the judge's chair, Mo on the lift) are put there with `F.y`; `F.want.y` is overwritten every frame.
-- Every main scene looked at in pictures and all nine jobs done by a bot. Not tried: a real controller, a phone, the sound, the frame rate with the whole fair up. All the words are Claude's.
+- Every main scene looked at in pictures and all nine jobs done by a bot. The square with the whole fair up is 410 to 480 draw calls and 1.3 million triangles, no more than a steady ride on Four Winds. Not tried: a real controller, a phone, the sound. All the words are Claude's.
 
 **May: the fair on High Flange** (Claude, 2026-12-28, on Finn's "yes. keep going", "keep churning on the story" and "I don't want anything rushed"; not yet played by Finn)
 - Parts `may` (the train), `twice` (chapter six of the book, `twice.js`), `hub` (the station) and `fair` (`fair.js`, nine scenes). `april.after` sends you to the train.
@@ -20,4 +20,4 @@ What holds for all of Story mode is in [story-mode.md](story-mode.md), the water
 - `home`: back through both, each smaller than when you came. `lift`: the 4:10 pulls the ball up. `down`: the long road at dusk with four friends, who keep up however fast you go. `after`: the fair, open, to wander; `END` says what isn't built.
 - **Nine things to do, any three for the next train** (`fairjobs.js`; the tins are `snowjobs.js`'s cans with discs), on the discs, arches and long road that were there already. The kendama is still not lent (Finn hasn't said the feel is right).
 - People up high (Wim in the judge's chair, Mo on the lift) are put there with `F.y`; `F.want.y` is overwritten every frame.
-- Every main scene looked at in pictures and all nine jobs done by a bot. Not tried: a real controller, a phone, the sound, the frame rate with the whole fair up. All the words are Claude's.
+- Every main scene looked at in pictures and all nine jobs done by a bot. The square with the whole fair up is 410 to 480 draw calls and 1.3 million triangles, no more than a steady ride on Four Winds. Not tried: a real controller, a phone, the sound. All the words are Claude's.
