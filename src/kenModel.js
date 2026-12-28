@@ -1,11 +1,13 @@
 // The kendama's own model: a ken turned from maple, a painted tama with its hole, a cord. The shape is kenShape.js; who holds it and how is kenMesh.js.
 //
 //   kenModel(colour, fine)                { g, ken, tama, string, rope }: three draw calls. fine: yours, close to your eyes
-//   paintTama(tama, colour)               another colour on it
+//   paintTama(tama, colour)               another colour on it, or a whole look ({ c, fade, glow }, kendamas.js)
+//   dress(model, look)                    the tama painted and the ken in its own wood
 //   kenGeo(n), sarGeo(n), tamaGeo(n)      bare shapes with n sides, for bakeFlat (a shelf of them)
 //   stringMesh(), newRope(), drawCord(cord, rope, ball)
 import * as THREE from 'three';
 import { KEN, SARADO, TIE, TAMA, HOLE, BEVEL, DEEP } from './kenShape.js';
+import { WOODS } from './kendamas.js';
 
 export const ROPE = 14;                           // points along the string
 const CORD = 0.0009, SIDES = 5, BETWEEN = 4;      // the cord's radius, its sides, and how many rings a stretch between two points is drawn with
@@ -102,13 +104,26 @@ export function tamaGeo(n) {
   return g;
 }
 const lacquer = new THREE.MeshPhongMaterial({ vertexColors: true, specular: 0x5a5a5a, shininess: 70 });
+const glows = new Map(), glowing = c => { let m = glows.get(c); if (!m) { m = lacquer.clone(); m.emissive.set(c); glows.set(c, m); } return m; };
 export function paintTama(tama, colour) {
   if (tama.userData.colour === colour) return;
   tama.userData.colour = colour;
+  const { c: base, fade = null, glow = null } = typeof colour === 'object' ? colour : { c: colour };
+  tama.userData.ball.material = glow ? glowing(glow) : lacquer;
   const g = tama.userData.ball.geometry, what = g.userData.what, col = g.attributes.color ?? new THREE.Float32BufferAttribute(new Float32Array(what.length * 3), 3);
-  const paint = new THREE.Color(colour), bare = new THREE.Color(0xe6c592), stripe = paint.r * 0.3 + paint.g * 0.6 + paint.b * 0.1 > 0.5 ? new THREE.Color(0x3a3d42) : new THREE.Color(0xf3ead8);
-  what.forEach((w, i) => { const c = w === 'paint' ? paint : w === 'stripe' ? stripe : bare, k = typeof w === 'number' ? w : 1; col.setXYZ(i, c.r * k, c.g * k, c.b * k); });
+  const paint = new THREE.Color(base), top = fade === null ? null : new THREE.Color(fade), mixed = new THREE.Color(), y = g.attributes.position, bare = new THREE.Color(0xe6c592), stripe = paint.r * 0.3 + paint.g * 0.6 + paint.b * 0.1 > 0.5 ? new THREE.Color(0x3a3d42) : new THREE.Color(0xf3ead8);
+  what.forEach((w, i) => { const c = w === 'paint' ? top ? mixed.copy(paint).lerp(top, Math.min(1, Math.max(0, 0.5 + y.getY(i) / TAMA / 1.7))) : paint : w === 'stripe' ? stripe : bare, k = typeof w === 'number' ? w : 1; col.setXYZ(i, c.r * k, c.g * k, c.b * k); });
   g.setAttribute('color', col); col.needsUpdate = true;
+}
+
+const woods = new Map();
+export function dress(model, look) {
+  paintTama(model.tama, look.fade || look.glow ? look : look.c);
+  const w = look.wood ?? '';
+  if (model.ken.userData.wood === w) return;
+  model.ken.userData.wood = w;
+  if (!woods.has(w)) { const m = w ? maple().clone() : maple(); if (w) m.color.setRGB(...WOODS[w]); woods.set(w, m); }
+  model.ken.children[0].material = woods.get(w);
 }
 
 export const newRope = () => [...Array(ROPE)].map(() => ({ p: new THREE.Vector3(), o: new THREE.Vector3() }));   // points that fall and are held apart

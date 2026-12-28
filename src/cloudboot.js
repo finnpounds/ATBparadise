@@ -30,4 +30,6 @@ async function start() {
   } catch (e) { console.warn('cloud save', e); }
   // Then the main menu (menu.js), unless this tab is already playing.
   try { await (await import('./menu.js')).menu(); } catch (e) { console.warn('main menu', e); }
+  // Aboard the night train (night/train.js), which runs with no island loaded: it ends by loading the page again, at the island you get off at.
+  if (sessionStorage.getItem('altbike.night' + (await import('./maps.js')).TEST)) await (await import('./night/train.js')).board();
 }
