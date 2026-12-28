@@ -26,8 +26,8 @@ function gather() {
 }
 
 const Z2 = [0, 0], Z4 = [Z2, Z2, Z2, Z2];
-// How high its walls go at v: a court's side walls come down toward the front, like a sundial's.
-const wallTop = (K, w, v, D) => K.low !== undefined ? (w.a[1] < 0 && w.b[1] < 0 ? K.H : lerp(K.H, K.low, Math.pow(Math.max(0, Math.min(1, (v + D) / (2 * D))), 0.8))) : K.H + (K.bare ? 0 : 0.34);
+// How high its walls go at v: a court's comes down toward the front in one sweep.
+const wallTop = (K, v) => K.top ? K.top(v) : K.H + (K.bare ? 0 : 0.34);
 
 // The outside: walls in courses, a lid with the opening cut back from its edge, a foot down into the ground, a ramp, a bench.
 function shell(o, land) {
@@ -43,17 +43,18 @@ function shell(o, land) {
         B.quad([w.A[0], H, w.A[1]], [w.B[0], H, w.B[1]], [w.b[0], H, w.b[1]], [w.a[0], H, w.a[1]], earth(w.a[0], w.a[1], 9), [0, 1, 0]); }
       continue;
     }
-    if (!S) { const ya = wallTop(K, w, w.a[1], D), yb = wallTop(K, w, w.b[1], D); face(w.A, w.B, 0, ya, way, false, yb); if (K.bare) B.quad([w.A[0], ya, w.A[1]], [w.B[0], yb, w.B[1]], [w.b[0], yb, w.b[1]], [w.a[0], ya, w.a[1]], tones[2], [0, 1, 0]); }
+    if (!S) { const ya = wallTop(K, w.a[1]), yb = wallTop(K, w.b[1]); face(w.A, w.B, 0, ya, way, false, yb); { const m = (p, P) => [(p[0] + P[0]) / 2, (p[1] + P[1]) / 2], c = m(w.a, w.A), d = m(w.b, w.B); B.quad(at(c, 0), at(d, 0), at(d, yb - 0.02), at(c, ya - 0.02), SLATE, way.map(q => -q)); }      // (inside the wall, turned in: a shadow is cast by faces turned from the sun, and with the inner face alone light came through at the corners. The lid has one too)
+      if (K.bare) B.quad([w.A[0], ya, w.A[1]], [w.B[0], yb, w.B[1]], [w.b[0], yb, w.b[1]], [w.a[0], ya, w.a[1]], K.cove ? PLASTER : tones[2], [0, 1, 0]); }
     else if (S.head < H) { face(w.A, w.B, S.head, up, way); if (S.sill) { face(w.A, w.B, 0, S.sill, way); B.quad([w.A[0], S.sill, w.A[1]], [w.B[0], S.sill, w.B[1]], [w.b[0], S.sill, w.b[1]], [w.a[0], S.sill, w.a[1]], tones[2], [0, 1, 0]); }
       for (const [y, wy] of [[S.head, -1]]) B.quad([w.A[0], y, w.A[1]], [w.B[0], y, w.B[1]], [lerp(w.B[0], w.b[0], 0.5), y, lerp(w.B[1], w.b[1], 0.5)], [lerp(w.A[0], w.a[0], 0.5), y, lerp(w.A[1], w.a[1], 0.5)], tones[0], [0, wy, 0]); }      // the outer half of the opening is plain
     if (S && K.bare !== true || o.k === 'ring') continue;
-    if (o.k === 'court' && !S) for (const [p, P] of [[w.a, w.A], [w.b, w.B]]) if (p[1] > 0) B.quad([p[0], 0, P[1]], [P[0], 0, P[1]], [P[0], wallTop(K, w, P[1], D), P[1]], [p[0], wallTop(K, w, P[1], D), P[1]], tones[0], [0, 0, 1]);      // the ends of its side walls
+    if (o.k === 'court' && !S) for (const [p, P] of [[w.a, w.A], [w.b, w.B]]) if (p[1] > 0 && Math.abs(Math.abs(p[0]) - K.front.gap) < 1e-4) B.quad([p[0], 0, p[1]], [P[0], 0, P[1]], [P[0], wallTop(K, p[1]), P[1]], [p[0], wallTop(K, p[1]), p[1]], PLASTER, [-p[0], 0, 0]);      // the two ends of its wall
   }
   if (!K.bare) {                                            // the lid
     const R = 48, L = W.map(w => w.A.map(q => q * lean)), hole = o.hole && HOLES[o.hole], ray = t => { const s = Math.sin(t), c = Math.cos(t); let r = 0; for (let i = 0; i < L.length; i++) { const [ax, az] = L[i], [bx, bz] = L[(i + 1) % L.length], dx = bx - ax, dz = bz - az, d = s * dz - c * dx; if (Math.abs(d) < 1e-9) continue; const k = (ax * dz - az * dx) / d, m = (ax * c - az * s) / d; if (k > 0 && m > -1e-6 && m < 1 + 1e-6) r = Math.max(r, k); } return r; };
-    if (!hole) L.forEach((p, i) => { const q = L[(i + 1) % L.length]; B.tri([0, up, 0], [p[0], up, p[1]], [q[0], up, q[1]], lid(0), [Z2, Z2, Z2], [0, 1, 0]); });
+    if (!hole) L.forEach((p, i) => { const q = L[(i + 1) % L.length]; B.tri([0, up, 0], [p[0], up, p[1]], [q[0], up, q[1]], lid(0), [Z2, Z2, Z2], [0, 1, 0]); B.tri([0, up - 0.1, 0], [p[0], up - 0.1, p[1]], [q[0], up - 0.1, q[1]], SLATE, [Z2, Z2, Z2], [0, -1, 0]); });
     else { const T = [...Array.from({ length: R }, (_, i) => i / R * Math.PI * 2), ...L.map(p => (Math.atan2(p[0], p[1]) + Math.PI * 2) % (Math.PI * 2))].sort((a, b) => a - b); for (let i = 0; i < T.length; i++) { const t = T[i], u = T[(i + 1) % T.length], p = (a, r, y) => [Math.sin(a) * r, y, Math.cos(a) * r]; if (Math.abs(t - u) < 1e-6) continue; const r = a => hole(a) + 0.34;
-      B.quad(p(t, r(t), up), p(u, r(u), up), p(u, ray(u), up), p(t, ray(t), up), lid(i), [0, 1, 0]); B.quad(p(t, hole(t), H), p(u, hole(u), H), p(u, r(u), up), p(t, r(t), up), tones[2], [0, 1, 0]); } }       // cut back all round: from inside there is no edge to see
+      B.quad(p(t, r(t), up), p(u, r(u), up), p(u, ray(u), up), p(t, ray(t), up), lid(i), [0, 1, 0]); B.quad(p(t, r(t), up - 0.1), p(u, r(u), up - 0.1), p(u, ray(u) - 0.02, up - 0.1), p(t, ray(t) - 0.02, up - 0.1), SLATE, [0, -1, 0]); B.quad(p(t, hole(t), H), p(u, hole(u), H), p(u, r(u), up), p(t, r(t), up), tones[2], [0, 1, 0]); } }       // cut back all round: from inside there is no edge to see
   }
   if (o.k === 'lookout') {                                  // earth banked against its sides, up to the roof: from above it is a bit more hill
     const w = sizeOf(o)[0], n = 4; for (const e of [-1, 1]) { const p = (v, t) => { const u = e * (w + BANKED * t), g = bareOf(...o.F.out(u, v)) - o.y - 0.15; return [u, lerp(Math.max(up, g), g, t ** 0.8), v]; };
@@ -75,16 +76,16 @@ function inside(o) {
     room: { wall: [[0, 0.02, 0.02], [1.18, 0.1, 0.02], [1.2, 0.95, 0.1], [2, 0.72, 0.12], [2.9, 0.56, 0.16], [H, 0.46, 0.2]], low: WOOD, ceil: r => [lerp(0.4, 0.46, r), lerp(0.3, 0.2, r)], floor: 0.05 },
     well: { wall: [[0, 0.06, 0], [1.18, 0.1, 0], [1.2, 0.8, 0], [2.6, 0.62, 0.06], [4.4, 0.36, 0.22], [6.4, 0.16, 0.46], [H, 0.04, 0.72]], low: SLATE, ceil: () => [0.02, 0.8], floor: 0.05 },
     ring: { wall: [[0, 0.8, 0.05], [0.35, 0.66, 0.1], [0.9, 0.4, 0.2], [1.5, 0.22, 0.24], [H, 0.12, 0.24]], floor: 0.06 },
-    court: { wall: [[0, 0.95, 0], [0.4, 0.78, 0.03], [1.1, 0.52, 0.09], [2.1, 0.28, 0.18], [3.2, 0.12, 0.24], [H, 0.03, 0.26]], floor: 0.16 },
+    court: { wall: [[0, 0.8, 0], [0.08, 0.84, 0], [0.3, 0.84, 0.01], [0.65, 0.76, 0.03], [1.05, 0.66, 0.05], [1.8, 0.48, 0.1], [2.8, 0.3, 0.17], [4, 0.15, 0.23], [H, 0.05, 0.26]], floor: 0.16 },
     lookout: { wall: [[0, 0.16, 0.05], [0.5, 0.42, 0.08], [1.6, 0.62, 0.1], [2.5, 0.66, 0.16], [H, 0.6, 0.24]], ceil: () => [0.56, 0.26], floor: 0.08 },
     shore: { wall: [[0, 0.14, 0.05], [0.4, 0.36, 0.1], [1.4, 0.52, 0.14], [2.1, 0.6, 0.2], [H, 0.6, 0.26]], ceil: () => [0.5, 0.34], floor: 0.1 },
   }[k];
   // Toward the window there is more of it, toward the door less; a court's side walls lose it as they come forward.
   const lit = ([a, b], v) => { if (k === 'court') { const t = Math.max(0, (v + D) / (2 * D)), q = (1 - t) ** 1.5; return [a * q, b * q]; } if (wide) { const t = Math.max(0, Math.min(1, (v / D + 1) / 2)), q = lerp(0.34, 1, t ** 1.4); return [a * q, b * q]; } return [a, b]; };
-  const pt = (p, y) => [p[0] * sc(y), y, p[1] * sc(y)], cut = wide ? 6 : 1, look = PLASTER;
+  const pt = (p, y) => { const c = K.cove && y < K.cove ? K.cove * (1 - Math.sqrt(1 - (1 - y / K.cove) ** 2)) : 0, q = sc(y) * (1 - c / R); return [p[0] * q, y, p[1] * q]; }, cut = wide ? 6 : 1, look = PLASTER;
   for (const w of W) {
     const m = [(w.a[0] + w.b[0]) / 2, (w.a[1] + w.b[1]) / 2], way = [-m[0], 0, -m[1]], S = w.door, run = !S && wide ? cut : 1;
-    for (let i = 0; i < run; i++) { const a = [lerp(w.a[0], w.b[0], i / run), lerp(w.a[1], w.b[1], i / run)], b = [lerp(w.a[0], w.b[0], (i + 1) / run), lerp(w.a[1], w.b[1], (i + 1) / run)], ta = K.low !== undefined ? wallTop(K, w, a[1], D) / H : 1, tb = K.low !== undefined ? wallTop(K, w, b[1], D) / H : 1;
+    for (let i = 0; i < run; i++) { const a = [lerp(w.a[0], w.b[0], i / run), lerp(w.a[1], w.b[1], i / run)], b = [lerp(w.a[0], w.b[0], (i + 1) / run), lerp(w.a[1], w.b[1], (i + 1) / run)], ta = K.top ? wallTop(K, a[1]) / H : 1, tb = K.top ? wallTop(K, b[1]) / H : 1;
       for (let j = 1; j < F.wall.length; j++) { const [ya, ...ga] = F.wall[j - 1], [yb, ...gb] = F.wall[j], bands = []; if (!S) bands.push([ya, yb]); else { if (S.sill && ya < S.sill) bands.push([ya, Math.min(yb, S.sill)]); if (yb > S.head) bands.push([Math.max(ya, S.head), yb]); }
         for (const [y0, y1] of bands) { if (y1 - y0 < 1e-3) continue; const g = y => { const t = (y - ya) / (yb - ya); return ga.map((q, n) => lerp(q, gb[n], t)); }, g0 = g(y0), g1 = g(y1);
           B.quad(pt(a, y0 * ta), pt(b, y0 * tb), pt(b, y1 * tb), pt(a, y1 * ta), F.low && y1 <= 1.2 ? F.low : look, way, [lit(g0, a[1]), lit(g0, b[1]), lit(g1, b[1]), lit(g1, a[1])]); } } }
@@ -92,7 +93,8 @@ function inside(o) {
     if (S && S.head < H) { const h = (p, P) => [lerp(p[0], P[0], 0.5), lerp(p[1], P[1], 0.5)], c = h(w.a, w.A), d = h(w.b, w.B), g = w.a[1] > 0 && wide ? [0.6, 0.2] : [0.18, 0.04]; B.quad(pt(w.a, S.head), pt(w.b, S.head), [d[0], S.head, d[1]], [c[0], S.head, c[1]], look, [0, -1, 0], [g, g, Z2, Z2]); if (S.sill) B.quad(pt(w.a, S.sill), pt(w.b, S.sill), pt(w.B, S.sill), pt(w.A, S.sill), look, [0, 1, 0], [[g[0] * 0.5, g[1] * 0.5], [g[0] * 0.5, g[1] * 0.5], Z2, Z2]); }
     if (!S && k !== 'court') for (const [p, P] of [[w.a, w.A], [w.b, w.B]]) { const e = W.find(e => e.door && (Math.hypot(e.a[0] - p[0], e.a[1] - p[1]) < 1e-6 || Math.hypot(e.b[0] - p[0], e.b[1] - p[1]) < 1e-6)); if (!e || Math.abs(Math.abs(p[0]) - e.door.gap) > 1e-4) continue; const y0 = e.door.sill ?? 0, y1 = Math.min(e.door.head, H), s = -Math.sign(p[0]), h = [lerp(p[0], P[0], 0.5), lerp(p[1], P[1], 0.5)], g = p[1] > 0 && wide ? [0.62, 0.2] : [0.2, 0.04]; B.quad([p[0], y0, p[1]], [h[0], y0, h[1]], [h[0], y1, h[1]], [p[0], y1, p[1]], look, [s, 0, 0], [g, Z2, Z2, g]); B.quad([h[0], y0, h[1]], [P[0], y0, P[1]], [P[0], y1, P[1]], [h[0], y1, h[1]], look, [s, 0, 0], Z4); }
     // The floor, out through the doorway too.
-    { const g = [F.floor, 0], f = 0.012; B.tri([0, f, 0], [w.a[0], f, w.a[1]], [w.b[0], f, w.b[1]], SLATE, [lit(g, 0), lit(g, w.a[1]), lit(g, w.b[1])], [0, 1, 0]); if (S && !S.sill) B.quad([w.a[0], f, w.a[1]], [w.b[0], f, w.b[1]], [w.B[0], f, w.B[1]], [w.A[0], f, w.A[1]], SLATE, [0, 1, 0]); }
+    if (K.cove) { const n = 6, f = 0.012, at = (p, t) => [p[0] * t, f, p[1] * t], g = (p, t) => S ? Z2 : lit([0.8 * Math.max(0, t) ** 2.2, 0], p[1] * t), e = S ? 1 : 1 - K.cove / R; for (let i = 0; i < n; i++) { const t = e * i / n, u = e * (i + 1) / n; B.quad(at(w.a, t), at(w.b, t), at(w.b, u), at(w.a, u), PLASTER, [0, 1, 0], [g(w.a, i / n), g(w.b, i / n), g(w.b, (i + 1) / n), g(w.a, (i + 1) / n)]); } if (S) B.quad(at(w.a, 1), at(w.b, 1), [w.B[0], f, w.B[1]], [w.A[0], f, w.A[1]], PLASTER, [0, 1, 0]); }      // its floor is the wall's own plaster, and as bright where they meet
+    else { const g = [F.floor, 0], f = 0.012; B.tri([0, f, 0], [w.a[0], f, w.a[1]], [w.b[0], f, w.b[1]], SLATE, [lit(g, 0), lit(g, w.a[1]), lit(g, w.b[1])], [0, 1, 0]); if (S && !S.sill) B.quad([w.a[0], f, w.a[1]], [w.b[0], f, w.b[1]], [w.B[0], f, w.B[1]], [w.A[0], f, w.A[1]], SLATE, [0, 1, 0]); }
   }
   // The ceiling, up to the opening's edge.
   if (F.ceil) { const L = W.map(w => w.a.map(q => q * sc(H))), hole = o.hole && HOLES[o.hole], top = p => [p[0], H, p[1]];
@@ -100,7 +102,6 @@ function inside(o) {
   // The bench round a room; the stone in a ring; the slot the light comes up out of in a court.
   if (k === 'room' || k === 'well') for (const w of W) if (!w.door && !(w.a[1] > 0 && w.b[1] > 0 && (k === 'room' && L0.length === 4 || Math.min(Math.abs(w.a[0]), Math.abs(w.b[0])) < K.front.gap + 0.01))) { const s = p => p.map(q => q * (R > 3.5 ? 1 - 0.52 / Math.max(Math.abs(p[0]), Math.abs(p[1])) : 1 - 0.5 / R)), c = s(w.a), d = s(w.b), y = 0.45, g = [0.2, 0]; B.quad([w.a[0], y, w.a[1]], [w.b[0], y, w.b[1]], [d[0], y, d[1]], [c[0], y, c[1]], WOOD, [0, 1, 0], [g, g, g, g]); B.quad([c[0], 0, c[1]], [d[0], 0, d[1]], [d[0], y, d[1]], [c[0], y, c[1]], F.low, [-c[0] - d[0], 0, -c[1] - d[1]], [Z2, Z2, g, g]); }
   if (k === 'ring') { const r = 1.5, n = 14; for (let i = 0; i < n; i++) { const p = (q, e, y) => [Math.sin(q / n * Math.PI * 2) * e, y, Math.cos(q / n * Math.PI * 2) * e]; B.quad(p(i, r, 0), p(i + 1, r, 0), p(i + 1, r * 0.94, 0.3), p(i, r * 0.94, 0.3), SLATE, [p(i + 0.5, 1, 0)[0], 0, p(i + 0.5, 1, 0)[2]], [[0.3, 0], [0.3, 0], [0.1, 0], [0.1, 0]]); B.tri([0, 0.3, 0], p(i, r * 0.94, 0.3), p(i + 1, r * 0.94, 0.3), 0x6d6a68, [Z2, Z2, Z2], [0, 1, 0]); } }
-  if (k === 'court') { const w = L0[1][0] - 0.02, v = -D; B.quad([-w, 0.03, v], [w, 0.03, v], [w, 0.03, v + 0.3], [-w, 0.03, v + 0.3], PLASTER, [0, 1, 0], [[0.95, 0], [0.95, 0], [0.7, 0], [0.7, 0]]); B.quad([-w, 0.16, v + 0.34], [w, 0.16, v + 0.34], [w, 0.16, v + 0.46], [-w, 0.16, v + 0.46], SLATE, [0, 1, 0]); for (const [z, s] of [[v + 0.34, -1], [v + 0.46, 1]]) B.quad([-w, 0, z], [w, 0, z], [w, 0.16, z], [-w, 0.16, z], SLATE, [0, 0, s], s < 0 ? [[0.8, 0], [0.8, 0], [0.5, 0], [0.5, 0]] : Z4); }
   return B;
 }
 
@@ -128,7 +129,7 @@ let bareOf = null;
 export function createLightworks({ scene, world, state, mirror, toast, earn, save, sound, pass, tint }) {
   const tone = new THREE.Color(), land = (x, z, k) => { tint(x, z, world.height(x, z, false), tone); return tone.multiplyScalar(k).getHex(); };      // the colour of the ground there
   bareOf = (x, z) => world.height(x, z, false);
-  const plain = new THREE.MeshLambertMaterial({ vertexColors: true, shadowSide: THREE.DoubleSide }), ghost = new THREE.MeshLambertMaterial({ vertexColors: true, colorWrite: false, depthWrite: false, shadowSide: THREE.DoubleSide }), col = () => ({ value: new THREE.Color() });
+  const plain = new THREE.MeshLambertMaterial({ vertexColors: true }), ghost = new THREE.MeshLambertMaterial({ vertexColors: true, colorWrite: false, depthWrite: false }), col = () => ({ value: new THREE.Color() });
   const all = WORKS.map(o => ({ o, group: null, on: false, a: col(), b: col(), c: col(), d: col(), you: { value: -9 }, dark: { value: 0 } })), S = () => { const s = state.lights ??= {}; s.seen ??= {}; s.all ??= {}; return s; };
   let made = false, clock = 0, under = null, hued = false;
   // Lit by the world as anything is, and by its own colours besides. ride: four of them along it, and a swell of light that goes with you. ground: only the light, laid on the trail.
@@ -174,7 +175,7 @@ export function createLightworks({ scene, world, state, mirror, toast, earn, sav
     return {
       name: 'light', stop: rest,
       frame(kit, dt, aim) {
-        t += dt; const go = aim.a || aim.b || aim.act || aim.jump; if (go && !held && t > 0.5) { rest(); const [X, Z] = o.F.out(...{ room: [0, 0], well: [0, 0], ring: [0, 2.2], court: [0, 2.6], lookout: [0, -0.4], shore: [0, -0.4] }[o.k]); me.position.set(X, kit.ground(X, Z), Z); kit.say(''); return false; } held = !!go;
+        t += dt; const go = aim.a || aim.b || aim.act || aim.jump; if (go && !held && t > 0.5) { rest(); const [X, Z] = o.F.out(...{ room: [0, 0], well: [0, 0], ring: [0, 2.2], court: [0, 2.4], lookout: [0, -0.4], shore: [0, -0.4] }[o.k]); me.position.set(X, kit.ground(X, Z), Z); kit.say(''); return false; } held = !!go;
         yaw -= ((aim.rx || 0) + (aim.cam?.[0] || 0)) * dt * 1.5; tip = Math.max(-0.6 - level, Math.min(1.45 - level, tip + (-(aim.ry || 0) + (aim.cam?.[1] || 0)) * dt * 1.1));
         me.position.set(x, y - 0.5, z); me.rotation.y = a; Object.assign(meDo, { sit: true, sitK: 1, seatY: 0.5, moving: 0, air: 0, what: null, left: null, hands: null });
         const e = level + tip + (first ? 0 : o.k === 'court' ? 0.09 : 0.01), h = a + yaw; at.set(eye.x + Math.sin(h) * Math.cos(e) * 9, eye.y + Math.sin(e) * 9, eye.z + Math.cos(h) * Math.cos(e) * 9); kit.follow(eye.x, eye.y, eye.z, at, dt, t > 2.5);

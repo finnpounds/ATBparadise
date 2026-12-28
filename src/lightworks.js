@@ -5,7 +5,8 @@
 //   room     a room with a bench round it and a hole cut in the ceiling, its edge as thin as a knife: the sky lies in it like a sheet of colour
 //   well     a tall drum of stone with a small round eye far up
 //   ring     a bank thrown up round a stone to lie on, so that there is nothing to see but sky
-//   court    a paved yard with no roof before one tall plain wall, which light creeps up from its foot: the wall and the sky over it go through the evening together
+//   court    a round yard with no roof whose floor goes up into one tall wall with no corner and no line anywhere, light creeping up it from its foot: the wall and the sky over it go through the evening
+//            together. (It was square, with a flat end wall. Finn, 2026-12-28, of the view from its seat: "looks a little weird from the viewpoint there. others are great".)
 //   lookout  a room on a hillside, come into from above, its far side one wide window over the land: the walls round it change colour, and so the land does
 //   shore    a long low one of those at the water's edge, open to it
 //   ride     a vault over a bending stretch of trail, its banks and rollers inside and a slit of sky along its top: you ride it at speed, and the colour goes by
@@ -22,7 +23,7 @@ export const KINDS = {
   room: { loop: { square: box(2.9, 2.9), round: round(3.2), long: box(2.3, 3.7) }, T: 0.36, H: 3.9, front: { gap: 0.8, head: 2.35 }, in: 1 },
   well: { loop: { round: round(2.6) }, T: 1.3, H: 9, front: { gap: 0.8, head: 2.35 }, in: 1 },
   ring: { loop: { round: round(6, 24) }, T: 2, H: 2.1, front: { gap: 0.95, head: 9 }, in: 1, bare: true },
-  court: { loop: { square: box(3.9, 3.1) }, T: 0.4, H: 4.6, front: { gap: 3.9, head: 9 }, in: 1, bare: true, low: 0.7 },         // low: how high its side walls are at the front
+  court: { loop: { round: round(5, 40) }, T: 0.4, H: 5.6, front: { gap: 4.1, head: 9 }, in: 1, bare: true, cove: 1, top: v => 0.4 + 5.2 * Math.max(0, Math.min(1, (2.86 - v) / 7.86)) ** 1.15 },         // cove: how round the floor goes up into its wall; top: how high that is, sweeping down to the front
   lookout: { loop: { square: box(2.7, 2.9) }, T: 0.5, H: 3, front: { gap: 2.25, head: 2.6, sill: 0.5 }, back: { gap: 0.75, head: 2.15 }, in: -1 },
   shore: { loop: { square: box(3.7, 2.7) }, T: 0.4, H: 2.7, front: { gap: 3.2, head: 2.2, sill: 0.14 }, back: { gap: 0.75, head: 2.1 }, in: -1 },
   ride: {},
@@ -61,8 +62,8 @@ export function stood(world, o) {
 export const BANKED = 2.4;                     // m: how far out the earth comes that is banked against a lookout's sides
 export const WORKS = [];                       // { k, n, id, x, z, a, plan, hole, look, hue, y, ramps, low, F, seat: [u, v, the way you face there], p, W, D } and a ride's: { at, S: its stations, y }
 // The one place to sit, in its own frame; and where you see it from then: [v, how high over the floor], or null for with your own eyes, looking up.
-const SEATS = { room: o => [0, -(Math.max(...planOf(o).map(p => p[1])) - 0.3), 0], well: () => [0, -2.25, 0], ring: () => [0, 0, 0], court: () => [0, 1.9, Math.PI], lookout: () => [0, 0.9, 0], shore: () => [0, 0.7, 0] };
-export const VIEWS = { court: [6.2, 1.5], lookout: [-1, 1.45], shore: [-1.5, 1.4] };
+const SEATS = { room: o => [0, -(Math.max(...planOf(o).map(p => p[1])) - 0.3), 0], well: () => [0, -2.25, 0], ring: () => [0, 0, 0], court: () => [0, 0.8, Math.PI], lookout: () => [0, 0.9, 0], shore: () => [0, 0.7, 0] };
+export const VIEWS = { court: [3.7, 1.5], lookout: [-1, 1.45], shore: [-1.5, 1.4] };
 export const HOLES = {                         // the shape of the opening, how far its edge is from the middle at angle t
   square: t => 1.05 / Math.max(Math.abs(Math.sin(t)), Math.abs(Math.cos(t))), round: () => 1.2, oval: t => 1 / Math.hypot(Math.sin(t) / 0.85, Math.cos(t) / 1.6), slot: t => 1 / Math.max(Math.abs(Math.sin(t)) / 0.55, Math.abs(Math.cos(t)) / 2), eye: () => 1.45,
 };
@@ -109,7 +110,7 @@ export function layLights(world, list = LIGHTS[MAP_ID] ?? []) {
     if (o.k === 'ride') { for (const [k, e] of [[0, -1], [1, 1]]) for (let i = 0; i + 2 < o.S.length; i += 2) { const A = o.S[i], B = o.S[i + 2], a = beside(A, e * (A.w[k] + VAULT.T / 2)), b = beside(B, e * (B.w[k] + VAULT.T / 2)), l = Math.hypot(b[0] - a[0], b[1] - a[1]); world.addSolid((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (b[0] - a[0]) / l, (b[1] - a[1]) / l, VAULT.T / 2, l / 2, Infinity, Math.max(A.y, B.y) + VAULT.H); } continue; }
     const K = KINDS[o.k], top = o.y + K.H + 0.4;
     if (o.k === 'lookout') for (const e of [-1, 1]) world.addSolid(...o.F.out(e * (o.W + BANKED / 4), -0.3), Math.sin(o.a), Math.cos(o.a), BANKED / 4, o.D - 0.3, Infinity, o.y + 1.2);      // the earth banked against its sides
-    for (const w of wallsOf(o)) if (!w.door || w.door.sill) { const m = [0, 1].map(i => (w.a[i] + w.b[i] + w.A[i] + w.B[i]) / 4), l = Math.max(Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]), Math.hypot(w.B[0] - w.A[0], w.B[1] - w.A[1])), p = o.F.out(...w.a), q = o.F.out(...w.b), n = Math.hypot(q[0] - p[0], q[1] - p[1]); if (n > 0.02) world.addSolid(...o.F.out(...m), (q[0] - p[0]) / n, (q[1] - p[1]) / n, K.T / 2 + (o.k === 'ring' ? 0.5 : 0), l / 2, Infinity, top); }
+    for (const w of wallsOf(o)) if (!w.door || w.door.sill) { const m = [0, 1].map(i => (w.a[i] + w.b[i] + w.A[i] + w.B[i]) / 4), l = Math.max(Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]), Math.hypot(w.B[0] - w.A[0], w.B[1] - w.A[1])), p = o.F.out(...w.a), q = o.F.out(...w.b), n = Math.hypot(q[0] - p[0], q[1] - p[1]); if (n > 0.02) world.addSolid(...o.F.out(...m), (q[0] - p[0]) / n, (q[1] - p[1]) / n, K.T / 2 + (o.k === 'ring' ? 0.5 : K.cove ? 0.35 : 0), l / 2, Infinity, top); }
     if (VIEWS[o.k]) world.addSolid(...o.F.out(o.seat[0], o.seat[1]), Math.sin(o.a), Math.cos(o.a), 0.9, 0.2, 0.45);      // its bench
   }
   world.feetAt(was);
