@@ -39,6 +39,14 @@ export function shotAt(eye, to, g) {
 
 // The wheel: which of n slots a stick pushed to (x, y down) is on, the first at the top and on clockwise; -1 let go.
 export const slotAt = (n, x, y) => Math.hypot(x, y) < 0.5 ? -1 : Math.round(((Math.atan2(x, -y) / (2 * Math.PI) + 1) % 1) * n) % n;
+// What a tap of R1 goes round: empty hands and what you play with. The rest (axe, camera, phone, drinks, cans) is on the wheel and the number keys, so
+// the round stays short (Claude's pick). From one of those, a tap is empty hands. With nothing to play with, it goes round all there is.
+export const ROUND = ['', 'disc', 'sling', 'rifle', 'shotgun', 'kendama', 'rod'];
+export function nextInHand(list, hand) {             // list: [{ id }], what you can hold; hand: the id now. Returns the next one's place in it.
+  const short = list.filter(h => ROUND.includes(h.id)), round = short.length > 1 ? short : list;
+  return list.indexOf(round[(round.findIndex(h => h.id === hand) + 1) % round.length]);
+}
+export const SWAP_SHOWN = 1.6;                       // s the sign of what is in hand now stays up (a guess)
 export const HOLD = 0.2;                             // s R1 is held before it is the wheel; let go sooner it is a tap
 export function makeWheel() {
   const el = document.createElement('div'), R = 150;

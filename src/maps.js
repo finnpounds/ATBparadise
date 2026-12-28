@@ -31,6 +31,8 @@ export const MAPS = {
   harvard: { name: 'Square Taper', file: './harvard.js', blurb: 'The real Harvard Square at its real size, brick by brick from the city\'s own map, on an island where the streets run out into hills, woods and river fields.' },
   dropout: { name: 'Dropout', file: './dropout.js', blurb: 'Golden hills, a beach town and a lot of smooth concrete: a mile and a third of paved mountain road, skateparks, a ditch to the sea, pools with no water in them, and ski runs when it snows.' },
   highflange: { name: 'High Flange', file: './highflange.js', blurb: 'A round town with its lanes like spokes, under a railway on arches. One hill for the skis, the bike and the longboard, a gravel loop with nine holes of disc golf strung along it, and wherever something ends, something else begins.' },
+  // The kendama mode's own island (docs/earth-turn.md): the menu's Kendama opens it (JUST_KEN below), and nothing else does.
+  earthturn: { name: 'Earth Turn', alone: true, file: './earthturn.js', blurb: 'The kendama island, laid out like a kendama: Big Cup in the middle, the lighthouse ahead, the sunset to the left, a cliff of birds to the right and the spike behind you.' },
 };
 export const OPEN = Object.keys(MAPS).filter(id => !MAPS[id].retired && !MAPS[id].alone);
 
@@ -117,7 +119,7 @@ export function mapOf(tag) {
   const picked = local.getItem(mapKey(tag));
   return OPEN.includes(picked) || MAPS[picked]?.alone ? picked : !local.getItem('altbike.save' + tag) && !local.getItem('altbike.rider' + tag) ? 'tutorial' : 'fourwinds';
 }
-const wanted = globalThis.process?.env?.MAP || (page && (new URLSearchParams(search).get('map') || (/[?&]ski\b/.test(search) ? 'fourwinds' : JUST_KEN ? 'highflange' : null)));   // ?ski: straight onto skis, in winter; ?kendama: into the kendama town (main.js)
+const wanted = globalThis.process?.env?.MAP || (page && (new URLSearchParams(search).get('map') || (/[?&]ski\b/.test(search) ? 'fourwinds' : JUST_KEN ? 'earthturn' : null)));   // ?ski: straight onto skis, in winter; ?kendama: into the kendama town (main.js)
 const asked = OPEN.includes(wanted) || MAPS[wanted]?.alone || (!page && wanted in MAPS) ? wanted : null;
 export const MAP_ID = asked ?? (SECOND ? mapOfPart(VISIT && !AGAIN ? partNow() ?? VISIT.part : partNow() ?? (query.get('owners') ?? query.get('year'))?.split('.')[0]) : mapOf(slotTag(SLOT)));
 // The retired map this save was last on, if it was: main.js says where they have come to instead.
