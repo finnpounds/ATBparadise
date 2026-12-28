@@ -9648,9 +9648,13 @@ if (!process.env.MAP) { // The 8:15 (docs/train.md): its table holds what its ch
       for (const [map, l] of Object.entries(L.NINE)) { if (l.length !== 9) bad.push(`${map} has ${l.length} things for the tree, not nine`); for (const id of l) if (!shelf.includes(`  ${id}: [`) || !(L.ALL_SIDES.some(q => q.id === id) || Sd.SIDE.lent[id])) bad.push(`nothing hangs on the tree for ${id}`); }
       for (const [id, w] of Object.entries(Sd.SIDE)) for (const k of ['ask', 'done', 'after', 'lost']) if (Array.isArray(w[k]) && w[k].length > 4) bad.push(`SIDE.${id}.${k} goes on for ${w[k].length} lines`);
       for (const b of BOUGHS) { if (!TEACH[b.id]) bad.push(`nobody teaches ${b.id}`); for (const k of b.skills) if (!new RegExp(`\\b${k.id}: \\[|\\['${k.id}', '`).test(hung)) bad.push(`nothing hangs on the tree for ${k.id}`); }
+      { // Where the small trees grow (KEEPERS): each opens an ability there is, and has its words.
+        const { treeOf } = await import('./src/thingtrees.js'), seen = new Set();
+        for (const k of Object.values(L.KEEPERS).flat()) { const w = Sd.KEEP[k.id]; if (!treeOf(k.tree)?.skills.find(q => q.id === k.skill)?.gives) bad.push(`${k.id} teaches nothing`); if (!w?.name || !w.note || !w.take || !w.goal || !w.ask?.length || !w.done?.length) bad.push(`nobody says anything about ${k.id}`); else for (const l of [w.ask, w.done, w.after ?? []]) if (l.length > 4) bad.push(`KEEP.${k.id} goes on for ${l.length} lines`); if (seen.has(k.id)) bad.push(`two places called ${k.id}`); seen.add(k.id); }
+      }
       for (const k of ['sides', 'teachers']) if (!RIDER.includes(k)) bad.push(`${k} stays on the island it was saved on`);
     }
-    for (const q of L.SIDES[MAP_ID] ?? []) for (const [x, z] of [q.at, ...q.spots ?? [], q.end, q.home].filter(Boolean)) {
+    for (const q of [...L.SIDES[MAP_ID] ?? [], ...L.KEEPERS[MAP_ID] ?? []]) for (const [x, z] of [q.at, ...q.spots ?? [], q.end, q.home, q.heap].filter(Boolean)) {
       let clear = 0; for (let a = 0; a < 12; a++) { const u = x + Math.sin(a * Math.PI / 6) * 1.8, v = z + Math.cos(a * Math.PI / 6) * 1.8; if ((q.frozen || W.surfaceAt(u, v) !== 'water') && !W.bikeBlocked(u, v, 0, W.height(u, v))) clear++; }
       if (W.surfaceAt(x, z) === 'water' !== !!q.frozen || clear < 4) bad.push(`${q.id} is hard to get to at ${x}, ${z}`);
     }
