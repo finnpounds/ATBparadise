@@ -25,7 +25,7 @@ What is Finn's: a story about the reflected world. **The title, the people, the 
 
 What caused what: in October, on nights, you sign for eight holes, so that there is a way in for everybody who needs one; Dee digs them and hangs the list on the nail; in April you take it down, and it says you asked. Dee leaves you the jacket on the same nail, so in January Dee has none and is found freezing; you take the jacket over and bring Dee out into July, which is why Dee never came in. Seven, "not yet", is the hole by the lean-to, and it stays open.
 
-## Chapter 1, `src/water/holes.js`: Eight holes
+## Chapter 1, `src/water/holes.js`: Eight potholes
 
 First day on the road crew. `shed` a jacket with somebody else's name on it, and a list that says you asked for it. `splash` somebody in the same yellow jacket rides through hole one, over you: "You'll dry!" (who it is comes back at the end of the story; there is only the one jacket, so the hat hides the face). `fill` October in the puddle; then shovel and tamper, moved with the stick. `walt` hole two belongs to a man under an umbrella, one chair here, two in the water. `three` stepping in, then riding in. `dee` who had the job before you, and a work order that reads backward till you are home. `down` 770 yards from the top of the gondola, the year turning over at every puddle, to Walt's.
 Gail, on the radio, always answers as if nothing were strange. Nothing can be failed.
