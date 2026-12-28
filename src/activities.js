@@ -3575,7 +3575,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     const K = poseKen(k, mode, me.position, f, dt, { x: aim.x }), { R, U, hf, H0, H, st, flying, tamaHeld, kenAt, tamaAt, tie } = K;
     kenG.position.copy(kenAt); kenG.quaternion.copy(K.kenQ);
     tamaG.position.copy(tamaAt); tamaG.quaternion.copy(K.tamaQ);
-    kenMagic.frame(dt, tamaAt, k.phase === 'fly', k.line.length, { comet: magic('comet'), moons: magic('moons') });
+    kenMagic.frame(dt, tamaAt, k.phase === 'fly', k.line.length, { comet: magic('comet'), moons: magic('moons'), fire: magic('fast3') });
     kenMagic.ghost(dt, kenG, tamaG, k.phase === 'fly', magic('bird'));
     if (puff && magic('spike')) kenMagic.caught(tamaAt, k.line.length);
     for (const e of events) if (e.type === 'lineEnd' && e.clean && e.moves >= 5 && magic('line')) for (let i = 0, n = kenMagic.party(me.position, f, e.moves); i < n; i++) setTimeout(() => sound.firework?.(), 500 + 240 * i);

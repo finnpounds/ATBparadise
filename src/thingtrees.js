@@ -94,6 +94,10 @@ const KEN = { id: 'ken', name: 'Kendama', icon: '🪀', color: '#e05a5a', magic:
   { id: 'line', name: 'A line of ten', say: 'Ten moves, put down and not dropped', needs: ['comet'], got: moves(10), unit: 'moves', flick: 1, gives: 'Put down a line of five or more and fireworks go up, one for each move' },
   { id: 'moons', name: 'Moons', say: 'Land 16 different tricks', needs: ['juggle'], got: s => [s.kendamaDone?.length ?? 0, 16], unit: 'tricks', flick: 1, gives: 'A little moon goes round the ball for every move in your line, up to eight' },
   { id: 'stilt', name: 'Stilt or lunar', say: 'Hold the tama and balance the ken: a lunar or a stilt', needs: ['bird'], got: caught('stilt', 'lunar') },
+  { id: 'regrip', name: 'Regrip', say: 'Change grip with the tama on a cup', needs: ['cup'], got: caught('regrip') },
+  { id: 'down', name: 'Downspike', say: 'Land a downspike from sara grip', needs: ['regrip'], got: caught('downspike') },
+  { id: 'fast', name: 'Fast hands', say: 'Change grip with the spike in the hole', needs: ['down'], got: caught('fast_hands') },
+  { id: 'fast3', name: 'Ball on fire', say: 'Three fast hands in a row', needs: ['fast'], got: caught('fast_three'), flick: 1, gives: 'Three moves into a line the ball catches fire, and burns bigger the longer it runs' },
   { id: 'moon', name: 'Moon gravity', say: 'Light the three under it', needs: ['line', 'moons', 'stilt'], got: () => [1, 1], flick: 1, gives: 'What goes up hangs there, as it would on the moon' } ] };
 
 // The fishing rod's (angling.js, starfish.js). Fish after dark are counted from 2026-12-28 on.

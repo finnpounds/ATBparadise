@@ -337,7 +337,8 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/skiMagic.js` | What the skis' small tree unlocks, drawn: summer snow laid ahead of the tips and melting behind, and its flakes. What it does to the skis is in skiing.js. |
 | `src/kendamaMagic.js` | What the kendama's small tree unlocks, drawn and timed: a tail of light, sparks, ghosts, moons, fireworks, moon gravity. |
 | `src/bikemagic.js` | What the bike's small tree unlocks: a second hop, riding on light, crossing water. Rules only, on top of the physics. |
-| `src/bikemagicMesh.js` | Those drawn, and the flowers behind the wheels. |
+| `src/bikemagicMesh.js` | Those drawn: the flowers behind the wheels, the super sprint's fire and flowers, the light of the line. |
+| `src/flowline.js` | The line: a color for each swap from one way of moving to another without stopping. |
 | `src/thingview.js` | Those trees drawn, as a second page of the skill tree screen. |
 | `src/views.js` | Which view you see from, on the bike (`rideFirst`) and off it (`footFirst`): two settings. |
 | `src/people.js` | People by the trails, placed beside sprint gates: buyers who want a kind of bike from the build book, Mo the racer, Pete and his lost saddlebag. No rendering. |

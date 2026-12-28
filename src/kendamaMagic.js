@@ -5,8 +5,10 @@
 //   sparks  a catch throws sparks, more of them the longer the line
 //   ghosts  three faint ones follow, each a little later than the last, through every flip
 //   sky     a line of five or more put down sets off little fireworks out in front of you, low enough to see over your hands, one for each move, twelve at most
+//   fire    the ball burns, once a line has three moves in it, brighter the longer it runs (the flaming steed's flames, made small)
 //   moon    moon gravity: what is up hangs there (pace; the hands stay quick), as the glowcap does but clear-eyed
 import * as THREE from 'three';
+import { createSteedFire } from './steedfire.js';
 const N = 30, MOONS = 8, HANGS = 0.55, EVERY = 1 / 90;      // points in the tail; how much of its pace the ball keeps in the air (a guess); s between points
 
 const SPARKS = 72, LATE = [0.07, 0.14, 0.21], SHELLS = 12, BITS = 40;       // sparks at once; s behind you each ghost is; fireworks, and the pieces of one (guesses)
@@ -43,7 +45,7 @@ export function createKendamaMagic(scene, camera) {
   const moons = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.0065, 1), new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false }), MOONS);
   for (const m of [tail, moons]) { m.frustumCulled = false; m.visible = false; m.renderOrder = 7; m.userData.noMirror = true; scene.add(m); }
   const pts = [], d = new THREE.Vector3(), e = new THREE.Vector3(), side = new THREE.Vector3(), c = new THREE.Color(), m4 = new THREE.Matrix4();
-  let hue = 0.55, since = 0, t = 0, slow = 1, up = 0;
+  let fire = null, burn = 0, hue = 0.55, since = 0, t = 0, slow = 1, up = 0;
   return {
     pace(dt, flying, on) { slow += ((on && flying ? HANGS : 1) - slow) * Math.min(1, 9 * dt); return slow; },
     // A catch at p, that many moves into the line.
@@ -61,6 +63,8 @@ export function createKendamaMagic(scene, camera) {
     // at: the ball; flying; line: moves in the line so far; on: { comet, moons }.
     frame(dt, at, flying, line, on) {
       t += dt; since += dt; sparksOn(dt); skyOn(dt);
+      if (on.fire && line >= 3) { fire ??= createSteedFire(scene, 'kenfire'); const n = 60 + 14 * Math.min(8, line); for (burn += dt * n; burn > 1; burn -= 1) { const a = Math.random() * 6.283; fire.put({ x: at.x + Math.cos(a) * 0.02, y: at.y - 0.012 + 0.02 * Math.random(), z: at.z + Math.sin(a) * 0.02, vy: 0.1 + 0.1 * Math.random(), T: 0.16 + 0.16 * Math.random(), big: 0.07 + 0.05 * Math.random() + 0.004 * Math.min(8, line) }); } }
+      fire?.frame(dt);
       if (on.comet && flying && since >= EVERY) { since = 0; hue = (hue + 0.006) % 1; pts.unshift({ p: at.clone(), h: hue, t: 0 }); if (pts.length > N) pts.pop(); }
       for (const q of pts) q.t += dt;
       while (pts.length && pts.at(-1).t > 0.45) pts.pop();
@@ -84,6 +88,6 @@ export function createKendamaMagic(scene, camera) {
         moons.instanceMatrix.needsUpdate = true; if (moons.instanceColor) moons.instanceColor.needsUpdate = true;
       }
     },
-    clear() { pts.length = 0; up = 0; slow = 1; live.length = shells.length = past.length = 0; tail.visible = moons.visible = sparks.visible = sky.visible = false; for (const g of ghosts ?? []) g[0].visible = g[1].visible = false; },
+    clear() { fire?.frame(99); pts.length = 0; up = 0; slow = 1; live.length = shells.length = past.length = 0; tail.visible = moons.visible = sparks.visible = sky.visible = false; for (const g of ghosts ?? []) g[0].visible = g[1].visible = false; },
   };
 }
