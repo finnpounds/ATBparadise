@@ -6803,6 +6803,8 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     // Where you stand when walking about off the bike (for friends to see), or null on the bike.
     hangs(how, tip = 0) { Object.assign(meDo, { rope: how, tuck: 0, tipAt: ROPE_HANDS, tip }); },      // both hands up on a line ('hold'), or null
     walks: () => mode?.kind === 'foot' && afoot && !mode.para && !mode.bag && !vault ? walker : null,      // what moves you walking about (footwork.js), for what throws you through the air (main.js, gripNow)
+    // The paraglider open over you and warm air under it, from wherever you are, bike or no bike (a story hands it to you: year/keepers.js).
+    wingUp(to) { if (run || mode?.para || mode && (mode.kind !== 'foot' || mode.seat) || !hasWing(state)) return false; if (!mode) { glideCam(0.5); toFoot(bike.x, bike.z, to); afoot = true; } gear.hand = 'para'; footCam = to; footPitch = 0; me.position.y += 0.6; return openPara({ ...paraFrom(), heading: to, air: true, v: 12, vy: 15 }, true); },
     warpedAt: () => warped, pace: () => mode?.para ? { v: mode.para.v ?? 12, y: me.position.y } : { v: walker.speed, y: me.position.y, vx: walker.vx, vy: walker.vy, vz: walker.vz, air: walker.air },      // for the line (flowline.js)
     rideAgain: () => getOn(),                       // called away to somewhere else on the bike (the next leg of a long race)
     standing: () => afoot ? { x: me.position.x, z: me.position.z, yaw: mode?.para?.heading ?? me.rotation.y } : null,
@@ -6936,7 +6938,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     playWith,                      // play a game against another rider (riders.js): playWith(rider, 'disc' | 'golf' | 'range' | 'kendama', done(result))
     rival: () => versus,
     hole: () => (mode?.kind === 'disc' || mode?.kind === 'golf') ? mode.hole : -1,   // the hole being played, for a rider playing along
-    fishAt(x, z) { const f = fishing.offer(x, z); if (f) startFishing(f.spot); return !!f; },   // straight to it, from the bank by here (the story's Captain)
+    fishAt(x, z, starry = false) { const f = fishing.offer(x, z); if (f) { startFishing(f.spot); if (starry && fishing.now) fishing.now.starry = true; } return !!f; },   // straight to it, from the bank by here (the story's Captain)
     toWork: startWork,             // straight to it, with no card (a work order's job, repairs.js): toWork({ at, stand, J }, { progress, finished })
     work: offerWork,               // trail work here (main.js finds the job): offerWork(job, has the tool, { progress, finished })
     // The games and places here for the action button (main.js offersHere): [{ label, note, go, card }]. The spots answer at up to

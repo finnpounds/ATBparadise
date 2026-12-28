@@ -235,6 +235,8 @@ import { createBoxMesh } from './boxMesh.js';
 import { layHikes, treads, HIKES } from './hikes.js';
 import { createHikes, saysHow } from './hikeMesh.js';
 import { createHiking } from './hiking.js';
+import { layLights, lightTreads, WORKS } from './lightworks.js';
+import { createLightworks } from './lightworksMesh.js';
 import { layGardens, gardenWays, GARDENS } from './gardens.js';
 import { layWays, wayTreads, createWays, SHORT, IN_STORY } from './ways.js';
 import { createWayBoards } from './wayMesh.js';
@@ -366,6 +368,7 @@ layModern(world, SECOND && !IN_STORY);   // and the glass houses, umbrellas, wat
 layGardens(world, SECOND && !BARE);   // and the gardens (gardens.js)
 layArt(world, SECOND && !IN_STORY);   // and the sculptures, out in the country and seen from the trails (art.js)
 layTrade(SECOND);        // the bike shops with a stock of their own and the makers' sheds, added to the end of WORKSHOPS (trade.js): in Explore
+if (!SECOND || BARE) layLights(world);   // and the rooms made for looking at light, and the paths to them (lightworks.js)
 if (!SECOND || BARE) layOldLine(world);   // and Clearanceville's old railway gets back what was left of it: its signals, its stations, its viaduct (oldline.js)
 if (!SECOND || BARE) layLeft(world);   // and last, what people left: a bench, a boot, a doorway (leftThings.js)
 if (SECOND) boxes.fill(boxes.BOXES.filter(b => !b.lock));   // (no locked ones in a told story or Story mode, which have no favors to earn a key by)
@@ -529,6 +532,7 @@ function tideNow(dt) {
   if (k < 0.45 && tideWas >= 0.45) toast('The tide is coming in: the sandbars are going under. The bridges and the canoes stay.', 5);
   tideWas = k;
 }
+var lightworks, LIGHT_ROOFS;           // the light rooms (lightworksMesh.js), made further down: the sky's first frames come before them
 const artSky = {};
 let nightNow = 0;                      // how dark it is, 0 to 1, for the metro's lamps
 let partyNow = false;                  // a party at the bar (hubFrame)
@@ -654,6 +658,7 @@ function skyNow(dt, going) {
   }
   if (grand > 0) { const g = grand * smooth(1, -6, sunUp); hemi.color.lerp(big === 'winter' ? VIOLET : ROSY, 0.3 * g); hemi.intensity *= 1 + 0.45 * g; }
   const moonlit = smooth(0.3, 0.1, day);             // nights a little brighter, so the land shows under the stars
+  if (lightworks?.gloom > 0.01) hemi.intensity *= 1 - 0.85 * lightworks.gloom;   // your eyes in the dark: among the lamps over water, and where the sun comes in by coloured glass
   sun.intensity *= 1 + 1.3 * moonlit; hemi.intensity *= 1 + (oldMoon ? 0.6 : 0.8 - 0.1 * moonlight) * moonlit;
   sun.target.position.set(bike.x, bike.y, bike.z);
   // The sea of cloud's colour: white in the sun, pink and gold low, deep blue by the moon, and the fog's own once you are down in it.
@@ -740,6 +745,7 @@ function skyNow(dt, going) {
   for (const t of townLights) t.light(night, state.clock);
   window.parks?.see(camera);
   nightNow = night;
+  lightworks?.frame(dt, { eye: camera.position, you: activities.walker()?.position ?? bike, up: sceneClock !== null || state.settings.daynight ? sunUp : null, dark: smooth(0.75, 0.15, day), sun: sun.intensity });
   Object.assign(artSky, { low: smooth(0.5, 0.2, elev) * smooth(-0.12, 0, elev) * (1 - cover) * (1 - fogAmt) * (1 - shower), dusk: dusk * smooth(0.3, 0.02, elev), rain: shower, wet: Math.max(shower, state.weather.wet || 0) * (year.snowing ? 0 : 1), moon: phase ?? 0.5, sky: scene.background });
   piles?.frame((x, z) => look.at(x, z).snow, camera.position);
   houses?.frame(night, (x, z) => look.at(x, z).snow, camera.position);
@@ -871,7 +877,7 @@ seasonals.push(groundLook);
 
 // How far (x, z) is from the edge of the nearest road or gravel road, and of the nearest trail (groundlook.js).
 const DITCH = new THREE.Color(0x4f3d2b);
-const gapsAt = createGaps([...world.PATHS, ...treads(), ...wayTreads(), ...hobbyWays(), ...halfStepWays(), ...topWays(), ...modernWays(), ...gardenWays()]), GAPS = {};
+const gapsAt = createGaps([...world.PATHS, ...treads(), ...wayTreads(), ...lightTreads(), ...hobbyWays(), ...halfStepWays(), ...topWays(), ...modernWays(), ...gardenWays()]), GAPS = {};
 const roadGap = (x, z) => { gapsAt(x, z, GAPS); return Math.min(GAPS.road, GAPS.gravel); };
 const trailGap = (x, z) => { gapsAt(x, z, GAPS); return Math.min(GAPS.trail, GAPS.rock); };
 // Rock in layers (biomes.js `strata`): `tone` is what shows at a spot, and slickrock wears it faintly. A line carved in it (world.js carveRock)
@@ -3424,7 +3430,12 @@ if (leftThere) { scene.add(leftThere.all); for (const s of LEFT.seats) activitie
 // The short cuts people have worn, yours once you have been down one, and their boards (ways.js).
 const shortCuts = SHORT.length ? createWays({ state, sound, toast: (...a) => toast(...a), earn: (...a) => earn(...a), save: () => save() }) : null, wayBoards = shortCuts && createWayBoards({ scene, world, ways: shortCuts });
 if (shortCuts) window.shortCuts = { ways: shortCuts, SHORT, wayBoards };
-if (smallPlay || hiking || hobbyTowns) activities.setSmall({ here: (...a) => smallPlay?.here(...a) ?? hiking?.here(...a) ?? null, flew: hobbyTowns?.flew });
+// The light rooms: sat in one, pushing forward lets the evening go by.
+if (WORKS.length) {
+  const pass = h => { if (pass.can()) state.clock = clockOn(state, MAP_ID, state.clock + h); }; pass.can = () => !!state.settings.daynight && clockOn(state, MAP_ID, state.clock + 0.01) !== state.clock;
+  lightworks = window.lightworks = createLightworks({ scene, world, state, mirror: MIRROR, sound, toast: (...a) => toast(...a), earn: (...a) => earn(...a), save: () => save(), pass, tint: landTint }); LIGHT_ROOFS = lightworks.roofs();
+}
+if (smallPlay || hiking || hobbyTowns || lightworks) activities.setSmall({ here: (...a) => smallPlay?.here(...a) ?? lightworks?.here(...a) ?? hiking?.here(...a) ?? null, flew: hobbyTowns?.flew });
 // Boats (boating.js, boats.js): the canoes by the water, the Oru carried on the bike, the sailboats; afloat, a frame of its own.
 const boating = createBoating({ scene, camera, bike, state, sound, toast: (...a) => toast(...a), setRider, bikeMesh: () => bikeMesh, poseBike: (m, b) => poseBike(m, b, false, 0.02),
   look: () => personLook(state), firstPerson: () => footFirst(state.settings), fishing: () => activities.angling(), save: () => save(), landed: () => { firstFrame = true; hands.cruise = false; } });   // ashore, the pedals don't go on by themselves
@@ -5237,7 +5248,7 @@ function fallNow(dt) {
   { const W = state.weather, v = W.raining ? Math.max(rainHeavy(W), W.kind === 'drizzle' ? 0.6 : 0) * rainVeil(W) : 0; shower = fallFresh ? v : shower + (v - shower) * Math.min(1, dt / (skyIn ?? 8)); fallFresh = false; }
   tint(bikeMesh.userData.dyed ?? [], state.dirt || 0, year.snowing ? 0 : falling);   // mud and rain on the clothes
   rain.visible = falling > 0.02 && !year.snowing;
-  snowfall.visible = falling > 0.02 && year.snowing && !gardens?.under;
+  snowfall.visible = falling > 0.02 && year.snowing && !gardens?.under && !lightworks?.under;
   const c = camera.position, jump = c.distanceTo(fallAt) > 30;   // a jump (fast travel, the train) starts the box afresh
   const dx = jump ? 0 : c.x - fallAt.x, dy = jump ? 0 : c.y - fallAt.y, dz = jump ? 0 : c.z - fallAt.z;
   fallAt.copy(c);
@@ -5264,10 +5275,10 @@ function fallNow(dt) {
       P[i + 1] = wrap(P[i + 1] - fall - dy - 10, 10) + 10;
       P[i + 3] = P[i] + sx; P[i + 4] = P[i + 1] - 0.5; P[i + 5] = P[i + 2] + sz;
     }
-    for (const r of ROOFS) {
+    for (const r of lightworks ? [...ROOFS, ...LIGHT_ROOFS] : ROOFS) {
       if (Math.hypot(r.a[0] - c.x, r.a[1] - c.z) > r.len + 30) continue;
       const s = Math.sin(r.heading), k = Math.cos(r.heading), top = Math.max(r.ya, r.yb) + 4.5 - (c.y - 8);
-      for (let i = 0; i < P.length; i += 6) { const x = P[i] + c.x - r.a[0], z = P[i + 2] + c.z - r.a[1], u = x * s + z * k; if (P[i + 4] < top && u > -0.4 && u < r.len + 0.4 && Math.abs(x * k - z * s) < r.w / 2 + 0.5) { P[i + 3] = P[i]; P[i + 4] = P[i + 1]; P[i + 5] = P[i + 2]; } }
+      for (let i = 0; i < P.length; i += 6) { const x = P[i] + c.x - r.a[0], z = P[i + 2] + c.z - r.a[1], u = x * s + z * k; if (P[i + 4] < top && u > -0.4 && u < r.len + 0.4 && Math.abs(x * k - z * s) < r.w / 2 + 0.5 && !(r.hole && Math.hypot(u - r.len / 2, x * k - z * s) < r.hole)) { P[i + 3] = P[i]; P[i + 4] = P[i + 1]; P[i + 5] = P[i + 2]; } }
     }
     rainGeo.setDrawRange(0, Math.ceil(RAIN_N * Math.min(1, 0.25 + 0.8 * falling)) * 2);   // a drizzle is fewer drops, a storm all of them
     rainGeo.attributes.position.needsUpdate = true;
@@ -6010,6 +6021,7 @@ function mapMarks(full) {
   }
   for (const c of HORSE_PLACES) if (full ? fog.seen(c.x, c.z) : Math.hypot(c.x - H.x, c.z - H.z) < 250) marks.push({ x: c.x, z: c.z, color: state.horse?.shoes[c.id] ? '#d9a62e' : '#5b4630', icon: '🏇', kind: 'places', label: full && `${c.name}: ${state.horse?.shoes[c.id] ? 'you have its golden horseshoe' : 'only a horse gets up there'}` });
   for (const h of HIKES) if (h.deck && (full ? fog.seen(h.deck.x, h.deck.z) || fog.seen(h.pts[0][0], h.pts[0][1]) : Math.hypot(h.deck.x - H.x, h.deck.z - H.z) < 200)) marks.push({ x: h.deck.x, z: h.deck.z, color: hiking.signed(h) ? '#d9a62e' : '#4d6b4a', icon: '🥾', kind: 'places', label: full && `${h.n}, on foot: ${saysHow(h)}${hiking.signed(h) ? '. Signed' : ''}` });
+  for (const o of WORKS) if (full ? fog.seen(o.x, o.z) : Math.hypot(o.x - H.x, o.z - H.z) < 200) { marks.push({ x: o.x, z: o.z, color: lightworks.seen(o) ? '#d9a62e' : '#8a5a9c', icon: '🔆', kind: 'places', label: full && `${o.n}, a light room${o.k === 'ride' ? ' you ride through' : ''}${lightworks.seen(o) ? '. You have looked' : '. Best as the sun goes down'}` }); }
   if (full) for (const w of SHORT) if (shortCuts.has(w)) { const [x, z] = w.pts[w.pts.length >> 1]; marks.push({ x, z, color: '#8a6a45', kind: 'places', label: `${w.n}: a short cut, ${US.feet(w.len)}` }); }
   for (const s of METRO.stations) if (full || Math.hypot(s.x - H.x, s.z - H.z) < 200) marks.push({ x: s.x, z: s.z, color: '#25406b', icon: '🚇', kind: 'places', label: full && `${s.name}: the metro${metro.isOpen(s.id) ? '' : ', closed for repairs'}` });
   for (const M of MARINAS) if (full || Math.hypot(M.end[0] - H.x, M.end[1] - H.z) < 250) marks.push({ x: M.end[0], z: M.end[1], color: '#2f6f94', icon: '🚤', kind: 'places', label: full && `${M.n[0].toUpperCase()}${M.n.slice(1)}: ${[...new Set(motoring.boats.filter(b => b.marina === M).map(b => b.kind === 'lobster' ? 'lobster boat' : { skiff: 'skiff', airboat: 'bayou boat', jetski: 'jet ski' }[b.kind]))].join(', ')}` });

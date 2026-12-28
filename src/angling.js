@@ -134,7 +134,7 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
 
   // The cover in front of you, the bugs of a hatch over the water, and a fish swimming off after it is let go.
   let coverG = null, loose = null, lamp = null, falling = null;   // lamp: the glow on your lure and round a star; falling: a star on its way down (starfish.js)
-  const dark = () => !m.ice && !lesson() && DARK(hour());
+  const dark = () => !m.ice && (m.starry || !lesson() && DARK(hour()));      // starry: a night in a story when the fish are asleep, and the first thing to take is a star (activities.js fishAt)
   function stars(dt) {
     const near = m.phase === 'fish' || m.phase === 'take' || m.phase === 'fight', star = !!m.fish?.star && m.phase !== 'landed';
     const lit = m.lp && near && !m.ice && (star || uses(state, 'rod', 'lamp') && dark());
@@ -142,7 +142,7 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
     if (lamp) { lamp.visible = !!lit; if (lit) { lamp.material.color.setHex(star ? STAR.hue : 0x8affc8); lamp.scale.setScalar((star ? 2.6 : 1.5) * (1 + 0.12 * Math.sin(m.clock * 3)) * farOff(Math.hypot(m.lp.x - m.x, m.lp.z - m.z))); lamp.position.set(m.lp.x, Math.max(m.lp.y, m.wy) + 0.08, m.lp.z); } }
     if (!falling) {
       if (m.phase !== 'fish' || !uses(state, 'rod', 'star') || !dark()) return;
-      if ((m.starIn = (m.starIn ?? EVERY[0] + rnd() * (EVERY[1] - EVERY[0])) - dt) > 0) return;
+      if ((m.starIn = (m.starIn ?? (m.starry ? 4 : EVERY[0] + rnd() * (EVERY[1] - EVERY[0]))) - dt) > 0) return;
       m.starIn = undefined; const h = m.look, side = rnd() < 0.5 ? 1 : -1;
       scene.add(falling = fallingStar()); Object.assign(falling, { t: 0, away: [Math.sin(h), Math.cos(h)], side: [Math.cos(h) * side, -Math.sin(h) * side] }); sound.aura?.();
     }
@@ -373,7 +373,7 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
     const fs = fishing(), f = F.FISH[m.fish.id], where = m.piece.body.name || `a ${F.WATER[m.piece.body.fish].name}`;
     if (dark()) fs.night = (fs.night ?? 0) + 1;
     const star = m.fish.star, learning = lesson(), { caps, said } = star ? { caps: fs.stars ? 2 : 10, said: [] } : F.record(fs, m.fish, where);
-    if (star) fs.stars = (fs.stars ?? 0) + 1;
+    if (star) { fs.stars = (fs.stars ?? 0) + 1; m.starry = false; }
     if (again > 0) again--;
     m.learnt = !!learning && !lesson();
     if (f?.pack && !m.ice) m.pack = { id: m.fish.id, t: 45 };      // where there is one there are more, for a while
@@ -571,10 +571,10 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
         else {
           // The fish in front of you come to it (fishing.js stepSchool); ones farther off still take now and then, a third
           // as often. Until it has sunk to where it swims, a lure draws nothing (and a fish already following waits).
-          const ready = m.sink > 0.3 || L.at === 'top', list = ready ? bite() : [], rate = list.reduce((s, [, r]) => s + r, 0) * (m.school ? 0.35 : 1) * (dark() && uses(state, 'rod', 'lamp') ? 2 : 1);
+          const ready = m.sink > 0.3 || L.at === 'top', list = ready && !m.starry ? bite() : [], rate = list.reduce((s, [, r]) => s + r, 0) * (m.school ? 0.35 : 1) * (dark() && uses(state, 'rod', 'lamp') ? 2 : 1);
           const learning = lesson(), came = m.school && F.stepSchool(m.school, dt, m.lp, ready && !learning ? F.keenness(list, m.piece.body.fish) : null, rnd);
           m.schooled = true;
-          if (learning) { if (ready && m.t > F.LESSON_WAIT) startTake(list, F.lessonFish(m.piece.body.fish, list, fs.rod, rnd)); }
+          if (m.starry) { /* asleep */ } else if (learning) { if (ready && m.t > F.LESSON_WAIT) startTake(list, F.lessonFish(m.piece.body.fish, list, fs.rod, rnd)); }
           else if (came && ready) { F.restock(m.school, came, rnd); startTake(list, came); }
           else if (rate > 0 && rnd() < 1 - Math.exp(-rate * dt)) startTake(list);
         }

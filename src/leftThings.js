@@ -12,7 +12,7 @@ export const AT = {
   highflange: { bench: [-683.6, 33, 5.11, 65] },
   paradise: { bench: [-229.4, -429, 0.79, 66] },
   fellsisland: { bench: [47.9, 442.1, 3.14, 67] },
-  highland: { bench: [-463.1, -738.7, 3.14, 68], boot: [-732.7, -182.3, 1.81, -1, 'blue'], board: [29.3, 124.2, 1.12] },
+  highland: { bench: [-463.1, -738.7, 3.14, 68], boot: [-732.7, -182.3, 1.81, -1, 'blue'], board: [-6.7, -659.8, -1.47] },
   redwood: { bench: [737.5, -223.9, 1.18, 69], boot: [879.9, 95.2, -1.74, 1, 'blue'] },
   driftless: { bench: [89.2, -742.7, 3.53, 70], door: [241, 704.5, 3.11, 'H'] },
   volcano: { bench: [218.4, -573.8, 3.14, 71] },
