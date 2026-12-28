@@ -15,11 +15,12 @@ import { camp, kitRoom, SHELTERS, CHAIRS } from './camp.js';
 import { unlimited } from './unlimited.js';
 import { CLOTH } from './apparel.js';
 import { DISCS, SLINGS, RIFLES, SHOTGUNS } from './gear.js';
+import { hasSkis, onNow } from './skishop.js';
 import * as US from './units.js';
 
 // Places, in the order things are packed when they have no place of their own, and what to call each.
-export const PLACES = ['rack', 'cargo', 'seatbag', 'framebag', 'stembag', 'pocket', 'back'];
-const NAMES = { cargo: 'front', rack: 'rear', seatbag: 'under the saddle', framebag: 'frame bag', stembag: 'stem bag', pocket: 'pockets', back: 'backpack' };
+export const PLACES = ['rack', 'cargo', 'seatbag', 'framebag', 'stembag', 'pocket', 'trailer', 'back'];
+const NAMES = { cargo: 'front', rack: 'rear', seatbag: 'under the saddle', framebag: 'frame bag', stembag: 'stem bag', pocket: 'pockets', trailer: 'trailer', back: 'backpack' };
 const SMALL_FIRST = ['stembag', 'seatbag', 'framebag', 'pocket', 'cargo', 'rack'];   // little things go in the little bags, if there are any
 const POCKETS = 0.5;                 // room in a jersey's pockets, for little things only
 const OPEN = ['porteur', 'basket', 'rear', 'panniers'];   // a rack or basket: what is on it shows, and a part too big for a bag can be strapped on it
@@ -28,7 +29,7 @@ const OPEN = ['porteur', 'basket', 'rear', 'panniers'];   // a rack or basket: w
 const SIZE = { frame: [2, 2.4, true], tyres: [1, 0.7], rims: [1, 0.5, true], spokes: [0.25, 0.3], hubs: [0.5, 0.4], bars: [1, 0.4, true], grips: [0.25, 0.1],
   cranks: [0.5, 0.8], frontMech: [0.25, 0.15], rearMech: [0.25, 0.25], cassette: [0.25, 0.3], chain: [0.25, 0.3], shifters: [0.25, 0.1], frontShifter: [0.25, 0.1], shiftHousing: [0.25, 0.1],
   brakeHousing: [0.25, 0.1], stem: [0.25, 0.3], headset: [0.25, 0.1], adapter: [0.25, 0.25], ringBolts: [0.1, 0.02], crankCaps: [0.1, 0.02], brakes: [0.5, 0.35], rotors: [0.25, 0.15],
-  levers: [0.25, 0.2], saddle: [0.5, 0.4], pedals: [0.5, 0.35], cargo: [1, 1, true], kickstand: [0.5, 0.4], light: [0.25, 0.2], drivetrain: [1.5, 2.5] };
+  levers: [0.25, 0.2], saddle: [0.5, 0.4], pedals: [0.5, 0.35], cargo: [1, 1, true], kickstand: [0.5, 0.4], light: [0.25, 0.2], post: [0.5, 0.35], fenders: [1, 0.5, true], bottle: [0.25, 0.2], pump: [0.25, 0.25], trailer: [2, 7, true], drivetrain: [1.5, 2.5] };
 export const sizeOf = slot => SIZE[slot] ?? [0.5, 0.4];
 // Clothes found by the trail ride along the same way (`{ slot: 'cloth', id }`): a coat takes a bag's half, a tee or a pair of socks next to nothing.
 const CLOTH_SIZE = { over: [0.5, 0.6], bottoms: [0.25, 0.4], shoes: [0.5, 0.7], cleats: [0.5, 0.7], head: [0.25, 0.1] };
@@ -37,11 +38,12 @@ const clothSize = id => CLOTH_SIZE[CLOTH[id]?.slot] ?? [0.25, 0.2];
 // The racks and bags on a build (p from resolve()), by place: { slot, part, room, open }.
 export function bagsOn(p) {
   const bags = BAGS.filter(s => p[s] && p[s].id !== 'none' && placeOf(p[s]) === s).map(s => ({ slot: s, part: p[s], room: p[s].carry, open: OPEN.includes(p[s].type) }));
+  if (p.trailer?.carry) bags.push({ slot: 'trailer', part: p.trailer, room: p.trailer.carry, open: true });
   const { bed, brand } = p.frame;               // a cargo bike's load bed is part of the frame, in the front rack's place
   return bed ? [{ slot: 'cargo', part: { id: 'bed', brand, name: 'load bed', type: 'bed', carry: bed.carry }, room: bed.carry, open: true }, ...bags] : bags;
 }
 // Room for parcels and the camp kit: every bag's, or a pocket's worth with none.
-export const room = (state, p) => unlimited(state) ? Infinity : bagRoom(p);
+export const room = (state, p) => unlimited(state) ? Infinity : bagRoom(p) + (p.trailer?.carry ?? 0);
 
 // Everything carried, as things to pack: { key, name, size, kg, must (a parcel or the camp kit: never in a pocket),
 // big (too big for a bag), small (fits a pocket), part (a found part: { slot, id }), kind (how bikeMesh draws it) }.
@@ -103,6 +105,15 @@ export function packed(state, p) {
     if (t.at !== 'back') left[t.at] -= t.size;
   }
   return list;
+}
+
+// What goes on a trailer by itself, when you own it: your skis and your board, lashed on top. They come out of your bag as ever, trailer or no trailer (gearout.js), so they weigh nothing here: looks only.
+export function lashed(state, p) {
+  if (!p.trailer?.carry) return [];
+  const skis = hasSkis(state) && onNow(state), out = [];
+  if (hasSkis(state)) out.push({ key: `skis:${skis?.id ?? ''}`, kind: 'skis', at: 'trailer', size: 0, kg: 0, long: skis?.long ?? 1.65, top: skis?.top ?? 0xc8443a, tip: skis?.tip ?? 0x22262c });
+  if (state.skate) out.push({ key: 'board', kind: 'board', at: 'trailer', size: 0, kg: 0 });
+  return out;
 }
 
 // Every place that takes a thing as things are packed now (the others where they are), in PLACES order.

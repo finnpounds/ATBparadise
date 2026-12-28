@@ -83,7 +83,7 @@ export function createRideHands(settings) {
         legUpWas = upNow;
       } else { legUpWas = legHop = false; legDownAt = 0; }
       return { cruise: H.cruise, pedal: Math.max(crossKept ? 0 : B(0), Math.min(1, (-ay - 0.15) / 0.8)), back: Math.max(0, (ay - 0.4) / 0.6), front, rear, steer: curve(ax), lean: curve(ay),
-        hop: hop || legPress ? 1 : 0, hopHeld: B(1) > 0.5 || legHop ? 1 : 0, stand: B(2) > 0.5 || legStand ? 1 : 0, walk, shift, shiftFront,
+        hop: hop || legPress ? 1 : 0, hopHeld: B(1) > 0.5 || legHop ? 1 : 0, stand: B(2) > 0.5 || legStand ? 1 : 0, walk, shift, shiftFront, shiftHeld: Math.sign(B(5) - B(4)),   // held on, a friction lever keeps going (physics.js byFeel)
         lookX: curve(pad.axes[2] || 0), lookY: legs ? 0 : curve(pad.axes[3] || 0) };
     },
 
@@ -96,7 +96,7 @@ export function createRideHands(settings) {
         brake: held('KeyS', 'ArrowDown'),
         steer: H.keySteer(held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft'), dt),
         front: Math.max(held('KeyC'), glass.front), rear: Math.max(held('KeyX'), glass.rear),          // each brake on its own; X pulled hard is the skid
-        stand: held('ShiftLeft', 'ShiftRight'), lean: held('KeyZ'), walk: held('KeyF'), hopHeld: held('Space'), ...tap,
+        stand: held('ShiftLeft', 'ShiftRight'), lean: held('KeyZ'), walk: held('KeyF'), hopHeld: held('Space'), shiftHeld: held('KeyE') - held('KeyQ'), ...tap,
         over: held('KeyW', 'ArrowUp') && !held('KeyZ'),                   // in the air, the hop held: a front flip (physics.js)
       };
       if (touch?.steer() != null) i.steer = touch.steer();            // the on-screen stick steers smoothly, not as a key
@@ -106,7 +106,7 @@ export function createRideHands(settings) {
         if (pad.cruise) i.pedal = Math.max(i.pedal, cruisePedal(bike, dt));   // easy pedalling holds an easy pace (physics.js)
         else bike.cruise = undefined;
         i.back = pad.back;
-        for (const k of ['steer', 'lean', 'hop', 'hopHeld', 'shift', 'shiftFront', 'drag']) i[k] = i[k] || pad[k];
+        for (const k of ['steer', 'lean', 'hop', 'hopHeld', 'shift', 'shiftFront', 'shiftHeld', 'drag']) i[k] = i[k] || pad[k];
       }
       // Standing up pressed twice within SPRINT_TAP: a super sprint, for whoever has it (bikemagic.js). The first press stands and pumps the moment it is
       // made, as ever, and so does the second: nothing waits to see whether another one comes.

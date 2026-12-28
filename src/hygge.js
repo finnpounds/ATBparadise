@@ -34,7 +34,9 @@ vec3 hyRoom( vec2 uv, vec2 is ) {
     vec2 q = vec2( p.x - S.x * ( r < 0.48 ? 0.32 : 0.68 ), p.y );
     glow = exp( -dot( q - vec2( 0.0, 0.26 ), q - vec2( 0.0, 0.26 ) ) * 4.2 );
     dark = hyIn( max( abs( q.x ) - 0.016, q.y - 0.17 ), a ); core = 0.8 * hyIn( max( abs( q.x ) - 0.13 + ( q.y - 0.17 ) * 0.42, abs( q.y - 0.255 ) - 0.085 ), a );
+#ifndef HY_PLAIN
     float t = hyH( seed + 3.3 ); hot = t < 0.16 ? vec3( 0.95, 0.2, 0.07 ) : t < 0.3 ? vec3( 0.28, 0.62, 0.24 ) : hot;      // a red shade here and there, or a green one
+#endif
   } else if ( hyYule > 0.5 && r > 0.84 ) {               // a paper star
     vec2 q = vec2( p.x - S.x * 0.5, p.y - S.y * 0.6 ); float t = atan( q.x, q.y ), f = abs( fract( t * 7.0 / 6.28318 ) - 0.5 ) * 2.0, R = mix( 0.2, 0.085, 1.0 - f );
     glow = exp( -dot( q, q ) * 4.5 ); core = hyIn( length( q ) - R, a ) * ( 0.6 + 0.4 * f );
@@ -79,6 +81,26 @@ export function roomsFor(group, panes) {
     };
     mat.customProgramCacheKey = () => 'hygge-panes';
   };
+}
+
+// Panes that are pieces of a mesh of their own (Slack Line's portholes, Half Step's windows): geos stands upright, each a flat pane. light(k, by day's colour): 0 to 1.
+export function roomGlass(geos) {
+  const pos = [], is = [], on = { value: 0 }, A = new THREE.Vector3(), B = new THREE.Vector3(), N = new THREE.Vector3();
+  for (const g of geos) {
+    const p = (g.index ? g.toNonIndexed() : g).attributes.position, at = i => A.fromBufferAttribute(p, i).clone(), o = at(0);
+    N.crossVectors(at(1).sub(o), B.copy(at(2)).sub(o)).normalize(); const X = new THREE.Vector3(N.z, 0, -N.x).normalize(), q = []; let a = 1e9, b = -1e9, c = 1e9, d = -1e9;
+    for (let i = 0; i < p.count; i++) { const v = at(i), x = v.dot(X); q.push([x, v.y]); a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, v.y); d = Math.max(d, v.y); pos.push(v.x, v.y, v.z); }
+    const seed = Math.floor(hash(o.x + o.y * 3.1, o.z) * 250); for (const [x, y] of q) is.push(...paneAt((x - a) / (b - a), (y - c) / (d - c), b - a, d - c, seed));
+  }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('pane', new THREE.BufferAttribute(new Uint16Array(is), 4));
+  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial()); m.material.onBeforeCompile = function (s, renderer) {
+    THREE.Material.prototype.onBeforeCompile.call(this, s, renderer); Object.assign(s.uniforms, HYGGE, { hyOn: on });
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + PANE.vertex).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + PANE.set);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float hyOn;\n' + PANE.fragment).replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = mix( diffuseColor.rgb, hyRoom( vPaneAt, vPaneIs ) * 0.85, hyOn );');
+  };
+  m.material.customProgramCacheKey = () => 'hygge-glass';
+  m.userData.light = (k, color) => { on.value = k; m.material.color.copy(color); };
+  return m;
 }
 
 // list: { x, y, z, r: how far its glow reaches, k: how strong, jar: a candle in a glass stands there }.

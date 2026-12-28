@@ -75,7 +75,7 @@ export function createSound() {
   let ended = false;
   const asleep = () => ctx.state !== 'running' && !(ctx instanceof OfflineAudioContext);
   const todo = [];                    // soundkit renders still to make, one a frame, so starting the sound never stalls a frame
-  let grindRasp, grindRing, skidLoose, skidHard, padRim, padDisc, buffet, rotor, rotorGain, wasGrounded = true, wasWet = 0;
+  let grindRasp, grindRing, skidLoose, skidHard, padRim, padDisc, buffet, rotor, rotorGain, flute, fluteGain, wasGrounded = true, wasWet = 0;
   let roller, chainRun, freehub;      // the tyres on the ground, the chain going round (tyres.js), and the wheel clicking round without it (freehub.js)
   let volume = 0.6, partyAt = 0, partyStep = 0, partyBus = null, partyEcho = null, partyOn = false, hullBed, hullAt = 0, rotorBed = null, wingAir = null, places = null, passing = null, pouring = null, purrs = 0, pausedNow = false; const engines = {};
 
@@ -510,6 +510,11 @@ export function createSound() {
       const rotorTone = ctx.createBiquadFilter(); rotorTone.type = 'bandpass'; rotorTone.frequency.value = 900; rotorTone.Q.value = 0.8;
       rotorGain = ctx.createGain(); rotorGain.gain.value = 0;
       rotor.connect(rotorTone).connect(rotorGain).connect(ride); rotor.start(); going.push(rotor);
+      // A bike drilled all over: air across the holes, a breathy note and its fifth.
+      flute = [1, 1.5].map(k => { const osc = ctx.createOscillator(), g = ctx.createGain(); g.gain.value = k === 1 ? 1 : 0.35; osc.frequency.value = 900 * k; osc.connect(g); osc.start(); going.push(osc); return { osc, g, k }; });
+      fluteGain = ctx.createGain(); fluteGain.gain.value = 0;
+      for (const { g } of flute) g.connect(fluteGain);
+      fluteGain.connect(ride);
       roller = createRoller(ctx, ride);
       chainRun = createRoller(ctx, ride, [[0.08, 1]]);
       queueKit();
@@ -553,6 +558,12 @@ export function createSound() {
       if (now > whipAt) { whip = Math.random() ** 1.6; whipAt = now + rnd(0.12, 0.55); }
       wind.gain.gain.setTargetAtTime(whips * 0.05 * whip, now, 0.09);
       wind.filter.frequency.setTargetAtTime(300 + air * 25 + gust * 60 + whips * 650 * whip, now, 0.09);
+      // Drilled all over (tune.js whistle), it sings from about 18 mph: higher the faster you go, coming and going like somebody whistling as they ride. Never heard by anybody.
+      const sing = (tune.whistle ?? 0) * clamp01((air - 8) / 5);
+      if (flute) {
+        fluteGain.gain.setTargetAtTime(sing * 0.011 * (0.55 + 0.45 * Math.sin(now * 1.7) * Math.sin(now * 0.61)), now, 0.12);
+        for (const { osc, k } of flute) osc.frequency.setTargetAtTime(k * (620 + air * 38 + 14 * Math.sin(now * 5.2)), now, 0.1);
+      }
       // And buffets the ears: a lumpy low rumble under it.
       buffet.gain.gain.setTargetAtTime(whips * Math.min(0.03, Math.max(0, air - 6) ** 2 / 4000) * (0.6 + 0.4 * Math.abs(gust)) * (0.7 + 0.3 * Math.random()), now, 0.08);
 
@@ -669,9 +680,10 @@ export function createSound() {
       const crankRate = Math.max(0, (b.crank - lastCrank) / dt), chain = tune.chain ?? 1;
       lastCrank = b.crank;
       const links = crankRate / (2 * Math.PI) * (tune.rings?.[b.ring] || 38), quicker = clamp01((links - 33) / 10);
-      const chainVol = crankRate > 0.5 ? CHAIN.LOUD * (1 + 0.35 * (1 - chain)) * Math.min(1, crankRate / 8) * (0.75 + 0.25 * (input.pedal || 0)) : 0;
+      const rustle = b.shifting ? 0 : b.trim || 0;   // a friction lever not quite on its gear: the chain brushes the next cog
+      const chainVol = crankRate > 0.5 ? CHAIN.LOUD * (1 + 0.35 * (1 - chain) + 1.4 * rustle) * Math.min(1, crankRate / 8) * (0.75 + 0.25 * (input.pedal || 0)) : 0;
       chainRun.roll([['slow', 1 - quicker], ['quick', quicker]].map(([take, k]) =>
-        [take, take, Math.max(0.75, Math.min(1.35, links / CHAIN[take])), 3200 + 1800 * (1 - chain), chainVol * Math.sqrt(k)]));
+        [take, take, Math.max(0.75, Math.min(1.35, links / CHAIN[take])), 3200 + 1800 * (1 - chain) + 2200 * rustle, chainVol * Math.sqrt(k)]));
       if (crankRate > 0.5 && chain < 0.5 && !env.lubed && b.crank > squeakAt) {
         squeakAt = b.crank + Math.PI * 2 * rnd(0.8, 1.2);
         blip({ type: 'sine', freq: rnd(2600, 3200), to: rnd(3300, 3900), len: 0.06, vol: 0.003 * (1 - chain * 1.5) });
@@ -817,7 +829,7 @@ export function createSound() {
     quiet() {
       if (!ctx) return;
       const beds = [tyre, wind, skid, scrub, buffet, skidLoose, skidHard, padRim, padDisc, grindRasp, grindRing].filter(Boolean).map(l => l.gain);
-      for (const g of [...beds, squealGain, humGain, rotorGain]) g.gain.setTargetAtTime(0, ctx.currentTime, 0.08);
+      for (const g of [...beds, squealGain, humGain, rotorGain, fluteGain]) g.gain.setTargetAtTime(0, ctx.currentTime, 0.08);
       roller.quiet();
       chainRun.quiet();
       freehub.quiet();

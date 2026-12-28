@@ -7,7 +7,8 @@ import * as world from './world.js';
 import { COURSES, RANGE, KENDAMA, TABLES, MINIGOLF, WILD_RANGES, LOST } from './venues.js';
 import { MAPS, MAP_ID } from './maps.js';
 import { slept } from './awards.js';
-import { nightHours } from './climate.js';
+import { nightHours, CLIMATE } from './climate.js';
+import { tempOf } from './fishing.js';
 import * as US from './units.js';
 
 const { HALF, SPAWN, SNUG, many, PATHS, BUILDINGS, SUMMITS, WORKSHOPS, height, surfaceAt, blocked, woodsAt } = world;
@@ -23,6 +24,19 @@ export const SHELTERS = {
   hammock: { name: 'ENO DoubleNest hammock and Atlas straps', room: 1, price: 20, rest: 0.95, wet: 0.65, hang: true, note: 'Hung between two trees 10 to 18 ft apart: on foot, the bag\'s Hang the hammock, then a strap round each tree you pick. Light; rain gets in' },
 };
 export const BAG = { name: 'Sleeping bag and pad', room: 1, price: 16 };
+// Which bag (Finn, 2026-12-28, of the drawn review of the camping gear that opened with it never getting cold: "Continue just like cooking"). camp.bag is the one packed (true: the three season one
+// every save had), camp.bags those you own. good: the coldest night it is warm on, °C; hot: above this it is too much; plus: a better sleep than any other. All of it is a guess.
+export const SLEEPING = {
+  three:   { ...BAG, good: -1, note: 'Down, with a foam pad. Good to about 30 °F: spring to fall' },
+  quilt:   { name: 'Summer quilt', room: 0, price: 12, good: 7, note: 'Takes no room at all. Good to about 45 °F, so you notice in October' },
+  winter:  { name: 'Winter down bag', room: 2, price: 34, good: -18, hot: 14, note: 'Good to about 0 °F. Bulky, and too hot for July' },
+  flannel: { name: 'Flannel lined bag', room: 2, price: 60, good: 2, plus: 0.15, note: 'Heavy, for camps you ride to slowly. The best sleep there is' },
+};
+export const bagId = state => { const b = camp(state).bag; return !b ? null : SLEEPING[b] ? b : 'three'; };
+export const bagOf = state => SLEEPING[bagId(state)] ?? null;
+export const ownsBag = (state, id) => bagId(state) === id || !!camp(state).bags?.includes(id);
+// One bought, or another of yours packed in its place.
+export function takeBag(state, id) { const c = camp(state), had = bagId(state); c.bags = [...new Set([...(c.bags ?? []), ...(had ? [had] : []), id])]; c.bag = id; }
 // No shelter at all (Finn, 2026-12-21: "anytime it's the night, you should be able to go into your inventory and ... sleep"): lying
 // out by the fire in your clothes, a sleeping bag if you have one. A worse night than any shelter, and rain soaks you.
 export const STARS = { name: 'Under the stars', room: 0, rest: 0.6, wet: 0.35, bagRest: 0.75 };
@@ -48,7 +62,7 @@ export const RAIN_CHANCE = 0.25;                    // a dry evening still rains
 // to make room; any workshop hands it back.
 export const camp = state => state.camp ??= { shelter: null, bag: false, left: false, nights: 0, sites: [], wild: 0 };
 // How much of the bags the camp kit fills: all of it, or none if it is left at a workshop.
-export const kitSize = state => { const c = camp(state); return (SHELTERS[c.shelter]?.room ?? 0) + (c.bag ? BAG.room : 0); };
+export const kitSize = state => { const c = camp(state); return (SHELTERS[c.shelter]?.room ?? 0) + (bagOf(state)?.room ?? 0); };
 export const kitRoom = state => camp(state).left ? 0 : kitSize(state);
 export const hasKit = state => { const c = camp(state); return !!SHELTERS[c.shelter] && c.bag; };
 // Why the kit can't go with you with these bags and these parcels, or ''.
@@ -59,16 +73,31 @@ export function packed(state, carry) {
   if (room + parcels > carry) return `The camp kit takes ${room} of the bags' room and they hold ${carry}${parcels ? ` with ${parcels} taken by parcels` : ''}. Fit bikepacking bags or a rack.`;
   return '';
 }
+// How cold the night gets, °C: no thermometer is kept, so it goes by what the ponds are (climate.js), which every island has by month. It comes to 24 °F in a New England March, 62 in July, 41 in October and 13 in January.
+export function nightLow(t, C = CLIMATE) {
+  const m = (((t ?? 7.5) % 12) + 12) % 12 - 0.5, a = Math.floor(m), at = k => 1.05 * tempOf('lake', k, C.water) - 8.5 - (tempOf('lake', k, C.water) <= 2 ? 3 : 0);
+  return at(a) + (at(a + 1) - at(a)) * (m - a);
+}
+// What the cold does, and it is never much (the rule: a smaller bonus in the morning, nothing lost and no meter): up to COLD_MOST of the night's rest. A fire, a tent round you and
+// something under you each take the edge off. { low, warm: the coldest this is good for, off: what it costs }.
+export const COLD_MOST = 0.25;
+export function coldNight(state, { shelter, fire, t }) {
+  const low = nightLow(t), B = bagOf(state), walls = shelter === 'tent' ? 3 : shelter === 'bivy' ? 2 : shelter === 'hammock' ? -2 : 0;
+  if (shelter === 'bothy') return { low, warm: -40, off: 0, hot: false };
+  const warm = (B?.good ?? 8) - (fire ? 4 : 0) - walls, hot = !!B?.hot && low > B.hot;
+  return { low, warm, off: hot ? 0.08 : Math.min(COLD_MOST, Math.max(0, warm - low) * 0.018), hot };
+}
 // Bed time? It goes by the sun: t is the time of year (climate.js nightHours). With day and night off it is always just after noon, and you can sleep whenever.
 export const sleepy = (clock, daynight, t) => !daynight || clock >= nightHours(t).bed || clock < nightHours(t).up;
 // Hours from now until you wake.
 export const nightLength = (clock, t) => ((nightHours(t).wake - clock) % 24 + 24) % 24;
 
 // A night's sleep: how well it went (0 to 1) and what it did. fire: there was one; rain: it rained in the night.
-export function sleep(state, { shelter, fire, rain, site }) {
+export function sleep(state, { shelter, fire, rain, site, t = state.year }) {
   slept(shelter === 'bothy' ? 'the bothy' : site?.name ?? null);   // the day's awards close (awards.js), and its page (daybook.js)
   const s = shelterOf(shelter), c = camp(state);
-  const rest = Math.min(1, (SHELTERS[shelter] || shelter === 'bothy' ? s.rest : c.bag ? s.bagRest : s.rest) * (rain ? s.wet : 1) + (fire ? 0.1 : 0));
+  const cold = coldNight(state, { shelter, fire, t });
+  const rest = Math.min(1, (SHELTERS[shelter] || shelter === 'bothy' ? s.rest : c.bag ? s.bagRest : s.rest) * (rain ? s.wet : 1) + (fire ? 0.1 : 0)) - cold.off + (shelter === 'bothy' || rain && s.wet < 1 ? 0 : bagOf(state)?.plus ?? 0);
   const firstEver = c.nights === 0, firstHere = site && !c.sites.includes(site.key);
   c.nights++;
   if (site && firstHere) c.sites.push(site.key);
@@ -77,7 +106,7 @@ export function sleep(state, { shelter, fire, rain, site }) {
   state.buzz = 0;                                    // slept off
   state.steady = 0;
   state.lungs = Math.max(0, (state.lungs || 0) - 0.2 * rest);
-  return { rest, pay: (firstHere ? SITE_PAY : 0) + (firstEver ? FIRST_NIGHT_PAY : 0), firstHere, firstEver };
+  return { rest, cold, pay: (firstHere ? SITE_PAY : 0) + (firstEver ? FIRST_NIGHT_PAY : 0), firstHere, firstEver };
 }
 
 // A night at home, in your own bed: always a full night, rain or not, and no campsite or night out counted.

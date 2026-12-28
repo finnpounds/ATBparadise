@@ -36,6 +36,9 @@ const COLLABS = [
   ['frame', 'rivendell-sam-hillborne', 'collab-hollowell-loch', ['thistledown', 'birchall'], 'Ned Hollowell, loch green', { color: 0x2f5a50 }],
 ];
 
+const GRADE_OF = new Map(), OWN = new Set(), FRAIL = new Set();
+// The parts that came with a made-up maker (makerparts.js): their grade counts whether the makers are on or not. catalogue.js calls it once every colour is there.
+export function graded(PARTS) { for (const slot in PARTS) for (const p of PARTS[slot]) if (p.by && p.grade != null) { GRADE_OF.set(p.id, p.grade); OWN.add(p.id); if (p.drilled) FRAIL.add(p.id); } }
 // Frames whose shape or paint still pointed at the bike they were drawn from, made their maker's own (docs/world-frames.md): what changes on the frame, and in its look (partMesh.js frameLook). Looks only.
 const CORNER = { triple: false, look: { more: [{ a: ['tt', 0.72], b: ['dt', 0.8], r: 8.5 }], corner: true, nameAt: 0.4 } };      // Threecorner's third triangle is up at the head tube
 const AVALON = { color: 0xe9e2cf, look: { second: 0x31506b, serif: 0xe9e2cf, ink: 0x31506b, band: [0.3, 0.44] } };                       // light, with dark panels
@@ -46,13 +49,11 @@ const RESHAPED = {
   'crumbworks-chunk': { color: 0x9a5a3c, look: { step: undefined, lowStays: undefined, edge: undefined, badge: 0x3a2a22, ink: 0xf3e3c3, wave: [[0.3, 0.002], [0.44, 0.022], [0.58, 0.022], [0.72, 0.002]] } },   // it has a lump
   'stridsland-beachcomber': { color: 0xcdb98c, forkColor: 0x3f6f73, look: { ink: 0x3f6f73, ends: 0x3f6f73 } },   // sand, and the sea
 };
-
-const GRADE_OF = new Map();
 // How good a part is (an index into GRADES), by its id; everyday for anything that has no line.
 export const gradeOf = id => GRADE_OF.get(id) ?? 1;
 // What a part costs beside an everyday one, and how fast it wears: 1 while the makers are off.
-export const dearer = id => BRANDS && id ? GRADES[gradeOf(id)].cost : 1;
-export const wears = id => BRANDS && id ? GRADES[gradeOf(id)].wear : 1;
+export const dearer = id => id && (BRANDS || OWN.has(id)) ? GRADES[gradeOf(id)].cost : 1;
+export const wears = id => id && (BRANDS || OWN.has(id)) ? GRADES[gradeOf(id)].wear * (FRAIL.has(id) ? 1.6 : 1) : 1;   // Mostly Air's: there is less of it to wear through (a guess)
 // One of a list of parts: the grade first, by how often each turns up, then one of that grade. Where a list has none of a grade, the next one down is tried, then the next up.
 export function turnsUp(list, roll) {
   let r = roll() * GRADES.reduce((n, g) => n + g.often, 0), g = 0;
@@ -72,7 +73,7 @@ export function relabel(PARTS, ...words) {
     if (/ATAC|H\.O\./.test(p.name)) p.clip = true;       // clip-in pedals known only by their name (apparel.js clipless)
     if (!p.by) p.grade = line ? line.grade ?? MAKERS[line.by].tier : PLAIN[id] ?? 1;
     GRADE_OF.set(p.id, p.grade);
-    if (p.by) { p.real = p.brand = short(p.by); GRADE_OF.set(p.id, p.grade); continue; }      // one of the world's own (worldframes.js)
+    if (p.by) { p.real = p.brand = short(p.by); GRADE_OF.set(p.id, p.grade); continue; }      // it came with a made-up maker (worldframes.js, makerparts.js)
     if (!line) continue;
     p.by = line.by;
     if (p.finish) p.finish = p.finish.replace('JFF', 'Soft').replace('Rozzo', 'Grezzo').replace('Robusto', 'Tosto');       // casings, by a maker's own words
