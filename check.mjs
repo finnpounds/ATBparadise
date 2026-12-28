@@ -3177,8 +3177,8 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   console.log(`\nCo-op and bike shop: ${WORKSHOPS[0].name} sells old parts (${shelf(0, empty()).map(o => `${part(o).year ?? 'undated'} ${o.id} ${o.price}c`).slice(0, 3).join(', ')}...); ${WORKSHOPS[shopNo].name} sells new (${shelf(shopNo, empty()).map(o => `${part(o).year} ${o.id} ${o.price}c`).slice(0, 3).join(', ')}...) and ${seen.size} groupsets over 12 restocks (${groupsets(shopNo, empty()).map(o => `${o.id} ${o.price}c`).join(', ')}).`);
   expect(coopOk && shopOk && shopNo === WORKSHOPS.length - 2, 'the co-op or the bike shop stocks the wrong parts');   // the framebuilder comes after the shop
   // Both are laid out to build a bike from (Finn, 2026-12-20: "pretty much everything you need there to build a bike"): every
-  // department is on the floor, and the first of each part on it goes on one bike with nothing locked (chainrings, and rotors on
-  // rim brakes, are extras). Sheds stock round each of their specialties, in the bent their name gives them.
+  // department is on the floor, and the first of each part on it goes on one bike with nothing locked (chainrings, fenders, and rotors
+  // on rim brakes, are extras). Sheds stock round each of their specialties, in the bent their name gives them.
   {
     const E = await import('./src/economy.js'), { why, STOCK, slotsIn } = await import('./src/catalogue.js');
     let locked = [], depts = true, sheds = true;
@@ -3187,7 +3187,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
       for (let r = 0; r < 12; r++) {
         const s = shelf(at, { ...empty(), odo: r * 4000 + 1 }), bike = { ...STOCK };
         depts &&= E.DEPTS.every(([name]) => s.some(o => o.dept === name));
-        for (const [slot] of E.FLOOR[kind]) { const o = s.find(q => q.slot === slot); if (o && slot !== 'rings') bike[slot] = part(o).base ?? o.id; }
+        for (const [slot] of E.FLOOR[kind]) { const o = s.find(q => q.slot === slot); if (o && slot !== 'rings' && slot !== 'fenders') bike[slot] = part(o).base ?? o.id; }
         for (const [slot] of E.FLOOR[kind]) {
           const p = PARTS[slot].find(q => q.id === bike[slot]), no = p && why(slot, p, bike);
           if (no && !(slot === 'rotors' && PARTS.brakes.find(q => q.id === bike.brakes).type !== 'disc')) locked.push(`${kind} ${slot} ${p.id}: ${no}`);
