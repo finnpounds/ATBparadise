@@ -420,7 +420,7 @@ export function createPitching(kit) {
     }
     poolMat.opacity = 0.5 * night * (0.94 + 0.06 * Math.sin(flick * 5.3));
     const tent = things.find(T => isTent(T.l) && done(T.p)), lamp = tent && things.some(T => T.lit?.f.visible && Math.hypot(T.p.x - tent.p.x, T.p.z - tent.p.z) < 2.4);
-    glowing += ((inside ? 0.42 : lamp ? 0.12 : tent?.l === 'hot' ? 0.2 : 0) * night - glowing) * (1 - Math.exp(-2.5 * dt));
+    glowing += ((inside ? 0.42 : lamp ? 0.12 : tent?.l === 'hot' ? 0.13 : 0) * night - glowing) * (1 - Math.exp(-2.5 * dt));
     tentMat.emissive.setRGB(glowing, glowing * 0.52, glowing * 0.14);
   }
   let glowing = 0, inside = false;

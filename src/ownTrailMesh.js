@@ -28,9 +28,9 @@ export function createOwnTrailMesh({ scene, state, height, cut }) {
   function heap(o) {
     const K = KICKERS[o.k], fx = Math.sin(o.a), fz = Math.cos(o.a), NU = 28, NV = 14, W = 2.75 * WIDE, L = K.len / 2 - 0.05, pos = [], col = [], idx = [];
     for (let i = 0; i <= NU; i++) for (let j = 0; j <= NV; j++) {
-      const u = -L + 2 * L * i / NU, v = -W + 2 * W * j / NV, x = o.x + fx * u + fz * v, z = o.z + fz * u - fx * v, edge = Math.min(1, 2.6 * (1 - Math.abs(v) / W), 6 * (1 - Math.abs(u) / L)), n = ((i * 7 + j * 13) % 5) / 5;
+      const rag = 0.94 + 0.045 * Math.sin(i * 1.1 + (j > NV / 2 ? 2 : 0)) + 0.025 * Math.sin(i * 2.7), u = (-L + 2 * L * i / NU) * (i === 0 || i === NU ? 0.9 + 0.1 * ((j * 3) % 5) / 4 : 1), v = (-W + 2 * W * j / NV) * rag * (0.82 + 0.18 * Math.sin(Math.PI * i / NU)), x = o.x + fx * u + fz * v, z = o.z + fz * u - fx * v, edge = Math.min(1, 2.6 * (1 - Math.abs(v) / W), 6 * (1 - Math.abs(u) / L)), n = ((i * 7 + j * 13) % 5) / 5;
       pos.push(x, height(x, z) + 0.1 * edge - 0.04 * (1 - edge), z);
-      dc.setHSL(0.072, 0.44, (Math.abs(v) < 0.55 ? 0.27 : 0.21) + 0.025 * n); col.push(dc.r, dc.g, dc.b);      // paler down the middle, where it is packed
+      dc.setHSL(0.058, 0.58, (Math.abs(v) < 0.5 ? 0.25 : Math.abs(v) < 1.3 ? 0.2 : 0.15) + 0.03 * n); col.push(dc.r, dc.g, dc.b);      // paler down the middle, where it is packed
       if (i < NU && j < NV) { const a = i * (NV + 1) + j, b = a + NV + 1; idx.push(a, a + 1, b, b, a + 1, b + 1); }
     }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setIndex(idx); geo.computeVertexNormals();
