@@ -8,6 +8,7 @@ const F = (id, by, name, year, grade, rest) => ({ id: `w-${id}`, by, name, year,
 const HILL = { wheel: '650b', size: '55 cm', stack: 0.603, reach: 0.4, seatTube: 0.525, seatAngle: 72, headAngle: 70.5, headTube: 0.185, drop: 0.036, chainstay: 0.5, bbDrop: 0.066, rake: 0.06 };
 const ROAD = { wheel: '700c', size: '56 cm', stack: 0.583, reach: 0.386, seatTube: 0.545, seatAngle: 72.5, headAngle: 72, headTube: 0.148, drop: 0.03, chainstay: 0.445, bbDrop: 0.072, rake: 0.055 };
 const SLIM = 0.88;                       // 28.6 mm top and seat tubes and a 31.8 mm down tube, as on a lugged steel frame
+const CURL = [{ a: ['tt', 0.24], b: ['st', 0.7], r: 7.5, bend: 0.55 }];   // Threecorner's small curved tube, from the top tube round to the seat tube
 const SILVER = { frontMech: 'shimano-xt-m737-fd', cranks: 'rivendell-silver1-double', pedals: 'mks-sylvan-touring', stem: 'nitto-technomic', brakes: 'paul-touring-canti', rims: 'sun-cr18', levers: 'dia-compe-ss5', shifters: 'rivendell-silver2-thumb', saddle: 'brooks-b17', grips: 'cork' };
 
 export const WORLD_FRAMES = [
@@ -149,6 +150,27 @@ export const WORLD_FRAMES = [
     says: 'Big wheels, a low middle, and nowhere to be until the water comes back.',
     lore: ['The sag in the top tube was drawn round the line the sea leaves on the sand.', 'Egret tested it on the flats. They had to come home quite quickly.'],
     kit: { ...SILVER, hubs: 'hope-pro-2-evo-silver', frontMech: 'none', frontShifter: 'none', levers: 'paul-love-lever', rotors: 'shimano-sm-rt56-160', bars: 'crust-jungle-runner', stem: 'thomson-elite-x4', cranks: 'white-industries-mr30-polished-silver', brakes: 'paul-klamper', rims: 'velocity-cliffhanger-silver', tyres: 'world-pie-town' } }),
+  // Four more Threecorners round the small curved tube (Finn, 2026-12-28, of the silver one: "that threecorner is epic now. make a few more like that from threecorner"). CURL is ownframes.js's own.
+  F('puddingstone', 'threecorner', 'Puddingstone', 1986, 4, { ...HILL, wheel: '26', size: '20"', stack: 0.57, reach: 0.425, seatTube: 0.5615, seatAngle: 71.5, headAngle: 69, headTube: 0.178, chainstay: 0.468, bbDrop: 0.028, rake: 0.058, threaded: true, steerer: 1, plus: true, color: 0x2f4a3a, kg: 2.6, spring: 1.1,
+    look: { slim: SLIM, joins: 'lugs', lug: 0xc9cdd2, more: CURL, scheme: 'panels', second: 0xeadfbe, band: [0.44, 0.62], ink: 0xeadfbe, sweptFork: true, words: ['PUDDINGSTONE'], wordsAt: 0.55, fork: 'sloping', oval: true },
+    says: 'A bit of everything, set hard, and very good on wet ground.',
+    lore: ['The first one with the curl in it. They had a short piece of tube left over and a doorknob to bend it round.', 'Named for the rock in the shop wall. The shop is mostly rock.'],
+    kit: { ...SILVER, hubs: 'shimano-deore-freewheel-hub', cassette: 'suntour-winner-pro-6', bars: 'velo-orange-tourist', tyres: 'world-first-furrow', rims: 'velocity-cliffhanger-silver' } }),
+  F('gneiss-day', 'threecorner', 'Gneiss Day', 1994, 4, { ...HILL, wheel: '26', size: '20"', stack: 0.562, reach: 0.45, seatTube: 0.51, seatAngle: 72.5, headAngle: 70.5, headTube: 0.175, chainstay: 0.438, bbDrop: 0.03, rake: 0.046, threaded: true, steerer: 1, color: 0xb9bdc2, kg: 2.3, spring: 1.08,
+    look: { slim: SLIM, joins: 'lugs', lug: 0xc9cdd2, more: CURL, ink: 0x2f5a7a, badge: 0x2f5a7a, straightFork: true, words: ['THREECORNER'], wordsAt: 0.5, fork: 'clamp' },
+    says: 'Bare metal, blue letters, and four bolts holding the front end on.',
+    lore: ['The name was a joke at the shop. Then the stickers came back from the printer.', 'Left unpainted, because the painter was out riding the first one.'],
+    kit: { ...SILVER, hubs: 'phil-wood-touring-135', bars: 'velo-orange-klunker', stem: 'nitto-technomic', tyres: 'world-sunday-best', rims: 'velocity-cliffhanger-silver' } }),
+  F('soapstone', 'threecorner', 'Soapstone', 1998, 3, { ...ROAD, size: '57 cm', stack: 0.61, reach: 0.402, seatTube: 0.588, seatAngle: 72, headAngle: 70.5, headTube: 0.17, chainstay: 0.462, bbDrop: 0.07, rake: 0.062, threaded: true, steerer: 1, color: 0xb7bfa8, kg: 2.3, spring: 1.12,
+    look: { slim: SLIM, joins: 'lugs', lug: 0xc9cdd2, more: CURL, ink: 0x4a3a2c, sweptFork: true, words: ['SOAPSTONE'], wordsAt: 0.55, fork: 'sloping', oval: true },
+    says: 'Soft to ride and hard to stop, like a good morning.',
+    lore: ['Made for the long way round the three corners, with lunch.', 'The green is the third color they tried. The first two are under it.'],
+    kit: { ...SILVER, hubs: 'phil-wood-touring-135', bars: 'nitto-b352-albatross', tyres: 'world-long-grass', cargo: 'wald-137' } }),
+  F('erratic', 'threecorner', 'Erratic', 2023, 4, { ...HILL, size: 'L', stack: 0.625, reach: 0.447, seatTube: 0.553, seatAngle: 72.5, headAngle: 68.5, headTube: 0.19, chainstay: 0.462, bbDrop: 0.056, rake: 0.054, mounts: 'disc', plus: true, color: 0x3f6f8f, kg: 2.6, spring: 1.1,
+    look: { slim: SLIM, joins: 'lugs', lug: 0xc9cdd2, more: CURL, ink: 0xf0ecdf, sweptFork: true, bosses: { down: 2, fork: 3 }, words: ['ERRATIC'], wordsAt: 0.6, fork: 'sloping', oval: true },
+    says: 'Like the big rock in the field: nobody knows how it got here, and it looks right.',
+    lore: ['The shop shut in 1999 and opened again for this one. Same road, same doorknob.', 'It takes a big tire and a disc brake. The curl takes nothing. It is just the curl.'],
+    kit: { ...SILVER, hubs: 'hope-pro-2-evo-silver', frontMech: 'none', frontShifter: 'none', levers: 'paul-love-lever', rotors: 'shimano-sm-rt56-160', bars: 'tumbleweed-persuader', stem: 'thomson-elite-x4', cranks: 'white-industries-mr30-polished-silver', brakes: 'paul-klamper', rims: 'velocity-cliffhanger-silver', tyres: 'world-pie-town' } }),
 ];
 // Tires to go with them (Finn, 2026-12-28: "Just need like some bigger tire options"), all with tan walls, in the sizes nobody else here makes: a smooth one, a file tread, a low knob and
 // a balloon. Tread and wear are guesses.
