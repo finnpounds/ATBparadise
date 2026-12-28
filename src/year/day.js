@@ -1,4 +1,4 @@
-// Story mode's second day on the first island (docs/story-mode.md): a bag of wrenches, somebody stuck up a lift, a disc and a rod for whoever stops, and a signal that has been red since March. All the words are in words.js.
+// Story mode's second day on the first island (docs/story-mode.md): a bag of wrenches, somebody stuck up a lift, a disc and a rod for whoever stops, and a signal that has been red since August. All the words are in words.js.
 // Two repairs are held scenes; between them the island is yours, with a goal at the top of the screen, and Mo and Walt are there for whoever wants them and in nobody's way.
 import * as THREE from 'three';
 import { handy } from '../owners/scene.js';
@@ -16,7 +16,7 @@ import { give } from './tools.js';
 import { lenders } from './lenders.js';
 import { normalise } from '../catalogue.js';
 import { buildFor } from '../completes.js';
-import { people, yours as island, PEOPLE, COAT, OCT, timetable, board, note, noted } from './kit.js';
+import { people, yours as island, PEOPLE, COAT, OCT, timetable, board, three, note, noted } from './kit.js';
 import { ASK, MORNING, LIST2, PIM2, DEE, SIGNAL, DAY, LEAVE, HAL } from './words.js';
 import { music } from '../music.js';
 
@@ -128,7 +128,7 @@ export function steps(D) {
 
   // All of it mended but the bridge. The train is in, for whenever you are.
   function* rest() {
-    const g = P.gate; D.place(g.x, g.z, g.face); yield* roam(function* () { yield* S.wait(1); S.say(LEAVE.say, 6); yield* board(D, LEAVE); }, 17.4); yield* S.fade(1, 0.8);
+    const g = P.gate; D.place(g.x, g.z, g.face); yield* roam(function* () { yield* S.wait(1); S.say(LEAVE.say, 6); yield* three(D); yield* board(D, LEAVE); }, 17.4); yield* S.fade(1, 0.8);
   }
 
   // Before it goes: what you think has happened to Wren, and Hal's number.

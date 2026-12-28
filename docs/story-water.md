@@ -36,8 +36,12 @@ Pim, Dot, Mo, Dee, Ines, Edie, Frank, Ferris and Wendell have nothing there: the
 - It keeps pace: it shows half a year ago today, so what is in it moves on by a day each day. A door missed opens on a later day.
 - October shows April, December June, February August (the night she left), March September. From April on, October is in there, and so are you.
 - Rain fills them and makes more; that is when there is most to see. A dry spell shrinks them all: by July only the pothole on Lamp Lane is left, and that is going. In hard frost they are ice and show nothing, until the thaw.
-- The other side has weather and light of its own. Its hour is the hour here.
+- The other side has weather and light of its own. It is half a year behind give or take some hours: the street party at the thaw's dawn, the July fireworks at New Year's five o'clock.
 - What you do in there has always happened. Things cross in your hands, or dropped in where somebody is.
+
+**The calendar, gone through 2026-12-27** (Finn: "do all the time jumps make sense? I'm sure you accounted for this but this story is getting complicated")
+- What you see: October shows April (Wren's tree, the street), December June (the station), New Year's Eve July (the fireworks), January July (the glove), February August (the street party, the night she left), March September (her shovel). The book keeps the same step: April and October, May and November, June and December, July and January. The trains skip weeks: October to December, New Year's Eve, January, March.
+- Wren's last night, in August: the street party on Wrenchberg, the last train through, out over the drawbridge and back, which jammed behind her, and into the puddle on Lamp Lane. She was on both islands all that summer (Hal saw the glove in July), so **nothing that stops the trains may be older than that night**: the signal said "red since March" until this was gone through, and is red since August now. You came in on the other line.
 
 **What a repair changes on the map**
 - The water by it goes, for good, and leaves a dry ring with a tide line you can still see in spring. So the map keeps count of what you have mended, and Pim does out loud.

@@ -125,6 +125,7 @@ import { createGlowcap } from './glowcapView.js';
 import { byCell, createGather } from './gather.js';
 import { createCrags } from './crags.js';
 import { createFarLand, bigWater, FAR as HORIZON, CULL } from './farland.js';
+import { createSeasonPools } from './seasonPools.js';
 import { seasonAt, dateName, news, HOLD, dayMinutes, monthMinutes } from './seasons.js';
 import { hoursIn, minutesTo, turnYear, monthSays } from './clock.js';
 import { ZONE, seasonHere, seasonsAt, frozenNow, endsSay } from './zones.js';
@@ -731,7 +732,7 @@ world.setFrozen(frozenNow(look));   // with the look, so the ponds freeze as the
 const REDRAW = 3;
 let redraw = null, mapSeason = null, mapOld = false;   // the maps are painted once the night's change is done, not at every step of it
 function* redrawing(L) { for (const f of seasonals) { const more = f(L); if (more?.next) yield* more; yield; } }
-let monthFrom = null, monthNews = null;   // the time of year tonight's change began from; what the morning has to say of it
+let crossed = false, monthFrom = null, monthNews = null;   // the time of year tonight's change began from; what the morning has to say of it
 function seasonNow(dt) {
   const held = heldYear();
   if (state.settings.daynight) {
@@ -746,8 +747,8 @@ function seasonNow(dt) {
   if (key !== lookKey) {
     let said = news(look, seasonAt(key, CLIMATE), CLIMATE);
     if (said?.startsWith('Snow is lying') && skiing.runs().length) said += ' And the lifts have skis out.';
-    if (said && !SECOND && !(state.settings.daynight && (state.yearTo != null || monthNews))) toast(said, 8);
-    lookKey = key; look = seasonsAt(key);
+    if (said && !SECOND && !crossed && !(state.settings.daynight && (state.yearTo != null || monthNews))) toast(said, 8);
+    crossed = false; lookKey = key; look = seasonsAt(key);
     world.setFrozen(frozenNow(look));
     waterSheets.forEach((w, i) => { w.visible = !world.iced(i); });
     movingWater?.freeze();
@@ -3458,13 +3459,17 @@ function smallLife(dt, now) {
   const { h, day } = daylight();
   pondlife.frame(dt, { t: year.life, h, dark: 1 - day, rain: falling, frozen: lookHere.frozen, lamp: headlamp.visible || wornLamp.visible });
   shopDog.frame(dt, now);
+  seasonPools?.frame(dt, activities.standing() ?? bike);
 }
 const OTHER_SIDE = [null, { fall: 1, turn: 1, leaves: 1, fresh: 0, snow: 0 }, { fall: 0, turn: 1, leaves: 0, fresh: 0, snow: 1 }, { fall: 0.25, turn: 1, leaves: 0.2, fresh: 0, snow: 0 }, { fall: 0, turn: 0, leaves: 1, fresh: 0, snow: 0 }, { fall: 0, turn: 0, leaves: 1, fresh: 1, snow: 0 }];   // what comes down on the far side of a puddle, by how it looks there (Standing Water, sky.js wlOther)
 const trailFx = createTrailFx({ scene, world, bike, season: () => OTHER_SIDE[Math.round(LIGHT.wlOther.value)] ?? lookHere, cherries: world.TREES.filter(isCherry), water: skyThings.puddle });
 const poolList = [
   ...world.PUDDLES.map(p => ({ ...p, y: world.height(p.x, p.z) + 0.02 })), ...(homeDays?.parts.pools.list ?? [])];
 mirrors.puddles({ material: skyThings.puddle, uniforms: skyThings.puddle.uniforms, list: poolList, bodies: () => [bikeMesh],
-  on: () => (bike.puddles > 0.02 || homeDays?.parts.pools.wet()) && !bike.puddleIce && state.settings.reflections !== false });   // the nearest puddle mirrors what stands round it
+  on: () => (bike.puddles > 0.02 || homeDays?.parts.pools.wet()) && !bike.puddleIce && state.settings.reflections !== false, always: () => state.settings.reflections !== false });   // the nearest puddle mirrors what stands round it; the season puddles in any weather
+// Puddles with the other half of the year in them, here and there: through one, and it is (seasonPuddles.js). Explore's only.
+const seasonPools = SECOND ? null : window.seasonPools = createSeasonPools({ scene, world, id: MAP_ID, state, water: skyThings.puddle, list: poolList, sound, rumble: (...a) => rumble(padNow, ...a), may: () => !party.riding(),
+  cross: to => { crossed = true; state.year = to.year; state.settings.seasons = to.held; state.yearTo = monthFrom = monthNews = null; toast(dateName(to.year), 4); save(); } });
 
 // Other riders on the trails (riders.js), drawn within 200 m: riding, a whole bike with its rider in their colours; broken
 // down, the bike laid on its side by the trail and the rider standing over it.
@@ -6787,6 +6792,7 @@ function doAction() {
   if (liftRide.on() || trains.on() || metro.on()) return;   // on a lift, a train or the metro there is nothing to press (Enter hurries a train: it is not a way off it)
   if (horseback.on()) {
     if (activities.busy()) return;
+    const told = horseTold(); if (told.length) return told[0].go();
     const lines = horseLifts(), c = horseReach(); if (c || !lines.length) return (c ?? { go: getDown }).go();
     return activities.menu(`On ${horseback.name()}`, [...lines.map(o => ({ label: `Ride the ${o.l.name} ${o.way}`, note: o.note, go: () => rideLift(o) })), { label: `Get down from ${horseback.name()}`, go: getDown }]);
   }
@@ -6816,9 +6822,9 @@ function doAction() {
 // On a horse, on skis or on a board, stopped by a box: it opens from there.
 const boxAstride = () => (horseback.on() || skiing.on() || skating.on()) && !activities.busy() && !liftRide.on() && Math.hypot(bike.vx, bike.vz) < 2.5 && !!boxHere();
 // A horse (horseback.js): ridden from the bike stopped by it, or from beside it on foot. On it the button does what is in reach (a lever, a bell), or gets you down.
-const horseHere = (x, z, y) => !SECOND && !learning(state) ? horseback.near(x, z, y) : null;
+const horseHere = (x, z, y) => { const c = (!SECOND || BARE) && !learning(state) ? horseback.near(x, z, y) : null; return c && (!SECOND || c.own) ? c : null; };      // (in Story mode only its own: year/finn.js)
 // Not yet your friend, it wants a sugar cube first (livestock.js).
-const nagSays = c => horseback.pal(c) ? { label: horseback.words(c), say: `rides ${c.name}, the ${c.breed}`, go: () => rideHorse(c), note: 'The bike stays here' }
+const nagSays = c => c.own || horseback.pal(c) ? { label: c.own ? `ride ${c.name}` : horseback.words(c), say: `rides ${c.name}, the ${c.breed}`, go: () => rideHorse(c), note: 'The bike stays here' }
   : { label: state.sugar > 0 ? `give ${c.name} a sugar cube` : `${c.name} wants a sugar cube`, say: state.sugar > 0 ? 'gives a sugar cube' : 'needs a sugar cube', go: () => feedHorse(c), note: state.sugar > 0 ? `And ${c.name}, the ${c.breed}, is your friend for a while · ${state.sugar} left` : 'The corner store and every workshop sell them' };
 function feedHorse(c) {
   if (!(state.sugar > 0)) return toast(`${c.name} looks in your empty hand. No sugar cubes: the corner store and every workshop sell them.`, 4);
@@ -6826,6 +6832,7 @@ function feedHorse(c) {
   toast(`${c.name} crunches it up. You are friends for a while: ${c.name} comes along, and you can ride. ${state.sugar ? `${state.sugar} sugar cube${state.sugar === 1 ? '' : 's'} left` : 'That was your last sugar cube'}.`, 5);
 }
 const horseLifts = () => horseback.canStop() ? liftsNear(bike.x, bike.z).filter(o => !o.l.boat) : [];
+const horseTold = () => SECOND && Math.hypot(bike.vx, bike.vz) < 3 ? second?.offered(bike.x, bike.z) ?? [] : [];      // what a story wants of you, from the saddle
 const horseReach = () => horseback.canStop() ? horseback.reach(bike.x, bike.y, bike.z) : null;
 function rideHorse(c) {
   endRace(); photo.cut(); hands.letGo(); gallop = false;
@@ -7011,7 +7018,7 @@ function offersHere() {
 // The prompt's words for it: up to two things, and hopping off, which is always there once you've stopped.
 function offerWords() {
   if (motoring.on()) return motoring.prompt();
-  if (horseback.on()) return horseReach()?.label ?? (horseLifts().length ? `ride the ${horseLifts()[0].l.name} with ${horseback.name()} · get down` : horseback.canStop() && bike.vx ** 2 + bike.vz ** 2 < 1 ? `get down from ${horseback.name()}` : '');
+  if (horseback.on()) return horseTold()[0]?.words ?? horseReach()?.label ?? (horseLifts().length ? `ride the ${horseLifts()[0].l.name} with ${horseback.name()} · get down` : horseback.canStop() && bike.vx ** 2 + bike.vz ** 2 < 1 ? `get down from ${horseback.name()}` : '');
   if (skiing.on()) return skiOffers().map(o => o.label).slice(0, 2).join(' · ');
   if (skating.on()) return skateOffers().map(o => o.label).slice(0, 1).join(' · ');
   if (railbiking?.on()) return railbiking.choices().map(o => o.label).join(' · ');

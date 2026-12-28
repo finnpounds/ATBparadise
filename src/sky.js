@@ -5,6 +5,7 @@
 // the moon, then the heaps, so clouds pass in front of the sun and moon.
 import * as THREE from 'three';
 import { lowSun } from './evening.js';
+import { MIRROR } from './looks.js';
 
 const FLASH_SKY = new THREE.Color(0xd8d4ff);   // main.js's FLASH: the fog's colour in a lightning flash
 const BASE = 320;                      // the camera's far end that the sizes below are made for
@@ -730,7 +731,7 @@ void main() {
   aurGeo.setAttribute('position', new THREE.Float32BufferAttribute(aur, 3));
   aurGeo.setIndex(aurIndex);
   const aurora = new THREE.Mesh(aurGeo, new THREE.ShaderMaterial({
-    uniforms: auroraU, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+    uniforms: auroraU, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,   // (added on; and in a puddle's picture it covers nothing)
     vertexShader: `uniform float time, tall;   // tall: on a big night they go up past overhead
 varying vec3 vA;
 void main() {
@@ -950,7 +951,7 @@ void main() {
 	sky += fire * smoothstep( 0.04, 0.3, r.y ) * ( 0.4 + lump );
 	float g = max( dot( r, glintDir ), 0.0 );
 	sky += glintCol * wlShade() * ( 6.0 * pow( g, 600.0 ) + 0.35 * pow( g, 60.0 ) );
-	sky = mix( sky, beyond.rgb * ( 1.25 - 0.55 * smoothstep( 0.0, 0.8, r.y ) ) + 0.35 * smoothstep( 0.55, 0.8, lump ), beyond.a );
+	sky = mix( sky, beyond.rgb * ( 1.25 - 0.55 * smoothstep( 0.0, 0.8, r.y ) ) + 0.35 * min( 1.0, 8.0 * beyond.b ) * smoothstep( 0.55, 0.8, lump ), beyond.a );   // (its clouds are dark on a night over there)
 	vec3 open = sky;
 	// Crowns overhead, 6 m up: they slide over the water as you pass, low down more of them than straight up.
 	vec2 crown = vW.xz + up * 6.0;
@@ -989,6 +990,8 @@ void main() {
     // light: the colour times the strength of the sun (or moon) lighting the land.
     // wind: m/s over open ground, blowing: [x, z] the way it blows (wind.js).
     water, puddle,
+    northern: 0,               // the northern lights put on by a story, 0 to 1, whatever the season
+    below(on) { for (const o of [group, aurora, stars]) o.layers[on ? 'enable' : 'disable'](MIRROR); },   // the lights and the stars in a puddle's picture too (one with sky: true, looks.js)
     seaTop: null,              // the height of a sea of cloud's top, metres, for a map or a morning with one of its own (main.js skyNow)
     bowUp: 1,                  // how many times as strong as it should be a rainbow is, for a scene that is about one
     // For testing from the console (window.sky): 'aurora' makes tonight a strong one, 'bow' a rainbow now, 'strike' a
@@ -1130,8 +1133,8 @@ void main() {
 
       // The northern lights: seven winter nights in ten, some faint, some strong, coming and going over minutes.
       const show = winter * night * night * clear * (1 - cover) * (1 - fog) * (tonight < 0.7 ? 0.45 + 0.55 * tonight / 0.7 : 0) * (0.65 + 0.35 * Math.sin(time * 0.02 + tonight * 9)), big = kind === 'winter' ? grand * out * clear * (1 - cover) * (1 - fog) : 0;
-      const lights = Math.max(show, big * (0.8 + 0.15 * Math.sin(time * 0.05)));
-      auroraU.tall.value = big;
+      const lights = Math.max(show, Math.max(big, this.northern) * (0.8 + 0.15 * Math.sin(time * 0.05)));
+      auroraU.tall.value = Math.max(big, this.northern);
       auroraU.strength.value = lights;
       auroraU.time.value = time;
       aurora.visible = lights > 0.01;

@@ -216,7 +216,8 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/year/sidelist.js` | What there is to do besides on Story mode's islands: where each begins, its spots, and when. Rules only. |
 | `src/year/sides.js` | The same thirteen as they are played, the counter for them, and the news that somebody will teach you. |
 | `src/year/sketch.js` | Wren's drawings: what is in front of you, drawn in pencil. |
-| `src/year/shelf.js` | The shelf by your shed, with a thing on it for each of what you have done besides. |
+| `src/year/shelf.js` | The things you get for what you do besides: an island's nine for the string along the top of your tree, the rest for the shelf by your shed. |
+| `src/year/finn.js` | Finn, the horse on Little Ringham's platform: his stable, the ride home, the whistle, and that he won't step in a puddle. |
 | `src/year/learn.js`, `src/year/teachers.js` | The skill tree in Story mode: who teaches which branch and from when; how they look and what they ride. |
 | `src/treethings.js` | The 64 things that hang in the tree in place of apples (`things` in school.js and treeview.js). |
 | `src/year/lend.js` | What somebody with a thing to lend says, and whether their line on the list is open. Rules only. |
@@ -326,6 +327,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/buildbook.js` | The build book: kinds of bike to build, each a rule on the resolved parts, with an example build check.mjs puts together. |
 | `src/climate.js` | Each island's climate: its own season keyframes, pond temperatures, sky odds, northern lights, blossom, latitude; and the sun (`sunAt`, `sunTimes`, `sunHour`, `lightAt`, `nightHours`). Maps with none have New England's year. No rendering. |
 | `src/clock.js` | How the day and the year go by: how long each hour lasts (`PACE`, `hoursIn`), real minutes from one hour to another (`minutesTo`), the month turning over in the night (`turnYear`), the new month's line in the morning (`monthSays`). No rendering. |
+| `src/seasonPuddles.js`, `src/seasonPools.js`, `tools/seasonspots.mjs` | Explore's puddles with the other half of the year in them: where they are and which season they lead to; how they are drawn and gone through; what found the spots. |
 | `src/seasons.js` | The time of year (`state.year`, months from 1 March): keyframes for snow, frozen ponds, mud, leaves and their colour, falling leaves and showers; month names; what to say when it changes. No rendering; main.js draws it. |
 | `src/zones.js` | Seasons that differ inside one map (Four Winds, slightly on Wheelhouse Island): how cold a place's year is (`chillAt`), the season there (`seasonHere`), the look to draw it in (`seasonsAt(t).at(x, z)`), which waters are frozen, the morning's extra line. No rendering. |
 | `src/plows.js`, `src/crewMesh.js` | Winter crews: which ways are salted, plowed or groomed (`ways`, `keptAt`), the snow left on them (`snowAt`), and the plow truck and trail groomer that come by. plows.js has no rendering; crewMesh.js draws the two machines. |
