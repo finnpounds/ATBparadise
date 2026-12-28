@@ -233,7 +233,24 @@ export const HOLE = {
   fill: ['Hal: I brought the gravel. Fill it and the list’s done.', 'It’s the only way in.', 'Hal: Then it’s the only way out.', 'Hal: What do I put?'], not: 'Not yet', said: ['Not yet.', 'Hal: That’s what she said.'],
   lamp: 'Leave a light on', so: ['So she can find it.'],
 };
-export const END = `The last puddle stays open. The town’s yours. The next island isn’t built yet.`;
+// April (april.js), and last October in the puddle.
+export const APRIL = {
+  bed: HOME.bed, goal: 'Go home to bed', say: 'The last puddle stays open. That’s the list, for tonight.',
+  gone: ['Pim: Your light’s gone.', 'Pim: THAT was here instead.', 'Hal: That’s Wren’s jacket.'], look: 'Look in', there: ['Pim: It’s in THERE.'], you: ['Pim: And that’s YOU.', 'That’s the night I came.'],
+  cat: ['Hal: Don’t let yourself see you.', 'Pim: Why not?', 'Hal: Walt’s cat saw itself. There were two cats.', 'Hal: Then there was one.'],
+  give: ['Hal: If you find Wren, that’s for her.', 'What is it?', 'Hal: Goodbye. I never got to say it.'], take: 'Take the letter', coat: ['Pim: It was RAINING that night.'], wear: 'Put the jacket on',
+  in: 'The night you came', hello: 'Evening!', me: 'That was me.',
+  later: 'An hour later', behind: 'Don’t let yourself see you', how: 'That’s you, going to see the bridge. When you look round, stop.', stop: 'Stop!', seen: 'Hello?', again: ['Hello? Is somebody there?', 'I remember that. I thought it was a cat.'], rain: 'It rained, that night.',
+  street: 'Across the green, and further back', month: 'April, last year',
+  wren: ['Wren: Nice jacket.', 'It’s yours.', 'Wren: Is it? I haven’t got one.'], coatFor: 'Give Wren the jacket',
+  from: ['I’m from next April.', 'Wren: What’s it like?', 'Quiet. You’re missing.', 'Wren: Since when?'], since: ['August.', 'Wren: Then I’ll be on High Flange.', 'Wren: Best summer there is.'],
+  letter: ['This is from Hal.', 'Wren: Hal’s right there.', 'It’s for later.'], give2: 'Give Wren the letter', keep: ['Wren: Then I’ll keep it till later.', 'Wren: Do you finish books?', 'I’m trying to finish yours.', 'Wren: Keep reading.'],
+  drain: 'I’m about to clear that drain.', home: 'Home, before it dries up', pull: 'Dot: Go on. Pull.', oops: 'There goes the green.',
+  bought: ['Hal: Where’s the jacket?', 'I gave it back to Wren.'], who: ['Pim: Where did SHE get it?', 'From me.', 'Pim: Where did YOU get it?', 'From her.'], buy: ['Pim: Then who BOUGHT it?'],
+  next: ['Hal: Did she say where?', 'High Flange. The best summer there is.', 'Hal: And the letter?', 'She’s keeping it till later.'], end: ['Hal: That’s Wren.'],
+  list: 'Every one of them but the last', shop: ['I looked in the lost property. No other jackets.', 'High Flange. She went every summer. I never asked who with.'], book: 'So far: the same place, half a year back, and a puddle in there goes back half a year more',
+};
+export const END = `The train to High Flange isn’t built yet. The town’s yours, and the last puddle stays open.`;
 
 // ---- The book itself, put more plainly than Standing Water puts it (retold.js): what a scene says there, and what is said here in its place. ----
 export const TWO = ['Walt, from May', 'Walt, from November'];       // over each of them in turn, once, so that there is no doubt that there are two (Finn, 2026-12-27: "I really don't get the Walt soup thing")

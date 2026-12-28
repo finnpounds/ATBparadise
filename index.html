@@ -172,6 +172,7 @@
   body.hanging-out #goal { opacity: 0; }
   body.lesson-eye :is(#hud, #info, #legs, #power, #shift, #minimap, #goal, #trailsign, .hud) { visibility: hidden !important; }   /* watching a teacher show you (school.js) */
   body.in-workshop #goal, body:has(:is(#bigmap, #settings):not([hidden])) #goal { display: none; }   /* the objective line would sit on the bike's name, and the map's Missions tab says it */
+  body.just-kendama :is(#minimap, #goal, #trailsign, #dare) { display: none !important; }   /* the start menu's Kendama: nowhere to go, so nothing that says where (main.js) */
   body.painting #goal, body.painting #info, body.painting #minimap { display: none; }   /* paintball: the view is for seeing who is shooting at you, so other cards stay small at the top */
   body.painting #found, body.touching.painting #found { top: 8px; }
   body:has(#bigmap:not([hidden])) #prompt, body:has(#settings:not([hidden])) #prompt { display: none; }   /* the hop-off hint is not for the map or the pause menu */
@@ -490,6 +491,22 @@
   #workshop.playing aside, #workshop.playing dl, #workshop.playing .tabs { display: none; }
   #workshop.playing .legend { background: none; border: 0; }
 
+  /* Around the bike: only the bike, a dot on each part, and what the lit one is over the legend. */
+  #workshop .around { display: none; }
+  #workshop.round .around { display: block; position: absolute; inset: 0; pointer-events: none; }
+  #workshop.round aside, #workshop.round dl { display: none; }
+  #workshop.round header, #workshop.round .chip { left: 0; right: 0; }
+  #workshop.round .chip { bottom: calc(var(--foot) + 110px); }
+  #workshop .around i { position: absolute; left: -5px; top: -5px; width: 10px; height: 10px; box-sizing: border-box; border-radius: 50%; background: #fff; border: 2px solid rgba(19, 22, 21, .75); }
+  #workshop .around i.small { left: -3px; top: -3px; width: 6px; height: 6px; border-width: 1px; opacity: .7; }
+  #workshop .around i.empty { background: rgba(19, 22, 21, .6); border: 2px solid #fff; }
+  #workshop .around i.on { left: -9px; top: -9px; width: 18px; height: 18px; border: 3px solid #fff; background: var(--gold); opacity: 1; box-shadow: 0 1px 6px rgba(0, 0, 0, .5); z-index: 1; }
+  #workshop .around button { position: absolute; left: 50%; bottom: calc(var(--foot) + 16px); transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box; padding: 10px 24px 12px; border: 1px solid var(--line); border-radius: 12px;
+    background: var(--glass); color: #fff; text-align: center; font: 700 20px/1.2 "Avenir Next", "Helvetica Neue", Arial, sans-serif; pointer-events: auto; cursor: pointer; }
+  #workshop .around em { display: block; font: 800 14px/1.3 "Avenir Next Condensed", "Arial Narrow", sans-serif; letter-spacing: .07em; text-transform: uppercase; color: var(--gold); }
+  #workshop .around b { display: block; }
+  #workshop .around small { display: block; font-size: 14px; font-weight: 600; color: var(--dim); }
+
   @media (max-width: 1099px) { #workshop dl { top: calc(var(--top) + 90px); } }   /* under the bike's name */
   @media (max-width: 1099px) and (orientation: portrait) { #workshop dl { top: auto; bottom: calc(var(--foot) + 16px); }
     #workshop dl .words { display: none; } }
@@ -506,6 +523,7 @@
     #workshop[data-tab=kit] dl { display: none; }   /* they lay over the rider's head */
     #bag { padding: 12px 10px; } #bag nav { flex-wrap: wrap; } #bag nav button { padding: 6px 7px; font-size: 13px; white-space: nowrap; }
     #workshop.look .chip { bottom: 96px; }
+    #workshop.round header, #workshop.round .chip { left: 0; right: 0; } #workshop.round .chip { bottom: calc(var(--foot) + 110px); }
     .legend { overflow-x: auto; scrollbar-width: none; padding: 0 8px; justify-content: flex-start !important; }
     .legend > :first-child { margin-left: auto !important; } .legend > :last-child { margin-right: auto !important; }   /* in the middle while they fit, else from the first */
     .legend .go { position: sticky; right: 0; box-shadow: 0 0 0 9px #0e1110; }   /* the way out is always there, whatever the rest scrolls */
@@ -555,6 +573,7 @@
     #workshop dl i, #workshop dl div.ttl, #workshop dl .words { display: none; }   /* the frame's feel in words: the Frame tab's card says it */
     #workshop dd em { font-size: 10px; margin-right: 3px; }
     #workshop .chip { bottom: calc(var(--foot) + 10px); }
+    #workshop .around button { left: 10px; bottom: calc(var(--foot) + 10px); transform: none; max-width: 32vw; padding: 7px 14px 9px; font-size: 15px; } #workshop .around em, #workshop .around small { font-size: 12px; }   /* beside the bike, not over its wheels */
     #workshop .chip strong { font-size: 16px; padding: 6px 12px; margin-top: 4px; }
   }
 
