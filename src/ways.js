@@ -15,8 +15,8 @@ const HAS = ['paradise', 'ridgegap', 'bridges', 'fourwinds', 'tutorial', 'driftl
 export const WAYS = HAS.includes(MAP_ID) ? (await import(`./wayspots/${MAP_ID}.js`)).default : null;
 
 export const LINES = [], SHORT = [], SPURS = [];      // SHORT: { n, id, pts: [[x, z]...], parts, len, saves, box }
-// The two islands Story mode opens on have their footpaths and these in it too; the told stories were written without them.
-export const IN_STORY = BARE && ['tutorial', 'wheelhouse'].includes(MAP_ID);
+// Story mode has the footpaths and these too, but on Homespoke, where it borrows another story's scenes; the told stories were written without them.
+export const IN_STORY = BARE && MAP_ID !== 'homespoke';
 const HALF = 1.5, DRAWN = 0.82, REACH = 3, END = 3.5;             // m: half a line's tread, half a cut as drawn (hikes.js), how far off a cut you may stray, how near its end counts
 
 export function layWays(world, W = WAYS) {

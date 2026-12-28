@@ -11,6 +11,8 @@ export const OUT = {
   tutorial: [['bigSwing', 348, 30, 1.2, {}], ['kiteRack', 354, -210, 1, {}], ['boatStep', 74.8, 62, 3.6, {}], ['bellFence', 0, 0, 0, { along: 'Shore Road', from: 655, side: -1, at: [-250, -173] }],
     // What there is over the drawbridge: lanterns down to a hot pool on the beach.
     ['hotSpring', 60, 276, 0, {}], ['lanternWood', 0, 0, 0, { along: 'the pool', pts: POOL_WAY, half: 0.7, every: 7 }]],
+  // The shore under Skip Tooth, which had nothing for over a mile: a pool, kites and paper boats, and a trail along to them.
+  highflange: [['hotSpring', 530, -622, 2.4, {}], ['kiteRack', 570, -566, 1.2, {}], ['boatStep', 412.9, -718.1, 1.6, {}]],
   wheelhouse: [['bigSwing', 44, -286, 0, {}], ['kiteRack', 140, -640, 0, {}], ['boatStep', -56.4, 187, 1.6, {}], ['bellFence', 0, 0, 0, { along: 'Lake Loop', from: 295, side: -1, at: [33, -248] }]],
 };
 let done = false;

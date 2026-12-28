@@ -15,6 +15,7 @@ const boxes = (await import('../src/boxspots.js')).layBoxes();
 if (id === 'wheelhouse') (await import('../src/lastchair.js')).layLastChair();
 if (id === 'bridges') (await import('../src/marinas.js')).layMarinas();
 const out = (await import('../src/outPlaces.js')).layOut(world), { bellsAlong } = await import('../src/smallPlaces.js');
+if (process.env.POCKETS || process.env.VIA) (await import('../src/ways.js')).layWays(world);
 const { CAMPSITES } = await import('../src/camp.js'), { launches } = await import('../src/boats.js'), { holes } = await import('../src/swim.js'), { VIEWS } = await import('../src/viewpoints.js'), { locals } = await import('../src/locals.js');
 const H = await holds(world, HERDS), { HALF } = world, say = (...a) => console.error(`${id}:`, ...a), t0 = Date.now();
 for (const h of hikes.HIKES) { for (const p of h.pts) H.hold(p[0], p[1], 2.5); if (h.deck) H.hold(h.deck.x, h.deck.z, 6); if (h.slide) for (const p of h.slide.pts) H.hold(p[0], p[2], 2.5); }
@@ -23,6 +24,7 @@ for (const g of world.GRINDS) for (let i = 1; i < g.pts.length; i++) { const [a,
 for (const a of locals()) H.hold(a.x, a.z, 3);
 for (const [k, x, z, , o] of out) if (k === 'bellFence') for (const b of bellsAlong(world, o.along, o)) H.hold(b.x, b.z, 1.6); else H.hold(x, z, 7);
 for (const [x, z, r] of KEEP[id] ?? []) H.hold(x, z, r);
+if (process.env.POCKETS || process.env.VIA) { const W = await import('../src/ways.js'); for (const l of W.LINES) for (let i = 0; i < l.pts.length; i += 2) H.hold(l.pts[i], l.pts[i + 1], 4); }
 
 let seed = 7 + 1000 * +(process.env.SEED || 0);
 const roll = () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -75,7 +77,10 @@ const long = P => P.reduce((n, p, i) => i ? n + hyp(p[0] - P[i - 1][0], p[1] - P
 const onto = (x, z, not) => { let b = null, d = 14; for (const n of near(x, z)) { const p = pts[n]; if (p.p.gap || p.p === not) continue; const e = hyp(p.x - x, p.z - z) - p.h * 0.5; if (e < d) { d = e; b = p; } } return b; };
 
 // ---- The trails ----
-const STEP = 2, lines = [];
+const round = P => { let q = P; for (let r = 0; r < 3; r++) q = q.map((p, i) => i && i < q.length - 1 ? [(q[i - 1][0] + 2 * p[0] + q[i + 1][0]) / 4, (q[i - 1][1] + 2 * p[1] + q[i + 1][1]) / 4] : p); return q; };
+// POCKETS="x,z;x,z": instead of long trails through empty ground, a few short ones close together round each of those places, off a trail and back to it. For adding to an island that has its ways already: only the trails of what
+// this prints are taken, put after the ones there are.
+const STEP = 2, lines = [], POCKETS = process.env.POCKETS?.split(';').map(p => p.split(',').map(Number)), KNOT = +(process.env.KNOT ?? 75), knot = (x, z) => POCKETS.findIndex(q => hyp(q[0] - x, q[1] - z) < KNOT), few = new Map();
 function draw(via, end, stray) {
   const V2 = via.map((p, i) => i && i < via.length - 1 ? [p[0] + between(-stray, stray), p[1] + between(-stray, stray)] : p), P = [V2[0]]; let [x, z] = V2[0], leg = 0, side = roll() < 0.5 ? 1 : -1, h = Math.atan2(V2[1][0] - x, V2[1][1] - z);
   const go = () => { x += Math.sin(h) * STEP; z += Math.cos(h) * STEP; P.push([x, z]); }, R = [between(9, 12), between(14, 20)], aim = [between(0.35, 0.6), between(0.8, 1.15)], close = between(30, 48);
@@ -91,7 +96,7 @@ function draw(via, end, stray) {
   return even(P, STEP);
 }
 function judge(P) {
-  const n = P.length; if (n < 60) return { cost: 1e9 };
+  const n = P.length; if (n < (POCKETS || process.env.VIA ? 40 : 60)) return { cost: 1e9 };
   const head = P.map((_, i) => Math.atan2(P[Math.min(n - 1, i + 1)][0] - P[Math.max(0, i - 1)][0], P[Math.min(n - 1, i + 1)][1] - P[Math.max(0, i - 1)][1])), curve = smooth(head.map((_, i) => wrap(head[Math.min(n - 1, i + 1)] - head[Math.max(0, i - 1)]) / (2 * STEP)), 1, 1);
   const gap = P.map(p => get(GAP, ...p)), tight = gap.map(d => d < 5); let cost = 0, turned = 0;
   // A fence is thinner than the squares: looked for at every metre.
@@ -120,43 +125,58 @@ function ease(P) {
   }
   return even(Q, STEP);
 }
+const ends = [];
+// Taken: what there is to ride over on it, and held on the map from here on.
+function take(got, pa, pb, W) {
+  // Where it runs straight and nearly level, something to ride over: three rollers, or a table on the way down.
+  const { P, y, curve, gap } = got, jumps = [], n = P.length;
+  for (let i = 10; i < n - 12; i++) {
+    let j = i; while (j < n - 10 && Math.abs(curve[j]) < 0.028 && gap[j] > 6 && Math.abs(y[j + 1] - y[j]) / STEP < 0.09) j++; const l = (j - i) * STEP; if (l < 14) { i = Math.max(i, j); continue; }
+    const m = (i + j) / 2, a = P[Math.floor(m) - 2], b = P[Math.ceil(m) + 2], h = Math.atan2(b[0] - a[0], b[1] - a[1]), c = P[Math.round(m)], g = (y[j] - y[i]) / l, put = (u, len, high, k) => jumps.push([+(c[0] + Math.sin(h) * u).toFixed(1), +(c[1] + Math.cos(h) * u).toFixed(1), +h.toFixed(3), len, high, k, 1]);
+    if (l >= 24 && g < -0.015 && jumps.filter(q => q[5] === 'table').length < 2) put(0, 10, 0.7, 'table'); else for (const u of l >= 19 ? [-6.5, 0, 6.5] : [-3.3, 3.3]) put(u, 4.5, 0.4, 'roll');
+    i = j + 8;
+  }
+  const L = { name: `Line ${lines.length + 1}`, at: P.flat().map(v => Math.round(v * 10)), y: y.map(v => Math.round(v * 100)), jumps }; lines.push(L); if (POCKETS) few.set(knot(h.x, h.z), (few.get(knot(h.x, h.z)) ?? 0) + 1); ends.push([W[0], W.at(-1), P[n >> 1]]);
+  say(`   ${L.name}: ${pa.p.name} (${W[0].map(Math.round)}) to ${pb.p.name} (${W.at(-1).map(Math.round)}), middle ${P[n >> 1].map(Math.round)}, ${(y[0] - y.at(-1)).toFixed(0)} m down, ${Math.round(got.turned * 57)} degrees of bends, ${jumps.length} to ride over`);
+  for (const [x, z] of P) { H.hold(x, z, 5); spread(OFF, x, z, 5, 6); }
+  index({ name: L.name, half: 1.5, pts: P.flat(), late: true });
+  return L;
+}
+// VIA="x,z;x,z;x,z|x,z;...": trails by hand, each through the places given, from a trail to a trail: swung from side to side as the ground lets it, and eased off what it brushes. For a shelf or a shore too narrow to throw at.
+for (const one of process.env.VIA?.split('|') ?? []) {
+  const Q = one.split(';').map(p => p.split(',').map(Number)), pa = onto(...Q[0]), pb = onto(...Q.at(-1)); if (!pa || !pb) { say(`${one}: an end is on no trail`); continue; }
+  Q[0] = [pa.x, pa.z]; Q[Q.length - 1] = [pb.x, pb.z]; const V = even(round(round(even(Q, 9))), STEP), L = long(V); V.push(Q.at(-1)); let got = null;
+  for (const wide of [0, 2, 3, 4, 5, 6.5, 8]) for (const len of [38, 46, 56, 70]) for (let f = 0; f < 6; f++) {
+    const R = V.map((p, i) => { const a = V[Math.max(0, i - 2)], b = V[Math.min(V.length - 1, i + 2)], l = hyp(b[0] - a[0], b[1] - a[1]) || 1, d = i * STEP, u = wide * Math.sin(d / len * 6.283 + f * 1.047) * Math.min(1, d / 22, (L - d) / 22) ** 2; return [p[0] + (b[1] - a[1]) / l * u, p[1] - (b[0] - a[0]) / l * u]; });
+    for (const P of [even(R, STEP), ease(even(R, STEP))]) { const r = judge(P); if (!got || r.cost < got.cost) got = { ...r, P, wide, len }; }
+  }
+  say(`${pa.p.name} to ${pb.p.name} by hand: ${got.P.length * STEP} m, cost ${Math.round(got.cost)}, swung ${got.wide} m over ${got.len}`); if (got.y) take(got, pa, pb, Q);
+}
 {
-  const want = +(process.env.LINES ?? Math.round((2 * HALF / 1000) ** 2 * 2 + 1)), ok = (x, z) => { const c = get(OFF, x, z); return c < 2.2 ? 0 : (c < 5 ? 2.2 : 1) * (get(GAP, x, z) < 12 ? 2.4 : get(GAP, x, z) < 22 ? 1.3 : 1); };
-  const ends = [], hearts = []; for (let j = 10; j < N - 10; j += 6) for (let i = 10; i < N - 10; i += 6) { const k = j * N + i; if (GAP[k] > 22 && OFF[k] > 5) hearts.push({ x: mid(i), z: mid(j), g: Math.min(GAP[k], 58) + roll() * 10 }); }
+  const want = process.env.VIA ? 0 : +(process.env.LINES ?? Math.round((2 * HALF / 1000) ** 2 * 2 + 1)), ok = (x, z) => { const c = get(OFF, x, z); return c < 2.2 ? 0 : (c < 5 ? 2.2 : 1) * (get(GAP, x, z) < 12 ? 2.4 : get(GAP, x, z) < 22 ? 1.3 : 1); };
+  const hearts = []; for (let j = 10; j < N - 10; j += 6) for (let i = 10; i < N - 10; i += 6) { const k = j * N + i; if (POCKETS ? GAP[k] > 11 && OFF[k] > 4 && knot(mid(i), mid(j)) >= 0 : GAP[k] > 22 && OFF[k] > 5) hearts.push({ x: mid(i), z: mid(j), g: POCKETS ? roll() * 60 : Math.min(GAP[k], 58) + roll() * 10 }); }
   hearts.sort((a, b) => b.g - a.g); const middles = []; let tries = 0;
   for (const h of hearts) {
-    if (lines.length >= want || tries > want * 7 || Date.now() - t0 > 1000 * +(process.env.MOST || 75)) break; if (middles.some(m => hyp(m[0] - h.x, m[1] - h.z) < 60) || ends.some(e => hyp(e[2][0] - h.x, e[2][1] - h.z) < (HALF > 700 ? 170 : 90))) continue; middles.push([h.x, h.z]);
+    if (lines.length >= want || tries > want * (POCKETS ? 14 : 7) || Date.now() - t0 > 1000 * +(process.env.MOST || 75)) break; if (POCKETS ? (few.get(knot(h.x, h.z)) ?? 0) >= 3 || GAP[cell(h.z) * N + cell(h.x)] < 11 || middles.some(m => hyp(m[0] - h.x, m[1] - h.z) < 9) : middles.some(m => hyp(m[0] - h.x, m[1] - h.z) < 60) || ends.some(e => hyp(e[2][0] - h.x, e[2][1] - h.z) < (HALF > 700 ? 170 : 90))) continue; middles.push([h.x, h.z]);
     // From its heart out to a trail, and out the other side to one that is a good way off from the first.
     const join = (x, z) => get(GAP, x, z) < 2.5 && get(OFF, x, z) > 0.6 && !!onto(x, z) && !(KEEP.shut ?? []).includes(onto(x, z).p.name), free = (x, z) => join(x, z) ? 1 : ok(x, z);
-    const a = route([h.x, h.z], 6, free, join, 900, 0.13); if (!a) continue; const A = a.way.at(-1); let best = null;
-    for (const apart of [260, 170, 110]) { const b = route([h.x, h.z], 6, (x, z) => { const c = free(x, z); return c && a.way.slice(2).some(q => hyp(q[0] - x, q[1] - z) < 26) ? c * 6 : c; }, (x, z) => join(x, z) && hyp(x - A[0], z - A[1]) > apart, 1600, 0.13); if (b) { best = b; break; } }
+    const a = route([h.x, h.z], 6, free, join, 900, POCKETS ? 0.24 : 0.13); if (!a) continue; const A = a.way.at(-1); let best = null;
+    for (const apart of POCKETS ? [120, 85, 60] : [260, 170, 110]) { const b = route([h.x, h.z], 6, (x, z) => { const c = free(x, z); return c && a.way.slice(2).some(q => hyp(q[0] - x, q[1] - z) < 26) ? c * 6 : c; }, (x, z) => join(x, z) && hyp(x - A[0], z - A[1]) > apart, 1600, POCKETS ? 0.24 : 0.13); if (b) { best = b; break; } }
     if (!best) continue; tries++;
     const pa = onto(...A), pb = onto(...best.way.at(-1)); if (!pa || !pb) continue;
-    let W = [[pa.x, pa.z], ...a.way.slice(0, -1).reverse(), ...best.way.slice(1, -1), [pb.x, pb.z]]; if (tall(...W[0]) < tall(...W.at(-1))) W.reverse(); const wl = long(W); if (wl < 170 || wl > 900) continue;
-    const same = (p, q) => hyp(p[0] - q[0], p[1] - q[1]) < 70; if (ends.some(e => same(e[0], W[0]) && same(e[1], W.at(-1)) || same(e[1], W[0]) && same(e[0], W.at(-1)))) continue;
+    let W = [[pa.x, pa.z], ...a.way.slice(0, -1).reverse(), ...best.way.slice(1, -1), [pb.x, pb.z]]; if (tall(...W[0]) < tall(...W.at(-1))) W.reverse(); const wl = long(W); if (POCKETS ? wl < 80 || wl > 330 : wl < 170 || wl > 900) continue;
+    const same = (p, q) => hyp(p[0] - q[0], p[1] - q[1]) < (POCKETS ? 22 : 70); if (ends.some(e => same(e[0], W[0]) && same(e[1], W.at(-1)) || same(e[1], W[0]) && same(e[0], W.at(-1)))) continue;
     const via = even(W, 34); via[0] = W[0]; if (hyp(via.at(-1)[0] - W.at(-1)[0], via.at(-1)[1] - W.at(-1)[1]) < 20) via.pop(); via.push(W.at(-1));
     const thrown = []; for (let k = 0; k < 420; k++) { const P = draw(via, W.at(-1), between(1, 9)), r = judge(P); thrown.push({ ...r, P }); }
     let got = null; for (const t of thrown.sort((a, b) => a.cost - b.cost).slice(0, 40)) { const P = ease(t.P), r = judge(P); for (const o of [t, { ...r, P }]) if (!got || o.cost < got.cost) got = o; }
-    const poor = !got.y || got.cost / got.P.length > 0.42; say(`a trail ${pa.p.name} to ${pb.p.name}: ${got.P.length * STEP} m, cost ${Math.round(got.cost)}${poor ? ', no' : ''}`); if (poor) continue;
-    // Where it runs straight and nearly level, something to ride over: three rollers, or a table on the way down.
-    const { P, y, curve, gap } = got, jumps = [], n = P.length;
-    for (let i = 10; i < n - 12; i++) {
-      let j = i; while (j < n - 10 && Math.abs(curve[j]) < 0.028 && gap[j] > 6 && Math.abs(y[j + 1] - y[j]) / STEP < 0.09) j++; const l = (j - i) * STEP; if (l < 14) { i = Math.max(i, j); continue; }
-      const m = (i + j) / 2, a = P[Math.floor(m) - 2], b = P[Math.ceil(m) + 2], h = Math.atan2(b[0] - a[0], b[1] - a[1]), c = P[Math.round(m)], g = (y[j] - y[i]) / l, put = (u, len, high, k) => jumps.push([+(c[0] + Math.sin(h) * u).toFixed(1), +(c[1] + Math.cos(h) * u).toFixed(1), +h.toFixed(3), len, high, k, 1]);
-      if (l >= 24 && g < -0.015 && jumps.filter(q => q[5] === 'table').length < 2) put(0, 10, 0.7, 'table'); else for (const u of l >= 19 ? [-6.5, 0, 6.5] : [-3.3, 3.3]) put(u, 4.5, 0.4, 'roll');
-      i = j + 8;
-    }
-    const L = { name: `Line ${lines.length + 1}`, at: P.flat().map(v => Math.round(v * 10)), y: y.map(v => Math.round(v * 100)), jumps }; lines.push(L); ends.push([W[0], W.at(-1), P[n >> 1]]);
-    say(`   ${L.name}: ${pa.p.name} (${W[0].map(Math.round)}) to ${pb.p.name} (${W.at(-1).map(Math.round)}), middle ${P[n >> 1].map(Math.round)}, ${(y[0] - y.at(-1)).toFixed(0)} m down, ${Math.round(got.turned * 57)} degrees of bends, ${jumps.length} to ride over`);
-    for (const [x, z] of P) { H.hold(x, z, 5); spread(OFF, x, z, 5, 6); }
-    index({ name: L.name, half: 1.5, pts: P.flat(), late: true });
+    const poor = !got.y || got.cost / got.P.length > (POCKETS ? 0.8 : 0.42); say(`a trail ${pa.p.name} to ${pb.p.name}: ${got.P.length * STEP} m, cost ${Math.round(got.cost)}${poor ? ', no' : ''}`); if (poor) continue;
+    take(got, pa, pb, W); if (POCKETS) few.set(knot(h.x, h.z), (few.get(knot(h.x, h.z)) ?? 0) + 1);
   }
 }
 
 // ---- The short cuts ----
 const trunk = (x, z) => H.byTree(x, z, 1.25), over = (x, z) => { const g = get(GAP, x, z); if (g < 1) return world.blocked(x, z, 0, undefined, 0.6) ? 0 : 1; if (g < 2.6) return OFFat(x, z) ? 1.6 : 0; if (!OFFat(x, z) || trunk(x, z) || world.surfaceAt(x, z) === 'road') return 0; return 1; };
 const OFFat = (x, z) => H.free(x, z) && !world.blocked(x, z, 0, undefined, 0.8) && !get(WET, x, z);
-const round = P => { let q = P; for (let r = 0; r < 3; r++) q = q.map((p, i) => i && i < q.length - 1 ? [(q[i - 1][0] + 2 * p[0] + q[i + 1][0]) / 4, (q[i - 1][1] + 2 * p[1] + q[i + 1][1]) / 4] : p); return q; };
 const thin = P => { const keep = new Set([0, P.length - 1]); (function cut(a, b) { let most = 0.35, k = -1; const [ax, az] = P[a], dx = P[b][0] - ax, dz = P[b][1] - az, l = hyp(dx, dz) || 1; for (let i = a + 1; i < b; i++) { const d = Math.abs((P[i][0] - ax) * dz - (P[i][1] - az) * dx) / l; if (d > most) { most = d; k = i; } } if (k > 0) { keep.add(k); cut(a, k); cut(k, b); } })(0, P.length - 1); return [...keep].sort((a, b) => a - b).map(i => P[i]); };
 const flat = P => thin(P).flatMap(p => p.map(v => Math.round(v * 10) / 10)), laid = [], beside = P => laid.some(q => { let n = 0; for (const p of P) if (q.some(o => hyp(o[0] - p[0], o[1] - p[1]) < 7)) n++; return n > P.length * 0.25; }), cuts = [], spurs = [];
 const steepest = P => { const q = even(P, 1.5); let g = 0; for (let i = 1; i < q.length; i++) g = Math.max(g, Math.abs(tall(...q[i]) - tall(...q[i - 1])) / 1.5); return g; };
