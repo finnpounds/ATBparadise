@@ -79,6 +79,8 @@ const slotKey = () => `altbike.${STORY_ID}.slot${TEST}`, againKey = () => `altbi
 const lastStory = () => { const n = +(tab?.getItem(slotKey()) ?? local?.getItem(slotKey()) ?? 1); return SLOTS.includes(n) ? n : 1; };
 export let STORY_SLOT = lastStory();
 // Story mode (docs/story-mode.md): you come with nothing but what it has given you, and none of the older story's errands are on. No other told story is so.
+// Whether the map jumps you to a place. In Story mode only once it is switched on in Settings (Finn, 2026-12-28: "fast travel should also be off by default", "in story", "not explore").
+export const mayTravel = settings => !BARE || !!settings?.storyTravel;
 export const BARE = SECOND && STORY_ID === 'year';
 export const AGAIN = SECOND ? JSON.parse(tab.getItem(againKey())) : null;
 // A visit: a chapter of a told story played from the middle of your own game (suitcase.js), { story, part, thing, from: a test tab's address }, or null. It has a save of its own, `case`,

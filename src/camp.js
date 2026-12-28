@@ -165,6 +165,18 @@ export const firewood = (x, z) => [...Array(12).keys()].filter(a => woodsAt(x + 
 // ---- The campsites: four per map (fewer on a map with less room), far out, a fire ring and log benches on level
 // ground 20 to 45 m off a trail, each a long way from the others and from the places to play. ----
 export const CAMPSITES = [];
+// Where a map's camps are kept as the game has them. Browsers and node round Math.sin differently in its last digit, and on High Flange that one digit sent the search elsewhere: check.mjs, in node, checked two camps
+// that were not the game's (found 2026-12-28; the other story islands agree). These are Chromium's.
+const KEPT = { highflange: [{ x: -26.7, z: -502.1, top: true, trail: 'Three Cross' }, { x: 548.8, z: 34.7, top: true, trail: 'Off Center' }, { x: -429.7, z: 95.4, top: true, trail: 'The Ramp' }] };
+// The story's islands' camps by name, by the trail each is off (campspots.js has what stands at them). Claude's names. The key a night there is kept by is not the name.
+const NAMED = {
+  tutorial: { 'Signpost Trail': 'Heron Camp', 'Lift Lane': 'Starling Camp' },
+  wheelhouse: { 'Home Run': 'Tarn Camp', Tailwind: 'Maple Lake Camp', Headwind: 'Upper Lake Camp' },
+  highflange: { 'Three Cross': 'Three Cross Camp', 'Off Center': 'Off Center Camp', 'The Ramp': 'Ramp Camp' },
+  bridges: { 'Big Lake Loop': 'Big Lake Camp', 'Palisades Trail': 'Palisades Camp', 'Barn Burner': 'Barn Burner Camp', 'Gap Road': 'Wild Branch Camp' },
+  fourwinds: { Seeblick: 'Seeblick Camp', Wasserfall: 'Wasserfall Camp', 'Grat Trail': 'Grat Camp', 'Larch Trail': 'Larch Camp' },
+  homespoke: { 'Best Day': 'Kettle Tarn Camp', 'Coast Path': 'Peepers Camp', 'Kite Hill Road': 'Kite Hill Camp' },
+};
 {
   const mapNo = Object.keys(MAPS).indexOf(MAP_ID);
   let seed = 7300 + Math.max(0, mapNo) * 131;
@@ -204,7 +216,7 @@ export const CAMPSITES = [];
   }
   found.sort((a, b) => b.score - a.score);
   const names = new Set();
-  for (const f of found) {
+  for (const f of KEPT[MAP_ID] ?? found) {
     if (CAMPSITES.length >= many(4)) break;
     if (CAMPSITES.some(c => Math.hypot(c.x - f.x, c.z - f.z) < 400 * SNUG)) continue;
     // Not on a lift station's doorstep: its level ground and the way across to its trail would run through camp.
@@ -224,6 +236,7 @@ export const CAMPSITES = [];
     let name = `${dir} ${f.wet ? 'water' : f.top ? 'summit' : 'woods'} camp`;
     if (f.trail && !names.has(`${f.trail}`)) name = `${f.wet ? 'Waterside' : f.top ? 'Hilltop' : 'Woods'} camp off ${f.trail}`;
     names.add(f.trail);
+    name = NAMED[MAP_ID]?.[f.trail] ?? name;
     CAMPSITES.push({ name, x: rx, z: rz, facing: face, key: `${MAP_ID}:site${CAMPSITES.length}` });   // keyed by map, so the camp record can be the rider's across maps
   }
 }
