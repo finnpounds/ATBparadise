@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { createBirds, monthOf, logBird, listCount, aBird, SPECIES, IDS, HEAR, tally } from './birds.js';
 import { lifeOf } from './climate.js';
+import { noteBird, skyOf } from './fieldkit.js';
 
 // The parts, for a bird 1 m long facing +z; each instance is scaled to its kind (1.5x life, so a chickadee reads at 20 m).
 const SHOW = 1.5;
@@ -24,11 +25,12 @@ const geo = {
 };
 // Where each kind's extra mark sits on the head or the shoulders: [x, y, z, sx, sy, sz] on the unit icosahedron.
 const MARK = { cheek: [0, 0.335, 0.28, 0.145, 0.06, 0.07], cap: [0, 0.405, 0.27, 0.137, 0.075, 0.137], nape: [0, 0.4, 0.19, 0.08, 0.06, 0.06],
-  shoulder: [0, 0.3, 0.1, 0.215, 0.035, 0.07], face: [0, 0.35, 0.31, 0.135, 0.09, 0.09] };
+  shoulder: [0, 0.3, 0.1, 0.215, 0.035, 0.07], face: [0, 0.35, 0.31, 0.135, 0.09, 0.09],
+  collar: [0, 0.275, 0.235, 0.135, 0.04, 0.125], throat: [0, 0.305, 0.325, 0.085, 0.075, 0.075] };
 const sizeOf = sp => sp.size ?? sp.len * SHOW;
 const HEAD = new THREE.Vector3(0, 0.36, 0.22);   // the head turns about here
 
-export function createSongbirds({ scene, world, state, sound, camera, bike, earn, still = () => false, mapId }) {
+export function createSongbirds({ scene, world, state, sound, camera, bike, earn, still = () => false, mapId, ripple }) {
   const sim = createBirds();
   const mat = new THREE.MeshLambertMaterial({ flatShading: true });
   const meshes = {};
@@ -64,13 +66,14 @@ export function createSongbirds({ scene, world, state, sound, camera, bike, earn
     const month = monthOf(lifeOf(state.year)), winter = month >= 8 || month === 0;
     let i = 0, iMark = 0, iCrest = 0, iNeck = 0, iLeg = 0;
     for (const b of sim.birds) {
-      if (!b.on || i >= 16) continue;
+      if (!b.on || i >= 16 || b.under > 0) continue;   // (dived)
       const sp = b.sp, L = sp.look, k = sizeOf(sp), S = sp.shape ?? {}, air = b.state === 'fly' || b.state === 'soar' || b.state === 'hover', legs = air ? 0 : S.legs ?? 0;
       const perched = b.state === 'perch', onTrunk = perched && sp.trunk;
-      const pitch = onTrunk ? -1.35 : sp.night && perched ? -0.9 : perched ? -0.3 : b.state === 'ground' ? (b.peck > 0 ? (S.neck ? 0.3 : 0.55) : S.tilt ?? -0.08) : b.state === 'hover' ? -0.5 : b.state === 'run' ? 0.12 : 0;
+      const swim = b.state === 'swim';
+      const pitch = b.pitch ? b.pitch : swim ? (b.peck > 0 ? 1.25 * Math.min(1, b.peck * 3, (3 - b.peck) * 3) : Math.sin(b.t * 1.7) * 0.03) : onTrunk ? -1.35 : perched ? S.perch ?? (sp.night ? -0.9 : -0.3) : b.state === 'ground' ? (b.peck > 0 ? (S.neck ? 0.3 : 0.55) : S.tilt ?? -0.08) : b.state === 'hover' ? -0.5 : b.state === 'run' ? 0.12 : 0;
       e.set(pitch, b.yaw ?? 0, b.bank ?? 0);
       const hop = b.hopT > 0 ? Math.sin(b.hopT / 0.15 * Math.PI) * 0.05 : b.dance > 0 ? Math.abs(Math.sin(b.dance * 4 + (b.x % 1))) * 0.55 : 0;
-      M.compose(v.set(b.x, b.y + hop + legs * k, b.z), q.setFromEuler(e), s.set(k, k, k));
+      M.compose(v.set(b.x, b.y + hop + legs * k - (swim ? 0.1 * k : 0), b.z), q.setFromEuler(e), s.set(k, k, k));
       const dress = winter && sp.winter ? sp.winter : null;
       put('body', i, M, dress?.[0] ?? L[0]);
       put('belly', i, M, dress?.[1] ?? L[1]);
@@ -86,8 +89,8 @@ export function createSongbirds({ scene, world, state, sound, camera, bike, earn
       // The head looks about while it sits.
       H.copy(M);
       if (neck) H.multiply(Q.makeTranslation(0, Math.cos(lean) * neck, Math.sin(lean) * neck));
-      if (neck && pitch) H.multiply(Q.makeTranslation(0, 0.36, 0.22)).multiply(R.makeRotationX(-pitch)).multiply(Q.makeTranslation(0, -0.36, -0.22));
-      H.multiply(Q.makeTranslation(HEAD.x, HEAD.y, HEAD.z)).multiply(R.makeRotationY(perched || b.state === 'ground' ? (b.turn ?? 0) : 0)).multiply(Q.makeTranslation(-HEAD.x, -HEAD.y, -HEAD.z));
+      if (neck && pitch && !swim) H.multiply(Q.makeTranslation(0, 0.36, 0.22)).multiply(R.makeRotationX(-pitch)).multiply(Q.makeTranslation(0, -0.36, -0.22));
+      H.multiply(Q.makeTranslation(HEAD.x, HEAD.y, HEAD.z)).multiply(R.makeRotationY(perched || swim || b.state === 'ground' ? (b.turn ?? 0) : 0)).multiply(Q.makeTranslation(-HEAD.x, -HEAD.y, -HEAD.z));
       put('head', i, H, dress?.[2] ?? L[2]);
       put('beak', i, S.bill ? P.copy(H).multiply(Q.makeTranslation(0, 0.345, 0.37)).multiply(R.makeRotationX(S.droop ?? 0)).multiply(Q.makeScale(S.bill[1], S.bill[1], S.bill[0])).multiply(Q.makeTranslation(0, -0.345, -0.37)) : H, L[5]);
       // Wings: folded along the back at rest, spread and beating in flight (folded in the bursts between).
@@ -95,6 +98,7 @@ export function createSongbirds({ scene, world, state, sound, camera, bike, earn
       for (const [key, side] of [['wingR', 1], ['wingL', -1]]) {
         R.makeRotationFromEuler(e.set(flying ? 0 : 1.25, flying ? 0 : side * 1.45, flying ? side * beat : 0, 'YZX'));   // folded: back along the flank, standing on edge
         P.copy(M).multiply(Q.makeTranslation(side * (flying ? 0.1 : 0.16), flying ? 0.29 : 0.27, flying ? 0.06 : 0.1)).multiply(R);
+        if (flying && S.wing) P.multiply(Q.makeScale(S.wing[0], 1, S.wing[1]));
         if (!flying) P.multiply(Q.makeScale(0.85, 1, 0.7));   // folded, the wing shows less of itself
         put(key, i, P, L[3]);
       }
@@ -132,6 +136,7 @@ export function createSongbirds({ scene, world, state, sound, camera, bike, earn
       }
       for (const ev of sim.step(dt, { eye: { x: eye.x, z: eye.z, heading: Math.atan2(f.x, f.z) }, threats, month: monthOf(lifeOf(state.year)), dark })) {
         if (ev.sing) sing(ev.sing);
+        if (ev.dip) { const b = ev.dip, d = Math.hypot(b.x - eye.x, b.z - eye.z); ripple?.(b.x, b.sp.swims ? b.y : b.at, b.z, ev.big ? 1.3 : 0.7); if (d < 60) sound.dip?.(Math.max(-0.95, Math.min(0.95, ((b.x - eye.x) * -f.z + (b.z - eye.z) * f.x) / Math.max(1, d))), d, ev.big ? 0.8 : 0); }
         if (ev.flush && ev.flush.sp.len < 0.35) sound.flush?.(ev.flush.sp.len);
       }
       draw();
@@ -139,15 +144,17 @@ export function createSongbirds({ scene, world, state, sound, camera, bike, earn
     // For the camera and binoculars (photo.js): each bird as a subject.
     subjects() {
       const out = [];
-      for (const b of sim.birds) if (b.on) {
+      for (const b of sim.birds) if (b.on && !(b.under > 0)) {
         const k = sizeOf(b.sp), S = b.sp.shape ?? {}, tall = b.state === 'ground' || b.state === 'run' ? (S.legs ?? 0) + (S.neck ?? 0) : 0;
         out.push({ kind: 'bird', id: b.id, name: b.sp.name, at: [b.x, b.y + (0.22 + tall / 2) * k, b.z], h: Math.max(0.12, (0.45 + tall) * k) });
       }
       return out;
     },
+    squeak(x, z) { sound.squeak?.(); return sim.call(x, z); },
     // A bird seen well (binoculars, a photo): onto the life list, and its caps.
-    spotted(id) {
+    spotted(id, { snowing = false } = {}) {
       const got = logBird(state, id, 'seen', mapId);
+      if (noteBird(state, id, { map: mapId, month: monthOf(lifeOf(state.year)), sky: skyOf({ raining: state.weather?.raining, snowing, hour: state.clock ?? 12 }) })) sound.scratch?.();
       if (got.pay) earn(got.pay, `Life list: ${SPECIES[id].name} ${tally(state, id)}${got.done ? '. The list is complete!' : '.'}`);
       return got;
     },

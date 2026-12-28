@@ -24,8 +24,8 @@ import { SHOTS } from './shotspots.js';
 import { HOLES, COURSE_PAR, COURSES, COURSE, useCourse, scoresOf, RANGE, WILD_RANGES, TARGETS, KENDAMA, TABLES, LOST, GOLF_SITES, viewAt, setUpCans } from './venues.js';
 import { BALL_R, METER_SWEEP, heightAt, baseAt, inside, ballAt, ballY, moving, lookFrom, hit as putt, roll } from './minigolf.js';
 import { createGolfLooks } from './golfMesh.js';
-import { PLASTICS, plasticsFor, threw, DISCS, SLINGS, LOST_DISCS, PRIZE_SLING, RIFLES, SHOTGUNS, freshGear, glassOf, isGun, isArrow, reloads, slingIcon, slingNote, rifleNote, shotgunNote, locker, longGuns, inUse, trigger, drift, shotSound, DISC_GROUPS, ARM_GROUPS, grouped, bySpeed } from './gear.js';
-import { listCount, IDS as BIRD_IDS } from './birds.js';
+import { PLASTICS, plasticsFor, threw, DISCS, SLINGS, LOST_DISCS, PRIZE_SLING, RIFLES, SHOTGUNS, freshGear, glassOf, cameraOf, isGun, isArrow, reloads, slingIcon, slingNote, rifleNote, shotgunNote, locker, longGuns, inUse, trigger, drift, shotSound, DISC_GROUPS, ARM_GROUPS, grouped, bySpeed } from './gear.js';
+import { listCount, IDS as BIRD_IDS, LOCALS, LOCAL_IDS } from './birds.js';
 import { release, launch, step, TICK, sightIn, holdover, passBy, basket, BASKET, shapeOf } from './throws.js';
 import { COFFEE_LASTS, BUZZ_LASTS, STEADY_LASTS, LUNGS_PER, SIPS, DRAGS, open as openSupply, sip as takeSip, drag as takeDrag, burn, shake, drink, smokeKind, restock } from './economy.js';
 import { profile, mate, level, levelName, LEVELS, FRIEND, GOOD, BEST, bond, stock as carrying, word as said, bare, keen, yours, offer as offerTo, ask as askFor, trades, trade as doTrade, having, handRound, talk, MATCH_SHOTS, hitChance } from './sesh.js';
@@ -93,6 +93,8 @@ import { MUGS, CAFE_PRICE, millOf, roastOf, roastNext, beansIn, addBeans, useBea
 import { AMMO, STAKES, ammoLeft, inPouch, addAmmo, withAmmo, spent, stakeSpot } from './pouch.js';
 import { createStakes } from './stakeMesh.js';
 import { matches, takeOne as takeMatches, cover as matchCover } from './matchbooks.js';
+import { STOVES, BOWLS, CARVINGS, TOAST, TUNES, HARP, CHORDS, LAMPS, JOIN, stovesOf, burnerOf, lights, stewOut, toastAt, alight, carve, carvedOf, hasCarved, tunesOf, toward, answer, lampsOf, lampOf } from './fireside.js';
+import { makeFireside } from './firesideMesh.js';
 import { BEERS, SMOKES, SNACKS, COFFEES, HOUSE_BEER, HOUSE_SMOKE, sipsOf, lightWord, STORE as COUNTER, AISLES, BOWL_G, PAPERS, papersOf, weedFor, rolledAs, GROW_G, pantry, addBeer, addSmoke, kinds, count, openSnack, bite as takeBite, openCoffee, sipCoffee, hadCoffee, meals, canCook, cook, cookTime, canRoll, BREWERS, hasBrewer, brewStep, spliffTobacco, addWeed, strainOf, roll as rollUp, rollTime, grams } from './snacks.js';
 import { did } from './awards.js';
 import { hit as skill, kenHits } from './skills.js';
@@ -689,7 +691,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     // Bent at the hips by a, the knees giving by drop: the hips stay over the feet.
     const bow = (a, drop = 0, z = 0) => { body.rotation.x += a; body.position.y += HIP * k * (1 - Math.cos(a)) - drop * k; body.position.z += (z - HIP * Math.sin(a)) * k; };
     if (sat) bow((seatY < 0.2 ? -0.22 : -0.12) * sat * (1 - soft(bod.lie)) + lying(1, bod.lie).lean + 0.45 * Math.sin(Math.PI * sat) * (o.sitK != null ? 0 : 1));   // leaning out over the feet on the way down and up
-    const brewed = mode?.seat?.cook?.hands || mode?.pitch ? o.brew : null;
+    const brewed = mode?.seat?.cook?.hands || mode?.seat?.work || mode?.pitch ? o.brew : null;
     if (sat && brewed) bow((fp() ? 0.3 : 0.55) * brewed.lean * sat);     // over the coffee you are making
     if (brewed && !sat && !inEyes) bow(0.95 * brewed.lean, 0.26 * brewed.lean);     // stooped to the tent you are raising (pitching.js)
     // A bite of something: the head goes down to it, and it is chewed when the hand comes away (biting, chewing in bodywork.js).
@@ -867,7 +869,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
         cell.rotation.set(-0.55 * rings.look, Math.PI + (inEyes ? s * 0.15 : s * 1.35 * rings.ear), 0);
       }
       if (o.hands?.[s > 0 ? 1 : 0]) hand = V(...o.hands[s > 0 ? 1 : 0]);       // where the film being watched has it (filmgame.js)
-      const elbow = joint(shoulder, hand, UPPER * k, FORE * k, V(s * (0.6 + 0.6 * work), -0.5, -0.7 + 0.6 * work).lerp(V(s, 0.2, 0), flat ? flat.arms : 0).lerp(V(s * 0.45, -1, 0.35), rings ? rings.w : 0));   // on the phone the elbow hangs down in front
+      const elbow = joint(shoulder, hand, UPPER * k, FORE * k, V(s * (0.6 + 0.6 * work), -0.5, -0.7 + 0.6 * work).lerp(V(s, 0.2, 0), flat ? flat.arms : 0).lerp(V(s * 0.45, -1, 0.35), rings ? rings.w : brewed?.down ? brewed[s].w : 0));   // on the phone the elbow hangs down in front
       bone2(L.arm, shoulder, elbow, hand);
       L.elbow.position.copy(elbow);
       // The hand (riderMesh.js): along the forearm, its back outward; the fingers round what it holds, half shut on the move, loose at rest.
@@ -940,13 +942,24 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     kendama: g => { const m = kenModel(); m.ken.add(m.tama); m.tama.position.set(...KD.SEATS.spike); m.ken.rotation.set(0, Math.PI / 2, -Math.PI / 2, 'ZYX'); m.ken.position.set(0.045, 0, 0.035); g.userData.ken = m; g.add(m.ken); },
     camera: g => { put(new THREE.BoxGeometry(0.085, 0.045, 0.13), 0x24262a, 0.02, 0, 0.07, g); put(new THREE.CylinderGeometry(0.028, 0.03, 0.05, 12).rotateX(0), 0x3b3f44, 0.02, 0.045, 0.07, g); },
     glass: g => { for (const e of [-1, 1]) put(new THREE.CylinderGeometry(0.026, 0.02, 0.13, 10).rotateZ(Math.PI / 2), 0x23262a, 0.02, 0, 0.055 + e * 0.032, g); },
+    // The cameras and glasses with a shape of their own (gear.js shape): each a few pieces, lying along the hand as those two do.
+    'camera.box': g => { put(new THREE.BoxGeometry(0.1, 0.075, 0.12), 0xa9814f, 0.02, 0, 0.07, g); put(new THREE.BoxGeometry(0.102, 0.02, 0.122), 0x1d1d1f, 0.02, 0.012, 0.07, g); put(new THREE.CylinderGeometry(0.012, 0.012, 0.004, 10), 0xc9a227, 0.02, 0.039, 0.07, g); },
+    'camera.instant': g => { put(new THREE.BoxGeometry(0.1, 0.06, 0.125), 0xf1ede2, 0.03, 0, 0.07, g); put(new THREE.BoxGeometry(0.03, 0.09, 0.12), 0x2a2b2e, -0.025, 0.012, 0.07, g); put(new THREE.CylinderGeometry(0.026, 0.03, 0.035, 14), 0x1b1c1f, 0.04, 0.045, 0.06, g); put(new THREE.BoxGeometry(0.02, 0.012, 0.035), 0xfff6d8, 0.07, 0.034, 0.108, g);
+      ['#d9483b', '#e98b2c', '#f0c93a', '#4f9d5a', '#3a78c2'].forEach((c, i) => put(new THREE.BoxGeometry(0.03, 0.002, 0.005), c, 0.05, 0.031, 0.012 + i * 0.005, g)); },
+    'camera.wide': g => { put(new THREE.BoxGeometry(0.075, 0.04, 0.2), 0x24262a, 0.02, 0, 0.09, g); put(new THREE.BoxGeometry(0.022, 0.042, 0.2), 0xb9bdc2, 0.055, 0, 0.09, g); put(new THREE.CylinderGeometry(0.024, 0.027, 0.05, 14), 0x34373c, 0.02, 0.04, 0.09, g); },
+    'camera.twin': g => { put(new THREE.BoxGeometry(0.14, 0.08, 0.085), 0x23252a, 0.05, 0, 0.07, g); for (const x of [0.03, 0.082]) { put(new THREE.CylinderGeometry(0.02, 0.022, 0.03, 14), 0xb9bdc2, x, 0.052, 0.07, g); put(new THREE.CylinderGeometry(0.014, 0.014, 0.032, 12), 0x14202c, x, 0.053, 0.07, g); }
+      put(new THREE.BoxGeometry(0.04, 0.004, 0.08), 0x23252a, 0.14, 0.036, 0.07, g); put(new THREE.BoxGeometry(0.04, 0.004, 0.08), 0x23252a, 0.14, -0.036, 0.07, g); put(new THREE.CylinderGeometry(0.014, 0.014, 0.02, 10).rotateX(Math.PI / 2), 0xb9bdc2, 0.05, 0, 0.12, g); },
+    'glass.opera': g => { for (const e of [-1, 1]) { put(new THREE.CylinderGeometry(0.021, 0.015, 0.06, 12).rotateZ(Math.PI / 2), 0xf0e6d8, 0.02, 0, 0.055 + e * 0.028, g); for (const x of [-0.009, 0.05]) put(new THREE.CylinderGeometry(0.022, 0.022, 0.006, 12).rotateZ(Math.PI / 2), 0xd4a93a, x, 0, 0.055 + e * 0.028, g); put(new THREE.CylinderGeometry(0.018, 0.018, 0.002, 12).rotateZ(Math.PI / 2), 0x1b2a3a, 0.054, 0, 0.055 + e * 0.028, g); } put(new THREE.CylinderGeometry(0.006, 0.006, 0.05, 8).rotateZ(Math.PI / 2), 0xd4a93a, 0.02, 0, 0.055, g); },
+    'glass.mono': g => { put(new THREE.CylinderGeometry(0.021, 0.016, 0.1, 12).rotateZ(Math.PI / 2), 0x3c4a3a, 0.02, 0, 0.045, g); put(new THREE.CylinderGeometry(0.023, 0.023, 0.022, 12).rotateZ(Math.PI / 2), 0x1f2321, 0.045, 0, 0.045, g); },
+    'glass.scope': g => { put(new THREE.CylinderGeometry(0.036, 0.024, 0.3, 14).rotateZ(Math.PI / 2), 0x5d6a5a, 0.06, 0, 0.06, g); put(new THREE.CylinderGeometry(0.017, 0.02, 0.07, 12).rotateZ(Math.PI / 2), 0x1f2321, -0.12, 0, 0.06, g); for (const e of [-1, 0, 1]) put(new THREE.CylinderGeometry(0.006, 0.006, 0.34, 6).rotateZ(Math.PI / 2), 0x23262a, 0.06, -0.045, 0.06 + e * 0.013, g); },
     can: g => { put(new THREE.CylinderGeometry(0.036, 0.036, 0.12, 10), 0xc8ccd2, 0.02, 0, 0.05, g); put(new THREE.CylinderGeometry(0.037, 0.037, 0.045, 10), 0x1d4ed8, 0.02, 0, 0.05, g); },
     rod: g => { put(new THREE.CylinderGeometry(0.012, 0.012, 0.26, 7).rotateX(Math.PI / 2), 0xb98a52, 0, 0, 0.02, g); put(new THREE.CylinderGeometry(0.003, 0.007, 1.5, 6).rotateX(Math.PI / 2), 0x3a4a3c, 0, 0, 0.88, g); put(new THREE.CylinderGeometry(0.026, 0.026, 0.03, 10), 0x4b5563, -0.035, 0, 0.0, g); },
   };
+  const toolShape = h => { const s = (h === 'camera' ? cameraOf(state) : glassOf(state)).shape; return s ? `${h}.${s}` : null; };
   const handTool = () => {
     if (meDo.left || !handName() || meDo.throws || mode?.pitch) return null;
     const h = gear.hand;
-    return h === 'sling' ? (sling().type === 'sling' ? 'sling' : sling().type === 'bow' ? 'bow' : 'gun') : h === 'rifle' || h === 'shotgun' ? 'gun' : makeTool[h] ? h : null;
+    return h === 'sling' ? (sling().type === 'sling' ? 'sling' : sling().type === 'bow' ? 'bow' : 'gun') : h === 'rifle' || h === 'shotgun' ? 'gun' : (h === 'camera' || h === 'glass') && toolShape(h) || (makeTool[h] ? h : null);
   };
   function showTool(what, L) {
     tools.visible = !!what && me.visible;
@@ -2929,7 +2942,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     const at = place(1.1), view = viewAt(at.x, at.z), side = afoot ? at.yaw + Math.PI : bike.heading + Math.PI / 2;
     const sx = at.x - Math.sin(side) * 0.6 * (afoot ? 1 : 0), sz = at.z - Math.cos(side) * 0.6 * (afoot ? 1 : 0);   // on foot, the stove goes down in front of you
     stove.position.set(sx, ground(sx, sz), sz); stove.rotation.y = side;
-    stove.visible = true; brewKit.show('coffee');
+    stove.visible = true; brewKit.burner(burnerOf(state)); brewKit.show('coffee');
     getOff('brew', { t: 0, view, yaw: bike.heading, pitch: 0 });
     stand(sx + Math.sin(side) * 0.6, sz + Math.cos(side) * 0.6, side + Math.PI);
     mode.pot = useBeans(state);
@@ -3542,7 +3555,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     if (b && (!site || b.d < r - 1)) {
       const { p, T, d } = b, name = p.k;
       if (!b.done) return { d, say: 'Go on setting up', go: () => setCamp(T) };
-      if (name === 'lantern') return { d, say: p.off ? 'Light the lantern' : 'Put the lantern out', go: () => pitching.toggle(T) };
+      if (name === 'lantern' || name === 'string') return { d, say: name === 'string' ? `Turn the lights ${p.off ? 'on' : 'off'}` : p.off ? 'Light the lantern' : 'Put the lantern out', go: () => pitching.toggle(T) };
       if (name === 'fire') return lit(p.x, p.z) ? { d, say: 'Sit by the fire', go: () => sitCamp(x, z) } : { d, say: 'Light the fire', go: () => kindle(p.x, p.z, { spend: true }) };
       if (name === 'bed') return bedtime() ? { d, say: 'Turn in for the night', go: () => turnIn() } : { d, say: 'Move camp about', go: () => setCamp() };
       return { d, say: 'Sit down', go: () => sitCamp(x, z) };
@@ -5666,6 +5679,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
   }
   function standUp() {
     if (!mode?.seat) return;
+    endWork();
     meDo.brew = null;
     if (mode.seat.couch) { fireG.visible = false; }
     if (mode.seat.picnic) picnics.getUp();
@@ -5683,15 +5697,22 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
   // The stove goes down in front of you and a little to the right.
   function stoveOut() {
     const p = me.position, y = me.rotation.y, x = p.x + Math.sin(y) * 0.6 - Math.cos(y) * 0.35, z = p.z + Math.cos(y) * 0.6 + Math.sin(y) * 0.35;
-    stove.position.set(x, ground(x, z), z); stove.rotation.y = y; stove.visible = true; brewKit.show();
+    stove.position.set(x, ground(x, z), z); stove.rotation.y = y; stove.visible = true; brewKit.pan = null; brewKit.burner(burnerHere() ?? burnerOf(state)); brewKit.show();
     mode.seat.stove = true;
   }
   function startCook(what) {
-    const fire = SNACKS[what]?.fire && anyFire(), why = canCook(state, what, { fire });
+    const pan = panFor(what), fire = SNACKS[what]?.fire && !(pan && mode.seat.stove) && anyFire(), why = canCook(state, what, { fire }) || !fire && noBurner();
     if (why) { toast(why + '.', 3); return; }
     if (mode.seat.cook) { toast('Something is on the stove already.', 2); return; }
+    brewKit.pan = pan;
     if (fire) {                                    // a fish on a green stick over the flames
       mode.seat.cook = { what, t: 0, T: cookTime(what), fire };
+      if (pan) {                                    // the skillet or the stew pot, stood in the near edge of the fire
+        const p = me.position, d = Math.hypot(p.x - fire.x, p.z - fire.z) || 1, x = fire.x + (p.x - fire.x) / d * 0.42, z = fire.z + (p.z - fire.z) / d * 0.42;
+        stove.position.set(x, ground(x, z) + fire.up - 0.02, z); stove.rotation.y = me.rotation.y; brewKit.burner(null); brewKit.show(what); stove.visible = true;
+        sound.sizzle?.(); toast(what === 'stew' ? 'The stew pot, in the edge of the fire.' : 'The fish in the skillet, in the edge of the fire.', 2.5);
+        return;
+      }
       spit.visible = what === 'fish' || what === 'trout';
       toast(spit.visible ? 'The fish on a stick over the fire.' : `${SNACKS[what].name}, in the edge of the fire.`, 2.5);
       return;
@@ -5700,10 +5721,12 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     brewKit.mug = mugged('stove');
     brewKit.show(what);
     const byHand = !!BREWERS[what]?.hands, mill = BREWERS[what] ? millOf(state) : null;
-    mode.seat.cook = { what, t: 0, T: cookTime(what), hands: byHand || !!mill, byHand, mill, grind: mill ? mill.takes : 0 };
-    sound.stove?.();
-    if (byHand && !mill) sound.kettle?.(BREWERS[what].time * BREWERS[what].steps[0][1]);      // it comes to the boil, and off
-    toast(mill ? `${roastOf(roastNext(state)).name}, ground by hand.` : what === 'coffee' ? 'The moka pot on the stove.' : BREWERS[what] ? `${BREWERS[what].name}: the kettle on the stove.` : `${(SNACKS[what] ?? COFFEES[what]).name} on the stove.`, 2.5);
+    const on = burnerHere(), slow = STOVES[on].time;
+    brewKit.burner(on);
+    mode.seat.cook = { what, t: 0, T: cookTime(what) * slow, slow, hands: byHand || !!mill, byHand, mill, grind: mill ? mill.takes : 0 };
+    sound.stove?.(STOVES[on].roar);
+    if (byHand && !mill) sound.kettle?.(BREWERS[what].time * slow * BREWERS[what].steps[0][1]);      // it comes to the boil, and off
+    toast(mill ? `${roastOf(roastNext(state)).name}, ground by hand.` : what === 'coffee' ? 'The moka pot on the stove.' : BREWERS[what] ? `${BREWERS[what].name}: the kettle on the stove.` : pan ? `The ${pan === 'stew' ? 'stew pot' : 'skillet'} on the stove.` : `${(SNACKS[what] ?? COFFEES[what]).name} on the stove.`, 2.5);
   }
   // A pot of coffee, and each camp food or kept fish in the bag, on the Food and smokes page and among the sitting tiles. Picked
   // standing, you sit down to cook it.
@@ -5722,17 +5745,18 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       return { icon: tea ? '🍵' : '🍳', name: `${tea ? 'Brew' : 'Cook'} ${r.name[0].toLowerCase()}${r.name.slice(1)}`.replace('top Ramen', 'Top Ramen'), note: why || `${sit}${needWords(r.needs)} · ${cookTime(id)} s ${fire ? 'over the fire' : 'on the stove'}, then ${r.sips ? `${r.sips} sips` : `${r.bites} bites`}`, go: !why && go(id) };
     });
     const larder = Object.entries(pantry(state).forage ?? {}).filter(([id, n]) => n > 0 && EDIBLE[id]).map(([id, n]) => ({ icon: patchIcon(id), name: `${EDIBLE[id].one} ×${n}`, note: `For cooking: ${recipesWith(id).map(r => r.name[0].toLowerCase() + r.name.slice(1)).slice(0, 3).join(', ') || 'something'}`, go: null }));
-    return [...wild, ...larder, ...meals(state).map(([id, n]) => {
-      const K = SNACKS[id], fire = K.fire && anyFire(), why = onStove() || (K.fire && !fire && !state.stove ? 'It takes a fire that is going, yours or anyone\'s, or a camp stove' : canCook(state, id, { fire }));
+    const stew = state.pantry?.stewpot && (() => { const fire = !mode.seat?.stove && anyFire(), why = onStove() || canCook(state, 'stew', { fire }) || !fire && noBurner(); return { icon: '🍲', name: 'Make a stew', note: why || `${sit}two things from the bag, ${cookTime('stew')} s ${fire ? 'over the fire' : 'on the stove'}: four bowls`, go: !why && go('stew') }; })();
+    return [...wild, ...larder, ...(stew ? [stew] : []), ...meals(state).map(([id, n]) => {
+      const K = SNACKS[id], fire = K.fire && anyFire(), why = onStove() || (K.fire && !fire && !state.stove ? 'It takes a fire that is going, yours or anyone\'s, or a camp stove' : canCook(state, id, { fire }) || !fire && noBurner());
       return { icon: id === 'fish' ? '🐟' : '🍜', name: `Cook ${id === 'fish' ? 'a fish' : K.name.replace(/, a can$/, '')}${n > 1 ? ` ×${n}` : ''}`,
-        note: why || `${sit}${K.cook} s ${fire ? 'on a stick over the fire' : 'on the stove'}, then ${K.bites} bites`, go: !why && go(id) };
+        note: why || `${sit}${K.cook} s ${fire ? id === 'fish' && state.pantry?.skillet ? 'in the skillet over the fire' : 'on a stick over the fire' : id === 'fish' && state.pantry?.skillet ? 'in the skillet' : 'on the stove'}, then ${K.bites} bites`, go: !why && go(id) };
     })];
   }
   // The sitting menu's tiles, first in the bag: get up, the stove, coffee, each camp food in the bag. Standing, a tile to sit.
   function seatTiles() {
     const ch = CHAIRS[camp(state).chair];
     if (!mode?.seat) return [{ icon: '🪑', name: 'Sit down', note: ch ? `In your ${ch.name}, right here (C or R3 any time)` : 'On the ground, right here (C or R3 any time). Packable chairs: the workshops with camping gear', go: sitHere },
-      ...(picnics ? [{ icon: '🧺', name: 'Have a picnic', note: picnics.mine() ? 'Moves yours here' : 'The blanket and the basket, right here. Somebody usually turns up', go: layPicnicOut }] : [])];
+      ...(picnics ? [{ icon: '🧺', name: 'Have a picnic', note: picnics.mine() ? 'Moves yours here' : 'The blanket and the basket, right here. Somebody usually turns up', go: layPicnicOut }] : []), ...fireTiles()];
     const s = mode.seat, food = meals(state), cooking = onStove();
     const couch = s.couch ? [
       { icon: '🛏️', name: 'Sleep in your own bed', note: sleepy(state.clock, state.settings.daynight, state.year) ? 'A full night, then up at sunrise, rested' : `Too early at ${hhmm(state.clock)}: bed is from ${hhmm(nightHours(state.year).bed)} (hold △ or 2 to let the evening go by)`,
@@ -5747,9 +5771,10 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       { icon: '🧍', name: s.couch ? 'Get up off the couch' : 'Get up', note: 'Back on your feet (Space or ✕)', go: standUp },
       !state.stove ? { icon: '♨️', name: 'Camp stove', note: 'None: the corner store and the workshops with coffee sell one', go: null }
         : s.stove ? { icon: '🔥', name: 'Put the stove away', note: cooking || 'Packed back in the bag', go: !s.cook && (() => { stove.visible = false; s.stove = false; }) }
-        : { icon: '🔥', name: 'Set out the stove', note: 'The stove and the moka pot, on the ground beside you', go: () => { stoveOut(); sound.stove?.(); } },
+        : { icon: '🔥', name: 'Set out the stove', note: `Your ${STOVES[burnerOf(state)].name.toLowerCase()} and the moka pot, on the ground beside you`, go: () => { stoveOut(); sound.stove?.(STOVES[burnerHere() ?? burnerOf(state)].roar); } },
       ...(state.stove ? brewTiles() : []),
       ...mealTiles(),
+      ...fireTiles(),
       state.stove && !food.some(([id]) => id !== 'fish') && { icon: '🍜', name: 'Camp food', note: 'None in the bag: ramen, oatmeal, chili and mac and cheese at the corner store', go: null },
       ...(s.couch ? [] : [!ownFire && { icon: '🔥', name: 'Make a fire', note: (state.wood || 0) >= FIRE_WOOD ? `${FIRE_WOOD} armfuls of your ${state.wood}` : `It takes ${FIRE_WOOD} armfuls of wood: you have ${state.wood || 0}`, go: (state.wood || 0) >= FIRE_WOOD && lightFire },
         ownFire && !ownFire.kept && byFire(6) && { icon: '🪵', name: 'Put wood on the fire', note: state.wood > 0 ? `${Math.round(ownFire.left / 60)} min of fire left · ${woodSay()}` : 'No wood in the bag', go: state.wood > 0 && stokeFire }]),
@@ -5762,7 +5787,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     if (C.grind > 0 && !((C.crunch ?? -1) > C.mill.takes - C.grind)) { sound.footstep?.('gravel'); C.crunch = C.mill.takes - C.grind + C.mill.takes / C.mill.turns; }
     me.updateMatrixWorld(); stove.updateMatrixWorld();
     for (const h of [1, -1]) { brewing[h].w = o[h].w; me.worldToLocal(stove.localToWorld(brewing[h].at.copy(o[h].at))); }
-    brewing.lean = o.lean; meDo.brew = brewing;
+    brewing.lean = o.lean; brewing.down = false; meDo.brew = brewing;
     if (o.lean > 0.02) { meDo.what = meDo.left = null; meDo.lift = meDo.liftL = 0; sipping = nextTake = null; }
     if (o.pouring && !(C.sound > C.t)) { sound.trickle?.(); C.sound = C.t + 0.3; }
     if (o.pressing && !(C.sound > C.t)) { sound.hiss?.(); C.sound = C.t + 0.5; }
@@ -5770,6 +5795,128 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     if (fp() && C.t < 1.2 && camAt.idle > 0.1) { const k = 1 - Math.exp(-4 * dt), to = mode.seat.yaw - 0.15; footPitch += (-0.8 - footPitch) * k; footCam += Math.atan2(Math.sin(to - footCam), Math.cos(to - footCam)) * k; }
   }
   const SEAT_BACK = 5.5, COUCH_BACK = 4.2;         // how far off the camera is while you sit, metres
+  // ---- What your hands do by the fire, sat down (fireside.js, firesideMesh.js): play, toast a marshmallow, carve. mode.seat.work is the one going
+  // on: { kind, what, t, w (how far the hands have come to it), view (the camera, as in seatFrame) }. ✕ or Space puts it away. ----
+  const fireKit = makeFireside(me), half = {};       // half: seconds a carving has had so far, by what it is
+  const woodsHere = () => firewood(me.position.x, me.position.z) || (state.wood || 0) > 0;
+  const burnerHere = () => lights(state, { woods: woodsHere(), rain: !!state.weather?.raining });
+  const noBurner = () => !state.stove || burnerHere() ? '' : state.weather?.raining ? 'The twigs are too wet to burn' : 'No twigs here for the stove, and no wood in the bag';
+  const panFor = what => what === 'stew' ? 'stew' : what === 'fish' && state.pantry?.skillet ? 'skillet' : null;
+  // Whoever is there with you, near enough to hear.
+  const byYou = () => { const p = me.position; return [...new Set([...(crowd?.(p.x, p.z)?.folk ?? []), versus?.kind === 'hang' ? versus.r : null])].filter(r => r?.at?.walk && Math.hypot(r.at.walk[0] - p.x, r.at.walk[1] - p.z) < 9); };
+  const coals = () => mode?.seat?.stove && burnerHere() === 'twig' ? { x: stove.position.x, z: stove.position.z, up: -0.12 } : anyFire(4);
+  const notesEl = document.createElement('div');
+  notesEl.className = 'foot-ui';
+  Object.assign(notesEl.style, { position: 'fixed', left: '50%', bottom: '18px', transform: 'translateX(-50%)', display: 'none', gap: '6px', padding: '6px', borderRadius: '12px', background: 'rgba(20,20,22,.82)', zIndex: 21, font: '700 15px system-ui, sans-serif', color: '#fff', touchAction: 'none', userSelect: 'none' });
+  document.body.append(notesEl);
+  const noteAt = e => { const t = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('[data-n]'); return t && notesEl.contains(t) ? +t.dataset.n : -1; };
+  let noteTap = -1, noteKeys = [];                   // the tile under a finger, and the number keys down, last last
+  notesEl.addEventListener('pointerdown', e => { noteTap = noteAt(e); e.preventDefault(); e.stopPropagation(); });
+  notesEl.addEventListener('pointermove', e => { if (noteTap >= 0) { const n = noteAt(e); if (n >= 0) noteTap = n; } });
+  for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, () => { noteTap = -1; });
+  const noteOf = e => /^(Digit|Numpad)[1-8]$/.test(e.code) ? +e.code.slice(-1) - 1 : -1;
+  addEventListener('keydown', e => { const n = mode?.seat?.work?.kind === 'play' ? noteOf(e) : -1; if (n >= 0 && !noteKeys.includes(n)) noteKeys.push(n); });
+  addEventListener('keyup', e => { const n = noteOf(e); noteKeys = noteKeys.filter(k => k !== n); });
+  addEventListener('blur', () => { noteKeys = []; noteTap = -1; });
+  function takeUp(W) {
+    if (!mode.seat) sitHere();
+    if (!mode.seat) return;
+    if (mode.seat.cook?.hands) { toast('Your hands are full with the coffee.', 2); return; }
+    endWork();
+    Object.assign(mode.seat, { work: { t: 0, w: 0, ...W } });
+    meDo.what = meDo.left = null; mode.wait = 0.3; noteKeys = []; noteTap = -1;
+    wasA = wasAct = true; mode.wasJump = true;
+  }
+  function endWork() {
+    const W = mode?.seat?.work;
+    if (!W) return;
+    W.stop?.(); mode.seat.work = null; meDo.brew = null; fireKit.hide(); notesEl.style.display = 'none'; snap = true;
+    if (footPitch < -0.6) mode.seat.rise = 0.7;
+  }
+  function fireTiles() {
+    const p = pantry(state), sit = mode?.seat ? '' : 'Sits you down: ', c = p.carved ?? {}, out = [];
+    for (const id of tunesOf(state)) out.push({ icon: TUNES[id].icon, name: TUNES[id].name, note: `${sit}${TUNES[id].note}`, go: () => takeUp({ kind: 'play', what: id, i: 0, n: 0, stroke: 0, folk: [], view: [0.45, 0.16, 2.1, -0.1, 0.72, 0.1] }) });
+    if (p.smores > 0) {
+      const why = state.bite > 0 ? `Finish the ${(SNACKS[state.now.snack] ?? SNACKS.clif).name} first` : coals() ? '' : 'It takes a fire that is going, or a twig stove';
+      out.push({ icon: '🍡', name: `Toast a marshmallow ×${p.smores}`, note: why || `${sit}over the coals, and off when it looks right to you`, go: !why && (() => takeUp({ kind: 'toast', back: 1, cook: 0, view: [-0.95, 0.2, 1.5, 0, 0.62, 1.05] })) });
+    }
+    if (p.knife) for (const [id, K] of Object.entries(CARVINGS)) {
+      const mine = LOCAL_IDS.find(k => LOCALS[k].isle === MAP_ID);
+      if (id === 'bird' ? !mine || c.birds?.includes(MAP_ID) : c[id]) continue;
+      out.push({ icon: K.icon, name: `Carve ${id === 'bird' ? 'a small bird' : K.one}`, note: !woodsHere() ? 'No sticks here, and no wood in the bag' : id === 'bird' ? `${sit}${LOCALS[mine].name}, which lives only here · ${c.birds?.length ?? 0} of ${LOCAL_IDS.length} islands' birds carved` : `${sit}${K.note}`,
+        go: woodsHere() && (() => takeUp({ kind: 'carve', view: [0.4, 0.3, 1.05, 0, 0.56, 0.28], what: id, u: half[id + (id === 'bird' ? MAP_ID : '')] ?? 0, name: id === 'bird' ? LOCALS[mine].name : K.name })) });
+    }
+    const kinds = stovesOf(state), lamps = lampsOf(state), after = (l, k) => l[(l.indexOf(k) + 1) % l.length];
+    if (kinds.length > 1 && !mode?.seat?.cook) out.push({ icon: '♨️', name: STOVES[burnerOf(state)].name, note: `The stove you use. Pick it for the next one: ${STOVES[after(kinds, burnerOf(state))].name.toLowerCase()}`, go: () => { p.burner = after(kinds, burnerOf(state)); if (mode.seat?.stove) brewKit.burner(p.burner); sound.click?.(); toast(`${STOVES[p.burner].name}.`, 2); save(); } });
+    if (lamps.length > 1) out.push({ icon: '🏮', name: LAMPS[lampOf(state)].name, note: `The one you put down in camp. Pick it for the next one: ${LAMPS[after(lamps, lampOf(state))].name.toLowerCase()}`, go: () => { p.lamp = after(lamps, lampOf(state)); sound.click?.(); toast(`${LAMPS[p.lamp].name}.`, 2); save(); } });
+    return out;
+  }
+  const earOf = r => { const c = camera.position, dx = r.at.walk[0] - c.x, dz = r.at.walk[1] - c.z, d = Math.hypot(dx, dz) || 1, e = camera.matrixWorld.elements; return { pan: Math.max(-0.8, Math.min(0.8, (dx * e[0] + dz * e[2]) / d)), dist: d }; };
+  const JOINS = ['Oh, keep going.', 'I know this one. I don’t, but I know it.', 'Go on, I’ll hum.', 'That one’s nice.', 'Wait, wait. Like this?'];
+  // A note or a chord goes: the sound, and whoever has joined in.
+  function noteOut(W) {
+    const i = W.i;
+    W.n++; buzz(0.04, 0.12, 40);
+    if (W.what === 'harp') { W.stop?.(); W.stop = sound.reed?.(HARP[i]); }
+    else { W.down = !W.down; W.stroke = 1; W.next = W.t + (W.down ? 0.72 : 0.48); sound.strings?.(W.down ? CHORDS[i].notes : [...CHORDS[i].notes].reverse(), { vol: W.down ? 1 : 0.6, gap: W.down ? 0.03 : 0.018 }); }
+    const near = byYou();
+    W.folk = W.folk.filter(r => near.includes(r));
+    if (W.n >= JOIN * (W.folk.length + 1)) { const r = near.find(q => !W.folk.includes(q)); if (r) { W.folk.push(r); r.gest = 'nod'; toast(`${r.name}: “${JOINS[(r.i ?? 0) % JOINS.length]}”`, 4); } }
+    W.folk.forEach((r, k) => { const a = answer(W.what, i, Math.random()); if (!a) return; const to = { ...earOf(r), at: a.at + 0.09 * k }; if (((r.i ?? 0) + k) % 3 === 1) sound.strings?.([a.hz], to); else sound.hum?.(a.hz > 520 ? a.hz / 2 : a.hz, 1, to); });
+  }
+  function handsFrame(dt, aim, bagKey) {
+    const s = mode.seat, W = s.work, X = actKey(aim), P = pantry(state), away = `${aim.pad ? '✕' : 'Space'} puts it away`, fire = aim.r2 || mouseHeld || aim.use || aim.act;
+    W.t += dt; W.w = Math.min(1, W.w + dt * 4); meDo.what = meDo.left = null; meDo.lift = meDo.liftL = 0;
+    const ready = (mode.wait -= dt) <= 0, held = ready && fire, press = held && !W.was;
+    if (ready) W.was = fire;
+    let over = ready && aim.jump && !mode.wasJump, say = '', o = null;
+    me.updateMatrixWorld();
+    const mouth = dressed ? dressed.mouth.clone().applyMatrix4(dressed.body.matrix) : new THREE.Vector3(0, 1.1, 0), lap = new THREE.Vector3(-0.02, mouth.y - (fp() ? 0.34 : 0.27), mouth.z + (fp() ? 0.4 : 0.27));
+    if (W.kind === 'play') {
+      const to = toward(aim.x, aim.y), key = noteTap >= 0 ? noteTap : noteKeys.at(-1) ?? -1, on = ready && (key >= 0 || fire), was = W.i;
+      if (key >= 0) W.i = key; else if (to >= 0) W.i = to;
+      if (on && (!W.on || W.what === 'harp' && W.i !== was || W.what === 'uke' && (W.t > W.next || key >= 0 && W.i !== was))) noteOut(W);
+      if (!on && W.on) { W.stop?.(); W.stop = null; if (W.what === 'uke') W.down = false; }
+      W.on = on; W.blown = (W.blown || 0) + ((on ? 1 : 0) - (W.blown || 0)) * (1 - Math.exp(-10 * dt)); W.stroke = Math.max(0, W.stroke - dt * 5);
+      W.at = (W.at ?? W.i) + (W.i - (W.at ?? W.i)) * (1 - Math.exp(-16 * dt));
+      o = fireKit.play(W.what, { mouth, blown: W.blown, i: W.what === 'harp' ? W.at : W.i, stroke: W.stroke, down: W.down, w: W.w, t: W.t, eyes: fp() });
+      const keys = TUNES[W.what].keys, html = keys.map((k, i) => `<div data-n="${i}" style="min-width:${W.what === 'uke' ? 50 : 40}px;height:44px;padding:0 4px;border-radius:9px;display:flex;align-items:center;justify-content:center;cursor:pointer;background:${i === W.i ? on ? '#a16207' : '#4a3f12' : '#2b2b30'};border:2px solid ${i === W.i ? '#facc15' : '#45454c'}">${k}</div>`).join('');
+      if (html !== W.html) notesEl.innerHTML = W.html = html;
+      notesEl.style.display = 'flex';
+      say = `${TUNES[W.what].name}${W.folk.length ? ` · with ${W.folk.map(r => r.name).join(' and ')}` : ''} · ${aim.pad ? `the left stick picks, R2 ${W.what === 'harp' ? 'blows' : 'strums'}` : fingers() ? 'tap one' : '1 to 8'} · ${away}`;
+    } else if (W.kind === 'toast') {
+      const fork = hasCarved(state, 'fork'), at = coals(), burning = alight(W.cook, fork);
+      if (!at && !W.off) { over = true; toast('The fire has gone down.', 2.5); }
+      if (!W.off && (press && W.cook > 0.5 || W.cook >= TOAST.burnt)) W.off = true;
+      W.back = Math.max(0, Math.min(1, W.back + dt * (W.off ? 2 : -1.3)));
+      if (!W.off && W.back < 0.2) { const was = W.cook; W.cook += dt; if (was < 4 && W.cook >= 4) sound.sizzle?.(); if (!alight(was, fork) && alight(W.cook, fork)) { sound.lighter?.(); buzz(0.2, 0.4, 160); } }
+      const from = new THREE.Vector3(-0.2, mouth.y - 0.4, mouth.z + 0.36), to = at ? me.worldToLocal(new THREE.Vector3(at.x, ground(at.x, at.z) + at.up + 0.5, at.z)) : W.to;
+      if (at) to.z -= 0.3;                             // over the near edge, out of the flames
+      if (to) { W.to = to; const d = to.clone().sub(from); to.copy(from).add(d.clampLength(0.5, 2.3)); o = fireKit.toast({ from, to, t: W.cook, lit: burning && W.back < 0.7, back: W.back, w: W.w, now: W.t, fork }); }
+      const look = burning ? 'it has caught fire' : W.cook < 3 ? 'still white' : W.cook < TOAST.gold ? 'going pale' : toastAt(W.cook, fork) === 'smore' ? W.cook > TOAST.brown ? 'gold, and holding' : 'gold' : 'going dark';
+      say = `Marshmallow: ${look} · ${fingers() ? 'Act' : aim.pad ? 'R2' : 'F'} takes it off · ${away}`;
+      if (W.off && W.back >= 1) {
+        const id = toastAt(W.cook, fork); P.smores--; state.now.snack = id; state.bite = 1; endWork(); inHand('snack'); save();
+        toast(`${id === 'smore' ? "A s'more, gold all round." : id === 'smorepale' ? "A s'more, a pale one. The chocolate is still cold." : "A s'more, black outside. Some people like them this way."} ${HAND_KEY.snack} or L3 takes a bite.`, 4); return;
+      }
+    } else {
+      const K = CARVINGS[W.what], isle = W.what === 'bird' ? MAP_ID : '', done = W.u >= 1;
+      const going = held && !done;
+      if (going) {
+        const was = W.cut || 0; W.cut = was + dt / 0.85; W.u = Math.min(1, W.u + dt / K.secs); half[W.what + isle] = W.u;
+        if (Math.floor(W.cut) !== Math.floor(was)) { sound.shave?.(); buzz(0.03, 0.14, 60); }
+        if (W.u >= 1) { delete half[W.what + isle]; carve(state, W.what, MAP_ID); W.end = 4; const n = carvedOf(state).birds?.length; sound.pickup?.(); toast(W.what === 'bird' ? `${W.name}, in wood. ${n} of ${LOCAL_IDS.length} islands' birds carved.` : `${K.one[0].toUpperCase()}${K.one.slice(1)}. ${K.note}.`, 4.5); save(); }
+      }
+      if (done && (W.end -= dt) <= 0) { endWork(); return; }
+      o = fireKit.whittle(W.what, W.u, { lap, stroke: (W.cut || 0) % 1, going, w: W.w, t: W.t });
+      say = done ? W.name : `Carving ${W.what === 'bird' ? `a bird: ${W.name}` : K.one} · ${Math.round(W.u * 100)}% · hold ${fingers() ? 'Act' : aim.pad ? 'R2' : 'F'} to carve · ${away}`;
+    }
+    if (o) { brewing.lean = o.lean; brewing.down = W.what === 'harp'; for (const h of [1, -1]) { brewing[h].at.copy(o[h].at); brewing[h].w = o[h].w; } meDo.brew = brewing; }
+    if (fp() && W.kind !== 'toast' && W.t < 1.2 && camAt.idle > 0.1) { const k = 1 - Math.exp(-4 * dt); footPitch += (-0.55 - footPitch) * k; }
+    panel.textContent = say; panel.style.display = cellUI.up ? 'none' : 'block';
+    wasA = aim.a; wasB = aim.b; wasAct = aim.act; wasBag = bagKey; mode.wasJump = !!aim.jump; mode.wasR2 = aim.r2; mode.wasUse = aim.use; mode.wasR3 = aim.r3; mode.wasDpx = aim.dpx;
+    if (over) endWork();
+  }
   function seatFrame(dt, aim, bagKey, mateBy = null, offered = null) {
     const s = mode.seat, p = me.position, k = dressed?.k ?? 1;
     s.t += dt;
@@ -5795,29 +5942,36 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     } else {
       // Well back, so the place you sat down in is in the picture; nearer where a wall, a trunk or a bank is in the way (behind,
       // footwork.js). The couch is against the wall: the camera is out in the yard, looking back at you.
-      let yaw = c, g = footPitch * 0.8 - 0.17, far = SEAT_BACK, side = 0.45, up = 1.45;
-      if (s.cook?.hands) {                           // close in front, looking at what your hands are doing; the stick still looks round
-        if (s.cook.from == null) { s.cook.from = [c, footPitch]; snap = true; }
-        yaw = s.yaw + (c - s.cook.from[0]) + 0.12 + Math.PI; g = (footPitch - s.cook.from[1]) * 0.8 - (s.couch ? 0.75 : 0.42); far = 1.3; side = -0.08; up = 0.46;
+      let yaw = c, g = footPitch * 0.8 - 0.17, far = SEAT_BACK, side = 0.45, up = 1.45, ahead = 0;
+      const H = s.cook?.hands ? s.cook : s.work;
+      if (H) {                                       // close in front, looking at what your hands are doing; the stick still looks round
+        const V = H.view ?? [0.12, 0.42, 1.3, -0.08, 0.46, 0.45];
+        const first = H.from == null;
+        if (first) { H.from = [c, footPitch]; snap = true; }
+        // Round to whichever side nobody is stood in the way of, and round again when somebody comes to stand there.
+        const near = byYou(), room = a => Math.min(9, ...near.map(r => { const dx = r.at.walk[0] - p.x, dz = r.at.walk[1] - p.z, x = Math.sin(s.yaw + a), z = Math.cos(s.yaw + a), l = Math.max(0, Math.min(V[2] + 0.5, dx * x + dz * z)); return Math.hypot(dx - l * x, dz - l * z); }));
+        if (first || room(H.side) < 0.7) { const ways = [V[0], -V[0], V[0] + 0.7, -V[0] - 0.7, V[0] + 1.4, -V[0] - 1.4]; H.side = ways.find(a => room(a) > 0.85) ?? ways.reduce((m, a) => room(a) > room(m) ? a : m); }
+        H.round = first ? H.side : H.round + (H.side - H.round) * Math.min(1, dt * 2.5);
+        yaw = s.yaw + (c - H.from[0]) + H.round + Math.PI; g = (footPitch - H.from[1]) * 0.8 - (s.couch ? V[1] + 0.33 : V[1]); [far, side, up, ahead] = V.slice(2);
       } else if (s.couch) {
         const out = me.rotation.y;
         footCam = out + Math.max(-1.1, Math.min(1.1, Math.atan2(Math.sin(footCam - out), Math.cos(footCam - out))));
         yaw = footCam + 0.45 + Math.PI; far = COUCH_BACK; side = 0; up = 1;      // off to one side of the fire drum, so the flames aren't in the way
       }
-      const lx = Math.sin(yaw), lz = Math.cos(yaw), ahead = s.cook?.hands ? 0.45 : 0, at = { x: p.x - lz * side + Math.sin(s.yaw) * ahead, y: p.y + up, z: p.z + lx * side + Math.cos(s.yaw) * ahead }, q = behind(at, yaw, g, far, camFree);
+      const lx = Math.sin(yaw), lz = Math.cos(yaw), at = { x: p.x - lz * side + Math.sin(s.yaw) * ahead, y: p.y + up, z: p.z + lx * side + Math.cos(s.yaw) * ahead }, q = behind(at, yaw, g, far, camFree);
       follow(q.x, q.y, q.z, new THREE.Vector3(q.x + lx * Math.cos(g) * 6, q.y + Math.sin(g) * 6, q.z + lz * Math.cos(g) * 6), dt);
       me.visible = q.far > 0.95 || !!gliding;
     }
     if (s.couch) {                                   // the fire drum; △ held lets the evening go by, half an hour a second, up to bed time
       fireTick(s.t, 1, true, nightNow());
-      if (aim.b && state.settings.daynight && !sleepy(state.clock, true, state.year)) state.clock = Math.min(nightHours(state.year).bed, state.clock + dt * 0.5);
+      if (aim.b && !s.work && state.settings.daynight && !sleepy(state.clock, true, state.year)) state.clock = Math.min(nightHours(state.year).bed, state.clock + dt * 0.5);
     }
     if (s.camp) {                                    // sat in camp: △ held lets the evening go by, and at bed time it turns in
-      s.held = (aim.act && wasAct || aim.b) && !mateBy && !offered ? (s.held || 0) + dt : 0;
+      s.held = (aim.act && wasAct || aim.b) && !mateBy && !offered && !s.work ? (s.held || 0) + dt : 0;
       if (s.held > 0.35 && state.settings.daynight && !sleepy(state.clock, true, state.year)) state.clock = Math.min(nightHours(state.year).bed, state.clock + dt * 0.5);
     }
     // An AeroPress or a pour over: the kettle, the plunger and your hands, as far as it has got (brewing.js).
-    if (s.cook?.hands) handBrew(s.cook, dt); else meDo.brew = null;
+    if (s.cook?.hands) handBrew(s.cook, dt); else if (!s.work) meDo.brew = null;
     if (s.rise > 0) { s.rise -= dt; if (fp()) footPitch += (-0.05 - footPitch) * (1 - Math.exp(-6 * dt)); }
     // The stove: steam off whatever is hot (a pour over's cone once the water is on it), gone off down the wind, and done after its time.
     if (s.stove && s.cook && !s.cook.fire) smoke.steam(stove, stove.localToWorld(hotAt.copy(brewKit.out.hot)), dt, Math.min(1, s.cook.t / 2) * (s.cook.hands ? 0.8 : 1.3));
@@ -5831,7 +5985,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     if (s.cook?.grind > 0) {
       if ((s.cook.grind -= dt) <= 0) {
         brewKit.show(s.cook.what);
-        if (s.cook.byHand) sound.kettle?.(BREWERS[s.cook.what].time * BREWERS[s.cook.what].steps[0][1]);
+        if (s.cook.byHand) sound.kettle?.(BREWERS[s.cook.what].time * s.cook.slow * BREWERS[s.cook.what].steps[0][1]);
         else { s.cook.hands = false; meDo.brew = null; snap = true; if (footPitch < -0.6) s.rise = 0.7; }
       }
     } else if (s.cook && (s.cook.t += dt) >= s.cook.T) {
@@ -5839,14 +5993,17 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       if (s.cook.hands) { snap = true; brewKit.done(); if (footPitch < -0.6) s.rise = 0.7; }   // the view back behind you, or up again
       s.cook = null; spit.visible = false; meDo.brew = null;
       if (cook(state, what, { fire })) {
+        if (panFor(what) && fire && !s.stove) stove.visible = false;
         if (BREWERS[what]) skill('coffee'); else if (fire) skill('cook');
         inHand(BREWERS[what] || COFFEES[what] ? 'coffee' : 'snack');
         if (BREWERS[what] || COFFEES[what]) hotMug = 75;
-        const wild = recipeOf(what);
-        toast(wild ? `${wild.name}. ${wild.say} ${aim.pad ? 'L3' : wild.sips ? 'T' : 'Y'} takes a ${wild.sips ? 'sip' : 'bite'}.` : BREWERS[what] ? `${what === 'coffee' ? "Coffee's" : `${COFFEES[BREWERS[what].makes].name}'s`} ready, in the mug. ${aim.pad ? 'L3' : 'T'} takes a sip.` : what === 'fish' ? `The fish is done, crisp off the ${fire ? 'stick' : 'pan'}. ${aim.pad ? 'L3' : 'Y'} takes a bite.` : `${SNACKS[what].name}, hot from the pot. ${aim.pad ? 'L3' : 'Y'} takes a bite.`, 3.5);
+        const wild = recipeOf(what), folk = what === 'stew' ? byYou() : [], given = what === 'stew' ? stewOut(state, folk.length) : 0;
+        for (const r of folk.slice(0, given)) r.gest = 'nod';
+        toast(what === 'stew' ? `Stew. ${given ? `A bowl for you, and one for ${folk.slice(0, given).map(r => r.name).join(', ').replace(/, ([^,]*)$/, ' and $1')}${given < BOWLS - 1 ? '. The rest is in the bag' : ''}` : 'One bowl for you, and three in the bag for later'}. ${aim.pad ? 'L3' : 'Y'} takes a bite.` : wild ? `${wild.name}. ${wild.say} ${aim.pad ? 'L3' : wild.sips ? 'T' : 'Y'} takes a ${wild.sips ? 'sip' : 'bite'}.` : BREWERS[what] ? `${what === 'coffee' ? "Coffee's" : `${COFFEES[BREWERS[what].makes].name}'s`} ready, in the mug. ${aim.pad ? 'L3' : 'T'} takes a sip.` : what === 'fish' ? `The fish is done, crisp off the ${fire && !state.pantry?.skillet ? 'stick' : 'pan'}. ${aim.pad ? 'L3' : 'Y'} takes a bite.` : `${SNACKS[what].name}, hot from the pot. ${aim.pad ? 'L3' : 'Y'} takes a bite.`, 3.5);
         save();
       }
     }
+    if (s.work) { handsFrame(dt, aim, bagKey); return; }
     const X = actKey(aim), BAG = aim.pad ? '□' : fingers() ? 'Bag' : 'Tab';
     const rest = fingers() ? '' : ` · ${aim.pad ? 'R3' : 'C'} ${fp() ? 'third' : 'first'} person · ${aim.pad ? '✕' : 'Space'} gets up`;   // on touch the buttons say so themselves
     const both = second === 'smoke' && going(holding) ? `${HAND_WORD[holding][0].toUpperCase() + HAND_WORD[holding].slice(1)} and ${smokeKind(state).one}` : going(holding) ? HAND_WORD[holding][0].toUpperCase() + HAND_WORD[holding].slice(1) : '';
@@ -6083,7 +6240,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
         hand: () => { gear.hand = 'para'; }, on: gear.hand === 'para', go: () => { gear.hand = 'para'; mode.bag = false; bagShow(false); openPara(); } },
       phone && { icon: '📱', name: 'Phone', hand: () => { gear.hand = 'phone'; }, on: gear.hand === 'phone', note: state.load?.length ? `Watch Wheels, order parts, or call a bike messenger to take ${loadWords(state)} home${heliCalls() ? ', or the helicopter to you' : ''}` : `${heliCalls() ? 'Watch Wheels, order parts, call the helicopter or a' : 'Watch Wheels, order parts, call a'} bike messenger`, go: () => { mode.wait = 0.3; phone(); } },
       takeCamera && { icon: '📷', name: 'Camera', note: 'Through the viewfinder from where you stand: the animals, the bike, the view', hand: () => { gear.hand = 'camera'; }, on: gear.hand === 'camera', go: () => cameraOut() },
-      takeCamera && { icon: '🔭', name: 'Binoculars', hand: () => { gear.hand = 'glass'; }, on: gear.hand === 'glass', note: `Birding with the ${glassOf(state).name}: hold a bird in the middle to name it · ${listCount(state)}/${BIRD_IDS.length} on your life list`, go: () => cameraOut({ glass: true }) },
+      takeCamera && { icon: '🔭', name: 'Binoculars', hand: () => { gear.hand = 'glass'; }, on: gear.hand === 'glass', note: `Birding with the ${glassOf(state).shape ? glassOf(state).name.toLowerCase() : glassOf(state).name}: hold a bird in the middle to name it · ${listCount(state)}/${BIRD_IDS.length} on your life list`, go: () => cameraOut({ glass: true }) },
       photoMode && { icon: '🎞️', name: 'Photo mode', note: 'The world stops: fly the camera round, film looks, and the last 30 s of riding to replay', go: () => { mode.wait = 0.3; photoMode(); } },
       (() => { const f = fishing.offer(me.position.x, me.position.z); return f && { icon: '🎣', name: 'Fishing', note: `${f.where}: ${f.note}`, go: () => startFishing(f.spot) }; })(),
       cats?.aboard() && { icon: '🐈', name: `Let ${cats.aboard()} down`, note: 'Off your shoulders. It finds its own way home', go: () => toast(cats.letDown(), 3) },
@@ -7100,7 +7257,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       if (help.textContent !== words) help.textContent = words;   // written only when it changes: a new text node every frame is a layout every frame
       // On a touch screen the buttons say what they do and the line lies across a small view: it goes after twelve seconds of a game. The kendama's goes on any: it lies over the hand that catches the tama.
       if (helpOf !== mode.kind) { if (mode.kind === 'foot' && helpOf !== 'work') state.settings.footTold = (state.settings.footTold || 0) + 1; helpAge = mode.kind === 'foot' && helpOf === 'work' ? 99 : 0; helpOf = mode.kind; } else helpAge += dt;   // on foot, only for a few seconds, the first few times
-      help.style.display = help.textContent && !(mode.kind === 'foot' && (mode.bag || mode.hangout || mode.para || mode.play || mode.pitch || mode.seat?.camp)) && !((fingers() && !aim.pad || mode.kind === 'paint' || mode.kind === 'kendama' || mode.kind === 'foot' || gunClub.field()) && helpAge > (mode.kind === 'foot' ? ((state.settings.footTold || 0) > 5 ? 0 : 9) : 12)) ? 'block' : 'none';   // the open bag has its own keys
+      help.style.display = help.textContent && !(mode.kind === 'foot' && (mode.bag || mode.hangout || mode.para || mode.play || mode.pitch || mode.seat?.camp || mode.seat?.work)) && !((fingers() && !aim.pad || mode.kind === 'paint' || mode.kind === 'kendama' || mode.kind === 'foot' || gunClub.field()) && helpAge > (mode.kind === 'foot' ? ((state.settings.footTold || 0) > 5 ? 0 : 9) : 12)) ? 'block' : 'none';   // the open bag has its own keys
       turnMills(dt);
       if (mode.kind !== 'golf') { golfClock += dt; golfLooks.frame(golfClock, dt, camera.position); }
       if (mode.kind !== 'foot') footUI(false);

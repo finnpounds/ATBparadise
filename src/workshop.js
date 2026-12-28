@@ -16,7 +16,7 @@ import * as FB from './framebuild.js';
 import { ROOM, spareBike, store, swap, worth, bikeName, hang, takeDown, WALL, toBin, fromBin, binned, spares, bin, missing, whole, takeOff, putOn, fitsGap, onBike, REAL,
   WHEELSET, WHEELSETS, keepWheels, spareWheels, wheelsOn, wheelsApart, partIn, framePile, buildPlan, buildUp } from './garage.js';
 import * as S from './stand.js';
-import { AISLES, SHELF, PLAIN, staples, runFor, misfit, boxed, plan, gotIn, buyFor, frameNeeds } from './partsrun.js';
+import { AISLES, SHELF, PLAIN, staples, runFor, misfit, badly, boxed, plan, gotIn, buyFor, frameNeeds } from './partsrun.js';
 import { bikes as bikesFor, buyBike } from './completes.js';
 import { dupes, lose } from './spares.js';
 import { papers } from './provenance.js';
@@ -50,12 +50,13 @@ import { WORKSHOPS, STASHES, PLATES, PLATE_SET, GRAILS, LITTER, LITTER_EVERY, LI
 import { summary as daySummary, trophies, trophyList, DAILY, STEPS as DAY_STEPS, ACTS, CLIFFORD } from './awards.js';
 import { DISCS, SLINGS, RIFLES, SHOTGUNS, locker, inUse, rifleNote, shotgunNote, sellsGear, slingIcon, slingNote, DISC_GROUPS, ARM_GROUPS, grouped, bySpeed } from './gear.js';
 import { DROPS, EVERY } from './drops.js';
-import { RODS, LURES, FISH, sellsTackle, freshFishing, sayLen, fits as rodTakes } from './fishing.js';
+import { RODS, LURES, FISH, EVERYWHERE as FISH_IDS, SOME_IDS, sellsTackle, freshFishing, sayLen, fits as rodTakes } from './fishing.js';
 import { ORU, hasOru } from './boats.js';
 import { CAMERAS, camerasOf, BINOCULARS, glassesOf } from './gear.js';
 import { VIDEO, videosOf, videoOf } from './filming.js';
 import { EDIBLE, GUIDE, GUIDE_KEYS, GUIDE_STEP, GUIDE_PAY, entry, known } from './forage.js';
-import { SPECIES as BIRD, IDS as BIRD_IDS, LIST_SET, listCount, LOCAL_IDS, LOCAL_SET, LOCAL_PAY, localCount } from './birds.js';
+import { KIT as FIELD_KIT, hasKit, giveKit, sketch, noteLine } from './fieldkit.js';
+import { SPECIES as BIRD, IDS as BIRD_IDS, LIST_SET, listCount, LOCAL_IDS, LOCAL_SET, LOCAL_PAY, localCount, MORE_IDS, MORE_SET, MORE_PAY, moreCount } from './birds.js';
 import { MONTHS as MONTH_NAMES } from './seasons.js';
 import { TOOLS, JOBS, tally, buyTool } from './trailwork.js';
 import { COURSES, TABLES, scoresOf } from './venues.js';
@@ -73,6 +74,7 @@ import { ROLL_PRICE, TUBE_PRICE, PATCH_PRICE, PATCHES_IN, LINK_PRICE, LINKS_IN, 
   TROUBLE, troubleName, shopFix, mended, kitOf, tubeless, tubelessKind, setupMissing, setUp, topUp, sellsValves } from './breakdowns.js';
 import * as US from './units.js';
 import { gradeWord } from './brands.js';
+import { doing, comesWith, works, mark as clickMark } from './goeson.js';
 const FRAMER = WORKSHOPS.find(w => w.kind === 'frames');   // the framebuilder, for pointing riders to it
 
 const RIGS_KEY = 'altbike.rigs';
@@ -416,7 +418,8 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
   // on: the frame it is on (as resolve() gives it), for a rim: its card then says that wheel's size, not every size it is made in.
   const pic = (of, id, on) => { if (of === 'snap') return `<img alt="" src="${(state.wall ?? []).find(w => w.id === id)?.thumb ?? ''}" style="object-fit:cover">`;   // a picture from the camera (photo.js)
     const key = `${of}|${id}`, src = picture(key), img = `<img data-thumb="${key}" alt=""${src ? ` src="${src}"` : ''}>`;
-    return of === 'rims' && partAt(of, id) ? `<span class="rim">${img}${sizeMarks(partAt(of, id), on)}</span>` : img; };
+    const far = { shifters: 'rearMech', rearMech: 'shifters' }[of], m = far && clickMark(of, partAt(of, id), S.offOf(state).includes(far) ? null : partAt(far, getBuild()[far]));   // which clicks with which (goeson.js)
+    return of === 'rims' && partAt(of, id) ? `<span class="rim">${img}${sizeMarks(partAt(of, id), on)}</span>` : m ? `<span class="rim">${img}${m}</span>` : img; };
   // A rim's wheel sizes, small in the corners of its picture (Finn, 2026-12-23: "show their diameter, like 26, 650B, whatever").
   const sizeMarks = (rim, on) => `<span class="sizes">${['20', '26', '650b', '700c'].filter(w => on ? w === on.wheel || w === on.wheelF : rim.sizes.includes(w)).map(w => `<em>${w.toUpperCase()}</em>`).join('')}</span>`;
   // A frame's papers (provenance.js): its serial, the people who had it before you, and what the years left on it.
@@ -742,22 +745,31 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       + li('Kendama', `${kendamaDone(state).length}/${TRICKS.length} learned: ${TRICKS.filter(t => state.kendamaDone.includes(t[0])).map(t => t[1]).join(', ') || 'none yet'}`
         + ` · best line ${state.kendamaBest?.line ?? 0} · best moshikame ${state.kendamaBest?.mosh ?? 0}`, state.kendama >= TRICKS.length)
       + (() => {                              // fishing: what has been caught, the biggest of each
-        const fs = state.fishing ??= freshFishing(), kinds = Object.entries(fs.caught);
-        return li(`Fishing · ${kinds.length}/${Object.keys(FISH).length} kinds`, fs.total ? `${fs.total} caught: ` + kinds.map(([id, c]) => `${FISH[id].name} ${sayLen(c.best)}${c.trophy ? ' (trophy)' : ''}`).join(', ')
-          + (fs.lunkers.length ? ` · and ${fs.lunkers.join(', ')}` : '') : 'Nothing yet. Stop by any water with a rod and press Enter', kinds.length === Object.keys(FISH).length)
+        const fs = state.fishing ??= freshFishing(), kinds = Object.entries(fs.caught).filter(([id]) => FISH[id] && !FISH[id].isles);
+        return li(`Fishing · ${kinds.length}/${FISH_IDS.length} kinds`, fs.total ? `${fs.total} caught: ` + kinds.map(([id, c]) => `${FISH[id].name} ${sayLen(c.best)}${c.trophy ? ' (trophy)' : ''}`).join(', ')
+          + (fs.lunkers.length ? ` · and ${fs.lunkers.join(', ')}` : '') : 'Nothing yet. Stop by any water with a rod and press Enter', kinds.length === FISH_IDS.length)
+          + (() => { const got = SOME_IDS.filter(id => fs.caught[id]), left = SOME_IDS.filter(id => FISH[id].here && !got.includes(id));
+            return li(`Fish of some islands · ${got.length}/${SOME_IDS.length}`, (got.length ? got.map(id => `${FISH[id].name} ${sayLen(fs.caught[id].best)}${fs.caught[id].trophy ? ' (trophy)' : ''}`).join(', ') : 'None yet')
+              + (left.length ? `. Still to catch on ${MAPS[MAP_ID].name}: ${left.map(id => `${FISH[id].name}${FISH[id].run ? ` (${MONTH_NAMES[FISH[id].run[0]]} to ${MONTH_NAMES[FISH[id].run[1]]})` : ''}`).join(', ')}` : ''), got.length === SOME_IDS.length); })()
           + li('Rods', fs.rods.map(id => RODS[id].name).join(', ') + ` · ${Object.keys(RODS).length - fs.rods.length} more to find or buy`, fs.rods.length > 1);
       })()
       + (() => {                              // birding: the life list, seen or heard (birds.js)
         const list = state.birds ?? {}, n = listCount(state), where = { woods: 'woods', edge: 'woods\' edges', meadow: 'meadows', town: 'town', water: 'water', big: 'big water', high: 'high ground', rock: 'rock' };
         const when = sp => sp.night ? 'after dark' : sp.months[0] === 0 && sp.months[1] === 11 ? 'all year' : `${MONTH_NAMES[sp.months[0]]} to ${MONTH_NAMES[sp.months[1]]}`;
-        return head(`Birds · ${n}/${BIRD_IDS.length} on the life list`)
+        const drawn = hasKit(state, 'notebook') ? [...BIRD_IDS, ...LOCAL_IDS, ...MORE_IDS].filter(id => list[id]?.note) : null;   // the field notebook (fieldkit.js): a drawing each
+        return (drawn ? head(`Field notebook · ${drawn.length} drawn`) + (drawn.length ? `<li style="display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px;list-style:none">${drawn.map(id => `<figure style="margin:0;padding:8px;background:#f3ecd9;color:#3b342c;border-radius:4px;text-align:center;font-size:11px;line-height:1.3">${sketch(BIRD[id])}<b style="display:block;font-size:12px">${BIRD[id].name}</b>${noteLine(list[id].note, MONTH_NAMES)}</figure>`).join('')}</li>` : li('Empty so far', 'The next bird you name goes in it, with the place and the weather', false)) : '')
+          + head(`Birds · ${n}/${BIRD_IDS.length} on the life list`)
           + li('Binoculars', `${glassesOf(state).map(id => BINOCULARS[id].name).join(', ')}. From the bag on foot: hold a bird in the middle to name it. A bird in a photo counts too, and one heard singing close by while you are stopped. The whole list pays ${LIST_SET} caps`, n === BIRD_IDS.length)
           + BIRD_IDS.map(id => { const sp = BIRD[id], e = list[id];
             return li(`${sp.name}${e?.seen ? '' : e?.heard ? ' · heard' : ''}`, `${sp.marks}. Listen for ${sp.song}. ${Object.keys(sp.where).map(k => where[k]).join(', ').replace(/^./, c => c.toUpperCase())}; ${when(sp)}`, e?.seen ? true : e?.heard ? null : false); }).join('')
           + head(`Birds of one island · ${localCount(state)}/${LOCAL_IDS.length}`)
           + li('Each lives on one island and nowhere else', `${LOCAL_PAY} caps for each you see, ${LOCAL_SET} more for all of them`, localCount(state) === LOCAL_IDS.length)
           + LOCAL_IDS.map(id => { const sp = BIRD[id], e = list[id];
-            return li(`${MAPS[sp.isle].name}: ${sp.name}${e?.seen ? '' : e?.heard ? ' · heard' : ''}`, `${sp.marks}. Listen for ${sp.song}. ${when(sp).replace(/^./, c => c.toUpperCase())}`, e?.seen ? true : e?.heard ? null : false); }).join('');
+            return li(`${MAPS[sp.isle].name}: ${sp.name}${e?.seen ? '' : e?.heard ? ' · heard' : ''}`, `${sp.marks}. Listen for ${sp.song}. ${when(sp).replace(/^./, c => c.toUpperCase())}`, e?.seen ? true : e?.heard ? null : false); }).join('')
+          + head(`Farther birds · ${moreCount(state)}/${MORE_IDS.length}`)
+          + li('On the water, over it, after dark and in the snow; each on the islands it suits', `${MORE_PAY} caps for each you see, ${MORE_SET} more for all of them`, moreCount(state) === MORE_IDS.length)
+          + MORE_IDS.map(id => { const sp = BIRD[id], e = list[id], isles = sp.isles.filter(m => OPEN.includes(m)).map(m => MAPS[m].name);
+            return li(`${sp.name}${e?.seen ? '' : e?.heard ? ' · heard' : ''}`, `${sp.marks}. Listen for ${sp.song}. ${isles.length > 6 ? `${isles.length} islands` : isles.join(', ')}${isles.length > 6 ? isles.includes(MAPS[MAP_ID].name) ? ', this one too' : ', not this one' : ''}; ${when(sp)}`, e?.seen ? true : e?.heard ? null : false); }).join('');
       })()
       + (() => {                              // the field guide: every plant stood by or picked, and the larder (forage.js)
         const book = state.flora ?? {}, n = known(state), got = state.foraged ?? {}, kinds = Object.keys(EDIBLE).filter(k => !EDIBLE[k].as), found = kinds.filter(k => got[k]);
@@ -852,19 +864,19 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     const standOf = (of, part) => {
       const near = home && !state.free && of !== 'paint' && !owns(of, part.id) ? S.source(state, of, part.id) : null;   // at home the parts bin and the kept bikes are in reach
       const have = owns(of, part.id) || !!near, on = build[of] === part.id && !S.offOf(state).includes(of), stand = standing() && REAL.includes(of), wear = state.free || of === 'paint' ? 1 : state.owned[of][part.id] ?? (near ? (near.from === 'bin' ? state.bin[near.slot][part.id] : state.garage[near.i].parts.find(([q]) => q === near.slot)[2]) : 1);
-      const misfit = (stand && have && !on ? S.stops(state, of, part.id) : on ? null : why(of, part, build)), lacking = !stand && have && !misfit && build[of] !== part.id ? needs(build, of, part.id, owns) : [];
+      const misfit = (stand && have && !on ? S.stops(state, of, part.id) : on ? null : why(of, part, build)), how = !stand && !on && !misfit && of !== 'paint' && of !== 'frame' ? doing(build, of, part.id, owns) : null, lacking = have ? how?.need ?? (!stand && !misfit && build[of] !== part.id ? needs(build, of, part.id, owns) : []) : [];
       const stop = misfit || (lacking.length ? `needs ${lacking.map(q => SLOTS[q].toLowerCase()).join(' and ')} you haven't found` : '');
-      return { near, have, on, wear, stop };
+      return { near, have, on, wear, stop, but: how?.but };
     };
     // A spare that one of your builds is counting on says so.
     const aside = (of, id, frame = standing() ? build.frame : '') => { const n = !state.free && state.aside?.length && of !== 'paint' && of !== 'frame' && id !== 'none' ? S.asideFor(state, of, id, frame) : ''; return n && `set aside for the ${esc(n)}`; };
     const row = (of, part, when) => {
-      const { near, have, on, wear, stop } = standOf(of, part);
+      const { near, have, on, wear, stop, but } = standOf(of, part);
       const pp = of === 'frame' && have && paperOf(part.id);
-      const notes = [when, near && (near.from === 'bin' ? 'in the parts bin' : `on the ${esc(state.garage[near.i].name)}${state.garage[near.i].rode ? ' you came on: it gets this back, or a spare, when you leave' : ': comes off that bike'}`), !near && aside(of, part.id), detail(of, part, build), stop || (!have ? (bin(state)[of]?.[part.id] !== undefined ? 'in the parts bin at home' : (state.wheelsets ?? []).some(w => w.parts.some(([s, id]) => s === of && id === part.id)) ? 'on a kept wheelset'
+      const notes = [when, !stop && but && `<em class="but">Goes on, but not well.</em> ${esc(but)}`, near && (near.from === 'bin' ? 'in the parts bin' : `on the ${esc(state.garage[near.i].name)}${state.garage[near.i].rode ? ' you came on: it gets this back, or a spare, when you leave' : ': comes off that bike'}`), !near && aside(of, part.id), works(of, part), detail(of, part, build), stop || (!have ? (bin(state)[of]?.[part.id] !== undefined ? 'in the parts bin at home' : (state.wheelsets ?? []).some(w => w.parts.some(([s, id]) => s === of && id === part.id)) ? 'on a kept wheelset'
         : (state.garage ?? []).some(g => g.parts.some(([s, id]) => s === of && id === part.id)) ? 'on a bike in your garage' : 'not found yet') : wear < 1 ? `${Math.round(wear * 100)}% condition${tunable(of) ? '' : ': replaced by recabling at a shop'}` : ''), pp && pp.short];
       return `
-      <li data-part="${part.id}" data-in="${of}" data-why="${stop.replace(/"/g, '&quot;')}" data-spec="${esc(detail(of, part, build))}" data-notes="${esc(notes.filter((q, i) => q && i !== 3).join(' · '))}"${pp ? ` data-papers="${esc(paperLines(pp).slice(1).map(esc).join('<br>'))}"` : ''}${lore(part)} class="tile ${on ? 'on' : ''} ${have && !stop ? '' : 'locked'}">
+      <li data-part="${part.id}" data-in="${of}" data-why="${stop.replace(/"/g, '&quot;')}" data-spec="${esc([works(of, part), detail(of, part, build)].filter(Boolean).join(' · '))}"${!stop && but ? ` data-but="${esc(but)}"` : ''} data-notes="${esc(notes.filter((q, i) => q && ![1, 4, 5].includes(i)).join(' · '))}"${pp ? ` data-papers="${esc(paperLines(pp).slice(1).map(esc).join('<br>'))}"` : ''}${lore(part)} class="tile ${on ? 'on' : ''} ${have && !stop ? '' : 'locked'}">
         ${of === 'paint' ? `<i style="background:#${(part.color ?? p.frame.color).toString(16).padStart(6, '0')}"></i>` : pic(of, part.id)}
         ${have && of !== 'paint' && !state.free ? badge(wear) + (wear < 1 ? `<em class="cond" style="--c:${Math.round(wear * 100)}%"></em>` : '') : ''}${on ? '<em class="stamp">On the bike</em>' : ''}
         ${have && !near && wear < 1 && tunable(of) ? `<button data-tune="${part.id}" data-in="${of}" ${state.kits ? '' : 'disabled'}>Tune up</button>` : ''}
@@ -1025,11 +1037,13 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         if (o.slot === 'frame') return '';
         if (!run && o.slot === 'drivetrain') return '';
         const no = run ? misfit(run.at, o.slot, o.id) : why(o.slot, partOf(o.slot, o.id), build), need = run && !no && run.at.off.includes(o.slot);
-        return no ? `<em class="no">✗ ${esc(no)}</em> · ` : best.has(o.key) ? '<em class="yes">★ The one to get</em> · ' : `<em class="yes">✓ ${need ? 'Goes on, and it needs one' : 'Goes on'}</em> · `;
+        const how = no || run && !run.at.off.includes(o.slot) ? null : run ? { need: [], but: badly(run.at, o.slot, o.id) } : doing(build, o.slot, o.id, owns);
+        const but = how?.need.length ? `Goes on, but needs ${how.need.map(q => SLOTS[q].toLowerCase()).join(' and ')} you don't have</em>` : how?.but && `Goes on, but not well.</em> ${esc(how.but)}`;
+        return no ? `<em class="no">✗ ${esc(no)}</em> · ` : but ? `<em class="but">${but} · ` : best.has(o.key) ? '<em class="yes">★ The one to get</em> · ' : `<em class="yes">✓ ${need ? 'Goes on, and it needs one' : 'Goes on'}</em> · `;
       };
       const common = staples(shop, state), extra = gotIn(state, shop), always = new Set(common.map(o => `${o.slot}|${o.id}`));
       const stockNote = o => { const q = partOf(o.slot, o.id), tier = story(state) && o.slot !== 'drivetrain' && tierOf(o.slot, o.id, o.condition);
-        return [tier === false && o.slot !== 'drivetrain' && gradeWord(o.id), tier !== false && `<span class="tier t${tier}">${TIERS[tier]}</span>`, o.gotIn ? `got in for your build${going.length > 1 ? 's' : ''}` : o.always ? 'always in stock' : '', o.slot === 'drivetrain' ? `new in the box, with ${Object.keys(unpack(o.id)).map(t => SLOTS[t].toLowerCase()).join(', ')}` : pct(o.condition), q.lumens && `${q.lumens} lumens`, q.year ?? 'undated', q.says, o.slot === 'brakes' && q.hydraulic && 'needs disc mounts and its own levers'].filter(Boolean).join(' · '); };
+        return [tier === false && o.slot !== 'drivetrain' && gradeWord(o.id), tier !== false && `<span class="tier t${tier}">${TIERS[tier]}</span>`, o.gotIn ? `got in for your build${going.length > 1 ? 's' : ''}` : o.always ? 'always in stock' : '', o.slot === 'drivetrain' ? `new in the box, with ${Object.keys(unpack(o.id)).map(t => SLOTS[t].toLowerCase()).join(', ')}` : pct(o.condition), q.lumens && `${q.lumens} lumens`, q.year ?? 'undated', q.says, o.slot !== 'drivetrain' && works(o.slot, q), { brakes: 'needs disc mounts, comes with its levers', frame: 'comes with a headset' }[comesWith(o.slot, o.id).some(([t]) => t === 'levers' || t === 'headset') ? o.slot : '']].filter(Boolean).join(' · '); };
       const sell = o => shy(shop, state, o) ? item(`data-buy="${o.key}"`, 'Not for sale', false, title(partOf(o.slot, o.id)), `${fits(o)}Not to somebody he’s seen ${seenBy(shop, state) < 2 ? 'once' : 'twice'}`, o.slot, o.id) : item(`data-buy="${o.key}"`, `Buy · ${o.price}`, state.caps >= o.price, title(partOf(o.slot, o.id)), fits(o) + stockNote(o), o.slot, o.id).replace('</button>', `</button>${o.slot === 'frame' && !state.free ? NEEDS(o.id) : ''}`);
       const shelfName = of => SHELF[of] ?? SLOTS[of];
       const stock = [...common, ...extra, ...groupsets(shop, state), ...[...shelf(shop, state), ...lightRack(shop, state), ...brakeRack(shop, state), ...dealt(shop, state)].map(inPlace).filter(o => !always.has(`${o.slot}|${o.id}`))];
@@ -1098,7 +1112,8 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
           + Object.entries(VIDEO).filter(([id, c]) => c.price && !videosOf(state).includes(id))
             .map(([id, c]) => item(`data-video="${id}"`, `Buy · ${c.price}`, state.caps >= c.price, c.name, `Video camera: ${c.kind}. For filming riders on the kendama: talk to one of them`)).join('')
           + Object.entries(BINOCULARS).filter(([id, g]) => g.price && !glassesOf(state).includes(id))
-          .map(([id, g]) => item(`data-glass="${id}"`, `Buy · ${g.price}`, state.caps >= g.price, g.name, `Binoculars: ${g.kind}. From the bag on foot, hold a bird in the middle to name it for your life list`)).join('') : '')
+          .map(([id, g]) => item(`data-glass="${id}"`, `Buy · ${g.price}`, state.caps >= g.price, g.name, `Binoculars: ${g.kind}. From the bag on foot, hold a bird in the middle to name it for your life list`)).join('')
+          + Object.entries(FIELD_KIT).filter(([id]) => !hasKit(state, id)).map(([id, k]) => item(`data-fieldkit="${id}"`, `Buy · ${k.price}`, state.caps >= k.price, k.name, k.note)).join('') : '')
         + Object.entries(TOOLS).filter(([id]) => !state.tools?.[id]).map(([id, t]) => item(`data-supply="tool" data-tool="${id}"`, `Buy · ${t.price}`, state.caps >= t.price, t.name, `Trail tool, kept for good. ${t.note}`)).join('')
         + (W.maps ? item('data-supply="map"', `Buy · ${MAP_PRICE}`, state.caps >= MAP_PRICE && left, 'Box map', 'Marks the five nearest boxes you have not opened') : '');
       // The bike in your stand: what it still needs that is here, all of it at one press, and where the rest is.
@@ -1639,7 +1654,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     const all = tile && by !== 'touch' ? rows() : [], at = all.indexOf(li);
     if (!tile) return;
     const d = li.dataset, note = 'spec' in d && 'notes' in d ? d.notes : li.querySelector('small').innerHTML;
-    el.card.innerHTML = `${at >= 0 ? `<em>${at + 1} / ${all.length}</em>` : ''}<b>${d.place ? d.name : li.querySelector('b').innerHTML}</b>${specs(d.spec)}<small>${d.why ? `<em class="no">✗ ${esc(d.why)}</em>` : d.place ? d.more : note}</small>`
+    el.card.innerHTML = `${at >= 0 ? `<em>${at + 1} / ${all.length}</em>` : ''}<b>${d.place ? d.name : li.querySelector('b').innerHTML}</b>${specs(d.spec)}<small>${d.why ? `<em class="no">✗ ${esc(d.why)}</em>` : d.but ? `<em class="but">Goes on, but not well.</em> ${esc(d.but)}` : d.place ? d.more : note}</small>`
       + (d.papers ? `<div class="papers">${d.papers}</div>` : '') + (d.lore ? `<div class="papers">${d.lore}</div>` : '');
   }
   // What a part measures, each figure on its own: "580 mm · 5° sweep" as two.
@@ -2594,6 +2609,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       if (d.video) { state.caps -= VIDEO[d.video].price; videosOf(state).push(d.video); state.gear.vid = d.video; }
       if (d.camera) { state.caps -= CAMERAS[d.camera].price; camerasOf(state).push(d.camera); state.gear.cam = d.camera; }   // the newest camera is the one carried
       if (d.glass) { state.caps -= BINOCULARS[d.glass].price; glassesOf(state).push(d.glass); state.gear.bino = d.glass; }   // and the newest binoculars
+      if (d.fieldkit) { state.caps -= FIELD_KIT[d.fieldkit].price; giveKit(state, d.fieldkit); }
       if (d.supply === 'tool') buyTool(state, d.tool);
       if (d.supply === 'topup' && topUp(state)) say('Sealant', `Topped up by the trail: good for ${US.miles(SEALANT_LASTS, 0)} miles`);
       if (d.supply === 'uselube') { state.lube--; state.lubed = LUBE_LASTS; }

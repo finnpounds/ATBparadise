@@ -2,6 +2,10 @@
 
 What the rider wears and looks like; photo mode, replay, cameras.
 
+- Where the foot is on the pedal (asked of Finn and decided by Claude, 2026-12-28; Finn had only said the stance should be relaxed): the axle used to be right under the ankle. Now, in `poseBike`,
+  the ankle is behind the axle: `setback` 0.112 m on clip-in pedals and toe clips (the ball of the foot over the axle), 0.088 on flat ones (the axle a little behind the ball). While pedaling the heel lifts
+  as the foot comes up behind (`heel`, 2 to 13 degrees, a guess by eye) and the pedal turns with the shoe; coasting, both are level. A foot off the pedal (down on the ground, a trick, the waddle) is as it was.
+  The knee comes out over the axle at three o'clock. Looks only: nothing in physics.js knows of it.
 - How people are drawn (Finn, 2026-12-25: "The shoulders look weird and joints come disconnected and the outfits look weird. Like, I want one small upgrade in terms of how the players themselves are rendered. Don't go all the way
   to realism. Preserve the kind of low poly aesthetic"; and "give me test subjects to pick between. to specify the level of detail. and do reports on how much this would tax the frame rate"). `src/figure.js` has the shapes, for you, other riders, everybody
   on foot and the figure thrown off in a crash (`buildRagdoll`, which now wears your own clothes). Before, the arms were open tubes that began beside the chest and never touched it. First a ball as thick as the limb sat in each shoulder, elbow and knee; since 2026-12-26 there are no balls: the two halves of a limb share one ring of corners at the elbow or knee (`mitre`, `weld`), and an arm starts in a dome (`sleeve`, figure.js). The body has
@@ -55,6 +59,14 @@ What the rider wears and looks like; photo mode, replay, cameras.
   a trunk or the ground (`lineClear`) goes in the field guide once (`state.guide`) and pays caps. Every picture goes in the album (IndexedDB
   `altbike.photos`, not the save): look closer, save to the computer, delete, or hang it in the garage: an entry in `state.wall` (with
   `photo` and a small `thumb`) and the newest eight framed on the garage's front wall by the door.
+- **More to take pictures with and look through (2026-12-28, `gear.js`, `src/fieldkit.js`, `photo.js`).** Finn: "continue with item analysis as well ... binoculars, cameras, etc etc", then of the drawn page "your ideas here are all the right ones". What each does is Claude's. Sold where cameras are. Plain names of our own.
+  - Cameras: `ratio` is the picture's shape, `print` an instant print that comes up slowly at the edge of the screen (whoever is in it within 23 ft keeps it; the album has it too), `waist` a twin lens held low, `slow` the pinhole box: 24 pictures laid over each other in five seconds, so what moves goes and what stays is there. A camera of ours has a `shape` in the hand; the makers' ones share one.
+  - Tripod: R2 or R in the viewfinder leaves the camera standing. It takes you as you cross the middle of its picture, or stood still in it for two seconds: six pictures, or until you are 525 ft off, and it is back in the bag by itself. It draws the scene once more in the frame it takes one, and nothing otherwise. Not in the save: a reload puts it back.
+  - Glasses: a monocular, opera glasses, and a spotting scope on legs (`legs`: no walking, no shake; `zoom`). The moon fills it.
+  - Squeaker: ✕ or Space with the glasses up. Up to three birds within 230 ft come to within 30 ft. Not birds that soar, or live in a bank.
+  - Notebook: the first time a bird is named with it in the bag, a drawing with the place, month and weather (`state.birds[id].note`), in the parts screen's book over the life list. Drawn from the bird's own colours in birds.js, so a new bird needs nothing.
+  - Not built from the page: using the monocular from the saddle, friends queueing for the scope.
+  - Guesses: every price and number. Seen headless, not felt by Finn. The squeaker's and pencil's sounds are not heard.
 - Film you pick (2026-12-28; Finn: "continue with item analysis as well ... cameras, etc etc"): every camera keeps its own film for ever and free. A roll of 36 from the corner store (or Wrenchberg's Camera Depot) goes in whichever camera is in hand:
   Portra, Tri-X, Velvia, CineStill 800T (sees into the dark, turns day blue) and Aerochrome (infrared: pink woods, blue sky). A roll with no label is only found, tucked in with a drop: magenta, and light leaks in at one side, which shows only in the
   print. □ in the camera on foot (L on keys; d-pad up or H when it came out off the bike, where □ lays the bike down) goes round the rolls you have. `src/film.js`; `state.film` goes with the rider. The caption says the film.

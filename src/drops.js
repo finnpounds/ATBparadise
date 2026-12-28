@@ -7,12 +7,13 @@
 //
 // What lies where is a pure function of the map, the drop's number and its generation (from the distance ridden), so
 // anyone with the same numbers sees the same drops: a shared world only needs the generation and the keys taken.
-import { PARTS, colourway } from './catalogue.js';
+import { PARTS, colourway, why } from './catalogue.js';
 import { DROP_SPOTS, GRAILS } from './world.js';
 import { MAPS, MAP_ID } from './maps.js';
 import { CLOTHES } from './apparel.js';
 import { BRANDS } from './makers.js';
 import { turnsUp } from './brands.js';
+import { doing } from './goeson.js';
 
 export const DROPS = 12;          // lying out at once
 export const EVERY = 3000;        // metres ridden that one drop lies before it moves on
@@ -35,6 +36,10 @@ const SLOTS = ['tyres', 'bars', 'cranks', 'saddle', 'hubs', 'rearMech', 'pedals'
   'levers', 'cargo', 'headset', 'rotors', 'frontMech', 'chain', 'spokes', 'light', 'kickstand', 'headlamp', 'post', 'fenders', 'bottle', 'pump'];
 const ok = q => q.id !== 'none' && !q.base && !q.winter && !q.bling && !q.custom;
 const POOL = Object.fromEntries(SLOTS.map(s => [s, (PARTS[s] ?? []).filter(ok)]).filter(([, l]) => l.length));
+// The kind of part goes by how many there are of it (Finn, 2026-12-28, of "fewer pumps and kickstands in the woods": "I like all your ideas"): picked evenly, four pumps turned up as often as eighty tyres.
+// By the square root of the count, so that chains and grips don't vanish among the tyres.
+const KINDS = Object.keys(POOL), WEIGHT = KINDS.map(s => Math.sqrt(POOL[s].length)), ALL = WEIGHT.reduce((n, w) => n + w, 0);
+const kind = roll => { let r = roll() * ALL; return KINDS[WEIGHT.findIndex(w => (r -= w) < 0)] ?? KINDS[0]; };
 const FRAMES = PARTS.frame.filter(f => ok(f) && !GRAILS.includes(f.id));
 const SUPPLY = [['tubes', 1], ['sealant', 1], ['valves', 1]];
 
@@ -76,8 +81,32 @@ export function drop(k, g) {
   if (r < 0.18) { const [supply, n] = from(SUPPLY, roll); return { ...base, supply, n }; }
   if (r < 0.1867) return { ...base, slot: 'frame', id: from(GRAILS, roll), condition, grail: true };
   if (r < 0.29) return { ...base, slot: 'frame', id: colourway('frame', any(FRAMES, roll).id, roll() * 97), condition };
-  const slot = from(Object.keys(POOL), roll);
+  const slot = kind(roll);
   return { ...base, slot, id: colourway(slot, any(POOL[slot], roll).id, roll() * 97), condition };
+}
+
+// Half of them suit a bike of yours (Finn, the same day): with dice of its own, a part that would not go on any of them, or would work badly, is changed for another of its kind that does,
+// and one you don't have yet where there is one. The other half stay what they were, so odd things still turn up and start new builds. bikes: builds; has: owns(). Frames, grails and the rest are left alone.
+export const SUITS = 0.5;
+export const suits = (bikes, slot, id, has) => bikes.some(b => { if (b[slot] === id) return true; if (why(slot, PARTS[slot].find(p => p.id === id), b)) return false; const d = doing(b, slot, id, (s, q) => b[s] === q || has(s, q)); return !d.need.length && !d.but; });
+// It tries things as they come, TRIES of them at most, and each drop is settled once: asking about every part on every bike takes far too long while you ride.
+const TRIES = 14, BIKES = 4, settled = new Map();
+export function suited(d, bikes, has) {
+  if (!d?.slot || !POOL[d.slot]) return d;
+  if (settled.has(d.key)) return { ...d, id: settled.get(d.key) };
+  const roll = dice(MAP_NO * 700001 + d.k * 9011 + d.g * 50021 + 29), near = bikes.slice(0, BIKES);
+  let id = d.id;
+  if (roll() < SUITS && !suits(near, d.slot, id, has)) {
+    let twice = null;
+    for (let i = 0; i < TRIES; i++) {
+      const p = any(POOL[d.slot], roll), had = has(d.slot, p.id);
+      if (had && twice || !suits(near, d.slot, p.id, has)) continue;
+      if (had) twice = p.id; else { id = colourway(d.slot, p.id, roll() * 97); twice = null; break; }
+    }
+    if (twice) id = twice;
+  }
+  settled.set(d.key, id);
+  return { ...d, id };
 }
 
 // The drops lying out now, less those taken (keys in the map's save, state.drops).

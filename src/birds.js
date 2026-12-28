@@ -9,6 +9,7 @@ import { MAP_ID, MAPS } from './maps.js';
 import { biomeOf } from './biomes.js';
 import { did } from './awards.js';
 import { hit as skill } from './skills.js';
+import { BODIES } from './fishing.js';
 
 // The year's months as seasons.js counts them: 0 March ... 11 February. [first, last] months a bird is about, wrapping.
 const ALL = [0, 11];
@@ -76,7 +77,7 @@ export const IDS = Object.keys(SPECIES);   // the life list: the seventeen every
 // put this first). isle: the map it lives on, and nowhere else. They are a list of their own beside the seventeen above, so a life list that was finished stays finished. Which bird goes where, how often and
 // what each does are Claude's. shape: neck, legs (against its body's length), bill [length, width], droop (the bill's bend, rad), fan (crest feathers), tilt (how upright it stands). size: how big it is drawn, where 1.5 times life is too much.
 // open: never in a tree. bank: at the water's edge. runs, dances, hovers: what it does (createBirds).
-const LOCALS = {
+export const LOCALS = {
   puffin: { isle: 'highland', name: 'Atlantic puffin', len: 0.27, where: { big: 14, water: 2 }, months: [1, 5], ground: 1, shy: 6, sings: 2, open: true, bank: true, shape: { legs: 0.14, bill: [1.1, 2.3], tilt: -0.6 },
     look: [0x1c1d22, 0xf4f4f0, 0x1c1d22, 0x24252b, 0x1c1d22, 0xe8662a, ['face', 0xe6e6e2], 0xe8662a],
     marks: 'Black and white with a pale face and a bright orange bill; stands about on the shore', song: 'a low growl, like a far-off chainsaw' },
@@ -108,7 +109,7 @@ const LOCALS = {
     look: [0xd8201c, 0xe22c22, 0xd8201c, 0x141414, 0x141414, 0xcabfa8], marks: 'Red all over with jet black wings; up in the oaks', song: 'like a robin with a sore throat' },
   oriole: { isle: 'fourwinds', name: 'Baltimore oriole', len: 0.2, where: { edge: 4, town: 2, woods: 1 }, months: [1, 6], ground: 0, shy: 6, sings: 4,
     look: [0xf28a1c, 0xf59a2c, 0x161616, 0x201e1c, 0xd8801e, 0x8a929a], marks: 'Flame orange with a black head and wings; in tall trees at the edge of a street', song: 'a few rich, clear whistles' },
-  kingfisher: { isle: 'tutorial', name: 'Belted kingfisher', len: 0.3, where: { water: 5 }, months: ALL, ground: 0, shy: 11, sings: 3, shape: { bill: [2.4, 1.5], crest: 1.2 },
+  kingfisher: { isle: 'tutorial', name: 'Belted kingfisher', len: 0.3, where: { water: 8 }, months: ALL, ground: 0, shy: 11, sings: 3, shape: { bill: [2.4, 1.5], crest: 1.2 },
     look: [0x5a7f9c, 0xf2f2ee, 0x5a7f9c, 0x4e7290, 0x4e7290, 0x2a2c30, ['crest', 0x4a6c88]], marks: 'Slate blue with a big shaggy head and a dagger of a bill; on a branch by a pond', song: 'a long dry rattle' },
   towhee: { isle: 'fellsisland', name: 'Eastern towhee', len: 0.2, where: { woods: 3, edge: 4 }, months: [0, 8], ground: 0.7, shy: 5, sings: 5, shape: { tail: 1.2 },
     look: [0x18181a, 0xb85a2a, 0x18181a, 0x1c1c1e, 0x18181a, 0x2a2a2a, ['shoulder', 0xc0602c]], marks: 'Black hood and back, rusty sides; scratches about in the leaves', song: 'drink-your-teeeea' },
@@ -123,7 +124,60 @@ const LOCALS = {
 };
 export const LOCAL_IDS = Object.keys(LOCALS), LOCAL_PAY = 5, LOCAL_SET = 25;   // caps for each one seen, and for all of them
 for (const id of LOCAL_IDS) SPECIES[id] = { pay: LOCAL_PAY, ...LOCALS[id] };
-const HERE = LOCAL_IDS.filter(id => LOCALS[id].isle === MAP_ID);
+
+// ---- More birds (Finn, 2026-12-28: "more birds and fish if it makes sense"). Counted first: nothing swam on any water, after dark there was the one owl, winter and the sea were thin, and Loch Ring and the warm islands had
+// New England's birds and little else. So each of these fills one of those, on the islands (`isles`) whose country it really lives in. A third list in the Book, for the same reason as the one above.
+// swims: on the water. under: dives to feed, and out of your way. fresh, salt: which water. low: swoops about close to the ground. plunges: drops on a fish. most: how many at once. mates: come together, this many.
+// shape also has wing: [span, depth] against the plain wing, in the air; perch: how upright it sits on a limb. Which island, how often, sizes and habits are Claude's, from the field guides' ranges.
+const EAST = ['ridgegap', 'bridges', 'fourwinds', 'tutorial', 'fellsisland', 'harvard', 'highflange', 'driftless', 'homespoke'], WEST = ['paradise', 'redwood', 'dropout'], EUROPE = ['highland', 'strade', 'wheelhouse'], WARM = ['volcano', 'fattire'];
+const MORE = {
+  mallard: { isles: [...EAST, ...WEST, ...EUROPE], name: 'Mallard', len: 0.55, size: 0.62, where: { water: 2.2, big: 0.8 }, months: ALL, ground: 0, shy: 7, sings: 2, swims: true, fresh: true, mates: 3, most: 3, shape: { bill: [1.2, 1.7], neck: 0.1 },
+    look: [0x9a8a76, 0xc9c2b4, 0x1f6b45, 0x8a7c6a, 0x2a2624, 0xe0b72e, ['collar', 0xf4f4f0]], marks: 'A green head, a white collar and a yellow bill; tips up, tail in the air, to feed', song: 'quack, quack-quack, as if at a joke' },
+  loon: { isles: ['bridges', 'ridgegap', 'fourwinds', 'fellsisland', 'homespoke', 'paradise', 'highland', 'wheelhouse'], name: 'Common loon', len: 0.8, size: 0.78, where: { water: 1.2, big: 3 }, months: [1, 7], ground: 0, shy: 10, sings: 1, dusk: true, swims: true, under: true, fresh: true, mates: 2, most: 2, shape: { bill: [1.7, 1.3], neck: 0.08 },
+    look: [0x1a1c20, 0xf2f2ee, 0x15181c, 0x6a7078, 0x15181c, 0x1c1c1e, ['collar', 0xe8e8e4]], marks: 'Black and white, low in the water, a dagger of a bill; it dives, and comes up where you aren’t looking', song: 'a long wail over the lake, best at dusk' },
+  eider: { isles: ['tutorial', 'fellsisland', 'harvard', 'highflange', 'homespoke', 'fourwinds', 'highland'], name: 'Common eider', len: 0.6, size: 0.66, where: { big: 1.8 }, months: [7, 1], ground: 0, shy: 10, sings: 1.5, swims: true, under: true, salt: true, mates: 3, most: 3, shape: { bill: [1.4, 1.6], neck: 0.06 },
+    look: [0xf4f4f0, 0x17181a, 0xf0f0ea, 0xeaeae4, 0x17181a, 0x9aa070, ['cap', 0x17181a]], marks: 'White above, black below, a black cap; rides the winter sea off the shore in little rafts', song: 'ah-OOO, like somebody hearing gossip' },
+  swallow: { isles: [...EAST, ...WEST, ...EUROPE], name: 'Barn swallow', len: 0.17, size: 0.3, where: { meadow: 2.2, water: 1, town: 1.5 }, months: [1, 5], ground: 0, shy: 0, sings: 3, soar: true, low: true, most: 3, shape: { wing: [1.35, 0.6], tail: 1.7 },
+    look: [0x23407c, 0xe6b98a, 0x23407c, 0x1c3468, 0x1a2f60, 0x1a1a1a, ['face', 0xb8502a]], marks: 'Dark blue with a rusty throat and a long forked tail; skims the fields and the water, never still', song: 'a quick, happy twitter with a creak in it' },
+  osprey: { isles: ['bridges', 'fourwinds', 'tutorial', 'fellsisland', 'homespoke', 'highflange', 'paradise', 'redwood', 'dropout', 'highland'], name: 'Osprey', len: 0.58, size: 0.8, where: { big: 1.8, water: 0.6 }, months: [0, 6], ground: 0, shy: 12, sings: 2, soar: true, plunges: true, most: 1, shape: { wing: [1.7, 0.95] },
+    look: [0x4a3a2c, 0xf6f4ee, 0xf2f0ea, 0x54422f, 0x6a5844, 0x2a2a2a, ['cap', 0x4a3a2c]], marks: 'Brown above, white below, on long bent wings; circles over the water, then falls on a fish feet first', song: 'a string of thin, high chirps' },
+  pelican: { isles: ['dropout', 'redwood'], name: 'Brown pelican', len: 1.2, size: 0.95, where: { big: 4 }, months: ALL, ground: 0, shy: 12, sings: 0.1, soar: true, plunges: true, salt: true, most: 2, shape: { wing: [1.8, 1.05], bill: [3, 1.6], neck: 0.12, tuck: true },
+    look: [0x6a6058, 0x4c443e, 0xf0e8d0, 0x5c534b, 0x5c534b, 0xb89a6a], marks: 'Big, brown and prehistoric; glides along the coast, folds up and drops in like a dropped umbrella', song: 'nothing, or a small grunt' },
+  goldeneagle: { isles: ['highland', 'strade', 'wheelhouse', 'paradise'], name: 'Golden eagle', len: 0.85, size: 0.95, where: { high: 4, rock: 2, meadow: 0.35 }, months: ALL, ground: 0, shy: 16, sings: 0.6, soar: true, most: 1, shape: { wing: [1.8, 1.15] },
+    look: [0x4a3322, 0x3e2b1e, 0xa8783a, 0x44301f, 0x33251a, 0x3a3630], marks: 'Huge and dark with a golden neck; long, wide wings held in a shallow V over the high ground', song: 'a weak little yelp, for its size' },
+  frigatebird: { isles: WARM, name: 'Great frigatebird', len: 0.95, size: 0.9, where: { big: 4 }, months: ALL, ground: 0, shy: 12, sings: 0.3, soar: true, salt: true, most: 2, shape: { wing: [2.1, 0.7], tail: 1.7, bill: [2.2, 1] },
+    look: [0x17181c, 0x1c1d22, 0x17181c, 0x141519, 0x141519, 0x6a6a6c, ['throat', 0xc8242a]], marks: 'All black on long, thin, crooked wings, a red pouch at the throat; hangs over the sea and never gets wet', song: 'a dry rattle, close to' },
+  tropicbird: { isles: WARM, name: 'White-tailed tropicbird', len: 0.4, size: 0.6, where: { big: 2, high: 3, rock: 2 }, months: ALL, ground: 0, shy: 10, sings: 1.5, soar: true, most: 2, shape: { wing: [1.4, 0.8], tail: 3.2 },
+    look: [0xfafaf6, 0xffffff, 0xfafaf6, 0xf0f0ec, 0xffffff, 0xf0b83a], marks: 'Pure white, trailing a tail longer than it is; along the cliffs and out over the sea', song: 'a sharp kek-kek' },
+  whippoorwill: { isles: ['ridgegap', 'bridges', 'fourwinds', 'fellsisland', 'driftless', 'homespoke', 'tutorial'], name: 'Eastern whip-poor-will', len: 0.25, where: { edge: 4, woods: 2 }, months: [1, 5], ground: 0.8, shy: 4, sings: 1.5, night: true, most: 1, shape: { bill: [0.4, 1], perch: -0.1 },
+    look: [0x6a5a48, 0x8a7a64, 0x64543f, 0x5c4c3a, 0x5c4c3a, 0x2a2420, ['collar', 0xe8e0d0]], marks: 'The color of dead leaves, sitting on them; after dark on summer nights', song: 'whip-poor-WILL, over and over' },
+  nightingale: { isles: ['strade'], name: 'Common nightingale', len: 0.17, where: { edge: 5, woods: 3 }, months: [1, 4], ground: 0, shy: 4, sings: 2, night: true, most: 1, shape: { perch: -0.3 },
+    look: [0x8a5c38, 0xe0d4c0, 0x8a5c38, 0x7c5230, 0xa85f30, 0x5a4a3a], marks: 'A plain brown bird in a dark bush; you would never guess', song: 'slow, rising whistles, then everything it knows' },
+  hornedowl: { isles: ['paradise', 'redwood', 'dropout', 'driftless', 'homespoke', 'harvard'], name: 'Great horned owl', len: 0.55, where: { woods: 2, edge: 3, desert: 3 }, months: ALL, ground: 0, shy: 7, sings: 1.2, night: true, most: 1, shape: { fan: 2 },
+    look: [0x6e5a42, 0xb09878, 0x7a6248, 0x5e4c38, 0x5e4c38, 0x2a2622, ['crest', 0x4a3a2a]], marks: 'Very big, with two tufts like ears; watches you go by from a limb', song: 'who’s awake? me too' },
+  turkey: { isles: ['ridgegap', 'bridges', 'fourwinds', 'fellsisland', 'harvard', 'driftless', 'highflange'], name: 'Wild turkey', len: 1.05, size: 0.85, where: { edge: 2.5, woods: 1, meadow: 1, town: 2 }, months: ALL, ground: 1, shy: 7, sings: 1.5, open: true, mates: 3, most: 3, shape: { legs: 0.34, neck: 0.32, tail: 1.3 },
+    look: [0x3c2c20, 0x4a3626, 0x8fa2b4, 0x5a4632, 0x6e4a2c, 0xc8b090, ['throat', 0xc03a34], 0xb07a6a], marks: 'Tall, dark and in no hurry, with a bare blue head; walks about in threes, in the woods and down the street', song: 'gobble-obble-obble' },
+  quail: { isles: ['dropout', 'redwood', 'homespoke'], name: 'California quail', len: 0.25, where: { edge: 3, meadow: 2.5, desert: 2 }, months: ALL, ground: 1, shy: 7, sings: 3, open: true, mates: 4, most: 4, shape: { legs: 0.16, crest: 1.5 },
+    look: [0x6e7680, 0xa89a80, 0x5a4a40, 0x68604e, 0x5a6068, 0x2a2a2a, ['crest', 0x16161a]], marks: 'Round and grey with a black plume that nods as it runs; always a family of them', song: 'chi-CA-go' },
+  hummingbird: { isles: EAST, name: 'Ruby-throated hummingbird', len: 0.09, size: 0.2, where: { meadow: 1.8, edge: 1.8, town: 1.5 }, months: [2, 6], ground: 0, shy: 2, sings: 2, hovers: true, most: 1, shape: { bill: [2.6, 0.6], wing: [0.9, 0.6] },
+    look: [0x2f8a4a, 0xe8ece4, 0x2f8a4a, 0x4a5a52, 0x24402e, 0x1a1a1a, ['throat', 0xd01c3a]], marks: 'Tiny and green with a red throat; hangs in the air in front of a flower, then isn’t there', song: 'a hum, and a squeak' },
+  waxwing: { isles: [...EAST, 'paradise', 'redwood'], name: 'Cedar waxwing', len: 0.16, where: { edge: 2.5, woods: 1, town: 1.5 }, months: ALL, ground: 0, shy: 5, sings: 3, mates: 3, most: 3,
+    look: [0xb08a62, 0xe8d88a, 0xb88e62, 0x7a7a80, 0xe8c832, 0x1c1c1c, ['crest', 0xb08458]], marks: 'Smooth and tan, a swept back crest and a yellow tip to the tail; in company, after berries, winter too', song: 'a very high, thin sreee' },
+  snowbunting: { isles: ['tutorial', 'fourwinds', 'ridgegap', 'bridges', 'fellsisland', 'harvard', 'driftless', 'highflange', 'highland', 'wheelhouse', 'homespoke', 'paradise'], name: 'Snow bunting', len: 0.17, where: { meadow: 2.5, high: 3, rock: 2 }, months: [8, 11], ground: 1, shy: 7, sings: 3, open: true, mates: 4, most: 4,
+    look: [0xe6d8c4, 0xffffff, 0xf0dfc8, 0x26262a, 0x2a2a2e, 0xe0a850], marks: 'White with a little rust and black wingtips; blows across the winter fields like bits of paper', song: 'a rippling tew, and a rattle' },
+  sanderling: { isles: ['tutorial', 'fourwinds', 'fellsisland', 'harvard', 'highflange', 'homespoke', 'dropout', 'redwood', 'highland', 'strade', ...WARM], name: 'Sanderling', len: 0.19, where: { big: 1.8 }, months: [5, 2], ground: 1, shy: 6, sings: 2.5, open: true, bank: true, salt: true, mates: 3, most: 3, shape: { legs: 0.26, bill: [1.7, 0.7] },
+    look: [0xc4c8ca, 0xffffff, 0xd4d8da, 0x9aa0a4, 0x8a9094, 0x17181a, null, 0x17181a], marks: 'Pale as the sand on quick black legs; chases each wave out and runs from the next', song: 'a soft twick' },
+  curlew: { isles: ['highland'], name: 'Eurasian curlew', len: 0.55, size: 0.6, where: { meadow: 5, water: 1 }, months: [0, 5], ground: 1, shy: 14, sings: 2.5, open: true, most: 2, shape: { legs: 0.42, neck: 0.22, bill: [4.4, 0.8], droop: 0.3 },
+    look: [0x9a8464, 0xe0d4bc, 0xa48e6c, 0x86704f, 0x8e7856, 0x4a3a30, null, 0x7a8a8c], marks: 'Streaky brown on long legs, with a bill that bends down and goes on and on; out on the moor', song: 'cur-LEE, rising to a long bubble' },
+  redbreast: { isles: EUROPE, name: 'European robin', len: 0.14, where: { woods: 2.5, edge: 3.5, town: 2 }, months: ALL, ground: 0.45, shy: 2.5, sings: 4,
+    look: [0x7a6a4e, 0xe88a50, 0x74644a, 0x6e5f46, 0x6e5f46, 0x2a2420, ['face', 0xe0662a]], marks: 'Small and round with an orange face and breast; comes to see what you’re doing', song: 'a thin, silvery trickle, all winter as well' },
+  nene: { isles: ['volcano'], name: 'Nēnē', len: 0.6, size: 0.66, where: { meadow: 3, high: 3, rock: 3 }, months: ALL, ground: 1, shy: 4, sings: 1.5, open: true, mates: 2, most: 2, shape: { legs: 0.24, neck: 0.36, bill: [0.9, 1.4] },
+    look: [0x7c6a56, 0xb8a68c, 0x1c1a18, 0x6a5a48, 0x2a2420, 0x1a1a1a, ['cheek', 0xd8b47a], 0x2a2826], marks: 'A goose that gave up on water: buff cheeks, a furrowed neck; walks about on the lava in pairs', song: 'a low, moody nay-nay' },
+};
+export const MORE_IDS = Object.keys(MORE), MORE_PAY = 3, MORE_SET = 25;     // caps for each one seen, and for all of them
+for (const id of MORE_IDS) SPECIES[id] = { pay: MORE_PAY, ...MORE[id] };
+const HERE = [...LOCAL_IDS.filter(id => LOCALS[id].isle === MAP_ID), ...MORE_IDS.filter(id => MORE[id].isles.includes(MAP_ID))];
+const listOf = id => SPECIES[id].isle ? LOCAL_IDS : SPECIES[id].isles ? MORE_IDS : IDS;
 export { aBird } from './lens.js';
 export const LIST_SET = 15;       // caps for the whole life list
 export const HEARD_PAY = 1;       // caps for the first of a kind heard (seen pays its own)
@@ -148,14 +202,17 @@ function heights() {
   }
   return lowHigh = [lo, hi];
 }
+// Which of the map's waters are the sea (fishing.js isSea), by their place in WATERS.
+let seas = null;
+const salty = (x, z) => { seas ??= new Set(BODIES.filter(b => b.fish === 'sea').flatMap(b => b.pieces.map(p => p.i))); return seas.has(world.waterAt(x, z)); };
 const water = s => s === 'water' || s === 'ice', DRY = /desert|slab|mesa|redrock/i;
 export function habitat(x, z) {
   const [lo, hi] = heights(), h = world.height(x, z);
-  let wet = 0, big = 0, trees = 0;
+  let wet = 0, big = 0, trees = 0, salt = 0;
   for (let a = 0; a < 8; a++) {
     const c = Math.cos(a * 0.785), s = Math.sin(a * 0.785);
     if (water(world.surfaceAt(x + c * 14, z + s * 14))) wet++;
-    if (water(world.surfaceAt(x + c * 45, z + s * 45))) big++;
+    if (water(world.surfaceAt(x + c * 45, z + s * 45))) { big++; if (salty(x + c * 45, z + s * 45)) salt++; }
     if (world.woodsAt(x + c * 22, z + s * 22)) trees++;
   }
   const woods = world.woodsAt(x, z) ? 1 : 0, open = world.openAt(x, z) ? 1 : 0, surface = world.surfaceAt(x, z);
@@ -165,7 +222,7 @@ export function habitat(x, z) {
     meadow: open && !woods ? 1 - trees / 10 : surface === 'grass' ? 0.6 : 0,
     town: surface === 'road' || surface === 'paved' ? 0.6 : 0,
     water: Math.min(1, wet / 3),
-    big: big >= 5 ? 1 : 0,
+    big: big >= 5 ? 1 : 0, salt: big ? salt / big : 0,
     high: hi - lo > 60 ? Math.max(0, (h - lo) / (hi - lo) - 0.6) * 2.5 : 0,
     rock: surface === 'rock' ? 1 : 0,
     desert: DRY.test(biomeOf(x, z, h)?.n ?? '') && !wet ? 1 : 0,
@@ -176,6 +233,7 @@ export function kindsAt(x, z, month, dark = 0, hab = habitat(x, z)) {
   const out = [];
   for (const id of [...IDS, ...HERE]) {
     const sp = SPECIES[id];
+    if ((sp.salt && !(hab.salt > 0.5)) || (sp.fresh && hab.salt > 0.5)) continue;
     let w = 0;
     for (const k in sp.where) w += sp.where[k] * (hab[k] ?? 0);
     w *= about(sp, month) * (sp.night ? (dark > 0.6 ? 3 : 0) : Math.max(0, 1 - 1.15 * dark));
@@ -235,6 +293,7 @@ const perchable = p => { const g = world.height(p.x, p.z); return p.y > g - 0.1 
 // ---- The birds round the eye ----
 // A few at a time (N), within ROOM metres of where you are; one that falls behind is moved ahead to somewhere that suits its kind.
 // step() returns what happened this frame: [{ sing: bird }, { flush: bird }].
+const DROP = 4.6;   // s an osprey takes over a dive, from the top to the top
 export const N = 12, ROOM = 75, PAIR = 2;   // PAIR: the most of an island's own bird about at once
 // Dry ground at the water's edge near (x, z), or null: for a heron or a puffin to stand on.
 function bank(x, z, r = 34) {
@@ -245,24 +304,55 @@ function bank(x, z, r = 34) {
   }
   return null;
 }
+// Open water near (x, z) for a bird to swim on, or null: not frozen, and `room` metres of it all round.
+const level = (x, z) => { const i = world.waterAt(x, z); return i < 0 ? null : world.WATERS[i].y; };
+const open = (x, z, room) => { for (let k = 0; k < 6; k++) if (world.surfaceAt(x + Math.sin(k * 1.047) * room, z + Math.cos(k * 1.047) * room) !== 'water') return false; return world.surfaceAt(x, z) === 'water' && level(x, z) != null; };
+const wetFor = (sp, x, z) => open(x, z, sp.under ? 5 : 2) && !(sp.fresh && salty(x, z)) && !(sp.salt && !salty(x, z));
+function afloat(sp, x, z, r = 36) {
+  for (let d = 0; d <= r; d += 4) for (let i = 0; i < 8; i++) {
+    const a = i * 0.785 + d, px = x + Math.sin(a) * d, pz = z + Math.cos(a) * d;
+    if (Math.abs(px) < world.HALF - 12 && Math.abs(pz) < world.HALF - 12 && wetFor(sp, px, pz)) return [px, pz];
+  }
+  return null;
+}
+// Where a swallow is on its loop (a figure of eight) at a: [x, z], and whether all of it is clear of trees and walls.
+const loop = (b, a) => [b.cx + Math.sin(a) * b.r, b.cz + Math.sin(a * 2) * b.r * 0.55];
+const clearLoop = b => { for (let a = 0; a < 6.28; a += 0.03) { const [x, z] = loop(b, a);   // a wing's room each way, so a thin post between two looks is not missed
+  if (world.woodsAt(x, z) || world.blocked(x, z) || world.blocked(x + 0.35, z + 0.35) || world.blocked(x - 0.35, z - 0.35) || world.blocked(x + 0.35, z - 0.35) || world.blocked(x - 0.35, z + 0.35)) return false; } return true; };
+const over = (x, z) => Math.max(world.height(x, z), level(x, z) ?? -Infinity);
 export function createBirds({ rnd = Math.random, n = N } = {}) {
-  const birds = [];
+  const birds = [], HALF = Math.floor(n / 2), farther = b => birds.filter(q => q.on && q !== b && q.sp?.isles).length;
   let wait = 0;
   // A spot for a new bird 20-60 m from (x, z), ahead more often than behind: its kind, how it sits and where.
-  function place(b, x, z, heading, month, dark, far = true) {
+  function place(b, x, z, heading, month, dark, off = true) {
     for (let tries = 0; tries < 6; tries++) {
-      const a = heading + (rnd() - 0.5) * (rnd() < 0.7 ? 2.4 : 6.28), r = far ? 20 + rnd() * 40 : 6 + rnd() * 30;
+      const a = heading + (rnd() - 0.5) * (rnd() < 0.7 ? 2.4 : 6.28), r = off ? 20 + rnd() * 40 : 6 + rnd() * 30;
       const px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r;
       if (Math.abs(px) > world.HALF - 5 || Math.abs(pz) > world.HALF - 5) continue;
-      const soaring = birds.filter(q => q.on && q !== b && q.sp?.soar).length;   // three wheeling overhead at most
-      const kinds = kindsAt(px, pz, month, dark).filter(([id]) => (soaring < 3 || !SPECIES[id].soar) && (!SPECIES[id].isle || birds.filter(q => q.on && q !== b && q.id === id).length < PAIR));
+      const soaring = birds.filter(q => q.on && q !== b && q.sp?.soar && !q.sp.low).length;   // three wheeling overhead at most
+      let kinds = kindsAt(px, pz, month, dark).filter(([id]) => { const q = SPECIES[id], most = q.most ?? (q.isle ? PAIR : 99); return (soaring < 3 || !q.soar || q.low) && birds.filter(o => o.on && o !== b && o.id === id).length < most; });
+      // The farther birds have half the places at most, so that ducks (who always find room) don't crowd out the songbirds, who need a tree; and the island's own bird comes first when there is none about.
+      const far = farther(b) >= HALF;
+      for (const k of kinds) if (SPECIES[k[0]].isles && far) k[1] = 0; else if (SPECIES[k[0]].isle && !birds.some(o => o.on && o !== b && o.id === k[0])) k[1] *= 3;
+      kinds = kinds.filter(([, w]) => w > 0);
       if (!kinds.length) continue;
       const id = pick(kinds, rnd()), sp = SPECIES[id];
-      Object.assign(b, { id, sp, on: true, t: rnd() * 5, sing: 2 + rnd() * 60 / sp.sings, move: 8 + rnd() * 30, fly: null, hop: 0, peck: 0, look: 0, flap: 0, up: 0, dance: 0, run: null, rest: 0 });
+      Object.assign(b, { id, sp, on: true, t: rnd() * 5, sing: 2 + rnd() * 60 / sp.sings, move: 8 + rnd() * 30, fly: null, hop: 0, peck: 0, look: 0, flap: 0, up: 0, dance: 0, run: null, rest: 0, under: 0, plunge: 0, pitch: 0, top: 0, bank: 0 });
+      if (sp.swims) {
+        const at = afloat(sp, px, pz);
+        if (!at) continue;
+        Object.assign(b, { state: 'swim', x: at[0], z: at[1], y: level(at[0], at[1]), yaw: rnd() * 6.28, turn: 0 });
+        return company(b, (x, z) => wetFor(sp, x, z), level);
+      }
+      if (sp.low) {
+        Object.assign(b, { state: 'soar', cx: px, cz: pz, r: 9 + rnd() * 9, a: rnd() * 6.28, dir: 1, x: px, z: pz, y: over(px, pz) + 2 });
+        if (!clearLoop(b)) continue;
+        return b;
+      }
       if (sp.bank) {
         const at = bank(px, pz);
         if (!at) continue;
-        return Object.assign(b, { state: 'ground', x: at[0], z: at[1], y: world.height(at[0], at[1]), yaw: at[2] });
+        return company(Object.assign(b, { state: 'ground', x: at[0], z: at[1], y: world.height(at[0], at[1]), yaw: at[2] }));
       }
       if (sp.soar) {
         const over = water(world.surfaceAt(px, pz)) ? 18 : 25;
@@ -273,7 +363,7 @@ export function createBirds({ rnd = Math.random, n = N } = {}) {
           const m = birds.find(q => q !== b && !q.on), mx = px + 1.7, mz = pz + 0.8;
           if (m && !water(world.surfaceAt(mx, mz))) Object.assign(m, b, { state: 'ground', x: mx, z: mz, y: world.height(mx, mz), yaw: rnd() * 6.28, sing: 20 });
         }
-        return Object.assign(b, { state: 'ground', x: px, z: pz, y: world.height(px, pz), yaw: rnd() * 6.28 });
+        return company(Object.assign(b, { state: 'ground', x: px, z: pz, y: world.height(px, pz), yaw: rnd() * 6.28 }));
       }
       const near = sp.open ? [] : treesNear(px, pz, 14);
       if (!near.length) {
@@ -282,9 +372,25 @@ export function createBirds({ rnd = Math.random, n = N } = {}) {
       }
       const p = perchOn(near[Math.floor(rnd() * near.length)], Math.floor(rnd() * 6), !!sp.trunk);
       if (!perchable(p)) continue;
-      return Object.assign(b, { state: 'perch', ...p });
+      return company(Object.assign(b, { state: 'perch', ...p }), null, null, near);
     }
     b.on = false;
+    return b;
+  }
+  // The rest of a party (`mates`), put down with it in whatever places are free: beside it, or on other limbs round about.
+  function company(b, ok = (x, z) => !water(world.surfaceAt(x, z)) && !world.blocked(x, z), floor = world.height, trees = null) {
+    const sp = b.sp;
+    let left = Math.min(Math.min(sp.mates ?? 1, sp.most ?? 9) - birds.filter(q => q.on && q.id === b.id).length, HALF - farther(null));
+    for (const m of birds) {
+      if (left <= 0) break;
+      if (m === b || m.on) continue;
+      const a = rnd() * 6.28, d = 0.8 + rnd() * 2.6, x = b.x + Math.sin(a) * d, z = b.z + Math.cos(a) * d;
+      const at = trees ? perchOn(trees[Math.floor(rnd() * trees.length)], Math.floor(rnd() * 6)) : { x, z, y: 0, yaw: b.yaw + (rnd() - 0.5) * 1.6 };
+      if (trees ? !perchable(at) || birds.some(q => q.on && Math.hypot(q.x - at.x, q.z - at.z) < 0.3) : !ok(x, z)) continue;
+      if (!trees) at.y = floor(x, z);
+      Object.assign(m, b, at, { t: rnd() * 5, sing: 5 + rnd() * 60 / sp.sings, move: b.move + rnd() * 6, look: rnd(), hop: rnd() });
+      left--;
+    }
     return b;
   }
   // Off to somewhere new: a perch 12-40 m away, away from what scared it (ax, az), or down onto the ground.
@@ -294,6 +400,7 @@ export function createBirds({ rnd = Math.random, n = N } = {}) {
     for (let tries = 0; tries < 5 && !to; tries++) {
       const a = away + (rnd() - 0.5) * 1.8, r = 12 + rnd() * 28, px = b.x + Math.sin(a) * r, pz = b.z + Math.cos(a) * r;
       if (Math.abs(px) > world.HALF - 5 || Math.abs(pz) > world.HALF - 5) continue;
+      if (b.sp.swims) { const at = afloat(b.sp, px, pz, 16); if (at) { to = { x: at[0], y: level(at[0], at[1]), z: at[1], yaw: a, state: 'swim' }; break; } continue; }
       if (b.sp.bank) { const at = bank(px, pz, 20); if (at) { to = { x: at[0], y: world.height(at[0], at[1]), z: at[1], yaw: at[2], state: 'ground' }; break; } continue; }
       if ((ax == null || b.sp.open) && b.sp.ground > rnd() && !water(world.surfaceAt(px, pz))) { to = { x: px, y: world.height(px, pz), z: pz, yaw: a, state: 'ground' }; break; }
       const near = b.sp.open ? [] : treesNear(px, pz, 10);
@@ -321,10 +428,55 @@ export function createBirds({ rnd = Math.random, n = N } = {}) {
       for (const b of birds) {
         if (!b.on) continue;
         b.t += dt;
-        if (b.state === 'soar') {                // wheeling: a slow circle, drifting
+        if (b.state === 'swim') {                // on the water: paddles about, tips up or dives, turns back from the bank
+          const here = level(b.x, b.z);
+          if (here == null || world.surfaceAt(b.x, b.z) !== 'water') { b.on = false; continue; }   // frozen, or the tide has gone out
+          b.y = here; b.flap = 0; b.bank = 0;
+          if ((b.look -= dt) <= 0) { b.look = 1.5 + rnd() * 3; b.turn = (rnd() - 0.5) * 1.2; b.veer = (rnd() - 0.5) * 0.7; }
+          b.yaw += (b.veer ?? 0) * dt;
+          const v = b.under > 0 ? 1.5 : 0.28, ahead = v * dt + 1.2, nx = b.x + Math.sin(b.yaw), nz = b.z + Math.cos(b.yaw);
+          if (open(b.x + (nx - b.x) * ahead, b.z + (nz - b.z) * ahead, 0.8)) { b.x += Math.sin(b.yaw) * v * dt; b.z += Math.cos(b.yaw) * v * dt; }
+          else b.yaw += dt * (b.under > 0 ? 3 : 1.4) * ((b.veer ?? 0) < 0 ? -1 : 1);
+          b.y = level(b.x, b.z) ?? b.y;
+          if (b.under > 0) { if ((b.under -= dt) <= 0) { b.under = 0; ev.push({ dip: b }); } }
+          else if ((b.hop -= dt) <= 0) { b.hop = 9 + rnd() * 20; if (b.sp.under) { b.under = 6 + rnd() * 9; ev.push({ dip: b }); } else b.peck = 3; }
+          b.peck = Math.max(0, b.peck - dt);
+          if (!b.under && (b.sing -= dt) <= 0) { b.sing = (8 + rnd() * 50) / b.sp.sings / (b.sp.dusk ? 1 + 2 * Math.max(0, 1 - Math.abs(dark - 0.4) * 3) : 1); ev.push({ sing: b }); }
+          for (const t of b.under ? [] : threats) if (Math.hypot(t.x - b.x, t.z - b.z) < (t.v > 1.5 ? b.sp.shy : b.sp.shy * 0.35)) {
+            if (b.sp.under) { b.under = 8 + rnd() * 6; b.yaw = Math.atan2(b.x - t.x, b.z - t.z); ev.push({ dip: b }); } else { b.peck = 0; flyOff(b, t.x, t.z, month); }
+            ev.push({ flush: b }); break;
+          }
+        } else if (b.sp.low && b.state === 'soar') {   // a swallow: figures of eight close over the field or the water
+          const [px, pz] = loop(b, b.a);
+          b.a += dt * 8.5 / (b.r * (0.75 + 0.5 * Math.abs(Math.cos(b.a))));
+          [b.x, b.z] = loop(b, b.a);
+          const to = Math.atan2(b.x - px, b.z - pz), by = Math.atan2(Math.sin(to - b.yaw), Math.cos(to - b.yaw));
+          b.yaw = to; b.bank = (b.bank ?? 0) + (Math.max(-0.9, Math.min(0.9, -by / Math.max(dt, 1e-3) * 0.35)) - (b.bank ?? 0)) * Math.min(1, dt * 6);
+          b.y += (over(b.x, b.z) + 1.5 + 1.3 * (1 + Math.sin(b.t * 0.7)) - b.y) * Math.min(1, dt * 5);
+          b.y = Math.max(b.y, over(b.x, b.z) + 0.7);
+          b.flap = Math.sin(b.t * 2.3) > -0.2 ? b.t * 24 : 0.4;
+          if ((b.sing -= dt) <= 0) { b.sing = (8 + rnd() * 50) / b.sp.sings; ev.push({ sing: b }); }
+        } else if (b.state === 'soar') {                // wheeling: a slow circle, drifting
           b.a += b.dir * dt * 9 / b.r;
           b.x = b.cx + Math.sin(b.a) * b.r; b.z = b.cz + Math.cos(b.a) * b.r;
           b.yaw = b.a + b.dir * Math.PI / 2; b.bank = b.dir * 0.35; b.flap = (b.t % 6) < 1.2 ? b.t * 14 : 0.4;
+          if (!b.plunge) b.y = Math.max(b.y, over(b.x, b.z) + 5);     // up and over a hill in the way
+          if (b.sp.isles) {                      // the ones above only call when they fly off; these call as they go round
+            if (!b.plunge) b.top = b.y;
+            if ((b.sing -= dt) <= 0) { b.sing = (8 + rnd() * 50) / b.sp.sings; ev.push({ sing: b }); }
+          }
+          if (b.sp.plunges) {                    // over water, down onto a fish and up again, shaking it off
+            if (b.plunge > 0) {
+              const k = 1 - (b.plunge -= dt) / DROP, was = b.wetted;
+              b.y = b.at + (b.top - b.at) * (k < 0.35 ? 1 - (k / 0.35) ** 2 : Math.max(0, (k - 0.42) / 0.58) ** 1.3); b.pitch = k < 0.35 ? 1.1 * Math.min(1, k * 8) : 0; b.bank = 0;
+              b.x = b.dx + Math.sin(b.a) * b.r * 0.15; b.z = b.dz + Math.cos(b.a) * b.r * 0.15; b.flap = k < 0.35 ? 0.4 : b.t * 16;
+              if (k >= 0.35 && !was) { b.wetted = true; ev.push({ dip: b, big: true }); }
+              if (b.plunge <= 0) { b.plunge = 0; b.pitch = 0; b.y = b.top; b.cx = b.x - Math.sin(b.a) * b.r; b.cz = b.z - Math.cos(b.a) * b.r; b.move = 25 + rnd() * 40; }
+            } else if ((b.move -= dt) <= 0) {
+              b.move = 4;
+              if (open(b.x, b.z, 4) && b.r * 0.15 < 7) { b.plunge = DROP; b.wetted = false; b.dx = b.x - Math.sin(b.a) * b.r * 0.15; b.dz = b.z - Math.cos(b.a) * b.r * 0.15; b.at = level(b.x, b.z) + 0.1; }
+            }
+          }
         } else if (b.state === 'fly') {           // a bounding arc: flaps in bursts, the wings folded between
           const f = b.fly, k = Math.min(1, (f.t += dt) / f.len), e = k * k * (3 - 2 * k);
           b.x = f.from[0] + (f.to.x - f.from[0]) * e; b.z = f.from[2] + (f.to.z - f.from[2]) * e;
@@ -384,11 +536,33 @@ export function createBirds({ rnd = Math.random, n = N } = {}) {
       }
       return ev;
     },
+    // A squeaker twisted at (x, z) (fieldkit.js): up to three of those near enough to hear come to a branch, or the ground, a few metres off to see what it is. How many did.
+    call(x, z) {
+      let n = 0;
+      for (const b of birds.filter(q => q.on && (q.state === 'perch' || q.state === 'ground') && !q.sp.bank && !q.sp.soar).map(q => [Math.hypot(q.x - x, q.z - z), q]).filter(([d]) => d > 11 && d < 70).sort((p, q) => p[0] - q[0]).map(q => q[1])) {
+        const from = Math.atan2(b.x - x, b.z - z);
+        let to = null;
+        for (let k = 0; k < 10 && !to; k++) {
+          const a = from + (k % 2 ? 1 : -1) * k * 0.12, r = 5.5 + (k % 3) * 1.6, px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r;
+          const near = b.sp.open ? [] : treesNear(px, pz, 4), p = near.length && perchOn(near[k % near.length], k % 6, !!b.sp.trunk);
+          if (p && perchable(p) && Math.hypot(p.x - x, p.z - z) > 3) to = { ...p, state: 'perch' };
+          else if (k > 5 && !b.sp.trunk && !water(world.surfaceAt(px, pz)) && !world.blocked(px, pz)) to = { x: px, y: world.height(px, pz), z: pz, yaw: a + Math.PI, state: 'ground' };
+        }
+        if (!to) continue;
+        const d = Math.hypot(to.x - b.x, to.z - b.z);
+        b.fly = { from: [b.x, b.y, b.z], to, t: 0, len: Math.max(0.6, d / 8), arc: 1.5 + d * 0.12 };
+        b.state = 'fly'; b.yaw = Math.atan2(to.x - b.x, to.z - b.z); b.move = 20 + 10 * n; b.hop = 1;
+        if (++n >= 3) break;
+      }
+      return n;
+    },
     // A bird to the eye, for checks: drop it right here (id, state).
     put(id, x, z, state = 'ground', i = 0) {
       while (birds.length < n) birds.push({ on: false });
       const b = birds[i], sp = SPECIES[id];
-      Object.assign(b, { id, sp, on: true, t: 0, sing: 99, move: 99, hop: 99, peck: 0, look: 0, flap: 0, up: 0, dance: 0, run: null, rest: 0, state, x, z, y: world.height(x, z), yaw: 0, fly: null });
+      Object.assign(b, { id, sp, on: true, t: 0, sing: 99, move: 99, hop: 99, peck: 0, look: 0, flap: 0, up: 0, dance: 0, run: null, rest: 0, under: 0, plunge: 0, top: 0, state, x, z, y: world.height(x, z), yaw: 0, fly: null });
+      if (state === 'swim') b.y = level(x, z);
+      if (state === 'soar') Object.assign(b, { cx: x, cz: z, r: 14, a: 0, dir: 1, y: over(x, z) + (sp.low ? 2 : 18) });
       return b;
     },
   };
@@ -404,11 +578,12 @@ export function logBird(state, id, how, map) {
   const first = !e.seen && !e.heard;
   e[how] = { t: Math.round(state.odo ?? 0), map };
   let pay = how === 'seen' ? SPECIES[id].pay : first ? HEARD_PAY : 0;
-  const own = !!SPECIES[id].isle, done = first && (own ? LOCAL_IDS : IDS).every(k => list[k]?.seen || list[k]?.heard);
-  if (done) pay += own ? LOCAL_SET : LIST_SET;
+  const list0 = listOf(id), done = first && list0.every(k => list[k]?.seen || list[k]?.heard);
+  if (done) pay += list0 === IDS ? LIST_SET : list0 === LOCAL_IDS ? LOCAL_SET : MORE_SET;
   return { pay, first, done };
 }
-export const localCount = state => LOCAL_IDS.filter(k => lifeList(state)[k]?.seen || lifeList(state)[k]?.heard).length;
+const countOf = (state, ids) => ids.filter(k => lifeList(state)[k]?.seen || lifeList(state)[k]?.heard).length;
+export const localCount = state => countOf(state, LOCAL_IDS), moreCount = state => countOf(state, MORE_IDS);
 // Where the count stands after bird id: "(12/17)", or for an island's own, which island and how many of those.
-export const tally = (state, id) => SPECIES[id].isle ? `(only on ${MAPS[SPECIES[id].isle].name}; ${localCount(state)}/${LOCAL_IDS.length} islands' own birds)` : `(${listCount(state)}/${IDS.length})`;
+export const tally = (state, id) => SPECIES[id].isle ? `(only on ${MAPS[SPECIES[id].isle].name}; ${localCount(state)}/${LOCAL_IDS.length} islands' own birds)` : SPECIES[id].isles ? `(${moreCount(state)}/${MORE_IDS.length} of the farther birds)` : `(${listCount(state)}/${IDS.length})`;
 export const listCount = state => IDS.filter(k => lifeList(state)[k]?.seen || lifeList(state)[k]?.heard).length;
