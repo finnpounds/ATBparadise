@@ -14,6 +14,10 @@ import { drawDiscs } from './discMesh.js';
 import { drawDama } from './damaMesh.js';
 import { DAMA } from './damaspots.js';
 import { drawShots } from './shotMesh.js';
+import { drawBeach } from './beachMesh.js';
+import { BEACH } from './beachspots.js';
+import { drawCamps } from './campMesh.js';
+import { CAMPS } from './campspots.js';
 import { SHOTS } from './shotspots.js';
 import { HOLES, COURSE_PAR, COURSES, COURSE, useCourse, scoresOf, RANGE, WILD_RANGES, TARGETS, KENDAMA, TABLES, LOST, GOLF_SITES, viewAt, setUpCans } from './venues.js';
 import { BALL_R, METER_SWEEP, heightAt, baseAt, inside, ballAt, ballY, moving, lookFrom, hit as putt, roll } from './minigolf.js';
@@ -158,6 +162,8 @@ export function createActivities({ myGear = () => [], glowcap = null, bagIs = ()
   const discs = drawDiscs(COURSES, world, under);
   const dama = drawDama(world); if (dama) discs.push(dama);   // and the kendama spot, lit and snowed on with them (damaMesh.js)
   discs.push(...drawShots([...SHOTS.stands, SHOTS.range].filter(Boolean), world));               // and the shooting stands' scenes (shotMesh.js)
+  const beach = drawBeach(world); if (beach) discs.push(beach);                                    // and the swimming beach (beachMesh.js)
+  discs.push(...drawCamps(CAMPS.list));                                                            // and what stands at the camps (campMesh.js)
   for (const q of discs) scene.add(q.group);
 
 
@@ -4787,6 +4793,7 @@ export function createActivities({ myGear = () => [], glowcap = null, bagIs = ()
   // ---- Swimming, and the rope swings (swim.js, swimMesh.js; Finn, 2026-12-21: swimming holes with a rope swing). Walk out of
   // your depth and you swim; at a hole △ or E takes the rope, ✕ or Space lets go, and the stick turns you over in the air. ----
   const waterTemp = (x, z) => tempOf(pieceAt(x, z)?.body.kind ?? 'lake', state.year);
+  if (BEACH.spot) BEACH.spot.hub.warm = () => waterTemp(...BEACH.spot.at(0, 8)) >= 12;            // nobody lies about on the bank once the water is cold
   let swimT = 0, strokeWas = 0;
   function swimming(dt, walked) {
     const p = me.position, on = upAt === null && !walker.air && !vault && deep(p.x, p.z), o = meDo;      // (a boat's deck is over deep water, and so are you until you land in it)
@@ -5365,6 +5372,9 @@ export function createActivities({ myGear = () => [], glowcap = null, bagIs = ()
   // Benches: the ones at the summits' viewpoints (viewpoints.js) and any that is a sight. On foot, △ or E sits down on it, looking
   // where it looks.
   const BENCH_Y = 0.56, BENCH_OUT = 0.13, BENCHES = [...VIEWS, ...DRAWS.flatMap(D => D.benches), ...STREET.benches.map(([x, z, a]) => ({ x, z, a, n: 'the street' })), ...(world.SIGHTS || []).filter(s => s.k === 'bench' || s.k === 'liftchairs')];
+  if (DAMA.spot) BENCHES.push(...DAMA.spot.seats.map(s => ({ x: s.x, z: s.z, a: s.a, y: s.y + 0.4, n: DAMA.spot.title })));      // the benches round the kendama ring, and the chairs on the beach
+  if (BEACH.spot) BENCHES.push(...BEACH.spot.seats.map(s => ({ ...s, n: BEACH.spot.title })));
+  BENCHES.push(...CAMPS.list.flatMap(c => c.seats));
   const benchBy = (x, z) => BENCHES.find(s => Math.hypot(s.x - x, s.z - z) < 2) || window.ownTown?.seatBy(x, z) || window.lastChair?.seatBy(x, z) || null;     // (or a seat of our own buildings: ownBuildings.js, with its height)
   function sitOnBench(b) {
     if (mode?.kind !== 'foot' || mode.seat) return;

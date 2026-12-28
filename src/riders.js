@@ -612,6 +612,7 @@ const sin = Math.sin(r.heading), cos = Math.cos(r.heading);
       return false;
     };
     if (a.leaving) {
+      if (a.out) { if (!walkTo(a.via)) return; a.out = false; }                          // back along the dock first
       if (!a.mount && !walkTo(beside, 0.03)) return;   // right up to it, or getting on starts with a jump
       a.mount = (a.mount ?? 0) + dt / 0.7;
       if (a.mount < 1) return;
@@ -631,6 +632,7 @@ const sin = Math.sin(r.heading), cos = Math.cos(r.heading);
       a.roll = true; a.lost = 0;
       return;
     }
+    if (a.via && !a.out) { if (!walkTo(a.via)) return; a.out = true; }                   // out on a dock: by its foot, not over the water (beachspots.js)
     if (!walkTo(spot)) return;
     const aim = a.venue === 'disc' ? COURSES[0].holes[a.spot].basket : a.venue === 'range' ? [RANGE.cans[0][0], RANGE.cans[0][2]]
       : a.ring != null ? [DAMA.spot.x, DAMA.spot.z] : a.venue === 'kendama' ? [KENDAMA.x + Math.sin(KENDAMA.facing), KENDAMA.z + Math.cos(KENDAMA.facing)] : null;
@@ -688,7 +690,7 @@ const sin = Math.sin(r.heading), cos = Math.cos(r.heading);
     Object.assign(r, { v: 0, lean: 0, goal: null, broken: null, pedalling: false });
     // Not `joined` (that is for a game with you, and ends with it): hangouts.js says when they go (leave).
     r.at = { venue: 'hang', hub: spot.hub, standI: spot.standI, bikeI: spot.bikeI, spot: 0, t: 0, left: Infinity, walk: roll ? [r.x, r.z] : [...spot.bike], bike: [...spot.bike], roll, off: 0,
-      heading: spot.heading, facing: spot.facing, face: spot.facing, stand: spot.stand, joined: false, snap: true, lie: spot.lie, dance: spot.dance };
+      heading: spot.heading, facing: spot.facing, face: spot.facing, stand: spot.stand, via: spot.via, joined: false, snap: true, lie: spot.lie, dance: spot.dance };
   }
   // A race (quests.js, Kai's hill climb): r rides pts ([[x, z, surface]...]) flat out on `wkg` watts a kilo, with no thought for you;
   // side: metres to the left of the path's middle, from: the same as they line up, before they close in. Waits at the start until go(). At the end they stop there, off the bike, and wait (at), till let go with leave().
