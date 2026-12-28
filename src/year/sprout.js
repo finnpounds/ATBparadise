@@ -33,7 +33,7 @@ export function* sprout(D, { hush, keep, part }) {
   while (part === 'dusk' && !noted('tree')) yield* S.wait(1);
   yield* S.wait(FIRST); yield* hush();
   let still = 0, told = 1e9, look = false, off = null, asking = false;
-  const alone = () => { if (asking) return true; asking = true; const n = D.offered(b.x, b.z).length; asking = false; return n < 2; };      // anything else to do here goes first: the wheel can wait
+  const alone = () => { if (asking) return true; asking = true; const n = D.offered(b.x, b.z).length; asking = false; return n < 2 && S.quiet; };      // anybody with something to say goes first: the wheel can wait
   const riding = () => { const m = D.me(); return Math.hypot(m.x - b.x, m.z - b.z) < 0.4 && b.grounded && !b.looped && !b.crashed; };
   while (!look) {
     const dt = yield; told += dt; still = riding() && Math.hypot(b.vx, b.vz) < 0.5 && SOFT.includes(surfaceAt(b.x, b.z)) ? still + dt : 0;
