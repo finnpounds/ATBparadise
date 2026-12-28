@@ -31,6 +31,7 @@ export const YEAR = [
   { id: 'twice', name: 'Standing Water, chapter six', kind: 'world', load: () => import('./twice.js'), cover: cover('6', 'Twice') },
   { id: 'hub', name: 'Two peas', kind: 'set', play: async how => (await import('./train.js')).playTrain('hub', how) },
   { id: 'fair', name: 'The fair', kind: 'world', load: () => import('./fair.js'), cover: cover('', '') },
+  { id: 'low', name: 'Old Chainstay', kind: 'world', load: () => import('./low.js'), cover: cover('', '') },
 ];
 // Every step, with its name for watching it again.
 export const YEAR_STEPS = {
@@ -61,5 +62,6 @@ export const YEAR_STEPS = {
   twice: [['dry', 'Five weeks'], ['round', 'Twice round'], ['peas', 'Peas'], ['kettle', 'The list']],
   hub: [['peas', 'Two peas']],
   fair: [['axle', 'No fair'], ['towns', 'Three towns'], ['ball', 'All together'], ['storm', 'The night it came down'], ['before', 'The whole fair'], ['home', 'Before they dry'], ['lift', 'The 4:10'], ['down', 'The long road'], ['after']],
+  low: [['stilts', 'Thirteen feet up']],
 };
 export const YEAR_WRITES = { tree: [['dusk', 'tree']], lamps: [['dusk', 'lamps']], bridge: [['dusk', 'yours']], lift: [['day', 'lift']], signal: [['day', 'signal']], mo: [['day', 'round'], ['day', 'rest']], walt: [['day', 'round'], ['day', 'rest']], moTold: [['day', 'round'], ['day', 'rest']], waltTold: [['day', 'round'], ['day', 'rest']], gondola: [['wren', 'ride']], ferris: [['wren', 'fire']], drawn: [['bridge', 'midnight']], lifts: [['slope', 'lifts']] };
