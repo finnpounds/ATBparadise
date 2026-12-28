@@ -43,5 +43,7 @@ Frames of our own. Only with `?brands` in the address until Finn says otherwise,
     measure is Thistledown: "the thistledown frames look really good" (lugs, `slim` 0.88, cream panels, long stays).
   - **What must not break**: ids, wheel size, brakes, axle spacing and steerer are as they were, and every tire and rim that went on a frame before still goes on (about 30,000 pairs compared, old against new, 2026-12-28). A bike somebody
     owns looks and rides differently; it does not come apart.
-  - **A guess, unfelt**: every angle and length. They change how these frames ride, all in the middle of what was there before.
+  - **Each steers as it did**: the first redraw made a third of them quicker or calmer, and the starting bike (the Cordillera) twitchy. `redraw` now keeps every frame's trail and lets the head angle follow the new fork, with at most 10 mm more
+    rake than before (Thistledown's keep their long curve). Two of 104 steer more than a tenth differently, both Thistledowns, a little calmer. check.mjs's test loop is what caught it.
+  - **A guess, unfelt**: the lengths. Longer stays climb and turn a little differently.
   - Cargo bikes, 20" bikes and the iced-out one keep their old geometry, with new paint. The two-maker frames (`COLLABS` in brands.js) are copies of the new ones.
