@@ -1885,7 +1885,8 @@ export function saddle(part, M) {
   };
   const sag = z => leather ? stretch(z) : (z < -0.03 ? (0.03 + z) ** 2 * kick * 9.5 : 0) - (z > 0.05 ? (z - 0.05) ** 2 * 0.95 : 0) - scoop * Math.max(0, 1 - ((z - 0.01) / 0.095) ** 2) ** 2;      // a padded one's tail kicks up and its nose dips
   const stretch = z => { const t = (z + 0.127) / 0.275; return -0.009 * Math.sin(Math.PI * Math.min(1, t * 1.05)) - 0.012 * Math.max(0, t - 0.86) / 0.14; };
-  const hem = z => { if (!leather) return (look.thin ? 0.019 : 0.0235) * deep - 0.004 * Math.max(0, z) / 0.14; const t = (z + 0.127) / 0.275; return 0.018 + 0.018 * Math.sin(Math.PI * Math.min(1, Math.max(0, (t - 0.12) / 0.86))) ** 0.8; };
+  const hem = z => { if (!leather) return (look.thin ? 0.019 : 0.0235) * deep - 0.004 * Math.max(0, z) / 0.14; const t = (z + 0.127) / 0.275; const full = 0.018 + 0.018 * deep * Math.sin(Math.PI * Math.min(1, Math.max(0, (t - 0.12) / 0.86))) ** 0.8;
+    return look.cut ? full - look.cut * Math.max(0, Math.sin(Math.PI * Math.min(1, Math.max(0, (t - 0.3) / 0.56)))) ** 1.4 : full; };     // cut: how much of the skirt is trimmed away by the thighs (m)
   // How high the hide is at a point, for the rivets that sit on it.
   const onHide = (x, z) => sag(z) - (1 - Math.cos(Math.asin(Math.min(0.98, Math.abs(x) / wide(z))))) * Math.min(0.011, wide(z) * 0.45);
   {
@@ -1916,6 +1917,10 @@ export function saddle(part, M) {
   }
   const lift = z => sag(z);
   houseOf(part)?.saddle?.(g, { M, part, onHide, wide });
+  if (look.laced && FINE) for (let i = 0; i < 5; i++) {          // the skirts drawn in under the frame with a cord
+    const z = -0.03 + i * 0.022, side = (e, q) => v(e * wide(q) * 0.9, sag(q) - Math.min(0.011, wide(q) * 0.45) - hem(q) + 0.004, q);
+    put(g, new THREE.TubeGeometry(new THREE.LineCurve3(side(-1, z), side(1, z + 0.011)), 1, 0.0011, 5), M(look.laced)); for (const [e, q] of [[-1, z], [1, z + 0.011]]) ball(g, M(COPPER), 0.0022, side(e * 1.105, q).toArray(), 6);
+  }
   if (touch) touchSaddle(g, touch, { M, part, wide, skin: (x, z) => {                // the cover as lofted above, rolled ends and all
     const near = leather ? 0 : Math.min(1, Math.max(0, 1 - Math.min(z + 0.1265, 0.1475 - z) / 0.016)), w2 = wide(z);
     return sag(z) - (1 - Math.sqrt(1 - near * near)) * hem(z) * 0.5 - (1 - Math.sqrt(1 - Math.min(0.98, Math.abs(x) / w2) ** 2)) * Math.min(leather ? 0.011 : 0.0135, w2 * (leather ? 0.45 : 0.6)) - dent(x, z);
@@ -1946,9 +1951,9 @@ export function saddle(part, M) {
     box(g, frame, [w * 0.5, 0.004, 0.012], [0, -0.022, -0.115]);               // the frame's back bridge under it
     put(g, new THREE.CylinderGeometry(0.004, 0.004, 0.03, 6), steel, [0, -0.026, 0.12], [Math.PI / 2, 0, 0]);   // nose tension bolt
     if (look.rivets) {
-      const rm = M(look.rivets === 'steel' ? 0xd8dbe0 : COPPER), r = look.rivets === 'big' ? 0.0055 : 0.0032;
-      for (let k = -2; k <= 2; k++) { const x = k * w * 0.14, z = -0.117 + k * k * 0.0022; ball(g, rm, r, [x, onHide(x, z) + 0.0005, z], FINE ? 12 : 6); };
-      for (const x of [-1, 1]) ball(g, rm, r, [x * 0.009, onHide(0.009, 0.138), 0.138], 6);
+      const flat = look.rivets === 'flat', rm = M(flat || look.rivets === 'steel' ? 0xd8dbe0 : COPPER), r = flat ? 0.0062 : look.rivets === 'big' ? 0.0055 : 0.0032;
+      for (let k = -2; k <= 2; k++) { const x = k * w * 0.14, z = -0.117 + k * k * 0.0022; const o = ball(g, rm, r, [x, onHide(x, z) + 0.0005, z], FINE ? 12 : 6); if (flat) o.scale.y *= 0.3; };
+      for (const x of [-1, 1]) ball(g, rm, flat ? 0.0036 : r, [x * 0.009, onHide(0.009, 0.138), 0.138], 6);
       if (look.rivets === 'big') for (const x of [-1, 1]) ball(g, rm, r, [x * w * 0.4, onHide(w * 0.4, -0.07), -0.07], 6);
     }
     if (look.springs) for (const x of [-1, 1]) {                                 // coil springs at the back

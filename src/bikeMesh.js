@@ -9,7 +9,7 @@ import { dressRider, bone, bone2, joint as bend, clothMaterial, makeOwnHand } fr
 import { makeArmParts, worn } from './ownarm.js';
 import { makeSide, layHand, propMesh, dressProp } from './handheld.js';
 import { iceMaterial, goldMaterial, glitter } from './bling.js';
-import { riderScale, CLOTH } from './apparel.js';
+import { riderScale, clipless, CLOTH } from './apparel.js';
 import { seatpost as seatpostMesh, postHead, dropLever, fender, scoop, bottleCage, framePump, trailer as trailerMesh } from './fitments.js';
 import { barTrim } from './holds.js';
 import { rimHalf, rimDeep, rimWalls, wallOf, stripeLine, crankset, pedal, eyeFace, pedalOut, cassette, rearMech, cageTo, frontMech, chainRun, chainLoop, cogX, lever, roadLever, shifter, grip, brakeSet, PAD_UP, CANTI_WIDE, CENTER_YOKE, CENTER_TIP, saddle as saddleMesh, hub as hubMesh, flangeOf, bar, stem as stemMesh, quillAdapter, headset as headsetMesh, tread, orient, bake, TOOTH, tyreLabels, rotor as rotorMesh, discCaliper, ROTOR_X, frameLook, joint, dropout, lamp, bottleDynamo, seatCollar, skewer, bell as bellMesh, tailLight, wireTail, housingMat, housingTube, fine, isFine, creased, rounded } from './partMesh.js';
@@ -1496,7 +1496,7 @@ function* drawBike(build, { rider = true, who = null, lite = false } = {}) {
   const tails = new Set();
   let headBeam = null; const headLenses = [];
   bike.traverse(o => { if (o.userData.beam) beam = o; if (o.userData.lens) lenses.push(o); if (o.userData.headBeam) headBeam = o; if (o.userData.headLens) headLenses.push(o); if (o.material?.userData?.tailLens) tails.add(o.material); });
-  bike.userData = { L, hauls, k: rk, clips: parts.pedals.look?.pedal === 'clips', slots, housed, decks, layer, kick, kickMount: ks?.mount, perchG: falls ? perch : null, falls, seatDir, beam, lenses, headBeam, headLenses, tails: [...tails], rearWheel, frontWheel, steer, steerF, rod, crank, pedals, limbs, body, dyed, hide: u.hide, torso: u.torso, eye: u.eye, mouth: u.mouth, perch: u.perch, stemCan, onTube, spinF: 0, spinR: 0, stand: 0, level: 0 };
+  bike.userData = { L, hauls, k: rk, setback: parts.pedals.look?.pedal === 'clips' || clipless(parts.pedals) ? 0.112 : 0.088, slots, housed, decks, layer, kick, kickMount: ks?.mount, perchG: falls ? perch : null, falls, seatDir, beam, lenses, headBeam, headLenses, tails: [...tails], rearWheel, frontWheel, steer, steerF, rod, crank, pedals, limbs, body, dyed, hide: u.hide, torso: u.torso, eye: u.eye, mouth: u.mouth, perch: u.perch, stemCan, onTube, spinF: 0, spinR: 0, stand: 0, level: 0 };
   // A part under 6 cm across is about a texel of the sun's shadow map (4.4 cm): its shadow can't be seen, so it isn't drawn
   // into the map. About a fifth of a bike's shadow draw calls.
   bike.updateMatrixWorld(true);
@@ -1799,14 +1799,15 @@ export function poseBike(bike, b, pedalling, dt) {
   u.flick[0] -= dt; u.flick[1] -= dt;
   const joints = [];                            // where each limb's joints went, for the carry (below) to start from
   [-1, 1].forEach((s, i) => {
-    u.pedals[i].rotation.x = -crankAngle;      // keep the pedals level
+    // The heel lifts as the foot comes up behind and is nearly level going down in front; coasting, the foot is level (radians, a guess by eye).
+    const heel = u.limbs ? (1 - u.level) * (0.13 - 0.2 * Math.min(0.45, s * Math.sin(crankAngle))) : 0;
+    u.pedals[i].rotation.x = heel - crankAngle; // the pedals stay under the foot
     if (!u.limbs) return;
     const limb = u.limbs[i];
 
     // Leg: two bones from hip to pedal, knee bent forward.
     const TH = THIGH * u.k, SH = SHIN * u.k, hip = onBody(s * 0.09 * u.k, L.hip[1], L.hip[2]);
-    const foot = v(u.pedals[i].position.x, L.bb[1] + s * CRANK * Math.cos(crankAngle) + 0.05, L.bb[2] + s * CRANK * Math.sin(crankAngle));
-    if (u.clips) foot.z -= 0.112 * u.k;         // in toe clips the ball of the foot is over the axle and the toe in the clip
+    const back = u.setback * u.k, foot = v(u.pedals[i].position.x, L.bb[1] + s * CRANK * Math.cos(crankAngle) + 0.05 * Math.cos(heel) + back * Math.sin(heel), L.bb[2] + s * CRANK * Math.sin(crankAngle) + 0.05 * Math.sin(heel) - back * Math.cos(heel));    // the ankle: so far behind the axle
     if (u.waddle > 0.001) {                    // off the pedal and onto the ground: planted feet slide forward under the bike, then lift and swing back
       const p = u.step + (s > 0 ? Math.PI : 0);
       foot.lerp(v(s * 0.25, 0.04 + 0.08 * Math.max(0, Math.sin(p)), L.bb[2] + 0.12 + 0.17 * Math.cos(p)), u.waddle);
@@ -1823,7 +1824,8 @@ export function poseBike(bike, b, pedalling, dt) {
     bone(limb.thigh, hip, knee);
     bone(limb.shin, knee, foot);
     limb.knee.position.copy(knee);
-    limb.shoe.position.set(foot.x, foot.y - 0.05, foot.z + 0.04);   // the shoe's origin is its sole
+    const lifted = Math.max(u.waddle, fly, can, offFeet, u.offK, s === u.footX ? u.footK : 0), tip = heel * Math.max(0, 1 - (lifted || 0));       // off the pedal it is level again
+    limb.shoe.rotation.x = tip; limb.shoe.position.set(foot.x, foot.y - 0.05 * Math.cos(tip) - 0.04 * Math.sin(tip), foot.z + 0.04 * Math.cos(tip) - 0.05 * Math.sin(tip));   // the shoe's origin is its sole
 
     // Arm: shoulder to the grip, which swings with the bars.
     const gx = s * (L.hand[0] - 0.02), gz = L.hand[2] - L.pivotZ;

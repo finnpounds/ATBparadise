@@ -27,6 +27,11 @@ export const HOLD_PARTS = {
     { by: 'haguruma', id: 'haguruma-banked-saddle', name: 'Banked track saddle', year: 1977, color: 0x1c1c1e, w: 0.132, comfort: 4, look: { saddle: 'banked' }, saves: 60, grade: 2, says: 'Comfortable for four laps. A race is four laps.' },
     { by: 'goodenough', id: 'goodenough-plenty-saddle', name: 'Plenty saddle', year: 2021, color: 0x34363a, w: 0.15, comfort: 6, look: { saddle: 'plenty' }, saves: -30, grade: 0, says: 'The dot is where you sit.' },
     { by: 'violet', id: 'violet-dusk-saddle', name: 'Dusk suede saddle', year: 1994, color: 0x5a35a0, w: 0.138, comfort: 5, look: { saddle: 'dusk' }, saves: 50, grade: 4, says: 'You will know who else has one. It comes off on your shorts.' },
+    { by: 'birchall', id: 'birchall-sandpiper-saddle', name: 'Sandpiper', year: 1937, color: 0xb4702e, w: 0.153, comfort: 7, look: { saddle: 'sandpiper' }, saves: 60, grade: 3, says: 'The sides cut away so that your legs go by. The offcuts were belts for a while.' },
+    { by: 'mirabelle', id: 'mirabelle-grand-col-saddle', name: 'Grand Col', year: 1951, color: 0xc99a5c, w: 0.162, comfort: 9, look: { saddle: 'grandcol' }, saves: -70, grade: 4, says: 'Natural hide, laced underneath. It goes the color of the summers you had.' },
+    { by: 'porch', id: 'porch-homestead-saddle', name: 'Homestead, tooled', year: 2011, color: 0x96562c, w: 0.17, comfort: 9, look: { saddle: 'homestead' }, saves: -60, grade: 4, says: 'She cuts every leaf by hand, and there is a snail on one of them. She will not say which.' },
+    { by: 'belleroute', id: 'belleroute-chestnut-saddle', name: 'Chestnut', year: 2014, color: 0x6e2f1e, w: 0.156, comfort: 8, look: { saddle: 'chestnut' }, grade: 3, says: 'Copper rivets, hammered, one line down the middle to sit straight by.' },
+    { by: 'tsuru', id: 'tsuru-persimmon-saddle', name: 'Persimmon', year: 1974, color: 0x9a3f22, w: 0.158, comfort: 8, look: { saddle: 'persimmon' }, grade: 3, says: 'Dyed with persimmon juice. Stitched by the man who does the drum skins.' },
     // The classic black ones, four for the road and four for the woods.
     { by: 'nonna', id: 'nonna-vigilia-saddle', name: 'Vigilia', year: 1983, color: 0x18181a, w: 0.152, comfort: 7, look: { saddle: 'vigilia' }, saves: -60, grade: 3, says: 'The night before something. Five copper studs, and a lot of foam nobody admits to.' },
     { by: 'nonna', id: 'nonna-tornante-saddle', name: 'Tornante', year: 1987, color: 0x1d1d20, w: 0.142, comfort: 6, look: { saddle: 'tornante' }, saves: 40, grade: 2, says: 'The high tail is for uphill hairpins. You push back on it and it pushes back.' },
@@ -56,6 +61,7 @@ export const HOLD_COLOURS = {
   'haguruma-banked-grips': ['Red', { Red: 0xc23a2b, Blue: 0x2f5fb0, Clear: 0xdfe6e8, Yellow: 0xe2b93b }], 'thistledown-twine-grips': ['Amber', { Amber: 0xc79a5a, Natural: 0xe2d4b0, 'Moss and amber': 0x7a7a42 }],
   'palmreader-long-night-tape': ['Slate', { Slate: 0x4a4f57, Tan: 0xb98a56, Rust: 0xa0522d, 'Pine green': 0x3b5a45 }], 'trailmix-gorp-grips': ['Black', { Black: 0x2c2c30, Gum: 0xb07a45, Purple: 0x5c4a8a }],
   'birchall-wren-saddle': ['Honey', { Honey: 0xa8672c, Black: 0x1c1c1e, Green: 0x2d4a36 }], 'thistledown-meadow-saddle': ['Olive', { Olive: 0x7f8a5c, Slate: 0x5b6570, Rust: 0x9a4f30 }],
+  'birchall-sandpiper-saddle': ['Honey', { Honey: 0xb4702e, Black: 0x1c1c1e, Brown: 0x5b3420 }], 'mirabelle-grand-col-saddle': ['Natural', { Natural: 0xc99a5c, Cork: 0xa5743f, 'Dark brown': 0x3f2a1c }], 'belleroute-chestnut-saddle': ['Chestnut', { Chestnut: 0x6e2f1e, 'Bottle green': 0x26412f, Navy: 0x232f4c }], 'tsuru-persimmon-saddle': ['Persimmon', { Persimmon: 0x9a3f22, Indigo: 0x26355c, Black: 0x1c1c1e }],
   'nonna-merenda-saddle': ['Brown', { Brown: 0x7a4a2a, Cream: 0xe8dcc0, Black: 0x1c1c1e }], 'violet-dusk-saddle': ['Purple', { Purple: 0x5a35a0, Black: 0x1c1c20 }],
   'kite-gull-bar': ['Titanium gray', { 'Titanium gray': 0x9a9ea6, Black: 0x1c1c1e }],
 };

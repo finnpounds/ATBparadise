@@ -98,14 +98,25 @@ const edge = (u, z0 = -0.114, z1 = 0.125, R = 0.024) => { const turn = Array.fro
 const crease = (k, color, ...us) => { for (const u of us) k.strip(k.M(color), edge(u), 0.0008); };
 const quilt = (k, color, z0, z1, d = 0.03) => { const m = k.M(color); for (let c = z0 - 0.12; c < z1 + 0.12; c += d) for (const s of [-1, 1]) { const p = line(-0.66, 0.66, 0, 0, 16).map(([u]) => [u, c + s * u * 0.062]).filter(q => q[1] >= z0 && q[1] <= z1); if (p.length > 2) k.strip(m, p, 0.0008); } k.strip(m, line(-0.68, -0.68, z0, z1), 0.0009); k.strip(m, line(0.68, 0.68, z0, z1), 0.0009); };
 const slotted = (k, lace) => { const n = 14; k.strip(k.M(0x141210), line(0, 0, -0.082, 0.078, n), 0.0062); k.strip(k.M(lace), line(-0.0001, -0.0001, -0.09, -0.083, 2), 0.004); for (let i = 0; i < 7; i++) { const z = -0.072 + i * 0.0235; for (const s of [-1, 1]) k.rope(k.M(lace), [k.at(-0.009 * s, z, 0.0008, true), k.at(0, z + 0.006, 0.0012, true), k.at(0.009 * s, z + 0.012, 0.0008, true)], 0.0011); } };
+const vine = k => {                                        // leaves cut into the hide by hand, up both sides
+  const m = k.M(k.deepen), leaf = (u, z, a, r) => { const p = []; for (let i = 0; i <= 8; i++) { const t = i / 8 * TAU, x = Math.cos(t) * r, y = Math.sin(t) * r * 0.42 * (1 - 0.35 * Math.cos(t)); p.push([(u * 1 + (x * Math.cos(a) - y * Math.sin(a)) / 0.06), z + x * Math.sin(a) + y * Math.cos(a)]); } k.strip(m, p, 0.0005); };
+  for (const s of [-1, 1]) { k.strip(m, Array.from({ length: 25 }, (_, i) => { const t = i / 24; return [s * (0.46 + 0.1 * Math.sin(t * 15)), -0.098 + t * 0.13]; }), 0.0008); for (let i = 0; i < 6; i++) leaf(s * (0.46 + (i % 2 ? 0.2 : -0.19)), -0.088 + i * 0.022, s * (i % 2 ? 0.6 : 2.4) + (s < 0 ? Math.PI : 0) * 0, 0.0085); }
+  for (let i = 0; i < 6; i++) leaf(0.0 + Math.cos(i / 6 * TAU) * 0.1, -0.082 + Math.sin(i / 6 * TAU) * 0.0075, i / 6 * TAU, 0.0068); k.tack(m, 0, -0.082, 0.0026, 0.3);
+};
 export const SADDLES = {
   curate: { ...LEATHER, on: k => { crease(k, 0x2a1c12, 0.8, 0.86); k.badge(BRASS); } },
   slim: { ...LEATHER, rivets: 'steel', on: k => { crease(k, 0x2a1c12, 0.84); k.badge(SILVER); } },
   bishop: { ...LEATHER, rivets: 'big', on: k => { crease(k, 0x8a6a3a, 0.7); k.badge(COPPER); } },
-  kestrel: { ...LEATHER, nose: 0.84, on: k => { for (const s of [-1, 1]) for (let i = 0; i < 3; i++) k.strip(k.M(0x2a1c12), line(s * 0.2, s * 0.84, -0.1 + i * 0.02, -0.056 + i * 0.024), 0.0009); k.badge(COPPER); } },       // a wing's three long feathers
+  kestrel: { ...LEATHER, nose: 0.92, on: k => { for (const s of [-1, 1]) for (let i = 0; i < 3; i++) k.strip(k.M(0x2a1c12), line(s * 0.2, s * 0.84, -0.1 + i * 0.02, -0.056 + i * 0.024), 0.0009); k.badge(COPPER); } },       // a wing's three long feathers
   sprung: { ...LEATHER, springs: true, on: k => { crease(k, 0x2a1c12, 0.8, 0.86); k.badge(BRASS); } },
   magpie: { ...LEATHER, springs: true, on: k => { for (const s of [-1, 1]) k.strip(k.M(CREAM), line(s * 0.86, s * 0.74, -0.095, 0.05), 0.0026); k.badge(SILVER); } },
   wren: { ...LEATHER, nose: 1.12, on: k => { crease(k, CREAM, 0.76); k.badge(BRASS); } },
+  // More leather (Finn, 2026-12-28, 21:41Z: "make sure there are a few  good leather ones"). cut: the skirt trimmed away by the thighs; laced: a cord under it, its color; deep: a longer skirt.
+  sandpiper: { ...LEATHER, nose: 0.92, cut: 0.021, on: k => { crease(k, 0x2a1c12, 0.62); k.badge(BRASS); } },
+  grandcol: { ...LEATHER, rivets: 'flat', deep: 1.35, nose: 1.06, laced: 0xe8dcc0, on: k => { crease(k, 0x6b4424, 0.72, 0.78); k.badge(SILVER); } },
+  homestead: { ...LEATHER, deep: 1.15, on: k => { crease(k, k.deepen, 0.84); vine(k); k.badge(BRASS); } },
+  chestnut: { ...LEATHER, rivets: 'big', nose: 0.96, deep: 1.1, on: k => { k.strip(k.M(k.deepen), line(0, 0, -0.1, 0.12, 18), 0.0008); crease(k, k.deepen, 0.76); k.badge(COPPER); } },
+  persimmon: { ...LEATHER, cut: 0.01, on: k => { for (const s of [-1, 1]) for (let i = 0; i < 26; i++) k.strip(k.M(CREAM), line(s * 0.74, s * 0.74, -0.098 + i * 0.0083, -0.0932 + i * 0.0083, 1), 0.0009); k.badge(BRASS); } },
   galosh: { shape: 'cambium', on: k => { for (let i = -4; i <= 4; i++) k.strip(k.M(k.dark), line(i * 0.17, i * 0.17, -0.112, 0.118, 18), 0.0007); } },
   // Nonna sews hers in diamonds, more of them the slower you mean to go.
   piuma: { ...PAD, thin: true, kick: 0.22, on: k => quilt(k, k.dark, -0.115, -0.045) },
@@ -150,7 +161,7 @@ export function touchSaddle(g, look, { M, part, skin, wide }) {
   const c = part.color ?? BLACK, dim = (c >> 16 & 255) + (c >> 8 & 255) + (c & 255) < 200;
   const at = (u, z, up = 0, metres = false) => { const x = metres ? u : u * wide(z); return new THREE.Vector3(x, skin(x, z) + up, z); };
   const k = {
-    M, at, dark: dim ? shade(c, 1.35) : shade(c, 0.62), accent: part.accent ?? 0xe8562a,
+    M, at, dark: dim ? shade(c, 1.35) : shade(c, 0.62), accent: part.accent ?? 0xe8562a, deepen: dim ? shade(c, 1.35) : shade(c, 0.48),
     strip: (m, pts, half, up = half > 0.004 ? 0.0009 : 0.0005) => {
       const N = half > 0.004 ? 5 : 1, P = pts.map(([u, z]) => at(u, z)), pos = [], idx = [];
       P.forEach((p, i) => { const d = P[Math.min(P.length - 1, i + 1)].clone().sub(P[Math.max(0, i - 1)]), n = new THREE.Vector3(d.z, 0, -d.x).normalize(); for (let j = 0; j <= N; j++) { const s = j / N * 2 - 1; const x = Math.max(-wide(p.z), Math.min(wide(p.z), p.x + n.x * half * s)), z = p.z + n.z * half * s; pos.push(x, skin(x, z) + up, z); } });

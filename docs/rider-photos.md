@@ -2,6 +2,10 @@
 
 What the rider wears and looks like; photo mode, replay, cameras.
 
+- Where the foot is on the pedal (asked of Finn and decided by Claude, 2026-12-28; Finn had only said the stance should be relaxed): the axle used to be right under the ankle. Now, in `poseBike`,
+  the ankle is behind the axle: `setback` 0.112 m on clip-in pedals and toe clips (the ball of the foot over the axle), 0.088 on flat ones (the axle a little behind the ball). While pedaling the heel lifts
+  as the foot comes up behind (`heel`, 2 to 13 degrees, a guess by eye) and the pedal turns with the shoe; coasting, both are level. A foot off the pedal (down on the ground, a trick, the waddle) is as it was.
+  The knee comes out over the axle at three o'clock. Looks only: nothing in physics.js knows of it.
 - How people are drawn (Finn, 2026-12-25: "The shoulders look weird and joints come disconnected and the outfits look weird. Like, I want one small upgrade in terms of how the players themselves are rendered. Don't go all the way
   to realism. Preserve the kind of low poly aesthetic"; and "give me test subjects to pick between. to specify the level of detail. and do reports on how much this would tax the frame rate"). `src/figure.js` has the shapes, for you, other riders, everybody
   on foot and the figure thrown off in a crash (`buildRagdoll`, which now wears your own clothes). Before, the arms were open tubes that began beside the chest and never touched it. First a ball as thick as the limb sat in each shoulder, elbow and knee; since 2026-12-26 there are no balls: the two halves of a limb share one ring of corners at the elbow or knee (`mitre`, `weld`), and an arm starts in a dome (`sleeve`, figure.js). The body has
