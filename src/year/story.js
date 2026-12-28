@@ -44,7 +44,7 @@ export const YEAR_STEPS = {
   arrive: [['old', 'The old gap']],
   wren: [['rain', 'Summer'], ['snow', 'It snowed'], ['out'], ['hum', 'It hums'], ['carry'], ['fire', 'Good morning'], ['back'], ['ride', 'Over the lake'], ['end'], ['call', 'Half a year behind']],
   home: [['early', 'A little early']],
-  soup: [['ask', 'Lunch'], ['ride', 'Walt on the back'], ['lake', 'Something about Walt'], ['window', 'Two bowls'], ['home', 'Once round']],
+  soup: [['ask', 'Lunch'], ['ride', 'Emil on the back'], ['lake', 'Something about Emil'], ['window', 'Two bowls'], ['home', 'Once round']],
   eve: [['lamp', 'A stone comes back']],
   bridge: [['race', 'Nearly midnight'], ['deck', 'Half a bridge'], ['weld', 'Fireworks'], ['midnight', 'From ten'], ['over', 'First across'], ['after'], ['rang', 'Edie rang'], ['go']],
   again: [['ontime', 'On time']],

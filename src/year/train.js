@@ -231,7 +231,7 @@ export async function playTrain(which, { settings = {}, from, each, leave }) {
   function* nothing(arm, left) {
     yield* S.wait(1.4); yield* go('up', 0.75, 0.18); yield* go('up', 1, 0.18); yield* go('up', 0.75, 0.18); yield* go('up', 1, 0.18); yield* S.wait(0.9); yield* S.line(MILD.out[0]); yield* go('up', 0, 0.5); hold = null; book.visible = false; left.hide(); yield* S.line(MILD.out[1]); yield* toward(glass); yield* stood(); yield* say(MILD.stop); yield* bagOut(arm);
   }
-  // One of Dee's mittens has come out of the book with you, with the snow still on it.
+  // One of Joan's mittens has come out of the book with you, with the snow still on it.
   function* mitten(arm, left) {
     S.par(go('up', 0, 0.45)); yield* S.wait(0.45); hold = null; book.visible = false; left.hide(); const m = S.add(woolly()); m.scale.setScalar(1.15); m.add(solid([[0.03, 0.12, 0.024], [-0.025, 0.14, 0.02], [0.0, 0.07, 0.028], [-0.03, 0.05, 0.024], [0.055, 0.1, 0.016]].map(([x, y, z], i) => [new THREE.SphereGeometry(0.011 + 0.003 * (i % 3), 8, 6), 0xf6fafc, x, y, z]))); let up = 0, held = true; S.par((function* () { while (held) { up = Math.min(1, up + (yield) / 0.6); const e = ease(up); m.position.copy(E.p(0.05, lerp(-0.5, -0.1, e), 0.42)); m.quaternion.copy(camera.quaternion); m.rotateX(-0.25); arm.grip(E.p(0.05, lerp(-0.55, -0.13, e), 0.42), E.p(0.42, -0.5, 0.02), E.u, 0.03, 0.6); } })());
     yield* S.wait(1.6); yield* say(AGAIN.mitten); held = false; arm.hide(); m.visible = false; yield* toward(glass); yield* stood(); yield* say(AGAIN.stop); yield* bagOut(arm);

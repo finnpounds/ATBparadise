@@ -42,9 +42,9 @@ export function* cans(D, q, W, H) {
   const tins = q.spots.map(([x, z], i) => { stand(solid([[B(0.13, 1.15, 0.13), WOOD, 0, 0.57, 0], [B(0.2, 0.07, 0.2), q.disc ? 0xb98a52 : 0xeaf0f7, 0, 1.17, 0]]), x, z, i); const o = stand(solid([[C(0.1, 0.1, 0.26, 14), COLORS[i % 6], 0, 0.13, 0], [C(0.102, 0.102, 0.02, 14), 0xc9cdd2, 0, 0.25, 0]]), x, z, i, G.includes(i) ? 0.05 : 1.21); if (G.includes(i)) { o.position.x += 1.2; o.rotation.z = PI / 2; } return o; });
   yield* meet(q, W, junie);
   if (!s.done) {
-    const left = () => q.spots.map((p, i) => [far(...p), i]).filter(([, i]) => !G.includes(i)).sort((a, b) => a[0] - b[0]); let ready = 0, balls = 0;
+    const left = () => q.spots.map((p, i) => [far(...p), i]).filter(([, i]) => !G.includes(i)).sort((a, b) => a[0] - b[0]); let ready = 0, balls = 0, near = 0;      // near: a moment after the last one in reach goes down, so that a second tap isn't getting off the bike
     const throwIt = () => {
-      if (ready > 0) return; ready = 0.45; s.thrown = (s.thrown ?? 0) + 1; balls++; const i = left()[0][1], me = D.me(), b = D.b, onBike = me === b, vx = onBike ? b.vx : 0, vz = onBike ? b.vz : 0, dx = q.spots[i][0] - me.x, dz = q.spots[i][1] - me.z, v = Math.hypot(vx, vz);
+      if (ready > 0 || (left()[0]?.[0] ?? 99) >= 13) return; ready = 0.45; s.thrown = (s.thrown ?? 0) + 1; balls++; const i = left()[0][1], me = D.me(), b = D.b, onBike = me === b, vx = onBike ? b.vx : 0, vz = onBike ? b.vz : 0, dx = q.spots[i][0] - me.x, dz = q.spots[i][1] - me.z, v = Math.hypot(vx, vz);
       // From a bike at a roll it goes straight out to the side the can is on; standing about, at the can.
       let ax = dx, az = dz; if (v > 1.5) { const h = Math.atan2(vx, vz), side = Math.sign(dx * Math.cos(h) - dz * Math.sin(h)) || 1; ax = Math.cos(h) * side; az = -Math.sin(h) * side; } const d = Math.hypot(ax, az) || 1, out = Math.max(3, Math.abs(dx * ax / d + dz * az / d)), T = out / 14, ball = S.add(q.disc ? solid([[C(0.1, 0.11, 0.02, 18), 0xe3b23c, 0, 0, 0]]) : snowball()), p = V(me.x, (me.y ?? height(me.x, me.z)) + 1.35, me.z), u = V(ax / d * 14 + vx, (tins[i].position.y + 0.13 - p.y) / T + 4.9 * T, az / d * 14 + vz);
       ball.scale.setScalar(1.5); sound.tone({ noise: true, freq: 900, len: 0.16, vol: 0.05 });
@@ -55,8 +55,8 @@ export function* cans(D, q, W, H) {
       })());
     };
     const hit = (j, u) => { G.push(j); keep(); sound.clank(); H.chime(660 + 70 * G.length, 0.5); input.rumble?.(0.3, 0.5, 60); if (G.length < tins.length) S.say(W.hit[(G.length - 1) % W.hit.length], 1.4); const o = tins[j], w = V(u.x * 0.22, 2.6, u.z * 0.22); S.par((function* () { while (o.position.y > height(o.position.x, o.position.z) + 0.1 || w.y > 0) { const dt = Math.min(0.05, yield); w.y -= 9.8 * dt; o.position.addScaledVector(w, dt); o.rotation.x += 9 * dt; o.rotation.z += 5 * dt; } o.position.y = height(o.position.x, o.position.z) + 0.08; o.rotation.set(0.2, 1, PI / 2); })()); };
-    const off = D.offer(() => (left()[0]?.[0] ?? 99) < 13 ? D.me() : null, W.throw, throwIt, 9); let told = 0;
-    while (G.length < tins.length) { const dt = yield; ready -= dt; const [, i] = left()[0] ?? []; if (i === undefined) break; aim(q, `${W.goal} · ${G.length} of ${tins.length}`, { x: q.spots[i][0], z: q.spots[i][1] }); if (balls > 3 && !G.length && !told) { told = 1; S.say(W.early, 4); } }
+    const off = D.offer(() => near > 0 ? D.me() : null, W.throw, throwIt, 9, 9); let told = 0;
+    while (G.length < tins.length) { const dt = yield; ready -= dt; near = (left()[0]?.[0] ?? 99) < 13 ? 1.2 : near - dt; const [, i] = left()[0] ?? []; if (i === undefined) break; aim(q, `${W.goal} · ${G.length} of ${tins.length}`, { x: q.spots[i][0], z: q.spots[i][1] }); if (balls > 3 && !G.length && !told) { told = 1; S.say(W.early, 4); } }
     off(); yield* S.wait(1); yield* chat(null, [W.count(s.thrown ?? 0)]); aim(q, W.back, { x: junie.want.x, z: junie.want.z }); yield* D.taken(H.spot(junie), W.take, 4); yield* chat(junie, W.done(s.thrown ?? 0, tins.length)); yield* finish(q, W);
   }
   yield* linger(junie, W);
