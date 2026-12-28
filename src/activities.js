@@ -1651,7 +1651,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
   }
   // ---- Teleport shots (Finn, 2026-12-25: "also maybe teleport with guns"): the same with a rifle, a BB gun, a bow or a slingshot, a switch
   // of its own that stays off till you turn it on: R1 or X while you aim, or the bag. The next shot takes you to where it strikes. ----
-  const hasShots = () => SECOND && !treeOpen(state, 'sling') || uses(state, 'sling', 'warp');
+  const hasShots = () => SECOND && !BARE && !treeOpen(state, 'sling') || uses(state, 'sling', 'warp');
   const shotWarp = () => hasShots() && !!gear.warpShot;
   // Hits, for the slingshot's small tree (thingtrees.js): how many, the farthest (m), the most in a row.
   function mark(at) {
