@@ -14,7 +14,7 @@ const HOUSE = {
   amble: [{ level: 0.97, seatAngle: 72, headAngle: 70, chainstay: 0.445, rake: 0.05 }, { joins: 'tig', slim: 0.95, scheme: 'twotone' }],
   lavalamp: [{ level: 0.9, seatAngle: 73, headAngle: 70, chainstay: 0.425, rake: 0.042 }, { joins: 'tig', slim: 0.97, scheme: 'fade', straightFork: true, crown: true }],
   longshot: [{ level: 0.98, seatAngle: 73, headAngle: 71, chainstay: 0.424, rake: 0.038 }, { joins: 'fillet', slim: 0.95, scheme: 'sweep', crown: true, straightFork: true }],
-  drainpipe: [{ level: 0.97, seatAngle: 72.5, headAngle: 70.5, chainstay: 0.43, rake: 0.045 }, { joins: 'smooth', crown: true, straightFork: true, stout: 1.6 }],
+  drainpipe: [{ level: 0.97, seatAngle: 72.5, headAngle: 70.5, chainstay: 0.43, rake: 0.045 }, { joins: 'smooth', crown: true, straightFork: true }],
   ferris: [{ level: 1, seatAngle: 72, headAngle: 70, chainstay: 0.45, rake: 0.055 }, { joins: 'fillet', slim: 0.9, scheme: 'bands', second: 0xe9c84a, sweptFork: true }],
   hibari: [{ level: 1, seatAngle: 72, headAngle: 70.5, chainstay: 0.45, rake: 0.055 }, { joins: 'lugs', slim: 0.9, lug: SILVER, sweptFork: true }],
   burnttoast: [{ level: 1, seatAngle: 72.5, headAngle: 70.5, chainstay: 0.445, rake: 0.058 }, { joins: 'fillet', slim: 0.88, crown: true, sweptFork: true, arch: true }],

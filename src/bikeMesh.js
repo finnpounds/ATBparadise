@@ -514,24 +514,24 @@ function* drawBike(build, { rider = true, who = null, lite = false } = {}) {
   // the steering axis and bend forward to the dropouts (the rake).
   const fork = part('frame', fg), crown = (cargo ? V(cargo.bot) : headBot).clone().addScaledVector(steerer, CROWN - 0.012);   // its underside CROWN down: room() in geometry.js keeps the tyre clear of it
   const forkPaint = iced ? gold : factory && f.forkColor && job.scheme === 'maker' ? gloss(f.forkColor) : coat(scheme === 'sweep' ? headBot : bb, 'fork');   // some frames came with a contrasting fork
-  const uni = !look.crown && (look.joins === 'tig' || look.joins === 'smooth'), capped = look.sweptFork && look.joins === 'fillet', K = look.stout ?? 1;   // capped: the blades run up past a plain round crown, their tops closed flat. K: how much fatter than usual the blades and crown are (look.stout; spread() in geometry.js stands them out to match)
+  const uni = !look.crown && (look.joins === 'tig' || look.joins === 'smooth'), capped = look.sweptFork && look.joins === 'fillet';   // capped: the blades run up past a plain round crown, their tops closed flat
   if (!uni) {
     // The crown: a bar rounded front and back, a boss round the steerer in the middle, and a socket over each blade (below).
-    const cb = shape(fork, new THREE.CylinderGeometry((capped ? 0.0125 : 0.0165) * K, (capped ? 0.0125 : 0.0165) * K, sp.blade * 2, 16).rotateZ(Math.PI / 2).scale(1, capped ? 0.95 : 0.72, 1), forkPaint, relF(crown));
+    const cb = shape(fork, new THREE.CylinderGeometry(capped ? 0.0125 : 0.0165, capped ? 0.0125 : 0.0165, sp.blade * 2, 16).rotateZ(Math.PI / 2).scale(1, capped ? 0.95 : 0.72, 1), forkPaint, relF(crown));
     cb.quaternion.setFromUnitVectors(UP, steerer.clone().negate());
     if (windows) shape(fork, new THREE.CylinderGeometry(0.0169, 0.0169, sp.blade * 2 - 0.012, 8, 1, true, Math.PI / 2 - 0.75, 1.5).rotateZ(Math.PI / 2).scale(1, 0.72, 1), second, relF(crown)).quaternion.copy(cb.quaternion);   // the crown's cream top
-    tube(fork, forkPaint, 0.0195 * Math.sqrt(K), relF(crown).addScaledVector(steerer, 0.006), relF(crown).addScaledVector(steerer, -0.0115), 18);
+    tube(fork, forkPaint, 0.0195, relF(crown).addScaledVector(steerer, 0.006), relF(crown).addScaledVector(steerer, -0.0115), 18);
   }
   const blades = {};                 // each blade's centre line (steer coordinates), for cables run down it
   for (const s of [-1, 1]) {
     const top = relF(crown).add(bladeSide(s)), tip = relF(front).add(bladeSide(s)), down = steerer.clone();
     blades[s] = new THREE.LineCurve3(top, tip);
     const along1 = tip.clone().sub(top).dot(down), rakes = Math.min(0.19, along1 - 0.07), bend = top.clone().addScaledVector(down, along1 - rakes);   // a short fork bends over less
-    if (capped) tube(fork, forkPaint, 0.0135 * K, top.clone().addScaledVector(down, -0.017), top, 18);
+    if (capped) tube(fork, forkPaint, 0.0135, top.clone().addScaledVector(down, -0.017), top, 18);
     else if (!uni) {
-      tube(fork, forkPaint, 0.0158 * K, top.clone().addScaledVector(down, -0.0115), top.clone().addScaledVector(down, 0.02), 14);
-      tube(fork, forkPaint, 0.0158 * K, top.clone().addScaledVector(down, 0.02), top.clone().addScaledVector(down, 0.04), 14, 0.0136 * K);   // drawn down onto the blade
-      if (isFine()) { const d = ball(fork, forkPaint, 0.0157 * K, top.clone().addScaledVector(down, -0.0113)); d.scale.y = 0.24; d.quaternion.setFromUnitVectors(UP, down); }   // the socket's crowned top
+      tube(fork, forkPaint, 0.0158, top.clone().addScaledVector(down, -0.0115), top.clone().addScaledVector(down, 0.02), 14);
+      tube(fork, forkPaint, 0.0158, top.clone().addScaledVector(down, 0.02), top.clone().addScaledVector(down, 0.04), 14, 0.0136);   // drawn down onto the blade
+      if (isFine()) { const d = ball(fork, forkPaint, 0.0157, top.clone().addScaledVector(down, -0.0113)); d.scale.y = 0.24; d.quaternion.setFromUnitVectors(UP, down); }   // the socket's crowned top
       if (windows) for (const [z, y] of [[-0.007, 0.001], [0, -0.004], [0.007, 0.001]]) {          // three cream dots on the crown's side
         const q = top.clone().addScaledVector(down, y); q.z += z;
         tube(fork, second, 0.0019, q.clone().setX(top.x + s * 0.012), q.clone().setX(top.x + s * (Math.sqrt(0.0158 ** 2 - z * z) + 0.0006)), 8);
@@ -541,7 +541,7 @@ function* drawBike(build, { rider = true, who = null, lite = false } = {}) {
     if (look.sweptFork) {          // straight down the steering axis for half its length, then one long sweep forward
       const from = uni ? top.clone().addScaledVector(down, 0.05) : top, sweep = new THREE.CubicBezierCurve3(from, top.clone().addScaledVector(down, along1 * 0.45), top.clone().addScaledVector(down, along1 * 0.85), tip), c = uni ? new THREE.CurvePath() : sweep;
       if (uni) { c.add(new THREE.QuadraticBezierCurve3(relF(crown).setX(-s * 0.006), top, from)); c.add(sweep); }
-      curved(fork, forkPaint, 0.0135 * K, upTo(c, 1 - FORK_END / c.getLength()), uni ? 34 : 28, t => (0.0135 - 0.004 * ease(t, 0.35, 1)) * K);
+      curved(fork, forkPaint, 0.0135, upTo(c, 1 - FORK_END / c.getLength()), uni ? 34 : 28, t => 0.0135 - 0.004 * ease(t, 0.35, 1));
       blades[s] = c;
       if (edge) joint(fork, forkPaint, 'fillet', tip, [c.getTangentAt(1).negate()], 0.0105, edge);
     } else {                       // one blade: straight down past the brake, then one long even bend forward to the axle, thinning as it goes
@@ -553,15 +553,15 @@ function* drawBike(build, { rider = true, who = null, lite = false } = {}) {
         c.add(new THREE.LineCurve3(uni ? turn : top, bend));
         c.add(new THREE.QuadraticBezierCurve3(bend, bend.clone().addScaledVector(down, rakes * 0.63), tip));
       }
-      curved(fork, forkPaint, 0.0135 * K, upTo(c, 1 - FORK_END / c.getLength()), uni ? 34 : 28, t => (t < 0.45 ? 0.0135 : 0.0135 - 0.0055 * (t - 0.45) / 0.55) * K);
+      curved(fork, forkPaint, 0.0135, upTo(c, 1 - FORK_END / c.getLength()), uni ? 34 : 28, t => t < 0.45 ? 0.0135 : 0.0135 - 0.0055 * (t - 0.45) / 0.55);
       blades[s] = c;
     }
     for (let i = 0; i < look.bosses.fork; i++) {     // three-pack bosses on the outside of each blade
       const at = blades[s].getPointAt(0.34 + i * 0.1);
-      tube(fork, metal, 0.0026, at.clone().add(v(s * 0.011 * K, 0, 0)), at.clone().add(v(s * 0.016 * K, 0, 0)), 6);
+      tube(fork, metal, 0.0026, at.clone().add(v(s * 0.011, 0, 0)), at.clone().add(v(s * 0.016, 0, 0)), 6);
     }
     const d = blades[s].getTangentAt(1), foot = blades[s].getPointAt(1 - FORK_END / blades[s].getLength());
-    const dome = ball(fork, forkPaint, (look.sweptFork ? 0.0097 : 0.0083) * K, foot);        // the blade's end, closed round over the tab
+    const dome = ball(fork, forkPaint, look.sweptFork ? 0.0097 : 0.0083, foot);        // the blade's end, closed round over the tab
     dome.scale.y = 1.25; dome.quaternion.setFromUnitVectors(UP, d);
     fork.add(forkEnd(forkPaint, tip, d));
   }
