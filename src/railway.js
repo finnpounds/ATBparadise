@@ -28,7 +28,7 @@ export const RAIL = { hub: null, lines: [] };
 
 // The heights a straight line could take: a cost for every 4 m at every height, the cheapest profile within the grade found by
 // running down it (dynamic programming), each height reached from those within a grade's step of it 4 m before.
-function profile(g, fixed, grade, cost) {
+export function profile(g, fixed, grade, cost) {
   const n = g.length, lo = Math.min(...g) - 80, hi = Math.max(...g) + 60, dy = 0.05, H = Math.ceil((hi - lo) / dy) + 1;
   const reach = Math.max(1, Math.floor(grade * STEP / dy + 1e-9));
   let prev = new Float64Array(H), next = new Float64Array(H);

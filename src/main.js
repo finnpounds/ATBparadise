@@ -280,6 +280,7 @@ import { book as questBook, onNow, ready, start as startQuest, end as endQuest, 
 import { takeOne, pick as pickSnack, addBeer, HOUSE_BEER, SNACKS, hadCoffee } from './snacks.js';
 import { lose as loseSpare } from './spares.js';
 import { layRailbike } from './railbike.js';
+import { layStations } from './stations.js';
 import { layGrinds, railFor } from './grindspots.js';
 import { buildGrinds, createSparks } from './grindMesh.js';
 import * as US from './units.js';
@@ -349,6 +350,7 @@ layBeach(world, SECOND && !BARE);   // and the best of the rope swings is a swim
 layCamps(world, SECOND && !BARE);   // and each camp has one thing somebody built there (campspots.js)
 if (SECOND) boxes.fill(boxes.BOXES.filter(b => !b.lock));   // (no locked ones in a told story or Story mode, which have no favors to earn a key by)
 dress(state);            // and what lies in them is what a story has by now (loot.js)
+layStations(world, STATION, SECOND && !BARE);   // and each island's railway goes on from its station, over the sea or into a hill (stations.js)
 world.openLawns();       // and a city's lawns, paved till now so that nothing was put on them, are grass (city.js)
 
 const bareAt = (x, z) => world.height(x, z, false);   // the ground under any floor: what a platform, a porch or a dock is drawn from
@@ -2176,7 +2178,12 @@ for (const g of scene.children.slice(beforeBridges)) g.traverse(o => o.layers.en
 // a length of track with a buffer stop at each end and a coach waiting. Ridge and Gap's is its old depot on the rail
 // trail, so there it is only the sign and a bench. Looks only: Enter (d-pad left/right) beside the sign boards.
 let coach = null;       // the one waiting at the platform
-if (STATION) {
+const railStation = STATION && (!SECOND || BARE) ? (await import('./stationMesh.js')).buildStation(world, STATION, MAP_ID) : null;   // an island's own, and its railway (stationMesh.js); the told stories have the one they were written at
+if (railStation) {
+  scene.add(railStation.group);
+  for (const p of railStation.parts) if (p.userData.over) p.traverse(o => o.layers.enable(MIRROR));   // what stands in the water, in the water under it
+  scene.add(coach = (await import('./stationMesh.js')).buildCoach(world, STATION, MAP_ID));
+} else if (STATION) {
   const { x: sx, z: sz, facing: f } = STATION, fx = Math.sin(f), fz = Math.cos(f), rx = fz, rz = -fx;
   const at = (a, b) => [sx + rx * a + fx * b, sz + rz * a + fz * b];
   const part = (w, h, d, color, a, b, up, ground, into = built) => { // a box in the station's frame, up metres over the ground at (a, b)
@@ -7480,6 +7487,7 @@ renderer.setAnimationLoop(now => {
   hikeMesh?.frame(dt, camera.position);
   activities.dressDiscs(nightNow, (x, z) => look.at(x, z), camera.position);
   if (shortCuts) { const p = here(); shortCuts.frame(dt, p.x, p.z); wayBoards.frame(camera.position); }
+  if (railStation) { railStation.night(nightNow); coach?.userData.night?.(nightNow); railStation.snow(look.at(STATION.x, STATION.z).snow); }
   hobbyTowns?.frame(dt, { night: nightNow, clock: state.clock, snowAt: (x, z) => look.at(x, z).snow, eye: camera.position });
   smallPlay?.frame(dt, { at: here(), eye: camera.position, dark: nightNow, flying: activities.playing() === 'kite' });
   smallLife(dt, now);
