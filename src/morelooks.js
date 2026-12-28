@@ -80,7 +80,6 @@ export const more = () => ({
     pod(g, o) { trigger(g, o, circle(0, 0, 0.0185, 26), { b: 0.003 }); for (const r of [0.0118, 0.0088, 0.0058]) turned(g, o.M(0xd3d6db), [[-0.0354, r - 0.0004], [-0.0359, r], [-0.0354, r + 0.0004]], [0, 0, 0.006], 34, turnY); },
     blade(g, { M, c, at }) { smoothBlade(g, c, at, [[0, 0.0172, 0.0074], [0.2, 0.0132, 0.0068], [0.7, 0.0116, 0.0058], [0.94, 0.0128, 0.006], [1, 0.0108, 0.0052]]); for (const t of [0.56, 0.66, 0.76]) { const p = at(t); put(g, new THREE.CylinderGeometry(0.0024, 0.0024, 0.0072, 12), M(0x173a66), [p.x, p.y, p.z]); } },
     caliper(k, { M, y }) { for (const e of [-1, 1]) for (let i = 0; i < 5; i++) box(k, M(0xd3d6db), [0.0008, 0.0009, 0.034 - Math.abs(i - 2) * 0.004], [e * 0.0152, y + (i - 2) * 0.0034, 0]); },
-    vents: ({ r1, r2 }) => Array.from({ length: 6 }, (_, k) => { const a = k / 6 * TAU, q = []; for (let i = 0; i <= 6; i++) q.push(at2(a + 0.08 + i / 6 * 0.42, r1 + (r2 - r1) * (i / 6) ** 1.4)); for (let i = 6; i >= 0; i--) q.push(at2(a + 0.66 + i / 6 * 0.2, r1 + (r2 - r1) * i / 6)); return q; }),
     hub(g, { M, c, flangeX: f, fr }) { turned(g, c, [[-f, 0.02], [-f * 0.6, 0.0188], [f * 0.6, 0.0188], [f, 0.02]], [0, 0, 0], 32); for (const x of [-1, 1]) turned(g, c, [[-0.0028, 0.013], [-0.0024, fr - 0.0008], [0, fr], [0.0024, fr - 0.0008], [0.0028, 0.013]], [x * f, 0, 0], 34); for (let k = -4; k <= 4; k++) turned(g, M(0x86a7cf), [[-0.0003, 0.0188], [0, 0.0191], [0.0003, 0.0188]], [k * f * 0.12, 0, 0], 32); },
   },
 

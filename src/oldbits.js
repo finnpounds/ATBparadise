@@ -1,4 +1,4 @@
-// Our own hubs, disc calipers, rotors and linear-pull arms for the parts that used to be real ones (Finn, 2026-12-28, 20:37Z: "the full parts and frames re-do"). Used only where
+// Our own hubs, disc calipers and linear-pull arms for the parts that used to be real ones (Finn, 2026-12-28, 20:37Z: "the full parts and frames re-do"). Used only where
 // the made-up names are on; which id gets which is at the bottom, and oldlooks.js adds it to its own list. A maker has one idea and keeps to it: Apiary's barrels have six sides,
 // Whetstone's come to an edge, Nobbut's are stepped, Tizzy & Hush's flanges are scalloped, Perpetua's are cut like a fan, a Violet Hour hub is a thigh bone.
 // This file only makes functions and numbers when it loads, for the reason setlooks.js gives.
@@ -27,8 +27,6 @@ const caliper = (half, add = null, more = {}) => ({ look: {}, calHalf: half, cal
 const bars = (n, z0, dz, w, y0, y1, lean = 0) => Array.from({ length: n }, (_, i) => { const z = z0 + i * dz; return [[z - w, y0], [z + w, y0], [z + w + lean, y1], [z - w + lean, y1]]; });
 const each = (list, put1, col, t) => list.forEach(p => put1(p, col, t));
 
-// ---- Rotors ---- windows between r1 (the bolts) and r2 (the inside of the braking band)
-const blades = (n, half, sweep, pow = 1, twin = 1) => ({ r1, r2 }) => Array.from({ length: n }, (_, k) => { const a = k / n * TAU, s = TAU / n - 2 * half, q = [], m = 6, b = i => sweep * (i / m) ** pow; for (let i = 0; i <= m; i++) q.push(at2(a + half + b(i), r1 + (r2 - r1) * i / m)); for (let i = 1; i < 4; i++) q.push(at2(a + half + sweep + s * i / 4, r2)); for (let i = m; i >= 0; i--) q.push(at2(a + half + s + b(i) * twin, r1 + (r2 - r1) * i / m)); return q; });
 const vee = arm => ({ look: {}, vee: arm });
 const P = (X, s, pts) => pts.map(([x, y]) => [X(s * x), y]);
 
@@ -86,10 +84,6 @@ export const bits = () => ({
   halt: caliper([[-31, -2], [-25, 9.6], [-10, 13.4], [10, 13.4], [25, 9.6], [31, -2], [25, -11], [10, -13.6], [-10, -13.6], [-25, -11]], (k, o, p) => { p([[-1.5, 2.4], [1.5, 2.4], [2.1, 11.4], [-2.1, 11.4]], 0xe2a52a); p([[-1.6, -1.6], [1.6, -1.6], [1.6, 1], [-1.6, 1]], 0xe2a52a); }),          // an exclamation mark
   plusone: caliper([[-26, -11], [-26, 9], [-23, 12], [23, 12], [26, 9], [26, -11], [23, -13.6], [-23, -13.6]], (k, o, p) => { p([[-6, 3.4], [6, 3.4], [6, 5.6], [-6, 5.6]], 0xeadfc6); p([[-1.1, -1.4], [1.1, -1.4], [1.1, 10.4], [-1.1, 10.4]], 0xeadfc6); }),   // the plus
   measure: caliper([[-26, -7], [-19, -13.4], [19, -13.4], [26, -7], [26, 5], [10, 13.6], [-10, 13.6], [-26, 5]], (k, o, p) => { for (const y of [3, 6.6]) p([[-7, y], [7, y], [7, y + 1.5], [-7, y + 1.5]], 0xb9bec6); }),                          // an equals sign
-
-  // Rotors
-  r1: { look: {}, vents: blades(8, 0.11, 0.62) }, r2: { look: {}, vents: blades(5, 0.2, -0.34, 1.6) }, r3: { look: {}, vents: blades(6, 0.13, 0.1, 1) },
-  r4: { look: {}, vents: blades(6, 0.16, 0.72, 1.4, 0.5) }, r5: { look: {}, vents: blades(9, 0.1, 0.86, 1.2) }, r6: { look: {}, vents: blades(11, 0.09, 0.3, 2.2) }, r7: { look: {}, vents: blades(7, 0.13, 0.5, 0.6) }, r8: { look: {}, vents: blades(4, 0.3, 0.4, 1) }, r9: { look: {}, vents: blades(9, 0.1, 0, 1) },
 
   // Linear-pull arms: forged, with a pocket or a rib, never a hole you could put a finger through.
   veeSum: vee(({ g, M, c, s, X, top }) => { cut(g, c, P(X, s, [[0.038, -0.009], [0.058, -0.007], [0.0585, 0.012], [0.0555, 0.05], [0.0535, top], [0.0425, top], [0.0445, 0.052], [0.039, 0.018]]), 0.0095, 0.0024, 'xy', [0, 0, 0.004], [], 3); cut(g, M(0x4d5663), P(X, s, [[0.0505, 0.03], [0.0525, 0.03], [0.0495, top - 0.012], [0.0482, top - 0.012]]), 0.0098, 0.0003, 'xy', [0, 0, 0.004]); }),

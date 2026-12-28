@@ -86,7 +86,7 @@ export const MORE_PARTS = {
     { ...PLENTY, id: 'goodenough-plenty-levers', name: 'Plenty levers', type: 'mtb', bar: 'flat', pull: 'long', says: 'You pull them.' },
   ],
   rotors: [
-    { ...GRIT, id: 'nobbut-gritstone-180', name: 'Gritstone rotor, 180', size: 180, mount: 'centerlock', style: 'round', color: 0xb4b8be, says: 'Goes ting when it cools down. So does the kettle.' },
+    { ...GRIT, id: 'nobbut-gritstone-180', house: 'gritrotor', name: 'Gritstone rotor, 180', size: 180, mount: 'centerlock', style: 'round', color: 0xcfd2d7, says: 'Goes ting when it cools down. So does the kettle.' },
   ],
   hubs: [
     { ...DUSK, id: 'violet-dusk-hub', name: 'Dusk finned hub', points: 24, pitch: 4200, loud: 1.1, body: ['hg'], holes: [32], width: 135, flange: 0.029, saves: 60, says: 'Seven fins. Six was tried.' },

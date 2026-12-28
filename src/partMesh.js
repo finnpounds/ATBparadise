@@ -31,6 +31,7 @@ import { PEDALS, LAMPS } from './trimshapes.js';
 import { leverSpec, bladeAt, perch, ownBlade, dimples, triggerSpec, drawTrigger } from './perches.js';
 import { CAGES } from './cages.js';
 import { PATTERNS } from './treads.js';
+import { windows, edgeOf, cutsOf, combOf, flakeOf } from './rotorlooks.js';
 
 const v = (x, y, z) => new THREE.Vector3(x, y, z);
 const UP = v(0, 1, 0);
@@ -2193,36 +2194,57 @@ export function dropout(g, m, at, chain, seat, style, hanger) {
 // ---- disc brakes ----
 export const ROTOR_X = 0.034;     // the rotor's plane, left of the hub's centre (+x), front and rear
 
-// A rotor: origin on the hub axle, in the plane x = 0. part.size is its diameter in mm; style 'wave' has a
-// scalloped edge, 'round' curved arms, 'spoked' straight ones; mount '6-bolt' or 'centerlock'.
+// A rotor: origin on the hub axle, in the plane x = 0. part.size is its diameter in mm; mount '6-bolt' or 'centerlock'. A look of its own comes from rotorlooks.js, whose words these are;
+// without one, style 'wave' has a scalloped edge, 'round' curved arms, 'spoked' straight ones. part.color is the steel, or on a two piece one its alloy middle.
 export function rotor(part, M) {
-  const g = new THREE.Group(), c = M(part.color ?? 0xb9bcc2), dark = M(BLACK), steel = M(STEEL);
-  const R = (part.size ?? 160) / 2000, band = 0.016, r1 = 0.027, arms = 6, style = part.style ?? 'round';
-  const sh = new THREE.Shape(), N = 96;
-  for (let i = 0; i <= N; i++) {
-    const a = i / N * Math.PI * 2, r = style === 'wave' ? R - 0.0018 + 0.0018 * Math.cos(a * 18) : R;
-    if (i === 0) sh.moveTo(Math.cos(a) * r, Math.sin(a) * r); else sh.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+  const g = new THREE.Group(), dark = M(BLACK), steel = M(STEEL), style = part.style ?? 'round';
+  const d = houseOf(part)?.disc ?? { edge: style === 'wave' ? { n: 18, d: 3.6 } : null, arms: { n: 6, w: style === 'spoked' ? [7, 14] : [9, 20], sweep: style === 'spoked' ? 0 : 0.2 }, track: [{ n: 24, r: 1.7 }] };
+  const R = (part.size ?? 160) / 2000, band = (d.band ?? 16) / 1000, r1 = 0.027, r2 = R - band, k0 = d.carrier, thick = (d.thick ?? 1.8) / 1000, lone = k0 && !d.arms;
+  const c = M(k0 ? 0xcfd2d7 : part.color ?? 0xcfd2d7), vec = pts => pts.map(p => new THREE.Vector2(...p));
+  const plate = (pts, holes, t, m, x = 0) => {
+    const sh = new THREE.Shape(vec(pts)); for (const h of holes) sh.holes.push(new THREE.Path(vec(h)));
+    const geo = new THREE.ExtrudeGeometry(sh, { depth: t, bevelEnabled: false }); geo.translate(0, 0, x - t / 2); geo.rotateY(Math.PI / 2); put(g, geo, m);
+  };
+  const ringOf = (r, n = 24) => edgeOf(null, r, n), bore = part.mount === 'centerlock' ? 0.0155 : 0.0172;
+  const track = FINE ? cutsOf(d.track, R, band) : [];
+  if (d.drilled && FINE) for (let k = 0; k < 6; k++) for (const [t, r] of [[0.16, 2.6], [0.5, 2.1], [0.8, 1.6]]) track.push(edgeOf(null, r / 1000, 8).map(([x, y]) => { const a = k / 6 * Math.PI * 2, q = r1 + (r2 - r1) * t; return [Math.cos(a) * q + x, Math.sin(a) * q + y]; }));
+  // The steel: its outline, then either the whole wheel with windows between its arms, or a ring with ears for the rivets.
+  const rn = k0?.n, rr = (k0?.reach ?? R * 1000 - band * 1000 - 1.6) / 1000, ear = 0.0042, N = FINE ? 144 : 48, outer = edgeOf(d.edge, R, N);
+  if (lone) {
+    const inside = edgeOf(d.inner, r2, N, -1).map(([x, y]) => { const a = Math.atan2(y, x), r = Math.hypot(x, y), s = Math.PI * 2 / rn, off = Math.abs(((a % s) + s * 1.5) % s - s / 2) * rr, dip = off < 0.009 ? ear * (0.5 + 0.5 * Math.cos(off / 0.009 * Math.PI)) : 0, q = Math.min(r, r2 - dip); return [x / r * q, y / r * q]; });
+    plate(outer, [inside, ...track], thick, c);
+  } else plate(outer, [ringOf(k0 ? 0.0225 : bore), ...(d.flake ? flakeOf({ r1, r2 }) : windows(d.arms, k0 ? r1 + 0.006 : r1, r2)), ...track], thick, c);
+  if (d.paint && FINE) {                         // a stripe along each arm
+    const a = d.arms, mm = [a.w[0] * 0.5, a.w[1] * 0.5], line = (k, s, t) => { const r = r1 + (r2 - r1) * t, q = k / a.n * Math.PI * 2 + a.sweep * t ** (a.pow ?? 1) + s * (mm[0] + (mm[1] - mm[0]) * t) / 2000 / r; return [Math.cos(q) * r, Math.sin(q) * r]; };
+    for (let k = 0; k < a.n; k++) plate([...[0.14, 0.4, 0.65, 0.9].map(t => line(k, 1, t)), ...[0.98, 0.74, 0.48, 0.22].map(t => line(k, -1, t))], [], thick + 0.0004, M(part.accent ?? d.paint));
   }
-  const hole = (x, y, r) => { const p = new THREE.Path(); p.absarc(x, y, r, 0, Math.PI * 2, true); sh.holes.push(p); };
-  hole(0, 0, 0.0125);
-  const vents = FINE && houseOf(part)?.vents?.({ r1, r2: R - band });              // a maker's own cuts
-  if (vents) for (const h of vents) sh.holes.push(new THREE.Path(h.map(p => new THREE.Vector2(...p))));
-  // Windows between the arms; curved arms sweep round as they go out.
-  const twist = style === 'spoked' ? 0 : 0.5, half = style === 'spoked' ? 0.12 : 0.17, r2 = R - band;
-  if (!vents) for (let k = 0; k < arms; k++) {
-    const a0 = k / arms * Math.PI * 2, p = new THREE.Path(), at = (r, a) => [Math.cos(a) * r, Math.sin(a) * r], tw = r => twist * (r - r1) / (r2 - r1);
-    const span = Math.PI * 2 / arms - 2 * half;
-    p.moveTo(...at(r1, a0 + half));
-    for (let i = 1; i <= 4; i++) { const r = r1 + (r2 - r1) * i / 4; p.lineTo(...at(r, a0 + half + tw(r) * 0.4)); }
-    for (let i = 0; i <= 6; i++) p.lineTo(...at(r2, a0 + half + tw(r2) * 0.4 + span * i / 6));
-    for (let i = 3; i >= 0; i--) { const r = r1 + (r2 - r1) * i / 4; p.lineTo(...at(r, a0 + half + span + tw(r) * 0.4)); }
-    sh.holes.push(p);
+  if (k0) {                                      // the alloy middle: arms out to the ears, or a round plate, a rivet at each
+    const m = M(part.accent ?? k0.color ?? part.color), hub = (k0.hub ?? 27) / 1000, tip = 0.0046, at = (a, r) => [Math.cos(a) * r, Math.sin(a) * r], holes = [ringOf(bore)], line = [];
+    const arm = (k, s, t, wide) => { const r = hub + (rr - hub) * t; return at(k / rn * Math.PI * 2 - (k0.sweep ?? 0) * (1 - t) ** (k0.pow ?? 1) + s * wide / 2000 / r, r); };
+    if (k0.plate) {
+      const e = rr - 0.0052, n = k0.teeth;
+      if (n) for (let i = 0; i < n * 4; i++) line.push(at((i + (k0.square ? 0 : i % 4 === 1 ? 0.8 : 0)) / (n * 4) * Math.PI * 2, i % 4 < 2 ? e : e - 0.0032)); else line.push(...ringOf(e, FINE ? 60 : 24));
+      if (k0.comb && FINE) holes.push(...combOf(r1, e)); else if (k0.spokes) holes.push(...windows(k0.spokes, r1 + 0.001, e - (n ? 0.008 : 0.005)));
+      for (let k = 0; k < rn; k++) { const a = k / rn * Math.PI * 2, [x, y] = at(a, rr - 0.003); plate(Array.from({ length: 12 }, (_, i) => { const q = i / 12 * Math.PI * 2, u = Math.cos(q) * 0.007, w = Math.sin(q) * k0.w[1] / 2000; return [x + Math.cos(a) * u - Math.sin(a) * w, y + Math.sin(a) * u + Math.cos(a) * w]; }), [], 0.0026, m); }
+    } else {
+      const T = FINE ? [0, 0.2, 0.4, 0.6, 0.8, 1] : [0, 0.5, 1], w = t => k0.w[0] + (k0.w[1] - k0.w[0]) * t;
+      for (let k = 0; k < rn; k++) {
+        line.push(...T.map(t => arm(k, -1, t, w(t))));
+        const a = k / rn * Math.PI * 2, [x, y] = at(a, rr), h = w(1) / 2000;
+        for (const q of FINE ? [-0.9, -0.3, 0.3, 0.9] : [0]) line.push([x + Math.cos(a) * Math.cos(q) * tip - Math.sin(a) * Math.sin(q) * h, y + Math.sin(a) * Math.cos(q) * tip + Math.cos(a) * Math.sin(q) * h]);
+        line.push(...[...T].reverse().map(t => arm(k, 1, t, w(t))));
+        const p = arm(k, 1, 0, w(0)), q = arm(k + 1, -1, 0, w(0)), a0 = Math.atan2(p[1], p[0]); let a1 = Math.atan2(q[1], q[0]); while (a1 < a0 - 0.5) a1 += Math.PI * 2;
+        if (k0.round !== 0 && a1 - a0 > 0.08) line.push(at((a0 + a1) / 2, hub - Math.min(0.0012, (a1 - a0) * 0.003)));
+        if (k0.slot && FINE) { const S = [0.12, 0.35, 0.58, 0.74], z = t => 2 * k0.slot * (0.7 + 0.3 * (1 - t)); holes.push([...S.map(t => arm(k, 1, t, z(t))), arm(k, 0, 0.79, 0), ...[...S].reverse().map(t => arm(k, -1, t, z(t))), arm(k, 0, 0.07, 0)]); }
+      }
+    }
+    plate(line, holes, 0.003, m);
+    if (d.fins) for (let k = 0; k < rn; k++) {   // cooling wings: deep in the middle, nothing at the rivets
+      const s = Math.PI * 2 / rn, a = (k + 0.09) * s, b = s * 0.82, top = r2 - (d.inner?.d ?? 0) / 1000 + 0.0006, n = FINE ? 8 : 4;
+      plate([...Array.from({ length: n + 1 }, (_, i) => at(a + b * i / n, top)), ...Array.from({ length: n - 1 }, (_, i) => { const t = 1 - (i + 1) / n; return at(a + b * t, top - d.fins.d / 1000 * Math.sin(t * Math.PI) ** 0.6 * (0.7 + 0.5 * t)); })], [], 0.0011, M(d.fins.color));
+    }
+    for (let k = 0; k < rn; k++) { const [y, z] = at(-k / rn * Math.PI * 2 + (k0.reach ? 0 : 0), rr); discX(g, steel, 0.0028, 0.0044, 0, z, -y, 10); if (FINE) discX(g, dark, 0.0012, 0.0048, 0, z, -y, 6); }
   }
-  for (let k = 0; k < 24; k++) { const a = (k + 0.5) / 24 * Math.PI * 2; hole(Math.cos(a) * (R - band * 0.45), Math.sin(a) * (R - band * 0.45), 0.0017); }   // drilled braking band
-  const geo = new THREE.ExtrudeGeometry(sh, { depth: 0.0018, bevelEnabled: false, curveSegments: 4 });
-  geo.translate(0, 0, -0.0009);
-  geo.rotateY(Math.PI / 2);
-  put(g, geo, c);
   if (part.mount === 'centerlock') {            // a lockring with notches round it
     hoopX(g, dark, 0.0175, 0.0035, [0.003, 0, 0], 16);
     for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; box(g, dark, [0.005, 0.003, 0.003], [0.003, Math.cos(a) * 0.021, Math.sin(a) * 0.021], [a, 0, 0]); }

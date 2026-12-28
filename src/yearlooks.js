@@ -78,7 +78,6 @@ export const years = () => ({
     mech: { ...SETS.pewter.mech, profile: 'bow', link: [[-26, 15, 8], [-6, 13, 9.4], [17, 6, 9]], p: [[7, 15], [18, 19], [28, 14], [33, 2], [29, -11], [19, -18], [10, -13], [7, -3]], open: undefined, form: undefined, round: 7, cage: [15.5, 9.4, 18.5], loop: 2.8, pierce: undefined },
     arm(g, { part, M, crank: c }) { stone(g, M(part.color), c, [[0, 0.0196], [0.02, 0.0176], [0.055, 0.0128], [c * 0.55, 0.0114], [c * 0.85, 0.0122], [c, 0.0136]], 0.0158, 0.0012); cut(g, M(0x23282e), outline(smooth([[0.042, 0.0008], [0.054, 0.003], [c * 0.6, 0.0024], [c - 0.03, 0.0008]])), 0.0157, 0.0002, 'yz'); },
     caliper(k, { M, part, y }) { for (const e of [-1, 1]) box(k, M(0xb9c4d1), [0.0006, 0.0014, 0.03], [e * 0.0152, y + 0.0062, 0]); },
-    vents: ({ r1, r2 }) => Array.from({ length: 7 }, (_, k) => { const a = k / 7 * TAU, q = []; for (let i = 0; i <= 6; i++) q.push(at2(a + 0.1 + i / 6 * 0.5, r1 + 0.0004 + (r2 - r1) * (i / 6) ** 1.6 * 0.96)); for (let i = 6; i >= 0; i--) q.push(at2(a + 0.62 + i / 6 * 0.24, r1 + 0.0004 + (r2 - r1) * i / 6 * 0.96)); return q; }),
   },
 
   rain19: {
@@ -92,7 +91,6 @@ export const years = () => ({
     arm(g, { part, M, crank: c }) { stone(g, M(part.color), c, [[0, 0.02], [0.022, 0.0182], [0.06, 0.0142], [c * 0.6, 0.012], [c * 0.86, 0.0124], [c, 0.0136]], 0.0156); cut(g, M(part.accent), [[0.0116, 0.034], [0.0128, 0.04], [0.0104, 0.066], [0.0078, c * 0.62], [0.0082, c - 0.03], [0.0074, c - 0.034], [0.0068, c * 0.62], [0.0092, 0.066]], 0.0148, 0.0002, 'yz'); },
     cog(g, { M, color, teeth, x, TOOTH }) { const r1 = teeth * TOOTH - 0.0118, n = r1 > 0.05 ? 9 : 7; cut(g, M(color), circle(0, 0, r1 + 0.0004, 44), 0.0017, 0.0002, 'yz', [x, 0, 0], [circle(0, 0, 0.0165, 18), ...Array.from({ length: n }, (_, k) => { const a = k / n * TAU, w = TAU / n * 0.36; return [at2(a - w * 0.7, 0.021), at2(a, 0.0202), at2(a + w * 0.7, 0.021), at2(a + w, r1 - 0.004), at2(a + w * 0.7, r1 - 0.0016), at2(a - w * 0.7, r1 - 0.0016), at2(a - w, r1 - 0.004)]; })]); },
     pod(g, o) { trigger(g, o, smooth([[-0.0165, 0.012], [0, 0.019], [0.0165, 0.012]], 8).map(([x, z]) => [x, z]).concat([[0.0165, -0.01], [0.006, -0.0185], [-0.012, -0.0165]]), { cover: o.M(0x3a4048), b: 0.003 }); },
-    vents: undefined,
   },
 
   scree: {

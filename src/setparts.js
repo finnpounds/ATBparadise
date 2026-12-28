@@ -81,9 +81,9 @@ export const SET_PARTS = {
     { ...TOW, id: 'kitamori-towpath-levers', name: 'Towpath hydraulic hoods', type: 'road', bar: 'drop', hose: 'towpath', says: 'The horn is that tall because the oil is in it. It also gives your hands somewhere to be all day.' },
   ],
   rotors: [
-    { ...LACE, id: 'koronka-doily-160', name: 'Doily rotor, 160', year: 2020, size: 160, mount: '6-bolt', style: 'round', color: 0xc9ccd1, says: 'They call it that at the works too.' },
-    { ...SLIDE, id: 'knurl-landslide-180', name: 'Landslide rotor, 180', year: 2020, size: 180, mount: 'centerlock', style: 'round', color: 0xb4b8be, says: 'Sings a little when it is wet, one long note going down.' },
-    { ...TOW, id: 'kitamori-towpath-160', name: 'Towpath rotor, 160', size: 160, mount: 'centerlock', style: 'round', color: 0xb4b8be, says: 'Round, flat, and stops the bike.' },
+    { ...LACE, id: 'koronka-doily-160', house: 'doily', name: 'Doily rotor, 160', year: 2020, size: 160, mount: '6-bolt', style: 'round', color: 0xcfd2d7, says: 'They call it that at the works too.' },
+    { ...SLIDE, id: 'knurl-landslide-180', house: 'sliderotor', name: 'Landslide rotor, 180', year: 2020, size: 180, mount: 'centerlock', style: 'round', color: 0xcfd2d7, says: 'Sings a little when it is wet, one long note going down.' },
+    { ...TOW, id: 'kitamori-towpath-160', house: 'towrotor', name: 'Towpath rotor, 160', size: 160, mount: 'centerlock', style: 'round', color: 0xcfd2d7, says: 'Round, flat, and stops the bike.' },
   ],
   hubs: [
     { ...ROW, id: 'dottie-capstan-hub', name: 'Capstan hub', year: 1997, points: 32, pitch: 3500, loud: 0.9, body: ['hg'], holes: [32, 36], width: 135, flange: 0.033, saves: 10, says: 'Has a green band round its middle, so you can find it again when it has been in the lake.' },
