@@ -10,8 +10,8 @@ const W = 1000, TOP = 74, SPREAD = 300, RISE = 125, high = rows => Math.max(560,
 
 // One tree as SVG. at: the skill picked out, or null. Also what a picture of all of them side by side is made with.
 export function drawTree(state, t, at = null) {
-  const { at: spots, rows } = placed(t), H = high(rows), FOOT = H - 40, rise = (FOOT - 70 - TOP) / Math.max(1, rows - 1);
-  const px = id => [W / 2 + spots[id][0] * SPREAD, FOOT - 70 - spots[id][1] * rise], on = id => lit(state, t, id);
+  const { at: spots, rows, most } = placed(t), H = high(rows), FOOT = H - 40, rise = (FOOT - 70 - TOP) / Math.max(1, rows - 1);
+  const px = id => [W / 2 + spots[id][0] * SPREAD * (most > 3 ? 1.2 : 1), FOOT - 70 - spots[id][1] * rise], on = id => lit(state, t, id);
   const bark = '#7a5a3c', dead = '#6d6a60', limb = (a, b, w, live) => {
     const [x0, y0] = a, [x1, y1] = b, m = (y0 + y1) / 2;
     return `<path d="M${x0} ${y0} C${x0} ${m} ${x1} ${m} ${x1} ${y1}" fill="none" stroke="${live ? bark : dead}" stroke-width="${w}" stroke-linecap="round" opacity="${live ? 1 : 0.55}"${live ? '' : ' stroke-dasharray="2 13"'}/>`;
@@ -30,7 +30,7 @@ export function drawTree(state, t, at = null) {
       ${at === q.id ? `<circle cx="${x}" cy="${y}" r="${r + 9}" fill="none" stroke="var(--gold, #f2c531)" stroke-width="4"/>` : ''}
       <text x="${x}" y="${y + r + (big ? 33 : 27)}" text-anchor="middle" class="nm" font-size="${big ? 24 : 20}" font-weight="${big ? 800 : 650}" fill="${big ? '#fff' : '#eceade'}">${esc(q.name)}</text></g>`;
   }
-  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet"><ellipse cx="${W / 2}" cy="${FOOT + 8}" rx="120" ry="15" fill="#4a3a2a"/>${limbs}${leaves}${rounds}</svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" style="overflow:visible"><ellipse cx="${W / 2}" cy="${FOOT + 8}" rx="120" ry="15" fill="#4a3a2a"/>${limbs}${leaves}${rounds}</svg>`;
 }
 
 // into: the screen it is a page of. back(): to the apple tree; shut(): all of it closed.

@@ -199,8 +199,8 @@ export function placed(t) {
   rows.forEach((list, r) => {
     const from = q => q.needs.reduce((a, n) => a + at[n][0], 0) / (q.needs.length || 1);
     const by = list.map((q, i) => ({ q, i, x: r ? from(q) : 0 })).sort((a, b) => a.x - b.x || a.i - b.i);
-    const apart = by.every((o, i) => !i || o.x - by[i - 1].x > 0.4);
+    const apart = by.every((o, i) => !i || o.x - by[i - 1].x > 0.7);
     by.forEach((o, i) => { at[o.q.id] = [by.length === 1 ? (r === rows.length - 1 ? 0 : o.x) : apart ? o.x : by.length === 2 ? i * 1.5 - 0.75 : i * 2 / (by.length - 1) - 1, r]; });
   });
-  return { at, rows: rows.length };
+  return { at, rows: rows.length, most: Math.max(...rows.map(l => l.length)) };
 }
