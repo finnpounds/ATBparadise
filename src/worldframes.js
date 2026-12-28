@@ -95,7 +95,7 @@ export const WORLD_FRAMES = [
   // Finn, 2026-12-28: "The frames are getting good. I like them all now. Show me more." Eight from other corners: aluminum, titanium, Italian, nineties race, a mixte.
   F('king-ridge', 'ferris', 'King Ridge', 1981, 4, { ...HILL, wheel: '26', size: '22"', stack: 0.572, reach: 0.418, seatTube: 0.553, seatAngle: 71, headAngle: 69, headTube: 0.196, drop: 0.052, chainstay: 0.46, bbDrop: 0.02, rake: 0.06, rear: 130, threaded: true, steerer: 1, plus: true, color: 0x274a86, kg: 2.5, spring: 1.08,
     look: { slim: SLIM, joins: 'fillet', scheme: 'bands', second: 0xe9c84a, ink: 0xf0ead8, sweptFork: true, words: ['KING RIDGE'], wordsAt: 0.6 },
-    says: 'Flat, blue and quiet. Three yellow stripes, because he had three inches of yellow left.',
+    says: 'Flat, blue and quiet. Yellow stripes, until the yellow ran out.',
     lore: ['Dahl rode the first one to the coast to see if it was finished. It was. He rode home and changed it anyway.', 'You can run a thumb over any joint and not feel where one tube stops.'],
     kit: { ...SILVER, hubs: 'shimano-fh-m730', bars: 'velo-orange-klunker', tyres: 'world-pie-town', rims: 'velocity-cliffhanger-silver' } }),
   F('festa', 'celestino', 'Giorno di Festa', 1958, 4, { ...ROAD, size: '57 cm', stack: 0.568, reach: 0.39, seatTube: 0.562, headAngle: 71, headTube: 0.148, drop: 0.032, chainstay: 0.455, bbDrop: 0.068, rake: 0.07, rear: 126, dropout: 'horizontal', threaded: true, steerer: 1, color: 0x86cdbd, fat: 0.95, spring: 1.14,
