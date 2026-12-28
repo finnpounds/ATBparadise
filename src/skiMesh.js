@@ -18,10 +18,17 @@ const ease = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, UP = V(0,
 const THIGH = 0.44, SHIN = 0.47, UPPER = 0.31, FORE = 0.34, SPINE = 0.48;   // m, as the thrown rider's
 const ANKLE = 0.145;                                                        // the ankle over the snow: ski, plate and boot sole
 // Skating, off film of cross-country skaters planting both poles on every stride (docs/skiing.md, "A real skating push"). A foot's round is two strides: set down at 0, on the snow till LEAVES,
-// then in the air and back beside the other. Where the hands are through one stride, from the shoulder: [part of the stride, forward, out, up].
+// then in the air and back beside the other. ARMS: both through one stride, in degrees: [part of the stride, how far the upper arm is ahead of hanging straight down, how bent the elbow is,
+// how far out to the side]. One swing round the shoulder with no stops in it: in front and bent as the poles go in, pulled down past the hips, long behind, and swung low and loose to the front.
 const LEAVES = 1.1, SPLAY = 0.36, PUSHES = 0.5;                             // strides; rad a ski is turned out at most; m a ski runs out from the middle at speed
-const HANDS = [[0, 0.44, 0.1, -0.2], [0.14, 0.46, 0.09, -0.27], [0.36, 0.2, 0.12, -0.5], [0.54, -0.2, 0.17, -0.55], [0.66, -0.34, 0.2, -0.47], [0.84, 0.08, 0.17, -0.52], [1, 0.44, 0.1, -0.2]];
-const handAt = u => { let i = 1; while (HANDS[i][0] < u) i++; const a = HANDS[i - 1], b = HANDS[i], w = ease((u - a[0]) / (b[0] - a[0])); return [1, 2, 3].map(j => mix(a[j], b[j], w)); };
+const ARMS = [[0, 29, 72, 14], [0.14, 30, 64, 12], [0.36, 6, 48, 14], [0.54, -40, 14, 15], [0.67, -62, 5, 17], [0.84, -14, 12, 12], [1, 29, 72, 14]];
+// Where the hand is from the shoulder: forward, out, up.
+function handAt(u) {
+  let i = 1; while (ARMS[i][0] < u) i++;
+  const n = ARMS.length - 1, a = ARMS[i - 1], b = ARMS[i], T = b[0] - a[0], w = (u - a[0]) / T, before = i > 1 ? ARMS[i - 2] : ARMS[n - 1], after = i < n ? ARMS[i + 1] : ARMS[1], from = i > 1 ? before[0] : before[0] - 1, to = i < n ? after[0] : after[0] + 1;
+  const [x, bent, out] = [1, 2, 3].map(k => { const s = (b[k] - before[k]) / (b[0] - from) * T, e = (after[k] - a[k]) / (to - a[0]) * T; return (a[k] + w * (s + w * (3 * (b[k] - a[k]) - 2 * s - e + w * (2 * (a[k] - b[k]) + s + e)))) * Math.PI / 180; });
+  return [(UPPER * Math.sin(x) + FORE * Math.sin(x + bent)) * Math.cos(out), (UPPER + 0.4 * FORE) * Math.sin(out), -(UPPER * Math.cos(x) + FORE * Math.cos(x + bent)) * Math.cos(out)];
+}
 // u: how far through its round a foot is (0 to 2). out: how far it runs out. Gives how far from the middle it is, forward, off the snow, and how far on its inside edge.
 function strideAt(u, out) {
   if (u < LEAVES) return { out: 0.1 + out * u / LEAVES, on: 0.07 - 0.17 * ease(u / LEAVES), up: 0, edge: ease((u - 0.35) / 0.6) };   // evenly, so that it goes where it points
@@ -183,7 +190,7 @@ export function createSkiMesh({ scene, who, world }) {
       const lead = clamp(q * s.spin / 5, -1, 1);                                                          // in a spin the leading arm is drawn in across you and the other trails out low
       const flown = sh.clone().addScaledVector(side, (0.4 - 0.26 * Math.max(0, lead)) * q).addScaledVector(cf, 0.16 + 0.24 * lead).addScaledVector(UP, -0.2 + 0.07 * Math.sin(L.t * 3 + 2 * i) + 0.12 * Math.min(0, lead) + 0.14 * q * Math.sign(L.shifty) * Math.min(1, Math.abs(L.shifty) * 2));
       const dropped = sh.clone().addScaledVector(side, 0.17 * q).addScaledVector(cf, -0.06).addScaledVector(UP, -0.56);   // ridden away from: hanging, a little behind
-      const [hf, ho, hu] = handAt(part), strode = sh.clone().addScaledVector(cf, hf).addScaledVector(side, ho * q).addScaledVector(UP, hu);   // both poles together, a push each stride
+      const [hf, ho, hu] = handAt(part), strode = sh.clone().addScaledVector(cf, hf * k).addScaledVector(side, ho * k * q).addScaledVector(UP, hu * k);   // both poles together, a push each stride
       const p = rest.lerp(strode, sk).lerp(tucked, L.tuck).lerp(flown, Math.max(L.air * 0.9, L.rail * 0.85, bu * 0.8)).lerp(dropped, 0.85 * bang * (1 - L.air));
       if (q === L.plantSide && L.plant > 0 && grounded) p.addScaledVector(cf, 0.2 * Math.sin(Math.PI * L.plant)).addScaledVector(UP, -0.1 * Math.sin(Math.PI * L.plant));
       // Laid over in a hard carve: the hand on the inside down in the snow, the other out and up for balance.
