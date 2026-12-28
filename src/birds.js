@@ -76,7 +76,7 @@ export const IDS = Object.keys(SPECIES);   // the life list: the seventeen every
 // put this first). isle: the map it lives on, and nowhere else. They are a list of their own beside the seventeen above, so a life list that was finished stays finished. Which bird goes where, how often and
 // what each does are Claude's. shape: neck, legs (against its body's length), bill [length, width], droop (the bill's bend, rad), fan (crest feathers), tilt (how upright it stands). size: how big it is drawn, where 1.5 times life is too much.
 // open: never in a tree. bank: at the water's edge. runs, dances, hovers: what it does (createBirds).
-const LOCALS = {
+export const LOCALS = {
   puffin: { isle: 'highland', name: 'Atlantic puffin', len: 0.27, where: { big: 14, water: 2 }, months: [1, 5], ground: 1, shy: 6, sings: 2, open: true, bank: true, shape: { legs: 0.14, bill: [1.1, 2.3], tilt: -0.6 },
     look: [0x1c1d22, 0xf4f4f0, 0x1c1d22, 0x24252b, 0x1c1d22, 0xe8662a, ['face', 0xe6e6e2], 0xe8662a],
     marks: 'Black and white with a pale face and a bright orange bill; stands about on the shore', song: 'a low growl, like a far-off chainsaw' },

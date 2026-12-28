@@ -5254,6 +5254,38 @@ if (OPEN.includes(MAP_ID)) {
   expect(spots > 0, 'nowhere to stake a target out');
 }
 
+// An evening by the fire (fireside.js; Finn, 2026-12-28): stoves, pans, marshmallows, carving, the harmonica and the ukulele, and lights for the camp.
+{
+  const FS = await import('./src/fireside.js'), SN = await import('./src/snacks.js'), PT = await import('./src/pitch.js'), Bd = await import('./src/birds.js'), bad = [];
+  // Stoves: a save from before has the gas one; the cheapest is a first stove by itself; wet twigs fall back on another you own, and with none say so.
+  const old = { stove: true, beans: 3 }, one = {};
+  if (FS.burnerOf(old) !== 'gas' || FS.burnerOf({}) !== null) bad.push('the stove a save has');
+  SN.STORE.find(o => o.key === 'stove.can').give(one); if (!one.stove || FS.hasStove(one, 'gas') || SN.STORE.find(o => o.key === 'stove').once(one)) bad.push('a soda can as a first stove');
+  FS.giveStove(old, 'twig'); if (FS.lights(old, { rain: true }) !== 'gas' || FS.lights(old, {}) !== 'twig' || FS.lights({ stove: true, pantry: { stoves: ['twig'] } }, { woods: false }) !== null || FS.lights({ stove: true, wood: 1, pantry: { stoves: ['twig'] } }, { woods: false }) !== 'twig') bad.push('twigs in the wet');
+  // What the counter has of it is all in one aisle, and what you can own once goes off the shelf.
+  for (const o of FS.FIRESIDE_STORE) { const s = {}; o.give(s); if (o.key !== 'smores' && !o.once?.(s) || o.key === 'smores' && s.pantry.smores !== FS.SMORES.n || SN.AISLES.filter(k => k.groups.includes(o.group)).length !== 1) bad.push(`${o.name} in the shop`); }
+  // A stew: two things from the bag, four bowls, each accounted for however many are there.
+  for (const folk of [0, 2, 7]) { const s = { stove: true, pantry: { stewpot: true, meal: { fish: 1, ramen: 1 } } }, ok = SN.cook(s, 'stew'), given = FS.stewOut(s, folk); if (!ok || s.now.snack !== 'stew' || 1 + given + (s.pantry.snack.stew ?? 0) !== FS.BOWLS || s.pantry.meal.fish || s.pantry.meal.ramen || SN.canCook({ ...s, bite: 0 }, 'stew') === '') bad.push(`a stew for ${folk}`); }
+  // The skillet and the spoon each keep you going longer, and a bite of something small never shortens what a big meal gave.
+  const fed = pantry => { const s = { stove: true, pantry: { meal: { fish: 1 }, ...pantry } }; SN.cook(s, 'fish'); while (s.bite > 0) SN.bite(s); return s; };
+  const plain = fed({}), pan = fed({ skillet: true }), spoon = fed({ carved: { spoon: true } }), was = pan.fed; pan.pantry.snack.clif = 1; SN.openSnack(pan); SN.bite(pan);
+  if (!(pan.fed >= was && was > plain.fed * 1.4 && spoon.fed > plain.fed * 1.2)) bad.push(`how long a fish lasts: ${plain.fed}, ${was}, ${spoon.fed}`);
+  // A marshmallow goes through every state in order, later on a carved fork, and each is something to eat.
+  const goes = fork => { const l = []; for (let t = 0; t <= FS.TOAST.burnt; t += 0.05) { const id = FS.toastAt(t, fork); if (l.at(-1)?.[0] !== id) l.push([id, t]); } return l; }, bare = goes(false), forked = goes(true);
+  if (bare.map(q => q[0]).join() !== 'smorepale,smore,smoreburnt' || !(forked[2][1] > bare[2][1] + 2) || bare.some(([id]) => !SN.SNACKS[id]) || FS.alight(FS.TOAST.gold) || !FS.alight(FS.TOAST.burnt, true)) bad.push('the marshmallow');
+  const cut = {}; if (!FS.carve(cut, 'bird', 'a') || FS.carve(cut, 'bird', 'a') || !FS.carve(cut, 'bird', 'b') || !FS.carve(cut, 'fork') || !FS.hasCarved(cut, 'fork') || cut.pantry.carved.birds.length !== 2 || Bd.LOCAL_IDS.some(k => !Bd.LOCALS[k].isle)) bad.push('carving');
+  // Every note anybody can play or answer with is in G major, and the stick reaches all eight.
+  const inG = hz => [0, 2, 4, 5, 7, 9, 11].includes(((Math.round(12 * Math.log2(hz / 440)) + 2) % 12 + 12) % 12), notes = [...FS.HARP, ...FS.CHORDS.flatMap(c => c.notes)];
+  for (const what of ['harp', 'uke']) for (let i = 0; i < 8; i++) for (let d = 0; d < 1; d += 0.05) { const a = FS.answer(what, i, d); if (a) notes.push(a.hz); }
+  const wrong = notes.filter(h => !inG(h)).length, reached = new Set([0, 1, 2, 3, 4, 5, 6, 7].map(i => FS.toward(Math.sin(i * Math.PI / 4), Math.cos(i * Math.PI / 4))));
+  if (wrong || reached.size !== 8 || reached.has(-1) || FS.toward(0.1, 0.1) !== -1) bad.push(`${wrong} notes out of ${notes.length} out of key, ${reached.size} of 8 reached`);
+  // Lights: each kind has a shape to put down, and the save says which it was.
+  const lit = {}; for (const id of ['candle', 'gaslamp', 'string']) FS.giveLamp(lit, id);
+  if (Object.keys(FS.LAMPS).some(l => !PT.LOOKS[l]) || !PT.kinds(lit).includes('string') || PT.kinds({}).includes('string') || PT.putDown(lit, 'a', 'lantern', 0, 0, 0).s !== 'gaslamp' || 's' in PT.putDown({}, 'a', 'lantern', 0, 0, 0)) bad.push('the lights');
+  console.log(`By the fire: ${Object.keys(FS.STOVES).length} stoves, a fish lasts ${Math.round(plain.fed / 60)} min, ${Math.round(was / 60)} from the skillet; a marshmallow is gold from ${bare[1][1].toFixed(0)} to ${bare[2][1].toFixed(1)} s (${forked[2][1].toFixed(0)} on a carved fork); ${notes.length} notes and answers, all in G`);
+  expect(!bad.length, `by the fire: ${bad.join('; ')}`);
+}
+
 // Songbirds (birds.js): birds turn up along the trails in every season, sit on a real branch or the ground (never inside it or
 // in the water), fly off from a bike coming at them, and the life list pays once a kind.
 {

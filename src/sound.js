@@ -1183,7 +1183,41 @@ export function createSound() {
       blip({ noise: true, freq: 1500 + Math.random() * 500, len: 0.42, vol: 0.022 }); blip({ type: 'sine', freq: 420 + Math.random() * 260, to: 700, len: 0.07, vol: 0.012 });
     },
     hiss() { blip({ noise: true, freq: 4200, len: 0.7, vol: 0.02 }); },   // the air going out of an AeroPress
-    stove() { blip({ noise: true, freq: 1800, len: 1.6, vol: 0.05 }); blip({ noise: true, freq: 5000, len: 0.05, vol: 0.15 }); },
+    // roar: how loud its burner is, against the gas one's (fireside.js STOVES); at 0 only the match is heard.
+    stove(roar = 1) { if (roar) blip({ noise: true, freq: roar > 1 ? 700 : 1800, len: 1.6 * Math.max(1, roar), vol: 0.05 * roar }); blip({ noise: true, freq: 5000, len: 0.05, vol: 0.15 }); },
+    sizzle() { for (let i = 0; i < 5; i++) blip({ noise: true, at: i * 0.05 + Math.random() * 0.04, freq: rnd(3200, 5200), len: 0.12, vol: 0.022 }); },
+    shave() { blip({ noise: true, freq: rnd(1500, 2100), to: 2900, len: 0.24, vol: 0.055 }); },          // a knife drawn along green wood
+    // A harmonica's reed, held as long as you blow: two reeds a hair apart, their edge taken off, and a little shake. Returns how to let it go.
+    reed(hz, { vol = 1, pan = 0, dist = 0 } = {}) {
+      if (!ctx) return () => {};
+      const t = ctx.currentTime, d = voice(pan, dist, 0.055 * vol * Math.min(1, 8 / (dist + 8))), f = ctx.createBiquadFilter(), g = ctx.createGain(), shake = ctx.createOscillator(), sg = ctx.createGain(), os = [];
+      f.type = 'lowpass'; f.frequency.value = Math.min(5200, hz * 5); f.Q.value = 0.6;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + 0.06);
+      shake.frequency.value = 5.2; sg.gain.setValueAtTime(0, t); sg.gain.linearRampToValueAtTime(0.16, t + 0.7); shake.connect(sg).connect(g.gain); shake.start(t);
+      for (const [k, type, v] of [[1, 'sawtooth', 0.34], [1.004, 'square', 0.2], [2, 'sine', 0.12]]) { const o = ctx.createOscillator(), og = ctx.createGain(); o.type = type; o.frequency.setValueAtTime(hz * k * 0.985, t); o.frequency.linearRampToValueAtTime(hz * k, t + 0.08); og.gain.value = v; o.connect(og).connect(f); o.start(t); os.push(o); }
+      f.connect(g).connect(d);
+      let on = true;
+      return () => { if (!on) return; on = false; const e = Math.max(ctx.currentTime, t + 0.09); g.gain.cancelScheduledValues(e); g.gain.setTargetAtTime(0, e, 0.045); sg.gain.setTargetAtTime(0, e, 0.03); for (const o of [...os, shake]) o.stop(e + 0.4); };
+    },
+    // Nylon strings, one after another: a ukulele strummed (list of Hz, `gap` seconds between strings), or one note picked.
+    strings(list, { vol = 1, gap = 0.028, at = 0, pan = 0, dist = 0 } = {}) {
+      if (!ctx) return;
+      const d = voice(pan, dist, 0.075 * vol * Math.min(1, 8 / (dist + 8)));
+      list.forEach((hz, i) => {
+        const t = ctx.currentTime + 0.01 + at + i * gap * rnd(0.85, 1.15);
+        for (const [k, type, v, len] of [[1, 'triangle', 0.9, 1.5], [2, 'sine', 0.32, 0.8], [3.01, 'sine', 0.13, 0.4]]) {
+          const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.value = hz * k;
+          g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * rnd(0.85, 1), t + 0.004); g.gain.exponentialRampToValueAtTime(0.001, t + len);
+          o.connect(g).connect(d); o.start(t); o.stop(t + len + 0.02);
+        }
+      });
+    },
+    // Somebody humming along: hz, for `len` seconds.
+    hum(hz, len = 1.1, { vol = 1, at = 0, pan = 0, dist = 0 } = {}) {
+      if (!ctx) return;
+      const d = voice(pan, dist, 0.06 * vol * Math.min(1, 8 / (dist + 8))), t = ctx.currentTime + at;
+      note(d, t, [[0, hz * 0.97], [0.12, hz], [len, hz * 0.995]], { type: 'triangle', vib: [5, 0.006], v: 0.7, attack: 0.12 }); note(d, t, [[0, hz * 2], [len, hz * 2]], { v: 0.12, attack: 0.2 });
+    },
 
     // How loud the output is right now (0 is silence), for checking that sound is being made.
     // For music in the world (radioset.js, filmlot.js): the context, and where the birds and the woods go in, clear of the bike's softened top.
