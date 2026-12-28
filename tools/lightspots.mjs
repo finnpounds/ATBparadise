@@ -38,7 +38,7 @@ const { land } = await import('./lastland.mjs'), { holds } = await import('./hol
 (await from('horsecourse')).layHorsePlaces(world); hikes.layHikes(world); const boxes = (await from('boxspots')).layBoxes(); (await from('toproads')).layTopRoads(world); const towns = await from('hobbyTowns'); towns.layHobbyTowns(world); (await from('halfstep')).layHalfStep(world);
 if (id === 'wheelhouse') (await from('lastchair')).layLastChair(); if (id === 'bridges') (await from('marinas')).layMarinas();
 const out = (await from('outPlaces')).layOut(world), { bellsAlong } = await from('smallPlaces'), W = await from('ways'); W.layWays(world); (await from('discholes')).layDiscs(world, V); (await from('damaspots')).layDama(world, V, towns.HOBBY?.cup?.stage);
-const shots = (await from('shotspots')).layShots(world, V), beach = (await from('beachspots')).layBeach(world).spot, camps = (await from('campspots')).layCamps(world).list;
+const shots = (await from('shotspots')).layShots(world, V), beach = (await from('beachspots')).layBeach(world).spot, camps = (await from('campspots')).layCamps(world).list, modern = (await from('modern')).layModern(world).list;
 const H = await holds(world, HERDS), { HALF } = world, hyp = Math.hypot;
 for (const h of hikes.HIKES) { for (const p of h.pts) H.hold(p[0], p[1], 2.5); if (h.deck) H.hold(h.deck.x, h.deck.z, 9); if (h.slide) for (const p of h.slide.pts) H.hold(p[0], p[2], 2.5); }
 for (const b of boxes) H.hold(b.x, b.z, 4); for (const d of world.DROP_SPOTS) H.hold(d.x ?? d[0], d.z ?? d[1], 4); for (const w of [...W.SHORT, ...W.SPURS]) for (const q of w.pts) H.hold(q[0], q[1], 2);
@@ -51,6 +51,7 @@ for (const r of [...shots.stands, shots.range].filter(Boolean)) for (let n = -2;
 for (const t of [...beach?.things ?? [], ...camps]) H.hold(t.x, t.z, 5); if (beach) H.hold(beach.x ?? beach.hub.x, beach.z ?? beach.hub.z, 22);
 { const { PEOPLE } = await from('people'); for (const p of PEOPLE) H.hold(p.x, p.z, 6); }
 
+for (const B of modern) { H.hold(B.x, B.z, B.r + 8); for (let i = 0; i < (B.lane?.length ?? 0); i += 2) H.hold(B.lane[i], B.lane[i + 1], 3); }
 const { sunAt } = await from('climate'), L = await from('lightworks'), now = (await from('lightspots')).LIGHTS[id] ?? [], WANT = NAMES[id], y = (x, z) => world.height(x, z, false), r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100;
 const wet = (x, z) => { const s = world.surfaceAt(x, z); return s === 'water' || s === 'ice' || world.waterAt(x, z) >= 0; }, rideable = q => !q.gap && !q.bridge && !(KEEP.shut ?? []).includes(q.name);
 const trail = (x, z) => { const [d, p, i] = world.nearestPath(x, z, rideable); if (!p) return null; let best = null; for (let j = Math.max(0, i - 4); j + 3 < p.pts.length && j <= i + 4; j += 2) { const ax = p.pts[j], az = p.pts[j + 1], dx = p.pts[j + 2] - ax, dz = p.pts[j + 3] - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))), q = [ax + dx * t, az + dz * t], e = hyp(q[0] - x, q[1] - z); if (!best || e < best.d) best = { d: e, x: q[0], z: q[1], a: Math.atan2(dx, dz), half: world.halfAt(p, j), p }; } return best; };

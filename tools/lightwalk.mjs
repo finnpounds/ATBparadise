@@ -27,6 +27,6 @@ if (process.argv[1]?.endsWith('lightwalk.mjs')) {
   const { land } = await import('./lastland.mjs'); const say = console.log; console.log = () => {}; await land(); const from = n => import(`../src/${n}.js`), world = await from('world'), V = await from('venues'), id = process.env.MAP;
   (await from('horsecourse')).layHorsePlaces(world); (await from('hikes')).layHikes(world); (await from('boxspots')).layBoxes(); (await from('toproads')).layTopRoads(world); const T = await from('hobbyTowns'); T.layHobbyTowns(world); (await from('halfstep')).layHalfStep(world);
   if (id === 'wheelhouse') (await from('lastchair')).layLastChair(); if (id === 'bridges') (await from('marinas')).layMarinas(); (await from('outPlaces')).layOut(world); (await from('ways')).layWays(world); (await from('discholes')).layDiscs(world, V); (await from('damaspots')).layDama(world, V, T.HOBBY?.cup?.stage);
-  (await from('shotspots')).layShots(world, V); (await from('beachspots')).layBeach(world); (await from('campspots')).layCamps(world);
+  (await from('shotspots')).layShots(world, V); (await from('beachspots')).layBeach(world); (await from('campspots')).layCamps(world); (await from('modern')).layModern(world);
   const L = await from('lightworks'), trees = world.TREES.length, t = performance.now(); L.layLights(world); console.log = say; console.log(`${id}: ${L.WORKS.length} laid in ${(performance.now() - t).toFixed(0)} ms, ${trees - world.TREES.length} of ${trees} trees`); for (const b of tryLights(world, await from('physics'), L)) console.log('   ' + b);
 }
