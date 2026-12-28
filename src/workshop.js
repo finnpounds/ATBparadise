@@ -64,7 +64,8 @@ import { pages as passportPages, total as passportTotal, actsHere, LOCAL_ACTS } 
 import { LEGENDS, HERE as LEGENDS_HERE, stage as legendStage, hungOnes } from './legends.js';
 import { legendRoom } from './legendMesh.js';
 import { COURSES as PAINT_COURSES, recKey } from './paintball.js';
-import { SHELTERS, BAG, CHAIRS, CAMPSITES, camp, kitSize, kitRoom } from './camp.js';
+import { roastOf, addBeans, ROAST_POTS, ISLAND_PRICE } from './roasts.js';
+import { SHELTERS, SLEEPING, bagId, bagOf, ownsBag, takeBag, CHAIRS, CAMPSITES, camp, kitSize, kitRoom } from './camp.js';
 import { WIDE_SHOPS, shelf, bins, shy, known as seenBy, visit as dropIn, backRoom, backOf, groupsets, dealt, rack, RACKS, lightRack, brakeRack, KINDS, BENTS, bentOf, freeBin, jobs, restock, tradeIn, KIT_PRICE, LUBE_PRICE, LUBE_LASTS, COFFEE_PRICE, COFFEE_LASTS, MAP_PRICE, PAINT_PRICE, DECAL_PRICE, BUILD_PRICE, TRUE_PRICE, COLDSET_PRICE, BRAZE_PRICE, POSTS_PRICE, STOVE_PRICE, BEANS_PRICE, BEANS_POTS,
   BEER_PRICE, BEERS_IN, SMOKES_PRICE, SMOKES_IN, BUZZ_LASTS, STEADY_LASTS, LUNGS_PER } from './economy.js';
 import { tunable, spools, recable, clipIns, service, serviced, fridge, hello } from './shopkeep.js';
@@ -710,7 +711,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       + head('Off the bike')
       + COURSES.map((c, i) => { const best = scoresOf(state, i).discBest; return li(c.title ?? (i ? `${c.name} disc golf` : 'Disc golf'), best ? `Best full round: ${best} throws (par ${c.par})` : `No full round yet · ${c.holes.length} holes, par ${c.par}`, !!best); }).join('')
       + li('Biathlon', state.biathlonBest != null ? `Best: ${clock(state.biathlonBest)}` : 'Not ridden yet', state.biathlonBest != null)
-      + li('Disc bag', state.gear.discs.map(id => DISCS[id].name).join(', ') + ` · ${Object.keys(DISCS).length - state.gear.discs.length} more to find or buy`, state.gear.discs.length > 1)
+      + li('Disc bag', state.gear.discs.map(id => DISCS[id].name).join(', ') + ` · ${Object.keys(DISCS).filter(id => !state.gear.discs.includes(id)).length} more to find or buy`, state.gear.discs.length > 1)
       + li('Slingshots, BB guns and bows', state.gear.slings.map(id => SLINGS[id].name).join(', ') + ` · ${Object.keys(SLINGS).length - state.gear.slings.length} more to find, win or buy`, state.gear.slings.length > 1)
       + li('Shooting club', state.club ? [Object.keys(state.club.long).length && `long range ${Math.max(...Object.values(state.club.long))} points${state.club.farthest ? `, farthest steel ${US.yd(state.club.farthest)} yards` : ''}`, state.club.archery && `archery ${state.club.archery}`, state.club.pops && `pop-ups ${state.club.pops}`, ...Object.entries(state.club.skeet).map(([n, v]) => `skeet ${v}/${n}`), state.club.run && `${state.club.run} clays in a row`].filter(Boolean).join(' · ') || 'Nothing hit yet' : 'Rifles, bows and skeet, out in the country on every map (🏹)', !!state.club)
       + li('Paintball', state.club?.paint ? Object.values(PAINT_COURSES).flatMap(c => [['ffa', 'free-for-all'], ['team', 'team deathmatch']].map(([m, n]) => [recKey(m, c), c.id === 'yard' ? n : `${c.name}, ${n}`])).filter(([k]) => state.club.paint[k]).map(([k, n]) => `${n}: won ${state.club.paint[k].won} of ${state.club.paint[k].played}, best ${state.club.paint[k].best} tags`).join(' · ') : 'Not played yet: 🎨 on the map', !!state.club?.paint)
@@ -925,7 +926,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         const list = kinds(state, what), open = state[left] > 0 ? state.now?.[what] : null;
         if (open && !list.some(([id]) => id === open)) list.unshift([open, 0]);
         return list.map(([id, n]) => { const k = all[id] ?? {};
-          return item(`data-have="${what}|${id}"`, verb, true, `${k.vape ? '💨' : k.weed ? '🌿' : e} ${esc(k.short ?? k.name ?? id)}${n ? ` ×${n}` : ''}`, `${id === open ? `Open now, ${Math.round(state[left] * 100)}% left · ` : ''}${k.weed ? 'Gets you high: tricks pay more, snacks count double' : what === 'beer' ? `${k.abv}% · tricks pay double while buzzed, the aim wobbles` : what === 'smoke' ? 'A steadier aim, a little less sprint' : what === 'snack' ? `${k.bites} bites · sprint legs back` : `${k.sips} sips · more power for a few minutes`}`); });
+          return item(`data-have="${what}|${id}"`, verb, true, `${k.vape ? '💨' : k.weed ? '🌿' : e} ${esc(k.short ?? k.name ?? id)}${n ? ` ×${n}` : ''}`, `${id === open ? `Open now, ${Math.round(state[left] * 100)}% left · ` : ''}${k.weed ? 'Gets you high: tricks pay more, snacks count double' : what === 'beer' ? `${k.abv}% · ${k.pour ? k.say : 'tricks pay double while buzzed, the aim wobbles'}` : what === 'smoke' ? 'A steadier aim, a little less sprint' : what === 'snack' ? `${k.bites} bites · sprint legs back` : `${k.sips} sips · more power for a few minutes`}`); });
       });
       const cooked = meals(state).map(([id, n]) => item('', '', true, `${id === 'fish' ? '🐟' : '🍜'} ${esc(SNACKS[id].name)}${n > 1 ? ` ×${n}` : ''}`, 'Cooked off the bike: your bag, Food and smokes'));
       // The weed and the rolling things: Roll goes to the card of what can be made, off the bike (activities.openRoll).
@@ -943,7 +944,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         ? item('data-supply="topup"', 'Use', kitOf(state).roll, 'Top up the sealant', kitOf(state).roll ? `A bottle from the bag: good for ${US.miles(SEALANT_LASTS, 0)} miles again · ${kitOf(state).sealant} carried` : 'You need a tool roll (the pump and a valve core tool)') : '')
       + (state.lubed > 0 ? none(`Chain lubed for another ${US.miles(state.lubed)} miles.`)
         : state.lube ? item('data-supply="uselube"', 'Use', true, 'Lube the chain', `Slows chain wear for ${US.miles(LUBE_LASTS)} miles`) : '')
-      + (kitSize(state) ? item('', '', true, `Camp kit: ${[SHELTERS[camp(state).shelter]?.name, camp(state).bag && BAG.name.toLowerCase()].filter(Boolean).join(', ')}`,
+      + (kitSize(state) ? item('', '', true, `Camp kit: ${[SHELTERS[camp(state).shelter]?.name, bagOf(state)?.name.toLowerCase()].filter(Boolean).join(', ')}`,
         camp(state).left ? 'Left at a workshop to make room. Any workshop hands it back.' : `Takes ${kitSize(state)} of the bags' room${SHELTERS[camp(state).shelter] && camp(state).bag ? ' · stop off the trail and press Enter to make camp' : ''}`) : '')
       + state.parcels.map(q => item('', '', true, `Parcel for ${state.known.includes(q.to) ? WORKSHOPS[q.to].name : 'a shed you have not found yet'}`, `size ${q.size} · pays ${q.pay} caps on delivery`)).join('');
     // Camping (overnighters): a shelter and a sleeping bag, and the kit left here or packed again. Something that won't fit
@@ -952,7 +953,8 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       const c = camp(state), fits = extra => used - kitRoom(state) + kitSize(state) + extra <= carry;
       return Object.entries(SHELTERS).filter(([id]) => id !== c.shelter).map(([id, sh]) => item(`data-camp="${id}"`, `Buy · ${sh.price}`, state.caps >= sh.price, sh.name,
           `${sh.note} · takes ${sh.room} room${c.shelter ? `; your ${SHELTERS[c.shelter].name} goes back on the shelf` : ''}${fits(sh.room - (SHELTERS[c.shelter]?.room ?? 0)) ? '' : ' · too big for your bags now: it waits here'}`)).join('')
-        + (c.bag ? '' : item('data-camp="bag"', `Buy · ${BAG.price}`, state.caps >= BAG.price, BAG.name, `Down bag and a foam pad · takes ${BAG.room} room${fits(BAG.room) ? '' : ' · too big for your bags now: it waits here'}`))
+        + Object.entries(SLEEPING).filter(([id]) => id !== bagId(state)).map(([id, b]) => item(`data-camp="bag:${id}"`, ownsBag(state, id) ? 'Pack it' : `Buy · ${b.price}`, ownsBag(state, id) || state.caps >= b.price, b.name,
+          `${ownsBag(state, id) ? 'Yours, in place of the one you have with you' : b.note} · takes ${b.room || 'no'} room${fits(b.room - (bagOf(state)?.room ?? 0)) ? '' : ' · too big for your bags now: it waits here'}`)).join('')
         + (kitSize(state) ? c.left ? item('data-camp="pack"', 'Pack it', fits(0), 'Your camp kit, left here', fits(0) ? `Takes ${kitSize(state)} room` : `Takes ${kitSize(state)} room; your bags have ${carry - used} free`)
           : item('data-camp="leave"', 'Leave it', true, 'Your camp kit', `Leave it here to free ${kitSize(state)} room for parcels; any workshop hands it back`) : '')
         + Object.entries(CHAIRS).filter(([id]) => id !== c.chair).map(([id, ch]) => item(`data-camp="chair:${id}"`, `Buy · ${ch.price}`, state.caps >= ch.price, ch.name,
@@ -1043,6 +1045,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         + (W.coffee ? item('data-supply="coffee"', `Buy · ${COFFEE_PRICE}`, state.caps >= COFFEE_PRICE, 'Coffee', `12% more power for ${COFFEE_LASTS / 60} minutes`) : '')
         + (W.coffee && !state.stove ? item('data-supply="stove"', `Buy · ${STOVE_PRICE}`, state.caps >= STOVE_PRICE, 'Camp stove, pot and moka pot', 'For coffee outside: stop anywhere and press Enter. Twice as long at a summit or by the water') : '')
         + (W.coffee ? item('data-supply="beans"', `Buy · ${BEANS_PRICE}`, state.caps >= BEANS_PRICE, 'Bag of coffee beans', `${BEANS_POTS} pots${state.stove ? '' : ', for a camp stove'} · ${state.beans} in the bag`) : '')
+        + (W.coffee ? item('data-supply="islandbeans"', `Buy · ${ISLAND_PRICE}`, state.caps >= ISLAND_PRICE, `${roastOf(`from.${MAP_ID}`).name} beans`, `${ROAST_POTS} pots · ${roastOf(`from.${MAP_ID}`).note}`) : '')
         + (W.coffee ? Object.entries(BREWERS).filter(([id, k]) => k.price && !pantry(state)[id]).map(([id, k]) => item(`data-supply="${id}"`, `Buy · ${k.price}`, state.caps >= k.price, k.buy, brewerSays(id))).join('') : '')
         + (W.coffee || W.kind ? head('Camping') + campShop() : '')
         + (!fridge(shop) ? '' : item('data-supply="beer"', `Buy · ${BEER_PRICE}`, state.caps >= BEER_PRICE, 'Six-pack of Narragansett', `Tricks pay double for ${BUZZ_LASTS / 60} minutes a can; the aim wobbles · ${state.beers} carried`)
@@ -2462,11 +2465,12 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       if (d.supply === 'coffee') { state.caps -= COFFEE_PRICE; hadCoffee(state, COFFEE_LASTS); }
       if (d.supply === 'stove') { state.caps -= STOVE_PRICE; state.stove = true; }
       if (BREWERS[d.supply]?.price) { state.caps -= BREWERS[d.supply].price; pantry(state)[d.supply] = true; }
+      if (d.supply === 'islandbeans') { state.caps -= ISLAND_PRICE; addBeans(state, `from.${MAP_ID}`); }
       if (d.supply === 'beans') { state.caps -= BEANS_PRICE; state.beans += BEANS_POTS; }
       if (d.camp) {                           // camping: a shelter or bag bought (left here if the bags are too small), or the kit left or packed
         const c = camp(state), carry = roomOf(state, bagRoom(resolve(getBuild()))), others = state.parcels.reduce((n, q) => n + q.size, 0);
         if (SHELTERS[d.camp]) { state.caps -= SHELTERS[d.camp].price; c.shelter = d.camp; }
-        if (d.camp === 'bag') { state.caps -= BAG.price; c.bag = true; }
+        if (d.camp.startsWith('bag:') && SLEEPING[d.camp.slice(4)]) { const id = d.camp.slice(4); if (!ownsBag(state, id)) state.caps -= SLEEPING[id].price; takeBag(state, id); }
         if (d.camp.startsWith('chair:') && CHAIRS[d.camp.slice(6)]) { const id = d.camp.slice(6); state.caps -= CHAIRS[id].price; c.chair = id; }
         if (d.camp === 'leave') c.left = true;
         else c.left = kitSize(state) + others > carry;
