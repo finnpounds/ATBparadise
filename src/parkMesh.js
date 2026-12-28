@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { bakeFlat } from './partMesh.js';
 import { runOf, rise, bowlIn, bowlDeep, moundUp, lieOf } from './parks.js';
+import { TOP } from './toproads.js';
 
 const PIECE = 130, FAR = 620, UP = 0.035;                               // UP: how far a sheet is over the ground it lies on
 const TONE = { bowl: 0xd8d2c4, street: 0xc9c2b2, diy: 0xaaa69c, pool: 0xb9d6d8, wood: 0xb98d5a, pump: 0x55575c, ditch: 0xc2bcac, earth: 0x9c7a45, chute: 0xc9c4b6, road: 0x4b4d53, kerb: 0xb8b2a2, line: 0xf2efe4, yellow: 0xe8b23a, steel: 0x8d9499, tile: 0x2f86a8, wax: 0x3a3634, box: 0xb0a898, edge: 0x6f7478 };
@@ -239,7 +240,7 @@ function roadside(w, { world, add, flat }) {
     let last = null;
     const from = Math.max(1, r.from - 3), to = Math.min(n - 2, r.to + 3), pts = [];
     for (let i = from; i <= to; i++) { const q = at(i); if (!last || Math.hypot(q[0] - last[0], q[1] - last[1]) > 3.4) { pts.push(q); last = q; } }
-    const clear = q => !world.PATHS.some(p => p.name !== w.n && p.pts.some((v, i) => i % 2 === 0 && Math.hypot(v - q[0], p.pts[i + 1] - q[1]) < p.half + 3));
+    const clear = q => !world.PATHS.some(p => p.name !== w.n && p.pts.some((v, i) => i % 2 === 0 && Math.hypot(v - q[0], p.pts[i + 1] - q[1]) < p.half + 3)) && !TOP.ways.some(o => o.P.some(p => Math.hypot(p[0] - q[0], p[1] - q[1]) < o.half + 3));
     for (let i = 1; i < pts.length; i++) {
       const [a, b] = [pts[i - 1], pts[i]]; if (!clear(a) || !clear(b)) continue;
       const ya = world.height(...a, false), yb = world.height(...b, false), L = Math.hypot(b[0] - a[0], b[1] - a[1]), yaw = Math.atan2(b[0] - a[0], b[1] - a[1]);

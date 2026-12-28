@@ -49,6 +49,11 @@ function near(P, S, u, v, shut) {
   return best;
 }
 const sums = P => { const s = [0]; for (let i = 1; i < P.length; i++) s.push(s[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); return s; };
+// The way a line faces at each of its points: halfway between the stretch before and the one after.
+const faces = P => P.map((p, i) => {
+  let x = 0, z = 0; for (const k of [i - 1, i]) if (k >= 0 && k + 1 < P.length) { const dx = P[k + 1][0] - P[k][0], dz = P[k + 1][1] - P[k][1], l = Math.hypot(dx, dz) || 1; x += dx / l; z += dz / l; }
+  const l = Math.hypot(x, z) || 1; return [x / l, z / l];
+});
 // How sharply a line bends at each of its points, softened (1 / metres; positive bends to its left as u is right and v ahead).
 function bends(P, shut) {
   const n = P.length, k = P.map((_, i) => { const a = P[shut ? (i - 1 + n - 1) % (n - 1) : Math.max(0, i - 1)], b = P[i], c = P[shut ? (i + 1) % (n - 1) : Math.min(n - 1, i + 1)], h0 = Math.atan2(b[0] - a[0], b[1] - a[1]), h1 = Math.atan2(c[0] - b[0], c[1] - b[1]), L = (Math.hypot(b[0] - a[0], b[1] - a[1]) + Math.hypot(c[0] - b[0], c[1] - b[1])) / 2; return L < 0.01 ? 0 : Math.atan2(Math.sin(h1 - h0), Math.cos(h1 - h0)) / L; });
@@ -92,20 +97,28 @@ export function createParks({ parks = [], ways = [], jibs = [] }) {
   const put = (o, x0, z0, x1, z1) => { for (let i = Math.floor(x0 / TILE); i <= Math.floor(x1 / TILE); i++) for (let j = Math.floor(z0 / TILE); j <= Math.floor(z1 / TILE); j++) { const k = key(i, j); let l = tiles.get(k); if (!l) tiles.set(k, l = []); if (!l.includes(o)) l.push(o); } };
   const list = parks.map(p => ({ ...p, shapes: p.shapes.map(s => ({ ...s, box: boxOf(s) })), s: Math.sin(p.yaw), c: Math.cos(p.yaw) }));
   // Each way in pieces of a few points, so a spot looks only at the ones by it.
-  const laid = ways.map(w => {
-    const P = [], n = w.pts.length / 4; for (let i = 0; i < n; i++) P.push(w.pts.slice(4 * i, 4 * i + 4));
-    const o = { ...w, P, S: sums(P), reach: w.kind === 'ditch' ? w.half + 7 : Math.max(w.half, w.half2 ?? 0) + 1.2 };
-    const byTile = new Map(), R = o.reach + WAY_OUT;
-    for (let i = 0; i + 1 < n; i++) {
+  const byTiles = ({ P, reach }) => {
+    const byTile = new Map(), R = reach + WAY_OUT;
+    for (let i = 0; i + 1 < P.length; i++) {
       const [a, b] = [P[i], P[i + 1]];
       for (let x = Math.floor((Math.min(a[0], b[0]) - R) / TILE); x <= Math.floor((Math.max(a[0], b[0]) + R) / TILE); x++) for (let z = Math.floor((Math.min(a[1], b[1]) - R) / TILE); z <= Math.floor((Math.max(a[1], b[1]) + R) / TILE); z++) { const k = key(x, z); byTile.has(k) ? byTile.get(k).push(i) : byTile.set(k, [i]); }
     }
-    o.byTile = byTile;
+    return byTile;
+  };
+  const laid = ways.map(w => {
+    const P = [], n = w.pts.length / 4; for (let i = 0; i < n; i++) P.push(w.pts.slice(4 * i, 4 * i + 4));
+    const o = { ...w, P, S: sums(P), reach: w.kind === 'ditch' ? w.half + 7 : Math.max(w.half, w.half2 ?? 0) + 1.2 };
+    o.byTile = byTiles(o);
     return o;
   });
   for (const w of [...laid].sort((a, b) => (a.kind === 'road') - (b.kind === 'road'))) for (const k of w.byTile.keys())   // a road last: where the ditch meets one, the road's own slope wins
     { const l = tiles.get(k); l ? l.push(w) : tiles.set(k, [w]); }
   for (const p of list) { const r = Math.hypot(p.w, p.d) / 2 + EDGE; put(p, p.x - r, p.z - r, p.x + r, p.z + r); }
+  // A road laid another way from its point `a` on, before anything is drawn (toproads.js): pts, its points there now, as many as they were.
+  function move(w, a, pts) {
+    pts.forEach((q, i) => { w.P[a + i] = q; }); w.S = sums(w.P); w.T = null; w.byTile = byTiles(w);
+    for (const k of w.byTile.keys()) { const l = tiles.get(k); if (!l) tiles.set(k, [w]); else if (!l.includes(w)) l.push(w); }
+  }
   const local = (p, x, z) => { const dx = x - p.x, dz = z - p.z; return [dx * p.c - dz * p.s, dx * p.s + dz * p.c]; };
   const world = (p, u, v) => [p.x + u * p.c + v * p.s, p.z - u * p.s + v * p.c];
   const slabGap = (p, u, v) => { const r = p.round ?? 2, a = Math.abs(u) - p.w / 2 + r, b = Math.abs(v) - p.d / 2 + r; return Math.hypot(Math.max(0, a), Math.max(0, b)) + Math.min(0, Math.max(a, b)) - r; };   // metres outside its edge, corners rounded
@@ -113,12 +126,21 @@ export function createParks({ parks = [], ways = [], jibs = [] }) {
   function onWay(w, x, z) {
     const near = w.byTile.get(key(Math.floor(x / TILE), Math.floor(z / TILE)));
     if (!near) return null;
-    let m = 1e9, past = false;
-    for (const i of near) {
-      const a = w.P[i], b = w.P[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], L2 = dx * dx + dz * dz || 1, raw = ((x - a[0]) * dx + (z - a[1]) * dz) / L2, t = clamp(raw, 0, 1), ex = x - a[0] - dx * t, ez = z - a[1] - dz * t, d = ex * ex + ez * ez;
-      if (d < m) { m = d; past = i === 0 && raw < 0 || i === w.P.length - 2 && raw > 1; on[1] = a[2] + (b[2] - a[2]) * t; on[2] = a[3] + (b[3] - a[3]) * t; on[3] = w.S[i] + (w.S[i + 1] - w.S[i]) * t; on[4] = Math.sign(ex * -dz + ez * dx) || 1; }
+    let m = 1e9, past = false, i = 0;
+    for (const k of near) {
+      const a = w.P[k], b = w.P[k + 1], dx = b[0] - a[0], dz = b[1] - a[1], L2 = dx * dx + dz * dz || 1, raw = ((x - a[0]) * dx + (z - a[1]) * dz) / L2, t = clamp(raw, 0, 1), ex = x - a[0] - dx * t, ez = z - a[1] - dz * t, d = ex * ex + ez * ez;
+      if (d < m) { m = d; i = k; past = k === 0 && raw < 0 || k === w.P.length - 2 && raw > 1; on[1] = a[2] + (b[2] - a[2]) * t; on[2] = a[3] + (b[3] - a[3]) * t; on[3] = w.S[k] + (w.S[k + 1] - w.S[k]) * t; on[4] = Math.sign(ex * -dz + ez * dx) || 1; }
     }
     if (past && w.kind !== 'road') return null;
+    if (w.kind === 'road') {
+      // How far along by the way the road faces at each point, square off its middle at a point being the same spot for the stretch before and after: by the nearest spot
+      // there was a step where they meet on the inside of a bend, an inch and a half on a steep one.
+      w.T ??= faces(w.P);
+      const off = k => (x - w.P[k][0]) * w.T[k][0] + (z - w.P[k][1]) * w.T[k][1];
+      if (i > 0 && off(i) < 0) i--; else if (i < w.P.length - 2 && off(i + 1) > 0) i++;
+      const a = w.P[i], b = w.P[i + 1], back = off(i), ahead = -off(i + 1), t = clamp(back / (back + ahead || 1), 0, 1);
+      on[1] = a[2] + (b[2] - a[2]) * t; on[2] = a[3] + (b[3] - a[3]) * t; on[3] = w.S[i] + (w.S[i + 1] - w.S[i]) * t;
+    }
     on[0] = Math.sqrt(m); on[5] = w.half2 === undefined ? w.half : w.half + (w.half2 - w.half) * on[3] / w.S.at(-1);
     return on;
   }
@@ -180,5 +202,5 @@ export function createParks({ parks = [], ways = [], jibs = [] }) {
     }
     return most;
   }
-  return { parks: list, ways: laid, jibs, sunk, at, on: on2, onWay, cells, grinds, solids, local, world, slabGap, lies, reachOf };
+  return { parks: list, ways: laid, jibs, move, sunk, at, on: on2, onWay, cells, grinds, solids, local, world, slabGap, lies, reachOf };
 }

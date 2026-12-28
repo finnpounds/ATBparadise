@@ -294,6 +294,15 @@ export function treadWays(ways) {
     for (let k = 0; k <= n; k++) stamp(grid, ax + (bx - ax) * k / n, az + (bz - az) * k / n, w.half, NAMES.indexOf(w.surface), true);
   }
 }
+// A road's corners from a on moved late (toproads.js), as many as there were, so that whatever counts along it still counts right: it is looked up and paved where it is now, and what was paving is whatever else runs there, or grass.
+export function moveRoad(p, a, pts) {
+  const was = p.pts.slice(2 * a, 2 * a + pts.length), road = NAMES.indexOf('road'), empty = NAMES.indexOf('grass'); p.pts = [...p.pts]; pts.forEach((v, i) => { p.pts[2 * a + i] = v; });
+  const xs = p.pts.filter((_, i) => i % 2 === 0), zs = p.pts.filter((_, i) => i % 2); BOXES.set(p, [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)]);
+  NEAR.clear(); ORDER.clear(); for (const q of PATHS) indexPath(q);
+  const by = (line, r, each) => { for (let i = 0; i + 3 < line.length; i += 2) for (let k = 0; k <= 6; k++) { const x = line[i] + (line[i + 2] - line[i]) * k / 6, z = line[i + 1] + (line[i + 3] - line[i + 1]) * k / 6; for (let cx = x - r; cx <= x + r; cx += 0.5) for (let cz = z - r; cz <= z + r; cz += 0.5) if ((cx - x) ** 2 + (cz - z) ** 2 <= r * r && inside(cx, cz) && grid[cell(cx, cz)] < WATER0) each(cx, cz); } };
+  by(was, p.half + 0.5, (x, z) => { const c = cell(x, z); if (grid[c] !== road) return; const [d, q, i] = nearestPath(x, z, q => q !== p); grid[c] = q && d < halfAt(q, i) ? NAMES.indexOf(q.surface) : empty; });
+  by(p.pts.slice(Math.max(0, 2 * a - 2), 2 * a + pts.length + 2), p.half + 0.2, (x, z) => { grid[cell(x, z)] = road; });
+}
 export function treadHikes(hikes) {
   if (!hikes.length) return;
   footNames = new Map(); const dirt = NAMES.indexOf('dirt'), bare = new Set();
