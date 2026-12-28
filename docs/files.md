@@ -513,6 +513,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/boardmoves.js`, `src/boardclips.js` | Finn's own two slides on the longboard's rider: which moment of a clip a slide is at, from the board's numbers; the clips as data, written by `tools/mocap/pack.mjs`. |
 | `src/boardhand.js` | The beer and the smoke on the house on the longboard's own page: when a sip starts and ends, and its smoke. |
 | `src/boardparts.js`, `src/boardbench.js` | Decks, trucks, wheels and bearings for the boards, no rendering: what there is, what it costs, what is on which board and what that changes; and the screen to buy them and put them on (docs/board-parts.md). |
+| `src/skishop.js` | Skis to buy at Berit's hut in Last Chair, no rendering: the pairs, their prices, which you own and are on, what each changes, and the first pair you are given (docs/skiing.md). |
 | `src/boardground.js`, `src/skating.js` | The boards off their own page: any island's land as ground a board rides (slopes, transitions, lips, kerbs, the game's rails); getting on one in the main game where there are skateparks, its controls and trick names. |
 | `tools/mocap/track_rider.ipynb`, `tools/mocap/track_rider.py` | A Colab notebook (rented GPU) that finds a rider's body in 3D in every frame of a clip, and what it runs (longboard.md, "Real motion from clips"). |
 | `tools/mocap/track_easy.ipynb`, `tools/mocap/track_easy.py` | The same by a tracker that needs no account (RTMW3D): one cell, choose the clips, a zip comes back (longboard.md, "Real motion from clips"). |
