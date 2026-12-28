@@ -21,7 +21,7 @@ export const FORKS = [
   F('second-opinion', 'larry', 'Second Opinion', 1994, '26', 1.125, false, 'rim', 398, 44, 0xc23a2e, { fork: 'clamp', straightFork: true, lug: 0x26282b }, 'One leg said left. The bolts said no.', { give: 0.9 }),
   F('burr', 'rugbrod', 'Burr', 2022, '26', 1.125, false, 'both', 400, 43, 0x9b9388, { fork: 'yoke', plateFork: true, bosses: { fork: 8, color: 0xc49a4a } }, 'Things stick to it. Bags, mostly.', { kg: 0.15, plus: true }),
   F('teasel', 'rugbrod', 'Teasel', 2023, '26', 1, false, 'both', 400, 43, 0x4c5a45, { fork: 'yoke', plateFork: true, bosses: { fork: 3 } }, 'The same, for skinny old head tubes. It forgives them.', { plus: true }),
-  F('snowdrift', 'grumble', 'Snowdrift', 2015, '26', 1.125, false, 'disc', 452, 47, 0x3f4a50, { uni: true, straightFork: true }, 'Wide enough to lose a sandwich in.', { fat: true, kg: 0.15 }),
+  F('snowdrift', 'grumble', 'Snowdrift', 2015, '26', 1.125, false, 'disc', 474, 47, 0x3f4a50, { uni: true, straightFork: true }, 'Wide enough to lose a sandwich in.', { fat: true, kg: 0.15 }),
   F('both-hands', 'egret', 'Both Hands', 2017, '26', 1.125, false, 'both', 402, 50, 0x5f8f7f, { fork: 'twin', sweptFork: true }, 'Posts and a disc mount, for people who can’t decide.', { kg: 0.05 }),
   F('elbow-room', 'burnttoast', 'Elbow Room', 2021, '650b', 1.125, false, 'disc', 412, 56, 0xe3bf4a, { fork: 'biplane', sweptFork: true }, 'Room for a big tire, and the mud that came with it.'),
   F('plus-one', 'lavalamp', 'Plus One', 2022, '650b', 1.125, false, 'disc', 432, 50, 0xb8432c, { uni: true, straightFork: true }, 'Bring the big tires. It said you could.', { plus: true, kg: 0.05 }),

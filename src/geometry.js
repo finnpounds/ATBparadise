@@ -92,7 +92,7 @@ export function clearances(f) {
 }
 export function room(f, wheel = f.wheel) {
   const c = clearances(f);
-  return Math.floor(Math.min(c.front - RIM[f.wheelF ?? wheel], c.rear + c.slot - RIM[wheel]) * 1000 + 1e-6);
+  return Math.floor(Math.min(c.front - RIM[f.wheelF ?? wheel], c.rear + c.slot - RIM[wheel], (f.widest ?? Infinity) / 1000) * 1000 + 1e-6);
 }
 // How far back in its slots the axle sits so that a tyre of outer radius R clears the seat tube (0 in vertical dropouts). A fat or plus bike's is pulled farther back, for BACK more air, as far as the slot goes (Finn, 2026-12-28: "fat bike rear tire clearance is too tight").
 const BACK = 0.018;
