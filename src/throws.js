@@ -108,7 +108,11 @@ export function step(p, dt, world) {
   if (p.y <= ground) {
     p.y = ground;
     const surf = world.surfaceAt(p.x, p.z);
-    if (surf === 'water') return p.done = 'water';
+    if (surf === 'water') {
+      // A marble shot flat skips (pouch.js), lower and slower each time.
+      if ((p.hops ?? 0) < (p.g?.skips ?? 0) && !p.hitTree && -p.vy < 0.5 * Math.hypot(p.vx, p.vz)) { p.hops = (p.hops ?? 0) + 1; p.vy = Math.max(1.2, -p.vy * 0.55); p.vx *= 0.78; p.vz *= 0.78; return null; }
+      return p.done = 'water';
+    }
     if (p.kind === 'disc') { touch(p, surf, world); return null; }
     if (p.hitTree) return p.done = 'tree';
     return p.done = 'ground';

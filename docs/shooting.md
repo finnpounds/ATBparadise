@@ -100,3 +100,9 @@ Slingshots, BB guns, clubs, skeet, archery, paintball, disc shops, the lone hole
   stood in a stone wall or a fence, or (Wrenchberg, off Milk Run) aimed straight over a campfire with people round it. Keys, prizes and saves are as they were.
   Must not break: a target hangs or stands at least 0.55 m clear of anything solid beside it (that is how wide a stone is taken to be), and check.mjs keeps trails, footpaths, camps and people out of the line of fire.
   Guesses, not felt by Finn: the names, the distances, five targets to seven stones. A bot shot one can on Wrenchberg; nobody has cleared a whole stand yet.
+- What goes in the pouch, and things to stake out (2026-12-28; Finn: "continue with item analysis as well. guns and such"; the review's answer was not more guns but better things to shoot, and to shoot at). `src/pouch.js`, `src/stakeMesh.js`.
+  - Stones are free and for ever. Clay balls (burst in a puff where they hit), marbles (straighter, and shot flat they skip on water, up to four times) and steel balls (22% faster, they ring) come in pouches from the club's counter and the corner store,
+    are picked in the bag beside the slingshots, and go one a shot. Only walking about: ranges, matches and clubs use their own stones, so no best there is changed.
+  - Bought once at the club, set up from the bag about 30 ft in front of you, packed up the same way or when you are 270 yards off: six cans on a plank (the fewest shots is kept), four spinners (a full hit goes right round the bar), five plates on a rail
+    (timed from the first to the last). They stand themselves up again after 5 s. Any gun, bow or slingshot counts, as with cans.
+  - Seen in a headless game: each set up, hit and drawn, and one shot of each ammo fired. Guesses, not felt by Finn: all the numbers and prices. Drawn on the page and not built: ski rifle, target pistol, shepherd's sling, boomerang, pump marker.

@@ -260,14 +260,14 @@ expect(STASHES.length >= 60 * SNUG, `only ${STASHES.length} stashes could be pla
   console.log(`Fresh drops: ${DROP_SPOTS.length} spots (${['in the woods', 'by the trail', 'by the water'].map(k => `${DROP_SPOTS.filter(d => d.spot === k).length} ${k}`).join(', ')}); over 60 km, ${seen.size} drops at ${spots.size} spots, moving ${moves} times (${Object.entries(tiers).map(([t, n]) => `${n} ${t}`).join(', ')}), ${twice} of them something that dropped before`);
   expect(moves >= 60000 / (D.EVERY / D.DROPS) - 2 && spots.size >= DROP_SPOTS.length * 0.6 && twice > 0 && tiers.rare > 0 && tiers.kit > 0, 'the drops do not rotate round the map, or never repeat a part');
   expect(clothes > 0, 'no clothes among the drops in 60 km');
-  // Hobby gear tucked in beside it (tucked.js): about one box in four, every kind turns up, and each thing is really handed over.
+  // Hobby gear tucked in beside it (tucked.js): about one box in three, every kind turns up, and each thing is really handed over.
   {
     const T = await import('./src/tucked.js'), all = [...seen.keys()].map(key => key.split(':').map(Number)), more = Array.from({ length: 2400 }, (_, i) => [i % D.DROPS, Math.floor(i / D.DROPS)]);
     const got = more.map(([k, g]) => T.tucked(k, g)).filter(Boolean), kinds = {};
     for (const t of got) kinds[t.kind] = (kinds[t.kind] ?? 0) + 1;
     const share = got.length / more.length, said = got.map(t => { const s = {}, was = JSON.stringify(s), w = T.KINDS[t.kind].give(s, t.id, t.n); return w && !/undefined|NaN/.test(w) && JSON.stringify(s) !== was; });
     console.log(`  tucked in with ${Math.round(share * 100)}% of them, ${all.filter(([k, g]) => T.tucked(k, g)).length} of those ${all.length}: ${Object.entries(kinds).map(([k, n]) => `${k} ${n}`).join(', ')}`);
-    expect(Math.abs(share - T.CHANCE) < 0.04 && Object.keys(T.KINDS).every(k => kinds[k] > 0) && said.every(Boolean), `the hobby gear in the drops: ${share}, ${JSON.stringify(kinds)}`);
+    expect(Math.abs(share - T.CHANCE - (1 - T.CHANCE) * T.LATE) < 0.04 && Object.keys(T.KINDS).every(k => kinds[k] > 0) && said.every(Boolean), `the hobby gear in the drops: ${share}, ${JSON.stringify(kinds)}`);
   }
   const one = D.live(10000)[0], after = D.live(10000, [one.key]);
   expect(after.length === D.DROPS - 1 && !after.some(d => d.key === one.key) && D.prune(10000 + D.EVERY, [one.key]).length === 0, 'a taken drop comes back, or its key is never let go');
@@ -5205,6 +5205,39 @@ if (OPEN.includes(MAP_ID)) {
   console.log(`Weekend: ${crowd.swap ?? 0} at the swap meet, ${crowd.show ?? 0} at the show; dig ${dig ? `${dig.kind} on ${dig.trail}` : 'none'}, crew of ${stands.length}; alleycat's quickest rivals ${times.map(t => Math.round(t)).join(', ')} s; ${favs.length} locals' favourites on ${names.size} trails`);
 }
 
+// Film, what goes in the slingshot's pouch, and things to stake out (film.js, pouch.js; Finn, 2026-12-28).
+{
+  const F = await import('./src/film.js'), P = await import('./src/pouch.js'), G = await import('./src/gear.js'), Th = await import('./src/throws.js');
+  const st = {};
+  expect(F.loaded(st) === null && F.nextFilm(st) === null, 'film: no roll, and yet one in the camera');
+  F.addRoll(st, 'trix'); F.nextFilm(st);
+  let n = 0; while (F.loaded(st) && n < 99) { F.wound(st); n++; }
+  expect(n === F.EXPOSURES && F.nextFilm(st) === null, `film: a roll was ${n} pictures`);
+  expect(Object.values(F.FILMS).every(f => (f.price || f.found) && (f.look || f.mix?.length === 12)), 'film: one with no colours, or nowhere to get it');
+  const [r, g, b] = F.mixed(F.FILMS.infrared.mix, 90, 140, 50), sky = F.mixed(F.FILMS.infrared.mix, 130, 180, 230);
+  expect(r > g * 1.6 && r > b * 1.6 && sky[2] > sky[0] * 1.3, 'film: infrared leaves are not pink, or its sky not blue');
+  // The pouch: each flies as it says, one goes a shot, and marbles skip on water while a stone goes in.
+  const fork = G.SLINGS.fork, lake = { HALF: 900, height: () => 0, blocked: () => false, surfaceAt: () => 'water' };
+  const shot = (g, pitch = 0) => { const s = Th.launch('stone', 0, 1.5, 0, 0, pitch, 1, g); while (!s.done) Th.step(s, 1 / 240, lake); return s; };
+  const gear = { ammo: {} }; P.addAmmo(gear, 'marble', 2); gear.pouch = 'marble';
+  expect(!P.spent(gear, 'marble') && P.inPouch(gear) === 'marble' && P.spent(gear, 'marble') && P.inPouch(gear) === null, 'the pouch does not run out as it should');
+  const stone = shot(fork), marble = shot(P.withAmmo(fork, 'marble')), steel = shot(P.withAmmo(fork, 'steel'));
+  expect(!stone.hops && marble.hops >= 2 && steel.z > stone.z * 1.15 && P.withAmmo(G.SLINGS.ryder, 'steel') === G.SLINGS.ryder, `the pouch: marbles skipped ${marble.hops} times, steel ${steel.z.toFixed(1)} m to a stone's ${stone.z.toFixed(1)}`);
+  // The things to stake out: each can be cleared and stands itself up again; the bottom of the stack brings down what is on it; a good hit goes round the bar and a poor one doesn't.
+  const run = (S, sec, seen = {}) => { for (let t = 0; t < sec; t += 1 / 60) for (const e of P.stepStake(S, 1 / 60)) for (const k in e) seen[k] = (seen[k] ?? 0) + 1; return seen; };
+  const S = P.makeStake('stack'); P.hitStake(S, 0, 40);
+  expect(P.upright(S).length === 3, `the stack: ${P.upright(S).length} left with the end one shot out, not 3`);
+  for (let k = 0; k < 6 && P.upright(S).length; k++) P.hitStake(S, P.upright(S)[0], 40);
+  const rose = run(S, P.LAST + 1), pl = P.makeStake('plates'); let clear;
+  for (let i = 0; i < 5; i++) { clear = P.hitStake(pl, i, 40).clear; run(pl, 0.5); }
+  const sp = P.makeStake('spinners'), hard = P.makeStake('spinners'); P.hitStake(sp, 0, 12); P.hitStake(hard, 0, 44);
+  const soft = run(sp, 20).round ?? 0, round = run(hard, 40).round ?? 0;
+  console.log(`Pouch and stakes: a marble skips ${marble.hops} times, steel goes ${Math.round((steel.z / stone.z - 1) * 100)}% farther flat; plates cleared in ${clear?.toFixed(1)} s; the big spinner goes round ${round} times`);
+  expect(rose.up === 1 && P.upright(S).length === 6 && Math.abs(clear - 2) < 0.1 && soft === 0 && round >= 1 && !hard.parts[0].a, `the stakes: up ${rose.up}, ${clear} s, round ${soft} and ${round}`);
+  let spots = 0; for (const p of world.PATHS.slice(0, 40)) if (P.stakeSpot(p.pts[0], p.pts[1], 1, (x, z) => !world.blocked(x, z) && !/water|ice/.test(world.surfaceAt(x, z)), world.height)) spots++;
+  expect(spots > 0, 'nowhere to stake a target out');
+}
+
 // Songbirds (birds.js): birds turn up along the trails in every season, sit on a real branch or the ground (never inside it or
 // in the water), fly off from a bike coming at them, and the life list pays once a kind.
 {
@@ -5232,6 +5265,27 @@ if (OPEN.includes(MAP_ID)) {
   expect(seen.size >= 8 && sang > placed * 0.3 && flushed > placed * 0.3, 'songbirds: too few kinds, songs or flushes');
   expect(night.every(id => Bd.SPECIES[id].night), 'songbirds: a day bird about after dark');
   expect(a.pay === Bd.HEARD_PAY && b2.pay === Bd.SPECIES.robin.pay && c.pay === 0, 'songbirds: the life list pays wrong');
+  // The island's own bird: every open island has one and only one, it turns up where it lives and on no other island, and the seventeen's list is finished without it.
+  const isles = Bd.LOCAL_IDS.map(id => Bd.SPECIES[id].isle), own = Bd.LOCAL_IDS.find(id => Bd.SPECIES[id].isle === MAP_ID), sp = Bd.SPECIES[own];
+  expect(OPEN.every(m => isles.filter(i => i === m).length === 1) && isles.length === OPEN.length, `an island without a bird of its own: ${OPEN.filter(m => !isles.includes(m))}`);
+  if (sp) {
+    const month = sp.months[0] > sp.months[1] ? 0 : Math.min(11, sp.months[0] + 1), states = {}, H = world.HALF * 0.95;
+    let near = 0, was = 0, other = 0;
+    for (let k = 0; k < 6000 && near < 40; k++) {
+      const x = (rand() * 2 - 1) * H, z = (rand() * 2 - 1) * H, kinds = Bd.kindsAt(x, z, month, 0);
+      if (kinds.some(([id]) => Bd.SPECIES[id].isle && id !== own)) other++;
+      if (!kinds.some(([id]) => id === own)) continue;
+      near++;
+      for (let s = 0; s < 150; s++) flock.step(1 / 10, { eye: { x, z, heading: 0 }, threats: s % 40 === 39 ? flock.birds.filter(b => b.id === own && b.on).map(b => ({ x: b.x + 2, z: b.z, y: b.y, vx: 5, vz: 0, v: 5 })) : [], month, dark: 0 });
+      const mine = flock.birds.filter(b => b.on && b.id === own);
+      if (mine.length) was++;
+      for (const b of mine) { states[b.state] = (states[b.state] ?? 0) + 1; if (!Number.isFinite(b.x + b.y + b.z) || (b.state === 'ground' && /water|ice/.test(world.surfaceAt(b.x, b.z)))) other++; }
+    }
+    console.log(`  its own bird, ${sp.name}: about at ${was} of ${near} places it likes (${Object.entries(states).map(([k, n]) => `${k} ${n}`).join(', ')})`);
+    expect(near >= 5 && was >= 2 && !other, `${sp.name}: about at ${was} of ${near} places, ${other} wrong`);
+  }
+  const all = { birds: Object.fromEntries(Bd.IDS.slice(1).map(id => [id, { seen: 'x' }])) }, last = Bd.logBird(all, Bd.IDS[0], 'seen', 'x');
+  expect(last.done && Bd.listCount(all) === Bd.IDS.length && Bd.localCount(all) === 0 && !Bd.logBird(all, 'puffin', 'seen', 'x').done, "songbirds: the islands' own birds got into the life list");
 }
 
 // Favours (quests.js; Finn, 2026-12-20): the bartender has a rumour, a part can be asked for and named, lost things lie off a trail on

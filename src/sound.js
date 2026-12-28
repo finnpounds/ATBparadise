@@ -436,6 +436,24 @@ export function createSound() {
       for (const [at, pts] of [[0, [[0, 380], [0.25, 420]]], [0.32, [[0, 430], [0.18, 420]]], [0.56, [[0, 400], [0.18, 395]]], [0.82, [[0, 440], [0.2, 430], [0.5, 330]]],
         [2, [[0, 380], [0.25, 420]]], [2.32, [[0, 430], [0.18, 420]]], [2.56, [[0, 400], [0.18, 395]]], [2.82, [[0, 440], [0.25, 430], [0.85, 300]]]]) note(d, t + at, pts, h);
     },
+    // The islands' own birds (birds.js LOCALS), one on each.
+    puffin(d, t) { note(d, t, [[0, 190], [0.5, 260], [1.1, 180]], { type: 'sawtooth', am: 17, v: 0.7, attack: 0.08 }); },
+    roadrunner(d, t) { for (let i = 0; i < 6; i++) note(d, t + i * 0.55, [[0, 640 - i * 38], [0.34, 560 - i * 38]], { v: 1.2, attack: 0.05 }); },
+    steller(d, t) { for (let i = 0, n = 4 + Math.floor(rnd(0, 4)); i < n; i++) note(d, t + i * 0.13, [[0, 2300], [0.09, 1700]], { type: 'sawtooth', am: 90, v: 0.8 }); },
+    hoopoe(d, t) { for (let i = 0; i < 3; i++) note(d, t + i * 0.24, [[0, 540], [0.13, 500]], { v: 1.6, attack: 0.025 }); },
+    crane(d, t) { for (let i = 0, n = 2 + Math.floor(rnd(0, 2)); i < n; i++) note(d, t + i * 0.75, [[0, 700], [0.12, 880], [0.6, 780]], { type: 'sawtooth', am: 24, v: 0.8, attack: 0.03 }); },
+    heron(d, t) { note(d, t, [[0, 330], [0.12, 390], [0.5, 240]], { type: 'sawtooth', am: 38, v: 1 }); },
+    iiwi(d, t) { note(d, t, [[0, 2600], [0.12, 3500]], { v: 0.8 }); note(d, t + 0.2, [[0, 1500], [0.3, 1900]], { type: 'triangle', am: 48, v: 0.8 }); note(d, t + 0.6, [[0, 3800], [0.1, 2500], [0.2, 3300]], { v: 0.7 }); note(d, t + 0.9, [[0, 1300], [0.25, 1150]], { type: 'triangle', am: 60, v: 0.8 }); },
+    chough(d, t) { for (let i = 0, n = 1 + Math.floor(rnd(0, 3)); i < n; i++) note(d, t + i * 0.45, [[0, 3300], [0.08, 3700], [0.28, 2600]], { am: 55, v: 0.9 }); },
+    mtbluebird(d, t) { for (let i = 0; i < 3; i++) note(d, t + i * 0.42, [[0, 2000], [0.12, 2300], [0.24, 1800]], { v: 0.6, vib: [18, 0.02] }); },
+    tanager(d, t) { for (let i = 0, at = t; i < 5; i++) { const lo = rnd(2100, 2500), hi = rnd(2800, 3300); note(d, at, [[0, lo], [0.12, hi], [0.28, lo]], { type: 'triangle', am: 85, v: 0.8 }); at += 0.38; } },
+    oriole(d, t) { for (let i = 0, at = t, n = 4 + Math.floor(rnd(0, 3)); i < n; i++) { const f = [1700, 2100, 2500, 1900][Math.floor(rnd(0, 4))], l = rnd(0.12, 0.24); note(d, at, [[0, f], [l, f * rnd(0.85, 1.15)]], { v: 1 }); at += l + rnd(0.05, 0.12); } },
+    kingfisher(d, t) { for (let i = 0; i < 24; i++) note(d, t + i * 0.055, [[0, 2900 + 300 * Math.sin(i / 5)], [0.03, 2100]], { type: 'triangle', v: 0.8, attack: 0.004 }); },
+    towhee(d, t) { note(d, t, [[0, 2300], [0.16, 2700]]); note(d, t + 0.28, [[0, 1900], [0.16, 1750]]); note(d, t + 0.52, [[0, 3600], [0.65, 3500]], { am: 26, v: 0.8 }); },
+    plover(d, t) { note(d, t, [[0, 2500], [0.18, 2650]], { v: 0.9 }); note(d, t + 0.24, [[0, 2300], [0.28, 2050]], { v: 0.9 }); },
+    hawk(d, t) { note(d, t, [[0, 2300], [0.12, 2900], [1.5, 1700]], { type: 'sawtooth', am: 70, v: 0.6, attack: 0.05 }); },
+    killdeer(d, t) { for (let i = 0; i < 3; i++) { note(d, t + i * 0.55, [[0, 2600], [0.12, 3300]], { v: 0.8 }); note(d, t + i * 0.55 + 0.16, [[0, 3300], [0.25, 2500]], { v: 0.9 }); } },
+    pigeon(d, t) { note(d, t, [[0, 300], [0.3, 380]], { am: 21, v: 1.5, attack: 0.05 }); note(d, t + 0.4, [[0, 420], [0.3, 330], [0.7, 300]], { am: 18, v: 1.5, attack: 0.05 }); },
   };
   // After dark every bird about is an owl, so they take turns: seconds from one hoot to the next, whichever owl it is.
   const HOOTS = [40, 90];
