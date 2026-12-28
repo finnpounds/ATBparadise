@@ -14,6 +14,8 @@ import { side as grindSide } from './grind.js';
 import { createCity, LAWN } from './city.js';
 import { createParks } from './parks.js';
 import { ease as easeLine, radii, crossing, graded } from './trailshape.js';
+import { BRANDS, GRADES } from './makers.js';
+import { gradeOf } from './brands.js';
 await stage(0.02, 'Fetching the map');
 const { default: MAP } = await import(MAPS[MAP_ID].file);
 await stage(0.05, 'Reading the land');
@@ -1770,10 +1772,13 @@ export const SUMMITS = [];
 // set or a piece of gear is rare; the rest is common (rarity() below). Each tier has its own marker colour.
 export const GRAILS = ['fat-chance-yo-eddy-91', 'ritchey-p23-91', 'yeti-fro-91', 'bridgestone-xo1-92', 'bridgestone-mb0-91', 'breezer-series-1-77',
   'salsa-ala-carte-91', 'merlin-mountain-90', 'ibis-mojo-93', 'bontrager-privateer-93', 'cannondale-beast-of-the-east-91', 'klein-attitude-91'];
-export const rarity = s => s.bling ? 'iced' : s.kits || s.supply ? 'kit' : s.cloth ? 'common' : GRAILS.includes(s.id) ? 'legendary' : s.gear || ['frame', 'hubs', 'rims'].includes(s.slot) ? 'rare' : 'common';
+export const rarity = s => s.bling ? 'iced' : s.kits || s.supply ? 'kit' : s.cloth ? 'common' : BRANDS && s.id && !s.gear ? BY_GRADE[gradeOf(s.id)] : GRAILS.includes(s.id) ? 'legendary' : s.gear || ['frame', 'hubs', 'rims'].includes(s.slot) ? 'rare' : 'common';
 export const RARITY = { common: { name: 'Common', color: 0xffd23a, caps: 0 }, rare: { name: 'Rare', color: 0x3fa9ff, caps: 2 },
   legendary: { name: 'Legendary', color: 0xc45cff, caps: 10 }, kit: { name: 'Kits', color: 0xff5a4a, caps: 0 },
   iced: { name: 'Iced out', color: 0xeafcff, caps: 15 } };   // the four iced-out pieces, at the end of this file
+// With the made-up makers on (?brands), a find goes by how good the thing itself is (makers.js GRADES), not by which slot it is for.
+const BY_GRADE = ['bin', 'common', 'rare', 'heirloom', 'legendary'];
+if (BRANDS) GRADES.forEach((g, i) => { RARITY[BY_GRADE[i]] = { name: g.name, color: parseInt(g.colour.slice(1), 16), caps: g.caps }; });
 const FOUND_GEAR = [['disc', 'zone'], ['disc', 'roc3'], ['disc', 'river'], ['sling', 'scout']];
 (() => {
   let seed2 = 2600 + Object.keys(MAPS).indexOf(MAP_ID) * 101;

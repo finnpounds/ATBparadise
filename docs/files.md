@@ -118,6 +118,9 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/grindMesh.js` | Looks only: those rails, logs and ledges, one mesh each, and the sparks off steel. |
 | `src/ragdoll.js` | Ragdoll crashes (a setting, on by default): the thrown rider as points on sticks, the bike as five rigid points, tumbling on the ground and off trees. No rendering; bikeMesh.js draws it, main.js runs it. |
 | `src/tumble.js` | Falling, for the small tree called You: every number, bouncing off a tree, taking a fall back. No rendering. (`falls.js` is waterfalls.) |
+| `src/switches.js` | Which of the small trees' abilities are on: chosen one by one in Explore, on unless switched off in Story mode. No rendering. |
+| `src/slingline.js` | The slingshot's line you hang on in the air: what it can catch, how it pulls. No rendering. |
+| `src/slinglineMesh.js` | The line drawn, and the ring round what it would catch. |
 | `src/lens.js`, `src/photo.js` | Photos with no drawing (what a camera's frame holds, captions, the field guide, the replay's last 30 s), and photo mode, the replay, the camera on foot, the photo album (IndexedDB) and the pictures on the garage wall. |
 | `src/weather.js` | Spells of rain (six kinds) and of dry sky (eight), each chosen from the one before, planned ahead; the forecast's lines. No rendering. |
 | `src/outlook.js` | The forecast as anyone reads it out: weather.js with the clock and the season, tonight's sunset if it is a good one. No rendering. |
@@ -334,6 +337,9 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `tools/cups.mjs` | Finds where a far cup can hang or float on an island and prints its line for farcups.js. |
 | `src/wren.js`, `src/wrenMesh.js` | Where Wren is once all four islands of chapter four are told, how the repairs' story ends: wren.js the spots, the rules and every word, no rendering; wrenMesh.js her, the chairs, rods and tea, made by repairMesh.js. |
 | `src/workorder.js` | An order told as a list of steps (`steps(lender)`: look, fetch a tool, do the job, or just get there), the tools of the trade (`TRADE`, `state.trade`, rider save), and `clear`, a place for people to stand. No rendering. |
+| `src/makers.js` | The made-up bike companies (name, island, town, years, story, usual grade), the five grades, and the switch: only with `?brands` in the address. docs/makers.md. |
+| `src/partnames.js` | What each made-up maker calls its parts, a line a part, and how good each is. |
+| `src/brands.js` | Puts those names and grades on the catalogue, adds the collabs, and says what a grade does to price, wear and drops. |
 | `src/loot.js` | What turns up when in a story game (`story(state)`): tiers, how good things get by island and chapter (`cap`), who sells what (`cut`, `lean`, `dealer`), what is in the boxes (`dress`), what a job gives (`PRIZES`) and what each tool opens at your bench (`can`). Outside a story game it does nothing. No rendering. |
 | `src/ownbars.js` | Handlebars you bend at home: the choices, `makeBars`, `bend`; kept in `state.myBars` and put in `PARTS.bars` through `addBars` (catalogue.js). No rendering. |
 | `src/localbook.js` | The locals as words, no imports: `LOCALS` (56 areas on twelve islands, each with a person, three leads and maybe a collection), `BACKROOMS` (19 kinds of back room), the passport's ink colours. Its header says how a lead is written. |

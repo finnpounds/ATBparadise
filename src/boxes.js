@@ -53,7 +53,7 @@ export function haul(b) {
 }
 
 // The best thing left in it, which is the color of its mark.
-const RANK = ['kit', 'common', 'rare', 'legendary', 'iced'];
+const RANK = ['kit', 'bin', 'common', 'rare', 'heirloom', 'legendary', 'iced'];
 export const best = (s, b) => left(s, b).map(rarity).sort((p, q) => RANK.indexOf(q) - RANK.indexOf(p))[0] ?? 'common';
 export const colour = (s, b) => '#' + RARITY[best(s, b)].color.toString(16).padStart(6, '0');
 

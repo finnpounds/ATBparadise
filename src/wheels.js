@@ -6,6 +6,7 @@
 // A new video: a line here and a scene of the same name in wheelsMesh.js. T is how long it runs before it starts over (seconds); words are
 // [from second, what it says] and each stays until the next; tags are what liking it brings more of. Everyone in them is made up.
 import { resolve, title } from './catalogue.js';
+import { madeBy } from './makers.js';
 
 export const REELS = [
   { id: 'dogstand', by: 'coop.after.hours', say: 'he’s been truing this wheel since 9', T: 12, song: 'snooze', likes: '41.2K', tags: ['animals', 'shop'],
@@ -106,7 +107,7 @@ export function rigWords(build) {
   add(has('kickstand'), 'a KICKSTAND. be still my heart');
   add(p.frame.year && p.frame.year < 1990, `${p.frame.year}. older than the trail`);
   add(!has('rearMech'), 'one gear. one thought.');
-  add(p.saddle.brand === 'Brooks', 'a Brooks. this person owns a tent');
+  add(madeBy(p.saddle) === 'Brooks', `a ${p.saddle.brand}. this person owns a tent`);
   add(p.bars.type === 'drop', 'drop bars out here. brave, or lost');
   add(has('bell'), 'it has a bell. it’s polite');
   add(has('rack'), 'a rack. for the other snacks');

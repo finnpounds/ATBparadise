@@ -31,18 +31,19 @@ export const BACKROOMS = {
   bags: { name: 'Bags, racks and baskets', slots: ['cargo'], fits: () => true },
   purple: { name: 'Purple anodised everything', slots: ['hubs', 'headset', 'brakes', 'levers', 'ringBolts', 'crankCaps', 'collar', 'skewers', 'nipples', 'pedals', 'rings'], fits: p => /purple|violet/i.test(p.finish ?? ''), colours: true },
   gold: { name: 'Gold anodised everything', slots: ['hubs', 'headset', 'brakes', 'levers', 'ringBolts', 'crankCaps', 'collar', 'skewers', 'nipples', 'pedals', 'rings'], fits: p => /gold/i.test(p.finish ?? ''), colours: true },
-  suntour: { name: 'Nothing but SunTour', slots: ['cranks', 'frontMech', 'rearMech', 'cassette', 'shifters', 'brakes', 'levers', 'pedals', 'hubs'], fits: p => p.brand === 'SunTour' },
-  xtr: { name: 'XTR and XT, before 2000', slots: ['cranks', 'frontMech', 'rearMech', 'cassette', 'shifters', 'brakes', 'levers', 'hubs', 'pedals'], fits: p => p.brand === 'Shimano' && p.year < 2000 && /xt|7\d7|m730|m950/.test(p.id) },
-  japan: { name: 'Made in Japan', slots: ['bars', 'stem', 'pedals', 'cranks', 'bell', 'brakes', 'levers', 'cassette'], fits: p => /^(Nitto|MKS|Sugino|Crane|Dia-Compe|Fairweather)$/.test(p.brand) },
-  italy: { name: 'Italian leather, French alloy', slots: ['saddle', 'tyres', 'brakes', 'rings', 'rims', 'headset'], fits: p => /^(Selle|Vittoria|Mafac|Stronglight|Mavic)/.test(p.brand) },
-  tan: { name: 'Supple tyres', slots: ['tyres'], fits: p => /^(Rene Herse|Ultradynamico|Panaracer|Teravail|Vittoria)$/.test(p.brand), colours: true },
-  paul: { name: 'Small American machine shops', slots: ['brakes', 'levers', 'hubs', 'rearMech', 'cranks', 'stem', 'headset', 'skewers', 'collar'], fits: p => /^(Paul|White Ind|Chris King|Phil Wood|Cook Bros|Ringl|Syncros)/.test(p.brand) },
+  suntour: { name: 'Nothing but SunTour', slots: ['cranks', 'frontMech', 'rearMech', 'cassette', 'shifters', 'brakes', 'levers', 'pedals', 'hubs'], fits: p => madeBy(p) === 'SunTour' },
+  xtr: { name: 'XTR and XT, before 2000', slots: ['cranks', 'frontMech', 'rearMech', 'cassette', 'shifters', 'brakes', 'levers', 'hubs', 'pedals'], fits: p => madeBy(p) === 'Shimano' && p.year < 2000 && /xt|7\d7|m730|m950/.test(p.id) },
+  japan: { name: 'Made in Japan', slots: ['bars', 'stem', 'pedals', 'cranks', 'bell', 'brakes', 'levers', 'cassette'], fits: p => /^(Nitto|MKS|Sugino|Crane|Dia-Compe|Fairweather)$/.test(madeBy(p)) },
+  italy: { name: 'Italian leather, French alloy', slots: ['saddle', 'tyres', 'brakes', 'rings', 'rims', 'headset'], fits: p => /^(Selle|Vittoria|Mafac|Stronglight|Mavic)/.test(madeBy(p)) },
+  tan: { name: 'Supple tyres', slots: ['tyres'], fits: p => /^(Rene Herse|Ultradynamico|Panaracer|Teravail|Vittoria)$/.test(madeBy(p)), colours: true },
+  paul: { name: 'Small American machine shops', slots: ['brakes', 'levers', 'hubs', 'rearMech', 'cranks', 'stem', 'headset', 'skewers', 'collar'], fits: p => /^(Paul|White Ind|Chris King|Phil Wood|Cook Bros|Ringl|Syncros)/.test(madeBy(p)) },
   winter: { name: 'Studs and fat rubber', slots: ['tyres', 'rims'], fits: p => p.winter },
 };
 
 const L = (go, say, ok, at, more = {}) => ({ go, say, ok, at, ...more });
 
 import { MAPS } from './maps.js';
+import { madeBy } from './makers.js';
 
 export const LOCALS = {
   fourwinds: [

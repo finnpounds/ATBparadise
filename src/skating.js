@@ -18,7 +18,7 @@ const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const SAID = { grass: 'Off the pavement', wobble: 'Speed wobbles', hook: 'Hooked up', slip: 'Slipped out', kerb: 'Caught an edge', flip: 'Not round yet', slam: 'Too far down' };
 export const SKATE_BOARDS = Object.keys(BOARDS);
 
-export function createSkating({ scene, world, bike, bikeMesh, state, who, rumble, toast, save, volume = () => 0.7, did = () => {}, can = () => ({}), took = () => {} }) {
+export function createSkating({ scene, world, bike, bikeMesh, state, who, rumble, toast, save, volume = () => 0.7, did = () => {}, can = () => ({}), took = () => {}, stomp = null }) {
   const ground = makeGround(world), lines = buildLines(1500), sound = createBoardSound(), tint = new THREE.Color();
   const sip = createSideHand(scene, { friends: false });      // a drink, a smoke or a bite, in the left hand (friends don't see you on a board yet)
   let b = null, rider = null, board = null, acc = 0, kick = 0, safe = null, sinceSafe = 0, said = '', saidFor = 0, upWas = false, parked = null, out = null, hand = null;
@@ -142,7 +142,7 @@ export function createSkating({ scene, world, bike, bikeMesh, state, who, rumble
             const h = e.hooked; K.slides++; sound.hook(clamp(b.off / 0.4, 0, 1)); kick = Math.max(kick, clamp(b.off / 0.35, 0.2, 1));
             if (h.feet > 8 && h.meant) tricks.push([1, `${h.kind === '180' ? '180 slide' : h.kind === 'check' ? 'Check' : `${h.heel ? 'Heelside' : 'Toeside'} ${h.glove ? 'glove down' : 'stand-up'}`}, ${Math.round(h.feet)} ft`]);
           }
-          if (e.land) { if (e.land.drop > FALLS.drop) took('drops'); if (C.run) S.push(runOut(e.land.down)); }
+          if (e.land) { if (e.land.drop > FALLS.drop) took('drops'); if (C.run) stomp?.land(() => { if (b) S.push(runOut(e.land.down)); }); }
           if (e.bump > FALLS.hard || e.fall === 'kerb') took('hits');
           if (e.fall) took('falls');
           if (e.fall) { sound.fall(); kick = 1; say(SAID[e.fall] ?? 'Down', 2.2); }
