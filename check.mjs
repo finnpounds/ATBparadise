@@ -6830,8 +6830,9 @@ if (world.VIADUCT) {
   expect(C.past(0) === 1 && C.past(1) < 1 && C.past(2) < C.past(1) && C.past(C.STOPS) === 0, 'how the lamps slow the 4:10');
   expect(C.mayBoard({}, false, 'dropout', true) && !C.mayBoard({}, false, 'fourwinds', false) && !C.mayBoard({}, true, 'highflange', true) && C.mayBoard({ crews: { road: { n: 1 } } }, true, 'highflange', true) && !C.mayBoard({ crews: { road: { n: 4 } } }, true, 'fourwinds', false) && C.mayBoard(s, true, 'fourwinds', false), 'who may get a board out');
   // Skis and boards out of your own bag (gearout.js): only once you have been on them, only where they go, and nothing swapped while moving or in the middle of something else.
-  const { gearOut } = await import('./src/gearout.js'), K = ['downhill', 'cruiser', 'park'], at = { on: null, still: false, busy: false, snow: true, paved: true }, can = (state, more) => gearOut(state, { ...at, ...more }, K, k => k).map(o => +o.can).join('');
+  const { gearOut, firstBoards } = await import('./src/gearout.js'), K = ['downhill', 'cruiser', 'park'], at = { on: null, still: false, busy: false, snow: true, paved: true }, can = (state, more) => gearOut(state, { ...at, ...more }, K, k => k).map(o => +o.can).join('');
   const both = { ski: { runs: 1 }, skate: { board: 'park' } }; expect(!can({}) && !can({ ski: { runs: 0, wax: {} } }) && can({ ski: { told: 4 } }) === '1' && can(both) === '1111' && can(both, { snow: false }) === '0111' && can(both, { paved: false }) === '1000' && can(both, { busy: true }) === '0000', 'skis and boards in the bag');
+  { const s = {}; expect(firstBoards(s) && !firstBoards(s) && can(s) === '111' && can({ ski: { mine: 1 } }) === '1', 'what the shops give you first is in the bag'); }
   expect(can(both, { on: 'ski' }) === '0000' && can(both, { on: 'ski', still: true, snow: false, paved: false }) === '1000' && can(both, { on: 'skate', board: 'cruiser', still: true, paved: false, snow: false }) === '0010' && gearOut(both, at, K, k => k).every(o => o.note), 'skis and boards taken off and swapped');
   if (MAP_ID === 'highflange') {
     const { DEAD, beside } = await import('./src/viaduct.js'), road = PATHS.find(p => p.name === 'Long Spoke Road');
@@ -7010,6 +7011,21 @@ if (world.PARKS) {
   expect(turns < fast * 0.65 && tucked > fast * 1.1, `on a 30% hill: ${fast.toFixed(1)} m/s straight, ${turns.toFixed(1)} linking turns, ${tucked.toFixed(1)} tucked`);
   { const { s } = go(slope(0.3), 12, 5, () => ({ brake: 1 })); expect(speed(s) < 0.6 && s.z < 28, `a hockey stop from 27 mph on 30%: ${s.z.toFixed(1)} m, still at ${speed(s).toFixed(1)}`); }
   const flat = hill(() => 0), skated = T => speed(go(flat, 0, T, () => ({ tuck: 1 })).s); expect(skated(4) > 5.5 && skated(12) > 8 && skated(12) < 11, `skating on the flat: ${skated(4).toFixed(1)} m/s after 4 s, ${skated(12).toFixed(1)} after 12`);
+  // The ski shop's pairs (skishop.js): each does what its bars say against the skis you start on, none of them throws you, and buying, wearing and being given the first pair keep to the rules.
+  {
+    const { SKIS, pair, buyPair, wearPair, onNow, firstSkis, hasSkis, skisName } = await import('./src/skishop.js'), { RIDER } = await import('./src/saves.js');
+    const on = (id, w, v, T, inp, set = {}) => { const s = newSkier(0, 0, 0, w), ev = []; s.pair = pair(id); s.vz = v; s.still = false; Object.assign(s, set); for (let t = 0; t < T; t += DT) ev.push(...stepSki(s, inp(t) ?? {}, DT, w).map(e => ({ ...e }))); return { s, ev }; };
+    const said = [];
+    for (const id of [null, ...SKIS.map(p => p.id)]) {
+      const carve = on(id, hill(() => 0), 10, 1.5, () => ({ steer: 0.5 })).s, link = on(id, slope(0.3), 5, 20, t => ({ steer: Math.sign(Math.sin(t * 1.75)) })), deep = on(id, slope(0.3), 3, 8, () => ({}), { snow: 1, deep: 1 }).s, hop = on(id, hill(() => 0), 8, 2, t => ({ hop: t < 0.6 })), round = on(id, slope(0.2), 8, 5, t => (t < 0.8 ? { press: 1, steer: 1 } : {}));
+      expect(![link, hop, round].some(q => q.ev.some(e => e.kind === 'fall')) && speed(link.s) > 5 && speed(link.s) < fast, `${id}: thrown off, or ${speed(link.s).toFixed(1)} m/s linking turns on 30%`);
+      said.push({ id, skid: carve.skid, link: speed(link.s), deep: speed(deep), hop: Math.max(...hop.ev.filter(e => e.kind === 'land').map(e => e.air)) });
+    }
+    console.log(`The ski shop: ${said.map(q => `${q.id ?? 'first pair'} ${(q.link * 2.237).toFixed(0)} mph linking turns, ${(q.deep * 2.237).toFixed(0)} in deep snow, ${q.hop.toFixed(2)} s up`).join('; ')}`);
+    const by = Object.fromEntries(said.map(q => [q.id, q])), [first] = said; expect(by['volant-spatula'].deep > first.deep && by['moment-wildcat'].deep > first.deep && by['atomic-s9'].deep < first.deep && said.every(q => q.deep > 1.2) && by['line-blend'].hop > first.hop, 'a pair of skis does not do what its bars say');
+    expect(new Set(SKIS.map(p => p.id)).size === SKIS.length && SKIS.every(p => p.price > 0 && p.says.length < 100 && ['cut', 'hold', 'float', 'pop', 'spin'].every(k => p[k] >= 0.7 && p[k] <= 2.5)) && RIDER.includes('ski'), 'the ski shop\'s list');
+    const S = { caps: 200 }; expect(!hasSkis(S) && firstSkis(S) && !firstSkis(S) && hasSkis(S) && onNow(S) === null && skisName(S) === 'Skis' && buyPair(S, 'atomic-s9') === 'caps' && !wearPair(S, 'line-blend') && buyPair(S, 'line-blend') === 'got' && S.caps === 31 && buyPair(S, 'line-blend') === 'have' && wearPair(S, 'line-blend') && skisName(S) === 'Line Blend' && wearPair(S, null) && onNow(S) === null, 'buying skis');
+  }
   // Butters: held and steered it goes round, let go of it comes down forward or switch, never over, and barely slower; popped, it goes on in the air; the stick drawn back is the tail, but not in a turn.
   for (const press of [1, -1]) for (const T of [0.3, 0.55, 0.8, 1.1, 1.6]) { const { s, ev, has } = go(slope(0.2), 8, 5, t => (t < T ? { press, steer: 1 } : {})), name = ev.find(e => e.kind === 'trick')?.name ?? ''; expect(!has('fall') && !s.press && !s.spun && (T < 0.5 || /butter \d{3}/.test(name)) && speed(s) > 7, `a butter ${press} held ${T} s: ${name || 'nothing'}, ${speed(s).toFixed(1)} m/s`); }
   { const { ev } = go(slope(0.2), 9, 4, t => (t < 0.6 ? { press: 1, steer: 1, hop: t > 0.2 } : { steer: t < 0.9 ? 1 : 0 })), name = ev.find(e => e.kind === 'trick')?.name ?? ''; expect(/Nose butter/.test(name) && ev.some(e => e.kind === 'pop'), `popped out of a butter: ${name}`); }
@@ -7830,6 +7846,18 @@ if (!process.env.MAP) {
 // through a tube. The bike is really built, so three.js and a canvas that draws nothing stand in for the browser. Same on every map.
 if (!process.env.MAP) {
   await drawn();
+  {                                          // going round the bike: from the handlebar the stick gets to every part big enough for it, seen from either side
+    const { spotAt, apart, toward, SMALL, NOT_ON } = await import('./src/aroundbike.js'), wheels = ['tyres', 'rims', 'spokes', 'hubs', 'brakes'];
+    let most = 0;
+    for (const [name, preset] of Object.entries(PRESETS)) for (const side of [1, -1]) {
+      const L = layout(resolve(normalise(preset))), spots = Object.keys(SLOTS).filter(of => !NOT_ON.includes(of) && !SMALL.includes(of)).flatMap(of => (wheels.includes(of) ? [true, false] : [false]).map(front => [of, spotAt(of, front, L, null)])).filter(([, at]) => at);
+      const pts = apart(spots.map(([, at]) => ({ x: at[2] * 550 * side, y: -at[1] * 550 })), 24), got = new Set([spots.findIndex(([of]) => of === 'bars')]);
+      for (const i of got) for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) got.add(toward(pts, i, x, y));
+      most = Math.max(most, spots.length);
+      expect(got.size === spots.length, `${name}: the stick can't get to ${spots.filter((_, i) => !got.has(i)).map(([of]) => of).join(', ')} going round the bike`);
+    }
+    expect(most > 20, 'going round the bike has a point for most parts');
+  }
   const { buildBike, fuse } = await import('./src/bikeMesh.js'), { still } = await import('./src/partMesh.js'), { Line3, Vector3 } = await import('./vendor/three.module.js');
   const rigs = Object.entries(PRESETS), brake = type => PARTS.brakes.find(b => b.type === type).id;
   for (const f of PARTS.frame) for (const type of f.mounts === 'disc' ? ['disc'] : f.mounts === 'both' ? ['canti', 'disc'] : ['canti']) rigs.push([`${f.id} (${type})`, normalise({ ...STOCK, frame: f.id, brakes: brake(type) })]);

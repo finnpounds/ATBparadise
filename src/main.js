@@ -109,7 +109,8 @@ import { createRepairMesh, createGhostTrain } from './repairMesh.js';
 import { createCutscene } from './cutscene.js';
 import { createMoments } from './moments.js';
 import * as hobbies from './crews.js';
-import { gearOut, BOARD_NOTE } from './gearout.js';
+import { gearOut, firstBoards, BOARD_NOTE } from './gearout.js';
+import { hasSkis, firstSkis } from './skishop.js';
 import { bringCups } from './cups.js';
 import { createCrossingMesh } from './crossingMesh.js';
 import { createBells } from './bells.js';
@@ -3163,7 +3164,7 @@ const kept = () => { if (SECOND) rememberSettings(state.settings); };   // what 
 const feelCard = createFeelCard({ state, save: () => { save(); kept(); }, pad: () => padSeen });   // tuning the feel as you ride
 sayAt(state.settings);
 const settings = createSettings({ bike, sound, triggers, feelCard, actions: { kept,
-  map: () => bigmap.open(here()), parts: () => openParts(), unstick, free: on => workshop.setFree(on),
+  map: () => bigmap.open(here()), parts: () => openParts(), round: () => openParts('round'), canRound: () => !bag || atBench(), unstick, free: on => workshop.setFree(on),
   onFoot: () => activities.onFoot(), bike: () => activities.backToBike(), friends: () => party.open(), phone: () => phone(), daybook: () => dayPage.open(),
   mainMenu: () => { party.leave(); save(); toMenu(); },
   scenes: { any: () => !AGAIN && (scenesHere().length > 0 || storySeen().length > 0), pick: watchAgain },
@@ -3483,7 +3484,7 @@ window.pondlife = pondlife; window.shopDog = shopDog;
 if (!SECOND || BARE && MAP_ID === 'bridges') layMarinas();      // not in the told stories, written without them; in Story mode only where the fishing town is
 // Last Chair, the ski town on Wrenchberg (lastchair.js): laid here too, with nothing after it that looks for open ground. In Explore and in Story mode.
 const lastChair = (!SECOND || BARE) && layLastChair() ? (await import('./lastchairTown.js')).createLastChair({ scene, state, bike, sound, mirror: MIRROR, toast: (...a) => toast(...a), activities: () => activities, talkCard: (...a) => talkCard(...a), save: () => save(), story: SECOND,
-  answer: (name, words, at) => answer(name, name, `“${words}”`, 11, at, false, { spoken: true }), skis: () => !SECOND && skiing.season(bike.x, bike.z) ? () => { if (!activities.standing() || activities.bring()) skisOn(); } : null,
+  answer: (name, words, at) => answer(name, name, `“${words}”`, 11, at, false, { spoken: true }), skis: () => !SECOND && skiing.season(bike.x, bike.z) ? () => { if (!activities.standing() || activities.bring()) skisOn(); } : null, shop: () => SECOND ? null : { first: !hasSkis(state), go: () => skiCounter() },
   busy: () => activities.busy() || skiing.on() || horseback.on() || liftRide.on() || skating.on() || !!crash }) : null;
 if (lastChair) window.lastChair = lastChair;
 const motoring = createMotoring({ scene, camera, bike, state, sound, activities, water: swimHoles, who: () => who(), rumble: (...a) => rumble(padNow, ...a), toast: (...a) => toast(...a), speak: (...a) => speak(...a), earn: (...a) => earn(...a), save: () => save(),
@@ -4574,7 +4575,7 @@ function placeOnFoot(x, z) {
   if (murphHere(x, z)) return put('Murph', 'hears a theory', hearMurph);
   const cosy = cozy?.here(x, z)[0];
   if (cosy) return { ...put(cosy.name, cosy.say, cosy.go), shop: cosy.shop, shopSay: cosy.shopSay };
-  if (HOBBY.top && Math.hypot(HOBBY.top.wall.x - x, HOBBY.top.wall.z - z) < 4 && boardShop(x, z)) return put('The board shop', 'looks at boards and wheels', () => boardBench.open(true));
+  if (HOBBY.top && Math.hypot(HOBBY.top.wall.x - x, HOBBY.top.wall.z - z) < 4 && boardShop(x, z)) return put('The board shop', 'looks at boards and wheels', () => boardCounter());
   const townie = hobbyTowns?.here(x, z)[0];
   if (townie) return put(townie.name, townie.say, townie.go);
   const theirs = bikeAtHand(x, z);
@@ -6074,6 +6075,7 @@ function talkAtCounter(w) {
   save();
 }
 const atCounter = () => talkTo() >= 0 && !activities.busy() && !crash && !sprint && !alleycat && !meetups.racing() && !dares.run() && !activities.racing() && !party.invite() && Math.hypot(bike.vx, bike.vz) < 2.5 && !second?.offered(bike.x, bike.z)?.length;
+const atBench = () => { const me = activities.standing(), at = me ? [me.x, me.z] : []; return nearWorkshop(...at) >= 0 || nearGarage(8, ...at); };   // where Story mode lets you at the bike
 function openParts(tab, atHome) {
   if (cozy?.on()) return;                             // the keys look round there
   const by = (q => q ? [q.x, q.z] : [])(activities.standing());
@@ -6903,7 +6905,7 @@ function skisOff() {
 // Skateboards (skating.js): yours is under your arm wherever there is pavement on an island with skateparks. The button gets you on, and off again.
 function boardOn(kind) {
   endRace(); photo.cut(); hands.letGo();
-  const first = !state.skate;
+  const first = !state.skate || state.skate.fresh; delete state.skate?.fresh;
   skating.start(kind); firstFrame = true;
   if (first) toast(padSeen ? 'On a board. Left stick leans it; ✕ pushes; L2 tucks, □ drags a foot. R2 slides, as far as you squeeze it; so does the right stick across. That stick pulled back and flicked forward ollies, and so does ○. L1 presses the tail, R1 the nose: over an edge that springs you up. L3 is a drink or a smoke. △ gets you off.' : 'On a board. A and D lean it, Space pushes, W tucks, S drags a foot. J and L slide; hold K and let go to ollie. Z and X press the tail and nose. V, N, Y or T: a drink, a smoke, a bite. Enter gets you off.', 10);
 }
@@ -6915,6 +6917,15 @@ function boardOff() {
 const mayBoard = () => !SECOND && hobbies.mayBoard(state, inStory(state), MAP_ID, !!world.PARKS);
 const boardShop = (x, z) => mayBoard() && ((HOBBY.top && (Math.hypot(HOBBY.top.wall.x - x, HOBBY.top.wall.z - z) < 7 || Math.hypot(HOBBY.top.folk.bearings.x - x, HOBBY.top.folk.bearings.z - z) < 4.6)) || (world.PARKS && talkTo(x, z) >= 0));
 const BENCH_NOTE = 'Decks, trucks, wheels and bearings';
+// Their counters. The first time you are at one, your first boards or skis are given to you (Finn, 2026-12-28: "you go to those and get starter things").
+function boardCounter(kind) {
+  boardBench.open(true, kind);
+  if (firstBoards(state)) { save(); toast('Your first boards, on the house: a downhill board, a cruiser and a park board. They’re in your bag, and they go wherever there’s pavement.', 7); }
+}
+function skiCounter() {
+  boardBench.open(true, 'ski');
+  if (firstSkis(state)) { save(); toast('Berit slides her old pair over the counter. Yours to keep: they’re in your bag, and they go wherever there’s snow.', 7); }
+}
 // Your own skis and boards, out of the bag anywhere there is snow or pavement (gearout.js). Explore only: a story holds its own out to you.
 function myGear() {
   if (SECOND) return [];
@@ -6931,13 +6942,13 @@ function myGear() {
 function skateOffers() {
   if (!skating.still()) return [];
   const on = skating.board().kind;
-  return [{ label: 'get off the board', note: 'And back on the bike', go: boardOff }, boardShop(bike.x, bike.z) ? { label: 'look at boards and wheels', note: BENCH_NOTE, go: () => boardBench.open(true, on) } : { label: 'set up your board', note: 'Put on any part you own', go: () => boardBench.open(false, on) }, ...skating.kinds.filter(k => k !== on).map(k => ({ label: `swap to the ${skating.name(k).toLowerCase()}`, note: BOARD_NOTE[k], go: () => { skating.stop(); boardOn(k); } }))];
+  return [{ label: 'get off the board', note: 'And back on the bike', go: boardOff }, boardShop(bike.x, bike.z) ? { label: 'look at boards and wheels', note: BENCH_NOTE, go: () => boardCounter(on) } : { label: 'set up your board', note: 'Put on any part you own', go: () => boardBench.open(false, on) }, ...skating.kinds.filter(k => k !== on).map(k => ({ label: `swap to the ${skating.name(k).toLowerCase()}`, note: BOARD_NOTE[k], go: () => { skating.stop(); boardOn(k); } }))];
 }
 function skiOffers() {
   const told = second?.offered(bike.x, bike.z); if (told?.length && Math.hypot(bike.vx, bike.vz) < 3) return told.map(o => ({ label: o.words, go: o.go }));      // a story you ski in
   if (Math.hypot(bike.vx, bike.vz) > 3 || !bike.grounded) return [];
   const lines = liftsNear(bike.x, bike.z).filter(o => !o.l.boat && o.l.kind !== 'cable'), rides = lines.map(o => ({ label: `ride the ${o.l.name} ${o.way}`, note: o.note, go: () => rideLift(o) }));
-  return rides.length === 1 ? rides : [...rides, { label: 'take the skis off', note: 'And get back on the bike', go: skisOff }];
+  return rides.length === 1 ? rides : [...rides, ...!SECOND && state.ski?.own?.length ? [{ label: 'change skis', note: 'Any pair you own', go: () => boardBench.open(false, 'ski') }] : [], { label: 'take the skis off', note: 'And get back on the bike', go: skisOff }];
 }
 // Everything the action button could do where the bike is, the shops first: { list: [{ label, note, go }], ask }. The prompt and
 // the button both read it. Finn, 2026-12-21: the evening ride's gathering hid the shops, and by a canoe or someone to talk to "I
@@ -6964,7 +6975,7 @@ function offersHere() {
   if (box && !box.shut && !all.length) return { list: [{ ...box, direct: true }], ask: false };      // you came for it, and once it is open the button is as it was
   if (slow && cozy) for (const o of cozy.here(bike.x, bike.z)) add(o.label, o.go, { direct: true, where: o.name });
   if (slow && out && hobbyTowns) for (const o of hobbyTowns.here(bike.x, bike.z)) add(o.label, o.go, { direct: true, where: o.name });
-  if (slow && out && boardShop(bike.x, bike.z)) add('look at boards and wheels', () => boardBench.open(true), { where: 'The board shop', note: BENCH_NOTE });
+  if (slow && out && boardShop(bike.x, bike.z)) add('look at boards and wheels', () => boardCounter(), { where: 'The board shop', note: BENCH_NOTE });
   // In a lift's station the lift comes next, over a sprint too; fishing and the like wait until you are out of it.
   const lines = v < 3 ? liftsNear(bike.x, bike.z) : [];
   for (const o of lines) add(`${o.l.boat ? 'take' : 'ride'} the ${o.l.name} ${o.way}`, () => rideLift(o), { direct: true, where: `The ${o.l.name}`, note: lines.length > 1 ? o.note : undefined,
