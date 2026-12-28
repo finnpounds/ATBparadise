@@ -295,7 +295,7 @@ function lift(b, i, dt, hill, feel, v) {
     b.vx += vn * P.fx; b.vz += vn * P.fz;
     b.vyG = P.fx * b.vx + P.fz * b.vz; b.with = Math.max(b.with, 0.3);
   }                     // (you are ready for the ground you come down on)
-  if (b.sure && ((b.flipDir && b.flip < 0.86) || (b.shoveDir && b.shove < 0.86))) { b.flipDir = b.shoveDir = 0; b.trick = null; }        // (b.sure: the skill called Rubber bones, tumble.js; no trick for it either)
+  if (b.sure && ((b.flipDir && b.flip < 0.86) || (b.shoveDir && b.shove < 0.86))) { b.flipDir = b.shoveDir = 0; b.trick = null; b.vx *= b.sure.flat; b.vz *= b.sure.flat; }        // (b.sure: the skill called Rubber bones, tumble.js; no trick for it, and some speed gone)
   if ((b.flipDir && b.flip < 0.86) || (b.shoveDir && b.shove < 0.86)) { b.flipDir = b.shoveDir = 0; fell(b, 'flip'); return true; }   // the board was not round yet
   if (b.soft) { const v = Math.hypot(b.vx, b.vz) || 1, k = 1 + 0.5 * down / v; b.vx *= k; b.vz *= k; b.soft = false; }      // the board that comes under you as you fall (skating.js catch): the drop is not a slam, half of it is speed
   else if (!b.sure && (free ? down > 5.6 : fellFrom > 1.5)) { fell(b, 'slam'); return true; }

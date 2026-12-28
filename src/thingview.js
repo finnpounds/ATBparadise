@@ -2,7 +2,7 @@
 // A sapling with a round for each skill: a bud till it is lit, the thing's own color after, and at the top or on the way the ones that give
 // you something, bigger, with a ring of light. The stick goes from one to the next, L1 and R1 from thing to thing. All of it is one SVG, drawn
 // again only when something changes, so it costs a frame nothing.
-import { TREES, openTrees, treeOf, lit, litCount, nextIn, soFar, placed, unlocked, isOn, flick } from './thingtrees.js';
+import { TREES, openTrees, treeOf, lit, litCount, nextIn, soFar, placed, unlocked, isOn, flick, price, cantBuy, buy } from './thingtrees.js';
 import { legend } from './pad.js';
 
 const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -22,11 +22,11 @@ export function drawTree(state, t, at = null) {
   limbs += limb([W / 2, FOOT], root, 17, true);
   for (const q of t.skills) for (const n of q.needs) limbs += limb(px(n), px(q.id), q.gives ? 10 : 8, on(q.id));
   for (const q of t.skills) {
-    const [x, y] = px(q.id), live = on(q.id), rest = live && q.flick && !isOn(state, t.id, q.id), open = !live && q.needs.every(on), r = q.gives ? 37 : 25, big = q.gives;
+    const [x, y] = px(q.id), live = on(q.id), rest = live && q.flick && !isOn(state, t.id, q.id), open = !live && q.needs.every(on), r = q.gives ? 37 : 25, big = q.gives, cost = price(state, t, q);
     if (live) leaves += [-155, -28, 152, 27].map((a, i) => leaf(x + Math.cos(a * Math.PI / 180) * r * 0.8, y + Math.sin(a * Math.PI / 180) * r * 0.8, a, 24 + (i % 2) * 6)).join('');
     rounds += `<g data-q="${q.id}" style="cursor:pointer">${big ? `<circle cx="${x}" cy="${y}" r="${r + 15}" fill="${t.color}" opacity="${live ? 0.32 : 0.1}"/>` : ''}
       <circle cx="${x}" cy="${y}" r="${r}" fill="${rest ? '#3b403d' : live ? t.color : '#232826'}" stroke="${live ? '#fff' : open ? t.color : '#7c7f78'}" stroke-width="${open ? 4 : 3}"/>
-      <text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" font-size="${big ? 33 : 21}" fill="${live ? '#fff' : open ? '#f3efe4' : '#8d9089'}">${rest ? '✕' : big ? '✦' : live ? '✓' : '•'}</text>
+      <text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" font-size="${rest || cost ? 23 : big ? 33 : 21}"${rest || cost ? ' font-weight="800"' : ''} fill="${live || cost ? '#fff' : open ? '#f3efe4' : '#8d9089'}">${rest ? 'off' : cost ? cost : big ? '✦' : live ? '✓' : '•'}</text>
       ${at === q.id ? `<circle cx="${x}" cy="${y}" r="${r + 9}" fill="none" stroke="var(--gold, #f2c531)" stroke-width="4"/>` : ''}
       <text x="${x}" y="${y + r + (big ? 33 : 27)}" text-anchor="middle" class="nm" font-size="${big ? 24 : 20}" font-weight="${big ? 800 : 650}" fill="${big ? '#fff' : '#eceade'}">${esc(q.name)}</text></g>`;
   }
@@ -34,7 +34,7 @@ export function drawTree(state, t, at = null) {
 }
 
 // into: the screen it is a page of. back(): to the apple tree; shut(): all of it closed.
-export function createThingView({ state, into, back, shut, save = () => {} }) {
+export function createThingView({ state, into, back, shut, save = () => {}, bought = () => {} }) {
   document.head.appendChild(document.createElement('style')).textContent = `
     #things { position: absolute; inset: 0; cursor: default; background: rgba(16, 21, 19, .5); }
     #things[hidden] { display: none; }
@@ -42,6 +42,8 @@ export function createThingView({ state, into, back, shut, save = () => {} }) {
     #things .tabs button { font: inherit; font-size: 15px; font-weight: 700; color: #e8e6dc; background: rgba(19, 22, 21, .82); border: 2px solid transparent; border-radius: 10px; padding: 6px 14px; cursor: pointer; }
     #things .tabs button.on { border-color: var(--gold); color: #fff; }
     #things .tabs small { color: #b3b6ae; font-weight: 600; margin-left: 6px; }
+    #things .caps { position: absolute; top: calc(66px + env(safe-area-inset-top)); right: calc(18px + env(safe-area-inset-right)); font-weight: 800; font-size: 17px; color: var(--gold, #f2c531); background: rgba(19, 22, 21, .82); border-radius: 10px; padding: 5px 12px; z-index: 1; }
+    #things .caps[hidden] { display: none; }
     #things .plot { position: absolute; top: 62px; left: 0; right: 0; bottom: calc(var(--foot) + 142px); }
     #things svg { width: 100%; height: 100%; display: block; }
     #things .nm { paint-order: stroke; stroke: rgba(10, 14, 12, .8); stroke-width: 5px; stroke-linejoin: round; }
@@ -53,21 +55,23 @@ export function createThingView({ state, into, back, shut, save = () => {} }) {
     @media (max-height: 480px) and (orientation: landscape) { #things .plot { top: 44px; bottom: calc(var(--foot) + 84px); } #things .tabs { top: 5px; } #things .tabs button { padding: 3px 10px; font-size: 13px; } }`;
   const el = into.appendChild(document.createElement('div'));
   el.id = 'things'; el.hidden = true;
-  el.innerHTML = '<div class="tabs"></div><div class="plot"></div><div class="card"></div><nav class="legend"></nav>';
-  const [tabs, plot, card, foot] = el.children;
-  let T = TREES[0], at = null, pad = false;
+  el.innerHTML = '<div class="tabs"></div><div class="plot"></div><div class="card"></div><nav class="legend"></nav><div class="caps"></div>';
+  const [tabs, plot, card, foot, purse] = el.children;
+  let T = TREES[0], at = null, pad = false, sure = '';      // sure: the ability asked about once already: pressed again, it is bought
   const touch = () => document.body.classList.contains('touching'), skill = () => T.skills.find(q => q.id === at);
 
   function draw() {
-    const q = skill(), live = lit(state, T, q.id), open = q.needs.every(n => lit(state, T, n)), [have, need] = q.got(state), far = soFar(state, q), all = openTrees(state), can = q.flick && unlocked(state, T.id, q.id), going = isOn(state, T.id, q.id);
+    const q = skill(), live = lit(state, T, q.id), open = q.needs.every(n => lit(state, T, n)), [have, need] = q.got(state), far = soFar(state, q), all = openTrees(state), can = q.flick && unlocked(state, T.id, q.id), going = isOn(state, T.id, q.id), cost = price(state, T, q), no = cost ? cantBuy(state, T, q) : '';
+    if (sure !== q.id) sure = ''; purse.hidden = !all.some(t => t.skills.some(o => price(state, t, o))); purse.textContent = `${(state.caps ?? 0).toLocaleString('en-US')} caps`;
     tabs.innerHTML = all.map(t => `<button data-t="${t.id}" title="${esc(t.name)}" class="${t === T ? 'on' : ''}">${t.icon}${all.length < 7 || t === T ? ` ${esc(t.name)}` : ''}<small>${litCount(state, t)}/${t.skills.length}</small></button>`).join('');
     plot.innerHTML = drawTree(state, T, at);
     const under = q.needs.filter(n => !lit(state, T, n)).map(n => T.skills.find(o => o.id === n).name);
     card.innerHTML = `<div class="over">${esc(T.name)} · ${live ? q.gives ? can && !going ? 'switched off' : 'unlocked' : 'done' : open ? 'next' : 'later'}</div><h2>${esc(q.name)}</h2><p>${esc(q.say)}${!live && !open ? `. First: ${esc(under.join(', '))}` : ''}</p>`
-      + (q.gives ? `<p class="gives">✦ ${esc(q.gives)}${live && q.how ? `. ${esc(q.how(pad, touch()))}` : ''}</p>` : '') + (!live && far ? `<div class="bar"><i style="width:${Math.min(100, have / need * 100)}%;background:${T.color}"></i></div><p>${esc(far)}</p>` : '');
+      + (q.gives ? `<p class="gives">✦ ${esc(q.gives)}${live && q.how ? `. ${esc(q.how(pad, touch()))}` : ''}</p>` : '') + (!live && far ? `<div class="bar"><i style="width:${Math.min(100, have / need * 100)}%;background:${T.color}"></i></div><p>${esc(far)}</p>` : '')
+      + (cost ? `<p class="gives" style="color:var(--gold, #f2c531)">Or buy it for ${cost} caps${no ? `. ${esc(no)}` : ''}</p>` : '');
     const G = (p, k) => touch() ? '' : pad ? p : k;
     foot.innerHTML = legend([!touch() && { k: G('L stick', '← →'), what: 'Look round it' }, all.length > 1 && !touch() && { k: G('L1 R1', 'Q E'), what: 'Another thing' }, '|',
-      { k: G('◯', 'Esc'), what: 'Back', act: 'close' }, back && { k: G('△', 'T'), what: 'The apple tree', act: 'apple', main: !can }, can && { k: G('✕', 'Enter'), what: going ? 'Switch it off' : 'Switch it on', act: 'flick', main: true }]);
+      { k: G('◯', 'Esc'), what: 'Back', act: 'close' }, back && { k: G('△', 'T'), what: 'The apple tree', act: 'apple', main: !can && !(cost && !no) }, can && { k: G('✕', 'Enter'), what: going ? 'Switch it off' : 'Switch it on', act: 'flick', main: true }, cost && !no && { k: G('✕', 'Enter'), what: sure ? `Yes, buy it for ${cost} caps` : `Buy it for ${cost} caps`, act: 'flick', main: true }]);
   }
   function pick(t, id = null) { T = t; at = id ?? (nextIn(state, t) ?? t.skills.find(q => q.id === t.magic)).id; draw(); }
   const turn = d => { const all = openTrees(state); pick(all[(all.indexOf(T) + d + all.length) % all.length]); };
@@ -81,7 +85,14 @@ export function createThingView({ state, into, back, shut, save = () => {} }) {
     }
     if (best) { at = best; draw(); }
   }
-  function act(what) { if (what === 'close') shut(); else if (what === 'apple') back?.(); else if (what === 'flick' && skill().flick && unlocked(state, T.id, at)) { flick(state, T.id, at); draw(); save(); } }
+  function press() {
+    const q = skill();
+    if (q.flick && unlocked(state, T.id, at)) flick(state, T.id, at);
+    else if (price(state, T, q) && !cantBuy(state, T, q)) { if (sure !== at) { sure = at; return draw(); } sure = ''; if (!buy(state, T.id, at)) return; bought(); }
+    else return;
+    draw(); save();
+  }
+  function act(what) { if (what === 'close') shut(); else if (what === 'apple') back?.(); else if (what === 'flick') press(); }
   el.addEventListener('click', e => {
     e.stopPropagation();
     const b = e.target.closest('[data-do]'), t = e.target.closest('[data-t]'), q = e.target.closest('[data-q]');

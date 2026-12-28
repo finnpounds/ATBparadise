@@ -34,7 +34,7 @@ const lerp = (a, b, k) => a + (b - a) * k, ease = k => k * k * (3 - 2 * k);
 export function besides(D) {
   const { S, V, sound, input, state } = D, all = state.sides ??= {}, list = SIDES[MAP_ID] ?? [], now = {}, kit = people(D, null);
   const at = id => load()[id], c = { noted, done: id => !!all[id]?.done, told: id => !!all[id]?.told, tool: id => has(state, id), get part() { return at('part'); }, get step() { return at('step'); } };
-  const hush = function* () { while (+S.el.say.style.opacity > 0) yield; };      // till nobody is speaking
+  const hush = function* () { for (let t = 0; t < 0.8;) { const dt = yield; t = +S.el.say.style.opacity > 0 ? 0 : t + dt; } };      // till nobody is speaking, and not only between two lines
   const tally = html => { Object.assign(S.el.count.style, html ? { right: 'auto', left: '50%', bottom: 'auto', top: '15vh', transform: 'translateX(-50%)', textAlign: 'center' } : {}); S.count(html); };      // up by the goal: the minimap has the corner
   S.later(() => Object.assign(S.el.count.style, { right: '', left: '', bottom: '', top: '', transform: '', textAlign: '' }));
   const keep = () => D.host.save?.(), far = (x, z) => { const m = D.me(); return Math.hypot(m.x - x, m.z - z); }, stand = (o, x, z, turn = 0, up = 0) => { S.add(o); o.position.set(x, height(x, z) + up, z); o.rotation.y = turn; return o; };
@@ -136,7 +136,7 @@ export function besides(D) {
       yield* linger(dee, W);
     },
 
-    // ---- The mail, seven months late. ----
+    // ---- The mail, two months late. ----
     *mail(q, W) {
       const s = all[q.id], ines = who('Ines', q.at); s.got ??= []; const drawn = q.spots.map(([x, z], i) => stand(box(), x, z, i * 1.3)); drawn.forEach((g, i) => { if (s.got.includes(i)) g.flag.rotation.x = 0; }); yield* meet(q, W, ines);
       if (!s.done) { yield* round(q, W.goal, W.drop, 3.4, i => drawn[i], function* (i, n, g) { if (n < 4) { sound.page(); yield* tween(0.4, k => { g.flag.rotation.x = -PI / 2 * (1 - k); }); sound.tock(0.5); } yield* S.line(W.letters[n - 1]); }); yield* chat(null, W.done); yield* finish(q, W); }
