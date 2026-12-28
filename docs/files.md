@@ -168,6 +168,9 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/shotspots.js`, `src/shotMesh.js` | The shooting stands of the story's six islands, each a scene of its own, laid last (no rendering; docs/shooting.md); how they look, one draw call a stand. |
 | `src/beachspots.js`, `src/beachMesh.js` | The swimming beach by a rope swing on each of the story's six islands, laid last (no rendering; docs/water.md); how it looks, one draw call. |
 | `src/campspots.js`, `src/campMesh.js` | What somebody built at each camp of the story's six islands, laid last (no rendering; docs/nights.md); how it looks, one draw call a camp. |
+| `src/modern.js`, `src/modernspots.js` | The concrete, glass and turf buildings: how big everything in each kind is, what is stood on, ridden and sat on, laid last (no rendering; docs/modern.md); and where they stand, written by `tools/modernspots.mjs`. |
+| `src/modernMesh.js`, `src/modernLife.js` | How those look, one draw call each; their lamps, their snow, and who lives in one. |
+| `tools/modernspots.mjs`, `tools/wholeland.mjs` | What finds their places (what each island gets and why is its `WISH`), and the whole land laid as main.js lays it, read out of main.js, for a tool that puts something down after all the rest. |
 | `src/discholes.js`, `src/discMesh.js` | The disc golf courses drawn by hand, a hole at a time, and laid last of all in place of the searched ones (no rendering; docs/golf.md); how every disc golf course looks: tees, signs, baskets, what is in the way. |
 | `src/art.js`, `src/artSpots.js` | The sculptures (docs/art.md): who makes them, what each kind is and what of it is solid, laid last (no rendering); where each stands, written by the tool. |
 | `src/artSign.js` | The small sign beside a sculpture or a light room: title, maker, what it is made of, one line. Both use this one. |

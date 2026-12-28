@@ -38,7 +38,7 @@ import * as THREE from 'three';
 import { ROOMS, dinerRoom, frameRoom, libraryRoom, pharmacyRoom, stationRoom } from './townRooms.js';
 
 // ---- One material for all of it ------------------------------------------------------------------------------------------------------
-const PLAIN = 0, BRICK = 1, CLAP = 2, SHINGLE = 3, PAVER = 4, ASHLAR = 5, BOARDS = 6, SEAM = 7, SETT = 8, SIGN = 9, GRIT = 10, INSIDE = 11, POLE = 12, TORCH = 13, TIME = { value: 0 };     // POLE: a barber's stripes, turning by TIME (tick); its uv goes 0 to 1 round, and in metres up. TORCH: what a gas flame lights, never quite steady
+const PLAIN = 0, BRICK = 1, CLAP = 2, SHINGLE = 3, PAVER = 4, ASHLAR = 5, BOARDS = 6, SEAM = 7, SETT = 8, SIGN = 9, GRIT = 10, INSIDE = 11, POLE = 12, TORCH = 13, FORM = 14, LEDGE = 15, TIME = { value: 0 };     // POLE: a barber's stripes, turning by TIME (tick); its uv goes 0 to 1 round, and in metres up. TORCH: what a gas flame lights, never quite steady. FORM: concrete with the marks of the boards it was poured in; LEDGE: long thin stones, dry laid (modernMesh.js)
 const SHEET = { W: 2048, H: 2048, c: null, x: 4, y: 4, row: 0, had: new Map(), map: { value: null } };
 // A name or a notice painted into the town's one sheet: its corners there. The same one asked for twice is painted once.
 function painted(key, w, h, paint) {
@@ -81,6 +81,13 @@ vec3 pmSkin( vec3 c, vec3 s, vec2 f ) {
 	else if ( k == 7 ) { float a = fract( q.x / 0.5 ), n = 1.0 - smoothstep( 0.1, 0.34, f.x ); c *= 1.0 + n * ( 0.16 * smoothstep( 0.1, 0.0, a ) - 0.22 * smoothstep( 0.88, 1.0, a ) ); }
 	else if ( k == 8 ) { vec2 mu = pmCourse( q, vec2( 0.26, 0.24 ), 0.012, f ); float n = 1.0 - smoothstep( 0.05, 0.18, max( f.x, f.y ) ); c *= 1.0 + n * ( ( mu.x - 0.5 ) * 0.26 - 0.26 * mu.y ); }
 	else if ( k == 10 ) { float n = 1.0 - smoothstep( 0.05, 0.2, max( f.x, f.y ) ); c *= 1.0 + n * 0.22 * ( pmHash( floor( q * 9.0 ) ) - 0.5 ); }
+	else if ( k == 14 ) {
+		float w = max( f.x, f.y ), n = 1.0 - smoothstep( 0.05, 0.2, f.y ), r = q.y / 0.2, a = fract( r ), m = 1.0 - smoothstep( 0.05, 0.16, w ), i = floor( q.x * 1.7 );
+		c *= 1.0 + n * ( ( pmHash( vec2( floor( r ), floor( q.x / 2.4 ) ) ) - 0.5 ) * 0.11 - 0.13 * ( 1.0 - smoothstep( 0.03, 0.07 + f.y / 0.2, min( a, 1.0 - a ) ) ) );
+		c *= 1.0 - 0.4 * m * ( 1.0 - smoothstep( 0.02, 0.034 + w / 1.2, length( fract( q / 1.2 ) - 0.5 ) ) );
+		c *= 0.92 + 0.14 * mix( pmHash( vec2( i, 5.0 ) ), pmHash( vec2( i + 1.0, 5.0 ) ), smoothstep( 0.0, 1.0, fract( q.x * 1.7 ) ) );
+	}
+	else if ( k == 15 ) { vec2 mu = pmCourse( q, vec2( 0.72, 0.115 ), 0.007, f ); float n = 1.0 - smoothstep( 0.035, 0.12, f.y ); c *= 1.0 + n * ( ( mu.x - 0.5 ) * 0.5 - 0.36 * mu.y ); }
 	return c * foot;
 }`;
 // A room is only ever seen through glass, so the glass is put on the room: a little of the sky over it, in slanting bars that slide as you ride by.
@@ -100,7 +107,7 @@ function material(ground) {
         .replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvSkin = skin; vShine = shine; vRay = ( modelMatrix * vec4( position, 1.0 ) ).xyz - cameraPosition;');
       shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\n' + PATTERN)
         .replace('#include <color_fragment>', '#include <color_fragment>\n\tvec2 pmF = fwidth( vSkin.xy ); vec4 pmSign = texture2D( townSheet, vSkin.xy ); bool pmIs = vSkin.z > 8.5 && vSkin.z < 9.5;\n\tif ( pmIs ) diffuseColor.rgb *= pmSign.rgb; else diffuseColor.rgb = pmSkin( diffuseColor.rgb, vSkin, pmF );')
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\ttotalEmissiveRadiance += vShine * ( pmIs ? pmSign.rgb * pmSign.rgb : vSkin.z > 12.5 ? vec3( 0.88 + 0.12 * sin( townTime * 31.0 ) + 0.2 * pmHash( vec2( floor( townTime * 13.0 ), 5.0 ) ) ) : vSkin.z > 11.5 ? diffuseColor.rgb : vec3( 1.0 ) );\n' + PANE_SKY);
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\ttotalEmissiveRadiance += vShine * ( pmIs ? pmSign.rgb * pmSign.rgb : vSkin.z > 12.5 && vSkin.z < 13.5 ? vec3( 0.88 + 0.12 * sin( townTime * 31.0 ) + 0.2 * pmHash( vec2( floor( townTime * 13.0 ), 5.0 ) ) ) : vSkin.z > 11.5 && vSkin.z < 12.5 ? diffuseColor.rgb : vec3( 1.0 ) );\n' + PANE_SKY);
     };
     m.customProgramCacheKey = () => 'public';
     return m;
@@ -117,7 +124,7 @@ const dim = (hex, k) => { const c = Array.isArray(hex) ? hex : rgb(hex); return 
 const SNOW = rgb(0xeef3f8), WARM = [1, 0.62, 0.26], MODES = { lit: WARM, green: [0.2, 0.95, 0.42], candle: [0.62, 0.27, 0.07], screen: [0.42, 0.66, 0.95] };
 const dice = seed => { let s = (seed * 7919 + 12345) >>> 0; return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; };
 
-export const SKIN = { BRICK, CLAP, SHINGLE, PAVER, ASHLAR, BOARDS, SEAM, SETT, GRIT };       // the patterns, for whoever else builds with a Kit (hobbyTownMesh.js)
+export const SKIN = { BRICK, CLAP, SHINGLE, PAVER, ASHLAR, BOARDS, SEAM, SETT, GRIT, FORM, LEDGE };       // the patterns, for whoever else builds with a Kit (hobbyTownMesh.js)
 // The three parts of a building's mesh, in this order: the rooms behind its windows, the building, and flat glass that stands in for the rooms from far off.
 const ROOM = 0, SOLID = 1, FAR = 2;
 export class Kit {

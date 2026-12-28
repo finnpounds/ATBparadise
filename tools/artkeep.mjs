@@ -17,7 +17,7 @@ export async function avoidArt(id) {
   for (const s of world.STAGES) { pts.push([s.x, s.z, s.r + 6]); for (let d = s.r; d < s.far; d += 8) { const a = Math.atan2(s.look[1] - s.z, s.look[0] - s.x); pts.push([s.x + Math.cos(a) * d, s.z + Math.sin(a) * d, d * Math.tan(s.half * Math.PI / 180) + 7]); } }
   if (id === 'highflange') { const { HOBBY } = await import('../src/hobbyTowns.js'); if (HOBBY.cup?.at) pts.push([...HOBBY.cup.at.slice(0, 2), 60]); for (const p of world.PATHS) if (p.name === 'Long Spoke Road') for (let i = 0; i < p.pts.length; i += 8) pts.push([p.pts[i], p.pts[i + 1], 14]); }
   // The modern houses and the light rooms, once they are there.
-  if (existsSync(new URL('../src/modernspots.js', import.meta.url))) { const m = await import('../src/modernspots.js'); for (const v of Object.values(m)) walk(v?.[id], 30); }
+  if (existsSync(new URL('../src/modernspots.js', import.meta.url))) { const m = await import('../src/modernspots.js'); for (const v of Object.values(m)) { walk(v?.[id], 30); for (const b of v?.[id] ?? []) for (let i = 0; i < (b.lane?.length ?? 0); i += 2) pts.push([b.lane[i], b.lane[i + 1], 6]); } }
   // The light rooms keep 200 feet to themselves, and their paths and rides a little.
   const rooms = existsSync(new URL('../src/lightspots.js', import.meta.url)) ? '../src/lightspots.js' : process.env.LIGHTSPOTS; if (rooms) for (const l of (await import(rooms)).LIGHTS[id] ?? []) { if (l.x !== undefined) pts.push([l.x, l.z, 60]); for (const L of [...(l.p ?? []), l.at ?? []]) for (let i = 0; i < L.length; i += 4) pts.push([L[i], L[i + 1], l.at ? 12 : 5]); }
   return pts;
