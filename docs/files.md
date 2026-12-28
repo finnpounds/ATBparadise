@@ -177,6 +177,11 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/modernMesh.js`, `src/modernLife.js` | How those look, one draw call each; their lamps, their snow, and who lives in one. |
 | `tools/modernspots.mjs`, `tools/wholeland.mjs` | What finds their places (what each island gets and why is its `WISH`), and the whole land laid as main.js lays it, read out of main.js, for a tool that puts something down after all the rest. |
 | `src/discholes.js`, `src/discMesh.js` | The disc golf courses drawn by hand, a hole at a time, and laid last of all in place of the searched ones (no rendering; docs/golf.md); how every disc golf course looks: tees, signs, baskets, what is in the way. |
+| `src/art.js`, `src/artSpots.js` | The sculptures (docs/art.md): who makes them, what each kind is and what of it is solid, laid last (no rendering); where each stands, written by the tool. |
+| `src/artSign.js` | The small sign beside a sculpture or a light room: title, maker, what it is made of, one line. Both use this one. |
+| `src/artMesh.js`, `src/artWorks.js`, `src/artStone.js`, `src/artMirror.js`, `src/artFigures.js` | The sculptures brought in as you come to them; how each is drawn and the light it throws; polished stone, colored glass, the ruled disc; the mirrors; who sat for the small bronzes. |
+| `src/artFolk.js` | The makers in their yards, the people who come to look, and what you can do at a sculpture. |
+| `tools/artspots.mjs`, `tools/artkeep.mjs` | Finds where the sculptures stand and writes `src/artSpots.js` (about 3 minutes; ids after it do only those islands); the ground the stories need kept clear. |
 | `src/hobbyTowns.js`, `src/hobbyTown.js`, `src/hobbyTownMesh.js` | High Flange's three hobby towns (docs/hobby-towns.md): where everything is and what is solid, laid last (no rendering); who is about, what moves and what there is to do; how it looks. |
 | `src/boxMesh.js` | How each sort of box looks (ammo can, camp trunk, lunchbox, strongbox and the rest), its lid opening, what comes up out of it, and the glint on the nearest shut ones. |
 | `src/flight.js`, `src/flying.js` | Hang gliding. flight.js, no rendering: the glider's polar, bank and turn, ridge lift, a step of flight. flying.js draws the launches, the helipad and its helicopter, and runs a flight (main.js's `flyFrame`). check.mjs flies every launch. |
