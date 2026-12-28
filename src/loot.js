@@ -12,6 +12,7 @@ import { PARTS, title, frontOf } from './catalogue.js';
 import { STASHES, WORKSHOPS, GRAILS } from './world.js';
 import { MAP_ID } from './maps.js';
 import { gain } from './spares.js';
+import { madeBy } from './makers.js';
 import { handOver, hasTrade } from './workorder.js';
 
 export const story = s => !!(s.work?.on || s.chapter >= 2) && !s.free && !s.roam;   // roam: Explore as it opens now, nothing locked and nothing broken (repairs.js openUp)
@@ -32,8 +33,8 @@ const VIOLETS = /^(cane-creek-eewings|rene-herse-cranks|phil-wood-(touring|disc)
 export function baseTier(slot, p) {
   if (p.custom) return MADE;
   const id = p.base ?? p.id;
-  if (p.bling || slot === 'frame' && GRAILS.includes(id) || RARE.includes(p.brand) || VIOLETS.test(id)) return VIOLET;
-  return FINE.includes(p.brand) || BLUES.test(id) ? BLUE : WHITE;
+  if (p.bling || slot === 'frame' && GRAILS.includes(id) || RARE.includes(madeBy(p)) || VIOLETS.test(id)) return VIOLET;
+  return FINE.includes(madeBy(p)) || BLUES.test(id) ? BLUE : WHITE;
 }
 // The tier of a part as it is: { slot, id } and how much life it has left.
 export function tierOf(slot, id, condition = 1) {
@@ -52,13 +53,13 @@ const DEALERS = { 'Wrenchberg Cycles': { brand: 'Rivendell', open: s => s.chapte
   'Redrock Trading Post': { brand: 'Crust', open: s => cap(s) >= BLUE, shut: 'Crust frames, when the truck next gets through.' } };
 const ONE_DEALER = Object.values(DEALERS).map(d => d.brand);
 export const dealer = (s, shop) => story(s) ? DEALERS[WORKSHOPS[shop]?.name] ?? null : null;
-const sold = (s, shop, p) => !ONE_DEALER.includes(p.brand) || dealer(s, shop)?.brand === p.brand && dealer(s, shop).open(s);
+const sold = (s, shop, p) => !ONE_DEALER.includes(madeBy(p)) || dealer(s, shop)?.brand === madeBy(p) && dealer(s, shop).open(s);
 
 // Some of the Big Ring's sheds keep to one country's things in a story game: what they lay out, what of it is theirs, and what they say.
 const JAPAN = ['Nitto', 'MKS', 'Panaracer', 'SimWorks', 'Sugino', 'SunTour', 'Tange', 'Crane', 'Dia-Compe', 'IRC', 'Fairweather', 'Tioga', 'Araya', 'Miyata', 'Bridgestone', 'Izumi', 'Yokozuna'];
 const LEAN = {
-  'Momiji Corners Store': { tabs: [['bars', 'stem'], ['tyres', 'rims'], ['pedals'], ['cargo'], ['cranks', 'headset', 'bell']], fits: p => JAPAN.includes(p.brand), blurb: 'Japanese parts: Nitto, MKS, Panaracer, SimWorks' },
-  'Kasumi Tea House': { tabs: [['bars', 'stem'], ['pedals'], ['tyres']], fits: p => JAPAN.includes(p.brand), blurb: 'Japanese parts, put by for years' },
+  'Momiji Corners Store': { tabs: [['bars', 'stem'], ['tyres', 'rims'], ['pedals'], ['cargo'], ['cranks', 'headset', 'bell']], fits: p => JAPAN.includes(madeBy(p)), blurb: 'Japanese parts: Nitto, MKS, Panaracer, SimWorks' },
+  'Kasumi Tea House': { tabs: [['bars', 'stem'], ['pedals'], ['tyres']], fits: p => JAPAN.includes(madeBy(p)), blurb: 'Japanese parts, put by for years' },
   'Alm Bike Station': { tabs: [['tyres'], ['brakes', 'rotors', 'levers'], ['cassette', 'rearMech', 'cranks'], ['pedals']], fits: p => (p.year ?? 0) >= 2005 && p.type !== 'drop', blurb: 'what you need to get up a mountain, and to stop coming down' },
   'Redrock Trading Post': { tabs: [['tyres'], ['rims'], ['pedals', 'brakes']], fits: (p, slot) => slot === 'tyres' ? Object.values(p.fit).some(f => f[1] >= 54) : slot !== 'rims' || p.inner >= 25, blurb: 'Crust frames, big tyres and wide rims' },
 };
@@ -69,7 +70,7 @@ export function cut(s, shop, slot, list) {
   if (!story(s)) return list;
   if (slot === 'frame' && MAP_ID === 'tutorial') return [];
   const most = cap(s);
-  return list.filter(p => p.id === 'none' || baseTier(slot, p) <= most && (slot !== 'frame' || !ONE_DEALER.includes(p.brand)));
+  return list.filter(p => p.id === 'none' || baseTier(slot, p) <= most && (slot !== 'frame' || !ONE_DEALER.includes(madeBy(p))));
 }
 export const cutBoxes = (s, list) => { const most = cap(s); return story(s) ? list.filter(g => Object.entries(g.parts).every(([slot, id]) => tierOf(slot, id) <= most)) : list; };
 export const cutBikes = (s, shop, list, frameOf) => { const most = cap(s); return story(s) ? list.filter(c => { const p = frameOf(c); return baseTier('frame', p) <= most && sold(s, shop, p); }) : list; };
@@ -77,7 +78,7 @@ export const cutBikes = (s, shop, list, frameOf) => { const most = cap(s); retur
 // ---- What lies about: the same places, other things in them ----
 // Like for like: another part of the slot that isn't over `most` (nor under `least`), always the same for the same number.
 const LEAVE = ['light', 'headlamp'];
-const spareFor = (slot, most, least, n) => { const l = PARTS[slot].filter(p => p.id !== 'none' && !p.base && !p.custom && !p.winter && !p.late && baseTier(slot, p) <= most && baseTier(slot, p) >= least && !(slot === 'frame' && ONE_DEALER.includes(p.brand))); return l.length ? l[(n * 7 + 3) % l.length].id : null; };
+const spareFor = (slot, most, least, n) => { const l = PARTS[slot].filter(p => p.id !== 'none' && !p.base && !p.custom && !p.winter && !p.late && baseTier(slot, p) <= most && baseTier(slot, p) >= least && !(slot === 'frame' && ONE_DEALER.includes(madeBy(p)))); return l.length ? l[(n * 7 + 3) % l.length].id : null; };
 const isPart = q => q.slot && q.id && !q.bling && !q.gear && !q.cloth && !q.kits && !q.supply && !LEAVE.includes(q.slot);
 const wear = (c, least, most) => Math.round((least + ((c ?? 0.6) - 0.3) / 0.7 * (most - least)) * 100) / 100;
 const worn = c => Math.max(0.25, Math.min(0.55, wear(c, 0.3, 0.55)));
