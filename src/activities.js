@@ -3286,7 +3286,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       const [cx, cz] = world.GARAGE.shed.couch;
       follow(p.x + Math.sin(mode.yaw) * 4.5, p.y + 1.2, p.z + Math.cos(mode.yaw) * 4.5, V3((p.x + cx) / 2, p.y + 0.2, (p.z + cz) / 2), dt);
     } else follow(p.x + Math.sin(mode.yaw) * 6.5, p.y + 2.3 - 2.4 * (mode.pitch ?? 0), p.z + Math.cos(mode.yaw) * 6.5, V3(p.x, p.y + 0.7, p.z), dt);
-    const where = mode.room ? mode.room.name : mode.home ? 'Your shed' : mode.site ? mode.site.name : 'Wild camp', time = state.settings.daynight ? ` · ${hhmm(state.clock)}` : '';
+    const where = mode.room ? mode.room.name : mode.home ? 'Your shed' : mode.site ? mode.site.name : mode.kept ? 'Your camp' : 'Wild camp', time = state.settings.daynight ? ` · ${hhmm(state.clock)}` : '';
     if (mode.sleep && !abed) {                    // on your way to bed; pressed again, you're there
       if (press('a')) { mode.turns = null; mode.sleep.abed = true; }
       k.a = aim.a; k.style = aim.style;
