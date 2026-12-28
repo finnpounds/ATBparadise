@@ -26,7 +26,7 @@
     legs. Friends see the can and the hand, not the smoke.
 - **The places only a horse gets up** (`horsecourse.js`, `horseplaces.js`): 20 on 14 islands, each within about 430 ft of a field of horses; none on Starling Island or Driftless, which have no horses. A golden horseshoe stands on top of each and pays once (`quest(4)`, 20 caps).
   - **The Old Hoist**: three decks, two wall runs and a flip. On top is a lever. Thrown once, on the horse or on foot, the hoist runs for good and takes you and your bike up; a long ramp is the way down. Stood on before that, it says where its lever is. No lift that was there before is
-    locked: Explore stays as it is.
+    locked: in Explore, open, there is nothing to ask for.
   - **The Bell Tower**: round and up a barn's tower by five wall runs, to a bell that can be rung.
   - **The Stacks**: six stone pillars, higher and farther apart as they go.
   - `tools/horsespots.mjs` finds them (about 5 minutes): level open ground off every path, building, find and run. A bot (`tools/horseclimb.mjs`) rides each to its top there, and again in check.mjs, which also takes a bike up the hoist and down the ramp. If check.mjs says one can't

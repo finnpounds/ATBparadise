@@ -14,7 +14,7 @@ import { MAP_ID } from './maps.js';
 import { gain } from './spares.js';
 import { handOver, hasTrade } from './workorder.js';
 
-export const story = s => !!(s.work?.on || s.chapter >= 2) && !s.free;
+export const story = s => !!(s.work?.on || s.chapter >= 2) && !s.free && !s.roam;   // roam: Explore as it opens now, nothing locked and nothing broken (repairs.js openUp)
 
 export const TIERS = ['Gray', 'White', 'Blue', 'Violet', 'Made'];
 const [GRAY, WHITE, BLUE, VIOLET, MADE] = [0, 1, 2, 3, 4];

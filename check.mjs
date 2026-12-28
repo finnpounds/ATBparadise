@@ -9568,6 +9568,34 @@ if (!process.env.MAP) { // The 8:15 (docs/train.md): its table holds what its ch
   }
   if (bad.length) fail.push(`the ski town: ${[...new Set(bad)].slice(0, 12).join('; ')}`);
 }
+// Explore, open (Finn, 2026-12-28: "it should probably just be full archipelago access ... all lifts running and everything"; repairs.js openUp): nothing stands
+// still, nothing is locked, everybody who asks a favour is somewhere to be found, and the long story put by comes back exactly as it was. Moves people, so it is last.
+{
+  const R = await import('./src/repairs.js'), I = await import('./src/isles.js'), S = await import('./src/story.js'), { story } = await import('./src/loot.js'), { PEOPLE } = await import('./src/people.js');
+  const under = work => ({ learn: S.LESSONS.length, odo: 9000, caps: 5, settings: {}, owned: {}, build: {}, done: {}, isles: [], pass: true, chapter: 2, ...(work && { work }) });
+  const stopped = s => [...(world.LIFTS ?? []).filter(l => R.liftStopped(s, l)).map(l => l.name), ...(R.CHAPTER ? Object.keys(R.CHAPTER.rails ?? {}).filter(n => R.lineStopped(s, { name: n })) : [])];
+  if (R.CHAPTER) {
+    const first = R.CHAPTER.orders[0].id, s = under({ on: true, met: true, done: [first], part: { [first]: { step: 1 } }, came: {}, end: 0 }), was = JSON.stringify(s.work);
+    R.openUp(s); R.settle(s);
+    expect(!stopped(s).length, `Explore is open but ${stopped(s).join(', ')} still stands still`);
+    expect(R.mended(s).join() === first && !R.orderBook(s).length, 'Explore, open, has lost what was mended, or still has an order book');
+    for (const { move: m } of R.ASKS) { const c = s.work.came[m.order]; expect(c && c.every(Number.isFinite) && !!R.folk(m), `with Explore open ${m.who} is nowhere to be found, and has a favour to ask`); }
+    const part = JSON.stringify(s); R.openUp(JSON.parse(part)); R.openUp(s);
+    R.closeUp(s);
+    expect(JSON.stringify(s.work) === was && s.pass === true && !s.roam && !('workWas' in s), 'the long story does not come back as it was left');
+    const none = under(null); R.openUp(none); R.closeUp(none);
+    expect(!none.work && none.pass === true, 'a save with no long story has one after Explore was open');
+    if (!R.CHAPTER.n) {
+      const n = { ...under(null), odo: 0, chapter: undefined, pass: false }; R.openUp(n);
+      expect(n.pass && I.mayLeave(n, MAP_ID), 'a new game can not leave the first island');
+      R.closeUp(n); expect(n.work?.on && !n.work.met && !n.work.done.length && !n.pass, 'the long story does not start from its start in a new game');
+    }
+  }
+  const s = under(null); R.openUp(s);
+  expect(!story(s) && OPEN.every(id => I.isOpen(s, id, story(s))), 'an island is shut with Explore open');
+  expect(I.BEST.every(id => OPEN.includes(id)) && I.bestFirst(OPEN).length === OPEN.length && new Set(I.bestFirst(OPEN)).size === OPEN.length, 'putting the best islands first loses one');
+  console.log(`Explore, open: ${(world.LIFTS ?? []).length} lifts and every line running, ${R.ASKS?.length ?? 0} favours to be asked`);
+}
 console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, +(process.env.FAILS || 12)).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);
 // Run on its own, the check covers every map there is to ride: Four Winds here, then each other in a fresh process (the second story's own island too).
 let failed = fail.length > 0;
