@@ -55,6 +55,7 @@ import { ORU, hasOru } from './boats.js';
 import { CAMERAS, camerasOf, BINOCULARS, glassesOf } from './gear.js';
 import { VIDEO, videosOf, videoOf } from './filming.js';
 import { EDIBLE, GUIDE, GUIDE_KEYS, GUIDE_STEP, GUIDE_PAY, entry, known } from './forage.js';
+import { KIT as FIELD_KIT, hasKit, giveKit, sketch, noteLine } from './fieldkit.js';
 import { SPECIES as BIRD, IDS as BIRD_IDS, LIST_SET, listCount, LOCAL_IDS, LOCAL_SET, LOCAL_PAY, localCount } from './birds.js';
 import { MONTHS as MONTH_NAMES } from './seasons.js';
 import { TOOLS, JOBS, tally, buyTool } from './trailwork.js';
@@ -750,7 +751,9 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       + (() => {                              // birding: the life list, seen or heard (birds.js)
         const list = state.birds ?? {}, n = listCount(state), where = { woods: 'woods', edge: 'woods\' edges', meadow: 'meadows', town: 'town', water: 'water', big: 'big water', high: 'high ground', rock: 'rock' };
         const when = sp => sp.night ? 'after dark' : sp.months[0] === 0 && sp.months[1] === 11 ? 'all year' : `${MONTH_NAMES[sp.months[0]]} to ${MONTH_NAMES[sp.months[1]]}`;
-        return head(`Birds · ${n}/${BIRD_IDS.length} on the life list`)
+        const drawn = hasKit(state, 'notebook') ? [...BIRD_IDS, ...LOCAL_IDS].filter(id => list[id]?.note) : null;   // the field notebook (fieldkit.js): a drawing each
+        return (drawn ? head(`Field notebook · ${drawn.length} drawn`) + (drawn.length ? `<li style="display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px;list-style:none">${drawn.map(id => `<figure style="margin:0;padding:8px;background:#f3ecd9;color:#3b342c;border-radius:4px;text-align:center;font-size:11px;line-height:1.3">${sketch(BIRD[id])}<b style="display:block;font-size:12px">${BIRD[id].name}</b>${noteLine(list[id].note, MONTH_NAMES)}</figure>`).join('')}</li>` : li('Empty so far', 'The next bird you name goes in it, with the place and the weather', false)) : '')
+          + head(`Birds · ${n}/${BIRD_IDS.length} on the life list`)
           + li('Binoculars', `${glassesOf(state).map(id => BINOCULARS[id].name).join(', ')}. From the bag on foot: hold a bird in the middle to name it. A bird in a photo counts too, and one heard singing close by while you are stopped. The whole list pays ${LIST_SET} caps`, n === BIRD_IDS.length)
           + BIRD_IDS.map(id => { const sp = BIRD[id], e = list[id];
             return li(`${sp.name}${e?.seen ? '' : e?.heard ? ' · heard' : ''}`, `${sp.marks}. Listen for ${sp.song}. ${Object.keys(sp.where).map(k => where[k]).join(', ').replace(/^./, c => c.toUpperCase())}; ${when(sp)}`, e?.seen ? true : e?.heard ? null : false); }).join('')
@@ -1098,7 +1101,8 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
           + Object.entries(VIDEO).filter(([id, c]) => c.price && !videosOf(state).includes(id))
             .map(([id, c]) => item(`data-video="${id}"`, `Buy · ${c.price}`, state.caps >= c.price, c.name, `Video camera: ${c.kind}. For filming riders on the kendama: talk to one of them`)).join('')
           + Object.entries(BINOCULARS).filter(([id, g]) => g.price && !glassesOf(state).includes(id))
-          .map(([id, g]) => item(`data-glass="${id}"`, `Buy · ${g.price}`, state.caps >= g.price, g.name, `Binoculars: ${g.kind}. From the bag on foot, hold a bird in the middle to name it for your life list`)).join('') : '')
+          .map(([id, g]) => item(`data-glass="${id}"`, `Buy · ${g.price}`, state.caps >= g.price, g.name, `Binoculars: ${g.kind}. From the bag on foot, hold a bird in the middle to name it for your life list`)).join('')
+          + Object.entries(FIELD_KIT).filter(([id]) => !hasKit(state, id)).map(([id, k]) => item(`data-fieldkit="${id}"`, `Buy · ${k.price}`, state.caps >= k.price, k.name, k.note)).join('') : '')
         + Object.entries(TOOLS).filter(([id]) => !state.tools?.[id]).map(([id, t]) => item(`data-supply="tool" data-tool="${id}"`, `Buy · ${t.price}`, state.caps >= t.price, t.name, `Trail tool, kept for good. ${t.note}`)).join('')
         + (W.maps ? item('data-supply="map"', `Buy · ${MAP_PRICE}`, state.caps >= MAP_PRICE && left, 'Box map', 'Marks the five nearest boxes you have not opened') : '');
       // The bike in your stand: what it still needs that is here, all of it at one press, and where the rest is.
@@ -2598,6 +2602,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       if (d.video) { state.caps -= VIDEO[d.video].price; videosOf(state).push(d.video); state.gear.vid = d.video; }
       if (d.camera) { state.caps -= CAMERAS[d.camera].price; camerasOf(state).push(d.camera); state.gear.cam = d.camera; }   // the newest camera is the one carried
       if (d.glass) { state.caps -= BINOCULARS[d.glass].price; glassesOf(state).push(d.glass); state.gear.bino = d.glass; }   // and the newest binoculars
+      if (d.fieldkit) { state.caps -= FIELD_KIT[d.fieldkit].price; giveKit(state, d.fieldkit); }
       if (d.supply === 'tool') buyTool(state, d.tool);
       if (d.supply === 'topup' && topUp(state)) say('Sealant', `Topped up by the trail: good for ${US.miles(SEALANT_LASTS, 0)} miles`);
       if (d.supply === 'uselube') { state.lube--; state.lubed = LUBE_LASTS; }

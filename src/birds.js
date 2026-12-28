@@ -76,7 +76,7 @@ export const IDS = Object.keys(SPECIES);   // the life list: the seventeen every
 // put this first). isle: the map it lives on, and nowhere else. They are a list of their own beside the seventeen above, so a life list that was finished stays finished. Which bird goes where, how often and
 // what each does are Claude's. shape: neck, legs (against its body's length), bill [length, width], droop (the bill's bend, rad), fan (crest feathers), tilt (how upright it stands). size: how big it is drawn, where 1.5 times life is too much.
 // open: never in a tree. bank: at the water's edge. runs, dances, hovers: what it does (createBirds).
-const LOCALS = {
+export const LOCALS = {
   puffin: { isle: 'highland', name: 'Atlantic puffin', len: 0.27, where: { big: 14, water: 2 }, months: [1, 5], ground: 1, shy: 6, sings: 2, open: true, bank: true, shape: { legs: 0.14, bill: [1.1, 2.3], tilt: -0.6 },
     look: [0x1c1d22, 0xf4f4f0, 0x1c1d22, 0x24252b, 0x1c1d22, 0xe8662a, ['face', 0xe6e6e2], 0xe8662a],
     marks: 'Black and white with a pale face and a bright orange bill; stands about on the shore', song: 'a low growl, like a far-off chainsaw' },
@@ -383,6 +383,26 @@ export function createBirds({ rnd = Math.random, n = N } = {}) {
         }
       }
       return ev;
+    },
+    // A squeaker twisted at (x, z) (fieldkit.js): up to three of those near enough to hear come to a branch, or the ground, a few metres off to see what it is. How many did.
+    call(x, z) {
+      let n = 0;
+      for (const b of birds.filter(q => q.on && (q.state === 'perch' || q.state === 'ground') && !q.sp.bank && !q.sp.soar).map(q => [Math.hypot(q.x - x, q.z - z), q]).filter(([d]) => d > 11 && d < 70).sort((p, q) => p[0] - q[0]).map(q => q[1])) {
+        const from = Math.atan2(b.x - x, b.z - z);
+        let to = null;
+        for (let k = 0; k < 10 && !to; k++) {
+          const a = from + (k % 2 ? 1 : -1) * k * 0.12, r = 5.5 + (k % 3) * 1.6, px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r;
+          const near = b.sp.open ? [] : treesNear(px, pz, 4), p = near.length && perchOn(near[k % near.length], k % 6, !!b.sp.trunk);
+          if (p && perchable(p) && Math.hypot(p.x - x, p.z - z) > 3) to = { ...p, state: 'perch' };
+          else if (k > 5 && !b.sp.trunk && !water(world.surfaceAt(px, pz)) && !world.blocked(px, pz)) to = { x: px, y: world.height(px, pz), z: pz, yaw: a + Math.PI, state: 'ground' };
+        }
+        if (!to) continue;
+        const d = Math.hypot(to.x - b.x, to.z - b.z);
+        b.fly = { from: [b.x, b.y, b.z], to, t: 0, len: Math.max(0.6, d / 8), arc: 1.5 + d * 0.12 };
+        b.state = 'fly'; b.yaw = Math.atan2(to.x - b.x, to.z - b.z); b.move = 20 + 10 * n; b.hop = 1;
+        if (++n >= 3) break;
+      }
+      return n;
     },
     // A bird to the eye, for checks: drop it right here (id, state).
     put(id, x, z, state = 'ground', i = 0) {
