@@ -145,9 +145,31 @@ export function groupRoute(x, z, len, seed = 0, likes = { dirt: 2, gravel: 2, ro
   for (let i = 1; i < pts.length; i++) length += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
   return { pts, stop: there.length - 1, length };
 }
+// Which stretch of the network each node is on (a few paths join up with nothing), and whether the trail nearest a spot is on the biggest, where the riders are. The first call walks
+// it all, a bit at a time: ask with yield*. (rounds.js: a place for somebody to ride to has to be one they can.)
+let BIGGEST = null;
+export function* onTheNetwork(x, z) {
+  if (!BIGGEST) {
+    const seen = new Set(); let most = new Set(), k = 0;
+    for (const n of nodes) if (!seen.has(n)) {
+      const part = new Set([n]), next = [n]; seen.add(n);
+      while (next.length) { for (const [m] of around(next.pop())) if (!seen.has(m)) { seen.add(m); part.add(m); next.push(m); } if (++k % 300 === 0) yield; }
+      if (part.size > most.size) most = part;
+    }
+    BIGGEST = most;
+  }
+  let n = null, off = Infinity, k = 0;
+  for (const m of nodes) { const P = PATHS[Math.floor(m / 65536)].pts, i = m % 65536, d = Math.hypot(P[i] - x, P[i + 1] - z); if (d < off) { off = d; n = m; } if (++k % 4000 === 0) yield; }
+  return off < 110 && BIGGEST.has(n);
+}
+// A rider on a stretch that joins up with nothing (known once onTheNetwork has been asked).
+export const cutOff = r => !!BIGGEST && !BIGGEST.has(key(r.p, r.k));
 // The way to each venue: worked out at load for the games, and the first time anyone heads for a hub (hangouts.js).
-function routeTo(id) {
+// All of it at once, or a bit at a time for somebody who has the time (finding: yield* it).
+function routeTo(id) { const g = finding(id); for (;;) { const n = g.next(); if (n.done) return n.value; } }
+function* finding(id) {
   {
+    let turns = 0;
     const v = VENUES[id];
     const [vx, vz] = v.spots[0];
     let start = null, best = Infinity;
@@ -160,6 +182,7 @@ function routeTo(id) {
     while (heap.length) {
       const [d, n] = pop();
       if (d > dist.get(n)) continue;
+      if (++turns % 200 === 0) yield;
       for (const [m, w] of around(n)) if (d + w < (dist.get(m) ?? Infinity)) { dist.set(m, d + w); next.set(m, n); push([d + w, m]); }
     }
     NEXT[id] = next;
@@ -167,6 +190,8 @@ function routeTo(id) {
   return true;
 }
 for (const id of Object.keys(VENUES)) routeTo(id);
+// The way to a spot, got ready ahead of whoever is going to be sent there (headFor), a bit at a time: on a big map it is 50 ms of looking.
+export function* readyWay(id, at) { VENUES[id] ??= { name: 'hanging out', spots: [at], each: Infinity, hub: true }; if (!NEXT[id]) yield* finding(id); }
 // A stuck drawbridge has been freed: every way is worked out again, when next wanted, with the road over it.
 export function replan() { for (const id in NEXT) delete NEXT[id]; }
 // A way in to (x, z) over the paths from about `len` metres off along them (mail.js's messenger): the farthest spot in a straight
@@ -191,6 +216,23 @@ export function routeBetween(ax, az, bx, bz, off = 80) {
   if (a == null || b == null || da > off || db > off) return null;
   const out = search(a), way = walkBack(out.from, a, b);
   return way && way.map(n => [...xz(n), PATHS[Math.floor(n / 65536)].surface]);
+}
+// The same for somebody walking (routines.js), a bit at a time so no frame waits on it: a generator, that gives [[x, z, half the trail's width]...] in the end, or null.
+export function* walkOver(ax, az, bx, bz, off = 90) {
+  const [a, da] = nearestNode(ax, az), [b, db] = nearestNode(bx, bz);
+  if (a == null || b == null || da > off || db > off) return null;
+  const [tx, tz] = xz(b), left = n => { const [x, z] = xz(n); return Math.hypot(x - tx, z - tz); }, dist = new Map([[a, 0]]), from = new Map(), q = heap(), done = new Set();
+  q.push([left(a), a]);
+  for (let turns = 1; q.size; turns++) {
+    const n = q.pop()[1];
+    if (n === b) return walkBack(from, a, b).map(m => [...xz(m), PATHS[Math.floor(m / 65536)].half]);
+    if (done.has(n)) continue;
+    done.add(n);
+    const d = dist.get(n);
+    for (const [m, w] of around(n)) if (d + w < (dist.get(m) ?? Infinity)) { dist.set(m, d + w); from.set(m, n); q.push([d + w + left(m), m]); }
+    if (turns % 60 === 0) yield;
+  }
+  return null;
 }
 // The ways between every two of some places ([[x, z]...]), one search a place: ways(places)[i][j] is as routeBetween gives (weekend.js's alleycat).
 export function ways(places, off = 80) {
@@ -502,7 +544,7 @@ export function createRiders(rand = Math.random) {
   function arrive(r) {
     const v = VENUES[r.goal];
     if (r.k + 2 * r.dir < 0 || r.k + 2 * r.dir > pts(r).length - 2) r.dir = -r.dir;   // the venue's point is a path's end: ride off back along it after
-    if (v.hub) { const id = r.goal; r.goal = null; if (!onHub?.(r, id)) r.outing = 60; return; }   // hangouts.js finds them a spot
+    if (v.hub) { const id = r.goal; r.goal = null; if (!onHub.some(f => f(r, id))) r.outing = 60; return; }   // hangouts.js finds them a spot
     r.at = { venue: r.goal, spot: 0, t: 0, left: v.each * v.spots.length * (0.8 + 0.4 * rand()), walk: [r.x, r.z], bike: parking(r, r.x, r.z, r.heading, { off: true, keep: v.spots }), roll: true, heading: r.heading, facing: r.heading, off: 0 };
     if (r.at.venue === 'kendama' && DAMA.spot) { const taken = riders.filter(o => o !== r && o.at?.ring != null).map(o => o.at.ring); r.at.ring = [0, 1, 2, 3].find(k => !taken.includes(k)); }   // rolled off the trail, not left standing on it
     r.goal = null; r.v = 0;
@@ -674,7 +716,7 @@ const sin = Math.sin(r.heading), cos = Math.cos(r.heading);
     if (on) Object.assign(r, { p: on.p, k: on.k, dir: on.dir, t: on.t, v: 0 });
   }
   // Hubs (hangouts.js): head for one over the paths (its way worked out the first time), stay at a spot there, leave for the next.
-  let onHub = null;
+  const onHub = [];                                // who finds them a spot there, asked in turn: hangouts.js, and rounds.js for the hours they keep
   function headFor(r, id, at) {
     if (!VENUES[id]) { VENUES[id] = { name: 'hanging out', spots: [at], each: Infinity, hub: true }; if (!routeTo(id)) { VENUES[id] = { name: 'hanging out', spots: [at], hub: true, lost: true }; return false; } }
     if (VENUES[id].lost) return false;
@@ -748,7 +790,7 @@ const sin = Math.sin(r.heading), cos = Math.cos(r.heading);
     r.gazed = r.metres;
   }
   return { riders, step, mend, join, hang, gaze, settle, leave, headFor, race, go: r => { if (r.race) r.race.going = true; },
-    stopRace: r => { r.race = null; snap(r, [r.x, r.z]); place(r, 0); }, onHub: f => { onHub = f; }, about: f => { about = f; },
+    stopRace: r => { r.race = null; snap(r, [r.x, r.z]); place(r, 0); }, onHub: f => { onHub.push(f); }, about: f => { about = f; },
     // At a hub, not leaving: one you can walk or ride up to and hang out with.
     chilling: (x, z, d) => riders.find(r => r.at?.hub && !r.at.leaving && Math.hypot(r.at.walk[0] - x, r.at.walk[1] - z) < d),
     startGroup, endGroup, gather, group: () => group, groupGo: () => { if (group) group.halt = false; },
