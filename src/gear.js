@@ -104,6 +104,9 @@ export const SLINGS = {
   // Two from the drawn page (2026-12-28), plain names of our own, last so that nothing before them moves: one that is slow and dead true, for paper at 30 feet, and a marker of your own that shoots one ball at a time.
   target: { name: 'Target pistol', type: 'pistol', muzzle: 150, drag: BB, spread: 0.0013, scatter: 0.0004, cock: 1.3, price: 26, shop: true, says: 'Target pistol: one shot at a time, dead still, and as true as you are' },
   pumpmarker: { name: 'Pump paint marker', type: 'pistol', grip: 'auto', look: 'marker', muzzle: 62, drag: 0.003, blown: true, spread: 0.0022, scatter: 0.0025, cock: 0.75, price: 16, shop: true, toy: true, hue: 0xff5f9e, big: 1.6, sound: 'puff', says: 'Pump paint marker: one ball a pump, where the rentals spray. They respect it' },
+  // Two cords and a pouch, whirled over your head and let go of (the drawn page: "Whirl it and let go. Hard to learn, and nothing throws farther"). whirl: seconds a turn; draw: seconds till it is up to speed.
+  // Where the stone goes is when you let go (slip): as it comes round to the front it flies true, early goes one way and late the other.
+  shepherd: { name: 'Shepherd’s sling', type: 'sling', whirl: 0.62, speed: 1.7, spread: 0.002, draw: 1.86, hold: 5, price: 12, shop: true },
 };
 // Rifles and shotguns (same ask: "a long distance rifle or two ... skeet shooting"; then "absolutely have the rifles travel with you too"),
 // sold only at the shooting shops. One you own rides along and is used anywhere on foot: a rifle on whatever is out there (the brass in brass.js, cans),
@@ -127,6 +130,10 @@ export const SHOTGUNS = {
   m2: { name: 'Benelli M2', kind: 'semi-auto', second: 0.22, open: 0.022, kg: 3.2, price: 62 },
 };
 export const PELLETS = { muzzle: 365, drag: 0.012 };         // a skeet load of nines: 1200 fps, and it slows fast
+// How far to the side a stone goes for being let go of too early (-) or late (+), radians: none within SLIP.easy of a turn either way of the front, and SLIP.worst at most. Guesses.
+export const SLIP = { easy: 0.09, rate: 1.5, worst: 0.6 };
+export const turnOf = (g, m) => ((m.draw + m.full) / g.whirl) % 1;
+export function slip(g, m) { if (!g.whirl) return 0; const t = turnOf(g, m), e = t > 0.5 ? t - 1 : t; return Math.sign(e) * Math.min(SLIP.worst, Math.max(0, Math.abs(e) - SLIP.easy) * SLIP.rate); }
 // What you own (and, as rifle and shotgun, which of each is in use), and what there is to shoot with: at a club its loaners too.
 export const locker = state => (state.gear.locker ??= { rifles: [], shotguns: [] });
 export const longGuns = (state, all, club) => { const own = locker(state)[all === RIFLES ? 'rifles' : 'shotguns']; return Object.keys(all).filter(k => own.includes(k) || (club && all[k].loan)); };
@@ -150,6 +157,7 @@ export const grouped = (groups, ids) => groups.map(([name, has]) => [name, ids.f
 export const bySpeed = (a, b) => parseFloat(DISCS[a].flight) - parseFloat(DISCS[b].flight);     // discs, slowest first
 // What it says on a shop shelf or a found card.
 export const slingNote = g => g.says ? g.says : g.type === 'bow' ? `${g.compound ? 'Compound' : 'Recurve'} bow: arrows at ${Math.round(g.muzzle * 3.281)} fps${g.compound ? ', and the cams hold the weight for you at full draw' : '; it wants letting go soon after full draw'}`
+  : g.whirl ? 'Hold it to whirl, let go as it comes round to the front. Nothing throws a stone farther'
   : g.type === 'sling' ? `Slingshot: ${Math.round((g.speed - 1) * 100)}% faster stones, ${g.spread < 0.002 ? 'very steady' : g.spread < 0.005 ? 'steadier' : 'a wobbly'} aim`
   : `${g.look === 'revolver' ? 'CO2 BB revolver' : { lever: 'Lever-action BB gun', pump: 'Pump BB gun', pistol: 'CO2 BB pistol', auto: 'CO2 BB submachine gun', crossbow: 'Crossbow', blow: 'Blowgun, five feet of tube' }[g.type]}: ${Math.round(g.muzzle * 3.281)} fps, `
     + { lever: 'work the lever between shots', pump: `pump it up to ${g.pumps} times, more for a flatter shot`, pistol: g.look === 'revolver' ? 'the hammer to thumb back between shots, and true for a pistol' : 'a shot each press, but it sways',
@@ -204,7 +212,7 @@ export const glassOf = state => { const own = glassesOf(state); return BINOCULAR
 export const DRAW = 0.7;                        // seconds to draw a slingshot
 export function trigger(g, m, { pull, press, loose, ready }, dt, sound) {
   if (m.cockT > 0 && (m.cockT -= dt) <= 0) m.cocked = true;
-  let fire = null, drawn = 1;
+  let fire = null, drawn = 1; m.slip = 0;
   if (g.type === 'sling' || g.type === 'bow' || g.type === 'pump' || g.type === 'blow') {
     const pump = g.type === 'pump', T = pump ? g.pump * g.pumps : g.draw ?? DRAW;
     if (press && ready) m.armed = true;
@@ -217,6 +225,7 @@ export function trigger(g, m, { pull, press, loose, ready }, dt, sound) {
     drawn = pump ? Math.floor(m.draw / g.pump + 1e-6) / g.pumps : m.draw / T;
     if (loose && m.armed) {
       if (drawn > (pump ? 0 : g.type === 'bow' || g.type === 'blow' ? 0.4 : 0.15)) fire = drawn;   // a bow barely drawn is eased back down
+      if (fire) m.slip = slip(g, m);
       m.armed = false; m.draw = 0; m.full = 0;
     }
   } else {
@@ -239,5 +248,10 @@ export const DYE = { price: 14 };
 const INKS = [0x1b2c7a, 0xe5195f, 0xffb02e, 0x3fc7c0, 0x7a2fb0, 0xf26a1b, 0x2f8f5a, 0x111827, 0xf7f3e8, 0xd4145a];
 export const dyeOf = s => s.gear?.dyes?.[s.gear.disc] ?? null;
 export function dyeDisc(s, dice = Math.random()) { if (!s.gear || s.caps < DYE.price) return null; s.caps -= DYE.price; return (s.gear.dyes ??= {})[s.gear.disc] = 1 + Math.floor(dice * 1e6); }
+// The tour stamp (the drawn page: "One color a year, given out at the weekend round"): a whole round of disc golf played while a weekend meet is on stamps the disc in your hand with the year's color. gear.stamps: { disc: year }. Looks only.
+export const stampOf = s => s.gear?.stamps?.[s.gear.disc] ?? null;
+export const STAMPS = [0xe5195f, 0x3fc7c0, 0xffb02e, 0x7a2fb0, 0x2f8f5a, 0xf26a1b, 0x1b2c7a];
+export const STAMP_NAMES = ['rose', 'sea green', 'gold', 'violet', 'forest green', 'orange', 'navy'];
+export function giveStamp(s) { const y = Math.max(0, Math.floor((s.year ?? 0) / 12)), had = s.gear.stamps ??= {}; if (Object.values(had).includes(y)) return null; had[s.gear.disc] = y; return y; }
 // Four different inks, how tightly it turns, and how many arms it has.
 export function inksOf(n) { const l = [], at = k => (n * (k * 2 + 3) + (n >> (k + 2))) % INKS.length; for (let k = 0; l.length < 4 && k < 40; k++) { const c = INKS[(at(k) + (k > 12 ? k : 0)) % INKS.length]; if (!l.includes(c)) l.push(c); } return { inks: l, turn: 2 + (n % 7) * 0.7, arms: 2 + n % 4 }; }

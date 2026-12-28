@@ -2527,6 +2527,7 @@ console.log('\nHandling:');
     expect(cooked && brewed && noStove && outOf && !SN.pantry(camper).meal.ramen && again && mealLegs > legs && mugSips === SN.COFFEES.stove.sips && camper.boost > 0 && sold && chairPacked
       && Object.values(CA.CHAIRS).every(c => c.seat > 0 && c.seat < 0.5), 'sitting: chairs, cooking and brewing on the stove should work');
     // Coffee by hand (Finn, 2026-12-24): an AeroPress and a pour over, each bought once, a pot of beans into a mug of its own.
+    SN.setSand(() => '');                             // as if sat out on the hot sand, for the copper pot
     const brews = Object.entries(SN.BREWERS).map(([id, B]) => {
       const st = { stove: true, beans: 1, pantry: {} }, offer = SN.STORE.find(o => o.key === `brewer.${id}`), without = SN.canCook(st, id);
       offer?.give(st);
@@ -5410,6 +5411,32 @@ if (OPEN.includes(MAP_ID)) {
   const TW = await import('./src/trailwork.js'), L = O.LIMBS[0]; if (L) { const q = { tools: {} }; expect(TW.jobHere(q, L.x, L.z)?.kind !== 'limb', 'a branch is offered with no loppers'); q.tools.loppers = true; const jb = TW.jobHere(q, L.x, L.z); expect(jb?.kind === 'limb' && TW.finishJob(q, jb) > 0 && TW.jobHere(q, L.x, L.z)?.kind !== 'limb', 'a branch is not cut back for good'); }
   console.log(`Your own trail: kickers in the air ${Object.entries(air).map(([k, l]) => `${k} ${mid(l)?.toFixed(2)} s at ${(SPEED[k] * 2.237).toFixed(0)} mph`).join(', ')}${Object.values(got).some(Boolean) ? `, looped out ${JSON.stringify(got)}` : ''}; ${O.LIMBS.length} branches over ${new Set(O.LIMBS.map(l => l.trail)).size} trails`);
   const G = await import('./src/gear.js'), looks = new Set(); for (let i = 1; i < 400; i++) { const I = G.inksOf(i * 2501); expect(new Set(I.inks).size === 4, 'a dyed disc is short of a color'); looks.add(JSON.stringify(I)); } expect(looks.size > 200, `only ${looks.size} dyes`);
+}
+
+// ---- The last things off the drawn pages (2026-12-28): the shepherd's sling, the hot tent, the copper pot, the wheelbarrow, the hatchet, the cooler, the tour stamp. ----
+{
+  const G = await import('./src/gear.js'), C = await import('./src/camp.js'), SN = await import('./src/snacks.js'), T = await import('./src/throws.js'), PI = await import('./src/pitch.js'), PK = await import('./src/packing.js'), g = G.SLINGS.shepherd;
+  // Whirled: let go as it comes round it flies true, a quarter turn off it goes wide, and it throws farther than any other stone.
+  const loose = secs => { const m = { draw: 0, full: 0, cocked: true, cockT: 0 }; G.trigger(g, m, { pull: true, press: true, ready: true }, 0, {}); for (let t = 0; t < secs - 1e-9; t += DT) G.trigger(g, m, { pull: true, ready: true }, DT, {}); const r = G.trigger(g, m, { loose: true, ready: true }, 0, {}); return { ...r, slip: m.slip }; };
+  const true4 = loose(g.whirl * 4), late = loose(g.whirl * 4.25), early = loose(g.whirl * 3.75), far = k => { const s = T.launch('stone', 0, 1.6, 0, 0, 0.6, 1, k); for (let i = 0; i < 2400 && !s.done && s.y > 0; i++) T.step(s, DT, { height: () => 0, blocked: () => null, surfaceAt: () => 'grass', HALF: 900 }); return s.z; };
+  const slings = Object.entries(G.SLINGS).filter(([, q]) => q.type === 'sling'), best = Math.max(...slings.filter(([k]) => k !== 'shepherd').map(([, q]) => far(q)));
+  expect(true4.fire === 1 && true4.slip === 0 && late.slip > 0.15 && early.slip < -0.15 && far(g) > best * 1.2, `the shepherd's sling: slips ${[early, true4, late].map(o => o.slip.toFixed(2))}, throws ${far(g).toFixed(0)} m to the next best ${best.toFixed(0)}`);
+  // Nothing else slips.
+  { const m = { draw: 0.7, full: 0.3, armed: true }; G.trigger(G.SLINGS.fork, m, { loose: true, ready: true }, 0, {}); expect(m.slip === 0, 'a slingshot slips'); }
+  // The hot tent: no night is cold in it, frost makes for a better one, and with a hatchet a fire is worth more. Cold still only ever costs a little.
+  const st = (shelter, more = {}) => ({ camp: { shelter, bag: true, left: false, nights: 1, sites: [], wild: 0 }, parcels: [], pantry: {}, tools: {}, rested: 0, ...more }), months = [...Array(12).keys()].map(i => i + 0.5), night = (sh, t, s = st(sh)) => C.sleep(s, { shelter: sh, fire: true, rain: false, t }).rest;
+  const cold = months.reduce((a, b) => C.nightLow(a) < C.nightLow(b) ? a : b);
+  expect(months.every(t => C.coldNight(st('hot'), { shelter: 'hot', fire: false, t }).off === 0) && (C.nightLow(cold) >= 0 ? night('hot', cold) === 1 : night('hot', cold) > 1 && night('hot', cold) > night('tent', cold)), `the hot tent on the coldest night rests ${night('hot', cold).toFixed(2)}, a tent ${night('tent', cold).toFixed(2)}`);
+  const axe = st('tent', { tools: { hatchet: true } }); expect(C.coldNight(axe, { shelter: 'tent', fire: true, t: cold }).off <= C.coldNight(st('tent'), { shelter: 'tent', fire: true, t: cold }).off && C.burnOf(axe) > C.burnOf(st('tent')) && C.gathered(axe) === C.GATHER.wood + 1, 'a hatchet does nothing for a fire');
+  expect(PI.stepsOf('hot').length === 7 && PI.bedOf(st('hot')) === 'hot' && PI.nameOf('bed', st('hot')) === 'Hot tent', 'the hot tent does not go up by hand');
+  // The wheelbarrow takes the camp whatever the bags hold.
+  const small = st('hot'); expect(/room/.test(C.packed(small, 1)), 'a hot tent fits in a small bag'); small.pantry.pushing = true; expect(C.packed(small, 1) === '' && C.kitRoom(small) === 0 && C.woodMax(small) === 36 && !PK.things({ ...small, owned: {}, build: {} }).some(o => o.key === 'camp'), 'the wheelbarrow does not carry the camp');
+  // The copper pot wants hot sand, and no stove. The cooler: a cold drink lasts longer on a warm day only.
+  const pot = { beans: 1, pantry: { copper: true } }; SN.setSand(() => 'cold'); expect(SN.canCook(pot, 'copper') === 'cold', 'the copper pot works anywhere'); SN.setSand(() => ''); expect(SN.cook(pot, 'copper') && pot.now.coffee === 'sandpot', 'the copper pot wants a stove');
+  const iced = Object.keys(SN.COFFEES).find(k => SN.COFFEES[k].cup === 'iced'), drink = (cooler, warm) => { const s = { pantry: { cooler } }; SN.pantry(s); s.now = { coffee: iced }; s.cup = 1; SN.setWarm(() => warm); SN.sipCoffee(s, 100, 1); return s.boost; };
+  expect(drink(true, true) > drink(false, true) * 1.4 && drink(true, false) === drink(false, false), 'the cooler does not keep a drink cold'); SN.setWarm(() => false);
+  const own = { gear: { disc: 'buzzz' }, year: 19 }; expect(G.giveStamp(own) === 1 && G.stampOf(own) === 1 && G.giveStamp(own) === null && (own.year = 31, own.gear.disc = 'aviar', G.giveStamp(own)) === 2, 'the tour stamp is not one a year');
+  console.log(`Off the last drawn page: the sling throws ${(far(g) * 3.281).toFixed(0)} ft to the best slingshot's ${(best * 3.281).toFixed(0)}; the coldest night rests ${night('hot', cold).toFixed(2)} in the hot tent and ${night('tent', cold).toFixed(2)} in a tent`);
 }
 
 

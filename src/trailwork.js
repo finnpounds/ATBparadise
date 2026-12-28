@@ -17,6 +17,7 @@ export const TOOLS = {
   axe: { name: 'Gränsfors Bruk Small Forest Axe', price: 10, note: 'Carried on foot: walk up to a tree, R2 or a click, and fell it for firewood' },
   // For a trail of your own (ownTrail.js, 2026-12-28).
   loppers: { name: 'Pair of long loppers', price: 7, note: 'Cut back what hangs into a trail, and it stays cut' },
+  hatchet: { name: 'Splitting hatchet', price: 11, note: 'Splits the dead wood you pick up: your fires burn bigger and last till morning, and more sticks come home each time' },
   spade: { name: 'Digging spade', price: 8, note: 'On foot, from the bag: a kicker of your own, where you want it. Three to an island, and you can fill them in' },
 };
 // Each kind of job: the tool it takes, how many strokes, what it pays, and the words for it.

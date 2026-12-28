@@ -58,11 +58,13 @@ function loft(K, stations, roll, up, front, colors) {
   if (roll < 1) { const z = pts.at(-1)[0][2], r = 0.05 + 0.1 * (1 - roll); K.rod([-stations[1][1], r, z], [stations[1][1], r, z], r, colors(1, 6, 0), 8, r, RUST); }
 }
 const ARCH = [[-1, 0], [-0.95, 0.45], [-0.62, 0.84], [0, 1], [0.62, 0.84], [0.95, 0.45], [1, 0]], RIDGE = [[-1, 0], [-0.52, 0.42], [0, 1], [0.52, 0.42], [1, 0]];
+const HOT_PEGS = [[1.9, 1.5], [-1.9, 1.5], [-1.9, -1.5], [1.9, -1.5]];
 const TENT_PEGS = [[0.7, 0.95], [-0.7, 0.95], [-0.62, -1.3], [0.62, -1.3]], TARP_PEGS = [[1, 1.3], [-1, 1.3], [-1, -1.3], [1, -1.3]];
 const bagAt = (K, z, puff, c = RUST) => {          // a sleeping bag, its head at -z
   const n = 9, ring = i => { const u = i / n, w = 0.27 * Math.min(1, Math.sin(Math.min(1, u * 5) * 1.57)) * (u > 0.75 ? 1 - (u - 0.75) * 1.4 : 1), h = 0.05 + 0.15 * puff * Math.sin(Math.PI * Math.min(0.95, u + 0.12)); return [[-w, 0.03], [-w * 0.8, h * 0.75], [0, h * (i % 2 ? 1 : 0.88)], [w * 0.8, h * 0.75], [w, 0.03]].map(([x, y]) => [x, y, z - 0.85 + 1.7 * u]); };
   for (let i = 0; i < n; i++) { const A = ring(i), B = ring(i + 1); for (let j = 0; j < 4; j++) K.quad(A[j], A[j + 1], B[j + 1], B[j], i < 2 ? CREAM : (i % 2 ? c : 0xa84a24)); }
 };
+const bagAtX = (K, x, z) => bagAt({ quad: (a, b, c, d, e) => { const m = p => [p[0] + x, p[1] + 0.05, p[2]]; K.quad(m(a), m(b), m(c), m(d), e); } }, z, 1);
 const DRAW = {
   tent(K, v) {
     const r = soft(v.roll), u = v.raise, f = 1.35, end = f - (f + 1.25) * r;
@@ -76,6 +78,29 @@ const DRAW = {
       if (u > 0.05) for (const [z, W, H] of [[0.25, 0.68, 1.08], [-0.45, 0.66, 0.98]]) for (let i = 0; i < 6; i++) K.rod([ARCH[i][0] * W * 1.015, ARCH[i][1] * H * u * 1.015, z], [ARCH[i + 1][0] * W * 1.015, ARCH[i + 1][1] * H * u * 1.015, z], 0.011, POLE, 4);
     }
     TENT_PEGS.forEach(([x, z], i) => { peg(K, x, z, soft(v.stake - i), v.roll >= 1); if (u > 0.4) K.rod([x, 0.05, z], [x * 0.85, 0.45 * u, z * 0.72], 0.005, CORD, 3); });
+  },
+  hot(K, v) {                                      // a wall tent: cream canvas, a dark skirt, the front tied back on a glowing stove, the pipe out through the roof
+    const r = soft(v.roll), u = v.raise, H = 1.1 * u, R = 2 * u, W = 1.1, D = 1.35, z0 = D - 2 * D * r, C = 0xe9dfc4, C2 = 0xd8cba8, IN = 0xb9a57e, e2 = 0.25 * (1 - u);
+    if (r > 0.02) K.quad([W, 0.012, D], [W, 0.012, z0], [-W, 0.012, z0], [-W, 0.012, D], 0x5a4b3a);
+    if (r < 1) K.rod([-W, 0.2 - 0.13 * r, z0], [W, 0.2 - 0.13 * r, z0], 0.2 - 0.13 * r, C2, 9, 0.2 - 0.13 * r);
+    if (r >= 1) {
+      const sag = Math.max(0.03, H), top = Math.max(0.05, R);
+      for (const e of [-1, 1]) {
+        const w = W + e2; K.quad([e * w, 0.01, D], [e * w, 0.01, -D], [e * W, sag, -D], [e * W, sag, D], C); K.quad([e * (w + 0.01), 0.01, D], [e * (w + 0.01), 0.01, -D], [e * (w + 0.01), 0.16 * u + 0.01, -D], [e * (w + 0.01), 0.16 * u + 0.01, D], 0x6b5a44);
+        K.quad([0, top, D + 0.2], [0, top, -D - 0.08], [e * (W + 0.14), sag - 0.08 * u, -D - 0.08], [e * (W + 0.14), sag - 0.08 * u, D + 0.2], e > 0 ? C : C2);
+        K.quad([e * W, 0.01, D], [e * W, sag, D], [e * 0.16, 1.72 * u + 0.03, D], [e * 0.62, 0.01, D + 0.05], C); K.tri([e * W, sag, D], [0, top - 0.02, D], [e * 0.16, 1.72 * u + 0.03, D], C2);
+        if (u > 0.4) { for (const z of [-D, 0, D]) K.rod([e * (W + 0.14), sag - 0.08, z], [e * (W + 0.8), 0.03, z * 1.12], 0.006, CORD, 3); K.rod([e * 0.4, 0.95 * u, D + 0.03], [e * 0.72, 0.95 * u, D + 0.03], 0.02, RUST, 5); }
+      }
+      K.quad([-W, 0.01, -D], [-W, sag, -D], [W, sag, -D], [W, 0.01, -D], IN); K.tri([-W, sag, -D], [0, top - 0.02, -D], [W, sag, -D], IN);
+      if (u > 0.05) { K.rod([0, 0, D - 0.02], [0, R, D - 0.02], 0.028, BARK, 6); K.rod([0, R, D + 0.28], [0, R, -D - 0.16], 0.026, BARK, 6); }
+    }
+    if (u >= 1) {                                  // the stove on its legs, its door alight, and the pipe going up a length at a time
+      const up = soft(v.pipe), sx = 0.42, sz = -0.6;
+      K.box(sx, 0.42, sz, 0.42, 0.34, 0.6, 0x2c2f33); for (const a of [-0.16, 0.16]) for (const b of [-0.24, 0.24]) K.rod([sx + a, 0, sz + b], [sx + a, 0.26, sz + b], 0.016, 0x2c2f33, 4); K.box(sx, 0.42, sz + 0.305, 0.24, 0.16, 0.02, up > 0.9 ? 0xffa53a : 0x1a1b1d);
+      if (up > 0) { K.rod([sx, 0.58, sz - 0.12], [sx, 0.58 + 1.85 * up, sz - 0.12], 0.055, 0x565c5e, 8, 0.055, true); if (up > 0.9) K.rod([sx, 2.43, sz - 0.12], [sx, 2.52, sz - 0.12], 0.1, 0x3a3e41, 8, 0.02, true); }
+      K.box(-0.62, 0.05, -0.35, 0.62, 0.07, 1.8, PAD); bagAtX(K, -0.62, -0.35);
+    }
+    HOT_PEGS.forEach(([x, z], i) => peg(K, x, z, soft(v.stake - i), v.roll >= 1));
   },
   tarp(K, v) {
     const r = soft(v.roll), u = v.raise, st = [1.25, 0.6, 0, -0.6, -1.25].map((z, i) => [z, 0.95, 1.02 - [0, 0.07, 0.1, 0.07, 0][i], RIDGE]);
@@ -162,6 +187,9 @@ const AT = {
   'tent.roll': { stand: [0, 1.95], face: [0, 0], down: 0.9, hands: u => { const z = Math.max(1.0, 1.35 - 2.6 * u); return [[0.2, 0.16, z], [-0.2, 0.16, z]]; } },
   'tent.stake': { stand: i => [TENT_PEGS[i][0] * 1.55, TENT_PEGS[i][1] + Math.sign(TENT_PEGS[i][1]) * 0.38], face: i => TENT_PEGS[i] },
   'tent.raise': { stand: [1.22, 0.45], face: [0, 0.3], hands: u => [[0.72 - 0.2 * u, 0.14 + 0.82 * u, 0.62], [0.72 - 0.2 * u, 0.14 + 0.82 * u, 0.2]], lean: u => 0.75 * (1 - u) + 0.12 },
+  'hot.roll': { stand: [0, 2.05], face: [0, 0], down: 0.9, hands: u => { const z = Math.max(1.1, 1.45 - 2.6 * u); return [[0.3, 0.18, z], [-0.3, 0.18, z]]; } },
+  'hot.stake': { stand: i => [HOT_PEGS[i][0] * 1.2, HOT_PEGS[i][1] + Math.sign(HOT_PEGS[i][1]) * 0.3], face: i => HOT_PEGS[i] },
+  'hot.raise': { stand: [0.15, 1.95], face: [0, 0], hands: u => [[0.1, 0.2 + 1.2 * u, 1.45], [-0.06, 0.12 + 1 * u, 1.45]], lean: u => 0.75 * (1 - u) + 0.08 },
   'tarp.roll': { stand: [0, 1.85], face: [0, 0], down: 0.9, hands: u => { const z = Math.max(0.95, 1.25 - 2.5 * u); return [[0.2, 0.16, z], [-0.2, 0.16, z]]; } },
   'tarp.stake': { stand: i => [TARP_PEGS[i][0] * 1.35, TARP_PEGS[i][1] + Math.sign(TARP_PEGS[i][1]) * 0.35], face: i => TARP_PEGS[i] },
   'tarp.raise': { stand: [0.12, 1.85], face: [0, 0], hands: u => [[0.08, 0.2 + 0.8 * u, 1.36], [-0.06, 0.12 + 0.62 * u, 1.36]], lean: u => 0.75 * (1 - u) + 0.1 },
@@ -172,6 +200,7 @@ const AT = {
   'blanket.shake': { stand: [0, 1.4], face: [0, 0], swing: true },
 };
 
+const isTent = l => l === 'tent' || l === 'hot';
 // kit: what activities.js lends (see where it calls this).
 export function createPitching(kit) {
   const { scene, state, map, sound, toast, save, me, walker, bod, ground } = kit;
@@ -187,8 +216,8 @@ export function createPitching(kit) {
   // ---- What stands ----
   const things = [];                                // { p (in the save), l, mesh, t (drawn so far, steps), was, out }
   function add(p) {
-    const l = p.s ?? p.k, mesh = new THREE.Mesh(shape(l, p.n), l === 'tent' ? tentMat : clothMat);
-    mesh.castShadow = l !== 'blanket' && l !== 'leaves'; mesh.receiveShadow = l !== 'tent' && l !== 'tarp';
+    const l = p.s ?? p.k, mesh = new THREE.Mesh(shape(l, p.n), isTent(l) ? tentMat : clothMat);
+    mesh.castShadow = l !== 'blanket' && l !== 'leaves'; mesh.receiveShadow = !isTent(l) && l !== 'tarp';
     setOn(mesh, l, p.x, p.z, p.a); scene.add(forFriends(mesh));
     const T = { p, l, mesh, t: p.n, was: p.n };
     if (p.k === 'lantern' || p.k === 'string') T.lit = glowOf(mesh, l);
@@ -390,15 +419,15 @@ export function createPitching(kit) {
       if (T.lit) { const on = T.t >= full(T.l) && !T.p.off; T.lit.f.visible = on; T.lit.g.visible = on && night > 0.02; }
     }
     poolMat.opacity = 0.5 * night * (0.94 + 0.06 * Math.sin(flick * 5.3));
-    const tent = things.find(T => T.l === 'tent' && done(T.p)), lamp = tent && things.some(T => T.lit?.f.visible && Math.hypot(T.p.x - tent.p.x, T.p.z - tent.p.z) < 2.4);
-    glowing += ((inside ? 0.42 : lamp ? 0.12 : 0) * night - glowing) * (1 - Math.exp(-2.5 * dt));
+    const tent = things.find(T => isTent(T.l) && done(T.p)), lamp = tent && things.some(T => T.lit?.f.visible && Math.hypot(T.p.x - tent.p.x, T.p.z - tent.p.z) < 2.4);
+    glowing += ((inside ? 0.42 : lamp ? 0.12 : tent?.l === 'hot' ? 0.2 : 0) * night - glowing) * (1 - Math.exp(-2.5 * dt));
     tentMat.emissive.setRGB(glowing, glowing * 0.52, glowing * 0.14);
   }
   let glowing = 0, inside = false;
 
   // A shelter for a night (activities.js, startCamp): the same shapes, put up while you watch. raise(): from the bundle again.
   function shelter(l) {
-    const g = new THREE.Group(), mesh = new THREE.Mesh(shape(l, full(l)), l === 'tent' ? tentMat : clothMat);
+    const g = new THREE.Group(), mesh = new THREE.Mesh(shape(l, full(l)), isTent(l) ? tentMat : clothMat);
     let t = full(l); mesh.castShadow = true; g.add(mesh);
     g.userData.raise = () => { t = 0; shape(l, 0, mesh.geometry); };
     g.userData.lie = (x, z, a) => setOn(g, l, x, z, a);
@@ -423,8 +452,8 @@ export function createPitching(kit) {
     // Is a tent in the way of somebody walking (footwork.js: [which way out, how far])? Not while it is going up under your hands.
     solid(x, z) {
       for (const T of things) {
-        if (T.out || T === S.T || T.l !== 'tent' || !done(T.p) || T.hidden) continue;
-        for (const [u, v, r] of LOOKS.tent.round) { const q = at(T.p, u, v), dx = x - q[0], dz = z - q[1], d = Math.hypot(dx, dz), R = r + 0.1; if (d < R && d > 0.01) return [dx / d, dz / d, R - d]; }
+        if (T.out || T === S.T || !isTent(T.l) || !done(T.p) || T.hidden) continue;
+        for (const [u, v, r] of LOOKS[T.l].round) { const q = at(T.p, u, v), dx = x - q[0], dz = z - q[1], d = Math.hypot(dx, dz), R = r + 0.1; if (d < R && d > 0.01) return [dx / d, dz / d, R - d]; }
       }
       return null;
     },

@@ -42,6 +42,10 @@ export function makeBrewKit(parent) {
     skillet: add([[turned([[0.0001, 0], [0.085, 0], [0.105, 0.032], [0.101, 0.032], [0.082, 0.006], [0.0001, 0.006]], 20), 0x26282b], [box(0.024, 0.012, 0.13), 0x26282b, 0, 0.026, -0.165], [new THREE.SphereGeometry(1, 10, 6).scale(0.026, 0.012, 0.066), 0xc98a3c, 0.01, 0.015, 0], [new THREE.ConeGeometry(0.02, 0.035, 4).rotateX(Math.PI / 2).scale(1, 0.4, 1), 0xb87a30, 0.01, 0.014, -0.078]], parent),
     stew: add([[turned([[0.0001, 0], [0.115, 0], [0.12, 0.008], [0.12, 0.13], [0.128, 0.134], [0.116, 0.134], [0.114, 0.01], [0.0001, 0.01]], 22), 0x2c4a63], [cyl(0.115, 0.115, 0.003, 20), 0x9a5a2c, 0, 0.1], ...RING(5).map((a, i) => [new THREE.SphereGeometry(0.014, 6, 5).scale(1, 0.5, 1), [0xd9782e, 0xe8cf8f, 0x6fa84a][i % 3], 0.06 * Math.sin(a), 0.101, 0.06 * Math.cos(a)]), ...[-1, 1].map(s => [new THREE.TorusGeometry(0.022, 0.006, 6, 10).rotateX(Math.PI / 2), 0x2c4a63, s * 0.135, 0.105])], parent),
   };
+  // The copper pot, down in a heap of hot sand between your feet: a wide foot, a narrow neck, tinned inside, a long handle, and the foam.
+  const dune = add([[turned([[0.0001, 0.05], [0.09, 0.048], [0.17, 0.022], [0.26, 0.001]], 16), 0xd9a066], ...[0, 1, 2, 3, 4].map(i => [new THREE.TorusGeometry(0.075 + i * 0.012, 0.004, 4, 20).rotateX(Math.PI / 2), i % 2 ? 0xc98f55 : 0xe2ad75, 0, 0.049 - i * 0.004])], parent);
+  const copper = add([[turned([[0.0001, 0], [0.05, 0], [0.056, 0.012], [0.05, 0.05], [0.034, 0.078], [0.044, 0.098], [0.041, 0.098], [0.031, 0.078], [0.0001, 0.074]], 20), 0xb8622f], [cyl(0.0575, 0.0575, 0.005, 20), 0xd98a4a, 0, 0.014], [cyl(0.006, 0.008, 0.2, 8).rotateX(Math.PI / 2 - 0.35), 0x5a3a22, 0, 0.125, -0.13], [box(0.014, 0.02, 0.012), 0xb8622f, 0, 0.092, -0.044]], parent);
+  const foam = add([[new THREE.SphereGeometry(1, 12, 6).scale(0.04, 0.02, 0.04), 0x9a6a3c]], parent);
   // The kettle, its thin spout to your left and its handle to your right.
   const spout = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(0.055, 0.022, 0), V(0.095, 0.03, 0), V(0.105, 0.085, 0), V(0.125, 0.118, 0), V(0.148, 0.116, 0)]), 14, 0.006, 7);
   const loop = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(-0.045, 0.1, 0), V(-0.095, 0.112, 0), V(-0.118, 0.085, 0), V(-0.112, 0.03, 0)]), 10, 0.008, 7);
@@ -107,7 +111,7 @@ export function makeBrewKit(parent) {
       const pan = !BREWERS[what] && kit.pan; if (pan) panKit(); if (pans) for (const k in pans) { pans[k].visible = k === pan; pans[k].position.y = BURNER; }
       pot.visible = !BREWERS[what] && !pan; moka.visible = what === 'coffee'; kettle.visible = place.visible = by;
       press.visible = plunger.visible = what === 'aeropress'; cone.visible = what === 'pourover'; paddle.visible = stream.visible = false;
-      mug.visible = true; top.position.y = ROUND;
+      mug.visible = true; top.position.y = ROUND; dune.visible = copper.visible = foam.visible = what === 'copper'; if (what === 'copper') { place.visible = true; press.visible = cone.visible = kettle.visible = false; kit.pose(what, 0, 0); }
       out[1].w = out[-1].w = out.lean = 0; out.pouring = out.pressing = false; out.hot.set(0, 0.25, 0);
       mill.visible = false;
       if (by) kit.pose(what, 0, 0);
@@ -118,6 +122,13 @@ export function makeBrewKit(parent) {
       const [step, f] = brewStep(what, u), R = out[-1], L = out[1], aero = what === 'aeropress';
       out.say = BREWERS[what].steps.find(q => q[0] === step)[2];
       R.w = L.w = 0; paddle.visible = false; out.pressing = false; out.hot.set(0, 0.25, 0);
+      if (what === 'copper') {                                      // round and round, sinking; then the foam up in the neck; then up and out and over the cup
+        const down = step === 'bury' ? smooth(f) : 1, up = step === 'lift' ? smooth(f / 0.35) : 0, a = t * 5, r = step === 'bury' ? 0.02 * (1 - f) : 0, over = inTop(-0.02, MUG + 0.05, 0);
+        copper.position.set(r * Math.cos(a), 0.055 - 0.04 * down, r * Math.sin(a)).lerp(over, up); copper.rotation.set(0, 0, step === 'lift' ? -1.1 * smooth((f - 0.35) / 0.25) * (1 - smooth((f - 0.85) / 0.15)) : 0);
+        const rise = step === 'rise' ? smooth(f) : step === 'lift' ? 1 - smooth((f - 0.3) / 0.4) : 0; foam.visible = rise > 0.02; foam.position.copy(copper.position).y += 0.078 + 0.018 * rise; foam.scale.set(1, 0.3 + 0.9 * rise, 1);
+        R.at.copy(copper.position).add(q.set(0, 0.15, -0.2)); R.w = step === 'bury' ? smooth(f / 0.12) : step === 'lift' ? 1 - smooth((f - 0.92) / 0.08) : 1; out.hot.copy(copper.position).y += 0.12; pour(false);
+        fillMug(step === 'lift' ? smooth((f - 0.5) / 0.35) : 0); out.lean = R.w; return out;
+      }
       carry(0, q, 0); pour(false);
       let water = 0, seal = null, cup = 0;                          // how full the chamber or cone is, where the plunger is (null: put by), and the mug
       if (aero) {
