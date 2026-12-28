@@ -12,6 +12,7 @@ Finn, 2026-12-28: "have boards and wheels and stuff you can buy". Before that, 2
 - `src/boardbench.js` is the screen. It is opened from the action button: "look at boards and wheels" at the wall of wheels in Topmount, at Roz's shed beside it, and at any shop's counter on an island with a skatepark (High Flange, Dropout); "set up your board" anywhere while you stand on one, with only what is yours. L1 R1 picks the board, left and right the place, up and down the part, ✕ buys it and puts it on.
 - The board on the screen has the part you are looking at on it. The bars run against the board as it came (the middle), green for more and orange for less than what is on it now.
 - Kept in `state.boardParts` { own, on }, which goes with the rider to every island. Kingpin Pass (`?board`) reads it from the same save and rides it; "Your parts" in its menu turns it off. Wheels of your own have a best time of their own there.
+- The first time you open it at a counter you are given your first three boards, in the bag from then on (docs/skiing.md, "The ski shop, and your first pair").
 - In a story game it is there when a board is (`mayBoard` in `src/crews.js`). Not in the told stories.
 
 **What a part may change.** Agreed with the longboard's thread the same day, because Finn found the downhill board "a little twitchy":

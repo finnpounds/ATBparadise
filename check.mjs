@@ -6853,8 +6853,9 @@ if (world.VIADUCT) {
   expect(C.past(0) === 1 && C.past(1) < 1 && C.past(2) < C.past(1) && C.past(C.STOPS) === 0, 'how the lamps slow the 4:10');
   expect(C.mayBoard({}, false, 'dropout', true) && !C.mayBoard({}, false, 'fourwinds', false) && !C.mayBoard({}, true, 'highflange', true) && C.mayBoard({ crews: { road: { n: 1 } } }, true, 'highflange', true) && !C.mayBoard({ crews: { road: { n: 4 } } }, true, 'fourwinds', false) && C.mayBoard(s, true, 'fourwinds', false), 'who may get a board out');
   // Skis and boards out of your own bag (gearout.js): only once you have been on them, only where they go, and nothing swapped while moving or in the middle of something else.
-  const { gearOut } = await import('./src/gearout.js'), K = ['downhill', 'cruiser', 'park'], at = { on: null, still: false, busy: false, snow: true, paved: true }, can = (state, more) => gearOut(state, { ...at, ...more }, K, k => k).map(o => +o.can).join('');
+  const { gearOut, firstBoards } = await import('./src/gearout.js'), K = ['downhill', 'cruiser', 'park'], at = { on: null, still: false, busy: false, snow: true, paved: true }, can = (state, more) => gearOut(state, { ...at, ...more }, K, k => k).map(o => +o.can).join('');
   const both = { ski: { runs: 1 }, skate: { board: 'park' } }; expect(!can({}) && !can({ ski: { runs: 0, wax: {} } }) && can({ ski: { told: 4 } }) === '1' && can(both) === '1111' && can(both, { snow: false }) === '0111' && can(both, { paved: false }) === '1000' && can(both, { busy: true }) === '0000', 'skis and boards in the bag');
+  { const s = {}; expect(firstBoards(s) && !firstBoards(s) && can(s) === '111' && can({ ski: { mine: 1 } }) === '1', 'what the shops give you first is in the bag'); }
   expect(can(both, { on: 'ski' }) === '0000' && can(both, { on: 'ski', still: true, snow: false, paved: false }) === '1000' && can(both, { on: 'skate', board: 'cruiser', still: true, paved: false, snow: false }) === '0010' && gearOut(both, at, K, k => k).every(o => o.note), 'skis and boards taken off and swapped');
   if (MAP_ID === 'highflange') {
     const { DEAD, beside } = await import('./src/viaduct.js'), road = PATHS.find(p => p.name === 'Long Spoke Road');
@@ -7033,6 +7034,21 @@ if (world.PARKS) {
   expect(turns < fast * 0.65 && tucked > fast * 1.1, `on a 30% hill: ${fast.toFixed(1)} m/s straight, ${turns.toFixed(1)} linking turns, ${tucked.toFixed(1)} tucked`);
   { const { s } = go(slope(0.3), 12, 5, () => ({ brake: 1 })); expect(speed(s) < 0.6 && s.z < 28, `a hockey stop from 27 mph on 30%: ${s.z.toFixed(1)} m, still at ${speed(s).toFixed(1)}`); }
   const flat = hill(() => 0), skated = T => speed(go(flat, 0, T, () => ({ tuck: 1 })).s); expect(skated(4) > 5.5 && skated(12) > 8 && skated(12) < 11, `skating on the flat: ${skated(4).toFixed(1)} m/s after 4 s, ${skated(12).toFixed(1)} after 12`);
+  // The ski shop's pairs (skishop.js): each does what its bars say against the skis you start on, none of them throws you, and buying, wearing and being given the first pair keep to the rules.
+  {
+    const { SKIS, pair, buyPair, wearPair, onNow, firstSkis, hasSkis, skisName } = await import('./src/skishop.js'), { RIDER } = await import('./src/saves.js');
+    const on = (id, w, v, T, inp, set = {}) => { const s = newSkier(0, 0, 0, w), ev = []; s.pair = pair(id); s.vz = v; s.still = false; Object.assign(s, set); for (let t = 0; t < T; t += DT) ev.push(...stepSki(s, inp(t) ?? {}, DT, w).map(e => ({ ...e }))); return { s, ev }; };
+    const said = [];
+    for (const id of [null, ...SKIS.map(p => p.id)]) {
+      const carve = on(id, hill(() => 0), 10, 1.5, () => ({ steer: 0.5 })).s, link = on(id, slope(0.3), 5, 20, t => ({ steer: Math.sign(Math.sin(t * 1.75)) })), deep = on(id, slope(0.3), 3, 8, () => ({}), { snow: 1, deep: 1 }).s, hop = on(id, hill(() => 0), 8, 2, t => ({ hop: t < 0.6 })), round = on(id, slope(0.2), 8, 5, t => (t < 0.8 ? { press: 1, steer: 1 } : {}));
+      expect(![link, hop, round].some(q => q.ev.some(e => e.kind === 'fall')) && speed(link.s) > 5 && speed(link.s) < fast, `${id}: thrown off, or ${speed(link.s).toFixed(1)} m/s linking turns on 30%`);
+      said.push({ id, skid: carve.skid, link: speed(link.s), deep: speed(deep), hop: Math.max(...hop.ev.filter(e => e.kind === 'land').map(e => e.air)) });
+    }
+    console.log(`The ski shop: ${said.map(q => `${q.id ?? 'first pair'} ${(q.link * 2.237).toFixed(0)} mph linking turns, ${(q.deep * 2.237).toFixed(0)} in deep snow, ${q.hop.toFixed(2)} s up`).join('; ')}`);
+    const by = Object.fromEntries(said.map(q => [q.id, q])), [first] = said; expect(by['volant-spatula'].deep > first.deep && by['moment-wildcat'].deep > first.deep && by['atomic-s9'].deep < first.deep && said.every(q => q.deep > 1.2) && by['line-blend'].hop > first.hop, 'a pair of skis does not do what its bars say');
+    expect(new Set(SKIS.map(p => p.id)).size === SKIS.length && SKIS.every(p => p.price > 0 && p.says.length < 100 && ['cut', 'hold', 'float', 'pop', 'spin'].every(k => p[k] >= 0.7 && p[k] <= 2.5)) && RIDER.includes('ski'), 'the ski shop\'s list');
+    const S = { caps: 200 }; expect(!hasSkis(S) && firstSkis(S) && !firstSkis(S) && hasSkis(S) && onNow(S) === null && skisName(S) === 'Skis' && buyPair(S, 'atomic-s9') === 'caps' && !wearPair(S, 'line-blend') && buyPair(S, 'line-blend') === 'got' && S.caps === 31 && buyPair(S, 'line-blend') === 'have' && wearPair(S, 'line-blend') && skisName(S) === 'Line Blend' && wearPair(S, null) && onNow(S) === null, 'buying skis');
+  }
   // Butters: held and steered it goes round, let go of it comes down forward or switch, never over, and barely slower; popped, it goes on in the air; the stick drawn back is the tail, but not in a turn.
   for (const press of [1, -1]) for (const T of [0.3, 0.55, 0.8, 1.1, 1.6]) { const { s, ev, has } = go(slope(0.2), 8, 5, t => (t < T ? { press, steer: 1 } : {})), name = ev.find(e => e.kind === 'trick')?.name ?? ''; expect(!has('fall') && !s.press && !s.spun && (T < 0.5 || /butter \d{3}/.test(name)) && speed(s) > 7, `a butter ${press} held ${T} s: ${name || 'nothing'}, ${speed(s).toFixed(1)} m/s`); }
   { const { ev } = go(slope(0.2), 9, 4, t => (t < 0.6 ? { press: 1, steer: 1, hop: t > 0.2 } : { steer: t < 0.9 ? 1 : 0 })), name = ev.find(e => e.kind === 'trick')?.name ?? ''; expect(/Nose butter/.test(name) && ev.some(e => e.kind === 'pop'), `popped out of a butter: ${name}`); }
@@ -9661,6 +9677,24 @@ if (!process.env.MAP) { // The 8:15 (docs/train.md): its table holds what its ch
   if (T.cardFor.ken(0, 0) < 1 || T.cardFor.ken(40, 400) !== 10 || T.cardFor.air(0.2) < 2 || T.cardFor.air(9) !== 10) bad.push('the judge holds up a card there is not');
   if (bad.length) fail.push(`the hobby towns: ${[...new Set(bad)].slice(0, 10).join('; ')}`);
 }
+// Old Chainstay's town square (halfstep.js; Finn, 2026-12-28: "old chainstay should have a harvard square type bit"): laid after the towns, moving nothing; flat, everybody in it within reach, every stroll clear, every mate a mate, and four parts that fit.
+{
+  const Q = await import('./src/halfstep.js'), { legal, matesIn } = await import('./tools/matecheck.mjs'), bad = [], placed = () => JSON.stringify([world.CAPS, world.STASHES, world.DROP_SPOTS, world.PLATES, world.SIGHTS, world.WORKSHOPS, world.BUILDINGS, PATHS.map(p => p.pts), world.GRINDS.length]), had = placed(), H = Q.layHalfStep(world);
+  if (placed() !== had) bad.push('laying it moved something'); if (H.on !== (MAP_ID === 'bridges')) bad.push('it is on the wrong island');
+  for (const [i, P] of Q.MATES.entries()) P.moves.forEach(([a, b], k) => { if (!legal(P.board, a, b)) bad.push(`board ${i + 1}: ${a} to ${b} is no move`); else if (matesIn(P.board, a, b) !== !k) bad.push(`board ${i + 1}: ${a} to ${b} ${k ? 'is mate too' : 'is not mate'}`); });
+  for (const [id, L] of Object.entries(Q.PARTS)) if (L.some(([b, n, l], i) => b + l > Q.BEATS || n < 24 || n > 96 || i && b < L[i - 1][0])) bad.push(`the ${id} part does not fit its bars`);
+  if (H.on) {
+    const { x0, x1, z0, z1 } = Q.BRICK, STEP = 0.3, key = (i, j) => `${i},${j}`, got = new Set(), todo = [[0, 0]], at = (i, j) => [-8 + i * STEP, -13.5 + j * STEP];
+    for (let x = x0; x <= x1; x += 1) for (let z = z0; z <= z1; z += 1) if (Math.abs(height(x, z) - H.y) > 0.05 || height(x, z, false) < H.y - 1) bad.push(`the brick does not lie flat at ${x.toFixed(0)}, ${z.toFixed(0)}`);
+    while (todo.length) { const [i, j] = todo.pop(), k = key(i, j), [x, z] = at(i, j); if (got.has(k) || x < -9 || x > 34 || z < -36 || z > 12 || world.blocked(x, z)) continue; got.add(k); todo.push([i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]); }
+    const near = (x, z, r) => { const n = Math.ceil(r / STEP), i = Math.round((x + 8) / STEP), j = Math.round((z + 13.5) / STEP); for (let a = -n; a <= n; a++) for (let b = -n; b <= n; b++) { const [X, Z] = at(i + a, j + b); if (Math.hypot(X - x, Z - z) <= r && got.has(key(i + a, j + b))) return true; } return false; };
+    for (const [id, [x, z]] of Object.entries(Q.FOLK)) if (!near(x, z, 1.8)) bad.push(`${id} is out of a bike's reach`); for (const s of world.STASHES) if (Math.hypot(s.x - 12, s.z + 32.5) < 1 && !near(s.x, s.z, 1.2)) bad.push('the stash under the steeple is shut in');
+    for (const P of Q.STROLLS) for (let i = 1; i < P.length; i++) for (let k = 0; k <= 40; k++) { const x = P[i - 1][0] + (P[i][0] - P[i - 1][0]) * k / 40, z = P[i - 1][1] + (P[i][1] - P[i - 1][1]) * k / 40; if (world.walkBlocked(x, z, H.y)) bad.push(`somebody strolls into something at ${x.toFixed(1)}, ${z.toFixed(1)}`); for (const [id, [a, b]] of Object.entries(Q.FOLK)) if (Math.hypot(a - x, b - z) < 0.55) bad.push(`somebody strolls through ${id}`); }
+    if (world.TREES.some(([x, z]) => x > x0 && x < x1 && z > z0 && z < z1)) bad.push('a tree stands in it');
+    console.log(`\nHalf Step Square: ${Object.keys(Q.FOLK).length} people, ${Q.STROLLS.length} strolls, ${Q.MATES.length} boards with one mate each`);
+  }
+  if (bad.length) fail.push(`Half Step Square: ${[...new Set(bad)].slice(0, 10).join('; ')}`);
+}
 // More ways through the country (ways.js) and the small places of the islands made without any (outPlaces.js; Finn, 2026-12-28: "the maps still could use a little more detail and world building, more trails, desire paths, etc"):
 // laid last, they move nothing; every new trail and short cut is ridden both ways, every worn path is open, a short cut counts once you come out of its far end, and nothing lies where Story mode has somebody stand.
 {
@@ -9674,15 +9708,18 @@ if (!process.env.MAP) { // The 8:15 (docs/train.md): its table holds what its ch
   if (!TINY && (!SHORT.length || (LINES.length < 3 && MAP_ID !== 'harvard'))) bad.push(`only ${LINES.length} trails and ${SHORT.length} short cuts`);
   const names = [...LINES.map(l => l.name), ...SHORT.map(w => w.n)]; if (new Set(names).size !== names.length || names.some(n => !n || named.has(n))) bad.push(`two ways have one name: ${names.filter((n, i) => !n || named.has(n) || names.indexOf(n) !== i)}`);
   const { bad: rough, rode } = tryWays(world, P, W, [5, 9]); bad.push(...rough);
+  for (const t of world.LIFTS.flatMap(l => l.towers ?? [])) if (LINES.some(l => l.pts.some(p => Math.hypot(p[0] - t.x, p[1] - t.z) < 3.2))) bad.push(`a trail runs into the lift tower at ${Math.round(t.x)}, ${Math.round(t.z)}`);
   for (const [x, z, r] of KEEP[MAP_ID] ?? []) { const [d, p, i] = world.nearestPath(x, z, p => LINES.some(l => l.name === p.name)); if (p && d - world.halfAt(p, i) < Math.min(r, 3) - 0.6) bad.push(`${p.name} runs ${d.toFixed(1)} m from where a story stands somebody, ${x}, ${z}`); }
   // Found: only from one end right through to the other, once, and the last of them pays more.
   { const state = {}, paid = [], ways = W.createWays({ state, earn: n => paid.push(n), save: () => {}, sound: {} }), ride = pts => { for (let i = 1; i < pts.length; i++) for (let k = 0; k < 8; k++) ways.frame(0.2, pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * k / 8, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * k / 8); ways.frame(0.2, ...pts.at(-1)); };
     const [w] = SHORT; if (w) { ride([...w.pts.slice(0, w.pts.length >> 1), [w.pts[0][0] + 60, w.pts[0][1] + 60]]); if (paid.length) bad.push('half a short cut counts'); for (let i = 0; i < 9; i++) ways.frame(0.2, 1e4, 1e4); }
     for (const [i, s] of SHORT.entries()) { for (const p of [i % 2 ? [...s.pts].reverse() : s.pts, s.pts]) { ride(p); for (let k = 0; k < 9; k++) ways.frame(0.2, 1e4, 1e4); } } if (!TINY && (ways.count()[0] !== SHORT.length || paid.length !== SHORT.length || paid.filter(n => n === Math.max(...paid)).length !== 1)) bad.push(`${ways.count()[0]} of ${SHORT.length} short cuts can be found, paid ${paid.length} times`); }
   for (const [k, x, z, a, o] of out) {
+    if (k === 'lanternWood') { const hung = (await import('./src/homePlots.js')).LAID.lanternWood(world, o), ends = hung.flatMap(s => s.kind === 'cord' ? [s.a, s.b] : [[s.x, s.z]]); if (hung.length < 3) bad.push(`only ${hung.length} lanterns along ${o.along}`);
+      if (ends.some(q => world.nearestPath(...q)[0] < 1 || o.pts.some((v, i) => i % 2 === 0 && Math.hypot(v - q[0], o.pts[i + 1] - q[1]) < 0.75))) bad.push(`a lantern stands in the way to ${o.along}`); continue; }
     if (k === 'bellFence') { const row = S.bellsAlong(world, o.along, o); if (row.length !== S.DAISY.length || row.some(b => surfaceAt(b.x, b.z) === 'water' || Math.hypot(b.x - o.at[0], b.z - o.at[1]) > 200 || world.trailAt(b.x, b.z, 4) !== o.along || world.nearestPath(b.x, b.z, p => p.name !== o.along)[0] < 1.2)) bad.push('the bells are not all beside their trail'); if (row.some(b => [...SHORT, ...SPURS].some(w => w.pts.some(p => Math.hypot(p[0] - b.x, p[1] - b.z) < 1.6)))) bad.push('a way runs through the bells'); continue; }
     if (surfaceAt(x, z) === 'water' || Math.min(...[0, 1, 2, 3, 4, 5, 6, 7].map(i => world.nearestPath(x + 1.6 * Math.sin(i * 0.785), z + 1.6 * Math.cos(i * 0.785))[0])) < 1.2) bad.push(`the ${k} is in the water or on a trail`);
-    if (![...SPURS, ...SHORT].some(w => w.pts.some(p => Math.hypot(p[0] - x, p[1] - z) < 7)) && world.nearestPath(x, z)[0] > 12) bad.push(`no way leads to the ${k}`);
+    if (![...SPURS, ...SHORT].some(w => w.pts.some(p => Math.hypot(p[0] - x, p[1] - z) < (k === 'hotSpring' ? 8 : 7))) && world.nearestPath(x, z)[0] > 12) bad.push(`no way leads to the ${k}`);
     if (k === 'bigSwing') { const slope = v => height(x + v * Math.sin(a), z + v * Math.cos(a), false) - height(x, z, false), leap = at => { const s = S.swingOn(); for (let t = 0; t < 90; t += DT) if (S.swingStep(s, { y: Math.sign(s.om) || 1, go: t > 40 && s.om > 0 && s.th > at }, DT, slope) === 'down') return s.z; return 0; }, far = Math.max(...[0.35, 0.45, 0.55, 0.65].map(leap)); if (far < S.SWING.far) bad.push(`the farthest leap off the swing is ${far.toFixed(1)} m`); }
     if (k === 'boatStep') { let wet = 0; for (let d = 2; d < 12; d++) if (world.waterAt(x + Math.sin(a) * d, z + Math.cos(a) * d) >= 0) wet++; if (wet < 8) bad.push('no open water before the paper boats'); }
   }

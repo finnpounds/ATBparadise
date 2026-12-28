@@ -48,17 +48,18 @@ This file is loaded into every session, so it holds only what every change needs
 | [archipelago](docs/archipelago.md) | Which maps there are, names, how they join up, one bike on all. |
 | [islands](docs/islands.md) | What a new map needs; how Homespoke was made and what is on it. |
 | [other-islands](docs/other-islands.md) | The same for every other map but Four Winds. |
-| [square-taper](docs/square-taper.md) | The island with the real Harvard Square on it: where its shapes come from, how the city is drawn and ridden. |
+| [square-taper](docs/square-taper.md) | The real Harvard Square's island: where its shapes come from, how it is drawn. |
 | [dropout](docs/dropout.md) | The skate island: skateparks, ditch, paved downhills, ski runs, how exact shapes are laid on the land. |
 | [earth-turn](docs/earth-turn.md) | The kendama mode. |
 | [high-flange](docs/high-flange.md) | The hub island: its hill, the railway on arches, the nine drawn holes, ground for cutscenes. |
 | [crews](docs/crews.md) | High Flange's crews: the lamps that slow the 4:10, how a crew is made, the first one (longboards, five missions). |
 | [hobby-towns](docs/hobby-towns.md) | Kendama, board, disc towns. |
 | [slack-line](docs/slack-line.md) | Old Chainstay's fishing town. |
+| [half-step](docs/half-step.md) | Old Chainstay's square. |
 | [homespoke-desert](docs/homespoke-desert.md) | The Slabs on Homespoke: its lines of linked banks, dry lake, mesa, rain hollows, piles and ridges. |
 | [four-winds](docs/four-winds.md) | The flagship map: its country, railway, station yards, towns, sights, what fills it, dares. |
 | [trails](docs/trails.md) | Benching, width and corners, bike parks, pump tracks, flow zones, sprints, trail work, bridges, platforms, trees near buildings. |
-| [lifts](docs/lifts.md) | Chairlifts, gondolas, T-bars, bike lifts: stations, lines, riding one. |
+| [lifts](docs/lifts.md) | Chairlifts, gondolas, T-bars, bike lifts. |
 | [flying](docs/flying.md) | Hang glider, helicopter, paraglider. |
 | [skiing](docs/skiing.md) | Skis in winter: how they ride, the runs beside the lifts, lifts on skis, sliding the game's rails, `?ski`. |
 | [ski-town](docs/ski-town.md) | Last Chair, the ski town on Wrenchberg. |
