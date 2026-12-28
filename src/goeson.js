@@ -71,7 +71,7 @@ export function works(slot, p) {
 const SHAPE = {
   shimano: '<circle cx="10" cy="10" r="8"/>', suntour: '<path d="M10 1 19 18H1Z"/>', sram: '<path d="M2 2H18V18H2Z"/>', advent: '<path d="M10 0 20 10 10 20 0 10Z"/>',
   cues: '<path d="M7 1h6v6h6v6h-6v6H7v-6H1V7h6Z"/>', shimano12: '<path d="M10 0l2.9 6.6 7.1.7-5.4 4.7 1.6 7L10 15.3 3.8 19l1.6-7L0 7.3l7.1-.7Z"/>', dynasys: '<path d="M5 1.5H15L20 10 15 18.5H5L0 10Z"/>',
-  dynasys11: '<path d="M10 19C-6 8 4-2 10 5 16-2 26 8 10 19Z"/>', road11: '<path d="M13 1A9 9 0 1 0 19 14 8 8 0 0 1 13 1Z"/>', knurl12: '<path d="M10 0C16 8 17 10 17 13A7 7 0 0 1 3 13C3 10 4 8 10 0Z"/>',
+  dynasys11: '<path d="M10 19C-6 8 4-2 10 5 16-2 26 8 10 19Z"/>', road11: '<path d="M13 1A9 9 0 1 0 19 14 8 8 0 0 1 13 1Z"/>', nobbut12: '<path d="M12 0 3 11.5H9L7 20 17 8H11Z"/>', knurl12: '<path d="M10 0C16 8 17 10 17 13A7 7 0 0 1 3 13C3 10 4 8 10 0Z"/>',
 };
 const clicks = (slot, p) => (slot === 'rearMech' || (slot === 'shifters' && p?.speeds)) && SHAPE[p?.pull] ? p.pull : '';
 // The mark for a part's picture, or ''. other: the part at the far end of the cable on your bike; the mark is filled in when the two go together.
