@@ -11,6 +11,7 @@ export const WATER_PLACES = { homespoke: {
   one: hole(-52.5, -13.2, 1.8, 1.5, 1.25), two: hole(5.4, -26.8, 1.8, 1.9, 2.6), three: hole(-112, -171, -1.6, 1.8, 2.5),
   walt: { x: 7.6, z: -23.9, face: 3.9 },
   tothree: { route: [[-61, -169.4], [-80, -170], [-96, -170.5], [-112, -171], [-126, -171.2], [-136, -170.8], [-141, -166.5], [-143, -158], [-144.7, -151], [-146.6, -141]] },
+  feel: { route: [[-144, -151], [-148, -133], [-150, -115], [-150, -97], [-149, -79], [-150, -61], [-152, -43], [-156, -26], [-163, -10]] },   // on along the road past three: all but level
   dee: { x: -148.8, z: -135.5, face: 2.9 },
   // All the way down: the holes on it, each with how the world is past it. The last is Walt's.
   down: { route: [...HILL.slice(0, 13), [-109, -224], ...HILL.slice(13, 15), [-128, -192.3], [-130.1, -186], [-131.6, -181], [-133.2, -177], [-136, -172.8], [-140.8, -166.6], ...HILL.slice(17, 37)] },   // a little wide of the gondola's walls

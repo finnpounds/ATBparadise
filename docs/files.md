@@ -74,12 +74,15 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/boats.js`, `src/boating.js` | Boats. boats.js, no rendering: the canoe, the Oru and the daysailer, a boat's step on the water (paddled, a stream's current, the wind's drift, sailed on a polar), canoe launches and the sailboats' rounds (searched for on every map, no dice), landing and putting in. boating.js draws and runs it: main.js's `boatFrame` while afloat. |
 | `src/motors.js`, `src/marinas.js` | Boats with engines, no rendering: how each of the four drives, planes, hops and bumps, getting off and out of the water, the lobster boat's deck to walk on; and where the docks, berths and traps are on each island. |
 | `src/slackline.js`, `src/slacklineMesh.js`, `src/slackfolk.js` | Old Chainstay's fishing town: where everything is and what is solid (no rendering); how it is drawn; who lives there, the bait machine, the rent, casting the post, and what a story can call (`window.slack`). |
+| `src/halfstep.js`, `src/halfstepMesh.js`, `src/halfstepfolk.js`, `tools/matecheck.mjs` | Half Step Square on Old Chainstay: where everything is, the chess boards and the tune (no rendering); how it is drawn; who is there and what they do; the tool that proves each board has one mate in one. |
 | `src/motorMesh.js`, `src/motoring.js` | The same drawn: the four boats, docks, floats, traps and wakes; and driven: camera, crews, hauling traps, boarding, falling in. |
 | `src/lastchair.js`, `src/lastchairMesh.js`, `src/lastchairTown.js` | Last Chair, Wrenchberg's ski town: where everything is, who lives there and what they say, wax (no drawing); its houses and props; and the town at work, its people, counters, fire and Flat Tow. |
 | `src/kendama.js` | Kendama rules with no drawing, after Trick Space's model: states, moves between them (Trick Space ids), named lines, the toss, the wrist's poses, kenflips and the catch, goals. activities.js draws it; check.mjs plays it. |
 | `src/kenShape.js` | The kendama's real size and shape as numbers, and where the tama rests on it (`SEATS`), which kendama.js plays by. |
 | `src/kenModel.js` | The kendama's model: the turned maple ken, the painted tama with its hole, the cord (`kenModel`, `paintTama`), and bare shapes for a shelf (`kenGeo`, `sarGeo`, `tamaGeo`). |
 | `src/kenMesh.js` | How the kendama is held and moves, as drawn: the string's fall, and where the ken, the tama and the hand on it are for any state of the game (`poseKen`), how a wrist takes the ken from one pose to another (`turned`), what each catch sounds like (`knock`), for your own hands (activities.js) and anyone else's (filmgame.js, circling.js). |
+| `tools/kenways.mjs` | How every kendama trick is done, button by button (`HOW`), and a player that does it (`play`): check.mjs and the trick guide use the same. |
+| `tools/kenguide.mjs`, `tools/kenguide/` | The kendama trick guide: a page with every trick as a tree, played by the game's own rules and drawing. The tool puts it in a folder to publish; `tree.js` is the tricks. |
 | `src/circle.js`, `src/circling.js` | The kendama circle: people join in while you play, all on your beat. circle.js, no rendering: the beat, what each plays on it (`GROOVES`), the answer to what you land. circling.js brings people over, stands them in a ring and draws them. docs/kendama.md. |
 | `src/filming.js`, `src/filmgame.js` | Filming kendama. filming.js, no rendering: the video cameras and their lenses (`VIDEO`), focus and autofocus, a rider playing (`createPlayer`, on kendama.js), a clip and playing it back. filmgame.js draws and runs it: riders filming each other, you behind the camera, them filming you, the lens picture. |
 | `src/minigolf.js` | The mini golf ball, after Finn's Tiki Golf: how it rolls on the felt and what the features do to it (rails, tyres, posts, movers, gates, windmills, lifts, pipes, kickers, loops, belts, water, sand). No rendering. |
@@ -212,6 +215,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/study/bach.js` | The prelude the cello plays, by the yard: notes and the bow. |
 | `src/water/story.js`, `src/water/places.js`, `src/water/kit.js`, `src/water/things.js` | Standing Water (docs/water-story.md), told by the machinery in src/second/: its chapters and steps, where its holes and ways are, the two sides and the holes between them, its things. |
 | `src/water/holes.js` | Its first chapter: Eight potholes. |
+| `src/water/feel.js` | The step in it where each brake and the gears are tried, before the hill. |
 | `src/water/night.js`, `src/water/soup.js`, `src/water/asked.js`, `src/water/real.js`, `src/water/twice.js`, `src/water/flat.js`, `src/water/eight.js` | Its chapters two to eight, in order: Night shift, Soup, Requests, A real one, Twice, Fill, Eight. |
 | `src/year/story.js`, `src/year/places.js`, `src/year/words.js`, `src/year/page.js` | Story mode (docs/story-mode.md), told by the machinery in src/second/: its parts and steps, where its ways and people are, every word said in it, and the page a chapter of the book opens on. |
 | `src/year/train.js` | Its carriage: seasons, passengers, the rain on the glass, the letter and the book; the ride out and the ride in. |
@@ -247,6 +251,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/year/real.js` | Chapter five of the book as Story mode has it: Standing Water's own scenes, a few lines put more plainly. |
 | `src/year/hole.js` | Little Ringham in March: the puddles have dried up, and the last hole on Wren's list, which stays open. |
 | `src/year/april.js` | Little Ringham in April: into the October evening the story began on, after yourself, and through the flooded green to Wren the April before. |
+| `src/year/sprout.js` | The first small tree in Story mode, out of your back wheel, and when the others open. |
 | `src/year/splice.js` | The rope on Wendell's bench: its strands, opening and tucking them. |
 | `src/year/skiers.js` | People skiing down a run in a story: where the run goes, turns, poles. |
 | `src/year/phone.js` | The telephone at the station: the box, the receiver, a talk with Hal in it. |
@@ -329,7 +334,11 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/mountruns.js`, `src/mountgames.js` | The target runs ridden with something up. mountruns.js, no drawing: finding a course on any map (`courses`), medals (`result`), the finish (`over`), what each gives (`PRIZE`). mountgames.js: the flags, targets, count, clock, records, and the race through all five mounts. |
 | `src/mountmatch.js`, `src/mountpaint.js`, `src/mountbots.js` | Paintball from the saddle, the boat, skis or a wing: the rules and the riders, no drawing (`createMountMatch`); the balls, splats, score and mask; the other riders' bodies and mounts. |
 | `src/towers.js` | The lookout towers you climb on foot: each kind's stairs, landings, top and rails as floors and stops, in its own metres (`KINDS`; `BUILT` for one that is a building). No rendering; world.js puts them on the ground (`layTowers`, `TOWERS`), sightMesh.js draws the same ones, check.mjs climbs them. |
-| `src/teleport.js` | The teleport disc with no drawing: whether you have it (`hasTeleport`, always for now), where there is room to stand by where a disc stopped (`landAt`), whether you are still on the scout's line (`onLine`). activities.js runs it. |
+| `src/teleport.js` | The teleport disc with no drawing: whether you have it (`hasTeleport`: a 150 ft throw in Explore, always in the stories), bending it in the air (`steer`), where there is room to stand by where a disc stopped (`landAt`), whether you are still on the scout's line (`onLine`). activities.js runs it. |
+| `src/thingtrees.js` | The small skill trees of the things you use, as data: what each skill asks, what it unlocks, whether it is lit. |
+| `src/bikemagic.js` | What the bike's small tree unlocks: a second hop, riding on light, crossing water. Rules only, on top of the physics. |
+| `src/bikemagicMesh.js` | Those drawn, and the flowers behind the wheels. |
+| `src/thingview.js` | Those trees drawn, as a second page of the skill tree screen. |
 | `src/views.js` | Which view you see from, on the bike (`rideFirst`) and off it (`footFirst`): two settings. |
 | `src/people.js` | People by the trails, placed beside sprint gates: buyers who want a kind of bike from the build book, Mo the racer, Pete and his lost saddlebag. No rendering. |
 | `src/garage.js` | Your garage: whole bikes kept with their parts, swapped out, sold to the people who want them, and the photo wall. No rendering. |
