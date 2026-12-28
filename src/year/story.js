@@ -5,7 +5,7 @@ import { page } from './page.js';
 const cover = (...words) => loading => page(loading, ...words);
 export const YEAR = [
   { id: 'out', name: 'The train', kind: 'set', play: async how => (await import('./train.js')).playTrain('out', how) },
-  { id: 'book', name: 'Standing Water, chapter one', kind: 'world', load: () => import('./book.js'), fresh: true, cover: cover('1', 'Eight holes') },
+  { id: 'book', name: 'Standing Water, chapter one', kind: 'world', load: () => import('./book.js'), fresh: true, cover: cover('1', 'Eight potholes') },
   { id: 'in', name: 'The last stop', kind: 'set', play: async how => (await import('./train.js')).playTrain('in', how) },
   { id: 'dusk', name: 'Little Ringham', kind: 'world', load: () => import('./dusk.js'), fresh: true, cover: cover('', '') },
   { id: 'day', name: 'The other side of the list', kind: 'world', load: () => import('./day.js'), cover: cover('', '') },
@@ -30,9 +30,9 @@ export const YEAR = [
 // Every step, with its name for watching it again.
 export const YEAR_STEPS = {
   out: [['seat', 'The seat by the window']],
-  book: [['road', 'The first day'], ['shed', 'The jacket'], ['splash', 'Hole one'], ['fill', 'Gravel'], ['walt', 'Hole two'], ['climb', 'Up the hill'], ['three', 'Hole three'], ['down', 'All the way down']],
+  book: [['road', 'The first day'], ['shed', 'The jacket'], ['splash', 'The first pothole'], ['fill', 'Gravel'], ['walt', 'The second pothole'], ['climb', 'Up the hill'], ['three', 'The third pothole'], ['down', 'All the way down']],
   in: [['stop', 'The last stop']],
-  dusk: [['platform', 'Hal'], ['lamps', 'The lamps'], ['table', 'Dominoes'], ['stand', 'Make it go'], ['yours', 'The drawbridge'], ['after']],
+  dusk: [['platform', 'Hal'], ['lamps', 'The lamps'], ['table', 'Dominoes'], ['stand', 'Make it go'], ['tree', 'It comes with the job'], ['loose'], ['yours', 'The drawbridge'], ['after']],
   day: [['morning', 'The other side'], ['up'], ['lift', 'The little lift'], ['round'], ['signal', 'The station signal'], ['rest'], ['ask', 'Before the train']],
   over: [['late', 'A little behind']],
   nights: [['light', 'You’ll see it'], ['shift', 'The other shift'], ['dig', 'By the pine'], ['bucket', 'The bucket'], ['pour', 'Eight'], ['sunrise', 'Before the sun']],
@@ -52,4 +52,4 @@ export const YEAR_STEPS = {
   dry: [['out', 'Nothing falls out']],
   hole: [['home', 'One left'], ['lane', 'That’s dry'], ['look', 'Not yet'], ['after']],
 };
-export const YEAR_WRITES = { lamps: [['dusk', 'lamps']], bridge: [['dusk', 'yours']], lift: [['day', 'lift']], signal: [['day', 'signal']], mo: [['day', 'round'], ['day', 'rest']], walt: [['day', 'round'], ['day', 'rest']], moTold: [['day', 'round'], ['day', 'rest']], waltTold: [['day', 'round'], ['day', 'rest']], gondola: [['wren', 'ride']], ferris: [['wren', 'fire']], drawn: [['bridge', 'midnight']], lifts: [['slope', 'lifts']] };
+export const YEAR_WRITES = { tree: [['dusk', 'tree']], lamps: [['dusk', 'lamps']], bridge: [['dusk', 'yours']], lift: [['day', 'lift']], signal: [['day', 'signal']], mo: [['day', 'round'], ['day', 'rest']], walt: [['day', 'round'], ['day', 'rest']], moTold: [['day', 'round'], ['day', 'rest']], waltTold: [['day', 'round'], ['day', 'rest']], gondola: [['wren', 'ride']], ferris: [['wren', 'fire']], drawn: [['bridge', 'midnight']], lifts: [['slope', 'lifts']] };

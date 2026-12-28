@@ -1,0 +1,54 @@
+# The water in Story mode: how it works underneath
+
+For whoever writes a scene with a puddle in it. Nobody in the game says any of this in a row; it only has to hold together. Standing Water, the story of its own, keeps its own rules ([water-story.md](water-story.md)).
+Finn, 2026-12-27, 10:45 pm ET: "the wet/dry thing is a little weak and hard to keep track of. and why are ponds not always reflections. is it only the people who do something who get the passages between time?" Of rules 1 to 3 below: "they do" (feel stronger), "3 is good if it makes sense with everything well." And: "I also really like the scenes with the reflections, and the one you ride around in is especially good and very visually nice. more of that earlier in the story could be good as well. just think really hard about how it could all work together logically. real world building".
+**Finn's: the questions, the four rules as liked, "merge into your past self". Everything else here is Claude's and not judged.**
+
+**The four rules**
+1. A puddle sits where something broke and nobody mended it, and shows that place half a year ago. Mend it and the water drains. A pond, a lake or the sea belongs where it is, so it shows the sky.
+2. Anybody can look. You get through only if you left something there you are not done with; a job somebody gives you counts. Finish it, and it is only a puddle to you. Everybody else gets a wet foot.
+3. Your way home is the puddle you came in by, and it is drying up. The bigger it is, the longer you have. If it goes, you wait there until rain at home fills it.
+4. Don't let yourself see you. There is one of you then, the earlier one, who goes on and forgets.
+
+**Why here**
+- These islands are kept up by one person. Water that falls on something kept up runs off. Water that falls on something let go has nowhere to go, and sinks slowly: what comes up under it is rain from half a year ago, with what it saw. So it is about care, not about magic spots.
+- It was always so, a little: a puddle for a day or two, until whoever had the job came by. That is why Hal isn't surprised.
+- Since last August it is everywhere. Wren found that finishing a thing closes the way back to it. So she stopped finishing things, and then she stopped mending them. That is why everything is broken when you come, and all since the same month.
+
+**What people say**
+- They call it standing water, as anybody would. "Mind the standing water" is on the Authority's signs, and means it. Nobody has a word for the rest.
+- They have all seen something in one: it is spoken of like weather. ("It's July in there." "It does that.") Children jump in them. Hal walks round them, always; Hal never said goodbye to Wren, and would get through.
+- Half a year is known from the timetable: Hal worked it out by when the ferry in the puddle was late.
+
+**Who has got through, and what they left**
+
+| Who | What | Since |
+|---|---|---|
+| Wren | the best summer of her life | Last August, from Lamp Lane. The heat dried it behind her. She could have waited for rain; she rode into the next one, half a year further back, and again each time a summer ended |
+| Walt | one more lunch with Bea | Until it is eaten. Then he is done, and sails |
+| Walt's cat | Bea's lap | It saw itself. One cat |
+| You | the list, once you have taken it on, and each job after | |
+| Hal | a goodbye | Could, and doesn't |
+
+Pim, Dot, Mo, Dee, Ines, Edie, Frank, Ferris and Wendell have nothing there: they see, and get a wet foot. Give one of them something unfinished only if a scene is about it.
+
+**What a puddle does over a year**
+- It keeps pace: it shows half a year ago today, so what is in it moves on by a day each day. A door missed opens on a later day.
+- October shows April, December June, February August (the night she left), March September. From April on, October is in there, and so are you.
+- Rain fills them and makes more; that is when there is most to see. A dry spell shrinks them all: by July only the pothole on Lamp Lane is left, and that is going. In hard frost they are ice and show nothing, until the thaw.
+- The other side has weather and light of its own. Its hour is the hour here.
+- What you do in there has always happened. Things cross in your hands, or dropped in where somebody is.
+
+**What a repair changes on the map**
+- The water by it goes, for good, and leaves a dry ring with a tide line you can still see in spring. So the map keeps count of what you have mended, and Pim does out loud.
+- The way through there is shut, for you and for anybody still in it. That is the price, and why the last pothole on Lamp Lane is left: nothing may fill it.
+- Side quests that cross shut their own puddle when they are done.
+
+**Sizes, so that it builds** (Finn liked best the one you ride about in)
+1. A glimpse: Wren's tree, at the foot of yours.
+2. A street: the storm drain on the first island, blocked since August. After the evening's rain one low street stands in water, with last spring under your wheels. Clearing the drain ends it.
+3. A town: the thaw on Wrenchberg, the biggest there is. Nothing earlier may show Wren riding under you, or be as large.
+
+**Does not fit yet**
+- The fireworks at New Year are in the harbor, which is sea. They belong in the water standing on the broken half of the bridge.
+- `rules.js` (the last page of the book) and chapters two, four and five of the book still say wet and dry.

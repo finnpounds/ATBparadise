@@ -14,11 +14,16 @@ import { buildFor } from '../completes.js';
 import { ask } from '../drawbridges.js';       // the harbor's, stuck half up
 import { buildBike } from '../bikeMesh.js';
 import { water, SOMEBODY, BIKE } from '../water/kit.js';
-import { people, yours as island, PEOPLE, COAT, OCT, HAND } from './kit.js';
+import { people, yours as island, note, PEOPLE, COAT, OCT, HAND } from './kit.js';
 import { music } from '../music.js';
 import { label } from '../pad.js';
 import { turnedAway } from './tools.js';
-import { HAL, LIST, TABLE, NOTE, PIM, LOCKED, BRIDGE, HOME, ROLL } from './words.js';
+import { lenders } from './lenders.js';
+import { TREE as YARD } from '../treespot.js';
+import { treeMesh, dressFor } from '../skilltree.js';
+import { BOUGHS } from '../skills.js';
+import { jacket } from '../water/things.js';
+import { HAL, LIST, TABLE, NOTE, PIM, LOCKED, BRIDGE, HOME, ROLL, TREE } from './words.js';
 
 const PI = Math.PI;
 const PIMS = normalise({ ...buildFor('antelope'), cargo: 'none', bars: 'nitto-b352-albatross' });
@@ -90,7 +95,7 @@ export function steps(D) {
 
   // ---- Back up the lane with all of them on, to your shed; and whose the bike is. ----
   function* stand() {
-    set0(18.15, 5); S.dark = 1;
+    set0(18.15, 5); S.dark = 1; window.school?.plant();
     // What you mended, all of it at once (Finn, 2026-12-26: "when you fix something, nice little video of it running"): the last three come on up the lane towards you, with the town behind.
     { D.show('none'); S.wide(true); S.par(S.fade(0, 0.7)); S.par((function* () { yield* S.wait(1.1); for (let n = 6; n <= 8; n++) { lampOn(n); yield* S.wait(0.55); } })()); const up = (x, z, h) => V(x, height(x, z) + h, z); yield* S.shot([up(-84, 27, 5), up(-113, 92, 2.5), 40], [up(-85, 29.5, 5), up(-113, 92, 2.5), 40], 4.6); yield* S.fade(1, 0.35); S.wide(false); }
     S.par(S.fade(0, 0.8)); const light = bikeLight(); yield* D.rideTo({ way: D.spread(P.home.route), name: 'Your shed', within: 4.5, during: () => light() }); D.hush(); yield* S.fade(1, 0.5); D.show('none'); light(false);
@@ -125,9 +130,29 @@ export function steps(D) {
       { let shut = false; window.yearBag?.open({ given: 'hex', done: () => { shut = true; } }); while (window.yearBag && !shut) yield; } yield* S.fade(1, 0.5); }      // the roll the keys came in, which is yours now: its other loops are empty
   }
 
+  // ---- The tree in your yard, which comes with the job, and what is on it (docs/story-mode.md, "The tree comes with the job"). ----
+  // Finn, 2026-12-27: "make show wren's apple tree through a puddle and it's very fleshed out", and of things in place of the apples "that beats apples". So: hers stands in the puddle at its foot, half a year ago, with everything she had learned on it, over yours, which is bare.
+  function* tree() {
+    set0(18.2, 8); S.dark = 1; note('tree'); if (!YARD) return; window.school?.plant();
+    const Q = water(D, { month: OCT, sides: { here: { name: '', sky: 'broken', wind: 3, hour: 18.2, sunset: 'rose', wet: 0.7, air: [0.62, 0.74, 0.86, 0.94], leaf: null }, there: { name: 'April', look: 5, sky: 'fair', wind: 5, hour: 10.4, sunset: null, wet: 0.2 } } }); Q.set({ hour: 18.2, as: COAT, tools: false, month: OCT }); D.show('none');
+    const q = set(D, K, { x: YARD.x, z: YARD.z }, { exact: true, yaw: YARD.face }), kid = q.at(1.5, 1.0), pim = folk('Pim', kid.x, kid.z, q.yaw - 0.5), cast = { Pim: pim }, you = folk('You', q.at(-1.5, 2.9).x, q.at(-1.5, 2.9).z, q.yaw + PI - 0.4); pim.high = 0.72; you.see(q.v(0, 1.3, 0)); pim.see(face(you));
+    const w = q.at(-0.35, 1.15), H = Q.hole({ x: w.x, z: w.z, heading: q.yaw + PI / 2, a: 1.35, b: 0.62, small: true }), at = V(w.x, height(w.x, w.z), w.z); Q.dark(H); Q.mirrored(w);
+    const hers = Q.on(q.put(treeMesh({ things: BOUGHS.map(b => b.skills.map(k => k.id)), got: Array.from({ length: 8 }, () => Array(8).fill(2)), ...dressFor({ t: 1.9, leaves: 1, fresh: 0.6 }) }), 0, 0, 0), { there: true }), mine = window.school?.tree(), coat = jacket(); coat.remove(coat.children.at(-1)); Q.on(q.put(coat, 2.97, 1.62, 0.02), { there: true }); hers.position.y = YARD.y; if (mine) { Q.on(mine, { here: true }); S.later(() => mine.traverse(m => { m.layers.set(0); })); }
+    { const l = q.v(0.6, 2.7, 2.2); warmAt(l.x, l.y, l.z, 9); } const eye = q.v(1.6, 1.7, 6.6), to = q.v(-0.1, 1.15, 0); S.wide(true); S.par(S.fade(0, 0.7)); S.par(S.shot([eye, to, 42], [eye.clone().lerp(to, 0.2), to, 40], 7)); yield* S.wait(1.1); for (const l of TREE.first) { murmur(l.split(':')[0], l); yield* S.line(l); } yield* S.fade(1, 0.35);
+    // Down into the water, and through.
+    S.wide(false); you.g.visible = false; const e = q.at(-0.35, 3.1), E = D.eyes({ x: e.x, z: e.z, face: q.yaw + PI, h: 1.5, pitch: -0.12, turn: [0.9, 0.7], fov: 54 }); K.eyes(E, 0.6); yield* S.fade(0, 0.4); yield* K.turn(E, at, 0.9, 50); E.still = true; Q.drip(w.x, w.z, 0.7); yield* S.wait(1.4); yield* Q.move(E, { ...q.at(-0.35, 2.1), y: at.y + 0.8 }, at, 1.5, 44); yield* S.wait(0.9);
+    Q.wash(1); Q.side('there'); Q.month(); pim.g.visible = false; warm.intensity = 0; E.shut = true; S.wide(true); const e0 = q.v(-1.1, 1.35, 3.6), t0 = q.v(-0.3, 1.25, 0), e1 = q.v(0.7, 1.5, 6.6), t1 = q.v(0, 1.2, 0); S.par(S.shot([e0, t0, 44], [e1, t1, 40], 6.5)); yield* S.wait(2.6); yield* S.line(TREE.hers); yield* S.wait(1.8);
+    Q.wash(1); Q.side('here'); pim.g.visible = true; warm.intensity = 9; E.shut = false; E.still = false; S.wide(false); Object.assign(E.at, q.v(-0.35, 1.5, 3.1)); K.eyes(E, 0.6); yield* K.turn(E, face(pim), 0.7, 52); yield* talk(E, cast, TREE.learn); yield* S.fade(1, 0.5);
+  }
+  // ---- And the evening is yours: the tree to look over, whoever is about, and the drawbridge when you like. ----
+  function* loose() {
+    const lend = lenders(D, K), look = island(D, { shop: HAL.shop, bridge: false, jobs: () => lend.jobs(['mo']) }); D.host.mended.show.lamps = 8; D.place(...YARD ? YARD.at(0.3, 5.2) : [P.stand.x, P.stand.z], (YARD?.face ?? 0) + PI);
+    yield* D.free(function* () { look(); lend.put(['mo']); S.par((function* () { yield* S.wait(0.7); if (YARD && !D.state.skills?.on) { window.treeView?.open(true); while (window.treeView?.isOpen()) yield; } for (const w of [TREE.then, HOME.loose]) { yield* S.wait(1); while (+S.el.say.style.opacity > 0) yield; S.say(w, 5); yield* S.wait(6); } })()); D.goal(HOME.bridge, P.quay); yield* D.taken(P.quay, LOCKED.bridge.look, 7); D.goal(null); }, { bike: rider.bike, hour: 18.25, month: OCT });
+  }
+
   // ---- The drawbridge, which wants a tool you haven't got; and Walt, who has gone ahead to fish off it. ----
   function* yours() {
-    set0(18.25, 8); S.dark = 1; S.par(S.fade(0, 0.8)); const light = bikeLight(); yield* D.rideTo({ way: D.spread(P.bridge.route), name: 'The harbor drawbridge', within: 4.5, during: () => light() }); D.hush(); yield* S.fade(1, 0.5); D.show('none'); light(false);
+    set0(18.25, 8); S.dark = 1; D.show('none');
     const q = set(D, K, P.quay, { exact: true, yaw: P.quay.face }), wq = q.at(1.05, 0.55), walt = folk('Walt', wq.x, wq.z, q.yaw - 0.75), cast = { Walt: walt }, pole = S.add(solid([[C(0.004, 0.014, 2.6, 8).rotateX(PI / 2), 0x6a4b32, 0, 0, 1.0], [C(0.02, 0.02, 0.24, 8).rotateX(PI / 2), 0x2c2f33, 0, 0, -0.2]])), v = V(0, 0, 0); walt.want.hands = [[-0.06, 1.0, 0.36], [0.08, 1.06, 0.42]]; S.par((function* () { for (;;) { walt.hand(1, v); pole.position.copy(v); pole.rotation.set(-0.32, walt.g.rotation.y, 0, 'YXZ'); yield; } })());
     { const l = q.v(-0.6, 2.4, -0.6); warmAt(l.x, l.y, l.z, 6); } K.lean(q.v(-2.4, 0, -1.4), q.yaw + 0.5, 0.05); S.wide(true); const w = q.v(1.2, 1.9, -6); S.par(S.fade(0, 0.8)); yield* S.shot([w, q.v(0, 2.6, 26), 48], [q.v(0.6, 1.8, -3.5), q.v(0, 2.6, 26), 46], 4.2); yield* S.fade(1, 0.35); S.wide(false);
     const E = D.eyes({ x: P.quay.x, z: P.quay.z, face: q.yaw, h: 1.6, pitch: 0.02, turn: [1.1, 0.5], fov: 54 }), arm = K.hand(SKIN); K.eyes(E, 0.6); yield* S.fade(0, 0.4); yield* talk(E, cast, BRIDGE.told); yield* K.turn(E, q.v(-1, 3, 26), 0.8);
@@ -138,8 +163,8 @@ export function steps(D) {
   }
   // And the island is yours, the same evening, until you go home to bed; the next day is day.js.
   function* after() {
-    const bed = P.stand, look = island(D, { shop: HAL.shop }); D.host.mended.show.lamps = 8; D.place(P.quay.x + 5, P.quay.z, 0);
-    yield* D.free(function* () { D.goal(HOME.goal, bed); look(); S.par((function* () { yield* S.wait(1); S.say(HOME.say, 5); yield* S.wait(5.5); S.say(label(ROLL[input.using] ?? ROLL.keys), 6); })()); yield* D.taken(bed, HOME.bed, 7); D.goal(null); }, { bike: rider.bike, hour: 18.25, month: OCT });
+    const bed = P.stand, lend = lenders(D, K), look = island(D, { shop: HAL.shop, jobs: () => lend.jobs() }); D.host.mended.show.lamps = 8; D.place(P.quay.x + 5, P.quay.z, 0);
+    yield* D.free(function* () { D.goal(HOME.goal, bed); look(); lend.put(); S.par((function* () { yield* S.wait(1); S.say(HOME.say, 5); yield* S.wait(5.5); S.say(label(ROLL[input.using] ?? ROLL.keys), 6); })()); yield* D.taken(bed, HOME.bed, 7); D.goal(null); }, { bike: rider.bike, hour: 18.25, month: OCT });
   }
-  return [{ id: 'platform', run: platform }, { id: 'lamps', run: lamps }, { id: 'table', run: dominoes }, { id: 'stand', run: stand }, { id: 'yours', run: yours }, { id: 'after', run: after }];
+  return [{ id: 'platform', run: platform }, { id: 'lamps', run: lamps }, { id: 'table', run: dominoes }, { id: 'stand', run: stand }, { id: 'tree', run: tree }, { id: 'loose', run: loose }, { id: 'yours', run: yours }, { id: 'after', run: after }];
 }

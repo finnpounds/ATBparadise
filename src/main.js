@@ -296,7 +296,7 @@ world.layTowers();       // the lookout towers' stairs, for feet (towers.js)
 sinkWaters();            // the ponds and rivers that stood over their banks go down to them (sinkwater.js), before anything is built to their level
 layCozy();               // Homespoke's cozy places: the sauna and its dock, the balloon's field, the bar's steps (cozyPlots.js)
 laySwoops();             // Redrock's long lines of banked bends, carved into the slickrock (swoops.js)
-if (!SECOND) layTree();  // the skill tree in your yard, clear of all of it (treespot.js)
+if (!SECOND || BARE && MAP_ID === 'tutorial') layTree();  // (Story mode's is by its first shed only: year/learn.js) the skill tree in your yard, clear of all of it (treespot.js)
 let school = null, treeView = null, bag = null;   // bag: Story mode's tool roll and pockets (year/bag.js); its lessons (school.js), and the tree close up (treeview.js)
 clearThings(LAIRS);      // then whatever tree, bush or fern grows through any of it comes out (clearance.js)
 layFloors();             // and now that nothing more is to be placed, what is built over the ground is there to stand on (floors.js)
@@ -2801,7 +2801,7 @@ const aKind = p => `${/^[aeiou]/i.test(p.kind.name) ? 'an' : 'a'} ${p.kind.name.
 function missions(now = performance.now()) {
   if (now - missionsAt < 500) return missionsWere;
   missionsAt = now;
-  if (BARE) return missionsWere = window.yearMissions?.() ?? [];      // Story mode's own (year/dusk.js): nothing of the older story or the locals can be done in it
+  if (BARE) return missionsWere = [...window.yearMissions?.() ?? [], ...school?.missions() ?? []];      // Story mode's own (year/dusk.js): nothing of the older story or the locals can be done in it
   const out = [], g = storyNow(state, activities.standing() ?? bike) ?? onward();
   out.push(...meetups.missions());
   if (alleycat) {
@@ -2894,8 +2894,9 @@ function followed() {
   if (sprint) { const p = sprint.s.pts; return { goal: `Finish the ${sprint.s.name.replace(/^The /, '')}`, progress: '', target: { x: p[p.length - 2], z: p[p.length - 1] }, race: true }; }
   if (dares.run()) { const { to } = dares.run().d; return { goal: `Race to ${to.n.replace(/^The /, 'the ')}`, progress: '', target: { x: to.x, z: to.z }, race: true }; }
   if (trials?.run()) return trials.goal();
-  if (second?.goalNow()) return second.goalNow();
   const m = state.tracked && missions().find(q => q.id === state.tracked);
+  if (BARE && m) return { goal: m.title, progress: '', target: m.at };      // what you picked goes before what the story would like
+  if (second?.goalNow()) return second.goalNow();
   if (m) return { goal: m.title, progress: '', target: m.at };
   if (second || skiing.on() || skating.on()) return null;               // on skis the day is your own: only what you chose to follow
   const at = activities.standing() ?? bike, g = storyNow(state, at) ?? onward();
@@ -3115,7 +3116,7 @@ const settings = createSettings({ bike, sound, triggers, feelCard, actions: { ke
   mainMenu: () => { party.leave(); save(); toMenu(); },
   scenes: { any: () => !AGAIN && (scenesHere().length > 0 || storySeen().length > 0), pick: watchAgain },
   bagName: () => bag ? 'Tools and pockets' : 'Bike and parts',
-  missions: () => jobs.open(), tree: () => openTree(), hasTree: () => !!school, tricks: () => jobs.open(MOVES_GROUP), toLearn: () => toLearn(state, padSeen, touch.active).length,
+  missions: () => jobs.open(), tree: () => openTree(), hasTree: () => !!school?.shows(), tricks: () => jobs.open(MOVES_GROUP), toLearn: () => toLearn(state, padSeen, touch.active).length,
   objective: () => { const g = !alleycat && followed(); return g ? `★ ${g.goal}${g.progress ?? ''}${g.target ? ` · ${US.far(Math.hypot(g.target.x - here().x, g.target.z - here().z))} ${compass(g.target.x - here().x, g.target.z - here().z)}` : ''}` : alleycat ? 'Racing the alleycat' : 'Ride wherever you like.'; },
   learning: () => learning(state), skip: () => { skipLessons(state); save(); toast('Lessons skipped. The story starts at the co-op. Learn tricks, in the notebook on the pause menu, has the rest whenever you like.', 6); },
   tally: () => SECOND ? `${state.caps} caps · ${US.miles(state.odo ?? 0)} miles ridden` : `${state.caps} caps · ${(t => `${t.got}/${t.of} passport stamps`)(passportTotal(state))} · ${state.found.length}/${world.STASHES.length} finds · ${US.miles(state.odo ?? 0)} miles ridden`
@@ -4555,7 +4556,7 @@ function placeOnFoot(x, z) {
   const small = repairs.smallAt(state, x, z);
   if (small) return tiny(small);
   if (taught) return put(taught.name, taught.say, taught.go);
-  if (school?.yardHere(x, z)) return put('Your apple tree', 'looks it over', () => openTree(true));
+  if (school?.yardHere(x, z)) return put(BARE ? 'Your tree' : 'Your apple tree', 'looks it over', () => openTree(true));
   const box = boxHere(x, z, boxes.REACH);
   if (box?.shut) return put('', 'try the strongbox', box.go);
   const last = second?.last;                           // the story's own way out, when nothing else is here (outdoors.js D.last); by the bike the button gets on it
@@ -5618,6 +5619,7 @@ function daresNow(dt) {
 }
 function awardsNow(dt) {
   if (SECOND) { appletree.tick(dt); tally(state); }   // but a core thrown in it has to come down, and its outposts count holes and nights (second/ch6posts.js)
+  if (BARE && (awardT += dt) >= 0.5) { skillsNow(awardT); awardT = 0; }      // the tree is Story mode's too
   if (!awardsReady || SECOND) return;   // the story keeps its own days: no dares, locals, trophies or day sheet in it
   daresNow(dt);
   localsNow(dt);
@@ -6062,11 +6064,12 @@ const NEAR0 = camera.near, FOV0 = camera.fov;
 const offTheBars = () => horseback.on() || skiing.on() || skating.on() || motoring.on();   // no bell to ring: T is only the coffee
 const keys = {}, tap = { hop: 0, shift: 0, shiftFront: 0 };   // held keys, and presses waiting for the next frame
 const touch = createTouch();   // on-screen controls on a phone or tablet (touch.js): its buttons are sent as these keys
-// The skill tree (skills.js): the tree in the yard and its lessons (school.js), and the tree close up (treeview.js). Not in the second story.
-school = SECOND ? null : createSchool({ state, scene, riders, here, sound, speak, lesson, toast, save, talks, compass, pad: () => padSeen, touch: () => touch.active,
+// The skill tree (skills.js): the tree in the yard and its lessons (school.js), and the tree close up (treeview.js). Not in the told stories, but in Story mode it is.
+const yearFolk = BARE ? (await import('./year/teachers.js')).told : null;      // Story mode's own people teach in it
+school = SECOND && !BARE ? null : createSchool({ story: yearFolk, things: BARE, state, scene, riders, here, sound, speak, lesson, toast, save, talks, compass, pad: () => padSeen, touch: () => touch.active,
   look: (x, z) => ({ t: year.t ?? state.year, ...(ZONE ? seasonHere(lookKey, x, z) : look) }), quiz: () => askSkill(), retune: () => { bike.tune = tuneNow(); }, watching: { skid: b => skidMark(b.x - Math.sin(b.heading) * 0.46, b.z - Math.cos(b.heading) * 0.46), ken: (e, k) => activities.film.hearKen(e, k) } });
 treeView = school && createTreeView({ state, scene, renderer, camera, tree: school.tree, fresh: school.fresh, still: pausedStill, day: () => daylight().day > 0.35,
-  go: { learn: learnSkill, drop: q => { school.drop(); if (state.tracked === `skill:${q.id}`) pickMission({ id: state.tracked, at: null }); missionsAt = -1; }, aside: treeAside, eat: school.eat, why: school.why, where: school.where } });
+  go: { learn: learnSkill, drop: q => { school.drop(); if (state.tracked === `skill:${q.id}`) pickMission({ id: state.tracked, at: null }); missionsAt = -1; }, aside: treeAside, eat: school.eat, told: yearFolk, things: BARE, why: school.why, where: school.where } });
 window.school = school; window.treeView = treeView;
 // Story mode's tool roll and pockets, in the parts screen's and the bag's place (year/bag.js).
 if (BARE) {
@@ -6914,7 +6917,7 @@ function offersHere() {
   if (groupHere()) add(`join the ${gang.ride.name}`, groupMenu, { note: `With ${gang.names}`, card: true });
   if (groupStopHere()) add(`stop with ${gang.members[0].name} and the others`, groupStop);
   const wade = repairs.spotAt(state, bike.x, bike.z, 4)?.foot;   // a job done on foot here (a plank in the shallows): hopping off is what you came for, not fishing
-  if (slow && school?.yardHere(bike.x, bike.z)) add('look over your apple tree', () => openTree(true), { note: 'Everything there is to learn, an apple each', direct: true });
+  if (slow && school?.yardHere(bike.x, bike.z)) add(BARE ? 'look over your tree' : 'look over your apple tree', () => openTree(true), { note: `Everything there is to learn, ${BARE ? 'a thing' : 'an apple'} each`, direct: true });
   all.push(...activities.offers().filter(o => o.card || !(lines.length || wade || learning(state))));   // nor in the first lessons
   if (slow && second?.last) add(second.last.words, second.last.go);
   const big = all.length;
@@ -7036,7 +7039,7 @@ function lendStage() {
   return { put, trains, pools: { list: poolList, water: skyThings.puddle }, scene, camera, renderer, seeing, sound, triggers, touch, state, world, bike, putBike, updateTiles, trailFx, save, speak, refit, activities,
     me: () => { const w = activities.standing(); return w ? { ...w, y: activities.walker()?.position.y ?? world.height(w.x, w.z) } : bike; }, month: m => { state.year = m; state.settings.seasons = 'still'; },
     // The game's own bike and finds, there or not. on: a build to be riding, or the one you have.
-    game(on, build = null) { put(on); yardsOut(on); if (on) { camera.fov = FOV0; camera.updateProjectionMatrix(); if (build) state.build = build; bike.onStand = false; refit(); firstFrame = true; hands.cruise = false; } else { skiing.stop(); for (let i = 0; i < 4 && activities.busy(); i++) if (!activities.onFoot() || !activities.bring()) activities.quit(); bikeMesh.removeFromParent(); } },   // whatever he was in the middle of (a camp, a round) is packed up, or the next scene starts there
+    game(on, build = null) { put(on); yardsOut(on); if (on) { camera.fov = FOV0; camera.updateProjectionMatrix(); if (build) state.build = build; bike.onStand = false; refit(); firstFrame = true; hands.cruise = false; } else { treeView?.close(); school?.away(); skiing.stop(); for (let i = 0; i < 4 && activities.busy(); i++) if (!activities.onFoot() || !activities.bring()) activities.quit(); bikeMesh.removeFromParent(); } },   // whatever he was in the middle of (a camp, a round) is packed up, or the next scene starts there
     dark: () => 1 - daylight().day, lifts: () => moveChairs(performance.now()), clock: h => { sceneClock = h; skyFresh = true; }, tide: k => { sceneTide = k; }, fire: f => { secondFire = f; }, sun: f => { sunWrong = f; skyFresh = true; }, flakes: k => { snowFalls = k; }, sunset: k => { sunsetIs = k; }, freshSky: () => { skyFresh = true; }, freshFall: () => { fallFresh = true; }, skyIn: s => { skyIn = s; }, bow: k => { skyThings.bowUp = k; }, dry: dryIn, workDone: job => { finishJob(state, job); trailWork.finished(job); }, parts: () => openParts(undefined, true), building: () => workshop.isOpen(), see: k => seeing.wish(k), near: close => { const n = close ? 0.03 : NEAR0; if (camera.near !== n) { camera.near = n; camera.updateProjectionMatrix(); } },
     // Riding as it is in Explore: step moves the bike (riding.js), heard is its sounds, view the camera behind it or in the eyes of the rider on mesh. fresh: straight behind it.
     riding: { step: yourRide, heard: riding.heard, turning: riding.turning, placed: riding.placed, hands, rumble, head: setHead, first: firstPerson, tune: tuneNow,
