@@ -90,5 +90,5 @@ export function steps(D) {
     Q.on(walt, { here: true }); Q.on(dry, { there: true }); Q.on(bea, { there: true }); bea.see(head(dry)); dry.see(head(bea));
     const u = Q.on(S.add(T.umbrella()), { here: true }), h = V(0, 0, 0); S.par((function* () { for (;;) { yield; walt.hand(0, h); u.position.copy(h).y -= 0.06; u.rotation.set(0.1, p.face, 0.14); } })()); return walt;
   }
-  return [{ id: 'road', run: road }, { id: 'shed', run: step('shed') }, { id: 'splash', run: step('splash', teaching(D, [BRAKE])) }, { id: 'fill', run: fill }, { id: 'walt', run: step('walt') }, { id: 'climb', run: climb }, { id: 'three', run: step('three') }, { id: 'down', run: down }];
+  return [{ id: 'road', run: road }, { id: 'shed', run: step('shed') }, { id: 'splash', run: step('splash', teaching(D, [BRAKE])) }, { id: 'fill', run: fill }, { id: 'walt', run: step('walt') }, { id: 'climb', run: climb }, { id: 'three', run: step('three') }, { id: 'feel', run: step('feel') }, { id: 'down', run: down }];
 }

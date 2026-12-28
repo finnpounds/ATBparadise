@@ -122,7 +122,7 @@ function hut(k) {
     room(k, 'hut', 0.95, 2.15, 1.05, 1.88, 2.2, 0xcfa468, z => { for (let i = 0; i < 8; i++) pair(k, 0.5 + i * 0.22, 0.1, z + 0.1, 1.6 + 0.1 * (i % 3), SKIS[i % 7]); });
     k.box(1.4, 0.08, 0.5, WOOD, 1.55, 1.03, 0.2); for (const e of [-1, 1]) k.box(0.1, 0.95, 0.1, CREAM, 1.55 + e * 0.64, 1.46, 0.05); k.box(1.38, 0.11, 0.12, CREAM, 1.55, 1.93, 0.05); k.board('SKIS LENT', 1.55, 0.62, 0.05, 1.15, 0.26, NAVY, CREAM, { tall: 0.14 });
     door(k, m, 0, 0.95, 2.05, NAVY, { trim: CREAM, light: 'hut2' });
-    k.board('SKI HUT', m, 2.85, 0.08, 2.1, 0.55, CREAM, NAVY, { tall: 0.34 }); k.text('ALL SIZES. MOSTLY.', m, 3.42, 0.05, 0.13, CREAM);
+    k.board('SKI SHOP', m, 2.85, 0.08, 2.1, 0.55, CREAM, NAVY, { tall: 0.34 }); k.text('ALL SIZES. MOSTLY.', m, 3.42, 0.05, 0.13, CREAM);
     february(k, m, 4.0, ROSE, CREAM, { side: 1.3 }); round(k, 'hut3', m, 6.35, 0.3, CREAM);
   });
   // The rack against the wall, and a bench beyond the corner.
