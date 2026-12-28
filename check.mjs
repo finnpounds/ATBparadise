@@ -7129,6 +7129,11 @@ if (world.PARKS) {
     expect(reared.has('rear') && reared.has('reared') && reared.top > jump.top + 1 && stomp.has('stomp') && stomp.top > reared.top && stomp.top < 7 && spin.ev.some(e => e.kind === 'land' && e.spins === 1) && spin.top < jump.top + 0.6 && !spin.h.spin, `a horse's jump ${jump.top.toFixed(1)} m, off its hind legs ${reared.top.toFixed(1)}, off a stomp ${stomp.top.toFixed(1)}, with a spin ${spin.top.toFixed(1)}`);
     const { driftAiming } = await import('./src/horse.js'), aimed = (T, x, l2) => { const h = newHorse(0, 0, 0, w), kinds = new Set(); let slip = 0; for (let t = 0; t < T; t += DT) { const X = x(t), a = h.heading, k = Math.hypot(X, 1); for (const e of stepHorse(h, { dx: (Math.sin(a) - Math.cos(a) * X) / k, dz: (Math.cos(a) + Math.sin(a) * X) / k, m: 1, run: true, drift: driftAiming(h, l2(t), X) }, DT, w)) kinds.add(e.kind); slip = Math.max(slip, Math.abs(h.slip)); } return { h, kinds, slip }; };
     const over = aimed(7, t => t > 3 && t < 4.6 ? 1 : 0, t => t > 3), ahead = aimed(5, () => 0, t => t > 2); expect(over.slip > 0.8 && over.kinds.has('boost') && !over.h.drift && !ahead.kinds.has('drift'), `aiming, a horse with L2 held and the stick over goes ${over.slip.toFixed(2)} rad sideways, ends ${over.h.drift ? 'still drifting' : 'straight'}; with the stick ahead it ${ahead.kinds.has('drift') ? 'drifts' : 'does not'}`);
+    // What its tree gives it (Finn, 2026-12-28: "more skills even. cool abilities"): a second flip, floating down, over water at a gallop; and none of it without.
+    const can = (k, W, T, inp) => go(W, T, (t, h) => { h.able = k; return inp(t, h); }), two = t => ({ jump: t > 2 && t < 2.3 || t > 2.5 && t < 2.6 || t > 3 && t < 3.1 }), hold = t => ({ jump: t > 2 && t < 2.3 || t > 2.5 }), A = { air: true }, G = { glide: true }, lake = flat({ surfaceAt: (x, z) => z > 40 ? 'water' : 'grass' });
+    const f1 = can(null, w, 8, two), f2 = can(A, w, 8, two), down = can(null, w, 9, hold), soft = can(G, w, 9, hold), far = r => r.ev.find(e => e.kind === 'land')?.floated ?? 0, dry = can({ water: true }, lake, 9, () => ({})), swam = can(null, lake, 9, () => ({})), slow = can({ water: true }, lake, 14, t => ({ m: t > 9 ? 0.3 : 1, run: t < 9 }));
+    expect(f2.top > f1.top + 1 && f2.ev.filter(e => e.kind === 'flip').length === 2 && f1.ev.filter(e => e.kind === 'flip').length === 1 && soft.has('glide') && far(soft) > 15 && !down.has('glide') && dry.h.z > 120 && !dry.has('splash') && swam.has('splash') && slow.h.water, `a horse's new moves: ${f2.top.toFixed(1)} m with a second flip (${f1.top.toFixed(1)}), ${far(soft).toFixed(0)} m floated on the flat, ${dry.h.z.toFixed(0)} m over the lake (${swam.h.z.toFixed(0)} swum)`);
+    console.log(`Horse's new moves: up ${f2.top.toFixed(1)} m with a second flip (${f1.top.toFixed(1)} with one), floats ${far(soft).toFixed(0)} m from a jump on the flat, over water ${dry.h.speed.toFixed(1)} m/s`);
     const none = go(flat({ surfaceAt: () => 'water' }), 4, t => ({ drift: true, move: true })); expect(!none.has('drift') && !none.has('rear'), 'a horse drifts or rears in the water'); }
   // The rails that were laid, from both ends, at a canter with a held jump 4.5 m before it (Finn, 2026-12-26: "you should be able to grind rails on the horse somehow").
   const { at: spot } = await import('./src/grind.js'), slid = [], poor = [];
@@ -7431,6 +7436,12 @@ if (!process.env.MAP) { // A horse given a sugar cube (Finn, 2026-12-26: "then t
   run(1, 0); const c = L.horseNear(0, 0, 0), before = !!c && !L.isPal(c); L.befriend(c); run(3, 0); run(20, 9);
   const beside = [c.x - b.x, c.z - b.z]; run(6, 0); const stood = [c.x, c.z], at = Math.hypot(c.x - b.x, c.z - b.z); run(5, 0); const still = Math.hypot(c.x - stood[0], c.z - stood[1]);
   expect(before && Math.abs(Math.abs(beside[0]) - 3.4) < 1.2 && Math.abs(beside[1]) < 3 && at < 9 && still < 0.1 && L.isPal(c) && !gone.length, `a horse that is your friend, at 20 mph: ${beside.map(v => v.toFixed(1))} from the bike; ${at.toFixed(1)} m off when you stop, and it moves ${still.toFixed(2)}`);
+  // The flaming steed (Finn, 2026-12-28: "with enough horse progression you should unlock like a flaming steed"): its tree, and the horse itself, whistled for, ridden with, sent home, and as a friend's.
+  { const { TREE, STEED, steedLit } = await import('./src/horsetree.js'), ids = TREE.skills.map(k => k.id), full = { horse: { far: 9000, flips: 6, spins: 4, wall: 92, drift: 458, swum: 92, both: 5, rails: 92, glide: 61, skim: 458, shoes: { a: 1, b: 1, c: 1 } } }, less = (k, v) => steedLit({ horse: { ...full.horse, [k]: v } });
+    expect(ids.length <= 12 && ids.includes(TREE.magic) && TREE.skills.every((k, i) => k.needs.every(o => ids.indexOf(o) > -1 && ids.indexOf(o) < i) && k.got({}).length === 2 && k.got({})[0] === 0) && steedLit(full) && !steedLit({}) && !less('far', 7000) && !less('flips', 5) && !less('wall', 90) && !less('drift', 455) && !less('shoes', { a: 1 }), 'the horse tree: lit too soon, or never');
+    const s = L.whistle({ x: b.x, z: b.z, heading: 0 }), far0 = Math.hypot(s.x - b.x, s.z - b.z); run(8, 0); const near = Math.hypot(s.x - b.x, s.z - b.z), n = L.herds.length, again = L.whistle({ x: b.x, z: b.z, heading: 0 }), sent = L.pack(s, { flipWay: [0, 0], x: b.x, y: 0, z: b.z + 9, vy: 0, slip: 0.5, grounded: true }, { gait: 'gallop', stride: 0, speed: 9 });
+    L.friend('pal', sent, 1 / 30); const his = L.herds.at(-1).beasts[0], there = his !== s && his.g.visible && his.ridden; L.friend('pal', null, 1 / 30); L.away(s); run(1, 0);
+    expect(far0 > 25 && near < 9 && again === s && s.top === STEED.top && there && his.gone && L.herds.length === n + 1 && !L.steed() && !s.g.visible && sent[0] === -1, `the flaming steed whistled for ${far0.toFixed(0)} m off comes to ${near.toFixed(1)} m; a friend's is ${there ? 'there' : 'missing'}`); }
   run(PAL, 0); expect(SUGAR.first > 0 && !L.isPal(c) && gone.length === 1, 'a sugar cube should be a friend for a while, not for good'); }
 // For checks that build what the game draws: three.js for node, and a canvas that draws nothing in place of the browser's.
 async function drawn() {
@@ -9528,7 +9539,7 @@ if (!process.env.MAP) { // The 8:15 (docs/train.md): its table holds what its ch
   let long = 0, high = 0, top = 0, steepest = 0, straight = 0;
   for (const w of [...T.ways, ...T.bends]) {
     const P = w.P, S = w.S, others = [...old.map(p => segs([...p.pts])), ...T.ways.filter(o => o !== w).map(o => segs(o.P.flatMap(p => [p[0], p[1]])))]; long += S.at(-1);
-    for (const [e, x] of [['top', P[0]], ['foot', P.at(-1)]]) if (!others.some(l => near(l, x[0], x[1]) < 4.5)) bad.push(`the ${e} of ${w.n} joins no road`);
+    for (const [e, x] of [['top', P[0]], ['foot', P.at(-1)]]) if (!others.some(l => near(l, x[0], x[1]) < 4.5) && !(e === 'foot' && (world.LIFTS.some(l => Math.hypot(l.from[0] - x[0], l.from[1] - x[1]) < 30) || lines.some(([, half, l]) => near(l, x[0], x[1]) < half + 14)))) bad.push(`the ${e} of ${w.n} joins no road, trail or chair`);
     for (let i = 1; i < P.length; i++) steepest = Math.max(steepest, (P[i - 1][2] - P[i][2]) / (S[i] - S[i - 1]));
     P.forEach(([x, z, y], i) => {
       high = Math.max(high, w.up[i]); const clear = y - flat(x, z);
@@ -9539,11 +9550,11 @@ if (!process.env.MAP) { // The 8:15 (docs/train.md): its table holds what its ch
     { let from = 0; for (let i = 4; i < P.length - 4; i++) { const a = P[i - 4], b = P[i], c = P[i + 4], q = Math.atan2(c[0] - b[0], c[1] - b[1]) - Math.atan2(b[0] - a[0], b[1] - a[1]);
       if (Math.abs(Math.atan2(Math.sin(q), Math.cos(q))) > 12 / 130) from = S[i]; else if (S[i] - from > 61) { bad.push(`${w.n} is straight for more than 200 ft from ${from.toFixed(0)} m`); break; } else straight = Math.max(straight, S[i] - from); } }
     // A seam a board would be thrown by: a step within 2 cm of road, over the whole width of it.
-    for (const d of [-3, -1.5, 0, 1.5, 3]) { let y = null; for (let i = 1; i < P.length - 2; i++) for (let f = 0; f < 1; f += 1 / 150) {
+    for (const d of [-0.8, -0.4, 0, 0.4, 0.8].map(k => k * w.half)) { let y = null; for (let i = 1; i < P.length - 2; i++) for (let f = 0; f < 1; f += 1 / 150) {
       const x = P[i][0] - w.T[i][1] * d + (P[i + 1][0] - w.T[i + 1][1] * d - P[i][0] + w.T[i][1] * d) * f, z = P[i][1] + w.T[i][0] * d + (P[i + 1][1] + w.T[i + 1][0] * d - P[i][1] - w.T[i][0] * d) * f;
       world.feetAt(P[i][2] + 0.3, x, z); const h = height(x, z); if (y !== null && Math.abs(h - y) > 0.03) bad.push(`a step of ${((h - y) * 100).toFixed(0)} cm on ${w.n} at ${S[i].toFixed(0)} m`); y = h;
     } }
-    // Down the middle, slowing for the corners, 45 mph at most.
+    // Down the middle, slowing for the corners, 45 mph at most (on the narrow ones slower round them and looking less far ahead, or it cuts them).
     for (const kind of ['downhill', 'cruiser', 'bike']) {
       const h0 = Math.atan2(P[3][0] - P[1][0], P[3][1] - P[1][1]), bike = kind === 'bike'; world.feetAt(P[1][2] + 0.5, P[1][0], P[1][1]);
       const g = !bike && makeGround(world), b = bike ? createBike(P[1][0], P[1][1], h0, world) : boardAt(g, P[1][0], P[1][1], h0, 4, { board: kind }); if (bike) { b.vx = Math.sin(h0) * 4; b.vz = Math.cos(h0) * 4; }
@@ -9551,8 +9562,8 @@ if (!process.env.MAP) { // The 8:15 (docs/train.md): its table holds what its ch
       for (; t < 220 && at < P.length - 3 && !wrong.length; t += 1 / 60) {
         let m = Infinity; for (let k = Math.max(0, at - 2), to = Math.min(P.length, at + 12); k < to; k++) { const d = Math.hypot(P[k][0] - b.x, P[k][1] - b.z); if (d < m) { m = d; at = k; } }
         const y = bike ? b.y : b.alt, v = Math.hypot(b.vx, b.vz); world.feetAt(y, b.x, b.z); top = Math.max(top, v);
-        let lim = bike ? 14 : 20; for (let k = at; k < Math.min(P.length - 4, at + 30); k += 2) { const a = w.T[k], c = w.T[k + 3], K = Math.abs(a[0] * c[1] - a[1] * c[0]) / 9; lim = Math.min(lim, Math.sqrt(5 / Math.max(K, 0.003) + 1.6 * Math.max(0, S[k] - S[at] - 12))); }
-        const to = P[Math.min(P.length - 1, at + 2 + Math.round(v * 0.35))], want = Math.atan2(to[0] - b.x, to[1] - b.z), dir = bike ? b.heading : b.chi, er = Math.atan2(Math.sin(want - dir), Math.cos(want - dir)), brake = v > lim ? Math.min(1, (v - lim) / 2) : 0;
+        let lim = bike ? 14 : 20; for (let k = at; k < Math.min(P.length - 4, at + 30); k += 2) { const a = w.T[k], c = w.T[k + 3], K = Math.abs(a[0] * c[1] - a[1] * c[0]) / 9; lim = Math.min(lim, Math.sqrt((w.half < 3.5 ? 4 : 5) / Math.max(K, 0.003) + 1.6 * Math.max(0, S[k] - S[at] - 12))); }
+        const to = P[Math.min(P.length - 1, at + (w.half < 3.5 ? 1 : 2) + Math.round(v * (w.half < 3.5 ? 0.24 : 0.35)))], want = Math.atan2(to[0] - b.x, to[1] - b.z), dir = bike ? b.heading : b.chi, er = Math.atan2(Math.sin(want - dir), Math.cos(want - dir)), brake = v > lim ? Math.min(1, (v - lim) / 2) : 0;
         if (bike) { stepBike(b, { pedal: v < lim - 1 ? 0.6 : 0, brake, steer: Math.max(-1, Math.min(1, -er * 2.5)) }, 1 / 60, world); air = b.grounded ? 0 : air + 1 / 60; if (b.hit > 0.5) wrong.push('hits something'); }
         else { step(b, { lean: Math.max(-1, Math.min(1, er * 3.2)), tuck: v < lim - 2 ? 1 : 0, push: v < 3, slide: 0, brake }, 1 / 60, g); air = 0; for (const e of b.events) { if (e.fall) wrong.push(`falls (${e.fall})`); if (e.land?.secs > 0.15) wrong.push('is thrown'); } if (world.blocked(b.x, b.z, b.alt - g.height(b.x, b.z), undefined, 0.22)) wrong.push('hits something'); }
         if (air > 0.3) wrong.push('is thrown'); if (m > 5) wrong.push('goes off it'); if (Math.abs((bike ? b.y : b.alt) - P[at][2]) > 2.5) wrong.push('is not on it');

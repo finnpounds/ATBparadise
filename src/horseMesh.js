@@ -5,7 +5,8 @@
 import { armsRound } from './mountarms.js';
 import { shown, shownBody } from './showing.js';
 import * as THREE from 'three';
-import { horse, coatOf, shaper } from './legendMesh.js';
+import { horse, coatOf, shaper, clock } from './legendMesh.js';
+import { LIGHT } from './sky.js';
 import { HORSES } from './herds.js';
 import { STRIDE, BODY } from './horse.js';
 import { buildRagdoll, poseRagdoll } from './bikeMesh.js';
@@ -18,9 +19,32 @@ const shade = (hex, k) => { const c = new THREE.Color(hex).multiplyScalar(k); re
 // ---- One horse ----
 function looks([, coat, second, look], seed) {
   const dark = shade(coat, 0.8), blot = (x, y, z) => Math.sin(x * 3 + z * 4.1 + seed) + Math.sin(y * 4.7 - z * 2.3 + seed * 1.7) > 0.55, white = 0xf1ece0, points = look === 'blaze' && second < 0x303030;
+  if (look === 'fire') return { fire: true, mane: [second, 0xffc24a], nose: 0x0e0a09, coat: (x, y, z) => (y < 1.02 ? coat : dark), low: () => coat };
   return { mane: look === 'paint' ? [0x2b1a12, 0xe9e2d4] : [second, shade(second, 0.82)], nose: look === 'plain' ? shade(coat, 0.45) : 0x6b5148, blaze: look !== 'plain',
     coat: (x, y, z) => (look === 'paint' && blot(x, y, z) ? second : y < 1.02 ? coat : dark),
     low: (x, y) => (look !== 'plain' && y < -0.24 + 0.1 * (seed % 3) ? white : points || look === 'plain' ? shade(coat, 0.55) : coat) };
+}
+// The flaming steed's (Finn, 2026-12-28: "with enough horse progression you should unlock like a flaming steed"): black, with embers in its legs, and every lock of hair is fire, coloured by how far along it is and
+// eaten away at the tips. All in the one material, so it is still one draw call and casts no light of its own (steedfire.js lights the ground). heat: 0 to 1, low in water.
+export const heat = { value: 1 }; let F = null;
+function fireCoat() {
+  const m = coatOf(0xff4a08), was = m.onBeforeCompile; m.userData.strong.value = 0.7;
+  m.onBeforeCompile = (s, r) => {
+    was(s, r); Object.assign(s.uniforms, LIGHT, { fireHeat: heat });
+    s.vertexShader = 'varying float vFlow; varying vec3 vOn;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvFlow = flow; vOn = position;\n\ttransformed += flow * vec3( 0.07 * sin( auraClock * 11.0 + position.z * 9.0 + position.y * 5.0 ), 0.05 * sin( auraClock * 13.0 + position.z * 7.0 ), 0.05 * sin( auraClock * 9.0 + position.y * 8.0 ) );');
+    s.fragmentShader = 'uniform float fireHeat; varying float vFlow; varying vec3 vOn;\n' + s.fragmentShader.replace('float edge =', `if ( vFlow > 0.001 ) {
+		float lick = sin( vOn.y * 23.0 - auraClock * 15.0 + vOn.x * 17.0 ) * sin( vOn.z * 19.0 + auraClock * 11.0 + vOn.y * 7.0 ), at = vFlow + 0.24 * lick + 0.55 * ( 1.0 - fireHeat );
+		if ( at > 0.86 ) discard;
+		diffuseColor.rgb = vec3( 0.0 );
+		totalEmissiveRadiance += mix( mix( vec3( 1.0, 0.78, 0.3 ), vec3( 1.0, 0.33, 0.03 ), smoothstep( 0.02, 0.42, at ) ), vec3( 0.62, 0.05, 0.01 ), smoothstep( 0.45, 0.86, at ) );
+	} else {
+		float crack = abs( sin( vOn.y * 13.0 + 2.2 * sin( vOn.z * 9.0 + vOn.x * 15.0 ) ) + 0.6 * sin( vOn.z * 17.0 + vOn.y * 6.0 ) );
+		totalEmissiveRadiance += vec3( 1.0, 0.24, 0.02 ) * fireHeat * ( 1.0 - smoothstep( 0.0, 0.16, crack ) ) * ( 1.0 - smoothstep( 0.25, 1.1, vOn.y ) ) * ( 0.7 + 0.3 * sin( auraClock * 3.0 + vOn.y * 5.0 ) );
+	}
+	float edge = ( vFlow > 0.001 ? 0.0 : 1.0 ) *`);
+  };
+  m.customProgramCacheKey = () => 'flamingsteed';
+  return m;
 }
 const skins = new Map(); let M = null;
 // Every part's skin moved into one, each corner held by the part (bone) it was on.
@@ -44,13 +68,13 @@ function oneSkin(a, key) {
     g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(B, 4)); g.setIndex(I); skins.set(key, g);
   }
   for (const m of parts) { m.parent.remove(m); m.geometry.dispose(); }
-  const skin = new THREE.SkinnedMesh(g, M); a.root.add(skin); skin.updateMatrixWorld(true); skin.bind(new THREE.Skeleton(bones)); skin.castShadow = true;
+  const skin = new THREE.SkinnedMesh(g, parts[0].material); a.root.add(skin); skin.updateMatrixWorld(true); skin.bind(new THREE.Skeleton(bones)); skin.castShadow = true;
   skin.boundingSphere = new THREE.Sphere(V(0, 1.2, 0), 2.3); skin.boundingBox = new THREE.Box3(V(-1.6, -0.5, -2.2), V(1.6, 3.2, 2.2));
   return skin;
 }
 export function buildHorse(breed, seed = 0, k = 1) {
   if (!M) { M = coatOf(0); M.userData.strong.value = 0; }
-  const kind = seed % 3, a = horse(M, looks(HORSES[breed] ?? HORSES.bay, kind), breed === 'garron' || breed === 'haflinger');
+  const kind = seed % 3, a = horse(breed === 'flame' ? F ??= fireCoat() : M, looks(HORSES[breed] ?? HORSES.bay, kind), breed === 'garron' || breed === 'haflinger');
   a.skin = oneSkin(a, `${breed}${kind}`); a.k = (a.scale === 1.16 ? 1.0 : 1.04) * k; a.root.scale.setScalar(a.k);
   // Each leg's two bones as they stand, for bending them: how long, and which way they point (in the plane it walks in).
   const hoof = 0.085; a.legs.forEach((l, i) => {
