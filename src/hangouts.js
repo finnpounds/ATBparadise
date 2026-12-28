@@ -72,6 +72,12 @@ TABLES.slice(1).forEach((t, i) => {
   HUBS.push({ id: `porch${i}`, name: t.name, kind: 'porch', x: t.x, z: t.z, fire: null, stands, bikes: bikeSpots(t.x, t.z, 4, 8, 4, i * 0.9), day: 2, night: 1 });
 });
 
+// Whether (x, z) is on one of hub h's log benches, or closer to one than `room`.
+export const onLog = (h, x, z, room = 0) => (h.logs ?? []).some(([lx, lz, a]) => {
+  const dx = x - lx, dz = z - lz;
+  return Math.abs(dx * Math.sin(a) + dz * Math.cos(a)) < 1 + room && Math.abs(dx * Math.cos(a) - dz * Math.sin(a)) < 0.35 + room;
+});
+
 // Fires and lean-tos in the woods: five a map, a little way off a dirt trail under the trees, on ground level enough to stand
 // round a fire, far from town, the campsites and each other. Own dice; nothing about them is solid.
 const WOODS_NAMES = ['Hemlock Fire', 'The Lean-to', 'Birch Ring', 'Owl Hollow', 'Pine Knot Fire', 'The Root Cellar', 'Mossy Ring', 'Laurel Lean-to'];
@@ -114,14 +120,10 @@ export const WOODS = [];
 export function beside(h, folk, from) {
   const spots = h.fire ? ring(...h.fire, 1.9, 48)
     : h.stands.flatMap(([x, z, a]) => [-1, 1].map(s => [x + Math.cos(a) * 0.95 * s, z - Math.sin(a) * 0.95 * s, a]));
-  const onLog = (x, z) => (h.logs ?? []).some(([lx, lz, a]) => {
-    const dx = x - lx, dz = z - lz;
-    return Math.abs(dx * Math.sin(a) + dz * Math.cos(a)) < 1 && Math.abs(dx * Math.cos(a) - dz * Math.sin(a)) < 0.35;
-  });
   let best = null, score = Infinity;
   for (const s of spots) {
     const [x, z] = s;
-    if (!open(x, z) || onLog(x, z) || h.stands.some(([sx, sz]) => Math.hypot(sx - x, sz - z) < 0.85)) continue;
+    if (!open(x, z) || onLog(h, x, z) || h.stands.some(([sx, sz]) => Math.hypot(sx - x, sz - z) < 0.85)) continue;
     const near = folk.map(([fx, fz]) => Math.hypot(fx - x, fz - z)).sort((a, b) => a - b), d = (near[0] ?? 0) + (near[1] ?? 0) * 0.5 + Math.hypot(from[0] - x, from[1] - z) * 0.2;
     if (d < score) { score = d; best = s; }
   }
