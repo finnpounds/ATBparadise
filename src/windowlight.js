@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import * as world from './world.js';
 import { createSpill } from './spill.js';
+import { createSmallLights } from './hygge.js';
 
 // The light a building's ground floor lays on the street (spill.js): a patch for every window and door, out past whatever porch it looks over (a floor marked
 // `open`, the station's platform, has it from the wall). Its colour and how bright it is are read off the window itself, so dusk, shutting time and whatever the story does to a window need nothing more.
@@ -32,9 +33,9 @@ export function townSpill(b, foot, panes, live = () => 1) {
   Object.defineProperty(list, 'stamp', { get: () => live() ? 1 : 0 });
   g.userData.spill = list; return g;
 }
-const GOLD = [1, 0.4, 0.085];                                // MODES.lit (homeMesh.js) by AMBER: the same lamp behind every window
+export const GOLD = [1, 0.44, 0.09];                         // the same lamp behind every window, and by every door, a candle's yellow (hygge.js)
 export function lampSpill(points) {
-  return points.map(([x, z]) => { const g = new THREE.Object3D(); g.position.set(x, world.height(x, z, false), z); g.updateMatrixWorld(true); g.userData.spill = Object.assign([{ at: [0, 0], r: 5, gain: 0.2, color: GOLD, on: 1 }], { stamp: 0 }); return g; });
+  return points.map(([x, z]) => { const g = new THREE.Object3D(); g.position.set(x, world.height(x, z, false), z); g.updateMatrixWorld(true); g.userData.spill = Object.assign([{ at: [0, 0], r: 4.2, gain: 0.26, color: GOLD, on: 1 }], { stamp: 0 }); return g; });
 }
 
 // The windows Square Taper's shader paints, { at, w, n: the way it looks, dice } (squareMesh.js), and its shopfronts (shop: how many panes).
@@ -45,10 +46,22 @@ export function citySpill(panes, foot) {
 }
 
 // groups: everything with `userData.spill`, or with windows made by Kit (homeMesh.js).
-export function createWindowLight(groups) {
+// Lamps by the doors of houses, as small lights (hygge.js), and the pool each lays on the ground.
+function byDoors(groups) {
+  const out = [], v = new THREE.Vector3();
+  for (const g of groups) { const list = []; for (const l of g.userData.lamps ?? []) { if (!l.at || l.at.y > 3) continue; g.updateMatrixWorld(true); g.localToWorld(v.copy(l.at)); out.push({ x: v.x, y: v.y + 0.1, z: v.z, r: 0.9 }); list.push({ at: [l.at.x, l.at.z + 0.7], r: 2.3, gain: 0.22, color: GOLD, on: 1 }); }
+    if (list.length) { const was = g.userData.spill ?? [], all = [...was, ...list]; Object.defineProperty(all, 'stamp', { get: () => was.stamp ?? 0 }); g.userData.spill = all; } }
+  return out;
+}
+// glints: small lights that towns hand over, { x, y, z, r, k, jar, pool: how far it lights the ground }.
+export function createWindowLight(groups, glints = []) {
   for (const g of groups) if (!g.userData.spill && g.userData.windows?.length) g.userData.spill = spillOf(g);
+  const small = createSmallLights([...glints, ...byDoors(groups.filter(g => g.userData.b))]);
+  groups = [...groups, ...glints.filter(q => q.pool).map(q => { const g = new THREE.Object3D(); g.position.set(q.x, q.ground ?? q.y, q.z); g.updateMatrixWorld(true); g.userData.spill = Object.assign([{ at: [0, 0], r: q.pool, gain: 0.3, color: GOLD, on: 1 }], { stamp: 0 }); return g; })];
   const tiles = new Map(), T = 24, key = (i, j) => i * 8192 + j;
   for (const b of world.BUILDINGS) if (!b.city) for (let i = Math.floor((b.x - b.w / 2) / T); i <= Math.floor((b.x + b.w / 2) / T); i++) for (let j = Math.floor((b.z - b.d / 2) / T); j <= Math.floor((b.z + b.d / 2) / T); j++) { const k = key(i, j); tiles.has(k) ? tiles.get(k).push(b) : tiles.set(k, [b]); }
   const wall = (x, z, g) => (tiles.get(key(Math.floor(x / T), Math.floor(z / T))) ?? []).some(b => b !== g.userData.b && Math.abs(x - b.x) < b.w / 2 && Math.abs(z - b.z) < b.d / 2) || world.CITY?.kindAt(x, z) === 7;      // 7: HOUSE (city.js)
-  return createSpill({ groups, top: topOf, wall, lift: 0.045, from: [0.27, 0.6] });
+  const spill = createSpill({ groups, top: topOf, wall, lift: 0.045, from: [0.27, 0.6] }), frame = spill.frame;
+  spill.small = small; spill.frame = (night, snow, wet, eye, fog) => { frame(night, snow, wet, eye, fog); small.frame(night, fog); };
+  return spill;
 }

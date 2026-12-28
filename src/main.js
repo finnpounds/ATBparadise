@@ -179,6 +179,7 @@ import { layBrass } from './brass.js';
 import { layMotels, motelAt, MOTELS, SHOWER_PRICE } from './motels.js';
 import { createMotelLooks } from './motelMesh.js';
 import { createWindowLight } from './windowlight.js';
+import { seasonOf as hyggeSeason } from './hygge.js';
 import { biomeAt, biomeOf, groundAt, strataAt, HOME } from './biomes.js';
 import { sandstone } from './slickrock.js';
 import { freshWind, stepWind, windAt, exposure, fromWord, blowing } from './wind.js';
@@ -221,6 +222,7 @@ import { layShots } from './shotspots.js';
 import { layBeach } from './beachspots.js';
 import { layCamps } from './campspots.js';
 import { MODERN, layModern, modernWays } from './modern.js';
+import { layArt, ART } from './art.js';
 import { createKenMode } from './kenmode.js';
 import { layTopRoads, topWays, TOP } from './toproads.js';
 import * as boxes from './boxes.js';
@@ -228,6 +230,7 @@ import { createBoxMesh } from './boxMesh.js';
 import { layHikes, treads, HIKES } from './hikes.js';
 import { createHikes, saysHow } from './hikeMesh.js';
 import { createHiking } from './hiking.js';
+import { layGardens, gardenWays, GARDENS } from './gardens.js';
 import { layWays, wayTreads, createWays, SHORT, IN_STORY } from './ways.js';
 import { createWayBoards } from './wayMesh.js';
 import { layOut } from './outPlaces.js';
@@ -355,6 +358,8 @@ layShots(world, venues, SECOND && !BARE);   // and what there is to shoot at the
 layBeach(world, SECOND && !BARE);   // and the best of the rope swings is a swimming beach, with a dock (beachspots.js)
 layCamps(world, SECOND && !BARE);   // and each camp has one thing somebody built there (campspots.js)
 layModern(world, SECOND && !IN_STORY);   // and the glass houses, umbrellas, waterworks and turf houses, each by what it is for, on what ground is still open (modern.js)
+layGardens(world, SECOND && !BARE);   // and the gardens (gardens.js)
+layArt(world, SECOND && !IN_STORY);   // and the sculptures, out in the country and seen from the trails (art.js)
 if (SECOND) boxes.fill(boxes.BOXES.filter(b => !b.lock));   // (no locked ones in a told story or Story mode, which have no favors to earn a key by)
 dress(state);            // and what lies in them is what a story has by now (loot.js)
 world.openLawns();       // and a city's lawns, paved till now so that nothing was put on them, are grass (city.js)
@@ -460,7 +465,7 @@ const SKY_NIGHT = new THREE.Color(0x0a1124), SKY_DUSK = new THREE.Color(0xa07f98
 const HEMI_DAY = new THREE.Color(0xd3e1ff), HEMI_NIGHT = new THREE.Color(0x7d8fc4), GROUND_DAY = new THREE.Color(0x7d7a62), GROUND_NIGHT = new THREE.Color(0x1d2530);
 const SUN_DAY = new THREE.Color(0xffedc8), SUN_LOW = new THREE.Color(0xffb070), MOON = new THREE.Color(0x9fb4ff);
 const FLASH = new THREE.Color(0xd8d4ff), NOON = new THREE.Vector3(50, 80, 30), MOON_AT = new THREE.Vector3(-60, 45, -80), sunLight = new THREE.Color();
-let movingWater = null, mirrors = null, meadow = null, nearTrees = null;   // made below: the first with the water, the grass with the ground, the last with the trees
+let movingWater = null, plainly = null, mirrors = null, meadow = null, nearTrees = null;   // made below: the first with the water, the grass with the ground, the last with the trees
 const skyThings = createSky(scene, { thunder: (delay, near) => sound.thunder(delay, near) }), sunDir = new THREE.Vector3(), moonDir = MOON_AT.clone().normalize();
 // The bike's light: a spot from the lamp's lens (bikeMesh's userData.beam), aimed to meet the ground about
 // a dozen metres ahead (further from a headlamp, which sits higher). Its strength grows with the lamp's
@@ -516,6 +521,7 @@ function tideNow(dt) {
   if (k < 0.45 && tideWas >= 0.45) toast('The tide is coming in: the sandbars are going under. The bridges and the canoes stay.', 5);
   tideWas = k;
 }
+const artSky = {};
 let nightNow = 0;                      // how dark it is, 0 to 1, for the metro's lamps
 let partyNow = false;                  // a party at the bar (hubFrame)
 const atParty = () => partyNow && Math.hypot(world.BAR.yard[0] - bike.x, world.BAR.yard[1] - bike.z) < 200;
@@ -722,9 +728,11 @@ function skyNow(dt, going) {
     wornLamp.target.position.copy(lampPos).addScaledVector(lookDir, 10);
   }
   for (const o of bikeMesh.userData.headLenses ?? []) o.material.color.setHex(wornOn ? worn.tint : 0xdfe3e8);
+  hyggeSeason(state.year);
   for (const t of townLights) t.light(night, state.clock);
   window.parks?.see(camera);
   nightNow = night;
+  Object.assign(artSky, { low: smooth(0.5, 0.2, elev) * smooth(-0.12, 0, elev) * (1 - cover) * (1 - fogAmt) * (1 - shower), dusk: dusk * smooth(0.3, 0.02, elev), rain: shower, wet: Math.max(shower, state.weather.wet || 0) * (year.snowing ? 0 : 1), moon: phase ?? 0.5, sky: scene.background });
   piles?.frame((x, z) => look.at(x, z).snow, camera.position);
   houses?.frame(night, (x, z) => look.at(x, z).snow, camera.position);
   ourTown?.frame(night, sceneClock ?? state.clock, (x, z) => look.at(x, z).snow, camera.position, performance.now() / 1000, (x, z) => look.at(x, z), state.weather.wet || 0, scene.fog);
@@ -832,17 +840,20 @@ const LITTER = new THREE.Color(0x7d5a36), MOSS = new THREE.Color(0x5d7a3c), LEDG
 // and brown while dormant. Leaf litter: fresh and bright once the leaves come down, dark and matted in spring,
 // dull under a summer canopy. Snow lies white on the open ground, packed and greyer on trails, grey slush on
 // roads; it comes and goes in patches. Mud season darkens the dirt.
-const GRASS = { summer: new THREE.Color(0x5f9a42), autumn: new THREE.Color(world.SURFACES.grass.color), spring: new THREE.Color(0x86b552), dormant: new THREE.Color(0x9a8f62) };
+const GRASS = { summer: new THREE.Color(0x5f9a42), autumn: new THREE.Color(world.SURFACES.grass.color), spring: new THREE.Color(0x86b552), parched: new THREE.Color(0xc4ab62), dormant: new THREE.Color(0x9a8f62) };
 const OLD_LITTER = new THREE.Color(0x5e4630), SHADE_LITTER = new THREE.Color(0x6a5a38);
 const SNOW = new THREE.Color(0xe2e8ef), PACKED = new THREE.Color(0xc9d0d8), SLUSH = new THREE.Color(0x9a9ea4);
 const SNOW_ON = { grass: [SNOW, 1], dirt: [PACKED, 0.85], gravel: [PACKED, 0.8], mud: [PACKED, 0.85], rock: [SNOW, 0.7], road: [SLUSH, 0.2], ice: [SNOW, 0.12], water: [SNOW, 0], sand: [SNOW, 0.95], wetsand: [SNOW, 0] };
 // Where the winter crews have been (plows.js): gravel shows through on a plowed road, and the ground through what is left on a
 // groomed trail, cut out between low banks.
 const KEPT_ON = { gravel: [PACKED, 0.25], trail: [PACKED, 0.4] };
+const PARCHED = BARE && MAP_ID === 'bridges';      // Old Chainstay in Story mode, where it hasn't rained since April (docs/story-mode.md)
+const OWN = PARCHED ? 0.2 : 1;      // how much of a country's own grass shows (biomes.js): parched, it is all one straw
 const cellColor = new THREE.Color(), bioGrass = new THREE.Color(), bioFloor = new THREE.Color(), bioGround = new THREE.Color();
 function groundLook(look) {
   for (const L of look.all) {
     L.grass = new THREE.Color().copy(GRASS.summer).lerp(GRASS.autumn, L.turn).lerp(GRASS.dormant, 1 - L.leaves).lerp(GRASS.spring, L.fresh * L.leaves);
+    if (PARCHED) L.grass.lerp(GRASS.parched, 0.72);
     L.litter = new THREE.Color().copy(SHADE_LITTER).lerp(LITTER, Math.max(L.turn, 1 - L.leaves)).lerp(OLD_LITTER, L.fresh * 0.7);
   }
 }
@@ -851,7 +862,7 @@ seasonals.push(groundLook);
 
 // How far (x, z) is from the edge of the nearest road or gravel road, and of the nearest trail (groundlook.js).
 const DITCH = new THREE.Color(0x4f3d2b);
-const gapsAt = createGaps([...world.PATHS, ...treads(), ...wayTreads(), ...hobbyWays(), ...halfStepWays(), ...topWays(), ...modernWays()]), GAPS = {};
+const gapsAt = createGaps([...world.PATHS, ...treads(), ...wayTreads(), ...hobbyWays(), ...halfStepWays(), ...topWays(), ...modernWays(), ...gardenWays()]), GAPS = {};
 const roadGap = (x, z) => { gapsAt(x, z, GAPS); return Math.min(GAPS.road, GAPS.gravel); };
 const trailGap = (x, z) => { gapsAt(x, z, GAPS); return Math.min(GAPS.trail, GAPS.rock); };
 // Rock in layers (biomes.js `strata`): `tone` is what shows at a spot, and slickrock wears it faintly. A line carved in it (world.js carveRock)
@@ -879,7 +890,7 @@ function landTint(x, z, y, out) {
     const open = !world.woodsAt(x, z);
     out.copy(open ? L.grass : L.litter);
     const own = open ? bio?.grass : bio?.floor;
-    if (own != null) out.lerp(farTint.setHex(own), m);
+    if (own != null) out.lerp(farTint.setHex(own), open ? m * OWN : m);
   } else {
     out.copy(palette[name]);
     if (bio && bio[name] != null) out.lerp(farTint.setHex(bio[name]), much);
@@ -915,12 +926,12 @@ function* tileSteps(tx, tz, cell) {
     const [bio, much] = groundAt(x, z, pos.getY(i));
     if (bio) {
       const m = much * (0.9 - 0.25 * (1 - L.leaves));
-      if (bio.grass != null) grass = bioGrass.setHex(bio.grass).lerp(L.grass, 1 - m);
+      if (bio.grass != null) grass = bioGrass.setHex(bio.grass).lerp(L.grass, 1 - m * OWN);
       if (bio.floor != null) floor = bioFloor.setHex(bio.floor).lerp(floor, 1 - m * 0.9);
     }
     const drift = Math.max(0, Math.min(1, Math.max(L.snow, world.capAt(x, z)) * 1.6 - 0.6 * speckle(x * 0.21, z * 0.19)));   // patchy as it comes and goes
     for (const ox of [-d, d]) for (const oz of [-d, d]) {
-      const on = world.surfaceAt(x + ox, z + oz), name = world.TIDE && on === 'water' ? 'wetsand' : on;   // the tide leaves the sea floor bare
+      const on = world.surfaceAt(x + ox, z + oz), name = world.TIDE && on === 'water' ? 'wetsand' : world.lakeBed(x + ox, z + oz) ? 'dirt' : on;   // the tide leaves the sea floor bare
       cellColor.copy(name === 'grass' ? (world.openAt(x + ox, z + oz) ? grass : floor) : palette[name]);
       if (name === 'road' && world.PLAZAS.length && world.pavedAt(x + ox, z + oz)) cellColor.setHex(PAVING);
       if (bio && name !== 'grass' && bio[name] != null) cellColor.lerp(bioGround.setHex(bio[name]), much);   // a biome's own sand, lava or cinder (Volcano Isle)
@@ -982,7 +993,7 @@ function* nearSteps(tx, tz) {
       const x = tx + i, z = tz + j, k = at(i, j);
       high[k] = world.height(x, z, false);   // the ground, under any bridge deck
       if (Math.min(i, j) < -1 || Math.max(i, j) > n + 1) continue;
-      const on = world.surfaceAt(x, z), name = world.TIDE && on === 'water' ? 'wetsand' : on, g = gaps[k] = gapsAt(x, z);   // the tide leaves the sea floor bare
+      const on = world.surfaceAt(x, z), name = world.TIDE && on === 'water' ? 'wetsand' : world.lakeBed(x, z) ? 'dirt' : on, g = gaps[k] = gapsAt(x, z);   // the tide leaves the sea floor bare
       what[k] = name;
       const rim = !lies(name, g) && Math.min(g.road, g.gravel, g.trail), past = rim > -1.2 && rim < 3 ? besideAt(x, z, name) : null;
       if (past) what[k] = past;
@@ -1025,7 +1036,7 @@ function* nearSteps(tx, tz) {
       const m = much * (0.9 - 0.25 * (1 - L.leaves));
       sum.copy(speckle(x * 0.31, z * 0.27) > 0.82 ? MOSS : L.litter); hue.copy(L.grass);
       if (bio?.floor != null) sum.lerp(bioFloor.setHex(bio.floor), m * 0.9);
-      if (bio?.grass != null) hue.lerp(bioGrass.setHex(bio.grass), m);
+      if (bio?.grass != null) hue.lerp(bioGrass.setHex(bio.grass), m * OWN);
       if (drift > 0) { sum.lerp(SNOW, drift); hue.lerp(SNOW, drift); }
       // A road's edge (Finn, 2026-12-20: "a clear edge to it could be kind of cool"): beside a road or a gravel road the grass dips
       // into a shallow ditch. Looks only: the bike rides world.height, 20 cm over its bottom. In winter the plow has filled it: a low
@@ -1182,6 +1193,7 @@ function retile(x, z, r) {
   for (const B of world.BOGS) for (let u = B.d / 2 - B.w / 2; u <= B.w / 2 - B.d / 2 + 4; u += 4) keep.push([B.x + Math.sin(B.a ?? 0) * u, B.z + Math.cos(B.a ?? 0) * u, B.d / 2 + 2]);   // the cranberry beds
   for (const F of FIELDS) for (let u = -F.c.hx; u <= F.c.hx; u += 6) for (let v = -F.c.hz; v <= F.c.hz; v += 5) keep.push([...toWorld(F, u, v), 5]);   // the paintball fields are mown
   keep.push(...world.MOWN);
+  keep.push(...ART.mown);
   meadow = createMeadow(scene, { keep, gap: (x, z) => Math.min(roadGap(x, z), trailGap(x, z)), tint: landTint });
 }
 
@@ -1200,6 +1212,7 @@ function retile(x, z, r) {
   }
   movingWater = createMovingWater(scene);
   movingWater.freeze();
+  plainly = renderer.render.bind(renderer);   // with no pond's picture drawn first: for the mirrors (artMirror.js)
   mirrors = reflections(renderer, scene, camera, waterSheets, mat, () => state.settings.reflections !== false, () => farLand, [hemi, sun, headlamp, wornLamp], world.height, world.BUILDINGS);   // ponds mirror their shores (looks.js)
   for (const light of [hemi, sun, headlamp, wornLamp]) light.layers.enable(MIRROR);   // three lights only what a camera's layers see
 }
@@ -1365,7 +1378,7 @@ let fellTreeMesh = () => false;   // set in the block below: a tree felled with 
   });
   mirrored();
   nearTrees = createNearTrees(scene, sets);
-  scene.onBeforeRender = (r, s, cam) => { trees.frame(camera); if (cam === camera) nearTrees.frame(camera); };   // as it is drawn, wherever the camera has been put
+  scene.onBeforeRender = (r, s, cam) => { const by = cam.userData.gathers ? cam : camera; trees.frame(by); if (cam === by) nearTrees.frame(by); };   // as it is drawn, wherever the camera has been put
   seasonals.push(function* (look) { yield* dress(look); nearTrees.refresh(); });
   farLand = createFarLand(scene, { sets, landTint, water: skyThings.water, ice: palette.ice.clone().lerp(SNOW, 0.12) });
   crags = createCrags(scene, world.CRAGS);
@@ -3386,6 +3399,14 @@ if (hobbyTowns) window.hobbyTowns = hobbyTowns;
 // The concrete, glass and turf buildings, and who lives in one (modernLife.js).
 const modern = MODERN.list.length ? (await import('./modernLife.js')).createModernLife({ scene, activities, mirror: MIRROR, folk: !SECOND, daynight: () => !!state.settings?.daynight, say: (name, words) => toast(`${name}: “${words}”`, 1.6 + words.length * 0.05), me: () => activities.walker()?.position ?? { x: bike.x, y: bike.y, z: bike.z } }) : null;
 if (modern) window.modern = Object.assign(modern, { MODERN });
+// How much sun there is to throw about, and which way it comes: none by night or under cloud.
+const mirrorSun = new THREE.Color(), mirrorLight = () => { const up = Math.max(0, Math.min(1, sunDir.y * 12)), strong = up * Math.min(1, sun.intensity / 2) ** 2; mirrorSun.copy(sun.color).multiplyScalar(strong * 2); return { dir: sunDir.toArray(), moonDir: moonDir.toArray(), strong, ...artSky }; };
+// The sculptures, who makes them and who comes to look (artMesh.js, artFolk.js).
+const sculpture = ART.all.length ? (await import('./artFolk.js')).createArt({ scene, state,
+  mirror: { camera, renderer, render: plainly, lights: [hemi, sun, headlamp, wornLamp], water: waterSheets, sky: skyThings.group, sun: () => ({ dir: sunDir, color: mirrorSun }), on: () => state.settings.reflections !== false },
+  sound, layer: MIRROR, toast: (...a) => toast(...a), earn: (...a) => earn(...a), save: () => save(), sit: s => activities.seat(s), story: SECOND,
+  me: () => activities.walker()?.position ?? bike, sat: () => activities.sat(), ice: (x, z) => { const i = world.waterAt(x, z); return i >= 0 && world.iced(i); } }) : null;
+if (sculpture) { activities.seats.push(...ART.all.flatMap(o => o.seats)); window.sculpture = sculpture; }
 // The short cuts people have worn, yours once you have been down one, and their boards (ways.js).
 const shortCuts = SHORT.length ? createWays({ state, sound, toast: (...a) => toast(...a), earn: (...a) => earn(...a), save: () => save() }) : null, wayBoards = shortCuts && createWayBoards({ scene, world, ways: shortCuts });
 if (shortCuts) window.shortCuts = { ways: shortCuts, SHORT, wayBoards };
@@ -3545,6 +3566,10 @@ const shopDog = createDog({ scene, world, bike, state, sound, camera, earn: (...
 window.pondlife = pondlife; window.shopDog = shopDog;
 // Boats with engines (motoring.js): their docks are laid here, after everything that looks for a place by the water has found its own. Driving one has a frame of its own (motorFrame).
 if (!SECOND || BARE && MAP_ID === 'bridges') layMarinas();      // not in the told stories, written without them; in Story mode only where the fishing town is
+// And there it is a dry July: the lake it stands in goes down as the story says (host.lake: metres).
+const parched = PARCHED ? world.dryLake('Big Lake') : -1;
+function lakeTo(drop) { if (parched < 0) return; world.setLake(drop); waterSheets[parched].position.y = world.WATERS[parched].y - SURFACE; movingWater.sink(parched, drop); }
+if (parched >= 0) { retile(517, -725, 260); lakeTo(0); }
 // Last Chair, the ski town on Wrenchberg (lastchair.js): laid here too, with nothing after it that looks for open ground. In Explore and in Story mode.
 const lastChair = (!SECOND || BARE) && layLastChair() ? (await import('./lastchairTown.js')).createLastChair({ scene, state, bike, sound, mirror: MIRROR, toast: (...a) => toast(...a), activities: () => activities, talkCard: (...a) => talkCard(...a), save: () => save(), story: SECOND,
   answer: (name, words, at) => answer(name, name, `“${words}”`, 11, at, false, { spoken: true }), skis: () => !SECOND && skiing.season(bike.x, bike.z) ? () => { if (!activities.standing() || activities.bring()) skisOn(); } : null, shop: () => SECOND ? null : { first: !hasSkis(state), go: () => skiCounter() },
@@ -3554,12 +3579,16 @@ const motoring = createMotoring({ scene, camera, bike, state, sound, activities,
   setFov: (to, k = 1) => { if (Math.abs(camera.fov - to) > 0.02) { camera.fov += (to - camera.fov) * Math.min(1, k); camera.updateProjectionMatrix(); } }, bikeMesh: () => bikeMesh, poseBike: (m, b) => poseBike(m, b, false, 0.02), sails: () => boating.fleet(), air: activities.smoke, land: () => { firstFrame = true; } });
 motoring.begins(takeMotor);
 window.motoring = motoring;
+if (parched >= 0) motoring.strand(q => world.lakeBed(q.x, q.z), world.bedAt);
 // Old Chainstay's fishing town (slackline.js), laid with the marinas: run through the same hooks as Homespoke's cozy places.
 if (SLACK.on) cozy = window.slack = (await import('./slackfolk.js')).createSlack({ scene, camera, bike, state, sound, activities, water: swimHoles, day: () => daylight(), snowLies: () => year.snow ?? 0, toast: (...a) => toast(...a), speak: (n, words) => talkCard(n, words), earn: (...a) => earn(...a), save: () => save(),
   pad: () => padSeen, touch: () => touch.active, rumble: k => rumble(padNow, k, k * 0.6, 160), done: () => { photo.cut(); firstFrame = true; } });
 // Half Step Square on the same island (halfstepfolk.js): the same hooks again, asked first; it has nothing that takes the frame, so on(), frame() and the rest stay the fishing town's.
 if (HALF.on) { const slack = cozy, sq = window.halfstep = (await import('./halfstepfolk.js')).createHalfStep({ scene, camera, bike, state, sound, activities, mirror: MIRROR, day: () => daylight(), snowLies: () => year.snow ?? 0, toast: (...a) => toast(...a), speak: (n, words) => talkCard(n, words), earn: (...a) => earn(...a), save: () => save() });
   cozy = Object.assign(Object.create(slack), { here: (x, z) => [...sq.here(x, z), ...slack.here(x, z)], marks: () => [...slack.marks(), ...sq.marks()], world(dt, now) { slack.world(dt, now); sq.world(dt); } }); }
+// The gardens (gardensMesh.js), in Explore and in Story mode.
+const gardens = Object.values(GARDENS).some(Boolean) ? (await import('./gardensMesh.js')).createGardens({ scene, camera, bike, state, sound, activities, story: SECOND, mirror: MIRROR, day: () => daylight(), look: (x, z) => look.at(x, z), speak: (n, words) => talkCard(n, words), earn: (...a) => earn(...a), save: () => save() }) : null;
+if (gardens) { window.gardens = gardens; ROOFS.push(...gardens.roofs()); }
 function smallLife(dt, now) {
   const { h, day } = daylight();
   pondlife.frame(dt, { t: year.life, h, dark: 1 - day, rain: falling, frozen: lookHere.frozen, lamp: headlamp.visible || wornLamp.visible });
@@ -3599,8 +3628,8 @@ riders.about(() => {
 const hangouts = createHangouts(riders), hubLooks = createHubLooks({ scene, world, HUBS, WOODS, ground: bareAt, more: [...ourTown?.fires ?? [], ...lastChair?.fires ?? []] });
 const motelLooks = createMotelLooks({ scene, MOTELS, ground: bareAt });
 // The light every lit window lays on the street, but Homespoke's own houses', which lay theirs themselves (windowlight.js).
-windowLight = createWindowLight([...townLights.flatMap(t => t.spills ?? []), ...(houses?.all ?? []).map(a => Object.assign(a.g, { userData: Object.assign(a.g.userData, { b: a.b }) })), ...motelLooks.spills, ...lastChair?.groups ?? [], ...hobbyTowns?.spills() ?? [], ...modern?.spills() ?? []]);
-scene.add(windowLight.group); window.windowLight = windowLight;
+windowLight = createWindowLight([...townLights.flatMap(t => t.spills ?? []), ...(houses?.all ?? []).map(a => Object.assign(a.g, { userData: Object.assign(a.g.userData, { b: a.b }) })), ...motelLooks.spills, ...lastChair?.groups ?? [], ...hobbyTowns?.spills() ?? [], ...modern?.spills() ?? []], [...townLights, ...harbour].flatMap(t => t.glints ?? []));
+scene.add(windowLight.group, windowLight.small.group); window.windowLight = windowLight;
 const rounds = window.riderRounds = createRounds(riders, { poses, hour: () => goingHour(), on: () => !SECOND && !learning(state) });      // Kai at dawn on a hill, June at the café by seven (rounds.js)
 let hourWas = null;
 function hubFrame(dt, now) {
@@ -3625,7 +3654,7 @@ function hubFrame(dt, now) {
 let secondFire = null;   // a fire the story Second Best Day Ever has lit (second/day.js): [x, y, z, how high it burns]
 function firesNow() {
   const t = performance.now() / 1000;
-  hubLooks.frame(t, { dark: 1 - daylight().day, on: partyNow, beat: beat(t), from: camera.position, own: secondFire ?? activities.fireAt() ?? school?.fire(), lit: id => hangouts.burning(HUBS.find(o => o.id === id), partyNow) });
+  hubLooks.frame(t, { dark: 1 - daylight().day, on: partyNow, beat: beat(t), from: camera.position, own: secondFire ?? activities.fireAt() ?? school?.fire(), lamps: activities.lamps(), lit: id => hangouts.burning(HUBS.find(o => o.id === id), partyNow) });
 }
 // Far off (past about 70 m) a rider riding is one simple mesh in one draw call: two wheels, a frame in its colour, legs,
 // a body in their top's colour and a head, so 28 riders can be out at once. Close up they become a whole bike and rider.
@@ -4646,13 +4675,15 @@ function placeOnFoot(x, z) {
   const tiny = q => put('', q.label, () => smallThing(q)), close = repairs.smallFirst(state, x, z);
   if (close) return tiny(close);
   if (murphHere(x, z)) return put('Murph', 'hears a theory', hearMurph);
-  const cosy = cozy?.here(x, z)[0];
+  const cosy = cozy?.here(x, z)[0] ?? gardens?.here(x, z)[0];
   if (cosy) return { ...put(cosy.name, cosy.say, cosy.go), shop: cosy.shop, shopSay: cosy.shopSay };
   if (HOBBY.top && Math.hypot(HOBBY.top.wall.x - x, HOBBY.top.wall.z - z) < 4 && boardShop(x, z)) return put('The board shop', 'looks at boards and wheels', () => boardCounter());
   const townie = hobbyTowns?.here(x, z)[0];
   if (townie) return put(townie.name, townie.say, townie.go);
   const host = modern?.here(x, z)[0];
   if (host) return put(host.name, host.say, host.go);
+  const piece = sculpture?.here(x, z)[0];
+  if (piece) return put(piece.name, piece.say, piece.go);
   const theirs = bikeAtHand(x, z);
   if (theirs) return put(theirs.whose, 'checks it out', () => checkOut(theirs.build, theirs.whose));
   const G = world.GARAGE;
@@ -5188,7 +5219,7 @@ function fallNow(dt) {
   { const W = state.weather, v = W.raining ? Math.max(rainHeavy(W), W.kind === 'drizzle' ? 0.6 : 0) * rainVeil(W) : 0; shower = fallFresh ? v : shower + (v - shower) * Math.min(1, dt / (skyIn ?? 8)); fallFresh = false; }
   tint(bikeMesh.userData.dyed ?? [], state.dirt || 0, year.snowing ? 0 : falling);   // mud and rain on the clothes
   rain.visible = falling > 0.02 && !year.snowing;
-  snowfall.visible = falling > 0.02 && year.snowing;
+  snowfall.visible = falling > 0.02 && year.snowing && !gardens?.under;
   const c = camera.position, jump = c.distanceTo(fallAt) > 30;   // a jump (fast travel, the train) starts the box afresh
   const dx = jump ? 0 : c.x - fallAt.x, dy = jump ? 0 : c.y - fallAt.y, dz = jump ? 0 : c.z - fallAt.z;
   fallAt.copy(c);
@@ -5662,7 +5693,7 @@ function subtitleFrame(now) {
 function talkCard(name, words) { hush(); speech = { line: lineOf(name, '', words, 9, { passing: true, spoken: true, held: true }) }; sayPiece(); }
 // Somebody's words in a toast ("Dez: “Nice bike.”") are speech too: along the bottom at once if nobody is speaking or only another such
 // was, else let go, since it was only in passing. What is left of it (who hands you what, the button) stays a toast.
-const NAMES = [...ROSTER.map(r => r.name), MATT.name, ...Object.keys(hobbyTowns?.FOLK ?? {})].sort((a, b) => b.length - a.length);
+const NAMES = [...ROSTER.map(r => r.name), MATT.name, ...Object.keys(hobbyTowns?.FOLK ?? {}), ...Object.keys(sculpture?.FOLK ?? {})].sort((a, b) => b.length - a.length);
 function toast(text, seconds = 4) {
   const h = workshop.isOpen() ? null : wordsIn(text, NAMES);
   if (h) {
@@ -5912,7 +5943,9 @@ function mapMarks(full) {
   const H = here();
   const marks = state.known.map(i => ({ x: world.WORKSHOPS[i].x, z: world.WORKSHOPS[i].z, color: '#e8742c', kind: 'shop', label: full && world.WORKSHOPS[i].name }));
   if (cozy) marks.push(...cozy.marks());
+  if (gardens) marks.push(...gardens.marks().filter(m => full ? fog.seen(m.x, m.z) : Math.hypot(m.x - H.x, m.z - H.z) < 250));
   if (hobbyTowns && !SECOND) marks.push(...hobbyTowns.marks());
+  if (sculpture && full && !SECOND) marks.push(...sculpture.marks());
   if (lastChair && full) marks.push(...lastChair.marks());
   for (const s of world.SEGMENTS) {
     marks.push({ x: s.pts[0], z: s.pts[1], color: state.golds.includes(s.name) ? '#f2c531' : s.name in state.best ? '#9ca3af' : '#3b82f6', kind: 'sprint',
@@ -7175,9 +7208,11 @@ function offersHere() {
   if (taught && !taught.again) return { list: [{ ...taught, direct: true }], ask: false };
   const box = v < 2.5 && out && bike.grounded && boxHere();
   if (box && !box.shut && !all.length) return { list: [{ ...box, direct: true }], ask: false };      // you came for it, and once it is open the button is as it was
+  if (slow && gardens) for (const o of gardens.here(bike.x, bike.z)) add(o.label, o.go, { direct: true, where: o.name });
   if (slow && cozy) for (const o of cozy.here(bike.x, bike.z)) add(o.label, o.go, { direct: true, where: o.name });
   if (slow && out && hobbyTowns) for (const o of hobbyTowns.here(bike.x, bike.z)) add(o.label, o.go, { direct: true, where: o.name });
   if (slow && out && modern) for (const o of modern.here(bike.x, bike.z)) add(o.label, o.go, { direct: true, where: o.name });
+  if (slow && out && sculpture) for (const o of sculpture.here(bike.x, bike.z)) add(o.label, o.go, { direct: true, where: o.name });
   if (slow && out && boardShop(bike.x, bike.z)) add('look at boards and wheels', () => boardCounter(), { where: 'The board shop', note: BENCH_NOTE });
   // In a lift's station the lift comes next, over a sprint too; fishing and the like wait until you are out of it.
   const lines = v < 3 ? liftsNear(bike.x, bike.z) : [];
@@ -7431,12 +7466,12 @@ function lendStage() {
     me: () => { const w = activities.standing(); return w ? { ...w, y: activities.walker()?.position.y ?? world.height(w.x, w.z) } : bike; }, month: m => { state.year = m; state.settings.seasons = 'still'; },
     // The game's own bike and finds, there or not. on: a build to be riding, or the one you have.
     game(on, build = null) { put(on); yardsOut(on); if (on) { camera.fov = FOV0; camera.updateProjectionMatrix(); if (build) state.build = build; bike.onStand = false; refit(); firstFrame = true; hands.cruise = false; } else { endCrash(); treeView?.close(); school?.away(); skiing.stop(); if (skating.on()) skating.stop(); for (let i = 0; i < 4 && activities.busy(); i++) if (!activities.onFoot() || !activities.bring()) activities.quit(); bikeMesh.removeFromParent(); goingAbout.away(); if (BARE) for (const g of localMade.values()) g.visible = false; } },   // whatever he was in the middle of (a camp, a round) is packed up, or the next scene starts there
-    fall: kind => { shoved = kind; }, crashed: () => !!crash, onBoard: kind => { if (!activities.standing() || activities.bring()) boardOn(kind); }, warped: () => activities.warpedAt(), dark: () => 1 - daylight().day, lifts: () => moveChairs(performance.now()), clock: h => { sceneClock = h; skyFresh = true; }, tide: k => { sceneTide = k; }, fire: f => { secondFire = f; }, sun: f => { sunWrong = f; skyFresh = true; }, flakes: k => { snowFalls = k; }, sunset: k => { sunsetIs = k; }, freshSky: () => { skyFresh = true; }, freshFall: () => { fallFresh = true; }, skyIn: s => { skyIn = s; }, bow: k => { skyThings.bowUp = k; }, dry: dryIn, workDone: job => { finishJob(state, job); trailWork.finished(job); }, parts: () => openParts(undefined, true), building: () => workshop.isOpen(), see: k => seeing.wish(k), near: close => { const n = close ? 0.03 : NEAR0; if (camera.near !== n) { camera.near = n; camera.updateProjectionMatrix(); } },
+    fall: kind => { shoved = kind; }, crashed: () => !!crash, onBoard: kind => { if (!activities.standing() || activities.bring()) boardOn(kind); }, warped: () => activities.warpedAt(), dark: () => 1 - daylight().day, lifts: () => moveChairs(performance.now()), clock: h => { sceneClock = h; skyFresh = true; }, tide: k => { sceneTide = k; }, lake: lakeTo, fire: f => { secondFire = f; }, sun: f => { sunWrong = f; skyFresh = true; }, flakes: k => { snowFalls = k; }, sunset: k => { sunsetIs = k; }, freshSky: () => { skyFresh = true; }, freshFall: () => { fallFresh = true; }, skyIn: s => { skyIn = s; }, bow: k => { skyThings.bowUp = k; }, dry: dryIn, workDone: job => { finishJob(state, job); trailWork.finished(job); }, parts: () => openParts(undefined, true), building: () => workshop.isOpen(), see: k => seeing.wish(k), near: close => { const n = close ? 0.03 : NEAR0; if (camera.near !== n) { camera.near = n; camera.updateProjectionMatrix(); } },
     // Riding as it is in Explore: step moves the bike (riding.js), heard is its sounds, view the camera behind it or in the eyes of the rider on mesh. fresh: straight behind it.
     riding: { step: yourRide, heard: riding.heard, turning: riding.turning, placed: riding.placed, hands, rumble, head: setHead, first: firstPerson, tune: tuneNow,
       view(dt, pad, mesh, fresh, who) { if (fresh) { riding.placed(); camera.fov = FOV0; } rideView(dt, pad, mesh, fresh, null, who); firstFrame = false; } },
     skating, skis: () => { if (!activities.standing() || activities.bring()) skisOn(); }, board: { step: boardStep, view: boardView }, fourTen: () => fourTen, dead, mended: { show: repairMesh.show, coach: () => coach, frame: () => { repairMesh.frame(performance.now() / 1000, 1 - daylight().day, null, camera.position); drawbridges.frame(performance.now() / 1000, camera.position.x, camera.position.z); } },
-    air: (dt, going) => { hearWorld(dt); fallNow(dt); trailFx.frame(dt, going ? undefined : camera.position); skyNow(dt, going); seasonNow(dt); } };
+    air: (dt, going) => { hearWorld(dt); fallNow(dt); trailFx.frame(dt, going ? undefined : camera.position); skyNow(dt, going); seasonNow(dt); gardens?.world(dt, true); } };
 }
 // The story Second Best Day Ever plays its day outside in this world: it has every frame from here on (second/day.js).
 if (SECOND) {
@@ -7537,6 +7572,7 @@ renderer.setAnimationLoop(now => {
   if (shortCuts) { const p = here(); shortCuts.frame(dt, p.x, p.z); wayBoards.frame(camera.position); }
   hobbyTowns?.frame(dt, { night: nightNow, clock: state.clock, snowAt: (x, z) => look.at(x, z).snow, eye: camera.position });
   modern?.frame(dt, { night: nightNow, clock: state.clock, snowAt: (x, z) => look.at(x, z).snow, eye: camera.position });
+  sculpture?.frame(dt, { eye: camera.position, wind: bike.wind ?? [0, 0], month: look.t, night: nightNow, clock: state.clock, day: state.year, free: !second?.holds, snowAt: (x, z) => look.at(x, z).snow, light: mirrorLight() });
   smallPlay?.frame(dt, { at: here(), eye: camera.position, dark: nightNow, flying: activities.playing() === 'kite' });
   smallLife(dt, now);
   { const at = activities.walker()?.position ?? bike; gapBridges.frame(now / 1000, at.x, at.z, Math.hypot(...(bike.wind ?? [0, 0]))); }   // a rope bridge stirs
@@ -7548,6 +7584,7 @@ renderer.setAnimationLoop(now => {
   boating.world(dt, now);                             // the canoes on the banks and the sailboats going round
   flying.world(dt, now);
   cozy?.world(dt, now);
+  gardens?.world(dt);
   if (HORSE_PLACES.length) horseback.world(dt, now, here());
   activities.paraTick(dt);
   repairMesh.frame(now / 1000, 1 - daylight().day, activities.walker(), camera.position);

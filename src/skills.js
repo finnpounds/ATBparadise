@@ -127,7 +127,7 @@ export const BOUGHS = [
       how: () => 'Any workshop sells a tarp or a tent, and a sleeping bag. They need room: a rack, a basket or a bag on the bike',
       ask: 'People bring too much. I brought a waffle iron once. I’d do it again.', keep: 'Heavy things low and near the middle, soft things up high, and the rain jacket on top. You’ll want it first, and in a hurry.' },
     { id: 'pitch', name: 'Pitch the shelter', at: 'camp', show: 'tell', task: [1, 'Put it up, out of town'], enough: 4,
-      how: (p, t) => `Out on open grass with your kit packed, stop and press ${act(p, t)}: Make camp`,
+      how: (p, t) => `On foot out on open grass, open the bag (${bag(p, t)}): Camp, then Set up camp. Put the tent down where you like it and raise it`,
       ask: 'Find somewhere flat. Lie down on it first. You’ll feel the root now, or at three in the morning.', keep: 'Not in the lowest spot, however cozy it looks. That’s where the cold air goes, and the rain.' },
     { id: 'hammock', name: 'Hang the hammock', at: 'trees', show: 'tell', task: [1, 'Hang it between two trees'], enough: 4,
       how: (p, t) => `On foot with a hammock packed, pick it in the bag (${bag(p, t)}). Then a strap round one tree, and one round another 10 to 18 ft off`,

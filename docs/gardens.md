@@ -1,0 +1,14 @@
+# Gardens
+
+- **What Finn asked (2026-12-28).** "and a botanical garden or two". The measure is the one for all that was put in the land that day: "just stuff that artfully accentuates the world and builds it into this beautiful dream", "lovely at any pace of traversal", "don't break too much from the beautiful low-poly nature of the game". Having seen the first two: "make once around somewhere besides the lavender field. also more stuff like that in the early maps in the story". For after dark: "for lighting at night, think swedish/danish hygge".
+  The ideas, names, words and planting are Claude's. Finn has seen pictures; none of it is ridden or heard by Finn yet.
+- **What there is** (`gardens.js` lays them, `gardensMesh.js` draws them; x, z in metres):
+  - *Once Around*, Little Ringham (-220, 115): a ring to ride, 71 ft across, with twelve beds along it, a month each, so that one is always out. A departures board says what is due. Lorne, who wrote the timetable, minds it. Once round is a year. It was on The Big Ring, in the lavender, before it was ever published.
+  - *Hoops*, Little Ringham (123, 233): a tunnel of 13 rims with creeper over, red from mid September to the end of November. Under each hoop a bell rings: up a scale one way, down it the other.
+  - *First to Thaw*, Wrenchberg (-326, -52), beside the library: a curved wall with its back to the north and a seat, no snow inside it ever, heath and hellebores in front, red stems behind.
+  - *Blue Floor*, High Flange (120, 235): 24 white birches, a winding path, and bluebells in April and May.
+  - *Perennial*, Loch Ring (-683, 640): a boat turned over and glazed, warm inside, eight beds each from another island. Ride in at the stern and out at the bow; pull the cord for rain. Noe minds it.
+- **In Story mode** they stand as well, with no mark on the map, no pay and no quest, and Lorne has two lines that are not about being late. While a scene has the world nobody is out (`world(dt, true)`, from `lendStage().air`). The told stories have none of them. No standing water in any of them: puddles mean something there (story-water.md). The spots keep clear of `src/year/places.js`, `sidelist.js` and `tools/waykeep.mjs`.
+- **After dark:** small lamps at or under head height, one gold (`gold()`, the same as `windowlight.js`), and dark between them.
+- **What must not break:** they are laid last and with no dice, so nothing placed moves; a new one goes at the end of `layGardens`. `check.mjs` counts how many each island has and walks and rides them (`gardenwalk.mjs`). A tree planted as what it is (a name in its fifth field) is not a cherry: `isCherry` took every one for one, and the birches came out pink.
+- **Guesses:** which month each plant is out, how wide the paths are (3.6 ft each side of the middle at the least), how loud the bells are, how gold the lamps.
