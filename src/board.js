@@ -193,7 +193,7 @@ const HOOK = 1;                    // (a guess)
 // Finn, 2026-12-28: "the hookups out of slides should chill out a bit, they change your direction too much a little". A bite took your way all the way round
 // to the nose (32 degrees of deck was a 50 degree change of direction at 107 degrees a second): now NOSE of the way. And with the lean stick centred a slide keeps
 // 0.15 of its own turning, not 0.3: let go, it swung you 11 to 16 degrees.
-const NOSE = 0.4;
+const NOSE = 0.4, SETTLE = 0.35;
 const SCRUB = 0.45;
 const KEEP = 0.15, INTO = -1;     // a slide's own turning with the lean stick centred; which way the lean stick counts as into it                                    // the computer rider reckons its line as it did when right over was 1.1 times the grip
 const BITE = 42 * D;                                 // the steepest a slide can be and still be carved out of by letting go (guess)
@@ -441,15 +441,17 @@ function sub(b, i, dt, hill, feel) {
   // that turns your way is kept by how far you lean into the slide: KEEP of it with the lean stick centred, all of it at six tenths over. (A game's rule: guess.)
   // What throws you (below) is still judged on all of the wheels' push.
   let lineX = 0, lineZ = 0;
-  if (b.out && v > 2 && !b.air && !offRoad) {
-    const nx = -b.vz / v, nz = b.vx / v, across = Fx * nx + Fz * nz, drop = b.bite != null ? 0 : 1 - (KEEP + (1 - KEEP) * clamp(INTO * Math.sign(across) * i.lean / 0.6, 0, 1));   // (a bite keeps all of it, up to the limit below)
+  // (the limit on the swing holds for SETTLE seconds after the wheels grip as well: on race wheels the frame they gripped in swung you at up to 435 degrees a second)
+  b.settle = b.out ? SETTLE : Math.max(0, (b.settle || 0) - dt);
+  if ((b.out || b.settle > 0) && v > 2 && !b.air && !offRoad) {
+    const nx = -b.vz / v, nz = b.vx / v, across = Fx * nx + Fz * nz, drop = b.bite != null || !b.out ? 0 : 1 - (KEEP + (1 - KEEP) * clamp(INTO * Math.sign(across) * i.lean / 0.6, 0, 1));   // (a bite keeps all of it, up to the limit below)
     // And a slide never swings your way round faster than HOOK times the lean stick's fastest turn (2026-12-28): slowed to 10 mph, the wheels coming back
     // into line threw the path round at 129 degrees a second for a third of a second, every hook-up out of a hairpin slide.
     const kept = Math.abs(across) * (1 - drop) / B.mass, most = HOOK * B.round * v, cut = kept > most ? 1 - (1 - drop) * most / kept : drop;
     lineX = across * nx * cut / B.mass; lineZ = across * nz * cut / B.mass;
     // What a slide takes off your speed, by how far round the deck is (Finn, 2026-12-28: "the slides feel like they slow you down too much"): SCRUB of the
     // wheels' drag with the deck barely out, all of it from 75 degrees, so a drift is a line change and square across is still the brake. (A game's rule: guess.)
-    const along = (Fx * b.vx + Fz * b.vz) / v, off = Math.abs(Math.sin(wrap(b.h - b.chi))), less = along < 0 ? (1 - SCRUB) * (1 - clamp(off / Math.sin(75 * D), 0, 1) ** 2) : 0;
+    const along = (Fx * b.vx + Fz * b.vz) / v, off = Math.abs(Math.sin(wrap(b.h - b.chi))), less = along < 0 && b.out ? (1 - SCRUB) * (1 - clamp(off / Math.sin(75 * D), 0, 1) ** 2) : 0;
     lineX += along * b.vx / v * less / B.mass; lineZ += along * b.vz / v * less / B.mass;
   }
   if (offRoad) { Fx *= 0.35; Fz *= 0.35; torque *= 0.35; }
