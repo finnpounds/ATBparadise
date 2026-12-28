@@ -20,6 +20,10 @@ export const STONE = { speed: 44, min: 16, drag: 0.0011 };
 export const flight = g => (g?.flight ?? '2 / 3 / 0 / 1').split('/').map(Number);
 export const rated = S => 14 + 1.1 * S;                     // m/s a disc of speed S wants
 export const armFor = S => 24.5 + 0.25 * S;                  // m/s at full power: a little more with a wider rim
+// A faster arm (the disc's small tree; Finn, 2026-12-28: "make it so your max shot speed increases if you want to go into the tree more", "arm speed rather"): m/s more at full power for
+// each step of it, `arm` in what launch is given. A wide rim takes far more of it than a putter, as in life: a Destroyer goes from 62 mph to 78, an Aviar from 56 to 60. Less than full power
+// gives any throw the old arm had. Thrown past what a disc is made for (`rated`) it turns over, as a real one does: that is what overstable discs are for. Guesses.
+export const armMore = (S, arm = 0) => arm * (0.3 + 0.18 * S);
 export const AIR = {
   turn: 0.4, turnAt: 0.94,                 // roll rate per point of turn, per unit of speed over turnAt of rated
   fade: 3, fade0: 1.7, fadeAt: 0.815,      // roll rate per point of fade (and for a fade of 0), per unit of speed under fadeAt
@@ -33,9 +37,9 @@ const STOCK_DISC = { flight: '2 / 3 / 0 / 1' };              // the stock putter
 // A throw leaving (x, y, z) towards yaw (0 is +z, as the bike's heading) and pitch (up, radians), at
 // power 0..1. A disc's speed goes with the square root of the power, so the distance grows about evenly with it.
 // g is the disc or slingshot (gear.js); without one it is the stock putter or forked stick. For a disc, o may
-// give bank (release angle, hyzer positive, radians), hand (1 backhand, -1 forehand) and wind ([x, z] m/s).
+// give arm (steps of arm speed), bank (release angle, hyzer positive, radians), hand (1 backhand, -1 forehand) and wind ([x, z] m/s).
 export function launch(kind, x, y, z, yaw, pitch, power, g, o = {}) {
-  const speed = kind === 'disc' ? armFor(flight(g)[0]) * Math.sqrt(power)
+  const speed = kind === 'disc' ? (armFor(flight(g)[0]) + armMore(flight(g)[0], o.arm)) * Math.sqrt(power)
     : g?.type === 'bow' ? g.muzzle * power                     // an arrow: as fast as the bow is drawn
     : g?.muzzle ? g.muzzle * power ** 0.4                    // a BB gun: a pump gun's speed with the pumps (3 of 10 make about 60%)
     : (STONE.min + (STONE.speed - STONE.min) * power) * (g?.speed ?? 1);

@@ -40,7 +40,7 @@ const fresh = () => ({
   litter: [],      // litter picked up off the trails, by index (world.LITTER)
   empties: 0,      // empty beer cans in the bag: from beers drunk and cans picked up; set up as targets off the bike
   waypoint: null,  // { x, z } set on the full map
-  settings: { rumble: true, volume: 0.6, volSquared: true, legs: LEGS, view: 'normal', ragdoll: false, daynight: true, dayAsked: true, discLine: false, seasons: 'turn' },   // seasons: 'turn' or a season to hold at (seasons.js HOLD); view: near, normal or far (main.js VIEWS); ragdoll: crashes throw the rider off; daynight: the day and night cycle (dayAsked: on by default since 2026-12-21, below); discLine: disc golf's far view with the flight line, instead of the close view with a target
+  settings: { rumble: true, volume: 0.6, volSquared: true, legs: LEGS, view: 'normal', ragdoll: true, fallAsked: true, daynight: true, dayAsked: true, discLine: false, seasons: 'turn' },   // seasons: 'turn' or a season to hold at (seasons.js HOLD); view: near, normal or far (main.js VIEWS); ragdoll: crashes throw the rider off (on by default since 2026-12-28, below); daynight: the day and night cycle (dayAsked: on by default since 2026-12-21, below); discLine: disc golf's far view with the flight line, instead of the close view with a target
   clock: 7,        // the time of day, in hours, when day and night is on (main.js); a new game starts a little after sunrise
   year: 7.5,       // the time of year, in months from 1 March (seasons.js); a new save starts in mid-October
   odo: 0,          // metres ridden; shops restock as it grows
@@ -126,6 +126,8 @@ export const dayTurnedOn = !state.settings.dayAsked && !state.settings.daynight;
 settleVolume(state.settings);
 settleLegs(state.settings);   // the standard rider changed: dials set before it are turned to the same legs
 if (!state.settings.dayAsked) { state.settings.daynight = true; state.settings.dayAsked = true; }
+// So did ragdoll crashes, on 2026-12-28 (Finn: "have ragdoll on by default"). No save says whether its off was chosen, so each is turned on once; off again stays off.
+if (!state.settings.fallAsked) { state.settings.ragdoll = true; state.settings.fallAsked = true; }
 loadBars(state);
 loadFrames(state);   // frames built for you at a framebuilder join the catalogue before the build is checked
 // Once a save file has been loaded in (settings), the game in memory must not write over it before

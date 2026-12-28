@@ -22,10 +22,10 @@ Manuals, whips, spins, fakie, stalls, flips, learning tricks, ragdoll crashes.
   washing out and over the bars still crash. A big landing breaks a spoke at most one time in 25 (`SPOKES`, breakdowns.js; it was one in six at 10 m/s) and knocks the wheels out of true no more than an
   8 m/s one does (`KNOCK_MOST`, economy.js); flats and the 8 km between breakdowns are as they were. "Break a rim" is that broken spoke and the bent wheel: there is no cracked rim. All numbers are guesses, not felt by Finn yet.
 - Ragdoll crashes (Finn, 2026-12-18: "ragdoll crash physics if you hit a tree going really fast... something you can toggle"):
-  a checkbox on the settings screen, off by default (`state.settings.ragdoll`). On, the rider is thrown off when the bike goes into a
+  a checkbox on the settings screen (`state.settings.ragdoll`), on by default since 2026-12-28 (Finn: "have ragdoll on by default"): every save from before is turned on once (`fallAsked`), since none says whether its off was chosen. On, the rider is thrown off when the bike goes into a
   trunk, rock or wall at over 7 m/s and square to it (about 25 km/h head-on; `b.hit` and `b.square` from physics.js),
   or crashes in any way physics.js already names (over the bars, looped out, washed out, landed sideways) above 2.5 m/s. Rider and bike
-  tumble (ragdoll.js) until still (at most 4.5 s; Space or Circle gets up after 1 s), then the bike stands where it fell, stopped.
+  tumble (ragdoll.js) until still (at most 2.6 s; Space or Circle gets up after 0.4 s; it was 4.5 and 1 until it came on for everybody), then the bike stands where it fell, stopped.
   The action button (Enter) gets up as Space does, and is let be while still being tapped (Finn, 2026-12-23: "you turn invisible": it hopped off mid-crash); `setRider` ends a crash first, so the bike is never put away with its rider hidden.
   physics.js only reports the hit; the setting itself changes nothing in how the bike rides.
 - Tricks from the riding controls (Finn, 2026-12-20: "an extension of the controls that already exist that could control little jibs and

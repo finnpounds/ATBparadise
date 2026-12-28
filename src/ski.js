@@ -8,6 +8,7 @@
 // The numbers. From measurements and papers: snow friction 0.04 on a good piste, 0.07 to 0.10 on a slower one; the tightest a carved turn can be is the ski's sidecut
 // radius times the cosine of its edge angle (Komissarov, "Modelling of carving turns in alpine skiing", 2020, where a downhill racer's air drag comes to 0.0015 a
 // metre too). Everything else here is a guess, to be put right by feel: marked G.
+import { FALLS, bounceOff } from './tumble.js';
 import { railUnder, railStep, railSide } from './railslide.js';
 import { side as railBeside } from './grind.js';
 
@@ -418,7 +419,7 @@ function land(s, ground, world) {
   const soft = 1 + (s.deep || 0);
   if (s.air > 0.12) say(s, 'land', { hard: clamp(into / 8 / soft, 0, 1), into, air: s.air, high: s.height });
   s.spin = s.flip = 0; s.hard = clamp(into / 7 / (1 + 0.3 * (s.deep || 0)), 0, 1);
-  if (flipOff > 1.5 && Math.abs(s.flipped) > 0.6) return fall(s, 'under-rotated');   // on your head. However big it was, or however sideways, you ride it out (Finn, of the bike, 2026-12-26: no fall damage)
+  if (flipOff > 1.5 && Math.abs(s.flipped) > 0.6 && !s.sure) return fall(s, 'under-rotated');   // on your head. However big it was, or however sideways, you ride it out (Finn, of the bike, 2026-12-26: no fall damage)
   const was = s.back;
   if (turned % 2) s.back = !s.back;
   s.swing = clamp(wrap(s.spun - turned * Math.PI), -1.2, 1.2);
@@ -499,6 +500,7 @@ function move(s, dt, world) {
   const [nx, nz, deep] = hit, into = -(s.vx * nx + s.vz * nz), v0 = Math.hypot(s.vx, s.vz);
   s.x += nx * deep; s.z += nz * deep;
   if (into <= 0) return;
+  if (into > SKI.thump && into > SKI.square * v0 && s.bounces) { [s.vx, s.vz] = bounceOff([s.vx, s.vz], [nx, nz], -s.lean); s.heading = Math.atan2(s.vx, s.vz); return say(s, 'bump', { hard: 1, off: true }); }
   if (into > SKI.thump && into > SKI.square * v0) { s.vx += nx * into * 1.15; s.vz += nz * into * 1.15; s.vx *= 0.35; s.vz *= 0.35; s.hitBy = hit.wall ? 'bank' : 'tree'; return fall(s, 'hit', into); }
   // Clipped: a shoulder off it and on past, the less it was square the more of the speed kept.
   s.vx += nx * into; s.vz += nz * into;
@@ -508,7 +510,7 @@ function move(s, dt, world) {
 function fall(s, why, into = 0) {
   if (s.down > 0) return;
   const v = Math.hypot(s.vx, s.vz);
-  s.down = 1.15 + Math.min(0.9, v * 0.05); s.downFor = s.down; s.why = why; s.grounded = true; s.rail = null;
+  s.fellAt = v; s.down = 1.15 + Math.min(0.9, v * 0.05); s.downFor = s.down; s.why = why; s.grounded = true; s.rail = null;
   s.spun = s.flipped = s.spin = s.flip = 0; s.grab = ''; s.load = 0; s.flex = 0; s.carve = 0; s.leanRate = 0; s.tuck = s.skate = s.wedge = 0; s.press = null; s.butter = s.fore = s.float = s.sink = s.sinkRate = s.soak = 0;
   say(s, 'fall', { why, v, into });
 }
@@ -521,5 +523,6 @@ function fallen(s, dt, world) {
   if (hit) { s.x += hit[0] * hit[2]; s.z += hit[1] * hit[2]; s.vx = s.vz = 0; }
   const ground = world.height(s.x, s.z);
   s.vy = s.y > ground ? s.vy - g * dt : 0; s.y = Math.max(ground, s.y + s.vy * dt); s.skid = Math.min(1, v / 5); s.lean *= 1 - 3 * dt; s.swing *= 1 - 3 * dt;
+  if (s.upNow && s.downFor - s.down > FALLS.up) { const go = Math.max(FALLS.least, s.fellAt * FALLS.keep); s.down = 0; s.vx = Math.sin(s.heading) * go; s.vz = Math.cos(s.heading) * go; s.still = s.back = false; s.y = ground; s.skid = s.hard = 0; return; }      // straight back up (tumble.js)
   if (s.down <= 0) { s.down = 0; s.vx = s.vz = 0; s.still = true; s.back = false; s.y = ground; s.skid = 0; s.hard = 0; }
 }
