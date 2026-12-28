@@ -6,7 +6,7 @@ import { MAP_ID } from './maps.js';
 
 // bench: [x, z, which way you look, the year]; boot: [x, z, which way the fence looks, which boot, whose]; door: [x, z, which way it looks, whose]; board: [x, z, turn].
 export const AT = {
-  tutorial: { bench: [-338.8, 1.9, 4.32, 62, 'W'], boot: [75.6, 67.4, 1.54, 1, 'oxblood'] },      // (the W is Story mode's: docs/old-line.md)
+  tutorial: { bench: [-338.8, 1.9, 4.32, 62, 'W'], boot: [75.5, 71.4, 1.54, 1, 'oxblood'] },      // (the W is Story mode's: docs/old-line.md)
   bridges: { bench: [226.8, -605.4, 1.96, 63], boot: [-463.6, 353.4, -0.45, 1, 'olive'] },
   wheelhouse: { bench: [-271.6, -569, 0, 64] },
   highflange: { bench: [-683.6, 33, 5.11, 65] },
