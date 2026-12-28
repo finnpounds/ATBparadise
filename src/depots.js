@@ -8,7 +8,7 @@ const WHITEISH = 0xf6f2e8;
 export const DEPOTS = {
   // Little Ringham: a grey-blue clapboard depot by the sea, white trim, cedar shingles, a cupola with a starling on it, a round window like a ship's.
   tutorial: {
-    sign: ['#f5f1e6', '#2c4a5a', '600 52px Georgia, serif'], rim: 0x2c4a5a, platform: 0xa89f8e, edge: 0xddd6c6, coach: [0x2c4a5a, 0xf1e7cf, 0x59636a],
+    sign: ['#f5f1e6', '#2c4a5a', '600 52px Georgia, serif'], rim: 0x2c4a5a, platform: 0xa89f8e, edge: 0xddd6c6, coach: [0x2f5d3a, 0xf1e7cf, 0x59636a],
     draw(k, H) {
       const wall = 0x93adb3, trim = 0xf4f0e4, roof = 0x8f867a, deep = 0x2c4a5a, { a0, a1, b0, b1 } = H, xm = (a0 + a1) / 2, e = 3.3;
       walls(k, { x0: a0, x1: a1, z0: b0, z1: b1, e, wall, corner: trim });
