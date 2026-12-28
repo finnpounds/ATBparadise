@@ -537,7 +537,7 @@ export function wearOffMore(state, dt) {
 
 // Every kind there is as a small number (1 up; 0 is nothing), for a friend's page (net.js).
 // Added after pages were already talking to each other: numbered last, so an older page still sees every older kind right. New ones go on the end of this line.
-const LATER = ['pilsner', 'radler', 'wheat', 'sour', 'nobeer', 'nolabel', 'farmhouse', 'mild', 'smoked', 'barley', 'harvest', 'flask', 'cigar', 'cob', 'briar', 'sachet'];
+const LATER = ['pilsner', 'radler', 'wheat', 'sour', 'nobeer', 'nolabel', 'farmhouse', 'mild', 'smoked', 'barley', 'harvest', 'flask', 'cigar', 'cob', 'briar', 'sachet', 'cornpale', 'corn', 'cornblack', 'mine', 'soup', 'sandpot'];
 const KINDS = [['beer', BEERS], ['smoke', SMOKES], ['snack', SNACKS], ['coffee', COFFEES]].flatMap(([what, list]) => Object.keys(list).map(id => ({ what, id }))).sort((a, b) => LATER.indexOf(a.id) - LATER.indexOf(b.id));
 export const kindNumber = (what, id) => KINDS.findIndex(q => q.what === (what === 'joint' ? 'smoke' : what) && q.id === id) + 1;
 export const kindAt = n => KINDS[n - 1] ?? null;

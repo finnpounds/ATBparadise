@@ -9625,6 +9625,12 @@ if (world.REPAIRS || acted.length) {
   expect(JSON.parse(readFileSync('src/manifest.webmanifest')).orientation === 'any' && !/lock\?*\.?\(/.test(readFileSync('src/screen.js', 'utf8')), 'the screen is held one way');
 }
 // Everything the game says is imperial (Finn, 2026-12-22: "All units imperial"), through units.js; bike parts keep the sizes they are sold in (mm, a frame's cm). Lines a player could read are looked at, comments left out.
+// A friend's page is told a drink, a smoke or a bite by its number, so the kinds there were on 2026-12-28 keep theirs and new ones go on the end (snacks.js LATER).
+{
+  const { kindAt } = await import('./src/snacks.js'), all = []; for (let i = 1; kindAt(i); i++) all.push(`${kindAt(i).what}.${kindAt(i).id}`);
+  let h = 0; for (const c of all.slice(0, 137).join(' ')) h = (h * 31 + c.charCodeAt(0)) | 0;
+  expect(h === 385600499 && new Set(all).size === all.length, 'the kinds of drinks, smokes and food are numbered another way than friends on an older page have them: new ones go at the end of LATER in snacks.js');
+}
 // Two functions of one name inside another is no error in JavaScript: the later one quietly wins (2026-12-28: the hands' work by the fire took over the trail work's). Looked for in the big ones.
 {
   const { readFileSync } = await import('node:fs');
