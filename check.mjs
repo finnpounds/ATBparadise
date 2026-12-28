@@ -4851,6 +4851,59 @@ if (OPEN.includes(MAP_ID)) {
   expect(all(day) < 20 && all(night) < 60 && parked(day) + parked(night) < 0.5, 'riders or their bikes are inside one another: node tools/elbows.mjs -w says who and where');
 }
 
+// The days people have (routines.js, routinebook.js, rounds.js; Finn, 2026-12-28: "some routines or loops that they do in the game to varying degrees of traversal"): every place in the book
+// is a real one with somewhere dry to stand and a way there on foot, a whole day goes by with nobody jumping, stood in water or stuck, whoever is asked to stay in is at home, and the
+// seven riders get to where they are said to be.
+{
+  const { createRoutines, ON, WALK, during } = await import('./src/routines.js'), { DAYS, REGULARS, RIDER_DAYS } = await import('./src/routinebook.js'), { createRounds } = await import('./src/rounds.js'), L = await import('./src/locals.js');
+  const { MAP_ID } = await import('./src/maps.js'), { createRiders, ROSTER } = await import('./src/riders.js'), { LOCALS } = await import('./src/localbook.js'), { PEOPLE } = await import('./src/people.js'), fs = await import('fs');
+  const acts = eval(fs.readFileSync('./src/routineMesh.js', 'utf8').match(/export const ACTS = (\[[^\]]*\])/)[1]), extra = ['kendama'], bad = [], wet = (x, z) => ['water', 'ice'].includes(world.surfaceAt(x, z));
+  const you = { x: 1e6, z: 1e6 }; let stay = false;
+  const R = createRoutines({ still: () => stay }); while (R.work(1000));
+  expect(ON && R.all.length === L.locals().filter(a => DAYS[MAP_ID]?.[a.id]).length + REGULARS.length && L.locals().every(a => DAYS[MAP_ID]?.[a.id]), 'somebody local has no day of their own in routinebook.js');
+  const said = new Set();
+  for (const p of R.all) {
+    if (p.role === 'local' && p.lost.length) bad.push(`${p.name} can’t find ${p.lost}`);
+    if (p.stops.length < 3) bad.push(`${p.name} has only ${p.stops.length} places to go`);
+    if (p.role === 'regular' && [...Object.values(LOCALS).flat().map(l => l.who), ...ROSTER.map(r => r.name), ...PEOPLE.map(q => q.name)].includes(p.name)) bad.push(`there are two people called ${p.name}`);
+    p.stops.forEach((s, i) => {
+      if (!acts.includes(s.act) && !extra.includes(s.act)) bad.push(`${p.name} does "${s.act}", which nobody can`);
+      if (i && s.h <= p.stops[i - 1].h) bad.push(`${p.name}’s day goes back in time at ${s.h}`);
+      if (!s.home && (wet(s.x, s.z) || world.walkBlocked(s.x, s.z, world.height(s.x, s.z)))) bad.push(`${p.name} can’t stand at ${s.ref}`);
+      if (s.say) said.add(s.say);
+    });
+  }
+  // One day, six in the morning to midnight, at the pace of the game's own clock.
+  const legs = new Map(), dt = 0.25; let walked = 0, most = 0, out = 0, spent = 0;
+  for (let h = 6; h < 24; h += dt / 75) {
+    const was = R.all.map(p => [p.x, p.z, p.gone]), t0 = performance.now(), ev = R.step(dt, h, you); spent += performance.now() - t0; R.work(1000);
+    for (const e of ev) if (e.kind === 'there') { legs.set(e.p.id, (legs.get(e.p.id) ?? 0) + 1); most = Math.max(most, e.long); if (e.p.role === 'local' && e.long > 900) bad.push(`${e.p.name} walks ${Math.round(e.long)} m to ${e.stop.ref ?? 'home'}`); }
+    R.all.forEach((p, i) => {
+      const d = Math.hypot(p.x - was[i][0], p.z - was[i][1]);
+      if (h > 6.01 && !p.gone && !was[i][2] && d > p.pace * dt + 1e-3) bad.push(`${p.name} jumps ${d.toFixed(1)} m at ${h.toFixed(1)}`);
+      if (p.way) { out += dt; walked += d; if (Math.floor(p.s) % 3 === 0 && (wet(p.x, p.z) || Math.max(Math.abs(p.x), Math.abs(p.z)) > world.HALF - 3)) bad.push(`${p.name} is in the water on the way to ${p.stops[p.to].ref ?? 'home'}`); }
+    });
+  }
+  for (const p of R.all) if (!((legs.get(p.id) ?? 0) >= 2)) bad.push(`${p.name} goes nowhere all day`);
+  stay = true; R.step(1, 12, you);
+  if (R.all.some(p => p.home ? p.x !== p.home.x || p.z !== p.home.z : !p.gone)) bad.push('asked to stay in, somebody is out');
+  // In Story mode: the same people, none of them stopping where a chapter or a side job has something, and the hour going on from where the sky is held without ever jumping.
+  if (['tutorial', 'wheelhouse', 'highflange'].includes(MAP_ID)) {
+    const keep = (await import('./src/year/keepclear.js')).keepClear(MAP_ID), Y = createRoutines({ keep }), told = [...fs.readFileSync('./src/year/kit.js', 'utf8').match(/export const PEOPLE = \{([^]*?)\n\};/)[1].matchAll(/^  (\w+): wear/gm)].map(m => m[1]); while (Y.work(1000));
+    expect(keep.length > 20 && told.length > 10, 'Story mode’s places to keep clear, or its people, were not found');
+    for (const p of Y.all) if (told.includes(p.name)) bad.push(`Story mode has a ${p.name} too`);
+    for (const p of Y.all) { if (p.stops.length < 3) bad.push(`in Story mode ${p.name} has only ${p.stops.length} places to go`); for (const s of p.stops) if (!s.home && keep.some(([x, z, r]) => Math.hypot(x - s.x, z - s.z) < r)) bad.push(`in Story mode ${p.name} stands in the way at ${Math.round(s.x)}, ${Math.round(s.z)}`); }
+  }
+  for (const h of [7, 9.5, 15.9, 17.5, 22]) { if (Math.abs(during(h, 0) - h) > 1e-9) bad.push(`the held hour ${h} begins at ${during(h, 0)}`); for (let t = 0; t < 40; t += 0.1) if (Math.abs(during(h, t + 0.1) - during(h, t)) > 0.11) bad.push(`the held hour ${h} jumps`); }
+  // The riders, on their bikes: a day of it, a little quicker than the clock.
+  let seed = 11, hr = 6; const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647, riders = createRiders(rand), rounds = createRounds(riders, { hour: () => hr }), got = new Set(); rounds.plan();
+  const mine = riders.riders.filter(r => RIDER_DAYS[r.name]), told = mine.reduce((n, r) => n + rounds.days.get(r).filter(Boolean).length, 0);
+  for (; hr < 23.5; hr += 0.1 / 75) { riders.step(0.1, { x: 1e6, z: 1e6, v: 0, heading: 0 }); rounds.step(0.1); for (const r of mine) if (rounds.here(r)) got.add(rounds.here(r).id); }
+  expect(mine.length === Object.keys(RIDER_DAYS).length && got.size >= told * 0.6 && mine.every(r => [...got].some(id => id.startsWith(`day:${r.id}:`))), `of the riders’ ${told} places in a day they got to ${got.size}`);
+  console.log(`\nPeople’s days: ${R.all.length} on rounds of their own, ${[...legs.values()].reduce((a, b) => a + b, 0)} walks in a day, ${(walked / 1609).toFixed(1)} miles between them, the longest ${Math.round(most * 3.281)} ft; ${(out / R.all.length / 18 / 75 * 100).toFixed(0)}% of the day on the way somewhere; ${(spent / (18 * 75 / dt) * 1000).toFixed(0)} µs a step; riders at ${got.size} of ${told} places`);
+  expect(!bad.length, `people’s days: ${[...new Set(bad)].slice(0, 8).join('; ')}`);
+}
+
 // Hangouts (Finn, 2026-12-20: a bar in town, places riders chill, parties at night): the bar stands on level, dry ground clear of the
 // paths with its yard; every hub's stands and the woods' fires are on dry ground off the paths; an hour of the crowd going hub to
 // hub leaves people at some, and a party fills its floor.
@@ -10092,6 +10145,28 @@ const reach = (W, q) => [q.at, ...q.spots ?? [], q.end, q.home, q.boat, q.horse,
   }
   if (L.length) console.log(`Camps: ${L.map(c => `${c.n} (${c.k})`).join(', ')}`);
   world.feetAt(was); if (bad.length) fail.push(`the beach and the camps: ${[...new Set(bad)].join('; ')}`);
+}
+// The concrete, glass and turf buildings (modern.js), laid last: nothing moved, each clear of the trails, the water and the trees, its way in ridden from the trail, a glass house's front door, court and garden ridden in one line, the waterworks ridden to its top, every seat reached.
+{
+  const M = await import('./src/modern.js'), { treeIn } = await import('./src/clearance.js'), V = await import('./src/venues.js'), { MODERN_SPOTS } = await import('./src/modernspots.js'), bad = [], lifts = world.LIFTS.map(l => [...l.from, ...l.to]);
+  const placed = () => JSON.stringify([world.CAPS, world.STASHES, world.DROP_SPOTS, world.PLATES, world.SIGHTS, world.WORKSHOPS, world.CATS, world.BUILDINGS, PATHS.map(p => p.pts), world.GRINDS.length, V.WILD_RANGES.map(r => r.mat)]), had = placed(), trees = world.TREES.length, floors = world.FLOORS.map(f => [f.x, f.z, f.r ?? Math.hypot(f.hw, f.hd)]), was = world.feetAt(null), list = M.layModern(world).list;
+  if (list.length !== (MODERN_SPOTS[MAP_ID] ?? []).length) bad.push(`${list.length} of them`); if (placed() !== had) bad.push('laying them moved something');
+  const wet = (x, z) => ['water', 'ice'].includes(surfaceAt(x, z)), ride = (n, pts, y0) => { let y = y0; for (const [x, z] of pts) { world.feetAt(y + 0.5); const h = height(x, z); if (blocked(x, z, 0, y)) return bad.push(`${n}: something is in the way at ${x.toFixed(1)}, ${z.toFixed(1)}`); if (Math.abs(h - y) > 0.3) return bad.push(`${n}: a step of ${(h - y).toFixed(2)} m at ${x.toFixed(1)}, ${z.toFixed(1)}`); y = h; } };
+  const line = (...P) => P.slice(1).flatMap((q, i) => { const p = P[i], k = Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 0.25); return Array.from({ length: k }, (_, j) => [p[0] + (q[0] - p[0]) * (j + 1) / k, p[1] + (q[1] - p[1]) * (j + 1) / k]); });
+  for (const B of list) {
+    const { S, at, k } = B, n = `the ${k} at ${B.x}, ${B.z}`, [cu, cv] = S.off, body = M.bodyOf(B); world.feetAt(null);
+    if (B.y - B.foot > S.fall[1] + 1.2) bad.push(`${n} stands ${(B.y - B.foot).toFixed(1)} m out of the ground`);
+    for (let u = -S.w / 2; u <= S.w / 2; u += 1) for (let v = -S.d / 2; v <= S.d / 2; v += 1) { const [x, z] = at(cu + u, cv + v), [d, p, i] = world.nearestPath(x, z); if (p && d < world.halfAt(p, i) + 0.8) bad.push(`${n} is on ${p.name || 'a trail'}`); if (world.waterAt(x, z) >= 0) bad.push(`${n} is in the water`); if (floors.some(f => Math.hypot(f[0] - x, f[1] - z) < f[2])) bad.push(`${n} is on something's floor`); }
+    for (const t of world.TREES) if (Math.hypot(t[0] - body.x, t[1] - body.z) < 40 && treeIn(t, [body], 0) && !world.PLATES.some(p => Math.hypot(p.x - t[0], p.z - t[1]) < 1.5)) bad.push(`a tree grows into ${n}`);
+    for (const [ax, az, bx, bz] of lifts) { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((body.x - ax) * dx + (body.z - az) * dz) / (dx * dx + dz * dz))); if (Math.hypot(body.x - ax - dx * t, body.z - az - dz * t) < B.r + 5) bad.push(`${n} is under a lift`); }
+    if (B.lane) { const P = []; for (let i = 0; i < B.lane.length; i += 2) P.push([B.lane[i], B.lane[i + 1]]); const w = B.ways[0]; ride(`the way to ${n}`, line(...P, ...w ? [at(w.u + w.ou * w.L, w.v + w.ov * w.L), at(w.u - w.ou * 0.8, w.v - w.ov * 0.8)] : []), height(...P[0], false)); if (P.some(p => wet(...p))) bad.push(`the way to ${n} is wet`); }
+    const [f, , b] = [B.ways[0], 0, B.ways.at(-1)]; if (k === 'atrium') ride(`straight through ${n}`, line(at(f.u + f.ou * (f.L + 1), f.v + f.ov * (f.L + 1)), at(f.u, f.v), at(b.u, b.v), at(b.u + b.ou * (b.L + 1), b.v + b.ov * (b.L + 1))), (world.feetAt(null), height(...at(f.u + f.ou * (f.L + 1), f.v + f.ov * (f.L + 1)), false)));
+    if (k === 'works') { world.feetAt(null); const v0 = f.v + f.L + 0.5; ride(`up ${n}`, line(at(0, v0), at(0, f.v), at(0, -5), at(0, -7.4)), height(...at(0, v0), false)); world.feetAt(B.y + 4.3); if (Math.abs(height(...at(0, -7.4)) - B.y - 3.8) > 0.05) bad.push(`${n} has no top`); }
+    if (B.who) { world.feetAt(B.who.y + 0.5); if (blocked(B.who.x, B.who.z, 0, B.who.y)) bad.push(`whoever lives in ${n} stands in something`); if (Math.abs(height(B.who.x, B.who.z) - B.who.y) > 0.05) bad.push(`nobody can stand on the terrace of ${n}`); }
+    for (const s of B.seats) { const y = s.y - 0.45, free = [0, 1.3, -1.3].some(t => { const X = s.x + Math.sin(s.a + t) * 1.05, Z = s.z + Math.cos(s.a + t) * 1.05; world.feetAt(y + 0.5); return !blocked(X, Z, 0, y) && Math.abs(height(X, Z) - y) < 0.35; }); if (!free) bad.push(`no way to a seat of ${n}`); }
+  }
+  if (list.length) console.log(`\nConcrete, glass and turf: ${list.map(B => B.use ?? B.k).join(', ')}; ${trees - world.TREES.length} trees out for them`);
+  world.feetAt(was); if (bad.length) fail.push(`the modern buildings: ${[...new Set(bad)].join('; ')}`);
 }
 { // Story mode's July: what there is to do on the bed of Big Lake, with the water off it (world.js dryLake). Last of all: it is for good.
   const { SIDES } = await import('./src/year/sidelist.js'), dry = (SIDES[MAP_ID] ?? []).filter(q => q.dry); if (dry.length) { world.dryLake('Big Lake'); world.setLake(20); const bad = dry.flatMap(q => reach(world, q)); if (bad.length) fail.push(`the dry lake: ${bad.join('; ')}`); console.log(`\nThe dry lake: ${dry.length} things to do on its bed`); }
