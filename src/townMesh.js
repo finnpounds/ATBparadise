@@ -12,6 +12,7 @@ import { works } from './machines.js';
 import { KINDS, brick, onRoof, rows } from './cityMesh.js';
 import { COUNTRY } from './countryMesh.js';
 import { townSpill, lampSpill } from './windowlight.js';
+import { roomsFor, hash } from './hygge.js';
 
 const OWN = { 'Drop Bar Brewing': 'brewery', 'Wrenchberg Ironworks': 'ironworks', 'High Gear Farm': 'weed-farm' };
 const FRAME = 0xf0ebdf, CREAM = 0xf3ead6, WOOD = 0x6b4a32, IRON = 0x2e3a3a, GLASS = 0x5f7f90, FLOWERS = [0xd9604c, 0xe8b64a, 0xf2efe6, 0xb36aa8];
@@ -21,14 +22,18 @@ export function buildTown({ BUILDINGS, STORE, POST, LAMPS, height, facing, whole
   const things = new THREE.Group(), town = new THREE.Group(), out = new THREE.Group(), signs = [], own = [], hands = [];   // own: the lit windows of what can be stopped (machines.js), dark while it is
   let lit = town, now = null;
   const panes = new Map();                                  // building: its lit panes, for the light they lay on the street (windowlight.js)
+  const rooms = new Map(), glints = [];                     // each pane's own room, and the small lights by the doors and over the road (hygge.js)
   const box = (to, w, h, d, color, x, y, z) => {
+    let room = null;
     if (to === lit && now && h > 0.45 && Math.min(w, d) <= 0.12 && Math.max(w, d) > 0.4) {      // a pane: thin one way, which is the way it looks
       const q = panes.get(now) ?? panes.set(now, { list: [], group: lit }).get(now);
       q.list.push({ x, y, z, w: Math.max(w, d), h, face: w < d ? (x > now.x ? Math.PI / 2 : -Math.PI / 2) : z > now.z ? 0 : Math.PI });
+      const up = y - h / 2 - height(now.x, now.z) > 2.1, own = hash(x + y * 3.1, z);           // upstairs, somebody is out or asleep
+      room = { w: Math.max(w, d), h, side: w < d ? 1 : 0, seed: up && hash(z, x + y) < 0.4 ? 255 : Math.floor(own * 250) };
     }
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), flat(color));
     m.position.set(x, y, z);
-    to.add(m);
+    to.add(m); if (room) rooms.set(m, room);
     return m;
   };
   // The walls that aren't the front: a window or two a floor, but none where the house next door is hard up against it.
@@ -58,7 +63,12 @@ export function buildTown({ BUILDINGS, STORE, POST, LAMPS, height, facing, whole
       at(lit, u, 0.05, up, w, h, 0.1, GLASS);
       at(things, u, 0.08, up, 0.07, h, 0.1, FRAME);
     };
-    const door = (u, color) => { at(things, u, 0.03, 1.12, 1.24, 2.24, 0.12, FRAME); at(things, u, 0.07, 1.06, 1, 2.1, 0.12, color); at(lit, u, 0.1, 1.55, 0.6, 0.8, 0.1, GLASS); };
+    const door = (u, color) => { at(things, u, 0.03, 1.12, 1.24, 2.24, 0.12, FRAME); at(things, u, 0.07, 1.06, 1, 2.1, 0.12, color); at(lit, u, 0.1, 1.55, 0.6, 0.8, 0.1, GLASS); if (!id && !u) flames(); };
+    // Outside a place you would sit down in, a candle in a tin on the ground by the door; by a house's door, a lantern on the wall. Nowhere else.
+    const flames = () => { if (!f.house && !/caf|coffee|tea|bread|bak|pizza|brew|\bbar\b|tavern|pub\b|diner|book|inn\b|kitchen|noodle|soup|jockey|bottom|repack/i.test(f.sign ?? '')) return; const foot = b.porch ? 0.28 : 0.04; for (const e of [f.house ? 0.95 : 1.02]) { const v = f.house ? 0.2 : 0.42, up = f.house ? foot + 1.75 : foot + 0.09, [x, z] = where(e, v);
+      if (f.house) { at(things, e, 0.12, up + 0.16, 0.05, 0.05, 0.2, IRON); at(things, e, v, up + 0.13, 0.2, 0.05, 0.2, IRON); at(things, e, v, up - 0.13, 0.18, 0.03, 0.18, IRON); at(lit, e, v, up, 0.12, 0.22, 0.12, 0xffb050); }
+      else { at(things, e, v, up, 0.2, 0.18, 0.2, 0x4a4540); at(lit, e, v, up + 0.13, 0.06, 0.13, 0.06, 0xffb050); }
+      glints.push({ x, y: y + up + (f.house ? 0 : 0.14), z, r: f.house ? 0.9 : 0.75, ground: y + foot, pool: f.house ? 2.4 : 1.7 }); } };
     // A name painted on a board: `side` for one hung out from the wall, read from up or down the street.
     const sign = (text, u, v, up, w, h, o = {}) => signs.push({ text, w, h, at: where(u, v), y: y + up, bg: o.bg, fg: o.fg, turn: o.side ? (alongX ? o.side * Math.PI / 2 : o.side > 0 ? 0 : Math.PI) : alongX ? (s > 0 ? 0 : Math.PI) : s * Math.PI / 2 });
     const tri = (u, v, up, w, h, d, color) => {                                             // a pediment
@@ -119,18 +129,19 @@ export function buildTown({ BUILDINGS, STORE, POST, LAMPS, height, facing, whole
       box(things, 0.34, 0.5, 0.34, IRON, x, y + 0.2, z);
       box(things, 0.12, TALL, 0.12, IRON, x, y + TALL / 2, z);
       box(things, 0.5, 0.1, 0.5, IRON, x, y + TALL - 0.42, z);
-      box(lit, 0.34, 0.42, 0.34, 0xf6e3b4, x, y + TALL - 0.16, z);
+      box(lit, 0.34, 0.42, 0.34, 0xffc070, x, y + TALL - 0.16, z); glints.push({ x, y: y + TALL - 0.16, z, r: 1.7, k: 0.8 });
       box(things, 0.52, 0.12, 0.52, IRON, x, y + TALL + 0.1, z);
     }
-    const len = Math.hypot(x2 - x1, z2 - z1), N = Math.max(4, Math.round(len / (paper ? 1.5 : 0.9))), pt = t => new THREE.Vector3(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t + TALL + 0.1 - (paper ? 2 : 3.2) * t * (1 - t), z1 + (z2 - z1) * t);
+    const len = Math.hypot(x2 - x1, z2 - z1), N = Math.max(4, Math.round(len / (paper ? 1.5 : 1.35))), pt = t => new THREE.Vector3(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t + TALL + 0.1 - (paper ? 2 : 3.2) * t * (1 - t), z1 + (z2 - z1) * t);
     for (let k = 0; k < N; k++) {
       const a = pt(k / N), b = pt((k + 1) / N), wire = box(things, 0.025, 0.025, a.distanceTo(b), IRON, ...a.clone().lerp(b, 0.5).toArray());
       wire.lookAt(b);
-      if (k && paper) { box(lit, 0.34, 0.42, 0.34, k % 2 ? 0xd2402e : 0xf4e6c4, a.x, a.y - 0.3, a.z); for (const e of [-0.24, 0.24]) box(things, 0.22, 0.06, 0.22, IRON, a.x, a.y - 0.3 + e, a.z); }
-      else if (k) box(lit, 0.13, 0.17, 0.13, 0xffe2a0, a.x, a.y - 0.1, a.z);
+      if (k && paper) { box(lit, 0.34, 0.42, 0.34, k % 2 ? 0xd2402e : 0xf4e6c4, a.x, a.y - 0.3, a.z); glints.push({ x: a.x, y: a.y - 0.3, z: a.z, r: 0.9, k: 0.6 }); for (const e of [-0.24, 0.24]) box(things, 0.22, 0.06, 0.22, IRON, a.x, a.y - 0.3 + e, a.z); }
+      else if (k) { box(lit, 0.09, 0.13, 0.09, 0xffb860, a.x, a.y - 0.09, a.z); glints.push({ x: a.x, y: a.y - 0.09, z: a.z, r: 0.42, k: 0.8 }); }
     }
   }
-  bakeFlat(things); bakeFlat(town); for (const [, g] of own) bakeFlat(g);
+  const bake = g => { const furnish = roomsFor(g, rooms); bakeFlat(g); furnish(); };
+  bakeFlat(things); bake(town); for (const [, g] of own) bake(g);
   // The names, painted on one sheet.
   if (signs.length) {
     const ROW = 64, c = document.createElement('canvas'), n = signs.length;
@@ -166,7 +177,7 @@ export function buildTown({ BUILDINGS, STORE, POST, LAMPS, height, facing, whole
   // hour of the day; stopped, it says ten past ten, as every clock in a shop window.
   const spills = [...panes].map(([b, q]) => { const id = own.find(([, g]) => g === q.group)?.[0]; return townSpill(b, height(b.x, b.z), q.list, id ? () => works(id) : undefined); });
   spills.push(...lampSpill(LAMPS.flatMap(([a, b, c, d, paper]) => paper ? [] : [[a, b], [c, d]])));
-  return { mesh: out, spills, light(night, hour = 10.17) {
+  return { mesh: out, spills, glints, light(night, hour = 10.17) {
     const k = Math.min(1, Math.max(0, (night - 0.25) / 0.35)) * 0.85;
     for (const [id, m] of glows) m.material.emissiveIntensity = id && !works(id) ? 0 : k;
     const t = works('town-clock') ? Math.floor(hour * 60) : 610;
