@@ -68,9 +68,10 @@ This file is loaded into every session, so it holds only what every change needs
 | [horses](docs/horses.md) | Riding the horses, and the places only a horse gets up. |
 | [railbike](docs/railbike.md) | The rail bike on Homespoke, its railway and quarry, and the echo (which the game never explains). |
 | [weather-adventures](docs/weather-adventures.md) | Homespoke's low tide road, frozen lake, snow day, fireflies, and how high the morning cloud lies. |
-| [cozy](docs/cozy.md) | Homespoke's sauna, balloon, night market, rain bar, phone box and leaf piles; its small places to do something at, the outdoor movie and tiny radio, Domino Street. |
+| [cozy](docs/cozy.md) | Homespoke's sauna, balloon, night market, rain bar, phone box, leaf piles, small places, outdoor movie, radio, Domino Street. |
 | [parts](docs/parts.md) | Frames, wheels, drivetrain, brakes, cables, stems, tyres, colours, framebuilding, paint: the rules and the catalogue. |
-| [bike-looks](docs/bike-looks.md) | Bikes and parts that look like the real ones. |
+| [makers](docs/makers.md) | Made-up brands, grades (`?brands`). |
+| [bike-looks](docs/bike-looks.md) | How bikes and parts look. |
 | [garage-shops](docs/garage-shops.md) | Workshops, shelves, parts runs, complete bikes, the stand and frame pile at home, frame papers, sharing, looking at other people's bikes. |
 | [finds-bags](docs/finds-bags.md) | Stashes, drops, the ruler, racks and bags, what you carry, mail home, unlimited inventory. |
 | [awards-passport](docs/awards-passport.md) | What keeps count of what you do, and what it pays. |
@@ -85,7 +86,7 @@ This file is loaded into every session, so it holds only what every change needs
 | [rider-photos](docs/rider-photos.md) | What the rider wears; photo mode, replay, cameras. |
 | [weather-seasons](docs/weather-seasons.md) | Day and night, rain and puddles, climates, months, snow, winter crews. |
 | [scenery](docs/scenery.md) | Sky, clouds, far views, water, trees, plants, view distance, the headlamp. |
-| [wildlife](docs/wildlife.md) | Songbirds and birding, horses, cows, wildflowers. Legends are in awards-passport.md, frogs and turtles in water.md. |
+| [wildlife](docs/wildlife.md) | Songbirds, birding, horses, cows, wildflowers. Legends are in awards-passport.md, frogs and turtles in water.md. |
 | [speed](docs/speed.md) | Draw calls, triangles, what was measured, what to do with new props. |
 | [sound](docs/sound.md) | How sounds are made, how loud. |
 | [music](docs/music.md) | The little tunes people, weather and mended things have: when they play, how one is written. |
@@ -96,7 +97,7 @@ This file is loaded into every session, so it holds only what every change needs
 | [keys](docs/keys.md) | The Seven Keys: the outer islands' chapters in the repairs' story, and how to add one. |
 | [four-ten](docs/four-ten.md) | The 4:10: the suitcase that joins the stories, and playing a chapter of a told story from your own game. |
 | [second](docs/second.md) | Second Best Day Ever, the other story: how its chapters are built, added to and tested. |
-| [second-played](docs/second-played.md) | What Finn found playing it. |
+| [second-played](docs/second-played.md) | Finn playing it. |
 | [owners](docs/owners.md) | Seven Owners, the story of one bike from 1974 to now: its chapters, what they must agree on, its bike and scratches. |
 | [study](docs/study.md) | Independent Study, the Harvard student's year: its chapters, rules for its words, how it is told. |
 | [water-story](docs/water-story.md) | Standing Water, the story in the reflections: how a puddle is made. |
