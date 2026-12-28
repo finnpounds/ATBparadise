@@ -447,7 +447,7 @@ export const SCENES = {
   },
   wheelie(k) {
     k.land('day', 0x8a9a6a, 8, 3);
-    const b = k.bike(PRESETS['Stock \'92 Karakoram'], someone(4));
+    const b = k.bike(PRESETS['Stock \'92 Cordillera'], someone(4));
     // The same 0.4 of a second, slower every time.
     const run = (dt, s) => b.go(dt, { z: s * 2.4, wheelie: max(0, sin(clamp(s / 0.4) * PI)) * 0.09, stand: 0.6 });
     return (t, dt) => {

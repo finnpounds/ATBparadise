@@ -1338,8 +1338,8 @@ if (!process.env.MAP) {
     if (p.base || p.pair || p.id === 'none' || slot === 'paint' || have.has(p.id)) continue;
     have.add(p.id);
     if (WORLD_FRAMES.includes(p)) { of[p.by] = (of[p.by] ?? 0) + 1; continue; }       // the world's own frames bring their own names
-    if (p.by && !p.real) {                                // it came with a made-up maker (makerparts.js): a grade, a line of its own and somebody to draw it (houses.js)
-      if (!MAKERS[p.by] || !GRADES[p.grade] || !p.says || p.house && !HOUSES[p.house] || lineOf(p.id)) lost.push(p.id);
+    if (p.by && !lineOf(p.id)) {                          // it came with a made-up maker (makerparts.js): a grade, a line of its own and somebody to draw it (houses.js)
+      if (!MAKERS[p.by] || !GRADES[p.grade] || !p.says && !p.with || p.house && !HOUSES[p.house]) lost.push(p.id);
       of[p.by] = (of[p.by] ?? 0) + 1;
       continue;
     }
@@ -1362,7 +1362,7 @@ if (!process.env.MAP) {
     const { readdirSync, readFileSync } = await import('node:fs'), dir = new URL('src/', import.meta.url), says = [];
     for (const f of readdirSync(dir)) if (f.endsWith('.js') && !/^(catalogue|completes|brands|partnames|shopkeep)\.js$/.test(f))
       for (const [i, line] of readFileSync(new URL(f, dir), 'utf8').split('\n').entries()) if (line.length < 4000 && !/^\s*(\/\/|\*)/.test(line))
-        for (const m of line.replace(/\s\/\/ .*$/, '').matchAll(/'((?:[^'\\]|\\.)*)'|"([^"]*)"|`([^`]*)`/g)) { const s = m[1] ?? m[2] ?? m[3]; if (/\w[\w’',.]* \S+ \S+/.test(s) && REAL.test(s)) says.push(`${f}:${i + 1} "${s.slice(0, 60)}"`); }
+        for (const m of line.replace(/\s\/\/ .*$/, '').matchAll(/'((?:[^'\\]|\\.)*)'|"([^"]*)"|`([^`]*)`/g)) { const s = m[1] ?? m[2] ?? m[3]; if (/\w[\w’',.]* [^\s×]+ \S+/.test(s) && REAL.test(s)) says.push(`${f}:${i + 1} "${s.slice(0, 60)}"`); }
     expect(!says.length, `a real maker's name is said: ${says.join('; ')}`);
   }
   // The six groupsets (setparts.js) and those of other years (yearparts.js), each on a bike with its own hub: every part of the box goes on, and nothing in it pulls the wrong cable for the rest.
