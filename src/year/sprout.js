@@ -1,6 +1,6 @@
 // The first of the small trees (thingtrees.js) in Story mode: every thing you use grows one of its own (Finn, 2026-12-28: "and have skill tree well introduced in the story"; docs/story-mode.md, "A very small tree").
 // Something is caught in your back wheel. You stop on some grass, and it is a tree; its page opens with one skill lit, and flowers come up behind you as you ride off. In any free stretch once the
-// big tree is yours, so a game already under way gets it too. The others' open as you are given the thing. Which are open is the save's (state.things).
+// big tree is yours, so a game already under way gets it too. The others grow at places of their own (keepers.js). Which are open is the save's (state.things).
 import * as THREE from 'three';
 import { solid, C } from '../second/solid.js';
 import { openTree, isOpen } from '../thingtrees.js';
@@ -24,11 +24,6 @@ export function sapling() {
 
 export function* sprout(D, { hush, keep, part }) {
   const { S, b, state, sound, height, V } = D, near = f => Object.entries(D.about ?? {}).find(([, F]) => !F.gone && F.g?.visible && f(Math.hypot(F.g.position.x - b.x, F.g.position.z - b.z)));
-  // What you were given before there were trees keeps what it could do: teleport.
-  if (noted('mo') || noted('moTold')) openTree(state, 'disc', 'warp');
-  if (state.sides?.finn?.done) openTree(state, 'horse');
-  const later = function* (id, ready, words) { if (isOpen(state, id)) return; while (!ready() || !isOpen(state, 'bike')) yield* S.wait(1); if (!openTree(state, id)) return; keep(); yield* S.wait(9); yield* hush(); S.say(words, 5); };
-  S.par(later('disc', () => noted('moTold'), W.disc)); S.par(later('horse', () => state.sides?.finn?.done, W.horse));
   if (isOpen(state, 'bike')) return;
   while (part === 'dusk' && !noted('tree')) yield* S.wait(1);
   yield* S.wait(FIRST); yield* hush();

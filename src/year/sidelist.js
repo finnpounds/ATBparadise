@@ -55,6 +55,17 @@ export const SIDES = {
     { id: 'quarry', at: [-251, 789, 1.57], edge: [-240, 793, 1.57], end: [-243, 793], mid: [-181, 792], open: () => true },
   ],
 };
+// Where the small trees grow (Finn, 2026-12-28: "in the story there are people who teach you all these? ... maybe places to go on the map to unpack skills could be cool"; docs/skill-tree.md, "Places and people"): each at a
+// place of its own, looked after by somebody who loves that thing. They do the first ability with you, and the tree opens with it lit. In nobody's way: nothing in the story asks for one. tree, skill: which (thingtrees.js);
+// at: where the tree is, and which way its keeper looks; who: null and nobody is there but you. open(c), as above, and c.lit(tree, skill), c.tree(tree). Words: KEEP in words.js; played in keepers.js. An id is never kept in a save.
+const dotFree = c => !evening(c) && !(c.step === 'rest' || ['hole', 'april'].includes(c.part)) || c.done('signs');      // (she is at her table with the signs else)
+export const KEEPERS = {
+  tutorial: [
+    { id: 'fall', tree: 'you', skill: 'up', who: 'Dot', at: [-108, 95, -2.2], heap: [-114, 101], open: c => dotFree(c) && !evening(c) },
+    { id: 'hop', tree: 'bike', skill: 'hop2', who: 'Dot', at: [-108, 95, -2.2], open: c => dotFree(c) && !evening(c) && c.lit('you', 'up') && c.tree('bike') },
+    { id: 'catch', tree: 'horse', skill: 'trick', who: null, at: [-287.2, -31.8, -1.571], open: c => c.done('finn') && !evening(c) },
+  ],
+};
 // Any THREE of an island's nine send the train on (Finn, 2026-12-27: "make it so that maybe you only have to fill out like 3 things on the tree, but there are 9 to do or something. and they're all really good and you can
 // do them all if you want"). Mo's disc and Walt's rod are two of them (lenders.js: note()d, not kept here). Wren's drawings and Dot's flat are over and above.
 export const THREE_OF = 3, NINE = {

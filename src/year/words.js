@@ -382,7 +382,14 @@ export const TREE = {
 export const SPROUT = {
   caught: 'Something’s caught in your back wheel. Stop on some grass and have a look.', look: 'look at your back wheel', tree: 'It’s a tree. A very small one.', ride: 'Ride on, over the grass.', oh: 'Look behind you.',
   where: 'Your bike has a tree of its own now, next to yours. Riding makes it grow.', remark: ['Your bike’s leaking flowers.', 'Wren’s did that.'],
-  disc: 'There’s a small tree for your disc now, too. Throwing makes it grow.', horse: 'There’s a small tree for Finn now, too.',
+};
+// The places where they grow, and who looks after them (sidelist.js KEEPERS, keepers.js). how: what the button is, by what you play with.
+export const KEEP = {
+  look: 'look at the small tree', see: 'See what came up', group: 'Small trees',
+  fall: { name: 'Fall off properly', note: 'Dot is on the grass north of her table, with a very big pile of leaves', take: 'talk to Dot', ask: ['Dot: Everybody falls off, dear. Hardly anybody practices.', 'Dot: Watch.'], shown: ['Dot: Be up before you’ve noticed.'], goal: 'Ride into the leaves', how: { pad: 'As you fall, press ✕.', keys: 'As you fall, press Space.', touch: 'As you fall, press Hop.' }, slow: ['Dot: You noticed. Again.'],
+    done: ['Dot: There. Fifty years, and I’ve never been on the ground.', 'Is that true?', 'Dot: No.'], after: ['Dot: Fall off any time you like.'] },
+  hop: { name: 'Hop, and hop again', note: 'Dot has another one for you, by the leaves', take: 'talk to Dot', ask: ['Dot: Hop. Then, before you’re down, hop.', 'Off what?', 'Dot: I’ve never looked.'], goal: 'Hop twice', how: { pad: 'Press ◯, and ◯ again in the air.', keys: 'Press Space, and Space again in the air.', touch: 'Press Hop, and Hop again in the air.' }, done: ['Dot: You looked down, didn’t you?'], after: ['Dot: I got as far as four, once. I was younger.'] },
+  catch: { name: 'Something by Finn’s trough', note: 'There’s a small tree coming up at his stable', take: 'look at the small tree', ask: ['That wasn’t here before.', 'Finn looks like he wants you to run.'], goal: 'Get off, run, and whistle for Finn', how: { pad: 'Run, and press △. Then jump on as he comes past.', keys: 'Run, and press E. Then jump on as he comes past.', touch: 'Run, and press Act. Then jump on as he comes past.' }, done: ['He’ll come from anywhere, then.'] },
 };
 export const LESSON = {
   // Pim
