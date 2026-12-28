@@ -18,7 +18,7 @@ export const PEDALS = {
     discX(g, c, 0.0088, w * 0.95, 0, 0, 0, 18); discX(g, c, 0.0108, w * 0.22, -s * w * 0.36, 0, 0, 18);
     for (const x of [-0.017, 0.017]) tube(g, steel, 0.0019, [v(x, -0.004, b + 0.002), v(x, 0.004, b + 0.03), v(x * 1.15, 0.022, b + 0.054), v(x * 1.05, 0.045, b + 0.052), v(x * 0.75, 0.061, b + 0.028), v(x * 0.5, 0.064, b + 0.008)]);    // the clip: two wires over the toe, joined at the strap
     box(g, steel, [0.042, 0.011, 0.0018], [0, 0, b + 0.0022]); box(g, steel, [0.024, 0.0016, 0.014], [0, 0.0638, b + 0.006]);
-    const zs = b * 0.1, up = 0.062, wide = a + 0.0085, ring = [v(-wide, -0.001, zs), v(-wide, 0.026, zs + 0.004), v(-wide * 0.62, up - 0.004, zs + 0.012), v(0, up + 0.003, zs + 0.015), v(wide * 0.62, up - 0.004, zs + 0.012), v(wide, 0.026, zs + 0.004), v(wide, -0.001, zs), v(0, -0.0105, zs)];
+    const zs = b * 0.1, up = 0.062, wide = a + 0.0085, L = s < 0 ? wide : a + 0.0014, Q = s < 0 ? a + 0.0014 : wide, ring = [v(-L, -0.001, zs), v(-L, 0.026, zs + 0.004), v(-L * 0.62, up - 0.004, zs + 0.012), v(0, up + 0.003, zs + 0.015), v(Q * 0.62, up - 0.004, zs + 0.012), v(Q, 0.026, zs + 0.004), v(Q, -0.001, zs), v(0, -0.0105, zs)];   // close to the pedal on the crank's side
     const path = new THREE.CatmullRomCurve3(ring, true, 'centripetal'), N = isFine() ? 44 : 16; loft(g, strap, Array.from({ length: N + 1 }, (_, i) => [path.getPoint(i / N), 0.011, 0.0021]), v(0, 0, 1), 5, 8, 0);
     box(g, steel, [0.003, 0.014, 0.015], [s * (wide + 0.001), 0.017, zs + 0.002]); tube(g, strap, 0.0018, [v(s * (wide + 0.002), 0.014, zs), v(s * (wide + 0.011), 0.004, zs - 0.002), v(s * (wide + 0.012), -0.014, zs - 0.004)]);     // the buckle and the strap's tail
   },
@@ -34,7 +34,7 @@ export const PEDALS = {
     discX(g, c, 0.0095, w * 0.98, 0, 0, 0, 18); discX(g, c, 0.0115, 0.008, s * (a + 0.004), 0, 0, 18);
   },
   bars(g, { M, part, c, w, l, s }) {                                         // two round bars, worn, on shaped ends
-    const a = w / 2, b = l / 2, dark = M(0x3a3026);
+    const a = w / 2 - 0.0062, b = l / 2, dark = M(0x3a3026);
     for (const z of [-1, 1]) { turned(g, c, [[-a, 0.0062], [-a * 0.9, 0.0072], [-a * 0.4, 0.0062], [0, 0.0058], [a * 0.4, 0.0062], [a * 0.9, 0.0072], [a, 0.0062]], [0, 0, z * (b - 0.006)], isFine() ? 20 : 8); for (const e of [-1, 1]) ball(g, c, 0.0066, [e * (a + 0.0042), 0, z * (b - 0.006)], 14); if (isFine()) for (let i = -5; i <= 5; i++) turned(g, dark, [[-0.0005, 0.0056], [-0.0005, 0.0067 + 0.0005 * Math.abs(i) / 5], [0.0005, 0.0067 + 0.0005 * Math.abs(i) / 5], [0.0005, 0.0056]], [i * w * 0.05, 0, z * (b - 0.006)], 18); }
     for (const e of [-1, 1]) cut(g, c, [[-b + 0.002, -0.0062], [-0.014, -0.0062], [-0.008, -0.0115], [0.008, -0.0115], [0.014, -0.0062], [b - 0.002, -0.0062], [b - 0.002, 0.0062], [0.014, 0.0062], [0.008, 0.0115], [-0.008, 0.0115], [-0.014, 0.0062], [-b + 0.002, 0.0062]], 0.0042, 0.0012, 'yz', [e * (a - 0.003), 0, 0]);
     turned(g, c, [[-a, 0.0095], [-a * 0.5, 0.0082], [0, 0.0098], [a * 0.5, 0.0082], [a, 0.0095]], [0, 0, 0], isFine() ? 22 : 8); ball(g, c, 0.0085, [s * (a + 0.0015), 0, 0], 16);

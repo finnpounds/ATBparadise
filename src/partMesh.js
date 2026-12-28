@@ -811,7 +811,7 @@ export function pedal(part, M, s = 1) {
   const pin = (x, y, z, f, tall = 0.0045) => put(g, new THREE.CylinderGeometry(0.0013, 0.0015, tall, 6), steel, [x, (y + tall / 2) * f, z]);
   const own = houseOf(part);
   if (part.look?.pedal) {
-    PEDALS[part.look.pedal](g, { M, part, c, w, l, s }); discX(g, steel, 0.0058, 0.01, -s * (w / 2 + 0.003), 0, 0, 12);
+    PEDALS[part.look.pedal](g, { M, part, c, w, l, s }); discX(g, steel, 0.0058, 0.01, -s * (w / 2), 0, 0, 12);
   } else if (own?.pedal) {
     own.pedal(g, { M, part, w, l, s });
     discX(g, steel, 0.0065, w * 0.98, 0, 0, 0, 12);
