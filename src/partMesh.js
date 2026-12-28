@@ -673,7 +673,7 @@ export function crankset(part, M, { crank = 0.17, armX = ARM_X, wide = 0, bolts 
     own.arm(a, { part, M, crank });
     a.position.x = s * armX; if (s < 0) a.rotation.z = Math.PI;
     g.add(a);
-    cap(s, armX + own.face + 0.0006, 'hex');
+    cap(s, armX + (own.boss ?? own.face) + 0.0006, 'hex');
     discX(g, M(STEEL), 0.0062, 0.0012, s * (armX + own.face), s * crank, 0, 8);
   } else if (st.arm === 'cook') for (const s of [-1, 1]) {
     rod(g, alloy, 0.0105, v(s * armX, 0, 0), v(s * armX, s * crank, 0), 10, 0.0088);

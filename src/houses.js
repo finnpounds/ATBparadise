@@ -51,7 +51,7 @@ const glow = part => part.accent ?? 0xe8562a;
 const inlay = (g, M, part, pts, t, plane, at) => cut(g, M(glow(part)), inward(pts, 1.04), t, t * 0.2, plane, at);
 
 // What each maker draws. ring(r0, r1): the windows in a chainring's web, between those radii, as closed shapes. arm(g, …): a crank arm in its own frame, the axle at
-// the origin, the pedal's eye at y = crank, its outer face to +x; face: how far out that is at the eye. The rest are the same words as in partMesh.js.
+// the origin, the pedal's eye at y = crank, its outer face to +x; face: how far out that is at the eye; boss: at the axle, where that is farther. The rest are the same words as in partMesh.js.
 export const HOUSES = {
   air: {
     face: 0.0068,
@@ -148,7 +148,7 @@ export const HOUSES = {
   },
 
   swann: {
-    face: 0.0052,
+    face: 0.0052, boss: 0.0074,
     ring: (r0, r1) => Array.from({ length: 9 }, (_, k) => { const a = k / 9 * TAU + 0.2, m = r0 + (r1 - r0) * 0.68, w = Math.min(Math.PI / 9 * m - 0.0024, (r1 - m) * 0.98), n = 10, P = (r, q) => [Math.cos(a) * r - Math.sin(a) * q, Math.sin(a) * r + Math.cos(a) * q];   // teardrops, round end out
       return [P(r0, 0), ...Array.from({ length: n + 1 }, (_, i) => { const t = -Math.PI * 0.62 + i / n * Math.PI * 1.24; return P(m + Math.cos(t) * w, Math.sin(t) * w); })]; }),
     arm(g, { part, M, crank: c }) {                                        // a spoon's handle: a waist, then the broad fiddle-shaped end
