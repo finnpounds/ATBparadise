@@ -4109,6 +4109,7 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
     const list = hotbar(), h = to ?? list.find(o => o.id === (gear.hand ?? '')) ?? list[0], next = list[nextInHand(list, h.id)];
     const held = !to && discSwitch(), html = `<span style="font-size:30px;line-height:1">${h.icon}</span><span>${h.name}</span>${next.id === h.id ? '' : `<span style="opacity:.7;font-size:12px;border-left:1px solid #666;padding-left:10px">${held ? 'hold for' : 'next'} <span style="font-size:18px;vertical-align:-2px">${next.icon}</span></span>`}`;
     if (swapEl.innerHTML !== html) swapEl.innerHTML = html;
+    swapEl.style.top = innerHeight < 480 ? '80%' : '66%';   // on a phone on its side, under the help and between the thumbs
     swapEl.style.display = 'flex'; swapT = SWAP_SHOWN;
   }
   // Before the view and the feet: what the buttons ask of the hands. True when it went off into something else (the careful throw).
