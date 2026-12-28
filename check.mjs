@@ -7396,6 +7396,9 @@ if (world.TOWERS.length) {
     const up = go(0.13), down = go(0); expect(up.z > 95 && !up.falls && up.high < 0.3 && down.falls > 0 && down.z < 30, `the hoverboard: ${JSON.stringify([up, down])}`);
     const S = { skate: { tricks: 5, slides: 5, grinds: 0, top: 9 } }; expect(T.uses(S, 'board', 'hover') && !T.uses(S, 'board', 'boost') && !T.uses({ skate: { ...S.skate, slides: 4 } }, 'board', 'hover'), 'the hoverboard opens at the wrong time');
   }
+  {
+    const S = { ski: { runs: 1, fell: 60, top: 13.5, best: { a: 1, b: 1, c: 1 }, air: 1.3, tricks: 15 } }; expect(T.uses(S, 'ski', 'snow') && !T.uses(S, 'ski', 'float') && !T.uses({ ski: { ...S.ski, air: 1 } }, 'ski', 'snow') && !T.litCount({}, T.treeOf('ski')), 'summer snow opens at the wrong time');
+  }
   console.log(`Small trees: ${T.TREES.map(t => `${t.name} ${t.skills.length}`).join(', ')}. A disc full on flat ground: ${(none.z * 3.28).toFixed(0)} ft by itself, ${(Math.hypot(up.x, up.z) * 3.28).toFixed(0)} ft held up, in the air ${up.t.toFixed(0)} s.`);
 }
 

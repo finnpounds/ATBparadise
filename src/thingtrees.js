@@ -58,6 +58,19 @@ const BOARD = { id: 'board', name: 'Board', icon: '🛹', color: '#3ba7c9', magi
   { id: 'faster', name: '35 mph', say: 'Reach 35 mph on a board', needs: ['hover'], got: s => [mph(deck(s, 'top')), 35], unit: 'mph' },
   { id: 'boost', name: 'It flies', say: 'Light the three under it', needs: ['grind', 'more', 'faster'], got: () => [1, 1], flick: 1, gives: 'Hovering, a held push goes on pushing, uphill too, with every color behind you', how: (p, t) => `Hold ${p ? '✕' : t ? 'Push' : 'Space'}` } ] };
 
+// The skis' (skiing.js, skiMagic.js). The tricks and the air are counted from 2026-12-28 on, so an old save begins those two at nothing.
+const slope = (s, k) => s.ski?.[k] ?? 0, named = s => Object.keys(s.ski?.best ?? {}).length;
+const SKI = { id: 'ski', name: 'Skis', icon: '⛷️', color: '#6fb7e8', magic: 'float', skills: [
+  { id: 'run', name: 'First run', say: 'Ski down something and stop at the bottom', needs: [], got: s => [slope(s, 'runs'), 1] },
+  { id: 'fast', name: '30 mph', say: 'Reach 30 mph in a run', needs: ['run'], got: s => [mph(slope(s, 'top')), 30], unit: 'mph' },
+  { id: 'three', name: 'Three trails', say: 'Ski three named trails, top to bottom', needs: ['run'], got: s => [named(s), 3] },
+  { id: 'air', name: 'Off a jump', say: 'Get 1.2 seconds of air and stay up', needs: ['run'], got: s => [slope(s, 'air') >= 1.2 ? 1 : 0, 1] },
+  { id: 'snow', name: 'Summer snow', say: 'Light the three under it', needs: ['fast', 'three', 'air'], got: () => [1, 1], flick: 1, gives: 'Snow falls under your own skis, any month, anywhere', how: () => 'Get your skis out of the bag wherever you are' },
+  { id: 'faster', name: '45 mph', say: 'Reach 45 mph in a run', needs: ['snow'], got: s => [mph(slope(s, 'top')), 45], unit: 'mph' },
+  { id: 'eight', name: 'Eight trails', say: 'Ski eight named trails, top to bottom', needs: ['snow'], got: s => [named(s), 8] },
+  { id: 'tricks', name: 'Fifteen tricks', say: 'Land 15 spins, flips, grabs or butters', needs: ['snow'], got: s => [slope(s, 'tricks'), 15] },
+  { id: 'float', name: 'Come down like snow', say: 'Light the three under it', needs: ['faster', 'eight', 'tricks'], got: () => [1, 1], flick: 1, gives: 'In the air, you float down as slowly as a flake', how: (p, t) => `Keep ${p ? '◯' : t ? 'Hop' : 'Space'} held once you’re falling` } ] };
+
 // The kendama's (Finn, 2026-12-28: "for kendama no moshikame. more skills even. cool abilities"), off the goals the kendama already keeps. What it unlocks is
 // kendamaMagic.js, which never changes what catches. The Story keeps this one shut for now.
 const caught = (...ids) => s => [ids.some(id => s.kendamaDone?.includes?.(id)) ? 1 : 0, 1], moves = n => s => [s.kendamaBest?.line ?? 0, n];
@@ -74,7 +87,7 @@ const KEN = { id: 'ken', name: 'Kendama', icon: '🪀', color: '#e05a5a', magic:
   { id: 'stilt', name: 'Stilt or lunar', say: 'Hold the tama and balance the ken: a lunar or a stilt', needs: ['bird'], got: caught('stilt', 'lunar') },
   { id: 'moon', name: 'Moon gravity', say: 'Light the three under it', needs: ['line', 'moons', 'stilt'], got: () => [1, 1], flick: 1, gives: 'What goes up hangs there, as it would on the moon' } ] };
 
-export const TREES = [BIKE, BOARD, DISC, HORSE, KEN];
+export const TREES = [BIKE, BOARD, SKI, HORSE, KEN, DISC];
 export const treeOf = id => TREES.find(t => t.id === id);
 const skillOf = (t, id) => t.skills.find(q => q.id === id);
 

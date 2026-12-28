@@ -325,6 +325,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/towers.js` | The lookout towers you climb on foot: each kind's stairs, landings, top and rails as floors and stops, in its own metres (`KINDS`; `BUILT` for one that is a building). No rendering; world.js puts them on the ground (`layTowers`, `TOWERS`), sightMesh.js draws the same ones, check.mjs climbs them. |
 | `src/teleport.js` | The teleport disc with no drawing: whether you have it (`hasTeleport`: a 150 ft throw in Explore, always in the stories), bending it in the air (`steer`), where there is room to stand by where a disc stopped (`landAt`), whether you are still on the scout's line (`onLine`). activities.js runs it. |
 | `src/thingtrees.js` | The small skill trees of the things you use, as data: what each skill asks, what it unlocks, whether it is lit. |
+| `src/skiMagic.js` | What the skis' small tree unlocks, drawn: summer snow laid ahead of the tips and melting behind, and its flakes. What it does to the skis is in skiing.js. |
 | `src/kendamaMagic.js` | What the kendama's small tree unlocks, drawn and timed: a tail of light, moons, moon gravity. |
 | `src/bikemagic.js` | What the bike's small tree unlocks: a second hop, riding on light, crossing water. Rules only, on top of the physics. |
 | `src/bikemagicMesh.js` | Those drawn, and the flowers behind the wheels. |
