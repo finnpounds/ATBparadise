@@ -45,7 +45,20 @@ const BIKE = { id: 'bike', name: 'Bike', icon: '🚲', color: '#e0722e', magic: 
 // The horse's is its own file's (horsetree.js), and so is what it unlocks.
 const HORSE = { ...STEEDS, icon: '🐎', color: '#f0752e', skills: STEEDS.skills.map(q => ({ ...q, say: q.say.replace(/\.$/, ''), ...(q.id === 'water' && { skips: 1 }) })) };
 
-export const TREES = [BIKE, DISC, HORSE];
+// The skateboards' (Finn, 2026-12-28: "I love hoverboard"), so it comes in the middle and not at the end. What a board does more is in skating.js; how many of each is a guess.
+const deck = (s, k) => s.skate?.[k] ?? 0, mph = v => Math.floor(v * 2.23694 + 0.05);
+const BOARD = { id: 'board', name: 'Board', icon: '🛹', color: '#3ba7c9', magic: 'boost', skills: [
+  { id: 'roll', name: 'Rolling', say: 'Get on a skateboard and reach 10 mph', needs: [], got: s => [mph(deck(s, 'top')), 10], unit: 'mph' },
+  { id: 'pop', name: 'Five tricks', say: 'Land five ollies, flips or shuvits', needs: ['roll'], got: s => [deck(s, 'tricks'), 5] },
+  { id: 'slide', name: 'Five slides', say: 'Slide it sideways five times', needs: ['roll'], got: s => [deck(s, 'slides'), 5] },
+  { id: 'fast', name: '20 mph', say: 'Reach 20 mph on a board', needs: ['roll'], got: s => [mph(deck(s, 'top')), 20], unit: 'mph' },
+  { id: 'hover', name: 'Hoverboard', say: 'Light the three under it', needs: ['pop', 'slide', 'fast'], got: () => [1, 1], flick: 1, skips: 1, gives: 'Your board leaves the ground: over grass, dirt, sand and water', how: () => 'Any of your boards does it, anywhere. Switch it off here for wheels' },
+  { id: 'grind', name: 'Ten grinds', say: 'Slide ten rails or ledges', needs: ['hover'], got: s => [deck(s, 'grinds'), 10] },
+  { id: 'more', name: 'Forty tricks', say: 'Land 40 of them, all told', needs: ['hover'], got: s => [deck(s, 'tricks'), 40] },
+  { id: 'faster', name: '35 mph', say: 'Reach 35 mph on a board', needs: ['hover'], got: s => [mph(deck(s, 'top')), 35], unit: 'mph' },
+  { id: 'boost', name: 'It flies', say: 'Light the three under it', needs: ['grind', 'more', 'faster'], got: () => [1, 1], flick: 1, gives: 'Hovering, a held push goes on pushing, uphill too, with every color behind you', how: (p, t) => `Hold ${p ? '✕' : t ? 'Push' : 'Space'}` } ] };
+
+export const TREES = [BIKE, BOARD, DISC, HORSE];
 export const treeOf = id => TREES.find(t => t.id === id);
 const skillOf = (t, id) => t.skills.find(q => q.id === id);
 

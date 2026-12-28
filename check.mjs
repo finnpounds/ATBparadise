@@ -7388,6 +7388,14 @@ if (world.TOWERS.length) {
     expect(fast.wet > 5 && fast.z > 140 && sunk.wet === 0 && sunk.z < 140 && slow.wet < 1, `the lake: ${JSON.stringify([fast, sunk, slow])}`);
     console.log(`Bike's tree: a hop ${(one.top * 3.28).toFixed(1)} ft high, a second one ${(two.top * 3.28).toFixed(1)} ft; ${lit.up.toFixed(1)} s in the air on light; a 330 ft lake crossed in ${fast.wet.toFixed(1)} s, and ${(sunk.z * 3.28 - 131).toFixed(0)} ft out into it in 14 s without`);
   }
+  // The hoverboard (skating.js, boardground.js): over lumpy grass and a lake with nobody falling, where on its wheels it is thrown on the grass.
+  {
+    const { makeGround, boardAt } = await import('./src/boardground.js'), { step, speed } = await import('./src/board.js'), lake = (x, z) => z > 30 && z < 90;
+    const lumpy = { ...flat('grass'), height: (x, z) => lake(x, z) ? -2 : 0.05 * Math.sin(x * 3) * Math.sin(z * 2), surfaceAt: (x, z) => lake(x, z) ? 'water' : 'grass', waterAt: (x, z) => lake(x, z) ? 0 : -1, WATERS: [{ y: 0 }], GRINDS: [] };
+    const go = lift => { const g = makeGround(lumpy); g.lift = lift; const b = boardAt(g, 0, 0, 0, 9, { board: 'cruiser' }); let falls = 0, high = 0; for (let t = 0; t < 14; t += 1 / 120) { step(b, { lean: 0, tuck: 0, slide: 0, brake: 0, push: t % 1.2 < 0.1 }, 1 / 120, g); falls += b.events.filter(e => e.fall).length; high = Math.max(high, b.alt); } return { z: b.z, falls, high, v: speed(b) }; };
+    const up = go(0.13), down = go(0); expect(up.z > 95 && !up.falls && up.high < 0.3 && down.falls > 0 && down.z < 30, `the hoverboard: ${JSON.stringify([up, down])}`);
+    const S = { skate: { tricks: 5, slides: 5, grinds: 0, top: 9 } }; expect(T.uses(S, 'board', 'hover') && !T.uses(S, 'board', 'boost') && !T.uses({ skate: { ...S.skate, slides: 4 } }, 'board', 'hover'), 'the hoverboard opens at the wrong time');
+  }
   console.log(`Small trees: ${T.TREES.map(t => `${t.name} ${t.skills.length}`).join(', ')}. A disc full on flat ground: ${(none.z * 3.28).toFixed(0)} ft by itself, ${(Math.hypot(up.x, up.z) * 3.28).toFixed(0)} ft held up, in the air ${up.t.toFixed(0)} s.`);
 }
 

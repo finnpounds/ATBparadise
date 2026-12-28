@@ -3348,7 +3348,7 @@ window.flying = flying;
 const skiing = createSkiing({ scene, world, bike, bikeMesh: () => bikeMesh, state, sound, who: () => who(), rumble: (...a) => rumble(...a), toast: (...a) => toast(...a), year: () => year, save: () => save(), did });
 window.skiing = skiing;
 // Skateboards, wherever an island has something built to skate (skating.js): on one, a frame of its own (skateFrame).
-const skating = createSkating({ scene, world, bike, bikeMesh: () => bikeMesh, state, who: () => who(), rumble: (...a) => rumble(...a), toast: (...a) => toast(...a), save: () => save(), volume: () => state.settings.volume ?? 0.7 });
+const skating = createSkating({ scene, world, bike, bikeMesh: () => bikeMesh, state, who: () => who(), rumble: (...a) => rumble(...a), toast: (...a) => toast(...a), save: () => save(), volume: () => state.settings.volume ?? 0.7, can: () => ({ hover: uses(state, 'board', 'hover'), boost: uses(state, 'board', 'boost') }) });
 window.skating = skating;
 // Riding a lift up (lifts.js): getting on, the ride sped up with the camera free to look round, getting off at the top.
 const liftRide = createLiftRide({ scene, camera, bike, state, sound, toast: (...a) => toast(...a), setRider: on => { if (!skiing.on() && !horseback.on()) setRider(on); }, bikeMesh: () => bikeMesh, poseBike: (m, b) => skiing.on() ? skiing.stand(b) : horseback.on() ? horseback.lift.stand(b) : poseBike(m, b, false, 0.02), skis: () => skiing.on() ? skiing : horseback.on() ? horseback.lift : null,
@@ -6758,6 +6758,7 @@ function skateFrame(dt, pad, now) {
   state.wind ??= freshWind(); riding.blow(dt, state.wind);
   const got = boardStep(dt, pad?.pad, held, i);
   if (got.tricks.length) tricks(got.tricks);
+  magicMesh.board(dt, skating.hovering() && !skating.board()?.air && Math.hypot(bike.vx, bike.vz) > 1, skating.shoving);
   const { marks, speed } = roundYou(dt, pad, now);
   boardView(dt, pad?.pad, held);
   hud.textContent = `${US.mph(speed)} mph · ${skating.words()}`;

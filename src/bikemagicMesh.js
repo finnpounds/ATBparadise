@@ -1,5 +1,5 @@
 // The bike's abilities, drawn (bikemagic.js): flowers coming up behind the wheels, the ribbon of light under them, and rings on the water and in the air.
-// Three instanced meshes at most, each off while there is nothing of its kind to see.
+// The hoverboard's line of light is here too. Three instanced meshes at most, each off while there is nothing of its kind to see.
 import * as THREE from 'three';
 const FLOWERS = 420, RINGS = 14, PLANKS = 90, APART = 0.55, STAY = 26;       // STAY: s a flower stands
 const PETALS = [0xf2a7c3, 0xf6d860, 0xffffff, 0xb79cf0, 0xf08a5d, 0x8fc7f2];
@@ -20,7 +20,24 @@ export function createBikeMagicMesh({ scene, world, bike, magic }) {
   const ring = (x, y, z, big, color) => { Object.assign(ripples[nr], { x, y, z, big, t: 0 }); rings.setColorAt(nr, col.set(color)); rings.instanceColor.needsUpdate = true; nr = (nr + 1) % RINGS; };
   const grows = (x, z) => ['grass', 'dirt', 'sparse', 'marsh', 'gravel', 'mud'].includes(world.surfaceAt(x, z));
 
+  const fade = (list, mesh, life, set) => { let any = false; list.forEach((o, i) => { if (o.t > life + 0.1) return; o.t += dt0; any = true; set(o, Math.max(0, 1 - o.t / life)); mesh.setMatrixAt(i, m4); }); mesh.visible = any; if (any) mesh.instanceMatrix.needsUpdate = true; };
+  const lay = (x, y, z, turn, tone, w = 1) => { const long = Math.hypot(x - lastX, z - lastZ); Object.assign(lights[np], { x, y, z, turn, w, long: long < 3 ? Math.max(1, long / 0.45) : 1, t: 0 }); lastX = x; lastZ = z; planks.setColorAt(np, tone); planks.instanceColor.needsUpdate = true; np = (np + 1) % PLANKS; };
+  let dt0 = 0, lastX = 0, lastZ = 0;
+  const drawn = dt => {
+    dt0 = dt;
+    fade(ripples, rings, 0.8, (o, k) => { const w = k ? o.big * (1.15 - k) : 0; m4.compose(p.set(o.x, o.y, o.z), q.identity(), s.set(w, 1, w)); });
+    fade(lights, planks, 1.7, (o, k) => m4.compose(p.set(o.x, o.y, o.z), q.setFromEuler(e.set(0, o.turn, 0)), s.set(k * o.w, 1, k ? o.long : 0)));
+  };
   return {
+    // The hoverboard's own (skating.js): a thin line of blue light behind it, every color while it shoves, and rings where it is over water. `bike` is where the board is.
+    board(dt, on, shove) {
+      const v = Math.hypot(bike.vx, bike.vz), a = Math.atan2(bike.vx, bike.vz);
+      if (on && (plank -= v * dt) <= 0) {
+        plank = 0.42; hue = (hue + 0.03) % 1; lay(bike.x - Math.sin(a) * 0.35, bike.y - 0.05, bike.z - Math.cos(a) * 0.35, a, shove ? col.setHSL(hue, 0.9, 0.62) : col.setHex(0x59d8ff), shove ? 1 : 0.35);
+        const y = magic.water(bike.x, bike.z); if (y != null && (wet -= 0.42) <= 0) { wet = 1.6; ring(bike.x, y + 0.03, bike.z, 1.5, 0xe8f6ff); }
+      }
+      drawn(dt);
+    },
     // All of it put away: a scene has the world (thingtrees.js hold).
     clear() { for (const b of beds) b.t = 1e9; for (const o of [...ripples, ...lights]) o.t = 9; for (const m of [flowers, rings, planks]) { for (let i = 0; i < m.count; i++) m.setMatrixAt(i, m4.makeScale(0, 0, 0)); m.instanceMatrix.needsUpdate = true; m.visible = false; } alive = 0; from = null; },
     frame(dt, { flowers: bloom = false } = {}) {
@@ -59,11 +76,9 @@ export function createBikeMagicMesh({ scene, world, bike, magic }) {
       // The ribbon: planks of light laid under the wheels, going through the colors.
       if (magic.riding && (plank -= v * dt) <= 0) {
         plank = 0.42; hue = (hue + 0.03) % 1;
-        Object.assign(lights[np], { x: bike.x, y: bike.y - 0.02, z: bike.z, turn: Math.atan2(bike.vx, bike.vz), t: 0 }); planks.setColorAt(np, col.setHSL(hue, 0.9, 0.62)); planks.instanceColor.needsUpdate = true; np = (np + 1) % PLANKS;
+        lay(bike.x, bike.y - 0.02, bike.z, Math.atan2(bike.vx, bike.vz), col.setHSL(hue, 0.9, 0.62));
       }
-      const fade = (list, mesh, life, set) => { let any = false; list.forEach((o, i) => { if (o.t > life + 0.1) return; o.t += dt; any = true; set(o, Math.max(0, 1 - o.t / life)); mesh.setMatrixAt(i, m4); }); mesh.visible = any; if (any) mesh.instanceMatrix.needsUpdate = true; };
-      fade(ripples, rings, 0.8, (o, k) => { const w = k ? o.big * (1.15 - k) : 0; m4.compose(p.set(o.x, o.y, o.z), q.identity(), s.set(w, 1, w)); });
-      fade(lights, planks, 1.7, (o, k) => m4.compose(p.set(o.x, o.y, o.z), q.setFromEuler(e.set(0, o.turn, 0)), s.set(k, 1, k ? 1 : 0)));
+      drawn(dt);
     },
   };
 }

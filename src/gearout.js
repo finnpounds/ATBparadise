@@ -10,6 +10,6 @@ export function gearOut(state, at, boards, name) {
   const add = (o, on, lies, missing, about) => out.push({ ...o, on, can: !first && (on || lies),
     note: on ? first ? 'Under your feet. Stop first to take them off' : 'Under your feet. Take them off, and the bike is here' : first || (lies ? about : missing) });
   if (state.ski?.told || state.ski?.runs) add({ id: 'ski', icon: '⛷️', name: 'Skis' }, at.on === 'ski', at.snow, 'No snow here now. They work anywhere it lies: in winter, and all year on a glacier', 'Put them on right here');
-  if (state.skate) for (const kind of boards) add({ id: 'skate', kind, icon: '🛹', name: name(kind) }, at.on === 'skate' && at.board === kind, at.paved, `${BOARD_NOTE[kind]}. It needs pavement under it: there is none right here`, BOARD_NOTE[kind]);
+  if (state.skate) for (const kind of boards) add({ id: 'skate', kind, icon: '🛹', name: name(kind) }, at.on === 'skate' && at.board === kind, at.paved, `${BOARD_NOTE[kind]}. It needs pavement under it, till it hovers (its skill tree): there is none right here`, BOARD_NOTE[kind]);
   return out.map(o => o.id === 'skate' ? { ...o, note: o.note.replace('take them off', 'get off').replace('Take them off', 'Get off') } : o);
 }
