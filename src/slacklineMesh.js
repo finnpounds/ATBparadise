@@ -6,15 +6,15 @@ import { SLACK, RAMP, DECKS, HOLE, HUTS, HOMES, SMOKEHOUSE, EAVE, KEEL, FOLK, SE
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), lam = (color, more) => new THREE.MeshLambertMaterial({ color, flatShading: true, ...more });
 const WHITE = 0xf3ead6, WOOD = 0xa9895f, DARKWOOD = 0x6b5236, IRON = 0x34393d, RED = 0xd23b2a, ROPE = 0xd8cba6, WATER = 0x2c6470;
-const put = (g, geo, color, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(geo, lam(color)); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); g.add(m); return m; };
-const box = (g, w, h, d, color, x, y, z, rx, ry, rz) => put(g, new THREE.BoxGeometry(w, h, d), color, x, y, z, rx, ry, rz);
-const tube = (g, r0, r1, h, color, x, y, z, n = 8) => put(g, new THREE.CylinderGeometry(r0, r1, h, n), color, x, y, z);
-const rod = (g, a, b, r, color, n = 5, r1 = r) => { const d = V(...b).sub(V(...a)), m = put(g, new THREE.CylinderGeometry(r1, r, d.length(), n), color); m.position.copy(V(...a)).addScaledVector(d, 0.5); m.quaternion.setFromUnitVectors(UP, d.normalize()); return m; };
-const group = (g, x = 0, y = 0, z = 0, ry = 0) => { const q = new THREE.Group(); q.position.set(x, y, z); q.rotation.y = ry; g.add(q); return q; };
+export const put = (g, geo, color, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(geo, lam(color)); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); g.add(m); return m; };
+export const box = (g, w, h, d, color, x, y, z, rx, ry, rz) => put(g, new THREE.BoxGeometry(w, h, d), color, x, y, z, rx, ry, rz);
+export const tube = (g, r0, r1, h, color, x, y, z, n = 8) => put(g, new THREE.CylinderGeometry(r0, r1, h, n), color, x, y, z);
+export const rod = (g, a, b, r, color, n = 5, r1 = r) => { const d = V(...b).sub(V(...a)), m = put(g, new THREE.CylinderGeometry(r1, r, d.length(), n), color); m.position.copy(V(...a)).addScaledVector(d, 0.5); m.quaternion.setFromUnitVectors(UP, d.normalize()); return m; };
+export const group = (g, x = 0, y = 0, z = 0, ry = 0) => { const q = new THREE.Group(); q.position.set(x, y, z); q.rotation.y = ry; g.add(q); return q; };
 const tri = (g, list, color) => { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(list.flat(), 3)); geo.computeVertexNormals(); return put(g, geo, color); };
 const quad = (out, a, b, c, d) => out.push(a, b, c, a, c, d);
-const hash = n => { const s = Math.sin(n * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };
-const shade = (c, k) => new THREE.Color(c).multiplyScalar(k).getHex();
+export const hash = n => { const s = Math.sin(n * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };
+export const shade = (c, k) => new THREE.Color(c).multiplyScalar(k).getHex();
 
 // ---- A boat upside down: gunwales at y 0, its keel `h` up, `l` long from the transom at -z to the bow at +z. Painted as a boat is: a rail, topsides, a line, and the bottom. ----
 const RING = [0, 0.13, 0.52, 0.6, 1];                    // how far up from rail to keel each colour ends
@@ -35,7 +35,7 @@ function boat(g, w, l, h, top, keel, inside = 0x8a6f4c, roof = true) {
 }
 
 // The signs, all on one sheet of canvas, so all of them are one mesh.
-function sheet() {
+export function sheet() {
   const S = 1024, c = document.createElement('canvas'); c.width = c.height = S; const q = c.getContext('2d'), geos = []; let row = 0; const R = 64;
   const css = n => `#${new THREE.Color(n).getHexString()}`;
   return {
@@ -99,7 +99,7 @@ const bobber = (g, x, y, z, r, tilt = 0) => { const q = group(g, x, y, z); q.rot
 // A string of bobbers from a to b, sagging. Each is a lamp.
 function string(a, b, n, sag = 0.7) { let was = a; for (let i = 1; i <= n + 1; i++) { const k = i / (n + 1), p = [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k - sag * 4 * k * (1 - k), a[2] + (b[2] - a[2]) * k]; wires.push(...was, ...p); was = p; if (i <= n) bulbs.push([p[0], p[1] - 0.16, p[2]]); } }
 
-const merge = list => { const pos = []; for (const g of list) pos.push(...(g.index ? g.toNonIndexed() : g).attributes.position.array); const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); return o; };
+export const merge = list => { const pos = []; for (const g of list) pos.push(...(g.index ? g.toNonIndexed() : g).attributes.position.array); const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); return o; };
 
 function decks(g) {
   const Y = -0.03; let n = 0;
