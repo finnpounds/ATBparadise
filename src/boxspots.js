@@ -4,6 +4,7 @@
 // world.STASHES keeps its order and what each entry is; only x, z and spot change. world.DROP_SPOTS (where the fresh drops turn up) are filled again the same way.
 import * as world from './world.js';
 import { MAP_ID } from './maps.js';
+import { ROUNDS } from './damaspots.js';
 import { COURSES, RANGE, WILD_RANGES, KENDAMA, TABLES, STATION, GOLF_SITES } from './venues.js';
 import { CAMPSITES } from './camp.js';
 import { HUBS } from './hangouts.js';
@@ -99,7 +100,7 @@ export function layBoxes() {
   const was = STASHES.map(s => [s.x, s.z]), grid = new Map(), key = (x, z) => Math.floor(x / 8) * 4096 + Math.floor(z / 8);
   for (const s of [...STASHES, ...DROP_SPOTS]) { s.x += 1e6; }                      // out of the way while the ground is looked over (openGround asks for the lists)
   for (const b of blockers) if (Number.isFinite(b[0] + b[1])) for (const i of [-5, 0, 5]) for (const j of [-5, 0, 5]) { const k = key(b[0] + i, b[1] + j), l = grid.get(k) ?? grid.set(k, new Set()).get(k); l.add(b); }
-  const find = finder({ some: () => false }), held = (x, z) => ![...grid.get(key(x, z)) ?? []].some(b => Math.hypot(b[0] - x, b[1] - z) < b[2]);
+  const find = finder({ some: () => false }), held = (x, z) => !ROUNDS.some(q => Math.hypot(q.x - x, q.z - z) < 7) && ![...grid.get(key(x, z)) ?? []].some(b => Math.hypot(b[0] - x, b[1] - z) < b[2]);
   for (const s of [...STASHES, ...DROP_SPOTS]) s.x -= 1e6;
   STASHES.forEach((s, i) => { [s.x, s.z] = was[i]; });                              // exactly as they were
   const boxes = [], drops = [], apart = r => (x, z) => held(x, z) && !near(boxes.map(b => [b.x, b.z]), x, z, r);

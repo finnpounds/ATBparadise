@@ -209,6 +209,7 @@ import { layHobbyTowns, hobbyWays, HOBBY } from './hobbyTowns.js';
 import { layHalfStep, halfStepWays, HALF } from './halfstep.js';
 import { layDiscs } from './discholes.js';
 import { layDama } from './damaspots.js';
+import { createKenMode } from './kenmode.js';
 import { layTopRoads, topWays, TOP } from './toproads.js';
 import * as boxes from './boxes.js';
 import { createBoxMesh } from './boxMesh.js';
@@ -2839,6 +2840,7 @@ const aKind = p => `${/^[aeiou]/i.test(p.kind.name) ? 'an' : 'a'} ${p.kind.name.
 function missions(now = performance.now()) {
   if (now - missionsAt < 500) return missionsWere;
   missionsAt = now;
+  if (JUST_KEN) return missionsWere = [];      // nobody asks anything of you in the kendama mode
   if (BARE) return missionsWere = [...window.yearMissions?.() ?? [], ...school?.missions() ?? []];      // Story mode's own (year/dusk.js): nothing of the older story or the locals can be done in it
   const out = [], g = storyNow(state, activities.standing() ?? bike) ?? onward() ?? (state.roam ? nextPage() : null);
   out.push(...meetups.missions());
@@ -3166,10 +3168,11 @@ function rideSkills(dt, v) {
 const kept = () => { if (SECOND) rememberSettings(state.settings); };   // what you set in a story is kept in your own save too
 const feelCard = createFeelCard({ state, save: () => { save(); kept(); }, pad: () => padSeen });   // tuning the feel as you ride
 sayAt(state.settings);
+let kenMode = null;                  // the start menu's Kendama (kenmode.js), made at the end of this file
 const settings = createSettings({ bike, sound, triggers, feelCard, actions: { kept,
   map: () => bigmap.open(here()), parts: () => openParts(), round: () => openParts('round'), canRound: () => !bag || atBench(), unstick, free: on => workshop.setFree(on),
   onFoot: () => activities.onFoot(), bike: () => activities.backToBike(), friends: () => party.open(), phone: () => phone(), daybook: () => dayPage.open(),
-  mainMenu: () => { party.leave(); save(); toMenu(); },
+  mainMenu: () => { party.leave(); save(); toMenu(); }, ...(JUST_KEN && { ken: () => kenMode?.open() }),
   scenes: { any: () => !AGAIN && (scenesHere().length > 0 || storySeen().length > 0), pick: watchAgain },
   bagName: () => bag ? 'Tools and pockets' : 'Bike and parts',
   missions: () => jobs.open(), tree: () => openTree(), hasTree: () => !!school?.shows(), tricks: () => jobs.open(MOVES_GROUP), toLearn: () => toLearn(state, padSeen, touch.active).length,
@@ -3814,7 +3817,7 @@ function groupFrame(dt) {
     });
     gang = { ...gat, start, route, members, names: members.map(r => r.name).join(', ').replace(/, ([^,]*)$/, ' and $1'), waiting: true };
     if (gat.ride.id === 'best') { const c = bestRide.call(state); speak('The co-op', c.head, `${c.text} ${US.miles(route.length)} miles, with a picnic half way.`, 16); }
-    else speak('Group ride', gat.ride.name, `${gang.names} are at the co-op, leaving ${gat.leaves}: ${US.miles(route.length)} miles with a ${gat.ride.stop} stop. Ride over and press ${padSeen ? 'd-pad ◀ ▶' : 'Enter'} to join.`, 9);
+    else if (!JUST_KEN || activities.game() !== 'kendama') speak('Group ride', gat.ride.name, `${gang.names} are at the co-op, leaving ${gat.leaves}: ${US.miles(route.length)} miles with a ${gat.ride.stop} stop. Ride over and press ${padSeen ? 'd-pad ◀ ▶' : 'Enter'} to join.`, 9);
   }
   if (!gat && gang && !gang.riding) {                 // the time's up and nobody came: they ride off without you
     for (const r of gang.members) riders.join(r, false);
@@ -4159,7 +4162,7 @@ function storyFrame(dt, at) {
       speak(e.tour.name, e.step.go, `${e.step.say} +${e.pay} caps${e.all ? ': every corner of the map ridden' : e.last ? `. ${e.tour.from} will want to hear about it` : ''}`);
       sound.coin(); missionsAt = -1; save();
     }
-    if (!second) storyEvents(storyTick(state, at, ride, learnEv, padSeen, touch.active));
+    if (!second && !JUST_KEN) storyEvents(storyTick(state, at, ride, learnEv, padSeen, touch.active));
     const isles = openIsles(state, MAP_ID, inStory(state), MAP_ID === 'fourwinds' ? state.work?.done : []);
     if (isles.length) { const w = openedWords(isles, MAP_ID); speak('New on the departures board', w.head, w.text, 8); save(); }
     const keys = !isles.length && inStory(state) && !cutscene.on() && keysFound(state, repairs.outer(state)); if (keys) { speak(keys.who, keys.head, keys.text, 14); save(); }
@@ -5722,7 +5725,7 @@ function daresNow(dt) {
 }
 function awardsNow(dt) {
   if (SECOND) { appletree.tick(dt); tally(state); }   // but a core thrown in it has to come down, and its outposts count holes and nights (second/ch6posts.js)
-  if ((BARE || JUST_KEN) && (awardT += dt) >= 0.5) { skillsNow(awardT); if (BARE) thingsNow(); awardT = 0; }      // the trees are Story mode's too, and the big one ?kendama's
+  if ((BARE || JUST_KEN) && (awardT += dt) >= 0.5) { skillsNow(awardT); if (BARE) thingsNow(); kenMode?.tell(); awardT = 0; }      // the trees are Story mode's too, and the big one ?kendama's
   if (!awardsReady || SECOND || JUST_KEN) return;   // the story keeps its own days: no dares, locals, trophies or day sheet in it
   daresNow(dt);
   localsNow(dt);
@@ -7672,7 +7675,8 @@ if (/[?&]ski\b/.test(location.search)) {
 // the statue and Wim's chair before you (he holds up a card for your lines), the bike left behind you.
 if (JUST_KEN && HOBBY.cup) {
   const { at: [x, z] } = HOBBY.cup, me = { x: x - 5, z: z + 7.5, facing: 2.32 };
-  state.clock = 10; document.body.classList.add('just-kendama');
+  state.clock = 17; skipLessons(state); document.body.classList.add('just-kendama');
   putBike(me.x - 4.2, me.z + 2.2, 0.6);
-  activities.justKendama(me, () => { party.leave(); save(); toMenu(); });
+  kenMode = createKenMode({ state, activities, party, world, bike, setBuild(b) { state.build = b; refit(); }, putBike, save, toast: (...a) => toast(...a), leave: () => { party.leave(); save(); toMenu(); } });
+  activities.playKendama(me);
 }
