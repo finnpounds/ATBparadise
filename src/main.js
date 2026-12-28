@@ -64,7 +64,7 @@ import { wear, knock, wearOff, trickPay, COFFEE_LASTS, tradeIn } from './economy
 import * as drops from './drops.js';
 import { FED_POWER, SMOKES, SUGAR } from './snacks.js';
 import { clearSights } from './sightlines.js';
-import { MAP_ID, MAPS, OPEN, SAVE_TAG, TEST, CAME_FROM, mapKey, chooseMap, SECOND, STORY_ID, BARE, AGAIN, goVisit, JUST_KEN } from './maps.js';
+import { MAP_ID, MAPS, OPEN, SAVE_TAG, TEST, CAME_FROM, mapKey, chooseMap, SECOND, STORY_ID, BARE, mayTravel, AGAIN, goVisit, JUST_KEN } from './maps.js';
 import * as suitcase from './suitcase.js';
 import { choose } from './cloud.js';
 import { seen as storySeen } from './second/save.js';
@@ -209,6 +209,9 @@ import { layHobbyTowns, hobbyWays, HOBBY } from './hobbyTowns.js';
 import { layHalfStep, halfStepWays, HALF } from './halfstep.js';
 import { layDiscs } from './discholes.js';
 import { layDama } from './damaspots.js';
+import { layShots } from './shotspots.js';
+import { layBeach } from './beachspots.js';
+import { layCamps } from './campspots.js';
 import { createKenMode } from './kenmode.js';
 import { layTopRoads, topWays, TOP } from './toproads.js';
 import * as boxes from './boxes.js';
@@ -339,6 +342,9 @@ if (!SECOND || IN_STORY) layOut(world);   // the swings, kites, bells and paper 
 if (!SECOND || IN_STORY) layWays(world);   // and the new trails, short cuts and worn paths, through what is left (ways.js)
 if (layDiscs(world, venues, SECOND && !BARE).drawn) replan();   // and the disc golf holes drawn by hand take the place of the ones the search found, which all of the above was laid round (discholes.js)
 if (layDama(world, venues, HOBBY.cup?.stage, SECOND && !BARE).spot) replan();   // and the kendama bench's games go where people are, on a floor of their own (damaspots.js)
+layShots(world, venues, SECOND && !BARE);   // and what there is to shoot at the stands in the woods is a scene of its own at each (shotspots.js)
+layBeach(world, SECOND && !BARE);   // and the best of the rope swings is a swimming beach, with a dock (beachspots.js)
+layCamps(world, SECOND && !BARE);   // and each camp has one thing somebody built there (campspots.js)
 if (!SECOND) layLights(world);   // and very last the rooms made for looking at light, and the paths to them (lightworks.js)
 if (SECOND) boxes.fill(boxes.BOXES.filter(b => !b.lock));   // (no locked ones in a told story or Story mode, which have no favors to earn a key by)
 dress(state);            // and what lies in them is what a story has by now (loot.js)
@@ -3343,7 +3349,7 @@ if (shortCuts) window.shortCuts = { ways: shortCuts, SHORT, wayBoards };
 // The light rooms: sat in one, pushing forward lets the evening go by.
 if (WORKS.length) {
   const pass = h => { if (pass.can()) state.clock = clockOn(state, MAP_ID, state.clock + h); }; pass.can = () => !!state.settings.daynight && clockOn(state, MAP_ID, state.clock + 0.01) !== state.clock;
-  lightworks = window.lightworks = createLightworks({ scene, world, state, mirror: MIRROR, sound, toast: (...a) => toast(...a), earn: (...a) => earn(...a), save: () => save(), pass }); LIGHT_ROOFS = lightworks.roofs();
+  lightworks = window.lightworks = createLightworks({ scene, world, state, mirror: MIRROR, sound, toast: (...a) => toast(...a), earn: (...a) => earn(...a), save: () => save(), pass, tint: landTint }); LIGHT_ROOFS = lightworks.roofs();
 }
 if (smallPlay || hiking || hobbyTowns || lightworks) activities.setSmall({ here: (...a) => smallPlay?.here(...a) ?? lightworks?.here(...a) ?? hiking?.here(...a) ?? null, flew: hobbyTowns?.flew });
 // Boats (boating.js, boats.js): the canoes by the water, the Oru carried on the bike, the sailboats; afloat, a frame of its own.
@@ -4110,10 +4116,10 @@ activities.setBox((x, z) => { const b = boxHere(x, z, boxes.REACH); return b && 
 // The cats, for petting on foot (activities.js petNow): the nearest in reach of (x, z), and whether it is the one you are looking at, facing yaw.
 activities.setCats({
   by(x, z, yaw) {
-    const k = animals.petHere(x, z), c = k ?? catRounds?.petHere(x, z);
+    const k = animals.petHere(x, z), r = k ? null : window.yearCat?.near(x, z), c = k ?? r ?? catRounds?.petHere(x, z);   // (yearCat: Story mode's own, year/roti.js)
     if (!c) return null;
     const off = Math.atan2(c.x - x, c.z - z) - yaw;
-    return { name: k ? k.c.name : 'the cat', looked: Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) < PET.looks, take: () => k ? animals.pet(k) : catRounds.pet() };
+    return { name: k ? k.c.name : r ? r.name : 'the cat', looked: Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) < PET.looks, take: () => k ? animals.pet(k) : r ? window.yearCat.pet() : catRounds.pet() };
   },
   aboard: () => { const k = animals.inBasket(); return k?.on === 'shoulders' ? k.c.name : null; }, letDown: () => animals.letOut(),
   purr: () => rumble(padNow, 0, 0.32, 60),
@@ -5374,7 +5380,7 @@ function readPad() {
   const tri = B(3) > 0.5 && !mounted.up(), triNow = performance.now();
   // Twice within 0.35 s while rolling (up to a jog's pace and a bit): off the bike and running, the first tap's foot already down.
   if (tri && !triWas && triNow - triAt < 350 && !triSlow && !busy && !settings.isOpen() && !sprint && !alleycat && !meetups.racing() && !dares.run() && !activities.racing() && stepOff()) { triWas = tri; triAt = 0; return null; }
-  if (tri && !triWas) { triAt = triNow; triSlow = !busy && !settings.isOpen() && !bike.walking && Math.hypot(bike.vx, bike.vz) < 2.5; }
+  if (tri && !triWas) { triAt = triNow; triSlow = !busy && !settings.isOpen() && !bike.walking && (Math.hypot(bike.vx, bike.vz) < 2.5 || rollingOffer()); }
   if (!tri && triWas && triSlow && triNow - triAt <= 250 && !busy && !settings.isOpen() && (!sprint || overSprint()) && !alleycat && !meetups.racing() && !dares.run() && !activities.racing()) doAction();
   if (nav.square && !busy && !settings.isOpen() && atCounter()) { nav.square = false; openParts('shop'); }   // Square at a counter: the shop
   const walk = tri && (!triSlow || triNow - triAt > 250) ? 1 : 0;
@@ -5902,7 +5908,7 @@ function mapMarks(full) {
   }
   for (const c of HORSE_PLACES) if (full ? fog.seen(c.x, c.z) : Math.hypot(c.x - H.x, c.z - H.z) < 250) marks.push({ x: c.x, z: c.z, color: state.horse?.shoes[c.id] ? '#d9a62e' : '#5b4630', icon: '🏇', kind: 'places', label: full && `${c.name}: ${state.horse?.shoes[c.id] ? 'you have its golden horseshoe' : 'only a horse gets up there'}` });
   for (const h of HIKES) if (h.deck && (full ? fog.seen(h.deck.x, h.deck.z) || fog.seen(h.pts[0][0], h.pts[0][1]) : Math.hypot(h.deck.x - H.x, h.deck.z - H.z) < 200)) marks.push({ x: h.deck.x, z: h.deck.z, color: hiking.signed(h) ? '#d9a62e' : '#4d6b4a', icon: '🥾', kind: 'places', label: full && `${h.n}, on foot: ${saysHow(h)}${hiking.signed(h) ? '. Signed' : ''}` });
-  for (const o of WORKS) if (full ? fog.seen(o.x, o.z) || o.bench && fog.seen(...o.bench) : Math.hypot(o.x - H.x, o.z - H.z) < 200) { const [x, z] = o.bench ?? [o.x, o.z]; marks.push({ x, z, color: lightworks.seen(o) ? '#d9a62e' : '#8a5a9c', icon: '🔆', kind: 'places', label: full && `${o.n}, a light room${o.k === 'way' ? ' you ride through' : o.bench ? ': the bench to see it from' : ''}${lightworks.seen(o) ? '. You have looked' : '. Best as the sun goes down'}` }); }
+  for (const o of WORKS) if (full ? fog.seen(o.x, o.z) : Math.hypot(o.x - H.x, o.z - H.z) < 200) { marks.push({ x: o.x, z: o.z, color: lightworks.seen(o) ? '#d9a62e' : '#8a5a9c', icon: '🔆', kind: 'places', label: full && `${o.n}, a light room${o.k === 'ride' ? ' you ride through' : ''}${lightworks.seen(o) ? '. You have looked' : '. Best as the sun goes down'}` }); }
   if (full) for (const w of SHORT) if (shortCuts.has(w)) { const [x, z] = w.pts[w.pts.length >> 1]; marks.push({ x, z, color: '#8a6a45', kind: 'places', label: `${w.n}: a short cut, ${US.feet(w.len)}` }); }
   for (const s of METRO.stations) if (full || Math.hypot(s.x - H.x, s.z - H.z) < 200) marks.push({ x: s.x, z: s.z, color: '#25406b', icon: '🚇', kind: 'places', label: full && `${s.name}: the metro${metro.isOpen(s.id) ? '' : ', closed for repairs'}` });
   for (const M of MARINAS) if (full || Math.hypot(M.end[0] - H.x, M.end[1] - H.z) < 250) marks.push({ x: M.end[0], z: M.end[1], color: '#2f6f94', icon: '🚤', kind: 'places', label: full && `${M.n[0].toUpperCase()}${M.n.slice(1)}: ${[...new Set(motoring.boats.filter(b => b.marina === M).map(b => b.kind === 'lobster' ? 'lobster boat' : { skiff: 'skiff', airboat: 'bayou boat', jetski: 'jet ski' }[b.kind]))].join(', ')}` });
@@ -6126,10 +6132,10 @@ function travelSpots() {
 function mapTarget(p) {
   const near = (q, r) => Math.hypot(p.x - q.x, p.z - q.z) < r;
   if (state.waypoint && near(state.waypoint, 30)) return { clear: true };
-  const spot = travelSpots().find(s => near(s.mark ? { x: s.mark[0], z: s.mark[1] } : s, 35));
+  const spot = mayTravel(state.settings) && travelSpots().find(s => near(s.mark ? { x: s.mark[0], z: s.mark[1] } : s, 35));
   if (spot && canJump(spot)) return { spot };
   const far = m => Math.hypot(p.x - m.at.x, p.z - m.at.z), mission = !alleycat && missions().filter(m => m.at && far(m) < 30).sort((a, b) => far(a) - far(b))[0];
-  return mission ? { mission } : { set: true, shut: spot };
+  return mission ? { mission } : { set: true, shut: spot || undefined };
 }
 function mapClick(p) {
   const { spot, clear, mission, shut } = mapTarget(p);
@@ -6976,9 +6982,11 @@ function skiOffers() {
 // (`ask`), and every card has Hop off on Triangle (or 2): Triangle twice is always off the bike.
 //   card: its own start card opens, with Hop off added to it.   direct: it just happens (the shop, a lift, the train).
 //   small: someone riding by, a cat: on the card if there is one, but never the reason a shop or a tee asks first.
+// Something a story wants done from a rolling bike (a disc thrown): there a tap does it, and is no foot put down.
+const rollingOffer = () => { const v = Math.hypot(bike.vx, bike.vz); return v >= 2.5 && !!second?.offered(bike.x, bike.z)?.some(o => v < o.v); };
 function offersHere() {
-  const told = second?.offered(bike.x, bike.z);        // the story Second Best Day Ever, where it wants something of you
-  if (told?.length && Math.hypot(bike.vx, bike.vz) < 2.5) return { list: told.map(o => ({ label: o.words, go: o.go, direct: true })), ask: told.length > 1 };
+  const going = Math.hypot(bike.vx, bike.vz), told = second?.offered(bike.x, bike.z)?.filter(o => going < o.v);        // the story Second Best Day Ever, where it wants something of you
+  if (told?.length) return { list: told.map(o => ({ label: o.words, go: o.go, direct: true })), ask: told.length > 1 };
   const all = [], v = Math.hypot(bike.vx, bike.vz), slow = v < 1.5 || ((bike.walking || bike.carry) && v < 2.5), out = !sprint && !activities.racing();
   const add = (label, go, more) => all.push({ label, go, ...more });
   const racing = !out || alleycat || meetups.racing() || dares.run(), pals = party.invite();

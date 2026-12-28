@@ -14,7 +14,7 @@ import { buildFor } from '../completes.js';
 import { ask } from '../drawbridges.js';       // the harbor's, stuck half up
 import { buildBike } from '../bikeMesh.js';
 import { water, SOMEBODY, BIKE } from '../water/kit.js';
-import { people, yours as island, note, PEOPLE, COAT, OCT, HAND } from './kit.js';
+import { people, yours as island, tonight, note, PEOPLE, COAT, OCT, HAND } from './kit.js';
 import { music } from '../music.js';
 import { label } from '../pad.js';
 import { turnedAway } from './tools.js';
@@ -165,7 +165,7 @@ export function steps(D) {
   // And the island is yours, the same evening, until you go home to bed; the next day is day.js.
   function* after() {
     const bed = P.stand, lend = lenders(D, K), look = island(D, { shop: HAL.shop, jobs: () => lend.jobs() }); D.host.mended.show.lamps = 8; D.place(-140, 161.5, -PI / 2);
-    yield* D.free(function* () { D.goal(HOME.goal, bed); look(); lend.put(); S.par((function* () { yield* S.wait(1); S.say(HOME.say, 5); yield* S.wait(5.5); S.say(label(ROLL[input.using] ?? ROLL.keys), 6); })()); yield* D.taken(bed, HOME.bed, 7); D.goal(null); }, { bike: rider.bike, hour: 18.25, month: OCT });
+    yield* D.free(function* () { D.goal(HOME.goal, bed); look(); lend.put(); S.par((function* () { yield* S.wait(1); yield* tonight(D, bed); S.say(label(ROLL[input.using] ?? ROLL.keys), 6); })()); yield* D.taken(bed, HOME.bed, 7); D.goal(null); }, { bike: rider.bike, hour: 18.25, month: OCT });
   }
   return [{ id: 'platform', run: platform }, { id: 'lamps', run: lamps }, { id: 'table', run: dominoes }, { id: 'stand', run: stand }, { id: 'tree', run: tree }, { id: 'loose', run: loose }, { id: 'yours', run: yours }, { id: 'street', run: () => street(D, K, { talk, folk, face }, { bike: rider.bike, pims: PIMS, SKIN }) }, { id: 'after', run: after }];
 }

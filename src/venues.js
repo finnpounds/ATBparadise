@@ -175,7 +175,7 @@ export function setUpCans(x, z, heading) {
 }
 // With every slingshot and gun, a shot aimed with the reticle's mark for this distance dead on the target (sighted
 // in at 10 m) goes near enough its middle: nothing in the way (a trunk by the line, a building's eave) that sight() misses.
-function shootable(eye, c, dist, hit) {
+export function shootable(eye, c, dist, hit) {
   const flat = Math.hypot(c[0] - eye[0], c[2] - eye[2]), yaw = Math.atan2(c[0] - eye[0], c[2] - eye[2]);
   return Object.values(SLINGS).filter(g => !g.shop).every(g => {   // (the bows, added later, left out, so nothing placed by this moved)
     const s = launch('stone', ...eye, yaw, sightIn(Math.atan2(c[1] - eye[1], flat) + (dist !== 10 ? holdover(g, 10, dist) : 0), g, 10), 1, g);
