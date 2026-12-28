@@ -37,6 +37,7 @@ export const YEAR = [
   { id: 'low', name: 'Old Chainstay', kind: 'world', load: () => import('./low.js'), cover: cover('', '') },
   { id: 'tank', name: 'The slow train', kind: 'set', play: async how => (await import('./train.js')).playTrain('tank', how) },
   { id: 'carry', name: 'Two buckets', kind: 'world', load: () => import('./carry.js'), cover: cover('', '') },
+  { id: 'winds', name: 'Four winds', kind: 'world', load: () => import('./winds.js'), cover: cover('', '') },
 ];
 // Every step, with its name for watching it again.
 export const YEAR_STEPS = {
@@ -73,5 +74,6 @@ export const YEAR_STEPS = {
   low: [['stilts', 'Thirteen feet up'], ['jar', 'A jar on a brick'], ['jobs', 'Good plates'], ['fish', 'There goes the Fish'], ['pool', 'For Hal'], ['summer', 'Just tonight'], ['bag', 'The bottom of the bag'], ['quay'], ['call', 'A dinner plate'], ['buckets', 'Two buckets'], ['fill', 'Kettles, everybody'], ['after']],
   tank: [['night', 'Go easy']],
   carry: [['plate', 'A dinner plate'], ['finn', 'Two buckets of lake'], ['pour', 'From a plate to a tray'], ['race', 'It was Saturday'], ['nail', 'The bag'], ['stop', 'The curb'], ['after']],
+  winds: [['still', 'Not a breath'], ['four', 'Four winds'], ['tower', 'Which way it points'], ['rain', 'The rain'], ['after']],
 };
 export const YEAR_WRITES = { tree: [['dusk', 'tree']], lamps: [['dusk', 'lamps']], bridge: [['dusk', 'yours']], lift: [['day', 'lift']], signal: [['day', 'signal']], mo: [['day', 'round'], ['day', 'rest']], walt: [['day', 'round'], ['day', 'rest']], moTold: [['day', 'round'], ['day', 'rest']], waltTold: [['day', 'round'], ['day', 'rest']], gondola: [['wren', 'ride']], ferris: [['wren', 'fire']], drawn: [['bridge', 'midnight']], lifts: [['slope', 'lifts']] };
