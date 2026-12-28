@@ -2,6 +2,14 @@
 
 Which maps there are, their names, how islands join up, one bike on every map.
 
+- The chart (Finn, 2026-12-28: "construct the little archipelago in a bigger map too, all the islands. they're not all in a row ... give me an idea of that for the giant explore world. that way different ends of
+  each map lead to other maps well. and there is the helicopter for travel to wherever"; then "that's okay for explore, I like the lower right corner most, more graph variety"). Zoom out past the whole
+  island on the full map and it is every island there is. Point at one for how far it is and what it is like; the first press picks it, a second flies there by helicopter, set down at that island's station.
+  Zoom in, or press your own island, for its map again. Explore only: a story game and the told stories have no chart (their islands open as they go). The rail pass is still asked for on the starting island.
+  Where each island lies is `LAY` in `src/chart.js` (km from The Big Ring), nowhere else; the other islands on the horizon stand the same way (`farland.js`), and `at` in isles.js says it in words, so
+  change all three together. The told stories keep the horizon they had (`WAS` in farland.js). After an island is redrawn or moved, run `tools/chart/chart.py` for the picture.
+  The arrangement is Claude's: uneven, with loners and close groups, after the lower right corner Finn liked. Tried headless with a mouse, a phone and a made-up controller; not played by Finn.
+  Not built: the ends of each island that lead to its neighbours (28 crossings are drawn on the page Finn saw, eight of them run today, some to other islands than the page has them), and the puddles that change the season ("maybe a few puddle portals here and there").
 - The original Fells is retired (Finn, 2026-12-22: "The original Fells map can get cut"): `retired: true` in `MAPS`. Its line stays there because a
   map's number in `MAPS` seeds what is placed on it, so never take one out. `OPEN` (maps.js) is the maps there are to ride: use it, not `MAPS`,
   for anything that lists or counts them. No menu, station, address (`?map=fells`) or friend's ride goes there; a save last on it opens on Four

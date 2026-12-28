@@ -72,6 +72,7 @@ import { remember as rememberSettings } from './second/prefs.js';
 import { keyFor } from './saves.js';
 import { STATION, TRACK, PLATFORM, BOARD } from './venues.js';
 import { found as keysFound, supper } from './keys.js';
+import { flight } from './chart.js';
 import { departures, ticket, readTicket, grantPass, mayLeave, clockOn, PASS_NEEDED, isOpen, openIsles, shutLines, openedWords } from './isles.js';
 import * as venues from './venues.js';
 import { createActivities } from './activities.js';
@@ -2212,6 +2213,18 @@ const haltStill = h => { const l = RAIL.lines.find(q => q.halt === h.name); retu
 // ticket back in on the next page load, and index.html draws the crossing while the next island is made).
 // Where on Four Winds this trip off it began (sessionStorage 'altbike.back': { isle, port }), so the way back lands you there.
 function readBack() { try { return JSON.parse(sessionStorage.getItem('altbike.back')); } catch { return null; } }
+// The page goes, and comes back on the other island.
+function castOff(id, by) {
+  document.body.insertAdjacentHTML('beforeend', `<div style="position:fixed;inset:0;background:#f6e7c4;color:#7a5a3a;display:flex;align-items:center;justify-content:center;font:600 15px 'Avenir Next','Helvetica Neue',Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase;z-index:99">${by === 'heli' ? 'Lifting off' : by === 'ferry' ? 'Casting off' : 'All aboard'} for ${MAPS[id].name}…</div>`);
+  setTimeout(() => chooseMap(id), 400);
+}
+// From the chart past the edge of the full map (bigmap.js), in Explore: the helicopter, to any island there is, from wherever you are.
+function flyTo(id) {
+  if (!mayLeave(state, MAP_ID)) return toast('Rail pass needed. Finish the first rides and the jobs here to earn a pass off the island.', 5);
+  save();
+  sessionStorage.setItem('altbike.train', flight(MAP_ID, id));
+  castOff(id, 'heli');
+}
 function crossings(port) {
   if (!mayLeave(state, MAP_ID)) return [{ label: 'Rail pass needed', note: 'Finish the first rides and the jobs here to earn a pass off the island', go() {} }];
   const back = readBack();
@@ -2224,8 +2237,7 @@ function crossings(port) {
       const t = ticket(MAP_ID, d.id, port, back);
       sessionStorage.setItem('altbike.train', first(d.id) ? JSON.stringify({ ...JSON.parse(t), by: 'tunnel', port: high.arrive.port }) : t);
       if (MAP_ID === 'fourwinds') sessionStorage.setItem('altbike.back', JSON.stringify({ isle: d.id, port: port ?? null }));
-      document.body.insertAdjacentHTML('beforeend', `<div style="position:fixed;inset:0;background:#f6e7c4;color:#7a5a3a;display:flex;align-items:center;justify-content:center;font:600 15px 'Avenir Next','Helvetica Neue',Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase;z-index:99">${d.by === 'heli' ? 'Lifting off' : d.by === 'ferry' ? 'Casting off' : 'All aboard'} for ${MAPS[d.id].name}…</div>`);
-      setTimeout(() => chooseMap(d.id), 400);
+      castOff(d.id, d.by);
     },
   })).concat(shut.map(q => ({ ...q, go() {} })));
 }
@@ -3008,7 +3020,8 @@ if (!state.seen) {
 }
 const quiet = freshQuiet();                            // the minimap's, while you roll
 const minimap = createMinimap(), bigmap = createBigMap(minimap.map, mapClick, () => state.settings, { list: () => missions(), pick: pickMission, tracked: () => state.tracked, book: () => jobs.open() }, () => fog.canvas(),
-  name => records(state, name).map(r => ` · ${r.word} ${clock(r.t)}${r.c ? ` (cleanest: ${faultWords(r.c)})` : ''}`).join(''));
+  name => records(state, name).map(r => ` · ${r.word} ${clock(r.t)}${r.c ? ` (cleanest: ${faultWords(r.c)})` : ''}`).join(''),
+  { on: () => !SECOND && !inStory(state), go: flyTo });
 // The minimap and the full map follow the season (seasons.js): the grass as the ground has it, snow over the land
 // (packed on trails, slush on roads), the ponds iced over, the woods' dots brown once the leaves are down.
 // Mid-October paints exactly the old map.
@@ -6109,8 +6122,8 @@ addEventListener('keydown', e => {
   }
   if ((e.code === 'KeyB' || e.code === 'KeyI') && !bigmap.isOpen() && !settings.isOpen()) openParts(atCounter() && !workshop.isOpen() ? 'shop' : undefined);
   if (e.code === 'Enter' && !e.repeat && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen()) doAction();
-  if (bigmap.isOpen() && ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown'].includes(e.code)) { e.preventDefault(); bigmap.step(/Down/.test(e.code) ? (e.code[0] === 'P' ? 5 : 1) : (e.code[0] === 'P' ? -5 : -1)); }   // through the map's missions
-  if (bigmap.isOpen() && (e.code === 'Enter' || e.code === 'NumpadEnter') && !e.repeat) bigmap.choose();
+  if (bigmap.isOpen() && !bigmap.wide() && ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown'].includes(e.code)) { e.preventDefault(); bigmap.step(/Down/.test(e.code) ? (e.code[0] === 'P' ? 5 : 1) : (e.code[0] === 'P' ? -5 : -1)); }   // through the map's missions
+  if (bigmap.isOpen() && !bigmap.wide() && (e.code === 'Enter' || e.code === 'NumpadEnter') && !e.repeat) bigmap.choose();
   if (bigmap.isOpen() && ['Equal', 'NumpadAdd', 'Minus', 'NumpadSubtract'].includes(e.code)) bigmap.zoom(/Equal|Add/.test(e.code) ? 1 : -1);   // + and - zoom the full map
   if (e.code === 'KeyM' && !workshop.isOpen() && !settings.isOpen()) bigmap.isOpen() ? bigmap.close() : bigmap.open(here());
   if (e.code === 'Escape' && !screen && activities.quit()) return;   // off the bike: back on it (on foot, only by the bike)
@@ -7099,6 +7112,14 @@ renderer.setAnimationLoop(now => {
       const k = world.HALF * 0.9 * dt;                // full stick crosses the map in a little over two seconds
       mapCursor.x = Math.max(-world.HALF, Math.min(world.HALF, mapCursor.x + pad.move[0] * k));
       mapCursor.z = Math.max(-world.HALF, Math.min(world.HALF, mapCursor.z + pad.move[1] * k));
+      if (bigmap.wide()) {                             // the chart of every island: the cursor picks one, R2 is back to this one
+        if (pad.nav.cross) bigmap.pick(mapCursor);
+        if (pad.nav.r2) { bigmap.zoom(1); mapCursor = { x: here().x, z: here().z }; }
+        if (pad.nav.circle) bigmap.close();
+        if (!bigmap.isOpen()) return;
+        mapCursor.label = bigmap.label(mapCursor) || 'Pick an island';
+        return bigmap.draw(here(), [], null, '', mapCursor);
+      }
       if (pad.nav.l1 || pad.nav.r1) {                 // L1 and R1 jump between the places you can travel to
         const spots = travelSpots().map(s => s.mark ? { x: s.mark[0], z: s.mark[1] } : s);
         const now = spots.findIndex(s => Math.hypot(s.x - mapCursor.x, s.z - mapCursor.z) < 1);
@@ -7106,6 +7127,7 @@ renderer.setAnimationLoop(now => {
         if (to) mapCursor = { x: to.x, z: to.z };
       }
       if (pad.nav.r2 || pad.nav.l2) bigmap.zoom(pad.nav.r2 ? 1 : -1, mapCursor);   // R2 closer, L2 farther, about the cursor
+      if (bigmap.wide()) mapCursor = bigmap.here(here());   // over the edge, onto the chart: the cursor starts from where you are
       // The right stick goes up and down the missions (held, it repeats); Square tracks the highlighted one, or with none
       // highlighted the next that has a place, and the cursor goes to it.
       const ry = pad.lookY || 0;

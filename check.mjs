@@ -5044,6 +5044,11 @@ if (OPEN.includes(MAP_ID)) {
   for (const d of out) { const t = I.readTicket(I.ticket(MAP_ID, d.id)); expect(t.from === MAP_ID && t.to === d.id && t.by === d.by && t.name === MAPS[d.id].name, `ticket to ${d.id}`); }
   if (MAP_ID === 'fourwinds') for (const id in I.ISLES) if (I.ISLES[id].port) expect([...world.LOOP, ...world.FAR].some(h => h.name === I.ISLES[id].port) && I.departures(MAP_ID, I.ISLES[id].port).some(d => d.id === id), `no far station at ${I.ISLES[id].port} for ${id}`);
   expect(I.readTicket('paradise').from === 'paradise', 'an old ticket');
+  // The chart (chart.js): every island on the sheet with clear water round it, found again where it lies, and a flight to any of them set down at its station.
+  const C = await import('./src/chart.js'), ids = Object.keys(C.LAY);
+  expect(ids.length === OPEN.length && OPEN.every(id => C.LAY[id] && C.onSheet(id).every(v => v > 0.04 && v < 0.96) && C.isleAt(...C.onSheet(id)) === id), 'the chart and the maps there are to ride differ');
+  expect(ids.every(a => ids.every(b => a === b || C.apart(a, b) > 2000)), 'two islands on the chart are on top of each other');
+  expect(OPEN.every(id => { const t = I.readTicket(C.flight(MAP_ID, id)); return t.from === MAP_ID && t.to === id && t.by === 'heli' && !t.port && t.name === MAPS[id].name; }), 'a flight from the chart');
   // The islands open with the story (OPENS): never the way back, never the island the story is on, and nothing shut outside it.
   const { CHAPTERS } = await import('./src/repairs.js'), clockOrders = Object.values(I.OPENS).flatMap(o => o.order ?? []), open = (s, done) => OPEN.filter(id => I.isOpen(s, id, true, done));
   expect(OPEN.every(id => I.OPENS[id]), 'an island nothing opens');

@@ -9,8 +9,8 @@
 import * as THREE from 'three';
 import * as world from './world.js';
 import { inRock } from './crags.js';
-import { ISLES } from './isles.js';
-import { MAP_ID } from './maps.js';
+import { LAY } from './chart.js';
+import { MAP_ID, SECOND } from './maps.js';
 import { LIGHT } from './sky.js';
 
 export const FAR = 8000;
@@ -53,13 +53,13 @@ const ramp = v => v <= 0 ? 0 : v >= 1 ? 1 : v * v * (3 - 2 * v);
 const areaOf = p => { let a = 0; for (let i = 0; i < p.length; i += 2) { const j = (i + 2) % p.length; a += p[i] * p[j + 1] - p[j] * p[i + 1]; } return Math.abs(a / 2); };
 export const bigWater = w => areaOf(w.p) > 2500;   // seen from afar; a stream's pools are not
 
-// Where each island lies round Four Winds, from its compass words (isles.js): [east, south], 1 = as far as most.
-function place(id) {
-  const at = ISLES[id]?.at ?? 'the far south-east', e = /east/.test(at) - /west/.test(at), s = /south/.test(at) - /north/.test(at), l = Math.hypot(e, s);
-  if (!l) return [0, 0];
-  const r = /far|past/.test(at) ? 1.35 : 1, a = Math.atan2(s, e) + (/past/.test(at) ? 0.3 : /far/.test(at) ? -0.3 : 0);
-  return [Math.cos(a) * r, Math.sin(a) * r];
-}
+// Where each island lies from The Big Ring, [east, south]: as on the chart (chart.js). WAS: where they stood before there was one, which the told stories keep to, so their skies are as they were.
+const WAS = {
+  fourwinds: [0, 0], ridgegap: [0, -1], paradise: [-1, 0], bridges: [1, 0], tutorial: [0, 1], driftless: [-0.7071, -0.7071],
+  fellsisland: [-1.2897, 0.399], highland: [-0.399, -1.2897], redwood: [-1.2897, -0.399], volcano: [1.2897, -0.399], strade: [-0.7071, 0.7071], wheelhouse: [0.6299, 1.1941],
+  fattire: [0.7071, 0.7071], homespoke: [1.1941, 0.6299], harvard: [0.399, 1.2897], dropout: [0.7071, -0.7071], highflange: [-0.6299, 1.1941],
+};
+const place = id => (SECOND ? WAS : LAY)[id];
 // Each island's look from the sea: radius m, height m, colour, and its outline (r 0 at the middle to 1 at the shore, a the bearing).
 const dome = r => (1 - r * r) ** 1.5;
 const FACES = {
@@ -137,9 +137,9 @@ export function createFarLand(scene, { sets, landTint, water, ice }) {
 
   // The other islands, out on the horizon: about where they lie from here.
   const [hx, hz] = place(MAP_ID), tints = [];
-  for (const id of Object.keys(ISLES)) {
+  for (const id of Object.keys(WAS)) {
     if (id === MAP_ID) continue;
-    const [px, pz] = place(id), dx = px - hx, dz = pz - hz, l = Math.hypot(dx, dz) || 1, d = H + 2500 + 900 * Math.min(1.6, l) + 300 * hash(l, px);
+    const [px, pz] = place(id), dx = px - hx, dz = pz - hz, l = Math.hypot(dx, dz) || 1, d = SECOND ? H + 2500 + 900 * Math.min(1.6, l) + 300 * hash(l, px) : H + 2000 + 2800 * Math.min(1, l / 9);   // the chart's are km: a near neighbour in front of a far one
     const [R, tall, colour, face] = FACES[id] ?? FACE, cx = dx / l * d, cz = dz / l * d, base = pos.length / 3, RINGS = 9, SPOKES = 30, seed = d % 7;
     for (let r = 0; r <= RINGS; r++) for (let s = 0; s < SPOKES; s++) {
       const a = s / SPOKES * Math.PI * 2, u = r / RINGS, wob = 1 + 0.16 * Math.sin(a * 3 + seed) + 0.09 * Math.sin(a * 5 + seed * 2);
