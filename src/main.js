@@ -2938,7 +2938,7 @@ function missions(now = performance.now()) {
   }
   if (outing && (performance.now() > outing.until || outing.who.every(r => !r.goal && !(r.at && r.at.venue === outing.venue) && !r.at?.leaving))) outing = null;   // they've moved on
   if (outing) out.push({ id: 'outing', group: 'Errands', title: `Meet ${outing.names} at ${OUTING_GAMES[outing.venue]}`, note: `Ride over and press ${padSeen ? 'Triangle' : 'Enter'} by them to play`, at: outing.at });
-  for (const o of tours.open(state, world.TOURS))
+  if (!BARE) for (const o of tours.open(state, world.TOURS))
     out.push({ id: `tour:${o.tour.id}`, group: 'Round the map', title: o.step.go, note: `${o.tour.name} · ${o.n} of ${o.of} · ${o.tour.from} sent you`, at: { x: o.step.x, z: o.step.z } });
   const chopper = flying.toFix();           // the helicopter, once you have looked it over or it can be mended
   if (chopper) out.push({ id: 'helicopter', group: 'Round the map', title: chopper.ready ? 'Fix the helicopter' : "Fill in the helicopter's chart", note: chopper.ready ? `At the ${flying.pad().name} · ${HELI_PAY} caps, and it's yours to fly` : `Get about: ${chopper.got}% of the island seen, and it takes ${chopper.need}% to fly by`,
@@ -4247,7 +4247,7 @@ function storyFrame(dt, at) {
     sinceStory = 0;
     if (at === bike && bike.grounded && !magic.sprint && magic.rest < SPRINT.rest - 4) record(state, 'speed', Math.hypot(bike.vx, bike.vz) * 3.6);
     moveOn();
-    for (const e of tours.reach(state, world.TOURS, at.x, at.z)) {
+    if (!BARE) for (const e of tours.reach(state, world.TOURS, at.x, at.z)) {
       speak(e.tour.name, e.step.go, `${e.step.say} +${e.pay} caps${e.all ? ': every corner of the map ridden' : e.last ? `. ${e.tour.from} will want to hear about it` : ''}`);
       sound.coin(); missionsAt = -1; save();
     }
