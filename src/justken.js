@@ -1,6 +1,6 @@
-// "Kendama" on the start menu (Finn, 2026-12-28: "also give an option in the main menu to just play kendama"): ?kendama in the address opens High Flange in the
-// kendama town, Big Cup, with the ken already in your hand (main.js), on a save of its own, so where you were in Explore is left alone. What you learn at it is
-// yours in both, though: the tricks, your bests, the kendama's branch of the skill tree and the caps they pay go across to the Explore save the menu was on, and
+// "Kendama" on the start menu (Finn, 2026-12-28: "also give an option in the main menu to just play kendama"): ?kendama in the address opens Earth Turn, an
+// island made for it (kenmode.js, docs/earth-turn.md), in Big Cup, with the ken already in your hand (main.js), on a save of its own, so where you were in Explore is left alone. What you learn at it is
+// yours in both, though: the tricks, your bests, your numbers, the kendama's branch of the skill tree and the caps they pay go across to the Explore save the menu was on, and
 // what you knew there comes in here. Both ways the better of the two is kept, so neither page can undo the other. No drawing here: check.mjs plays it.
 import { riderKey } from './saves.js';
 
@@ -8,11 +8,13 @@ const read = (storage, tag) => { try { return JSON.parse(storage.getItem(riderKe
 const union = (a, b) => [...new Set([...(a ?? []), ...(b ?? [])])];
 const most = (a, b) => { const out = { ...a }; for (const k in b ?? {}) if (!(out[k] >= b[k])) out[k] = b[k]; return out; };
 
+const played = s => { const k = s.kenStats; return k ? (k.lands ?? 0) + (k.misses ?? 0) + (k.ken?.played ?? 0) : 0; };
 // Puts into `to` whatever `from` has of the kendama that is better.
 function better(to, from) {
   if (from.kendamaDone || to.kendamaDone) to.kendama = (to.kendamaDone = union(to.kendamaDone, from.kendamaDone)).length;
   if (from.kendamaFP) to.kendamaFP = Math.max(to.kendamaFP ?? 0, from.kendamaFP);
   if (from.kendamaBest) to.kendamaBest = most(to.kendamaBest, from.kendamaBest);
+  if (played(from) > played(to)) to.kenStats = structuredClone(from.kenStats);       // your numbers (kenstats.js): the one that has gone on longer, whole, so a run that ended stays ended
   if (from.skills && to.skills) to.skills = { ...to.skills, n: most(to.skills.n, from.skills.n), down: union(to.skills.down, from.skills.down), hung: union(to.skills.hung, from.skills.hung) };   // (a save whose tree nobody has looked at yet starts it from what was done: skills.js seed)
 }
 

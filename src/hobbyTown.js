@@ -39,7 +39,7 @@ export function createHobbyTown(d) {
   const on = { cup: { whole: true, going: true }, top: { whole: true, going: true }, chains: { whole: true, going: true } }, far = (x, z, e) => Math.hypot(x - e.x, z - e.z);
   let present = true, talking = true, t = 0, lifted = 0, spin = 0, speed = 0.7, turned = 0, open = S.gate ? 1 : 0, last = {};
   for (const T of Object.values(M)) { scene.add(T.group); T.group.updateMatrixWorld(true); T.group.traverse(o => { if (o.isMesh && d.mirror !== undefined) o.layers.enable(d.mirror); }); }
-  const benches = [...cup.benches.map(b => ({ x: b.x, z: b.z, a: b.a, n: 'a bench in Big Cup' })), ...[[584.6, -80.6, 2.3], [592.4, -86.6, -0.9]].map(([x, z, a]) => ({ x, z, a, n: 'a bench under the bridges' }))]; for (const b of benches) d.activities.seat(b);
+  const benches = [...cup.benches.map(b => ({ x: b.x, z: b.z, a: b.a, n: 'a bench in Big Cup' })), ...(chains ? [[584.6, -80.6, 2.3], [592.4, -86.6, -0.9]] : []).map(([x, z, a]) => ({ x, z, a, n: 'a bench under the bridges' }))]; for (const b of benches) d.activities.seat(b);
 
   // ---- The big things ----
   const lain = cup.lain;
@@ -48,7 +48,7 @@ export function createHobbyTown(d) {
     if (id === 'cup' && q.whole !== was.whole) { const B = M.cup.ball; if (q.whole) { B.position.set(cup.ball.x, cup.ball.y, cup.ball.z); B.rotation.set(0, turned, 0); world.dropSolid(lain.x, lain.z); } else { B.position.set(lain.x, cup.y + KEN.ball * 0.96, lain.z); B.rotation.set(0.5, 0.4, 2.1); world.addSolid(lain.x, lain.z, 0, 1, 2.1, 2.1); } B.updateMatrixWorld(true); }
   }
   // The gate: a leaf each side, and one box across while it is shut.
-  const g = chains.gate, bar = yes => { world.dropSolid(g.x, g.z); if (!yes) world.addSolid(g.x, g.z, Math.sin(g.a), Math.cos(g.a), 1.05, 0.1, Infinity, g.y + 2.4, g.y); };
+  const g = chains?.gate, bar = yes => { if (!g) return; world.dropSolid(g.x, g.z); if (!yes) world.addSolid(g.x, g.z, Math.sin(g.a), Math.cos(g.a), 1.05, 0.1, Infinity, g.y + 2.4, g.y); };
   bar(!!S.gate); const gate = yes => { if (!!S.gate === !!yes) return; S.gate = yes ? 1 : 0; bar(yes); if (yes) sound.creak?.(0.7); };
 
   // ---- Who is about ----
@@ -56,7 +56,7 @@ export function createHobbyTown(d) {
     return { m, show(n) { const x = c.getContext('2d'); x.fillStyle = '#f7f1e0'; x.fillRect(0, 0, 128, 160); x.strokeStyle = '#8c3b2e'; x.lineWidth = 7; x.strokeRect(8, 8, 112, 144); x.fillStyle = '#23211e'; x.font = '700 100px Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(String(n), 64, 86); map.needsUpdate = true; m.visible = true; } }; })();
   const small = (geo, color) => { const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color, flatShading: true })); m.castShadow = true; m.visible = false; scene.add(m); return m; };
   const roll = small(new THREE.SphereGeometry(0.09, 7, 5).scale(1.25, 0.75, 1), 0xc98a45), found = small(new THREE.CylinderGeometry(0.15, 0.15, 0.025, 12), 0xd9603f), ear = small(new THREE.CylinderGeometry(0.075, 0.075, 0.07, 10).rotateZ(Math.PI / 2), 0xe58a2f);
-  const spot = { Wim: cup.folk.judge, Lotte: cup.folk.baker, Roz: top.folk.bearings, Ansel: top.folk.walker, Tilda: chains.folk.looker, Gil: chains.folk.throws };
+  const spot = { Wim: cup.folk.judge, Lotte: cup.folk.baker, ...(top && { Roz: top.folk.bearings, Ansel: top.folk.walker }), ...(chains && { Tilda: chains.folk.looker, Gil: chains.folk.throws }) };
   function meet(name) { const q = spot[name], me = person(FOLK[name]); scene.add(me); return folk[name] = { name, me, want: { x: q.x, y: q.y, z: q.z, face: q.a }, t: 0, n: 0, step: 0, waved: false }; }
   function part(name) { const f = folk[name]; if (!f) return; f.me.removeFromParent(); f.me.geometry?.dispose?.(); delete folk[name]; if (name === 'Wim') card.m.visible = false; if (name === 'Tilda') found.visible = false; if (name === 'Roz') ear.visible = false; if (name === 'Lotte') { roll.visible = false; bread = null; } }
   const tell = (f, words) => { f.talk = 1.2 + words.length * 0.05; d.say(f.name, words); };
@@ -86,7 +86,7 @@ export function createHobbyTown(d) {
   // Roz: a wheel held to the ear, flicked now and then.
   function listen(dt, f, you) { f.t += dt; const a = f.want.face, s = Math.sin(a), c = Math.cos(a), hear = f.t % 9 < 6; f.want.hands = hear ? [null, [0.2, 1.52, 0.1]] : undefined; nearest(f, you, 6); ear.visible = hear; if (hear) { const u = 0.24; ear.position.set(f.want.x + c * u + s * 0.1, f.want.y + 1.6, f.want.z - s * u + c * 0.1); ear.rotation.set(t * 22, a, 0, 'YXZ'); } }
   // Ansel: down the road's edge, a stop now and then to look at it close. Far enough down, and nobody looking, he is at the top again.
-  const road = world.PATHS.find(p => p.name === 'Long Spoke Road').pts, run = [0]; for (let i = 2; i < road.length; i += 2) run.push(run.at(-1) + Math.hypot(road[i] - road[i - 2], road[i + 1] - road[i - 1]));
+  const road = top ? world.PATHS.find(p => p.name === 'Long Spoke Road').pts : [], run = [0]; for (let i = 2; i < road.length; i += 2) run.push(run.at(-1) + Math.hypot(road[i] - road[i - 2], road[i + 1] - road[i - 1]));
   const down = s => { let i = 1; while (i < run.length - 1 && run[i] < s) i++; const k = (s - run[i - 1]) / (run[i] - run[i - 1]), ax = road[2 * i - 2], az = road[2 * i - 1], bx = road[2 * i], bz = road[2 * i + 1], l = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / l, uz = (bz - az) / l; return [ax + (bx - ax) * k + uz * 3.1, az + (bz - az) * k - ux * 3.1, Math.atan2(ux, uz)]; };      // (his side is the outside of it: not where the crew waits)
   let along = 30;
   function walk(dt, f, you) {
@@ -115,26 +115,27 @@ export function createHobbyTown(d) {
     // Every frame, whatever you are doing. night, clock, snowAt(x, z) as ownBuildings.js; eye: the camera's place.
     frame(dt, { night, clock, snowAt, eye }) {
       t += dt; const you = d.me(), dark = Math.round(night * 20) / 20, near = {};
-      for (const id of ['cup', 'top', 'chains']) {
+      for (const id of Object.keys(HOBBY)) {
         const T = HOBBY[id], q = M[id], away = Math.hypot(T.at[0] - eye.x, T.at[1] - eye.z); near[id] = away; q.group.visible = away < (id === 'chains' ? 420 : 900);
         const snow = Math.round(snowAt(T.at[0], T.at[1]) * 10) / 10, was = (last[id] ??= {}); if (away < 900 || was.snow === undefined) { if (snow !== was.snow) { was.snow = snow; for (const p of q.parts) p.userData.snow?.(snow); } if (dark !== was.dark) { was.dark = dark; for (const p of q.parts) p.userData.night?.(dark); } }
         for (const name of WHERE[id]) { const s = folk[name]?.want ?? spot[name], r = far(s.x, s.z, you), here = present && (clock > 6.5 && clock < 21.5 || !state.settings?.daynight); if (!folk[name] && here && r < 95) meet(name); else if (folk[name] && (!here || r > 125)) part(name); }
       }
       if (near.cup < 400 && on.cup.whole && on.cup.going) { turned += dt * Math.min(0.12, 0.02 + 0.012 * Math.hypot(...(bike.wind ?? [1.5, 0]))); M.cup.ball.rotation.y = turned; }      // the ball goes round on its spike with the wind, as slow as a cloud
       if (near.top < 500) { speed += ((on.top.whole && on.top.going ? 0.55 + 0.25 * Math.sin(t * 0.21) : 0) - speed) * Math.min(1, dt * 0.8); spin -= speed * dt; M.top.wheel.rotation.z = spin; M.top.wheel.rotation.x = on.top.whole ? 0 : 0.05; }
-      { const L = chains.lift, run = on.chains.whole && on.chains.going; if (run) lifted += dt; const k = on.chains.whole ? liftAt(lifted) : 0.42, y = L.low + (L.high - L.low) * k; L.floor.y = y; if (near.chains < 420) { M.chains.lift.position.y = y; M.chains.lift.rotation.z = on.chains.whole ? 0 : 0.16; M.chains.cord.position.set(L.x, y + 3.25, L.z); M.chains.cord.scale.y = Math.max(0.1, L.high + 3.75 - y - 3.25); } }
-      open += ((S.gate ? 1 : 0) - open) * Math.min(1, dt * 2.2); M.chains.leaves.forEach((q, i) => { q.rotation.y = (i ? 1 : -1) * 1.75 * open; });
+      if (chains) { const L = chains.lift, run = on.chains.whole && on.chains.going; if (run) lifted += dt; const k = on.chains.whole ? liftAt(lifted) : 0.42, y = L.low + (L.high - L.low) * k; L.floor.y = y; if (near.chains < 420) { M.chains.lift.position.y = y; M.chains.lift.rotation.z = on.chains.whole ? 0 : 0.16; M.chains.cord.position.set(L.x, y + 3.25, L.z); M.chains.cord.scale.y = Math.max(0.1, L.high + 3.75 - y - 3.25); } }
+      if (chains) open += ((S.gate ? 1 : 0) - open) * Math.min(1, dt * 2.2); M.chains?.leaves.forEach((q, i) => { q.rotation.y = (i ? 1 : -1) * 1.75 * open; });
       for (const f of Object.values(folk)) { DO[f.name](dt, f, you); f.want.talk = (f.talk = (f.talk ?? 0) - dt) > 0; live(f.me, dt, f.want); }
     },
     // A disc in the air: the gate's basket. True if it took it.
     flew(p, was) {
-      const b = chains.basket; if (Math.abs(p.x - b.x) > 2 || Math.abs(p.z - b.z) > 2) return false; const hit = hitBasket(p, was, b.x, b.y, b.z); if (!hit) return false;
+      if (!chains) return false; const b = chains.basket; if (Math.abs(p.x - b.x) > 2 || Math.abs(p.z - b.z) > 2) return false; const hit = hitBasket(p, was, b.x, b.y, b.z); if (!hit) return false;
       if (hit !== 'chains') { sound.clank(); return false; }
       sound.chains(); Object.assign(p, { x: b.x, z: b.z, y: b.y + 0.6, vx: 0, vz: 0, vy: 0, slide: false }); if (!S.gate) { gate(true); d.toast('The gate is open.', 4); d.save(); } return true;
     },
     // What lays light on the ground at night (windowlight.js): each town's windows, Big Cup's street lamps and the one over Roz's bench. There it lies level with the square, or its patches would dip under the kerb.
     spills() {
-      const g = M.cup.parts[0], lit = g.userData.spill = spillOf(g), lamps = lampSpill(cup.lamps.map(l => [l.x, l.z])), shed = top.sheds[0], [bench] = lampSpill([[shed.x, shed.z]]); for (const s of lit) s.y = 0.05; for (const q of lamps) q.userData.spill[0].y = cup.y - q.position.y + 0.05;
+      const g = M.cup.parts[0], lit = g.userData.spill = spillOf(g), lamps = lampSpill(cup.lamps.map(l => [l.x, l.z])); for (const s of lit) s.y = 0.05; for (const q of lamps) q.userData.spill[0].y = cup.y - q.position.y + 0.05;
+      if (!top) return [g, ...lamps]; const shed = top.sheds[0], [bench] = lampSpill([[shed.x, shed.z]]);
       Object.assign(bench.userData.spill[0], { r: 2.6, gain: 0.5, y: shed.y - bench.position.y + 0.04 });
       return [g, M.top.parts[0], M.chains.parts[0], ...lamps, bench];
     },
@@ -150,7 +151,7 @@ export function createHobbyTown(d) {
       if (G) add('Gil', 'ask the way', 'asks the way', () => askWay(G));
       return out;
     },
-    marks: () => [{ x: cup.at[0], z: cup.at[1], color: '#c8553d', kind: 'places', icon: '🪀', label: cup.name }, { x: top.at[0], z: top.at[1], color: '#e08a3c', kind: 'places', icon: '🛹', label: top.name }, { x: chains.at[0], z: chains.at[1], color: '#2f8a86', kind: 'places', icon: '🥏', label: chains.name }],
+    marks: () => [{ x: cup.at[0], z: cup.at[1], color: '#c8553d', kind: 'places', icon: '🪀', label: cup.name }, ...(top ? [{ x: top.at[0], z: top.at[1], color: '#e08a3c', kind: 'places', icon: '🛹', label: top.name }] : []), ...(chains ? [{ x: chains.at[0], z: chains.at[1], color: '#2f8a86', kind: 'places', icon: '🥏', label: chains.name }] : [])],
   };
   return api;
 }

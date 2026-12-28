@@ -45,7 +45,9 @@ export const SHIRTS = [['tee-pepper', 'tee, pepper and silver', 0x5e5e62, 0xecee
   .map(([id, name, color, trim]) => ({ id: `pdox-${id}`, slot: 'top', brand: MATT.brand, name, kind: 'tee', color, trim, art: 'lads', sleeve: id.startsWith('long') ? 0.95 : 0.34, price: id.startsWith('long') ? 12 : 9, late: true, stock: 'maker' }));
 // PDOX kendamas: the tama's colour in your own hands (activities.js) from then on. The colours are made up.
 export const TAMAS = { black: ['black', 0x202024], spruce: ['blue spruce', 0x3f6a68], gold: ['gold', 0xd2a94a] };
-export const tamaColour = s => TAMAS[s.bespoke?.tama]?.[1] ?? 0xc23a3a;
+// What the kendama mode has to pick from, for nothing (kenmode.js): kept in its own save.
+export const KEN_TAMAS = { red: ['Red', 0xc23a3a], black: ['Black', 0x202024], spruce: ['Blue spruce', 0x3f6a68], gold: ['Gold', 0xd2a94a], sky: ['Sky', 0x6fb3dc], cream: ['Cream', 0xf0e8d4], orange: ['Orange', 0xe0762a], grape: ['Grape', 0x7a4fa3], moss: ['Moss', 0x6d8f3f], pink: ['Pink', 0xe88aa8] };
+export const tamaColour = s => KEN_TAMAS[s.kenTama]?.[1] ?? TAMAS[s.bespoke?.tama]?.[1] ?? 0xc23a3a;
 const NAME = Object.fromEntries([...SHIRTS, ...PIECES].map(p => [p.id, p])), low = id => NAME[id].name[0].toLowerCase() + NAME[id].name.slice(1);
 
 // ---- Having something made ----
