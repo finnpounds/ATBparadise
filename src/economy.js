@@ -11,6 +11,7 @@ import { cut, cutBoxes, dealer, lean } from './loot.js';
 import { quest } from './pay.js';
 import { madeBy } from './makers.js';
 import { dearer, wears } from './brands.js';
+import { MORE } from './shopkinds.js';
 
 export const RESTOCK = 4000;        // metres ridden between restocks of every shelf, bin and notice board
 export const KIT_PRICE = 8, LUBE_PRICE = 4;   // caps
@@ -139,6 +140,7 @@ export const KINDS = {
     blurb: WIDE_SHOPS ? 'Used parts for plus and fat bikes, cheap' : `Used parts from before ${OLD_BEFORE}, cheap` },
   shop: { fits: p => p.year == null || p.year >= NEW_FROM, condition: () => 1, mark: 1.5, blurb: WIDE_SHOPS ? 'New parts for plus and fat bikes, and boxed groupsets' : `New parts, and boxed groupsets` },
   frames: { shelf: 4, fits: p => p.metal === 'steel', condition: roll => 0.6 + roll() * 0.35, mark: 1.2, blurb: 'Steel frames, stripped and checked over' },
+  ...MORE,   // the touring shop, the race shop, the collector's room and the rest (shopkinds.js)
 };
 // A shop floor's departments, in the order the shelf is shown (the light rack and the brake counter are their own).
 export const DEPTS = [
@@ -181,7 +183,7 @@ const kindOf = shop => KINDS[WORKSHOPS[shop].kind];
 // A part in several colours is stocked as one part, in a colour picked when it goes on the shelf (colourway).
 // Housing is sold off the spool and clip-in pedals from their own corner (shopkeep.js), so neither is on a shelf.
 const suits = (slot, p) => !(slot === 'pedals' && clipless(p));
-const stock = (shop, slot) => PARTS[slot].filter(p => p.id !== 'none' && !p.base && !p.bling && !p.custom && suits(slot, p) && here(slot, p) && (!kindOf(shop) || kindOf(shop).fits(p)));
+const stock = (shop, slot) => PARTS[slot].filter(p => p.id !== 'none' && !p.base && !p.bling && !p.custom && suits(slot, p) && here(slot, p) && (!kindOf(shop) || kindOf(shop).fits(p, slot)));
 const plain = slot => PARTS[slot].filter(p => !p.base && !p.bling && !p.custom && suits(slot, p) && (p.id === 'none' || here(slot, p)));   // the iced-out frame is never sold
 export const charge = (shop, slot, condition, mark = kindOf(shop)?.mark ?? 1, id) => Math.max(1, Math.round(price(slot, condition, id) * mark));
 const shedSlots = shop => sells(shop).filter(slot => !['light', 'headlamp', 'brakeHousing', 'shiftHousing'].includes(slot) && plain(slot).some(p => p.id !== 'none'));   // lights are on their own rack, housing on its spools
@@ -230,6 +232,12 @@ export function shelf(shop, state) {
         i++;
       }
     }
+  } else if (K?.floor) {   // a shop with a character of its own (shopkinds.js): so many of each, first of what it would rather have
+    for (const [slot, n, rather] of K.floor) {
+      const pool = cut(state, shop, slot, stock(shop, slot)).filter(p => !(p.id in state.owned[slot])), best = rather ? pool.filter(p => rather(p)) : pool;
+      const deck = l => l.map(p => [roll(), p]).sort((a, b) => a[0] - b[0]).map(q => q[1]), line = [...deck(best), ...(rather ? deck(pool.filter(p => !rather(p))) : [])];
+      for (let i = 0, had = 0; i < line.length && had < n; i++) if (offer(slot, line[i], K.condition(roll))) had++;
+    }
   } else if (K) {   // the framebuilder
     for (let tries = 0; out.length < K.shelf && tries < 160; tries++) { const slot = from(sells(shop), roll); offer(slot, from(cut(state, shop, slot, stock(shop, slot)), roll), K.condition(roll)); }
   } else {          // a shed: round its specialties in turn, the big parts more than the small hardware, four in five in its bent
@@ -257,13 +265,33 @@ export function dealt(shop, state) {
   return all.map((p, i) => all[(i + turn) % all.length]).map(p => ({ key: `${turn}-${shop}-dealt-${p.id}`, slot: 'frame', id: p.id, condition: 1, price: charge(shop, 'frame', 1, undefined, p.id) })).filter(o => !state.bought.includes(o.key)).slice(0, 3);
 }
 
+// The co-op's bins (Finn, 2026-12-28: "some had more of this, more of that"): two dozen loose parts, any age, none of them clean, at a third of what they would be on the shelf. [{ key, slot, id, condition, price }]
+const BINNED = 24;
+export function bins(shop, state) {
+  if (WORKSHOPS[shop].kind !== 'coop') return [];
+  const roll = dice(shop * 947 + restock(state) * 5471 + 23), slots = Object.keys(PARTS).filter(s => !['frame', 'cargo', 'paint', 'drivetrain', 'light', 'headlamp', 'brakeHousing', 'shiftHousing'].includes(s) && plain(s).some(p => p.id !== 'none')), out = [];
+  for (let tries = 0; out.length < BINNED && tries < BINNED * 6; tries++) {
+    const slot = from(slots, roll), pool = cut(state, shop, slot, plain(slot).filter(p => p.id !== 'none')), condition = Math.round((0.25 + roll() * 0.5) * 100) / 100, n = roll(); if (!pool.length) continue;
+    const p = pool[Math.floor(n * pool.length)], key = `${restock(state)}-${shop}-loose-${slot}-${p.id}`; if (out.some(o => o.key === key) || p.id in state.owned[slot]) continue;
+    out.push({ key, slot, id: p.id, condition, price: charge(shop, slot, condition, 0.35, p.id) });
+  }
+  return out.filter(o => !state.bought.includes(o.key));
+}
+
+// The collector's (shopkinds.js `shy`): this share of what he has isn't for sale until you have been in on three deliveries. state.known: { shop's name: [visits, the last delivery seen] }, which goes with the rider.
+export const KNOWN = 3;
+export const known = (shop, state) => state.known?.[WORKSHOPS[shop].name]?.[0] ?? 0;
+export function visit(shop, state) { const W = WORKSHOPS[shop]; if (!MORE[W?.kind]?.shy) return; const k = (state.known ??= {})[W.name] ??= [0, -1], n = restock(state); if (k[1] !== n) { k[0]++; k[1] = n; } }
+export const shy = (shop, state, o) => { const S = MORE[WORKSHOPS[shop]?.kind]?.shy; if (!S || known(shop, state) >= KNOWN) return false; let h = 7; for (const c of o.key) h = (h * 31 + c.charCodeAt(0)) >>> 0; return dice(h)() < S; };
+
 // Boxed groupsets at the bike shop: two new ones a restock, of those you don't already have every part of. A box
 // costs what its six parts would, new, less a fifth. [{ key, slot: 'drivetrain', id, condition: 1, price }]
 export function groupsets(shop, state) {
-  if (WORKSHOPS[shop].kind !== 'shop') return [];
+  const most = MORE[WORKSHOPS[shop].kind]?.boxes ?? (WORKSHOPS[shop].kind === 'shop' ? 2 : 0);
+  if (!most) return [];
   const roll = dice(shop * 211 + restock(state) * 7717 + 3), out = [];
-  const boxes = cutBoxes(state, PARTS.drivetrain.filter(g => g.year >= NEW_FROM && !Object.entries(g.parts).every(([slot, id]) => id in state.owned[slot])));
-  for (let tries = 0; out.length < 2 && tries < 20 && boxes.length; tries++) {
+  const boxes = cutBoxes(state, PARTS.drivetrain.filter(g => g.year >= (most > 2 ? 2014 : NEW_FROM) && !Object.entries(g.parts).every(([slot, id]) => id in state.owned[slot])));
+  for (let tries = 0; out.length < most && tries < most * 10 && boxes.length; tries++) {
     const g = from(boxes, roll), key = `${restock(state)}-${shop}-drivetrain-${g.id}`;
     if (state.bought.includes(key) || out.some(o => o.key === key)) continue;
     out.push({ key, slot: 'drivetrain', id: g.id, condition: 1, price: Math.round(0.8 * Object.entries(g.parts).reduce((n, [slot, id]) => n + charge(shop, slot, 1, undefined, id), 0)) });
@@ -299,7 +327,7 @@ export function rack(shop, state) {
 export const LIGHT_TIERS = { coop: 250, shed: 700, hidden: 1100, shop: Infinity };
 export const lightTier = shop => { const W = WORKSHOPS[shop]; return W.kind === 'coop' ? 'coop' : W.kind === 'shop' ? 'shop' : W.hidden ? 'hidden' : 'shed'; };
 export function lightRack(shop, state) {
-  if (WORKSHOPS[shop].kind === 'frames') return [];   // the framebuilder sells frames, not lights
+  if (WORKSHOPS[shop].kind === 'frames' || MORE[WORKSHOPS[shop].kind]) return [];   // the framebuilder sells frames, not lights; the shops of shopkinds.js have theirs on the shelf
   const tier = lightTier(shop), K = kindOf(shop), roll = dice(shop * 389 + restock(state) * 6007 + 11), out = [];
   const lamps = ['light', 'headlamp'].flatMap(slot => PARTS[slot].filter(p => p.id !== 'none' && !(p.id in (state.owned[slot] ?? {}))).map(p => [slot, p]));   // bike lights and headlamps
   const rack = lamps.filter(([, p]) => p.lumens <= LIGHT_TIERS[tier] && (!K || K.fits(p)));
@@ -362,7 +390,7 @@ export function jobs(shop, state) {
   const roll = dice(shop * 613 + restock(state) * 4099 + 1), out = [];
   // Any workshop, found or not (Finn, 2026-12-20: "Parcel jobs should even point to places you haven't found"): the one taken is
   // tracked at once, so the star leads there. Never the framebuilder, last of all, which takes no parcels.
-  const N = WORKSHOPS.filter(w => w.kind !== 'frames').length;
+  const N = WORKSHOPS.filter(w => w.kind !== 'frames' && !w.late).length;   // (nor those of trade.js, laid after it)
   for (let n = 0; n < 2; n++) {
     let to = Math.floor(roll() * N);
     if (to === shop) to = (to + 1) % N;
