@@ -41,7 +41,7 @@ export const WORLD_FRAMES = [
     lore: ['The two long tubes are bent on the same wheel, one after the other, so they always agree.', 'Netty picks the color each year from whatever is out in the orchard.'],
     kit: { ...SILVER, hubs: 'phil-wood-touring-135', bars: 'nitto-b352-albatross', tyres: 'world-sunday-best', cargo: 'wald-139', saddle: 'brooks-b67' } }),
   F('paper-route', 'marblehill', 'Paper Route', 1978, 4, { ...HILL, wheel: '26', size: '19"', stack: 0.56, reach: 0.4, seatTube: 0.475, seatAngle: 70.5, headAngle: 68.5, headTube: 0.15, chainstay: 0.465, bbDrop: 0.03, rake: 0.055, dropout: 'horizontal', color: 0xa92a22, kg: 3.0, spring: 1.05,
-    look: { slim: 0.92, joins: 'fillet', glide: 0.03, ink: 0xf0e4c4, more: [{ rail: ['ht', 0.56], to: 0.12, r: 7.5, bow: 0.04 }], fork: 'twin', truss: true },
+    look: { slim: 0.92, joins: 'fillet', glide: 0.03, ink: 0xf0e4c4, more: [{ rail: ['ht', 0.56], to: 0.12, r: 7.5, bow: 0.04 }], fork: 'twin' },
     says: 'Copied from a paperboy\'s bike, because the paperboy\'s was the only one still in one piece.',
     lore: ['The two lower bars held the paper bag up. On the mountain they turned out to hold up everything else.', 'The rust under the paint is original. They will show you a letter.'],
     kit: { ...SILVER, hubs: 'shimano-deore-freewheel-hub', cassette: 'suntour-winner-pro-6', bars: 'velo-orange-klunker', tyres: 'schwalbe-fat-frank', saddle: 'brooks-b67', rims: 'velocity-cliffhanger-silver' } }),

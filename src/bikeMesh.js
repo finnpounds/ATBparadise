@@ -574,11 +574,6 @@ function* drawBike(build, { rider = true, who = null, lite = false } = {}) {
     const dome = ball(fork, forkPaint, look.sweptFork ? 0.0097 : 0.0083, foot);        // the blade's end, closed round over the tab
     dome.scale.y = 1.25; dome.quaternion.setFromUnitVectors(UP, d);
     fork.add(forkEnd(forkPaint, tip, d));
-    if (look.truss) {          // a thin rod ahead of each blade, from the crown's front to the axle: how klunkers and paper bikes were kept from bending
-      const ahead = perpTo(steerer).set(0, -steerer.z, steerer.y); if (ahead.z < 0) ahead.negate();
-      const a = relF(crown).add(v(s * sp.blade * 0.86, 0, 0)).addScaledVector(ahead, 0.026), b = tip.clone().add(v(s * 0.006, 0, 0));
-      tube(fork, metal, 0.0031, a, b, 8); tube(fork, metal, 0.0045, a.clone().addScaledVector(ahead, -0.02), a, 8); ball(fork, metal, 0.0052, a);
-    }
   }
   if (uni) tube(fork, forkPaint, 0.0175, relF(crown).addScaledVector(steerer, -0.0125), relF(crown).addScaledVector(steerer, 0.004), 18);   // the steerer's foot, where the shoulders meet under the crown race
   if (look.badge != null) {          // a head badge on the front of the head tube
