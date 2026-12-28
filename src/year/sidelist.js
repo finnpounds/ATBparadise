@@ -26,7 +26,7 @@ export const SIDES = {
     { id: 'lamp', at: [-128, 92, 0.8], open: c => c.part !== 'thaw', spots: [[111, -8.2, -0.24]] },      // (Wendell again, where he stands for the bells)
     { id: 'sled', at: [18.4, 414.8, 3.8], open: c => c.part !== 'thaw' },
     { id: 'cans', at: [96, -249.6, 0.3], open: c => c.part !== 'thaw', spots: [[114, -256.6], [136.9, -258.2], [159.8, -255.7], [181.9, -250.8], [200.5, -238.8], [215.3, -218.8]] },
-    { id: 'fish', at: [60, 150, 0.6], open: c => c.part === 'slope' },
+    { id: 'fish', at: [60, 150, 0.6], frozen: true, open: c => c.part === 'slope' },      // (frozen: out on the lake, and only open while that is ice)
     { id: 'cocoa', at: [128, 30, 2.4], end: [130, 122.6], ice: [60, 150], open: c => c.part !== 'thaw' },      // to Otto: on the shore till the lake freezes, and then out on it (fish)
   ],
 };
