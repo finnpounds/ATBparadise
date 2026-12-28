@@ -173,7 +173,7 @@ export function checkBoard(say = () => {}) {
       const straight0 = letGo(0), bit = letGo(0.6), away = letGo(-0.6), square = letGo(0.6, 0.8);
       say(`A slide let go at ${bit.nose.toFixed(0)} degrees and 29 mph: stick centred, you go on ${straight0.turned.toFixed(0)} degrees round with ${(straight0.kept * 100).toFixed(0)}% of the speed; steering with the nose, the wheels bite and you leave ${bit.turned.toFixed(0)} degrees round with ${(bit.kept * 100).toFixed(0)}%`);
       want(bit.bite && !straight0.bite && !away.bite && !square.bite, 'the wheels bite when they should not, or do not when steered with the nose');
-      want(bit.turned > straight0.turned + 10 && bit.turned > bit.nose && bit.kept > 0.65 && !bit.fell && bit.rough < 0.45, `biting out of a slide: ${bit.turned.toFixed(0)} degrees round (${straight0.turned.toFixed(0)} straightened), ${(bit.kept * 100).toFixed(0)}% kept, roughness ${bit.rough.toFixed(2)}`);
+      want(bit.turned > straight0.turned + 8 && bit.turned < bit.nose && straight0.turned < 9 && bit.kept > 0.65   /* (a bite took you past the nose, 41 degrees, until Finn, 2026-12-28: hook-ups "change your direction too much") */ && !bit.fell && bit.rough < 0.45, `biting out of a slide: ${bit.turned.toFixed(0)} degrees round (${straight0.turned.toFixed(0)} straightened), ${(bit.kept * 100).toFixed(0)}% kept, roughness ${bit.rough.toFixed(2)}`);
     }
     // the lean stick alone (Finn, 2026-12-27: "twitchy and weird and kind of out of control"): right over, held, is a carve the wheels hold at every speed
     {
