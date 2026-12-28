@@ -73,6 +73,7 @@ import { remember as rememberSettings } from './second/prefs.js';
 import { keyFor } from './saves.js';
 import { STATION, TRACK, PLATFORM, BOARD } from './venues.js';
 import { found as keysFound, supper } from './keys.js';
+import { flight } from './chart.js';
 import { departures, ticket, readTicket, grantPass, mayLeave, clockOn, PASS_NEEDED, isOpen, openIsles, shutLines, openedWords, bestFirst } from './isles.js';
 import * as venues from './venues.js';
 import { createActivities } from './activities.js';
@@ -208,6 +209,9 @@ import { createBoxMesh } from './boxMesh.js';
 import { layHikes, treads, HIKES } from './hikes.js';
 import { createHikes, saysHow } from './hikeMesh.js';
 import { createHiking } from './hiking.js';
+import { layWays, wayTreads, createWays, SHORT, IN_STORY } from './ways.js';
+import { createWayBoards } from './wayMesh.js';
+import { layOut } from './outPlaces.js';
 import { cutRuns, onRun } from './pistes.js';
 import { layMarinas, MARINAS } from './marinas.js';
 import { layLastChair } from './lastchair.js';
@@ -314,10 +318,12 @@ clearSights(MAP_ID, SECOND);   // and whatever still grows in front of a cutscen
 layGrinds(bigKeep(HERDS, LAIRS));   // and last of all the rails, logs and ledges to grind, on ground nothing has wanted (grindspots.js)
 if (!SECOND || BARE && MAP_ID === 'wheelhouse') cutRuns(world);   // (Story mode skis there too: year/slope.js) and the ski runs' swaths through the woods beside the lifts are cut, after everything that looks for open ground has found its own (pistes.js)
 if (!SECOND) layHorsePlaces(world);   // then the places only a horse gets up, beside the fields the horses graze in (horsecourse.js)
-if (!SECOND) layHikes(world);   // and then the footpaths, stairs and boardwalks through the country between the trails (hikes.js)
+if (!SECOND || IN_STORY) layHikes(world);   // and then the footpaths, stairs and boardwalks through the country between the trails (hikes.js)
 layBoxes();              // and last of all what there is to find goes into boxes at the places you ride to (boxspots.js)
 layTopRoads(world);      // the roads round Topmount, over and under each other (toproads.js): last of all, for they grade the ground they lie on
 layHobbyTowns(world);    // but for High Flange's three hobby towns, on ground all of that left empty, in every game there is (hobbyTowns.js)
+if (!SECOND || IN_STORY) layOut(world);   // the swings, kites, bells and paper boats of the islands made without them (outPlaces.js)
+if (!SECOND || IN_STORY) layWays(world);   // and the new trails, short cuts and worn paths, through what is left (ways.js)
 if (SECOND) boxes.fill(boxes.BOXES.filter(b => !b.lock));   // (no locked ones in a told story or Story mode, which have no favors to earn a key by)
 dress(state);            // and what lies in them is what a story has by now (loot.js)
 world.openLawns();       // and a city's lawns, paved till now so that nothing was put on them, are grass (city.js)
@@ -812,7 +818,7 @@ seasonals.push(groundLook);
 
 // How far (x, z) is from the edge of the nearest road or gravel road, and of the nearest trail (groundlook.js).
 const DITCH = new THREE.Color(0x4f3d2b);
-const gapsAt = createGaps([...world.PATHS, ...treads(), ...hobbyWays(), ...topWays()]), GAPS = {};
+const gapsAt = createGaps([...world.PATHS, ...treads(), ...wayTreads(), ...hobbyWays(), ...topWays()]), GAPS = {};
 const roadGap = (x, z) => { gapsAt(x, z, GAPS); return Math.min(GAPS.road, GAPS.gravel); };
 const trailGap = (x, z) => { gapsAt(x, z, GAPS); return Math.min(GAPS.trail, GAPS.rock); };
 // Rock in layers (biomes.js `strata`): `tone` is what shows at a spot, and slickrock wears it faintly. A line carved in it (world.js carveRock)
@@ -2218,6 +2224,18 @@ const haltStill = h => { const l = RAIL.lines.find(q => q.halt === h.name); retu
 // ticket back in on the next page load, and index.html draws the crossing while the next island is made).
 // Where on Four Winds this trip off it began (sessionStorage 'altbike.back': { isle, port }), so the way back lands you there.
 function readBack() { try { return JSON.parse(sessionStorage.getItem('altbike.back')); } catch { return null; } }
+// The page goes, and comes back on the other island.
+function castOff(id, by) {
+  document.body.insertAdjacentHTML('beforeend', `<div style="position:fixed;inset:0;background:#f6e7c4;color:#7a5a3a;display:flex;align-items:center;justify-content:center;font:600 15px 'Avenir Next','Helvetica Neue',Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase;z-index:99">${by === 'heli' ? 'Lifting off' : by === 'ferry' ? 'Casting off' : 'All aboard'} for ${MAPS[id].name}…</div>`);
+  setTimeout(() => chooseMap(id), 400);
+}
+// From the chart past the edge of the full map (bigmap.js), in Explore: the helicopter, to any island there is, from wherever you are.
+function flyTo(id) {
+  if (!mayLeave(state, MAP_ID)) return toast('Rail pass needed. Finish the first rides and the jobs here to earn a pass off the island.', 5);
+  save();
+  sessionStorage.setItem('altbike.train', flight(MAP_ID, id));
+  castOff(id, 'heli');
+}
 function crossings(port) {
   if (!mayLeave(state, MAP_ID)) return [{ label: 'Rail pass needed', note: 'Finish the first rides and the jobs here to earn a pass off the island', go() {} }];
   const back = readBack();
@@ -2231,8 +2249,7 @@ function crossings(port) {
       const t = ticket(MAP_ID, d.id, port, back);
       sessionStorage.setItem('altbike.train', first(d.id) ? JSON.stringify({ ...JSON.parse(t), by: 'tunnel', port: high.arrive.port }) : t);
       if (MAP_ID === 'fourwinds') sessionStorage.setItem('altbike.back', JSON.stringify({ isle: d.id, port: port ?? null }));
-      document.body.insertAdjacentHTML('beforeend', `<div style="position:fixed;inset:0;background:#f6e7c4;color:#7a5a3a;display:flex;align-items:center;justify-content:center;font:600 15px 'Avenir Next','Helvetica Neue',Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase;z-index:99">${d.by === 'heli' ? 'Lifting off' : d.by === 'ferry' ? 'Casting off' : 'All aboard'} for ${MAPS[d.id].name}…</div>`);
-      setTimeout(() => chooseMap(d.id), 400);
+      castOff(d.id, d.by);
     },
   })).concat(shut.map(q => ({ ...q, go() {} })));
 }
@@ -3025,7 +3042,8 @@ if (!state.seen) {
 }
 const quiet = freshQuiet();                            // the minimap's, while you roll
 const minimap = createMinimap(), bigmap = createBigMap(minimap.map, mapClick, () => state.settings, { list: () => missions(), pick: pickMission, tracked: () => state.tracked, book: () => jobs.open() }, () => fog.canvas(),
-  name => records(state, name).map(r => ` · ${r.word} ${clock(r.t)}${r.c ? ` (cleanest: ${faultWords(r.c)})` : ''}`).join(''));
+  name => records(state, name).map(r => ` · ${r.word} ${clock(r.t)}${r.c ? ` (cleanest: ${faultWords(r.c)})` : ''}`).join(''),
+  { on: () => !SECOND && !inStory(state), go: flyTo });
 // The minimap and the full map follow the season (seasons.js): the grass as the ground has it, snow over the land
 // (packed on trails, slush on roads), the ponds iced over, the woods' dots brown once the leaves are down.
 // Mid-October paints exactly the old map.
@@ -3286,6 +3304,9 @@ if (smallPlay) window.smallPlay = smallPlay;
 const hobbyTowns = HOBBY.cup ? (await import('./hobbyTown.js')).createHobbyTown({ scene, bike, state, sound, activities, mirror: MIRROR, toast: (...a) => toast(...a), save: () => save(), fed: () => activities.fed?.(), say: (name, words) => toast(`${name}: “${words}”`, 1.6 + words.length * 0.05),
   me: () => activities.walker()?.position ?? { x: bike.x, y: bike.y, z: bike.z }, riding: () => !activities.standing() && !activities.busy(), way: () => state.waypoint }) : null;
 if (hobbyTowns) window.hobbyTowns = hobbyTowns;
+// The short cuts people have worn, yours once you have been down one, and their boards (ways.js).
+const shortCuts = SHORT.length ? createWays({ state, sound, toast: (...a) => toast(...a), earn: (...a) => earn(...a), save: () => save() }) : null, wayBoards = shortCuts && createWayBoards({ scene, world, ways: shortCuts });
+if (shortCuts) window.shortCuts = { ways: shortCuts, SHORT, wayBoards };
 if (smallPlay || hiking || hobbyTowns) activities.setSmall({ here: (...a) => smallPlay?.here(...a) ?? hiking?.here(...a) ?? null, flew: hobbyTowns?.flew });
 // Boats (boating.js, boats.js): the canoes by the water, the Oru carried on the bike, the sailboats; afloat, a frame of its own.
 const boating = createBoating({ scene, camera, bike, state, sound, toast: (...a) => toast(...a), setRider, bikeMesh: () => bikeMesh, poseBike: (m, b) => poseBike(m, b, false, 0.02),
@@ -5817,6 +5838,7 @@ function mapMarks(full) {
   }
   for (const c of HORSE_PLACES) if (full ? fog.seen(c.x, c.z) : Math.hypot(c.x - H.x, c.z - H.z) < 250) marks.push({ x: c.x, z: c.z, color: state.horse?.shoes[c.id] ? '#d9a62e' : '#5b4630', icon: '🏇', kind: 'places', label: full && `${c.name}: ${state.horse?.shoes[c.id] ? 'you have its golden horseshoe' : 'only a horse gets up there'}` });
   for (const h of HIKES) if (h.deck && (full ? fog.seen(h.deck.x, h.deck.z) || fog.seen(h.pts[0][0], h.pts[0][1]) : Math.hypot(h.deck.x - H.x, h.deck.z - H.z) < 200)) marks.push({ x: h.deck.x, z: h.deck.z, color: hiking.signed(h) ? '#d9a62e' : '#4d6b4a', icon: '🥾', kind: 'places', label: full && `${h.n}, on foot: ${saysHow(h)}${hiking.signed(h) ? '. Signed' : ''}` });
+  if (full) for (const w of SHORT) if (shortCuts.has(w)) { const [x, z] = w.pts[w.pts.length >> 1]; marks.push({ x, z, color: '#8a6a45', kind: 'places', label: `${w.n}: a short cut, ${US.feet(w.len)}` }); }
   for (const s of METRO.stations) if (full || Math.hypot(s.x - H.x, s.z - H.z) < 200) marks.push({ x: s.x, z: s.z, color: '#25406b', icon: '🚇', kind: 'places', label: full && `${s.name}: the metro${metro.isOpen(s.id) ? '' : ', closed for repairs'}` });
   for (const M of MARINAS) if (full || Math.hypot(M.end[0] - H.x, M.end[1] - H.z) < 250) marks.push({ x: M.end[0], z: M.end[1], color: '#2f6f94', icon: '🚤', kind: 'places', label: full && `${M.n[0].toUpperCase()}${M.n.slice(1)}: ${[...new Set(motoring.boats.filter(b => b.marina === M).map(b => b.kind === 'lobster' ? 'lobster boat' : { skiff: 'skiff', airboat: 'bayou boat', jetski: 'jet ski' }[b.kind]))].join(', ')}` });
   for (const l of flying.launches()) if (full || Math.hypot(l.x - H.x, l.z - H.z) < 250) marks.push({ x: l.x, z: l.z, color: '#f08a24', icon: '🪂', kind: 'places', label: full && `${l.name}: a hang glider to fly down` });
@@ -6147,8 +6169,8 @@ addEventListener('keydown', e => {
   }
   if ((e.code === 'KeyB' || e.code === 'KeyI') && !bigmap.isOpen() && !settings.isOpen()) openParts(atCounter() && !workshop.isOpen() ? 'shop' : undefined);
   if (e.code === 'Enter' && !e.repeat && !workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen()) doAction();
-  if (bigmap.isOpen() && ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown'].includes(e.code)) { e.preventDefault(); bigmap.step(/Down/.test(e.code) ? (e.code[0] === 'P' ? 5 : 1) : (e.code[0] === 'P' ? -5 : -1)); }   // through the map's missions
-  if (bigmap.isOpen() && (e.code === 'Enter' || e.code === 'NumpadEnter') && !e.repeat) bigmap.choose();
+  if (bigmap.isOpen() && !bigmap.wide() && ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown'].includes(e.code)) { e.preventDefault(); bigmap.step(/Down/.test(e.code) ? (e.code[0] === 'P' ? 5 : 1) : (e.code[0] === 'P' ? -5 : -1)); }   // through the map's missions
+  if (bigmap.isOpen() && !bigmap.wide() && (e.code === 'Enter' || e.code === 'NumpadEnter') && !e.repeat) bigmap.choose();
   if (bigmap.isOpen() && ['Equal', 'NumpadAdd', 'Minus', 'NumpadSubtract'].includes(e.code)) bigmap.zoom(/Equal|Add/.test(e.code) ? 1 : -1);   // + and - zoom the full map
   if (e.code === 'KeyM' && !workshop.isOpen() && !settings.isOpen()) bigmap.isOpen() ? bigmap.close() : bigmap.open(here());
   if (e.code === 'Escape' && !screen && activities.quit()) return;   // off the bike: back on it (on foot, only by the bike)
@@ -7159,6 +7181,14 @@ renderer.setAnimationLoop(now => {
       const k = world.HALF * 0.9 * dt;                // full stick crosses the map in a little over two seconds
       mapCursor.x = Math.max(-world.HALF, Math.min(world.HALF, mapCursor.x + pad.move[0] * k));
       mapCursor.z = Math.max(-world.HALF, Math.min(world.HALF, mapCursor.z + pad.move[1] * k));
+      if (bigmap.wide()) {                             // the chart of every island: the cursor picks one, R2 is back to this one
+        if (pad.nav.cross) bigmap.pick(mapCursor);
+        if (pad.nav.r2) { bigmap.zoom(1); mapCursor = { x: here().x, z: here().z }; }
+        if (pad.nav.circle) bigmap.close();
+        if (!bigmap.isOpen()) return;
+        mapCursor.label = bigmap.label(mapCursor) || 'Pick an island';
+        return bigmap.draw(here(), [], null, '', mapCursor);
+      }
       if (pad.nav.l1 || pad.nav.r1) {                 // L1 and R1 jump between the places you can travel to
         const spots = travelSpots().map(s => s.mark ? { x: s.mark[0], z: s.mark[1] } : s);
         const now = spots.findIndex(s => Math.hypot(s.x - mapCursor.x, s.z - mapCursor.z) < 1);
@@ -7166,6 +7196,7 @@ renderer.setAnimationLoop(now => {
         if (to) mapCursor = { x: to.x, z: to.z };
       }
       if (pad.nav.r2 || pad.nav.l2) bigmap.zoom(pad.nav.r2 ? 1 : -1, mapCursor);   // R2 closer, L2 farther, about the cursor
+      if (bigmap.wide()) mapCursor = bigmap.here(here());   // over the edge, onto the chart: the cursor starts from where you are
       // The right stick goes up and down the missions (held, it repeats); Square tracks the highlighted one, or with none
       // highlighted the next that has a place, and the cursor goes to it.
       const ry = pad.lookY || 0;
@@ -7189,6 +7220,7 @@ renderer.setAnimationLoop(now => {
   if (photo.busy()) { sound.quiet(); tap.hop = tap.shift = tap.shiftFront = 0; return photo.frame(dt, pad?.raw ?? null, keys); }
   swimHoles.dress(look); swimHoles.frame(dt, camera.position, activities.rope());
   hikeMesh?.frame(dt, camera.position);
+  if (shortCuts) { const p = here(); shortCuts.frame(dt, p.x, p.z); wayBoards.frame(camera.position); }
   hobbyTowns?.frame(dt, { night: nightNow, clock: state.clock, snowAt: (x, z) => look.at(x, z).snow, eye: camera.position });
   smallPlay?.frame(dt, { at: here(), eye: camera.position, dark: nightNow, flying: activities.playing() === 'kite' });
   smallLife(dt, now);

@@ -5044,6 +5044,11 @@ if (OPEN.includes(MAP_ID)) {
   for (const d of out) { const t = I.readTicket(I.ticket(MAP_ID, d.id)); expect(t.from === MAP_ID && t.to === d.id && t.by === d.by && t.name === MAPS[d.id].name, `ticket to ${d.id}`); }
   if (MAP_ID === 'fourwinds') for (const id in I.ISLES) if (I.ISLES[id].port) expect([...world.LOOP, ...world.FAR].some(h => h.name === I.ISLES[id].port) && I.departures(MAP_ID, I.ISLES[id].port).some(d => d.id === id), `no far station at ${I.ISLES[id].port} for ${id}`);
   expect(I.readTicket('paradise').from === 'paradise', 'an old ticket');
+  // The chart (chart.js): every island on the sheet with clear water round it, found again where it lies, and a flight to any of them set down at its station.
+  const C = await import('./src/chart.js'), ids = Object.keys(C.LAY);
+  expect(ids.length === OPEN.length && OPEN.every(id => C.LAY[id] && C.onSheet(id).every(v => v > 0.04 && v < 0.96) && C.isleAt(...C.onSheet(id)) === id), 'the chart and the maps there are to ride differ');
+  expect(ids.every(a => ids.every(b => a === b || C.apart(a, b) > 2000)), 'two islands on the chart are on top of each other');
+  expect(OPEN.every(id => { const t = I.readTicket(C.flight(MAP_ID, id)); return t.from === MAP_ID && t.to === id && t.by === 'heli' && !t.port && t.name === MAPS[id].name; }), 'a flight from the chart');
   // The islands open with the story (OPENS): never the way back, never the island the story is on, and nothing shut outside it.
   const { CHAPTERS } = await import('./src/repairs.js'), clockOrders = Object.values(I.OPENS).flatMap(o => o.order ?? []), open = (s, done) => OPEN.filter(id => I.isOpen(s, id, true, done));
   expect(OPEN.every(id => I.OPENS[id]), 'an island nothing opens');
@@ -6943,6 +6948,13 @@ if (world.PARKS) {
 if (world.PARKS) {
   const { makeGround, boardAt } = await import('./src/boardground.js'), { step, speed } = await import('./src/board.js'), { at: railAt } = await import('./src/grind.js');
   const g = makeGround(world), w = world.PARKS.ways.find(w => w.kind === 'road'), NONE = { lean: 0, tuck: 0, slide: 0, brake: 0 };
+  // No lip where two pieces of a road meet, out by its edges in a bend either (there was one of 2 in): between two spots 2 cm apart, over the whole of every road.
+  for (const { n, P } of world.PARKS.ways.filter(w => w.kind === 'road')) {
+    let lip = 0; const face = k => { const a = P[k - 1], b = P[k + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
+    for (const d of [-3, 3]) { let y = null; for (let i = 1; i < P.length - 2; i++) { const A = face(i), B = face(i + 1), x = P[i][0] - A[1] * d, z = P[i][1] + A[0] * d, x2 = P[i + 1][0] - B[1] * d, z2 = P[i + 1][1] + B[0] * d;
+      for (let f = 0; f < 1; f += 1 / 150) { const h = world.PARKS.at(x + (x2 - x) * f, z + (z2 - z) * f, 0); if (y !== null) lip = Math.max(lip, Math.abs(h - y)); y = h; } } }
+    expect(lip < 0.01, `${n} has a lip of ${(lip * 100).toFixed(1)} cm in a bend`);
+  }
   if (w) {
     const b = boardAt(g, w.P[3][0], w.P[3][1], Math.atan2(w.P[4][0] - w.P[3][0], w.P[4][1] - w.P[3][1]), 3, { board: 'downhill' }), wrong = [];
     let i0 = 3, top = 0;
@@ -9505,15 +9517,15 @@ if (!process.env.MAP) { // The 8:15 (docs/train.md): its table holds what its ch
 // joined at both ends to another road, high enough over whatever it crosses, with its piers off every way below, no step a wheel would feel, and ridden from top to bottom by a board and by a bike.
 {
   const { layTopRoads } = await import('./src/toproads.js'), { makeGround, boardAt } = await import('./src/boardground.js'), { step, speed } = await import('./src/board.js'), bad = [];
-  const placed = () => JSON.stringify([world.CAPS, world.STASHES, world.DROP_SPOTS, world.PLATES, world.SIGHTS, world.WORKSHOPS, world.BUILDINGS, PATHS.map(p => p.pts), world.GRINDS.length]), had = placed();
+  const placed = () => JSON.stringify([world.CAPS, world.STASHES, world.DROP_SPOTS, world.PLATES, world.SIGHTS, world.WORKSHOPS, world.BUILDINGS, PATHS.map(p => p.name === 'Long Spoke Road' ? p.pts.length : p.pts), world.GRINDS.length]), had = placed(), line = PATHS.find(p => p.name === 'Long Spoke Road')?.pts;
   const old = PATHS.filter(p => p.surface === 'road'), flat = (x, z) => world.height(x, z, false), was = world.feetAt(null), before = new Map(old.map(p => [p, Array.from({ length: p.pts.length / 2 }, (_, i) => flat(p.pts[2 * i], p.pts[2 * i + 1]))]));
   const T = layTopRoads(world); if (placed() !== had) bad.push('laying them moved something');
   if ((MAP_ID === 'highflange') !== T.ways.length > 0) bad.push('they are on the wrong island');
-  for (const [p, hs] of before) hs.forEach((h, i) => { if (Math.abs(flat(p.pts[2 * i], p.pts[2 * i + 1]) - h) > 0.05) bad.push(`${p.name} is no longer as high as it was`); });
+  for (const [p, hs] of before) hs.forEach((h, i) => { if (p.name === 'Long Spoke Road') { if (T.bends.some(({ on: [a, b] }) => i > a && i < b)) return; if (p.pts[2 * i] !== line[2 * i] || p.pts[2 * i + 1] !== line[2 * i + 1]) bad.push(`${p.name} moved where no bend was put in`); } if (Math.abs(flat(p.pts[2 * i], p.pts[2 * i + 1]) - h) > 0.05) bad.push(`${p.name} is no longer as high as it was`); });
   const near = (list, x, z) => { let d = Infinity; for (const [ax, az, bx, bz] of list) { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); d = Math.min(d, Math.hypot(ax + dx * t - x, az + dz * t - z)); } return d; };
   const segs = pts => { const o = []; for (let i = 0; i + 3 < pts.length; i += 2) o.push(pts.slice(i, i + 4)); return o; }, lines = world.PATHS.filter(p => p.pts.length > 3).map(p => [p.name, p.half, segs([...p.pts])]);
   let long = 0, high = 0, top = 0, steepest = 0, straight = 0;
-  for (const w of T.ways) {
+  for (const w of [...T.ways, ...T.bends]) {
     const P = w.P, S = w.S, others = [...old.map(p => segs([...p.pts])), ...T.ways.filter(o => o !== w).map(o => segs(o.P.flatMap(p => [p[0], p[1]])))]; long += S.at(-1);
     for (const [e, x] of [['top', P[0]], ['foot', P.at(-1)]]) if (!others.some(l => near(l, x[0], x[1]) < 4.5)) bad.push(`the ${e} of ${w.n} joins no road`);
     for (let i = 1; i < P.length; i++) steepest = Math.max(steepest, (P[i - 1][2] - P[i][2]) / (S[i] - S[i - 1]));
@@ -9588,6 +9600,34 @@ if (!process.env.MAP) { // The 8:15 (docs/train.md): its table holds what its ch
   if (T.throwWords(5) !== 'One putt' || T.throwWords(605) !== 'Seven drives and a putt' || [5, 40, 90, 700, 1500].some(m => /undefined|NaN|No /.test(T.throwWords(m)))) bad.push(`directions in throws: ${[5, 40, 90, 605, 700, 1500].map(T.throwWords).join('; ')}`);
   if (T.cardFor.ken(0, 0) < 1 || T.cardFor.ken(40, 400) !== 10 || T.cardFor.air(0.2) < 2 || T.cardFor.air(9) !== 10) bad.push('the judge holds up a card there is not');
   if (bad.length) fail.push(`the hobby towns: ${[...new Set(bad)].slice(0, 10).join('; ')}`);
+}
+// More ways through the country (ways.js) and the small places of the islands made without any (outPlaces.js; Finn, 2026-12-28: "the maps still could use a little more detail and world building, more trails, desire paths, etc"):
+// laid last, they move nothing; every new trail and short cut is ridden both ways, every worn path is open, a short cut counts once you come out of its far end, and nothing lies where Story mode has somebody stand.
+{
+  const W = await import('./src/ways.js'), O = await import('./src/outPlaces.js'), S = await import('./src/smallPlaces.js'), { tryWays } = await import('./tools/waysride.mjs'), { KEEP } = await import('./tools/waykeep.mjs'), P = await import('./src/physics.js'), { HIKES } = await import('./src/hikes.js'), bad = [];
+  const was = PATHS.map(p => p.pts.join()), all = () => JSON.stringify([world.STASHES, world.CAPS, world.PLATES, world.SIGHTS, world.BUILDINGS, world.GRINDS.length, was]), had = all(), rocks = new Set(world.ROCKS), boulders = rocks.size, named = new Set(PATHS.map(p => p.name)), stood = TREES.length;
+  const things = [...world.STASHES, ...world.CAPS, ...world.PLATES, ...world.SIGHTS, ...world.WORKSHOPS, ...world.BUILDINGS, ...world.DROP_SPOTS, ...HIKES.filter(h => h.deck).map(h => h.deck)].map(o => [o.x ?? o[0], o.z ?? o[1]]), high = things.map(q => height(...q, false));
+  const out = O.layOut(world); things.push(...out.filter(p => p[0] !== 'bellFence').map(p => [p[1], p[2]])); high.push(...things.slice(high.length).map(q => height(...q, false)));
+  const t0 = performance.now(); W.layWays(world); const ms = performance.now() - t0, { LINES, SHORT, SPURS } = W, len = l => l.reduce((n, p, i) => i ? n + Math.hypot(p[0] - l[i - 1][0], p[1] - l[i - 1][1]) : 0, 0);
+  if (all() !== had || was.some((s, i) => PATHS[i].pts.join() !== s)) bad.push('laying them moved something'); if (world.ROCKS.some(r => !rocks.has(r)) || boulders - world.ROCKS.length > boulders * 0.1) bad.push(`rocks: ${world.ROCKS.length} of ${boulders} left`); if (stood - TREES.length > stood * 0.1) bad.push(`they felled ${stood - TREES.length} of ${stood} trees`);
+  things.forEach((q, i) => { const d = Math.abs(height(...q, false) - high[i]); if (d > 0.35) bad.push(`the ground under something at ${q.map(Math.round)} went ${d.toFixed(2)} m`); });
+  if (!SHORT.length || (LINES.length < 3 && MAP_ID !== 'harvard')) bad.push(`only ${LINES.length} trails and ${SHORT.length} short cuts`);
+  const names = [...LINES.map(l => l.name), ...SHORT.map(w => w.n)]; if (new Set(names).size !== names.length || names.some(n => !n || named.has(n))) bad.push(`two ways have one name: ${names.filter((n, i) => !n || named.has(n) || names.indexOf(n) !== i)}`);
+  const { bad: rough, rode } = tryWays(world, P, W, [5, 9]); bad.push(...rough);
+  for (const [x, z, r] of KEEP[MAP_ID] ?? []) { const [d, p, i] = world.nearestPath(x, z, p => LINES.some(l => l.name === p.name)); if (p && d - world.halfAt(p, i) < Math.min(r, 3) - 0.6) bad.push(`${p.name} runs ${d.toFixed(1)} m from where a story stands somebody, ${x}, ${z}`); }
+  // Found: only from one end right through to the other, once, and the last of them pays more.
+  { const state = {}, paid = [], ways = W.createWays({ state, earn: n => paid.push(n), save: () => {}, sound: {} }), ride = pts => { for (let i = 1; i < pts.length; i++) for (let k = 0; k < 8; k++) ways.frame(0.2, pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * k / 8, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * k / 8); ways.frame(0.2, ...pts.at(-1)); };
+    const [w] = SHORT; if (w) { ride([...w.pts.slice(0, w.pts.length >> 1), [w.pts[0][0] + 60, w.pts[0][1] + 60]]); if (paid.length) bad.push('half a short cut counts'); for (let i = 0; i < 9; i++) ways.frame(0.2, 1e4, 1e4); }
+    for (const [i, s] of SHORT.entries()) { for (const p of [i % 2 ? [...s.pts].reverse() : s.pts, s.pts]) { ride(p); for (let k = 0; k < 9; k++) ways.frame(0.2, 1e4, 1e4); } } if (ways.count()[0] !== SHORT.length || paid.length !== SHORT.length || paid.filter(n => n === Math.max(...paid)).length !== 1) bad.push(`${ways.count()[0]} of ${SHORT.length} short cuts can be found, paid ${paid.length} times`); }
+  for (const [k, x, z, a, o] of out) {
+    if (k === 'bellFence') { const row = S.bellsAlong(world, o.along, o); if (row.length !== S.DAISY.length || row.some(b => surfaceAt(b.x, b.z) === 'water' || Math.hypot(b.x - o.at[0], b.z - o.at[1]) > 200 || world.trailAt(b.x, b.z, 4) !== o.along || world.nearestPath(b.x, b.z, p => p.name !== o.along)[0] < 1.2)) bad.push('the bells are not all beside their trail'); if (row.some(b => [...SHORT, ...SPURS].some(w => w.pts.some(p => Math.hypot(p[0] - b.x, p[1] - b.z) < 1.6)))) bad.push('a way runs through the bells'); continue; }
+    if (surfaceAt(x, z) === 'water' || Math.min(...[0, 1, 2, 3, 4, 5, 6, 7].map(i => world.nearestPath(x + 1.6 * Math.sin(i * 0.785), z + 1.6 * Math.cos(i * 0.785))[0])) < 1.2) bad.push(`the ${k} is in the water or on a trail`);
+    if (![...SPURS, ...SHORT].some(w => w.pts.some(p => Math.hypot(p[0] - x, p[1] - z) < 7)) && world.nearestPath(x, z)[0] > 12) bad.push(`no way leads to the ${k}`);
+    if (k === 'bigSwing') { const slope = v => height(x + v * Math.sin(a), z + v * Math.cos(a), false) - height(x, z, false), leap = at => { const s = S.swingOn(); for (let t = 0; t < 90; t += DT) if (S.swingStep(s, { y: Math.sign(s.om) || 1, go: t > 40 && s.om > 0 && s.th > at }, DT, slope) === 'down') return s.z; return 0; }, far = Math.max(...[0.35, 0.45, 0.55, 0.65].map(leap)); if (far < S.SWING.far) bad.push(`the farthest leap off the swing is ${far.toFixed(1)} m`); }
+    if (k === 'boatStep') { let wet = 0; for (let d = 2; d < 12; d++) if (world.waterAt(x + Math.sin(a) * d, z + Math.cos(a) * d) >= 0) wet++; if (wet < 8) bad.push('no open water before the paper boats'); }
+  }
+  if (bad.length) fail.push(`the new ways: ${[...new Set(bad)].slice(0, 12).join('; ')}`);
+  console.log(`\nNew ways: ${LINES.length} trails (${(LINES.reduce((n, l) => n + len(l.pts), 0) / 1609.344).toFixed(1)} mi), ${SHORT.length} short cuts, ${SPURS.length} worn paths, laid in ${ms.toFixed(0)} ms, ${stood - TREES.length} of ${stood} trees cleared; ${rode.length} rides, at most ${Math.max(0, ...rode.map(r => r.worst)).toFixed(1)} m off the line, ${Math.max(0, ...rode.map(r => r.air)).toFixed(2)} s in the air${out.length ? `; and ${out.map(p => p[0]).join(', ')}` : ''}`);
 }
 // Wrenchberg's ski town (lastchair.js; Finn, 2026-12-27: "a skiing town ... all with their own fun architecture styles and quirky npc's"): laid last of all and
 // moves nothing, clear of every trail, ski run, lift and find; every counter, seat and person can be walked to; the fire looks up the East Run.

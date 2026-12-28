@@ -75,6 +75,11 @@ export function buildOwn({ mirror }) {
   // Where the wire comes in to each house on the street, for the poles.
   const v = new THREE.Vector3(), wires = [];
   for (const h of houses.values()) { const w = h.g.userData.wire ?? h.g.userData.spots?.wire; if (w) { v.set(w.x, w.y, w.z); h.g.localToWorld(v); wires.push([v.x, v.y, v.z]); h.wire = wires.length - 1; } }
+  // Nobody misses a fence or a flower a long way off: past `far` meters of its edge a piece isn't drawn.
+  const far = (k, g) => {
+    const b = new THREE.Box3().setFromObject(g), s = b.getBoundingSphere(new THREE.Sphere()), reach = { flowerDrift: 90, splitRail: 260, stoneWall: 300, fence: 260, picnicTable: 200, boulders: 260, hayBales: 340, parkBench: 200, dryLake: 110, boulderPile: 420, bigSwing: 420, kiteRack: 420, musicMill: 420, boatStep: 160, bellFence: 200, hotSpring: 300 }[k];
+    if (reach) Object.assign(all.at(-1), { mid: s.center, far: (reach + s.radius) ** 2 });
+  };
   for (const [k, x, z, yaw = 0, o = {}] of world.PIECES) {
     const lined = !!(o.points || o.line), plot = PLOTS[k] && plotAt(world, k, x, z, yaw, o);
     if (plot) {                                          // homeCountry.js: made to the land it stands on. show() takes it away, boxes and all
@@ -82,8 +87,8 @@ export function buildOwn({ mirror }) {
       const wood = !!LAID[k], u = g.userData, show = u.show, S = plot.made.spots;
       place(g, wood ? 0 : x, wood ? 0 : bare(x, z), wood ? 0 : z, wood ? 0 : yaw);
       if (wood && S.length) { const a = all.at(-1), mid = i => (Math.min(...S.map(s => s[i])) + Math.max(...S.map(s => s[i]))) / 2; a.x = mid('x'); a.z = mid('z'); a.near = 60 + Math.max(...S.map(s => Math.hypot(s.x - a.x, s.z - a.z))); }
-      u.show = yes => { show(yes); plot.stand(yes); }; if (o.hidden) u.show(false);
-      (pieces[k] ??= []).push(g); continue;
+      u.show = yes => { show(yes); plot.stand(yes); u.gone = !yes; }; if (o.hidden) u.show(false);
+      (pieces[k] ??= []).push(g); far(k, g); continue;
     }
     if (k === 'lakeDock') o.water = world.WATERS.reduce((m, w) => { const d = Math.abs(w.y - bare(x, z)); return d < m[0] ? [d, w.y] : m; }, [9, 0])[1] - bare(x, z);
     let g; try { g = PIECES[k]?.({ ...o, yaw }, wires, x, z); } catch (e) { console.warn('own piece', k, e); }
@@ -91,9 +96,7 @@ export function buildOwn({ mirror }) {
     if (k === 'lampposts') g.userData.spill = poolsOf(g);
     place(g, lined ? 0 : x, lined ? 0 : bare(x, z), lined ? 0 : z, lined ? 0 : yaw);
     (pieces[k] ??= []).push(g);
-    // Nobody misses a fence or a flower a long way off: past `far` meters of its edge a piece isn't drawn.
-    const b = new THREE.Box3().setFromObject(g), s = b.getBoundingSphere(new THREE.Sphere()), far = { flowerDrift: 90, splitRail: 260, stoneWall: 300, fence: 260, picnicTable: 200, boulders: 260, hayBales: 340, parkBench: 200, dryLake: 110, boulderPile: 420 }[k];
-    if (far) Object.assign(all.at(-1), { mid: s.center, far: (far + s.radius) ** 2 });
+    far(k, g);
   }
 
   // The light their windows and doors let fall on the ground (spill.js).
@@ -129,7 +132,7 @@ export function buildOwn({ mirror }) {
     frame(night, clock, snowAt, eye, t, lookAt, wet = 0, fog = null) {
       const dark = Math.round(night * 20) / 20, dt = Math.min(0.1, Math.max(0, t - was)), turn = ++frames % 20 === 1; was = t;
       for (const a of all) {
-        if (a.far) a.g.visible = (a.mid.x - eye.x) ** 2 + (a.mid.z - eye.z) ** 2 < a.far;
+        if (a.far) a.g.visible = !a.g.userData.gone && (a.mid.x - eye.x) ** 2 + (a.mid.z - eye.z) ** 2 < a.far;
         const u = a.g.userData, s = Math.round(snowAt(a.x, a.z) * 10) / 10;
         if (u.near) u.near(Math.hypot(eye.x - a.x, eye.z - a.z));
         if (u.snow && s !== a.at.snow) { a.at.snow = s; u.snow(s); }
