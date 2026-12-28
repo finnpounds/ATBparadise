@@ -20,7 +20,7 @@ Kingpin Pass and Easy Street: one paved hill and one flat street, three boards w
   (the board lands tail first, and is drawn so); both together is both. The left stick in the air turns you and the board: half a turn lands switch.
   Keys: K held and let go, with J or L to flip, with Shift to shove. Slides keep the stick's left and right: they are off while it is back or you are up.
   A full pop lifts the wheels 31 inches on the park board and 20 on the cruiser (20 and 12 until Finn, 2026-12-27: "ollies should be higher on all boards too"; guesses: a simulated best ollie on a popsicle is 0.88 m and a longboard
-  31% less, Heinen and others, Sports Engineering 2023; an everyday one is far under that). The downhill board has no tail and does not pop.
+  31% less, Heinen and others, Sports Engineering 2023; an everyday one is far under that). The downhill board pops 8 inches and does not flip (since 2026-12-28: controls.md, "The downhill board: a low ollie").
   A flip takes 0.40 s and a shove-it 0.36: down before it is round and you are off (`flip`), so a flip needs height; since the ollies were raised even a pop with no crouch in it brings one round.
   Landing is the wheels' business: come down across the way you are going and they bite or slide by the same law as any slide.
 - Easy Street (`makeStreet` in boardhill.js; "Where" in the menu, which reloads the page): 350 m of straight at 2.5% with things on it, each a box
