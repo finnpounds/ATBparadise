@@ -53,7 +53,7 @@ function draw(g, c, b, way) {
   }
   // Teeth, in figures: what is on, or in amber what is waiting.
   g.textAlign = 'right'; g.textBaseline = 'middle'; g.font = '700 20px ui-monospace, Menlo, monospace';
-  for (const s of [front, back]) { g.fillStyle = s.ask !== s.on ? EASIER : CREAM; g.fillText(Math.round(s.list[s.ask]), W - 6, s.y); }
+  for (const s of [front, back]) { g.fillStyle = s.ask !== s.on ? EASIER : CREAM; g.fillText(s === back && T.hubGears ? s.ask + 1 : Math.round(s.list[s.ask]), W - 6, s.y); }   // a hub gear's are numbered
   g.font = '700 9px "Avenir Next", "Helvetica Neue", Arial, sans-serif'; g.fillStyle = '#b3b6ae';
   if (rings.length * cogs.length > 1) g.fillText(b.auto ? 'AUTO' : 'MANUAL', W - 7, (RING_Y + COG_Y) / 2);
   // Which way to shift: an arrow by the cogs, or by the rings when the cogs have no more that way.

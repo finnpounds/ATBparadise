@@ -15,7 +15,7 @@ import { lamp, still, bakeFlat } from './partMesh.js';
 import { coveredBridge } from './coveredMesh.js';
 import { buildTown } from './townMesh.js';
 import { buildHarbour } from './harbourMesh.js';
-import { packed, weight, laden, carryHome, dropOff, loadWords, settle } from './packing.js';
+import { packed, lashed, weight, laden, carryHome, dropOff, loadWords, settle } from './packing.js';
 import { tick as postIn } from './mailorder.js';
 import { mailAt, nearestMail, offer as mailOffer, post as mailPost, call as callMessenger, MESSENGER, PRICE as MAIL_PRICE } from './mail.js';
 import { tint } from './riderMesh.js';
@@ -3096,7 +3096,7 @@ function tuneNow() {
 // weighed again only when it changes.
 let loadKey = '', loadCheck = 0;
 function stackLoad(force) {
-  const list = state.free ? [] : packed(state, resolve(state.build)), key = list.map(t => `${t.key}@${t.at}`).join('|');
+  const p = resolve(state.build), list = [...state.free ? [] : packed(state, p), ...lashed(state, p)], key = list.map(t => `${t.key}@${t.at}`).join('|');
   if (!force && key === loadKey) return;
   loadKey = key;
   packLoad(bikeMesh, list);
@@ -3753,13 +3753,14 @@ function smokeNow(dt) {
   smokeSun.map = metro.on() ? null : sun.shadow.map?.depthTexture ?? null;
   smokeSun.dir.copy(sun.position).sub(sun.target.position).normalize(); smokeSun.col.copy(sun.color).multiplyScalar(sun.intensity);
   activities.smoke.lit(smokeSun, LIGHT.wlFire.value, L && smokeLamp);
+  if ((bike.hubHeat ?? 0) > 0.6 && !bike.walking) activities.smoke.steam('hub', tmpHub.set(bike.x - Math.sin(bike.heading) * 0.5, bike.y + 0.36, bike.z - Math.cos(bike.heading) * 0.5), dt, (bike.hubHeat - 0.5) * 1.6);   // a coaster brake held down a long hill
   activities.smoke.frame(dt, (x, z) => {
     if (metro.on()) return [0, 0];
     if (Math.hypot(x - airAt[0], z - airAt[1]) > 4) { airAt = [x, z]; air = exposure(world, x, z); }
     return windAt(state.wind ?? freshWind(), x, z, air);
   }, smokeLight);
 }
-const tmpLight = new THREE.Color();
+const tmpLight = new THREE.Color(), tmpHub = new THREE.Vector3();
 // The riders go on (riders.js), riding or off the bike: the ones by you keep having theirs and the rest ride on.
 function stepRiders(dt) {
   const was = world.VIADUCT || OLD.on ? world.feetAt(null) : null;   // with you up on the railway, the riders on the lanes under it stay on them; and with you on the river, the ones on the viaduct over it
@@ -6118,7 +6119,7 @@ function handOver(s, more = '') {
       const twice = had === undefined ? '' : (c > had ? ` · better than yours (${Math.round(had * 100)}%), which` : ' · you have a better one, so this') + ` goes home with your duplicates: any workshop gives ${spare} cap${spare > 1 ? 's' : ''} for it`;
       found((tier === 'legendary' ? 'Grail! ' : tier === 'iced' ? 'Iced out! ' : '') + title(PARTS[s.slot].find(q => q.id === s.id)),
         `${!inStory(state) && gradeWord(s.id) ? `${gradeWord(s.id)} · ` : ''}${inStory(state) && SLOTS[s.slot] ? `${TIERS[tierOf(s.slot, s.id, c)]} · ` : ''}${SLOTS[s.slot] ?? 'Whole groupset'} · ${c > 0.85 ? 'clean' : c > 0.5 ? 'worn' : 'rough'}, ${Math.round(c * 100)}%${both ? ` · ${s.slot === 'shifters' ? 'the pair' : 'the full set'}, with the ${both}` : ''}${twice}${paid}`
-        + (s.slot === 'frame' ? `${PARTS.frame.find(q => q.id === s.id).says?.replace(/^/, ' · ') ?? ''} · ${papers(PARTS.frame.find(q => q.id === s.id), state.papers[s.id], tier === 'legendary', c).short}; its papers are on the Book tab` : '') + ' · press I to fit it');
+        + (s.slot === 'frame' ? `${PARTS.frame.find(q => q.id === s.id).says?.replace(/^/, ' · ') ?? ''} · ${papers(PARTS.frame.find(q => q.id === s.id), state.papers[s.id], tier === 'legendary', c).short}; its papers are on the Book tab` : '') + ' · press I to fit it' + (s.slot !== 'frame' && PARTS[s.slot].find(q => q.id === s.id)?.says ? `<br>${PARTS[s.slot].find(q => q.id === s.id).says}` : ''));
     }
 }
 // The box or parcel in reach that has something in it for you, as what the button would do; one that is locked says who has the key.
@@ -7750,7 +7751,7 @@ renderer.setAnimationLoop(now => {
 
   // Riding wears the parts; the bike's numbers are refreshed every few seconds to match, and the
   // coffee runs down.
-  if (!railed) soil(state, Math.hypot(bike.vx, bike.vz) * dt, bike.surface, state.weather.wet, state.weather.raining);
+  if (!railed) soil(state, Math.hypot(bike.vx, bike.vz) * dt, bike.surface, state.weather.wet, state.weather.raining, bike.tune?.keeps);
   const metres = Math.hypot(bike.vx, bike.vz) * dt;
   if (state.trouble && !breakdownsOn(state)) { state.trouble = null; bike.tune = tuneNow(); }   // turned off in settings, or free build: it's fixed
   wear(state, metres, { braking: Math.max(input.brake, input.front, input.rear), skidding: bike.skid, surface: bike.surface });

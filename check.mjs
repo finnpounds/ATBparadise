@@ -801,7 +801,7 @@ for (const frame of PARTS.frame) expect(options('tyres', normalise({ frame: fram
   for (const slot in SLOTS) for (const part of PARTS[slot]) {
     if (!part.base) { if (part.finish) families++; continue; }
     ways++;
-    const base = PARTS[slot].find(q => q.id === part.base), { id, color, tread, stripe, wall, accent, end, skin, finish, base: b, late, ...rest } = part, { id: i0, color: c0, tread: t0, stripe: st0, wall: w0, accent: a0, end: e0, skin: s0, finish: f0, late: l0, ...rest0 } = base;   // stripe: a tread's black middle; accent: a two-tone's second colour; end: a ferrule set's cable ends; skin: a housing's jacket; late: a colour added later
+    const base = PARTS[slot].find(q => q.id === part.base), { id, color, tread, stripe, wall, accent, end, skin, finish, base: b, late, pair, ...rest } = part, { id: i0, color: c0, tread: t0, stripe: st0, wall: w0, accent: a0, end: e0, skin: s0, finish: f0, late: l0, pair: p0, ...rest0 } = base;   // pair: the back shifter a front one goes with; stripe: a tread's black middle; accent: a two-tone's second colour; end: a ferrule set's cable ends; skin: a housing's jacket; late: a colour added later
     expect(JSON.stringify(rest) === JSON.stringify(rest0) && (Number.isInteger(color) || ['tan', 'grey', 'black'].includes(wall)) && finish && finish !== f0, `${title(part)} differs from ${title(base)} in more than its colour`);
     expect(new Set(coloursOf(slot, part).map(q => q.id)).size === coloursOf(slot, part).length && colourway(slot, base.id, 3) === coloursOf(slot, base)[3 % coloursOf(slot, base).length].id, `${title(base)}'s colours are muddled`);
   }
@@ -1321,12 +1321,19 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
 // The made-up makers (docs/makers.md), which only show with ?brands: every part has a maker and a name of its own, no line is for a part there isn't, no two parts
 // share a name, and with the makers off the parts have the names they always had.
 if (!process.env.MAP) {
-  const { spawnSync } = await import('child_process'), { WORLD_FRAMES } = await import('./src/worldframes.js'), { MAKERS, GRADES, BRANDS } = await import('./src/makers.js'), { lineOf, IDS, PLAIN, regroup } = await import('./src/partnames.js'), { PARTS, SLOTS } = await import('./src/catalogue.js');
+  await drawn();
+  const { spawnSync } = await import('child_process'), { WORLD_FRAMES } = await import('./src/worldframes.js'), { MAKERS, GRADES, BRANDS } = await import('./src/makers.js'), { HOUSES } = await import('./src/houses.js'), { lineOf, IDS, PLAIN, regroup } = await import('./src/partnames.js'), { PARTS, SLOTS } = await import('./src/catalogue.js');
+  delete globalThis.document;                             // houses.js has what it needed; the checks up to the next drawn() run without a page, as they always have
   const have = new Set(), lost = [], twice = [], said = new Map(), of = {};
   for (const slot of Object.keys(SLOTS)) for (const p of PARTS[slot] ?? []) {
     if (p.base || p.pair || p.id === 'none' || slot === 'paint' || have.has(p.id)) continue;
     have.add(p.id);
     if (WORLD_FRAMES.includes(p)) { of[p.by] = (of[p.by] ?? 0) + 1; continue; }       // the world's own frames bring their own names
+    if (p.by && !p.real) {                                // it came with a made-up maker (makerparts.js): a grade, a line of its own and somebody to draw it (houses.js)
+      if (!MAKERS[p.by] || !GRADES[p.grade] || !p.says || p.house && !HOUSES[p.house] || lineOf(p.id)) lost.push(p.id);
+      of[p.by] = (of[p.by] ?? 0) + 1;
+      continue;
+    }
     const l = lineOf(p.id);
     if (!l) { if (!(p.id in PLAIN)) lost.push(p.id); continue; }
     if (!MAKERS[l.by] || l.grade != null && !GRADES[l.grade]) lost.push(p.id);
@@ -2168,6 +2175,45 @@ console.log('\nHandling:');
   expect(blStop < 30 && blGo > 15 && lockAt[0] > 0.03 && lockAt[0] < 0.5 && lockAt[1] < 0.27 && lockAt[2] && blBack < -2,
     'a brakeless fixie should slow on back-pressure, pedal on the rear button, skid only with level pedals, and back-pedal from a stop');
 }
+  // Hub gears, coaster brakes, droppers, sprung posts and stems, fenders and the rest (Finn, 2026-12-28: "Yes, please add all those"; docs/parts.md).
+  { const part = (slot, id) => PARTS[slot].find(q => q.id === id), mk = o => normalise({ ...STOCK, rearMech: 'none', frontMech: 'none', cranks: 'kite-delta-cranks', ...o }), bad = [], say = [];
+  for (const l of Object.values(PARTS)) for (const p of l) if (p.by) expect(p.grade === undefined || [0, 1, 2, 3, 4].includes(p.grade), `${p.id} is of a grade there is not`);
+    const three = mk({ hubs: 'pemberton-lamplighter-3', shifters: 'pemberton-latch-trigger' }), coast = mk({ hubs: 'nabenwerk-feierabend', shifters: 'none', brakes: 'none', levers: 'none' }), tc = tuneFor(coast), hill = s => ({ ...flat('dirt'), height: (x, z) => -z * s });
+    const T3 = tuneFor(three), b3 = createBike(0, 0, 0, flat('road'), T3), was = b3.cog; stepBike(b3, { pedal: 0, brake: 0, steer: 0, shift: 1 }, DT, flat('road')); run(b3, { pedal: 0, brake: 0, steer: 0 }, 0.5, flat('road'));
+    if (T3.cogs.length !== 3 || Math.abs(b3.cog - was) !== 1 || b3.missed) bad.push('a hub gear does not shift standing still');
+    if (tuneFor(mk({ hubs: 'pemberton-lamplighter-3', shifters: 'none' })).cogs.length !== 1) bad.push('a hub gear shifts with no shifter');
+    if (coast.brakes !== 'none' || !tc.coaster || !why('rearMech', part('rearMech', 'shimano-xt-m739-rd') ?? PARTS.rearMech[1], coast) || !why('brakes', part('brakes', 'none'), STOCK)) bad.push('a coaster hub goes with the wrong things');
+    const stop = pull => { const w = flat('dirt'), b = createBike(0, 0, 0, w, tc); b.vz = 8; let t = 0; while (b.vz > 0.1 && t < 20) { stepBike(b, { pedal: 1, brake: 0, steer: 0, rear: pull }, DT, w); t += DT; } return [b.z, t]; }, [far, took] = stop(0.7), [skidded] = stop(1);
+    const w = hill(0.15), h = createBike(0, 0, 0, w, tc); h.vz = 7; for (let t = 0; t < 40; t += DT) stepBike(h, { pedal: 0, brake: 0, steer: 0, rear: h.vz > 6 ? 0.45 : 0 }, DT, w); const hot = h.hubHeat; run(h, { pedal: 0, brake: 0, steer: 0 }, 60, flat('road'));
+    if (!(far > 5 && far < 20) || !(hot > 0.3 && hot < 1) || h.hubHeat > hot * 0.6) bad.push(`the coaster stops in ${far.toFixed(1)} m, heats to ${hot.toFixed(2)} and cools to ${h.hubHeat.toFixed(2)}`);
+    say.push(`coaster from 18 mph: ${(far * 3.28).toFixed(0)} ft, ${(skidded * 3.28).toFixed(0)} skidding, ${Math.round(hot * 100)}% hot after 40 s down 15%`);
+    const drop = tuneFor({ ...STOCK, post: 'bigtimber-timber-150' }), d = createBike(0, 0, 0, flat('dirt'), drop); d.vz = 6; run(d, { pedal: 0, brake: 0, steer: 0, stand: true }, 0.5, flat('dirt')); const down = d.seatDown; run(d, { pedal: 1, brake: 0, steer: 0 }, 0.5, flat('dirt'));
+    if (!(drop.drop > 0.03 && drop.drop <= 0.15) || down !== 1 || d.seatDown !== 0) bad.push('a dropper does not go down off the saddle and come back');
+    for (const f of PARTS.frame) { const t = tuneFor(withPart({ ...STOCK, post: 'bigtimber-timber-150' }, 'frame', f.id)); if (!(t.drop >= 0 && t.drop <= 0.15)) bad.push(`${f.id} drops ${t.drop}`); }
+    const easy = rideStats({ ...STOCK, post: 'hotdish-second-helping-post', stem: 'rebuttal-nod-quill' }).comfort, plain = rideStats(STOCK).comfort; if (!(easy > plain)) bad.push('sprung things are no comfier');
+    const full = PARTS.frame.filter(f => { const b = withPart(STOCK, 'frame', f.id); return !why('fenders', part('fenders', 'tsuru-rain-crane-fenders'), b); }).length, any = PARTS.frame.every(f => !why('fenders', part('fenders', 'fogline-drizzle-guard'), withPart(STOCK, 'frame', f.id)));
+    if (full < PARTS.frame.length * 0.3 || full === PARTS.frame.length || !any) bad.push(`full fenders go on ${full} of ${PARTS.frame.length} frames, clip-ons on ${any ? 'all' : 'not all'}`);
+    if (normalise({ ...STOCK, framebag: PARTS.framebag.find(p => p.type === 'framebag').id, bottle: 'tsuru-nest-cage', pump: 'tsuru-breath-pump' }).bottle !== 'none') bad.push('a bottle inside a frame bag');
+    const { soil } = await import('./src/apparel.js'), { fixes } = await import('./src/breakdowns.js'), muddy = k => { const s = { dirt: 0 }; soil(s, 1000, 'mud', 0, false, k); return s.dirt; }; if (!(muddy(1) < muddy(0) * 0.2)) bad.push('fenders keep no mud off');
+    const flatOn = pump => fixes({ trouble: { kind: 'flat', burp: true }, build: { ...STOCK, pump }, kit: {}, sundries: {} })[0]; if (flatOn('none').ok || !flatOn('tsuru-breath-pump').ok) bad.push('a frame pump pumps nothing');
+    // Friction shifters: a tap is one cog, held it runs on, and each gear is settled by feel; a lever that clicks does neither.
+    const pull = (id, held) => { const T = tuneFor(normalise({ ...STOCK, shifters: id })), w = flat('road'), b = createBike(0, 0, 0, w, T); b.auto = false; b.cog = 0; b.vz = 6; let off = 0; for (let t = 0; t < 3; t += DT) { stepBike(b, { pedal: 1, brake: 0, steer: 0, shift: t < DT / 2 ? 1 : 0, shiftHeld: t < held ? 1 : 0 }, DT, w); if (b.trim && !b.shifting) off += DT; } return [b.cog, off, b.trim]; };
+    const [one, rustled, left] = pull('kite-rudder-thumb', 0.1), [many] = pull('kite-rudder-thumb', 1), [clicks, none] = pull('shimano-lx-m550-shifters', 1);
+    if (one !== 1 || many < 4 || clicks !== 1 || !(rustled > 0.1 && rustled < 1.2) || left || none) bad.push(`friction shifting: a tap ${one} cog, held 1 s ${many}, a clicking one ${clicks}, settled in ${rustled.toFixed(2)} s`);
+    // A trailer (towing.js): behind you on the straight, inside your line in a corner, on the ground, folded no further than it can be, and there again after you are set down elsewhere.
+    { const { tow } = await import('./src/towing.js'), { packed, things } = await import('./src/packing.js'), { resolve } = await import('./src/catalogue.js');
+      for (const p of PARTS.trailer.slice(1)) {
+        const build = normalise({ ...STOCK, trailer: p.id }), T = tuneFor(build), w = { ...flat('dirt'), height: (x, z) => 0.15 * Math.sin(z * 0.8) }, b = createBike(0, 0, 0, w, T), drag = i => { stepBike(b, { pedal: 0.6, brake: 0, steer: 0, ...i }, DT, w); tow(b, w, DT); };
+        for (let t = 0; t < 4; t += DT) drag({}); const straight = Math.abs(b.towed.a - b.heading); let fold = 0, low = 9;
+        for (let t = 0; t < 4; t += DT) { drag({ steer: 1 }); fold = Math.max(fold, Math.abs(b.towed.a - b.heading)); low = Math.min(low, b.towed.y - w.height(b.towed.x, b.towed.z)); }
+        b.x += 500; tow(b, w, DT);
+        const state = { parcels: [{ key: 'a', size: 3 }], tools: {}, camp: {}, load: [{ slot: 'frame', id: PARTS.frame[0].id }] }, on = packed(state, resolve(build)).filter(t => t.at === 'trailer').length;
+        if (straight > 0.02 || fold < 0.05 || fold > 1.2 || low < -1e-6 || Math.hypot(b.towed.x - b.x, b.towed.z - b.z) > 3 || on < 2) bad.push(`${p.name}: ${straight.toFixed(2)} rad off straight, folds ${fold.toFixed(2)}, ${low.toFixed(2)} m under the ground, ${on} things on it`);
+        if (p === PARTS.trailer[1]) say.push(`a trailer swings ${(fold * 57.3).toFixed(0)}° out in a hard turn, bike and it ${(T.mass * 90 - tuneFor(STOCK).mass * 90).toFixed(1)} kg heavier`);
+      } }
+    console.log(`  hub gears, coasters and bolt-ons: ${say.join('; ')}; a 150 mm dropper goes down ${Math.round(drop.drop * 1000)} mm on the stock bike; full fenders fit ${full} of ${PARTS.frame.length} frames in their stock tires`);
+    expect(!bad.length, `new kinds of parts: ${bad.join('; ')}`);
+  }
   // Weight transfer: down a 15% slope the rear brake stops less and locks with a lighter pull.
   const slopeW = slope => ({ ...flat('dirt'), height: (x, z) => -z * slope });
   const rearOn = (slope, pull) => { const w = slopeW(slope), r = createBike(0, 0, 0, w); r.vz = 20 / 3.6; r.pitch = Math.atan(-slope); let skid = false; run(r, { pedal: 0, brake: 0, steer: 0, rear: pull }, 0.5, w, () => { skid ||= r.skid; }); return skid; };
@@ -3140,8 +3186,8 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   console.log(`\nCo-op and bike shop: ${WORKSHOPS[0].name} sells old parts (${shelf(0, empty()).map(o => `${part(o).year ?? 'undated'} ${o.id} ${o.price}c`).slice(0, 3).join(', ')}...); ${WORKSHOPS[shopNo].name} sells new (${shelf(shopNo, empty()).map(o => `${part(o).year} ${o.id} ${o.price}c`).slice(0, 3).join(', ')}...) and ${seen.size} groupsets over 12 restocks (${groupsets(shopNo, empty()).map(o => `${o.id} ${o.price}c`).join(', ')}).`);
   expect(coopOk && shopOk && shopNo === WORKSHOPS.length - 2, 'the co-op or the bike shop stocks the wrong parts');   // the framebuilder comes after the shop
   // Both are laid out to build a bike from (Finn, 2026-12-20: "pretty much everything you need there to build a bike"): every
-  // department is on the floor, and the first of each part on it goes on one bike with nothing locked (chainrings, and rotors on
-  // rim brakes, are extras). Sheds stock round each of their specialties, in the bent their name gives them.
+  // department is on the floor, and the first of each part on it goes on one bike with nothing locked (chainrings, fenders, and rotors
+  // on rim brakes, are extras). Sheds stock round each of their specialties, in the bent their name gives them.
   {
     const E = await import('./src/economy.js'), { why, STOCK, slotsIn } = await import('./src/catalogue.js');
     let locked = [], depts = true, sheds = true;
@@ -3150,7 +3196,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
       for (let r = 0; r < 12; r++) {
         const s = shelf(at, { ...empty(), odo: r * 4000 + 1 }), bike = { ...STOCK };
         depts &&= E.DEPTS.every(([name]) => s.some(o => o.dept === name));
-        for (const [slot] of E.FLOOR[kind]) { const o = s.find(q => q.slot === slot); if (o && slot !== 'rings') bike[slot] = part(o).base ?? o.id; }
+        for (const [slot] of E.FLOOR[kind]) { const o = s.find(q => q.slot === slot); if (o && slot !== 'rings' && slot !== 'fenders') bike[slot] = part(o).base ?? o.id; }
         for (const [slot] of E.FLOOR[kind]) {
           const p = PARTS[slot].find(q => q.id === bike[slot]), no = p && why(slot, p, bike);
           if (no && !(slot === 'rotors' && PARTS.brakes.find(q => q.id === bike.brakes).type !== 'disc')) locked.push(`${kind} ${slot} ${p.id}: ${no}`);

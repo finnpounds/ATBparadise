@@ -217,3 +217,10 @@ export function layout({ frame: f, tyres, bars, stem, fit = { post: 0, stem: 0, 
     hip, hand, lean, stretch, shoulder: shoulderAt(lean), pivotZ: (headTop[2] + headBot[2]) / 2,
     spacers: spaced ? SPACERS_AT + (fit.stem || 0) : 0 };
 }
+
+// How far a dropper post lets the saddle down on this bike, metres: what it is made to do, or as much as there is of it above the frame. 0 with any other post.
+export function dropOf(p) {
+  if (!p.post?.drop) return 0;
+  const L = layout(p), shows = Math.hypot(...L.saddle.map((q, i) => q - L.cluster[i])) - 0.066;
+  return Math.max(0, Math.min(p.post.drop, shows - (p.frame.above ?? ABOVE) - 0.022));   // the seat tube runs on above the top tube, and the collar sits on that
+}
