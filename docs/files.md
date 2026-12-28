@@ -313,6 +313,9 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/year/windthings.js` | The horn, the carp, tumbleweeds, the boat, the vane and ropes, for winds.js. |
 | `src/year/winders.js` | How the people of September look, and where they stand. |
 | `src/year/fallwords.js` | Every word of the fall. |
+| `src/year/septjobs.js` | The nine things to do besides on The Big Ring in September (docs/story-islands.md). |
+| `src/year/septwords.js` | Their words. |
+| `src/year/septfolk.js` | How the people in them look. |
 | `src/train/story.js`, `src/train/places.js`, `src/train/line.js`, `src/train/kit.js`, `src/train/things.js` | The 8:15 (docs/train.md), told by the machinery in src/second/: its chapters and steps, where it starts, the rules of a horse on rails (no rendering), what every chapter uses, and its props. |
 | `src/train/ontime.js`, `src/train/obstruction.js`, `src/train/quiet.js`, `src/train/turn.js`, `src/train/snow.js`, `src/train/instead.js` | Its six chapters, in order. |
 | `src/second/story.js`, `src/second/cast.js`, `src/second/boot.js`, `src/second/save.js`, `src/second/stage.js`, `src/second/input.js` | The story Second Best Day Ever (docs/story.md), loaded only when it is played. boot.js picks the part he is in; save.js its three saves and watching a scene again; stage.js plays a list of steps written as generators (words, hints, shots, fades, pause); input.js its few buttons on controller, keys and touch. story.js is the list of its parts in order; cast.js everybody in it. How to add a scene: docs/second.md. |

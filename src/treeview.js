@@ -73,12 +73,12 @@ export function createTreeView({ state, scene, renderer, camera, tree: yard, fre
     stage = mine = back = null;
   }
   const apple = on => { if (mine) mine.visible = on; };                    // the apple tree out of the picture while another page is up
-  function aim() {                                                          // back far enough that both posts show, and the names beside them on a wide screen
-    const w = innerWidth, h = innerHeight, asp = w / h, g = on(), far = Math.max(EYE[2], (WIDE + (w > 640 ? 0.75 : 0.35)) / (Math.tan(FOV / 2 * Math.PI / 180) * asp));
+  function aim() {                                                          // back far enough that both posts show, the names beside them on a wide screen, and every string along the top (rise)
+    const w = innerWidth, h = innerHeight, asp = w / h, g = on(), rise = g.userData.rise ?? 0, far = Math.max(EYE[2] * (1 + rise * 0.3), (WIDE + (w > 640 ? 0.75 : 0.35)) / (Math.tan(FOV / 2 * Math.PI / 180) * asp));
     cam.aspect = asp;
     g.updateMatrixWorld(true);
     to.p.set(EYE[0], EYE[1] + (far - EYE[2]) * 0.05, far).applyMatrix4(g.matrixWorld);
-    const m = new THREE.Matrix4().lookAt(to.p, v.set(LOOK[0], LOOK[1] - (h < 480 ? 0.12 : 0), LOOK[2]).applyMatrix4(g.matrixWorld), new THREE.Vector3(0, 1, 0));
+    const m = new THREE.Matrix4().lookAt(to.p, v.set(LOOK[0], LOOK[1] + rise * 0.12 - (h < 480 ? 0.12 : 0), LOOK[2]).applyMatrix4(g.matrixWorld), new THREE.Vector3(0, 1, 0));
     to.q.setFromRotationMatrix(m);
     size = `${w}x${h}`; moved = true;
   }

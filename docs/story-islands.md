@@ -52,5 +52,10 @@ Finn: "and keep building out the story", "I don't want anything rushed", "real w
 - **The rain**: `flood()` over College Avenue (`AVENUE`), and in it it is March, the way every puddle is half a year back: blossom and kites are `only()` in the water. Nobody says so.
 - The train jumps from July to September with a title and one line, as `over` does from October to November. The pinwheel goes round for as long as the train does, and stops at the platform.
 - Explore's own tours of the island (the gondola, Greta's card) are off in a story (`BARE` in `main.js`).
-- The Big Ring has no nine side things yet, so nothing waits for three of them. `after` puts you on the last train.
+- `after` puts you on the last train. The train waits for nothing else: the nine things below are only for whoever likes them (`sends` in `sidelist.js`).
+- **Nine things to do besides** (`septjobs.js`; words `septwords.js`, looks `septfolk.js`, places in `sidelist.js`), all open from the first minute: a sunflower that faces the wrong way, treading grapes with your tires, apple trees to bump, sitting still with Nobu, a seventh stone, cows home from the Alm, a skipped stone, the thousandth paper crane, the first leaves. Everybody in them has the day they want; nobody says so.
+  - The cows walk where you rode, up to 19 mph; left more than 34 m behind they still come, slower. They never get lost, so it can't be failed.
+  - What is put on open grass keeps the meadow down round it: `D.host.mow(x, z, r)` (`src/meadow.js`).
+  - Each tried start to finish by a bot. Guesses: how hard a bump an apple tree takes, how the stone's swing and the skipping stone's meter are timed.
+- **Water, for the horse** (`gallop` in `keepers.js`): a small tree on the beach on Little Ringham once July is over. Finn won't step in a puddle; ridden flat out at the sea he doesn't sink.
 - Looked at in pictures, scene by scene, played by a bot. Guesses: how fast you must go through the arch (12 mph), how long the horn's three breaths take, the 1.3 s to pull on the rope. Not tried: a real controller, a phone, the sound, the frame rate in the rain. All the words are Claude's.

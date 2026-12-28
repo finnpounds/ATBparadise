@@ -78,6 +78,7 @@ export const KEEPERS = {
     { id: 'catch', tree: 'horse', skill: 'trick', who: null, at: [-287.2, -31.8, -1.571], open: c => c.done('finn') && !evening(c) },
     { id: 'line', tree: 'sling', skill: 'row', who: 'Mo', at: [-104, 23, 2.2], hang: [-100.37, 18.5], open: c => c.part === 'april' },
     { id: 'skim', tree: 'bike', skill: 'skim', who: null, at: [-352, -36, -1.571], open: c => c.part === 'april' && c.tree('bike') },
+    { id: 'gallop', tree: 'horse', skill: 'water', who: null, at: [-352, 25, -1.571], open: c => c.done('finn') && (c.part === 'carry' && c.step === 'after' || c.part === 'homeward') },
   ],
   wheelhouse: [
     { id: 'puff', tree: 'bike', skill: 'sprint', who: 'Ferris', at: [-342, -213, 2.6], open: c => c.done('wood') && c.tree('bike') },
