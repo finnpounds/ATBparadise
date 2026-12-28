@@ -161,12 +161,12 @@ export function createHubLooks({ scene, world, HUBS, WOODS, ground, more = [] })
         if (bare) ownGlow.visible = false; else shine(ownGlow, [x, y, z], d, k, dark);   // bare: light with no halo (its card would cut the ground in a hard line)
         light.push([d, x, y, z, k]);
       } else ownGlow.visible = false;
-      for (const [x, y, z] of lamps) { const d = Math.hypot(x - from.x, y - from.y, z - from.z); if (d < 60 && dark > 0.05) light.push([d + 6, x, y, z, 0.2 * flicker(t, x)]); }      // lanterns in camp: a small light, and a fire comes before them
+      for (const [x, y, z, k = 0.2, still] of lamps) { const d = Math.hypot(x - from.x, y - from.y, z - from.z); if (d < 60 && dark > 0.05) light.push([d + 6, x, y, z, k * (still ? 1 : flicker(t, x)), true]); }      // lanterns in camp: a small light, and a fire comes before them
       // The light itself: the three nearest, as far off as you'd see the trees round one; by day only close by, and faint.
       light.sort((a, b) => a[0] - b[0]);
       setFires(light.filter(([d]) => d < (dark > 0.08 ? 230 : 25)).slice(0, 3).map(([, x, y, z, k]) => [x, y, z, k * (0.25 + 2.35 * dark)]));
       const n = light[0], near = n && n[0] < 45;
-      sparks.visible = !!near && dark > 0.05 && !(own && n[1] === own[0]);          // your own fire has its embers already
+      sparks.visible = !!near && !n[5] && dark > 0.05 && !(own && n[1] === own[0]);          // your own fire has its embers already
       if (sparks.visible) {
         for (let i = 0; i < 28; i++) {
           const u = (t * (0.22 + (i % 5) * 0.05) + i * 0.618) % 1, s = 0.12 + 0.5 * u;
