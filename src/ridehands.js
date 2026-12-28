@@ -10,11 +10,11 @@ const APPLE = typeof navigator !== 'undefined' && /iPad|iPhone|Macintosh/.test(n
 // a haptics player over the wire), and given up for the visit if the pad refuses three in a row.
 export function createRumble(settings) {
   let until = 0, fails = 0;
-  return (pad, strong, weak, ms) => {
+  return (pad, strong, weak, ms, brief = false) => {
     const act = pad?.vibrationActuator, now = performance.now();
     if (settings().rumble === false || !act?.playEffect || fails >= 3 || now < until) return;
     if (APPLE && Math.max(strong, weak) < 0.3) return;
-    until = now + Math.max(120, ms);
+    until = now + (brief && !APPLE ? ms : Math.max(120, ms));   // brief (a shift's tick): over at once, so a landing or a rock just after it is still felt
     try {
       act.playEffect('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: weak })
         ?.then?.(r => { if (r !== 'preempted') fails = 0; }, () => { fails++; });
