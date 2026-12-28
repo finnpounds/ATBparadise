@@ -61,9 +61,20 @@ export const SIDES = {
 const dotFree = c => !evening(c) && !(c.step === 'rest' || ['hole', 'april'].includes(c.part)) || c.done('signs');      // (she is at her table with the signs else)
 export const KEEPERS = {
   tutorial: [
-    { id: 'fall', tree: 'you', skill: 'up', who: 'Dot', at: [-108, 95, -2.2], heap: [-114, 101], open: c => dotFree(c) && !evening(c) },
+    { id: 'fall', tree: 'you', skill: 'up', who: 'Dot', at: [-108, 95, -2.2], r: 15, heap: [-114, 101], open: c => dotFree(c) && !evening(c) },
     { id: 'hop', tree: 'bike', skill: 'hop2', who: 'Dot', at: [-108, 95, -2.2], open: c => dotFree(c) && !evening(c) && c.lit('you', 'up') && c.tree('bike') },
     { id: 'catch', tree: 'horse', skill: 'trick', who: null, at: [-287.2, -31.8, -1.571], open: c => c.done('finn') && !evening(c) },
+    { id: 'line', tree: 'sling', skill: 'row', who: 'Mo', at: [-104, 23, 2.2], hang: [-100.37, 18.5], open: c => c.part === 'april' },
+    { id: 'skim', tree: 'bike', skill: 'skim', who: null, at: [-352, -36, -1.571], open: c => c.part === 'april' && c.tree('bike') },
+  ],
+  wheelhouse: [
+    { id: 'puff', tree: 'bike', skill: 'sprint', who: 'Ferris', at: [-342, -213, 2.6], open: c => c.done('wood') && c.tree('bike') },
+    { id: 'plank', tree: 'you', skill: 'bones', who: 'Junie', at: [24, 409, -2.4], plank: [17, 408, 2.6], open: c => c.part !== 'thaw' },
+    { id: 'snow', tree: 'ski', skill: 'snow', who: 'Frank', at: [-374, 95, 0.9], open: c => c.part === 'thaw' },
+  ],
+  highflange: [
+    { id: 'hover', tree: 'board', skill: 'hover', who: 'Roz', at: [22.5, -602, 0.6], open: c => !!c.noted('fair-top') },
+    { id: 'warp', tree: 'disc', skill: 'warp', who: 'Gil', at: [633, -90, 1.9], open: c => !!c.noted('fair-chains') },
   ],
 };
 // Any THREE of an island's nine send the train on (Finn, 2026-12-27: "make it so that maybe you only have to fill out like 3 things on the tree, but there are 9 to do or something. and they're all really good and you can

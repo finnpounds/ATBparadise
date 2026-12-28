@@ -44,7 +44,7 @@ export function besides(D) {
   const follow = id => { state.tracked = `side:${id}`; }, unfollow = id => { if (state.tracked === `side:${id}`) state.tracked = null; };
 
   // ---- Who is there. Somebody the scene has already put on the island is asked where they are; and while they are teaching you something they are only there. ----
-  const who = (name, [x, z, face], more) => { const was = D.about?.[name]; if (was && !was.gone && was.g.parent) return was; const F = kit.folk(name, x, z, face, more); S.par((function* () { for (;;) { F.g.visible = !window.school?.here?.(name); yield; } })()); return F; };
+  const who = (name, [x, z, face], more, as) => { const was = D.about?.[name]; if (was && !was.gone && was.g.parent) return was; const F = as ? D.folk(as, x, z, face, { rest: 0, ...more }) : kit.folk(name, x, z, face, more); if (as) { F.name = name; F.high = as.look.height / 174; (D.about ??= {})[name] = F; } S.par((function* () { for (;;) { F.g.visible = !window.school?.here?.(name); yield; } })()); return F; };
   const spot = F => () => F.g.visible ? { x: F.want.x, z: F.want.z } : null;
   const chat = function* (F, lines) { for (const w of lines) { const m = D.me(), n = /^(\w+): /.exec(w)?.[1]; F?.see(V(m.x, m.y + 1.5, m.z)); if (n) kit.murmur(n, w); yield* S.line(w); } F?.see(null); };
   const meet = function* (q, W, F, lines = W.ask) { const s = all[q.id]; if (s.told) return; now[q.id] = { title: W.name, note: W.note, at: spot(F)() ?? { x: F.want.x, z: F.want.z } }; yield* D.taken(spot(F), W.take, 3.4); yield* chat(F, lines); s.told = 1; follow(q.id); keep(); };

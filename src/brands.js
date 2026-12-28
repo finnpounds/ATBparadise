@@ -36,6 +36,17 @@ const COLLABS = [
   ['frame', 'rivendell-sam-hillborne', 'collab-hollowell-loch', ['thistledown', 'birchall'], 'Ned Hollowell, loch green', { color: 0x2f5a50 }],
 ];
 
+// Frames whose shape or paint still pointed at the bike they were drawn from, made their maker's own (docs/world-frames.md): what changes on the frame, and in its look (partMesh.js frameLook). Looks only.
+const CORNER = { triple: false, look: { more: [{ a: ['tt', 0.72], b: ['dt', 0.8], r: 8.5 }], corner: true, nameAt: 0.4 } };      // Threecorner's third triangle is up at the head tube
+const AVALON = { color: 0xe9e2cf, look: { second: 0x31506b, serif: 0xe9e2cf, ink: 0x31506b, band: [0.3, 0.44] } };                       // light, with dark panels
+const RESHAPED = {
+  'gt-karakoram-92': CORNER, 'gt-zaskar-93': CORNER,
+  'bianchi-pista-10': { color: 0xf0a98a },                                                                          // peach
+  'rivendell-atlantis': AVALON, 'rivendell-atlantis-650b': AVALON,
+  'crumbworks-chunk': { color: 0x9a5a3c, look: { step: undefined, lowStays: undefined, edge: undefined, badge: 0x3a2a22, ink: 0xf3e3c3, wave: [[0.3, 0.002], [0.44, 0.022], [0.58, 0.022], [0.72, 0.002]] } },   // it has a lump
+  'stridsland-beachcomber': { color: 0xcdb98c, forkColor: 0x3f6f73, look: { ink: 0x3f6f73, ends: 0x3f6f73 } },   // sand, and the sea
+};
+
 const GRADE_OF = new Map();
 // How good a part is (an index into GRADES), by its id; everyday for anything that has no line.
 export const gradeOf = id => GRADE_OF.get(id) ?? 1;
@@ -51,6 +62,7 @@ export function turnsUp(list, roll) {
 }
 
 export function relabel(PARTS, ...words) {
+  for (const f of PARTS.frame) { const { look, ...rest } = RESHAPED[f.id] ?? {}; Object.assign(f, rest, look && { look: { ...f.look, ...look } }); }
   const done = new Set();
   for (const slot in PARTS) for (const p of PARTS[slot]) {
     if (done.has(p) || slot === 'paint' || p.id === 'none') continue;
@@ -58,8 +70,9 @@ export function relabel(PARTS, ...words) {
     const id = p.pair ?? p.base ?? p.id, line = lineOf(PARTS.shifters.find(q => q.id === id)?.base ?? id);
     p.real = p.brand;
     if (/ATAC|H\.O\./.test(p.name)) p.clip = true;       // clip-in pedals known only by their name (apparel.js clipless)
-    p.grade = line ? line.grade ?? MAKERS[line.by].tier : PLAIN[id] ?? 1;
+    if (!p.by) p.grade = line ? line.grade ?? MAKERS[line.by].tier : PLAIN[id] ?? 1;
     GRADE_OF.set(p.id, p.grade);
+    if (p.by) { p.real = p.brand = short(p.by); GRADE_OF.set(p.id, p.grade); continue; }      // one of the world's own (worldframes.js)
     if (!line) continue;
     p.by = line.by;
     if (p.finish) p.finish = p.finish.replace('JFF', 'Soft').replace('Rozzo', 'Grezzo').replace('Robusto', 'Tosto');       // casings, by a maker's own words
