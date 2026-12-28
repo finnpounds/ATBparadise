@@ -1,7 +1,7 @@
 // Going round the bike itself to choose what to change (workshop.js, "Around the bike"): where on the bike each part is pointed at, and which
 // one a push of the stick goes to. Only the rules, no drawing, so check.mjs can run them.
 
-// Hardware too small to be worth a push of the stick: L2 and R2 stop on it, and so does the pointer.
+// Hardware too small to be worth a push of the d-pad: the cursor finds it once zoomed in, and it is on the list (Triangle).
 export const SMALL = ['nipples', 'ferrules', 'ringBolts', 'crankCaps', 'skewers', 'collar', 'adapter'];
 // Worn by the rider, or not on the bike at all.
 export const NOT_ON = ['headlamp'];

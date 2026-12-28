@@ -1961,7 +1961,7 @@ export function why(slot, part, build) {
   if (BAGS.includes(slot) && part.id !== 'none') {
     const at = placeOf(part), set = on('seatbag').type === 'bikepacking' ? on('seatbag') : null;
     if (at !== slot) return `goes ${{ cargo: 'on the front', rack: 'on the back', seatbag: 'under the saddle', framebag: 'in the frame', stembag: 'by the stem' }[at]}`;
-    if ((part.type === 'framebag' || part.type === 'bikepacking') && frame.look?.more && !frame.look.corner) return `the ${frame.name} has something there already`;      // tubes in the way (moretubes.js)
+    if ((part.type === 'framebag' || part.type === 'bikepacking') && frame.look?.more?.some(e => !e.bend) && !frame.look.corner) return `the ${frame.name} has something there already`;      // tubes in the way (moretubes.js)
     if (frame.bed && at === 'cargo') return 'the load bed is where it would go';
     if (set && (part.type === 'framebag' || part.type === 'barroll')) return `the ${set.brand} set has its own ${part.type === 'framebag' ? 'frame bag' : 'handlebar bag'}`;
   }

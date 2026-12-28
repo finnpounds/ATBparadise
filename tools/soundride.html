@@ -5,7 +5,8 @@
 // to a WAV: the same ride every time, so a change to the sound can be heard and measured against the last.
 // Run by tools/soundride.mjs in headless Chromium; open it in a browser to hear it (?play) instead.
 import { createSound } from '../src/sound.js';
-import { RIDE, SR, DUR } from './soundride.js';
+import { RIDE, SR, DUR as ALL } from './soundride.js';
+const DUR = Math.min(ALL, +(new URLSearchParams(location.search).get('to') ?? ALL));
 const real = window.fetch;
 window.fetch = (u, o) => real(typeof u === 'string' && u.startsWith('sounds/') ? '../' + u : u, o);
 let ctx;
@@ -19,6 +20,8 @@ for (const k of ['createBufferSource', 'createBiquadFilter', 'createGain', 'crea
 const sound = createSound();
 sound.start();
 for (let i = 0; i < 200 && !(sound.recordings().rolls === 3 && sound.recordings().chain === 2 && sound.recordings().hub === 2 && sound.recordings().shifts); i++) await new Promise(r => setTimeout(r, 50));
+await sound.ready?.();
+for (let i = 0; i < 60; i++) await new Promise(r => setTimeout(r, 50));   // and the short ones, which answer to nobody
 const STEP = 1 / 60;
 const state = { b: null, last: -1 };
 for (let i = 1; i * STEP < DUR - 0.05; i++) {
