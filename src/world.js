@@ -1077,8 +1077,14 @@ function approach(x, z, h) {
 // deck; the river runs on under it. heading is the way from a to b; len its length.
 export const FOOTBRIDGES = [];   // the ones layFootbridges (at the end of this file) adds to BRIDGES
 export const DRAWBRIDGE_SPOTS = (PLACES.drawbridges || []).map(o => o.a ? { ...o, br: { name: o.bridge, a: o.a, b: o.b, w: o.w, len: Math.hypot(o.b[0] - o.a[0], o.b[1] - o.a[1]), heading: Math.atan2(o.b[0] - o.a[0], o.b[1] - o.a[1]) } } : o);     // a map's own moving bridges (drawbridges.js); one with its own ends (a, b) is a new bridge, put up by layCrossings
+// How high a bridge's side stands over its deck, as main.js, crossingMesh.js and drawbridgeMesh.js draw it: over that there is only air, so a horse or a rider high enough goes over it (Finn, 2026-12-28: "the collision boxes on
+// bridge railings are far too high"). A covered one's is boarded to the roof.
+const SIDES = { river: 0.97, foot: 1.1, boardwalk: 1.02, arch: 0.96, stone: 0.96, span: 1.1, truss: 2.7 };
+export const sideOf = br => SIDES[br.style] ?? (br.high || br.draw || DRAWBRIDGE_SPOTS.some(o => o.br === br) ? 1.12 : Infinity);
 export const BRIDGES = (PLACES.bridges || []).map(({ n, a, b, w, style }) => ({ name: n, a, b, w, style, len: Math.hypot(b[0] - a[0], b[1] - a[1]), heading: Math.atan2(b[0] - a[0], b[1] - a[1]) }));
 for (const b of BRIDGES) { b.ya = height(...b.a, false); b.yb = height(...b.b, false); }
+export const bridgeBy = (x, z) => BRIDGES.length > 0 && !!onBridge(x, z, 0.8);     // on one, or at its side
+export const railBy = (x, z) => { const on = BRIDGES.length > 0 && onBridge(x, z, 2.2); return !!on && sideOf(on.bridge) < 1.5; };     // by one with a rail or a parapet: nothing to run along, inside or out
 // The bridge at (x, z), if any, within `margin` metres of its walls, with the deck height there:
 // { bridge, u (metres along from a), v (metres across, + to the right going a to b), y }.
 function onBridge(x, z, margin = 0) {
@@ -1483,9 +1489,9 @@ export function blocked(x, z, up = 0, y, body = BIKE) {
     if (u < br.shut[0] - body || u > br.shut[1] + body || Math.abs(dx * cz - dz * sx) > br.w / 2 + 0.2) continue;
     return u < (br.shut[0] + br.shut[1]) / 2 ? [-sx, -cz, u - br.shut[0] + body + 0.01] : [sx, cz, br.shut[1] + body + 0.01 - u];
   }
-  // A covered bridge's walls, 0.2 m thick, the length of the bridge: pushed back the way you came.
+  // A bridge's sides, 0.2 m thick, its whole length and as high as they are drawn: pushed back the way you came.
   const on = BRIDGES.length && onBridge(x, z, 0.2 + body);
-  if (on && on.bridge !== past?.bridge && !(on.bridge.high && y < on.y - BELOW) && Math.abs(on.v) > on.bridge.w / 2 - body) {
+  if (on && on.bridge !== past?.bridge && !(on.bridge.high && y < on.y - BELOW) && !(y >= on.y + sideOf(on.bridge)) && Math.abs(on.v) > on.bridge.w / 2 - body) {
     const { heading } = on.bridge, side = Math.sign(on.v) || 1, inner = Math.abs(on.v) < on.bridge.w / 2 + 0.1;
     const nx = Math.cos(heading) * side * (inner ? -1 : 1), nz = -Math.sin(heading) * side * (inner ? -1 : 1);
     return [nx, nz, inner ? Math.abs(on.v) - (on.bridge.w / 2 - body) : on.bridge.w / 2 + 0.2 + body - Math.abs(on.v)];
@@ -1509,9 +1515,9 @@ export function walkBlocked(x, z, y, body = BODY) {
     }
   }
   let wall = blocked(x, z, Infinity, y, body);        // buildings, stations, bridge walls and the side of a skinny
-  if (wall && BRIDGES.length) {                       // a footbridge's rail is waist high: jumped over, from its deck or the bank at its end
+  if (wall && BRIDGES.length) {                       // a rail or a parapet is waist high: jumped over, from its deck or the bank at its end
     const on = onBridge(x, z, 0.2 + body);
-    if (on && (on.bridge.style === 'foot' || on.bridge.high) && y > on.y + 0.5) wall = null;
+    if (on && sideOf(on.bridge) < 1.5 && y > on.y + 0.5) wall = null;
   }
   if (wall && (!best || wall[2] > best[2])) best = wall;
   const t = towerAt(x, z), rail = t && inTower(t, x, z, (u, v) => stopAt(t.T, u, v, y - height(t.x, t.z), body));
@@ -3152,7 +3158,7 @@ export const clearLanes = lines => clearLines(lines);   // everything growing or
 // foot: the height its underside is at, where it stands up on a deck with room beneath (hobbyTowns.js: a hut in the trees): nobody walking under it is stopped.
 export const addSolid = (x, z, ux, uz, hw, hd, low = Infinity, top = Infinity, foot) => SOLIDS.push({ x, z, ux, uz, hw, hd, low, top, ...(foot !== undefined && { foot }), r: Math.hypot(hw, hd) + BIKE + 0.1 });
 if (PARKS) for (const s of PARKS.solids) addSolid(s.x, s.z, s.ux, s.uz, s.hw, s.hd, s.low);       // a skatepark's ledges and the overpass's pillars
-for (const [x0, z0, x1, z1] of QUAYS) { const l = Math.hypot(x1 - x0, z1 - z0); addSolid((x0 + x1) / 2, (z0 + z1) / 2, (z1 - z0) / l, (x0 - x1) / l, l / 2, 0.15); }
+for (const [x0, z0, x1, z1] of QUAYS) { const l = Math.hypot(x1 - x0, z1 - z0); addSolid((x0 + x1) / 2, (z0 + z1) / 2, (z1 - z0) / l, (x0 - x1) / l, l / 2, 0.15, Infinity, Math.max(...[1.5, -1.5].map(s => height((x0 + x1) / 2 - (z1 - z0) / l * s, (z0 + z1) / 2 + (x1 - x0) / l * s))) + 1.1); }     // its rail, as high as harbourMesh.js draws it
 // Our own buildings and pieces (ownSizes.js) while things are placed are their whole box; once all is placed (floors.js) only what is solid of them stops anyone.
 export function ownSolids(b, x, z, a, list) {
   const s = Math.sin(a), c = Math.cos(a);
