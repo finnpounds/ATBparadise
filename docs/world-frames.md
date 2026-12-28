@@ -12,12 +12,16 @@ Frames of our own. Only with `?brands` in the address until Finn says otherwise,
     that it could be a little bit of a bigger frame. And then for the open face, make it so the top tube is flatter again. Just make the fork less long. There's clearance for it." So the Long Acre is a 23", the Open Face's top tube is
     nearly level, and both forks stop closer over the tire (a longer head tube, not a lower one).
   - **What Finn likes** (the same message): "the Egret Stoop and the Pemberton Curlew and the Hibari and the Thistledown bikes are pretty cool. And the Burnt Toasts are alright too. Just need like some bigger tire options."
+  - **No wavy stays** (Finn, the same day: "the wavy chainstays and seatstays aren't hitting for me"): stays are straight. The Curlew's curve is in its fork now, and the code that curled stays is gone. The Stoop keeps the slight
+    bow (`bow`) its arch runs into, because Finn called the Egret "great" a minute later; Claude's call.
+  - **Six more** ("more examples. those first two are awesome. netty appletree is great, and the egret too."): Slow Heron, Wendell Quince, Night Mail, Dry Creek, Porch Light, Mud Season. Sent as pictures; no answer yet, and nobody has
+    ridden one.
   - **Tires**: `WORLD_TYRES`, beside the frames, with `?brands` only: Long Grass (smooth), Sunday Best (2.4"), Pie Town (2.6"), First Furrow (2.8"), all tan. The kits wear them, and the frames with room for more than 65 mm are `plus`.
   - **The first eight**, in `src/worldframes.js`: Finn's four, Curlew, Stoop, Rope Bridge and Siesta, and four redrawn or new, Barnaby Threepenny (a second top tube), Netty Appletree (a low swoop), Paper Route (a klunker with two slim
     rails) and Marmalade (two thin top tubes that run on as the stays). Nobody has ridden one.
   - **What makes one look right**, from photos of real Rivendell, Crust and Rune bikes (Stridsland's site would not open): slim tubes (`slim` 0.88 is 28.6 and 31.8 mm), a long head tube, long stays, a low raked fork, tan tires, silver
     parts, a tall quill stem, swept bars above the saddle.
-  - **How one is drawn** (`look`, on the entry): `curl`, `wave`, `glide`, `mixte` and `doubled` are read in bikeMesh.js's frame section, where each is explained; `more` is a list of extra tubes (`moretubes.js`). They are looks: the ride
+  - **How one is drawn** (`look`, on the entry): `wave`, `glide`, `mixte` and `doubled` are read in bikeMesh.js's frame section, where each is explained; `more` is a list of extra tubes (`moretubes.js`). They are looks: the ride
     goes by the geometry numbers, and the ends of every bent tube stay where those put them. Cable housing keeps out of the extra tubes.
   - **What a shape does to the ride**: `spring` multiplies the frame's flex in tune.js (0.92 to 1.15) and `kg` is its weight. Both are guesses, unfelt. The geometry is set by eye beside a real frame of its sort and year.
   - **No frame bag** where the triangle has tubes in it (`why` in catalogue.js; `look.corner`, a tube across the front corner only, lets a shorter bag in).
