@@ -13,12 +13,12 @@ import { quest } from './pay.js';
 const PI = Math.PI, NEAR = 70, MID = [KIOSK.x, KIOSK.z], clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const kit = o => ({ head: 'none', socks: 'crew-white', shoes: 'docs', ...o }), look = o => ({ skin: 2, hair: 'short', hairColor: 'brown', beard: 'none', height: 172, ...o });
 // Names, clothes and words are made up.
-const WHO = {
-  nell: { n: 'Nell', kit: kit({ head: 'mill-cap', top: 'thermal', over: 'cardigan', bottoms: 'work-pants' }), look: look({ skin: 4, hair: 'bun', hairColor: 'grey', height: 160 }) },
+export const WHO = {
+  nell: { n: 'Hester', kit: kit({ head: 'mill-cap', top: 'thermal', over: 'cardigan', bottoms: 'work-pants' }), look: look({ skin: 4, hair: 'bun', hairColor: 'grey', height: 160 }) },
   fern: { n: 'Fern', kit: kit({ top: 'fair-isle', bottoms: 'jeans-rolled', eyes: 'wire-specs' }), look: look({ skin: 3, hair: 'curly', hairColor: 'auburn', height: 170 }), say: ['How does it end? Ask next door.'] },
   vern: { n: 'Vern', kit: kit({ top: 'breton', bottoms: 'jeans-rolled', eyes: 'wire-specs' }), look: look({ skin: 3, hair: 'curly', hairColor: 'auburn', beard: 'moustache', height: 170 }), say: ['How did it start? Don’t tell me.'] },
   ottoline: { n: 'Ottoline', kit: kit({ head: 'beret', top: 'wool-sweater', bottoms: 'work-pants' }), look: look({ skin: 1, hair: 'long', hairColor: 'white', height: 163 }), sit: true },
-  black: { n: 'Bo', kit: kit({ top: 'tee-rust', over: 'chore-coat', bottoms: 'jeans-rolled' }), look: look({ skin: 5, hair: 'short', hairColor: 'grey', beard: 'full', height: 181 }), sit: true, say: ['Shh. Tuesday’s game.'] },
+  black: { n: 'Abel', kit: kit({ top: 'tee-rust', over: 'chore-coat', bottoms: 'jeans-rolled' }), look: look({ skin: 5, hair: 'short', hairColor: 'grey', beard: 'full', height: 181 }), sit: true, say: ['Shh. Tuesday’s game.'] },
   white: { n: 'Lev', kit: kit({ head: 'beanie', top: 'hoodie-grey', bottoms: 'work-pants' }), look: look({ skin: 2, hair: 'shaggy', hairColor: 'dark', height: 176 }), sit: true, say: ['I’m winning.', 'I was winning.'] },
   perrin: { n: 'Perrin', kit: kit({ top: 'tee-cream', over: 'chore-coat', bottoms: 'jeans-rolled' }), look: look({ skin: 4, hair: 'afro', hairColor: 'black', height: 178 }), sign: 'The Long Move', under: 'cafe', say: ['Third refill. Same move.'] },
   olive: { n: 'Olive', kit: kit({ head: 'bandana', top: 'tee-mustard', bottoms: 'overalls' }), look: look({ skin: 2, hair: 'ponytail', hairColor: 'auburn', height: 166 }), sign: 'Half a Sandwich', under: 'sandwich', say: ['Yesterday’s half is behind you.'] },
@@ -123,11 +123,12 @@ export function createHalfStep(d) {
   // ---- Who is about ----
   const strolls = PASSING.map(([k, l], i) => { const P = STROLLS[i % STROLLS.length], L = [0]; for (let j = 1; j < P.length; j++) L.push(L.at(-1) + Math.hypot(P[j][0] - P[j - 1][0], P[j][1] - P[j - 1][1])); return { k, l, P, L, s: i < 4 ? i * 4 : L.at(-1) * 0.7, dir: i % 2 ? 1 : -1, wait: 0, me: null }; });
   const leave = w => { if (w.me) { w.me.removeFromParent(); w.me.geometry?.dispose?.(); w.me = null; } };
+  const gone = new Set();       // out of the way of a story that has them somewhere else
   function people(dt, p, open) {
     const eye = [p.x, p.y + 1.55, p.z]; let made = 0;
     for (const w of folk) {
-      const [x, z, a] = w.F, f = Math.hypot(x - p.x, z - p.z), want = f < NEAR && open; if (stage[w.id]) stage[w.id].visible = want;
-      if (!want) { if (f > NEAR + 15 || !open) leave(w); else if (w.me) w.me.visible = false; continue; }
+      const [x, z, a] = w.F, f = Math.hypot(x - p.x, z - p.z), want = f < NEAR && open && !gone.has(w.id); if (stage[w.id]) stage[w.id].visible = want;
+      if (!want) { if (f > NEAR + 15 || !open || gone.has(w.id)) leave(w); else if (w.me) w.me.visible = false; continue; }
       if (!w.me) { if (made++) continue; w.me = person({ kit: w.kit, look: w.look }); scene.add(w.me); } w.me.visible = true; w.talk = Math.max(0, w.talk - dt);
       const near = f < 5, busk = stage[w.id], pair = w.id === 'black' ? 0 : w.id === 'white' ? 1 : -1, mine = pair >= 0 && Math.floor(t / 7) % 2 === pair, r = mine ? clamp(Math.sin((t % 7 - 4.6) / 1.6 * PI)) * (t % 7 > 4.6 && t % 7 < 6.2 ? 1 : 0) : 0;
       if (near && !w.met && !w.sit && !busk) { w.met = true; act(w.me, 'wave'); } if (f > 25) w.met = false;
@@ -147,7 +148,7 @@ export function createHalfStep(d) {
     marks: () => [{ x: MID[0], z: MID[1], color: '#9e4a38', icon: '♟️', kind: 'places', label: 'Half Step Square' }],
     here(x, z) {
       if (Math.hypot(x - MID[0], z - MID[1]) > 32) return []; const out = [], add = (w, reach, name, say, label, go, more) => { const q = Math.hypot(w.F[0] - x, w.F[1] - z); if (w.me?.visible && q < reach) out.push({ q, name, say, label, go, ...more }); }, busy = id => on[id];
-      add(by('nell'), 3, 'Nell', 'reads a paper', 'read a paper', paper); add(by('fern'), 2.6, 'First Half', 'opens a book', 'open a book', first); add(by('vern'), 2.6, 'Second Half', 'opens a book', 'open a book', second); add(by('ottoline'), 3.3, 'Ottoline', 'sits down to play', 'mate in one', chess);
+      add(by('nell'), 3, 'Hester', 'reads a paper', 'read a paper', paper); add(by('fern'), 2.6, 'First Half', 'opens a book', 'open a book', first); add(by('vern'), 2.6, 'Second Half', 'opens a book', 'open a book', second); add(by('ottoline'), 3.3, 'Ottoline', 'sits down to play', 'mate in one', chess);
       for (const id of BUSKERS) { const w = by(id); add(w, 3.4, w.n, busy(id) ? `talks to ${w.n}` : `drops 1 cap for ${w.what}`, busy(id) ? `talk to ${w.n}` : `${w.what}, 1 cap`, () => cap(w)); }
       for (const id of ['black', 'white']) add(by(id), 1.9, by(id).n, `talks to ${by(id).n}`, `talk to ${by(id).n}`, () => chat(by(id)));
       for (const id of ['perrin', 'olive']) { const w = by(id); add(w, 3.3, w.n, `talks to ${w.n}`, `talk to ${w.n}`, () => chat(w), { shop: () => d.activities.openShop(w.sign) }); }
@@ -159,6 +160,6 @@ export function createHalfStep(d) {
       people(dt, you(), !state.settings?.daynight || h > 6.5 && h < 23); play(dt, away);
     },
     // For a story, and for tests.
-    folk, on, cap: id => cap(by(id)), chess, paper, first, second, mesh: M, who: id => by(id)?.me ?? null, heard: () => all(), TOWER,
+    hide(id, yes = true) { gone[yes ? 'add' : 'delete'](id); }, folk, on, cap: id => cap(by(id)), chess, paper, first, second, mesh: M, who: id => by(id)?.me ?? null, heard: () => all(), TOWER,
   };
 }
