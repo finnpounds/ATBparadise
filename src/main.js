@@ -65,7 +65,8 @@ import { stockUp } from './unlimited.js';
 import { createBoardBench } from './boardbench.js';
 import { wear, knock, wearOff, trickPay, COFFEE_LASTS, tradeIn } from './economy.js';
 import * as drops from './drops.js';
-import { FED_POWER, SMOKES, SUGAR } from './snacks.js';
+import { take as tuckedIn } from './tucked.js';
+import { FED_POWER, SMOKES, SUGAR, coffeeLift } from './snacks.js';
 import { clearSights } from './sightlines.js';
 import { MAP_ID, MAPS, OPEN, SAVE_TAG, TEST, CAME_FROM, mapKey, chooseMap, SECOND, STORY_ID, BARE, mayTravel, AGAIN, goVisit, JUST_KEN } from './maps.js';
 import * as suitcase from './suitcase.js';
@@ -3036,7 +3037,7 @@ function pointTo(p) {
 // How the bike rides right now: its parts, their condition, and a coffee if one is still working.
 function tuneNow() {
   const tune = tuneFor(state.build, conditions());
-  if (state.boost > 0) tune.eff *= 1.12;
+  tune.eff *= 1 + coffeeLift(state);
   if (state.fed > 0) tune.eff *= FED_POWER;          // a snack (snacks.js)
   if (state.rested > 0) tune.eff *= RESTED_POWER;   // a night out under the stars
   return laden(troubled(tune, state.trouble, tubeless(state)), weight(state, resolve(state.build)));   // a flat, a snapped chain, a loose stem; tubeless rolls a little easier; what you carry weighs
@@ -6054,7 +6055,7 @@ function openBox(b) {
   else if (b.lock) { (state.unlocked ??= []).push(b.id); state.caps += boxes.LOCK_CAPS; }
   else state.found.push(...b.holds.filter(i => !state.found.includes(i)));
   const cards = opened = [], was = state.caps;
-  for (const s of things) handOver(s, b.drop ? ' · more turn up as you ride' : '');
+  for (const s of things) handOver(s, b.drop ? `${tuckedIn(state, b.drop)} · more turn up as you ride` : '');
   opened = null;
   if (cards.length === 1) found(...cards[0]);
   else {                                  // each with what it is and how good, and the caps for the lot

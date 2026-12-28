@@ -22,7 +22,7 @@ import { SHOTS } from './shotspots.js';
 import { HOLES, COURSE_PAR, COURSES, COURSE, useCourse, scoresOf, RANGE, WILD_RANGES, TARGETS, KENDAMA, TABLES, LOST, GOLF_SITES, viewAt, setUpCans } from './venues.js';
 import { BALL_R, METER_SWEEP, heightAt, baseAt, inside, ballAt, ballY, moving, lookFrom, hit as putt, roll } from './minigolf.js';
 import { createGolfLooks } from './golfMesh.js';
-import { DISCS, SLINGS, LOST_DISCS, PRIZE_SLING, RIFLES, SHOTGUNS, freshGear, glassOf, isGun, isArrow, reloads, slingIcon, slingNote, rifleNote, shotgunNote, locker, longGuns, inUse, trigger, drift, shotSound, DISC_GROUPS, ARM_GROUPS, grouped, bySpeed } from './gear.js';
+import { PLASTICS, plasticsFor, threw, DISCS, SLINGS, LOST_DISCS, PRIZE_SLING, RIFLES, SHOTGUNS, freshGear, glassOf, isGun, isArrow, reloads, slingIcon, slingNote, rifleNote, shotgunNote, locker, longGuns, inUse, trigger, drift, shotSound, DISC_GROUPS, ARM_GROUPS, grouped, bySpeed } from './gear.js';
 import { listCount, IDS as BIRD_IDS } from './birds.js';
 import { release, launch, step, TICK, sightIn, holdover, passBy, basket, BASKET, shapeOf } from './throws.js';
 import { COFFEE_LASTS, BUZZ_LASTS, STEADY_LASTS, LUNGS_PER, SIPS, DRAGS, open as openSupply, sip as takeSip, drag as takeDrag, burn, shake, drink, smokeKind, restock } from './economy.js';
@@ -71,7 +71,7 @@ import { powerAt, loftAt, HOT, AIM, HOLD as WHEEL_HOLD, SWAP_SHOWN, nextInHand, 
 import { riderScale, remarkOn } from './apparel.js';
 import { loadWords } from './packing.js';
 import { LURES, freshFishing, pieceAt, tempOf } from './fishing.js';
-import { CAMPSITES, SHELTERS, CHAIRS, SIT_GROUND, RAIN_CHANCE, RESTED_POWER, SITE_PAY, FIRST_NIGHT_PAY, camp, hasKit, packed, campable, firewood, siteAt, tentSpot, sleepy, nightLength, sleep as sleepNight, sleepHome, sleepRoom, HANG, HANG_FT, hangable, STARS, shelterOf, WOOD_MAX, FIRE_WOOD, BURN, GATHER, fellStrokes, fellWood, fellable, fireable } from './camp.js';
+import { CAMPSITES, SHELTERS, CHAIRS, SIT_GROUND, RAIN_CHANCE, RESTED_POWER, coldNight, bagOf, SITE_PAY, FIRST_NIGHT_PAY, camp, hasKit, packed, campable, firewood, siteAt, tentSpot, sleepy, nightLength, sleep as sleepNight, sleepHome, sleepRoom, HANG, HANG_FT, hangable, STARS, shelterOf, WOOD_MAX, FIRE_WOOD, BURN, GATHER, fellStrokes, fellWood, fellable, fireable } from './camp.js';
 import { windAt, exposure } from './wind.js';
 import { nightHours, sunAt, sunHour, lightAt } from './climate.js';
 import { createCell } from './cell.js';
@@ -87,6 +87,7 @@ import { EDIBLE, cookable, needWords, recipeOf, recipesWith } from './forage.js'
 import { patchIcon } from './foraging.js';
 import { makeBrewKit } from './brewing.js';
 import { MONTHS } from './seasons.js';
+import { MUGS, CAFE_PRICE, millOf, roastOf, roastNext, beansIn, addBeans, useBeans, mugsOf, mugNow, mugLook, giveMug } from './roasts.js';
 import { matches, takeOne as takeMatches, cover as matchCover } from './matchbooks.js';
 import { BEERS, SMOKES, SNACKS, COFFEES, HOUSE_BEER, HOUSE_SMOKE, sipsOf, lightWord, STORE as COUNTER, AISLES, BOWL_G, PAPERS, papersOf, weedFor, rolledAs, GROW_G, pantry, addBeer, addSmoke, kinds, count, openSnack, bite as takeBite, openCoffee, sipCoffee, hadCoffee, meals, canCook, cook, cookTime, canRoll, BREWERS, hasBrewer, brewStep, spliffTobacco, addWeed, strainOf, roll as rollUp, rollTime, grams } from './snacks.js';
 import { did } from './awards.js';
@@ -348,7 +349,10 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     g.add(spin); g.userData.spin = spin; parent.add(g);
     return g;
   }
-  const tint = (g, color) => g.userData.spin.children[0].material.color.setHex(color);
+  // Its colour; one in glow plastic lights itself as it gets dark.
+  const tint = (g, color, glow = false) => { const m = g.userData.spin.children[0].material; m.color.setHex(color); m.emissive?.setHex(glow ? 0x9dff8a : 0).multiplyScalar(glow ? nightNow() : 1); };
+  // A throw of your own counts on a soft disc (gear.js threw).
+  const beatIn = () => { const g = threw(state); if (g) setTimeout(() => toast(`Your ${g.name.split(',')[0]} is beating in: ${g.flight}. ${flies(g, 1)}`, 5), 4500); };
   const discMesh = discLook(0xf2c531);
   const shotStuffs = {}, shotStuff = g => g.hue == null ? stoneMesh.material : shotStuffs[g.look] ??= new (g.bright ? THREE.MeshBasicMaterial : THREE.MeshLambertMaterial)({ color: g.hue });   // what flies out of a toy is its own colour
   const stoneMesh = put(new THREE.IcosahedronGeometry(0.03, 0), 0x777777, 0, 0, 0);
@@ -647,7 +651,8 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
   function pickNow(crop) { mode.picking = true; if (!bod.stoop) reachDown(() => { if (!forage.pick(crop)) mode.picking = false; }); }
   const soft = x => { const u = Math.max(0, Math.min(1, x)); return u * u * (3 - 2 * u); };
   // What a hand has to show (meDo.what, meDo.left), with its kind and what is left of it. A mug is the fire's or the café's.
-  const showing = what => what === 'coffee' ? { what, id: COFFEES[state.now?.coffee]?.cup === 'mug' ? state.now.coffee : 'stove', left: meDo.full ?? state.cup ?? 1 }
+  const mugged = id => COFFEES[id]?.brewed && mugNow(state) !== 'plain' ? `${id}@${mugNow(state)}` : id;   // what you brew goes in your own mug (roasts.js)
+  const showing = what => what === 'coffee' ? { what, id: mugged(COFFEES[state.now?.coffee]?.cup === 'mug' ? state.now.coffee : 'stove'), left: meDo.full ?? state.cup ?? 1 }
     : { ...openAs(state, what === 'togo' ? 'coffee' : what), ...(what === 'beer' && meDo.full != null ? { left: meDo.full } : {}) };
   const onFootNow = () => mode?.kind === 'foot' && !mode.seat;
   function poseMe() {
@@ -1156,6 +1161,8 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     r.gest ??= 'cheer';
     const m = mate(state, r.id), keep = prof(r).keep;
     setTimeout(() => toast(`${r.name} and you: ${up.toLowerCase()}. ${PERKS[up] ?? ''}`, 5), 1800);
+    // The carved cup is only ever given, by the first friend who gets to know you this well (roasts.js).
+    if (up === LEVELS[BEST][1]) { pantry(state); if (giveMug(state, 'kuksa')) setTimeout(() => toast(`${r.name} made you a cup, carved out of birch. Your coffee goes in it from now on.`, 6), 9000); }
     if (up === LEVELS[BEST][1] && keep && !m.kept && PARTS[keep[0]]?.some(q => q.id === keep[1])) {
       m.kept = true;
       setTimeout(() => award({ slot: keep[0], id: keep[1], condition: 0.85 }, `${r.name} wants you to have it`), 4000);
@@ -1610,7 +1617,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     mode.disc = launch('disc', ...o.at, o.yaw, o.pitch, o.power, disc(), { bank: o.bank, hand: o.hand, wind: o.wind, arm: o.arm });
     if (mode.field) mode.disc.last = FLIES;
     discMesh.visible = trail.visible = true;
-    tint(discMesh, mode.warp ? WARP : disc().color);
+    tint(discMesh, mode.warp ? WARP : disc().color, !mode.warp && disc().glow); beatIn();
     trail.material.color.setHex(mode.warp ? WARP : 0xffffff);
     setLine(trail, [o.at]);
     path.visible = false;
@@ -2902,7 +2909,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     stove.visible = true; brewKit.show('coffee');
     getOff('brew', { t: 0, view, yaw: bike.heading, pitch: 0 });
     stand(sx + Math.sin(side) * 0.6, sz + Math.cos(side) * 0.6, side + Math.PI);
-    state.beans--;
+    mode.pot = useBeans(state);
     sound.stove();
     toast(view ? `Coffee outside, at ${view.name}.` : 'Brewing a pot by the trail.');
   }
@@ -3115,7 +3122,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     sitDown();
     snap = true;
     sound.stove?.();
-    toast(`${spot.site ? `Camp at ${spot.site.name}.` : 'Camp made.'} ${kit ? `${SHELTERS[kit].name} up` : camp(state).bag ? 'The sleeping bag rolled out under the stars' : 'A bed of leaves under the stars (a sleeping bag and a shelter sleep better)'}${spot.wood ? ', a fire going' : '; no dead wood about and none in the bag, so no fire tonight'}.`
+    toast(`${spot.site ? `Camp at ${spot.site.name}.` : 'Camp made.'} ${kit ? `${SHELTERS[kit].name} up` : camp(state).bag ? 'The sleeping bag rolled out under the stars' : 'A bed of leaves under the stars (a sleeping bag and a shelter sleep better)'}${spot.wood ? ', a fire going' : '; no dead wood about and none in the bag, so no fire tonight'}. ${tonight(kit, spot.wood)}`
       + (state.settings.daynight ? '' : ' Day and night is off in settings, so it stays just after noon.'), 6);
   }
   // Hammock camping: the hammock hung between the two trees picked on foot, a fire beside it if there's dead wood (there is
@@ -3145,7 +3152,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     sitDown();
     snap = true;
     sound.stove?.();
-    toast(`The hammock's up between the two trees, a fire going beside it.` + (state.settings.daynight ? '' : ' Day and night is off in settings, so it stays just after noon.'), 6);
+    toast(`The hammock's up between the two trees, a fire going beside it. ${tonight('hammock', true)}` + (state.settings.daynight ? '' : ' Day and night is off in settings, so it stays just after noon.'), 6);
   }
   // ---- Home: the couch in your shed yard, by the fire drum (world.GARAGE.shed; main.js draws the yard). Camp's evening,
   // without the tent: sit, drink, let the evening go, sleep in your own bed. Coffee is free at home. ----
@@ -3305,7 +3312,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       const cup = (what, t = 0) => { mode.cup = { what, t }; };
       if (state.beers > 0 && drink(state)) { opening = { what: 'beer', kind: 'drink', t: 0, sound: BEERS[state.now?.beer]?.fizz ? sound.cork : sound.can }; cup('beer', -0.7); toast(`A beer by the fire. ${state.beers} left.`, 3); }
       else if (mode.home) { cup('coffee'); hadCoffee(state, COFFEE_LASTS * 1.25); toast(`Coffee from the kitchen. ${Math.round(state.boost / 60)} minutes of it.`, 3); }
-      else if (state.stove && state.beans > 0) { cup('coffee'); state.beans--; hadCoffee(state, COFFEE_LASTS * 1.25); toast(`Coffee on the stove. ${Math.round(state.boost / 60)} minutes of it.`, 3); }
+      else if (state.stove && state.beans > 0) { cup('coffee'); hadCoffee(state, COFFEE_LASTS * 1.25, useBeans(state)); toast(`Coffee on the stove. ${Math.round(state.boost / 60)} minutes of it.`, 3); }
       else toast('Nothing to drink: beer and coffee beans are at the workshops.', 3);
     }
     // The beer or the mug in hand, brought up for a sip every few seconds, a slow pull at a time, until it is done.
@@ -3352,20 +3359,23 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
   // A matchbook off the counter, the first time at each place (matchbooks.js); later: once what else was said has been read.
   function matchbook(name, later = 0) { const said = takeMatches(state, name); if (!said) return; save(); if (later) setTimeout(() => toast(said, 4), later); else toast(said, 4); }
   const matchCard = () => openMenu(`Matchbooks · ${Object.keys(matches(state)).length}`, Object.entries(matches(state)).map(([name, m]) => ({ label: `${matchCover(name)}${name}`, note: `Picked up in ${MONTHS[m] ?? 'some month'}`, go: matchCard })), { back: 'Close' });
+  // How cold tonight gets and whether what you have is enough for it (camp.js coldNight), before bed and in the morning.
+  const tonight = (shelter, fire) => { const C = coldNight(state, { shelter, fire, t: state.year }), at = US.degF(C.low); return `Down to ${at} °F tonight${C.off <= 0 ? '' : C.hot ? ': warm for that bag' : bagOf(state) ? `: chilly in the ${bagOf(state).name.toLowerCase()}` : ': chilly without a sleeping bag'}.`; };
+  const coldSaid = C => !C || C.off <= 0 ? '' : C.hot ? ` ${US.degF(C.low)} °F is too warm a night for a winter bag.` : ` It got down to ${US.degF(C.low)} °F, and you felt it.`;
   function wake() {
     const s = mode.sleep, W = state.weather;
     dusk.style.display = 'none';
     mode.sleep = null; mode.morning = true;
-    const r = mode.room ? sleepRoom(state, mode.room.name) : mode.home ? sleepHome(state) : sleepNight(state, { shelter: mode.shelter, fire: mode.fire, rain: s.rain, site: mode.site });
+    const r = mode.room ? sleepRoom(state, mode.room.name) : mode.home ? sleepHome(state) : sleepNight(state, { shelter: mode.shelter, fire: mode.fire, rain: s.rain, site: mode.site, t: state.year });
     bike.reserve = 1e9;                          // the legs are fresh (physics holds it to what the lungs allow)
     if (s.rain) { W.wet = 1; W.raining = false; W.next = 480; }
     let coffee = '';
     if (mode.room) { hadCoffee(state, COFFEE_LASTS); coffee = ' Coffee in the lobby.'; }
-    else if (state.stove && state.beans > 0) { state.beans--; hadCoffee(state, COFFEE_LASTS * 2); coffee = ` Coffee on the stove: ${Math.round(state.boost / 60)} minutes of it.`; }
+    else if (state.stove && state.beans > 0) { hadCoffee(state, COFFEE_LASTS * 2, useBeans(state)); coffee = ` Coffee on the stove: ${Math.round(state.boost / 60)} minutes of it.`; }
     const said = mode.room ? `${state.settings.daynight ? 'Morning' : 'Up again'} at ${mode.room.name}, clean from top to toe. ${s.rain ? 'It rained in the night; the trails are wet.' : 'A clear night.'} ${Math.round((RESTED_POWER - 1) * 100)}% more power for ${Math.round(state.rested / 60)} minutes of riding.${coffee}`
       : mode.home ? `${state.settings.daynight ? 'Morning' : 'Up again'}, in your own bed. ${s.rain ? 'It rained in the night; the trails are wet.' : 'A clear night.'} Slept 100%: ${Math.round((RESTED_POWER - 1) * 100)}% more power for ${Math.round(state.rested / 60)} minutes of riding.${coffee}`
       : `${state.settings.daynight ? 'Morning' : 'Up again'}${mode.site ? ` at ${mode.site.name}` : ''}. ${s.rain ? `It rained in the night${mode.bothy ? ', drumming on the bothy\'s roof' : shelterOf(mode.shelter).wet >= 1 ? ', but the tent kept you dry' : mode.shelter ? ', and it got in' : ', and you got soaked'}; the trails are wet.` : mode.hammock ? 'A clear night, swinging in the trees.' : mode.shelter ? 'A clear night.' : 'A clear night under the stars.'}`
-      + ` Slept ${Math.round(r.rest * 100)}%: ${Math.round((RESTED_POWER - 1) * 100)}% more power for ${Math.round(state.rested / 60)} minutes of riding.${coffee}`
+      + coldSaid(r.cold) + ` Slept ${Math.round(r.rest * 100)}%: ${Math.round((RESTED_POWER - 1) * 100)}% more power for ${Math.round(state.rested / 60)} minutes of riding.${coffee}`
       + (r.firstHere ? ` First night here: ${SITE_PAY} caps.` : '') + (r.firstEver ? ` Your first night out: ${FIRST_NIGHT_PAY} caps.` : '');
     if (r.pay) earn(r.pay, said); else toast(said, 8);
     if (mode.room) matchbook(mode.room.name, 8500);
@@ -4289,7 +4299,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       let L = discPool.pop() ?? (loosed.length < 4 ? { mesh: forFriends(discLook(color)), trail: line3() } : loosed.shift());
       Object.assign(L, { d: launch('disc', ...o.at, o.yaw, o.pitch, o.power, disc(), { bank: 0, hand: 1, wind: o.wind, arm: o.arm }), from: o.from, id: gear.disc, scout, t: 2.5, over: false });
       L.d.last = FLIES;
-      tint(L.mesh, color); setLine(L.trail, [o.at]);
+      tint(L.mesh, color, disc().glow); beatIn(); setLine(L.trail, [o.at]);
       L.mesh.visible = L.trail.visible = true;
       loosed.push(L);
       sound.whoosh();
@@ -4643,7 +4653,10 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       }
       openStreetShop(d, up ? 0 : i, true);
     } })), { sel: Math.max(0, Math.min(at, items.length - 1)), back: up ? 'Something else' : leave, up, talk: afoot ? who : null });   // on the bike there is no walker for the view to come round from
-    list(d.sign, d.shop.stock(state), sel);
+    // A place that makes you a coffee in a mug sells the mug too, in its own color (roasts.js).
+    const items = d.shop.stock(state), mug = `cafe.${d.sign}`, inMug = o => Object.values(COFFEES).some(k => k.cup === 'mug' && k.name === o.name);
+    if (items.some(inMug) && !mugsOf(state).includes(mug)) items.push({ name: mugLook(mug).name, note: 'For the coffee you make yourself. Every cafe has a color of its own', price: CAFE_PRICE, give: s => { pantry(s); giveMug(s, mug); } });
+    list(d.sign, items, sel);
     if (d.shop.hello && !again) { speech?.say(who.name, d.shop.hello(state)); save(); }
   }
 
@@ -5561,11 +5574,13 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       return;
     }
     if (!mode.seat.stove) stoveOut();
+    brewKit.mug = mugged('stove');
     brewKit.show(what);
-    mode.seat.cook = { what, t: 0, T: cookTime(what), hands: !!BREWERS[what]?.hands };
+    const byHand = !!BREWERS[what]?.hands, mill = BREWERS[what] ? millOf(state) : null;
+    mode.seat.cook = { what, t: 0, T: cookTime(what), hands: byHand || !!mill, byHand, mill, grind: mill ? mill.takes : 0 };
     sound.stove?.();
-    if (BREWERS[what]?.hands) sound.kettle?.(BREWERS[what].time * BREWERS[what].steps[0][1]);      // it comes to the boil, and off
-    toast(what === 'coffee' ? 'The moka pot on the stove.' : BREWERS[what] ? `${BREWERS[what].name}: the kettle on the stove.` : `${(SNACKS[what] ?? COFFEES[what]).name} on the stove.`, 2.5);
+    if (byHand && !mill) sound.kettle?.(BREWERS[what].time * BREWERS[what].steps[0][1]);      // it comes to the boil, and off
+    toast(mill ? `${roastOf(roastNext(state)).name}, ground by hand.` : what === 'coffee' ? 'The moka pot on the stove.' : BREWERS[what] ? `${BREWERS[what].name}: the kettle on the stove.` : `${(SNACKS[what] ?? COFFEES[what]).name} on the stove.`, 2.5);
   }
   // A pot of coffee, and each camp food or kept fish in the bag, on the Food and smokes page and among the sitting tiles. Picked
   // standing, you sit down to cook it.
@@ -5573,7 +5588,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
   // A tile for each way you have to make it (BREWERS in snacks.js), the moka pot first.
   function brewTile(id) {
     const why = onStove() || canCook(state, id), B = BREWERS[id];
-    return { icon: B.icon, name: B.name, note: why || `${mode.seat ? '' : 'Sits you down: '}${B.time} s, ${COFFEES[B.makes].sips} sips · ${state.beans} pot${state.beans > 1 ? 's' : ''} of beans left`, go: !why && (() => { if (!mode.seat) sitHere(); if (mode.seat) startCook(id); }) };
+    return { icon: B.icon, name: B.name, note: why || `${mode.seat ? '' : 'Sits you down: '}${B.time} s, ${COFFEES[B.makes].sips} sips of ${roastOf(roastNext(state)).name} · ${state.beans} pot${state.beans > 1 ? 's' : ''} of beans left`, go: !why && (() => { if (!mode.seat) sitHere(); if (mode.seat) startCook(id); }) };
   }
   const brewTiles = () => Object.keys(BREWERS).filter(id => hasBrewer(state, id)).map(brewTile);
   function mealTiles() {
@@ -5620,7 +5635,8 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
   // Coffee made by hand, this frame: where the hands go, in your own frame; what they held is put by while they are at it.
   const brewing = { lean: 0, 1: { at: new THREE.Vector3(), w: 0 }, [-1]: { at: new THREE.Vector3(), w: 0 } };
   function handBrew(C, dt) {
-    const o = brewKit.pose(C.what, Math.min(1, C.t / C.T), C.t);
+    const o = C.grind > 0 ? brewKit.grind(C.mill, 1 - C.grind / C.mill.takes) : brewKit.pose(C.what, Math.min(1, C.t / C.T), C.t);
+    if (C.grind > 0 && !((C.crunch ?? -1) > C.mill.takes - C.grind)) { sound.footstep?.('gravel'); C.crunch = C.mill.takes - C.grind + C.mill.takes / C.mill.turns; }
     me.updateMatrixWorld(); stove.updateMatrixWorld();
     for (const h of [1, -1]) { brewing[h].w = o[h].w; me.worldToLocal(stove.localToWorld(brewing[h].at.copy(o[h].at))); }
     brewing.lean = o.lean; meDo.brew = brewing;
@@ -5684,7 +5700,14 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       spit.rotation.y = Math.atan2(fx - p.x, fz - p.z);
       spitFish.material.color.setHex(u < 0.5 ? 0xb8c4cc : u < 0.9 ? 0xc79a5a : 0x8a5a2b);
     }
-    if (s.cook && (s.cook.t += dt) >= s.cook.T) {
+    // The beans are ground before anything goes on the stove; the moka pot then looks after itself.
+    if (s.cook?.grind > 0) {
+      if ((s.cook.grind -= dt) <= 0) {
+        brewKit.show(s.cook.what);
+        if (s.cook.byHand) sound.kettle?.(BREWERS[s.cook.what].time * BREWERS[s.cook.what].steps[0][1]);
+        else { s.cook.hands = false; meDo.brew = null; snap = true; if (footPitch < -0.6) s.rise = 0.7; }
+      }
+    } else if (s.cook && (s.cook.t += dt) >= s.cook.T) {
       const what = s.cook.what, fire = s.cook.fire;
       if (s.cook.hands) { snap = true; brewKit.done(); if (footPitch < -0.6) s.rise = 0.7; }   // the view back behind you, or up again
       s.cook = null; spit.visible = false; meDo.brew = null;
@@ -5701,7 +5724,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     const rest = fingers() ? '' : ` · ${aim.pad ? 'R3' : 'C'} ${fp() ? 'third' : 'first'} person · ${aim.pad ? '✕' : 'Space'} gets up`;   // on touch the buttons say so themselves
     const both = second === 'smoke' && going(holding) ? `${HAND_WORD[holding][0].toUpperCase() + HAND_WORD[holding].slice(1)} and ${smokeKind(state).one}` : going(holding) ? HAND_WORD[holding][0].toUpperCase() + HAND_WORD[holding].slice(1) : '';
     panel.textContent = `${s.couch ? 'On the couch by the fire drum' : s.tub ? `Soaking in ${s.tub.replace(/^The /, 'the ')}` : s.bench ? s.bench : s.picnic ? 'At the picnic' : s.chair ? `In your ${CHAIRS[s.chair].name}` : 'Sat on the ground'}${state.settings.daynight ? ` · ${hhmm(state.clock)}` : ''}`
-      + (s.cook ? ` · ${BREWERS[s.cook.what] ? `${BREWERS[s.cook.what].name}: ${brewStep(s.cook.what, s.cook.t / s.cook.T) && BREWERS[s.cook.what].steps.find(q => q[0] === brewStep(s.cook.what, s.cook.t / s.cook.T)[0])[2]}` : `${(SNACKS[s.cook.what] ?? COFFEES[s.cook.what]).name} cooking`}… ${Math.ceil(s.cook.T - s.cook.t)} s` : '')
+      + (s.cook ? ` · ${s.cook.grind > 0 ? 'Grinding the beans' : BREWERS[s.cook.what] ? `${BREWERS[s.cook.what].name}: ${brewStep(s.cook.what, s.cook.t / s.cook.T) && BREWERS[s.cook.what].steps.find(q => q[0] === brewStep(s.cook.what, s.cook.t / s.cook.T)[0])[2]}` : `${(SNACKS[s.cook.what] ?? COFFEES[s.cook.what]).name} cooking`}… ${Math.ceil(s.cook.T - s.cook.t)} s` : '')
       + (both ? ` · ${both} in hand` : '') + (offered ? ` · ${offered.o.label}: ${X} takes it` : mateBy ? ` · ${X} talks to ${mateBy.r.name}${rest}` : ` · ${gear.hand === 'kendama' && !s.cook && !fingers() ? `${aim.pad ? 'R2' : 'F'} plays kendama · ` : ''}${BAG} the bag${fingers() ? '' : ` · ${aim.pad ? 'd-pad ←' : 'G'} your phone`}${rest}`);
     panel.style.display = cellUI.up ? 'none' : 'block';
     const act = aim.act && !wasAct, up = aim.a && !wasA, play = gear.hand === 'kendama' && !s.cook && ((aim.r2 && !mode.wasR2) || (aim.use && !mode.wasUse));   // sat down with the kendama in hand: up you get, and play
@@ -5807,6 +5830,8 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
           } });
       }
     }
+    if (beansIn(state).length > 1) out.push({ sub: 'Drinks', icon: '🫘', name: `Beans: ${roastOf(roastNext(state)).name}`, note: 'Which bag the next pot comes from', go: beanCard });
+    if (mugsOf(state).length > 1) out.push({ sub: 'Drinks', icon: '☕', name: mugLook(mugNow(state)).name, note: `One of your ${mugsOf(state).length} mugs: pick another`, go: mugCard });
     if (Object.keys(matches(state)).length) out.push({ sub: 'Smokes', icon: '📕', name: `Matchbooks ×${Object.keys(matches(state)).length}`, note: 'One from each bar and inn you have stopped at', go: matchCard });
     if (!out.some(o => o.sub === 'Drinks')) out.push({ sub: 'Drinks', icon: '🍺', name: 'Beer', note: 'None: six-packs at the co-op, the sheds or the corner store', go: null });
     return [...out, ...rollTiles().map(o => ({ ...o, sub: 'Smokes' }))];
@@ -5835,6 +5860,17 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       p.briar && { icon: '🟤', name: 'Briar pipe', note: 'Packed from the tobacco pouch. Slower, and the steadiest hands there are' },
       p.pipe && { icon: '🫧', name: 'Glass pipe', note: `Packs a bowl from ${BOWL_G} g` },
     ].filter(Boolean).map(o => 'go' in o ? o : { ...o, go: () => rollCard(o.name) });
+  }
+  // Which beans go in next, and which mug (roasts.js).
+  function beanCard() {
+    const seat = mode?.seat ?? null;
+    openMenu('Beans', beansIn(state).map(([id, n]) => ({ label: `${roastOf(id).name} · ${n} pot${n > 1 ? 's' : ''}`, note: `${roastOf(id).note}${id === roastNext(state) ? ' · next in the pot' : ''}`,
+      go: () => { seated(seat); pantry(state).roast = id; save(); toast(`${roastOf(id).name} next.`, 2); } })), { back: 'Close', up: () => seated(seat) });
+  }
+  function mugCard() {
+    const seat = mode?.seat ?? null, dot = c => `<i style="display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:9px;background:#${c.toString(16).padStart(6, '0')}"></i>`;
+    openMenu('Mugs', mugsOf(state).map(id => ({ label: `${dot(mugLook(id).color)}${mugLook(id).name}`, note: id === mugNow(state) ? 'The one you use now' : MUGS[id]?.note ?? 'For what you brew yourself',
+      go: () => { seated(seat); pantry(state).mug = id; save(); toast(`${mugLook(id).name}, for your next pot.`, 2); } })), { back: 'Close', up: () => seated(seat) });
   }
   // Back to the bag's smokes, on the tile called name. A card drops the seat you had, so `seated` puts it back first.
   function toBag(name) {
@@ -5866,8 +5902,8 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     const p = me.position, kit = pitchable(), night = sleepy(state.clock, state.settings.daynight, state.year) && state.settings.daynight;
     const tent = kit && campSpot(), stars = campSpot(undefined, false), site = siteAt(p.x, p.z, 14);
     const out = [
-      kit && { icon: '⛺', name: 'Make camp', note: tent.why || `${site?.name ?? 'Right here'}: pitch the ${SHELTERS[kit].name}${tent.wood ? ', a fire going' : ''}, sleep till morning`, go: !tent.why && (() => startCamp()) },
-      { icon: '🌌', name: 'Sleep under the stars', note: stars.why || `${camp(state).bag ? 'In your sleeping bag' : 'On a bed of leaves'} by ${stars.own ? 'your fire' : stars.wood ? 'a fire' : 'no fire (no wood)'}: a rougher night than a tent`, go: !stars.why && (() => startCamp({ stars: true })) },
+      kit && { icon: '⛺', name: 'Make camp', note: tent.why || `${site?.name ?? 'Right here'}: pitch the ${SHELTERS[kit].name}${tent.wood ? ', a fire going' : ''}, sleep till morning. ${tonight(kit, tent.wood)}`, go: !tent.why && (() => startCamp()) },
+      { icon: '🌌', name: 'Sleep under the stars', note: stars.why || `${camp(state).bag ? 'In your sleeping bag' : 'On a bed of leaves'} by ${stars.own ? 'your fire' : stars.wood ? 'a fire' : 'no fire (no wood)'}: a rougher night than a tent. ${tonight(null, stars.own || stars.wood)}`, go: !stars.why && (() => startCamp({ stars: true })) },
       !ownFire && { icon: '🔥', name: 'Make a fire', note: (state.wood || 0) >= FIRE_WOOD ? `${FIRE_WOOD} armfuls of your ${state.wood}, in front of you · ${fireable(p.x + Math.sin(me.rotation.y) * 1.5, p.z + Math.cos(me.rotation.y) * 1.5) || 'sit by it to cook a fish and sleep'}` : `It takes ${FIRE_WOOD} armfuls of wood: you have ${state.wood || 0}`, go: (state.wood || 0) >= FIRE_WOOD && lightFire },
       ownFire && byFire(6) && { icon: '🪵', name: 'Put wood on the fire', note: state.wood > 0 ? `${Math.round(ownFire.left / 60)} min of fire left · ${woodSay()}` : 'No wood in the bag', go: state.wood > 0 && stokeFire },
       ownFire && byFire(6) && { icon: '💧', name: 'Put the fire out', note: 'Drowned and stirred: leave no trace', go: () => putOutFire('Fire out, drowned and stirred.') },
@@ -6333,8 +6369,10 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     }
   }
   function openDiscShop() {
-    openGoods(CLUB.disc.name, () => grouped(DISC_GROUPS, Object.keys(DISCS).filter(id => DISCS[id].price && !gear.discs.includes(id)).sort(bySpeed)),
-      id => { const g = DISCS[id]; return { g, note: `${g.kind[0].toUpperCase()}${g.kind.slice(1)}, ${g.flight}. ${flies(g, 1)}`, give: () => { gear.discs.push(id); gear.disc = id; }, said: `Bought: ${g.name}. It's the one in your hand now.` }; },
+    // The discs you haven't got, then the ones you have in the other plastics.
+    const again = () => gear.discs.flatMap(id => plasticsFor(gear.discs, id));
+    openGoods(CLUB.disc.name, () => [...grouped(DISC_GROUPS, Object.keys(DISCS).filter(id => DISCS[id].price && !gear.discs.includes(id)).sort(bySpeed)), ...Object.values(PLASTICS).map(P => [`Yours again, in ${P.name}`, again().filter(id => PLASTICS[DISCS[id].plastic] === P).sort(bySpeed)]).filter(([, l]) => l.length)],
+      id => { const g = DISCS[id]; return { g, note: g.plastic ? `${PLASTICS[g.plastic].note}. ${g.flight}` : `${g.kind[0].toUpperCase()}${g.kind.slice(1)}, ${g.flight}. ${flies(g, 1)}`, give: () => { gear.discs.push(id); gear.disc = id; }, said: `Bought: ${g.name}. It's the one in your hand now.` }; },
       { label: 'You own every disc they sell', note: 'The rest lie lost in the rough and the woods', go: () => openDiscShop() }, outside);
   }
   function openGunShop(sel = 0) {
@@ -6454,7 +6492,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       const [px, py, pz, yaw, pitch, power, bank, hand] = x.p, g = DISCS[x.disc] ?? DISCS.aviar;
       mode.disc = launch('disc', px, py, pz, yaw, pitch, Math.max(0, Math.min(1.2, power)), g, { bank, hand: hand < 0 ? -1 : 1, wind: fg.S.wind });
       mode.theirYaw = yaw; mode.wait = 0;
-      tint(discMesh, g.color);
+      tint(discMesh, g.color, g.glow);
       discMesh.visible = trail.visible = true;
       setLine(trail, [[px, py, pz]]);
       sound.whoosh();
@@ -6814,7 +6852,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       if (!mode) return false;
       if (cellUI.up) { cellUI.back(); return true; }
       if (mode.para) { if (call) paraBike(true); return call; }   // ◯ in the air: land on the bike (Esc is the pause menu)
-      if (mode.kind === 'brew') state.beans++;     // the beans were not used
+      if (mode.kind === 'brew') addBeans(state, mode.pot.roast, 1);     // the beans were not used
       if (mode.friends) {                          // others are playing: only on a second press
         if (performance.now() - (mode.giveUpAt ?? -1e9) > 2500) { mode.giveUpAt = performance.now(); toast('Press ◯ or Esc again to leave the game.', 2.5); return true; }
         if (performance.now() - mode.giveUpAt < 250) return true;
@@ -6940,7 +6978,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
         if (hotMug > 0) {                          // a mug just off the stove steams for a while
           hotMug -= dt;
           if (!going('coffee')) hotMug = 0;
-          else if (heldR.what === 'coffee' && heldR.k > 0.9 && COFFEES[heldR.id]?.cup === 'mug') smoke.steam(heldR, me.localToWorld(hotAt.setFromMatrixPosition(heldR.mesh.matrix)).add(MUG_TOP), dt, 0.45 * Math.min(1, hotMug / 30));
+          else if (heldR.what === 'coffee' && heldR.k > 0.9 && heldR.shape === 'mug') smoke.steam(heldR, me.localToWorld(hotAt.setFromMatrixPosition(heldR.mesh.matrix)).add(MUG_TOP), dt, 0.45 * Math.min(1, hotMug / 30));
         }
       }
       return true;

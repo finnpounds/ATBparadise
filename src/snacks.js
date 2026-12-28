@@ -12,6 +12,7 @@
 // Names are real, as text only.
 
 import { TRIP } from './glowcap.js';
+import { ROASTS, ROAST_POTS, MILLS, MUGS, addBeans, useBeans, giveMug } from './roasts.js';
 
 // Beer. abv scales the buzz a can gives (5% is the old can). A bottle is drawn as one; its empty sets up as a target too.
 export const BEERS = {
@@ -205,9 +206,10 @@ export const COFFEES = {
   horchata: { name: 'Horchata', sips: 6, kick: 0.6, cup: 'iced', color: 0xefe3cb, band: 0xb5653f, price: 2, wild: true, say: 'Six sips · rice, cinnamon, shade' },
   coconut:  { name: 'Coconut water', sips: 5, kick: 0.6, cup: 'iced', color: 0xf4f1e6, band: 0x6b4a32, price: 2, wild: true, say: 'Five sips · opened while you watch' },
   espresso: { name: 'Espresso at the roadside bar', sips: 2, kick: 1.2, cup: 'mug', color: 0xf1eee6, band: 0x7a2f2a, price: 0, wild: true },
-  // Made by hand sat down, from a pot's worth of beans (BREWERS). Last, since a friend's page knows a kind by its number (kindNumber).
+  // Made by hand sat down, from a pot's worth of beans (BREWERS). A friend's page knows a kind by its number (kindNumber).
   aeropress: { name: 'AeroPress coffee', sips: 4, kick: 1.4, cup: 'mug', color: 0xe8e2d4, band: 0x3b2414, price: 0, brewed: true },
   pourover: { name: 'Pour over coffee', sips: 8, kick: 1.6, cup: 'mug', color: 0xe8e2d4, band: 0x3b2414, price: 0, brewed: true },
+  sachet:   { name: 'Instant coffee, in a tin cup', sips: 4, kick: 0.6, cup: 'mug', color: 0xaeb4ba, band: 0x6b4a2c, price: 1 },   // a stick and hot water, drunk standing up
 };
 // Ways to make coffee, sat down with the camp stove (Finn, 2026-12-24: "put an AeroPress in the game in addition to that mocha pot that
 // you have now. And, like, maybe a pour over, just like other coffee setups"). Each makes one pot of beans into a mug of its own kind.
@@ -298,6 +300,9 @@ export const STORE = [
   { key: 'stove', group: 'Camp food', name: 'Camp stove, pot and moka pot', note: 'Coffee and camp food wherever you sit down', price: 18, once: s => s.stove, give: s => { s.stove = true; } },
   ...Object.entries(COFFEES).filter(([, k]) => !k.brewed && !k.wild).map(([id, k]) => ({ key: `coffee.${id}`, group: 'Coffee', name: k.name, note: `${k.sips} sips · more power for a few minutes, sipped anywhere`, price: k.price, give: s => addTo(s, 'coffee', id, 1) })),
   { key: 'beans', group: 'Coffee', name: 'Bag of coffee beans', note: 'Three pots on the camp stove', price: 5, give: s => { s.beans = (s.beans || 0) + 3; } },
+  ...['dark', 'light', 'decaf'].map(id => ({ key: `beans.${id}`, group: 'Coffee', name: `${ROASTS[id].name} beans`, note: `${ROAST_POTS} pots · ${ROASTS[id].note}`, price: ROASTS[id].price, give: s => addBeans(s, id) })),
+  { key: 'mill', group: 'Coffee', name: MILLS.mill.name, note: MILLS.mill.note, price: MILLS.mill.price, once: s => s.pantry?.mill, give: s => { pantry(s).mill = 'mill'; } },
+  { key: 'mug.enamel', group: 'Coffee', name: MUGS.enamel.name, note: MUGS.enamel.note, price: MUGS.enamel.price, once: s => s.pantry?.mugs?.includes('enamel'), give: s => { pantry(s); giveMug(s, 'enamel'); } },
   ...Object.entries(BREWERS).filter(([, k]) => k.price).map(([id, k]) => ({ key: `brewer.${id}`, group: 'Coffee', name: k.buy, note: brewerSays(id), price: k.price, once: s => s.pantry?.[id], give: s => { pantry(s)[id] = true; } })),
   { key: 'treats', group: 'For the cats', name: `${TREATS.name}, a bag`, note: `${TREATS.n} treats: one gets a cat into your basket, or up on your shoulders with no basket`, price: TREATS.price, give: s => { s.treats = (s.treats || 0) + TREATS.n; } },
   { key: 'sugar', group: 'For the horses', name: `${SUGAR.name}, a box`, note: `${SUGAR.n} cubes: a horse given one is your friend for a while, comes along and lets you ride`, price: SUGAR.price, give: s => { s.sugar = (s.sugar || 0) + SUGAR.n; } },
@@ -376,20 +381,28 @@ export function openCoffee(state) {
   const id = pick(state, 'coffee');
   if (!id) return false;
   takeOne(state, 'coffee', id);
-  state.now.coffee = id; state.cup = 1;
+  state.now.coffee = id; state.cup = 1; state.now.pot = null;
   return true;
 }
 // Coffee drunk any other way: `secs` of it. `boost` runs down and is held to a most, so a cup on top of another may not move it; `coffeeHad` only grows, and is
 // what counts a coffee as had (awards.js, skills.js).
-export function hadCoffee(state, secs) {
-  state.boost = Math.max(state.boost || 0, secs);
+const PLAIN = { long: 1, power: 1 };
+export const COFFEE_LIFT = 0.12;
+// How much more power the coffee in you is worth now.
+export const coffeeLift = state => state.boost > 0 ? COFFEE_LIFT * (state.now?.lift ?? 1) : 0;
+export function hadCoffee(state, secs, pot = PLAIN) {
+  state.boost = Math.max(state.boost || 0, secs * pot.long);
+  if (state.now && pot.long) state.now.lift = pot.power;
   state.coffeeHad = (state.coffeeHad ?? 0) + secs;
 }
 export function sipCoffee(state, lasts, n = 1) {
   if (!(state.cup > 0)) return false;
   const K = COFFEES[state.now.coffee] ?? COFFEES.dunkin, part = Math.min(state.cup, n / K.sips);
   state.cup = state.cup - part < 1e-6 ? 0 : state.cup - part;
-  state.boost = Math.min(lasts * 2, (state.boost || 0) + lasts * K.kick * part);
+  // A pot of your own has its beans and its grind in it (roasts.js); what is had last says how strong the lift is (coffeeLift).
+  const B = K.brewed && state.now.pot || PLAIN;
+  state.boost = Math.max(state.boost || 0, Math.min(lasts * 2, (state.boost || 0) + lasts * K.kick * part * B.long));
+  if (B.long) state.now.lift = B.power;
   state.coffeeHad = (state.coffeeHad ?? 0) + lasts * K.kick * part;
   return true;
 }
@@ -414,7 +427,7 @@ export function cook(state, what, opts) {
   pantry(state);                                          // a save that has had nothing yet has no `now`
   const R = SNACKS[what]?.needs ?? COFFEES[what]?.needs;
   if (R) { larder.useUp(state, R); if (COFFEES[what]) { state.now.coffee = what; state.cup = 1; } else { state.now.snack = what; state.bite = 1; } }
-  else if (BREWERS[what]) { state.beans--; state.now.coffee = BREWERS[what].makes; state.cup = 1; }
+  else if (BREWERS[what]) { state.now.pot = useBeans(state); state.now.coffee = BREWERS[what].makes; state.cup = 1; }
   else { pantry(state).meal[what]--; state.now.snack = what; state.bite = 1; }
   return true;
 }
@@ -466,6 +479,8 @@ export function wearOffMore(state, dt) {
 }
 
 // Every kind there is as a small number (1 up; 0 is nothing), for a friend's page (net.js).
-const KINDS = [['beer', BEERS], ['smoke', SMOKES], ['snack', SNACKS], ['coffee', COFFEES]].flatMap(([what, list]) => Object.keys(list).map(id => ({ what, id })));
+// Added after pages were already talking to each other: numbered last, so an older page still sees every older kind right. New ones go on the end of this line.
+const LATER = ['pilsner', 'radler', 'wheat', 'sour', 'nobeer', 'nolabel', 'farmhouse', 'mild', 'smoked', 'barley', 'harvest', 'flask', 'cigar', 'cob', 'briar', 'sachet'];
+const KINDS = [['beer', BEERS], ['smoke', SMOKES], ['snack', SNACKS], ['coffee', COFFEES]].flatMap(([what, list]) => Object.keys(list).map(id => ({ what, id }))).sort((a, b) => LATER.indexOf(a.id) - LATER.indexOf(b.id));
 export const kindNumber = (what, id) => KINDS.findIndex(q => q.what === (what === 'joint' ? 'smoke' : what) && q.id === id) + 1;
 export const kindAt = n => KINDS[n - 1] ?? null;

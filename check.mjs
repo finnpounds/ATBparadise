@@ -260,6 +260,15 @@ expect(STASHES.length >= 60 * SNUG, `only ${STASHES.length} stashes could be pla
   console.log(`Fresh drops: ${DROP_SPOTS.length} spots (${['in the woods', 'by the trail', 'by the water'].map(k => `${DROP_SPOTS.filter(d => d.spot === k).length} ${k}`).join(', ')}); over 60 km, ${seen.size} drops at ${spots.size} spots, moving ${moves} times (${Object.entries(tiers).map(([t, n]) => `${n} ${t}`).join(', ')}), ${twice} of them something that dropped before`);
   expect(moves >= 60000 / (D.EVERY / D.DROPS) - 2 && spots.size >= DROP_SPOTS.length * 0.6 && twice > 0 && tiers.rare > 0 && tiers.kit > 0, 'the drops do not rotate round the map, or never repeat a part');
   expect(clothes > 0, 'no clothes among the drops in 60 km');
+  // Hobby gear tucked in beside it (tucked.js): about one box in four, every kind turns up, and each thing is really handed over.
+  {
+    const T = await import('./src/tucked.js'), all = [...seen.keys()].map(key => key.split(':').map(Number)), more = Array.from({ length: 2400 }, (_, i) => [i % D.DROPS, Math.floor(i / D.DROPS)]);
+    const got = more.map(([k, g]) => T.tucked(k, g)).filter(Boolean), kinds = {};
+    for (const t of got) kinds[t.kind] = (kinds[t.kind] ?? 0) + 1;
+    const share = got.length / more.length, said = got.map(t => { const s = {}, was = JSON.stringify(s), w = T.KINDS[t.kind].give(s, t.id, t.n); return w && !/undefined|NaN/.test(w) && JSON.stringify(s) !== was; });
+    console.log(`  tucked in with ${Math.round(share * 100)}% of them, ${all.filter(([k, g]) => T.tucked(k, g)).length} of those ${all.length}: ${Object.entries(kinds).map(([k, n]) => `${k} ${n}`).join(', ')}`);
+    expect(Math.abs(share - T.CHANCE) < 0.04 && Object.keys(T.KINDS).every(k => kinds[k] > 0) && said.every(Boolean), `the hobby gear in the drops: ${share}, ${JSON.stringify(kinds)}`);
+  }
   const one = D.live(10000)[0], after = D.live(10000, [one.key]);
   expect(after.length === D.DROPS - 1 && !after.some(d => d.key === one.key) && D.prune(10000 + D.EVERY, [one.key]).length === 0, 'a taken drop comes back, or its key is never let go');
 }
@@ -1664,6 +1673,19 @@ console.log('\nRiding moves on flat pavement:');
   console.log(`  discs fly ${far.map(d => d.toFixed(0)).join(', ')} m (found ones: ${side.join(', ')} m); slingshots drop ${drop.map(d => (d * 100).toFixed(0)).join(', ')} cm at 18 m; ${LOST.length} lost discs by holes ${LOST.map(l => l.hole + 1).join(', ')}`);
   expect(far.every((d, i) => !i || d > far[i - 1]) && drop.every((d, i) => !i || d < drop[i - 1]), 'better gear does not do better');
   expect(LOST.length === 2 && LOST.every(l => cleanAt([l.x, l.z])), 'the lost discs are missing or not on clear ground');
+  // The disc that finishes right, and the plastics (gear.js PLASTICS).
+  {
+    const { plasticsFor, threw, SOFT } = await import('./src/gear.js'), { shapeOf } = await import('./src/throws.js'), rr = shapeOf(DISCS.roadrunner);
+    expect(rr.far > 80 && rr.end < -2, `the Roadrunner does not finish right: ${JSON.stringify(rr)}`);
+    const plain = Object.keys(DISCS), s = { gear: { discs: ['buzzz', 'buzzz~soft0'], disc: 'buzzz~soft0' } }, at = [];
+    for (let i = 1; i <= 400; i++) if (threw(s)) at.push(i);
+    const steps = [0, 1, 2, 3].map(n => shapeOf(DISCS[`buzzz~soft${n}`]).end), run = id => { const p = launch('disc', 0, 1.25, 0, 0, 0.12, 0.9, DISCS[id]); fly(p, flat); return Math.hypot(p.x - p.landed[0], p.z - p.landed[1]); };
+    const slid = { soft: run('leopard~soft0'), plain: run('leopard'), hard: run('leopard~hard') };
+    console.log(`  Roadrunner ${(rr.far * 3.281).toFixed(0)} ft; a soft Buzzz is a new disc after ${at.join(', ')} throws, ending ${steps.map(e => (e * 3.281).toFixed(0)).join(', ')} ft across; after landing a Leopard runs on ${Object.entries(slid).map(([k, m]) => `${k} ${(m * 3.281).toFixed(0)}`).join(', ')} ft`);
+    expect(!plain.some(id => id.includes('~')) && plain.every(id => ['soft0', 'soft3', 'hard', 'glow'].every(k => DISCS[`${id}~${k}`]?.name)), 'a plastic is missing, or shows in the list of discs');
+    expect(at.join() === SOFT.join() && s.gear.disc === 'buzzz~soft3' && s.gear.discs[0] === 'buzzz' && plasticsFor(s.gear.discs, 'buzzz').length === 2, 'a soft disc does not beat in, or a plain one does');
+    expect(steps.every((e, i) => !i || e < steps[i - 1]) && slid.soft < slid.plain && slid.plain < slid.hard, `the plastics do not differ: ${steps}, ${JSON.stringify(slid)}`);
+  }
   // BB guns: every one drops less over 18 m than the best slingshot, and a pump gun pumped three times drops more
   // than at ten (it is sighted in at ten, so a short-pumped shot hits low).
   const dropAt = (g, power = 1) => { const p = launch('stone', 0, 1.5, 0, 0, 0, power, g); let d = null; fly(p, flat, q => { if (d == null && q.z >= 18) d = 1.5 - q.y; }); return d; };
@@ -2439,10 +2461,29 @@ console.log('\nHandling:');
       offer?.give(st);
       const made = SN.cook(st, id); let n = 0; while (SN.sipCoffee(st, 180)) n++;
       expect(made && st.beans === 0 && n === SN.COFFEES[B.makes].sips && (id === 'coffee' ? !offer && !without : offer.once(st) && without) && Math.abs(B.steps.reduce((a, q) => a + q[1], 0) - 1) < 1e-9
-        && B.steps.every(q => q[2]) && SN.brewStep(id, 1)[0] === B.steps.at(-1)[0] && SN.kindNumber('coffee', B.makes) < 128, `making coffee with the ${B.name} should work`);
+        && B.steps.every(q => q[2]) && SN.brewStep(id, 1)[0] === B.steps.at(-1)[0] && SN.kindNumber('coffee', B.makes) < 256, `making coffee with the ${B.name} should work`);
       return `${B.name} ${B.time} s, ${n} sips, ${(st.boost / 60).toFixed(1)} min`;
     });
     console.log(`  coffee: ${brews.join('; ')}`);
+    // Beans, the mill and mugs (roasts.js): each kind of pot counted, the bag never going below nothing, and what each does to the lift.
+    {
+      const R = await import('./src/roasts.js'), pot = (id, mill) => { const s = { stove: true, beans: 0, pantry: mill ? { mill } : {} }; R.addBeans(s, id, 1); const ok = SN.cook(s, 'coffee'); while (SN.sipCoffee(s, 180)); return { s, ok, secs: s.boost, lift: SN.coffeeLift(s) }; };
+      const [house, dark, light, decaf, island, fresh] = [pot('house'), pot('dark'), pot('light'), pot('decaf'), pot('from.paradise'), pot('house', 'mill')];
+      const s = { beans: 2, pantry: {} }; R.addBeans(s, 'dark', 1); s.pantry.roast = 'dark'; const first = R.useBeans(s).roast, second = R.useBeans(s).roast, third = R.useBeans(s).roast;
+      expect([house, dark, light, decaf, island, fresh].every(q => q.ok && q.s.beans === 0 && !R.beansIn(q.s).length) && dark.secs > house.secs && dark.lift < house.lift && light.secs < house.secs && light.lift > house.lift && !decaf.lift && Math.abs(house.lift - 0.12) < 1e-9
+        && fresh.secs > house.secs && /Paradise/.test(R.roastOf('from.paradise').name) && first === 'dark' && second === 'house' && third === 'house' && s.beans === 0, 'each kind of beans should do what its bag says');
+      const m = {}; expect(R.mugNow(m) === 'plain' && R.giveMug(m, 'kuksa') && !R.giveMug(m, 'kuksa') && R.mugNow(m) === 'kuksa' && R.mugsOf(m).length === 2, 'mugs: one of each, and the newest in use');
+    }
+    // Cold nights (camp.js): never more than a smaller bonus in the morning, a bag for each season, and an old save's bag as it was.
+    {
+      const CL = await import('./src/climate.js'), night = (bag, t, o = {}) => CA.sleep({ year: t, camp: { bag, nights: 0, sites: [], wild: 0 } }, { shelter: 'tent', fire: true, rain: false, ...o }).rest, off = [];
+      for (const C of [undefined, ...Object.values(CL.CLIMATES)]) for (let t = 0; t < 12; t += 0.5) for (const bag of [false, true, ...Object.keys(CA.SLEEPING)]) for (const shelter of [null, ...Object.keys(CA.SHELTERS), 'bothy']) for (const fire of [true, false]) {
+        const q = CA.coldNight({ year: t, camp: { bag } }, { shelter, fire, t }); if (!(q.off >= 0 && q.off <= CA.COLD_MOST)) off.push(`${bag} ${t}`); const low = CA.nightLow(t, C); if (!(low > -25 && low < 25)) off.push(`${C?.name} ${t}: ${low}`);
+      }
+      const T = { camp: { bag: true, nights: 0, sites: [], wild: 0 } }; CA.takeBag(T, 'winter'); const both = CA.ownsBag(T, 'three') && CA.ownsBag(T, 'winter') && CA.bagId(T) === 'winter' && !CA.ownsBag(T, 'quilt');
+      expect(!off.length && both && night(true, 4.5) === 1 && night('winter', 10.5) === 1 && night('winter', 4.5, { shelter: null, fire: false }) < night(true, 4.5, { shelter: null, fire: false }) + 1e-9 && night('quilt', 10.5) < night(true, 10.5, {}) + 1e-9 && night('flannel', 7.5) > 1 && night('quilt', 10.5) > 0.7
+        && CA.sleepHome({}).rest === 1, `cold nights: ${off.slice(0, 3).join('; ')}`);
+    }
   }
   // Progressive steering: a gentle weave (a third of the stick) is bars first. The turn starts at once while
   // the lean takes over half a second to come in, at less than half the speed it does for full steer (which goes on leaning as the
@@ -3738,6 +3779,14 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     const wins = (id, inches, rod, how) => { let n = 0; for (let i = 0; i < 20; i++) { const s = Fi.createFight({ id, inches, lb: Fi.weightOf(id, inches) }, rod, 30, rnd); for (let t = 0; t < 300 && !s.end; t += DT) s.step(DT, how ? { reel: s.run <= 0 && s.tension < 0.8 && s.jump <= 0, lean: -s.side } : { reel: true }); if (s.end === 'landed') n++; } return n; };
     const kept = wins('striper', 42, 'surf', true), lost = wins('striper', 42, 'surf', false);
     console.log(`  a 42" striper on the surf rod: careful lands ${kept} of 20, careless ${lost}`); expect(kept >= 18 && lost <= 6, 'salt water: a big striper is lost by a careful angler, or landed by a careless one'); }
+  // Each lure's own day (DAYS): every spinning lure and fly is the best thing to have on somewhere, some day, and its day is never so good that fish queue up.
+  { const best = new Set(); let quick = 99;
+    for (const on of ['spin', 'fly']) { const list = Object.keys(Fi.LURES).filter(l => Fi.LURES[l].on === on);
+      for (const kind of Object.keys(Fi.WATER)) for (let month = 0.5; month < 12; month++) for (const hour of [6, 12.5, 19.5, 23]) for (const rain of [0, 1]) for (const near of [null, kind === 'sea' ? 'rock' : 'pads']) for (const hatch of on === 'fly' ? [0, 1] : [0]) for (const ice of near || rain || hatch ? [false] : [false, true]) {
+        const top = list.map(l => [l, Fi.biters({ kind, lure: l, depth: 3, hour, month, rain, near, hatch, ice, tide: kind === 'sea' ? 0.5 : null }).reduce((s, [, r]) => s + r, 0)]).sort((a, b) => b[1] - a[1])[0]; best.add(top[0]); quick = Math.min(quick, 1 / top[1]); } }
+    const never = Object.keys(Fi.LURES).filter(l => !best.has(l));
+    console.log(`  lures: ${best.size} of ${Object.keys(Fi.LURES).length} are the best one somewhere${never.length ? ` (never: ${never.join(', ')})` : ''}; the fastest a bite in ${quick.toFixed(1)} s`);
+    expect(!Object.keys(Fi.DAYS).some(l => !best.has(l)) && quick > 3.5, `a lure whose own day never comes: ${never}`); }
   // Presentation: a worm left still beats one dragged; a spinner reeled at its speed beats one left; a dry fly drifting with the current beats one dragging.
   expect(Fi.presentation('worm', 0, { settled: 4 }) > 3 * Fi.presentation('worm', 0.8) && Fi.presentation('mepps', 0.8) > 3 * Fi.presentation('mepps', 0)
     && Fi.presentation('adams', 0.55, { flow: 0.55 }) > 3 * Fi.presentation('adams', 1.2, { flow: 0.55 }), 'fishing: fishing a lure the right way is no better than the wrong way');

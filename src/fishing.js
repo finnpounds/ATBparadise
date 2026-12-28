@@ -76,7 +76,7 @@ export const LURES = {
   tin: { name: 'Acme Kastmaster', on: 'spin', how: 'steady', at: 'mid', speed: 1.2, big: 0.35, cast: 1.25, metal: true, pack: 1, price: 5, look: 'tin', color: 0xd4dade,
     note: 'A slab of metal: flies a quarter farther than anything, and bluefish can\'t bite it off. Reel it fast', likes: { mackerel: 1, bluefish: 0.9, striper: 0.4, seabass: 0.2, rainbow: 0.5, brown: 0.4, pickerel: 0.4, smallmouth: 0.3, perch: 0.3 } },
   pencil: { name: 'Gibbs Pencil Popper', on: 'spin', how: 'twitch', at: 'top', speed: 0.9, big: 0.8, cast: 1.1, pack: 1, price: 7, look: 'pencil', color: 0x2a7f8f,
-    note: 'Walks along the top, thrashing. Dawn and dusk, over breaking fish: you see the whole hit', likes: { striper: 1, bluefish: 1 } },
+    note: 'Walks along the top, thrashing. You see the whole hit', likes: { striper: 1, bluefish: 1 } },
   eel: { name: 'Rubber eel, black', on: 'spin', how: 'steady', at: 'mid', speed: 0.35, big: 0.85, night: true, pack: 2, price: 5, look: 'eel', color: 0x1f2a2a,
     note: 'Useless by day. After dark, reeled slowly, the best thing there is for a big striper', likes: { striper: 1, bluefish: 0.2, seabass: 0.2 } },
   clam: { name: 'Clam strips', on: 'spin', how: 'still', at: 'mid', big: 0.3, pack: 12, price: 2, bait: true, look: 'bobber', color: 0xe8d8b8,
@@ -175,6 +175,28 @@ export function presentation(lure, v, { flow = 0, twitched = 9, settled = 9, ice
   if (L.how === 'strip') return v < 0.05 ? 0.15 : Math.exp(-(((v - L.speed) / 0.35) ** 2)) * (twitched < 0.8 ? 1.25 : 1);
   return v < 0.05 ? 0.15 : Math.exp(-(((v - L.speed) / 0.4) ** 2));
 }
+// ---- Each lure's day (Finn, 2026-12-28, of a drawn review of the fishing: "The fishing update seems really good. I like everything that I saw in that note"; it had counted, over 288 waters,
+// months and hours, that ten of the sixteen fresh water lures were never the best one to have on). Each of those now has a time or a place that is its own, and there it gets `gain` times the bites; anywhere
+// else it fishes as it always has. on: { kind, hour, month (from March), ice, rain, hatch, near: the cover it is lying by }. say: told in the tackle shop, and as you fish it when it is its day. check.mjs fishes
+// every lure through everything and wants each to win somewhere. The gains are guesses, set so that each just comes out on top.
+const early = h => h < 7, late = h => h >= 18, dim = h => early(h) || late(h), warm = m => m != null && m >= 2.5 && m < 6.5, still = k => k === 'pond' || k === 'lake' || k === 'quarry' || k === 'marsh';
+export const DAYS = {
+  rapala:     { say: 'Its day: rain on the water', gain: 2.9, on: c => c.rain > 0 && !c.ice && still(c.kind) },
+  trickworm:  { say: 'Its day: the middle of a hot day, sunk deep', gain: 3.8, on: c => warm(c.month) && c.hour >= 10 && c.hour < 16 && !c.rain && still(c.kind) },
+  dardevle:   { say: 'Its day: the cold end of autumn', gain: 2.6, on: c => c.month >= 7.5 && c.month < 10 && !c.ice && !c.rain && c.kind !== 'sea' },
+  frog:       { say: 'Its day: any day, over lily pads or weeds', gain: 4.5, on: c => (c.near === 'pads' || c.near === 'weeds') && !c.ice && still(c.kind) },
+  hulapopper: { say: 'Its day: warm evenings and first light', gain: 4.6, on: c => warm(c.month) && dim(c.hour) && !c.rain && still(c.kind) },
+  beetlespin: { say: 'Its day: spring, when the crappie and perch come in close', gain: 2.1, on: c => c.month >= 1 && c.month < 2.5 && !c.rain && !c.ice && c.kind !== 'sea' },
+  shiners:    { say: 'Its day: the first weeks of spring, for hungry pickerel', gain: 2, on: c => c.month != null && c.month < 1.2 && !c.ice && !c.rain && still(c.kind) },
+  bucktail:   { say: 'Its day: any day, hopped along beside sunken rocks', gain: 1.9, on: c => c.kind === 'sea' && c.near === 'rock' },
+  pencil:     { say: 'Its day: first light and dusk', gain: 2.3, on: c => c.kind === 'sea' && dim(c.hour) && c.hour < 21 },
+  adams:      { say: 'Its day: a spring hatch', gain: 1.2, on: c => c.hatch > 0 && (c.month ?? 0) < 3 && !c.ice },
+  caddis:     { say: 'Its day: a summer hatch', gain: 1.15, on: c => c.hatch > 0 && c.month >= 3 && !c.ice },
+  foamspider: { say: 'Its day: summer afternoons, for the sunfish', gain: 2, on: c => warm(c.month) && c.hour >= 9 && c.hour < 18 && !c.rain && still(c.kind) },
+  clouser:    { say: 'Its day: cold, clear water, before the leaves and after them', gain: 2, on: c => c.month != null && (c.month < 1.5 || c.month >= 8) && !c.ice && still(c.kind) },
+};
+for (const id in DAYS) LURES[id].note += `. ${DAYS[id].say}`;
+export const ownDay = (lure, c) => DAYS[lure]?.on({ hour: 12.5, month: null, rain: 0, hatch: 0, ice: false, near: null, ...c }) ? DAYS[lure] : null;
 // What would bite here, and how often: a list of [fish, bites per second], for this water, lure, depth, hour and weather.
 export const BASE = 0.015;                        // bites a second with everything right for a fish that is everywhere
 // Under the ice: how much each fish still feeds in the cold. Perch, pickerel, crappie and trout keep at it; the bass
@@ -236,8 +258,8 @@ export function hatchFactor(id, lure, hatch) {
   return isDry(lure) ? 1 + 2.2 * hatch * f.top : LURES[lure].at === 'top' ? 1 + 0.6 * hatch : 1 - 0.45 * hatch;
 }
 
-export function biters({ kind, lure, depth, how = 1, hour = 12.5, rain = 0, spooked = 0, ice = false, month = null, hatch = 0, tide = null }) {
-  const L = LURES[lure], W = WATER[kind];
+export function biters({ kind, lure, depth, how = 1, hour = 12.5, rain = 0, spooked = 0, ice = false, month = null, hatch = 0, tide = null, near = null }) {
+  const L = LURES[lure], W = WATER[kind], day = ownDay(lure, { kind, hour, rain, ice, month, hatch, near })?.gain ?? 1;
   return Object.entries(FISH).map(([id, f]) => {
     const n = f.lives[kind] ?? 0;
     if (!n) return [id, 0];
@@ -250,7 +272,7 @@ export function biters({ kind, lure, depth, how = 1, hour = 12.5, rain = 0, spoo
     if (L.night && !ice) like *= hour < 5 || hour > 20 ? 1.6 : hour < 6.5 || hour > 18.5 ? 0.9 : 0.25;
     // Big lures put the small fish off; tiny ones get past the big fish.
     like *= 1 - Math.max(0, L.big - 0.35) * (f.len[1] < 12 ? 1.4 : 0);
-    return [id, BASE * n * like * how * hourFactor(f.hours, hour) * (1 + 0.4 * rain) * (W.weedy ? 1.1 : 1) * (1 - spooked) * (ice ? 1 : seasonFactor(id, kind, month)) * hatchFactor(id, lure, hatch) * (kind === 'sea' ? tideFactor(tide) : 1)];
+    return [id, BASE * n * like * day * how * hourFactor(f.hours, hour) * (1 + 0.4 * rain) * (W.weedy ? 1.1 : 1) * (1 - spooked) * (ice ? 1 : seasonFactor(id, kind, month)) * hatchFactor(id, lure, hatch) * (kind === 'sea' ? tideFactor(tide) : 1)];
   }).filter(([, r]) => r > 0);
 }
 // Which fish and how long, from a roll. big: the lure's size, which tips it toward the bigger end.

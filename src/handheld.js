@@ -9,6 +9,7 @@
 // Everything is in the frame of whoever holds it: metres, +y up, +z the way they face, +x their left.
 import * as THREE from 'three';
 import { BEERS, SMOKES, SNACKS, COFFEES, HOUSE_BEER, HOUSE_SMOKE, bottleGlass, sipsOf } from './snacks.js';
+import { mugLook } from './roasts.js';
 import { joint, makeOwnHand } from './riderMesh.js';
 import { makeArmParts } from './ownarm.js';
 
@@ -47,7 +48,7 @@ const SMOKING = { cig: 1, rolled: 1, pipe: 1 };
 // Which shape a thing is, and its kind: what is 'beer' | 'smoke' | 'snack' | 'coffee' (a rider's 'joint' is a smoke).
 export function kindOf(what, id) {
   if (what === 'beer') { const K = BEERS[id] ?? BEERS[HOUSE_BEER]; return { K, shape: K.flask ? 'flask' : K.fizz ? 'fizz' : K.bottle ? 'bottle' : 'can' }; }
-  if (what === 'coffee') { const K = COFFEES[id] ?? COFFEES.dunkin; return { K, shape: K.cup }; }
+  if (what === 'coffee') { const [a, m] = String(id).split('@'), K = m ? { ...COFFEES[a], ...mugLook(m) } : COFFEES[a] ?? COFFEES.dunkin; return { K, shape: K.cup }; }
   if (what === 'snack') { const K = SNACKS[id] ?? SNACKS.clif; return { K, shape: SHAPE[K.shape] ? K.shape : 'bar' }; }
   const K = SMOKES[id] ?? SMOKES[what === 'joint' ? 'joint' : HOUSE_SMOKE];
   return { K, shape: K.pipe ? 'pipe' : K.vape ? K.shape : K.rolled ? 'rolled' : 'cig' };
@@ -98,7 +99,7 @@ const MAKE = {
   // The coffee goes down in the cup as it's drunk; the ice stays.
   iced: ({ band }, left) => { const y = -0.066 + 0.118 * left, R = 0.0315 + 0.0095 * left; return [[cyl(R, 0.0315, y + 0.068, 16), 0x7a4a26, 0, (y - 0.068) / 2], [cyl(0.0445, R, 0.058 - y, 16), 0xe6ecef, 0, (y + 0.058) / 2],
     [cyl(0.0438, 0.0402, 0.036, 16, true), band, 0, 0.012], [turned([[0.045, 0.056], [0.045, 0.061], [0.039, 0.068], [0.0001, 0.068]], 16), 0xf7f8f9], [cyl(0.0032, 0.0032, 0.105, 7), 0xf0722c, 0, 0.113], ...[[0.012, 0.01], [-0.014, 0.004], [0.002, -0.016]].map(([x, z]) => [box(0.016, 0.016, 0.016), 0xcfe3ea, x, Math.min(0.045, y + 0.004), z])]; },
-  mug: ({ color = 0xe8e2d4 }, left) => [[turned([[0.0001, -0.045], [0.035, -0.045], [0.038, -0.04], [0.041, 0.045], [0.037, 0.045], [0.034, -0.036], [0.0001, -0.036]], 18), color], [cyl(0.0372, 0.0372, 0.001, 16), 0x3b2414, 0, -0.03 + 0.062 * left],
+  mug: ({ color = 0xe8e2d4, rim }, left) => [...(rim ? [[new THREE.TorusGeometry(0.039, 0.0022, 6, 22).rotateX(Math.PI / 2), rim, 0, 0.045]] : []), [turned([[0.0001, -0.045], [0.035, -0.045], [0.038, -0.04], [0.041, 0.045], [0.037, 0.045], [0.034, -0.036], [0.0001, -0.036]], 18), color], [cyl(0.0372, 0.0372, 0.001, 16), 0x3b2414, 0, -0.03 + 0.062 * left],
     [new THREE.TorusGeometry(0.023, 0.006, 6, 12, Math.PI).rotateZ(Math.PI / 2), color, -0.038, 0, 0]],
   // The wrapper peeled down as it goes, the top always a fresh bite.
   bar: ({ wrap, color }, left) => { const top = -0.045 + 0.115 * left, w = Math.min(top - 0.012, 0.036); return [[box(0.034, w + 0.06, 0.015), wrap, 0, (w - 0.06) / 2], [box(0.03, 0.014, 0.018), shade(wrap, 1.5), 0, w - 0.006],

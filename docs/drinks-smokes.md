@@ -138,3 +138,9 @@ Kinds, effects, rolling, sitting down with one, and how they are held and drawn.
   **Matchbooks** (matchbooks.js): one free, once, from each inn you sleep at, each island's bar, and each street shop with `pours`, with a cover made from its name. They are in the bag, under smokes, with the month.
   They do nothing, and the count never says how many there are. A renamed place gives a new one and the old stays.
   Guesses, not felt by Finn: every price, every number in a `pour`, how long the pipes last, which shops give matchbooks. check.mjs drinks and smokes them all.
+- Beans, a mill and mugs (Finn, 2026-12-28: "Continue just like cooking ... show me the different coffee stuff"; the drawn page of it came first). `roasts.js`. `state.beans` still counts every pot, so old saves
+  hold house blend; `pantry.roasts` says how many are something else. Dark lasts 1.8 times as long at 0.7 of the lift, light 0.6 as long at 1.6, decaf does nothing, and each island's own (sold only at its workshops
+  that make coffee) is 1.25 and 1.2. The lift is the usual 12% times that (`coffeeLift`, used by `tuneNow` in main.js and by nothing else). Anything drunk ready made is as it was. A hand mill grinds before each pot (brewing.js
+  `grind`: your hands do it) and a cup lasts a quarter longer; the brass one at the Lantern Works does it in five turns. Mugs are looks: only what you brew goes in yours. A cafe with coffee in a mug sells its own color, and the carved
+  birch cup is never sold: the first friend to reach the top level gives it. An instant coffee is a drink like the others.
+  Guesses, not felt by Finn: every number and price. Not built from the page: French press, percolator, cold brew, pocket espresso, the sand coffee, the thermos and the box mill at home.

@@ -15,7 +15,8 @@ import { TOOLS } from './trailwork.js';
 import { BEERS, inSeason, SNACKS, COFFEES, STORE, TOBACCO_ROLLS, STRAINS, EIGHTH, addBeer, addTo, addWeed, pantry } from './snacks.js';
 import { CAMERAS, camerasOf, BINOCULARS, glassesOf } from './gear.js';
 import { cut } from './loot.js';
-import { SHELTERS, BAG, CHAIRS, camp, kitSize } from './camp.js';
+import { MILLS, MUGS, giveMug } from './roasts.js';
+import { SHELTERS, SLEEPING, CHAIRS, camp, kitSize, bagId, ownsBag, takeBag } from './camp.js';
 import { roomOf } from './unlimited.js';
 import { kitOf, ROLL_PRICE, TUBE_PRICE, PATCH_PRICE, PATCHES_IN, LINK_PRICE, LINKS_IN, SPOKE_PRICE, SPOKES_IN, PLUG_PRICE, PLUGS_IN, SEALANT_PRICE, VALVES_PRICE } from './breakdowns.js';
 import { CLOTHES, KIT, HAIR, HAIR_COLOR, BEARD } from './apparel.js';
@@ -54,6 +55,9 @@ const cloth = (state, sign, n, fits) => {
 };
 // Camp kit rides on the bike if there is room for it, and waits at the workshops if not (as when a workshop sells it).
 const pack = s => { const c = camp(s), carry = roomOf(s, bagRoom(resolve(s.build))); c.left = kitSize(s) + s.parcels.reduce((n, q) => n + q.size, 0) > carry; };
+// Each sleeping bag but the one you have packed: to buy, or one of yours swapped in for nothing.
+const bags = s => Object.entries(SLEEPING).filter(([id]) => bagId(s) !== id).map(([id, b]) => ({ name: ownsBag(s, id) ? `${b.name}, yours` : b.name, note: ownsBag(s, id) ? 'Pack it in place of the one you have with you' : `${b.note} · takes ${b.room || 'no'} room`,
+  price: ownsBag(s, id) ? 0 : b.price, give: t => { takeBag(t, id); pack(t); } }));
 const looks = (state, key, list, word) => list.filter(([id]) => state.look[key] !== id).map(([id, name]) => ({ name: `${word}${name}`, note: 'Hop up, two minutes', price: CUT, give: s => { s.look = { ...s.look, [key]: id }; } }));
 
 export const SHOPS = {
@@ -91,9 +95,11 @@ export const SHOPS = {
   'The Lantern Works': { say: 'All you need for a night out, and a chair to have it in', stock: s => {
     const c = camp(s);
     return [...Object.entries(SHELTERS).filter(([id]) => c.shelter !== id).map(([id, q]) => ({ name: q.name, note: q.note, price: q.price, give: t => { camp(t).shelter = id; pack(t); } })),
-      ...(c.bag ? [] : [{ name: BAG.name, note: 'Warm, and half a night’s sleep on its own', price: BAG.price, give: t => { camp(t).bag = true; pack(t); } }]),
+      ...bags(s),
       ...Object.entries(CHAIRS).filter(([id]) => c.chair !== id).map(([id, q]) => ({ name: q.name, note: q.note, price: q.price, give: t => { camp(t).chair = id; } })),
-      ...(s.stove ? [] : [off('stove')]), { name: 'Bag of coffee beans', note: `${BEANS_POTS} pots on the camp stove`, price: BEANS_PRICE, give: t => { t.beans = (t.beans || 0) + BEANS_POTS; } }];
+      ...(s.stove ? [] : [off('stove')]), { name: 'Bag of coffee beans', note: `${BEANS_POTS} pots on the camp stove`, price: BEANS_PRICE, give: t => { t.beans = (t.beans || 0) + BEANS_POTS; } },
+      ...Object.entries(MILLS).filter(([id]) => s.pantry?.mill !== id && s.pantry?.mill !== 'brass').map(([id, m]) => ({ name: m.name, note: m.note, price: m.price, give: t => { pantry(t).mill = id; } })),
+      ...['enamel', 'ti', 'diner'].filter(id => !s.pantry?.mugs?.includes(id)).map(id => ({ name: MUGS[id].name, note: MUGS[id].note, price: MUGS[id].price, give: t => { pantry(t); giveMug(t, id); } }))];
   } },
   'Drop Bar Brewing': { pours: true, machine: 'brewery', say: 'The tanks hum, the taps are cold', stock: st => Object.entries(BEERS).filter(([id, b]) => b.brewed && inSeason(st, id)).map(([id, b]) => ({
     name: `${b.name}, a six-pack`, note: `${b.abv}% · ${b.say}`, price: b.price, give: s => addBeer(s, id, BEERS_IN) })) },

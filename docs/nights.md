@@ -53,3 +53,8 @@ Camping, inns, sleeping, firelight, cooking.
   `src/campspots.js` holds which camp has what (`HAS`) and finds it room round the fire, clear of trails, footpaths, tents, houses and people; `src/campMesh.js` draws one mesh a camp. Laid last by `layCamps`, no dice; a told story keeps the plain camps. Names are `NAMED` in camp.js.
   High Flange's three camps are stored (`KEPT` in camp.js): browsers and node round `Math.sin` differently in the last digit, and there the search came out with other camps in the browser than in check.mjs. The stored ones are the browser's. The other five islands gave the same camps in both.
   Guesses, not felt by Finn: the names and which camp has which thing.
+- Cold nights and four sleeping bags (Finn, 2026-12-28, of the drawn review whose first point was that it never got cold at night: "Continue just like cooking"). `nightLow` in camp.js works out the night's low from the month
+  and the island's climate; `coldNight` says what it costs: at most a quarter of the night's rest, so a smaller bonus in the morning. **It never punishes**: no meter, nothing lost, nobody freezes (Claude's rule, kept on purpose).
+  A fire is worth 7 °F, a tent 5, a bivy 4; a hammock costs 4. Bags (`SLEEPING`): the one there was is the three season one (30 °F), a summer quilt that takes no room (45), a winter bag (0, too hot over 57) and a flannel lined one that sleeps
+  better than anything (up to 115%). `camp.bag` is the one packed (`true` still means the old one), `camp.bags` those you own; any workshop or the Lantern Works swaps them for nothing. Making camp, the bag's tiles and the morning all say how cold it is.
+  A bed, a room and a bothy are never cold. Guesses, not felt by Finn: every temperature, price and cost.
