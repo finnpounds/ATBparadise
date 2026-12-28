@@ -59,7 +59,8 @@ const WAS = {
   fellsisland: [-1.2897, 0.399], highland: [-0.399, -1.2897], redwood: [-1.2897, -0.399], volcano: [1.2897, -0.399], strade: [-0.7071, 0.7071], wheelhouse: [0.6299, 1.1941],
   fattire: [0.7071, 0.7071], homespoke: [1.1941, 0.6299], harvard: [0.399, 1.2897], dropout: [0.7071, -0.7071], highflange: [-0.6299, 1.1941],
 };
-const place = id => (SECOND ? WAS : LAY)[id];
+const OFF = [7.2, 3.4];                       // where an island that is on no chart lies (Earth Turn, the kendama mode's): out east, so that the rest are where its sun goes down
+const place = id => (SECOND ? WAS : LAY)[id] ?? OFF;
 // Each island's look from the sea: radius m, height m, colour, and its outline (r 0 at the middle to 1 at the shore, a the bearing).
 const dome = r => (1 - r * r) ** 1.5;
 const FACES = {
@@ -86,7 +87,7 @@ export function createFarLand(scene, { sets, landTint, water, ice }) {
   // The sea's level: the big water that reaches the map's edge, or just under the lowest edge of a map with none.
   let sea = null, low = Infinity, dry = 0;
   for (let t = -H + 5; t < H; t += 20) for (const [x, z] of [[t, 5 - H], [t, H - 5], [5 - H, t], [H - 5, t]]) { if (!wet(x, z)) { dry++; low = Math.min(low, world.height(x, z, false)); } }
-  for (const w of world.WATERS) if (areaOf(w.p) > 4e5 && w.p.some(v => Math.abs(v) > H - 20)) sea = Math.min(sea ?? Infinity, w.y);
+  for (const w of world.WATERS) if (areaOf(w.p) > Math.min(4e5, H * H) && w.p.some(v => Math.abs(v) > H - 20)) sea = Math.min(sea ?? Infinity, w.y);
   sea ??= low - 2;
 
   // The grid's lines: every 20 m over the map, and where the map ends on land, wider and wider past its edge, where the land
