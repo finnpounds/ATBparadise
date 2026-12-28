@@ -1,5 +1,5 @@
 // The main menu (Finn, 2026-12-22: "a few different saves", and a story mode one day beside the game as it is): Explore, the whole
-// game as it has always been, in any of three saves, and Stories: Second Best Day Ever (src/second/), which has a save of its own. It opens over the loading screen
+// game as it has always been, in any of three saves, and Tales: Second Best Day Ever (src/second/), which has a save of its own. It opens over the loading screen
 // before any island is made (cloudboot.js), once a visit: a reload, a crossing, a friend's ride or a shared bike goes straight on.
 // Main menu on the pause menu comes back to it. A save is what saves.js keeps under one ending (maps.js slotTag); a pick that isn't
 // what this page loaded for starts the page again, which costs nothing yet. Test tabs have one save and no menu.
@@ -8,6 +8,8 @@ import { played, clearSave, clearVisits, riderKey, loadSaves, splitState } from 
 import { choose, download, newGame } from './cloud.js';
 import * as US from './units.js';
 
+// The longboard and ski pages are on the menu only on Finn's own computer (Finn, 2026-12-28: "hide longboard and ski simulator links in the site main menu. I'll use localhost for tweaks"). ?board and ?ski open them anywhere.
+const DESK = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 const KEY = 'altbike.menu';   // sessionStorage: this tab is past the menu
 const rider = n => { try { return JSON.parse(localStorage.getItem(riderKey(slotTag(n))) || 'null'); } catch { return null; } };
 const has = n => played(localStorage, slotTag(n));
@@ -21,6 +23,7 @@ function about(n) {
 export function toMenu() {
   if (SECOND) return void import('./second/save.js').then(m => m.leave());   // out of the story, or of a scene of it being watched again
   sessionStorage.removeItem(KEY);
+  if (/^\?(ski|kendama)$/.test(location.search)) { location.search = ''; return; }   // from a page of its own, which has no menu: back to the game's
   location.reload();
 }
 
@@ -47,16 +50,17 @@ async function front() {
   for (;;) {
     const now = has(SLOT) ? SLOT : SLOTS.find(has);
     if (!now) { newGame(slotTag(SLOT)); return SLOT; }   // every save deleted
-    const rows = [['game', 'Explore', `Every island open, every lift running. ${nameOf(now)}: ${about(now)}`],
-      ...(YEAR_ON ? [['year', 'Story', 'A train, a book and a new job. One big story, from the start']] : []),
-      ['saves', 'Saves', 'Of Explore: play another, start a new one, rename or delete'],
-      ...(SECOND_ON ? [['stories', 'Stories', TALES.map(t => t[1]).join(', ').replace(/, (?=[^,]*$)/, TALES.length > 2 ? ', and ' : ' and ')]] : []),
-      ['board', 'Kingpin Pass', 'Skateboards, a first try: a downhill run with slides, a street to ollie, three boards'],
-      ['ski', 'Ski Four Winds', 'A winter day on skis: every lift running, a groomed run beside each']];
-    const pick = rows[await choose('', '', rows.map(r => r.slice(1)), '', { head })][0];
+    // Four things to play (Finn, 2026-12-28: "just story, explore, stories (or tales or something), and kendama mode"), Explore lit, and small under them what is only now and then wanted.
+    const rows = [...(YEAR_ON ? [['year', 'Story', 'A train, a book and a new job. One big story, from the start']] : []),
+      ['game', 'Explore', `Every island open, every lift running. ${nameOf(now)}: ${about(now)}`],
+      ...(SECOND_ON ? [['stories', 'Tales', TALES.map(t => t[1]).join(', ').replace(/, (?=[^,]*$)/, TALES.length > 2 ? ', and ' : ' and ')]] : []),
+      ['kendama', 'Kendama', 'Straight into it, in the kendama town. What you learn counts in Explore too'],
+      ...[['saves', 'Saves'], ...(DESK ? [['board', 'Kingpin Pass'], ['ski', 'Ski Four Winds']] : [])].map(([id, label]) => [id, label, '', false, true])];
+    const pick = rows[await choose('', '', rows.map(r => r.slice(1)), '', { head, start: rows.findIndex(r => r[0] === 'game') })][0];
     if (pick === 'game') return now;
     if (pick === 'board') { location.search = '?board'; await new Promise(() => {}); }   // boarding.js, a page to itself (index.html)
     if (pick === 'ski') { location.search = '?ski'; await new Promise(() => {}); }   // Explore on a save of its own, held in winter, on skis (main.js)
+    if (pick === 'kendama') { useSlot(now); location.search = '?kendama'; await new Promise(() => {}); }   // the ken in your hand in Big Cup, and nothing else (justken.js, main.js)
     if (pick === 'stories') { await stories(); continue; }
     if (pick === 'year') { const was = STORY_ID; tellStory('year'); await tale('', true); tellStory(was); continue; }   // Story mode (docs/story-mode.md); the others stay the ones the menu speaks of
     const slot = await saves(now);
@@ -74,7 +78,7 @@ const TALES = [['second', 'Second Best Day Ever', 'Twelve chapters, one winter',
 async function stories() {
   for (let at = Math.max(0, TALES.findIndex(t => t[0] === STORY_ID)); ;) {
     if (TALES.length > 1) {
-      at = await choose('Stories', '', [...TALES.map(t => [t[1], t[2]]), ['Back']], '', { start: at, back: TALES.length });
+      at = await choose('Tales', '', [...TALES.map(t => [t[1], t[2]]), ['Back']], '', { start: at, back: TALES.length });
       if (at === TALES.length) return;
       tellStory(TALES[at][0]);
     }

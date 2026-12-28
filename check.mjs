@@ -4270,6 +4270,19 @@ if (OPEN.includes(MAP_ID)) {
   expect(wall - 0.55 >= 2.2, 'photos: the garage wall is too narrow for four pictures each side of the door');
 }
 
+// The start menu's Kendama (justken.js): what is learned there is learned in Explore too, the better of the two kept either way, and Explore's save is never made out of nothing.
+{
+  const J = await import('./src/justken.js'), store = m => ({ m, getItem: k => m[k] ?? null, setItem(k, v) { m[k] = v; } });
+  const home = store({ 'altbike.rider~2': JSON.stringify({ caps: 40, build: { frame: 'x' }, kendamaDone: ['big'], kendamaBest: { line: 5, mosh: 2 }, settings: { volume: 0.2, longStory: true }, skills: { n: { spike: 3 }, down: ['spike'], on: { id: 'putt' }, hung: [] } }) });
+  const here = { caps: 7, kendamaDone: [], settings: {} };
+  J.bring(home, here, '~2', true);
+  expect(here.kendamaDone.join() === 'big' && here.kendamaBest.line === 5 && here.settings.volume === 0.2 && !here.settings.longStory && here.skills.n.spike === 3 && !here.skills.on && here.caps === 7, 'the kendama page does not start with what you know');
+  here.kendamaDone.push('small'); here.kendamaBest = { line: 4, mosh: 30 }; here.caps = 9; here.skills.n.spike = 5;
+  J.send(home, here, '~2'); J.send(home, here, '~2');
+  const r = JSON.parse(home.m['altbike.rider~2']);
+  expect(r.kendamaDone.join() === 'big,small' && r.kendama === 2 && r.kendamaBest.line === 5 && r.kendamaBest.mosh === 30 && r.caps === 42 && r.build.frame === 'x' && r.skills.n.spike === 5 && r.skills.on.id === 'putt' && r.settings.longStory, 'what was learned on the kendama page does not come home, or something else is changed');
+  const none = store({}); J.bring(none, here, '', true); J.send(none, here, ''); expect(!Object.keys(none.m).length, 'the kendama page makes a save out of nothing');
+}
 // One bike across every map: old saves (a bike on each map) become one rider the first time, which then rides from map to
 // map while each map keeps what was found on it. And the train stop on this map is somewhere a bike can get to.
 {
@@ -7824,6 +7837,18 @@ if (!process.env.MAP) {
 // through a tube. The bike is really built, so three.js and a canvas that draws nothing stand in for the browser. Same on every map.
 if (!process.env.MAP) {
   await drawn();
+  {                                          // going round the bike: from the handlebar the stick gets to every part big enough for it, seen from either side
+    const { spotAt, apart, toward, SMALL, NOT_ON } = await import('./src/aroundbike.js'), wheels = ['tyres', 'rims', 'spokes', 'hubs', 'brakes'];
+    let most = 0;
+    for (const [name, preset] of Object.entries(PRESETS)) for (const side of [1, -1]) {
+      const L = layout(resolve(normalise(preset))), spots = Object.keys(SLOTS).filter(of => !NOT_ON.includes(of) && !SMALL.includes(of)).flatMap(of => (wheels.includes(of) ? [true, false] : [false]).map(front => [of, spotAt(of, front, L, null)])).filter(([, at]) => at);
+      const pts = apart(spots.map(([, at]) => ({ x: at[2] * 550 * side, y: -at[1] * 550 })), 24), got = new Set([spots.findIndex(([of]) => of === 'bars')]);
+      for (const i of got) for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) got.add(toward(pts, i, x, y));
+      most = Math.max(most, spots.length);
+      expect(got.size === spots.length, `${name}: the stick can't get to ${spots.filter((_, i) => !got.has(i)).map(([of]) => of).join(', ')} going round the bike`);
+    }
+    expect(most > 20, 'going round the bike has a point for most parts');
+  }
   const { buildBike, fuse } = await import('./src/bikeMesh.js'), { still } = await import('./src/partMesh.js'), { Line3, Vector3 } = await import('./vendor/three.module.js');
   const rigs = Object.entries(PRESETS), brake = type => PARTS.brakes.find(b => b.type === type).id;
   for (const f of PARTS.frame) for (const type of f.mounts === 'disc' ? ['disc'] : f.mounts === 'both' ? ['canti', 'disc'] : ['canti']) rigs.push([`${f.id} (${type})`, normalise({ ...STOCK, frame: f.id, brakes: brake(type) })]);
