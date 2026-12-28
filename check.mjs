@@ -4,6 +4,7 @@ import * as world from './src/world.js';
 import { createBike, stepBike, NEUTRAL, cruisePedal, WHIP_AIR } from './src/physics.js';
 import { MAPS, OPEN, MAP_ID } from './src/maps.js';
 const SMALL = MAPS[MAP_ID].alone || ['homespoke', 'harvard', 'dropout', 'highflange'].includes(MAP_ID);   // an island made for a small story: fewer puddles and inns than one made for Explore, its station further out, canoes of its own
+const TINY = MAP_ID === 'earthturn';    // the kendama mode's island: half a mile across, for playing kendama on, so little to find or mend and no quests
 import { layUndergrowth } from './src/flora.js';
 import { slamBerms, lightBerms, calmBerms, skidBerms, lineBerms, leaveBerms, holdBerms, flow } from './tools/slam.mjs';
 import * as U from './src/unlimited.js';
@@ -233,7 +234,7 @@ expect(STASHES.length >= 60 * SNUG, `only ${STASHES.length} stashes could be pla
   const { DROP_SPOTS, STASH_SEEN, rarity } = world, D = await import('./src/drops.js');
   const trailPts = PATHS.filter(p => p.surface !== 'road').flatMap(p => p.pts.filter((_, i) => i % 2 === 0).map((x, i) => [x, p.pts[2 * i + 1]]));
   const toTrail = (x, z) => Math.min(...trailPts.map(([a, b]) => Math.hypot(a - x, b - z)));
-  expect(DROP_SPOTS.length >= 4 * D.DROPS, `only ${DROP_SPOTS.length} drop spots could be placed`);
+  expect(DROP_SPOTS.length >= (TINY ? 3 : 4) * D.DROPS, `only ${DROP_SPOTS.length} drop spots could be placed`);
   for (const d of DROP_SPOTS) {
     expect(plain(surfaceAt(d.x, d.z)) && !blocked(d.x, d.z), `drop spot at ${d.x.toFixed(0)}, ${d.z.toFixed(0)} is not on open ground`);
     expect(toTrail(d.x, d.z) < 20 && STASHES.every(s => Math.hypot(s.x - d.x, s.z - d.z) >= 20), `drop spot at ${d.x.toFixed(0)}, ${d.z.toFixed(0)} is far from a trail or on a stash`);
@@ -1371,7 +1372,7 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
     const n = world.PLANT_KINDS.map((_, k) => world.PLANTS.filter(p => p[3] === k).length);
     console.log(`Plants: ${world.PLANTS.length} (${world.PLANT_KINDS.map((k, i) => `${k} ${n[i]}`).join(', ')}).`);
     expect(world.PLANTS.every(([x, z]) => ['grass', 'mud', 'rock'].includes(world.surfaceAt(x, z))), 'a plant grows in water or on a path');
-    expect(n.every(c => c > 50 * SNUG), 'a kind of plant grows almost nowhere');
+    expect(n.every(c => c > (TINY ? 0 : 50 * SNUG)), 'a kind of plant grows almost nowhere');
   }
   const later = { ...save(), odo: RESTOCK + 1 };
   expect(JSON.stringify(shelf(0, later)) !== JSON.stringify(shelf(0, state)) && JSON.stringify(shelf(0, state)) === JSON.stringify(shelf(0, save())), 'shelves should hold still, then change at a restock');
@@ -1734,7 +1735,7 @@ const golfPlot = (site, G) => {
   console.log(`\nMini golf: ${site.course.name}, ${Math.round(Math.hypot(site.x - SPAWN.x, site.z - SPAWN.z))} m from the start, decks up to ${lift.toFixed(2)} m above the ground`);
   expect(clear && lift < 1.5, 'the mini golf course sits on a tree, water, a path or a building, or too high off the ground');
   const here = Object.values(GOLF_COURSES).filter(c => c.id === MAP_ID || c.map === MAP_ID);
-  expect(here[0]?.id === site.course.id, 'the map does not have its own mini golf course');
+  expect(TINY || here[0]?.id === site.course.id, 'the map does not have its own mini golf course');
   for (const c of here) {
     let aces = 0, wet = 0, lost = 0, shots = 0, total = 0, wait = 0;
     const line = c.holes.map((h, i) => {
@@ -2969,7 +2970,7 @@ console.log('\nPuddles (world.PUDDLES, filled by the rain):');
   const [dryK] = through(0, 25), [fullK, deepest] = through(1, 25), [slowDry] = through(0, 15), [slowFull] = through(1, 15);
   console.log(`  ${PUDDLES.length} puddles in the trails' low spots (${offTrail} off a trail); a passing shower fills them to ${(afterPassing * 100).toFixed(0)}%, a 3-minute shower to ${(afterShower * 100).toFixed(0)}%, and they dry in ${(dries / 60).toFixed(0)} minutes`);
   console.log(`  coasting through a full 4 m puddle: from 25 km/h it comes out at ${fullK.toFixed(1)} (${dryK.toFixed(1)} when dry), from 15 km/h at ${slowFull.toFixed(1)} (${slowDry.toFixed(1)})`);
-  expect(PUDDLES.length > (SMALL ? 25 : 40) * SNUG && offTrail === 0 && afterPassing < 0.5 && afterShower > 0.95 && dries > 600 && dryK - fullK > 2 && dryK - fullK < 9 && slowDry - slowFull > 0.5 && deepest > 0.9,
+  expect(PUDDLES.length > (TINY ? 5 : SMALL ? 25 : 40) * SNUG && offTrail === 0 && afterPassing < 0.5 && afterShower > 0.95 && dries > 600 && dryK - fullK > 2 && dryK - fullK < 9 && slowDry - slowFull > 0.5 && deepest > 0.9,
     'puddles should sit on the trails, fill in the rain, dry slowly and slow a bike riding through');
   // Frozen over in deep winter (seasons.js): no drag and no splash, but braking on one is braking on ice.
   const { tuneFor: tuneIce } = await import('./src/tune.js'), { STOCK: STOCK_ICE } = await import('./src/catalogue.js');
@@ -3646,7 +3647,7 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
   for (const i of race.stops) end = S.alleycatFrame(cat, race, WORKSHOPS[i], 30);
   end = S.alleycatFrame(cat, race, WORKSHOPS[0], 1);
   console.log(`Alleycat: ${race.stops.map(i => WORKSHOPS[i].name).join(', ')}; ${Math.round(S.tour(race.stops))} m round in straight lines, ${Math.floor(race.par / 60)}:${String(race.par % 60).padStart(2, '0')} allowed; ridden in ${race.t} s: ${end}.`);
-  expect(race.stops.length === 4 && race.par > 180 && race.par < 1500 && end === 'won' && cat.alleycat.won === 1, 'the alleycat is wrong');
+  expect(race.stops.length === 4 && race.par > (TINY ? 90 : 180) && race.par < 1500 && end === 'won' && cat.alleycat.won === 1, 'the alleycat is wrong');
 }
 
 // Fishing (fishing.js): every map has water to fish with fish in it, a bank to stand on, bites at a sensible pace for a lure
@@ -4162,7 +4163,7 @@ if (OPEN.includes(MAP_ID)) {
   const sites = C.CAMPSITES;
   const kept = world.STASHES.filter(q => q.supply), kinds = ['sealant', 'valves', 'tubes'].map(k => kept.filter(q => q.supply === k).length);
   console.log(`Tubeless supplies by the trails: ${kinds[0]} sealant, ${kinds[1]} valve pairs, ${kinds[2]} tubes, ${Math.max(...kept.map(q => world.nearestPath(q.x, q.z)[0])).toFixed(0)} m from a path at most`);
-  expect(kinds.every(n => n >= 2) && kept.every(q => world.nearestPath(q.x, q.z)[0] < 20 && sites.every(c => Math.hypot(c.x - q.x, c.z - q.z) > 15)), 'tubeless supplies are missing, far from the trails or in a campsite');
+  expect(kinds.every(n => n >= (TINY ? 0 : 2)) && kept.every(q => world.nearestPath(q.x, q.z)[0] < 20 && sites.every(c => Math.hypot(c.x - q.x, c.z - q.z) > 15)), 'tubeless supplies are missing, far from the trails or in a campsite');
   console.log(`\nCampsites: ${sites.map(c => `${c.name} (${Math.round(Math.hypot(c.x - SPAWN.x, c.z - SPAWN.z))} m out)`).join('; ')}`);
   expect(sites.length >= 3 * SNUG, 'too few campsites');
   expect(sites.every(c => !C.campable(c.x, c.z) && !C.campable(...C.tentSpot(c)) && !blocked(c.x, c.z, 0) && !blocked(...C.tentSpot(c), 0)), 'a campsite or its tent spot is not flat, clear, dry ground');
@@ -4354,7 +4355,7 @@ if (OPEN.includes(MAP_ID)) {
   const tw = await import('./src/trailwork.js');
   const { DEADFALL, MUD, DIGS, clearDeadfall, armourMud, digJump } = world;
   const nearSprint = (x, z, r) => SEGMENTS.some(s => { for (let i = 0; i < s.pts.length; i += 2) if (Math.hypot(s.pts[i] - x, s.pts[i + 1] - z) < r) return true; return false; });
-  expect(DEADFALL.length >= 6 * SNUG && MUD.length >= 8 * SNUG && DIGS.length >= (MAP_ID === 'tutorial' ? 1 : 3 * SNUG), `too little trail work: ${DEADFALL.length} deadfall, ${MUD.length} mud holes, ${DIGS.length} jump spots`);
+  expect(TINY || DEADFALL.length >= 6 * SNUG && MUD.length >= 8 * SNUG && DIGS.length >= (MAP_ID === 'tutorial' ? 1 : 3 * SNUG), `too little trail work: ${DEADFALL.length} deadfall, ${MUD.length} mud holes, ${DIGS.length} jump spots`);
   for (const j of [...DEADFALL, ...MUD, ...DIGS]) expect(!nearSprint(j.x, j.z, 8), `trail work on a sprint at ${j.x.toFixed(0)}, ${j.z.toFixed(0)}`);
   // From `back` metres back along the trail: how far past the trunk's line the bike ends (negative: still in front of it).
   const across = (d, speed, input, seconds, back = 8) => {
@@ -4399,7 +4400,7 @@ if (OPEN.includes(MAP_ID)) {
   // More digging: bends flagged for a berm and straights flagged for rollers. A built berm stands up on the outside of
   // its bend and leaves the inside alone; dug rollers pumped (press into each dip, let go over the top) keep more speed than coasted.
   const { BERM_SPOTS, ROLL_SPOTS, buildBerm, digRollers, bermLift, BERMS } = world;
-  expect(BERM_SPOTS.length >= 3 * SNUG && ROLL_SPOTS.length >= 2 * SNUG, `too little to dig: ${BERM_SPOTS.length} berm spots, ${ROLL_SPOTS.length} roller spots`);
+  expect(TINY || BERM_SPOTS.length >= 3 * SNUG && ROLL_SPOTS.length >= 2 * SNUG, `too little to dig: ${BERM_SPOTS.length} berm spots, ${ROLL_SPOTS.length} roller spots`);
   const out = (d, k, far) => { const [x, z] = d.pts[k], [ax, az] = d.pts[k - 1], [bx, bz] = d.pts[k + 1], L = Math.hypot(bx - ax, bz - az) || 1; return [x - (bz - az) / L * d.side * far, z + (bx - ax) / L * d.side * far]; };
   const banks = BERM_SPOTS.map((d, i) => {
     const before = bermLift(...out(d, 3, 1.8));
@@ -4586,7 +4587,7 @@ if (OPEN.includes(MAP_ID)) {
     const L0 = world.GLIDERS[0], T = createThermals((x, z) => ({ height: world.height(x, z), surface: world.surfaceAt(x, z), woods: world.woodsAt(x, z) }), HALF, tr);
     T.start(L0.x, L0.z, L0.out, 1, world.height(L0.x, L0.z) + 2.2);
     const t0 = T.list[0], ahead = t0 && Math.cos(Math.atan2(t0.x - L0.x, t0.z - L0.z) - L0.out);
-    expect(T.list.length >= 4 && t0 && Math.hypot(t0.x - L0.x, t0.z - L0.z) < 520 && ahead > 0.7, `thermals: ${T.list.length} round the ${L0.name}, the first should be a short way ahead`);
+    expect(T.list.length >= (TINY ? 3 : 4) && t0 && Math.hypot(t0.x - L0.x, t0.z - L0.z) < 520 && ahead > 0.7, `thermals: ${T.list.length} round the ${L0.name}, the first should be a short way ahead`);
     const nT = T.list.length;
     Object.assign(t0, { s: 3, r: 80, age: 100, life: 1e9 }); T.list.length = 1;
     const R = GLIDER.trim ** 2 / (9.81 * Math.tan(0.6 * GLIDER.bank)), circ = createGlide(t0.x + R, t0.z, t0.top - 120, 0);
@@ -4646,7 +4647,7 @@ if (OPEN.includes(MAP_ID)) {
     const hs = told(), chart = createFog(world, hs);
     chart.reveal(world.SPAWN.x, world.SPAWN.z, 260);
     const start = chart.share();
-    expect(HF.grounded(hs) && !HF.ready(hs, start) && HF.percent(start) < HF.needed, `the helicopter should not be ready to mend as you set out (${HF.percent(start)}% seen)`);
+    expect(TINY || HF.grounded(hs) && !HF.ready(hs, start) && HF.percent(start) < HF.needed, `the helicopter should not be ready to mend as you set out (${HF.percent(start)}% seen)`);
     for (const p of world.PATHS) if (p.name) for (let i = 0; i < p.pts.length; i += 2) chart.reveal(p.pts[i], p.pts[i + 1]);
     const ridden = chart.share(), [sx, sz] = HF.standBy({ x: P.x - 8 * Math.sin(P.face), z: P.z - 8 * Math.cos(P.face), heading: P.face + Math.PI + 0.5 });
     expect(HF.ready(hs, ridden) && ridden > 1.5 * HF.NEED && Math.abs(createFog(world, hs).share() - ridden) < 1e-9, `the named trails show ${HF.percent(ridden)}% of the island, and the helicopter needs ${HF.needed}%`);
@@ -9609,27 +9610,27 @@ if (!process.env.MAP) { // The 8:15 (docs/train.md): its table holds what its ch
 {
   const T = await import('./src/hobbyTowns.js'), { treeIn } = await import('./src/clearance.js'), bad = [], placed = () => JSON.stringify([world.CAPS, world.STASHES, world.DROP_SPOTS, world.PLATES, world.SIGHTS, world.WORKSHOPS, world.BUILDINGS, PATHS.map(p => p.pts), world.GRINDS.length]), had = placed(), trees = world.TREES.length, H = T.layHobbyTowns(world);
   if (placed() !== had) bad.push('laying them moved something');
-  if (MAP_ID === 'highflange' ? !H.cup || !H.top || !H.chains : Object.keys(H).length) bad.push('they are on the wrong island');
+  if (MAP_ID === 'highflange' ? !H.cup || !H.top || !H.chains : Object.keys(H).join() !== (MAP_ID === 'earthturn' ? 'cup' : '')) bad.push('they are on the wrong island');
   if (H.cup) {
     const was = world.feetAt(null), { cup, top, chains } = H;
     // Along a way at the height of whoever is on it: no step over 4 in, nothing in the way. foot: narrower than a bike is.
     const go = (name, pts, touch = 0) => { let y = pts[0][1], hit = 0, step = 0; for (let i = 0; i + 1 < pts.length; i++) { const [a, b] = [pts[i], pts[i + 1]], n = Math.ceil(Math.hypot(b[0] - a[0], b[2] - a[2]) / 0.1); for (let k = 0; k <= n; k++) { const x = a[0] + (b[0] - a[0]) * k / n, z = a[2] + (b[2] - a[2]) * k / n; world.feetAt(y, x, z); const h = world.height(x, z); step = Math.max(step, Math.abs(h - y)); y = h; if (world.blocked(x, z, 0, y + 0.1)) hit++; } } world.feetAt(null); if (step > 0.1) bad.push(`${name}: a step of ${step.toFixed(2)} m`); if (hit > touch) bad.push(`${name}: something in the way`); if (Math.abs(y - pts.at(-1)[1]) > 0.25) bad.push(`${name}: you end ${(y - pts.at(-1)[1]).toFixed(1)} m off it`); };
     const on = (x, z) => [x, height(x, z), z];
-    chains.ramps.forEach((r, i) => go(`ramp ${i + 1} at Chains`, [on(r.b[0] + r.ux * 3, r.b[2] + r.uz * 3), r.b, r.a, [r.a[0] - r.ux, r.a[1], r.a[2] - r.uz]]));
+    if (chains) chains.ramps.forEach((r, i) => go(`ramp ${i + 1} at Chains`, [on(r.b[0] + r.ux * 3, r.b[2] + r.uz * 3), r.b, r.a, [r.a[0] - r.ux, r.a[1], r.a[2] - r.uz]]));
     const round = (h, a, b) => { const A = Math.atan2(a[0] - h.x, a[2] - h.z), B = Math.atan2(b[0] - h.x, b[2] - h.z), d = Math.atan2(Math.sin(B - A), Math.cos(B - A)); return Array.from({ length: 17 }, (_, i) => [h.x + Math.sin(A + d * i / 16) * 3.15, h.y, h.z + Math.cos(A + d * i / 16) * 3.15]); };
-    go('the loop of bridges', chains.bridges.flatMap((b, i) => [...round(chains.huts[i], chains.bridges.at(i - 1).pts.at(-1), b.pts[0]), ...b.pts]));
-    go('under the dye house', [[chains.stage.x, chains.stage.z], [590, -72.5]].map(([x, z]) => [x, height(x, z, false), z]));
-    for (const q of top.sheds) { const at = (u, v) => on(...q.place(u, v)), x = q.side * (q.hw - 1), z = q.porch / 2 + q.hd, porch = v => { const [a, , b] = at(v, z - 0.7); return [a, q.y, b]; }; go(`the ${q.k} shed's porch`, [at(x, z + 5), at(x, z + 3.4), porch(x), porch(-x)]); }
-    { const w = top.wheel; go('the big wheel', [on(w.x, w.z + 10), on(w.x, w.z + 8.3), [w.x, w.y + w.step, w.z + 2.6]]); if (w.stand.y + 1.7 < w.y + w.hub - 0.5) bad.push('the hub is out of reach'); }
+    if (chains) go('the loop of bridges', chains.bridges.flatMap((b, i) => [...round(chains.huts[i], chains.bridges.at(i - 1).pts.at(-1), b.pts[0]), ...b.pts]));
+    if (chains) go('under the dye house', [[chains.stage.x, chains.stage.z], [590, -72.5]].map(([x, z]) => [x, height(x, z, false), z]));
+    for (const q of top?.sheds ?? []) { const at = (u, v) => on(...q.place(u, v)), x = q.side * (q.hw - 1), z = q.porch / 2 + q.hd, porch = v => { const [a, , b] = at(v, z - 0.7); return [a, q.y, b]; }; go(`the ${q.k} shed's porch`, [at(x, z + 5), at(x, z + 3.4), porch(x), porch(-x)]); }
+    if (top) { const w = top.wheel; go('the big wheel', [on(w.x, w.z + 10), on(w.x, w.z + 8.3), [w.x, w.y + w.step, w.z + 2.6]]); if (w.stand.y + 1.7 < w.y + w.hub - 0.5) bad.push('the hub is out of reach'); }
     { const R = cup.room, s = Math.sin(R.a), c = Math.cos(R.a); go('the room at Big Cup', [[cup.at[0], cup.y, cup.at[1]], [R.x + s * 5, cup.y, R.z + c * 5], [R.x - s * 1.4, cup.y, R.z - c * 1.4]], 2); }
     cup.lanes.forEach((l, i) => go(`lane ${i + 1} at Big Cup`, l.map(q => on(...q))));
     if (cup.ball.y - cup.ball.r - cup.y < 8 || Math.hypot(cup.ball.x - cup.ken.x, cup.ball.z - cup.ken.z) > 0.01) bad.push('the ball is not up on the statue');
     for (const q of [...cup.benches, ...cup.lamps, cup.chair]) if (Math.hypot(q.x - cup.lain.x, q.z - cup.lain.z) < cup.ball.r + 0.9) bad.push('the ball has nowhere to lie');
-    const boxes = [...cup.houses.map(h => ({ x: h.x, z: h.z, s: 0, c: 1, hw: h.r, hd: h.r, y0: cup.y, y1: cup.y + 7 })), ...top.sheds.map(q => ({ x: q.x, z: q.z, s: Math.sin(q.a), c: Math.cos(q.a), hw: q.hw, hd: q.hd, y0: q.y, y1: q.y + 3 })), ...chains.huts.map(h => ({ x: h.x, z: h.z, s: 0, c: 1, hw: h.r, hd: h.r, y0: h.y, y1: h.y + 3 }))];
+    const boxes = [...cup.houses.map(h => ({ x: h.x, z: h.z, s: 0, c: 1, hw: h.r, hd: h.r, y0: cup.y, y1: cup.y + 7 })), ...(top?.sheds ?? []).map(q => ({ x: q.x, z: q.z, s: Math.sin(q.a), c: Math.cos(q.a), hw: q.hw, hd: q.hd, y0: q.y, y1: q.y + 3 })), ...(chains?.huts ?? []).map(h => ({ x: h.x, z: h.z, s: 0, c: 1, hw: h.r, hd: h.r, y0: h.y, y1: h.y + 3 }))];
     for (const b of boxes) if (world.TREES.some(t => Math.abs(t[0] - b.x) < 14 && Math.abs(t[1] - b.z) < 14 && treeIn(t, [b]))) bad.push(`a tree grows through a building at (${b.x.toFixed(0)}, ${b.z.toFixed(0)})`);
-    for (const [n, f] of Object.entries({ ...cup.folk, ...top.folk, ...chains.folk })) if (world.waterAt(f.x, f.z) >= 0) bad.push(`${n} stands in water`);
+    for (const [n, f] of Object.entries({ ...cup.folk, ...top?.folk, ...chains?.folk })) if (world.waterAt(f.x, f.z) >= 0) bad.push(`${n} stands in water`);
     world.feetAt(was);
-    console.log(`\nHobby towns: ${cup.houses.length} houses at Big Cup, ${top.sheds.length} sheds at Topmount, ${chains.huts.length} tree houses and ${chains.bridges.length} bridges at Chains; ${trees - world.TREES.length} trees out of the way`);
+    console.log(`\nHobby towns: ${cup.houses.length} houses at Big Cup, ${top?.sheds.length ?? 0} sheds at Topmount, ${chains?.huts.length ?? 0} tree houses and ${chains?.bridges.length ?? 0} bridges at Chains; ${trees - world.TREES.length} trees out of the way`);
   }
   if (T.liftAt(0) !== 0 || T.liftAt(T.LIFTS.stay + T.LIFTS.go + 1) !== 1 || Array.from({ length: 300 }, (_, i) => Math.abs(T.liftAt(i / 10 + 0.1) - T.liftAt(i / 10))).some(d => d > 0.03)) bad.push('the basket lift jumps');
   if (T.throwWords(5) !== 'One putt' || T.throwWords(605) !== 'Seven drives and a putt' || [5, 40, 90, 700, 1500].some(m => /undefined|NaN|No /.test(T.throwWords(m)))) bad.push(`directions in throws: ${[5, 40, 90, 605, 700, 1500].map(T.throwWords).join('; ')}`);

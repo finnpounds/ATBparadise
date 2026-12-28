@@ -16,14 +16,15 @@ export const hobbyTown = id => HOBBY[id] ?? null;
 export const RAIL = 0.95;
 
 // ---- Big Cup ----
-const CUP = { x: -41, z: -17, r: 11.4, out: 15, house: 3.6 };
+// (Earth Turn, the kendama mode's island, has a Big Cup too, in the middle of it: the same square and people, with four lanes out, the way the stick points.)
+const CUP = { ...(MAP_ID === 'earthturn' ? { x: 0, z: 0 } : { x: -41, z: -17 }), r: 11.4, out: 15, house: 3.6 };
 // Round the square, by the way they lie from its middle: 0 is south, toward the town's ring; the lanes leave between them.
 const CUPS = [
   { k: 'bakery', at: -47, ball: 0xe3b23c, h: 3.25 }, { k: 'turner', at: -143, ball: 0xc8553d, h: 3.2 }, { k: 'depot', at: 143, ball: 0x2f6f8f, h: 3.35 }, { k: 'room', at: 106, ball: 0xf0ece0, h: 3 }, { k: 'paint', at: 47, ball: 0x5d8f5a, h: 3.2 },
 ];
 export const ROOM = { inner: 3.35, outer: 3.6, sides: 14 };                                         // the one you can go into: metres; one of its sides is the door
 export const KEN = { arm: 13.5, unit: 0.0183, axis: 555, seat: 770, ball: 2.93, a: -0.42 };        // the statue (Finn's picture of a paper one, 2026-12-27): how far from the middle, metres to a unit of that picture, the heights of its crosspiece and of the ball's middle in those units, the ball's radius, the way it is turned
-const LANES = [[[-41, -6], [-40.4, 6], [-37.5, 17], [-34.5, 26]], [[-30, -14.6], [-21, -15.4], [-8, -19], [8, -21], [22.5, -19]], [[-51.6, -20], [-62, -27.5], [-72, -34], [-81, -36.6], [-88, -34.6], [-97, -32]]];
+const LANES = MAP_ID === 'earthturn' ? [[[0, 11], [1, 22], [0, 38]], [[11, 2.4], [20, 1.6], [38, 0]], [[-10.6, -3], [-21, -5], [-38, 0]], [[3.4, -10.6], [4.4, -19], [0, -38]]] : [[[-41, -6], [-40.4, 6], [-37.5, 17], [-34.5, 26]], [[-30, -14.6], [-21, -15.4], [-8, -19], [8, -21], [22.5, -19]], [[-51.6, -20], [-62, -27.5], [-72, -34], [-81, -36.6], [-88, -34.6], [-97, -32]]];
 
 // ---- Topmount ----
 const TOP = { wheel: { x: 13, z: -605.6, hub: 3.2, r: 2.3 }, sheds: [
@@ -40,7 +41,7 @@ export const LIFT = { r: 1.12 };                          // the basket that goe
 
 // Laid once, on the finished ground. world: world.js.
 export function layHobbyTowns(world) {
-  if (MAP_ID !== 'highflange' || HOBBY.cup) return HOBBY;
+  if (MAP_ID !== 'highflange' && MAP_ID !== 'earthturn' || HOBBY.cup) return HOBBY;
   const was = world.feetAt(null), bare = (x, z) => world.height(x, z, false), floors = [], clear = [];
   const most = (x, z, r) => { let y = bare(x, z); for (let i = 0; i < 24; i++) for (const k of [0.35, 0.7, 1]) y = Math.max(y, bare(x + Math.sin(i * TAU / 24) * r * k, z + Math.cos(i * TAU / 24) * r * k)); return y; };
   const round = (x, z, r, low, top, foot) => { for (const t of [15, 45, 75]) world.addSolid(x, z, 0, 1, r * Math.cos(deg(t)), r * Math.sin(deg(t)), low, top, foot); };    // three boxes in one circle
@@ -65,7 +66,7 @@ export function layHobbyTowns(world) {
     const benches = []; for (const m of [-1, 1]) for (const s of [-1, 1]) { const x = C[0] + m * 6.3, z = C[1] + 3.6 + s * 1.05; benches.push({ x, z, a: s < 0 ? 0 : Math.PI, y }); world.addSolid(x, z, 0, 1, 0.95, 0.24, 0.5); }      // two and two, facing each other
     const lamps = [20, 86, 128, 164, -20, -65, -100, -166].map(d => off(deg(d), 10.8)).map(([x, z]) => ({ x, z, y })); for (const l of lamps) world.addSolid(l.x, l.z, 0, 1, 0.09, 0.09);
     // Under the arches by the road, west along the lane: level, and you look along the line.
-    const arch = { x: -83.4, z: -39, r: 3.9, look: Math.PI / 2 }; clear.push([-90, -39, -76, -39, 5]);
+    const arch = MAP_ID === 'highflange' ? { x: -83.4, z: -39, r: 3.9, look: Math.PI / 2 } : null; if (arch) clear.push([-90, -39, -76, -39, 5]);
     const bake = houses[0], [bs, bc] = dir(bake.a);
     HOBBY.cup = { id: 'cup', name: 'Big Cup', at: C, y, r: CUP.r, houses, ken, strings, chair, benches, lamps, lanes: LANES, arch, stage: { x: C[0], z: C[1], r: 8, look: 0 }, room: houses.find(h => h.k === 'room'),
       ball: { x: ken.x, z: ken.z, y: ken.y + KEN.seat * KEN.unit, r: KEN.ball }, lain: { x: C[0] + 0.6, z: C[1] - 3.2 },      // the ball on its spike; and where it lies when it has come down
@@ -73,7 +74,7 @@ export function layHobbyTowns(world) {
   }
 
   // Topmount.
-  {
+  if (MAP_ID === 'highflange') {
     const sheds = TOP.sheds.map(q => {
       const [s, c] = dir(q.a), hw = q.w / 2 + 0.9, porch = 1.5, hd = (q.d + porch) / 2, at = (u, v) => [q.x + c * u + s * v, q.z - s * u + c * v], corner = [-1, 1].flatMap(i => [-1, 1].map(j => bare(...at(i * hw, j * hd + porch / 2))));
       const y = Math.max(...corner) + 0.72, mid = at(0, porch / 2), deck = { k: 'hobby', x: mid[0], z: mid[1], s, c, hw, hd, y, fall: 0 }; floors.push(deck);
@@ -94,7 +95,7 @@ export function layHobbyTowns(world) {
   }
 
   // Chains.
-  {
+  if (MAP_ID === 'highflange') {
     const huts = HUTS.map(h => ({ ...h, y: bare(h.x, h.z) + h.up, foot: bare(h.x, h.z), open: [] })), glade = { x: 588.5, z: -83.5, r: 6.5 };
     const toward = (a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz); return [dx / l, dz / l, l]; };
     const bridges = WAYS.map(([i, j]) => {
@@ -127,7 +128,7 @@ export function layHobbyTowns(world) {
 }
 
 // The lanes and ways as the ground is drawn with them (groundlook.js), beside the footpaths.
-export const hobbyWays = () => HOBBY.cup ? [...HOBBY.cup.lanes.map(l => ({ surface: 'gravel', half: 1.5, pts: l.flat() })), { surface: 'dirt', half: 1.2, pts: HOBBY.chains.way.flat() }] : [];
+export const hobbyWays = () => HOBBY.cup ? [...HOBBY.cup.lanes.map(l => ({ surface: 'gravel', half: 1.5, pts: l.flat() })), ...(HOBBY.chains ? [{ surface: 'dirt', half: 1.2, pts: HOBBY.chains.way.flat() }] : [])] : [];
 
 // ---- What goes, with nothing drawn ----
 // The basket lift: so long at the bottom, up, so long at the top, down. t: seconds into the round. Returns 0 (bottom) to 1 (top).

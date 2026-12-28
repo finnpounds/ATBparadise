@@ -59,7 +59,8 @@ const WAS = {
   fellsisland: [-1.2897, 0.399], highland: [-0.399, -1.2897], redwood: [-1.2897, -0.399], volcano: [1.2897, -0.399], strade: [-0.7071, 0.7071], wheelhouse: [0.6299, 1.1941],
   fattire: [0.7071, 0.7071], homespoke: [1.1941, 0.6299], harvard: [0.399, 1.2897], dropout: [0.7071, -0.7071], highflange: [-0.6299, 1.1941],
 };
-const place = id => (SECOND ? WAS : LAY)[id];
+const OFF = [7.2, 3.4];                       // where an island that is on no chart lies (Earth Turn, the kendama mode's): out east, so that the rest are where its sun goes down
+const place = id => (SECOND ? WAS : LAY)[id] ?? OFF;
 // Each island's look from the sea: radius m, height m, colour, and its outline (r 0 at the middle to 1 at the shore, a the bearing).
 const dome = r => (1 - r * r) ** 1.5;
 const FACES = {
