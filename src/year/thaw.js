@@ -38,11 +38,11 @@ export function steps(D) {
   // Every lamp in the town, out (lamps.js). The same ones are lit in the water.
   const hang = () => { const houses = []; S.scene.traverse(o => { if (o.isMesh && !o.isSkinnedMesh && !o.isInstancedMesh && (o.parent?.name === 'lastchair' && !o.name || o.userData.stations)) houses.push(o); }); return lamps(S, { bounds: BOUNDS, level: LEVEL, way: D.spread(ROUTE), meshes: houses }); };
   // The water, and the evening in it (flood.js).
-  function flood({ hour, sky = 'grey', lit = 3.6, up = 0.45, glow: hue = 0xffac5c, tint = [0.09, 0.11, 0.26] }) {
+  function flood({ hour, sky = 'grey', lit = 3.6, up = 0.45, glow: hue = 0xffbe68, tint = [0.09, 0.11, 0.26] }) {
     town()?.show(false); town()?.fire(false); D.stopped = new Set(LIFTS.map(l => l.name)); S.later(() => { town()?.light(); town()?.fire(); town()?.show(true); D.stopped = new Set(); });
-    const lights = hang(), near = lights.middles; let fires = []; const warm = new THREE.Color(hue), ground = new THREE.Color(), hemi = S.scene.children.find(o => o.isHemisphereLight);
+    const lights = hang(), near = lights.middles; let fires = []; const flame = new THREE.Vector3(), HUE = LIGHT.wlFireHue.value; const warm = new THREE.Color(hue), ground = new THREE.Color(), hemi = S.scene.children.find(o => o.isHemisphereLight);
     const A = sheet(D, { bounds: BOUNDS, level: LEVEL, month: BARE, hour, sky, air: [0.013, 0.011, 0.02, 0.95], lit, brim: 0.6, tint, turn: k => {
-      town()?.light(k); if (k) { fires = LIGHT.wlFire.value.map(v => v.toArray()); const c = D.camera.position; near.sort((p, q) => Math.hypot(p[0] - c.x, p[2] - c.z) - Math.hypot(q[0] - c.x, q[2] - c.z)); setFires(near.slice(0, 3).map(([x, y, z]) => [x, y, z, 5 * k])); ground.copy(hemi.groundColor); hemi.groundColor.lerp(warm, k); } else { hemi.groundColor.copy(ground); setFires(fires); } lights.show(k); } });
+      town()?.light(k); if (k) { fires = LIGHT.wlFire.value.map(v => v.toArray()); const c = D.camera.position; near.sort((p, q) => Math.hypot(p[0] - c.x, p[2] - c.z) - Math.hypot(q[0] - c.x, q[2] - c.z)); setFires(near.slice(0, 3).map(([x, y, z]) => [x, y, z, 5 * k])); flame.copy(HUE); HUE.set(1, 0.6, 0.2); ground.copy(hemi.groundColor); hemi.groundColor.lerp(warm, k); } else { hemi.groundColor.copy(ground); setFires(fires); HUE.copy(flame); } lights.show(k); } });
     // With every lamp out, what there is to see by comes up out of the water.
     const glow = S.add(new THREE.HemisphereLight(0x39456e, 0xffa65c, 0)); S.par((function* () { for (;;) { glow.intensity = up * (0.25 + 0.75 * A.k); yield; } })()); return A;
   }
@@ -64,7 +64,7 @@ export function steps(D) {
 
   // ---- Out on it. Nobody rides under you, and then somebody does. She leads; you keep to her. ----
   function* out() {
-    const A = flood({ hour: 21.6, sky: 'rain', lit: 5 }); party(A); const W = D.cyclist(SOMEBODY, BIKE), way = D.spread(ROUTE); only(W); W.g.visible = false; const [sx, sz] = ROUTE[0], face0 = Math.atan2(ROUTE[1][0] - sx, ROUTE[1][1] - sz);
+    const A = flood({ hour: 21.6, sky: 'rain', lit: 4 }); party(A); const W = D.cyclist(SOMEBODY, BIKE), way = D.spread(ROUTE); only(W); W.g.visible = false; const [sx, sz] = ROUTE[0], face0 = Math.atan2(ROUTE[1][0] - sx, ROUTE[1][1] - sz);
     D.place(sx - 6, sz - 0.4, face0); D.show('none');
     { const eye = V(33, LEVEL + 1.5, -444), to = V(62, LEVEL + 0.7, -425); S.wide(true); S.dark = 1; S.par(S.fade(0, 1.6)); S.par(S.shot([eye, to, 46], [eye.clone().lerp(to, 0.12), to, 44], 7)); yield* S.wait(5.6); yield* S.fade(1, 0.4); S.wide(false); }
     D.show('ride'); S.par(S.fade(0, 0.8));

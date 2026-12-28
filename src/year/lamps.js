@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { MIRROR } from '../looks.js';
 
-const CELL = 0.25, HIGH = 1.9, APART = 0.62, HUES = [0xffb45a, 0xff8a4a, 0xffd98a, 0xff6f61, 0xffc46b], PAPER = [0x8d7f6a, 0x86705f, 0x938870, 0x865f58, 0x8f806a];
+const CELL = 0.25, HIGH = 1.9, APART = 1.7, YELLOW = 0xffc65c, PAPER = 0xa3926a;
 
 // How high the roofs are over a stretch of ground: { at(x, z) } gives the top there, or null.
 function roofs(meshes, [x0, x1, z0, z1], floor) {
@@ -46,7 +46,7 @@ function eaves(R) {
   return out;
 }
 // The lift stations' windows are only a color on their huts (lifts.js, 0x2a3440): the same glass again, to be lit.
-const WHITE = new THREE.Color(1, 1, 1), GLASS = new THREE.Color(0x2a3440);
+const LIT = new THREE.Color(YELLOW), GLASS = new THREE.Color(0x2a3440);
 function glass(meshes, [x0, x1, z0, z1]) {
   const out = [], v = new THREE.Vector3();
   for (const m of meshes) {
@@ -65,25 +65,25 @@ export function lamps(S, { bounds, level, way, meshes, trees = [] }) {
   const end = (x, z, nx, nz) => { for (let r = 3; r < 9; r += 0.25) { const h = R.at(x + nx * r, z + nz * r); if (h !== null && h > level + 2.6) return [x + nx * r, Math.min(h, level + 5.4), z + nz * r]; } for (let r = 4.4; r > 3; r -= 0.35) if (clear(x + nx * r, z + nz * r, 2.6)) { posts.push([x + nx * r, z + nz * r]); return [x + nx * r, level + 4.7, z + nz * r]; } return null; };
   let gone = 99;
   for (let i = 1; i < way.length - 1; i++) {
-    gone += Math.hypot(way[i][0] - way[i - 1][0], way[i][1] - way[i - 1][1]); if (gone < 5.5 || tied.some(p => Math.hypot(p[0] - way[i][0], p[1] - way[i][1]) < 5)) continue;
+    gone += Math.hypot(way[i][0] - way[i - 1][0], way[i][1] - way[i - 1][1]); if (gone < 12 || tied.some(p => Math.hypot(p[0] - way[i][0], p[1] - way[i][1]) < 10)) continue;
     const [ax, az] = way[i - 1], [cx, cz] = way[i + 1], l = Math.hypot(cx - ax, cz - az) || 1, nx = (cz - az) / l, nz = -(cx - ax) / l, had = posts.length, a = end(...way[i], nx, nz), b = a && end(...way[i], -nx, -nz); if (!b) { posts.length = had; continue; }
-    gone = 0; tied.push(way[i]); const long = Math.hypot(b[0] - a[0], b[2] - a[2]), n = Math.max(4, Math.round(long / 1.15)), sag = Math.min(1.1, long * 0.09); let was = a;
-    for (let j = 1; j <= n; j++) { const u = j / n, p = [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u - sag * 4 * u * (1 - u), a[2] + (b[2] - a[2]) * u]; wire.push(was, p); was = p; if (j < n) { const s = 0.17 + 0.17 * ((j * 7 + i * 3) % 5) / 4; paper.push([p[0], p[1] - s, p[2], s, (j * 3 + i) % 5]); } }
+    gone = 0; tied.push(way[i]); const long = Math.hypot(b[0] - a[0], b[2] - a[2]), n = long > 7.5 ? 4 : 3, sag = Math.min(1.1, long * 0.09); let was = a;
+    for (let j = 1; j <= n * 3; j++) { const u = j / (n * 3), p = [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u - sag * 4 * u * (1 - u), a[2] + (b[2] - a[2]) * u]; wire.push(was, p); was = p; if (j % 3 === 0 && j < n * 3) { const s = j === 3 * Math.round(n / 2) ? 0.34 : 0.27; paper.push([p[0], p[1] - s, p[2], s]); } }
   }
-  const group = S.add(new THREE.Group()), M = new THREE.Matrix4(), q0 = new THREE.Quaternion(), C = new THREE.Color(), P = new THREE.Vector3(), s3 = new THREE.Vector3(), add = o => { o.frustumCulled = false; group.add(o); return o; };
+  const group = S.add(new THREE.Group()), M = new THREE.Matrix4(), q0 = new THREE.Quaternion(), P = new THREE.Vector3(), s3 = new THREE.Vector3(), add = o => { o.frustumCulled = false; group.add(o); return o; };
   group.layers.enable(MIRROR); for (const m of meshes) { let o = m; while (o.parent && o.parent !== S.scene) o = o.parent; if (!o.layers.isEnabled(MIRROR)) { o.layers.enable(MIRROR); S.later(() => o.layers.disable(MIRROR)); } }      // (the lift stations are not in puddles anywhere else)
   const many = (geo, mat, list, put) => { const m = new THREE.InstancedMesh(geo, mat, Math.max(1, list.length)); m.count = list.length; list.forEach((o, i) => put(m, i, o)); return m; }, at = (m, i, x, y, z, s) => m.setMatrixAt(i, M.compose(P.set(x, y, z), q0, s3.setScalar(s)));
-  const bead = new THREE.IcosahedronGeometry(1, 0), ball = new THREE.SphereGeometry(1, 10, 7).scale(1, 0.86, 1), hue = (o, i) => HUES[(i * 7 + Math.round(o[0])) % 13 ? 2 : 3];
+  const bead = new THREE.IcosahedronGeometry(1, 0), ball = new THREE.SphereGeometry(1, 10, 7).scale(1, 0.86, 1);
   if (posts.length) add(many(new THREE.BoxGeometry(0.07, 5, 0.07).translate(0, 2.4, 0), new THREE.MeshLambertMaterial({ color: 0x6f4f34 }), posts, (m, i, [x, z]) => at(m, i, x, level - 0.1, z, 1)));
   add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(wire.map(p => new THREE.Vector3(...p))), new THREE.LineBasicMaterial({ color: 0x15161c })));
   // Out: glass and paper, by whatever light there is.
-  const off = [add(many(bead, new THREE.MeshLambertMaterial({ color: 0x9a917d }), bulbs, (m, i, o) => at(m, i, ...o, 0.075))), add(many(ball, new THREE.MeshLambertMaterial(), paper, (m, i, [x, y, z, s, c]) => { at(m, i, x, y, z, s); m.setColorAt(i, C.setHex(PAPER[c])); }))];
+  const off = [add(many(bead, new THREE.MeshLambertMaterial({ color: 0x9a917d }), bulbs, (m, i, o) => at(m, i, ...o, 0.075))), add(many(ball, new THREE.MeshLambertMaterial({ color: PAPER }), paper, (m, i, [x, y, z, s]) => at(m, i, x, y, z, s)))];
   // Burning: the same, in the same places.
   const on = (() => {
-    const g = new THREE.Group(), a = many(bead, new THREE.MeshBasicMaterial({ fog: false }), bulbs, (m, i, o) => { at(m, i, ...o, 0.09); m.setColorAt(i, C.setHex(hue(o, i))); }), b = many(ball, new THREE.MeshBasicMaterial({ fog: false }), paper, (m, i, [x, y, z, s, c]) => { at(m, i, x, y, z, s); m.setColorAt(i, C.setHex(HUES[c])); });
-    const halo = (list, size, k) => { const geo = new THREE.BufferGeometry().setFromPoints(list.map(o => new THREE.Vector3(o[0], o[1], o[2]))), col = new Float32Array(list.length * 3); list.forEach((o, i) => C.setHex(o.length > 3 ? HUES[o[4]] : hue(o, i)).toArray(col, i * 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); const p = new THREE.Points(geo, new THREE.PointsMaterial({ size, map: soft(), vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); p.userData.k = k; return p; };
-    const panes = glass(meshes, bounds); panes.userData.hue = new THREE.Color(0xffc56a); g.add(a, b, panes, halo(bulbs, 1.7, 0.9), halo(paper, 4.6, 0.8)); for (const o of g.children) o.frustumCulled = false; group.add(g); return g;
+    const g = new THREE.Group(), a = many(bead, new THREE.MeshBasicMaterial({ fog: false }), bulbs, (m, i, o) => at(m, i, ...o, 0.1)), b = many(ball, new THREE.MeshBasicMaterial({ fog: false }), paper, (m, i, [x, y, z, s]) => at(m, i, x, y, z, s));
+    const halo = (list, size, k) => { const geo = new THREE.BufferGeometry().setFromPoints(list.map(o => new THREE.Vector3(o[0], o[1], o[2]))); const p = new THREE.Points(geo, new THREE.PointsMaterial({ size, map: soft(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); p.userData.k = k; return p; };
+    const panes = glass(meshes, bounds); g.add(a, b, panes, halo(bulbs, 1.7, 0.9), halo(paper, 4.6, 0.8)); for (const o of g.children) o.frustumCulled = false; group.add(g); return g;
   })();
   // One set to look at, whichever is wanted: the water's picture has its own while it is drawn.
-  const middles = tied.map(([x, z]) => [x, level + 3.4, z]), L = { middles, bulbs, paper, posts, group, k: 0, show(k) { on.visible = k > 0.01; for (const o of on.children) { if (o.isPoints) o.material.opacity = o.userData.k * k; else o.material.color.copy(o.userData.hue ?? WHITE).multiplyScalar(k); } for (const o of off) o.visible = k < 0.5; }, light(k) { L.k = k; L.show(k); } }; L.light(0); return L;
+  const middles = tied.map(([x, z]) => [x, level + 3.4, z]), L = { middles, bulbs, paper, posts, group, k: 0, show(k) { on.visible = k > 0.01; for (const o of on.children) { if (o.isPoints) { o.material.opacity = o.userData.k * k; o.material.color.copy(LIT); } else o.material.color.copy(LIT).multiplyScalar(k); } for (const o of off) o.visible = k < 0.5; }, light(k) { L.k = k; L.show(k); } }; L.light(0); return L;
 }
