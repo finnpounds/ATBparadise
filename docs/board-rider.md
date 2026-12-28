@@ -81,7 +81,8 @@ The board itself is in [longboard](longboard.md).
 
 ## Arms that swing
 
-- Finn, of the film of the pushes above (2026-12-28): "better, make the arms better". Read as every move in it, the longboard push first. Not yet judged.
+- Finn, of the film of the pushes above (2026-12-28): "better, make the arms better". Read as every move in it, the longboard push first.
+  On the film of these arms, the same day: "it all looks great". Seen on film, not yet ridden.
 - **What was wrong.** A stance said where each hand was, as a point in the air, and the arm folded to reach it; between two stances the hand went in a straight line. So the elbows sat at right angles
   as if carrying a tray, both hands were up like goalposts in an ollie, and a swing bent in the middle and stopped at every key pose.
 - **Now** an arm that holds on to nothing is said as two directions, upper arm and forearm (`arms` in `S`, boardlook.js), so it turns round its shoulder. The tuck, a hand down, the tracked slides and a hand signal still go to a point.
