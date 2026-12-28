@@ -21,13 +21,27 @@ export function makeBrewKit(parent) {
   const paint = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   const add = (parts, to, m = paint) => { const q = new THREE.Mesh(merge(parts), m); q.castShadow = true; to.add(q); return q; };
   const group = () => { const g = new THREE.Group(); parent.add(g); return g; };
-  add([[cyl(0.09, 0.1, 0.1, 10), 0x888c90, 0, 0.05]], parent);
+  // The stove itself, one for each kind there is (fireside.js STOVES), all with their tops at BURNER; made when it is first set out.
+  const RING = n => [...Array(n)].map((_, i) => i / n * Math.PI * 2), burners = {}, STOVE = {
+    gas: () => [[cyl(0.09, 0.1, 0.1, 10), 0x888c90, 0, 0.05]],
+    can: () => [[cyl(0.033, 0.03, 0.045, 14), 0xc62828, 0, 0.0225], [cyl(0.026, 0.033, 0.01, 14), 0xc9ced6, 0, 0.05], ...RING(3).flatMap(a => [[box(0.004, 0.1, 0.012).rotateY(a), 0x6b7078, 0.06 * Math.sin(a), 0.05, 0.06 * Math.cos(a)], [box(0.004, 0.004, 0.07).rotateY(a), 0x6b7078, 0.036 * Math.sin(a), 0.1, 0.036 * Math.cos(a)]])],
+    twig: () => [[cyl(0.062, 0.075, 0.098, 14, true), 0x5b5f64, 0, 0.049], [cyl(0.058, 0.07, 0.02, 14), 0x2b2622, 0, 0.012], ...RING(5).map(a => [box(0.022, 0.03, 0.003).rotateY(a), 0x1b1c1f, 0.071 * Math.sin(a), 0.03, 0.071 * Math.cos(a)]), ...RING(3).map(a => [box(0.004, 0.012, 0.05).rotateY(a), 0x8d9399, 0.045 * Math.sin(a), 0.099, 0.045 * Math.cos(a)]),
+      ...[0.4, 1.9, 3.8].map((a, i) => [cyl(0.004, 0.006, 0.13, 5).rotateX(Math.PI / 2 - 0.45).rotateY(a), i % 2 ? 0x6b4a2f : 0x59402a, 0.085 * Math.sin(a), 0.045, 0.085 * Math.cos(a)])],
+    white: () => [[cyl(0.018, 0.018, 0.045, 12), 0xb98a35, 0, 0.045], [cyl(0.034, 0.02, 0.016, 14), 0x4b4f55, 0, 0.074], ...RING(3).flatMap(a => [[box(0.005, 0.005, 0.1).rotateY(a), 0x8d9399, 0.05 * Math.sin(a), 0.1, 0.05 * Math.cos(a)], [box(0.005, 0.1, 0.005), 0x8d9399, 0.1 * Math.sin(a), 0.05, 0.1 * Math.cos(a)]]),
+      [cyl(0.034, 0.034, 0.15, 14), 0xa3261f, -0.2, 0.075, 0.02], [cyl(0.014, 0.03, 0.02, 12), 0xc9ced6, -0.2, 0.16, 0.02], [cyl(0.003, 0.003, 0.15, 6).rotateZ(Math.PI / 2), 0xb98a35, -0.1, 0.1, 0.01]],
+  };
   const pot = add([[turned([[0.0001, 0], [0.078, 0], [0.08, 0.005], [0.08, 0.125], [0.0001, 0.125]], 16), 0x5b6066], [box(0.012, 0.008, 0.11), BLACK, 0, 0.1, -0.13]], parent);
   // A moka pot: eight-sided, waisted, a black handle and a knob on its lid.
   const moka = add([[facets(turned([[0.0001, 0], [0.055, 0], [0.057, 0.006], [0.046, 0.07], [0.044, 0.078]], 8)), STEEL], [cyl(0.0475, 0.0475, 0.012, 16), shade(STEEL, 0.75), 0, 0.079],
     [facets(turned([[0.043, 0.085], [0.058, 0.158], [0.0001, 0.176]], 8)), STEEL], [new THREE.ConeGeometry(0.02, 0.045, 3).rotateX(Math.PI).rotateY(Math.PI / 2), STEEL, 0.053, 0.14],
     [cyl(0.006, 0.009, 0.02, 8), BLACK, 0, 0.184], [box(0.05, 0.014, 0.016), BLACK, -0.075, 0.152], [box(0.014, 0.075, 0.016).rotateZ(0.12), BLACK, -0.099, 0.115]], parent);
   pot.position.y = moka.position.y = BURNER;
+  // The skillet and the stew pot (fireside.js PANS), and what is in them.
+  let pans = null;
+  const panKit = () => pans ??= {
+    skillet: add([[turned([[0.0001, 0], [0.085, 0], [0.105, 0.032], [0.101, 0.032], [0.082, 0.006], [0.0001, 0.006]], 20), 0x26282b], [box(0.024, 0.012, 0.13), 0x26282b, 0, 0.026, -0.165], [new THREE.SphereGeometry(1, 10, 6).scale(0.026, 0.012, 0.066), 0xc98a3c, 0.01, 0.015, 0], [new THREE.ConeGeometry(0.02, 0.035, 4).rotateX(Math.PI / 2).scale(1, 0.4, 1), 0xb87a30, 0.01, 0.014, -0.078]], parent),
+    stew: add([[turned([[0.0001, 0], [0.115, 0], [0.12, 0.008], [0.12, 0.13], [0.128, 0.134], [0.116, 0.134], [0.114, 0.01], [0.0001, 0.01]], 22), 0x2c4a63], [cyl(0.115, 0.115, 0.003, 20), 0x9a5a2c, 0, 0.1], ...RING(5).map((a, i) => [new THREE.SphereGeometry(0.014, 6, 5).scale(1, 0.5, 1), [0xd9782e, 0xe8cf8f, 0x6fa84a][i % 3], 0.06 * Math.sin(a), 0.101, 0.06 * Math.cos(a)]), ...[-1, 1].map(s => [new THREE.TorusGeometry(0.022, 0.006, 6, 10).rotateX(Math.PI / 2), 0x2c4a63, s * 0.135, 0.105])], parent),
+  };
   // The kettle, its thin spout to your left and its handle to your right.
   const spout = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(0.055, 0.022, 0), V(0.095, 0.03, 0), V(0.105, 0.085, 0), V(0.125, 0.118, 0), V(0.148, 0.116, 0)]), 14, 0.006, 7);
   const loop = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(-0.045, 0.1, 0), V(-0.095, 0.112, 0), V(-0.118, 0.085, 0), V(-0.112, 0.03, 0)]), 10, 0.008, 7);
@@ -83,11 +97,15 @@ export function makeBrewKit(parent) {
   const fillMug = left => dressProp(mug, 'coffee', kit.mug, left);
 
   const kit = {
+    pan: null,                                                       // what a meal is in: 'skillet', 'stew', or the pot
+    // Which stove stands there; null: none, a pan stood in the fire.
+    burner(id = 'gas') { if (id) { id = STOVE[id] ? id : 'gas'; burners[id] ??= add(STOVE[id](), parent); } for (const k in burners) burners[k].visible = k === id; },
     mug: 'stove',                                                    // which mug is brewed into (handheld.js kindOf)
     // What stands on the stove and by it: a brewer (BREWERS), or a meal in the pot.
     show(what = 'coffee') {
       const by = what === 'aeropress' || what === 'pourover';
-      pot.visible = !BREWERS[what]; moka.visible = what === 'coffee'; kettle.visible = place.visible = by;
+      const pan = !BREWERS[what] && kit.pan; if (pan) panKit(); if (pans) for (const k in pans) { pans[k].visible = k === pan; pans[k].position.y = BURNER; }
+      pot.visible = !BREWERS[what] && !pan; moka.visible = what === 'coffee'; kettle.visible = place.visible = by;
       press.visible = plunger.visible = what === 'aeropress'; cone.visible = what === 'pourover'; paddle.visible = stream.visible = false;
       mug.visible = true; top.position.y = ROUND;
       out[1].w = out[-1].w = out.lean = 0; out.pouring = out.pressing = false; out.hot.set(0, 0.25, 0);
@@ -159,5 +177,6 @@ export function makeBrewKit(parent) {
     out,
   };
   kit.show();
+  kit.burner();
   return kit;
 }

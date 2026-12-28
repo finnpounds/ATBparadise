@@ -3,6 +3,7 @@
 // (activities.js, mode.pitch): frame(dt, aim) has the buttons while it is on. Every piece is one mesh and one draw call; a lantern has a flame
 // and its pool of light besides. The shapes are ours.
 import * as THREE from '../vendor/three.module.js';
+import { LAMPS } from './fireside.js';
 import { LOOKS, PIECES, at, done, faceFire, fits, kinds, left, lie, look, lookOf, nameOf, nextUp, progress, putDown, seatsOf, standing, stepsOf, strike, takeUp } from './pitch.js';
 import { camp, CHAIRS } from './camp.js';
 import { shown as forFriends } from './showing.js';
@@ -41,6 +42,8 @@ class Shape {
     return g;
   }
 }
+// Where the string lights' cord is, u of the way along it, and its nine bulbs.
+const stringAt = u => [-1.31 + 2.62 * u, 2.22 - 0.34 * 4 * u * (1 - u), 0], BULBS = Array.from({ length: 9 }, (_, i) => (i + 1) / 10);
 const GOLD = 0xd8a03c, CREAM = 0xe2dcc8, RUST = 0xb4532a, SHEET = 0x4b4a44, DARK = 0x2b2620, POLE = 0xb9bec4, PEG = 0xd8dde2, CORD = 0xe6dfcf, OLIVE = 0x77805c, BARK = 0x6b4a2f, PAD = 0x3b5b7a;
 // A stake at (x, z): up out of the ground a hand's breadth till it is pushed in (in: 0 to 1), leaning away from the tent.
 function peg(K, x, z, pushed, there) {
@@ -117,6 +120,26 @@ const DRAW = {
     for (let i = 0; i < 4; i++) { const a = i * 1.571 + 0.785; K.rod([Math.sin(a) * 0.062, 0.05, Math.cos(a) * 0.062], [Math.sin(a) * 0.058, 0.17, Math.cos(a) * 0.058], 0.006, 0x24382f, 3); }
     for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI, b = (i + 1) / 6 * Math.PI; K.rod([Math.cos(a) * 0.07, 0.19 + Math.sin(a) * 0.13, 0], [Math.cos(b) * 0.07, 0.19 + Math.sin(b) * 0.13, 0], 0.005, 0x9aa0a6, 3); }
   },
+  candle(K) {                                      // a slim brass tube with three windows and a small hood
+    K.rod([0, 0, 0], [0, 0.045, 0], 0.036, 0xb98a35, 9, 0.036, true); K.rod([0, 0.045, 0], [0, 0.125, 0], 0.03, 0xf2dfae, 9, 0.03); K.rod([0, 0.125, 0], [0, 0.15, 0], 0.04, 0xb98a35, 9, 0.018, true);
+    for (let i = 0; i < 3; i++) { const a = i * 2.094; K.rod([Math.sin(a) * 0.036, 0.04, Math.cos(a) * 0.036], [Math.sin(a) * 0.036, 0.13, Math.cos(a) * 0.036], 0.004, 0x9a7029, 3); }
+    for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI, b = (i + 1) / 5 * Math.PI; K.rod([Math.cos(a) * 0.03, 0.145 + Math.sin(a) * 0.05, 0], [Math.cos(b) * 0.03, 0.145 + Math.sin(b) * 0.05, 0], 0.003, 0xb98a35, 3); }
+  },
+  gaslamp(K, v) {                                  // a red tank with its pump, tall glass, a wide enamel hood; the pump goes in and out as you pump it
+    const out = v.pump > 0 && v.pump < 3 ? 0.05 * Math.abs(Math.sin(v.pump * Math.PI)) : 0;
+    K.rod([0, 0, 0], [0, 0.09, 0], 0.09, 0xa3261f, 12, 0.085, true); K.rod([0, 0.09, 0], [0, 0.12, 0], 0.05, 0xb9bec4, 10, 0.055, true); K.rod([0.07, 0.07, 0.03], [0.105 + out, 0.085 + out * 0.4, 0.045], 0.011, 0xd8dde2, 6, 0.011, true);
+    K.rod([0, 0.12, 0], [0, 0.27, 0], 0.055, 0xf7f1dc, 12, 0.055); K.rod([0, 0.27, 0], [0, 0.3, 0], 0.105, 0x2c5a45, 12, 0.06, true); K.rod([0, 0.3, 0], [0, 0.325, 0], 0.03, 0xb9bec4, 8, 0.02, true);
+    for (let i = 0; i < 4; i++) { const a = i * 1.571; K.rod([Math.sin(a) * 0.06, 0.12, Math.cos(a) * 0.06], [Math.sin(a) * 0.06, 0.275, Math.cos(a) * 0.06], 0.004, 0x8d9399, 3); }
+    for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI, b = (i + 1) / 7 * Math.PI; K.rod([Math.cos(a) * 0.1, 0.28 + Math.sin(a) * 0.13, 0], [Math.cos(b) * 0.1, 0.28 + Math.sin(b) * 0.13, 0], 0.004, 0x8d9399, 3); }
+  },
+  string(K, v) {                                   // two peeled poles and the cord between them, let out from the first
+    const up = i => soft(v.poles - i), out = soft(v.hang);
+    for (const i of [0, 1]) { const s = i ? 1 : -1, u = up(i); if (u > 0) { K.rod([s * 1.25, -0.05, 0], [s * 1.31, 0.3 + 1.95 * u, 0], 0.022, 0xa98757, 6, 0.015, 0xd9c29a); } }
+    if (v.hang <= 0) return;
+    const n = 18, p = i => stringAt(i / n * out);
+    for (let i = 0; i < n; i++) K.rod(p(i), p(i + 1), 0.005, 0x24282b, 3);
+    BULBS.forEach(u => { if (u <= out) { const [x, y, z] = stringAt(u); K.rod([x, y - 0.035, z], [x, y, z], 0.011, 0x24282b, 5); } });
+  },
   chair(K, v, state) {                             // folded into a stick, then snapped open
     const C = CHAIRS[camp(state).chair] ?? CHAIRS.helinox, u = soft(v.open), h = mix(0.55, C.seat, u), w = mix(0.05, 0.24, u), d = mix(0.05, 0.2, u), low = C.seat < 0.12;
     if (low) { K.box(0, 0.012, 0, 2 * w, 0.045, 0.42 * mix(0.3, 1, u), C.color); K.quad([-w, 0.05, -0.2], [w, 0.05, -0.2], [w, 0.05 + 0.45 * u, -0.2 - 0.14 * u], [-w, 0.05 + 0.45 * u, -0.2 - 0.14 * u], C.color); return; }
@@ -159,16 +182,25 @@ export function createPitching(kit) {
     mesh.castShadow = l !== 'blanket' && l !== 'leaves'; mesh.receiveShadow = l !== 'tent' && l !== 'tarp';
     setOn(mesh, l, p.x, p.z, p.a); scene.add(forFriends(mesh));
     const T = { p, l, mesh, t: p.n, was: p.n };
-    if (p.k === 'lantern') T.lit = glowOf(mesh);
+    if (p.k === 'lantern' || p.k === 'string') T.lit = glowOf(mesh, l);
     things.push(T);
     return T;
   }
   function drop(T) { const i = things.indexOf(T); if (i >= 0) things.splice(i, 1); scene.remove(T.mesh); T.mesh.geometry.dispose(); }
   // A lantern's flame, and the gold it lays on the ground round it by night.
-  const flameGeo = new THREE.OctahedronGeometry(0.026).scale(1, 1.9, 1), flameMat = new THREE.MeshBasicMaterial({ color: 0xffc35a });
+  // It shows as the whole glass alight, a sleeve just over it (until 2026-12-28 a flame inside, which the glass hid).
+  const bulbMat = new THREE.MeshBasicMaterial({ color: 0xffc35a });
+  const GLASS = { lantern: [0.0515, 0.0435, 0.05, 0.17, 0xffcf7e], candle: [0.0315, 0.0315, 0.045, 0.125, 0xffbe62], gaslamp: [0.0565, 0.0565, 0.121, 0.269, 0xfff1cf] }, glass = {};
+  const glassOf = l => glass[l] ??= (() => { const [a, b, lo, hi, c] = GLASS[l]; return [new THREE.CylinderGeometry(a, b, hi - lo, 12, 1, true).translate(0, (lo + hi) / 2, 0), new THREE.MeshBasicMaterial({ color: c })]; })();
   const poolGeo = (() => { const g = new THREE.BufferGeometry(), P = [], C = []; const R = [[0, 1], [0.35, 0.55], [0.9, 0.18], [1.9, 0]]; for (let i = 0; i < 24; i++) for (let r = 0; r < 3; r++) { const [a, b] = [i / 24 * 6.2832, (i + 1) / 24 * 6.2832], v = (q, k) => { P.push(Math.sin(q) * R[k][0], 0, Math.cos(q) * R[k][0]); C.push(R[k][1], R[k][1] * 0.42, R[k][1] * 0.09); }; v(a, r); v(a, r + 1); v(b, r + 1); v(a, r); v(b, r + 1); v(b, r); } g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); return g; })();
   const poolMat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
-  function glowOf(mesh) { const f = new THREE.Mesh(flameGeo, flameMat), g = new THREE.Mesh(poolGeo, poolMat); f.position.y = 0.105; g.position.y = 0.035; mesh.add(f, g); return { f, g }; }
+  let bulbGeo = null;                               // all nine as one, made when somebody hangs some
+  const bulbsOf = () => bulbGeo ??= (() => { const P = []; for (const u of BULBS) { const g = new THREE.OctahedronGeometry(0.034, 1).translate(...stringAt(u)).translate(0, -0.06, 0); P.push(...g.attributes.position.array); g.dispose(); } return new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); })();
+  function glowOf(mesh, l) {
+    const f = l === 'string' ? new THREE.Mesh(bulbsOf(), bulbMat) : new THREE.Mesh(...glassOf(l)), g = new THREE.Mesh(poolGeo, poolMat);
+    g.position.y = 0.035; g.scale.set(...(l === 'string' ? [1.5, 1, 0.9] : [LAMPS[l].reach, 1, LAMPS[l].reach]));
+    mesh.add(f, g); return { f, g, still: l === 'string' || l === 'gaslamp', up: l === 'string' ? 1.9 : 0.3, k: l === 'string' ? 0.34 : 0.2 * LAMPS[l].reach };
+  }
   const pieces = () => things.filter(T => !T.out).map(T => T.p);
   for (const p of standing(state, map)?.pieces ?? []) add(p);
 
@@ -292,7 +324,7 @@ export function createPitching(kit) {
     if (none) { S.why = S.k === PACK ? '' : 'none'; return; }
     const l = S.carry?.s ?? lookOf(S.k, state), reach = Math.max(...LOOKS[l].half) + 1.05, yaw = kit.yaw(), p = me.position;
     S.l = l; S.x = p.x + Math.sin(yaw) * reach; S.z = p.z + Math.cos(yaw) * reach;
-    const others = pieces(), want = S.turn ?? (S.k === 'fire' || S.k === 'lantern' ? yaw + Math.PI : faceFire(S.x, S.z, others) ?? yaw + Math.PI);
+    const others = pieces(), want = S.turn ?? (S.k === 'fire' || S.k === 'lantern' || S.k === 'string' ? yaw + Math.PI : faceFire(S.x, S.z, others) ?? yaw + Math.PI);
     if (turn) S.turn = near((S.turn ?? S.a) + turn * 1.7 * dt);
     S.a = turn ? S.turn : S.a + near(want - S.a) * (1 - Math.exp(-14 * dt));
     S.why = fits(state, S.k, S.x, S.z, S.a, others);
@@ -346,7 +378,7 @@ export function createPitching(kit) {
       else if (T !== S.T && T.t < T.p.n) T.t = Math.min(T.p.n, T.t + dt * 4);
       if (T.settle > 0) { T.settle = Math.max(0, T.settle - dt / 0.35); T.mesh.scale.y = 1 - 0.14 * Math.sin(Math.PI * T.settle) * T.settle; }
       if (Math.abs(T.t - T.was) > 1e-4) { T.was = T.t; shape(T.l, T.t, T.mesh.geometry); }
-      if (T.lit) { const on = T.t >= 1 && !T.p.off; T.lit.f.visible = on; T.lit.g.visible = on && night > 0.02; T.lit.f.scale.y = 1 + 0.12 * Math.sin(flick * 9 + T.p.x); }
+      if (T.lit) { const on = T.t >= full(T.l) && !T.p.off; T.lit.f.visible = on; T.lit.g.visible = on && night > 0.02; }
     }
     poolMat.opacity = 0.5 * night * (0.94 + 0.06 * Math.sin(flick * 5.3));
     const tent = things.find(T => T.l === 'tent' && done(T.p)), lamp = tent && things.some(T => T.lit?.f.visible && Math.hypot(T.p.x - tent.p.x, T.p.z - tent.p.z) < 2.4);
@@ -376,7 +408,7 @@ export function createPitching(kit) {
     seats: () => pieces().filter(done).flatMap(p => seatsOf(state, p, pieces())),
     // The middle of the camp, for the map; or null.
     where: () => { const p = pieces()[0]; return p ? { x: p.x, z: p.z } : null; },
-    lamps: () => things.filter(T => T.lit?.f.visible).map(T => [T.p.x, T.mesh.position.y + 0.3, T.p.z]),
+    lamps: () => things.filter(T => T.lit?.f.visible).map(T => [T.p.x, T.mesh.position.y + T.lit.up, T.p.z, T.lit.k, T.lit.still]),
     near: () => { const b = byMe(); return b && { p: b.T.p, T: b.T, d: b.d, done: done(b.T.p) }; },
     toggle(T) { T.p.off = !T.p.off; if (!T.p.off) delete T.p.off; sound.click?.(); save(); },
     // Is a tent in the way of somebody walking (footwork.js: [which way out, how far])? Not while it is going up under your hands.
