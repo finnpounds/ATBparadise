@@ -40,7 +40,7 @@ import { PEOPLE, TALK, BAG, BAG_PAY, offer } from './people.js';
 import { createStudents } from './students.js';
 import { createSquareLife } from './squareLife.js';
 import * as tours from './tours.js';
-import { locals, nearLocal, stamped, want, next as nextLocal, actsHere, LOCAL_ACTS, talk as talkLocal, tick as localTick, pages as passportPages, total as passportTotal, passStamp } from './locals.js';
+import { locals, nearLocal, met as metLocal, stamped, want, next as nextLocal, actsHere, LOCAL_ACTS, talk as talkLocal, tick as localTick, pages as passportPages, total as passportTotal, passStamp } from './locals.js';
 import { START_ISLE } from './localbook.js';
 import { curioMesh, boardMesh } from './localMesh.js';
 import { createMeetups } from './meetups.js';
@@ -131,6 +131,10 @@ import { createCrags } from './crags.js';
 import { createFarLand, bigWater, FAR as HORIZON, CULL } from './farland.js';
 import { createSeasonPools } from './seasonPools.js';
 import { seasonAt, dateName, news, HOLD, dayMinutes, monthMinutes } from './seasons.js';
+import { during } from './routines.js';
+import { createGoingAbout } from './goingabout.js';
+import { createRounds } from './rounds.js';
+import * as poses from './routineMesh.js';
 import { hoursIn, minutesTo, turnYear, monthSays } from './clock.js';
 import { ZONE, seasonHere, seasonsAt, frozenNow, endsSay } from './zones.js';
 import { CLIMATE, auroraAt, moonAt, sunAt, sunTimes, sunHour, lightAt as skyLight, hhmm } from './climate.js';
@@ -1701,8 +1705,8 @@ function standing(who, px, pz) {
   const to = Math.atan2(px - who.x, pz - who.z);
   if (far < 13 && far > 2 && !who.still && now - (who.waved ?? -1e9) > 120e3) { who.waved = now; act(who.me, 'wave'); }
   const want = { x: who.x, y: who.y ??= world.height(who.x, who.z), z: who.z, face: far < (who.moved ? 5 : 9) && !who.still ? to : who.facing, look: far < 22 ? [px, eyeY(px, pz), pz] : null, talk: talks(who.name) };
-  activities.circle.stand(who, want, standDt);         // or come over to play kendama with you (circling.js)
-  live(who.me, standDt, want);
+  if (!activities.circle.stand(who, want, standDt)) goingAbout.habit(who, want, standDt, far);         // or come over to play kendama with you (circling.js)
+  live(who.me, standDt, want); goingAbout.habitDone(who, far);
 }
 const eyeY = (x, z) => world.height(x, z) + 1.6;
 // Who is talking just now, by name: whoever the words on screen are from ("Kai: “...”", a card with a quote on it), for as long as they take to say.
@@ -1710,6 +1714,22 @@ const talkers = new Map(), talks = name => (talkers.get(name) ?? 0) > performanc
 function talked(name, text) { const said = /“(.+)”/s.exec(text)?.[1]; if (name && said) talkers.set(name, performance.now() + Math.max(1300, Math.min(6500, said.length * 62))); }
 // The locals (locals.js): each stands by the trail in their part of the map, some beside a board with their collection on it, and
 // what they send you to find lies hidden in the woods. Built as you come near, one thing a frame.
+// Everybody on a round of their own (goingabout.js, routines.js): the locals between a few places, the walkers over the island. With day and night off they keep hours all the same.
+const goingYou = { x: 0, z: 0, v: 0 }; let idleHour = 8;
+let heldAt = 0, heldHour = null;                      // (Story mode holds the sky at an hour: theirs goes on from it)
+const goingHour = () => {
+  const t = performance.now() / 1000 / 75;
+  if (state.settings.daynight) return state.clock;
+  if (!BARE || sceneClock === null) return idleHour = 6.5 + ((t + 1.5) % 14.5);
+  if (heldHour !== sceneClock) { heldHour = sceneClock; heldAt = t; }
+  return during(heldHour, t - heldAt);
+};
+// In Story mode they keep off its places, and High Flange's own stay in till the fair is up in their square.
+const yearKeep = BARE ? (await import('./year/keepclear.js')).keepClear(MAP_ID) : [], yearNoted = BARE ? (await import('./second/save.js')).noted : null;
+const goingAbout = window.goingAbout = createGoingAbout({ scene, state, world, hour: goingHour, stand: (who, want, dt) => activities.circle.stand(who, want, dt), talks: name => talks(name), eyeY: (x, z) => eyeY(x, z), toast: (...a) => toast(...a),
+  say: (name, heading, words, at) => speak(name, heading, `“${words}”`, 8, at), earn: (...a) => earn(...a), save: () => save(), quiet: () => !speech && !speaking && !lines.length && !learning(state) && !sprint && !alleycat && !(+window.second?.el?.say.style.opacity > 0),
+  hidden: () => !!sceneNames || cutscene.on() || !!moments?.on(), keep: yearKeep,
+  still: p => !!p.area && (repairs.on(state) || !!p.area.moved || BARE && MAP_ID === 'highflange' && !yearNoted('fair-chains')) });
 const localMade = new Map(); let sceneNames = null;      // sceneNames: who is in the scene that is on (hideFolk)
 function buildLocal(px, pz) {
   let built = false;
@@ -1733,13 +1753,14 @@ function buildLocal(px, pz) {
   }
   for (const a of locals()) {
     const far = show(a.id, a.x, a.z, 160, () => { const g = person(a.look); g.userData.who = { me: g, name: a.who, x: a.x, z: a.z, facing: a.facing }; return g; });
-    if (far < 160 && localMade.has(a.id)) standing(localMade.get(a.id).userData.who, px, pz);
+    if (far < 160 && localMade.has(a.id) && !goingAbout.draw(a, localMade.get(a.id).userData.who, goingYou, standDt)) { const w = localMade.get(a.id).userData.who; if (w.x !== a.x || w.z !== a.z) Object.assign(w, { x: a.x, z: a.z, y: undefined }); standing(w, px, pz); }
     if (a.board) show(a.id + ':board', a.board.x, a.board.z, 90, () => { const g = boardMesh(a.show); g.rotation.y = a.board.facing; return g; });
     for (const { curio: c } of a.leads) if (c) show(a.id + ':curio', c.x, c.z, 110, () => { const g = curioMesh(c.kind); g.rotation.y = c.turn; return g; });
   }
 }
 const asFolk = a => a && { role: 'local', id: a.id, name: a.who, x: a.x, z: a.z, moved: a.moved, area: a };
-const nearFolk = (x = bike.x, z = bike.z) => PEOPLE.find(p => Math.hypot(p.x - x, p.z - z) < TALK) ?? ANGLERS.find(a => Math.hypot(a.x - x, a.z - z) < TALK + 1) ?? asFolk(nearLocal(x, z));
+const nearFolk = (x = bike.x, z = bike.z) => PEOPLE.find(p => Math.hypot(p.x - x, p.z - z) < TALK) ?? ANGLERS.find(a => Math.hypot(a.x - x, a.z - z) < TALK + 1) ?? asFolk(nearLocal(x, z)) ?? asWalker(goingAbout.near(x, z, TALK));
+const asWalker = p => p && { role: 'visitor', id: p.id, name: p.name, x: p.x, z: p.z, line: () => `“${goingAbout.tell(p)}”` };
 const nearGarage = (r = 4.5, x = bike.x, z = bike.z) => Math.hypot(world.GARAGE.x - x, world.GARAGE.z - z) < r;
 // Pete's saddlebag, lying by the trail until it is picked up.
 const bagMesh = BAG && !state.pete ? buildItem('kit') : null;
@@ -3562,7 +3583,8 @@ riders.about(() => {
       bikes: [...world.WORKSHOPS.flatMap(w => [w.stand, w.parked].map(p => bikeBox(p[0], p[1], Math.atan2(w.face[1], -w.face[0])))), ...PEOPLE.filter(p => p.bikeAt).map(p => bikeBox(...p.bikeAt, p.along)),
         ...(S ? Array.from({ length: kept }, (_, k) => bikeBox(...S.park(k), out)) : [])] };
   }
-  return Math.hypot(bike.vx, bike.vz) < 0.5 ? { ...stoodAbout, bikes: [...stoodAbout.bikes, bikeBox(bike.x, bike.z, bike.heading)] } : stoodAbout;
+  const people = [...stoodAbout.people, ...goingAbout.people()];                     // and whoever is walking about, where they are now
+  return Math.hypot(bike.vx, bike.vz) < 0.5 ? { people, bikes: [...stoodAbout.bikes, bikeBox(bike.x, bike.z, bike.heading)] } : { ...stoodAbout, people };
 });
 // Hangouts (hangouts.js): the crowd go hub to hub, the bar's yard, fires, campsites and porches; some nights a party at the bar.
 const hangouts = createHangouts(riders), hubLooks = createHubLooks({ scene, world, HUBS, WOODS, ground: bareAt, more: [...ourTown?.fires ?? [], ...lastChair?.fires ?? []] });
@@ -3570,8 +3592,10 @@ const motelLooks = createMotelLooks({ scene, MOTELS, ground: bareAt });
 // The light every lit window lays on the street, but Homespoke's own houses', which lay theirs themselves (windowlight.js).
 windowLight = createWindowLight([...townLights.flatMap(t => t.spills ?? []), ...(houses?.all ?? []).map(a => Object.assign(a.g, { userData: Object.assign(a.g.userData, { b: a.b }) })), ...motelLooks.spills, ...lastChair?.groups ?? [], ...hobbyTowns?.spills() ?? [], ...modern?.spills() ?? []]);
 scene.add(windowLight.group); window.windowLight = windowLight;
+const rounds = window.riderRounds = createRounds(riders, { poses, hour: () => goingHour(), on: () => !SECOND && !learning(state) });      // Kai at dawn on a hill, June at the café by seven (rounds.js)
 let hourWas = null;
 function hubFrame(dt, now) {
+  rounds.step(dt, activities.standing() ?? bike);
   if (rideWith && (activities.onFoot() || !activities.busy())) { const w = rideWith; rideWith = null; rideOut(w); }
   const { h, day } = daylight();
   if (hourWas != null && hourWas < PARTY.roll && h >= PARTY.roll) {   // tonight's roll, said in the afternoon: the evening goes by quickly
@@ -3785,8 +3809,8 @@ function drawRiders(dt) {
       if (r.gest) { act(d.me, r.gest, [you.x, 0, you.z]); r.gest = null; }
       if (held && doing(d.me) !== 'offer') act(d.me, 'offer', [you.x, 0, you.z]); else if (!held && doing(d.me) === 'offer') putAway(d.me);
       const showing = r.show && now < r.show.until ? r.show.sesh : held ?? r.sesh, lift = showing === r.sesh ? r.sesh?.lift ?? 0 : 0;
-      live(d.me, dt, picnics.seat(r, d.me, activities.circle.dress(r, activities.film.dress(r, { x, y: world.height(x, z), z, face: t < 1 ? a.heading : aim ? Math.atan2(aim.at[0] - x, aim.at[2] - z) : yours ? toYou : a.facing, look: aim ? aim.at : t < 1 || going ? null : look, sesh: aim ? null : showing, lift: doing(d.me) ? 0 : lift, aim: aim?.draw,
-        talk: talks(r.name), off: t < 1 ? { x: a.bike[0], z: a.bike[1], heading: a.heading, t } : null, beat: dancing ? now / 1000 * 116 / 60 : null, dance: i }, d.me), d.me), dt));
+      live(d.me, dt, rounds.dress(r, d.me, picnics.seat(r, d.me, activities.circle.dress(r, activities.film.dress(r, { x, y: world.height(x, z), z, face: t < 1 ? a.heading : aim ? Math.atan2(aim.at[0] - x, aim.at[2] - z) : yours ? toYou : a.facing, look: aim ? aim.at : t < 1 || going ? null : look, sesh: aim ? null : showing, lift: doing(d.me) ? 0 : lift, aim: aim?.draw,
+        talk: talks(r.name), off: t < 1 ? { x: a.bike[0], z: a.bike[1], heading: a.heading, t } : null, beat: dancing ? now / 1000 * 116 / 60 : null, dance: i }, d.me), d.me), dt), youFar, dt)); rounds.after(d.me, youFar);
       if (showing && !a.picnic && d.me.userData.held.k > 0.9 && youFar < 30 && (showing.hold === 'smoke' || showing.hold === 'joint') && !aim) { d.me.updateMatrixWorld(true); const K = SMOKES[showing.id]; activities.smoke.follow(r, { ...smokeAt(d.me), still: !going, lift: doing(d.me) ? 0 : lift, big: showing.hold === 'joint' || K?.weed ? 1.4 : K?.vape ? 1.7 : 1 }, dt); }
       return;
     }
@@ -4457,6 +4481,9 @@ function footWorld(dt, now) {
 function buildNear(px, pz) {
   const now = performance.now();
   standDt = Math.min(0.1, (now - standAt) / 1000); standAt = now;
+  const afoot = activities.standing(), k = afoot && standDt > 0 ? 1 / standDt : 0;       // how fast you are going, on foot or not: they wave at somebody quick
+  Object.assign(goingYou, { v: afoot ? Math.min(12, Math.hypot(px - goingYou.x, pz - goingYou.z) * k) : Math.hypot(bike.vx, bike.vz), x: px, z: pz });
+  goingAbout.frame(standDt, goingYou);
   // Workshop yards appear as the rider nears; the shopkeeper turns to watch the bike go by.
   world.WORKSHOPS.forEach((w, i) => {
     const far = Math.hypot(w.x - px, w.z - pz);
@@ -4712,7 +4739,7 @@ function hangDone(r, result) {
         setTimeout(() => toast(`★ ${r.name}'s box is marked on your map, ${US.far(near.d)} ${compass(near.b.x - bike.x, near.b.z - bike.z)}. Follow the star.`, 6), 400);
       }
     }
-    const line = result === 'chat' ? bringUp(state, week(state).n, r.id) ?? r.chat[Math.floor(Math.random() * r.chat.length)] : ['Good to see you out here.', 'Right, better get going. Ride safe.', 'That hit the spot. See you round.'][Math.floor(Math.random() * 3)];
+    const line = result === 'chat' ? (Math.random() < 0.6 && rounds.line(r)) || (bringUp(state, week(state).n, r.id) ?? r.chat[Math.floor(Math.random() * r.chat.length)]) : ['Good to see you out here.', 'Right, better get going. Ride safe.', 'That hit the spot. See you round.'][Math.floor(Math.random() * 3)];
     speak(r.name, result === 'chat' ? `${r.name} stops for a chat` : 'See you out there', `“${line}${tip}”`, tip ? 10 : 7);
     save();
 }
@@ -5952,6 +5979,7 @@ function mapMarks(full) {
   if (messenger) marks.push({ x: messenger.x, z: messenger.z, color: '#22d3ee', kind: 'riders', label: full && `${MESSENGER.name}, the bike messenger` });
   for (const a of locals()) if (stamped(state, a) || want(state, a).lead) if (full || Math.hypot(a.x - H.x, a.z - H.z) < 150)   // the rest have a mission's diamond on them
     marks.push({ x: a.x, z: a.z, color: '#f9fafb', kind: 'people', label: full && `${a.who}, ${a.name}${stamped(state, a) ? ' (stamped)' : ''}` });
+  marks.push(...goingAbout.marks(full, H.x, H.z));        // the ones who cross the island in a day
   for (const p of PEOPLE) if (full || Math.hypot(p.x - H.x, p.z - H.z) < 150)
     marks.push({ x: p.x, z: p.z, color: '#f9fafb', kind: 'people', icon: repairs.wants(state, p) ? '💬' : undefined, label: full && (p.kind ? `${p.name}${state.sold?.[p.id] ? '' : ` wants ${aKind(p)}`}` : p.name) });
   // Missions with a place: the one you're on is a gold star (on the minimap it points the way from the rim, and it pulses);
@@ -6503,7 +6531,11 @@ function talk(p) {
   if (asked) return say(ask.goal, `“${ask.say}”`);   // what they asked, again
   if (p.role === 'visitor') return say(p.name, typeof p.line === 'function' ? p.line(state) : p.line);
   if (p.role === 'local') {
-    const a = p.area, r = talkLocal(state, a);
+    if (BARE) { const w = goingAbout.of(p.area); return say(p.name, `“${w?.begun ? goingAbout.tell(w) : 'Lovely day for it. I haven’t decided what it is yet.'}”`); }     // (no leads or stamps in Story mode)
+    // What they are at just now comes before a reminder of what they asked, once a place (goingabout.js); never before a hello or a stamp.
+    const a = p.area, on = metLocal(state, a) && (stamped(state, a) || want(state, a)?.lead) && goingAbout.fresh(a);
+    if (on) return say(a.name, `“${on}”`);
+    const r = talkLocal(state, a); goingAbout.hold(a);
     answer(p.name, r.goal || a.name, `“${r.text}”`, 11, p, false, { mission: !!r.first });
     if (r.stamp) stampCard(r);
     else if (want(state, a) && state.tracked !== `local:${a.id}`) { missionsAt = -1; const m = missions().find(q => q.id === `local:${a.id}`); if (m) pickMission(m); }   // on the star, as a stash tip is
@@ -6863,7 +6895,7 @@ function homeFrame(dt, pad, now) {
   renderer.render(scene, camera);
 }
 
-const keeperName = w => (repairs.on(state) || BARE) && repairs.CHAPTER.counters?.[w] || 'the shopkeeper';   // a story game knows them by name
+const keeperName = w => (repairs.on(state) || BARE) && repairs.CHAPTER?.counters?.[w] || 'the shopkeeper';   // a story game knows them by name
 // The action button (Enter, or d-pad left/right): talk to the shopkeeper, ride the chairlift up,
 // give up the race being ridden, or open the start card for the minigame here.
 const crewHere = () => !sprint && Math.hypot(bike.vx, bike.vz) < 1.5 && meetups.here(bike.x, bike.z);   // the dig crew, with their beers out
@@ -7385,7 +7417,7 @@ function lendStage() {
   return { put, trains, pools: { list: poolList, water: skyThings.puddle }, scene, camera, renderer, seeing, sound, triggers, touch, state, world, bike, putBike, updateTiles, trailFx, save, speak, refit, activities,
     me: () => { const w = activities.standing(); return w ? { ...w, y: activities.walker()?.position.y ?? world.height(w.x, w.z) } : bike; }, month: m => { state.year = m; state.settings.seasons = 'still'; },
     // The game's own bike and finds, there or not. on: a build to be riding, or the one you have.
-    game(on, build = null) { put(on); yardsOut(on); if (on) { camera.fov = FOV0; camera.updateProjectionMatrix(); if (build) state.build = build; bike.onStand = false; refit(); firstFrame = true; hands.cruise = false; } else { endCrash(); treeView?.close(); school?.away(); skiing.stop(); for (let i = 0; i < 4 && activities.busy(); i++) if (!activities.onFoot() || !activities.bring()) activities.quit(); bikeMesh.removeFromParent(); } },   // whatever he was in the middle of (a camp, a round) is packed up, or the next scene starts there
+    game(on, build = null) { put(on); yardsOut(on); if (on) { camera.fov = FOV0; camera.updateProjectionMatrix(); if (build) state.build = build; bike.onStand = false; refit(); firstFrame = true; hands.cruise = false; } else { endCrash(); treeView?.close(); school?.away(); skiing.stop(); for (let i = 0; i < 4 && activities.busy(); i++) if (!activities.onFoot() || !activities.bring()) activities.quit(); bikeMesh.removeFromParent(); goingAbout.away(); if (BARE) for (const g of localMade.values()) g.visible = false; } },   // whatever he was in the middle of (a camp, a round) is packed up, or the next scene starts there
     fall: kind => { shoved = kind; }, crashed: () => !!crash, dark: () => 1 - daylight().day, lifts: () => moveChairs(performance.now()), clock: h => { sceneClock = h; skyFresh = true; }, tide: k => { sceneTide = k; }, fire: f => { secondFire = f; }, sun: f => { sunWrong = f; skyFresh = true; }, flakes: k => { snowFalls = k; }, sunset: k => { sunsetIs = k; }, freshSky: () => { skyFresh = true; }, freshFall: () => { fallFresh = true; }, skyIn: s => { skyIn = s; }, bow: k => { skyThings.bowUp = k; }, dry: dryIn, workDone: job => { finishJob(state, job); trailWork.finished(job); }, parts: () => openParts(undefined, true), building: () => workshop.isOpen(), see: k => seeing.wish(k), near: close => { const n = close ? 0.03 : NEAR0; if (camera.near !== n) { camera.near = n; camera.updateProjectionMatrix(); } },
     // Riding as it is in Explore: step moves the bike (riding.js), heard is its sounds, view the camera behind it or in the eyes of the rider on mesh. fresh: straight behind it.
     riding: { step: yourRide, heard: riding.heard, turning: riding.turning, placed: riding.placed, hands, rumble, head: setHead, first: firstPerson, tune: tuneNow,
