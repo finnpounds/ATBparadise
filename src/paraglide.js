@@ -7,7 +7,7 @@ import { shown } from './showing.js';
 import { uses } from './thingtrees.js';
 import * as THREE from '../vendor/three.module.js';
 import * as world from './world.js';
-import { PARA, FLIES, sinkAt, opens, varioDue, createGlide, tryPara, paraKick } from './flight.js';
+import { PARA, WINGS, wingOf, FLIES, sinkAt, opens, varioDue, createGlide, tryPara, paraKick } from './flight.js';
 import { stepAcro } from './acro.js';
 import { windAt, fromWord } from './wind.js';
 import * as US from './units.js';
@@ -27,7 +27,7 @@ function goOver(T, heading, bank, body, sail) {
 }
 
 // The canopy: an arched, tapering aerofoil in cells of colour, nose along +z, hung LINES over the origin (the shoulders).
-function wingMesh() {
+function wingMesh(cloth) {
   const N = 30, FOIL = [[0.36, 0], [0.3, 0.1], [0.12, 0.16], [-0.2, 0.12], [-0.64, 0], [-0.2, -0.015], [0.2, -0.03]];   // [along the chord, thickness], round from the nose
   const pos = [], col = [], c = new THREE.Color(), at = (t, [z, h]) => {
     const a = t * WIDE, chord = CHORD * Math.sqrt(1 - 0.75 * t * t), r = ARC + h * chord;
@@ -35,7 +35,7 @@ function wingMesh() {
   };
   for (let i = 0; i < N; i++) {
     const t0 = i / N * 2 - 1, t1 = (i + 1) / N * 2 - 1, m = Math.abs(t0 + t1) / 2;
-    c.setHex(m > 0.86 ? 0xf4efe0 : m > 0.76 ? 0x1f4e5f : m > 0.42 ? 0xf08a24 : m > 0.33 ? 0xf4efe0 : 0xe4572e);
+    c.setHex(cloth[m > 0.86 ? 4 : m > 0.76 ? 3 : m > 0.42 ? 2 : m > 0.33 ? 1 : 0]);
     if (i % 2) c.multiplyScalar(0.94);                                     // every other cell a shade darker, so they read
     for (let k = 0; k < FOIL.length; k++) {
       const p = FOIL[k], q = FOIL[(k + 1) % FOIL.length], A = at(t0, p), B = at(t1, p), C = at(t1, q), D = at(t0, q);
@@ -61,7 +61,7 @@ function wingMesh() {
 
 // sky(): the thermals (flying.js `sky`).
 export function createParaglide({ scene, state, sound, sky }) {
-  let wing = null, falling = null, seen = { t: -9 };
+  let wing = null, sewn = null, falling = null, seen = { t: -9 };
   const body = new THREE.Quaternion(), over = new THREE.Quaternion();
   // Whistling up wind (Finn, 2026-12-28: "cool abilities"; thingtrees.js, the paraglider's tree): warm air comes up under you and goes with you. A second skill keeps it up for as long as you whistle. Numbers are guesses.
   const CALL = { up: 4.2, on: 7, wait: 14, top: 320 }, puffs = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.09, 1.9), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide }), 48), M4 = new THREE.Matrix4(), QY = new THREE.Quaternion(), UPY = new THREE.Vector3(0, 1, 0), PV = new THREE.Vector3(), SV = new THREE.Vector3();
@@ -82,12 +82,12 @@ export function createParaglide({ scene, state, sound, sky }) {
   // The wing hung from the shoulders at (x, y, z) (the feet's place), leaning with you; open 0 (laid out behind) to 1 (overhead).
   // s.over: how far from hanging straight you are, going over (a turn in the world, to put on anything that hangs with you), or null.
   function hang(s, x, y, z, heading, bank, nose, open) {
-    if (!wing) scene.add(shown(wing = wingMesh()));
+    const W = WINGS[s.wing ?? 'own']; if (sewn !== W) { wing?.removeFromParent(); scene.add(shown(wing = wingMesh(W.cloth))); sewn = W; }
     const e = open * open * (3 - 2 * open);
     wing.visible = true;
     wing.position.set(x + Math.cos(heading) * -SHOULDER * Math.sin(bank), y + SHOULDER * Math.cos(bank), z + Math.sin(heading) * SHOULDER * Math.sin(bank));
     wing.rotation.set(nose - 1.65 * (1 - e), heading, bank);
-    wing.scale.set(0.35 + 0.65 * e, 0.8 + 0.2 * e, 1);
+    wing.scale.set((0.35 + 0.65 * e) * W.size[0], 0.8 + 0.2 * e, W.size[1]);
     s.over = null;
     if (s.g?.turn) {
       goOver(s.g.turn, heading, bank, body, wing.quaternion);
@@ -99,7 +99,7 @@ export function createParaglide({ scene, state, sound, sky }) {
   // How it would fly from here. from: { x, y, z, heading, air (off the ground already), v, vy }. Returns { ok, heading, wind }.
   function look({ x, y, z, heading, air, v = 0, vy = 0 }) {
     const wind = windHere(x, z), kick = air ? { up: vy, v } : { up: paraKick(wind, heading) };
-    const r = tryPara(x, z, y, heading, wind, world.height, { ...kick, half: world.HALF });
+    const r = tryPara(x, z, y, heading, wind, world.height, { ...kick, half: world.HALF, spec: WINGS[wingOf(state)].spec });
     return { ok: r.t >= FLIES, heading: r.heading, wind };
   }
   return {
@@ -116,7 +116,7 @@ export function createParaglide({ scene, state, sound, sky }) {
     open(from) {
       const r = look(from);
       if (!r.ok) return from.air ? 'Not enough air under you to open it.' : `It wouldn't stay up from here (${windWords(r.wind)}). Face down a slope, run off an edge, or find a hill with the wind blowing up it.`;
-      const s = { phase: from.air ? 'fly' : 'run', open: 0, heading: r.heading, g: null, beep: {}, vario: 0 };
+      const s = { wing: wingOf(state), phase: from.air ? 'fly' : 'run', open: 0, heading: r.heading, g: null, beep: {}, vario: 0 };
       if (from.air) this.lift(s, from.x, from.y, from.z, from.vy, from.v);
       sound.whoosh?.();
       seen.t = -9; falling = null;
@@ -124,9 +124,9 @@ export function createParaglide({ scene, state, sound, sky }) {
     },
     // Off the ground at (x, y, z): vy and v its speed up and along, or left out the kick of the wing catching.
     lift(s, x, y, z, vy, v = PARA.trim) {
-      const g = s.g = createGlide(x, z, y, s.heading, PARA);
+      const spec = WINGS[s.wing ?? 'own'].spec, g = s.g = createGlide(x, z, y, s.heading, spec);
       // Speed to spare (off a jump on the bike) carries it up as it opens.
-      Object.assign(g, { v: opens(v), vy: vy == null ? paraKick(windHere(x, z), s.heading) : Math.max(-6, vy) });
+      Object.assign(g, { v: opens(v, spec), vy: vy == null ? paraKick(windHere(x, z), s.heading) : Math.max(-6, vy) });
       s.phase = 'fly';
       sky().start(x, z, s.heading, y);
     },

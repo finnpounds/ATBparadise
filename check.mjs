@@ -5351,6 +5351,19 @@ if (OPEN.includes(MAP_ID)) {
   console.log(`Water and snow: a sled does ${(soft.b.top * 2.237).toFixed(0)} mph on an easy hill, ${(steep.b.top * 2.237).toFixed(0)} on a steep one; skating ${(top * 2.237).toFixed(0)}; the raft and the tube go in at ${put} of ${of} places the kayak does`);
 }
 
+// ---- The three wings to carry (flight.js WINGS): each its own way of flying, and all of them come down softly. And the two guns and the marker of 2026-12-28. ----
+{
+  const { WINGS, createGlide, stepGlide } = await import('./src/flight.js'), G = await import('./src/gear.js'), { paintGun } = await import('./src/paintball.js');
+  const fly = (spec, ask, secs = 1e3) => { const g = createGlide(0, 0, 200, 0, spec); let t = 0; for (; t < secs && !g.landed; t += 1 / 60) stepGlide(g, 1 / 60, ask, [0, 0], () => 0); return { g, t, far: Math.hypot(g.x, g.z) }; };
+  const W = Object.fromEntries(Object.entries(WINGS).map(([id, w]) => { const f = fly(w.spec, {}), q = fly(w.spec, { roll: 1 }, 4); return [id, { up: f.t, v: f.far / f.t, turn: Math.abs(q.g.heading) }]; }));
+  expect(W.float.up > W.own.up * 1.2 && W.quick.up < W.own.up * 0.9, `the wings stay up ${Object.values(W).map(w => w.up.toFixed(0))} s from 200 m`);
+  expect(W.quick.v > W.own.v * 1.15 && W.float.v < W.own.v * 0.9 && W.quick.turn > W.own.turn, 'the quick wing is not the quick one');
+  expect(G.SLINGS.target.scatter < G.SLINGS.xt15.scatter && G.RIFLES.ski.bolt < G.RIFLES.cz457.bolt, 'the target pistol or the ski rifle is no better at its own job');
+  for (const id of ['pumpmarker', 'target', 'ski']) expect(paintGun(id)?.v > 0, `${id} shoots no paint`);
+  console.log(`Wings: from 650 ft up they last ${Object.entries(W).map(([id, w]) => `${id} ${w.up.toFixed(0)} s at ${(w.v * 2.237).toFixed(0)} mph`).join(', ')}`);
+}
+
+
 
 
 // Songbirds (birds.js): birds turn up along the trails in every season, sit on a real branch or the ground (never inside it or

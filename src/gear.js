@@ -101,6 +101,9 @@ export const SLINGS = {
   strongarm: { name: 'Nerf Strongarm', type: 'pistol', look: 'dart', muzzle: 48, drag: 0.006, blown: true, spread: 0.0035, scatter: 0.006, cock: 0.22, price: 8, shop: true, toy: true, hue: 0xff7a1a, big: 1.3, sound: 'snap', says: 'Foam darts from a drum of six: a shot each press, as fast as you like' },
   snowblaster: { name: 'Wham-O Snowball Blaster', type: 'pistol', grip: 'auto', look: 'snow', muzzle: 40, drag: 0.002, blown: true, spread: 0.0025, scatter: 0.003, cock: 0.9, open: 0.02, price: 12, shop: true, toy: true, hue: 0xffffff, big: 3.4, sound: 'snap', says: 'Snowballs, one at a time, in any weather: slow and high, and near is often enough' },
   flare: { name: 'Orion flare gun', type: 'pistol', look: 'flare', muzzle: 62, drag: 0.002, spread: 0.0035, scatter: 0.0025, cock: 1.5, price: 18, shop: true, toy: true, hue: 0xff3b1f, big: 3.2, bright: true, says: 'One red star at a time, and everybody sees where it went' },
+  // Two from the drawn page (2026-12-28), plain names of our own, last so that nothing before them moves: one that is slow and dead true, for paper at 30 feet, and a marker of your own that shoots one ball at a time.
+  target: { name: 'Target pistol', type: 'pistol', muzzle: 150, drag: BB, spread: 0.0013, scatter: 0.0004, cock: 1.3, price: 26, shop: true, says: 'Target pistol: one shot at a time, dead still, and as true as you are' },
+  pumpmarker: { name: 'Pump paint marker', type: 'pistol', grip: 'auto', look: 'marker', muzzle: 62, drag: 0.003, blown: true, spread: 0.0022, scatter: 0.0025, cock: 0.75, price: 16, shop: true, toy: true, hue: 0xff5f9e, big: 1.6, sound: 'puff', says: 'Pump paint marker: one ball a pump, where the rentals spray. They respect it' },
 };
 // Rifles and shotguns (same ask: "a long distance rifle or two ... skeet shooting"; then "absolutely have the rifles travel with you too"),
 // sold only at the shooting shops. One you own rides along and is used anywhere on foot: a rifle on whatever is out there (the brass in brass.js, cans),
@@ -114,6 +117,7 @@ export const RIFLES = {
   henry: { name: 'Henry Golden Boy', round: '.22 LR', action: 'lever', muzzle: 326, drag: 0.0015, blown: true, zero: 50, bolt: 0.5, sway: 0.0012, scatter: 0.0005, kg: 3.1, price: 34 },
   r1022: { name: 'Ruger 10/22', round: '.22 LR', action: 'semi', muzzle: 326, drag: 0.0015, blown: true, zero: 50, bolt: 0.16, sway: 0.0014, scatter: 0.0007, kg: 2.3, price: 30 },
   sharps: { name: 'Shiloh Sharps 1874', round: '.45-70', action: 'single', muzzle: 405, drag: 0.0011, blown: true, zero: 100, bolt: 2.1, sway: 0.0008, scatter: 0.00025, kick: 3.6, kg: 4.6, price: 75 },
+  ski: { name: 'Ski rifle', round: '.22 LR', action: 'pull', muzzle: 326, drag: 0.0015, blown: true, zero: 50, bolt: 0.32, sway: 0.0008, scatter: 0.0002, kg: 3.5, price: 58 },   // for the biathlon: the bolt goes straight back with one finger
 };
 // Shotguns: second: seconds between the two shots; open: how fast the pattern spreads (its radius, metres a metre).
 export const SHOTGUNS = {
@@ -127,7 +131,7 @@ export const PELLETS = { muzzle: 365, drag: 0.012 };         // a skeet load of 
 export const locker = state => (state.gear.locker ??= { rifles: [], shotguns: [] });
 export const longGuns = (state, all, club) => { const own = locker(state)[all === RIFLES ? 'rifles' : 'shotguns']; return Object.keys(all).filter(k => own.includes(k) || (club && all[k].loan)); };
 export const inUse = (list, id) => list.includes(id) ? id : list.at(-1);
-const ACTION = { bolt: 'Bolt-action rifle', lever: 'Lever-action rifle', semi: 'Semi-automatic rifle, a shot each press', single: 'Single-shot buffalo rifle: slow to load, a high arc' };
+const ACTION = { bolt: 'Bolt-action rifle', lever: 'Lever-action rifle', semi: 'Semi-automatic rifle, a shot each press', single: 'Single-shot buffalo rifle: slow to load, a high arc', pull: 'Biathlon rifle, the bolt worked with one finger, light to hold still' };
 export const rifleNote = g => `${ACTION[g.action ?? 'bolt']}, ${g.round}: ${Math.round(g.muzzle * 3.281)} fps, sighted in at ${US.yd(g.zero)} yards`;
 export const shotgunNote = g => ({ pump: 'Pump shotgun: a slide of the hand between shots', 'over-under': 'Over-under shotgun: the second barrel is there at once, and a skeet choke throws a wider pattern',
   'side-by-side': 'Side-by-side shotgun, short barrels: the widest pattern there is, best up close', 'semi-auto': 'Semi-automatic shotgun: the next shell is there by itself' })[g.kind];

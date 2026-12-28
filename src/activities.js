@@ -40,6 +40,7 @@ import { createCircling } from './circling.js';
 import { createPocketPlay } from './pocketPlay.js';
 import { createWinterPlay, strap } from './winterPlay.js';
 import { WINTER, SNOW, hasWinter, shoePace } from './winterKit.js';
+import { WINGS, wingsOf, wingOf } from './flight.js';
 import { FUN, funOf, funBest } from './pockets.js';
 import { VIDEO, videosOf, videoOf, theirVideo } from './filming.js';
 import { kenModel, dress, kenPose, kenEvent, poseKen, hangString, springTo } from './kenMesh.js';
@@ -5839,13 +5840,14 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     if (footPitch < -0.6) mode.seat.rise = 0.7;
   }
   function fireTiles() {
-    const p = pantry(state), sit = mode?.seat ? '' : 'Sits you down: ', c = p.carved ?? {}, out = [];
+    const p = pantry(state), sit = mode?.seat ? '' : 'Sits you down: ', c = p.carved ?? {}, out = [], after = (l, k) => l[(l.indexOf(k) + 1) % l.length];
     if (!mode?.seat?.cook) for (const id of funOf(state)) out.push({ icon: FUN[id].icon, name: FUN[id].name, note: `${FUN[id].note}${funBest(state, id) ? `. Your best: ${pocketPlay.best(id)}` : ''}`, go: () => startSmall(pocketPlay[id]) });
     if (!mode?.seat?.cook) for (const id of ['sled', 'skates']) if (hasWinter(state, id)) {
       const q = mode ? me.position : bike, no = id === 'sled' ? snowAt(q.x, q.z) < SNOW : !world.WATERS.some((_, i) => world.iced(i));
       out.push({ icon: WINTER[id].icon, name: WINTER[id].name, note: no ? id === 'sled' ? 'It wants snow' : 'Nothing is frozen just now' : WINTER[id].note, go: !no && (() => startSmall(winterPlay[id])) });
     }
     if (hasWinter(state, 'shoes')) out.push({ icon: WINTER.shoes.icon, name: WINTER.shoes.name, note: p.shoesOff ? 'In the bag. Pick them to wear them when there is snow' : 'On your feet whenever there is snow. Pick them to leave them off', go: () => { p.shoesOff = !p.shoesOff; toast(p.shoesOff ? 'The snowshoes stay in the bag.' : 'The snowshoes go on when there is snow.', 2.5); save(); } });
+    if (wingsOf(state).length > 1) out.push({ icon: '🪂', name: WINGS[wingOf(state)].name, note: `The wing you carry. Pick it for the next one: ${WINGS[after(wingsOf(state), wingOf(state))].name.toLowerCase()}`, go: () => { p.wing = after(wingsOf(state), wingOf(state)); toast(`${WINGS[p.wing].name}: ${(WINGS[p.wing].note ?? 'the one you started with').toLowerCase()}.`, 3); save(); } });
     for (const id of tunesOf(state)) out.push({ icon: TUNES[id].icon, name: TUNES[id].name, note: `${sit}${TUNES[id].note}`, go: () => startWork({ kind: 'play', what: id, i: 0, n: 0, stroke: 0, folk: [], view: [0.45, 0.16, 2.1, -0.1, 0.72, 0.1] }) });
     if (p.smores > 0) {
       const why = state.bite > 0 ? `Finish the ${(SNACKS[state.now.snack] ?? SNACKS.clif).name} first` : coals() ? '' : 'It takes a fire that is going, or a twig stove';
@@ -5857,7 +5859,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       out.push({ icon: K.icon, name: `Carve ${id === 'bird' ? 'a small bird' : K.one}`, note: !woodsHere() ? 'No sticks here, and no wood in the bag' : id === 'bird' ? `${sit}${LOCALS[mine].name}, which lives only here · ${c.birds?.length ?? 0} of ${LOCAL_IDS.length} islands' birds carved` : `${sit}${K.note}`,
         go: woodsHere() && (() => startWork({ kind: 'carve', view: [0.4, 0.3, 1.05, 0, 0.56, 0.28], what: id, u: half[id + (id === 'bird' ? MAP_ID : '')] ?? 0, name: id === 'bird' ? LOCALS[mine].name : K.name })) });
     }
-    const kinds = stovesOf(state), lamps = lampsOf(state), after = (l, k) => l[(l.indexOf(k) + 1) % l.length];
+    const kinds = stovesOf(state), lamps = lampsOf(state);
     if (kinds.length > 1 && !mode?.seat?.cook) out.push({ icon: '♨️', name: STOVES[burnerOf(state)].name, note: `The stove you use. Pick it for the next one: ${STOVES[after(kinds, burnerOf(state))].name.toLowerCase()}`, go: () => { p.burner = after(kinds, burnerOf(state)); if (mode.seat?.stove) brewKit.burner(p.burner); sound.click?.(); toast(`${STOVES[p.burner].name}.`, 2); save(); } });
     if (lamps.length > 1) out.push({ icon: '🏮', name: LAMPS[lampOf(state)].name, note: `The one you put down in camp. Pick it for the next one: ${LAMPS[after(lamps, lampOf(state))].name.toLowerCase()}`, go: () => { p.lamp = after(lamps, lampOf(state)); sound.click?.(); toast(`${LAMPS[p.lamp].name}.`, 2); save(); } });
     return out;
