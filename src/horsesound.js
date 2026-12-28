@@ -2,7 +2,7 @@
 // creak on a landing, and the bell on the Bell Tower. Made here, but for the feet on soft ground, the snort and the neigh, which are recorded.js's when they have loaded. Only measured, never heard.
 import { fed } from './soundwake.js';
 export function createHorseSound(sound) {
-  let ac = null, out = null, noise = null, meter = null, scrape = null;
+  let ac = null, out = null, noise = null, meter = null, scrape = null, roar = null;
   function start() {
     const line = sound.line?.(); if (!line) return false;
     if (ac === line.ctx) return true;
@@ -35,6 +35,14 @@ export function createHorseSound(sound) {
       if (scrape?.ac !== ac) { const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noise; s.loop = true; f.type = 'bandpass'; f.Q.value = 3; g.gain.value = 0; s.connect(f); f.connect(g); g.connect(out); s.start(); scrape = { ac, f, g }; }
       fed(scrape.g.gain, kind ? 0.16 * Math.min(1, v / 8) : 0, ac.currentTime, 0.03, 0.25); if (kind) scrape.f.frequency.setTargetAtTime(kind === 'dirt' ? 480 : kind === 'log' ? 700 : kind === 'wall' || kind === 'ledge' ? 1300 : 2300 + 60 * v, ac.currentTime, 0.05);
     },
+    // The flaming steed: a low roar and crackles, `v` 0 to 1, for as long as it is asked for.
+    fire(v) {
+      if (!v && !roar || !start()) return;
+      if (roar?.ac !== ac) { const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noise; s.loop = true; f.type = 'lowpass'; f.frequency.value = 260; g.gain.value = 0; s.connect(f); f.connect(g); g.connect(out); s.start(); roar = { ac, g }; }
+      fed(roar.g.gain, 0.1 + 0.14 * v, ac.currentTime, 0.12, 0.25); if (Math.random() < 0.12 + 0.12 * v) burst('bandpass', 1500 + 2600 * Math.random(), 3, 0.05 + 0.08 * Math.random(), 0.03);
+    },
+    flare() { if (start()) { burst('lowpass', 520, 0.6, 0.5, 0.7); burst('bandpass', 900, 0.8, 0.16, 0.5, 0.05); } },
+    whistle() { if (start()) { tone(1500, 2300, 0.07, 0.22); tone(2300, 1700, 0.07, 0.3, 0.26); } },
     snort() { if (sound.beast?.('horse_breath', 0, 1)) return; if (start()) for (let i = 0; i < 9; i++) burst('bandpass', 520 - 22 * i, 1.4, 0.16 * (1 - i / 11), 0.045, 0.034 * i); },
     crunch() { if (start()) for (let i = 0; i < 9; i++) burst('bandpass', 1700 + 900 * Math.random(), 1.6, 0.2, 0.05, 0.13 * i + 0.05 * Math.random()); },
     neigh() { if (sound.beast?.('horse_whinny', 0, 1) || !start()) return; for (let i = 0; i < 14; i++) { const u = i / 13, f = 980 - 520 * u + 90 * (i % 2 ? 1 : -1); tone(f, f * 0.93, 0.09 * (1 - 0.7 * u), 0.07, 0.055 * i, 'sawtooth'); burst('bandpass', f * 1.6, 3, 0.05 * (1 - u), 0.06, 0.055 * i); } },

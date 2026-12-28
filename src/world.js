@@ -291,7 +291,11 @@ let footNames = null;
 export function treadWays(ways) {
   for (const w of ways) for (let i = 0; i + 3 < w.pts.length; i += 2) {
     const [ax, az, bx, bz] = w.pts.slice(i, i + 4), n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.5);
-    for (let k = 0; k <= n; k++) stamp(grid, ax + (bx - ax) * k / n, az + (bz - az) * k / n, w.half, NAMES.indexOf(w.surface), true);
+    for (let k = 0; k <= n; k++) {
+      const x = ax + (bx - ax) * k / n, z = az + (bz - az) * k / n; stamp(grid, x, z, w.half, NAMES.indexOf(w.surface), true);
+      // A road laid over a footpath is paved across it: a strip of dirt two feet wide stops a board dead.
+      if (footNames && w.surface === 'road') for (let cx = x - w.half; cx <= x + w.half; cx += 0.5) for (let cz = z - w.half; cz <= z + w.half; cz += 0.5) if (Math.hypot(cx - x, cz - z) <= w.half && inside(cx, cz) && footNames.has(cell(cx, cz)) && NAMES[grid[cell(cx, cz)]] === 'dirt') grid[cell(cx, cz)] = NAMES.indexOf('road');
+    }
   }
 }
 // A road's corners from a on moved late (toproads.js), as many as there were, so that whatever counts along it still counts right: it is looked up and paved where it is now, and what was paving is whatever else runs there, or grass.
@@ -961,6 +965,7 @@ export function setFloors(list) {
   }
   return FLOORS;
 }
+export function dropFloors(where) { const left = FLOORS.filter(f => !where(f)); if (left.length < FLOORS.length) { FLOORS.length = 0; setFloors(left); } }   // some taken up again (discholes.js: the old tees)
 // How far (x, z) is outside floor f, 0 on it; and its top there, or at its edge nearest there.
 function offFloor(f, x, z) {
   const dx = x - f.x, dz = z - f.z;

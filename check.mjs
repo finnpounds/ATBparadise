@@ -7164,6 +7164,11 @@ if (world.PARKS) {
     expect(reared.has('rear') && reared.has('reared') && reared.top > jump.top + 1 && stomp.has('stomp') && stomp.top > reared.top && stomp.top < 7 && spin.ev.some(e => e.kind === 'land' && e.spins === 1) && spin.top < jump.top + 0.6 && !spin.h.spin, `a horse's jump ${jump.top.toFixed(1)} m, off its hind legs ${reared.top.toFixed(1)}, off a stomp ${stomp.top.toFixed(1)}, with a spin ${spin.top.toFixed(1)}`);
     const { driftAiming } = await import('./src/horse.js'), aimed = (T, x, l2) => { const h = newHorse(0, 0, 0, w), kinds = new Set(); let slip = 0; for (let t = 0; t < T; t += DT) { const X = x(t), a = h.heading, k = Math.hypot(X, 1); for (const e of stepHorse(h, { dx: (Math.sin(a) - Math.cos(a) * X) / k, dz: (Math.cos(a) + Math.sin(a) * X) / k, m: 1, run: true, drift: driftAiming(h, l2(t), X) }, DT, w)) kinds.add(e.kind); slip = Math.max(slip, Math.abs(h.slip)); } return { h, kinds, slip }; };
     const over = aimed(7, t => t > 3 && t < 4.6 ? 1 : 0, t => t > 3), ahead = aimed(5, () => 0, t => t > 2); expect(over.slip > 0.8 && over.kinds.has('boost') && !over.h.drift && !ahead.kinds.has('drift'), `aiming, a horse with L2 held and the stick over goes ${over.slip.toFixed(2)} rad sideways, ends ${over.h.drift ? 'still drifting' : 'straight'}; with the stick ahead it ${ahead.kinds.has('drift') ? 'drifts' : 'does not'}`);
+    // What its tree gives it (Finn, 2026-12-28: "more skills even. cool abilities"): a second flip, floating down, over water at a gallop; and none of it without.
+    const can = (k, W, T, inp) => go(W, T, (t, h) => { h.able = k; return inp(t, h); }), two = t => ({ jump: t > 2 && t < 2.3 || t > 2.5 && t < 2.6 || t > 3 && t < 3.1 }), hold = t => ({ jump: t > 2 && t < 2.3 || t > 2.5 }), A = { air: true }, G = { glide: true }, lake = flat({ surfaceAt: (x, z) => z > 40 ? 'water' : 'grass' });
+    const f1 = can(null, w, 8, two), f2 = can(A, w, 8, two), down = can(null, w, 9, hold), soft = can(G, w, 9, hold), far = r => r.ev.find(e => e.kind === 'land')?.floated ?? 0, dry = can({ water: true }, lake, 9, () => ({})), swam = can(null, lake, 9, () => ({})), slow = can({ water: true }, lake, 14, t => ({ m: t > 9 ? 0.3 : 1, run: t < 9 }));
+    expect(f2.top > f1.top + 1 && f2.ev.filter(e => e.kind === 'flip').length === 2 && f1.ev.filter(e => e.kind === 'flip').length === 1 && soft.has('glide') && far(soft) > 15 && !down.has('glide') && dry.h.z > 120 && !dry.has('splash') && swam.has('splash') && slow.h.water, `a horse's new moves: ${f2.top.toFixed(1)} m with a second flip (${f1.top.toFixed(1)}), ${far(soft).toFixed(0)} m floated on the flat, ${dry.h.z.toFixed(0)} m over the lake (${swam.h.z.toFixed(0)} swum)`);
+    console.log(`Horse's new moves: up ${f2.top.toFixed(1)} m with a second flip (${f1.top.toFixed(1)} with one), floats ${far(soft).toFixed(0)} m from a jump on the flat, over water ${dry.h.speed.toFixed(1)} m/s`);
     const none = go(flat({ surfaceAt: () => 'water' }), 4, t => ({ drift: true, move: true })); expect(!none.has('drift') && !none.has('rear'), 'a horse drifts or rears in the water'); }
   // The rails that were laid, from both ends, at a canter with a held jump 4.5 m before it (Finn, 2026-12-26: "you should be able to grind rails on the horse somehow").
   const { at: spot } = await import('./src/grind.js'), slid = [], poor = [];
@@ -7466,6 +7471,12 @@ if (!process.env.MAP) { // A horse given a sugar cube (Finn, 2026-12-26: "then t
   run(1, 0); const c = L.horseNear(0, 0, 0), before = !!c && !L.isPal(c); L.befriend(c); run(3, 0); run(20, 9);
   const beside = [c.x - b.x, c.z - b.z]; run(6, 0); const stood = [c.x, c.z], at = Math.hypot(c.x - b.x, c.z - b.z); run(5, 0); const still = Math.hypot(c.x - stood[0], c.z - stood[1]);
   expect(before && Math.abs(Math.abs(beside[0]) - 3.4) < 1.2 && Math.abs(beside[1]) < 3 && at < 9 && still < 0.1 && L.isPal(c) && !gone.length, `a horse that is your friend, at 20 mph: ${beside.map(v => v.toFixed(1))} from the bike; ${at.toFixed(1)} m off when you stop, and it moves ${still.toFixed(2)}`);
+  // The flaming steed (Finn, 2026-12-28: "with enough horse progression you should unlock like a flaming steed"): its tree, and the horse itself, whistled for, ridden with, sent home, and as a friend's.
+  { const { TREE, STEED, steedLit } = await import('./src/horsetree.js'), ids = TREE.skills.map(k => k.id), full = { horse: { far: 9000, flips: 6, spins: 4, wall: 92, drift: 458, swum: 92, both: 5, rails: 92, glide: 61, skim: 458, shoes: { a: 1, b: 1, c: 1 } } }, less = (k, v) => steedLit({ horse: { ...full.horse, [k]: v } });
+    expect(ids.length <= 12 && ids.includes(TREE.magic) && TREE.skills.every((k, i) => k.needs.every(o => ids.indexOf(o) > -1 && ids.indexOf(o) < i) && k.got({}).length === 2 && k.got({})[0] === 0) && steedLit(full) && !steedLit({}) && !less('far', 7000) && !less('flips', 5) && !less('wall', 90) && !less('drift', 455) && !less('shoes', { a: 1 }), 'the horse tree: lit too soon, or never');
+    const s = L.whistle({ x: b.x, z: b.z, heading: 0 }), far0 = Math.hypot(s.x - b.x, s.z - b.z); run(8, 0); const near = Math.hypot(s.x - b.x, s.z - b.z), n = L.herds.length, again = L.whistle({ x: b.x, z: b.z, heading: 0 }), sent = L.pack(s, { flipWay: [0, 0], x: b.x, y: 0, z: b.z + 9, vy: 0, slip: 0.5, grounded: true }, { gait: 'gallop', stride: 0, speed: 9 });
+    L.friend('pal', sent, 1 / 30); const his = L.herds.at(-1).beasts[0], there = his !== s && his.g.visible && his.ridden; L.friend('pal', null, 1 / 30); L.away(s); run(1, 0);
+    expect(far0 > 25 && near < 9 && again === s && s.top === STEED.top && there && his.gone && L.herds.length === n + 1 && !L.steed() && !s.g.visible && sent[0] === -1, `the flaming steed whistled for ${far0.toFixed(0)} m off comes to ${near.toFixed(1)} m; a friend's is ${there ? 'there' : 'missing'}`); }
   run(PAL, 0); expect(SUGAR.first > 0 && !L.isPal(c) && gone.length === 1, 'a sugar cube should be a friend for a while, not for good'); }
 // For checks that build what the game draws: three.js for node, and a canvas that draws nothing in place of the browser's.
 async function drawn() {
@@ -9397,8 +9408,8 @@ if (!process.env.MAP) { // The 8:15 (docs/train.md): its table holds what its ch
       for (const k of ['sides', 'teachers']) if (!RIDER.includes(k)) bad.push(`${k} stays on the island it was saved on`);
     }
     for (const q of L.SIDES[MAP_ID] ?? []) for (const [x, z] of [q.at, ...q.spots ?? [], q.end, q.home].filter(Boolean)) {
-      let clear = 0; for (let a = 0; a < 12; a++) { const u = x + Math.sin(a * Math.PI / 6) * 1.8, v = z + Math.cos(a * Math.PI / 6) * 1.8; if (W.surfaceAt(u, v) !== 'water' && !W.bikeBlocked(u, v, 0, W.height(u, v))) clear++; }
-      if (W.surfaceAt(x, z) === 'water' || clear < 4) bad.push(`${q.id} is hard to get to at ${x}, ${z}`);
+      let clear = 0; for (let a = 0; a < 12; a++) { const u = x + Math.sin(a * Math.PI / 6) * 1.8, v = z + Math.cos(a * Math.PI / 6) * 1.8; if ((q.frozen || W.surfaceAt(u, v) !== 'water') && !W.bikeBlocked(u, v, 0, W.height(u, v))) clear++; }
+      if (W.surfaceAt(x, z) === 'water' !== !!q.frozen || clear < 4) bad.push(`${q.id} is hard to get to at ${x}, ${z}`);
     }
   }
   if (bad.length) fail.push(`Story mode: ${bad.slice(0, 6).join('; ')}`);
@@ -9563,7 +9574,7 @@ if (!process.env.MAP) { // The 8:15 (docs/train.md): its table holds what its ch
   let long = 0, high = 0, top = 0, steepest = 0, straight = 0;
   for (const w of [...T.ways, ...T.bends]) {
     const P = w.P, S = w.S, others = [...old.map(p => segs([...p.pts])), ...T.ways.filter(o => o !== w).map(o => segs(o.P.flatMap(p => [p[0], p[1]])))]; long += S.at(-1);
-    for (const [e, x] of [['top', P[0]], ['foot', P.at(-1)]]) if (!others.some(l => near(l, x[0], x[1]) < 4.5)) bad.push(`the ${e} of ${w.n} joins no road`);
+    for (const [e, x] of [['top', P[0]], ['foot', P.at(-1)]]) if (!others.some(l => near(l, x[0], x[1]) < 4.5) && !(e === 'foot' && (world.LIFTS.some(l => Math.hypot(l.from[0] - x[0], l.from[1] - x[1]) < 30) || lines.some(([, half, l]) => near(l, x[0], x[1]) < half + 14)))) bad.push(`the ${e} of ${w.n} joins no road, trail or chair`);
     for (let i = 1; i < P.length; i++) steepest = Math.max(steepest, (P[i - 1][2] - P[i][2]) / (S[i] - S[i - 1]));
     P.forEach(([x, z, y], i) => {
       high = Math.max(high, w.up[i]); const clear = y - flat(x, z);
@@ -9574,11 +9585,11 @@ if (!process.env.MAP) { // The 8:15 (docs/train.md): its table holds what its ch
     { let from = 0; for (let i = 4; i < P.length - 4; i++) { const a = P[i - 4], b = P[i], c = P[i + 4], q = Math.atan2(c[0] - b[0], c[1] - b[1]) - Math.atan2(b[0] - a[0], b[1] - a[1]);
       if (Math.abs(Math.atan2(Math.sin(q), Math.cos(q))) > 12 / 130) from = S[i]; else if (S[i] - from > 61) { bad.push(`${w.n} is straight for more than 200 ft from ${from.toFixed(0)} m`); break; } else straight = Math.max(straight, S[i] - from); } }
     // A seam a board would be thrown by: a step within 2 cm of road, over the whole width of it.
-    for (const d of [-3, -1.5, 0, 1.5, 3]) { let y = null; for (let i = 1; i < P.length - 2; i++) for (let f = 0; f < 1; f += 1 / 150) {
+    for (const d of [-0.8, -0.4, 0, 0.4, 0.8].map(k => k * w.half)) { let y = null; for (let i = 1; i < P.length - 2; i++) for (let f = 0; f < 1; f += 1 / 150) {
       const x = P[i][0] - w.T[i][1] * d + (P[i + 1][0] - w.T[i + 1][1] * d - P[i][0] + w.T[i][1] * d) * f, z = P[i][1] + w.T[i][0] * d + (P[i + 1][1] + w.T[i + 1][0] * d - P[i][1] - w.T[i][0] * d) * f;
       world.feetAt(P[i][2] + 0.3, x, z); const h = height(x, z); if (y !== null && Math.abs(h - y) > 0.03) bad.push(`a step of ${((h - y) * 100).toFixed(0)} cm on ${w.n} at ${S[i].toFixed(0)} m`); y = h;
     } }
-    // Down the middle, slowing for the corners, 45 mph at most.
+    // Down the middle, slowing for the corners, 45 mph at most (on the narrow ones slower round them and looking less far ahead, or it cuts them).
     for (const kind of ['downhill', 'cruiser', 'bike']) {
       const h0 = Math.atan2(P[3][0] - P[1][0], P[3][1] - P[1][1]), bike = kind === 'bike'; world.feetAt(P[1][2] + 0.5, P[1][0], P[1][1]);
       const g = !bike && makeGround(world), b = bike ? createBike(P[1][0], P[1][1], h0, world) : boardAt(g, P[1][0], P[1][1], h0, 4, { board: kind }); if (bike) { b.vx = Math.sin(h0) * 4; b.vz = Math.cos(h0) * 4; }
@@ -9586,8 +9597,8 @@ if (!process.env.MAP) { // The 8:15 (docs/train.md): its table holds what its ch
       for (; t < 220 && at < P.length - 3 && !wrong.length; t += 1 / 60) {
         let m = Infinity; for (let k = Math.max(0, at - 2), to = Math.min(P.length, at + 12); k < to; k++) { const d = Math.hypot(P[k][0] - b.x, P[k][1] - b.z); if (d < m) { m = d; at = k; } }
         const y = bike ? b.y : b.alt, v = Math.hypot(b.vx, b.vz); world.feetAt(y, b.x, b.z); top = Math.max(top, v);
-        let lim = bike ? 14 : 20; for (let k = at; k < Math.min(P.length - 4, at + 30); k += 2) { const a = w.T[k], c = w.T[k + 3], K = Math.abs(a[0] * c[1] - a[1] * c[0]) / 9; lim = Math.min(lim, Math.sqrt(5 / Math.max(K, 0.003) + 1.6 * Math.max(0, S[k] - S[at] - 12))); }
-        const to = P[Math.min(P.length - 1, at + 2 + Math.round(v * 0.35))], want = Math.atan2(to[0] - b.x, to[1] - b.z), dir = bike ? b.heading : b.chi, er = Math.atan2(Math.sin(want - dir), Math.cos(want - dir)), brake = v > lim ? Math.min(1, (v - lim) / 2) : 0;
+        let lim = bike ? 14 : 20; for (let k = at; k < Math.min(P.length - 4, at + 30); k += 2) { const a = w.T[k], c = w.T[k + 3], K = Math.abs(a[0] * c[1] - a[1] * c[0]) / 9; lim = Math.min(lim, Math.sqrt((w.half < 3.5 ? 4 : 5) / Math.max(K, 0.003) + 1.6 * Math.max(0, S[k] - S[at] - 12))); }
+        const to = P[Math.min(P.length - 1, at + (w.half < 3.5 ? 1 : 2) + Math.round(v * (w.half < 3.5 ? 0.24 : 0.35)))], want = Math.atan2(to[0] - b.x, to[1] - b.z), dir = bike ? b.heading : b.chi, er = Math.atan2(Math.sin(want - dir), Math.cos(want - dir)), brake = v > lim ? Math.min(1, (v - lim) / 2) : 0;
         if (bike) { stepBike(b, { pedal: v < lim - 1 ? 0.6 : 0, brake, steer: Math.max(-1, Math.min(1, -er * 2.5)) }, 1 / 60, world); air = b.grounded ? 0 : air + 1 / 60; if (b.hit > 0.5) wrong.push('hits something'); }
         else { step(b, { lean: Math.max(-1, Math.min(1, er * 3.2)), tuck: v < lim - 2 ? 1 : 0, push: v < 3, slide: 0, brake }, 1 / 60, g); air = 0; for (const e of b.events) { if (e.fall) wrong.push(`falls (${e.fall})`); if (e.land?.secs > 0.15) wrong.push('is thrown'); } if (world.blocked(b.x, b.z, b.alt - g.height(b.x, b.z), undefined, 0.22)) wrong.push('hits something'); }
         if (air > 0.3) wrong.push('is thrown'); if (m > 5) wrong.push('goes off it'); if (Math.abs((bike ? b.y : b.alt) - P[at][2]) > 2.5) wrong.push('is not on it');
@@ -9732,6 +9743,51 @@ if (!process.env.MAP) { // The 8:15 (docs/train.md): its table holds what its ch
   expect(!story(s) && OPEN.every(id => I.isOpen(s, id, story(s))), 'an island is shut with Explore open');
   expect(I.BEST.every(id => OPEN.includes(id)) && I.bestFirst(OPEN).length === OPEN.length && new Set(I.bestFirst(OPEN)).size === OPEN.length, 'putting the best islands first loses one');
   console.log(`Explore, open: ${(world.LIFTS ?? []).length} lifts and every line running, ${R.ASKS?.length ?? 0} favours to be asked`);
+}
+// The disc golf courses drawn by hand (discholes.js; Finn, 2026-12-28: "like are disc courses thought about?"): laid last and nothing placed before has moved; every tee and basket is clear, off the
+// trails and has its floor; a tree or a rock never stands on a line that is meant to be open; what is meant to shape a hole does; and each can be played near its par.
+{
+  const X = await import('./src/discholes.js'), V = await import('./src/venues.js'), T = await import('./src/throws.js'), { feet } = await import('./src/units.js'), bad = [], placed = () => JSON.stringify([world.CAPS, world.STASHES, world.DROP_SPOTS, world.PLATES, world.SIGHTS, world.WORKSHOPS, world.BUILDINGS, PATHS.map(p => p.pts), world.GRINDS.length, V.COURSES.filter(c => c !== at)]);
+  const D = X.DRAWN[MAP_ID], at = D && (D.at ? V.COURSES.find(c => c.name === D.at) : V.COURSES[0]), had = placed(), was = world.feetAt(null), old = at?.holes.map(h => [h.tee, h.basket]), S = X.layDiscs(world, V);
+  if (!!S.drawn !== !!D) bad.push(D ? 'they were not laid' : 'they are laid on another island'); if (placed() !== had) bad.push('laying them moved something'); X.layDiscs(world, V);
+  if (S.drawn) {
+    const C = S.drawn, dry = ([x, z]) => surfaceAt(x, z) !== 'water', off = (x, z) => world.nearestPath(x, z), sum = [];
+    if (C !== at || C.par !== C.holes.reduce((n, h) => n + h.par, 0) || V.HOLES !== V.COURSES[0].holes) bad.push('the card is wrong');
+    if (D.keep && JSON.stringify(C.holes.map(h => [h.tee, h.basket])) !== JSON.stringify(old)) bad.push('holes that were to stay have moved');
+    C.holes.forEach((h, i) => {
+      const say = s => bad.push(`${h.n}: ${s}`), [bx, bz] = h.basket, floor = world.onFloor(...h.tee), D0 = Math.hypot(bx - h.tee[0], bz - h.tee[1]);
+      if (!floor || floor.k !== 'tee' || Math.abs(floor.y - height(...h.tee)) > 0.02) say('no floor to its tee'); if (floor && floor.y - Math.min(...[[-0.6, -1.2], [0.6, -1.2], [-0.6, 1.2], [0.6, 1.2]].map(([u, v]) => height(h.tee[0] + u, h.tee[1] + v, false))) > 1.3) say('its tee stands too high');
+      if (!dry(h.tee) || !dry(h.basket) || blocked(...h.tee, 0) || blocked(...h.basket, 0)) say('its tee or basket is in the water or in something');
+      if (h.n.length > 18 || !h.say || h.say.length > 76) say('its words do not fit');
+      for (const o of C.holes.slice(i + 1)) if (Math.hypot(o.basket[0] - bx, o.basket[1] - bz) < 12) say(`its basket is by ${o.n}'s`);
+      if (!D.keep) { const o = C.holes[i + 1]; if (o && Math.hypot(o.tee[0] - bx, o.tee[1] - bz) > 32) say('a long walk to the next tee'); for (const p of [h.tee, h.basket]) { const [d, q] = off(...p); if (d < q.half + 1) say(`${p === h.tee ? 'tee' : 'basket'} on ${q.name || 'a trail'}`); } }
+      for (const [x, z] of world.TREES) if (X.offLine(h, x, z) < -0.05 && Math.hypot(x - bx, z - bz) > 0.1) { say(`a tree at ${x.toFixed(1)}, ${z.toFixed(1)} on its line`); break; }
+      // Played by somebody who takes the best of a spread of throws: near par, and off the tee by more than one line.
+      const go = (lie, dy, pitch, power, bank) => { const d = T.launch('disc', lie[0], height(...lie) + 1.25, lie[1], Math.atan2(bx - lie[0], bz - lie[1]) + dy, pitch, power, undefined, { bank }), y = height(bx, bz); let p = [d.x, d.y, d.z], end; while (!(end = T.step(d, 1 / 60, world))) { if (!d.slide && T.basket(d, p, bx, y, bz) === 'chains') return [0, h.basket]; p = [d.x, d.y, d.z]; } return [end === 'water' || end === 'gone' ? Infinity : Math.hypot(d.x - bx, d.z - bz), [d.x, d.z]]; };
+      let lie = h.tee, n = 0, done = false; const ways = new Set();
+      while (!done && n < 6) { n++; let best = [Infinity]; for (const bank of n > 1 ? [0] : [-0.4, 0, 0.4]) for (let dy = -0.45; dy <= 0.46; dy += n > 1 ? 0.075 : 0.15) for (const pitch of [0.05, 0.15, 0.3, 0.45]) for (let power = 0.04; power <= 1; power += 0.08) { const r = go(lie, dy, pitch, power, bank); if (n === 1 && r[0] < Math.max(12, D0 * (D0 > 80 ? 0.3 : 0.22))) ways.add(Math.sign(Math.round(dy / 0.2))); if (r[0] < best[0]) best = r; } if (best[0] === Infinity) break; if (best[0] === 0) done = true; else if (best[0] < 1.5) { n++; done = true; } else lie = best[1]; }
+      if (!done || n > h.par) say(`cannot be played in par (${n})`); if (h.par < 4 && ways.size < 2) say('there is only one way to throw it'); sum.push(n);
+    });
+    console.log(`\n${C.title}: ${C.holes.length} holes drawn by hand, ${feet(C.holes.reduce((n, h) => n + h.length, 0))}, par ${C.par}, played in ${sum.join(' ')}; ${S.woods.length} trees planted, ${S.things.length} things in the way`);
+  }
+  world.feetAt(was); if (bad.length) fail.push(`the drawn disc golf: ${[...new Set(bad)].slice(0, 14).join('; ')}`);
+}
+// The kendama spots (damaspots.js), laid after all of it: nothing placed has moved, the ring stands clear and level by a trail, riders can stand in it, and nobody stands on a seat.
+{
+  const X = await import('./src/damaspots.js'), V = await import('./src/venues.js'), { HOBBY } = await import('./src/hobbyTowns.js'), bad = [], placed = () => JSON.stringify([world.CAPS, world.STASHES, world.DROP_SPOTS, world.PLATES, world.SIGHTS, world.WORKSHOPS, world.CATS]);
+  const had = placed(), was = world.feetAt(null), S = X.layDama(world, V, HOBBY.cup?.stage).spot, K = V.KENDAMA;
+  if (!!S !== ['tutorial', 'wheelhouse', 'highflange', 'bridges', 'fourwinds', 'homespoke'].includes(MAP_ID)) bad.push(S ? 'laid on another island' : 'not laid'); if (placed() !== had) bad.push('laying it moved something');
+  if (S) {
+    const [d, p] = world.nearestPath(S.x, S.z), stand = [[K.x, K.z], ...[0, 1, 2, 3].map(X.ringSpot)], ys = stand.map(q => height(...q));
+    for (const [x, z] of [[S.x, S.z], ...stand]) if (blocked(x, z, 0) || surfaceAt(x, z) === 'water') bad.push(`something stands in the ring at ${x.toFixed(1)}, ${z.toFixed(1)}`);
+    if (Math.max(...ys) - Math.min(...ys) > 0.05) bad.push('the ring is not level'); if (d - p.half > (S.town ? 45 : 26)) bad.push('too far from a trail');
+    if (!S.town) {
+      if (d < p.half + X.FLOOR) bad.push(`its floor is on ${p.name || 'a trail'}`); if (S.y - S.foot > 0.95) bad.push(`its floor stands ${(S.y - S.foot).toFixed(2)} m up`);
+      for (const [what, l] of [['a sight', world.SIGHTS], ['a workshop', world.WORKSHOPS], ['a find', world.DROP_SPOTS.map(q => Array.isArray(q) ? { x: q[0], z: q[1] } : q)]]) for (const o of l) if (Math.hypot(o.x - S.x, o.z - S.z) < X.FLOOR + 0.6) bad.push(`${what} (${o.k ?? o.name ?? ''}) is on it`);
+    }
+    console.log(`\nKendama at ${S.title}: ${(d - p.half).toFixed(1)} m off ${p.name || 'a trail'}${S.town ? '' : `, floor ${(S.y - S.foot).toFixed(2)} m at its highest`}`);
+  }
+  world.feetAt(was); if (bad.length) fail.push(`the kendama spot: ${[...new Set(bad)].join('; ')}`);
 }
 console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, +(process.env.FAILS || 12)).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);
 // Run on its own, the check covers every map there is to ride: Four Winds here, then each other in a fresh process (the second story's own island too).

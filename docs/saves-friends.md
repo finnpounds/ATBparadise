@@ -30,7 +30,8 @@ Cloud saves, the main menu and three saves, rides and games with friends.
   (maps.js), no longer `SAVE_TAG === ''`. The account's one row carries all three (`exportAll`: the first as before, the others under
   `slots`), so a row from an old page leaves 2 and 3 alone. Saved rigs are shared by all three; the photo album shows the save's own.
   Export, Import and Start a new game work on the save being played. The Stories design is a doc in the project. Not played by Finn.
-  Since 2026-12-28 it also has Kendama (kendama.md). Kingpin Pass and Ski Four Winds show on localhost only (Finn: "hide longboard and ski simulator links in the site main menu. I'll use localhost for tweaks from here on"; `DESK` in menu.js); `?board` and `?ski` still open them on the site.
+  Since 2026-12-28 the menu is four rows, Story, Explore, Tales (it was Stories) and Kendama (kendama.md), with Saves a small word under them (Finn: "just story, explore, stories (or tales or something), and kendama mode"). Explore is the one lit, so one press still carries on. "Tales" and what is small are Claude's.
+  Kingpin Pass and Ski Four Winds are small words too, on localhost only (Finn: "hide longboard and ski simulator links in the site main menu. I'll use localhost for tweaks from here on"; `DESK` in menu.js); `?board` and `?ski` still open them on the site.
 - Riding with friends (Finn, 2026-12-20: "a simple version of this. I want 4 players ... drop items and other people pick them up"):
   Pause menu › Ride with friends › Invite friends hosts a ride on this device and copies a link (`…/#ride=CODE`); friends anywhere open
   it and join (no accounts). The relay (Supabase Realtime broadcast on Finn's `cksim-rooms` project, channel `altbike-CODE`, the
@@ -70,7 +71,7 @@ Cloud saves, the main menu and three saves, rides and games with friends.
   relay with two and three browsers; not felt by Finn, nor on real phones or a bad connection. Not built: mini golf, dominoes and fishing together.
 - Three saves of the story, and its scenes again (Finn, 2026-12-24: "also have the option for save editing on the story. I want to be able to restart it later to show my
   parents. and maybe have a cutscene replay feature in settings for ones you've seen"). "Save editing" was read as looking after its saves, not as changing numbers in them.
-  **Saves** (`src/second/save.js`, the cards in menu.js `stories()`): main menu, Stories. Carry on, Start again, Go back to a chapter, Watch a scene again, Saves (play, rename, delete).
+  **Saves** (`src/second/save.js`, the cards in menu.js `stories()`): main menu, Tales. Carry on, Start again, Go back to a chapter, Watch a scene again, Saves (play, rename, delete).
   Save 1 has the keys the only one had (`altbike.second`, `altbike.rider~second` and the maps'), so a story begun before this goes on as it was; 2 and 3 end in `~2`, `~3`. Start again and going back take
   an empty save and leave the one you are in alone; with all three in use it asks which to replace. Going back brings the bike, caps and bags along, and the notes as they were at that chapter (`notesAt`).
   A save remembers the furthest it has been (`far`), so what was seen can be watched after starting again. The story's saves are not in Export save or the cloud, as before.

@@ -12,6 +12,7 @@ import { heavyLegs, POWER, AS_IT_CAME } from './physics.js';
 import { PRESETS, WIDE, resolve } from './catalogue.js';
 import { NEED_KINDS, NEEDS } from './breakdowns.js';
 import { COURSES, RANGE, KENDAMA, CAFE, GOLF_SITES } from './venues.js';
+import { DAMA, ringSpot } from './damaspots.js';
 
 const G = 9.8;
 // look: shirt, shorts, skin, hair, cap (or null). pace: m/s on flat dirt. likes: how keen they are on each kind of path.
@@ -76,11 +77,11 @@ export const JUNCTIONS = LINKS.size;
 export const VENUES = {};
 {
   const c = COURSES[0]?.holes;
-  if (c?.length) VENUES.disc = { name: 'disc golf', spots: c.map(h => h.tee), each: 45 };
+  if (c?.length) VENUES.disc = { name: 'disc golf', get spots() { return COURSES[0].holes.map(h => h.tee); }, each: 45 };   // (asked each time: discholes.js redraws the holes)
   const [golf] = GOLF_SITES;                             // the map's own course; nobody rides out to the others
   if (golf) VENUES.golf = { name: 'mini golf', spots: golf.course.holes.map((h, i) => golf.toWorld(i, h.tee[0], -1.2)), each: 25 };
   if (RANGE) VENUES.range = { name: 'the range', spots: [RANGE.mat], each: 200 };
-  if (KENDAMA) VENUES.kendama = { name: 'kendama', spots: [[KENDAMA.x, KENDAMA.z]], each: 200 };
+  if (KENDAMA) VENUES.kendama = { name: 'kendama', get spots() { return [[KENDAMA.x, KENDAMA.z]]; }, each: 200, get room() { return DAMA.spot ? 3 : 1; } };   // (three in the ring where there is one: damaspots.js)
   if (CAFE) VENUES.coffee = { name: 'coffee', spots: [[CAFE.x, CAFE.z]], each: 220 };
 }
 // The way to each venue from anywhere on the paths: for every path point, the next point to ride to (a Dijkstra search
@@ -502,7 +503,8 @@ export function createRiders(rand = Math.random) {
     const v = VENUES[r.goal];
     if (r.k + 2 * r.dir < 0 || r.k + 2 * r.dir > pts(r).length - 2) r.dir = -r.dir;   // the venue's point is a path's end: ride off back along it after
     if (v.hub) { const id = r.goal; r.goal = null; if (!onHub?.(r, id)) r.outing = 60; return; }   // hangouts.js finds them a spot
-    r.at = { venue: r.goal, spot: 0, t: 0, left: v.each * v.spots.length * (0.8 + 0.4 * rand()), walk: [r.x, r.z], bike: parking(r, r.x, r.z, r.heading, { off: true, keep: v.spots }), roll: true, heading: r.heading, facing: r.heading, off: 0 };   // rolled off the trail, not left standing on it
+    r.at = { venue: r.goal, spot: 0, t: 0, left: v.each * v.spots.length * (0.8 + 0.4 * rand()), walk: [r.x, r.z], bike: parking(r, r.x, r.z, r.heading, { off: true, keep: v.spots }), roll: true, heading: r.heading, facing: r.heading, off: 0 };
+    if (r.at.venue === 'kendama' && DAMA.spot) { const taken = riders.filter(o => o !== r && o.at?.ring != null).map(o => o.at.ring); r.at.ring = [0, 1, 2, 3].find(k => !taken.includes(k)); }   // rolled off the trail, not left standing on it
     r.goal = null; r.v = 0;
     r.visits = (r.visits || 0) + 1;
   }
@@ -527,7 +529,7 @@ export function createRiders(rand = Math.random) {
       if (r.at) { atVenue(r, dt); continue; }
       if (r.goal && (r.goalFor += dt) > 500) r.goal = null;    // couldn't find the way (a venue off this part of the paths): another time
       if (!r.goal && !r.broken && (r.outing -= dt) <= 0) {     // time for something off the bike
-        const can = r.does.filter(d => VENUES[d] && !riders.some(o => o !== r && (o.at?.venue === d || o.goal === d)));
+        const can = r.does.filter(d => VENUES[d] && riders.filter(o => o !== r && (o.at?.venue === d || o.goal === d)).length < (VENUES[d].room ?? 1));
         r.goal = can.length ? can[Math.floor(rand() * can.length)] : null;
         r.goalFor = 0;
         r.outing = 240 + rand() * 360;
@@ -575,7 +577,7 @@ export function createRiders(rand = Math.random) {
     // Playing with you, they stand a couple of metres off your spot and keep up with you from hole to hole.
     // Two of them at one spot stand side by side.
     const same = a.venue === 'hang' ? 0 : riders.filter(o => o.i < r.i && o.at?.venue === a.venue && o.at.spot === a.spot && !o.at.leaving).length;
-    const spot = a.joined && a.venue !== 'hang' ? [at[0] + 2.2, at[1] + 1.2 + same * 1.2] : same ? [at[0] - same * 1.2, at[1]] : at, pace = a.joined && !a.hub ? 3 : 1.4;
+    const spot = a.ring != null ? ringSpot(a.ring) : a.joined && a.venue !== 'hang' ? [at[0] + 2.2, at[1] + 1.2 + same * 1.2] : same ? [at[0] - same * 1.2, at[1]] : at, pace = a.joined && !a.hub ? 3 : 1.4;
     r.pedalling = false;
     // The last few metres to where the bike goes are ridden (settle), then they swing a leg over and step off it, and back on when they go.
     const beside = [a.bike[0] + Math.cos(a.heading) * 0.5, a.bike[1] - Math.sin(a.heading) * 0.5];
@@ -631,7 +633,7 @@ const sin = Math.sin(r.heading), cos = Math.cos(r.heading);
     }
     if (!walkTo(spot)) return;
     const aim = a.venue === 'disc' ? COURSES[0].holes[a.spot].basket : a.venue === 'range' ? [RANGE.cans[0][0], RANGE.cans[0][2]]
-      : a.venue === 'kendama' ? [KENDAMA.x + Math.sin(KENDAMA.facing), KENDAMA.z + Math.cos(KENDAMA.facing)] : null;
+      : a.ring != null ? [DAMA.spot.x, DAMA.spot.z] : a.venue === 'kendama' ? [KENDAMA.x + Math.sin(KENDAMA.facing), KENDAMA.z + Math.cos(KENDAMA.facing)] : null;
     if (aim) a.facing = Math.atan2(aim[0] - spot[0], aim[1] - spot[1]);
     if (a.face != null) a.facing = a.face;  // at a hub: facing the fire, the table, the music
     if (a.joined) return;
