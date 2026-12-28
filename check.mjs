@@ -9425,6 +9425,12 @@ if (world.REPAIRS || acted.length) {
   expect(JSON.parse(readFileSync('src/manifest.webmanifest')).orientation === 'any' && !/lock\?*\.?\(/.test(readFileSync('src/screen.js', 'utf8')), 'the screen is held one way');
 }
 // Everything the game says is imperial (Finn, 2026-12-22: "All units imperial"), through units.js; bike parts keep the sizes they are sold in (mm, a frame's cm). Lines a player could read are looked at, comments left out.
+// Two functions of one name inside another is no error in JavaScript: the later one quietly wins (2026-12-28: the hands' work by the fire took over the trail work's). Looked for in the big ones.
+{
+  const { readFileSync } = await import('node:fs');
+  const twice = [...readFileSync('src/activities.js', 'utf8').matchAll(/^  (?:async )?function (\w+)/gm)].map(m => m[1]).filter((n, i, all) => all.indexOf(n) !== i);
+  expect(!twice.length, `activities.js has two functions called ${twice.join(', ')}`);
+}
 if (MAP_ID === 'fourwinds') {
   const { readdirSync, readFileSync } = await import('node:fs'), at = [];
   for (const f of readdirSync(new URL('./src/', import.meta.url)).filter(f => f.endsWith('.js') && !['fells.js', 'fellsisland.js', 'sky.js'].includes(f))) {

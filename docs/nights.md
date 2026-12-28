@@ -2,7 +2,7 @@
 
 Camping, inns, sleeping, firelight, cooking, and how towns are lit after dark.
 
-- **An evening by the fire (2026-12-28, `src/fireside.js`, `src/firesideMesh.js`, in `activities.js` workFrame).** From the drawn pages; Finn, of the plan: "this all sounds perfect", "keep going, your ideas here are all the right ones". What each does is Claude's. Not yet felt or heard by Finn. All of it at the corner store, aisle "Round the fire".
+- **An evening by the fire (2026-12-28, `src/fireside.js`, `src/firesideMesh.js`, in `activities.js` handsFrame).** From the drawn pages; Finn, of the plan: "this all sounds perfect", "keep going, your ideas here are all the right ones". What each does is Claude's. Not yet felt or heard by Finn. All of it at the corner store, aisle "Round the fire".
   - Sat down, the bag's Camp page has a tile for each. While one is in your hands (`mode.seat.work`) ✕ or Space puts it away and △ does not pass the evening. The camera comes round in front (`view`).
   - Harmonica and ukulele: eight notes, eight chords, all in G, so none is wrong. 1 to 8, a tap on the strip, or the left stick picks and R2 plays. Held, the harmonica holds its note and the ukulele goes on strumming slowly. After seven, somebody within 30 ft joins in and answers about half of what you play, a moment later; one more every seven after. The sounds are made of oscillators (`reed`, `strings`, `hum` in sound.js), measured but not heard.
   - Marshmallows: over any fire that is going or a twig stove. Pale to 6 s, gold to 9.5 (12 on a fork you carved), alight at 11.5. Each makes a s'more; none is a failure.
