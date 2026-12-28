@@ -105,6 +105,15 @@ export const SMOKES = {
   cob:       { name: 'Cob pipe, packed', one: 'the cob pipe', drags: 12, steady: 1.5, lungs: 0.5, burn: 0.35, calm: 1.6, pipe: true, tobacco: true, bowl: 0xd9b45e, stem: 0x1c1a18 },
   briar:     { name: 'Briar pipe, packed', one: 'the briar', drags: 16, steady: 3, lungs: 0.5, burn: 0.25, calm: 3, pipe: true, tobacco: true, bowl: 0x5a2616, stem: 0x141312 },
   jointking: { name: 'King size joints', one: 'a king size joint', base: 'joint', size: 'king', drags: 20, steady: 0.6, lungs: 0.8, high: 2, burn: 0.6, filter: 0xe8e0c8, paper: 0xdcc9a0, rolled: true, weed: true, long: 1.55 },
+  // Brands of our own (Finn, 2026-12-28: "I like a few more cigarette brands, with npc's sometimes having preferences"). No real brand has these names: looked for in a state's list of the brands
+  // sold there. Each is different to look at and to smoke; all the numbers are guesses. long: against a plain one; band: a ring where the tip ends; bare: no filter at all; say: what the store says.
+  loons:     { name: 'Tall Loons', one: 'a Tall Loon', drags: 11, steady: 1.1, lungs: 1.2, burn: 0.8, filter: 0xf4f1e8, paper: 0xf4f1e8, band: 0x2c6e63, long: 1.35, price: 7, say: 'extra long, with a green ring: made for a dock and nothing to do' },
+  quarry:    { name: 'Quarry Hands', one: 'a Quarry Hand', drags: 6, steady: 1.5, lungs: 1.6, burn: 1.1, filter: 0xe9e2cf, paper: 0xe9e2cf, bare: true, long: 0.85, price: 5, say: 'short, strong and no filter: steadies the most, and your legs will know' },
+  tuesdays:  { name: 'Slow Tuesdays', one: 'a Slow Tuesday', drags: 9, steady: 0.6, lungs: 0.5, burn: 0.7, filter: 0xfbfbfa, paper: 0xfbfbfa, band: 0xe7a6b4, price: 7, say: 'the mildest there is: steadies a little, and hardly touches your legs' },
+  geese:     { name: 'Snow Goose Menthols', one: 'a Snow Goose', drags: 8, steady: 0.9, lungs: 0.8, burn: 1, filter: 0xdcebf2, paper: 0xf6f9fa, band: 0x4f8fb3, price: 7, say: 'menthol, cold as a creek' },
+  lanterns:  { name: 'Tin Lantern Cloves', one: 'a Tin Lantern', drags: 10, steady: 1.2, lungs: 1, burn: 0.65, filter: 0xb98a3c, paper: 0x5a3520, band: 0xe2b13c, long: 1.1, price: 9, say: 'clove, in brown paper: sweet, slow, and it smells like December' },
+  herons:    { name: 'Night Herons', one: 'a Night Heron', drags: 9, steady: 1.3, lungs: 0.9, burn: 0.8, filter: 0xd2a645, paper: 0x1d1f24, long: 1.15, price: 11, say: 'black paper and a gold tip: for a party, or for looking out to sea' },
+  postmarks: { name: 'Postmarks', one: 'a Postmark', drags: 7, steady: 0.9, lungs: 1.1, burn: 1.35, filter: 0xc98a4a, paper: 0xece6d6, band: 0xb3412f, price: 3, say: 'the cheap ones: they burn fast, and everybody has one to spare' },
 };
 export const HOUSE_SMOKE = 'marlboro';
 export const PACK = 10;                                   // cigarettes in a pack
@@ -311,7 +320,7 @@ export const STORE = [
   ...Object.entries(BEERS).filter(([, b]) => b.fizz).map(([id, b]) => ({ key: `beer.${id}`, group: 'Bubbly', name: `${b.name}, a bottle`, note: `${b.abv}% · ${b.sips} sips, popped, not cracked · ${b.say ?? "a bottle's buzz is two or three cans"}`, price: b.price, give: s => addBeer(s, id, 1) })),
   { key: 'flask', group: 'Flask', name: 'Hip flask, leather and steel', note: 'Holds three sips of a ten year old. Full when you buy it', price: 14, once: s => s.pantry?.flask, give: s => { pantry(s).flask = true; addBeer(s, 'flask', 1); } },
   { key: 'fill', group: 'Flask', name: 'Fill the flask', note: 'Three more sips of the ten year old', price: 4, once: s => !s.pantry?.flask || s.pantry.beer?.flask > 0 || s.can > 0 && s.now?.beer === 'flask', give: s => addBeer(s, 'flask', 1) },
-  ...Object.entries(SMOKES).filter(([, k]) => !k.rolled && !k.pipe && !k.vape).map(([id, k]) => ({ key: `smoke.${id}`, group: 'Cigarettes', name: `${k.name}, a pack of ${PACK}`, note: `${k.steady > 1 ? 'steadies more, burns slow' : k.steady < 1 ? 'lighter: steadies less, costs the legs less' : 'a steadier aim; costs a little sprint'}`, price: k.price, give: s => addSmoke(s, id, PACK) })),
+  ...Object.entries(SMOKES).filter(([, k]) => !k.rolled && !k.pipe && !k.vape).map(([id, k]) => ({ key: `smoke.${id}`, group: 'Cigarettes', name: `${k.name}, a pack of ${PACK}`, note: k.say ?? `${k.steady > 1 ? 'steadies more, burns slow' : k.steady < 1 ? 'lighter: steadies less, costs the legs less' : 'a steadier aim; costs a little sprint'}`, price: k.price, give: s => addSmoke(s, id, PACK) })),
   ...Object.entries(SMOKES).filter(([, k]) => k.vape).map(([id, k]) => ({ key: `smoke.${id}`, group: 'Vapes', name: `${k.name}, ${k.unit ?? 'a disposable'}`, note: `${k.pack} sessions of ${k.drags} hits · steadies the aim a little, costs the legs less than a cigarette, a big ${k.flavour} cloud`, price: k.price, give: s => addSmoke(s, id, k.pack) })),
   { key: 'cigar', group: 'Pipes and cigars', name: 'Cigars, three in a tin', note: `${SMOKES.cigar.drags} drags each: one lasts a whole hangout, and steadies the aim for up to ${5 * SMOKES.cigar.calm} minutes`, price: 9, give: s => addSmoke(s, 'cigar', 3) },
   { key: 'cob', group: 'Pipes and cigars', name: 'Cob pipe', note: `Packed from a pouch of tobacco, a pinch a time · steadies the aim for up to ${5 * SMOKES.cob.calm} minutes`, price: 3, once: s => s.pantry?.cob, give: s => { pantry(s).cob = true; } },
@@ -537,7 +546,7 @@ export function wearOffMore(state, dt) {
 
 // Every kind there is as a small number (1 up; 0 is nothing), for a friend's page (net.js).
 // Added after pages were already talking to each other: numbered last, so an older page still sees every older kind right. New ones go on the end of this line.
-const LATER = ['pilsner', 'radler', 'wheat', 'sour', 'nobeer', 'nolabel', 'farmhouse', 'mild', 'smoked', 'barley', 'harvest', 'flask', 'cigar', 'cob', 'briar', 'sachet', 'cornpale', 'corn', 'cornblack', 'mine', 'soup', 'sandpot'];
+const LATER = ['pilsner', 'radler', 'wheat', 'sour', 'nobeer', 'nolabel', 'farmhouse', 'mild', 'smoked', 'barley', 'harvest', 'flask', 'cigar', 'cob', 'briar', 'sachet', 'cornpale', 'corn', 'cornblack', 'mine', 'soup', 'sandpot', 'loons', 'quarry', 'tuesdays', 'geese', 'lanterns', 'herons', 'postmarks'];
 const KINDS = [['beer', BEERS], ['smoke', SMOKES], ['snack', SNACKS], ['coffee', COFFEES]].flatMap(([what, list]) => Object.keys(list).map(id => ({ what, id }))).sort((a, b) => LATER.indexOf(a.id) - LATER.indexOf(b.id));
 export const kindNumber = (what, id) => KINDS.findIndex(q => q.what === (what === 'joint' ? 'smoke' : what) && q.id === id) + 1;
 export const kindAt = n => KINDS[n - 1] ?? null;

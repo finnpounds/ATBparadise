@@ -9625,6 +9625,17 @@ if (world.REPAIRS || acted.length) {
   expect(JSON.parse(readFileSync('src/manifest.webmanifest')).orientation === 'any' && !/lock\?*\.?\(/.test(readFileSync('src/screen.js', 'utf8')), 'the screen is held one way');
 }
 // Everything the game says is imperial (Finn, 2026-12-22: "All units imperial"), through units.js; bike parts keep the sizes they are sold in (mm, a frame's cm). Lines a player could read are looked at, comments left out.
+// Brands of our own (snacks.js, 2026-12-28): at the counter with a price and a word, each unlike the others to look at and to smoke, burnt down in the hand without a hole in it.
+{
+  await drawn(); const { SMOKES, STORE } = await import('./src/snacks.js'), { dressProp, propMesh } = await import('./src/handheld.js'), bad = [], seen = new Set();
+  for (const id of ['loons', 'quarry', 'tuesdays', 'geese', 'lanterns', 'herons', 'postmarks']) {
+    const K = SMOKES[id], T = STORE.find(t => t.key === `smoke.${id}`); if (!K || !T || T.price !== K.price || T.note !== K.say) { bad.push(`${id} is not sold as it says`); continue; }
+    seen.add([K.filter, K.paper, K.band, K.long].join()); seen.add([K.drags, K.steady, K.lungs, K.burn].join('/'));
+    const s = { caps: 50 }; T.give(s); if (s.pantry?.smoke?.[id] !== 10) bad.push(`a pack of ${id} holds ${s.pantry?.smoke?.[id]}`);
+    const tip = left => { const g = dressProp(propMesh(), 'smoke', id, left).geometry; g.computeBoundingBox(); return g.boundingBox.max.z; }; if (!(tip(1) > tip(0.5) && tip(0.5) > tip(0.05)) || [...dressProp(propMesh(), 'smoke', id, 0.05).geometry.attributes.position.array].some(Number.isNaN)) bad.push(`${id} does not burn down`);
+  }
+  expect(!bad.length && seen.size === 14, `the brands of smokes: ${bad.join('; ') || 'two are alike'}`);
+}
 // A friend's page is told a drink, a smoke or a bite by its number, so the kinds there were on 2026-12-28 keep theirs and new ones go on the end (snacks.js LATER).
 {
   const { kindAt } = await import('./src/snacks.js'), all = []; for (let i = 1; kindAt(i); i++) all.push(`${kindAt(i).what}.${kindAt(i).id}`);

@@ -2648,7 +2648,7 @@ export function createActivities({ ownTrail = () => {}, myGear = () => [], board
             <div style="width:${(100 * now).toFixed(0)}%;height:5px;background:${K.shape === 'slab' ? '#0ea5e9' : '#e0f2fe'};border-radius:2px;box-shadow:0 0 4px #7dd3fc"></div></div></div>${K.one[0].toUpperCase() + K.one.slice(1)}<br>${pct ? `about ${hits} hit${hits > 1 ? 's' : ''} this session` : 'session done'}`
         : `<div style="width:120px;height:12px;margin:0 auto 6px;display:flex;align-items:center">
           <div style="width:22px;height:10px;background:${hex(K.filter)};border-radius:2px 0 0 2px"></div>
-          <div style="width:${(98 * now).toFixed(1)}px;height:10px;background:${hex(K.paper)}"></div>
+          ${K.band ? `<div style="width:3px;height:10px;background:${hex(K.band)}"></div>` : ''}<div style="width:${((K.band ? 95 : 98) * now).toFixed(1)}px;height:10px;background:${hex(K.paper)}"></div>
           <div style="width:${now > 0 ? 4 : 0}px;height:10px;background:#ef6c2c;box-shadow:0 0 6px #f97316;border-radius:0 2px 2px 0"></div></div>${K.one[0].toUpperCase() + K.one.slice(1)}<br>${pct ? `about ${Math.max(1, Math.round(now * K.drags))} drag${Math.round(now * K.drags) > 1 ? 's' : ''} left` : 'just the filter'}`;
     }
   }
