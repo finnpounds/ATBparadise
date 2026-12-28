@@ -10072,6 +10072,8 @@ if (!process.env.MAP) { // The 8:15 (docs/train.md): its table holds what its ch
   const list = L.layLights(world), sit = list.filter(o => o.k !== 'ride'), rides = list.length - sit.length; if (placed() !== had) bad.push('laying them moved something'); if (grown - TREES.length > 40) bad.push(`they felled ${grown - TREES.length} trees`);
   if (sit.length < 3 || !rides) bad.push(`only ${sit.length} rooms and ${rides} rides`); if (new Set(sit.map(o => o.k)).size !== sit.length) bad.push('two rooms of a kind'); if (new Set(list.map(o => o.n)).size !== list.length) bad.push('two of one name');
   bad.push(...tryLights(world, P, L));
+  const { YEAR_PLACES } = await import('./src/year/places.js');      // and in Story mode nothing stands where a scene of it is
+  for (const [n, r] of Object.entries(YEAR_PLACES[MAP_ID] ?? {})) for (const [x, z] of r.route ?? [[r.x, r.z]]) for (const o of list) if (o.k === 'ride' ? o.S.some(q => Math.hypot(q.x - x, q.z - z) < 10) : Math.hypot(o.x - x, o.z - z) < Math.max(o.W, o.D) + 5) bad.push(`${o.n} stands where Story mode has ${n}`);
   for (const o of list) for (let up = -60; up <= 60; up += 3) for (const c of o.k === 'ride' ? L.rideHues(o, up) : Object.values(L.lightNow(o, up, up * 7))) if (c.length !== 3 || c.some(v => !(v >= 0 && v <= 0.75)) || Math.max(...c) < 0.05) bad.push(`${o.n} has no colour with the sun at ${up}`);
   console.log(`\nLight rooms: ${sit.map(o => o.n).join(', ')}; to ride through: ${list.filter(o => o.k === 'ride').map(o => o.n).join(', ')}`);
   world.feetAt(was); if (bad.length) fail.push(`the light rooms: ${[...new Set(bad)].slice(0, 10).join('; ')}`);

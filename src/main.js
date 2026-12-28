@@ -349,7 +349,7 @@ if (layDama(world, venues, HOBBY.cup?.stage, SECOND && !BARE).spot) replan();   
 layShots(world, venues, SECOND && !BARE);   // and what there is to shoot at the stands in the woods is a scene of its own at each (shotspots.js)
 layBeach(world, SECOND && !BARE);   // and the best of the rope swings is a swimming beach, with a dock (beachspots.js)
 layCamps(world, SECOND && !BARE);   // and each camp has one thing somebody built there (campspots.js)
-if (!SECOND || IN_STORY) layLights(world);   // and very last the rooms made for looking at light, and the paths to them (lightworks.js)
+if (!SECOND || BARE) layLights(world);   // and very last the rooms made for looking at light, and the paths to them (lightworks.js)
 if (SECOND) boxes.fill(boxes.BOXES.filter(b => !b.lock));   // (no locked ones in a told story or Story mode, which have no favors to earn a key by)
 dress(state);            // and what lies in them is what a story has by now (loot.js)
 world.openLawns();       // and a city's lawns, paved till now so that nothing was put on them, are grass (city.js)
