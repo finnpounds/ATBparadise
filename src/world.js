@@ -952,6 +952,7 @@ export function setFloors(list) {
   }
   return FLOORS;
 }
+export function dropFloors(where) { const left = FLOORS.filter(f => !where(f)); if (left.length < FLOORS.length) { FLOORS.length = 0; setFloors(left); } }   // some taken up again (discholes.js: the old tees)
 // How far (x, z) is outside floor f, 0 on it; and its top there, or at its edge nearest there.
 function offFloor(f, x, z) {
   const dx = x - f.x, dz = z - f.z;

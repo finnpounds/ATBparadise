@@ -76,7 +76,7 @@ export const JUNCTIONS = LINKS.size;
 export const VENUES = {};
 {
   const c = COURSES[0]?.holes;
-  if (c?.length) VENUES.disc = { name: 'disc golf', spots: c.map(h => h.tee), each: 45 };
+  if (c?.length) VENUES.disc = { name: 'disc golf', get spots() { return COURSES[0].holes.map(h => h.tee); }, each: 45 };   // (asked each time: discholes.js redraws the holes)
   const [golf] = GOLF_SITES;                             // the map's own course; nobody rides out to the others
   if (golf) VENUES.golf = { name: 'mini golf', spots: golf.course.holes.map((h, i) => golf.toWorld(i, h.tee[0], -1.2)), each: 25 };
   if (RANGE) VENUES.range = { name: 'the range', spots: [RANGE.mat], each: 200 };
