@@ -335,6 +335,7 @@ export const STORE = [
   ...WING_STORE,
   ...MAKINGS_STORE,
   ...TAPES_STORE,
+  { key: 'board', group: 'For the evening', name: 'Sign and paint', note: 'A board, a post and a pot of paint: your own words, put up where you like', price: 4, icon: '🪧', give: s => { pantry(s).boards = (s.pantry.boards ?? 0) + 1; } },
 ];
 
 // The counter's aisles (Finn, 2026-12-21: "categories, so it's not just like all the items at once"; then "have the aisles be

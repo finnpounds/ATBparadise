@@ -232,3 +232,12 @@ export function trigger(g, m, { pull, press, loose, ready }, dt, sound) {
 export const drift = (g, m, drawn, hold = 1.5) => g.type === 'sling' || g.type === 'bow'
   ? g.spread * (m.armed ? (drawn < 1 ? 1.4 : 0.8) : 1.2) + Math.max(0, m.full - (g.hold ?? hold)) * 0.007 : g.spread;
 export const shotSound = (g, sound) => g.sound ? sound[g.sound](1) : g.type === 'sling' ? sound.snap() : isArrow(g) ? sound.twang() : g.type === 'blow' ? sound.puff(1) : g.type === 'rifle' ? sound.rifle(g.kick ?? 1) : g.type === 'shotgun' ? sound.shotgun() : sound.pop(reloads(g));
+
+// ---- Dyed discs (2026-12-28, the drawn page's "hand dyed, no two alike"): Tilda, in High Flange's disc town (hobbyTown.js), dyes the one in your hand. gear.dyes: a number for each disc dyed, which
+// makes its colors and its swirl (activities.js discLook). How it flies does not change. ----
+export const DYE = { price: 14 };
+const INKS = [0x1b2c7a, 0xe5195f, 0xffb02e, 0x3fc7c0, 0x7a2fb0, 0xf26a1b, 0x2f8f5a, 0x111827, 0xf7f3e8, 0xd4145a];
+export const dyeOf = s => s.gear?.dyes?.[s.gear.disc] ?? null;
+export function dyeDisc(s, dice = Math.random()) { if (!s.gear || s.caps < DYE.price) return null; s.caps -= DYE.price; return (s.gear.dyes ??= {})[s.gear.disc] = 1 + Math.floor(dice * 1e6); }
+// Four different inks, how tightly it turns, and how many arms it has.
+export function inksOf(n) { const l = [], at = k => (n * (k * 2 + 3) + (n >> (k + 2))) % INKS.length; for (let k = 0; l.length < 4 && k < 40; k++) { const c = INKS[(at(k) + (k > 12 ? k : 0)) % INKS.length]; if (!l.includes(c)) l.push(c); } return { inks: l, turn: 2 + (n % 7) * 0.7, arms: 2 + n % 4 }; }

@@ -100,4 +100,5 @@ How discs fly and land, throwing, the mini golf ball and courses, the dominoes t
   fading less each time, so three of the same disc end up flying three ways; hard skips on; glow is lit up at night. The disc as you first had it never changes.
   How: each is a disc of its own, `buzzz~glow`, in `DISCS` but not enumerable, so nothing that lists or counts the discs sees it; a soft one becomes `buzzz~soft1` in the bag as it beats in (`threw`, counted in `state.gear.beat`), and takes its longest throw with it.
   `slick` multiplies the ground's grip in throws.js. Must not break: `Object.keys(DISCS)` stays the plain ones; mini golf and the teleport disc use none of this.
-  Guesses: the prices, the throws to each step, the slick numbers, the Roadrunner's flight numbers (from memory). Not felt by Finn. Dyed discs and tour stamps were drawn and are not built.
+  Guesses: the prices, the throws to each step, the slick numbers, the Roadrunner's flight numbers (from memory). Not felt by Finn. Tour stamps were drawn and are not built.
+- **Dyed discs** (the same day): Tilda at the disc town dyes a disc you own for 14 caps (`DYE`, `dyeDisc`, `inksOf` in gear.js; `state.gear.dyes`): four inks swirled out of a number of its own, so no two are alike. Looks only, it flies the same. Not felt by Finn.

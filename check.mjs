@@ -5387,6 +5387,32 @@ if (OPEN.includes(MAP_ID)) {
   console.log(`Food to make: ${made} sandwiches with one thing on top or none; ${Object.keys(T.TAPES).length} tapes`);
 }
 
+// ---- A trail of your own (ownTrail.js, 2026-12-28): the spade's kickers throw a bike and let it down, and filled in leave nothing; the branches lie where nobody is stopped; the signs. ----
+{
+  const O = await import('./src/ownTrail.js'), { createBike, stepBike } = await import('./src/physics.js'), s = {}, air = {}, got = {}, SPEED = { pop: 6, kick: 7.5, send: 9 };
+  let n = 0; const dice = () => { n = (n * 16807 + 11) % 2147483647; return n / 2147483647; }; n = 4242;
+  for (const k in O.KICKERS) { air[k] = []; for (let i = 0; i < 6000 && air[k].length < 5; i++) {
+    const x = (dice() - 0.5) * 1.7 * HALF, z = (dice() - 0.5) * 1.7 * HALF, a = dice() * 6.283, fx = Math.sin(a), fz = Math.cos(a), was = world.height(x, z);
+    if (O.noKicker(s, k, x, z, a)) continue;
+    let clear = true; for (let u = -20; u < 22 && clear; u++) for (const v of [-1, 0, 1]) { const px = x + fx * u + fz * v, pz = z + fz * u - fx * v; clear = clear && !world.blocked(px, pz) && !world.rockUnder(px, pz)[1] && world.surfaceAt(px, pz) !== "water" && Math.abs(world.height(px + fx, pz + fz) - world.height(px, pz)) < 0.25; }
+    if (!clear) continue;
+    const o = O.digOne(s, k, x, z, a), b = createBike(x - fx * 13, z - fz * 13, a, world); b.vx = fx * SPEED[k]; b.vz = fz * SPEED[k];
+    let up = 0, most = 0, hard = 0; for (let t = 0; t < 4; t += DT) { stepBike(b, { pedal: 0.6, brake: 0, steer: 0 }, DT, world); up = b.grounded ? 0 : up + DT; most = Math.max(most, up); hard = Math.max(hard, b.crash && b.looped > 0 ? 1 : 0); }
+    expect(world.height(x, z) > was + O.KICKERS[k].h * 0.9, `a ${k} kicker is not there`); air[k].push(most); got[k] = (got[k] || 0) + hard;
+    expect(O.fillIn(s, o) && Math.abs(world.height(x, z) - was) < 1e-9 && !world.OWN_JUMPS.length, 'a filled in kicker is still there');
+  } }
+  const mid = l => [...l].sort((a, b) => a - b)[l.length >> 1];
+  expect(Object.values(air).every(l => l.length > 1) && mid(air.pop) > 0.15 && mid(air.send) > mid(air.pop), `your own kickers throw a bike for ${Object.entries(air).map(([k, l]) => `${k} ${l.map(t => t.toFixed(2))}`).join(', ')} s`);
+  // Saved and put back; never more than there may be.
+  { const t = { trail: { mine: [{ k: 'pop', x: 0, z: 0, a: 0 }, { k: 'pop', x: 40, z: 0, a: 0 }, { k: 'pop', x: 80, z: 0, a: 0 }] } }; O.applyOwn(t); expect(world.OWN_JUMPS.length === 3 && /already/.test(O.noKicker(t, 'pop', 200, 200, 0)), 'kickers are not put back from the save'); O.applyOwn({}); }
+  const g = { pantry: { boards: 1 } }, sign = O.putSign(g, ' <b>Slow,   cats</b> and also some dogs ', 1, 2, 0); expect(sign && sign.t.length <= O.SIGN.long && !/[<>]/.test(sign.t) && !g.pantry.boards && !O.putSign(g, 'x', 9, 9, 0) && O.takeSign(g, O.signBy(g, 1, 2)) && g.pantry.boards === 1, 'a sign is not as it should be');
+  expect(O.LIMBS.every(l => !world.blocked(l.x, l.z) && l.trail) && O.LIMBS.length <= 14, 'a branch hangs where nothing should');
+  const TW = await import('./src/trailwork.js'), L = O.LIMBS[0]; if (L) { const q = { tools: {} }; expect(TW.jobHere(q, L.x, L.z)?.kind !== 'limb', 'a branch is offered with no loppers'); q.tools.loppers = true; const jb = TW.jobHere(q, L.x, L.z); expect(jb?.kind === 'limb' && TW.finishJob(q, jb) > 0 && TW.jobHere(q, L.x, L.z)?.kind !== 'limb', 'a branch is not cut back for good'); }
+  console.log(`Your own trail: kickers in the air ${Object.entries(air).map(([k, l]) => `${k} ${mid(l)?.toFixed(2)} s at ${(SPEED[k] * 2.237).toFixed(0)} mph`).join(', ')}${Object.values(got).some(Boolean) ? `, looped out ${JSON.stringify(got)}` : ''}; ${O.LIMBS.length} branches over ${new Set(O.LIMBS.map(l => l.trail)).size} trails`);
+  const G = await import('./src/gear.js'), looks = new Set(); for (let i = 1; i < 400; i++) { const I = G.inksOf(i * 2501); expect(new Set(I.inks).size === 4, 'a dyed disc is short of a color'); looks.add(JSON.stringify(I)); } expect(looks.size > 200, `only ${looks.size} dyes`);
+}
+
+
 
 
 
