@@ -4,7 +4,7 @@ import { freshGear } from './gear.js';
 import { freshFishing } from './fishing.js';
 import { STOCK, SLOTS, PARTS, BAGS, normalise, unpack, frontOf } from './catalogue.js';
 import { MAP_ID, SAVE_TAG } from './maps.js';
-import { loadSaves, writeSaves, settleLegs, LEGS } from './saves.js';
+import { loadSaves, writeSaves, settleLegs, settleVolume, LEGS } from './saves.js';
 import { kitOf } from './apparel.js';
 import { note } from './provenance.js';
 import { loadFrames } from './framebuild.js';
@@ -121,8 +121,7 @@ state.gear = { ...freshGear(), ...state.gear };
 // Day and night came on by default on 2026-12-21 (Finn). A save from before has it off only because that was the default, so it is
 // turned on once; turned off again on the settings screen, it stays off.
 export const dayTurnedOn = !state.settings.dayAsked && !state.settings.daynight;
-// The volume is squared now (sound.js loudness): a slider set before that stays as far under the usual as it was.
-if (!state.settings.volSquared) { state.settings.volume = Math.round(Math.sqrt(0.6 * (state.settings.volume ?? 0.6)) * 100) / 100; state.settings.volSquared = true; }
+settleVolume(state.settings);
 settleLegs(state.settings);   // the standard rider changed: dials set before it are turned to the same legs
 if (!state.settings.dayAsked) { state.settings.daynight = true; state.settings.dayAsked = true; }
 loadBars(state);

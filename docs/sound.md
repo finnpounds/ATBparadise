@@ -2,6 +2,10 @@
 
 How sounds are made, how loud, Finn's verdicts.
 
+- A volume that went missing (Finn, 2026-12-27: "sound is not working in explore mode but it sounded great in the story"; "completely silent and reloaded a few times"; `settleVolume` in saves.js). A save whose volume is missing or no number played the stories at the usual 60%, because
+  they fall back to it, while Explore read it raw: `null` is silence at every load, and with none at all the sound could not be built. Now every save has its volume settled as it loads, and the settings screen says what Volume and Music stand at. **Not shown to be what Finn had**: nothing found in the code
+  writes such a save, and story then Explore on an ordinary save played as it should in WebKit (Linux, WebKitGTK), as did 89 different builds and every place. The Mac's log had Safari letting it play and the speakers running all through the silence. The other guess is a slider very low: riding is so much
+  under a scene's sounds (about -55 dBFS at 60%, 22 dB less at 17%) that only the scenes would be left. Read a setting with a fallback in one place, never here and there.
 - The first 97 generated sounds (Finn, 2026-12-26: ChatGPT's sound "is really, really good"; "the folder should be there now with the sounds"; `src/recorded.js`, `src/earshot.js`, `sounds/made/`). Finn makes them in ChatGPT from our list and drops a folder on the Mac; the raw folder stays out of git.
   `tools/make_made.py` trims, levels and high-passes them into mp3s (6.7 MB in all). None is fetched until it is wanted, except ten kinds you are likely to need first, five seconds in. Until one has come, or if it can't, the code-made sound it replaced plays: so keep those.
   **Once** (`ONCE`): kendama (`sound.ken`: cup, spike, and the string when you miss), cans, the draught poured at the bar, coffee, kettle, shop door, zips, arrow, the big splash, reel, thunder near and far, dogs, the meow, a cheer when more than two land a trick together or you win at a meetup, ice settling, lift towers, hooves on soft ground, cows, sheep, hens, horses, the longboard's slides.
