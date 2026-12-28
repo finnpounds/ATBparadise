@@ -2905,6 +2905,7 @@ console.log('\nHandling:');
       }
     }
     const part = (slot, id) => PARTS[slot].find(p => p.id === id);
+  for (const l of Object.values(PARTS)) for (const p of l) if (p.by) expect(p.grade === undefined || [0, 1, 2, 3, 4].includes(p.grade), `${p.id} is of a grade there is not`);
     expect(why('tyres', part('tyres', 'surly-nate'), STOCK) && why('rims', part('rims', 'surly-marge-lite'), STOCK) && !why('rims', part('rims', 'surly-marge-lite'), fatRig) && !why('tyres', part('tyres', 'surly-nate'), fatRig),
       'fat tyres and rims should go on a fat bike and nothing else');
   }

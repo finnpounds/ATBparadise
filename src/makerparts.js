@@ -38,8 +38,8 @@ export const MAKER_PARTS = {
     { ...AIR, id: 'air-grater-pedals', name: 'Grater pedals', year: 1985, size: [0.096, 0.09], saves: 70, says: 'Grips like nothing else. Do not ride it in socks. Do not grate cheese on it either, there is a notice.' },
     { ...KITE, id: 'kite-sled-pedals', name: 'Sled pedals', year: 2020, size: [0.1, 0.102], saves: 30, says: 'Cut from what is left over when they make cranks.' },
     { ...SWANN, id: 'swann-toast-rack-pedals', name: 'Toast Rack pedals', year: 1953, size: [0.092, 0.084], saves: -20, grade: 4, says: 'Six hoops of silver wire, brazed by one person who did nothing else for eleven years.' },
-    { by: 'fumi', id: 'fumi-still-water-pedals', name: 'Still Water pedals', year: 1999, size: [0.1, 0.104], color: 0xe3e6ea, thin: { k: 0.02, waist: 0.1, ribs: 1, edge: 0.0088, mid: 0.0165, pins: [[-0.7, 0.88], [-0.24, 0.93], [0.24, 0.93], [0.7, 0.88]] }, saves: 20, grade: 5, says: 'Spin one and go and put the kettle on.' },
-    { by: 'violet', id: 'violet-last-batch-pedals', name: 'Last Batch pedals', year: 1997, size: [0.098, 0.1], color: 0x7a3fb8, thin: { k: 0.012, waist: 0.03, ribs: 3, edge: 0.0098, mid: 0.0135, pins: [[-0.84, 0.88], [-0.3, 0.92], [0.3, 0.92], [0.84, 0.88], [0.92, 0.5]] }, saves: 45, grade: 5, says: 'Recalled in the spring of 1997. Not one person sent theirs back.' },
+    { by: 'fumi', id: 'fumi-still-water-pedals', name: 'Still Water pedals', year: 1999, size: [0.1, 0.104], color: 0xe3e6ea, thin: { k: 0.02, waist: 0.1, ribs: 1, edge: 0.0088, mid: 0.0165, pins: [[-0.7, 0.88], [-0.24, 0.93], [0.24, 0.93], [0.7, 0.88]] }, saves: 20, grade: 4, says: 'Spin one and go and put the kettle on.' },
+    { by: 'violet', id: 'violet-last-batch-pedals', name: 'Last Batch pedals', year: 1997, size: [0.098, 0.1], color: 0x7a3fb8, thin: { k: 0.012, waist: 0.03, ribs: 3, edge: 0.0098, mid: 0.0135, pins: [[-0.84, 0.88], [-0.3, 0.92], [0.3, 0.92], [0.84, 0.88], [0.92, 0.5]] }, saves: 45, grade: 4, says: 'Recalled in the spring of 1997. Not one person sent theirs back.' },
   ],
   hubs: [
     { ...AIR, id: 'air-dotted-line-hub', name: 'Dotted Line hub', year: 1989, points: 18, pitch: 3300, loud: 0.8, body: ['hg'], holes: [28, 32, 36], width: 135, flange: 0.034, saves: 45, says: 'The shell is mostly a suggestion of where a hub would be.' },
@@ -54,8 +54,8 @@ export const MAKER_PARTS = {
     { by: 'pemberton', id: 'pemberton-lamplighter-3c', name: 'Lamplighter 3-speed coaster hub', year: 1952, points: 12, pitch: 1300, loud: 0.55, color: 0xc9cdd3, body: ['hubgear'], holes: [32, 36], width: 130, gears: [0.75, 1, 1.333], coaster: true, eff: 0.955, saves: -520, grade: 2, says: 'The same three gears with a brake in there too. One drop of oil a month, says the cap, and it means it.' },
     { by: 'kitamori', id: 'kitamori-errand-8', name: 'Errand 8-speed hub', year: 2003, points: 20, pitch: 2200, loud: 0.3, color: 0x9a9ea6, body: ['hubgear'], holes: [32, 36], width: 135, disc: 'centerlock', gears: [0.527, 0.644, 0.748, 0.851, 1, 1.223, 1.419, 1.615], eff: 0.94, saves: -700, grade: 2, says: 'Shift at a red light. Shift in the rain. Shift with a cake on the front. It does not care.' },
     { by: 'nabenwerk', id: 'nabenwerk-uhrwerk-14', name: 'Uhrwerk 14-speed hub', year: 1998, points: 30, pitch: 2600, loud: 0.5, color: 0xb3261e, body: ['hubgear'], holes: [32, 36], width: 135, disc: '6-bolt', gears: [0.279, 0.316, 0.36, 0.409, 0.464, 0.528, 0.6, 0.682, 0.774, 0.881, 1, 1.135, 1.292, 1.467], eff: 0.955, saves: -750, grade: 4, says: 'Clockwork, in a bath of oil. Every gear is the same step from the last. One of them has been round the world five times and was sent back for a new sticker.' },
-    { by: 'perpetua', id: 'perpetua-hand-me-down-hub', name: 'Hand-Me-Down hub, brass', year: 1996, points: 40, pitch: 3700, loud: 1, color: 0xc19a4b, body: ['hg'], holes: [32, 36], width: 135, shell: 'waist', flange: 0.0325, saves: -140, grade: 5, says: 'The card in the box says see you in forty years. They haven\'t had anybody back yet.' },
-    { by: 'tizzy', id: 'tizzy-last-word-hub', name: 'Last Word hub, silent', year: 2018, points: 0, pitch: 0, loud: 0, color: 0x2f6f8f, body: ['hg', 'microspline'], holes: [28, 32], width: 135, shell: 'waist', disc: '6-bolt', flange: 0.029, saves: 30, grade: 5, says: 'One sister spent ten years making the loudest hub there is. This is what the other one was doing.' },
+    { by: 'perpetua', id: 'perpetua-hand-me-down-hub', name: 'Hand-Me-Down hub, brass', year: 1996, points: 40, pitch: 3700, loud: 1, color: 0xc19a4b, body: ['hg'], holes: [32, 36], width: 135, shell: 'waist', flange: 0.0325, saves: -140, grade: 4, says: 'The card in the box says see you in forty years. They haven\'t had anybody back yet.' },
+    { by: 'tizzy', id: 'tizzy-last-word-hub', name: 'Last Word hub, silent', year: 2018, points: 0, pitch: 0, loud: 0, color: 0x2f6f8f, body: ['hg', 'microspline'], holes: [28, 32], width: 135, shell: 'waist', disc: '6-bolt', flange: 0.029, saves: 30, grade: 4, says: 'One sister spent ten years making the loudest hub there is. This is what the other one was doing.' },
   ],
   brakes: [
     { ...AIR, id: 'air-moth-cantis', name: 'Moth cantilevers', year: 1987, type: 'canti', power: 5.6, saves: 55, says: 'Looks like something has been at it. Something has.' },
@@ -71,8 +71,8 @@ export const MAKER_PARTS = {
   saddle: [
     { ...AIR, id: 'air-pepper-pot-saddle', name: 'Pepper Pot saddle', year: 1983, color: 0x26262a, w: 0.145, comfort: 5, saves: 60, says: 'Cool in summer. In the rain it is a different conversation.' },
     { ...SWANN, id: 'swann-drawing-room-saddle', name: 'Drawing Room saddle', year: 1954, color: 0x5b2a2e, w: 0.18, comfort: 9, saves: -70, says: 'Thirty silver tacks and a hide the color of the good chairs.' },
-    { by: 'birchall', id: 'birchall-first-hide-saddle', name: 'First Hide saddle', year: 1966, color: 0x8a4a22, w: 0.168, comfort: 9, look: { shape: 'leather', rivets: 'big' }, saves: -60, grade: 5, says: 'Made for their hundredth birthday, one hide, twelve saddles. Eleven are accounted for.' },
-    { by: 'nonna', id: 'nonna-domenica-saddle', name: 'Domenica saddle', year: 1978, color: 0xece4d0, w: 0.142, comfort: 7, look: { shape: 'padded', thin: true, kick: 0.18 }, saves: 80, grade: 5, says: 'The white one, for Sundays. She will know if you wore it on a Tuesday.' },
+    { by: 'birchall', id: 'birchall-first-hide-saddle', name: 'First Hide saddle', year: 1966, color: 0x8a4a22, w: 0.168, comfort: 9, look: { shape: 'leather', rivets: 'big' }, saves: -60, grade: 4, says: 'Made for their hundredth birthday, one hide, twelve saddles. Eleven are accounted for.' },
+    { by: 'nonna', id: 'nonna-domenica-saddle', name: 'Domenica saddle', year: 1978, color: 0xece4d0, w: 0.142, comfort: 7, look: { shape: 'padded', thin: true, kick: 0.18 }, saves: 80, grade: 4, says: 'The white one, for Sundays. She will know if you wore it on a Tuesday.' },
   ],
   collar: [
     { ...AIR, id: 'air-hole-collar', name: 'Buttonhole seat collar', year: 1986, style: 'bolt', saves: 6, says: 'Saves a fifth of an ounce. They wrote it on the box, in large letters.' },
@@ -88,7 +88,7 @@ export const MAKER_PARTS = {
     { ...AIR, id: 'air-strainer-bell', name: 'Tea Strainer bell', year: 1987, style: 'dome', pitch: 3300, saves: 5, says: 'Rings thin and high, and a good deal of it gets out through the holes.' },
     { ...KITE, id: 'kite-ping-bell', name: 'Ping', year: 2019, style: 'dome', pitch: 3700, says: 'It says what it is.' },
     { ...SWANN, id: 'swann-lid-bell', name: 'Lid bell', year: 1947, style: 'dome', pitch: 2100, grade: 4, says: 'The last teapot they ever made has no lid. This is why.' },
-    { by: 'littletemple', id: 'littletemple-long-note-bell', name: 'Long Note bell', year: 1958, style: 'bowl', pitch: 1450, color: 0xb98d3e, grade: 5, says: 'Struck once at the top of the hill, it is still going at the bottom.' },
+    { by: 'littletemple', id: 'littletemple-long-note-bell', name: 'Long Note bell', year: 1958, style: 'bowl', pitch: 1450, color: 0xb98d3e, grade: 4, says: 'Struck once at the top of the hill, it is still going at the bottom.' },
     { by: 'pemberton', id: 'pemberton-good-morning-bell', name: 'Good Morning bell', year: 1937, style: 'big', pitch: 1800, color: 0xd6d9de, grade: 3, says: 'Two notes, up and then down. In Brae you answer it by saying it back.' },
     { by: 'nobbut', id: 'nobbut-owdo-bell', name: 'Owdo bell', year: 2014, style: 'spur', pitch: 2800, color: 0xe07b28, grade: 2, says: 'A small bell with no manners at all.' },
   ],
@@ -117,9 +117,9 @@ export const MAKER_PARTS = {
     { ...AIR, id: 'air-whisper-downtube', name: 'Whisper down tube shifters', year: 1984, type: 'downtube', band: true, speeds: 0, front: 3, friction: true, bar: 'any', shift: 0.72, saves: 14, says: 'Five holes a lever. You steer with one hand for a second and find the gear with the other.' },
   ],
   bars: [
-    { by: 'morgana', id: 'morgana-heron-bar', name: 'Heron titanium bar', year: 1998, type: 'sweep', width: 780, rise: 22, sweep: 24, back: 85, stem: 70, color: 0x9d9c97, saves: 70, grade: 5, says: 'Bent cold, one at a time, by somebody who then went and lay down.' },
-    { by: 'tsuru', id: 'tsuru-moon-viewing-bar', name: 'Moon Viewing bar', year: 1989, type: 'sweep', width: 690, rise: 40, sweep: 52, back: 160, stem: 90, color: 0xe4e7eb, saves: -60, grade: 5, says: 'They bent forty shapes and rode each one home. This was the only one where nobody looked at the road.' },
-    { by: 'manubrio', id: 'manubrio-ultima-bar', name: 'Ultima drop bar', year: 1971, type: 'drop', width: 430, flare: 6, stem: 90, reach: 85, drop: 130, color: 0xdadde2, saves: 30, grade: 5, says: 'The last thing the two brothers made together. Each of them says the other one spoiled it.' },
+    { by: 'morgana', id: 'morgana-heron-bar', name: 'Heron titanium bar', year: 1998, type: 'sweep', width: 780, rise: 22, sweep: 24, back: 85, stem: 70, color: 0x9d9c97, saves: 70, grade: 4, says: 'Bent cold, one at a time, by somebody who then went and lay down.' },
+    { by: 'tsuru', id: 'tsuru-moon-viewing-bar', name: 'Moon Viewing bar', year: 1989, type: 'sweep', width: 690, rise: 40, sweep: 52, back: 160, stem: 90, color: 0xe4e7eb, saves: -60, grade: 4, says: 'They bent forty shapes and rode each one home. This was the only one where nobody looked at the road.' },
+    { by: 'manubrio', id: 'manubrio-ultima-bar', name: 'Ultima drop bar', year: 1971, type: 'drop', width: 430, flare: 6, stem: 90, reach: 85, drop: 130, color: 0xdadde2, saves: 30, grade: 4, says: 'The last thing the two brothers made together. Each of them says the other one spoiled it.' },
   ],
   tail: [
     { by: 'pample', id: 'pample-cerise-tail', name: 'Cerise tail light', year: 2011, mount: 'stay', blink: false, style: 'jewel', color: 0xd8dbe0, grade: 2, says: 'A glass cherry in a chrome cup. It goes on the way a candle does.' },
@@ -128,7 +128,7 @@ export const MAKER_PARTS = {
   ],
   headlamp: [
     { by: 'owlight', id: 'owlight-porch-light', name: 'Porch Light headlamp', year: 2009, lumens: 180, beam: 44, tint: 0xffdcae, mount: 'head', power: 'battery', style: 'band', color: 0x7a4a2a, grade: 1, says: 'Warm, wide and not very bright. Moths love it, and so will you.' },
-    { by: 'gluhwurm', id: 'gluhwurm-second-moon', name: 'Second Moon headlamp', year: 2019, lumens: 900, beam: 30, tint: 0xf6f3ea, mount: 'head', power: 'battery', style: 'spot', color: 0xb9bdc4, grade: 4, says: 'Owls have complained.' },
+    { by: 'gluhwurm', id: 'gluhwurm-second-moon', name: 'Second Moon headlamp', year: 2019, lumens: 900, beam: 30, tint: 0xf6f3ea, mount: 'head', power: 'battery', style: 'spot', color: 0xb9bdc4, grade: 3, says: 'Owls have complained.' },
   ],
   // Behind it (towing.js; drawn in fitments.js). len: metres from the bike's back axle to the trailer's; carry: room, as on a rack; weight in `saves` (grams, less than nothing). Guesses.
   trailer: [
