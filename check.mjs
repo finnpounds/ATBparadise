@@ -2177,6 +2177,11 @@ console.log('\nHandling:');
         expect(JSON.stringify(again) === JSON.stringify(some) && settled({ power: 1.3 }, LEGS).strength.power === 1.3 && !settled(undefined).strength, 'old dials should be turned once only');
         for (const [id, , most] of DIALS) for (const v of [0.5, 0.7, 1.5, id === 'climb' || id === 'stamina' || id === 'recover' ? 3 : 2]) expect(Math.abs(strengthOf(settled({ [id]: v }))[id] - v) < 1e-9, `the ${id} dial at ${v} should still be in reach`);
       }
+      {
+        const { settleVolume } = await import('./src/saves.js'), volume = s => { settleVolume(s); settleVolume(s); return s.volume; };
+        expect([{}, { volSquared: true }, { volume: null, volSquared: true }, { volume: NaN }].every(s => volume(s) === 0.6), 'a save with its volume missing should play at the usual volume, not in silence');
+        expect(volume({ volume: 0, volSquared: true }) === 0 && volume({ volume: 0.35, volSquared: true }) === 0.35 && volume({ volume: 0.6 }) === 0.6 && volume({ volume: 0.15 }) === 0.3, 'a volume that was set should stay as set, and an old one be turned once');
+      }
       const own = k => strengthOf({ strength: k }), base = measure(AS_IT_CAME, T), near = (a, b) => Math.abs(a - b) < 0.03 * Math.abs(b);
       expect(strengthOf({}) === AS_IT_CAME && DIALS.every(([id]) => AS_IT_CAME[id] > 0 && own({ [id]: 1 })[id] === AS_IT_CAME[id]) && Object.keys(AS_IT_CAME).length === DIALS.length, 'every strength dial should start at what the rider came with');
       expect(JSON.stringify(measure(own({ power: 1 }), T)) === JSON.stringify(base), 'dials at 100% should ride exactly as with none set');
@@ -7213,6 +7218,30 @@ if (world.PARKS) {
   console.log('\nYour body on foot: off and on the bike either side, a jump, a throw, bending down, kneeling, lying back, eating, a log on the fire, six tools and a minute of standing about, no jumps.');
 }
 
+// Petting a cat on foot (petting.js, animals.js): the hand and the cat never jump, and a cat minds you, not the bike you left: it comes over, is petted, gets a treat.
+{
+  await drawn(); const T = await import('./vendor/three.module.js'), { createAnimals } = await import('./src/animals.js'), P = await import('./src/petting.js'), said = [];
+  const smooth = (name, at, most) => { let last = at(0), worst = 0; for (let t = 1 / 60; t < 40; t += 1 / 60) { const p = at(t); worst = Math.max(worst, ...p.map((v, i) => Number.isFinite(v) ? Math.abs(v - last[i]) : 99)); last = p; } if (worst > most) said.push(`${name} jumps by ${worst.toFixed(2)}`); };
+  smooth('the hand', t => { const h = P.hand(t); return [h.along * 0.36, h.up, h.head * 0.2, h.side]; }, 0.03);
+  for (const how of [{}, { asleep: true }, { flops: 1 }, { flops: -1 }]) smooth(`a cat (${JSON.stringify(how)})`, t => Object.values(P.cat(t, how)), 0.09);
+  const me = new T.Object3D(), flat = { HALF: 5000, surfaceAt: () => 'grass', height: () => 0, blocked: () => null, openAt: () => false }, b = { x: 0, z: 0, vx: 0, vz: 0, heading: 0 }, st = { caps: 0, treats: 1 }, perch = new T.Object3D(), basket = new T.Object3D();
+  let on = false;
+  const A = createAnimals({ scene: new T.Scene(), world: flat, bike: b, state: st, earn: n => { st.caps += n; }, sound: new Proxy({}, { get: () => () => {} }), seat: () => basket, shoulder: () => perch, walker: () => on ? me : null }), k = A.cats[0];
+  const run = s => { for (let t = 0; t < s; t += DT) A.frame(DT, t * 1000); };
+  for (const c of A.cats) if (c !== k) { c.x = c.c.x = 4000; c.z = c.c.z = 4000; }
+  b.x = k.x + 300; b.z = k.z; me.position.set(k.x + 3, 0, k.z); on = true; run(8);
+  if (!k.a.root.visible || k.state !== 'greet' || Math.hypot(k.x - me.position.x, k.z - me.position.z) > 1.2 || st.caps !== 1) said.push(`stood 3 m from a cat, the bike 300 m off, it is ${k.state} and ${Math.hypot(k.x - me.position.x, k.z - me.position.z).toFixed(1)} m away`);
+  if (A.petHere(me.position.x, me.position.z) !== k) said.push('the cat at your feet can not be petted');
+  else {
+    const pet = A.pet(k), x = k.x, z = k.z; for (let t = 0; t < 5; t += DT) { pet.t += DT; A.frame(DT, 0); }
+    if (k.state !== 'pet' || Math.hypot(k.x - x, k.z - z) > 0.01 || st.hellos !== 1) said.push('a cat being petted does not stay put, or counts as two hellos');
+    pet.on = false; run(0.1); if (k.pet) said.push('a cat is never let go');
+    A.pet(k).treat(); if (A.inBasket() !== k || k.on !== 'shoulders' || st.treats) said.push('a treat on foot does not get the cat on your shoulders');
+  }
+  expect(!said.length, `petting a cat: ${said.join('; ')}`);
+  console.log('\nPetting: a cat comes to you on foot wherever the bike is, is petted without a jump, and a treat gets it on your shoulders.');
+}
+
 // On foot (footwork.js): the walk, the jog, the run and the jump on the flat, then real walking on this map: along its trails, up
 // onto its rocks and logs, straight at trunks and walls, and the camera behind you kept out of the ground and out of buildings.
 {
@@ -9462,7 +9491,7 @@ if (!process.env.MAP) { // The 8:15 (docs/train.md): its table holds what its ch
   for (const [p, hs] of before) hs.forEach((h, i) => { if (Math.abs(flat(p.pts[2 * i], p.pts[2 * i + 1]) - h) > 0.05) bad.push(`${p.name} is no longer as high as it was`); });
   const near = (list, x, z) => { let d = Infinity; for (const [ax, az, bx, bz] of list) { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); d = Math.min(d, Math.hypot(ax + dx * t - x, az + dz * t - z)); } return d; };
   const segs = pts => { const o = []; for (let i = 0; i + 3 < pts.length; i += 2) o.push(pts.slice(i, i + 4)); return o; }, lines = world.PATHS.filter(p => p.pts.length > 3).map(p => [p.name, p.half, segs([...p.pts])]);
-  let long = 0, high = 0, top = 0, steepest = 0;
+  let long = 0, high = 0, top = 0, steepest = 0, straight = 0;
   for (const w of T.ways) {
     const P = w.P, S = w.S, others = [...old.map(p => segs([...p.pts])), ...T.ways.filter(o => o !== w).map(o => segs(o.P.flatMap(p => [p[0], p[1]])))]; long += S.at(-1);
     for (const [e, x] of [['top', P[0]], ['foot', P.at(-1)]]) if (!others.some(l => near(l, x[0], x[1]) < 4.5)) bad.push(`the ${e} of ${w.n} joins no road`);
@@ -9472,6 +9501,9 @@ if (!process.env.MAP) { // The 8:15 (docs/train.md): its table holds what its ch
       if (w.deck[i] && clear < 4) for (const [n, half, l] of lines) if (near(l, x, z) < half + 1 && w.fill[i] === 0) { bad.push(`${w.n} is ${clear.toFixed(1)} m over ${n}`); break; }
       for (const o of T.ways) o.P.forEach((q, k) => { if ((o !== w || k > i + 12) && Math.hypot(q[0] - x, q[1] - z) < 5 && Math.abs(q[2] - y) > 1 && Math.abs(q[2] - y) < 4.2) bad.push(`${w.n} is ${Math.abs(q[2] - y).toFixed(1)} m from ${o.n} where they cross`); });
     });
+    // Finn, 2026-12-28: "the straightaways are often too long": 200 ft, some 4 s, is the most between one bend and the next (a bend is anything tighter than 430 ft).
+    { let from = 0; for (let i = 4; i < P.length - 4; i++) { const a = P[i - 4], b = P[i], c = P[i + 4], q = Math.atan2(c[0] - b[0], c[1] - b[1]) - Math.atan2(b[0] - a[0], b[1] - a[1]);
+      if (Math.abs(Math.atan2(Math.sin(q), Math.cos(q))) > 12 / 130) from = S[i]; else if (S[i] - from > 61) { bad.push(`${w.n} is straight for more than 200 ft from ${from.toFixed(0)} m`); break; } else straight = Math.max(straight, S[i] - from); } }
     // A seam a board would be thrown by: a step within 2 cm of road, over the whole width of it.
     for (const d of [-3, -1.5, 0, 1.5, 3]) { let y = null; for (let i = 1; i < P.length - 2; i++) for (let f = 0; f < 1; f += 1 / 150) {
       const x = P[i][0] - w.T[i][1] * d + (P[i + 1][0] - w.T[i + 1][1] * d - P[i][0] + w.T[i][1] * d) * f, z = P[i][1] + w.T[i][0] * d + (P[i + 1][1] + w.T[i + 1][0] * d - P[i][1] - w.T[i][0] * d) * f;
@@ -9501,7 +9533,7 @@ if (!process.env.MAP) { // The 8:15 (docs/train.md): its table holds what its ch
   } }
   if (T.ways.length && steepest > 0.21) bad.push(`${(steepest * 100).toFixed(0)}% is steeper than a road`);
   world.feetAt(was);
-  if (T.ways.length) console.log(`\nThe roads round Topmount: ${T.ways.length}, ${(long / 1609).toFixed(2)} miles, up to ${(high * 3.281).toFixed(0)} ft over the land on ${T.piers.length} piers, ${(steepest * 100).toFixed(0)}% at the steepest, ridden at up to ${(top * 2.237).toFixed(0)} mph`);
+  if (T.ways.length) console.log(`\nThe roads round Topmount: ${T.ways.length}, ${(long / 1609).toFixed(2)} miles, up to ${(high * 3.281).toFixed(0)} ft over the land on ${T.piers.length} piers, ${(steepest * 100).toFixed(0)}% at the steepest, ${(straight * 3.281).toFixed(0)} ft the longest straight, ridden at up to ${(top * 2.237).toFixed(0)} mph`);
   if (bad.length) fail.push(`the roads round Topmount: ${[...new Set(bad)].slice(0, 12).join('; ')}`);
 }
 // High Flange's hobby towns (hobbyTowns.js; Finn, 2026-12-27: "a kendama town, skiing town, shooting town, disc town etc... all with their own fun architecture styles and quirky npc's"): laid last and nothing
