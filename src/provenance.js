@@ -74,7 +74,7 @@ const kindOf = f => ['700c', '650b', '20'].includes(f.wheel) ? 'road' : 'mtb';
 const money = n => '$' + n.toLocaleString('en-US');
 
 // The papers for a frame: { serial, owners: how many had it before you, lines: [the history, oldest first],
-// marks: what the years left on it, short: a line for its tile }.
+// lore: something people say about frames like it, if they do (worldframes.js). marks: what the years left on it, short: a line for its tile }.
 // f: the frame (catalogue.js); rec: its record in state.papers; grail: one of world.GRAILS; condition: 0 to 1.
 export function papers(f, rec = {}, grail = false, condition = 1) {
   const r = rng((rec.seed ?? 0) ^ hash(f.id)), made = f.year ?? 2000, now = Math.max(made, +(rec.date ?? '').slice(0, 4) || 2026);
@@ -111,7 +111,7 @@ export function papers(f, rec = {}, grail = false, condition = 1) {
   else if (grail) marks.push('the original decals, never resprayed');
   for (let k = grail ? 1 : 0; k < (bought && age < 2 ? 0 : age > 10 ? 2 : 1); k++) { const m = pick(r, MARKS); if (!marks.includes(m) && !(grail && /respray|decals/.test(m))) marks.push(m); }
   if (condition < 0.6) marks.push(pick(r, HURT));
-  return { serial, where, owners, lines, marks, short: `Serial ${serial} · ${owners ? `${owners} owner${owners > 1 ? 's' : ''} before you` : 'yours from new'}` };
+  return { serial, where, owners, lines, marks, lore: f.lore?.[(rec.seed ?? 0) % f.lore.length], short: `Serial ${serial} · ${owners ? `${owners} owner${owners > 1 ? 's' : ''} before you` : 'yours from new'}` };
 }
 
 // Write the papers for a frame as it comes to you, if it has none: how ('found by the water off the Cross Fells Trail',
