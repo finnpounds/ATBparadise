@@ -5,12 +5,13 @@
 // A tree is plain data, twelve skills at most: { id, name, icon, color, magic, skills: [{ id, name, say, needs, got, gives, unit }] }.
 //   needs: the skills under it, which must be lit first. got(state): [have, need], read off the save, so what you have done already counts.
 //   gives: what it unlocks, in a few words; most only lead on. magic: the id of the one at the top. unit: said after the numbers.
+//   cost: what it costs in Explore, where the row it is in is not what it is worth. with: the ability it does nothing without.
 //   own: the thing itself says when this one is unlocked, so no card here. flick: it can be switched off on the tree's page.
 //   skips: it skips distance or time, so it is off while a side job wants you to go there (hold('skips')).
 // Earned by doing it, never bought. In Explore every tree is there. In Story mode each is shut till the story opens it (openTree); the other
 // told stories have none. Anything magic asks uses() before it does anything, and nothing else.
 import { FT } from './units.js';
-import { SECOND, BARE } from './maps.js';
+import { story, isOnKey, setOn } from './switches.js';
 import { DISCS } from './gear.js';
 import { TREE as STEEDS } from './horsetree.js';
 
@@ -19,18 +20,18 @@ const times = (s, id) => s.skills?.n?.[id] ?? 0;                          // how
 const longest = s => feet(Math.max(0, ...Object.entries(s.fieldBest ?? {}).filter(([id]) => DISCS[id]).map(([, m]) => +m || 0), times(s, 'back') ? 45.7 : 0));
 
 const flown = s => feet(s.things?.flown ?? 0);              // metres every disc you let go of has flown, since 2026-12-28 (activities.js)
-export const armOf = s => ['arm1', 'arm2', 'arm3'].filter(id => uses(s, 'disc', id)).length;      // steps of arm speed (throws.js armMore)
+export const armOf = s => uses(s, 'disc', 'arm3') ? 3 : uses(s, 'disc', 'arm2') ? 2 : uses(s, 'disc', 'arm1') ? 1 : 0;      // steps of arm speed, the farthest that is on (throws.js armMore)
 const DISC = { id: 'disc', name: 'Disc', icon: '🥏', color: '#a78bfa', magic: 'steer', skills: [
   { id: 'throw', name: 'A good throw', say: 'Throw a disc 100 ft', needs: [], got: s => [longest(s), 100], unit: 'ft' },
   { id: 'putt', name: 'Chains', say: 'Sink a putt from 30 ft or more, on any course', needs: ['throw'], got: s => [times(s, 'putt'), 1] },
-  { id: 'warp', name: 'Teleport', say: 'Throw a disc 150 ft', needs: ['throw'], skips: 1, got: s => [longest(s), 150], unit: 'ft', flick: 1, gives: 'Throw it, and you are where it stops', how: (p, t) => `On foot with a disc in hand, ${p ? 'R1' : t ? 'Swap' : 'X'} switches it on` },
+  { id: 'warp', cost: 250, name: 'Teleport', say: 'Throw a disc 150 ft', needs: ['throw'], skips: 1, got: s => [longest(s), 150], unit: 'ft', flick: 1, gives: 'Throw it, and you are where it stops', how: (p, t) => `On foot with a disc in hand, ${p ? 'R1' : t ? 'Swap' : 'X'} switches it on` },
   { id: 'fore', name: 'Forehand', say: 'Throw a forehand 120 ft, on any course', needs: ['throw'], got: s => [times(s, 'fore'), 1], flick: 1, gives: 'Come out of a teleport flying: a running leap, the way the disc went', how: (p, t) => `Hold ${p ? '✕' : t ? 'Hop' : 'Space'} as the disc lands` },
   { id: 'round', name: 'A whole round', say: 'Play a disc golf course from the first hole to the last', needs: ['putt'], got: s => [s.discBest || Object.values(s.discCourses ?? {}).some(c => c?.discBest) ? 1 : 0, 1] },
   { id: 'long', name: 'All the way', say: 'Throw a disc 300 ft. A driver helps, and so does a hill', needs: ['fore'], got: s => [longest(s), 300], unit: 'ft' },
   { id: 'arm1', name: 'Arm speed', say: 'Throw discs 2,500 ft in all', needs: ['throw'], got: s => [flown(s), 2500], unit: 'ft', flick: 1, gives: 'A faster arm: full power throws go harder, drivers most of all', how: () => 'Less power gives you your old throws' },
   { id: 'arm2', name: 'Faster arm', say: 'Throw discs 8,000 ft in all', needs: ['arm1'], got: s => [flown(s), 8000], unit: 'ft', flick: 1, gives: 'Faster again. A fast disc can take it, a putter turns over' },
   { id: 'arm3', name: 'Cannon arm', say: 'Throw discs 20,000 ft in all', needs: ['arm2'], got: s => [flown(s), 20000], unit: 'ft', flick: 1, gives: 'As fast as the pros: 78 mph with a driver' },
-  { id: 'steer', name: 'Steer it in the air', say: 'Light the three under it', needs: ['round', 'warp', 'long'], got: () => [1, 1], flick: 1, gives: 'On teleport, the stick bends the disc as it flies, with you behind it', how: p => `Left and right to turn it, ${p ? 'up and down' : 'W and S'} to climb and dive` } ] };
+  { id: 'steer', with: 'warp', name: 'Steer it in the air', say: 'Light the three under it', needs: ['round', 'warp', 'long'], got: () => [1, 1], flick: 1, gives: 'On teleport, the stick bends the disc as it flies, with you behind it', how: p => `Left and right to turn it, ${p ? 'up and down' : 'W and S'} to climb and dive` } ] };
 
 // The bike's (Finn, 2026-12-28: "some for the bike as well"; "skill tree for bike as well"). What it unlocks is in bikemagic.js; how many feet and mph is a guess.
 const best = (s, k) => s.records?.[k] ?? 0, did = (s, ...ids) => ids.some(id => s.trickList?.[id]) ? 1 : 0, MILE = 1609.34, climbed = s => feet(s.things?.up ?? 0);      // up: metres climbed on the bike since 2026-12-28 (main.js)
@@ -42,17 +43,17 @@ const BIKE = { id: 'bike', name: 'Bike', icon: '🚲', color: '#e0722e', magic: 
   { id: 'hop2', name: 'Second hop', say: 'Get 1.4 seconds of air', needs: ['air'], got: s => [best(s, 'air') >= 1.4 ? 1 : 0, 1], flick: 1, gives: 'Hop again while you’re in the air', how: (p, t) => `${p ? '◯' : t ? 'Hop' : 'Space'} once more, well off the ground` },
   { id: 'sprint', name: 'Super sprint', say: 'Climb 200 ft in all', needs: ['ride'], got: s => [climbed(s), 200], unit: 'ft', flick: 1, gives: 'Three seconds of pure speed, uphill too', how: (p, t) => `${p ? '□' : t ? 'Pump' : 'Shift'} twice, quickly` },
   { id: 'fast', name: '25 mph', say: 'Ride 25 mph', needs: ['bloom'], got: s => [Math.floor(best(s, 'speed') / 1.60934), 25], unit: 'mph' },
-  { id: 'manual', name: 'Manual', say: 'Hold a manual for 50 ft', needs: ['wheelie'], got: s => [feet(best(s, 'manual')), 50], unit: 'ft', flick: 1, gives: 'Pump a dip or rail a berm, and your super sprint is back sooner' },
+  { id: 'manual', with: 'sprint', name: 'Manual', say: 'Hold a manual for 50 ft', needs: ['wheelie'], got: s => [feet(best(s, 'manual')), 50], unit: 'ft', flick: 1, gives: 'Pump a dip or rail a berm, and your super sprint is back sooner' },
   { id: 'flip', name: 'Upside down', say: 'Land a backflip or a front flip', needs: ['hop2'], got: s => [did(s, 'backflip', 'frontflip', 'doubleback', 'doublefront'), 1] },
   { id: 'skim', name: 'Across water', say: 'Ride 35 mph', needs: ['fast'], got: s => [Math.floor(best(s, 'speed') / 1.60934), 35], unit: 'mph', flick: 1, skips: 1, gives: 'Over 13 mph, water holds you up', how: () => 'Ride at a lake and don’t slow down' },
   { id: 'line', name: 'A line of five', say: 'Five tricks in a row with no foot down', needs: ['manual'], got: s => [s.trickLine ?? 0, 5], unit: 'tricks', flick: 1, gives: 'Go from one thing to the next without stopping, and each adds a color to the light behind you and makes you faster', how: () => 'Bike, board, horse, wing, disc: any of them, up to five colors' },
   { id: 'climber', name: 'Climber’s legs', say: 'Climb 1,000 ft in all', needs: ['sprint'], got: s => [climbed(s), 1000], unit: 'ft', flick: 1, gives: 'A third more leg for hills, sand and snow' },
   { id: 'engine', name: 'Big engine', say: 'Climb 3,000 ft in all', needs: ['climber'], got: s => [climbed(s), 3000], unit: 'ft', flick: 1, gives: 'A quarter more power, everywhere' },
   { id: 'tireless', name: 'Tireless', say: 'Climb 6,000 ft in all', needs: ['engine'], got: s => [climbed(s), 6000], unit: 'ft', flick: 1, gives: 'Legs that last twice as long, come back quicker and hop higher' },
-  { id: 'light', name: 'Ride on light', say: 'Light the three under it', needs: ['flip', 'skim', 'line'], got: () => [1, 1], flick: 1, gives: 'The second hop lays a road of light under you for 3 seconds', how: (p, t) => `Keep ${p ? '◯' : t ? 'Hop' : 'Space'} held on the second hop` } ] };
+  { id: 'light', with: 'hop2', name: 'Ride on light', say: 'Light the three under it', needs: ['flip', 'skim', 'line'], got: () => [1, 1], flick: 1, gives: 'The second hop lays a road of light under you for 3 seconds', how: (p, t) => `Keep ${p ? '◯' : t ? 'Hop' : 'Space'} held on the second hop` } ] };
 
 // The horse's is its own file's (horsetree.js), and so is what it unlocks.
-const HORSE = { ...STEEDS, icon: '🐎', color: '#f0752e', skills: STEEDS.skills.map(q => ({ ...q, say: q.say.replace(/\.$/, ''), ...(q.id === 'water' && { skips: 1 }) })) };
+const HORSE = { ...STEEDS, icon: '🐎', color: '#f0752e', skills: STEEDS.skills.map(q => ({ ...q, say: q.say.replace(/\.$/, ''), ...(q.id === 'water' && { skips: 1 }), ...(q.id === 'flame' && { cost: 600 }) })) };
 
 // The skateboards' (Finn, 2026-12-28: "I love hoverboard"), so it comes in the middle and not at the end. What a board does more is in skating.js; how many of each is a guess.
 const deck = (s, k) => s.skate?.[k] ?? 0, mph = v => Math.floor(v * 2.23694 + 0.05);
@@ -61,11 +62,11 @@ const BOARD = { id: 'board', name: 'Board', icon: '🛹', color: '#3ba7c9', magi
   { id: 'pop', name: 'Five tricks', say: 'Land five ollies, flips or shuvits', needs: ['roll'], got: s => [deck(s, 'tricks'), 5] },
   { id: 'slide', name: 'Five slides', say: 'Slide it sideways five times', needs: ['roll'], got: s => [deck(s, 'slides'), 5] },
   { id: 'fast', name: '20 mph', say: 'Reach 20 mph on a board', needs: ['roll'], got: s => [mph(deck(s, 'top')), 20], unit: 'mph' },
-  { id: 'hover', name: 'Hoverboard', say: 'Light the three under it', needs: ['pop', 'slide', 'fast'], got: () => [1, 1], flick: 1, skips: 1, gives: 'Your board leaves the ground: over grass, dirt, sand and water', how: () => 'Any of your boards does it, anywhere. Switch it off here for wheels' },
+  { id: 'hover', cost: 300, name: 'Hoverboard', say: 'Light the three under it', needs: ['pop', 'slide', 'fast'], got: () => [1, 1], flick: 1, skips: 1, gives: 'Your board leaves the ground: over grass, dirt, sand and water', how: () => 'Any of your boards does it, anywhere. Switch it off here for wheels' },
   { id: 'grind', name: 'Ten grinds', say: 'Slide ten rails or ledges', needs: ['hover'], got: s => [deck(s, 'grinds'), 10], flick: 1, gives: 'Fall from anything and your board is under your feet, and the drop turns into speed', how: (p, t) => `On foot in the air, ${p ? '✕' : t ? 'Hop' : 'Space'} again` },
   { id: 'more', name: 'Forty tricks', say: 'Land 40 of them, all told', needs: ['hover'], got: s => [deck(s, 'tricks'), 40] },
   { id: 'faster', name: '35 mph', say: 'Reach 35 mph on a board', needs: ['hover'], got: s => [mph(deck(s, 'top')), 35], unit: 'mph' },
-  { id: 'boost', name: 'It flies', say: 'Light the three under it', needs: ['grind', 'more', 'faster'], got: () => [1, 1], flick: 1, gives: 'Hovering, a held push goes on pushing, uphill too, with every color behind you', how: (p, t) => `Hold ${p ? '✕' : t ? 'Push' : 'Space'}` } ] };
+  { id: 'boost', with: 'hover', name: 'It flies', say: 'Light the three under it', needs: ['grind', 'more', 'faster'], got: () => [1, 1], flick: 1, gives: 'Hovering, a held push goes on pushing, uphill too, with every color behind you', how: (p, t) => `Hold ${p ? '✕' : t ? 'Push' : 'Space'}` } ] };
 
 // The skis' (skiing.js, skiMagic.js). The tricks and the air are counted from 2026-12-28 on, so an old save begins those two at nothing.
 const slope = (s, k) => s.ski?.[k] ?? 0, named = s => Object.keys(s.ski?.best ?? {}).length;
@@ -122,14 +123,14 @@ const WING = { id: 'wing', name: 'Paraglider', icon: '🪂', color: '#d9a02e', m
   { id: 'mile', name: 'A mile', say: 'Fly a mile from where you took off', needs: ['wind'], got: s => [Math.floor(air(s, 'paraFar') / MILE * 100) / 100, 1], unit: 'mile' },
   { id: 'roll', name: 'Over the top', say: 'Fly a loop or a barrel roll', needs: ['wind'], got: s => [did(s, 'wingloop', 'barrelroll'), 1] },
   { id: 'long', name: 'Four minutes up', say: 'Stay up for four minutes', needs: ['wind'], got: s => [Math.floor(air(s, 'long') / 6) / 10, 4], unit: 'minutes' },
-  { id: 'hold', name: 'As long as you like', say: 'Light the three under it', needs: ['mile', 'roll', 'long'], got: () => [1, 1], flick: 1, gives: 'Warm air holds you up for as long as you whistle', how: (p, t) => `Keep ${p ? 'R2' : t ? 'Use' : 'F'} held` } ] };
+  { id: 'hold', with: 'wind', name: 'As long as you like', say: 'Light the three under it', needs: ['mile', 'roll', 'long'], got: () => [1, 1], flick: 1, gives: 'Warm air holds you up for as long as you whistle', how: (p, t) => `Keep ${p ? 'R2' : t ? 'Use' : 'F'} held` } ] };
 
 // The slingshot's, and any BB gun's, bow's or rifle's (activities.js, mark and curveIn). Teleport shots were open to all until 2026-12-28 (Finn, 2026-12-25: "also maybe teleport with guns"): a save that had used them keeps them.
 const hits = (s, k) => s.gear?.marks?.[k] ?? 0, yards = m => Math.floor(m * 1.0936);
 const SLING = { id: 'sling', name: 'Slingshot', icon: '🎯', color: '#8a7be0', magic: 'seek', skills: [
   { id: 'can', name: 'First hit', say: 'Knock down a can or a target', needs: [], got: s => [Math.max(hits(s, 'n'), times(s, 'sling'), s.gear?.warpShot == null ? 0 : 1), 1] },
   { id: 'far', name: '30 yards', say: 'Hit something 30 yards off', needs: ['can'], got: s => [yards(hits(s, 'far')), 30], unit: 'yards' },
-  { id: 'warp', name: 'Teleport shots', say: 'Hit six things', needs: ['can'], skips: 1, got: s => [s.gear?.warpShot == null ? Math.max(hits(s, 'n'), times(s, 'sling')) : 6, 6], flick: 1, gives: 'You go where the shot lands', how: (p, t) => `${p ? 'R1' : t ? 'Swap' : 'X'} while you aim switches it` },
+  { id: 'warp', cost: 200, name: 'Teleport shots', say: 'Hit six things', needs: ['can'], skips: 1, got: s => [s.gear?.warpShot == null ? Math.max(hits(s, 'n'), times(s, 'sling')) : 6, 6], flick: 1, gives: 'You go where the shot lands', how: (p, t) => `${p ? 'R1' : t ? 'Swap' : 'X'} while you aim switches it` },
   { id: 'row', name: 'Four in a row', say: 'Hit four things without a miss', needs: ['can'], got: s => [hits(s, 'best'), 4] },
   { id: 'farther', name: '60 yards', say: 'Hit something 60 yards off', needs: ['far'], got: s => [yards(hits(s, 'far')), 60], unit: 'yards' },
   { id: 'many', name: 'Thirty hits', say: 'Hit 30 things in all', needs: ['warp'], got: s => [hits(s, 'n'), 30] },
@@ -159,7 +160,7 @@ export function lit(state, tree, id) {
 }
 
 // ---- Which trees there are, and what is on. ----
-export const story = { told: SECOND && !BARE, shut: BARE };              // told: no trees at all. shut: each waits to be opened (check.mjs turns these)
+export { story };                                                      // (switches.js)
 export const isOpen = (state, t) => !story.told && (!story.shut || !!state.things?.open?.includes(t.id ?? t));      // t: a tree or its id
 export const openTrees = state => TREES.filter(t => isOpen(state, t));
 // The story opens one, with a skill (and those under it) lit already if it likes. As often as you like: the second time changes nothing.
@@ -180,17 +181,37 @@ let held = false;
 const letGo = [];
 export function uses(state, id, skill) {
   if (held === true || !unlocked(state, id, skill)) return false;
-  return !(held === 'skips' && skillOf(treeOf(id), skill).skips) && !state.things?.off?.includes(`${id}.${skill}`);
+  return !(held === 'skips' && skillOf(treeOf(id), skill).skips) && isOnKey(state, `${id}.${skill}`);
 }
 // A scene, a puddle or a timed race has the world: hold(true), and what is drawn is put away (onHold). hold('skips'): only what skips distance
 // or time is off. hold(false) lets go. Never saved.
 export function hold(on = true) { held = on; if (on === true) for (const f of letGo) f(); }
 export const holding = () => held;
 export const onHold = f => { letGo.push(f); };
-export const isOn = (state, id, skill) => !state.things?.off?.includes(`${id}.${skill}`);
+export const isOn = (state, id, skill) => isOnKey(state, `${id}.${skill}`);
+// Switched on, one that works through another (`with`) brings that one on too.
 export function flick(state, id, skill) {
-  const T = state.things ??= { said: [] }, key = `${id}.${skill}`, off = T.off ??= [], i = off.indexOf(key);
-  if (i < 0) off.push(key); else off.splice(i, 1);
+  const on = !isOn(state, id, skill), w = skillOf(treeOf(id), skill).with;
+  setOn(state, `${id}.${skill}`, on); if (on && w && unlocked(state, id, w)) setOn(state, `${id}.${w}`, true);
+}
+
+// ---- For sale, in Explore (Finn, 2026-12-28: "you can buy the upgrades with caps") ---- Any ability, without what is under it: doing the thing still earns it for nothing. The higher up, the dearer; a quest pays 10 to 125
+// (pay.js). Prices are guesses. A plain step, which gives nothing, isn't for sale.
+const PRICE = [40, 60, 100, 160, 240, 300], TOP = 350;
+export function price(state, t, q) {
+  if (!story.pick || !q.gives || lit(state, t, q.id)) return 0;
+  const row = id => { const n = skillOf(t, id).needs; return n.length ? 1 + Math.max(...n.map(row)) : 0; };
+  return q.cost ?? (q.id === t.magic ? TOP : PRICE[Math.min(row(q.id), PRICE.length - 1)]);
+}
+// Why it can't be bought now, or '': the ability it works through first, then the caps.
+export function cantBuy(state, t, q) {
+  const w = q.with && !lit(state, t, q.with) && skillOf(t, q.with), cost = price(state, t, q);
+  return !cost ? 'Not for sale' : w ? `It needs ${w.name} first` : (state.caps ?? 0) < cost ? `${cost - (state.caps ?? 0)} caps short` : '';
+}
+// Bought, it is yours for good, and on.
+export function buy(state, id, skill) {
+  const t = treeOf(id), q = skillOf(t, skill), cost = price(state, t, q); if (cantBuy(state, t, q)) return false;
+  const T = state.things ??= { said: [] }, key = `${id}.${skill}`; state.caps -= cost; (T.given ??= []).push(key); (T.bought ??= []).push(key); T.said.push(key); setOn(state, key, false); flick(state, id, skill); return true;
 }
 export const litCount = (state, t) => t.skills.filter(q => lit(state, t, q.id)).length;
 // The next thing to do in a tree: the first skill not lit whose own needs are. Null when all of it is.

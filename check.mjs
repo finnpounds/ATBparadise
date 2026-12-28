@@ -7379,6 +7379,19 @@ if (world.TOWERS.length) {
 // and the disc bent in the air by the top of it: round to the right, and never for ever.
 {
   const T = await import('./src/thingtrees.js'), { hasTeleport, canSteer, steer, FLIES } = await import('./src/teleport.js'), { DISCS } = await import('./src/gear.js'), { launch, step } = await import('./src/throws.js');
+  // Explore: nothing is on till it is chosen, what is earned is yours and off, anything that does something can be bought, and what it works through comes on with it.
+  {
+    const was = { ...T.story }; T.story.pick = true; const S = { caps: 400, odo: 50000, records: { air: 2 }, things: { said: [] } }, q = (t, id) => T.treeOf(t).skills.find(k => k.id === id);
+    expect(T.lit(S, 'bike', 'bloom') && !T.uses(S, 'bike', 'bloom') && !T.price(S, T.treeOf('bike'), q('bike', 'bloom')), 'Explore: an earned ability is on by itself, or still for sale');
+    T.flick(S, 'bike', 'bloom'); expect(T.uses(S, 'bike', 'bloom'), 'Explore: switched on, it is off'); T.flick(S, 'bike', 'bloom'); expect(!T.uses(S, 'bike', 'bloom'), 'Explore: switched off, it is on');
+    expect(!T.buy(S, 'board', 'boost') && S.caps === 400 && T.buy(S, 'board', 'hover') && S.caps === 100 && T.uses(S, 'board', 'hover') && !T.buy(S, 'horse', 'flame') && !T.buy(S, 'board', 'hover') && !T.buy(S, 'bike', 'ride') && S.caps === 100 && !T.news(S).some(o => o.skill?.id === 'hover'), `Explore: buying goes wrong: ${JSON.stringify(S)}`);
+    S.caps = 1e5; T.flick(S, 'board', 'hover'); expect(T.buy(S, 'board', 'boost') && T.uses(S, 'board', 'hover'), 'Explore: what it works through does not come on with it');
+    const dear = []; for (const t of T.TREES) for (const k of t.skills) { if (k.with) expect(t.skills.find(o => o.id === k.with)?.gives, `${t.id}.${k.id} works through nothing`); if (k.gives && !T.lit(S, t, k.id)) dear.push(T.price(S, t, k)); }
+    for (let n = 0; n < 2; n++) for (const t of T.TREES) for (const k of t.skills) if (k.gives) T.buy(S, t.id, k.id);
+    expect(dear.every(c => c >= 40 && c <= 600) && T.TREES.every(t => t.skills.every(k => !k.gives || T.lit(S, t, k.id))) && T.uses(S, 'horse', 'flame') && T.armOf(S) === 3, 'Explore: something cannot be bought');
+    console.log(`Explore: ${dear.length} abilities for sale, ${Math.min(...dear)} to ${Math.max(...dear)} caps, ${dear.reduce((a, b) => a + b, 0)} for all of them`); Object.assign(T.story, was);
+  }
+  const picking = T.story.pick; T.story.pick = false;      // the rest of this is what each does once it is on
   for (const t of T.TREES) {
     const ids = t.skills.map(q => q.id), blank = {}, { at, rows } = T.placed(t);
     expect(t.skills.every(q => !q.gives || q.flick), `${t.name}'s tree: an ability with no switch`);
@@ -7488,6 +7501,7 @@ if (world.TOWERS.length) {
     expect(['sling.seek', 'rod.star', 'wing.hold'].every(k => T.uses(G, ...k.split('.'))) && !['sling.warp', 'rod.lamp', 'wing.wind'].some(k => T.uses({}, ...k.split('.'))) && T.uses({ gear: { warpShot: false } }, 'sling', 'warp') && !T.uses({ ...G, fishing: { ...G.fishing, night: 1 } }, 'rod', 'star'), 'the slingshot, rod or paraglider opens at the wrong time');
   }
   console.log(`Small trees: ${T.TREES.map(t => `${t.name} ${t.skills.length}`).join(', ')}. A disc full on flat ground: ${(none.z * 3.28).toFixed(0)} ft by itself, ${(Math.hypot(up.x, up.z) * 3.28).toFixed(0)} ft held up, in the air ${up.t.toFixed(0)} s.`);
+  T.story.pick = picking;
 }
 
 // The teleport disc (teleport.js): thrown on foot from along this map's trails in every direction, wherever it stops there is somewhere

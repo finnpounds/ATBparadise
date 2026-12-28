@@ -237,7 +237,7 @@ import { layTowns, STREET, TOWNS } from './towns.js';
 import { buildStreet } from './cityMesh.js';
 import { layTree, TREE } from './treespot.js';
 import * as skills from './skills.js';
-import { news as thingNews, litCount, uses, onHold, holding, isOpen as treeOpen } from './thingtrees.js';
+import { news as thingNews, litCount, uses, onHold, holding, isOpen as treeOpen, isOn as switchedOn, openTrees, lit as skillLit, story as TREES_HERE } from './thingtrees.js';
 import { createLine, stepLine, lineShove } from './flowline.js';
 import { createBikeMagic, legsOf, SPRINT } from './bikemagic.js';
 import { createBikeMagicMesh } from './bikemagicMesh.js';
@@ -3132,11 +3132,14 @@ function skillsNow(dt) {
   missionsAt = -1;
 }
 // The small trees of the things you use (thingtrees.js): what has just been lit on one. What unlocks something gets a card.
+const whereTrees = () => `Pause, Skill tree, then ${padSeen ? '△' : touch.active ? 'Your things’ own trees' : 'T'}`;
 function thingsNow() {
   const out = SECOND && !BARE ? [] : thingNews(state), had = out.filter(o => o.had);
   // Trees this save had never met, with skills it had earned already: one card for all of them.
-  if (had.length) { const got = had.flatMap(o => o.had.filter(q => q.gives).map(q => q.name)); speak('Your things have skill trees', had.map(o => `${o.tree.icon} ${o.tree.name} ${litCount(state, o.tree)}/${o.tree.skills.length}`).join(' · '), `${got.length ? `You’ve already unlocked ${got.join(', ').replace(/, ([^,]*)$/, ' and $1')}. ` : ''}Pause, Skill tree, then ${padSeen ? '△' : touch.active ? 'Your things’ own trees' : 'T'} shows them all`, 12); }
-  for (const { tree, skill: q } of out.filter(o => o.skill)) if (q.gives) { speak(tree.name, `✦ ${q.name}`, `${q.gives}.${q.how ? ` ${q.how(padSeen, touch.active)}` : ''}`, 9); sound.coin(); } else { const w = `${tree.icon} ${q.name} ✓ · ${tree.name} ${litCount(state, tree)}/${tree.skills.length}`; if (BARE) toast(w, 3.5); else awardLines.push(w); }
+  if (had.length) { const got = had.flatMap(o => o.had.filter(q => q.gives).map(q => q.name)); speak('Your things have skill trees', had.map(o => `${o.tree.icon} ${o.tree.name} ${litCount(state, o.tree)}/${o.tree.skills.length}`).join(' · '), `${got.length ? `You’ve already unlocked ${got.join(', ').replace(/, ([^,]*)$/, ' and $1')}. ` : ''}${TREES_HERE.pick ? `Everything is off till you switch it on, and you can buy the rest with caps: ${whereTrees()}` : `${whereTrees()} shows them all`}`, 12); if (state.things) state.things.told = 1; }
+  // A save from before, whose abilities were on by themselves (2026-12-28): told once that they are off now.
+  else if (TREES_HERE.pick && !state.things.told) { state.things.told = 1; if (openTrees(state).some(t => t.skills.some(q => q.gives && skillLit(state, t, q.id)))) speak('Skill trees', 'Your abilities are switched off', `They’re all still yours. Switch on the ones you want, or buy more with caps: ${whereTrees()}`, 12); save(); }
+  for (const { tree, skill: q } of out.filter(o => o.skill)) if (q.gives) { speak(tree.name, `✦ ${q.name}`, `${q.gives}.${!switchedOn(state, tree.id, q.id) ? ` It’s yours. Switch it on: ${whereTrees()}` : q.how ? ` ${q.how(padSeen, touch.active)}` : ''}`, 9); sound.coin(); } else { const w = `${tree.icon} ${q.name} ✓ · ${tree.name} ${litCount(state, tree)}/${tree.skills.length}`; if (BARE) toast(w, 3.5); else awardLines.push(w); }
   if (out.length) save();
 }
 // Dana's questions, for the two skills that are asked and not done (the bench's own, lessons.js).
@@ -3456,15 +3459,17 @@ window.horseJobs = horseJobs;
 // The horse's tree (horsetree.js): each new thing a horse can do is said once, as it lights, with the button for it. Then the flaming steed, once its small tree is lit: that very moment it comes, burning, and from then on when you whistle, out of the bag (myGear). Explore, and Story mode once it opens the horse's tree.
 let horseCan = null;                 // what a horse under you can do more
 function steedWork() {
-  if (!treeOpen(state, 'horse') || learning(state) || cutscene.on() || liftRide.on() || !state.horse || !state.horse.rides) return;
+  if (!treeOpen(state, 'horse') || learning(state) || cutscene.on() || liftRide.on() || !state.horse?.rides && !state.things?.given?.some(k => k.startsWith('horse.'))) return;
+  state.horse ??= { rides: 0, far: 0, flips: 0, wall: 0, shoes: {}, hoists: {} };
   horseCan = Object.assign(ableOf(state, horseback.on() && livestock.steed()?.ridden), { run: fallCan().run }); const jump = touch.active ? 'Jump' : padSeen ? '✕' : 'Space', told = state.horse.can ??= {};
   for (const [id, how] of [['cloud', `${jump} once more in the air, after a flip, and it flips again, higher still.`], ['float', `Hold ${jump} after the last flip and it floats down.`], ['trick', `On foot, at a run or in the air, ${padSeen ? '△' : touch.active ? 'Act' : 'E'} whistles, and the nearest horse gallops up under you. No sugar cube needed.`], ['water', 'At a canter or faster it goes right over water. Slow down and you are swimming.']]) if (!told[id] && steedLit(state, id)) {
-    told[id] = 1; save(); horseback.sound.neigh(); return speak('Horses', HORSE_TREE.skills.find(k => k.id === id).name, `New for every horse you ride. ${how}`, 10);
+    told[id] = 1; save(); horseback.sound.neigh(); return speak('Horses', HORSE_TREE.skills.find(k => k.id === id).name, `New for every horse you ride. ${steedOn(state, id) ? how : `Switch it on: ${whereTrees()}`}`, 10);
   }
   if (state.horse.steed && !steedOn(state)) { const c = livestock.steed(); if (c && !c.ridden && livestock.isPal(c)) livestock.away(c); }   // switched off on its page: it goes home, and stays there
   if (state.horse.steed || !steedLit(state)) return;
-  state.horse.steed = 1; save(); callSteed();
-  speak('Horses', `${STEED.name}, the flaming steed`, `Every horse skill lit, and look what came. ${STEED.name} is faster than any other horse, and it is yours on every island: whistle, from your bag.`, 12);
+  state.horse.steed = 1; save(); if (!steedOn(state)) return speak('Horses', `${STEED.name}, the flaming steed`, `Every horse skill lit, and ${STEED.name} is yours. Switch on Flaming steed: ${whereTrees()}`, 12);
+  callSteed();
+  speak('Horses', `${STEED.name}, the flaming steed`, `${state.things?.bought?.includes('horse.flame') ? 'Look what came' : 'Every horse skill lit, and look what came'}. ${STEED.name} is faster than any other horse, and it is yours on every island: whistle, from your bag.`, 12);
 }
 function callSteed() { const me = activities.standing(); horseback.sound.whistle(); livestock.whistle({ x: me?.x ?? bike.x, z: me?.z ?? bike.z, heading: horseback.on() ? horseback.yaw() : bike.heading }); horseback.sound.neigh(); horseback.sound.flare(); }
 function steedRow(busy) {
@@ -6185,7 +6190,7 @@ const yearFolk = BARE ? (await import('./year/teachers.js')).told : null;      /
 school = SECOND && !BARE ? null : createSchool({ story: yearFolk, things: BARE, state, scene, riders, here, sound, speak, lesson, toast, save, talks, compass, pad: () => padSeen, touch: () => touch.active,
   look: (x, z) => ({ t: year.t ?? state.year, ...(ZONE ? seasonHere(lookKey, x, z) : look) }), quiz: () => askSkill(), retune: () => { bike.tune = tuneNow(); }, watching: { skid: b => skidMark(b.x - Math.sin(b.heading) * 0.46, b.z - Math.cos(b.heading) * 0.46), ken: (e, k) => activities.film.hearKen(e, k) } });
 treeView = school && createTreeView({ state, scene, renderer, camera, tree: school.tree, fresh: school.fresh, still: pausedStill, day: () => daylight().day > 0.35,
-  go: { learn: learnSkill, drop: q => { school.drop(); if (state.tracked === `skill:${q.id}`) pickMission({ id: state.tracked, at: null }); missionsAt = -1; }, aside: treeAside, eat: school.eat, told: yearFolk, things: BARE, trees: !SECOND || BARE, save, why: school.why, where: school.where } });
+  go: { learn: learnSkill, drop: q => { school.drop(); if (state.tracked === `skill:${q.id}`) pickMission({ id: state.tracked, at: null }); missionsAt = -1; }, aside: treeAside, eat: school.eat, told: yearFolk, things: BARE, trees: !SECOND || BARE, save, bought: () => { sound.coin(); sound.surge(true); }, why: school.why, where: school.where } });
 window.school = school; window.treeView = treeView;
 // Decks, trucks, wheels and bearings for the boards (boardbench.js).
 boardBench = window.boardBench = createBoardBench({ state, renderer, still: pausedStill, sound, save, toast, shopAt: HOBBY.top ? `the wall of wheels in ${HOBBY.top.name}` : world.PARKS ? 'a shop counter' : 'the wall of wheels in Topmount, on High Flange', changed: kind => { if (skating.on() && skating.board().kind === kind) skating.refit(); } });
