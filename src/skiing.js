@@ -4,6 +4,7 @@
 // `bike` is where you are to the rest of the game (the map, the riders, what is picked up), so each frame the skier is written onto it: the bike itself is not
 // stepped and none of its own wear, breakdowns, sprints or records run.
 import { waxed, wearWax } from './lastchair.js';
+import { onNow } from './skishop.js';
 import { newSkier, newFeet, feetOf, triggerOf, stepSki, snowUnder, startRun } from './ski.js';
 import { createSkiMesh, createSkiSnow, createSkiRuns } from './skiMesh.js';
 import { createSkiSound } from './skisound.js';
@@ -62,7 +63,7 @@ export function createSkiing({ scene, world: land, bike, bikeMesh, state, sound,
     powder: () => pow.list, park, glades,
     start(x = bike.x, z = bike.z, heading = bike.heading) {
       park.lay();
-      s = newSkier(x, z, heading, world); settle(); run = null; still = 0; onRun = ''; aboard = false;
+      s = newSkier(x, z, heading, world); s.pair = onNow(state); settle(); run = null; still = 0; onRun = ''; aboard = false;
       bikeMesh().visible = false; runs.show(true, all); mesh.whole(); snow.lift(); write();
       S.pose(0.02);
     },
@@ -89,7 +90,7 @@ export function createSkiing({ scene, world: land, bike, bikeMesh, state, sound,
       const wood = !here && !line && v0() > 1.5 && gladeAt(s.x, s.z); if (wood && wood.p.name !== onRun) { onRun = wood.p.name; if (wood.s < wood.p.len * 0.4) toast(`${onRun}: down through the woods, ${US.feet(wood.p.drop)}. Look at the gaps, not the trees.`, 5); }
       if (surface === 'water') s.snow = 0;
       if (can().float && !s.grounded && !s.rail && input.hop >= 0.9 && Math.abs(input.pitch || 0) < 0.4 && Math.abs(s.flipped) < 0.3 && s.vy < -FLAKE) { s.vy = -FLAKE; s.floats = true; } else s.floats = false;
-      s.wax = waxed(state); const events = stepSki(s, input, dt, world), tricks = [], v = Math.hypot(s.vx, s.vz); if (s.grounded) wearWax(state, v * dt);
+      s.wax = waxed(state); s.pair = onNow(state); const events = stepSki(s, input, dt, world), tricks = [], v = Math.hypot(s.vx, s.vz); if (s.grounded) wearWax(state, v * dt);
       if (!run && v > 2 && !(s.down > 0)) { run = startRun(s); run.on = new Map(); still = 0; }
       if (run && here) {                                  // which run, and how much of it
         const n = here.p.name, o = run.on.get(n); if (o) { o[0] = Math.min(o[0], here.s); o[1] = Math.max(o[1], here.s); } else run.on.set(n, [here.s, here.s, here.p]);

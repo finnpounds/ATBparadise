@@ -32,6 +32,8 @@ export const SKI = {
   crouch: 0.45,                                 // m the legs give
 };
 const H = 1 / 120, BODY = 0.24;
+// What the pair under you changes, as shares of the numbers above: skishop.js. None: the skis everybody starts on.
+const PLAIN = { cut: 1, hold: 1, float: 1, pop: 1, spin: 1 };
 const GRABS = { up: 'Tail grab', down: 'Nose grab', left: 'Japan grab', right: 'Mute grab', none: 'Safety grab' };
 
 export function newSkier(x, z, heading, world) {
@@ -48,6 +50,7 @@ export function newSkier(x, z, heading, world) {
     sink: 0, sinkRate: 0, soak: 0,              // m the skis are down in soft snow, riding up and down in it; how far the ground is folding the knees
     pitch: 0, roll: 0,                          // the ground under the skis, along and across the way you go
     spun: 0, spin: 0, flipped: 0, flip: 0, grab: '', grabFor: 0, air: 0, height: 0,
+    pair: null,                                 // the pair under you, skishop.js's, or null for the first
     rail: null, down: 0, hard: 0, brakeSide: 1, snow: 1, deep: 0, groomed: true, surface: 'dirt', run: null, last: [], events: [] };
 }
 
@@ -106,6 +109,7 @@ const say = (s, kind, more) => s.events.push({ kind, ...more });
 function one(s, input, dt, world) {
   const steer = clamp(input.steer || 0, -1, 1), slide = clamp(input.slide || 0, -1, 1), brake = Math.max(clamp(input.brake || 0, 0, 1), Math.abs(slide)), go = clamp(input.tuck || 0, 0, 1), hop = !!input.hop;
   if (s.down > 0) return fallen(s, dt, world);
+  const K = s.pair ?? PLAIN;
   // The legs: held down by the button or by loading a hop, a little bent anyway, more in a turn and a tuck.
   const was = s.crouch, bent = input.legs || hop ? 1 : clamp(0.22 + 0.35 * s.tuck + 0.25 * Math.abs(s.lean) + 0.3 * s.hard, 0, 0.9);
   s.crouch += clamp(bent - s.crouch, -5.5 * dt, 4.5 * dt);
@@ -113,7 +117,7 @@ function one(s, input, dt, world) {
   const extend = (was - s.crouch) * SKI.crouch / dt;                          // m/s the body is pushed up by
   const full = hop ? Math.min(1, +input.hop) : 1;
   s.load = input.ease && !hop ? 0 : hop ? Math.min(Math.max(full, s.load), s.load + dt / SKI.load) : s.load;
-  const popped = !hop && s.hopWas && !input.ease, pop = popped ? mix(...SKI.pop, smooth(0, 1, s.load)) : 0;
+  const popped = !hop && s.hopWas && !input.ease, pop = popped ? K.pop * mix(...SKI.pop, smooth(0, 1, s.load)) : 0;
   s.hopWas = hop; s.wound += ((hop && s.grounded ? steer * s.load : 0) - s.wound) * Math.min(1, 12 * dt);
   // Up on the nose or the tail: its own button, or the stick pulled straight back, as for a manual on the bike. Each press is a new one: not what a flip or a landing left held.
   const drawn = s.grounded && !hop && brake < 0.3 && input.pitch > (s.press ? 0.35 : 0.7) && (s.press || s.deep < 0.4) && (s.press || Math.abs(steer) < 0.3) ? -1 : 0, end = Math.sign(input.press || 0) || drawn;
@@ -131,7 +135,7 @@ function one(s, input, dt, world) {
   const pf = -g * up / steep, pr = -g * across / steep;                       // the hill's pull, along and across
   s.pitch = Math.atan(up); s.roll = Math.atan(across);
   const ice = s.surface === 'ice', wetIn = s.surface === 'water', bare = clamp(1 - s.snow / 0.3, 0, 1);
-  const grip = g * (ice ? SKI.iceGrip : mix(SKI.grip, SKI.powderGrip, s.deep));
+  const grip = g * mix(K.hold, 1, s.deep) * (ice ? SKI.iceGrip : mix(SKI.grip, SKI.powderGrip, s.deep));
 
   if (s.press || end && s.pressFree && v > 1.2 && !(input.brake > 0.3)) return buttering(s, input, end, dt, world, pop, { v, pf, pr, fx, fz, rx, rz, bare, wetIn });
   // Flicked round: flat on the snow, half a turn, and on the other way about.
@@ -155,7 +159,7 @@ function one(s, input, dt, world) {
   // Your weight. In deep snow it is half of skiing: back on them the tips come up and they run on top sooner, over them they dig in, turn quicker and slow down. On firm snow
   // it only tightens a turn a little, or lets it out.
   s.fore += (clamp(input.fore || 0, -1, 1) * smooth(2, 5, v) - s.fore) * Math.min(1, 7 * dt);
-  s.float += (s.deep * smooth(...SKI.plane, v - 2.2 * s.fore) - s.float) * Math.min(1, 5 * dt);
+  s.float += (s.deep * smooth(...SKI.plane, v * K.float - 2.2 * s.fore) - s.float) * Math.min(1, 5 * dt);
 
   // Leaning in. The body falls into the turn and is caught by it: quick to start, and quickest from edge to edge, where the skis throw you across.
   const most = SKI.lean * mix(0.45, 1, smooth(2, 9, v)) * mix(1, 0.72, s.tuck) * (ice ? 0.6 : 1);
@@ -169,7 +173,7 @@ function one(s, input, dt, world) {
   let yaw = hold / vt;
   const pivot = mix(3.1, 1.9, smooth(4, 14, v));
   yaw = clamp(yaw * mix(1.2, 1, smooth(3, 7, v)), -pivot, pivot);
-  const edge = Math.abs(s.lean), bend = SKI.sidecut * (1 - 0.14 * s.fore) * Math.cos(Math.min(1.2, edge)) * 0.8, asks = Math.abs(yaw) > 0.02 ? v / Math.abs(yaw) : 1e3;   // 0.8 G: skis bent into snow turn a little tighter than the plain sum
+  const edge = Math.abs(s.lean), bend = SKI.sidecut * K.cut * (1 - 0.14 * s.fore) * Math.cos(Math.min(1.2, edge)) * 0.8, asks = Math.abs(yaw) > 0.02 ? v / Math.abs(yaw) : 1e3;   // 0.8 G: skis bent into snow turn a little tighter than the plain sum
   const smear = clamp(1 - asks / bend, 0, 1), thrown = brake * smooth(1.5, 4.5, v);
   const clean = smooth(0.12, 0.35, edge) * (1 - smooth(0.05, 0.6, smear)) * (1 - thrown) * smooth(3, 7, v) * (1 - 0.6 * s.deep) * (ice ? 0.2 : 1);
   s.carve += (clean - s.carve) * Math.min(1, 9 * dt);
@@ -207,7 +211,7 @@ function one(s, input, dt, world) {
   const top = mix(SKI.skate[1], SKI.skate[0], smooth(0.05, 0.2, -up)), fast = smooth(top * 0.75, top, v);
   s.tuck += ((Math.max(go * fast, clamp(input.low || 0, 0, 1) * smooth(1, 3, v)) * (1 - thrown)) - s.tuck) * Math.min(1, 4 * dt);
   let drag = SKI.friction * (s.wax ?? 1) * g * (ice ? 0.35 : 1);
-  drag += s.deep * g * (mix(...SKI.plough, s.float / (s.deep || 1)) + 0.045 * Math.max(0, s.fore));   // soft snow: a plod, till there is speed enough to float
+  drag += s.deep * g * (mix(SKI.plough[0], SKI.plough[1] / K.float, s.float / (s.deep || 1)) + 0.045 * Math.max(0, s.fore));   // soft snow: a plod, till there is speed enough to float
   drag += bare * g * 0.42 + (wetIn ? g * 0.6 : 0);                             // on bare ground, a salted road, or in the water
   drag += g * (thrown * SKI.brake * mix(0.4, 1, thrown) * Math.min(1, 1.03 * Math.abs(Math.sin(s.swing))) + s.wedge * 0.55) * (ice ? 0.35 : 1);
   drag += g * (0.42 * smear * smooth(4, 10, v) + 0.085 * (hold / g) ** 2 * smooth(3, 8, v)) * (1 - thrown);   // G: smeared tails scrub speed, and the harder an edge is pressed the more snow it moves
@@ -300,7 +304,7 @@ function buttering(s, input, want, dt, world, pop, { v, pf, pr, fx, fz, rx, rz, 
     const goal = slide ? Math.sign(slide) * Math.abs(slide) ** 0.8 * SKI.slash : steer * 0.55;
     s.spin += (clamp((goal - near) * 9, -6, 6) - s.spin) * Math.min(1, 14 * dt);
     if (Math.abs(near) > 0.6 && slide) P.slash = (P.slash || 0) + dt;
-  } else if (!P.over) s.spin += Math.abs(steer) > 0.2 ? clamp(steer * SKI.butter - s.spin, -18 * dt, 18 * dt) : -s.spin * Math.min(1, (Math.abs(s.spin) > 1.6 ? 1.1 : 6) * dt);
+  } else if (!P.over) s.spin += Math.abs(steer) > 0.2 ? clamp(steer * SKI.butter * (s.pair?.spin ?? 1) - s.spin, -18 * dt, 18 * dt) : -s.spin * Math.min(1, (Math.abs(s.spin) > 1.6 ? 1.1 : 6) * dt);
   else {
     const off = P.goal - s.spun;
     s.spin += (clamp(off / 0.13, -7.5, 7.5) - s.spin) * Math.min(1, 16 * dt);

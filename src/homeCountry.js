@@ -69,8 +69,9 @@ export class Yard extends Kit {
     return dressed(g, kind, o);
   }
 }
+const SIT = { hotSpring: 'The hot pool', sundownBench: 'The bench' };      // whose seats are for anybody (activities.js takes those with a name)
 function dressed(g, kind, o) {
-  const S = PLOTS[kind](o, o.ground), U = g.userData; Object.assign(U, { solids: S.solids, floors: S.floors, seats: S.seats, size: S });
+  const S = PLOTS[kind](o, o.ground), U = g.userData; Object.assign(U, { solids: S.solids, floors: S.floors, seats: SIT[kind] ? S.seats.map(s => ({ name: SIT[kind], ...s })) : S.seats, size: S });
   U.season ??= () => {}; U.show = yes => { g.visible = !!yes; };
   return g;
 }

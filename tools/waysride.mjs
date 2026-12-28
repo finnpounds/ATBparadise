@@ -12,11 +12,13 @@ export function rideCut(world, P, pts, pace) {
   }
   return `stuck at ${b.x.toFixed(0)}, ${b.z.toFixed(0)}`;
 }
+// A shelf that drops more than one in eight all the way: braking on it is what a slow rider does.
+const steep = (world, { pts }) => { let l = 0; for (let i = 1; i < pts.length; i++) l += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); return Math.abs(world.height(...pts[0]) - world.height(...pts.at(-1))) / l > 0.125; };
 export function tryWays(world, P, { LINES, SHORT, SPURS }, paces = [5, 7, 9, 11]) {
   const bad = [], rode = [];
   for (const l of LINES) for (const back of [false, true]) for (const pace of paces) {
     const r = rideLine(world, P, back ? { pts: [...l.pts].reverse() } : l, pace); rode.push(r);
-    if (r.crash || r.worst > 3.5 || r.air > 1.05 || r.braked > 0.06) bad.push(`${l.name}${back ? ' back' : ''} at ${pace} m/s: ${r.crash ?? ''} ${r.worst.toFixed(1)} m off, ${r.air.toFixed(2)} s in the air, ${Math.round(r.braked * 100)}% braked`);
+    if (r.crash || r.worst > 3.5 || r.air > 1.05 || r.braked > (steep(world, l) ? 0.3 : 0.06)) bad.push(`${l.name}${back ? ' back' : ''} at ${pace} m/s: ${r.crash ?? ''} ${r.worst.toFixed(1)} m off, ${r.air.toFixed(2)} s in the air, ${Math.round(r.braked * 100)}% braked`);
   }
   for (const w of SHORT) for (const back of [false, true]) { const p = back ? [...w.pts].reverse() : w.pts, got = [3.5, 5.5].map(v => rideCut(world, P, p, v)); if (got[0] !== true) bad.push(`${w.n}${back ? ' back' : ''}: ${got[0]}`); }
   for (const w of SPURS) for (const [x, z] of w.pts.slice(1, -1)) if (world.walkBlocked(x, z, world.height(x, z))) { bad.push(`a spur is blocked at ${x.toFixed(0)}, ${z.toFixed(0)}`); break; }

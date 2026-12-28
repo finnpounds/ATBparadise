@@ -58,7 +58,7 @@ export function createLastChair(d) {
     bar: () => [sells(`A ${BEERS.highlife.short}`, 'Cold. Everything here is', 2, s => addBeer(s, 'highlife', 1)), eat('cheese', 3), eat('pie', 3)],
     wax: f => [...(snowed > 0.2 ? [sells('Wax my skis', 'A little faster on snow, for two miles', WAX.price, s => { wax(s, f.id); const o = by(f.id === 'inge' ? 'tuva' : 'inge'); if (o.me) act(o.me, 'shrug'); }, TINS[f.id].done)] : []),
       { label: 'Look under the tin', note: TINS[f.id].name, go: () => d.toast(`In very small print: “Same as the ${f.id === 'inge' ? 'red' : 'blue'} one. Don’t tell her. Love, Mom.”`, 5) }],
-    skis: () => { const on = d.skis(); return on ? [{ label: 'Borrow a pair of skis', note: 'Berit minds the bike', go: on }] : []; },
+    skis: () => { const on = d.skis(), shop = d.shop?.(); return [...(shop ? [{ label: 'Look at skis', note: shop.first ? 'Your first pair is free' : 'Six pairs, and yours', go: shop.go }] : []), ...(on ? [{ label: shop && !shop.first ? 'Put my skis on' : 'Borrow a pair of skis', note: 'Berit minds the bike', go: on }] : [])]; },
   };
   function talk(f) {
     const words = line(f), rows = f.F.asks ? ROWS[f.F.asks](f) : [];
@@ -96,7 +96,7 @@ export function createLastChair(d) {
     // At the bar and the bus stop you are right at the seat, or it is somebody to talk to that is offered.
     seatBy(x, z, r = 2) { let m = r, s = null; for (const q of SEATS) { const e = Math.hypot(q.x - x, q.z - z); if (e < (q.k === 'bar' || q.k === 'stop' ? Math.min(m, 0.55) : m) && !(shown && folk.some(f => f.F.sit && Math.hypot(f.x - q.x, f.z - q.z) < 0.4))) { m = e; s = q; } } return s && { ...s, y: world.height(s.x, s.z) + s.y }; },
     fireBy: (x, z, r) => lit() && Math.hypot(FIRE.x - x, FIRE.z - z) < r ? [FIRE.x, FIRE.z] : null,
-    marks: () => [{ x: PLACES.bar.x, z: PLACES.bar.z, color: '#b4473c', icon: '🚡', kind: 'places', label: `${NAME}: cocoa, wax, a fire` }],
+    marks: () => [{ x: PLACES.bar.x, z: PLACES.bar.z, color: '#b4473c', icon: '🚡', kind: 'places', label: `${NAME}: cocoa, wax, a fire` }, ...(d.shop?.() ? [{ x: PLACES.hut.x, z: PLACES.hut.z, color: '#2f4a6b', icon: '⛷️', kind: 'places', label: `The ski shop, in ${NAME}` }] : [])],
     // w: { eye, you, dark, snow: how much lies there }
     frame(dt, w) {
       t += dt; dark = w.dark; snowed = w.snow; const far = here(w.eye), night = Math.round(dark * 20) / 20, snow = Math.round(Math.min(1, snowed) * 10) / 10;
