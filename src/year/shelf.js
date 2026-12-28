@@ -1,8 +1,9 @@
-// The shelf by your shed in Story mode: one thing on it for each of what you have done besides (sides.js), and nothing on it to begin with. It is how the shed stops being Wren's and starts being yours.
+// What you get for each of what you have done besides in Story mode (sides.js). An island's nine hang on your tree, on a string along the top (skilltree.js): an empty loop for each still to do. What is over and above them stands on the shelf by your shed.
 import * as THREE from 'three';
 import { solid, B, C } from '../second/solid.js';
 import { REPAIRS } from '../world.js';
-import { ALL_SIDES } from './sidelist.js';
+import { ALL_SIDES, NINE, isDone } from './sidelist.js';
+import { noted } from '../second/save.js';
 
 const PI = Math.PI, ball = (r, c, x = 0, y = r, z = 0) => [new THREE.SphereGeometry(r, 14, 10), c, x, y, z];
 const THINGS = {
@@ -12,8 +13,11 @@ const THINGS = {
   gull: [[B(0.03, 0.22, 0.006), 0xf6f7f4, 0, 0.12, 0, 0, 0, 0.3], [B(0.026, 0.06, 0.007), 0x34383d, -0.03, 0.22, 0, 0, 0, 0.3], [C(0.03, 0.035, 0.05, 10), 0x3f6f8a, 0.03, 0.025, 0]],
   record: [[C(0.055, 0.055, 0.05, 18).rotateX(PI / 2), 0xe9b03a, 0, 0.055, 0], [C(0.045, 0.045, 0.052, 18).rotateX(PI / 2), 0xf7f1e0, 0, 0.055, 0], [B(0.005, 0.035, 0.004), 0x22262a, 0, 0.07, 0.028]],
   mail: [[B(0.16, 0.1, 0.006), 0xf6f0de, 0, 0.05, 0, -0.15], [B(0.022, 0.026, 0.007), 0xc8402f, 0.055, 0.075, 0.003, -0.15]],
+  finn: [[new THREE.TorusGeometry(0.05, 0.011, 6, 16, PI * 1.5).rotateZ(-PI / 4 + PI / 2 + PI / 4), 0x8a9298, 0, 0.055, 0]],
   flat: [[new THREE.SphereGeometry(0.05, 14, 8, 0, PI * 2, 0, PI / 2), 0xc9ced2, 0, 0.012, 0], [C(0.03, 0.03, 0.014, 10), 0x3a3f44, 0, 0.007, 0]],
   kite: [[B(0.09, 0.05, 0.012), 0xe9b03a, -0.045, 0.03, 0, 0, 0, 0.35], [B(0.09, 0.05, 0.012), 0xd9543a, 0.045, 0.03, 0, 0, 0, -0.35], ball(0.014, 0xf7f1e0, 0, 0.03)],
+  mo: [[C(0.075, 0.08, 0.016, 22).rotateX(PI / 2), 0x3a78b0, 0, 0.08, 0], [C(0.04, 0.04, 0.02, 18).rotateX(PI / 2), 0xf4ecd6, 0, 0.08, 0.002]],
+  walt: [[new THREE.SphereGeometry(0.045, 12, 8).scale(0.45, 1.5, 0.8), 0x5b8f9a, 0, 0.085, 0], [new THREE.SphereGeometry(0.03, 10, 6).scale(0.5, 1.5, 0.75), 0xe8dcc0, 0.006, 0.08, 0.012], [new THREE.ConeGeometry(0.036, 0.05, 4).scale(1, 1, 0.3), 0x3f6b75, 0, 0.012, 0]],
   sketches2: [0, 1].map(i => [B(0.16, 0.13, 0.004), [0xe6ecf0, 0xf3ecd8][i], i * 0.04 - 0.02, 0.07, i * 0.014, -0.16, 0, 0.05 - 0.1 * i]),
   bread: [[C(0.075, 0.075, 0.06, 18), 0xb4372f, 0, 0.03, 0], [C(0.078, 0.078, 0.014, 18), 0xefe4c8, 0, 0.067, 0]],
   hats: [[C(0.035, 0.037, 0.045, 12), 0x26262a, 0, 0.028, 0], [C(0.058, 0.058, 0.006, 14), 0x26262a, 0, 0.004, 0]],
@@ -21,10 +25,13 @@ const THINGS = {
   bells: [[C(0.02, 0.045, 0.065, 14), 0xc9a24a, 0, 0.035, 0], [C(0.012, 0.012, 0.02, 8), 0x3a3f44, 0, 0.075, 0]],
 };
 export const SHELF = { off: [3.0, 0.9], w: 1.5 };      // from the shed's own spot, across and out of its front
+const OVER = ALL_SIDES.filter(q => !Object.values(NINE).flat().includes(q.id));
+// The nine of each island so far, for the tree: the thing, or null for one still to do.
+export const strung = state => Object.values(NINE).flatMap(l => l.map(id => isDone(id, state, noted) ? THINGS[id] : null));
 export function shelf(D, all) {
   const { S, height } = D, s = REPAIRS.shed; if (!s) return; const [a, b] = SHELF.off, x = s.x + a, z = s.z + b, w = SHELF.w, g = S.add(new THREE.Group()); g.position.set(x, height(x, z), z);
   g.add(solid([...[-1, 1].flatMap(k => [[B(0.05, 1.5, 0.26), 0x7a5a38, k * w / 2, 0.75, 0]]), ...[0.45, 0.88, 1.31].map(y => [B(w, 0.03, 0.28), 0xa57b4c, 0, y, 0]), [B(w, 1.2, 0.015), 0x8a6640, 0, 0.88, -0.13]]));
-  const on = new Set(), put = () => ALL_SIDES.forEach((q, i) => { if (!all[q.id]?.done || on.has(q.id)) return; on.add(q.id); const o = solid(THINGS[q.id]); o.scale.setScalar(1.35); o.position.set(-w / 2 + 0.2 + i % 5 * (w - 0.4) / 4, 1.325 - Math.floor(i / 5) * 0.43, 0.02); g.add(o); });
+  const on = new Set(), put = () => OVER.forEach((q, i) => { if (!all[q.id]?.done || on.has(q.id)) return; on.add(q.id); const o = solid(THINGS[q.id]); o.scale.setScalar(1.35); o.position.set(-w / 2 + 0.2 + i % 5 * (w - 0.4) / 4, 1.325 - Math.floor(i / 5) * 0.43, 0.02); g.add(o); });
   S.par((function* () { for (;;) { put(); yield* S.wait(2); } })());
 }
 export const HAS_THING = Object.keys(THINGS);

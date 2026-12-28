@@ -5,9 +5,10 @@
 // `bike` is where you are to the rest of the game, so each frame the skater is written onto it; the bike itself is not stepped and waits where you left it.
 import { armsRound } from './mountarms.js';
 import * as THREE from 'three';
-import { step, speed, bump, hips, trigger, WHEELS, BOARDS, FEEL } from './board.js';
+import { step, speed, bump, hips, trigger, BOARDS, FEEL } from './board.js';
 import { makeGround, boardAt } from './boardground.js';
-import { buildBoard, buildRider, poseAll, buildLines, WHEEL_COLOR, LOOKS } from './boardlook.js';
+import { buildBoard, buildRider, poseAll, buildLines, thaneOf } from './boardlook.js';
+import { setupOf } from './boardparts.js';
 import { createBoardSound } from './boardsound.js';
 import { createSideHand } from './sidehand.js';
 import * as US from './units.js';
@@ -41,8 +42,8 @@ export function createSkating({ scene, world, bike, bikeMesh, state, who, rumble
       kind = BOARDS[kind] ? kind : 'park';
       (state.skate ??= { board: kind, tricks: 0, slides: 0, grinds: 0, top: 0 }).board = kind;
       parked = { x: bike.x, z: bike.z, heading: bike.heading };
-      b = boardAt(ground, x, z, heading, 0, { board: kind, wheels: BOARDS[kind].wheels[0], goofy: !!state.skate.goofy });
-      if (board) scene.remove(board); board = buildBoard(kind); scene.add(board);
+      b = boardAt(ground, x, z, heading, 0, { board: kind, setup: setupOf(state, kind), goofy: !!state.skate.goofy });
+      if (board) scene.remove(board); board = buildBoard(kind, b.setup); scene.add(board);
       if (!rider) rider = buildRider({ kit: { ...who().kit, head: 'pro-tec' }, look: who().look });
       scene.add(rider); scene.add(lines.mesh); lines.clear();
       bikeMesh().visible = false; safe = { x, z, h: heading }; acc = 0; kick = 0;
@@ -57,7 +58,9 @@ export function createSkating({ scene, world, bike, bikeMesh, state, who, rumble
       scene.remove(rider); scene.remove(board); scene.remove(lines.mesh); rider = null;
       b = null; hand = null; sip.clear(); bikeMesh().visible = true; save();
     },
-    put(x, z, heading, v = 0) { if (!b) return; const kind = b.kind; b = boardAt(ground, x, z, heading, v, { board: kind, wheels: b.wheels, goofy: b.goofy }); safe = { x, z, h: heading }; lines.clear(); write(); },
+    put(x, z, heading, v = 0) { if (!b) return; const kind = b.kind; b = boardAt(ground, x, z, heading, v, { board: kind, setup: b.setup, goofy: b.goofy }); safe = { x, z, h: heading }; lines.clear(); write(); },
+    // Other parts on the board you are stood on (the bench, boardbench.js): the same place, the same way, the new board.
+    refit() { if (!b) return; const { x, z, h, kind } = b; b.setup = setupOf(state, kind); S.put(x, z, h); scene.remove(board); board = buildBoard(kind, b.setup); scene.add(board); },
     eyes,
     // What is in the left hand (activities.js rideSmoke), or null; whether it is free for one (not with a glove on the road, or down); and where a smoke is.
     holds(h) { hand = h; }, handFree: () => !!b && !b.fall && !(out?.gloveDown > 0.35), smokeAt() { const a = b && sip.smokeAt(); return a ? { ...a, vel: [b.vx, b.air ? b.vy : 0, b.vz] } : null; },
@@ -134,17 +137,17 @@ export function createSkating({ scene, world, bike, bikeMesh, state, who, rumble
     posed: () => out,                       // the last pose drawn (hands, feet, head), for tests
     draw(dt, firstPerson = false) {
       out = poseAll(rider, board, b, ground, dt);
-      const F = out.frame, W = WHEELS[b.wheels], v = speed(b);
+      const F = out.frame, W = b.W, v = speed(b);
       eye.copy(out.head).addScaledVector(F.up, 0.08); rider.visible = !firstPerson;
       sip.step(rider, S.handFree() ? hand : null, dt, { ...out.arm, from: firstPerson && { eye, turn: firstPerson.quaternion } });
       let drag = 0, slip = 0; const marks = [];
       b.axle.forEach((A, k) => {
         const hard = b.fall || b.rail ? 0 : clamp((A.a - W.peak * 1.15) / 0.25, 0, 1) * clamp(Math.abs(A.slip) / 3, 0, 1);
         drag = Math.max(drag, hard); slip = Math.max(slip, Math.abs(A.slip));
-        const z = (k ? -0.5 : 0.5) * b.kit.wheelbase, L = LOOKS[b.kind];
+        const z = (k ? -0.5 : 0.5) * b.kit.wheelbase, L = board.userData.look;
         for (const side of [1, -1]) { const p = F.o.clone().addScaledVector(F.f, z).addScaledVector(F.l, side * L.track).addScaledVector(F.up, -L.deck + 0.006); marks.push([p.x, p.y, p.z, b.air ? 0 : hard]); }
       });
-      lines.lay(marks, tint.setHex(WHEEL_COLOR[b.wheels]).lerp(new THREE.Color(0xffffff), 0.35));
+      lines.lay(marks, tint.setHex(thaneOf(b)).lerp(new THREE.Color(0xffffff), 0.35));
       sound.volume(volume());
       sound.update({ v: b.air ? 0 : b.rail ? v * 0.5 : v, tuck: b.tuck, slide: b.rail ? 0.6 : drag, slip: b.rail ? v : slip, race: false, glove: out.gloveDown, foot: b.foot, wobble: b.shake, down: !!b.fall });
       return { drag, slip };

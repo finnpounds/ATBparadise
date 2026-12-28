@@ -166,6 +166,11 @@ the roads on the board too, like the slides feel like they slow you down too muc
     takes your way `NOSE` 0.4 of the way round to the nose, not all of it, and is held to the same fastest turn as everything else.
   - a big slide with the lean held: 29 to 43 degrees (37 to 43 before the entry above, or it never stopped turning). That is the lean stick's own turn
     for those 0.8 s, not the hook-up. Lowering `HOOK` to 0.7 was tried: the wheels took twice as long to grip and it turned further. Left at 1.
+  - **The frame the wheels grip in (later the same day, found by the board parts thread).** The limit above held only while the wheels slid. On the race
+    wheels the frame they gripped in still threw your way round at 74 to 113 degrees a second (435 before this entry's changes), because all the
+    wheels' force came back at once. The limit now holds for `SETTLE` 0.35 s after they grip. Letting go of a full R2 slide from 30 mph, the fastest
+    swing is 55 to 60 degrees a second on race and freeride wheels alike (75 on the Cruiser, its own `round`); how far you turn is unchanged.
+    `boardcheck.mjs` has a line. `SETTLE` is a guess; unfelt.
 - **Speed kept.** What a slide takes off is cut by how far round the deck is: `SCRUB` 0.45 of the wheels' drag with the deck barely out, all of it from 75
   degrees. A second of slide from 30 mph: 20 degrees takes 5 mph (was 7), 34 takes 7 (was 10), 49 takes 9 (was 12), 72 takes 13 (was 14); square across
   is as it was. The computer rider reckons its slides at 0.7 of the wheels' slide grip, not 0.8, or it ran to within 5 inches of the white line.
