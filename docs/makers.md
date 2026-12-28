@@ -23,7 +23,7 @@ The world's own bike companies, what they call their parts, and how good each pa
   - **Still real**: PDOX, Harvard Square, the Fells and other real places; clothes that are not for cycling, skis, boards, discs, kendamas, guns, rods, camping things, drinks; ids and comments in the code.
   - **Prices moved with the grades**: a complete bike at Wrenchberg Cycles was 196 to 277 caps and is 234 to 832, at the co-op 85 to 123 and now 90 to 467. A guess, not played.
   - **What still points at a real thing without its name**: the colored spokes, if Tizzy & Hush ever get them, and the paint fades: in general use. The frames that did (Threecorner's triangle, Celestino's sky color, the Lump's step-through
-    and brass edges, the Avalon's cream panels, the Dune's black and yellow) were reshaped or repainted on 2026-12-28 (`RESHAPED` in brands.js; docs/world-frames.md).
+    and brass edges, the Avalon's cream panels, the Dune's black and yellow) were reshaped or repainted on 2026-12-28, and then every frame was drawn again the same day (`src/ownframes.js`; docs/world-frames.md).
 - **Three makers with a look of their own** (Finn, 2026-12-28: "what would you add?"; "one bike brand that's all drillium parts would be crazy"; "different design aesthetics throughout the different ones, and maybe there's ones of
   different eras, like the older stuff's all more like" silver and drilled; brands "like Paul and White Industries, where everything is like super cool and angular and distinctive, but also like a really nice accent piece on kind of
   like an old bike"). 44 parts, `src/makerparts.js` is the data, `src/houses.js` draws what you know each maker by, and `partMesh.js` the clamps and bearings every such part has.

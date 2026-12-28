@@ -3,6 +3,7 @@
 // maker), and `by` and `grade` are new. No imports of the catalogue: it imports this.
 import { BRANDS, MAKERS, GRADES } from './makers.js';
 import { lineOf, regroup, reword, PLAIN } from './partnames.js';
+import { redraw } from './ownframes.js';
 
 // A maker's name as it is said and as it is painted on a down tube: "Dottie Rae", not "Dottie Rae Machine Works".
 const TAIL = / (& Daughters|Machine Works|Industries|Engineering|Bicycle Works|Bicycle Co\.|Cycle Works|Klunker Co\.|Hub Co\.|Grip Co\.|Rim Co\.|Cable Co\.|Tube & Wire|Works|Cycles|Rubber|Sewing|Bags|Racing|Titanium)$/;
@@ -39,16 +40,6 @@ const COLLABS = [
 const GRADE_OF = new Map(), OWN = new Set(), FRAIL = new Set();
 // The parts that came with a made-up maker (makerparts.js): their grade counts whether the makers are on or not. catalogue.js calls it once every colour is there.
 export function graded(PARTS) { for (const slot in PARTS) for (const p of PARTS[slot]) if (p.by && p.grade != null) { GRADE_OF.set(p.id, p.grade); OWN.add(p.id); if (p.drilled) FRAIL.add(p.id); } }
-// Frames whose shape or paint still pointed at the bike they were drawn from, made their maker's own (docs/world-frames.md): what changes on the frame, and in its look (partMesh.js frameLook). Looks only.
-const CORNER = { triple: false, look: { more: [{ a: ['tt', 0.72], b: ['dt', 0.8], r: 8.5 }], corner: true, nameAt: 0.4 } };      // Threecorner's third triangle is up at the head tube
-const AVALON = { color: 0xe9e2cf, look: { second: 0x31506b, serif: 0xe9e2cf, ink: 0x31506b, band: [0.3, 0.44] } };                       // light, with dark panels
-const RESHAPED = {
-  'gt-karakoram-92': CORNER, 'gt-zaskar-93': CORNER,
-  'bianchi-pista-10': { color: 0xf0a98a },                                                                          // peach
-  'rivendell-atlantis': AVALON, 'rivendell-atlantis-650b': AVALON,
-  'crumbworks-chunk': { color: 0x9a5a3c, look: { step: undefined, lowStays: undefined, edge: undefined, badge: 0x3a2a22, ink: 0xf3e3c3, wave: [[0.3, 0.002], [0.44, 0.022], [0.58, 0.022], [0.72, 0.002]] } },   // it has a lump
-  'stridsland-beachcomber': { color: 0xcdb98c, forkColor: 0x3f6f73, look: { ink: 0x3f6f73, ends: 0x3f6f73 } },   // sand, and the sea
-};
 // How good a part is (an index into GRADES), by its id; everyday for anything that has no line.
 export const gradeOf = id => GRADE_OF.get(id) ?? 1;
 // What a part costs beside an everyday one, and how fast it wears: 1 while the makers are off.
@@ -63,7 +54,6 @@ export function turnsUp(list, roll) {
 }
 
 export function relabel(PARTS, ...words) {
-  for (const f of PARTS.frame) { const { look, ...rest } = RESHAPED[f.id] ?? {}; Object.assign(f, rest, look && { look: { ...f.look, ...look } }); }
   const done = new Set();
   for (const slot in PARTS) for (const p of PARTS[slot]) {
     if (done.has(p) || slot === 'paint' || p.id === 'none') continue;
@@ -76,6 +66,7 @@ export function relabel(PARTS, ...words) {
     if (p.by) { p.real = p.brand = short(p.by); GRADE_OF.set(p.id, p.grade); continue; }      // it came with a made-up maker (worldframes.js, makerparts.js)
     if (!line) continue;
     p.by = line.by;
+    if (slot === 'frame') redraw(p);
     if (p.finish) p.finish = p.finish.replace('JFF', 'Soft').replace('Rozzo', 'Grezzo').replace('Robusto', 'Tosto');       // casings, by a maker's own words
     p.brand = short(line.by);
     p.name = line.name ? p.pair ? `${line.name.replace(/, rear$/, '')}, front` : line.name : regroup(p.name);
