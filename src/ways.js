@@ -9,13 +9,14 @@ import { MAP_ID, MAPS, BARE } from './maps.js';
 import { eased } from './hikes.js';
 import * as US from './units.js';
 import { quest } from './pay.js';
+import { WALKS } from './outPlaces.js';
 
 const HAS = ['paradise', 'ridgegap', 'bridges', 'fourwinds', 'tutorial', 'driftless', 'fellsisland', 'highland', 'redwood', 'volcano', 'strade', 'fattire', 'wheelhouse', 'homespoke', 'harvard', 'dropout', 'highflange'];
 export const WAYS = HAS.includes(MAP_ID) ? (await import(`./wayspots/${MAP_ID}.js`)).default : null;
 
 export const LINES = [], SHORT = [], SPURS = [];      // SHORT: { n, id, pts: [[x, z]...], parts, len, saves, box }
-// The two islands Story mode opens on have their footpaths and these in it too; the told stories were written without them.
-export const IN_STORY = BARE && ['tutorial', 'wheelhouse'].includes(MAP_ID);
+// Story mode has the footpaths and these too, but on Homespoke, where it borrows another story's scenes; the told stories were written without them.
+export const IN_STORY = BARE && MAP_ID !== 'homespoke';
 const HALF = 1.5, DRAWN = 0.82, REACH = 3, END = 3.5;             // m: half a line's tread, half a cut as drawn (hikes.js), how far off a cut you may stray, how near its end counts
 
 export function layWays(world, W = WAYS) {
@@ -26,7 +27,7 @@ export function layWays(world, W = WAYS) {
   LINES.push(...world.CARVED.slice(before));
   world.addFills({ jumps: W.lines.flatMap(l => l.jumps), sprints: LINES.map(({ name, pts }) => ({ name: `${name} run`, trail: name, at: pts[4], length: 2 * (pts.length - 12) })) });
   const way = (n, p) => { const pts = eased(p).map(([x, z]) => [x, z]), xs = pts.map(q => q[0]), zs = pts.map(q => q[1]); let len = 0; for (let i = 1; i < pts.length; i++) len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); return { n, id: `${MAP_ID}:${n}`, pts, parts: [{ k: 'path', a: 0, b: pts.length - 1 }], len, box: [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)] }; };
-  SHORT.push(...W.cuts.map(c => ({ ...way(c.n, c.p), saves: c.saves }))); SPURS.push(...W.spurs.map(p => way('', p)));
+  SHORT.push(...W.cuts.map(c => ({ ...way(c.n, c.p), saves: c.saves }))); SPURS.push(...[...W.spurs, ...WALKS[MAP_ID] ?? []].map(p => way('', p)));
   world.treadHikes([...SHORT, ...SPURS]);
   return LINES;
 }
