@@ -114,8 +114,8 @@ if (!process.env.MAP) {
         got.push([s0 + b.score + rise * 25 - fall * 2 + 24 * sun, { x: r2(q.x), z: r2(q.z), a: r2(b.a), b: [r2(b.x), r2(b.z), r2(b.a + Math.PI)], p: label(b.x, b.z, b.a + Math.PI, 1.5) }, `falls ${r2(fall)}, water ${b.water}, view ${b.view}, sun ${r2(sun)}`]);
       }
     }
-    // The best place with no post of it on a trail.
-    const best = got.sort((a, b) => b[0] - a[0]).find(([, s]) => (K.solid?.({ k, v: nth, ...s }) ?? []).every(([u, v]) => { const x = s.x + u * Math.cos(s.a) + v * Math.sin(s.a), z = s.z - u * Math.sin(s.a) + v * Math.cos(s.a); return off(x, z) > 0.45 && !wet(x, z) || k === 'half' || k === 'floats'; })); if (best) put(k, best[1], best[2]); else say(`no place for a ${k}`);
+    // The best place with no post of it on a trail and none of the land's own rocks in its way: laying it would take the rock out.
+    const best = got.sort((a, b) => b[0] - a[0]).find(([, s]) => (K.solid?.({ k, v: nth, ...s }) ?? []).every(([u, v]) => { const x = s.x + u * Math.cos(s.a) + v * Math.sin(s.a), z = s.z - u * Math.sin(s.a) + v * Math.cos(s.a); return off(x, z) > 0.45 && !wet(x, z) || k === 'half' || k === 'floats'; }) && world.ROCKS.every(([x, z, r]) => [[s.x, s.z, s.x, s.z, K.r], ...s.b ? [[s.x, s.z, s.b[0], s.b[1], 1.7]] : [], ...s.p ? [[s.p[0], s.p[1], s.p[0], s.p[1], 0.8]] : [], ...(s.on ?? []).map(o => [o[0], o[1], o[0], o[1], 1.5])].every(([ax, az, bx, bz, w]) => { const l = (bx - ax) ** 2 + (bz - az) ** 2 || 1, f = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / l)); return hyp(x - ax - f * (bx - ax), z - az - f * (bz - az)) > w + r; }))); if (best) put(k, best[1], best[2]); else say(`no place for a ${k}`);
   }
   // A plate that has come too near what is solid of its own piece goes to the nearest ground that is clear. KEEP=1: only this, for the places already in artSpots.js.
   for (const o of kept) {
