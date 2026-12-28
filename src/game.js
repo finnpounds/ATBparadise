@@ -11,6 +11,7 @@ import { note } from './provenance.js';
 import { loadFrames } from './framebuild.js';
 import { loadBars } from './ownbars.js';
 import { gain } from './spares.js';
+import { bring as bringWith, settle } from './goeson.js';
 
 const START = normalise(STOCK);   // the stock bike, with its front shifter named
 
@@ -142,13 +143,16 @@ export const owns = (slot, id) => state.free || slot === 'paint' || id === 'none
 // (slot 'drivetrain') unpacks into its crankset, derailleurs, cassette, chain and shifters. Each one
 // goes on the end of the recently acquired list (the last 30), unless remember is false. A frame's papers are
 // drawn up the first time it comes to you; how says how it did ('found it by the water', 'bought it at ...').
+// What a part comes with (goeson.js: a hydraulic brake's levers, a frame's headset, the small hardware) comes to you too; returned as [[slot, id]].
 export function take(slot, id, condition, remember = true, how) {
   if (slot === 'frame' && id !== 'none') note(state, id, how);
-  const parts = slot === 'drivetrain' ? unpack(id) : { [slot]: id };
+  const parts = slot === 'drivetrain' ? unpack(id) : { [slot]: id }, extra = [];
   for (const [s, part] of Object.entries(parts)) if (part !== 'none') {
     gain(state, s, part, condition);       // a second copy goes home to the duplicates (spares.js)
     if (remember) state.got = [...state.got.filter(g => g.slot !== s || g.id !== part), { slot: s, id: part, at: state.odo ?? 0 }].slice(-30);
+    extra.push(...bringWith(state, s, part, condition));
   }
+  return extra;
 }
 
 // A save from before the drivetrain was split owned whole groupsets: unpack them. Any slot the save
@@ -212,6 +216,7 @@ export function take(slot, id, condition, remember = true, how) {
   // Papers for frames that came before papers did (and for the first bike, in a new save).
   for (const id of [...Object.keys(state.owned.frame), ...(state.garage ?? []).map(b => b.build.frame)])
     note(state, id, id === STOCK.frame ? 'your old bike, the one you learned on. It has seen some winters' : undefined);
+  settle(state);   // the hardware that parts now come with, for saves from before they did
   kitOf(state);    // clothes and looks, for saves from before them
 }
 

@@ -52,6 +52,7 @@ export function sketch(sp) {
   const line = 'stroke="#4a4038" stroke-width="1" stroke-linejoin="round"', hx = 66 + neck * 0.25;
   const extra = !mark ? '' : mark[0] === 'crest' ? `<path d="M${hx - 3} ${up - 8} l-7 -9 l12 6z" fill="${hex(mark[1])}" ${line}/>`
     : mark[0] === 'cap' ? `<path d="M${hx - 10} ${up - 3} a10 10 0 0 1 19 -2z" fill="${hex(mark[1])}"/>` : mark[0] === 'nape' ? `<circle cx="${hx - 8}" cy="${up - 4}" r="3.4" fill="${hex(mark[1])}"/>`
+    : mark[0] === 'collar' ? `<path d="M${hx - 9} ${up + 6} a11 11 0 0 0 17 1 l1 3 a13 13 0 0 1 -19 -1z" fill="${hex(mark[1])}"/>` : mark[0] === 'throat' ? `<circle cx="${hx + 5}" cy="${up + 9}" r="3.6" fill="${hex(mark[1])}"/>`
     : mark[0] === 'shoulder' ? `<ellipse cx="57" cy="50" rx="6" ry="4" fill="${hex(mark[1])}"/>` : `<circle cx="${hx + 1}" cy="${up + 3}" r="4" fill="${hex(mark[1])}"/>`;
   return `<svg viewBox="0 0 110 ${Math.round(by + 8)}" aria-hidden="true"><g ${line}>`
     + `<path d="M44 66 L43 ${by} h-4 h9 M54 67 L54 ${by} h-4 h9" fill="none"/><path d="M34 55 L6 68 l3 5 L38 64z" fill="${hex(tail)}"/>`
