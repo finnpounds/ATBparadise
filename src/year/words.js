@@ -1,6 +1,7 @@
 // Every word Story mode says about the job itself: the letter, the year, the list, what is locked and where its tool is (docs/story-mode.md). They are Claude's, and Finn hasn't said yet that a year's job is the
 // story, so they are all here and nowhere else: change them in this file and the scenes follow. No browser in here.
 import { JULY_SIDE, DRAWINGS } from './lowwords.js';
+import { SEPT_SIDE } from './septwords.js';
 import { MAPS } from '../maps.js';
 
 export const TOWN = MAPS.tutorial.name.replace(/ Island$/, '');
@@ -319,7 +320,7 @@ export const PLAIN = {
 // ---- What there is to do besides (sidelist.js, sides.js). None of it is asked of you: it waits, for as long as the island is yours to ride about on (Finn, 2026-12-27: "the side quests should be relatively
 // optional, just make the world richer with more to do"). name and note: the mission book's; ask: what they want; then what is said as it goes; done: when it has; after: ever after; thing: what goes on the shelf at your shed. ----
 export const SIDE = {
-  group: 'If you like', nine: 'For your tree: any three send the train', strung: (what, n, of) => `On your tree: ${what}. ${n} of ${of}`, lent: { mo: 'a disc', walt: 'your first fish' },
+  group: 'If you like', nine: 'For your tree: any three send the train', tree: 'For your tree', strung: (what, n, of) => `On your tree: ${what}. ${n} of ${of}`, lent: { mo: 'a disc', walt: 'your first fish' },
   sketches: { name: 'Wren’s drawings', note: 'She pinned them up where she drew them', take: 'look at the drawing', keep: 'Leave it there', first: 'It’s a drawing. Of here.', thing: 'Wren’s drawings', count: n => `${n} of 5`,
     done: ['That’s all five.'],
     tutorial: [['April', 'Nobody about. Good.'], ['May', 'Walt waved. I waved back.'], ['June', 'I keep coming up here.'], ['July', 'Fixed nothing today.'], ['August', 'I’d stay, if it stayed.']],
@@ -360,6 +361,7 @@ export const SIDE = {
   posters: { name: 'Put the posters up', note: 'Ines is outside the station with a roll of paper', then: 'Five boards, with last year’s still on them', take: 'talk to Ines', put: 'put it up', goal: (n, of) => `Put the posters up · ${n} of ${of}`, back: 'Back to Ines', ask: ['Ines: The fair’s on Saturday.', 'There isn’t one.', 'Ines: Then nobody’s told the posters.'], late: ['Ines: These say there’s going to be a fair.', 'There is one. It’s on.', 'Ines: Then we’d better hurry.'], came: ['Ines: Everybody’s here already.', 'Ines: Now they know why.'],
     poster: ['HOBBY', 'FAIR', 'THIS MAY', 'LAST MAY'], two: 'Last year’s. There are two yellow jackets in it.', done: ['Ines: People are packing already.', 'Ines: Now there has to be one.'], after: ['Ines: Somebody asked me which day is best. I said both.'], thing: 'A rolled up poster' },
   ...JULY_SIDE,
+  ...SEPT_SIDE,
   lost: { name: 'Find the lost discs', note: 'Junie is in the woods by Chains, looking up', then: 'Five of them, in the woods round Chains', take: 'talk to Junie', goal: (n, of) => `Find the lost discs · ${n} of ${of}`, back: 'Take them to Junie', ask: ['Junie: Where do lost discs go?', 'I don’t know.', 'Junie: Nobody does. That’s why there are so many.'],
     blue: 'A blue one. It says TILDA on it.', done: ['Junie: That’s Tilda’s! She lost it eleven years ago.', 'Junie: She’s been looking on the wrong side of the path.'], after: ['Junie: She’s thrown it again. She’s looking now.'], thing: 'Tilda’s blue disc' },
   road: { name: 'Beat Nell down the long road', who: 'Nell', note: 'Nell is at the top of the hill, stretching', then: 'It starts when you leave the top', take: 'talk to Nell', goal: 'Down Long Spoke Road', ask: t => [`Nell: ${t}. That’s the time.`, 'Is that good?', 'Nell: It’s mine.'], go: 'It starts when you do.', over: 'Too slow. Nell’s time still stands.', done: t => [`${t}!`, 'Nell: Who measured it?', 'I did.', 'Nell: Hm.'], after: ['Nell: I had a headwind.'], thing: 'Nell’s sweatband' },

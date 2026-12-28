@@ -37,9 +37,12 @@ const material = Object.assign(new THREE.MeshLambertMaterial({ vertexColors: tru
 // keep: [x, z, metres] to stay clear of. gap(x, z): metres to the nearest road or trail's edge. tint(x, z, y, out): the ground's colour.
 export function createMeadow(scene, { keep, gap, tint }) {
   const near = new Map(), squares = new Map(), K = 16;
-  for (const k of keep) for (let i = Math.floor((k[0] - k[2]) / K); i <= Math.floor((k[0] + k[2]) / K); i++) for (let j = Math.floor((k[1] - k[2]) / K); j <= Math.floor((k[1] + k[2]) / K); j++) {
-    const key = i + ',' + j; near.has(key) ? near.get(key).push(k) : near.set(key, [k]);
-  }
+  const short = k => {
+    for (let i = Math.floor((k[0] - k[2]) / K); i <= Math.floor((k[0] + k[2]) / K); i++) for (let j = Math.floor((k[1] - k[2]) / K); j <= Math.floor((k[1] + k[2]) / K); j++) {
+      const key = i + ',' + j; near.has(key) ? near.get(key).push(k) : near.set(key, [k]);
+    }
+  };
+  keep.forEach(short);
   const clear = (x, z) => !near.get(Math.floor(x / K) + ',' + Math.floor(z / K))?.some(k => (x - k[0]) ** 2 + (z - k[1]) ** 2 < k[2] * k[2]);
   const c = new THREE.Color();
 
@@ -88,6 +91,8 @@ export function createMeadow(scene, { keep, gap, tint }) {
   let was = null;
   return {
     squares,
+    // Kept down from now on round something put there since (a story's tub of grapes): what stands there already is made again.
+    mow(x, z, r) { short([x, z, r]); for (const [k, m] of squares) { const [i, j] = k.split(','); if (Math.hypot((+i + 0.5) * SIDE - x, (+j + 0.5) * SIDE - z) < r + SIDE) drop(k, m); } },
     // Each frame: the square nearest the eye still to be made, and those left behind let go. season: seasons.js's look and its key.
     frame({ x, y, z }, look, key) {
       const on = look.snow < 0.25 && y - world.height(x, z) < HIGH;

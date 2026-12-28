@@ -48,6 +48,15 @@ const THINGS = {
   tow: [0, 1, 2].map(i => [new THREE.TorusGeometry(0.045 - i * 0.004, 0.009, 6, 18).rotateX(1.571), 0xc9ac74, 0, 0.012 + i * 0.016, 0]),
   quarry: [[new THREE.IcosahedronGeometry(0.045, 1).scale(1, 0.7, 0.85), 0x3f86a8, 0, 0.032, 0]],
   rolls: [[new THREE.SphereGeometry(0.05, 12, 8).scale(1.3, 0.75, 1), 0xc98a45, 0, 0.04, 0], [B(0.06, 0.006, 0.01), 0xe8c48a, 0, 0.078, 0]],
+  sunny: [[new THREE.SphereGeometry(0.05, 12, 8).scale(0.6, 1, 0.3), 0x2a2523, 0, 0.055, 0], ...[-1, 0, 1].map(i => [B(0.006, 0.07, 0.004), 0xf3ead6, i * 0.014, 0.055, 0.014])],
+  grapes: [[C(0.03, 0.026, 0.09, 12), 0xc9a070, 0, 0.045, 0], [C(0.027, 0.026, 0.02, 12), 0x6d2a5e, 0, 0.01, 0]],
+  apples: [ball(0.05, 0xc8352b), [B(0.006, 0.035, 0.006), 0x5a4030, 0, 0.11, 0, 0, 0, 0.2], [new THREE.SphereGeometry(0.02, 8, 5).scale(1.4, 0.2, 0.7), 0x6a9a40, 0.025, 0.118, 0]],
+  sit: [[new THREE.SphereGeometry(0.075, 14, 6).scale(1, 0.32, 0.06), 0xbfe0ea, 0, 0.05, 0, 0, 0, 0.35], [B(0.012, 0.006, 0.007), 0x2f5f70, 0.045, 0.078, 0]],
+  stones: [[new THREE.IcosahedronGeometry(0.055, 1).scale(1, 0.5, 0.8), 0xb8704a, 0, 0.03, 0], [new THREE.IcosahedronGeometry(0.035, 1).scale(1, 0.55, 0.8), 0xefe2cc, 0, 0.075, 0]],
+  cows: [[C(0.03, 0.055, 0.08, 4), 0xb8923e, 0, 0.045, 0, 0, PI / 4], [new THREE.TorusGeometry(0.02, 0.005, 5, 12), 0x5a4030, 0, 0.1, 0], ball(0.012, 0x3a3f44, 0, 0.006)],
+  skips: [[new THREE.SphereGeometry(0.06, 14, 8).scale(1.15, 0.26, 0.9), 0x6f7a80, 0, 0.02, 0]],
+  cranes: [[new THREE.ConeGeometry(0.03, 0.07, 4), 0xc8352b, 0, 0.04, 0, PI / 2], [B(0.09, 0.003, 0.05), 0xd9543a, 0.045, 0.075, 0, 0, 0, 0.55], [B(0.09, 0.003, 0.05), 0xd9543a, -0.045, 0.075, 0, 0, 0, -0.55], [B(0.006, 0.07, 0.01), 0xc8352b, 0, 0.075, 0.05, 0.6]],
+  leaf: [[new THREE.ConeGeometry(0.055, 0.09, 5).scale(1, 1, 0.08), 0xc8352b, 0, 0.09, 0], ...[-1, 1].map(k => [new THREE.ConeGeometry(0.03, 0.07, 4).scale(1, 1, 0.08), 0xd9543a, k * 0.04, 0.075, 0, 0, 0, -k]), [B(0.005, 0.05, 0.005), 0x8a4a30, 0, 0.025, 0]],
 };
 export const SHELF = { off: [3.0, 0.9], w: 1.5 };      // from the shed's own spot, across and out of its front
 const OVER = ALL_SIDES.filter(q => !Object.values(NINE).flat().includes(q.id));
