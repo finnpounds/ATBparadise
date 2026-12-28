@@ -222,6 +222,7 @@ import { createBoxMesh } from './boxMesh.js';
 import { layHikes, treads, HIKES } from './hikes.js';
 import { createHikes, saysHow } from './hikeMesh.js';
 import { createHiking } from './hiking.js';
+import { layGardens, gardenWays, GARDENS } from './gardens.js';
 import { layWays, wayTreads, createWays, SHORT, IN_STORY } from './ways.js';
 import { createWayBoards } from './wayMesh.js';
 import { layOut } from './outPlaces.js';
@@ -347,6 +348,7 @@ if (layDama(world, venues, HOBBY.cup?.stage, SECOND && !BARE).spot) replan();   
 layShots(world, venues, SECOND && !BARE);   // and what there is to shoot at the stands in the woods is a scene of its own at each (shotspots.js)
 layBeach(world, SECOND && !BARE);   // and the best of the rope swings is a swimming beach, with a dock (beachspots.js)
 layCamps(world, SECOND && !BARE);   // and each camp has one thing somebody built there (campspots.js)
+layGardens(world, SECOND && !BARE);   // and last the gardens (gardens.js)
 if (SECOND) boxes.fill(boxes.BOXES.filter(b => !b.lock));   // (no locked ones in a told story or Story mode, which have no favors to earn a key by)
 dress(state);            // and what lies in them is what a story has by now (loot.js)
 world.openLawns();       // and a city's lawns, paved till now so that nothing was put on them, are grass (city.js)
@@ -843,7 +845,7 @@ seasonals.push(groundLook);
 
 // How far (x, z) is from the edge of the nearest road or gravel road, and of the nearest trail (groundlook.js).
 const DITCH = new THREE.Color(0x4f3d2b);
-const gapsAt = createGaps([...world.PATHS, ...treads(), ...wayTreads(), ...hobbyWays(), ...halfStepWays(), ...topWays()]), GAPS = {};
+const gapsAt = createGaps([...world.PATHS, ...treads(), ...wayTreads(), ...gardenWays(), ...hobbyWays(), ...halfStepWays(), ...topWays()]), GAPS = {};
 const roadGap = (x, z) => { gapsAt(x, z, GAPS); return Math.min(GAPS.road, GAPS.gravel); };
 const trailGap = (x, z) => { gapsAt(x, z, GAPS); return Math.min(GAPS.trail, GAPS.rock); };
 // Rock in layers (biomes.js `strata`): `tone` is what shows at a spot, and slickrock wears it faintly. A line carved in it (world.js carveRock)
@@ -3524,6 +3526,9 @@ if (SLACK.on) cozy = window.slack = (await import('./slackfolk.js')).createSlack
 // Half Step Square on the same island (halfstepfolk.js): the same hooks again, asked first; it has nothing that takes the frame, so on(), frame() and the rest stay the fishing town's.
 if (HALF.on) { const slack = cozy, sq = window.halfstep = (await import('./halfstepfolk.js')).createHalfStep({ scene, camera, bike, state, sound, activities, mirror: MIRROR, day: () => daylight(), snowLies: () => year.snow ?? 0, toast: (...a) => toast(...a), speak: (n, words) => talkCard(n, words), earn: (...a) => earn(...a), save: () => save() });
   cozy = Object.assign(Object.create(slack), { here: (x, z) => [...sq.here(x, z), ...slack.here(x, z)], marks: () => [...slack.marks(), ...sq.marks()], world(dt, now) { slack.world(dt, now); sq.world(dt); } }); }
+// The gardens (gardensMesh.js), in Explore and in Story mode.
+const gardens = Object.values(GARDENS).some(Boolean) ? (await import('./gardensMesh.js')).createGardens({ scene, camera, bike, state, sound, activities, story: SECOND, mirror: MIRROR, day: () => daylight(), look: (x, z) => look.at(x, z), speak: (n, words) => talkCard(n, words), earn: (...a) => earn(...a), save: () => save() }) : null;
+if (gardens) { window.gardens = gardens; ROOFS.push(...gardens.roofs()); }
 function smallLife(dt, now) {
   const { h, day } = daylight();
   pondlife.frame(dt, { t: year.life, h, dark: 1 - day, rain: falling, frozen: lookHere.frozen, lamp: headlamp.visible || wornLamp.visible });
@@ -4603,7 +4608,7 @@ function placeOnFoot(x, z) {
   const tiny = q => put('', q.label, () => smallThing(q)), close = repairs.smallFirst(state, x, z);
   if (close) return tiny(close);
   if (murphHere(x, z)) return put('Murph', 'hears a theory', hearMurph);
-  const cosy = cozy?.here(x, z)[0];
+  const cosy = cozy?.here(x, z)[0] ?? gardens?.here(x, z)[0];
   if (cosy) return { ...put(cosy.name, cosy.say, cosy.go), shop: cosy.shop, shopSay: cosy.shopSay };
   if (HOBBY.top && Math.hypot(HOBBY.top.wall.x - x, HOBBY.top.wall.z - z) < 4 && boardShop(x, z)) return put('The board shop', 'looks at boards and wheels', () => boardCounter());
   const townie = hobbyTowns?.here(x, z)[0];
@@ -5143,7 +5148,7 @@ function fallNow(dt) {
   { const W = state.weather, v = W.raining ? Math.max(rainHeavy(W), W.kind === 'drizzle' ? 0.6 : 0) * rainVeil(W) : 0; shower = fallFresh ? v : shower + (v - shower) * Math.min(1, dt / (skyIn ?? 8)); fallFresh = false; }
   tint(bikeMesh.userData.dyed ?? [], state.dirt || 0, year.snowing ? 0 : falling);   // mud and rain on the clothes
   rain.visible = falling > 0.02 && !year.snowing;
-  snowfall.visible = falling > 0.02 && year.snowing;
+  snowfall.visible = falling > 0.02 && year.snowing && !gardens?.under;
   const c = camera.position, jump = c.distanceTo(fallAt) > 30;   // a jump (fast travel, the train) starts the box afresh
   const dx = jump ? 0 : c.x - fallAt.x, dy = jump ? 0 : c.y - fallAt.y, dz = jump ? 0 : c.z - fallAt.z;
   fallAt.copy(c);
@@ -5867,6 +5872,7 @@ function mapMarks(full) {
   const H = here();
   const marks = state.known.map(i => ({ x: world.WORKSHOPS[i].x, z: world.WORKSHOPS[i].z, color: '#e8742c', kind: 'shop', label: full && world.WORKSHOPS[i].name }));
   if (cozy) marks.push(...cozy.marks());
+  if (gardens) marks.push(...gardens.marks().filter(m => full ? fog.seen(m.x, m.z) : Math.hypot(m.x - H.x, m.z - H.z) < 250));
   if (hobbyTowns && !SECOND) marks.push(...hobbyTowns.marks());
   if (lastChair && full) marks.push(...lastChair.marks());
   for (const s of world.SEGMENTS) {
@@ -7123,6 +7129,7 @@ function offersHere() {
   if (taught && !taught.again) return { list: [{ ...taught, direct: true }], ask: false };
   const box = v < 2.5 && out && bike.grounded && boxHere();
   if (box && !box.shut && !all.length) return { list: [{ ...box, direct: true }], ask: false };      // you came for it, and once it is open the button is as it was
+  if (slow && gardens) for (const o of gardens.here(bike.x, bike.z)) add(o.label, o.go, { direct: true, where: o.name });
   if (slow && cozy) for (const o of cozy.here(bike.x, bike.z)) add(o.label, o.go, { direct: true, where: o.name });
   if (slow && out && hobbyTowns) for (const o of hobbyTowns.here(bike.x, bike.z)) add(o.label, o.go, { direct: true, where: o.name });
   if (slow && out && boardShop(bike.x, bike.z)) add('look at boards and wheels', () => boardCounter(), { where: 'The board shop', note: BENCH_NOTE });
@@ -7381,7 +7388,7 @@ function lendStage() {
     riding: { step: yourRide, heard: riding.heard, turning: riding.turning, placed: riding.placed, hands, rumble, head: setHead, first: firstPerson, tune: tuneNow,
       view(dt, pad, mesh, fresh, who) { if (fresh) { riding.placed(); camera.fov = FOV0; } rideView(dt, pad, mesh, fresh, null, who); firstFrame = false; } },
     skating, skis: () => skisOn(), board: { step: boardStep, view: boardView }, fourTen: () => fourTen, dead, mended: { show: repairMesh.show, coach: () => coach, frame: () => { repairMesh.frame(performance.now() / 1000, 1 - daylight().day, null, camera.position); drawbridges.frame(performance.now() / 1000, camera.position.x, camera.position.z); } },
-    air: (dt, going) => { hearWorld(dt); fallNow(dt); trailFx.frame(dt, going ? undefined : camera.position); skyNow(dt, going); seasonNow(dt); } };
+    air: (dt, going) => { hearWorld(dt); fallNow(dt); trailFx.frame(dt, going ? undefined : camera.position); skyNow(dt, going); seasonNow(dt); gardens?.world(dt, true); } };
 }
 // The story Second Best Day Ever plays its day outside in this world: it has every frame from here on (second/day.js).
 if (SECOND) {
@@ -7492,6 +7499,7 @@ renderer.setAnimationLoop(now => {
   boating.world(dt, now);                             // the canoes on the banks and the sailboats going round
   flying.world(dt, now);
   cozy?.world(dt, now);
+  gardens?.world(dt);
   if (HORSE_PLACES.length) horseback.world(dt, now, here());
   activities.paraTick(dt);
   repairMesh.frame(now / 1000, 1 - daylight().day, activities.walker(), camera.position);

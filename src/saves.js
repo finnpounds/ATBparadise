@@ -28,6 +28,7 @@ export const RIDER = ['build', 'owned', 'true', 'kits', 'free', 'caps', 'setting
   'things',   // the small trees of the things you use: which skills you have been told are lit (thingtrees.js)
   'roll', 'wants', 'eaten', 'wheelKnown', 'tonight',   // Story mode's tools, what has asked for one, what was in your pockets (year/tools.js), and whether you have taken something in hand with R1 yet (activities.js)
   'crews',   // who you are in with on High Flange (crews.js)
+  'gardens',   // the year ridden round, and the rain at eleven (gardensMesh.js)
   'trickList', 'trickLine',   // the trick list and the longest line (tricklist.js)
   'ruler',   // the maps the mysterious ruler was found on (world.RULER, activities.js)
   'suitcase',   // what fell off the 4:10, and which of it has been taken back (suitcase.js)
