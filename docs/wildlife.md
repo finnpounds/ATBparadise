@@ -16,6 +16,14 @@ Songbirds and birding, horses, cows, wildflowers. Legends are in awards-passport
   in a camera photo counts too; heard within 30 m while stopped or on foot counts by ear (1 cap); seen pays 2-4 caps; the whole list 15. Book
   tab: Birds. Levels from `tools/soundride.mjs` (now 81 s: each kind sings at 12 m): peaks -24 to -37 dBFS, under riding (-11 to -16). Cost:
   0.05 ms a frame (12 birds) and nine draw calls. Not heard by ear: Finn judges it.
+- The farther birds (Finn, 2026-12-28: "more birds and fish if it makes sense"). Read as: fill what was thin, with what really lives there, not for the number. Counted first on every island: nothing swam on any water, there was next to nothing after dark or in
+  the snow, and Loch Ring had five to seven kinds. So 21 more (`MORE` in birds.js, `isles` says where): mallard, loon and eider on the water; barn swallow, osprey, brown pelican, golden eagle, frigatebird and tropicbird over it; whip-poor-will, nightingale and great horned owl
+  at night; turkey, quail, hummingbird, waxwing, snow bunting, sanderling, curlew, European robin and nene. Three to twelve an island, each in its months.
+  A third list in the Book, 3 caps a bird and 25 for all of them; the 17 of the first list and the island's own birds are as they were, so a finished list stays finished.
+  New ways to be: `swim` (on open water at its level; the mallard tips up, the loon and eider dive and come up elsewhere, all fly from a boat or a bike), `plunges` (osprey and pelican fall on a fish, with a splash and rings), `low` (the swallow's figures of eight, close over field or water), `mates` (a covey, a raft, a flock put down together).
+  Must not break: the farther birds hold at most half the twelve places, and an island's own bird is three times as likely while none is about, or ducks, who always find room, crowd out the songbirds. The kingfisher's liking for water went from 5 to 8 for the same reason; it is still
+  about a little less often than before (5 of 40 places that suit it, was 11). All night singers share the owls' one clock of 40 to 90 s. A swallow's whole loop is looked over before it is put there (`clearLoop`).
+  Cost: 0.02 ms a frame against 0.01 (birds.js alone, node), the same nine draw calls. Guesses: months and islands from field guides as remembered, how common each is, sizes as drawn (small ones a little big). The songs are made in sound.js and were heard by nobody; Finn hasn't seen or heard any of it.
 - Horses, cows and wildflowers (Finn, 2026-12-20: "Add horses and cows"; "flowers in the spring and summer, I like the little mini
   biomes a lot"). The horses can be ridden since 2026-12-26 (horses.md); the rest is looks only. All found from the finished world with no dice of the world's, so nothing placed moved. `src/herds.js`
   (no rendering) searches each made-up map for herds: open grass out of the woods, no steeper than one in five, 7 to 70 m off a path,

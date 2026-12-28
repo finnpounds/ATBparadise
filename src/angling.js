@@ -242,7 +242,7 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
     m.sy = spot.piece.y;
     m.cover = F.coverFor(spot, F.RODS[fs.rod].reach);
     coverG = coverMesh(m.cover, m.sy); scene.add(coverG);
-    m.school = F.createSchool(spot, F.RODS[fs.rod].reach, rnd, m.cover);
+    m.school = F.createSchool(spot, F.RODS[fs.rod].reach, rnd, m.cover, month());
     m.hatch = null; m.hatchRoll = 0; rollHatch(true);
     const polar = polarOf(state), coverWords = { pads: 'lily pads', weeds: 'a weed bed', log: 'a fallen tree', rock: 'boulders' };
     const covers = [...new Set(m.cover.map(p => coverWords[p.kind]))];
@@ -1071,10 +1071,10 @@ export function createFishing({ scene, camera, state, save, earn, toast, sound, 
     cue.textContent = c;
     teachNow(pad, canSet);
     const out = m.ice ? ` · on the ice, ${US.feet(m.depth)} deep` : m.phase === 'fish' || m.phase === 'take' ? ` · ${US.feet(Math.hypot(m.lp.x - m.x, m.lp.z - m.z))} out, ${US.feet(m.depth)} deep` : '';
-    const caught = Object.keys(fs.caught).length;
+    const caught = F.EVERYWHERE.filter(id => fs.caught[id]).length;
     panel.textContent = [`Fishing ${m.piece?.body.name || `a ${F.WATER[m.kind].name}`} · ${R.name}${Lr ? ` · ${Lr.name}${Lr.bait || fs.lures[lureId] < 10 ? ` (${fs.lures[lureId]})` : ''}` : ' · nothing tied on'}${out}`,
       m.phase === 'fight' ? `${F.FISH[m.fish.id] && m.fish.lb > 3 ? 'A big one' : 'A fish'} on · line ${Math.round(Math.min(1.2, tension) * 100)}% of what it holds`
-        : `${fs.total} caught · ${caught}/${Object.keys(F.FISH).length} kinds${LUNKER ? ` · ${LUNKER.name} lives in ${LUNKER.body}` : ''}`].join('\n');
+        : `${fs.total} caught · ${caught}/${F.EVERYWHERE.length} kinds${LUNKER ? ` · ${LUNKER.name} lives in ${LUNKER.body}` : ''}`].join('\n');
   }
 
   // The lesson's step just now: [button, what to do, a word more]. Nothing while the big button to set the hook is up.

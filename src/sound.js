@@ -1,5 +1,5 @@
-// The game's sound, on the Web Audio API. Tyres on the ground and the chain over the teeth are real recordings (sounds/roll_*.mp3,
-// chain_*.mp3), never looped: tyres.js plays them in pieces picked at random. The stand-in shift click is cut from ride footage (tools/cut_sounds.py).
+// The game's sound, on the Web Audio API. Tyres on the ground are real recordings (sounds/roll_*.mp3), and like the chain
+// (chain_*.mp3) never looped: tyres.js plays them in pieces picked at random. The stand-in shift click is cut from ride footage (tools/cut_sounds.py).
 // Everything else is made on the spot, the way a sound designer would build a bike from parts:
 //  - small metal sounds (freewheel pawls, the chain slapping the frame, the chain landing on a cog)
 //    are "modal": a handful of decaying tones at a metal part's own frequencies plus a tick of
@@ -16,7 +16,7 @@
 // impacts for gravel, stick-slip for skids and brake pads), rendered into
 // buffers a few at a time after start() and played back varied. Until each is ready the older made-up sound stands in.
 // Since 2026-12-27 the kendama, animals, pours, thunder, and what places sound like are recordings Finn had ChatGPT make (recorded.js, sounds/made/), and
-// since 2026-12-28 so are the shifting, skids, brakes, landings, bells and workshop. Tyres, chain and freehub are still the real ones above.
+// since 2026-12-28 so are the shifting, skids, brakes, landings, bells, workshop, chain and freehub. The tyres are still the real ones above.
 // If the recordings are missing the game falls back to made-up tyre noise and shift clicks.
 // Browsers only allow sound after a key press or click, so nothing happens until start() is called.
 import * as kit from './soundkit.js';
@@ -37,9 +37,9 @@ const ROLL = {
   sand: ['gravel', 0.65, 1500, 0.9], wetsand: ['dirt', 0.8, 1000, 0.7],   // softer where it is wet and firm
   ice: ['road', 0.8, 1300, 0.2],
 };
-// The chain while pedalling: a real one, recorded with this many links a second going over the teeth, and played a little faster or
-// slower to match yours. LOUD keeps it well under the freewheel, new or worn (Finn, 2026-12-24: "less loud than freehub ... by a decent amount").
-const CHAIN = { slow: 28, quick: 50, LOUD: 0.028 };
+// The chain while pedalling: turned easily, pushed hard, and dry, each made for about this many links a second going over the teeth, and
+// played a little faster or slower to match yours. LOUD keeps it well under the freewheel, new or worn (Finn, 2026-12-24: "less loud than freehub ... by a decent amount").
+const CHAIN = { easy: 44, firm: 35, dry: 40, LOUD: 0.02 };
 // Which crunch bank plays on each surface, and how many crunches a metre (each one holds several tiny impacts).
 const CRUNCHES = { gravel: 0.5, dirt: 0.22, rock: 0.2, grass: 0.1, mud: 0.3, ice: 0.15 };
 // Grains laid over the tyre bed, by surface: [grains per metre ridden, lowest and highest pitch in Hz,
@@ -351,7 +351,7 @@ export function createSound() {
         // The real cracks of dirt and stones take the place of soundkit's crunches.
         if (name !== 'road') todo.push(() => { bank['crunch_' + name] = pops(buffer.getChannelData(0), buffer.sampleRate, 24).map(toBuffer); });
       }
-      for (const name of ['slow', 'quick']) chainRun.takes[name] = await get(`chain_${name}.mp3`);
+      for (const name of ['easy', 'firm', 'dry']) chainRun.takes[name] = await get(`chain_${name}.mp3`);
       for (const name of FAMILIES) { const b = await get(`hub_${name}.wav`); freehub.takes[name] = split(b.getChannelData(0), b.sampleRate); }
       const names = await (await fetch('sounds/manifest.json')).json();
       for (const name of names.shift || []) shifts.push(await get(`${name}.wav`));
@@ -462,15 +462,47 @@ export function createSound() {
     killdeer(d, t) { for (let i = 0; i < 3; i++) { note(d, t + i * 0.55, [[0, 2600], [0.12, 3300]], { v: 0.8 }); note(d, t + i * 0.55 + 0.16, [[0, 3300], [0.25, 2500]], { v: 0.9 }); } },
     pigeon(d, t) { note(d, t, [[0, 300], [0.3, 380]], { am: 21, v: 1.5, attack: 0.05 }); note(d, t + 0.4, [[0, 420], [0.3, 330], [0.7, 300]], { am: 18, v: 1.5, attack: 0.05 }); },
   };
-  // After dark every bird about is an owl, so they take turns: seconds from one hoot to the next, whichever owl it is.
+  // More birds (birds.js MORE), written from memory of the real ones as the ones above.
+  Object.assign(SONGS, {
+    mallard(d, t) { for (let i = 0, n = 3 + Math.floor(rnd(0, 4)); i < n; i++) note(d, t + i * 0.24, [[0, 520 - i * 18], [0.05, 560 - i * 18], [0.17, 400 - i * 14]], { type: 'sawtooth', am: 34, v: 0.95 - i * 0.1, attack: 0.02 }); },
+    loon(d, t) { const f = rnd(0.95, 1.05); note(d, t, [[0, 560 * f], [0.45, 600 * f], [0.7, 900 * f], [1.6, 880 * f], [1.9, 640 * f], [2.5, 600 * f]], { v: 1.5, attack: 0.12, vib: [5, 0.006] }); },
+    eider(d, t) { note(d, t, [[0, 330], [0.2, 480], [0.75, 340]], { v: 1.4, attack: 0.06, vib: [6, 0.01] }); },
+    swallow(d, t) { let at = t; for (let i = 0; i < 9; i++) { const lo = rnd(2600, 3400), hi = rnd(3600, 5200); note(d, at, [[0, lo], [0.05, hi], [0.09, lo]], { v: 0.6 }); at += rnd(0.09, 0.14); } note(d, at, [[0, 3000], [0.3, 2700]], { type: 'triangle', am: 60, v: 0.5 }); },
+    osprey(d, t) { for (let i = 0, n = 5 + Math.floor(rnd(0, 4)); i < n; i++) note(d, t + i * 0.2, [[0, 2700], [0.05, 3300 + 60 * i], [0.13, 2600]], { v: 0.75 }); },
+    pelican(d, t) { note(d, t, [[0, 210], [0.25, 170]], { type: 'sawtooth', am: 30, v: 0.6, attack: 0.04 }); },
+    goldeneagle(d, t) { for (let i = 0; i < 3; i++) note(d, t + i * 0.38, [[0, 1500], [0.06, 2000], [0.2, 1500]], { type: 'triangle', v: 0.7 }); },
+    frigatebird(d, t) { for (let i = 0; i < 9; i++) note(d, t + i * 0.07, [[0, 620], [0.03, 480]], { type: 'triangle', v: 0.7, attack: 0.004 }); },
+    tropicbird(d, t) { for (let i = 0, n = 3 + Math.floor(rnd(0, 3)); i < n; i++) note(d, t + i * 0.17, [[0, 2500], [0.09, 1900]], { type: 'sawtooth', am: 80, v: 0.6 }); },
+    whippoorwill(d, t) { for (let i = 0, n = 4 + Math.floor(rnd(0, 4)); i < n; i++) { const at = t + i * 1.05; note(d, at, [[0, 1500], [0.14, 1250]], { v: 0.9 }); note(d, at + 0.22, [[0, 1350], [0.12, 1600]], { v: 0.7 }); note(d, at + 0.4, [[0, 1600], [0.12, 2300], [0.3, 1900]], { v: 1.1 }); } },
+    nightingale(d, t) {
+      for (let i = 0; i < 5; i++) note(d, t + i * 0.42, [[0, 1900], [0.3, 1960 + i * 30]], { v: 0.35 + i * 0.16, attack: 0.06 });   // the slow ones, louder and louder
+      for (let i = 0; i < 12; i++) note(d, t + 2.2 + i * 0.075, [[0, 3200], [0.05, 1800]], { v: 0.8 });
+      for (let i = 0; i < 4; i++) note(d, t + 3.3 + i * 0.19, [[0, rnd(2200, 2800)], [0.08, rnd(3400, 4600)], [0.15, rnd(2000, 2600)]], { v: 0.8 });
+    },
+    hornedowl(d, t) { for (const [at, l] of [[0, 0.32], [0.5, 0.12], [0.7, 0.12], [1.15, 0.38], [1.85, 0.4]]) note(d, t + at, [[0, 300], [l * 0.4, 318], [l, 290]], { v: 1.8, attack: 0.04, vib: [4, 0.008] }); },
+    turkey(d, t) { for (let i = 0; i < 11; i++) note(d, t + i * 0.085, [[0, 900 - i * 30], [0.03, 1200 - i * 45], [0.075, 700 - i * 25]], { type: 'sawtooth', v: 0.75 - i * 0.03, attack: 0.006 }); },
+    quail(d, t) { for (let i = 0; i < 2; i++) { const at = t + i * 0.95; note(d, at, [[0, 1000], [0.13, 1150]], { type: 'triangle', v: 0.8 }); note(d, at + 0.18, [[0, 1300], [0.1, 1900], [0.27, 1500]], { type: 'triangle', v: 1.1 }); note(d, at + 0.5, [[0, 1150], [0.18, 850]], { type: 'triangle', v: 0.8 }); } },
+    hummingbird(d, t) { note(d, t, [[0, 105], [0.7, 118]], { type: 'triangle', v: 1.1, attack: 0.1 }); for (let i = 0; i < 4; i++) note(d, t + 0.2 + i * 0.1, [[0, 6800], [0.03, 5600]], { v: 0.4 }); },
+    waxwing(d, t) { for (let i = 0, n = 2 + Math.floor(rnd(0, 2)); i < n; i++) note(d, t + i * 0.7, [[0, 7100], [0.5, 6700]], { am: 38, v: 0.35, attack: 0.08 }); },
+    snowbunting(d, t) { note(d, t, [[0, 3600], [0.22, 2500]], { v: 0.8 }); for (let i = 0; i < 7; i++) note(d, t + 0.4 + i * 0.05, [[0, 3300], [0.03, 2500]], { v: 0.6 }); },
+    sanderling(d, t) { for (let i = 0, n = 1 + Math.floor(rnd(0, 3)); i < n; i++) note(d, t + i * 0.28, [[0, 3000], [0.05, 3500], [0.1, 2900]], { v: 0.6 }); },
+    curlew(d, t) {
+      for (let i = 0; i < 2; i++) note(d, t + i * 0.7, [[0, 1100], [0.3, 1250], [0.5, 2000]], { v: 1.1, attack: 0.05 });
+      for (let i = 0; i < 14; i++) note(d, t + 1.5 + i * 0.1, [[0, 1500 + 30 * i], [0.05, 2000 + 30 * i], [0.09, 1500 + 30 * i]], { v: 0.9 * Math.min(1, (15 - i) / 6) });
+    },
+    redbreast(d, t) { let at = t; for (let i = 0; i < 7; i++) { const l = rnd(0.07, 0.3), f = rnd(2800, 6200); note(d, at, [[0, f], [l * 0.5, f * rnd(0.75, 1.2)], [l, f * rnd(0.7, 1.05)]], { v: 0.5, vib: [30, 0.02] }); at += l + rnd(0.02, 0.1); } },
+    nene(d, t) { note(d, t, [[0, 330], [0.12, 420], [0.3, 310]], { type: 'sawtooth', am: 28, v: 0.8, attack: 0.03 }); note(d, t + 0.42, [[0, 320], [0.12, 390], [0.38, 270]], { type: 'sawtooth', am: 28, v: 0.7, attack: 0.03 }); },
+  });
+  // After dark every bird about is one that calls at night (birds.js `night`), so they take turns: seconds from one hoot to the next, whichever it is.
+  const NIGHT = new Set(['owl', 'hornedowl', 'whippoorwill', 'nightingale']);
   const HOOTS = [40, 90];
   let hootNext = 0;
-  // A song from a bird you can see: pan -1 left to 1 right, dist in metres. False if it is an owl keeping quiet.
+  // A song from a bird you can see: pan -1 left to 1 right, dist in metres. False if it is a night bird keeping quiet.
   function song(id, pan, dist, near = 1) {
     if (!ctx || !SONGS[id]) return;
     const vol = 0.035 * Math.min(1.2, 10 / (dist + 5)) * near;
     if (vol < 0.0015) return;
-    if (id === 'owl') {
+    if (NIGHT.has(id)) {
       if (ctx.currentTime < hootNext) return false;
       hootNext = ctx.currentTime + rnd(...HOOTS);
     }
@@ -729,15 +761,16 @@ export function createSound() {
       squealGain.gain.setTargetAtTime(tune.squeal && speed > 1.5 && !(squealAt && !tune.disc) ? Math.sqrt(pull) * 0.022 * stutter : 0, now, 0.02);
 
       // The drivetrain under power: the chain ticks over the teeth, at the rate they meet it; pushing hard, or worn, it is a
-      // little louder and brighter, and a dry worn one squeaks once a turn until it gets some lube.
+      // little louder and brighter, and a dry worn one has a sound of its own until it gets some lube.
       const crankRate = Math.max(0, (b.crank - lastCrank) / dt), chain = tune.chain ?? 1;
       lastCrank = b.crank;
-      const links = crankRate / (2 * Math.PI) * (tune.rings?.[b.ring] || 38), quicker = clamp01((links - 33) / 10);
+      const links = crankRate / (2 * Math.PI) * (tune.rings?.[b.ring] || 38), dry = chain < 0.5 && !env.lubed ? 1 : 0;
+      const firm = clamp01((7.2 - crankRate) / 1.4) * (input.pedal || 0);   // turning slowly under a full push: setting off, or up a hill (rad/s: 69 turns a minute down to 55)
       const rustle = b.shifting ? 0 : b.trim || 0;   // a friction lever not quite on its gear: the chain brushes the next cog
       const chainVol = crankRate > 0.5 ? CHAIN.LOUD * (1 + 0.35 * (1 - chain) + 1.4 * rustle) * Math.min(1, crankRate / 8) * (0.75 + 0.25 * (input.pedal || 0)) : 0;
-      chainRun.roll([['slow', 1 - quicker], ['quick', quicker]].map(([take, k]) =>
+      chainRun.roll([['easy', (1 - firm) * (1 - dry)], ['firm', firm * (1 - dry)], ['dry', dry]].map(([take, k]) =>
         [take, take, Math.max(0.75, Math.min(1.35, links / CHAIN[take])), 3200 + 1800 * (1 - chain) + 2200 * rustle, chainVol * Math.sqrt(k)]));
-      if (crankRate > 0.5 && chain < 0.5 && !env.lubed && b.crank > squeakAt) {
+      if (dry && !chainRun.takes.dry && crankRate > 0.5 && b.crank > squeakAt) {
         squeakAt = b.crank + Math.PI * 2 * rnd(0.8, 1.2);
         blip({ type: 'sine', freq: rnd(2600, 3200), to: rnd(3300, 3900), len: 0.06, vol: 0.003 * (1 - chain * 1.5) });
       }
@@ -749,7 +782,7 @@ export function createSound() {
       if (bikeIs !== tune) { if (bikeIs?.clicks !== tune.clicks || bikeIs?.cogset !== tune.cogset) forBike(ctx, tune.clicks, tune.cogset); bikeIs = tune; }
       if (coasting || (b.walking && speed > 0.6)) freehub.roll(hub, speed, far + 0.02); else freehub.quiet();
       if (coasting) coastFor += dt;
-      else { if (input.pedal && coastFor > 0.3) freehub.catch(hub); coastFor = 0; }
+      else { if (input.pedal && coastFor > 0.3 && hub.loud && hub.points && !near('hub_catch', Math.pow(hub.loud, 1.25))) freehub.catch(hub); coastFor = 0; }
 
       // Walking the bike: footsteps on whatever is underfoot.
       if (b.walking && speed > 0.3) {

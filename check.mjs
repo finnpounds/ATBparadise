@@ -832,7 +832,7 @@ for (const frame of PARTS.frame) expect(options('tyres', normalise({ frame: fram
     if (!part.base) { if (part.finish) families++; continue; }
     ways++;
     const base = PARTS[slot].find(q => q.id === part.base), { id, color, tread, stripe, wall, accent, end, skin, finish, base: b, late, pair, ...rest } = part, { id: i0, color: c0, tread: t0, stripe: st0, wall: w0, accent: a0, end: e0, skin: s0, finish: f0, late: l0, pair: p0, ...rest0 } = base;   // pair: the back shifter a front one goes with; stripe: a tread's black middle; accent: a two-tone's second colour; end: a ferrule set's cable ends; skin: a housing's jacket; late: a colour added later
-    expect(JSON.stringify(rest) === JSON.stringify(rest0) && (Number.isInteger(color) || ['tan', 'grey', 'black'].includes(wall)) && finish && finish !== f0, `${title(part)} differs from ${title(base)} in more than its colour`);
+    expect(JSON.stringify(rest) === JSON.stringify(rest0) && (Number.isInteger(color) || ['tan', 'grey', 'black', 'cream'].includes(wall)) && finish && finish !== f0, `${title(part)} differs from ${title(base)} in more than its colour`);
     expect(new Set(coloursOf(slot, part).map(q => q.id)).size === coloursOf(slot, part).length && colourway(slot, base.id, 3) === coloursOf(slot, base)[3 % coloursOf(slot, base).length].id, `${title(base)}'s colours are muddled`);
   }
   const s0 = withPart(STOCK, 'hubs', 'chris-king-classic'), s1 = withPart(STOCK, 'hubs', 'chris-king-classic-matte-mango');
@@ -3877,6 +3877,18 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
     const wins = (id, inches, rod, how) => { let n = 0; for (let i = 0; i < 20; i++) { const s = Fi.createFight({ id, inches, lb: Fi.weightOf(id, inches) }, rod, 30, rnd); for (let t = 0; t < 300 && !s.end; t += DT) s.step(DT, how ? { reel: s.run <= 0 && s.tension < 0.8 && s.jump <= 0, lean: -s.side } : { reel: true }); if (s.end === 'landed') n++; } return n; };
     const kept = wins('striper', 42, 'surf', true), lost = wins('striper', 42, 'surf', false);
     console.log(`  a 42" striper on the surf rod: careful lands ${kept} of 20, careless ${lost}`); expect(kept >= 18 && lost <= 6, 'salt water: a big striper is lost by a careful angler, or landed by a careless one'); }
+  // Fish of some islands (2026-12-28): each lives only where it should, every island with water of the right kind has one, each can be caught there in its months on something, and one with a run is gone the rest of the year.
+  { const mine = Fi.SOME_IDS.filter(id => Fi.FISH[id].here), all = [], lost = [];
+    for (const id of Fi.SOME_IDS) { const f = Fi.FISH[id], here = kinds.filter(k => f.lives[k]);
+      if (!f.here && Object.keys(f.lives).length) lost.push(`${id} is here and shouldn't be`);
+      if (!f.isles.every(m => OPEN.includes(m)) || !f.temp || !(f.trophy < f.len[1])) lost.push(`${id} is written wrong`);
+      if (!f.here) continue;
+      if (!here.length) { lost.push(`${id} has no water here`); continue; }
+      let best = 0, off = 0; for (const kind of here) for (const l of Object.keys(Fi.LURES)) for (const hour of [6, 12.5, 23]) for (let month = 0.5; month < 12; month++) { const r = Fi.biters({ kind, lure: l, depth: 4, hour, month }).find(([q]) => q === id)?.[1] ?? 0; if (Fi.isIn(f, month)) best = Math.max(best, r); else off += r; }
+      if (off || !(best > 1 / 150)) lost.push(`${id}: a bite in ${(1 / best).toFixed(0)} s at best${off ? ', and out of its months' : ''}`);
+      all.push(`${f.name} ${(1 / best).toFixed(0)} s`); }
+    console.log(`  fish of this island: ${all.join(', ')} at best`);
+    expect(!lost.length && (mine.length || !OPEN.includes(MAP_ID)), `fish of some islands: ${lost.join('; ') || 'none here'}`); }
   // Each lure's own day (DAYS): every spinning lure and fly is the best thing to have on somewhere, some day, and its day is never so good that fish queue up.
   { const best = new Set(); let quick = 99;
     for (const on of ['spin', 'fly']) { const list = Object.keys(Fi.LURES).filter(l => Fi.LURES[l].on === on);
@@ -5382,6 +5394,22 @@ if (OPEN.includes(MAP_ID)) {
     console.log(`  its own bird, ${sp.name}: about at ${was} of ${near} places it likes (${Object.entries(states).map(([k, n]) => `${k} ${n}`).join(', ')})`);
     expect(near >= 5 && was >= 2 && !other, `${sp.name}: about at ${was} of ${near} places, ${other} wrong`);
   }
+  // The farther birds (2026-12-28): each turns up in its months where it likes it; a swimmer is on open water at the water's level, a swallow clear of trees and walls; no more of a kind than `most`.
+  { const mine = Bd.MORE_IDS.filter(id => Bd.SPECIES[id].isles.includes(MAP_ID)), H = world.HALF * 0.95, spots = [], said = [], wrong = [];
+    for (let k = 0; k < 500; k++) { const x = (rand() * 2 - 1) * H, z = (rand() * 2 - 1) * H; spots.push([x, z, Bd.habitat(x, z)]); }
+    for (const id of mine) { const sp = Bd.SPECIES[id], month = (sp.months[0] + 1) % 12, dark = sp.night ? 1 : 0, one = Bd.createBirds({ rnd: rand });
+      const liked = spots.map(s => [s, Bd.kindsAt(s[0], s[1], month, dark, s[2])]).filter(([, l]) => l.some(([q]) => q === id)).sort((a, b) => (b[1].find(([q]) => q === id)[1]) - (a[1].find(([q]) => q === id)[1])).slice(0, 14);
+      let was = 0;
+      for (const [[x, z]] of liked) { let met = false; one.birds.length = 0;
+        for (let s = 0; s < 400; s++) { one.step(0.1, { eye: { x, z, heading: s / 60 }, month, dark, threats: s % 90 === 89 ? one.birds.filter(b => b.on && b.id === id).slice(0, 1).map(b => ({ x: b.x + 2, z: b.z, y: b.y, vx: 5, vz: 0, v: 5 })) : [] });
+          const up = one.birds.filter(b => b.on && b.id === id); if (up.length) met = true;
+          if (up.length > (sp.most ?? 99)) wrong.push(`${id}: ${up.length} at once`);
+          for (const b of up) if (!Number.isFinite(b.x + b.y + b.z + b.yaw) || (b.state === 'swim' && (world.waterAt(b.x, b.z) < 0 || Math.abs(b.y - world.WATERS[world.waterAt(b.x, b.z)].y) > 0.05)) || (b.state === 'soar' && (b.y < world.height(b.x, b.z) - 0.2 || (sp.low && blocked(b.x, b.z))))) wrong.push(`${id} ${b.state} at ${Math.round(b.x)}, ${Math.round(b.z)}, ${(b.y - world.height(b.x, b.z)).toFixed(1)} up`); }
+        if (met) was++; }
+      said.push(`${id} ${was}/${liked.length}`); if (OPEN.includes(MAP_ID) && !was) wrong.push(`${id}: never seen`); }
+    console.log(`  farther birds: ${said.join(', ')}`);
+    expect(!wrong.length, `farther birds: ${[...new Set(wrong)].slice(0, 6).join('; ')}`);
+    expect(Bd.MORE_IDS.every(id => Bd.SPECIES[id].isles.every(m => OPEN.includes(m)) && Bd.SPECIES[id].marks && Bd.SPECIES[id].song), 'farther birds: one is written wrong'); }
   const all = { birds: Object.fromEntries(Bd.IDS.slice(1).map(id => [id, { seen: 'x' }])) }, last = Bd.logBird(all, Bd.IDS[0], 'seen', 'x');
   expect(last.done && Bd.listCount(all) === Bd.IDS.length && Bd.localCount(all) === 0 && !Bd.logBird(all, 'puffin', 'seen', 'x').done, "songbirds: the islands' own birds got into the life list");
 }
@@ -6408,7 +6436,10 @@ if (MAP_ID === 'homespoke') {
 
 // The freehub (freehub.js): a louder hub is louder whatever its points and speed, none fades as you speed up, Onyx's is silent, and a click keeps its energy at any pitch.
 {
-  const { clickGain, teeth, voiced, ringOf, shimmer } = await import('./src/freehub.js');
+  const { clickGain, teeth, voiced, ringOf, shimmer, FAMILIES, family } = await import('./src/freehub.js'), { existsSync } = await import('node:fs');
+  const gone = [...FAMILIES.map(k => `hub_${k}.wav`), 'chain_easy.mp3', 'chain_firm.mp3', 'chain_dry.mp3'].filter(f => !existsSync(new URL(`./sounds/${f}`, import.meta.url)));
+  expect(!gone.length, `the drivetrain's sounds are missing: ${gone.join(', ')}`);
+  expect(family(tuneFor(PRESETS['Freewheel klunker']).hub) === 'freewheel' && family({ loud: 0.7 }) === 'classic' && family({ loud: 1.5 }) === 'loud', 'a hub does not click like the kind it is');
   const level = (h, v) => clickGain(h, v) * Math.sqrt(v / 2.1 * teeth(h));
   const lx = { points: 16, pitch: 3000, loud: 0.7 }, hope = { points: 44, pitch: 4600, loud: 1.5 }, king = { points: 72, pitch: 5200, loud: 1.2 };
   expect([4, 8, 12].every(v => level(hope, v) > level(king, v) && level(king, v) > level(lx, v)), 'the freehubs are not as loud as each other\'s `loud` says');
