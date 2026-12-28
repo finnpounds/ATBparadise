@@ -19,7 +19,7 @@ export const ALL_SHOES = Object.values(PLACES).reduce((n, l) => n + l.length, 0)
 export function createHorseback({ scene, world, camera, bike, state, sound, livestock, activities, who, rumble, toast, earn, save, found = () => {}, able = () => null, setFov }) {
   const rider = createRiderOn({ scene, who }), noise = createHorseSound(sound), tally = () => state.horse ??= { rides: 0, far: 0, flips: 0, wall: 0, shoes: {}, hoists: {} };
   const places = createHorsePlaces({ scene, world, has: (k, c) => !!state.horse?.[k]?.[c.id] }), dust = createDust(scene);
-  let h = null, beast = null, left = null, mount = 1, yaw = 0, pitch = -0.12, idle = 9, at = { x: 0, y: 0, z: 0, far: 6 }, fresh = true, locked = false, told = 0, rose = 0, feet = [0, 0, 0, 0], quiet = 0, mx = 0, my = 0, noLift = null, balk = 0, last = null, hand = null, up = null;
+  let h = null, beast = null, left = null, mount = 1, yaw = 0, pitch = -0.12, idle = 9, at = { x: 0, y: 0, z: 0, far: 6 }, fresh = true, locked = false, told = 0, rose = 0, feet = [0, 0, 0, 0], quiet = 0, mx = 0, my = 0, noLift = null, balk = 0, swept = false, last = null, hand = null, up = null;
   addEventListener('mousemove', e => { if (h && document.pointerLockElement && Math.abs(e.movementX) + Math.abs(e.movementY) < 200) { mx += e.movementX; my += e.movementY; } });
   addEventListener('mousedown', e => { if (h && !document.pointerLockElement && !document.body.classList.contains('touching') && !e.target.closest?.('button, input, select, #settings, #workshop, #bigmap, #startcard')) document.body.requestPointerLock?.(); });
   const finger = { id: null, x: 0, y: 0 };                // on a phone a finger dragged over the view looks round, as on foot
@@ -46,10 +46,11 @@ export function createHorseback({ scene, world, camera, bike, state, sound, live
     near: (x, z, y) => h ? null : livestock.horseNear(x, z, y),
     doing: () => !h ? '' : h.glide ? 'gliding' : h.skim && h.grounded ? 'over the water' : h.stomp ? 'stomp' : h.spinT > 0 && !h.grounded ? 'round it goes' : h.drift ? 'drifting' : h.rear > 0.5 ? (h.speed > 1 ? 'on its hind legs' : 'rearing up') : h.boost > 0 && h.grounded ? 'flat out' : h.flipT > 0 ? 'over it goes' : h.wall ? 'along the wall' : h.rail ? `sliding a ${h.rail.g.kind === 'handrail' ? 'hand rail' : h.rail.g.kind}` : !h.grounded ? 'air' : h.gait === 'stand' ? 'standing' : h.gait,
     words: c => `ride ${c.name}, the ${c.breed}`,
-    start(c) {
+    // under: { v }, at a gallop already, as it came up under you (main.js horseUnder): it keeps that way and that speed while you find your seat.
+    start(c, under = null) {
       const back = activities.toHorse(); if (!back) return false;
       left = back; beast = c; livestock.take(c); h = c.now = newHorse(c.x, c.z, c.yaw, world, c.y); h.top = c.top; mount = 0; locked = true; quiet = 0; feet = [0, 0, 0, 0]; idle = 9; mx = my = 0;
-      yaw = Math.atan2(h.x - camera.position.x, h.z - camera.position.z); if (Math.hypot(h.x - camera.position.x, h.z - camera.position.z) < 1) yaw = h.heading; pitch = -0.14; fresh = false; Object.assign(at, { x: h.x, y: h.y, z: h.z, far: Math.min(6, camera.position.distanceTo(new THREE.Vector3(h.x, h.y + 1.8, h.z))) });
+      yaw = Math.atan2(h.x - camera.position.x, h.z - camera.position.z); if (Math.hypot(h.x - camera.position.x, h.z - camera.position.z) < 1) yaw = h.heading; if (under) { Object.assign(h, { vx: Math.sin(h.heading) * under.v, vz: Math.cos(h.heading) * under.v, speed: under.v, held: true }); mount = 0.4; locked = false; } swept = !!under; pitch = -0.14; fresh = false; Object.assign(at, { x: h.x, y: h.y, z: h.z, far: Math.min(6, camera.position.distanceTo(new THREE.Vector3(h.x, h.y + 1.8, h.z))) });
       rider.up(c.a); noise.snort(); write(); tally().rides++; save();
       return true;
     },
@@ -85,7 +86,7 @@ export function createHorseback({ scene, world, camera, bike, state, sound, live
         if (v > 4.5) { if (ahead(0.9 + v * 0.16) && !B.shy(h.x, h.z)) input = { ...input, jump: !h.held }; } else if (m > 0.1 && !B.shy(h.x, h.z) && B.shy(h.x + wx / l * 1.5, h.z + wz / l * 1.5)) { input = { ...input, x: 0, z: 0 }; no = true; if ((balk -= dt) < 0) { balk = 2.4; noise.snort(); } }
       }
       h.able = able();
-      const before = h.stride, x0 = h.x, z0 = h.z, ev = stepHorse(h, { dx: wx / l, dz: wz / l, m: still || no ? 0 : m, run: !!input.run && !locked, jump: !!input.jump && !locked && !still, drift: free && (input.along ? driftAiming(h, input.drift, input.x) : !!input.drift), move: free && !!input.move, stomp: free && !!input.stomp }, dt, world), on = under();
+      const before = h.stride, x0 = h.x, z0 = h.z, ev = stepHorse(h, { dx: still && swept ? Math.sin(h.heading) : wx / l, dz: still && swept ? Math.cos(h.heading) : wz / l, m: still && swept ? 1 : still || no ? 0 : m, run: still && swept || !!input.run && !locked, jump: !!input.jump && !locked && !still, drift: free && (input.along ? driftAiming(h, input.drift, input.x) : !!input.drift), move: free && !!input.move, stomp: free && !!input.stomp }, dt, world), on = under();
       if (h.speed > 1 && idle > 1 && !document.pointerLockElement && !h.wall) yaw = wrap(yaw + drift(yaw, Math.atan2(h.vx, h.vz), h.speed) * Math.min(1, idle - 1) * dt * 1.5);
       const gone = Math.hypot(h.x - x0, h.z - z0); t.far += gone; if (h.water) t.swum = (t.swum || 0) + gone; if (h.skim && h.grounded) t.skim = (t.skim || 0) + gone;
       for (const e of ev) {

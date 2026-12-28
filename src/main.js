@@ -3317,7 +3317,7 @@ function offerStranger() {
   speak('', '', `“${o.word}.”`, 3, stranger());
   save();
 }
-const activities = createActivities({ myGear: () => myGear(), boardUnder: w => boardUnder(w), thingTree: SECOND && !BARE ? null : (id, skill) => { if (school && !workshop.isOpen() && !bigmap.isOpen()) treeView.things(id, skill); }, glowcap, bagIs: () => bag, forage, heliCalls: () => heliCallable(state), renderer, talked, speech: { more: free => moreSaid(free), next: () => nextSaid(), say: (...a) => talkCard(...a) }, chat: name => repairs.chat(state, name), sat: (x, z) => storyEvents(repairs.sat(state, x, z)), dares: { flew: (...a) => dares.flew(...a), rest: (...a) => dares.rest(...a), touched: (...a) => dares.touched(...a), at: id => { const d = dares.list.find(q => q.id === id); return d && dares.open(d) && asks(d); },
+const activities = createActivities({ myGear: () => myGear(), boardUnder: w => boardUnder(w), horseUnder: air => horseUnder(air), thingTree: SECOND && !BARE ? null : (id, skill) => { if (school && !workshop.isOpen() && !bigmap.isOpen()) treeView.things(id, skill); }, glowcap, bagIs: () => bag, forage, heliCalls: () => heliCallable(state), renderer, talked, speech: { more: free => moreSaid(free), next: () => nextSaid(), say: (...a) => talkCard(...a) }, chat: name => repairs.chat(state, name), sat: (x, z) => storyEvents(repairs.sat(state, x, z)), dares: { flew: (...a) => dares.flew(...a), rest: (...a) => dares.rest(...a), touched: (...a) => dares.touched(...a), at: id => { const d = dares.list.find(q => q.id === id); return d && dares.open(d) && asks(d); },
     marks: (x, z) => dares.list.filter(d => d.kind === 'hit' && Math.hypot(d.at[0] - x, d.at[2] - z) < 90).map(d => [...d.at, 0.6]) }, riderLook: r => personLook(someone(ROSTER.indexOf(r) + 1)), scene, camera, bike, state, save, earn: (...a) => earn(...a), toast: (...a) => toast(...a), sound, setRider: on => { if (!horseback.on()) setRider(on); }, park, drawBike: dt => poseBike(bikeMesh, bike, false, dt), award: (...a) => award(...a), found: (...a) => found(...a), parkPose, takeCamera: (...a) => photo.camera(...a), photoMode: () => photo.photo(), take, chart: () => fog.reveal(0, 0, world.HALF * 1.5), openShed: () => openParts('garage', true), phone: () => phone(), calls: () => calls(), mail: { at: (x, z) => mailAt(x, z), open: spot => openPost(spot) }, boatOffer: (x, z) => boating.offer(x, z), fell: (t, away, done) => fellTreeMesh(t, away, done), water: swimHoles, sky: () => flying.sky });
 window.activities = activities;   // the same
 // The small places with something to do at them (smallPlay.js): only a map that has any loads it.
@@ -3451,7 +3451,7 @@ let horseCan = null;                 // what a horse under you can do more
 function steedWork() {
   if (!treeOpen(state, 'horse') || learning(state) || cutscene.on() || liftRide.on() || !state.horse || !state.horse.rides) return;
   horseCan = ableOf(state, horseback.on() && livestock.steed()?.ridden); const jump = touch.active ? 'Jump' : padSeen ? '✕' : 'Space', told = state.horse.can ??= {};
-  for (const [id, how] of [['cloud', `${jump} once more in the air, after a flip, and it flips again, higher still.`], ['float', `Hold ${jump} after the last flip and it floats down.`], ['water', 'At a canter or faster it goes right over water. Slow down and you are swimming.']]) if (!told[id] && steedLit(state, id)) {
+  for (const [id, how] of [['cloud', `${jump} once more in the air, after a flip, and it flips again, higher still.`], ['float', `Hold ${jump} after the last flip and it floats down.`], ['catch', `On foot, at a run or in the air, ${padSeen ? '△' : touch.active ? 'Act' : 'E'} whistles, and the nearest horse gallops up under you. No sugar cube needed.`], ['water', 'At a canter or faster it goes right over water. Slow down and you are swimming.']]) if (!told[id] && steedLit(state, id)) {
     told[id] = 1; save(); horseback.sound.neigh(); return speak('Horses', HORSE_TREE.skills.find(k => k.id === id).name, `New for every horse you ride. ${how}`, 10);
   }
   if (state.horse.steed && !steedOn(state)) { const c = livestock.steed(); if (c && !c.ridden && livestock.isPal(c)) livestock.away(c); }   // switched off on its page: it goes home, and stays there
@@ -6888,9 +6888,9 @@ function feedHorse(c) {
 const horseLifts = () => horseback.canStop() ? liftsNear(bike.x, bike.z).filter(o => !o.l.boat) : [];
 const horseTold = () => SECOND && Math.hypot(bike.vx, bike.vz) < 3 ? second?.offered(bike.x, bike.z) ?? [] : [];      // what a story wants of you, from the saddle
 const horseReach = () => horseback.canStop() ? horseback.reach(bike.x, bike.y, bike.z) : null;
-function rideHorse(c) {
-  endRace(); photo.cut(); hands.letGo(); gallop = false;
-  if (!horseback.start(c)) return;
+function rideHorse(c, under = null) {
+  endRace(); photo.cut(); hands.letGo(); gallop = !!under;
+  if (!horseback.start(c, under)) return;
   const [go, run, jump, off] = touch.active ? ['The stick goes', 'Gallop gallops', 'Jump', 'Act'] : padSeen ? ['Left stick goes', 'L1 gallops', '✕', '△'] : ['W A S D go', 'Shift gallops', 'Space', 'E'];
   if (state.horse.rides === 1) return toast(`${c.name}. ${go} where you look, ${run}, ${jump} jumps, and again in the air flips. Jump along a wall to run on it. ${off} gets you down.`, 8);
   const [drift, up, down, sip] = touch.active ? ['Drift', 'Rear / 360', 'Stomp', 'Sip or Drag'] : padSeen ? ['L2', '□', '◯', 'L3'] : ['Q', 'F', 'C', 'V, N, Y or T'];
@@ -6928,6 +6928,29 @@ function boardUnder(w) {
   endRace(); photo.cut(); hands.letGo();
   skating.catch(state.skate.board, w.x, w.y, w.z, w.vx, w.vy, w.vz, w.heading); firstFrame = true;
   return true;
+}
+// The catch (horsetree.js; Finn, 2026-12-28: "stuff that makes traversal as fun as possible"): △ on foot at a run, or in the air, and a horse gallops up from behind and is under you. On the ground it comes level and
+// you swing up; in the air it is there where you come down, however far that is. It stays on the ground and goes for where you are, not by the rules it is ridden by: a second at most, or as long as you fall.
+let caught = null; const CATCH = { from: 15, soon: 0.75, v: 13, back: 1.5 };      // m behind it starts, s it takes on the ground, m/s it goes on at, m over the ground its back is; guesses
+const horseGoes = (x, z) => world.surfaceAt(x, z) !== 'water' && !world.blocked(x, z, 0);
+function horseUnder() {
+  const me = activities.standing(), p = activities.pace(); if (SECOND || caught || !me || !uses(state, 'horse', 'catch') || learning(state) || !unmounted() || alleycat || meetups.racing() || dares.run() || activities.racing()) return false;
+  const v = Math.hypot(p.vx, p.vz), yaw = v > 1 ? Math.atan2(p.vx, p.vz) : me.yaw; if (!horseGoes(me.x, me.z)) return false;
+  const c = livestock.catcher(me.x, me.z, !!state.horse?.steed && steedOn(state)); if (!c) return false;
+  // From behind you and to a side, and from nearer where something is in the way there.
+  let r = CATCH.from, side = 1; for (; r > 3; r -= 3) { side = [1, -1].find(s => horseGoes(me.x - Math.sin(yaw) * r + Math.cos(yaw) * 2.5 * s, me.z - Math.cos(yaw) * r - Math.sin(yaw) * 2.5 * s)); if (side) break; } side ??= 1;
+  livestock.put(c, me.x - Math.sin(yaw) * r + Math.cos(yaw) * 2.5 * side, me.z - Math.cos(yaw) * r - Math.sin(yaw) * 2.5 * side, yaw); c.dash = CATCH.v; c.gone = false;
+  caught = { c, t: 0, r, side, yaw, own: livestock.isPal(c) }; horseback.sound.whistle(); horseback.sound.neigh(); return true;
+}
+function catchNow(dt) {
+  if (!caught || !(dt > 0)) return; const { c } = caught, me = activities.standing(), p = me && activities.pace(), u = Math.min(1, (caught.t += dt) / CATCH.soon), end = () => { c.dash = 0; caught = null; };
+  if (!me || caught.t > 9 || activities.game() !== 'foot' || activities.para()) return end();
+  if (Math.hypot(p.vx, p.vz) > 1) caught.yaw = Math.atan2(p.vx, p.vz);
+  const e = u * u * (3 - 2 * u), back = caught.r * (1 - e), out = (p.air ? 2.5 * (1 - e) : 2.5 - 1.6 * e) * caught.side, s = Math.sin(caught.yaw), k = Math.cos(caught.yaw), x = me.x - s * back + k * out, z = me.z - k * back - s * out, y = world.height(x, z);
+  if (!horseGoes(x, z)) { if (u === 1) end(); return; }      // it stops short of water and walls, and stands there for you
+  Object.assign(c, { x, z, y, yaw: caught.yaw });
+  if (u < 1 && !(p.air && p.y - y < CATCH.back && p.vy < 0) || p.air && (p.y - y > CATCH.back + 0.3 || p.vy > 0)) return;
+  Object.assign(c, { x: me.x, z: me.z, y: world.height(me.x, me.z) }); const v = Math.max(CATCH.v, Math.hypot(p.vx, p.vz)); end(); state.horse.caught = (state.horse.caught || 0) + 1; rideHorse(c, { v });
 }
 // The line (flowline.js): what is under you now, how fast, and the light behind it. In the frame of everything that moves you, once.
 const line = window.flowLine = createLine(); let lineAt = [0, 0], warpSeen = -1e9;
@@ -7358,7 +7381,7 @@ renderer.setAnimationLoop(now => {
   subtitleFrame(performance.now());
   if (crash) return crashFrame(dt, pad);
   if (skiing.on() || skating.on()) bikeMesh.visible = false;          // whatever a menu or a changed build has done
-  lineNow(dt);
+  catchNow(dt); lineNow(dt);
   const offBike = activities.busy();                  // off the bike the riding keys and numbers are not wanted
   if (offBike) { boating.hide(); flying.hide(); watch.drop(); }   // off the bike a run timed as you ride is over
   document.body.classList.toggle('can-aim', touch.active && !!mountNow() && mountNow().kind !== 'bike');
