@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { DEER, CATS } from './venues.js';
 import { restock } from './economy.js';
 import { hello } from './awards.js';
+import { PET, cat as petted, enough } from './petting.js';
 import { mat, blob, box, stick, skeleton, finish, make, pose, buildCat } from './creature.js';
 
 const TAU = Math.PI * 2;
@@ -56,11 +57,23 @@ export function buildRabbit() {
 }
 
 // ---- Behaviour ----
-export function createAnimals({ scene, world, bike, state, earn, sound, seat, shoulder, unseen, toast }) {
+// Who the animals mind: you, on the bike or walking about off it (walker()). On foot they used to go on minding the bike, wherever it had been left.
+// A cat being petted (petting.js) is lent to activities.js as `pet` (petOf below), which moves its clock on (t) and lets it go (on = false).
+export function createAnimals({ scene, world, bike, state, earn, sound, seat, shoulder, unseen, toast, walker = () => null }) {
+  const you = { x: bike.x, z: bike.z, up: 0, speed: 0, yaw: 0, afoot: false };
+  function find(dt) {
+    const w = walker(), was = you.afoot, x = w ? w.position.x : bike.x, z = w ? w.position.z : bike.z;
+    if (w) {
+      const v = was && dt > 0 ? Math.hypot(x - you.x, z - you.z) / dt : 0;
+      you.speed += ((v > 25 ? 0 : v) - you.speed) * (was ? Math.min(1, dt * 10) : 1);   // over 25 m/s you were put there, not walking
+      you.yaw = w.rotation.y; you.up = Math.max(0, w.position.y - world.height(x, z));
+    } else { you.speed = Math.hypot(bike.vx, bike.vz); you.yaw = bike.heading; you.up = 0; }
+    you.x = x; you.z = z; you.afoot = !!w;
+  }
   const walkable = (x, z) => Math.max(Math.abs(x), Math.abs(z)) < world.HALF - 20 && world.surfaceAt(x, z) !== 'water';
   const place = (o, lift = 0) => { o.a.root.position.set(o.x, world.height(o.x, o.z) + lift, o.z); o.a.root.rotation.y = o.yaw; };
   const turn = (o, want, rate, dt) => { o.yaw += wrap(want - o.yaw) * Math.min(1, rate * dt); };
-  const lookAt = o => Math.max(-1.1, Math.min(1.1, wrap(Math.atan2(bike.x - o.x, bike.z - o.z) - o.yaw)));
+  const lookAt = o => Math.max(-1.1, Math.min(1.1, wrap(Math.atan2(you.x - o.x, you.z - o.z) - o.yaw)));
   // Step toward (tx, tz) at v m/s, round water; false once there.
   const step = (o, tx, tz, v, dt, rate = 6) => {
     const dx = tx - o.x, dz = tz - o.z, d = Math.hypot(dx, dz);
@@ -102,7 +115,7 @@ export function createAnimals({ scene, world, bike, state, earn, sound, seat, sh
   // Cats: each lives by its spot and wanders a few metres from it.
   const cats = CATS.map((c, i) => {
     const a = make('cat-' + c.coat, () => buildCat(c.coat));
-    const o = { a, c, i, x: c.x, z: c.z, yaw: i * 1.7, state: 'loaf', t: 3 + i % 5, target: null, phase: 0, sit: 1, lie: 0, tail: 0.3, meowed: false };
+    const o = { a, c, i, x: c.x, z: c.z, yaw: i * 1.7, state: 'loaf', t: 3 + i % 5, target: null, phase: 0, sit: 1, lie: 0, roll: 0, tail: 0.3, meowed: false, pet: null };
     place(o);
     scene.add(a.root);
     return o;
@@ -141,7 +154,7 @@ export function createAnimals({ scene, world, bike, state, earn, sound, seat, sh
     if (!s) return hopOut(k, up ? 'jumps down off your shoulders.' : 'jumps out: there is no basket to sit in.');
     k.lost = null;
     s.getWorldPosition(P); s.getWorldQuaternion(Q);
-    if (UP.set(0, 1, 0).applyQuaternion(Q).y < 0.75) return hopOut(k, `jumps ${up ? 'down' : 'out'} as the bike goes over.`);
+    if (!you.afoot && UP.set(0, 1, 0).applyQuaternion(Q).y < 0.75) return hopOut(k, `jumps ${up ? 'down' : 'out'} as the bike goes over.`);
     a.root.visible = !(up && unseen?.());
     a.root.position.copy(P); a.root.quaternion.copy(Q);
     k.x = P.x; k.z = P.z;
@@ -150,19 +163,40 @@ export function createAnimals({ scene, world, bike, state, earn, sound, seat, sh
     else pose(a, { sit: 1, headYaw: look, headDown: fast > 6 ? -0.25 : 0, tail: 0.2 + Math.sin(now / 500) * 0.15 });
     return '';
   }
+  // It has said hello: counted every time, and paid once a cat each time the shops restock.
+  function greeted(k, came = true) {
+    k.meowed = true; sound.chirrup(); sound.purr();
+    if (hello(state, `${k.i}:${restock(state)}`)) earn(1, `${k.c.name} the cat ${came ? 'came over to say hello' : 'is glad you stopped'}.`);
+  }
+  // The nearest cat within reach of somebody at (x, z), whatever it is doing, and lending it to be petted.
+  const nearest = (x, z) => {
+    let best = null, d = PET.reach;
+    for (const k of cats) { const r = Math.hypot(k.x - x, k.z - z); if (r < d && k !== riding && !k.pet && k.state !== 'scoot' && k.a.root.visible) { best = k; d = r; } }
+    return best;
+  };
+  function petOf(k) {
+    const asleep = k.state === 'lie' || k.state === 'sleep', side = Math.atan2(you.x - k.x, you.z - k.z);
+    if (k.state === 'greet' ? k.meowed : k.shy) { sound.chirrup(); sound.purr(); } else greeted(k, false);   // petted twice over is one hello
+    k.state = 'pet'; k.target = null;
+    k.face = asleep ? k.yaw : side + (wrap(k.yaw - side) < 0 ? -1 : 1) * 1.35;       // side on to you, whichever way round is nearer
+    return k.pet = { name: k.c.name, body: k.a, get x() { return k.x; }, get z() { return k.z; }, t: 0, on: true, had: enough(k.i, asleep), how: { asleep, flops: k.i % 3 ? 0 : wrap(side - k.face) > 0 ? 1 : -1 },
+      come: (x, z) => { k.target = [x, z]; },
+      treat: () => { k.pet = null; return api.toBasket(k); } };
+  }
   // A cat sat by the stopped bike that could ride along (the basket, or your shoulders).
-  const catNear = (x = bike.x, z = bike.z) => Math.hypot(bike.vx, bike.vz) < 0.5 && (seat?.() || shoulder?.()) ? cats.find(k => k !== riding && k.state === 'greet' && !k.target && Math.hypot(k.x - x, k.z - z) < 2.5) : null;   // (x, z): you on foot
+  const catNear = () => Math.hypot(bike.vx, bike.vz) < 0.5 && (seat?.() || shoulder?.()) ? cats.find(k => k !== riding && k.state === 'greet' && !k.target && Math.hypot(k.x - bike.x, k.z - bike.z) < 2.5) : null;
 
-  return {
+  const api = {
     cats, herds, rabbits,   // for poking at from the browser console
-    catHere: catNear,
+    catHere: catNear,                // from the bike
+    petHere: nearest, pet: petOf,    // on foot
     inBasket: () => riding,          // the cat riding along, wherever (its .on is 'basket' or 'shoulders')
     where: () => seat?.() ? 'basket' : 'shoulders',
     toBasket(k) {
       if (!(state.treats > 0)) { sound.meow(); return `${k.c.name} sniffs your hand. No treats: the corner store and every workshop sell them.`; }
       state.treats--;
       if (riding) hopOut(riding);
-      riding = k; k.on = seat?.() ? 'basket' : 'shoulders'; k.state = 'basket'; k.away = true;
+      riding = k; k.on = !you.afoot && seat?.() ? 'basket' : 'shoulders'; k.state = 'basket'; k.away = true;
       sound.chirrup(); sound.purr(); ride(performance.now());
       const left = state.treats ? `${state.treats} treat${state.treats === 1 ? '' : 's'} left` : 'that was your last treat';
       return k.on === 'basket' ? `${k.c.name} takes the treat and jumps ${seat()?.userData.bed ? 'onto the load bed' : 'in the basket'} (${left}).` : `${k.c.name} takes the treat and climbs up onto your shoulders (${left}).`;
@@ -170,19 +204,20 @@ export function createAnimals({ scene, world, bike, state, earn, sound, seat, sh
     letOut() { if (!riding) return ''; const k = riding; hopOut(k); sound.chirrup(); return `${k.c.name} hops ${k.on === 'basket' ? 'out' : 'down'} and heads home.`; },
     ride: () => { const out = ride(performance.now()); if (out) toast?.(out); },
     frame(dt, now) {
-      const speed = Math.hypot(bike.vx, bike.vz);
       dt = Math.min(dt, 0.1);
+      find(dt);
+      const speed = you.speed, off = (x, z) => Math.hypot(x - you.x, z - you.z, you.up);
 
       for (const h of herds) {
-        const far = Math.hypot(h.at[0] - bike.x, h.at[1] - bike.z);
+        const far = off(h.at[0], h.at[1]);
         const show = far < 220;
         for (const d of h.deer) d.a.root.visible = show;
         if (!show) continue;
         let near = Infinity;
-        for (const d of h.deer) near = Math.min(near, Math.hypot(d.x - bike.x, d.z - bike.z));
+        for (const d of h.deer) near = Math.min(near, off(d.x, d.z));
         if (h.flee <= 0 && ((near < 18 && speed > 2.2) || near < 6)) {
           // Off they go: 60 m or so straight away from the bike, then back to wandering.
-          const away = Math.atan2(h.at[0] - bike.x, h.at[1] - bike.z), to = spotNear(h.at[0], h.at[1], 60, away);
+          const away = Math.atan2(h.at[0] - you.x, h.at[1] - you.z), to = spotNear(h.at[0], h.at[1], 60, away);
           if (to) { h.at = to; h.flee = 9; h.next = 30; if (near < 40) sound.snort(); }
         }
         if (h.flee > 0) h.flee -= dt;
@@ -208,7 +243,7 @@ export function createAnimals({ scene, world, bike, state, earn, sound, seat, sh
           d.graze += dt;
           const down = !alert && !walking && (d.graze % 9) < 6.5;
           d.head = lerp(d.head, down ? 1.35 : alert ? -0.15 : 0, Math.min(1, dt * 3));
-          if (alert && !walking) turn(d, Math.atan2(bike.x - d.x, bike.z - d.z), 0.6, dt);
+          if (alert && !walking) turn(d, Math.atan2(you.x - d.x, you.z - d.z), 0.6, dt);
           pose(a, { swing: walking ? 0.4 : 0, phase: d.phase, headDown: d.head, headYaw: alert ? lookAt(d) : Math.sin(d.graze * 0.4) * 0.3, tail: alert ? 0 : -1 + Math.sin(now / 300 + d.off[0]) * 0.15 * (down ? 1 : 0) });
           place(d);
         }
@@ -218,18 +253,33 @@ export function createAnimals({ scene, world, bike, state, earn, sound, seat, sh
       if (out) toast?.(out);
       for (const k of cats) {
         if (k === riding) continue;
-        const db = Math.hypot(k.x - bike.x, k.z - bike.z), a = k.a;
+        const db = off(k.x, k.z), a = k.a;
         a.root.visible = db < 70;
         if (!a.root.visible) { if (k.away) { k.x = k.c.x; k.z = k.c.z; k.away = false; k.state = 'loaf'; place(k); } continue; }   // let out far from home: it finds its own way back
         k.t -= dt;
+        if (k.pet && (!k.pet.on || !you.afoot)) {           // let go: off with its tail up if it has had enough, else it stays where it is
+          const had = k.pet.t >= k.pet.had, to = had && spotNear(k.x, k.z, 2.5, Math.atan2(k.x - you.x, k.z - you.z));
+          k.state = k.pet.how.asleep ? 'lie' : 'loaf'; k.t = 6; k.pet = null; k.shy = had ? 20 : 4;
+          if (to && !world.blocked(...to, 0)) { k.state = 'walk'; k.target = to; }
+        }
+        if (k.pet) {
+          const p = petted(k.pet.t, k.pet.how), q = Math.min(1, dt * 7);
+          if (k.target && !step(k, ...k.target, 1.2, dt, 0)) k.target = null;
+          turn(k, k.face, 5, dt);
+          k.sit = lerp(k.sit, 0, q); k.lie = lerp(k.lie, p.lie, q); k.tail = lerp(k.tail, p.tail, q); k.roll = p.roll;
+          pose(a, { ...p, sit: k.sit, lie: k.lie, tail: k.tail });
+          place(k, 0.07 * Math.abs(Math.sin(k.roll))); a.root.rotation.z = k.roll;
+          continue;
+        }
+        k.shy = Math.max(0, (k.shy ?? 0) - dt);
         // A fast bike close by: out of the way. A stopped one: come over and say hello.
-        if (db < 4 && speed > 3 && k.state !== 'scoot') {
-          const away = Math.atan2(k.x - bike.x, k.z - bike.z) + (Math.random() < 0.5 ? 0.8 : -0.8);
+        if (db < 4 && speed > (you.afoot ? 5 : 3) && k.state !== 'scoot') {
+          const away = Math.atan2(k.x - you.x, k.z - you.z) + (Math.random() < 0.5 ? 0.8 : -0.8);
           const to = [k.x + Math.sin(away) * 3.5, k.z + Math.cos(away) * 3.5];
           if (!world.blocked(...to, 0)) { k.state = 'scoot'; k.target = to; k.t = 3; }
-        } else if (db < 5.5 && speed < 0.4 && !['greet', 'scoot'].includes(k.state)) {
-          const side = Math.random() < 0.5 ? 1 : -1, fx = Math.sin(bike.heading), fz = Math.cos(bike.heading);
-          k.state = 'greet'; k.target = [bike.x + fz * 0.6 * side + fx * 0.4, bike.z - fx * 0.6 * side + fz * 0.4]; k.t = 30; k.meowed = false;
+        } else if (db < 5.5 && speed < 0.4 && !k.shy && !['greet', 'scoot'].includes(k.state)) {
+          const side = Math.random() < 0.5 ? 1 : -1, fx = Math.sin(you.yaw), fz = Math.cos(you.yaw);
+          k.state = 'greet'; k.target = [you.x + fz * 0.6 * side + fx * 0.4, you.z - fx * 0.6 * side + fz * 0.4]; k.t = 30; k.meowed = false;
         }
         let swing = 0, v = 0, sit = 0, lie = 0, headDown = 0, tail = 0.35, headYaw = db < 14 ? lookAt(k) : 0;
         if (k.state === 'greet') {
@@ -237,12 +287,9 @@ export function createAnimals({ scene, world, bike, state, earn, sound, seat, sh
           else if (k.target && step(k, ...k.target, 0.9, dt, 5)) { v = 0.9; tail = 1.4; }
           else {
             k.target = null;
-            turn(k, Math.atan2(bike.x - k.x, bike.z - k.z) + Math.sin(now / 700) * 0.5, 2, dt);   // rubbing round the wheel
+            turn(k, Math.atan2(you.x - k.x, you.z - k.z) + Math.sin(now / 700) * 0.5, 2, dt);   // rubbing round the wheel
             sit = 0.4 + Math.sin(now / 700) * 0.3; tail = 1.4 + Math.sin(now / 250) * 0.1;
-            if (!k.meowed) {
-              k.meowed = true; sound.chirrup(); sound.purr();
-              if (hello(state, `${k.i}:${restock(state)}`)) earn(1, `${k.c.name} the cat came over to say hello.`);
-            }
+            if (!k.meowed) greeted(k);
           }
         } else if (k.state === 'scoot') {
           if (k.target && step(k, ...k.target, 3.8, dt, 10)) { v = 3.8; tail = 0.9; }
@@ -268,7 +315,8 @@ export function createAnimals({ scene, world, bike, state, earn, sound, seat, sh
         if (v) k.phase += dt * v / (v > 2 ? 0.6 : 0.35) * TAU;
         pose(a, { sit: k.sit, lie: k.lie, swing: v ? (v > 2 ? 0.7 : 0.45) : 0, phase: k.phase, bound: v > 2 ? 1 : 0, headDown, headYaw,
           tail: k.tail + Math.sin(now / 400 + k.i) * 0.12 });
-        place(k, v > 2 ? Math.abs(Math.sin(k.phase / 2)) * 0.05 : 0);
+        k.roll = lerp(k.roll, 0, Math.min(1, dt * 5));
+        place(k, (v > 2 ? Math.abs(Math.sin(k.phase / 2)) * 0.05 : 0) + 0.07 * Math.abs(Math.sin(k.roll))); a.root.rotation.z = k.roll;
       }
 
       // Rabbits: up to three about, on open grass 25-45 m off, ahead more often than not.
@@ -276,8 +324,8 @@ export function createAnimals({ scene, world, bike, state, earn, sound, seat, sh
         nextRabbit = 2 + Math.random() * 3;
         const free = rabbits.find(r => !r.on);
         if (free && rabbits.filter(r => r.on).length < 3) {
-          const ahead = Math.atan2(bike.vx, bike.vz) || bike.heading, ang = ahead + (Math.random() - 0.5) * (speed > 1 ? 2 : TAU), r = 25 + Math.random() * 20;
-          const x = bike.x + Math.sin(ang) * r, z = bike.z + Math.cos(ang) * r;
+          const ahead = you.afoot ? you.yaw : Math.atan2(bike.vx, bike.vz) || bike.heading, ang = ahead + (Math.random() - 0.5) * (speed > 1 ? 2 : TAU), r = 25 + Math.random() * 20;
+          const x = you.x + Math.sin(ang) * r, z = you.z + Math.cos(ang) * r;
           if (world.openAt(x, z) && world.surfaceAt(x, z) === 'grass' && !world.blocked(x, z, 0) && Math.max(Math.abs(x), Math.abs(z)) < world.HALF - 20) {
             Object.assign(free, { on: true, x, z, yaw: Math.random() * TAU, state: 'sit', t: 1 + Math.random() * 3, hop: null });
             free.a.root.visible = true;
@@ -286,7 +334,7 @@ export function createAnimals({ scene, world, bike, state, earn, sound, seat, sh
       }
       for (const r of rabbits) {
         if (!r.on) continue;
-        const db = Math.hypot(r.x - bike.x, r.z - bike.z);
+        const db = off(r.x, r.z);
         if (db > 85) { r.on = false; r.a.root.visible = false; continue; }
         r.t -= dt;
         if (r.state !== 'bolt' && ((db < 11 && speed > 1.5) || db < 4)) { r.state = 'bolt'; r.t = 2 + Math.random(); r.zig = 0; }
@@ -294,7 +342,7 @@ export function createAnimals({ scene, world, bike, state, earn, sound, seat, sh
         if (r.state === 'bolt') {
           // Zig-zagging away, white tail bobbing.
           r.zig += dt;
-          const away = Math.atan2(r.x - bike.x, r.z - bike.z) + Math.sin(r.zig * 5) * 0.6;
+          const away = Math.atan2(r.x - you.x, r.z - you.z) + Math.sin(r.zig * 5) * 0.6;
           step(r, r.x + Math.sin(away) * 3, r.z + Math.cos(away) * 3, 7, dt, 12);
           r.phase += dt * 7 / 0.9 * Math.PI;
           lift = Math.abs(Math.sin(r.phase)) * 0.16; swing = 0.8 * Math.abs(Math.sin(r.phase)); lie = 0; tail = 0.9;
@@ -321,4 +369,5 @@ export function createAnimals({ scene, world, bike, state, earn, sound, seat, sh
       }
     },
   };
+  return api;
 }
