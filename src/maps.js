@@ -65,7 +65,7 @@ export const WATER_ON = true;
 export const TRAIN_ON = true, TRAIN_MAP = 'fourwinds';
 // Story mode (src/year/, docs/story-mode.md): not one of the Stories but a row of its own on the main menu, told by the same machinery. Each of its parts has an island: a part with no world of its own
 // (the train) has the one that comes after it, so that the page is ready for it. &year (?test&year=dusk.platform). Never played as a visit, so it isn't in TOLD_IDS.
-export const YEAR_ON = 'homespoke' in MAPS, YEAR_MAPS = { out: 'homespoke', book: 'homespoke', in: 'tutorial', dusk: 'tutorial', day: 'tutorial', over: 'tutorial', nights: 'homespoke', arrive: 'wheelhouse', wren: 'wheelhouse', home: 'wheelhouse', soup: 'homespoke', eve: 'tutorial', bridge: 'tutorial', again: 'tutorial', asked: 'homespoke', white: 'wheelhouse', slope: 'wheelhouse', thaw: 'wheelhouse', mild: 'homespoke', real: 'homespoke', dry: 'tutorial', hole: 'tutorial' };
+export const YEAR_ON = 'homespoke' in MAPS, YEAR_MAPS = { out: 'homespoke', book: 'homespoke', in: 'tutorial', dusk: 'tutorial', day: 'tutorial', over: 'tutorial', nights: 'homespoke', arrive: 'wheelhouse', wren: 'wheelhouse', home: 'wheelhouse', soup: 'homespoke', eve: 'tutorial', bridge: 'tutorial', again: 'tutorial', asked: 'homespoke', white: 'wheelhouse', slope: 'wheelhouse', thaw: 'wheelhouse', mild: 'homespoke', real: 'homespoke', dry: 'tutorial', hole: 'tutorial', april: 'tutorial' };
 export const TOLD_IDS = ['second', 'owners', 'study', 'water', 'train'];
 const query = new URLSearchParams(search), TOLD = ['owners', 'study', 'water', 'train', 'year'];                 // the stories beside the second one, by the word that asks for them
 export let STORY_ID = TOLD.find(id => query.has(id)) || (!query.has('second') && !TEST && TOLD.find(id => tab?.getItem(SECOND_KEY) === id)) || 'second';
@@ -99,6 +99,9 @@ export function tellStory(id) { STORY_ID = id; STORY_SLOT = lastStory(); }
 export const mapOfPart = part => STORY_ID === 'owners' ? OWNERS_MAPS[part] ?? Object.values(OWNERS_MAPS)[0] : STORY_ID === 'study' ? STUDY_MAP : STORY_ID === 'train' ? TRAIN_MAP : STORY_ID === 'year' ? YEAR_MAPS[part] ?? YEAR_MAPS.out : SECOND_MAP;
 const partNow = () => { try { return JSON.parse(local?.getItem(storyKey(STORY_NOW)))?.part; } catch { return null; } };
 export const SAVE_TAG = SECOND ? storyTag(STORY_NOW) : TEST || slotTag(SLOT);
+// ?kendama (the start menu's "Kendama", justken.js): nothing but kendama, on a save of its own. KEN_HOME: the ending of the Explore save's keys its tricks go home to (?test&kendama has ?test's).
+export const JUST_KEN = /[?&]kendama\b/.test(search);
+export const KEN_HOME = JUST_KEN && unmapped.replace(/([?&])kendama\b[^&]*&?/, '$1').replace(/[?&]$/, '') || slotTag(SLOTS.includes(lastSlot) ? lastSlot : 1);
 export function useSlot(n) { tab?.setItem(SLOT_KEY, n); local?.setItem(SLOT_KEY, n); }
 
 export const mapKey = tag => 'altbike.map' + tag;
@@ -112,7 +115,7 @@ export function mapOf(tag) {
   const picked = local.getItem(mapKey(tag));
   return OPEN.includes(picked) || MAPS[picked]?.alone ? picked : !local.getItem('altbike.save' + tag) && !local.getItem('altbike.rider' + tag) ? 'tutorial' : 'fourwinds';
 }
-const wanted = globalThis.process?.env?.MAP || (page && (new URLSearchParams(search).get('map') || (/[?&]ski\b/.test(search) ? 'fourwinds' : null)));   // ?ski: straight onto skis, in winter (main.js)
+const wanted = globalThis.process?.env?.MAP || (page && (new URLSearchParams(search).get('map') || (/[?&]ski\b/.test(search) ? 'fourwinds' : JUST_KEN ? 'highflange' : null)));   // ?ski: straight onto skis, in winter; ?kendama: into the kendama town (main.js)
 const asked = OPEN.includes(wanted) || MAPS[wanted]?.alone || (!page && wanted in MAPS) ? wanted : null;
 export const MAP_ID = asked ?? (SECOND ? mapOfPart(VISIT && !AGAIN ? partNow() ?? VISIT.part : partNow() ?? (query.get('owners') ?? query.get('year'))?.split('.')[0]) : mapOf(slotTag(SLOT)));
 // The retired map this save was last on, if it was: main.js says where they have come to instead.

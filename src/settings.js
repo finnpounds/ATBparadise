@@ -220,7 +220,7 @@ export function createSettings({ bike, sound, actions, triggers, feelCard }) {
     const old = actions.scenes.any();
     el.querySelector('[data-do="scenes"]').hidden = !old;
     el.querySelector('.scenesNote').textContent = old ? 'The cutscenes and story scenes you have seen. Nothing in one changes your story.' : 'Once you have seen a cutscene, or a scene of Second Best Day Ever, it can be watched again from here.';
-    el.querySelector('[data-do="newGame"]').hidden = SECOND;      // the story is started again from the main menu, under Stories
+    el.querySelector('[data-do="newGame"]').hidden = SECOND;      // the story is started again from the main menu, under Tales
     const map = fullEl.querySelector('[data-opt="map"]'); map.hidden = map.closest('label').hidden = SECOND;   // and so are the other islands
     all.full = [...fullEl.querySelectorAll('[data-opt], button')].filter(b => !b.hidden);
     view = v; rows = all[v]; pauseEl.hidden = v !== 'pause' && v !== 'notes'; menuEl.hidden = v === 'notes'; notesEl.hidden = v !== 'notes'; pauseEl.querySelector('h2').textContent = v === 'notes' ? 'Notebook' : 'Paused'; fullEl.hidden = v !== 'full'; passEl.hidden = v !== 'passport';

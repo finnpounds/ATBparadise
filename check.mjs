@@ -4268,6 +4268,19 @@ if (OPEN.includes(MAP_ID)) {
   expect(wall - 0.55 >= 2.2, 'photos: the garage wall is too narrow for four pictures each side of the door');
 }
 
+// The start menu's Kendama (justken.js): what is learned there is learned in Explore too, the better of the two kept either way, and Explore's save is never made out of nothing.
+{
+  const J = await import('./src/justken.js'), store = m => ({ m, getItem: k => m[k] ?? null, setItem(k, v) { m[k] = v; } });
+  const home = store({ 'altbike.rider~2': JSON.stringify({ caps: 40, build: { frame: 'x' }, kendamaDone: ['big'], kendamaBest: { line: 5, mosh: 2 }, settings: { volume: 0.2, longStory: true }, skills: { n: { spike: 3 }, down: ['spike'], on: { id: 'putt' }, hung: [] } }) });
+  const here = { caps: 7, kendamaDone: [], settings: {} };
+  J.bring(home, here, '~2', true);
+  expect(here.kendamaDone.join() === 'big' && here.kendamaBest.line === 5 && here.settings.volume === 0.2 && !here.settings.longStory && here.skills.n.spike === 3 && !here.skills.on && here.caps === 7, 'the kendama page does not start with what you know');
+  here.kendamaDone.push('small'); here.kendamaBest = { line: 4, mosh: 30 }; here.caps = 9; here.skills.n.spike = 5;
+  J.send(home, here, '~2'); J.send(home, here, '~2');
+  const r = JSON.parse(home.m['altbike.rider~2']);
+  expect(r.kendamaDone.join() === 'big,small' && r.kendama === 2 && r.kendamaBest.line === 5 && r.kendamaBest.mosh === 30 && r.caps === 42 && r.build.frame === 'x' && r.skills.n.spike === 5 && r.skills.on.id === 'putt' && r.settings.longStory, 'what was learned on the kendama page does not come home, or something else is changed');
+  const none = store({}); J.bring(none, here, '', true); J.send(none, here, ''); expect(!Object.keys(none.m).length, 'the kendama page makes a save out of nothing');
+}
 // One bike across every map: old saves (a bike on each map) become one rider the first time, which then rides from map to
 // map while each map keeps what was found on it. And the train stop on this map is somewhere a bike can get to.
 {
@@ -9729,6 +9742,51 @@ if (!process.env.MAP) { // The 8:15 (docs/train.md): its table holds what its ch
   expect(!story(s) && OPEN.every(id => I.isOpen(s, id, story(s))), 'an island is shut with Explore open');
   expect(I.BEST.every(id => OPEN.includes(id)) && I.bestFirst(OPEN).length === OPEN.length && new Set(I.bestFirst(OPEN)).size === OPEN.length, 'putting the best islands first loses one');
   console.log(`Explore, open: ${(world.LIFTS ?? []).length} lifts and every line running, ${R.ASKS?.length ?? 0} favours to be asked`);
+}
+// The disc golf courses drawn by hand (discholes.js; Finn, 2026-12-28: "like are disc courses thought about?"): laid last and nothing placed before has moved; every tee and basket is clear, off the
+// trails and has its floor; a tree or a rock never stands on a line that is meant to be open; what is meant to shape a hole does; and each can be played near its par.
+{
+  const X = await import('./src/discholes.js'), V = await import('./src/venues.js'), T = await import('./src/throws.js'), { feet } = await import('./src/units.js'), bad = [], placed = () => JSON.stringify([world.CAPS, world.STASHES, world.DROP_SPOTS, world.PLATES, world.SIGHTS, world.WORKSHOPS, world.BUILDINGS, PATHS.map(p => p.pts), world.GRINDS.length, V.COURSES.filter(c => c !== at)]);
+  const D = X.DRAWN[MAP_ID], at = D && (D.at ? V.COURSES.find(c => c.name === D.at) : V.COURSES[0]), had = placed(), was = world.feetAt(null), old = at?.holes.map(h => [h.tee, h.basket]), S = X.layDiscs(world, V);
+  if (!!S.drawn !== !!D) bad.push(D ? 'they were not laid' : 'they are laid on another island'); if (placed() !== had) bad.push('laying them moved something'); X.layDiscs(world, V);
+  if (S.drawn) {
+    const C = S.drawn, dry = ([x, z]) => surfaceAt(x, z) !== 'water', off = (x, z) => world.nearestPath(x, z), sum = [];
+    if (C !== at || C.par !== C.holes.reduce((n, h) => n + h.par, 0) || V.HOLES !== V.COURSES[0].holes) bad.push('the card is wrong');
+    if (D.keep && JSON.stringify(C.holes.map(h => [h.tee, h.basket])) !== JSON.stringify(old)) bad.push('holes that were to stay have moved');
+    C.holes.forEach((h, i) => {
+      const say = s => bad.push(`${h.n}: ${s}`), [bx, bz] = h.basket, floor = world.onFloor(...h.tee), D0 = Math.hypot(bx - h.tee[0], bz - h.tee[1]);
+      if (!floor || floor.k !== 'tee' || Math.abs(floor.y - height(...h.tee)) > 0.02) say('no floor to its tee'); if (floor && floor.y - Math.min(...[[-0.6, -1.2], [0.6, -1.2], [-0.6, 1.2], [0.6, 1.2]].map(([u, v]) => height(h.tee[0] + u, h.tee[1] + v, false))) > 1.3) say('its tee stands too high');
+      if (!dry(h.tee) || !dry(h.basket) || blocked(...h.tee, 0) || blocked(...h.basket, 0)) say('its tee or basket is in the water or in something');
+      if (h.n.length > 18 || !h.say || h.say.length > 76) say('its words do not fit');
+      for (const o of C.holes.slice(i + 1)) if (Math.hypot(o.basket[0] - bx, o.basket[1] - bz) < 12) say(`its basket is by ${o.n}'s`);
+      if (!D.keep) { const o = C.holes[i + 1]; if (o && Math.hypot(o.tee[0] - bx, o.tee[1] - bz) > 32) say('a long walk to the next tee'); for (const p of [h.tee, h.basket]) { const [d, q] = off(...p); if (d < q.half + 1) say(`${p === h.tee ? 'tee' : 'basket'} on ${q.name || 'a trail'}`); } }
+      for (const [x, z] of world.TREES) if (X.offLine(h, x, z) < -0.05 && Math.hypot(x - bx, z - bz) > 0.1) { say(`a tree at ${x.toFixed(1)}, ${z.toFixed(1)} on its line`); break; }
+      // Played by somebody who takes the best of a spread of throws: near par, and off the tee by more than one line.
+      const go = (lie, dy, pitch, power, bank) => { const d = T.launch('disc', lie[0], height(...lie) + 1.25, lie[1], Math.atan2(bx - lie[0], bz - lie[1]) + dy, pitch, power, undefined, { bank }), y = height(bx, bz); let p = [d.x, d.y, d.z], end; while (!(end = T.step(d, 1 / 60, world))) { if (!d.slide && T.basket(d, p, bx, y, bz) === 'chains') return [0, h.basket]; p = [d.x, d.y, d.z]; } return [end === 'water' || end === 'gone' ? Infinity : Math.hypot(d.x - bx, d.z - bz), [d.x, d.z]]; };
+      let lie = h.tee, n = 0, done = false; const ways = new Set();
+      while (!done && n < 6) { n++; let best = [Infinity]; for (const bank of n > 1 ? [0] : [-0.4, 0, 0.4]) for (let dy = -0.45; dy <= 0.46; dy += n > 1 ? 0.075 : 0.15) for (const pitch of [0.05, 0.15, 0.3, 0.45]) for (let power = 0.04; power <= 1; power += 0.08) { const r = go(lie, dy, pitch, power, bank); if (n === 1 && r[0] < Math.max(12, D0 * (D0 > 80 ? 0.3 : 0.22))) ways.add(Math.sign(Math.round(dy / 0.2))); if (r[0] < best[0]) best = r; } if (best[0] === Infinity) break; if (best[0] === 0) done = true; else if (best[0] < 1.5) { n++; done = true; } else lie = best[1]; }
+      if (!done || n > h.par) say(`cannot be played in par (${n})`); if (h.par < 4 && ways.size < 2) say('there is only one way to throw it'); sum.push(n);
+    });
+    console.log(`\n${C.title}: ${C.holes.length} holes drawn by hand, ${feet(C.holes.reduce((n, h) => n + h.length, 0))}, par ${C.par}, played in ${sum.join(' ')}; ${S.woods.length} trees planted, ${S.things.length} things in the way`);
+  }
+  world.feetAt(was); if (bad.length) fail.push(`the drawn disc golf: ${[...new Set(bad)].slice(0, 14).join('; ')}`);
+}
+// The kendama spots (damaspots.js), laid after all of it: nothing placed has moved, the ring stands clear and level by a trail, riders can stand in it, and nobody stands on a seat.
+{
+  const X = await import('./src/damaspots.js'), V = await import('./src/venues.js'), { HOBBY } = await import('./src/hobbyTowns.js'), bad = [], placed = () => JSON.stringify([world.CAPS, world.STASHES, world.DROP_SPOTS, world.PLATES, world.SIGHTS, world.WORKSHOPS, world.CATS]);
+  const had = placed(), was = world.feetAt(null), S = X.layDama(world, V, HOBBY.cup?.stage).spot, K = V.KENDAMA;
+  if (!!S !== ['tutorial', 'wheelhouse', 'highflange', 'bridges', 'fourwinds', 'homespoke'].includes(MAP_ID)) bad.push(S ? 'laid on another island' : 'not laid'); if (placed() !== had) bad.push('laying it moved something');
+  if (S) {
+    const [d, p] = world.nearestPath(S.x, S.z), stand = [[K.x, K.z], ...[0, 1, 2, 3].map(X.ringSpot)], ys = stand.map(q => height(...q));
+    for (const [x, z] of [[S.x, S.z], ...stand]) if (blocked(x, z, 0) || surfaceAt(x, z) === 'water') bad.push(`something stands in the ring at ${x.toFixed(1)}, ${z.toFixed(1)}`);
+    if (Math.max(...ys) - Math.min(...ys) > 0.05) bad.push('the ring is not level'); if (d - p.half > (S.town ? 45 : 26)) bad.push('too far from a trail');
+    if (!S.town) {
+      if (d < p.half + X.FLOOR) bad.push(`its floor is on ${p.name || 'a trail'}`); if (S.y - S.foot > 0.95) bad.push(`its floor stands ${(S.y - S.foot).toFixed(2)} m up`);
+      for (const [what, l] of [['a sight', world.SIGHTS], ['a workshop', world.WORKSHOPS], ['a find', world.DROP_SPOTS.map(q => Array.isArray(q) ? { x: q[0], z: q[1] } : q)]]) for (const o of l) if (Math.hypot(o.x - S.x, o.z - S.z) < X.FLOOR + 0.6) bad.push(`${what} (${o.k ?? o.name ?? ''}) is on it`);
+    }
+    console.log(`\nKendama at ${S.title}: ${(d - p.half).toFixed(1)} m off ${p.name || 'a trail'}${S.town ? '' : `, floor ${(S.y - S.foot).toFixed(2)} m at its highest`}`);
+  }
+  world.feetAt(was); if (bad.length) fail.push(`the kendama spot: ${[...new Set(bad)].join('; ')}`);
 }
 console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, +(process.env.FAILS || 12)).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);
 // Run on its own, the check covers every map there is to ride: Four Winds here, then each other in a fresh process (the second story's own island too).

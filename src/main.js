@@ -64,7 +64,7 @@ import { wear, knock, wearOff, trickPay, COFFEE_LASTS, tradeIn } from './economy
 import * as drops from './drops.js';
 import { FED_POWER, SMOKES, SUGAR } from './snacks.js';
 import { clearSights } from './sightlines.js';
-import { MAP_ID, MAPS, OPEN, SAVE_TAG, TEST, CAME_FROM, mapKey, chooseMap, SECOND, STORY_ID, BARE, AGAIN, goVisit } from './maps.js';
+import { MAP_ID, MAPS, OPEN, SAVE_TAG, TEST, CAME_FROM, mapKey, chooseMap, SECOND, STORY_ID, BARE, AGAIN, goVisit, JUST_KEN } from './maps.js';
 import * as suitcase from './suitcase.js';
 import { choose } from './cloud.js';
 import { seen as storySeen } from './second/save.js';
@@ -206,6 +206,8 @@ import { layHorsePlaces, COURSES as HORSE_PLACES } from './horsecourse.js';
 import { layBoxes } from './boxspots.js';
 import { layHobbyTowns, hobbyWays, HOBBY } from './hobbyTowns.js';
 import { layHalfStep, halfStepWays, HALF } from './halfstep.js';
+import { layDiscs } from './discholes.js';
+import { layDama } from './damaspots.js';
 import { layTopRoads, topWays, TOP } from './toproads.js';
 import * as boxes from './boxes.js';
 import { createBoxMesh } from './boxMesh.js';
@@ -328,6 +330,8 @@ layHobbyTowns(world);    // but for High Flange's three hobby towns, on ground a
 if (!SECOND || BARE) layHalfStep(world);   // and Old Chainstay's town square, on the empty ground by its station (halfstep.js); the told stories were written without it
 if (!SECOND || IN_STORY) layOut(world);   // the swings, kites, bells and paper boats of the islands made without them (outPlaces.js)
 if (!SECOND || IN_STORY) layWays(world);   // and the new trails, short cuts and worn paths, through what is left (ways.js)
+if (layDiscs(world, venues, SECOND && !BARE).drawn) replan();   // and the disc golf holes drawn by hand take the place of the ones the search found, which all of the above was laid round (discholes.js)
+if (layDama(world, venues, HOBBY.cup?.stage, SECOND && !BARE).spot) replan();   // and the kendama bench's games go where people are, on a floor of their own (damaspots.js)
 if (SECOND) boxes.fill(boxes.BOXES.filter(b => !b.lock));   // (no locked ones in a told story or Story mode, which have no favors to earn a key by)
 dress(state);            // and what lies in them is what a story has by now (loot.js)
 world.openLawns();       // and a city's lawns, paved till now so that nothing was put on them, are grass (city.js)
@@ -5703,8 +5707,8 @@ function daresNow(dt) {
 }
 function awardsNow(dt) {
   if (SECOND) { appletree.tick(dt); tally(state); }   // but a core thrown in it has to come down, and its outposts count holes and nights (second/ch6posts.js)
-  if (BARE && (awardT += dt) >= 0.5) { skillsNow(awardT); awardT = 0; }      // the tree is Story mode's too
-  if (!awardsReady || SECOND) return;   // the story keeps its own days: no dares, locals, trophies or day sheet in it
+  if ((BARE || JUST_KEN) && (awardT += dt) >= 0.5) { skillsNow(awardT); awardT = 0; }      // the tree is Story mode's too, and ?kendama's
+  if (!awardsReady || SECOND || JUST_KEN) return;   // the story keeps its own days: no dares, locals, trophies or day sheet in it
   daresNow(dt);
   localsNow(dt);
   legendsNow(dt);
@@ -7254,6 +7258,7 @@ renderer.setAnimationLoop(now => {
   if (photo.busy()) { sound.quiet(); tap.hop = tap.shift = tap.shiftFront = 0; return photo.frame(dt, pad?.raw ?? null, keys); }
   swimHoles.dress(look); swimHoles.frame(dt, camera.position, activities.rope());
   hikeMesh?.frame(dt, camera.position);
+  activities.dressDiscs(nightNow, (x, z) => look.at(x, z), camera.position);
   if (shortCuts) { const p = here(); shortCuts.frame(dt, p.x, p.z); wayBoards.frame(camera.position); }
   hobbyTowns?.frame(dt, { night: nightNow, clock: state.clock, snowAt: (x, z) => look.at(x, z).snow, eye: camera.position });
   smallPlay?.frame(dt, { at: here(), eye: camera.position, dark: nightNow, flying: activities.playing() === 'kite' });
@@ -7628,4 +7633,12 @@ if (/[?&]steed\b/.test(location.search) && !SECOND) {
 if (/[?&]ski\b/.test(location.search)) {
   const runs = skiing.runs(), r = [...runs].sort((a, b) => (b.mark === 'blue') - (a.mark === 'blue') || b.len - a.len)[0];
   if (r) { const i = r.s.findIndex(s => s > 26), [x, z] = r.pts[i], [tx, tz] = r.pts[i + 4]; putBike(x, z, Math.atan2(tx - x, tz - z)); skisOn(); }
+}
+// ?kendama (the start menu's "Kendama", menu.js): a morning in Big Cup, the kendama town, the ken in your hand. You stand at the edge of its square with
+// the statue and Wim's chair before you (he holds up a card for your lines), the bike left behind you.
+if (JUST_KEN && HOBBY.cup) {
+  const { at: [x, z] } = HOBBY.cup, me = { x: x - 5, z: z + 7.5, facing: 2.32 };
+  state.clock = 10; document.body.classList.add('just-kendama');
+  putBike(me.x - 4.2, me.z + 2.2, 0.6);
+  activities.justKendama(me, () => { party.leave(); save(); toMenu(); });
 }

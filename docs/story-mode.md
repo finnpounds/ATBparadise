@@ -1,6 +1,6 @@
 # Story mode: a train, a book and a new job
 
-A story of its own on the main menu, between Explore and Stories. Not one of the told stories, and not Explore's repairs. Built as far as March. How the water works underneath is in [story-water.md](story-water.md); read that before any scene with a puddle.
+A story of its own on the main menu, over Explore and Tales. Not one of the told stories, and not Explore's repairs. Built as far as March. How the water works underneath is in [story-water.md](story-water.md); read that before any scene with a puddle.
 Finn, 2026-12-26: "I'm imagining an actual story mode, not stories or explore. something else you can pick from the main menu." You are on the train to a new job as "the island fix it guy", and you read a book on the way.
 How it should be to play (Finn, 2026-12-26): "make gameplay and chatting with characters more intuitive and easy as a game, like okami or something. make sure to consider camera angle for cutscenes, don't have unintentional blockers. keep dialogue short and excellent. memorable. whole thing should have a bit of a ghibli/wes andersen/murakami vibe". And: "not too much strangeness that nobody remarks on. more just fun world details and the magic realism".
 **Everybody's words, the names (Hal and Walt were here already), the list of repairs, the order of scenes and the numbers are Claude's.** Built 2026-12-26; Finn has not played it yet. What the whole year is to be is on the plan page, not here.
@@ -133,7 +133,15 @@ Finn: "I like the idea of a much better inventory and picking up tools as you go
 - `hole.js`, on Little Ringham: Pim has been counting and says it outright, "You fix a thing, and the puddle by it dries up", with a dry patch by your shed and by the drawbridge to see it (`home`); you ride after Pim past more of them (`lane`); and the last puddle is the third line on the list, "A hole, Lamp Lane" (`look`), the same one the rider burst out of on the first evening.
 - **What it settles:** it is September in there, with Wren's shovel stood in a heap of gravel, and no Wren: she got dry and rode in again, so she is further back. Hal has brought gravel; fill it and the list is done and she can't get out. So you say "Not yet", which is what she said. You leave a light by it. **It stays open from here on**; nothing may fill it.
 - The land's own puddles are not drawn in these scenes (`trailFx.dry`). In the free stretch after them they come and go with the rain as ever: say so if Finn minds.
-- The words are Claude's. Next: how to go further back than one puddle, which is the book's chapter six (`twice.js`).
+- The words are Claude's.
+
+**April: the night you came** (Finn, 2026-12-28, 12:03 am ET: "yes. keep going", told that meant spring and High Flange; not yet played by Finn)
+- March now ends by going home to bed (`hole.after`); a save left roaming there gets the pin and goes on by itself. `april.js`, seven scenes, no train.
+- `light`: the lantern you left by the last puddle is on the other side of it, and a yellow jacket lies there in its place: things cross. In the water is the evening the story began on, and you ride past. Hal gives you a letter for Wren, which is what gets you through (docs/story-water.md, rule 2).
+- `in`: you come out in front of yourself and say "Evening!". So the yellow jacket of `dusk.lamps` is you; the two scenes must go on agreeing on the hour, the way ridden and the words. `behind`: you follow yourself to the harbor, and stand still when you look round (`NEAR`, `FAR`, `STILL`, `LOOKS`: guesses). Seen, you go a little way back and try again; the fifth time you are let by.
+- `street`: the flooded green of the first evening (`street.js`, `cross`), this time through it. `wren`: April, last year. Wren by her tree with everything on it, Hal up a ladder beside her, and no jacket yet, so you give her hers. She says where she'd be if she were missing: High Flange. "Keep reading" is why the note at New Year says so.
+- `back`: home the same way, before you clear the drain and before the lane dries. `jacket`: Pim wants to know who bought it. Nobody knows; it goes round. Leave it so.
+- Nobody but you may be seen by you. The words are Claude's. Ridden by a bot from end to end; not felt on a controller, nor heard.
 
 **Taking a train** (Finn, 2026-12-27: "The area where you press triangle to take the train at Little Ringham Depot to go to Wrenchburg needs to be bigger. I just spent some time like walking around the platform looking for the button to pop up")
 - It was a circle of 5 m round `P.gate`, on the road 10 m behind the platform, and the pin was there too. Now `board` in kit.js does it for every train: the pin is on the platform, and the button is there all over the station (`AT_STATION`), on foot or on the bike. Use it for the next train as well.
