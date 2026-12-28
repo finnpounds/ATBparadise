@@ -10,7 +10,7 @@ export const MAKER_PARTS = {
   cranks: [
     { ...AIR, id: 'air-colander-cranks', name: 'Colander crankset, 46/30', year: 1984, rings: [46, 30], arms: 5, bcd: 110, inner: 74, saves: 100, grade: 3, says: 'It drained pasta once, for a bet. It drains it well.' },
     { ...KITE, id: 'kite-delta-cranks', name: 'Delta crankset, 38', year: 2019, rings: [38], arms: 4, direct: true, spindle: 'external', nw: true, saves: 60, grade: 3, says: 'Milled from one block in forty minutes. The other thirty-one ounces go back in the bin and come out as pedals.' },
-    { ...SWANN, id: 'swann-ladle-cranks', name: 'Ladle crankset, 42', year: 1951, rings: [42], arms: 5, direct: true, saves: -90, says: 'The dies were for serving spoons. Nobody at the works saw a reason to make new ones.' },
+    { ...SWANN, id: 'swann-ladle-cranks', name: 'Ladle crankset, 42', year: 1951, rings: [42], arms: 5, direct: true, saves: -90, says: 'Forged on the hammer that made the serving spoons. Nobody at the works saw a reason to buy another.' },
   ],
   rings: [
     { ...AIR, id: 'air-sieve-ring-40', name: 'Sieve chainring, 110 BCD, 40', year: 1988, teeth: [40], bcd: 110, arms: 5, saves: 30, says: 'Two hundred and four holes. Somebody counted while they waited for a train.' },
@@ -37,7 +37,7 @@ export const MAKER_PARTS = {
   pedals: [
     { ...AIR, id: 'air-grater-pedals', name: 'Grater pedals', year: 1985, size: [0.096, 0.09], saves: 70, says: 'Grips like nothing else. Do not ride it in socks. Do not grate cheese on it either, there is a notice.' },
     { ...KITE, id: 'kite-sled-pedals', name: 'Sled pedals', year: 2020, size: [0.1, 0.102], saves: 30, says: 'Cut from what is left over when they make cranks.' },
-    { ...SWANN, id: 'swann-toast-rack-pedals', name: 'Toast Rack pedals', year: 1953, size: [0.092, 0.084], saves: -20, grade: 4, says: 'Six hoops of silver wire, brazed by one person who did nothing else for eleven years.' },
+    { ...SWANN, id: 'swann-toast-rack-pedals', name: 'Fish Knife pedals', year: 1953, size: [0.098, 0.084], saves: -20, grade: 4, says: 'The teeth are the pattern off their fish knives. Shins report they are not table manners.' },
     { by: 'fumi', id: 'fumi-still-water-pedals', name: 'Still Water pedals', year: 1999, size: [0.1, 0.104], color: 0xe3e6ea, thin: { k: 0.02, waist: 0.1, ribs: 1, edge: 0.0088, mid: 0.0165, pins: [[-0.7, 0.88], [-0.24, 0.93], [0.24, 0.93], [0.7, 0.88]] }, saves: 20, grade: 4, says: 'Spin one and go and put the kettle on.' },
     { by: 'violet', id: 'violet-last-batch-pedals', name: 'Last Batch pedals', year: 1997, size: [0.098, 0.1], color: 0x7a3fb8, thin: { k: 0.012, waist: 0.03, ribs: 3, edge: 0.0098, mid: 0.0135, pins: [[-0.84, 0.88], [-0.3, 0.92], [0.3, 0.92], [0.84, 0.88], [0.92, 0.5]] }, saves: 45, grade: 4, says: 'Recalled in the spring of 1997. Not one person sent theirs back.' },
   ],
@@ -88,7 +88,7 @@ export const MAKER_PARTS = {
     { ...AIR, id: 'air-strainer-bell', name: 'Tea Strainer bell', year: 1987, style: 'dome', pitch: 3300, saves: 5, says: 'Rings thin and high, and a good deal of it gets out through the holes.' },
     { ...KITE, id: 'kite-ping-bell', name: 'Ping', year: 2019, style: 'dome', pitch: 3700, says: 'It says what it is.' },
     { ...SWANN, id: 'swann-lid-bell', name: 'Lid bell', year: 1947, style: 'dome', pitch: 2100, grade: 4, says: 'The last teapot they ever made has no lid. This is why.' },
-    { by: 'littletemple', id: 'littletemple-long-note-bell', name: 'Long Note bell', year: 1958, style: 'bowl', pitch: 1450, color: 0xb98d3e, grade: 4, says: 'Struck once at the top of the hill, it is still going at the bottom.' },
+    { by: 'littletemple', id: 'littletemple-long-note-bell', name: 'Long Note bell', year: 1958, style: 'deep', pitch: 1450, color: 0xb98d3e, grade: 4, says: 'Struck once at the top of the hill, it is still going at the bottom.' },
     { by: 'pemberton', id: 'pemberton-good-morning-bell', name: 'Good Morning bell', year: 1937, style: 'big', pitch: 1800, color: 0xd6d9de, grade: 3, says: 'Two notes, up and then down. In Brae you answer it by saying it back.' },
     { by: 'nobbut', id: 'nobbut-owdo-bell', name: 'Owdo bell', year: 2014, style: 'spur', pitch: 2800, color: 0xe07b28, grade: 2, says: 'A small bell with no manners at all.' },
   ],
@@ -124,11 +124,11 @@ export const MAKER_PARTS = {
   tail: [
     { by: 'pample', id: 'pample-cerise-tail', name: 'Cerise tail light', year: 2011, mount: 'stay', blink: false, style: 'jewel', color: 0xd8dbe0, grade: 2, says: 'A glass cherry in a chrome cup. It goes on the way a candle does.' },
     { ...KITE, id: 'kite-tail-light', name: 'Tail light', year: 2020, mount: 'post', blink: true, style: 'kite', grade: 3, says: 'They had the name before they had the light.' },
-    { by: 'gluhwurm', id: 'gluhwurm-abendrot-tail', name: 'Abendrot tail light', year: 2015, mount: 'rack', blink: false, style: 'bar', color: 0xb9bdc4, grade: 3, says: 'Sunset red, and it took four tries. The drivers all say they saw you and then say what a nice light.' },
+    { by: 'gluhwurm', id: 'gluhwurm-abendrot-tail', name: 'Abendrot tail light', year: 2015, mount: 'rack', blink: false, style: 'dusk', color: 0xb9bdc4, grade: 3, says: 'Sunset red, and it took four tries. The drivers all say they saw you and then say what a nice light.' },
   ],
   headlamp: [
-    { by: 'owlight', id: 'owlight-porch-light', name: 'Porch Light headlamp', year: 2009, lumens: 180, beam: 44, tint: 0xffdcae, mount: 'head', power: 'battery', style: 'band', color: 0x7a4a2a, grade: 1, says: 'Warm, wide and not very bright. Moths love it, and so will you.' },
-    { by: 'gluhwurm', id: 'gluhwurm-second-moon', name: 'Second Moon headlamp', year: 2019, lumens: 900, beam: 30, tint: 0xf6f3ea, mount: 'head', power: 'battery', style: 'spot', color: 0xb9bdc4, grade: 3, says: 'Owls have complained.' },
+    { by: 'owlight', id: 'owlight-porch-light', name: 'Porch Light headlamp', year: 2009, lumens: 180, beam: 44, tint: 0xffdcae, mount: 'head', power: 'battery', style: 'porch', color: 0x7a4a2a, grade: 1, says: 'Warm, wide and not very bright. Moths love it, and so will you.' },
+    { by: 'gluhwurm', id: 'gluhwurm-second-moon', name: 'Second Moon headlamp', year: 2019, lumens: 900, beam: 30, tint: 0xf6f3ea, mount: 'head', power: 'battery', style: 'moon', color: 0xb9bdc4, grade: 3, says: 'Owls have complained.' },
   ],
   // Behind it (towing.js; drawn in fitments.js). len: metres from the bike's back axle to the trailer's; carry: room, as on a rack; weight in `saves` (grams, less than nothing). Guesses.
   trailer: [

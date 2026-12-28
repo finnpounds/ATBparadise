@@ -596,19 +596,18 @@ export function crankset(part, M, { crank = 0.17, armX = ARM_X, wide = 0, bolts 
   };
   rings.forEach((teeth, i) => {
     const granny = low && i === n - 1, pitch = teeth * TOOTH;
-    const hole = direct ? 0.024 : Math.max((granny ? inner : outer) - 0.007, pitch - (i === 0 ? 0.022 : 0.015));
+    const hole = direct && own?.star ? pitch - 0.0185 : direct ? 0.024 : Math.max((granny ? inner : outer) - 0.007, pitch - (i === 0 ? 0.022 : 0.015));
     // The big ring is alloy with a bright machined chamfer round its inside edge; the steel middle and small
     // rings are a darker grey, so the three read apart.
     const steelRing = part.color === 0x26262a ? 0x3a3a3e : n > 1 ? 0x666a71 : STEEL;
     // Swapped rings (the rings slot) are all in their own colour; a machined direct-mount ring has windows cut in its web.
     const ringM = part.ringColor != null ? M(part.ringColor) : i === 0 && (n > 1 || own) ? alloy : M(steelRing);
-    put(g, gearGeometry(teeth, hole, 0.0028, (part.ringColor != null ? part.ringDrilled : part.drilled) ? 'drilled' : direct && own?.ring && part.ringColor == null ? own.ring : direct ? 'arms' : part.ringColor != null && n === 1 ? 4 : 0, true), ringM, [ringX(i), 0, 0]);
+    put(g, gearGeometry(teeth, hole, 0.0028, (part.ringColor != null ? part.ringDrilled : part.drilled) ? 'drilled' : direct && own?.star ? 0 : direct ? 'arms' : part.ringColor != null && n === 1 ? 4 : 0, true), ringM, [ringX(i), 0, 0]);
     if (i === 0 && part.guard) {               // a guard ring outside the big ring, to keep trousers off the teeth
       const ga = new THREE.RingGeometry(pitch - 0.012, pitch + 0.008, 56, 1);
       put(g, ga, alloy, [ringX(0) - 0.0045, 0, 0], [0, Math.PI / 2, 0]);
       put(g, ga.clone(), alloy, [ringX(0) - 0.0046, 0, 0], [0, -Math.PI / 2, 0]);
     }
-    if (own?.ring) return;                      // no spider: the ring is one piece
     if (i === 0) hoopX(g, M(part.color === 0x26262a ? 0x55585e : 0xe8ebef), hole + 0.0011, 0.0011, [ringX(0) - 0.0015, 0, 0], 40);
     if (i === 0) hoopX(g, M(part.color === 0x26262a ? 0x55585e : 0xe8ebef), pitch - 0.0052, 0.0008, [ringX(0) - 0.0015, 0, 0], 48);   // the root of the teeth
     // tabs from the bolt circle out to each ring
@@ -629,7 +628,8 @@ export function crankset(part, M, { crank = 0.17, armX = ARM_X, wide = 0, bolts 
     }
   });
   const sx = n > 1 ? ringX(1) : ringX(0) - 0.003;
-  if (direct) discX(g, cnc ? M(STEEL) : alloy, 0.026, 0.008, sx + 0.004, 0, 0, 16);   // direct mount: the ring bolts to a lockring, no spider
+  if (direct && own?.star) { const o = new THREE.Group(); own.star(o, { part, M, x: ringX(0) - 0.0014, r: rings[0] * TOOTH - 0.0185, from: -armX + 0.006, arms }); g.add(o); }
+  else if (direct) discX(g, cnc ? M(STEEL) : alloy, 0.026, 0.008, sx + 0.004, 0, 0, 16);   // direct mount: the ring bolts to a lockring, no spider
   else {
     if (st.arm !== 'cook') {                     // the spider, cast in one with the right arm: broad arms tapering out
       const broad = st.arm === 'xtr' || st.arm === 'hollow4', wr = broad ? 0.011 : 0.0095, wt = broad ? 0.0075 : 0.0068, r0 = Math.min(0.021, outer * 0.62);
@@ -2585,7 +2585,7 @@ export function lamp(part, M) {
     leds([[-0.0065, y + 0.005], [0.0065, y + 0.005], [0, y - 0.0075]], 0.0062, 0.0235);
     round(g, dark, [[-0.0325, 0], [-0.0325, 0.006], [-0.03, 0.007]], 0, y - 0.006, 14);                 // the port in its back
     mount(0.027, -0.003, steel, 0.013); front = [0, y, 0.027];
-  } else if (part.style === 'band' || part.style === 'stick' || part.style === 'spot') {   // worn on the head
+  } else if (part.style === 'band' || part.style === 'stick' || part.style === 'spot' || part.style === 'porch' || part.style === 'moon') {   // worn on the head
     const elastic = M(0x2a2a2e);
     // the strap, level round the rider's cap (its middle 11.5 cm back from the lamp)
     turned(g, elastic, [[-0.01, 0.114], [-0.01, 0.1168], [0.01, 0.1168], [0.01, 0.114], [-0.01, 0.114]], [0, 0, -0.115], 36, [0, 0, Math.PI / 2]);
@@ -2598,6 +2598,20 @@ export function lamp(part, M) {
       round(g, M(0xd23a2e), [[-0.0635, 0], [-0.0635, 0.006], [-0.061, 0.007]], 0, y, 14);              // the red button on its tail
       loft(g, elastic, [[v(0, 0.0, -0.006), 0.02, 0.03], [v(0, 0.012, -0.012), 0.014, 0.03]], v(1, 0, 0), 4, 12);
       front = [0, y, 0.034];
+    } else if (part.style === 'porch') {     // a round frosted glass in a brass rim, like the light by a door
+      loft(g, elastic, [[v(0, 0, -0.003), 0.052, 0.03], [v(0, 0, 0.004), 0.048, 0.03]], v(1, 0, 0), 3.2, 20);
+      round(g, c, [[0.003, 0], [0.003, 0.0195], [0.0055, 0.0222], [0.0165, 0.0228], [0.018, 0.022]], 0, 0, 32);
+      round(g, M(0xb98d3e), [[0.0165, 0.0218], [0.0168, 0.0238], [0.0196, 0.0242], [0.0212, 0.023], [0.0212, 0.0206]], 0, 0, 32);
+      round(glass, lens, [[0.0195, 0.0208], [0.0222, 0.0192], [0.0246, 0.0138], [0.0258, 0.0068], [0.0262, 0]], 0, 0, 30);
+      rod(g, dark, 0.0034, v(0, 0.021, 0.0105), v(0, 0.0246, 0.0105), 12); front = [0, 0, 0.029];
+    } else if (part.style === 'moon') {      // one big polished dish with the lamp deep in it, finned behind
+      loft(g, elastic, [[v(0, 0, -0.003), 0.056, 0.032], [v(0, 0, 0.004), 0.05, 0.032]], v(1, 0, 0), 3.2, 20);
+      round(g, dark, [[0.003, 0], [0.003, 0.0205], [0.0205, 0.0215]], 0, 0, 32);
+      for (const z of [0.0055, 0.0095, 0.0135]) round(g, c, [[z - 0.0011, 0.019], [z - 0.0011, 0.0246], [z + 0.0011, 0.0246], [z + 0.0011, 0.019]], 0, 0, 32);
+      round(g, c, [[0.0165, 0.019], [0.0165, 0.0252], [0.0178, 0.0262], [0.0252, 0.0262], [0.0264, 0.0252], [0.0264, 0.0236]], 0, 0, 36);
+      round(g, M(0xd9dde2), [[0.0262, 0.0238], [0.0238, 0.0196], [0.0214, 0.0138], [0.02, 0.0074]], 0, 0, 32);
+      round(glass, lens, [[0.0198, 0.0078], [0.0216, 0.0068], [0.0228, 0.004], [0.0232, 0]], 0, 0, 20);
+      rod(g, dark, 0.0038, v(0.0, 0.0205, 0.0095), v(0, 0.0262, 0.0095), 12); front = [0, 0, 0.029];
     } else {
       const spot = part.style === 'spot', w = spot ? 0.058 : 0.056, h = spot ? 0.036 : 0.034;
       loft(g, elastic, [[v(0, 0, -0.003), w * 0.92, h * 0.86], [v(0, 0, 0.004), w * 0.9, h * 0.84]], v(1, 0, 0), 3.2, 20);                              // the plate against the forehead
@@ -2695,44 +2709,49 @@ export function skewer(part, M, { half = 0.05, dir = v(0, 1, -0.4) } = {}) {
 // A bell on the bar: origin on the bar's axis, the bar along x, up +y, forward +z. Crane's domes sit on a stalk above the
 // bar with a little striker; a Spurcycle is a short knurled cylinder; a Knog Oi is a ring round the bar.
 export function bell(part, M) {
-  const g = new THREE.Group(), m = M(part.color ?? SILVER), dark = M(BLACK), steel = M(STEEL);
+  const g = new THREE.Group(), m = M(part.color ?? SILVER), dark = M(BLACK), steel = M(STEEL), lathe = (pts, mat, y, n = 30) => put(g, new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(...p)), FINE ? n : 14), mat, [0, y, 0]);
   if (part.style === 'ring') {
     hoopX(g, m, 0.0175, 0.0042, [0, 0, 0], 28);
     box(g, dark, [0.006, 0.004, 0.012], [0, 0.013, 0.006]);
     box(g, steel, [0.003, 0.012, 0.003], [0.004, 0.02, 0.012], [0.4, 0, 0]);
     return bake(g);
   }
-  hoopX(g, dark, 0.0128, 0.0024, [0, 0, 0], 14);                         // the clamp band
-  box(g, dark, [0.008, 0.012, 0.008], [0, 0.014, 0]);                   // the stalk
+  // The clamp: a band round the bar, its two ears and their screw underneath, a post up to the bell.
+  turned(g, dark, [[-0.0042, 0.0118], [-0.0042, 0.0142], [0.0042, 0.0142], [0.0042, 0.0118]], [0, 0, 0], many(18));
+  for (const z of [-1, 1]) box(g, dark, [0.0078, 0.0085, 0.0024], [0, -0.0172, z * 0.0028]);
+  rod(g, steel, 0.0018, v(0, -0.0178, -0.0062), v(0, -0.0178, 0.0062), 8);
+  put(g, new THREE.CylinderGeometry(0.0034, 0.0046, 0.012, 12), dark, [0, 0.018, 0]);
+  // The striker: a sprung wire from under the bell, out past its rim (reach) and up to a small hammer that stands just off it. high: where on the bell it hits.
+  const striker = (reach, high, hammer = steel) => {
+    const a = 0.62, c = Math.cos(a), q = Math.sin(a), P = (r, y) => v(q * r, y, c * r);
+    put(g, new THREE.TubeGeometry(new THREE.CatmullRomCurve3([P(0.004, 0.0178), P(reach * 0.6, 0.0172), P(reach + 0.0015, 0.0174), P(reach + 0.0046, high - 0.004), P(reach + 0.0046, high)]), FINE ? 14 : 6, 0.0011, FINE ? 7 : 4), steel);
+    ball(g, hammer, 0.0031, [q * (reach + 0.004), high, c * (reach + 0.004)], 10);
+  };
   const own = houseOf(part);
-  if (own?.bell) { own.bell(g, { M, part, m }); return bake(g); }
-  if (part.style === 'spur') {
-    put(g, new THREE.CylinderGeometry(0.0125, 0.0125, 0.02, 18), m, [0, 0.032, 0]);
-    put(g, new THREE.CylinderGeometry(0.0128, 0.0128, 0.004, 18), steel, [0, 0.043, 0]);
-    box(g, m, [0.004, 0.003, 0.016], [0.009, 0.026, 0.012], [0, 0.5, 0]);  // the striker
+  if (own?.bell) { striker(0.0265, 0.0232); own.bell(g, { M, part, m }); return bake(g); }
+  if (part.style === 'spur') {                // a small turned pot, open below, on a flat foot
+    lathe([[0.0124, 0], [0.0132, 0.0006], [0.0134, 0.0022], [0.0128, 0.0032], [0.0128, 0.0142], [0.0122, 0.0166], [0.0106, 0.0182], [0.0038, 0.0188], [0.0036, 0.0196], [0, 0.0198]], m, 0.0235);
+    lathe([[0, 0], [0.0098, 0], [0.0104, 0.0008], [0.0104, 0.0022], [0, 0.0026]], steel, 0.0198);
+    put(g, new THREE.CylinderGeometry(0.0026, 0.0026, 0.0014, 6), dark, [0, 0.0438, 0]);
+    striker(0.0128, 0.028);
     return bake(g);
   }
-  if (part.style === 'bowl') {                // a singing bowl on a cushion, open side up, and a little wooden striker on a spring
-    turned(g, M(0x7a2c33), [[0.019, 0], [0.019, 0.011], [0.0215, 0.013], [0.0245, 0.011], [0.0255, 0]], [0, 0, 0], many(20), [0, 0, Math.PI / 2]);
-    put(g, new THREE.LatheGeometry([[0, 0], [0.013, 0.0005], [0.0215, 0.006], [0.0255, 0.0145], [0.0262, 0.0225], [0.0272, 0.0245], [0.0262, 0.0255], [0.0246, 0.0235], [0.0238, 0.0145], [0.0196, 0.0072], [0, 0.003]].map(p => new THREE.Vector2(...p)), many(28)), m, [0, 0.0245, 0]);
-    rod(g, steel, 0.0011, v(0, 0.016, 0.017), v(0, 0.036, 0.0335), 6); rod(g, M(0x8a5a34), 0.0036, v(0, 0.033, 0.031), v(0, 0.045, 0.0338), 10);
+  if (part.style === 'deep') {                // tall and narrow-shouldered, flaring to a thick lip, as a temple's is: it rings low and long
+    lathe([[0.0246, 0], [0.0262, 0.0006], [0.0268, 0.0022], [0.0254, 0.0042], [0.0234, 0.0066], [0.0222, 0.0074], [0.0222, 0.0084], [0.0213, 0.0092], [0.0205, 0.0146], [0.0196, 0.0202], [0.0184, 0.0212], [0.0182, 0.0222], [0.016, 0.026], [0.0116, 0.029], [0.0056, 0.0304], [0.0036, 0.0312], [0, 0.0314]], m, 0.0215, 34);
+    put(g, new THREE.CylinderGeometry(0.0032, 0.0036, 0.0034, 6), steel, [0, 0.0544, 0]);
+    striker(0.0268, 0.0246, M(0x7a4a2a));
     return bake(g);
   }
-  if (part.style === 'big') {                 // the ding-dong: twice across, a pressed star on the lid, a thumb lever out of its side
-    const R = 0.03;
-    put(g, new THREE.LatheGeometry([[R, 0], [R * 1.02, 0.0015], [R * 0.98, 0.003], [R * 0.97, 0.013], [R * 0.86, 0.0195], [R * 0.6, 0.0235], [R * 0.3, 0.0252], [0, 0.0256]].map(p => new THREE.Vector2(...p)), many(30)), m, [0, 0.026, 0]);
-    turned(g, steel, [[0.017, 0], [0.017, R * 0.9], [0.0255, R * 0.92], [0.0258, 0]], [0, 0, 0], many(24), [0, 0, Math.PI / 2]);
-    for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; ball(g, m, 0.0022, [Math.cos(a) * R * 0.52, 0.0498, Math.sin(a) * R * 0.52], 8); }
-    ball(g, m, 0.0045, [0, 0.0515, 0], 12); bar(g, steel, 0.0085, 0.0022, v(0.01, 0.0215, 0.026), v(0.02, 0.0215, 0.046), v(0, 1, 0)); ball(g, steel, 0.0052, [0.0205, 0.0215, 0.047], 10).scale.set(1, 0.35, 1);
+  if (part.style === 'big') {                 // the ding-dong: twice across, two pressed rings on the lid, a knurled base with a thumb lever out of its side
+    lathe([[0.0288, 0], [0.0304, 0.0006], [0.0306, 0.0022], [0.0296, 0.0034], [0.0294, 0.0066], [0.0278, 0.0122], [0.024, 0.0172], [0.0196, 0.0202], [0.0186, 0.0201], [0.0176, 0.0212], [0.0118, 0.0232], [0.0108, 0.0229], [0.0098, 0.0238], [0, 0.0246]], m, 0.0295, 40);
+    lathe([[0, 0], [0.0232, 0], [0.025, 0.0012], [0.0254, 0.0066], [0.0246, 0.008], [0, 0.008]], steel, 0.0205, 34);
+    put(g, new THREE.CylinderGeometry(0.0046, 0.0052, 0.0022, 16), m, [0, 0.0548, 0]); ball(g, m, 0.0034, [0, 0.0558, 0], 12);
+    loft(g, steel, [[v(0.012, 0.0246, 0.02), 0.0074, 0.0024], [v(0.0165, 0.0246, 0.031), 0.0062, 0.0022], [v(0.0205, 0.0238, 0.041), 0.0104, 0.0024], [v(0.0222, 0.023, 0.046), 0.0088, 0.0022]], v(1, 0, 0), 2.4, 12);
     return bake(g);
   }
-  const dome = new THREE.SphereGeometry(0.026, 22, 10, 0, Math.PI * 2, 0, Math.PI / 2);
-  dome.scale(1, 0.62, 1);
-  put(g, dome, m, [0, 0.02, 0]);
-  put(g, new THREE.TorusGeometry(0.026, 0.0015, 5, 24), m, [0, 0.02, 0], [Math.PI / 2, 0, 0]);   // the rolled rim
-  ball(g, m, 0.004, [0, 0.0375, 0], 8);                                  // the nut on top
-  box(g, steel, [0.004, 0.003, 0.028], [0.012, 0.017, 0.014], [0, -0.6, 0]);   // the striker lever
-  ball(g, dark, 0.003, [0.024, 0.017, 0.024], 6);
+  lathe([[0.0252, 0], [0.0268, 0.0004], [0.0272, 0.0016], [0.0262, 0.0026], [0.0256, 0.0042], [0.0238, 0.0086], [0.0204, 0.0124], [0.0156, 0.0151], [0.0098, 0.0166], [0.0044, 0.0172], [0, 0.0173]], m, 0.0205, 34);     // spun, with a rolled lip
+  put(g, new THREE.CylinderGeometry(0.0046, 0.005, 0.0012, 16), steel, [0, 0.0382, 0]); ball(g, m, 0.0034, [0, 0.0392, 0], 12);        // the washer and the nut
+  striker(0.027, 0.0232);
   return bake(g);
 }
 
@@ -2761,13 +2780,15 @@ export function tailLight(part, M, { on = 'post', dir = v(0, 1, 0) } = {}) {
     box(glass, lens, [0.074, 0.0045, 0.004], [0, 0.0045, -0.0168]);
     for (const x of [-1, 1]) box(g, M(0x5f0f10), [0.03, 0.0008, 0.0008], [x * 0.018, -0.006, -0.0163]);
   } else if (part.style === 'jewel') {       // a round glass cherry in a chrome cup
-    back(g, body, [[0.014, 0], [0.013, 0.006], [0.006, 0.0135], [-0.003, 0.0172], [-0.0085, 0.0185], [-0.0105, 0.0196], [-0.0125, 0.0192], [-0.013, 0.0172]], 0, 0, 26);
-    back(glass, lens, [[-0.0115, 0.0172], [-0.0165, 0.0166], [-0.0225, 0.0138], [-0.027, 0.0092], [-0.0295, 0.0042], [-0.03, 0]], 0, 0, 24);
-    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; ball(g, body, 0.0016, [Math.cos(a) * 0.0188, Math.sin(a) * 0.0188, -0.0122], 6); }
-  } else if (part.style === 'kite') {        // a flat kite, the lens let into it in the same shape
-    const kite = (k, d, z, m, to) => { const s = new THREE.Shape([[0, 0.031], [0.021, 0.009], [0, -0.036], [-0.021, 0.009]].map(([x, y]) => new THREE.Vector2(x * k, y * k))), q = new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: true, bevelThickness: 0.0014, bevelSize: 0.0014, bevelSegments: 1 }); q.translate(0, 0, z - d); return put(to, q, m); };
-    kite(1, 0.01, 0.001, body, g); kite(0.83, 0.0012, -0.0098, M(part.accent ?? 0xe8562a), g); kite(0.72, 0.0028, -0.0108, lens, glass);
-    box(glass, lens, [0.0016, 0.044, 0.0012], [0, -0.0015, -0.0154]); box(glass, lens, [0.0275, 0.0016, 0.0012], [0, 0.0065, -0.0154]);
+    back(g, body, [[0.013, 0], [0.0122, 0.0058], [0.0078, 0.0118], [0.0008, 0.0158], [-0.0052, 0.0174], [-0.0058, 0.0188], [-0.0082, 0.0194], [-0.0094, 0.0188], [-0.0096, 0.0166]], 0, 0, 32);
+    back(glass, lens, [[-0.0086, 0.0168], [-0.0112, 0.0164], [-0.0138, 0.0148], [-0.0136, 0.0132], [-0.016, 0.0118], [-0.0158, 0.0096], [-0.0178, 0.0078], [-0.0176, 0.0058], [-0.0192, 0.0036], [-0.0196, 0]], 0, 0, 32);     // ribbed in rings, as old glass is
+  } else if (part.style === 'kite') {        // a slim bar cut to a point at both ends, a ridge down its glass
+    const kite = (x, y, a, b, m, to, bev) => { const q = new THREE.Shape([[0, y], [x, y - x * 1.7], [x, x * 1.7 - y], [0, -y], [-x, x * 1.7 - y], [-x, y - x * 1.7]].map(p => new THREE.Vector2(...p))), o = new THREE.ExtrudeGeometry(q, { depth: b - a - 2 * bev, bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelOffset: -bev, bevelSegments: 1 }); o.translate(0, 0, a + bev); return put(to, o, m); };
+    kite(0.0112, 0.0385, -0.0085, 0.002, body, g, 0.0028); kite(0.0088, 0.0345, -0.0092, -0.004, M(part.accent ?? 0xe8562a), g, 0.0006); kite(0.0076, 0.0325, -0.0132, -0.006, lens, glass, 0.0034);
+  } else if (part.style === 'dusk') {        // low and long, all lens, in a thin metal rim
+    slab(g, body, 0.088, 0.0265, 0.003, -0.0085, 0.99, 2.6);
+    slab(glass, lens, 0.0835, 0.0222, -0.0075, -0.0152, 0.9, 2.6);
+    for (const y of [-0.0046, 0, 0.0046]) box(glass, lens, [0.07 - Math.abs(y) * 2.2, 0.0014, 0.0016], [0, y, -0.0152]);
   } else if (part.style === 'bullet') {      // Soubitez's: a chromed bullet with a red glass
     back(g, body, [[0.018, 0], [0.0165, 0.006], [0.008, 0.0125], [-0.004, 0.0155], [-0.01, 0.0162], [-0.0115, 0.0172], [-0.014, 0.0172], [-0.0145, 0.016]], 0, 0, 24);
     back(glass, lens, [[-0.012, 0.0158], [-0.018, 0.015], [-0.0235, 0.0105], [-0.026, 0.0045], [-0.0265, 0]], 0, 0, 24);

@@ -29,6 +29,12 @@ their own (the last entry) are in the game for everybody.
     drilled parts on it, anybody's, whistles from about 18 mph (`whistle` in tune.js, `flute` in sound.js; eight parts whistle faintly).
   - **Kitewright** (Clearanceville, 2014): flat facets, one broad chamfer, kite-shaped windows and one bright color down inside them, in seven colorways. Meant as the one new thing on an old silver bike.
   - **Swann & Spooner** (Kilbrae, 1861 to 1958): old silver. Slim waists that swell at the end, a goose-necked stem, a fine beaded edge. Heavier than anything near it, and heirlooms.
+  - **Drawn again** (Finn, 2026-12-28, of the first drawings: "Swan and Spooner looks pretty good. Those pedals need some work. Kite right is okay. Pedals need work too. Cranks don't look that good, but they're starting to", and of the lights and
+    bells "okay, getting there"; also "Z-posts are pretty cool. Thumb shifters are nice", "the trailers might be overkill": add no more trailers).
+    The wire-hoop pedal is gone: `swann-toast-rack-pedals` keeps its id but is now the Fish Knife, a bear trap: Finn, 18:35Z, of a plainer sawn cage, "should look like bear trap mks pedals somewhat". Kitewright's is a thin braced frame. A crank whose ring stays on it has a `star` (houses.js), the arms
+    from the boss to the ring, where the ring used to float behind a bare arm. Arms are one outline with flutes or a pocket sunk in it: a pocket's half width plus the bevel must stay inside the arm's half width less the bevel, or the face closes over it.
+    Every bell has a proper clamp and a sprung striker; the Long Note was a singing bowl and is a deep brass bell. The two made-up headlamps have shapes of their own (`porch`, `moon`), and so have the tail lights. Finn, 18:35Z, of Mostly Air's cranks: "the holes in the crank arms are too much, just make the arms fluted". So their arms have two flutes and
+    **no holes**; their rings are still drilled.
   - **One language a maker, the same on every part**, so it can be named from across the room. Every shape is made up; no part is a copy of a real one.
   - **No joke shapes** (Finn, 2026-12-28, of the first new frames: "the gimmicky ones are bad"). A fourth maker, bronze cast from twigs with leaves on, was drawn and left out for it, and so were a stem with eyes and a pedal with a loop
     to carry it by. A part has to look as if somebody could have made and sold it.
