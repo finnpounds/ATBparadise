@@ -401,7 +401,7 @@ export function createDama(scene, { sound, colour = 0xc23a3a, arm, hand, rand, m
       const events = k.step(go, i);
       for (const e of events) {
         kenEvent(e, k, S);
-        if (e.type === 'land') { const st = KD.STATES[k.state], spot = st.spot ?? st.pose; if (spot === 'spike' || spot === 'airplane') sound?.tock(); else sound?.clack({ big: 0.85, small: 1.25, base: 1 }[spot] ?? 1.05); S.pause = 0.06; }
+        if (e.type === 'land') { const st = KD.STATES[k.state], spot = st.spot ?? st.pose; if (['spike', 'sspike', 'airplane'].includes(spot)) sound?.tock(); else sound?.clack({ big: 0.85, small: 1.25, base: 1 }[spot] ?? 1.05); S.pause = 0.06; }
         else if (e.type === 'tap') sound?.clack(1.4); else if (e.type === 'swap') sound?.tock();
         else if (e.type === 'miss') { sound?.bonk(); S.shake = 0.25; }
       }

@@ -1,6 +1,7 @@
 // Chapter 1 of Standing Water: Eight holes. April, first day on the road crew, in somebody else's jacket. What is in the holes is October, and you are not in it.
 // Words: Claude's (docs/water-story.md).
 import * as T from './things.js';
+import { feel } from './feel.js';
 import { water, YOU, NOT_YET, SOMEBODY, DEE, WALT, BEA, BIKE } from './kit.js';
 import { pin, BONE } from '../second/statues.js';
 
@@ -50,10 +51,10 @@ export function steps(D) {
       const d = Math.hypot(b.x - P.one.x, b.z - P.one.z);
       if (!gone && d < 34) { gone = true; C.hold = false; C.g.visible = true; C.go(lane.slice(lane.findIndex(a => Math.hypot(a[0] - P.one.x, a[1] - P.one.z) < 32)), { v: 10 }); C.v = 10; sound.bell?.(); }
       if (gone && !wet && Math.hypot(C.x - P.one.x, C.z - P.one.z) < 1.2) { wet = true; const dx = b.x - P.one.x, dz = b.z - P.one.z, l = Math.hypot(dx, dz) || 1; Q.sheet(V(P.one.x, height(P.one.x, P.one.z), P.one.z), { x: dx / l, z: dz / l }, 260, clamp(l * 1.1, 6, 11)); t = 0.34; }
-      if (t > 0 && (t -= dt) <= 0) { Q.wash(1, 0.9); C.g.visible = false; S.say('Somebody: You’ll dry!', 2.4); }
+      if (t > 0 && (t -= dt) <= 0) { Q.wash(1, 0.9); C.g.visible = false; S.say('Somebody: Sorry! You’ll dry off!', 2.4); }
     } });
     // Whoever rode so slowly that nobody had come yet waits for it here.
-    while (!wet || t > 0) { const dt = yield; D.ride(dt, { still: true }); D.chase(dt); if (!gone) { gone = true; C.hold = false; C.g.visible = true; C.go(lane.slice(12), { v: 10 }); C.v = 10; } if (!wet && Math.hypot(C.x - P.one.x, C.z - P.one.z) < 1.2) { wet = true; Q.sheet(V(P.one.x, height(P.one.x, P.one.z), P.one.z), { x: -0.95, z: 0.2 }, 260, 7); t = 0.34; } if (t > 0 && (t -= dt) <= 0) { Q.wash(1, 0.9); C.g.visible = false; S.say('Somebody: You’ll dry!', 2.4); } }
+    while (!wet || t > 0) { const dt = yield; D.ride(dt, { still: true }); D.chase(dt); if (!gone) { gone = true; C.hold = false; C.g.visible = true; C.go(lane.slice(12), { v: 10 }); C.v = 10; } if (!wet && Math.hypot(C.x - P.one.x, C.z - P.one.z) < 1.2) { wet = true; Q.sheet(V(P.one.x, height(P.one.x, P.one.z), P.one.z), { x: -0.95, z: 0.2 }, 260, 7); t = 0.34; } if (t > 0 && (t -= dt) <= 0) { Q.wash(1, 0.9); C.g.visible = false; S.say('Somebody: Sorry! You’ll dry off!', 2.4); } }
     D.hush(); void h; yield* S.wait(2); yield* lines('Somebody in a yellow jacket.'); yield* gail('You’ve got the yellow jacket.'); yield* lines('I know.', 0.5); yield* S.fade(1, 0.7); Q.quiet();
   }
 
@@ -124,6 +125,9 @@ export function steps(D) {
     F.see(V(P.three.x, height(P.three.x, P.three.z), P.three.z)); yield* S.line('Dee: Yours is drying up.'); F.see(E.at); yield* lines('Dee: Go down from the top. Wet, it takes you home.', 0.6); yield* S.fade(1, 0.9);
   }
 
+  // ---- Back down to the road, and what the brakes and the gears do, before the hill is asked of them. ----
+  function* feel1() { set({ hour: 15.8, side: 'there' }); yield* feel(D, Q); }
+
   // ---- From the top of the hill to Walt's hole, and the year changing under you. ----
   function* down() {
     set({ hour: 16.6, side: 'there' }); Q.wet(true); const way = D.spread(P.down.route), last = P.two, list = P.holes.map(hole), two = hole(last), { walt: w } = porch(); let n = 0, over = false, missed = false, spare = null; const s = Math.sin(last.heading), c = Math.cos(last.heading);
@@ -148,5 +152,5 @@ export function steps(D) {
     S.wide(true); const from = off(W0, 7.5, 3.2, 1.7), to = off(W0, 9.5, 4.2, 2.6), aim = off(W0, 0.6, -0.1, 0.55); D.near(false); E.shut = true; yield; const you = D.folk(YOU, e.x, e.z, W0.face + PI); you.see(V(last.x, y, last.z)); Q.on(you, { here: true }); yield* S.shot([from, aim, 40], [to, aim, 38], 6.5); yield* S.fade(1, 1.4); void lerp;
   }
 
-  return [{ id: 'shed', run: shed }, { id: 'splash', run: splash }, { id: 'fill', run: fill }, { id: 'walt', run: walt }, { id: 'three', run: three }, { id: 'dee', run: dee }, { id: 'down', run: down }];
+  return [{ id: 'shed', run: shed }, { id: 'splash', run: splash }, { id: 'fill', run: fill }, { id: 'walt', run: walt }, { id: 'three', run: three }, { id: 'dee', run: dee }, { id: 'feel', run: feel1 }, { id: 'down', run: down }];
 }

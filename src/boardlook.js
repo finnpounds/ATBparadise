@@ -70,11 +70,13 @@ export function buildBoard(kind = 'downhill', setup = null) {
     plate.position.y = -0.01;
     const swing = new THREE.Group();
     hanger.position.y = -drop + 0.013; swing.add(hanger);
-    for (const side of [1, -1]) { const wh = new THREE.Mesh(wheelGeo, thane); wh.position.set(side * L.track, -drop, 0); wh.castShadow = true; swing.add(wh); }
+    for (const side of [1, -1]) { const wh = new THREE.Mesh(wheelGeo, thane); wh.position.set(side * L.track, -drop, 0); wh.castShadow = true; wh.userData.side = side; swing.add(wh); }
     t.add(plate, swing); g.add(t); trucks.push(swing);
   }
   if (L.thane) thane.color.setHex(L.thane);
-  g.userData = { trucks, thane, kind, look: L };
+  // k 0 to 1: the wheels turned flat to the ground and shining, for a hoverboard (skating.js).
+  const hover = k => { for (const t of trucks) for (const w of t.children) if (w.userData.side) w.rotation.z = w.userData.side * k * Math.PI / 2; thane.emissive.setHex(0x59d8ff).multiplyScalar(k); };
+  g.userData = { trucks, thane, kind, look: L, hover };
   return g;
 }
 export const WHEEL_COLOR = { freeride: 0xf2e8d0, race: 0xe2553a, cruiser: 0xe9a23b, park: 0xf4f4f0 };       // cream, and a red: no maker's colours

@@ -1,0 +1,141 @@
+// A small skill tree for each thing you use (Finn, 2026-12-28: "skill trees for individual items"; "with enough horse progression you should
+// unlock like a flaming steed"; "disc you should unlock teleport (maybe not after a ton of play)"). Rules only: thingview.js draws them, as a
+// second page of the skill tree screen. The apple tree (skills.js) teaches and locks nothing; these are where something magic is unlocked.
+//
+// A tree is plain data, twelve skills at most: { id, name, icon, color, magic, skills: [{ id, name, say, needs, got, gives, unit }] }.
+//   needs: the skills under it, which must be lit first. got(state): [have, need], read off the save, so what you have done already counts.
+//   gives: what it unlocks, in a few words; most only lead on. magic: the id of the one at the top. unit: said after the numbers.
+//   own: the thing itself says when this one is unlocked, so no card here. flick: it can be switched off on the tree's page.
+//   skips: it skips distance or time, so it is off while a side job wants you to go there (hold('skips')).
+// Earned by doing it, never bought. In Explore every tree is there. In Story mode each is shut till the story opens it (openTree); the other
+// told stories have none. Anything magic asks uses() before it does anything, and nothing else.
+import { FT } from './units.js';
+import { SECOND, BARE } from './maps.js';
+import { DISCS } from './gear.js';
+import { TREE as STEEDS } from './horsetree.js';
+
+const feet = m => Math.floor(m * FT + 0.5);
+const times = (s, id) => s.skills?.n?.[id] ?? 0;                          // how often the apple tree has counted something done (skills.js)
+const longest = s => feet(Math.max(0, ...Object.entries(s.fieldBest ?? {}).filter(([id]) => DISCS[id]).map(([, m]) => +m || 0), times(s, 'back') ? 45.7 : 0));
+
+const DISC = { id: 'disc', name: 'Disc', icon: '🥏', color: '#a78bfa', magic: 'steer', skills: [
+  { id: 'throw', name: 'A good throw', say: 'Throw a disc 100 ft', needs: [], got: s => [longest(s), 100], unit: 'ft' },
+  { id: 'putt', name: 'Chains', say: 'Sink a putt from 30 ft or more, on any course', needs: ['throw'], got: s => [times(s, 'putt'), 1] },
+  { id: 'warp', name: 'Teleport', say: 'Throw a disc 150 ft', needs: ['throw'], skips: 1, got: s => [longest(s), 150], unit: 'ft', gives: 'Throw it, and you are where it stops', how: (p, t) => `On foot with a disc in hand, ${p ? 'R1' : t ? 'Can' : 'X'} switches it on` },
+  { id: 'fore', name: 'Forehand', say: 'Throw a forehand 120 ft, on any course', needs: ['throw'], got: s => [times(s, 'fore'), 1] },
+  { id: 'round', name: 'A whole round', say: 'Play a disc golf course from the first hole to the last', needs: ['putt'], got: s => [s.discBest || Object.values(s.discCourses ?? {}).some(c => c?.discBest) ? 1 : 0, 1] },
+  { id: 'long', name: 'All the way', say: 'Throw a disc 300 ft. A driver helps, and so does a hill', needs: ['fore'], got: s => [longest(s), 300], unit: 'ft' },
+  { id: 'steer', name: 'Steer it in the air', say: 'Light the three under it', needs: ['round', 'warp', 'long'], got: () => [1, 1], gives: 'On teleport, the stick bends the disc as it flies, with you behind it', how: p => `Left and right to turn it, ${p ? 'up and down' : 'W and S'} to climb and dive` } ] };
+
+// The bike's (Finn, 2026-12-28: "some for the bike as well"; "skill tree for bike as well"). What it unlocks is in bikemagic.js; how many feet and mph is a guess.
+const best = (s, k) => s.records?.[k] ?? 0, did = (s, ...ids) => ids.some(id => s.trickList?.[id]) ? 1 : 0, MILE = 1609.34;
+const BIKE = { id: 'bike', name: 'Bike', icon: '🚲', color: '#e0722e', magic: 'light', skills: [
+  { id: 'ride', name: 'First mile', say: 'Ride a mile', needs: [], got: s => [Math.floor((s.odo ?? 0) / MILE * 10) / 10, 1] },
+  { id: 'air', name: 'Off the ground', say: 'Get 0.9 seconds of air', needs: ['ride'], got: s => [best(s, 'air') >= 0.9 ? 1 : 0, 1] },
+  { id: 'bloom', name: 'Flowers', say: 'Ride 3 miles in all', needs: ['ride'], got: s => [Math.floor((s.odo ?? 0) / MILE * 10) / 10, 3], unit: 'miles', flick: 1, gives: 'Flowers come up behind your wheels', how: () => 'Look back' },
+  { id: 'wheelie', name: 'Wheelie', say: 'Hold a wheelie for 80 ft', needs: ['ride'], got: s => [feet(best(s, 'wheelie')), 80], unit: 'ft' },
+  { id: 'hop2', name: 'Second hop', say: 'Get 1.4 seconds of air', needs: ['air'], got: s => [best(s, 'air') >= 1.4 ? 1 : 0, 1], flick: 1, gives: 'Hop again while you’re in the air', how: (p, t) => `${p ? '◯' : t ? 'Hop' : 'Space'} once more, well off the ground` },
+  { id: 'fast', name: '25 mph', say: 'Ride 25 mph', needs: ['bloom'], got: s => [Math.floor(best(s, 'speed') / 1.60934), 25], unit: 'mph' },
+  { id: 'manual', name: 'Manual', say: 'Hold a manual for 50 ft', needs: ['wheelie'], got: s => [feet(best(s, 'manual')), 50], unit: 'ft' },
+  { id: 'flip', name: 'Upside down', say: 'Land a backflip or a front flip', needs: ['hop2'], got: s => [did(s, 'backflip', 'frontflip', 'doubleback', 'doublefront'), 1] },
+  { id: 'skim', name: 'Across water', say: 'Ride 35 mph', needs: ['fast'], got: s => [Math.floor(best(s, 'speed') / 1.60934), 35], unit: 'mph', flick: 1, skips: 1, gives: 'Over 13 mph, water holds you up', how: () => 'Ride at a lake and don’t slow down' },
+  { id: 'line', name: 'A line of five', say: 'Five tricks in a row with no foot down', needs: ['manual'], got: s => [s.trickLine ?? 0, 5], unit: 'tricks' },
+  { id: 'light', name: 'Ride on light', say: 'Light the three under it', needs: ['flip', 'skim', 'line'], got: () => [1, 1], flick: 1, gives: 'The second hop lays a road of light under you for 3 seconds', how: (p, t) => `Keep ${p ? '◯' : t ? 'Hop' : 'Space'} held on the second hop` } ] };
+
+// The horse's is its own file's (horsetree.js), and so is what it unlocks.
+const HORSE = { ...STEEDS, icon: '🐎', color: '#f0752e', skills: STEEDS.skills.map(q => ({ ...q, say: q.say.replace(/\.$/, ''), ...(q.id === 'water' && { skips: 1 }) })) };
+
+// The skateboards' (Finn, 2026-12-28: "I love hoverboard"), so it comes in the middle and not at the end. What a board does more is in skating.js; how many of each is a guess.
+const deck = (s, k) => s.skate?.[k] ?? 0, mph = v => Math.floor(v * 2.23694 + 0.05);
+const BOARD = { id: 'board', name: 'Board', icon: '🛹', color: '#3ba7c9', magic: 'boost', skills: [
+  { id: 'roll', name: 'Rolling', say: 'Get on a skateboard and reach 10 mph', needs: [], got: s => [mph(deck(s, 'top')), 10], unit: 'mph' },
+  { id: 'pop', name: 'Five tricks', say: 'Land five ollies, flips or shuvits', needs: ['roll'], got: s => [deck(s, 'tricks'), 5] },
+  { id: 'slide', name: 'Five slides', say: 'Slide it sideways five times', needs: ['roll'], got: s => [deck(s, 'slides'), 5] },
+  { id: 'fast', name: '20 mph', say: 'Reach 20 mph on a board', needs: ['roll'], got: s => [mph(deck(s, 'top')), 20], unit: 'mph' },
+  { id: 'hover', name: 'Hoverboard', say: 'Light the three under it', needs: ['pop', 'slide', 'fast'], got: () => [1, 1], flick: 1, skips: 1, gives: 'Your board leaves the ground: over grass, dirt, sand and water', how: () => 'Any of your boards does it, anywhere. Switch it off here for wheels' },
+  { id: 'grind', name: 'Ten grinds', say: 'Slide ten rails or ledges', needs: ['hover'], got: s => [deck(s, 'grinds'), 10] },
+  { id: 'more', name: 'Forty tricks', say: 'Land 40 of them, all told', needs: ['hover'], got: s => [deck(s, 'tricks'), 40] },
+  { id: 'faster', name: '35 mph', say: 'Reach 35 mph on a board', needs: ['hover'], got: s => [mph(deck(s, 'top')), 35], unit: 'mph' },
+  { id: 'boost', name: 'It flies', say: 'Light the three under it', needs: ['grind', 'more', 'faster'], got: () => [1, 1], flick: 1, gives: 'Hovering, a held push goes on pushing, uphill too, with every color behind you', how: (p, t) => `Hold ${p ? '✕' : t ? 'Push' : 'Space'}` } ] };
+
+export const TREES = [BIKE, BOARD, DISC, HORSE];
+export const treeOf = id => TREES.find(t => t.id === id);
+const skillOf = (t, id) => t.skills.find(q => q.id === id);
+
+export function lit(state, tree, id) {
+  const t = typeof tree === 'string' ? treeOf(tree) : tree, q = t && skillOf(t, id);
+  if (!q) return false;
+  if (state.things?.given?.includes(`${t.id}.${id}`)) return true;
+  const [have, need] = q.got(state);
+  return have >= need && q.needs.every(n => lit(state, t, n));
+}
+
+// ---- Which trees there are, and what is on. ----
+export const story = { told: SECOND && !BARE, shut: BARE };              // told: no trees at all. shut: each waits to be opened (check.mjs turns these)
+export const isOpen = (state, t) => !story.told && (!story.shut || !!state.things?.open?.includes(t.id ?? t));      // t: a tree or its id
+export const openTrees = state => TREES.filter(t => isOpen(state, t));
+// The story opens one, with a skill (and those under it) lit already if it likes. As often as you like: the second time changes nothing.
+export function openTree(state, id, skill = null) {
+  const t = treeOf(id);
+  if (!t) return false;
+  const T = state.things ??= { said: [] }, first = !T.open?.includes(id);
+  if (first) { (T.open ??= []).push(id); if (!T.seen?.includes(id)) (T.seen ??= []).push(id); }
+  const give = n => { const key = `${id}.${n}`, q = skillOf(t, n); if (!q || lit(state, t, n)) return; (T.given ??= []).push(key); q.needs.forEach(give); };
+  if (skill) give(skill);
+  if (first || skill) for (const q of t.skills) { const key = `${id}.${q.id}`; if ((first || q.id === skill) && lit(state, t, q.id) && !T.said.includes(key)) T.said.push(key); }     // the scene shows these itself
+  return first;
+}
+// Unlocked, whatever else is going on.
+export const unlocked = (state, id, skill) => { const t = treeOf(id); return !!t && isOpen(state, t) && lit(state, t, skill); };
+// To be used now: unlocked, not switched off, and nothing holding it.
+let held = false;
+const letGo = [];
+export function uses(state, id, skill) {
+  if (held === true || !unlocked(state, id, skill)) return false;
+  return !(held === 'skips' && skillOf(treeOf(id), skill).skips) && !state.things?.off?.includes(`${id}.${skill}`);
+}
+// A scene, a puddle or a timed race has the world: hold(true), and what is drawn is put away (onHold). hold('skips'): only what skips distance
+// or time is off. hold(false) lets go. Never saved.
+export function hold(on = true) { held = on; if (on === true) for (const f of letGo) f(); }
+export const holding = () => held;
+export const onHold = f => { letGo.push(f); };
+export const isOn = (state, id, skill) => !state.things?.off?.includes(`${id}.${skill}`);
+export function flick(state, id, skill) {
+  const T = state.things ??= { said: [] }, key = `${id}.${skill}`, off = T.off ??= [], i = off.indexOf(key);
+  if (i < 0) off.push(key); else off.splice(i, 1);
+}
+export const litCount = (state, t) => t.skills.filter(q => lit(state, t, q.id)).length;
+// The next thing to do in a tree: the first skill not lit whose own needs are. Null when all of it is.
+export const nextIn = (state, t) => t.skills.find(q => !lit(state, t, q.id) && q.needs.every(n => lit(state, t, n))) ?? null;
+// How far along a skill is, in words: '120 of 150 ft', or '' where there is nothing to count.
+export function soFar(state, q) {
+  const [have, need] = q.got(state);
+  return need > 1 ? `${Math.min(need, Math.floor(have)).toLocaleString('en-US')} of ${need.toLocaleString('en-US')}${q.unit ? ` ${q.unit}` : ''}` : '';
+}
+
+// What has been lit since last asked: [{ tree, skill }]. The first time a save meets a tree, what it already holds is not said one by one: that
+// comes as { tree, had: [the skills] }, once.
+export function news(state) {
+  const T = state.things ??= { said: [] }, said = T.said, seen = T.seen ??= [], out = [];
+  for (const t of openTrees(state)) {
+    const now = t.skills.filter(q => !said.includes(`${t.id}.${q.id}`) && lit(state, t, q.id));
+    said.push(...now.map(q => `${t.id}.${q.id}`));
+    if (seen.includes(t.id)) out.push(...now.filter(q => !q.own).map(skill => ({ tree: t, skill })));
+    else { seen.push(t.id); if (now.length) out.push({ tree: t, had: now }); }
+  }
+  return out;
+}
+
+// Where each skill stands in its tree: { id: [x, row] }, x from -1 to 1 and row from 0 at the ground. Each row keeps the order of what it
+// grows from; one alone in its row stands in the middle.
+export function placed(t) {
+  const row = id => { const n = skillOf(t, id).needs; return n.length ? 1 + Math.max(...n.map(row)) : 0; }, at = {}, rows = [];
+  for (const q of t.skills) (rows[row(q.id)] ??= []).push(q);
+  rows.forEach((list, r) => {
+    const from = q => q.needs.reduce((a, n) => a + at[n][0], 0) / (q.needs.length || 1);
+    const by = list.map((q, i) => ({ q, i, x: r ? from(q) : 0 })).sort((a, b) => a.x - b.x || a.i - b.i);
+    const apart = by.every((o, i) => !i || o.x - by[i - 1].x > 0.4);
+    by.forEach((o, i) => { at[o.q.id] = [by.length === 1 ? (r === rows.length - 1 ? 0 : o.x) : apart ? o.x : by.length === 2 ? i * 1.5 - 0.75 : i * 2 / (by.length - 1) - 1, r]; });
+  });
+  return { at, rows: rows.length };
+}
