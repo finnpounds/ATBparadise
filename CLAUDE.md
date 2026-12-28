@@ -153,4 +153,4 @@ is pretty fun"; drivetrain and brake-lever compatibility, wheels and cables came
 and choosable: lugged frames, cantilever hangers, front hubs. Not now.
 Falling off without the ragdoll setting (Finn, 2026-12-16: "eventually the guy should be able to fall, but for now it's fine that he can't"),
 flats and tubes, jobs other than deliveries (find-a-part requests, rumours),
-more of the Fells, a trick list (the moves exist; a list to work through does not), menus that work from the controller.
+more of the Fells, menus that work from the controller.
