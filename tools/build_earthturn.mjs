@@ -381,7 +381,7 @@ for (const [i, [kind, sign, color, deg]] of [['shopwood', 'Slack String Cafe', 0
   let b = null; for (let r = 53; r < 62 && !b; r += 1) for (const t of [0, 4, -4, 8, -8, 12, -12]) { const q = radial(kind, deg + t, r, { sign, ...(color && { color }), seed: 20 + i * 9 }); if (free(q)) { b = q; break; } }
   if (b) BUILDINGS.push(b); else console.log('no room for', sign);
 }
-for (const [i, [kind, x, z]] of [['cottage', -108, -40], ['cape', -118, 34], ['saltbox', 112, 34], ['cottage', 146, -52], ['foursquare', -104, 92], ['cottage', 96, 104], ['cape', 44, -128], ['cottage', -52, -128], ['cottage', -168, 40], ['farmhouse', 262, -44], ['cottage', -244, -70], ['boathouse', 176, 134]].entries()) {
+for (const [i, [kind, x, z]] of [['cottage', -108, -40], ['cape', -122, 44], ['saltbox', 112, 34], ['cottage', 146, -52], ['foursquare', -104, 92], ['cottage', 96, 104], ['cape', 44, -128], ['cottage', -52, -128], ['cottage', -168, 40], ['farmhouse', 262, -44], ['cottage', -244, -70], ['boathouse', 176, 134]].entries()) {
   let b = null; for (let r = 0; r < 34 && !b; r += 2) for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6, X0 = x + Math.cos(a) * r, Z0 = z + Math.sin(a) * r, q = own(kind, X0, Z0, Math.abs(X0) > Math.abs(Z0) ? [-Math.sign(X0), 0] : [0, -Math.sign(Z0)], { color: PAINT[i % PAINT.length], seed: 11 + i * 7 }); if (free(q)) { b = q; break; } }
   if (b) BUILDINGS.push(b); else console.log('no room for a', kind);
 }

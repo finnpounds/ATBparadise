@@ -14,7 +14,7 @@ const SPOTS = {
   highflange: { title: 'Big Cup', town: true },
   earthturn: { title: 'Big Cup', town: true, also: [
     { title: 'The Base Cup Round', x: 17, z: -207, look: 3.45, floor: 'boards', band: 0x2f6f8f },
-    { title: 'The Lighthouse Round', x: -9, z: -353, look: 3.5, floor: 'slate', band: 0xc8553d },
+    { title: 'The Lighthouse Round', x: -6, z: -354, look: 3.5, floor: 'slate', band: 0xc8553d },
     { title: 'The Small Cup Round', x: -279, z: 6, look: -1.57, floor: 'boards', band: 0xe8a04a },
     { title: 'The Bird Round', x: 363, z: -9, look: 1.57, floor: 'brick', band: 0x5d8f5a },
     { title: 'The Spike Round', x: 8, z: 260, look: 3.14, floor: 'slate', band: 0xe3b23c },

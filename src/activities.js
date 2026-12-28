@@ -6628,7 +6628,7 @@ export function createActivities({ myGear = () => [], glowcap = null, bagIs = ()
     campFire: () => mode?.kind === 'camp' && !mode.home && !mode.room ? { x: fireG.position.x, z: fireG.position.z, sleep: !!mode.sleep, morning: mode.morning } : null,
     bring: () => !afoot || bikeHere(),   // on foot (or picked from a card opened on foot): the bike brought to where you stand and you on it (false if there's no room)
     hangWith,                      // hang out with a rider stopped beside you (riders.js): hangWith(rider, done(result))
-    playKendama: at => startKendama(at),   // straight into it at { x, z, facing } (kenmode.js)
+    playKendama(at) { afoot = true; startKendama(at); },   // straight into it at { x, z, facing }, and stood there on foot once it is put away (kenmode.js)
     // Asked while you are playing on your own: a card between two lines, so nothing in the air is spoiled. False when you aren't.
     askInKen(card) { if (mode?.kind !== 'kendama' || mode.friends || mode.watch || versus) return false; mode.asked = card; return true; },
     playWith,                      // play a game against another rider (riders.js): playWith(rider, 'disc' | 'golf' | 'range' | 'kendama', done(result))

@@ -4,7 +4,7 @@
 import { COMPLETES, buildFor } from './completes.js';
 import { KEN_TAMAS, tamaColour } from './bespoke.js';
 import { DAMA, standAt } from './damaspots.js';
-import { kendamaDone, GOALS } from './kendama.js';
+import { kendamaDone, TRICKS as GOALS } from './activities.js';
 import * as KS from './kenstats.js';
 
 export const BIKES = ['klunker', 'zaskar', 'clem', 'krampus', 'onebyone', 'boom-boat'];
@@ -35,14 +35,14 @@ export function createKenMode(d) {
   function numbers() {
     const esc = t => String(t).replace(/[<&]/g, ''), done = `${kendamaDone(state).length} of ${GOALS.length}`;
     const page = KS.sheet(KS.statsOf(state), done).map(([head, rows]) => `<div style="break-inside:avoid;margin-bottom:12px"><div style="color:#fcd34d;font-weight:700;margin-bottom:4px">${head}</div>${rows.map(([k, v]) => `<div style="display:flex;justify-content:space-between;gap:16px"><span style="opacity:.8">${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div>`).join('');
-    menu(`Your numbers<div style="font-size:14px;font-weight:400;line-height:1.5;text-align:left;columns:2 210px;column-gap:28px;margin-top:10px">${page}</div>`, [{ label: 'Back', go: () => open(2) }], { up: () => open(2) });
+    menu(`Your numbers<div style="font-size:14px;font-weight:400;line-height:1.5;text-align:left;columns:2 210px;column-gap:28px;margin-top:10px">${page}</div>`, [], { back: 'Back', up: () => open(2) });
   }
   function open(sel = 0) {
     const at = activities.standing() ?? { x: d.bike.x, z: d.bike.z, yaw: d.bike.heading }, s = KS.statsOf(state), won = s.ken.played ? ` · KEN ${s.ken.won} of ${s.ken.played} won` : '';
     menu('Kendama', [
       { label: 'Play here', note: 'Wherever you are. On foot it is in your bag too', go: () => activities.playKendama({ x: at.x, z: at.z, facing: at.yaw ?? at.rotation?.y ?? 0 }) },
       { label: 'Play KEN with friends', note: party.riders.size ? 'Match the line or take a letter. You set how many prove-its' : 'Send a link, and up to four of you are here together', go: () => party.riders.size ? party.games('dama') : party.open() },
-      { label: 'Your numbers', note: `${kendamaDone(state).length}/${GOALS.length} tricks · best line ${s.line} moves${won}`, go: numbers },
+      { label: 'Your numbers', note: `${kendamaDone(state).length}/${GOALS.length} tricks · best line ${Math.max(s.line, state.kendamaBest?.line ?? 0)} moves${won}`, go: numbers },
       { label: 'Where to', note: 'A place to play at every end of the stick', go: places },
       { label: 'Your bike', note: nameOf() ?? 'Pick one', go: bikes },
       { label: 'Your tama', note: 'What color it is', go: colors },
@@ -51,5 +51,10 @@ export function createKenMode(d) {
     ], { sel, back: 'Close' });
   }
   if (!BIKES.includes(state.kenBike)) ride(BIKES[0], true);
-  return { open };
+  // Once, when the kendama is first put away: that there is an island here.
+  function tell() {
+    if (state.kenTold || activities.game() !== 'foot') return;
+    state.kenTold = 1; d.toast('The island is yours: ride, walk, borrow a horse, open the paraglider. Kendama on the pause menu has KEN with friends, your numbers and other bikes.', 9);
+  }
+  return { open, tell };
 }

@@ -87,7 +87,7 @@ export function createFarLand(scene, { sets, landTint, water, ice }) {
   // The sea's level: the big water that reaches the map's edge, or just under the lowest edge of a map with none.
   let sea = null, low = Infinity, dry = 0;
   for (let t = -H + 5; t < H; t += 20) for (const [x, z] of [[t, 5 - H], [t, H - 5], [5 - H, t], [H - 5, t]]) { if (!wet(x, z)) { dry++; low = Math.min(low, world.height(x, z, false)); } }
-  for (const w of world.WATERS) if (areaOf(w.p) > 4e5 && w.p.some(v => Math.abs(v) > H - 20)) sea = Math.min(sea ?? Infinity, w.y);
+  for (const w of world.WATERS) if (areaOf(w.p) > Math.min(4e5, H * H) && w.p.some(v => Math.abs(v) > H - 20)) sea = Math.min(sea ?? Infinity, w.y);
   sea ??= low - 2;
 
   // The grid's lines: every 20 m over the map, and where the map ends on land, wider and wider past its edge, where the land

@@ -2833,6 +2833,7 @@ const aKind = p => `${/^[aeiou]/i.test(p.kind.name) ? 'an' : 'a'} ${p.kind.name.
 function missions(now = performance.now()) {
   if (now - missionsAt < 500) return missionsWere;
   missionsAt = now;
+  if (JUST_KEN) return missionsWere = [];      // nobody asks anything of you in the kendama mode
   if (BARE) return missionsWere = [...window.yearMissions?.() ?? [], ...school?.missions() ?? []];      // Story mode's own (year/dusk.js): nothing of the older story or the locals can be done in it
   const out = [], g = storyNow(state, activities.standing() ?? bike) ?? onward() ?? (state.roam ? nextPage() : null);
   out.push(...meetups.missions());
@@ -4140,7 +4141,7 @@ function storyFrame(dt, at) {
       speak(e.tour.name, e.step.go, `${e.step.say} +${e.pay} caps${e.all ? ': every corner of the map ridden' : e.last ? `. ${e.tour.from} will want to hear about it` : ''}`);
       sound.coin(); missionsAt = -1; save();
     }
-    if (!second) storyEvents(storyTick(state, at, ride, learnEv, padSeen, touch.active));
+    if (!second && !JUST_KEN) storyEvents(storyTick(state, at, ride, learnEv, padSeen, touch.active));
     const isles = openIsles(state, MAP_ID, inStory(state), MAP_ID === 'fourwinds' ? state.work?.done : []);
     if (isles.length) { const w = openedWords(isles, MAP_ID); speak('New on the departures board', w.head, w.text, 8); save(); }
     const keys = !isles.length && inStory(state) && !cutscene.on() && keysFound(state, repairs.outer(state)); if (keys) { speak(keys.who, keys.head, keys.text, 14); save(); }
@@ -5703,7 +5704,7 @@ function daresNow(dt) {
 }
 function awardsNow(dt) {
   if (SECOND) { appletree.tick(dt); tally(state); }   // but a core thrown in it has to come down, and its outposts count holes and nights (second/ch6posts.js)
-  if ((BARE || JUST_KEN) && (awardT += dt) >= 0.5) { skillsNow(awardT); awardT = 0; }      // the tree is Story mode's too, and ?kendama's
+  if ((BARE || JUST_KEN) && (awardT += dt) >= 0.5) { skillsNow(awardT); kenMode?.tell(); awardT = 0; }      // the tree is Story mode's too, and ?kendama's
   if (!awardsReady || SECOND || JUST_KEN) return;   // the story keeps its own days: no dares, locals, trophies or day sheet in it
   daresNow(dt);
   localsNow(dt);
@@ -7634,9 +7635,8 @@ if (/[?&]ski\b/.test(location.search)) {
 // the statue and Wim's chair before you (he holds up a card for your lines), the bike left behind you.
 if (JUST_KEN && HOBBY.cup) {
   const { at: [x, z] } = HOBBY.cup, me = { x: x - 5, z: z + 7.5, facing: 2.32 };
-  state.clock = 17; document.body.classList.add('just-kendama');
+  state.clock = 17; skipLessons(state); document.body.classList.add('just-kendama');
   putBike(me.x - 4.2, me.z + 2.2, 0.6);
   kenMode = createKenMode({ state, activities, party, world, bike, setBuild(b) { state.build = b; refit(); }, putBike, save, toast: (...a) => toast(...a), leave: () => { party.leave(); save(); toMenu(); } });
   activities.playKendama(me);
-  if (!state.kenTold) { state.kenTold = 1; setTimeout(() => toast('Put the kendama away and the island is yours to ride, walk and fly. The pause menu has a Kendama card: KEN with friends, your numbers, other bikes.', 9), 9000); }
 }

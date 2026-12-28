@@ -24,7 +24,7 @@ const CUPS = [
 ];
 export const ROOM = { inner: 3.35, outer: 3.6, sides: 14 };                                         // the one you can go into: metres; one of its sides is the door
 export const KEN = { arm: 13.5, unit: 0.0183, axis: 555, seat: 770, ball: 2.93, a: -0.42 };        // the statue (Finn's picture of a paper one, 2026-12-27): how far from the middle, metres to a unit of that picture, the heights of its crosspiece and of the ball's middle in those units, the ball's radius, the way it is turned
-const LANES = MAP_ID === 'earthturn' ? [[[0, 11], [1, 22], [0, 38]], [[11, 2.4], [20, 1.6], [38, 0]], [[-10.6, -3], [-21, -5], [-38, 0]], [[3.4, -10.6], [4.4, -19], [0, -38]]] : [[[-41, -6], [-40.4, 6], [-37.5, 17], [-34.5, 26]], [[-30, -14.6], [-21, -15.4], [-8, -19], [8, -21], [22.5, -19]], [[-51.6, -20], [-62, -27.5], [-72, -34], [-81, -36.6], [-88, -34.6], [-97, -32]]];
+const LANES = MAP_ID === 'earthturn' ? [[[0, 11], [1, 22], [0, 38]], [[11, 2.4], [20, 1.6], [38, 0]], [[-10.6, -3], [-21, -5], [-38, 0]], [[4.4, -11], [4.6, -19], [0, -38]]] : [[[-41, -6], [-40.4, 6], [-37.5, 17], [-34.5, 26]], [[-30, -14.6], [-21, -15.4], [-8, -19], [8, -21], [22.5, -19]], [[-51.6, -20], [-62, -27.5], [-72, -34], [-81, -36.6], [-88, -34.6], [-97, -32]]];
 
 // ---- Topmount ----
 const TOP = { wheel: { x: 13, z: -605.6, hub: 3.2, r: 2.3 }, sheds: [
