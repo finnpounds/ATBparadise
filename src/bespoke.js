@@ -68,7 +68,7 @@ export function counter(s, { turn, roll, miles }) {
   }
   for (const p of SHIRTS) if (!have.has(p.id)) out.push({ name: `${p.brand} ${p.name}`, note: 'Heavy cotton, printed here · put on as you leave', price: p.price, give: q => wear(q, p.id) });
   out.push({ name: `${MATT.brand} kendama`, note: 'Plays like yours. Looks better doing it', price: 8, title: 'What colour tama?', more: () => Object.entries(TAMAS).filter(([id]) => id !== b.tama).map(([id, [name]]) => (
-    { name: `${name[0].toUpperCase()}${name.slice(1)}`, note: 'Yours from the next time you play', price: 8, done: `One ${MATT.brand} kendama, ${name}. Go play it.`, give: q => { orders(q).tama = id; } })) });
+    { name: `${name[0].toUpperCase()}${name.slice(1)}`, note: 'Yours from the next time you play', price: 8, done: `One ${MATT.brand} kendama, ${name}. Go play it.`, give: q => { orders(q).tama = id; if (q.gear) delete q.gear.ken; } })) });
   // And two one-offs a restock.
   const rail = PIECES.filter(p => !have.has(p.id) && p.id !== b.id), hung = [];
   for (let k = 0; k < 2 && rail.length; k++) hung.push(rail.splice(Math.floor(roll() * rail.length), 1)[0]);

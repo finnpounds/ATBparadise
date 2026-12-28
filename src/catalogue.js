@@ -130,8 +130,9 @@
 
 import { room } from './geometry.js';   // the widest tyre a frame takes (why)
 import * as US from './units.js';
-import { BRANDS, GRADES } from './makers.js';
+import { BRANDS, GRADES, MAKERS } from './makers.js';
 import { relabel } from './brands.js';
+import { WORLD_FRAMES } from './worldframes.js';
 
 // Frame geometry, in metres and degrees: stack and reach (bottom bracket to the top of the head tube),
 // seatTube (centre to centre), the seat and head angles, headTube, chainstay, bbDrop and the fork's rake.
@@ -1395,6 +1396,7 @@ const fill = f => {
   f.threaded ??= threaded;
   return f;
 };
+if (BRANDS) PARTS.frame.push(...WORLD_FRAMES.filter(f => MAKERS[f.by]));      // the made-up makers' own frames, after all the others
 PARTS.frame.forEach(fill);
 // Frames built for you at the framebuilder (framebuild.js), kept in the rider's save (state.myFrames). They go on the end
 // of the frame list, so every part placed in the world from the list stays where it was; `custom` keeps them out of
@@ -1938,6 +1940,7 @@ export function why(slot, part, build) {
   if (BAGS.includes(slot) && part.id !== 'none') {
     const at = placeOf(part), set = on('seatbag').type === 'bikepacking' ? on('seatbag') : null;
     if (at !== slot) return `goes ${{ cargo: 'on the front', rack: 'on the back', seatbag: 'under the saddle', framebag: 'in the frame', stembag: 'by the stem' }[at]}`;
+    if ((part.type === 'framebag' || part.type === 'bikepacking') && frame.look?.more && !frame.look.corner) return `the ${frame.name} has something there already`;      // tubes in the way (moretubes.js)
     if (frame.bed && at === 'cargo') return 'the load bed is where it would go';
     if (set && (part.type === 'framebag' || part.type === 'barroll')) return `the ${set.brand} set has its own ${part.type === 'framebag' ? 'frame bag' : 'handlebar bag'}`;
   }
@@ -2194,7 +2197,7 @@ export function detail(slot, p, build) {
     nipples: () => [p.year, 'a wheel build to change'],
     paint: () => [],
   }[TWIN[slot] ?? slot];
-  return [BRANDS && p.id !== 'none' && GRADES[p.grade]?.name, ...bits(), p.drilled ? `drilled${p.saves ? `, ${US.ounces(p.saves)} lighter` : ''}` : null].filter(Boolean).join(' · ');
+  return [BRANDS && p.id !== 'none' && GRADES[p.grade]?.name, ...bits(), p.drilled ? `drilled${p.saves ? `, ${US.ounces(p.saves)} lighter` : ''}` : null, p.says].filter(Boolean).join(' · ');
 }
 
 // How well a build's wheels hold true, a game number (1 for a sound 36-spoke, 3-cross 90s wheel):
