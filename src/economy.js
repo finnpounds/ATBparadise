@@ -224,8 +224,8 @@ export function shelf(shop, state) {
     for (const [slot, n] of FLOOR[W.kind]) {
       const pool = cut(state, shop, slot, stock(shop, slot)).filter(p => !(p.id in state.owned[slot]));
       for (let i = 0, tries = 0; i < n && tries < 30 && pool.length; tries++) {
-        const house = houses[i];   // the first two of a slot go on the two house bikes: the groupset's part if it goes on, else any that does
-        const fit = house && pool.filter(p => !why(slot, p, house.build) && !(slot === 'frame' && (p.fatTyres && !WIDE_SHOPS || !rolls(p, house.build))) && !(slot === 'rims' && !shod(p, house.build)));
+        const house = houses[i];   // the first two of a slot go on the two house bikes, which take gears: the groupset's part if it goes on, else any that does
+        const fit = house && pool.filter(p => !why(slot, p, house.build) && !(slot === 'frame' && (p.fatTyres && !WIDE_SHOPS || p.hanger === false || !rolls(p, house.build))) && !(slot === 'rims' && !shod(p, house.build)));
         const part = fit?.length ? fit.find(p => p.id === house.group[slot]) ?? from(fit, roll) : from(pool, roll);
         if (!offer(slot, part, K.condition(roll))) continue;
         if (house) house.build[slot] = part.id;
