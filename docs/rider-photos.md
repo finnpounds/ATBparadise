@@ -60,7 +60,7 @@ What the rider wears and looks like; photo mode, replay, cameras.
   - Tripod: R2 or R in the viewfinder leaves the camera standing. It takes you as you cross the middle of its picture, or stood still in it for two seconds: six pictures, or until you are 525 ft off, and it is back in the bag by itself. It draws the scene once more in the frame it takes one, and nothing otherwise. Not in the save: a reload puts it back.
   - Glasses: a monocular, opera glasses, and a spotting scope on legs (`legs`: no walking, no shake; `zoom`). The moon fills it.
   - Squeaker: ✕ or Space with the glasses up. Up to three birds within 230 ft come to within 30 ft. Not birds that soar, or live in a bank.
-  - Notebook: the first time a bird is named with it in the bag, a drawing with the place, month and weather (`state.birds[id].note`), in the mission book over the life list. Drawn from the bird's own colours in birds.js, so a new bird needs nothing.
+  - Notebook: the first time a bird is named with it in the bag, a drawing with the place, month and weather (`state.birds[id].note`), in the parts screen's book over the life list. Drawn from the bird's own colours in birds.js, so a new bird needs nothing.
   - Not built from the page: using the monocular from the saddle, friends queueing for the scope.
   - Guesses: every price and number. Seen headless, not felt by Finn. The squeaker's and pencil's sounds are not heard.
 - Film you pick (2026-12-28; Finn: "continue with item analysis as well ... cameras, etc etc"): every camera keeps its own film for ever and free. A roll of 36 from the corner store (or Wrenchberg's Camera Depot) goes in whichever camera is in hand:
