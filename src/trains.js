@@ -7,6 +7,7 @@
 import * as THREE from '../vendor/three.module.js';
 import { RAIL, along, legs, shuttle, SPEED, PLATFORM, HOUSE, FOOT } from './railway.js';
 import * as world from './world.js';
+import { hollis, halt, hasLook, ribs } from './loopMesh.js';
 
 const WARP = 4;                                        // a ride runs four times as fast as the trains do
 const mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
@@ -29,12 +30,12 @@ export function boxes(list) {
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   return g;
 }
-const STONE = 0x9b9488, DECK = 0x6d6862, RAILC = 0x8c9096, SLEEPER = 0x4e463e, PLAT = 0xb3aa9a, ROOF = 0x3f4a45, CREAM = 0xf1e7cf, RED = 0xa8322a, GREEN = 0x2f5d46;
+const STONE = 0x9b9488, RAILC = 0x8c9096, SLEEPER = 0x4e463e, PLAT = 0xb3aa9a, ROOF = 0x3f4a45, CREAM = 0xf1e7cf, RED = 0xa8322a, GREEN = 0x2f5d46;
 
 // One line's track and works.
 // open (The 8:15, src/train/): only the track between two places on it, with holes in it: { from, to, gaps: [{ s, long }], portals }.
 export function lineBoxes(l, open = null) {
-  const out = [], pts = l.pts, h = l.heading, ux = l.ux, uz = l.uz;
+  const out = open ? [] : ribs(l), pts = l.pts, h = l.heading, ux = l.ux, uz = l.uz, own = !open && hasLook(l), [STONE, DECK] = open ? [0x9b9488, 0x6d6862] : [0xb09a86, 0x7d776c], RAILING = open ? STONE : 0x3f5f54;      // (own: its shelters and tower are loopMesh.js's)
   const side = (x, z, v) => [x + uz * v, z - ux * v];
   for (let k = 1; k < pts.length; k++) {
     const a = pts[k - 1], b = pts[k];
@@ -44,7 +45,7 @@ export function lineBoxes(l, open = null) {
     out.push([2.6, 0.12, len, SLEEPER, x, y - 0.16, z, h, pitch]);                   // ballast and sleepers
     for (const v of [-0.72, 0.72]) { const [px, pz] = side(x, z, v); out.push([0.09, 0.14, len, RAILC, px, y - 0.03, pz, h, pitch]); }
     if (l.rack) out.push([0.14, 0.18, len, 0x5a5e63, x, y - 0.02, z, h, pitch]);    // the toothed rack between the rails
-    for (const v of [-1.85, 1.85]) { const [px, pz] = side(x, z, v); out.push([0.12, 0.55, len, STONE, px, y + 0.05, pz, h, pitch]); }   // the parapets
+    if (open || a.s > 9) for (const v of [-1.85, 1.85]) { const [px, pz] = side(x, z, v); out.push([0.12, 0.55, len, RAILING, px, y + 0.05, pz, h, pitch]); }   // the parapets
   }
   for (const p of l.piers) {
     if (open && (open.piers === false || open.gaps?.some(q => Math.abs((p.x - pts[0].x) * ux + (p.z - pts[0].z) * uz - q.s) < q.long / 2 + 1))) continue;
@@ -64,11 +65,13 @@ export function lineBoxes(l, open = null) {
   const end = pts[pts.length - 1], wide = l.house ? 1.9 : 2.4;
   for (const v of l.house ? [-2.6, 2.6] : [-3.1, 3.1]) {
     for (let s = l.len - PLATFORM + 2; s < l.len; s += 4) { const p = along(l, s), [px, pz] = side(p.x, p.z, v); out.push([wide, 0.7, 4.05, PLAT, px, p.y - 0.15, pz, h]); }
+    if (own) continue;
     const p = along(l, l.len - PLATFORM / 2), [px, pz] = side(p.x, p.z, v * 0.95);
     for (const o of [-10, 0, 10]) { const [qx, qz] = [px + ux * o, pz + uz * o]; out.push([0.2, 3, 0.2, 0x5f646b, qx, p.y + 1.7, qz, h]); }
     out.push([wide + 0.4, 0.2, PLATFORM - 6, ROOF, px, p.y + 3.25, pz, h]);
   }
   if (l.house) { if (open?.house !== false) houseBoxes(out, l, end, side); return out; }
+  if (own) return out;
   const [tx, tz] = side(end.x, end.z, 5.6), tg = world.height(tx, tz), tall = end.y + 3.6 - tg;
   out.push([2.8, tall, 2.8, 0xc9c0ae, tx, tg + tall / 2, tz, h]);                // the lift tower
   out.push([3.2, 0.3, 3.2, ROOF, tx, tg + tall + 0.15, tz, h]);
@@ -99,22 +102,6 @@ function houseBoxes(out, l, end, side) {
     put(0.6, 0.5, 0.6, STONE, Math.sign(v) * 1.45, face + 0.5, 0.25); put(0.5, 0.3, 0.5, 0xe8c547, Math.sign(v) * 1.45, face + 0.5, 0.62);   // a flower tub either side of the doors
   }
   for (const a of [0, 0.9, 1.8]) for (const s of [-0.45, 0.45]) put(0.07, 0.8, 0.07, 0x5f646b, 4.6 + s, face + 0.2 + a, 0.4), s > 0 && put(0.97, 0.07, 0.07, 0x5f646b, 4.6, face + 0.2 + a, 0.8);   // the bike stands
-}
-
-// Hollis Central: a high concourse over the town's station where the lines meet, on columns, under one roof.
-function hubBoxes() {
-  const hb = RAIL.hub, out = [], g = world.height(hb.x, hb.z);
-  // The street's own track runs under it (main.js, 6.4 m in front of the station): the two columns on that side stand beyond it, and the deck reaches out to them.
-  const ox = Math.round(Math.sin(hb.facing)) * 2.3, oz = Math.round(Math.cos(hb.facing)) * 2.3;
-  out.push([16 + Math.abs(ox), 1.1, 16 + Math.abs(oz), DECK, hb.x + ox / 2, hb.y - 0.75, hb.z + oz / 2]);
-  out.push([15, 0.7, 15, PLAT, hb.x, hb.y - 0.1, hb.z]);
-  for (const [x, z] of [[-7, -7], [7, -7], [-7, 7], [7, 7]]) { const past = x * ox + z * oz > 0 ? 1 : 0, dx = x + ox * past, dz = z + oz * past, tall = hb.y - 1.3 - (world.height(hb.x + dx, hb.z + dz) - 1); out.push([1.3, tall, 1.3, STONE, hb.x + dx, hb.y - 1.3 - tall / 2, hb.z + dz]); }
-  for (const [dx, dz] of [[-7, -7], [7, -7], [-7, 7], [7, 7]]) out.push([0.3, 3.6, 0.3, 0x5f646b, hb.x + dx, hb.y + 2, hb.z + dz]);
-  out.push([15, 0.3, 15, 0x7a1f1a, hb.x, hb.y + 3.9, hb.z]);                     // a flat roof with a lantern on it
-  out.push([5, 1.2, 5, 0xf1e7cf, hb.x, hb.y + 4.6, hb.z]);
-  out.push([5.6, 0.3, 5.6, 0x7a1f1a, hb.x, hb.y + 5.3, hb.z]);
-  out.push([3, hb.y + 3.6 - g, 3, 0xc9c0ae, hb.x + 9.5, g + (hb.y + 3.6 - g) / 2, hb.z + 9.5]);   // its lift tower to the street
-  return out;
 }
 
 // A train: two cars along +z (a rack railway's one car), the floor at y 0, from z -L/2 to L/2.
@@ -158,7 +145,7 @@ export function createTrains({ scene, camera, bike, setRider, bikeMesh, toast, s
   if (!RAIL.lines.length) return { on: () => false, frame() {}, start() {}, step() {}, stage() {}, abandon() {}, legs: () => [] };
   const meshes = [];
   for (const l of RAIL.lines) { const m = new THREE.Mesh(boxes(lineBoxes(l)), mat); m.castShadow = m.receiveShadow = true; meshes.push(m); }
-  const hub = new THREE.Mesh(boxes(hubBoxes()), mat); hub.castShadow = hub.receiveShadow = true; meshes.push(hub);
+  const houses = [hollis(world, RAIL.hub, RAIL.lines), ...RAIL.lines.filter(hasLook).map(l => halt(world, l, { along, PLATFORM }))]; meshes.push(...houses);
   for (const m of meshes) { m.matrixAutoUpdate = false; m.updateMatrix(); scene.add(m); }
   const trains = RAIL.lines.map(l => { const t = trainMesh(l.rack); scene.add(t); return t; });
   const ride = trainMesh(false, true); ride.visible = false; scene.add(ride);
@@ -176,7 +163,8 @@ export function createTrains({ scene, camera, bike, setRider, bikeMesh, toast, s
 
   // The trains going about their lines (every frame, wherever you are); one whose line you ride is hidden.
   let staged = null;                                   // a cutscene's: { name, s, dir }, one line's train put where a shot wants it (scenes.js)
-  function step(now) {
+  function step(now, night = 0) {
+    for (const g of houses) g.userData.night(night);
     const t = now / 1000;
     RAIL.lines.forEach((l, i) => {
       const busy = r && r.legs.some(g => g.line === l);

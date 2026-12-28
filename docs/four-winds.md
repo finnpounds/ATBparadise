@@ -95,7 +95,7 @@ The flagship map: its country, railway, station yards, towns, sights, what fills
   (`world.addSolid`); trees within 4.5 m of the track are cleared in the browser only (`world.clearTrees`). A shuttle runs each line (16 m/s,
   rack 8, 25 s at each end). The halt card now rides it: in to Hollis Central and out, four times sped up (Space hurries, Q or ◯ is there at
   once), the camera free round the train; drawn on the minimap in dark red, tunnels dashed. A halt with a line has no railcar or ground rails.
-  Other maps have no Loop Line and so no railway. Seen headless; not ridden by Finn. Not built: the outer ring, a train map, stops between.
+  Since 2026-12-28 Hollis Central is a round hall of iron and glass with a clock tower, the piers iron arches, and each halt in its town's style (`loopMesh.js`; docs/stations.md, which has the other maps' railways too). Seen headless; not ridden by Finn. Not built: the outer ring, a train map, stops between.
   Tours (`src/tours.js`, `state.tours`, the map's save): four, one to each country, three steps each, one step open at a time in the Missions
   tab's Round the map group; coming within a step's reach on the bike pays 2 caps, the last 6, all four 15 more. On the bike or on foot.
 - Station yards (Finn, 2026-12-21, off the train at Alm Halt: "a little cluttered ... a little flat plateau there or something. Just paths that make

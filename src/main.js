@@ -293,6 +293,7 @@ import { book as questBook, onNow, ready, start as startQuest, end as endQuest, 
 import { takeOne, pick as pickSnack, addBeer, HOUSE_BEER, SNACKS, hadCoffee } from './snacks.js';
 import { lose as loseSpare } from './spares.js';
 import { layRailbike } from './railbike.js';
+import { layStations } from './stations.js';
 import { layGrinds, railFor } from './grindspots.js';
 import { buildGrinds, createSparks } from './grindMesh.js';
 import * as US from './units.js';
@@ -368,6 +369,7 @@ layTrade(SECOND);        // the bike shops with a stock of their own and the mak
 if (!SECOND || BARE) layLights(world);   // and very last the rooms made for looking at light, and the paths to them (lightworks.js)
 if (SECOND) boxes.fill(boxes.BOXES.filter(b => !b.lock));   // (no locked ones in a told story or Story mode, which have no favors to earn a key by)
 dress(state);            // and what lies in them is what a story has by now (loot.js)
+layStations(world, STATION, SECOND && !BARE);   // and each island's railway goes on from its station, over the sea or into a hill (stations.js)
 world.openLawns();       // and a city's lawns, paved till now so that nothing was put on them, are grass (city.js)
 
 const bareAt = (x, z) => world.height(x, z, false);   // the ground under any floor: what a platform, a porch or a dock is drawn from
@@ -2224,7 +2226,12 @@ for (const g of scene.children.slice(beforeBridges)) g.traverse(o => o.layers.en
 // a length of track with a buffer stop at each end and a coach waiting. Ridge and Gap's is its old depot on the rail
 // trail, so there it is only the sign and a bench. Looks only: Enter (d-pad left/right) beside the sign boards.
 let coach = null;       // the one waiting at the platform
-if (STATION) {
+const railStation = STATION && (!SECOND || BARE) ? (await import('./stationMesh.js')).buildStation(world, STATION, MAP_ID) : null;   // an island's own, and its railway (stationMesh.js); the told stories have the one they were written at
+if (railStation) {
+  scene.add(railStation.group);
+  for (const p of railStation.parts) if (p.userData.over) p.traverse(o => o.layers.enable(MIRROR));   // what stands in the water, in the water under it
+  scene.add(coach = (await import('./stationMesh.js')).buildCoach(world, STATION, MAP_ID));
+} else if (STATION) {
   const { x: sx, z: sz, facing: f } = STATION, fx = Math.sin(f), fz = Math.cos(f), rx = fz, rz = -fx;
   const at = (a, b) => [sx + rx * a + fx * b, sz + rz * a + fz * b];
   const part = (w, h, d, color, a, b, up, ground, into = built) => { // a box in the station's frame, up metres over the ground at (a, b)
@@ -2815,7 +2822,7 @@ const chairAt = new THREE.Object3D();
 // Every frame: the trains along their lines (trains.js) and each lift's chairs, cabins or boat.
 let movedAt = 0, fourTen = null;
 const moveChairs = now => {
-  trains.step(now); metro.step(now, nightNow);
+  trains.step(now, nightNow); metro.step(now, nightNow);
   if (viaduct && now > movedAt) (fourTen ??= window.fourTen = viaduct.createFourTen(scene, sound)).frame(Math.min(0.1, (now - movedAt) / 1000), state.clock, activities.standing() ?? bike, hobbies.lamps(state).length);
   if (dead) dead.hang(hobbies.lamps(state), nightNow);
   machineThings.frame(Math.min(0.1, (now - movedAt) / 1000), camera.position, nightNow, state.wind ? blowing(state.wind) : undefined);
@@ -3642,10 +3649,11 @@ riders.about(() => {
   return Math.hypot(bike.vx, bike.vz) < 0.5 ? { people, bikes: [...stoodAbout.bikes, bikeBox(bike.x, bike.z, bike.heading)] } : { ...stoodAbout, people };
 });
 // Hangouts (hangouts.js): the crowd go hub to hub, the bar's yard, fires, campsites and porches; some nights a party at the bar.
+const stationLife = window.stationLife = !SECOND && railStation ? (await import('./stationLife.js')).createStationLife({ scene, coach, state, you: () => { const p = activities.standing(); return p ? { x: p.x, z: p.z, y: world.height(p.x, p.z) } : bike; }, speak: (n, words) => talkCard(n, words) }) : null;
 const hangouts = createHangouts(riders), hubLooks = createHubLooks({ scene, world, HUBS, WOODS, ground: bareAt, more: [...ourTown?.fires ?? [], ...lastChair?.fires ?? []] });
 const motelLooks = createMotelLooks({ scene, MOTELS, ground: bareAt });
 // The light every lit window lays on the street, but Homespoke's own houses', which lay theirs themselves (windowlight.js).
-windowLight = createWindowLight([...townLights.flatMap(t => t.spills ?? []), ...(houses?.all ?? []).map(a => Object.assign(a.g, { userData: Object.assign(a.g.userData, { b: a.b }) })), ...motelLooks.spills, ...lastChair?.groups ?? [], ...hobbyTowns?.spills() ?? [], ...modern?.spills() ?? []], [...townLights, ...harbour, motelLooks].flatMap(t => t.glints ?? []));
+windowLight = createWindowLight([...townLights.flatMap(t => t.spills ?? []), ...(houses?.all ?? []).map(a => Object.assign(a.g, { userData: Object.assign(a.g.userData, { b: a.b }) })), ...motelLooks.spills, ...lastChair?.groups ?? [], ...hobbyTowns?.spills() ?? [], ...modern?.spills() ?? [], ...railStation ? [railStation.parts[0]] : []], [...townLights, ...harbour, motelLooks].flatMap(t => t.glints ?? []));
 scene.add(windowLight.group, windowLight.small.group); window.windowLight = windowLight;
 const rounds = window.riderRounds = createRounds(riders, { poses, hour: () => goingHour(), on: () => !SECOND && !learning(state) });      // Kai at dawn on a hill, June at the café by seven (rounds.js)
 let hourWas = null;
@@ -4766,7 +4774,7 @@ function placeOnFoot(x, z) {
   const stop = stopHere(x, z);
   if (stop) return put(stop.n, stopOffer(state, stop), () => useStopHere(stop));
   const canoe = boating.launchHere(x, z);
-  let ours = null; homeDays?.offers(x, z, (label, go, more) => { ours ??= { label, go, more }; });      // Homespoke's boat, table, huts and sleds (homeDays.js)
+  let ours = null; for (const o of [homeDays, stationLife]) o?.offers(x, z, (label, go, more) => { ours ??= { label, go, more }; });      // Homespoke's boat, table, huts and sleds (homeDays.js)
   if (ours) return carried(ours.more?.note ?? 'Here', `: ${ours.label}`, ours.go);
   if (canoe) return carried(`A canoe on ${canoe.name}`, 'takes it out', () => boating.takeCanoe(canoe));
   if (groupHere(x, z)) return put(gang.ride.name, `rides with ${gang.names}`, groupMenu);
@@ -7285,6 +7293,7 @@ function offersHere() {
   if (stop) add(stopOffer(state, stop), () => useStopHere(stop), { note: stop.n, direct: true });
   if (inn) add(`${inn.name}: a room or a shower`, () => motelCard(inn), { card: true });
   if (slow && out) homeDays?.offers(bike.x, bike.z, add);
+  if (slow && out) stationLife?.offers(bike.x, bike.z, add);
   if (slow && out) lastChair?.offers(bike.x, bike.z, add);
   if (canoe) add(`take a canoe out on ${canoe.name}`, () => boating.takeCanoe(canoe), { note: 'The bike goes across the thwarts' });
   if (air) add(air.label, air.go, { card: air.card || /helicopter up$/.test(air.label) });
@@ -7590,6 +7599,8 @@ renderer.setAnimationLoop(now => {
   hikeMesh?.frame(dt, camera.position);
   activities.dressDiscs(nightNow, (x, z) => look.at(x, z), camera.position);
   if (shortCuts) { const p = here(); shortCuts.frame(dt, p.x, p.z); wayBoards.frame(camera.position); }
+  if (railStation) { railStation.night(nightNow); coach?.userData.night?.(nightNow); railStation.snow(look.at(STATION.x, STATION.z).snow); }
+  stationLife?.frame(dt, state.roam && !cutscene.on() && !moments?.on() && !fourTen?.on?.());      // the train on its new line, and who meets it (stationLife.js)
   hobbyTowns?.frame(dt, { night: nightNow, clock: state.clock, snowAt: (x, z) => look.at(x, z).snow, eye: camera.position });
   modern?.frame(dt, { night: nightNow, clock: state.clock, snowAt: (x, z) => look.at(x, z).snow, eye: camera.position });
   sculpture?.frame(dt, { eye: camera.position, wind: bike.wind ?? [0, 0], month: look.t, night: nightNow, clock: state.clock, day: state.year, free: !second?.holds, snowAt: (x, z) => look.at(x, z).snow, light: mirrorLight() });

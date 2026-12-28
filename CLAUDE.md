@@ -64,14 +64,15 @@ This file is loaded into every session, so it holds only what every change needs
 | [skiing](docs/skiing.md) | Skis in winter: how they ride, the runs beside the lifts, lifts on skis, sliding the game's rails, `?ski`. |
 | [ski-town](docs/ski-town.md) | Last Chair, the ski town on Wrenchberg. |
 | [modern](docs/modern.md) | Concrete, glass, turf. |
-| [hikes](docs/hikes.md) | Footpaths, stairs, lookouts and slides on every island. |
+| [hikes](docs/hikes.md) | Footpaths, stairs, lookouts, slides. |
+| [stations](docs/stations.md) | Railways. |
 | [light-rooms](docs/light-rooms.md) | Light rooms, vaults. |
 | [horses](docs/horses.md) | Riding them, where only they get up. |
 | [railbike](docs/railbike.md) | The rail bike on Homespoke, its railway and quarry, and the echo (which the game never explains). |
 | [weather-adventures](docs/weather-adventures.md) | Homespoke's low tide road, frozen lake, snow day, fireflies, morning cloud. |
 | [cozy](docs/cozy.md) | Homespoke's sauna, balloon, market, rain bar, leaf piles, movie, Domino Street. |
 | [gardens](docs/gardens.md) | Gardens. |
-| [parts](docs/parts.md) | Frames, wheels, drivetrain, brakes, cables, stems, tyres, colours, framebuilding, paint: the rules and the catalogue. |
+| [parts](docs/parts.md) | Frames and all parts, colours, framebuilding, paint: the rules and the catalogue. |
 | [makers](docs/makers.md), [frames](docs/world-frames.md) | `?brands`. |
 | [bike-looks](docs/bike-looks.md) | How bikes and parts look. |
 | [garage-shops](docs/garage-shops.md) | Workshops, shelves, parts runs, complete bikes, stand and frame pile, frame papers, sharing. |

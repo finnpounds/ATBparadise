@@ -10420,6 +10420,25 @@ const reach = (W, q) => [q.at, ...q.spots ?? [], q.end, q.home, q.boat, q.horse,
   console.log(`\nLight rooms: ${sit.map(o => o.n).join(', ')}; to ride through: ${list.filter(o => o.k === 'ride').map(o => o.n).join(', ')}`);
   world.feetAt(was); if (bad.length) fail.push(`the light rooms: ${[...new Set(bad)].slice(0, 10).join('; ')}`);
 }
+// The stations and their railways (stations.js), laid last of all: nothing moved, a line on every map that has one, nothing on it, ways crossed at their own level or well over, a deck you can ride out on, and the train stopped where it must be.
+{
+  const T = await import('./src/stations.js'), V = await import('./src/venues.js'), { CAMPSITES } = await import('./src/camp.js'), { HUBS } = await import('./src/hangouts.js'), bad = [], S0 = V.STATION, L = T.LINES[MAP_ID], H = T.HOUSES[MAP_ID];
+  const things = () => [world.CAPS, world.STASHES, world.DROP_SPOTS, world.PLATES, world.SIGHTS, world.WORKSHOPS, world.CATS, CAMPSITES, HUBS], had = JSON.stringify(things()), was = world.feetAt(null), R = T.layStations(world, S0); world.feetAt(Infinity);
+  if (JSON.stringify(things()) !== had) bad.push('laying them moved something'); if (!!L !== !!R) bad.push('the line has no way through');
+  if (S0 && !L && !['fourwinds', 'highflange', 'homespoke'].includes(MAP_ID) && !MAPS[MAP_ID].retired) bad.push('the station has no line');
+  if (R) {
+    const S = T.placeOf(S0), at = T.frameOf(S), all = [...things().flat(), ...(await import('./src/art.js')).ART.all, ...world.DIGS.map(d => ({ x: d.x, z: d.z, n: 'a jump you can dig', need: 8 }))].filter(o => Number.isFinite(o?.x) && Number.isFinite(o?.z)), name = o => o.name ?? o.n ?? o.id ?? 'something';
+    for (const p of R.pts) if (p.s <= R.open) { if (p.path && Math.abs(p.c) > 0.25 && p.c < 4.7) bad.push(`it crosses a way ${p.c.toFixed(1)} m up at ${p.s | 0} m`); if (p.fall < 3) for (const o of all) if (Math.hypot(o.x - p.x, o.z - p.z) < (o.need ?? 2)) bad.push(`${name(o)} is on the line at ${p.s | 0} m`); }
+    for (let k = 1; k < R.pts.length; k++) if (Math.abs(R.pts[k].y - R.pts[k - 1].y) / R.step > 0.0651) bad.push(`it is too steep at ${R.pts[k].s | 0} m`);
+    if (H) { for (const o of all) { const [a, b] = T.toFrame(S, o.x, o.z); if (a > H.a0 - 0.5 && a < H.a1 + 0.5 && b > H.b0 - 0.5 && b < H.b1 + 0.5) bad.push(`${name(o)} is in the station house`); } if (!blocked(...at((H.a0 + H.a1) / 2, (H.b0 + H.b1) / 2), 0)) bad.push('you can ride through the station house'); if (Math.abs(height(...at(H.a0 > 0 ? H.a1 - 1 : H.a0 + 1, 2.8)) - T.floorY(world, S, (x, z) => height(x, z, false)) - 0.25) > 0.02) bad.push('the platform stops short of the house'); }
+    if (blocked(S0.arrive[0], S0.arrive[1], 0)) bad.push('you get off into something'); if (T.ownPlatform) for (let a = T.BAY.a0 + 0.5; a < T.BAY.a1 - 1; a++) if (blocked(...at(a, 2.6), 0)) bad.push('something stands on the platform');
+    if (R.seat) { let y = height(R.pts[0].x, R.pts[0].z); for (let s = 0; s < R.seat + 4; s += 0.5) { const [x, z] = T.onRails(s); world.feetAt(y + 0.5, x, z); const h = height(x, z); if (blocked(x, z, 0, h) || Math.abs(h - y) > 0.45) { bad.push(`you can't ride out past ${s} m`); break; } y = h; } world.feetAt(R.stage.y + 0.6, R.stage.x, R.stage.z); if (Math.abs(height(R.stage.x, R.stage.z) - R.stage.y - 0.1) > 0.02 || blocked(R.stage.x, R.stage.z, 0, R.stage.y + 0.1)) bad.push('the stage has no floor'); const [x, z] = T.onRails(R.seat + 4.2); if (!blocked(x, z, 0, R.stage.y + 0.1)) bad.push('nothing stops you past the stage'); world.feetAt(Infinity); }
+    if (R.portal) { const [x, z] = T.onRails(R.portal.s + 2); if (!blocked(x, z, 0)) bad.push('you can ride into the tunnel'); }
+    if (R.halt) { const f = T.frameOf(R.halt); for (let a = -3.8; a < 4; a += 0.5) if (Math.abs(height(...f(a, 3.1)) - R.halt.y) > 0.02 || blocked(...f(a, 3.1), 0)) bad.push('the halt has no floor'); if (![-4, -2, 0, 2, 4].some(a => R.halt.y - height(...f(a, 1.4)) < 0.45)) bad.push('there is no way up to the halt'); }
+    console.log(`\n${S0.name}: ${Math.round(R.len * 3.28)} ft of line ${R.end === 'sea' ? 'out over the sea' : `to a tunnel at ${Math.round(R.portal.s * 3.28)} ft`}, up to ${Math.round(Math.max(...R.pts.filter(p => p.s <= R.open).map(p => p.fall)) * 3.28)} ft high on ${R.piers.length} piers`);
+  }
+  world.feetAt(was); if (bad.length) fail.push(`the station: ${[...new Set(bad)].slice(0, 6).join('; ')}`);
+}
 { // Story mode's July: what there is to do on the bed of Big Lake, with the water off it (world.js dryLake). Last of all: it is for good.
   const { SIDES, KEEPERS } = await import('./src/year/sidelist.js'), dry = [...SIDES[MAP_ID] ?? [], ...KEEPERS[MAP_ID] ?? []].filter(q => q.dry); if (dry.length) { world.dryLake('Big Lake'); world.setLake(20); const bad = dry.flatMap(q => reach(world, q)); if (bad.length) fail.push(`the dry lake: ${bad.join('; ')}`); console.log(`\nThe dry lake: ${dry.length} things to do on its bed`); }
 }
