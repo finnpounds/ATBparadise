@@ -20,7 +20,7 @@ export const LINES = {
   volcano: { exit: 1, way: [[-167.6, 600], [-150, 500], [-100, 380], [-60, 250]], end: 'tun', works: 'stone' },
   strade: { exit: 1, way: [[-34, -201], [50, -185], [230, -250], [400, -340], [520, -400]], end: 'tun', works: 'stone' },
   fattire: { exit: 1, way: [[-190, 366.6], [-222, 388], [-236, 450], [-245, 580], [-265, 780], [-460, 1150], [-1000, 1700]], end: 'sea', works: 'concrete', deck: 4 },
-  wheelhouse: { exit: -1, way: [[-300, 145], [-262, 190], [-262, 300], [-250, 430], [-230, 560]], end: 'tun', works: 'iron' },
+  wheelhouse: { exit: -1, way: [[-300, 145], [-281, 180], [-279, 216], [-258, 266], [-254, 330], [-250, 430], [-230, 560]], end: 'tun', works: 'iron' },
   harvard: { exit: 1, way: [[455, 192], [540, 236], [640, 246], [820, 268], [1000, 290], [1500, 360], [2500, 520]], end: 'sea', works: 'iron', deck: 4 },
   ridgegap: { exit: 1, way: [[-8, -240], [-30, -330]], end: 'tun', works: 'stone' },
   dropout: { exit: -1, way: [[207.6, 120], [215, 40]], end: 'tun', works: 'concrete' },
