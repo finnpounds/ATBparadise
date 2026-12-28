@@ -15,10 +15,10 @@ import { treeMesh, dressFor } from '../skilltree.js';
 import { BOUGHS } from '../skills.js';
 import { water, wear, SOMEBODY, BIKE } from '../water/kit.js';
 import { jacket as slicker } from '../water/things.js';
-import { people, yours as island, COAT, OCT, HAND } from './kit.js';
+import { people, yours as island, board, COAT, OCT, HAND } from './kit.js';
 import { rider as FIRST } from './dusk.js';
 import { street as green, DRAIN } from './street.js';
-import { APRIL as W, END } from './words.js';
+import { APRIL as W, LEAVE3 } from './words.js';
 
 const PI = Math.PI, MONTH = 1.6, PIMS = normalise({ ...buildFor('antelope'), cargo: 'none', bars: 'nitto-b352-albatross' });
 const NO_COAT = wear({ head: 'bucket', top: 'thermal', bottoms: 'work-pants', shoes: 'boots' }, SOMEBODY.look);       // Wren, before there is a jacket and after
@@ -123,6 +123,6 @@ export function steps(D) {
     S.dark = 1; yield* S.fade(0, 0.8); yield* S.wait(0.4); yield* talk(E, cast, W.bought); pim.see(face(hal)); yield* talk(E, cast, W.who); yield* S.wait(1); hal.see(face(pim)); yield* talk(E, cast, W.buy); yield* S.wait(1.4); yield* talk(E, cast, W.next); hal.see(at); yield* S.wait(0.9); yield* talk(E, cast, W.end, { stay: true }); yield* S.wait(0.8); yield* S.fade(1, 1);
   }
 
-  function* after() { island(D, { list: () => W.list, shop: W.shop, book: W.book }); town(); water(D).hole(P.puddle); D.place(-124.5, 126, 0); yield* D.free(function* () { yield* S.wait(1); S.say(END, 9); for (;;) yield; }, { hour: 17, month: MONTH }); }
+  function* after() { island(D, { list: () => W.list, shop: W.shop, book: W.book }); town(); water(D).hole(P.puddle); D.place(-124.5, 126, 0); yield* D.free(function* () { S.par((function* () { yield* S.wait(1); S.say(LEAVE3.say, 6); })()); yield* board(D, LEAVE3); D.goal(null); }, { hour: 17, month: MONTH }); yield* S.fade(1, 0.8); }
   return [{ id: 'light', run: light }, { id: 'in', run: into }, { id: 'behind', run: behind }, { id: 'street', run: street }, { id: 'wren', run: wren }, { id: 'back', run: back }, { id: 'jacket', run: jacket }, { id: 'after', run: after }];
 }

@@ -10,7 +10,8 @@ import { music } from '../music.js';
 import { besides } from './sides.js';
 import { hung, THREE_OF } from './sidelist.js';
 import { MAP_ID } from '../maps.js';
-import { ASK, CALL, LIST as FIRST, LOCKED, POCKETS, MARBLES, TICKET } from './words.js';
+import { label } from '../pad.js';
+import { ASK, CALL, LIST as FIRST, LOCKED, POCKETS, MARBLES, TICKET, TONIGHT } from './words.js';
 
 const PI = Math.PI;
 export const HAND = '"Bradley Hand","Segoe Script","Comic Sans MS",cursive';
@@ -36,7 +37,7 @@ export const PEOPLE = {
   Tove: wear({ head: 'beanie', top: 'snap-t', bottoms: 'work-pants', shoes: 'boots' }, { skin: 1, hair: 'ponytail', hairColor: 'grey', height: 170 }),
   Otto: wear({ head: 'mill-cap', top: 'flannel-green', bottoms: 'work-pants', shoes: 'boots', eyes: 'wire-specs' }, { skin: 3, hair: 'short', hairColor: 'white', beard: 'full', height: 172 }),
 };
-const VOICE = { Hal: 105, Walt: 92, Dot: 215, Pim: 330, Dee: 240, Mo: 180, Ines: 200, Edie: 225, Frank: 98, Ferris: 84, Wendell: 122, Nell: 190, Bo: 310, Junie: 270, Tove: 170, Otto: 100 };
+const VOICE = { Hal: 105, Walt: 92, Dot: 215, Pim: 330, Dee: 240, Mo: 180, Ines: 200, Edie: 225, Frank: 98, Ferris: 84, Wendell: 122, Nell: 190, Bo: 310, Junie: 270, Tove: 170, Otto: 100, Wim: 112, Lotte: 220, Roz: 195, Ansel: 96, Tilda: 235, Gil: 160 };
 
 // Hal's timetable: the front of it, and on the back, in your own pencil, which month a puddle shows. write(n): so many rows of it, and at the last the one that matters ringed.
 export function timetable(n) {
@@ -60,7 +61,7 @@ export function people(D, K, as = {}) {
       yield* S.line(l); if (F) F.want.talk = false;
     }
   };
-  const folk = (name, x, z, face, more) => { const F = D.folk(as[name] ?? PEOPLE[name], x, z, face, { rest: 0, ...more }); F.high = PEOPLE[name].look.height / 174; F.name = name; (D.about ??= {})[name] = F; return F; };
+  const folk = (name, x, z, face, more) => { const F = D.folk(as[name] ?? PEOPLE[name], x, z, face, { rest: 0, ...more }); F.high = (as[name] ?? PEOPLE[name]).look.height / 174; F.name = name; (D.about ??= {})[name] = F; return F; };
   const listPaper = (done = 0, LIST = FIRST) => { const c = paper(0.17, 0.2, { px: 680, bg: '#f3ecd8', ink: '#24355e', lined: 0, basic: true }); c.material.side = THREE.DoubleSide; const f = { font: HAND }; c.draw([[LIST.head, 60, 110, 64, { ...f, weight: 700 }], ...LIST.rows.map((r, i) => [`${i + 1}  ${r}`, 60, 250 + i * 118, 56, f]), [LIST.foot, 130, 250 + LIST.rows.length * 118 + 30, 46, { ...f, ink: '#24355eaa' }]], x => { x.strokeStyle = '#b8442f'; x.lineWidth = 9; x.lineCap = 'round'; for (let i = 0; i < done; i++) { x.beginPath(); x.moveTo(52, 236 + i * 118); x.quadraticCurveTo(330, 222 + i * 118, 610, 240 + i * 118); x.stroke(); } }); return c; };
   // Something written, held up in front of you till a button puts it away.
   const read = function* (E, arm, c, words = 'Fold it up') {
@@ -102,3 +103,15 @@ export function* three(D) {
   yield* D.S.wait(5); D.S.say(TICKET.enough, 4);
 }
 export { note, noted };
+
+// The first time there is a bed to go to: that there is no hurry, what else there is, and where to look it up (Finn, 2026-12-28: "it should also show you that there are other side quests you can find in the menu").
+// Up for a while, longer if you stop by the bed to think about it; in nobody's way, and once a game.
+export function* tonight(D, bed) {
+  const { S, input } = D, st = D.state; if (st.tonight) return; const jobs = () => (window.yearMissions?.() ?? []).filter(q => q.id !== 'bridge'); for (let t = 0; t < 3 && !jobs().length;) t += yield; if (!jobs().length) return;
+  const card = document.createElement('div'), row = (l, s) => `<div style="${s}">${l}</div>`; card.style.cssText = 'position:fixed;z-index:3;pointer-events:none;left:4vw;top:15vh;transform:translate(-14px,0) rotate(-0.8deg);opacity:0;background:#f3ecd8;color:#24355e;padding:2.2vh 3.4vh 2.4vh;border-radius:4px;box-shadow:0 10px 34px #0007;font-family:Georgia,serif;transition:opacity .3s,transform .3s;max-width:min(78vw,60vh);text-align:left';
+  let shown = ''; const draw = () => { const l = jobs(), most = jobs().length > 7 ? 6 : 7, html = row(TONIGHT.head, 'font-size:clamp(18px,3.3vh,31px);font-weight:700') + row(TONIGHT.open, 'font-size:clamp(14px,2.2vh,21px);margin-top:1.1vh;opacity:.8') + l.slice(0, most).map(q => row(`☐ ${q.title}`, 'font-size:clamp(15px,2.5vh,24px);margin-top:.5vh')).join('') + (l.length > most ? row(TONIGHT.more(l.length - most), 'font-size:clamp(14px,2.2vh,21px);margin-top:.5vh;opacity:.8') : '')
+    + row(label(TONIGHT.where[input.using] ?? TONIGHT.where.keys), 'font-size:clamp(15px,2.5vh,24px);margin-top:1.3vh;color:#b8442f;font-weight:700') + row(TONIGHT.safe, 'font-size:clamp(14px,2.2vh,21px);margin-top:.5vh'); if (html !== shown) card.innerHTML = shown = html; };
+  draw(); document.body.append(card); S.later(() => card.remove()); yield; card.style.opacity = 1; card.style.transform = 'translate(0,0) rotate(-0.8deg)'; D.sound.page();
+  for (let t = 0; t < 15 || t < 60 && Math.hypot(D.me().x - bed.x, D.me().z - bed.z) < 9;) { t += yield; if (Math.floor(t * 2) !== Math.floor((t - 0.02) * 2)) draw(); }
+  st.tonight = true; card.style.opacity = 0; yield* S.wait(0.4); card.remove();
+}

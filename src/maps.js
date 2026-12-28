@@ -67,7 +67,7 @@ export const WATER_ON = true;
 export const TRAIN_ON = true, TRAIN_MAP = 'fourwinds';
 // Story mode (src/year/, docs/story-mode.md): not one of the Stories but a row of its own on the main menu, told by the same machinery. Each of its parts has an island: a part with no world of its own
 // (the train) has the one that comes after it, so that the page is ready for it. &year (?test&year=dusk.platform). Never played as a visit, so it isn't in TOLD_IDS.
-export const YEAR_ON = 'homespoke' in MAPS, YEAR_MAPS = { out: 'homespoke', book: 'homespoke', in: 'tutorial', dusk: 'tutorial', day: 'tutorial', over: 'tutorial', nights: 'homespoke', arrive: 'wheelhouse', wren: 'wheelhouse', home: 'wheelhouse', soup: 'homespoke', eve: 'tutorial', bridge: 'tutorial', again: 'tutorial', asked: 'homespoke', white: 'wheelhouse', slope: 'wheelhouse', thaw: 'wheelhouse', mild: 'homespoke', real: 'homespoke', dry: 'tutorial', hole: 'tutorial', april: 'tutorial' };
+export const YEAR_ON = 'homespoke' in MAPS, YEAR_MAPS = { out: 'homespoke', book: 'homespoke', in: 'tutorial', dusk: 'tutorial', day: 'tutorial', over: 'tutorial', nights: 'homespoke', arrive: 'wheelhouse', wren: 'wheelhouse', home: 'wheelhouse', soup: 'homespoke', eve: 'tutorial', bridge: 'tutorial', again: 'tutorial', asked: 'homespoke', white: 'wheelhouse', slope: 'wheelhouse', thaw: 'wheelhouse', mild: 'homespoke', real: 'homespoke', dry: 'tutorial', hole: 'tutorial', april: 'tutorial', may: 'homespoke', twice: 'homespoke', hub: 'highflange', fair: 'highflange' };
 export const TOLD_IDS = ['second', 'owners', 'study', 'water', 'train'];
 const query = new URLSearchParams(search), TOLD = ['owners', 'study', 'water', 'train', 'year'];                 // the stories beside the second one, by the word that asks for them
 export let STORY_ID = TOLD.find(id => query.has(id)) || (!query.has('second') && !TEST && TOLD.find(id => tab?.getItem(SECOND_KEY) === id)) || 'second';
@@ -79,6 +79,8 @@ const slotKey = () => `altbike.${STORY_ID}.slot${TEST}`, againKey = () => `altbi
 const lastStory = () => { const n = +(tab?.getItem(slotKey()) ?? local?.getItem(slotKey()) ?? 1); return SLOTS.includes(n) ? n : 1; };
 export let STORY_SLOT = lastStory();
 // Story mode (docs/story-mode.md): you come with nothing but what it has given you, and none of the older story's errands are on. No other told story is so.
+// Whether the map jumps you to a place. In Story mode only once it is switched on in Settings (Finn, 2026-12-28: "fast travel should also be off by default", "in story", "not explore").
+export const mayTravel = settings => !BARE || !!settings?.storyTravel;
 export const BARE = SECOND && STORY_ID === 'year';
 export const AGAIN = SECOND ? JSON.parse(tab.getItem(againKey())) : null;
 // A visit: a chapter of a told story played from the middle of your own game (suitcase.js), { story, part, thing, from: a test tab's address }, or null. It has a save of its own, `case`,

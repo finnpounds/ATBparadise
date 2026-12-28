@@ -24,7 +24,7 @@ export function shed() {
 export function jacket() {
   const dark = 0xd2a51c, g = solid([[C(0.13, 0.2, 0.3, 12).scale(1, 1, 0.5), YELLOW, 0, -0.17, 0], [C(0.2, 0.26, 0.56, 12).scale(1, 1, 0.46), YELLOW, 0, -0.59, 0], [C(0.075, 0.09, 0.07, 10).scale(1, 1, 0.6), 0x4a3a2a, 0, 0.0, 0], [B(0.012, 0.78, 0.012), dark, 0, -0.46, 0.108, -0.05],
     ...[-1, 1].flatMap(s => [[C(0.05, 0.066, 0.62, 9), YELLOW, s * 0.225, -0.41, 0.01, 0, 0, s * 0.13], [C(0.068, 0.068, 0.03, 9), dark, s * 0.263, -0.7, 0.01, 0, 0, s * 0.13], [B(0.12, 0.13, 0.014), dark, s * 0.12, -0.68, 0.112, -0.03]])]);
-  const t = nameTag('DEE'); t.scale.setScalar(1.35); t.position.set(0.085, -0.24, 0.103); t.rotation.x = -0.14; g.add(t); return g;
+  const t = nameTag('JOAN'); t.scale.setScalar(1.35); t.position.set(0.085, -0.24, 0.103); t.rotation.x = -0.14; g.add(t); return g;
 }
 export const radio = () => solid([[B(0.062, 0.15, 0.036), 0x26282a, 0, 0, 0], [C(0.006, 0.008, 0.13, 7), 0x17181a, 0.02, 0.135, 0], [C(0.011, 0.011, 0.022, 9), 0x3a3d40, -0.018, 0.085, 0], [B(0.046, 0.05, 0.004), 0x141516, 0, -0.03, 0.019], [B(0.03, 0.016, 0.004), 0xe2a13a, 0, 0.035, 0.019], [C(0.004, 0.004, 0.01, 6).rotateX(PI / 2), 0xd8352a, 0.022, 0.066, 0.018]]);
 // The list, on its board. by: who has signed for it.

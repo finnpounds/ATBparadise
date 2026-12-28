@@ -23,6 +23,7 @@ import { shelf } from './shelf.js';
 import { teaching } from './learn.js';
 import { finn } from './finn.js';
 import { lamp, cans, fish, cocoa, sledding } from './snowjobs.js';
+import { posters, lost, cones, pig, maypole, express, rolls } from './fairjobs.js';
 import { SIDE, TREE } from './words.js';
 
 const PI = Math.PI, WOOD = 0x8a6640, PALE = 0xb98a52, IRON = 0x3a3f44, PAY = quest(4);
@@ -125,11 +126,11 @@ export function besides(D) {
 
     // ---- Down the hill against a time. It starts as you leave the top, as often as you like. ----
     *record(q, W) {
-      const s = all[q.id], dee = who('Dee', [q.at[0] + 2.6, q.at[1] + 1.2, q.at[2]]), [x, z] = q.at, end = { x: q.end[0], z: q.end[1] }; yield* meet(q, W, dee, W.ask(clock(q.secs))); S.say(W.go, 3);
+      const s = all[q.id], dee = who(W.who ?? 'Dee', [q.at[0] + 2.6, q.at[1] + 1.2, q.at[2]]), [x, z] = q.at, end = { x: q.end[0], z: q.end[1] }; yield* meet(q, W, dee, W.ask(clock(q.secs))); S.say(W.go, 3);
       S.later(() => tally()); if (!s.done) S.par(function* () { for (;;) { yield* D.taken(spot(dee), W.take, 3.4); yield* chat(dee, s.done ? W.after : [W.ask(clock(q.secs))[0], W.go]); } }());
       while (!s.done) {
         aim(q, W.name, { x, z }); while (far(x, z) > 12) yield; while (far(x, z) <= 14) yield; aim(q, W.goal, end); hold(true); let t = 0, over = null;
-        while (over === null) { t += yield; tally(`<b style="font-size:1.5em">${clock(t)}</b><br>Dee ${clock(q.secs)}`); if (far(end.x, end.z) < 9) over = t <= q.secs; else if (far(x, z) < 8 && t > 4 || t > q.secs * 2) over = 'again'; }
+        while (over === null) { t += yield; tally(`<b style="font-size:1.5em">${clock(t)}</b><br>${W.who ?? 'Dee'} ${clock(q.secs)}`); if (far(end.x, end.z) < 9) over = t <= q.secs; else if (far(x, z) < 8 && t > 4 || t > q.secs * 2) over = 'again'; }
         hold(false); tally(); if (over === true) { chime(784); yield* chat(null, W.done(clock(t))); yield* finish(q, W); } else if (over === false || t > q.secs) { S.say(W.over, 3); yield* S.wait(1); }
       }
       yield* linger(dee, W);
@@ -213,10 +214,10 @@ export function besides(D) {
       S.par((function* () { for (;;) { yield* S.wait(38 + 30 * Math.random()); const i = Math.floor(Math.random() * 4), d = far(...q.spots[i]); if (d < 190) ring(i, 0.05 * (1 - d / 200)); } })()); yield* linger(wendell, W);
     },
   };
-  RUN.sketches2 = RUN.sketches;
+  RUN.sketches2 = RUN.sketches3 = RUN.sketches; RUN.road = RUN.record;
   // ---- Wrenchberg's other five (snowjobs.js). ----
   const more = q => ({ s: all[q.id], aim: (_, ...a) => aim(q, ...a), finish, meet, chat, far, stand, keep, who, linger, spot, tween, chime, tally, murmur: kit.murmur, people: PEOPLE, iced: c.part === 'slope', done: c.done, open: id => !!list.find(o => o.id === id)?.open(c) });
-  for (const [id, f] of Object.entries({ lamp, cans, fish, cocoa, sled: sledding })) RUN[id] = (q, W) => f(D, q, W, more(q));
+  for (const [id, f] of Object.entries({ lamp, cans, fish, cocoa, sled: sledding, posters, lost, cones, pig, maypole, express, rolls, throws: cans })) RUN[id] = (q, W) => f(D, q, W, more(q));
 
   // Whoever has begun to teach you since you were last told, said once.
   const news = function* () { const known = state.teachers ??= teaching(noted); for (;;) { if (window.school?.shows?.()) for (const n of teaching(noted)) if (!known.includes(n)) { known.push(n); yield* S.wait(6); yield* hush(); S.say(TREE.opened(n), 4.5); keep(); yield* S.wait(5); } yield* S.wait(2); } };
