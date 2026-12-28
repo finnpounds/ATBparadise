@@ -37,6 +37,16 @@ const THINGS = {
   maypole: [[new THREE.TorusGeometry(0.03, 0.008, 6, 14), 0xc8402f, -0.03, 0.09, 0], [new THREE.TorusGeometry(0.03, 0.008, 6, 14), 0xc8402f, 0.03, 0.09, 0], [B(0.016, 0.08, 0.005), 0xc8402f, -0.012, 0.045, 0, 0, 0, -0.25], [B(0.016, 0.08, 0.005), 0xc8402f, 0.012, 0.045, 0, 0, 0, 0.25]],
   express: [[C(0.045, 0.045, 0.006, 22).rotateX(PI / 2).scale(1.35, 1, 1), 0xb8703a, 0, 0.05, 0]],
   throws: [[C(0.042, 0.042, 0.1, 16), 0xe9a03a, 0, 0.05, 0], [C(0.043, 0.043, 0.008, 16), 0xc9cdd2, 0, 0.1, 0], [C(0.043, 0.043, 0.008, 16), 0xc9cdd2, 0, 0.004, 0]],
+  sketches4: [0, 1].map(i => [B(0.16, 0.13, 0.004), [0xeef0dc, 0xf3ecd8][i], i * 0.04 - 0.02, 0.07, i * 0.014, -0.16, 0, 0.05 - 0.1 * i]),
+  museum: [[C(0.045, 0.055, 0.018, 18), 0x4d7f8f, 0, 0.03, 0], [new THREE.SphereGeometry(0.016, 10, 8), 0x3b6472, 0, 0.05, 0]],
+  buoys: [[new THREE.ConeGeometry(0.04, 0.11, 16), 0xf0ece0, 0, 0.055, 0], [new THREE.SphereGeometry(0.014, 10, 8), 0xffd58a, 0, 0.115, 0]],
+  sail: [[B(0.04, 0.13, 0.004), 0xf3ead6, -0.02, 0.07, 0, 0, 0, 0.12], [B(0.04, 0.13, 0.004), 0xd9543a, 0.02, 0.07, 0, 0, 0, 0.12]],
+  ups: [[B(0.07, 0.09, 0.004), 0xf3ecd8, 0, 0.055, 0], [B(0.056, 0.076, 0.006), 0x4d7f8f, 0, 0.055, 0], [new THREE.SphereGeometry(0.02, 10, 8).scale(1.3, 0.6, 0.3), 0xf0b93a, 0, 0.055, 0.003]],
+  ducks: [[new THREE.SphereGeometry(0.05, 10, 8).scale(0.32, 1, 0.1), 0xe6cf6a, 0, 0.08, 0, 0, 0, 0.4], [C(0.002, 0.003, 0.05, 5), 0xf0ece0, 0.018, 0.025, 0, 0, 0, 0.4]],
+  ice: [...[-1, 1].map(s => [new THREE.TorusGeometry(0.045, 0.006, 6, 14, 2.4), 0x3a3f44, s * 0.012, 0.055, 0, 0, s > 0 ? 0 : 3.14, 0]), [C(0.007, 0.007, 0.05, 7), 0x3a3f44, 0, 0.12, 0]],
+  owls: [[new THREE.SphereGeometry(0.07, 10, 8).scale(0.26, 1, 0.08), 0x7a6248, 0, 0.09, 0, 0, 0, -0.35], [B(0.03, 0.01, 0.012), 0xcdb894, 0.01, 0.11, 0, 0, 0, -0.35]],
+  tow: [0, 1, 2].map(i => [new THREE.TorusGeometry(0.045 - i * 0.004, 0.009, 6, 18).rotateX(1.571), 0xc9ac74, 0, 0.012 + i * 0.016, 0]),
+  quarry: [[new THREE.IcosahedronGeometry(0.045, 1).scale(1, 0.7, 0.85), 0x3f86a8, 0, 0.032, 0]],
   rolls: [[new THREE.SphereGeometry(0.05, 12, 8).scale(1.3, 0.75, 1), 0xc98a45, 0, 0.04, 0], [B(0.06, 0.006, 0.01), 0xe8c48a, 0, 0.078, 0]],
 };
 export const SHELF = { off: [3.0, 0.9], w: 1.5 };      // from the shed's own spot, across and out of its front

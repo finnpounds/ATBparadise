@@ -750,7 +750,7 @@ const house = (i, more) => ({ w: 9, d: 7, h: 4.5, color: HOUSE[i % HOUSE.length]
 const KINDS = {
   'Lakeview': [{ w: 12, d: 9, h: 5, color: WHITE, roof: 'gable', table: 'Earl' }, house(1), house(3), { w: 7, d: 9, h: 3.5, color: BROWN, roof: 'gable' }, { w: 4, d: 3.5, h: 2.6, color: SHED }],
   'Bridgewater Corners': [{ w: 12, d: 9, h: 5, color: 0xd9c27a, roof: 'gable', table: 'Marge' }, house(0), house(2), { w: 13, d: 9, h: 6.5, color: BARN, roof: 'gable' }, { w: 4, d: 3.5, h: 2.6, color: SHED }],
-  'Quarry Hill': [{ w: 12, d: 9, h: 5, color: WHITE, roof: 'gable', table: 'Walt' }, house(4), house(5), house(1), { w: 4, d: 3.5, h: 2.6, color: SHED }],
+  'Quarry Hill': [{ w: 12, d: 9, h: 5, color: WHITE, roof: 'gable', table: 'Elmer' }, house(4), house(5), house(1), { w: 4, d: 3.5, h: 2.6, color: SHED }],
   'Loon Pond Camp': [{ w: 12, d: 8, h: 4, color: BROWN, roof: 'gable', table: 'June' }, { w: 6, d: 5, h: 3.2, color: LOG, roof: 'gable' }, { w: 6, d: 5, h: 3.2, color: LOG, roof: 'gable' }, { w: 6, d: 5, h: 3.2, color: LOG, roof: 'gable' }],
   'West Branch': [house(0, { w: 10, d: 8 }), { w: 14, d: 10, h: 7, color: BARN, roof: 'gable' }, { w: 5, d: 4, h: 2.8, color: SHED }, { w: 4, d: 3.5, h: 2.6, color: SHED }],
   'Sugar Hill': [{ w: 13, d: 9, h: 6.5, color: BARN, roof: 'gable' }, { w: 6, d: 4.5, h: 3, color: SHED, roof: 'gable' }, house(2)],
