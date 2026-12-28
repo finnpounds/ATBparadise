@@ -23,6 +23,7 @@ import { week } from './weekend.js';
 import { roomOf } from './unlimited.js';
 import { caps, glide, legend } from './pad.js';
 import * as KD from './kendama.js';
+import * as KS from './kenstats.js';
 import { createFilmGame } from './filmgame.js';
 import { createCircling } from './circling.js';
 import { VIDEO, videosOf, videoOf, theirVideo } from './filming.js';
@@ -3482,6 +3483,7 @@ export function createActivities({ myGear = () => [], glowcap = null, bagIs = ()
     const input = KD.hands(mode.hands ??= KD.newHands(), aim, k, dt);
     const events = mode.friends ? friendDama(dt, stepDt, input) : k.step(stepDt, input);
     if (aim.pad && !mode.watch) for (const e of events) if (FELT[e.type]) buzz(...FELT[e.type]);
+    if (!mode.watch) { const st = KS.statsOf(state); st.secs += Math.min(dt, 0.1); for (const e of events) KS.count(st, e, !!KD.STATES[k.state].balance); }
     for (const e of events) {
       if (!mode.watch) kenHits(e, KD.STATES[k.state].spot ?? KD.STATES[k.state].pose).forEach(id => skill(id));   // skills.js
       kenEvent(e, k, mode);
@@ -3614,7 +3616,7 @@ export function createActivities({ myGear = () => [], glowcap = null, bagIs = ()
     const withMe = jam.names();
     if (withMe.length) panel.textContent = [mode.saidT > 0 ? mode.said : doing,
       `In the circle: ${withMe.join(', ').replace(/, ([^,]*)$/, ' and $1')}${jam.together() > 3 ? ` · together ×${jam.together()}` : ''}${k.score ? ` · ${k.score} pts` : ''}`].join('\n');
-    if (mode.friends) panel.textContent = damaSays(mode.saidT > 0 ? mode.said : doing, gripKey);
+    if (mode.friends) panel.textContent = damaSays(mode.saidT > 0 ? mode.said : doing, gripKey, aim.pad);
   }
 
   // ---- Dominoes: sat at the café table across from Dot. The game itself (dominoTable.js) loads when you sit. ----
@@ -6229,7 +6231,7 @@ export function createActivities({ myGear = () => [], glowcap = null, bagIs = ()
   // is drawn here as it happened; what came of it is theirs to say. ----
   const esc = s => clean(s, 14);
   const palName = id => id === club.me() ? 'You' : fg.S.players.find(p => p.id === id)?.name ?? 'Someone';
-  const scores = () => fg.S.players.map(p => `${palName(p.id)} ${fg.S.game === 'dama' ? fg.S.word.slice(0, fg.S.letters[p.id]).split('').join('-') || '–' : fg.S.game === 'cans' ? fg.S.hits[p.id] : fg.S.score[p.id].reduce((a, b) => a + b, 0)}`).join(' · ');
+  const scores = () => fg.S.players.map(p => `${palName(p.id)} ${fg.S.game === 'dama' ? (fg.S.word.slice(0, fg.S.letters[p.id]).split('').join('-') || '–') + (fg.S.left[p.id] ? ` (prove it${fg.S.left[p.id] > 1 ? ` ×${fg.S.left[p.id]}` : ''})` : '') : fg.S.game === 'cans' ? fg.S.hits[p.id] : fg.S.score[p.id].reduce((a, b) => a + b, 0)}`).join(' · ');
   function friendSend(a, more) { fg.sent = fg.S.seq; club.send({ a, id: fg.S.id, seq: fg.S.seq, ...more }); }
   function friendsDone() { for (const f of fg.stones) scene.remove(f.mesh); fg = null; cue.style.display = 'none'; }
   // From party.js, each time the referee speaks of a game you are in. False if you can't be brought to it.
@@ -6301,6 +6303,7 @@ export function createActivities({ myGear = () => [], glowcap = null, bagIs = ()
       park(mode.lie[0] + 1.5 + fg.ids.indexOf(id), mode.lie[1]);
     }
     friendsDone();
+    KS.game(KS.statsOf(state), S, id);
     if (won && beat) { sound.go(); earn(3 + beat, `${said} ${all}.`); } else if (S.game !== 'disc') toast(`${said} ${all}`, 7);   // disc golf's card says it
     getOn();
   }
@@ -6398,14 +6401,26 @@ export function createActivities({ myGear = () => [], glowcap = null, bagIs = ()
     me.position.set(at.x, ground(at.x, at.z), at.z);
     snap = true;
     camera.fov = mine ? 55 : 42; camera.updateProjectionMatrix();
-    const you = D?.id === id, n = D && palName(D.id);
-    const was = !D ? '' : { set: `${n} set ${line}. `, made: `${n} matched it. `, miss: `${n} missed: ${S.word.slice(0, S.letters[D.id])}. `, out: `${n} spelled ${S.word}: out. `,
-      again: `${n} missed on the last letter: one more try. `, pass: `${n} missed the set. `, left: '' }[D.what] ?? '';
-    toast(was + (mine ? S.set ? `Your try: ${line}.` : 'Your set: land a line the others will have to match, then hold the grip button to put it down.'
-      : you || !D ? `${palName(S.turn)} ${S.set ? 'tries it' : 'sets'}.` : ''), mine ? 6 : 3.5);
+    const you = D?.id === id, n = D && palName(D.id), has = w => you || w === 'You' ? 'have' : 'has', up = palName(S.turn), spelled = p => S.word.slice(0, S.letters[p]).split('').join('-');
+    const was = !D ? '' : { set: `${n} set ${line}. `, made: `${n} matched it. `, out: `${D.by ? `${palName(D.by)} proved it. ` : ''}${n} spelled ${S.word}: out. `, miss: `${D.by ? `${palName(D.by)} proved it. ` : ''}${n} ${has(n)} ${spelled(D.id)}. `,
+      again: `${n} missed. `, spent: '', called: `${n} called it: prove it! `, unproven: `${n} missed it: no letter for ${D.by === id ? 'you' : palName(D.by)}. `, pass: `${n} missed the set. `, left: '' }[D.what] ?? '';
+    const yours = { set: 'Your set, one try: land a line the others have to match, then hold the grip button to put it down.', try: `${S.tries > 1 ? `${S.tries} tries` : 'Last try'}: ${line}.`, choose: 'Out of tries. Call "prove it", or take the letter?', prove: `Land your own line once more: ${line}.` }[S.step];
+    const theirs = { set: `${up} sets.`, try: `${up} tries it${S.tries > 1 ? `, ${S.tries} tries` : ', last try'}.`, choose: `${up} is out of tries. Prove it?`, prove: `${up} has to prove it.` }[S.step];
+    if (D?.what === 'called' || D?.what === 'out') { pop(D.what === 'called' ? 'PROVE IT' : 'K-E-N', 1.6, D.what === 'called' ? '#facc15' : '#f87171'); sound.go(); }
+    fg.choice = null;
+    toast(was + (mine ? yours : theirs), mine ? 6 : 3.5);
+  }
+  // Out of tries, with a prove-it left: the toss button calls it, the grip button takes the letter. Only a fresh press counts.
+  function proveOrTake(dt, i) {
+    const c = fg.choice ??= { t: 0, toss: true, alt: true };
+    c.t += dt;
+    const toss = i.toss && !c.toss, alt = i.alt && !c.alt;
+    c.toss = i.toss; c.alt = i.alt;
+    if (c.t > 0.6 && fg.sent !== fg.S.seq && (toss || alt)) friendSend(toss ? 'prove' : 'miss');
   }
   function friendDama(dt, stepDt, i) {                 // i: KD.hands' input
     const S = fg.S, k = kdm, ev = [];
+    if (S.step === 'choose') { if (!mode.watch) proveOrTake(dt, i); return ev; }
     if (mode.watch) {
       const q = fg.q, late = q.length > 400 ? 9 : q.reduce((n, f) => n + f[0], 0) / 1e4;
       if (!q.length) { fg.play = -DAMA_DELAY; return ev; }
@@ -6429,9 +6444,11 @@ export function createActivities({ myGear = () => [], glowcap = null, bagIs = ()
     return ev;
   }
   function flushDama() { if (fg.out.length) club.send({ show: { k: 'dama', seq: fg.S.seq, f: fg.out } }); fg.out = []; fg.outT = 0; }
-  function damaSays(doing, gripKey) {
+  function damaSays(doing, gripKey, padIn) {
     const S = fg.S, got = kdm.names, mine = !mode.watch;
-    const top = S.set ? `${mine ? 'Match' : `${palName(S.turn)} to match`}: ${S.set.map((s, i) => i < got.length ? `✓ ${s}` : s).join(' › ')}`
+    const next = S.word[S.letters[S.turn]], P = padIn ? ['✕', '△'] : fingers() ? ['Toss', 'Grip'] : ['Space', 'F'];
+    if (S.step === 'choose') return [mine ? `${P[0]} prove it: ${palName(S.setter)} must land it again, or you keep your letter off\n${P[1]} take the ${next}` : `${palName(S.turn)}: prove it, or take the ${next}?`, S.set.join(' › '), scores()].join('\n');
+    const top = S.set ? `${S.step === 'prove' ? mine ? 'Prove it' : `${palName(S.turn)} to prove it` : `${mine ? 'Match' : `${palName(S.turn)} to match`} (${S.tries > 1 ? `${S.tries} tries` : 'last try'})`}: ${S.set.map((s, i) => i < got.length ? `✓ ${s}` : s).join(' › ')}`
       : `${mine ? 'Your set' : `${palName(S.turn)} is setting`}${got.length ? `: ${got.join(' › ')}${mine ? ` (hold ${gripKey} to set it)` : ''}` : mine ? ': land a line, then put it down' : ''}`;
     return [top, scores(), mine ? doing : ''].filter(Boolean).join('\n');
   }

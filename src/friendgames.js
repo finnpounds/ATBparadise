@@ -4,13 +4,17 @@
 // drawing and the playing are activities.js's (friendGame and what is under it), which only ever follows S.
 //
 // Disc golf: one group on one course, a throw at a time: honours on the tee, then whoever is farthest out.
-// Kendama, played like HORSE: whoever has the set lands a line and puts it down; everyone else has one try at the same line,
-//   and a miss is a letter. Spell the word and you're out; the last one in wins. The last letter gets a second try. If anybody
-//   missed the setter sets again, if everybody matched it (or the setter misses) the set goes round. No line twice in a game.
+// Kendama: KEN, by the rules kendama players use (docs/kendama.md says whose they are). Whoever has the set gets one try to land a
+//   line and put it down, and keeps the set until they miss one. Everyone else has two tries to match it, three on their last
+//   letter. Out of tries it is a letter, or, with a prove-it left, a call: the setter has one go at their own line, and if they
+//   miss it no letter is given. Spell the word and you're out; the last one in wins. No line is set twice in a game.
 // Cans: everyone at once at the same cans with the same slingshot or gun, a minute, most cans down wins. A can is whoever's
 //   stone the host hears of first; with all of them down they are stood back up.
 export const LOBBY = 45;                         // seconds friends have to say they're in
 export const IDLE = { disc: 90, dama: 60 };      // seconds a turn may take before it is passed over
+export const CHOOSE = 20;                        // seconds to call a prove-it before the letter is taken
+export const PROVES = [1, 0, 2, 3];              // prove-its each to pick from, the usual one first
+export const triesAt = (S, id) => S.letters[id] === S.word.length - 1 ? 3 : 2;
 export const OVER_PAR = 4;                       // a hole is picked up at this many over par
 export const ROUND = 60, COUNT = 3, RESTAND = 1.2;   // cans: the round, the count in, and how long until they are stood back up
 export const SET_MAX = 6;                        // moves in a set at most
@@ -69,7 +73,8 @@ export function createReferee({ tell, name, riders, holes, wind = () => [0, 0], 
       Object.assign(S, { hole: -1, score: each(() => []), order: S.players.map(p => p.id) });
       nextHole(null);
     } else if (S.game === 'dama') {
-      Object.assign(S, { letters: each(() => 0), setter: S.players[0].id, turn: S.players[0].id, set: null, todo: [], used: [], again: false, missed: false });
+      Object.assign(S, { letters: each(() => 0), left: each(() => S.proves), setter: S.players[0].id, turn: S.players[0].id, step: 'set', tries: 1, set: null, todo: [], used: [],
+        tally: each(() => ({ set: 0, matched: 0, first: 0, missed: 0, given: 0, called: 0, saved: 0, asked: 0, proved: 0 })) });
       turn(null); send();
     } else {
       Object.assign(S, { hits: each(() => 0), wave: 0, down: {} });
@@ -98,22 +103,30 @@ export function createReferee({ tell, name, riders, holes, wind = () => [0, 0], 
   // ---- Kendama ----
   const alive = () => S.players.map(p => p.id).filter(id => S.letters[id] < S.word.length);
   const after = id => { const all = S.players.map(p => p.id), i = all.indexOf(id), up = alive(); return [...all.slice(i + 1), ...all.slice(0, i)].filter(p => up.includes(p)); };
-  function tried(did) {                            // the player up has had their try
-    S.again = false;
+  // step: what the player up is doing: 'set' (one try), 'try' (S.tries left), 'choose' (a prove-it, or the letter) or 'prove' (the setter's one go).
+  const up = (id, step, tries) => { S.turn = id; S.step = step; S.tries = tries; };
+  const toSet = id => { S.setter = id; S.set = null; up(id, 'set', 1); };
+  function tried(did) {                            // the player at the head of the line is done with it
     S.todo.shift();
     if (alive().length < 2) return finish();
-    if (S.todo.length) S.turn = S.todo[0];
-    else {
-      if (!S.missed) S.setter = after(S.setter)[0];   // everyone had it: the set goes round
-      S.turn = S.setter; S.set = null;
-    }
+    if (S.todo.length) up(S.todo[0], 'try', triesAt(S, S.todo[0])); else toSet(S.setter);
     turn(did); send();
   }
-  function miss(id, what = 'miss') {
-    if (!S.set) { S.setter = S.turn = after(id)[0]; turn({ id, what: 'pass' }); send(); return; }
-    if (S.letters[id] === S.word.length - 1 && !S.again) { S.again = true; turn({ id, what: 'again' }); send(); return; }
-    S.letters[id]++; S.missed = true;
-    tried({ id, what: S.letters[id] >= S.word.length ? 'out' : what });
+  function letter(id, more) {
+    S.letters[id]++; S.tally[S.setter].given++;
+    tried({ id, what: S.letters[id] >= S.word.length ? 'out' : 'miss', ...more });
+  }
+  function miss(id) {
+    if (S.step === 'set') { toSet(after(id)[0]); turn({ id, what: 'pass' }); }
+    else if (S.step === 'prove') { const by = S.todo[0]; S.tally[by].saved++; return tried({ id, what: 'unproven', by }); }
+    else if (S.step === 'choose') return letter(id);
+    else {
+      S.tally[id].missed++;
+      if (--S.tries > 0) turn({ id, what: 'again' });
+      else if (S.left[id] > 0) { up(id, 'choose', 0); turn({ id, what: 'spent' }); }
+      else return letter(id);
+    }
+    send();
   }
 
   function leave(id) {
@@ -122,16 +135,20 @@ export function createReferee({ tell, name, riders, holes, wind = () => [0, 0], 
       if (id === S.by) { S.phase = 'over'; S.why = 'off'; S.winners = []; send(); S = null; return; }
       S.players = S.players.filter(p => p.id !== id); passed.add(id); send(); return;
     }
-    const up = S.turn === id, next = S.game === 'dama' ? after(id)[0] : null;
+    const isUp = S.turn === id, next = S.game === 'dama' ? after(id)[0] : null;
     S.players = S.players.filter(p => p.id !== id);
     if (S.players.length < 2) return finish('left');
-    if (S.game === 'disc') { S.order = S.order.filter(p => p !== id); if (up) nextThrow({ id, what: 'left' }); else if (S.order.every(p => S.in[p])) nextHole(null); else send(); return; }
+    if (S.game === 'disc') { S.order = S.order.filter(p => p !== id); if (isUp) nextThrow({ id, what: 'left' }); else if (S.order.every(p => S.in[p])) nextHole(null); else send(); return; }
     if (S.game === 'dama') {
       if (alive().length < 2) return finish();
+      const asked = S.step === 'prove', line = S.todo[0];
+      if (asked && isUp && line) S.left[line]++;                      // the one who should have proved it has gone: the call is given back
       if (S.setter === id) S.setter = next;
-      if (up && !S.set) { S.turn = S.setter; turn({ id, what: 'left' }); }
-      else if (up) return tried({ id, what: 'left' });
-      else S.todo = S.todo.filter(p => p !== id);
+      S.todo = S.todo.filter(p => p !== id && p !== S.setter);        // (whoever has the set now owes nothing on the line)
+      if (isUp && !S.set) toSet(S.setter);
+      else if (S.set && (isUp || asked || line !== S.todo[0])) { if (S.todo.length) up(S.todo[0], 'try', triesAt(S, S.todo[0])); else toSet(S.setter); }
+      else return send();
+      turn({ id, what: 'left' });
     }
     send();
   }
@@ -147,7 +164,7 @@ export function createReferee({ tell, name, riders, holes, wind = () => [0, 0], 
         if (m.game === 'cans' && !(m.range?.cans?.length > 0)) return false;
         passed = new Set();
         S = { id: `${++games}-${Math.floor(rand() * 1e9)}`, game: m.game, phase: 'lobby', by: id, seq: 0, players: [{ id, name: clean(name(id)) }],
-          course: m.course, count: m.count, word: ['KEN', 'KENDAMA'].includes(m.word) ? m.word : 'KEN', at: m.at, range: m.range, sling: m.sling };
+          course: m.course, count: m.count, word: ['KEN', 'KENDAMA'].includes(m.word) ? m.word : 'KEN', proves: PROVES.includes(m.proves) ? m.proves : PROVES[0], at: m.at, range: m.range, sling: m.sling };
         idle = 0; send(); full();
         return true;
       }
@@ -179,13 +196,15 @@ export function createReferee({ tell, name, riders, holes, wind = () => [0, 0], 
         else return false;
         return true;
       }
-      if (m.a === 'set' && !S.set) {
+      if (m.a === 'set' && S.step === 'set') {
         const names = Array.isArray(m.names) ? m.names.slice(0, SET_MAX).map(s => clean(s, 40)) : [];
         if (!names.length || S.used.includes(lineKey(names))) return false;
-        S.set = names; S.used.push(lineKey(names)); S.missed = false;
-        S.todo = after(id); S.turn = S.todo[0];
+        S.set = names; S.used.push(lineKey(names)); S.tally[id].set++;
+        S.todo = after(id); up(S.todo[0], 'try', triesAt(S, S.todo[0]));
         turn({ id, what: 'set' }); send();
-      } else if (m.a === 'made' && S.set) tried({ id, what: 'made' });
+      } else if (m.a === 'made' && S.step === 'try') { S.tally[id].matched++; if (S.tries === triesAt(S, id)) S.tally[id].first++; tried({ id, what: 'made' }); }
+      else if (m.a === 'made' && S.step === 'prove') { S.tally[id].proved++; letter(S.todo[0], { by: id }); }
+      else if (m.a === 'prove' && S.step === 'choose') { S.left[id]--; S.tally[id].called++; S.tally[S.setter].asked++; up(S.setter, 'prove', 1); turn({ id, what: 'called' }); send(); }
       else if (m.a === 'miss') miss(id);
       else return false;
       return true;
@@ -203,9 +222,10 @@ export function createReferee({ tell, name, riders, holes, wind = () => [0, 0], 
         if (clock < -0.6) finish();                           // a moment for the last stones to be heard of
         return;
       }
-      if (idle < IDLE[S.game]) return;
+      if (idle < (S.step === 'choose' ? CHOOSE : IDLE[S.game])) return;
       const id = S.turn;
       idle = 0;
+      if (S.step === 'choose') return miss(id);                // the letter it is: they had their tries
       if ((lapses[id] = (lapses[id] ?? 0) + 1) >= LAPSES) return leave(id);
       if (S.game === 'disc') holed(id, hole().par + OVER_PAR, 'up'); else miss(id);
     },

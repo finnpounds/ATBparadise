@@ -1109,20 +1109,41 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
   for (let i = 0; i < 60; i++) alone.ref.tick(1);
   expect(alone.last().why === 'nobody', 'a game nobody joined should be called off');
 
-  // Kendama, like HORSE: set, matched, missed, the last letter's second try, out, no line twice, the winner.
-  const k = table(three); start(k, { game: 'dama', word: 'KEN', at: [0, 0, 0] });
+  // KEN: one try to set, two to match, three on the last letter, prove-its, the set kept until it is missed, no line twice, the winner.
+  const k = table(three); start(k, { game: 'dama', word: 'KEN', proves: 1, at: [0, 0, 0] });
   k.hear('h', { a: 'set', names: ['Big cup'] });
-  k.hear('b', { a: 'made' }); k.hear('c', { a: 'miss' });
-  const keeps = k.last().turn === 'h' && k.last().letters.c === 1 && !k.hear('h', { a: 'set', names: ['Big cup'] });
-  k.hear('h', { a: 'set', names: ['Big cup', 'Small cup'] }); k.hear('b', { a: 'made' }); k.hear('c', { a: 'made' });
-  const round = k.last().turn === 'b' && !k.last().set;
   k.hear('b', { a: 'miss' });
-  const passed = k.last().turn === 'c';
-  k.hear('c', { a: 'set', names: ['Spike'] });
-  let turns = 0;
-  while (k.ref.S && turns++ < 60) { const S = k.ref.S, id = S.turn; k.hear(id, S.set ? { a: id === 'c' ? 'made' : 'miss' } : id === 'c' ? { a: 'set', names: [`Line ${turns}`] } : { a: 'miss' }); }
-  const twice = k.said.filter(S => S.did?.what === 'again').length === 2, outs = k.said.filter(S => S.did?.what === 'out').length;
-  expect(keeps && round && passed && twice && outs >= 1 && k.last().winners.join() === 'c', 'kendama with friends: letters, the set going round, the second try or the winner are wrong');
+  const second = k.last().turn === 'b' && k.last().tries === 1 && k.last().letters.b === 0;
+  k.hear('b', { a: 'made' }); k.hear('c', { a: 'miss' }); k.hear('c', { a: 'miss' });
+  const asks = k.last().step === 'choose' && k.last().turn === 'c' && k.last().letters.c === 0 && !k.hear('c', { a: 'made' });
+  k.hear('c', { a: 'prove' });
+  const called = k.last().step === 'prove' && k.last().turn === 'h' && k.last().left.c === 0;
+  k.hear('h', { a: 'miss' });
+  const spared = k.last().letters.c === 0 && k.last().step === 'set' && k.last().turn === 'h' && !k.hear('h', { a: 'set', names: ['Big cup'] });
+  k.hear('h', { a: 'set', names: ['Big cup', 'Small cup'] }); k.hear('b', { a: 'miss' }); k.hear('b', { a: 'miss' }); k.hear('b', { a: 'prove' }); k.hear('h', { a: 'made' });
+  const proved = k.last().letters.b === 1 && k.last().turn === 'c' && k.last().tries === 2;
+  k.hear('c', { a: 'miss' }); k.hear('c', { a: 'miss' });
+  const noneLeft = k.last().letters.c === 1 && k.last().step === 'set' && k.last().turn === 'h';
+  k.hear('h', { a: 'miss' });
+  const passed = k.last().turn === 'b' && k.last().step === 'set';
+  let turns = 0, three3 = 0;
+  while (k.ref.S && turns++ < 90) { const S = k.ref.S, id = S.turn; if (S.step === 'try' && S.tries === 3) three3++; k.hear(id, S.step === 'set' ? id === 'c' ? { a: 'set', names: [`Line ${turns}`] } : { a: 'miss' } : { a: id === 'c' ? 'made' : 'miss' }); }
+  const outs = k.said.filter(S => S.did?.what === 'out').length, T = k.last().tally;
+  expect(second && asks && called && spared && proved && noneLeft && passed && three3 === 2 && outs === 1 && k.last().winners.join() === 'c' && T.c.saved === 1 && T.h.asked === 2 && T.h.proved === 1 && T.b.called === 1,
+    `KEN with friends: tries, letters, prove-its, the set or the winner are wrong (${[second, asks, called, spared, proved, noneLeft, passed, three3, outs]})`);
+  // Everybody leaving at every step, and nobody choosing: it always goes on, or ends.
+  let stuck = 0;
+  for (let seed = 1; seed < 400; seed++) {
+    const g = table(three), dice = F.seeded(seed * 97); start(g, { game: 'dama', word: 'KEN', proves: F.PROVES[seed % 4], at: [0, 0, 0] });
+    for (let i = 0; i < 400 && g.ref.S; i++) {
+      const S = g.ref.S, r = dice(), id = S.turn;
+      if (!S.players.some(p => p.id === id) || S.letters[id] >= 3 || (S.set && S.step === 'try' && S.todo[0] !== id) || (S.step === 'prove' && id !== S.setter) || S.todo.includes(S.setter)) { stuck++; break; }
+      if (r < 0.02) g.ref.gone(['h', 'b', 'c'][Math.floor(dice() * 3)]); else if (r < 0.05) g.ref.tick(F.CHOOSE + 1);
+      else g.hear(id, S.step === 'set' ? r < 0.8 ? { a: 'set', names: [`L${i}`] } : { a: 'miss' } : S.step === 'choose' ? { a: r < 0.6 ? 'prove' : 'miss' } : { a: r < 0.5 ? 'made' : 'miss' });
+    }
+    if (g.ref.S) stuck++;
+  }
+  expect(!stuck, `${stuck} of 399 games of KEN got stuck, or had somebody up who shouldn't be`);
 
   // Watched from another device: the player's frames, rounded and sent, with the same seed, land the same moves.
   const play = (kd, f) => kd.step(f[0] / 1e4, { x: f[2] / 20, y: f[3] / 20, toss: !!(f[1] & 1), flip: !!(f[1] & 2), alt: !!(f[1] & 4), inward: !!(f[1] & 16), stall: !!(f[1] & 32) });
