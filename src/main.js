@@ -3579,7 +3579,7 @@ function horseWork(H, now) { steedWork(); if (!horseJobs || learning(state) || c
 const legends = createLegends({ scene, world, bike, places: LAIRS, light: () => daylight().day }), legendPics = legendWall(scene, world, state);   // the legendary animals, and their pictures up on the garage
 window.legends = legends;
 // Songbirds round the eye (birds.js, songbirds.js): they sing, flush from the bike, and go on the life list seen or heard.
-const songbirds = createSongbirds({ scene, world, state, sound, camera, bike, earn: (...a) => earn(...a), mapId: MAP_ID,
+const songbirds = createSongbirds({ scene, world, state, sound, camera, bike, earn: (...a) => earn(...a), mapId: MAP_ID, ripple: (...a) => swimHoles.ripple(...a),
   still: () => !SECOND && !learning(state) && !cutscene.on() && !moments?.on() && !speech && !speaking && !lines.length && (!!activities.walker() || photo.busy() || Math.hypot(bike.vx, bike.vz) < 0.8) });   // no bird names over the first lessons, a scene, or somebody talking
 const birdFrame = (dt, walker) => songbirds.frame(dt, { dark: 1 - daylight().day, walker });
 // The basket's seat on the bike as drawn now (for a cat to ride in), or null with no basket.

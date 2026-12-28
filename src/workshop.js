@@ -50,12 +50,12 @@ import { WORKSHOPS, STASHES, PLATES, PLATE_SET, GRAILS, LITTER, LITTER_EVERY, LI
 import { summary as daySummary, trophies, trophyList, DAILY, STEPS as DAY_STEPS, ACTS, CLIFFORD } from './awards.js';
 import { DISCS, SLINGS, RIFLES, SHOTGUNS, locker, inUse, rifleNote, shotgunNote, sellsGear, slingIcon, slingNote, DISC_GROUPS, ARM_GROUPS, grouped, bySpeed } from './gear.js';
 import { DROPS, EVERY } from './drops.js';
-import { RODS, LURES, FISH, sellsTackle, freshFishing, sayLen, fits as rodTakes } from './fishing.js';
+import { RODS, LURES, FISH, EVERYWHERE as FISH_IDS, SOME_IDS, sellsTackle, freshFishing, sayLen, fits as rodTakes } from './fishing.js';
 import { ORU, hasOru } from './boats.js';
 import { CAMERAS, camerasOf, BINOCULARS, glassesOf } from './gear.js';
 import { VIDEO, videosOf, videoOf } from './filming.js';
 import { EDIBLE, GUIDE, GUIDE_KEYS, GUIDE_STEP, GUIDE_PAY, entry, known } from './forage.js';
-import { SPECIES as BIRD, IDS as BIRD_IDS, LIST_SET, listCount, LOCAL_IDS, LOCAL_SET, LOCAL_PAY, localCount } from './birds.js';
+import { SPECIES as BIRD, IDS as BIRD_IDS, LIST_SET, listCount, LOCAL_IDS, LOCAL_SET, LOCAL_PAY, localCount, MORE_IDS, MORE_SET, MORE_PAY, moreCount } from './birds.js';
 import { MONTHS as MONTH_NAMES } from './seasons.js';
 import { TOOLS, JOBS, tally, buyTool } from './trailwork.js';
 import { COURSES, TABLES, scoresOf } from './venues.js';
@@ -718,9 +718,12 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       + li('Kendama', `${kendamaDone(state).length}/${TRICKS.length} learned: ${TRICKS.filter(t => state.kendamaDone.includes(t[0])).map(t => t[1]).join(', ') || 'none yet'}`
         + ` · best line ${state.kendamaBest?.line ?? 0} · best moshikame ${state.kendamaBest?.mosh ?? 0}`, state.kendama >= TRICKS.length)
       + (() => {                              // fishing: what has been caught, the biggest of each
-        const fs = state.fishing ??= freshFishing(), kinds = Object.entries(fs.caught);
-        return li(`Fishing · ${kinds.length}/${Object.keys(FISH).length} kinds`, fs.total ? `${fs.total} caught: ` + kinds.map(([id, c]) => `${FISH[id].name} ${sayLen(c.best)}${c.trophy ? ' (trophy)' : ''}`).join(', ')
-          + (fs.lunkers.length ? ` · and ${fs.lunkers.join(', ')}` : '') : 'Nothing yet. Stop by any water with a rod and press Enter', kinds.length === Object.keys(FISH).length)
+        const fs = state.fishing ??= freshFishing(), kinds = Object.entries(fs.caught).filter(([id]) => FISH[id] && !FISH[id].isles);
+        return li(`Fishing · ${kinds.length}/${FISH_IDS.length} kinds`, fs.total ? `${fs.total} caught: ` + kinds.map(([id, c]) => `${FISH[id].name} ${sayLen(c.best)}${c.trophy ? ' (trophy)' : ''}`).join(', ')
+          + (fs.lunkers.length ? ` · and ${fs.lunkers.join(', ')}` : '') : 'Nothing yet. Stop by any water with a rod and press Enter', kinds.length === FISH_IDS.length)
+          + (() => { const got = SOME_IDS.filter(id => fs.caught[id]), left = SOME_IDS.filter(id => FISH[id].here && !got.includes(id));
+            return li(`Fish of some islands · ${got.length}/${SOME_IDS.length}`, (got.length ? got.map(id => `${FISH[id].name} ${sayLen(fs.caught[id].best)}${fs.caught[id].trophy ? ' (trophy)' : ''}`).join(', ') : 'None yet')
+              + (left.length ? `. Still to catch on ${MAPS[MAP_ID].name}: ${left.map(id => `${FISH[id].name.toLowerCase()}${FISH[id].run ? ` (${MONTH_NAMES[FISH[id].run[0]]} to ${MONTH_NAMES[FISH[id].run[1]]})` : ''}`).join(', ')}` : ''), got.length === SOME_IDS.length); })()
           + li('Rods', fs.rods.map(id => RODS[id].name).join(', ') + ` · ${Object.keys(RODS).length - fs.rods.length} more to find or buy`, fs.rods.length > 1);
       })()
       + (() => {                              // birding: the life list, seen or heard (birds.js)
@@ -733,7 +736,11 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
           + head(`Birds of one island · ${localCount(state)}/${LOCAL_IDS.length}`)
           + li('Each lives on one island and nowhere else', `${LOCAL_PAY} caps for each you see, ${LOCAL_SET} more for all of them`, localCount(state) === LOCAL_IDS.length)
           + LOCAL_IDS.map(id => { const sp = BIRD[id], e = list[id];
-            return li(`${MAPS[sp.isle].name}: ${sp.name}${e?.seen ? '' : e?.heard ? ' · heard' : ''}`, `${sp.marks}. Listen for ${sp.song}. ${when(sp).replace(/^./, c => c.toUpperCase())}`, e?.seen ? true : e?.heard ? null : false); }).join('');
+            return li(`${MAPS[sp.isle].name}: ${sp.name}${e?.seen ? '' : e?.heard ? ' · heard' : ''}`, `${sp.marks}. Listen for ${sp.song}. ${when(sp).replace(/^./, c => c.toUpperCase())}`, e?.seen ? true : e?.heard ? null : false); }).join('')
+          + head(`Farther birds · ${moreCount(state)}/${MORE_IDS.length}`)
+          + li('On the water, over it, after dark and in the snow; each on the islands it suits', `${MORE_PAY} caps for each you see, ${MORE_SET} more for all of them`, moreCount(state) === MORE_IDS.length)
+          + MORE_IDS.map(id => { const sp = BIRD[id], e = list[id], isles = sp.isles.filter(m => OPEN.includes(m)).map(m => MAPS[m].name);
+            return li(`${sp.name}${e?.seen ? '' : e?.heard ? ' · heard' : ''}`, `${sp.marks}. Listen for ${sp.song}. ${isles.length > 6 ? `${isles.length} islands` : isles.join(', ')}${isles.length > 6 ? isles.includes(MAPS[MAP_ID].name) ? ', this one too' : ', not this one' : ''}; ${when(sp)}`, e?.seen ? true : e?.heard ? null : false); }).join('');
       })()
       + (() => {                              // the field guide: every plant stood by or picked, and the larder (forage.js)
         const book = state.flora ?? {}, n = known(state), got = state.foraged ?? {}, kinds = Object.keys(EDIBLE).filter(k => !EDIBLE[k].as), found = kinds.filter(k => got[k]);
