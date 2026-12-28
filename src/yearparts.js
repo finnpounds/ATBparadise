@@ -76,8 +76,8 @@ export const YEAR_PARTS = {
     { ...TSU, id: 'harukaze-tsubame-levers', name: 'Tsubame brake levers', type: 'mtb', bar: 'flat', pull: 'short', says: 'A swallow on each clamp. They face each other.' },
   ],
   rotors: [
-    { ...R03, id: 'kitamori-rainshadow-03-160', name: 'Rainshadow rotor, 160 (2003)', size: 160, mount: 'centerlock', style: 'round', color: 0xb4b8be, says: 'The slots curl like water going down a drain.' },
-    { ...R19, id: 'kitamori-rainshadow-19-180', name: 'Rainshadow rotor, 180 (2019)', size: 180, mount: 'centerlock', style: 'round', color: 0xb4b8be, says: 'Aluminum in the middle of the steel, like the filling in something.' },
+    { ...R03, id: 'kitamori-rainshadow-03-160', house: 'rain03', name: 'Rainshadow rotor, 160 (2003)', size: 160, mount: 'centerlock', style: 'round', color: 0xcfd2d7, says: 'The slots curl like water going down a drain.' },
+    { ...R19, id: 'kitamori-rainshadow-19-180', house: 'rain19', name: 'Rainshadow rotor, 180 (2019)', size: 180, mount: 'centerlock', style: 'round', color: 0xcfd2d7, says: 'Aluminum in the middle of the steel, like the filling in something.' },
   ],
   hubs: [
     { ...S86, id: 'kitamori-kamoshika-86-hub', name: 'Kamoshika hub (1986)', points: 0, pitch: 0, loud: 0, body: ['freewheel'], holes: [32, 36], width: 130, flange: 0.029, says: 'Black, with a gold line that is worn off all but the middle inch.' },

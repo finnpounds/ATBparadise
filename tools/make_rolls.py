@@ -1,5 +1,5 @@
-"""Makes the tyre recordings the game rolls on (sounds/roll_dirt.mp3, roll_gravel.mp3, roll_road.mp3) and the chain it
-pedals with (chain_slow.mp3, chain_quick.mp3) out of free field recordings. sounds/SOURCES.md says whose they are, where each came from and its licence (all public domain, CC0).
+"""Makes the tyre recordings the game rolls on (sounds/roll_dirt.mp3, roll_gravel.mp3, roll_road.mp3)
+out of free field recordings. sounds/SOURCES.md says whose they are, where each came from and its licence (all public domain, CC0).
 
   python3 tools/make_rolls.py FOLDER     FOLDER holds the downloads, named as in TAKES (names after it: only those); needs ffmpeg, numpy and scipy
 
@@ -20,9 +20,6 @@ TAKES = {
     'roll_dirt': ([('1283.flac', 2.2, 29.8)], [-24, -15, -8.5, -7, -6.5, -6, -9, -15.5, -23]),
     'roll_gravel': ([('1284.flac', 0.9, 16.6), ('1285.flac', 0.9, 8.1), ('1285.flac', 8.8, 16.4)], [-28, -18, -9.5, -8, -7, -8, -8.5, -7.5, -15]),
     'roll_road': ([('1282.flac', 14, 30)], [-26, -16, -7, -5.5, -6.5, -9, -12, -18, -26]),
-    # A real chain turned by hand: about 28 links a second go over the teeth in the first, 50 in the second (sound.js CHAIN). Its fizz over 6 kHz is taken off.
-    'chain_slow': ([('877131.mp3', 9, 21.5)], [-40, -34, -26, -16, -9, -4.5, -4, -11, -22]),
-    'chain_quick': ([('877131.mp3', 26.5, 38.5)], [-40, -34, -26, -16, -9, -4.5, -4, -11, -22]),
 }
 HUSH, OVER = 20, 7      # dB: how far the steady rush is turned down, and how far over it a sound must stand to be left alone
 JOIN, LOUD, POP = 0.35, 0.06, 10     # seconds two stretches overlap; how loud it ends up (RMS); a pop's peak, at most, over the RMS round it
