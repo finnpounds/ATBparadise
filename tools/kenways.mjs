@@ -1,6 +1,6 @@
 // Every kendama trick the game calls out, as the presses that do it: check.mjs lands them all with these, and the trick guide (tools/kenguide) shows them.
 //
-// A trick is steps with | between them, each "what way". what: 't' toss, 'f' kenflip, 'g' the grip button ('H' held a moment, 'K' kept held), 's' the stall button,
+// A trick is steps with | between them, each "what way". what: 't' toss, 'f' kenflip, 'g' the grip button ('H' held a moment, 'K' kept held), 's' the stall button, 'd' the regrip button,
 // 'b' and 'r' the right stick to the left (barrel) and right (tre flip), 'I' inward held from there on. way: where the stick is held till it lands (GO).
 // So 'tgg B' is a toss and a juggle with the stick back; 't L|s n' a small cup, then the stall button.
 export const GO = { n: [0, 0], L: [-1, 0], R: [1, 0], F: [0, 1], B: [0, -1], RF: [0.71, 0.71], RB: [0.71, -0.71] };
@@ -18,9 +18,12 @@ export const HOW = { 'Kenflip juggle big cup': 'fgg n', 'Kenflip juggle spike': 
   Lighthouse: 't F', Airplane: 't B', Lunar: 't n', 'Fall in': 't F|t n', 'Lunar, in': 't n|t n', '1 turn lighthouse': 'f F', '1 turn airplane': 'f B', 'Lunar flip': 't n|f n', 'Lighthouse flip': 't F|f n',
   'Inward lunar': 't L', 'Half flip inward lunar': 't n|t L', Stilt: 't n|s n', 'Stilt, in': 't R|t n', 'Lunar barrel': 't n|b n', 'Lunar tre flip': 't n|r n', 'Stilt barrel': 't R|b n', 'Lunar flip, inward lunar': 't n|f L', 'Juggle inward lunar': 'tgg L', 'Inward juggle inward lunar': 'Itgg L', 'Double lunar flip': 't n|ff n',
   'Triple lunar flip': 't n|fff n', '1-2-3 lunar flips': 't n|f n|ff n|fff n', 'Lunar flip, in': 't n|f B', 'Jumping stick': 't B|f n', 'Trade spike': 't F|g B', 'Swap spike': 'tg B', 'Juggle small cup': 'tgg L', 'Inward juggle small cup': 'tIgg L', 'Double flip juggle base cup': 'tgfg F', 'Triple flip juggle small cup': 'tgffg L', 'Swap lunar': 'tg n',
-  Stuntplane: 't n', 'Stuntplane regrip': 't n|t n' };
+  Stuntplane: 't n', 'Fast hands ken grip': 't n|d n',
+  Downspike: 't B', 'Downspike earth turn': 't B|t B', 'Downspike whirlwind': 't B|f B', 'Kenflip downspike': 'f B', 'Juggle downspike': 'tgg B', '1.5 kenflip big cup': 'fd n', 'Regrip big cup': 't n|d n', 'Regrip sara big cup': 't n|d n',
+  'Regrip sara base cup': 't F|d n', '1.5 kenflip downspike': 'fd B', '1.5 juggle downspike': 'tggd B', 'Double earth turn': 't B|tt B', 'Fast hands stuntplane': 't B|d n', 'Fast hands airplane': 't B|d n', 'Downspike, fast ken grip': 't B|d F',
+  'Fast hands downspike': 't B|d n', 'Airplane, fast ken grip': 't B|d F', 'Swap downspike': 'tdg B' };
 
-export const PRESS = { t: { toss: true }, f: { flip: true }, g: { alt: true }, H: { alt: true }, K: { alt: true }, s: { stall: true }, b: { flip: true, trick: 'barrel' }, r: { flip: true, trick: 'tre' } };
+export const PRESS = { t: { toss: true }, f: { flip: true }, g: { alt: true }, H: { alt: true }, K: { alt: true }, s: { stall: true }, d: { down: true }, b: { flip: true, trick: 'barrel' }, r: { flip: true, trick: 'tre' } };
 const LONG = { H: 0.24, K: 0.5 };                  // seconds those are held
 // One step of a trick, for a game g of kendama.js: go(input) is called for every frame of dt seconds until it has landed and sat for `after` seconds.
 export function play(step, g, go, dt, after = 0.8) {

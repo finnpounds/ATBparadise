@@ -31,7 +31,7 @@ const path = color => { const l = new THREE.Line(new THREE.BufferGeometry(), new
 const tamaPath = path(0xc8281f), tipPath = path(0x17191d);
 
 // ---- A trick, played once ----
-const WAS = { t: '✕', f: '□', g: '△', H: '△', K: '△', s: 'R1', b: 'R ◀', r: 'R ▶' };
+const WAS = { t: '✕', f: '□', g: '△', H: '△', K: '△', s: 'R1', d: 'L2', b: 'R ◀', r: 'R ▶' };
 const kept = new Map();
 function film(t) {
   if (kept.has(t.id)) return kept.get(t.id);
@@ -187,7 +187,7 @@ function pick(t) {
   for (let p = t; p; p = by.get(p.from)) document.querySelector(`path[data-to="${p.id}"]`)?.classList.add('on');
   $('name').textContent = `${t.n} · ${t.name}`;
   const steps = t.how ? t.how.split('|') : [], names = steps.map((s, i) => i < steps.length - 1 || t.branch === 'lines' ? s : null), many = t.branch === 'lines';
-  $('how').replaceChildren(el('div', { className: 'ago', textContent: steps.length ? `Start in ${GRIPS[t.grip]}.` : `△ while it hangs goes round the grips: ken, sara, tama, stuntplane.` }), ...steps.map((s, i) => { const r = sayStep(s, many ? `${i + 1}` : i < steps.length - 1 ? 'First' : steps.length > 1 ? 'Now' : ''); if (names[i] && !many) r.className = 'ago'; return r; }));
+  $('how').replaceChildren(el('div', { className: 'ago', textContent: steps.length ? `Start in ${GRIPS[t.grip]}.` : `While it hangs, △ or L2 goes round the grips. With the stick held over it goes straight there: ▲ ken, ▼ sara, ▶ tama, ◀ stuntplane.` }), ...steps.map((s, i) => { const r = sayStep(s, many ? `${i + 1}` : i < steps.length - 1 ? 'First' : steps.length > 1 ? 'Now' : ''); if (names[i] && !many) r.className = 'ago'; return r; }));
   $('unsure').hidden = !t.unsure; $('unsure').textContent = t.unsure ? `Claude is unsure: ${t.unsure}` : '';
   $('note').value = marks[t.id]?.note ?? ''; $('saved').textContent = '';
   $('at').max = F.frames.length - 1;
