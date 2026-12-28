@@ -50,7 +50,8 @@ export const RIDER = ['build', 'owned', 'true', 'kits', 'free', 'caps', 'setting
   'saveName',   // what the player calls this save on the main menu (menu.js)
   'day', 'trophies', 'done', 'passport',   // awards.js: today's sheet, the trophy case, and everything done by map (the passport reads it)   // sesh.js: how well you know each rider, and what they've handed over this restock   // snacks.js: kinds of beer and smokes, snacks, coffee to go, weed and the rolling kit; what is open; high and fed
   'wheels', 'mailorder',   // the phone: videos watched and liked (wheels.js), parts on their way by post (mailorder.js)
-  'skate'];   // the skateboard: which one you ride, and what you have done on it (skating.js)
+  'skate',   // the skateboard: which one you ride, and what you have done on it (skating.js)
+  'boardParts'];   // decks, trucks and wheels for the boards: what is yours, and what is on which (boardparts.js)
 
 // A whole save in memory, cut into the rider's part and the map's. The lost discs picked up are the map's, though
 // the disc bag they went into is the rider's.
