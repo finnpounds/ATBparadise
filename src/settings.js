@@ -4,7 +4,7 @@ import { state, save, freeze } from './game.js';
 import { glide, inView } from './pad.js';
 import { exportSaves, readSaveFile, importSaves } from './saves.js';
 import * as cloud from './cloud.js';
-import { MAPS, OPEN, MAP_ID, chooseMap, SAVE_TAG, SECOND } from './maps.js';
+import { MAPS, OPEN, MAP_ID, chooseMap, SAVE_TAG, SECOND, BARE, mayTravel } from './maps.js';
 import { setUnlimited } from './unlimited.js';
 import { sunTimes, hhmm } from './climate.js';
 import { isOpen, mayLeave, bestFirst } from './isles.js';
@@ -169,6 +169,8 @@ export function createSettings({ bike, sound, actions, triggers, feelCard }) {
     <h3>Parts and inventory</h3>
     <label><input type="checkbox" data-opt="longStory"> The long story in Explore
       <small>Explore has every island open and everything on them running. With this on, the story of mending them is back where you left it: what you had not mended yet stands still, and islands open as you go. Turn it on and off as you like, nothing you have done is lost. The page starts again.</small></label>
+    <label><input type="checkbox" data-opt="storyTravel"> Fast travel in Story mode
+      <small>Pick a place you have been by on the map, and be there. Off by default: you ride, or take the train.</small></label>
     <label><input type="checkbox" data-opt="free"> Free build
       <small>Every part unlocked and as new, to try builds out. Off again, the bike keeps only parts you own.</small></label>
     <label><input type="checkbox" data-opt="unlimited"> Unlimited inventory
@@ -222,6 +224,7 @@ export function createSettings({ bike, sound, actions, triggers, feelCard }) {
     el.querySelector('.scenesNote').textContent = old ? 'The cutscenes and story scenes you have seen. Nothing in one changes your story.' : 'Once you have seen a cutscene, or a scene of Second Best Day Ever, it can be watched again from here.';
     el.querySelector('[data-do="newGame"]').hidden = SECOND;      // the story is started again from the main menu, under Tales
     const map = fullEl.querySelector('[data-opt="map"]'); map.hidden = map.closest('label').hidden = SECOND || !!actions.ken;   // and so are the other islands
+    const jump = opt('storyTravel'); jump.hidden = jump.closest('label').hidden = !BARE;
     all.full = [...fullEl.querySelectorAll('[data-opt], button')].filter(b => !b.hidden);
     view = v; rows = all[v]; pauseEl.hidden = v !== 'pause' && v !== 'notes'; menuEl.hidden = v === 'notes'; notesEl.hidden = v !== 'notes'; pauseEl.querySelector('h2').textContent = v === 'notes' ? 'Notebook' : 'Paused'; fullEl.hidden = v !== 'full'; passEl.hidden = v !== 'passport';
     if (v === 'passport') { leaf = Math.max(0, passport(state).findIndex(p => p.map === MAP_ID)); drawPage(); }
@@ -267,6 +270,7 @@ export function createSettings({ bike, sound, actions, triggers, feelCard }) {
     opt('ownedOnly').checked = state.settings.ownedOnly !== false;
     opt('hideFrames').checked = state.settings.hideFrames !== false;
     opt('unlimited').checked = !!state.settings.unlimited;
+    opt('storyTravel').checked = mayTravel(state.settings);
     opt('showWear').checked = !!state.settings.showWear;
     opt('daynight').checked = !!state.settings.daynight;
     opt('discLine').checked = !!state.settings.discLine;

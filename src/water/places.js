@@ -13,7 +13,7 @@ export const WATER_PLACES = { homespoke: {
   tothree: { route: [[-61, -169.4], [-80, -170], [-96, -170.5], [-112, -171], [-126, -171.2], [-136, -170.8], [-141, -166.5], [-143, -158], [-144.7, -151], [-146.6, -141]] },
   feel: { route: [[-144, -151], [-148, -133], [-150, -115], [-150, -97], [-149, -79], [-150, -61], [-152, -43], [-156, -26], [-163, -10]] },   // on along the road past three: all but level
   dee: { x: -148.8, z: -135.5, face: 2.9 },
-  // All the way down: the holes on it, each with how the world is past it. The last is Walt's.
+  // All the way down: the holes on it, each with how the world is past it. The last is Emil's.
   down: { route: [...HILL.slice(0, 13), [-109, -224], ...HILL.slice(13, 15), [-128, -192.3], [-130.1, -186], [-131.6, -181], [-133.2, -177], [-136, -172.8], [-140.8, -166.6], ...HILL.slice(17, 37)] },   // a little wide of the gondola's walls
   holes: [hole(-135.7, -271.5, -1.46, 1.8, 2.2), hole(-137, -236.1, 1.6, 1.8, 2.2), hole(-147.3, -137.5, -0.18, 1.9, 2.6), hole(-149.8, -84, 0.03, 1.9, 2.6)],
   spare: hole(-91, -5.3, 1.72, 1.9, 2.8),   // only there for somebody who missed one, so that the street is always reached from the far side
@@ -22,7 +22,7 @@ export const WATER_PLACES = { homespoke: {
   tofour: { route: [[30, -33], [42, -33.3], [51, -35.7], [66, -36.3], [78, -39], [105, -39], [129, -39], [137.7, -40.4], [141.7, -45], [146.9, -66], [143, -81], [137.7, -90], [126, -104.7], [108, -119], [96, -127.6], [66, -140.3], [59, -144.6], [51, -145.5], [36, -150]] },
   bucket: { route: [[171, -27.4], [159, -32.7], [138, -38.7], [105, -39], [78, -39], [66, -36.3], [48, -35.7], [39, -33.3], [3, -26.7], [-30, -18.3], [-42, -15.3], [-50, -13.4]] },
   sunrise: { route: [[163.6, -336], [159, -331.4], [150, -330], [111, -330], [102, -329], [78, -319.7], [48, -302.3], [27, -292.1], [12, -291.3], [-15, -299.7], [-54, -300], [-65, -297.4], [-69.6, -291], [-69.2, -279], [-61, -255], [-58.6, -243], [-52, -234.4], [-47.7, -231.4], [-15, -231], [15, -231.3], [39, -239.3], [69, -254.3], [90, -260.7], [111, -260.7], [123, -257.7], [128.6, -254.6], [131.7, -243], [122, -222], [120.3, -216], [119.7, -204], [115.9, -195.3], [96, -178.1], [63, -161.3], [60.5, -155], [57.2, -149], [52, -145.4], [45, -145.4], [38, -147.4]] },
-  // ---- Chapter 3: Walt on the back, to the hole by the Mill Pond; the lake shore; back by the lane at dusk; and once round the town ----
+  // ---- Chapter 3: Emil on the back, to the hole by the Mill Pond; the lake shore; back by the lane at dusk; and once round the town ----
   pond: hole(-63.4, 128, 0.02, 1.9, 2.4),
   aboard: { route: [[12, -27], [3, -26.7], [-30, -18.3], [-42, -15.3], [-51, -13], [-81, -6.3], [-105, -3], [-113.6, -1.6], [-117, 6], [-117, 36], [-117, 60], [-116.6, 67], [-112, 71.6], [-90, 72], [-79, 73.5], [-71, 78], [-68.6, 90], [-66.5, 107], [-63.6, 120], [-63.2, 134], [-63, 141]] },
   shore: { x: 144, z: 115.4, face: 0.12 },
@@ -39,11 +39,11 @@ export const WATER_PLACES = { homespoke: {
   sat: { x: 335.4, z: 291.2, face: -2.3 },
   ice: { route: [[334, 287.5], [318, 279], [285, 258], [250, 234], [215, 210], [185, 189], [158, 168.6], [138, 150], [126, 138.5]] },
   under: hole(138, 150, -0.76, 2.1, 2.6),
-  // ---- Chapter 6: through Walt's hole, out along the street, round, and through it again the other way ----
+  // ---- Chapter 6: through Emil's hole, out along the street, round, and through it again the other way ----
   twiceOut: { route: [[-60, -11.8], [-33, -17.7], [-24, -20], [-12, -22.8], [5.4, -26.8], [18, -29.7]] },
   twiceBack: { route: [[100, -39], [78, -39], [66, -36.3], [54, -35], [44, -33.4], [30, -31.6], [18, -29.7], [5.4, -26.8], [-6, -24.4], [-16, -21.6]] },
   short: { route: [[-33, -17.7], [-24, -20], [-12, -22.8], [5.4, -26.8], [18, -29.7]] },
-  // ---- Chapter 8: down Spoke Street through the last one, past Walt in the rain, and through the first one ----
+  // ---- Chapter 8: down Spoke Street through the last one, past Emil in the rain, and through the first one ----
   eight: hole(39, -33, 1.75, 1.8, 2.2),
   last: { route: [[105, -39], [78, -39], [66, -36.3], [51, -35.4], [39, -33], [27, -31.6], [16, -31.2], [5, -30], [-6, -26.6], [-12.1, -23], [-29.6, -18.6], [-47.1, -14.4], [-52.5, -13.2], [-64.6, -10.2], [-82.3, -6.6]] },
   own: hole(-148.9, 30.0, 0.6, 1.15, 0.95, 0.11),
