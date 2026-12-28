@@ -188,5 +188,6 @@ Finn: "I like the idea of a much better inventory and picking up tools as you go
 - When the train waits for three things on your tree there is no pin, so you are told where the list of them is (`TICKET.where`).
 - Her last night, which people tell in pieces (Edie the party, Hal the last train, Walt the bridge), is put in order once, by Hal on the phone after the thaw (`THAW.so`); March finds the rest of it, the pothole.
 - Hal at the note across the bridge: "She never left me one." It leads to Hal's letter in April.
+- **What came in the same night, read against it** (2026-12-28; the skill trees, swapping hands with R1, the kendama's L2, new trails, stands, beaches and camps, fast travel off). Story mode gives nothing away early: a small tree is shut until the story opens it, so nothing on one can be used before; no way off an island is offered but the story's train; Options, Create and □ still open what the hints say. The one clash: a scene that began while you lay fallen off left the thrown rider lying in it, so `game(false)` (main.js) ends a crash first. It matters more once falling off is on for everybody.
 
 **Testing.** `?test&year=PART.STEP`, as `?test&year=dusk.table`. `check.mjs` holds the tables against the files and rides the ways.
