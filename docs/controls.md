@@ -131,3 +131,24 @@ Controller, keyboard, touch and phone; the action button; rumble and triggers; g
   or the bag anywhere else (Square, I, Bag on foot by touch) opens the shop. On the bike the second one is a yellow button in the prompt that can be tapped or clicked (`promptSays`). Before, "talk to Hal" opened
   the shop and nobody spoke. With something wrong with the bike the action button still goes straight to getting it sorted. A card with more than one thing on it has both as rows. Parcels are handed over either way.
   Meeting somebody in the repairs' story now happens as far off as this prompt does (`metAt` in repairs.js), not only within 4.5 m rolling. Not yet felt by Finn; tried by a bot with a controller only.
+
+## The longboard's lean stick: slow, it is a rate of turn (2026-12-28)
+
+longboard.md is full, so later entries on how the board's stick steers are here. The board itself is in [longboard.md](longboard.md).
+
+Finn, 2026-12-28, a fourth time: "longboarding feels too twitchy, but the body mechanics are much better". He did not say when. He plays on a DualSense.
+
+- **Found.** The lean stick asks for a sideways g. The same g is a far faster turn when you are slow, and a slide makes you slow in a second. Measured on
+  the Cruiser: the stick eight tenths over was 22 degrees a second at 29 mph; held there through an R2 slide it was 129 a second as the wheels came back
+  into line at 10 mph, then 90 to 117 for as long as it was held, winding tighter as the board slowed. Right over at 8 mph was 167 degrees a second, and a
+  flick of 0.15 s turned you 25 degrees. So the same thumb did five times as much out of every slide, and at pushing speed.
+- **Now** (`round` on each board in board.js): the stick never asks for a faster turn than `round`: 60 degrees a second on the downhill board, 74 on the
+  Cruiser, 137 on the park board (which is as it was, near enough). Under about 18 mph the stick is so a rate of turn, the same at 6, 10 and 15 mph;
+  over it nothing has changed. And a slide never swings your way round faster than that either (`HOOK` 1), so a hook-up at 10 mph is 75 degrees a
+  second at most. The same slide as above: 23 degrees a second before, never over 75 after. A flick at 8 mph turns you 11 degrees.
+- **What it costs.** At 12 mph right over is 0.71 g on the Cruiser where it was 0.96, so the tightest turn at walking pace is about 11 ft across and a
+  wet patch no longer lets go under the stick alone below about 18 mph. The tightest hairpin on Kingpin Pass wants 44 degrees a second.
+- The computer rider is unchanged in time (2:16.1 and 2:08.3) and falls nowhere. `tools/boardcheck.mjs` holds the rate at three speeds and the 85 degree a
+  second limit after a slide; its older lines for the stick were moved from 12 and 18 mph to 21 and 22, where the stick is still a g.
+- **Guesses, unfelt:** `round` and `HOOK`, and whether this was the twitch he meant. Not touched: how fast the deck follows the stick (0.45 to 0.9 s to
+  nine tenths), which at 40 mph is slow enough that a rider could over-correct and weave. If he says it is at speed, look there next.
