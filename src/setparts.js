@@ -8,6 +8,15 @@ const SEROW = { by: 'kitamori', house: 'serow', color: 0xd9dce1, grade: 4, year:
 const SLIDE = { by: 'knurl', house: 'landslide', color: 0x232428, accent: 0xc8733a, grade: 3 };
 const TOW = { by: 'kitamori', house: 'towpath', color: 0x35373b, accent: 0x9aa09c, grade: 2, year: 2020 };
 export const SET_PARTS = {
+  // Deep dish rims (Finn, 2026-12-28: "deep dish rims"). deep: from the bead to where the spokes go in, in mm (partMesh.js, rims); band: a stripe round the wall; ink: the words on it; painted: no bright braking track.
+  rims: [
+    { by: 'goodenough', grade: 0, id: 'goodenough-soup-bowl', name: 'Soup Bowl 30', year: 2008, sizes: ['26', '700c'], holes: [32, 36], inner: 14, deep: 30, painted: true, weight: 620, strength: 1.2, color: 0xe9e6dc, says: 'Two hundred thousand fixed gears, one summer. There is a pair under every porch.' },
+    { by: 'roundabout', grade: 2, id: 'roundabout-deep-end-43', name: 'Deeper End 43', year: 2011, sizes: ['26', '650b', '700c'], holes: [28, 32, 36], inner: 14, deep: 43, weight: 680, strength: 1.45, color: 0x1e1f22, says: 'You could keep fish in it.' },
+    { by: 'rondella', grade: 3, id: 'rondella-catino-36', name: 'Catino 36', year: 1989, sizes: ['650b', '700c'], holes: [28, 32, 36], inner: 15, deep: 36, nose: 11, weight: 530, strength: 1.2, color: 0xdadde2, band: 0x2f4f9a, says: 'A basin. Polished inside as well, where the tube goes, because somebody would know.' },
+    { by: 'prickle', grade: 2, id: 'prickle-tub-thumper', name: 'Tub Thumper', year: 1994, sizes: ['20', '26'], holes: [36], inner: 24, deep: 34, nose: 13, painted: true, weight: 720, strength: 1.4, color: 0xf0c22e, says: 'For landing on. The ad was a bathtub going off a roof.' },
+    { by: 'mostlyair', grade: 2, id: 'mostlyair-colander', name: 'Colander 38', year: 1985, sizes: ['26', '650b', '700c'], holes: [32, 36], inner: 17, deep: 38, holed: true, weight: 505, strength: 1.05, color: 0xc9cdd3, says: 'Drains itself. In a crosswind it says one long word.' },
+    { by: 'knurl', grade: 3, id: 'knurl-overburden-45', name: 'Overburden 45 (disc only)', tubeless: true, year: 2021, sizes: ['650b', '700c'], holes: [28, 32], inner: 25, deep: 45, nose: 12, weight: 455, strength: 1.3, track: false, color: 0x26272b, ink: '#8f939a', says: 'What is on top of the thing you are digging for. Rolls like it is downhill until you ask it to turn.' },
+  ],
   cranks: [
     { ...ROW, id: 'dottie-oar-cranks', name: 'Oar crankset, 38', year: 1996, rings: [38], arms: 5, direct: true, spindle: 'external', nw: true, saves: 20, says: 'Pull on one end and the boat goes. She has never seen why a bicycle should be explained any other way.' },
     { ...LACE, id: 'koronka-crankset-32', name: 'Lace crankset, 32', year: 2018, rings: [32], arms: 4, direct: true, spindle: 'external', nw: true, saves: 150, says: 'Drawn by somebody whose grandmother made tablecloths. She checked the corners.' },
@@ -117,4 +126,5 @@ export const SET_BOXES = [
 // Dottie does everything in eleven colors, and these are five; Koronka dyes theirs.
 const ROWS = { Polished: { color: 0xd3d6db, accent: 0x1f5c52 }, 'Lake Green': { color: 0x2a6a5e, accent: 0xe2e5ea }, Rust: { color: 0xa8502c, accent: 0xe2e5ea }, 'Night Water': { color: 0x26304a, accent: 0xc9a24a }, Black: { color: 0x26272b, accent: 0xc9a24a } };
 const LACES = { Cornflower: { color: 0x2f6fc4 }, Poppy: { color: 0xc8322c }, Rye: { color: 0xc9a24a }, Violet: { color: 0x6f42b0 }, Meadow: { color: 0x3f8f4c }, Black: { color: 0x26272b } };
-export const SET_COLOURS = Object.fromEntries(Object.entries(SET_PARTS).filter(([slot]) => !['chain', 'rotors'].includes(slot)).flatMap(([, list]) => list).flatMap(p => p.house === 'rowlock' ? [[p.id, ['Polished', ROWS]]] : p.house === 'lace' ? [[p.id, ['Cornflower', LACES]]] : []));
+const BOWL = { Cream: 0xe9e6dc, 'Hot Pink': 0xe8488f, Mint: 0x8fd0b4, Orange: 0xe8702a, 'Sky Blue': 0x6fb1dc, Black: 0x1e1f22 }, DEEP = { Black: 0x1e1f22, Silver: 0xc9cdd3, 'Pool Blue': 0x2f86b8, 'Lane Rope Red': 0xc22d2e, 'Diving Gold': 0xc79a35 }, TUB = { Yellow: 0xf0c22e, White: 0xeeeeea, 'Hazard Orange': 0xee5a24, Violet: 0x6b3fa0, Black: 0x1e1f22 };
+export const SET_COLOURS = { 'goodenough-soup-bowl': ['Cream', BOWL], 'roundabout-deep-end-43': ['Black', DEEP], 'prickle-tub-thumper': ['Yellow', TUB], ...Object.fromEntries(Object.entries(SET_PARTS).filter(([slot]) => !['chain', 'rotors'].includes(slot)).flatMap(([, list]) => list).flatMap(p => p.house === 'rowlock' ? [[p.id, ['Polished', ROWS]]] : p.house === 'lace' ? [[p.id, ['Cornflower', LACES]]] : [])) };

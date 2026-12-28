@@ -2361,6 +2361,48 @@ export function tyreLabels(part, R, w) {
   return out;
 }
 
+// ---- rims ----
+// How deep a rim is from its bead seat to where the spokes go in, in metres: `deep` (mm) in the catalogue, 20.5 for the ordinary ones that don't say.
+export const rimDeep = part => (part?.deep ?? 20.5) / 1000;
+// Half a rim's outside, from its lip round to the middle of the spoke bed, as [across, out from the axle]. A plain one is a box; a deep one's walls run on down to a narrow nose.
+export function rimHalf(part, R, hw) {
+  const top = [[-hw + 0.0006, R + 0.0045], [-hw, R + 0.0036], [-hw, R - 0.0066]];
+  if (!part?.deep) return [...top, [-hw * 0.96, R - 0.0082], [-hw * 0.78, R - 0.0155], [-hw * 0.4, R - 0.0196], [0, R - 0.0205]];
+  const d = rimDeep(part), nose = rimNose(part, hw);
+  return [...top, [-hw * 0.985, R - 0.0088], [-(hw + nose) / 2 - hw * 0.05, R - (0.0088 + d - 0.004) / 2], [-nose, R - d + 0.004], [-nose * 0.72, R - d + 0.0012], [0, R - d]];
+}
+const rimNose = (part, hw) => Math.min(hw * 0.72, part.nose != null ? part.nose / 2000 : 0.0048);
+// What is on a deep rim's walls: its maker's name in plain capitals three times round each side (`ink`), and the holes in one that is drilled through.
+export function rimWalls(part, R, hw, M, { n = 32, words = true } = {}) {
+  const g = new THREE.Group(); if (!part.deep) return g;
+  const d = rimDeep(part), nose = rimNose(part, hw), r0 = R - d + 0.005, r1 = R - 0.0095, wall = r => { const t = (r - (R - d + 0.004)) / (d - 0.0128); return nose + (hw * 0.985 - nose) * t + hw * 0.05 * 4 * t * (1 - t); };
+  if (part.band != null) for (const sd of [-1, 1]) {                       // a stripe round the wall, by the nose
+    const a = [sd * (wall(r0 + 0.0014) + 0.0003), r0 + 0.0014], b = [sd * (wall(r0 + 0.0052) + 0.0003), r0 + 0.0052], geo = new THREE.LatheGeometry((sd < 0 ? [a, b] : [b, a]).map(([x, r]) => new THREE.Vector2(r, x)), 64);
+    geo.rotateZ(-Math.PI / 2); const m = M(part.band); put(g, geo, m);
+  }
+  if (part.holed) for (const sd of [-1, 1]) for (let k = 0; k < n; k++) {  // between the spokes, one in every gap: a dark hole with a bright edge
+    const a = (k + 0.5) / n * Math.PI * 2, r = (r0 + r1) / 2 + 0.0012, h = (r1 - r0) * 0.31, tilt = Math.atan2(wall(r + 0.002) - wall(r - 0.002), 0.004);
+    const o = new THREE.Group(); o.position.set(sd * (wall(r) + 0.0002), Math.cos(a) * r, Math.sin(a) * r); o.rotation.x = a; g.add(o);
+    const q = new THREE.Group(); q.rotation.z = -sd * tilt; o.add(q);
+    discX(q, M(0x9a9ea6), h * 1.16, 0.0003, 0, 0, 0, 14); discX(q, M(BLACK), h, 0.0005, sd * 0.0001, 0, 0, 14);
+  }
+  if (words && typeof document !== 'undefined' && !part.holed) {
+    const { tex, aspect } = wordsTexture((part.brand ?? '').toUpperCase(), part.ink ?? (((part.color >> 16 & 255) + (part.color >> 8 & 255) + (part.color & 255)) > 420 ? '#24262a' : '#e9e9e4'));
+    const lo = r0 + (part.band != null ? 0.0062 : 0.0012), h = r1 - lo, span = Math.min(1.7, h * aspect / ((lo + r1) / 2)), pos = [], uv = [], idx = [], N = 20;
+    for (const sd of [-1, 1]) for (let c = 0; c < 3; c++) {
+      const from = pos.length / 3;
+      for (let i = 0; i <= N; i++) for (let j = 0; j <= 2; j++) {
+        const u = i / N, a = (c + 0.5) / 3 * Math.PI * 2 + (u - 0.5) * span * -sd, r = lo + h * j / 2;
+        pos.push(sd * (wall(r) + 0.0004), Math.cos(a) * r, Math.sin(a) * r); uv.push(u, j / 2);
+      }
+      for (let i = 0; i < N; i++) for (let j = 0; j < 2; j++) { const k = from + i * 3 + j; idx.push(k, k + 3, k + 1, k + 1, k + 3, k + 4); }
+    }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, side: THREE.DoubleSide })); m.userData.keep = true; g.add(m);
+  }
+  return g;
+}
+
 // ---- headset ----
 // The headset's cups on a head tube from `top` to `bottom` (up: up the steerer), r the head tube's radius. Top: the cup
 // pressed into the head tube, standing proud of it, then on a threaded steerer the adjustable cup with its spanner flats, a

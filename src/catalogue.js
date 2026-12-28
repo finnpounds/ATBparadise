@@ -476,7 +476,7 @@ export const PARTS = {
     { id: 'wtb-kom-light-i25', brand: 'WTB', name: 'KOM Light i25 (disc only)', tubeless: true, year: 2018, sizes: ['650b', '700c'], holes: [28, 32], inner: 25, weight: 470, strength: 1.1, track: false, color: 0x1c1c1e },
     { id: 'stans-flow-mk3', brand: "Stan's NoTubes", name: 'Flow MK3 (disc only)', tubeless: true, year: 2017, sizes: ['26', '650b', '700c'], holes: [32], inner: 29, weight: 480, strength: 1.2, track: false, color: 0x1c1c1e },
     // Narrow rims for skinny tyres (from memory). The Deep V is the fixed-gear rim of the 2000s.
-    { id: 'velocity-deep-v', brand: 'Velocity', name: 'Deep V', year: 1996, sizes: ['700c', '26'], holes: [32, 36], inner: 14, weight: 560, strength: 1.35, color: 0x2a5bc0 },
+    { id: 'velocity-deep-v', brand: 'Velocity', name: 'Deep V', year: 1996, sizes: ['700c', '26'], holes: [32, 36], inner: 14, deep: 30, weight: 560, strength: 1.35, color: 0x2a5bc0 },
     { id: 'mavic-open-pro', brand: 'Mavic', name: 'Open Pro', year: 1994, sizes: ['700c'], holes: [28, 32, 36], inner: 15, weight: 435, strength: 1, color: 0xc9cdd3 },
     // Fat bike rims (2026-12-19): 65 mm wide, too wide for any brake to reach, and only a fat frame has room for them.
     { id: 'surly-large-marge', winter: true, brand: 'Surly', name: 'Large Marge (disc only)', year: 2005, sizes: ['26'], holes: [32], inner: 59, weight: 1100, strength: 1.4, track: false, fat: true, color: 0xb9bdc4 },
@@ -2207,7 +2207,7 @@ export function detail(slot, p, build) {
     stem: () => [p.year, p.kind, p.cush ? 'sprung' : null, `${p.steerer === 1 ? '1"' : '1⅛"'} steerer`, `${p.clamp} mm bar`, `${p.length} mm`, p.angles ? `${p.angles.map(a => a ? `±${a}°` : '0°').join(' or ')}` : `${p.rise > 0 ? '+' : ''}${p.rise}°`],
     adapter: () => p.id === 'none' ? [] : [`for a ${p.quill === 1 ? '1"' : '1⅛"'} threaded steerer`, `takes ${p.top === 1 ? 'any' : 'a 1⅛"'} threadless stem`],
     hubs: () => [p.year, p.gears ? `${p.gears.length} gears inside` : null, p.kick ? 'kick back to shift' : null, p.coaster ? 'coaster brake' : null, p.eccentric ? 'eccentric' : null, p.body.includes('fixed') ? 'fixed or free' : null, p.disc ? `${p.disc === 'centerlock' ? SPLINED : '6-bolt'} disc` : null, p.points ? `${p.points} clicks a turn` : p.body.includes('freewheel') && !p.body.some(b => b !== 'freewheel' && b !== 'fixed') ? null : 'silent', p.body.map(b => BODY[b]).join(' or '), `${p.holes.join('/')} holes`, `${p.width} mm`],
-    rims: () => [p.year, p.sizes.map(wheelName).join('/'), `${p.holes.join('/')} holes`, `${p.inner} mm inside`, US.ounces(p.weight)],
+    rims: () => [p.year, p.sizes.map(wheelName).join('/'), `${p.holes.join('/')} holes`, `${p.inner} mm inside`, p.deep ? `${p.deep} mm deep` : null, US.ounces(p.weight)],
     spokes: () => [p.gauge[0] === p.gauge[1] ? `plain ${p.gauge[0]} mm` : `butted ${p.gauge.join('/')} mm`],
     brakeHousing: () => [{ brake: 'coiled brake housing', shift: 'compressionless shift housing', both: 'for brakes or gears' }[p.kind], p.sealed ? 'sealed' : null],
     pedals: () => [p.year],
