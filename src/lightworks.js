@@ -94,6 +94,7 @@ export function layLights(world, list = LIGHTS[MAP_ID] ?? []) {
   for (const q of list) {
     const o = { ...q, id: `${MAP_ID}:${q.n}` }, K = KINDS[o.k];
     if (o.k === 'ride') {
+      if (world.nearestPath(o.at[24], o.at[25])[0] > 3) continue;      // (Story mode's Homespoke is without the trails these two are on)
       o.S = stationsOf(world, o.at); const m = o.S[o.S.length >> 1]; Object.assign(o, { x: m.x, z: m.z, y: m.y, a: m.h, R: Math.max(...o.S.map(p => Math.hypot(p.x - m.x, p.z - m.z))) });
       for (let i = 0; i + 4 < o.S.length; i += 4) { const a = o.S[i], b = o.S[i + 4]; lanes.push([a.x, a.z, b.x, b.z, VAULT.wide + 3.8]); } WORKS.push(o); continue;
     }
