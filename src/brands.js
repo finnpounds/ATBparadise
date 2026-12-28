@@ -62,6 +62,7 @@ export function relabel(PARTS, ...words) {
     GRADE_OF.set(p.id, p.grade);
     if (!line) continue;
     p.by = line.by;
+    if (p.finish) p.finish = p.finish.replace('JFF', 'Soft').replace('Rozzo', 'Grezzo').replace('Robusto', 'Tosto');       // casings, by a maker's own words
     p.brand = short(line.by);
     p.name = line.name ? p.pair ? `${line.name.replace(/, rear$/, '')}, front` : line.name : regroup(p.name);
   }
