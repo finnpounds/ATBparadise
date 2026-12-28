@@ -25,4 +25,6 @@ export const YEAR_PLACES = {
   wheelhouse: { gate: { x: -355.3, z: 111.7, face: -0.76 }, door: { x: -404, z: 45.4, face: Math.PI }, phone: { x: -357.5, z: 114.2, face: -0.76 } },
   // High Flange: in Big Cup's square, looking at what came down in it (hobbyTowns.js).
   highflange: { gate: { x: -39, z: -8, face: Math.PI } },
+  // Old Chainstay: on the bank, where the Long Plank begins (slackline.js).
+  bridges: { gate: { x: 440, z: -617, face: Math.PI }, phone: { x: 445.6, z: -619.4, face: Math.PI } },
 };

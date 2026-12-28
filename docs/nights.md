@@ -1,12 +1,21 @@
 # Nights out and fires
 
-Camping, inns, sleeping, firelight, cooking.
+Camping, inns, sleeping, firelight, cooking, and how towns are lit after dark.
+
+- **Towns after dark, hygge (2026-12-28, `src/hygge.js`).** Finn: "for lighting at night, think swedish/danish hygge"; of the lantern flood, "a little more sparse and intentional", yellow there, and elsewhere "some of other colors when it's cool". What it is made of is Claude's; Finn has not judged it yet.
+  - A lit window is a room with a lamp in it, not a bright sheet: a hanging lamp, a table lamp on the sill (now and then a red or green shade), three candles, or from late November to mid January a candle arch or a paper star. A shop has a low lamp over each half of its window and its goods dark against it. It is a shader function, `hyRoom`, in the material the window already has: no draw call, no triangle. townMesh.js's panes, every Kit window (homeMesh.js: dressed houses, Homespoke) and Square Taper's painted ones have it. Not the inns' or the outposts' and ski town's.
+  - A Kit window has it only in lamplight. A screen, `candle`, `green` and whatever else a story sets look as they did (told apart by the colour).
+  - Town windows come on one after another in the dusk, all before any lies on the street (0.27 in windowlight.js). Upstairs four in ten stay dark; ground floor ones never do, for theirs is the light on the street.
+  - Outdoors, few and each with a reason: a lantern on the wall by a house's front door, one candle in a tin by the door of places you would sit down in (cafés, bars, bakers, bookshops: a list of words in townMesh.js), a candle on each café table by a harbour or square (harbourMesh.js). Half as many bulbs over the streets. A place that is stopped (`works`) has none.
+  - `createSmallLights` draws all the glows of a map in one call and the jars in another. No real lights. To add one, hand over a `glint` (`{ x, y, z, r, k, jar, pool, ground }`) as townMesh.js does. The colour is `GOLD` in windowlight.js.
+  - Guesses: every strength and size, how many windows are dark, the dates of the stars.
+  - Cost: two draw calls more. Finn's Mac, 2048x1536, Hollis's main street at 9 PM, drawing the town alone: 8.4 ms, 8.3 before.
 
 - Bikepacking overnighters (Finn, 2026-12-19: "bike packing overnighters ... packing a tent and making fires at night"): a shelter
   (Big Agnes Copper Spur UL1 tent, 2 room; MLD Grace tarp or OR Helium bivy, 1) and a sleeping bag and pad (1) are sold under Camping at the
   co-op, the bike shop and the workshops with coffee (`state.camp`). The kit rides in the bags and takes their room like a parcel, or is left at
   any workshop to free it (`left`). Bikepacking bags are cargo parts (seat pack, bar roll, frame bag, or all three as `bikepacking`; a
-  Carradice `saddlebag`), drawn by bikeMesh. Stopped on flat grass out of town (`campable`), Enter offers Make camp: the shelter goes up
+  Carradice `saddlebag`), drawn by bikeMesh. Stopped on flat grass out of town (`campable`), Enter offered Make camp (since 2026-12-28 Quick camp, in the bag; "Set up camp by hand" below): the shelter goes up
   beside the bike, a fire if there is wood under the trees near (`firewood`), and you sit by it. ✕/1 sleeps from 19:00 to 04:00 (any
   time with day and night off) and the night plays as a time-lapse to 06:30; hold △/2 to let the evening go by; □/3 a beer or coffee;
   ◯/Esc packs up. Hammocks (Finn, 2026-12-20: "pitch a hammock between two trees of your choice from the walking position"): the ENO
@@ -20,7 +29,7 @@ Camping, inns, sleeping, firelight, cooking.
   three motels out along the roads (4 caps; four on Four Winds, one to each country; none on Starling Island). Enter at the office door, or
   ✕ on foot, opens the card: a room till morning (any hour: checked into by day you sleep on to 6:30), or just the shower (1 cap). A room is a
   full night's rest as at home, cleans the kit (`sleepRoom` in camp.js, `state.dirt`) and gives a coffee in the lobby; you wake at the door, on
-  the bike or on foot as you came. It ends the day for the awards, but is not Make camp. `layMotels(herds)` is called after
+  the bike or on foot as you came. It ends the day for the awards, but is not camping. `layMotels(herds)` is called after
   `layRail` in main.js and check.mjs, and keeps clear of everything placed and of the herds, which are now found just before it; the plot
   is a level stand (`world.putUp`), and only on Fells Island, too wooded for any other spot, are the trees on two plots felled. Nothing placed
   moved on any map (exports, treads and herds compared before and after). 🛏️ on the maps. Only the building is solid. A new map wants a
@@ -36,7 +45,7 @@ Camping, inns, sleeping, firelight, cooking.
   (`sleepView`). With day and night off it is still a fade to black.
 - Any fire cooks (Finn, 2026-12-23: "You should be able to cook fish at the other fires too, just like the ones in the woods. that other people hang out at"): a kept fish goes on a stick over any fire that is going within 10 ft, with no stove: your own, one riders are gathered at
   (campsites, the bar's yard and its parties, the fires in the woods), and the drum at home from the couch. A hangout's fire is going while anyone is there (`burning`, `fireBy` in hangouts.js, which hubMesh.js draws by too); `anyFire` in activities.js is the one question to ask. One put on goes on cooking if they leave. Putting wood on and putting out are still your own
-  fire's only, and Make camp's evening screen still has no cooking. Seen headless; not felt by Finn.
+  fire's only, and Quick camp's evening screen still has no cooking (sat in a camp set up by hand the bag is open to you, cooking and all). Seen headless; not felt by Finn.
 - Foraging (Finn, 2026-12-24: "Maybe there were like mushrooms you could forage ... foraging, berries, mushrooms, fun stuff like that. Just like build that out completely in a delightful way and add it to the game"). The rules are `src/forage.js`, doing it is `src/foraging.js`.
   68 kinds, each in its country and its own months, in patches a step or two off the trails (one about every 55 m, `layForage`, laid last of all by place) and on any wild plant in the undergrowth that has its fruit on it. On foot △ or E picks a handful, held it goes on; stopped on the bike the action button does. It comes back after `REGROW` 6 km ridden; at most `MOST` 20
   handfuls of a kind are carried. What can be eaten raw goes in with the snacks, the rest in `pantry.forage`; 18 meals and 4 teas (`RECIPES`, `TEAS`) show in the bag under Food when there is enough for them, cooked on the stove, some over a fire. A patch once picked is marked on the map. `state.picked` is the map's, `foraged` and `flora` the rider's.
@@ -53,3 +62,13 @@ Camping, inns, sleeping, firelight, cooking.
   `src/campspots.js` holds which camp has what (`HAS`) and finds it room round the fire, clear of trails, footpaths, tents, houses and people; `src/campMesh.js` draws one mesh a camp. Laid last by `layCamps`, no dice; a told story keeps the plain camps. Names are `NAMED` in camp.js.
   High Flange's three camps are stored (`KEPT` in camp.js): browsers and node round `Math.sin` differently in the last digit, and there the search came out with other camps in the browser than in check.mjs. The stored ones are the browser's. The other five islands gave the same camps in both.
   Guesses, not felt by Finn: the names and which camp has which thing.
+- Set up camp by hand (Finn, 2026-12-28: "more of a nice interface for camping. setting up tent, etc. good chill controls and animations. you should be able to set up your camp where and how you want it, if you want. the chill campsites should be chill.").
+  On foot, the bag's Camp page has Set up camp, on every map and in Story mode's free stretches. You walk about with the piece in front of you as a see-through one, which lies on the slope as it will and says in a few words why it can't go somewhere. R2 (F, click) puts it down, L1 R1 (Z X) turn it, the d-pad, wheel or numbers choose: bed, fire, two log seats, blanket, two lanterns, and a chair if you own one.
+  Until you turn it, a seat or a tent's door faces the fire by itself. The bed is the shelter you own, else the sleeping bag, else a bed of leaves, so anybody can camp. Then you put it up yourself, squeezing R2: roll the tent out, push in four stakes, raise it (let go and it sinks back); set the stones round, lean the sticks in, light it; shake the blanket out. R1 (X) does the rest of a piece by itself.
+  △ (E) by a piece picks it up again, or goes on with one half up. Nothing is timed, nothing can go wrong, and walking away leaves it as it stands. ◯ (Esc) is done.
+  The camp stays up, where it was left, over reloads and other islands, until you pack it up (the bag, or the strip's last tile). One camp at a time: starting another packs the old one. It is a 🏕️ on the map, you walk round what is solid, its fire and lanterns light the ground, and the fire never burns down while you are there.
+  Sat in it (△ by a seat, the fire or the tent): △ held lets the evening go by, at bed time △ turns in, □ is the whole bag, ✕ gets up. The line that says so goes after 7 seconds and comes back at bed time. In the morning you are sat by the fire with the camp still up, and ✕ gets up.
+  The campsites are the other end of it: ride in, "sit by the fire at Maple Lake Camp", and that is all there is to do. The fire is lit for you, at bed time △ turns in and nothing needs packing up. Quick camp is the old Make camp, for those who only want to sleep: it needs the kit in the bags, as before. By hand it need not fit in the bags.
+  The rules are `src/pitch.js`, run by check.mjs; `src/pitching.js` draws and has the buttons. A new thing to put down is a line in `PIECES`, a look in `LOOKS` and a drawing in `DRAW`. The save is `state.camp.pitched`, the rider's.
+  Not to be broken: no meter, no timer, nothing lost; a quick camp and the second story's lent tent must leave the standing camp alone or pack it, never half of it.
+  Guesses, not felt by Finn: every time in `LOOKS`, how far in front the piece floats, how fast it turns, the camera's step back, the distances between things. Seen headless with a pad, the keyboard, third and first person; no sound of it was heard, and touch was not tried on a phone.

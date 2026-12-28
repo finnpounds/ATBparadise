@@ -14,7 +14,7 @@ It is this island's own square, not a copy: the real Harvard Square is on Square
 - **Four buskers**, a cap each, once. Each plays one part, and none sounds like much alone. With all four going it is one song (`PARTS`). Measured with `sound.level()`, never heard.
 - **Mate in one**: Ottoline has eight boards (`MATES`), and you pick the move from the menu. `node tools/matecheck.mjs` proves that each has just one move that mates; run it when you change one.
 - **First Half and Second Half**: one bookshop sawn down the middle. Fern sells books up to the middle, Vern from there on.
-- Nell's paper stand has papers that mention you. The café and the sandwich shop are ordinary shops (`HALFSTEPS` in mainstreet.js).
+- Hester's paper stand has papers that mention you. The café and the sandwich shop are ordinary shops (`HALFSTEPS` in mainstreet.js).
 - The clock tower has four clocks and they disagree. The one toward the square is right.
 
 ## Cost and traps
