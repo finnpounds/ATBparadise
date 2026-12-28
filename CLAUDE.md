@@ -45,7 +45,7 @@ This file is loaded into every session, so it holds only what every change needs
 | [tricks](docs/tricks.md) | Manuals, whips, spins, fakie, stalls, flips, learning tricks, ragdoll crashes. |
 | [controls](docs/controls.md) | Controller, keyboard, touch and phone; the action button; rumble and triggers; getting unstuck. |
 | [screens](docs/screens.md) | Objective line, cards, subtitles, minimap and full map, mission book, pause menu, first ride, parts screen and bag, units. |
-| [archipelago](docs/archipelago.md) | Which maps there are, their names, how islands join up, one bike on every map. |
+| [archipelago](docs/archipelago.md) | Which maps there are, names, how they join up, one bike on all. |
 | [islands](docs/islands.md) | What a new map needs; how Homespoke was made and what is on it. |
 | [other-islands](docs/other-islands.md) | The same for every other map but Four Winds. |
 | [square-taper](docs/square-taper.md) | The island with the real Harvard Square on it: where its shapes come from, how the city is drawn and ridden. |
@@ -79,7 +79,7 @@ This file is loaded into every session, so it holds only what every change needs
 | [drinks-smokes](docs/drinks-smokes.md) | Kinds, effects, rolling, sitting down with one, and how they are held and drawn. |
 | [nights](docs/nights.md) | Camping, inns, sleeping, firelight, cooking. |
 | [people](docs/people.md) | Riders, breakdowns, hangouts and the bar, seshing, favours, group rides, the weekend, how people move. |
-| [rider-photos](docs/rider-photos.md) | What the rider wears and looks like; photo mode, replay, cameras. |
+| [rider-photos](docs/rider-photos.md) | What the rider wears; photo mode, replay, cameras. |
 | [weather-seasons](docs/weather-seasons.md) | Day and night, rain and puddles, climates, months, snow, winter crews. |
 | [scenery](docs/scenery.md) | Sky, clouds, far views, water, trees, plants, view distance, the headlamp. |
 | [wildlife](docs/wildlife.md) | Songbirds and birding, horses, cows, wildflowers. Legends are in awards-passport.md, frogs and turtles in water.md. |
@@ -93,7 +93,7 @@ This file is loaded into every session, so it holds only what every change needs
 | [keys](docs/keys.md) | The Seven Keys: the outer islands' chapters in the repairs' story, and how to add one. |
 | [four-ten](docs/four-ten.md) | The 4:10: the suitcase that joins the stories, and playing a chapter of a told story from your own game. |
 | [second](docs/second.md) | Second Best Day Ever, the other story: how its chapters are built, added to and tested. |
-| [second-played](docs/second-played.md) | What Finn found playing it, what changed. |
+| [second-played](docs/second-played.md) | What Finn found playing it. |
 | [owners](docs/owners.md) | Seven Owners, the story of one bike from 1974 to now: its chapters, what they must agree on, its bike and scratches. |
 | [study](docs/study.md) | Independent Study, the Harvard student's year: its chapters, rules for its words, how it is told. |
 | [water-story](docs/water-story.md) | Standing Water, the story in the reflections: its rules, how a puddle's other side is made. |
