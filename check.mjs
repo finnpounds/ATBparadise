@@ -811,7 +811,7 @@ for (const frame of PARTS.frame) expect(options('tyres', normalise({ frame: fram
     if (!part.base) { if (part.finish) families++; continue; }
     ways++;
     const base = PARTS[slot].find(q => q.id === part.base), { id, color, tread, stripe, wall, accent, end, skin, finish, base: b, late, pair, ...rest } = part, { id: i0, color: c0, tread: t0, stripe: st0, wall: w0, accent: a0, end: e0, skin: s0, finish: f0, late: l0, pair: p0, ...rest0 } = base;   // pair: the back shifter a front one goes with; stripe: a tread's black middle; accent: a two-tone's second colour; end: a ferrule set's cable ends; skin: a housing's jacket; late: a colour added later
-    expect(JSON.stringify(rest) === JSON.stringify(rest0) && (Number.isInteger(color) || ['tan', 'grey', 'black'].includes(wall)) && finish && finish !== f0, `${title(part)} differs from ${title(base)} in more than its colour`);
+    expect(JSON.stringify(rest) === JSON.stringify(rest0) && (Number.isInteger(color) || ['tan', 'grey', 'black', 'cream'].includes(wall)) && finish && finish !== f0, `${title(part)} differs from ${title(base)} in more than its colour`);
     expect(new Set(coloursOf(slot, part).map(q => q.id)).size === coloursOf(slot, part).length && colourway(slot, base.id, 3) === coloursOf(slot, base)[3 % coloursOf(slot, base).length].id, `${title(base)}'s colours are muddled`);
   }
   const s0 = withPart(STOCK, 'hubs', 'chris-king-classic'), s1 = withPart(STOCK, 'hubs', 'chris-king-classic-matte-mango');

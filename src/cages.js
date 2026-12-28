@@ -59,4 +59,59 @@ export const CAGES = {
   strip: S => [{ pts: strap([[0, 0, 7.4], [10, 2.4, 4.4], [S * 0.34, 6, 4], [S * 0.62, -4.6, 4], [S - 9, -2.4, 4.4], [S, 0, 7]]) }],
   // Plenty: a dog's bone, stamped, with one rib pressed in it so it won't bend.
   bone: S => [{ pts: strap([[0, 0, 13.6], [S * 0.24, 0, 9.4], [S * 0.5, 0, 7.8], [S * 0.76, 0, 9.4], [S, 0, 13]]), holes: [] }, { pts: strap([[S * 0.26, 0, 4], [S * 0.74, 0, 4]], 5), up: true }, { pts: strap([[S * 0.27, 0, 2.2], [S * 0.73, 0, 2.2]], 5), up: 2 }],
+  // ---- The older sets', once the made-up names are on (oldlooks.js) ----
+  // Alpine, every few years another thing you find up there. 86: a ski, its tip turned up past the lower wheel.
+  ski: S => [{ pts: strap([[-2, 0, 12], [12, -1, 7], [S * 0.5, -2.6, 6.2], [S, 0, 8.4], [S + 12, 3, 7], [S + 20, 9, 4.6], [S + 24, 15, 1.4]]), holes: [ring([0, 0], 6.2, 9, UP - 1.3, UP + 1.3), slot([S * 0.26, -1.6, 1.2], [S * 0.74, -1.6, 1.2])] }],
+  // 91: one peak, off the front edge, snow (a window) on the top of it.
+  peak: S => [{ pts: round([[-12, -7], [-12, 7], [2, 13], [S * 0.28, 7], [S * 0.5, 21], [S * 0.72, 8], [S, 12], [S + 13, 5], [S + 13, -6], [S, -13], [S * 0.5, -5.5], [2, -13]], 2), holes: [round([[S * 0.42, 9.4], [S * 0.5, 15.6], [S * 0.58, 9.4]], 0.6), slot([S * 0.3, 1, 1.9], [S * 0.7, 1, 1.9]), all([S, 0], 9.4)] }],
+  // 94: three peaks in a row, small, big, middling.
+  range: S => [{ pts: round([[-12, -6], [-11, 8], [S * 0.13, 6], [S * 0.26, 13.6], [S * 0.37, 6.4], [S * 0.52, 19], [S * 0.67, 7], [S * 0.8, 14.6], [S * 0.92, 9.6], [S + 11, 7], [S + 12, -6], [S, -12], [S * 0.5, -5], [2, -12]], 1.2), holes: [ring([0, 0], 6.2, 9.4, UP - 1.2, UP + 1.2), all([S, 0], 9)] }],
+  // 96: the same three, seen as windows in a plain plate.
+  windows: S => [{ pts: round([[-13, -8], [-13, 8], [2, 14.4], [S - 4, 13], [S + 13, 7], [S + 13, -7], [S - 4, -13], [2, -14.4]], 7), holes: [[0.33, 6.4], [0.5, 9], [0.67, 5.4]].map(([t, h]) => round([[S * t - 5.6, -7], [S * t, -7 + h * 2], [S * t + 5.6, -7]], 0.7)).concat([all([S, 0], 9.6)]) }],
+  // 99: terraces: it comes down in steps on both sides.
+  terrace: S => [{ pts: round([[-13, -9], [-13, 9], [-3, 16], [S * 0.22, 16], [S * 0.24, 12], [S * 0.44, 12], [S * 0.46, 8.4], [S * 0.68, 8.4], [S * 0.7, 11.6], [S + 9, 11.6], [S + 13, 6], [S + 13, -6], [S + 9, -11.6], [S * 0.7, -11.6], [S * 0.68, -8.4], [S * 0.46, -8.4], [S * 0.44, -12], [S * 0.24, -12], [S * 0.22, -16], [-3, -16]], 1.2), holes: [slot([S * 0.28, 0, 3], [S * 0.66, 0, 3]), all([S, 0], 8.8)] }],
+  // 08: a crevasse: one plate, split nearly all the way down.
+  crevasse: S => [{ pts: round([[-13, -8], [-13, 8], [2, 14], [S * 0.5, 11.6], [S, 14.6], [S + 14, 7], [S + 14, -7], [S, -14.6], [S * 0.5, -11.6], [2, -14]], 7), holes: [round([[12.6, -1.4], [S * 0.3, 2.6], [S * 0.4, -0.4], [S * 0.56, 3.8], [S * 0.66, 0.4], [S - 10, 3.4], [S - 10, -3], [S * 0.68, -5], [S * 0.58, -1.4], [S * 0.42, -5.4], [S * 0.3, -2.2], [12.6, -3.8]], 0.8), all([S, 0], 10.6)] }],
+  // 15: a crampon: a strap, and points all round the lower wheel.
+  crampon: S => [{ pts: strap([[0, 0, 13.4], [14, 0, 7.4], [S * 0.5, 0, 5.4], [S * 0.8, 0, 7.6]]), holes: [slot([S * 0.26, 0, 2], [S * 0.62, 0, 2])] }, { pts: Array.from({ length: 27 }, (_, i) => { const a = -2.5 + 5 * i / 26, r = i % 2 ? 19.4 : 13.6; return [S + Math.cos(a) * r, Math.sin(a) * r]; }), holes: [ring([S, 0], 6.8, 10.6, -1.6, 1.6)] }],
+  // Meadow 90: a blade of grass, bent over by the wind.
+  grass: S => [{ pts: strap([[-2, 0, 11.6], [12, -3, 8], [S * 0.4, -6.4, 7], [S * 0.72, -4.6, 7.2], [S, 0.6, 7.4], [S + 11, 6.4, 4.4], [S + 18, 13.4, 0.9]]), holes: [slot([S * 0.2, -4, 0.8], [S * 0.5, -6.4, 1.1], [S * 0.84, -2.6, 0.7])] }],
+  // Meadow 10: a pea pod with the peas gone.
+  pod: S => [{ pts: strap([[-5, 0, 9], [6, 1.6, 12.4], [S * 0.5, 5.4, 11.6], [S, 0, 12.6], [S + 10, -4, 6], [S + 18, -9, 1.2]]), holes: [0.27, 0.43, 0.59, 0.75].map((t, i) => circle([S * t, 4.6 - Math.abs(t - 0.5) * 6], [4.2, 5, 5, 4][i])) }],
+  // Meadow 12: a stalk, and a clover round the lower wheel.
+  clover: S => [{ pts: strap([[0, 0, 13], [13, 0, 7], [S * 0.5, 2.4, 4.6], [S - 8, 0, 5]]), holes: [ring([0, 0], 6.2, 9.8, UP - 1.3, UP + 1.3)] }, ...[-1.95, 0, 1.95].map(a => ({ pts: circle([S + Math.cos(a) * 9.4, Math.sin(a) * 9.4], 9.8) }))],
+  // Ridge 90: a ridge walked from the side: up in three steps, and one long way down.
+  ridge: S => [{ pts: round([[-12, -8], [-12, 5], [S * 0.18, 5], [S * 0.21, 10], [S * 0.4, 10], [S * 0.43, 15.4], [S * 0.63, 15.4], [S + 4, 12], [S + 14, 3], [S + 12, -8], [S, -12.6], [S * 0.5, -6.6], [2, -13]], 1.4), holes: [slot([S * 0.24, 1.4, 2.2], [S * 0.44, 3.6, 2.9], [S * 0.66, 4.6, 2.9]), all([S, 0], 8.8)] }],
+  // Summit 91: a flag on a pole.
+  flag: S => [{ pts: strap([[0, 0, 13], [12, -4, 6], [S * 0.5, -5.6, 4.2], [S, 0, 8.6]]), holes: [ring([0, 0], 6.2, 9.8, UP - 1.3, UP + 1.3)] }, { pts: round([[10, -4], [S * 0.68, -5], [S * 0.56, 7], [S * 0.68, 19], [16, 15]], 1.2), holes: [round([[18, 0], [S * 0.52, -0.6], [S * 0.45, 7], [S * 0.52, 14.4], [21, 11.4]], 1)] }],
+  // 96: a snow gully: a slim plate that swings forward and back, one long window tapering down it, and a hoop of metal round the lower wheel.
+  gully: S => [{ pts: strap([[-10, 0, 6], [0, 0, 11], [S * 0.28, 5, 7.6], [S * 0.55, 6.4, 6.6], [S * 0.8, 2.6, 7.4], [S - 5, 0, 9]]), holes: [strap([[S * 0.2, 4, 0.9], [S * 0.34, 5.6, 3.3], [S * 0.58, 6.2, 2.4], [S * 0.76, 3.4, 0.7]])] }, { pts: arc([S, 0], 15.4, 0, TAU).slice(0, -1), holes: [ring([S, 0], 6.4, 11, -2.5, -0.62), ring([S, 0], 6.4, 11, 0.62, 2.5)] }],
+  // 99: a drop, about to fall.
+  drop: S => [{ pts: strap([[-9, 0, 5], [2, 0, 9.4], [S * 0.34, 0, 6.6], [S * 0.62, 0, 10.4], [S * 0.86, 0, 16.6], [S + 4, 0, 16.8]]), holes: [strap([[S * 0.5, 0, 1.6], [S * 0.68, 0, 5.8], [S - 11, 0, 8.6]]), all([S, 0], 11)] }],
+  // Creek 95: a creek, from above, with a log across.
+  creek: S => [{ pts: strap([[0, 0, 12], [S * 0.2, 7, 6.6], [S * 0.4, 0, 6.2], [S * 0.6, -7, 6.2], [S * 0.8, -1, 6.6], [S, 0, 12]]), holes: [slot([S * 0.22, 6.4, 1.6], [S * 0.4, 0, 1.8], [S * 0.6, -6.6, 1.6])] }, { pts: strap([[S * 0.44, -14, 2.4], [S * 0.37, 13, 2.4]], 4), up: true }],
+  // Commons: a ladder against a lamp post: two rails and four rungs.
+  ladder: S => [{ pts: round([[-13, -6], [-13, 6], [-4, 12], [S - 4, 12], [S + 13, 7], [S + 13, -7], [S - 4, -12], [-4, -12]], 4), holes: [0.3, 0.45, 0.6, 0.75].map(t => round([[S * t - S * 0.055, -8.4], [S * t - S * 0.055, 8.4], [S * t + S * 0.055, 8.4], [S * t + S * 0.055, -8.4]], 1.6)) }],
+  // Gravelway: a road over a hill, with the line down it.
+  lane: S => [{ pts: strap([[0, 0, 15], [S * 0.22, -5.6, 10], [S * 0.48, -4, 7.6], [S * 0.72, 5, 8.6], [S, 0, 14.4]]), holes: [slot([S * 0.21, -5.4, 1.3], [S * 0.3, -5.8, 1.3]), slot([S * 0.4, -4.8, 1.3], [S * 0.49, -3, 1.3]), slot([S * 0.58, 0.4, 1.3], [S * 0.67, 3.4, 1.3]), all([S, 0], 10)] }],
+  // Harukaze. Backroad Pro: a five-barred gate, brace and all.
+  gate: S => { const n = 4, y = i => 12.5 - i * 25 / n; return [{ pts: round([[9, -14.4], [9, 14.4], [S - 5, 14.4], [S - 5, -14.4]], 1.4), holes: Array.from({ length: n }, (_, i) => [[13, y(i) - 0.7], [S - 9, y(i) - 0.7], [S - 9, y(i + 1) + 0.9], [13, y(i + 1) + 0.9]]) }, { pts: strap([[11, -12, 1.5], [S - 8, 12, 1.5]], 4) }, { pts: circle([0, 0], 12), holes: [ring([0, 0], 6.2, 8.8, UP - 1.4, UP + 1.4)] }, { pts: circle([S, 0], 11.4), holes: [all([S, 0], 8.4)] }, { pts: strap([[6, 0, 6], [12, 0, 6]], 4) }]; },
+  // Backroad Comp: the stile beside it: two posts, two steps.
+  stile: S => [...[-1, 1].map(e => ({ pts: strap([[-2, e * 6, 4], [S * 0.5, e * 8.6, 3], [S + 2, e * 6, 4]], 6) })), { pts: strap([[S * 0.34, -15, 2.4], [S * 0.34, 15, 2.4]], 4) }, { pts: strap([[S * 0.62, -15, 2.4], [S * 0.62, 15, 2.4]], 4) }, { pts: circle([0, 0], 10.6) }, { pts: circle([S, 0], 10.6), holes: [all([S, 0], 8.2)] }],
+  // Long Wind: three streamers off the top bolt, blown together again at the bottom.
+  streamers: S => [...[-1, 0, 1].map(e => ({ pts: strap([[0, 0, 7], [S * 0.3, e * 8.6 + 3, 2.5], [S * 0.62, e * 8.6 - 3, 2.5], [S, 0, 6]]) })), { pts: circle([0, 0], 11.6) }, { pts: circle([S, 0], 10.4), holes: [all([S, 0], 8)] }],
+  // Knurl Twist: a ribbon turned over twice.
+  ribbon: S => [...[1, -1].map(e => ({ pts: strap([[0, 0, 11], [S * 0.18, e * 6.4, 4], [S * 0.36, 0, 3.4], [S * 0.54, -e * 6.4, 4], [S * 0.74, 0, 3.4], [S * 0.88, e * 6, 4.4], [S, 0, 9.4]]) })), { pts: circle([S, 0], 12), holes: [all([S, 0], 9)] }],
+  // Goodenough Ten: a spoon.
+  spoon: S => [{ pts: strap([[-9, 0, 6.4], [0, 0, 8.6], [S * 0.3, 0, 4], [S * 0.56, 0, 4.4], [S * 0.78, 0, 12], [S, 0, 16.6], [S + 11, 0, 11]]), holes: [all([S, 0], 11.4)] }],
+  // Mirabelle. Plume: a feather, its barbs parted on one side.
+  feather: S => { const n = 7, W = t => 4 + 11 * Math.sin(Math.PI * Math.min(1, t * 0.92 + 0.08)) ** 0.8; return [{ pts: round([[-8, -3], [-8, 3], ...Array.from({ length: n }, (_, i) => { const t = (i + 0.4) / n; return [[S * t, W(t) * 0.42], [S * t + 9, W(t + 0.1)]]; }).flat(), [S + 12, 3], [S + 14, -2], ...Array.from({ length: 8 }, (_, i) => { const t = 1 - i / 8; return [S * t, -W(t)]; })], 0.9), holes: [slot([S * 0.12, 0, 0.8], [S * 0.86, 0, 0.8])] }, { pts: circle([0, 0], 9.4) }, { pts: circle([S, 0], 9.4) }]; },
+  // Pas de Deux: two dancers' legs, crossed at the knee.
+  legs: S => [...[1, -1].map(e => ({ pts: strap([[0, e * 5.6, 4.6], [S * 0.34, e * 3.4, 4.2], [S * 0.62, -e * 4.6, 3.6], [S * 0.9, -e * 8.6, 2.8], [S + 11, -e * 13, 1]]) })), { pts: circle([0, 0], 11.4), holes: [ring([0, 0], 6.2, 8.6, UP - 1.4, UP + 1.4)] }, { pts: circle([S, 0], 8.6) }],
+  // Plastique: a comb.
+  comb: S => [{ pts: round([[-12, -9], [-12, 9], [S + 13, 9], [S + 13, -9]], 7) }, ...[0.24, 0.35, 0.46, 0.57, 0.68, 0.79].map(t => ({ pts: strap([[S * t, 4, 2], [S * t, 17, 1.5]], 4) }))],
+  // Rondella Gran Corsa: a column, fluted, a capital at either end.
+  column: S => [{ pts: round([[9, -9.4], [9, 9.4], [S - 9, 9.4], [S - 9, -9.4]], 0.8), holes: [-5.4, 0, 5.4].map(o => slot([15, o, 1.5], [S - 15, o, 1.5])) }, ...[[-13, 9.6], [S - 11, S + 13]].map(([a, b]) => ({ pts: round([[a, -13], [a, 13], [b, 13], [b, -13]], a < 0 ? 5 : 4), holes: a < 0 ? [] : [all([S, 0], 9)] }))],
+  // Orchard Windfall: a twig with a leaf on it, and the apple at the end.
+  apple: S => [{ pts: strap([[0, 0, 11.4], [12, 0, 4.6], [S * 0.5, 2.6, 3], [S - 12, 0, 3.4]]) }, { pts: strap([[S * 0.28, 2, 0.9], [S * 0.42, 10, 5], [S * 0.56, 16, 4.6], [S * 0.72, 20, 0.7]]) }, { pts: strap([[S - 13, 0, 3], [S - 9, 0, 14], [S, 0, 17.4], [S + 9, 0, 14], [S + 14.6, 0, 8]]), holes: [all([S, 0], 11.6)] }],
 };

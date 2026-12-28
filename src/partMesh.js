@@ -535,7 +535,7 @@ const LOOK = {
 // A colourway of a part (catalogue.js) looks like the part: tables here are keyed by the first colour's id.
 // A drilled-out part looks like the one it was made from (`looks`), with holes.
 const pid = part => part.base ?? part.looks ?? part.id;
-const look = part => LOOK[pid(part)] ?? LOOK[pid(part).replace(/-(rd|fd|cranks|shifters?)$/, '')] ?? houseOf(part)?.look ?? {};
+const look = part => part.by && !part.house && houseOf(part)?.look || LOOK[pid(part)] || LOOK[pid(part).replace(/-(rd|fd|cranks|shifters?)$/, '')] || houseOf(part)?.look || {};
 
 // A flat plate in the y-z plane, extruded along -x from x: points are [z, y] pairs.
 function plateYZ(g, m, pts, x, t = 0.002, holes = []) {
@@ -1248,7 +1248,7 @@ export function frontMech(part, M, { clamp = v(0.06, 0.02, -0.03), seatDir = v(0
   cast(cage, back, crescent(-0.052, 0.034, 0.008, road ? 0.02 : 0.03, road ? 0 : 0.003), 0.0088, 0.0108, 0.0008);      // the inner one: deeper, to push the chain up
   if (!part.drilled) {
     cast(cage, back, along(-0.045, 0.03, 0.0012, 0.0016, 0.01), -0.0102, -0.009, 0.0004);                             // the lip pressed along the bottom
-    if (!side && !road) cast(cage, shine, along(-0.03, 0.028, 0.0095, 0.0022, 0.16), -0.0105, -0.009, 0.0005);        // and the shoulder over it
+    if (!side && !road) for (const q of st.press ?? [[-0.03, 0.028, 0.0095, 0.0022, 0.16]]) cast(cage, shine, along(...q), -0.0105, -0.009, 0.0005);        // and the shoulder over it
     if (side) cast(cage, M(0x55585e), along(-0.05, 0.028, 0.0035, 0.0012, 0.04), 0.0104, 0.0116, 0.0004);
   }
   // The two are joined by a bolt through a spacer at the tail and a folded bridge over the front.
@@ -1285,7 +1285,8 @@ export function frontMech(part, M, { clamp = v(0.06, 0.02, -0.03), seatDir = v(0
     anchor = v(-0.0124, topY + 0.006, -0.021);
   } else {
     const cover = kind === 'sleek', wide = cover ? 0.0094 : 0.0074;
-    cast(g, linkM, strap([[0.006, 0.0135, wide * 0.86], [0.003, 0.0235, wide], [z0, topY, wide * 0.94]]), -0.0168, -0.0112, cover ? 0.0024 : 0.0013);          // the upright link
+    const [lb, lm, lt] = st.link ?? [1, 1, 1];
+    cast(g, linkM, st.fdSquare ? soft([[0.006 - wide * lb, 0.0065], [0.006 + wide * lb, 0.0065], [0.003 + wide * lm, 0.0235], [z0 + wide * lt, topY + 0.0075], [z0 - wide * lt, topY + 0.0075], [0.003 - wide * lm, 0.0235]], 0.0022, 2) : strap([[0.006, 0.0135, wide * 0.86 * lb], [0.003, 0.0235, wide * lm], [z0, topY, wide * 0.94 * lt]]), -0.0168, -0.0112, cover ? 0.0024 : 0.0013);          // the upright link
     cast(g, linkM, strap([[z0, topY, wide * 0.8], [-0.0045, 0.0445, 0.0058], [-0.0095, 0.054, 0.0054]]), -0.0135, -0.0078, 0.0014);                             // its lever, up to the cable
     pin(0.0065, 0.0128, -0.0168, 0.0036); pin(z0, topY, -0.0168, 0.0042);
     cast(cage, shine, soft([[-0.002, 0.006], [0.015, 0.006], [0.013, 0.018], [0.001, 0.018]], 0.003, 2), -0.0112, -0.0072, 0.0006);                               // the lug on the cage it holds
@@ -2245,7 +2246,7 @@ export function discCaliper(part, M, { R = 0.08, dir = v(0, 0.5, -0.87), cap = n
   const y = R - 0.007, low = part.caliper === 'flat';
   const ends = (stop, into) => { if (out) { out.stop = stop.applyEuler(k.rotation); out.into = into.applyEuler(k.rotation).normalize(); } };
   // Two forged halves bolted together over the rotor: long, waisted, swelling round the pistons.
-  const half = [[-0.027, -0.005], [-0.021, -0.0125], [-0.008, -0.0135], [0.008, -0.0135], [0.021, -0.0125], [0.027, -0.005], [0.0265, 0.008], [0.019, 0.0135], [0.007, 0.0125], [-0.007, 0.0125], [-0.019, 0.0135], [-0.0265, 0.008]];
+  const ownK = houseOf(part), half = ownK?.calHalf?.map(q => q.map(e => e / 1000)) ?? [[-0.027, -0.005], [-0.021, -0.0125], [-0.008, -0.0135], [0.008, -0.0135], [0.021, -0.0125], [0.027, -0.005], [0.0265, 0.008], [0.019, 0.0135], [0.007, 0.0125], [-0.007, 0.0125], [-0.019, 0.0135], [-0.0265, 0.008]];
   for (const e of [-1, 1]) {
     const geo = new THREE.ExtrudeGeometry(new THREE.Shape(softened(half.map(p => new THREE.Vector2(...p)), 0.004)), { depth: 0.0085, bevelEnabled: true, bevelThickness: 0.0017, bevelSize: 0.0017, bevelOffset: -0.0012, bevelSegments: FINE ? 3 : 1 });
     geo.translate(0, 0, -0.00425); geo.rotateY(-Math.PI / 2);
@@ -2259,9 +2260,10 @@ export function discCaliper(part, M, { R = 0.08, dir = v(0, 0.5, -0.87), cap = n
   }
   rod(k, steel, 0.0014, v(-0.013, y + 0.0165, 0), v(0.014, y + 0.0165, 0), 6);                   // the pin that holds them
   for (const z of [-0.013, 0.013]) discX(k, steel, 0.0025, 0.03, 0, y + 0.007, z, 6);   // the bolts that hold the halves
-  houseOf(part)?.caliper?.(k, { M, part, y });
+  ownK?.caliper?.(k, { M, part, y });
   if (part.hydraulic) {
-    for (const z of [-0.012, 0.012]) { discX(k, c, 0.0085, 0.004, 0.015, y - 0.002, z, 14); discX(k, dark, 0.0038, 0.0008, 0.0172, y - 0.002, z, 6); }   // piston caps
+    if (!ownK?.calHalf) for (const z of [-0.012, 0.012]) { discX(k, c, 0.0085, 0.004, 0.015, y - 0.002, z, 14); discX(k, dark, 0.0038, 0.0008, 0.0172, y - 0.002, z, 6); }   // piston caps
+    else for (const z of part.pistons === 4 ? [-0.02, -0.0125, 0.0125, 0.02] : [-0.0155, 0.0155]) { discX(k, c, part.pistons === 4 ? 0.0048 : 0.0058, 0.0032, 0.0148, y - 0.0045, z, 12); discX(k, dark, 0.0022, 0.0008, 0.0166, y - 0.0045, z, 6); }   // smaller ones, out at the ends, on a caliper with a face of its own
     discX(k, steel, 0.0035, 0.008, 0.006, y + 0.02, 0.016, 6);                              // hose fitting and bleed nipple
     discX(k, steel, 0.0022, 0.006, 0.006, y + 0.02, -0.016, 6);
     if (below) { rod(k, steel, 0.0032, v(0.006, y + 0.02, 0.016), v(0.006, y + 0.029, 0.027), 8); ends(v(0.006, y + 0.029, 0.027), v(0, -0.63, -0.77)); }

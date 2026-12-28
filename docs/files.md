@@ -391,6 +391,8 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/luggage.js` | Racks, baskets and bags of the made-up makers' own, and how each is trimmed; cargoMesh.js draws them. |
 | `src/trimparts.js` | Pedals, lamps, spokes, nipples, ferrules, bolts, crank caps, kickstands and housing of the made-up makers' own. |
 | `src/trimshapes.js` | How those pedals and lamps are drawn. |
+| `src/oldlooks.js` | How each groupset and crank that used to be a real one is drawn under its made-up name, and which id has which look. docs/bike-looks.md. |
+| `src/oldbits.js` | The same for hubs, disc calipers, rotors, linear-pull arms and small cantilevers. |
 | `src/perches.js` | The bodies of brake levers and trigger shifters, a list of what each is made of and the two that build them. docs/bike-looks.md. |
 | `src/holdparts.js` | Grips, tape, saddles and bars of the made-up makers' own |
 | `src/holds.js` | How grips, saddles and the trim on bars look, a shape a model, the renamed ones included |
