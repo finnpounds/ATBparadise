@@ -111,6 +111,10 @@ export const MAKERS = {
   // Loch Ring's machine shops.
   nobbut: M('Nobbut Engineering', 'highland', 'Kilbrae Forge', 1989, 0, 'Loud hubs, bright brakes', 'It is nobbut a bit of metal. They have a velodrome in the yard.', 2),
   muckle: M('Muckle', 'highland', 'Brae', 1995, 0, 'Pedals and bars, big', 'It means big. Everything is.'),
+  // Three with a look you can name from across the room (houses.js); what they make is in makerparts.js.
+  mostlyair: M('Mostly Air', 'dropout', 'One room behind the skate shop', 1979, 0, 'Everything, with holes in', 'One person and one drill press, and no way to stop. The holes are for sale too, by the jar.', 2),
+  kitewright: M('Kitewright', 'ridgegap', 'Clearanceville', 2014, 0, 'Sharp things for soft bikes', 'Two people who used to cut parts for satellites. Put one on your oldest bike and stand back.', 2),
+  swann: M('Swann & Spooner', 'highland', 'Kilbrae', 1861, 1958, 'Silver', 'They made teapots until 1946. Then everybody wanted a bicycle, and they made them the only way they knew.', 3),
   // The one-offs.
   shed: M('Shed Special', 'dropout', 'Anybody\'s shed', 0, 0, 'Things with stones on', 'No maker will admit to it.', 4),
 };

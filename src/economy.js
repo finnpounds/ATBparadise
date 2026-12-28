@@ -21,7 +21,7 @@ export const LUBE_LASTS = 6000;     // metres one application of chain lube last
 const BASE = { frame: 40, hubs: 20, cranks: 14, bars: 15, tyres: 15, rims: 12, brakes: 12, rearMech: 12, saddle: 12, cargo: 12, shifters: 6, frontShifter: 4,
   cassette: 9, frontMech: 7, levers: 7, pedals: 8, stem: 9, spokes: 6, chain: 4, grips: 5, brakeHousing: 3, shiftHousing: 3,
   rotors: 6, headset: 8, ringBolts: 2, crankCaps: 2, adapter: 3, light: 10, kickstand: 5,
-  rings: 5, tail: 4, bell: 3, collar: 3, skewers: 4, ferrules: 2, nipples: 3, headlamp: 10 };
+  rings: 5, tail: 4, bell: 3, collar: 3, skewers: 4, ferrules: 2, nipples: 3, headlamp: 10, post: 9, fenders: 8, bottle: 3, pump: 4, trailer: 30 };
 export const COFFEE_PRICE = 3, MAP_PRICE = 10, PAINT_PRICE = 6, DECAL_PRICE = 2;   // a paint job is paid once a visit to a workshop; decals alone cost less
 export const STOVE_PRICE = 18, BEANS_PRICE = 5, BEANS_POTS = 3;   // a camp stove, once; a bag of beans makes three pots
 // The wheel builder: lacing a wheel (any change of rim, spokes, hub or lacing, or the wheel size), truing the wheels.
@@ -146,8 +146,8 @@ export const DEPTS = [
   ['Drivetrain', ['cranks', 'rings', 'frontMech', 'rearMech', 'cassette', 'chain', 'shifters', 'frontShifter', 'ringBolts', 'crankCaps']],
   ['Brakes', ['brakes', 'levers', 'rotors', 'ferrules']],
   ['Cockpit', ['bars', 'stem', 'adapter', 'headset', 'grips', 'bell', 'tail']],
-  ['Saddles and pedals', ['saddle', 'collar', 'pedals']],
-  ['Bags and racks', ['cargo', 'kickstand']],
+  ['Saddles and pedals', ['saddle', 'post', 'collar', 'pedals']],
+  ['Bags and racks', ['cargo', 'trailer', 'fenders', 'bottle', 'pump', 'kickstand']],
 ];
 export const deptOf = slot => DEPTS.find(([, slots]) => slots.includes(slot))?.[0] ?? 'Other';
 const deptRank = slot => { const d = DEPTS.findIndex(([, slots]) => slots.includes(slot)); return d < 0 ? 99 * 100 : d * 100 + DEPTS[d][1].indexOf(slot); };
@@ -159,10 +159,10 @@ export const FLOOR = {
   shop: [['frame', 3], ['bars', 3], ['brakes', 2], ['levers', 2], ['rims', 2], ['hubs', 2], ['tyres', 4], ['rotors', 1], ['spokes', 1],
     ['skewers', 1], ['cassette', 2], ['rearMech', 2], ['frontMech', 1], ['cranks', 2], ['rings', 1], ['crankCaps', 1], ['chain', 2],
     ['shifters', 2], ['frontShifter', 2], ['ferrules', 1], ['stem', 2], ['headset', 2], ['grips', 3], ['bell', 1],
-    ['tail', 1], ['saddle', 3], ['collar', 1], ['pedals', 3], ['cargo', 2], ['kickstand', 1]],
+    ['tail', 1], ['saddle', 3], ['collar', 1], ['pedals', 3], ['cargo', 2], ['kickstand', 1], ['post', 2], ['fenders', 2], ['bottle', 2], ['pump', 1], ['trailer', 1]],
   coop: [['frame', 2], ['bars', 2], ['brakes', 2], ['levers', 1], ['rims', 2], ['hubs', 2], ['tyres', 3], ...(WIDE_SHOPS ? [['rotors', 1]] : []), ['spokes', 1], ['cassette', 1],
     ['rearMech', 2], ['frontMech', 1], ['cranks', 2], ['chain', 1], ['shifters', 2], ['frontShifter', 2], ['stem', 2], ['headset', 1],
-    ['grips', 2], ['saddle', 3], ['pedals', 2], ['cargo', 2], ['kickstand', 1]],
+    ['grips', 2], ['saddle', 3], ['pedals', 2], ['cargo', 2], ['kickstand', 1], ['post', 1], ['fenders', 1], ['bottle', 1], ['pump', 1], ['trailer', 1]],
 };
 // The sheds in the woods each have a bent (Finn, 2026-12-20: "more fleshed out inventory" at the other shops): what most of
 // their shelf is, how worn and how dear, picked from the shed's name so it is the same every visit. A bent with too little in a
@@ -411,7 +411,7 @@ export function wear(state, metres, { braking = 0, skidding = false, surface = '
     const id = state.build[slot];
     if (id in state.owned[slot]) state.owned[slot][id] = Math.max(0.15, state.owned[slot][id] - perKm * wears(id) * metres / 1000);
   };
-  const grit = surface === 'mud' || surface === 'water' ? 3 : surface === 'road' ? 0.7 : 1;
+  const grit = surface === 'mud' || surface === 'water' ? 3 - 1.2 * (PARTS.fenders.find(p => p.id === state.build.fenders)?.keeps ?? 0) : surface === 'road' ? 0.7 : 1;
   const oil = state.lubed > 0 ? 0.3 : 1;
   rub('chain', 0.02 * grit * oil);
   rub('cassette', 0.006 * grit * oil);

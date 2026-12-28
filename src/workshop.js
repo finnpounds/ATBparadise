@@ -80,7 +80,7 @@ const RIGS_KEY = 'altbike.rigs';
 const FLY = { frame: [0, 1.8, 0], tyres: [-1.3, 0.5, 0], rims: [-1.4, 0.3, 0], spokes: [-1.3, 0.15, 0], hubs: [-1.2, 0, 0], cassette: [-1.3, 0, -0.2], cranks: [-1.1, 0.2, 0], chain: [-1, -0.3, 0],
   frontMech: [-0.9, 0.5, 0], rearMech: [-1.2, -0.2, -0.3], bars: [0, 0.9, 0.4], stem: [0, 1.1, 0.5], adapter: [0, 1.15, 0.4], grips: [0, 0.6, 0.7], levers: [0, 0.8, 0.6], shifters: [0, 1, 0.5], frontShifter: [0.3, 1, 0.5],
   saddle: [0, 0.9, -0.3], brakes: [0, 0.8, 0], brakeHousing: [0, 1.1, 0.2], shiftHousing: [-0.6, 1, 0], pedals: [-1, 0.3, 0.5], cargo: [0, 0.5, 1], rack: [0, 0.6, -1], seatbag: [0, 0.8, -0.8], framebag: [0.8, 0.4, 0], stembag: [0, 0.9, 0.6],
-  rotors: [0, 0.6, -0.4], headset: [0, 1.2, 0.3], ringBolts: [-1.1, 0.4, 0.2], crankCaps: [-1.2, 0.1, 0.3], light: [0, 1, 0.8] };
+  rotors: [0, 0.6, -0.4], headset: [0, 1.2, 0.3], ringBolts: [-1.1, 0.4, 0.2], crankCaps: [-1.2, 0.1, 0.3], light: [0, 1, 0.8], post: [0, 1, -0.2], fenders: [0, 0.8, -0.8], bottle: [0.9, 0.4, 0], pump: [0.9, 0.5, 0], trailer: [0.9, 0.5, -1.1] };
 const ease = x => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t); };
 
 // changed() is called when something other than the build changes how the bike rides (a tune-up,
@@ -834,7 +834,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       const notes = [when, near && (near.from === 'bin' ? 'in the parts bin' : `on the ${esc(state.garage[near.i].name)}${state.garage[near.i].rode ? ' you came on: it gets this back, or a spare, when you leave' : ': comes off that bike'}`), !near && aside(of, part.id), detail(of, part, build), stop || (!have ? (bin(state)[of]?.[part.id] !== undefined ? 'in the parts bin at home' : (state.wheelsets ?? []).some(w => w.parts.some(([s, id]) => s === of && id === part.id)) ? 'on a kept wheelset'
         : (state.garage ?? []).some(g => g.parts.some(([s, id]) => s === of && id === part.id)) ? 'on a bike in your garage' : 'not found yet') : wear < 1 ? `${Math.round(wear * 100)}% condition${tunable(of) ? '' : ': replaced by recabling at a shop'}` : ''), pp && pp.short];
       return `
-      <li data-part="${part.id}" data-in="${of}" data-why="${stop.replace(/"/g, '&quot;')}"${pp ? ` data-papers="${esc(paperLines(pp).map(esc).join('<br>'))}"` : ''} class="tile ${on ? 'on' : ''} ${have && !stop ? '' : 'locked'}">
+      <li data-part="${part.id}" data-in="${of}" data-why="${stop.replace(/"/g, '&quot;')}"${pp ? ` data-papers="${esc(paperLines(pp).map(esc).join('<br>'))}"` : ''}${lore(part)} class="tile ${on ? 'on' : ''} ${have && !stop ? '' : 'locked'}">
         ${of === 'paint' ? `<i style="background:#${(part.color ?? p.frame.color).toString(16).padStart(6, '0')}"></i>` : pic(of, part.id)}
         ${have && of !== 'paint' && !state.free ? badge(wear) : ''}
         ${have && !near && wear < 1 && tunable(of) ? `<button data-tune="${part.id}" data-in="${of}" ${state.kits ? '' : 'disabled'}>Tune up</button>` : ''}
@@ -846,7 +846,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     const partOf = (of, id) => PARTS[of].find(q => q.id === id);
     // A row at the counter; one with a part (of, id) is a tile with its picture.
     const item = (attrs, button, can, name, note, of, id, cond, on) =>
-      `<li ${attrs} class="${of ? 'tile' : ''} ${can ? '' : 'locked'}">${of ? pic(of, id, on) : ''}${badge(cond)}${button ? `<button ${/ · \d+$/.test(button) ? 'class="price" ' : ''}${can ? '' : 'disabled'}>${button}</button>` : ''}<b>${name}</b><small>${note}</small></li>`;
+      `<li ${attrs}${of ? lore(partOf(of, id)) : ''} class="${of ? 'tile' : ''} ${can ? '' : 'locked'}">${of ? pic(of, id, on) : ''}${badge(cond)}${button ? `<button ${/ · \d+$/.test(button) ? 'class="price" ' : ''}${can ? '' : 'disabled'}>${button}</button>` : ''}<b>${name}</b><small>${note}</small></li>`;
     const head = text => `<li class="head">${text}</li>`, none = text => `<li class="none"><small>${text}</small></li>`;
     // Parts that go on but don't work well together, shown on the tabs they concern.
     const warnings = () => gear.notes.length && !standing() ? head('Fits, but') + gear.notes.map(none).join('') : '';
@@ -1304,7 +1304,9 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
         `<button data-part="${q.id}" data-in="${of}" class="${q.id === build[of] ? 'on' : ''} ${reach(of, q.id) ? '' : 'locked'}"><i style="background:${swatch(q)}"></i>${q.finish}</button>`).join(' ')}</li>`;
       const group = (n, name) => { const some = list.filter(q => q.n === n); return some.length ? (name ? head(`${name} · ${some.length}`) : '') + some.map(q => row(of, q.part, q.colours)).join('') : ''; };
       const lost = list.filter(q => q.n === 2).length;
-      return colours + (group(0) + group(3, 'On your other bikes') + group(1, 'Yours, but not for this bike') || none('Nothing here yet.')) + (hid ? '' : group(2, 'Not found yet')) + (state.free ? '' : unfoundRow(lost, hid))
+      const feel = q => q.part.speeds === 0 && q.part.friction, onNow = list.filter(q => q.n === 0), kinds = of === 'shifters' && onNow.some(feel) && !onNow.every(feel)
+        ? [['That click into each gear', onNow.filter(q => !feel(q))], ['Friction: no clicks, you find it by feel', onNow.filter(feel)]].map(([name, some]) => head(`${name} · ${some.length}`) + some.map(q => row(of, q.part, q.colours)).join('')).join('') : group(0);
+      return colours + (kinds + group(3, 'On your other bikes') + group(1, 'Yours, but not for this bike') || none('Nothing here yet.')) + (hid ? '' : group(2, 'Not found yet')) + (state.free ? '' : unfoundRow(lost, hid))
         + (of === 'frame' ? none('Your other frames are in the pile at your garage, to build up in the stand.') : '');
     };
     // A place on the bike as a tile: what is on it, and how many more of yours would go on. A press opens it.
@@ -1596,6 +1598,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     const on = el.slots.querySelector('.on');
     if (on) el.slots.scrollTo({ left: on.offsetLeft - el.slots.offsetLeft - (el.slots.clientWidth - on.offsetWidth) / 2, behavior: 'smooth' });
   }
+  const lore = part => part?.says ? ` data-lore="${esc(part.says)}"` : '';   // what is known about a part (makerparts.js), under its card
   // The card under the grid: the whole name and notes of the tile highlighted or under the pointer,
   // which a tile has only room to start.
   function showCard(li) {
@@ -1603,7 +1606,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     el.card.hidden = !tile;
     const all = tile && by !== 'touch' ? rows() : [], at = all.indexOf(li);
     if (tile) el.card.innerHTML = (at >= 0 ? `<em>${at + 1} / ${all.length}</em>` : '') + `<b>${li.querySelector('b').innerHTML}</b><small>${li.querySelector('small').innerHTML}</small>`
-      + (li.dataset.papers ? `<div class="papers">${li.dataset.papers}</div>` : '');
+      + (li.dataset.papers ? `<div class="papers">${li.dataset.papers}</div>` : '') + (li.dataset.lore ? `<div class="papers">${li.dataset.lore}</div>` : '');
   }
   // The mouse moves the highlight too (only when it has moved: the list also scrolls under a mouse lying still).
   el.parts.addEventListener('mousemove', e => {
@@ -2022,7 +2025,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     }
     const p = resolve(running()?.build ?? shown())[of]; if (p && SLOTS[of]) say(placeLabel(of), title(p)); if (slot === 'bike' && place !== of && areaOf(of)) openPlace(of); };
   // The places L1 and R1 step through, front to back: each part drawn, front and back ones apart, as { of, box }.
-  const STOPS = ['bars', 'levers', 'shifters', 'frontShifter', 'stem', 'adapter', 'headset', 'stembag', 'light', 'cargo', 'brakes', 'rotors', 'hubs', 'tyres', 'framebag', 'cranks', 'pedals', 'frontMech', 'rearMech', 'cassette', 'kickstand', 'saddle', 'collar', 'seatbag', 'rack', 'tail'];
+  const STOPS = ['bars', 'levers', 'shifters', 'frontShifter', 'stem', 'adapter', 'headset', 'stembag', 'light', 'cargo', 'brakes', 'rotors', 'hubs', 'tyres', 'framebag', 'cranks', 'pedals', 'frontMech', 'rearMech', 'cassette', 'kickstand', 'pump', 'bottle', 'saddle', 'post', 'collar', 'seatbag', 'rack', 'fenders', 'trailer', 'tail'];
   function stops() {
     const ends = [[], []];
     for (const of of STOPS) {
