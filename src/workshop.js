@@ -1935,7 +1935,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     if (!on || fly) return;
     if (!spots || spotsOf !== bike) { spotsOf = bike; findSpots(); }
     const v = new THREE.Vector3();
-    seen = apart(spots.map(q => (v.copy(q.at).project(camera), { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight })), 24);
+    seen = apart(spots.map(q => (v.copy(q.at).project(camera), { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight })), Math.min(innerWidth, innerHeight) < 500 ? 18 : 24);
     if (mouse) { const i = under(mouse.x, mouse.y); mouse = null; ui.style.cursor = i >= 0 ? 'pointer' : ''; if (i >= 0 && i !== lit) light(i); }
     const q = spots[lit], li = rows()[q?.row];
     if (!li) return;
