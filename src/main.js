@@ -3356,7 +3356,7 @@ const mountNow = () => {
   const v = Math.hypot(bike.vx, bike.vz), on = (kind, M, more) => ({ kind, facing: bike.heading, speed: v, look: to => { riding.yaw = to; }, eye: at => M.eyes.userData.eye.getWorldPosition(at), hold: H => M.hold(H), ...more });
   if (skiing.on()) return skiing.skier()?.down > 0 ? null : on('ski', skiing);
   if (skating.on()) return on('board', skating);
-  if (horseback.on()) return horseback.ready() ? on('horse', horseback, { facing: horseback.horse().heading, look: horseback.look }) : null;
+  if (horseback.on()) return horseback.ready() ? on('horse', horseback, { facing: horseback.horse().heading, look: horseback.look, sliding: horseback.horse().drift }) : null;
   if (bike.walking || bike.carry || railbiking?.on() || !bikeMesh.userData.eye) return null;
   return { kind: 'bike', facing: bike.heading, speed: v, look: to => { riding.yaw = to; }, eye: bikeEye, hold: H => holdOnBike(bikeMesh, H) };
 };
@@ -6623,7 +6623,7 @@ function horseFrame(dt, pad, now) {
   if (touch.active && (tx || tz)) { x = tx; z = tz; }
   if (B(4) > 0.5) gallop = true; else if (Math.hypot(x, z) < 0.1) gallop = false;      // L1, until you stop, as on foot; or R2 or Shift for as long as it is held
   const got = horseback.frame(dt, { x, z, along: mounted.up(), run: gallop || B(7) > 0.3 || held('ShiftLeft', 'ShiftRight'), jump: B(0) > 0.5 || held('Space'), hand,
-    drift: B(6) > 0.3 || held('KeyQ'), move: !busyHand && (B(2) > 0.5 || held('KeyF')), stomp: B(1) > 0.5 || held('KeyC'),      // □ in the middle of a drag picks a smoke trick instead
+    drift: B(6) > 0.3 || held('KeyQ') || mounted.steadying(), move: !busyHand && (B(2) > 0.5 || held('KeyF')), stomp: B(1) > 0.5 || held('KeyC'),      // □ in the middle of a drag picks a smoke trick instead
     lookX: (g ? C(g.axes[2] || 0) : 0) + held('KeyL') - held('KeyJ'), lookY: (g ? -C(g.axes[3] || 0) : 0) + held('KeyI') - held('KeyK') });
   if (got.tricks.length) tricks(got.tricks);
   sparks({ grind: horseback.horse().rail }, dt);      // iron shoes on steel
