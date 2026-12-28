@@ -69,7 +69,7 @@ export function createSettings({ bike, sound, actions, triggers, feelCard }) {
   el.innerHTML = `<div class="paused">
     <h2>Paused</h2>
     <p class="now"></p>
-    <div class="menu"><button data-do="close">Resume</button><button data-do="map">Map</button><button data-do="passport">Passport</button><button data-do="missions">Missions</button><button data-do="tree">Skill tree</button><button data-do="parts"></button><button data-do="notes">Notebook</button><button data-do="phone">Phone</button><button data-do="friends">Ride with friends</button><button data-do="settings">Settings</button><button data-do="fullscreen">Full screen</button><button data-do="unstick">Stuck? Back to a path</button><button data-do="mainMenu">Main menu</button><button data-do="skip">Skip the first-ride lessons</button></div>
+    <div class="menu"><button data-do="close">Resume</button><button data-do="map">Map</button><button data-do="passport">Passport</button><button data-do="missions">Missions</button><button data-do="tree">Skill tree</button><button data-do="parts"></button><button data-do="round">Swap parts on the bike</button><button data-do="notes">Notebook</button><button data-do="phone">Phone</button><button data-do="friends">Ride with friends</button><button data-do="settings">Settings</button><button data-do="fullscreen">Full screen</button><button data-do="unstick">Stuck? Back to a path</button><button data-do="mainMenu">Main menu</button><button data-do="skip">Skip the first-ride lessons</button></div>
     <div class="menu notes" hidden><button data-do="tricks">Learn tricks</button><button data-do="daybook">Day book</button><button data-do="pause">Back</button></div>
     <small class="fulltip" hidden></small>
     <small class="tally"></small>
@@ -232,6 +232,7 @@ export function createSettings({ bike, sound, actions, triggers, feelCard }) {
     pauseEl.querySelector('[data-do="tricks"]').hidden = !actions.toLearn?.();
     const filled = isFull() || !canFull() && !iPhone();
     fullEl.querySelector('[data-do="fullscreen"]').hidden = filled; menuEl.querySelector('[data-do="fullscreen"]').hidden = filled || !document.body.classList.contains('touching');   // nothing to offer a page already filling the screen
+    pauseEl.querySelector('[data-do="round"]').hidden = !actions.canRound?.();
     pauseEl.querySelector('[data-do="parts"]').textContent = actions.bagName?.() ?? 'Bike and parts';
     for (const t of el.querySelectorAll('.fulltip')) t.hidden = true;
     all.pause = shown(menuEl); all.notes = shown(notesEl);
