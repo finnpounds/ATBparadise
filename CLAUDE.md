@@ -66,8 +66,8 @@ This file is loaded into every session, so it holds only what every change needs
 | [modern](docs/modern.md) | Concrete, glass, turf houses. |
 | [hikes](docs/hikes.md) | Footpaths, stairs, lookouts and slides on every island. |
 | [horses](docs/horses.md) | Riding the horses, and the places only a horse gets up. |
-| [old-line](docs/old-line.md) | Clearanceville's old railway to ride, with its stations; the bench, boot and doorway people left on every island. |
-| [railbike](docs/railbike.md) | The rail bike on Homespoke, its railway and quarry, and the echo (which the game never explains). |
+| [old-line](docs/old-line.md) | Clearanceville's old railway; what people left on islands. |
+| [railbike](docs/railbike.md) | The rail bike on Homespoke, its railway, quarry and echo (never explained). |
 | [weather-adventures](docs/weather-adventures.md) | Homespoke's low tide road, frozen lake, snow day, fireflies, and how high the morning cloud lies. |
 | [cozy](docs/cozy.md) | Homespoke's sauna, balloon, night market, rain bar, phone box, leaf piles, small places, outdoor movie, radio, Domino Street. |
 | [parts](docs/parts.md) | Frames, wheels, drivetrain, brakes, cables, stems, tyres, colours, framebuilding, paint: the rules and the catalogue. |
@@ -96,11 +96,11 @@ This file is loaded into every session, so it holds only what every change needs
 | [moments](docs/moments.md) | Scenes you play in the repairs' story when something is mended, the cups in the shed. |
 | [rides](docs/rides.md) | Steps in the repairs' story that are done by riding: chasing, following, carrying level. |
 | [keys](docs/keys.md) | The Seven Keys: the outer islands' chapters in the repairs' story, and how to add one. |
-| [four-ten](docs/four-ten.md) | The 4:10: the suitcase that joins the stories, and playing a chapter of a told story from your own game. |
+| [four-ten](docs/four-ten.md) | The 4:10: the suitcase that joins the stories; a told story's chapter from your own game. |
 | [second](docs/second.md) | Second Best Day Ever, the other story: how its chapters are built, added to and tested. |
 | [second-played](docs/second-played.md) | Finn playing it. |
-| [owners](docs/owners.md) | Seven Owners, the story of one bike from 1974 to now: its chapters, what they must agree on, its bike and scratches. |
-| [study](docs/study.md) | Independent Study, the Harvard student's year: its chapters, rules for its words, how it is told. |
+| [owners](docs/owners.md) | Seven Owners, one bike from 1974 to now: its chapters, what they must agree on, its scratches. |
+| [study](docs/study.md) | Independent Study, the Harvard student's year: chapters, rules for its words. |
 | [water-story](docs/water-story.md) | Standing Water, the story in the reflections: how a puddle is made. |
 | [story-mode](docs/story-mode.md) | Story on the main menu: chapters, side quests, talk, what must not break. |
 | [story-islands](docs/story-islands.md) | Story mode past April. |
