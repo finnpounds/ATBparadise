@@ -9408,6 +9408,26 @@ if (!process.env.MAP) { // The 8:15 (docs/train.md): its table holds what its ch
   }
   console.log(`\nDecks: ${world.BRIDGES.length} bridges, ${bad.length} with something under them that is in the way on top`);
   expect(!bad.length, `something below the deck is in the way on it: ${bad.join('; ')}`);
+  // A bridge's side stops you as high as it is drawn and no higher (Finn, 2026-12-28: "the collision boxes on bridge railings are far too high, and the horse can wall run on them"): over it is air; a bike or a horse
+  // ridden into it at any slant stays on; a horse runs along none but a covered bridge's or a truss, and goes over a low one if it jumps.
+  const { newHorse, stepHorse } = await import('./src/horse.js'), high = [], out = [], ran = []; let hit = 0, over = 0, low = 0;
+  for (const br of world.BRIDGES) {
+    const top = world.sideOf(br), s = Math.sin(br.heading), c = Math.cos(br.heading), at = (u, v) => [br.a[0] + s * u + c * v, br.a[1] + c * u - s * v], off = b => { const u = (b.x - br.a[0]) * s + (b.z - br.a[1]) * c, v = Math.abs((b.x - br.a[0]) * c - (b.z - br.a[1]) * s); return u > 0.5 && u < br.len - 0.5 && v > br.w / 2; };
+    if (br.hole || br.shut || br.len < 8) continue; low += top < 1.5; world.feetAt(null);
+    for (const e of [-1, 1]) { const [x, z] = at(br.len / 2, e * (br.w / 2 - 0.1)), y = height(x, z); if (!blocked(x, z, Infinity, y + 0.1) || !blocked(x, z, Infinity, y + Math.min(top, 3) - 0.1) || top < 9 && blocked(x, z, Infinity, y + top + 0.1)) high.push(`${br.name} (${br.style ?? 'covered'})`); }
+    for (const e of [-1, 1]) for (const a of [0.12, 0.3, 0.7, 1.3]) {
+      world.feetAt(null); const [x, z] = at(br.len * 0.4, 0), y = height(x, z), way = br.heading + e * a, b = createBike(x, z, way, world); Object.assign(b, { y, vx: Math.sin(way) * 14, vz: Math.cos(way) * 14 }); let gone = false;
+      for (let t = 0; t < 1.2 && !gone; t += DT) { world.feetAt(b.y); stepBike(b, { ...NEUTRAL, pedal: 1 }, DT, world); gone = off(b); } hit++; if (gone) out.push(`a bike off ${br.name} at ${a} rad`);
+      for (const jump of [false, true]) {
+        world.feetAt(y); const h = newHorse(x, z, way, world, y); h.vx = Math.sin(way) * 18; h.vz = Math.cos(way) * 18; gone = false; let wall = false;
+        for (let t = 0; t < 1.2 && !gone; t += DT) { for (const k of stepHorse(h, { dx: Math.sin(way), dz: Math.cos(way), m: 1, run: true, jump: jump && t > 0.02 && t < 0.5 }, DT, world)) wall ||= k.kind === 'wall' && world.railBy(h.x, h.z); gone = off(h); }
+        if (gone && !jump) out.push(`a horse off ${br.name} at ${a} rad`); if (gone && jump) over++; if (wall && top < 1.5) ran.push(br.name);
+      }
+    }
+  }
+  world.feetAt(null);
+  console.log(`Bridges' sides: ${low} low ones; ${hit} times ridden into, ${out.length} went through; a horse jumped over ${over} times`);
+  expect(!high.length && !out.length && !ran.length && (!low || over > 0), `bridges' sides: not as high as drawn: ${high.join(', ')}; gone through: ${out.join(', ')}; run along: ${ran.join(', ')}`);
 }
 // The boats with engines (marinas.js, motors.js; Finn, 2026-12-27): laid last of all and the same whenever the game is opened, a way down to each dock,
 // every boat out to open water and back to its berth, a bank or a dock to get off at, a way out of the water, and a lobster boat's deck to walk about on.
