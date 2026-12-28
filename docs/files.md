@@ -328,7 +328,8 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/wren.js`, `src/wrenMesh.js` | Where Wren is once all four islands of chapter four are told, how the repairs' story ends: wren.js the spots, the rules and every word, no rendering; wrenMesh.js her, the chairs, rods and tea, made by repairMesh.js. |
 | `src/workorder.js` | An order told as a list of steps (`steps(lender)`: look, fetch a tool, do the job, or just get there), the tools of the trade (`TRADE`, `state.trade`, rider save), and `clear`, a place for people to stand. No rendering. |
 | `src/makers.js` | The made-up bike companies (name, island, town, years, story, usual grade), the five grades, and the switch: only with `?brands` in the address. docs/makers.md. |
-| `src/makerparts.js` | The parts that only the made-up makers make: Mostly Air's, Kitewright's, Swann & Spooner's, and Kitewright's colors. Data only. |
+| `src/makerparts.js` | The parts that only the made-up makers make: Mostly Air's, Kitewright's, Swann & Spooner's, Kitewright's colors, and the new kinds (hub gears, coasters, droppers, sprung posts and stems, fenders, cages, pumps). Data only. |
+| `src/fitments.js` | Draws what bolts on round a frame: seatposts (droppers, sprung, linkage), fenders fitted to the tire, bottle cages, frame pumps. docs/parts.md. |
 | `src/houses.js` | How each of those makers' parts are drawn: the shapes you know the maker by. partMesh.js calls it. |
 | `src/partnames.js` | What each made-up maker calls its parts, a line a part, and how good each is. |
 | `src/brands.js` | Puts those names and grades on the catalogue, adds the collabs, and says what a grade does to price, wear and drops. |

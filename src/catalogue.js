@@ -1421,6 +1421,8 @@ const BAR_CLAMP = { 'nitto-noodle': 26, 'crust-rons-ortho': 26, 'crust-towel-rac
   'velo-orange-seine': 31.8, 'velo-orange-crazy': 31.8, 'surly-truck-stop-drop': 31.8, 'crust-harvey-mushman': 31.8, 'velo-orange-granola': 31.8,
   'whisky-milhouse': 31.8, 'whisky-winston': 31.8, 'stooge-tracker-85': 31.8, 'hudski-longhorn': 31.8, 'passchier-gump': 31.8, 'simworks-fun-3': 31.8, 'crust-jungle-runner': 31.8 };
 // The made-up makers' own parts (makerparts.js), after everything else in each slot. A maker's name is on them whether the rest are renamed or not.
+// Things a bike went without until 2026-12-28, each with a place of its own: the seatpost (none: the plain one the bike came with), fenders, a bottle, a pump.
+Object.assign(PARTS, { post: [{ id: 'none', brand: '', name: 'The plain post it came with' }], fenders: [{ id: 'none', brand: '', name: 'No fenders' }], bottle: [{ id: 'none', brand: '', name: 'No bottle' }], pump: [{ id: 'none', brand: '', name: 'No pump' }] });
 for (const slot in MAKER_PARTS) PARTS[slot].push(...MAKER_PARTS[slot].map(p => ({ brand: short(p.by), late: true, ...p })));
 for (const b of PARTS.bars) b.clamp ??= BAR_CLAMP[b.id] ?? 25.4;
 // Cranks: spindle 'square' for arms bolted onto the bottom bracket's axle (square taper, and Octalink,
@@ -1638,24 +1640,24 @@ export const SLOTS = { frame: 'Frame', tyres: 'Tyres', rims: 'Rims', spokes: 'Sp
   cranks: 'Crankset', frontMech: 'Front derailleur', rearMech: 'Rear derailleur', cassette: 'Cassette', chain: 'Chain', shifters: 'Rear shifter', frontShifter: 'Front shifter', shiftHousing: 'Shift housing', stem: 'Stem', headset: 'Headset',
   ringBolts: 'Chainring bolts', crankCaps: 'Crank caps', brakes: 'Brakes', rotors: 'Rotors', levers: 'Brake levers', brakeHousing: 'Brake housing', saddle: 'Saddle', pedals: 'Pedals', cargo: 'Front rack or bag', rack: 'Rear rack', seatbag: 'Under the saddle',
   framebag: 'Frame bag', stembag: 'Stem or top tube bag', kickstand: 'Kickstand', light: 'Light', paint: 'Paint',
-  rings: 'Chainrings', tail: 'Rear light', bell: 'Bell', collar: 'Seatpost clamp', skewers: 'Skewers', ferrules: 'Ferrules and cable ends', nipples: 'Spoke nipples', headlamp: 'Headlamp (worn)', adapter: 'Stem adapter' };
+  rings: 'Chainrings', tail: 'Rear light', bell: 'Bell', collar: 'Seatpost clamp', skewers: 'Skewers', ferrules: 'Ferrules and cable ends', nipples: 'Spoke nipples', headlamp: 'Headlamp (worn)', adapter: 'Stem adapter', post: 'Seatpost', fenders: 'Fenders', bottle: 'Bottle and cage', pump: 'Frame pump' };
 
 // The workshop's tabs. Most hold one slot; Wheels, Drivetrain and Brakes hold several.
 export const TABS = { frame: 'Frame', tyres: 'Wheels', bars: 'Cockpit', grips: 'Grips', drivetrain: 'Drivetrain',
   brakes: 'Brakes', saddle: 'Saddle', pedals: 'Pedals', cargo: 'Cargo', paint: 'Paint' };
 export const GROUPS = { bars: ['bars', 'stem', 'adapter', 'headset', 'light', 'headlamp', 'tail', 'bell'], tyres: ['tyres', 'rims', 'spokes', 'nipples', 'hubs', 'skewers'],
-  saddle: ['saddle', 'collar'], drivetrain: ['cranks', 'rings', 'ringBolts', 'crankCaps', 'frontMech', 'rearMech', 'cassette', 'chain', 'shifters', 'frontShifter', 'shiftHousing'],
-  brakes: ['brakes', 'rotors', 'levers', 'brakeHousing', 'ferrules'], cargo: ['cargo', 'rack', 'seatbag', 'framebag', 'stembag', 'kickstand'] };
+  saddle: ['saddle', 'post', 'collar'], drivetrain: ['cranks', 'rings', 'ringBolts', 'crankCaps', 'frontMech', 'rearMech', 'cassette', 'chain', 'shifters', 'frontShifter', 'shiftHousing'],
+  brakes: ['brakes', 'rotors', 'levers', 'brakeHousing', 'ferrules'], cargo: ['cargo', 'rack', 'seatbag', 'framebag', 'stembag', 'fenders', 'bottle', 'pump', 'kickstand'] };
 // The parts a wheel is built from. They are changed only by a wheel builder, at a workshop.
 export const WHEEL = ['rims', 'spokes', 'nipples', 'hubs'];
 export const slotsIn = tab => GROUPS[tab] ?? [tab];
 
 // How a cassette fits a hub. A hub lists the fittings it takes; a cassette lists the ones it goes on.
 export const BODY = { uniglide: 'Uniglide', hg7: '7-speed Hyperglide', hg: 'Hyperglide', hg11: '11-speed road Hyperglide', microspline: 'Micro Spline',
-  microdrive: 'SunTour MicroDrive', freewheel: 'threaded freewheel', fixed: 'track (fixed-cog)' };
+  microdrive: 'SunTour MicroDrive', freewheel: 'threaded freewheel', fixed: 'track (fixed-cog)', hubgear: 'internal (one sprocket)' };
 // How much cable a shifter pulls per click. A shifter only indexes a rear derailleur with the same pull.
 export const PULL = { shimano: 'Shimano', suntour: 'SunTour', sram: 'SRAM 1:1', advent: 'Advent X', cues: 'CUES', shimano12: 'Shimano 12-speed',
-  dynasys: 'Shimano 10-speed mountain', dynasys11: 'Shimano 11-speed mountain', road11: 'Shimano 11-speed road', friction: 'friction-era' };
+  dynasys: 'Shimano 10-speed mountain', dynasys11: 'Shimano 11-speed mountain', road11: 'Shimano 11-speed road', friction: 'friction-era', hub: 'hub gear' };
 graded(PARTS);
 if (BRANDS) relabel(PARTS, BODY, PULL);     // the made-up makers (docs/makers.md): last, once every colour and front shifter is there
 
@@ -1670,7 +1672,7 @@ export const STOCK = { frame: 'gt-karakoram-92', tyres: 'panaracer-smoke', bars:
   grips: 'oury-black', pedals: 'suntour-xc-ii', hubs: 'shimano-fh-m550', rims: 'araya-rm-20', spokes: 'plain-14g',
   brakeHousing: 'shimano-brake-housing', shiftHousing: 'shimano-sis-sp', stem: 'kalloy-quill', rotors: 'none', headset: 'tange-passage',
   ringBolts: 'steel-ring-bolts', crankCaps: 'shimano-dust-caps', light: 'none', kickstand: 'none', rack: 'none', seatbag: 'none', framebag: 'none', stembag: 'none',
-  rings: 'none', tail: 'none', bell: 'none', collar: 'frame-binder', skewers: 'shimano-xt-skewers', ferrules: 'steel-ferrules', nipples: 'nickel-brass-nipples', headlamp: 'none', adapter: 'none' };
+  rings: 'none', tail: 'none', bell: 'none', collar: 'frame-binder', skewers: 'shimano-xt-skewers', ferrules: 'steel-ferrules', nipples: 'nickel-brass-nipples', headlamp: 'none', adapter: 'none', post: 'none', fenders: 'none', bottle: 'none', pump: 'none' };
 
 // Wide bikes (Finn, 2026-12-21, Fat Tire Island: "all the shops pretty much sell like super plus size tire builds ... not all fat
 // bikes, but like stuff up to like, 2.8, 3"): whole bikes the island's shops sell (completes.js) and its riders ride. The first
@@ -1849,7 +1851,7 @@ const adapting = (frame, stem, bars) => frame.threaded && stem.kind === 'threadl
 export function why(slot, part, build) {
   const on = s => find(s, build[s]) ?? find(s, STOCK[s]), frame = on('frame'), disc = on('brakes').type === 'disc', inch = x => x === 1 ? '1"' : '1⅛"';
   if (slot === 'brakes') {                    // the frame's mounts; hydraulic levers come only for flat bars here
-    if (part.id === 'none') return on('cassette').kind === 'fixed' ? null : 'no brakes: only a fixed gear can be slowed by the legs';
+    if (part.id === 'none') return on('cassette').kind === 'fixed' || on('hubs').coaster ? null : 'no brakes: only a fixed gear or a coaster hub can be slowed by the legs';
     const mounts = mountsOf(frame, build), posts = modsOf(frame, build).posts, v = part.type === 'v' || part.type === 'mini-v';
     if (part.type === 'disc' && mounts === 'rim') return 'disc brake: the frame has no disc mounts (a framebuilder can braze them on)';
     if (part.type !== 'disc' && mounts === 'disc') return 'rim brake: the frame has disc mounts only';
@@ -1870,6 +1872,7 @@ export function why(slot, part, build) {
   if (slot === 'hubs') {
     if (!holesOf(on('rims'), part)) return `needs a ${part.holes.join(' or ')}-hole rim`;
     if (disc && !part.disc) return 'no rotor mount: the disc brakes need one';
+    if (part.coaster && on('rearMech').id !== 'none') return `coaster brake: pushing back would pull the ${on('rearMech').kind === 'tensioner' ? 'tensioner' : 'rear derailleur'} round (take it off first)`;
     const rear = rearOf(frame, build), gap = part.width - rear;
     if (gap && frame.metal !== 'steel') return `${part.width} mm wide: the ${frame.metal} frame is ${rear} mm and can't be bent to fit`;
     if (Math.abs(gap) > 5) return `${part.width} mm wide: the frame is ${rear} mm (a framebuilder can cold-set a steel frame)`;
@@ -1927,6 +1930,7 @@ export function why(slot, part, build) {
     : part.kind === 'freewheel' && part.cogs.length > 1 && (on('hubs').eccentric || on('hubs').body.includes('fixed')) ? `${part.cogs.length} cogs: the ${on('hubs').brand} hub has room for one`
     : part.kind === 'fixed' && on('rearMech').id !== 'none' ? `fixed cog: back-pedalling would tear the ${on('rearMech').kind === 'tensioner' ? 'tensioner' : 'rear derailleur'} off (take it off first)` : null;
   if (slot === 'rearMech') return part.id === 'none' ? null : frame.hanger === false ? `the ${frame.name} has no derailleur hanger to bolt it to: track frames run one cog`
+    : on('hubs').coaster ? 'the coaster brake would pull it round: it needs a chain with nothing on it'
     : on('cassette').kind === 'fixed' ? `the fixed cog would tear it off: back-pedalling winds the chain back through it` : null;
   if (slot === 'levers') {
     const brakes = on('brakes');
@@ -1946,8 +1950,14 @@ export function why(slot, part, build) {
     if (frame.bed && at === 'cargo') return 'the load bed is where it would go';
     if (set && (part.type === 'framebag' || part.type === 'barroll')) return `the ${set.brand} set has its own ${part.type === 'framebag' ? 'frame bag' : 'handlebar bag'}`;
   }
+  if (slot === 'fenders' && part.id !== 'none' && part.style !== 'scoop') {   // OVER: the fender itself and the air under it, on top of what a tire needs (room)
+    const w = (on('tyres').fit[wheelOf(frame, build)]?.[1] ?? 0) + 0.4 * (on('rims').inner - 19), fits = room(frame, wheelOf(frame, build)) - OVER;
+    return w > FENDER_MOST ? `made for tires up to ${FENDER_MOST} mm` : w > fits ? `no room for them over a ${Math.round(w)} mm tire: the ${frame.name} would take ${Math.floor(fits)} mm with fenders` : null;
+  }
+  if ((slot === 'bottle' || slot === 'pump') && part.id !== 'none' && (on('framebag').id !== 'none' || on('seatbag').type === 'bikepacking')) return 'the frame bag is where it would go';
   return null;
 }
+const OVER = 5, FENDER_MOST = 66;   // mm (guesses)
 // Down tube shifters go on a slim steel tube (a clamp is made for 28.6 or 31.8 mm), not a fat one or a load bike's.
 export const slimTube = frame => frame.metal === 'steel' && frame.fat <= 1.1 && !frame.bed;
 // The slots whose part hangs on another's, in the order a build is put right (the stem on the frame's
@@ -1955,7 +1965,8 @@ export const slimTube = frame => frame.metal === 'steel' && frame.fat <= 1.1 && 
 // the hub on the rim and frame, tyres on the frame and rim, the cassette on the hub, levers and
 // shifters on the bars, and brake housing that is safe on brakes. Brakes come first (on the frame's
 // mounts), since rims, hubs, rotors and levers hang on them; the headset on the steerer; crank caps on the crank.
-const DEPENDS = ['brakes', 'rims', 'hubs', 'tyres', 'rotors', 'cassette', 'stem', 'adapter', 'headset', 'levers', 'shifters', 'frontShifter', 'brakeHousing', 'crankCaps', 'rings'];
+const DEPENDS = ['brakes', 'rims', 'hubs', 'tyres', 'rotors', 'cassette', 'stem', 'adapter', 'headset', 'levers', 'shifters', 'frontShifter', 'brakeHousing', 'crankCaps', 'rings', 'fenders', 'bottle', 'pump'];
+const BARE = ['rings', 'fenders', 'bottle', 'pump'];   // left empty, not swapped for another, when it no longer goes on
 
 // The parts that can go in a slot on this build.
 export const options = (slot, build) => PARTS[slot].filter(p => !why(slot, p, build));
@@ -1986,7 +1997,7 @@ export function normalise(build, has = () => true) {
   }
   if (converted(find('frame', out.frame), build)) out.wheel = '650b';   // a 26" frame on 650b wheels
   for (const slot of [...DEPENDS, ...DEPENDS]) if (why(slot, find(slot, out[slot]), out)) {   // twice: no brakes hangs on the cassette, which comes later
-    let real = slot === 'rings' ? [] : options(slot, out).filter(p => p.id !== 'none');   // an empty slot only as a last resort (rings go back to the crank's own)
+    let real = BARE.includes(slot) ? [] : options(slot, out).filter(p => p.id !== 'none');   // an empty slot only as a last resort (rings go back to the crank's own)
     if (slot === 'rims') {                     // a rim the hub already fits, so the hub can stay
       const hub = find('hubs', out.hubs);
       real = [...real.filter(p => holesOf(p, hub)), ...real.filter(p => !holesOf(p, hub))];
@@ -2024,7 +2035,7 @@ export function resolve(build) {
   // Swapped chainrings take the place of the crankset's own (drawn in their own colour).
   if (p.rings.id !== 'none') p.cranks = { ...p.cranks, rings: p.rings.teeth, ringColor: p.rings.color, ringDrilled: !!p.rings.drilled, nw: p.rings.nw, guard: false, swapped: true };
   const cogs = p.cassette.cogs;
-  p.drivetrain = { rings: p.cranks.rings, cogs: [cogs[0], cogs[cogs.length - 1]], color: p.cranks.color, speeds: `${p.cranks.rings.length} × ${cogs.length}` };
+  p.drivetrain = { rings: p.cranks.rings, cogs: [cogs[0], cogs[cogs.length - 1]], color: p.cranks.color, speeds: p.hubs.gears ? `${p.hubs.gears.length}-speed hub` : `${p.cranks.rings.length} × ${cogs.length}` };
   return p;
 }
 
@@ -2033,7 +2044,7 @@ export function resolve(build) {
 // and a note for everything that fits but works badly. p is what resolve() returns.
 const an = words => `${/^(8|11|[aeiou]|SR)/i.test(words) ? 'an' : 'a'} ${words}`, An = words => an(words).replace(/^a/, 'A');
 export function gearing(p) {
-  const { cranks, frontMech: fd, rearMech: rd, cassette: cs, chain, shifters: sh, frontShifter: fs, levers, brakes } = p, notes = [];
+  const { cranks, frontMech: fd, rearMech: rd, cassette: cs, chain, shifters: sh, frontShifter: fs, levers, brakes, hubs: hubs0 } = p, notes = [];
   let rings = [...cranks.rings].sort((a, b) => a - b), cogs = [...cs.cogs].sort((a, b) => b - a);
   const n = cs.cogs.length, middle = list => list[Math.floor(list.length / 2)], tensioner = rd.kind === 'tensioner';
   let shift = n === 1 && rings.length > 1 ? fs.shift : rd.id === 'none' ? sh.shift : (rd.shift + sh.shift) / 2;   // one cog: only the front shifts
@@ -2069,6 +2080,15 @@ export function gearing(p) {
 
   // How the shifter sounds (sound.js): its mechanism, or a friction lever's when it is run in friction mode.
   let lever = { rapidfire: 'trigger', trigger: 'trigger', thumb: 'thumb', grip: 'grip', barend: 'barend', downtube: 'barend' }[n === 1 && sh.id === 'none' && rings.length > 1 ? fs.type : sh.type] ?? null;
+  const inside = hubs0.gears;                 // a hub gear: the one sprocket, bigger or smaller by what the hub makes of it, so the rest of the game sees cogs
+  if (inside) {
+    const cog = cogs[0], hears = hubs0.kick || sh.pull === 'hub' && sh.speeds === inside.length;
+    cogs = inside.map(r => cog / r);
+    if (hears) { if (hubs0.kick) shift = 0.95; else shift = sh.shift; if (hubs0.kick) lever = null; }
+    else { cogs = [cogs.at(-1)]; notes.push(`${sh.id === 'none' ? 'No shifter' : `The ${sh.brand} shifter can't pull its cable`}: the ${inside.length}-speed hub sits in its top gear`); }
+    notes.push(hubs0.kick ? 'Two gears inside the hub: a small kick back on the pedals changes them (the shift buttons), rolling or not' : `${inside.length} gears inside the hub: they change standing still, coasting or soft-pedalling, but not while you stamp on them`);
+  } else if (sh.pull === 'hub') notes.push(`The ${title(sh)} is for a hub gear: it has nothing to shift here`);
+  if (hubs0.coaster) notes.push('Coaster brake: the back brake is your feet. It skids easily, wants no cable, and fades when it gets hot on a long descent');
   if (n > 1) {                                // the back
     if (rd.id === 'none' || tensioner || (!sh.speeds && !sh.friction)) {
       cogs = [middle(cogs)];
@@ -2108,7 +2128,7 @@ export function gearing(p) {
   if (tensioner && p.frame.dropout !== 'vertical') notes.push(`The ${p.frame.name}'s ${p.frame.dropout} dropouts tension the chain: the tensioner isn't needed`);
   const fixed = cs.kind === 'fixed';
   if (fixed) notes.push('Fixed gear: no coasting. The cranks turn whenever the wheel does; back-pedal to slow, lock it up to skid');
-  if (n === 1 && sh.id !== 'none') notes.push('The rear shifter has nothing to shift: there is one cog');
+  if (n === 1 && sh.id !== 'none' && !inside && sh.pull !== 'hub') notes.push('The rear shifter has nothing to shift: there is one cog');
 
   const width = s => s <= 8 ? 8 : s;          // 5- to 8-speed chains are all one width
   if (chain.speeds === 1 && n > 1) { shift *= 0.4; notes.push('A single-speed chain is too wide for these cogs: it rubs and skips'); }
@@ -2134,7 +2154,8 @@ export function gearing(p) {
     brake *= 0.9;
     notes.push('Cantilever pads set at the top of their slots to reach the 650b rims: they bite a little weaker (a framebuilder can move the posts up)');
   }
-  if (brakes.id === 'none') notes.push('No brakes: push back on the pedals to slow (front brake button), hard with the pedals level to skid; the rear brake button pedals');
+  if (brakes.id === 'none' && hubs.coaster) notes.push('No hand brakes: push back on the pedals to stop (either brake button)');
+  else if (brakes.id === 'none') notes.push('No brakes: push back on the pedals to slow (front brake button), hard with the pedals level to skid; the rear brake button pedals');
   else if (!brakes.hydraulic) {
     const wants = brakes.pull ?? (brakes.type === 'v' ? 'long' : 'short'), what = { v: 'V-brakes', disc: 'Cable disc brakes' }[brakes.type] ?? 'Cantilevers';
     if (levers.pull !== wants) {
@@ -2144,7 +2165,7 @@ export function gearing(p) {
   }
   const { rotors } = p;
   if (rotors?.mount === '6-bolt' && hubs.disc === 'centerlock') notes.push('A 6-bolt rotor on a Center Lock hub: it goes on with an adapter');
-  return { rings, cogs, shift, brake, notes, fixed, slack, lever };
+  return { rings, cogs, shift, brake, notes, fixed, slack, lever, hubGears: inside ? cogs.length : 0 };
 }
 
 export const title = p => `${p.brand} ${p.name}${p.finish ? `, ${p.finish}` : ''}`.trim();
@@ -2177,9 +2198,9 @@ export function detail(slot, p, build) {
     levers: () => [p.year, p.type === 'road' ? 'road' : 'flat bar', p.hose ? `${p.brand} hydraulic` : `${p.pull} pull`],
     saddle: () => [p.year],
     grips: () => [],
-    stem: () => [p.year, p.kind, `${p.steerer === 1 ? '1"' : '1⅛"'} steerer`, `${p.clamp} mm bar`, `${p.length} mm`, p.angles ? `${p.angles.map(a => a ? `±${a}°` : '0°').join(' or ')}` : `${p.rise > 0 ? '+' : ''}${p.rise}°`],
+    stem: () => [p.year, p.kind, p.cush ? 'sprung' : null, `${p.steerer === 1 ? '1"' : '1⅛"'} steerer`, `${p.clamp} mm bar`, `${p.length} mm`, p.angles ? `${p.angles.map(a => a ? `±${a}°` : '0°').join(' or ')}` : `${p.rise > 0 ? '+' : ''}${p.rise}°`],
     adapter: () => p.id === 'none' ? [] : [`for a ${p.quill === 1 ? '1"' : '1⅛"'} threaded steerer`, `takes ${p.top === 1 ? 'any' : 'a 1⅛"'} threadless stem`],
-    hubs: () => [p.year, p.eccentric ? 'eccentric' : null, p.body.includes('fixed') ? 'fixed or free' : null, p.disc ? `${p.disc === 'centerlock' ? SPLINED : '6-bolt'} disc` : null, p.points ? `${p.points} clicks a turn` : p.body.includes('freewheel') && !p.body.some(b => b !== 'freewheel' && b !== 'fixed') ? null : 'silent', p.body.map(b => BODY[b]).join(' or '), `${p.holes.join('/')} holes`, `${p.width} mm`],
+    hubs: () => [p.year, p.gears ? `${p.gears.length} gears inside` : null, p.kick ? 'kick back to shift' : null, p.coaster ? 'coaster brake' : null, p.eccentric ? 'eccentric' : null, p.body.includes('fixed') ? 'fixed or free' : null, p.disc ? `${p.disc === 'centerlock' ? SPLINED : '6-bolt'} disc` : null, p.points ? `${p.points} clicks a turn` : p.body.includes('freewheel') && !p.body.some(b => b !== 'freewheel' && b !== 'fixed') ? null : 'silent', p.body.map(b => BODY[b]).join(' or '), `${p.holes.join('/')} holes`, `${p.width} mm`],
     rims: () => [p.year, p.sizes.map(wheelName).join('/'), `${p.holes.join('/')} holes`, `${p.inner} mm inside`, US.ounces(p.weight)],
     spokes: () => [p.gauge[0] === p.gauge[1] ? `plain ${p.gauge[0]} mm` : `butted ${p.gauge.join('/')} mm`],
     brakeHousing: () => [{ brake: 'coiled brake housing', shift: 'compressionless shift housing', both: 'for brakes or gears' }[p.kind], p.sealed ? 'sealed' : null],
@@ -2193,6 +2214,10 @@ export function detail(slot, p, build) {
     rings: () => p.id === 'none' ? [] : [p.year, p.teeth.join('/'), p.bcd === 'vbc' ? BRANDS ? 'Whetstone two-ring' : 'White Industries VBC' : `${p.bcd}${p.inner && p.inner !== p.bcd ? `/${p.inner}` : ''} mm BCD`, `${p.arms ?? 5}-bolt`, p.nw ? 'narrow-wide' : null],
     tail: () => p.id === 'none' ? [] : [p.year, { post: 'on the seatpost', stay: 'on the seat stay', rack: 'on the rack (or the post)' }[p.mount], p.blink ? 'flashes' : 'steady'],
     bell: () => p.id === 'none' ? [] : [p.year, 'T or R3 rings it'],
+    post: () => p.id === 'none' ? [] : [p.year, { dropper: `goes down ${Math.round((p.drop ?? 0) * 1000)} mm when you get off the saddle`, sprung: 'sprung', linkage: 'sprung, on a linkage' }[p.kind] ?? (p.perch ? 'gives a little' : null)],
+    fenders: () => p.id === 'none' ? [] : [p.year, p.style === 'scoop' ? 'clip on: any bike' : 'full, front and back', `keep off ${Math.round(p.keeps * 100)}% of it`],
+    bottle: () => p.id === 'none' ? [] : [p.year, p.flask ? 'steel flask' : null, `your sprint comes back ${Math.round(p.drink * 100)}% sooner`],
+    pump: () => p.id === 'none' ? [] : [p.year, 'pumps a flat up with no tool roll'],
     collar: () => [p.year, { binder: 'binder bolt', bolt: 'bolted collar', qr: 'quick release' }[p.style]],
     skewers: () => [p.year, p.style === 'qr' ? 'quick release' : 'bolt-on'],
     ferrules: () => [p.year],

@@ -1882,7 +1882,7 @@ export function seatpostHead(M, dir = UP, tilt = 0) {
   pivot.position.copy(clampAt); pivot.rotation.x = -tilt; root.add(pivot);
   const g = new THREE.Group(); g.position.copy(clampAt).negate(); pivot.add(g);
   const neck = root;
-  const base = v(0, -0.062, 0), neckTop = v(0, -0.041, -0.007);
+  const base = dir.clone().multiplyScalar(-0.062 / dir.y), neckTop = v(0, -0.041, -0.004);   // where the post ends, down its own line, not straight under the saddle: the head sat 2 cm behind it
   rod(neck, alloy, 0.0136, base.clone().addScaledVector(dir, -0.004), base, 16);
   rod(neck, alloy, 0.0136, base, neckTop, 16, 0.0175);                                // the head flares out of the post
   const cr = new THREE.Shape();                                                         // the cradle, seen from the side
@@ -1894,16 +1894,23 @@ export function seatpostHead(M, dir = UP, tilt = 0) {
   const pg = new THREE.BoxGeometry(0.056, 0.003, 0.04);                                // the top plate over the rails
   put(g, pg, alloy, [0, -0.0325, -0.006]);
   for (const x of [-1, 1]) box(g, alloy, [0.008, 0.007, 0.034], [x * 0.0255, -0.037, -0.006]);   // the plate's lips round the rails
-  rod(g, steel, 0.0026, v(0, -0.0525, 0.017), v(0, -0.04, 0.017), 8);                // the clamp bolt, up from under the cradle's nose
-  rod(g, steel, 0.0048, v(0, -0.0545, 0.017), v(0, -0.0505, 0.017), 6);               // its hex head
+  rod(g, steel, 0.0026, v(0, -0.0525, -0.027), v(0, -0.04, -0.027), 8);              // the clamp bolt, up from under the cradle's tail
+  rod(g, steel, 0.0048, v(0, -0.0545, -0.027), v(0, -0.0505, -0.027), 6);               // its hex head
   return bake(root);
 }
 
+const drumOf = part => 0.021 + 0.0016 * Math.min(14, part.gears?.length ?? 1);   // m: how fat the drum of a hub gear is (a guess: 2 in across for three speeds, 3½ for fourteen)
+export const flangeOf = (part, rear) => part.flange ?? (rear && (part.gears || part.coaster) ? drumOf(part) + 0.007 : FLANGE[pid(part)] ?? 0.0275);
 export function hub(part, M, { rear = false, flangeX = 0.026, half = null, rotorX = ROTOR_X, holes = part.holes?.[part.holes.length - 1] ?? 28 } = {}) {
-  const g = new THREE.Group(), c = M(part.color ?? SILVER), steel = M(STEEL), fr = part.flange ?? FLANGE[pid(part)] ?? 0.027, own = houseOf(part);
+  const g = new THREE.Group(), c = M(part.color ?? SILVER), steel = M(STEEL), fr = part.flange ?? (rear && (part.gears || part.coaster) ? flangeOf(part, true) : FLANGE[pid(part)] ?? 0.027), own = houseOf(part);
   // The shell turned between the flanges, each flange a flat plate with its edge taken off, the bearing seat outside it.
   const prof = SHELL[HUBLOOK[pid(part)] ?? 'cup'].map(([t, r]) => [t * flangeX, Math.min(r / 1000, fr * 0.66)]);
   if (own?.hub) own.hub(g, { M, part, c, flangeX, fr });
+  else if (part.gears || part.coaster) {        // a hub with a gearbox or a brake in it: a drum as fat as what it holds, stepped down at the flanges, an oil cap on it
+    const R = rear ? drumOf(part) : 0.0135, X = flangeX;
+    turned(g, c, [[-X, R * 0.8], [-X * 0.86, R * 0.97], [-X * 0.8, R], [-X * 0.1, R], [-X * 0.06, R * 1.035], [X * 0.06, R * 1.035], [X * 0.1, R], [X * 0.8, R], [X * 0.86, R * 0.97], [X, R * 0.8]], [0, 0, 0], 28);
+    if (rear) rod(g, steel, 0.0035, v(X * 0.45, R - 0.001, 0), v(X * 0.45, R + 0.0026, 0), 8);
+  }
   else put(g, new THREE.LatheGeometry([...prof.slice(1).reverse().map(([x, r]) => new THREE.Vector2(r, -x)), ...prof.map(([x, r]) => new THREE.Vector2(r, x))], many(18)), c, [0, 0, 0], [0, 0, -Math.PI / 2]);
   for (const x of [-flangeX, flangeX]) { if (!own?.hub) { discX(g, c, fr, 0.0026, x, 0, 0, 24); discX(g, c, fr - 0.0009, 0.004, x, 0, 0, 24); } discX(g, c, 0.0135, 0.0075, x, 0, 0, 14); }
   for (const x of [-flangeX, flangeX]) for (let k = 0; k < holes / 2; k++) {   // spoke holes show as dark dots round the flange
@@ -1918,7 +1925,9 @@ export function hub(part, M, { rear = false, flangeX = 0.026, half = null, rotor
     discX(g, steel, 0.007, 0.02, flangeX + 0.017, 0, 0, 8);                // locknut and axle end, left
     discX(g, steel, 0.007, 0.012, -flangeX - 0.012, 0, 0, 8);
   }
-  if (rear) {                                    // freehub body (the cassette sits on it), splined, with a seal at its foot
+  if (rear && part.body?.includes('hubgear')) {  // no freehub: a short driver the one sprocket sits on
+    discX(g, steel, 0.0175, 0.016, -flangeX - 0.008, 0, 0, 16);
+  } else if (rear) {                             // freehub body (the cassette sits on it), splined, with a seal at its foot
     const fh = M(0x3a3a3e);
     discX(g, fh, 0.0165, 0.036, -flangeX - 0.018, 0, 0, 12);
     for (let k = 0; k < 9; k++) { const a = k / 9 * Math.PI * 2 + 0.2; box(g, fh, [0.034, 0.0022, 0.003], [-flangeX - 0.019, Math.cos(a) * 0.0172, Math.sin(a) * 0.0172], [a, 0, 0]); }
@@ -1934,7 +1943,7 @@ export function hub(part, M, { rear = false, flangeX = 0.026, half = null, rotor
   const qx = flangeX + 0.03;
   discX(g, steel, 0.009, 0.008, qx, 0, 0, 10);
   bar(g, steel, 0.012, 0.005, v(qx + 0.003, 0, 0), v(qx + 0.008, 0.012, -0.06), v(1, 0, 0));
-  discX(g, steel, 0.008, 0.008, -flangeX - (rear ? 0.045 : 0.022), 0, 0, 8);
+  discX(g, steel, 0.008, 0.008, -flangeX - (rear && !part.body?.includes('hubgear') ? 0.045 : 0.022), 0, 0, 8);
   return bake(g);
 }
 
@@ -2377,6 +2386,17 @@ const STEM = {
   'salsa-moto': { cap: 0xd4a73a }, 'ritchey-4-axis': { window: true }, 'salsa-guide': { window: true },
 };
 // adapter: a threadless stem on a quill adapter, which is drawn by itself.
+// A sprung stem's extension: two pairs of flat arms, one over the other, from a block on the steerer to one behind the bar, with a rubber between them that they squeeze.
+// The bar stays level as it goes down. e(t): a point along the extension.
+function hinged(g, M, part, c, e, at, side, down, out) {
+  const steel = M(STEEL), block = (t0, t1, w, h) => loft(g, c, [[e(t0), w, h], [e((t0 + t1) / 2), w, h * 0.96], [e(t1), w, h * 0.9]], side, 3.2, 16);
+  block(0.06, 0.3, 0.021, 0.036); block(0.82, 1.04, 0.021, 0.032);
+  for (const k of [-1, 1]) {
+    const a = at(e(0.26), down, k * 0.0105), b = at(e(0.87), down, k * 0.0098);
+    for (const s of [-1, 1]) { const w = at(a, side, s * 0.0132), z = at(b, side, s * 0.0132); bar(g, c, 0.0098, 0.0036, w, z, side); for (const p of [w, z]) { rod(g, c, 0.0056, at(p, side, -0.0018), at(p, side, 0.0018), 14); rod(g, steel, 0.0033, at(p, side, s * 0.0016), at(p, side, s * 0.003), 6); } }
+  }
+  rod(g, M(part.accent ?? 0xb9442e), 0.0078, at(e(0.4), down, 0.0045), at(e(0.72), down, -0.0045), 16);
+}
 export function stem(part, M, { top = v(0, 0, 0), clamp = v(0, 0.02, 0.1), axis = UP, head = v(0, -0.06, 0), headset = false, adapter = false } = {}) {
   const g = new THREE.Group(), c = M(part.color ?? SILVER), steel = M(STEEL), dark = M(BLACK);
   const barR = part.clamp / 2000 + 0.004;
@@ -2401,6 +2421,8 @@ export function stem(part, M, { top = v(0, 0, 0), clamp = v(0, 0.02, 0.1), axis 
     } else if (own?.neck) {
       boss([[-0.05, q - 0.0004], [-0.022, q + 0.0011], [-0.008, q + 0.0014], [-0.008, 0]]);
       own.neck({ g, M, part, c, at, top, neck, out, axis, side });
+    } else if (part.cush) {                 // sprung: the upright tube, and an extension that hinges on it (hinged, below)
+      boss([[-0.0235, q], [-0.0235, 0.0148], [-0.0225, 0.0156], [0.0185, 0.0156], [0.0195, 0.0148], [0.0195, 0]]); lid(0.0195); hinged(g, M, part, c, e, at, side, down, out);
     } else if (forged) {                    // forged and polished in one piece: the quill runs up into a rounded corner, the extension slims toward the clamp
       boss([[-0.05, q - 0.0004], [-0.022, q + 0.0011], [0.0055, q + 0.0014], [0.0105, q + 0.0002], [0.012, q - 0.0028], [0.012, 0]]); lid(0.012);
       const dip = part.rise > 20 ? 0.011 : 0;   // a steep one leaves the quill lower down, clear of the bolt
@@ -2449,6 +2471,7 @@ export function stem(part, M, { top = v(0, 0, 0), clamp = v(0, 0.02, 0.1), axis 
     const neck = clamp.clone().addScaledVector(out, -barR);
     const e = t => top.clone().lerp(neck, t), H = big ? 0.033 : 0.028;                               // the extension
     if (own?.neck) own.neck({ g, M, part, c, at, top, neck, clamp, out, axis, side, down });
+    else if (part.cush) hinged(g, M, part, c, e, at, side, down, out);
     else loft(g, c, [[e(0.1), 0.029, 0.036], [e(0.35), 0.0265, H], [e(0.7), 0.0265, H], [e(1.02), 0.033, H + 0.002]], side, 3.4, 18);
     // The bar clamp: the stem's own half behind the bar, a separate faceplate in front with a gap above and below.
     const W = big ? 0.046 : 0.038, R = barR + 0.0025, seat = new THREE.Quaternion().setFromUnitVectors(v(0, 0, 1), out), hug = (a0, a1, r0, r1, w, x = 0) => {
@@ -2729,4 +2752,4 @@ export function tailLight(part, M, { on = 'post', dir = v(0, 1, 0) } = {}) {
 }
 
 // The plain pieces, for cargoMesh.js.
-export { box, rod, put, loft, turned, ball, discX, plateXY };
+export { box, bar, rod, put, loft, turned, ball, discX, plateXY };

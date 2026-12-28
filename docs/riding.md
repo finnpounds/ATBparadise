@@ -228,3 +228,9 @@ Handling, power, brakes, skids, berms as ridden, rocks, logs, wind, carrying, th
   The rider the maps were laid with (`LAID_WITH`) has none of this, so nothing placed moved (hashed on every map). Rivals in races are 7% quicker off the climbs (`LIVELIER`, riders.js), a guess at as close as before; the timed dares were left, about 5% easier.
   Speed camera: faster, the camera comes 5 ft closer and 2.5 ft lower behind you, the view opens 12 degrees wider and tips a little into turns (`camRush`, main.js; Settings, Speed camera, on by default; from the eyes only a little wider). It never shakes. Draws nothing more.
   Not felt by Finn. Too quick off the corners: `burst`. Camera too much: `camRush`'s 1.5, 0.75 and 12.
+- **Coaster brakes, hub gears, droppers and springs** (Finn, 2026-12-28: "Yes, please add all those"; all in physics.js, so every story rides the same; every number a guess, none felt by Finn; the parts are in [parts](parts.md)).
+  - **Coaster brake**: the back-brake trigger pushes back on the pedals, so you can't pedal while it is on. It slows you about as a back hand brake does (`COASTER`), hardly less in the wet, and locks into a skid sooner (0.78 of the pull, a hand
+    brake 0.9). The heat all goes into one small hub: held 40 s down a 15% hill it is about 45% hot, at full heat it is worth under half, past 60% it steams, and it cools in a minute or two. With no hand brakes on the bike both triggers ask for it.
+  - **Dropper**: down when you stand and aren't pedaling, or are in the air; up when you sit. All the way down on a 150 mm one: 3.5% more grip leaned over, 12% more from pumping, softer legs. No button of its own.
+  - **Sprung posts and stems**: less `chatter`, the post only while you sit. Chatter is what slows you on rough ground, so they are worth most where it is roughest.
+  - `check.mjs`, "Hub gears, coaster brakes", measures all of it.

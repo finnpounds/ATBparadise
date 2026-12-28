@@ -144,7 +144,7 @@ export const HOUSES = {
       cut(g, m, [[0, -0.003], [0.003, 0], [0, 0.026], [-0.003, 0]], 0.003, 0.0008, 'xz', [0.017, 0.0195, 0.012]);
     },
     cups({ M, part, m, top, bottom, r }) { for (const [o, y, h] of [[top, 0.0035, 0.0088], [bottom, -0.0025, 0.0085]]) { cut(o, m, poly(8, r + 0.0055, Math.PI / 8), h, 0.0026, 'xz', [0, y, 0]); cut(o, M(glow(part)), poly(8, r + 0.0058, Math.PI / 8), 0.0018, 0.0004, 'xz', [0, y, 0]); } },
-    post(g, { M, part, m, r, a, b }) { const o = along(g, b.clone().sub(a), a), L = a.distanceTo(b); rod(o, m, r * 0.97, v(0, 0, 0), v(0, L, 0), 8); if (L > 0.03) for (const s of [-1, 1]) { const n = Math.max(1, Math.floor(L / 0.055)); for (let k = 0; k < n; k++) cut(o, M(glow(part)), kite([0, L - 0.008 - k * 0.055], [0, Math.max(0.004, L - 0.05 - k * 0.055)], 0.0052, 0.3), 0.0016, 0.0004, 'yz', [s * r * 0.96, 0, 0]); } },
+    post(g, { M, part, m, r, a, b }) { const o = along(g, b.clone().sub(a), a), L = a.distanceTo(b); put(o, facets(new THREE.CylinderGeometry(r * 1.03, r * 1.03, L, 8).rotateY(Math.PI / 8)), m, [0, L / 2, 0]); if (L > 0.03) for (const s of [-1, 1]) { const n = Math.max(1, Math.floor(L / 0.055)); for (let k = 0; k < n; k++) cut(o, M(glow(part)), kite([0, L - 0.008 - k * 0.055], [0, Math.max(0.004, L - 0.05 - k * 0.055)], 0.0052, 0.3), 0.0016, 0.0004, 'yz', [s * r * 0.96, 0, 0]); } },
   },
 
   swann: {

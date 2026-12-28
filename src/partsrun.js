@@ -43,6 +43,8 @@ export const PLAIN = {
   ringBolts: 'The bolts that hold the front gears on. Only for looks.', crankCaps: 'The covers in the middle of the cranks. Only for looks.',
   brakeHousing: 'The outer sleeves the brake cables run in. Worn ones drag.', shiftHousing: 'The outer sleeves the gear cables run in. Worn ones shift slowly.', ferrules: 'The end caps on the cables. Only for looks.',
   saddle: 'What you sit on. Any saddle goes on any bike.', collar: 'The clamp that holds the seatpost. Only for looks.',
+  post: 'What the saddle stands on. A dropper goes down out of your way when you get off it, a sprung one takes the edge off the bumps.',
+  fenders: 'Keep the mud and the wet off you and off your chain. They need room over the tire.', bottle: 'A drink on the way. Your legs come back sooner after a sprint.', pump: 'Pumps a flat up by the trail, tool roll or no tool roll.',
   cargo: 'Racks, baskets and bags, for carrying more.', rack: 'Carries things over the back wheel.', seatbag: 'Hangs behind the saddle.', framebag: 'Sits inside the frame.', stembag: 'A small bag by the handlebar, for snacks or a drink.',
   kickstand: 'So the bike stands up by itself.', light: 'Shows you the way at night.', headlamp: 'A light you wear, which points where you look.', tail: 'A red light behind, so others see you.',
   drivetrain: 'All the gear parts in one box, made to work together.',
@@ -54,11 +56,11 @@ export const AISLES = [
   ['frame', 'Frames', ['frame']], ['wheels', 'Wheels and tyres', ['tyres', 'rims', 'hubs', 'spokes', 'nipples', 'skewers']],
   ['gears', 'Gears and chain', ['drivetrain', 'cranks', 'rings', 'cassette', 'chain', 'rearMech', 'frontMech', 'shifters', 'frontShifter', 'ringBolts', 'crankCaps']],
   ['brakes', 'Brakes', ['brakes', 'levers', 'rotors', 'ferrules']], ['bars', 'Bars and stems', ['bars', 'stem', 'adapter', 'headset', 'grips', 'bell']],
-  ['seat', 'Saddles and pedals', ['saddle', 'pedals', 'collar']], ['lights', 'Lights', ['light', 'headlamp', 'tail']],
-  ['bags', 'Racks and bags', ['cargo', 'rack', 'seatbag', 'framebag', 'stembag', 'kickstand']],
+  ['seat', 'Saddles and pedals', ['saddle', 'post', 'pedals', 'collar']], ['lights', 'Lights', ['light', 'headlamp', 'tail']],
+  ['bags', 'Racks and bags', ['cargo', 'rack', 'seatbag', 'framebag', 'stembag', 'fenders', 'bottle', 'pump', 'kickstand']],
 ];
 export const SHELF = { frame: 'Frames', bars: 'Handlebars', stem: 'Stems', adapter: 'Stem adapters', headset: 'Headsets', cranks: 'Cranks', cassette: 'Back gears', chain: 'Chains', frontMech: 'Front derailleurs', rearMech: 'Rear derailleurs', shifters: 'Rear shifters', frontShifter: 'Front shifters', saddle: 'Saddles',
-  light: 'Bike lights', headlamp: 'Headlamps', tail: 'Rear lights', bell: 'Bells', drivetrain: 'Whole groupsets', cargo: 'Front racks and bags', rack: 'Rear racks', kickstand: 'Kickstands', collar: 'Seatpost clamps' };
+  light: 'Bike lights', headlamp: 'Headlamps', tail: 'Rear lights', bell: 'Bells', drivetrain: 'Whole groupsets', cargo: 'Front racks and bags', rack: 'Rear racks', kickstand: 'Kickstands', collar: 'Seatpost clamps', post: 'Seatposts', fenders: 'Fenders', bottle: 'Bottles and cages', pump: 'Frame pumps' };
 
 // ---- Common items ----
 // The plain parts each town shop always has, the likeliest first: used and old at the co-op, new at the bike shop. Between them there is one

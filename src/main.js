@@ -3671,13 +3671,14 @@ function smokeNow(dt) {
   smokeSun.map = metro.on() ? null : sun.shadow.map?.depthTexture ?? null;
   smokeSun.dir.copy(sun.position).sub(sun.target.position).normalize(); smokeSun.col.copy(sun.color).multiplyScalar(sun.intensity);
   activities.smoke.lit(smokeSun, LIGHT.wlFire.value, L && smokeLamp);
+  if ((bike.hubHeat ?? 0) > 0.6 && !bike.walking) activities.smoke.steam('hub', tmpHub.set(bike.x - Math.sin(bike.heading) * 0.5, bike.y + 0.36, bike.z - Math.cos(bike.heading) * 0.5), dt, (bike.hubHeat - 0.5) * 1.6);   // a coaster brake held down a long hill
   activities.smoke.frame(dt, (x, z) => {
     if (metro.on()) return [0, 0];
     if (Math.hypot(x - airAt[0], z - airAt[1]) > 4) { airAt = [x, z]; air = exposure(world, x, z); }
     return windAt(state.wind ?? freshWind(), x, z, air);
   }, smokeLight);
 }
-const tmpLight = new THREE.Color();
+const tmpLight = new THREE.Color(), tmpHub = new THREE.Vector3();
 // The riders go on (riders.js), riding or off the bike: the ones by you keep having theirs and the rest ride on.
 function stepRiders(dt) {
   const was = world.VIADUCT ? world.feetAt(null) : null;   // with you up on the railway, the riders on the lanes under it stay on them
@@ -7639,7 +7640,7 @@ renderer.setAnimationLoop(now => {
 
   // Riding wears the parts; the bike's numbers are refreshed every few seconds to match, and the
   // coffee runs down.
-  if (!railed) soil(state, Math.hypot(bike.vx, bike.vz) * dt, bike.surface, state.weather.wet, state.weather.raining);
+  if (!railed) soil(state, Math.hypot(bike.vx, bike.vz) * dt, bike.surface, state.weather.wet, state.weather.raining, bike.tune?.keeps);
   const metres = Math.hypot(bike.vx, bike.vz) * dt;
   if (state.trouble && !breakdownsOn(state)) { state.trouble = null; bike.tune = tuneNow(); }   // turned off in settings, or free build: it's fixed
   wear(state, metres, { braking: Math.max(input.brake, input.front, input.rear), skidding: bike.skid, surface: bike.surface });

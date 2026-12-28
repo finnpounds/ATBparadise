@@ -20,7 +20,10 @@ export const MAKER_PARTS = {
     { ...AIR, id: 'air-lattice-quill', name: 'Lattice quill, 1⅛"', year: 1986, kind: 'quill', steerer: 1.125, clamp: 25.4, length: 110, rise: -17, saves: 55, says: 'You can see the road through it, which is a strange thing to be able to say about a stem.' },
     { ...AIR, id: 'air-lattice-quill-1', name: 'Lattice quill, 1"', year: 1979, kind: 'quill', steerer: 1, clamp: 25.4, length: 100, rise: -17, saves: 50, says: 'The first thing the drill press ever touched. It was supposed to be one hole.' },
     { ...KITE, id: 'kite-spar-stem', name: 'Spar stem', year: 2017, kind: 'threadless', steerer: 1.125, clamp: 31.8, length: 60, rise: 0, angles: [0, 10], saves: 20, says: 'Look at it on an old silver bike. It shouldn\'t work. It is the best thing on there.' },
-    { ...KITE, id: 'kite-spar-stem-254', name: 'Spar stem, old bars', year: 2021, kind: 'threadless', steerer: 1.125, clamp: 25.4, length: 80, rise: 10, angles: [10, 0], says: 'Made after forty people wrote in, all with the same bar.' },
+    { ...KITE, id: 'kite-spar-stem-254', name: 'Spar stem, old bars', year: 2021, kind: 'threadless', steerer: 1.125, clamp: 25.4, length: 80, rise: 10, angles: [10], says: 'Made after forty people wrote in, all with the same bar.' },
+    // Two with some give in them (cush: how much of the front wheel's rattle they take before your hands do, 0 to 1).
+    { by: 'rebuttal', id: 'rebuttal-nod-quill', name: 'Nod sprung quill, 1⅛"', year: 1991, kind: 'quill', steerer: 1.125, clamp: 25.4, length: 120, rise: 0, color: 0x222326, accent: 0xd23a2e, cush: 0.35, saves: -160, grade: 2, says: 'A hinge and a red rubber block. It agrees with every rock you meet.' },
+    { by: 'hotdish', id: 'hotdish-easy-chair-stem', name: 'Easy Chair sprung stem', year: 2020, kind: 'threadless', steerer: 1.125, clamp: 31.8, length: 90, rise: 6, angles: [6], color: 0x2a2b2f, accent: 0xb9442e, cush: 0.5, saves: -190, grade: 3, says: 'For anybody who has ever said their hands went to sleep before they did.' },
     { ...SWANN, id: 'swann-cygnet-quill', name: 'Cygnet quill, 1⅛"', year: 1948, kind: 'quill', steerer: 1.125, clamp: 25.4, length: 90, rise: 6, tall: 45, saves: -40, says: 'One bar bent over a wooden form, the way the spouts were. Nobody has ever found the join.' },
     { ...SWANN, id: 'swann-cygnet-quill-1', name: 'Cygnet quill, 1"', year: 1948, kind: 'quill', steerer: 1, clamp: 25.4, length: 90, rise: 6, tall: 45, saves: -40, says: 'Drawn by the person who did the spouts.' },
   ],
@@ -41,6 +44,14 @@ export const MAKER_PARTS = {
     { ...KITE, id: 'kite-box-hub', name: 'Box Kite hub', year: 2016, points: 60, pitch: 5400, loud: 1.4, body: ['hg', 'microspline'], holes: [28, 32], width: 135, flange: 0.031, saves: 40, grade: 3, says: 'Six sides, so it never rolls off the bench. That is honestly why.' },
     { ...KITE, id: 'kite-box-disc-hub', name: 'Box Kite disc hub', year: 2018, points: 60, pitch: 5400, loud: 1.4, body: ['hg', 'microspline'], holes: [28, 32], width: 135, disc: '6-bolt', flange: 0.031, saves: 25, grade: 3, says: 'The same hub, with somewhere to put your brakes.' },
     { ...SWANN, id: 'swann-second-cup-hub', name: 'Second Cup hub', year: 1950, points: 0, pitch: 0, loud: 0, body: ['hg7', 'hg'], holes: [32, 36], width: 135, flange: 0.032, saves: -80, grade: 4, says: 'Rollers instead of clicks, so that you can hear somebody offer you more tea.' },
+    // Gears inside the hub (gears: how far each turns the wheel for one turn of the sprocket, easiest first), and brakes inside it (coaster: push back on the
+    // pedals; kick: a flick back changes gear, no shifter). The ratios are the usual ones for hubs of three, eight and fourteen; the rest are guesses.
+    { by: 'nabenwerk', id: 'nabenwerk-feierabend', name: 'Feierabend coaster hub', year: 1934, points: 0, pitch: 0, loud: 0, color: 0xc9cdd3, body: ['hubgear'], holes: [32, 36], width: 130, coaster: true, saves: -250, grade: 1, says: 'It means the end of the working day. Push back on the pedals and that is what you get.' },
+    { by: 'nabenwerk', id: 'nabenwerk-kehrwieder-2', name: 'Kehrwieder kickback hub, 2-speed', year: 1966, points: 14, pitch: 1500, loud: 0.45, color: 0xc4c8cf, body: ['hubgear'], holes: [32, 36], width: 130, gears: [1, 1.36], kick: true, coaster: true, eff: 0.97, saves: -330, grade: 2, says: 'Two gears, one brake, no cables at all. A small kick back changes gear. A bigger one stops you. You learn the difference once.' },
+    { by: 'pemberton', id: 'pemberton-lamplighter-3', name: 'Lamplighter 3-speed hub', year: 1936, points: 12, pitch: 1300, loud: 0.55, color: 0xc9cdd3, body: ['hubgear'], holes: [32, 36], width: 130, gears: [0.75, 1, 1.333], eff: 0.965, saves: -380, grade: 2, says: 'Tick, tick, tick. For about fifty years that was the sound of somebody getting home.' },
+    { by: 'pemberton', id: 'pemberton-lamplighter-3c', name: 'Lamplighter 3-speed coaster hub', year: 1952, points: 12, pitch: 1300, loud: 0.55, color: 0xc9cdd3, body: ['hubgear'], holes: [32, 36], width: 130, gears: [0.75, 1, 1.333], coaster: true, eff: 0.955, saves: -520, grade: 2, says: 'The same three gears with a brake in there too. One drop of oil a month, says the cap, and it means it.' },
+    { by: 'kitamori', id: 'kitamori-errand-8', name: 'Errand 8-speed hub', year: 2003, points: 20, pitch: 2200, loud: 0.3, color: 0x9a9ea6, body: ['hubgear'], holes: [32, 36], width: 135, disc: 'centerlock', gears: [0.527, 0.644, 0.748, 0.851, 1, 1.223, 1.419, 1.615], eff: 0.94, saves: -700, grade: 2, says: 'Shift at a red light. Shift in the rain. Shift with a cake on the front. It does not care.' },
+    { by: 'nabenwerk', id: 'nabenwerk-uhrwerk-14', name: 'Uhrwerk 14-speed hub', year: 1998, points: 30, pitch: 2600, loud: 0.5, color: 0xb3261e, body: ['hubgear'], holes: [32, 36], width: 135, disc: '6-bolt', gears: [0.279, 0.316, 0.36, 0.409, 0.464, 0.528, 0.6, 0.682, 0.774, 0.881, 1, 1.135, 1.292, 1.467], eff: 0.955, saves: -750, grade: 4, says: 'Clockwork, in a bath of oil. Every gear is the same step from the last. One of them has been round the world five times and was sent back for a new sticker.' },
   ],
   brakes: [
     { ...AIR, id: 'air-moth-cantis', name: 'Moth cantilevers', year: 1987, type: 'canti', power: 5.6, saves: 55, says: 'Looks like something has been at it. Something has.' },
@@ -80,6 +91,53 @@ export const MAKER_PARTS = {
   ],
   cassette: [
     { ...AIR, id: 'air-track-cog-18', name: 'Peephole track cog, 18', year: 1990, kind: 'fixed', cogs: [18], fits: ['fixed'], saves: 14, says: 'For riders who already took everything else off.' },
+    { by: 'pemberton', id: 'pemberton-sprocket-18', name: 'hub gear sprocket, 18', year: 1936, kind: 'sprocket', cogs: [18], fits: ['hubgear'], color: 0xc9cdd3, grade: 1, says: 'Three dogs and a ring of wire hold it on. The wire is the part you will drop.' },
+    { by: 'pemberton', id: 'pemberton-sprocket-22', name: 'hub gear sprocket, 22', year: 1936, kind: 'sprocket', cogs: [22], fits: ['hubgear'], color: 0xc9cdd3, grade: 1, says: 'What you fit when you move somewhere with hills.' },
+    { by: 'nabenwerk', id: 'nabenwerk-sprocket-16', name: 'hub gear sprocket, 16', year: 1998, kind: 'sprocket', cogs: [16], fits: ['hubgear'], color: 0x9a9ea6, grade: 1, says: 'Turn it round when the teeth wear, and it is new again.' },
+  ],
+  shifters: [
+    { by: 'pemberton', id: 'pemberton-latch-trigger', name: 'Latch 3-speed trigger', year: 1938, type: 'thumb', speeds: 3, pull: 'hub', bar: 'flat', shift: 0.93, color: 0xc9cdd3, grade: 2, says: 'One little lever, three clicks. Everybody\'s aunt could work it without looking.' },
+    { by: 'kitamori', id: 'kitamori-errand-twist-8', name: 'Errand twist shifter, 8-speed hub', year: 2003, type: 'grip', speeds: 8, pull: 'hub', bar: 'flat', shift: 0.95, color: 0x26262a, grade: 1, says: 'There is a small window with a drawing of a hill in it. The hill gets steeper as you turn.' },
+    { by: 'nabenwerk', id: 'nabenwerk-uhrwerk-twist', name: 'Uhrwerk twist shifter, 14-speed hub', year: 1998, type: 'grip', speeds: 14, pull: 'hub', bar: 'flat', shift: 0.95, color: 0x1c1c1e, grade: 3, says: 'All fourteen in one turn of the wrist, standing still if you like.' },
+  ],
+  // Under the saddle. kind: 'dropper' (drop: metres the saddle goes down when you get off it: physics.js), 'sprung' or 'linkage' (perch: how much of the trail's
+  // rattle it takes before you do, 0 to 1), and the rest are a tube. 27.2 mm across, all of them.
+  post: [
+    { ...AIR, id: 'air-recorder-post', name: 'Recorder seatpost', year: 1985, saves: 60, says: 'Twelve rows of holes. In a side wind it plays one note, and it isn\'t in any key.' },
+    { ...KITE, id: 'kite-mast-post', name: 'Mast seatpost', year: 2018, saves: 40, grade: 3, says: 'Eight sides and a row of kites up each flank. Most of it goes inside the frame, where only you will know.' },
+    { ...SWANN, id: 'swann-candlestick-post', name: 'Candlestick seatpost', year: 1952, saves: -30, says: 'Fluted all the way down, including the part nobody sees. They were asked about that. They didn\'t follow the question.' },
+    { by: 'tsuru', id: 'tsuru-long-neck-post', name: 'Long Neck seatpost', year: 1988, color: 0xdadde2, saves: 10, grade: 2, says: 'Forged, then polished by hand till the person doing it could see to comb their hair.' },
+    { by: 'morgana', id: 'morgana-reed-post', name: 'Reed titanium seatpost', year: 1994, color: 0x9d9c97, saves: 110, perch: 0.18, grade: 4, says: 'Gives a little, the way a reed does. You never notice it until you ride something else.' },
+    { by: 'porch', id: 'porch-screen-door-post', name: 'Screen Door sprung seatpost', year: 1996, color: 0x2a2a2d, kind: 'sprung', perch: 0.42, saves: -230, grade: 1, says: 'A spring in a tube. It creaks like the thing it is named for, and you\'ll miss it if it stops.' },
+    { by: 'hotdish', id: 'hotdish-second-helping-post', name: 'Second Helping linkage seatpost', year: 2016, color: 0x2a2b2f, accent: 0xb9442e, kind: 'linkage', perch: 0.62, saves: -260, grade: 3, says: 'Goes back as well as down, so your knees don\'t get involved. There is always enough.' },
+    { by: 'goodenough', id: 'goodenough-dropper-100', name: 'dropper seatpost, 100 mm', year: 2014, color: 0x1f1f22, kind: 'dropper', drop: 0.1, remote: false, saves: -280, grade: 0, says: 'The lever is under the saddle, so you have to want it. It goes down. It nearly always comes back up.' },
+    { by: 'plumbline', id: 'plumbline-trapdoor-125', name: 'Trapdoor dropper seatpost, 125 mm', year: 2017, color: 0x1c1c1f, accent: 0x4a4d52, kind: 'dropper', drop: 0.125, remote: true, saves: -310, grade: 2, says: 'Made by people who used to make landing gear. They say it is the same job.' },
+    { by: 'bigtimber', id: 'bigtimber-timber-150', name: 'Timberrr dropper seatpost, 150 mm', year: 2021, color: 0x1c1c1f, accent: 0xd8a531, kind: 'dropper', drop: 0.15, remote: true, saves: -350, grade: 3, says: 'You are supposed to shout it. Nobody will make you.' },
+  ],
+  // Fenders. keeps: how much of the mud and the wet they catch, 0 to 1 (apparel.js soil, economy.js). A full pair wants room over the tire (catalogue.js why).
+  fenders: [
+    { by: 'goodenough', id: 'goodenough-fenders', name: 'plastic fenders', year: 1978, style: 'round', color: 0x1d1d20, keeps: 0.85, weight: 480, grade: 0, says: 'They rattle a bit. So does everybody by the end of a wet week.' },
+    { by: 'pample', id: 'pample-ecorce-fenders', name: 'Écorce hammered fenders', year: 2009, style: 'hammered', color: 0xd9dce1, flap: 0x7a4a26, keeps: 0.95, weight: 560, grade: 2, says: 'The dimples are for strength, they say. They are for looking at.' },
+    { by: 'tsuru', id: 'tsuru-rain-crane-fenders', name: 'Rain Crane fluted fenders', year: 1964, style: 'fluted', color: 0xe3e6ea, flap: 0x3a2418, keeps: 1, weight: 520, grade: 3, says: 'Rolled one at a time on a machine older than the person who runs it. People buy a rainy country to go with them.' },
+    { by: 'rugbrod', id: 'rugbrod-crust-fenders', name: 'Crust birch fenders', year: 2019, style: 'wood', color: 0xb98552, under: 0x8a5e36, stay: 0xb8924a, keeps: 0.85, weight: 610, grade: 3, says: 'Seven skins of birch, steamed and bent and oiled. They smell faintly of toast when the sun is out.' },
+    { by: 'kitewright', id: 'kite-crease-fenders', name: 'Crease folded fenders', year: 2020, style: 'crease', color: 0xc3c7cd, accent: 0xe8562a, keeps: 0.9, weight: 430, grade: 3, says: 'Three folds and a stripe. The stripe is the only curved thing in the building.' },
+    { by: 'fogline', id: 'fogline-drizzle-guard', name: 'Drizzle Guards', year: 1997, style: 'scoop', color: 0x1f2022, keeps: 0.45, weight: 190, grade: 1, says: 'Two scoops and three straps. They go on anything, and stop about half of it.' },
+  ],
+  // A bottle in its cage, on the down tube. drink: how much sooner the legs come back after a sprint (physics.js). bottle, cap, band: colors.
+  bottle: [
+    { by: 'goodenough', id: 'goodenough-cage', name: 'alloy cage and a free bottle', year: 1981, cage: 'tube', color: 0xb4b8be, bottle: 0xf1efe8, cap: 0x2a4a8c, band: 0x2a4a8c, drink: 0.12, grade: 0, says: 'The bottle came with a bank account. The bank is gone.' },
+    { by: 'tsuru', id: 'tsuru-nest-cage', name: 'Nest wire cage and bottle', year: 1976, cage: 'wire', color: 0xe3e6ea, bottle: 0xf4f2ea, cap: 0x1c1c1e, band: 0xb8322a, drink: 0.15, grade: 2, says: 'One piece of wire, eleven bends, no welds you can find. Never once dropped a bottle.' },
+    { by: 'mostlyair', drilled: true, id: 'air-colander-cage', name: 'Sprinkler cage and bottle', year: 1984, cage: 'drilled', color: 0xd8dbe0, bottle: 0xd9e2ea, cap: 0x1c1c1e, saves: 18, drink: 0.13, grade: 2, says: 'The cage is full of holes. The bottle isn\'t, after a meeting about it.' },
+    { by: 'kitewright', id: 'kite-perch-cage', name: 'Perch cage and bottle', year: 2019, cage: 'facet', color: 0xc3c7cd, accent: 0xe8562a, bottle: 0x2a2b2f, cap: 0xe8562a, saves: 8, drink: 0.15, grade: 3, says: 'Folded from one flat sheet, like a paper bird. It clicks when the bottle is home.' },
+    { by: 'morgana', id: 'morgana-dew-cage', name: 'Dew titanium cage and bottle', year: 1996, cage: 'wire', color: 0x9d9c97, bottle: 0xf4f2ea, cap: 0x5a5d62, saves: 25, drink: 0.15, grade: 4, says: 'Bent from what was left of the frames. There was never much left.' },
+    { by: 'thrupp', id: 'thrupp-elevenses-cage', name: 'Elevenses cage and steel flask', year: 1958, cage: 'tube', color: 0x2a2a2d, bottle: 0x3f6a52, cap: 0xc9cdd3, flask: true, drink: 0.2, grade: 3, says: 'Tea at eleven, still hot. Maureen has never said how.' },
+  ],
+  // A full-size pump, held under the top tube. With one you can pump a tire up with no tool roll, in half the time (breakdowns.js).
+  pump: [
+    { by: 'mirabelle', id: 'mirabelle-poumon-pump', name: 'Poumon frame pump', year: 1971, color: 0x2f5fa8, accent: 0xe9e6dc, weight: 210, grade: 1, says: 'It means lung. It comes in seven colors, and all of them match somebody.' },
+    { by: 'tsuru', id: 'tsuru-breath-pump', name: 'Long Breath frame pump', year: 1983, color: 0xe3e6ea, accent: 0x1c1c1e, weight: 260, grade: 2, says: 'Forty strokes a tire. They have counted, in all weathers.' },
+    { by: 'swann', house: 'swann', id: 'swann-flute-pump', name: 'Flute frame pump', year: 1950, color: 0xdfe2e6, accent: 0xc9a24a, weight: 340, grade: 3, says: 'Fluted silver with a brass end. It was once played, briefly, at a wedding.' },
+    { by: 'mostlyair', house: 'air', drilled: true, saves: 10, id: 'air-outer-pump', name: 'Second Skin frame pump', year: 1988, color: 0xd8dbe0, accent: 0x1c1c1e, weight: 170, grade: 2, says: 'There is a pump inside it with no holes in. They tried it the other way first.' },
   ],
 };
 // Kitewright cuts everything in one metal and puts a color down inside it.

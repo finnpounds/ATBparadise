@@ -2166,6 +2166,29 @@ console.log('\nHandling:');
   expect(blStop < 30 && blGo > 15 && lockAt[0] > 0.03 && lockAt[0] < 0.5 && lockAt[1] < 0.27 && lockAt[2] && blBack < -2,
     'a brakeless fixie should slow on back-pressure, pedal on the rear button, skid only with level pedals, and back-pedal from a stop');
 }
+  // Hub gears, coaster brakes, droppers, sprung posts and stems, fenders and the rest (Finn, 2026-12-28: "Yes, please add all those"; docs/parts.md).
+  { const mk = o => normalise({ ...STOCK, rearMech: 'none', frontMech: 'none', cranks: 'kite-delta-cranks', ...o }), bad = [], say = [];
+    const three = mk({ hubs: 'pemberton-lamplighter-3', shifters: 'pemberton-latch-trigger' }), coast = mk({ hubs: 'nabenwerk-feierabend', shifters: 'none', brakes: 'none', levers: 'none' }), tc = tuneFor(coast), hill = s => ({ ...flat('dirt'), height: (x, z) => -z * s });
+    const T3 = tuneFor(three), b3 = createBike(0, 0, 0, flat('road'), T3), was = b3.cog; stepBike(b3, { pedal: 0, brake: 0, steer: 0, shift: 1 }, DT, flat('road')); run(b3, { pedal: 0, brake: 0, steer: 0 }, 0.5, flat('road'));
+    if (T3.cogs.length !== 3 || Math.abs(b3.cog - was) !== 1 || b3.missed) bad.push('a hub gear does not shift standing still');
+    if (tuneFor(mk({ hubs: 'pemberton-lamplighter-3', shifters: 'none' })).cogs.length !== 1) bad.push('a hub gear shifts with no shifter');
+    if (coast.brakes !== 'none' || !tc.coaster || !why('rearMech', part('rearMech', 'shimano-xt-m739-rd') ?? PARTS.rearMech[1], coast) || !why('brakes', part('brakes', 'none'), STOCK)) bad.push('a coaster hub goes with the wrong things');
+    const stop = pull => { const w = flat('dirt'), b = createBike(0, 0, 0, w, tc); b.vz = 8; let t = 0; while (b.vz > 0.1 && t < 20) { stepBike(b, { pedal: 1, brake: 0, steer: 0, rear: pull }, DT, w); t += DT; } return [b.z, t]; }, [far, took] = stop(0.7), [skidded] = stop(1);
+    const w = hill(0.15), h = createBike(0, 0, 0, w, tc); h.vz = 7; for (let t = 0; t < 40; t += DT) stepBike(h, { pedal: 0, brake: 0, steer: 0, rear: h.vz > 6 ? 0.45 : 0 }, DT, w); const hot = h.hubHeat; run(h, { pedal: 0, brake: 0, steer: 0 }, 60, flat('road'));
+    if (!(far > 5 && far < 20) || !(hot > 0.3 && hot < 1) || h.hubHeat > hot * 0.6) bad.push(`the coaster stops in ${far.toFixed(1)} m, heats to ${hot.toFixed(2)} and cools to ${h.hubHeat.toFixed(2)}`);
+    say.push(`coaster from 18 mph: ${(far * 3.28).toFixed(0)} ft, ${(skidded * 3.28).toFixed(0)} skidding, ${Math.round(hot * 100)}% hot after 40 s down 15%`);
+    const drop = tuneFor({ ...STOCK, post: 'bigtimber-timber-150' }), d = createBike(0, 0, 0, flat('dirt'), drop); d.vz = 6; run(d, { pedal: 0, brake: 0, steer: 0, stand: true }, 0.5, flat('dirt')); const down = d.seatDown; run(d, { pedal: 1, brake: 0, steer: 0 }, 0.5, flat('dirt'));
+    if (!(drop.drop > 0.03 && drop.drop <= 0.15) || down !== 1 || d.seatDown !== 0) bad.push('a dropper does not go down off the saddle and come back');
+    for (const f of PARTS.frame) { const t = tuneFor(withPart({ ...STOCK, post: 'bigtimber-timber-150' }, 'frame', f.id)); if (!(t.drop >= 0 && t.drop <= 0.15)) bad.push(`${f.id} drops ${t.drop}`); }
+    const easy = rideStats({ ...STOCK, post: 'hotdish-second-helping-post', stem: 'rebuttal-nod-quill' }).comfort, plain = rideStats(STOCK).comfort; if (!(easy > plain)) bad.push('sprung things are no comfier');
+    const full = PARTS.frame.filter(f => { const b = withPart(STOCK, 'frame', f.id); return !why('fenders', part('fenders', 'tsuru-rain-crane-fenders'), b); }).length, any = PARTS.frame.every(f => !why('fenders', part('fenders', 'fogline-drizzle-guard'), withPart(STOCK, 'frame', f.id)));
+    if (full < PARTS.frame.length * 0.3 || full === PARTS.frame.length || !any) bad.push(`full fenders go on ${full} of ${PARTS.frame.length} frames, clip-ons on ${any ? 'all' : 'not all'}`);
+    if (normalise({ ...STOCK, framebag: PARTS.framebag.find(p => p.type === 'framebag').id, bottle: 'tsuru-nest-cage', pump: 'tsuru-breath-pump' }).bottle !== 'none') bad.push('a bottle inside a frame bag');
+    const { soil } = await import('./src/apparel.js'), { fixes } = await import('./src/breakdowns.js'), muddy = k => { const s = { dirt: 0 }; soil(s, 1000, 'mud', 0, false, k); return s.dirt; }; if (!(muddy(1) < muddy(0) * 0.2)) bad.push('fenders keep no mud off');
+    const flatOn = pump => fixes({ trouble: { kind: 'flat', burp: true }, build: { ...STOCK, pump }, kit: {}, sundries: {} })[0]; if (flatOn('none').ok || !flatOn('tsuru-breath-pump').ok) bad.push('a frame pump pumps nothing');
+    console.log(`  hub gears, coasters and bolt-ons: ${say.join('; ')}; a 150 mm dropper goes down ${Math.round(drop.drop * 1000)} mm on the stock bike; full fenders fit ${full} of ${PARTS.frame.length} frames in their stock tires`);
+    expect(!bad.length, `new kinds of parts: ${bad.join('; ')}`);
+  }
   // Weight transfer: down a 15% slope the rear brake stops less and locks with a lighter pull.
   const slopeW = slope => ({ ...flat('dirt'), height: (x, z) => -z * slope });
   const rearOn = (slope, pull) => { const w = slopeW(slope), r = createBike(0, 0, 0, w); r.vz = 20 / 3.6; r.pitch = Math.atan(-slope); let skid = false; run(r, { pedal: 0, brake: 0, steer: 0, rear: pull }, 0.5, w, () => { skid ||= r.skid; }); return skid; };

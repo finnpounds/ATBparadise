@@ -366,8 +366,8 @@ export function wearing(kit, pedal) {
 // Riding dirties the clothes: mud and water splash them, a wet trail more slowly. dirt is 0 to 1; a wash at a
 // workshop cleans them, and riding in the rain rinses the worst of the mud off (down to 30%).
 export const WASH_PRICE = 1;
-export function soil(state, metres, surface, wet, raining) {
-  const muck = surface === 'mud' ? 0.1 : surface === 'water' ? 0.04 : 0.003 + 0.015 * wet;   // per 100 m: a kilometre of mud cakes them
+export function soil(state, metres, surface, wet, raining, keeps = 0) {     // keeps: how much of it the fenders catch
+  const muck = (surface === 'mud' ? 0.1 : surface === 'water' ? 0.04 : 0.003 + 0.015 * wet) * (1 - 0.9 * keeps);   // per 100 m: a kilometre of mud cakes them
   state.dirt = Math.min(1, (state.dirt || 0) + muck * metres / 100);
   if (raining && state.dirt > 0.3) state.dirt = Math.max(0.3, state.dirt - 0.05 * metres / 100);   // the rain rinses off all but the last of it
 }
