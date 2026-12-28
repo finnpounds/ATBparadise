@@ -225,6 +225,7 @@ import { layShots } from './shotspots.js';
 import { layBeach } from './beachspots.js';
 import { layCamps } from './campspots.js';
 import { MODERN, layModern, modernWays } from './modern.js';
+import { layTrade, TRADE } from './trade.js';
 import { layArt, ART } from './art.js';
 import { createKenMode } from './kenmode.js';
 import { layTopRoads, topWays, TOP } from './toproads.js';
@@ -363,6 +364,7 @@ layCamps(world, SECOND && !BARE);   // and each camp has one thing somebody buil
 layModern(world, SECOND && !IN_STORY);   // and the glass houses, umbrellas, waterworks and turf houses, each by what it is for, on what ground is still open (modern.js)
 layGardens(world, SECOND && !BARE);   // and the gardens (gardens.js)
 layArt(world, SECOND && !IN_STORY);   // and the sculptures, out in the country and seen from the trails (art.js)
+layTrade(SECOND);        // the bike shops with a stock of their own and the makers' sheds, added to the end of WORKSHOPS (trade.js): in Explore
 if (!SECOND || BARE) layOldLine(world);   // and Clearanceville's old railway gets back what was left of it: its signals, its stations, its viaduct (oldline.js)
 if (!SECOND || BARE) layLeft(world);   // and last, what people left: a bench, a boot, a doorway (leftThings.js)
 if (SECOND) boxes.fill(boxes.BOXES.filter(b => !b.lock));   // (no locked ones in a told story or Story mode, which have no favors to earn a key by)
@@ -742,6 +744,7 @@ function skyNow(dt, going) {
   houses?.frame(night, (x, z) => look.at(x, z).snow, camera.position);
   ourTown?.frame(night, sceneClock ?? state.clock, (x, z) => look.at(x, z).snow, camera.position, performance.now() / 1000, (x, z) => look.at(x, z), state.weather.wet || 0, scene.fog);
   windowLight?.frame(night, look.at(camera.position.x, camera.position.z).snow, state.weather.wet || 0, camera.position, scene.fog);
+  if (dt) trading?.frame(dt, { eye: camera.position, you: activities.walker()?.position ?? bike, dark: night, snow: (x, z) => look.at(x, z).snow });
   if (dt) lastChair?.frame(dt, { eye: camera.position, you: activities.walker()?.position ?? bike, dark: night, snow: look.at(66, -428).snow });
   if (homeDays && dt) homeDays.frame(dt, { p: activities.standing() ?? bike, dark: night, snowed: look.at(-90, 0).snow, frozen: world.iced(0), free: !homeDays.on() && !activities.standing() && sceneFree() && !second?.holds, daynight: state.settings.daynight, raining: year.snowing ? 0 : shower });
   for (const h of harbour) h.frame(performance.now() / 1000);
@@ -1503,7 +1506,7 @@ if (houses) { scene.add(houses.group); window.houses = houses; }
       top.rotation[alongX ? 'x' : 'z'] = (alongX ? 1 : -1) * s * 0.16;                                  // falling away from the wall
     }
   }
-  for (const w of world.WORKSHOPS) {
+  for (const w of world.WORKSHOPS) if (!w.late) {
     const y = world.height(w.x, w.z);
     tops.add(box(0.12, 6, 0.12, 0xdddddd, w.x + 4, y + 3, w.z), box(1.1, 0.6, 0.05, 0xe8742c, w.x + 4.6, y + 5.6, w.z));
   }
@@ -2943,7 +2946,7 @@ function missions(now = performance.now()) {
   }
   if (outing && (performance.now() > outing.until || outing.who.every(r => !r.goal && !(r.at && r.at.venue === outing.venue) && !r.at?.leaving))) outing = null;   // they've moved on
   if (outing) out.push({ id: 'outing', group: 'Errands', title: `Meet ${outing.names} at ${OUTING_GAMES[outing.venue]}`, note: `Ride over and press ${padSeen ? 'Triangle' : 'Enter'} by them to play`, at: outing.at });
-  for (const o of tours.open(state, world.TOURS))
+  if (!BARE) for (const o of tours.open(state, world.TOURS))
     out.push({ id: `tour:${o.tour.id}`, group: 'Round the map', title: o.step.go, note: `${o.tour.name} · ${o.n} of ${o.of} · ${o.tour.from} sent you`, at: { x: o.step.x, z: o.step.z } });
   const chopper = flying.toFix();           // the helicopter, once you have looked it over or it can be mended
   if (chopper) out.push({ id: 'helicopter', group: 'Round the map', title: chopper.ready ? 'Fix the helicopter' : "Fill in the helicopter's chart", note: chopper.ready ? `At the ${flying.pad().name} · ${HELI_PAY} caps, and it's yours to fly` : `Get about: ${chopper.got}% of the island seen, and it takes ${chopper.need}% to fly by`,
@@ -3585,6 +3588,8 @@ const lastChair = (!SECOND || BARE) && layLastChair() ? (await import('./lastcha
   answer: (name, words, at) => answer(name, name, `“${words}”`, 11, at, false, { spoken: true }), skis: () => !SECOND && skiing.season(bike.x, bike.z) ? () => { if (!activities.standing() || activities.bring()) skisOn(); } : null, shop: () => SECOND ? null : { first: !hasSkis(state), go: () => skiCounter() },
   busy: () => activities.busy() || skiing.on() || horseback.on() || liftRide.on() || skating.on() || !!crash }) : null;
 if (lastChair) window.lastChair = lastChair;
+const trading = TRADE.length ? (await import('./trading.js')).createTrading({ scene, state, sound, mirror: MIRROR, toast: (...a) => toast(...a), card: (...a) => found(...a) }) : null;     // (trade.js)
+if (trading) window.trading = trading;
 const motoring = createMotoring({ scene, camera, bike, state, sound, activities, water: swimHoles, who: () => who(), rumble: (...a) => rumble(padNow, ...a), toast: (...a) => toast(...a), speak: (...a) => speak(...a), earn: (...a) => earn(...a), save: () => save(),
   setFov: (to, k = 1) => { if (Math.abs(camera.fov - to) > 0.02) { camera.fov += (to - camera.fov) * Math.min(1, k); camera.updateProjectionMatrix(); } }, bikeMesh: () => bikeMesh, poseBike: (m, b) => poseBike(m, b, false, 0.02), sails: () => boating.fleet(), air: activities.smoke, land: () => { firstFrame = true; } });
 motoring.begins(takeMotor);
@@ -4257,7 +4262,7 @@ function storyFrame(dt, at) {
     sinceStory = 0;
     if (at === bike && bike.grounded && !magic.sprint && magic.rest < SPRINT.rest - 4) record(state, 'speed', Math.hypot(bike.vx, bike.vz) * 3.6);
     moveOn();
-    for (const e of tours.reach(state, world.TOURS, at.x, at.z)) {
+    if (!BARE) for (const e of tours.reach(state, world.TOURS, at.x, at.z)) {
       speak(e.tour.name, e.step.go, `${e.step.say} +${e.pay} caps${e.all ? ': every corner of the map ridden' : e.last ? `. ${e.tour.from} will want to hear about it` : ''}`);
       sound.coin(); missionsAt = -1; save();
     }
@@ -4534,6 +4539,7 @@ function buildNear(px, pz) {
   goingAbout.frame(standDt, goingYou);
   // Workshop yards appear as the rider nears; the shopkeeper turns to watch the bike go by.
   world.WORKSHOPS.forEach((w, i) => {
+    if (w.late) return;                                   // trading.js puts those up
     const far = Math.hypot(w.x - px, w.z - pz);
     if (far < 160) yards[i] ??= { job: buildYard(i) };
     if (yards[i]?.job) { const step = yards[i].job.next(); if (step.done) yards[i] = step.value; }
@@ -6189,7 +6195,7 @@ function counterWords(at) { if (repairs.on(state)) { const who = repairs.CHAPTER
 // The second is what opens the parts screen or the bag anywhere else: Square, or I on the keys.
 function talkAtCounter(w) {
   handParcels(w); counterWords(w);
-  const name = keeperName(w), [x, z] = world.WORKSHOPS[w].keeper;
+  const name = keeperName(w), [x, z] = world.WORKSHOPS[w].keeper; if (world.WORKSHOPS[w].late) { trading?.says(w); world.WORKSHOPS[w].turn = (world.WORKSHOPS[w].turn ?? -1) + 1; }
   answer(name[0].toUpperCase() + name.slice(1), world.WORKSHOPS[w].name, `“${window.yearCounter?.(w) ?? hello(w, state)}”`, 11, { x, z }, false, { spoken: true });
   save();
 }
@@ -6948,7 +6954,7 @@ function homeFrame(dt, pad, now) {
   renderer.render(scene, camera);
 }
 
-const keeperName = w => (repairs.on(state) || BARE) && repairs.CHAPTER?.counters?.[w] || 'the shopkeeper';   // a story game knows them by name
+const keeperName = w => (repairs.on(state) || BARE) && repairs.CHAPTER?.counters?.[w] || world.WORKSHOPS[w]?.who || 'the shopkeeper';   // a story game knows them by name
 // The action button (Enter, or d-pad left/right): talk to the shopkeeper, ride the chairlift up,
 // give up the race being ridden, or open the start card for the minigame here.
 const crewHere = () => !sprint && Math.hypot(bike.vx, bike.vz) < 1.5 && meetups.here(bike.x, bike.z);   // the dig crew, with their beers out

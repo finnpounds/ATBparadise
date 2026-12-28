@@ -66,7 +66,7 @@ This file is loaded into every session, so it holds only what every change needs
 | [modern](docs/modern.md) | Concrete, glass, turf. |
 | [hikes](docs/hikes.md) | Footpaths, stairs, lookouts and slides on every island. |
 | [horses](docs/horses.md) | Riding them, where only they get up. |
-| [old-line](docs/old-line.md) | Clearanceville's railway; things left. |
+| [old-line](docs/old-line.md) | Old railway; things left. |
 | [railbike](docs/railbike.md) | The rail bike on Homespoke, its railway and quarry, and the echo (which the game never explains). |
 | [weather-adventures](docs/weather-adventures.md) | Homespoke's low tide road, frozen lake, snow day, fireflies, morning cloud. |
 | [cozy](docs/cozy.md) | Homespoke's sauna, balloon, market, rain bar, leaf piles, movie, Domino Street. |
@@ -74,7 +74,8 @@ This file is loaded into every session, so it holds only what every change needs
 | [parts](docs/parts.md) | Frames, wheels, drivetrain, brakes, cables, stems, tyres, colours, framebuilding, paint: the rules and the catalogue. |
 | [makers](docs/makers.md), [frames](docs/world-frames.md) | `?brands`. |
 | [bike-looks](docs/bike-looks.md) | How bikes and parts look. |
-| [garage-shops](docs/garage-shops.md) | Workshops, shelves, parts runs, complete bikes, the stand and frame pile at home, frame papers, sharing. |
+| [garage-shops](docs/garage-shops.md) | Workshops, shelves, parts runs, complete bikes, stand and frame pile, frame papers, sharing. |
+| [trade](docs/trade.md) | Special shops, makers' sheds. |
 | [finds-bags](docs/finds-bags.md) | Stashes, drops, the ruler, racks and bags, what you carry, mail home, unlimited inventory. |
 | [awards-passport](docs/awards-passport.md) | What keeps count of what you do, and what it pays. |
 | [on-foot](docs/on-foot.md) | Walking, first person, using places on foot, towers, teleport disc, the first off-the-bike games. |

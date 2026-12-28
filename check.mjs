@@ -9701,7 +9701,7 @@ const reach = (W, q) => [q.at, ...q.spots ?? [], q.end, q.home, q.boat, q.horse,
 { // Story mode (docs/story-mode.md): its table holds what its parts have, and the ways on this map can be ridden.
   const { YEAR, YEAR_STEPS, YEAR_WRITES } = await import('./src/year/story.js'), { YEAR_PLACES } = await import('./src/year/places.js'), { WATER_PLACES } = await import('./src/water/places.js'), { YEAR_MAPS } = await import('./src/maps.js'), { readFileSync } = await import('fs'), W = await import('./src/world.js'), bad = [], here = YEAR_PLACES[MAP_ID]; let far = 0, ways = 0;
   if (!process.env.MAP) {
-    const file = { out: 'train', in: 'train', over: 'train', arrive: 'train', home: 'train', eve: 'train', again: 'train', white: 'train', mild: 'train', dry: 'train', may: 'train', hub: 'train', july: 'train', halt: 'train', tank: 'train' };
+    const file = { out: 'train', in: 'train', over: 'train', arrive: 'train', home: 'train', eve: 'train', again: 'train', white: 'train', mild: 'train', dry: 'train', may: 'train', hub: 'train', july: 'train', halt: 'train', tank: 'train', sept: 'train' };
     for (const p of YEAR) { if (!YEAR_MAPS[p.id]) bad.push(`${p.id} is on no map`); const src = readFileSync(`src/year/${file[p.id] ?? p.id}.js`, 'utf8'), said = (YEAR_STEPS[p.id] ?? []).map(q => q[0]); if (file[p.id]) { for (const q of said) if (!src.includes(`'${q}'`)) bad.push(`${p.id}.${q} is not in ${file[p.id]}.js`); continue; } const has = [...src.matchAll(/\{ id: '(\w+)', run\b/g)].map(m => m[1]); if (!has.length || has.join() !== said.join()) bad.push(`${p.id}: steps ${has.join()} against ${said.join()} in story.js`); }
     // Every line of the book that is put more plainly here is still said by Standing Water, word for word; and nobody goes on for more than four lines (Finn, 2026-12-27: "way too wordy").
     const SAID = await import('./src/year/words.js'), book = { book: 'holes', nights: 'night', soup: 'soup', real: 'real', twice: 'twice', flat: 'flat' }, LOWER = await import('./src/year/lowwords.js');
@@ -10243,7 +10243,7 @@ const reach = (W, q) => [q.at, ...q.spots ?? [], q.end, q.home, q.boat, q.horse,
 {
   const A = await import('./src/art.js'), { ARTSPOTS } = await import('./src/artSpots.js'), V = await import('./src/venues.js'), bad = [], was = world.feetAt(null), wet = (x, z) => ['water', 'ice'].includes(surfaceAt(x, z));
   const placed = () => JSON.stringify([world.CAPS, world.STASHES, world.DROP_SPOTS, world.PLATES, world.SIGHTS, world.WORKSHOPS, world.CATS, world.ROCKS, world.LOGS, V.COURSES, V.WILD_RANGES.map(r => r.mat)]), had = placed(); A.layArt(world); if (placed() !== had) bad.push('laying them moved something');
-  const L = A.ART.all, names = Object.values(ARTSPOTS).flat().map(s => s.n); if (names.some(n => !n || n === 'undefined') || new Set(names).size !== names.length) bad.push('a title is missing or used twice'); if (Object.keys(MAPS).some(id => !MAPS[id].retired && !MAPS[id].alone && !ARTSPOTS[id]) || !L.length) bad.push('an island has none');
+  const L = A.ART.all, names = Object.values(ARTSPOTS).flat().map(s => s.n); if (names.some(n => !n || n === 'undefined') || new Set(names).size !== names.length) bad.push('a title is missing or used twice'); if (Object.keys(MAPS).some(id => !MAPS[id].retired && !MAPS[id].alone && !ARTSPOTS[id]) || !MAPS[MAP_ID].alone && !L.length) bad.push('an island has none');
   for (const o of L) {
     const say = t => bad.push(`“${o.n}” (${o.k}) ${t}`), inIt = o.K.solid(o).map(([u, v]) => o.at(u, v));
     for (const [x, z] of inIt) { const [d, p, i] = world.nearestPath(x, z); if (p && d < world.halfAt(p, i) + 0.35) say(`stands on ${p.name || 'a trail'}`); if (wet(x, z)) say('stands in water'); }
@@ -10253,6 +10253,35 @@ const reach = (W, q) => [q.at, ...q.spots ?? [], q.end, q.home, q.boat, q.horse,
     for (const s of o.seats) if (o.bench === s ? blocked(s.x + Math.sin(s.a) * 1.2, s.z + Math.cos(s.a) * 1.2, 0) || wet(s.x, s.z) : wet(s.x, s.z)) say('has a seat you can’t get to'); if (Math.abs(world.height(o.x, o.z, false) - o.y) > 0.01 && !['floats', 'half'].includes(o.k)) say('is not on the ground');
   }
   console.log(`\nSculptures: ${A.ART.works.length}${A.ART.yards.length ? `, and ${A.ART.yards[0].n}` : ''}`); world.feetAt(was); if (bad.length) fail.push(`the sculptures: ${[...new Set(bad)].join('; ')}`);
+}
+// The bike shops with a stock of their own and the makers' sheds (trade.js), laid last: nothing moved and the workshops before them the same, each clear of the trails, the water, the trees and what was built before it, ridden into from in front, its keeper in the clear;
+// each with its own sort of stock (a maker's parts are only there with BRANDS=1), bins of loose parts at every co-op, a maker's own parts, seconds and orders, and a collector who keeps some back until you're known.
+{
+  const T = await import('./src/trade.js'), E = await import('./src/economy.js'), W = await import('./src/making.js'), C = await import('./src/completes.js'), V = await import('./src/venues.js'), { PARTS, STOCK, normalise } = await import('./src/catalogue.js'), { BRANDS } = await import('./src/makers.js'), bad = [], n = world.WORKSHOPS.length;
+  const placed = () => JSON.stringify([world.CAPS, world.STASHES, world.DROP_SPOTS, world.PLATES, world.SIGHTS, world.WORKSHOPS.slice(0, n), world.CATS, world.BUILDINGS, PATHS.map(p => p.pts), world.GRINDS.length, V.WILD_RANGES.map(r => r.mat)]), had = placed(), trees = world.TREES.length, was = world.feetAt(null);
+  const taken = new Map(); for (const [id, P] of Object.entries(T.SPOTS)) if (id === MAP_ID) for (const p of P) for (let u = -T.LOOKS[p.look].floor[0]; u <= T.LOOKS[p.look].floor[0]; u += 1) for (let v = -T.LOOKS[p.look].floor[1]; v <= T.LOOKS[p.look].floor[1]; v += 1) if (blocked(...T.place(p, u, v), 0) && !world.TREES.some(t => Math.hypot(t[0] - T.place(p, u, v)[0], t[1] - T.place(p, u, v)[1]) < 1.6)) taken.set(p.name, T.place(p, u, v));
+  for (const [name, [x, z]] of taken) bad.push(`${name} stands on something at ${x.toFixed(1)}, ${z.toFixed(1)}`);
+  const list = T.layTrade(false, true); if (placed() !== had) bad.push('laying them moved something'); if (list.length !== (T.SPOTS[MAP_ID] ?? []).length) bad.push(`${list.length} of them`);
+  if (list.some((P, i) => P.shop !== n + i || i && !P.by && list[i - 1].by)) bad.push('the shops are not in the order the saves count them');
+  const stand = odo => ({ odo, caps: 999, free: false, build: normalise({ ...STOCK }), owned: Object.fromEntries(Object.keys(PARTS).map(k => [k, {}])), bought: [], bins: {}, parcels: [], jobsDone: [], closet: [], settings: {}, kit: {} });
+  for (const P of list) {
+    const at = (u, v) => T.place(P, u, v), S = world.WORKSHOPS[P.shop];
+    for (let u = -P.W / 2; u <= P.W / 2; u += 1) for (let v = -P.D / 2; v <= P.D / 2; v += 1) { const [x, z] = at(u, v), [d, p, i] = world.nearestPath(x, z); if (p && d < world.halfAt(p, i) + 0.6) bad.push(`${P.name} is on ${p.name || 'a trail'}`); if (world.waterAt(x, z) >= 0) bad.push(`${P.name} is in the water`); if (V.onGolf(x, z, 1)) bad.push(`${P.name} is on a golf course`); }
+    if (world.TREES.some(t => { const dx = t[0] - P.x, dz = t[1] - P.z, u = dx * Math.cos(P.a) - dz * Math.sin(P.a), v = dx * Math.sin(P.a) + dz * Math.cos(P.a); return Math.abs(u) < P.W / 2 && Math.abs(v) < P.D / 2; })) bad.push(`a tree stands in ${P.name}`);
+    if (P.y - P.foot > 2) bad.push(`${P.name} stands ${(P.y - P.foot).toFixed(1)} m out of the ground`);
+    // From five metres out in front, in at the door, to the counter.
+    let y = (world.feetAt(null), height(...at(0, P.D / 2 + 5))); const [cu, cv] = P.at, way = []; for (let v = P.D / 2 + 5; v > Math.max(cv, 0.5); v -= 0.2) way.push([Math.abs(v) < P.D / 2 - 0.6 ? cu * Math.min(1, (P.D / 2 - 0.6 - v) / 2) : 0, v]); way.push([cu, cv]);
+    for (const [u, v] of way) { const q = at(u, v); world.feetAt(y + 0.5); const h = height(...q); if (blocked(...q, 0, y)) { bad.push(`${P.name}: something is in the way in at ${u.toFixed(1)}, ${v.toFixed(1)}`); break; } if (Math.abs(h - y) > 0.3) { bad.push(`${P.name}: a step of ${(h - y).toFixed(2)} m at ${v.toFixed(1)}`); break; } y = h; }
+    if (Math.abs(y - P.y) > 0.05) bad.push(`${P.name}: you don't end up on its floor`); if (blocked(...S.keeper, 0, P.y, 0.3)) bad.push(`${P.name}: ${S.who} stands in something`); if (blocked(...S.stand, 0)) bad.push(`${P.name}: no room by the door`);
+    const s = stand(0), l = E.shelf(P.shop, s), kinds = new Set(l.map(o => o.slot)).size, twice = new Set(l.map(o => `${o.slot}${o.id}`)); if (S.kind === 'maker' ? BRANDS && (W.madeHere(P.shop, s).length < 3 || !W.seconds(P.shop, s).length || !W.orders(P.shop, s).length) : l.length < 40 || kinds < 10) bad.push(`${P.name} has ${l.length} parts of ${kinds} kinds, ${W.madeHere(P.shop, s).length} made here`);
+    if (twice.size !== l.length) bad.push(`${P.name} has the same part out twice`); for (const o of [...l, ...W.madeHere(P.shop, s), ...W.seconds(P.shop, s)]) if (!(o.price > 0) || !PARTS[o.slot]?.some(p => p.id === o.id)) bad.push(`${P.name} sells ${o.slot} ${o.id} at ${o.price}`);
+    if (S.kind === 'maker' && BRANDS && ![0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].some(k => W.tagged(P.shop, stand(k * E.RESTOCK)))) bad.push(`${P.name} never has one with your name on it`);
+    if (S.kind === 'collector') { const kept = () => l.filter(o => E.shy(P.shop, s, o)).length, first = kept(); for (let k = 0; k < 9; k++) { s.odo = k * E.RESTOCK; E.visit(P.shop, s); } if (first < 5 || first > l.length * 0.7 || kept()) bad.push(`${P.name} keeps back ${first} of ${l.length}, then ${kept()}`); }
+    C.bikes(P.shop, s);
+  }
+  world.WORKSHOPS.forEach((w, i) => { if (w.kind === 'coop' && E.bins(i, stand(0)).length < 20) bad.push(`${w.name} has ${E.bins(i, stand(0)).length} loose parts in its bins`); });
+  if (list.length) console.log(`\nShops and sheds: ${list.map(P => `${P.name} (${P.kind})`).join(', ')}; ${trees - world.TREES.length} trees out for them`);
+  world.feetAt(was); if (bad.length) fail.push(`the shops and sheds: ${[...new Set(bad)].join('; ')}`);
 }
 // Clearanceville's old railway (oldline.js) and what people left on every island (leftThings.js), laid last: nothing to find has moved, the line and the road that shares its viaduct can be ridden end to end, the river runs under it,
 // the signals clear in time for whoever is coming, the stations can be got into, and everything left stands on empty ground beside a way there.
