@@ -20,6 +20,7 @@ import { sketch } from './sketch.js';
 import { shelf } from './shelf.js';
 import { teaching } from './learn.js';
 import { finn } from './finn.js';
+import { lamp, cans, fish, cocoa, sledding } from './snowjobs.js';
 import { SIDE, TREE } from './words.js';
 
 const PI = Math.PI, WOOD = 0x8a6640, PALE = 0xb98a52, IRON = 0x3a3f44, PAY = quest(4);
@@ -211,6 +212,9 @@ export function besides(D) {
     },
   };
   RUN.sketches2 = RUN.sketches;
+  // ---- Wrenchberg's other five (snowjobs.js). ----
+  const more = q => ({ s: all[q.id], aim: (_, ...a) => aim(q, ...a), finish, meet, chat, far, stand, keep, who, linger, spot, tween, chime, tally, murmur: kit.murmur, people: PEOPLE, iced: c.part === 'slope', done: c.done, open: id => !!list.find(o => o.id === id)?.open(c) });
+  for (const [id, f] of Object.entries({ lamp, cans, fish, cocoa, sled: sledding })) RUN[id] = (q, W) => f(D, q, W, more(q));
 
   // Whoever has begun to teach you since you were last told, said once.
   const news = function* () { const known = state.teachers ??= teaching(noted); for (;;) { if (window.school?.shows?.()) for (const n of teaching(noted)) if (!known.includes(n)) { known.push(n); yield* S.wait(6); yield* hush(); S.say(TREE.opened(n), 4.5); keep(); yield* S.wait(5); } yield* S.wait(2); } };
