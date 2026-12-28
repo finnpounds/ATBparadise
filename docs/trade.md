@@ -14,6 +14,12 @@ Finn, 2026-12-28: "It would be kind of cool if the shops had like lots of invent
 | Every co-op there was | everywhere | "The bins": 24 loose parts, worn, at about a third of the price. |
 | Red Ferrule (Sumi), Kitamori Works (Osamu), Little Temple (Kiku) | The Big Ring | Colors and collabs; the one real factory; bells, one struck every 40 seconds. |
 | Dottie Rae (Dottie), Birchall & Daughters (Orla), Whetstone (Al), Apiary (Bertil), Grumble (Magda) | Wrenchberg, Loch Ring, Clearanceville, Old Chainstay, Driftless | Brakes, saddles, cranks, hubs, frames. |
+| Dead True (Ottoline), Five Points (Pascoe), Good Clicks (Minna) | Wrenchberg, on Ring Road round downtown | **Town shops that go deep on one thing**: wheels (rims, tires, hubs, spokes: about 80 out); what you touch (bars, saddles, grips, pedals: about 95); what clicks (derailleurs, shifters, cogs, cranks, and ten groupsets of any year in boxes). |
+| Fat & Skinny (Bram) | Hollis, on Church Street | Tires: about 55, thin to fat. |
+
+**The town shops** (Finn, 2026-12-28, 20:56Z: "this is getting good. in the towns like wrenchberg, have places like wheel shops with lots of different rims, tires, etc.."). Which four, their names, people and words are Claude's. Everything on a wall
+is really for sale: `TOWN_SHOWS` in `src/townLooks.js` keeps each kind of thing in its own part of the shop (`of`) at a set size, the rest goes on `pegs`. What each keeps is in shopkinds.js. No whole bikes. One big thing says what a shop is from
+down the street: a wheel turning on the roof, three cogs that turn each other, a row of bars, two stacks of tires. High Flange and Homespoke have no level place left by a road downtown (`tools/tradespots.mjs`), so there are none there.
 
 A maker's shed sells only its own: **Made here** (new, a little under shop price; thirty at a time if it makes more than forty), **Seconds** (up to four a delivery at 0.45, each with what is wrong with it, and every third delivery one with your name on it, free) and **Have one made** (half as much again, yours at once, then seen going through the machines in about 15 seconds). What was made for you, and what is a second, is remembered by part (`state.made`) and shown where the part is fitted.
 

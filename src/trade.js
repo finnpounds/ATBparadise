@@ -3,7 +3,8 @@
 // No rendering: tradeMesh.js draws them, trading.js works them. docs/trade.md.
 //
 // `layTrade()` (main.js and check.mjs, after everything else, no dice) adds each to the end of world.WORKSHOPS, `late: true`, so the counter, the parts screen, the map and the save know it as they know any shop.
-// Saves count workshops by position: the shops that are there for everybody come first, then those with a made-up maker's name (makers.js BRANDS), and nothing is ever taken out or put in between.
+// Saves count workshops by position: the shops that are there for everybody come first, then those with a made-up maker's name, then those with
+// `next`, in the order they came. Nothing is ever taken out or put in between: a new place has `next` and goes at the end of its island's list.
 // Metres; u runs along the front, v out of it, a is the heading the front looks.
 import * as world from './world.js';
 import { MAP_ID } from './maps.js';
@@ -34,6 +35,14 @@ export const LOOKS = {
     solid: [...[-1, 1].flatMap(a => [-1, 1].map(b => box(a * 2.5, b * 2.5, 0.3, 0.3, 3))), box(1.4, 0.2, 1.8, 0.6, 1), box(-1.9, -1.6, 0.9, 0.9, 0.8), box(-2.1, 0.1, 0.6, 1.6, 0.4)] },
   grumble: { way: 2.8, W: 10.8, D: 9.8, floor: [5.1, 4.7, 0], at: [2.9, 2.1], keeper: [2.9, -0.1],
     solid: [box(-5.05, 0, 0.5, 9.6, 3), box(5.05, 0, 0.5, 9.6, 3), box(-3.3, -4.55, 3.2, 0.3, 3), box(3.3, -4.55, 3.2, 0.3, 3), box(-4.1, 4.55, 2, 0.3, 3), box(4.1, 4.55, 2, 0.3, 3), box(2.9, 0.9, 2.4, 0.6, 1), box(-4.3, -2.4, 0.9, 3, 2), box(-2.5, 1.1, 1.5, 1.1, 1.8), box(3.6, -2.6, 0.9, 1.3, 1.2), box(0.6, -1.7, 0.5, 0.5, 1)] },
+  wheels: { way: 2.2, W: 11.4, D: 8.2, floor: [5.3, 3.8, 0], at: [3.2, 0.35], keeper: [3.2, -2.0],
+    solid: [box(-5.35, 0, 0.3, 7.8, 5), box(5.35, 0, 0.3, 7.8, 5), box(0, -3.85, 10.7, 0.3, 5), box(-3.8, 3.85, 3.2, 0.3, 5), box(3.8, 3.85, 3.2, 0.3, 5), box(-3.95, 3.3, 2.1, 0.7, 1), box(3.95, 3.3, 2.1, 0.7, 1), box(3.2, -0.9, 2.6, 0.6, 1)] },
+  points: { way: 2.1, W: 11.8, D: 7.8, floor: [5.5, 3.6, 0], at: [3.4, 0.8], keeper: [3.4, -1.6],
+    solid: [box(-5.55, 0, 0.3, 7.4, 4), box(5.55, 0, 0.3, 7.4, 4), box(0, -3.65, 11.1, 0.3, 4), box(-3.85, 3.65, 3.5, 0.3, 4), box(3.85, 3.65, 3.5, 0.3, 4), box(3.4, -0.4, 2.4, 0.6, 1), box(-1.7, 0.9, 1.3, 0.8, 1), ...[-5.3, -2.5, 2.5, 5.3].map(u => box(u, 5, 0.2, 0.2, 3))] },
+  clicks: { way: 1.9, W: 10, D: 8.2, floor: [4.6, 3.8, 0], at: [2.7, 0.5], keeper: [2.7, -1.9],
+    solid: [box(-4.65, 0, 0.3, 7.8, 5), box(4.65, 0, 0.3, 7.8, 5), box(0, -3.85, 9.3, 0.3, 5), box(-3.3, 3.85, 2.8, 0.3, 6), box(3.3, 3.85, 2.8, 0.3, 6), box(2.7, -0.7, 2.4, 0.6, 1), box(-1.2, 0.5, 1.7, 0.8, 1), box(-4.4, -0.55, 0.45, 6.2, 1.3), box(-2.55, 4.9, 0.2, 0.2, 1.1)] },
+  tires: { way: 2.0, W: 10.6, D: 8.2, floor: [4.9, 3.8, 0], at: [3, 0.5], keeper: [3, -1.9],
+    solid: [box(-4.95, 0, 0.3, 7.8, 5), box(4.95, 0, 0.3, 7.8, 5), box(0, -3.85, 9.9, 0.3, 5), box(-3.5, 3.85, 3, 0.3, 5), box(3.5, 3.85, 3, 0.3, 5), box(3, -0.7, 2.4, 0.6, 1), box(-1.4, 0.7, 1, 1, 0.5), box(-2.75, 4.65, 0.75, 0.75, 2), box(2.75, 4.65, 0.7, 0.7, 2)] },
   kitamori: { way: 3.4, W: 20, D: 11.8, floor: [9.8, 5.7, 0], at: [6.6, 3.5], keeper: [6.6, 1.45],
     solid: [box(-9.9, 0, 0.3, 11.6, 4), box(9.9, 0, 0.3, 11.6, 4), box(0, -5.8, 19.8, 0.3, 4), box(-6.75, 5.8, 6.3, 0.3, 4), box(6.75, 5.8, 6.3, 0.3, 4), box(6.6, 2.3, 3, 0.6, 1), ...[-7.4, -4.6].map(u => box(u, -0.2, 1.3, 1.2, 2.5)), ...[-6.6, -3.3, 0, 3.3, 6.6].map(u => box(u, -2.95, 1.7, 0.9, 1.4))] },
 };
@@ -43,6 +52,12 @@ export const SPOTS = {
       keep: { name: 'Merrin', kit: kit({ top: 'wool-sweater', bottoms: 'dickies-khaki', head: 'beanie' }), look: look({ skin: 3, hair: 'curly', hairColor: 'grey', beard: 'full', height: 176 }) } },
     { id: 'dottie', look: 'boatshed', kind: 'maker', by: 'dottie', name: 'Dottie Rae Machine Works', x: -118, z: 70, a: -1.81,
       keep: { name: 'Dottie', kit: kit({ top: 'thermal', bottoms: 'overalls', shoes: 'work-boots' }), look: look({ skin: 5, hair: 'bun', hairColor: 'grey', height: 163 }) } },
+    { id: 'deadtrue', next: true, look: 'wheels', kind: 'wheels', name: 'Dead True', x: -389, z: 74, a: 1.81,
+      keep: { name: 'Ottoline', kit: kit({ top: 'tee-mustard', bottoms: 'overalls', shoes: 'work-boots' }), look: look({ skin: 4, hair: 'bun', hairColor: 'black', height: 171 }) } },
+    { id: 'fivepoints', next: true, look: 'points', kind: 'points', name: 'Five Points', x: -353, z: 137, a: 2.32,
+      keep: { name: 'Pascoe', kit: kit({ top: 'wool-sweater', bottoms: 'cords', shoes: 'boston-clogs' }), look: look({ skin: 1, hair: 'bald', hairColor: 'grey', beard: 'full', height: 188 }) } },
+    { id: 'goodclicks', next: true, look: 'clicks', kind: 'clicks', name: 'Good Clicks', x: -344, z: -37, a: -2.29,
+      keep: { name: 'Minna', kit: kit({ top: 'thermal', bottoms: 'dickies-khaki', shoes: 'samba' }), look: look({ skin: 2, hair: 'short', hairColor: 'grey', height: 160 }) } },
   ],
   strade: [
     { id: 'gains', look: 'race', kind: 'race', name: 'Marginal Gains', x: -56, z: -199, a: 2.02,
@@ -51,6 +66,8 @@ export const SPOTS = {
   fourwinds: [
     { id: 'oldstock', look: 'collector', kind: 'collector', name: 'New Old Stock', x: 10, z: 73, a: -1.57,
       keep: { name: 'Tobiah', kit: kit({ top: 'wool-sweater', bottoms: 'cords', shoes: 'boston-clogs' }), look: look({ skin: 4, hair: 'short', hairColor: 'grey', beard: 'full', height: 169 }) } },
+    { id: 'fatskinny', next: true, look: 'tires', kind: 'tires', name: 'Fat & Skinny', x: 13, z: -88, a: -1.57,
+      keep: { name: 'Bram', kit: kit({ top: 'pocket-tee-navy', bottoms: 'work-pants', shoes: 'work-boots', head: 'beanie' }), look: look({ skin: 5, hair: 'short', hairColor: 'black', beard: 'moustache', height: 180 }) } },
     { id: 'redferrule', look: 'ferrule', kind: 'colours', by: 'redferrule', name: 'Red Ferrule', x: 824, z: 63, a: 2.5,
       keep: { name: 'Sumi', kit: kit({ top: 'ringer-red', bottoms: 'jeans-rolled', shoes: 'samba' }), look: look({ skin: 2, hair: 'long', hairColor: 'black', height: 164 }) } },
     { id: 'kitamori', look: 'kitamori', kind: 'maker', by: 'kitamori', name: 'Kitamori Works', x: 852, z: 124, a: 2.26,
@@ -83,7 +100,8 @@ export const TRADE = [];                                    // those that stand 
 export function layTrade(told = false, made = BRANDS) {      // made: with the made-up makers' own
   if (told || TRADE.length) return TRADE;
   const was = world.feetAt(null), bare = (x, z) => world.height(x, z, false), floors = [];
-  for (const P of [...PLACES.filter(p => !p.by), ...PLACES.filter(p => p.by && made)]) {
+  const first = PLACES.filter(p => !p.next);
+  for (const P of [...first.filter(p => !p.by), ...first.filter(p => p.by && made), ...PLACES.filter(p => p.next)]) {
     const L = LOOKS[P.look], s = Math.sin(P.a), c = Math.cos(P.a), at = (u, v) => place(P, u, v);
     const [fw, fd] = L.floor, ys = [-1, 0, 1].flatMap(i => [-1, 0, 1].map(j => bare(...at(i * fw, j * fd)))), y = Math.max(...ys) + 0.08;
     world.asLaidOut(() => {

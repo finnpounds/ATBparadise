@@ -11,15 +11,17 @@ import { shelf, restock } from './economy.js';
 import { bikes } from './completes.js';
 import { person, live, act } from './peopleMesh.js';
 import { partModel, buildItem } from './itemMesh.js';
+import { barMesh } from './localMesh.js';
 import { still } from './partMesh.js';
 import { buildBike } from './bikeMesh.js';
 
 const NEAR = 75, FAR = 100, partOf = (slot, id) => PARTS[slot].find(p => p.id === id);
 // A part as it hangs on a peg: turned to face out, no bigger than its peg has room for and no smaller than can be seen from the door.
 const FLAT = { cargo: 0.5, tyres: 0.5, bars: 0.62 };
-function hung(slot, part) {
-  const m = partModel(slot, part), b = new THREE.Box3().setFromObject(m), s = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3()), big = Math.max(s.x, s.y, s.z) || 1, g = new THREE.Group(), n = new THREE.Group();
-  if (s.x < s.z * 0.6) n.rotation.y = Math.PI / 2; m.position.sub(c); n.add(m); g.add(n); g.scale.setScalar(Math.min(FLAT[slot] ?? 0.44, Math.max(0.3, big * 1.6)) / big); g.userData.tall = s.y * g.scale.x / 2; g.userData.deep = (n.rotation.y ? s.x : s.z) * g.scale.x / 2;
+function hung(slot, part, size) {
+  const m = size && slot === 'bars' ? barMesh(part) : partModel(slot, part); if (size && slot === 'tyres') m.traverse(o => { if (o.rotation.order === 'YXZ') o.rotation.y = 0; });      // flat to the wall: a tile turns it to show the tread
+  const b = new THREE.Box3().setFromObject(m), s = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3()), big = Math.max(s.x, s.y, s.z) || 1, g = new THREE.Group(), n = new THREE.Group();
+  if (s.x < s.z * 0.6) n.rotation.y = Math.PI / 2; m.position.sub(c); n.add(m); g.add(n); g.scale.setScalar((size ?? Math.min(FLAT[slot] ?? 0.44, Math.max(0.3, big * 1.6))) / big); g.userData.tall = s.y * g.scale.x / 2; g.userData.deep = (n.rotation.y ? s.x : s.z) * g.scale.x / 2;
   return g;
 }
 const drop = g => { g.removeFromParent(); g.traverse(o => o.geometry?.dispose()); };
@@ -36,10 +38,12 @@ export function createTrading(d) {
     const { P } = q, S = SHOWN[P.look], g = new THREE.Group(), walls = new THREE.Group(); g.add(walls); g.position.set(P.x, P.y, P.z); g.rotation.y = P.a;
     // Every kind of thing gets a peg before any gets a second; racks and bags go along the shelf at the bottom.
     const goods = P.kind === 'maker' ? madeHere(P.shop, state) : shelf(P.shop, state), of = {}; for (const o of S.pegs.length ? goods : []) if (o.slot !== 'frame' && o.slot !== 'spokes') (of[o.slot] ??= []).push(o);
+    // Some shops keep one kind of thing in one place (townLooks.js).
+    for (const [slot, pegs] of Object.entries(S.of ?? {})) for (const [u, y, v, yaw] of pegs) { const o = of[slot]?.shift(); if (!o) break; const m = hung(slot, partOf(slot, o.id), S.size[slot]); m.position.set(u + Math.sin(yaw) * m.userData.deep, y, v + Math.cos(yaw) * m.userData.deep); m.rotation.y = yaw; walls.add(m); yield; }
     const low = of.cargo ?? []; delete of.cargo; const rest = []; for (let i = 0; Object.values(of).some(l => l[i]); i++) for (const l of Object.values(of)) if (l[i]) rest.push(l[i]);
     for (const [u, y, v, yaw] of S.pegs) {
       const o = y < 1 ? low.shift() ?? rest.shift() : rest.shift(); if (!o) continue;
-      const m = hung(o.slot, partOf(o.slot, o.id)); m.position.set(u + Math.sin(yaw) * m.userData.deep, y < 1 ? y + m.userData.tall : y, v + Math.cos(yaw) * m.userData.deep); m.rotation.y = yaw; walls.add(m); yield;
+      const m = hung(o.slot, partOf(o.slot, o.id), S.size?.[o.slot]); m.position.set(u + Math.sin(yaw) * m.userData.deep, y < 1 ? y + m.userData.tall : y, v + Math.cos(yaw) * m.userData.deep); m.rotation.y = yaw; walls.add(m); yield;
     }
     // The frames hang from the roof, in a row.
     const hang = (S.frames ?? []).length ? goods.filter(o => o.slot === 'frame') : [];

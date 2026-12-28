@@ -290,7 +290,7 @@ export function groupsets(shop, state) {
   const most = MORE[WORKSHOPS[shop].kind]?.boxes ?? (WORKSHOPS[shop].kind === 'shop' ? 2 : 0);
   if (!most) return [];
   const roll = dice(shop * 211 + restock(state) * 7717 + 3), out = [];
-  const boxes = cutBoxes(state, PARTS.drivetrain.filter(g => g.year >= (most > 2 ? 2014 : NEW_FROM) && !Object.entries(g.parts).every(([slot, id]) => id in state.owned[slot])));
+  const boxes = cutBoxes(state, PARTS.drivetrain.filter(g => g.year >= (MORE[WORKSHOPS[shop].kind]?.since ?? (most > 2 ? 2014 : NEW_FROM)) && !Object.entries(g.parts).every(([slot, id]) => id in state.owned[slot])));
   for (let tries = 0; out.length < most && tries < most * 10 && boxes.length; tries++) {
     const g = from(boxes, roll), key = `${restock(state)}-${shop}-drivetrain-${g.id}`;
     if (state.bought.includes(key) || out.some(o => o.key === key)) continue;

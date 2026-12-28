@@ -188,6 +188,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/trade.js`, `src/shopkinds.js` | The bike shops with a stock of their own and the makers' sheds: where they stand and how big they are, laid last (no rendering; docs/trade.md); and what each kind of shop keeps, charges and says. |
 | `src/making.js` | What a maker's shed has: made here, seconds with their flaws, the one with your name on it, having one made (no rendering). |
 | `src/tradeMesh.js`, `src/tradeLooks.js`, `src/tradeKit.js` | How they look: the ferry and the boathouse with what lights them; the other nine and what moves in them; the room, counter, lamp and bin they are drawn with. |
+| `src/townLooks.js` | How the town shops that go deep on one thing look, and where each kind of stock hangs in them. docs/trade.md. |
 | `src/trading.js` | Their people, the stock on their walls, and a part going through the machines while you watch. |
 | `tools/tradespots.mjs` | Finds a place for one: level, by a road, clear of everything. |
 | `src/discholes.js`, `src/discMesh.js` | The disc golf courses drawn by hand, a hole at a time, and laid last of all in place of the searched ones (no rendering; docs/golf.md); how every disc golf course looks: tees, signs, baskets, what is in the way. |

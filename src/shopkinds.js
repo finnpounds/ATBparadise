@@ -3,7 +3,7 @@
 // woods are as they were, in economy.js. docs/trade.md.
 //
 // fits(p, slot): what it would ever sell. floor: [slot, how many, what it would rather have]; short of enough of those, the shelf is made up from the rest of what fits. A part added to the catalogue tomorrow is on
-// these shelves the day it fits a line here. mark: over what a part costs. bikes: { n, mark, fits(frame) }. boxes: how many whole groupsets. spools: as shopkeep.js SPOOLS. clip: clip-in pedals and shoes.
+// these shelves the day it fits a line here. mark: over what a part costs. bikes: { n, mark, fits(frame) }. boxes: how many whole groupsets; since: none older than that year. spools: as shopkeep.js SPOOLS. clip: clip-in pedals and shoes.
 const wide = (p, mm) => Object.values(p.fit ?? {}).some(([, w]) => w >= mm);
 const has = (p, ...words) => { const s = `${p.brand} ${p.name} ${p.type ?? ''} ${p.power ?? ''} ${p.style ?? ''} ${p.kind ?? ''}`.toLowerCase(); return words.some(w => s.includes(w)); };
 const YOUNG = 2012, OLD = 1997;
@@ -45,6 +45,30 @@ export const MORE = {
       ['headset', 4], ['stem', 4], ['collar', 4], ['skewers', 3], ['ferrules', 3], ['nipples', 3], ['ringBolts', 3], ['crankCaps', 2], ['tyres', 5, p => p.wall && p.wall !== 'black'], ['kickstand', 2], ['post', 5], ['fenders', 3], ['bottle', 4], ['pump', 2]],
     bikes: { n: 2, mark: 1.15, fits: f => f.metal === 'steel' && f.year >= 2015 }, spools: () => [['jagwire', 8], ['simworks', 4], ['nokon', 2], ['braided', 1]], coffee: true,
     hello: ['The matcha ones are back. They’ll be gone by lunch.', 'You came for one thing. Everybody comes for one thing.', 'We asked them for a different red. It took two years. Look at it.'], looks: [],
+  },
+  // The town shops that go deep on one thing (Finn, 2026-12-28: "places like wheel shops with lots of different rims, tires, etc.."). No whole bikes: you came for one thing.
+  wheels: {
+    fits: (p, slot) => ['rims', 'tyres', 'hubs', 'spokes', 'nipples', 'skewers', 'rotors'].includes(slot), condition: () => 1, mark: 1.3, blurb: 'Rims, tires and hubs, more than you knew there were, and spokes in every length',
+    floor: [['rims', 30, p => p.deep || p.finish], ['tyres', 16], ['hubs', 24], ['spokes', 4], ['nipples', 4], ['skewers', 4], ['rotors', 3]],
+    hello: ['Listen. Now this one. Hear it? Same note. That’s round.', 'Thirty-two holes. Everybody has an opinion about the other four.', 'Bring me a potato chip, I’ll give you back a wheel. Mostly.', 'The big one on the roof is true to a millimeter. I went up and checked.'],
+    looks: [],
+  },
+  points: {
+    fits: (p, slot) => ['bars', 'stem', 'adapter', 'grips', 'saddle', 'pedals', 'post', 'headset'].includes(slot), condition: () => 1, mark: 1.3, blurb: 'Everything your hands, feet and seat touch: bars, grips, saddles, pedals',
+    floor: [['bars', 18], ['saddle', 28], ['grips', 13], ['pedals', 26], ['stem', 8], ['post', 7], ['adapter', 1], ['headset', 2]], clip: true,
+    hello: ['You touch a bike in five places. The rest is scenery.', 'Sit. No, really sit. Now lean. There, see?', 'If your hands hurt it’s your saddle. If your saddle hurts it’s your hands.', 'Take it round the block. Take it round two.'],
+    looks: [[b => b.bars && /drop|noodle/.test(b.bars), 'Drops! Do you use the drops? Nobody uses the drops.']],
+  },
+  clicks: {
+    fits: (p, slot) => ['cranks', 'rings', 'cassette', 'chain', 'rearMech', 'frontMech', 'shifters', 'frontShifter', 'ringBolts', 'crankCaps', 'drivetrain'].includes(slot), condition: () => 1, mark: 1.3, blurb: 'Derailleurs, shifters, cogs and cranks, and whole groupsets in their boxes',
+    floor: [['rearMech', 28], ['cranks', 11], ['cassette', 11], ['shifters', 26], ['rings', 9], ['frontMech', 10], ['frontShifter', 4], ['chain', 8], ['ringBolts', 3], ['crankCaps', 2]], boxes: 10, since: 0,
+    hello: ['Shh. Click it again. Oh, that’s a good one.', 'It isn’t broken. It’s a quarter turn from perfect.', 'Friction people, that wall. Clicking people, this wall. Please don’t start.', 'My record is eleven in one breath.'],
+    looks: [],
+  },
+  tires: {
+    fits: (p, slot) => ['tyres', 'pump'].includes(slot), condition: () => 1, mark: 1.25, blurb: 'Every tire that fits anything, from as thin as your thumb to as fat as your leg',
+    floor: [['tyres', 54], ['pump', 5]],
+    hello: ['Fat on the left, skinny on the right, arguments in the middle.', 'Less air. Whatever you’ve got in there, less.', 'It’s a tire. It’s also a mood.', 'Press it with your thumb. That’s the whole science.'], looks: [],
   },
   // A maker's own shed: only what is made in it (making.js has the rest).
   maker: { fits: () => false, condition: () => 1, mark: 0.95, blurb: 'Made here, sold here', floor: [], hello: ['Mind the belts.'], looks: [] },
