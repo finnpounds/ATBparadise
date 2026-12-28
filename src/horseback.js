@@ -108,6 +108,7 @@ export function createHorseback({ scene, world, camera, bike, state, sound, live
         if (e.kind === 'rail') { noise.hoof(e.of === 'log' ? 'board' : 'rock', 1.3); rumble(0.5, 0.6, 110); }
         if (e.kind === 'splash') { noise.hoof('water', 1 + e.hard); rumble(0.3, 0.3, 90); }
         if (e.kind === 'bump') { noise.hoof('board', 0.7 * e.hard); rumble(0.5 * e.hard, 0.3, 90); }
+        if (e.kind === 'land' && h.able?.run && e.hard > 0.3) h.boost = Math.max(h.boost || 0, 0.6 + e.hard);      // hit the ground running (tumble.js)
         if (e.kind === 'land') { noise.land(on, e.hard); rumble(0.25 + 0.75 * e.hard, 0.3 + 0.4 * e.hard, 120); dust.puff(h, 4 + 10 * e.hard, 0.8 + e.hard); rose = Math.max(rose, 0.3 * e.hard);
           if (e.flips && e.spins) t.both = (t.both || 0) + 1; if (e.floated > 6) { t.glide = Math.max(t.glide || 0, e.floated); tricks.push([1, 'Horse glide!']); }
           if (e.flips) tricks.push([1, h.flipWay[1] ? 'Horse barrel roll!' : h.flipWay[0] < 0 ? 'Horse backflip!' : 'Horse front flip!']); if (e.spins) tricks.push([1, e.spins > 1 ? `Horse ${e.spins * 360}!` : 'Horse 360!']); if (e.slid > 3) { t.rails = (t.rails || 0) + e.slid; tricks.push([1, 'Horse grind!']); } if (e.ran > 6) { t.wall += e.ran; tricks.push([1, 'Wall run!']); } }

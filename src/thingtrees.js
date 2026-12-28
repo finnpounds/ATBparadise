@@ -136,7 +136,17 @@ const SLING = { id: 'sling', name: 'Slingshot', icon: '🎯', color: '#8a7be0', 
   { id: 'eight', name: 'Eight in a row', say: 'Hit eight things without a miss', needs: ['row'], got: s => [hits(s, 'best'), 8] },
   { id: 'seek', name: 'Shots that bend', say: 'Light the three under it', needs: ['farther', 'many', 'eight'], got: () => [1, 1], flick: 1, gives: 'A shot that would pass close curves in and hits', how: () => 'Aim near enough' } ] };
 
-export const TREES = [BIKE, BOARD, SKI, HORSE, KEN, DISC, ROD, WING, SLING];
+// You (Finn, 2026-12-28: "make skills for no fall damage, instant fall reset, etc"): not a thing you use but the one using them, so it goes for all of them. What each does is in tumble.js. Counted since that day (main.js).
+const took = (s, k) => s.things?.[k] ?? 0;
+const YOU = { id: 'you', name: 'You', icon: '🤸', color: '#d8567f', magic: 'back', skills: [
+  { id: 'knee', name: 'Skinned knee', say: 'Fall off something twice', needs: [], got: s => [took(s, 'falls'), 2] },
+  { id: 'up', name: 'Straight back up', say: 'Fall five times', needs: ['knee'], got: s => [took(s, 'falls'), 5], flick: 1, gives: 'A fall is over the moment you say so, and you ride out of it with most of your speed', how: (p, t) => `${p ? '✕ or ◯' : t ? 'Hop' : 'Space'} as you go down. Bike, board and skis` },
+  { id: 'bones', name: 'Rubber bones', say: 'Come down from 12 ft or more five times, on anything', needs: ['knee'], got: s => [took(s, 'drops'), 5], flick: 1, gives: 'No fall damage. However high, however sideways, even upside down, you land it', how: () => 'Bike, board and skis' },
+  { id: 'bounce', name: 'Bounce off', say: 'Ride into five trees, rocks or walls', needs: ['up'], got: s => [took(s, 'hits'), 5], flick: 1, gives: 'Trees, rocks and walls send you off to the side, with your speed', how: () => 'Lean the way you want to go' },
+  { id: 'run', name: 'Hit the ground running', say: 'Come down from 12 ft or more fifteen times', needs: ['bones'], got: s => [took(s, 'drops'), 15], flick: 1, gives: 'The harder you come down, the faster you leave', how: () => 'Bike, board, horse and on foot' },
+  { id: 'back', name: 'Take it back', say: 'Light the two under it', needs: ['bounce', 'run'], skips: 1, got: () => [1, 1], flick: 1, gives: 'As you fall, time runs back three seconds, and you ride it again', how: (p, t) => `${p ? '△' : t ? 'Act' : 'Enter'} as you go down. Bike and board` } ] };
+
+export const TREES = [BIKE, BOARD, SKI, HORSE, KEN, DISC, ROD, WING, SLING, YOU];
 export const treeOf = id => TREES.find(t => t.id === id);
 const skillOf = (t, id) => t.skills.find(q => q.id === id);
 

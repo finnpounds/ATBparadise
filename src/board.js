@@ -7,6 +7,7 @@
 // the push falls to what sliding urethane gives. So the one law makes a carve, a drift, a slide square across the road that only brakes, and the kick when
 // it hooks back up. The rider adds a twist through the feet (the slide stick), a tuck, a foot on the road, and has to stay over the board.
 // Metres, seconds, radians. A heading h points along (sin h, cos h) in x, z and grows to the left. + is left for lean, slide and side.
+import { FALLS, bounceOff } from './tumble.js';
 import { HALF, SHOULDER, START } from './boardhill.js';
 import { changes } from './boardparts.js';
 
@@ -174,11 +175,12 @@ export function step(b, i, dt, hill, feel = FEEL) {
 
 // Something solid in the way on open ground (a wall, a ledge's side): [nx, nz, how far in]. You are put outside it; hit hard enough, you are off.
 export function bump(b, [nx, nz, deep]) {
-  const into = -(b.vx * nx + b.vz * nz);
+  const into = -(b.vx * nx + b.vz * nz), was = [b.vx, b.vz];
   b.x += nx * deep; b.z += nz * deep;
   if (into <= 0) return;
   b.vx += nx * into; b.vz += nz * into;
-  if (into > 2.2 && !b.fall) { b.vx *= 0.4; b.vz *= 0.4; b.rail = null; fell(b, 'kerb'); } else b.events.push({ bump: into });
+  if (into > 2.2 && b.bounces && !b.fall) { [b.vx, b.vz] = bounceOff(was, [nx, nz], b.lean); b.chi = b.h = Math.atan2(b.vx, b.vz); b.r = 0; b.events.push({ bump: into, off: true }); }
+  else if (into > 2.2 && !b.fall) { b.vx *= 0.4; b.vz *= 0.4; b.rail = null; fell(b, 'kerb'); } else b.events.push({ bump: into });
 }
 
 // How high the ground is over the road at a place on it: the top of whatever is built there (pads, blocks, kerbs: hill.things, each a box along the road).
@@ -291,9 +293,10 @@ function lift(b, i, dt, hill, feel, v) {
     b.vx += vn * P.fx; b.vz += vn * P.fz;
     b.vyG = P.fx * b.vx + P.fz * b.vz; b.with = Math.max(b.with, 0.3);
   }                     // (you are ready for the ground you come down on)
+  if (b.sure && ((b.flipDir && b.flip < 0.86) || (b.shoveDir && b.shove < 0.86))) { b.flipDir = b.shoveDir = 0; b.trick = null; }        // (b.sure: the skill called Rubber bones, tumble.js; no trick for it either)
   if ((b.flipDir && b.flip < 0.86) || (b.shoveDir && b.shove < 0.86)) { b.flipDir = b.shoveDir = 0; fell(b, 'flip'); return true; }   // the board was not round yet
   if (b.soft) { const v = Math.hypot(b.vx, b.vz) || 1, k = 1 + 0.5 * down / v; b.vx *= k; b.vz *= k; b.soft = false; }      // the board that comes under you as you fall (skating.js catch): the drop is not a slam, half of it is speed
-  else if (free ? down > 5.6 : fellFrom > 1.5) { fell(b, 'slam'); return true; }
+  else if (!b.sure && (free ? down > 5.6 : fellFrom > 1.5)) { fell(b, 'slam'); return true; }
   if (b.shoveDir) b.tailFirst = !b.tailFirst;
   const spun = Math.round(Math.abs(b.turned) / Math.PI) * 180;
   const name = [spun ? `${spun}` : '', T.flip ? ((T.flip > 0) !== b.goofy ? 'kickflip' : 'heelflip') : T.shove ? 'shove-it' : T.butter ? (T.butter > 0 ? 'nose butter' : 'tail butter') : T.pop ? 'ollie' : 'drop'].filter(Boolean).join(' ');
@@ -330,8 +333,9 @@ function sub(b, i, dt, hill, feel) {
     b.x += b.vx * dt; b.z += b.vz * dt;
     if (free) { b.alt = Math.max(hill.height(b.x, b.z), b.alt - 6 * dt); b.air = false; b.rail = null; b.vy = b.vyG = 0; }
     b.h += b.r * dt; b.r *= 1 - 3 * dt;
-    if (free && F.t > 1.1 && (v < 4.5 || F.t > 2.4)) {              // up again where you stopped, the way you were going
-      const go = Math.min(v, 2);
+    const now = free && b.upNow && F.t > FALLS.up;                    // straight back up (tumble.js)
+    if (now || free && F.t > 1.1 && (v < 4.5 || F.t > 2.4)) {              // up again where you stopped, the way you were going
+      const go = now ? Math.max(FALLS.least, F.v * FALLS.keep) : Math.min(v, 2);
       Object.assign(b, { alt: hill.height(b.x, b.z), h: b.chi, vx: Math.sin(b.chi) * go, vz: Math.cos(b.chi) * go, r: 0, lean: 0, leanV: 0, wob: 0, wobV: 0, tuck: 0, glove: 0, fall: null, off: 0, ax: 0, az: 0, bx: 0, bz: 0, grass: 0, out: false, slideOn: false });
       b.events.push({ up: true });
     } else if (F.t > 1.1 && (v < 4.5 || F.t > 2.4)) {
