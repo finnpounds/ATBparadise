@@ -36,7 +36,7 @@ import * as KS from './kenstats.js';
 import { createFilmGame } from './filmgame.js';
 import { createCircling } from './circling.js';
 import { VIDEO, videosOf, videoOf, theirVideo } from './filming.js';
-import { kenModel, paintTama, kenPose, kenEvent, poseKen, hangString, springTo } from './kenMesh.js';
+import { kenModel, dress, kenPose, kenEvent, poseKen, hangString, springTo } from './kenMesh.js';
 import { PARTS } from './catalogue.js';
 import { createFishing } from './angling.js';
 import { createParaglide } from './paraglide.js';
@@ -79,7 +79,7 @@ import { wakeYear } from './clock.js';
 import { buildSights } from './sightMesh.js';
 import { millWorks } from './machines.js';
 import { doorAt, isOpen, DOORS } from './mainstreet.js';
-import { tamaColour } from './bespoke.js';
+import { KENS, kenLook, owned as myKens, getKen } from './kendamas.js';
 import { VIEWS } from './viewpoints.js';
 import { STREET } from './towns.js';
 import { DRAWS } from './drawbridges.js';
@@ -320,7 +320,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
   const golfBall = put(new THREE.SphereGeometry(BALL_R, 12, 8), 0xffffff, 0, 0, 0);
   golfBall.visible = false; forFriends(golfBall);
   // The kendama (kenMesh.js).
-  const kd = new THREE.Group(), { ken: kenG, tama: tamaG, string: stringLine, rope } = kenModel(undefined, true);
+  const kd = new THREE.Group(), { ken: kenG, tama: tamaG, string: stringLine, rope } = kenModel(undefined, true), kdModel = { ken: kenG, tama: tamaG };
   // A ring round the cup or spike being aimed at: faint while it is picked, bright green once the tama can be met.
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.034, 0.042, 24), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5, depthTest: false, side: THREE.DoubleSide }));
   ring.renderOrder = 5;
@@ -922,7 +922,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     gun: g => { put(new THREE.BoxGeometry(0.05, 0.035, 0.3), 0x6b4423, -0.01, 0, -0.12, g); put(new THREE.CylinderGeometry(0.012, 0.012, 0.62, 8).rotateX(Math.PI / 2), 0x2b2d31, 0.015, 0, 0.32, g); put(new THREE.BoxGeometry(0.035, 0.03, 0.2), 0x6b4423, 0, 0, 0.14, g); },
     bow: g => { for (const e of [-1, 1]) { const l = put(new THREE.BoxGeometry(0.42, 0.03, 0.014), 0x7a4a24, e * 0.24, 0, 0.0, g); l.rotation.y = e * 0.3; } put(new THREE.BoxGeometry(0.14, 0.034, 0.03), 0x3b2a1c, 0, 0, 0.035, g); put(new THREE.BoxGeometry(0.88, 0.003, 0.003), 0xefe9da, 0, 0, -0.065, g); },
     axe: g => { put(new THREE.BoxGeometry(0.52, 0.022, 0.03), 0xb98a52, 0.12, 0, 0.035, g); put(new THREE.BoxGeometry(0.075, 0.024, 0.13), 0x8d949c, 0.35, 0, 0.07, g); },
-    kendama: g => { const m = kenModel(tamaColour(state)); m.ken.add(m.tama); m.tama.position.set(...KD.SEATS.spike); m.ken.rotation.set(0, Math.PI / 2, -Math.PI / 2, 'ZYX'); m.ken.position.set(0.045, 0, 0.035); g.userData.tama = m.tama; g.add(m.ken); },
+    kendama: g => { const m = kenModel(); m.ken.add(m.tama); m.tama.position.set(...KD.SEATS.spike); m.ken.rotation.set(0, Math.PI / 2, -Math.PI / 2, 'ZYX'); m.ken.position.set(0.045, 0, 0.035); g.userData.ken = m; g.add(m.ken); },
     camera: g => { put(new THREE.BoxGeometry(0.085, 0.045, 0.13), 0x24262a, 0.02, 0, 0.07, g); put(new THREE.CylinderGeometry(0.028, 0.03, 0.05, 12).rotateX(0), 0x3b3f44, 0.02, 0.045, 0.07, g); },
     glass: g => { for (const e of [-1, 1]) put(new THREE.CylinderGeometry(0.026, 0.02, 0.13, 10).rotateZ(Math.PI / 2), 0x23262a, 0.02, 0, 0.055 + e * 0.032, g); },
     can: g => { put(new THREE.CylinderGeometry(0.036, 0.036, 0.12, 10), 0xc8ccd2, 0.02, 0, 0.05, g); put(new THREE.CylinderGeometry(0.037, 0.037, 0.045, 10), 0x1d4ed8, 0.02, 0, 0.05, g); },
@@ -938,7 +938,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     if (!what) return;
     if (!toolOf[what]) { const g = toolOf[what] = new THREE.Group(); makeTool[what](g); tools.add(forFriends(g)); }
     for (const [k, g] of Object.entries(toolOf)) g.visible = k === what;
-    if (what === 'kendama') paintTama(toolOf.kendama.userData.tama, tamaColour(state));
+    if (what === 'kendama') dress(toolOf.kendama.userData.ken, kenLook(state));
     if (what === 'disc') toolOf.disc.userData.disc.material.color.setHex(warpOn() ? WARP : disc().color);
     me.updateMatrix();
     tools.matrixAutoUpdate = false;
@@ -3580,7 +3580,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     const f = mode.facing;
     me.position.y = ground(me.position.x, me.position.z);
     me.rotation.y = f;
-    paintTama(tamaG, tamaColour(state));                       // in the colour of the one you bought, if you did (bespoke.js)
+    dress(kdModel, kenLook(state));                            // the one you picked (kendamas.js)
     const K = poseKen(k, mode, me.position, f, dt, { x: aim.x }), { R, U, hf, H0, H, st, flying, tamaHeld, kenAt, tamaAt, tie } = K;
     kenG.position.copy(kenAt); kenG.quaternion.copy(K.kenQ);
     tamaG.position.copy(tamaAt); tamaG.quaternion.copy(K.tamaQ);
@@ -4589,7 +4589,9 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
   const TACKLE = ['Bait', 'Lures', 'Flies'].flatMap(g => Object.entries(LURES).filter(([, l]) => (l.bait ? 'Bait' : l.on === 'fly' ? 'Flies' : 'Lures') === g).map(([id, l]) => ({
     key: `lure.${id}`, group: g, name: `${l.name}${l.pack > 1 ? ` ×${l.pack}` : ''}`, note: `${l.bait ? '' : l.on === 'fly' ? 'For a fly rod: ' : 'For a spinning rod: '}${l.note}`, price: l.price,
     give: s => { const fs = s.fishing ??= freshFishing(); fs.lures[id] = (fs.lures[id] ?? 0) + l.pack; } })));
-  const stock = a => [...COUNTER, ...TACKLE].filter(o => a.groups.includes(o.group) && !o.once?.(state));
+  // Two kendamas on a hook by the till; the rest are at Big Cup (kendamas.js).
+  const HOOK = Object.entries(KENS).filter(([, k]) => k.where.includes('store')).map(([id, k]) => ({ key: `ken.${id}`, group: 'Kendamas', name: k.name, note: `${k.note} · plays like yours`, price: k.price, once: s => myKens(s).includes(id), give: s => getKen(s, id) }));
+  const stock = a => [...COUNTER, ...TACKLE, ...HOOK].filter(o => a.groups.includes(o.group) && !o.once?.(state));
   function openStore(sel = -1) {
     if (sel < 0) { sound.door?.(); sel = 0; }      // coming in, not back from an aisle
     const aisles = AISLES.map(a => ({ a, items: stock(a) })).filter(x => x.items.length);
@@ -5877,6 +5879,12 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     if (!BARE) return pages;
     return [[], pages[1], got.disc() ? pages[2] : [], got.sling() ? pages[3] : [], pages[4]];   // the first is its pockets (year/pockets.js), which shows the rest
   }
+  // Which kendama is yours to play: your first (or PDOX's), and any since.
+  function pickKen() {
+    const g = state.gear, now = myKens(state).includes(g.ken) ? g.ken : null, all = [null, ...myKens(state)];
+    mode.bag = false; bagShow(false); mode.wait = 0.3;
+    openMenu('Which kendama?', all.map(id => ({ label: id ? KENS[id].name : 'Your first', note: id === now ? 'In hand' : id ? KENS[id].note : 'It has been everywhere you have', go: () => { g.ken = id; gear.hand = 'kendama'; sound.click?.(); save(); } })), { sel: all.indexOf(now), back: 'Back' });
+  }
   function allPages() {
     const far = id => state.fieldBest?.[id], best = state.kendamaBest;
     const night = state.settings.daynight && sleepy(state.clock, true, state.year) && !mode.seat?.couch;
@@ -5890,6 +5898,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
       (() => { const f = fishing.offer(me.position.x, me.position.z); return f && { icon: '🎣', name: 'Fishing', note: `${f.where}: ${f.note}`, go: () => startFishing(f.spot) }; })(),
       cats?.aboard() && { icon: '🐈', name: `Let ${cats.aboard()} down`, note: 'Off your shoulders. It finds its own way home', go: () => toast(cats.letDown(), 3) },
       { icon: '🪀', name: 'Kendama', hand: () => { gear.hand = 'kendama'; }, on: gear.hand === 'kendama', note: `${kendamaDone(state).length}/${TRICKS.length} learned${best?.mosh ? ` · moshikame ${best.mosh}` : ''}`, go: () => { const at = place(); startKendama({ x: at.x, z: at.z, facing: at.yaw }); } },
+      myKens(state).length && !state.kenTama && { icon: '🎨', name: 'Your kendamas', note: `${KENS[state.gear.ken]?.name ?? 'Your first'} in hand · ${myKens(state).length + 1} of them`, go: pickKen },
       ...(mode.seat ? [] : myGear()),                    // skis and boards, once you have been on them
     ], [
       !(mode.seat && state.stove) && { sub: 'Drinks', icon: '☕', name: state.stove ? BREWERS.coffee.name : 'Coffee', note: !state.stove ? 'No stove: the workshops sell them' : state.beans > 0 ? `${state.beans} pot${state.beans > 1 ? 's' : ''} of beans` : 'Out of beans', go: state.stove && state.beans > 0 && startBrew },

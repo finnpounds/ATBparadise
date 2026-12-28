@@ -14,6 +14,9 @@ import { basket as hitBasket } from './throws.js';
 import { lampSpill, spillOf } from './windowlight.js';
 import { drawHobbyTowns } from './hobbyTownMesh.js';
 import { HOBBY, KEN, HUT, ROLL, liftAt, throwWords, cardFor } from './hobbyTowns.js';
+import { DOORS } from './mainstreet.js';
+import { MAP_ID } from './maps.js';
+import { COUNTERS, WIN, KENS, kenRack, owned, getKen } from './kendamas.js';
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), TAU = Math.PI * 2;
 const kit = (top, bottoms, shoes, more = {}) => ({ top, bottoms, shoes, cleats: 'none', socks: 'crew-white', head: 'none', eyes: 'none', hands: 'none', wrist: 'none', carry: 'none', mouth: 'none', over: 'none', layer: 'on', ...more });
@@ -41,6 +44,12 @@ export function createHobbyTown(d) {
   for (const T of Object.values(M)) { scene.add(T.group); T.group.updateMatrixWorld(true); T.group.traverse(o => { if (o.isMesh && d.mirror !== undefined) o.layers.enable(d.mirror); }); }
   const benches = [...cup.benches.map(b => ({ x: b.x, z: b.z, a: b.a, n: 'a bench in Big Cup' })), ...(chains ? [[584.6, -80.6, 2.3], [592.4, -86.6, -0.9]] : []).map(([x, z, a]) => ({ x, z, a, n: 'a bench under the bridges' }))]; for (const b of benches) d.activities.seat(b);
 
+  // The three houses with something on a peg: a counter each, as on a main street (mainstreet.js). The kendama mode's island has the houses, and nothing to buy.
+  if (MAP_ID !== 'earthturn') for (const h of cup.houses) if (COUNTERS[h.k]) {
+    const x = h.x + Math.sin(h.a) * (h.r + 1), z = h.z + Math.cos(h.a) * (h.r + 1), { sign, say } = COUNTERS[h.k];
+    DOORS.push({ sign, x, z, b: { x: h.x, z: h.z }, shop: { say, stock: s => kenRack(s, h.k) } });
+  }
+
   // ---- The big things ----
   const lain = cup.lain;
   function set(id, want) {
@@ -65,9 +74,15 @@ export function createHobbyTown(d) {
 
   // Wim: a card for whatever you did where he can see it. He has a book to look at otherwise.
   const judge = { due: null, up: 0, air: 0, line: 0, score: 0 };
+  // A nine or a ten for the kendama, once: he holds out the one that is never sold (kendamas.js).
+  function prize(n) {
+    if (n < WIN || owned(state).includes('glow')) return;
+    getKen(state, 'glow'); act(folk.Wim.me, 'offer'); sound.pickup?.(); d.save();
+    d.toast(`Wim reaches under his chair and holds one out to you. ${KENS.glow.name}, in the dark.`, 6);
+  }
   function watch(dt, f, you) {
     const seen = far(f.want.x, f.want.z, you) < 21, k = window.kendama, playing = d.activities.game?.() === 'kendama' && k;
-    if (playing && seen) { if (k.line.length) { judge.line = k.line.length; judge.score = k.score ?? 0; } else if (judge.line) { judge.due = cardFor.ken(judge.line, judge.score); judge.line = 0; } } else judge.line = 0;
+    if (playing && seen) { if (k.line.length) { judge.line = k.line.length; judge.score = k.score ?? 0; } else if (judge.line) { judge.due = cardFor.ken(judge.line, judge.score); judge.line = 0; prize(judge.due); } } else judge.line = 0;
     if (d.riding() && seen && !bike.grounded) judge.air += dt; else { if (judge.air > 0.45 && bike.grounded && seen) judge.due = cardFor.air(judge.air); judge.air = 0; }
     if (judge.due !== null) { card.show(judge.due); judge.up = 4.5; judge.due = null; sound.tock?.(0.6); }
     judge.up -= dt; const up = judge.up > 0, e = clamp(up ? (4.5 - judge.up) * 5 : 0), a = f.want.face, s = Math.sin(a), c = Math.cos(a);
