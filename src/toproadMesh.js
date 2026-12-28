@@ -5,7 +5,7 @@ import { Kit } from './publicMesh.js';
 import { TOP, SHOULDER, THICK, RAIL, PIER } from './toproads.js';
 
 const PIECE = 130, UP = 0.045, TAR = 0x34373e, KERB = 0x9a958a, LINE = 0xf2efe4, YELLOW = 0xe8b23a, STONE = 0xd9ceb4, SHADE = 0xb9ad93, POST = 0x5b5148, WARM = 0xffd9a0;
-export const PAINT = { 'Non-Drive Side': 0xd8705a, 'Drive Side': 0x3f8f8a, 'Quarter Turn': 0xe3b04b, 'The Threads': 0xc4504a, 'Short Spoke': 0x7d6aa8, 'Bottom Bracket': 0x4f7fb0 };
+export const PAINT = { 'Non-Drive Side': 0xd8705a, 'Drive Side': 0x3f8f8a, 'Quarter Turn': 0xe3b04b, 'The Threads': 0xc4504a, 'Short Spoke': 0x7d6aa8, 'Bottom Bracket': 0x4f7fb0, 'Fishmouth Road': 0x5f8f86, 'The Steerer': 0xb5573c };
 
 export function buildTopRoads({ world }) {
   const group = new THREE.Group(), kits = [], bare = (x, z) => world.height(x, z, false);
@@ -15,12 +15,14 @@ export function buildTopRoads({ world }) {
     for (const o of TOP.ways) { if (o === w) return false; for (let k = 0; k + 1 < o.P.length; k++) { const a = o.P[k], b = o.P[k + 1]; if (Math.abs(a[0] - x) > 8 || Math.abs(a[1] - z) > 8 || Math.abs(a[2] - y) > 1.2) continue; const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz))); if (Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t) < o.half - 0.05) return true; } }
     return false;
   };
+  // Whether another road's paving is there at the same height: where one leaves a deck, neither has a rail across the other.
+  const forked = ([x, y, z], w, first) => TOP.ways.some(o => o !== w && !(first && TOP.ways.indexOf(o) > TOP.ways.indexOf(w)) && o.P.some((a, k) => { const b = o.P[k + 1]; if (!b || Math.abs(a[0] - x) > 8 || Math.abs(a[1] - z) > 8 || Math.abs(a[2] - y) > 1.2) return false; const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t) < o.half + SHOULDER; }));
   for (const w of TOP.ways) {
     const { P, S, half: h, deck } = w, n = P.length, paint = PAINT[w.n] ?? STONE;
     // Across each point: which way is right, and the paving's height d metres to the right of the middle.
     const R = P.map((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(n - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; });
     const at = (i, d, up = 0) => { const x = P[i][0] + R[i][0] * d, z = P[i][1] + R[i][1] * d; return [x, (deck[i] ? P[i][2] + P[i][3] * d : bare(x, z)) + UP + up, z]; };
-    const E = h + SHOULDER, strips = [[-E, -h, KERB], [-h, -h + 0.2, TAR], [-h + 0.2, -h + 0.32, LINE], [-h + 0.32, -0.17, TAR], [-0.17, -0.06, YELLOW], [-0.06, 0.06, TAR], [0.06, 0.17, YELLOW], [0.17, h - 0.32, TAR], [h - 0.32, h - 0.2, LINE], [h - 0.2, h, TAR], [h, E, KERB]];
+    const E = h + SHOULDER, strips = w.open ? [[-E, -h, KERB], [-h, 0, TAR], [0, h, TAR], [h, E, KERB]] : [[-E, -h, KERB], [-h, -h + 0.2, TAR], [-h + 0.2, -h + 0.32, LINE], [-h + 0.32, -0.17, TAR], [-0.17, -0.06, YELLOW], [-0.06, 0.06, TAR], [0.06, 0.17, YELLOW], [0.17, h - 0.32, TAR], [h - 0.32, h - 0.2, LINE], [h - 0.2, h, TAR], [h, E, KERB]];
     const bend = i => { const a = R[Math.max(0, i - 2)], b = R[Math.min(n - 1, i + 2)]; return a[0] * b[1] - a[1] * b[0]; };       // over 0: to the right
     for (let from = 0; from < n - 1;) {
       let to = from + 1; while (to < n - 1 && S[to] - S[from] < PIECE) to++;
@@ -30,6 +32,7 @@ export function buildTopRoads({ world }) {
         const j = i + 1, up = deck[i] && deck[j];
         for (const [a, b, color] of strips) {
           const m = (a + b) / 2, q = at(i, m), r = at(j, m);
+          if (up && color !== TAR && color !== KERB && forked(q, w, true)) continue;       // where it leaves a deck the older road's lines go on
           if (!up && (older(q[0], q[2], q[1], w) || older(r[0], r[2], r[1], w))) continue;
           const lift = color === LINE || color === YELLOW ? 0.004 : 0; quad(at(i, b, lift), at(j, b, lift), at(j, a, lift), at(i, a, lift), color, { snow: color === KERB ? 0.8 : 0 });
         }
@@ -40,7 +43,8 @@ export function buildTopRoads({ world }) {
           const g = (q, color) => s > 0 ? quad(q[3], q[2], q[1], q[0], color) : quad(q[0], q[1], q[2], q[3], color);
           g([e[0], e[1], e[2], e[3]].reverse(), STONE); g([f[0], f[1], f[2], f[3]].reverse(), SHADE); g(t, STONE);
           // The rail: two painted bars on dark posts.
-          const u = s * (E + 0.02); for (const [y0, y1] of [[0.62, RAIL], [0.32, 0.42]]) { const a = [at(i, u, y0), at(j, u, y0), at(j, u, y1), at(i, u, y1)], b = [a[3], a[2], a[1], a[0]]; quad(...a, paint); quad(...b, paint); }
+          const u = s * (E + 0.02); if (forked(at(i, u), w) || forked(at(j, u), w)) continue;
+          for (const [y0, y1] of [[0.62, RAIL], [0.32, 0.42]]) { const a = [at(i, u, y0), at(j, u, y0), at(j, u, y1), at(i, u, y1)], b = [a[3], a[2], a[1], a[0]]; quad(...a, paint); quad(...b, paint); }
           if (i % 2 === 0) { const [x, y, z] = L(at(i, u)); K.box(x - 0.05, y + 0.05, z - 0.05, x + 0.05, y + RAIL + 0.03, z + 0.05, POST, { skip: 'd' }); }
         }
         const v = E - 0.9; quad(at(i, -v, -THICK - 0.25), at(i, v, -THICK - 0.25), at(j, v, -THICK - 0.25), at(j, -v, -THICK - 0.25), SHADE);
@@ -48,7 +52,7 @@ export function buildTopRoads({ world }) {
       // Where a deck starts and ends: a face of stone down into the bank.
       for (let i = from; i <= to; i++) if (deck[i] && (!deck[i - 1] || !deck[i + 1]) && i && i < n - 1) for (const s of [-1, 1]) { const a = at(i, s * (E + 0.12), 0.12), [x, , z] = L(a), y = a[1] - oy; K.box(x - 0.35, bare(a[0], a[2]) - 0.6 - oy, z - 0.35, x + 0.35, y + RAIL + 0.12, z + 0.35, STONE, { skip: 'd' }); }
       // On the ground a low rail on the outside of the bends.
-      for (let i = from; i < to; i++) if (!deck[i] && !deck[i + 1] && Math.abs(bend(i)) > 0.16 && i % 2 === 0 && i + 2 <= to) {
+      for (let i = from; i < to; i++) if (!deck[i] && !deck[i + 1] && !w.open && Math.abs(bend(i)) > 0.16 && i % 2 === 0 && i + 2 <= to) {
         const u = -Math.sign(bend(i)) * (E + 0.5), a = at(i, u), b = at(i + 2, u); if (older(a[0], a[2], a[1], w) || older(b[0], b[2], b[1], w) || world.nearestPath(a[0], a[2])[0] < 6.5) continue;
         const q = [[a[0], a[1] + 0.4, a[2]], [b[0], b[1] + 0.4, b[2]], [b[0], b[1] + 0.68, b[2]], [a[0], a[1] + 0.68, a[2]]]; quad(...q, paint); quad(...[...q].reverse(), paint); const [x, y, z] = L(a); K.box(x - 0.05, y - 0.3, z - 0.05, x + 0.05, y + 0.7, z + 0.05, POST, { skip: 'd' });
       }
