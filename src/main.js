@@ -207,6 +207,7 @@ import { layBoxes } from './boxspots.js';
 import { layHobbyTowns, hobbyWays, HOBBY } from './hobbyTowns.js';
 import { layDiscs } from './discholes.js';
 import { layDama } from './damaspots.js';
+import { layShots } from './shotspots.js';
 import { layTopRoads, topWays, TOP } from './toproads.js';
 import * as boxes from './boxes.js';
 import { createBoxMesh } from './boxMesh.js';
@@ -330,6 +331,7 @@ if (!SECOND || IN_STORY) layOut(world);   // the swings, kites, bells and paper 
 if (!SECOND || IN_STORY) layWays(world);   // and the new trails, short cuts and worn paths, through what is left (ways.js)
 if (layDiscs(world, venues, SECOND && !BARE).drawn) replan();   // and the disc golf holes drawn by hand take the place of the ones the search found, which all of the above was laid round (discholes.js)
 if (layDama(world, venues, HOBBY.cup?.stage, SECOND && !BARE).spot) replan();   // and the kendama bench's games go where people are, on a floor of their own (damaspots.js)
+layShots(world, venues, SECOND && !BARE);   // and what there is to shoot at the stands in the woods is a scene of its own at each (shotspots.js)
 if (SECOND) boxes.fill(boxes.BOXES.filter(b => !b.lock));   // (no locked ones in a told story or Story mode, which have no favors to earn a key by)
 dress(state);            // and what lies in them is what a story has by now (loot.js)
 world.openLawns();       // and a city's lawns, paved till now so that nothing was put on them, are grass (city.js)

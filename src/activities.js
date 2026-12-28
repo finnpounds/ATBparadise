@@ -13,6 +13,8 @@ import { OPEN, MAP_ID, BARE } from './maps.js';
 import { drawDiscs } from './discMesh.js';
 import { drawDama } from './damaMesh.js';
 import { DAMA } from './damaspots.js';
+import { drawShots } from './shotMesh.js';
+import { SHOTS } from './shotspots.js';
 import { HOLES, COURSE_PAR, COURSES, COURSE, useCourse, scoresOf, RANGE, WILD_RANGES, TARGETS, KENDAMA, TABLES, LOST, GOLF_SITES, viewAt, setUpCans } from './venues.js';
 import { BALL_R, METER_SWEEP, heightAt, baseAt, inside, ballAt, ballY, moving, lookFrom, hit as putt, roll } from './minigolf.js';
 import { createGolfLooks } from './golfMesh.js';
@@ -155,6 +157,7 @@ export function createActivities({ myGear = () => [], glowcap = null, bagIs = ()
   // ---- The disc golf courses: tees, signs and baskets, a mesh a course (discMesh.js). ----
   const discs = drawDiscs(COURSES, world, under);
   const dama = drawDama(world); if (dama) discs.push(dama);   // and the kendama spot, lit and snowed on with them (damaMesh.js)
+  discs.push(...drawShots([...SHOTS.stands, SHOTS.range].filter(Boolean), world));               // and the shooting stands' scenes (shotMesh.js)
   for (const q of discs) scene.add(q.group);
 
 
@@ -166,8 +169,10 @@ export function createActivities({ myGear = () => [], glowcap = null, bagIs = ()
     // Each target on its own post, with its distance on a board at the foot: tin cans, a paint tin, steel plates.
     r.cans.forEach(([x, cy, z], i) => {
       const y = ground(x, z), top = r.post[i], kind = r.kind[i];
-      put(new THREE.BoxGeometry(0.07, top - y, 0.07), 0x6b4f33, x, (y + top) / 2, z, fixed);
-      put(new THREE.BoxGeometry(0.22, 0.03, 0.22), 0x7a5a3a, x, top - 0.015, z, fixed);
+      if (!r.scene || r.posts) {                                 // (a drawn stand has its own things to stand them on: shotMesh.js)
+        put(new THREE.BoxGeometry(0.07, top - y, 0.07), 0x6b4f33, x, (y + top) / 2, z, fixed);
+        put(new THREE.BoxGeometry(0.22, 0.03, 0.22), 0x7a5a3a, x, top - 0.015, z, fixed);
+      }
       const m = kind === 'plate' ? put(new THREE.CylinderGeometry(0.15, 0.15, 0.02, 16), 0xf97316, x, cy, z, into)
         : kind === 'tin' ? put(new THREE.CylinderGeometry(0.08, 0.08, 0.11, 12), 0xc7ccd3, x, cy, z, into)
         : r.empties ? put(new THREE.CylinderGeometry(0.045, 0.045, 0.13, 10), 0xc8ccd2, x, cy, z, into)   // one of your empty beer cans
@@ -176,6 +181,7 @@ export function createActivities({ myGear = () => [], glowcap = null, bagIs = ()
       if (kind === 'plate') m.rotation.set(Math.PI / 2, 0, 0, 'YXZ'), m.rotation.y = facing;   // on edge, face to the mat
       m.userData.rot = m.rotation.clone();
       cans.push(m);
+      if (r.scene && !r.posts) return;                            // its sign by the mat says how far they are
       // The distance, on a little board on the post, toward the mat.
       const c = document.createElement('canvas'); c.width = 128; c.height = 64;
       const g = c.getContext('2d'); g.fillStyle = '#f5f0e6'; g.fillRect(0, 0, 128, 64); g.fillStyle = '#222'; g.font = 'bold 44px system-ui, sans-serif';
@@ -186,7 +192,7 @@ export function createActivities({ myGear = () => [], glowcap = null, bagIs = ()
     });
     // An earth bank behind the farthest plate stops the stones (not behind cans just set up on stakes).
     const far = r.cans[r.cans.length - 1];
-    if (!r.free) put(new THREE.BoxGeometry(5, 2, 1.2), 0x6e5a3e, far[0] + fx * 3, ground(far[0], far[2]) + 0.7, far[2] + fz * 3, fixed).rotation.y = facing;
+    if (!r.free && !r.scene) put(new THREE.BoxGeometry(5, 2, 1.2), 0x6e5a3e, far[0] + fx * 3, ground(far[0], far[2]) + 0.7, far[2] + fz * 3, fixed).rotation.y = facing;
     if (fixed !== into) scene.add(bakeFlat(fixed));
     r.meshes = cans;
   }
