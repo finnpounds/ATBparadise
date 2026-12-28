@@ -1,0 +1,108 @@
+// The last of Story mode (docs/story-islands.md): the first evening on Little Ringham again, seen from the grass with Wren; home through the last puddle, the two of you on one bike; and the last puddle filled in.
+// Nothing here may disagree with dusk.js (lamps) or april.js (into): the hour, where you ride, what is said. All the words are in fallwords.js (HOME2).
+import * as THREE from 'three';
+import { handy } from '../owners/scene.js';
+import { paper } from '../owners/things.js';
+import { set } from '../momentStage.js';
+import { lantern } from '../momentThings.js';
+import { solid, B, C } from '../second/solid.js';
+import { REPAIRS } from '../world.js';
+import { normalise } from '../catalogue.js';
+import { buildFor } from '../completes.js';
+import { ask } from '../drawbridges.js';
+import { MIRROR } from '../looks.js';
+import { water, SOMEBODY, BIKE } from '../water/kit.js';
+import { gravel, shovel, umbrella } from '../water/things.js';
+import { people, yours as island, PEOPLE, COAT, OCT, HAND } from './kit.js';
+import { rider as FIRST } from './dusk.js';
+import { along } from './before.js';
+import { theBook } from './train.js';
+import { LIST2 } from './words.js';
+import { HOME2 as W } from './fallwords.js';
+
+const PI = Math.PI, APRIL = 1.6, PIMS = normalise({ ...buildFor('antelope'), cargo: 'none', bars: 'nitto-b352-albatross' });
+export const rider = { who: COAT, mark: null };
+export const start = D => D.P.gate;
+
+export function steps(D) {
+  const { S, P, V, clamp, lerp, ease, height, sound, input, b, state } = D, K = handy(D), { talk, murmur, folk, face, listPaper, read } = people(D, K, { Wren: SOMEBODY }), SKIN = { sleeve: 0x2f56a8 }, M = D.host.mended, p = P.puddle, Y = height(p.x, p.z), at = V(p.x, Y, p.z), R = REPAIRS.lamps;
+  ask(() => true);
+  const town = (lamps = 8) => { Object.assign(M.show, { lamps, door: 1, signal: true, lift: null, breaker: 3, tick: 0 }); S.par((function* () { for (;;) { M.frame(); yield; } })()); };
+  const fill = (sky, ground, k) => S.add(new THREE.HemisphereLight(sky, ground, k)), low = o => { (o.g ?? o).traverse(m => m.layers.set(MIRROR)); return o; };
+  const THEN = { name: '', look: 1, sky: 'broken', wind: 3, hour: 17.85, sunset: 'rose', wet: 0.7, air: [0.16, 0.13, 0.3, 0.94], leaf: null, leads: 'there' }, NOW = { name: W.now, look: 1, sky: 'rain', wind: 2, hour: 17.2, sunset: null, wet: 1, air: [0.5, 0.55, 0.6, 0.94], leaf: null, leads: 'here' };
+  const q0 = set(D, K, { x: p.x, z: p.z + 2.9 }, { exact: true, yaw: PI });
+  // A lamp comes on: a note up from the one before (dusk.js).
+  const NOTES = [392, 440, 494, 587, 659, 784], lampOn = n => { M.show.lamps = n; const f = NOTES[Math.min(NOTES.length, n) - 1]; sound.tone({ type: 'sine', freq: f, len: 1.5, vol: 0.07 }); sound.tone({ type: 'sine', freq: f * 2, len: 0.9, vol: 0.025, at: 0.02 }); sound.tock(0.4); };
+
+  // ---- In the long grass, and the lamps come on one after another up the lane. ----
+  const SPOT = { x: -132.8, z: 109.6 };
+  function* grass() {
+    town(0); D.show('none'); D.dress(state.build, { who: COAT, mark: null }); fill(0xd9c2ff, 0x8a6a52, 0.8); const Q = water(D, { month: APRIL, sides: { here: THEN, there: NOW } }); Q.set({ as: COAT, tools: false, hour: 17.85, month: OCT }); D.host.month(OCT); D.sunset('rose'); Q.hole(p); Q.mirrored(p); const falling = Q.uprain(p, 110, 1.5);
+    const up = Math.atan2(-123 - SPOT.x, 140 - SPOT.z), yard = height(SPOT.x, SPOT.z), E = D.eyes({ ...SPOT, face: up, h: 1.05, pitch: 0.02, turn: [1.6, 0.6], fov: 52 }), wx = SPOT.x + 1.2 * Math.sin(up - 0.95), wz = SPOT.z + 1.2 * Math.cos(up - 0.95), wren = folk('Wren', wx, wz, up, { squat: 0.8 }), cast = { Wren: wren }; wren.high = 0.68;
+    // The grass you are in.
+    { const blades = new THREE.InstancedMesh(new THREE.ConeGeometry(0.035, 0.8, 4), new THREE.MeshLambertMaterial({ color: 0x5f7a3c }), 220), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(); for (let i = 0; i < 220; i++) { const a = up + 0.6 + 2.9 * ((i * 0.618) % 1) - 1.45, d = 1.15 + 0.7 * ((i * 0.377) % 1), x = SPOT.x + d * Math.sin(a), z = SPOT.z + d * Math.cos(a), k = 0.65 + 0.5 * ((i * 0.791) % 1); m.compose(V(x, height(x, z) + 0.34 * k, z), q.setFromEuler(e.set(0.25 * Math.sin(i), i, 0.25 * Math.cos(i * 1.7))), V(1, k, 1)); blades.setMatrixAt(i, m); } S.add(blades); }
+    K.eyes(E, 0.6); wren.see(V(-124, yard + 1.4, 150)); S.dark = 1; S.title(W.title); yield* S.fade(0, 1.2); yield* S.wait(1.8); S.title(''); yield* S.wait(0.6); yield* S.line(W.dark[0]); yield* S.line(W.dark[1]);
+    const you = D.cyclist(COAT, FIRST.bike), way = [[-162, 160], [-144, 160], [-131, 159.5], [-126, 156], [-124, 151], [-122.2, 143], [-123, 134], [-125, 126], [-125.4, 118], [-125.4, 109], [-125, 101], [-123, 92], [-120, 84], [-116, 77]]; you.go(way, { v: 4.4, at: 14 }); you.v = 4; let n = 0, out = false, seen = false;
+    S.par((function* () { for (;;) { yield; if (n < 5 && Math.hypot(R[n].x - you.x, R[n].z - you.z) < 9) lampOn(++n); if (!out) { const k = V(you.x, height(you.x, you.z) + 1.2, you.z); wren.see(k); } if (n >= 1) seen = true; } })());
+    yield* S.until(() => n >= 1, 12); S.par(K.turn(E, V(R[0].x, yard + 2.6, R[0].z), 0.8, 46)); yield* S.wait(1); murmur('Wren', W.who[0]); S.say(W.who[0], 1.7); yield* S.wait(1.8); S.say(W.who[1], 1.2); yield* S.until(() => n >= 2, 8); S.say(W.who[2], 2);
+    // And out of the puddle, past you, in a yellow jacket.
+    yield* S.until(() => Math.hypot(you.x - p.x, you.z - p.z) < 13, 12); out = true; const who = D.cyclist(SOMEBODY, BIKE); who.go([[p.x, p.z], [p.x + 1.1, p.z + 9], [-124.2, 128], [-121.2, 143], [-125, 158]], { v: 9.5 }); who.v = 9.5; Q.sheet(at.clone(), { x: 0.05, z: 1 }, 260, 6); sound.dip(0, 1, 1); sound.footstep('water'); S.say(W.hello, 1.6); wren.see(V(p.x, Y + 1.3, p.z + 6)); S.par(K.turn(E, V(p.x + 0.6, Y + 1.2, p.z + 4), 0.35, 52));
+    S.par((function* () { for (let t = 0; t < 6;) { t += yield; who.g.position.y += t < 0.45 ? -1.5 * (1 - t / 0.45) ** 2 + 0.55 * Math.sin(t / 0.45 * PI) : 0; if (who.stopped) break; } who.g.visible = false; })());
+    yield* S.wait(2.2); yield* talk(E, cast, W.coat.slice(0, 2)); yield* K.turn(E, V(R[3].x, yard + 2.4, R[3].z), 0.9, 44); yield* S.until(() => n >= 5 || you.stopped, 10); while (n < 5) { lampOn(++n); yield* S.wait(0.3); } yield* S.wait(0.8); yield* talk(E, cast, W.coat.slice(2)); void seen; yield* S.wait(0.6); yield* S.press(W.go); yield* S.fade(1, 0.6); wren.leave();
+    // It is empty now, and it is hers.
+    M.show.lamps = 8; you.g.visible = false; const F = D.eyes({ ...q0.at(0.35, 0.3), face: PI, h: 1.6, pitch: -0.3, turn: [1.3, 0.7], fov: 54 }), w = q0.at(-0.9, 1.0), her = folk('Wren', w.x, w.z, D.toward(w.x, w.z, p.x, p.z), { rest: 0 }); her.see(at); E.shut = true; K.eyes(F, 0.6); K.lean(q0.v(2.3, 0, 0.2), 0.4, 0.05); const L = lantern(), put = q0.v(1.2, 0, 4.9); put.y = height(put.x, put.z); L.lit(1); S.add(L.root); L.root.position.copy(put); low(L.root); falling(0.9); S.par((function* () { for (;;) { yield* S.wait(0.22); Q.drip(p.x + 1.8 * (D.rand() - 0.5), p.z + 1.6 * (D.rand() - 0.5), 0.35); } })());
+    yield* S.fade(0, 0.7); yield* S.wait(0.8); yield* S.line(W.rain[0]); yield* S.line(W.rain[1]); yield* S.wait(0.5); yield* talk(F, { Wren: her }, W.hold); yield* S.press(W.on); yield* S.fade(1, 0.6);
+  }
+
+  // Everybody who has been carrying water to it since July, with whatever keeps the rain off.
+  const CROWD = [['Hal', 0.4, -4.6], ['Pim', -1.3, -4.2], ['Walt', 2.2, -4.0], ['Dot', 2.9, -3.0], ['Dee', -2.7, -3.4], ['Mo', -3.1, -2.0], ['Edie', 3.2, -1.6], ['Frank', -3.3, -0.4]], TOPS = [0xc8402f, 0xe3b23c, 0x2f6f8f, 0x5f8a4a, 0x7a4a7a, 0xd9743a, 0x33404c, 0xd9d0b8];
+  const crowd = q => { const all = {}; CROWD.forEach(([n, a, z], i) => { const g = q.at(a, -z), lamp = n === 'Hal', F = folk(n, g.x, g.z, D.toward(g.x, g.z, q.x, q.z), { hands: n === 'Pim' ? null : [lamp ? [-0.42, 1.12, 0.22] : [-0.18, 1.28, 0.3], undefined] }); all[n] = F; if (n === 'Pim') return; const u = S.add(lamp ? (() => { const L = lantern(); L.lit(1); return L.root; })() : umbrella(TOPS[i])), h = V(0, 0, 0); S.par((function* () { for (;;) { yield; F.hand(0, h); u.position.copy(h).y -= lamp ? 0.36 : 0.06; } })()); }); return all; };
+
+  // ---- The two of you, on one bike. ----
+  function* through() {
+    town(); fill(0xd9c2ff, 0x8a6a52, 0.7); const Q = water(D, { month: APRIL, sides: { here: THEN, there: NOW } }); Q.set({ as: COAT, tools: false, hour: 17.85, month: OCT }); D.host.month(OCT); const H = Q.hole({ ...p, heading: PI, a: 2.1, b: 1.8 }); Q.mirrored(p);
+    const wren = folk('Wren', b.x, b.z, 0, { rest: 0 }), lay = Q.aboard(wren), beat = V(0, 0, 0); S.par((function* () { for (;;) { yield; lay(); } })()); void beat;
+    S.dark = 1; S.par(S.fade(0, 0.8)); yield* Q.into({ way: D.spread([[-124.4, 152.5], [-124, 151], [-122.2, 143], [-123, 134], [-125, 126], [-126.6, 119], [p.x, p.z], [-127, 105]]), H, name: W.name, easy: 5, after: 0.05 }); Q.side('there'); for (let u = 0; u < 1.2;) { const dt = yield; u += dt; D.ride(dt); D.chase(dt); } D.hush(); yield* S.fade(1, 0.5);
+  }
+
+  // ---- Everybody. ----
+  function* two() {
+    town(); D.show('none'); D.dress(state.build, { who: COAT, mark: null }); D.host.month(OCT); D.clock(17.2); D.sky('rain', { wind: 2 }); state.weather.wet = 1; fill(0xd9d2ff, 0x8a7260, 0.75); const Q = water(D, { month: OCT }); Q.dark(Q.hole(p));
+    const q = set(D, K, { x: -125.8, z: 105.4 }, { exact: true, yaw: PI }), who = crowd(q), w = q.at(-0.75, 0.55), wren = folk('Wren', w.x, w.z, q.yaw, { rest: 0 }), cast = { ...who, Wren: wren }, glow = S.add(new THREE.PointLight(0xffc27a, 2.6, 12, 1.2)); { const g = q.v(0.4, 2, 3.6); glow.position.copy(g); } for (const F of Object.values(who)) F.see(face(wren)); wren.see(face(who.Hal)); K.lean(q.v(1.4, 0, -0.3), q.yaw + 0.2, 0.05);
+    const you = folk('You', q.at(0.15, 0.3).x, q.at(0.15, 0.3).z, q.yaw); you.see(face(who.Hal)); S.wide(true); S.dark = 1; { const mid = q.v(0, 1.2, 2.2), eye = q.cam(2.2, 2.1, -4.4, mid); S.par(S.shot([eye, mid, 50], [eye.clone().lerp(mid, 0.16), mid, 48], 6)); } S.par(S.fade(0, 0.6)); yield* S.wait(1.2); who.Pim.do('hop'); murmur('Pim', W.two[0]); yield* S.line(W.two[0]); for (const n of ['Dot', 'Mo', 'Walt']) who[n].do('wave'); yield* S.wait(1.4); yield* S.fade(1, 0.35); you.leave(); S.wide(false);
+    // Hal, who never got to say it.
+    const E = D.eyes({ ...q.at(0.55, 0.2), face: q.yaw, h: 1.6, pitch: -0.03, turn: [1.3, 0.6], fov: 48 }); K.eyes(E, 0.6); yield* S.fade(0, 0.4); yield* S.wait(0.8); const say = function* (l) { const n = /^(\w+)/.exec(l)[1], F = cast[n], o = n === 'Hal' ? wren : who.Hal; F.see(face(o)); o.see(face(F)); F.want.talk = true; murmur(n, l); S.par(K.turn(E, face(F), 0.6)); yield* S.line(l); F.want.talk = false; }; for (const l of W.hal) yield* say(l); yield* S.wait(0.6); for (const l of W.letter) yield* say(l);
+    yield* S.wait(0.5); { const h = who.Hal.want, x = (h.x + wren.want.x) / 2, z = (h.z + wren.want.z) / 2, a = D.toward(wren.want.x, wren.want.z, h.x, h.z), s = Math.sin(a), c = Math.cos(a); S.par(K.turn(E, V(x, Y + 1.35, z), 1, 46)); S.par(who.Hal.walk(x + s * 0.2, z + c * 0.2, 1.3)); yield* wren.walk(x - s * 0.2, z - c * 0.2, 1.3); who.Hal.want.face = a + PI; wren.want.face = a; wren.want.hands = [[-0.2, 1.32, 0.34], [0.2, 1.32, 0.34]]; who.Hal.want.hands = [[-0.2, 1.25, 0.34], [0.2, 1.4, 0.34]]; for (const F of Object.values(who)) if (F !== who.Hal) F.do('wave'); }
+    yield* S.wait(3.4); yield* S.fade(1, 0.5); E.shut = true; S.wide(true); { const eye = q.cam(0.4, 2.2, -6.5, q.v(0, 1.4, 2)), to = q.v(0, 1.6, 2); S.par(S.fade(0, 0.7)); S.par(S.shot([eye, to, 48], [eye.clone().add(V(0, 7, 2.5)), q.v(0, 0.6, 2), 52], 7)); } yield* S.wait(6); yield* S.fade(1, 1.2); S.wide(false);
+  }
+
+  // ---- One pothole. ----
+  function* pothole() {
+    town(); D.show('none'); D.dress(state.build, { who: COAT, mark: null }); const Q = water(D, { month: OCT, sides: { here: { name: '', sky: 'fair', wind: 3, hour: 9.6, wet: 0.6 }, there: { look: 5, air: [0.7, 0.88, 1, 0.97], leaf: null } } }); Q.set({ as: COAT, tools: false, hour: 9.6, month: OCT }); fill(0xfff1dc, 0x8a7a62, 0.5); const H = Q.hole(p); Q.mirrored(p);
+    const heap = S.add(gravel(0.75, 0.42)), hv = q0.v(1.75, 0, 2.7); heap.position.set(hv.x, height(hv.x, hv.z), hv.z); const patch = Q.flat(S.add(gravel(1.5, 0, 5)), p, 0.02); patch.visible = false;
+    const w = q0.at(-1.9, 3.2), h = q0.at(1.3, 5.3), k = q0.at(-0.6, 5.4), wren = folk('Wren', w.x, w.z, D.toward(w.x, w.z, p.x, p.z)), hal = folk('Hal', h.x, h.z, PI * 0), pim = folk('Pim', k.x, k.z, 0), cast = { Wren: wren, Hal: hal, Pim: pim }, sh = S.add(shovel()), E = D.eyes({ ...q0.at(0, 0.85), face: PI, h: 1.62, pitch: -0.42, turn: [1.2, 0.7], fov: 58 }); wren.want.hands = [[0.12, 0.86, 0.36], [-0.05, 1.2, 0.3]]; Q.held(wren, sh, 0.75, 1); for (const F of [wren, hal, pim]) F.see(at); K.eyes(E, 0.6); K.lean(q0.v(2.6, 0, 0.2), 0.4, 0.05);
+    S.dark = 1; S.title(W.morning); S.par(S.fade(0, 1)); yield* S.wait(2.4); S.title(''); yield* S.wait(0.4); yield* talk(E, cast, W.last); yield* K.turn(E, at, 0.6, 54); yield* S.press(W.look); E.still = true; yield* Q.move(E, { ...q0.at(0, 1.5), y: Y + 1 }, at, 1.3, 44); yield* S.wait(1.6); yield* S.line(W.april[0]); wren.see(at); murmur('Wren', W.april[1]); yield* S.line(W.april[1]); yield* Q.move(E, { ...q0.at(0, 0.85), y: Y + 1.62 }, at, 0.9, 58); E.still = false;
+    // Yours, and hers, turn about.
+    const hers = i => (function* () { yield* S.wait(0.35); wren.do(i % 2 ? 'nod' : 'laugh'); wren.want.hands = [[0.12, 0.6, 0.5], [-0.05, 0.95, 0.42]]; yield* S.wait(0.35); sound.footstep('gravel'); sound.dip(0, 2, 0); Q.drip(p.x - 0.4, p.z, 0.8); wren.want.hands = [[0.12, 0.86, 0.36], [-0.05, 1.2, 0.3]]; })();
+    yield* Q.fill(E, H, { from: q0.v(1.5, 0.14, 2.5), to: q0.v(0.25, 0.05, 2.75), heap, patch, n: 3, each: i => S.par(hers(i)), colors: SKIN }); H.dry(); yield* Q.tamp(E, q0.v(0, 0.02, 2.7), { n: 2, colors: SKIN }); sound.tone({ type: 'sine', freq: 523, len: 1.6, vol: 0.05 }); yield* S.wait(0.8); yield* S.fade(1, 0.5);
+    // And it is a road.
+    E.shut = true; S.wide(true); sh.visible = false; pim.leave(); const kid = D.cyclist(PEOPLE.Pim, PIMS); kid.g.scale.setScalar(0.78); kid.go([[-124, 134], [-125.4, 124], [-126.4, 118], [p.x, p.z], [-127, 108], [-126.4, 107.6]], { v: 5 }); kid.v = 5; const c = q0.at(1.9, 1.2), c2 = q0.at(-1.8, 1.4); Object.assign(wren.want, { x: c2.x, z: c2.z, hands: undefined, face: 0 }); Object.assign(hal.want, { x: c.x, z: c.z, face: 0 }); const watch = () => { const v = V(kid.x, Y + 1, kid.z); wren.see(v); hal.see(v); }; S.par((function* () { for (;;) { yield; watch(); } })()); { const eye = q0.cam(4.2, 1.5, 7.4, at.clone().add(V(0, 0.6, 0))), to = V(p.x, Y + 0.7, p.z + 1); S.par(S.fade(0, 0.5)); S.par(S.shot([eye, to, 46], [eye, V(p.x, Y + 0.7, p.z - 0.6), 46], 5)); } yield* S.until(() => kid.stopped, 9); yield* S.wait(0.4); for (const l of W.road) { murmur(/^(\w+)/.exec(l)[1], l); yield* S.line(l); } yield* S.wait(1); yield* S.fade(1, 0.8); S.wide(false);
+  }
+
+  // ---- A ticket, good any day. ----
+  function* ticket() {
+    town(); D.show('none'); D.dress(state.build, { who: COAT, mark: null }); D.host.month(OCT); D.clock(16.6); D.sky('fair', { wind: 3 }); D.sunset('gold'); state.weather.wet = 0.3; fill(0xffe2c0, 0x8a7260, 0.55); const q = set(D, K, { x: P.quay.x, z: P.quay.z }, { exact: true, yaw: P.quay.face }), h = q.at(0.75, 2.2), w = q.at(-0.7, 2.3), hal = folk('Hal', h.x, h.z, q.yaw + PI), wren = folk('Wren', w.x, w.z, q.yaw + PI), cast = { Hal: hal, Wren: wren }, E = D.eyes({ x: q.x, z: q.z, face: q.yaw, h: 1.6, pitch: -0.05, turn: [1.3, 0.6], fov: 50 }), arm = K.hand(SKIN), left = K.hand({ ...SKIN, s: 1 }); K.eyes(E, 0.6); hal.see(E.at); wren.see(E.at);
+    const card = () => { const c = paper(0.15, 0.075, { px: 700, bg: '#e8c98a', ink: '#3a2c1c', basic: true }), f = { font: 'Georgia,serif', align: 'center' }; c.draw([[W.one[0], 350, 90, 58, { ...f, weight: 700 }], [W.one[1], 350, 190, 92, { ...f, weight: 700 }], [W.one[2], 350, 290, 44, f]], x => { x.strokeStyle = '#3a2c1c'; x.lineWidth = 6; x.strokeRect(24, 22, 652, 304); }); c.material.side = THREE.DoubleSide; return c; };
+    S.dark = 1; yield* S.fade(0, 0.9); yield* S.wait(0.6); yield* talk(E, cast, W.ticket); const t = card(); yield* read(E, arm, t, W.mark); yield* S.line(W.any[0]); yield* talk(E, cast, W.any.slice(1));
+    // Into the book with it.
+    const book = S.add(theBook()), slip = S.add(card()); slip.scale.setScalar(0.62); let k = 0, open = 0, inn = 0, on = true; S.par((function* () { while (on) { const dt = yield; k = Math.min(1, k + dt / 0.5); book.position.copy(E.p(0, lerp(-0.5, -0.05, ease(k)), 0.38)); book.quaternion.copy(D.camera.quaternion); book.rotateX(-0.2); book.open(ease(clamp(open))); left.grip(book.localToWorld(V(-0.1, -0.09, 0)), E.p(-0.42, -0.6, 0.02), V(0, 1, 0), 0.02, 0.7); slip.visible = inn < 1.05; const a = E.p(0.24, -0.2, 0.36), z = book.localToWorld(V(0.02, 0.05, 0.012)); slip.position.lerpVectors(a, z, ease(clamp(inn))); slip.quaternion.copy(book.quaternion); slip.rotateZ(PI / 2); if (inn < 1.05) arm.grip(slip.position.clone().add(V(0, -0.03, 0)), E.p(0.42, -0.6, 0.02), V(0, 1, 0), 0.006, 0.7); else arm.hide(); } S.drop(book); S.drop(slip); arm.hide(); left.hide(); })());
+    const ramp = function* (f, secs) { for (let u = 0; u < secs;) { u += yield; f(clamp(u / secs)); } }; yield* S.wait(0.4); sound.page(); yield* ramp(v => { open = v; }, 0.7); yield* ramp(v => { inn = v; }, 0.8); inn = 1.2; yield* S.wait(0.3); yield* ramp(v => { open = 1 - v; }, 0.5); sound.tock?.(0.6); yield* S.wait(1); on = false; yield;
+    // And the list, with one more thing on it.
+    yield* S.wait(0.4); const list = listPaper(3, { ...LIST2, foot: '' , rows: [...LIST2.rows, W.extra] }); yield* read(E, arm, list, W.fold); yield* S.line(W.new_[0]); yield* talk(E, cast, W.new_.slice(1)); yield* S.wait(0.8); yield* S.fade(1, 0.7);
+    // Over the bridge, the two of you.
+    hal.leave(); wren.leave(); E.shut = true; S.wide(true); D.clock(17.1); D.host.freshSky?.(); D.sunset('rose'); const a = D.cyclist(COAT, state.build), c = D.cyclist(SOMEBODY, BIKE); a.go([[-104, 286.6], [-130, 286.7], [-160, 286.7], [-189, 286.6]], { v: 4 }); c.go([[-106, 285.2], [-131, 285.2], [-160, 285.2], [-189, 285.2]], { v: 4 }); a.v = c.v = 4; const eye = V(-99, height(-104, 286) + 1.9, 288.6), to = V(-124, height(-124, 286) + 1.6, 285.6); S.par(S.fade(0, 1)); S.par(S.shot([eye, to, 44], [eye.clone().add(V(1, 6, 1)), V(-140, height(-124, 286) + 2, 285.6), 46], 13)); yield* S.wait(5.5); S.title(W.end); yield* S.wait(3); S.title(W.thanks); yield* S.wait(2.6); S.title(''); yield* S.fade(1, 1.6); S.wide(false);
+  }
+
+  function* after() { island(D, { list: () => W.list, shop: W.shop, book: W.book }); town(); D.place(-124.5, 126, 0); yield* D.free(function* () { const R1 = along(D); void R1; yield* S.wait(1); S.say(W.say, 8); for (;;) yield; }, { hour: 15.5, month: OCT }); }
+  return [{ id: 'grass', run: grass }, { id: 'through', run: through }, { id: 'two', run: two }, { id: 'pothole', run: pothole }, { id: 'ticket', run: ticket }, { id: 'after', run: after }];
+}
