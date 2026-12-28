@@ -9701,7 +9701,7 @@ const reach = (W, q) => [q.at, ...q.spots ?? [], q.end, q.home, q.boat, q.horse,
 { // Story mode (docs/story-mode.md): its table holds what its parts have, and the ways on this map can be ridden.
   const { YEAR, YEAR_STEPS, YEAR_WRITES } = await import('./src/year/story.js'), { YEAR_PLACES } = await import('./src/year/places.js'), { WATER_PLACES } = await import('./src/water/places.js'), { YEAR_MAPS } = await import('./src/maps.js'), { readFileSync } = await import('fs'), W = await import('./src/world.js'), bad = [], here = YEAR_PLACES[MAP_ID]; let far = 0, ways = 0;
   if (!process.env.MAP) {
-    const file = { out: 'train', in: 'train', over: 'train', arrive: 'train', home: 'train', eve: 'train', again: 'train', white: 'train', mild: 'train', dry: 'train', may: 'train', hub: 'train', july: 'train', halt: 'train', tank: 'train' };
+    const file = { out: 'train', in: 'train', over: 'train', arrive: 'train', home: 'train', eve: 'train', again: 'train', white: 'train', mild: 'train', dry: 'train', may: 'train', hub: 'train', july: 'train', halt: 'train', tank: 'train', sept: 'train' };
     for (const p of YEAR) { if (!YEAR_MAPS[p.id]) bad.push(`${p.id} is on no map`); const src = readFileSync(`src/year/${file[p.id] ?? p.id}.js`, 'utf8'), said = (YEAR_STEPS[p.id] ?? []).map(q => q[0]); if (file[p.id]) { for (const q of said) if (!src.includes(`'${q}'`)) bad.push(`${p.id}.${q} is not in ${file[p.id]}.js`); continue; } const has = [...src.matchAll(/\{ id: '(\w+)', run\b/g)].map(m => m[1]); if (!has.length || has.join() !== said.join()) bad.push(`${p.id}: steps ${has.join()} against ${said.join()} in story.js`); }
     // Every line of the book that is put more plainly here is still said by Standing Water, word for word; and nobody goes on for more than four lines (Finn, 2026-12-27: "way too wordy").
     const SAID = await import('./src/year/words.js'), book = { book: 'holes', nights: 'night', soup: 'soup', real: 'real', twice: 'twice', flat: 'flat' }, LOWER = await import('./src/year/lowwords.js');
@@ -10238,6 +10238,21 @@ const reach = (W, q) => [q.at, ...q.spots ?? [], q.end, q.home, q.boat, q.horse,
   const here = Object.values(G.GARDENS).filter(Boolean); if (({ highland: 1, tutorial: 2, wheelhouse: 1, highflange: 1 }[MAP_ID] ?? 0) !== here.length) bad.push('there is one too few or too many');
   if (here.length) { bad.push(...await tryGardens(world, P, G)); console.log(`\nGardens: ${Object.keys(G.GARDENS).filter(k => G.GARDENS[k]).join(', ')}`); }
   world.feetAt(was); if (bad.length) fail.push(`the gardens: ${bad.slice(0, 10).join('; ')}`);
+}
+// The sculptures (art.js), laid after all that: nothing moved, every one the plan asks for is there and named, clear of the trails, the water and each other's ground, and its plate and bench to be got to.
+{
+  const A = await import('./src/art.js'), { ARTSPOTS } = await import('./src/artSpots.js'), V = await import('./src/venues.js'), bad = [], was = world.feetAt(null), wet = (x, z) => ['water', 'ice'].includes(surfaceAt(x, z));
+  const placed = () => JSON.stringify([world.CAPS, world.STASHES, world.DROP_SPOTS, world.PLATES, world.SIGHTS, world.WORKSHOPS, world.CATS, world.ROCKS, world.LOGS, V.COURSES, V.WILD_RANGES.map(r => r.mat)]), had = placed(); A.layArt(world); if (placed() !== had) bad.push('laying them moved something');
+  const L = A.ART.all, names = Object.values(ARTSPOTS).flat().map(s => s.n); if (names.some(n => !n || n === 'undefined') || new Set(names).size !== names.length) bad.push('a title is missing or used twice'); if (Object.keys(MAPS).some(id => !MAPS[id].retired && !MAPS[id].alone && !ARTSPOTS[id]) || !L.length) bad.push('an island has none');
+  for (const o of L) {
+    const say = t => bad.push(`“${o.n}” (${o.k}) ${t}`), inIt = o.K.solid(o).map(([u, v]) => o.at(u, v));
+    for (const [x, z] of inIt) { const [d, p, i] = world.nearestPath(x, z); if (p && d < world.halfAt(p, i) + 0.35) say(`stands on ${p.name || 'a trail'}`); if (wet(x, z)) say('stands in water'); }
+    if (o.k === 'day' && (o.on?.length !== 12 || o.on.some(([x, z, a], i) => i && (Math.hypot(x - o.on[i - 1][0], z - o.on[i - 1][1]) > 6 || !Number.isFinite(a))))) say('is not twelve in a row');
+    if (o.on && o.k === 'floats') for (const [x, z, r] of o.on) { const [d, p, i] = world.nearestPath(x, z); if (p && d < world.halfAt(p, i) + r) say('has glass on the trail'); }
+    if (['floats', 'half'].includes(o.k) && world.waterAt(o.x, o.z) < 0) say('is not by water'); if (o.plate && (blocked(o.plate.x, o.plate.z, 0) || wet(o.plate.x, o.plate.z))) say('has a plate you can’t get to');
+    for (const s of o.seats) if (o.bench === s ? blocked(s.x + Math.sin(s.a) * 1.2, s.z + Math.cos(s.a) * 1.2, 0) || wet(s.x, s.z) : wet(s.x, s.z)) say('has a seat you can’t get to'); if (Math.abs(world.height(o.x, o.z, false) - o.y) > 0.01 && !['floats', 'half'].includes(o.k)) say('is not on the ground');
+  }
+  console.log(`\nSculptures: ${A.ART.works.length}${A.ART.yards.length ? `, and ${A.ART.yards[0].n}` : ''}`); world.feetAt(was); if (bad.length) fail.push(`the sculptures: ${[...new Set(bad)].join('; ')}`);
 }
 // The bike shops with a stock of their own and the makers' sheds (trade.js), laid last: nothing moved and the workshops before them the same, each clear of the trails, the water, the trees and what was built before it, ridden into from in front, its keeper in the clear;
 // each with its own sort of stock (a maker's parts are only there with BRANDS=1), bins of loose parts at every co-op, a maker's own parts, seconds and orders, and a collector who keeps some back until you're known.

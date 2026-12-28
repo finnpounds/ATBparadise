@@ -279,8 +279,8 @@ export const FAIR = {
   list0: 'The ball, the wheel and the lift, not yet', list3: 'The ball, the wheel and the lift, done', shop: ['No ball, no fair. I’ve sold one bell all week.', 'The ball came down in November. I thought it was the door.'], open: ['The fair’s on. I’m out of bells.', 'Yellow jacket? Every year. She never buys anything. She fixes the door.'], book: 'So far: twice in is a whole year, and both of them dry up behind you. The next chapter is for the next train',
 };
 export const LEAVE4 = { goal: `Take the train to ${MAPS.bridges?.name ?? 'Old Chainstay'}`, take: 'take the train', say: `Wren said ${MAPS.bridges?.name ?? 'Old Chainstay'}. When it rains.` };
-// July is done, and the fall isn't built yet.
-export const END = 'It hasn’t rained yet. The rest isn’t built yet, either. The road’s yours.';
+// July is done, and it still hasn't rained: to the island with the winds on it.
+export const LEAVE5 = { goal: `Take the train to ${MAPS.fourwinds?.name ?? 'The Big Ring'}`, take: 'take the train', say: `Rain wants wind. All the wind there is comes from ${MAPS.fourwinds?.name ?? 'The Big Ring'}.` };
 
 // ---- The book itself, put more plainly than Standing Water puts it (retold.js): what a scene says there, and what is said here in its place. ----
 export const TWO = ['Emil, from May', 'Emil, from November'];       // over each of them in turn, once, so that there is no doubt that there are two (Finn, 2026-12-27: "I really don't get the Walt soup thing")

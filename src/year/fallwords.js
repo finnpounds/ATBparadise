@@ -1,0 +1,33 @@
+// The words of the fall: the four winds of The Big Ring (winds.js). Beside words.js, which has the rest of Story mode's, and lowwords.js, which has July's. All of them are Claude's.
+import { MAPS } from '../maps.js';
+
+// The train there, in a carriage with every window open.
+export const PIN = {
+  title: 'September', august: ['All of August, and not a drop.'], found: ['Conductor: Somebody left this. In March.'], take: 'Take it', stick: 'Stick it in the window',
+  works: ['It works!', 'Conductor: That’s only us.'], stop: `Conductor: ${MAPS.fourwinds?.name ?? 'The Big Ring'}. Hold on to nothing.`,
+};
+export const WINDS = {
+  title: 'September', where: MAPS.fourwinds?.name ?? 'The Big Ring',
+  vane: ['Augusta: It isn’t pointing at anything.', 'Leopold: It’s pointing at me.', 'What does it usually do?', 'Augusta: Goes round.'],
+  why: ['Leopold: The vane stopped, so the wind stopped.', 'Augusta: The wind stopped, so the vane stopped.', 'When was this?', 'Augusta: April. It hasn’t rained since, either.'],
+  four: ['Where does the wind come from?', 'Augusta: Four places.'], each: ['North. There’s a horn.', 'East. There’s a fish.', 'South. There’s a keyhole.', 'West. There’s a boat.'], all: ['Are they all broken?', 'Augusta: I’ve been meaning to write to somebody.', 'I think it’s me.'], any: 'Augusta: Any order you like, dear. The train goes to all of them.',
+  goals: { north: 'The north wind, at the Alm', east: 'The east wind, on Pine Beach', south: 'The south wind, at Keyhole Arch', west: 'The west wind, on the beach below Driftwood' },
+  notes: { north: 'Urs has a horn forty feet long, in two pieces', east: 'Hanae has a paper fish the size of a bus, lying down', south: 'Maybelle is sitting on a rock, looking at five months of tumbleweed', west: 'Captain Purdy has a boat, and nothing to blow her along' },
+  take: { north: 'talk to Urs', east: 'talk to Hanae', south: 'talk to Maybelle', west: 'talk to Captain Purdy' }, of: n => `${n} of 4`,
+  came: { north: 'That’s the north wind.', east: 'That’s the east wind.', south: 'That’s the south wind.', west: 'That’s the west wind.' },
+  // The horn.
+  urs: ['Urs: I blow it every evening. The cows like it.', 'And you?', 'Urs: I was going to move to the city once. Then it was evening.'], two: ['It’s in two pieces.', 'Urs: It’s been a quiet summer.'], slide: 'Push it together', strap: 'Pull the strap tight', blow: ['Take a breath. Let go to blow', 'A bigger one', 'All the breath you’ve got'], parp: 'Urs: That’s how everybody starts.', cow: 'Urs: She heard you.', wait: 'Urs: Wait for it.', cold: ['Urs: There you are.'],
+  // The fish.
+  hanae: ['Hanae: He’s supposed to be in the sky.', 'How do you get him up?', 'Hanae: I used to run. I’m seventy-one.', 'Hanae: I only came for a week, you know.'], tie: 'Tie him on', tow: 'Down the beach, as fast as you like', up: 'Hanae: FASTER!', flies: 'Hanae: LET HIM GO!', loose: 'Let him go', swim: ['Hanae: Through the gate! He always goes through the gate!'], supper: ['Where’s he going?', 'Hanae: He’ll be back for supper.'],
+  // The keyhole.
+  may: ['Maybelle: The wind lives behind there.', 'Maybelle: It’s been knocking since April.', 'How long have you been sitting here?', 'Maybelle: It’s a very good rock.'], names: ['Maybelle: That one’s Gerald.'], ride: 'Straight at it. Don’t brake', bounce: ['Maybelle: You braked.'], again: 'Try that again, faster', burst: 'Maybelle: Get DOWN!', bye: ['Maybelle: Bye, Gerald!'],
+  // The boat.
+  purdy: ['Purdy: She wants her sails up. It’s a ten-person job.', 'How many have you got?', 'Purdy: Six. Seven, if you’ve got hands.'], rope: 'Take the end of the rope', heave: 'Purdy: And… HEAVE!', pull: 'Pull', late: 'Purdy: Together!', well: ['Purdy: Now we wait.'], full: ['Everybody: OH!'], off: ['Where are you going?', 'Purdy: Nowhere! Look at it!'],
+  back: { goal: 'Back to Hollis, under the clock tower', note: 'All four of them are blowing', say: 'All four. I ought to see what the vane makes of it.' },
+  // The tower.
+  going: ['Augusta: It’s pointing at everything.', 'Leopold: It’s SHOWING OFF.'], stuck: ['It’s only the nut.', 'Leopold: So it was the vane.'], loosen: 'Loosen it', round: 'And let it go', drop: ['Leopold: Something hit me.', 'Augusta: What sort of thing?', 'Leopold: A wet thing.'], wait: ['Augusta: Leopold.', 'Augusta: Get my big hat.'],
+  // The rain.
+  rain: 'Rain', dot: 'Dot: We saw it from the harbor! We got the first train!', pim: 'Pim: It’s going in my BOOTS!', walt: 'Walt: I’ll never say a word against it.', phone: 'Hal’s on the phone.', ring: 'Pick it up',
+  hal: ['Hal: It’s raining on Lamp Lane.', 'How deep is it?', 'Hal: It’s up to the sign.', 'Then she can get home.', 'Hal: There’s one more train tonight.'],
+  shop: ['No wind, no kites. I’ve put them on the bottom shelf.', 'It’ll blow when it’s ready.'], shopLater: ['Hold on to your hat. I’ve sold out of string.'], list: 'Four winds, all stopped. One in each corner of the island', book: 'She said it has to rain first', end: 'The last train goes tonight. It isn’t built yet. The rain’s yours.',
+};
