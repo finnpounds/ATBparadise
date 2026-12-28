@@ -262,7 +262,8 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/year/twice.js` | Chapter six of the book as Story mode tells it. |
 | `src/year/fair.js` | High Flange in May: the wheel, the lift and the ball, twice through the water, the fair open at the end. |
 | `src/year/fairjobs.js` | High Flange's side jobs in Story mode, all of them done by riding. |
-| `src/year/sprout.js` | The first small tree in Story mode, out of your back wheel, and when the others open. |
+| `src/year/sprout.js` | The first small tree in Story mode, out of your back wheel. |
+| `src/year/keepers.js` | The places in Story mode where the other small trees grow, and the people who teach you their first ability there. |
 | `src/year/splice.js` | The rope on Wendell's bench: its strands, opening and tucking them. |
 | `src/year/skiers.js` | People skiing down a run in a story: where the run goes, turns, poles. |
 | `src/year/phone.js` | The telephone at the station: the box, the receiver, a talk with Hal in it. |
