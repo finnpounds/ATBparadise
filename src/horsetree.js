@@ -6,7 +6,7 @@ import { isOnKey, notOff } from './switches.js';
 const n = (s, k) => s.horse?.[k] || 0, FT = 3.28084, MILE = 1609.34, feet = (s, k, need) => [Math.min(need, Math.floor(n(s, k) * FT)), need], miles = (s, need, by) => [Math.min(need, Math.floor(n(s, 'far') / MILE * by) / by), need];
 export const TREE = { id: 'horse', name: 'Horse', magic: 'flame', skills: [
   { id: 'friend', name: 'In the saddle', say: 'Give a horse a sugar cube and ride it a quarter of a mile.', needs: [], got: s => miles(s, 0.25, 100) },
-  { id: 'trick', own: 1, flick: 1, name: 'Trick rider', say: 'Ten flips and 360s, in any mix.', needs: ['friend'], got: s => [Math.min(10, n(s, 'flips') + n(s, 'spins')), 10], gives: 'The catch: whistle at a run or in the air, and a horse comes up under you' },
+  { id: 'trick', own: 1, flick: 1, name: 'Trick rider', say: 'Ten flips and 360s, in any mix.', needs: ['friend'], got: s => [Math.min(10, n(s, 'flips') + n(s, 'spins')), 10], gives: 'The catch: whistle at a run, and jump on as a horse comes past. Or in the air, and come down on one' },
   { id: 'drift', name: 'Sideways', say: 'Drift 1,500 ft in all. A drift counts once it ends with a push.', needs: ['friend'], got: s => feet(s, 'drift', 1500) },
   { id: 'wall', name: 'Wall runner', say: 'Run 300 ft along walls in all.', needs: ['friend'], got: s => feet(s, 'wall', 300) },
   { id: 'swim', name: 'Good swimmer', say: 'Swim 300 ft on a horse in all.', needs: ['friend'], got: s => feet(s, 'swum', 300) },

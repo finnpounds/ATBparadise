@@ -4386,7 +4386,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     if (!w.air) w.step += Math.hypot(w.x - x0, w.z - z0) / gait(w.speed).stride * Math.PI;
     if (w.speed < 0.2) w.step += (Math.round(w.step / Math.PI) * Math.PI - w.step) * Math.min(1, dt * 8);   // feet together
     else if (Math.floor(w.step / Math.PI) !== n && !w.air && !wet) sound.footstep?.(over, w.speed > 3);
-    mode.fleet = Math.max(0, (mode.fleet || 0) - dt); if (w.land > 6) { const s = cameDown(w.land * w.land / 38); if (s && w.speed > 2) { mode.fleet = s; w.vx *= 1.6; w.vz *= 1.6; } }      // hit the ground running (tumble.js); 38: how fast you fall on foot, footwork.js DOWN
+    mode.fleet = Math.max(0, (mode.fleet || 0) - dt); if (w.land > 6) { cameDown(w.land * w.land / 38, s => { if (mode?.kind === 'foot' && w.speed > 1.5) { mode.fleet = s; w.vx *= 1.6; w.vz *= 1.6; } }); }      // hit the ground running (tumble.js); 38: how fast you fall on foot, footwork.js DOWN
     if (w.land > 1.5) { sound.footstep?.(over, true); if (w.land > 7) sound.footstep?.(over, true); }
     // For poseMe: how fast, which way against the way the body faces, in the air or just down.
     const q = me.rotation.y, c = Math.cos(q), sn = Math.sin(q), v = Math.max(0.01, w.speed);
