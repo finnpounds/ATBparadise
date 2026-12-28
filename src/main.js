@@ -3616,7 +3616,7 @@ function hubFrame(dt, now) {
 let secondFire = null;   // a fire the story Second Best Day Ever has lit (second/day.js): [x, y, z, how high it burns]
 function firesNow() {
   const t = performance.now() / 1000;
-  hubLooks.frame(t, { dark: 1 - daylight().day, on: partyNow, beat: beat(t), from: camera.position, own: secondFire ?? activities.fireAt() ?? school?.fire(), lit: id => hangouts.burning(HUBS.find(o => o.id === id), partyNow) });
+  hubLooks.frame(t, { dark: 1 - daylight().day, on: partyNow, beat: beat(t), from: camera.position, own: secondFire ?? activities.fireAt() ?? school?.fire(), lamps: activities.lamps(), lit: id => hangouts.burning(HUBS.find(o => o.id === id), partyNow) });
 }
 // Far off (past about 70 m) a rider riding is one simple mesh in one draw call: two wheels, a frame in its colour, legs,
 // a body in their top's colour and a head, so 28 riders can be out at once. Close up they become a whole bike and rider.

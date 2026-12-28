@@ -17,7 +17,7 @@ Walking, first person, using places on foot, towers, teleport disc, and the firs
   greyed with what it takes when you have none. Whatever is picked starts where you stand (`place()`) and ends back on foot.
   A disc, slingshot or gun, or the kendama can be carried (Finn, 2026-12-19: "equip it as your thing that you use when you're off the
   bike"): △ or F on its tile (`gear.hand`, and `gear.disc`/`gear.sling`); using a tile carries it too. R2, a click or F uses what is in hand. A beer or a cigarette from the bag is opened and carried as you walk (no break screen): V or N
-  (L3 on a controller) takes a sip or a drag, the can drawn in hand ('foot' is one of `SIDE_GAMES`); Make camp is a tile too when the kit is packed.
+  (L3 on a controller) takes a sip or a drag, the can drawn in hand ('foot' is one of `SIDE_GAMES`); Set up camp and Quick camp are tiles too (docs/nights.md, "Set up camp by hand").
   Kickstands are a slot (`kickstand`, Cargo tab: Greenfield, Pletscher Comp and Multi, Ursus Jumbo), three lost in the woods per map
   (appended stashes, own dice), sold where cargo parts are.
   The leg folds back along the stay when you ride off. Its pivots (`kick`) must be kept out of the bake at the end of `buildBike`, as the pedals
@@ -135,7 +135,7 @@ Walking, first person, using places on foot, towers, teleport disc, and the firs
   main.js's `fellTreeMesh` zeroes its instances, so nothing placed moves and it stands again next load. Pick up sticks (bag, under the
   trees) gives 2. Make a fire (bag, `FIRE_WOOD` 3, `fireable`: not water, road or town) lights your own (`ownFire`, a ring and flames),
   `BURN` 80 s an armful, stoked with Put wood on, out when you ride off or walk 60 m away. At night (day and night on) the bag opens with
-  Make camp (shelter pitched by your fire), Sleep under the stars (`STARS` in camp.js: rest 0.6, 0.75 with a sleeping bag; no shelter
+  Quick camp (Make camp until 2026-12-28; shelter pitched by your fire), Sleep under the stars (`STARS` in camp.js: rest 0.6, 0.75 with a sleeping bag; no shelter
   needed) and the fire tiles. Fishing: △/2 on a landed fish keeps it (`SNACKS.fish`, `pantry.meal.fish`, `CREEL` 4; a lunker always goes
   back); sat by your fire or at camp, the fish tile roasts it on a stick (no stove needed, `canCook(..., { fire })`), six bites.
   Headless only; not felt by Finn: swing count, fire length, hotbar size, the call's whoosh.

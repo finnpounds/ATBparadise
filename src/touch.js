@@ -106,6 +106,7 @@ const GAMES = {
   little: [null, null, null, null, null, null, null, ['Bike', 'KeyB', 'b'], ['Work', 'Space', ' ']],   // on foot beside a bike, in the second story's small worlds
   rail: [SIP, DRAG, ['Bite', 'KeyY', 'y'], null, null, null, null, ['Be there', 'KeyQ', 'q'], ['Hurry', 'Space', ' ']],   // on the train or the metro
   break: [null, null, null, null, null, null, null, ['Another', 'KeyF', 'f'], ['Sip', 'Space', ' ']],
+  pitch: [['◀ Turn', 'KeyZ', 'z'], ['Turn ▶', 'KeyX', 'x'], null, null, null, null, ['Move', 'KeyE', 'e'], ['Done', 'Escape', 'Escape'], ['Put', 'KeyF', 'f']],   // setting up camp by hand (pitching.js)
   camp: [null, null, null, null, null, null, ['Beer', 'KeyR', 'r'], ['Wait', 'KeyF', 'f'], ['Sleep', 'Space', ' ']],
 };
 const TOP = [['Map', 'KeyM', 'm'], ...BARE ? [['Bag', 'KeyI', 'i']] : [['Parts', 'KeyI', 'i']], ['Off bike', 'KeyH', 'h'], ...BARE ? [] : [['Bag', 'Tab', 'Tab'], ['Aim', 'KeyG', 'g']], ['Unstick', 'KeyR', 'r'], ['Menu', 'Escape', 'Escape']];
