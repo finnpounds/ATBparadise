@@ -26,7 +26,12 @@ import { oneMesh } from './onemesh.js';
 import { TOP_STACK, TOOTH, RING_X, RING_STEP, ARM_X } from './geometry.js';
 import { madeBy } from './makers.js';
 import { houseOf } from './houses.js';
+import { gripLook, touchGrip, saddleLook, touchSaddle } from './holds.js';
+import { PEDALS, LAMPS } from './trimshapes.js';
+import { leverSpec, bladeAt, perch, ownBlade, dimples, triggerSpec, drawTrigger } from './perches.js';
 import { CAGES } from './cages.js';
+import { PATTERNS } from './treads.js';
+import { windows, edgeOf, cutsOf, combOf, flakeOf } from './rotorlooks.js';
 
 const v = (x, y, z) => new THREE.Vector3(x, y, z);
 const UP = v(0, 1, 0);
@@ -189,6 +194,12 @@ function skinTexture(skin) {
       x.strokeStyle = grey(k);
       for (let i = -2; i <= 2; i++) { x.beginPath(); x.moveTo(i * n / 2, s > 0 ? 0 : n); x.lineTo(i * n / 2 + n, s > 0 ? n : 0); x.stroke(); }
     }
+  } else if (skin === 'woven') {      // cotton cord: short stitches leaning both ways, a paler thread now and then
+    x.fillStyle = grey(120); x.fillRect(0, 0, n, n); x.lineWidth = 5; x.lineCap = 'round';
+    for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { x.strokeStyle = grey((i + j) % 4 === 0 ? 255 : 205 - (i * 7 + j * 13) % 3 * 14); const a = i * 8 + 4, b = j * 8 + 4, s = (i + j) % 2 ? 2.4 : -2.4; x.beginPath(); x.moveTo(a - 2, b - s); x.lineTo(a + 2, b + s); x.stroke(); }
+  } else if (skin === 'cane') {       // one red stripe winding round
+    x.fillStyle = '#ffffff'; x.fillRect(0, 0, n, n); x.fillStyle = '#c8202a';
+    for (const o of [-n, 0, n]) { x.beginPath(); x.moveTo(o, 0); x.lineTo(o + n * 0.42, 0); x.lineTo(o + n * 1.42, n); x.lineTo(o + n, n); x.closePath(); x.fill(); }
   } else if (skin === 'coil') {       // rings round the housing (u runs along it, across the canvas)
     x.fillStyle = grey(150); x.fillRect(0, 0, n, n);
     for (let i = 0; i < 4; i++) {
@@ -525,7 +536,7 @@ const LOOK = {
 // A colourway of a part (catalogue.js) looks like the part: tables here are keyed by the first colour's id.
 // A drilled-out part looks like the one it was made from (`looks`), with holes.
 const pid = part => part.base ?? part.looks ?? part.id;
-const look = part => LOOK[pid(part)] ?? LOOK[pid(part).replace(/-(rd|fd|cranks|shifters?)$/, '')] ?? houseOf(part)?.look ?? {};
+const look = part => part.by && !part.house && houseOf(part)?.look || LOOK[pid(part)] || LOOK[pid(part).replace(/-(rd|fd|cranks|shifters?)$/, '')] || houseOf(part)?.look || {};
 
 // A flat plate in the y-z plane, extruded along -x from x: points are [z, y] pairs.
 function plateYZ(g, m, pts, x, t = 0.002, holes = []) {
@@ -799,7 +810,9 @@ export function pedal(part, M, s = 1) {
   const reflector = (z, wide, h) => { box(g, dark, [w * wide + 0.004, h + 0.003, 0.003], [0, 0, z]); box(g, M(0xe8871e), [w * wide, h, 0.004], [0, 0, z + Math.sign(z) * 0.0008]); };
   const pin = (x, y, z, f, tall = 0.0045) => put(g, new THREE.CylinderGeometry(0.0013, 0.0015, tall, 6), steel, [x, (y + tall / 2) * f, z]);
   const own = houseOf(part);
-  if (own?.pedal) {
+  if (part.look?.pedal) {
+    PEDALS[part.look.pedal](g, { M, part, c, w, l, s }); discX(g, steel, 0.0058, 0.01, -s * (w / 2), 0, 0, 12);
+  } else if (own?.pedal) {
     own.pedal(g, { M, part, w, l, s });
     discX(g, steel, 0.0065, w * 0.98, 0, 0, 0, 12);
     ends(0.0078, c);
@@ -1060,10 +1073,14 @@ const RD = {
 };
 function strapOf(p) { return { strap: p }; }
 
+// How long a rear derailleur's cage is, bolt to bolt, in metres (Finn, 2026-12-28: "different cage lengths proportional to their max chainring size"): from the biggest cog it takes and the slack it can
+// take up between the big rings and the small ones. 2 in for a road double, 3 for a triple, 3 3/4 for one ring and a cog of 52. The ends are from real ones, from memory; the line between them is a guess.
+export const cageLen = part => Math.min(0.096, Math.max(0.049, (((part.capacity ?? 40) * 1.1 + (part.maxCog ?? 32) * 0.7) * 1.35 - 18) / 1000));
+export const cageTo = part => { const l = cageLen(part); return v(0, -0.936 * l, 0.351 * l); };     // from its upper jockey wheel to its lower one, as it hangs
 // The rear derailleur. Origin at the centre of the upper jockey wheel; lower is the lower jockey's offset from it (a Vector3).
 // The hanger is under the rear axle at (0, axleY, 0). out, if given, gets the cable clamp bolt's head (out.anchor), for the
 // wire's tail, and where the housing goes into the barrel (out.barrel) and the way out of it (out.into).
-export function rearMech(part, M, { lower = v(0, -0.08, 0.03), axleY = 0.065, out = null, words = false } = {}) {
+export function rearMech(part, M, { lower = cageTo(part), axleY = 0.065, out = null, words = false } = {}) {
   if (part.kind === 'tensioner') return tensioner(part, M, { to: lower });
   const g = new THREE.Group(), st = look(part), own = houseOf(part), k = own?.mech ?? RD[st.rd ?? (part.cage === 'shadow' ? 'shadow' : 'classic')], c = M(st.body ?? part.color ?? SILVER);
   const dark = M(BLACK), steel = M(STEEL), bright = M(0xe2e5ea), pulley = M(st.pulley ?? BLACK), plate = M(st.plate ?? part.color ?? SILVER), cageM = M(st.cage ?? part.color ?? SILVER);
@@ -1098,7 +1115,7 @@ export function rearMech(part, M, { lower = v(0, -0.08, 0.03), axleY = 0.065, ou
   else if (k.form?.cage) k.form.cage(g, { M, part, m: cageM, at, L, a, ru, rw, rl }); else cast(g, cageM, body, -0.0088, -0.0062, 0.0007, wins);      // form: a family that shapes these pieces itself (setlooks.js)
   cast(g, cageM, strap([[0.02, 0.001, 0.0105], [0.008, 0, 0.0085], [0, 0, 0.0058]]), -0.0089, -0.0062, 0.0007);
   if (!small && !cut2) cast(g, st.pulley || k === RD.paul ? cageM : dark, strap([[...at(0.94, -rl * 0.55), 0.0035], [...at(1.02, -rl * 1.12), 0.0026]]), -0.0084, 0.0112, 0.0007);   // the tab that keeps the chain in
-  if (cut2) { for (const { pts, holes, up } of cut2) if (!up) cast(g, st.cage || part.color === 0x26262a ? dark : steel, pts, 0.0089, 0.0107, 0.0004, holes); }
+  if (cut2) { for (const { pts, holes, up } of cut2) if (!up) cast(g, st.both ? cageM : st.cage || part.color === 0x26262a ? dark : steel, pts, 0.0089, 0.0107, 0.0004, holes); }
   else plateYZ(g, st.cage || part.color === 0x26262a ? dark : steel, strap([[...at(-0.02), ru * 0.8], [...at(0.5), rw * 0.75], [...at(1.02), rl * 0.78]]), 0.0098, 0.0018, part.drilled ? [0.3, 0.42, 0.54, 0.66].map(t => [...at(t), rw * 0.4, rw * 0.4, 0]) : []);
   for (const [z, y] of jock) bolt(z, y, -0.0092, 0.0042, bright, null);
   if (k.disc) for (const [z, y] of jock) discX(g, dark, 0.0072, 0.0012, -0.0092, y, z, 16);
@@ -1232,7 +1249,7 @@ export function frontMech(part, M, { clamp = v(0.06, 0.02, -0.03), seatDir = v(0
   cast(cage, back, crescent(-0.052, 0.034, 0.008, road ? 0.02 : 0.03, road ? 0 : 0.003), 0.0088, 0.0108, 0.0008);      // the inner one: deeper, to push the chain up
   if (!part.drilled) {
     cast(cage, back, along(-0.045, 0.03, 0.0012, 0.0016, 0.01), -0.0102, -0.009, 0.0004);                             // the lip pressed along the bottom
-    if (!side && !road) cast(cage, shine, along(-0.03, 0.028, 0.0095, 0.0022, 0.16), -0.0105, -0.009, 0.0005);        // and the shoulder over it
+    if (!side && !road) for (const q of st.press ?? [[-0.03, 0.028, 0.0095, 0.0022, 0.16]]) cast(cage, shine, along(...q), -0.0105, -0.009, 0.0005);        // and the shoulder over it
     if (side) cast(cage, M(0x55585e), along(-0.05, 0.028, 0.0035, 0.0012, 0.04), 0.0104, 0.0116, 0.0004);
   }
   // The two are joined by a bolt through a spacer at the tail and a folded bridge over the front.
@@ -1269,7 +1286,8 @@ export function frontMech(part, M, { clamp = v(0.06, 0.02, -0.03), seatDir = v(0
     anchor = v(-0.0124, topY + 0.006, -0.021);
   } else {
     const cover = kind === 'sleek', wide = cover ? 0.0094 : 0.0074;
-    cast(g, linkM, strap([[0.006, 0.0135, wide * 0.86], [0.003, 0.0235, wide], [z0, topY, wide * 0.94]]), -0.0168, -0.0112, cover ? 0.0024 : 0.0013);          // the upright link
+    const [lb, lm, lt] = st.link ?? [1, 1, 1];
+    cast(g, linkM, st.fdSquare ? soft([[0.006 - wide * lb, 0.0065], [0.006 + wide * lb, 0.0065], [0.003 + wide * lm, 0.0235], [z0 + wide * lt, topY + 0.0075], [z0 - wide * lt, topY + 0.0075], [0.003 - wide * lm, 0.0235]], 0.0022, 2) : strap([[0.006, 0.0135, wide * 0.86 * lb], [0.003, 0.0235, wide * lm], [z0, topY, wide * 0.94 * lt]]), -0.0168, -0.0112, cover ? 0.0024 : 0.0013);          // the upright link
     cast(g, linkM, strap([[z0, topY, wide * 0.8], [-0.0045, 0.0445, 0.0058], [-0.0095, 0.054, 0.0054]]), -0.0135, -0.0078, 0.0014);                             // its lever, up to the cable
     pin(0.0065, 0.0128, -0.0168, 0.0036); pin(z0, topY, -0.0168, 0.0042);
     cast(cage, shine, soft([[-0.002, 0.006], [0.015, 0.006], [0.013, 0.018], [0.001, 0.018]], 0.003, 2), -0.0112, -0.0072, 0.0006);                               // the lug on the cage it holds
@@ -1393,7 +1411,14 @@ export function orient(group, dir, mirror = dir.x < 0, up = UP) {
 // inboard side, a long four-finger blade (two-finger on V-brake levers) that bows out and down and ends in
 // a ball; hydraulic levers carry a master cylinder and a reservoir with a cap on top.
 export function lever(part, M) {
-  const g = new THREE.Group(), c = M(part.color ?? SILVER), dark = M(BLACK), steel = M(STEEL), bright = M(0xd8dbe0);
+  const g = new THREE.Group(), c = M(part.color ?? SILVER), dark = M(BLACK), steel = M(STEEL), bright = M(0xd8dbe0), spec = PAUL[pid(part)] ? null : leverSpec(part);
+  if (spec) perch(g, spec, { M, part, c });                              // a body of its own (perches.js), the blade from its groupset's look
+  if (spec && !part.drilled) {
+    const at = bladeAt(spec, part.pull === 'long'), mine = houseOf(part);
+    if (mine?.blade) { mine.blade(g, { M, part, c, at }); if (spec.dimples && FINE) dimples(g, M, at, 4); } else ownBlade(g, spec, { M, part, c, at });
+    return bake(g);
+  }
+  if (!spec) {
   turned(g, c, [[-0.0072, 0.0114], [-0.0072, 0.0134], [-0.006, 0.0146], [0.006, 0.0146], [0.0072, 0.0134], [0.0072, 0.0114]], [0, 0, 0], 16);   // the band round the bar
   box(g, c, [0.0132, 0.0085, 0.013], [0, -0.0165, 0.003]);                                         // its ears, split, and the clamp bolt up through them
   box(g, dark, [0.0136, 0.0088, 0.0012], [0, -0.0165, 0.0035]);
@@ -1407,6 +1432,7 @@ export function lever(part, M) {
   put(g, bodyG, c);
   rod(g, steel, 0.0046, v(0.006, -0.0132, 0.04), v(0.006, 0.0092, 0.04), 12);                      // the pivot bolt, its head on top
   rod(g, dark, 0.0021, v(0.006, 0.009, 0.04), v(0.006, 0.0095, 0.04), 6);
+  }
   // The blade: a bowed strip, wider at its root, out over the grip and ending in a ball.
   const len = part.pull === 'long' ? 0.085 : 0.11, pts = [];
   // One smooth forged piece: its outline seen from above, swept down a little along its length.
@@ -1435,6 +1461,7 @@ export function lever(part, M) {
   put(g, bg, c);
   ball(g, c, 0.0058, [pts[N].x, pts[N].y, pts[N].z]);
   }
+  if (spec) return bake(g);
   if (part.hose) {                                                                               // master cylinder and reservoir
     put(g, new THREE.CylinderGeometry(0.0075, 0.0075, 0.038, 12), c, [-0.012, 0.012, 0.022], [0, 0, Math.PI / 2]);
     put(g, new THREE.ExtrudeGeometry(new THREE.Shape(softened([[-0.024, 0.008], [0.009, 0.008], [0.009, 0.028], [-0.024, 0.028]].map(p => new THREE.Vector2(...p)), 0.006)), { depth: 0.008, bevelEnabled: true, bevelThickness: 0.001, bevelSize: 0.001, bevelSegments: 2 }).rotateX(Math.PI / 2), c, [0, 0.0275, 0]);
@@ -1554,7 +1581,8 @@ export function shifter(part, M) {
       const a = k / 8 * Math.PI * 2;
       box(g, M(own?.ribs?.[k % own.ribs.length] ?? part.accent ?? 0x3a3a3e), [0.045, 0.004, 0.004], [0.037, Math.cos(a) * 0.02, Math.sin(a) * 0.02], [a, 0, 0]);
     }
-  } else {
+  } else if (triggerSpec(part)) drawTrigger(g, triggerSpec(part), { M, part, c });
+  else {
     hoopX(g, c, 0.0125, 0.0035);
     if (type === 'thumb' && own?.thumb) own.thumb(g, { M, part, c });
     else if (type === 'thumb' && st.thumb === 'suntour') {     // SunTour: a round ratchet dome, a lever with a black tip
@@ -1601,7 +1629,8 @@ export function shifter(part, M) {
 
 // A flat-bar grip from x = 0 to x = len, radius r.
 export function grip(part, M, len = 0.13, r = 0.016) {
-  const g = new THREE.Group(), c = M(part.color ?? RUBBER), style = GRIP[pid(part)] ?? 'plain';
+  const g = new THREE.Group(), c = M(part.color ?? RUBBER), style = GRIP[pid(part)] ?? 'plain', own = gripLook(part);
+  if (own) { touchGrip(g, own, part, M, len, r); return bake(g); }
   const N = 14, plug = [[len, r * 0.72], [len - 0.0012, r * 0.66], [len - 0.0012, 0]];          // the end: a rolled lip round a sunk plug
   const solid = (prof, end = len) => turned(g, c, [[0, 0.0112], ...prof, [end - 0.0016, r], [end - 0.0004, r * 0.92], ...plug], [0, 0, 0], N);
   const body = (rr, from = 0, to = len) => discX(g, c, rr, to - from, (from + to) / 2, 0, 0, N);
@@ -1825,8 +1854,8 @@ function centerpull(g, part, { c, dark, steel, wire, bright, M }, { face, cable,
 
 // ---- saddle ----
 // The saddle's top view, nose at +z.
-function outline(w) {
-  const s = new THREE.Shape(), right = [[0.022, 0.13], [0.026, 0.08], [0.034, 0.02], [w * 0.36, -0.03], [w * 0.48, -0.075], [w * 0.46, -0.105], [w * 0.25, -0.123]];
+function outline(w, n = 1) {                      // n: how broad the nose is, beside the usual
+  const s = new THREE.Shape(), right = [[0.022 * n, 0.13], [0.026 * n, 0.08], [0.034 * n, 0.02], [w * 0.36, -0.03], [w * 0.48, -0.075], [w * 0.46, -0.105], [w * 0.25, -0.123]];
   s.moveTo(0, 0.148);
   s.splineThru([...right.map(([x, y]) => new THREE.Vector2(x, y)), new THREE.Vector2(0, -0.127)]);
   s.splineThru([...right.reverse().map(([x, y]) => new THREE.Vector2(-x, y)), new THREE.Vector2(0, 0.148)]);
@@ -1835,9 +1864,9 @@ function outline(w) {
 
 // Origin at the top of the saddle, where the rider sits; nose towards +z.
 export function saddle(part, M) {
-  const g = new THREE.Group(), w = part.w ?? 0.15, look = part.look ?? SADDLE[pid(part)] ?? { shape: 'padded', kick: 0.2 };
+  const g = new THREE.Group(), w = part.w ?? 0.15, touch = saddleLook(part), look = touch ?? part.look ?? SADDLE[pid(part)] ?? { shape: 'padded', kick: 0.2 };
   const top = M(part.color ?? BLACK), steel = M(STEEL), frame = M(look.shape === 'cambium' ? SILVER : 0x2a2a2e);
-  const sh = outline(w);
+  const sh = outline(w, look.nose);
   if (look.slot) {
     const slot = new THREE.Path();
     slot.absarc(0, 0.07, 0.007, 0, Math.PI, false);
@@ -1845,7 +1874,9 @@ export function saddle(part, M) {
     slot.closePath();
     sh.holes.push(slot);
   }
-  const leather = look.shape !== 'padded', kick = look.kick ?? 0;
+  const leather = look.shape !== 'padded', kick = look.kick ?? 0, deep = look.deep ?? 1, scoop = look.scoop ?? 0;
+  // A channel pressed down the middle of a padded one: `relief` metres deep, from the tail to where the nose starts.
+  const dent = (x, z) => look.relief ? look.relief * Math.exp(-((x / 0.0085) ** 2)) * Math.min(1, Math.max(0, (z + 0.127) / 0.03)) * Math.min(1, Math.max(0, (0.095 - z) / 0.05)) : 0;
   // A leather top is one hide stretched from the cantle plate to the nose: a shallow sag along the middle, the back a little proud, and
   // sides that turn down in one curve into a skirt, deepest beside the thighs (Brooks' B17 side on). Lofted from the outline: at each
   // place along it, a section from one skirt's hem over the top to the other's, with the hide's own thickness.
@@ -1854,20 +1885,21 @@ export function saddle(part, M) {
     for (let i = 1; i < hide.length; i++) { const p = hide[i - 1], q = hide[i]; if ((p.y - z) * (q.y - z) <= 0 && p.y !== q.y) m = Math.max(m, p.x + (q.x - p.x) * (z - p.y) / (q.y - p.y)); }
     return m;
   };
-  const sag = z => leather ? stretch(z) : (z < -0.03 ? (0.03 + z) ** 2 * kick * 9.5 : 0) - (z > 0.05 ? (z - 0.05) ** 2 * 0.95 : 0);      // a padded one's tail kicks up and its nose dips
+  const sag = z => leather ? stretch(z) : (z < -0.03 ? (0.03 + z) ** 2 * kick * 9.5 : 0) - (z > 0.05 ? (z - 0.05) ** 2 * 0.95 : 0) - scoop * Math.max(0, 1 - ((z - 0.01) / 0.095) ** 2) ** 2;      // a padded one's tail kicks up and its nose dips
   const stretch = z => { const t = (z + 0.127) / 0.275; return -0.009 * Math.sin(Math.PI * Math.min(1, t * 1.05)) - 0.012 * Math.max(0, t - 0.86) / 0.14; };
-  const hem = z => { if (!leather) return (look.thin ? 0.019 : 0.0235) - 0.004 * Math.max(0, z) / 0.14; const t = (z + 0.127) / 0.275; return 0.018 + 0.018 * Math.sin(Math.PI * Math.min(1, Math.max(0, (t - 0.12) / 0.86))) ** 0.8; };
+  const hem = z => { if (!leather) return (look.thin ? 0.019 : 0.0235) * deep - 0.004 * Math.max(0, z) / 0.14; const t = (z + 0.127) / 0.275; const full = 0.018 + 0.018 * deep * Math.sin(Math.PI * Math.min(1, Math.max(0, (t - 0.12) / 0.86))) ** 0.8;
+    return look.cut ? full - look.cut * Math.max(0, Math.sin(Math.PI * Math.min(1, Math.max(0, (t - 0.3) / 0.56)))) ** 1.4 : full; };     // cut: how much of the skirt is trimmed away by the thighs (m)
   // How high the hide is at a point, for the rivets that sit on it.
   const onHide = (x, z) => sag(z) - (1 - Math.cos(Math.asin(Math.min(0.98, Math.abs(x) / wide(z))))) * Math.min(0.011, wide(z) * 0.45);
   {
-    const NZ = FINE || leather ? 22 : 12, NU = FINE || leather ? 16 : 10, tuck = leather ? 0.1 : 0.17, puff = leather ? 0.45 : 0.6, crown = leather ? 0.011 : 0.0135, ring = 2 * (NU + 1), pos = [], idx = [];
+    const NZ = FINE || leather ? 22 : 12, NU = FINE && look.relief ? 26 : FINE || leather ? 16 : 10, tuck = leather ? 0.1 : 0.17, puff = leather ? 0.45 : 0.6, crown = leather ? 0.011 : 0.0135, ring = 2 * (NU + 1), pos = [], idx = [];
     for (let i = 0; i <= NZ; i++) {
       const e = 0.5 - 0.5 * Math.cos(Math.PI * i / NZ), z = -0.1265 + 0.274 * e, w2 = i === 0 ? w * 0.2 : i === NZ ? 0.006 : wide(z), h0 = hem(z);
       const near = Math.min(1, Math.max(0, 1 - Math.min(z + 0.1265, 0.1475 - z) / 0.016)), roll = leather ? 0 : 1 - Math.sqrt(1 - near * near);     // a padded one's foam rolls over at the tail and nose, down to the shell
       const y0 = sag(z) - roll * h0 * 0.5, h = leather ? h0 * (i === 0 || i === NZ ? 0.75 : 1) : h0 * (1 - roll * 0.8);
       for (const inner of [0, 1]) for (let j = 0; j <= NU; j++) {
         const u = (j / NU * 2 - 1) * (inner ? -1 : 1), a = Math.abs(u), over = Math.min(1, a / 0.62), down = Math.max(0, (a - 0.62) / 0.38);   // over the top, then down the skirt
-        const bend = Math.sin(over * Math.PI / 2), x = w2 * (bend - tuck * down * down), y = y0 - (1 - Math.cos(over * Math.PI / 2)) * Math.min(crown, w2 * puff) - down * h * (leather ? 1 : 0.62);
+        const bend = Math.sin(over * Math.PI / 2), x = w2 * (bend - tuck * down * down), y = y0 - (1 - Math.cos(over * Math.PI / 2)) * Math.min(crown, w2 * puff) - down * h * (leather ? 1 : 0.62) - dent(x, z);
         pos.push(Math.sign(u) * Math.max(0, x - inner * 0.0035), y - inner * 0.0035 * (1 - down), z);
       }
     }
@@ -1887,14 +1919,22 @@ export function saddle(part, M) {
   }
   const lift = z => sag(z);
   houseOf(part)?.saddle?.(g, { M, part, onHide, wide });
+  if (look.laced && FINE) for (let i = 0; i < 5; i++) {          // the skirts drawn in under the frame with a cord
+    const z = -0.03 + i * 0.022, side = (e, q) => v(e * wide(q) * 0.9, sag(q) - Math.min(0.011, wide(q) * 0.45) - hem(q) + 0.004, q);
+    put(g, new THREE.TubeGeometry(new THREE.LineCurve3(side(-1, z), side(1, z + 0.011)), 1, 0.0011, 5), M(look.laced)); for (const [e, q] of [[-1, z], [1, z + 0.011]]) ball(g, M(COPPER), 0.0022, side(e * 1.105, q).toArray(), 6);
+  }
+  if (touch) touchSaddle(g, touch, { M, part, wide, skin: (x, z) => {                // the cover as lofted above, rolled ends and all
+    const near = leather ? 0 : Math.min(1, Math.max(0, 1 - Math.min(z + 0.1265, 0.1475 - z) / 0.016)), w2 = wide(z);
+    return sag(z) - (1 - Math.sqrt(1 - near * near)) * hem(z) * 0.5 - (1 - Math.sqrt(1 - Math.min(0.98, Math.abs(x) / w2) ** 2)) * Math.min(leather ? 0.011 : 0.0135, w2 * (leather ? 0.45 : 0.6)) - dent(x, z);
+  } });
   if (!leather) {                          // the nylon shell under the cover, showing as a dark lip round the edge
-    const shell = new THREE.ExtrudeGeometry(outline(w * 0.96), { depth: 0.003, bevelEnabled: false, curveSegments: 6 });
+    const shell = new THREE.ExtrudeGeometry(outline(w * 0.96, look.nose), { depth: 0.003, bevelEnabled: false, curveSegments: 6 });
     shell.rotateX(Math.PI / 2);
     shell.scale(1, 1, 0.97);
     const q = shell.attributes.position;
-    for (let i = 0; i < q.count; i++) q.setY(i, q.getY(i) - (look.thin ? 0.0225 : 0.0265) + lift(q.getZ(i)));
+    for (let i = 0; i < q.count; i++) q.setY(i, q.getY(i) - (look.thin ? 0.0225 : 0.0265) - (deep - 1) * 0.013 + lift(q.getZ(i)));
     put(g, shell, M(0x2a2a2e));
-    if ((look.kick ?? 0) >= 0.3) for (const x of [-1, 1]) {   // WTB's scuff patches on the rear corners
+    if (!touch && (look.kick ?? 0) >= 0.3) for (const x of [-1, 1]) {   // WTB's scuff patches on the rear corners
       const z = -0.095, o = box(g, M(0x4a4c50), [0.004, 0.011, 0.026], [x * (wide(z) - 0.0015), -0.016 + lift(z), z]);
       o.rotation.set(0.25, -x * 0.45, x * 0.12);
     }
@@ -1913,9 +1953,9 @@ export function saddle(part, M) {
     box(g, frame, [w * 0.5, 0.004, 0.012], [0, -0.022, -0.115]);               // the frame's back bridge under it
     put(g, new THREE.CylinderGeometry(0.004, 0.004, 0.03, 6), steel, [0, -0.026, 0.12], [Math.PI / 2, 0, 0]);   // nose tension bolt
     if (look.rivets) {
-      const rm = M(look.rivets === 'steel' ? 0xd8dbe0 : COPPER), r = look.rivets === 'big' ? 0.0055 : 0.0032;
-      for (let k = -2; k <= 2; k++) { const x = k * w * 0.14, z = -0.117 + k * k * 0.0022; ball(g, rm, r, [x, onHide(x, z) + 0.0005, z], 6); };
-      for (const x of [-1, 1]) ball(g, rm, r, [x * 0.009, onHide(0.009, 0.138), 0.138], 6);
+      const flat = look.rivets === 'flat', rm = M(flat || look.rivets === 'steel' ? 0xd8dbe0 : COPPER), r = flat ? 0.0062 : look.rivets === 'big' ? 0.0055 : 0.0032;
+      for (let k = -2; k <= 2; k++) { const x = k * w * 0.14, z = -0.117 + k * k * 0.0022; const o = ball(g, rm, r, [x, onHide(x, z) + 0.0005, z], FINE ? 12 : 6); if (flat) o.scale.y *= 0.3; };
+      for (const x of [-1, 1]) ball(g, rm, flat ? 0.0036 : r, [x * 0.009, onHide(0.009, 0.138), 0.138], 6);
       if (look.rivets === 'big') for (const x of [-1, 1]) ball(g, rm, r, [x * w * 0.4, onHide(w * 0.4, -0.07), -0.07], 6);
     }
     if (look.springs) for (const x of [-1, 1]) {                                 // coil springs at the back
@@ -2154,36 +2194,57 @@ export function dropout(g, m, at, chain, seat, style, hanger) {
 // ---- disc brakes ----
 export const ROTOR_X = 0.034;     // the rotor's plane, left of the hub's centre (+x), front and rear
 
-// A rotor: origin on the hub axle, in the plane x = 0. part.size is its diameter in mm; style 'wave' has a
-// scalloped edge, 'round' curved arms, 'spoked' straight ones; mount '6-bolt' or 'centerlock'.
+// A rotor: origin on the hub axle, in the plane x = 0. part.size is its diameter in mm; mount '6-bolt' or 'centerlock'. A look of its own comes from rotorlooks.js, whose words these are;
+// without one, style 'wave' has a scalloped edge, 'round' curved arms, 'spoked' straight ones. part.color is the steel, or on a two piece one its alloy middle.
 export function rotor(part, M) {
-  const g = new THREE.Group(), c = M(part.color ?? 0xb9bcc2), dark = M(BLACK), steel = M(STEEL);
-  const R = (part.size ?? 160) / 2000, band = 0.016, r1 = 0.027, arms = 6, style = part.style ?? 'round';
-  const sh = new THREE.Shape(), N = 96;
-  for (let i = 0; i <= N; i++) {
-    const a = i / N * Math.PI * 2, r = style === 'wave' ? R - 0.0018 + 0.0018 * Math.cos(a * 18) : R;
-    if (i === 0) sh.moveTo(Math.cos(a) * r, Math.sin(a) * r); else sh.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+  const g = new THREE.Group(), dark = M(BLACK), steel = M(STEEL), style = part.style ?? 'round';
+  const d = houseOf(part)?.disc ?? { edge: style === 'wave' ? { n: 18, d: 3.6 } : null, arms: { n: 6, w: style === 'spoked' ? [7, 14] : [9, 20], sweep: style === 'spoked' ? 0 : 0.2 }, track: [{ n: 24, r: 1.7 }] };
+  const R = (part.size ?? 160) / 2000, band = (d.band ?? 16) / 1000, r1 = 0.027, r2 = R - band, k0 = d.carrier, thick = (d.thick ?? 1.8) / 1000, lone = k0 && !d.arms;
+  const c = M(k0 ? 0xcfd2d7 : part.color ?? 0xcfd2d7), vec = pts => pts.map(p => new THREE.Vector2(...p));
+  const plate = (pts, holes, t, m, x = 0) => {
+    const sh = new THREE.Shape(vec(pts)); for (const h of holes) sh.holes.push(new THREE.Path(vec(h)));
+    const geo = new THREE.ExtrudeGeometry(sh, { depth: t, bevelEnabled: false }); geo.translate(0, 0, x - t / 2); geo.rotateY(Math.PI / 2); put(g, geo, m);
+  };
+  const ringOf = (r, n = 24) => edgeOf(null, r, n), bore = part.mount === 'centerlock' ? 0.0155 : 0.0172;
+  const track = FINE ? cutsOf(d.track, R, band) : [];
+  if (d.drilled && FINE) for (let k = 0; k < 6; k++) for (const [t, r] of [[0.16, 2.6], [0.5, 2.1], [0.8, 1.6]]) track.push(edgeOf(null, r / 1000, 8).map(([x, y]) => { const a = k / 6 * Math.PI * 2, q = r1 + (r2 - r1) * t; return [Math.cos(a) * q + x, Math.sin(a) * q + y]; }));
+  // The steel: its outline, then either the whole wheel with windows between its arms, or a ring with ears for the rivets.
+  const rn = k0?.n, rr = (k0?.reach ?? R * 1000 - band * 1000 - 1.6) / 1000, ear = 0.0042, N = FINE ? 144 : 48, outer = edgeOf(d.edge, R, N);
+  if (lone) {
+    const inside = edgeOf(d.inner, r2, N, -1).map(([x, y]) => { const a = Math.atan2(y, x), r = Math.hypot(x, y), s = Math.PI * 2 / rn, off = Math.abs(((a % s) + s * 1.5) % s - s / 2) * rr, dip = off < 0.009 ? ear * (0.5 + 0.5 * Math.cos(off / 0.009 * Math.PI)) : 0, q = Math.min(r, r2 - dip); return [x / r * q, y / r * q]; });
+    plate(outer, [inside, ...track], thick, c);
+  } else plate(outer, [ringOf(k0 ? 0.0225 : bore), ...(d.flake ? flakeOf({ r1, r2 }) : windows(d.arms, k0 ? r1 + 0.006 : r1, r2)), ...track], thick, c);
+  if (d.paint && FINE) {                         // a stripe along each arm
+    const a = d.arms, mm = [a.w[0] * 0.5, a.w[1] * 0.5], line = (k, s, t) => { const r = r1 + (r2 - r1) * t, q = k / a.n * Math.PI * 2 + a.sweep * t ** (a.pow ?? 1) + s * (mm[0] + (mm[1] - mm[0]) * t) / 2000 / r; return [Math.cos(q) * r, Math.sin(q) * r]; };
+    for (let k = 0; k < a.n; k++) plate([...[0.14, 0.4, 0.65, 0.9].map(t => line(k, 1, t)), ...[0.98, 0.74, 0.48, 0.22].map(t => line(k, -1, t))], [], thick + 0.0004, M(part.accent ?? d.paint));
   }
-  const hole = (x, y, r) => { const p = new THREE.Path(); p.absarc(x, y, r, 0, Math.PI * 2, true); sh.holes.push(p); };
-  hole(0, 0, 0.0125);
-  const vents = FINE && houseOf(part)?.vents?.({ r1, r2: R - band });              // a maker's own cuts
-  if (vents) for (const h of vents) sh.holes.push(new THREE.Path(h.map(p => new THREE.Vector2(...p))));
-  // Windows between the arms; curved arms sweep round as they go out.
-  const twist = style === 'spoked' ? 0 : 0.5, half = style === 'spoked' ? 0.12 : 0.17, r2 = R - band;
-  if (!vents) for (let k = 0; k < arms; k++) {
-    const a0 = k / arms * Math.PI * 2, p = new THREE.Path(), at = (r, a) => [Math.cos(a) * r, Math.sin(a) * r], tw = r => twist * (r - r1) / (r2 - r1);
-    const span = Math.PI * 2 / arms - 2 * half;
-    p.moveTo(...at(r1, a0 + half));
-    for (let i = 1; i <= 4; i++) { const r = r1 + (r2 - r1) * i / 4; p.lineTo(...at(r, a0 + half + tw(r) * 0.4)); }
-    for (let i = 0; i <= 6; i++) p.lineTo(...at(r2, a0 + half + tw(r2) * 0.4 + span * i / 6));
-    for (let i = 3; i >= 0; i--) { const r = r1 + (r2 - r1) * i / 4; p.lineTo(...at(r, a0 + half + span + tw(r) * 0.4)); }
-    sh.holes.push(p);
+  if (k0) {                                      // the alloy middle: arms out to the ears, or a round plate, a rivet at each
+    const m = M(part.accent ?? k0.color ?? part.color), hub = (k0.hub ?? 27) / 1000, tip = 0.0046, at = (a, r) => [Math.cos(a) * r, Math.sin(a) * r], holes = [ringOf(bore)], line = [];
+    const arm = (k, s, t, wide) => { const r = hub + (rr - hub) * t; return at(k / rn * Math.PI * 2 - (k0.sweep ?? 0) * (1 - t) ** (k0.pow ?? 1) + s * wide / 2000 / r, r); };
+    if (k0.plate) {
+      const e = rr - 0.0052, n = k0.teeth;
+      if (n) for (let i = 0; i < n * 4; i++) line.push(at((i + (k0.square ? 0 : i % 4 === 1 ? 0.8 : 0)) / (n * 4) * Math.PI * 2, i % 4 < 2 ? e : e - 0.0032)); else line.push(...ringOf(e, FINE ? 60 : 24));
+      if (k0.comb && FINE) holes.push(...combOf(r1, e)); else if (k0.spokes) holes.push(...windows(k0.spokes, r1 + 0.001, e - (n ? 0.008 : 0.005)));
+      for (let k = 0; k < rn; k++) { const a = k / rn * Math.PI * 2, [x, y] = at(a, rr - 0.003); plate(Array.from({ length: 12 }, (_, i) => { const q = i / 12 * Math.PI * 2, u = Math.cos(q) * 0.007, w = Math.sin(q) * k0.w[1] / 2000; return [x + Math.cos(a) * u - Math.sin(a) * w, y + Math.sin(a) * u + Math.cos(a) * w]; }), [], 0.0026, m); }
+    } else {
+      const T = FINE ? [0, 0.2, 0.4, 0.6, 0.8, 1] : [0, 0.5, 1], w = t => k0.w[0] + (k0.w[1] - k0.w[0]) * t;
+      for (let k = 0; k < rn; k++) {
+        line.push(...T.map(t => arm(k, -1, t, w(t))));
+        const a = k / rn * Math.PI * 2, [x, y] = at(a, rr), h = w(1) / 2000;
+        for (const q of FINE ? [-0.9, -0.3, 0.3, 0.9] : [0]) line.push([x + Math.cos(a) * Math.cos(q) * tip - Math.sin(a) * Math.sin(q) * h, y + Math.sin(a) * Math.cos(q) * tip + Math.cos(a) * Math.sin(q) * h]);
+        line.push(...[...T].reverse().map(t => arm(k, 1, t, w(t))));
+        const p = arm(k, 1, 0, w(0)), q = arm(k + 1, -1, 0, w(0)), a0 = Math.atan2(p[1], p[0]); let a1 = Math.atan2(q[1], q[0]); while (a1 < a0 - 0.5) a1 += Math.PI * 2;
+        if (k0.round !== 0 && a1 - a0 > 0.08) line.push(at((a0 + a1) / 2, hub - Math.min(0.0012, (a1 - a0) * 0.003)));
+        if (k0.slot && FINE) { const S = [0.12, 0.35, 0.58, 0.74], z = t => 2 * k0.slot * (0.7 + 0.3 * (1 - t)); holes.push([...S.map(t => arm(k, 1, t, z(t))), arm(k, 0, 0.79, 0), ...[...S].reverse().map(t => arm(k, -1, t, z(t))), arm(k, 0, 0.07, 0)]); }
+      }
+    }
+    plate(line, holes, 0.003, m);
+    if (d.fins) for (let k = 0; k < rn; k++) {   // cooling wings: deep in the middle, nothing at the rivets
+      const s = Math.PI * 2 / rn, a = (k + 0.09) * s, b = s * 0.82, top = r2 - (d.inner?.d ?? 0) / 1000 + 0.0006, n = FINE ? 8 : 4;
+      plate([...Array.from({ length: n + 1 }, (_, i) => at(a + b * i / n, top)), ...Array.from({ length: n - 1 }, (_, i) => { const t = 1 - (i + 1) / n; return at(a + b * t, top - d.fins.d / 1000 * Math.sin(t * Math.PI) ** 0.6 * (0.7 + 0.5 * t)); })], [], 0.0011, M(d.fins.color));
+    }
+    for (let k = 0; k < rn; k++) { const [y, z] = at(-k / rn * Math.PI * 2 + (k0.reach ? 0 : 0), rr); discX(g, steel, 0.0028, 0.0044, 0, z, -y, 10); if (FINE) discX(g, dark, 0.0012, 0.0048, 0, z, -y, 6); }
   }
-  for (let k = 0; k < 24; k++) { const a = (k + 0.5) / 24 * Math.PI * 2; hole(Math.cos(a) * (R - band * 0.45), Math.sin(a) * (R - band * 0.45), 0.0017); }   // drilled braking band
-  const geo = new THREE.ExtrudeGeometry(sh, { depth: 0.0018, bevelEnabled: false, curveSegments: 4 });
-  geo.translate(0, 0, -0.0009);
-  geo.rotateY(Math.PI / 2);
-  put(g, geo, c);
   if (part.mount === 'centerlock') {            // a lockring with notches round it
     hoopX(g, dark, 0.0175, 0.0035, [0.003, 0, 0], 16);
     for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; box(g, dark, [0.005, 0.003, 0.003], [0.003, Math.cos(a) * 0.021, Math.sin(a) * 0.021], [a, 0, 0]); }
@@ -2207,7 +2268,7 @@ export function discCaliper(part, M, { R = 0.08, dir = v(0, 0.5, -0.87), cap = n
   const y = R - 0.007, low = part.caliper === 'flat';
   const ends = (stop, into) => { if (out) { out.stop = stop.applyEuler(k.rotation); out.into = into.applyEuler(k.rotation).normalize(); } };
   // Two forged halves bolted together over the rotor: long, waisted, swelling round the pistons.
-  const half = [[-0.027, -0.005], [-0.021, -0.0125], [-0.008, -0.0135], [0.008, -0.0135], [0.021, -0.0125], [0.027, -0.005], [0.0265, 0.008], [0.019, 0.0135], [0.007, 0.0125], [-0.007, 0.0125], [-0.019, 0.0135], [-0.0265, 0.008]];
+  const ownK = houseOf(part), half = ownK?.calHalf?.map(q => q.map(e => e / 1000)) ?? [[-0.027, -0.005], [-0.021, -0.0125], [-0.008, -0.0135], [0.008, -0.0135], [0.021, -0.0125], [0.027, -0.005], [0.0265, 0.008], [0.019, 0.0135], [0.007, 0.0125], [-0.007, 0.0125], [-0.019, 0.0135], [-0.0265, 0.008]];
   for (const e of [-1, 1]) {
     const geo = new THREE.ExtrudeGeometry(new THREE.Shape(softened(half.map(p => new THREE.Vector2(...p)), 0.004)), { depth: 0.0085, bevelEnabled: true, bevelThickness: 0.0017, bevelSize: 0.0017, bevelOffset: -0.0012, bevelSegments: FINE ? 3 : 1 });
     geo.translate(0, 0, -0.00425); geo.rotateY(-Math.PI / 2);
@@ -2221,9 +2282,10 @@ export function discCaliper(part, M, { R = 0.08, dir = v(0, 0.5, -0.87), cap = n
   }
   rod(k, steel, 0.0014, v(-0.013, y + 0.0165, 0), v(0.014, y + 0.0165, 0), 6);                   // the pin that holds them
   for (const z of [-0.013, 0.013]) discX(k, steel, 0.0025, 0.03, 0, y + 0.007, z, 6);   // the bolts that hold the halves
-  houseOf(part)?.caliper?.(k, { M, part, y });
+  ownK?.caliper?.(k, { M, part, y });
   if (part.hydraulic) {
-    for (const z of [-0.012, 0.012]) { discX(k, c, 0.0085, 0.004, 0.015, y - 0.002, z, 14); discX(k, dark, 0.0038, 0.0008, 0.0172, y - 0.002, z, 6); }   // piston caps
+    if (!ownK?.calHalf) for (const z of [-0.012, 0.012]) { discX(k, c, 0.0085, 0.004, 0.015, y - 0.002, z, 14); discX(k, dark, 0.0038, 0.0008, 0.0172, y - 0.002, z, 6); }   // piston caps
+    else for (const z of part.pistons === 4 ? [-0.02, -0.0125, 0.0125, 0.02] : [-0.0155, 0.0155]) { discX(k, c, part.pistons === 4 ? 0.0048 : 0.0058, 0.0032, 0.0148, y - 0.0045, z, 12); discX(k, dark, 0.0022, 0.0008, 0.0166, y - 0.0045, z, 6); }   // smaller ones, out at the ends, on a caliper with a face of its own
     discX(k, steel, 0.0035, 0.008, 0.006, y + 0.02, 0.016, 6);                              // hose fitting and bleed nipple
     discX(k, steel, 0.0022, 0.006, 0.006, y + 0.02, -0.016, 6);
     if (below) { rod(k, steel, 0.0032, v(0.006, y + 0.02, 0.016), v(0.006, y + 0.029, 0.027), 8); ends(v(0.006, y + 0.029, 0.027), v(0, -0.63, -0.77)); }
@@ -2279,7 +2341,32 @@ const block = (x, y, z, top = 0.76) => {
   geo.computeVertexNormals();
   return geo;
 };
-export function tread(tyre, R, w, m) {
+const paler = (c, k = c === RUBBER ? 1.22 : 1.06, up = c === RUBBER ? 15 : 5) => [16, 8, 0].reduce((o, b) => o | Math.min(255, Math.round((c >> b & 255) * k + up)) << b, 0);
+// A made-up maker's own pattern (treads.js), as one InstancedMesh: unit knobs stretched to each one's size. Slicks have theirs only where a bike is looked at closely.
+// They are a shade lighter than the casing between them, as knobs worn a little are, or black on black shows nothing.
+function molded(p, k, R, w, m) {
+  const fat = w > 0.07, tall = k >= 0.45, c = w / 2, h = (k < 0.2 ? 0.0022 : 0.0034 + 0.006 * k) * (tall ? p.tall ?? 1 : 1), out = k < 0.2 ? 0.0006 : 0.0018 + 0.0028 * k, gap = 1.16;
+  const cells = Math.round(p.cells * (tall ? 1.12 - 0.12 * k : 1.12) * (R / 0.335)), pitch = Math.PI * 2 * R / cells;
+  const knobs = p.knobs.filter(q => !q[5] || q[5] === (tall ? 'tall' : 'low')), list = knobs.flatMap(q => [[1, q], [-1, q]]);
+  const n = p.shape === 'hex' ? 6 : FINE ? 10 : 5, geo = p.shape ? new THREE.CylinderGeometry(0.4, 0.5, 1, n) : block(1, 1, 1, 0.8), o = new THREE.Object3D(), Y = new THREE.Vector3(0, 1, 0), yaw = new THREE.Quaternion();
+  const under = p.shape ? [n * 9, n * 12] : [18, 24], all = [...geo.index.array];                      // the face against the casing is never seen: a few thousand triangles a bike
+  geo.clearGroups(); geo.setIndex(all.filter((_, i) => i < under[0] || i >= under[1]));
+  const mesh = new THREE.InstancedMesh(geo, m, cells * list.length);
+  let i = 0;
+  for (const [sd, [x, t, kw, l, turn = 0]] of list) for (let j = 0; j < cells; j++) {
+    const a = (j + t + (sd < 0 ? p.step : 0)) / cells * Math.PI * 2, d = c + out - h / 2, r = R - c + Math.cos(x) * d;
+    o.position.set(sd * Math.sin(x) * d, Math.cos(a) * r, Math.sin(a) * r);
+    o.rotation.set(a, 0, -sd * x);
+    if (turn) o.quaternion.multiply(yaw.setFromAxisAngle(Y, sd * turn));
+    o.scale.set(w * kw * gap * (fat ? 0.88 : 1), h, pitch * l * gap);
+    o.updateMatrix();
+    mesh.setMatrixAt(i++, o.matrix);
+  }
+  mesh.castShadow = true;
+  return mesh;
+}
+export function tread(tyre, R, w, m, M = null) {
+  if (PATTERNS[tyre.by]) return (tyre.knob ?? 0) < 0.2 && !FINE || !tyre.knob && !PATTERNS[tyre.by].file ? null : molded(PATTERNS[tyre.by], tyre.knob ?? 0, R, w, M ? M(paler(tyre.tread ?? RUBBER)) : m);
   const k = tyre.knob ?? 0, o = new THREE.Object3D(), rows = [], fat = w > 0.07, { turn = 0, small = false } = TREAD[tyre.base ?? tyre.id] ?? {}, Y = new THREE.Vector3(0, 1, 0), yaw = new THREE.Quaternion();
   let geo, N, out = 0.003;
   // Each row: how far round the casing from the middle of the tread (radians), how far round the wheel it is staggered. Every
@@ -2325,7 +2412,7 @@ export function tyre(part, M, { R = 0.335, w = (Object.values(part.fit ?? {})[0]
   const wall = wallOf(part);
   if (wall != null) ring(R - w - 0.007, wall, 1.07);
   if (part.stripe != null) put(g, new THREE.LatheGeometry(stripeLine(R - w, w), 72), M(part.stripe), [0, 0, 0], [0, 0, Math.PI / 2]);
-  const knobs = tread(part, R, w * 2, rubber);
+  const knobs = tread(part, R, w * 2, rubber, M);
   if (knobs) g.add(knobs);
   for (const m of tyreLabels(part, R, w)) g.add(m);
   return g;
@@ -2336,7 +2423,7 @@ export function tyre(part, M, { R = 0.335, w = (Object.values(part.fit ?? {})[0]
 // them on the sidewall between the tread's shoulder and the bead, dark on a tan wall and light on a black one.
 const LABELS = new Map();
 // Coloured sidewalls: tan (gumwall) and grey (Vittoria's anthracite). Black walls are the tread's rubber.
-export const WALLS = { tan: 0xb98a55, grey: 0x5c5f63 };
+export const WALLS = { tan: 0xb98a55, grey: 0x5c5f63, cream: 0xe6dcc2 };
 // The colour of a tyre's walls where they are not its tread's rubber: a black wall under a coloured tread is drawn too.
 export const wallOf = tyre => WALLS[tyre.wall] ?? (tyre.tread != null ? RUBBER : null);
 // A tread's middle in another colour (`stripe`): a band just over the casing (radius w round a circle of radius c), as a lathe's points.
@@ -2357,7 +2444,7 @@ function wordsTexture(text, ink) {
   return { tex, aspect: tex.userData.aspect };
 }
 export function tyreLabels(part, R, w) {
-  const walled = !!WALLS[part.wall], c0 = R - w - (walled ? 0.007 : 0), sx = walled ? 1.07 : 1, plain = part.wall === 'tan' ? '#2a2420' : '#d9d9d4';
+  const walled = !!WALLS[part.wall], c0 = R - w - (walled ? 0.007 : 0), sx = walled ? 1.07 : 1, plain = part.wall === 'tan' || part.wall === 'cream' ? '#2a2420' : '#d9d9d4';
   const out = [];
   const label = (text, at, ink = plain) => {
     const { tex, aspect } = wordsTexture(text, ink);
@@ -2511,7 +2598,7 @@ export function stem(part, M, { top = v(0, 0, 0), clamp = v(0, 0.02, 0.1), axis 
   const bolt = (p, d, r = 0.0032) => { rod(g, steel, r, p, at(p, d, 0.003), 6); rod(g, dark, r * 0.5, at(p, d, 0.0028), at(p, d, 0.0032), 6); };
   if (part.kind === 'quill') {
     const { make = 'welded', bolts = 1, cap, hanger } = STEM[pid(part)] ?? {}, forged = make === 'forged', q = part.steerer === 1 ? 0.0111 : 0.0127;   // the quill's radius: 22.2 or 25.4 mm
-    const neck = at(clamp, out, -barR * 0.8), e = t => top.clone().lerp(neck, t), m = forged || make === 'tube' ? c : M(SILVER);
+    const neck = at(clamp, out, -barR * 0.8), e = t => top.clone().lerp(neck, t), m = forged || make === 'tube' || own?.neck ? c : M(SILVER);
     rod(g, m, q, at(head, axis, -0.01), at(top, axis, -0.012), 14);                                  // the quill, down into the steerer
     if (!headset) rod(g, steel, 0.017, head, at(head, axis, 0.012), 12);                            // headset locknut (the bike draws its own headset)
     const lid = d => { rod(g, dark, 0.0062, at(top, axis, d - 0.001), at(top, axis, d + 0.0004), 12); rod(g, steel, 0.0036, at(top, axis, d - 0.001), at(top, axis, d + 0.0008), 6); };   // the expander bolt in its recess
@@ -2560,7 +2647,7 @@ export function stem(part, M, { top = v(0, 0, 0), clamp = v(0, 0.02, 0.1), axis 
     }
   } else {
     const h = 0.04, big = part.clamp > 30;
-    if (!adapter) rod(g, steel, 0.0145, head, top.clone().addScaledVector(axis, h / 2 + 0.006), 12);              // the steerer, up through the stem
+    if (!adapter) rod(g, steel, 0.0145, head, top.clone().addScaledVector(axis, h / 2 + 0.005), 12);              // the steerer, up through the stem
     if (!headset) for (let k = 0; k < 2; k++) rod(g, dark, 0.017, head.clone().lerp(top, 0.3 + k * 0.3), head.clone().lerp(top, 0.3 + k * 0.3).addScaledVector(axis, 0.008), 12);   // spacers (the bike draws its own)
     rod(g, c, 0.019, top.clone().addScaledVector(axis, -h / 2), top.clone().addScaledVector(axis, h / 2), 14);   // the clamp round the steerer
     rod(g, dark, 0.016, top.clone().addScaledVector(axis, h / 2), top.clone().addScaledVector(axis, h / 2 + 0.006), 12);   // top cap
@@ -2614,7 +2701,8 @@ export function lamp(part, M) {
   const leds = (list, r, z) => { for (const [x, y] of list) round(glass, lens, [[z - 0.002, 0], [z - 0.002, r], [z, r * 0.8], [z + r * 0.35, 0]], x, y, 12); };
   const bend = (o, m, pts, w, t) => loft(o, m, pts.map(p => [p, w, t]), v(1, 0, 0), 7, 8);              // a flat strap along pts
   let front;
-  if (part.style === 'halogen') {            // Cateye's HL-500: a long moulded body, small at the back, opening to an oval lens
+  if (LAMPS[part.style]) front = LAMPS[part.style]({ g, glass, lens, c, steel, dark, round, mount, bend, M, part });
+  else if (part.style === 'halogen') {            // Cateye's HL-500: a long moulded body, small at the back, opening to an oval lens
     const y = 0.043;
     loft(g, c, [[v(0, y - 0.002, -0.052), 0.03, 0.03], [v(0, y - 0.002, -0.046), 0.038, 0.036], [v(0, y - 0.001, 0.0), 0.043, 0.039], [v(0, y, 0.034), 0.058, 0.046], [v(0, y, 0.052), 0.063, 0.05]], v(1, 0, 0), 3, 24, 0.03);
     loft(g, dark, [[v(0, y, 0.049), 0.066, 0.053], [v(0, y, 0.057), 0.066, 0.053]], v(1, 0, 0), 3, 24, 0.02);
