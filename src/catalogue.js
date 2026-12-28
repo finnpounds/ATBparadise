@@ -1621,7 +1621,7 @@ const COLOURWAYS = {
 // late, so nothing found in the woods moved.
 const ONE = name => name.replace(/ shifters$/, ' shifter');
 PARTS.frontShifter = [{ id: 'none', brand: '', name: 'No front shifter', front: 0, shift: 1, bar: 'any' },
-  ...PARTS.shifters.filter(p => p.front).map(({ speeds, pull, friction, ...p }) => ({ ...p, id: `${p.id}-front`, name: `${ONE(p.name)}, front`, pair: p.id, index: ['rapidfire', 'trigger'].includes(p.type), late: true }))];
+  ...PARTS.shifters.filter(p => p.front).map(({ speeds, pull, friction, ...p }) => ({ ...p, id: `${p.id}-front`, name: `${ONE(p.name)}, front`, pair: p.id, ...(p.base && { base: `${p.base}-front` }), index: ['rapidfire', 'trigger'].includes(p.type), late: true }))];
 for (const p of PARTS.shifters) if (p.front) p.name = `${ONE(p.name)}, rear`;
 // The front half of a pair of shifters ('none' where there isn't one), and the one a build that names none has: its rear
 // shifter's other half, where there is a front derailleur for it. Rigs, old saves and links from before the split read so.
