@@ -296,7 +296,7 @@ export function treadWays(ways) {
 }
 export function treadHikes(hikes) {
   if (!hikes.length) return;
-  footNames = new Map(); const dirt = NAMES.indexOf('dirt'), bare = new Set();
+  footNames ??= new Map(); const dirt = NAMES.indexOf('dirt'), bare = new Set();
   const round = (x, z, r, each) => { for (let cx = x - r; cx <= x + r; cx += 0.5) for (let cz = z - r; cz <= z + r; cz += 0.5) if (Math.hypot(cx - x, cz - z) <= r && inside(cx, cz)) each(cell(cx, cz)); };
   for (const h of hikes) for (const part of h.parts) for (let i = part.a; i < part.b; i++) {
     const [ax, az] = h.pts[i], [bx, bz] = h.pts[i + 1], n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.5);
@@ -4343,12 +4343,12 @@ export function addFills({ jumps = [], berms = [], skinnies = [], sprints = [], 
   const hides = (x, z) => sights.some(s => { const dx = x - s.x, dz = z - s.z, f = dx * Math.sin(s.a) + dz * Math.cos(s.a), c = Math.abs(dx * Math.cos(s.a) - dz * Math.sin(s.a)); return Math.hypot(dx, dz) < 2.5 || (f > 0 && f < 6 && c < 1.8); });
   for (const list of [BUSHES, PLANTS]) for (let i = list.length; i--;) if (hides(list[i][0], list[i][1])) list.splice(i, 1);
 }
-// ---- Lines carved in bare rock (swoops.js) ----
+// ---- Lines carved in bare rock (swoops.js), and the same cut in dirt (`surface`, ways.js) ----
 // Each line { name, pts: [[x, z]...] two metres apart, T: the height of each, from, to } is cut into the land: its tread level across at T,
 // and round every bend the rock outside it swept up to the top of the bank and eased back into the hill from there, so a bank reads as a
 // hollow in the slab and not a wall set on it; past the bank's shoulder it goes on up a little (SWEEP), so a bike that runs high is turned back. The bank you ride is a berm like any other (bermShape, bermLine). Nearer than 3 m to another
 // tread the ground stays that trail's own. `path: false` carves the bends of a trail that is there already. Laid last, with no dice.
-export const CARVED = [], CUTS = [];
+export const CARVED = [], CUTS = [];     // CUTS: the ones in rock, which show its layers
 // How it looks at a spot (main.js): [metres from the nearest carved line, how high the bank stands on that side there], or null.
 export function carvedAt(x, z) {
   let best = null;
@@ -4364,15 +4364,20 @@ const CARVE_IN = 2.2, WIDE = 1.5, SWEEP = 0.6, BENDY = 1 / 34, BENT = 0.42;   //
 // far the rock goes on up past them (times their height); what counts as a bend: its curve, and how far round in all (radians)
 const CREST = BANK_IN + (BANK_TOP - BANK_IN) * WIDE;               // metres outside the line where the bank stops rising
 export function carveRock(lines) {
-  const kind = NAMES.indexOf('rock'), clear = [], laid = [];
-  for (const { name, pts, T, path = true, half = 1.6 } of lines) {
+  const clear = [], laid = [];
+  for (const { name, pts, T, path = true, half = 1.6, surface = 'rock', keep = [] } of lines) {
+    // (in rock the land goes on up past a bank; in dirt it is a heap somebody built, and the woods come close behind it)
+    const kind = NAMES.indexOf(surface), heap = surface !== 'rock', sweep = heap ? 0 : SWEEP, broad = heap ? 3.4 : 5.5, felled = heap ? 6.4 : 8;
     const n = pts.length, head = i => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)]; return Math.atan2(b[0] - a[0], b[1] - a[1]); };
     const curve = Array.from({ length: n }, (_, i) => wrapPi(head(Math.min(n - 1, i + 1)) - head(Math.max(0, i - 1))) / 4);
     // The treads it meets, and how near they are to each point of it.
     const xs = pts.map(p => p[0]), zs = pts.map(p => p[1]), box = [Math.min(...xs) - 21, Math.min(...zs) - 21, Math.max(...xs) + 21, Math.max(...zs) + 21];
+    const kept = keep.filter(([x, z]) => x > box[0] - 5 && x < box[2] + 5 && z > box[1] - 5 && z < box[3] + 5);      // what is near it and stays on the ground it has
     const others = PATHS.filter(p => p.name !== name && !p.bridge && BOXES.has(p) && (([a, b, c, d]) => a < box[2] && c > box[0] && b < box[3] && d > box[1])(BOXES.get(p)));
     const beside = pts.map(([x, z]) => others.filter(p => boxGap(p, x, z) < 21 && lineGap(p, x, z) - p.half < 20));
-    const room = (i, x, z) => { let g = 3; for (const p of beside[i]) g = Math.min(g, lineGap(p, x, z) - p.half - 0.3); return ease(Math.max(0, g) / 3); };
+    // (only the pieces of them that can count for ground within REACH of that point: all of a long road, asked at every metre, is slow)
+    const parts = beside.map((list, i) => list.map(p => { const q = p.pts, segs = []; for (let k = 0; k < q.length - 2; k += 2) { const piece = { pts: [q[k], q[k + 1], q[k + 2], q[k + 3]] }; if (lineGap(piece, ...pts[i]) < p.half + 27) segs.push(piece); } return [segs, p.half]; }));
+    const room = (i, x, z) => { let g = 3; for (const [segs, h] of parts[i]) for (const q of segs) g = Math.min(g, lineGap(q, x, z) - h - 0.3); return ease(Math.max(0, g) / 3); };
     // Its bends, each a berm on the outside; `up` is how high the rock stands outside each point, by side.
     const berms = [], up = [new Float32Array(n), new Float32Array(n)];
     for (let i = 0; i < n;) {
@@ -4397,37 +4402,43 @@ export function carveRock(lines) {
     const g = { x0: Math.floor(box[0]), z0: Math.floor(box[1]), x1: Math.ceil(box[2]), z1: Math.ceil(box[3]), jumps: [] };
     g.nx = Math.round((g.x1 - g.x0) / FLOW_CELL) + 1; g.nz = Math.round((g.z1 - g.z0) / FLOW_CELL) + 1;
     g.W = new Float32Array(g.nx * g.nz); g.A = new Float32Array(g.nx * g.nz);
-    const near = new Float32Array(g.nx * g.nz).fill(Infinity), REACH = 20;
+    const near = new Float32Array(g.nx * g.nz).fill(Infinity), piece = new Uint16Array(g.nx * g.nz), REACH = 20;
     g.up = new Float32Array(g.nx * g.nz); g.d = near;      // for the look of it: how high the bank stands out there, and how far off the line is
     const own = path ? null : pts.map((_, i) => Math.max(up[0][i], up[1][i]) > 0 ? 1 : 0);   // on a trail that is there, only its bends are touched
     for (let k = 0; k < n - 1; k++) {
       if (own && !own[k] && !own[k + 1]) continue;
-      const [ax, az] = pts[k], dx = pts[k + 1][0] - ax, dz = pts[k + 1][1] - az, L2 = dx * dx + dz * dz || 1, L = Math.sqrt(L2);
+      const [ax, az] = pts[k], dx = pts[k + 1][0] - ax, dz = pts[k + 1][1] - az, L2 = dx * dx + dz * dz || 1;
       for (let j = Math.max(0, Math.floor(Math.min(az, az + dz) - REACH - g.z0)); j <= Math.min(g.nz - 1, Math.max(az, az + dz) + REACH - g.z0); j++) for (let i = Math.max(0, Math.floor(Math.min(ax, ax + dx) - REACH - g.x0)); i <= Math.min(g.nx - 1, Math.max(ax, ax + dx) + REACH - g.x0); i++) {
         const x = g.x0 + i, z = g.z0 + j, along = ((x - ax) * dx + (z - az) * dz) / L2, t = Math.max(0, Math.min(1, along)), d = Math.hypot(x - ax - dx * t, z - az - dz * t), c = j * g.nx + i;
         if (d >= near[c] || d > REACH || (along < 0 && !k) || (along > 1 && k === n - 2)) continue;
-        near[c] = d;
-        const right = (x - ax) * -dz + (z - az) * dx > 0 ? 1 : 0, high = up[right][k] + (up[right][k + 1] - up[right][k]) * t;
-        const h = T[k] + (T[k + 1] - T[k]) * t + high * (ease(Math.max(0, Math.min(1, (d - BANK_IN) / (CREST - BANK_IN)))) + SWEEP * ease(Math.max(0, Math.min(1, (d - CREST) / 4.5)))), flat = CARVE_IN + 5.5 * Math.min(1, high * 2);
-        // the more there is to cut or fill, the longer it takes to come back to the land: no steeper than about 1 in 2.5
-        let w = 0;
-        if (d < flat) w = 1; else { const back = Math.min(REACH - flat, 3 + 2.5 * Math.abs(h - height(x, z, false))); w = d < flat + back ? ease(1 - (d - flat) / back) : 0; }
-        if (w > 0 && beside[k].length) w *= room(k, x, z);
-        if (own) w *= ease(Math.min(1, (own[k] ? 1 : 0) * (1 - t) + (own[k + 1] ? 1 : 0) * t));
-        g.W[c] = w; g.A[c] = w * h; g.up[c] = high * Math.min(1, w * 2);
+        near[c] = d; piece[c] = k + 1;
       }
     }
-    laid.push([g, berms]);
+    // (each spot worked out once, from the piece of the line it is nearest to)
+    for (let c = 0; c < piece.length; c++) {
+      const k = piece[c] - 1; if (k < 0) continue;
+      const [ax, az] = pts[k], dx = pts[k + 1][0] - ax, dz = pts[k + 1][1] - az, x = g.x0 + c % g.nx, z = g.z0 + Math.floor(c / g.nx), t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))), d = Math.hypot(x - ax - dx * t, z - az - dz * t);
+      const right = (x - ax) * -dz + (z - az) * dx > 0 ? 1 : 0, high = up[right][k] + (up[right][k + 1] - up[right][k]) * t;
+      const h = T[k] + (T[k + 1] - T[k]) * t + high * (ease(Math.max(0, Math.min(1, (d - BANK_IN) / (CREST - BANK_IN)))) + sweep * ease(Math.max(0, Math.min(1, (d - CREST) / 4.5)))), flat = CARVE_IN + broad * Math.min(1, high * 2);
+      // the more there is to cut or fill, the longer it takes to come back to the land: no steeper than about 1 in 2.5
+      let w = 0;
+      if (d < flat) w = 1; else { const back = Math.min(REACH - flat, 3 + 2.5 * Math.abs(h - height(x, z, false))); w = d < flat + back ? ease(1 - (d - flat) / back) : 0; }
+      if (w > 0 && beside[k].length) w *= room(k, x, z);
+      if (w > 0) for (const [kx, kz] of kept) { const e = Math.hypot(x - kx, z - kz); if (e < 5) w *= ease(Math.max(0, e - 1.8) / 3.2); }
+      if (own) w *= ease(Math.min(1, (own[k] ? 1 : 0) * (1 - t) + (own[k + 1] ? 1 : 0) * t));
+      g.W[c] = w; g.A[c] = w * h; g.up[c] = high * Math.min(1, w * 2);
+    }
+    laid.push([g, berms, surface]);
     if (path) {
       const flatPts = pts.flat();
       for (let k = 0; k < n - 1; k++) for (let s = 0; s < 4; s++) stamp(grid, pts[k][0] + (pts[k + 1][0] - pts[k][0]) * s / 4, pts[k][1] + (pts[k + 1][1] - pts[k][1]) * s / 4, half, kind, true);
-      latePath(name, flatPts, { surface: 'rock', half, late: true, newer: true, swoop: true });
+      latePath(name, flatPts, { surface, half, late: true, newer: true, swoop: true });
     }
-    for (let k = 0; k < n - 1; k += 2) { const e = Math.min(n - 1, k + 2); if (!own || own[k] || own[e]) clear.push([...pts[k], ...pts[e], Math.max(up[0][k], up[1][k], up[0][e], up[1][e]) > 0.2 ? 8 : 3.2]); }
+    for (let k = 0; k < n - 1; k += 2) { const e = Math.min(n - 1, k + 2); if (!own || own[k] || own[e]) clear.push([...pts[k], ...pts[e], Math.max(up[0][k], up[1][k], up[0][e], up[1][e]) > 0.2 ? felled : 3.2]); }
     CARVED.push({ name, pts, T, berms, path });
   }
   // (worked out on the land as it was, then all switched on together)
-  for (const [g, berms] of laid) { flowRaster.push(g); CUTS.push(g); for (const b of berms) addBerm(b); }
+  for (const [g, berms, surface] of laid) { flowRaster.push(g); if (surface === 'rock') CUTS.push(g); for (const b of berms) addBerm(b); }
   clearLines(clear);
   return CARVED;
 }

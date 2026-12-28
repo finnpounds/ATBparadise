@@ -32,6 +32,7 @@ export const RIDER = ['build', 'owned', 'true', 'kits', 'free', 'caps', 'setting
   'radio',   // the tiny radio: whether one is on your bars, and which of its lines you have heard (radio.js)
   'myFrames',   // frames built for you at a framebuilder (framebuild.js)
   'horse',   // horses ridden, how far, flips, the golden horseshoes found and the hoists set going (horseback.js; both by island)
+  'ways',   // the short cuts you have found, by the cut's id (ways.js)
   'hikes',   // the footpaths' registers signed, stones put on cairns, slides ridden, by the walk's id (hiking.js)
   'ski',   // days on skis: runs, feet down, the fastest, the best time down each run (skiing.js)
   'lent',   // a kept bike out on loan (quests.js)
