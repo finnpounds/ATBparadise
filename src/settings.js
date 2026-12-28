@@ -148,8 +148,8 @@ export function createSettings({ bike, sound, actions, triggers, feelCard }) {
       <small>One or two things you can eat or smoke make the picture sway. Turn it off if that sort of motion bothers you: the rest of what they do stays.</small></label>
     <label><input type="checkbox" data-opt="discLine"> Disc golf flight line
       <small>Off: a close view over your shoulder with a crosshair, and dashes for the first few yards out of your hand. On: the view from farther back with the disc's whole flight drawn as a line.</small></label>
-    <label>Volume <input type="range" min="0" max="1" step="0.05" data-opt="volume"></label>
-    <label>Music <input type="range" min="0" max="1" step="0.05" data-opt="music">
+    <label>Volume <input type="range" min="0" max="1" step="0.05" data-opt="volume"> <b class="volNow"></b></label>
+    <label>Music <input type="range" min="0" max="1" step="0.05" data-opt="music"> <b class="musicNow"></b>
       <small>Little tunes now and then: somebody you meet, rain coming in, something mended. All the way down is off.</small></label>
     <h3>Time and seasons</h3>
     <label><input type="checkbox" data-opt="daynight"> Day and night
@@ -264,6 +264,7 @@ export function createSettings({ bike, sound, actions, triggers, feelCard }) {
     opt('bending').checked = state.settings.bending !== false;
     opt('reflections').checked = state.settings.reflections !== false;
     opt('volume').value = state.settings.volume; opt('music').value = state.settings.music ?? 0.5;
+    for (const [at, v, came] of [['.volNow', state.settings.volume, 0.6], ['.musicNow', state.settings.music ?? 0.5, 0.5]]) el.querySelector(at).textContent = v ? `${Math.round(v * 100)}%${v === came ? ' (as it came)' : ''}` : 'off';
     const sd = state.settings.stickDead ?? 0.12, sc = state.settings.stickCurve ?? 1.6;
     opt('stickDead').value = sd; opt('stickCurve').value = sc;
     el.querySelector('.deadNow').textContent = `${Math.round(sd * 100)}%${sd === 0.12 ? ' (as it came)' : ''}`;

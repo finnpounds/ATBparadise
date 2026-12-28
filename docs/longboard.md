@@ -39,7 +39,7 @@ Kingpin Pass and Easy Street: one paved hill and one flat street, three boards w
 - The board (`src/board.js`): a deck on two trucks. Tipping the deck steers both axles (tan steer = tan pivot angle x sin lean: Várszegi and Takács's
   paper on the skateboard). Each axle's wheels push only along the axle, by slip angle: up to a peak, then falling to the sliding figure over `ease`.
   The front lets go 6% later than the rear would (`SOFT`), so a carve pushes wide before it spins. The left stick asks for a side force in g, the same
-  at any speed: quick when slow, calm when fast. Right over it asks for nine tenths of what the wheels hold up to 10 mph, easing to 0.55 from 40 mph (`hold`), and the deck gets there with a speed of its own (`TURN`): see "The ride itself".
+  at any speed over about 18 mph (slower, it is a rate of turn: controls.md, "The longboard's lean stick"). Right over it asks for nine tenths of what the wheels hold up to 10 mph, easing to 0.55 from 40 mph (`hold`), and the deck gets there with a speed of its own (`TURN`): see "The ride itself".
 - Speed is the hill's. Drag areas (guesses between a skier upright in a wind tunnel at 0.41 m2 and the 91 mph record needing under 0.2): tuck 0.19,
   stood 0.56, glove down 0.38; rolling 0.010; 84 kg. Top speed measured, tucked / stood: 5% 38 / 22 mph, 8% 50 / 29, 10% 57 / 33, 12% 63 / 37.
   Pushes only under 17 mph, 1.5 m/s each, 18 mph on the flat. (Before Finn's second ride: 0.24, 0.62, 0.013, and 12% gave 55 / 34.)
@@ -200,7 +200,7 @@ with slight presses working out to small slides"; his references https://youtu.b
   come; right over asked for 1.1 of the grip at every speed, so from 25 mph the wheels let go, the board went 12 to 25 degrees sideways and left the road.
   Everything happened in the outer half of the stick. Going straight was never the trouble (shake 0.005 to 0.08 g).
 - **Now.** Right over is a share of the grip that falls with speed (`hold`: 0.9 to 10 mph, 0.55 from 40), the stick is nearer straight (`MID` 0.7), and the
-  deck answers sooner (`TURN` 9). Right over, held: cruiser 0.96 g in 0.45 s at 12 mph, 0.86 g at 25, 0.68 g at 40, 0.63 g at 55; the wheels never let go
+  deck answers sooner (`TURN` 9). Right over, held: cruiser 0.96 g in 0.45 s at 12 mph (0.71 g since 2026-12-28, controls.md, "The longboard's lean stick"), 0.86 g at 25, 0.68 g at 40, 0.63 g at 55; the wheels never let go
   on the lean stick alone. Letting go is the slide controls' job. The computer rider was taught the same limit (`gripAt`, 0.8 of `hold`).
 - **R2 is the slide** (`trigger` in board.js): its travel is how far round, from 12 degrees at the first of it (19 at a fifth, 32 at 0.4, 57 at 0.7, 85 right in,
   never a 180), to the side you lean as the squeeze starts, heelside with the stick centred; the side is kept till R2 is let go. The right stick still slides.
