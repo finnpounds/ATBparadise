@@ -50,7 +50,7 @@ def solve(r,done):
     for nm,which in r.get('join',[]):
         P=OLD[nm] if nm in OLD else np.array(done[nm]['P']);dd,y=near(P);rng=range(n) if which=='a' else range(n-1,-1,-1)
         for i in rng:
-            if dd[i]>8.8: break
+            if dd[i]>8.8 or r.get('on') and min(S[i],S[-1]-S[i])>7: break
             pin[i]=y[i]
     ks=sorted(pin)
     if ks:
@@ -67,6 +67,7 @@ def solve(r,done):
     lo=np.maximum(lo,land-r.get('cut',2.5))
     for i in pin: lo[i]=min(lo[i],pin[i]-.01)
     hi=np.full(n,1e3)
+    if r.get('on'): hi=np.maximum(land+1.7,lo+.1)      # on the ground all the way
     for x,z,rad,y in r.get('cap',[]):
         q=np.hypot(xy[:,0]-x,xy[:,1]-z)<rad;hi[q]=y;lo[q]=np.minimum(lo[q],y-3)
     # variables y, e+, e-  ; slack on lo
@@ -101,6 +102,15 @@ def solve(r,done):
     print(f"== {r['n']}: {S[-1]:.0f} m, {y[0]:.1f}->{y[-1]:.1f}, avg {100*(y[0]-y[-1])/S[-1]:.1f}% max {100*g.max():.1f}% min {100*g.min():.1f}%, minR {1/abs(K).max():.0f}, deck {100*(df>2.2).mean():.0f}%, highest {df.max():.1f} deepest {df.min():.1f}, short of clearance {sl.max():.1f}, pinned {len(pin)}")
     return dict(n=r['n'],c=r['c'],P=np.c_[xy,y].tolist(),S=S.tolist(),K=K.tolist(),land=land.tolist(),pin=sorted(pin))
 LS='Long Spoke Road'
+# Long Spoke Road's own long straights, bent: between the road's points `a` and `b` (3 m apart, as src/highflange.js has them) it swings off its old line by each of `by` in turn, metres to the
+# right of the way down (less than 0: left), in even swings. toproads.js puts the road's points there.
+_t=open(HERE+'/../src/highflange.js').read();_p=[q for q in json.loads(_t[_t.index('export default')+14:].strip().rstrip(';'))['paths'] if q.get('n')==LS][0]['p'];LP=np.array(_p,float).reshape(-1,2)
+def bent(k,a,b,by):
+    q=LP[a:b+1];s=np.r_[0,np.cumsum(np.hypot(*np.diff(q,axis=0).T))];S=np.arange(0,s[-1]+.5);t=np.gradient(np.c_[np.interp(S,s,q[:,0]),np.interp(S,s,q[:,1])],axis=0);t/=np.hypot(*t.T)[:,None]
+    u=np.clip((S-10)/(S[-1]-20),0,.9999)*len(by);o=np.array(by,float)[u.astype(int)]*np.sin(np.pi*(u%1));g=np.exp(-.5*(np.arange(-21,22)/7)**2);o=np.convolve(np.pad(o,21),g/g.sum(),'valid')*np.clip(np.minimum(S,S[-1]-S)/12,0,1)**2
+    x=np.interp(S,s,q[:,0])-t[:,1]*o;z=np.interp(S,s,q[:,1])+t[:,0]*o
+    return dict(n=LS+' '+str(k),on=(a,b),half=3.8,c='blue',gmax=.13,gbend=.12,cut=2.2,join=[(LS,'a'),(LS,'b')],pts=[(x[i],z[i]) for i in list(range(0,len(S)-4,8))+[len(S)-1]])
+BENDS=[bent(1,110,156,[-9,8]),bent(2,164,226,[-10,7,-9]),bent(3,290,338,[-9,10]),bent(4,532,566,[-6,5])]
 ROUTES=[
  dict(n='Non-Drive Side',c='red',gmax=.18,before=45,join=[(LS,'a'),(LS,'b')],pts=[(52,-586.5),(34,-585),(18,-589),(2,-590.3),(-22,-588.5),(-44,-593),(-68,-608),(-98,-620),(-134,-622),(-172,-615),(-203,-594),(-222,-565),(-244,-541),(-273,-526),(-299,-504),(-317,-476),(-338,-450),(-344,-421),(-327,-390),(-294,-363),(-262,-358),(-232,-366),(-208,-365),(-187,-352.5),(-171,-333),(-150,-319),(-125,-313.5),(-104,-303)],
   over=[(-205,-586,14,3.6),(-179,-341,10,5),(-216,-349,12,7)]),
@@ -115,10 +125,10 @@ ROUTES=[
 ]
 
 done={}
-for r in ROUTES:
+for r in ROUTES+BENDS:
     R=solve(r,done)
     if not R: sys.exit(1)
-    done[r['n']]=R
+    R['r']=r;done[r['n']]=R
 def lean(R):
     S=np.array(R['S']);K=np.array(R['K']);l=np.clip(K*3.2,-.12,.12);n=len(l);pin=set(R['pin'])
     w=np.array([min([1.]+[abs(i-p)/6 for p in pin]) for i in range(n)]);l=l*w
@@ -131,7 +141,8 @@ for R in done.values():
     c=[np.interp(s,S,P[:,0]),np.interp(s,S,P[:,1]),np.interp(s,S,y),np.interp(s,S,L)]
     pts=[]
     for i in range(N+1): pts+= [f"{c[0][i]:.1f}",f"{c[1][i]:.1f}",f"{c[2][i]:.2f}",f"{c[3][i]:.3f}".replace('0.','.').replace('-0.','-.')]
-    out.append("  { n: '%s', half: 3.6, pts: [%s] },"%(R['n'],', '.join(x if x not in('.000','-.000') else '0' for x in pts)))
+    on=R['r'].get('on')
+    out.append("  { n: '%s', half: %s,%s pts: [%s] },"%(LS if on else R['n'],R['r'].get('half',3.6),' on: [%d, %d],'%on if on else '',', '.join(x if x not in('.000','-.000') else '0' for x in pts)))
 open(HERE+'/../src/toproadspots.js','w').write('''// The roads round Topmount as tools/toproads.py wrote them (toproads.js lays them; docs/high-flange.md): written by that tool, so change the tool and not this.
 // pts: x, z, how high the road is, how far it leans (metres up a metre to its right), every 3 m from the top.
 export const TOP_WAYS = { highflange: [

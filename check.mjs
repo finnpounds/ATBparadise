@@ -6943,6 +6943,13 @@ if (world.PARKS) {
 if (world.PARKS) {
   const { makeGround, boardAt } = await import('./src/boardground.js'), { step, speed } = await import('./src/board.js'), { at: railAt } = await import('./src/grind.js');
   const g = makeGround(world), w = world.PARKS.ways.find(w => w.kind === 'road'), NONE = { lean: 0, tuck: 0, slide: 0, brake: 0 };
+  // No lip where two pieces of a road meet, out by its edges in a bend either (there was one of 2 in): between two spots 2 cm apart, over the whole of every road.
+  for (const { n, P } of world.PARKS.ways.filter(w => w.kind === 'road')) {
+    let lip = 0; const face = k => { const a = P[k - 1], b = P[k + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
+    for (const d of [-3, 3]) { let y = null; for (let i = 1; i < P.length - 2; i++) { const A = face(i), B = face(i + 1), x = P[i][0] - A[1] * d, z = P[i][1] + A[0] * d, x2 = P[i + 1][0] - B[1] * d, z2 = P[i + 1][1] + B[0] * d;
+      for (let f = 0; f < 1; f += 1 / 150) { const h = world.PARKS.at(x + (x2 - x) * f, z + (z2 - z) * f, 0); if (y !== null) lip = Math.max(lip, Math.abs(h - y)); y = h; } } }
+    expect(lip < 0.01, `${n} has a lip of ${(lip * 100).toFixed(1)} cm in a bend`);
+  }
   if (w) {
     const b = boardAt(g, w.P[3][0], w.P[3][1], Math.atan2(w.P[4][0] - w.P[3][0], w.P[4][1] - w.P[3][1]), 3, { board: 'downhill' }), wrong = [];
     let i0 = 3, top = 0;
@@ -9505,15 +9512,15 @@ if (!process.env.MAP) { // The 8:15 (docs/train.md): its table holds what its ch
 // joined at both ends to another road, high enough over whatever it crosses, with its piers off every way below, no step a wheel would feel, and ridden from top to bottom by a board and by a bike.
 {
   const { layTopRoads } = await import('./src/toproads.js'), { makeGround, boardAt } = await import('./src/boardground.js'), { step, speed } = await import('./src/board.js'), bad = [];
-  const placed = () => JSON.stringify([world.CAPS, world.STASHES, world.DROP_SPOTS, world.PLATES, world.SIGHTS, world.WORKSHOPS, world.BUILDINGS, PATHS.map(p => p.pts), world.GRINDS.length]), had = placed();
+  const placed = () => JSON.stringify([world.CAPS, world.STASHES, world.DROP_SPOTS, world.PLATES, world.SIGHTS, world.WORKSHOPS, world.BUILDINGS, PATHS.map(p => p.name === 'Long Spoke Road' ? p.pts.length : p.pts), world.GRINDS.length]), had = placed(), line = PATHS.find(p => p.name === 'Long Spoke Road')?.pts;
   const old = PATHS.filter(p => p.surface === 'road'), flat = (x, z) => world.height(x, z, false), was = world.feetAt(null), before = new Map(old.map(p => [p, Array.from({ length: p.pts.length / 2 }, (_, i) => flat(p.pts[2 * i], p.pts[2 * i + 1]))]));
   const T = layTopRoads(world); if (placed() !== had) bad.push('laying them moved something');
   if ((MAP_ID === 'highflange') !== T.ways.length > 0) bad.push('they are on the wrong island');
-  for (const [p, hs] of before) hs.forEach((h, i) => { if (Math.abs(flat(p.pts[2 * i], p.pts[2 * i + 1]) - h) > 0.05) bad.push(`${p.name} is no longer as high as it was`); });
+  for (const [p, hs] of before) hs.forEach((h, i) => { if (p.name === 'Long Spoke Road') { if (T.bends.some(({ on: [a, b] }) => i > a && i < b)) return; if (p.pts[2 * i] !== line[2 * i] || p.pts[2 * i + 1] !== line[2 * i + 1]) bad.push(`${p.name} moved where no bend was put in`); } if (Math.abs(flat(p.pts[2 * i], p.pts[2 * i + 1]) - h) > 0.05) bad.push(`${p.name} is no longer as high as it was`); });
   const near = (list, x, z) => { let d = Infinity; for (const [ax, az, bx, bz] of list) { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); d = Math.min(d, Math.hypot(ax + dx * t - x, az + dz * t - z)); } return d; };
   const segs = pts => { const o = []; for (let i = 0; i + 3 < pts.length; i += 2) o.push(pts.slice(i, i + 4)); return o; }, lines = world.PATHS.filter(p => p.pts.length > 3).map(p => [p.name, p.half, segs([...p.pts])]);
   let long = 0, high = 0, top = 0, steepest = 0, straight = 0;
-  for (const w of T.ways) {
+  for (const w of [...T.ways, ...T.bends]) {
     const P = w.P, S = w.S, others = [...old.map(p => segs([...p.pts])), ...T.ways.filter(o => o !== w).map(o => segs(o.P.flatMap(p => [p[0], p[1]])))]; long += S.at(-1);
     for (const [e, x] of [['top', P[0]], ['foot', P.at(-1)]]) if (!others.some(l => near(l, x[0], x[1]) < 4.5)) bad.push(`the ${e} of ${w.n} joins no road`);
     for (let i = 1; i < P.length; i++) steepest = Math.max(steepest, (P[i - 1][2] - P[i][2]) / (S[i] - S[i - 1]));
