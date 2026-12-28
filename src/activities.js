@@ -9,7 +9,7 @@ import { tallPhone } from './upright.js';
 import * as THREE from 'three';
 import { bakeFlat } from './partMesh.js';
 import * as world from './world.js';
-import { OPEN, MAP_ID, BARE } from './maps.js';
+import { OPEN, MAP_ID, BARE, SECOND } from './maps.js';
 import { drawDiscs } from './discMesh.js';
 import { drawDama } from './damaMesh.js';
 import { DAMA } from './damaspots.js';
@@ -1623,7 +1623,21 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
   }
   // ---- Teleport shots (Finn, 2026-12-25: "also maybe teleport with guns"): the same with a rifle, a BB gun, a bow or a slingshot, a switch
   // of its own that stays off till you turn it on: R1 or X while you aim, or the bag. The next shot takes you to where it strikes. ----
-  const shotWarp = () => hasTeleport(state) && !!gear.warpShot;
+  const hasShots = () => SECOND && !treeOpen(state, 'sling') || uses(state, 'sling', 'warp');
+  const shotWarp = () => hasShots() && !!gear.warpShot;
+  // Hits, for the slingshot's small tree (thingtrees.js): how many, the farthest (m), the most in a row.
+  function mark(at) {
+    const k = gear.marks ??= { n: 0, far: 0, best: 0, row: 0 };
+    if (at == null) { k.row = 0; return; }
+    k.n++; k.far = Math.max(k.far, Math.round(at * 10) / 10); k.best = Math.max(k.best, ++k.row);
+  }
+  // Its top skill: over its last 20 yards a shot bends toward what it is going to pass close by (sooner, and it would dig into a rise in between). Only in its flight on foot, never in a match or a race.
+  function bend(s, things, dt) {
+    const v = Math.hypot(s.vx, s.vy, s.vz); if (v < 5) return; let to = null, most = 0.94;
+    for (const o of things) { const x = o.x - s.x, y = o.y - s.y, z = o.z - s.z, d = Math.hypot(x, y, z), c = (x * s.vx + y * s.vy + z * s.vz) / (d * v); if (d < 18 && c > most) { most = c; to = [x / d, y / d, z / d]; } }
+    if (!to) return; const k = 1 - Math.exp(-14 * dt), a = [s.vx / v + (to[0] - s.vx / v) * k, s.vy / v + (to[1] - s.vy / v) * k, s.vz / v + (to[2] - s.vz / v) * k], n = v / Math.hypot(...a);
+    s.vx = a[0] * n; s.vy = a[1] * n; s.vz = a[2] * n;
+  }
   function shotSwitch(on = !gear.warpShot) {
     gear.warpShot = on;
     sound.click?.();
@@ -2275,7 +2289,7 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
         cans.forEach((c, i) => {
           if (s.done || c.userData.down || passBy(a, [s.x, s.y, s.z], R.cans[i]) > TARGETS[R.kind[i]].hit) return;
           knock(i, s);
-          did('shooting'); skill('sling');
+          did('shooting'); skill('sling'); mark(R.dist[i]);
           if (mode.hits != null) mode.hits++;      // a match against a rider (canMatch)
           s.done = 'can';
           const standing = cans.filter(q => !q.userData.down).length;
@@ -2290,7 +2304,7 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
         });
       }
       if (s.done && s.done !== 'can') {            // a miss: a puff where it landed, and how far off the target it came nearest
-        missPuff.position.set(s.x, s.y + 0.05, s.z); missPuff.material.opacity = 0.8; missPuff.scale.setScalar(0.5);
+        mark(null); missPuff.position.set(s.x, s.y + 0.05, s.z); missPuff.material.opacity = 0.8; missPuff.scale.setScalar(0.5);
         const off = Object.entries(s.past ?? {}).sort((p, q) => Math.hypot(...p[1]) - Math.hypot(...q[1]))[0];
         if (off) {
           const [i, [up, side]] = off;
@@ -4238,16 +4252,17 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
     const N = mode ?? quick;
     if (N.noteT > 0 && (N.noteT -= dt) <= 0) shotNote.style.display = 'none';
     if (missPuff.material.opacity > 0) { missPuff.material.opacity = Math.max(0, missPuff.material.opacity - dt * 1.2); missPuff.scale.multiplyScalar(1 + dt * 2); }
-    const things = shots.length ? targets() : [];
+    const things = shots.length ? targets() : [], seek = things.length && uses(state, 'sling', 'seek');
     let there = null;
     const canIn = (a, b, r) => loose.find(c => !c.userData.down && passBy(a, b, [c.position.x, c.position.y, c.position.z]) < r);
     for (let i = shots.length - 1; i >= 0; i--) {
       const { s, mesh, arrow: shaft, pts } = shots[i];
       for (let k = 0; k < 4 && !s.done; k++) {
         const a = [s.x, s.y, s.z];
+        if (seek && !s.warp) bend(s, things, dt / 4);
         step(s, dt / 4, world);
         const b = [s.x, s.y, s.z], said = dareShot(s, a, b) ?? things.find(o => Math.abs(o.x - b[0]) < 20 && Math.abs(o.z - b[2]) < 20 && passBy(a, b, [o.x, o.y, o.z]) < o.r + (s.g?.open ? Math.min(0.8, s.g.open * Math.hypot(b[0] - s.from[0], b[2] - s.from[1])) : 0))?.hit(s);
-        if (said) { s.done = 'can'; note(said, '#4ade80'); }
+        if (said) { s.done = 'can'; note(said, '#4ade80'); mark(Math.hypot(b[0] - s.from[0], b[2] - s.from[1])); }
         else if (s.warp && s.hitTree) s.done = 'tree';
       }
       if (shaft) { arrow.visible = s.done !== 'can' && s.done !== 'gone'; if (arrow.visible) aimArrow(arrow, s); }
@@ -4260,7 +4275,7 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
         trailGeo.attributes.position.needsUpdate = true;
       }
       if (!s.done) continue;
-      if (s.warp) there = s;
+      if (s.warp) there = s; else if (s.done !== 'can') mark(null);
       if (s.done !== 'can' && s.done !== 'gone') { missPuff.position.set(s.x, s.y + 0.05, s.z); missPuff.material.opacity = 0.8; missPuff.scale.setScalar(0.5); }
       mesh.visible = false; stonePool.push(mesh); shots.splice(i, 1);
     }
@@ -4964,7 +4979,8 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
       panel.style.display = 'none';
       if (paraglide.rise(s, dt, p, s.heading) || walker.air) { paraglide.lift(s, p.x, p.y, p.z); s.open = 1; sound.whoosh?.(); }
     } else {
-      const g = paraglide.fly(s, dt, { pitch: aim.y || 0, roll: aim.x || 0, trick: aim.jump && s.armed });
+      const g = paraglide.fly(s, dt, { pitch: aim.y || 0, roll: aim.x || 0, trick: aim.jump && s.armed, call: s.free && !!(aim.r2 || aim.use || mouseHeld) });
+      if (!(aim.r2 || aim.use || mouseHeld)) s.free = true;   // nor is the button that opened it a whistle
       if (!aim.jump) s.armed = true;                // a jump still held from taking off is not asking for a roll
       paraTrick(g);
       const act = aim.act && !wasAct, call = aim.bike && !mode.wasCall;
@@ -5244,7 +5260,7 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
       if (!offered && speech.more(nothing)) aSay = '';              // the button goes on with what is being said: its name is there
       chip(quick.on ? '' : [aSay && `${k(X)} ${aSay}`, pal?.shop && `${k(aim.pad ? '□' : fingers() ? 'Bag' : 'I')} ${pal.shopSay ?? 'Shop'}`, useSay && `${k(USE)} ${useSay}`, AIMED.includes(gear.hand) && !fingers() && `${k(aim.pad ? 'L2' : 'Q')} Aim`, swap, anyFire(2.5) && `${k(aim.pad ? 'R3' : 'C')} Sit by the fire`].filter(Boolean).join(' &nbsp;·&nbsp; '), fp() || AIMED.includes(gear.hand), fp());
     }
-    const discs = gear.hand === 'disc' && hasTeleport(state), aiming = gear.hand === 'sling' && quick.want && hasTeleport(state), swap = putDown && (discs || aiming);   // R1 or X is the disc's switch while one is in hand,
+    const discs = gear.hand === 'disc' && hasTeleport(state), aiming = gear.hand === 'sling' && quick.want && hasShots(), swap = putDown && (discs || aiming);   // R1 or X is the disc's switch while one is in hand,
     if (swap) (discs ? warpSwitch : shotSwitch)();                          // at once, even in the moment after a throw
     if ((mode.wait -= dt) > 0) { wasA = aim.a; wasB = aim.b; wasAct = aim.act; wasBag = bagKey; return; }
     if (!aim.act) mode.picking = false;
@@ -5798,7 +5814,7 @@ export function createActivities({ myGear = () => [], thingTree = null, glowcap 
       ...grouped(ARM_GROUPS, owned()).flatMap(([sub, ids]) => ids.map(id => ({ sub, icon: slingIcon(SLINGS[id]), name: SLINGS[id].name, note: state.empties ? `set up your ${state.empties} empt${state.empties > 1 ? 'ies' : 'y'}` : 'set up some cans', hand: () => { gear.hand = 'sling'; gear.sling = id; }, on: gear.hand === 'sling' && slingId() === id, go: () => { gear.sling = id; startCans(); } }))),
       ...longGuns(state, RIFLES).map(id => { const pick = () => { gear.hand = 'rifle'; locker(state).rifle = id; }; return { sub: 'Rifles', icon: '🎯', name: RIFLES[id].name, note: 'Comes up where you are looking. Brass out in the country, ranges, cans: anything you can see', hand: pick, on: gear.hand === 'rifle' && myRifle() === RIFLES[id], go: () => { pick(); takeAim('steel'); } }; }),
       ...longGuns(state, SHOTGUNS).map(id => { const pick = () => { gear.hand = 'shotgun'; locker(state).shotgun = id; }; return { sub: 'Shotguns', icon: '🟠', name: SHOTGUNS[id].name, note: `Anything close by, and ${onPad ? 'L2' : fingers() ? 'Zoom' : 'the right button'} throws a clay${gunClub.best().run ? ` · best run ${gunClub.best().run}` : ''}`, hand: pick, on: gear.hand === 'shotgun' && myShotgun() === SHOTGUNS[id], go: () => { pick(); takeAim('clays'); } }; }),
-      hasTeleport(state) && { icon: '🌀', name: `Teleport shots: ${shotWarp() ? 'on' : 'off'}`, note: `With a rifle, BB gun, bow or slingshot, you go where the shot lands.${fingers() ? '' : ` ${onPad ? 'R1' : 'X'} while you aim switches it too`}`, on: shotWarp(), go: () => shotSwitch() },
+      hasShots() && { icon: '🌀', name: `Teleport shots: ${shotWarp() ? 'on' : 'off'}`, note: `With a rifle, BB gun, bow or slingshot, you go where the shot lands.${fingers() ? '' : ` ${onPad ? 'R1' : 'X'} while you aim switches it too`}`, on: shotWarp(), go: () => shotSwitch() },
       { icon: '🥫', name: 'Empties', note: state.empties ? `${state.empties} · set up as targets to shoot at` : 'None yet: drink a beer, or pick up cans', go: state.empties > 0 && startCans },
     ], [
       ...(night ? nightTiles() : []),

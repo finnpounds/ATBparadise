@@ -3668,6 +3668,8 @@ console.log('\nWalking the bike, and carrying it on the shoulder (stand pressed 
       if (f !== b && (over(f) > Math.max(Fi.HIGH, over(b)) || over(f) < Math.min(-0.3, over(b) - 0.2) || blocked(f.x, f.z) || !Fi.headClear(f.x, f.z))) off++; }
     console.log(`  room to cast in front of you: ${wet0} of ${met.length} banks as found, ${wet1} once you turn to the water`);
     expect(wet1 >= wet0 && !off, 'fishing: turning to the water leaves less room to cast, or puts you down a drop, under water or in a tree'); }
+  if (world.TIDE) { let sea = 0, open = 0; for (let x = -world.HALF; x < world.HALF; x += 20) for (let z = -world.HALF; z < world.HALF; z += 20) if (surfaceAt(x, z) === 'water') { sea++; if (Fi.castable(x, z)) open++; }
+    console.log(`  a map with a tide: a lure can go in ${open} of ${sea} places on the water`); expect(open > sea * 0.95, 'fishing: no cast goes into water that has a tide'); }
   expect(!badBank, 'fishing: a bank puts you down a cliff, inside the ground, or too high over the water');
   // Bites: seconds to a bite for the best and the worst thing to fish in each kind of water, at noon and at dusk.
   const rate = (kind, lure, how, hour = 12.5) => Fi.biters({ kind, lure, depth: Fi.depthAt(kind, 12), how, hour }).reduce((s, [, r]) => s + r, 0);
@@ -7398,6 +7400,8 @@ if (world.TOWERS.length) {
   }
   {
     const S = { ski: { runs: 1, fell: 60, top: 13.5, best: { a: 1, b: 1, c: 1 }, air: 1.3, tricks: 15 } }; expect(T.uses(S, 'ski', 'snow') && !T.uses(S, 'ski', 'float') && !T.uses({ ski: { ...S.ski, air: 1 } }, 'ski', 'snow') && !T.litCount({}, T.treeOf('ski')), 'summer snow opens at the wrong time');
+    const G = { gear: { marks: { n: 30, far: 56, best: 8 } }, fishing: { total: 6, night: 2, caught: Object.fromEntries('abcdef'.split('').map(k => [k, { n: 1, trophy: k === 'a' }])) }, skills: { n: { fly: 1 } }, glides: { para: 5, paraFar: 1700, long: 250 }, trickList: { wingloop: 1 } };
+    expect(['sling.seek', 'rod.star', 'wing.hold'].every(k => T.uses(G, ...k.split('.'))) && !['sling.warp', 'rod.lamp', 'wing.wind'].some(k => T.uses({}, ...k.split('.'))) && T.uses({ gear: { warpShot: false } }, 'sling', 'warp') && !T.uses({ ...G, fishing: { ...G.fishing, night: 1 } }, 'rod', 'star'), 'the slingshot, rod or paraglider opens at the wrong time');
   }
   console.log(`Small trees: ${T.TREES.map(t => `${t.name} ${t.skills.length}`).join(', ')}. A disc full on flat ground: ${(none.z * 3.28).toFixed(0)} ft by itself, ${(Math.hypot(up.x, up.z) * 3.28).toFixed(0)} ft held up, in the air ${up.t.toFixed(0)} s.`);
 }

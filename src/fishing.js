@@ -431,7 +431,8 @@ export function bankNear(x, z, reach = 14) {
 }
 
 // Water a lure can go in: not the water under a quay, a dock or a bridge's boards (floors.js). The piece of water, or null.
-const decked = (x, z) => world.height(x, z) - world.height(x, z, false) > 0.05;
+// Where the tide comes in, the land under the boards is drawn well below low water (world.js height), so there the boards are what stands above the water itself: measured from that bed, the whole sea counted as a quay and no cast went in (2026-12-28).
+const decked = (x, z) => { if (world.TIDE && wet(x, z)) { const q = pieceAt(x, z); if (q && world.WATERS[q.i].tidal) return world.height(x, z) > q.y + 0.05; } return world.height(x, z) - world.height(x, z, false) > 0.05; };
 export const castable = (x, z) => (wet(x, z) && !decked(x, z) ? pieceAt(x, z) : null);
 // Where to stand and face, from the bank bankNear found. It looks at the nearest water, which at the corner of a quay can be two metres
 // of it with the shore behind: every cast landed on the bank (Finn, 2026-12-25, Homespoke's harbor: "it's really hard to catch fish by

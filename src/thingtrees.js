@@ -87,7 +87,43 @@ const KEN = { id: 'ken', name: 'Kendama', icon: '🪀', color: '#e05a5a', magic:
   { id: 'stilt', name: 'Stilt or lunar', say: 'Hold the tama and balance the ken: a lunar or a stilt', needs: ['bird'], got: caught('stilt', 'lunar') },
   { id: 'moon', name: 'Moon gravity', say: 'Light the three under it', needs: ['line', 'moons', 'stilt'], got: () => [1, 1], flick: 1, gives: 'What goes up hangs there, as it would on the moon' } ] };
 
-export const TREES = [BIKE, BOARD, SKI, HORSE, KEN, DISC];
+// The fishing rod's (angling.js, starfish.js). Fish after dark are counted from 2026-12-28 on.
+const kinds = s => Object.values(s.fishing?.caught ?? {}).filter(c => c.n).length;
+const ROD = { id: 'rod', name: 'Fishing rod', icon: '🎣', color: '#4f9f78', magic: 'star', skills: [
+  { id: 'one', name: 'First fish', say: 'Land a fish', needs: [], got: s => [s.fishing?.total ?? 0, 1] },
+  { id: 'kinds', name: 'Three kinds', say: 'Land three kinds of fish', needs: ['one'], got: s => [kinds(s), 3] },
+  { id: 'fly', name: 'On a fly', say: 'Land one on a fly rod', needs: ['one'], got: s => [times(s, 'fly'), 1] },
+  { id: 'lamp', name: 'Lure that glows', say: 'Land five fish', needs: ['one'], got: s => [s.fishing?.total ?? 0, 5], flick: 1, gives: 'After dark your lure glows, and they bite twice as often', how: () => 'Fish once the sun is down' },
+  { id: 'five', name: 'Six kinds', say: 'Land six kinds of fish', needs: ['kinds'], got: s => [kinds(s), 6] },
+  { id: 'big', name: 'A trophy', say: 'Land one big enough to be a trophy', needs: ['fly'], got: s => [Object.values(s.fishing?.caught ?? {}).some(c => c.trophy) ? 1 : 0, 1] },
+  { id: 'night', name: 'Two after dark', say: 'Land two fish at night', needs: ['lamp'], got: s => [s.fishing?.night ?? 0, 2] },
+  { id: 'star', name: 'Catch a star', say: 'Light the three under it', needs: ['five', 'big', 'night'], got: () => [1, 1], flick: 1, gives: 'Stars fall into the water you fish at night, and take your lure', how: () => 'Keep a line in the water after dark' } ] };
+
+// The paraglider's (paraglide.js).
+const air = (s, k) => s.glides?.[k] ?? 0;
+const WING = { id: 'wing', name: 'Paraglider', icon: '🪂', color: '#d9a02e', magic: 'hold', skills: [
+  { id: 'fly', name: 'First flight', say: 'Fly the paraglider and land', needs: [], got: s => [air(s, 'para'), 1] },
+  { id: 'far', name: 'A quarter mile', say: 'Fly a quarter mile', needs: ['fly'], got: s => [air(s, 'paraFar') >= 402 ? 1 : 0, 1] },
+  { id: 'five', name: 'Five flights', say: 'Fly it five times', needs: ['fly'], got: s => [air(s, 'para'), 5] },
+  { id: 'wind', name: 'Whistle up wind', say: 'Light the two under it', needs: ['far', 'five'], got: () => [1, 1], flick: 1, gives: 'Whistle in the air, and warm air lifts you, wherever you are', how: (p, t) => `${p ? 'R2' : t ? 'Use' : 'F or a click'} while you fly` },
+  { id: 'mile', name: 'A mile', say: 'Fly a mile from where you took off', needs: ['wind'], got: s => [Math.floor(air(s, 'paraFar') / MILE * 100) / 100, 1], unit: 'mile' },
+  { id: 'roll', name: 'Over the top', say: 'Fly a loop or a barrel roll', needs: ['wind'], got: s => [did(s, 'wingloop', 'barrelroll'), 1] },
+  { id: 'long', name: 'Four minutes up', say: 'Stay up for four minutes', needs: ['wind'], got: s => [Math.floor(air(s, 'long') / 6) / 10, 4], unit: 'minutes' },
+  { id: 'hold', name: 'As long as you like', say: 'Light the three under it', needs: ['mile', 'roll', 'long'], got: () => [1, 1], flick: 1, gives: 'Warm air holds you up for as long as you whistle', how: (p, t) => `Keep ${p ? 'R2' : t ? 'Use' : 'F'} held` } ] };
+
+// The slingshot's, and any BB gun's, bow's or rifle's (activities.js, mark and bend). Teleport shots were open to all until 2026-12-28 (Finn, 2026-12-25: "also maybe teleport with guns"): a save that had used them keeps them.
+const hits = (s, k) => s.gear?.marks?.[k] ?? 0, yards = m => Math.floor(m * 1.0936);
+const SLING = { id: 'sling', name: 'Slingshot', icon: '🎯', color: '#8a7be0', magic: 'seek', skills: [
+  { id: 'can', name: 'First hit', say: 'Knock down a can or a target', needs: [], got: s => [Math.max(hits(s, 'n'), times(s, 'sling'), s.gear?.warpShot == null ? 0 : 1), 1] },
+  { id: 'far', name: '30 yards', say: 'Hit something 30 yards off', needs: ['can'], got: s => [yards(hits(s, 'far')), 30], unit: 'yards' },
+  { id: 'warp', name: 'Teleport shots', say: 'Hit six things', needs: ['can'], skips: 1, got: s => [s.gear?.warpShot == null ? Math.max(hits(s, 'n'), times(s, 'sling')) : 6, 6], gives: 'You go where the shot lands', how: (p, t) => `${p ? 'R1' : t ? 'Can' : 'X'} while you aim switches it` },
+  { id: 'row', name: 'Four in a row', say: 'Hit four things without a miss', needs: ['can'], got: s => [hits(s, 'best'), 4] },
+  { id: 'farther', name: '60 yards', say: 'Hit something 60 yards off', needs: ['far'], got: s => [yards(hits(s, 'far')), 60], unit: 'yards' },
+  { id: 'many', name: 'Thirty hits', say: 'Hit 30 things in all', needs: ['warp'], got: s => [hits(s, 'n'), 30] },
+  { id: 'eight', name: 'Eight in a row', say: 'Hit eight things without a miss', needs: ['row'], got: s => [hits(s, 'best'), 8] },
+  { id: 'seek', name: 'Shots that bend', say: 'Light the three under it', needs: ['farther', 'many', 'eight'], got: () => [1, 1], flick: 1, gives: 'A shot that would pass close curves in and hits', how: () => 'Aim near enough' } ] };
+
+export const TREES = [BIKE, BOARD, SKI, HORSE, KEN, DISC, ROD, WING, SLING];
 export const treeOf = id => TREES.find(t => t.id === id);
 const skillOf = (t, id) => t.skills.find(q => q.id === id);
 

@@ -938,6 +938,7 @@ export function createSound() {
       }
     },
     vario(climb) { const f = 520 + 90 * Math.min(4, climb); blip({ type: 'sine', freq: f, to: f * 1.06, len: 0.26, vol: 0.04, soft: 0.03, wet: 0.2 }); },   // a flight vario's note, soft, higher the faster the air lifts you
+    whistleUp() { [[0, 880, 1320, 0.22], [0.26, 1320, 1760, 0.34]].forEach(([at, freq, to, len]) => blip({ type: 'sine', at, freq, to, len, vol: 0.09, wet: 0.45 })); },   // two notes, up (paraglide.js)
     aura() {   // a legend near (legends.js): a slow shimmer of high, bell-like notes, rising and hanging in the air
       [523, 784, 1047, 1319, 1568, 2093].forEach((f, k) => {
         blip({ type: 'sine', at: k * 0.13, freq: f, to: f * 1.004, len: 1.6, vol: 0.05, wet: 0.5 });
