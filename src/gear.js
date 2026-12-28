@@ -168,8 +168,15 @@ export const CAMERAS = {
   epic: { name: 'Olympus Stylus Epic', kind: 'point and shoot, 35 mm f/2.8, Portra 400', mm: [35], look: 'portra', price: 15 },
   k1000: { name: 'Pentax K1000', kind: 'SLR, 50 mm f/2, Tri-X black and white', mm: [50], look: 'trix', price: 22 },
   fm2: { name: 'Nikon FM2', kind: 'SLR, 70-210 mm zoom, Velvia slide film', mm: [70, 210], look: 'velvia', price: 40 },
+  // Four that make another kind of picture (2026-12-28, the drawn page; plain names of our own). ratio: the picture's width over its height (3:2 without); print: it comes out of the front, and whoever is in it keeps it;
+  // waist: held low and looked down into; slow: seconds the light takes, so water goes to silk and whoever walks through is not there. shape: how it looks in the hand (activities.js).
+  pinhole: { name: 'Pinhole box', kind: 'no lens, five seconds a picture: water goes soft and people disappear', mm: [22], look: 'pinhole', price: 6, slow: 5, shape: 'box' },
+  instant: { name: 'Instant camera', kind: 'the print comes out of the front, square, for whoever is in it', mm: [38], look: 'instant', price: 18, ratio: 1, print: true, shape: 'instant' },
+  wide: { name: 'Wide camera', kind: 'a whole ridgeline in one picture, slide film', mm: [38], look: 'velvia', price: 34, ratio: 2.6, shape: 'wide' },
+  twin: { name: 'Twin lens camera', kind: 'square pictures, held at the waist and looked down into, black and white', mm: [34], look: 'trix', price: 48, ratio: 1, waist: true, shape: 'twin' },
 };
 export const camerasOf = state => (state.gear.cams ??= ['funsaver']);
+export const cameraOf = state => { const own = camerasOf(state); return CAMERAS[own.includes(state.gear.cam) ? state.gear.cam : own.at(-1)]; };
 // Binoculars for birding (Finn, 2026-12-20: "You could put a little birding in the game as well"): taken out from the bag on foot
 // like the camera (photo.js). fov: the view through them (degrees, up the screen); hold: seconds a bird must stay in the middle to
 // be named; shake: how much the view sways in the hands. Everyone starts with an old pair; the rest are sold where cameras are.
@@ -178,6 +185,10 @@ export const BINOCULARS = {
   bushnell: { name: 'Bushnell Legend 8x42', kind: '8x, sharp and bright', fov: 5.6, hold: 0.9, shake: 1.1, price: 12 },
   monarch: { name: 'Nikon Monarch 7 8x42', kind: '8x, a wide, crisp view', fov: 6, hold: 0.6, shake: 0.9, price: 25 },
   swaro: { name: 'Swarovski EL 10x42', kind: '10x, the best glass there is', fov: 4.6, hold: 0.45, shake: 0.8, price: 45 },
+  // Three that aren't a pair of binoculars. one: one round view; legs: it stands on its own, so nothing shakes and you don't walk with it, and zoom is how far in and out it goes.
+  opera: { name: 'Opera glasses', kind: '3x, gilt and pearl. Hopeless in the woods, perfect at the movies', fov: 15, hold: 2.4, shake: 0.35, price: 4, shape: 'opera' },
+  mono: { name: 'Pocket monocular', kind: '8x, one eye and one hand', fov: 5.6, hold: 1, shake: 1.9, price: 5, one: true, shape: 'mono' },
+  scope: { name: 'Spotting scope', kind: '20x to 60x on its own legs: the far cliffs, and the moon', fov: 2, hold: 0.4, shake: 0.03, price: 60, one: true, legs: true, zoom: [0.8, 2.4], shape: 'scope' },
 };
 export const glassesOf = state => (state.gear.glass ??= ['tasco']);
 export const glassOf = state => { const own = glassesOf(state); return BINOCULARS[own.includes(state.gear.bino) ? state.gear.bino : own.at(-1)]; };

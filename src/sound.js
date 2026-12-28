@@ -1186,6 +1186,8 @@ export function createSound() {
     // roar: how loud its burner is, against the gas one's (fireside.js STOVES); at 0 only the match is heard.
     stove(roar = 1) { if (roar) blip({ noise: true, freq: roar > 1 ? 700 : 1800, len: 1.6 * Math.max(1, roar), vol: 0.05 * roar }); blip({ noise: true, freq: 5000, len: 0.05, vol: 0.15 }); },
     sizzle() { for (let i = 0; i < 5; i++) blip({ noise: true, at: i * 0.05 + Math.random() * 0.04, freq: rnd(3200, 5200), len: 0.12, vol: 0.022 }); },
+    squeak() { for (let i = 0; i < 5; i++) blip({ type: 'triangle', at: i * 0.11 + Math.random() * 0.03, freq: rnd(2900, 3500), to: rnd(4100, 4800), len: 0.07 + Math.random() * 0.05, vol: 0.03 }); },   // a bird squeaker: wood twisted on pewter
+    scratch() { for (let i = 0; i < 6; i++) blip({ noise: true, at: 0.2 + i * 0.13 + Math.random() * 0.04, freq: rnd(3800, 5200), len: 0.09, vol: 0.012 }); },   // a pencil
     shave() { blip({ noise: true, freq: rnd(1500, 2100), to: 2900, len: 0.24, vol: 0.055 }); },          // a knife drawn along green wood
     // A harmonica's reed, held as long as you blow: two reeds a hair apart, their edge taken off, and a little shake. Returns how to let it go.
     reed(hz, { vol = 1, pan = 0, dist = 0 } = {}) {

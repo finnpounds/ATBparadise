@@ -24,7 +24,7 @@ import { SHOTS } from './shotspots.js';
 import { HOLES, COURSE_PAR, COURSES, COURSE, useCourse, scoresOf, RANGE, WILD_RANGES, TARGETS, KENDAMA, TABLES, LOST, GOLF_SITES, viewAt, setUpCans } from './venues.js';
 import { BALL_R, METER_SWEEP, heightAt, baseAt, inside, ballAt, ballY, moving, lookFrom, hit as putt, roll } from './minigolf.js';
 import { createGolfLooks } from './golfMesh.js';
-import { PLASTICS, plasticsFor, threw, DISCS, SLINGS, LOST_DISCS, PRIZE_SLING, RIFLES, SHOTGUNS, freshGear, glassOf, isGun, isArrow, reloads, slingIcon, slingNote, rifleNote, shotgunNote, locker, longGuns, inUse, trigger, drift, shotSound, DISC_GROUPS, ARM_GROUPS, grouped, bySpeed } from './gear.js';
+import { PLASTICS, plasticsFor, threw, DISCS, SLINGS, LOST_DISCS, PRIZE_SLING, RIFLES, SHOTGUNS, freshGear, glassOf, cameraOf, isGun, isArrow, reloads, slingIcon, slingNote, rifleNote, shotgunNote, locker, longGuns, inUse, trigger, drift, shotSound, DISC_GROUPS, ARM_GROUPS, grouped, bySpeed } from './gear.js';
 import { listCount, IDS as BIRD_IDS, LOCALS, LOCAL_IDS } from './birds.js';
 import { release, launch, step, TICK, sightIn, holdover, passBy, basket, BASKET, shapeOf } from './throws.js';
 import { COFFEE_LASTS, BUZZ_LASTS, STEADY_LASTS, LUNGS_PER, SIPS, DRAGS, open as openSupply, sip as takeSip, drag as takeDrag, burn, shake, drink, smokeKind, restock } from './economy.js';
@@ -942,13 +942,24 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     kendama: g => { const m = kenModel(); m.ken.add(m.tama); m.tama.position.set(...KD.SEATS.spike); m.ken.rotation.set(0, Math.PI / 2, -Math.PI / 2, 'ZYX'); m.ken.position.set(0.045, 0, 0.035); g.userData.ken = m; g.add(m.ken); },
     camera: g => { put(new THREE.BoxGeometry(0.085, 0.045, 0.13), 0x24262a, 0.02, 0, 0.07, g); put(new THREE.CylinderGeometry(0.028, 0.03, 0.05, 12).rotateX(0), 0x3b3f44, 0.02, 0.045, 0.07, g); },
     glass: g => { for (const e of [-1, 1]) put(new THREE.CylinderGeometry(0.026, 0.02, 0.13, 10).rotateZ(Math.PI / 2), 0x23262a, 0.02, 0, 0.055 + e * 0.032, g); },
+    // The cameras and glasses with a shape of their own (gear.js shape): each a few pieces, lying along the hand as those two do.
+    'camera.box': g => { put(new THREE.BoxGeometry(0.1, 0.075, 0.12), 0xa9814f, 0.02, 0, 0.07, g); put(new THREE.BoxGeometry(0.102, 0.02, 0.122), 0x1d1d1f, 0.02, 0.012, 0.07, g); put(new THREE.CylinderGeometry(0.012, 0.012, 0.004, 10), 0xc9a227, 0.02, 0.039, 0.07, g); },
+    'camera.instant': g => { put(new THREE.BoxGeometry(0.1, 0.06, 0.125), 0xf1ede2, 0.03, 0, 0.07, g); put(new THREE.BoxGeometry(0.03, 0.09, 0.12), 0x2a2b2e, -0.025, 0.012, 0.07, g); put(new THREE.CylinderGeometry(0.026, 0.03, 0.035, 14), 0x1b1c1f, 0.04, 0.045, 0.06, g); put(new THREE.BoxGeometry(0.02, 0.012, 0.035), 0xfff6d8, 0.07, 0.034, 0.108, g);
+      ['#d9483b', '#e98b2c', '#f0c93a', '#4f9d5a', '#3a78c2'].forEach((c, i) => put(new THREE.BoxGeometry(0.03, 0.002, 0.005), c, 0.05, 0.031, 0.012 + i * 0.005, g)); },
+    'camera.wide': g => { put(new THREE.BoxGeometry(0.075, 0.04, 0.2), 0x24262a, 0.02, 0, 0.09, g); put(new THREE.BoxGeometry(0.022, 0.042, 0.2), 0xb9bdc2, 0.055, 0, 0.09, g); put(new THREE.CylinderGeometry(0.024, 0.027, 0.05, 14), 0x34373c, 0.02, 0.04, 0.09, g); },
+    'camera.twin': g => { put(new THREE.BoxGeometry(0.14, 0.08, 0.085), 0x23252a, 0.05, 0, 0.07, g); for (const x of [0.03, 0.082]) { put(new THREE.CylinderGeometry(0.02, 0.022, 0.03, 14), 0xb9bdc2, x, 0.052, 0.07, g); put(new THREE.CylinderGeometry(0.014, 0.014, 0.032, 12), 0x14202c, x, 0.053, 0.07, g); }
+      put(new THREE.BoxGeometry(0.04, 0.004, 0.08), 0x23252a, 0.14, 0.036, 0.07, g); put(new THREE.BoxGeometry(0.04, 0.004, 0.08), 0x23252a, 0.14, -0.036, 0.07, g); put(new THREE.CylinderGeometry(0.014, 0.014, 0.02, 10).rotateX(Math.PI / 2), 0xb9bdc2, 0.05, 0, 0.12, g); },
+    'glass.opera': g => { for (const e of [-1, 1]) { put(new THREE.CylinderGeometry(0.021, 0.015, 0.06, 12).rotateZ(Math.PI / 2), 0xf0e6d8, 0.02, 0, 0.055 + e * 0.028, g); for (const x of [-0.009, 0.05]) put(new THREE.CylinderGeometry(0.022, 0.022, 0.006, 12).rotateZ(Math.PI / 2), 0xd4a93a, x, 0, 0.055 + e * 0.028, g); put(new THREE.CylinderGeometry(0.018, 0.018, 0.002, 12).rotateZ(Math.PI / 2), 0x1b2a3a, 0.054, 0, 0.055 + e * 0.028, g); } put(new THREE.CylinderGeometry(0.006, 0.006, 0.05, 8).rotateZ(Math.PI / 2), 0xd4a93a, 0.02, 0, 0.055, g); },
+    'glass.mono': g => { put(new THREE.CylinderGeometry(0.021, 0.016, 0.1, 12).rotateZ(Math.PI / 2), 0x3c4a3a, 0.02, 0, 0.045, g); put(new THREE.CylinderGeometry(0.023, 0.023, 0.022, 12).rotateZ(Math.PI / 2), 0x1f2321, 0.045, 0, 0.045, g); },
+    'glass.scope': g => { put(new THREE.CylinderGeometry(0.036, 0.024, 0.3, 14).rotateZ(Math.PI / 2), 0x5d6a5a, 0.06, 0, 0.06, g); put(new THREE.CylinderGeometry(0.017, 0.02, 0.07, 12).rotateZ(Math.PI / 2), 0x1f2321, -0.12, 0, 0.06, g); for (const e of [-1, 0, 1]) put(new THREE.CylinderGeometry(0.006, 0.006, 0.34, 6).rotateZ(Math.PI / 2), 0x23262a, 0.06, -0.045, 0.06 + e * 0.013, g); },
     can: g => { put(new THREE.CylinderGeometry(0.036, 0.036, 0.12, 10), 0xc8ccd2, 0.02, 0, 0.05, g); put(new THREE.CylinderGeometry(0.037, 0.037, 0.045, 10), 0x1d4ed8, 0.02, 0, 0.05, g); },
     rod: g => { put(new THREE.CylinderGeometry(0.012, 0.012, 0.26, 7).rotateX(Math.PI / 2), 0xb98a52, 0, 0, 0.02, g); put(new THREE.CylinderGeometry(0.003, 0.007, 1.5, 6).rotateX(Math.PI / 2), 0x3a4a3c, 0, 0, 0.88, g); put(new THREE.CylinderGeometry(0.026, 0.026, 0.03, 10), 0x4b5563, -0.035, 0, 0.0, g); },
   };
+  const toolShape = h => { const s = (h === 'camera' ? cameraOf(state) : glassOf(state)).shape; return s ? `${h}.${s}` : null; };
   const handTool = () => {
     if (meDo.left || !handName() || meDo.throws || mode?.pitch) return null;
     const h = gear.hand;
-    return h === 'sling' ? (sling().type === 'sling' ? 'sling' : sling().type === 'bow' ? 'bow' : 'gun') : h === 'rifle' || h === 'shotgun' ? 'gun' : makeTool[h] ? h : null;
+    return h === 'sling' ? (sling().type === 'sling' ? 'sling' : sling().type === 'bow' ? 'bow' : 'gun') : h === 'rifle' || h === 'shotgun' ? 'gun' : (h === 'camera' || h === 'glass') && toolShape(h) || (makeTool[h] ? h : null);
   };
   function showTool(what, L) {
     tools.visible = !!what && me.visible;
@@ -6226,7 +6237,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
         hand: () => { gear.hand = 'para'; }, on: gear.hand === 'para', go: () => { gear.hand = 'para'; mode.bag = false; bagShow(false); openPara(); } },
       phone && { icon: '📱', name: 'Phone', hand: () => { gear.hand = 'phone'; }, on: gear.hand === 'phone', note: state.load?.length ? `Watch Wheels, order parts, or call a bike messenger to take ${loadWords(state)} home${heliCalls() ? ', or the helicopter to you' : ''}` : `${heliCalls() ? 'Watch Wheels, order parts, call the helicopter or a' : 'Watch Wheels, order parts, call a'} bike messenger`, go: () => { mode.wait = 0.3; phone(); } },
       takeCamera && { icon: '📷', name: 'Camera', note: 'Through the viewfinder from where you stand: the animals, the bike, the view', hand: () => { gear.hand = 'camera'; }, on: gear.hand === 'camera', go: () => cameraOut() },
-      takeCamera && { icon: '🔭', name: 'Binoculars', hand: () => { gear.hand = 'glass'; }, on: gear.hand === 'glass', note: `Birding with the ${glassOf(state).name}: hold a bird in the middle to name it · ${listCount(state)}/${BIRD_IDS.length} on your life list`, go: () => cameraOut({ glass: true }) },
+      takeCamera && { icon: '🔭', name: 'Binoculars', hand: () => { gear.hand = 'glass'; }, on: gear.hand === 'glass', note: `Birding with the ${glassOf(state).shape ? glassOf(state).name.toLowerCase() : glassOf(state).name}: hold a bird in the middle to name it · ${listCount(state)}/${BIRD_IDS.length} on your life list`, go: () => cameraOut({ glass: true }) },
       photoMode && { icon: '🎞️', name: 'Photo mode', note: 'The world stops: fly the camera round, film looks, and the last 30 s of riding to replay', go: () => { mode.wait = 0.3; photoMode(); } },
       (() => { const f = fishing.offer(me.position.x, me.position.z); return f && { icon: '🎣', name: 'Fishing', note: `${f.where}: ${f.note}`, go: () => startFishing(f.spot) }; })(),
       cats?.aboard() && { icon: '🐈', name: `Let ${cats.aboard()} down`, note: 'Off your shoulders. It finds its own way home', go: () => toast(cats.letDown(), 3) },

@@ -5275,8 +5275,8 @@ if (OPEN.includes(MAP_ID)) {
   if (bare.map(q => q[0]).join() !== 'smorepale,smore,smoreburnt' || !(forked[2][1] > bare[2][1] + 2) || bare.some(([id]) => !SN.SNACKS[id]) || FS.alight(FS.TOAST.gold) || !FS.alight(FS.TOAST.burnt, true)) bad.push('the marshmallow');
   const cut = {}; if (!FS.carve(cut, 'bird', 'a') || FS.carve(cut, 'bird', 'a') || !FS.carve(cut, 'bird', 'b') || !FS.carve(cut, 'fork') || !FS.hasCarved(cut, 'fork') || cut.pantry.carved.birds.length !== 2 || Bd.LOCAL_IDS.some(k => !Bd.LOCALS[k].isle)) bad.push('carving');
   // Every note anybody can play or answer with is in G major, and the stick reaches all eight.
-  const inG = hz => [0, 2, 4, 5, 7, 9, 11].includes(((Math.round(12 * Math.log2(hz / 440)) + 2) % 12 + 12) % 12), notes = [...FS.HARP, ...FS.CHORDS.flatMap(c => c.notes)];
-  for (const what of ['harp', 'uke']) for (let i = 0; i < 8; i++) for (let d = 0; d < 1; d += 0.05) { const a = FS.answer(what, i, d); if (a) notes.push(a.hz); }
+  const inG = hz => [0, 2, 4, 5, 7, 9, 11].includes(((Math.round(12 * Math.log2(hz / 440)) + 2) % 12 + 12) % 12), notes = [...FS.HARP, ...FS.CHORDS.filter(c => c.name !== 'G7').flatMap(c => c.notes)], blue = FS.CHORDS.findIndex(c => c.name === 'G7');   // a G7 has an F in it by rights
+  for (const what of ['harp', 'uke']) for (let i = 0; i < 8; i++) for (let d = 0; d < 1; d += 0.05) { const a = FS.answer(what, i, d); if (a && !(what === 'uke' && i === blue)) notes.push(a.hz); }
   const wrong = notes.filter(h => !inG(h)).length, reached = new Set([0, 1, 2, 3, 4, 5, 6, 7].map(i => FS.toward(Math.sin(i * Math.PI / 4), Math.cos(i * Math.PI / 4))));
   if (wrong || reached.size !== 8 || reached.has(-1) || FS.toward(0.1, 0.1) !== -1) bad.push(`${wrong} notes out of ${notes.length} out of key, ${reached.size} of 8 reached`);
   // Lights: each kind has a shape to put down, and the save says which it was.
@@ -5284,6 +5284,29 @@ if (OPEN.includes(MAP_ID)) {
   if (Object.keys(FS.LAMPS).some(l => !PT.LOOKS[l]) || !PT.kinds(lit).includes('string') || PT.kinds({}).includes('string') || PT.putDown(lit, 'a', 'lantern', 0, 0, 0).s !== 'gaslamp' || 's' in PT.putDown({}, 'a', 'lantern', 0, 0, 0)) bad.push('the lights');
   console.log(`By the fire: ${Object.keys(FS.STOVES).length} stoves, a fish lasts ${Math.round(plain.fed / 60)} min, ${Math.round(was / 60)} from the skillet; a marshmallow is gold from ${bare[1][1].toFixed(0)} to ${bare[2][1].toFixed(1)} s (${forked[2][1].toFixed(0)} on a carved fork); ${notes.length} notes and answers, all in G`);
   expect(!bad.length, `by the fire: ${bad.join('; ')}`);
+}
+
+// What goes with the cameras and glasses (fieldkit.js; Finn, 2026-12-28): the tripod takes you as you cross its picture and not otherwise, the squeaker brings birds nearer, and the notebook draws every kind there is.
+{
+  const FK = await import('./src/fieldkit.js'), G = await import('./src/gear.js'), LN = await import('./src/lens.js'), Bd = await import('./src/birds.js'), bad = [];
+  // Across a 50 mm picture 7 m out at 5 m/s, there and back at a slant, straight at it, past behind it, and stood in it.
+  const pass = (from, to, v) => { const st = FK.newStand({ x: 0, y: 1.35, z: 0, yaw: 0, pitch: 0 }), len = Math.hypot(to[0] - from[0], to[1] - from[1]), at = []; st.wait = 0;
+    for (let t = 0; t * v < len || (!v && t < 5); t += 1 / 60) { const k = v ? t * v / len : 0, x = from[0] + (to[0] - from[0]) * k, z = from[1] + (to[1] - from[1]) * k, q = FK.inPicture(st, [x, 0.9, z], 1.75, LN.fovFor(50), 1.5); if (FK.standStep(st, 1 / 60, q, v)) at.push(q.across); } return at; };
+  const across = pass([-9, 7], [9, 7], 5), back = pass([9, 11], [-9, 6], 9), behind = pass([-9, -4], [9, -4], 5), stood = pass([1, 6], [1, 6], 0), toward = pass([0.2, 30], [0.2, 1], 6), far = pass([-60, 90], [60, 90], 9);
+  if (across.length !== 1 || Math.abs(across[0]) > 0.1 || back.length !== 1 || Math.abs(back[0]) > 0.12 || behind.length || stood.length !== 1 || toward.length < 1 || far.length) bad.push(`the tripod: ${[across, back, behind, stood, toward, far].map(l => l.map(a => a.toFixed(2)).join() || '-').join(' | ')}`);
+  if (Object.values(G.CAMERAS).some(c => c.shape && !(c.price && c.mm.length && c.kind)) || Object.values(G.BINOCULARS).some(g => !(g.fov > 0 && g.hold > 0))) bad.push('a camera or a glass with something missing');
+  const s = { birds: {} }; Bd.logBird(s, 'robin', 'seen', 'homespoke'); const early = FK.noteBird(s, 'robin', { map: 'homespoke', month: 7, sky: 'rain' });
+  for (const id in FK.KIT) { FK.giveKit(s, id); FK.giveKit(s, id); }
+  const first = FK.noteBird(s, 'robin', { map: 'homespoke', month: 7, sky: 'rain' }), twice = FK.noteBird(s, 'robin', { map: 'paradise', month: 1, sky: 'clear' });
+  if (early || !first || twice || s.gear.kit.length !== 3 || !/, October, in the rain$/.test(FK.noteLine(s.birds.robin.note, (await import('./src/seasons.js')).MONTHS))) bad.push('the notebook');
+  if (Object.values(Bd.SPECIES).some(sp => /NaN|undefined/.test(FK.sketch(sp)))) bad.push('a bird it cannot draw');
+  // The squeaker, at places along the trails: whoever comes is nearer than they were, and on dry land or a branch.
+  let seed = 5, came = 0, nearer = 0, tried = 0; const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647, stops = world.PATHS.filter((_, i) => i % 4 === 0).slice(0, 20);
+  for (const p of stops) { const f = Bd.createBirds({ rnd: rand }), x = p.pts[0], z = p.pts[1]; for (let t = 0; t < 12; t += 0.1) f.step(0.1, { eye: { x, z, heading: 0 }, threats: [], month: 3 });
+    tried++; const n = f.call(x, z); came += n > 0; for (const b of f.birds) if (b.on && b.fly?.to && b.hop === 1 && b.state === 'fly') { const d = Math.hypot(b.fly.to.x - x, b.fly.to.z - z); if (d < 12) nearer++; } }
+  console.log(`Field kit: the tripod takes you ${across.map(a => Math.round(a * 100)).join()} hundredths off the middle; the squeaker brought somebody at ${came} of ${tried} places, ${nearer} birds within 40 ft; ${Object.keys(Bd.SPECIES).length} birds drawn`);
+  if (stops.length > 4 && came < stops.length * 0.25) bad.push(`the squeaker brings nobody: ${came} of ${tried}`);
+  expect(!bad.length, `the field kit: ${bad.join('; ')}`);
 }
 
 // Songbirds (birds.js): birds turn up along the trails in every season, sit on a real branch or the ground (never inside it or

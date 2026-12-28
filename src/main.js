@@ -5322,11 +5322,11 @@ function lightAt(x, y, z) {
   sun.position.copy(sun.target.position).add(off);
   updateTiles(x, z);
 }
-const photo = createPhoto({ scene, camera, renderer, world, state, bike, mesh: () => bikeMesh, poseBike, setRider, save, mapId: MAP_ID, subjects: photoSubjects, lightAt, shot: seen => questShot(seen), legends: (seen, thumb, id) => legendShot(seen, thumb, id), spotted: id => songbirds.spotted(id), kept: p => photographed(state, p.id, p.caption, MAP_ID, bike.x, bike.z),
+const photo = createPhoto({ scene, camera, renderer, world, state, bike, mesh: () => bikeMesh, poseBike, setRider, save, mapId: MAP_ID, subjects: photoSubjects, lightAt, shot: seen => questShot(seen), legends: (seen, thumb, id) => legendShot(seen, thumb, id), spotted: id => songbirds.spotted(id, { snowing: !!year.snowing && !!state.weather.raining }), kept: p => photographed(state, p.id, p.caption, MAP_ID, bike.x, bike.z),
   toast: (...a) => toast(...a), earn: (...a) => earn(...a), credit: () => document.getElementById('credit').textContent,
   live: {                              // the world going on while you walk about with the camera
     tick(dt, x, z) { const now = performance.now(); critters.frame(dt, now); chickens.frame(dt, now); livestock.frame(dt, now, { x, z }); legends.frame(dt, now, { x, z }); birdFrame(dt, { position: camera.position }); animals.frame(dt, now); riders.step(dt, { x: bike.x, z: bike.z, v: 0, heading: bike.heading }); drawRiders(dt); trailFx.frame(dt, { x, z }); skyNow(dt, 0); lightAt(x, world.height(x, z), z); },
-    sky: () => skyNow(0, 0), resume: () => { firstFrame = true; }, scurry: (x, z, yaw) => critters.scurry(x, z, yaw) } });
+    sky: () => skyNow(0, 0), resume: () => { firstFrame = true; }, scurry: (x, z, yaw) => critters.scurry(x, z, yaw), squeak: (x, z) => songbirds.squeak(x, z) } });
 window.renderer = renderer; window.songbirds = songbirds; window.party = party; window.simpleRider = simpleRider; window.scene = scene; window.drawbridges = drawbridges; window.camera = camera; window.animals = animals; window.riders = riders; window.altbike = state; window.photo = photo; window.activities = activities; window.refit = refit; window.workshop = workshop; window.messenger = () => messenger;   // for poking at from the browser console
 
 // Skid marks: short dark strips laid under the back tyre. Once there are 1,500 the oldest are reused.
@@ -7690,6 +7690,7 @@ renderer.setAnimationLoop(now => {
     moveChairs(now);                                  // lifts, trains and ferries go on too (they stood still until 2026-12-24)
     if (activities.game() === 'menu') benchPictures();
     mounted.after(dt, { pad: padNow }); mountGames?.frame(dt);
+    photo.stand(dt, activities.walker()?.position ?? null);
     if (!activities.film.render()) renderer.render(scene, school?.eye(camera) ?? camera);
     activities.cell.draw();
     return;
@@ -7982,6 +7983,7 @@ renderer.setAnimationLoop(now => {
     state.trouble && `⚠ ${troubleName(state.trouble)}`, rest(`${state.caps} caps`), at >= 0 && rest(world.WORKSHOPS[at].name)].filter(Boolean).join(' · ');
   minimap.draw(bike, marks, [sprint && { pts: sprint.s.pts.slice(sprint.k), color: '#38bdf8' }, activities.route(), errand()].filter(Boolean), bike.wind, stepQuiet(quiet, speed, bike.walking, dt));   // the race being ridden, lit up
   mounted.after(dt, { pad: padNow }); mountGames?.frame(dt);
+  photo.stand(dt);
   renderer.render(scene, school?.eye(camera) ?? camera);
 });
 
