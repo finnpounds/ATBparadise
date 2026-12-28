@@ -110,7 +110,7 @@ export function redraw(f) {
     f.seatTube = (f.stack - f.drop * Math.sin(rad(f.headAngle))) / Math.sin(rad(f.seatAngle)) * level;
     while (lowestPost(f) > LOWEST && f.seatTube > 0.4) f.seatTube -= 0.004;
     if (f.takes && !f.plus) f.takes = Object.fromEntries(Object.entries(f.takes).map(([w, mm]) => [w, mm + MORE]));
-    while (room(f) < Math.floor(had) && f.chainstay < 0.52) f.chainstay += 0.002;
+    while (room(f) < Math.floor(had) && f.chainstay < 0.52 && room({ ...f, chainstay: f.chainstay + 0.004 }) > room(f)) f.chainstay += 0.002;   // only where the seat tube is what's in the way
   }
   const [says, ...lore] = TALES[f.id]; f.says = says; f.lore = lore;
   f.look = { fresh: true, ...style, ...(second != null && { second }), ...look };
