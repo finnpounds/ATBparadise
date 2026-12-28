@@ -12,6 +12,7 @@
 import { FT } from './units.js';
 import { SECOND, BARE } from './maps.js';
 import { DISCS } from './gear.js';
+import { TREE as STEEDS } from './horsetree.js';
 
 const feet = m => Math.floor(m * FT + 0.5);
 const times = (s, id) => s.skills?.n?.[id] ?? 0;                          // how often the apple tree has counted something done (skills.js)
@@ -41,7 +42,10 @@ const BIKE = { id: 'bike', name: 'Bike', icon: '🚲', color: '#e0722e', magic: 
   { id: 'line', name: 'A line of five', say: 'Five tricks in a row with no foot down', needs: ['manual'], got: s => [s.trickLine ?? 0, 5], unit: 'tricks' },
   { id: 'light', name: 'Ride on light', say: 'Light the three under it', needs: ['flip', 'skim', 'line'], got: () => [1, 1], flick: 1, gives: 'The second hop lays a road of light under you for 3 seconds', how: (p, t) => `Keep ${p ? '◯' : t ? 'Hop' : 'Space'} held on the second hop` } ] };
 
-export const TREES = [BIKE, DISC];
+// The horse's is its own file's (horsetree.js), and so is what it unlocks.
+const HORSE = { ...STEEDS, icon: '🐎', color: '#f0752e', skills: STEEDS.skills.map(q => ({ ...q, say: q.say.replace(/\.$/, ''), ...(q.id === 'water' && { skips: 1 }) })) };
+
+export const TREES = [BIKE, DISC, HORSE];
 export const treeOf = id => TREES.find(t => t.id === id);
 const skillOf = (t, id) => t.skills.find(q => q.id === id);
 
@@ -55,7 +59,7 @@ export function lit(state, tree, id) {
 
 // ---- Which trees there are, and what is on. ----
 export const story = { told: SECOND && !BARE, shut: BARE };              // told: no trees at all. shut: each waits to be opened (check.mjs turns these)
-export const isOpen = (state, t) => !story.told && (!story.shut || !!state.things?.open?.includes(t.id));
+export const isOpen = (state, t) => !story.told && (!story.shut || !!state.things?.open?.includes(t.id ?? t));      // t: a tree or its id
 export const openTrees = state => TREES.filter(t => isOpen(state, t));
 // The story opens one, with a skill (and those under it) lit already if it likes. As often as you like: the second time changes nothing.
 export function openTree(state, id, skill = null) {
