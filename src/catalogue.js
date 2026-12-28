@@ -134,7 +134,8 @@ import { BRANDS, GRADES, MAKERS } from './makers.js';
 import { short, relabel, graded } from './brands.js';
 import { MAKER_PARTS, MAKER_COLOURS } from './makerparts.js';
 import { SET_PARTS, SET_BOXES, SET_COLOURS } from './setparts.js';
-import { YEAR_PARTS, YEAR_BOXES } from './yearparts.js';
+import { YEAR_PARTS, YEAR_BOXES, YEAR_COLOURS } from './yearparts.js';
+import { MORE_PARTS, MORE_BOXES } from './moreparts.js';
 import { SMALL_PARTS, SMALL_COLOURS } from './smallparts.js';
 import { WORLD_FRAMES, WORLD_TYRES } from './worldframes.js';
 
@@ -1428,8 +1429,8 @@ const BAR_CLAMP = { 'nitto-noodle': 26, 'crust-rons-ortho': 26, 'crust-towel-rac
 // The made-up makers' own parts (makerparts.js), after everything else in each slot. A maker's name is on them whether the rest are renamed or not.
 // Things a bike went without until 2026-12-28, each with a place of its own: the seatpost (none: the plain one the bike came with), fenders, a bottle, a pump.
 Object.assign(PARTS, { post: [{ id: 'none', brand: '', name: 'The plain post it came with' }], fenders: [{ id: 'none', brand: '', name: 'No fenders' }], bottle: [{ id: 'none', brand: '', name: 'No bottle' }], pump: [{ id: 'none', brand: '', name: 'No pump' }], trailer: [{ id: 'none', brand: '', name: 'No trailer' }] });
-for (const all of [MAKER_PARTS, SET_PARTS, YEAR_PARTS, SMALL_PARTS]) for (const slot in all) PARTS[slot].push(...all[slot].map(p => ({ brand: short(p.by), late: true, ...p })));
-PARTS.drivetrain.push(...[...SET_BOXES, ...YEAR_BOXES].map(g => ({ brand: short(g.by), late: true, ...g })));
+for (const all of [MAKER_PARTS, SET_PARTS, YEAR_PARTS, SMALL_PARTS, MORE_PARTS]) for (const slot in all) PARTS[slot].push(...all[slot].map(p => ({ brand: short(p.by), late: true, ...p })));
+PARTS.drivetrain.push(...[...SET_BOXES, ...YEAR_BOXES, ...MORE_BOXES].map(g => ({ brand: short(g.by), late: true, ...g })));
 for (const b of PARTS.bars) b.clamp ??= BAR_CLAMP[b.id] ?? 25.4;
 // Cranks: spindle 'square' for arms bolted onto the bottom bracket's axle (square taper, and Octalink,
 // which takes the same bolt, cap and extractor), 'external' for a spindle fixed to the arm, running in
@@ -1530,7 +1531,7 @@ const CC110 = { Black: 0x1e1e21, Silver: 0xc4c8cf, Red: 0xc0282e, Blue: 0x2457c0
 // part id: [the colour it is as listed, its colours]. The listed one keeps its own colour value. A colour is a
 // colour value, or the fields it changes (a tyre's tread and wall).
 const COLOURWAYS = {
-  ...MAKER_COLOURS, ...SET_COLOURS, ...SMALL_COLOURS,
+  ...MAKER_COLOURS, ...SET_COLOURS, ...YEAR_COLOURS, ...SMALL_COLOURS,
   'chris-king-classic': ['Purple', KING, KING_MORE], 'chris-king-iso-disc': ['Red', KING, KING_MORE],
   'chris-king-gripnut': ['Silver', KING, KING_MORE], 'chris-king-nothreadset': ['Silver', { ...KING, Purple: 0x7b3fa0 }, KING_MORE],   // the purple one, from the 90s, was a part of its own before
   'paul-neo-retro': ['Polished', pick(PAUL, 'Polished', 'Black', 'Silver', 'Purple', 'Blue', 'Pewter', 'Orange', 'Red'), pick(PAUL, 'Gold', 'Green')],
@@ -1663,7 +1664,7 @@ export const BODY = { uniglide: 'Uniglide', hg7: '7-speed Hyperglide', hg: 'Hype
   microdrive: 'SunTour MicroDrive', freewheel: 'threaded freewheel', fixed: 'track (fixed-cog)', hubgear: 'internal (one sprocket)' };
 // How much cable a shifter pulls per click. A shifter only indexes a rear derailleur with the same pull.
 export const PULL = { shimano: 'Shimano', suntour: 'SunTour', sram: 'SRAM 1:1', advent: 'Advent X', cues: 'CUES', shimano12: 'Shimano 12-speed',
-  knurl12: 'Knurl 12-speed', dynasys: 'Shimano 10-speed mountain', dynasys11: 'Shimano 11-speed mountain', road11: 'Shimano 11-speed road', friction: 'friction-era', hub: 'hub gear' };
+  knurl12: 'Knurl 12-speed', nobbut12: 'Nobbut 12-speed', dynasys: 'Shimano 10-speed mountain', dynasys11: 'Shimano 11-speed mountain', road11: 'Shimano 11-speed road', friction: 'friction-era', hub: 'hub gear' };
 graded(PARTS);
 if (BRANDS) relabel(PARTS, BODY, PULL);     // the made-up makers (docs/makers.md): last, once every colour and front shifter is there
 

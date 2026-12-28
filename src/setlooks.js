@@ -12,7 +12,7 @@ import * as THREE from 'three';
 import { turned, box, ball, rod, loft, put, discX, strap, isFine } from './partMesh.js';
 import { cut, outline, smooth, circle, poly, along } from './houses.js';
 
-export const v = (x, y, z) => new THREE.Vector3(x, y, z), TAU = Math.PI * 2, DARK = 0x1c1c1e, STEEL = 0x8d9096, BRIGHT = 0xe2e5ea, GOLD = 0xc2a25c;
+export const v = (x, y, z) => new THREE.Vector3(x, y, z), TAU = Math.PI * 2, DARK = 0x1c1c1e, STEEL = 0x8d9096, BRIGHT = 0xe2e5ea, GOLD = 0xc2a25c, PALE = 0xb4bfcb;
 const at2 = (a, r, q = 0) => [Math.cos(a) * r - Math.sin(a) * q, Math.sin(a) * r + Math.cos(a) * q];
 // A big washer with a coin slot, on a part's outer face: s which way it faces along x.
 const washer = (g, M, r, x, y, z, s = -1) => { discX(g, M(BRIGHT), r, 0.0018, x, y, z, 24); discX(g, M(DARK), r * 0.62, 0.0006, x + s * 0.0008, y, z, 20); discX(g, M(BRIGHT), r * 0.56, 0.0014, x + s * 0.0009, y, z, 20); box(g, M(DARK), [0.0004, r * 0.72, r * 0.16], [x + s * 0.0017, y, z], [0.6, 0, 0]); };
@@ -163,9 +163,41 @@ export const SETS = {
   },
 
   pewter: {
-    face: 0.0074, look: { fd: 'sleek', plate: 0x8d99a8, indicator: true, ink: '#2b323b' },
-    mech: { arm: [[0, 39, 13.5], [-13, 35.5, 10.5], [-24, 26, 9.5], [-29, 15, 8.5]], link: [[-26, 14, 8.5], [-8, 14, 12], [8, 9.5, 11.5], [17, 5, 10.5]], barrel: [[-34, 20], [-51, 23], 5.2],
-      tongue: [[-6, 5, 5.5], [-6, -6.5, 4.8]], p: [[7, 15], [18, 19], [28, 14], [33, 2], [29, -11], [19, -18], [10, -13], [7, -3]], round: 10, cage: [15.5, 8.6, 17], loop: 2.8, cover: true, slots: true },
+    face: 0.0074, look: { fd: 'sleek', plate: 0x5d6875, body: 0x6f7b89, cage: 0x5d6875, indicator: true, ink: '#d7dee6' },
+    // Its rear derailleur (Finn, 2026-12-28: "make a really good m950-looking derailleur model for the xtr-like groupset"): that one's proportions and its two tones, dark satin faces
+    // inside a bright edge, in outlines of our own. Each piece is a forging with a second, smaller face raised on it, so the edge catches the light all the way round.
+    mech: { arm: [[0, 39, 12.6], [-10, 36.5, 9.4], [-20.5, 29, 8.4], [-26.5, 18, 8.8], [-27, 13, 8.8]], link: [[-26, 14.5, 9.6], [-13, 13.8, 11], [2, 10, 9.8], [15.5, 4.6, 9.4]], barrel: [[-34, 21], [-51, 24], 5],
+      tongue: [[-6, 5, 5.4], [-7, -6.5, 4.8]], p: { strap: [[19, 2, 13], [20, -2, 13]] }, cage: [15.5, 7.6, 16.5], loop: 0, cover: true, open: true,
+      form: {
+        arm(g, { M, m, pts, x0, x1 }) {                                     // one curved forging, thinner in the middle than at its ends, a pale crease down the outside of the bend
+          const n = pts.length - 1, X = (x0 + x1) / 2, w = x1 - x0, S = [[0, 1], [0.28, 0.9], [0.55, 0.82], [0.85, 0.96], [1, 0.98]], c = new THREE.CatmullRomCurve3(pts.map(([z, y, r]) => v(r, y, z)), false, 'centripetal');
+          const at = t => { let i = 0; while (i < S.length - 2 && S[i + 1][0] < t) i++; const f = (t - S[i][0]) / (S[i + 1][0] - S[i][0]); return S[i][1] + (S[i + 1][1] - S[i][1]) * f; }, N = isFine() ? 14 : 6;
+          loft(g, m, Array.from({ length: N + 1 }, (_, i) => { const t = i / N, q = c.getPoint(t); return [v(x1 - w * at(t) / 2, q.y, q.z), w * at(t), q.x * 2]; }), v(1, 0, 0), 4.2, 20, 0.55);
+          turned(g, m, [[x0 - 0.0008, 0.0092], [x0 - 0.0008, 0.0112], [x0 + 0.001, 0.0128], [x1 - 0.001, 0.0128], [x1, 0.0118]], [0, pts[0][1], pts[0][0]], 32);
+          turned(g, M(PALE), [[x0 - 0.0009, 0.0106], [x0 - 0.0011, 0.0109], [x0 - 0.0009, 0.0114]], [0, pts[0][1], pts[0][0]], 32);
+        },
+        knuckle(g, { M, m, P, x0, x1 }) {                                    // a drum, with the cage's spring in it: a groove round it near the wheel, a pale edge outside
+          turned(g, m, [[x0, 0.006], [x0, 0.0112], [x0 + 0.0016, 0.0132], [x1 - 0.0062, 0.0138], [x1 - 0.0056, 0.0128], [x1 - 0.0046, 0.0128], [x1 - 0.004, 0.0144], [x1 - 0.0004, 0.0144], [x1, 0.0136]], [0, P[1], P[0]], 34);
+          turned(g, M(PALE), [[x0 + 0.0006, 0.0121], [x0 + 0.0009, 0.0126], [x0 + 0.0014, 0.0131]], [0, P[1], P[0]], 34);
+          box(g, m, [0.0052, 0.007, 0.0052], [x1 - 0.0032, P[1] - 0.0126, P[0] - 0.0062], [-0.45, 0, 0]);      // the stop on its rim
+        },
+        link(g, { M, m, la, x0, x1 }) {
+          const f = isFine(), body = strap(la, f ? 9 : 3), b = strap(la.map(([z, y, r], i) => [z, y, r - 0.0016]), f ? 9 : 3), mid = la[0].map((e, i) => (e + la.at(-1)[i]) / 2);
+          const E = (o, x, t) => cut(g, o === body ? M(PALE) : m, o, t, o === body ? 0.0011 : 0.0009, 'yz', [x + t / 2, 0, 0], [], 3);
+          E(body, x0 + 0.001, x1 - x0 - 0.001); E(b, x0, 0.003);
+          const [z0, y0] = la.at(-1), [z1, y1] = la.at(-2), l = Math.hypot(z1 - z0, y1 - y0), u = [(z1 - z0) / l, (y1 - y0) / l];       // a scoop at the front end, running out to nothing under the name
+          cut(g, M(0x4a5460), strap([[z0 - u[0] * 0.004, y0 - u[1] * 0.004, 0.0036], [z0 + u[0] * 0.0005, y0 + u[1] * 0.0005, 0.0026], [z0 + u[0] * 0.0045, y0 + u[1] * 0.0045, 0.0007]], f ? 7 : 3), 0.0004, 0.0001, 'yz', [x0 - 0.0001, 0, 0]);
+        },
+        cage(g, { M, m, at, L, a, ru, rw, rl }) {                           // one long plate: a hook round the top wheel, a narrow back, a fork round the bottom one
+          const f = isFine(), n = f ? 9 : 3, row = k => [[...at(0.04, 0.0012), ru * 0.8 * k], [...at(0.2, 0.0022), rw * 1.2 * k], [...at(0.42, 0.0016), rw * 0.86 * k], [...at(0.62), rw * 0.94 * k], [...at(0.82), rl * 0.72 * k], [...at(1.0), rl * 0.86 * k]];
+          const ring = (c, r, w, off, N = f ? 22 : 9) => { const o = [], i = []; for (let q = 0; q <= N; q++) { const t = a + off - w / 2 + q / N * w; o.push([c[0] + Math.cos(t) * r[1], c[1] + Math.sin(t) * r[1]]); i.push([c[0] + Math.cos(t) * r[0], c[1] + Math.sin(t) * r[0]]); } return [...o, ...i.reverse()]; };
+          const slot = strap([[...at(0.27, 0.002), 0.0021], [...at(0.42, 0.0015), 0.0024], [...at(0.6), 0.0032]], n), lo = ring(L, [0.0062, rl * 0.86 - 0.0032], 3.5, 0.2);
+          cut(g, M(PALE), strap(row(1), n), 0.0024, 0.0008, 'yz', [-0.0074, 0, 0], [slot, lo], 2);
+          const inn = strap(row(1).map(([z, y, r]) => [z, y, r - 0.0013]), n), slot2 = strap([[...at(0.265, 0.002), 0.0031], [...at(0.42, 0.0015), 0.0034], [...at(0.61), 0.0042]], n), lo2 = ring(L, [0.0054, rl * 0.86 - 0.0023], 3.68, 0.2);
+          cut(g, m, inn, 0.0012, 0.0004, 'yz', [-0.0087, 0, 0], [slot2, lo2], 2);
+          for (const c of [[0, 0], L]) { turned(g, m, [[-0.0106, 0.0046], [-0.0104, 0.0062], [-0.0088, 0.0068]], [0, c[1], c[0]], 26); turned(g, M(PALE), [[-0.0107, 0.0044], [-0.0109, 0.0049], [-0.0105, 0.0055]], [0, c[1], c[0]], 26); }
+        },
+      } },
     spider(g, o) { spider(g, o.alloy, o, 0.0125, 0.0082, 0.0064, 0.0024, 0.74); turned(g, o.alloy, [[o.x - 0.004, 0.012], [o.x - 0.0038, 0.0205], [o.x + 0.004, 0.0235], [o.x + 0.007, 0.022]], [0, 0, 0], 28); },
     arm(g, { part, M, crank: c }) {                                        // hollow, or it looks it: a river stone pulled long
       const n = isFine() ? 22 : 10, m = M(part.color), W = smooth([[0, 0.0192], [0.018, 0.0176], [0.05, 0.0134], [c * 0.55, 0.0112], [c * 0.85, 0.0116], [c, 0.0134]], n), st = W.map(([y, w]) => [v(0, y, 0), 0.0158 - 0.0012 * Math.sin(y / c * Math.PI), w * 2]);

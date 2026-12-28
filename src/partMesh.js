@@ -1092,7 +1092,7 @@ export function rearMech(part, M, { lower = v(0, -0.08, 0.03), axleY = 0.065, ou
   if (k.slab) wins.push([at(0.24, -rw * 0.5), at(0.34, -rw * 0.5), at(0.66, rw * 0.5), at(0.56, rw * 0.5)].reverse());                                      // one slanting slot
   if (part.drilled) wins.push(...[0.29, 0.38, 0.47, 0.56, 0.64].map(t => ringYZ(...at(t), rw * 0.42)));
   else if (k.slots) wins.push(strap([[...at(0.3), 0.0028], [...at(0.42), 0.0032]], 4), strap([[...at(0.52), 0.003], [...at(0.62), 0.003]], 4));
-  cast(g, cageM, body, -0.0088, -0.0062, 0.0007, wins);
+  if (k.form?.cage) k.form.cage(g, { M, part, m: cageM, at, L, a, ru, rw, rl }); else cast(g, cageM, body, -0.0088, -0.0062, 0.0007, wins);      // form: a family that shapes these pieces itself (setlooks.js)
   cast(g, cageM, strap([[0.02, 0.001, 0.0105], [0.008, 0, 0.0085], [0, 0, 0.0058]]), -0.0089, -0.0062, 0.0007);
   if (!small) cast(g, st.pulley || k === RD.paul ? cageM : dark, strap([[...at(0.94, -rl * 0.55), 0.0035], [...at(1.02, -rl * 1.12), 0.0026]]), -0.0084, 0.0112, 0.0007);   // the tab that keeps the chain in
   plateYZ(g, st.cage || part.color === 0x26262a ? dark : steel, strap([[...at(-0.02), ru * 0.8], [...at(0.5), rw * 0.75], [...at(1.02), rl * 0.78]]), 0.0098, 0.0018, part.drilled ? [0.3, 0.42, 0.54, 0.66].map(t => [...at(t), rw * 0.4, rw * 0.4, 0]) : []);
@@ -1100,7 +1100,7 @@ export function rearMech(part, M, { lower = v(0, -0.08, 0.03), axleY = 0.065, ou
   if (k.disc) for (const [z, y] of jock) discX(g, dark, 0.0072, 0.0012, -0.0092, y, z, 16);
   // The arm on the hanger, with the mounting bolt through its round end.
   const B = [k.arm[0][0] / 1000, k.arm[0][1] / 1000 + up], rB = k.arm[0][2] / 1000, black = k === RD.campy, ends = black ? dark : c;
-  cast(g, ends, line(k.arm), X + 0.0035, -0.0095, 0.003, k.hole ? [soft(lift(k.hole).map(p => p.slice(0, 2)), 0.002, 2)] : []);
+  if (k.form?.arm) k.form.arm(g, { M, part, m: ends, pts: lift(k.arm), x0: X + 0.0035, x1: -0.0095 }); else cast(g, ends, line(k.arm), X + 0.0035, -0.0095, 0.003, k.hole ? [soft(lift(k.hole).map(p => p.slice(0, 2)), 0.002, 2)] : []);
   discX(g, ends, rB * 0.97, 0.004, X + 0.004, B[1], B[0], 20);
   discX(g, steel, 0.005, 0.014, -0.004, axleY - 0.026, 0, 8);
   bolt(B[0], B[1], X + 0.0015, rB * 0.62);
@@ -1109,7 +1109,7 @@ export function rearMech(part, M, { lower = v(0, -0.08, 0.03), axleY = 0.065, ou
   if (k.ribs) for (const t of [0.3, 0.52, 0.74]) { const p = lift(k.arm), i = t * 3 | 0, f = t * 3 - i, z = p[i][0] + (p[i + 1][0] - p[i][0]) * f, y = p[i][1] + (p[i + 1][1] - p[i][1]) * f; discX(g, c, 0.0098, 0.003, X + 0.0045, y, z, 18); }
   // The front knuckle, over the cage's pivot.
   const P = k.pbolt ? mm([k.pbolt])[0] : [0.02, 0.001];
-  cast(g, ends, outline(k.p), X + 0.002, k.pivot ? -0.014 : -0.0095, 0.0035, k === RD.paul ? [[14, -9], [20, -11], [26, -9]].map(([z, y]) => ringYZ(z / 1000, y / 1000, 0.0016)) : []);
+  if (k.form?.knuckle) k.form.knuckle(g, { M, part, m: ends, P, x0: X + 0.002, x1: -0.0095 }); else cast(g, ends, outline(k.p), X + 0.002, k.pivot ? -0.014 : -0.0095, 0.0035, k === RD.paul ? [[14, -9], [20, -11], [26, -9]].map(([z, y]) => ringYZ(z / 1000, y / 1000, 0.0016)) : []);
   if (k.pbolt) bolt(P[0], P[1], X + 0.0005, 0.0066, bright, black ? steel : null);
   if (k.pivot) {                                                                // a cage pivot of its own, under the linkage
     const [z, y, r] = mm([k.pivot])[0];
@@ -1127,7 +1127,7 @@ export function rearMech(part, M, { lower = v(0, -0.08, 0.03), axleY = 0.065, ou
       cast(g, M(st.gold ? 0xc9a34a : 0x55585e), strap([[0.026, 0.004, 0.003], [0.0345, 0.0135, 0.0024]]), X - 0.0056, X - 0.003, 0.0007);
       discX(g, steel, 0.0024, 0.0008, X - 0.0037, -0.007, 0.0265, 6);
     }
-  } else if (!k.pbolt && !k.pivot) for (const [z, y] of [[0.0135, -0.0125], [0.0235, 0.0095]]) discX(g, steel, 0.0021, 0.0014, X + 0.0017, y, z, 8);   // the pins' heads in its face
+  } else if (!k.pbolt && !k.pivot && !k.form) for (const [z, y] of [[0.0135, -0.0125], [0.0235, 0.0095]]) discX(g, steel, 0.0021, 0.0014, X + 0.0017, y, z, 8);   // the pins' heads in its face
   // The linkage.
   const open4 = !small && (k.open ?? !(st.clutch || k.cover)), la = lift(k.link).map(([z, y, r]) => [z, y, open4 ? r * 0.78 : r]), e0 = la[0], e1 = la.at(-1), tilt = Math.atan2(e1[1] - e0[1], e1[0] - e0[0]), nz = -Math.sin(tilt), ny = Math.cos(tilt), mid = [(e0[0] + e1[0]) / 2, (e0[1] + e1[1]) / 2], hw = la[la.length >> 1][2];
   const box4 = (s, l, r) => soft([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([p, q]) => { const h = l * p, w = s * q; return [mid[0] + Math.cos(tilt) * h + nz * w, mid[1] + Math.sin(tilt) * h + ny * w]; }), r, FINE ? 4 : 1);
@@ -1144,7 +1144,7 @@ export function rearMech(part, M, { lower = v(0, -0.08, 0.03), axleY = 0.065, ou
   if (small) for (const o of [0, 1]) cast(g, c, strap(la.map(([z, y, r]) => [z + (o ? 0.008 : 0) , y + (o ? 0.005 : 0), r])), X + 0.004, X + 0.0075, 0.0008);
   else {
     const face1 = k.cover ? 0.0068 : 0.0042, low = la.map(([z, y, r]) => [z - nz * drop, y - ny * drop, r * 0.6]);
-    cast(swing, st.label ? c : plate, face, x0, x0 + face1, k.cover ? 0.003 : 0.0013, holes);
+    if (k.form?.link) k.form.link(swing, { M, part, m: plate, la, x0, x1: x0 + face1 }); else cast(swing, st.label ? c : plate, face, x0, x0 + face1, k.cover ? 0.003 : 0.0013, holes);
     cast(swing, st.label ? c : plate, k.square ? soft(box4(low[0][2], long + 0.004, 0).map(([z, y]) => [z - nz * drop, y - ny * drop]), 0.0018, FINE ? 3 : 1) : strap(low), xi - 0.0018, xi + 0.0018, 0.0008);
     if (st.label && !part.drilled) cast(swing, st.label === true ? plate : M(st.label), k.square ? box4(e0[2] * 0.68, long * 0.86, 0.0015) : strap([[e0[0] + 0.004, e0[1] - 0.0006, e0[2] * 0.66], ...la.slice(1, -1).map(([z, y, r]) => [z, y, r * 0.72]), [e1[0] - 0.006, e1[1] + 0.0008, e1[2] * 0.66]]), X - 0.0009, X + 0.001, 0.0005);
     // The knuckles' ends, round which each link turns, and the four pins.
@@ -1187,7 +1187,7 @@ export function rearMech(part, M, { lower = v(0, -0.08, 0.03), axleY = 0.065, ou
   swing.updateMatrix();
   const baked = bake(g), name = words && !small && !k.plain && !k.pierce && part.name.replace(/\s*(rear derailleur|, \d+-speed|RD-\S+|\bShadow( Plus)?|titanium|, drilled.*|\(.*\))/gi, '').trim().replace(/(\S) [MU]\d+$/, '$1').toUpperCase();
   if (name && !part.drilled) {                                                // the model's name along the linkage, as plain text
-    const { tex, aspect } = wordsTexture(name, st.ink ?? (st.label || (st.plate ?? part.color) < 0x808080 ? '#e4e6ea' : '#33353a')), h = Math.min(hw * 0.95, long * 1.5 / aspect);
+    const { tex, aspect } = wordsTexture(name, st.ink ?? (st.label || (st.plate ?? part.color) < 0x808080 ? '#e4e6ea' : '#33353a')), h = Math.min(hw * 0.95, long * (k.name ?? 1.5) / aspect);
     const m = new THREE.Mesh(new THREE.PlaneGeometry(h * aspect, h).rotateY(-Math.PI / 2), new THREE.MeshLambertMaterial({ map: tex, transparent: true, polygonOffset: true, polygonOffsetFactor: -2 }));
     const my = k.square || la.length < 3 ? mid[1] : la[1][1] * 0.6 + mid[1] * 0.4;
     m.position.set(x0 - 0.0012, my, mid[0] - 0.001); m.rotation.x = -tilt; m.applyMatrix4(swing.matrix);
@@ -1548,7 +1548,7 @@ export function shifter(part, M) {
     discX(g, M(0x3a3a3e), 0.019, 0.05, 0.037, 0, 0, 12);             // the twisting part, its ribs in the accent color if it has one
     for (let k = 0; k < 8; k++) {
       const a = k / 8 * Math.PI * 2;
-      box(g, M(part.accent ?? 0x3a3a3e), [0.045, 0.004, 0.004], [0.037, Math.cos(a) * 0.02, Math.sin(a) * 0.02], [a, 0, 0]);
+      box(g, M(own?.ribs?.[k % own.ribs.length] ?? part.accent ?? 0x3a3a3e), [0.045, 0.004, 0.004], [0.037, Math.cos(a) * 0.02, Math.sin(a) * 0.02], [a, 0, 0]);
     }
   } else {
     hoopX(g, c, 0.0125, 0.0035);
