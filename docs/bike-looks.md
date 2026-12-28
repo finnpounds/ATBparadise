@@ -86,5 +86,10 @@ Making bikes and parts look like the real ones. Looks only, for the most part.
   5 mm and 53 mm are guesses from how real ones look.
 - Down tube shifters are shifted by hand (2026-12-25, Claude's, for [Seven Owners](owners.md), on every bike that has them): the hand comes off the bar, down to the lever and back, in three quarters of a second (`u.dip` in bikeMesh.js poseBike). Not in the air. Centerpull brakes and brake levers with the cable
   out of the top (`top`) are drawn too. Not seen by Finn.
+- **Derailleurs show their parallelogram** (Finn, 2026-12-28, 20:25Z: "Think about like including parallelograms in the derailleur."): every rear one is two link plates, one lower and further in than the other, on four pins between two knuckles,
+  with the spring pulled corner to corner. On the old ones there is daylight between the plates and the cable's clamp hangs from the inner one; under a smooth cover or beside a clutch they are tucked up close (`open` on a shape in `RD`, or a maker's
+  `mech`). The Jubilee keeps its own two thin rods. It is drawn over the smallest cog, where the chain is, and does not move when you shift: Claude left that out because the chain would have to be drawn again each time.
+- **The front derailleur follows the big ring** (Finn, 2026-12-28, 20:27Z: "they should go like just slightly up and over the biggest ring ... dipping down over it in the front part of the derailleur doesn't look quite right. Match that contour."): the cage was
+  tilted the wrong way, so its front dipped about 9 mm over the teeth. Its bottom edge now runs round the ring's own center, 1.6 mm clear of the teeth's tips from end to end, whatever the ring's size.
 - **The saddle's clamp sits on its post again** (2026-12-28, seen while drawing seatposts): on every bike the head stood 2 cm behind the top of the post, since the post follows the seat tube's lean and the head was put straight under the saddle.
   `seatpostHead` (partMesh.js) now starts where the post ends and leans back to the rails, and its bolt is behind.

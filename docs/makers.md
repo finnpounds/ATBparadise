@@ -54,3 +54,14 @@ their own and the six groupsets (the last two entries) are in the game for every
   - The serow is our own drawing: soft ears, short horns. An early one read as a horned skull.
   - Every other cog in a cassette is a shade darker, on every cassette, or a big one in one color is a flat disc.
   - **Guesses:** every weight, shift and braking number. Nobody has ridden them, and Finn has only seen the pictures.
+- **The same companies in other years, three very small makers, and deep rims** (Finn, 2026-12-28, 20:16Z: "I like big tires but also variety is nice. deep dish rims. keep trying with components and groupsets. I want there to be different
+  years of the component brands, like in real life. and a few companies that just make cool bespoke stuff"). In the game with or without `?brands`.
+  - **Years** (`src/yearparts.js`, drawn in `src/yearlooks.js`): seven boxed groupsets with their brakes, levers and hubs. Kitamori **Kamoshika 1986** (black, the serow in gold, 3x6 and the first that clicked), **Rainshadow 2003** (3x9, discs, darker) and
+    **2019** (1x12, nearly black with one pale line); Knurl **Scree 1995** (3x8 twist shifters, molded, teal slashes, the cheap one); Rondella **Mulattiera 1989** (3x7 friction, heavy and polished, a mule shoe, a Unicorn); Harukaze **Kogarashi 1992**
+    (3x7, gun gray with red grease caps, its last group before it closed in 1994) and **Tsubame 1979** (2x6 friction, silver and gold, a swallow). What a family keeps from year to year is one thing you can name.
+    The year is in the name only where another year has the same name. Pulls: `shimano`, `shimano12`, `sram`, `suntour`, `friction`, so each mixes with the old parts of its kind.
+  - **Small makers** (`src/smallparts.js`, `src/smalllooks.js`): **Kiln Street**, enamel in two colors with a bright line where they meet, five pairs of colors; **Marrow**, titanium tube with the weld's straw, violet and blue at every joint;
+    **Hobday**, brass off a lathe, with a band of teeth wherever a hand goes. Accent pieces, no whole groupsets.
+  - **Deep rims** (`rims` in `src/setparts.js`): Soup Bowl 30, Deeper End 43, Catino 36, Tub Thumper, Colander 38, Overburden 45. `deep` on a rim is how far it comes in toward the hub, in mm; the wheel is drawn that deep with shorter spokes and a longer
+    valve (`rimWalls`, `rimHalf` in partMesh.js), and the Deep V that was there before has it too. It changes weight and strength by their own numbers only: no crosswind.
+  - **Guesses:** every number. Finn has not ridden any of it.

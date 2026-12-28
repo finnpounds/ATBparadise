@@ -1356,12 +1356,12 @@ if (!process.env.MAP) {
   console.log(`\nMade-up makers (?brands only): ${Object.keys(MAKERS).length} of them for ${have.size} parts.`);
   expect(!lost.length && !twice.length && !astray.length && !idle.length, `made-up makers: no line for ${lost.join(', ') || 'none'}; the same name on ${twice.join(', ') || 'none'}; lines for no part ${astray.join(', ') || 'none'}; makers of nothing ${idle.join(', ') || 'none'}`);
   expect(BRANDS || PARTS.frame[0].brand === 'GT' && !PARTS.frame[0].real, 'the made-up makers show without ?brands');
-  // The six groupsets (setparts.js), each on a bike with its own hub: every part of the box goes on, and nothing in it pulls the wrong cable for the rest.
+  // The six groupsets (setparts.js) and those of other years (yearparts.js), each on a bike with its own hub: every part of the box goes on, and nothing in it pulls the wrong cable for the rest.
   {
-    const { SET_BOXES } = await import('./src/setparts.js'), { normalise: norm, why: no, gearing: gears, STOCK: plain } = await import('./src/catalogue.js'), bad = [];
-    const HUB = { 'dottie-rowlock': 'dottie-capstan-hub', 'koronka-lace': 'koronka-spindle-hub', 'kitamori-rainshadow': 'kitamori-rainshadow-hub', 'kitamori-kamoshika': 'kitamori-kamoshika-hub', 'knurl-landslide': 'knurl-landslide-hub', 'kitamori-towpath': 'kitamori-towpath-hub' };
+    const { SET_BOXES } = await import('./src/setparts.js'), { YEAR_BOXES } = await import('./src/yearparts.js'), { normalise: norm, why: no, gearing: gears, STOCK: plain } = await import('./src/catalogue.js'), bad = [];
+    const HUB = { 'dottie-rowlock': 'dottie-capstan-hub', 'koronka-lace': 'koronka-spindle-hub', 'kitamori-rainshadow': 'kitamori-rainshadow-hub', 'kitamori-kamoshika': 'kitamori-kamoshika-hub', 'knurl-landslide': 'knurl-landslide-hub', 'kitamori-towpath': 'kitamori-towpath-hub', ...Object.fromEntries(YEAR_BOXES.map(g => [g.id, `${g.id}-hub`])) };
     const DROPS = { frame: 'all-city-space-horse', bars: 'salsa-cowchipper', brakes: 'kitamori-towpath-disc', levers: 'kitamori-towpath-levers', rotors: 'kitamori-towpath-160', rims: 'velocity-cliffhanger' }, told = [];
-    for (const g of SET_BOXES) {
+    for (const g of [...SET_BOXES, ...YEAR_BOXES]) {
       const want = { rims: 'sun-rhyno-lite', ...(g.id === 'kitamori-towpath' && DROPS), hubs: HUB[g.id], ...g.parts }, b = norm({ ...plain, ...want });
       const q = gears(Object.fromEntries(Object.keys(b).map(s => [s, PARTS[s]?.find(p => p.id === b[s])]))), lost = Object.keys(want).filter(s => b[s] !== want[s]), wrong = q.notes.filter(n => !/^Friction shifting|^The 130 mm hub/.test(n));
       told.push(`${g.name} ${q.shift.toFixed(2)}`);
