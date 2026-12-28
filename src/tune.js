@@ -104,6 +104,7 @@ export function tuneFor(build, condition = {}) {
     slack: gear.slack,                                       // a slack chain (vertical dropouts, nothing to tension it): it comes off on hard landings
     tread: { knob: p.tyres.knob, width: p.tyres.width },    // knobby tyres hum on tarmac
     chain: c('chain'),                                      // a worn chain is noisier
+    whistle: clamp01((Object.values(p).filter(q => q?.drilled).length - 7) / 3),   // drilled all over, a bike whistles at speed (sound.js): from eight parts, fully from ten
   };
 }
 

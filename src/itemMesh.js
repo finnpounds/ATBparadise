@@ -6,7 +6,7 @@ import { hat, glasses, shoe, clothMaterial, grill, wordsMaterial } from './rider
 import { iceMaterial, goldMaterial, glitter } from './bling.js';
 import { BAGS } from './catalogue.js';
 import { cargoAlone } from './cargoMesh.js';
-import { fine, crankset, pedal, cassette, rearMech, frontMech, chainRun, lever, roadLever, shifter, grip, brakeSet, saddle, hub, rotor, stem as stemModel, quillAdapter, orient, lamp, bottleDynamo, tyre, gearGeometry, TOOTH, seatCollar, skewer, bell, tailLight, housingMat, housingTube, cableEnd } from './partMesh.js';
+import { fine, crankset, pedal, cassette, rearMech, frontMech, chainRun, lever, roadLever, shifter, grip, brakeSet, saddle, hub, rotor, stem as stemModel, quillAdapter, orient, lamp, bottleDynamo, tyre, gearGeometry, TOOTH, seatCollar, skewer, bell, tailLight, headset, housingMat, housingTube, cableEnd } from './partMesh.js';
 
 const SILVER = 0xc3c7cc, RUBBER = 0x26262a, TAN = 0xc9a36b, WALL = { tan: TAN, grey: 0x63666a };
 const mats = {};
@@ -130,7 +130,11 @@ function modelOf(slot, part) {
     const pts = [v(-half, rise, back), v(-half * 0.45, 0, 0), v(half * 0.45, 0, 0), v(half, rise, back)];
     for (let i = 0; i < 3; i++) tube(g, pts[i], pts[i + 1], 0.011, c);
   } else if (slot === 'rotors') g.add(rotor(part, mat));
-  else if (slot === 'headset') {        // the two cups as they sit on a head tube, a locknut (threaded) or top cap (threadless) above
+  else if (slot === 'headset' && part.house) {
+    const r = part.size * 0.0127 + 0.0045;
+    tube(g, v(0, -0.044, 0), v(0, 0.044, 0), r - 0.001, 0x55585c);
+    g.add(headset(part, mat, { top: v(0, 0.044, 0), bottom: v(0, -0.044, 0), up: v(0, 1, 0), r, threaded: part.cups === 'threaded' }));
+  } else if (slot === 'headset') {        // the two cups as they sit on a head tube, a locknut (threaded) or top cap (threadless) above
     const c = part.color ?? SILVER, r = part.size * 0.0127 + 0.007, cup = y => add(g, new THREE.CylinderGeometry(r, r, 0.012, 18), c, [0, y, 0]);
     cup(0.05); cup(-0.05);
     tube(g, v(0, -0.044, 0), v(0, 0.044, 0), r * 0.92, 0x55585c);                              // a stub of head tube between them

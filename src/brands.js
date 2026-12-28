@@ -36,12 +36,14 @@ const COLLABS = [
   ['frame', 'rivendell-sam-hillborne', 'collab-hollowell-loch', ['thistledown', 'birchall'], 'Ned Hollowell, loch green', { color: 0x2f5a50 }],
 ];
 
-const GRADE_OF = new Map();
+const GRADE_OF = new Map(), OWN = new Set(), FRAIL = new Set();
+// The parts that came with a made-up maker (makerparts.js): their grade counts whether the makers are on or not. catalogue.js calls it once every colour is there.
+export function graded(PARTS) { for (const slot in PARTS) for (const p of PARTS[slot]) if (p.by && p.grade != null) { GRADE_OF.set(p.id, p.grade); OWN.add(p.id); if (p.drilled) FRAIL.add(p.id); } }
 // How good a part is (an index into GRADES), by its id; everyday for anything that has no line.
 export const gradeOf = id => GRADE_OF.get(id) ?? 1;
 // What a part costs beside an everyday one, and how fast it wears: 1 while the makers are off.
-export const dearer = id => BRANDS && id ? GRADES[gradeOf(id)].cost : 1;
-export const wears = id => BRANDS && id ? GRADES[gradeOf(id)].wear : 1;
+export const dearer = id => id && (BRANDS || OWN.has(id)) ? GRADES[gradeOf(id)].cost : 1;
+export const wears = id => id && (BRANDS || OWN.has(id)) ? GRADES[gradeOf(id)].wear * (FRAIL.has(id) ? 1.6 : 1) : 1;   // Mostly Air's: there is less of it to wear through (a guess)
 // One of a list of parts: the grade first, by how often each turns up, then one of that grade. Where a list has none of a grade, the next one down is tried, then the next up.
 export function turnsUp(list, roll) {
   let r = roll() * GRADES.reduce((n, g) => n + g.often, 0), g = 0;
@@ -53,7 +55,7 @@ export function turnsUp(list, roll) {
 export function relabel(PARTS, ...words) {
   const done = new Set();
   for (const slot in PARTS) for (const p of PARTS[slot]) {
-    if (done.has(p) || slot === 'paint' || p.id === 'none') continue;
+    if (done.has(p) || slot === 'paint' || p.id === 'none' || p.by) continue;       // by: it came with a made-up maker
     done.add(p);
     const id = p.pair ?? p.base ?? p.id, line = lineOf(PARTS.shifters.find(q => q.id === id)?.base ?? id);
     p.real = p.brand;

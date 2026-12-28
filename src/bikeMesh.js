@@ -618,7 +618,7 @@ function* drawBike(build, { rider = true, who = null, lite = false } = {}) {
     for (let i = 0; i < n; i++) {
       const a = i * 2 * Math.PI / n, r = rim - 0.012, x = i % 2 ? flange : -flange;
       const h = a + (Math.floor(i / 2) % 2 ? 1 : -1) * cross * 4 * Math.PI / n;
-      const hubEnd = v(x, Math.cos(h) * 0.022, Math.sin(h) * 0.022), rimEnd = v(Math.sign(x) * 0.004, Math.cos(a) * r, Math.sin(a) * r);
+      const from = (parts.hubs.flange ?? 0.0275) * 0.8, hubEnd = v(x, Math.cos(h) * from, Math.sin(h) * from), rimEnd = v(Math.sign(x) * 0.004, Math.cos(a) * r, Math.sin(a) * r);
       tube(spokes, sm, 0.0012, hubEnd, rimEnd, 4);
       const len = rimEnd.distanceTo(hubEnd);
       tube(spokes, nipple, 0.0019, rimEnd.clone().lerp(hubEnd, 0.0155 / len), rimEnd.clone().lerp(hubEnd, 0.004 / len), 6);   // the nipple, standing out of the spoke bed

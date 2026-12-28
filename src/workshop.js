@@ -833,7 +833,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       const notes = [when, near && (near.from === 'bin' ? 'in the parts bin' : `on the ${esc(state.garage[near.i].name)}${state.garage[near.i].rode ? ' you came on: it gets this back, or a spare, when you leave' : ': comes off that bike'}`), !near && aside(of, part.id), detail(of, part, build), stop || (!have ? (bin(state)[of]?.[part.id] !== undefined ? 'in the parts bin at home' : (state.wheelsets ?? []).some(w => w.parts.some(([s, id]) => s === of && id === part.id)) ? 'on a kept wheelset'
         : (state.garage ?? []).some(g => g.parts.some(([s, id]) => s === of && id === part.id)) ? 'on a bike in your garage' : 'not found yet') : wear < 1 ? `${Math.round(wear * 100)}% condition${tunable(of) ? '' : ': replaced by recabling at a shop'}` : ''), pp && pp.short];
       return `
-      <li data-part="${part.id}" data-in="${of}" data-why="${stop.replace(/"/g, '&quot;')}"${pp ? ` data-papers="${esc(paperLines(pp).map(esc).join('<br>'))}"` : ''} class="tile ${on ? 'on' : ''} ${have && !stop ? '' : 'locked'}">
+      <li data-part="${part.id}" data-in="${of}" data-why="${stop.replace(/"/g, '&quot;')}"${pp ? ` data-papers="${esc(paperLines(pp).map(esc).join('<br>'))}"` : ''}${lore(part)} class="tile ${on ? 'on' : ''} ${have && !stop ? '' : 'locked'}">
         ${of === 'paint' ? `<i style="background:#${(part.color ?? p.frame.color).toString(16).padStart(6, '0')}"></i>` : pic(of, part.id)}
         ${have && of !== 'paint' && !state.free ? badge(wear) : ''}
         ${have && !near && wear < 1 && tunable(of) ? `<button data-tune="${part.id}" data-in="${of}" ${state.kits ? '' : 'disabled'}>Tune up</button>` : ''}
@@ -845,7 +845,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     const partOf = (of, id) => PARTS[of].find(q => q.id === id);
     // A row at the counter; one with a part (of, id) is a tile with its picture.
     const item = (attrs, button, can, name, note, of, id, cond, on) =>
-      `<li ${attrs} class="${of ? 'tile' : ''} ${can ? '' : 'locked'}">${of ? pic(of, id, on) : ''}${badge(cond)}${button ? `<button ${/ · \d+$/.test(button) ? 'class="price" ' : ''}${can ? '' : 'disabled'}>${button}</button>` : ''}<b>${name}</b><small>${note}</small></li>`;
+      `<li ${attrs}${of ? lore(partOf(of, id)) : ''} class="${of ? 'tile' : ''} ${can ? '' : 'locked'}">${of ? pic(of, id, on) : ''}${badge(cond)}${button ? `<button ${/ · \d+$/.test(button) ? 'class="price" ' : ''}${can ? '' : 'disabled'}>${button}</button>` : ''}<b>${name}</b><small>${note}</small></li>`;
     const head = text => `<li class="head">${text}</li>`, none = text => `<li class="none"><small>${text}</small></li>`;
     // Parts that go on but don't work well together, shown on the tabs they concern.
     const warnings = () => gear.notes.length && !standing() ? head('Fits, but') + gear.notes.map(none).join('') : '';
@@ -1585,6 +1585,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     const on = el.slots.querySelector('.on');
     if (on) el.slots.scrollTo({ left: on.offsetLeft - el.slots.offsetLeft - (el.slots.clientWidth - on.offsetWidth) / 2, behavior: 'smooth' });
   }
+  const lore = part => part?.says ? ` data-lore="${esc(part.says)}"` : '';   // what is known about a part (makerparts.js), under its card
   // The card under the grid: the whole name and notes of the tile highlighted or under the pointer,
   // which a tile has only room to start.
   function showCard(li) {
@@ -1592,7 +1593,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
     el.card.hidden = !tile;
     const all = tile && by !== 'touch' ? rows() : [], at = all.indexOf(li);
     if (tile) el.card.innerHTML = (at >= 0 ? `<em>${at + 1} / ${all.length}</em>` : '') + `<b>${li.querySelector('b').innerHTML}</b><small>${li.querySelector('small').innerHTML}</small>`
-      + (li.dataset.papers ? `<div class="papers">${li.dataset.papers}</div>` : '');
+      + (li.dataset.papers ? `<div class="papers">${li.dataset.papers}</div>` : '') + (li.dataset.lore ? `<div class="papers">${li.dataset.lore}</div>` : '');
   }
   // The mouse moves the highlight too (only when it has moved: the list also scrolls under a mouse lying still).
   el.parts.addEventListener('mousemove', e => {

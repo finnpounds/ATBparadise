@@ -131,7 +131,8 @@
 import { room } from './geometry.js';   // the widest tyre a frame takes (why)
 import * as US from './units.js';
 import { BRANDS, GRADES } from './makers.js';
-import { relabel } from './brands.js';
+import { short, relabel, graded } from './brands.js';
+import { MAKER_PARTS, MAKER_COLOURS } from './makerparts.js';
 
 // Frame geometry, in metres and degrees: stack and reach (bottom bracket to the top of the head tube),
 // seatTube (centre to centre), the seat and head angles, headTube, chainstay, bbDrop and the fork's rake.
@@ -1419,6 +1420,8 @@ const BAR_CLAMP = { 'nitto-noodle': 26, 'crust-rons-ortho': 26, 'crust-towel-rac
   'surly-moloko': 31.8, 'surly-truck-stop': 31.8, 'ritchey-kyote': 31.8, 'soma-osprey': 31.8,
   'velo-orange-seine': 31.8, 'velo-orange-crazy': 31.8, 'surly-truck-stop-drop': 31.8, 'crust-harvey-mushman': 31.8, 'velo-orange-granola': 31.8,
   'whisky-milhouse': 31.8, 'whisky-winston': 31.8, 'stooge-tracker-85': 31.8, 'hudski-longhorn': 31.8, 'passchier-gump': 31.8, 'simworks-fun-3': 31.8, 'crust-jungle-runner': 31.8 };
+// The made-up makers' own parts (makerparts.js), after everything else in each slot. A maker's name is on them whether the rest are renamed or not.
+for (const slot in MAKER_PARTS) PARTS[slot].push(...MAKER_PARTS[slot].map(p => ({ brand: short(p.by), late: true, ...p })));
 for (const b of PARTS.bars) b.clamp ??= BAR_CLAMP[b.id] ?? 25.4;
 // Cranks: spindle 'square' for arms bolted onto the bottom bracket's axle (square taper, and Octalink,
 // which takes the same bolt, cap and extractor), 'external' for a spindle fixed to the arm, running in
@@ -1519,6 +1522,7 @@ const CC110 = { Black: 0x1e1e21, Silver: 0xc4c8cf, Red: 0xc0282e, Blue: 0x2457c0
 // part id: [the colour it is as listed, its colours]. The listed one keeps its own colour value. A colour is a
 // colour value, or the fields it changes (a tyre's tread and wall).
 const COLOURWAYS = {
+  ...MAKER_COLOURS,
   'chris-king-classic': ['Purple', KING, KING_MORE], 'chris-king-iso-disc': ['Red', KING, KING_MORE],
   'chris-king-gripnut': ['Silver', KING, KING_MORE], 'chris-king-nothreadset': ['Silver', { ...KING, Purple: 0x7b3fa0 }, KING_MORE],   // the purple one, from the 90s, was a part of its own before
   'paul-neo-retro': ['Polished', pick(PAUL, 'Polished', 'Black', 'Silver', 'Purple', 'Blue', 'Pewter', 'Orange', 'Red'), pick(PAUL, 'Gold', 'Green')],
@@ -1652,6 +1656,7 @@ export const BODY = { uniglide: 'Uniglide', hg7: '7-speed Hyperglide', hg: 'Hype
 // How much cable a shifter pulls per click. A shifter only indexes a rear derailleur with the same pull.
 export const PULL = { shimano: 'Shimano', suntour: 'SunTour', sram: 'SRAM 1:1', advent: 'Advent X', cues: 'CUES', shimano12: 'Shimano 12-speed',
   dynasys: 'Shimano 10-speed mountain', dynasys11: 'Shimano 11-speed mountain', road11: 'Shimano 11-speed road', friction: 'friction-era' };
+graded(PARTS);
 if (BRANDS) relabel(PARTS, BODY, PULL);     // the made-up makers (docs/makers.md): last, once every colour and front shifter is there
 
 const find = (slot, id) => PARTS[slot].find(p => p.id === id);
