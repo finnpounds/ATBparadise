@@ -85,9 +85,11 @@ function view(o, S, a) {
   let shut = 0; const s = Math.sin(a), c = Math.cos(a); for (let r = 10; r < 60; r += 10) for (const u of [-0.3, 0, 0.3]) for (const t of T.get(key(o.x + s * r + c * u * r, o.z + c * r - s * u * r)) ?? []) { const dx = t[0] - o.x, dz = t[1] - o.z, v = dx * s + dz * c, w = dx * c - dz * s; if (v > 12 && Math.abs(w) < v * 0.34 && y(t[0], t[1]) + 5 * (t[2] || 1) > eye) shut += 12 / v; }
   return sum / n * 2 + Math.max(0, Math.cos(a - WEST)) - Math.min(2.5, shut * 0.22);
 }
+const SPOKEN = { fourwinds: [[277, 449, 90]] };      // ground somebody else has: the beekeeper's house in the lavender (modernspots.js)
 // It, with its door's paths, if it can stand there.
 function fit(o) {
   o.x = r1(o.x); o.z = r1(o.z); o.a = r2(o.a);
+  if ((SPOKEN[id] ?? []).some(q => hyp(q[0] - o.x, q[1] - o.z) < q[2])) return null;
   { const F = L.frameOf(o), [w, d] = L.sizeOf(o); let lo = 1e9, hi = -1e9; for (const [i, j] of [[0, 0], [1, 1], [1, -1], [-1, 1], [-1, -1], [0, 1], [0, -1]]) { const [x, z] = F.out(i * w, j * d); if (!H.free(x, z) || off(x, z) < 1.8) return null; const h = y(x, z); lo = Math.min(lo, h); hi = Math.max(hi, h); } if (hi - lo > (o.k === 'lookout' ? 2.9 : 1.8)) return null; }      // (the quick look, first)
   const S = L.stood(world, o); if (S.bad) return null; const K = L.KINDS[o.k];
   if (S.lift > { ring: 1.5, well: 1.3, lookout: 2.8, shore: 1.3 }[o.k] || S.lift > 1 && (o.k === 'room' || o.k === 'court')) return null;
