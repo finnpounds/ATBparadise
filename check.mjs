@@ -1356,14 +1356,14 @@ if (!process.env.MAP) {
   console.log(`\nMade-up makers (?brands only): ${Object.keys(MAKERS).length} of them for ${have.size} parts.`);
   expect(!lost.length && !twice.length && !astray.length && !idle.length, `made-up makers: no line for ${lost.join(', ') || 'none'}; the same name on ${twice.join(', ') || 'none'}; lines for no part ${astray.join(', ') || 'none'}; makers of nothing ${idle.join(', ') || 'none'}`);
   expect(BRANDS || PARTS.frame[0].brand === 'GT' && !PARTS.frame[0].real, 'the made-up makers show without ?brands');
-  // The six groupsets (setparts.js), each on a bike with its own hub: every part of the box goes on, and nothing in it pulls the wrong cable for the rest.
+  // The six groupsets (setparts.js) and those of other years (yearparts.js), each on a bike with its own hub: every part of the box goes on, and nothing in it pulls the wrong cable for the rest.
   {
-    const { SET_BOXES } = await import('./src/setparts.js'), { normalise: norm, why: no, gearing: gears, STOCK: plain } = await import('./src/catalogue.js'), bad = [];
-    const HUB = { 'dottie-rowlock': 'dottie-capstan-hub', 'koronka-lace': 'koronka-spindle-hub', 'kitamori-rainshadow': 'kitamori-rainshadow-hub', 'kitamori-kamoshika': 'kitamori-kamoshika-hub', 'knurl-landslide': 'knurl-landslide-hub', 'kitamori-towpath': 'kitamori-towpath-hub' };
+    const { SET_BOXES } = await import('./src/setparts.js'), { YEAR_BOXES } = await import('./src/yearparts.js'), { MORE_BOXES } = await import('./src/moreparts.js'), { normalise: norm, why: no, gearing: gears, STOCK: plain } = await import('./src/catalogue.js'), bad = [];
+    const HUB = { 'dottie-rowlock': 'dottie-capstan-hub', 'koronka-lace': 'koronka-spindle-hub', 'kitamori-rainshadow': 'kitamori-rainshadow-hub', 'kitamori-kamoshika': 'kitamori-kamoshika-hub', 'knurl-landslide': 'knurl-landslide-hub', 'kitamori-towpath': 'kitamori-towpath-hub', ...Object.fromEntries([...YEAR_BOXES, ...MORE_BOXES].map(g => [g.id, `${g.id}-hub`])) };
     const DROPS = { frame: 'all-city-space-horse', bars: 'salsa-cowchipper', brakes: 'kitamori-towpath-disc', levers: 'kitamori-towpath-levers', rotors: 'kitamori-towpath-160', rims: 'velocity-cliffhanger' }, told = [];
-    for (const g of SET_BOXES) {
-      const want = { rims: 'sun-rhyno-lite', ...(g.id === 'kitamori-towpath' && DROPS), hubs: HUB[g.id], ...g.parts }, b = norm({ ...plain, ...want });
-      const q = gears(Object.fromEntries(Object.keys(b).map(s => [s, PARTS[s]?.find(p => p.id === b[s])]))), lost = Object.keys(want).filter(s => b[s] !== want[s]), wrong = q.notes.filter(n => !/^Friction shifting|^The 130 mm hub/.test(n));
+    for (const g of [...SET_BOXES, ...YEAR_BOXES, ...MORE_BOXES]) {
+      const want = { rims: 'sun-rhyno-lite', ...(g.id === 'kitamori-towpath' && DROPS), ...(g.id === 'haguruma-banked' && { frame: 'surly-steamroller', rims: 'velocity-deep-v' }), hubs: HUB[g.id], ...g.parts }, b = norm({ ...plain, ...want });
+      const q = gears(Object.fromEntries(Object.keys(b).map(s => [s, PARTS[s]?.find(p => p.id === b[s])]))), lost = Object.keys(want).filter(s => b[s] !== want[s]), wrong = q.notes.filter(n => !/^Friction shifting|^The 130 mm hub|^Fixed gear: no coasting/.test(n));
       told.push(`${g.name} ${q.shift.toFixed(2)}`);
       if (lost.length || wrong.length) bad.push(`${g.name}: ${[...lost.map(s => `${want[s]} (${no(s, PARTS[s].find(p => p.id === want[s]), b)})`), ...wrong].join('; ')}`);
     }
@@ -6317,6 +6317,20 @@ if (MAP_ID === 'homespoke') {
     return at.slice(at.indexOf(true)).some(g => !g);
   };
   expect(!again(null) && again(0.25) && !again(0.9), `a hop kept for the landing: none asked ${again(null)}, just before ${again(0.25)}, long before ${again(0.9)}`);
+  // A gear shifted by hand is one small tick in the controller, the front a little deeper; the automatic is silent, and a landing just after it still gets through.
+  {
+    const { createRumble } = await import('./src/ridehands.js'), felt = [], pad = { vibrationActuator: { playEffect: (_, e) => { felt.push(e); return Promise.resolve('complete'); } } }, buzz = createRumble(() => ({}));
+    const b = made(0, 0, 0, flat, tuneFor(STOCK)), R = createRiding({ bike: b, world: flat, sound: quiet, settings: () => ({}), feel: () => feelOf({}), rumble: buzz }), go = (n, press = {}) => { for (let k = 0; k < n; k++) { const i = { pedal: 1, brake: 0, steer: 0, ...(k ? {} : press) }; R.step(i, 1 / 60); R.heard(i, 1 / 60, { pad }); } return felt.splice(0); };
+    b.auto = true; const alone = go(400), were = b.shifts, way = b.cog > 1 ? -1 : 1, rear = go(40, { shift: way });
+    const until = performance.now() + 60; while (performance.now() < until);   // the pad's own clock is the real one
+    const front = go(60, { shiftFront: b.ring > 0 ? -1 : 1 });
+    expect(were > 0 && !alone.length, `the automatic shifted ${were} times and was felt ${alone.length}`);
+    expect(rear.length === 1 && rear[0].weakMagnitude < 0.5 && rear[0].duration < 60, `a shift by hand should be one small tick, not ${JSON.stringify(rear)}`);
+    expect(b.tune.rings.length < 2 || (front.length === 1 && front[0].strongMagnitude > rear[0].strongMagnitude), `a front shift felt as ${JSON.stringify(front)}`);
+    const late = performance.now() + 60; while (performance.now() < late);
+    buzz(pad, 0, 0.38, 35, true); const soon = performance.now() + 50; while (performance.now() < soon); buzz(pad, 0.8, 0.5, 140); buzz(pad, 0.5, 0.5, 90);
+    expect(felt.length === 2, `a tick and then a landing: ${felt.length} felt, not 2`);
+  }
 }
 // One audio context for the whole page (soundwake.js): Safari keeps each new one silent until a key or a click, and a controller's buttons are neither.
 {
