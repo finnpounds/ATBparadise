@@ -14,6 +14,7 @@ import { gain } from './spares.js';
 import { note } from './provenance.js';
 import { cutBikes } from './loot.js';
 import { rebadge } from './brands.js';
+import { WORLD_FRAMES } from './worldframes.js';
 
 const WIDE_BLURB = {
   'Beach 29+': 'Three-inch Knards on big wheels. Rolls the flats all day.',
@@ -96,6 +97,8 @@ export const COMPLETES = [
 ];
 
 rebadge(COMPLETES);
+// The world's own frames (only with the made-up makers on), each as somebody who loved it would build it.
+for (const f of WORLD_FRAMES) if (PARTS.frame.includes(f)) COMPLETES.push({ id: f.id, name: `${f.brand} ${f.name}`, full: true, blurb: f.says, parts: { frame: f.id, ...f.kit } });
 const partOf = (s, id) => PARTS[s].find(p => p.id === id);
 // The whole build, on the stock bike's odds and ends. drivetrain names a groupset, as in a rig; parts named beside it win.
 // The front shifter is the rear one's other half unless one is named (normalise).

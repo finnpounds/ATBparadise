@@ -19,5 +19,5 @@ The world's own bike companies, what they call their parts, and how good each pa
   - Names were looked up on the web against real bike brands on 2026-12-28 and the clashes changed (Fettle, Gnarwhal, Snaggletooth, Trigon, Molten, Tanuki). About 60 of the 94 were searched. That is not a trademark search.
   - **Still real, or not done**: people's lines, the logbook, local quests and the told stories say real names; clothes, skis, boards, discs, kendamas, guns, rods, drinks; ids and comments in the code. PDOX, the bikes Finn has owned, and
     real places wait on Finn. No maker has a building yet.
-  - **What still points at a real thing without its name**: Threecorner's extra triangle, Celestino's sky color, the Lump's step-through frame and brass edges, the Avalon's windowed lugs and cream panels, Tizzy & Hush's colored spokes if
-    they come, and the paint fades. Shapes in general use, but the closest to somebody's signature.
+  - **What still points at a real thing without its name**: the colored spokes, if Tizzy & Hush ever get them, and the paint fades: in general use. The frames that did (Threecorner's triangle, Celestino's sky color, the Lump's step-through
+    and brass edges, the Avalon's cream panels, the Dune's black and yellow) were reshaped or repainted on 2026-12-28, with `?brands` only (`RESHAPED` in brands.js; docs/world-frames.md).

@@ -77,6 +77,7 @@ import { keyFor } from './saves.js';
 import { STATION, TRACK, PLATFORM, BOARD } from './venues.js';
 import { found as keysFound, supper } from './keys.js';
 import { flight } from './chart.js';
+import { RING as NIGHT_CALLS, LEAVES as NIGHT_LEAVES, boardsAt, begin as nightFrom, ahead as nightStops, oclock } from './night/line.js';
 import { departures, ticket, readTicket, grantPass, mayLeave, clockOn, PASS_NEEDED, isOpen, openIsles, shutLines, openedWords, bestFirst } from './isles.js';
 import * as venues from './venues.js';
 import { createActivities } from './activities.js';
@@ -135,7 +136,7 @@ import { during } from './routines.js';
 import { createGoingAbout } from './goingabout.js';
 import { createRounds } from './rounds.js';
 import * as poses from './routineMesh.js';
-import { hoursIn, minutesTo, turnYear, monthSays } from './clock.js';
+import { hoursIn, minutesTo, turnYear, wakeYear, monthSays } from './clock.js';
 import { ZONE, seasonHere, seasonsAt, frozenNow, endsSay } from './zones.js';
 import { CLIMATE, auroraAt, moonAt, sunAt, sunTimes, sunHour, lightAt as skyLight, hhmm } from './climate.js';
 import { keptAt, snowAt, stepFresh, createCrews, careWord, setLying, MACHINES, WORDS as CARE } from './plows.js';
@@ -178,6 +179,7 @@ import { layBrass } from './brass.js';
 import { layMotels, motelAt, MOTELS, SHOWER_PRICE } from './motels.js';
 import { createMotelLooks } from './motelMesh.js';
 import { createWindowLight } from './windowlight.js';
+import { seasonOf as hyggeSeason } from './hygge.js';
 import { biomeAt, biomeOf, groundAt, strataAt, HOME } from './biomes.js';
 import { sandstone } from './slickrock.js';
 import { freshWind, stepWind, windAt, exposure, fromWord, blowing } from './wind.js';
@@ -723,6 +725,7 @@ function skyNow(dt, going) {
     wornLamp.target.position.copy(lampPos).addScaledVector(lookDir, 10);
   }
   for (const o of bikeMesh.userData.headLenses ?? []) o.material.color.setHex(wornOn ? worn.tint : 0xdfe3e8);
+  hyggeSeason(state.year);
   for (const t of townLights) t.light(night, state.clock);
   window.parks?.see(camera);
   nightNow = night;
@@ -2262,7 +2265,15 @@ const atStation = () => TRAINS && Math.hypot(STATION.x - bike.x, STATION.z - bik
 // The start card for the train: one line to each other map. Everything you carry comes along; this map keeps what you
 // found here (main.js reads the arrival back in on the next page load).
 function trainCard() {
-  activities.menu(`${STATION.name}: trains and ferries`, [...loopStops(-1), ...crossings(null)].sort((a, b) => a.label.startsWith('🔒') - b.label.startsWith('🔒')));   // what goes nowhere yet comes last
+  activities.menu(`${STATION.name}: trains and ferries`, withNight([...loopStops(-1), ...crossings(null)].sort((a, b) => a.label.startsWith('🔒') - b.label.startsWith('🔒'))));   // what goes nowhere yet comes last
+}
+// The night train (night/line.js), in Explore, at an island with a line: second on the card while it is dark, last by day. One line of its own; whoever is in a hurry has the others as they were.
+function withNight(list) {
+  if (!state.roam || !NIGHT_CALLS.includes(MAP_ID) || !mayLeave(state, MAP_ID)) return list;
+  const clock = state.settings.daynight ? state.clock : NIGHT_LEAVES, dark = boardsAt(clock) === clock, stops = nightStops(nightFrom(MAP_ID, clock));
+  list.splice(dark ? Math.min(1, list.length) : list.length, 0, { label: 'The night train', note: `${dark ? 'It’s in.' : `Leaves at ${oclock(NIGHT_LEAVES)}. You’d wait on the platform.`} Sleepers, a dining car, ${stops.length} stops till morning. Get off at any of them`,
+    go() { save(); sessionStorage.setItem('altbike.night' + TEST, JSON.stringify({ from: MAP_ID, clock: boardsAt(clock) })); castOff(MAP_ID, 'night'); } });
+  return list;
 }
 // In a story game the islands open as it goes (isles.js OPENS); a shut one's line says what it waits for.
 const isleOpen = id => isOpen(state, id, inStory(state), MAP_ID === 'fourwinds' ? state.work?.done : []);
@@ -2278,7 +2289,7 @@ const haltStill = h => { const l = RAIL.lines.find(q => q.halt === h.name); retu
 function readBack() { try { return JSON.parse(sessionStorage.getItem('altbike.back')); } catch { return null; } }
 // The page goes, and comes back on the other island.
 function castOff(id, by) {
-  document.body.insertAdjacentHTML('beforeend', `<div style="position:fixed;inset:0;background:#f6e7c4;color:#7a5a3a;display:flex;align-items:center;justify-content:center;font:600 15px 'Avenir Next','Helvetica Neue',Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase;z-index:99">${by === 'heli' ? 'Lifting off' : by === 'ferry' ? 'Casting off' : 'All aboard'} for ${MAPS[id].name}…</div>`);
+  document.body.insertAdjacentHTML('beforeend', `<div style="position:fixed;inset:0;background:#f6e7c4;color:#7a5a3a;display:flex;align-items:center;justify-content:center;font:600 15px 'Avenir Next','Helvetica Neue',Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase;z-index:99">${by === 'heli' ? 'Lifting off' : by === 'ferry' ? 'Casting off' : 'All aboard'} for ${by === 'night' ? 'the night train' : MAPS[id].name}…</div>`);
   setTimeout(() => chooseMap(id), 400);
 }
 // From the chart past the edge of the full map (bigmap.js), in Explore: the helicopter, to any island there is, from wherever you are.
@@ -3595,8 +3606,8 @@ riders.about(() => {
 const hangouts = createHangouts(riders), hubLooks = createHubLooks({ scene, world, HUBS, WOODS, ground: bareAt, more: [...ourTown?.fires ?? [], ...lastChair?.fires ?? []] });
 const motelLooks = createMotelLooks({ scene, MOTELS, ground: bareAt });
 // The light every lit window lays on the street, but Homespoke's own houses', which lay theirs themselves (windowlight.js).
-windowLight = createWindowLight([...townLights.flatMap(t => t.spills ?? []), ...(houses?.all ?? []).map(a => Object.assign(a.g, { userData: Object.assign(a.g.userData, { b: a.b }) })), ...motelLooks.spills, ...lastChair?.groups ?? [], ...hobbyTowns?.spills() ?? [], ...modern?.spills() ?? []]);
-scene.add(windowLight.group); window.windowLight = windowLight;
+windowLight = createWindowLight([...townLights.flatMap(t => t.spills ?? []), ...(houses?.all ?? []).map(a => Object.assign(a.g, { userData: Object.assign(a.g.userData, { b: a.b }) })), ...motelLooks.spills, ...lastChair?.groups ?? [], ...hobbyTowns?.spills() ?? [], ...modern?.spills() ?? []], [...townLights, ...harbour].flatMap(t => t.glints ?? []));
+scene.add(windowLight.group, windowLight.small.group); window.windowLight = windowLight;
 const rounds = window.riderRounds = createRounds(riders, { poses, hour: () => goingHour(), on: () => !SECOND && !learning(state) });      // Kai at dawn on a hill, June at the café by seven (rounds.js)
 let hourWas = null;
 function hubFrame(dt, now) {
@@ -6065,7 +6076,7 @@ function handOver(s, more = '') {
       const twice = had === undefined ? '' : (c > had ? ` · better than yours (${Math.round(had * 100)}%), which` : ' · you have a better one, so this') + ` goes home with your duplicates: any workshop gives ${spare} cap${spare > 1 ? 's' : ''} for it`;
       found((tier === 'legendary' ? 'Grail! ' : tier === 'iced' ? 'Iced out! ' : '') + title(PARTS[s.slot].find(q => q.id === s.id)),
         `${!inStory(state) && gradeWord(s.id) ? `${gradeWord(s.id)} · ` : ''}${inStory(state) && SLOTS[s.slot] ? `${TIERS[tierOf(s.slot, s.id, c)]} · ` : ''}${SLOTS[s.slot] ?? 'Whole groupset'} · ${c > 0.85 ? 'clean' : c > 0.5 ? 'worn' : 'rough'}, ${Math.round(c * 100)}%${both ? ` · ${s.slot === 'shifters' ? 'the pair' : 'the full set'}, with the ${both}` : ''}${twice}${paid}`
-        + (s.slot === 'frame' ? ` · ${papers(PARTS.frame.find(q => q.id === s.id), state.papers[s.id], tier === 'legendary', c).short}; its papers are on the Book tab` : '') + ' · press I to fit it');
+        + (s.slot === 'frame' ? `${PARTS.frame.find(q => q.id === s.id).says?.replace(/^/, ' · ') ?? ''} · ${papers(PARTS.frame.find(q => q.id === s.id), state.papers[s.id], tier === 'legendary', c).short}; its papers are on the Book tab` : '') + ' · press I to fit it');
     }
 }
 // The box or parcel in reach that has something in it for you, as what the button would do; one that is locked says who has the key.
@@ -7299,7 +7310,9 @@ function offerWords() {
 {
   const t = readTicket(sessionStorage.getItem('altbike.train'));
   sessionStorage.removeItem('altbike.train');
-  const offBy = by => ({ heli: 'Set down by the helicopter', steamer: 'Off the sternwheeler', harbour: 'Off the harbour ferry', trawler: 'Off the fishing boat', launch: 'Off the island launch', tunnel: 'Off the mountain railway', ferry: 'Off the ferry' })[by] ?? 'Off the train';
+  const offBy = by => ({ heli: 'Set down by the helicopter', steamer: 'Off the sternwheeler', harbour: 'Off the harbour ferry', trawler: 'Off the fishing boat', launch: 'Off the island launch', tunnel: 'Off the mountain railway', ferry: 'Off the ferry', night: 'Off the night train' })[by] ?? 'Off the train';
+  // The night train says what time it got in. Aboard past two in the morning is a night gone by, so the month turns as it does when you sleep.
+  if (t?.by === 'night' && state.settings.daynight && t.clock >= 0 && t.clock < 24) { if (t.clock >= 2 && t.clock < 12 && !(state.clock >= 2 && state.clock < 12)) { state.year = wakeYear(state); state.yearTo = null; } state.clock = t.clock; }
   const high = t && repairs.arrival(state, t.from);   // a chapter's own way in
   if (high) Object.assign(t, { port: high.port, by: 'tunnel' });
   const halt = t?.port ? LOOP.find(h => h.name === t.port) ?? FAR.find(h => h.name === t.port) : null, came = t && (MAPS[t.from]?.name ?? 'the other island');
@@ -7309,7 +7322,7 @@ function offerWords() {
     setTimeout(() => toast(`${offBy(t.by)} from ${came} at ${halt.name}, with the bike and everything you carry.`, 6), 300);
   } else if (t && STATION) {
     putBike(...STATION.arrive);
-    setTimeout(() => toast(`${offBy(t.by)} from ${came} at ${STATION.name}, with the bike and everything you carry.`, 6), 300);
+    setTimeout(() => toast(`${offBy(t.by)}${t.from === MAP_ID ? ', once round everything,' : ` from ${came}`} at ${STATION.name}, with the bike and everything you carry.`, 6), 300);
   }
   // Home on the 4:10 from a chapter of a told story (second/save.js goHome): on the platform you left from.
   const key = 'altbike.home' + (TEST && '?test'), home = !SECOND && JSON.parse(sessionStorage.getItem(key) || 'null'), words = home && suitcase.cameHome(state, home);
