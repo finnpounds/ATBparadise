@@ -458,8 +458,8 @@ export const countryAt = (x, z, y = world.height(x, z)) => countryOf(biomeAt(x, 
 
 const wetAt = (x, z) => { const s = world.surfaceAt(x, z); return s === 'water' || s === 'ice' || s === 'mud'; };
 const byWater = (x, z, r = 7) => wetAt(x + r, z) || wetAt(x - r, z) || wetAt(x, z + r) || wetAt(x, z - r);
-// A map's planted cherries (a fifth field), and one broadleaf in twenty anywhere there is a spring to flower in.
-export const isCherry = t => t[3] === 1 && !!(t[4] || hash(t[0] * 0.37 + 11, t[1] * 0.53) < 0.05);
+// A map's planted cherries (a fifth field; a name there is a tree planted as what it is, so only 'sakura' is one), and one broadleaf in twenty anywhere there is a spring to flower in.
+export const isCherry = t => t[3] === 1 && (typeof t[4] !== 'string' || t[4] === 'sakura') && !!(t[4] || hash(t[0] * 0.37 + 11, t[1] * 0.53) < 0.05);
 // What a tree of world.TREES is: a name in TREES. Asked once a tree as the world is drawn, and by whoever walks up to one.
 const known = new Map();
 export function treeOf(t, bio = undefined) {

@@ -14,6 +14,8 @@ import { gain } from './spares.js';
 import { ofLastNight } from './skytalk.js';
 import { dice, restock, charge, NEW_FROM, OLD_BEFORE, LUBE_LASTS } from './economy.js';
 import { BRANDS } from './makers.js';
+import { MORE, remark } from './shopkinds.js';
+import { madeIn } from './making.js';
 
 const HOUSING = ['brakeHousing', 'shiftHousing'];
 export const tunable = slot => !HOUSING.includes(slot);
@@ -58,6 +60,7 @@ const SPOOLS = {
   frames: () => [['simworks', 2], ['braided', 2], ['nokon', 1]],
   shed: () => [['jagwire', 3]],
   hidden: roll => [['jagwire', 2], ...some(['simworks', 'braided', 'nokon'], 1, roll).map(l => [l, 2])],
+  ...Object.fromEntries(Object.entries(MORE).map(([kind, K]) => [kind, K.spools ?? (() => [])])),
 };
 // Which housing a bike runs: none for hydraulic brakes or no brakes, none for no shifters.
 export const cabled = p => [p.brakes.id !== 'none' && !p.brakes.hydraulic && 'brakeHousing', (p.shifters.id !== 'none' || p.frontShifter.id !== 'none') && 'shiftHousing'].filter(Boolean);
@@ -96,7 +99,7 @@ export function recable(state, o, owns) {
 // the old ones used, the bike shop every one still made, new; a shed has one pair of each. Pedals and shoes you have are left out.
 export function clipIns(shop, state) {
   const kind = kindAt(shop), roll = dice(shop * 727 + restock(state) * 3931 + 29), town = kind === 'coop' || kind === 'shop';
-  if (kind === 'frames') return { pedals: [], shoes: [] };
+  if (kind === 'frames' || MORE[kind] && !MORE[kind].clip) return { pedals: [], shoes: [] };
   const era = q => kind === 'coop' ? !(q.year >= OLD_BEFORE) : kind === 'shop' ? q.year == null || q.year >= NEW_FROM : true;
   const key = (slot, id) => `${restock(state)}-${shop}-${slot}-${id}`, open = k => !state.bought.includes(k);
   const cond = () => kind === 'shop' ? 1 : Math.round((kind === 'coop' ? 0.4 + roll() * 0.4 : 0.6 + roll() * 0.4) * 100) / 100;
@@ -125,7 +128,7 @@ export function serviced(state, o) {
 }
 
 // Beer and cigarettes: the co-op's fridge and the sheds'. The bike shop and the framebuilder sell neither; the corner store has the lot.
-export const fridge = shop => !['shop', 'frames'].includes(kindAt(shop));
+export const fridge = shop => !['shop', 'frames'].includes(kindAt(shop)) && !MORE[kindAt(shop)];
 
 // ---- What they say ----
 // The first thing worth pointing out on the bike you rolled in on, else something of the shop's own.
@@ -150,10 +153,13 @@ export function hello(shop, state) {
   if (c1?.shop === shop && c1.text) return c1.text;
   const sky = state.week && ofLastNight(state, state.week.n, `shop ${shop}`);   // a big night, the day after
   if (sky) return sky;
+  const shed = madeIn(shop); if (shed) return shed.says[(WORKSHOPS[shop].turn ?? restock(state)) % shed.says.length];
+  const bike = !state.free && remark(kindAt(shop), state.build, restock(state)); if (bike) return bike;
   const worn = (shop + restock(state)) % 2 === 0 && remarkOn(state, restock(state));   // every other restock, what you have on
   if (worn) return worn;
   const told = p.frame.lore, turn = Math.floor(shop + restock(state));       // one of the world's own frames under you (worldframes.js): something about it, one visit in three
   if (told && turn % 3 === 0) return `${p.frame.name}! ${told[turn % told.length]}`;
+  if (MORE[kindAt(shop)]) { const L = MORE[kindAt(shop)].hello; return L[(WORKSHOPS[shop].turn ?? restock(state)) % L.length]; }
   const own = PRIDE[MAP_ID], lines = !own ? HELLO[kindAt(shop)] : /Screw/.test(WORKSHOPS[shop].name) ? own.hardware : [...own.counter, ...HELLO[kindAt(shop)]];
   return lines[(shop + restock(state)) % lines.length];
 }

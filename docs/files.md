@@ -111,6 +111,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/peopleMesh.js` | Everyone standing about (riders off their bikes, shopkeepers, locals, buyers, anglers, bartenders), looks only: one skinned mesh each on 36 bones, in their own clothes. `person(who)`, `keeper(apron)`; `live(me, dt, want)` moves one a frame (walk, turn, look, talk, sip, dance, squat, on and off a bike, `hands`, `aim`); `act(me, 'wave')` plays a gesture once. |
 | `src/picnic.js`, `src/picnics.js` | A picnic: the blanket as the grass lies, the food, four places, somebody eating (picnic.js); who is having one, yours, and what is said over it (picnics.js, run from main.js; docs/people.md). |
 | `src/sesh.js` | Seshing with riders: each rider's tastes and what they carry (`profile`), how well you know them (`state.mates`, levels Stranger to Best mates), offers, asks, swaps, passing a joint, their sips and drags (`having`, `sip`), what they hand round. No rendering. |
+| `src/pitch.js`, `src/pitching.js` | Setting up camp by hand: what there is to put down (`PIECES`), how each goes up step by step (`LOOKS`), where it fits, what the save keeps, the seats (no rendering); then the buttons, the ghost, the strip of tiles and how each thing is drawn, one mesh a piece. docs/nights.md. |
 | `src/camp.js` | Overnighters: shelters and the sleeping bag, the room they take, campsites (searched for on every map), where you may camp, and what a night's sleep does. No rendering; activities.js draws the camp. |
 | `src/moves.js` | Tricks to learn: ten optional moves (three controls, seven tricks), how each is done on what you hold, which are known already, and the tabletop a flip is learnt on. No rendering; main.js lists them as missions and goes on to the next. |
 | `src/tricklist.js` | The trick list (every trick the riding pays for, how each is done) and lines of tricks. No rendering; main.js's `trick()` feeds it, the Book tab shows it. |
@@ -172,7 +173,17 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/modern.js`, `src/modernspots.js` | The concrete, glass and turf buildings: how big everything in each kind is, what is stood on, ridden and sat on, laid last (no rendering; docs/modern.md); and where they stand, written by `tools/modernspots.mjs`. |
 | `src/modernMesh.js`, `src/modernLife.js` | How those look, one draw call each; their lamps, their snow, and who lives in one. |
 | `tools/modernspots.mjs`, `tools/wholeland.mjs` | What finds their places (what each island gets and why is its `WISH`), and the whole land laid as main.js lays it, read out of main.js, for a tool that puts something down after all the rest. |
+| `src/trade.js`, `src/shopkinds.js` | The bike shops with a stock of their own and the makers' sheds: where they stand and how big they are, laid last (no rendering; docs/trade.md); and what each kind of shop keeps, charges and says. |
+| `src/making.js` | What a maker's shed has: made here, seconds with their flaws, the one with your name on it, having one made (no rendering). |
+| `src/tradeMesh.js`, `src/tradeLooks.js`, `src/tradeKit.js` | How they look: the ferry and the boathouse with what lights them; the other nine and what moves in them; the room, counter, lamp and bin they are drawn with. |
+| `src/trading.js` | Their people, the stock on their walls, and a part going through the machines while you watch. |
+| `tools/tradespots.mjs` | Finds a place for one: level, by a road, clear of everything. |
 | `src/discholes.js`, `src/discMesh.js` | The disc golf courses drawn by hand, a hole at a time, and laid last of all in place of the searched ones (no rendering; docs/golf.md); how every disc golf course looks: tees, signs, baskets, what is in the way. |
+| `src/art.js`, `src/artSpots.js` | The sculptures (docs/art.md): who makes them, what each kind is and what of it is solid, laid last (no rendering); where each stands, written by the tool. |
+| `src/artSign.js` | The small sign beside a sculpture or a light room: title, maker, what it is made of, one line. Both use this one. |
+| `src/artMesh.js`, `src/artWorks.js`, `src/artStone.js`, `src/artMirror.js`, `src/artFigures.js` | The sculptures brought in as you come to them; how each is drawn and the light it throws; polished stone, colored glass, the ruled disc; the mirrors; who sat for the small bronzes. |
+| `src/artFolk.js` | The makers in their yards, the people who come to look, and what you can do at a sculpture. |
+| `tools/artspots.mjs`, `tools/artkeep.mjs` | Finds where the sculptures stand and writes `src/artSpots.js` (about 3 minutes; ids after it do only those islands); the ground the stories need kept clear. |
 | `src/hobbyTowns.js`, `src/hobbyTown.js`, `src/hobbyTownMesh.js` | High Flange's three hobby towns (docs/hobby-towns.md): where everything is and what is solid, laid last (no rendering); who is about, what moves and what there is to do; how it looks. |
 | `src/boxMesh.js` | How each sort of box looks (ammo can, camp trunk, lunchbox, strongbox and the rest), its lid opening, what comes up out of it, and the glint on the nearest shut ones. |
 | `src/flight.js`, `src/flying.js` | Hang gliding. flight.js, no rendering: the glider's polar, bank and turn, ridge lift, a step of flight. flying.js draws the launches, the helipad and its helicopter, and runs a flight (main.js's `flyFrame`). check.mjs flies every launch. |
@@ -589,3 +600,6 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `tools/feetcheck.mjs` | For check.mjs: both soles flat and still on the deck in every move on every board, and skis that run where they point while skating. |
 | `tools/boardcheck.mjs` | Rides the longboard for check.mjs: top speeds, each kind of slide, wobbles, a whole run on both sets of wheels. |
 | `src/unspeckle.js` | Keeps Safari's privacy noise from putting coloured dots in the glows: each canvas goes to WebGL by way of getImageData there. First import of `main.js` and `boarding.js`. |
+| `src/gardens.js` | The gardens: where each is, what grows in it, what is said, and `layGardens`, which lays them last. No drawing. |
+| `src/gardensMesh.js` | The same drawn and put to work: the plants baked once a season, lamps, butterflies, the hoops' bells, the rain, the people. |
+| `tools/gardenwalk.mjs` | Walks and rides every garden, looks for gaps in walls, and asks that something is out in each bed. `MAP=tutorial node tools/gardenwalk.mjs`; check.mjs runs it. |

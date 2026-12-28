@@ -4207,6 +4207,37 @@ if (OPEN.includes(MAP_ID)) {
       && S.canCook(st, 'fish', { fire: true }) === '' && S.canCook(st, 'fish') !== '' && S.CREEL >= 1 && S.SNACKS.fish.wild,
       'felling, where a fire may go, sleeping out, or cooking a fish is wrong');
   }
+  // A camp set up by hand (Finn, 2026-12-28: "you should be able to set up your camp where and how you want it, if you want"): it goes on open ground near
+  // every campsite, not on water, a trail, in town or on top of what is down; the save keeps it as it stands, half up or done, and so do two saves joined.
+  {
+    const P = await import('./src/pitch.js'), { mergeRiders } = await import('./src/saves.js'), bad = [];
+    const st = { wood: 9, camp: { shelter: 'tent', bag: true, left: false, nights: 0, sites: [], wild: 0, chair: Object.keys(C.CHAIRS)[0] } };
+    for (const [l, L] of Object.entries(P.LOOKS)) { const n = P.stepsOf(l).length, v = P.progress(l, n - 0.5); if (!n || Object.values(v).some(q => !(q >= 0)) || Object.values(P.progress(l, n)).reduce((a, b) => a + b, 0) !== n || !L.round.length) bad.push(`the steps of a ${l}`); }
+    // a whole camp by each campsite: every piece somewhere within reach of the first
+    let whole = 0;
+    for (const c of sites) {
+      const pieces = [];
+      for (const k of P.kinds(st)) for (let r = pieces.length ? 2 : 18, put = false; r < (pieces.length ? P.SPREAD : 70) && !put; r += 1.5) for (let i = 0; i < 20 && !put; i++) {
+        const o = pieces[0] ?? c, x = o.x + Math.sin(i * 0.314) * r, z = o.z + Math.cos(i * 0.314) * r;
+        if (P.fits(st, k, x, z, 0, pieces)) continue;
+        if (blocked(x, z, 0) || ['water', 'road', 'gravel', 'dirt'].includes(surfaceAt(x, z))) bad.push(`a ${k} at ${c.name}`);
+        pieces.push({ k, x, z, a: 0, n: 0, ...(k === 'bed' ? { s: 'tent' } : {}) }); put = true;
+        if (!P.fits(st, k === 'fire' ? 'log' : 'fire', x, z, 0, pieces)) bad.push(`two things in one place at ${c.name}`);
+      }
+      if (pieces.length === P.kinds(st).length) whole++;
+      if (P.siteSeats(c).some(q => !Number.isFinite(q.x + q.z + q.a)) || !P.fits(st, 'fire', c.x, c.z, 0)) bad.push(`the seats or ring at ${c.name}`);
+    }
+    if (whole < sites.length / 2) bad.push(`a whole camp fits by ${whole} of ${sites.length} campsites only`);
+    if (!P.fits(st, 'bed', SPAWN.x, SPAWN.z, 0)) bad.push('a tent in town');
+    const p = P.putDown(st, 'a', 'bed', 1, 2, 0.5, 3), q = P.putDown(st, 'a', 'log', 3, 2, 0, 1), kept = JSON.parse(JSON.stringify(st));
+    if (P.done(p) || !P.done(q) || P.left(st, 'log', st.camp.pitched.pieces) !== 1 || P.standing(st, 'b') || P.standing(kept, 'a')?.pieces.length !== 2 || kept.camp.pitched.pieces[0].n !== 3) bad.push('what the save keeps');
+    if (P.seatsOf(st, q, st.camp.pitched.pieces).length !== 2) bad.push('the seats on a log');
+    if (!mergeRiders({ a: { odo: 1, camp: { ...st.camp, pitched: undefined } }, b: { odo: 0, camp: st.camp } }, 'a')?.camp?.pitched) bad.push('two saves joined lose the camp');
+    P.takeUp(st, p); P.takeUp(st, q); if (st.camp.pitched) bad.push('an empty camp left standing');
+    P.putDown(st, 'a', 'log', 0, 0, 0); P.putDown(st, 'b', 'log', 0, 0, 0); if (P.standing(st, 'a') || !P.standing(st, 'b')) bad.push('two camps at once');
+    console.log(`  a camp by hand: ${P.kinds(st).length} things to put down, the whole of it fits near ${whole} of ${sites.length} campsites`);
+    expect(!bad.length, `setting up camp by hand is wrong: ${[...new Set(bad)].slice(0, 5).join('; ')}`);
+  }
   const s = { parcels: [], camp: { shelter: 'tent', bag: true, left: false, nights: 0, sites: [], wild: 0 }, lungs: 0.4, buzz: 100 };
   const bags = P.cargo.filter(q => q.type === 'bikepacking');
   expect(C.packed(s, 1) !== '' && C.packed(s, 3) === '' && bags.every(b => C.packed(s, b.carry) === '') && C.packed({ ...s, camp: { ...s.camp, left: true } }, 6) !== '', 'the camp kit does not take the bags\' room');
@@ -10198,6 +10229,59 @@ const reach = (W, q) => [q.at, ...q.spots ?? [], q.end, q.home, q.boat, q.horse,
   }
   if (list.length) console.log(`\nConcrete, glass and turf: ${list.map(B => B.use ?? B.k).join(', ')}; ${trees - world.TREES.length} trees out for them`);
   world.feetAt(was); if (bad.length) fail.push(`the modern buildings: ${[...new Set(bad)].join('; ')}`);
+}
+// The gardens (gardens.js; Finn, 2026-12-28: "and a botanical garden or two", "also more stuff like that in the early maps in the story"), laid last: nothing moved, all are ridden and walked, and each month's bed has something out in its month.
+{
+  const G = await import('./src/gardens.js'), V = await import('./src/venues.js'), P = await import('./src/physics.js'), { tryGardens } = await import('./tools/gardenwalk.mjs'), bad = [], was = world.feetAt(null), grown = TREES.length;
+  const placed = () => JSON.stringify([world.CAPS, world.STASHES, world.DROP_SPOTS, world.PLATES, world.SIGHTS, world.WORKSHOPS, world.CATS, world.BUILDINGS, PATHS.map(p => p.pts), V.WILD_RANGES.map(r => r.mat), V.COURSES.map(c => c.holes.map(h => [h.tee, h.basket]))]), had = placed();
+  G.layGardens(world); if (placed() !== had) bad.push('laying them moved something'); if (grown - TREES.length > 40) bad.push(`they felled ${grown - TREES.length} trees`);
+  const here = Object.values(G.GARDENS).filter(Boolean); if (({ highland: 1, tutorial: 2, wheelhouse: 1, highflange: 1 }[MAP_ID] ?? 0) !== here.length) bad.push('there is one too few or too many');
+  if (here.length) { bad.push(...await tryGardens(world, P, G)); console.log(`\nGardens: ${Object.keys(G.GARDENS).filter(k => G.GARDENS[k]).join(', ')}`); }
+  world.feetAt(was); if (bad.length) fail.push(`the gardens: ${bad.slice(0, 10).join('; ')}`);
+}
+// The sculptures (art.js), laid after all that: nothing moved, every one the plan asks for is there and named, clear of the trails, the water and each other's ground, and its plate and bench to be got to.
+{
+  const A = await import('./src/art.js'), { ARTSPOTS } = await import('./src/artSpots.js'), V = await import('./src/venues.js'), bad = [], was = world.feetAt(null), wet = (x, z) => ['water', 'ice'].includes(surfaceAt(x, z));
+  const placed = () => JSON.stringify([world.CAPS, world.STASHES, world.DROP_SPOTS, world.PLATES, world.SIGHTS, world.WORKSHOPS, world.CATS, world.ROCKS, world.LOGS, V.COURSES, V.WILD_RANGES.map(r => r.mat)]), had = placed(); A.layArt(world); if (placed() !== had) bad.push('laying them moved something');
+  const L = A.ART.all, names = Object.values(ARTSPOTS).flat().map(s => s.n); if (names.some(n => !n || n === 'undefined') || new Set(names).size !== names.length) bad.push('a title is missing or used twice'); if (Object.keys(MAPS).some(id => !MAPS[id].retired && !MAPS[id].alone && !ARTSPOTS[id]) || !L.length) bad.push('an island has none');
+  for (const o of L) {
+    const say = t => bad.push(`“${o.n}” (${o.k}) ${t}`), inIt = o.K.solid(o).map(([u, v]) => o.at(u, v));
+    for (const [x, z] of inIt) { const [d, p, i] = world.nearestPath(x, z); if (p && d < world.halfAt(p, i) + 0.35) say(`stands on ${p.name || 'a trail'}`); if (wet(x, z)) say('stands in water'); }
+    if (o.k === 'day' && (o.on?.length !== 12 || o.on.some(([x, z, a], i) => i && (Math.hypot(x - o.on[i - 1][0], z - o.on[i - 1][1]) > 6 || !Number.isFinite(a))))) say('is not twelve in a row');
+    if (o.on && o.k === 'floats') for (const [x, z, r] of o.on) { const [d, p, i] = world.nearestPath(x, z); if (p && d < world.halfAt(p, i) + r) say('has glass on the trail'); }
+    if (['floats', 'half'].includes(o.k) && world.waterAt(o.x, o.z) < 0) say('is not by water'); if (o.plate && (blocked(o.plate.x, o.plate.z, 0) || wet(o.plate.x, o.plate.z))) say('has a plate you can’t get to');
+    for (const s of o.seats) if (o.bench === s ? blocked(s.x + Math.sin(s.a) * 1.2, s.z + Math.cos(s.a) * 1.2, 0) || wet(s.x, s.z) : wet(s.x, s.z)) say('has a seat you can’t get to'); if (Math.abs(world.height(o.x, o.z, false) - o.y) > 0.01 && !['floats', 'half'].includes(o.k)) say('is not on the ground');
+  }
+  console.log(`\nSculptures: ${A.ART.works.length}${A.ART.yards.length ? `, and ${A.ART.yards[0].n}` : ''}`); world.feetAt(was); if (bad.length) fail.push(`the sculptures: ${[...new Set(bad)].join('; ')}`);
+}
+// The bike shops with a stock of their own and the makers' sheds (trade.js), laid last: nothing moved and the workshops before them the same, each clear of the trails, the water, the trees and what was built before it, ridden into from in front, its keeper in the clear;
+// each with its own sort of stock (a maker's parts are only there with BRANDS=1), bins of loose parts at every co-op, a maker's own parts, seconds and orders, and a collector who keeps some back until you're known.
+{
+  const T = await import('./src/trade.js'), E = await import('./src/economy.js'), W = await import('./src/making.js'), C = await import('./src/completes.js'), V = await import('./src/venues.js'), { PARTS, STOCK, normalise } = await import('./src/catalogue.js'), { BRANDS } = await import('./src/makers.js'), bad = [], n = world.WORKSHOPS.length;
+  const placed = () => JSON.stringify([world.CAPS, world.STASHES, world.DROP_SPOTS, world.PLATES, world.SIGHTS, world.WORKSHOPS.slice(0, n), world.CATS, world.BUILDINGS, PATHS.map(p => p.pts), world.GRINDS.length, V.WILD_RANGES.map(r => r.mat)]), had = placed(), trees = world.TREES.length, was = world.feetAt(null);
+  const taken = new Map(); for (const [id, P] of Object.entries(T.SPOTS)) if (id === MAP_ID) for (const p of P) for (let u = -T.LOOKS[p.look].floor[0]; u <= T.LOOKS[p.look].floor[0]; u += 1) for (let v = -T.LOOKS[p.look].floor[1]; v <= T.LOOKS[p.look].floor[1]; v += 1) if (blocked(...T.place(p, u, v), 0) && !world.TREES.some(t => Math.hypot(t[0] - T.place(p, u, v)[0], t[1] - T.place(p, u, v)[1]) < 1.6)) taken.set(p.name, T.place(p, u, v));
+  for (const [name, [x, z]] of taken) bad.push(`${name} stands on something at ${x.toFixed(1)}, ${z.toFixed(1)}`);
+  const list = T.layTrade(false, true); if (placed() !== had) bad.push('laying them moved something'); if (list.length !== (T.SPOTS[MAP_ID] ?? []).length) bad.push(`${list.length} of them`);
+  if (list.some((P, i) => P.shop !== n + i || i && !P.by && list[i - 1].by)) bad.push('the shops are not in the order the saves count them');
+  const stand = odo => ({ odo, caps: 999, free: false, build: normalise({ ...STOCK }), owned: Object.fromEntries(Object.keys(PARTS).map(k => [k, {}])), bought: [], bins: {}, parcels: [], jobsDone: [], closet: [], settings: {}, kit: {} });
+  for (const P of list) {
+    const at = (u, v) => T.place(P, u, v), S = world.WORKSHOPS[P.shop];
+    for (let u = -P.W / 2; u <= P.W / 2; u += 1) for (let v = -P.D / 2; v <= P.D / 2; v += 1) { const [x, z] = at(u, v), [d, p, i] = world.nearestPath(x, z); if (p && d < world.halfAt(p, i) + 0.6) bad.push(`${P.name} is on ${p.name || 'a trail'}`); if (world.waterAt(x, z) >= 0) bad.push(`${P.name} is in the water`); if (V.onGolf(x, z, 1)) bad.push(`${P.name} is on a golf course`); }
+    if (world.TREES.some(t => { const dx = t[0] - P.x, dz = t[1] - P.z, u = dx * Math.cos(P.a) - dz * Math.sin(P.a), v = dx * Math.sin(P.a) + dz * Math.cos(P.a); return Math.abs(u) < P.W / 2 && Math.abs(v) < P.D / 2; })) bad.push(`a tree stands in ${P.name}`);
+    if (P.y - P.foot > 2) bad.push(`${P.name} stands ${(P.y - P.foot).toFixed(1)} m out of the ground`);
+    // From five metres out in front, in at the door, to the counter.
+    let y = (world.feetAt(null), height(...at(0, P.D / 2 + 5))); const [cu, cv] = P.at, way = []; for (let v = P.D / 2 + 5; v > Math.max(cv, 0.5); v -= 0.2) way.push([Math.abs(v) < P.D / 2 - 0.6 ? cu * Math.min(1, (P.D / 2 - 0.6 - v) / 2) : 0, v]); way.push([cu, cv]);
+    for (const [u, v] of way) { const q = at(u, v); world.feetAt(y + 0.5); const h = height(...q); if (blocked(...q, 0, y)) { bad.push(`${P.name}: something is in the way in at ${u.toFixed(1)}, ${v.toFixed(1)}`); break; } if (Math.abs(h - y) > 0.3) { bad.push(`${P.name}: a step of ${(h - y).toFixed(2)} m at ${v.toFixed(1)}`); break; } y = h; }
+    if (Math.abs(y - P.y) > 0.05) bad.push(`${P.name}: you don't end up on its floor`); if (blocked(...S.keeper, 0, P.y, 0.3)) bad.push(`${P.name}: ${S.who} stands in something`); if (blocked(...S.stand, 0)) bad.push(`${P.name}: no room by the door`);
+    const s = stand(0), l = E.shelf(P.shop, s), kinds = new Set(l.map(o => o.slot)).size, twice = new Set(l.map(o => `${o.slot}${o.id}`)); if (S.kind === 'maker' ? BRANDS && (W.madeHere(P.shop, s).length < 3 || !W.seconds(P.shop, s).length || !W.orders(P.shop, s).length) : l.length < 40 || kinds < 10) bad.push(`${P.name} has ${l.length} parts of ${kinds} kinds, ${W.madeHere(P.shop, s).length} made here`);
+    if (twice.size !== l.length) bad.push(`${P.name} has the same part out twice`); for (const o of [...l, ...W.madeHere(P.shop, s), ...W.seconds(P.shop, s)]) if (!(o.price > 0) || !PARTS[o.slot]?.some(p => p.id === o.id)) bad.push(`${P.name} sells ${o.slot} ${o.id} at ${o.price}`);
+    if (S.kind === 'maker' && BRANDS && ![0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].some(k => W.tagged(P.shop, stand(k * E.RESTOCK)))) bad.push(`${P.name} never has one with your name on it`);
+    if (S.kind === 'collector') { const kept = () => l.filter(o => E.shy(P.shop, s, o)).length, first = kept(); for (let k = 0; k < 9; k++) { s.odo = k * E.RESTOCK; E.visit(P.shop, s); } if (first < 5 || first > l.length * 0.7 || kept()) bad.push(`${P.name} keeps back ${first} of ${l.length}, then ${kept()}`); }
+    C.bikes(P.shop, s);
+  }
+  world.WORKSHOPS.forEach((w, i) => { if (w.kind === 'coop' && E.bins(i, stand(0)).length < 20) bad.push(`${w.name} has ${E.bins(i, stand(0)).length} loose parts in its bins`); });
+  if (list.length) console.log(`\nShops and sheds: ${list.map(P => `${P.name} (${P.kind})`).join(', ')}; ${trees - world.TREES.length} trees out for them`);
+  world.feetAt(was); if (bad.length) fail.push(`the shops and sheds: ${[...new Set(bad)].join('; ')}`);
 }
 { // Story mode's July: what there is to do on the bed of Big Lake, with the water off it (world.js dryLake). Last of all: it is for good.
   const { SIDES } = await import('./src/year/sidelist.js'), dry = (SIDES[MAP_ID] ?? []).filter(q => q.dry); if (dry.length) { world.dryLake('Big Lake'); world.setLake(20); const bad = dry.flatMap(q => reach(world, q)); if (bad.length) fail.push(`the dry lake: ${bad.join('; ')}`); console.log(`\nThe dry lake: ${dry.length} things to do on its bed`); }
