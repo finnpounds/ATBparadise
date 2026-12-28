@@ -9,14 +9,14 @@ import { FOLK } from '../hobbyTown.js';
 import { MIRROR } from '../looks.js';
 import { ask } from '../drawbridges.js';
 import { water, LEAF } from '../water/kit.js';
-import { people, yours as island, PEOPLE, COAT, HAND } from './kit.js';
+import { people, yours as island, PEOPLE, COAT, HAND, board } from './kit.js';
 import { LOCALS } from './locals.js';
 import { mud } from './hole.js';
 import { roti } from './roti.js';
 import { roomed } from './low.js';
 import { vessel, bathtub, tankCar, gush, paperBoat } from './lowthings.js';
 import { CARRY as W } from './lowwords.js';
-import { END } from './words.js';
+import { LEAVE5 } from './words.js';
 
 const PI = Math.PI, JULY = 4.5;
 export const rider = { who: COAT, mark: null };
@@ -132,7 +132,7 @@ export function steps(D) {
 
   function* after() {
     town(); const Q = water(D); hole(Q, SAUCER); sign(); D.place(-124.5, 126, 0); { const s = q0.v(0.5, 0.03, 2.4), o = S.add(solid([[C(0.1, 0.06, 0.02, 20), 0xf4f1e6, 0, 0.01, 0]])); o.position.copy(s); }
-    island(D, { list: () => W.list, shop: W.shop, book: W.book }); yield* D.free(function* () { yield* S.wait(1); S.say(END, 9); for (;;) yield; }, { hour: 9.4, month: JULY });
+    island(D, { list: () => W.list, shop: W.shop, book: W.book }); yield* D.free(function* () { yield* S.wait(1); S.say(LEAVE5.say, 6); yield* board(D, LEAVE5); D.goal(null); }, { hour: 9.4, month: JULY }); yield* S.fade(1, 0.8);
   }
   return [{ id: 'plate', run: plate }, { id: 'finn', run: finn }, { id: 'pour', run: pour }, { id: 'race', run: race }, { id: 'nail', run: nail }, { id: 'stop', run: stop }, { id: 'after', run: after }];
 }

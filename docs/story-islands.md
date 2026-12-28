@@ -25,3 +25,14 @@ What holds for all of Story mode is in [story-mode.md](story-mode.md), the water
 - The room (`roomed()` in `low.js`) is the same one twice, in two paints; what people gave you is on its shelf, in the order you got it.
 - The dominoes rival at Quarry Hill is Elmer, not Walt (Finn: "different names needed for different characters").
 - Looked at in pictures, scene by scene, and all nine jobs done by a bot. Guesses: how far each bucket raises the puddle, what slops and how fast, how long each still of the summer stays. Not tried: a real controller, a phone, the sound, the whole of it in one go. All the words are Claude's.
+
+## September on The Big Ring (2026-12-28)
+Finn: "and keep building out the story", "I don't want anything rushed", "real world building". Two parts: `sept` (the train, `falltrain.js`) and `winds` (`winds.js`: `still`, `four`, `tower`, `rain`, `after`). Words in `fallwords.js`, props in `windthings.js`, the eleven people in `winders.js`. `carry.after` puts you on the train.
+- **One plain thing**: no wind, so no rain. The vane on Hollis's clock tower has stopped, and four people, one in each corner of the island, each have something of their own that has stopped too: an alphorn in two halves (north, the Alm), a paper carp 43 feet long (east, Pine Beach), Keyhole Arch full of tumbleweed (south), a boat with her sails down (west). Any order. Then the vane, then the rain.
+- **What you mend is seen working after**: each wind really blows from then on (`SKY` in `winds.js` sets speed and direction by how many are fetched), and the carp, the boat and the tumbleweeds are about in the free stretch. `D.sky('...', { wind })` is what moves grass and water.
+- **They stay because they like it** (Finn's reason for Wren): "I only came for a week, you know." "I was going to move to the city once. Then it was evening." Nobody draws the line to Wren.
+- **The rain**: `flood()` over College Avenue (`AVENUE`), and in it it is March, the way every puddle is half a year back: blossom and kites are `only()` in the water. Nobody says so.
+- The train jumps from July to September with a title and one line, as `over` does from October to November. The pinwheel goes round for as long as the train does, and stops at the platform.
+- Explore's own tours of the island (the gondola, Greta's card) are off in a story (`BARE` in `main.js`).
+- The Big Ring has no nine side things yet, so nothing waits for three of them. The story stops at `after`: the last train isn't built.
+- Looked at in pictures, scene by scene, played by a bot. Guesses: how fast you must go through the arch (12 mph), how long the horn's three breaths take, the 1.3 s to pull on the rope. Not tried: a real controller, a phone, the sound, the frame rate in the rain. All the words are Claude's.
