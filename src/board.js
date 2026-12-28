@@ -45,7 +45,7 @@ export const BOARD = {
   twist: 170,                    // N m the rider can put through the feet (guess)
   reach: 96 * D,                 // the slide stick right over: square across the road, and a touch more
   foot: 0.27,                    // g a dragged sole takes off (guess)
-  push: 1.5, pushTop: 7.6,       // m/s a push gives; the speed (17 mph) past which there is nothing to push on (1.15 and 15 mph until Finn found it slow)
+  push: 2.18, pushTop: 7.6,       // m/s a push gives; the speed (17 mph) past which there is nothing to push on (1.5 in 0.62 s until 2026-12-28: the same speed held down, in longer pushes; 1.15 and 15 mph until Finn found it slow)
   wobble: 3.4,                   // Hz
   loose: 32.4, rear0: 46 * D,      // m/s where stood-up trucks begin to wobble (see LOOSE), with the rear truck at this angle
   pop: 0.2,                      // m an ollie lifts the wheels (Finn, 2026-12-28: "option to ollie and manual on longboard"; none until then). Off a flat deck with no tail: a guess
@@ -73,6 +73,8 @@ export const BOARDS = {
 };
 export const POP = { flip: 0.40, shove: 0.36 };   // s a kickflip or a shove-it takes to come round (guesses: a flip is caught at about the top of an ollie)
 
+// One push, from stepping off the deck to stepping on again or swinging into the next, seconds. The foot is on the road from 0.14 s in (boardlook.js pushAt).
+export const PUSH = 0.9;
 // What the feel card turns: each a share of the standard, 1 as it came.
 export const FEEL = { grip: 1, slide: 1, loose: 1, quick: 1, back: 1, catch: 1, drag: 1, pop: 1 };
 // The slide stick as the thumb holds it: how far over it is, is how far round the board goes, a little under in the first half so a small move is a small
@@ -485,8 +487,8 @@ function sub(b, i, dt, hill, feel) {
   }
   b.pushAgain = !!i.push;                              // (for the drawing: the foot swings on into the next push, or back to the deck)
   if (b.pushT > 0) b.pushT -= dt;
-  else if (i.push && Math.abs(u) < B.pushTop && !b.out && b.foot < 0.2 && !offRoad && !b.air && !(i.crouch > 0.3)) { b.pushT = 0.62; b.events.push({ push: true }); }
-  if (b.pushT > 0.34) { const a = B.push / 0.28 * (1 - (v / B.pushTop) ** 2 * 0.7) * (sw ? -1 : 1); ax += fx * a; az += fz * a; }
+  else if (i.push && Math.abs(u) < B.pushTop && !b.out && b.foot < 0.2 && !offRoad && !b.air && !(i.crouch > 0.3)) { b.pushT = PUSH; b.events.push({ push: true }); }
+  if (b.pushT > PUSH - 0.42 && b.pushT < PUSH - 0.1) { const a = B.push / 0.32 * (1 - (v / B.pushTop) ** 2 * 0.7) * (sw ? -1 : 1); ax += fx * a; az += fz * a; }
 
   b.turnRate = v > 1 ? (b.vx * az - b.vz * ax) / (v * v) * -1 : 0;        // how fast the way it is going is turning (+ left)
   b.vx += ax * dt; b.vz += az * dt;
