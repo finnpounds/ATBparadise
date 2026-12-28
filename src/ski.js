@@ -75,6 +75,9 @@ export function stepSki(s, input, dt, world) {
   return s.events;
 }
 
+// Strides a second, skating at v m/s.
+export const strideRate = v => mix(2, 1.35, smooth(1, 8, v));
+
 // The right stick is the feet, on skis as on the boards (boarding.js): across is a slide, flicked over and let go at once a turn to switch; back is down in the knees, and flicked
 // forward from there the hop, as high as it was pulled back. f is what it was doing: newFeet(). x: + right, y: + back. on: whether there are skis on snow for it to work.
 export const newFeet = () => ({ back: 0, since: 9, over: 0, side: 0, left: 9 });
@@ -219,7 +222,7 @@ function one(s, input, dt, world) {
   let push = 0;
   if (go > 0.05 && v < top && !thrown) {                                 // skating, or with a hill in the way a herringbone: strides, each a push
     const strength = Math.min(4.6, SKI.push / Math.max(0.9, v)) * go * (1 - smooth(top * 0.75, top, v)) * (s.back ? 0.5 : 1);
-    const foot = Math.floor(s.stride); s.skate += (1 - smooth(top * 0.8, top, v) - s.skate) * Math.min(1, 6 * dt); s.stride += dt * mix(2, 1.35, smooth(1, 8, v));   // quick short steps to get going, then long ones
+    const foot = Math.floor(s.stride); s.skate += (1 - smooth(top * 0.8, top, v) - s.skate) * Math.min(1, 6 * dt); s.stride += dt * strideRate(v);   // quick short steps to get going, then long ones
     if (Math.floor(s.stride) !== foot) say(s, 'stride', { hard: s.skate });
     push = strength * (0.75 + 0.5 * Math.abs(Math.sin(s.stride * Math.PI)));
     if (pf < 0 && vf < 1.1) push += Math.min(-pf, 4.4) * go;                    // edged in: it does not slip back

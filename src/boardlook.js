@@ -3,7 +3,7 @@
 // wheels leave when they slide. boarding.js makes the scene and calls these each frame. The poses are by eye; standing, the tuck, the stood-up slides and the heelside hand-down one were set against frames of Byron Essert's Blood Orange raw run (docs/longboard.md). Finn has not seen them.
 import * as THREE from 'three';
 import { buildRagdoll, poseRagdoll, roundBack } from './bikeMesh.js';
-import { BOARD, BOARDS, angle, switched, heelside, speed } from './board.js';
+import { BOARD, PUSH, BOARDS, angle, switched, heelside, speed } from './board.js';
 import { newMove, playMove } from './boardmoves.js';
 import { changes, part, fits } from './boardparts.js';
 
@@ -16,8 +16,8 @@ export const DECK = 0.108;      // m, the top of the deck over the road: 70 mm w
 // The cruiser is 33 inches with a kicktail (Comet's page); the park board the common 32 inch popsicle on 54 mm wheels. Widths and kick angles are by eye.
 export const LOOKS = {
   downhill: { deck: DECK, r: 0.035, w: 0.052, hanger: 0.165, track: 0.11, feet: [0.25, -0.25] },
-  cruiser: { deck: 0.104, r: 0.0325, w: 0.05, hanger: 0.15, track: 0.1, feet: [0.2, -0.3] },
-  park: { deck: 0.09, r: 0.027, w: 0.032, hanger: 0.135, track: 0.085, feet: [0.17, -0.33] },
+  cruiser: { deck: 0.104, r: 0.0325, w: 0.05, hanger: 0.15, track: 0.1, feet: [0.2, -0.22], tail: -0.32, flat: 0.29, kick: 0.33 },
+  park: { deck: 0.09, r: 0.027, w: 0.032, hanger: 0.135, track: 0.085, feet: [0.17, -0.18], tail: -0.3, kick: 0.36 },
 };
 // The same with somebody's own parts on it (boardparts.js): the wheels' size and the deck's drop move the deck, a shorter deck brings the feet in. Kept on the board (b.look).
 export function lookOf(kind, setup) {
@@ -25,7 +25,7 @@ export function lookOf(kind, setup) {
   const at = slot => fits(kind, slot, setup[slot]) ? part(setup[slot]) : null, deck = at('deck'), w = c.wheels, r = w ? w.mm[0] / 2000 : L.r, stock = BOARDS[kind].wheelbase ?? BOARD.wheelbase, in_ = (c.wheelbase ?? stock) / stock;
   const hanger = slot => (at(slot)?.hanger[kind] ?? L.hanger * 1000) / 1000, wide = Math.max(hanger('front'), hanger('rear'));
   return { ...L, r, w: w ? w.mm[1] / 1000 : L.w, deck: L.deck + r - L.r - (deck?.drop ?? 0), hangers: [hanger('front'), hanger('rear')], hues: [at('front')?.hue, at('rear')?.hue], track: L.track + (wide - L.hanger) / 2, base: c.wheelbase ?? stock,
-    feet: deck ? L.feet.map(f => f * (0.45 + 0.55 * in_)) : L.feet, size: deck?.size, belly: deck?.belly, thane: w?.color };
+    feet: deck ? L.feet.map(f => f * (0.45 + 0.55 * in_)) : L.feet, tail: L.tail && deck ? L.tail * (0.45 + 0.55 * in_) : L.tail, size: deck?.size, belly: deck?.belly, thane: w?.color };
 }
 const lookOn = b => b.look ??= lookOf(b.kind, b.setup);
 export function buildBoard(kind = 'downhill', setup = null) {
@@ -100,10 +100,16 @@ const POSE = {
   heelGlove: S([-0.05, -0.26, 0.26], [0.1, -0.6, 0.42], 0.3, [0.25, -0.78, ROAD], [-0.25, -0.2, 0.45], [0.24, 0, 0], [-0.24, 0, 0], [0.5, 1, 0.4], [-0.5, 1, 0.4]),   // from the raw runs (docs/longboard.md): hung off the heel edge on a straight arm, hips low between the hand and the board, the legs pushing the board out, the other hand resting by the knee (it was sat over the board with that arm over the head)
   toeGlove: S([0, 0.3, 0.5], [0.14, 0.74, 0.5], 0, [0.3, 0.96, ROAD], [-0.3, 0.34, 0.78], [0.25, 0, 0], [-0.25, 0, 0], [0.5, 1, -0.5], [-0.5, 1, -0.5]),   // from the raw runs: knees driven down toward the road, hips out past the toe edge, chest low over the one hand on the road ahead, the other arm trailing up behind (it was squatted with both hands down)
   foot: S([0.1, 0.05, 0.72], [0.17, 0.09, 1.18], 0.85, [0.34, 0.22, 0.86], [-0.06, 0.34, 0.86], [0.22, 0, 0], [-0.04, 0.27, ROAD], [1, 0.4, 0], [1, 0.4, 0.3]),
+  // A push, as a good one is done (docs/board-rider.md): the weight comes down over the front foot as the other one lands beside it, that leg is pushed out long
+  // behind with the chest low over the front knee, and it swings through upright. The arms go against the legs, as in a run.
+  pushPlant: S([0.15, 0.04, 0.63], [0.42, 0.05, 1.02], 0.95, [0.5, -0.3, 0.76], [0.02, 0.44, 0.7], [0.25, 0, 0], [-0.25, 0, 0], [1, 0.3, 0.2], [1, 0.15, 0.2]),
+  pushLong: S([0.22, 0.03, 0.66], [0.56, 0.02, 1.0], 0.85, [0.06, -0.45, 0.76], [0.74, 0.24, 0.84], [0.25, 0, 0], [-0.25, 0, 0], [1, 0.3, 0.2], [1, 0.1, -0.1]),
+  pushBehind: S([0.24, 0.02, 0.72], [0.58, 0.01, 1.05], 0.8, [-0.16, -0.46, 0.88], [0.78, 0.18, 0.94], [0.25, 0, 0], [-0.25, 0, 0], [1, 0.3, 0.2], [1, 0.1, -0.4]),
+  pushThrough: S([0.2, 0.03, 0.79], [0.38, 0.04, 1.25], 0.85, [0.2, -0.36, 0.76], [0.32, 0.36, 0.76], [0.25, 0, 0], [-0.25, 0, 0], [1, 0.3, 0.2], [1, 0.2, 0]),
+  pushAhead: S([0.17, 0.03, 0.79], [0.3, 0.05, 1.25], 0.95, [0.48, -0.24, 0.92], [0, 0.42, 0.74], [0.25, 0, 0], [-0.25, 0, 0], [1, 0.3, 0.2], [1, 0.15, 0.2]),
   down: S([0, 0, ROAD + 0.12], [-0.33, 0, ROAD + 0.46], 1, [-0.4, 0.3, ROAD], [-0.4, -0.3, ROAD], [0.78, 0.14, ROAD + 0.04], [0.74, -0.16, ROAD + 0.04], [0, 0, 1], [0, 0, 1]),
 };
 const KEYS = Object.keys(POSE.stand), MOVED = ['pelvis', 'neck', 'handF', 'handB', 'kF', 'kB', 'eF', 'eB', 'shoulders', 'hips', 'head'];
-const HOME = (f, L) => [f[0] * -L.feet[1] / 0.25, f[1], f[2]];      // where the back foot stands on this board's deck
 const mix = (a, b, t) => { if (t <= 0) return a; if (t >= 1) return b; const o = {}; for (const k of KEYS) o[k] = [a[k][0] + (b[k][0] - a[k][0]) * t, a[k][1] + (b[k][1] - a[k][1]) * t, a[k][2] + (b[k][2] - a[k][2]) * t]; return o; };
 
 // The middle joint of a limb of two bones a and b long, bent toward `pole`.
@@ -115,18 +121,40 @@ function bend(root, end, a, b, pole) {
   return root.clone().addScaledVector(d, along).addScaledVector(p.normalize(), out);
 }
 
+// The shoe: the ankle stands this far over the sole, and this far behind the ball of the foot. And which way the toes point, [toward the nose, toward the toe side].
+const SOLE = 0.05, BALL = 0.13, TOES = [[0.6, 0.8], [0.2, 0.98]];
+// Where a push is, and what the foot and the body are doing. It lands beside the front foot, stays on the road going back at the road's own speed (so a slow push
+// is long on the ground and a fast one quick), comes up behind, and swings through: on to the deck, or ahead for the next one. (PUSH: board.js, all of it, seconds.)
+function pushAt(b, v, K) {
+  if (!(b.pushT > 0)) return null;
+  const t = PUSH - b.pushT, down = 0.14, off = down + 0.7 * K / clamp(v, 2.6, 6), behind = off + 0.16, through = (behind + PUSH) / 2 + 0.02;
+  const between = (list, f) => { let i = 0; while (i < list.length - 2 && t > list[i + 1][0]) i++; const [a, x] = list[i], [z, y] = list[i + 1]; return f(x, y, smooth(a, z, t)); };
+  return { t, through,
+    body: mix => between([[0, POSE.pushAhead], [down, POSE.pushPlant], [off, POSE.pushLong], [behind, POSE.pushBehind], [through, POSE.pushThrough], [PUSH, POSE.pushAhead]], mix),
+    foot(from, home, again) {
+      const end = home.p.map((x, i) => x + ([0.46, 0.25, 0.22][i] - x) * again), P = [[0, from.p], [down, [0.36, 0.26, 0.055]], [off, [-0.34, 0.25, 0.14]], [behind, [-0.5, 0.21, 0.44]], [through, [-0.1, 0.23, 0.33]], [PUSH, end]];
+      let i = 0; while (i < P.length - 2 && t > P[i + 1][0]) i++;
+      const slope = (n, k) => { const a = P[Math.max(0, n - 1)], z = P[Math.min(P.length - 1, n + 1)], road = (P[2][1][0] - P[1][1][0]) / (off - down); return k === 0 && (n === 1 || n === 2) ? road : k === 2 && n === 1 ? 0 : n === 0 || n === P.length - 1 ? 0 : (z[1][k] - a[1][k]) / (z[0] - a[0]); };
+      const [a, x] = P[i], [z, y] = P[i + 1], T = z - a, u = clamp((t - a) / T, 0, 1), u2 = u * u, u3 = u2 * u;
+      const p = x.map((_, k) => (2 * u3 - 3 * u2 + 1) * x[k] + (u3 - 2 * u2 + u) * T * slope(i, k) + (3 * u2 - 2 * u3) * y[k] + (u3 - u2) * T * slope(i + 1, k));
+      const q = between([[0, -0.1], [down, 0], [off, 0.7], [behind, 1.2], [through, 0.75], [PUSH, -0.15]], (m, n, w) => m + (n - m) * w), swing = { toe: [Math.cos(q), 0.05, -Math.sin(q)], up: [Math.sin(q), 0, Math.cos(q)] };
+      const away = smooth(0, down * 0.8, t), back = (1 - again) * smooth(through, PUSH - 0.02, t), turn = k => swing[k].map((s, n) => { const m = from[k][n] + (s - from[k][n]) * away; return m + (home[k][n] - m) * back; });
+      return { p, toe: turn('toe'), up: turn('up') };
+    } };
+}
+
 export function buildRider(who) {
   const g = buildRagdoll(who);
   g.traverse(o => { if (o.isMesh) o.castShadow = true; });
   // Slide gloves: a puck on each palm.
   const puck = new THREE.MeshLambertMaterial({ color: 0xf4f1e6 });
   g.userData.pucks = g.userData.limbs.map(L => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.02, 10), puck); m.rotation.x = Math.PI / 2; m.position.z = 0.03; L.hand.add(m); return m; });
-  g.userData.look = { slide: 0, glove: 0, hook: 9, heel: 1, down: 0, sw: 0, push: 0, air: 0, crouch: 0, up: 0, tilt: 0, carve: 0, press: 0, pf: null, pt: 0, chain: false, sign: 0, signed: '', move: newMove() };
+  g.userData.look = { slide: 0, glove: 0, hook: 9, heel: 1, down: 0, sw: 0, push: 0, again: 0, on: 0, air: 0, crouch: 0, up: 0, tilt: 0, carve: 0, press: 0, pf: null, pt: 0, chain: false, sign: 0, signed: '', move: newMove() };
   return g;
 }
 
 // Where the board is in the world: the middle of the deck's top, its axes (nose, left, up, tipped with the lean), and the road's own up.
-const _f = V(), _l = V(), _u = V(), _o = V(), _q = new THREE.Quaternion();
+const _f = V(), _l = V(), _u = V(), _o = V(), _q = new THREE.Quaternion(), _q2 = V();
 export function boardFrame(b, hill, tip) {
   const p = hill.at(b.s), sn = Math.sin(b.h), cs = Math.cos(b.h), rel = b.h - p.h;
   // the road falls by its grade along itself and by its bank across: the deck lies on that
@@ -164,7 +192,8 @@ export function poseAll(rider, board, b, hill, dt) {
   ease('press', b.fall || b.air ? 0 : b.press || 0, 14);
   const pitch = 0.24 * look.press, half = b.kit.wheelbase / 2;      // + is the nose down
   if (Math.abs(pitch) > 0.002) { board.rotateX(pitch); board.position.addScaledVector(F.up, half * Math.abs(Math.sin(pitch))); }
-  if (b.air && b.trick?.pop) { const t = clamp(b.airT / 0.3, 0, 1); board.rotateX(-0.6 * Math.sin(Math.PI * t) * (1 - t * 0.4)); board.position.addScaledVector(F.up, 0.05 * Math.sin(Math.PI * t)); }
+  if (b.air && b.trick?.pop) { const t = clamp(b.airT / 0.3, 0, 1); board.rotateX((b.kit.tricks ? -0.6 : -0.25) * Math.sin(Math.PI * t) * (1 - t * 0.4)); board.position.addScaledVector(F.up, 0.05 * Math.sin(Math.PI * t)); }
+  const deckAt = board.position.clone(), deckQ = board.quaternion.clone();      // where the feet stand: the deck as it is tipped, before it is spun or flipped out from under them
   if (b.shoveDir) board.rotateY(Math.PI * b.shove * b.shoveDir);
   if (b.tailFirst) board.rotateY(Math.PI);
   if (b.flipDir) { board.rotateZ(-2 * Math.PI * b.flip * b.flipDir); board.position.addScaledVector(F.up, 0.06 * Math.sin(Math.PI * b.flip)); }
@@ -175,24 +204,13 @@ export function poseAll(rider, board, b, hill, dt) {
   ease('carve', b.fall || b.air ? 0 : clamp(sideG * (b.goofy ? 1 : -1) / 0.55, -1, 1), 5);
   { const c = Math.abs(look.carve) * (1 - 0.7 * b.tuck); if (c > 0.01) pose = mix(pose, look.carve > 0 ? POSE.carveToe : POSE.carveHeel, smooth(0, 1, c)); }
   if (b.foot > 0.02) pose = mix(pose, POSE.foot, b.foot);
-  // A push. The back foot steps off the deck to the road beside the front one, sweeps back, and swings up and round: back on to the deck where it
-  // stands, or straight on to the next push if the button is still down. (Finn, 2026-12-26: "the foot position after pushing is still broken": the
-  // sweep used to end beside the board at road height, and the foot was on the deck the next frame, a foot to the side, with no step between.)
-  let pushFoot = null;
-  if (b.pushT > 0) {
-    const ph = 1 - b.pushT / 0.62, home = HOME(pose.footB, lookOn(b)), plant = [0.24, 0.25, ROAD], end = [-0.40, 0.25, ROAD], go = (a, c, t, lift) => [a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t, a[2] + (c[2] - a[2]) * t + lift * Math.sin(Math.PI * t)];
-    if (ph < 0.2) pushFoot = go(look.chain ? plant : home, plant, smooth(0, 0.2, ph), 0.05);
-    else if (ph < 0.58) { look.chain = false; pushFoot = go(plant, end, (ph - 0.2) / 0.38, 0); }
-    else { look.chain = !!b.pushAgain; pushFoot = go(end, look.chain ? plant : home, smooth(0.58, 1, ph), 0.15); }   // (chain: this push runs on into another)
-    pose = mix(pose, POSE.foot, look.chain ? 1 : smooth(0, 1, Math.min(ph / 0.2, (1 - ph) / 0.25)));
-  }
+  // A push: the body's part of it. (The foot's is below, with the feet.)
+  const kick = pushAt(b, v, rider.userData.k);
+  ease('again', b.pushAgain ? 1 : 0, 11); ease('push', kick && (kick.t < kick.through || b.pushAgain) ? 1 : 0, kick ? 11 : 8);
+  if (kick) look.pushPose = kick.body(mix);
+  if (look.push > 0.01 && look.pushPose) pose = mix(pose, look.pushPose, look.push);
   if (look.crouch > 0.01) pose = mix(pose, POSE.crouch, look.crouch);
-  if (look.up > 0.01) { pose = mix(pose, POSE.ollie, look.up); if (b.flipDir || b.shoveDir) { const lift = 0.16 * Math.sin(Math.PI * Math.max(b.flip, b.shove)); pose = { ...pose, footF: [pose.footF[0], pose.footF[1], pose.footF[2] + lift], footB: [pose.footB[0], pose.footB[1], pose.footB[2] + lift] }; } }
-  { const ft = lookOn(b).feet; pose = { ...pose, footF: [pose.footF[0] * ft[0] / 0.25, pose.footF[1], pose.footF[2]], footB: pushFoot ?? HOME(pose.footB, lookOn(b)) }; }
-  // Whatever the push left the foot doing, it is brought to where it stands over a sixth of a second, never in one frame.
-  if (!pushFoot) look.chain = false;
-  if (pushFoot) { look.pf = pushFoot; look.pt = 0; }
-  else if (look.pf) { look.pt += dt; const t = smooth(0, 0.16, look.pt), h = pose.footB; if (t >= 1 || b.fall) look.pf = null; else pose = { ...pose, footB: [look.pf[0] + (h[0] - look.pf[0]) * t, look.pf[1] + (h[1] - look.pf[1]) * t, look.pf[2] + (h[2] - look.pf[2]) * t + 0.06 * Math.sin(Math.PI * t)] }; }
+  if (look.up > 0.01) { pose = mix(pose, POSE.ollie, look.up); }
   // Never quite still (Finn, 2026-12-27: "not super fluid or steezy"; the list he approved: "a looser rider"): the arms hang and drift, the knees breathe,
   // and the faster it goes the more the road comes up through the legs. Small, and none of it in a slide or a tuck's locked arms. (Sizes: guesses.)
   look.t = (look.t || 0) + dt;
@@ -206,8 +224,8 @@ export function poseAll(rider, board, b, hill, dt) {
     pose = mix(pose, sl, look.slide);
   }
   // Riding switch, the tail leads: the stance is laid out the other way along the board, and F is still the leading hand and foot (the two were swapped over
-  // as well, and the slides not turned round at all, which crossed your arms and legs after every 180). The feet stand where this board has them.
-  if (look.sw) { const m = {}, ft = lookOn(b).feet, r = -ft[1] / ft[0]; for (const k of KEYS) m[k] = [-pose[k][0], pose[k][1], pose[k][2]]; m.footF[0] *= r; m.footB[0] /= r; pose = { ...m, turn: pose.turn }; }
+  // as well, and the slides not turned round at all, which crossed your arms and legs after every 180).
+  if (look.sw) { const m = {}; for (const k of KEYS) m[k] = [-pose[k][0], pose[k][1], pose[k][2]]; pose = { ...m, turn: pose.turn }; }
   // The body a slide starts from is the one you had as the wheels let go: the tuck and the carve ease off by themselves, and you rose with them before going down again.
   if (sliding && !look.loose) { look.entry = look.move.w < 0.05 ? look.was : null; look.held = 1; look.tuck0 = b.tuck; look.low = b.tuck > 0.4 || Math.abs(look.carve) > 0.3; }
   look.loose = sliding;
@@ -221,7 +239,7 @@ export function poseAll(rider, board, b, hill, dt) {
   look.was = pose;
   // A body tracked from a real clip (tools/mocap): it stands in for the stance, whole or in part (w), and brings its own shoulders, hips, knees, elbows and head.
   // Slides stood up are Finn's own two (boardmoves.js); `rider.userData.motion` puts any other one there, for the filming tools.
-  const move = playMove(look.move, { on: sliding && Math.abs(ang) > 0.12, low: look.low, ang: Math.abs(ang), heel: heelside(b), sw: look.sw, round: !!b.round, glove: b.glove, off: !!(b.fall || b.air || b.pushT > 0) || b.foot > 0.2 }, dt);
+  const move = playMove(look.move, { on: sliding && Math.abs(ang) > 0.12, low: look.low, ang: Math.abs(ang), heel: heelside(b), sw: look.sw, round: !!b.round, glove: b.glove, off: !!(b.fall || b.air || b.pushT > 0 || look.push > 0.3) || b.foot > 0.2 }, dt);
   const M0 = rider.userData.motion ?? move, M = M0?.w > 0.001 ? { ...M0 } : null;
   if (M) {
     const lead = M.sw ?? look.sw; let p = M.pose;
@@ -236,19 +254,7 @@ export function poseAll(rider, board, b, hill, dt) {
     const n = pose.neck, k = look.sign, to = look.signed === 'slow' ? 0 : (look.signed === 'right' ? 1 : -1) * (b.goofy ? -1 : 1), arm = to > 0 ? 'handF' : 'handB', at = to ? [n[0] + (to > 0 ? 0.1 : -0.1), n[1] + to * 0.62, n[2] + 0.02] : [n[0] - 0.14, n[1], n[2] + 0.6];
     pose = { ...pose, [arm]: pose[arm].map((v, i) => v + (at[i] - v) * k) };
   }
-  // A foot here is its ankle, and the rig's shoe has its sole 5 cm under that and its toe out ahead the way the knee points. So the ankle stands over
-  // the deck by that much, and back toward the heel rail when the shoe lies across the board, or the sole is in the deck and the toes are off it
-  // (Finn, 2026-12-26: "bug with the longboarders foot being off the board").
-  if (Math.abs(pitch) > 0.002) { const up = f => [f[0], f[1], f[2] - f[0] * Math.sin(pitch) + half * Math.abs(Math.sin(pitch))]; pose = { ...pose, footF: up(pose.footF), footB: up(pose.footB), pelvis: [pose.pelvis[0] + 0.14 * look.press, pose.pelvis[1], pose.pelvis[2] - 0.04 * Math.abs(look.press)], neck: [pose.neck[0] + 0.1 * look.press, pose.neck[1], pose.neck[2] - 0.04 * Math.abs(look.press)] }; }
-  { const shoe = (f, k) => [f[0], f[1] - 0.045 * Math.abs(k[1]) / (Math.hypot(k[0], k[1]) || 1), f[2] + 0.05]; pose = { ...pose, footF: shoe(pose.footF, pose.kF), footB: shoe(pose.footB, pose.kB) }; }
-  // A tracked body's shoes stay where they stand and as they point, whatever the knees do; the back one may come up on its toes (motion.pose.heelB, how far the
-  // ankle is up, metres), turning toward its knee as it does. The ball of the foot, 13 cm ahead of the ankle, does not move.
-  let soles = null;
-  if (M) {
-    const q = Math.asin(clamp((M.pose.heelB || 0) * M.w / 0.13, 0, 0.97)), k = Math.hypot(M.pose.kB[0], M.pose.kB[1]) || 1, t = clamp(q / 0.9, 0, 1), d = [0.3 + (M.pose.kB[0] / k - 0.3) * t, 0.954 + (M.pose.kB[1] / k - 0.954) * t], n = Math.hypot(...d) || 1; d[0] /= n; d[1] /= n;
-    pose.footB = [pose.footB[0] + 0.13 * (1 - Math.cos(q)) * d[0], pose.footB[1] + 0.13 * (1 - Math.cos(q)) * d[1], pose.footB[2] + 0.13 * Math.sin(q)];
-    soles = { front: { d: [0.6, 0.8], q: 0 }, back: { d, q } };
-  }
+  if (Math.abs(pitch) > 0.002) { pose = { ...pose, pelvis: [pose.pelvis[0] + 0.14 * look.press, pose.pelvis[1], pose.pelvis[2] - 0.04 * Math.abs(look.press)], neck: [pose.neck[0] + 0.1 * look.press, pose.neck[1], pose.neck[2] - 0.04 * Math.abs(look.press)] }; }
 
   const goofy = b.goofy ? 1 : -1;                                          // toes are to the right of the nose, for a regular rider
   const toWorld = a => F.o.clone().addScaledVector(F.f, a[0] * K).addScaledVector(F.l, a[1] * K * goofy).addScaledVector(a[2] > 0.2 ? F.up : F.u, a[2] * K);
@@ -258,7 +264,44 @@ export function poseAll(rider, board, b, hill, dt) {
   ease('tilt', clamp(sideG, -0.9, 0.9) * (0.4 + 0.35 * tuck), 6);
   const tilt = (1 - look.slide) * look.tilt;
   const J = {};
-  for (const k of ['pelvis', 'neck', 'handF', 'handB', 'footF', 'footB']) { J[k] = toWorld(pose[k]); if (pose[k][2] > 0.2) J[k].addScaledVector(F.l, tilt * pose[k][2] * K); }
+  for (const k of ['pelvis', 'neck', 'handF', 'handB']) { J[k] = toWorld(pose[k]); if (pose[k][2] > 0.2) J[k].addScaledVector(F.l, tilt * pose[k][2] * K); }
+  // The feet. They have places of their own on the deck, and the legs come to them: each shoe stands on the ball of the foot, flat, at one angle, whatever the
+  // knees do (Finn, 2026-12-28: "keep the feet on the board better for the skating"; the shoe used to be drawn square to the shin and pointed by the knee,
+  // which put toes and heels inches into the deck and swivelled it in every carve and slide).
+  const L = lookOn(b), lead = look.sw ? -1 : 1, off = Math.max(look.push, b.foot);
+  const onDeck = (x, y, d, q, lift) => {      // x, y: the ball of the foot; d: which way the toes point; q: the heel's lift, radians
+    const n = Math.hypot(d[0], d[1]) || 1, over = L.kick ? Math.max(0, Math.abs(x) - (L.flat ?? -L.tail - 0.06)) : 0, slope = over > 0 ? L.kick * smooth(0, 0.05, over) * Math.sign(x) : 0;
+    const toe = V(d[1] / n * goofy, 0, d[0] / n), up = V(0, 1, 0), at = V(y * goofy * K, 0.004 + over * Math.tan(L.kick || 0) + 0.04 * Math.sin(q), x * K);   // (the shoe does not bend: heel up, it stands on its toe)
+    if (slope) { const r = new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), -slope); toe.applyQuaternion(r); up.applyQuaternion(r); }
+    const a = toe.clone(); toe.multiplyScalar(Math.cos(q)).addScaledVector(up, -Math.sin(q)); up.multiplyScalar(Math.cos(q)).addScaledVector(a, Math.sin(q));
+    return { p: at.addScaledVector(toe, -BALL).addScaledVector(up, SOLE).setY(at.y + lift).applyQuaternion(deckQ).add(deckAt), toe: toe.applyQuaternion(deckQ), up: up.applyQuaternion(deckQ) };
+  };
+  const turned = (a, z, t) => [a[0] + (z[0] - a[0]) * t, a[1] + (z[1] - a[1]) * t], ahead = [0.97 * lead, 0.24];
+  const heelUp = Math.asin(clamp((0.085 * tuck * (1 - (M?.w ?? 0)) + (M ? (M.pose.heelB || 0) * M.w : 0)) / BALL, 0, 0.97)), tail = L.tail ? clamp(Math.max(look.crouch, look.up, -look.press), 0, 1) : 0, lift = (b.flipDir || b.shoveDir) && b.air ? 0.16 * Math.sin(Math.PI * Math.max(b.flip, b.shove)) : 0;
+  // The stander's own front foot and back foot; which of them leads changes when you ride switch, not where they stand. The one that stays on as you push turns to point ahead.
+  const own = [
+    onDeck(L.feet[0] + 0.078, 0.072, turned(TOES[0], ahead, look.sw ? 0 : off), 0, lift),
+    onDeck(L.feet[1] + (tail ? (L.tail - L.feet[1]) * tail : 0) + 0.02, 0.083, turned(TOES[1], look.sw ? ahead : [0.75, 0.66], look.sw ? off : clamp(heelUp / 0.9, 0, 1)), heelUp, lift),
+  ];
+  const stood = look.sw ? own[1] : own[0], home = look.sw ? own[0] : own[1];
+  // The foot that comes off, in the road's own frame: ahead, out to the toe side, up from the road.
+  const side = _q2.crossVectors(F.up, F.f).clone().multiplyScalar(goofy), onward = F.f.clone().multiplyScalar(lead), ground = F.o.clone().addScaledVector(F.up, -L.deck);
+  const local = f => { const r = f.p.clone().sub(ground); return { p: [r.dot(onward) / K, r.dot(side) / K, r.dot(F.up)], toe: [f.toe.dot(onward), f.toe.dot(side), f.toe.dot(F.up)], up: [f.up.dot(onward), f.up.dot(side), f.up.dot(F.up)] }; };
+  const world = f => { const w = (a, k = 1) => onward.clone().multiplyScalar(a[0] * k).addScaledVector(side, a[1] * k).addScaledVector(F.up, a[2]); return { p: w(f.p, K).add(ground), toe: w(f.toe).normalize(), up: w(f.up).normalize() }; };
+  const H = local(home), blend = (a, z, t) => ({ p: a.p.map((x, i) => x + (z.p[i] - x) * t), toe: a.toe.map((x, i) => x + (z.toe[i] - x) * t), up: a.up.map((x, i) => x + (z.up[i] - x) * t) });
+  let free = H;
+  if (kick) {
+    if (!look.kicking || b.pushT > look.pushWas + 0.02) look.from = look.free ?? H;      // each push starts from wherever the last one left the foot
+    free = kick.foot(look.from, H, look.again);
+  } else if (look.kicking) { look.back = 0; look.from = look.free; }
+  look.kicking = !!kick; look.pushWas = b.pushT;
+  // Whatever a push leaves the foot doing, it is set down where it stands over a fifth of a second, up and over the edge of the deck.
+  if (!kick && look.from) { look.back += dt; const t = smooth(0, 0.2, look.back), far = Math.hypot(H.p[0] - look.from.p[0], H.p[1] - look.from.p[1]); if (t >= 1 || b.fall) look.from = null; else { free = blend(look.from, H, t); free.p[2] += Math.min(0.12, far * 0.4) * Math.sin(Math.PI * t); } }
+  if (b.foot > 0.01) { free = blend(free, { p: [0.02, 0.29, SOLE], toe: [1, 0.05, 0], up: [0, 0, 1] }, b.foot); free.p[2] += 0.12 * Math.sin(Math.PI * b.foot); }      // the foot brake: out over the edge and down flat beside the board
+  look.free = kick || look.from ? free : null;
+  const loose = kick || look.from || b.foot > 0.01 ? world(free) : home;
+  J.footF = stood.p; J.footB = loose.p;
+  let soles = { F: stood, B: loose };
   // The hand that is down is on the road, however the deck is tipped.
   if (M?.down > 0.01) { const hand = J[(M.sw ?? look.sw) === look.sw ? M.hand : M.hand === 'handF' ? 'handB' : 'handF'], h = hand.clone().sub(F.o).dot(F.up); hand.addScaledVector(F.up, (0.045 - (lookOn(b).deck) - h) * M.down); }
   if (look.down > 0.01) {
@@ -285,7 +328,10 @@ export function poseAll(rider, board, b, hill, dt) {
   J.head = J.neck.clone().add(spine.multiplyScalar(0.6).addScaledVector(go, 0.22 + 0.83 * tuck).add(V(0, 0.55 - 0.25 * tuck, 0)).normalize().multiplyScalar(0.2 * K));
   if (M) J.head.lerp(J.neck.clone().addScaledVector(real(M.pose.head), 0.2 * K), M.w);
   const pole = a => F.f.clone().multiplyScalar(a[0]).addScaledVector(F.l, a[1] * goofy).addScaledVector(F.u, a[2]);
-  const thigh = 0.44 * K, shin = 0.46 * K, upper = 0.29 * K, fore = 0.27 * K;
+  const thigh = 0.44 * K, shin = 0.46 * K, least = (thigh + shin) * 0.992;
+  // A leg that would not reach its foot brings the hips down to it: the feet stay where they are.
+  if (look.down < 0.01) for (let n = 0; n < 4; n++) for (const [h, f] of [[J.hipF, J.footF], [J.hipB, J.footB]]) { const d = f.clone().sub(h), over = d.length() - least; if (over > 1e-4) { d.setLength(over); for (const k of ['pelvis', 'neck', 'head', 'shF', 'shB', 'hipF', 'hipB']) J[k].add(d); } }
+  const upper = 0.29 * K, fore = 0.27 * K;
   J.kneeF = bend(J.hipF, J.footF, thigh, shin, look.down > 0.5 ? V(0, 1, 0) : pole(pose.kF)); J.kneeB = bend(J.hipB, J.footB, thigh, shin, look.down > 0.5 ? V(0, 1, 0) : pole(pose.kB));
   // Elbows hang down and a little out from the chest: pointed back as well, an arm held out to the side folded up like a wing.
   const elbow = side => V(0, -1, 0).addScaledVector(go, -0.2 - 0.3 * tuck).addScaledVector(across, side * 0.35);
@@ -296,12 +342,13 @@ export function poseAll(rider, board, b, hill, dt) {
     const j = name === 'pelvis' || name === 'neck' || name === 'head' ? J[name] : J[({ shoulder: 'sh', elbow: 'elbow', hand: 'hand', hip: 'hip', knee: 'knee', foot: 'foot' })[part] + (side === nameF ? 'F' : 'B')];
     return [j.x, j.y, j.z];
   };
-  if (soles) {
-    const sole = ({ d, q }) => { const a = F.f.clone().multiplyScalar(d[0]).addScaledVector(F.l, d[1] * goofy); return { toe: a.clone().multiplyScalar(Math.cos(q)).addScaledVector(F.u, -Math.sin(q)), up: F.u.clone().multiplyScalar(Math.cos(q)).addScaledVector(a, Math.sin(q)) }; };
-    soles = { [nameF]: sole(soles.front), [nameF === 'L' ? 'R' : 'L']: sole(soles.back) };
+  if (look.down > 0.01) for (const k of ['F', 'B']) {      // down, a shoe is square to its shin and points as the knee does
+    const up = J['knee' + k].clone().sub(J['foot' + k]).normalize(), toe = J['knee' + k].clone().sub(J['hip' + k]); toe.addScaledVector(up, -toe.dot(up)); if (toe.lengthSq() < 1e-6) toe.copy(F.f);
+    const s = soles[k], u = s.up.clone().lerp(up, look.down).normalize(), t = s.toe.clone().lerp(toe.normalize(), look.down); t.addScaledVector(u, -t.dot(u)).normalize(); soles[k] = { up: u, toe: t };
   }
+  soles = { [nameF]: soles.F, [nameF === 'L' ? 'R' : 'L']: soles.B };
   roundBack(rider, M ? (M.pose.back || 0) * M.w * K : 0);
-  poseRagdoll(rider, at, M && M.w > 0.5 ? soles : undefined);
+  poseRagdoll(rider, at, soles);
   return { frame: F, hands: [J.handF, J.handB], feet: [J.footF, J.footB], head: J.head ?? J.neck, arm: { shoulder: nameF === 'L' ? J.shF : J.shB, upper, fore }, joints: { neck: J.neck, shoulderR: nameF === 'L' ? J.shB : J.shF, shoulderL: nameF === 'L' ? J.shF : J.shB, handR: nameF === 'L' ? J.handB : J.handF, handL: nameF === 'L' ? J.handF : J.handB }, gloveDown: look.slide * b.glove, wheel: W };
 }
 

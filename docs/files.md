@@ -521,5 +521,6 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `tools/mocap/pack.mjs` | Writes two clips' poses into `src/boardclips.js` for the game. |
 | `tools/mocap/retarget.mjs`, `tools/mocap/retarget_check.mjs` | Turns what was tracked into the game's poses on the deck, and finds the slide in it; tries that on made-up riders. |
 | `tools/mocap/stage.html`, `tools/mocap/film.mjs` | Films the stances as they are beside a tracked body through the same slide. |
+| `tools/feetcheck.mjs` | For check.mjs: both soles flat and still on the deck in every move on every board, and skis that run where they point while skating. |
 | `tools/boardcheck.mjs` | Rides the longboard for check.mjs: top speeds, each kind of slide, wobbles, a whole run on both sets of wheels. |
 | `src/unspeckle.js` | Keeps Safari's privacy noise from putting coloured dots in the glows: each canvas goes to WebGL by way of getImageData there. First import of `main.js` and `boarding.js`. |
