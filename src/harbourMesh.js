@@ -13,7 +13,7 @@ const FLAGS = [0xe63946, 0xf2c531, 0x2f7fb8, 0xf2efe6, 0x3aa35a], FLOWERS = [0xd
 const flat = color => new THREE.MeshLambertMaterial({ color, flatShading: true });
 
 export function buildHarbour({ QUAYS, HARBOUR, WATERS, BUILDINGS, PLAZAS, height, nearestPath, facing }) {
-  const out = new THREE.Group(), still = new THREE.Group(), boats = [];
+  const out = new THREE.Group(), still = new THREE.Group(), boats = [], glints = [];      // glints: a candle in a jar on each café table (hygge.js)
   const add = (to, geo, color, x, y, z, yaw = 0) => { const m = new THREE.Mesh(geo, flat(color)); m.position.set(x, y, z); m.rotation.y = yaw; to.add(m); return m; };
   const box = (to, w, h, d, color, x, y, z, yaw) => add(to, new THREE.BoxGeometry(w, h, d), color, x, y, z, yaw);
   const sea = WATERS.at(-1)?.y ?? 0;
@@ -53,6 +53,7 @@ export function buildHarbour({ QUAYS, HARBOUR, WATERS, BUILDINGS, PLAZAS, height
   }
   for (const [x, z, color] of H.tables || []) {
     const y = height(x, z);
+    glints.push({ x: x + 0.2, y: y + 0.83, z: z + 0.16, r: 0.6, jar: true, pool: 1.5, ground: y });
     add(still, new THREE.CylinderGeometry(0.5, 0.5, 0.06, 10), WHITE, x, y + 0.74, z); box(still, 0.08, 2.3, 0.08, IRON, x, y + 1.15, z);
     add(still, new THREE.ConeGeometry(1.35, 0.5, 8), color, x, y + 2.35, z);
     for (let k = 0; k < 3; k++) { const a = k * 2.1 + x, cx = x + Math.sin(a) * 0.95, cz = z + Math.cos(a) * 0.95; box(still, 0.4, 0.06, 0.4, color, cx, y + 0.45, cz, a); box(still, 0.4, 0.45, 0.05, color, cx + Math.sin(a) * 0.2, y + 0.7, cz + Math.cos(a) * 0.2, a); box(still, 0.3, 0.44, 0.3, IRON, cx, y + 0.21, cz, a); }
@@ -110,7 +111,7 @@ export function buildHarbour({ QUAYS, HARBOUR, WATERS, BUILDINGS, PLAZAS, height
   still.children.forEach(m => { m.castShadow = m.receiveShadow = true; });
   out.add(still);
   // The boats sit in the water and move with it.
-  return { mesh: out, frame(t) { boats.forEach((g, k) => { g.position.y = sea + 0.06 * Math.sin(t * 0.9 + k * 1.7); g.rotation.z = 0.03 * Math.sin(t * 0.7 + k * 2.3); g.rotation.x = 0.012 * Math.sin(t * 0.8 + k); }); } };
+  return { glints, mesh: out, frame(t) { boats.forEach((g, k) => { g.position.y = sea + 0.06 * Math.sin(t * 0.9 + k * 1.7); g.rotation.z = 0.03 * Math.sin(t * 0.7 + k * 2.3); g.rotation.x = 0.012 * Math.sin(t * 0.8 + k); }); } };
 }
 
 // The homes and shops as lived in: flagstones from each door to the way past it, flower beds under the windows, a picket fence, and beside a house, where
