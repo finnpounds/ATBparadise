@@ -22,8 +22,11 @@ export function createRumble(settings) {
   };
 }
 
+const SPRINT_TAP = 300;                        // ms, press to press, as easy pedalling's
+
 export function createRideHands(settings) {
   let keySteered = 0, crossAt = 0, crossWas = false, crossKept = false;   // easy pedalling: when Cross was last tapped
+  let standWas = false, standAt = 0;                                      // the super sprint: when standing up was last pressed
   let legDownAt = 0, legUpWas = false, legHop = false;                    // legs on the right stick: when it was last down, and a hop flicked from there
   const H = {
     cruise: false,                             // easy pedalling is on
@@ -105,6 +108,11 @@ export function createRideHands(settings) {
         i.back = pad.back;
         for (const k of ['steer', 'lean', 'hop', 'hopHeld', 'shift', 'shiftFront', 'drag']) i[k] = i[k] || pad[k];
       }
+      // Standing up pressed twice within SPRINT_TAP: a super sprint, for whoever has it (bikemagic.js). The first press stands and pumps the moment it is
+      // made, as ever, and so does the second: nothing waits to see whether another one comes.
+      const t = performance.now(), down = i.stand > 0.5;
+      if (down && !standWas) { i.sprint = t - standAt < SPRINT_TAP ? 1 : 0; standAt = i.sprint ? 0 : t; }
+      standWas = down;
       return i;
     },
   };

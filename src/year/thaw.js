@@ -55,7 +55,7 @@ export function steps(D) {
 
   // ---- In the night: it rains, and the snow goes, and the lamps, and then you are out in it. ----
   function* rain() {
-    D.dress(D.state.build, { who: COAT, mark: null }); D.show('none'); D.host.month(SNOWY); D.clock(18.1); D.sky('snow', { wind: 2 }); town()?.show(false); S.later(() => { town()?.light(); town()?.fire(); town()?.show(true); }); const eye = V(29, LEVEL + 3.4, -445), to = V(62, LEVEL + 2, -424); D.place(40, -436, 0); D.show('none');
+    D.dress(D.state.build, { who: COAT, mark: null }); D.show('none'); D.host.month(SNOWY); D.clock(18.1); D.sky('snow', { wind: 2 }); town()?.show(false); S.later(() => { town()?.light(); town()?.fire(); town()?.show(true); }); const eye = V(32.5, LEVEL + 3.4, -442.8), to = V(62, LEVEL + 2, -424); D.place(40, -436, 0); D.show('none');
     S.wide(true); S.dark = 1; S.title(THAW.title); S.par(S.fade(0, 1.4)); S.par(S.shot([eye, to, 46], [eye.clone().lerp(to, 0.07), to, 44], 13)); yield* S.wait(3); S.title(''); D.sky('rain', { wind: 3, ease: 1.5 }); yield* S.wait(1.6);
     let n = 1; S.par((function* () { for (;;) { yield; town()?.light(n); } })()); for (let t = 0; t < 4.6;) { t += yield; const k = clamp(t / 4.2); D.host.month(k < 0.96 ? lerp(SNOWY, 11.99, k) : BARE); n = t > 2.6 && !(t > 2.9 && t < 3.05) && !(t > 3.3 && t < 3.4) ? 0 : 1; } town()?.fire(false); sound.tone({ type: 'triangle', freq: 95, to: 50, len: 0.6, vol: 0.05 }); yield* S.wait(1.6); yield* S.fade(1, 1.4);
   }
@@ -118,7 +118,7 @@ export function steps(D) {
   }
 
   // The town again, bare and drying, as far as the telephone; and then the train home, whenever you like.
-  const roam = function* (run, hour, jobs) { island(D, { jobs, list: () => SLOPE.list, book: SLOPE.book, shop: SLOPE.shop }); D.stopped = new Set(); D.skis = true; S.later(() => { D.skis = false; }); yield* D.free(function* () { yield* run(); D.goal(null); }, { hour, month: BARE }); };
+  const roam = function* (run, hour, jobs) { island(D, { jobs, list: () => SLOPE.list, book: SLOPE.book, shop: THAW.shop }); D.stopped = new Set(); D.skis = true; S.later(() => { D.skis = false; }); yield* D.free(function* () { yield* run(); D.goal(null); }, { hour, month: BARE }); };
   function* rest() {
     const [x, z] = ROUTE.at(-1); D.place(x, z, PI); yield* roam(function* () { D.goal(THAW.goal, D.P.phone); S.par((function* () { yield* S.wait(1); S.say(THAW.say, 4); })()); yield* D.taken(D.P.phone, THAW.at, 6); }, 9, () => [{ id: 'ring', group: 'Story', title: THAW.goal, note: THAW.note, at: D.P.phone }]); yield* S.fade(1, 0.5);
   }

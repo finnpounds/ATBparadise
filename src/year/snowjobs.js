@@ -38,19 +38,19 @@ export function* lamp(D, q, W, H) {
 
 // ---- Cans on posts along the road, and a snowball leaves your hand going as fast as you are: thrown level with a can from a bike, it lands past it. ----
 export function* cans(D, q, W, H) {
-  const { S, V, input, sound } = D, { s, aim, finish, meet, chat, far, stand, keep, who, linger } = H, junie = who('Junie', q.at), G = s.got ??= [], COLORS = [0xb8372b, 0x3f6f8a, 0xe9c43a, 0x5f8a6a, 0xd8d2c4, 0xc8743f];
-  const tins = q.spots.map(([x, z], i) => { stand(solid([[B(0.13, 1.15, 0.13), WOOD, 0, 0.57, 0], [B(0.2, 0.07, 0.2), 0xeaf0f7, 0, 1.17, 0]]), x, z, i); const o = stand(solid([[C(0.1, 0.1, 0.26, 14), COLORS[i % 6], 0, 0.13, 0], [C(0.102, 0.102, 0.02, 14), 0xc9cdd2, 0, 0.25, 0]]), x, z, i, G.includes(i) ? 0.05 : 1.21); if (G.includes(i)) { o.position.x += 1.2; o.rotation.z = PI / 2; } return o; });
+  const { S, V, input, sound } = D, { s, aim, finish, meet, chat, far, stand, keep, who, linger } = H, junie = who(W.who ?? 'Junie', q.at), G = s.got ??= [], COLORS = [0xb8372b, 0x3f6f8a, 0xe9c43a, 0x5f8a6a, 0xd8d2c4, 0xc8743f];
+  const tins = q.spots.map(([x, z], i) => { stand(solid([[B(0.13, 1.15, 0.13), WOOD, 0, 0.57, 0], [B(0.2, 0.07, 0.2), q.disc ? 0xb98a52 : 0xeaf0f7, 0, 1.17, 0]]), x, z, i); const o = stand(solid([[C(0.1, 0.1, 0.26, 14), COLORS[i % 6], 0, 0.13, 0], [C(0.102, 0.102, 0.02, 14), 0xc9cdd2, 0, 0.25, 0]]), x, z, i, G.includes(i) ? 0.05 : 1.21); if (G.includes(i)) { o.position.x += 1.2; o.rotation.z = PI / 2; } return o; });
   yield* meet(q, W, junie);
   if (!s.done) {
     const left = () => q.spots.map((p, i) => [far(...p), i]).filter(([, i]) => !G.includes(i)).sort((a, b) => a[0] - b[0]); let ready = 0, balls = 0, near = 0;      // near: a moment after the last one in reach goes down, so that a second tap isn't getting off the bike
     const throwIt = () => {
       if (ready > 0 || (left()[0]?.[0] ?? 99) >= 13) return; ready = 0.45; s.thrown = (s.thrown ?? 0) + 1; balls++; const i = left()[0][1], me = D.me(), b = D.b, onBike = me === b, vx = onBike ? b.vx : 0, vz = onBike ? b.vz : 0, dx = q.spots[i][0] - me.x, dz = q.spots[i][1] - me.z, v = Math.hypot(vx, vz);
       // From a bike at a roll it goes straight out to the side the can is on; standing about, at the can.
-      let ax = dx, az = dz; if (v > 1.5) { const h = Math.atan2(vx, vz), side = Math.sign(dx * Math.cos(h) - dz * Math.sin(h)) || 1; ax = Math.cos(h) * side; az = -Math.sin(h) * side; } const d = Math.hypot(ax, az) || 1, out = Math.max(3, Math.abs(dx * ax / d + dz * az / d)), T = out / 14, ball = S.add(snowball()), p = V(me.x, (me.y ?? height(me.x, me.z)) + 1.35, me.z), u = V(ax / d * 14 + vx, (tins[i].position.y + 0.13 - p.y) / T + 4.9 * T, az / d * 14 + vz);
+      let ax = dx, az = dz; if (v > 1.5) { const h = Math.atan2(vx, vz), side = Math.sign(dx * Math.cos(h) - dz * Math.sin(h)) || 1; ax = Math.cos(h) * side; az = -Math.sin(h) * side; } const d = Math.hypot(ax, az) || 1, out = Math.max(3, Math.abs(dx * ax / d + dz * az / d)), T = out / 14, ball = S.add(q.disc ? solid([[C(0.1, 0.11, 0.02, 18), 0xe3b23c, 0, 0, 0]]) : snowball()), p = V(me.x, (me.y ?? height(me.x, me.z)) + 1.35, me.z), u = V(ax / d * 14 + vx, (tins[i].position.y + 0.13 - p.y) / T + 4.9 * T, az / d * 14 + vz);
       ball.scale.setScalar(1.5); sound.tone({ noise: true, freq: 900, len: 0.16, vol: 0.05 });
       S.par((function* () {
         for (let t = 0; t < 2.4;) {
-          const dt = Math.min(0.05, yield); t += dt; for (let n = 0; n < 3; n++) { u.y -= 9.8 * dt / 3; p.addScaledVector(u, dt / 3); const j = tins.findIndex((o, k) => !G.includes(k) && Math.hypot(o.position.x - p.x, o.position.z - p.z) < 0.75 && Math.abs(o.position.y + 0.13 - p.y) < 0.75); if (j >= 0) { S.drop(ball); hit(j, u); return; } } ball.position.copy(p); if (p.y < height(p.x, p.z)) { sound.footstep('snow'); break; }
+          const dt = Math.min(0.05, yield); t += dt; for (let n = 0; n < 3; n++) { u.y -= 9.8 * dt / 3; p.addScaledVector(u, dt / 3); const j = tins.findIndex((o, k) => !G.includes(k) && Math.hypot(o.position.x - p.x, o.position.z - p.z) < 0.75 && Math.abs(o.position.y + 0.13 - p.y) < 0.75); if (j >= 0) { S.drop(ball); hit(j, u); return; } } ball.position.copy(p); if (p.y < height(p.x, p.z)) { sound.footstep(q.disc ? 'grass' : 'snow'); break; }
         } S.drop(ball);
       })());
     };

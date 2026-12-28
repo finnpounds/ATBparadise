@@ -212,7 +212,7 @@ export function createLivestock({ scene, world, bike, herds: found, bye = () => 
       if (d > 130 && c.lost) { [c.x, c.z] = c.lost; c.y = world.height(c.x, c.z); c.g.visible = false; continue; }
       if (d > 130 && !c.own) { strays.delete(c); Object.assign(c, { stray: false, x: c.home[0], z: c.home[1], state: 'graze', t: 8 }); c.g.visible = false; const h = c.h; h.shown = true; continue; }
       c.t -= dt; const down = d > 5 && c.t < 0 ? 1 : 0; if (c.t < -14) c.t = 5; c.nod += (down - c.nod) * Math.min(1, dt * 2); c.g.visible = true;
-      const was = world.feetAt?.(c.y); standing(c, 0, dt, dx, dz, d); world.feetAt?.(was);
+      const was = world.feetAt?.(c.y); standing(c, c.dash || 0, dt, dx, dz, d); world.feetAt?.(was);
     }
   }
   // Given a sugar cube a horse is your friend (Finn, 2026-12-26): it comes along wherever you go, on foot or on the bike, by the same rules as when it is ridden (horse.js), keeps level with you a few steps to the side (nearer, and the action button would offer it everywhere),
@@ -266,6 +266,14 @@ export function createLivestock({ scene, world, bike, herds: found, bye = () => 
     },
     steed: () => { const c = steeds.get('me'); return c && !c.gone ? c : null; }, flare: (at, n, v) => fire.ring(at, n, v), glow: (dark, now) => fire.glow(dark, now),
     befriend(c) { strays.delete(c); Object.assign(c, { pal: PAL, stray: true, f: null, munch: 2.4, state: 'look', still: 0 }); pals.add(c); }, isPal: c => pals.has(c), herds, pack, friend,
+    // The catch (main.js horseUnder): the horse that comes. One that is your friend, else your steed (if it is yours to call), else the nearest there is on the island; null with none.
+    catcher(x, z, steed) {
+      const near = l => l.filter(c => !c.small && !c.ridden && !c.lost && !c.gone).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0], pal = near([...pals]); if (pal) return pal;
+      if (steed) { const c = steedOf('me', x, z, 0); return c.ridden ? null : c; }
+      const at = h => h.kind === 'horse' && !h.of ? Math.hypot(h.x - x, h.z - z) : Infinity, h = herds.reduce((a, b) => at(b) < at(a) ? b : a, herds[0]); if (!h || at(h) === Infinity) return null;
+      if (!h.beasts) { wake(h); if (!h.shown) for (const c of h.beasts) c.g.visible = false; }
+      return near(h.beasts) ?? null;
+    },
     // For horseback.js. The grown horse nearest (x, z) within reach of somebody standing there; one taken out to be ridden; and put down again where it was got off (home: or sent home).
     horseNear(x, z, y, reach = 3) {
       let best = null, far = reach; for (const h of herds) if (h.kind === 'horse' && h.beasts) for (const c of h.beasts) { if (c.small || c.ridden || c.gone || c.state === 'run') continue; const d = Math.hypot(c.x - x, c.z - z); if (d < far && (y === undefined || Math.abs(c.y - y) < 1.2)) { best = c; far = d; } }
