@@ -63,7 +63,7 @@ export function steps(D) {
   function* climb() {
     set({ hour: 11.5 }); const wood = P.planks.map((p, n) => { const g = S.add(boards(n)); g.position.copy(D.ground(p.x, p.z)); g.rotation.set(Math.atan2(height(p.x, p.z + 0.5) - height(p.x, p.z - 0.5), 1) * -1, 0, 0); return { ...p, over: false }; });
     S.dark = 1; S.par(S.fade(0, 0.8)); const teach = teaching(D, [GEAR, ...HOP]), talk = Q.along([[0.08, 'Gail: Three’s up the hill.']]);
-    yield* teach.rideTo({ way: D.spread(P.climb.route), name: 'Hole three', within: 6, during: (dt, i, k) => { talk(k / 66); for (const w of wood) if (!w.over && b.z < w.z) { w.over = true; if (b.grounded && Math.abs(b.x - w.x) < 1.9) { sound.tock(0.9); input.rumble(0.5, 0.4, 90); b.vx *= 0.8; b.vz *= 0.8; } } } });
+    yield* teach.rideTo({ way: D.spread(P.climb.route), name: 'The third pothole', within: 6, during: (dt, i, k) => { talk(k / 66); for (const w of wood) if (!w.over && b.z < w.z) { w.over = true; if (b.grounded && Math.abs(b.x - w.x) < 1.9) { sound.tock(0.9); input.rumble(0.5, 0.4, 90); b.vx *= 0.8; b.vz *= 0.8; } } } });
     b.auto = D.state.settings.auto !== false; D.hush(); yield* S.fade(1, 0.6); Q.quiet();
   }
 
@@ -73,7 +73,7 @@ export function steps(D) {
     const past = [0, 0, 'Where did you go?', 'There you are.', 'Gone again.']; S.dark = 1; S.par(S.fade(0, 1));
     for (let go = true; go;) {
       go = missed = false;
-      yield* D.rideTo({ way: first ? way : way.slice(way.findIndex(a => Math.hypot(a[0] + 29.6, a[1] + 18.2) < 2)), name: 'Walt’s hole', within: 0.5, stop: false, lesson: first ? { after: 0.8, words: () => S.btn('pedal', 'Home is down. Through every one'), done: () => n > 0 } : null, until: () => over || missed, during: (dt, i, k) => {
+      yield* D.rideTo({ way: first ? way : way.slice(way.findIndex(a => Math.hypot(a[0] + 29.6, a[1] + 18.2) < 2)), name: 'The puddle at the bottom', within: 0.5, stop: false, lesson: first ? { after: 0.8, words: () => S.btn('pedal', 'Home is down. Through every one'), done: () => n > 0 } : null, until: () => over || missed, during: (dt, i, k) => {
         const H = Q.through(two); if (H === two) over = true; else if (H) { n++; if (past[n]) says(past[n]); }
         if (!spare && first && !Q.there && k / way.length > 0.66 && b.x > -160) spare = hole(P.spare);   // missed one, and so on the wrong side in the street: there is one more
         const dx = b.x - last.x, dz = b.z - last.z; if (!over && dx * s + dz * c > (first ? 4 : 0) && Math.hypot(dx, dz) < 12) { if (first) missed = true; else { Q.go(two); over = true; } } } });   // sent back once, never twice

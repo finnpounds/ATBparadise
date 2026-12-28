@@ -38,7 +38,7 @@ export function steps(D) {
       { o: radio, words: 'Take the radio', at: at(-0.02, 1.6, -0.45), *go() {
         yield* Q.get(arm, E, radio, { up: 0, r: 0.03 }); Q.hiss(); yield* lines('Hello?'); yield* gail('Copy.', 0.3); } }];
     while (left.length) { const i = yield* Q.choose(E, arm, left, { near: 0.8, start: 0 }), it = left.splice(i, 1)[0]; yield* it.go(); E.still = false; }
-    yield* gail('Gravel’s at the hole.'); yield* S.fade(1, 0.8); Q.quiet();
+    yield* gail('Gravel’s by the pothole.'); yield* S.fade(1, 0.8); Q.quiet();
   }
 
   // ---- Along Spoke Street, in the rain; and somebody who doesn't go round. ----
@@ -46,7 +46,7 @@ export function steps(D) {
     set({ hour: 9.6 }); const h = hole(P.one), way = D.spread(P.out.route), heap = S.add(T.gravel(0.62, 0.36)), q = off({ ...P.one, face: P.one.heading }, 0.4, 2.1); heap.position.copy(q);
     const C = D.cyclist(SOMEBODY, BIKE), lane = D.spread([[5.4, -27.2], [-12.1, -23], [-29.6, -18.6], [-47.1, -14.4], [-52.5, -13.2], [-64.6, -10.2], [-82.3, -6.6], [-101, -4.2], [-114, 3.4], [-119, 13], [-128, 26], [-138, 34]]); C.go([lane[0], lane[1]]); C.hold = true; C.g.visible = false;
     let gone = false, wet = false, t = 0; S.dark = 1; S.par(S.fade(0, 0.8));
-    yield* D.rideTo({ way: way.slice(0, -2), name: 'Hole one', within: 5, during: dt => {
+    yield* D.rideTo({ way: way.slice(0, -2), name: 'The first pothole', within: 5, during: dt => {
       const d = Math.hypot(b.x - P.one.x, b.z - P.one.z);
       if (!gone && d < 34) { gone = true; C.hold = false; C.g.visible = true; C.go(lane.slice(lane.findIndex(a => Math.hypot(a[0] - P.one.x, a[1] - P.one.z) < 32)), { v: 10 }); C.v = 10; sound.bell?.(); }
       if (gone && !wet && Math.hypot(C.x - P.one.x, C.z - P.one.z) < 1.2) { wet = true; const dx = b.x - P.one.x, dz = b.z - P.one.z, l = Math.hypot(dx, dz) || 1; Q.sheet(V(P.one.x, height(P.one.x, P.one.z), P.one.z), { x: dx / l, z: dz / l }, 260, clamp(l * 1.1, 6, 11)); t = 0.34; }
@@ -88,7 +88,7 @@ export function steps(D) {
 
   // ---- Hole two, and the man it belongs to. ----
   function* walt() {
-    set({ hour: 10.8 }); hole(P.two); const { walt: w } = porch(), way = D.spread(P.on.route); S.dark = 1; S.par(S.fade(0, 0.8)); yield* D.rideTo({ way, name: 'Hole two', within: 5 });
+    set({ hour: 10.8 }); hole(P.two); const { walt: w } = porch(), way = D.spread(P.on.route); S.dark = 1; S.par(S.fade(0, 0.8)); yield* D.rideTo({ way, name: 'The second pothole', within: 5 });
     const p = P.two, y = height(p.x, p.z), dx = P.walt.x - p.x, dz = P.walt.z - p.z, l = Math.hypot(dx, dz), ux = dx / l, uz = dz / l, spot = d => V(p.x - ux * d, y, p.z - uz * d); yield* S.fade(1, 0.5);
     Q.quiet(); const bk = off({ ...p, face: p.heading }, -3.4, 0.6); Q.lean(bk, p.heading, 0.04); const e = spot(2.75), E = D.eyes({ x: e.x, z: e.z, face: Math.atan2(ux, uz), h: 1.6, pitch: -0.1, turn: [1, 0.6], fov: 56 }); Q.eyes(E); w.see(E.at); yield* S.fade(0, 0.6); yield* S.wait(0.5);
     yield* lines('I have to fill that.', 'Walt: Gravel floats.', 0.6); yield* S.wait(0.5); 
@@ -131,7 +131,7 @@ export function steps(D) {
     S.dark = 1; S.par(S.fade(0, 1)); let set0 = true;
     for (let go = true; go;) {
       go = missed = false;
-      yield* D.rideTo({ way: set0 ? way : way.slice(way.findIndex(a => Math.hypot(a[0] + 29.6, a[1] + 18.2) < 2)), name: 'Walt’s hole', within: 0.5, stop: false, lesson: set0 ? { after: 1, words: () => S.btn('pedal', 'Down, and through every one'), done: () => n > 0 } : null, until: () => over || missed, during: (dt, i, k) => {
+      yield* D.rideTo({ way: set0 ? way : way.slice(way.findIndex(a => Math.hypot(a[0] + 29.6, a[1] + 18.2) < 2)), name: 'The puddle at the bottom', within: 0.5, stop: false, lesson: set0 ? { after: 1, words: () => S.btn('pedal', 'Down, and through every one'), done: () => n > 0 } : null, until: () => over || missed, during: (dt, i, k) => {
         const H = Q.through(two); if (H === two) over = true; else if (H) { n++; if (past[n]) says(past[n].slice(6)); }
         // Missed one, and so on the wrong side in the street: there is one more.
         if (!spare && set0 && !Q.there && k / way.length > 0.66 && b.x > -160) spare = hole(P.spare);

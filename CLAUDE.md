@@ -40,12 +40,12 @@ This file is loaded into every session, so it holds only what every change needs
 
 | Notes | What is in it |
 |---|---|
-| [files](docs/files.md) | What every source file and tool is, a row each. Search it, don't read it through. |
+| [files](docs/files.md) | What every source file and tool is, a row each. |
 | [riding](docs/riding.md) | Handling, power, brakes, skids, berms as ridden, rocks, logs, wind, carrying, the standard rider and the strength sliders. |
 | [tricks](docs/tricks.md) | Manuals, whips, spins, fakie, stalls, flips, learning tricks, ragdoll crashes. |
 | [controls](docs/controls.md) | Controller, keyboard, touch and phone; the action button; rumble and triggers; getting unstuck. |
 | [screens](docs/screens.md) | Objective line, cards, subtitles, minimap and full map, mission book, pause menu, first ride, parts screen and bag, units. |
-| [archipelago](docs/archipelago.md) | Which maps there are, their names, how islands join up, one bike on every map. |
+| [archipelago](docs/archipelago.md) | Which maps there are, names, how they join up, one bike on all. |
 | [islands](docs/islands.md) | What a new map needs; how Homespoke was made and what is on it. |
 | [other-islands](docs/other-islands.md) | The same for every other map but Four Winds. |
 | [square-taper](docs/square-taper.md) | The island with the real Harvard Square on it: where its shapes come from, how the city is drawn and ridden. |
@@ -79,7 +79,7 @@ This file is loaded into every session, so it holds only what every change needs
 | [drinks-smokes](docs/drinks-smokes.md) | Kinds, effects, rolling, sitting down with one, and how they are held and drawn. |
 | [nights](docs/nights.md) | Camping, inns, sleeping, firelight, cooking. |
 | [people](docs/people.md) | Riders, breakdowns, hangouts and the bar, seshing, favours, group rides, the weekend, how people move. |
-| [rider-photos](docs/rider-photos.md) | What the rider wears and looks like; photo mode, replay, cameras. |
+| [rider-photos](docs/rider-photos.md) | What the rider wears; photo mode, replay, cameras. |
 | [weather-seasons](docs/weather-seasons.md) | Day and night, rain and puddles, climates, months, snow, winter crews. |
 | [scenery](docs/scenery.md) | Sky, clouds, far views, water, trees, plants, view distance, the headlamp. |
 | [wildlife](docs/wildlife.md) | Songbirds and birding, horses, cows, wildflowers. Legends are in awards-passport.md, frogs and turtles in water.md. |
@@ -93,11 +93,12 @@ This file is loaded into every session, so it holds only what every change needs
 | [keys](docs/keys.md) | The Seven Keys: the outer islands' chapters in the repairs' story, and how to add one. |
 | [four-ten](docs/four-ten.md) | The 4:10: the suitcase that joins the stories, and playing a chapter of a told story from your own game. |
 | [second](docs/second.md) | Second Best Day Ever, the other story: how its chapters are built, added to and tested. |
-| [second-played](docs/second-played.md) | What Finn found playing it, what changed. |
+| [second-played](docs/second-played.md) | What Finn found playing it. |
 | [owners](docs/owners.md) | Seven Owners, the story of one bike from 1974 to now: its chapters, what they must agree on, its bike and scratches. |
 | [study](docs/study.md) | Independent Study, the Harvard student's year: its chapters, rules for its words, how it is told. |
-| [water-story](docs/water-story.md) | Standing Water, the story in the reflections: its rules, how the other side of a puddle is made, chapter one. |
-| [story-mode](docs/story-mode.md) | Story on the main menu: the train, the book, the new job. Its opening, how people talk in it, what must not break. |
+| [water-story](docs/water-story.md) | Standing Water, the story in the reflections: its rules, how a puddle's other side is made. |
+| [story-mode](docs/story-mode.md) | Story on the main menu: its chapters, side quests, how people talk, what must not break. |
+| [story-water](docs/story-water.md) | Story mode's puddles: the rules underneath. Read before any scene with water. |
 | [train](docs/train.md) | The 8:15, the story where the morning train is a horse: its rules, chapters, and how a horse rides the railway. |
 | [saves-friends](docs/saves-friends.md) | Cloud saves, the main menu and three saves, rides and games with friends. |
 | [longboard](docs/longboard.md) | Downhill longboarding on a page of its own (`?board`): the board's physics, slides, the hill. |
@@ -120,7 +121,7 @@ A map's own file (`src/paradise.js` and the rest) is written by its `tools/build
 - Anything built that people or bikes stand on needs a line in `floors.js`; anything built near trees needs its box in `clearance.js`.
 - A new field in the save that goes with the rider, not the map, goes in `RIDER` in `src/saves.js`.
 - How riding feels is changed in `physics.js`, `riding.js`, `ridehands.js` (and `feel.js`, `strength.js`), never in `main.js` or a story: Explore and all the stories then ride the same (docs/riding.md, "One riding").
-- Explore stays as it is: whatever the story breaks, locks or holds back applies in story games only.
+- Explore is open (docs/archipelago.md): what the long story breaks or locks is only with it on.
 - Shown names of islands come from `MAPS[id].name`. For anything that lists or counts maps use `OPEN`, not `MAPS`.
 - Everything shown or said is imperial, through `src/units.js`; the code and these notes are metric. Bike part sizes stay as sold (31.8 mm, 700c).
 - Buttons in hints are written with their PlayStation names (`pad.js` turns them into Xbox ones). Somebody speaking is a subtitle; the card at the top is for news.

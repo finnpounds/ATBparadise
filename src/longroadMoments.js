@@ -8,9 +8,10 @@ import { lane, skater, plank, ROAD_CREW } from './boardpack.js';
 import { DEAD, alongVia, beside } from './viaduct.js';
 import { crewLamp, hookAt } from './deadPlatform.js';
 import { did, crew } from './crews.js';
+import { TOP } from './toproads.js';                // later(s): how far along the road is now what was s metres before it had bends put in
 
 const PI = Math.PI, ALL = ['Marit', 'Teo', 'Pip', 'Duncan'], HALF = 3.8;
-const CORNER = 1262, QUAY = { x: -20, z: 516 };
+const CORNER = TOP.later(1262), QUAY = { x: -20, z: 516 };
 
 // What every scene here has: the road, the four of them, you on a board, and places along the road.
 function kit(D, K) {
@@ -92,7 +93,7 @@ export const MOMENTS = {
 
   // ---- Two. Going is easy. ----
   stop: { name: 'Stopping', *run(D, K) {
-    const { S, V, b } = D, Q = kit(D, K), HILL = 1150; let LINE = 1592; Q.keep();
+    const { S, V, b } = D, Q = kit(D, K), HILL = TOP.later(1150); let LINE = TOP.later(1592); Q.keep();
     const M = Q.by('Marit', LINE + 3, 4.9, -PI / 2 - 0.5), P = Q.by('Pip', LINE + 5, 5.3, -PI / 2 - 0.7), T = Q.by('Teo', LINE + 1, 5.6, -PI / 2 - 0.4), G = Q.by('Duncan', LINE + 7, 5.1, -PI / 2 - 0.9), four = [M, T, P, G]; Q.chalk(LINE); Q.chalk(HILL);
     const shift = (F, s, side, face) => { const p = Q.road.at(s, side), f = p.h + 0.3; Object.assign(F.want, { x: p.x, z: p.z, y: D.height(p.x, p.z), face: p.h + face }); F.g.userData.life.placed = false; F.plank.position.set(p.x + Math.cos(f) * 0.6, D.height(p.x, p.z) + 0.108, p.z - Math.sin(f) * 0.6); F.plank.rotation.y = f; };
     S.par((function* () { for (;;) { yield; for (const F of four) F.see(V(b.x, b.y + 1.2, b.z)); } })());
@@ -104,7 +105,7 @@ export const MOMENTS = {
     };
     S.wide(true); const eye = Q.at(LINE + 9, -3.6, 1.5); S.look(eye, M.at().setY(M.want.y + 1.1), 42); yield* S.fade(0, 0.5); yield* Q.say('Marit', 'Anybody can go.', 1.6); yield* Q.say('Marit', 'Stop on the line.', 1.5); S.wide(false);
     for (let n = 0; ; n++) {
-      const r = yield* go(1524, 5, LINE, () => `<b>${Q.btn('L2', 'S', 'Brake')}</b>Drag a foot, and stop on the line`, q => q);
+      const r = yield* go(LINE - 68, 5, LINE, () => `<b>${Q.btn('L2', 'S', 'Brake')}</b>Drag a foot, and stop on the line`, q => q);
       if (!r.far) { for (const F of four) F.do('cheer'); yield* Q.settle(1); yield* Q.say(Math.abs(r.off) < 2.5 ? 'Pip' : 'Marit', Math.abs(r.off) < 2.5 ? 'On the line! On the actual line!' : 'That’s stopped. That’ll do.', 2); break; }
       if (n > 1) { yield* Q.settle(1.4); yield* Q.say('Marit', 'You’ll stop when you want to.', 1.9); break; }
       yield* Q.say('Pip', ['That’s the wrong side of it.', 'I did that. I was four.'][n], 1.8);
@@ -113,7 +114,7 @@ export const MOMENTS = {
     if (D.input.using === 'touch') yield* Q.say('Marit', 'Same again, from higher up.', 1.8); else { yield* Q.say('Marit', 'Faster. Then turn it sideways.', 1.9); yield* Q.say('Duncan', 'Everybody sits down once.', 1.6); }
     yield* S.fade(1, 0.3); S.drop(you.plank); you.leave(); S.wide(false); LINE = HILL; four.forEach((F, i) => shift(F, LINE + [3, 1, 5, 7][i], [4.9, 5.6, 5.3, 5.1][i], -PI / 2 - [0.5, 0.4, 0.7, 0.9][i]));
     for (let n = 0; ; n++) {
-      const touch = D.input.using === 'touch', r = yield* go(1052, 7, LINE, () => touch ? '<b>Brake</b>Drag a foot, and stop by them' : `<b>${Q.btn('Right stick', 'J or L', '')}</b>Across, and hold it: slide to a stop`, q => q), good = !r.far && (r.slid || touch);
+      const touch = D.input.using === 'touch', r = yield* go(LINE - 98, 7, LINE, () => touch ? '<b>Brake</b>Drag a foot, and stop by them' : `<b>${Q.btn('Right stick', 'J or L', '')}</b>Across, and hold it: slide to a stop`, q => q), good = !r.far && (r.slid || touch);
       if (good) { yield* Q.settle(0.8); for (const F of four) F.do('cheer'); D.sound.tone({ noise: true, freq: 2400, len: 0.5, vol: 0.03 }); yield* Q.say('Teo', 'I got that. I got all of that.', 1.9); break; }
       if (n > 1) { yield* Q.settle(1.4); yield* Q.say('Marit', 'It’ll come. It comes all at once.', 2.1); break; }
       yield* Q.say(...(r.far ? ['Pip', ['Sideways! Sideways is the brake!', 'It’s a door. Open it!'][n % 2]] : ['Marit', 'That was a shoe. Use the wheels.']), 2);
@@ -156,7 +157,7 @@ export const MOMENTS = {
     S.wide(true); const c = Q.at(S0 + 24, -3.4, 1.6); S.look(c, Q.at(S0 + 12, 0, 1), 46); yield* S.fade(0, 0.5); yield* Q.say('Marit', 'You see what I see, late.', 1.8); yield* Q.say('Marit', 'So I tell you. You tell them.', 2); yield* S.fade(1, 0.3); S.wide(false);
     Q.on(S0, 1); S.par(S.fade(0, 0.4)); const unlens = Q.lens(36);
     // What there is on the road, and where. side: which side it is on.
-    const jobs = [{ s: 175, sign: 'left', what: 'bike' }, { s: 330, sign: 'right', what: 'gravel' }, { s: 500, sign: 'slow', what: 'cart' }, { s: 660, sign: 'right', what: 'gravel' }, { s: 830, sign: 'left', what: 'bike' }, { s: 1010, sign: 'slow', what: 'cart', lead: true }], word = { left: 'Bike up', right: 'Gravel', slow: 'Slow' };
+    const jobs = [{ s: 175, sign: 'left', what: 'bike' }, { s: 330, sign: 'right', what: 'gravel' }, { s: 500, sign: 'slow', what: 'cart' }, { s: 660, sign: 'right', what: 'gravel' }, { s: 830, sign: 'left', what: 'bike' }, { s: 1010, sign: 'slow', what: 'cart', lead: true }].map(j => ({ ...j, s: TOP.later(j.s) })), word = { left: 'Bike up', right: 'Gravel', slow: 'Slow' };
     for (const j of jobs) thing(D, Q, j);
     let now = null, mine = '', mineFor = 0, got = 0, wrong = 0, first = false, lastKey = '', swing = 0; const touchRow = buttons(D, k => { lastKey = k; }), down = {};
     const pressed = () => { const p = input.pad, o = { left: p?.buttons[2]?.value > 0.5 || input.keys('KeyQ'), slow: p?.buttons[3]?.value > 0.5 || input.keys('KeyF'), right: p?.buttons[1]?.value > 0.5 || input.keys('KeyE') }; let k = lastKey; lastKey = ''; for (const n in o) { if (o[n] && !down[n]) k = n; down[n] = o[n]; } return k; };

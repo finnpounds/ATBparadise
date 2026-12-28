@@ -47,7 +47,7 @@ async function front() {
   for (;;) {
     const now = has(SLOT) ? SLOT : SLOTS.find(has);
     if (!now) { newGame(slotTag(SLOT)); return SLOT; }   // every save deleted
-    const rows = [['game', 'Explore', `Carry on with ${nameOf(now)}: ${about(now)}`],
+    const rows = [['game', 'Explore', `Every island open, every lift running. ${nameOf(now)}: ${about(now)}`],
       ...(YEAR_ON ? [['year', 'Story', 'A train, a book and a new job. One big story, from the start']] : []),
       ['saves', 'Saves', 'Of Explore: play another, start a new one, rename or delete'],
       ...(SECOND_ON ? [['stories', 'Stories', TALES.map(t => t[1]).join(', ').replace(/, (?=[^,]*$)/, TALES.length > 2 ? ', and ' : ' and ')]] : []),
@@ -69,7 +69,7 @@ async function front() {
 const TALES = [['second', 'Second Best Day Ever', 'Twelve chapters, one winter', 'Twelve chapters, one winter.'],
   ...(OWNERS_ON ? [['owners', 'Seven Owners', 'Seven chapters, one bike, from 1974 to now', 'One bike, from 1974 to now, and everybody who had it.']] : []),
   ...(STUDY_ON ? [['study', 'Independent Study', 'Eight problem sets, one bike, September to May', 'You need one more class, and there is only one left.']] : []),
-  ...(WATER_ON ? [['water', 'Standing Water', 'Eight chapters, eight holes, and what is in them', 'A job with the road crew. It has rained all week.']] : []),
+  ...(WATER_ON ? [['water', 'Standing Water', 'Eight chapters, eight potholes, and what is in them', 'A job with the road crew. It has rained all week.']] : []),
   ...(TRAIN_ON ? [['train', 'The 8:15', 'Six chapters, on a horse, on the railway', 'You are the new conductor. The morning train is a horse.']] : [])];
 async function stories() {
   for (let at = Math.max(0, TALES.findIndex(t => t[0] === STORY_ID)); ;) {

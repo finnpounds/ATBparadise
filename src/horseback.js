@@ -3,7 +3,7 @@
 //
 // As on skis, `bike` is where you are to the rest of the game, so each frame the horse is written onto it. The real bike lies where you got on, drawn there (activities.js toHorse),
 // and has its own place back when you get down.
-import { newHorse, stepHorse, besideHorse, PACE } from './horse.js';
+import { newHorse, stepHorse, besideHorse, PACE, driftAiming } from './horse.js';
 import { createRiderOn, poseHorse, placeHorse, beats } from './horseMesh.js';
 import { createHorsePlaces } from './horsecourseMesh.js';
 import { createHorseSound } from './horsesound.js';
@@ -79,7 +79,7 @@ export function createHorseback({ scene, world, camera, bike, state, sound, live
       if (mount < 1) mount = Math.min(1, mount + dt / MOUNT);
       const lx = input.lookX * 2.7, ly = input.lookY * 1.7; yaw = wrap(yaw - lx * dt - mx * 0.0024); pitch = clamp(pitch + ly * dt - my * 0.0018, -1.05, 0.7); idle = lx || ly || mx || my ? 0 : idle + dt; mx = my = 0;
       const m = Math.min(1, Math.hypot(input.x, input.z)), way = input.along ? h.heading : yaw, s = Math.sin(way), c = Math.cos(way), wx = s * input.z - c * input.x, wz = c * input.z + s * input.x, l = Math.hypot(wx, wz) || 1, still = mount < 1;
-      const before = h.stride, x0 = h.x, z0 = h.z, ev = stepHorse(h, { dx: wx / l, dz: wz / l, m: still ? 0 : m, run: !!input.run && !locked, jump: !!input.jump && !locked && !still, drift: free && !!input.drift, move: free && !!input.move, stomp: free && !!input.stomp }, dt, world), on = under();
+      const before = h.stride, x0 = h.x, z0 = h.z, ev = stepHorse(h, { dx: wx / l, dz: wz / l, m: still ? 0 : m, run: !!input.run && !locked, jump: !!input.jump && !locked && !still, drift: free && (input.along ? driftAiming(h, input.drift, input.x) : !!input.drift), move: free && !!input.move, stomp: free && !!input.stomp }, dt, world), on = under();
       if (h.speed > 1 && idle > 1 && !document.pointerLockElement && !h.wall) yaw = wrap(yaw + drift(yaw, Math.atan2(h.vx, h.vz), h.speed) * Math.min(1, idle - 1) * dt * 1.5);
       t.far += Math.hypot(h.x - x0, h.z - z0);
       for (const e of ev) {

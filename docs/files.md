@@ -202,7 +202,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/study/sept.js`, `src/study/oct.js`, `src/study/race.js`, `src/study/nov.js`, `src/study/dec.js`, `src/study/jan.js`, `src/study/april.js`, `src/study/final.js` | Its eight chapters. |
 | `src/study/bach.js` | The prelude the cello plays, by the yard: notes and the bow. |
 | `src/water/story.js`, `src/water/places.js`, `src/water/kit.js`, `src/water/things.js` | Standing Water (docs/water-story.md), told by the machinery in src/second/: its chapters and steps, where its holes and ways are, the two sides and the holes between them, its things. |
-| `src/water/holes.js` | Its first chapter: Eight holes. |
+| `src/water/holes.js` | Its first chapter: Eight potholes. |
 | `src/water/night.js`, `src/water/soup.js`, `src/water/asked.js`, `src/water/real.js`, `src/water/twice.js`, `src/water/flat.js`, `src/water/eight.js` | Its chapters two to eight, in order: Night shift, Soup, Requests, A real one, Twice, Fill, Eight. |
 | `src/year/story.js`, `src/year/places.js`, `src/year/words.js`, `src/year/page.js` | Story mode (docs/story-mode.md), told by the machinery in src/second/: its parts and steps, where its ways and people are, every word said in it, and the page a chapter of the book opens on. |
 | `src/year/train.js` | Its carriage: seasons, passengers, the rain on the glass, the letter and the book; the ride out and the ride in. |
@@ -212,11 +212,20 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/year/pockets.js` | What is under the roll: your pockets, the bag's own things by kind, found parts, and your bike. |
 | `src/year/kit.js` | What every part on an island shares: who lives there, how they talk, a page held up to read, what is in your pockets. |
 | `src/year/day.js` | The second day on Little Ringham: the wrenches, the little lift, Mo's disc and Walt's rod, the station signal. |
+| `src/year/lenders.js` | Mo and Walt on Little Ringham, from the first evening: a first disc and a first rod for whoever stops. |
+| `src/year/sidelist.js` | What there is to do besides on Story mode's islands: where each begins, its spots, and when. Rules only. |
+| `src/year/sides.js` | The same thirteen as they are played, the counter for them, and the news that somebody will teach you. |
+| `src/year/sketch.js` | Wren's drawings: what is in front of you, drawn in pencil. |
+| `src/year/shelf.js` | The shelf by your shed, with a thing on it for each of what you have done besides. |
+| `src/year/learn.js`, `src/year/teachers.js` | The skill tree in Story mode: who teaches which branch and from when; how they look and what they ride. |
+| `src/treethings.js` | The 64 things that hang in the tree in place of apples (`things` in school.js and treeview.js). |
 | `src/year/lend.js` | What somebody with a thing to lend says, and whether their line on the list is open. Rules only. |
 | `src/year/nights.js` | The book read on: Standing Water's chapter two (`src/water/night.js`) as Story mode has it. |
 | `src/year/wren.js` | Wrenchberg in December: summer in a puddle, the gondola's cracked gear, Ferris's fire and the welder, over the lake with Edie and Frank. |
 | `src/year/soup.js` | The same for chapter three (`src/water/soup.js`), whole. |
 | `src/year/retold.js` | Has a scene of Standing Water's say some of its lines more plainly in Story mode, or not at all (`PLAIN` in words.js), while it runs. |
+| `src/year/flood.js` | A sheet of still water over a street or a town, with the other half of the year in it: the first evening's street and the thaw. |
+| `src/year/street.js` | The street under water on Story mode's first evening, and the drain you clear (docs/story-water.md). |
 | `src/year/rules.js` | The last page of the book: how the water works, drawn a piece more after each chapter (docs/story-mode.md). |
 | `src/year/harbor.js` | Last summer's fireworks in the harbor at New Year, and Wren in the boat, in the water's reflection only (docs/story-mode.md). |
 | `src/year/weld.js` | Welding: a crack and its bead, sparks, the torch that follows your stick. |
@@ -480,6 +489,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/dropout.js`, `tools/build_dropout.mjs`, `tools/dropout_parks.mjs` | Dropout, the skate island, what writes it (`stat` prints the grades), and the list of its parks. |
 | `src/highflange.js`, `tools/build_highflange.mjs`, `tools/highflange_parks.mjs` | High Flange, the hub island, what writes it (`stat` prints the grades), and the list of its parks. |
 | `src/viaduct.js`, `src/viaductMesh.js` | High Flange's railway on arches: its piers, deck and rails; how it looks, and the 4:10, the one train on it. |
+| `src/gearout.js` | Skis and skateboards out of your own bag as rules, no rendering: which rows there are, which work where you are, and why not. |
 | `src/crews.js` | The crews of High Flange as rules, no rendering: their missions in order, who is in, the lamps and how they slow the 4:10, who may get a board out. |
 | `src/deadPlatform.js` | The platform with no number up on the arches: boards, stair, clock, blank board, eight hooks, and the lamps on them (`crewLamp`, `hookAt`). |
 | `src/longroad.js`, `src/boardpack.js` | The Long Road crew about on High Flange: where they wait and stand, when they come past you. boardpack.js: the four of them, a road as a lane (`lane`), and somebody riding a board along it (`skater`). |
