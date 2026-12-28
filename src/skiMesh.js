@@ -20,10 +20,13 @@ const ANKLE = 0.145;                                                        // t
 
 // A ski: a strip of cross sections, wide at the tip and tail and narrow under the boot, both turned up: twin tips. `bend` presses its middle down (or its ends up).
 const CUTS = [[-0.5, 0.015, 0.092], [-0.486, 0.038, 0.075], [-0.445, 0.055, 0.027], [-0.39, 0.057, 0.004], [-0.27, 0.05, 0], [0, 0.044, 0], [0.25, 0.05, 0], [0.38, 0.06, 0.004], [0.44, 0.058, 0.03], [0.485, 0.04, 0.085], [0.5, 0.015, 0.105]];
-function skiGeometry(top, tipColor) {
+// p: a pair of skishop.js's, or null for the first: how long it is, and how wide at the tip, the waist and the tail, off its maker's sheet.
+export function skiGeometry(p = null) {
+  const top = p?.top ?? PAIRS[0][0], tipColor = p?.tip ?? PAIRS[0][1], long = p?.long ?? SKI.length;
+  const broad = (z, w) => { if (!p) return w; const mid = p.wide[1] / 2000, end = (z < 0 ? p.wide[2] : p.wide[0]) / 2000, most = z < 0 ? 0.057 : 0.06; return Math.abs(z) > 0.43 ? end * w / most : mid + (end - mid) * (w - 0.044) / (most - 0.044); };
   const pos = [], col = [], c = new THREE.Color(), quad = (a, b, d, e, hex) => { c.set(hex); for (const p of [a, b, d, a, d, e]) { pos.push(...p); col.push(c.r, c.g, c.b); } };
   for (let i = 1; i < CUTS.length; i++) {
-    const [z0, w0, y0] = CUTS[i - 1], [z1, w1, y1] = CUTS[i], a = z0 * SKI.length, b = z1 * SKI.length, t = 0.018, shade = Math.abs(z0 + z1) > 0.76 ? tipColor : top;
+    const [z0, , y0] = CUTS[i - 1], [z1, , y1] = CUTS[i], w0 = broad(z0, CUTS[i - 1][1]), w1 = broad(z1, CUTS[i][1]), a = z0 * long, b = z1 * long, t = 0.018, shade = Math.abs(z0 + z1) > 0.76 ? tipColor : top;
     quad([-w0, y0 + t, a], [-w1, y1 + t, b], [w1, y1 + t, b], [w0, y0 + t, a], shade);
     quad([-w0, y0, a], [w0, y0, a], [w1, y1, b], [-w1, y1, b], 0x22262b);
     quad([w0, y0, a], [w0, y0 + t, a], [w1, y1 + t, b], [w1, y1, b], 0xb9bec4);
@@ -36,6 +39,12 @@ function skiGeometry(top, tipColor) {
   // Bent: the front half up, and the back half (metres up at a metre out, squared).
   const bent = way => { const a = new Float32Array(pos.length); for (let i = 0; i < pos.length; i += 3) { const z = Math.max(0, way * pos[i + 2] - 0.1); a[i + 1] = 0.26 * z * z; } return new THREE.BufferAttribute(a, 3); };
   g.morphAttributes.position = [bent(1), bent(-1)]; g.morphTargetsRelative = true;
+  return g;
+}
+// The two of them side by side, for the ski shop's screen (boardbench.js).
+export function buildPair(p) {
+  const g = new THREE.Group(), geo = skiGeometry(p), mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+  for (const x of [-0.09, 0.09]) { const m = new THREE.Mesh(geo, mat); m.position.x = x; m.morphTargetInfluences = [0, 0]; g.add(m); }
   return g;
 }
 // A boot: the shell round the foot and the cuff up the shin, which leans with it.
@@ -63,7 +72,7 @@ function joint2(a, c, l1, l2, toward) {
 export function createSkiMesh({ scene, who, world }) {
   const group = new THREE.Group(), mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }); scene.add(group); group.visible = false;
   let body = null, bodyKey = '';
-  const [topColor, tipColor] = PAIRS[0], geo = skiGeometry(topColor, tipColor), skis = [0, 1].map(() => { const m = new THREE.Mesh(geo, mat); m.castShadow = true; group.add(shown(m)); return m; });
+  const [topColor] = PAIRS[0]; let geo = skiGeometry(), worn = null; const skis = [0, 1].map(() => { const m = new THREE.Mesh(geo, mat); m.castShadow = true; group.add(shown(m)); return m; });
   const boots = [0, 1].map(() => { const b = bootParts(0x23272c, topColor, mat); for (const m of [b.shell, b.cuff]) { m.castShadow = true; group.add(shown(m)); } return b; });
   const poles = [0, 1].map(() => {
     const g = new THREE.Group(), shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.0085, 0.006, 1.16, 6).translate(0, -0.5, 0), new THREE.MeshLambertMaterial({ color: 0xcfd4d9 }));
@@ -83,7 +92,7 @@ export function createSkiMesh({ scene, who, world }) {
 
   // s: ski.js's skier. hide: drawn from the skier's own eyes. seat: { x, y, z, yaw } sat on a chair instead, the feet hanging.
   function pose(s, dt, { firstPerson = false, hand = null } = {}) {
-    dress(); group.visible = true; L.t += dt;
+    dress(); group.visible = true; L.t += dt; if (s.pair !== worn) { worn = s.pair; geo.dispose(); geo = skiGeometry(worn); for (const m of skis) m.geometry = geo; }
     const k = body.userData.k, soft = r => 1 - Math.exp(-r * dt);
     const h = s.heading, T = V(Math.sin(h), 0, Math.cos(h)), Rr = V(-T.z, 0, T.x);                      // the way it goes, and the right of that
     const grounded = s.grounded || s.rail, air = grounded ? 0 : 1; L.air += (air - L.air) * soft(9); L.rail += ((s.rail ? 1 : 0) - L.rail) * soft(12); L.grab += ((s.grab ? 1 : 0) - L.grab) * soft(11);
@@ -170,7 +179,7 @@ export function createSkiMesh({ scene, who, world }) {
     if (L.grab > 0.02 && s.grab || L.grabWas && L.grab > 0.05) {
       const g = s.grab || L.grabWas; L.grabWas = g;
       const [hand, ski, z, x] = { 'Safety grab': [0, 0, -0.05, 0.07], 'Mute grab': [0, 1, 0.3, -0.06], 'Japan grab': [0, 1, -0.12, -0.08], 'Tail grab': [0, 0, -0.72, 0.03], 'Nose grab': [1, 1, 0.66, -0.03] }[g] ?? [0, 0, 0, 0];
-      const f = feet[ski], to = f.p.clone().addScaledVector(f.f, z * SKI.length * 0.56).addScaledVector(R, x); hands[hand].p.lerp(to, ease(L.grab));
+      const f = feet[ski], to = f.p.clone().addScaledVector(f.f, z * (worn?.long ?? SKI.length) * 0.56).addScaledVector(R, x); hands[hand].p.lerp(to, ease(L.grab));
     }
     const P = at;
     P.pelvis = pelvis; P.neck = neck; P.head = head;
