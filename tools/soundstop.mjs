@@ -10,7 +10,7 @@ import { createSound } from '/src/sound.js'; import { createCozySound, RECORDS }
 const SR = 44100, FROM = 1, STOP = 4, DUR = 7.5, Real = window.OfflineAudioContext, one = new URLSearchParams(location.search).get('one'), after = new URLSearchParams(location.search).get('after');
 let ctx; window.AudioContext = class extends Real { constructor() { super(2, SR * DUR, SR); ctx = this; } };
 const s = createSound(); s.start(); s.setVolume(1); s.setEnv({ open: 0, lubed: true, birds: [] });
-for (let i = 0; i < 200 && !(s.recordings().rolls === 3 && s.recordings().chain === 2 && s.recordings().hub === 2); i++) await new Promise(r => setTimeout(r, 50));
+for (let i = 0; i < 200 && !(s.recordings().rolls === 3 && s.recordings().chain === 3 && s.recordings().hub === 3); i++) await new Promise(r => setTimeout(r, 50));
 for (const k of ['pour_coffee', 'train_pass']) R.fetchTakes(ctx, k); for (const k of ['street_day', 'lift_ride', 'reel']) s.place(k, 1);
 for (let i = 0; i < 100 && !(R.take(ctx, 'pour_coffee') && R.take(ctx, 'train_pass') && s.place('street_day', 1) && s.place('lift_ride', 1) && s.place('reel', 1)); i++) await new Promise(r => setTimeout(r, 50));
 const B = { vx: 0, vz: 8, vy: 0, grounded: true, surface: 'dirt', crank: 0, lean: 0, ring: 0, load: 1 }, HUB = { points: 0, loud: 0, pitch: 1 }, T = { hub: HUB, tread: { knob: 0 } };

@@ -6332,7 +6332,10 @@ if (MAP_ID === 'homespoke') {
 
 // The freehub (freehub.js): a louder hub is louder whatever its points and speed, none fades as you speed up, Onyx's is silent, and a click keeps its energy at any pitch.
 {
-  const { clickGain, teeth, voiced, ringOf, shimmer } = await import('./src/freehub.js');
+  const { clickGain, teeth, voiced, ringOf, shimmer, FAMILIES, family } = await import('./src/freehub.js'), { existsSync } = await import('node:fs');
+  const gone = [...FAMILIES.map(k => `hub_${k}.wav`), 'chain_easy.mp3', 'chain_firm.mp3', 'chain_dry.mp3'].filter(f => !existsSync(new URL(`./sounds/${f}`, import.meta.url)));
+  expect(!gone.length, `the drivetrain's sounds are missing: ${gone.join(', ')}`);
+  expect(family(tuneFor(PRESETS['Freewheel klunker']).hub) === 'freewheel' && family({ loud: 0.7 }) === 'classic' && family({ loud: 1.5 }) === 'loud', 'a hub does not click like the kind it is');
   const level = (h, v) => clickGain(h, v) * Math.sqrt(v / 2.1 * teeth(h));
   const lx = { points: 16, pitch: 3000, loud: 0.7 }, hope = { points: 44, pitch: 4600, loud: 1.5 }, king = { points: 72, pitch: 5200, loud: 1.2 };
   expect([4, 8, 12].every(v => level(hope, v) > level(king, v) && level(king, v) > level(lx, v)), 'the freehubs are not as loud as each other\'s `loud` says');

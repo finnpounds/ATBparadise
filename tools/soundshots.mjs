@@ -18,7 +18,7 @@ import { createSound } from '/src/sound.js';
 const Real = window.OfflineAudioContext, SHOTS = ${JSON.stringify(SHOTS)}, DUR = ${FROM} + SHOTS.length * ${GAP}; let ctx;
 window.AudioContext = class extends Real { constructor() { super(2, ${SR} * DUR, ${SR}); ctx = this; } };
 const s = createSound(); s.setVolume(0.775); s.start(); s.setEnv({ open: 1, lubed: true, birds: [] });
-for (let i = 0; i < 200 && !(s.recordings().rolls === 3 && s.recordings().hub === 2 && s.recordings().shifts); i++) await new Promise(r => setTimeout(r, 50));
+for (let i = 0; i < 200 && !(s.recordings().rolls === 3 && s.recordings().hub === 3 && s.recordings().shifts); i++) await new Promise(r => setTimeout(r, 50));
 const R = await import('/src/recorded.js').catch(() => null); if (R) { for (const k in R.ONCE) R.fetchTakes(ctx, k); for (let i = 0; i < 300 && !Object.keys(R.ONCE).every(k => R.take(ctx, k)); i++) await new Promise(r => setTimeout(r, 50)); for (const [n, k] of SHOTS) if (n === 'place') { s.place(k, 1); await new Promise(r => setTimeout(r, 400)); } }
 for (let t = 0.01; t < ${FROM} - 0.5; t += 0.012) ctx.suspend(t).then(() => { s.ambient(0.012, { mix: {} }); ctx.resume(); });
 SHOTS.forEach(([n, ...a], i) => { for (let t = 0; t < (n === 'place' ? 2 : 0.01); t += 0.05) ctx.suspend(${FROM} + i * ${GAP} + t).then(() => { s[n]?.(...a); ctx.resume(); }); });
