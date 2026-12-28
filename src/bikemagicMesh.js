@@ -74,6 +74,11 @@ export function createBikeMagicMesh({ scene, world, bike, magic }) {
       if (magic.hopped > hopWas) ring(bike.x, bike.y + 0.02, bike.z, 1.1, 0xd9c8ff);
       hopWas = magic.hopped;
       // The ribbon: planks of light laid under the wheels, going through the colors.
+      if (magic.sprint && bike.grounded && (plank -= v * dt) <= 0) {     // a super sprint's: two thin lines of it, one each side of the back wheel
+        plank = 0.6; hue = (hue + 0.02) % 1; const a = Math.atan2(bike.vx, bike.vz);
+        const gone = Math.max(0.6, v * dt);
+        for (const side of [-0.2, 0.2]) { lastX = bike.x - fx * 0.75 + fz * side - Math.sin(a) * gone; lastZ = bike.z - fz * 0.75 - fx * side - Math.cos(a) * gone; lay(bike.x - fx * 0.75 + fz * side, bike.y + 0.09, bike.z - fz * 0.75 - fx * side, a, col.setHSL((hue + side + 1) % 1, 0.95, 0.62), 0.42); }
+      }
       if (magic.riding && (plank -= v * dt) <= 0) {
         plank = 0.42; hue = (hue + 0.03) % 1;
         lay(bike.x, bike.y - 0.02, bike.z, Math.atan2(bike.vx, bike.vz), col.setHSL(hue, 0.9, 0.62));

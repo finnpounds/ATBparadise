@@ -9,15 +9,17 @@ export const TREE = { id: 'horse', name: 'Horse', magic: 'flame', skills: [
   { id: 'drift', name: 'Sideways', say: 'Drift 1,500 ft in all. A drift counts once it ends with a push.', needs: ['friend'], got: s => feet(s, 'drift', 1500) },
   { id: 'wall', name: 'Wall runner', say: 'Run 300 ft along walls in all.', needs: ['friend'], got: s => feet(s, 'wall', 300) },
   { id: 'swim', name: 'Good swimmer', say: 'Swim 300 ft on a horse in all.', needs: ['friend'], got: s => feet(s, 'swum', 300) },
-  { id: 'cloud', own: 1, name: 'Cloud step', say: 'Five jumps with a flip and a 360 in each.', needs: ['trick', 'drift'], got: s => [Math.min(5, n(s, 'both')), 5], gives: 'A second flip in the air, higher still' },
-  { id: 'float', own: 1, name: 'Light as a feather', say: 'Find three golden horseshoes, up where only a horse gets.', needs: ['wall'], got: s => [Math.min(3, Object.keys(s.horse?.shoes ?? {}).length), 3], gives: 'Hold jump after the last flip and float down' },
-  { id: 'water', own: 1, name: 'Water walker', say: 'Ride five miles on horses.', needs: ['swim'], got: s => miles(s, 5, 10), gives: 'A gallop goes right over water' },
+  { id: 'cloud', own: 1, flick: 1, name: 'Cloud step', say: 'Five jumps with a flip and a 360 in each.', needs: ['trick', 'drift'], got: s => [Math.min(5, n(s, 'both')), 5], gives: 'A second flip in the air, higher still' },
+  { id: 'float', own: 1, flick: 1, name: 'Light as a feather', say: 'Find three golden horseshoes, up where only a horse gets.', needs: ['wall'], got: s => [Math.min(3, Object.keys(s.horse?.shoes ?? {}).length), 3], gives: 'Hold jump after the last flip and float down' },
+  { id: 'water', own: 1, flick: 1, name: 'Water walker', say: 'Ride five miles on horses.', needs: ['swim'], got: s => miles(s, 5, 10), gives: 'A gallop goes right over water' },
   { id: 'rail', name: 'Four shoes on a rail', say: 'Slide 300 ft of rails, logs and ledges in all.', needs: ['cloud'], got: s => feet(s, 'rails', 300) },
   { id: 'far', name: 'Long way down', say: 'Float 200 ft in one jump.', needs: ['float'], got: s => feet(s, 'glide', 200) },
   { id: 'skim', name: 'Over the lake', say: 'Gallop 1,500 ft over water in all.', needs: ['water'], got: s => feet(s, 'skim', 1500) },
-  { id: 'flame', own: 1, name: 'Flaming steed', say: 'Light all the others.', needs: ['rail', 'far', 'skim'], got: s => [s.horse?.steed ? 11 : TREE.skills.filter(k => k.id !== 'flame' && steedLit(s, k.id)).length, 11], gives: 'A flaming steed that comes when you whistle' },
+  { id: 'flame', own: 1, flick: 1, name: 'Flaming steed', say: 'Light all the others.', needs: ['rail', 'far', 'skim'], got: s => [s.horse?.steed ? 11 : TREE.skills.filter(k => k.id !== 'flame' && steedLit(s, k.id)).length, 11], gives: 'A flaming steed that comes when you whistle' },
 ] };
 export const STEED = { name: 'Cinder', breed: 'flame', top: 1.15 };       // top: how much faster than an ordinary horse flat out; a guess
 export function steedLit(s, id = 'flame') { const k = TREE.skills.find(k => k.id === id), [have, need] = k.got(s); return have >= need && k.needs.every(o => steedLit(s, o)); }
 // What your horse can do more so far, for horse.js; `steed` is whether it is the flaming one you are on, which can do all of it, whatever is lit.
-export const ableOf = (s, steed) => ({ air: steed || steedLit(s, 'cloud'), glide: steed || steedLit(s, 'float'), water: steed || steedLit(s, 'water') });
+// Any of them can be switched off on the tree's page, for every horse (thingtrees.js flick keeps which).
+export const steedOn = (s, id = 'flame') => !s.things?.off?.includes(`horse.${id}`);
+export const ableOf = (s, steed) => { const can = id => (!!steed || steedLit(s, id)) && steedOn(s, id); return { air: can('cloud'), glide: can('float'), water: can('water') }; };

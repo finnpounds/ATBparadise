@@ -7378,7 +7378,8 @@ if (world.TOWERS.length) {
   const T = await import('./src/thingtrees.js'), { hasTeleport, canSteer, steer, FLIES } = await import('./src/teleport.js'), { DISCS } = await import('./src/gear.js'), { launch, step } = await import('./src/throws.js');
   for (const t of T.TREES) {
     const ids = t.skills.map(q => q.id), blank = {}, { at, rows } = T.placed(t);
-    expect(ids.length <= 12 && new Set(ids).size === ids.length && ids.includes(t.magic) && t.skills.find(q => q.id === t.magic).gives, `${t.name}'s tree: more than twelve skills, two alike, or no magic one`);
+    expect(t.skills.every(q => !q.gives || q.flick), `${t.name}'s tree: an ability with no switch`);
+    expect(ids.length <= 16 && new Set(ids).size === ids.length && ids.includes(t.magic) && t.skills.find(q => q.id === t.magic).gives, `${t.name}'s tree: more than sixteen skills, two alike, or no magic one`);
     expect(t.skills.every((q, i) => q.name && q.say && q.needs.every(n => ids.indexOf(n) >= 0 && ids.indexOf(n) < i)), `${t.name}'s tree: a skill with no words, or one that needs a later one`);
     expect(ids.every(id => !T.lit(blank, t, id)) && t.skills.every(q => q.got(blank).every(Number.isFinite)), `${t.name}'s tree: lit in an empty save`);
     expect(ids.every((id, i) => ids.every((o, j) => j <= i || at[id][1] !== at[o][1] || Math.abs(at[id][0] - at[o][0]) > 0.4)) && at[t.magic][1] === rows - 1, `${t.name}'s tree: two skills drawn over each other, or the magic one not at the top`);
@@ -7418,6 +7419,31 @@ if (world.TOWERS.length) {
     expect(lit.up > two.up + LIGHT * 0.8 && lit.up < two.up + LIGHT + 1, `riding on light lasts ${lit.up.toFixed(1)} s`);
     expect(fast.wet > 5 && fast.z > 140 && sunk.wet === 0 && sunk.z < 140 && slow.wet < 1, `the lake: ${JSON.stringify([fast, sunk, slow])}`);
     console.log(`Bike's tree: a hop ${(one.top * 3.28).toFixed(1)} ft high, a second one ${(two.top * 3.28).toFixed(1)} ft; ${lit.up.toFixed(1)} s in the air on light; a 330 ft lake crossed in ${fast.wet.toFixed(1)} s, and ${(sunk.z * 3.28 - 131).toFixed(0)} ft out into it in 14 s without`);
+  }
+  // The super sprint and the stronger legs, through riding's own hands: one press of Square is what it always was, two quick ones are the sprint; and with every
+  // step of the legs switched off the bike rides exactly as it does in a save with no tree, to the last digit.
+  {
+    const { createBikeMagic, legsOf, SPRINT } = await import('./src/bikemagic.js'), { strengthOf, withLegs } = await import('./src/strength.js'), { createRideHands } = await import('./src/ridehands.js'), was = performance.now;
+    let clock = 5000; Object.defineProperty(performance, 'now', { value: () => clock, configurable: true, writable: true });
+    const LEG = ['climber', 'engine', 'tireless'], old = { things: { up: 2000 }, odo: 9000 }, none = { things: { up: 0 }, odo: 9000 }, off = { things: { up: 2000, off: LEG.map(id => `bike.${id}`) }, odo: 9000 };
+    expect(!legsOf(id => T.uses(off, 'bike', id)) && !legsOf(id => T.uses(none, 'bike', id)) && legsOf(id => T.uses(old, 'bike', id)).climb > 1.3, 'the legs do not follow their switches');
+    const go = (S, taps, slope, secs, keys = {}) => {
+      const w = { ...flat('dirt'), height: (x, z) => z * slope }, b = createBike(0, 0, 0, w), M = createBikeMagic(b, w), H = createRideHands(() => ({})), can = id => T.uses(S, 'bike', id); b.vz = 4; let top = 0, began = 0, first = null;
+      for (let t = 0; t < secs; t += DT, clock += DT * 1000) {
+        const sq = taps.some(p => t >= p && t < p + 0.08), i = H.ride(b, DT, { held: (...c) => c.includes('KeyW') && !keys.coast || sq && c.includes('ShiftLeft') ? 1 : 0 });
+        if (sq && first === null) first = i.stand;
+        M.before(i, DT, { sprint: can('sprint') }); began += M.began ? 1 : 0; const legs = legsOf(can); b.strength = strengthOf({}); if (legs) b.strength = withLegs(b.strength, legs); stepBike(b, i, DT, w); M.after(); top = Math.max(top, Math.hypot(b.vx, b.vz));
+      }
+      return { z: b.z, y: b.y, top, began, first, r: b.reserve };
+    };
+    const plain = go({ odo: 9000 }, [], 0.08, 20), dark = go(off, [], 0.08, 20), strong = go(old, [], 0.08, 20);
+    expect(plain.z === dark.z && plain.top === dark.top && plain.r === dark.r && strong.z > plain.z * 1.1, `legs switched off ride differently: ${JSON.stringify([plain, dark, strong])}`);
+    const once = go(off, [2], 0, 8), twice = go(off, [2, 2.18], 0, 8), slowTaps = go(off, [2, 2.4], 0, 8), up = go(off, [2, 2.18], 0.12, 8), noUp = go(off, [], 0.12, 8), again = go(off, [2, 2.18, 3, 3.18, 6, 6.18], 0, 9), noTree = go(none, [2, 2.18], 0, 8);
+    expect(once.first === 1 && twice.first === 1 && !once.began && !slowTaps.began && twice.began === 1 && again.began === 1 && !noTree.began, `Square twice: ${JSON.stringify([once, twice, slowTaps, again, noTree])}`);
+    expect(twice.top > once.top + 6 && twice.top < 27 && up.y > noUp.y * 1.4, `the super sprint: ${JSON.stringify([once, twice, up, noUp])}`);
+    Object.defineProperty(performance, 'now', { value: was, configurable: true, writable: true });
+    console.log(`Super sprint: ${(once.top * 2.237).toFixed(0)} mph without, ${(twice.top * 2.237).toFixed(0)} with; up a 12% hill ${(noUp.y * 3.28).toFixed(0)} ft climbed in 8 s without, ${(up.y * 3.28).toFixed(0)} with. Legs' branch lit twice over: ${(plain.z * 3.28).toFixed(0)} ft up an 8% hill in 20 s, ${(strong.z * 3.28).toFixed(0)} with; switched off, the same to the last digit`);
+    const { ableOf } = await import('./src/horsetree.js'); expect(ableOf({}, true).water && !ableOf({ things: { off: ['horse.water'] } }, true).water && ableOf({ things: { off: ['horse.water'] } }, true).air, 'a horse does what is switched off');
   }
   // The hoverboard (skating.js, boardground.js): over lumpy grass and a lake with nobody falling, where on its wheels it is thrown on the grass.
   {

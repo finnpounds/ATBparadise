@@ -23,6 +23,8 @@ export function strengthOf(settings) {
   if (!own) return AS_IT_CAME;
   return Object.fromEntries(DIALS.map(([id, , most]) => [id, AS_IT_CAME[id] * dial(own[id], most)]));
 }
+// Stronger legs earned on the bike's small tree (bikemagic.js legsOf): shares on top of the dials.
+export const withLegs = (strength, legs) => Object.fromEntries(Object.entries(strength).map(([id, v]) => [id, v * (legs[id] ?? 1)]));
 const dial = (v, most) => Number.isFinite(v) ? Math.max(LEAST, Math.min(most, v)) : 1;
 // How far each dial is turned, for the settings screen: 1 as it came.
 export const dialsOf = settings => Object.fromEntries(DIALS.map(([id, , most]) => [id, dial(settings?.strength?.[id], most)]));

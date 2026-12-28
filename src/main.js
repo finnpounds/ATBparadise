@@ -163,7 +163,7 @@ import { createTrailWorkMesh } from './trailworkMesh.js';
 import { plantsFor, inMonths, thin } from './plants.js';
 import { flowersFor } from './flowers.js';
 import { createLivestock } from './livestock.js';
-import { STEED, TREE as HORSE_TREE, ableOf, steedLit } from './horsetree.js';
+import { STEED, TREE as HORSE_TREE, ableOf, steedLit, steedOn } from './horsetree.js';
 import { createEarshot } from './earshot.js';
 import { findHerds, herdsKeepOff } from './herds.js';
 import { layClubs } from './clubs.js';
@@ -236,7 +236,7 @@ import { buildStreet } from './cityMesh.js';
 import { layTree, TREE } from './treespot.js';
 import * as skills from './skills.js';
 import { news as thingNews, litCount, uses, onHold, holding, isOpen as treeOpen } from './thingtrees.js';
-import { createBikeMagic } from './bikemagic.js';
+import { createBikeMagic, legsOf, SPRINT } from './bikemagic.js';
 import { createBikeMagicMesh } from './bikemagicMesh.js';
 import { createSchool } from './school.js';
 import { createTreeView } from './treeview.js';
@@ -3452,13 +3452,14 @@ function steedWork() {
   for (const [id, how] of [['cloud', `${jump} once more in the air, after a flip, and it flips again, higher still.`], ['float', `Hold ${jump} after the last flip and it floats down.`], ['water', 'At a canter or faster it goes right over water. Slow down and you are swimming.']]) if (!told[id] && steedLit(state, id)) {
     told[id] = 1; save(); horseback.sound.neigh(); return speak('Horses', HORSE_TREE.skills.find(k => k.id === id).name, `New for every horse you ride. ${how}`, 10);
   }
+  if (state.horse.steed && !steedOn(state)) { const c = livestock.steed(); if (c && !c.ridden && livestock.isPal(c)) livestock.away(c); }   // switched off on its page: it goes home, and stays there
   if (state.horse.steed || !steedLit(state)) return;
   state.horse.steed = 1; save(); callSteed();
   speak('Horses', `${STEED.name}, the flaming steed`, `Every horse skill lit, and look what came. ${STEED.name} is faster than any other horse, and it is yours on every island: whistle, from your bag.`, 12);
 }
 function callSteed() { const me = activities.standing(); horseback.sound.whistle(); livestock.whistle({ x: me?.x ?? bike.x, z: me?.z ?? bike.z, heading: horseback.on() ? horseback.yaw() : bike.heading }); horseback.sound.neigh(); horseback.sound.flare(); }
 function steedRow(busy) {
-  if (!state.horse?.steed) return [];
+  if (!state.horse?.steed || !steedOn(state)) return [];
   const c = livestock.steed(), on = !!c && !c.ridden && livestock.isPal(c), riding = !!c?.ridden;
   return [{ id: 'steed', icon: '🔥', name: `${STEED.name}, the flaming steed`, on, can: !busy && !riding, note: riding ? 'Under you' : busy ? 'Finish what you are doing first' : on ? 'With you. Send it home, till you whistle again' : 'Whistle, and it comes. No sugar cube needed', go: !busy && !riding && (() => { if (on) { livestock.flare(c, 20, 4); livestock.away(c); toast(`${STEED.name} goes home in a flash. Whistle and it is back.`, 3); } else callSteed(); }) }];
 }
@@ -4153,7 +4154,7 @@ function leaveLoad(dt, x, z, v = 0) {
 function storyFrame(dt, at) {
   if ((sinceStory += dt) > 0.3) {
     sinceStory = 0;
-    if (at === bike && bike.grounded) record(state, 'speed', Math.hypot(bike.vx, bike.vz) * 3.6);
+    if (at === bike && bike.grounded && !magic.sprint && magic.rest < SPRINT.rest - 4) record(state, 'speed', Math.hypot(bike.vx, bike.vz) * 3.6);
     moveOn();
     for (const e of tours.reach(state, world.TOURS, at.x, at.z)) {
       speak(e.tour.name, e.step.go, `${e.step.say} +${e.pay} caps${e.all ? ': every corner of the map ridden' : e.last ? `. ${e.tour.from} will want to hear about it` : ''}`);
@@ -7154,7 +7155,10 @@ function yourRide(input, dt, pad, drive = null) {
   riding.blow(dt, state.wind);
   // Never against a clock or anybody, nor on rails.
   const plain = !drive && !crash && !sprint && !alleycat && !activities.racing() && !meetups.racing() && !dares.run(), can = id => plain && uses(state, 'bike', id);
-  magic.before(input, dt, { hop2: can('hop2'), light: can('light'), skim: can('skim') });
+  magic.before(input, dt, { hop2: can('hop2'), light: can('light'), skim: can('skim'), sprint: can('sprint') });
+  bike.legs = legsOf(can);
+  if (magic.began) { sound.surge(); rumble(pad, 0.5, 0.7, 260); }
+  if (magic.ready) sound.surge(true);
   const was = riding.step(input, dt, { pad, drive });
   magic.after();
   magicMesh.frame(dt, { flowers: can('bloom') });
@@ -7507,6 +7511,7 @@ renderer.setAnimationLoop(now => {
     ride.y = bike.y;
     if (bike.grounded) ride.top = Math.max(ride.top, v * 3.6);
     if (v > 0.5) ride.mins += dt / 60;
+    if (ride.climb > climbed) (state.things ??= { said: [] }).up = (state.things.up ?? 0) + ride.climb - climbed;      // the legs' branch of the bike's tree
     bigSky.earn(state, dt, ride.climb - climbed);       // the big nights are earned (bigsky.js)
     rode(state, { m: v * dt, climb: ride.climb - climbed, kmh: bike.grounded ? v * 3.6 : 0, trail, rain: state.weather.raining });   // today's page
     if (trail && !ride.trails.includes(trail) && ride.trails.length < 30) ride.trails.push(trail);
@@ -7575,7 +7580,7 @@ renderer.setAnimationLoop(now => {
     if (end === 'left') toast(`${run.s.name}: left the course.`);
     if (end === 'done') sprintDone(run, true);
   }
-  if (railed || magic.used || magic.wet) watch.drop();      // a run with magic in it isn't timed
+  if (railed || magic.used || magic.wet || magic.sprint) watch.drop();      // a run with magic in it isn't timed
   else {
     const done = watch.frame(bike, input, dt, sprint?.s), hush = !!(second || sprint || alleycat || meetups.racing() || dares.run());   // something else has the screen: remembered, not said
     for (const r of done) r.kind === 'sprint' ? sprintDone(r.run, false, hush) : trailDone(r, hush);
@@ -7628,7 +7633,7 @@ renderer.setAnimationLoop(now => {
   // the dark end is what the cigarettes have taken.
   const legs = bike.reserve / RESERVE, gone = Math.min(1, state.lungs || 0);
   legsFill.style.width = `${(legs * 100).toFixed(1)}%`;
-  legsFill.style.background = legs < 0.25 ? '#ef4444' : legs < 0.5 ? '#f59e0b' : '#4ade80';
+  legsFill.style.background = magic.sprint ? '#c084fc' : legs < 0.25 ? '#ef4444' : legs < 0.5 ? '#f59e0b' : '#4ade80';
   legsGone.style.width = `${(gone * 100).toFixed(1)}%`;
   legsEl.classList.toggle('low', bike.pedalling && bike.reserve < 25);
   legsEl.classList.toggle('full', legs > 0.995 - gone && !bike.stand);

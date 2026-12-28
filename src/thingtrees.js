@@ -21,25 +21,29 @@ const longest = s => feet(Math.max(0, ...Object.entries(s.fieldBest ?? {}).filte
 const DISC = { id: 'disc', name: 'Disc', icon: '🥏', color: '#a78bfa', magic: 'steer', skills: [
   { id: 'throw', name: 'A good throw', say: 'Throw a disc 100 ft', needs: [], got: s => [longest(s), 100], unit: 'ft' },
   { id: 'putt', name: 'Chains', say: 'Sink a putt from 30 ft or more, on any course', needs: ['throw'], got: s => [times(s, 'putt'), 1] },
-  { id: 'warp', name: 'Teleport', say: 'Throw a disc 150 ft', needs: ['throw'], skips: 1, got: s => [longest(s), 150], unit: 'ft', gives: 'Throw it, and you are where it stops', how: (p, t) => `On foot with a disc in hand, ${p ? 'R1' : t ? 'Can' : 'X'} switches it on` },
+  { id: 'warp', name: 'Teleport', say: 'Throw a disc 150 ft', needs: ['throw'], skips: 1, got: s => [longest(s), 150], unit: 'ft', flick: 1, gives: 'Throw it, and you are where it stops', how: (p, t) => `On foot with a disc in hand, ${p ? 'R1' : t ? 'Can' : 'X'} switches it on` },
   { id: 'fore', name: 'Forehand', say: 'Throw a forehand 120 ft, on any course', needs: ['throw'], got: s => [times(s, 'fore'), 1] },
   { id: 'round', name: 'A whole round', say: 'Play a disc golf course from the first hole to the last', needs: ['putt'], got: s => [s.discBest || Object.values(s.discCourses ?? {}).some(c => c?.discBest) ? 1 : 0, 1] },
   { id: 'long', name: 'All the way', say: 'Throw a disc 300 ft. A driver helps, and so does a hill', needs: ['fore'], got: s => [longest(s), 300], unit: 'ft' },
-  { id: 'steer', name: 'Steer it in the air', say: 'Light the three under it', needs: ['round', 'warp', 'long'], got: () => [1, 1], gives: 'On teleport, the stick bends the disc as it flies, with you behind it', how: p => `Left and right to turn it, ${p ? 'up and down' : 'W and S'} to climb and dive` } ] };
+  { id: 'steer', name: 'Steer it in the air', say: 'Light the three under it', needs: ['round', 'warp', 'long'], got: () => [1, 1], flick: 1, gives: 'On teleport, the stick bends the disc as it flies, with you behind it', how: p => `Left and right to turn it, ${p ? 'up and down' : 'W and S'} to climb and dive` } ] };
 
 // The bike's (Finn, 2026-12-28: "some for the bike as well"; "skill tree for bike as well"). What it unlocks is in bikemagic.js; how many feet and mph is a guess.
-const best = (s, k) => s.records?.[k] ?? 0, did = (s, ...ids) => ids.some(id => s.trickList?.[id]) ? 1 : 0, MILE = 1609.34;
+const best = (s, k) => s.records?.[k] ?? 0, did = (s, ...ids) => ids.some(id => s.trickList?.[id]) ? 1 : 0, MILE = 1609.34, climbed = s => feet(s.things?.up ?? 0);      // up: metres climbed on the bike since 2026-12-28 (main.js)
 const BIKE = { id: 'bike', name: 'Bike', icon: '🚲', color: '#e0722e', magic: 'light', skills: [
   { id: 'ride', name: 'First mile', say: 'Ride a mile', needs: [], got: s => [Math.floor((s.odo ?? 0) / MILE * 10) / 10, 1] },
   { id: 'air', name: 'Off the ground', say: 'Get 0.9 seconds of air', needs: ['ride'], got: s => [best(s, 'air') >= 0.9 ? 1 : 0, 1] },
   { id: 'bloom', name: 'Flowers', say: 'Ride 3 miles in all', needs: ['ride'], got: s => [Math.floor((s.odo ?? 0) / MILE * 10) / 10, 3], unit: 'miles', flick: 1, gives: 'Flowers come up behind your wheels', how: () => 'Look back' },
   { id: 'wheelie', name: 'Wheelie', say: 'Hold a wheelie for 80 ft', needs: ['ride'], got: s => [feet(best(s, 'wheelie')), 80], unit: 'ft' },
   { id: 'hop2', name: 'Second hop', say: 'Get 1.4 seconds of air', needs: ['air'], got: s => [best(s, 'air') >= 1.4 ? 1 : 0, 1], flick: 1, gives: 'Hop again while you’re in the air', how: (p, t) => `${p ? '◯' : t ? 'Hop' : 'Space'} once more, well off the ground` },
+  { id: 'sprint', name: 'Super sprint', say: 'Climb 200 ft in all', needs: ['ride'], got: s => [climbed(s), 200], unit: 'ft', flick: 1, gives: 'Three seconds of pure speed, uphill too', how: (p, t) => `${p ? '□' : t ? 'Pump' : 'Shift'} twice, quickly` },
   { id: 'fast', name: '25 mph', say: 'Ride 25 mph', needs: ['bloom'], got: s => [Math.floor(best(s, 'speed') / 1.60934), 25], unit: 'mph' },
   { id: 'manual', name: 'Manual', say: 'Hold a manual for 50 ft', needs: ['wheelie'], got: s => [feet(best(s, 'manual')), 50], unit: 'ft' },
   { id: 'flip', name: 'Upside down', say: 'Land a backflip or a front flip', needs: ['hop2'], got: s => [did(s, 'backflip', 'frontflip', 'doubleback', 'doublefront'), 1] },
   { id: 'skim', name: 'Across water', say: 'Ride 35 mph', needs: ['fast'], got: s => [Math.floor(best(s, 'speed') / 1.60934), 35], unit: 'mph', flick: 1, skips: 1, gives: 'Over 13 mph, water holds you up', how: () => 'Ride at a lake and don’t slow down' },
   { id: 'line', name: 'A line of five', say: 'Five tricks in a row with no foot down', needs: ['manual'], got: s => [s.trickLine ?? 0, 5], unit: 'tricks' },
+  { id: 'climber', name: 'Climber’s legs', say: 'Climb 1,000 ft in all', needs: ['sprint'], got: s => [climbed(s), 1000], unit: 'ft', flick: 1, gives: 'A third more leg for hills, sand and snow' },
+  { id: 'engine', name: 'Big engine', say: 'Climb 3,000 ft in all', needs: ['climber'], got: s => [climbed(s), 3000], unit: 'ft', flick: 1, gives: 'A quarter more power, everywhere' },
+  { id: 'tireless', name: 'Tireless', say: 'Climb 6,000 ft in all', needs: ['engine'], got: s => [climbed(s), 6000], unit: 'ft', flick: 1, gives: 'Legs that last twice as long, come back quicker and hop higher' },
   { id: 'light', name: 'Ride on light', say: 'Light the three under it', needs: ['flip', 'skim', 'line'], got: () => [1, 1], flick: 1, gives: 'The second hop lays a road of light under you for 3 seconds', how: (p, t) => `Keep ${p ? '◯' : t ? 'Hop' : 'Space'} held on the second hop` } ] };
 
 // The horse's is its own file's (horsetree.js), and so is what it unlocks.
@@ -116,7 +120,7 @@ const hits = (s, k) => s.gear?.marks?.[k] ?? 0, yards = m => Math.floor(m * 1.09
 const SLING = { id: 'sling', name: 'Slingshot', icon: '🎯', color: '#8a7be0', magic: 'seek', skills: [
   { id: 'can', name: 'First hit', say: 'Knock down a can or a target', needs: [], got: s => [Math.max(hits(s, 'n'), times(s, 'sling'), s.gear?.warpShot == null ? 0 : 1), 1] },
   { id: 'far', name: '30 yards', say: 'Hit something 30 yards off', needs: ['can'], got: s => [yards(hits(s, 'far')), 30], unit: 'yards' },
-  { id: 'warp', name: 'Teleport shots', say: 'Hit six things', needs: ['can'], skips: 1, got: s => [s.gear?.warpShot == null ? Math.max(hits(s, 'n'), times(s, 'sling')) : 6, 6], gives: 'You go where the shot lands', how: (p, t) => `${p ? 'R1' : t ? 'Can' : 'X'} while you aim switches it` },
+  { id: 'warp', name: 'Teleport shots', say: 'Hit six things', needs: ['can'], skips: 1, got: s => [s.gear?.warpShot == null ? Math.max(hits(s, 'n'), times(s, 'sling')) : 6, 6], flick: 1, gives: 'You go where the shot lands', how: (p, t) => `${p ? 'R1' : t ? 'Can' : 'X'} while you aim switches it` },
   { id: 'row', name: 'Four in a row', say: 'Hit four things without a miss', needs: ['can'], got: s => [hits(s, 'best'), 4] },
   { id: 'farther', name: '60 yards', say: 'Hit something 60 yards off', needs: ['far'], got: s => [yards(hits(s, 'far')), 60], unit: 'yards' },
   { id: 'many', name: 'Thirty hits', say: 'Hit 30 things in all', needs: ['warp'], got: s => [hits(s, 'n'), 30] },

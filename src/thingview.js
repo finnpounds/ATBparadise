@@ -22,11 +22,11 @@ export function drawTree(state, t, at = null) {
   limbs += limb([W / 2, FOOT], root, 17, true);
   for (const q of t.skills) for (const n of q.needs) limbs += limb(px(n), px(q.id), q.gives ? 10 : 8, on(q.id));
   for (const q of t.skills) {
-    const [x, y] = px(q.id), live = on(q.id), open = !live && q.needs.every(on), r = q.gives ? 37 : 25, big = q.gives;
+    const [x, y] = px(q.id), live = on(q.id), rest = live && q.flick && !isOn(state, t.id, q.id), open = !live && q.needs.every(on), r = q.gives ? 37 : 25, big = q.gives;
     if (live) leaves += [-155, -28, 152, 27].map((a, i) => leaf(x + Math.cos(a * Math.PI / 180) * r * 0.8, y + Math.sin(a * Math.PI / 180) * r * 0.8, a, 24 + (i % 2) * 6)).join('');
     rounds += `<g data-q="${q.id}" style="cursor:pointer">${big ? `<circle cx="${x}" cy="${y}" r="${r + 15}" fill="${t.color}" opacity="${live ? 0.32 : 0.1}"/>` : ''}
-      <circle cx="${x}" cy="${y}" r="${r}" fill="${live ? t.color : '#232826'}" stroke="${live ? '#fff' : open ? t.color : '#7c7f78'}" stroke-width="${open ? 4 : 3}"/>
-      <text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" font-size="${big ? 33 : 21}" fill="${live ? '#fff' : open ? '#f3efe4' : '#8d9089'}">${big ? '✦' : live ? '✓' : '•'}</text>
+      <circle cx="${x}" cy="${y}" r="${r}" fill="${rest ? '#3b403d' : live ? t.color : '#232826'}" stroke="${live ? '#fff' : open ? t.color : '#7c7f78'}" stroke-width="${open ? 4 : 3}"/>
+      <text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" font-size="${big ? 33 : 21}" fill="${live ? '#fff' : open ? '#f3efe4' : '#8d9089'}">${rest ? '✕' : big ? '✦' : live ? '✓' : '•'}</text>
       ${at === q.id ? `<circle cx="${x}" cy="${y}" r="${r + 9}" fill="none" stroke="var(--gold, #f2c531)" stroke-width="4"/>` : ''}
       <text x="${x}" y="${y + r + (big ? 33 : 27)}" text-anchor="middle" class="nm" font-size="${big ? 24 : 20}" font-weight="${big ? 800 : 650}" fill="${big ? '#fff' : '#eceade'}">${esc(q.name)}</text></g>`;
   }
