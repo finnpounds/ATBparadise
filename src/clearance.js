@@ -3,6 +3,7 @@
 // check.mjs, after the last of the late layers) goes over it whole: `built()` is every built thing as boxes, and a tree whose trunk or crown, at
 // the size and height it is drawn, reaches into one comes out, and the bushes and plants poking through one with it. No dice, nothing is
 // placed or moved. A tree with a race plate nailed to it stays. No rendering.
+import { OLD } from './oldline.js';
 import * as world from './world.js';
 import { TREE, WIDE, TALL } from './treespot.js';
 import { MAP_ID } from './maps.js';
@@ -117,6 +118,7 @@ export function built() {
   }
   for (const [k, x, z, a = 0, o = {}] of world.PIECES) if (PLOTS[k] && !LAID[k]) { const S = PLOTS[k](o); stand('plot', x, z, a, S.w / 2 + 0.3, S.d / 2 + 0.3, 2.6); for (const q of S.open ?? []) by('plot', x, z, a, ...q, 2.6); }        // a pool, a garden, a hedge (homePlots.js); lanterns hang from the trees
   for (const [k, x, z, a = 0, o = {}] of world.PIECES) if (!PLOTS[k]) piece(k, x, z, a, o);
+  for (const b of OLD.boxes) add('old railway', b.x, b.z, b.a, b.hw, b.hd, b.y0, b.y1);        // the old line's bakery, bathhouse and signal box (oldline.js)
   for (const b of COZY.boxes) add('cozy', b.x, b.z, b.a, b.hw, b.hd, b.y0, b.y1);        // the sauna, the balloon's field and the rest (cozyPlots.js)
   for (const w of world.WORKSHOPS) {
     stand('shop', w.x + 4, w.z, 0, 0.6, 0.9, 6.2);                           // its flag
