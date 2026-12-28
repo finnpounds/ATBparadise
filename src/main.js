@@ -215,6 +215,7 @@ import { layDama } from './damaspots.js';
 import { layShots } from './shotspots.js';
 import { layBeach } from './beachspots.js';
 import { layCamps } from './campspots.js';
+import { MODERN, layModern, modernWays } from './modern.js';
 import { createKenMode } from './kenmode.js';
 import { layTopRoads, topWays, TOP } from './toproads.js';
 import * as boxes from './boxes.js';
@@ -284,6 +285,7 @@ import { layGrinds, railFor } from './grindspots.js';
 import { buildGrinds, createSparks } from './grindMesh.js';
 import * as US from './units.js';
 import { tallView, tallPhone } from './upright.js';
+import { gradeWord } from './brands.js';
 layUndergrowth();         // more grows beside the plants, bushes and trees there are (flora.js): first, so that all that is laid after clears it as it clears the rest
 world.clearLiftLines();   // every module has placed its things round the trees: now the late lifts' lines are cleared (world.js)
 world.layLateTrails();    // trails routed after the map was made (the way down from the Kasumi Chair), before the benching so they get it too
@@ -347,6 +349,7 @@ if (layDama(world, venues, HOBBY.cup?.stage, SECOND && !BARE).spot) replan();   
 layShots(world, venues, SECOND && !BARE);   // and what there is to shoot at the stands in the woods is a scene of its own at each (shotspots.js)
 layBeach(world, SECOND && !BARE);   // and the best of the rope swings is a swimming beach, with a dock (beachspots.js)
 layCamps(world, SECOND && !BARE);   // and each camp has one thing somebody built there (campspots.js)
+layModern(world, SECOND && !IN_STORY);   // and the glass houses, umbrellas, waterworks and turf houses, each by what it is for, on what ground is still open (modern.js)
 if (SECOND) boxes.fill(boxes.BOXES.filter(b => !b.lock));   // (no locked ones in a told story or Story mode, which have no favors to earn a key by)
 dress(state);            // and what lies in them is what a story has by now (loot.js)
 world.openLawns();       // and a city's lawns, paved till now so that nothing was put on them, are grass (city.js)
@@ -843,7 +846,7 @@ seasonals.push(groundLook);
 
 // How far (x, z) is from the edge of the nearest road or gravel road, and of the nearest trail (groundlook.js).
 const DITCH = new THREE.Color(0x4f3d2b);
-const gapsAt = createGaps([...world.PATHS, ...treads(), ...wayTreads(), ...hobbyWays(), ...halfStepWays(), ...topWays()]), GAPS = {};
+const gapsAt = createGaps([...world.PATHS, ...treads(), ...wayTreads(), ...hobbyWays(), ...halfStepWays(), ...topWays(), ...modernWays()]), GAPS = {};
 const roadGap = (x, z) => { gapsAt(x, z, GAPS); return Math.min(GAPS.road, GAPS.gravel); };
 const trailGap = (x, z) => { gapsAt(x, z, GAPS); return Math.min(GAPS.trail, GAPS.rock); };
 // Rock in layers (biomes.js `strata`): `tone` is what shows at a spot, and slickrock wears it faintly. A line carved in it (world.js carveRock)
@@ -3350,6 +3353,9 @@ if (smallPlay) window.smallPlay = smallPlay;
 const hobbyTowns = HOBBY.cup ? (await import('./hobbyTown.js')).createHobbyTown({ scene, bike, state, sound, activities, mirror: MIRROR, toast: (...a) => toast(...a), save: () => save(), fed: () => activities.fed?.(), say: (name, words) => toast(`${name}: “${words}”`, 1.6 + words.length * 0.05),
   me: () => activities.walker()?.position ?? { x: bike.x, y: bike.y, z: bike.z }, riding: () => !activities.standing() && !activities.busy(), way: () => state.waypoint }) : null;
 if (hobbyTowns) window.hobbyTowns = hobbyTowns;
+// The concrete, glass and turf buildings, and who lives in one (modernLife.js).
+const modern = MODERN.list.length ? (await import('./modernLife.js')).createModernLife({ scene, activities, mirror: MIRROR, folk: !SECOND, daynight: () => !!state.settings?.daynight, say: (name, words) => toast(`${name}: “${words}”`, 1.6 + words.length * 0.05), me: () => activities.walker()?.position ?? { x: bike.x, y: bike.y, z: bike.z } }) : null;
+if (modern) window.modern = Object.assign(modern, { MODERN });
 // The short cuts people have worn, yours once you have been down one, and their boards (ways.js).
 const shortCuts = SHORT.length ? createWays({ state, sound, toast: (...a) => toast(...a), earn: (...a) => earn(...a), save: () => save() }) : null, wayBoards = shortCuts && createWayBoards({ scene, world, ways: shortCuts });
 if (shortCuts) window.shortCuts = { ways: shortCuts, SHORT, wayBoards };
@@ -3562,7 +3568,7 @@ riders.about(() => {
 const hangouts = createHangouts(riders), hubLooks = createHubLooks({ scene, world, HUBS, WOODS, ground: bareAt, more: [...ourTown?.fires ?? [], ...lastChair?.fires ?? []] });
 const motelLooks = createMotelLooks({ scene, MOTELS, ground: bareAt });
 // The light every lit window lays on the street, but Homespoke's own houses', which lay theirs themselves (windowlight.js).
-windowLight = createWindowLight([...townLights.flatMap(t => t.spills ?? []), ...(houses?.all ?? []).map(a => Object.assign(a.g, { userData: Object.assign(a.g.userData, { b: a.b }) })), ...motelLooks.spills, ...lastChair?.groups ?? [], ...hobbyTowns?.spills() ?? []]);
+windowLight = createWindowLight([...townLights.flatMap(t => t.spills ?? []), ...(houses?.all ?? []).map(a => Object.assign(a.g, { userData: Object.assign(a.g.userData, { b: a.b }) })), ...motelLooks.spills, ...lastChair?.groups ?? [], ...hobbyTowns?.spills() ?? [], ...modern?.spills() ?? []]);
 scene.add(windowLight.group); window.windowLight = windowLight;
 let hourWas = null;
 function hubFrame(dt, now) {
@@ -4608,6 +4614,8 @@ function placeOnFoot(x, z) {
   if (HOBBY.top && Math.hypot(HOBBY.top.wall.x - x, HOBBY.top.wall.z - z) < 4 && boardShop(x, z)) return put('The board shop', 'looks at boards and wheels', () => boardCounter());
   const townie = hobbyTowns?.here(x, z)[0];
   if (townie) return put(townie.name, townie.say, townie.go);
+  const host = modern?.here(x, z)[0];
+  if (host) return put(host.name, host.say, host.go);
   const theirs = bikeAtHand(x, z);
   if (theirs) return put(theirs.whose, 'checks it out', () => checkOut(theirs.build, theirs.whose));
   const G = world.GARAGE;
@@ -6019,10 +6027,10 @@ function handOver(s, more = '') {
       take(s.slot, s.id, c, true, foundAt(s.spot, world.trailAt(s.x, s.z, 40)));
       if (had === undefined || c > had) carryHome(state, s.slot, s.id);   // it rides home on the racks (packing.js); a worse copy is only caps
       const both = withSet(s.slot, s.id, c, foundAt(s.spot, world.trailAt(s.x, s.z, 40)));
-      const spare = had === undefined ? 0 : tradeIn(s.slot, Math.min(had, c));   // two of one part: the worse one is kept with the duplicates at home (spares.js), worth its trade-in at any workshop
+      const spare = had === undefined ? 0 : tradeIn(s.slot, Math.min(had, c), s.id);   // two of one part: the worse one is kept with the duplicates at home (spares.js), worth its trade-in at any workshop
       const twice = had === undefined ? '' : (c > had ? ` · better than yours (${Math.round(had * 100)}%), which` : ' · you have a better one, so this') + ` goes home with your duplicates: any workshop gives ${spare} cap${spare > 1 ? 's' : ''} for it`;
       found((tier === 'legendary' ? 'Grail! ' : tier === 'iced' ? 'Iced out! ' : '') + title(PARTS[s.slot].find(q => q.id === s.id)),
-        `${inStory(state) && SLOTS[s.slot] ? `${TIERS[tierOf(s.slot, s.id, c)]} · ` : ''}${SLOTS[s.slot] ?? 'Whole groupset'} · ${c > 0.85 ? 'clean' : c > 0.5 ? 'worn' : 'rough'}, ${Math.round(c * 100)}%${both ? ` · ${s.slot === 'shifters' ? 'the pair' : 'the full set'}, with the ${both}` : ''}${twice}${paid}`
+        `${!inStory(state) && gradeWord(s.id) ? `${gradeWord(s.id)} · ` : ''}${inStory(state) && SLOTS[s.slot] ? `${TIERS[tierOf(s.slot, s.id, c)]} · ` : ''}${SLOTS[s.slot] ?? 'Whole groupset'} · ${c > 0.85 ? 'clean' : c > 0.5 ? 'worn' : 'rough'}, ${Math.round(c * 100)}%${both ? ` · ${s.slot === 'shifters' ? 'the pair' : 'the full set'}, with the ${both}` : ''}${twice}${paid}`
         + (s.slot === 'frame' ? ` · ${papers(PARTS.frame.find(q => q.id === s.id), state.papers[s.id], tier === 'legendary', c).short}; its papers are on the Book tab` : '') + ' · press I to fit it');
     }
 }
@@ -7127,6 +7135,7 @@ function offersHere() {
   if (box && !box.shut && !all.length) return { list: [{ ...box, direct: true }], ask: false };      // you came for it, and once it is open the button is as it was
   if (slow && cozy) for (const o of cozy.here(bike.x, bike.z)) add(o.label, o.go, { direct: true, where: o.name });
   if (slow && out && hobbyTowns) for (const o of hobbyTowns.here(bike.x, bike.z)) add(o.label, o.go, { direct: true, where: o.name });
+  if (slow && out && modern) for (const o of modern.here(bike.x, bike.z)) add(o.label, o.go, { direct: true, where: o.name });
   if (slow && out && boardShop(bike.x, bike.z)) add('look at boards and wheels', () => boardCounter(), { where: 'The board shop', note: BENCH_NOTE });
   // In a lift's station the lift comes next, over a sprint too; fishing and the like wait until you are out of it.
   const lines = v < 3 ? liftsNear(bike.x, bike.z) : [];
@@ -7483,6 +7492,7 @@ renderer.setAnimationLoop(now => {
   activities.dressDiscs(nightNow, (x, z) => look.at(x, z), camera.position);
   if (shortCuts) { const p = here(); shortCuts.frame(dt, p.x, p.z); wayBoards.frame(camera.position); }
   hobbyTowns?.frame(dt, { night: nightNow, clock: state.clock, snowAt: (x, z) => look.at(x, z).snow, eye: camera.position });
+  modern?.frame(dt, { night: nightNow, clock: state.clock, snowAt: (x, z) => look.at(x, z).snow, eye: camera.position });
   smallPlay?.frame(dt, { at: here(), eye: camera.position, dark: nightNow, flying: activities.playing() === 'kite' });
   smallLife(dt, now);
   { const at = activities.walker()?.position ?? bike; gapBridges.frame(now / 1000, at.x, at.z, Math.hypot(...(bike.wind ?? [0, 0]))); }   // a rope bridge stirs

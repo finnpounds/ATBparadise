@@ -1318,6 +1318,29 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
   expect(stick.z < -3 && stick.z > -4.2 && stick.backing && brake.z < -3 && rolling.z > 8 && !rolling.backing, 'backing up is wrong');
 }
 
+// The made-up makers (docs/makers.md), which only show with ?brands: every part has a maker and a name of its own, no line is for a part there isn't, no two parts
+// share a name, and with the makers off the parts have the names they always had.
+if (!process.env.MAP) {
+  const { MAKERS, GRADES, BRANDS } = await import('./src/makers.js'), { lineOf, IDS, PLAIN, regroup } = await import('./src/partnames.js'), { PARTS, SLOTS } = await import('./src/catalogue.js');
+  const have = new Set(), lost = [], twice = [], said = new Map(), of = {};
+  for (const slot of Object.keys(SLOTS)) for (const p of PARTS[slot] ?? []) {
+    if (p.base || p.pair || p.id === 'none' || slot === 'paint' || have.has(p.id)) continue;
+    have.add(p.id);
+    const l = lineOf(p.id);
+    if (!l) { if (!(p.id in PLAIN)) lost.push(p.id); continue; }
+    if (!MAKERS[l.by] || l.grade != null && !GRADES[l.grade]) lost.push(p.id);
+    of[l.by] = (of[l.by] ?? 0) + 1;
+    const name = `${slot} ${l.by} ${l.name ?? regroup(p.name)}`;
+    if (said.has(name) && !/chainring bolts|housing/.test(name)) twice.push(`${p.id} and ${said.get(name)}`);
+    said.set(name, p.id);
+  }
+  for (const p of PARTS.drivetrain) have.add(p.id);
+  const astray = [...IDS.keys()].filter(id => !have.has(id)), idle = Object.keys(MAKERS).filter(k => !of[k]);
+  console.log(`\nMade-up makers (?brands only): ${Object.keys(MAKERS).length} of them for ${have.size} parts.`);
+  expect(!lost.length && !twice.length && !astray.length && !idle.length, `made-up makers: no line for ${lost.join(', ') || 'none'}; the same name on ${twice.join(', ') || 'none'}; lines for no part ${astray.join(', ') || 'none'}; makers of nothing ${idle.join(', ') || 'none'}`);
+  expect(BRANDS || PARTS.frame[0].brand === 'GT' && !PARTS.frame[0].real, 'the made-up makers show without ?brands');
+}
+
 // Shops: every workshop has a shelf in its specialty, a free bin and jobs; wear and lube behave.
 {
   const { shelf, freeBin, jobs, wear, price, tradeIn, RESTOCK, sells, lightRack, lightTier, LIGHT_TIERS, brakeRack } = await import('./src/economy.js');
@@ -10067,6 +10090,28 @@ if (!process.env.MAP) { // The 8:15 (docs/train.md): its table holds what its ch
   }
   if (L.length) console.log(`Camps: ${L.map(c => `${c.n} (${c.k})`).join(', ')}`);
   world.feetAt(was); if (bad.length) fail.push(`the beach and the camps: ${[...new Set(bad)].join('; ')}`);
+}
+// The concrete, glass and turf buildings (modern.js), laid last: nothing moved, each clear of the trails, the water and the trees, its way in ridden from the trail, a glass house's front door, court and garden ridden in one line, the waterworks ridden to its top, every seat reached.
+{
+  const M = await import('./src/modern.js'), { treeIn } = await import('./src/clearance.js'), V = await import('./src/venues.js'), { MODERN_SPOTS } = await import('./src/modernspots.js'), bad = [], lifts = world.LIFTS.map(l => [...l.from, ...l.to]);
+  const placed = () => JSON.stringify([world.CAPS, world.STASHES, world.DROP_SPOTS, world.PLATES, world.SIGHTS, world.WORKSHOPS, world.CATS, world.BUILDINGS, PATHS.map(p => p.pts), world.GRINDS.length, V.WILD_RANGES.map(r => r.mat)]), had = placed(), trees = world.TREES.length, floors = world.FLOORS.map(f => [f.x, f.z, f.r ?? Math.hypot(f.hw, f.hd)]), was = world.feetAt(null), list = M.layModern(world).list;
+  if (list.length !== (MODERN_SPOTS[MAP_ID] ?? []).length) bad.push(`${list.length} of them`); if (placed() !== had) bad.push('laying them moved something');
+  const wet = (x, z) => ['water', 'ice'].includes(surfaceAt(x, z)), ride = (n, pts, y0) => { let y = y0; for (const [x, z] of pts) { world.feetAt(y + 0.5); const h = height(x, z); if (blocked(x, z, 0, y)) return bad.push(`${n}: something is in the way at ${x.toFixed(1)}, ${z.toFixed(1)}`); if (Math.abs(h - y) > 0.3) return bad.push(`${n}: a step of ${(h - y).toFixed(2)} m at ${x.toFixed(1)}, ${z.toFixed(1)}`); y = h; } };
+  const line = (...P) => P.slice(1).flatMap((q, i) => { const p = P[i], k = Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 0.25); return Array.from({ length: k }, (_, j) => [p[0] + (q[0] - p[0]) * (j + 1) / k, p[1] + (q[1] - p[1]) * (j + 1) / k]); });
+  for (const B of list) {
+    const { S, at, k } = B, n = `the ${k} at ${B.x}, ${B.z}`, [cu, cv] = S.off, body = M.bodyOf(B); world.feetAt(null);
+    if (B.y - B.foot > S.fall[1] + 1.2) bad.push(`${n} stands ${(B.y - B.foot).toFixed(1)} m out of the ground`);
+    for (let u = -S.w / 2; u <= S.w / 2; u += 1) for (let v = -S.d / 2; v <= S.d / 2; v += 1) { const [x, z] = at(cu + u, cv + v), [d, p, i] = world.nearestPath(x, z); if (p && d < world.halfAt(p, i) + 0.8) bad.push(`${n} is on ${p.name || 'a trail'}`); if (world.waterAt(x, z) >= 0) bad.push(`${n} is in the water`); if (floors.some(f => Math.hypot(f[0] - x, f[1] - z) < f[2])) bad.push(`${n} is on something's floor`); }
+    for (const t of world.TREES) if (Math.hypot(t[0] - body.x, t[1] - body.z) < 40 && treeIn(t, [body], 0) && !world.PLATES.some(p => Math.hypot(p.x - t[0], p.z - t[1]) < 1.5)) bad.push(`a tree grows into ${n}`);
+    for (const [ax, az, bx, bz] of lifts) { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((body.x - ax) * dx + (body.z - az) * dz) / (dx * dx + dz * dz))); if (Math.hypot(body.x - ax - dx * t, body.z - az - dz * t) < B.r + 5) bad.push(`${n} is under a lift`); }
+    if (B.lane) { const P = []; for (let i = 0; i < B.lane.length; i += 2) P.push([B.lane[i], B.lane[i + 1]]); const w = B.ways[0]; ride(`the way to ${n}`, line(...P, ...w ? [at(w.u + w.ou * w.L, w.v + w.ov * w.L), at(w.u - w.ou * 0.8, w.v - w.ov * 0.8)] : []), height(...P[0], false)); if (P.some(p => wet(...p))) bad.push(`the way to ${n} is wet`); }
+    const [f, , b] = [B.ways[0], 0, B.ways.at(-1)]; if (k === 'atrium') ride(`straight through ${n}`, line(at(f.u + f.ou * (f.L + 1), f.v + f.ov * (f.L + 1)), at(f.u, f.v), at(b.u, b.v), at(b.u + b.ou * (b.L + 1), b.v + b.ov * (b.L + 1))), (world.feetAt(null), height(...at(f.u + f.ou * (f.L + 1), f.v + f.ov * (f.L + 1)), false)));
+    if (k === 'works') { world.feetAt(null); const v0 = f.v + f.L + 0.5; ride(`up ${n}`, line(at(0, v0), at(0, f.v), at(0, -5), at(0, -7.4)), height(...at(0, v0), false)); world.feetAt(B.y + 4.3); if (Math.abs(height(...at(0, -7.4)) - B.y - 3.8) > 0.05) bad.push(`${n} has no top`); }
+    if (B.who) { world.feetAt(B.who.y + 0.5); if (blocked(B.who.x, B.who.z, 0, B.who.y)) bad.push(`whoever lives in ${n} stands in something`); if (Math.abs(height(B.who.x, B.who.z) - B.who.y) > 0.05) bad.push(`nobody can stand on the terrace of ${n}`); }
+    for (const s of B.seats) { const y = s.y - 0.45, free = [0, 1.3, -1.3].some(t => { const X = s.x + Math.sin(s.a + t) * 1.05, Z = s.z + Math.cos(s.a + t) * 1.05; world.feetAt(y + 0.5); return !blocked(X, Z, 0, y) && Math.abs(height(X, Z) - y) < 0.35; }); if (!free) bad.push(`no way to a seat of ${n}`); }
+  }
+  if (list.length) console.log(`\nConcrete, glass and turf: ${list.map(B => B.use ?? B.k).join(', ')}; ${trees - world.TREES.length} trees out for them`);
+  world.feetAt(was); if (bad.length) fail.push(`the modern buildings: ${[...new Set(bad)].join('; ')}`);
 }
 console.log(fail.length ? `\nFAILED on ${MAPS[MAP_ID].name} (${fail.length}):\n  ` + [...new Set(fail)].slice(0, +(process.env.FAILS || 12)).join('\n  ') : `\nAll map and collision checks passed on ${MAPS[MAP_ID].name}.`);
 // Run on its own, the check covers every map there is to ride: Four Winds here, then each other in a fresh process (the second story's own island too).

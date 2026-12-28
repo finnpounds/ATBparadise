@@ -353,7 +353,7 @@ export function kitOf(state) {
 export const hasCloth = (state, id) => id === 'none' || state.free || state.closet?.includes(id);
 
 // Clipless pedals have a cleat to clip into; every other pedal is a platform.
-export const clipless = pedal => !!pedal?.clip || /SPD|ATAC|H\.O\./.test(pedal?.name ?? '');
+export const clipless = pedal => !!pedal?.clip || /SPD|clip-in|ATAC|H\.O\./.test(pedal?.name ?? '');
 // What the rider has on: the kit, with the pair of shoes that suits the pedals (cleats on clipless pedals,
 // if the rider has a pair; otherwise the flat shoes, as people do ride clipless pedals in trainers).
 export function wearing(kit, pedal) {

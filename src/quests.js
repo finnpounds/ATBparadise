@@ -52,7 +52,7 @@ const hash = n => { const s = Math.sin(n * 12.9898 + 78.233) * 43758.5453; retur
 
 // ---- Rumours: the bartender's tip for a beer. The best thing in a box not opened yet and not already marked: a grail first, then a
 // rare part, then anything, nearest the bar first within each. -1 if there is none.
-const TIER = { legendary: 3, rare: 2, common: 1, kit: 0.5, iced: 0 };
+const TIER = { legendary: 3, heirloom: 2.5, rare: 2, common: 1, kit: 0.5, iced: 0 };
 export function rumour(state) {
   let best = -1, score = -1;
   STASHES.forEach((s, i) => {
