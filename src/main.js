@@ -205,7 +205,7 @@ import { drawLift, createLiftRide, LIFT_SPEED } from './lifts.js';
 import { carsAt, step as stepped } from './liftlooks.js';
 import * as busLine from './bus.js';
 import * as dogTrials from './sheepdog.js';
-import { fitLifts } from './liftlines.js';
+import { fitLifts, inTheWay } from './liftlines.js';
 import { createSkiing } from './skiing.js';
 import { createSkating } from './skating.js';
 import { createHorseback } from './horseback.js';
@@ -2838,21 +2838,27 @@ const moveChairs = now => {
 const running = l => l.boat || (liftWorks(l) && !repairs.liftStopped(state, l) && !second?.stopped?.has(l.name));   // (second: the other story has them stopped, src/second/ch9.js)
 function moveLift(l, now) {
   // The rope goes round while the lift works, and runs down or picks up over a few seconds when it is stopped or mended (machines.js).
-  const dt = Math.min(0.1, (now - (l.seen ?? now)) / 1000), runs = running(l) ? 1 : 0;
-  l.seen = now; l.going = l.going === undefined ? runs : l.going + Math.max(-dt / 3, Math.min(dt / 5, runs - l.going)); l.wound = (l.wound ?? now / 1000) + dt * l.going;
+  const dt = Math.min(0.1, (now - (l.seen ?? now)) / 1000), runs = running(l) ? 1 : 0, afoot = activities.standing();
+  l.seen = now; l.going = l.going === undefined ? runs : l.going + Math.max(-dt / 3, Math.min(dt / 5, runs - l.going));
+  // While you ride it lifts.js winds the rope, and you go round in your place on it. Somebody stood where a chair or a cabin is coming in stops it (l.clear) till they are out of the way.
+  const mine = liftRide.riding(l); l.wound ??= now / 1000;
+  if (mine === null) { l.clear = Math.max(0, Math.min(1, (l.clear ?? 1) + (l.held ? -dt / 0.3 : dt / 2))); l.wound += dt * l.going * l.clear; }
+  l.held = false;
+  if (l.look === 'rail' && mine === null && l.stops.some(s => Math.hypot(s.x - bike.x, s.z - bike.z) < 40)) l.wound = Math.max(0, carsAt(l, l.wound * LIFT_SPEED)[0] - 7.5 * dt * l.going * l.clear) / LIFT_SPEED;   // with somebody at a station a hill railway's cars come for them, and wait
   if (l.look === 'rail') {                                                         // a hill railway's two cars, one up as the other comes down
     const yours = liftRide.beside(l), at = carsAt(l, l.wound * LIFT_SPEED, yours), down = l.rope.down(0) - l.rope.run;
     at.forEach((m, i) => {
-      const p = l.rope.at(i ? down + l.rope.run - m : m), mine = yours && liftRide.near(p, 3);
-      chairAt.position.set(p.x, p.y, p.z); chairAt.rotation.y = p.heading; chairAt.scale.setScalar(mine ? 0 : 1);
+      const p = l.rope.at(i ? down + l.rope.run - m : m);
+      chairAt.position.set(p.x, p.y, p.z); chairAt.rotation.y = p.heading; chairAt.scale.setScalar(mine === i ? 0 : 1);
       chairAt.updateMatrix();
       l.hung.setMatrixAt(i, stepped(l, p, chairAt.matrix));
     });
   } else for (let i = 0; i < (l.count || 0); i++) {
-    const p = l.rope.at((l.name === FIRST_DAY.lift ? repairMesh.show.lift ?? l.wound * LIFT_SPEED : second?.turned?.[l.name] ?? l.wound * LIFT_SPEED) + i * l.gap);   // a cutscene turns the little lift itself
+    const p = l.rope.at((mine !== null ? l.wound * LIFT_SPEED : l.name === FIRST_DAY.lift ? repairMesh.show.lift ?? l.wound * LIFT_SPEED : second?.turned?.[l.name] ?? l.wound * LIFT_SPEED) + i * l.gap);   // a cutscene turns the little lift itself
     chairAt.position.set(p.x, p.y, p.z);
     chairAt.rotation.y = p.heading;
-    chairAt.scale.setScalar(liftRide.on() && liftRide.near(p, l.gap / 2) ? 0 : 1);   // the one you ride has the rope to itself, not one passing through it
+    chairAt.scale.setScalar(mine === i ? 0 : 1);   // the one you ride is drawn by lifts.js
+    if (mine === null && !l.held) l.held = inTheWay(l, p, bike.x, bike.y, bike.z) || !!afoot && inTheWay(l, p, afoot.x, afoot.y ?? world.height(afoot.x, afoot.z), afoot.z);
     chairAt.updateMatrix();
     l.hung.setMatrixAt(i, chairAt.matrix);
   }
