@@ -55,7 +55,7 @@ const kmh = b => Math.hypot(b.vx, b.vz) * 3.6;
 const run = (b, input, seconds, w, each) => {
   for (let t = 0; t < seconds; t += DT) { stepBike(b, input, DT, w); each?.(t); }
 };
-const fail = [];
+const fail = [], JOINTS = [];
 const plain = s => s === 'grass' || s === 'rock';   // open ground, or bare slickrock
 const expect = (ok, what) => { if (!ok) fail.push(what); };
 
@@ -6038,7 +6038,8 @@ if (OPEN.includes(MAP_ID)) {
       ok &&= !blocked(x, z) && surfaceAt(x, z) !== 'water' && !world.LIFTS.some(l => l.towers.some(t => Math.hypot(t.x - x, t.z - z) < 3));
     }
     const drop = height(...L[0]) - height(...L.at(-1)), joins = [L[0], L.at(-1)].every(e => PATHS.some(q => q !== p && world.nearestPath(e[0], e[1], o => o === q)[0] < q.half + 3) || p.newer && world.LIFTS.some(l => l.stops.some(s => Math.hypot(s.x - e[0], s.z - e[1]) < 16)) || p.grade && world.LOOP.some(h => h.end && Math.hypot(h.x - e[0], h.z - e[1]) < 16));   // (or it begins where a lift sets you down)
-    expect(ok && joins && (p.newer || up < 8 * TALLER) && worst < (joint ? 0.36 : 0.225 * TALLER) && PATHS.includes(p) && world.trailInfo(p.name)?.length > (p.grade ? 30 : 100), `${p.name}: ${ok ? '' : 'wet, blocked or on a tower, '}${joins ? '' : 'an end joins nothing, '}${up.toFixed(1)} m of climbing on the way down, ${Math.round(worst * 100)}% at its steepest`);
+    if (joint && !joins) JOINTS.push([p, L[0], L.at(-1)]);   // (what it ends on may be laid later: looked at again at the end)
+    expect(ok && (joins || joint) && (p.newer || up < 8 * TALLER) && worst < (joint ? 0.36 : 0.225 * TALLER) && PATHS.includes(p) && world.trailInfo(p.name)?.length > (p.grade ? 30 : 100), `${p.name}: ${ok ? '' : 'wet, blocked or on a tower, '}${joins ? '' : 'an end joins nothing, '}${up.toFixed(1)} m of climbing on the way down, ${Math.round(worst * 100)}% at its steepest`);
     const times = [];
     for (const dir of [1, -1]) {
       const P = dir > 0 ? L : L.slice().reverse(), hd = Math.atan2(P[2][0] - P[0][0], P[2][1] - P[0][1]), b = mk(P[0][0], P[0][1], hd, world);
@@ -11708,6 +11709,7 @@ const reach = (W, q) => [q.at, ...q.spots ?? [], q.end, q.home, q.boat, q.horse,
   if (things() !== had) r.bad.push('laying them moved something'); if (!TINY && r.logs + r.bridges < 5 * SNUG) r.bad.push(`only ${r.logs + r.bridges} of them`);
   console.log(`\nLog bridges: ${r.logs} logs and ladders and ${r.bridges} timber bridges, ground ${r.tries} times, ${(r.slid * 100).toFixed(0)}% of each on average, ${r.short} too slow for the hill to reach the end`); if (r.bad.length) fail.push(`log bridges that don't grind: ${r.bad.slice(0, 6).join('; ')}`);
 }
+for (const [p, ...ends] of JOINTS) expect(ends.every(e => PATHS.some(q => q !== p && world.nearestPath(e[0], e[1], o => o === q)[0] < q.half + 3)), `${p.name}: the last few metres of it join nothing`);
 { // No trail painted down the rock under a bridge of any kind, nor a tree on a cliff (boardwalks.js tidyLand; Finn, 2026-12-29: "the world was bent, and then certain old things stayed"); up on the deck it is still a trail.
   const { tidyLand } = await import('./src/boardwalks.js'), things = () => JSON.stringify([world.CAPS, world.STASHES, world.SIGHTS, world.WORKSHOPS, world.CATS, world.BUILDINGS]), had = things(), n = world.TREES.length, was = world.feetAt(null), bad = [], bare = (x, z) => world.height(x, z, false);
   // Along every way as it is ridden: [metres on a deck, metres of those with a tread painted below, the longest such stretch, metres that ride like grass or water].

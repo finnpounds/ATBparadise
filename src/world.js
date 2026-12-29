@@ -175,7 +175,7 @@ export function untread(under, ground, over) {
   for (const [x, z, half] of ground) if (near.has(tile(x, z))) { const g = height(x, z, false); cells(x, z, half + 0.4, (c, cx, cz) => { if (!keep.has(c) && Math.abs(height(cx, cz, false) - g) < over) keep.add(c); }); }
   for (const [x, z, half, y] of under) cells(x, z, half + 1.6, (c, cx, cz) => {
     const had = UNTROD.get(c); if (had) { had[0] = Math.min(had[0], y); return; }   // (the lowest the deck is near there: some climb steeply)
-    const g = grid[c]; if (keep.has(c) || !kinds.includes(g) || height(cx, cz, false) > y - over) return;
+    const g = grid[c]; const h = height(cx, cz, false); if (keep.has(c) || !kinds.includes(g) || h > y - over && !(MAP_ID === 'fourwinds' && h > y + 2 * over)) return;   // (nor is the cliff that stands beside one of The Big Ring's decks a road)
     UNTROD.set(c, [y, g ? NAMES[g] : 'dirt']); if (g !== rock) grid[c] = 0;
   });
 }
