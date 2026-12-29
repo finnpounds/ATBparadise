@@ -5614,6 +5614,10 @@ if (OPEN.includes(MAP_ID)) {
   const C = await import('./src/chart.js'), ids = Object.keys(C.LAY);
   expect(ids.length === OPEN.length && OPEN.every(id => C.LAY[id] && C.onSheet(id).every(v => v > 0.04 && v < 0.96) && C.isleAt(...C.onSheet(id)) === id), 'the chart and the maps there are to ride differ');
   expect(ids.every(a => ids.every(b => a === b || C.apart(a, b) > 2000)), 'two islands on the chart are on top of each other');
+  // Story mode's has the islands its trains go to and no others, each whole, found where it lies, and no other island's shore in its piece of the picture.
+  const { YEAR_MAPS: yearMaps } = await import('./src/maps.js'), five = C.FIVE, onFive = id => C.onSheet(id, 0, 0, C.STORY_SHEET), far = (a, b) => Math.hypot(C.LAY[a][0] - C.LAY[b][0], C.LAY[a][1] - C.LAY[b][1]);
+  expect([...new Set(Object.values(yearMaps))].filter(id => id !== 'homespoke').sort().join() === [...five].sort().join(), "Story mode's chart and its trains differ");
+  expect(five.every(id => { const r = C.LAY[id][2] / C.STORY_SHEET.w, p = onFive(id); return p.every(v => v - r > 0.01 && v + r < 0.99) && C.isleAt(...p, C.STORY_SHEET, five) === id && ids.every(o => o === id || far(o, id) > C.LAY[id][2] + C.REACH + (five.includes(o) ? 0 : C.LAY[o][2])); }) && !C.isleAt(...onFive('homespoke'), C.STORY_SHEET, five), "an island on Story mode's chart is cut off, lost, or has another in its waters");
   expect(OPEN.every(id => { const t = I.readTicket(C.flight(MAP_ID, id)); return t.from === MAP_ID && t.to === id && t.by === 'heli' && !t.port && t.name === MAPS[id].name; }), 'a flight from the chart');
   // The islands open with the story (OPENS): never the way back, never the island the story is on, and nothing shut outside it.
   const { CHAPTERS } = await import('./src/repairs.js'), clockOrders = Object.values(I.OPENS).flatMap(o => o.order ?? []), open = (s, done) => OPEN.filter(id => I.isOpen(s, id, true, done));
