@@ -6485,6 +6485,7 @@ addEventListener('keydown', e => {
   if (activities.onFoot() && !screen && e.code === 'KeyG') { if (e.repeat) return; return activities.cell.up ? activities.cell.hide() : phone(); }   // on foot and sat down, your phone, out and away
   if (activities.onFoot() && !screen && e.code === 'KeyM' && !e.repeat) return bigmap.open(here());   // walking about, the map opens as it does riding
   if (activities.onFoot() && !screen && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) activities.hotKey(e.code);   // 1 to 9 pick what is in hand
+  if (e.code === 'Backslash' && !e.repeat && !screen && activities.game() === 'kendama') return kenCard.open(!kenCard.on());
   if (activities.busy() && !screen && e.code !== 'Escape') return;   // off the bike, the keys only aim and throw
   if (workshop.isOpen() && ((e.code === 'KeyZ' && (e.ctrlKey || e.metaKey)) || (e.code === 'KeyU' && !e.repeat))) { e.preventDefault(); return workshop.undo(); }   // undo in the parts screen
   if (workshop.isOpen() && !bigmap.isOpen() && !settings.isOpen() && workshop.key(e)) { e.preventDefault(); return; }   // the highlight, the tabs and the rest of its legend
@@ -6502,7 +6503,6 @@ addEventListener('keydown', e => {
   if (bigmap.isOpen() && e.code === 'KeyE' && !e.repeat) bigmap.chart();   // every island, and back
   if (e.code === 'KeyM' && !workshop.isOpen() && !settings.isOpen()) bigmap.isOpen() ? bigmap.close() : bigmap.open(here());
   if (e.code === 'Escape' && kenCard.live()) return kenCard.open(false);
-  if (e.code === 'Backslash' && !e.repeat && activities.game() === 'kendama') return kenCard.open(!kenCard.on());
   if (e.code === 'Escape' && !screen && activities.quit()) return;   // off the bike: back on it (on foot, only by the bike)
   if (e.code === 'Escape') {                          // closes whatever is open; with nothing open, it is the settings
     if (workshop.isOpen() || bigmap.isOpen() || settings.isOpen()) { if (workshop.isOpen()) workshop.back(); bigmap.close(); settings.close(); }
