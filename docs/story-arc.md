@@ -45,7 +45,7 @@ Beside docs/story-mode.md, which has how the scenes are built. Read before writi
 - Not felt by Finn. The drawing is made in the middle of a ride: how long that holds up a frame wasn't measured on a real machine.
 
 ## Where and when (2026-12-29)
-(Finn, 11:23 pm ET 2026-12-28, of the month that stayed at the foot of the screen: "maybe just like every time you pop on a train or arrive somewhere, it just like tells you the time of day and the year.")
+(Finn, 10:23 pm ET 2026-12-28, of the month that stayed at the foot of the screen: "maybe just like every time you pop on a train or arrive somewhere, it just like tells you the time of day and the year.")
 - One quiet line at the top left as you arrive, for five seconds, drawn with no box: the island or "On the train", then the month, the time of day and whose year. `src/year/when.js` holds it. The month and hour no longer stand at the foot of the screen in Story mode; Explore keeps them.
 - Whose year: the story has no numbered one, and the two that get mixed up are Wren's and yours. So it is "Wren's year" up to the October you come, and "Your year" from then on. That wording is Claude's; Finn asked for "the year".
 - It says it on the first step of every part, not each time a scene is opened. It takes the place of the part's own opening title, where that was the month. On a train that opens with the book in your hands it waits till you put it down.
@@ -55,7 +55,7 @@ Beside docs/story-mode.md, which has how the scenes are built. Read before writi
 - Not judged by Finn.
 
 ## Dee's kendama (2026-12-29): written, shut
-(The page Finn agreed to in whole, 11:38 pm ET 2026-12-28: "Dee lends you theirs, right after you fix the lift. This waits for you to say the kendama feels right.")
+(The page Finn agreed to in whole, 10:38 pm ET 2026-12-28: "Dee lends you theirs, right after you fix the lift. This waits for you to say the kendama feels right.")
 - `src/year/deeken.js`, with `OPEN = false`: nothing of it shows. Open it only on Finn's word that the kendama feels right.
 - Open, it is this: Dee stands at the top of the little lift, where the race down begins (`record` in sidelist.js), and speaks of the kendama first: three lines, and you have their spare. The first catch, whenever and wherever it comes, makes it yours. Nothing waits for it, and the race is asked for next. Dee's "I had the ball in the other one!" was there already.
 - To do as it opens: the kendama branch's card on the tree (`TREE.kendama` in words.js) still sends you to High Flange, and `TEACH.kendama` in learn.js has nobody teaching it.
