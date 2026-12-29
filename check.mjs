@@ -8907,6 +8907,17 @@ if (!process.env.MAP) {
   goes('the last repair done', P(40), 'story', [S1, A], [M('story', 500), A], 500, 'story');
   goes('a meet on meanwhile', P(50, 'tip:1'), 'meet', [A, B, M('meet', 5)], [B, M('meet', 5)], 5, 'meet');
   expect(J.carryOn(P(50, 'tip:1'), 'tip:1', [B], [], at).waypoint.x === 50, 'the waypoint goes before its mission has been heard of');
+  // Story mode's: the waypoint and the star go with the mission, never on to another. By the second: [t, the list then].
+  const ends = (why, w, tracked, times, to, star) => {
+    const seen = {}; let v = { waypoint: w, tracked }; for (const [t, list] of times) v = J.overWith(v.waypoint, v.tracked, list, seen, t);
+    expect((v.waypoint?.x ?? null) === to && v.tracked === star, `Story mode's waypoint, ${why}: at ${v.waypoint?.x ?? 'nowhere'}, following ${v.tracked}`);
+  };
+  ends('its mission done', P(50), 'tip:1', [[0, [A, B]], [1, [B]], [2, [B]]], null, null);
+  ends('its mission off the list between two steps', P(50), 'tip:1', [[0, [A]], [0.5, []], [1, [M('tip:1', 70)]]], 70, 'tip:1');
+  ends('a step with nowhere to go', P(50), 'tip:1', [[0, [A]], [1, [M('tip:1', null)]]], null, 'tip:1');
+  ends('just after a load', P(50, 'tip:1'), null, [[0, []], [5, []]], 50, null);
+  ends('its mission done before the load', P(50, 'tip:1'), null, [[0, []], [13, []]], null, null);
+  ends('put down by hand', { x: 50, z: 0, mine: true }, 'tip:1', [[0, [A]], [2, []], [20, []]], 50, null);
   console.log(`Mission book: ${new Set(groups).size} groups under ${J.TABS.length} tabs, ${all.length} lines on the Done tab with everything done`);
 }
 
