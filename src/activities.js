@@ -4110,7 +4110,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     toFoot(at.x, at.z, h);
     if (door) {                                    // in a light room (lightworks.js): the bike waits out by its door, so that in there the button is only ever the seat's
       parkPose(null); Object.assign(bike, { ...door, y: world.height(door.x, door.z), vx: 0, vz: 0, vy: 0, lean: 0, pitch: 0 }); afoot = true; rolls = vault = null; parkBike(); mode.wait = 0.5;
-      sound.footstep?.(underfoot(at.x, at.z), true); toast('Your bike is by the door.', 2.5); return;
+      sound.footstep?.(underfoot(at.x, at.z), true); toast('Your bike is by the door. To bring it in and photograph it, look in the bag.', 4); return;
     }
     walker.vx = vx * 0.85; walker.vz = vz * 0.85;
     vault = { t: 0, T: 0.42, dx: bike.x - at.x, dy: y - me.position.y, dz: bike.z - at.z, hop: 0.06 };
@@ -5121,7 +5121,24 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     close = now; if (!footFirst(state.settings)) { glideCam(0.5); snap = true; }
   }
   const inRoom = P => !!small?.room?.(P.x, P.z, P.y), doorOut = P => small?.door?.(P.x, P.z, P.y) ?? null;      // a light room (lightworks.js), and where the bike waits by its door
-  const smallDone = () => { mode.play = null; panel.style.display = 'none'; Object.assign(panel.style, { top: panelTop, bottom: '' }); };
+  // Your bike brought in on purpose, stood side on in front of you to look at and photograph; and out by the door again. Getting on, whichever, is outside (bikeHere).
+  function bikeIn() {
+    const p = me.position, room = small?.room?.(p.x, p.z, p.y), clear = (x, z) => small.room(x, z, p.y, -0.5) === room && !world.bikeBlocked(x, z, 0, p.y) && Math.abs(world.height(x, z) - p.y) < 0.3 && world.surfaceAt(x, z) !== 'water';
+    if (!room) return;
+    for (const r of [2.4, 2, 2.8, 1.6]) for (const a of [0, 0.35, -0.35, 0.7, -0.7, 1.1, -1.1, 1.6, -1.6]) {
+      const x = p.x + Math.sin(footCam + a) * r, z = p.z + Math.cos(footCam + a) * r, h = footCam + a - Math.PI / 2, on = d => clear(x + Math.sin(h) * d, z + Math.cos(h) * d);
+      if (!(on(0) && on(0.8) && on(-0.8))) continue;
+      const kick = PARTS.kickstand?.find(k => k.id === state.build.kickstand), stands = !!kick && kick.id !== 'none';
+      if (a) me.rotation.y = footCam += a;             // to one side of a bench: you turn to it
+      rolls = null; parkPose(null); Object.assign(bike, { x, z, y: world.height(x, z), heading: h, vx: 0, vz: 0, vy: 0, pitch: 0 }); parkPose({ lean: kick?.mount === 'double' ? 0 : -0.12, onStand: stands }); sound.kickstand?.(false, kick?.mount === 'double');
+      return;
+    }
+    toast('No room for it here: turn to where there is floor.', 3);
+  }
+  function bikeOut() { const door = doorOut(me.position); if (!door) return; rolls = null; parkPose(null); Object.assign(bike, { ...door, y: world.height(door.x, door.z), vx: 0, vz: 0, vy: 0, lean: 0, pitch: 0 }); parkBike(); toast('Your bike is by the door.', 2.5); }
+  // Up off a light room's seat with the bike stood just where you would be: a step to its side.
+  function clearOfBike() { const p = me.position; if (toBike() > 0.9 || !inRoom(bike)) return; for (const s of [1, -1]) { const x = bike.x + Math.cos(bike.heading) * s, z = bike.z - Math.sin(bike.heading) * s; if (inRoom({ x, z, y: p.y }) && !world.walkBlocked(x, z, p.y)) { p.set(x, ground(x, z), z); return; } } }
+  const smallDone = () => { clearOfBike(); mode.play = null; panel.style.display = 'none'; Object.assign(panel.style, { top: panelTop, bottom: '' }); };
   const smallAt = (P, r) => { const q = small?.here(P.x, P.z, r); return q && { name: q.name, say: q.say, label: q.label, small: true, afoot: q.afoot, go: q.play ? () => startSmall(q.play) : q.card ? () => { const c = q.card(startSmall); openGame(c.title, c.rows); } : q.go }; };
   function playFrame(dt, aim) {
     footUI(false); chip('', false); held.visible = false; mouseDX = mouseDY = 0;
@@ -6236,7 +6253,7 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
   function bagPages() {
     const pages = allPages();
     if (!BARE) return pages;
-    return [[], pages[1], got.disc() ? pages[2] : [], got.sling() ? pages[3] : [], pages[4]];   // the first is its pockets (year/pockets.js), which shows the rest
+    return [pages[0].filter(o => o.here), pages[1], got.disc() ? pages[2] : [], got.sling() ? pages[3] : [], pages[4]];   // the first is its pockets (year/pockets.js), which shows the rest
   }
   // Which kendama is yours to play: your first (or PDOX's), and any since.
   function pickKen() {
@@ -6248,6 +6265,8 @@ export function createActivities({ myGear = () => [], boardUnder = () => false, 
     const far = id => state.fieldBest?.[id], best = state.kendamaBest;
     const night = state.settings.daynight && sleepy(state.clock, true, state.year) && !mode.seat?.couch;
     return [[
+      !mode.seat && afoot && inRoom(me.position) && (inRoom(bike) ? { icon: '🚲', here: true, name: 'Put your bike out', note: 'By the door again', go: () => { mode.bag = false; bagShow(false); bikeOut(); } }
+        : { icon: '🚲', here: true, name: 'Bring your bike in', note: 'Stood in the light in front of you, to look at and photograph', go: () => { mode.bag = false; bagShow(false); bikeIn(); } }),
       !mode.seat && hasWing(state) && { icon: '🪂', name: 'Paraglider', note: 'Face down a slope or jump off something tall and use it (R2, F or a click): it pops up and goes. Riding, the action button in the air opens it too',
         hand: () => { gear.hand = 'para'; }, on: gear.hand === 'para', go: () => { gear.hand = 'para'; mode.bag = false; bagShow(false); openPara(); } },
       phone && { icon: '📱', name: 'Phone', hand: () => { gear.hand = 'phone'; }, on: gear.hand === 'phone', note: state.load?.length ? `Watch Wheels, order parts, or call a bike messenger to take ${loadWords(state)} home${heliCalls() ? ', or the helicopter to you' : ''}` : `${heliCalls() ? 'Watch Wheels, order parts, call the helicopter or a' : 'Watch Wheels, order parts, call a'} bike messenger`, go: () => { mode.wait = 0.3; phone(); } },
