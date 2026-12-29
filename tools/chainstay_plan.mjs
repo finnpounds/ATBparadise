@@ -20,6 +20,10 @@ export const G = { dx: 1195, dz: -330 }, R = { dx: 1805, dz: 590 }, T = { x: 104
 export const crR = a => 345 * (1 + 0.1 * noise(((a % 360) + 360) % 360 / 24 + 3, 7) * Math.min(1, Math.min(((a % 360) + 360) % 360, 360 - ((a % 360) + 360) % 360) / 20)) * (1 + .12 * Math.cos((a - 100) / D) ** 2);
 const isle = (I, x, z) => { const a = ((Math.atan2(z - I.z, x - I.x) * D) + 360) % 360; let i = 1; while (I.sh[i][0] < a) i++; const [a0, r0] = I.sh[i - 1], [a1, r1] = I.sh[i]; return mix(r0, r1, ss((a - a0) / (a1 - a0))) * (1 + .045 * noise(a / 11 + I.x, 3) * Math.min(1, Math.min(a, 360 - a) / 15)) - Math.hypot(x - I.x, z - I.z); };
 const [GR, LR] = ISLANDS;
+const BASIN = [975, -54, 1055, 3];                          // Grommet's harbor, cut square for its quays: x0, z0, x1, z1
+// The quays' walls with gaps for the piers, and the piers: [name, half width, from, to, how high at each end].
+export const QUAYS = [[975, -52, 975, 3], [975, 3, 994, 3], [1000, 3, 1030, 3], [1036, 3, 1055, 3], [1055, 3, 1055, -52]];
+export const PIERS = [['West Pier', 1.5, [997, 6], [997, -36], 4.86, 3.7], ['East Pier', 1.5, [1033, 6], [1033, -36], 4.86, 3.7]];
 export const CANALS = [
   { n: 'Rim Canal', w: 6, v: [[706,45],[800,62],[880,70],[905,112],[960,136],[1040,140],[1110,125],[1150,85],[1210,60],[1310,55]] },
   { n: 'Cable Canal', w: 5, v: [[1112,10],[1130,45],[1150,85]] },
@@ -37,10 +41,10 @@ export function shape(x, z, o) {
     const h = Math.max(o.h(x, z), SEA + .5), up = h - SEA; y = w > 60 || o.lake(x, z) && w > 20 ? h : SEA + mix(.4, up, ss(w / (up > 34 ? 26 : Math.min(46, 12 + up * .5))));
   }
   const put = (d, h) => { if (d > b) { b = d; y = SEA + h; } };
-  { const d = isle(GR, x - G.dx, z - G.dz); if (d > 0) put(d, mix(.4, GR.y(x - G.dx, z - G.dz) + 2, ss((d - 4) / 36))); for (const c of CANALS) if (d > 0) { const e = lineD(x, z, c.v) - c.w; if (e < 0) return [SEA - 2, e]; canal = Math.min(canal, e); } }
+  { let d = isle(GR, x - G.dx, z - G.dz); if (d > 0 && x > 940 && x < 1090 && z > BASIN[1] && z < 110) { const e = Math.max(BASIN[0] - x, x - BASIN[2], z - BASIN[3]); if (e < 0) return [SEA - 3.4, e]; d = Math.max(d, Math.min(e, 40)); } if (d > 0) put(d, mix(.4, GR.y(x - G.dx, z - G.dz) + 2, ss((d - 4) / 36))); for (const c of CANALS) if (d > 0) { const e = lineD(x, z, c.v) - c.w; if (e < 0) return [SEA - 2, e]; canal = Math.min(canal, e); } if (d > 0 && d === b) y = SEA + mix(Math.min(y - SEA, 5), y - SEA, ss((canal - 4) / 75)); }   // a canal lies in a valley of its own
   { const d = isle(LR, x - R.dx, z - R.dz); if (d > 0) put(d, mix(.4, 8 + noise(x / 70, z / 70), ss((d - 4) / 30))); }
   for (const s of SMALL) { const d = s.r - Math.hypot(x - s.x, (z - s.z) * (s.n === 'Shim' ? 1.7 : 1)); if (d > 0) put(d, .4 + s.t * ss(d / s.r * 1.3)); }
-  { const r = Math.hypot(x - C.x, z - C.z), a = Math.atan2(z - C.z, x - C.x) * D, E = crR(a), t = 1 - r / E, cv = Math.min(Math.hypot(x - COVE.x, z - COVE.z) - COVE.r, seg(x, z, ...COVE.m) - 26), d = Math.min(E - r, cv);
+  { const r = Math.hypot(x - C.x, z - C.z), a = Math.atan2(z - C.z, x - C.x) * D, E = crR(a), t = 1 - r / E, cv = Math.min(Math.hypot(x - COVE.x, z - COVE.z) - COVE.r, seg(x, z, ...COVE.m) - 26), d = Math.min(E - r, cv, x + HALF - 16);
     if (d > 0) { const rib = .5 + .5 * Math.cos((a * 5 + r * .5) / D), h = C.top * ss(t * 1.02) ** .92 * (1 - .13 * rib * Math.sin(Math.PI * cl(t, 0, 1))) + 9 * noise(x / 45, z / 45) * ss(t * 4) + 5; put(d, mix(.4, mix(C.top + 2, h, ss((r - 42) / 26)), ss(d / (cv < E - r ? 9 : 22)))); } }
   if (b > 0 && x > -790 && x < 240) {
     const p = lineD(x, z, o.river) - 7;
@@ -63,11 +67,22 @@ export const CROWN = [
   ['The Long Way Down','dirt',pol(spiral(215, -120, .12, .93, 24))],
 ];
 export const TOWNWAYS = ['Quay Street', 'Brass Avenue', 'Ferrule Street', 'Bow Street', 'Arrow Street'].map(n => [n, 'road', at(n, G)]).concat([['Wicket Hill', 'gravel', at('Wicket Hill', G)], ['Quick Link', 'dirt', at('Quick Link', G)], ['Backing Plate', 'dirt', at('Backing Plate', G)]]);
+// Ground made level before anything is laid on it: [x0, z0, x1, z1, how high (null: as high as the middle is), how far it eases out]. Grommet's town; the two runways, each with a verge.
+export const LEVELS = [[930, 3, 1088, 130, 4.8, 24], [945, -53, 975, 8, 4.8, 14], [1055, -53, 1085, 8, 4.8, 14], [1064, 478, 1096, 1082, 10.6, 26], [885, -1112, 1175, -1054, T.y, 20], [915, -1012, 1165, -964, T.y, 14]];
+export const RUNWAYS = [['Long Reach Runway', [1080, 495], [1080, 1065], 9], ['Topcap Runway', [900, -1069], [1160, -1097], 9]];
+// Where seaplanes tie up (heading: 0 looks toward -z, by the compass) and where a helicopter or a drone may set down: [name, x, z, radius].
+export const MOORINGS = [{ n: 'Grommet Harbor', x: 1015, z: -28, heading: 0 }, { n: 'Cloud Tarn', x: 1058, z: -921, heading: 90 }];
+export const PADS = [['Long Reach Apron', 1122, 660, 8], ['Topcap Green', 1000, -1140, 8]];
+const rim = (r, a0, a1, n) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + (a1 - a0) * i / n, q = r ?? skyR(a) - 15; return [T.x + Math.cos(a / D) * q, T.z + Math.sin(a / D) * q]; });
+export const SKYWAYS = [
+  ['The Brim', 'road', rim(118, 167.3, 372.7, 24)], ['Updraft Street', 'road', [[924.9, -989], [960, -989], [1040, -989], [1120, -989], [1155.1, -989]]], ['Cloud Walk', 'dirt', rim(null, 0, 360, 40)],
+  ['Lapse Lane', 'dirt', [[1040, -989], [1040, -968], [1000, -963], [955, -955], [930, -925], [915, -890], rim(null, 135, 135, 1)[0]]], ['Tarn Side', 'dirt', [[1040, -968], [1085, -962], [1140, -960], [1178, -935], rim(null, 27, 27, 1)[0]]],
+];
 // Between the islands: `span` is how it gets over the water (chainstay.mjs).
 export const JOINS = [
   ['Runway Road','gravel',[[985,890],[1050,900],[1112,850],[1116,690],[1105,560]]],
-  ['Eyelet Road','gravel',[[565,-100],[600,-20],[655,48],[700,95],[770,92]],'planks'],
-  ['Reach Road','gravel',[[1018,296],[1022,340],[1034,400],[1060,470],[1100,560]],'planks'],
+  ['Eyelet Road','gravel',[[565,-100],[600,-20],[655,48],[700,95],[770,92],[811,78]],'planks'],
+  ['Reach Road','gravel',[[1021,238],[1017,268],[1018,296],[1022,340],[1034,400],[1062,455],[1098,474],[1110,515],[1105,560]],'planks'],
   ['Steps Road','gravel',[[640,560],[690,650],[740,725],[830,770],[900,800],[985,890]],'planks'],
   ['Strait Road','gravel',[[-560,-215],[-660,-240],[-740,-330],[-830,-430],[-890,-478]],'planks'],
   ['South Road','gravel',[[-10,200],[60,193],[120,186],[165,180]],'cover'],
@@ -75,7 +90,7 @@ export const JOINS = [
   ['Needle Way','dirt',[[-75,450],[-55,440],[-10,428],[30,425],[70,432],[100,450]],'rope'],
   ['The Cassette','dirt',[[-90,575],[-40,585],[-15,598],[5,580],[28,600],[50,584],[75,600],[110,615],[150,640]],'hop'],
   ['South Woods','dirt',[[-110,775],[-50,800],[0,835],[60,840],[115,805],[150,765],[205,735],[330,715]],'trestle'],
-  ['Spoke Bridge Road','road',[[430,196],[500,220],[570,245],[640,222],[715,188],[760,165],[800,150],[830,175]],'spoke'],
+  ['Spoke Bridge Road','road',[[430,196],[500,220],[570,245],[640,222],[715,188],[760,165],[800,150],[835,170],[866,184]],'spoke'],
   ['Bald Hill Boards','dirt',[[-365,612],[-395,610],[-425,622],[-450,600],[-480,612],[-520,600]],'planks'],
 ];
 export const FILL = [
@@ -123,6 +138,9 @@ export const FILL = [
   ['Prop Wash','dirt',[[1050,905],[1010,860],[985,800],[1015,760],[975,710],[1010,660],[975,610],[1020,560],[1050,520]]],
   ['Boneyard Loop','dirt',[[1112,850],[1160,890],[1175,950],[1140,1000],[1165,1050],[1115,1090],[1085,1080]]],
   ['Bench Steps','dirt',[[740,725],[790,745],[815,790],[790,835],[740,845],[705,815],[715,770],[755,770],[770,800]]],
+  ['Pier Road','gravel',[[1244,109],[1264,99],[1281,84]]],
+  ['West Head','dirt',[[865,-115],[835,-118],[800,-95],[775,-60],[750,-20],[745,20],[790,28],[835,10],[880,25],[907,35]]],
+  ['East Head','dirt',[[1163,-112],[1195,-118],[1225,-90],[1240,-50],[1275,-10],[1278,35],[1230,42],[1185,20],[1165,-20],[1140,-40],[1119,-42]]],
   ['Pier Walk','plank',[[1280,84],[1335,72],[1385,62]]],
   // Bald Hill
   ['Tow Road','gravel',[[-590,650],[-640,690],[-650,750],[-700,800],[-760,810],[-790,770],[-760,740]]],
@@ -139,9 +157,15 @@ export const LIFTS = [
   { n: 'Headset Chair', a: pol([[178, .88]])[0], b: 178 }, { n: 'Star Nut Chair', a: pol([[52, .86]])[0], b: 58 }, { n: 'Compression Chair', a: pol([[232, .86]])[0], b: 232 }, { n: 'North Chair', a: pol([[288, .88]])[0], b: 292 },
 ].map(l => ({ ...l, b: [C.x + Math.cos(l.b / D) * 33, C.z + Math.sin(l.b / D) * 33] })).concat([{ n: 'Sunrise T-bar', a: pol([[8, .9]])[0], b: pol([[4, .45]])[0], kind: 'tbar' }]);
 export const SEANAME = 'the Seven Eyelets';
-export const PONDS = [['Ledge Tarn', -440, -500, 38, 25, 1.6], ['Dipper Pond', 118, -245, 32, 20, 1.4], ['Upper Millpond', -333, 178, 15, 19, 1.1], ['Middle Millpond', -334, 312, 13, 20, 1.1], ['Lower Millpond', -342, 440, 14, 22, 1.1]];
+export const PONDS = [['Ledge Tarn', -440, -500, 38, 25, 1.6], ['Dipper Pond', 118, -245, 32, 20, 1.4], ['Upper Millpond', -333, 178, 15, 19, 1.1], ['Middle Millpond', -334, 312, 13, 20, 1.1], ['Lower Millpond', -342, 440, 14, 22, 1.1], ['Cloud Tarn', 1058, -921, 104, 32, 2.6]];
 const round = (x, z, rx, rz) => Array.from({ length: 40 }, (_, i) => { const a = i / 20 * Math.PI, r = 1 + .12 * noise(Math.cos(a) * 1.3 + x, Math.sin(a) * 1.3 + z); return [x + Math.cos(a) * rx * r, z + Math.sin(a) * rz * r]; });
+// Trees planted by hand: [x, z, size, kind], round the square, along the quay, about the valve.
+export const PLANTED = [...[29, 46.5, 64].flatMap(z => [[989.5, z, 1.05, 1], [1042, z, 1.05, 1]]), ...[997, 1006, 1024, 1033].map(x => [x, 71.5, 1, 1]), ...[985, 1003, 1027, 1045].map(x => [x, 13, .9, 1]), ...[-1036, -1026, -1016].flatMap(z => [[1026, z, 1.1, 1], [1054, z, 1.1, 1]]),
+  [1066, 30, 1.3, 1], [1074, 38, 1.5, 1], [1067, 47, 1.2, 1], [1079, 54, 1.4, 1], [1068, 62, 1.5, 1], [1077, 71, 1.2, 1], [1012, 112, 1.2, 1], [1026, 118, 1.3, 1], [1052, 100, 1.4, 1], [1062, 112, 1.3, 1]];
+const box = (x0, z0, x1, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
 export const GROUND = [
-  ['meadow', 'Topcap', round(T.x, T.z, 150, 150)], ['meadow', 'Long Reach', round(1080, 800, 70, 250)], ['meadow', 'Grommet', round(1015, 60, 150, 90)], ['slickrock', 'Crown Race', round(C.x, C.z, 62, 58)],
+  ['residential', 'Grommet town', box(925, -55, 1092, 128)], ['parking', 'The square', box(982, 23, 1048, 75)], ['parking', 'South Quay', box(975, 3, 1055, 12)], ['parking', 'West Quay', box(965, -51, 975, 3)], ['parking', 'East Quay', box(1055, -51, 1065, 3)],
+  ['parking', 'Valve Place', box(1029, -1040, 1051, -992)],
+  ['meadow', 'Topcap', rim(null, 0, 355, 71).map(([x, z]) => [T.x + (x - T.x) * 1.15, T.z + (z - T.z) * 1.15])], ['meadow', 'Long Reach', round(1080, 800, 70, 250)], ['meadow', 'Grommet', round(1015, 60, 150, 90)], ['slickrock', 'Crown Race', round(C.x, C.z, 62, 58)],
   ['slickrock', 'Bald Hill', round(-775, 750, 70, 52)], ['meadow', 'Hay fields', round(-420, 370, 110, 60)], ['meadow', 'The sheep farm', round(-190, -650, 90, 50)],
 ];

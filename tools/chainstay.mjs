@@ -26,6 +26,7 @@ export function remake(out, { H: WAS, COLS, OLDHALF, lo, RIVER }) {
   for (const [x, z, r] of HOLD) cells(x - r, z - r, x + r, z + r, (k, a, b) => { if (Math.hypot(a - x, b - z) > r) return; LOCK[k] = 1; const was = oldH(a, b); if (IN[k] > 0 && was > SEA) H[k] = was; });
   // a lake's banks stand over it wherever the new shore comes near
   for (const w of lakes) { const b = w.box; cells(b[0] - 6, b[1] - 6, b[2] + 6, b[3] + 6, (k, x, z) => { if (IN[k] > 0 && !inside(x, z, w.v) && lineD(x, z, [...w.v, w.v[0]]) < 5) H[k] = Math.max(H[k], w.y + 0.3); }); }
+  for (const [x0, z0, x1, z1, y, ease] of P.LEVELS) cells(x0 - ease, z0 - ease, x1 + ease, z1 + ease, (k, x, z) => { if (IN[k] <= 0) return; const d = Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1)); H[k] = Math.max(SEA + 0.3, mix(y, H[k], ss(d / ease))); if (d < 0.1) LOCK[k] = 1; });
   // new waters: [name, x, z, rx, rz, how deep]
   const water = lakes.filter(w => w.v.filter(p => dry(...p)).length > w.v.length * 0.7).map(({ n, y, p }) => ({ n, y, p }));
   for (const [n, x, z, rx, rz, deep] of P.PONDS) {
@@ -156,6 +157,8 @@ export function remake(out, { H: WAS, COLS, OLDHALF, lo, RIVER }) {
   for (const n of ['Ball and Cup', 'Crush Washer', 'Spiral Relief', 'Knurled']) lay(n, 'dirt', ROADS4[n], { g: STEEP[n] + .02, exact: true });
   for (const [n, k, v] of P.CROWN) lay(n, k, curve(v), { g: .25, exact: true });
   for (const [n, k, v] of P.TOWNWAYS) cross(n, k, v, 'arched');
+  for (const [n, a, b, w] of P.RUNWAYS) lay(n, 'road', [a, b], { w, exact: true });
+  for (const [n, k, v] of P.SKYWAYS) lay(n, k, v, { exact: k === 'road' });
   for (const [n, k, v, span] of P.JOINS) cross(n, k, v, span);
   for (const [n, k, v] of P.FILL) {
     if (n === 'Rope Bridge Way') { cross(n, k, v, 'rope'); continue; }
@@ -208,7 +211,7 @@ export function remake(out, { H: WAS, COLS, OLDHALF, lo, RIVER }) {
   // A group of things standing on (x, z, half its size): moved by the smallest step from `by` that puts them all on level, dry ground, off every way and off each other's neighbours.
   const boardAt = (x, z, r) => BOARDS.some(b => { for (let i = 0; i < b.p.length; i += 3) if (Math.hypot(b.p[i] - x, b.p[i + 1] - z) < r) return true; return false; }), topAt = (x, z, r) => TOPWAYS.some(b => { for (let i = 0; i < b.pts.length; i += 4) if (Math.hypot(b.pts[i] - x, b.pts[i + 1] - z) < r) return true; return false; });
   const wayD = (x, z) => { let d = 1e9; for (const p of PATHS) for (let i = 2; i < p.p.length; i += 2) d = Math.min(d, seg(x, z, [p.p[i - 2], p.p[i - 1]], [p.p[i], p.p[i + 1]]) - p.w); return d; };
-  const good = (x, z, r, others) => { if (at(IN, x, z) < r + 7 || lakeAt(x, z, r + 3)) return false; const y = [[0, 0], [r, r], [-r, r], [r, -r], [-r, -r]].map(([a, b]) => h(x + a, z + b)); return Math.max(...y) - Math.min(...y) < .22 * r + .3 && wayD(x, z) > r + 1 && !boardAt(x, z, r + 3) && !topAt(x, z, r + 6) && others.every(b => Math.hypot(b.x - x, b.z - z) > r + Math.hypot(b.w, b.d) / 2 + 1); };
+  const good = (x, z, r, others) => { if (P.LEVELS.some(b => x > b[0] - r && x < b[2] + r && z > b[1] - r && z < b[3] + r) || at(IN, x, z) < r + 7 || lakeAt(x, z, r + 3)) return false; const y = [[0, 0], [r, r], [-r, r], [r, -r], [-r, -r]].map(([a, b]) => h(x + a, z + b)); return Math.max(...y) - Math.min(...y) < .22 * r + .3 && wayD(x, z) > r + 1 && !boardAt(x, z, r + 3) && !topAt(x, z, r + 6) && others.every(b => Math.hypot(b.x - x, b.z - z) > r + Math.hypot(b.w, b.d) / 2 + 1); };
   const shift = (group, [dx, dz], others) => { for (let r = 0; r < 260; r += 4) for (let i = 0, n = Math.max(1, Math.round(r * 1.6 / 4)); i < n; i++) { const a = i / n * 2 * Math.PI + r, u = dx + Math.cos(a) * r, v = dz + Math.sin(a) * r; if (group.every(([x, z, q]) => good(x + u, z + v, q, others)) && wayD(group[0][0] + u, group[0][1] + v) < 60) return [Math.round(u), Math.round(v)]; } say.push(`no room for what stood at ${group[0]}`); return null; };
   const size = b => Math.hypot(b.w, b.d) / 2 * .85, fits = b => stands(b.x, b.z, 2) && wayD(b.x, b.z) > Math.hypot(b.w, b.d) / 2 + .3;
   const homeless = pl.buildings.filter(b => !fits(b)), homes = pl.buildings.filter(fits); pl.sheds = pl.sheds.map(s => [...s]); const moved = [];
@@ -224,8 +227,16 @@ export function remake(out, { H: WAS, COLS, OLDHALF, lo, RIVER }) {
   pl.lifts = [...pl.lifts.filter(l => stands(...l.from) && stands(...l.to)), ...P.LIFTS.map(l => ({ name: l.n, from: l.a.map(v => +v.toFixed(1)), to: l.b.map(v => +v.toFixed(1)), ...(l.kind && { kind: l.kind }), top: 'Crown Race' }))];
   pl.sprints = pl.sprints.filter(([n]) => PATHS.some(p => p.n === n));
   out.rocks = out.rocks.filter(r => stands(r[0], r[1]) && clear(r[0], r[1], 2.6)); out.trees = out.trees.filter(t => stands(t[0], t[1]) && clear(t[0], t[1], 3));
+  out.trees.push(...P.PLANTED);
+  // Topcap's own trees: loose groups, clear of the ways, the houses, the lake and the way in over the edge.
+  for (let k = 0, n = 0; k < 900 && n < 95; k++) { const a = rand() * 360, r = Math.sqrt(rand()) * (P.skyR(a) - 22), x = T.x + Math.cos(a / P.D) * r, z = T.z + Math.sin(a / P.D) * r; if (noise(x / 38, z / 38) < 0.05 || lakeAt(x, z, 7) || !clear(x, z, 7) || Math.abs(z + 1083) < 30 || z > -1048 && z < -966 && Math.abs(x - 1040) < 95) continue; out.trees.push([+x.toFixed(1), +z.toFixed(1), +(1 + rand()).toFixed(2), rand() < 0.3 ? 0 : 1]); n++; }
   out.jumps = out.jumps.filter(j => stands(j[0], j[1])); out.berms = out.berms.filter(b => stands(b[2], b[3]));
   out.open = out.open.map(q => { const v = pts(q.p), c = [0, 1].map(k => v.reduce((s, p) => s + p[k], 0) / v.length); return [q, c]; }).filter(([, c]) => at(IN, ...c) > 0 && !(c[0] > 640 && c[1] < 380)).map(([q]) => q).concat(P.GROUND.map(([t, n, p]) => ({ t, n, p: flat(p) })));
+  pl.quays = [...(pl.quays ?? []), ...P.QUAYS];
+  for (const [n, w, a, b, y0, y1] of P.PIERS) { const l = even([a, b], 3); BOARDS.push({ n, w, p: l.flatMap((q, i) => [+q[0].toFixed(1), +q[1].toFixed(1), +mix(y0, y1, ss((i - 2) / 5)).toFixed(2)]) }); }
+  pl.sky = { n: 'Topcap', x: T.x, z: T.z, y: T.y, sea: SEA, rim: Array.from({ length: 72 }, (_, i) => +P.skyR(i * 5).toFixed(1)) };
+  pl.runways = P.RUNWAYS.map(([n, a, b, w]) => ({ n, a, b, w, y: +h((a[0] + b[0]) / 2, (a[1] + b[1]) / 2).toFixed(2) })); pl.moorings = P.MOORINGS; pl.pads = P.PADS.map(([n, x, z, r]) => ({ n, x, z, r, y: +h(x, z).toFixed(2) }));
+  pl.droneruns = TOPWAYS.map(t => ({ n: t.n, top: t.pts.slice(0, 2), foot: t.pts.slice(-4, -2) }));
   pl.boards = BOARDS; pl.topways = TOPWAYS;
   say.push(`kept ${(kept / 1609).toFixed(1)} mi of trail, lost ${(lost / 1609).toFixed(1)}; buildings ${pl.buildings.length} of ${was.b}, rocks ${out.rocks.length} of ${was.r}, trees ${out.trees.length} of ${was.t}, lifts ${pl.lifts.map(l => l.name).join(', ')}`);
   const dm = new Int16Array(N * N); for (let k = 0; k < N * N; k++) dm[k] = Math.round(H[k] * 10);

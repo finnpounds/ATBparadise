@@ -34,6 +34,7 @@ import { facesOf, lineOf } from './railbike.js';
 import { launches } from './boats.js';
 import { layCarriers } from './carriers.js';
 import { wetBoxes } from './wetlands.js';
+import { skyBoxes } from './skytown.js';
 import { cableY, HANGS } from './liftlines.js';
 
 const { height, surfaceAt } = world, GAP = 0.25;            // GAP: air left between a tree and a thing, m
@@ -164,6 +165,7 @@ export function built() {
     const a = f.a, b = f.b, y = Math.max(height(...a), height(...b));
     run('ferry', a, b, 1.9, [y, y], 3.4, 2);
   }
+  for (const [x, z, a, hw, hd, up] of skyBoxes()) stand('valve', x, z, a, hw, hd, up);
   for (const [x, z, a, hw, hd, up] of wetBoxes()) stand('wetlands', x, z, a, hw, hd, up);
   for (const c of layCarriers()) {                                            // the rafts and wires over water, the way they go (carriers.js)
     for (let s = 0; s < c.len; s += 6) { const p = c.at(s), q = c.at(s + 6); run('carrier', [p.x, p.z], [q.x, q.z], c.kind === 'steamer' ? 1.9 : 1.4, [p.y, q.y], 3.7, 0.6); }

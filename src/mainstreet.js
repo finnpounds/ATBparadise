@@ -196,8 +196,30 @@ export const HALFSTEPS = {
   'The Long Move': { pours: true, say: 'Sit as long as you like. Everybody does', stock: () => [...['doppio', 'cortado', 'choc', 'chai'].map(cup), eat('croissant'), eat('scone')] },
   'Half a Sandwich': { say: 'You get the other half tomorrow', stock: () => [eat('baguette', 'half of one'), eat('cheese'), cup('lime')].map(o => ({ ...o, price: o.price || 2 })) },
 };
+// Old Chainstay's two new towns: Grommet round its harbor, and Topcap in the sky (towns.js).
+export const EYELETS = {
+  'Stack & Reach Books': { say: 'Charts of the seven islands, and novels to go with them', stock: s => {
+    const D = DOORS.find(d => d.sign === 'Stack & Reach Books'), hid = untold(s, D.x, D.z);
+    return hid.length ? [{ name: 'Box map', note: 'Marks the five nearest boxes nobody has opened', price: MAP_PRICE, give: q => { for (const o of hid.slice(0, 5)) reveal(q, o.i); } }] : [];
+  } },
+  'The Eyelet Shoe Co.': { say: 'Seven holes a side. We counted', stock: s => cloth(s, 'The Eyelet Shoe Co.', 8, c => c.slot === 'shoes' || c.slot === 'socks') },
+  'Cork & Bar': { say: 'Grips, tape, and a jar of plugs', stock: s => [...parts('Cork & Bar', s, ['grips'], 7), ...parts('Cork & Bar', s, ['bars'], 3)] },
+  'Double Crown Espresso': { pours: true, say: 'Two shots or none', stock: () => [...['doppio', 'cortado', 'tonic'].map(cup), eat('croissant')] },
+  'Mizzen & Mast Clothing': { say: 'Warm things, in harbor colors', stock: s => cloth(s, 'Mizzen & Mast Clothing', 9, c => c.slot === 'over' || c.slot === 'top') },
+  'Preload Pastries': { pours: true, say: 'Tighten nothing until you have eaten', stock: () => [...['whoopie', 'scone', 'donut'].map(id => eat(id)), cup('dunkin')] },
+  'The Salted Hub': { pours: true, say: 'Oysters off the raft this morning', stock: () => [...['oysters', 'chowder', 'lobster'].map(id => eat(id)), cup('lime')] },
+  'Barrel Adjuster': { say: 'A quarter turn at a time', stock: s => [...parts('Barrel Adjuster', s, ['brakes', 'levers'], 6), ...parts('Barrel Adjuster', s, ['shifters', 'rearMech'], 5)] },
+  'The Taffy Pull': { say: 'The machine in the window never stops', stock: () => ['taffy', 'caramel', 'popcorn'].map(id => eat(id)) },
+  'The Slack Tide': { say: 'Two shows a day, whatever the moon says', stock: () => [eat('popcorn'), cup('lime'), cup('creamsoda')].map(o => ({ ...o, price: o.price || 2 })) },
+  'Harbor Office': { say: 'Tide tables, coffee, and who is due in', stock: () => [cup('dunkin'), eat('clif'), eat('jerky')] },
+  'Net Loft Bags': { say: 'Sewn upstairs from old sails', stock: s => parts('Net Loft Bags', s, ['seatbag', 'framebag', 'stembag'], 9, inPlace) },
+  'The Thin Air': { pours: true, say: 'Water boils early up here, so the tea is weak. The cake is not', stock: () => [cup('assam'), cup('choc'), eat('strudel'), eat('schmarrn')] },
+  'Pressure Drop': { say: 'Tires, and a pump that goes to one-sixty', stock: s => [...parts('Pressure Drop', s, ['tyres'], 8), kit(s, 'Tube', 'Ends any flat', TUBE_PRICE, 'tubes', 1)] },
+  'Cloud Cover': { say: 'Hats. It is windy', stock: s => cloth(s, 'Cloud Cover', 8, c => c.slot === 'head' || c.slot === 'eyes') },
+  'The Valve Cap': { say: 'Bells, caps and other small bright things', stock: s => [...parts('The Valve Cap', s, ['bell'], 6), ...parts('The Valve Cap', s, ['crankCaps', 'collar'], 5)] },
+};
 export const BIG_RING = { ...HOLLIS, ...COUNTRY };
-const TOWN = { wheelhouse: SHOPS, fourwinds: BIG_RING, harvard: SQUARE }[MAP_ID] ?? null;     // this island's
+const TOWN = { wheelhouse: SHOPS, fourwinds: BIG_RING, bridges: EYELETS, harvard: SQUARE }[MAP_ID] ?? null;     // this island's
 export const DOORS = [];       // { sign, x, z (where you stand), b (the building), shop }
 export function layMainStreet() {
   DOORS.length = 0;

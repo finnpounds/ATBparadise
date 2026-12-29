@@ -487,6 +487,8 @@ export const GOLF_NEAR = PLACES.golfNear || null;      // where a map wants its 
 export const REPAIRS = PLACES.repairs || null;       // things the story has you put right (Starling Island), where each stands: { shed, stand, lamps, signs, planks, phone, signal }, each { x, z, yaw, at: [x, z] (where you stand to do it) }
 export const INN_NEAR = PLACES.innNear || null;      // where the town's inn is looked for (motels.js), if not round the shops
 export const HARBOUR = PLACES.harbour || null;       // what is tied up and stands about there (harbourMesh.js)
+// A town in the sky (skytown.js), and what a map says of its airfields: strips { n, a, b, w: half its width, y }, where seaplanes tie up, pads, and the roads a drone takes you back up.
+export const SKY = PLACES.sky ?? null, RUNWAYS = PLACES.runways ?? [], TIEUPS = PLACES.moorings ?? [], PADS = PLACES.pads ?? [], DRONE_RUNS = PLACES.droneruns;
 export const QUAYS = PLACES.quays || [], QUAY_Y = PLACES.quayY;   // harbour walls, [x0, z0, x1, z1] along their tops, and how high those are: a kerb and a rail nothing rides off (main.js draws them)
 export const FERRIES = PLACES.ferries || [];         // boats: { name, a: [x, z], b: [x, z], to, back }, taken either way from a dock
 export const REACH = 16;                                // metres from a workshop at which it can be used

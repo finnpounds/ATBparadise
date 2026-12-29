@@ -212,6 +212,7 @@ import { carsAt, step as stepped } from './liftlooks.js';
 import * as busLine from './bus.js';
 import { CARRIERS, carrierAt } from './carriers.js';
 import { layWetlands } from './wetlands.js';
+import { laySky, nearSky, float } from './skytown.js';
 import * as dogTrials from './sheepdog.js';
 import { fitLifts, inTheWay } from './liftlines.js';
 import { createSkiing } from './skiing.js';
@@ -990,6 +991,7 @@ function* tileSteps(tx, tz, cell) {
     const slick = groundAt(pos.getX(i), pos.getZ(i), pos.getY(i))[0]?.slick;   // (sandstone shows its beds on a cliff too)
     sum.fromArray(colors, i * 4).lerp(slick ? bioGround.setHex(0x9c5f48) : own ? bioGround.setHex(own.hex) : LEDGE, Math.min(slick ? 0.45 : 1, (steep - bare) * 6)).toArray(colors, i * 4);
   }
+  if (nearSky(tx, tz, tx + TILE, tz + TILE)) geo.setIndex(float(geo.index.array, pos.array));   // Topcap hangs in the air
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 4));
   const tile = new THREE.Mesh(geo, groundMat);
   tile.receiveShadow = true;
@@ -1119,6 +1121,7 @@ function* nearSteps(tx, tz) {
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 4));
   layers.onto(geo);
   plainer(geo, coarseIndex(n));   // for a pond's reflection
+  if (nearSky(tx, tz, tx + TILE, tz + TILE)) geo.setIndex(float(geo.index.array, pos.array));
   const tile = new THREE.Mesh(geo, nearGround);
   tile.receiveShadow = true;
   tile.layers.enable(MIRROR);   // seen in a pond's reflection (looks.js); its plants are not
@@ -1541,7 +1544,7 @@ if (houses) { scene.add(houses.group); window.houses = houses; }
   // A town at a time, so that one out of sight costs nothing: most maps have just the one, the whole of the map; The Big Ring has eight (towns.js).
   const mirrored = m => { m.traverse(o => o.layers.enable(MIRROR)); scene.add(m); };
   for (const t of TOWNS.length ? TOWNS : [null]) {
-    const here = t ? { ...world, BUILDINGS: t.buildings, LAMPS: t.street.lamps, HARBOUR: t.street, ...(t !== TOWNS[0] && { STORE: null, POST: null }) } : world;
+    const here = t ? { ...world, BUILDINGS: t.buildings, LAMPS: t.street.lamps, HARBOUR: t.street, QUAYS: t.street.sea == null ? [] : world.QUAYS, ...(t !== TOWNS[0] && { STORE: null, POST: null }) } : world;
     if (here.BUILDINGS.some(b => b.front)) { const town = buildTown({ ...here, height: bareAt, whole: dressedAs?.whole }); townLights.push(town); mirrored(town.mesh); }
     if (t) { const street = buildStreet({ STREET: t.street, height: bareAt }); townLights.push(street); mirrored(street.mesh); }
     if (t || world.QUAYS.length) { const h = buildHarbour(here); harbour.push(h); mirrored(h.mesh); }     // a harbour with a quay, and what stands about a square (harbourMesh.js)
@@ -1564,6 +1567,8 @@ if (world.PARKS) {
 if (world.BOARDWALKS.length) { const B = (await import('./boardwalkMesh.js')).buildBoards({ world }); B.group.traverse(o => { if (o.isMesh) o.layers.enable(MIRROR); }); scene.add(B.group); seasonals.push(B.dress); B.dress(look); }
 // The drowned village, the beavers' dams, the cabin in the swamp (wetlands.js).
 const wetlands = !layWetlands() ? null : (await import('./wetlandsMesh.js')).buildWetlands({ world });
+const skytown = !laySky() ? null : (await import('./skytownMesh.js')).buildSkytown({ water: skyThings.water });   // Topcap's rock, its storm, gates and valve
+if (skytown) scene.add(skytown.group);
 if (wetlands) { wetlands.group.traverse(o => { if (o.isMesh) o.layers.enable(MIRROR); }); scene.add(wetlands.group); seasonals.push(wetlands.dress); wetlands.dress(look); }
 // The roads round Topmount (toproads.js).
 if (TOP.ways.length) {
@@ -1799,7 +1804,7 @@ function buildLocal(px, pz) {
     if (g) g.visible = far < reach + 40 && !g.userData.away;
     return far;
   };
-  if (TOWNS.length) {                                     // Matt at his sewing table, outside his shop (bespoke.js)
+  if (TOWNS.length && MAP_ID === 'fourwinds') {           // Matt at his sewing table, outside his shop (bespoke.js)
     const far = show('matt', MATT.x, MATT.z, 160, () => { const g = person(MATT.who); g.userData.who = { me: g, name: MATT.name, x: MATT.x, z: MATT.z, facing: MATT.facing }; return g; });
     if (far < 160 && localMade.has('matt')) standing(localMade.get('matt').userData.who, px, pz);
     const off = ([x, z]) => [MATT.x - x, MATT.z - z];      // the drawing looks down its own +z, turned about to face the street
@@ -2851,6 +2856,7 @@ const moveChairs = now => {
   if (dead) dead.hang(hobbies.lamps(state), nightNow);
   machineThings.frame(Math.min(0.1, (now - movedAt) / 1000), camera.position, nightNow, state.wind ? blowing(state.wind) : undefined);
   wetlands?.frame(now, nightNow);
+  skytown?.frame(now, true);
   carriers?.idle(Math.min(0.1, (now - movedAt) / 1000));
   movedAt = now;
   for (const l of lifts) moveLift(l, now);
@@ -4346,7 +4352,7 @@ function riderEvents(list) {
     if (meetups.event(e)) continue;
     if (e.kind.startsWith('group')) groupEvent(e);
     if (e.kind === 'say') e.r.waveAt = performance.now();
-    if (e.kind === 'say') toast(`${e.r.name}: “${(Math.random() < 0.3 && remarkOn(state, Math.random() * 9, look.snow > 0.3)) || (TOWNS.length && Math.random() < 0.08 && GOSSIP[Math.floor(Math.random() * GOSSIP.length)]) || e.text}”`, 3);   // now and then it's your clothes they notice
+    if (e.kind === 'say') toast(`${e.r.name}: “${(Math.random() < 0.3 && remarkOn(state, Math.random() * 9, look.snow > 0.3)) || (MAP_ID === 'fourwinds' && Math.random() < 0.08 && GOSSIP[Math.floor(Math.random() * GOSSIP.length)]) || e.text}”`, 3);   // now and then it's your clothes they notice
     if (e.kind === 'calls') speak(e.r.name, 'Broken down by the trail', `“${e.text}” Stop by them and press ${padSeen ? 'd-pad ◀ ▶' : 'Enter'}.`, 9);
     if (e.kind === 'gone') toast(`${e.r.name} got it going and rode off.`);
     questRiderEvent(e);
