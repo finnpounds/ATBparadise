@@ -22,6 +22,9 @@ export const rollOn = g => Math.max(0, (g.gx ?? 0) * Math.sin(g.heading) + (g.gz
 export const PARA = { slow: 6.5, trim: 10.2, fast: 14, sink: 1.05, best: 9, k: 0.05, bank: 0.68, clear: 0, roll: 3, flare: 0.85, dive: 28, steep: 1.05, zoom: 1.05, pull: 3.2, quick: 4, grip: 0.5, float: 0.5 };
 // How fast the air is going up at a place: the wind's push up (or down) the slope under it, fading out by 90 m over the
 // ground. A hill facing a 5 m/s wind at 20% gives 1 m/s: enough to hold a slow glider up along it.
+// The parachute you jump out of a plane with (planes.js; Finn, 2026-12-29: "jumping out of plane to parachute"): comes down more than along, turns quickly, and pulled back near the ground it
+// sets you down softly. Opened as the hang glider is (freefall.js), so it hangs as far under you as that does (clear). Guesses, all of it.
+export const CHUTE = { slow: 5.5, trim: 9.5, fast: 14, sink: 2.7, best: 8.5, k: 0.05, bank: 0.85, clear: 0.9, roll: 3.4, flare: 2.2, dive: 20, steep: 0.95, zoom: 0.4, pull: 3, quick: 2, grip: 0.3 };
 export function ridgeLift(wind, x, z, y, height) {
   const h = height(x, z), agl = y - h;
   if (agl > 90 || (!wind[0] && !wind[1])) return 0;

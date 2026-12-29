@@ -61,6 +61,7 @@ This file is loaded into every session, so it holds only what every change needs
 | [trails](docs/trails.md) | Benching, width and corners, bike parks, pump tracks, flow zones, sprints, trail work, bridges, platforms, trees near buildings. |
 | [lifts](docs/lifts.md) | Chairlifts, gondolas, T-bars. |
 | [flying](docs/flying.md) | Hang glider, helicopter, paraglider. |
+| [planes](docs/planes.md) | Seaplanes, planes, parachute jumps. |
 | [skiing](docs/skiing.md) | Skis in winter: how they ride, the runs beside the lifts, lifts on skis, sliding the game's rails, `?ski`. |
 | [ski-town](docs/ski-town.md) | Last Chair, the ski town on Wrenchberg. |
 | [modern](docs/modern.md) | Concrete, glass, turf. |

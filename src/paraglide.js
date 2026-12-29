@@ -27,7 +27,8 @@ function goOver(T, heading, bank, body, sail) {
 }
 
 // The canopy: an arched, tapering aerofoil in cells of colour, nose along +z, hung LINES over the origin (the shoulders).
-function wingMesh() {
+// tints: tip, the band inside it, the body, a thin stripe, the middle (planes.js has a parachute of it in colours of its own).
+export function wingMesh(tints = [0xf4efe0, 0x1f4e5f, 0xf08a24, 0xf4efe0, 0xe4572e]) {
   const N = 30, FOIL = [[0.36, 0], [0.3, 0.1], [0.12, 0.16], [-0.2, 0.12], [-0.64, 0], [-0.2, -0.015], [0.2, -0.03]];   // [along the chord, thickness], round from the nose
   const pos = [], col = [], c = new THREE.Color(), at = (t, [z, h]) => {
     const a = t * WIDE, chord = CHORD * Math.sqrt(1 - 0.75 * t * t), r = ARC + h * chord;
@@ -35,7 +36,7 @@ function wingMesh() {
   };
   for (let i = 0; i < N; i++) {
     const t0 = i / N * 2 - 1, t1 = (i + 1) / N * 2 - 1, m = Math.abs(t0 + t1) / 2;
-    c.setHex(m > 0.86 ? 0xf4efe0 : m > 0.76 ? 0x1f4e5f : m > 0.42 ? 0xf08a24 : m > 0.33 ? 0xf4efe0 : 0xe4572e);
+    c.setHex(tints[m > 0.86 ? 0 : m > 0.76 ? 1 : m > 0.42 ? 2 : m > 0.33 ? 3 : 4]);
     if (i % 2) c.multiplyScalar(0.94);                                     // every other cell a shade darker, so they read
     for (let k = 0; k < FOIL.length; k++) {
       const p = FOIL[k], q = FOIL[(k + 1) % FOIL.length], A = at(t0, p), B = at(t1, p), C = at(t1, q), D = at(t0, q);
