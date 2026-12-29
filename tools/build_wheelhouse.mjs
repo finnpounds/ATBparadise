@@ -1273,7 +1273,9 @@ const HOLD = [];
   const NEAR = 9, row = new Uint8Array(N * N), by = new Uint8Array(N * N);
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (fresh[j * N + i]) for (let a = Math.max(0, i - NEAR); a <= Math.min(N - 1, i + NEAR); a++) row[j * N + a] = 1;
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (row[j * N + i]) for (let b = Math.max(0, j - NEAR); b <= Math.min(N - 1, j + NEAR); b++) by[b * N + i] = 1;
-  for (let k = 0; k < N * N; k++) if (!by[k]) HOLD.push(k);
+  // Last Chair's ground, where the thaw's water stands level to the inch (src/year/thaw.js): as it was, whatever is new beside it
+  const THAW = (x, z) => x >= 0 && x <= 116 && z >= -474 && z <= -392;
+  for (let k = 0; k < N * N; k++) if (!by[k] || THAW(X(k % N), X((k / N) | 0))) HOLD.push(k);
 }
 const DECK_UP = 0.5,                                      // how far boards over open water stand over it
   PADS = NEW_LIFTS.flatMap(l => [l.from, l.to]).map(([x, z]) => {
@@ -1868,6 +1870,7 @@ for (const st of STREAMS) {
 }
 const places = {
   town: T,
+  mown: [[62, -406, 9], [74, -406, 10], [86, -409, 13], [98, -412, 13], [103, -426, 11], [98, -440, 9]],      // Last Chair, where the road and the junction ran: the thaw's still water lies there
   townFlat: 48,
   snug: 0.85,
   buildings: BUILDINGS,
