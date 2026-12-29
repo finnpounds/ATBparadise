@@ -128,7 +128,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/grindspots.js` | Where there is something to grind: bridge and quay hand rails and stone walls already there, and the rails, logs and ledges laid beside the trails (`layGrinds`, last of the lay calls). No rendering. |
 | `src/grindMesh.js` | Looks only: those rails, logs and ledges, one mesh each, and the sparks off steel. |
 | `src/ragdoll.js` | Ragdoll crashes (a setting, on by default): the thrown rider as points on sticks, the bike as five rigid points, tumbling on the ground and off trees. No rendering; bikeMesh.js draws it, main.js runs it. |
-| `src/tumble.js` | Falling, for the small tree called You: every number, bouncing off a tree, taking a fall back. No rendering. (`falls.js` is waterfalls.) |
+| `src/tumble.js` | Falling, for the small tree called You: every number, bouncing off a tree, catching yourself. No rendering. (`falls.js` is waterfalls.) |
 | `src/switches.js` | Which of the small trees' abilities are on: chosen one by one in Explore, on unless switched off in Story mode. No rendering. |
 | `src/yours.js` | What is really yours: in Story mode only what you were given, bought or found, not the starter of each thing a new save holds. No rendering. |
 | `src/slingline.js` | The slingshot's line you hang on in the air: what it can catch, how it pulls. No rendering. |

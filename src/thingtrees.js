@@ -121,7 +121,7 @@ const WING = { id: 'wing', name: 'Paraglider', icon: '🪂', color: '#d9a02e', m
   { id: 'fly', name: 'First flight', say: 'Fly the paraglider and land', needs: [], got: s => [air(s, 'para'), 1] },
   { id: 'far', name: 'A quarter mile', say: 'Fly a quarter mile', needs: ['fly'], got: s => [air(s, 'paraFar') >= 402 ? 1 : 0, 1] },
   { id: 'five', name: 'Five flights', say: 'Fly it five times', needs: ['fly'], got: s => [air(s, 'para'), 5] },
-  { id: 'wind', name: 'Whistle up wind', say: 'Light the two under it', needs: ['far', 'five'], got: () => [1, 1], flick: 1, gives: 'Whistle in the air, and warm air lifts you, wherever you are', how: (p, t) => `${p ? 'R2' : t ? 'Use' : 'F or a click'} while you fly` },
+  { id: 'wind', name: 'Whistle up a thermal', say: 'Light the two under it', needs: ['far', 'five'], got: () => [1, 1], flick: 1, gives: 'Whistle in the air, and warm air lifts you, wherever you are', how: (p, t) => `${p ? 'R2' : t ? 'Use' : 'F or a click'} while you fly` },
   { id: 'mile', name: 'A mile', say: 'Fly a mile from where you took off', needs: ['wind'], got: s => [Math.floor(air(s, 'paraFar') / MILE * 100) / 100, 1], unit: 'mile' },
   { id: 'roll', name: 'Over the top', say: 'Fly a loop or a barrel roll', needs: ['wind'], got: s => [did(s, 'wingloop', 'barrelroll'), 1] },
   { id: 'long', name: 'Four minutes up', say: 'Stay up for four minutes', needs: ['wind'], got: s => [Math.floor(air(s, 'long') / 6) / 10, 4], unit: 'minutes' },
@@ -147,7 +147,7 @@ const YOU = { id: 'you', name: 'You', icon: '🤸', color: '#d8567f', magic: 'ba
   { id: 'bones', name: 'Rubber bones', say: 'Come down from 12 ft or more five times, on anything', needs: ['knee'], got: s => [took(s, 'drops'), 5], flick: 1, gives: 'No fall damage: nothing you land wrong throws you off. Land it right and you keep all your speed', how: () => 'Bike, board and skis' },
   { id: 'bounce', name: 'Bounce off', say: 'Ride into five trees, rocks or walls', needs: ['up'], got: s => [took(s, 'hits'), 5], flick: 1, gives: 'Trees, rocks and walls send you off to the side, with your speed', how: () => 'Lean the way you want to go' },
   { id: 'run', name: 'Hit the ground running', say: 'Come down from 12 ft or more fifteen times', needs: ['bones'], got: s => [took(s, 'drops'), 15], flick: 1, gives: 'Press as you land, and the drop turns into speed', how: (p, t) => p ? '□ on the bike, ✕ on the board, L1 on foot and on a horse' : t ? 'Pump, Push or Run' : 'Shift, or Space on the board' },
-  { id: 'back', name: 'Take it back', say: 'Light the two under it', needs: ['bounce', 'run'], skips: 1, got: () => [1, 1], flick: 1, gives: 'As you fall, time runs back, and you ride on from where you let go', how: (p, t) => `Hold ${p ? '△' : t ? 'Act' : 'Enter'} as you go down. Bike and board` } ] };
+  { id: 'back', name: 'Catch yourself', say: 'Light the two under it', needs: ['bounce', 'run'], got: () => [1, 1], flick: 1, gives: 'As you go down it’s under you again, and you never lost a bit of speed', how: (p, t) => `Hold ${p ? '△' : t ? 'Act' : 'Enter'} as you go down: you hang there light till you let go. Bike and board` } ] };
 
 export const TREES = [BIKE, BOARD, SKI, HORSE, KEN, DISC, ROD, WING, SLING, YOU];
 export const treeOf = id => TREES.find(t => t.id === id);
@@ -183,13 +183,17 @@ export const unlocked = (state, id, skill) => { const t = treeOf(id); return !!t
 let held = false;
 const letGo = [];
 export function uses(state, id, skill) {
-  if (held === true || !unlocked(state, id, skill)) return false;
+  if (held === true || across || !unlocked(state, id, skill)) return false;
   return !(held === 'skips' && skillOf(treeOf(id), skill).skips) && isOnKey(state, `${id}.${skill}`);
 }
 // A scene, a puddle or a timed race has the world: hold(true), and what is drawn is put away (onHold). hold('skips'): only what skips distance
 // or time is off. hold(false) lets go. Never saved.
 export function hold(on = true) { held = on; if (on === true) for (const f of letGo) f(); }
 export const holding = () => held;
+// Story mode, the other side of a puddle, also where you are free to go about in it: your trees are on this side of the water (Finn, 2026-12-29, of the plot audit), so nothing off one works there, whoever lets go of what. What only the riding is
+// (a manual, a barspin, a flip held from the lip) you can still do.
+let across = false; export function cross(on) { across = on; if (on) for (const f of letGo) f(); }
+export const isAcross = () => across;
 export const onHold = f => { letGo.push(f); };
 export const isOn = (state, id, skill) => isOnKey(state, `${id}.${skill}`);
 // Switched on, one that works through another (`with`) brings that one on too.

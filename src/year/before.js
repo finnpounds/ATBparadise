@@ -39,7 +39,7 @@ export function steps(D) {
   }
 
   // ---- The evening. One thing to do in it, and no hurry. ----
-  const roam = function* (run, hour, jobs) { island(D, { jobs, list: () => W.list, shop: W.shop, book: W.shelf, bridge: false }); yield* D.free(function* () { state.weather.wet = 0.6; D.sky('clear', { wind: 2 }); yield* run(along(D)); }, { hour, month: OCT }); };
+  const roam = function* (run, hour, jobs) { island(D, { jobs, list: () => W.list, shop: W.shop, book: W.shelf, bridge: false }); yield* D.free(function* () { state.weather.wet = 0.6; D.sky('clear', { wind: 2 }); yield* run(along(D)); }, { hour, month: OCT, puddle: true }); };
   // Until where you are asked to be is taken; the lake is there meanwhile, any number of times.
   const until = function* (R, hour, at, words, r) {
     let hit = false, sit = false; const off = at && D.offer(at, words, () => { hit = true; }, r); D.offer(L, W.lake.take, () => { sit = true; }, 9);
