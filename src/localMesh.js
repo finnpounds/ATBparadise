@@ -121,7 +121,7 @@ export function curioMesh(kind) {
 // The board: a sheet of plywood on two posts under a little roof, the parts in two rows, each with its name under it, and the
 // collection's name along the top. Small parts are shown up to three times life size, so a bell reads from the trail.
 // A handlebar as it is, its real bends and loops (partModel's is a stand-in the size of a stump).
-function barMesh(part) {
+export function barMesh(part) {
   const g = new THREE.Group(), { line, cut = 0.035, extra = [] } = barShape(part), metal = flat(part.color ?? 0xc3c7cc), V = s => p => new THREE.Vector3(s * p[0], p[1], p[2]);
   metal.flatShading = false;
   for (const s of [-1, 1]) for (const l of [line, ...extra])

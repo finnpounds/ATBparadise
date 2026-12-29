@@ -14,7 +14,7 @@ import { buildFor } from '../completes.js';
 import { ask } from '../drawbridges.js';       // the harbor's, stuck half up
 import { buildBike } from '../bikeMesh.js';
 import { water, SOMEBODY, BIKE } from '../water/kit.js';
-import { people, yours as island, tonight, note, PEOPLE, COAT, OCT, HAND } from './kit.js';
+import { people, yours as island, tonight, note, snug, PEOPLE, COAT, OCT, HAND } from './kit.js';
 import { music } from '../music.js';
 import { label } from '../pad.js';
 import { turnedAway } from './tools.js';
@@ -121,7 +121,7 @@ export function steps(D) {
       for (;;) { const dt = yield, pull = D.drag.x, x = clamp(input.stick.x + input.look.x + pull, -1, 1); D.drag.x = 0; off = clamp(off + clamp(input.stick.x + input.look.x, -1, 1) * (Math.abs(off) < 0.2 ? 0.55 : 1.1) * dt + pull * 0.006, -1.2, 1.2); const near = Math.abs(off) < 0.075; if (near && Math.abs(x) < 0.25) off *= Math.exp(-dt * 9); if (near && !near0) { sound.tock(0.7); input.rumble(0.3, 0.5, 60); } near0 = near; still = near && Math.abs(x) < 0.25 ? still + dt : 0; turn(off);
         kid.updateMatrixWorld(true); [arm, left].forEach((h, i) => { const p = u.steer.localToWorld(ends[i].clone().applyAxisAngle(axis, off)); h.grip(p, E.p(i ? -0.45 : 0.45, -0.55, 0.0), V(i ? 1 : -1, 0, 0).applyAxisAngle(V(0, 1, 0), off), 0.016, 0.7); }); if (still > 0.45) break; }
       off = 0; turn(0); S.hint(); left.hide(); arm.hide(); }
-    got.visible = true; got.rotation.y = 0; c0 = 0; yield* S.hold('Hold to tighten it', 1.1, k => { got.rotation.y = -1.9 * k; got.updateMatrixWorld(); grip(); click(k); }); sound.tone({ type: 'sine', freq: 784, len: 0.9, vol: 0.05 }); arm.hide(); got.visible = false;
+    got.visible = true; got.rotation.y = 0; c0 = 0; yield* snug(D, 'Hold to tighten it, and let go in the green', 1.5, k => { got.rotation.y = -1.9 * k; got.updateMatrixWorld(); grip(); click(k); }, () => S.say(PIM.tight, 1.6)); sound.tone({ type: 'sine', freq: 784, len: 0.9, vol: 0.05 }); arm.hide(); got.visible = false;
     // Pim has been behind the crate the whole time.
     { const w = q.at(-2.6, 0.2), pim = folk('Pim', w.x, w.z, PI / 2), cast = { Pim: pim }; pim.high = 0.72; S.par(K.turn(E, face(pim), 0.7, 54)); S.par(pim.walk(q.at(-1.05, 0.3).x, q.at(-1.05, 0.3).z, 1.7)); yield* S.wait(0.8); yield* talk(E, cast, PIM.done); yield* S.fade(1, 0.35); pim.leave(); }
     // It does.

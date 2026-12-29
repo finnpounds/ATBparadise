@@ -49,8 +49,8 @@ export const cap = s => !story(s) ? MADE : MAP_ID === 'tutorial' || !(s.chapter 
   : MAP_ID === 'wheelhouse' ? (s.chapter >= 3 || s.loot?.blue ? BLUE : WHITE) : s.chapter >= 3 ? MADE : s.loot?.blue ? BLUE : WHITE;
 
 // Frames with one dealer: loose or as a whole bike, that maker's are sold nowhere else in a story game.
-const DEALERS = { 'Wrenchberg Cycles': { brand: 'Rivendell', open: s => s.chapter >= 3 || !!s.work?.done.includes('gondola'), shut: 'The Rivendell frames are in a crate at the far side of the lake. They come over when the Lake Gondola does.' },
-  'Redrock Trading Post': { brand: 'Crust', open: s => cap(s) >= BLUE, shut: 'Crust frames, when the truck next gets through.' } };
+const DEALERS = { 'Wrenchberg Cycles': { brand: 'Rivendell', open: s => s.chapter >= 3 || !!s.work?.done.includes('gondola'), shut: 'The Thistledown frames are in a crate at the far side of the lake. They come over when the Lake Gondola does.' },
+  'Redrock Trading Post': { brand: 'Crust', open: s => cap(s) >= BLUE, shut: 'Burnt Toast frames, when the truck next gets through.' } };
 const ONE_DEALER = Object.values(DEALERS).map(d => d.brand);
 export const dealer = (s, shop) => story(s) ? DEALERS[WORKSHOPS[shop]?.name] ?? null : null;
 const sold = (s, shop, p) => !ONE_DEALER.includes(madeBy(p)) || dealer(s, shop)?.brand === madeBy(p) && dealer(s, shop).open(s);
@@ -58,10 +58,10 @@ const sold = (s, shop, p) => !ONE_DEALER.includes(madeBy(p)) || dealer(s, shop)?
 // Some of the Big Ring's sheds keep to one country's things in a story game: what they lay out, what of it is theirs, and what they say.
 const JAPAN = ['Nitto', 'MKS', 'Panaracer', 'SimWorks', 'Sugino', 'SunTour', 'Tange', 'Crane', 'Dia-Compe', 'IRC', 'Fairweather', 'Tioga', 'Araya', 'Miyata', 'Bridgestone', 'Izumi', 'Yokozuna'];
 const LEAN = {
-  'Momiji Corners Store': { tabs: [['bars', 'stem'], ['tyres', 'rims'], ['pedals'], ['cargo'], ['cranks', 'headset', 'bell']], fits: p => JAPAN.includes(madeBy(p)), blurb: 'Japanese parts: Nitto, MKS, Panaracer, SimWorks' },
+  'Momiji Corners Store': { tabs: [['bars', 'stem'], ['tyres', 'rims'], ['pedals'], ['cargo'], ['cranks', 'headset', 'bell']], fits: p => JAPAN.includes(madeBy(p)), blurb: 'Japanese parts: Tsuru, Fumi, Kuma, Red Ferrule' },
   'Kasumi Tea House': { tabs: [['bars', 'stem'], ['pedals'], ['tyres']], fits: p => JAPAN.includes(madeBy(p)), blurb: 'Japanese parts, put by for years' },
   'Alm Bike Station': { tabs: [['tyres'], ['brakes', 'rotors', 'levers'], ['cassette', 'rearMech', 'cranks'], ['pedals']], fits: p => (p.year ?? 0) >= 2005 && p.type !== 'drop', blurb: 'what you need to get up a mountain, and to stop coming down' },
-  'Redrock Trading Post': { tabs: [['tyres'], ['rims'], ['pedals', 'brakes']], fits: (p, slot) => slot === 'tyres' ? Object.values(p.fit).some(f => f[1] >= 54) : slot !== 'rims' || p.inner >= 25, blurb: 'Crust frames, big tyres and wide rims' },
+  'Redrock Trading Post': { tabs: [['tyres'], ['rims'], ['pedals', 'brakes']], fits: (p, slot) => slot === 'tyres' ? Object.values(p.fit).some(f => f[1] >= 54) : slot !== 'rims' || p.inner >= 25, blurb: 'Burnt Toast frames, big tyres and wide rims' },
 };
 export const lean = (s, shop) => story(s) ? LEAN[WORKSHOPS[shop].name] ?? null : null;
 

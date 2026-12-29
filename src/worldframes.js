@@ -1,5 +1,5 @@
 // Frames of the world's own (Finn, 2026-12-28: "a world of frames. Keeping inspiration from real life, but being imaginative"; and on the first try, "take inspiration from crust, stridsland, rune,
-// rivendell ... the gimmicky ones are bad"). Only with the made-up makers on (makers.js BRANDS): catalogue.js adds them after its own. What was decided, and how to add one: docs/world-frames.md.
+// rivendell ... the gimmicky ones are bad"). Catalogue.js adds them after its own. What was decided, and how to add one: docs/world-frames.md.
 //
 // Each has one good line and the stance to carry it. Its numbers are set beside real frames of its sort; its shape (`look`: partMesh.js frameLook, moretubes.js) is looks only, except `kg`, and
 // `spring`, how much more or less than its tubing alone it gives (tune.js flex). Both are guesses.
@@ -131,10 +131,10 @@ export const WORLD_FRAMES = [
 ];
 // Tires to go with them (Finn, 2026-12-28: "Just need like some bigger tire options"), all with tan walls, in the sizes nobody else here makes: a smooth one, a file tread, a low knob and
 // a balloon. Tread and wear are guesses.
-const tire = (id, by, name, year, knob, fit) => ({ id: `world-${id}`, by, name, year, grade: 2, late: true, knob, wall: 'tan', ...(year > 2000 ? { tubeless: true } : {}), fit });
+const tire = (id, by, name, year, knob, fit, says) => ({ id: `world-${id}`, by, name, year, says, grade: 2, late: true, knob, wall: 'tan', ...(year > 2000 ? { tubeless: true } : {}), fit });
 export const WORLD_TYRES = [
-  tire('first-furrow', 'kuma', 'First Furrow', 1983, 0.5, { '26': ['26 × 2.8', 70], '650b': ['27.5 × 2.8', 70] }),
-  tire('pie-town', 'oxcart', 'Pie Town', 2021, 0.6, { '26': ['26 × 2.6', 66], '650b': ['27.5 × 2.6', 66], '700c': ['29 × 2.6', 66] }),
-  tire('sunday-best', 'supernormale', 'Sunday Best', 2019, 0.35, { '26': ['26 × 2.4', 61], '650b': ['27.5 × 2.4', 61], '700c': ['29 × 2.4', 61] }),
-  tire('long-grass', 'belleroute', 'Long Grass', 2015, 0.05, { '26': ['26 × 2.3', 58], '650b': ['650b × 55', 55], '700c': ['700c × 50', 50] }),
+  tire('first-furrow', 'kuma', 'First Furrow', 1983, 0.5, { '26': ['26 × 2.8', 70], '650b': ['27.5 × 2.8', 70] }, 'Knobs like a tractor, spaced to shed the field.'),
+  tire('pie-town', 'oxcart', 'Pie Town', 2021, 0.6, { '26': ['26 × 2.6', 66], '650b': ['27.5 × 2.6', 66], '700c': ['29 × 2.6', 66] }, 'Fast in the middle, and it holds on at the edges.'),
+  tire('sunday-best', 'supernormale', 'Sunday Best', 2019, 0.35, { '26': ['26 × 2.4', 61], '650b': ['27.5 × 2.4', 61], '700c': ['29 × 2.4', 61] }, 'Big, soft and in no hurry.'),
+  tire('long-grass', 'belleroute', 'Long Grass', 2015, 0.05, { '26': ['26 × 2.3', 58], '650b': ['650b × 55', 55], '700c': ['700c × 50', 50] }, 'Almost smooth. You hear the grass, not the tire.'),
 ];

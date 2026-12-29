@@ -13,7 +13,7 @@
 import { MAP_ID } from './maps.js';
 import { BEERS, SMOKES, SNACKS, HOUSE_BEER, HOUSE_SMOKE, STRAINS, JOINT_G, SPLIFF_G, kinds, takeOne, addBeer, addSmoke, addTo, pantry, addWeed } from './snacks.js';
 import { PRIDE } from './localbook.js';
-import { LIKES, note, remembers } from './likes.js';
+import { LIKES, note, remembers, onlyFrom } from './likes.js';
 import * as US from './units.js';
 
 // What each likes, turns down and says about it is in likes.js, laid over these (2026-12-28). weed: they smoke it;
@@ -23,7 +23,7 @@ import * as US from './units.js';
 const NAMED = {
   kai: { from: 'Somerville', into: 'racing, intervals and every segment on the map', weed: false, coffee: true, carry: ['snack'], shoot: 0.7,
     friend: ["Don't tell anyone, but I took a rest day last week. Felt amazing.", 'I time myself to the café. Every time. It is a sickness.', 'You climb better than you think. Stop sitting down so much.'],
-    keep: ['pedals', 'time-atac'], about: 'Rides the XTR race bike flat out everywhere and is weirdly nice about it.' },
+    keep: ['pedals', 'time-atac'], about: 'Rides the Summit race bike flat out everywhere and is weirdly nice about it.' },
   june: { from: 'Hartwell, born and raised', into: 'the café, the geese and her basket', weed: false, coffee: true, carry: ['beer', 'snack'], shoot: 0.3,
     friend: ['I put a whoopie pie in the basket every ride. For emergencies.', 'My granddaughter says I should get a new bike. I said this one has a basket.', 'The geese bit the mailman. I was so proud.'],
     keep: ['bell', 'crane-karen'], about: 'Rides to the café and back on a basket bike and knows everyone.' },
@@ -37,8 +37,8 @@ const NAMED = {
     friend: ['I cased the big table five times before I cleared it. Worth it.', 'Ride the flow lap with me sometime. I will not wait. Kidding.', 'Endo Kush. Named after me, basically.'],
     keep: ['grips', 'odi-ruffian-blue'], about: 'Rides a modern 1×12 ripper and hits everything in the park.' },
   bea: { from: 'Kingdom Trails country', into: 'kendama, blueberries and the same bike since high school', weed: true, carry: ['smoke', 'weed', 'snack'], strain: 25, shoot: 0.55,
-    friend: ["I'll teach you the lunar. It's all wrist.", "Don't tell anyone, but the best blueberries are up by the second summit.", 'This Karakoram has seen things. Mostly me crashing it.'],
-    keep: ['pedals', 'suntour-xc-ii'], about: "Has ridden the same '92 Karakoram since high school; kendama is her whole personality." },
+    friend: ["I'll teach you the lunar. It's all wrist.", "Don't tell anyone, but the best blueberries are up by the second summit.", 'This Cordillera has seen things. Mostly me crashing it.'],
+    keep: ['pedals', 'suntour-xc-ii'], about: "Has ridden the same '92 Cordillera since high school; kendama is her whole personality." },
   sam: { from: 'Lowell', into: 'monstercross, gravel and frames found in the woods', weed: false, carry: ['beer', 'snack'], shoot: 0.65,
     friend: ['I keep a list of every frame I find. Forty-one. Mostly rust.', 'Drop bars off-road is a lifestyle, not a choice.', "That gravel climb out of town? I've got it down to a slow crawl now."],
     keep: ['collar', 'salsa-flip-lock'], about: 'Rides a disc monstercross everywhere and finds frames in the woods.' },
@@ -98,6 +98,7 @@ export function keen(P, t) {
   if (t.what === 'snack') return t.id === P.never ? 0 : t.id === P.snack ? 2 : 1;
   if (t.what === 'weed') return P.weed ? 2 : 0;
   const K = SMOKES[t.id];
+  if (P.only && !K?.weed && t.id !== P.smoke) return 0;                                         // the one kind, from the one island
   if (K?.weed) return P.weed ? ((K.base ?? t.id) === 'joint' || (K.base ?? t.id) === 'spliff' && P.smoke ? 2 : 1) : 0;
   return !P.smoke ? 0 : t.id === P.smoke ? 2 : 1;
 }
@@ -122,7 +123,7 @@ const give = (state, t) => {
   else addTo(state, 'snack', t.id, t.n);
 };
 
-const declines = (P, t) => (t.what === 'snack' ? P.nope : P.no) ?? 'No thanks.', pleased = (P, t) => (t.what === 'snack' ? P.yes : P.cheers) ?? 'Cheers!';
+const declines = (P, t) => (t.what === 'snack' ? P.nope : P.only && t.what === 'smoke' && !SMOKES[t.id]?.weed ? onlyFrom(P) : P.no) ?? 'No thanks.', pleased = (P, t) => (t.what === 'snack' ? P.yes : P.cheers) ?? 'Cheers!';
 // The same for somebody who isn't a rider, a local or one who walks the island (key: likes.js). Returns { ok, line, k }.
 const TAKES_IT = ['Oh! Thank you.', 'For me? Well, all right.', 'That’s kind of you.', 'I won’t say no.', 'You didn’t have to. I’m glad you did.'];
 export function treat(state, key, t) {

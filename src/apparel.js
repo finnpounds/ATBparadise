@@ -73,7 +73,7 @@ export const CLOTHES = [
   c('bottoms', 'cords', 'Thrifted', 'Corduroy shorts, mustard', 'work', 0xb9902e, { len: 0.6, price: 2 }),
   c('bottoms', 'cargo', 'Thrifted', 'Cargo shorts, olive', 'cargo', 0x5b6340, { len: 0.98, price: 2 }),
   c('bottoms', 'trunks', 'Thrifted', 'Swim trunks, Hawaiian', 'baggies', 0xffffff, { pattern: 'aloha', len: 0.5, price: 2 }),
-  c('bottoms', 'musa', 'Rivendell', 'MUSA shorts, tan', 'work', 0xa88f64, { len: 0.85, year: 2004, price: 10 }),
+  c('bottoms', 'musa', 'Thistledown', 'MUSA shorts, tan', 'work', 0xa88f64, { len: 0.85, year: 2004, price: 10 }),
   c('bottoms', 'lycra', 'Pearl Izumi', 'Lycra shorts, black', 'lycra', 0x1c1c1e, { len: 0.62, year: 1990, price: 7 }),
   c('bottoms', 'jeans-rolled', "Levi's", '501 jeans, drive side rolled', 'long', 0x3c5580, { len: 2, trim: 0x9aaac0, roll: true, year: 1873, price: 6 }),
   c('bottoms', 'work-pants', 'Carhartt', 'Double-knee work pants', 'long', 0x8a6a3f, { len: 2, roll: true, year: 1990, price: 10 }),
@@ -89,17 +89,17 @@ export const CLOTHES = [
   c('shoes', 'boots', 'Merrell', 'Hiking boots, brown', 'boot', 0x5a3b28, { trim: 0x2b2b2e, price: 9 }),
   c('shoes', 'work-boots', 'Red Wing', 'Moc toe work boots', 'boot', 0x7a4a2a, { trim: 0xe8dcc0, year: 1952, price: 12 }),
   // ---- Shoes for clipless pedals ----
-  c('cleats', 'spd-shoes', 'Shimano', 'SPD trail shoes', 'cleat', 0x2f3238, { trim: 0x8a8d93, year: 1990, price: 10 }),
+  c('cleats', 'spd-shoes', 'Kitamori', 'clip-in trail shoes', 'cleat', 0x2f3238, { trim: 0x8a8d93, year: 1990, price: 10 }),
   c('cleats', 'kestrel', 'Five Ten', 'Kestrel Lace, clipless', 'cleat', 0x3d4a3a, { trim: 0x1c1c1e, year: 2016, price: 14 }),
   // More of them (Finn, 2026-12-22: "SPD, like shoes and stuff"). late: added after the woods and the riders' outfits were dealt, so
   // neither picks them and nothing moved. close: 'lace', 'strap' or 'buckle' (straps with a ratchet on top) or 'sandal'; lace and sole are colours.
   // Closures and colours from shops' and reviewers' pages; the first SPD shoe was the M100 of 1990; most years and all prices are guesses.
-  c('cleats', 'shimano-m100', 'Shimano', 'SH-M100 SPD shoes, grey', 'cleat', 0x7d8086, { late: true, trim: 0x34363c, lace: 0x3f6fb8, year: 1990, price: 8 }),
+  c('cleats', 'shimano-m100', 'Kitamori', 'clip-in shoes 90, grey', 'cleat', 0x7d8086, { late: true, trim: 0x34363c, lace: 0x3f6fb8, year: 1990, price: 8 }),
   c('cleats', 'sidi-dominator', 'Sidi', 'Dominator 5, black', 'cleat', 0x1e1e21, { late: true, trim: 0x55585e, close: 'buckle', year: 2009, price: 18 }),
-  c('cleats', 'chrome-kursk', 'Chrome', 'Kursk Pro SPD sneakers, black', 'cleat', 0x26262a, { late: true, trim: 0x3a3a3f, lace: 0x1a1a1c, sole: 0xe8e4d8, year: 2014, price: 11 }),
+  c('cleats', 'chrome-kursk', 'Chrome', 'clip-in sneakers, black', 'cleat', 0x26262a, { late: true, trim: 0x3a3a3f, lace: 0x1a1a1c, sole: 0xe8e4d8, year: 2014, price: 11 }),
   c('cleats', 'giro-rumble', 'Giro', 'Rumble VR, black and red', 'cleat', 0x2a2b2f, { late: true, trim: 0x3f4147, lace: 0xc0282e, sole: 0x1c1c1e, year: 2015, price: 12 }),
   c('cleats', 'quoc-gran-tourer', 'Quoc', 'Gran Tourer, sand', 'cleat', 0xc2ab84, { late: true, trim: 0xa38c66, lace: 0xe8dfc8, sole: 0x2b2620, year: 2019, price: 19 }),
-  c('cleats', 'shimano-spd-sandals', 'Shimano', 'SPD sandals, black', 'cleat', 0x26262a, { late: true, trim: 0x3a3a3f, close: 'sandal', year: 1997, price: 10 }),
+  c('cleats', 'shimano-spd-sandals', 'Kitamori', 'clip-in sandals, black', 'cleat', 0x26262a, { late: true, trim: 0x3a3a3f, close: 'sandal', year: 1997, price: 10 }),
 
   // ---- Socks ----
   c('socks', 'tube-red', 'Thrifted', 'Tube socks, red stripes', 'tube', 0xf2f2ee, { trim: 0xb8322b, price: 1 }),
@@ -179,7 +179,7 @@ export const CLOTHES = [
     c('over', 'windbreaker', 'Thrifted', 'Swishy windbreaker, 1991', 'jacket', 0xffffff, { pattern: 'swish', trim: 0xe83f8a, sleeve: 0.95, year: 1991, price: 4 }),
     c('over', 'satin-bomber', 'Thrifted', 'Satin bowling jacket, "Doug"', 'varsity', 0x1f7a78, { trim: 0xe9b7c4, says: ['DOUG'], sleeve: 0.95, price: 5 }),
     c('over', 'cardigan', 'Thrifted', "Somebody's grandfather's cardigan", 'jacket', 0x7d6a45, { trim: 0x4f4128, sleeve: 0.95, price: 3 }),
-    c('over', 'rain-cape', 'Carradice', 'Duxback rain cape, olive', 'cape', 0x4d5236, { trim: 0x2d3020, sleeve: 0, price: 11 }),
+    c('over', 'rain-cape', 'Thrupp & Moss', 'Duxback rain cape, olive', 'cape', 0x4d5236, { trim: 0x2d3020, sleeve: 0, price: 11 }),
     c('over', 'serape', 'Thrifted', 'Striped blanket poncho', 'cape', 0xffffff, { pattern: 'serape', trim: 0x7a2f2a, sleeve: 0, price: 5 }),
     c('over', 'hero-cape', 'Homemade', 'Cape. Just a cape', 'hero', 0xc4202c, { trim: 0xf0c22a, sleeve: 0, price: 3 }),
     c('over', 'bathrobe', 'Thrifted', 'Bathrobe, powder blue', 'robe', 0x9fc0d8, { trim: 0xe8eef2, sleeve: 0.9, price: 3 }),

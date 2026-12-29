@@ -155,5 +155,7 @@ Riders, breakdowns, hangouts and the bar, seshing, favours, group rides, the wee
   - Remembering: another day, or a mile and a half further on, they say so once; and once ever, after you brought them their favorite, they have one for you. `state.gifts` (the rider's), by a rider's or
     walker's id, or `map:id` for a local, whose ids are only unique on their island. It pays no caps.
   - Seen, then written: the Book tab says what somebody loves or never has only once you have seen it, or, for a rider, once you are friends.
-  - A new brand is given to somebody by its id in likes.js. No line names a brand; makers named in one are the game's own. check.mjs: everybody has a line, no two like the same three things or say the
+  - A new brand is given to somebody by its id in likes.js. No line names a brand; makers named in one are the game’s own. check.mjs: everybody has a line, no two like the same three things or say the
     same thing. Every like and every line is Claude's, not judged by Finn. Not in the told stories, which have none of these people out; in Story mode's free stretches they are.
+  - Cigarettes (Finn, 2026-12-29: "Maybe each island has a cigarette brand", "some people are like, oh, I only smoke cigs from Wrencham", then "The 7 brands are really good"): everybody who smokes a packet cigarette smokes one of
+    the seven made-up ones. Eleven are fussy (`only`): they turn down any other tobacco and name the island theirs is from, which is `home` in SMOKES, by its shown name; the Book then says so.

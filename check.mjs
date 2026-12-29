@@ -1012,7 +1012,7 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
   expect(gore < sis && sis < coiled && stopOn('hardware-store') > stopOn('jagwire-keb-red') && stopOn('shimano-brake-housing', { brakeHousing: 0.2 }) > stopOn('shimano-brake-housing'), 'cables do not change how the bike shifts and stops');
 
   const strong = wheelStrength(resolve({ ...STOCK, rims: 'bontrager-clyde', spokes: 'dt-swiss-competition' }));
-  const weak = wheelStrength(resolve({ ...PRESETS['XTR race bike'], rims: 'ritchey-vantage-comp', spokes: 'zinc-plated', hubs: 'white-industries-mi5', cassette: 'shimano-hg-8-11-30' }));
+  const weak = wheelStrength(resolve({ ...PRESETS['Summit race bike'], rims: 'ritchey-vantage-comp', spokes: 'zinc-plated', hubs: 'white-industries-mi5', cassette: 'shimano-hg-8-11-30' }));
   const drops = (strength, impact) => { const st = { true: 1 }; for (let i = 0; i < 10; i++) knock(st, impact, strength); return st.true; };
   const rubbing = tuneFor(STOCK, { true: 0.5 }), trueT = tuneFor(STOCK);
   console.log(`  wheel strength: stock ${wheelStrength(resolve(STOCK)).toFixed(2)}, Clyde rims on Competition spokes ${strong.toFixed(2)}, 32-hole Vantage Comp on zinc spokes with a radial front ${weak.toFixed(2)}`);
@@ -1348,7 +1348,7 @@ for (const id of ['shimano-xtr-m952', 'shimano-xt-m730', 'suntour-xc-pro', 'shim
   expect(stick.z < -3 && stick.z > -4.2 && stick.backing && brake.z < -3 && rolling.z > 8 && !rolling.backing, 'backing up is wrong');
 }
 
-// The made-up makers (docs/makers.md), which only show with ?brands: every part has a maker and a name of its own, no line is for a part there isn't, no two parts
+// The made-up makers (docs/makers.md): every part has a maker and a name of its own, no line is for a part there isn't, no two parts
 // share a name, and with the makers off the parts have the names they always had.
 if (!process.env.MAP) {
   await drawn();
@@ -1359,8 +1359,8 @@ if (!process.env.MAP) {
     if (p.base || p.pair || p.id === 'none' || slot === 'paint' || have.has(p.id)) continue;
     have.add(p.id);
     if (WORLD_FRAMES.includes(p)) { of[p.by] = (of[p.by] ?? 0) + 1; continue; }       // the world's own frames bring their own names
-    if (p.by && !p.real) {                                // it came with a made-up maker (makerparts.js): a grade, a line of its own and somebody to draw it (houses.js)
-      if (!MAKERS[p.by] || !GRADES[p.grade] || !p.says || p.house && !HOUSES[p.house] || lineOf(p.id)) lost.push(p.id);
+    if (p.by && !lineOf(p.id)) {                          // it came with a made-up maker (makerparts.js): a grade, a line of its own and somebody to draw it (houses.js)
+      if (!MAKERS[p.by] || !GRADES[p.grade] || !p.says && !p.with || p.house && !HOUSES[p.house]) lost.push(p.id);
       of[p.by] = (of[p.by] ?? 0) + 1;
       continue;
     }
@@ -1374,9 +1374,21 @@ if (!process.env.MAP) {
   }
   for (const p of PARTS.drivetrain) have.add(p.id);
   const astray = [...IDS.keys()].filter(id => !have.has(id)), idle = Object.keys(MAKERS).filter(k => !of[k]);
-  console.log(`\nMade-up makers (?brands only): ${Object.keys(MAKERS).length} of them for ${have.size} parts.`);
+  console.log(`\nMade-up makers: ${Object.keys(MAKERS).length} of them for ${have.size} parts.`);
   expect(!lost.length && !twice.length && !astray.length && !idle.length, `made-up makers: no line for ${lost.join(', ') || 'none'}; the same name on ${twice.join(', ') || 'none'}; lines for no part ${astray.join(', ') || 'none'}; makers of nothing ${idle.join(', ') || 'none'}`);
-  expect(BRANDS || PARTS.frame[0].brand === 'GT' && !PARTS.frame[0].real, 'the made-up makers show without ?brands');
+  expect(BRANDS && PARTS.frame[0].real === 'GT' && PARTS.frame[0].brand !== 'GT', 'the made-up makers are not on');
+  // Nobody says a real maker's name (docs/makers.md): lines of talk, notes and signs. The files left out hold the names from before, which are swapped as the game loads.
+  {
+    const REAL = /\b(Shimano|SunTour|Suntour|SRAM|Campagnolo|Rivendell|Surly|Crust (?!birch)|Specialized|Cannondale|Bridgestone|Raleigh|Schwinn|Salsa|Velo Orange|Chris King|White Industries|Phil Wood|Paul Comp|Klampers?|Nitto|Sugino|MKS|Panaracer|Maxxis|Schwalbe|WTB|Rene Herse|Ultradynamico|SimWorks|Mafac|Dia-Compe|Deore|XTR|Dura-Ace|Karakoram|Romanceür|Rockhopper|Stumpjumper|Hardrock|Zaskar|Pugsley|Mukluk|XO-1|Mt\. Hood|Crisscross|Hillborne|Atlantis|Cross-Check|Blue Lug)\b/;
+    const { readdirSync, readFileSync } = await import('node:fs'), dir = new URL('src/', import.meta.url), says = [];
+    for (const f of readdirSync(dir, { recursive: true })) if (f.endsWith('.js') && !/^(catalogue|completes|brands|partnames|shopkeep)\.js$/.test(f))
+      for (const [i, line] of readFileSync(new URL(f, dir), 'utf8').split('\n').entries()) if (line.length < 40000 && !/^\s*(\/\/|\*)/.test(line))
+        for (const m of line.replace(/\s\/\/ .*$/, '').matchAll(/'((?:[^'\\]|\\.)*)'|"([^"]*)"|`([^`]*)`/g)) { const s = m[1] ?? m[2] ?? m[3]; if (/\w[\w’',.]* [^\s×]+ \S+/.test(s) && REAL.test(s)) says.push(`${f}:${i + 1} "${s.slice(0, 60)}"`); }
+    // Nor is one left in an old save: a kept bike, a photo and a set of wheels, by their new names; what somebody typed stays.
+    const { renamed } = await import('./src/brands.js'), was = renamed({ garage: [{ name: '1992 GT Karakoram', build: { frame: 'gt-karakoram-92' } }, { name: 'My Hardrock' }], wall: [{ name: '1994 Bridgestone XO-1' }] });
+    expect(was.garage[0].name === '1992 Threecorner Cordillera' && was.garage[0].build.frame === 'gt-karakoram-92' && was.garage[1].name === 'My Hardrock' && was.wall[0].name === '1994 Archway Hugs', `old names in a save: ${JSON.stringify(was)}`);
+    expect(!says.length, `a real maker's name is said: ${says.join('; ')}`);
+  }
   // The six groupsets (setparts.js) and those of other years (yearparts.js), each on a bike with its own hub: every part of the box goes on, and nothing in it pulls the wrong cable for the rest.
   {
     const { SET_BOXES } = await import('./src/setparts.js'), { YEAR_BOXES } = await import('./src/yearparts.js'), { MORE_BOXES } = await import('./src/moreparts.js'), { normalise: norm, why: no, gearing: gears, STOCK: plain } = await import('./src/catalogue.js'), bad = [];
@@ -1393,18 +1405,18 @@ if (!process.env.MAP) {
     expect(!bad.length, `a groupset does not work with itself: ${bad.join(' | ')}`);
     expect(no('shifters', paddles, flat) && no('levers', hoods, flat), 'drop bar paddles or hoods go on flat bars');
   }
-  // The world's own frames (docs/world-frames.md): each has a line under its name and two lines of lore, nobody shares a name, and, with the makers on, clears a 50 mm tire (36 on 700c) by 4 mm.
+  // The world's own frames (docs/world-frames.md): each has a line under its name and two lines of lore, nobody shares a name, and clears a 50 mm tire (36 on 700c) by 4 mm.
   const names = WORLD_FRAMES.map(f => f.name), dumb = WORLD_FRAMES.filter(f => !f.says || f.lore?.length !== 2 || !GRADES[f.grade] || !f.late || names.filter(n => n === f.name).length > 1);
   const code = `import { PARTS } from './src/catalogue.js'; import { room } from './src/geometry.js'; import { WORLD_FRAMES } from './src/worldframes.js';
     const on = PARTS.frame.filter(f => WORLD_FRAMES.includes(f)); console.log(JSON.stringify([on.length, on.filter(f => !(room(f) > (f.wheel === '700c' ? 36 : 50) + 4)).map(f => f.name + ' ' + room(f))]))`;
-  const told = spawnSync(process.execPath, ['--input-type=module', '-e', code], { env: { ...process.env, BRANDS: '1' }, cwd: new URL('.', import.meta.url).pathname, encoding: 'utf8' });
+  const told = spawnSync(process.execPath, ['--input-type=module', '-e', code], { cwd: new URL('.', import.meta.url).pathname, encoding: 'utf8' });
   const [shown, tight] = JSON.parse(told.stdout || '[0,["nothing: it would not load"]]');
   console.log(`The world's own frames: ${WORLD_FRAMES.length} drawn, ${shown} with a maker to sell them.`);
-  expect(!dumb.length && !tight.length && shown && !PARTS.frame.some(f => !BRANDS && WORLD_FRAMES.includes(f)), `the world's own frames: something missing on ${dumb.map(f => f.name).join(', ') || 'none'}; no room for a tire in ${tight.join(', ') || 'none'}`);
+  expect(!dumb.length && !tight.length && shown, `the world's own frames: something missing on ${dumb.map(f => f.name).join(', ') || 'none'}; no room for a tire in ${tight.join(', ') || 'none'}`);
   // The frames that came from real bikes, drawn again as our own (ownframes.js): with the makers on every one has a shape, a line and two bits of lore of its own, still room for a tire, and a saddle that goes low enough for a rider of 5'7".
   const redrawn = `import { PARTS } from './src/catalogue.js'; import { room, lowestPost } from './src/geometry.js'; const on = PARTS.frame.filter(f => !f.id.startsWith('w-') && !f.with);
     const said = on.flatMap(f => [f.says, ...(f.lore ?? [])]); console.log(JSON.stringify([on.length, said.length - new Set(said).size, on.filter(f => !f.look?.fresh || !f.says || f.lore?.length !== 2 || lowestPost(f) > 25 || !(room(f) >= (f.wheel === '700c' ? 25 : 48))).map(f => f.id)]))`;
-  const [ownFrames, saidTwice, unfinished] = JSON.parse(spawnSync('node', ['--input-type=module', '-e', redrawn], { env: { ...process.env, BRANDS: '1' }, encoding: 'utf8' }).stdout || '[0,0,["it did not run"]]');
+  const [ownFrames, saidTwice, unfinished] = JSON.parse(spawnSync('node', ['--input-type=module', '-e', redrawn], { encoding: 'utf8' }).stdout || '[0,0,["it did not run"]]');
   console.log(`Frames drawn again as our own: ${ownFrames}.`);
   expect(ownFrames && !saidTwice && !unfinished.length, `frames drawn again: ${saidTwice} lines said twice; something missing on ${unfinished.join(', ') || 'none'}`);
 }
@@ -2194,7 +2206,7 @@ console.log('\nHandling:');
   // hub), or its slack chain comes off on a hard landing.
   console.log('Fixed gear and single speed:');
   {
-  const fixT = tuneFor(PRESETS['Track fixie']), ssT = tuneFor(PRESETS['Singlespeed 1x1']), freeT = { ...fixT, fixed: false };
+  const fixT = tuneFor(PRESETS['Track fixie']), ssT = tuneFor(PRESETS['Singlespeed One Thing']), freeT = { ...fixT, fixed: false };
   const go = (tune, surface, kph, slope = 0) => { const w = { ...flat(surface), height: (x, z) => -slope * z }, b = createBike(0, 0, 0, w, tune); b.vz = kph / 3.6; return [b, w]; };
   const coastCrank = tune => { const [b, w] = go(tune, 'road', 25); const c0 = b.crank; run(b, { pedal: 0, brake: 0, steer: 0 }, 1, w); return b.crank - c0; };
   const top = tune => { const [b, w] = go(tune, 'road', 20, 0.1); run(b, { pedal: 0, brake: 0, steer: 0 }, 40, w); return kmh(b); };
@@ -2215,7 +2227,7 @@ console.log('\nHandling:');
     'a fixed cog should lock out derailleurs and tensioners, and need a track hub');
   const slackOf = change => tuneFor({ ...STOCK, ...unpack('single-speed'), ...change }).slack;
   expect(slackOf({ rearMech: 'none' }) && !slackOf({}) && !slackOf({ rearMech: 'none', hubs: 'white-industries-eno-eccentric', cassette: 'white-industries-eno-freewheel-18' })
-    && !tuneFor(PRESETS['Singlespeed 1x1']).slack && !fixT.slack, 'only a single speed in vertical dropouts with nothing to tension it should run a slack chain');
+    && !tuneFor(PRESETS['Singlespeed One Thing']).slack && !fixT.slack, 'only a single speed in vertical dropouts with nothing to tension it should run a slack chain');
   // Off a 1.2 m drop with a slack chain: it comes off, and pedalling does nothing until it's back on.
   const slackT = tuneFor({ ...STOCK, ...unpack('single-speed'), rearMech: 'none' }), [d, dw] = go(slackT, 'dirt', 15);
   d.y = 1.2; d.grounded = false;
@@ -2387,7 +2399,7 @@ console.log('\nHandling:');
         }
         return [before - after, up, calm, sane];
       };
-      const fat = WIDE['Ice Cream Truck'] ?? Object.values(WIDE).at(-1), thin = PRESETS['My Crust Romanceür'];
+      const fat = WIDE['Popsicle Van'] ?? Object.values(WIDE).at(-1), thin = PRESETS['My Flirtateür'];
       const [nl, sl, fl] = [thin, STOCK, fat].map(x => over(x, LOG)), [nr, sr, fr] = [thin, STOCK, fat].map(x => over(x, ROCK));
       const still = createBike(0, 0, 0, LOG); for (let t = 0; t < 2; t += DT) { stepBike(still, { pedal: 0, brake: 0, steer: 0 }, DT, LOG); stepTyres(still, DT, LOG); }
       console.log(`  tyres (narrow, stock, fat): over an 18 cm rock at 20 km/h lose ${[nr, sr, fr].map(v => (v[0] * 3.6).toFixed(1)).join(', ')} km/h; past a log they bounce ${[nl, sl, fl].map(v => (v[1] * 100).toFixed(1)).join(', ')} cm and settle in ${[nl, sl, fl].map(v => v[2].toFixed(1)).join(', ')} s; up 25% for a minute, ${w1.shifts - was} shifts in the second half`);
@@ -6071,13 +6083,16 @@ if (OPEN.includes(MAP_ID)) {
     if ((p.beer && !SN.BEERS[p.beer]) || (p.smoke && !SN.SMOKES[p.smoke]) || !SN.SNACKS[p.snack] || !SN.SNACKS[p.never] || p.snack === p.never || SN.SMOKES[p.smoke]?.pipe) bad.push(`${k} likes something that isn't there`);
     const set = [p.beer, p.smoke, p.snack].join();
     if (sets.has(set)) bad.push(`${k} likes what ${sets.get(set)} does`); sets.set(set, k);
-    for (const f of ['yes', 'nope', 'no', 'again', 'own', ...(p.beer || p.smoke ? ['cheers'] : [])]) {
+    for (const f of ['yes', 'nope', 'no', 'again', 'own', ...(p.beer || p.smoke ? ['cheers'] : []), ...(p.only ? ['only'] : [])]) {
       if (!p[f] || p[f].length > 125 || /Clif|Genny|Pabst|PBR|Heady|Allagash|Camel|Spirit|Marlboro|Newport|Shimano|SRAM|Paul |Chris King|undefined/.test(p[f])) bad.push(`${k}'s ${f}`);
       if (said.has(p[f])) bad.push(`${k} says what ${said.get(p[f])} says`); said.set(p[f], k);
     }
+    if (p.only && (!/PLACE/.test(p.only) || !SN.SMOKES[p.smoke]?.home || /PLACE|home/.test(K.onlyFrom(p)))) bad.push(`${k} only smokes the ones from nowhere`);
     if (!/\bIT\b/.test(p.again)) bad.push(`${k} doesn't say what it was`);
   }
   const st = { pantry: {}, odo: 0, day: { k: 1 } }, me = 'fourwinds:alm', t = { what: 'snack', id: 'schmarrn', n: 1 };
+  SN.addSmoke(st, 'rollie', 1); const fussy = S.treat(st, 'wheelhouse:light', { what: 'smoke', id: 'rollie', n: 1 });
+  expect(!fussy.ok && fussy.line.includes('Wrenchberg') && st.gifts['wheelhouse:light'].only === 1, `likes: a fussy smoker took the wrong brand (${fussy.line})`);
   SN.addTo(st, 'snack', 'schmarrn', 1); SN.addTo(st, 'snack', 'taffy', 1);
   const no = S.treat(st, me, { what: 'snack', id: 'taffy', n: 1 }), yes = S.treat(st, me, t), left = SN.kinds(st, 'snack').map(([id]) => id).join(), soon = K.remembers(st, me);
   st.day.k = 2;
@@ -8049,11 +8064,11 @@ if (world.TOWERS.length) {
       for (const i of WORKSHOPS.keys()) {
         const shelf = E.shelf(i, s), D = L.dealer(s, i), dealt = E.dealt(i, s), W = WORKSHOPS[i].name;
         if (shelf.length < 4 && WORKSHOPS[i].kind !== 'frames') wrong.push(`${W} has ${shelf.length} things for sale`);
-        if (!!dealt.length !== !!D?.open(s) || dealt.some(o => PARTS.frame.find(p => p.id === o.id).brand !== D.brand)) wrong.push(`${W} deals ${dealt.length} frames`);
+        if (!!dealt.length !== !!D?.open(s) || dealt.some(o => { const f = PARTS.frame.find(p => p.id === o.id); return (f.real ?? f.brand) !== D.brand; })) wrong.push(`${W} deals ${dealt.length} frames`);
         for (const o of [...shelf, ...E.brakeRack(i, s), ...E.backRoom(i, s), E.freeBin(i, s)].filter(o => o?.id && PARTS[o.slot] && o.slot !== 'drivetrain')) {
           const p = PARTS[o.slot].find(q => q.id === o.id), t = L.baseTier(o.slot, p);
           count[L.tierOf(o.slot, o.id, o.condition)]++;
-          if (t > most || o.slot === 'frame' && (MAP_ID === 'tutorial' || ['Rivendell', 'Crust'].includes(p.brand))) wrong.push(`${W} has the ${o.id} too soon`);
+          if (t > most || o.slot === 'frame' && (MAP_ID === 'tutorial' || ['Rivendell', 'Crust'].includes(p.real ?? p.brand))) wrong.push(`${W} has the ${o.id} too soon`);
         }
       }
     }
@@ -8560,7 +8575,7 @@ if (!process.env.MAP) {
       if (o.isMesh && out.has(o.material)) each(o, (...t) => { for (const q of t) if (Math.hypot(q.y, q.z) < 0.024) { const far = out.get(o.material), s = q.x < 0 ? 0 : 1; far[s] = Math.max(far[s], Math.abs(q.x)); } });
     });
     capped++;
-    for (const s of c.spindle === 'external' && cap.style !== 'extractor' && c.brand !== 'White Industries' ? [1] : [0, 1])
+    for (const s of c.spindle === 'external' && cap.style !== 'extractor' && (c.real ?? c.brand) !== 'White Industries' ? [1] : [0, 1])
       expect(out.get(CAP)[s] > out.get(ARM)[s] + 0.0005, `${title(cap)} can't be seen on the ${s ? 'left' : 'right'} arm of the ${title(c)}`);
   }
   console.log(`Crank caps: ${capped} pairs of crank and cap, each cap out where it shows.`);
@@ -9673,7 +9688,7 @@ if (MAP_ID === 'homespoke') {   // the cat's rounds: every stop got to, by a way
 {   // The skill tree (skills.js): its 64 skills whole, what is counted, a lesson from end to end; the tree's place (treespot.js) and every lesson's, and what the teachers show ridden (schoolrides.js)
   const S = await import('./src/skills.js'), { TREE, TALL, placeFor, has } = await import('./src/treespot.js'), { createRide } = await import('./src/schoolrides.js'), { TRIES, createPlayer } = await import('./src/filming.js');
   const KD = await import('./src/kendama.js'), { PRESETS } = await import('./src/catalogue.js'), { LESSONS } = await import('./src/lessons.js'), { RIDER } = await import('./src/saves.js'), G = world.GARAGE;
-  const save = () => ({ build: { ...PRESETS['My Hardrock'] }, caps: 0, odo: 0, true: 1, lubed: 0, boost: 0, settings: {}, gear: {}, camp: { kit: [] }, owned: [], garage: [] });
+  const save = () => ({ build: { ...PRESETS['My Bedrock'] }, caps: 0, odo: 0, true: 1, lubed: 0, boost: 0, settings: {}, gear: {}, camp: { kit: [] }, owned: [], garage: [] });
   expect(S.BOUGHS.length === 8 && S.BOUGHS.every(b => b.skills.length === 8 && S.TEACHER[b.who]) && new Set(S.SKILLS.map(q => q.id)).size === 64, 'the skill tree is not eight branches of eight');
   for (const q of S.SKILLS) {
     for (const [p, t] of [[1, 0], [0, 1], [0, 0]]) { const w = S.howTo(q, p, t, save()); expect(/^[A-Z].*[^.]\.$/s.test(w) && !/undefined|null|\[object/.test(w), `${q.name}: how it is done reads “${w}”`); }
@@ -10617,14 +10632,14 @@ const reach = (W, q) => [q.at, ...q.spots ?? [], q.end, q.home, q.boat, q.horse,
   console.log(`\nSculptures: ${A.ART.works.length}${A.ART.yards.length ? `, and ${A.ART.yards[0].n}` : ''}`); world.feetAt(was); if (bad.length) fail.push(`the sculptures: ${[...new Set(bad)].join('; ')}`);
 }
 // The bike shops with a stock of their own and the makers' sheds (trade.js), laid last: nothing moved and the workshops before them the same, each clear of the trails, the water, the trees and what was built before it, ridden into from in front, its keeper in the clear;
-// each with its own sort of stock (a maker's parts are only there with BRANDS=1), bins of loose parts at every co-op, a maker's own parts, seconds and orders, and a collector who keeps some back until you're known.
+// each with its own sort of stock, bins of loose parts at every co-op, a maker's own parts, seconds and orders, and a collector who keeps some back until you're known.
 {
-  const T = await import('./src/trade.js'), E = await import('./src/economy.js'), W = await import('./src/making.js'), C = await import('./src/completes.js'), V = await import('./src/venues.js'), { PARTS, STOCK, normalise } = await import('./src/catalogue.js'), { BRANDS } = await import('./src/makers.js'), bad = [], n = world.WORKSHOPS.length;
+  const T = await import('./src/trade.js'), E = await import('./src/economy.js'), W = await import('./src/making.js'), C = await import('./src/completes.js'), V = await import('./src/venues.js'), { PARTS, STOCK, normalise } = await import('./src/catalogue.js'), bad = [], n = world.WORKSHOPS.length;
   const placed = () => JSON.stringify([world.CAPS, world.STASHES, world.DROP_SPOTS, world.PLATES, world.SIGHTS, world.WORKSHOPS.slice(0, n), world.CATS, world.BUILDINGS, PATHS.map(p => p.pts), world.GRINDS.length, V.WILD_RANGES.map(r => r.mat)]), had = placed(), trees = world.TREES.length, was = world.feetAt(null);
   const taken = new Map(); for (const [id, P] of Object.entries(T.SPOTS)) if (id === MAP_ID) for (const p of P) for (let u = -T.LOOKS[p.look].floor[0]; u <= T.LOOKS[p.look].floor[0]; u += 1) for (let v = -T.LOOKS[p.look].floor[1]; v <= T.LOOKS[p.look].floor[1]; v += 1) if (blocked(...T.place(p, u, v), 0) && !world.TREES.some(t => Math.hypot(t[0] - T.place(p, u, v)[0], t[1] - T.place(p, u, v)[1]) < 1.6)) taken.set(p.name, T.place(p, u, v));
   for (const [name, [x, z]] of taken) bad.push(`${name} stands on something at ${x.toFixed(1)}, ${z.toFixed(1)}`);
   const list = T.layTrade(false, true); if (placed() !== had) bad.push('laying them moved something'); if (list.length !== (T.SPOTS[MAP_ID] ?? []).length) bad.push(`${list.length} of them`);
-  if (list.some((P, i) => P.shop !== n + i || i && !P.by && list[i - 1].by)) bad.push('the shops are not in the order the saves count them');
+  if (list.some((P, i) => P.shop !== n + i || i && (!P.by && !P.next && list[i - 1].by || !P.next && list[i - 1].next))) bad.push('the shops are not in the order the saves count them');
   const stand = odo => ({ odo, caps: 999, free: false, build: normalise({ ...STOCK }), owned: Object.fromEntries(Object.keys(PARTS).map(k => [k, {}])), bought: [], bins: {}, parcels: [], jobsDone: [], closet: [], settings: {}, kit: {} });
   for (const P of list) {
     const at = (u, v) => T.place(P, u, v), S = world.WORKSHOPS[P.shop];
@@ -10635,9 +10650,9 @@ const reach = (W, q) => [q.at, ...q.spots ?? [], q.end, q.home, q.boat, q.horse,
     let y = (world.feetAt(null), height(...at(0, P.D / 2 + 5))); const [cu, cv] = P.at, way = []; for (let v = P.D / 2 + 5; v > Math.max(cv, 0.5); v -= 0.2) way.push([Math.abs(v) < P.D / 2 - 0.6 ? cu * Math.min(1, (P.D / 2 - 0.6 - v) / 2) : 0, v]); way.push([cu, cv]);
     for (const [u, v] of way) { const q = at(u, v); world.feetAt(y + 0.5); const h = height(...q); if (blocked(...q, 0, y)) { bad.push(`${P.name}: something is in the way in at ${u.toFixed(1)}, ${v.toFixed(1)}`); break; } if (Math.abs(h - y) > 0.3) { bad.push(`${P.name}: a step of ${(h - y).toFixed(2)} m at ${v.toFixed(1)}`); break; } y = h; }
     if (Math.abs(y - P.y) > 0.05) bad.push(`${P.name}: you don't end up on its floor`); if (blocked(...S.keeper, 0, P.y, 0.3)) bad.push(`${P.name}: ${S.who} stands in something`); if (blocked(...S.stand, 0)) bad.push(`${P.name}: no room by the door`);
-    const s = stand(0), l = E.shelf(P.shop, s), kinds = new Set(l.map(o => o.slot)).size, twice = new Set(l.map(o => `${o.slot}${o.id}`)); if (S.kind === 'maker' ? BRANDS && (W.madeHere(P.shop, s).length < 3 || !W.seconds(P.shop, s).length || !W.orders(P.shop, s).length) : l.length < 40 || kinds < 10) bad.push(`${P.name} has ${l.length} parts of ${kinds} kinds, ${W.madeHere(P.shop, s).length} made here`);
+    const s = stand(0), l = E.shelf(P.shop, s), kinds = new Set(l.map(o => o.slot)).size, twice = new Set(l.map(o => `${o.slot}${o.id}`)); if (S.kind === 'maker' ? (W.madeHere(P.shop, s).length < 3 || !W.seconds(P.shop, s).length || !W.orders(P.shop, s).length) : l.length < 40 || kinds < (P.next ? 2 : 10)) bad.push(`${P.name} has ${l.length} parts of ${kinds} kinds, ${W.madeHere(P.shop, s).length} made here`);
     if (twice.size !== l.length) bad.push(`${P.name} has the same part out twice`); for (const o of [...l, ...W.madeHere(P.shop, s), ...W.seconds(P.shop, s)]) if (!(o.price > 0) || !PARTS[o.slot]?.some(p => p.id === o.id)) bad.push(`${P.name} sells ${o.slot} ${o.id} at ${o.price}`);
-    if (S.kind === 'maker' && BRANDS && ![0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].some(k => W.tagged(P.shop, stand(k * E.RESTOCK)))) bad.push(`${P.name} never has one with your name on it`);
+    if (S.kind === 'maker' && ![0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].some(k => W.tagged(P.shop, stand(k * E.RESTOCK)))) bad.push(`${P.name} never has one with your name on it`);
     if (S.kind === 'collector') { const kept = () => l.filter(o => E.shy(P.shop, s, o)).length, first = kept(); for (let k = 0; k < 9; k++) { s.odo = k * E.RESTOCK; E.visit(P.shop, s); } if (first < 5 || first > l.length * 0.7 || kept()) bad.push(`${P.name} keeps back ${first} of ${l.length}, then ${kept()}`); }
     C.bikes(P.shop, s);
   }

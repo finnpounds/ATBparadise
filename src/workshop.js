@@ -804,7 +804,7 @@ export function createWorkshop(renderer, { getBuild, setBuild: putBuild, told = 
       + (() => {                              // anybody else you've given something: what you have noticed (likes.js)
         const all = Object.entries(state.gifts ?? {}).map(([key, g]) => {
           const [map, id] = key.split(':'), L = LIKES[key], who = id ? LOCALS[map]?.find(a => a.id === id)?.who : REGULARS.find(p => p.id === key)?.name;
-          return L && who && [who, id ? MAPS[map].name : 'On every island', [g.fave && `Loves: ${SNACKS[L.snack].name}`, g.never && `Never: ${SNACKS[L.never].name}`, g.n && `${g.n} given`].filter(Boolean).join(' · '), !!g.fave];
+          return L && who && [who, id ? MAPS[map].name : 'On every island', [g.fave && `Loves: ${SNACKS[L.snack].name}`, g.never && `Never: ${SNACKS[L.never].name}`, g.only && `Smokes only ${SMOKES[L.smoke].name}`, g.n && `${g.n} given`].filter(Boolean).join(' · '), !!g.fave];
         }).filter(Boolean);
         return all.length ? head('What people like') + all.map(([who, where, what, on]) => li(`${who} · ${where}`, what, on)).join('') : '';
       })()
