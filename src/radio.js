@@ -26,7 +26,7 @@ const big = s => s[0].toUpperCase() + s.slice(1);
 // more. Each list is gone through in order, over days, before a line comes round again.
 export const NEWS = {
   // Out of the day's sheet (awards.js did).
-  sprint: [['Somebody rode from the green gate to the red gate as if there were something at the red gate. There is not. We checked.', 'A sprint was run today. The gates have no comment.'], ['The sprint again. {n} times now. The red gate is still just a gate.']],
+  sprint: [['Somebody rode from one post to another post as if there were something at the other post. There is not. We checked.', 'A sprint was run today. The posts have no comment.'], ['The sprint again. {n} times now. The far post is still just a post.']],
   tricks: [['A bicycle was seen on one wheel today. It was put back.', 'Somebody has been doing things on a bicycle that the bicycle did not expect.'], ['{n} tricks, at last count. We have stopped looking up each time. That is not true. We look up.']],
   discgolf: [['Somebody threw a disc at a basket in the woods, and the chains rang. It carries, that sound.', 'A hole of disc golf was finished. The trees gave back the disc. They do not always.'], ['{n} holes of disc golf now. The trees are being very patient.']],
   minigolf: [['Somebody got a small ball into a small hole. Well done. It is harder than it looks.'], ['{n} holes of mini golf. The windmill has asked for a day off.']],

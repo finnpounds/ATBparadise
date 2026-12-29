@@ -218,7 +218,7 @@ const MOVES = !R ? [] : [
         back('priya', 'give Priya the page', `Don't tell me. Right. “And then they went home the long way.” Oh, that's good. I'm going to start it again.`)] } },
   { order: 'signs', who: 'mo', spot: () => { const q = R.signs[1]; return beside(q.x, q.z, 3, 14); }, line: 'Mo has chalked a start line across Signpost Trail.', leaves: 'chalk', litter: [['gel', 1.4, 0.6], ['gel', -1.7, 1.1], ['soda', 0.5, -1.2]],
     ask: { id: 'lap', goal: 'Ride a sprint for Mo, start to finish', pay: 3, count: true,
-      say: `Now there's a sign, there's a start line. Can't have a race from “round about here”. Ride one of the sprints for me, any of them: green gate to red gate. I'll say go. I'll say it now, so you've got it with you. Go.` } },
+      say: `Now there's a sign, there's a start line. Can't have a race from “round about here”. Ride one of the sprints for me, any of them: post to post. I'll say go. I'll say it now, so you've got it with you. Go.` } },
   { order: 'bridge', who: 'Walt', spot: farBank, line: 'Walt fished the far bank.', leaves: 'bucket', litter: [['can', 1.3, -0.8], ['can', 1.6, -1.1], ['bar', -1.2, -0.7]],
     ask: { id: 'tin', goal: 'Fetch Walt’s tin from his old spot', pay: 3,
       say: `Eleven years I've looked at this bank from the other one. It's just as good. The other one looks nice from here, mind. I've left my tin over there, with the flies in. No rush. I'm only looking at it.`,

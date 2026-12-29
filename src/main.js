@@ -84,7 +84,7 @@ import * as venues from './venues.js';
 import { createActivities } from './activities.js';
 import { RESTED_POWER, CAMPSITES } from './camp.js';
 import { createGhost, recordRun, keepGhost } from './ghost.js';
-import { createWatch, startSprint, stepSprint, gatesHere, remember, records, wayOf, wayWord, faultWords } from './runs.js';
+import { createWatch, startSprint, stepSprint, gatesHere, sprintPosts, remember, records, wayOf, wayWord, faultWords } from './runs.js';
 import { createCritters } from './critters.js';
 import { createChickens } from './chickens.js';
 import { createSongbirds } from './songbirds.js';
@@ -2039,20 +2039,16 @@ const litter = world.LITTER.map((l, i) => { const g = litterMesh(l); g.visible =
 const hideCap = i => { const [mesh, k] = capAt[i]; mesh.setMatrixAt(k, new THREE.Matrix4().makeScale(0, 0, 0)); mesh.instanceMatrix.needsUpdate = true; };
 state.capsGot.forEach(i => capAt[i] && hideCap(i));
 
-// Sprints: a green start gate and a red finish gate across the trail. They never move, so all of them are one mesh (bakeFlat).
-const gateBoxes = [];
-for (const s of world.SEGMENTS) {
-  const n = s.pts.length;
-  for (const [i, color] of [[0, 0x2e9e5b], [n - 4, 0xc23a3a]]) {
-    const x = s.pts[i], z = s.pts[i + 1], angle = Math.atan2(s.pts[i + 2] - x, s.pts[i + 3] - z), y = world.height(x, z);
-    const ax = Math.cos(angle) * 2.3, az = -Math.sin(angle) * 2.3;                  // across the trail
-    gateBoxes.push(box(0.14, 4.8, 0.14, 0xdddddd, x + ax, y + 2.4, z + az), box(0.14, 4.8, 0.14, 0xdddddd, x - ax, y + 2.4, z - az));
-    const banner = box(4.6, 0.6, 0.06, color, x, y + 4.5, z);   // high enough for the camera to pass under
-    banner.rotation.y = angle;
-    gateBoxes.push(banner);
+// Sprints: a short wooden post beside the trail at each end (runs.js, sprintPosts). They never move, so all of them are one mesh (bakeFlat).
+{
+  const posts = new THREE.Group();
+  for (const { x, z, bands } of sprintPosts()) {
+    const y = world.height(x, z);
+    posts.add(box(0.15, 1.5, 0.15, 0x7a5c3e, x, y + 0.4, z), box(0.19, 0.05, 0.19, 0x5f462f, x, y + 1.17, z));
+    for (let i = 0; i < bands; i++) posts.add(box(0.165, 0.09, 0.165, 0xf0ebdf, x, y + 1.0 - i * 0.17, z));
   }
+  scene.add(bakeFlat(posts));
 }
-{ const gates = new THREE.Group(); gates.add(...gateBoxes); scene.add(bakeFlat(gates)); }
 
 // Summits: a cairn on each high point.
 for (const s of world.SUMMITS) {
@@ -3006,7 +3002,7 @@ function missions(now = performance.now()) {
   }
   return missionsWere = out;
 }
-// What the goal line and the pin follow: a sprint's red gate while racing (Finn, 2026-12-21: "the objective should be the end
+// What the goal line and the pin follow: a sprint's end while racing (Finn, 2026-12-21: "the objective should be the end
 // of the course"), else the mission picked, else the story's next step.
 // A chapter told, and the next one waiting on another island: that is the story's next step, until you go.
 function onward() {
@@ -6279,7 +6275,7 @@ function openParts(tab, atHome) {
 const canJump = s => !inStory(state) || fog.seen(...(s.mark ?? [s.x, s.z]));
 function travelSpots() {
   const spots = state.known.map(i => world.WORKSHOPS[i]).map(w => ({ x: w.door[0] + w.face[0] * 6, z: w.door[1] + w.face[1] * 6, heading: Math.atan2(-w.face[0], -w.face[1]), name: w.name }));   // in the yard, facing the door
-  for (const s of world.SEGMENTS) {             // a little way before the start gate, facing down the trail
+  for (const s of world.SEGMENTS) {             // a little way before the start, facing down the trail
     const heading = Math.atan2(s.pts[2] - s.pts[0], s.pts[3] - s.pts[1]);
     spots.push({ x: s.pts[0] - Math.sin(heading) * 8, z: s.pts[1] - Math.cos(heading) * 8, heading, name: `the start of the ${s.name.replace(/^The /, '')}`, mark: [s.pts[0], s.pts[1]], gate: s });
   }
@@ -6585,7 +6581,7 @@ const parLine = s => `Par ${clock(s.par)}${s.name in state.best ? `, your best $
 function lineUp({ s, past }) {
   if (past) return startRace(s);
   lined = s;
-  toast(`${s.name}: ready when you are. ${parLine(s)}. The clock starts at the green gate.`, 5);
+  toast(`${s.name}: ready when you are. ${parLine(s)}. The clock starts at the wooden post.`, 5);
 }
 function startRace(s) {
   lined = null;
@@ -6600,7 +6596,7 @@ function meantTo(s) {
   if (at(state.waypoint, 10) || repairs.ASKS.some(q => state.tracked === `side:${q.id}` && (q.count === true || q.count === 'sprint'))) return true;
   return at(followed()?.target, 1);
 }
-// A sprint ridden from gate to gate, raced or not: its best, par's gold, what it pays, and what is said of it.
+// A sprint ridden from end to end, raced or not: its best, par's gold, what it pays, and what is said of it.
 function sprintDone(run, raced, hush) {
   const { s, t, cut } = run, best = state.best[s.name], par = t <= s.par && !cut, gold = par && !state.golds.includes(s.name);
   const r = remember(state, s.name, 'a', t, run.f, { best: best ?? null, cut });
@@ -7931,10 +7927,10 @@ renderer.setAnimationLoop(now => {
 
 
 
-  // Sprints: a race once asked for (meantTo), from the green gate to the red one. Everything else is timed as you ride (runs.js).
+  // Sprints: a race once asked for (meantTo), from its start to its end. Everything else is timed as you ride (runs.js).
   if (lined && Math.hypot(bike.x - lined.pts[0], bike.z - lined.pts[1]) > 30) lined = null;   // gone off somewhere else
   if (!sprint) {
-    // Through the gate, between its posts and going the sprint's way: riding about near one, or back out through it, starts
+    // Over its start line, on the trail and going the sprint's way: riding about near one, or back out through it, starts
     // nothing (Finn, 2026-12-22: "keep getting Alm Road Sprint when I'm near the gondola"). A jump of over 3 m is no ride.
     const s = !dares.run() && !alleycat && !meetups.racing() && Math.hypot(bike.vx, bike.vz) > 1 && Math.hypot(bike.x - gateWas.x, bike.z - gateWas.z) < 3 && world.SEGMENTS.find(s => world.crossesStart(s, gateWas, bike) && meantTo(s));
     if (s) startRace(s);

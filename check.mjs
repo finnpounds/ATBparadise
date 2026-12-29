@@ -7039,11 +7039,15 @@ if (world.LIFTS.length) {
   }
   for (const s of world.SEGMENTS) {
     const got = carry(lead(s.pts), { off: 0.5 }).out.filter(r => r.kind === 'sprint' && r.run.s === s);
-    if (got.length !== 1 || got[0].run.cut) bad.push(`${s.name}: ${got.length} runs ridden quietly gate to gate`);
+    if (got.length !== 1 || got[0].run.cut) bad.push(`${s.name}: ${got.length} runs ridden quietly end to end`);
     const [x, z, x2, z2] = s.pts, l = Math.hypot(x2 - x, z2 - z), at = u => ({ x: x + (x2 - x) / l * u, z: z + (z2 - z) / l * u });
     const gate = u => R.gatesHere(at(u)).find(g => g.s === s);
-    if (gate(-8)?.past !== false || !gate(1)?.past || gate(-20)) bad.push(`${s.name}: the race is not offered at its gate`);
+    if (gate(-8)?.past !== false || !gate(1)?.past || gate(-20)) bad.push(`${s.name}: the race is not offered at its start`);
   }
+  // A post at each end of every sprint: beside the trail and off every other, in nothing, near enough to be the end of it.
+  const posts = R.sprintPosts(), off = (x, z) => Math.min(...world.PATHS.map(p => { let m = Infinity; for (let i = 0; i < p.pts.length; i += 2) m = Math.min(m, Math.hypot(p.pts[i] - x, p.pts[i + 1] - z) - p.half); return m; }));
+  for (const p of posts) { const e = p.bands === 1 ? 0 : p.s.pts.length - 4; if (!p.clear || off(p.x, p.z) < 0.2 || blocked(p.x, p.z) || Math.hypot(p.x - p.s.pts[e], p.z - p.s.pts[e + 1]) > 9) bad.push(`${p.s.name}: the post at its ${e ? 'end' : 'start'} stands badly`); }
+  if (posts.length !== world.SEGMENTS.reduce((n, s) => n + (s.lap ? 1 : 2), 0)) bad.push('a sprint has an end with no post');
   const c = list.filter(q => !q.loop && !q.gated).sort((a, b) => b.length - a.length)[0], on = lead(c.pts), only = r => r.out.filter(q => q.c === c);
   // Clean, or not: held is one, let go and pulled again is two, a dab is a foot down; and the save keeps the quick and the clean apart.
   const f = r => [only(r)[0]?.f.brakes, only(r)[0]?.f.feet].join();
