@@ -158,7 +158,7 @@ def cliff(fall,swing,step=6):
     from scipy.interpolate import PchipInterpolator as Pc
     F=Pc(fx,fy);O=Pc(sx,sy);zs=np.arange(-835,-700,.5)
     for x in np.arange(fx[0],fx[-1]+.1,step):
-        h=H(np.full(len(zs),x),zs);k=np.argmax(h>=F(x));out.append([x,zs[k]])
+        h=H(np.full(len(zs),x),zs);k=np.argmax(h>=F(x)*1.5);out.append([x,zs[k]])
     z=np.array(out)[:,1];z=np.convolve(np.pad(z,3,'edge'),np.ones(7)/7,'valid');return [(o[0],q-float(O(o[0]))) for o,q in zip(out,z)]
 ROUTES=[
  dict(n='Non-Drive Side',c='red',gmax=.18,before=45,join=[(LS,'a'),(LS,'b')],pts=[(52,-586.5),(34,-585),(18,-589),(2,-590.3),(-22,-588.5),(-44,-593),(-68,-608),(-98,-620),(-134,-622),(-172,-615),(-203,-594),(-222,-565),(-244,-541),(-273,-526),(-299,-504),(-317,-476),(-338,-450),(-344,-421),(-327,-390),(-294,-363),(-262,-358),(-232,-366),(-208,-365),(-187,-352.5),(-171,-333),(-150,-319),(-125,-313.5),(-104,-303)],
@@ -176,10 +176,19 @@ ROUTES=[
  dict(n='The Steerer',c='orange',half=3.1,gmax=.19,gbend=.15,before=8,plane=1,cut=3.5,bend=.007,join=[('The Threads','a')],pin={-1:22.6},pts=[(365,-457),(379,-448.5),(391,-448.5),(400,-456),(410,-461),(419,-456),(422,-444),(421,-430),(424,-418),(433,-411.5),(441.5,-418),(443,-431),(441,-446),(445,-460),(455,-466),(464,-458),(465,-442),(460,-425),(463,-407),(455,-389),(463,-363),(457,-337),(461,-313),(466,-296),(477,-291),(486,-303),(491,-332),(508,-358),(532,-374),(552,-380),(565,-371),(558,-355),(536,-346),(517,-328),(506,-305),(502,-284),(511,-270),(526,-272),(537,-290),(546,-303),(559,-308),(571,-301),(573,-287),(564,-272),(545,-262),(534,-240),(530,-215),(540,-196),(560,-185),(580,-177.5),(593,-173.8),(603.5,-170.5)]),
  # The first road read out corner by corner (roadnotes.py): off Topmount, a chicane, two hairpins straight into each other, a dip, the long sweeper round onto the cliff, a dip, fast bends to the sea.
  dict(n='Downtube',c='red',half=3.8,high=4,dash=1,join=[(LS,'a'),('Fishmouth Road','b')],start=(78,-588.5,-90),end=(291,-768,97),
-  notes='14@8 R92 r15@20 | 6@38 | R40 r22@38 L70 r20@34 | R62 r22@36 | 6@36 | L72 r20@24 | 4@22 | R135 r24>42@20 | 14@38 | L38 r32@38 R50 r26@27 | 10@18 | L44 r23@29 R40 r25@36 | 14@39 | L34 r28@38 R30 r30@34 | 10@38 | R20 r80@36 | L22 r60@28 | 12@16',
-  through=[(80,-664,6),(86,-748,10),(152,-762,14),(236,-763,19),(262,-764.5,21)]),
+  notes='14@8 R92 r15@22 | 4@30 | R56 r22 L56 r18@30 | R30 r24 | L122 r19@26 | 5@22 | R178 r12@22 L170 r16@24 | R20 r40@24 L26 r45@12 | 8@10 | R60 r17@22 | R111 r19>36@34 | 14@36 | L30 r60@38 | R48 r24@30 | 8@22 | L52 r22@34 R44 r30@38 | 14@38 L30 r24@38 R36 r24@36 L26 r24@38 | 10@38 | R46 r80@38 | L27 r60@30 | 14@14',
+  through=[(88,-644,6),(74,-675,8),(20,-701,12),(24,-756,15),(140,-763,19),(238,-769,25)]),
  dict(n='Toe Clip',c='red',half=3.6,high=4,dash=1,gmax=.25,gbend=.215,gmin=.08,before=8,cut=6,bend=.008,plane=1,join=[('Non-Drive Side','a')],pin={-1:25.7},pts=[(-338,-450),(-343.3,-436),(-344.5,-423),(-348,-411),(-358,-402),(-374.5,-394),(-383.5,-376.5),(-377,-358),(-361,-349.5),(-346,-343.5),(-336.5,-333),(-334,-319),(-339.5,-306),(-351,-298),(-364,-289),(-370,-274),(-366,-258),(-358,-243),(-354,-227),(-357,-211),(-367,-197),(-376,-182),(-376,-160)]),
 ]
+
+# The island was made half as tall again after these were drawn (tools/build_highflange.mjs, TALL): the heights and grades of a road drawn over the land are as they were, and go up with it here.
+# Notes are read as they stand.
+TALL=1.5
+for r in ROUTES+BENDS:
+    if 'notes' in r: continue
+    for k in ('gmax','gbend','gmin','bend','cut'): r[k]=r.get(k,dict(gbend=.10,gmin=.02,bend=.0045,cut=2.5).get(k))*TALL
+    if 'pin' in r: r['pin']={i:y*TALL for i,y in r['pin'].items()}
+    if 'cap' in r: r['cap']=[(x,z,w,y*TALL) for x,z,w,y in r['cap']]
 
 WAS={l.split("'")[1]+(re.search(r' on: \[\d+',l) or [''])[0]:l for l in open(HERE+'/../src/toproadspots.js') if l.startswith('  { n:')}
 def kept(r):

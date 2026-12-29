@@ -547,7 +547,7 @@ export function autopilot(b, hill, skill = 0.7) {
   let need = 0, tight = 0, bend = 0;
   for (let d = 4; d < 30 + v * 3.2; d += 4) {
     const q = hill.at(b.s + d), at = g => Math.sqrt((g + G * Math.abs(q.bank)) / Math.max(1e-4, Math.abs(q.k))), ok = at(gripAt(Math.min(v, at(grip))));
-    const slow = (v * v - ok * ok) / (2 * Math.max(3, d - 4 - v * 0.3));
+    const slow = (v * v - ok * ok) / (2 * Math.max(3, d - 4 - v * 0.3)) + (v > ok ? (q.fall ?? 0) * G : 0);     // (fall: how steep the road is there, where the hill says: on a steep one it takes that much more to slow at all)
     if (slow > need) { need = slow; bend = Math.sign(q.k); }
     if (d < 26 && Math.abs(q.k) > Math.abs(tight)) tight = q.k;
   }

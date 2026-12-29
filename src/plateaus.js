@@ -15,6 +15,8 @@ const frame = (cx, cz, deg) => { const a = deg * Math.PI / 180, c = Math.cos(a),
 const box = (u, v, a, b, r) => { const x = Math.abs(u) - a + r, z = Math.abs(v) - b + r; return Math.hypot(Math.max(x, 0), Math.max(z, 0)) + Math.min(Math.max(x, z), 0) - r; };   // how far outside a round-cornered box
 const steps = (d, wall, n = 4) => { const t = cl(1 - d / wall); return t <= 0 ? 0 : t >= 1 ? 1 : (Math.floor(t * n) + sm(((t * n) % 1 - 0.35) / 0.5)) / n; };   // a cliff `wall` wide with ledges in it: 0 at its foot, 1 at its lip
 
+// The island was made half as tall again (tools/build_highflange.mjs, TALL) after this was drawn: heights here are written as drawn, and T puts them on the island as it stands.
+const T = 1.5;
 export const BIG = frame(-398, -818, -24), SEA_TOP = 88;
 const TARN = frame(-256, -466, 0), EAST = frame(374, -543, 20), LOOPS = frame(190, -484, -20);
 // The big one's ridge, how high along it (metres west of the middle), and the cove at its end.
@@ -22,9 +24,9 @@ const RIDGE = [[100, 88], [122, 89], [150, 88], [186, 73], [225, 53], [262, 34],
 const along = (list, s) => { if (s <= list[0][0]) return list[0][1]; for (let i = 1; i < list.length; i++) if (s <= list[i][0]) return mix(list[i - 1][1], list[i][1], (s - list[i - 1][0]) / (list[i][0] - list[i - 1][0])); return list.at(-1)[1]; };
 const STACKS = [[-222, -868, 17, 58], [-128, -874, 11, 38]];     // x, z, how wide its top is from the middle, how high
 // Flat round places to land on: { x, z, y, r }; STRIP: a level run beside the big lake that ends at the edge.
-const pad = (at, y, r) => ({ x: at[0], z: at[1], y, r });
+const pad = (at, y, r) => ({ x: at[0], z: at[1], y: y * T, r });
 export const PADS = HERE ? [pad(BIG.to(108, 27), SEA_TOP, 9), pad([-222, -868], 58, 8), pad([-128, -874], 38, 5.5), pad([-222, -502], 101.5, 9), pad([206, -501], 113, 8), pad([381, -540], 95, 10)] : [];
-export const STRIP = HERE ? { a: BIG.to(50, -40.5), b: BIG.to(-32, -40.5), y: SEA_TOP, half: 7 } : null;
+export const STRIP = HERE ? { a: BIG.to(50, -40.5), b: BIG.to(-32, -40.5), y: SEA_TOP * T, half: 7 } : null;
 
 // The waters: { name, y, p }, and where one goes over an edge (`over`: the middle of its lip; falls.js).
 function shore(F, cu, cv, a, b, r, wob, cut) {
@@ -41,14 +43,15 @@ export const POURED = HERE ? [
   { name: 'The Tarn', y: 56.5, p: [-264, -410.5, -248, -410.5, -247, -396, -249, -383.5, -262, -384.5, -266, -396] },   // the foot of that fall, in a cleft let into the Tarn's north bank
   { name: 'The Spoke Pools', y: 112.4, p: flat(shore(LOOPS, -6, 1, 15, 10, 9, 0.12)) },
   { name: 'The Spoke Pools', y: 111.2, p: flat(shore(LOOPS, 21, 15, 9, 7, 6.5, 0.1)) },
-] : [];
+].map(w => ({ ...w, y: w.y * T })) : [];
 const within = (p, x, z) => { let c = false; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) if ((p[i + 1] > z) !== (p[j + 1] > z) && x < (p[j] - p[i]) * (z - p[i + 1]) / (p[j + 1] - p[i + 1]) + p[i]) c = !c; return c; };
 const edge = (p, x, z) => { let m = 1e9; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) { const ax = p[j], az = p[j + 1], dx = p[i] - ax, dz = p[i + 1] - az, t = cl(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)); m = Math.min(m, Math.hypot(x - ax - dx * t, z - az - dz * t)); } return m; };
 
 // ---------- the land: h as it was, and as it is ----------
 // How far (u, v) lies outside the big one's top: a round-cornered box, with a bite out of its north side for the level run to end at, and nothing past the map's edge.
 const outside = (u, v, z, a, b, r) => Math.max(box(u, v, a, b, r), u > -110 ? Math.min(-34 - u, -33.5 - v) : -99, -884 - z);
-function shape(x, z, h) {
+const shape = (x, z, h) => drawn(x, z, h / T) * T;
+function drawn(x, z, h) {
   const was = h, n1 = 1.8 * noise(x / 22, z / 22), n2 = 1.5 * noise(x / 8 + 9, z / 8), raise = (d, wall, top) => { if (d < wall) h = Math.max(h, h + (top - h) * steps(Math.max(0, d), wall)); };
   if (x < -100 && z < -640) {
     const [u, v] = BIG.of(x, z);
@@ -72,10 +75,10 @@ function shape(x, z, h) {
   }
   if (Math.abs(x - 190) < 70 && Math.abs(z + 484) < 60) { const [u, v] = LOOPS.of(x, z), d = box(u, v, 33, 24, 19) + n1; if (d < 10) h = mix(113, h, sm(d / 10)); }
   if (Math.abs(x - 374) < 50 && Math.abs(z + 543) < 50) { const [u, v] = EAST.of(x, z), d = box(u, v, 23, 17, 14) + n1 * 0.8; if (d < 10) h = mix(95, h, sm(d / 10)); }
-  for (const p of PADS) { const d = Math.hypot(x - p.x, z - p.z) - p.r - 1.5; if (d < 5) h = d < 0 ? p.y : mix(p.y, h, sm(d / 5)); }
+  for (const p of PADS) { const d = Math.hypot(x - p.x, z - p.z) - p.r - 1.5; if (d < 5) h = d < 0 ? p.y / T : mix(p.y / T, h, sm(d / 5)); }
   for (const w of POURED) if (Math.abs(x - w.p[0]) < 240 && Math.abs(z - w.p[1]) < 130) {
-    const inside = within(w.p, x, z), d = edge(w.p, x, z); if (w.over && Math.hypot(x - w.over[0], z - w.over[1]) < 6 && !inside) continue;
-    if (inside) h = w.y - 1; else if (d < 3 && w.y > 60) h = Math.max(h, w.y + 0.15 + d * 0.1);
+    const inside = within(w.p, x, z), d = edge(w.p, x, z), y = w.y / T; if (w.over && Math.hypot(x - w.over[0], z - w.over[1]) < 6 && !inside) continue;
+    if (inside) h = y - 1; else if (d < 3 && y > 60) h = Math.max(h, y + 0.15 + d * 0.1);
   }
   return h;
 }
@@ -90,7 +93,7 @@ export function layPlateaus(world) {
   world.clearLanes([...PADS.map(p => [p.x, p.z, p.x + 0.1, p.z, p.r + 3]), [...STRIP.a, ...STRIP.b, STRIP.half + 2]]); world.clearTrees((x, z) => areas.some(a => x > a[0] && x < a[2] && z > a[1] && z < a[3]) && world.surfaceAt(x, z) === 'water');
   for (const list of [world.BUSHES, world.PLANTS]) { let n = 0; for (const p of list) if (world.surfaceAt(p[0], p[1]) !== 'water') list[n++] = p; list.length = n; }
   // Woods on what came up out of the sea, thinner than the island's, off the cliffs, the pads, the strip and the edge of the lake.
-  const trees = [], y = (x, z) => world.height(x, z, false), s = STRIP, l = Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1]), lift = world.LIFTS.find(q => q.name === 'Derailleur Chair');
+  const trees = [], y = (x, z) => world.height(x, z, false) / T, s = STRIP, l = Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1]), lift = world.LIFTS.find(q => q.name === 'Derailleur Chair');
   for (let j = 0; j < 44; j++) for (let i = 0; i < 100; i++) {
     const x = -735 + (i + hash(i, j)) * 6.4, z = -898 + (j + hash(j + 300, i)) * 6, k = hash(i + 77, j + 9); if (k > 0.55 || world.waterAt(x, z) >= 0) continue;
     const h = y(x, z); if (h < 11 || Math.max(Math.abs(y(x + 2, z) - y(x - 2, z)), Math.abs(y(x, z + 2) - y(x, z - 2))) > 2.6) continue;
@@ -134,7 +137,7 @@ export function plateauWays() {
   for (const r of ROADS) {
     const L = lineOf(r.at), n = L.length, S = [0]; for (let i = 1; i < n; i++) S.push(S[i - 1] + Math.hypot(L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1]));
     const ys = r.y ?? r.at.filter(q => q[2]).map(q => { let m = [1e9, 0]; L.forEach((p, i) => { const d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (d < m[0]) m = [d, i]; }); return [S[m[1]] / S.at(-1), q[2]]; });
-    const Y = smooth(L.map((_, i) => along(ys, S[i] / S.at(-1))), r.y ? 14 : 8);
+    const Y = smooth(L.map((_, i) => along(ys, S[i] / S.at(-1)) * T), r.y ? 14 : 8);
     const bend = L.map((_, i) => { const a = L[Math.max(0, i - 3)], b = L[i], c = L[Math.min(n - 1, i + 3)], h0 = Math.atan2(b[1] - a[1], b[0] - a[0]), h1 = Math.atan2(c[1] - b[1], c[0] - b[0]); return i < 1 || i > n - 2 ? 0 : (((h1 - h0 + 9.42478) % 6.28319) - 3.14159) / 9; });
     let lean = smooth(bend.map(k => cl(k * 3.6, -LEAN, LEAN)), 8);
     // Where it leaves or joins a road it is that road's own top, and eases to its own from there.
