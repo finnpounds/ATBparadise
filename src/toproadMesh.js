@@ -61,7 +61,7 @@ export function buildTopRoads({ world }) {
       for (let i = from; i <= to; i++) if (deck[i] && (!deck[i - 1] || !deck[i + 1]) && i && i < n - 1) for (const s of [-1, 1]) { const a = at(i, s * (E + 0.12), 0.12), [x, , z] = L(a), y = a[1] - oy; K.box(x - 0.35, bare(a[0], a[2]) - 0.6 - oy, z - 0.35, x + 0.35, y + RAIL + 0.12, z + 0.35, STONE, { skip: 'd' }); }
       // On the ground a low rail on the outside of the bends.
       for (let i = from; i < to; i++) if (!deck[i] && !deck[i + 1] && !w.open && Math.abs(bend(i)) > 0.16 && i % 2 === 0 && i + 2 <= to) {
-        const u = -Math.sign(bend(i)) * (E + 0.5), a = at(i, u), b = at(i + 2, u); if (older(a[0], a[2], a[1], w) || older(b[0], b[2], b[1], w) || world.nearestPath(a[0], a[2])[0] < 6.5 || TOP.ways.some(o => o !== w && o.P.some(p => Math.hypot(p[0] - a[0], p[1] - a[2]) < o.half + 4 && Math.abs(p[2] - a[1]) < 3))) continue;
+        const u = -Math.sign(bend(i)) * (E + 0.5), a = at(i, u), b = at(i + 2, u); if (older(a[0], a[2], a[1], w) || older(b[0], b[2], b[1], w) || world.nearestPath(a[0], a[2])[0] < 6.5 || TOP.ways.some(o => o !== w && o.P.some(p => [a, b].some(q => Math.hypot(p[0] - q[0], p[1] - q[2]) < o.half + 4 && Math.abs(p[2] - q[1]) < 3)))) continue;
         const q = [[a[0], a[1] + 0.4, a[2]], [b[0], b[1] + 0.4, b[2]], [b[0], b[1] + 0.68, b[2]], [a[0], a[1] + 0.68, a[2]]]; quad(...q, paint); quad(...[...q].reverse(), paint); const [x, y, z] = L(a); K.box(x - 0.05, y - 0.3, z - 0.05, x + 0.05, y + 0.7, z + 0.05, POST, { skip: 'd' });
       }
       for (const p of TOP.piers) if (p.way === w && p.at >= from && p.at < to) {
