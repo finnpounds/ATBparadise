@@ -7805,6 +7805,13 @@ if (MAP_ID === 'fourwinds') {
   expect(!bad.foot.length, `walked into, not onto: ${bad.foot.slice(0, 6).join('; ')}`); expect(!bad.trail.length, `in a trail's way: ${bad.trail.slice(0, 6).join('; ')}`);
   console.log(`\nFloors to stand on: ${Object.keys(tried).map(k => `${count(k)} ${k}`).join(', ')}, laid in ${ms.toFixed(0)} ms.`);
 }
+// Where the planes wait (planeland.js): on ground they can roll on, no trunk within a wheel's reach; and on High Flange every pad can be landed on.
+{
+  const { MOORINGS, over } = await import('./src/planeland.js'), { PADS } = await import('./src/plateaus.js'), bad = [];
+  for (const q of MOORINGS) { if (over(q.x, q.z).kind === 'rough') bad.push(`${q.kind} at ${q.n} ${q.x.toFixed(0)}, ${q.z.toFixed(0)} is in the trees or on a slope`); if (world.TREES.some(t => Math.hypot((t.x ?? t[0]) - q.x, (t.z ?? t[1]) - q.z) < 3)) bad.push(`${q.kind} at ${q.n} ${q.x.toFixed(0)}, ${q.z.toFixed(0)} has a tree through it`); }
+  for (const p of PADS) for (let k = 0; k < 8; k++) if (over(p.x + Math.sin(k * Math.PI / 4) * p.r * 0.8, p.z + Math.cos(k * Math.PI / 4) * p.r * 0.8).kind !== 'land') { bad.push(`the pad at ${p.x.toFixed(0)}, ${p.z.toFixed(0)} can't be landed on`); break; }
+  expect(!bad.length, `the planes' places: ${bad.join('; ')}`); console.log(`\n${MOORINGS.length} planes wait here, each on clear ground`);
+}
 
 // High Flange's railway on its arches (viaduct.js): over every way and roof with room under it, no pier in anything; to whoever is under it, it isn't there, up on it, it is what you
 // ride on; and hopped onto at the top, its rail carries you the whole of it.

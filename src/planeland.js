@@ -3,6 +3,7 @@ import { TOP_WAYS } from './toproadspots.js';
 import * as world from './world.js';
 import { MAP_ID } from './maps.js';
 import { PLANES } from './planespots.js';
+import { PADS, STRIP } from './plateaus.js';
 import { sky } from './planesky.js';
 
 const { HALF, height, surfaceAt, waterAt, woodsAt, blocked, WATERS } = world;
@@ -22,7 +23,7 @@ export function over(x, z, y = Infinity) {
     if (w.tidal && deck > w.y - 0.25) return { y: deck, kind: 'land' };            // the tide is out of here
     return { y: w.y, kind: 'water' };
   }
-  if (woodsAt(x, z)) return { y: deck + TREETOPS, kind: 'rough', low: deck };
+  if (woodsAt(x, z) && !PADS.some(p => Math.hypot(p.x - x, p.z - z) < p.r)) return { y: deck + TREETOPS, kind: 'rough', low: deck };
   if (blocked(x, z)) return { y: deck + ROOFS, kind: 'rough', low: deck };
   return { y: deck, kind: Math.hypot(height(x + 2, z) - height(x - 2, z), height(x, z + 2) - height(x, z - 2)) > 2.6 ? 'rough' : 'land' };
 }
@@ -30,7 +31,11 @@ let sea;
 function open() { if (sea === undefined) { const n = [[-1, 0], [1, 0], [0, -1], [0, 1]].map(([a, b]) => waterAt(a * (HALF - 4), b * (HALF - 4))).find(i => i >= 0); sea = n ?? -1; } return sea >= 0 ? WATERS[sea].y : null; }
 
 // Where they wait on this map: { n, x, z, heading, kind: 'sea' | 'land' }, drawn up on the bank or by a strip, nose to the water or down it (tools/planespots.mjs).
-export const MOORINGS = PLANES[MAP_ID] ?? [];
+// On High Flange some wait up on the plateaus too (plateaus.js; Finn, 2026-12-29: "some of those aircraft on high flange too, with some cool plateau style"): one on each flat top a road goes to, nose to the open side,
+// the Tailwind at the head of the strip that ends at the edge, the Mudguard on the bank of Bidon Lake. The two stacks in the sea are left empty: they are there to be landed on.
+const UP = !STRIP ? [] : [['whip', 0, 0], ['quill', 3, 0], ['adjuster', 4, 0], ['brevet', 5, 0]].map(([kind, i, heading]) => ({ kind, n: 'plateau', x: PADS[i].x, z: PADS[i].z, heading }))
+  .concat({ kind: 'land', n: 'the edge', x: STRIP.a[0], z: STRIP.a[1], heading: Math.atan2(STRIP.b[0] - STRIP.a[0], STRIP.b[1] - STRIP.a[1]) }, { kind: 'sea', n: 'Bidon Lake', x: -461, z: -821, heading: 1.863 });
+export const MOORINGS = (PLANES[MAP_ID] ?? []).concat(UP);
 // Dry ground to step off onto beside a plane at (x, z): { x, z }, or null this far from any.
 export function ashore(x, z, reach = 14) {
   for (let r = 2.5; r <= reach; r += 1.5) for (let k = 0; k < 16; k++) {
