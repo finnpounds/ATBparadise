@@ -17,11 +17,12 @@ import { anglers } from './fishing.js';
 import { launches } from './boats.js';
 import { holes } from './swim.js';
 import { spotBy, facing } from './routines.js';
-import { onTheNetwork, readyWay, cutOff } from './riders.js';
+import { onTheNetwork, readyWay, wayLong, cutOff } from './riders.js';
 
 export const REST = 300, FIRST = 90, ODDS = 0.5;                       // seconds between one asking and the next, before the first, and how often a chat that could be one is. Guesses
 export const FAR = { walk: 420, ride: 1500 }, STAYS = 200, LASTS = 900;       // metres off, as the crow flies, and how long they stay once you are there or wait for you, s
 const JOINS = 320, RIM = 76;                                          // the horse match (horsering.js): how near you are, m, when whoever asked you is got up on a horse for it, and how near its middle you are there. Guesses
+const TRAIL = 2000, LATE = 420;                                       // how far a rider asks you to by the trails, m, however near it is as the crow flies; and when they are there if nobody has seen them on the way, s. Guesses
 const SEE = 16;                                                       // metres from the place, or from them at it, that you have come
 
 // kind: what: the thing you'd be meeting them for. icon: the mark. act: what they do there (ACTS in routineMesh.js). day: not after dark. story: there from the start in Story mode.
@@ -113,7 +114,7 @@ export function createComeAlong(from) {
   function wish(p) {
     const o = at(p), t = from.now(), mine = likes(p), own = OWN[p.id] ?? {}, most = isRider(p) ? FAR.ride : FAR.walk, seen = been();
     const extra = (from.extra?.() ?? []).map(q => ({ id: `${MAP_ID}:${q.kind}:${q.key}`, tried: () => false, ...q })), score = q => (q.kind in own ? 4 : mine.includes(q.kind) ? 3 : 0) + (seen[q.id] ? 0 : 2) + (q.tried(state) ? 0 : 3) + (['party', 'meet'].includes(q.kind) ? 1.5 : 0) - (['sight', 'view', 'hike', 'cans', 'hole'].includes(q.kind) ? 1 : 0) - 2 * far(q, o) / most + (code(p.id + q.id) % 100) / 60 - (said.has(q.id) ? 4 : 0);
-    return [...extra, ...all()].filter(q => fits(q, t) && far(q, o) < most && far(q, o) > 55 && spots.get(q.id) !== null).map(q => [score(q), q]).sort((a, b) => b[0] - a[0]).slice(0, 5).map(q => q[1]);
+    return [...extra, ...all()].filter(q => fits(q, t) && far(q, o) < most && far(q, o) > 55 && spots.get(q.id) !== null).map(q => [score(q), q]).sort((a, b) => b[0] - a[0]).slice(0, isRider(p) ? 10 : 5).map(q => q[1]);
   }
   // A spot by it to stand, and whether the trails go there: looked for once a place.
   function* spotAt(q) {
@@ -126,7 +127,7 @@ export function createComeAlong(from) {
     for (const q of wish(p)) {
       const s = yield* spotAt(q); if (!s) continue;
       const K = KINDS[q.kind];
-      if (isRider(p)) { if (!s.rides || cutOff(p)) continue; const id = `day:along:${q.id}`; if (!K.venue) { yield* readyWay(id, [s.x, s.z]); if (VENUES[id]?.lost) continue; } Object.assign(P, { q, stop: { ...s, id, act: K.act, name: q.name, say: null }, ready: true }); return; }
+      if (isRider(p)) { if (!s.rides || cutOff(p)) continue; const id = `day:along:${q.id}`; if (!K.venue) { yield* readyWay(id, [s.x, s.z]); if (VENUES[id]?.lost) continue; } if (wayLong(K.venue || id, at(p)) > TRAIL) continue; Object.assign(P, { q, stop: { ...s, id, act: K.act, name: q.name, say: null }, ready: true }); return; }
       const stop = { ...s, act: K.act === 'kendama' ? 'look' : K.act, name: q.name, say: '', trip: true, i: p.i }, way = yield* routines.wayTo(p.stops[p.i], stop);
       if (!way || way.long > FAR.walk * 2) continue;
       Object.assign(P, { q, stop: { ...stop, way }, ready: true }); return;
@@ -195,8 +196,8 @@ export function createComeAlong(from) {
       if (!there && !o.there) {
         const lost = o.rider ? !p.at && (p.broken || (p.goal !== (o.venue || s.id) && o.t > 5)) || !p.trip : p.stilled || p.gone;
         if (lost || o.t > LASTS) { stop(false); return null; }
-        // You are quicker than they are: nobody is looking, so they are there already.
-        if (!o.met && gap > 60 && gap < 190 && theirs > 90 && far(me, q) > 40) { if (o.rider) rounds.put(p, s, o.venue); else routines.arrive(p); }
+        // You are quicker than they are, or it has been a long way round: nobody is looking, so they are there already.
+        if (!o.met && gap > 60 && (gap < 190 || o.t > LATE) && theirs > 90 && far(me, q) > 40) { if (o.rider) rounds.put(p, s, o.venue); else routines.arrive(p); }
         return null;
       }
       o.there += dt;

@@ -165,6 +165,7 @@ Riders, breakdowns, hangouts and the bar, seshing, favours, group rides, the wee
     The first is a minute and a half into play at the soonest, then five minutes at least between, and half the chats that could be one are only chats. Nobody asks twice in 25 minutes.
   - What they pick: something of theirs (`does`, `into`, the acts of their day, `OWN` for the thirteen on every island), then what you have never done, then what is near: 1,500 m on a bike, 420 m on foot. Outdoor games only by day,
     swimming only in the warm months, no boats on ice. The spot and the way there are found before they ask, so nobody asks to a place they can't get to.
+  - A rider asks to nothing more than 2,000 m off by the trails (2026-12-29: on Tallstem and Paradise Valley 1,000 m as the crow flies can be 3,600 m round, over 10 minutes), and after 7 minutes with nobody by to see they are there.
   - They really go: a rider rides (`rounds.send`), the rest walk (`routines.trip`, a last stop with no hour), and you can go with them. If you are quicker, and they are 90 m or more from you, they are there as you come up. At disc golf, mini golf,
     kendama and the range they play and the button plays them, as ever; at paintball whoever asked is in the match; elsewhere the place's own sign or person starts it. They stay about three minutes.
   - Horse paintball (2026-12-29, horsering.js): where the island has the match, that is the horse field they mean. Come up to it on your own and whoever asked is one of the four on a horse (`ring.expect`, from 320 m off, if they are

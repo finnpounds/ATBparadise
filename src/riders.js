@@ -166,6 +166,8 @@ export function* onTheNetwork(x, z) {
 export const cutOff = r => !!BIGGEST && !BIGGEST.has(key(r.p, r.k));
 // The way to each venue: worked out at load for the games, and the first time anyone heads for a hub (hangouts.js).
 // All of it at once, or a bit at a time for somebody who has the time (finding: yield* it).
+// How far it is there from (x, z), m along the trails; Infinity if none go.
+export function wayLong(id, { x, z }) { const next = NEXT[id], to = VENUES[id]?.from; let [n] = nearestNode(x, z), long = 0; while (n !== to) { const m = next?.get(n); if (m == null) return Infinity; const a = xz(n), b = xz(m); long += Math.hypot(a[0] - b[0], a[1] - b[1]); n = m; } return long; }
 function routeTo(id) { const g = finding(id); for (;;) { const n = g.next(); if (n.done) return n.value; } }
 function* finding(id) {
   {

@@ -5703,7 +5703,7 @@ if (OPEN.includes(MAP_ID)) {
   }
   console.log(`\nCome along: ${places.length} places of ${kinds.size} kinds, ${lines.length} lines; ${done.length} of ${asked} who asked were there when you came${none.length ? ` (nowhere near enough for ${none})` : ''}. ${done.slice(-3).join(' / ')}`);
   expect(!bad.length, `come along: ${bad.slice(0, 6).join('; ')}`);
-  expect(kinds.size >= 6 && done.length >= 4, `come along: only ${kinds.size} kinds of place, and ${done.length} went`);
+  expect(kinds.size >= 6 && done.length >= 3, `come along: only ${kinds.size} kinds of place, and ${done.length} went`);
 }
 
 // ---- The last things off the drawn pages (2026-12-28): the shepherd's sling, the hot tent, the copper pot, the wheelbarrow, the hatchet, the cooler, the tour stamp. ----
