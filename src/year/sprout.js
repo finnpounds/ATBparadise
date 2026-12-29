@@ -44,7 +44,7 @@ export function* sprout(D, { hush, keep }) {
   });
   if (shown) S.add(T); T.grow(1);
   window.treeView?.things('bike', 'start'); yield; while (window.treeView?.isOpen()) yield;
-  yield* S.wait(0.4); S.say(W.ride, 4);
+  do yield* S.wait(1); while (!S.quiet); S.say(W.ride, 4);      // not over a scene that began as the tree was closed
   let gone = 0, was = [b.x, b.z]; while (gone < 14) { yield; const d = Math.hypot(b.x - was[0], b.z - was[1]); if (riding() && SOFT.includes(surfaceAt(b.x, b.z)) && d < 3) gone += d; was = [b.x, b.z]; }
   yield* hush(); yield* S.line(W.oh); yield* S.wait(1.5); S.say(W.where, 6); yield* S.wait(7);
   // Somebody is bound to say something.

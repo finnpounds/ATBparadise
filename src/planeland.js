@@ -18,6 +18,7 @@ export function over(x, z, y = Infinity) {
   const i = waterAt(x, z), deck = height(x, z);
   if (i >= 0) {
     const w = WATERS[i];
+    if (world.lakeBed(x, z) && world.bedAt(x, z) > w.y) return { y: world.bedAt(x, z), kind: 'land' };     // a lake with the water gone (Story mode's July)
     if (world.iced(i)) return { y: deck, kind: 'land' };
     if (deck > w.y + 0.2 && y > deck - 2) return { y: deck + 1, kind: 'rough' };   // a bridge or a dock; from lower down, what is under it
     if (w.tidal && deck > w.y - 0.25) return { y: deck, kind: 'land' };            // the tide is out of here

@@ -5,7 +5,7 @@ import { Kit } from './publicMesh.js';
 import { TOP, SHOULDER, THICK, RAIL, PIER, railed } from './toproads.js';
 
 const PIECE = 130, UP = 0.045, TAR = 0x34373e, PATCH = 0x4b4f57, SEAM = 0x6a6d73, KERB = 0x9a958a, LINE = 0xf2efe4, YELLOW = 0xe8b23a, STONE = 0xd9ceb4, SHADE = 0xb9ad93, POST = 0x5b5148, STEEL = 0xc6cac8, WARM = 0xffd9a0;
-export const PAINT = { 'Non-Drive Side': 0xd8705a, 'Drive Side': 0x3f8f8a, 'Quarter Turn': 0xe3b04b, 'The Threads': 0xc4504a, 'Short Spoke': 0x7d6aa8, 'Bottom Bracket': 0x4f7fb0, 'Fishmouth Road': 0x5f8f86, 'The Steerer': 0xb5573c, Downtube: 0xd9a441, 'Toe Clip': 0x6f9a5b, 'Bidon Road': 0x4f8fa8, Derailleur: 0xc4504a, 'Upper Tarn Road': 0x3f8f8a, Spillway: 0x4f7fb0, 'Crank Puller': 0xe3843b };
+export const PAINT = { 'Non-Drive Side': 0xd8705a, 'Drive Side': 0x3f8f8a, 'Quarter Turn': 0xe3b04b, 'The Threads': 0xc4504a, 'Short Spoke': 0x7d6aa8, 'Bottom Bracket': 0x4f7fb0, 'Fishmouth Road': 0x5f8f86, 'The Steerer': 0xb5573c, Downtube: 0xd9a441, 'Toe Clip': 0x6f9a5b, 'Bidon Road': 0x4f8fa8, Derailleur: 0xc4504a, 'Upper Tarn Road': 0x3f8f8a, Spillway: 0x4f7fb0, 'Crank Puller': 0xe3843b, 'Last Chair Road': 0xc4504a, 'Causeway Road': 0x3f7d78 };
 
 export function buildTopRoads({ world }) {
   const group = new THREE.Group(), kits = [], bare = (x, z) => world.height(x, z, false);

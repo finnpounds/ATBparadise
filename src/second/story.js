@@ -8,7 +8,7 @@ import { OWNERS } from '../owners/story.js';
 import { STUDY } from '../study/story.js';
 import { WATER } from '../water/story.js';
 import { TRAIN } from '../train/story.js';
-import { YEAR } from '../year/story.js';
+import { YEAR, YEAR_TRIPS } from '../year/story.js';
 
 const SECOND = [
   { id: 'morning', name: 'Chapter 1: The day', kind: 'set', play: async how => (await import('./room.js')).playRoom('morning', how) },
@@ -33,6 +33,6 @@ export const told = id => TOLD[id]?.parts ?? null;             // for the suitca
 export const STORY = SECOND;
 // Whether part `now` comes after part `id`.
 export const past = (id, now) => story().findIndex(p => p.id === now) > story().findIndex(p => p.id === id);
-export const partOf = id => story().find(p => p.id === id);
+export const partOf = id => story().find(p => p.id === id) ?? (STORY_ID === 'year' ? YEAR_TRIPS.find(p => p.id === id) : undefined);      // (and what is beside its order: year/trips.js)
 // The part after one: null at the end of what there is.
 export function after(id) { const p = story()[story().findIndex(q => q.id === id) + 1]; return p && !p.soon ? p : null; }

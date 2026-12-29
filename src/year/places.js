@@ -24,7 +24,7 @@ export const YEAR_PLACES = {
   // Wrenchberg: off the train, on the road by the platform, and out of your own garage door.
   wheelhouse: { gate: { x: -355.3, z: 111.7, face: -0.76 }, door: { x: -404, z: 45.4, face: Math.PI }, phone: { x: -357.5, z: 114.2, face: -0.76 } },
   // High Flange: in Big Cup's square, looking at what came down in it (hobbyTowns.js).
-  highflange: { gate: { x: -39, z: -8, face: Math.PI } },
+  highflange: { gate: { x: -39, z: -8, face: Math.PI }, phone: { x: 50, z: -28.5, face: Math.PI } },
   // Old Chainstay: on the bank, where the Long Plank begins (slackline.js).
   // The Big Ring: out of the station and up to College Avenue.
   fourwinds: { gate: { x: -20, z: 50, face: Math.PI } },

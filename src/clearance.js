@@ -32,6 +32,10 @@ import { PIECE_SIZES } from './ownSizes.js';
 import { falls } from './falls.js';
 import { facesOf, lineOf } from './railbike.js';
 import { launches } from './boats.js';
+import { layCarriers } from './carriers.js';
+import { wetBoxes } from './wetlands.js';
+import { skyBoxes } from './skytown.js';
+import { fieldBoxes } from './airfield.js';
 import { cableY, HANGS } from './liftlines.js';
 
 const { height, surfaceAt } = world, GAP = 0.25;            // GAP: air left between a tree and a thing, m
@@ -162,6 +166,12 @@ export function built() {
     const a = f.a, b = f.b, y = Math.max(height(...a), height(...b));
     run('ferry', a, b, 1.9, [y, y], 3.4, 2);
   }
+  for (const [x, z, a, hw, hd, up] of [...skyBoxes(), ...fieldBoxes()]) stand('valve', x, z, a, hw, hd, up);
+  for (const [x, z, a, hw, hd, up] of wetBoxes()) stand('wetlands', x, z, a, hw, hd, up);
+  for (const c of layCarriers()) {                                            // the rafts and wires over water, the way they go (carriers.js)
+    for (let s = 0; s < c.len; s += 6) { const p = c.at(s), q = c.at(s + 6); run('carrier', [p.x, p.z], [q.x, q.z], c.kind === 'steamer' ? 1.9 : 1.4, [p.y, q.y], 3.7, 0.6); }
+    for (const e of c.ends) add('carrier', e.x, e.z, 0, 2, 2, e.y - 1, e.y + 5);
+  }
   for (const l of world.LIFTS) {
     const kind = world.liftKind(l), a = Math.atan2(l.ux, l.uz);
     if (kind === 'cable') continue;
@@ -233,6 +243,7 @@ export function built() {
   for (const s of world.DROP_SPOTS) stand('drop', s.x, s.z, 0, 0.4, 0.4, 2.9);
   for (const a of locals()) stand('local', a.x, a.z, 0, 0.5, 0.5, 2);
   if (MAP_ID === 'homespoke') for (let s = 6; s < RUN_LONG; s += 12) { const q = runAt(s); stand('sled run', q.x, q.z, q.face, 2.9, 6.5, 2.4); }        // the snow day's sledding (homeWeather.js)
+  if (MAP_ID === 'bridges') stand('telephone', 445.6, -619.4, Math.PI, 1.4, 2.6, 2.4);        // Story mode's on the bank by the Long Plank (year/places.js), and where you stand at it
   return out;
 }
 

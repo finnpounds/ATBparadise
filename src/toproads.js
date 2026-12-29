@@ -116,10 +116,10 @@ const roads = {
 export const railed = (w, i) => w.S[i] > 9 && w.S[i] < w.S.at(-1) - 9;
 
 export function layTopRoads(world) {
-  const list = TOP_WAYS[MAP_ID] && [...TOP_WAYS[MAP_ID], ...plateauWays()]; if (!list || TOP.ways.length) return TOP;
+  const list = TOP_WAYS[MAP_ID] ? [...TOP_WAYS[MAP_ID], ...plateauWays()] : world.TOPWAYS; if (!list || TOP.ways.length) return TOP;
   const was = world.feetAt(null), bare = (x, z) => world.height(x, z, false);
   // Long Spoke Road's own bends: the road goes there, point for point. It is one of the island's exact shapes (parks.js), which grades the land to it and draws it, so all that is done here is to move it.
-  const long = world.PATHS.find(p => p.name === 'Long Spoke Road'), oldAt = metres(long.pts);
+  const long = world.PATHS.find(p => p.name === 'Long Spoke Road'), oldAt = long ? metres(long.pts) : [0, 1];
   const paved = TOP.paved, clear = [];
   for (const { n, half, pts, on } of list) if (on) {
     const way = world.PARKS.ways.find(w => w.n === n), P = evenly(pts, on[1] - on[0]).map((q, i, all) => { const was = way.P[on[0] + i], k = Math.min(1, i / 5, (all.length - 1 - i) / 5); return [q[0], q[1], q[2], was[3] + (q[3] - was[3]) * k]; });
@@ -127,13 +127,13 @@ export function layTopRoads(world) {
     P.forEach((a, i) => { const b = P[i + 1]; if (b) clear.push([a[0], a[1], b[0], b[1], half + 3]); });
     TOP.bends.push({ n, half, on, P, S: along(P), T: facing(P), up: P.map(() => 0), deck: P.map(() => false), fill: P.map(() => 1) });
   }
-  const newAt = metres(long.pts); TOP.later = s => { let i = 1; while (i < oldAt.length - 1 && oldAt[i] < s) i++; return newAt[i - 1] + (newAt[i] - newAt[i - 1]) * Math.min(1, (s - oldAt[i - 1]) / (oldAt[i] - oldAt[i - 1])); };
+  const newAt = long ? metres(long.pts) : oldAt; TOP.later = s => { let i = 1; while (i < oldAt.length - 1 && oldAt[i] < s) i++; return newAt[i - 1] + (newAt[i] - newAt[i - 1]) * Math.min(1, (s - oldAt[i - 1]) / (oldAt[i] - oldAt[i - 1])); };
   old = new Map();
   for (const p of world.PATHS) if (p.surface === 'road' || p.surface === 'gravel') for (let i = 0; i + 3 < p.pts.length; i += 2) spread(old, p.pts[i], p.pts[i + 1], p.pts[i + 2], p.pts[i + 3], p.half + KEEP + 1, [p.pts[i], p.pts[i + 1], p.pts[i + 2], p.pts[i + 3], p.half]);
-  for (const { n, half, pts, on, high = HIGH, bare: open, dash, rails, skirt = SKIRT } of list) if (!on) {
+  for (const { n, half, pts, on, high = HIGH, bare: open, dash, rails, skirt = SKIRT, shore } of list) if (!on) {
     const P = []; for (let i = 0; i < pts.length; i += 4) P.push(pts.slice(i, i + 4));
-    const S = along(P), up = P.map(([x, z, y]) => y - bare(x, z)), deck = up.map(u => u > high);
-    for (let i = 0; i < deck.length;) { let j = i; while (j < deck.length && deck[j] === deck[i]) j++; if (j - i < 5 && i && j < deck.length) for (let k = i; k < j; k++) deck[k] = deck[i - 1]; i = j; }   // no deck or bank of a few steps
+    const S = along(P), up = P.map(([x, z, y]) => y - bare(x, z)), F = facing(P), deck = up.map((u, i) => u > high || !!shore && [-1, 1].some(k => world.waterAt(P[i][0] - F[i][1] * k * (half + 0.6), P[i][1] + F[i][0] * k * (half + 0.6)) >= 0));   // shore: along the edge of a lake it stands on piers too, or its outer wheel track would be water
+    for (let i = 0; i < deck.length;) { let j = i; while (j < deck.length && deck[j] === deck[i]) j++; if (j - i < 5 && i && j < deck.length) { if (shore && deck[i]) while (j - i < 5) { deck[--i] = true; if (j < deck.length) deck[j++] = true; } else for (let k = i; k < j; k++) deck[k] = deck[i - 1]; } i = j; }   // no deck or bank of a few steps; but over a corner of a pond the deck is made longer
     const fill = deck.map((d, i) => { if (!d) return 1; let k = 0; while (k < 4 && deck[i - k] && deck[i + k]) k++; return deck[i - k] === false || deck[i + k] === false ? [1, 0.75, 0.35, 0.08][Math.max(0, k - 1)] : 0; });
     const w = { n, half, open, dash, rails, skirt, P, T: facing(P), S, up, deck, fill }; TOP.ways.push(w);
     P.forEach((a, i) => { const b = P[i + 1]; if (!b) return; spread(tiles, a[0], a[1], b[0], b[1], half + SHOULDER + SKIRT, [w, i]); if (up[i] < 17) clear.push([a[0], a[1], b[0], b[1], half + (up[i] > 4 ? 4.5 : 3)]); });

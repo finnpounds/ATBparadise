@@ -79,6 +79,11 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/kendamas.js` | The kendamas there are to own: looks, prices, who sells which, the one you hold (`kenLook`). No drawing: kenModel.js paints them (`dress`). |
 | `src/fishing.js`, `src/angling.js` | Fishing. fishing.js, no rendering: rods, lures and flies, 20 fish of every island and 17 of some (`SOME`: where each lives, what it bites, when), the water as fishing sees it (each body's kind, a stream's current, `bankNear`), the take and the fight, the catch log, each map's lunker. angling.js draws it in first person and runs it; activities.js starts it from the hop-off card. check.mjs fishes every map. |
 | `src/tackleMesh.js` | How fishing's things look: the fish (a lofted body in its own colours, wagging in the shader), rods and their reels, lures, your two arms in first person, the ice auger. Shapes only; angling.js moves them. |
+| `src/airfield.js`, `src/airfieldMesh.js` | Long Reach's airfield on Old Chainstay: hangars, tower, windsocks, old planes, the paint of both runways. airfield.js says where and what is solid, no dice; the other draws it; docs/old-chainstay.md. |
+| `src/boardwalks.js`, `src/boardwalkMesh.js`, `src/spanMesh.js` | Low bridges over bog and water, ramps out at both ends (`places.boards` in a map's own file). spanMesh.js draws what holds the big ones up, by a line's `look`: arched, arch, rope, trestle, hop, spoke; docs/old-chainstay.md. |
+| `src/carriers.js`, `src/carrierMesh.js` | What carries you over water with your bike: rope rafts, ziplines, baskets, the steam launch (`places.carriers`). |
+| `src/skytown.js`, `src/skytownMesh.js` | Topcap, the town in the sky: the slab, the storm that goes round it, its four gates (`setGate`), the valve; docs/old-chainstay.md. |
+| `src/wetlands.js`, `src/wetlandsMesh.js` | What Wrenchberg's new water left standing: the drowned village, beaver dams, the swamp cabin. |
 | `src/boats.js`, `src/boating.js` | Boats. boats.js, no rendering: the canoe, the Oru and the daysailer, a boat's step on the water (paddled, a stream's current, the wind's drift, sailed on a polar), canoe launches and the sailboats' rounds (searched for on every map, no dice), landing and putting in. boating.js draws and runs it: main.js's `boatFrame` while afloat. |
 | `src/motors.js`, `src/marinas.js` | Boats with engines, no rendering: how each of the four drives, planes, hops and bumps, getting off and out of the water, the lobster boat's deck to walk on; and where the docks, berths and traps are on each island. |
 | `src/slackline.js`, `src/slacklineMesh.js`, `src/slackfolk.js` | Old Chainstay's fishing town: where everything is and what is solid (no rendering); how it is drawn; who lives there, the bait machine, the rent, casting the post, and what a story can call (`window.slack`). |
@@ -315,6 +320,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/year/nights.js` | The book read on: Standing Water's chapter two (`src/water/night.js`) as Story mode has it. |
 | `src/year/wren.js` | Wrenchberg in December: summer in a puddle, the gondola's cracked gear, Ferris's fire and the welder, over the lake with Edie and Frank. |
 | `src/year/soup.js` | The same for chapter three (`src/water/soup.js`), whole. |
+| `src/year/peas.js` | June at Emil and Bea's window, in the middle of chapter three |
 | `src/year/retold.js` | Has a scene of Standing Water's say some of its lines more plainly in Story mode, or not at all (`PLAIN` in words.js), while it runs. |
 | `src/year/flood.js` | A sheet of still water over a street or a town, with the other half of the year in it: the first evening's street and the thaw. |
 | `src/year/lessons.js` | One thing about riding after another, on a story's ride, each up till it is done: the book's rides and the first on your own bike. |
@@ -324,7 +330,6 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/year/harbor.js` | Last summer's fireworks in the water on the bridge at New Year, and Wren watching them, in the water's reflection only (docs/story-mode.md). |
 | `src/year/weld.js` | Welding: a crack and its bead, sparks, the torch that follows your stick. |
 | `src/year/bridge.js` | New Year's Eve on Little Ringham: the drawbridge welded and wound up, the boat let out, first across. |
-| `src/year/asked.js` | Standing Water's chapter four (`src/water/asked.js`) as Story mode has it. |
 | `src/year/slope.js` | Wrenchberg in January: Wendell's rope, all seven lifts, up and down on skis, the lanterns, Wren's glove. |
 | `src/year/sheet.js` | Your own page: a month more on it in December, at New Year's and in January; the night before the thaw, folded along the water and held to the lamp; and in your pockets. |
 | `src/year/sheetart.js` | What is drawn on that page, on a canvas: your months over the water, Wren's under it, and the back. |
@@ -332,8 +337,10 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/year/real.js` | Chapter five of the book as Story mode has it: Standing Water's own scenes, a few lines put more plainly. |
 | `src/year/hole.js` | Little Ringham in March: the puddles have dried up, and the last hole on Wren's list, which stays open. |
 | `src/year/april.js` | Little Ringham in April: into the October evening the story began on, after yourself, and through the flooded green to Wren the April before. |
-| `src/year/twice.js` | Chapter six of the book as Story mode tells it. |
-| `src/year/fair.js` | High Flange in May: the wheel, the lift and the ball, twice through the water, the fair open at the end. |
+| `src/year/fair.js`, `ball.js` | High Flange in May: the wheel and the lift; then (the same file, asked for its second half) the ball, twice through the water, the fair open at the end. |
+| `src/year/march.js`, `earlywords.js` | High Flange in March: a day off, and its words. |
+| `src/year/trips.js`, `about.js` | Story mode's open islands: "Where to?", and being back on one for a visit. |
+| `src/year/shape.js` | Where a Story mode save from before the new shape goes on. |
 | `src/year/fairjobs.js` | High Flange's side jobs in Story mode, all of them done by riding. |
 | `src/year/sprout.js` | The first small tree in Story mode, out of your back wheel. |
 | `src/year/keepers.js` | The places in Story mode where the other small trees grow, and the people who teach you their first ability there. |
@@ -344,6 +351,8 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/year/skiers.js` | People skiing down a run in a story: where the run goes, turns, poles. |
 | `src/year/phone.js` | The telephone at the station: the box, the receiver, a talk with Hal in it. |
 | `src/year/dusk.js` | The first evening on Little Ringham: the platform, the lamps, the dominoes, the kid's bike, the drawbridge. |
+| `src/year/lake.js` | Old Chainstay in May, with the lake full: the long rope, and a seaplane coming in (docs/story-islands.md). |
+| `src/year/topcap.js`, `src/year/skywords.js`, `src/year/wet.js` | Story mode's September on Old Chainstay: the flight to Topcap, the valve, the parachute, the lake coming back; its words; and the rain on The Big Ring after it (its scenes are in winds.js); docs/story-islands.md. |
 | `src/year/low.js` | Old Chainstay in the dry July: twelve scenes, from the town on stilts with nothing under it to the tank car; and the room with the round window (docs/story-islands.md). |
 | `src/year/lakebed.js` | The bottom of Big Lake once the water is off it: mud, pools, what lies on it, how low it has got, and the big fish (docs/story-islands.md). |
 | `src/year/lowjobs.js` | The nine things to do besides on Old Chainstay in July (docs/story-islands.md). |
@@ -351,7 +360,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `src/year/lowwords.js` | Every word of July, there and back (docs/story-islands.md). |
 | `src/year/locals.js` | Slack Line and Half Step people by name, and taking one off the street while a scene has them (docs/story-islands.md). |
 | `src/year/spill.js` | Water that goes over the side when you are thrown about (docs/story-islands.md). |
-| `src/year/heat.js` | The three trains of July (docs/story-islands.md). |
+| `src/year/heat.js` | July's trains (docs/story-islands.md). |
 | `src/year/flat.js` | Chapter seven of the book as Story mode plays it (docs/story-islands.md). |
 | `src/year/carry.js` | Back on Little Ringham in July: the last puddle, and everybody with something that holds water (docs/story-islands.md). |
 | `src/year/falltrain.js` | The trains of the fall: September, with a pinwheel in the window, the last one, under the water, and the first one again (docs/story-islands.md). |
@@ -630,6 +639,7 @@ One row a file or a pair of files. Search it for a name (`node tools/notes.mjs p
 | `tools/soundlevels.mjs` | How loud every sound in the game is beside every other, A-weighted, at one volume setting: riding, places, weather, one-shots, birds, tunes. About a minute and a half. Run it after adding a sound (docs/sound.md, "One loudness"). |
 | `tools/soundride.mjs` | Renders a scripted ride of about 3.5 minutes (`tools/soundride.js`: dirt, gravel, skids, road, brakes, rocks, landings, puddle, snow, each songbird, paddling, then twelve places to stand and listen) through sound.js offline in headless Chromium to a WAV, and prints each section's loudness, the audio nodes made a second and update()'s time. Use it before and after any change to the sound. |
 | `sounds/` | Tyre recordings from the web, all CC0 (`SOURCES.md`: whose, where, licence; add a line for any new one), and clicks cut from Finn's ride footage by `tools/cut_sounds.py`. `sounds/index.html` plays them. |
+| `tools/chainstay.mjs`, `tools/chainstay_plan.mjs`, `tools/eyelets_plan.mjs`, `tools/crownroads.json`, `tools/wheelhouse_water.mjs` | What the two newest builds lay on their maps: Old Chainstay as many islands (docs/old-chainstay.md); Wrenchberg's lakes and bogs. Data and land shapes, used by `build_bridges.mjs` and `build_wheelhouse.mjs`. |
 | `tools/` | `build_map.py` (map data; `--height-only` keeps the trails), `build_paradise.mjs`, `build_ridgegap.mjs` and `build_bridges.mjs` (the made-up maps; the later ones copy the first's noise, shapes and path router), `cut_sounds.py`. |
 | `old/` | The first, invented map. Not used. |
 | `src/bling.js` | The iced-out things' diamond and gold materials (frame, grill, Rolex, socks) and the glints on them. Looks only. |

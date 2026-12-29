@@ -64,7 +64,7 @@ export function steps(D) {
   const STICK = () => input.using === 'keys' ? '<b>W A S D</b>' : S.btn('stick', '');
   const thick = (x, z, up) => world.blocked(x, z, up, undefined, 0.22);
   const camP = V(0, 0, 0), camA = V(0, 0, 0), tmp = V(0, 0, 0);
-  const fly = function* (R, { from, yaw = 0, pitch = 0.2, stops, keep = [-938, -705, -90, 10], top = 14, low = 0.35, v0 = 6, back = 0.82, soft = true, during = null, beak = null }) {
+  const fly = function* (R, { from, yaw = 0, pitch = 0.2, stops, keep = [-722, -489, -90, 10], top = 14, low = 0.35, v0 = 6, back = 0.82, soft = true, during = null, beak = null }) {
     const F = { p: from.clone(), yaw, pitch, roll: 0, v: v0, beat: 1, last: 0, t: 0, dist: 99 }, wing = Object.assign(createGlide(from.x, from.z, from.y, yaw, WING(v0)), { path: pitch, air: 0 }), L = stops.map(q => q.isVector3 ? { p: () => q } : q); let n = 0, burst = 0.6, over = 0;
     const lamps = L.map(q => q.dark ? null : light(q.p(), q.size ?? 0.5)); for (const l of lamps) if (l) l.visible = false;
     D.bird = F; camP.copy(F.p).add(V(-Math.sin(yaw) * back, 0.35, -Math.cos(yaw) * back)); camA.copy(F.p); D.near(true); input.done;
@@ -149,9 +149,9 @@ export function steps(D) {
 
   // ---- The meadow: last year's grass, three beakfuls on one long low pass. ----
   function* grass() {
-    set(3.95, 7.6); const places = [[-830, -17], [-812, -11], [-794, -15], [-778, -21], [-786, -31]], R = bird(), tufts = places.map(([x, z], i) => { const g = S.add(tuft(i)); g.position.copy(D.ground(x, z)); return g; }); let held = null, n = 0;
+    set(3.95, 7.6); const places = [[-614, -17], [-596, -11], [-578, -15], [-562, -21], [-570, -31]], R = bird(), tufts = places.map(([x, z], i) => { const g = S.add(tuft(i)); g.position.copy(D.ground(x, z)); return g; }); let held = null, n = 0;
     S.dark = 1; S.par(S.fade(0, 0.7));
-    yield* fly(R, { from: D.ground(-843, -21, 1.4), yaw: 1.5, stops: places.map(([x, z], i) => ({ p: () => D.ground(x, z, 0.42), low: 0.24, r: 1, puff: 0xe0c98a, hit: () => { n++; held?.removeFromParent(); held = carry(R, straws(3 + n * 3)); tufts[i].bend = 1; } })), top: 7, v0: 6.2, soft: false, beak: true, during: dt => tufts.forEach((g, i) => { g.bend = lerp(g.bend ?? 0, 0, 1 - Math.exp(-dt * 1.5)); g.rotation.x = 0.05 * Math.sin(S.time * 2 + i) + 0.7 * g.bend; }) });
+    yield* fly(R, { from: D.ground(-627, -21, 1.4), yaw: 1.5, stops: places.map(([x, z], i) => ({ p: () => D.ground(x, z, 0.42), low: 0.24, r: 1, puff: 0xe0c98a, hit: () => { n++; held?.removeFromParent(); held = carry(R, straws(3 + n * 3)); tufts[i].bend = 1; } })), top: 7, v0: 6.2, soft: false, beak: true, during: dt => tufts.forEach((g, i) => { g.bend = lerp(g.bend ?? 0, 0, 1 - Math.exp(-dt * 1.5)); g.rotation.x = 0.05 * Math.sin(S.time * 2 + i) + 0.7 * g.bend; }) });
     yield* S.wait(0.25); yield* S.fade(1, 0.5); S.drop(R.root);
     const N = S.add(nest()); N.position.copy(home()); yield* weave(N, straws(16), k => N.grow(0.62 * k));
   }
@@ -159,11 +159,11 @@ export function steps(D) {
 
   // ---- The trail: somebody goes by with a yellow end of tape loose from the bars. It would look good on her. ----
   function* tape() {
-    set(3.95, 9.2, { grown: 0.62, wind: 5 }); const way = []; for (let x = -925; x <= -735; x += 10) { const n = world.nearestPath(x, -37, q => (q.half ?? 1) >= 0.8)[1]; let z = -37, best = 99; if (n) for (let i = 0; i < n.pts.length; i += 2) { const d = Math.abs(n.pts[i] - x); if (d < best) { best = d; z = n.pts[i + 1]; } } way.push([x, z]); }
+    set(3.95, 9.2, { grown: 0.62, wind: 5 }); const way = []; for (let x = -709; x <= -519; x += 10) { const n = world.nearestPath(x, -37, q => (q.half ?? 1) >= 0.8)[1]; let z = -37, best = 99; if (n) for (let i = 0; i < n.pts.length; i += 2) { const d = Math.abs(n.pts[i] - x) + (Math.abs(n.pts[i + 1] + 37) > 20 ? 50 : 0); if (d < best) { best = d; z = n.pts[i + 1]; } } way.push([x, z]); }
     const who = D.cyclist(RIDER, { ...BIKES.jo, paint: 'cream', seatbag: 'none' }), strip = ribbon(0.34), R = bird(); who.g.add(strip); strip.position.set(0.21, 0.93, 0.42); who.go(way, { v: 3.9, at: 26 }); who.v = 3.6; let mine = null, t = 0; const end = V(0, 0, 0);
     const tip = () => { who.g.updateMatrixWorld(true); return who.g.localToWorld(end.set(0.23, 1.0, 0.16)); };
     S.dark = 1; S.par(S.fade(0, 0.7)); S.par((function* () { while (true) { t += yield; strip.wave(t); mine?.wave(t, 1.3); } })());
-    yield* fly(R, { from: D.ground(-878, -22, 3.5), yaw: 1.9, pitch: -0.1, v0: 5.4, top: 7, keep: [-938, -720, -70, -5], beak: true, soft: false, stops: [{ p: tip, r: 0.42, size: 0.32, puff: 0xf2c230, hit: () => { strip.visible = false; mine = carry(R, ribbon(0.24)); sound.tone({ type: 'sawtooth', freq: 300, to: 900, len: 0.09, vol: 0.03 }); who.top = 0.6; } }, { p: () => R.root.position.clone().add(V(0, 4, 0)), dark: true, hush: true, r: 99 }] });
+    yield* fly(R, { from: D.ground(-662, -22, 3.5), yaw: 1.9, pitch: -0.1, v0: 5.4, top: 7, keep: [-722, -504, -70, -5], beak: true, soft: false, stops: [{ p: tip, r: 0.42, size: 0.32, puff: 0xf2c230, hit: () => { strip.visible = false; mine = carry(R, ribbon(0.24)); sound.tone({ type: 'sawtooth', freq: 300, to: 900, len: 0.09, vol: 0.03 }); who.top = 0.6; } }, { p: () => R.root.position.clone().add(V(0, 4, 0)), dark: true, hush: true, r: 99 }] });
     // He stops, and looks at his bars, and at the sky.
     const g = who.g.position; who.hold = true; S.look(V(g.x + 3.4, g.y + 1.3, g.z - 2.6), V(g.x + 0.2, g.y + 1.15, g.z), 42); quiet(); S.par((function* () { const a = R.root.position.clone(); for (let k = 0; k < 2.6;) { const dt = yield; k += dt; R.root.position.set(a.x - k * 2.2, a.y + 0.6 + k * 1.1, a.z + k * 3.4); R.root.rotation.y = -0.55; R.pose({ fly: 1, beat: 1, pitch: 0.4, open: 0.25 }, dt); } })()); yield* S.wait(2.6);
     yield* S.fade(1, 0.5); S.drop(R.root); const N = S.add(nest()); N.position.copy(home()); N.grow(0.62); yield* weave(N, ribbon(0.2), k => { N.grow(0.62 + 0.3 * k); if (k > 0.25) N.tape(true); }, { turns: 1.6, face: 1.4 });
@@ -171,9 +171,9 @@ export function steps(D) {
 
   // ---- The river: low over the water the whole way, for a beakful of the far bank. ----
   function* mud() {
-    set(3.98, 11, { grown: 0.92, tape: true, sky: 'fair' }); const R = bird(), line = [[-862, -72, 1.2], [-845, -87.5, 0.28], [-826, -88.5, 0.24], [-806, -89, 0.24], [-786, -88, 0.24], [-768, -88.5, 0.26]], bank = D.ground(-752, -84.2, 0.1); let wet = 0, spray = 0;
+    set(3.98, 11, { grown: 0.92, tape: true, sky: 'fair' }); const R = bird(), line = [[-714, -80, 1.2], [-704, -93, 0.28], [-693, -94, 0.24], [-681, -94, 0.24], [-669, -94, 0.24], [-657, -93.5, 0.26]], bank = D.ground(-649.5, -89, 0.1); let wet = 0, spray = 0;
     S.dark = 1; S.par(S.fade(0, 0.7));
-    yield* fly(R, { from: D.ground(-868, -52, 4), yaw: 2.6, pitch: -0.2, v0: 7.4, keep: [-900, -735, -95, -40], top: 6, low: 0.16, soft: false, stops: [...line.map(([x, z, u]) => ({ p: () => above(x, z, u), r: 1.3, low: 0.14, puff: 0xdff1f5 })), { p: () => bank, r: 0.6, slow: true, low: 0.08, puff: 0x6a5238 }], during: (dt, F) => { const onW = world.surfaceAt(F.p.x, F.p.z) === 'water' && F.p.y - surf(F.p.x, F.p.z) < 0.42; if (onW && (spray -= dt) < 0) { spray = 0.1; ripple(F.p); wet++; if (wet % 5 === 0) sound.tone({ type: 'sine', freq: 900 + 500 * rand(), to: 400, len: 0.05, vol: 0.02 }); } } });
+    yield* fly(R, { from: D.ground(-716, -60, 4), yaw: 2.6, pitch: -0.2, v0: 7.4, keep: [-732, -628, -99, -40], top: 6, low: 0.16, soft: false, stops: [...line.map(([x, z, u]) => ({ p: () => above(x, z, u), r: 1.3, low: 0.14, puff: 0xdff1f5 })), { p: () => bank, r: 0.6, slow: true, low: 0.08, puff: 0x6a5238 }], during: (dt, F) => { const onW = world.surfaceAt(F.p.x, F.p.z) === 'water' && F.p.y - surf(F.p.x, F.p.z) < 0.42; if (onW && (spray -= dt) < 0) { spray = 0.1; ripple(F.p); wet++; if (wet % 5 === 0) sound.tone({ type: 'sine', freq: 900 + 500 * rand(), to: 400, len: 0.05, vol: 0.02 }); } } });
     yield* land(R, bank, 1.2, 0.5); S.par(S.shot([camP.clone(), bank.clone().add(V(0, 0.05, 0)), 44], [bank.clone().add(V(-0.5, 0.28, 0.6)), bank.clone().add(V(0, 0.06, 0)), 44], 1.6));
     for (let i = 0; i < 3; i++) { for (let t = 0; t < 0.42;) { const dt = yield; t += dt; R.pose({ nod: 1.25 * Math.sin(Math.min(1, t / 0.42) * PI), crouch: 0.5 }, dt); } sound.forage?.('mushroom'); } carry(R, mudball()); R.pose(); yield* S.wait(0.7);
     yield* S.fade(1, 0.5); S.drop(R.root); const N = S.add(nest()); N.position.copy(home()); N.grow(0.92); N.tape(true); yield* weave(N, mudball(), k => { N.grow(0.92 + 0.08 * k); N.mud(k); }, { turns: 2.4, face: 0.2 });
@@ -212,7 +212,7 @@ export function steps(D) {
   function* worms() {
     const { n: N } = set(4.75, 8.4, { sky: 'fair', grown: 1, mud: 1, tape: true }), h = home(), kids = EGGS.map(([x, z], i) => { const c = S.add(chick(i)); c.position.copy(h).add(V(x * 1.35, -0.012, z * 1.35)); c.rotation.y = 3.6 + (i - 1) * 0.5; c.want = 0.4; c.up = 0; c.fed = 0; return c; });
     const alive = S.par((function* () { let t = 0; for (;;) { const dt = yield; t += dt; kids.forEach((c, i) => { c.up = lerp(c.up, c.want, 1 - Math.exp(-dt * 7)); c.pose({ up: c.up * (0.88 + 0.12 * Math.sin(t * 9 + i * 2)), open: c.up > 0.45 ? 0.85 + 0.15 * Math.sin(t * 13 + i) : 0.05, turn: 0.25 * Math.sin(t * 3 + i * 2), age: 0.25 + 0.25 * c.fed }); }); } })());
-    const field = [[-849, -9.6], [-843.5, -10.4], [-851, -12.4]];
+    const field = [[-633, -9.6], [-627.5, -10.4], [-635, -12.4]];
     for (let r = 0; r < 3; r++) {
       const R = bird(), [x, z] = field[r], W = worm(), hole = D.ground(x, z, 0.004), eye = V(0, 0, 0), look = V(0, 0, 0), dirt = S.add(solid([[new THREE.TorusGeometry(0.012, 0.006, 5, 9).rotateX(PI / 2), 0x4a3826, 0, 0.002, 0], ...Array.from({ length: 12 }, (_, i) => [B(0.007, 0.005, 0.006), 0x54402c, 0.03 * Math.cos(i * 2.2) * (0.6 + i / 16), 0.002, 0.03 * Math.sin(i * 2.2) * (0.6 + i / 16), i, i, 0])]));
       dirt.position.copy(hole); W.visible = false; S.add(W); let px = x + 1.5 - r * 0.4, pz = z - 1.3 - r * 0.25, yaw = -0.8, step = 0, v = 0, t = 0, near1 = false; const spot = light(hole.clone().add(V(0, 0.03, 0)), 0.16); b.x = x; b.z = z; D.near(true);
@@ -271,7 +271,7 @@ export function steps(D) {
   function* river() {
     set(5.4, 18.9, { grown: 0.85, mud: 1, tape: true, sky: 'high', wind: 2 }); const R = bird({ young: true }), pals = [bird(), bird({ young: true }), bird({ young: true })], trail = [], c = V(0, 0, 0); R.root.scale.setScalar(0.86); pals[1].root.scale.setScalar(0.86); pals[2].root.scale.setScalar(0.86);
     const way = P.flight, last = way[way.length - 1]; S.dark = 1; S.par(S.fade(0, 0.9)); let sang = 0;
-    yield* fly(R, { from: D.ground(-852, -14, 2.4), yaw: 2.5, pitch: 0.1, v0: 8.4, top: 16, keep: [-960, -585, -205, 25], stops: way.map(([x, z, u, r]) => ({ p: () => above(x, z, u), r: r ?? 1.7, puff: 0xffe9b8 })), low: 0.3, during: (dt, F) => {
+    yield* fly(R, { from: D.ground(-636, -14, 2.4), yaw: 2.5, pitch: 0.1, v0: 8.4, top: 16, keep: [-744, -500, -205, 25], stops: way.map(([x, z, u, r]) => ({ p: () => above(x, z, u), r: r ?? 1.7, puff: 0xffe9b8 })), low: 0.3, during: (dt, F) => {
       trail.unshift([F.p.clone(), F.yaw, F.roll, F.pitch]); if (trail.length > 90) trail.pop();
       pals.forEach((q, i) => { const s = trail[Math.min(trail.length - 1, Math.round((0.02 + 0.035 * i) / Math.max(dt, 0.008)))], side = [0.6, -0.66, 1.15][i], sx = Math.cos(s[1]) * side, sz = -Math.sin(s[1]) * side; const inB = world.surfaceAt(s[0].x, s[0].z) === 'bridge' || Math.hypot(s[0].x - P.span[0], s[0].z - P.span[1]) < 16; q.w = lerp(q.w ?? 1, inB ? 0.45 : 1, 1 - Math.exp(-dt * 3)); q.root.position.copy(s[0]).add(c.set(sx * q.w, 0.12 * Math.sin(S.time * 2 + i * 2) * q.w + 0.1 * i, sz * q.w)); q.root.rotation.y = s[1]; q.pose({ fly: 1, beat: 0.7 + 0.3 * Math.sin(S.time * 1.7 + i * 2), pitch: s[3], spread: 0.4 }, dt); q.body.rotation.z = s[2]; }); if ((sang -= dt) < 0) { sang = 5; chirp(3); } } });
     // They go on. The eye does not.

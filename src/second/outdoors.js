@@ -21,7 +21,7 @@ import { STUDY_PLACES } from '../study/places.js';
 import { WATER_PLACES } from '../water/places.js';
 import { TRAIN_PLACES } from '../train/places.js';
 import { YEAR_PLACES } from '../year/places.js';
-import { keep, load, finish, goingHome } from './save.js';
+import { keep, load, finish, goingHome, comeBack, setDown } from './save.js';
 import { leave } from './boot.js';
 import { remember } from './prefs.js';
 import { partOf, after, past } from './story.js';
@@ -353,17 +353,18 @@ export async function playWorld(host, guest = null) {
 
   // ---- The game's own hands on it. run is a generator that watches and waits; when it returns the story has the frames again. ----
   // goal: words and where, for the line at the top and the pin; or null. offers: what the action button has here, on the bike and on foot.
-  let free = false, inside = null, goal = null, offers = [];
+  let free = false, inside = null, goal = null, offers = [], within = 0; const kept = [];      // kept: the goal each small scene (D.aside) will put back; within: it is one of them that is speaking
   D.goal = (words, at = null, progress = '') => { goal = words ? { goal: words, progress: progress && !/^\s/.test(progress) ? ` · ${progress}` : progress,   // 'up to' and '0 of 4' need something between them
-    who: '', target: at && { x: at.x, z: at.z }, ...(at ? { x: at.x, z: at.z } : {}) } : null; };
+    who: '', target: at && { x: at.x, z: at.z }, ...(at ? { x: at.x, z: at.z } : {}) } : null; if (!within) for (const k of kept) k.goal = goal; };
   // An offer at a place (or on a person: at() is asked every time): within r meters, words like "talk to Murph", go() when taken. Returns what takes it away again.
   // v: the fastest you may be riding for it, m/s: a thing to do at a roll says so.
-  D.offer = (where, words, go, r = 4, v = 2.5) => { const o = { where, words, go, r, v }; offers.push(o); const off = () => { offers = offers.filter(q => q !== o); }; S.later(off); return off; };
-  D.offered = (x, z) => offers.filter(o => { const p = typeof o.where === 'function' ? o.where() : o.where; return p && Math.hypot(p.x - x, p.z - z) < o.r; });
+  // low: gives way to any other thing to do there. The train's is good all over a station, and would hide the phone on its platform.
+  D.offer = (where, words, go, r = 4, v = 2.5, low = false) => { const o = { where, words, go, r, v, low }; offers.push(o); const off = () => { offers = offers.filter(q => q !== o); }; S.later(off); return off; };
+  D.offered = (x, z) => offers.filter(o => { const p = typeof o.where === 'function' ? o.where() : o.where; return p && Math.hypot(p.x - x, p.z - z) < o.r; }).sort((a, b) => a.low - b.low);
   // What the button has when nothing else here wants it, wherever he has stopped: D.last = { words, go }, or null. On foot, not right by the bike, where it gets on.
   D.last = null;
   // Waits until the button is pressed there.
-  D.taken = function* (where, words, r) { let hit = false; const off = D.offer(where, words, () => { hit = true; }, r); while (!hit) yield; off(); };
+  D.taken = function* (where, words, r, low = false) { let hit = false; const off = D.offer(where, words, () => { hit = true; }, r, 2.5, low); while (!hit) yield; off(); };
   // Where the player is, on the bike or on foot, and getting there.
   D.me = () => host.me();
   D.reach = function* (p, r = 8) { for (;;) { const q = D.me(); if (Math.hypot(q.x - p.x, q.z - p.z) < r) return; yield; } };
@@ -382,15 +383,17 @@ export async function playWorld(host, guest = null) {
     if (glove !== false && STORY_ID === 'second') D.glove(glove);
     D.extras(extras);
     if (bench) S.par(sameBench(D));
+    { const at = STORY_ID === 'year' && setDown(); if (at?.map === MAP_ID) D.place(at.x, at.z, at.face); } D.now = { hour, month };      // (back from beside the story: where you were)
     begin?.();                                              // how he is set down in it, before anything is seen: on his feet, in the air
     try { if (S.dark) yield* S.fade(0, 0.8); yield* run(); yield* S.fade(1, 0.6); }
     finally { cross(false); hold(!guest); free = S.quiet = false; goal = D.last = null; D.extras(); state.settings.daynight = false; document.body.classList.add('second'); host.game(false); D.dress(state.build); D.buttons(null); camSet = false; S.dark = 1; }
   };
   // A small scene in the middle of a free stretch: run has the frames, and then the game is yours again where the bike was put (D.place).
   D.aside = function* (run) {
-    const g = goal; yield* S.fade(1, 0.35); document.getElementById('shift')?.style.setProperty('opacity', 0); hold(true); free = S.quiet = false; document.body.classList.add('second'); host.game(false); D.show('none'); S.dark = 1; for (const id of ['shift', 'power', 'legs']) document.getElementById(id)?.style.setProperty('visibility', 'hidden');
-    yield* run(); yield* S.fade(1, 0.4);
-    D.hush(); D.show('none'); D.buttons(null); S.hint(); S.wide(false); near(false); document.getElementById('shift')?.style.removeProperty('opacity'); document.getElementById('touch')?.style.removeProperty('display'); free = S.quiet = true; document.body.classList.remove('second'); hold(false); host.game(true); input.done(); goal = g; yield* S.fade(0, 0.5);
+    const k = { goal }; kept.push(k); const it = run(); try { yield* S.fade(1, 0.35); document.getElementById('shift')?.style.setProperty('opacity', 0); hold(true); free = S.quiet = false; document.body.classList.add('second'); host.game(false); D.show('none'); S.dark = 1; for (const id of ['shift', 'power', 'legs']) document.getElementById(id)?.style.setProperty('visibility', 'hidden');
+    // The story may set a new goal meanwhile (a second small scene begun as the first one's black goes): that is the one there is after it, not the one there was.
+    for (let dt; ;) { let r; within++; try { r = it.next(dt); } finally { within--; } if (r.done) break; dt = yield r.value; } yield* S.fade(1, 0.4);
+    D.hush(); D.show('none'); D.buttons(null); S.hint(); S.wide(false); near(false); document.getElementById('shift')?.style.removeProperty('opacity'); document.getElementById('touch')?.style.removeProperty('display'); free = S.quiet = true; document.body.classList.remove('second'); hold(false); host.game(true); input.done(); goal = k.goal; } finally { kept.splice(kept.indexOf(k), 1); it.return(); } yield* S.fade(0, 0.5);
   };
   // The lost glove (glove.js), on a post a little way along from where he is, beside the nearest road; or at { x, z, face } if a scene says.
   D.glove = (at = null) => {
@@ -410,15 +413,15 @@ export async function playWorld(host, guest = null) {
   D.end = () => { gone.abort(); input.dispose(); wear.remove(); cat.root.removeFromParent(); m?.removeFromParent(); bare?.removeFromParent(); near(false); host.fire(null); document.getElementById('touch')?.style.removeProperty('display'); S.dispose(); };
   if (!guest) { window.second = S; window.day = D; }
   if (!guest) (async () => {
-    for (let part = partOf(load().part); ; part = after(part.id)) {
-      if (part?.kind !== 'world' || mapOfPart(part.id) !== MAP_ID) { part ? keep(part.id) : finish(); if (!goingHome()) location.reload(); return; }   // his room, the little world: those play before any world is made (boot.js); or it is on another island
-      if (load().part !== part.id) keep(part.id); if (goingHome()) return;
+    for (let part = partOf((load().trip ?? load()).part), trip = load().trip; ; part = after(part.id)) {
+      if (!part || part.kind !== 'world' || (trip?.map ?? mapOfPart(part.id)) !== MAP_ID) { part ? keep(part.id) : finish(); if (!goingHome()) location.reload(); return; }   // his room, the little world: those play before any world is made (boot.js); or it is on another island
+      if (!trip && load().part !== part.id) keep(part.id); if (goingHome()) return;
       S.dark = 1;   // while the chapter's file comes: the street under it is not dressed yet
       const { steps, start, rider } = await part.load(); if (rider) D.dress(rider.bike, { mark: null, ...rider });
-      const list = steps(D), from = load().step ?? list[0].id, s = start?.(D, from) ?? P.gate;
+      const list = steps(D), from = (load().trip ?? load()).step ?? list[0].id, s = start?.(D, from) ?? P.gate;
       D.show('none'); D.cat.on = 'away'; D.place(s.x, s.z, s.face ?? 0); S.look(ground(s.x, s.z, 2), D.off({ ...s, face: s.face ?? 0 }, 6, 0, 1)); S.dark = 1;
       await S.play(list, from, { each: id => { if (id !== list[0].id) host.save(); keep(part.id, id); if (id === list[0].id) S.par(arrive(S, part.id, () => ({ hour: host.hour(), month: state.year }))); D.buttons(null); D.show('none'); D.cat.on = 'away'; near(false); host.fire(null); drag.x = drag.y = drag.tap = 0; offers = []; }, playing: () => !!S.fingers && input.using === 'touch' });
-      S.dark = 1;
+      S.dark = 1; if (trip) { host.save(); comeBack(); location.reload(); return; }      // beside the story's order (year/trips.js): back to where you were
     }
   })();
   // A black lifts once everything there is to see is ready (readying.js).

@@ -6,6 +6,7 @@ import { SLACK, DECKS } from '../slackline.js';
 import { MARINAS, MOORED } from '../marinas.js';
 import { motorMesh } from '../motorMesh.js';
 import { MOTORS } from '../motors.js';
+import { planeMesh, PAINT } from '../planeMesh.js';
 import * as world from '../world.js';
 
 const PI = Math.PI, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), PILE = 0x5a4634, WET = 0x3b3a2c, WEED = 0x5f6b3a;
@@ -51,6 +52,11 @@ function aground(solids) {
     o.position.set(m.x, world.bedAt(m.x, m.z) + (big ? 0.62 : 0.2), m.z); o.rotation.set(big ? -0.05 : 0.06, m.heading + 0.12 * side, (big ? 0.24 : 0.2) * side); g.add(o); solids.push([m.x, m.z, Math.sin(m.heading), Math.cos(m.heading), M.beam / 2, M.len / 2, big ? 2 : 1]);
   }); g.traverse(o => { o.updateMatrix(); o.matrixAutoUpdate = false; }); return g;
 }
+// The seaplane that came down on it in May (lake.js), on its wheels, with one wing low.
+export const PLANE = [15, 75.4];
+function stranded(solids) {
+  const f = floorAt(...PLANE), m = planeMesh('sea', PAINT.sea), h = PI / 2 - 0.35; m.wheels?.(1); m.body.rotation.order = 'YXZ'; m.body.rotation.set(-0.04, h, 0.07); m.body.position.set(f.x, f.y + 0.02, f.z); solids.push([f.x, f.z, Math.sin(h), Math.cos(h), 1.5, 7.6, 1.5]); return m.body;
+}
 // The Fish, five feet of it, head at +z. swim(t, k): round and round what is left, its back out of it; k: how much room it has.
 export function theFish() {
   const root = new THREE.Group(), tail = new THREE.Group(), GREY = 0x4a5a48, PALE = 0xa9a878, FIN = 0x7a4a34, ball = new THREE.SphereGeometry(1, 16, 10);
@@ -59,9 +65,9 @@ export function theFish() {
   return { root, wag(t, k = 1) { tail.rotation.y = 0.5 * k * Math.sin(t * 5); root.rotation.z = 0.06 * k * Math.sin(t * 5 + 1); } };
 }
 let hard = false;
-// far: whether there is still any water out in the middle. but: [u, v] of a pile that a scene draws itself.
-export function lakebed(D, { far = true, but = null } = {}) {
-  const { S } = D, P = piles(but), solids = [], boats = aground(solids), out = { posts: P.at, mud: S.add(cracks()), piles: S.add(P.mesh), boats: S.add(boats), pool: S.add(pool()), far: S.add(pool(FAR)) }; out.far.visible = far;
+// far: whether there is still any water out in the middle. plane: the seaplane, stuck. but: [u, v] of a pile that a scene draws itself.
+export function lakebed(D, { far = true, but = null, plane = true } = {}) {
+  const { S } = D, P = piles(but), solids = [], boats = aground(solids), out = { posts: P.at, mud: S.add(cracks()), piles: S.add(P.mesh), boats: S.add(boats), plane: plane ? S.add(stranded(solids)) : null, pool: S.add(pool()), far: S.add(pool(FAR)) }; out.far.visible = far;
   if (!hard) { hard = true; for (const [u, v, y] of P.at) { const [x, z] = SLACK.at(u, v); world.addSolid(x, z, 0, 1, 0.16, 0.16, Infinity, SLACK.y - 0.25); } for (const [x, z, s, c, w, d, h] of solids) world.addSolid(x, z, s, c, w, d, Infinity, world.bedAt(x, z) + h); }
   return out;
 }

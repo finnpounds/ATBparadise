@@ -31,8 +31,8 @@ const SCENES = {
 // Which scene, in the order the stands were found (venues.js WILD_RANGES). [scene, x, z, facing]: moved or turned, for it pointed at a trail, stood in a wall or a fence (Dry Dock on High Flange, Wash Day on Homespoke),
 // or on Wrenchberg shot straight over a campfire with people round it.
 const AT = {
-  tutorial: ['fence', 'washday', 'boats'], wheelhouse: ['truck', ['fence', -240, 664, 3.93], ['churns', 279, -257, 1.05], 'wall'], highflange: [['boats', -71, 363, 4.97], 'stumps', 'wall', 'kitchen'],
-  bridges: ['stumps', 'fence', 'bales', 'truck', 'kitchen'], fourwinds: ['churns', ['washday', 855, 228, 2.09], ['kitchen', 513, -978, 4.45], 'fence', 'stumps'], homespoke: ['stumps', ['washday', 18, 382, 6.02], 'churns', 'truck'],
+  tutorial: ['fence', 'washday', 'boats'], wheelhouse: ['truck', ['fence', -240, 636, 5.5], ['churns', 279, -257, 1.05], 'wall'], highflange: [['boats', -71, 363, 4.97], 'stumps', 'wall', 'kitchen'],
+  bridges: ['kitchen', 'fence', 'bales', 'truck', ['stumps', -230, 859, 1.6]], fourwinds: ['churns', ['washday', 855, 228, 2.09], ['kitchen', 513, -978, 4.45], 'fence', 'stumps'], homespoke: ['stumps', ['washday', 18, 382, 6.02], 'churns', 'truck'],
 };
 export const SHOTS = { stands: [], range: null };
 

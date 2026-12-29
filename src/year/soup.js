@@ -3,14 +3,22 @@
 import * as SOUP from '../water/soup.js';
 import { water, WALT, BEA, LEAF } from '../water/kit.js';
 import * as T from '../water/things.js';
+import { handy } from '../owners/scene.js';
 import { catProp } from '../creature.js';
 import { retold } from './retold.js';
 import { PLAIN, TWO } from './words.js';
+import { seen } from './peas.js';
 
 export const { rider, start } = SOUP;
 export function steps(D) {
-  const all = SOUP.steps(D), run = id => retold(D, PLAIN.soup, all.find(q => q.id === id).run), ask = run('ask'), ride = run('ride'), lunch = run('window'), home = run('home'), { S, P, V, off } = D;
-  // The cat that never came home (Finn, 2026-12-27: "how does Walt know that he doesn't come home?": he saw it happen to the cat): by Bea's chair in November, looking at whoever comes.
+  const all = SOUP.steps(D), run = id => retold(D, PLAIN.soup, all.find(q => q.id === id).run), ride = run('ride'), lunch = run('window'), home = run('home'), { S, P, V, off } = D;
+  // Emil tells you what happened to Bea, and in the middle of it you see it (peas.js). What stands on the porch is out of sight for as long as that takes, and the porch's own weather comes back after.
+  function* ask() {
+    const { eyes, folk } = D, F = [], first = 'Emil: Last November I came in from the lake. She said, You’ve had your soup.', [peas, ...rest] = PLAIN.soup[first]; let E = null; D.eyes = q => (E = eyes(q)); D.folk = (...a) => { const f = folk(...a); F.push(f); return f; };
+    const june = function* () { yield* S.fade(1, 0.5); E.shut = true; yield; S.wide(true); D.eyes = eyes; D.folk = folk; for (const f of F) f.g.visible = false; yield* seen(D, function* () { for (const f of F) f.g.visible = true; D.host.month(2.6); D.clock(12.4); D.sky('sunshower', { wind: 6 }); D.host.freshSky?.(); S.wide(false); E.shut = false; handy(D).eyes(E); yield* S.wait(0.2); yield* S.fade(0, 0.6); }); };
+    try { yield* retold(D, { ...PLAIN.soup, [first]: [peas, june, ...rest] }, all.find(q => q.id === 'ask').run)(); } finally { D.eyes = eyes; D.folk = folk; }
+  }
+  // Their cat, by Bea's chair in November, looking at whoever comes.
   const cat = f => { const c = catProp('tuxedo'), q = { sit: 1, phase: 0, swing: 0, headYaw: 0, headDown: 0, tail: 0, bound: 0, pitch: 0, lie: 0 }, at = off(P.walt, 0.55, -1.0), y = P.walt.face; let t = 0, on = true; c.root.position.copy(at); c.root.rotation.y = y - 0.35; S.add(c.root); S.par((function* () { while (on) { t += yield; const to = f?.() ?? null; q.headYaw += ((to ? D.clamp(D.wrap(D.toward(at.x, at.z, to.x, to.z) - c.root.rotation.y), -1, 1) : 0.35 * Math.sin(t * 0.5)) - q.headYaw) * 0.08; q.tail = 0.5 * Math.sin(t * 1.7); c.pose(q); } })()); return () => { on = false; S.drop(c.root); }; };
   function* window() { const gone = cat(); yield* lunch(); gone(); }
   // One of them comes in to lunch, where somebody is waiting; and the other is at the lake, in the same afternoon.

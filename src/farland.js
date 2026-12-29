@@ -14,6 +14,7 @@ import { FACES, FACE } from './isleshapes.js';
 import { MAP_ID, SECOND } from './maps.js';
 import { LIGHT } from './sky.js';
 import { PLATEAUS } from './plateaus.js';
+import { SKY, float } from './skytown.js';
 
 export const FAR = 8000;
 // far: the world camera's far end while far views are on, else 0. eye: where that camera is. Something past 150 m that would be drawn
@@ -77,7 +78,9 @@ export function createFarLand(scene, { sets, landTint, water, ice }) {
   // goes on (the map's own, mirrored) and comes down to a shore.
   const lines = [], beyond = [];
   for (let t = -H; t <= H + 1; t += 20) lines.push(t);
-  if (dry) for (let t = 0, d = 25; t < 1300; d = Math.min(110, d * 1.15)) beyond.push(t += d);
+  if (dry > 1) for (let t = 0, d = 25; t < 1300; d = Math.min(110, d * 1.15)) beyond.push(t += d);
+  // Where the map's own water is the sea, its floor goes on to the horizon: you see into the water, and its edge showed as a line from the air.
+  const floor = world.WATERS.some(w => w.y === sea), bare = !beyond.length; if (floor) { if (bare) beyond.push(20); beyond.push(FAR - H); }
   const L = [...beyond.map(d => -H - d).reverse(), ...lines, ...beyond.map(d => H + d)], N = L.length;
   const fold = v => v > H ? 2 * H - v - 1 : v < -H ? -2 * H - v + 1 : Math.max(1 - H, Math.min(H - 1, v));
   const pos = [], raise = [], inn = [], src = [], big = world.WATERS.filter(bigWater);
@@ -100,17 +103,17 @@ export function createFarLand(scene, { sets, landTint, water, ice }) {
     const pool = wet(mx, mz) && big.find(w => within(mx, mz, w.p));
     // Past the edge the trees are the mirrored cell's as well.
     const from = out ? at(Math.max(O, Math.min(N - 1 - O, mirrored(i))), Math.max(O, Math.min(N - 1 - O, mirrored(j)))) : v;
-    if (trees[from] && !pool) up = Math.min(1, trees[from] / 2.5) * (3 + 6.5 * hash(x, z)) * size[from] / trees[from];
+    if (trees[from] && !pool) up = Math.min(1, trees[from] / 2.5) * (6.4 + 2.2 * hash(x, z)) * size[from] / trees[from];
     if (!out && inRock(x, z)) { y -= 30; up = 0; }
     if (world.CITY && !out && world.CITY.edge(x, z) > 0) { y -= 1.5; up = 0; }   // a real city's houses stand here from afar too (squareMesh.js)
     if (pool) { if (!out) bed.push([v, y, pool.y, world.WATERS.indexOf(pool)]); y = Math.min(y, pool.y) - 25; }
     if (out && world.wasSea(mx, mz)) { y = sea - 30; up = 0; }   // rock raised out of the sea (plateaus.js) isn't mirrored: past it is the sea
     if (out) {
-      const k = ramp((out - 120 - 260 * hash(Math.floor(x / 300), Math.floor(z / 300))) / 800);
+      const k = bare ? 1 : ramp((out - 120 - 260 * hash(Math.floor(x / 300), Math.floor(z / 300))) / 800);
       y = y * (1 - k) + (sea - 30) * k; up *= 1 - k;
       if (y < sea) up = 0;
     }
-    pos.push(x, y, z); raise.push(up); inn.push(out ? 0 : 1); src.push([mx, mz, one[from], pool || y < sea ? 0 : Math.min(1, trees[from] / 3) ** 1.5]);
+    pos.push(x, y, z); raise.push(up); inn.push(out ? 0 : 1); src.push([bare && out ? 5 - H : mx, bare && out ? 5 - H : mz, one[from], pool || y < sea ? 0 : Math.min(1, trees[from] / 3) ** 1.5]);
   }
   // On land this steep (plateaus.js) 22 m under is not enough everywhere: between two of its points the mesh is straight, and stood out
   // of the hillside. Each point near a drop lies as far under as it must (`far.y`, in 22s) while the near land is there; from afar nothing changes.
@@ -123,9 +126,10 @@ export function createFarLand(scene, { sets, landTint, water, ice }) {
   const index = [];
   for (let j = 0; j < N - 1; j++) for (let i = 0; i < N - 1; i++) {
     const a = at(i, j), b = a + 1, c = a + N, d = c + 1;
-    if (!inn[a] && !inn[b] && !inn[c] && !inn[d] && [a, b, c, d].every(v => pos[v * 3 + 1] < sea - 1)) continue;   // sea floor off the map
+    if (!floor && !inn[a] && !inn[b] && !inn[c] && !inn[d] && [a, b, c, d].every(v => pos[v * 3 + 1] < sea - 1)) continue;   // sea floor off the map
     (i + j) % 2 ? index.push(a, c, b, b, c, d) : index.push(a, c, d, a, d, b);
   }
+  if (SKY) { const kept = float(index, pos); index.length = 0; for (const i of kept) index.push(i); }   // Topcap hangs in the air (skytown.js)
   const land = pos.length / 3;
 
   // The other islands, out on the horizon: about where they lie from here.
@@ -144,7 +148,7 @@ export function createFarLand(scene, { sets, landTint, water, ice }) {
 
   const geo = new THREE.BufferGeometry(), P = new THREE.Float32BufferAttribute(pos, 3), C = new THREE.BufferAttribute(new Float32Array(pos.length), 3);
   geo.setAttribute('position', P); geo.setAttribute('color', C);
-  geo.setAttribute('far', new THREE.Float32BufferAttribute(raise.flatMap((r, i) => [r, inn[i]]), 2));
+  geo.setAttribute('far', new THREE.Float32BufferAttribute(raise.flatMap((r, i) => [r, inn[i], src[i]?.[3] ?? 0]), 3));
   geo.setIndex(index);
   // Near the camera the mesh lies 22 m down, out of the way of the near tiles; it comes up to the land's height where they stop,
   // and the woods on it rise as the real trees shrink away (sky.js WL_TREE).
@@ -152,9 +156,21 @@ export function createFarLand(scene, { sets, landTint, water, ice }) {
   const leaf = { value: 1 };
   mat.onBeforeCompile = function (shader) {
     Object.assign(shader.uniforms, LIGHT, { leafed: leaf });
-    shader.vertexShader = 'attribute vec2 far;\nuniform float leafed;\n' + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    shader.vertexShader = 'attribute vec3 far;\nuniform float leafed;\nvarying vec3 wlWood;\n' + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
 	float wlOff = distance( position.xz, cameraPosition.xz ) / wlFar.z;
-	transformed.y += far.x * leafed * smoothstep( 0.72, 0.95, wlOff ) - 22.0 * far.y * ( 1.0 - smoothstep( 0.85, 1.0, wlOff ) );`);
+	transformed.y += far.x * leafed * smoothstep( 0.72, 0.95, wlOff ) - 22.0 * far.y * ( 1.0 - smoothstep( 0.85, 1.0, wlOff ) );
+	wlWood = vec3( position.xz, far.z );`);
+    // The woods from afar are crowns, not a green hill: a round of light each, dark between them, no two the same green. Gone where a crown is under about a dot and a half across.
+    shader.fragmentShader = 'varying vec3 wlWood;\n' + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+	if ( wlWood.z > 0.04 ) {
+		vec2 p = wlWood.xy / 6.5, c = floor( p ), f = p - c; float near = 9.0, own = 0.0;
+		for ( int i = -1; i <= 1; i ++ ) for ( int j = -1; j <= 1; j ++ ) {
+			vec2 o = vec2( i, j ), h = fract( sin( vec2( dot( c + o, vec2( 127.1, 311.7 ) ), dot( c + o, vec2( 269.5, 183.3 ) ) ) ) * 43758.5453 ), d = o + 0.15 + 0.7 * h - f; float l = dot( d, d ) * ( 0.75 + 0.5 * h.y );
+			if ( l < near ) { near = l; own = h.x; }
+		}
+		float seen = 1.0 - smoothstep( 0.25, 0.8, max( length( dFdx( p ) ), length( dFdy( p ) ) ) );
+		diffuseColor.rgb *= mix( 1.0, ( 1.16 - 0.5 * smoothstep( 0.0, 0.62, near ) ) * ( 0.8 + 0.4 * own ), seen * wlWood.z );
+	}`);
   };
   const mesh = new THREE.Mesh(geo, mat);
   mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.renderOrder = 5;   // after the near land, before the sky, so hidden parts are never shaded

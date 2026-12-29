@@ -11,11 +11,10 @@ import { ease } from '../second/stage.js';
 import { MAPS } from '../maps.js';
 import { arrive } from './when.js';
 import { music } from '../music.js';
-import { LETTER, BOOK, BOOK2, BOOK3, BOOK4, BOOK5, BOOK6, BOOK7, MILD, MAY, STOP, TOWN, OVER, HOMEWARD, AGAIN, CHRIS as SAYS, RULES } from './words.js';
+import { LETTER, BOOK, BOOK2, BOOK3, MILD, STOP, TOWN, OVER, CHRIS as SAYS, RULES } from './words.js';
 import { rulesPage } from './rules.js';
-import { mitten as woolly } from '../water/things.js';
 import { bag } from './kit.js';
-import { july, ice, tank, afloat } from './heat.js';
+import { july, tank } from './heat.js';
 import { pinwheel, last, first } from './falltrain.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => v < a ? a : v > b ? b : v, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), PI = Math.PI;
@@ -29,7 +28,6 @@ export const SEASONS = {   // sky and fog, the sea, the islands near and far, th
   dusk: { sky: 0x3a4856, sea: 0x2b3a47, near: 0x18222b, far: 0x2a3947, stone: 0x282e33, sun: 0x6d86a0, day: 0.6, air: 1, lamp: 5.2, rain: 1 },
   november: { sky: 0x6d767c, sea: 0x465158, near: 0x46433e, far: 0x737a7d, stone: 0x4c4e50, sun: 0x9fa9b0, day: 0.9, air: 1.2, lamp: 4.6, rain: 0.8 },
   night: { sky: 0x141c26, sea: 0x111922, near: 0x0a1016, far: 0x141d27, stone: 0x1a2026, sun: 0x46586c, day: 0.35, air: 0.7, lamp: 5.6, rain: 1 },
-  eve: { sky: 0x4a5470, sea: 0x34405a, near: 0x8c93a8, far: 0x5a6480, stone: 0x9aa2b4, sun: 0xd8a0a0, day: 0.7, air: 1, lamp: 5, rain: 0 },
   winter: { sky: 0xccd6de, sea: 0x8ea3b0, near: 0xd6dfe6, far: 0xdfe7ec, stone: 0xdde4ea, sun: 0xe6eef6, day: 2, air: 1.9, lamp: 3, rain: 0 },
   april: { sky: 0xa9cbe0, sea: 0x5d95b0, near: 0x6f9a55, far: 0x9fbfb4, stone: 0x86897c, sun: 0xfff0cf, day: 2.6, air: 2, lamp: 2.4, rain: 0 },
   hay: { sky: 0xa8d4ee, sea: 0x3f8fb4, near: 0xb3a24c, far: 0xa9b98f, stone: 0x958f7c, sun: 0xfff0c4, day: 3, air: 2.1, lamp: 1.6, rain: 0 },
@@ -118,14 +116,15 @@ function platform(TOWN) {
 }
 
 export async function playTrain(which, { settings = {}, from, each, leave }) {
-  const heat = which === 'july' || which === 'halt' || which === 'tank' || which === 'sept' || which === 'last', sixth = heat || which === 'may' || which === 'hub', fifth = sixth || which === 'mild' || which === 'dry', fourth = fifth || which === 'again' || which === 'white', third = fourth || which === 'home' || which === 'eve', second = third || which === 'over' || which === 'arrive', town = which === 'in' || which === 'arrive' || which === 'eve' || which === 'white' || which === 'dry' || which === 'hub' || which === 'halt' || which === 'first', X = openSet({ settings, leave, fov: 58, exposure: 1.05, shadows: false }), { S, scene, camera, sound, input } = X; let t = 0, speed = town ? 15 : 19, beat = 0, glow = 1;
+  // second: any after the first (the sleeper has his scarf on, and Chris is gone); town: on its way into a station from the start.
+  const heat = ['july', 'tank', 'sept', 'last'].includes(which), second = !['out', 'in', 'first'].includes(which), town = ['in', 'arrive', 'first'].includes(which), X = openSet({ settings, leave, fov: 58, exposure: 1.05, shadows: false }), { S, scene, camera, sound, input } = X; let t = 0, speed = town ? 15 : 19, beat = 0, glow = 1;
   scene.fog = new THREE.Fog(0, 60, 420); const air = new THREE.HemisphereLight(0xffffff, 0x4a3626, 1), lamp = new THREE.PointLight(0xffc98a, 1, 7, 1.5), day = new THREE.DirectionalLight(0xffffff, 1); lamp.position.set(-0.05, 1.95, -0.7); day.position.set(6, 3, -2); scene.add(air, lamp, day);
-  carriage(scene, which === 'first'); const out = outside(scene, { seed: { out: 4, in: 9, over: 6, arrive: 11, home: 8, eve: 12, again: 6, white: 11, mild: 8, dry: 9, may: 15, hub: 16, july: 17, halt: 18, tank: 19, sept: 20, last: 21, first: 4 }[which] }), pane = new THREE.Mesh(new THREE.PlaneGeometry(WIN.w, WIN.h), new THREE.ShaderMaterial({ ...RAIN, uniforms: { t: { value: 0 }, slant: { value: 1 }, wet: { value: 1 } } })); pane.position.set(WIN.x + 0.03, WIN.y, WIN.z); pane.rotation.y = -PI / 2; scene.add(pane);
+  carriage(scene, which === 'first'); const out = outside(scene, { seed: { out: 4, in: 9, over: 6, arrive: 11, mild: 8, july: 17, tank: 19, sept: 20, last: 21, first: 4 }[which] }), pane = new THREE.Mesh(new THREE.PlaneGeometry(WIN.w, WIN.h), new THREE.ShaderMaterial({ ...RAIN, uniforms: { t: { value: 0 }, slant: { value: 1 }, wet: { value: 1 } } })); pane.position.set(WIN.x + 0.03, WIN.y, WIN.z); pane.rotation.y = -PI / 2; scene.add(pane);
   const season = (a, z = a, k = 0) => {
     const L = {}; for (const n in SEASONS[a]) { const p = SEASONS[a][n], q = SEASONS[z][n]; L[n] = p > 255 ? new THREE.Color(p).lerp(new THREE.Color(q), k) : lerp(p, q, k); }
     scene.background = L.sky; scene.fog.color.copy(L.sky); air.color.copy(L.sky).lerp(new THREE.Color(0xffffff), 0.35); air.intensity = L.air; day.color.copy(L.sun); day.intensity = L.day; glow = L.lamp; pane.material.uniforms.wet.value = L.rain; out.paint(L);
   };
-  season({ out: 'october', in: 'dusk', over: 'october', arrive: 'night', home: 'winter', eve: 'eve', again: 'winter', white: 'winter', mild: 'winter', dry: 'april', may: 'may', hub: 'may', july: 'may', halt: 'parched', tank: 'moon', sept: 'parched', last: 'night', first: 'dusk' }[which]);
+  season({ out: 'october', in: 'dusk', over: 'november', arrive: 'night', mild: 'winter', july: 'may', tank: 'moon', sept: 'parched', last: 'night', first: 'dusk' }[which]);
   const ride = ({ seat, who, asleep, knits }) => { const g = person(who), want = { x: SEATS[seat], y: 0, z: -1.52, face: 0, rest: 0, sit: 1, seat: SEAT + 0.02, feet: [0, 0.46], ...(knits && { hands: [[-0.09, 0.78, 0.3], [0.09, 0.78, 0.3]], look: [SEATS[seat], 0.7, -1.1] }), ...(asleep && { look: [SEATS[seat] + 0.25, 0.1, -1.1] }) }; g.traverse(o => { o.frustumCulled = false; }); scene.add(g); live(g, 0.016, want); const me = { g, want, busy: false }; X.ticks.push(dt => { if (knits && !me.busy) { const q = Math.sin(t * 7); want.hands[0][1] = 0.78 + 0.012 * q; want.hands[1][1] = 0.78 - 0.012 * q; want.hands[1][2] = 0.3 + 0.01 * Math.cos(t * 7); } live(g, dt, want); }); if (knits) g.add(knitting()); return me; };
   const chris = second ? null : ride(CHRIS); if (which !== 'last') ride(heat ? COOL : second ? ASLEEP2 : ASLEEP);
   const cup = mug(0xe9e2d0); cup.position.set(WIN.x - 0.12, 0.803, WIN.z - 0.19); scene.add(cup); const sack = bag(); sack.position.set(-0.32, SEAT, 0.06); sack.rotation.y = PI + 0.35; scene.add(sack);
@@ -154,8 +153,8 @@ export async function playTrain(which, { settings = {}, from, each, leave }) {
   // ---- The second train: it is a little behind, and the window catches up. ----
   function* late() {
     const arm = K.hand(hands), left = K.hand({ ...hands, s: 1 }); book = S.add(theBook(BOOK2)); book.position.set(-0.34, SEAT + 0.3, 0.03); book.rotation.set(-0.12, PI + 0.35, 0.05); S.par(rain()); E.yaw = PI - 0.75; E.pitch = 0; E.still = true; K.eyes(E, 0.7);
-    S.dark = 1; S.title('October'); yield* S.fade(0, 1.4); yield* S.wait(1.6); S.title(''); yield* S.wait(0.5); yield* S.line(OVER.late[0]); yield* S.line(OVER.late[1]); yield* S.line(OVER.late[2]);
-    S.par((function* () { for (let q = 0; q < 6;) { q += yield; season('october', 'november', ease(q / 6)); } })()); S.title('November'); yield* toward(glass, 0.7); yield* S.wait(3.4); S.title(''); yield* S.wait(0.4); E.still = false;
+    S.dark = 1; S.title('November'); yield* S.fade(0, 1.4); yield* S.wait(1.6); S.title(''); yield* S.wait(0.5); yield* S.line(OVER.late[0]); yield* S.line(OVER.late[1]); yield* S.line(OVER.late[2]);
+    S.par((function* () { for (let q = 0; q < 6;) { q += yield; season('november', 'winter', ease(q / 6)); } })()); S.title('December'); yield* toward(glass, 0.7); yield* S.wait(3.4); S.title(''); yield* S.wait(0.4); E.still = false;
     yield* takeOut(arm, left);
   }
   function* takeOut(arm, left) {
@@ -163,11 +162,16 @@ export async function playTrain(which, { settings = {}, from, each, leave }) {
     hold = { up: 0, near: 0, open: 0, x: -0.06 }; inHand(left, book); S.later(() => { hold = null; }); yield* go('up', 1, 0.6); yield* reading();
   }
 
-  // ---- The third: the last day of the year, and it might be early. And the fourth, in January, which is on time. ----
+  // ---- March: the snow is behind you, and it is early for the fair. ----
   function* early() {
-    const arm = K.hand(hands), left = K.hand({ ...hands, s: 1 }); const [pages, name, said] = sixth ? [BOOK6, 'May', MAY.fair] : fifth ? [BOOK5, '', MILD.snow] : fourth ? [BOOK4, '', AGAIN.ontime] : [BOOK3, 'December 31', HOMEWARD.early]; book = S.add(theBook(pages)); book.position.set(-0.34, SEAT + 0.3, 0.03); book.rotation.set(-0.12, PI + 0.35, 0.05); E.yaw = PI - 0.75; E.pitch = 0; E.still = true; K.eyes(E, 0.7);
-    S.dark = 1; S.title(name); if (fifth && !sixth) S.par((function* () { for (let q = 0; q < 9;) { q += yield; season('winter', 'april', ease(q / 9)); } })()); yield* S.fade(0, 1.4); yield* S.wait(1.6); S.title(''); yield* S.wait(0.5); for (const l of said) yield* S.line(l); yield* S.wait(0.4);
-    E.still = false; yield* takeOut(arm, left);
+    const arm = K.hand(hands), left = K.hand({ ...hands, s: 1 }); book = S.add(theBook(BOOK3)); book.open(1); book.end(true); K.eyes(E, 0.7); yield* lastPage(left, 4); S.par(go('up', 0, 0.45));
+    S.par((function* () { for (let q = 0; q < 9;) { q += yield; season('winter', 'april', ease(q / 9)); } })()); yield* toward(glass, 0.9); hold = null; book.visible = false; left.hide(); yield* S.wait(0.6); yield* say(MILD.snow); yield* S.wait(3); yield* say(MILD.fair); yield* S.wait(0.6);
+    const brake = pullIn(MAPS.highflange.name, 120, 62, 1.7); yield* S.wait(0.6); brake(); yield* stood(); yield* say(MILD.stop); yield* bagOut(arm);
+  }
+  // It comes to a stand with a name outside your window: what is left to go sets how fast it goes. (Straight on, till it is told to brake.)
+  function pullIn(name, left0, HOLD, SLOW) {
+    const P = S.add(platform(name)); let braking = false; P.position.set(0, -0.35, WIN.z - left0); S.par((function* () { for (;;) { const dt = yield; if (braking) speed = left0 < 0.03 ? 0 : Math.max(0, Math.min(speed, Math.sqrt(2 * SLOW * Math.max(0, left0)))); if (braking || left0 > HOLD) left0 -= speed * dt; P.position.z = WIN.z - 0.6 - left0; for (const g of out.near) g.visible = left0 > 34 || g.position.z > 0; } })());
+    return () => { braking = true; sound.tone({ type: 'sawtooth', freq: 1900, to: 1500, len: 2.6, vol: 0.012 }); sound.tone({ noise: true, freq: 2400, len: 3, vol: 0.03 }); };
   }
 
   function* seat() {
@@ -189,21 +193,18 @@ export async function playTrain(which, { settings = {}, from, each, leave }) {
     hold = { up: 0, near: 0, open: 0, x: -0.06 }; inHand(left, book); S.later(() => { hold = null; }); yield* go('up', 1, 0.6); for (const l of BOOK.found) yield* S.line(l);
     yield* reading();
   }
-  function* stop() {
-    const arm = K.hand(hands), left = K.hand({ ...hands, s: 1 }), P = S.add(platform(heat ? MAPS.bridges.name : sixth ? MAPS.highflange.name : !fifth && (fourth || second && !third) ? MAPS.wheelhouse.name : TOWN)); book = S.add(theBook(heat ? BOOK7 : sixth ? BOOK6 : fifth ? BOOK5 : fourth ? BOOK4 : third ? BOOK3 : second ? BOOK2 : BOOK)); book.open(1); book.end(true); P.position.set(0, -0.35, -260); let run = true; if (!third) S.par(rain()); E.yaw = PI - 0.12; E.pitch = -0.2; E.still = true; K.eyes(E, 0.7);
-    // It comes to a stand with the name outside your window: what is left to go sets how fast it goes.
-    const HOLD = second ? 62 : 112, SLOW = second ? 1.7 : 1.05; let left0 = second ? 120 : 170;      // (less is said on the later trains, so they stop sooner)
-     P.position.z = WIN.z - left0; let braking = false; S.par((function* () { while (run) { const dt = yield; speed = braking ? Math.max(0, Math.min(speed, Math.sqrt(2 * SLOW * Math.max(0, left0)))) : speed; if (braking && left0 < 0.03) { speed = 0; } if (braking || left0 > HOLD) left0 -= speed * dt; P.position.z = WIN.z - 0.6 - left0; for (const g of out.near) g.visible = left0 > 34 || g.position.z > 0; } })());
-    hold = { up: 1, near: 1, open: 1, x: 0 }; inHand(left, book); S.later(() => { hold = null; run = false; }); cream.style.opacity = 1; S.dark = 0;
-    S.par((function* () { for (let q = 0; q < 0.9;) { q += yield; cream.style.opacity = 1 - clamp(q / 0.8, 0, 1); } })()); yield* go('near', 0, 1.7); yield* S.wait(1); braking = true; sound.tone({ type: 'sawtooth', freq: 1900, to: 1500, len: 2.6, vol: 0.012 }); sound.tone({ noise: true, freq: 2400, len: 3, vol: 0.03 });
-    // The last page, where you keep what you know: this chapter's part of it goes on while you look. (Full, after six.)
-    if (heat) { T.open(); T.boat = afloat(T); } else { const n = sixth ? 6 : fifth ? 5 : fourth ? 4 : third ? 3 : second ? 2 : 1, B = book.back, secs = B.secs(n); yield* S.press(RULES.turn); sound.page(); B.write(n, 0); B.visible = true; yield* go('near', 0.46, 0.6); let due = 0; for (let q = 0; q < secs;) { const dt = yield; q += dt; due -= dt; if (due <= 0) { due = 0.05; B.write(n, Math.min(1, q / secs)); if (Math.sin(q * 9) > -0.5) sound.tone({ noise: true, freq: 3200, len: 0.05, vol: 0.012 }); } } B.write(n); yield* S.wait(0.6); }
+  // Out of a chapter: the book in your hand, open at its end, and what you know now put down on its last page. Then shut.
+  function* lastPage(left, n, brake) {
+    hold = { up: 1, near: 1, open: 1, x: 0 }; inHand(left, book); S.later(() => { hold = null; }); cream.style.opacity = 1; S.dark = 0; E.yaw = PI - 0.12; E.pitch = -0.2; E.still = true;
+    S.par((function* () { for (let q = 0; q < 0.9;) { q += yield; cream.style.opacity = 1 - clamp(q / 0.8, 0, 1); } })()); yield* go('near', 0, 1.7); yield* S.wait(1); brake?.();
+    // The last page, where you keep what you know: what is new on it (rules.js) goes on while you look.
+    { const B = book.back, secs = B.secs(n); yield* S.press(RULES.turn); sound.page(); B.write(n, 0); B.visible = true; yield* go('near', 0.46, 0.6); let due = 0; for (let q = 0; q < secs;) { const dt = yield; q += dt; due -= dt; if (due <= 0) { due = 0.05; B.write(n, Math.min(1, q / secs)); if (Math.sin(q * 9) > -0.5) sound.tone({ noise: true, freq: 3200, len: 0.05, vol: 0.012 }); } } B.write(n); yield* S.wait(0.6); }
     yield* S.press('Shut the book'); S.par(go('near', 0, 0.45)); S.par((function* () { for (let q = 0; q < 0.45;) { q += yield; book.open(1 - ease(q / 0.45)); } })()); yield* go('open', 0, 0.45); sound.tock(0.4); yield* S.wait(0.35);
-    if (heat) return yield* ice(T, arm, left);
-    if (sixth) return yield* peas(arm, left);
-    if (fifth) return yield* nothing(arm, left);
-    if (fourth) return yield* mitten(arm, left);
-    if (third) return yield* stone(arm, left);
+  }
+  function* stop() {
+    const arm = K.hand(hands), left = K.hand({ ...hands, s: 1 }); book = S.add(theBook(second ? BOOK2 : BOOK)); book.open(1); book.end(true); S.par(rain()); K.eyes(E, 0.7);
+    const brake = pullIn(second ? MAPS.wheelhouse.name : TOWN, second ? 120 : 170, second ? 62 : 112, second ? 1.7 : 1.05);      // (less is said on the later trains, so they stop sooner)
+    yield* lastPage(left, second ? 2 : 1, brake);
     if (second) return yield* old(arm, left);
     // Something runs out of it. Nobody says so.
     const wet = S.add(new THREE.Mesh(new THREE.SphereGeometry(0.0042, 8, 6).scale(1, 1.3, 1), new THREE.MeshBasicMaterial({ color: 0xcfe2ea }))), foot = () => book.localToWorld(V(0.03, -0.097, 0.004)); for (let n = 0; n < 3; n++) { const p = foot(); wet.position.copy(p); wet.visible = true; for (let q = 0; q < 0.35;) { q += yield; wet.position.copy(foot()); wet.scale.setScalar(ease(q / 0.35)); } let v = 0; while (wet.position.y > 0.72) { const dt = yield; v += 9.8 * dt; wet.position.y -= v * dt; } wet.visible = false; sound.dip(0, 2, 0); yield* S.wait(0.16 + 0.1 * n); }
@@ -224,33 +225,11 @@ export async function playTrain(which, { settings = {}, from, each, leave }) {
     const pool = S.add(new THREE.Mesh(new THREE.CircleGeometry(0.34, 36).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: 0x8fb3c2, transparent: true, opacity: 0.42 }))); pool.position.copy(at).y = 0.004; pool.scale.set(0.3, 1, 0.3); S.par((function* () { for (let q = 0; q < 7;) { q += yield; const k = 0.3 + 0.7 * ease(q / 7); pool.scale.set(k, 1, k * 0.8); } })());
     S.par((function* () { for (let n = 0; n < 5; n++) { sound.dip(0, 2, 0); yield* S.wait(0.5 + 0.2 * n); } })()); S.par(go('up', 0, 0.45)); yield* toward(at.clone().setY(0.1), 1); hold = null; book.visible = false; left.hide(); yield* S.wait(0.7); yield* say(OVER.leak); yield* toward(glass); yield* stood(); yield* say(OVER.stop); yield* bagOut(arm);
   }
-  // What comes out of the third chapter is the stone you skipped in it: onto the flap table, in a little water of its own.
-  function* stone(arm, left) {
-    const o = S.add(new THREE.Mesh(new THREE.SphereGeometry(0.03, 14, 10).scale(1, 0.36, 0.78), new THREE.MeshStandardMaterial({ color: 0x59646b, roughness: 0.25 }))), rest1 = V(WIN.x - 0.27, 0.814, WIN.z + 0.1), from = book.localToWorld(V(0.03, -0.09, 0.004)), wet = S.add(new THREE.Mesh(new THREE.CircleGeometry(0.075, 28).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: 0x2c1a10, transparent: true, opacity: 0 }))); wet.position.copy(rest1).y = 0.8035;
-    o.position.copy(from); sound.page(); S.par(toward(rest1, 0.7)); for (let q = 0; q < 0.5;) { q += yield; const k = clamp(q / 0.5, 0, 1); o.position.lerpVectors(from, rest1, k); o.position.y = lerp(from.y, rest1.y, k * k); o.rotation.y = 5 * k; } sound.tock(0.8); input.rumble(0.3, 0.3, 50);
-    S.par((function* () { for (let q = 0; q < 1.6;) { q += yield; wet.material.opacity = 0.55 * ease(q / 1.6); wet.scale.setScalar(0.4 + 0.6 * ease(q / 1.6)); } })()); S.par(go('up', 0, 0.45)); for (let q = 0; q < 0.4;) { q += yield; o.rotation.y = 5 + 1.4 * ease(q / 0.4); } yield* S.wait(0.3); hold = null; book.visible = false; left.hide();
-    yield* S.line(HOMEWARD.stone[0]); yield* K.choose(E, arm, [{ words: HOMEWARD.keep, at: rest1.clone() }], { near: 0.85 }); yield* K.get(arm, E, o, { up: 0.004, r: 0.02, secs: 0.6, reach: 0.3 }); yield* S.line(HOMEWARD.stone[1]); yield* toward(glass); yield* stood(); yield* say(HOMEWARD.stop); yield* bagOut(arm);
-  }
-  // Two of Bea's peas, one after the other, over the flap table and into your hand.
-  function* peas(arm, left) {
-    const pea = () => S.add(new THREE.Mesh(new THREE.SphereGeometry(0.0085, 14, 10), new THREE.MeshLambertMaterial({ color: 0x86c44e }))), rest1 = [V(WIN.x - 0.3, 0.812, WIN.z + 0.08), V(WIN.x - 0.27, 0.812, WIN.z + 0.05)], two = []; S.par(toward(rest1[0], 0.7));
-    for (const to of rest1) { const o = pea(), from = book.localToWorld(V(0.03, -0.09, 0.004)); two.push(o); for (let q = 0; q < 0.42;) { q += yield; const k = clamp(q / 0.42, 0, 1); o.position.lerpVectors(from, to, k); o.position.y = lerp(from.y, to.y, k * k); } for (let n = 0; n < 3; n++) { sound.tone({ type: 'sine', freq: 1500 - 200 * n, to: 1000, len: 0.03, vol: 0.05 - 0.013 * n }); for (let q = 0, up = 0.03 / (n + 1); q < 0.16 - 0.03 * n;) { q += yield; o.position.y = to.y + up * Math.sin(clamp(q / (0.16 - 0.03 * n), 0, 1) * PI); } } yield* S.wait(0.5); }
-    yield* go('up', 0, 0.45); hold = null; book.visible = false; left.hide(); yield* S.line(MAY.peas[0]); yield* K.choose(E, arm, [{ words: MAY.eat, at: rest1[0].clone() }], { near: 0.85 }); yield* K.get(arm, E, two[0], { up: 0.004, r: 0.008, secs: 0.5, reach: 0.3 }); S.drop(two[1]); sound.tone({ noise: true, freq: 1200, len: 0.06, vol: 0.05 }); yield* S.line(MAY.peas[1]); yield* toward(glass); yield* stood(); yield* say(MAY.stop); yield* bagOut(arm);
-  }
-  // You wait for it, and give it a shake.
-  function* nothing(arm, left) {
-    yield* S.wait(1.4); yield* go('up', 0.75, 0.18); yield* go('up', 1, 0.18); yield* go('up', 0.75, 0.18); yield* go('up', 1, 0.18); yield* S.wait(0.9); yield* S.line(MILD.out[0]); yield* go('up', 0, 0.5); hold = null; book.visible = false; left.hide(); yield* S.line(MILD.out[1]); yield* toward(glass); yield* stood(); yield* say(MILD.stop); yield* bagOut(arm);
-  }
-  // One of Joan's mittens has come out of the book with you, with the snow still on it.
-  function* mitten(arm, left) {
-    S.par(go('up', 0, 0.45)); yield* S.wait(0.45); hold = null; book.visible = false; left.hide(); const m = S.add(woolly()); m.scale.setScalar(1.15); m.add(solid([[0.03, 0.12, 0.024], [-0.025, 0.14, 0.02], [0.0, 0.07, 0.028], [-0.03, 0.05, 0.024], [0.055, 0.1, 0.016]].map(([x, y, z], i) => [new THREE.SphereGeometry(0.011 + 0.003 * (i % 3), 8, 6), 0xf6fafc, x, y, z]))); let up = 0, held = true; S.par((function* () { while (held) { up = Math.min(1, up + (yield) / 0.6); const e = ease(up); m.position.copy(E.p(0.05, lerp(-0.5, -0.1, e), 0.42)); m.quaternion.copy(camera.quaternion); m.rotateX(-0.25); arm.grip(E.p(0.05, lerp(-0.55, -0.13, e), 0.42), E.p(0.42, -0.5, 0.02), E.u, 0.03, 0.6); } })());
-    yield* S.wait(1.6); yield* say(AGAIN.mitten); held = false; arm.hide(); m.visible = false; yield* toward(glass); yield* stood(); yield* say(AGAIN.stop); yield* bagOut(arm);
-  }
   function* bagOut(arm) {
     yield* K.choose(E, arm, [{ words: 'Get your bag', at: V(-0.32, SEAT + 0.3, 0.05) }], { near: 0.9 }); E.still = true; { const from = sack.position.clone(); for (let q = 0; q < 0.6;) { q += yield; const k = ease(q / 0.6); sack.position.set(from.x, from.y + 0.3 * k, from.z - 0.12 * k); arm.grip(sack.position.clone().add(V(0, 0.39, 0)), E.p(-0.1, -0.5, 0.05), V(1, 0, 0), 0.014, 0.8); } } sound.tone({ noise: true, freq: 260, len: 0.25, vol: 0.09 }); yield* S.fade(1, 0.7);
   }
   // What July's trains (heat.js) are told: the carriage and what can be done in it.
-  const T = { S, E, K, V, WIN, sound, hands, season, platform, toward, glass, go, bagOut, halted: stood, boat: null, out, rain, SEAT, SEATS, ticks: X.ticks, speed: v => v === undefined ? speed : (speed = v), open: () => { pane.visible = false; }, near: on => { for (const g of out.near) g.visible = on; }, away: hand => { hold = null; book.visible = false; hand.hide(); }, takeOut: (arm, left) => { book = S.add(theBook(BOOK7)); book.position.set(-0.34, SEAT + 0.3, 0.03); book.rotation.set(-0.12, PI + 0.35, 0.05); return takeOut(arm, left); },
+  const T = { S, E, K, V, WIN, sound, hands, season, platform, toward, glass, go, bagOut, halted: stood, pullIn, out, rain, SEAT, SEATS, ticks: X.ticks, speed: v => v === undefined ? speed : (speed = v), open: () => { pane.visible = false; }, near: on => { for (const g of out.near) g.visible = on; },
     stood(who, x, y, z, face, more = {}) { const g = person(who), want = { x, y: 0, z, face, rest: 0, ...more }, o = { g, want, hand: (i, v) => { const h = g.userData.life?.hands?.[i]; if (!h) return null; g.updateMatrixWorld(true); return g.localToWorld(v.copy(h)); }, wave() { want.hands = [undefined, [0.3, 1.62, 0.2]]; } }; g.traverse(m => { m.frustumCulled = false; }); scene.add(g); live(g, 0.016, want); g.position.set(x, y, z); X.ticks.push(dt => { const p = g.position.clone(); live(g, dt, want); g.position.copy(p); }); return o; } };
-  try { await X.run([{ july: { id: 'boat', run: () => july(T) }, halt: { id: 'ice', run: stop }, tank: { id: 'night', run: () => tank(T) }, sept: { id: 'pin', run: () => pinwheel(T) }, last: { id: 'under', run: () => last(T) }, first: { id: 'papers', run: () => first(T, chris) }, out: { id: 'seat', run: seat }, in: { id: 'stop', run: stop }, over: { id: 'late', run: late }, arrive: { id: 'old', run: stop }, home: { id: 'early', run: early }, eve: { id: 'lamp', run: stop }, again: { id: 'ontime', run: early }, white: { id: 'mitten', run: stop }, mild: { id: 'snow', run: early }, may: { id: 'fair', run: early }, hub: { id: 'peas', run: stop }, dry: { id: 'out', run: stop } }[which]].map(q => ({ ...q, *run() { S.par(arrive(S, which, undefined, () => !hold)); yield* q.run(); } })), from, each); } finally { gone.abort(); }
+  try { await X.run([{ july: { id: 'boat', run: () => july(T) }, tank: { id: 'night', run: () => tank(T) }, sept: { id: 'pin', run: () => pinwheel(T) }, last: { id: 'under', run: () => last(T) }, first: { id: 'papers', run: () => first(T, chris) }, out: { id: 'seat', run: seat }, in: { id: 'stop', run: stop }, over: { id: 'late', run: late }, arrive: { id: 'old', run: stop }, mild: { id: 'snow', run: early } }[which]].map(q => ({ ...q, *run() { S.par(arrive(S, which, undefined, () => !hold)); yield* q.run(); } })), from, each); } finally { gone.abort(); }
 }
